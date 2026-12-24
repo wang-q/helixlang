@@ -5,12 +5,12 @@
 // 教程那张图的网格步长是半个半径，一条 `grid` 就够；这里两轴步长不同，所以写成一对数。
 
 layer 0;
-rect (0, 0) (640, 400) fill=bg;
+rect [0, 0] [640, 400] fill=bg;
 
 // 框：x 90…550（十个格子，每格 46），y 60…340（每格 56 = 20 个单位）。
 // 两个方向都正好除尽，所以四条边都是网格线，不必另画 `rect`。
-style lattice = stroke=border width=1 dash=2,4;
-grid (90, 60) (550, 340) step=(46, 56) phase=corner style=lattice;
+style lattice = stroke=border width=1 dash=[2,4];
+grid [90, 60] [550, 340] step=[46, 56] phase=corner style=lattice;
 
 // 一条单位线：60 px 的底，2.8 px 一个单位，100 个单位就是框顶。
 60 as @base;
@@ -25,7 +25,7 @@ zip_strict(@indices, @values) as @bars;
 layer 1;
 each @bars as [@i,@v] {
   99 + 46 * @i as @left;
-  rect (@left, @base) (@left + 28, @base + @v * @unit)
+  rect [@left, @base] [@left + 28, @base + @v * @unit]
     fill=track stroke=if(@i == @winner, "warm", "none") width=1.2;
 }
 
@@ -33,15 +33,15 @@ layer 2;
 // Tick labels line up with the six horizontal grid lines.
 each range(6) as @i {
   @i * 20 as @tick;
-  text (80, @base + @tick * @unit) @tick decimals=0 anchor=base_east size=11 color=text_dim;
+  text [80, @base + @tick * @unit] @tick decimals=0 anchor=base_east size=11 color=text_dim;
 }
 
 each @indices as @i {
   @i + 1 as @sample;
-  text (113 + 46 * @i, 44) fmt("S%(@sample)") anchor=base size=11 color=text_dim;
+  text [113 + 46 * @i, 44] fmt("S%(@sample)") anchor=base size=11 color=text_dim;
 }
 
-text (113 + 46 * @winner, @base + @peak * @unit + 8) @peak decimals=0 anchor=base size=12 color=warm;
+text [113 + 46 * @winner, @base + @peak * @unit + 8] @peak decimals=0 anchor=base size=12 color=warm;
 
-text (90, 378) "每个样本的读段数" size=16 color=text;
-text (550, 378) "单位：百万条" anchor=base_east size=11 color=text_dim;
+text [90, 378] "每个样本的读段数" size=16 color=text;
+text [550, 378] "单位：百万条" anchor=base_east size=11 color=text_dim;

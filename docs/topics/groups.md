@@ -37,19 +37,19 @@ diff docs/topics/groups.tsv out/groups.tsv
 换表时每个区间都要有两组记录。缺组时报错，表里的平均值保留 tva 输出的精度。
 
 ```hxs
-rect (0,0) (542,358) fill=bg;
+rect [0,0] [542,358] fill=bg;
 style xscale = x-axis={min=3700 max=4200 ticks={step=100} grid};
-text (16,334) "A    Mean GC" anchor=west size=14;
-chart (62,207) (420,312) style=xscale
+text [16,334] "A    Mean GC" anchor=west size=14;
+chart [62,207] [420,312] style=xscale
  y-axis={min=10 max=60 ticks={step=10 suffix="%"}}
- line={data=groups x=kb y=neg stroke=accent width=2 legend="Signal -1"}
- line={data=groups x=kb y=pos stroke=warm width=2 legend="Signal +1"};
-text (16,157) "B    Windows" anchor=west size=14;
-chart (62,46) (420,138) style=xscale
+ line={data=@groups x="kb" y="neg" stroke=accent width=2 legend="Signal -1"}
+ line={data=@groups x="kb" y="pos" stroke=warm width=2 legend="Signal +1"};
+text [16,157] "B    Windows" anchor=west size=14;
+chart [62,46] [420,138] style=xscale
  y-axis={min=400 max=900 ticks={step=100}}
- line={data=groups x=kb y=nneg stroke=accent width=2}
- line={data=groups x=kb y=npos stroke=warm width=2};
-text (242,10) "Bin center (kb)" size=11;
+ line={data=@groups x="kb" y="nneg" stroke=accent width=2}
+ line={data=@groups x="kb" y="npos" stroke=warm width=2};
+text [242,10] "Bin center (kb)" size=11;
 ```
 
 <!-- fig grouped-panels -->

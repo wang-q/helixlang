@@ -9,7 +9,7 @@
 // 正好是 r/2，所以 1/2 的刻度落在网格线上，读图和读数对得上。
 
 layer 0;
-rect (0, 0) (800, 540) fill=bg;
+rect [0, 0] [800, 540] fill=bg;
 
 250 as @cx;
 270 as @cy;
@@ -43,21 +43,21 @@ sin_deg(@deg) as @s;
 
 // 网格：±1.5 圈住整圆，每 0.5 一格。0 那两条与轴重合，轴画在后面盖住。
 style grid = stroke=border width=0.8;
-grid (@gl, @gb) (@gr, @gt) step=@h phase=corner style=grid;
+grid [@gl, @gb] [@gr, @gt] step=@h phase=corner style=grid;
 
 // 圆先于轴、也先于刻度：源码里的次序是网格、圆、轴、刻度（`\draw (0,0) circle`
 // 写在两条 `\draw[->]` 前面）。刻度数字的白底要压住圆周，就得画在圆的后头 ——
 // 这条次序不是排版偏好，是"后画的压在上面"直接给出来的。
-point (@cx, @cy) name=o;
-point (@px, @py) name=p;
-point (@px, @cy) name=f;
-point (@tx, @ty) name=t;
-circle (o) r=@r stroke=text_secondary width=1.2;
+point [@cx, @cy] name=o;
+point [@px, @py] name=p;
+point [@px, @cy] name=f;
+point [@tx, @ty] name=t;
+circle "o" r=@r stroke=text_secondary width=1.2;
 
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
 style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
-line (50, @cy) (470, @cy) style=axis;
-line (@cx, 55) (@cx, 490) style=axis;
+line [50, @cy] [470, @cy] style=axis;
+line [@cx, 55] [@cx, 490] style=axis;
 
 // 刻度：短线在轴上，数字在轴外。`bg=bg` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
@@ -66,47 +66,47 @@ style tick = stroke=text_secondary width=1.2;
 // 刻度与刻度上的字是同一个东西的两个部分，所以它们一起重复：`each` 的值是
 // 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
 each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
-  line (@x, @dn) (@x, @up) style=tick;
-  math (@x, @lab) @t size=13 color=text_secondary anchor=base bg=bg;
+  line [@x, @dn] [@x, @up] style=tick;
+  math [@x, @lab] @t size=13 color=text_secondary anchor=base bg=bg;
 }
 each [[@y1, "-1"], [@ym, "-\frac{1}{2}"], [@yn, "\frac{1}{2}"], [@y2, "1"]] as [@y, @t] {
-  line (@lf, @y) (@rt, @y) style=tick;
-  math (@nx, @y - 5) @t size=13 color=text_secondary anchor=base_east bg=bg;
+  line [@lf, @y] [@rt, @y] style=tick;
+  math [@nx, @y - 5] @t size=13 color=text_secondary anchor=base_east bg=bg;
 }
 
 // 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
-math (480, @cy - 8) "x" size=14 color=text_secondary anchor=base_west;
-math (@cx, 500) "y" size=14 color=text_secondary anchor=base;
+math [480, @cy - 8] "x" size=14 color=text_secondary anchor=base_west;
+math [@cx, 500] "y" size=14 color=text_secondary anchor=base;
 
 layer 1;
 // 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
-wedge center=(o) inner=0 outer=@r / 2.6 from=0 to=@deg fill=match@0.16 stroke=match width=1;
+wedge center="o" inner=0 outer=@r / 2.6 from=0 to=@deg fill=alpha("match",0.16) stroke=match width=1;
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。
-line (o) (t) stroke=text_dim width=1;
-line (o) (f) stroke=accent width=3 cap=round;      // 余弦
-line (f) (p) stroke=miss width=3 cap=round;        // 正弦
-line (t) (@tx, @cy) stroke=warm width=3 cap=round; // 正切
+line "o" "t" stroke=text_dim width=1;
+line "o" "f" stroke=accent width=3 cap=round;      // 余弦
+line "f" "p" stroke=miss width=3 cap=round;        // 正弦
+line "t" [@tx, @cy] stroke=warm width=3 cap=round; // 正切
 
 layer 2;
 // 三条线的名字贴着线放，各自带一块底色压住网格。
-math (@px - 8, (@cy + @py) / 2 - 4) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
-math ((@cx + @px) / 2, @cy - 18) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math (@tx + 8, @cy + 24) q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
-math (@cx + 30, @cy + 7) "\alpha" size=14 color=match anchor=base;
+math [@px - 8, (@cy + @py) / 2 - 4] "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
+math [(@cx + @px) / 2, @cy - 18] "\cos\alpha" size=14 color=accent anchor=base bg=bg;
+math [@tx + 8, @cy + 24] q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
+math [@cx + 30, @cy + 7] "\alpha" size=14 color=match anchor=base;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
-rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;
-text (526, 452) "单位圆上的 30°" size=18 color=text;
-text (526, 426) "同一个角，三条线各量一次" size=12 color=text_secondary;
+rect [500, 175] [760, 485] corner=14 fill=alpha("miss",0.09) stroke=alpha("miss",0.28) width=1;
+text [526, 452] "单位圆上的 30°" size=18 color=text;
+text [526, 426] "同一个角，三条线各量一次" size=12 color=text_secondary;
 
-math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
-text (526, 366) "红线的长度" size=11 color=text_dim;
-math (526, 320) "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=base_west;
-text (526, 300) "蓝线的长度" size=11 color=text_dim;
-math (526, 254) q(\tan 30^\circ = \frac{1}{\sqrt{3}}) size=18 color=warm anchor=base_west;
-text (526, 234) "橙线的长度" size=11 color=text_dim;
+math [526, 386] "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
+text [526, 366] "红线的长度" size=11 color=text_dim;
+math [526, 320] "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=base_west;
+text [526, 300] "蓝线的长度" size=11 color=text_dim;
+math [526, 254] q(\tan 30^\circ = \frac{1}{\sqrt{3}}) size=18 color=warm anchor=base_west;
+text [526, 234] "橙线的长度" size=11 color=text_dim;
 
-text (526, 200) "所有长度都按 r = 130 px 量" size=11 color=text_dim;
+text [526, 200] "所有长度都按 r = 130 px 量" size=11 color=text_dim;

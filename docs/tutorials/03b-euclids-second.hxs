@@ -24,85 +24,85 @@
 // 我们写的，不按宽度折行。
 
 layer 0;
-rect (0, 0) (1000, 550) fill=bg;
+rect [0, 0] [1000, 550] fill=bg;
 
 // 画布上只有三个数。A 是给的**点**，B、C 是给的**线段**的两头 —— 其余七个字母
 // 的位置在任何一条语句里都找不到，全是算出来的。
-point (220, 232) name=A;
-point (290, 246) name=B;
-point (290, 372) name=C;
+point [220, 232] name=A;
+point [290, 246] name=B;
+point [290, 372] name=C;
 
 layer 1;
 // input 是源码的 `blue!80!black`（已知的线），output 是 `red!70!black`（所求的
 // 线），help lines 是 `thin,draw=black!50`（两个圆与三条辅助线）。
 style input = stroke=accent width=1.7;
 style output = stroke=miss width=1.7;
-style help = stroke=text_dim@0.5 width=0.9;
-style dot = fill=text@0.55 stroke=none;
+style help = stroke=alpha("text_dim",0.5) width=0.9;
+style dot = fill=alpha("text",0.55) stroke=none;
 style in_word = color=accent;
 style out_word = color=miss;
 style given_word = color=warm;
 
 // 命题 I 在这里被引用一次：D 是以 A、B 为心、各过对方的两圆交点。
 // 两个圆只用来算交点，不画出来 —— `stroke=none` 拿走的是墨，不是几何。
-circle (A) through=B stroke=none name=around_a;
-circle (B) through=A stroke=none name=around_b;
-meet (around_a) (around_b) take=above name=D;
+circle "A" through=B stroke=none name=around_a;
+circle "B" through=A stroke=none name=around_b;
+meet "around_a" "around_b" take=above name=D;
 
 // "把 DA、DB 延长成直线"：从 D 朝 A、朝 B 各走 3.75 倍，到 E、F。
-line (D) (D ! 3.75 ! A) name=ray_a style=help;
-line (D) (D ! 3.75 ! B) name=ray_b style=help;
+line "D" lerp("D","A",3.75) name=ray_a style=help;
+line "D" lerp("D","B",3.75) name=ray_b style=help;
 
 // 以 B 为心、过 C 作圆；它与射线 D→B→F 只有一个交点（D 在圆内、F 在圆外），
 // 所以不必说 `take=`。
-circle (B) through=C name=H style=help;
-meet (H) (ray_b) name=G;
+circle "B" through=C name=H style=help;
+meet "H" "ray_b" name=G;
 
 // 再以 D 为心、过 G 作圆；它与射线 D→A→E 也只有一个交点。
-circle (D) through=G name=K style=help;
-meet (K) (ray_a) name=L;
+circle "D" through=G name=K style=help;
+meet "K" "ray_a" name=L;
 
 // 已知的那条、所求的那条，以及连 A 与 B 的辅助线。
-line (B) (C) style=input;
-line (A) (B) style=help;
-line (A) (L) style=output;
+line "B" "C" style=input;
+line "A" "B" style=help;
+line "A" "L" style=output;
 
 // 六个点：A B C D G L。E、F 是两条延长线的尽头，不画点。
-circle (A) r=4.2 style=dot;
-circle (B) r=4.2 style=dot;
-circle (C) r=4.2 style=dot;
-circle (D) r=4.2 style=dot;
-circle (G) r=4.2 style=dot;
-circle (L) r=4.2 style=dot;
+circle "A" r=4.2 style=dot;
+circle "B" r=4.2 style=dot;
+circle "C" r=4.2 style=dot;
+circle "D" r=4.2 style=dot;
+circle "G" r=4.2 style=dot;
+circle "L" r=4.2 style=dot;
 
 // 十个字母贴在各自该在的一侧。E、F 是两条线的**尽头**，用 `(ray_a, 1)` 取 ——
 // 位置来自那条线，不来自写下来的数。
-math (A + (-11, 0)) "$A$" size=17 style=given_word anchor=east;
-math (B + (11, 0)) "$B$" size=17 style=in_word anchor=west;
-math (C + (0, 12)) "$C$" size=17 style=in_word anchor=center;
-math (D + (-10, 10)) "$D$" size=17 anchor=center;
-math (G + (11, 0)) "$G$" size=17 anchor=west;
-math (H.north_west + (-6, 6)) "$H$" size=17 anchor=center;
-math (K.north_west + (-6, 6)) "$K$" size=17 anchor=center;
-math (ray_a, 1) "$E$" size=17 anchor=east;
-math (ray_b, 1) "$F$" size=17 anchor=west;
-math (L + (-13, -5)) "$L$" size=17 style=out_word anchor=east;
+math offset("A",[-11, 0]) "$A$" size=17 style=given_word anchor=east;
+math offset("B",[11, 0]) "$B$" size=17 style=in_word anchor=west;
+math offset("C",[0, 12]) "$C$" size=17 style=in_word anchor=center;
+math offset("D",[-10, 10]) "$D$" size=17 anchor=center;
+math offset("G",[11, 0]) "$G$" size=17 anchor=west;
+math offset(anchor("H","north_west"),[-6, 6]) "$H$" size=17 anchor=center;
+math offset(anchor("K","north_west"),[-6, 6]) "$K$" size=17 anchor=center;
+math on_path("ray_a",1) "$E$" size=17 anchor=east;
+math on_path("ray_b",1) "$F$" size=17 anchor=west;
+math offset("L",[-13, -5]) "$L$" size=17 style=out_word anchor=east;
 
 // 右边那段话。源码是一整块 `align=justify` 的 node，六段正文；这里是五段 ——
 // 省掉的只有那两段证明（见这份讲解的 §8）。每一行是一条 `text`：断点是我们写的，
 // 不是宽度算的。
-text (520, 505) "[Proposition II]{cut=bold}" size=17 color=text;
-text (520, 476) "[To place a [straight line]{color=miss} equal to a]{cut=italic}" size=15 color=text_secondary;
-text (520, 452) "[given [straight line]{color=accent} with one end at a [given point]{color=warm}.]{cut=italic}" size=15 color=text_secondary;
-text (520, 410) "Let [A]{color=warm} be the given point, and [BC]{color=accent} the given" size=15 color=text_secondary;
-text (520, 386) "[straight line]{color=accent}. It is required to place a [straight line]{color=miss}" size=15 color=text_secondary;
-text (520, 362) "equal to the given [straight line]{color=accent} [BC]{color=accent} with one end at the" size=15 color=text_secondary;
-text (520, 338) "point [A]{color=warm}." size=15 color=text_secondary;
-text (520, 296) "Join the straight line AB from the point [A]{color=warm} to the point" size=15 color=text_secondary;
-text (520, 272) "[B]{color=accent}, and construct the equilateral triangle DAB on it." size=15 color=text_secondary;
-text (520, 230) "Produce the straight lines AE and BF in a straight line with DA" size=15 color=text_secondary;
-text (520, 206) "and DB. Describe the circle CGH with center [B]{color=accent} and radius" size=15 color=text_secondary;
-text (520, 182) "[BC]{color=accent}, and again, describe the circle GKL with center D and" size=15 color=text_secondary;
-text (520, 158) "radius DG." size=15 color=text_secondary;
-text (520, 116) "Therefore the [straight line]{color=miss} [A]{color=warm}[L]{color=miss} equal to the given [straight line]{color=accent}" size=15 color=text_secondary;
-text (520, 92) "[BC]{color=accent} has been placed with one end at the [given point]{color=warm} [A]{color=warm}." size=15 color=text_secondary;
+text [520, 505] "[Proposition II]{cut=bold}" size=17 color=text;
+text [520, 476] "[To place a [straight line]{color=miss} equal to a]{cut=italic}" size=15 color=text_secondary;
+text [520, 452] "[given [straight line]{color=accent} with one end at a [given point]{color=warm}.]{cut=italic}" size=15 color=text_secondary;
+text [520, 410] "Let [A]{color=warm} be the given point, and [BC]{color=accent} the given" size=15 color=text_secondary;
+text [520, 386] "[straight line]{color=accent}. It is required to place a [straight line]{color=miss}" size=15 color=text_secondary;
+text [520, 362] "equal to the given [straight line]{color=accent} [BC]{color=accent} with one end at the" size=15 color=text_secondary;
+text [520, 338] "point [A]{color=warm}." size=15 color=text_secondary;
+text [520, 296] "Join the straight line AB from the point [A]{color=warm} to the point" size=15 color=text_secondary;
+text [520, 272] "[B]{color=accent}, and construct the equilateral triangle DAB on it." size=15 color=text_secondary;
+text [520, 230] "Produce the straight lines AE and BF in a straight line with DA" size=15 color=text_secondary;
+text [520, 206] "and DB. Describe the circle CGH with center [B]{color=accent} and radius" size=15 color=text_secondary;
+text [520, 182] "[BC]{color=accent}, and again, describe the circle GKL with center D and" size=15 color=text_secondary;
+text [520, 158] "radius DG." size=15 color=text_secondary;
+text [520, 116] "Therefore the [straight line]{color=miss} [A]{color=warm}[L]{color=miss} equal to the given [straight line]{color=accent}" size=15 color=text_secondary;
+text [520, 92] "[BC]{color=accent} has been placed with one end at the [given point]{color=warm} [A]{color=warm}." size=15 color=text_secondary;

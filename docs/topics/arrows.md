@@ -17,25 +17,25 @@
 第十支 `_` 什么都不画，只留它那一份间隔，见「叠起来」。
 
 ```hxs
-rect (0, 0) (300, 240) fill=bg;
-text (14, 219) "to" anchor=west color=text_dim;
-line (120, 218) (282, 218) arrow="-to" stroke=accent;
-text (14, 195) "Stealth" anchor=west color=text_dim;
-line (120, 194) (282, 194) arrow="-Stealth" stroke=accent;
-text (14, 171) "Latex" anchor=west color=text_dim;
-line (120, 170) (282, 170) arrow="-Latex" stroke=accent;
-text (14, 147) "Triangle" anchor=west color=text_dim;
-line (120, 146) (282, 146) arrow="-Triangle" stroke=accent;
-text (14, 123) "Kite" anchor=west color=text_dim;
-line (120, 122) (282, 122) arrow="-Kite" stroke=accent;
-text (14, 99) "Bar" anchor=west color=text_dim;
-line (120, 98) (282, 98) arrow="-Bar" stroke=accent;
-text (14, 75) "Circle" anchor=west color=text_dim;
-line (120, 74) (282, 74) arrow="-Circle" stroke=accent;
-text (14, 51) "Bracket" anchor=west color=text_dim;
-line (120, 50) (282, 50) arrow="-Bracket" stroke=accent;
-text (14, 27) "Hooks" anchor=west color=text_dim;
-line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
+rect [0, 0] [300, 240] fill=bg;
+text [14, 219] "to" anchor=west color=text_dim;
+line [120, 218] [282, 218] arrow="-to" stroke=accent;
+text [14, 195] "Stealth" anchor=west color=text_dim;
+line [120, 194] [282, 194] arrow="-Stealth" stroke=accent;
+text [14, 171] "Latex" anchor=west color=text_dim;
+line [120, 170] [282, 170] arrow="-Latex" stroke=accent;
+text [14, 147] "Triangle" anchor=west color=text_dim;
+line [120, 146] [282, 146] arrow="-Triangle" stroke=accent;
+text [14, 123] "Kite" anchor=west color=text_dim;
+line [120, 122] [282, 122] arrow="-Kite" stroke=accent;
+text [14, 99] "Bar" anchor=west color=text_dim;
+line [120, 98] [282, 98] arrow="-Bar" stroke=accent;
+text [14, 75] "Circle" anchor=west color=text_dim;
+line [120, 74] [282, 74] arrow="-Circle" stroke=accent;
+text [14, 51] "Bracket" anchor=west color=text_dim;
+line [120, 50] [282, 50] arrow="-Bracket" stroke=accent;
+text [14, 27] "Hooks" anchor=west color=text_dim;
+line [120, 26] [282, 26] arrow="-Hooks" stroke=accent;
 ```
 
 <!-- fig ten-kinds -->
@@ -86,15 +86,15 @@ line (120, 26) (282, 26) arrow="-Hooks" stroke=accent;
 的控制点：前两行里旧的那支贴着线走一段才张开翼，新的那支一离开线就张开。
 
 ```hxs
-rect (0, 0) (320, 290) fill=bg;
-text (14, 265) "Classical" anchor=west color=text_dim;
-line (132, 264) (268, 264) width=6 arrow="-{Classical TikZ Rightarrow}" stroke=accent;
-text (14, 220) "Computer Modern" anchor=west color=text_dim;
-line (132, 219) (268, 219) width=6 arrow="-{Computer Modern Rightarrow}" stroke=accent;
-text (14, 155) "a thick line" anchor=west color=text_dim;
-line (132, 154) (268, 154) width=10 arrow="-{Computer Modern Rightarrow}" stroke=accent;
-text (14, 75) "sharp" anchor=west color=text_dim;
-line (132, 74) (268, 74) width=10 arrow="-{Computer Modern Rightarrow[sharp]}" stroke=accent;
+rect [0, 0] [320, 290] fill=bg;
+text [14, 265] "Classical" anchor=west color=text_dim;
+line [132, 264] [268, 264] width=6 arrow="-{Classical TikZ Rightarrow}" stroke=accent;
+text [14, 220] "Computer Modern" anchor=west color=text_dim;
+line [132, 219] [268, 219] width=6 arrow="-{Computer Modern Rightarrow}" stroke=accent;
+text [14, 155] "a thick line" anchor=west color=text_dim;
+line [132, 154] [268, 154] width=10 arrow="-{Computer Modern Rightarrow}" stroke=accent;
+text [14, 75] "sharp" anchor=west color=text_dim;
+line [132, 74] [268, 74] width=10 arrow="-{Computer Modern Rightarrow[sharp]}" stroke=accent;
 ```
 
 <!-- fig two-paint -->
@@ -138,11 +138,11 @@ line (132, 74) (268, 74) width=10 arrow="-{Computer Modern Rightarrow[sharp]}" s
 下面四行自上而下是 `->`、`-Stealth`、`Stealth-` 与 `Stealth-Latex`。
 
 ```hxs
-rect (0, 0) (240, 140) fill=bg;
-line (30, 108) (210, 108) arrow="->" stroke=text width=2;
-line (30, 76) (210, 76) arrow="-Stealth" stroke=text width=2;
-line (30, 44) (210, 44) arrow="Stealth-" stroke=text width=2;
-line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
+rect [0, 0] [240, 140] fill=bg;
+line [30, 108] [210, 108] arrow="->" stroke=text width=2;
+line [30, 76] [210, 76] arrow="-Stealth" stroke=text width=2;
+line [30, 44] [210, 44] arrow="Stealth-" stroke=text width=2;
+line [30, 12] [210, 12] arrow="Stealth-Latex" stroke=text width=2;
 ```
 
 <!-- fig two-ends -->
@@ -174,11 +174,11 @@ line (30, 12) (210, 12) arrow="Stealth-Latex" stroke=text width=2;
 `Stealth[scale=2]`。
 
 ```hxs
-rect (0, 0) (300, 160) fill=bg;
-line (150, 132) (282, 132) arrow="-Stealth" stroke=accent width=2;
-line (150, 100) (282, 100) arrow="-{Stealth[length=16]}" stroke=accent width=2;
-line (150, 68) (282, 68) arrow="-{Stealth[width'=0 1.2]}" stroke=accent width=2;
-line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
+rect [0, 0] [300, 160] fill=bg;
+line [150, 132] [282, 132] arrow="-Stealth" stroke=accent width=2;
+line [150, 100] [282, 100] arrow="-{Stealth[length=16]}" stroke=accent width=2;
+line [150, 68] [282, 68] arrow="-{Stealth[width'=0 1.2]}" stroke=accent width=2;
+line [150, 36] [282, 36] arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 ```
 
 <!-- fig sizes -->
@@ -215,10 +215,10 @@ line (150, 36) (282, 36) arrow="-{Stealth[scale=2]}" stroke=accent width=2;
 断口看得出来。
 
 ```hxs
-rect (0, 0) (240, 150) fill=bg;
-line (30, 112) (210, 112) dash=4,3 arrow="-Stealth" stroke=warm width=2;
-line (30, 76) (210, 76) dash=4,3 arrow="-{Stealth[open]}" stroke=warm width=2;
-line (30, 40) (210, 40) dash=4,3 arrow="-{Stealth[open, length=24]}" stroke=warm width=2;
+rect [0, 0] [240, 150] fill=bg;
+line [30, 112] [210, 112] dash=[4,3] arrow="-Stealth" stroke=warm width=2;
+line [30, 76] [210, 76] dash=[4,3] arrow="-{Stealth[open]}" stroke=warm width=2;
+line [30, 40] [210, 40] dash=[4,3] arrow="-{Stealth[open, length=24]}" stroke=warm width=2;
 ```
 
 <!-- fig open-line -->
@@ -246,9 +246,9 @@ line (30, 40) (210, 40) dash=4,3 arrow="-{Stealth[open, length=24]}" stroke=warm
 （`width'=0 1.2`），不然填的那一小块在这个尺寸下看不出来。
 
 ```hxs
-rect (0, 0) (300, 190) fill=bg;
-line (40, 140) (140, 180) (240, 140) stroke=accent fill=warm width=2 arrow="-{Stealth[length=26, width'=0 1.2]}";
-line (40, 50) (140, 90) (240, 50) stroke=accent fill=warm width=2 arrow="-{Stealth[length=26, width'=0 1.2, fill=pgffillcolor]}";
+rect [0, 0] [300, 190] fill=bg;
+line [40, 140] [140, 180] [240, 140] stroke=accent fill=warm width=2 arrow="-{Stealth[length=26, width'=0 1.2]}";
+line [40, 50] [140, 90] [240, 50] stroke=accent fill=warm width=2 arrow="-{Stealth[length=26, width'=0 1.2, fill=pgffillcolor]}";
 ```
 
 <!-- fig tip-fill -->
@@ -270,11 +270,11 @@ line (40, 50) (140, 90) (240, 50) stroke=accent fill=warm width=2 arrow="-{Steal
 撑开。
 
 ```hxs
-rect (0, 0) (300, 160) fill=bg;
-line (150, 132) (282, 132) arrow="->>" stroke=accent width=2;
-line (150, 100) (282, 100) arrow="->>>" stroke=accent width=2;
-line (150, 68) (282, 68) arrow="-{Stealth[] Latex[]}" stroke=accent width=2;
-line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
+rect [0, 0] [300, 160] fill=bg;
+line [150, 132] [282, 132] arrow="->>" stroke=accent width=2;
+line [150, 100] [282, 100] arrow="->>>" stroke=accent width=2;
+line [150, 68] [282, 68] arrow="-{Stealth[] Latex[]}" stroke=accent width=2;
+line [150, 36] [282, 36] arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 ```
 
 <!-- fig stacked -->
@@ -310,11 +310,11 @@ line (150, 36) (282, 36) arrow="-{Bar[] Stealth[]}" stroke=accent width=2;
 `Stealth[slant=0.4]`；半支的三角比整支窄，两行把 `width=` 写宽了一点。
 
 ```hxs
-rect (0, 0) (240, 160) fill=bg;
-line (30, 132) (210, 132) arrow="-{Stealth[reversed]}" stroke=accent width=2;
-line (30, 100) (210, 100) arrow="-{Triangle[harpoon, width=14]}" stroke=accent width=2;
-line (30, 68) (210, 68) arrow="-{Triangle[harpoon, swap, width=14]}" stroke=accent width=2;
-line (30, 36) (210, 36) arrow="-{Stealth[slant=0.4]}" stroke=accent width=2;
+rect [0, 0] [240, 160] fill=bg;
+line [30, 132] [210, 132] arrow="-{Stealth[reversed]}" stroke=accent width=2;
+line [30, 100] [210, 100] arrow="-{Triangle[harpoon, width=14]}" stroke=accent width=2;
+line [30, 68] [210, 68] arrow="-{Triangle[harpoon, swap, width=14]}" stroke=accent width=2;
+line [30, 36] [210, 36] arrow="-{Stealth[slant=0.4]}" stroke=accent width=2;
 ```
 
 <!-- fig turned -->
@@ -340,9 +340,9 @@ line (30, 36) (210, 36) arrow="-{Stealth[slant=0.4]}" stroke=accent width=2;
 半圆的两个端点同样竖直，弦也是水平的。
 
 ```hxs
-rect (0, 0) (240, 150) fill=bg;
-curve (16, 24) (16, 130) (104, 130) (104, 24) arrow="-Stealth" stroke=text width=2;
-arc center=(176, 66) r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
+rect [0, 0] [240, 150] fill=bg;
+curve [16, 24] [16, 130] [104, 130] [104, 24] arrow="-Stealth" stroke=text width=2;
+arc center=[176, 66] r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
 ```
 
 <!-- fig on-curve -->
@@ -374,11 +374,11 @@ arc center=(176, 66) r=42 from=180 to=0 arrow="-Stealth" stroke=accent width=2;
 重合，开口里看不到灰。
 
 ```hxs
-rect (0, 0) (300, 200) fill=bg;
-curve (28, 132) (128, 132) (128, 172) (228, 172) stroke=text_dim width=6;
-curve (28, 132) (128, 132) (128, 172) (228, 172) stroke=accent width=6 arrow="-{Stealth[length=48,open,quick]}";
-curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=text_dim width=6;
-curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=accent width=6 arrow="-{Stealth[length=48,open]}";
+rect [0, 0] [300, 200] fill=bg;
+curve [28, 132] [128, 132] [128, 172] [228, 172] stroke=text_dim width=6;
+curve [28, 132] [128, 132] [128, 172] [228, 172] stroke=accent width=6 arrow="-{Stealth[length=48,open,quick]}";
+curve [28, 20] [128, 20] [128, 60] [228, 60] stroke=text_dim width=6;
+curve [28, 20] [128, 20] [128, 60] [228, 60] stroke=accent width=6 arrow="-{Stealth[length=48,open]}";
 ```
 
 <!-- fig quick-cut -->
@@ -403,10 +403,10 @@ curve (28, 20) (128, 20) (128, 60) (228, 60) stroke=accent width=6 arrow="-{Stea
 所有尖的后面。
 
 ```hxs
-rect (0, 0) (300, 132) fill=bg;
-line (40, 104) (260, 104) arrow="<<<->>>" stroke=accent width=2;
-line (40, 72) (260, 72) arrow="<.<<->.>>" stroke=accent width=2;
-line (40, 40) (260, 40) arrow="<<<-.>>>" stroke=accent width=2;
+rect [0, 0] [300, 132] fill=bg;
+line [40, 104] [260, 104] arrow="<<<->>>" stroke=accent width=2;
+line [40, 72] [260, 72] arrow="<.<<->.>>" stroke=accent width=2;
+line [40, 40] [260, 40] arrow="<<<-.>>>" stroke=accent width=2;
 ```
 
 <!-- fig line-end -->
@@ -452,17 +452,17 @@ Round[] Fast Round[]}` 是一个圆头后面接两个圆凸，与该链尾相接
 手册第 220 页那两条 `Fast` 链。
 
 ```hxs
-rect (0, 0) (300, 210) fill=bg;
-text (14, 193) "Butt Cap" anchor=west color=text_dim;
-line (120, 192) (250, 192) width=10 cap=round arrow="-Butt Cap" stroke=accent;
-text (14, 158) "Round Cap" anchor=west color=text_dim;
-line (120, 157) (250, 157) width=10 arrow="-Round Cap" stroke=accent;
-text (14, 123) "Triangle Cap" anchor=west color=text_dim;
-line (120, 122) (250, 122) width=10 arrow="-Triangle Cap" stroke=accent;
-text (14, 88) "Fast Round" anchor=west color=text_dim;
-line (120, 87) (250, 87) width=10 arrow="-{Round Cap[] . Fast Round[] Fast Round[]}" stroke=accent;
-text (14, 53) "Fast Triangle" anchor=west color=text_dim;
-line (120, 52) (250, 52) width=10 arrow="-{Triangle Cap[] . Fast Triangle[] Fast Triangle[]}" stroke=accent;
+rect [0, 0] [300, 210] fill=bg;
+text [14, 193] "Butt Cap" anchor=west color=text_dim;
+line [120, 192] [250, 192] width=10 cap=round arrow="-Butt Cap" stroke=accent;
+text [14, 158] "Round Cap" anchor=west color=text_dim;
+line [120, 157] [250, 157] width=10 arrow="-Round Cap" stroke=accent;
+text [14, 123] "Triangle Cap" anchor=west color=text_dim;
+line [120, 122] [250, 122] width=10 arrow="-Triangle Cap" stroke=accent;
+text [14, 88] "Fast Round" anchor=west color=text_dim;
+line [120, 87] [250, 87] width=10 arrow="-{Round Cap[] . Fast Round[] Fast Round[]}" stroke=accent;
+text [14, 53] "Fast Triangle" anchor=west color=text_dim;
+line [120, 52] [250, 52] width=10 arrow="-{Triangle Cap[] . Fast Triangle[] Fast Triangle[]}" stroke=accent;
 ```
 
 <!-- fig caps -->
@@ -511,11 +511,11 @@ TikZ 把这支尖的尖端记在写下的端点之前 `2.06a + .5b`，其中 `b 
 width`）。
 
 ```hxs
-rect (0, 0) (300, 104) fill=bg;
-text (14, 84) "thin" anchor=west color=text_dim;
-line (80, 80) (232, 80) width=thin double=bg centers=4.09 arrow="-{Implies[]}" stroke=accent;
-text (14, 38) "very thick" anchor=west color=text_dim;
-line (80, 34) (232, 34) width=very-thick double=bg centers=12.28 arrow="-{Implies[]}" stroke=accent;
+rect [0, 0] [300, 104] fill=bg;
+text [14, 84] "thin" anchor=west color=text_dim;
+line [80, 80] [232, 80] width=thin double=bg centers=4.09 arrow="-{Implies[]}" stroke=accent;
+text [14, 38] "very thick" anchor=west color=text_dim;
+line [80, 34] [232, 34] width=very-thick double=bg centers=12.28 arrow="-{Implies[]}" stroke=accent;
 ```
 
 <!-- fig implies -->
@@ -542,9 +542,9 @@ line (80, 34) (232, 34) width=very-thick double=bg centers=12.28 arrow="-{Implie
 那一份，下一张的纸就是那枚尖。
 
 ```hxs
-rect (0, 0) (300, 170) fill=bg;
-bend (40, 120) (240, 120) angle=30 stroke=accent width=2 arrow="-{Latex[open, length=24, bend]}";
-bend (40, 50) (240, 50) angle=30 stroke=none arrow="-{Latex[open, length=24, bend]}";
+rect [0, 0] [300, 170] fill=bg;
+bend [40, 120] [240, 120] angle=30 stroke=accent width=2 arrow="-{Latex[open, length=24, bend]}";
+bend [40, 50] [240, 50] angle=30 stroke=none arrow="-{Latex[open, length=24, bend]}";
 ```
 
 <!-- fig tips-only -->

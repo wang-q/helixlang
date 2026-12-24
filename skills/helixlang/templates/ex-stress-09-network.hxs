@@ -4,28 +4,28 @@
 400 as @H;
 
 layer 0;
-rect (0, 0) (@W, @H) fill=bg;
+rect [0, 0] [@W, @H] fill=bg;
 
 // 五个节点：两层 + 一个旁支
-circle (110, 300) r=34 fill=neutral stroke=accent width=1.6 text="采集" font=11;
-circle (280, 300) r=34 fill=neutral stroke=accent width=1.6 text="清洗" font=11;
-circle (450, 300) r=34 fill=neutral stroke=match width=1.6 text="入库" font=11;
-circle (280, 150) r=34 fill=neutral stroke=warm width=1.6 text="标注" font=11;
-circle (110, 150) r=34 fill=neutral stroke=miss width=1.6 text="抽检" font=11;
+circle [110, 300] r=34 fill=neutral stroke=accent width=1.6 text="采集" font=11;
+circle [280, 300] r=34 fill=neutral stroke=accent width=1.6 text="清洗" font=11;
+circle [450, 300] r=34 fill=neutral stroke=match width=1.6 text="入库" font=11;
+circle [280, 150] r=34 fill=neutral stroke=warm width=1.6 text="标注" font=11;
+circle [110, 150] r=34 fill=neutral stroke=miss width=1.6 text="抽检" font=11;
 
 // edges：起点一个，臂若干，每条一次
-edges (144, 300) stroke=text_secondary width=1.4 { (246, 300) arrow=end; }
-edges (314, 300) stroke=text_secondary width=1.4 { (416, 300) arrow=end; }
-edges (280, 266) stroke=warm width=1.4 { (280, 184) arrow=end; }
-edges (246, 150) stroke=miss width=1.4 { (144, 150) arrow=end; }
+edges [144, 300] stroke=text_secondary width=1.4 { [246, 300] arrow=end; }
+edges [314, 300] stroke=text_secondary width=1.4 { [416, 300] arrow=end; }
+edges [280, 266] stroke=warm width=1.4 { [280, 184] arrow=end; }
+edges [246, 150] stroke=miss width=1.4 { [144, 150] arrow=end; }
 
 // 跨层：从入库回到标注，用 bend 绕过去
-bend (438, 268) (310, 172) angle=-38 arrow=end stroke=text_dim width=1.2 dash=dashed;
+bend [438, 268] [310, 172] angle=-38 arrow=end stroke=text_dim width=1.2 dash=dashed;
 
 // 两条并行的臂：一个 edges 挂两支
-edges (110, 266) stroke=accent width=1.2 { (110, 184) arrow=end; }
+edges [110, 266] stroke=accent width=1.2 { [110, 184] arrow=end; }
 
 layer 1;
-text (24, 372) "五个节点，七条边" size=18 color=text;
-text (24, 350) "edges 一条语句挂多臂；跨层那条用 bend，绕开中间两个节点" size=10 color=text_dim;
-text (404, 256) "回流" size=9 color=text_dim bg=bg;
+text [24, 372] "五个节点，七条边" size=18 color=text;
+text [24, 350] "edges 一条语句挂多臂；跨层那条用 bend，绕开中间两个节点" size=10 color=text_dim;
+text [404, 256] "回流" size=9 color=text_dim bg=bg;

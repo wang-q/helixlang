@@ -10,34 +10,34 @@
 // 角上不会扎出一个尖。
 
 layer 0;
-rect (0, 0) (640, 300) fill=bg;
+rect [0, 0] [640, 300] fill=bg;
 
 style box = fill=track stroke=border width=1.2;
-rect (140, 208) size=(160, 56) style=box name=load;
-rect (340, 178) size=(160, 116) style=box name=clean;
-rect (530, 208) size=(140, 56) style=box name=write;
+rect [140, 208] size=[160, 56] style=box name=load;
+rect [340, 178] size=[160, 116] style=box name=clean;
+rect [530, 208] size=[140, 56] style=box name=write;
 
 // 中间那个盒子是这一步的重点：把它围住，四条边各让出 12。
 // 最外面的虚线框围住三个盒子，各让出 24：哪一个挪了，框跟着走。
 layer 1;
-rect fit (clean) pad=12 fill=bg stroke=accent width=1;
-rect fit (load) (clean) (write) pad=24 corner=12 stroke=text_dim width=1 dash=6,4;
+rect fit "clean" pad=12 fill=bg stroke=accent width=1;
+rect fit "load" "clean" "write" pad=24 corner=12 stroke=text_dim width=1 dash=[6,4];
 
 layer 2;
 // 拐角是同一条引线要用的中间值：留住它，标签才有地方落。
-point (load.east -| clean.west) name=elbow1;
-point (clean.east -| write.west) name=elbow2;
-line (load.east) (elbow1) (clean.west) corner=8 stroke=accent width=1.6;
-line (clean.east) (elbow2) (write.west) corner=8 stroke=accent width=1.6;
+point xy(anchor("clean","west"),anchor("load","east")) name=elbow1;
+point xy(anchor("write","west"),anchor("clean","east")) name=elbow2;
+line anchor("load","east") "elbow1" anchor("clean","west") corner=8 stroke=accent width=1.6;
+line anchor("clean","east") "elbow2" anchor("write","west") corner=8 stroke=accent width=1.6;
 
 // 标签落在横段的一半处，再抬 8 px 让开引线。
-text (load.east ! 0.5 ! elbow1 + (0, 8)) "解析" size=12 color=text anchor=base;
-text (clean.east ! 0.5 ! elbow2 + (0, 8)) "写出" size=12 color=text anchor=base;
+text offset(lerp(anchor("load","east"),"elbow1",0.5),[0, 8]) "解析" size=12 color=text anchor=base;
+text offset(lerp(anchor("clean","east"),"elbow2",0.5),[0, 8]) "写出" size=12 color=text anchor=base;
 
 // 盒子里写名字：位置取中心，`(名字)` 就是 `(名字.center)`。
-text (load) "读入" size=13 color=text anchor=center;
-text (clean) "清洗" size=13 color=text anchor=center;
-text (write) "落盘" size=13 color=text anchor=center;
+text "load" "读入" size=13 color=text anchor=center;
+text "clean" "清洗" size=13 color=text anchor=center;
+text "write" "落盘" size=13 color=text anchor=center;
 
 // 一条脚注贴着底边：位置从左下角的锚点往下推 34。
-text (load.south_west + (0, -34)) "拐角由 -| 算出来，标签落在一半处" size=11 color=text_dim;
+text offset(anchor("load","south_west"),[0, -34]) "拐角由 -| 算出来，标签落在一半处" size=11 color=text_dim;

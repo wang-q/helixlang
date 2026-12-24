@@ -30,22 +30,22 @@ GFF3 的首尾碱基都计入长度。起点减一得到左边界，终点就是
 两侧的标题和左图的刻度仍在，基因名、箭头、长度条和读数都不画。
 
 ```hxs
-rect (0,0) (620,225) fill=bg;
-text (82,204) "NC_007942   /   kb" anchor=west size=13;
-text (452,204) "Gene span   /   bp" anchor=west size=13;
+rect [0,0] [620,225] fill=bg;
+text [82,204] "NC_007942   /   kb" anchor=west size=13;
+text [452,204] "Gene span   /   bp" anchor=west size=13;
 each [0,2,4,6,8,10] as @k {
-  line (82 + 34 * @k,22) (82 + 34 * @k,184) stroke=border;
-  text (82 + 34 * @k,12) @k size=11;
+  line [82 + 34 * @k,22] [82 + 34 * @k,184] stroke=border;
+  text [82 + 34 * @k,12] @k size=11;
 }
 each zip_strict(range(len(@intervals)), @intervals) as [@i,@row] {
   170 - 27 * @i as @y;
   @row:end - @row:start + 1 as @span;
   82 + (@row:start - 1 + @row:end) * 0.017 as @mid;
   @row:strand * @span * 0.017 as @half;
-  text (12,@y) @row:gene anchor=west size=12;
-  line (@mid - @half,@y) (@mid + @half,@y) stroke=accent width=2 arrow=end;
-  rect (452,@y - 4) (452 + @span * 0.04,@y + 4) fill=warm stroke=none;
-  text (605,@y) @span decimals=0 anchor=east size=12;
+  text [12,@y] @row:gene anchor=west size=12;
+  line [@mid - @half,@y] [@mid + @half,@y] stroke=accent width=2 arrow=end;
+  rect [452,@y - 4] [452 + @span * 0.04,@y + 4] fill=warm stroke=none;
+  text [605,@y] @span decimals=0 anchor=east size=12;
 }
 ```
 
@@ -111,21 +111,21 @@ each zip_strict(range(len(@intervals)), @intervals) as [@i,@row] {
 图稿按原表的行序取记录，两个内部边界直接取自这份 GFF3，换样本时要一起替换。
 
 ```hxs
-rect (0,0) (530,156) fill=bg;
-text (16,110) "trnK-UUU" anchor=west size=12;
-text (16,62) "matK" anchor=west size=12;
+rect [0,0] [530,156] fill=bg;
+text [16,110] "trnK-UUU" anchor=west size=12;
+text [16,62] "matK" anchor=west size=12;
 item(@intervals,1) as @trna;
 item(@intervals,2) as @mat;
 83 + (@trna:start-1601)*0.15 as @start;
 83 + (@trna:end-1600)*0.15 as @end;
-line (@end,110) (@start,110) name=gene stroke=accent;
-rect (@start,102) (83 + (1672-1600)*0.15,118) fill=accent stroke=none;
-rect (83 + (4250-1601)*0.15,102) (@end,118) fill=accent stroke=none;
-line (83 + (@mat:end-1600)*0.15,62) (83 + (@mat:start-1601)*0.15,62) width=6 stroke=warm arrow=end;
+line [@end,110] [@start,110] name=gene stroke=accent;
+rect [@start,102] [83 + (1672-1600)*0.15,118] fill=accent stroke=none;
+rect [83 + (4250-1601)*0.15,102] [@end,118] fill=accent stroke=none;
+line [83 + (@mat:end-1600)*0.15,62] [83 + (@mat:start-1601)*0.15,62] width=6 stroke=warm arrow=end;
 each [1600,2200,2800,3400,4000] as @p {
- text (83 + (@p-1600)*0.15,28) @p decimals=0 size=11;
+ text [83 + (@p-1600)*0.15,28] @p decimals=0 size=11;
 }
-text (485,28) "bp" size=11;
+text [485,28] "bp" size=11;
 ```
 
 <!-- fig gene-structure -->

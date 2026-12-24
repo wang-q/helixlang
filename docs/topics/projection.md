@@ -5,15 +5,15 @@
 六个面按向外的绕向列出顶点。旋转后只保留朝向读者的三个面。A 在三个面相交的顶点上方。
 
 ```hxs
-group at=(80,80) {
-  project mode=perspective view=(24,-30,0) cull
-    face={p=(-40,-40,40) p=(40,-40,40) p=(40,40,40) p=(-40,40,40) fill=#92c5de}
-    face={p=(40,-40,-40) p=(-40,-40,-40) p=(-40,40,-40) p=(40,40,-40) fill=#32628b}
-    face={p=(40,-40,40) p=(40,-40,-40) p=(40,40,-40) p=(40,40,40) fill=#397ca6}
-    face={p=(-40,-40,-40) p=(-40,-40,40) p=(-40,40,40) p=(-40,40,-40) fill=#32628b}
-    face={p=(-40,40,40) p=(40,40,40) p=(40,40,-40) p=(-40,40,-40) fill=#c7e9ef}
-    face={p=(-40,-40,-40) p=(40,-40,-40) p=(40,-40,40) p=(-40,-40,40) fill=#32628b}
-    text={p=(40,46,40) text="A" color=#163653};
+group at=[80,80] {
+  project mode=perspective view=[24,-30,0] cull
+    face={p=[-40,-40,40] p=[40,-40,40] p=[40,40,40] p=[-40,40,40] fill=#92c5de}
+    face={p=[40,-40,-40] p=[-40,-40,-40] p=[-40,40,-40] p=[40,40,-40] fill=#32628b}
+    face={p=[40,-40,40] p=[40,-40,-40] p=[40,40,-40] p=[40,40,40] fill=#397ca6}
+    face={p=[-40,-40,-40] p=[-40,-40,40] p=[-40,40,40] p=[-40,40,-40] fill=#32628b}
+    face={p=[-40,40,40] p=[40,40,40] p=[40,40,-40] p=[-40,40,-40] fill=#c7e9ef}
+    face={p=[-40,-40,-40] p=[40,-40,-40] p=[40,-40,40] p=[-40,-40,40] fill=#32628b}
+    text={p=[40,46,40] text="A" color=#163653};
 }
 ```
 
@@ -33,20 +33,20 @@ group at=(80,80) {
 右图三根轴从同一个原点出发，与左图使用相同视角。纵深增加的方向在纸上指向左下。
 
 ```hxs
-rect (0,0) (350,176) fill=bg;
-group at=(94,88) {
- project view=(22,-16,0)
-  face={p=(-67,-22,-67) p=(67,-22,67) p=(67,22,67) p=(-67,22,-67) fill=warm stroke=none}
-  face={p=(-42,-42,0) p=(42,-42,0) p=(42,42,0) p=(-42,42,0) fill=accent stroke=none};
+rect [0,0] [350,176] fill=bg;
+group at=[94,88] {
+ project view=[22,-16,0]
+  face={p=[-67,-22,-67] p=[67,-22,67] p=[67,22,67] p=[-67,22,-67] fill=warm stroke=none}
+  face={p=[-42,-42,0] p=[42,-42,0] p=[42,42,0] p=[-42,42,0] fill=accent stroke=none};
 }
-group at=(247,82) {
- project view=(22,-16,0)
-  line={p=(0,0,0) p=(76,0,0) stroke=accent arrow=end}
-  line={p=(0,0,0) p=(0,70,0) stroke=text arrow=end}
-  line={p=(0,0,0) p=(0,0,90) stroke=warm arrow=end}
-  text={p=(88,0,0) text="x" color=accent}
-  text={p=(0,79,0) text="y"}
-  text={p=(0,0,105) text="z" color=warm};
+group at=[247,82] {
+ project view=[22,-16,0]
+  line={p=[0,0,0] p=[76,0,0] stroke=accent arrow=end}
+  line={p=[0,0,0] p=[0,70,0] stroke=text arrow=end}
+  line={p=[0,0,0] p=[0,0,90] stroke=warm arrow=end}
+  text={p=[88,0,0] text="x" color=accent}
+  text={p=[0,79,0] text="y"}
+  text={p=[0,0,105] text="z" color=warm};
 }
 ```
 
@@ -73,14 +73,14 @@ group at=(247,82) {
 圆和矩形位于同一张斜放的平面上。圆心与右上角分别命名为 C 和 B。连线使用投影后的两个点，文字保持水平。
 
 ```hxs
-paths plane=xy view=(45,20,20) fill=accent@0.2 stroke=accent
-  anchors={C=(60,40) B=(120,80)} {
-  rect (0,0) (120,80);
-  circle (60,40) r=24;
+paths plane=xy view=[45,20,20] fill=alpha("accent",0.2) stroke=accent
+  anchors={C=[60,40] B=[120,80]} {
+  rect [0,0] [120,80];
+  circle [60,40] r=24;
 }
-line (C) (B) stroke=warm;
-text (C) "C";
-text (B) "B";
+line "C" "B" stroke=warm;
+text "C" "C";
+text "B" "B";
 ```
 
 <!-- fig plane-anchors -->

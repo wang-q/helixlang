@@ -8,30 +8,30 @@
 GC 在 50% 到 55% 之间的窗口有 1114 个，对应最高的一根柱。B 在 55% 处从 4313 升到 5427，最后一级达到 6675。
 
 ```hxs
-rect (0,0) (536,356) fill=bg;
-text (18,333) "A    Window count" anchor=west size=14;
-text (18,162) "B    Cumulative count" anchor=west size=14;
+rect [0,0] [536,356] fill=bg;
+text [18,333] "A    Window count" anchor=west size=14;
+text [18,162] "B    Cumulative count" anchor=west size=14;
 each [0,400,800,1200] as @v {
- line (62,190 + @v*0.1) (512,190 + @v*0.1) stroke=border;
- text (53,190 + @v*0.1) @v decimals=0 anchor=east size=11;
+ line [62,190 + @v*0.1] [512,190 + @v*0.1] stroke=border;
+ text [53,190 + @v*0.1] @v decimals=0 anchor=east size=11;
 }
 each [0,2000,4000,6000] as @v {
- line (62,48 + @v*0.015) (512,48 + @v*0.015) stroke=border;
- text (53,48 + @v*0.015) @v decimals=0 anchor=east size=11;
+ line [62,48 + @v*0.015] [512,48 + @v*0.015] stroke=border;
+ text [53,48 + @v*0.015] @v decimals=0 anchor=east size=11;
 }
 each @histogram as @bin {
   62 + @bin:lower * 6 as @x;
-  rect (@x,190) (@x+30,190 + @bin:count * 0.1) fill=accent stroke=bg width=0.7;
+  rect [@x,190] [@x+30,190 + @bin:count * 0.1] fill=accent stroke=bg width=0.7;
 }
 each @histogram as @bin {
   62 + @bin:lower * 6 as @x;
   48 + @bin:cumulative * 0.015 as @total;
-  line (@x,@total - @bin:count * 0.015) -| (@x+30,@total) stroke=warm width=2;
+  line [@x,@total - @bin:count * 0.015] hv [@x+30,@total] stroke=warm width=2;
 }
 each [0,10,20,30,40,50,60,70] as @v {
- text (62 + @v*6,30) @v decimals=0 size=11;
+ text [62 + @v*6,30] @v decimals=0 size=11;
 }
-text (287,11) "GC (%)" size=11;
+text [287,11] "GC (%)" size=11;
 ```
 
 <!-- fig histogram -->

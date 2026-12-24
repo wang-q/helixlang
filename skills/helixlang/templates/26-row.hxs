@@ -1,10 +1,10 @@
 // 出处：docs/topics/nodes.md:1402（图 slope-row）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-rect (0,0) (360,200) fill=bg;
-line (28,30) (336,30) arrow=end stroke=text_dim;
-line (28,30) (28,185) arrow=end stroke=text_dim;
-line (28,30) (308,170) stroke=accent width=2;
-line (128,80) (248,80) (248,140) stroke=warm;
-row (96,123) size=14 rotate=26.565 gap=5 { "Slope" {cut=bold}; math "m=\frac{1}{2}" {size=22 color=accent}; };
-math (188,63) "\Delta x=120" size=15 anchor=center color=warm;
-math (264,110) "\Delta y=60" size=15 anchor=center color=warm rotate=90;
+rect [0,0] [360,200] fill=bg;
+line [28,30] [336,30] arrow=end stroke=text_dim;
+line [28,30] [28,185] arrow=end stroke=text_dim;
+line [28,30] [308,170] stroke=accent width=2;
+line [128,80] [248,80] [248,140] stroke=warm;
+row [96,123] size=14 rotate=26.565 gap=5 { "Slope" {cut=bold}; math "m=\frac{1}{2}" {size=22 color=accent}; };
+math [188,63] "\Delta x=120" size=15 anchor=center color=warm;
+math [264,110] "\Delta y=60" size=15 anchor=center color=warm rotate=90;

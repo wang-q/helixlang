@@ -78,7 +78,7 @@ TARGETS = [
     ("arrow", None, "arrow="),
     ("edges", "edges", None),
     ("paths", "paths", None),
-    ("clip", "clip", "clip ("),
+    ("clip", "clip", None),
     ("layer", "layer", None),
     ("meet", "meet", None),
     ("tree", "tree", None),

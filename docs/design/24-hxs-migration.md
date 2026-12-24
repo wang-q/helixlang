@@ -55,7 +55,7 @@ Rust 调用方可用 [`execute_with_row`](25-programs.md#输入与宿主) 提供
 ```hxs
 [10,20,30] as @radii;
 each @radii as @r {
-    circle (0,0) r=@r;
+    circle [0,0] r=@r;
 }
 ```
 
@@ -66,7 +66,7 @@ each @radii as @r {
 ```hxs
 [[10,"A"],[20,"B"]] as @labels;
 each @labels as [@x,@label] {
-    text (@x,0) @label;
+    text [@x,0] @label;
 }
 ```
 
@@ -113,8 +113,8 @@ line @curve stroke=accent width=2 cap=round;
 @coverage | sort_by(r => @r:depth) | item(-1) as @peak;
 80 + @peak:pos * @sx as @px;
 60 + @peak:depth * @sy as @py;
-point (@px,@py) name=peak dot fill=warm;
-text (@px,@py + 14) @peak:depth decimals=1 anchor=base size=11 color=warm;
+point [@px,@py] name=peak dot fill=warm;
+text [@px,@py + 14] @peak:depth decimals=1 anchor=base size=11 color=warm;
 ```
 
 `line` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `spline @curve;`。
@@ -135,7 +135,7 @@ text (@px,@py + 14) @peak:depth decimals=1 anchor=base size=11 color=warm;
 
 ```hxs
 [0,1,2] as @xs;
-chart (0,0) (200,120)
+chart [0,0] [200,120]
     line={x=@xs y=map(@xs, n => @n * @n) stroke=accent};
 ```
 

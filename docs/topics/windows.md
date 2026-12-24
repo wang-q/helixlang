@@ -23,23 +23,23 @@ A 的横轴从 0 到 88，长度为 440 像素。B 的每个格子中心按同�
 这里已核对这一段起点连续。换成缺行的区间时可用 [`gap` 分段](gaps.md)，这里每四个起点采样一次，可写 `gap=4`。
 
 ```hxs
-rect (0,0) (540,244) fill=bg;
-text (20,219) "A    GC per 100 bp window" anchor=west size=14;
-chart (70,105) (510,196)
+rect [0,0] [540,244] fill=bg;
+text [20,219] "A    GC per 100 bp window" anchor=west size=14;
+chart [70,105] [510,196]
  x-axis={min=0 max=88 ticks={step=8}}
  y-axis={min=15 max=35 ticks={step=5 suffix="%"} grid}
- line={data=windows x=pos y=gc stroke=accent width=2};
-text (20,59) "B" size=14;
+ line={data=@windows x="pos" y="gc" stroke=accent width=2};
+text [20,59] "B" size=14;
 each @windows as @row {
   70 + @row:pos * 5 as @x;
-  rect (@x - 9,51) (@x + 9,67) fill=mix("border","accent",(@row:gc - 15)/20) stroke=none;
+  rect [@x - 9,51] [@x + 9,67] fill=mix("border","accent",(@row:gc - 15)/20) stroke=none;
 }
-text (70,21) "Window start relative to 3626461 (bp)" anchor=west size=11;
+text [70,21] "Window start relative to 3626461 (bp)" anchor=west size=11;
 each [15,20,25,30,35] as @v {
-  rect (@v * 8 + 168,16) (@v * 8 + 208,26) fill=mix("border", "accent", (@v - 15)/20) stroke=none;
-  text (@v * 8 + 188,35) @v size=9 decimals=0;
+  rect [@v * 8 + 168,16] [@v * 8 + 208,26] fill=mix("border", "accent", (@v - 15)/20) stroke=none;
+  text [@v * 8 + 188,35] @v size=9 decimals=0;
 }
-text (504,21) "%" size=10;
+text [504,21] "%" size=10;
 ```
 
 <!-- fig gc-windows -->

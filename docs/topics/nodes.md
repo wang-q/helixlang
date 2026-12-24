@@ -19,9 +19,9 @@
 `ellipse` 是同一套：字撑开的写法不写 `size=`、`r=`，写了就按写下的数。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (60, 60) size=(100, 40) text="abc" stroke=text_dim;
-rect (180, 60) size=(100, 40) stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [60, 60] size=[100, 40] text="abc" stroke=text_dim;
+rect [180, 60] size=[100, 40] stroke=text_dim;
 ```
 
 <!-- fig one-box -->
@@ -41,10 +41,10 @@ rect (180, 60) size=(100, 40) stroke=text_dim;
 字盒半宽、半高乘 `√2`。两种曲线都把字的四个角留在里面。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (44, 60) text="abc" stroke=text_dim;
-circle (120, 60) text="abc" stroke=text_dim;
-ellipse (196, 60) text="abc" stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [44, 60] text="abc" stroke=text_dim;
+circle [120, 60] text="abc" stroke=text_dim;
+ellipse [196, 60] text="abc" stroke=text_dim;
 ```
 
 <!-- fig three-shapes -->
@@ -66,11 +66,11 @@ ellipse (196, 60) text="abc" stroke=text_dim;
 凹口；方位词落在边上，三角形的 `east` 落在横射线与斜边相交处，飞镖的 `west` 落在凹口上。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-rect (60, 140) shape=diamond text="abc" stroke=text_dim;
-rect (180, 140) shape=triangle text="abc" stroke=text_dim;
-rect (60, 55) shape=dart text="abc" stroke=text_dim;
-rect (180, 55) shape=dart text="abc" rotate=45 stroke=text_dim;
+rect [0, 0] [240, 180] fill=bg;
+rect [60, 140] shape=diamond text="abc" stroke=text_dim;
+rect [180, 140] shape=triangle text="abc" stroke=text_dim;
+rect [60, 55] shape=dart text="abc" stroke=text_dim;
+rect [180, 55] shape=dart text="abc" rotate=45 stroke=text_dim;
 ```
 
 <!-- fig polygon-borders -->
@@ -95,11 +95,11 @@ rect (180, 55) shape=dart text="abc" rotate=45 stroke=text_dim;
 边框转了 45° 又和整个形状一起转了 45°。盒子不变，转出去的边框可以越出盒子。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-rect (60, 140) shape=dart text="a" stroke=text_dim;
-rect (180, 140) shape=dart text="b" borderrotate=45 stroke=text_dim;
-rect (60, 55) shape=dart text="c" rotate=45 stroke=text_dim;
-rect (180, 55) shape=dart text="d" rotate=45 borderrotate=45 stroke=text_dim;
+rect [0, 0] [240, 180] fill=bg;
+rect [60, 140] shape=dart text="a" stroke=text_dim;
+rect [180, 140] shape=dart text="b" borderrotate=45 stroke=text_dim;
+rect [60, 55] shape=dart text="c" rotate=45 stroke=text_dim;
+rect [180, 55] shape=dart text="d" rotate=45 borderrotate=45 stroke=text_dim;
 ```
 
 <!-- fig border-turn -->
@@ -126,19 +126,19 @@ rect (180, 55) shape=dart text="d" rotate=45 borderrotate=45 stroke=text_dim;
 `top_side` / `bottom_side`，也是 `north` / `south`。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-rect (56, 100) shape=trapezium size=(44, 44) text="A" stroke=text_dim name=a;
-circle (a.top_left_corner) r=2 fill=miss;
-circle (a.top_right_corner) r=2 fill=miss;
-circle (a.bottom_right_corner) r=2 fill=miss;
-circle (a.bottom_left_corner) r=2 fill=miss;
-circle (a.top_side) r=2 fill=accent;
-circle (a.right_side) r=2 fill=accent;
-circle (a.bottom_side) r=2 fill=accent;
-circle (a.left_side) r=2 fill=accent;
-rect (176, 96) shape=trapezium size=(44, 44) text="B" borderrotate=30 stroke=text_dim name=b;
-circle (b.bottom_left_corner) r=2 fill=miss;
-circle (b.left_side) r=2 fill=accent;
+rect [0, 0] [240, 180] fill=bg;
+rect [56, 100] shape=trapezium size=[44, 44] text="A" stroke=text_dim name=a;
+circle anchor("a","top_left_corner") r=2 fill=miss;
+circle anchor("a","top_right_corner") r=2 fill=miss;
+circle anchor("a","bottom_right_corner") r=2 fill=miss;
+circle anchor("a","bottom_left_corner") r=2 fill=miss;
+circle anchor("a","top_side") r=2 fill=accent;
+circle anchor("a","right_side") r=2 fill=accent;
+circle anchor("a","bottom_side") r=2 fill=accent;
+circle anchor("a","left_side") r=2 fill=accent;
+rect [176, 96] shape=trapezium size=[44, 44] text="B" borderrotate=30 stroke=text_dim name=b;
+circle anchor("b","bottom_left_corner") r=2 fill=miss;
+circle anchor("b","left_side") r=2 fill=accent;
 ```
 
 <!-- fig trapezium -->
@@ -174,9 +174,9 @@ circle (b.left_side) r=2 fill=accent;
 一个 `lower` 开头的键，不写就取上半段的。
 
 ```hxs
-rect (0, 0) (256, 112) fill=bg;
-circle (60, 56) split stroke=text text="state" lower="output" cut=italic lowerfont=9 lowercut=plain;
-circle (180, 56) split stroke=text math="q_1" lowermath="00" lowercolor=accent;
+rect [0, 0] [256, 112] fill=bg;
+circle [60, 56] split stroke=text text="state" lower="output" cut=italic lowerfont=9 lowercut=plain;
+circle [180, 56] split stroke=text math="q_1" lowermath="00" lowercolor=accent;
 ```
 
 <!-- fig circle-split -->
@@ -199,10 +199,10 @@ circle (180, 56) split stroke=text math="q_1" lowermath="00" lowercolor=accent;
 一件事，同一个框上可以一起写；`corner=` 只给 `rect`。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (55, 60) size=(60, 36) text="abc" stroke=text_dim;
-rect (120, 60) size=(60, 36) text="abc" fill=accent@0.18 stroke=accent width=3;
-rect (185, 60) size=(60, 36) text="abc" corner=12 stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [55, 60] size=[60, 36] text="abc" stroke=text_dim;
+rect [120, 60] size=[60, 36] text="abc" fill=alpha("accent",0.18) stroke=accent width=3;
+rect [185, 60] size=[60, 36] text="abc" corner=12 stroke=text_dim;
 ```
 
 <!-- fig box-paint -->
@@ -225,10 +225,10 @@ rect (185, 60) size=(60, 36) text="abc" corner=12 stroke=text_dim;
 四个角落在边框里，取半宽会切掉宽字的角。
 
 ```hxs
-rect (0, 0) (300, 140) fill=bg;
-circle (60, 70) text="p" stroke=text_dim;
-circle (160, 70) math="p_{10}" stroke=text_dim;
-ellipse (250, 70) text="椭圆" rotate=-20 stroke=warm;
+rect [0, 0] [300, 140] fill=bg;
+circle [60, 70] text="p" stroke=text_dim;
+circle [160, 70] math="p_{10}" stroke=text_dim;
+ellipse [250, 70] text="椭圆" rotate=-20 stroke=warm;
 ```
 
 <!-- fig grown-by-words -->
@@ -257,11 +257,11 @@ ellipse (250, 70) text="椭圆" rotate=-20 stroke=warm;
 `min=`、`minw=` 与 `minh=` 只用于由文字撑开的尺寸，不能和精确尺寸 `size=`、`r=` 或 `fit` 同写。
 
 ```hxs
-rect (0, 0) (240, 170) fill=bg;
-circle (55, 120) math="p" stroke=text_dim;
-circle (140, 120) math="p_{10}" stroke=text_dim;
-circle (55, 45) math="p" min=26 stroke=text_dim;
-circle (140, 45) math="p_{10}" min=26 stroke=text_dim;
+rect [0, 0] [240, 170] fill=bg;
+circle [55, 120] math="p" stroke=text_dim;
+circle [140, 120] math="p_{10}" stroke=text_dim;
+circle [55, 45] math="p" min=26 stroke=text_dim;
+circle [140, 45] math="p_{10}" min=26 stroke=text_dim;
 ```
 
 <!-- fig floor -->
@@ -286,11 +286,11 @@ circle (140, 45) math="p_{10}" min=26 stroke=text_dim;
 宽仍是字撑出来的那一列；与 `min=` 一起写取大的。圆只有一个半径，这两个键都作为直径下限，取较大的值。
 
 ```hxs
-rect (0, 0) (240, 150) fill=bg;
-rect (70, 112) text="1cm" minh=44 stroke=text_dim;
-rect (170, 112) text="0cm" stroke=text_dim;
-rect (60, 40) text="a" minw=64 stroke=text_dim;
-rect (150, 40) text="a" stroke=text_dim;
+rect [0, 0] [240, 150] fill=bg;
+rect [70, 112] text="1cm" minh=44 stroke=text_dim;
+rect [170, 112] text="0cm" stroke=text_dim;
+rect [60, 40] text="a" minw=64 stroke=text_dim;
+rect [150, 40] text="a" stroke=text_dim;
 ```
 
 <!-- fig floor-one-side -->
@@ -316,9 +316,9 @@ rect (150, 40) text="a" stroke=text_dim;
 `minimum width` 是取大，写下的数与画出来的数在那边可以不一样。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (70, 60) size=(100, 36) text="abc" stroke=text_dim;
-rect (180, 60) size=(100, 36) text="abcde" stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [70, 60] size=[100, 36] text="abc" stroke=text_dim;
+rect [180, 60] size=[100, 36] text="abcde" stroke=text_dim;
 ```
 
 <!-- fig exact-size -->
@@ -339,10 +339,10 @@ rect (180, 60) size=(100, 36) text="abcde" stroke=text_dim;
 圆心与框心不动。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (42, 60) inset=0 text="abc" font=16 stroke=text_dim;
-rect (120, 60) inset=6 text="abc" font=16 stroke=text_dim;
-rect (196, 60) inset=18 text="abc" font=16 stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [42, 60] inset=0 text="abc" font=16 stroke=text_dim;
+rect [120, 60] inset=6 text="abc" font=16 stroke=text_dim;
+rect [196, 60] inset=18 text="abc" font=16 stroke=text_dim;
 ```
 
 <!-- fig inset -->
@@ -365,11 +365,11 @@ rect (196, 60) inset=18 text="abc" font=16 stroke=text_dim;
 `fit` 围出来的盒子，与停到边框上的路径。
 
 ```hxs
-rect (0, 0) (280, 200) fill=bg;
-rect (80, 158) size=(44, 30) text="10" fill=warm outersep=10 name=a;
-rect (200, 158) size=(44, 30) text="3" width=6 stroke=text outersep=3 name=b;
-line (80, 45) (a) arrow="-to" width=4;
-line (200, 45) (b) arrow="-to" width=4;
+rect [0, 0] [280, 200] fill=bg;
+rect [80, 158] size=[44, 30] text="10" fill=warm outersep=10 name=a;
+rect [200, 158] size=[44, 30] text="3" width=6 stroke=text outersep=3 name=b;
+line [80, 45] "a" arrow="-to" width=4;
+line [200, 45] "b" arrow="-to" width=4;
 ```
 
 <!-- fig outer-sep -->
@@ -396,9 +396,9 @@ line (200, 45) (b) arrow="-to" width=4;
 只在原形多出来的那一圈里看得见，靠右下厚一些。
 
 ```hxs
-rect (0, 0) (300, 150) fill=bg;
-circle (70, 75) r=40 text="平面" stroke=text fill=#1b2230;
-circle (210, 75) r=40 text="影子" stroke=text fill=#1b2230 shadow;
+rect [0, 0] [300, 150] fill=bg;
+circle [70, 75] r=40 text="平面" stroke=text fill=#1b2230;
+circle [210, 75] r=40 text="影子" stroke=text fill=#1b2230 shadow;
 ```
 
 <!-- fig shadow -->
@@ -427,11 +427,11 @@ circle (210, 75) r=40 text="影子" stroke=text fill=#1b2230 shadow;
 （TikZ 取四个方位锚点，转过之后框会切掉两个角，`pgfmanual-en-library-fit.tex:57`）。
 
 ```hxs
-rect (0, 0) (240, 150) fill=bg;
-rect (44, 40) size=(50, 30) text="a" name=a stroke=text_dim;
-circle (150, 42) r=22 text="b" name=b stroke=text_dim;
-rect (105, 115) size=(60, 26) text="c" name=c stroke=text_dim;
-rect fit (a) (b) (c) pad=12 stroke=warm;
+rect [0, 0] [240, 150] fill=bg;
+rect [44, 40] size=[50, 30] text="a" name=a stroke=text_dim;
+circle [150, 42] r=22 text="b" name=b stroke=text_dim;
+rect [105, 115] size=[60, 26] text="c" name=c stroke=text_dim;
+rect fit "a" "b" "c" pad=12 stroke=warm;
 ```
 
 <!-- fig fit-boxes -->
@@ -454,9 +454,9 @@ rect fit (a) (b) (c) pad=12 stroke=warm;
 `circle fit` 的圆心是包围盒的中心，半径取半对角线加 `pad`（`pgfmoduleshapes.code.tex:1187-1250`）。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-rect (120, 90) size=(150, 50) name=box stroke=text_dim;
-circle fit (box) stroke=warm;
+rect [0, 0] [240, 180] fill=bg;
+rect [120, 90] size=[150, 50] name=box stroke=text_dim;
+circle fit "box" stroke=warm;
 ```
 
 <!-- fig fit-circle -->
@@ -476,10 +476,10 @@ circle fit (box) stroke=warm;
 不能再给它尺寸或下限。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-point (110, 30) name=p dot;
-circle (150, 60) through=p stroke=text_dim;
-line (150, 60) (p) stroke=warm dash=4,4;
+rect [0, 0] [240, 120] fill=bg;
+point [110, 30] name=p dot;
+circle [150, 60] through=p stroke=text_dim;
+line [150, 60] "p" stroke=warm dash=[4,4];
 ```
 
 <!-- fig through -->
@@ -508,10 +508,10 @@ line (150, 60) (p) stroke=warm dash=4,4;
 是字的墨盒，不是框：`min=` 把框撑大时，几行字仍围在框心。断行前后的空格不算。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (40, 60) text="框里的字\n两行" font=13 inset=6 stroke=text_dim;
-rect (120, 60) text="框里的字\n两行" font=13 inset=6 align=left stroke=text_dim;
-rect (200, 60) text="框里的字\n两行" font=13 inset=6 align=right stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [40, 60] text="框里的字\n两行" font=13 inset=6 stroke=text_dim;
+rect [120, 60] text="框里的字\n两行" font=13 inset=6 align=left stroke=text_dim;
+rect [200, 60] text="框里的字\n两行" font=13 inset=6 align=right stroke=text_dim;
 ```
 
 <!-- fig two-lines -->
@@ -539,10 +539,10 @@ rect (200, 60) text="框里的字\n两行" font=13 inset=6 align=right stroke=te
 写下的高是字盒的高，字坐在盒子的下沿。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (44, 60) text="y" stroke=text_dim;
-rect (120, 60) text="y" minh=27 stroke=text_dim;
-rect (196, 60) text="y" textheight=21 textdepth=0 stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [44, 60] text="y" stroke=text_dim;
+rect [120, 60] text="y" minh=27 stroke=text_dim;
+rect [196, 60] text="y" textheight=21 textdepth=0 stroke=text_dim;
 ```
 
 <!-- fig text-height -->
@@ -565,10 +565,10 @@ rect (196, 60) text="y" textheight=21 textdepth=0 stroke=text_dim;
 写下的宽度加两边各一份 `inset=`，与最长那一行有多长无关。
 
 ```hxs
-rect (0, 0) (240, 220) fill=bg;
-rect (120, 186) textwidth=190 text="A node grows from its words." inset=6 stroke=text_dim;
-rect (120, 115) textwidth=120 text="A node grows from its words." inset=6 stroke=text_dim;
-rect (120, 42) textwidth=70 text="A node grows from its words." inset=6 stroke=text_dim;
+rect [0, 0] [240, 220] fill=bg;
+rect [120, 186] textwidth=190 text="A node grows from its words." inset=6 stroke=text_dim;
+rect [120, 115] textwidth=120 text="A node grows from its words." inset=6 stroke=text_dim;
+rect [120, 42] textwidth=70 text="A node grows from its words." inset=6 stroke=text_dim;
 ```
 
 <!-- fig wrap-width -->
@@ -595,8 +595,8 @@ rect (120, 42) textwidth=70 text="A node grows from its words." inset=6 stroke=t
 断点两边的空格不排出来，包括全角空格；受标点限制而不可拆开的片段超出列宽时报错。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (120, 60) textwidth=110 text="一个节点是一个形状加一段字。" inset=6 stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [120, 60] textwidth=110 text="一个节点是一个形状加一段字。" inset=6 stroke=text_dim;
 ```
 
 <!-- fig wrap-cjk -->
@@ -615,9 +615,9 @@ rect (120, 60) textwidth=110 text="一个节点是一个形状加一段字。" i
 平分给这一行的每一个空档，字母的间距不动——TeX 拉的是词间胶。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-rect (120, 140) textwidth=176 inset=12 text="This is a demonstration text for showing how line breaking works." align=left stroke=text_dim;
-rect (120, 56) textwidth=176 inset=12 text="This is a demonstration text for showing how line breaking works." align=justify stroke=text_dim;
+rect [0, 0] [240, 180] fill=bg;
+rect [120, 140] textwidth=176 inset=12 text="This is a demonstration text for showing how line breaking works." align=left stroke=text_dim;
+rect [120, 56] textwidth=176 inset=12 text="This is a demonstration text for showing how line breaking works." align=justify stroke=text_dim;
 ```
 
 <!-- fig justify -->
@@ -653,10 +653,10 @@ rect (120, 56) textwidth=176 inset=12 text="This is a demonstration text for sho
 的 700，斜体换另一族字（Arimo 与 Tinos，与 Arial / Times New Roman 逐字同宽）。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (52, 60) text="abc" cut=plain stroke=text_dim;
-rect (120, 60) text="abc" cut=bold stroke=text_dim;
-rect (192, 60) text="abc" cut=italic stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [52, 60] text="abc" cut=plain stroke=text_dim;
+rect [120, 60] text="abc" cut=bold stroke=text_dim;
+rect [192, 60] text="abc" cut=italic stroke=text_dim;
 ```
 
 <!-- fig cuts -->
@@ -679,10 +679,10 @@ rect (192, 60) text="abc" cut=italic stroke=text_dim;
 都跟着变。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (52, 60) text="abc" face=sans stroke=text_dim;
-rect (120, 60) text="abc" face=mono stroke=text_dim;
-rect (190, 60) text="abc" face=serif stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+rect [52, 60] text="abc" face=sans stroke=text_dim;
+rect [120, 60] text="abc" face=mono stroke=text_dim;
+rect [190, 60] text="abc" face=serif stroke=text_dim;
 ```
 
 <!-- fig faces -->
@@ -702,10 +702,10 @@ rect (190, 60) text="abc" face=serif stroke=text_dim;
 `font=` 写在形状上，框里每个字都是这个字号。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-circle (50, 60) font=10 text="p" stroke=text_dim;
-circle (120, 60) font=16 text="p" stroke=text_dim;
-circle (196, 60) font=24 text="p" stroke=text_dim;
+rect [0, 0] [240, 120] fill=bg;
+circle [50, 60] font=10 text="p" stroke=text_dim;
+circle [120, 60] font=16 text="p" stroke=text_dim;
+circle [196, 60] font=24 text="p" stroke=text_dim;
 ```
 
 <!-- fig font-size -->
@@ -726,9 +726,9 @@ circle (196, 60) font=24 text="p" stroke=text_dim;
 所以它不会把框撑到两行高。
 
 ```hxs
-rect (0, 0) (240, 130) fill=bg;
-circle (65, 65) math="\sum_{i=1}^{n} i" font=14 stroke=text_dim;
-rect (185, 65) size=(56, 44) math="\frac{a}{b}" font=14 stroke=text_dim;
+rect [0, 0] [240, 130] fill=bg;
+circle [65, 65] math="\sum_{i=1}^{n} i" font=14 stroke=text_dim;
+rect [185, 65] size=[56, 44] math="\frac{a}{b}" font=14 stroke=text_dim;
 ```
 
 <!-- fig math-in-shape -->
@@ -753,14 +753,14 @@ rect (185, 65) size=(56, 44) math="\frac{a}{b}" font=14 stroke=text_dim;
 ### 同一个点，三种锚
 
 ```hxs
-rect (0, 0) (300, 160) fill=bg;
-line (20, 80) (280, 80) stroke=border dash=3,3;
-text (60, 80) "base_west" anchor=base_west color=warm;
-text (150, 80) "center" anchor=center color=accent;
-text (240, 80) "north" anchor=north color=match;
-point (60, 80) name=p1 dot;
-point (150, 80) name=p2 dot;
-point (240, 80) name=p3 dot;
+rect [0, 0] [300, 160] fill=bg;
+line [20, 80] [280, 80] stroke=border dash=[3,3];
+text [60, 80] "base_west" anchor=base_west color=warm;
+text [150, 80] "center" anchor=center color=accent;
+text [240, 80] "north" anchor=north color=match;
+point [60, 80] name=p1 dot;
+point [150, 80] name=p2 dot;
+point [240, 80] name=p3 dot;
 ```
 
 <!-- fig anchor-point -->
@@ -782,26 +782,26 @@ point (240, 80) name=p3 dot;
 ### 框的九个方位
 
 ```hxs
-rect (0, 0) (280, 200) fill=bg;
-rect (140, 100) size=(100, 56) name=b stroke=text_dim;
-text (b.center) "c" anchor=center;
-text (b.north) "n" anchor=south color=text_dim;
-text (b.south) "s" anchor=north color=text_dim;
-text (b.east) "e" anchor=west color=text_dim;
-text (b.west) "w" anchor=east color=text_dim;
-text (b.north_west) "nw" anchor=south_east color=text_dim size=10;
-text (b.north_east) "ne" anchor=south_west color=text_dim size=10;
-text (b.south_west) "sw" anchor=north_east color=text_dim size=10;
-text (b.south_east) "se" anchor=north_west color=text_dim size=10;
-point (b.center) name=q1 dot;
-point (b.north) name=q2 dot;
-point (b.south) name=q3 dot;
-point (b.east) name=q4 dot;
-point (b.west) name=q5 dot;
-point (b.north_west) name=q6 dot;
-point (b.north_east) name=q7 dot;
-point (b.south_west) name=q8 dot;
-point (b.south_east) name=q9 dot;
+rect [0, 0] [280, 200] fill=bg;
+rect [140, 100] size=[100, 56] name=b stroke=text_dim;
+text anchor("b","center") "c" anchor=center;
+text anchor("b","north") "n" anchor=south color=text_dim;
+text anchor("b","south") "s" anchor=north color=text_dim;
+text anchor("b","east") "e" anchor=west color=text_dim;
+text anchor("b","west") "w" anchor=east color=text_dim;
+text anchor("b","north_west") "nw" anchor=south_east color=text_dim size=10;
+text anchor("b","north_east") "ne" anchor=south_west color=text_dim size=10;
+text anchor("b","south_west") "sw" anchor=north_east color=text_dim size=10;
+text anchor("b","south_east") "se" anchor=north_west color=text_dim size=10;
+point anchor("b","center") name=q1 dot;
+point anchor("b","north") name=q2 dot;
+point anchor("b","south") name=q3 dot;
+point anchor("b","east") name=q4 dot;
+point anchor("b","west") name=q5 dot;
+point anchor("b","north_west") name=q6 dot;
+point anchor("b","north_east") name=q7 dot;
+point anchor("b","south_west") name=q8 dot;
+point anchor("b","south_east") name=q9 dot;
 ```
 
 <!-- fig anchor-nine -->
@@ -839,12 +839,12 @@ point (b.south_east) name=q9 dot;
 锚读同一张表。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (64, 72) size=(60, 34) text="a" name=a stroke=text_dim;
-circle (184, 46) r=26 text="b" name=b stroke=text_dim;
-line (a.east) (b.north_west) stroke=accent width=2;
-point (a.east) name=ea dot;
-point (b.north_west) name=nwb dot;
+rect [0, 0] [240, 120] fill=bg;
+rect [64, 72] size=[60, 34] text="a" name=a stroke=text_dim;
+circle [184, 46] r=26 text="b" name=b stroke=text_dim;
+line anchor("a","east") anchor("b","north_west") stroke=accent width=2;
+point anchor("a","east") name=ea dot;
+point anchor("b","north_west") name=nwb dot;
 ```
 
 <!-- fig border-coords -->
@@ -869,12 +869,12 @@ point (b.north_west) name=nwb dot;
 框从这里往上、往右长。
 
 ```hxs
-rect (0, 0) (340, 140) fill=bg;
-rect (80, 84) size=(80, 56) text="Xy" name=a stroke=text_dim;
-line (a.base_east) (a.base_east right 30) stroke=accent dash=2,2 width=1;
-rect (a.base_east right 30) size=(60, 40) text="p" anchor=base_west name=b stroke=text_dim;
-line (b.base_east) (b.base_east right 30) stroke=accent dash=2,2 width=1;
-rect (b.base_east right 30) size=(60, 40) text="d" anchor=base_west name=c stroke=text_dim;
+rect [0, 0] [340, 140] fill=bg;
+rect [80, 84] size=[80, 56] text="Xy" name=a stroke=text_dim;
+line anchor("a","base_east") beside(anchor("a","base_east"),"right",30) stroke=accent dash=[2,2] width=1;
+rect beside(anchor("a","base_east"),"right",30) size=[60, 40] text="p" anchor=base_west name=b stroke=text_dim;
+line anchor("b","base_east") beside(anchor("b","base_east"),"right",30) stroke=accent dash=[2,2] width=1;
+rect beside(anchor("b","base_east"),"right",30) size=[60, 40] text="d" anchor=base_west name=c stroke=text_dim;
 ```
 
 <!-- fig baseline-chain -->
@@ -904,15 +904,15 @@ rect (b.base_east right 30) size=(60, 40) text="d" anchor=base_west name=c strok
 `base` 让两行字的底边对齐，`mid` 让 `x` 的中部对齐。
 
 ```hxs
-rect (0, 0) (210, 170) fill=bg;
-text (20, 128) "base" anchor=west;
-text (20, 48) "mid" anchor=west;
-rect (105, 128) text="X" font=36 name=a stroke=text_dim;
-rect (a.base_east right 40) text="p" anchor=base_west name=b stroke=text_dim;
-line (a.base_east) (b.base_west) stroke=accent dash=2,2 width=1;
-rect (105, 48) text="X" font=36 name=c stroke=text_dim;
-rect (c.mid_east right 40) text="p" anchor=mid_west name=d stroke=text_dim;
-line (c.mid_east) (d.mid_west) stroke=match dash=2,2 width=1;
+rect [0, 0] [210, 170] fill=bg;
+text [20, 128] "base" anchor=west;
+text [20, 48] "mid" anchor=west;
+rect [105, 128] text="X" font=36 name=a stroke=text_dim;
+rect beside(anchor("a","base_east"),"right",40) text="p" anchor=base_west name=b stroke=text_dim;
+line anchor("a","base_east") anchor("b","base_west") stroke=accent dash=[2,2] width=1;
+rect [105, 48] text="X" font=36 name=c stroke=text_dim;
+rect beside(anchor("c","mid_east"),"right",40) text="p" anchor=mid_west name=d stroke=text_dim;
+line anchor("c","mid_east") anchor("d","mid_west") stroke=match dash=[2,2] width=1;
 ```
 
 <!-- fig mid-chain -->
@@ -952,8 +952,8 @@ line (c.mid_east) (d.mid_west) stroke=match dash=2,2 width=1;
 `pin=center` 的引线长度为零。
 
 ```hxs
-rect (0, 0) (300, 170) fill=bg;
-circle (150, 82) r=42 text="my" fill=neutral stroke=text_dim label=east:"east" label=north:"north" label=north_west:"nw" label=south:"south";
+rect [0, 0] [300, 170] fill=bg;
+circle [150, 82] r=42 text="my" fill=neutral stroke=text_dim label=["east","east"] label=["north","north"] label=["north_west","nw"] label=["south","south"];
 ```
 
 <!-- fig label-sides -->
@@ -978,9 +978,9 @@ circle (150, 82) r=42 text="my" fill=neutral stroke=text_dim label=east:"east" l
 角度可以用变量给出。图中 `@a` 的值是 2，`label=[@a,"2°"]` 把第一段字放在 2° 的位置。
 
 ```hxs
-rect (0, 0) (260, 150) fill=bg;
+rect [0, 0] [260, 150] fill=bg;
 2 as @a;
-circle (80, 75) r=40 text="c" font=16 fill=neutral stroke=text_dim label=[@a,"2°"] label=[3,"3°"];
+circle [80, 75] r=40 text="c" font=16 fill=neutral stroke=text_dim label=[@a,"2°"] label=[3,"3°"];
 ```
 
 <!-- fig label-jump -->
@@ -999,8 +999,8 @@ circle (80, 75) r=40 text="c" font=16 fill=neutral stroke=text_dim label=[@a,"2�
 45° 的射线落在边上，离角还有一段。圆上没有这个分别，两条都落在同一点。
 
 ```hxs
-rect (0, 0) (300, 150) fill=bg;
-rect (150, 62) size=(210, 60) text="box" fill=neutral stroke=text_dim label=north_east:"ne" label=45:"45";
+rect [0, 0] [300, 150] fill=bg;
+rect [150, 62] size=[210, 60] text="box" fill=neutral stroke=text_dim label=["north_east","ne"] label=[45,"45"];
 ```
 
 <!-- fig label-corner-ray -->
@@ -1021,9 +1021,9 @@ rect (150, 62) size=(210, 60) text="box" fill=neutral stroke=text_dim label=nort
 形状。
 
 ```hxs
-rect (0, 0) (350, 165) fill=bg;
-circle (95, 80) r=34 text="q_0" fill=neutral stroke=text_dim pin=60:"60" pin=east:"east" pindistance=22;
-circle (250, 62) r=26 text="x" fill=neutral stroke=text_dim pinmath=north:"x_1" pindistance=14 label=south:"label";
+rect [0, 0] [350, 165] fill=bg;
+circle [95, 80] r=34 text="q_0" fill=neutral stroke=text_dim pin=[60,"60"] pin=["east","east"] pindistance=22;
+circle [250, 62] r=26 text="x" fill=neutral stroke=text_dim pinmath=["north","x_1"] pindistance=14 label=["south","label"];
 ```
 
 <!-- fig pin-hairline -->
@@ -1054,10 +1054,10 @@ node 的：一层墨（裸的调色板名或 `#rrggbb`，也可以写 `color=`�
 与 `pinedge={…}`，后者收线条样式键（如 `stroke=`、`width=`、`dash=`、`cap=`、`arrow=`），不展开语句级的 `style=`；另有 `shorten=` 控制靠形状那头的线起点：正数往字端缩，负数移进形状；超过 `pindistance` 时起点越过字端，线段反向。
 
 ```hxs
-rect (0, 0) (340, 175) fill=bg;
-circle (100, 92) r=38 text="q" fill=neutral stroke=text_dim label=[warm]north:"亮" label=[anchor=north]180:"贴" label=[name=tip]45:"45";
-line (tip) +(26, 26) stroke=warm width=2;
-circle (255, 92) r=30 text="q" fill=neutral stroke=text_dim pin=[pinedge={stroke=warm width=4} pindistance=24]east:"粗" pin=north:"细";
+rect [0, 0] [340, 175] fill=bg;
+circle [100, 92] r=38 text="q" fill=neutral stroke=text_dim label={position="north" text="亮" color=warm} label={position=180 text="贴" anchor=north} label={position=45 text="45" name=tip};
+line "tip" relative([26, 26]) stroke=warm width=2;
+circle [255, 92] r=30 text="q" fill=neutral stroke=text_dim pin={position="east" text="粗" pinedge={stroke=warm width=4} pindistance=24} pin=["north","细"];
 ```
 
 <!-- fig mark-options -->
@@ -1087,8 +1087,8 @@ circle (255, 92) r=30 text="q" fill=neutral stroke=text_dim pin=[pinedge={stroke
 （手册第 252 页写 `pre length=4pt`，约 8.44）。三条引脚各写一遍，尖仍落在边框那一头：
 
 ```hxs
-rect (0, 0) (210, 155) fill=bg;
-circle (60, 52) r=34 text="my circle" fill=neutral stroke=text_dim pindistance=42 pin=[pinedge={snake arrow="<-" prelength=8}]north:"Z" pin=[pinedge={snake arrow="<-" prelength=8}]north_east:"Y" pin=[pinedge={snake arrow="<-" prelength=8}]east:"X";
+rect [0, 0] [210, 155] fill=bg;
+circle [60, 52] r=34 text="my circle" fill=neutral stroke=text_dim pindistance=42 pin={position="north" text="Z" pinedge={snake arrow="<-" prelength=8}} pin={position="north_east" text="Y" pinedge={snake arrow="<-" prelength=8}} pin={position="east" text="X" pinedge={snake arrow="<-" prelength=8}};
 ```
 
 <!-- fig snake-pin -->
@@ -1119,9 +1119,9 @@ circle (60, 52) r=34 text="my circle" fill=neutral stroke=text_dim pindistance=4
 与左图同一条语句，多这一个词，标注就从"转过的那一边"换到"纸上的正东"。
 
 ```hxs
-rect (0, 0) (360, 190) fill=bg;
-rect (70, 112) size=(70, 24) text="main node" fill=neutral stroke=text_dim rotate=-80 label=[warm draw]east:"label";
-rect (250, 112) size=(70, 24) text="main node" fill=neutral stroke=text_dim rotate=-80 label=[warm draw absolute]east:"label";
+rect [0, 0] [360, 190] fill=bg;
+rect [70, 112] size=[70, 24] text="main node" fill=neutral stroke=text_dim rotate=-80 label={position="east" text="label" color=warm draw};
+rect [250, 112] size=[70, 24] text="main node" fill=neutral stroke=text_dim rotate=-80 label={position="east" text="label" color=warm draw absolute};
 ```
 
 <!-- fig mark-frame -->
@@ -1149,10 +1149,10 @@ rect (250, 112) size=(70, 24) text="main node" fill=neutral stroke=text_dim rota
 排。方位词换成 `above`、`below`、`left` 就是另外三边。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (105, 56) size=(90, 40) text="main" name=b stroke=text_dim;
-text (b right 10) "right" anchor=base_west;
-text (b above 8) "above" anchor=base;
+rect [0, 0] [240, 120] fill=bg;
+rect [105, 56] size=[90, 40] text="main" name=b stroke=text_dim;
+text beside("b","right",10) "right" anchor=base_west;
+text beside("b","above",8) "above" anchor=base;
 ```
 
 <!-- fig text-outside -->
@@ -1173,12 +1173,12 @@ text (b above 8) "above" anchor=base;
 左右用 `east` / `west`（字在框的两侧竖直居中）。四个方位词与 `anchor=` 是同一张表。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-rect (120, 60) size=(80, 40) text="b" name=b stroke=text_dim;
-text (b above 8) "上" anchor=south;
-text (b below 8) "下" anchor=north;
-text (b right 10) "右" anchor=west;
-text (b left 10) "左" anchor=east;
+rect [0, 0] [240, 120] fill=bg;
+rect [120, 60] size=[80, 40] text="b" name=b stroke=text_dim;
+text beside("b","above",8) "上" anchor=south;
+text beside("b","below",8) "下" anchor=north;
+text beside("b","right",10) "右" anchor=west;
+text beside("b","left",10) "左" anchor=east;
 ```
 
 <!-- fig four-sides -->
@@ -1200,11 +1200,11 @@ text (b left 10) "左" anchor=east;
 `bg=` 在字下面垫一块框，`inset=` 是垫出来的边，默认 2。字压在网格或路径上时用它。
 
 ```hxs
-rect (0, 0) (240, 120) fill=bg;
-grid (0, 0) (240, 120) step=20 stroke=border;
-line (20, 34) (220, 84) width=2 stroke=accent;
-text (120, 60) "1/2" anchor=base bg=bg inset=4 size=15;
-text (66, 92) "没有底纸" size=11;
+rect [0, 0] [240, 120] fill=bg;
+grid [0, 0] [240, 120] step=20 stroke=border;
+line [20, 34] [220, 84] width=2 stroke=accent;
+text [120, 60] "1/2" anchor=base bg=bg inset=4 size=15;
+text [66, 92] "没有底纸" size=11;
 ```
 
 <!-- fig backdrop -->
@@ -1244,11 +1244,11 @@ text (66, 92) "没有底纸" size=11;
 位置写 `(路径名, t)`，`t` 是沿路径走了几分之几，0 是起点、1 是终点。路径要先有名字。
 
 ```hxs
-rect (0, 0) (240, 130) fill=bg;
-line (20, 30) (220, 110) name=l stroke=text_dim;
-text (l, 0.25) "1/4" above=8;
-text (l, 0.5) "1/2" above=8;
-text (l, 0.75) "3/4" above=8;
+rect [0, 0] [240, 130] fill=bg;
+line [20, 30] [220, 110] name=l stroke=text_dim;
+text on_path("l",0.25) "1/4" above=8;
+text on_path("l",0.5) "1/2" above=8;
+text on_path("l",0.75) "3/4" above=8;
 ```
 
 <!-- fig on-path -->
@@ -1269,11 +1269,11 @@ text (l, 0.75) "3/4" above=8;
 所以字总是从左往右读。
 
 ```hxs
-rect (0, 0) (280, 170) fill=bg;
-curve (40, 30) (90, 150) (170, 150) (220, 30) name=c stroke=text_dim;
-text (c, 0.3) "0.3" above=10 anchor=base sloped size=11;
-text (c, 0.5) "sloped" above=10 anchor=base sloped;
-text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
+rect [0, 0] [280, 170] fill=bg;
+curve [40, 30] [90, 150] [170, 150] [220, 30] name=c stroke=text_dim;
+text on_path("c",0.3) "0.3" above=10 anchor=base sloped size=11;
+text on_path("c",0.5) "sloped" above=10 anchor=base sloped;
+text on_path("c",0.7) "0.7" above=10 anchor=base sloped size=11;
 ```
 
 <!-- fig sloped -->
@@ -1293,11 +1293,11 @@ text (c, 0.7) "0.7" above=10 anchor=base sloped size=11;
 `along` 按字宽沿路径逐字取点。两边都把整行基线的中点放在路径一半处，再沿法向移开 5 像素。
 
 ```hxs
-rect (0, 0) (440, 130) fill=bg;
-curve (20, 20) (70, 120) (150, 120) (200, 20) name=a stroke=text_dim;
-curve (240, 20) (290, 120) (370, 120) (420, 20) name=b stroke=text_dim;
-text (a, 0.5) "Blue [River]{color=accent}" sloped anchor=base above=5 size=18;
-text (b, 0.5) "Blue [River]{color=accent}" along anchor=base above=5 size=18;
+rect [0, 0] [440, 130] fill=bg;
+curve [20, 20] [70, 120] [150, 120] [200, 20] name=a stroke=text_dim;
+curve [240, 20] [290, 120] [370, 120] [420, 20] name=b stroke=text_dim;
+text on_path("a",0.5) "Blue [River]{color=accent}" sloped anchor=base above=5 size=18;
+text on_path("b",0.5) "Blue [River]{color=accent}" along anchor=base above=5 size=18;
 ```
 
 <!-- fig along -->
@@ -1329,11 +1329,11 @@ text (b, 0.5) "Blue [River]{color=accent}" along anchor=base above=5 size=18;
 右读。TikZ 把这个开关叫 `allow upside down`。
 
 ```hxs
-rect (0, 0) (280, 170) fill=bg;
-line (240, 140) (60, 140) name=a stroke=text_dim;
-line (240, 60) (60, 60) name=b stroke=text_dim;
-text (a, 0.5) "upsidedown" above=10 anchor=base sloped upsidedown;
-text (b, 0.5) "默认" above=10 anchor=base sloped;
+rect [0, 0] [280, 170] fill=bg;
+line [240, 140] [60, 140] name=a stroke=text_dim;
+line [240, 60] [60, 60] name=b stroke=text_dim;
+text on_path("a",0.5) "upsidedown" above=10 anchor=base sloped upsidedown;
+text on_path("b",0.5) "默认" above=10 anchor=base sloped;
 ```
 
 <!-- fig sloped-back -->
@@ -1355,11 +1355,11 @@ text (b, 0.5) "默认" above=10 anchor=base sloped;
 第一行的数字换了颜色，第二行仍与第一行居中对齐。
 
 ```hxs
-rect (0,0) (320,170) fill=bg;
-circle (36,36) r=20 width=8 stroke=accent name=a outersep=auto;
-circle (284,134) r=20 width=8 stroke=accent name=b outersep=auto;
-line (a) (b) name=p stroke=text_dim width=2;
-text (p,0.5) "n = [24]{color=warm}\nsamples" size=15 anchor=center sloped above=26 color=text;
+rect [0,0] [320,170] fill=bg;
+circle [36,36] r=20 width=8 stroke=accent name=a outersep=auto;
+circle [284,134] r=20 width=8 stroke=accent name=b outersep=auto;
+line "a" "b" name=p stroke=text_dim width=2;
+text on_path("p",0.5) "n = [24]{color=warm}\nsamples" size=15 anchor=center sloped above=26 color=text;
 ```
 
 <!-- fig sloped-block -->
@@ -1380,8 +1380,8 @@ text (p,0.5) "n = [24]{color=warm}\nsamples" size=15 anchor=center sloped above=
 `aligned`，矩阵用 `pmatrix` 等环境，分行和分列的写法相同。
 
 ```hxs
-rect (0,0) (260,120) fill=bg;
-math (130,60) "|x|=\begin{cases}x & x\ge 0\\\\-x & x<0\end{cases}" size=24 anchor=center color=text;
+rect [0,0] [260,120] fill=bg;
+math [130,60] "|x|=\begin{cases}x & x\ge 0\\\\-x & x<0\end{cases}" size=24 anchor=center color=text;
 ```
 
 <!-- fig absolute-value -->
@@ -1399,14 +1399,14 @@ math (130,60) "|x|=\begin{cases}x & x\ge 0\\\\-x & x<0\end{cases}" size=24 ancho
 `row` 的两段都接收文本表达式。例如在图稿开头写 `"Slope" as @label;`，把正文段改成 `@label {cut=bold}`，图中的字和位置都不变。
 
 ```hxs
-rect (0,0) (360,200) fill=bg;
-line (28,30) (336,30) arrow=end stroke=text_dim;
-line (28,30) (28,185) arrow=end stroke=text_dim;
-line (28,30) (308,170) stroke=accent width=2;
-line (128,80) (248,80) (248,140) stroke=warm;
-row (96,123) size=14 rotate=26.565 gap=5 { "Slope" {cut=bold}; math "m=\frac{1}{2}" {size=22 color=accent}; };
-math (188,63) "\Delta x=120" size=15 anchor=center color=warm;
-math (264,110) "\Delta y=60" size=15 anchor=center color=warm rotate=90;
+rect [0,0] [360,200] fill=bg;
+line [28,30] [336,30] arrow=end stroke=text_dim;
+line [28,30] [28,185] arrow=end stroke=text_dim;
+line [28,30] [308,170] stroke=accent width=2;
+line [128,80] [248,80] [248,140] stroke=warm;
+row [96,123] size=14 rotate=26.565 gap=5 { "Slope" {cut=bold}; math "m=\frac{1}{2}" {size=22 color=accent}; };
+math [188,63] "\Delta x=120" size=15 anchor=center color=warm;
+math [264,110] "\Delta y=60" size=15 anchor=center color=warm rotate=90;
 ```
 
 <!-- fig slope-row -->
@@ -1435,14 +1435,14 @@ math (264,110) "\Delta y=60" size=15 anchor=center color=warm rotate=90;
 若要让标注随组绘制，同时保持外层自动画框不变，可用 `group floating { … }` 包住标注。标注超出画框时，需用 `bbox` 留出纸面。
 
 ```hxs
-rect (0,28) (194,117) fill=bg;
+rect [0,28] [194,117] fill=bg;
 group name=panel {
-  row (20,80) matrix rowsep=8 gap=16 size=16 {
+  row [20,80] matrix rowsep=8 gap=16 size=16 {
     "Resistance"; math "R=U/I"; \\
     "Power"; math "P=UI";
   }
 }
-rect fit (panel) pad=8 stroke=accent;
+rect fit "panel" pad=8 stroke=accent;
 ```
 
 <!-- fig matrix-frame -->
@@ -1461,10 +1461,10 @@ rect fit (panel) pad=8 stroke=accent;
 图块的圆心在原点。两次放置分别取路径弧长的四分之一与四分之三，第二个圆的半径是第一个的两倍。
 
 ```hxs
-pic sample { circle (0,0) r=4 fill=warm stroke=none; }
-curve (10,10) (55,100) (140,10) (180,65) name=trace stroke=accent;
-usepic sample at=(trace,0.25);
-usepic sample at=(trace,0.75) scale=2;
+pic sample { circle [0,0] r=4 fill=warm stroke=none; }
+curve [10,10] [55,100] [140,10] [180,65] name=trace stroke=accent;
+usepic sample at=on_path("trace",0.25);
+usepic sample at=on_path("trace",0.75) scale=2;
 ```
 
 <!-- fig pic-sample -->
@@ -1484,12 +1484,12 @@ usepic sample at=(trace,0.75) scale=2;
 
 ```hxs
 pic chevron {
-  line (-5,-5) (0,0) (-5,5) stroke=warm width=2;
+  line [-5,-5] [0,0] [-5,5] stroke=warm width=2;
 }
-curve (180,15) (130,120) (60,-30) (10,75) name=trace stroke=accent;
+curve [180,15] [130,120] [60,-30] [10,75] name=trace stroke=accent;
 range(5) | map(i => (@i + 0.5) / 5) as @positions;
 each @positions as @t {
-  usepic chevron at=(trace,@t) sloped upsidedown;
+  usepic chevron at=on_path("trace",@t) sloped upsidedown;
 }
 ```
 
@@ -1513,14 +1513,14 @@ each @positions as @t {
 后面的记号间隔 24 像素，最后一个落在弧长的 90% 处。每个尖端都沿法向抬高 10 像素。
 
 ```hxs
-pic tick { line (-4,-3) (0,0) (-4,3) width=1.6 stroke=warm; }
-rect (0,0) (360,118) fill=bg;
-line (16,20) (88,20) (88,92) (70,92) (70,40) (40,40) (40,92) (16,92) close name=leftwall fill=border stroke=accent;
-line (268,56) (308,16) (348,56) (308,96) close name=rightwall fill=border stroke=accent;
-line (28,56) (308,56) startborder=leftwall endborder=rightwall arrow=end name=link stroke=text;
-usepic tick at=(link,0.1) sloped step=24 stop=0.9 above=10;
-circle (link,0) r=3 fill=warm stroke=none;
-text (178,35) "180 px" size=12;
+pic tick { line [-4,-3] [0,0] [-4,3] width=1.6 stroke=warm; }
+rect [0,0] [360,118] fill=bg;
+line [16,20] [88,20] [88,92] [70,92] [70,40] [40,40] [40,92] [16,92] close name=leftwall fill=border stroke=accent;
+line [268,56] [308,16] [348,56] [308,96] close name=rightwall fill=border stroke=accent;
+line [28,56] [308,56] startborder=leftwall endborder=rightwall arrow=end name=link stroke=text;
+usepic tick at=on_path("link",0.1) sloped step=24 stop=0.9 above=10;
+circle on_path("link",0) r=3 fill=warm stroke=none;
+text [178,35] "180 px" size=12;
 ```
 
 <!-- fig border-marks -->

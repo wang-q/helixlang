@@ -1,7 +1,7 @@
 // Newick from: nwr common Homo Pan Mus Danio
-rect (0, 0) (600, 300) fill=bg;
-text (28, 260) "Four genera" size=22 color=text;
-text (28, 234) "NCBI Taxonomy  /  nwr common" size=12 color=text_dim;
-tree (28, 122) "((((Homo,Pan)Homininae,Mus)Euarchontoglires,Danio)Euteleostomi)root;"
+rect [0, 0] [600, 300] fill=bg;
+text [28, 260] "Four genera" size=22 color=text;
+text [28, 234] "NCBI Taxonomy  /  nwr common" size=12 color=text_dim;
+tree [28, 122] "((((Homo,Pan)Homininae,Mus)Euarchontoglires,Danio)Euteleostomi)root;"
      depth=480 gap=48 size=15 support=11 stroke=accent width=1.6 cap=round;
-text (28, 18) "Branch lengths show levels in the input tree." size=11 color=text_dim;
+text [28, 18] "Branch lengths show levels in the input tree." size=11 color=text_dim;

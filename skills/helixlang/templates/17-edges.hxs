@@ -1,8 +1,8 @@
 // 出处：docs/topics/paths.md:98（图 edges）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-rect (0, 0) (240, 170) fill=bg;
-rect (120, 85) text="b" name=b stroke=text_dim;
-rect (40, 42) text="a" name=a stroke=text_dim;
-rect (200, 42) text="c" name=c stroke=text_dim;
-rect (196, 142) text="d" name=d stroke=text_dim;
-edges (b) width=1.6 { (a) arrow=end; (c) arrow=end; (d) angle=-30 arrow=start; }
+rect [0, 0] [240, 170] fill=bg;
+rect [120, 85] text="b" name=b stroke=text_dim;
+rect [40, 42] text="a" name=a stroke=text_dim;
+rect [200, 42] text="c" name=c stroke=text_dim;
+rect [196, 142] text="d" name=d stroke=text_dim;
+edges "b" width=1.6 { "a" arrow=end; "c" arrow=end; "d" angle=-30 arrow=start; }

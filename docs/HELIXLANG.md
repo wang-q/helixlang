@@ -217,9 +217,9 @@ TikZ 的 `\clip` 是一句写进状态的路径，管到同一层作用域的末
 **下面**的全部语句，上面画过的不动，而"下面"就是文件的其余部分。
 
 ```hxs
-circle (0, 0) r=56.9 name=c;
-clip (c);
-circle (56.9, 0) r=56.9 fill=accent;
+circle [0, 0] r=56.9 name=c;
+clip "c";
+circle [56.9, 0] r=56.9 fill=accent;
 ```
 
 第一句画那个圆、给它起名字，第二句说从这里往下只显示在圆里，第三句的红圆因此只剩中间那一弯
@@ -252,7 +252,7 @@ circle (56.9, 0) r=56.9 fill=accent;
 一个填红、一个铺满星）就是这件事；拆成 `rect` 与 `circle` 两句时，相交的那一片会填两遍。
 
 ```hxs
-paths fill=accent shadow { rect (0, 0) (60, 120); circle (60, 120) r=30; };
+paths fill=accent shadow { rect [0, 0] [60, 120]; circle [60, 120] r=30; };
 ```
 
 括号里收 `line`、`curve`、`spline`、`bend`、`parabola`、`brace`、`arc`、`rect`、`circle` 与
@@ -290,8 +290,8 @@ paths fill=accent shadow { rect (0, 0) (60, 120); circle (60, 120) r=30; };
 所以两端顺着弦出去、进来，而中间的每个点前后两段只有一个切向。
 
 ```hxs
-spline (16, 18) (60, 82) (120, 20) (180, 78) width=2 stroke=text name=profile;
-text (profile, 0.5) "轮廓" sloped;   // t 按总弧长走，字顺着那一点的切向
+spline [16, 18] [60, 82] [120, 20] [180, 78] width=2 stroke=text name=profile;
+text on_path("profile",0.5) "轮廓" sloped;   // t 按总弧长走，字顺着那一点的切向
 ```
 
 两个点时形状是一条直线，两个控制点都落在弦上，只把两端各收六分之一；要画直线就写 `line`，
@@ -390,17 +390,17 @@ TikZ 的 `parabola height` 就是这么定义它的（`:762`）；`bendpos=` 是
 那几条逐字节相同。
 
 ```hxs
-point (60, 100) name=e1;
-point (180, 160) name=c1;
-point (180, 40) name=w1;
-point (270, 100) name=s;
+point [60, 100] name=e1;
+point [180, 160] name=c1;
+point [180, 40] name=w1;
+point [270, 100] name=s;
 style edge = stroke=text;
-edges (e1) style=edge { (c1) arrow=end; (w1) angle=45 arrow=start; (s) angle=-45 arrow=end; }
+edges "e1" style=edge { "c1" arrow=end; "w1" angle=45 arrow=start; "s" angle=-45 arrow=end; }
 
 // 与下面三条等价
-line (e1) (c1) style=edge arrow=end;
-bend (e1) (w1) angle=45 style=edge arrow=start;
-bend (e1) (s) angle=-45 style=edge arrow=end;
+line "e1" "c1" style=edge arrow=end;
+bend "e1" "w1" angle=45 style=edge arrow=start;
+bend "e1" "s" angle=-45 style=edge arrow=end;
 ```
 
 - **块头写公用的键**：`edges (e1) style=edge { … }` 里的键落在每一臂上。臂自己的键先写、
@@ -422,9 +422,9 @@ bend (e1) (s) angle=-45 style=edge arrow=end;
 `min=` / `minw=` / `minh=`。
 
 ```hxs
-point (148, 118) name=A;
-point (226, 133) name=B;
-circle (A) through=B name=D;   // r = |AB|
+point [148, 118] name=A;
+point [226, 133] name=B;
+circle "A" through=B name=D;   // r = |AB|
 ```
 
 它和 `r=` 在组里不一样，因为量的是两样东西：`r=` 是**这条语句自己的长度**，跟着 `group scale=`
@@ -434,11 +434,11 @@ circle (A) through=B name=D;   // r = |AB|
 两条路径先用 `name=` 取名，再用 `meet` 把交点登记成一个点。两个圆求交时，弦与弓高都是一次开方：
 
 ```hxs
-point (148, 118) name=A;
-point (226, 133) name=B;
-circle (A) through=B name=D;
-circle (B) through=A name=E;
-meet (D) (E) take=above name=C;   // 上面那个交点
+point [148, 118] name=A;
+point [226, 133] name=B;
+circle "A" through=B name=D;
+circle "B" through=A name=E;
+meet "D" "E" take=above name=C;   // 上面那个交点
 ```
 
 **`take=` 不是序号，是一个方向。** 两个圆交于两点，图要的是"上面那个"；写 `take=above` 就是
@@ -452,12 +452,12 @@ meet (D) (E) take=above name=C;   // 上面那个交点
 `meet` 收的两个名字里，一个可以是圆、另一个可以是线：
 
 ```hxs
-point (20, 50) name=D;
-point (50, 50) name=B;
-point (50, 90) name=C;
-line (D) (D ! 3.75 ! B) name=ray;   // 从 D 朝 B 走 3.75 倍
-circle (B) through=C name=H;        // 心 B，过 C
-meet (H) (ray) name=G;              // 只有一个交点，不必写 take=
+point [20, 50] name=D;
+point [50, 50] name=B;
+point [50, 90] name=C;
+line "D" lerp("D","B",3.75) name=ray;   // 从 D 朝 B 走 3.75 倍
+circle "B" through=C name=H;        // 心 B，过 C
+meet "H" "ray" name=G;              // 只有一个交点，不必写 take=
 ```
 
 一段直线与一个圆是一元二次：`|a + t·e − c|² = r²`，两个根都是闭式，落在 `0 ≤ t ≤ 1` 的才算。
@@ -470,11 +470,11 @@ meet (H) (ray) name=G;              // 只有一个交点，不必写 take=
 时也把它当成一条 `--`。两条路径的候选段配对最多比较 1,000,000 对；超过时返回诊断，简化其中一条或两条路径后再求交。
 
 ```hxs
-line (30, 25) (210, 25) (140, 155) close name=tri;
-line (140, 155) (120, 25) name=cm;
-line (210, 25) (85, 90) name=bn;
-meet (cm) (bn) name=g;              // 两条中线交于重心
-line (30, 25) (g) stroke=text_dim dash=3,3;   // 从第三个顶点连到重心
+line [30, 25] [210, 25] [140, 155] close name=tri;
+line [140, 155] [120, 25] name=cm;
+line [210, 25] [85, 90] name=bn;
+meet "cm" "bn" name=g;              // 两条中线交于重心
+line [30, 25] "g" stroke=text_dim dash=[3,3];   // 从第三个顶点连到重心
 ```
 
 两条路径都可以含三次贝塞尔段，如 `curve` 与 `bend`。直段与三次段、两个三次段都只取
@@ -484,10 +484,10 @@ line (30, 25) (g) stroke=text_dim dash=3,3;   // 从第三个顶点连到重心
 下面两条曲线交于两点，`take=left` 选出横坐标较小的交点。
 
 ```hxs
-curve (30,30) (110,150) (190,150) (270,30) name=a stroke=accent;
-curve (30,120) (110,0) (190,0) (270,120) name=b stroke=warm;
-meet (a) (b) take=left name=l;
-circle (l) r=4 fill=text;
+curve [30,30] [110,150] [190,150] [270,30] name=a stroke=accent;
+curve [30,120] [110,0] [190,0] [270,120] name=b stroke=warm;
+meet "a" "b" take=left name=l;
+circle "l" r=4 fill=text;
 ```
 
 三次段与另一段重合时无法取出孤立的交点，报错。两条三次段求交时，每对最多检查
@@ -539,9 +539,9 @@ TikZ 的开关管的是被走到那个角：`-- (1,1) [rounded corners]` 里 `(1
 `text … anchor=north` 与 `(b.north)` 指的是同一种点。贴着一个盒子再摆一个盒子，只需要写那条缝：
 
 ```hxs
-rect (140, 208) size=(160, 56) name=load;                        // 盒子中心在 (140, 208)
-rect (load right 40) size=(160, 56) anchor=west name=clean;      // 缝 40，宽度不用除以二
-rect (clean.east right 40) size=(160, 56) anchor=west name=write; // 从 clean 的右边再留 40
+rect [140, 208] size=[160, 56] name=load;                        // 盒子中心在 (140, 208)
+rect beside("load","right",40) size=[160, 56] anchor=west name=clean;      // 缝 40，宽度不用除以二
+rect beside(anchor("clean","east"),"right",40) size=[160, 56] anchor=west name=write; // 从 clean 的右边再留 40
 ```
 
 第二行没有 `260` 这样的数：位置是第一个盒子的右边缘加一条缝，宽度只说一次，盒子长宽改了也
@@ -555,11 +555,11 @@ rect (clean.east right 40) size=(160, 56) anchor=west name=write; // 从 clean �
 （默认 0，可以为负；收到宽高变成负就报错）：
 
 ```hxs
-rect (0,0) (50,30) name=load;
-rect (80,0) (130,30) name=clean;
-rect (160,0) (210,30) name=write;
-rect fit (load) (clean) (write) pad=24 corner=12 stroke=text_dim dash=6,4;
-circle fit (load) (write) pad=8;
+rect [0,0] [50,30] name=load;
+rect [80,0] [130,30] name=clean;
+rect [160,0] [210,30] name=write;
+rect fit "load" "clean" "write" pad=24 corner=12 stroke=text_dim dash=[6,4];
+circle fit "load" "write" pad=8;
 ```
 
 **`fit` 取四个角，不取 TikZ 的四个方位锚点。** TikZ 明说它取
@@ -593,10 +593,10 @@ circle fit (load) (write) pad=8;
 梯形。`size=`、`fit`、字撑开、`anchor=`、`rotate=`、`label=` 都照旧，换的只有边框那一条：
 
 ```hxs
-rect (60, 60) shape=diamond size=(120, 90) text="d";
-rect (180, 60) shape=triangle size=(120, 90) text="t";
-rect (300, 60) shape=dart size=(120, 90) text="a";
-rect (180, 160) shape=trapezium size=(120, 90) text="z";
+rect [60, 60] shape=diamond size=[120, 90] text="d";
+rect [180, 60] shape=triangle size=[120, 90] text="t";
+rect [300, 60] shape=dart size=[120, 90] text="a";
+rect [180, 160] shape=trapezium size=[120, 90] text="z";
 ```
 
 **梯形的盒子给的是上边，不是包围盒。** 它的 `size=` 是上边的宽与整个的高，两条边各斜 60°
@@ -619,9 +619,9 @@ rect (180, 160) shape=trapezium size=(120, 90) text="z";
 把形状整个转过去（字也斜着排）；两个一起写就叠着走：
 
 ```hxs
-rect (60, 60) shape=dart size=(120, 90) text="a";
-rect (180, 60) shape=dart size=(120, 90) text="b" borderrotate=45;
-rect (300, 60) shape=dart size=(120, 90) text="c" rotate=45 borderrotate=45;
+rect [60, 60] shape=dart size=[120, 90] text="a";
+rect [180, 60] shape=dart size=[120, 90] text="b" borderrotate=45;
+rect [300, 60] shape=dart size=[120, 90] text="c" rotate=45 borderrotate=45;
 ```
 
 盒子不变，转出去的边框因此可以越出盒子；`size=` 承诺的是**没转**的那条边框装得下字。盒子、
@@ -674,17 +674,17 @@ angle`）。这里的盒子是写下的，所以同四条边框是一个词，�
 `(w1.middle)` 一样。
 
 ```hxs
-circle (180, 420) r=18 name=w1;
-circle (w1 below 60) r=18 name=c1;   // 间隙 60：w1 长到 r=30，c1 自己往下让
-rect (c1 left 60) size=(24, 24) name=e1;
+circle [180, 420] r=18 name=w1;
+circle beside("w1","below",60) r=18 name=c1;   // 间隙 60：w1 长到 r=30，c1 自己往下让
+rect beside("c1","left",60) size=[24, 24] name=e1;
 ```
 
 **默认量边。** 间隙是不变量，中心不是：库所的半径、变迁的方块尺寸都是图里会改的数，写中心距
 就得跟着重算，写缝就不用。要中心距的地方写 `.center`：
 
 ```hxs
-circle (180, 60) r=18 name=p;
-circle (p.center below 60) r=18 name=q;   // 中心距 60，两边各长多少都不管
+circle [180, 60] r=18 name=p;
+circle beside(anchor("p","center"),"below",60) r=18 name=q;   // 中心距 60，两边各长多少都不管
 ```
 
 - 四个词：`above` / `below` / `left` / `right`。两个连写成一个角（`(p below left 30)`），
@@ -851,8 +851,8 @@ TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样�
 径向的四支照库里的名字写，名字里有空格、末尾是数，所以放在引号里：
 
 ```hxs
-circle (60, 60) r=40 fill=warm fading="circle with fuzzy edge 20 percent";
-circle (180, 60) r=40 fill=warm fading="fuzzy ring 15 percent";
+circle [60, 60] r=40 fill=warm fading="circle with fuzzy edge 20 percent";
+circle [180, 60] r=40 fill=warm fading="fuzzy ring 15 percent";
 ```
 
 `circle with fuzzy edge …` 是中间实、到框的边上淡成没有，`fuzzy ring …` 只在边上留一道窄环。
@@ -873,9 +873,9 @@ circle (180, 60) r=40 fill=warm fading="fuzzy ring 15 percent";
 尖的名字后面可以跟方括号里的选项。
 
 ```hxs
-line (0, 0) (100, 0) arrow="-Stealth";
-line (0, 0) (100, 0) arrow=">-Stealth";
-line (0, 0) (100, 0) arrow="-{Stealth[length=8, open]}";
+line [0, 0] [100, 0] arrow="-Stealth";
+line [0, 0] [100, 0] arrow=">-Stealth";
+line [0, 0] [100, 0] arrow="-{Stealth[length=8, open]}";
 ```
 
 引号是必须的：`[` `]` `>` `<` 在这门语言里不是记号（`[` 只给 `([shift=…] 1, 1)` 与 `corner=`
@@ -978,8 +978,8 @@ Rightarrow`、`Classical TikZ Rightarrow`，`_`（什么都不画，只留它那
 主体那一段，尾不跟着变。
 
 ```hxs
-line (0, 0) (100, 0) width=10 cap=round arrow="-Butt Cap";
-line (0, 0) (100, 0) width=10 arrow="-{Round Cap[] . Fast Round[]}";
+line [0, 0] [100, 0] width=10 cap=round arrow="-Butt Cap";
+line [0, 0] [100, 0] width=10 arrow="-{Round Cap[] . Fast Round[]}";
 ```
 
 **等号的尖。** `Implies` 是一支画出来的尖，用在双线上模仿 `⟹`：这一笔的外线宽 `2 × width +
@@ -996,7 +996,7 @@ TikZ 把这支尖的尖端记在写下的端点之前 `2.06a + .5b`，线停在�
 `centers=2.93`。手册第 178 页那三行就是这样接起来的（`design/09-chapter-account.md`）。
 
 ```hxs
-line (0, 0) (100, 0) width=thin double=bg centers=4.09 arrow="-{Implies[]}";
+line [0, 0] [100, 0] width=thin double=bg centers=4.09 arrow="-{Implies[]}";
 ```
 
 **叠起来与线停在哪儿。** 一端最多四个尖：`->>`、`>>>`、`-{Stealth[] Latex[]}`。起止两段的
@@ -1029,9 +1029,9 @@ line (0, 0) (100, 0) width=thin double=bg centers=4.09 arrow="-{Implies[]}";
 是 `.` 前头最后一支——都是 `.` 靠路径内侧的那一支。写在外头的尖照画，线不再经过它们。
 
 ```hxs
-line (0, 0) (100, 0) arrow="<<<->>>";
-line (0, 0) (100, 0) arrow="<.<<->.>>";
-line (0, 0) (100, 0) arrow="<<<->.";
+line [0, 0] [100, 0] arrow="<<<->>>";
+line [0, 0] [100, 0] arrow="<.<<->.>>";
+line [0, 0] [100, 0] arrow="<<<->.";
 ```
 
 `.` 偏到序列的内端（止段写 `.>>>`，起段写 `<.`）时，线停在所有尖的后面，与不写 `.` 一样。
@@ -1602,8 +1602,8 @@ TikZ 的 node 是"形状 + 里面的字"**一个**对象，形状由字撑开。
 ```hxs
 style place = fill=accent;   // 库所：浅色的圆
 style trans = fill=hot;      // 变迁：深色的方块
-circle (380, 470) math="p_1" style=place min=26 name=w1;
-rect (270, 390) size=(22, 22) style=trans name=e1;
+circle [380, 470] math="p_1" style=place min=26 name=w1;
+rect [270, 390] size=[22, 22] style=trans name=e1;
 ```
 
 第一条没有 `r=`：半径是字撑出来的。规则与 PGF 同源：
@@ -1693,8 +1693,8 @@ TikZ 的 `circle split` 是一个圆被一道弦分成两半，上半装 `text` 
 `split`，下半段的字另写一个键：
 
 ```hxs
-circle (70, 70) split stroke=text math="q_1" lowermath="00";
-circle (210, 70) split stroke=text text="state" lower="output" cut=italic lowerfont=9 lowercut=plain;
+circle [70, 70] split stroke=text math="q_1" lowermath="00";
+circle [210, 70] split stroke=text text="state" lower="output" cut=italic lowerfont=9 lowercut=plain;
 ```
 
 - 弦在正中，两端落在圆上，所以它就是直径。上半段在这一半的正中，下半段在下一半的正中。
@@ -1721,8 +1721,8 @@ TikZ 把标注挂在 node 上：`label=60:$60^\circ$` 再排一段字，`pin=rig
 细线。这里是同一个形状语句上的键：
 
 ```hxs
-circle (100, 80) r=40 text="my" name=c label=60:"60" label=south:"-90";
-circle (300, 80) r=40 math="q_0" pin=60:"q" pinmath=east:"x_1" pindistance=30;
+circle [100, 80] r=40 text="my" name=c label=[60,"60"] label=["south","-90"];
+circle [300, 80] r=40 math="q_0" pin=[60,"q"] pinmath=["east","x_1"] pindistance=30;
 ```
 
 - 值写成 `位置:文字`。位置收**任意有限角度**（度，按 360° 周期计算）或**九个方位名**（`center` / `north` /
@@ -1759,8 +1759,8 @@ circle (300, 80) r=40 math="q_0" pin=60:"q" pinmath=east:"x_1" pindistance=30;
 选项。位置前面写一串键，方括号里，空格分开——TikZ 的 `label={[red]above:X}`：
 
 ```hxs
-circle (100, 80) r=40 text="q" name=c label=[warm]north:"亮" label=[anchor=north]180:"贴";
-circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge={arrow="<-" shorten=4} pindistance=30]east:"X";
+circle [100, 80] r=40 text="q" name=c label={position="north" text="亮" color=warm} label={position=180 text="贴" anchor=north};
+circle [300, 80] r=40 text="q" labelmath={position="north_west" text="a,b" name=la} pin={position="east" text="X" pinedge={arrow="<-" shorten=4} pindistance=30};
 ```
 
 | 键 | 值 | 意思 |
@@ -1801,8 +1801,8 @@ circle (300, 80) r=40 text="q" labelmath=[name=la]north_west:"a,b" pin=[pinedge=
 ```hxs
 "Alpha" as @label;
 60 as @bar;
-rect (0,0) (@bar,20) fill=accent;
-text (@bar / 2,10) @label size=if(width(@label,12) + 8 <= @bar,12,0) color=bg;
+rect [0,0] [@bar,20] fill=accent;
+text [@bar / 2,10] @label size=if(width(@label,12) + 8 <= @bar,12,0) color=bg;
 ```
 
 `width` 按 UI 正体的字形步进相加（§2.9.1）。把 `@bar` 改成 20，图中只留下矩形。
@@ -2068,9 +2068,9 @@ math (120, 10) "d_N/d_S = 1.42" size=14 color=text_dim anchor=base_west;
 ```hxs
 10 as @x;
 [20,4] as [@y,@r];
-circle (@x,@y) r=@r;
+circle [@x,@y] r=@r;
 @x + 30 as @x;
-circle (@x,@y) r=@r;
+circle [@x,@y] r=@r;
 ```
 
 两个圆的横坐标分别为 10 和 40。重新绑定时先用原来的 `@x` 求值，再从这一处起使用新值。
@@ -2089,10 +2089,10 @@ circle (@x,@y) r=@r;
 20 as @x;
 group {
     30 as @x;
-    circle (@x,0) r=3;
+    circle [@x,0] r=3;
 }
-circle (@offset(1),0) r=3;
-circle (@x,0) r=3;
+circle [@offset(1),0] r=3;
+circle [@x,0] r=3;
 ```
 
 三个圆的横坐标依次为 30、11 和 20。组内的绑定到组末结束。函数读取定义处的 `@x`。
@@ -2154,8 +2154,8 @@ assert_eq!(figure.number("x"), Some(3.0));
 [250,270] as [@cx,@cy];
 130 as @r;
 30 as @angle;
-circle (@cx,@cy) r=@r;
-circle (@cx + @r * cos_deg(@angle), @cy + @r * sin_deg(@angle)) r=3 fill=warm;
+circle [@cx,@cy] r=@r;
+circle [@cx + @r * cos_deg(@angle), @cy + @r * sin_deg(@angle)] r=3 fill=warm;
 ```
 
 小圆的圆心约为 `(362.5833,335)`。公共函数 `sin`、`cos` 和 `tan` 按弧度计算。
@@ -2214,9 +2214,9 @@ HelixLang 在公共函数之外提供下列绘图函数。
 
 ```hxs
 1.25 as @depth;
-text (0,30) fmt("Depth: %(@depth:.3)") anchor=west;
-text (0,10) @depth fixed=3 anchor=west;
-math (0,-10) "\frac{1}{2}" anchor=west;
+text [0,30] fmt("Depth: %(@depth:.3)") anchor=west;
+text [0,10] @depth fixed=3 anchor=west;
+math [0,-10] "\frac{1}{2}" anchor=west;
 ```
 
 前两行分别显示 `Depth: 1.250` 和 `1.250`。直接把数交给 `text` 或 `math` 时，
@@ -2233,9 +2233,9 @@ math (0,-10) "\frac{1}{2}" anchor=west;
 
 ```hxs
 each [[0,-1],[30,1]] as [@x,@score] {
-    circle (@x,0) r=10 fill=if(@score > 0,"warm","accent@0.45");
+    circle [@x,0] r=10 fill=if(@score > 0,"warm",alpha("accent",0.45));
 }
-circle (60,0) r=10 fill=mix("#ffffff","#ff0000",0.2);
+circle [60,0] r=10 fill=mix("#ffffff","#ff0000",0.2);
 ```
 
 第一个圆用透明度为 0.45 的 `accent`，第二个圆用 `warm`，第三个圆的填色是 `#ffcccc`。
@@ -2272,7 +2272,7 @@ circle (60,0) r=10 fill=mix("#ffffff","#ff0000",0.2);
 ```hxs
 [[["key","A"],["depth",15]],[["key","B"],["depth",25]]] as @rows;
 row_by_key(@rows,"B") as @row;
-text (10,10) @row:depth decimals=0;
+text [10,10] @row:depth decimals=0;
 ```
 
 `row_by_key` 从头检查记录中名为 `key` 的文本字段。重复键取先遇到的记录。
@@ -2328,8 +2328,8 @@ each @curve as @p {
 ```hxs
 each zip_strict([10,40,70],["A","B","C"]) as [@x,@label] {
     2 * @x as @height;
-    rect (@x,0) (@x + 16,@height) fill=accent;
-    text (@x + 8,@height + 10) @label;
+    rect [@x,0] [@x + 16,@height] fill=accent;
+    text [@x + 8,@height + 10] @label;
 }
 ```
 
@@ -2392,11 +2392,11 @@ layer 2;   // 压在柱上的两条规则
 将下例保存为 `chart.hxs`，在仓库根目录运行 `hxs chart.hxs --data docs/topics/chart.tsv`。
 
 ```hxs
-chart (40,30) (340,190)
+chart [40,30] [340,190]
   x-axis={ticks={about=5 minor=1} grid}
   y-axis={min=0 max=100 ticks={step=20 decimals=0 suffix="%"}}
-  line={data=chart x=time y=model stroke=accent legend="Model"}
-  scatter={data=chart x=time y=value error=sd mark=Diamond stroke=warm legend="Observed"};
+  line={data=@chart x="time" y="model" stroke=accent legend="Model"}
+  scatter={data=@chart x="time" y="value" error="sd" mark=Diamond stroke=warm legend="Observed"};
 ```
 
 `data=chart` 按名字取调用方传入的表（命令行用 `--data chart.tsv`）。`x`、`y` 与可选的 `error`

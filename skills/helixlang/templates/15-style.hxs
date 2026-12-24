@@ -2,5 +2,5 @@
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
 style place = fill=accent;   // 库所：浅色的圆
 style trans = fill=hot;      // 变迁：深色的方块
-circle (380, 470) math="p_1" style=place min=26 name=w1;
-rect (270, 390) size=(22, 22) style=trans name=e1;
+circle [380, 470] math="p_1" style=place min=26 name=w1;
+rect [270, 390] size=[22, 22] style=trans name=e1;

@@ -7,9 +7,9 @@
 60 + @height as @top;
 
 layer 0;
-rect (0, 0) (@right + 40, @top + 60) fill=bg;
-style lattice = stroke=border width=1 dash=2,4;
-grid (80, 60) (@right, @top) step=(@width / 13, @height / 6) phase=corner style=lattice;
+rect [0, 0] [@right + 40, @top + 60] fill=bg;
+style lattice = stroke=border width=1 dash=[2,4];
+grid [80, 60] [@right, @top] step=[@width / 13, @height / 6] phase=corner style=lattice;
 
 layer 1;
 map(@coverage, r => [80 + @r:pos * @sx, 60 + @r:depth * @sy]) as @curve;
@@ -20,15 +20,15 @@ layer 2;
 @coverage | sort_by(r => @r:depth) | item(-1) as @peak;
 80 + @peak:pos * @sx as @px;
 60 + @peak:depth * @sy as @py;
-point (@px, @py) name=peak dot fill=warm;
-text (@px, @py + 14) @peak:depth decimals=1 anchor=base size=11 color=warm;
+point [@px, @py] name=peak dot fill=warm;
+text [@px, @py + 14] @peak:depth decimals=1 anchor=base size=11 color=warm;
 
 60 + 100 * @sy as @threshold;
-line (80, @threshold) (@right, @threshold) stroke=warm width=1 dash=4,4;
-text (@right, @threshold + 8) "Target 100x" anchor=base_east size=11 color=warm;
+line [80, @threshold] [@right, @threshold] stroke=warm width=1 dash=[4,4];
+text [@right, @threshold + 8] "Target 100x" anchor=base_east size=11 color=warm;
 
-text (80, 44) "0" anchor=base size=11 color=text_dim;
-text (@right, 44) "6.0 kb" anchor=base size=11 color=text_dim;
-text (72, 60) "0" anchor=base_east size=11 color=text_dim;
-text (72, @top) "300x" anchor=base_east size=11 color=text_dim;
-text (80, @top + 30) "Coverage" size=18 color=text;
+text [80, 44] "0" anchor=base size=11 color=text_dim;
+text [@right, 44] "6.0 kb" anchor=base size=11 color=text_dim;
+text [72, 60] "0" anchor=base_east size=11 color=text_dim;
+text [72, @top] "300x" anchor=base_east size=11 color=text_dim;
+text [80, @top + 30] "Coverage" size=18 color=text;

@@ -11,17 +11,17 @@
 按深度排序只用于找峰值，折线仍按原表的位置顺序绘制。
 
 ```hxs
-rect (0,0) (360,170) fill=bg;
-grid (30,20) (330,140) step=(50,40) phase=corner stroke=border;
+rect [0,0] [360,170] fill=bg;
+grid [30,20] [330,140] step=[50,40] phase=corner stroke=border;
 map(@data, r => [30 + @r:pos * 50, 20 + @r:depth * 0.4]) as @curve;
 line @curve stroke=accent width=2;
 @data | sort_by(r => @r:depth) | item(-1) as @peak;
 30 + @peak:pos * 50 as @px;
 20 + @peak:depth * 0.4 as @py;
-point (@px,@py) name=peak dot fill=warm;
-text (@px,@py + 10) @peak:depth decimals=0 anchor=base size=12 color=warm;
-text (30,5) "0" anchor=base size=11;
-text (330,5) "6 kb" anchor=base_east size=11;
+point [@px,@py] name=peak dot fill=warm;
+text [@px,@py + 10] @peak:depth decimals=0 anchor=base size=12 color=warm;
+text [30,5] "0" anchor=base size=11;
+text [330,5] "6 kb" anchor=base_east size=11;
 ```
 
 <!-- fig coverage -->

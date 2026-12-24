@@ -61,12 +61,12 @@ circle offset(@p,[120,-84]) r=4 fill=warm;
 只在文字里。这里不闭合，两条路径因此不同。
 
 ```hxs
-rect (0, 0) (240, 90) fill=bg;
-grid (0, 0) (240, 90) step=20 stroke=border;
-line (20, 10) ++(60, 0) ++(0, 60) ++(-60, 0) stroke=accent width=2;
-circle (20, 10) r=3 fill=accent;
-line (160, 10) +(60, 0) +(0, 60) +(-60, 0) stroke=warm width=2;
-circle (160, 10) r=3 fill=warm;
+rect [0, 0] [240, 90] fill=bg;
+grid [0, 0] [240, 90] step=20 stroke=border;
+line [20, 10] advance([60, 0]) advance([0, 60]) advance([-60, 0]) stroke=accent width=2;
+circle [20, 10] r=3 fill=accent;
+line [160, 10] relative([60, 0]) relative([0, 60]) relative([-60, 0]) stroke=warm width=2;
+circle [160, 10] r=3 fill=warm;
 ```
 
 <!-- fig one-step -->
@@ -104,10 +104,10 @@ circle (160, 10) r=3 fill=warm;
 名字在点与形状表、路径表内都不能重复；两张表分开，所以一个点和一条路径可以同名。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-point (60, 60) name=a dot fill=warm;
-line (a) (180, 120) stroke=accent width=1.6;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+point [60, 60] name=a dot fill=warm;
+line "a" [180, 120] stroke=accent width=1.6;
 ```
 
 <!-- fig named -->
@@ -140,11 +140,11 @@ line (a) (180, 120) stroke=accent width=1.6;
 连线的方向与边界的交点，两端各算各的。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-ellipse (80, 112) rotate=10 name=a inset=12 text="一个椭圆" stroke=text_dim fill=track;
-circle (190, 50) r=34 name=b text="一个圆" stroke=text_dim fill=track;
-line (a) (b) width=2 stroke=accent;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+ellipse [80, 112] rotate=10 name=a inset=12 text="一个椭圆" stroke=text_dim fill=track;
+circle [190, 50] r=34 name=b text="一个圆" stroke=text_dim fill=track;
+line "a" "b" width=2 stroke=accent;
 ```
 
 <!-- fig to-shapes -->
@@ -185,12 +185,12 @@ line (a) (b) width=2 stroke=accent;
 字一起转，TikZ 的 `\node[rotate=20]` 是同一件事（`pgfmanual-en-tikz-shapes.tex:1802`）。
 
 ```hxs
-rect (0, 0) (300, 200) fill=bg;
-grid (0, 0) (300, 200) step=30 stroke=border;
-rect (80, 120) size=(120, 48) rotate=20 name=r text="A rectangle" fill=track stroke=text_dim;
-ellipse (210, 65) size=(130, 56) rotate=-30 name=e text="An ellipse" fill=track stroke=text_dim;
-line (r) (e) width=2 stroke=accent arrow=end;
-circle (r.north) r=3 fill=warm;
+rect [0, 0] [300, 200] fill=bg;
+grid [0, 0] [300, 200] step=30 stroke=border;
+rect [80, 120] size=[120, 48] rotate=20 name=r text="A rectangle" fill=track stroke=text_dim;
+ellipse [210, 65] size=[130, 56] rotate=-30 name=e text="An ellipse" fill=track stroke=text_dim;
+line "r" "e" width=2 stroke=accent arrow=end;
+circle anchor("r","north") r=3 fill=warm;
 ```
 
 <!-- fig rotate -->
@@ -237,18 +237,18 @@ rotation。`circle` 不收这个键，圆的边转过去还是同一个圆，方
 手册 142 页的最后一张图：四个形状，三种线。图里每个形状的位置与尺寸都写死，这里也一样。
 
 ```hxs
-rect (0, 0) (420, 300) fill=bg;
-grid (0, 0) (420, 300) step=30 stroke=border;
-ellipse (70, 90) rotate=10 name=a text="An ellipse" fill=track stroke=text_dim;
-circle (210, 30) r=30 name=b text="A circle" fill=track stroke=text_dim;
-rect (150, 210) size=(120, 32) rotate=20 name=c text="A rectangle" fill=track stroke=text_dim;
-rect (330, 210) size=(160, 32) rotate=-30 name=d text="Another rectangle" fill=track stroke=text_dim;
-line (a.south) (b) width=3 stroke=text;
-line (b) (c) width=3 stroke=text;
-line (c) (d) width=3 stroke=text;
-line (a) |- (150, 260) (c) width=3 stroke=warm;
-line (c) |- (b) width=3 stroke=warm arrow=end;
-curve (b) (b + (130, 0)) (d + (0, -70)) (d) width=3 stroke=accent arrow=both;
+rect [0, 0] [420, 300] fill=bg;
+grid [0, 0] [420, 300] step=30 stroke=border;
+ellipse [70, 90] rotate=10 name=a text="An ellipse" fill=track stroke=text_dim;
+circle [210, 30] r=30 name=b text="A circle" fill=track stroke=text_dim;
+rect [150, 210] size=[120, 32] rotate=20 name=c text="A rectangle" fill=track stroke=text_dim;
+rect [330, 210] size=[160, 32] rotate=-30 name=d text="Another rectangle" fill=track stroke=text_dim;
+line anchor("a","south") "b" width=3 stroke=text;
+line "b" "c" width=3 stroke=text;
+line "c" "d" width=3 stroke=text;
+line "a" vh [150, 260] "c" width=3 stroke=warm;
+line "c" vh "b" width=3 stroke=warm arrow=end;
+curve "b" offset("b",[130, 0]) offset("d",[0, -70]) "d" width=3 stroke=accent arrow=both;
 ```
 
 <!-- fig four-shapes -->
@@ -318,11 +318,11 @@ curve (b) (b + (130, 0)) (d + (0, -70)) (d) width=3 stroke=accent arrow=both;
 `(b.north)` 与 `(b.east)`。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-rect (90, 80) size=(90, 60) name=b corner=8 fill=track stroke=text_dim width=1;
-line (b.north) (b.east) stroke=accent width=1.6;
-circle (b.west) r=4 fill=warm;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+rect [90, 80] size=[90, 60] name=b corner=8 fill=track stroke=text_dim width=1;
+line anchor("b","north") anchor("b","east") stroke=accent width=1.6;
+circle anchor("b","west") r=4 fill=warm;
 ```
 
 <!-- fig anchors -->
@@ -363,12 +363,12 @@ circle (b.west) r=4 fill=warm;
 哪条边"看得出来。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-rect (120, 90) size=(120, 80) name=b corner=8 fill=track stroke=text_dim width=1;
-line (b.center) (b.30) stroke=text_dim dash=3,3;
-circle (b.30) r=5 fill=accent;
-circle (b.135) r=5 fill=warm;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+rect [120, 90] size=[120, 80] name=b corner=8 fill=track stroke=text_dim width=1;
+line anchor("b","center") anchor("b",30) stroke=text_dim dash=[3,3];
+circle anchor("b",30) r=5 fill=accent;
+circle anchor("b",135) r=5 fill=warm;
 ```
 
 <!-- fig angle-on-box -->
@@ -405,14 +405,14 @@ circle (b.135) r=5 fill=warm;
 图中斜线的终点与圆心重合。沿两条虚线读出横坐标 103.92、纵坐标 60。
 
 ```hxs
-rect (-20, -20) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
+rect [-20, -20] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
 30 as @a;
-line (0, 0) (@a:abs(-120)) stroke=accent width=1.6;
-circle (0, 0) r=4 fill=warm;
-line (30:120) (0, 0 -| 30:120) stroke=text_dim dash=3,3;
-line (0, 0) (0, 0 -| 30:120) stroke=text_dim dash=3,3;
-circle (30:120) r=4 fill=warm;
+line [0, 0] polar(@a,abs(-120)) stroke=accent width=1.6;
+circle [0, 0] r=4 fill=warm;
+line polar(30,120) xy(polar(30,120),[0, 0]) stroke=text_dim dash=[3,3];
+line [0, 0] xy(polar(30,120),[0, 0]) stroke=text_dim dash=[3,3];
+circle polar(30,120) r=4 fill=warm;
 ```
 
 <!-- fig polar -->
@@ -449,13 +449,13 @@ circle (30:120) r=4 fill=warm;
 图中虚线是其中一条半径，六个顶点离中心都是 70。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-group at=(120, 90) {
-  line (0:70) (60:70) (120:70) (180:70) (240:70) (300:70) close stroke=accent width=1.6;
-  line (0, 0) (0:70) stroke=text_dim dash=3,3;
-  circle (0, 0) r=3 fill=warm;
-  circle (0:70) r=3 fill=warm;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+group at=[120, 90] {
+  line polar(0,70) polar(60,70) polar(120,70) polar(180,70) polar(240,70) polar(300,70) close stroke=accent width=1.6;
+  line [0, 0] polar(0,70) stroke=text_dim dash=[3,3];
+  circle [0, 0] r=3 fill=warm;
+  circle polar(0,70) r=3 fill=warm;
 }
 ```
 
@@ -493,12 +493,12 @@ group at=(120, 90) {
 `(120, 100)` 到后面的 `(143.1, 123.1)`。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-line (60, 40) (120, 40) (120, 100) (60, 100) close stroke=accent width=1.6;
-line (60, 100) (83.1, 123.1) (143.1, 123.1) (143.1, 63.1) (120, 40) stroke=accent width=1.6;
-line (120, 100) (143.1, 123.1) stroke=accent width=1.6;
-circle (120, 100) r=3 fill=warm;
-circle (143.1, 123.1) r=3 fill=warm;
+rect [0, 0] [240, 180] fill=bg;
+line [60, 40] [120, 40] [120, 100] [60, 100] close stroke=accent width=1.6;
+line [60, 100] [83.1, 123.1] [143.1, 123.1] [143.1, 63.1] [120, 40] stroke=accent width=1.6;
+line [120, 100] [143.1, 123.1] stroke=accent width=1.6;
+circle [120, 100] r=3 fill=warm;
+circle [143.1, 123.1] r=3 fill=warm;
 ```
 
 <!-- fig third-axis -->
@@ -522,12 +522,12 @@ circle (143.1, 123.1) r=3 fill=warm;
 而不是两端连线的中点。`t` 要在 0 与 1 之间，越界报错，不会停到端点上。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-line (30, 120) (120, 120) (120, 30) name=s stroke=text_dim width=1.6;
-circle (s, 0.25) r=4 fill=warm;
-circle (s, 0.5) r=4 fill=match;
-circle (s, 0.75) r=4 fill=warm;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+line [30, 120] [120, 120] [120, 30] name=s stroke=text_dim width=1.6;
+circle on_path("s",0.25) r=4 fill=warm;
+circle on_path("s",0.5) r=4 fill=match;
+circle on_path("s",0.75) r=4 fill=warm;
 ```
 
 <!-- fig onpath -->
@@ -563,12 +563,12 @@ circle (s, 0.75) r=4 fill=warm;
 画出来，写 `line (a) -| (b)` 就够了，那时它是步子（`paths.md` 的「直角拐弯」）。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-point (60, 60) name=a dot fill=warm;
-point (180, 120) name=b dot fill=warm;
-line (a) (a -| b) (b) stroke=text_dim dash=3,3;
-line (a) (a |- b) (b) stroke=accent width=1.6;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+point [60, 60] name=a dot fill=warm;
+point [180, 120] name=b dot fill=warm;
+line "a" xy("b","a") "b" stroke=text_dim dash=[3,3];
+line "a" xy("a","b") "b" stroke=accent width=1.6;
 ```
 
 <!-- fig cross -->
@@ -606,15 +606,15 @@ line (a) (a |- b) (b) stroke=accent width=1.6;
 
 ```hxs
 30 as @step;
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=@step stroke=border;
-point (60, 45) name=a dot fill=warm;
-point (180, 150) name=b dot fill=warm;
-line (a) (a -| b) stroke=text_dim dash=3,3;
-line (b) (a -| b) stroke=text_dim dash=3,3;
-circle (a -| b) r=4 fill=match;
-line (a -| b) (a -| b + (0, 1.5 * @step)) stroke=accent width=1.6;
-circle (a -| b + (0, 1.5 * @step)) r=5 fill=accent;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=@step stroke=border;
+point [60, 45] name=a dot fill=warm;
+point [180, 150] name=b dot fill=warm;
+line "a" xy("b","a") stroke=text_dim dash=[3,3];
+line "b" xy("b","a") stroke=text_dim dash=[3,3];
+circle xy("b","a") r=4 fill=match;
+line xy("b","a") offset(xy("b","a"),[0, 1.5 * @step]) stroke=accent width=1.6;
+circle offset(xy("b","a"),[0, 1.5 * @step]) r=5 fill=accent;
 ```
 
 <!-- fig offset -->
@@ -653,11 +653,11 @@ circle (a -| b + (0, 1.5 * @step)) r=5 fill=accent;
 [`HELIXLANG.md`](../HELIXLANG.md) §2.1。位移在语句自己的坐标系里量，组的 `rotate=` 带着它一起转。
 
 ```hxs
-rect (0, 0) (240, 150) fill=bg;
-grid (0, 0) (240, 150) step=30 stroke=border;
-line (30, 30) (150, 150) stroke=text width=2;
-line (30, 30) ([xshift=60] 150, 150) stroke=warm width=2;
-circle ([shift=(-30:50)] 150, 150) r=4 fill=accent;
+rect [0, 0] [240, 150] fill=bg;
+grid [0, 0] [240, 150] step=30 stroke=border;
+line [30, 30] [150, 150] stroke=text width=2;
+line [30, 30] offset([150, 150],[60,0]) stroke=warm width=2;
+circle offset([150, 150],polar(-30,50)) r=4 fill=accent;
 ```
 
 <!-- fig shift -->
@@ -704,15 +704,15 @@ circle ([shift=(-30:50)] 150, 150) r=4 fill=accent;
 根轴各自走一个数，写一对 `60, 20`，前面是横、后面是纵；一对数按轴读，不除 √2。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-rect (60, 60) size=(60, 60) name=r corner=6 fill=track stroke=text_dim width=1;
-line (r.east) (r right 90) stroke=text_dim dash=3,3;
-circle (r right 90) r=4 fill=accent;
-line (r right above 0) (r right above 60) stroke=match dash=3,3;
-circle (r right above 60) r=4 fill=match;
-line (r right above 0) (r right above 60, 20) stroke=warm dash=3,3;
-circle (r right above 60, 20) r=4 fill=warm;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+rect [60, 60] size=[60, 60] name=r corner=6 fill=track stroke=text_dim width=1;
+line anchor("r","east") beside("r","right",90) stroke=text_dim dash=[3,3];
+circle beside("r","right",90) r=4 fill=accent;
+line beside("r","right above",0) beside("r","right above",60) stroke=match dash=[3,3];
+circle beside("r","right above",60) r=4 fill=match;
+line beside("r","right above",0) beside("r","right above",[60, 20]) stroke=warm dash=[3,3];
+circle beside("r","right above",[60, 20]) r=4 fill=warm;
 ```
 
 
@@ -756,13 +756,13 @@ circle (r right above 60, 20) r=4 fill=warm;
 （`tikzlibrarypositioning.code.tex:98-110`）。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-rect (55, 105) (125, 135) name=a corner=6 fill=track stroke=text_dim width=1;
-rect (a.center below 60) size=(50, 40) name=b corner=6 fill=track stroke=text_dim width=1;
-line (a.center) (b.center) stroke=text_dim dash=3,3;
-circle (a.center) r=4 fill=accent;
-circle (b.center) r=4 fill=match;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+rect [55, 105] [125, 135] name=a corner=6 fill=track stroke=text_dim width=1;
+rect beside(anchor("a","center"),"below",60) size=[50, 40] name=b corner=6 fill=track stroke=text_dim width=1;
+line anchor("a","center") anchor("b","center") stroke=text_dim dash=[3,3];
+circle anchor("a","center") r=4 fill=accent;
+circle anchor("b","center") r=4 fill=match;
 ```
 
 <!-- fig centres -->
@@ -800,33 +800,33 @@ circle (b.center) r=4 fill=match;
 `1cm and 1cm` 也是一对（`pgfmanual-en-tikz-shapes.tex:1529`），写一个数才缩。
 
 ```hxs
-rect (0, 0) (300, 420) fill=bg;
-grid (0, 0) (300, 420) step=30 stroke=border;
-text (14, 404) "spacing 60" anchor=west;
-text (14, 204) "spacing 60, 60" anchor=west;
-group at=(150, 330) {
+rect [0, 0] [300, 420] fill=bg;
+grid [0, 0] [300, 420] step=30 stroke=border;
+text [14, 404] "spacing 60" anchor=west;
+text [14, 204] "spacing 60, 60" anchor=west;
+group at=[150, 330] {
   spacing 60;
-  circle (0, 0) r=9 name=u fill=track;
-  circle (u.center left) r=6 fill=accent;
-  circle (u.center right) r=6 fill=accent;
-  circle (u.center above) r=6 fill=accent;
-  circle (u.center below) r=6 fill=accent;
-  circle (u.center above left) r=6 fill=warm;
-  circle (u.center above right) r=6 fill=warm;
-  circle (u.center below left) r=6 fill=warm;
-  circle (u.center below right) r=6 fill=warm;
+  circle [0, 0] r=9 name=u fill=track;
+  circle beside(anchor("u","center"),"left") r=6 fill=accent;
+  circle beside(anchor("u","center"),"right") r=6 fill=accent;
+  circle beside(anchor("u","center"),"above") r=6 fill=accent;
+  circle beside(anchor("u","center"),"below") r=6 fill=accent;
+  circle beside(anchor("u","center"),"above left") r=6 fill=warm;
+  circle beside(anchor("u","center"),"above right") r=6 fill=warm;
+  circle beside(anchor("u","center"),"below left") r=6 fill=warm;
+  circle beside(anchor("u","center"),"below right") r=6 fill=warm;
 }
-group at=(150, 110) {
-  spacing 60, 60;
-  circle (0, 0) r=9 name=v fill=track;
-  circle (v.center left) r=6 fill=accent;
-  circle (v.center right) r=6 fill=accent;
-  circle (v.center above) r=6 fill=accent;
-  circle (v.center below) r=6 fill=accent;
-  circle (v.center above left) r=6 fill=warm;
-  circle (v.center above right) r=6 fill=warm;
-  circle (v.center below left) r=6 fill=warm;
-  circle (v.center below right) r=6 fill=warm;
+group at=[150, 110] {
+  spacing [60, 60];
+  circle [0, 0] r=9 name=v fill=track;
+  circle beside(anchor("v","center"),"left") r=6 fill=accent;
+  circle beside(anchor("v","center"),"right") r=6 fill=accent;
+  circle beside(anchor("v","center"),"above") r=6 fill=accent;
+  circle beside(anchor("v","center"),"below") r=6 fill=accent;
+  circle beside(anchor("v","center"),"above left") r=6 fill=warm;
+  circle beside(anchor("v","center"),"above right") r=6 fill=warm;
+  circle beside(anchor("v","center"),"below left") r=6 fill=warm;
+  circle beside(anchor("v","center"),"below right") r=6 fill=warm;
 }
 ```
 
@@ -891,15 +891,15 @@ group at=(150, 110) {
 是同一次序。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-rect (60, 90) (130, 130) name=r corner=6 fill=track stroke=text_dim width=1;
-spacing 90, 20;
-line (r.east) (r right) stroke=text_dim dash=3,3;
-line (r.south) (r below) stroke=text_dim dash=3,3;
-circle (r right) r=4 fill=accent;
-circle (r below) r=4 fill=match;
-circle (r right below) r=4 fill=warm;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+rect [60, 90] [130, 130] name=r corner=6 fill=track stroke=text_dim width=1;
+spacing [90, 20];
+line anchor("r","east") beside("r","right") stroke=text_dim dash=[3,3];
+line anchor("r","south") beside("r","below") stroke=text_dim dash=[3,3];
+circle beside("r","right") r=4 fill=accent;
+circle beside("r","below") r=4 fill=match;
+circle beside("r","right below") r=4 fill=warm;
 ```
 
 <!-- fig spacing -->
@@ -943,13 +943,13 @@ circle (r right below) r=4 fill=warm;
 延长线上。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-point (30, 30) name=a dot fill=warm;
-point (210, 150) name=b dot fill=warm;
-line (a) (b) stroke=text_dim;
-circle (a ! 0.25 ! b) r=4 fill=accent;
-circle (a ! 0.75 ! b) r=4 fill=accent;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+point [30, 30] name=a dot fill=warm;
+point [210, 150] name=b dot fill=warm;
+line "a" "b" stroke=text_dim;
+circle lerp("a","b",0.25) r=4 fill=accent;
+circle lerp("a","b",0.75) r=4 fill=accent;
 ```
 
 <!-- fig partway -->
@@ -989,13 +989,13 @@ circle (a ! 0.75 ! b) r=4 fill=accent;
 `(名字 below 42)` 省略距离时的默认值相同。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-point (30, 60) name=a dot fill=warm;
-point (210, 60) name=b dot fill=warm;
-line (a) (b) stroke=text_dim;
-circle (a ! 1cm ! b) r=5 fill=accent;
-circle (a ! 0.5 ! b) r=5 fill=match;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+point [30, 60] name=a dot fill=warm;
+point [210, 60] name=b dot fill=warm;
+line "a" "b" stroke=text_dim;
+circle toward("a","b",60) r=5 fill=accent;
+circle lerp("a","b",0.5) r=5 fill=match;
 ```
 
 <!-- fig distance -->
@@ -1032,15 +1032,15 @@ circle (a ! 0.5 ! b) r=5 fill=match;
 纵坐标向上，图中 `ab` 朝右，所以这个点落在上方；改成负角，落在另一侧。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-point (60, 90) name=a dot fill=warm;
-point (200, 90) name=b dot fill=warm;
-line (a) (b) stroke=text_dim;
-line (a) (a ! 1cm ! 90: b) stroke=accent width=1.2;
-line (a) (a ! 1cm ! -90: b) stroke=warm width=1.2;
-circle (a ! 1cm ! 90: b) r=5 fill=accent;
-circle (a ! 1cm ! -90: b) r=5 fill=warm;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+point [60, 90] name=a dot fill=warm;
+point [200, 90] name=b dot fill=warm;
+line "a" "b" stroke=text_dim;
+line "a" toward("a","b",60,90) stroke=accent width=1.2;
+line "a" toward("a","b",60,-90) stroke=warm width=1.2;
+circle toward("a","b",60,90) r=5 fill=accent;
+circle toward("a","b",60,-90) r=5 fill=warm;
 ```
 
 <!-- fig turned-length -->
@@ -1084,18 +1084,18 @@ circle (a ! 1cm ! -90: b) r=5 fill=warm;
 下去。后两段各 60 像素，等于手册的 1cm。折线的最后一点因此不必先算出来。
 
 ```hxs
-rect (0, 0) (260, 200) fill=bg;
-grid (0, 0) (260, 200) step=20 stroke=border;
-line (30, 30) (110, 110) (turn -45: 60) (turn -30: 60) stroke=accent width=1.6;
-arc center=(110, 110) r=34 from=0 to=45 stroke=warm width=1;
-arc center=(170, 110) r=34 from=-30 to=0 stroke=warm width=1;
-circle (30, 30) r=4 fill=text_dim;
-circle (110, 110) r=4 fill=accent;
-circle (170, 110) r=4 fill=accent;
-circle (221.96, 80) r=4 fill=accent;
-text (108, 148) "-45°" size=11 color=warm;
-text (194, 52) "-30°" size=11 color=warm;
-text (36, 18) "起点" size=10 color=text_dim;
+rect [0, 0] [260, 200] fill=bg;
+grid [0, 0] [260, 200] step=20 stroke=border;
+line [30, 30] [110, 110] turn(polar(-45,60)) turn(polar(-30,60)) stroke=accent width=1.6;
+arc center=[110, 110] r=34 from=0 to=45 stroke=warm width=1;
+arc center=[170, 110] r=34 from=-30 to=0 stroke=warm width=1;
+circle [30, 30] r=4 fill=text_dim;
+circle [110, 110] r=4 fill=accent;
+circle [170, 110] r=4 fill=accent;
+circle [221.96, 80] r=4 fill=accent;
+text [108, 148] "-45°" size=11 color=warm;
+text [194, 52] "-30°" size=11 color=warm;
+text [36, 18] "起点" size=10 color=text_dim;
 ```
 
 <!-- fig turn-step -->
@@ -1147,14 +1147,14 @@ text (36, 18) "起点" size=10 color=text_dim;
 折线；虚线是那一点的半径，切线与它垂直。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=20 stroke=border;
-line (80, 60) (80, 120) stroke=warm width=1 dash=3,3;
-arc center=(80, 60) r=60 from=0 to=90 stroke=accent width=1.6;
-line (turn 0: 40) (20, 120) stroke=accent width=1.6;
-circle (80, 120) r=4 fill=text_dim;
-text (86, 96) "半径" size=10 color=warm;
-text (44, 132) "切向" size=10 color=accent;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=20 stroke=border;
+line [80, 60] [80, 120] stroke=warm width=1 dash=[3,3];
+arc center=[80, 60] r=60 from=0 to=90 stroke=accent width=1.6;
+line turn(polar(0,40)) [20, 120] stroke=accent width=1.6;
+circle [80, 120] r=4 fill=text_dim;
+text [86, 96] "半径" size=10 color=warm;
+text [44, 132] "切向" size=10 color=accent;
 ```
 
 <!-- fig turn-after-arc -->
@@ -1200,16 +1200,16 @@ text (44, 132) "切向" size=10 color=accent;
 第一段的三个控制点读上一条语句的收尾方向，接成几段的 `curve` 从第二段起读上一段末两点连的弦。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=20 stroke=border;
-line (50, 30) (140, 30) (140, 60) (turn 50, 50) stroke=accent width=1.6;
-curve (90, 110) (turn 0: 50) (turn 0: 50) (turn -90: 50) stroke=accent width=1.6;
-circle (90, 110) r=4 fill=text_dim;
-circle (54.64, 145.36) r=4 fill=warm;
-circle (125.36, 145.36) r=4 fill=warm;
-text (40, 92) "起笔" size=10 color=text_dim;
-text (8, 156) "控制点" size=10 color=warm;
-text (128, 156) "终点" size=10 color=warm;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=20 stroke=border;
+line [50, 30] [140, 30] [140, 60] turn([50, 50]) stroke=accent width=1.6;
+curve [90, 110] turn(polar(0,50)) turn(polar(0,50)) turn(polar(-90,50)) stroke=accent width=1.6;
+circle [90, 110] r=4 fill=text_dim;
+circle [54.64, 145.36] r=4 fill=warm;
+circle [125.36, 145.36] r=4 fill=warm;
+text [40, 92] "起笔" size=10 color=text_dim;
+text [8, 156] "控制点" size=10 color=warm;
+text [128, 156] "终点" size=10 color=warm;
 ```
 
 <!-- fig turn-curve -->
@@ -1257,25 +1257,25 @@ text (128, 156) "终点" size=10 color=warm;
 那条弧的起笔处。
 
 ```hxs
-rect (0, 0) (320, 250) fill=bg;
-group at=(290, 70) {
-  line (-60, 0) (0, 0) stroke=warm width=1 dash=3,3;
-  line (-90, 51.96) (-38.04, 81.96) stroke=warm width=1 dash=3,3;
-  line (-141.96, 81.96) (-60, 103.92) stroke=warm width=1 dash=3,3;
-  arc center=(-60, 0) r=60 from=0 to=30 stroke=accent width=1.6;
-  line (turn 0: 60) stroke=accent width=1.6;
+rect [0, 0] [320, 250] fill=bg;
+group at=[290, 70] {
+  line [-60, 0] [0, 0] stroke=warm width=1 dash=[3,3];
+  line [-90, 51.96] [-38.04, 81.96] stroke=warm width=1 dash=[3,3];
+  line [-141.96, 81.96] [-60, 103.92] stroke=warm width=1 dash=[3,3];
+  arc center=[-60, 0] r=60 from=0 to=30 stroke=accent width=1.6;
+  line turn(polar(0,60)) stroke=accent width=1.6;
   arc r=60 from=30 to=60 stroke=accent width=1.6;
-  line (turn 0: 60) stroke=accent width=1.6;
+  line turn(polar(0,60)) stroke=accent width=1.6;
   arc r=60 from=60 to=90 stroke=accent width=1.6;
-  line (turn 30: 60) stroke=accent width=1.6;
-  circle (-60, 0) r=3 fill=warm;
-  circle (-90, 51.96) r=3 fill=warm;
-  circle (-141.96, 81.96) r=3 fill=warm;
+  line turn(polar(30,60)) stroke=accent width=1.6;
+  circle [-60, 0] r=3 fill=warm;
+  circle [-90, 51.96] r=3 fill=warm;
+  circle [-141.96, 81.96] r=3 fill=warm;
 }
-circle (290, 70) r=4 fill=text_dim;
-text (296, 58) "起点" size=10 color=text_dim;
-text (296, 88) "30°" size=10 color=accent;
-text (206, 102) "圆心" size=10 color=warm;
+circle [290, 70] r=4 fill=text_dim;
+text [296, 58] "起点" size=10 color=text_dim;
+text [296, 88] "30°" size=10 color=accent;
+text [206, 102] "圆心" size=10 color=warm;
 ```
 
 <!-- fig arc-from -->
@@ -1314,17 +1314,17 @@ text (206, 102) "圆心" size=10 color=warm;
 蓝色和橙色的实线分别画出两条高，细虚线从 `a` 画到 `b` 的垂足，标出延长的那一段。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-point (71, 105) name=b dot fill=text_dim;
-point (230, 110) name=c dot fill=text_dim;
-point (150, 75) name=a dot fill=text_dim;
-line (a) (b) (c) close stroke=text_dim;
-line (a) (b ! (a) ! (c)) stroke=accent width=1.6;
-line (b) (a ! (b) ! (c)) stroke=warm width=1.6;
-line (a) (a ! (b) ! (c)) stroke=text_dim dash=3,3;
-circle (b ! (a) ! (c)) r=4 fill=accent;
-circle (a ! (b) ! (c)) r=4 fill=warm;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+point [71, 105] name=b dot fill=text_dim;
+point [230, 110] name=c dot fill=text_dim;
+point [150, 75] name=a dot fill=text_dim;
+line "a" "b" "c" close stroke=text_dim;
+line "a" foot("a","b","c") stroke=accent width=1.6;
+line "b" foot("b","a","c") stroke=warm width=1.6;
+line "a" foot("b","a","c") stroke=text_dim dash=[3,3];
+circle foot("a","b","c") r=4 fill=accent;
+circle foot("b","a","c") r=4 fill=warm;
 ```
 
 <!-- fig foot -->
@@ -1368,17 +1368,17 @@ circle (a ! (b) ! (c)) r=4 fill=warm;
 的那个点：交点不是摆出来的辅助点。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-point (30, 25) name=a dot fill=text_dim;
-point (210, 25) name=b dot fill=text_dim;
-point (140, 155) name=c dot fill=text_dim;
-line (a) (b) (c) close name=tri stroke=text_dim;
-line (c) (120, 25) name=cm stroke=accent width=1.6;
-line (b) (85, 90) name=bn stroke=warm width=1.6;
-meet (cm) (bn) name=g;   // 两条中线，交于重心
-line (a) (175, 90) stroke=text_dim dash=3,3;
-circle (g) r=4 fill=text;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+point [30, 25] name=a dot fill=text_dim;
+point [210, 25] name=b dot fill=text_dim;
+point [140, 155] name=c dot fill=text_dim;
+line "a" "b" "c" close name=tri stroke=text_dim;
+line "c" [120, 25] name=cm stroke=accent width=1.6;
+line "b" [85, 90] name=bn stroke=warm width=1.6;
+meet "cm" "bn" name=g;   // 两条中线，交于重心
+line "a" [175, 90] stroke=text_dim dash=[3,3];
+circle "g" r=4 fill=text;
 ```
 
 <!-- fig line-meet -->
@@ -1425,18 +1425,18 @@ circle (g) r=4 fill=text;
 从这两点向下画虚线，就能标出蓝色曲线高于橙色曲线的区间。
 
 ```hxs
-rect (0,0) (300,160) fill=bg;
-curve (30,30) (110,150) (190,150) (270,30) name=a stroke=accent width=2;
-curve (30,120) (110,0) (190,0) (270,120) name=b stroke=warm width=2;
-meet (a) (b) take=left name=l;
-meet (a) (b) take=right name=r;
-point (30,20) name=base;
-line (base) (270,20) stroke=text_dim;
-line (l) (l |- base) stroke=text_dim dash=3,3;
-line (r) (r |- base) stroke=text_dim dash=3,3;
-line (l |- base) (r |- base) stroke=accent width=3;
-circle (l) r=4 fill=text;
-circle (r) r=4 fill=text;
+rect [0,0] [300,160] fill=bg;
+curve [30,30] [110,150] [190,150] [270,30] name=a stroke=accent width=2;
+curve [30,120] [110,0] [190,0] [270,120] name=b stroke=warm width=2;
+meet "a" "b" take=left name=l;
+meet "a" "b" take=right name=r;
+point [30,20] name=base;
+line "base" [270,20] stroke=text_dim;
+line "l" xy("l","base") stroke=text_dim dash=[3,3];
+line "r" xy("r","base") stroke=text_dim dash=[3,3];
+line xy("l","base") xy("r","base") stroke=accent width=3;
+circle "l" r=4 fill=text;
+circle "r" r=4 fill=text;
 ```
 
 <!-- fig cubic-meet -->
@@ -1467,13 +1467,13 @@ circle (r) r=4 fill=text;
 坐标算好再转一次。
 
 ```hxs
-rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
-line (60, 60) (60, 60 -| 180, 120) (180, 120) stroke=text_dim dash=3,3;
-circle (60, 60 -| 180, 120) r=5 fill=text_dim;
-group at=(60, 60) rotate=20 {
-  line (0, 0) (0, 0 -| 120, 60) (120, 60) stroke=accent width=1.6;
-  circle (0, 0 -| 120, 60) r=5 fill=accent;
+rect [0, 0] [240, 180] fill=bg;
+grid [0, 0] [240, 180] step=30 stroke=border;
+line [60, 60] xy([180, 120],[60, 60]) [180, 120] stroke=text_dim dash=[3,3];
+circle xy([180, 120],[60, 60]) r=5 fill=text_dim;
+group at=[60, 60] rotate=20 {
+  line [0, 0] xy([120, 60],[0, 0]) [120, 60] stroke=accent width=1.6;
+  circle xy([120, 60],[0, 0]) r=5 fill=accent;
 }
 ```
 

@@ -23,43 +23,43 @@ A 的四段从下往上依次是 G、A、T、C。每一段的上边界用前几�
 B 将同一批数换算成颜色。18% 到 30% 之间按比例插值，超出时取最近一端的颜色。第一列的 G 为 19.55%，第二列约为 27.96%，B 的第一行中第二格比第一格亮。
 
 ```hxs
-rect (0,0) (540,312) fill=bg;
-text (20,286) "A    Base composition (%)" size=14 anchor=west;
+rect [0,0] [540,312] fill=bg;
+text [20,286] "A    Base composition (%)" size=14 anchor=west;
 each @composition as @row {
   48 + @row:pos * 44 as @x;
   152 + @row:g as @g;
   @g + @row:a as @ga;
   @ga + @row:t as @gat;
   @gat + @row:c as @total;
-  rect (@x - 16,152) (@x + 16,@g) fill=accent stroke=none;
-  rect (@x - 16,@g) (@x + 16,@ga) fill=warm stroke=none;
-  rect (@x - 16,@ga) (@x + 16,@gat) fill=#96d3a7 stroke=none;
-  rect (@x - 16,@gat) (@x + 16,@total) fill=#ab93eb stroke=none;
+  rect [@x - 16,152] [@x + 16,@g] fill=accent stroke=none;
+  rect [@x - 16,@g] [@x + 16,@ga] fill=warm stroke=none;
+  rect [@x - 16,@ga] [@x + 16,@gat] fill=#96d3a7 stroke=none;
+  rect [@x - 16,@gat] [@x + 16,@total] fill=#ab93eb stroke=none;
 }
-text (43,252) "100" size=11;
-text (43,152) "0" size=11;
-text (20,123) "B    Fraction by base" size=14 anchor=west;
+text [43,252] "100" size=11;
+text [43,152] "0" size=11;
+text [20,123] "B    Fraction by base" size=14 anchor=west;
 each [["G",96],["A",78],["T",60],["C",42]] as [@label, @y] {
- text (43,@y) @label size=11;
+ text [43,@y] @label size=11;
 }
 each @composition as @row {
   48 + @row:pos * 44 as @x;
-  rect (@x - 20,88) (@x + 20,104) fill=mix("border","accent",(@row:g-18)/12) stroke=none;
-  rect (@x - 20,70) (@x + 20,86) fill=mix("border","accent",(@row:a-18)/12) stroke=none;
-  rect (@x - 20,52) (@x + 20,68) fill=mix("border","accent",(@row:t-18)/12) stroke=none;
-  rect (@x - 20,34) (@x + 20,50) fill=mix("border","accent",(@row:c-18)/12) stroke=none;
-  text (@x,18) @row:pos decimals=0 size=11;
+  rect [@x - 20,88] [@x + 20,104] fill=mix("border","accent",(@row:g-18)/12) stroke=none;
+  rect [@x - 20,70] [@x + 20,86] fill=mix("border","accent",(@row:a-18)/12) stroke=none;
+  rect [@x - 20,52] [@x + 20,68] fill=mix("border","accent",(@row:t-18)/12) stroke=none;
+  rect [@x - 20,34] [@x + 20,50] fill=mix("border","accent",(@row:c-18)/12) stroke=none;
+  text [@x,18] @row:pos decimals=0 size=11;
 }
-text (43,18) "Base" size=10;
-text (285,286) "G" color=accent;
-text (327,286) "A" color=warm;
-text (369,286) "T" color=#96d3a7;
-text (411,286) "C" color=#ab93eb;
+text [43,18] "Base" size=10;
+text [285,286] "G" color=accent;
+text [327,286] "A" color=warm;
+text [369,286] "T" color=#96d3a7;
+text [411,286] "C" color=#ab93eb;
 each [18,21,24,27,30] as @v {
- rect (@v*8 + 134,118) (@v*8 + 158,128) fill=mix("border", "accent", (@v-18)/12) stroke=none;
- text (@v*8 + 146,138) @v decimals=0 size=9;
+ rect [@v*8 + 134,118] [@v*8 + 158,128] fill=mix("border", "accent", (@v-18)/12) stroke=none;
+ text [@v*8 + 146,138] @v decimals=0 size=9;
 }
-text (413,123) "%" size=10;
+text [413,123] "%" size=10;
 ```
 
 <!-- fig composition-panels -->

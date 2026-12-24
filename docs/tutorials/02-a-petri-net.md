@@ -43,8 +43,8 @@ TikZ 在这一章引进的是 **node**：一个形状和它里面的字是一个
 **这张图的库所是空的**，所以尺寸不在字上，在 `r=` 上：
 
 ```hxs
-circle (180, 420) r=18 style=place name=w1;      // 6mm
-rect (c1 left 60) size=(24, 24) style=transition name=e1;   // 4mm
+circle [180, 420] r=18 style=place name=w1;      // 6mm
+rect beside("c1","left",60) size=[24, 24] style=transition name=e1;   // 4mm
 ```
 
 原图空节点的最小直径为 `6mm`，换算后是 36 像素，因此这里写 `r=18`。
@@ -58,10 +58,10 @@ rect (c1 left 60) size=(24, 24) style=transition name=e1;   // 4mm
 写成"锚点加距离"（`(w1.center + (0, -78))`），现在改成了坐标的一种写法：
 
 ```hxs
-circle (w1 below 60) r=18 style=place name=c1;       // below=of w1
-rect (c1 left 60) size=(24, 24) style=transition name=e1;   // left=of c1
-circle (w1.center + (360, 0)) r=18 style=place name=w1b;    // xshift=6cm
-circle (c1 below 60 + (330, 0)) r=18 style=red_place name=s1;   // below=of c1', xshift=-5mm
+circle beside("w1","below",60) r=18 style=place name=c1;       // below=of w1
+rect beside("c1","left",60) size=[24, 24] style=transition name=e1;   // left=of c1
+circle offset(anchor("w1","center"),[360, 0]) r=18 style=place name=w1b;    // xshift=6cm
+circle offset(beside("c1","below",60),[330, 0]) r=18 style=red_place name=s1;   // below=of c1', xshift=-5mm
 ```
 
 1cm 折 60：`node distance=1.3cm` 是 78 的中心距，减去出发那一边的半径 18，剩下 60 的**缝**；
@@ -99,10 +99,10 @@ node [transition] (e1) {}
 边**本来就是一句话**——源码里是一个节点挂三截 `edge`：
 
 ```hxs
-edges (e1) style=edge {
-  (c1) arrow=end;
-  (w1) angle=45 arrow=start;
-  (s)  angle=-45 arrow=end;
+edges "e1" style=edge {
+  "c1" arrow=end;
+  "w1" angle=45 arrow=start;
+  "s"  angle=-45 arrow=end;
 }
 ```
 
@@ -128,7 +128,7 @@ PGF 算一条弯边分两步（`tikzlibrarytopaths.code.tex:252-345`）：
 我们的 `bend` 用的就是这套：`angle=` 是第一步的那个角，第二步的两个数照抄。
 
 ```hxs
-edges (e1) style=edge { (w1) angle=45 arrow=start; }    // 从 e1 的顶边竖直出去，横着贴上 w1 的左侧
+edges "e1" style=edge { "w1" angle=45 arrow=start; }    // 从 e1 的顶边竖直出去，横着贴上 w1 的左侧
 ```
 
 正负是两个方向：正数往行进方向的左侧拐（`bend left`），负数往右侧（`bend right`）。`e1` 上面
@@ -137,9 +137,9 @@ edges (e1) style=edge { (w1) angle=45 arrow=start; }    // 从 e1 的顶边竖�
 边上的 `2` 是另一个节点，位置在两处：路径的**中点**，和它**外侧**一点：
 
 ```hxs
-edges (l1) style=edge { (w1) angle=-45 arrow=end name=post1; }
-point (post1, 0.5) name=apex1;
-math (apex1 + (9, 9)) "2" size=17 style=note anchor=base;
+edges "l1" style=edge { "w1" angle=-45 arrow=end name=post1; }
+point on_path("post1",0.5) name=apex1;
+math offset("apex1",[9, 9]) "2" size=17 style=note anchor=base;
 ```
 
 `(post1, 0.5)` 是这条弧的中点，留成一个 `point` 才有一个名字可以加偏移。源码写的是
@@ -152,7 +152,7 @@ math (apex1 + (9, 9)) "2" size=17 style=note anchor=base;
 地方——中心的黑点（这里是白点，深色底上黑点看不见）。
 
 ```hxs
-circle (w1) r=5.6 style=token;      // tokens=1
+circle "w1" r=5.6 style=token;      // tokens=1
 ```
 
 `tokens=3` 不是三颗随手摆的点：petri 库把三颗摆成边长一个 `token distance` 的三角形，
@@ -165,9 +165,9 @@ circle (w1) r=5.6 style=token;      // tokens=1
 这里 1ex 折 9.1，`token distance` 是 1.5ex = 13.6，于是：
 
 ```hxs
-circle (s2 + (0, 7.8)) r=5.6 style=token;
-circle (s2 + (-6.8, -4.2)) r=5.6 style=token;
-circle (s2 + (6.8, -4.2)) r=5.6 style=token;
+circle offset("s2",[0, 7.8]) r=5.6 style=token;
+circle offset("s2",[-6.8, -4.2]) r=5.6 style=token;
+circle offset("s2",[6.8, -4.2]) r=5.6 style=token;
 ```
 
 三个点就是三条 `circle`。让它们好看的是三个数：半径 5.6（`minimum size=1ex` 加 `inner sep`
@@ -186,7 +186,7 @@ circle (s2 + (6.8, -4.2)) r=5.6 style=token;
 
 ```hxs
 layer 1;
-rect fit (w1) (w2) (e1) (e2) (l1) (l2) pad=6 corner=8 name=r1 style=panel;
+rect fit "w1" "w2" "e1" "e2" "l1" "l2" pad=6 corner=8 name=r1 style=panel;
 ```
 
 下面分别说明背景范围、层次和样式。
@@ -210,7 +210,7 @@ TikZ 为了那条蛇加载了 `decorations.pathmorphing`，参数两个：振幅
 我们给 `line` 加了 `wave=`，参数也是两个，`wave=振幅,波长`：
 
 ```hxs
-line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
+line "r1" "r2" wave=[2.4,12] stroke=text width=1.4 arrow=end;
 ```
 
 `r1`、`r2` 是那两块底的名字，于是这条线从底的右边缘走到另一块的左边缘——和 `shorten >=1mm`
@@ -229,7 +229,7 @@ line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
 TikZ 里它是 `align=center` 加 `\textcolor`；这里是一个字符串里的两种记号：
 
 ```hxs
-text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
+text [360, 272] "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
 ```
 
 - `\n` 断行。行距是 1.2 个字号（TeX 的 `\baselineskip`）；`anchor=south` 量的是**整块**的
@@ -251,54 +251,54 @@ text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{col
 
 ```hxs
 layer 0;
-rect (0, 0) (720, 500) fill=bg;
+rect [0, 0] [720, 500] fill=bg;
 
 style panel = fill=neutral stroke=none;
 layer 1;
-rect fit (w1) (w2) (e1) (e2) (l1) (l2) pad=6 corner=8 name=r1 style=panel;
-rect fit (w1b) (w2b) (e1b) (e2b) (l1b) (l2b) pad=6 corner=8 name=r2 style=panel;
+rect fit "w1" "w2" "e1" "e2" "l1" "l2" pad=6 corner=8 name=r1 style=panel;
+rect fit "w1b" "w2b" "e1b" "e2b" "l1b" "l2b" pad=6 corner=8 name=r2 style=panel;
 
 layer 2;
-style place = fill=accent@0.22 stroke=accent width=1.4;
-style red_place = fill=miss@0.28 stroke=miss width=1.4;
-style transition = fill=text@0.22 stroke=text_dim width=1.2;
+style place = fill=alpha("accent",0.22) stroke=accent width=1.4;
+style red_place = fill=alpha("miss",0.28) stroke=miss width=1.4;
+style transition = fill=alpha("text",0.22) stroke=text_dim width=1.2;
 style edge = stroke=text_dim width=1.2;
 style note = color=miss;
 style token = fill=text stroke=none;
 
-circle (180, 420) r=18 style=place name=w1;
-circle (w1 below 60) r=18 style=place name=c1;
-circle (c1 below 60) r=18 style=place name=s;
-circle (s below 60) r=18 style=place name=c2;
-circle (c2 below 60) r=18 style=place name=w2;
+circle [180, 420] r=18 style=place name=w1;
+circle beside("w1","below",60) r=18 style=place name=c1;
+circle beside("c1","below",60) r=18 style=place name=s;
+circle beside("s","below",60) r=18 style=place name=c2;
+circle beside("c2","below",60) r=18 style=place name=w2;
 
-circle (w1.center + (360, 0)) r=18 style=place name=w1b;
-circle (c1.center + (360, 0)) r=18 style=place name=c1b;
-circle (c1 below 60 + (330, 0)) r=18 style=red_place name=s1;   // 360 − 30
-circle (c1 below 60 + (390, 0)) r=18 style=red_place name=s2;   // 360 + 30
-circle (c2.center + (360, 0)) r=18 style=place name=c2b;
-circle (w2.center + (360, 0)) r=18 style=place name=w2b;
+circle offset(anchor("w1","center"),[360, 0]) r=18 style=place name=w1b;
+circle offset(anchor("c1","center"),[360, 0]) r=18 style=place name=c1b;
+circle offset(beside("c1","below",60),[330, 0]) r=18 style=red_place name=s1;   // 360 − 30
+circle offset(beside("c1","below",60),[390, 0]) r=18 style=red_place name=s2;   // 360 + 30
+circle offset(anchor("c2","center"),[360, 0]) r=18 style=place name=c2b;
+circle offset(anchor("w2","center"),[360, 0]) r=18 style=place name=w2b;
 
-rect (c1 left 60) size=(24, 24) style=transition name=e1;
-rect (c2 left 60) size=(24, 24) style=transition name=e2;
-rect (c1 right 60) size=(24, 24) style=transition name=l1;
-rect (c2 right 60) size=(24, 24) style=transition name=l2;
+rect beside("c1","left",60) size=[24, 24] style=transition name=e1;
+rect beside("c2","left",60) size=[24, 24] style=transition name=e2;
+rect beside("c1","right",60) size=[24, 24] style=transition name=l1;
+rect beside("c2","right",60) size=[24, 24] style=transition name=l2;
 
-rect (e1.center + (360, 0)) size=(24, 24) style=transition name=e1b;
-rect (e2.center + (360, 0)) size=(24, 24) style=transition name=e2b;
-rect (l1.center + (360, 0)) size=(24, 24) style=transition name=l1b;
-rect (l2.center + (360, 0)) size=(24, 24) style=transition name=l2b;
+rect offset(anchor("e1","center"),[360, 0]) size=[24, 24] style=transition name=e1b;
+rect offset(anchor("e2","center"),[360, 0]) size=[24, 24] style=transition name=e2b;
+rect offset(anchor("l1","center"),[360, 0]) size=[24, 24] style=transition name=l1b;
+rect offset(anchor("l2","center"),[360, 0]) size=[24, 24] style=transition name=l2b;
 
 layer 3;
-edges (e1) style=edge { (c1) arrow=end; (w1) angle=45 arrow=start; (s) angle=-45 arrow=end; }
+edges "e1" style=edge { "c1" arrow=end; "w1" angle=45 arrow=start; "s" angle=-45 arrow=end; }
 
-circle (w1) r=5.6 style=token;
-circle (s2 + (0, 7.8)) r=5.6 style=token;
-math (s + (0, 24)) "$s \le 3$" size=17 style=note anchor=base;
+circle "w1" r=5.6 style=token;
+circle offset("s2",[0, 7.8]) r=5.6 style=token;
+math offset("s",[0, 24]) "$s \le 3$" size=17 style=note anchor=base;
 
 layer 4;
-line (r1) (r2) wave=2.4,12 stroke=text width=1.4 arrow=end;
-text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
+line "r1" "r2" wave=[2.4,12] stroke=text width=1.4 arrow=end;
+text [360, 272] "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
 ```
 
 ## 11. 跑起来、改它

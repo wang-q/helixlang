@@ -72,13 +72,13 @@ sin_deg(@deg) as @s;
 @cx + @r * @c as @px;            // 圆上 30° 那一点的横坐标
 @cy + @r * @s as @py;
 
-point (@cx, @cy) name=o;
-point (@px, @py) name=p;
-point (@px, @cy) name=f;
-circle (o) r=@r stroke=text_secondary width=1.2;
-line (o) (f) stroke=accent width=3 cap=round;      // 余弦
-line (f) (p) stroke=miss width=3 cap=round;        // 正弦
-math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
+point [@cx, @cy] name=o;
+point [@px, @py] name=p;
+point [@px, @cy] name=f;
+circle "o" r=@r stroke=text_secondary width=1.2;
+line "o" "f" stroke=accent width=3 cap=round;      // 余弦
+line "f" "p" stroke=miss width=3 cap=round;        // 正弦
+math [526, 386] "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
 ```
 
 坐标是逻辑像素，纵坐标向上。`accent`、`miss`、`text_secondary` 是内置调色板里的颜色名。

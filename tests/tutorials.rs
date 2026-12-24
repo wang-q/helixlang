@@ -254,15 +254,15 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
         panic!("02-a-petri-net.hxs 编不过：\n{message}");
     });
 
-    // §4 与 §3 讲的是这两样：一个点出几条边、从边量起的相对位置。图里每一个库所
-    // 位置都用 `below 60` 算，二十八个边都从 `edges` 块里出来。
+    // Check the actual placement calls and edge blocks, not their commentary.
     assert!(
-        source.contains("edges (") && source.contains("style=edge {"),
+        source.contains(r#"edges "e1" style=edge {"#) && source.contains("style=edge {"),
         "正文 §4 讲 `edges`，源文件里得真用它挂边"
     );
     assert!(
-        source.contains("below 60") && source.contains("left 60"),
-        "正文 §3 讲 `(名字 below 60)`，源文件里得真用它定位"
+        source.contains(r#"circle beside("w1","below",60)"#)
+            && source.contains(r#"rect beside("c1","left",60)"#),
+        "正文 §3 讲 `beside`，源文件里得真用它定位"
     );
 
     let mut circles = Vec::new();
@@ -364,7 +364,7 @@ fn the_third_tutorial_constructs_its_point() {
         "正文 §3 讲 `through=`，源文件里得真用它画圆"
     );
     assert!(
-        source.contains("meet (") && source.contains("take=above"),
+        source.contains(r#"meet "D" "E""#) && source.contains("take=above"),
         "正文 §4 讲 `meet` 与 `take=`，源文件里得真用它求交点"
     );
 
@@ -484,13 +484,14 @@ fn the_second_euclid_tutorial_places_the_length() {
         panic!("03b-euclids-second.hxs 编不过：\n{message}");
     });
 
-    // §4 讲延长、§5 讲圆与一条有名字的线，源文件里两样都得真用上。
+    // Both named rays must be extended and intersected in the source.
     assert!(
-        source.contains("! 3.75 !"),
-        "正文 §4 讲 `!t!`，源文件里得真把 DA、DB 延长出去"
+        source.contains(r#"line "D" lerp("D","A",3.75)"#)
+            && source.contains(r#"line "D" lerp("D","B",3.75)"#),
+        "正文 §4 讲 `lerp`，源文件里得真把 DA、DB 延长出去"
     );
     assert!(
-        source.contains("meet (H) (ray_b)") && source.contains("meet (K) (ray_a)"),
+        source.contains(r#"meet "H" "ray_b""#) && source.contains(r#"meet "K" "ray_a""#),
         "正文 §5 讲圆与线相交，源文件里得真这么算 G 与 L"
     );
     assert!(

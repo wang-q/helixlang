@@ -35,7 +35,7 @@ $ python tools/svg2pdf.py figures/tree.hxs
 
 ````text
 ```hxs
-point (60, 60) name=p dot;
+point [60, 60] name=p dot;
 ```
 
 <!-- fig absolute -->

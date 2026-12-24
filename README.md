@@ -89,13 +89,13 @@ sin_deg(@deg) as @s;
 @cx + @r * @c as @px;            // the point at 30° on the circle
 @cy + @r * @s as @py;
 
-point (@cx, @cy) name=o;
-point (@px, @py) name=p;
-point (@px, @cy) name=f;
-circle (o) r=@r stroke=text_secondary width=1.2;
-line (o) (f) stroke=accent width=3 cap=round;      // cosine
-line (f) (p) stroke=miss width=3 cap=round;        // sine
-math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
+point [@cx, @cy] name=o;
+point [@px, @py] name=p;
+point [@px, @cy] name=f;
+circle "o" r=@r stroke=text_secondary width=1.2;
+line "o" "f" stroke=accent width=3 cap=round;      // cosine
+line "f" "p" stroke=miss width=3 cap=round;        // sine
+math [526, 386] "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
 ```
 
 Coordinates are logical pixels with y pointing up. `accent`, `miss` and

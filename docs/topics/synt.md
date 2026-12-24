@@ -30,26 +30,26 @@ diff docs/topics/synt.tsv out/synt.tsv
 蓝色区块编号为 0，对应窗口参数 Round=501，左右两个橙色区块的 Round 都是 11。转换命令只处理该样本的两条 seq1，缺少配对或同侧重复时报错。
 
 ```hxs
-rect (0,0) (550,186) fill=bg;
+rect [0,0] [550,186] fill=bg;
 108 as @x;
 0.26 as @k;
-line (@x,46) (524,46) stroke=text_dim;
-line (@x,134) (524,134) stroke=text_dim;
+line [@x,46] [524,46] stroke=text_dim;
+line [@x,134] [524,134] stroke=text_dim;
 each @synt as @row {
-  line (@x + @row:a * @k,134) (@x + @row:b * @k,134)
-       (@x + @row:d * @k,46) (@x + @row:c * @k,46)
+  line [@x + @row:a * @k,134] [@x + @row:b * @k,134]
+       [@x + @row:d * @k,46] [@x + @row:c * @k,46]
        close fill=if(@row:round > 100,"accent","warm") opacity=0.65 stroke=bg;
 }
-text (16,134) "small_1" anchor=west size=13;
-text (16,46) "small_2" anchor=west size=13;
+text [16,134] "small_1" anchor=west size=13;
+text [16,46] "small_2" anchor=west size=13;
 each @synt as @row {
-  text (@x + (@row:a + @row:b) * 0.13,90) @row:id decimals=0 color=bg size=14;
+  text [@x + (@row:a + @row:b) * 0.13,90] @row:id decimals=0 color=bg size=14;
 }
 each [0,400,800,1200,1600] as @iPos {
-  text (108 + @iPos*0.26,151) @iPos decimals=0 size=11;
+  text [108 + @iPos*0.26,151] @iPos decimals=0 size=11;
 }
-text (180,18) "Round 501" color=accent size=12;
-text (395,18) "Round 11" color=warm size=12;
+text [180,18] "Round 501" color=accent size=12;
+text [395,18] "Round 11" color=warm size=12;
 ```
 
 <!-- fig synteny-blocks -->

@@ -61,9 +61,9 @@
 ## 2. 三个数
 
 ```hxs
-point (220, 232) name=A;
-point (290, 246) name=B;
-point (290, 372) name=C;
+point [220, 232] name=A;
+point [290, 246] name=B;
+point [290, 372] name=C;
 ```
 
 整张图就这三个。`A` 是给的**点**，`B`、`C` 是给的**线段**的两头；其余七个字母（`D` `E` `F`
@@ -79,9 +79,9 @@ point (290, 372) name=C;
 ## 3. `D`：把命题 I 当工具
 
 ```hxs
-circle (A) through=B stroke=none name=around_a;
-circle (B) through=A stroke=none name=around_b;
-meet (around_a) (around_b) take=above name=D;
+circle "A" through=B stroke=none name=around_a;
+circle "B" through=A stroke=none name=around_b;
+meet "around_a" "around_b" take=above name=D;
 ```
 
 源码那一条 `($ (A)!.5!(B)!{sin(60)*2}!90:(B)$)` 是捷径：中点、乘 `sin 60 · 2`、转 90°。
@@ -100,8 +100,8 @@ Construction of D*，正文说"要重画这些圆太麻烦了"。**麻烦是真�
 ## 4. 延长：`! 3.75 !`
 
 ```hxs
-line (D) (D ! 3.75 ! A) name=ray_a style=help;
-line (D) (D ! 3.75 ! B) name=ray_b style=help;
+line "D" lerp("D","A",3.75) name=ray_a style=help;
+line "D" lerp("D","B",3.75) name=ray_b style=help;
 ```
 
 `(D ! 3.75 ! A)` 与 `(D ! 0.5 ! A)` 是同一个算子：`D + 3.75·(A − D)`。倍率大于 1 就落在
@@ -116,8 +116,8 @@ line (D) (D ! 3.75 ! B) name=ray_b style=help;
 ## 5. 圆与一条线：`meet` 收两个名字，其中可以有一条线
 
 ```hxs
-circle (B) through=C name=H style=help;
-meet (H) (ray_b) name=G;
+circle "B" through=C name=H style=help;
+meet "H" "ray_b" name=G;
 ```
 
 这是这张图逼出来的新东西。命题 I 里 `meet` 的两边都是圆；这里一边是圆，一边是**线段**。
@@ -152,8 +152,8 @@ TikZ 的做法是给那条线一个 `name path`，然后 `of=H and B--F`。这�
 ## 6. 第二个圆，以及为什么 `L` 也只有一个
 
 ```hxs
-circle (D) through=G name=K style=help;
-meet (K) (ray_a) name=L;
+circle "D" through=G name=K style=help;
+meet "K" "ray_a" name=L;
 ```
 
 `K` 是"以 `D` 为心、过 `G`"的圆——半径又是两点之间的距离，不是数。它与 `ray_a`（`D` 经 `A`
@@ -166,8 +166,8 @@ meet (K) (ray_a) name=L;
 ## 7. 十个字母：`north_west` 落在圆周上
 
 ```hxs
-math (H.north_west + (-6, 6)) "$H$" size=17 anchor=center;
-math (K.north_west + (-6, 6)) "$K$" size=17 anchor=center;
+math offset(anchor("H","north_west"),[-6, 6]) "$H$" size=17 anchor=center;
+math offset(anchor("K","north_west"),[-6, 6]) "$K$" size=17 anchor=center;
 ```
 
 源码是 `label=135:\H`：`label` 沿形状的边框走，圆的边框就是圆周，所以 `H` 落在圆周的
@@ -206,10 +206,10 @@ math (K.north_west + (-6, 6)) "$K$" size=17 anchor=center;
 右边共十五行。下面四行给出标题、题意与已知条件的开头。
 
 ```hxs
-text (520, 505) "[Proposition II]{cut=bold}" size=17 color=text;
-text (520, 476) "[To place a [straight line]{color=miss} equal to a]{cut=italic}" size=15 color=text_secondary;
-text (520, 452) "[given [straight line]{color=accent} with one end at a [given point]{color=warm}.]{cut=italic}" size=15 color=text_secondary;
-text (520, 410) "Let [A]{color=warm} be the given point, and [BC]{color=accent} the given" size=15 color=text_secondary;
+text [520, 505] "[Proposition II]{cut=bold}" size=17 color=text;
+text [520, 476] "[To place a [straight line]{color=miss} equal to a]{cut=italic}" size=15 color=text_secondary;
+text [520, 452] "[given [straight line]{color=accent} with one end at a [given point]{color=warm}.]{cut=italic}" size=15 color=text_secondary;
+text [520, 410] "Let [A]{color=warm} be the given point, and [BC]{color=accent} the given" size=15 color=text_secondary;
 ```
 
 源码是一整块 `text width=9cm, align=justify` 的 node，**七块**：标题、那句话、`Let…`、`Join…`、
@@ -233,33 +233,33 @@ A 是橙的、L 是红的，所以这里也是两段，不是一段。
 
 ```hxs
 layer 0;
-rect (0, 0) (1000, 550) fill=bg;
+rect [0, 0] [1000, 550] fill=bg;
 
-point (220, 232) name=A;
-point (290, 246) name=B;
-point (290, 372) name=C;
+point [220, 232] name=A;
+point [290, 246] name=B;
+point [290, 372] name=C;
 
 layer 1;
 style input = stroke=accent width=1.7;
 style output = stroke=miss width=1.7;
-style help = stroke=text_dim@0.5 width=0.9;
+style help = stroke=alpha("text_dim",0.5) width=0.9;
 
-circle (A) through=B stroke=none name=around_a;
-circle (B) through=A stroke=none name=around_b;
-meet (around_a) (around_b) take=above name=D;
+circle "A" through=B stroke=none name=around_a;
+circle "B" through=A stroke=none name=around_b;
+meet "around_a" "around_b" take=above name=D;
 
-line (D) (D ! 3.75 ! A) name=ray_a style=help;
-line (D) (D ! 3.75 ! B) name=ray_b style=help;
+line "D" lerp("D","A",3.75) name=ray_a style=help;
+line "D" lerp("D","B",3.75) name=ray_b style=help;
 
-circle (B) through=C name=H style=help;
-meet (H) (ray_b) name=G;
+circle "B" through=C name=H style=help;
+meet "H" "ray_b" name=G;
 
-circle (D) through=G name=K style=help;
-meet (K) (ray_a) name=L;
+circle "D" through=G name=K style=help;
+meet "K" "ray_a" name=L;
 
-line (B) (C) style=input;
-line (A) (B) style=help;
-line (A) (L) style=output;
+line "B" "C" style=input;
+line "A" "B" style=help;
+line "A" "L" style=output;
 ```
 
 ## 10. 跑起来、改它
@@ -272,7 +272,7 @@ $ python tools/svg2png.py docs/tutorials/03b-euclids-second.hxs
 把 `point (290, 372) name=C;` 换成下面这条语句，`C` 下移 42，线段 `BC` 相应缩短。
 
 ```hxs
-point (290, 330) name=C;
+point [290, 330] name=C;
 ```
 
 `H` 的半径跟着小，`G` 落到新的位置，`K` 跟着缩，`L` 跟着挪，红线 `AL` 跟着变短——**它还是

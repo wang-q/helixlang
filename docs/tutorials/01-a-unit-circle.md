@@ -28,7 +28,7 @@ $ hxs docs/tutorials/01-a-unit-circle.hxs -o out/circle.svg
 
 ```hxs
 layer 0;
-rect (0, 0) (800, 540) fill=bg;
+rect [0, 0] [800, 540] fill=bg;
 ```
 
 `rect` 的两个坐标是左下角和右上角。`fill=bg` 用调色板里的背景色。HelixLang 的包围盒由可见图元决定，所以这个矩形同时决定了输出的 `viewBox`：图正好是 800×540，不会因为右边的卡片多出几像素而变形。
@@ -40,8 +40,8 @@ rect (0, 0) (800, 540) fill=bg;
 270 as @cy;
 
 style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
-line (50, @cy) (470, @cy) style=axis;
-line (@cx, 55) (@cx, 490) style=axis;
+line [50, @cy] [470, @cy] style=axis;
+line [@cx, 55] [@cx, 490] style=axis;
 ```
 
 `style` 是一组命名的绘制属性；`style=axis` 把它贴到一条 `line` 上。`arrow=end` 只对开放路径有意义，所以轴是 `line`，不是 `rect`。`cap=round` 让线端在箭头旁边不显得被切断。
@@ -61,7 +61,7 @@ line (@cx, 55) (@cx, 490) style=axis;
 @cy + 3 * @h as @gt;
 
 style grid = stroke=border width=0.8;
-grid (@gl, @gb) (@gr, @gt) step=@h phase=corner style=grid;
+grid [@gl, @gb] [@gr, @gt] step=@h phase=corner style=grid;
 ```
 
 一条语句发十二根线，IR 里还是十二个 `Item::Line`——`grid` 是写法，不是新图元。它每一根线各自起 dash 相位，所以虚线网格也不会在角上被切断；这张图用实线，理由只是原图用实线。
@@ -109,18 +109,18 @@ sin_deg(@deg) as @s;
 四个点先命名，再画线：
 
 ```hxs
-point (@cx, @cy) name=o;
-point (@px, @py) name=p;
-point (@px, @cy) name=f;
-point (@tx, @ty) name=t;
+point [@cx, @cy] name=o;
+point [@px, @py] name=p;
+point [@px, @cy] name=f;
+point [@tx, @ty] name=t;
 ```
 
 `point` 默认不画任何东西，只登记一个名字。于是整个坐标可以写 `(o)`：
 
 ```hxs
-line (o) (f) stroke=accent width=3 cap=round;
-line (f) (p) stroke=miss width=3 cap=round;
-line (t) (@tx, @cy) stroke=warm width=3 cap=round;
+line "o" "f" stroke=accent width=3 cap=round;
+line "f" "p" stroke=miss width=3 cap=round;
+line "t" [@tx, @cy] stroke=warm width=3 cap=round;
 ```
 
 命名点的名字是**全局**的，写在哪里都一样：上面三条 `line` 完全可以挪到四个 `point` 前面，收集阶段会反复扫到名字表不再变，所以也能向后写。**位置不决定顺序，但读起来还是有顺序**——这张图按"先算点，再连线"排，因为那是它的推导顺序，不是因为语言要求。
@@ -128,7 +128,7 @@ line (t) (@tx, @cy) stroke=warm width=3 cap=round;
 在坐标分量中直接写算式。把横坐标减去 8，公式就落在正弦线的左边。
 
 ```hxs
-math (@px - 8, 300) "\sin\alpha" anchor=base_east;
+math [@px - 8, 300] "\sin\alpha" anchor=base_east;
 ```
 
 这里的逗号分隔横坐标和纵坐标。像 `max(10,@px - 8)` 这样的函数调用中，逗号分隔函数的实参。
@@ -136,9 +136,9 @@ math (@px - 8, 300) "\sin\alpha" anchor=base_east;
 命名的点还能**算**，不必把分量抄回算式。四个算子，左结合：
 
 ```hxs
-point (f -| t) name=corner;    // 过 f 的横线、过 t 的竖线，交在哪就是哪
-point (o + (0, -12)) name=low; // 从 o 往下挪 12
-point (o ! 0.5 ! f) name=mid;  // o 与 f 的一半
+point xy("t","f") name=corner;    // 过 f 的横线、过 t 的竖线，交在哪就是哪
+point offset("o",[0, -12]) name=low; // 从 o 往下挪 12
+point lerp("o","f",0.5) name=mid;  // o 与 f 的一半
 ```
 
 `-|` 与 `|-` 是 TikZ 的核心写法，正交走线的拐角几乎都是它；`!t!` 取两点之间，`t` 写成 `-0.2` 就在延长线上。右边只能是一个坐标或一对数，不是另一个式子——要留住中间结果就再写一个 `point`。这张图没用到它们，因为三条线的端点本来就落在轴上；`figures/callout.hxs` 是它们的主场。
@@ -148,13 +148,13 @@ point (o ! 0.5 ! f) name=mid;  // o 与 f 的一半
 单位圆：
 
 ```hxs
-circle (o) r=@r stroke=text_secondary width=1.2;
+circle "o" r=@r stroke=text_secondary width=1.2;
 ```
 
 角度扇形：
 
 ```hxs
-wedge center=(o) inner=0 outer=@r / 2.6 from=0 to=@deg fill=match@0.16 stroke=match width=1;
+wedge center="o" inner=0 outer=@r / 2.6 from=0 to=@deg fill=alpha("match",0.16) stroke=match width=1;
 ```
 
 `wedge` 是环形扇区：内半径到外半径之间的那一条。`inner=0` 时洞退化成一个点，带子就是**从圆心起的整块扇形**——这张图要的就是这一块。`from=0 to=30` 是逆时针的度数，0° 指向 x 轴正方向。`match@0.16` 是调色板里那支绿，16% 透明度。
@@ -168,10 +168,10 @@ wedge center=(o) inner=0 outer=@r / 2.6 from=0 to=@deg fill=match@0.16 stroke=ma
 三条彩色线和一条辅助线：
 
 ```hxs
-line (o) (t) stroke=text_dim width=1;              // 到切点的射线
-line (o) (f) stroke=accent width=3 cap=round;      // 余弦
-line (f) (p) stroke=miss width=3 cap=round;        // 正弦
-line (t) (@tx, @cy) stroke=warm width=3 cap=round; // 正切
+line "o" "t" stroke=text_dim width=1;              // 到切点的射线
+line "o" "f" stroke=accent width=3 cap=round;      // 余弦
+line "f" "p" stroke=miss width=3 cap=round;        // 正弦
+line "t" [@tx, @cy] stroke=warm width=3 cap=round; // 正切
 ```
 
 颜色用调色板名字，不用 `#ff0000`：`miss` 是红，`accent` 是蓝，`warm` 是橙。名字说的是"这条东西表示什么"，换主题时整张图可以一起换色。需要精确色值时也可以写 `#rrggbb` 或 `#rrggbbaa`，但教程里的图用名字（扇形那支绿是借来的，见上）。
@@ -188,8 +188,8 @@ x 轴三个刻度、y 轴四个，和原图一样：`-1`、`-1/2`、`1` 与 `-1`
 ```hxs
 style tick = stroke=text_secondary width=1.2;
 each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
-  line (@x, @dn) (@x, @up) style=tick;
-  math (@x, @lab) @t size=13 color=text_secondary anchor=base bg=bg;
+  line [@x, @dn] [@x, @up] style=tick;
+  math [@x, @lab] @t size=13 color=text_secondary anchor=base bg=bg;
 }
 ```
 
@@ -205,7 +205,7 @@ each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
 数字落在轴上，可是**网格线也落在轴上**——`1` 的位置正是 `cx + 2h`，一条竖线从那里穿过去。原图用 `node[fill=white]` 解决，这里用 `bg=`。展开之后，那七行各自长这样（拿 `1` 那个说）：
 
 ```hxs
-math (@x2, @lab) "1" size=13 color=text_secondary anchor=base bg=bg;
+math [@x2, @lab] "1" size=13 color=text_secondary anchor=base bg=bg;
 ```
 
 `bg=bg` 是"拿调色板的 `bg` 这个色当底"：键名与颜色名撞在一起，读作一件东西。编译期在这一行**之前**插一块同色矩形，尺寸是字的墨盒再各加 `inset=`（默认 2）。于是网格线停在字的边上，而不是从数字中间划过去。
@@ -236,10 +236,10 @@ math (@x2, @lab) "1" size=13 color=text_secondary anchor=base bg=bg;
 `sin α` / `cos α` / `tan α` 贴着各自的线放，同样带底色：
 
 ```hxs
-math (@px - 8, (@cy + @py) / 2 - 4) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
-math ((@cx + @px) / 2, @cy - 18) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math (@tx + 8, @cy + 24) q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
-math (@cx + 30, @cy + 7) "\alpha" size=14 color=match anchor=base;
+math [@px - 8, (@cy + @py) / 2 - 4] "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
+math [(@cx + @px) / 2, @cy - 18] "\cos\alpha" size=14 color=accent anchor=base bg=bg;
+math [@tx + 8, @cy + 24] q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
+math [@cx + 30, @cy + 7] "\alpha" size=14 color=match anchor=base;
 ```
 
 三个 `anchor` 各说一件事：红线的名字在线**左边**（`e`，这一点是右端，字往左排），蓝线的名字在线**下面居中**（`c`），橙线的名字在竖线**右边**（`w`，这一点是左端）。`α` 没有底色：它在扇形里，扇形的填充已经把它和网格隔开了；颜色跟着扇形走——原图的 `anglecolor` 也是绿的，橙只留给正切线。
@@ -247,9 +247,9 @@ math (@cx + 30, @cy + 7) "\alpha" size=14 color=match anchor=base;
 右侧的信息卡第一组是这三句：一块底、两行标题。
 
 ```hxs
-rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;
-text (526, 452) "单位圆上的 30°" size=18 color=text;
-text (526, 426) "同一个角，三条线各量一次" size=12 color=text_secondary;
+rect [500, 175] [760, 485] corner=14 fill=alpha("miss",0.09) stroke=alpha("miss",0.28) width=1;
+text [526, 452] "单位圆上的 30°" size=18 color=text;
+text [526, 426] "同一个角，三条线各量一次" size=12 color=text_secondary;
 ```
 
 `corner=14` 是四个角沿两边各让出 14 px，两个切点之间补一条贝塞尔。它是**内缩量**，不是半径——直角时两者同为 14，别的角度就只有 14 这一个数说得清。轴对齐时它落在 SVG 的 `<rect rx>` 上。
@@ -257,8 +257,8 @@ text (526, 426) "同一个角，三条线各量一次" size=12 color=text_second
 卡里的公式各用自己的线色，读者不必回头找哪条线是哪个：
 
 ```hxs
-math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
-text (526, 366) "红线的长度" size=11 color=text_dim;
+math [526, 386] "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
+text [526, 366] "红线的长度" size=11 color=text_dim;
 ```
 
 `text` 与 `math` 都以**基线**定位，y 是基线的高度；`anchor` 决定 `(x, y)` 是这句话的左端、中心还是右端。`text` 不自动折行：一条语句一段，要分行就在字符串里写 `\n`，行距 1.2 个字号；行内换色与字面写在方括号里（`[字]{color=miss}`、`[字]{cut=bold}`），中文与公式混排要另写一条 `row`（§2.5）。卡里的"公式 + 说明"仍是两组语句，组内行距 20、组间 46 都是手给的——排版器不替你算段距。
@@ -273,7 +273,7 @@ text (526, 366) "红线的长度" size=11 color=text_dim;
 
 ```hxs
 layer 0;
-rect (0, 0) (800, 540) fill=bg;
+rect [0, 0] [800, 540] fill=bg;
 
 250 as @cx;
 270 as @cy;
@@ -307,21 +307,21 @@ sin_deg(@deg) as @s;
 
 // 网格：±1.5 圈住整圆，每 0.5 一格。0 那两条与轴重合，轴画在后面盖住。
 style grid = stroke=border width=0.8;
-grid (@gl, @gb) (@gr, @gt) step=@h phase=corner style=grid;
+grid [@gl, @gb] [@gr, @gt] step=@h phase=corner style=grid;
 
 // 圆先于轴、也先于刻度：源码里的次序是网格、圆、轴、刻度（`\draw (0,0) circle`
 // 写在两条 `\draw[->]` 前面）。刻度数字的白底要压住圆周，就得画在圆的后头 ——
 // 这条次序不是排版偏好，是"后画的压在上面"直接给出来的。
-point (@cx, @cy) name=o;
-point (@px, @py) name=p;
-point (@px, @cy) name=f;
-point (@tx, @ty) name=t;
-circle (o) r=@r stroke=text_secondary width=1.2;
+point [@cx, @cy] name=o;
+point [@px, @py] name=p;
+point [@px, @cy] name=f;
+point [@tx, @ty] name=t;
+circle "o" r=@r stroke=text_secondary width=1.2;
 
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
 style axis = stroke=text_secondary width=1.4 cap=round arrow=end;
-line (50, @cy) (470, @cy) style=axis;
-line (@cx, 55) (@cx, 490) style=axis;
+line [50, @cy] [470, @cy] style=axis;
+line [@cx, 55] [@cx, 490] style=axis;
 
 // 刻度：短线在轴上，数字在轴外。`bg=bg` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
@@ -330,50 +330,50 @@ style tick = stroke=text_secondary width=1.2;
 // 刻度与刻度上的字是同一个东西的两个部分，所以它们一起重复：`each` 的值是
 // 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
 each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
-  line (@x, @dn) (@x, @up) style=tick;
-  math (@x, @lab) @t size=13 color=text_secondary anchor=base bg=bg;
+  line [@x, @dn] [@x, @up] style=tick;
+  math [@x, @lab] @t size=13 color=text_secondary anchor=base bg=bg;
 }
 each [[@y1, "-1"], [@ym, "-\frac{1}{2}"], [@yn, "\frac{1}{2}"], [@y2, "1"]] as [@y, @t] {
-  line (@lf, @y) (@rt, @y) style=tick;
-  math (@nx, @y - 5) @t size=13 color=text_secondary anchor=base_east bg=bg;
+  line [@lf, @y] [@rt, @y] style=tick;
+  math [@nx, @y - 5] @t size=13 color=text_secondary anchor=base_east bg=bg;
 }
 
 // 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
-math (480, @cy - 8) "x" size=14 color=text_secondary anchor=base_west;
-math (@cx, 500) "y" size=14 color=text_secondary anchor=base;
+math [480, @cy - 8] "x" size=14 color=text_secondary anchor=base_west;
+math [@cx, 500] "y" size=14 color=text_secondary anchor=base;
 
 layer 1;
 // 扇形从圆心起，半径 r/2.6；`inner=0` 就是实心的那块，不是环。
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
-wedge center=(o) inner=0 outer=@r / 2.6 from=0 to=@deg fill=match@0.16 stroke=match width=1;
+wedge center="o" inner=0 outer=@r / 2.6 from=0 to=@deg fill=alpha("match",0.16) stroke=match width=1;
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。
-line (o) (t) stroke=text_dim width=1;
-line (o) (f) stroke=accent width=3 cap=round;      // 余弦
-line (f) (p) stroke=miss width=3 cap=round;        // 正弦
-line (t) (@tx, @cy) stroke=warm width=3 cap=round; // 正切
+line "o" "t" stroke=text_dim width=1;
+line "o" "f" stroke=accent width=3 cap=round;      // 余弦
+line "f" "p" stroke=miss width=3 cap=round;        // 正弦
+line "t" [@tx, @cy] stroke=warm width=3 cap=round; // 正切
 
 layer 2;
 // 三条线的名字贴着线放，各自带一块底色压住网格。
-math (@px - 8, (@cy + @py) / 2 - 4) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
-math ((@cx + @px) / 2, @cy - 18) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math (@tx + 8, @cy + 24) q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
-math (@cx + 30, @cy + 7) "\alpha" size=14 color=match anchor=base;
+math [@px - 8, (@cy + @py) / 2 - 4] "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
+math [(@cx + @px) / 2, @cy - 18] "\cos\alpha" size=14 color=accent anchor=base bg=bg;
+math [@tx + 8, @cy + 24] q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
+math [@cx + 30, @cy + 7] "\alpha" size=14 color=match anchor=base;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
-rect (500, 175) (760, 485) corner=14 fill=miss@0.09 stroke=miss@0.28 width=1;
-text (526, 452) "单位圆上的 30°" size=18 color=text;
-text (526, 426) "同一个角，三条线各量一次" size=12 color=text_secondary;
+rect [500, 175] [760, 485] corner=14 fill=alpha("miss",0.09) stroke=alpha("miss",0.28) width=1;
+text [526, 452] "单位圆上的 30°" size=18 color=text;
+text [526, 426] "同一个角，三条线各量一次" size=12 color=text_secondary;
 
-math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
-text (526, 366) "红线的长度" size=11 color=text_dim;
-math (526, 320) "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=base_west;
-text (526, 300) "蓝线的长度" size=11 color=text_dim;
-math (526, 254) q(\tan 30^\circ = \frac{1}{\sqrt{3}}) size=18 color=warm anchor=base_west;
-text (526, 234) "橙线的长度" size=11 color=text_dim;
+math [526, 386] "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
+text [526, 366] "红线的长度" size=11 color=text_dim;
+math [526, 320] "\cos 30^\circ = \frac{\sqrt{3}}{2}" size=18 color=accent anchor=base_west;
+text [526, 300] "蓝线的长度" size=11 color=text_dim;
+math [526, 254] q(\tan 30^\circ = \frac{1}{\sqrt{3}}) size=18 color=warm anchor=base_west;
+text [526, 234] "橙线的长度" size=11 color=text_dim;
 
-text (526, 200) "所有长度都按 r = 130 px 量" size=11 color=text_dim;
+text [526, 200] "所有长度都按 r = 130 px 量" size=11 color=text_dim;
 ```
 
 ## 8. 跑起来、看输出、改它
