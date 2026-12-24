@@ -5,8 +5,8 @@
 //! PGF does this to the direction before it builds the node's frame: a
 //! negative `x` on the tangent negates both components
 //! (`pgfcoretransformations.code.tex:481-487`). `upsidedown` is TikZ's
-//! `allow upside down` — the path's own way round is kept. The normal `above`
-//! and `below` use is the frame's, so it turns with the direction.
+//! `allow upside down` — the path's own way round is kept. The normal for `offset`
+//! turns with the frame.
 
 use helixlang::{Diag, Item, P, compile};
 
@@ -88,19 +88,19 @@ fn a_vertical_run_is_not_turned() {
     assert!(close(rotate, 90.0, 0.01), "{rotate}");
 }
 
-/// The normal is the frame's, so `below` still means the page's lower side of a
-/// run that climbs to the left: (100, 0) → (0, 0) puts `below(10)` under the
+/// The normal is the frame's, so a negative offset still means the page's lower side of a
+/// run that climbs to the left: (100, 0) → (0, 0) puts `offset(-10)` under the
 /// stroke, where it would have been above it before the turn.
 #[test]
-fn above_and_below_turn_with_the_direction() {
+fn the_offset_normal_turns_with_the_direction() {
     let down = compile_ok(
-        "draw line([100, 0],[0, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | sloped() | below(10);",
+        "draw line([100, 0],[0, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | sloped() | offset(-10);",
     );
     let (pos, _) = text(&down);
     assert!(close(pos.y, -10.0, 0.01), "{pos:?}");
 
     let up = compile_ok(
-        "draw line([100, 0],[0, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | sloped() | above(10);",
+        "draw line([100, 0],[0, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | sloped() | offset(10);",
     );
     let (pos, _) = text(&up);
     assert!(close(pos.y, 10.0, 0.01), "{pos:?}");
@@ -110,7 +110,7 @@ fn above_and_below_turn_with_the_direction() {
 #[test]
 fn upsidedown_swaps_the_two_sides() {
     let fig = compile_ok(
-        "draw line([100, 0],[0, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | sloped() | upsidedown() | above(10);",
+        "draw line([100, 0],[0, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | sloped() | upsidedown() | offset(10);",
     );
     let (pos, _) = text(&fig);
     assert!(close(pos.y, -10.0, 0.01), "{pos:?}");
@@ -155,9 +155,9 @@ fn upsidedown_without_sloped_is_refused() {
 fn the_manuals_two_labels() {
     let fig = compile_ok(
         "draw line([0, 0],[120, 30]) | name('a');
-draw text(on_path('a',0.5),\"x\") | sloped() | above(6) | anchor('base');
+draw text(on_path('a',0.5),\"x\") | sloped() | offset(6) | anchor('base');
  draw line([120, -30],[0, 0]) | name('b');
-draw text(on_path('b',0.5),\"y\") | sloped() | below(6) | anchor('base');",
+draw text(on_path('b',0.5),\"y\") | sloped() | offset(-6) | anchor('base');",
     );
     let runs: Vec<(P, f32)> = fig
         .items
@@ -170,7 +170,7 @@ draw text(on_path('b',0.5),\"y\") | sloped() | below(6) | anchor('base');",
     assert_eq!(runs.len(), 2);
     assert!(close(runs[0].1, 14.036, 0.01), "{}", runs[0].1);
     assert!(close(runs[1].1, -14.036, 0.01), "{}", runs[1].1);
-    // The second run's point is the middle of its line, (60, −15); `below`
+    // The second run's point is the middle of its line, (60, −15); `offset(-6)`
     // sits it further down.
     assert!(runs[1].0.y < -15.0, "{:?}", runs[1].0);
     assert!(runs[0].0.y > 15.0, "{:?}", runs[0].0);

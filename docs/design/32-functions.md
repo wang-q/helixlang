@@ -74,3 +74,18 @@ math("x_1") | color("warm") as @term;
 draw circle([0,0]) | text("A") | split_node(@term);
 draw circle([72,0],12) | label(["east",@term]) | pin([135,"B"]);
 ```
+
+## 沿路径放置
+
+- 路径上的文字、带 `sloped` 的组或图块用 `offset(8)` 代替 `above(8)`，用 `offset(-8)`
+  代替 `below(8)`。参数为单个数时沿法向移动，传 `[dx,dy]` 时仍按横纵坐标平移。
+  `beside` 和 `take_side` 中的方向词 `"above"`、`"below"` 保持原义。
+- 抛物线的 `bendpos(t)` 改成 `aspect(t)`。与括号一样，`0` 表示起点，`1` 表示终点。
+- 引线的 `snake() | prelength(8)` 合成 `snake(8)`。整条引线都起波时写 `snake()`。
+
+```hxs
+draw parabola([0,0],[100,0]) | aspect(0.4) | height(25) | name("s");
+draw on_path("s",0.5) | text("A") | sloped() | offset(-12);
+draw circle([100,0],4) | pindistance(40)
+    | pin(["east",text("B") | pinedge(options() | snake(8))]);
+```

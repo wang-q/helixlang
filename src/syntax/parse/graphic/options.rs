@@ -35,7 +35,6 @@ fn flag(key: &str) -> bool {
             | "matrix"
             | "merge"
             | "sloped"
-            | "snake"
             | "square"
             | "stacked"
             | "upsidedown"
@@ -49,7 +48,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     }
     let key = key_name(name);
     Some(match key {
-        "bg" | "wave" | "tips" | "shadow" => 1..=2,
+        "bg" | "wave" | "tips" | "shadow" | "snake" => 1..=2,
         _ if flag(key) => 1..=1,
         _ if crate::KEY_NAMES.contains(&key) => 2..=2,
         _ => return None,
@@ -70,6 +69,7 @@ impl<'a> Graphic<'a> {
         let value = match args {
             // TikZ's circular drop shadow (tikzlibraryshadows.code.tex:73).
             [] if key == "shadow" => Value::Float(1.1),
+            [] if key == "snake" => Value::Float(0.),
             [] if key == "bg" => Text("bg".into()),
             [] if flag(key) || matches!(key, "wave" | "tips") => Value::Bool(true),
             [v] if !flag(key) => v.clone(),

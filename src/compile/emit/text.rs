@@ -33,15 +33,13 @@ impl Compiler<'_> {
         let along = keys.flag("along", &mut self.diags);
         let sloped = keys.flag("sloped", &mut self.diags);
         let upsidedown = keys.flag("upsidedown", &mut self.diags);
-        let above = keys.num("above", &mut self.diags);
-        let below = keys.num("below", &mut self.diags);
+        let offset = keys.num("offset", &mut self.diags);
         // `bg` is TikZ's `node[fill=white]`: the patch a label wears so
         // that it can cross a grid line instead of the line running
         // through it. `inset` is the gap between ink and patch edge,
         // TikZ's `inner sep`; it is a length, so `scale` moves it.
         let (bg, inset) = keys.backdrop(&mut self.diags);
-        // Both of these are the path speaking: an angle and a side only
-        // exist on a path, and each has exactly one way to be said.
+        // A sloped label gets its angle from the path.
         if sloped && rotate.is_some() {
             self.diags.push(Diag {
                 line,
@@ -59,25 +57,16 @@ impl Compiler<'_> {
                     .into(),
             });
         }
-        if above.is_some() && below.is_some() {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "`above` and `below` cannot both be written".into(),
-            });
-        }
         // An on_path lookup failure already has a diagnostic. The along
         // case checks the coordinate once when it starts laying out glyphs.
-        if !along
-            && !matches!(at, Coord::OnPath { .. })
-            && (sloped || above.is_some() || below.is_some())
+        if !along && !matches!(at, Coord::OnPath { .. }) && (sloped || offset.is_some())
         {
             self.diags.push(Diag {
                 line,
                 col: 1,
                 msg: super::path_requirement(
                     Some(at),
-                    "`sloped` / `above` / `below` require an `on_path('path', t)` coordinate",
+                    "`sloped` and a numeric `offset` require an `on_path('path', t)` coordinate",
                 ),
             });
         }
@@ -134,8 +123,7 @@ impl Compiler<'_> {
                 return;
             }
             let half = face.half(font) * size;
-            let offset = above.unwrap_or(0.0) - below.unwrap_or(0.0)
-                + valign.shift(face, size, font, 1);
+            let offset = offset.unwrap_or(0.0) + valign.shift(face, size, font, 1);
             for run in &lines[0] {
                 let Some(ink) = self.ink(Some(run), color, line) else {
                     return;
@@ -200,7 +188,7 @@ impl Compiler<'_> {
             if sloped {
                 rotate = ty.atan2(tx).to_degrees();
             }
-            let d = above.unwrap_or(0.0) - below.unwrap_or(0.0);
+            let d = offset.unwrap_or(0.0);
             if d != 0.0 {
                 pos = P::new(pos.x - ty * d, pos.y + tx * d);
             }

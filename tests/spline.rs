@@ -341,7 +341,7 @@ fn a_profile_through_five_points() {
  draw point([120, 20],'p2') | dot();
  draw point([180, 78],'p3') | dot();
  draw point([224, 30],'p4') | dot();
- draw text(on_path('profile',0.5),\"half\") | above(6);");
+ draw text(on_path('profile',0.5),\"half\") | offset(6);");
     let mut paths = 0;
     for item in &fig.items {
         if let Item::Path { subpaths, .. } = item {

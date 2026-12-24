@@ -1,7 +1,7 @@
 /// All drawing fields, including geometry and nested options. The host
 /// exposes each through `ast::modifier_name`. Diagnostics use this list
 /// to distinguish a misplaced option from a misspelling.
-pub const KEY_NAMES: [&str; 149] = [
+pub const KEY_NAMES: [&str; 145] = [
     "plane",
     "offset",
     "anchors",
@@ -89,8 +89,6 @@ pub const KEY_NAMES: [&str; 149] = [
     "floating",
     "merge",
     "via",
-    "above",
-    "below",
     "pad",
     "fit",
     "bg",
@@ -117,7 +115,6 @@ pub const KEY_NAMES: [&str; 149] = [
     "take",
     "apex",
     "aspect",
-    "bendpos",
     "height",
     "dashphase",
     "dashexpand",
@@ -130,7 +127,6 @@ pub const KEY_NAMES: [&str; 149] = [
     "pindistance",
     "pinedge",
     "snake",
-    "prelength",
     "shorten",
     "shadow",
     "fading",

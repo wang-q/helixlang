@@ -465,10 +465,10 @@ fn a_path_position_keeps_its_tangent_through_bindings_and_functions() {
     use helixlang::{Item, P};
     let scene = "draw line([0,0],[30,40]) | name('s'); on_path('s',0.5) as @p;";
     for (position, options, point, angle) in [
-        ("@p", "| sloped() | above(5)", P::new(11., 23.), 53.1301),
+        ("@p", "| sloped() | offset(5)", P::new(11., 23.), 53.1301),
         (
             "@p | @id()",
-            "| sloped() | below(5)",
+            "| sloped() | offset(-5)",
             P::new(19., 17.),
             53.1301,
         ),
@@ -486,7 +486,7 @@ fn a_path_position_keeps_its_tangent_through_bindings_and_functions() {
     }
     assert_eq!(
         svg(&format!(
-            "{scene} draw group() | at(@p) | sloped() | above(5) {{draw circle([0,0],1);}}"
+            "{scene} draw group() | at(@p) | sloped() | offset(5) {{draw circle([0,0],1);}}"
         )),
         svg(&format!("{scene} draw circle([11,23],1);"))
     );
@@ -513,8 +513,8 @@ fn a_translated_path_point_explains_how_to_retain_the_normal() {
     for stmt in [
         "draw text(@p,'X') | sloped();",
         "draw text(@p,'X') | along();",
-        "draw text(@p,'X') | above(3);",
-        "draw @p | offset([1,2]) | text('X') | along() | above(4);",
+        "draw text(@p,'X') | offset(3);",
+        "draw @p | offset([1,2]) | text('X') | along() | offset(4);",
         "draw group() | at(@p) | sloped() { draw circle([0,0],1); }",
     ] {
         for delta in ["[0,0]", "[0,5]"] {
@@ -527,7 +527,7 @@ fn a_translated_path_point_explains_how_to_retain_the_normal() {
             assert_eq!(diagnostics.len(), 1, "{src}: {diagnostics:?}");
             let d = &diagnostics[0];
             assert_eq!(d.line, 3, "{src}: {d}");
-            for hint in ["on_path", "offset", "`above`", "`below`"] {
+            for hint in ["on_path", "offset([dx,dy])", "offset(d)"] {
                 assert!(d.msg.contains(hint), "{src}: {d}");
             }
         }
@@ -537,5 +537,5 @@ fn a_translated_path_point_explains_how_to_retain_the_normal() {
     assert_eq!(missing.len(), 1, "{missing:?}");
     assert!(missing[0].msg.contains("missing"), "{missing:?}");
     let d = &compile("draw text([1,2],'X') | sloped();").unwrap_err()[0];
-    assert!(!d.msg.contains("offset"), "{d}");
+    assert!(!d.msg.contains("offset([dx,dy])"), "{d}");
 }

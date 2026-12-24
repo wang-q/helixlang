@@ -6,7 +6,7 @@
 //! 抛物线的两半，写成它升阶的三次形式交给渲染器。
 //!
 //! Test the specified apex, the common horizontal tangent, points on each half,
-//! the interaction between `height` and `bendpos`, rotation and invalid arguments.
+//! the interaction between `height` and `aspect`, rotation and invalid arguments.
 
 use helixlang::{Item, P, Seg, compile};
 
@@ -126,11 +126,11 @@ fn an_apex_point_is_the_bend() {
     assert!(close(bend, 30.0, 80.0), "顶点是写的那个点：{bend:?}");
 }
 
-/// `bendpos(1) | height(60)` puts the apex 60 units above the endpoint.
+/// `aspect(1) | height(60)` puts the apex 60 units above the endpoint.
 #[test]
 fn a_bend_pos_and_an_apex_say_the_same_thing() {
     let placed =
-        ok("draw parabola([0, 0],[100, 0]) | bendpos(1) | height(60) | stroke('text');");
+        ok("draw parabola([0, 0],[100, 0]) | aspect(1) | height(60) | stroke('text');");
     let named = ok("draw parabola([0, 0],[100, 0]) | apex([100, 60]) | stroke('text');");
     let (_, a) = path(&placed);
     let (_, b) = path(&named);
@@ -141,7 +141,7 @@ fn a_bend_pos_and_an_apex_say_the_same_thing() {
 #[test]
 fn bend_pos_accepts_zero() {
     let explicit =
-        ok("draw parabola([0, 0],[100, 0]) | bendpos(0) | height(60) | stroke('text');");
+        ok("draw parabola([0, 0],[100, 0]) | aspect(0) | height(60) | stroke('text');");
     let explicit_point =
         ok("draw parabola([0, 0],[100, 0]) | apex([0, 60]) | stroke('text');");
     let (_, a) = path(&explicit);
@@ -149,7 +149,7 @@ fn bend_pos_accepts_zero() {
     assert_eq!(a, b, "起点允许作为显式弯曲位置");
 }
 
-/// `bendpos` moves the reference point for `height` away from its default midpoint.
+/// `aspect` moves the reference point for `height` away from its default midpoint.
 #[test]
 fn a_height_without_a_place_lands_at_the_middle() {
     let mid = ok("draw parabola([0, 0],[100, 0]) | height(40) | stroke('text');");
@@ -157,19 +157,16 @@ fn a_height_without_a_place_lands_at_the_middle() {
     let Seg::Curve { to: bend, .. } = segs[0] else {
         panic!("前半段是曲线：{:?}", segs[0]);
     };
-    assert!(close(bend, 50.0, 40.0), "不写 bendpos 就是中点：{bend:?}");
+    assert!(close(bend, 50.0, 40.0), "不写 aspect 就是中点：{bend:?}");
 
     let near = ok(
-        "draw parabola([0, 0],[100, 0]) | bendpos(0.25) | height(40) | stroke('text');",
+        "draw parabola([0, 0],[100, 0]) | aspect(0.25) | height(40) | stroke('text');",
     );
     let (_, segs) = path(&near);
     let Seg::Curve { to: bend, .. } = segs[0] else {
         panic!("前半段是曲线：{:?}", segs[0]);
     };
-    assert!(
-        close(bend, 25.0, 40.0),
-        "bendpos 说落在四分之一处：{bend:?}"
-    );
+    assert!(close(bend, 25.0, 40.0), "aspect 说落在四分之一处：{bend:?}");
 }
 
 /// A 90° group rotation takes the offset from `height` to the left of the chord.
@@ -210,12 +207,12 @@ fn a_named_parabola_can_be_walked() {
     assert_eq!(style.arrow, helixlang::Arrow::End, "抛物线有两个端点");
 }
 
-/// `apex` conflicts with `bendpos` and `height` because both specify the same vertex.
+/// `apex` conflicts with `aspect` and `height` because both specify the same vertex.
 #[test]
 fn two_ways_to_place_the_bend_are_one_too_many() {
     let message = err("draw parabola([0, 0],[100, 0]) | apex([50, 60]) | height(60);");
     assert!(
-        message.contains("`parabola` cannot combine `apex` with `bendpos` or `height`"),
+        message.contains("`parabola` cannot combine `apex` with `aspect` or `height`"),
         "{message}"
     );
 }
@@ -223,7 +220,7 @@ fn two_ways_to_place_the_bend_are_one_too_many() {
 /// 落在弦外就不是“弦的几分之几”了。
 #[test]
 fn a_bend_pos_stays_on_the_chord() {
-    let message = err("draw parabola([0, 0],[100, 0]) | bendpos(1.5);");
+    let message = err("draw parabola([0, 0],[100, 0]) | aspect(1.5);");
     assert!(message.contains("0..=1"), "{message}");
 }
 

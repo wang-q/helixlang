@@ -247,18 +247,15 @@ TikZ 的 `label` 和 `pin` 内部会再建一个节点（`pgfmanual-en-tikz-shap
 
 手册第 252 页 `every pin edge` 那一例画三条波形引脚（上、右上、右各一支 `<-` 尖），源码写
 `decorate, decoration={snake,pre length=4pt}`（`pgfmanual-en-tikz-shapes.tex:2347-2354`）。
-这里不收 `decorations` 那套通用机制：按参数沿任意路径重复撒图案，是"路径上的程序"那一层，
-这门语言没有；固定的单个记号已经由 `mark=` 收到 `src/path/mark.rs`。snake 只有引脚这一处要，所以收成
-`pinedge={snake prelength=…}`——`snake` 是那条线自己的裸标志，`prelength=` 是起头留直的像素数
-（手册的 `4pt` 按 `PT` 折成 8.44）。
+波浪引线写成 `pinedge(options() | snake(8.44))`。参数是开头的直段长度，
+手册的 `4pt` 按 `PT` 折成 8.44 像素。
 
 波形取自 PGF 的 `snake` 装饰（`pgflibrarydecorations.pathmorphing.code.tex:162-207`）：它把一条
 直线走成一个正弦，起头四分之一段爬上振幅、交替 down / up 两个余弦-正弦半波、收尾四分之一段
 回到直线。这里按每周期十六个点采样成一条折线（`geom::snake`），周期与振幅仍用 PGF 给一切
 装饰的初值 10pt / 2.5pt（`pgfmoduledecorations.code.tex:41-42`），首尾两点钉在边框与字上，
-所以尖和字按各自的老规矩落位，箭头裁边也在同一条折线上量。写 `snake` 之前的那截线是直的，
-`prelength=` 就说那截多长；不写是零，整条都起波，单写 `prelength` 报错。
-`every pin edge` 那层整幅图的默认样式仍不收，三条引脚各写一遍 `pinedge={snake …}`。
+所以尖和字按各自的老规矩落位，箭头裁边也在同一条折线上量。省略参数时，`snake()` 从起点开始起波。
+要在三条引线上复用同一组设置，可以先用 `as` 绑定 `options() | snake(8.44)`。
 
 ### 标注站得直，可以有自己的框
 
@@ -286,7 +283,7 @@ TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项
 `label={[选项]文字}`（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），`edge` 上展开成
 `edge node=…`（`:2783`）。TikZ 的 `"my label" red` 可写成 `label={text="my label" color=#ff0000}`，
 `"$90^\circ$" above` 可写成 `label(math(q(90^\circ)))`。逗号和冒号在文字中保留原意。
-路径上的文字用 `text on_path("s",0.25) "A" above=4;`，`near start` 与 `near end` 分别取
+路径上的文字用 `draw on_path("s",0.25) | text("A") | offset(4);`，`near start` 与 `near end` 分别取
 0.25 与 0.75。[手册第 17 章的记录](09-chapter-account.md)包括这两节的十五例。矩阵第五行的
 `"label" {red,draw,thick}` 对应 `label={text="label" color=#ff0000 draw width=thick}`。
 

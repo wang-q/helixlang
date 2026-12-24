@@ -276,7 +276,13 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
             let mut graphic = Graphic::read(base)?;
             graphic.check_position()?;
             graphic.keys(0, 0)?;
-            if name == "offset" && !matches!(graphic.kind, "options" | "paths") {
+            // A vector changes the position. A signed distance needs a
+            // path tangent or a projection plane at layout time.
+            if name == "offset"
+                && !matches!(graphic.kind, "options" | "paths")
+                && !(matches!(graphic.kind, "text" | "group" | "usepic")
+                    && rest[0].as_f64().is_some())
+            {
                 graphic.shift(&rest[0])?;
             } else {
                 graphic.set(name, rest)?;

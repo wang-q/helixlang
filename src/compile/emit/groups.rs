@@ -36,8 +36,7 @@ impl<'a> Compiler<'a> {
         }
         let opacity = keys.num("opacity", &mut self.diags);
         let floating = keys.flag("floating", &mut self.diags);
-        let above = keys.num("above", &mut self.diags);
-        let below = keys.num("below", &mut self.diags);
+        let offset = keys.num("offset", &mut self.diags);
         let step = keys.num("step", &mut self.diags);
         let stop = keys.num("stop", &mut self.diags);
         let fail = |msg: &str| Diag {
@@ -45,17 +44,17 @@ impl<'a> Compiler<'a> {
             col: 1,
             msg: msg.into(),
         };
-        if (above.is_some() && below.is_some())
-            || (!sloped && (above.is_some() || below.is_some() || step.is_some()))
-        {
-            self.diags.push(fail("Group offsets and `step` require `sloped` and at most one of `above`, `below`"));
+        if !sloped && (offset.is_some() || step.is_some()) {
+            self.diags.push(fail(
+                "A numeric `offset` and `step` on a group require `sloped`",
+            ));
             return;
         }
         if stop.is_some() && step.is_none() {
             self.diags.push(fail("Group `stop` requires `step`"));
             return;
         }
-        let offset = above.unwrap_or(0.) - below.unwrap_or(0.);
+        let offset = offset.unwrap_or(0.);
         if keep && !sloped {
             self.diags.push(Diag {
                 line,

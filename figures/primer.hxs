@@ -31,7 +31,7 @@ draw wedge([120, 60]) | r([34,38]) | angle([0,270]) | stroke("text_dim") | width
 // Name the bend so `on_path("hb",0.75)` can take a point by arc length.
 // Rotate with the tangent and shift the label along the normal.
 draw bend([88, 20],[200, 20]) | angle(45) | name("hb") | stroke("warm") | width(1.2) | arrow("end");
-draw "hb" | on_path(0.75) | text("A") | anchor("base") | size(10) | color("text") | sloped() | above(4);
+draw "hb" | on_path(0.75) | text("A") | anchor("base") | size(10) | color("text") | sloped() | offset(4);
 
 // Use the name of a point to position the text.
 draw point([225, 40],"pivot") | dot() | fill("warm");

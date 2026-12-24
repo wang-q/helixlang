@@ -242,7 +242,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
         (drawings, 3),
         (include_str!("../docs/design/30-reuse.md"), 4),
         (include_str!("../docs/design/31-directives.md"), 4),
-        (include_str!("../docs/design/32-functions.md"), 4),
+        (include_str!("../docs/design/32-functions.md"), 5),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
@@ -578,7 +578,7 @@ fn parse_matches_key_precedence_and_annotation_options() {
 
     for source in [
         "draw bend([0,0],[100,0]) | angle('bad') | angle(20);",
-        "draw parabola([0,0],[100,40]) | bendpos('bad') | bendpos(0.5);",
+        "draw parabola([0,0],[100,40]) | aspect('bad') | aspect(0.5);",
         "draw brace([0,0],[100,0]) | amplitude('bad') | amplitude(20);",
         "draw arc() | r('bad') | r(20) | angle([0,90]);",
         "draw wedge([0,0]) | r(['bad',10]) | r([10,30]) | angle([0,90]);",

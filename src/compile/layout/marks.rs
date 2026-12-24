@@ -185,7 +185,7 @@ pub(in crate::compile) struct MarkOpts {
     /// `pinedge(@edge)`: the look of the line the pin hangs by, and how much of
     /// its near end `shorten` leaves out.
     pub(in crate::compile) edge: Option<(Style, f32)>,
-    /// `pinedge(options() | snake() | prelength(8))`: replace the hairline with PGF's sinusoidal
+    /// `pinedge(options() | snake(8))`: replace the hairline with PGF's sinusoidal
     /// `snake` decoration. The number is the straight lead before the first
     /// wave; `None` leaves the line straight.
     pub(in crate::compile) snake: Option<f32>,
@@ -887,42 +887,9 @@ impl Compiler<'_> {
                         // `shorten` is not a style key: it says how much of
                         // the line to leave out, which is geometry.
                         let trim = line.num("shorten", &mut self.diags).unwrap_or(0.0);
-                        // `snake` decorates the hairline itself, and
-                        // `prelength` is the straight lead before the first
-                        // wave. Both are the pin edge's own, not style keys;
-                        // TikZ spells them `decorate` / `decoration={snake,pre
-                        // length=4pt}` on `every pin edge`
-                        // (`pgfmanual-en-tikz-shapes.tex:2347-2354`).
-                        let snake = line.flag("snake", &mut self.diags);
-                        let pre = line.take("prelength").and_then(|key| match key.value {
-                            Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
-                            Some(Value::Num(_)) => {
-                                self.diags.push(Diag {
-                                    line: key.line,
-                                    col: key.col,
-                                    msg: "`prelength` cannot be negative: it is the straight lead before the snake".into(),
-                                });
-                                None
-                            }
-                            _ => {
-                                self.diags.push(Diag {
-                                    line: key.line,
-                                    col: key.col,
-                                    msg: "Key `prelength` requires a number".into(),
-                                });
-                                None
-                            }
-                        });
-                        if snake {
-                            out.snake = Some(pre.unwrap_or(0.0));
-                        } else if pre.is_some() {
-                            self.diags.push(Diag {
-                                line: key.line,
-                                col: key.col,
-                                msg: "`prelength` sets the straight lead for `snake`: first write `pinedge(options() | snake())`"
-                                    .to_string(),
-                            });
-                        }
+                        // PGF's "pre length" leaves a straight lead on a snake
+                        // (pgfmanual-en-tikz-shapes.tex:2347-2354).
+                        out.snake = line.nonnegative("snake", &mut self.diags);
                         self.report_leftovers(&line);
                         out.edge = Some((style, trim));
                     }

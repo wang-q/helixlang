@@ -1,5 +1,5 @@
 //! The three pins on manual page 252 use `decoration={snake,pre length=4pt}`.
-//! Apply this to a leader with `pinedge(options() | snake() | prelength(8.44))`.
+//! Apply this to a leader with `pinedge(options() | snake(8.44))`.
 //!
 //! 波形取自 PGF 的 `snake` 装饰：period = 10pt、amplitude = 2.5pt 两个默认
 //! （`pgflibrarydecorations.pathmorphing.code.tex:162-207`），`pre length=4pt`
@@ -59,12 +59,12 @@ fn a_plain_pin_stays_a_straight_two_point_line() {
 }
 
 /// `snake()` keeps both endpoints and starts with the straight length set by
-/// `prelength` before the sinusoidal part.
+/// a straight lead before the sinusoidal part.
 #[test]
 fn a_snake_pin_walks_a_sine_after_a_straight_lead() {
     let pre = 4.0 * PT;
     let fig = ok(&format!(
-        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | snake() | prelength({pre}))]) | stroke('none');"
+        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | snake({pre}))]) | stroke('none');"
     ));
     let ls = lines(&fig);
     assert_eq!(ls.len(), 1, "只有一条引脚细线");
@@ -109,7 +109,7 @@ fn a_snake_pin_walks_a_sine_after_a_straight_lead() {
     );
 }
 
-/// 不写 `prelength` 时整条引脚都起波，起头那一点仍在边框上。
+/// Without a length the wave starts at the border.
 #[test]
 fn snake_without_a_lead_starts_the_wave_at_the_border() {
     let fig = ok(
@@ -126,7 +126,7 @@ fn snake_without_a_lead_starts_the_wave_at_the_border() {
 #[test]
 fn a_snake_lead_longer_than_the_pin_keeps_the_line_straight() {
     let fig = ok(
-        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | snake() | prelength(60))]) | stroke('none');",
+        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | snake(60))]) | stroke('none');",
     );
     let pts = &lines(&fig)[0].0;
     assert_eq!(pts.first(), Some(&P::new(20.0, 0.0)));
@@ -139,7 +139,7 @@ fn a_snake_lead_longer_than_the_pin_keeps_the_line_straight() {
 #[test]
 fn a_snake_pin_carries_an_arrow_and_shortens_its_near_end() {
     let fig = ok(
-        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | arrow(\"<-\") | shorten(6) | snake() | prelength(16))]) | stroke('none');",
+        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | arrow(\"<-\") | shorten(6) | snake(16))]) | stroke('none');",
     );
     let (pts, style) = &lines(&fig)[0];
     assert_eq!(style.heads.nstart, 1, "起端一支尖");
@@ -158,7 +158,7 @@ fn a_snake_pin_carries_an_arrow_and_shortens_its_near_end() {
 #[test]
 fn three_snake_pins_around_a_circle() {
     let fig = ok(
-        "draw circle([0, 0],30) | pindistance(60) | pin(['north',text(\"Z\") | pinedge(options() | snake() | prelength(8.44))]) | pin(['north_east',text(\"Y\") | pinedge(options() | snake() | prelength(8.44))]) | pin(['east',text(\"X\") | pinedge(options() | snake() | prelength(8.44))]) | stroke('none');",
+        "draw circle([0, 0],30) | pindistance(60) | pin(['north',text(\"Z\") | pinedge(options() | snake(8.44))]) | pin(['north_east',text(\"Y\") | pinedge(options() | snake(8.44))]) | pin(['east',text(\"X\") | pinedge(options() | snake(8.44))]) | stroke('none');",
     );
     let ls = lines(&fig);
     assert_eq!(ls.len(), 3, "三条引脚细线");
@@ -181,29 +181,19 @@ fn three_snake_pins_around_a_circle() {
     assert!(north.0.iter().any(|p| p.x < -0.8 * AMP));
 }
 
-/// A lead length requires `snake()`, which takes no extra arguments.
+/// The optional argument to `snake` is a nonnegative length.
 #[test]
 fn bad_snake_keys_are_reported() {
-    let orphan = err(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | prelength(8))]) | stroke('none');",
-    );
-    assert!(
-        orphan.contains("`prelength` sets the straight lead for `snake`"),
-        "{orphan}"
-    );
-
-    let valued = err(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | snake(2))]) | stroke('none');",
-    );
-    assert!(valued.contains("Arity"), "{valued}");
-
-    let negative = err(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | snake() | prelength(-8))]) | stroke('none');",
-    );
-    assert!(
-        negative.contains("`prelength` cannot be negative"),
-        "{negative}"
-    );
+    for (value, hint) in [
+        ("-8", "`snake` cannot be negative"),
+        ("'long'", "number"),
+        ("2,3", "Arity"),
+    ] {
+        let diag = err(&format!(
+            "draw circle([0,0],20) | pin(['east',text('X') | pinedge(options() | snake({value}))]);"
+        ));
+        assert!(diag.contains(hint), "{diag}");
+    }
 }
 
 /// `label` 没有那条线，`snake` 与 `pinedge` 一样只给 `pin`。

@@ -26,7 +26,7 @@ fn path_requirement(mut at: Option<&Coord>, message: &str) -> String {
         }
         if matches!(base.as_ref(), Coord::OnPath { .. }) {
             return format!(
-                "{message}. `offset` returns a position without the path tangent. Use `above` or `below` for a normal offset."
+                "{message}. `offset([dx,dy])` drops the path tangent. Use `offset(d)` on the text or sloped group for a normal offset."
             );
         }
         at = Some(base);

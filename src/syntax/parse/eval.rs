@@ -51,6 +51,10 @@ fn replacement(name: &str) -> Option<&'static str> {
         "span" => "Use `text(value)` for a styled text fragment.",
         "formula" => "Use `math(value)` for an inline formula.",
         "newline" => "Use `'\\n'` as a separate item in `row`.",
+        "above" => "Use `offset(d)` on the text or sloped group.",
+        "below" => "Use `offset(-d)` on the text or sloped group.",
+        "bendpos" => "Use `aspect(t)` on a parabola.",
+        "prelength" => "Use `snake(length)` in `pinedge`.",
         "shadowscale" => "Use `shadow(scale)`.",
         _ => return None,
     })

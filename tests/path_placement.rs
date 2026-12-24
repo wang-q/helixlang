@@ -47,7 +47,7 @@ fn marks_use_pixel_spacing_and_left_normal() {
     let fig = compile(
         "group([circle([0,0],1)]) as @dot;
  draw line([100,0],[0,0]) | name('track');
- draw @dot | at(on_path('track',0.1)) | sloped() | upsidedown() | above(3) | step(20) | stop(0.7);",
+ draw @dot | at(on_path('track',0.1)) | sloped() | upsidedown() | offset(3) | step(20) | stop(0.7);",
     )
     .unwrap();
     assert_eq!(fig.items.len(), 5);
@@ -65,7 +65,7 @@ fn repeated_groups_reject_ambiguous_names_and_invalid_steps() {
         "| step(0.00001)",
         "| step(2) | stop(0.1)",
         "| stop(0.9)",
-        "| above(1) | below(2)",
+        "| offset([1,2,3])",
         "| step(10) | name('a')",
     ] {
         assert!(compile(&format!("draw line([0,0],[100,0]) | name('p'); draw group() | at(on_path('p',0.2)) | sloped() {keys} {{draw circle([0,0],1);}}")).is_err(),"{keys}");
@@ -76,7 +76,7 @@ fn repeated_groups_reject_ambiguous_names_and_invalid_steps() {
 fn rotated_mark_offset_agrees_with_forward_anchors() {
     let fig = compile(
         "draw circle('dot',2);
-    options() | at(on_path('p',0.5)) | sloped() | below(4) as @follow;
+    options() | at(on_path('p',0.5)) | sloped() | offset(-4) as @follow;
     draw group() | style(@follow) { draw point([2,0],'dot'); }
     draw line([0,0],[0,80]) | name('p');",
     )

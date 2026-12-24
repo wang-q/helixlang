@@ -423,7 +423,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 - 标注的两层样式：`every label` 与 `every pin edge` 这两层整幅图的默认样式本身（0 例要
   它：第 252 页那三条蛇形引脚每条各写一遍 `pinedge={snake …}`）、`centered`（只有两行才有
   分别）。某一处标注的样子全都收了（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[absolute]`
-  `pindistance=` `pinedge={… snake prelength=…}`），引号写法判成同一张图。
+  `pindistance=` `pinedge(options() | snake(8))`），引号写法判成同一张图。
 - 别的：`foreach` 自己（2），判过不做。
 
 ### 各节判过的几处
@@ -489,7 +489,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   点的西北角上，第二张在西边中点上）、`pin edge={blue,thick}`（写成
   `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`）、`pin edge={<-,shorten <=1pt}`
   （`pinedge={arrow="<-" shorten=2.11}`）。第 252 页那三条引脚印出来是正弦波，不是直线：
-  `pinedge={snake prelength=8.44 arrow="<-"}`，`snake` 走 PGF 的波形，`prelength` 是起头留
+  `pinedge(options() | snake(8.44) | arrow("<-"))`，`snake` 走 PGF 的波形，参数是起头留
   直的像素数（手册 4pt 按 `PT` 折成 8.44），做法在 `06-reference-and-open.md` 的「引脚上的蛇形」。
 - `The Quotes Syntax` 10 / 10、`Nodes on Edges: Quotes Syntax` 5 / 5：引号在 TikZ 里是
   `label={[选项]文字}` 的另一种拼法（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），这门
@@ -497,8 +497,8 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   above` 是 `labelmath=north:"90^\circ"`，`"left:$180^\circ$"` 是
   `labelmath=west:"180^\circ"`。字里的逗号与冒号直接写在引号里：`"{yes, we can}"` 是
   `label="yes, we can"`，`"yes{:} we can"` 是 `label="yes: we can"`，两条都在
-  `tests/mark_opts.rs` 里。边上的五例是路径上的几段字，写成 `text (路径, t)` 加 `above=` /
-  `below=`：`near start` 与 `near end` 是 0.25 与 0.75，白底那个写 `bg=`，小一号写
+  `tests/mark_opts.rs` 里。边上的五例是路径上的几段字，写成 `draw on_path("s",t) | text("A") | offset(d);`。
+  `near start` 与 `near end` 是 0.25 与 0.75，白底那个写 `bg=`，小一号写
   `size=`；矩阵那张的第五行 `"label" {red,draw,thick}` 是
   `label=[#ff0000 draw width=thick]"label"`。
 - `Referencing a Node in a Different Picture` 5 例与 `Referencing the Current Page Node` 3 例

@@ -170,10 +170,10 @@ fn text_and_math_use_the_existing_label_formatter_and_path_options() {
     let route = "draw line([0,0],[90,30]) | name('s'); ";
     assert_eq!(
         svg(&format!(
-            "{route}draw on_path('s',0.5) | text('hi') | sloped() | above(3);"
+            "{route}draw on_path('s',0.5) | text('hi') | sloped() | offset(3);"
         )),
         svg(&format!(
-            "{route}draw text(on_path('s',0.5),'hi') | sloped() | above(3);"
+            "{route}draw text(on_path('s',0.5),'hi') | sloped() | offset(3);"
         ))
     );
 }

@@ -1544,7 +1544,7 @@ draw "load"
 
 ## 沿法向和沿纵轴移动
 
-两条斜线方向相同。左图在中点取切向，`sloped` 使文字与路径平行，`above(30)` 沿法向移动 30。
+两条斜线方向相同。左图在中点取切向，`sloped` 使文字与路径平行，`offset(30)` 沿法向移动 30。
 右图的 `offset([0,30])` 沿纵轴向上移 30，文字保持水平。两支箭头各画到离文字基线 3 像素处。
 
 ```hxs
@@ -1553,7 +1553,7 @@ draw line([22,18],[94,114]) | name("s") | stroke("text_dim") | width(1.6);
 draw line([146,18],[218,114]) | name("t") | stroke("text_dim") | width(1.6);
 "s" | on_path(0.5) as @p;
 draw group() | at(@p) | sloped() { draw line([0,0],[0,27]) | arrow("end") | stroke("accent"); }
-draw text(@p,"above") | sloped() | above(30) | anchor("base") | color("accent");
+draw text(@p,"above") | sloped() | offset(30) | anchor("base") | color("accent");
 "t" | on_path(0.5) as @q;
 draw line(@q,@q | offset([0,27])) | arrow("end") | stroke("warm");
 draw @q | offset([0,30]) | text("offset") | anchor("base") | color("warm");

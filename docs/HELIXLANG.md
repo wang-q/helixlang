@@ -149,7 +149,7 @@ draw line("a","b") | arrow("end");
 | `curve` | `curve([0,0],[0,20],[30,20],[30,0])` | 三次贝塞尔曲线。第一段给起点、两个控制点和终点，之后每段再给两个控制点和终点。 |
 | `spline` | `spline([[0,0],[24,36],[60,8]])` | 过点曲线。至少两个点，按邻点计算控制点。`via("hobby")` 和 `via("arc")` 另选算法。 |
 | `bend` | `bend([0,0],[60,0]) \| angle(30)` | 弯曲的边。`angle` 默认 30°，也可分别指定两个方向，如 `angle([45,-135])`。`looseness` 调两臂长度。 |
-| `parabola` | `parabola([0,0],[60,0]) \| apex([30,18])` | 抛物线。可用 `bendpos(0.5) \| height(18)` 代替 `apex` 指定顶点。 |
+| `parabola` | `parabola([0,0],[60,0]) \| apex([30,18])` | 抛物线。可用 `aspect(0.5) \| height(18)` 代替 `apex` 指定顶点。 |
 | `brace` | `brace([0,0],[60,0]) \| amplitude(-8)` | 区间括号。`amplitude` 指定尖高和朝向，`aspect` 指定尖在弦上的比例，默认 0.5。 |
 | `edges` | `edges([0,0],[[40,0],arm([40,30]) \| angle(20)])` | 从同一起点画多条边。数组至少一项。每臂可单独命名，带 `angle` 的臂画成 `bend`。 |
 | `arc` | `arc([0,0]) \| r(30) \| angle([0,90])` | 圆弧。半径须为正数。终角大于起角时逆时针画。省略圆心的 `arc()` 从上一笔末端起笔。 |
@@ -361,8 +361,8 @@ draw "profile" | on_path(0.5) | text("轮廓") | sloped();   // t 按总弧长�
 
 **`parabola` 的两半各是一段抛物线。** 顶点是曲线转向的那一点，那里切线水平；TikZ 也把顶点
 放在旧的当前点上，所以它的 `(0,0) parabola (1,1.5)` 画的是一条从起点水平出发的曲线
-（`pgfmanual-en-tikz-paths.tex:700-705`）。`height` 是 `bendpos(0.5)` 再加一个向上的偏移，
-TikZ 的 `parabola height` 就是这么定义它的（`:762`）；`bendpos` 是那个 `bend pos`（`:739`）。
+（`pgfmanual-en-tikz-paths.tex:700-705`）。`height` 是 `aspect(0.5)` 再加一个向上的偏移，
+TikZ 的 `parabola height` 就是这么定义它的（`:762`）；`aspect` 是那个 `bend pos`（`:739`）。
 顶点落在端点上时只剩一半，另一半是竖直的收口。
 
 两半各写成一条二次弧升阶后的三次曲线，所以曲线经过抛物线上每一点，不是折线近似。顶点不在
@@ -749,10 +749,9 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `angle` | 角度用度数。圆弧和扇区必写 `[起角,终角]`。弯边与分支可给两端控制点相对弦的角度 `[起点角,终点角]`，两端重合时从横轴量。单个数 a 表示 `[a,180−a]`。正多边形用一个数指定首个顶点的角度 | 弯边取 30，分支默认走直线，正多边形取 0 |
 | `looseness` | 弯边控制点到端点的距离倍数。一个非负数同时设置两端，或用两个非负数 `[起点倍数,终点倍数]` 分别指定 | `1` |
 | `mindist` | 非负长度（仅 `bend`）：两臂都不得短于这个数，TikZ 的 `min distance`；在乘完松紧之后生效，所以松紧很小时仍有一段看得见的弯 | `0` |
-| `apex` | 坐标（仅 `parabola`）：顶点在哪，TikZ 的 `bend=` 键；与 `bendpos` / `height` 只能写一种 | 无 |
-| `bendpos` | 比例（仅 `parabola`）：顶点落在弦的几分之几处，`0` 是起点、`1` 是终点，范围 `0..=1`，TikZ 的 `bend pos` | 写了 `height` 是 `0.5`，否则 `0` |
+| `apex` | 坐标（仅 `parabola`）：顶点在哪，TikZ 的 `bend=` 键；与 `aspect` / `height` 只能写一种 | 无 |
 | `height` | 长度（仅 `parabola`）：顶点在那个落点上方多高，正数朝语句自己的 y 轴，TikZ 的 `parabola height` | `0` |
-| `aspect` | 比例（仅 `brace`）：尖落在弦的几分之几处，范围 `0..=1`，PGF 的 `aspect` | `0.5` |
+| `aspect` | 弦上的位置比例，范围 `0..=1`。`brace` 取括号尖的位置，`parabola` 取顶点加上 `height` 之前的位置 | 括号和给出 `height` 的抛物线取 `0.5`，其余抛物线取 `0` |
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r`、`fit`、`text` / `math`、`minimum` 互斥 | 无 |
 | `startborder` / `endborder` | 闭合路径名。开口 `line` 支持直线和直角折线，沿首段或末段求交。`curve` 取端点到相邻控制点的线段，开口 `spline` 取端点到相邻插值点的线段，先移动端点再生成曲线。多个交点取最靠近线段另一端的一个。没有交点或两点连接线裁短后反向、缩成一点时报错，裁短后的路径可用 `on_path("名字",t)` 取点 | 无 |
 | `take_side` | 单个方向词 `above` / `below` / `left` / `right`（仅 `meet`）：多个交点按这个方向选一个 | 只有一个交点时无 |
@@ -802,7 +801,6 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `along` | 标志（仅 `text`）：在 `on_path("路径名",t)` 处按字宽逐字取切向，只收单行。与 `sloped`、`upsidedown`、`rotate`、`bg` 互斥 | 不写即整行排 |
 | `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
 | `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
-| `above` / `below` | 数（`text`、带 `sloped` 的 `group` 或 `usepic`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 |
 | `style` | 选项值，如 `style(@edge)` 或 `style(options() \| stroke("accent"))`。覆盖次序见 §2.4 | 无 |
 | `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` |
@@ -833,12 +831,13 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `merge` | 标志。拼接 `paths` 的开放子路径 | 关 |
 | `sides` | 正多边形边数，3 到 1000000 的整数 | 无 |
 | `affine` / `viewport` | `paths` 的六项仿射变换或八项矩形映射，二选一 | 原坐标 |
-| `plane` / `offset` | `paths` 所在的三维平面与法向偏移量。`offset` 还可用二维位移移动带位置的图元 | 不投影 |
+| `plane` | `paths` 所在的三维平面 | 不投影 |
+| `offset` | 数组平移坐标或带位置的图元。单个数表示沿路径法向移动文字、带 `sloped` 的组或图块，或沿平面法向移动 `paths` | 不移动 |
 | `anchors` | `paths` 的名字与局部点对，如 `[["A",[0,0]]]` | 无 |
 | `absolute` | 标志。标注位置按画面方向计算 | 跟随形状 |
 | `outline` | 标志。给标注加框 | 关 |
 | `pinedge` | 引线的选项组 | 见 §2.5 |
-| `snake` / `prelength` | 引线上启用波浪的标志与开头的直段长度 | 见 §2.5 |
+| `snake` | 波浪引线，参数为开头直段的非负长度 | `snake()` 从起点开始起波 |
 | `shorten` | 引线从形状一端缩短的距离 | `0` |
 | `square` / `coil` | 装饰选项组里的方波或弹簧标志 | 无 |
 | `amplitude` | 括号用非零数指定尖高，正数朝左，负数朝右。路径装饰用正数或正数数组指定振幅 | 括号取 10，装饰必填 |
@@ -1371,7 +1370,7 @@ SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画�
   裁在指定面里，`name` 把它们的包围盒注册为形状（见上面的组名说明）。
 - `group` 和 `usepic` 写 `at(on_path("路径名",@t)) | sloped()` 时，组的横轴与该点的切线平行。切向朝左时转 180°，加 `upsidedown` 保留路径方向。
   `upsidedown` 只能与 `sloped` 同写，`sloped` 与 `rotate` 互斥。方向取自变换后的路径，外层组只再提供缩放的绝对值，本组的负缩放仍转 180°。
-- `draw @tick | at(on_path("p",0.1)) | sloped() | step(24) | stop(0.9) | above(10);` 从弧长的 10% 处起，每隔 24 逻辑像素放一次图块，最远到 90% 处。步长恰好落在终点时也放置，曲线按 §2.1 的离散弧长计算。
+- `draw @tick | at(on_path("p",0.1)) | sloped() | step(24) | stop(0.9) | offset(10);` 从弧长的 10% 处起，每隔 24 逻辑像素放一次图块，最远到 90% 处。步长恰好落在终点时也放置，曲线按 §2.1 的离散弧长计算。
   `step` 必须为正，起止比例在 0 到 1 之间且终点不早于起点。`stop` 默认 1，只能与 `step` 同写。
   法向偏移按翻正后的切向量，间隔与偏移都在全图坐标系里量。组最多放置 2048 次，重复的组和组内图元不能命名，也不能嵌套重复。
 - `group` 的 `at`、`rotate`、`sloped`、`upsidedown`、`scale`、`spacing`、`clip` 也会读它引用的 `style`；语句上同名的键
@@ -1632,7 +1631,7 @@ draw math([@px-8,300],q(\sin\alpha)) | size(14) | color("miss") | anchor("base_e
 `text`、`math`、`row` 画的是字，没有一条描边，也没有一块可以上色的面。`color` 是这一行的
 墨，`size` 是字号，`anchor` 说这个点落在字盒的哪个方位（只有 `text` 与 `math` 收，`row`
 没有：整行落在它写下的那个起点上）。三种都可写 `rotate`。`text` 另有 `sloped`、`along`、
-`above` / `below`、`face`，`math` 另有 `inline`，`row` 另有 `gap`、`face`、`matrix` 和 `rowsep`，
+`offset`、`face`，`math` 另有 `inline`，`row` 另有 `gap`、`face`、`matrix` 和 `rowsep`，
 `text` 与 `math` 另有垫底的 `bg` 与配它的 `inset`。`arrow("none")` 关闭箭头，也可取消样式继承的箭头。
 
 其余那些键没有落点，写了报错，句子说的是键想要什么：
@@ -1832,7 +1831,7 @@ draw circle([300, 80],40) | text("q")
 | `anchor` | 十五个方位词（与 `anchor` 同一张表） | 换掉"背对形状"那一边。手册的 `label={[below]180:…}` 是 `anchor("north")`：字盒的顶贴在边框点上 |
 | `name` | 名字（§2.4） | 这段字的盒子进形状表，后面的语句能从 `anchor("名字","方位")` 起笔 |
 | `pindistance` | 数（仅 `pin`） | 这一支引脚自己的长度，换掉语句上的那个；负数把字端移进形状 |
-| `pinedge` | 一组线条样式键（仅 `pin`，如 `options() \| stroke("warm") \| width(2) \| dash("dotted") \| arrow("end")`），以及 `shorten`、`snake`、`prelength` | 线条样式沿用普通路径的读法；`shorten` 从靠形状的那一头沿线移起点，不限于引脚长度；`snake` 把线换成正弦波浪（TikZ 的 `decoration=snake`），`prelength` 是非负的起头留直像素数 |
+| `pinedge` | 一组线条样式键（仅 `pin`，如 `options() \| stroke("warm") \| width(2) \| dash("dotted") \| arrow("end")`），以及 `shorten`、`snake` | 线条样式沿用普通路径的读法；`shorten` 从靠形状的那一头沿线移起点，不限于引脚长度；`snake` 把线换成正弦波浪（TikZ 的 `decoration=snake`），`snake(8)` 保留开头 8 像素的直段 |
 | `outline` | 标志 | 给这段字画一圈框，对应 TikZ 节点上的 `draw` |
 | `inset` | 数 | 字与框之间留多少，默认三分之一字号（TikZ 的 `inner sep`） |
 | `width` | 数或线宽名（七个） | 框的线宽，默认 1 |
@@ -1843,8 +1842,8 @@ draw circle([300, 80],40) | text("q")
   它不受 `pindistance` 限制；超过字端时，线起点越过字端，线段方向反过来。
 - `pinedge(options() | snake())` 把那条细线换成一条正弦波浪：周期 10pt、振幅 2.5pt（PGF 的默认，
   按 `PT = 60×2.54/72.27` 折成像素），两端收回到直线上，箭头的尖与字的那一头都不动。
-  `prelength` 说起头多少像素仍是直线，不能为负；超过引脚长度时整条保持直线（手册第 252 页写
-  `pre length=4pt`，约 8.44 像素）。不写是 0，整条线都起波，单写 `prelength` 不写 `snake` 报错。
+  `snake(d)` 在开头保留 `d` 像素直段。`d` 不能为负，超过引脚长度时整条保持直线（手册第 252 页写
+  `pre length=4pt`，约 8.44 像素）。省略参数时长度为 0。
   `every pin edge` 那层默认样式
   不收，要把三条引脚都画成波浪，就每条各写一遍 `pinedge(options() | snake())`。
 - `outline()` 让框和字使用同一种颜色。`label(text("A") | color("#ff0000") | outline())`
@@ -2049,7 +2048,7 @@ draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   装饰器，见 §2.2。
 - TikZ 把 `"文字" red` 展开成 `label={[red]文字}`（`pgfmanual-en-tikz-shapes.tex:2407`）。
   图稿中写 `label(text("文字") | color("#ff0000"))`（§2.5）。给路径加标注时写
-  `draw on_path("路径",0.5) | text("文字") | above(4);`。
+  `draw on_path("路径",0.5) | text("文字") | offset(4);`。
 - TikZ 的 calc 库中，直线上按比例取点、按距离取点和垂足分别对应 `lerp`、`toward` 与 `foot`（§2.1）。
   positioning 的 `below("of")` 写成 `beside("名字","below",42)`（§2.2），没有对应的方向键。
   through 的 `circle through=(B)` 对应
@@ -2342,8 +2341,8 @@ draw on_path("route",0.5)
 
 图元用 HelixExpr 关联列表表示。`text([2,3],"A") as @label;` 之后，
 `@label:kind` 为 `"text"`，`@label:at` 为 `[2,3]`，`@label:text` 为 `"A"`。
-`@label | bg()` 的结果多一个 `bg` 字段，原值不变。`offset` 移动有 `at` 的图元时更新
-它的坐标。`paths` 的 `offset` 表示投影平面的偏移量，见 §2.3。
+`@label | bg()` 的结果多一个 `bg` 字段，原值不变。`offset([dx,dy])` 更新图元的 `at` 坐标。
+`offset(d)` 保留原坐标，沿路径或投影平面的法向移动。
 
 构造和修改后的记录按字段名排序。`kind` 指明类型，必需字段如下。
 
@@ -2877,20 +2876,20 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
   所以路径回头的那一段，字仍从左往右读；`tx = 0` 的竖线不转。`upsidedown` 关掉这一下，
   字顺着路径自己的方向倒过去（TikZ 的 `allow upside down`），不写 `sloped` 时它报错。
 - 与 `rotate` 两个都写就报“cannot both be written”——一句话只有一个角度。
-- `above` / `below`：沿法向挪 `above − below` 像素。法向取**用掉的那个方向**的左侧
-  `(−ty, tx)`：一条从左到右的线，左侧就是上方，所以 `above` 读起来和直觉一致。方向被转过来
-  时法向跟着转：偏水平的回头路，`above` 因此仍落在纸面上方，与不回头时一样。
+- `offset(d)` 沿法向移动 `d` 个逻辑像素。切向为 `(tx,ty)` 时，左法向为 `(−ty,tx)`。
+  路径从左到右时，`offset(8)` 向上移 8，`offset(-8)` 向下移 8。
+  `sloped` 把文字转正时，法向随切向一同转动。
 - 这些键要求 `on_path("名字",t)`。用 `as @p` 绑定后仍保留切向。`@p | offset([0,0])` 给出的位置只含取点结果，
-  没有路径切向。需要沿法向移动时写 `draw text(@p,"A") | sloped() | above(5);`。
+  没有路径切向。需要沿法向移动时写 `draw text(@p,"A") | sloped() | offset(5);`。
 
-`draw on_path("c",0.5) | text("Blue River") | along() | anchor("base") | above(5);` 把整行基线的中点放在路径弧长的一半处。
+`draw on_path("c",0.5) | text("Blue River") | along() | anchor("base") | offset(5);` 把整行基线的中点放在路径弧长的一半处。
 默认 `base_west` 从该处开始排，`base_east` 在该处排完。每个字符在自己的半字宽处取切向，
-竖向锚点和 `above` / `below` 沿该处法向计算。空白占宽，分段颜色与字形保留。
+竖向锚点和 `offset(d)` 沿该处法向计算。空白占宽，分段颜色与字形保留。
 阅读方向始终沿路径前进，切向向左时也不翻转。文字越过任一端时报错，闭合路径也不绕回。
 只收单行，按 Unicode 标量值拆字，不做连字或组合字符排版。
 
 `on_path("名字",t)` 是**世界坐标**（`group` 的变换在收集时已经算进去，同命名点），所以这一句不再叠加
-组的旋转；`above` 的数也不随——它量的是世界里的像素。
+组的旋转。`offset(d)` 按世界坐标中的逻辑像素计算。
 
 **箭头**：`arrow_ends` 只对开路径给 `Ends`，两端**同时**有或同时没有——路径没有"只有一端"的
 形态，所以两个字段都不是 `Option`。`end` 是 `at(1)` 的 tip 与切向，`start` 是 `at(0)` 的 tip

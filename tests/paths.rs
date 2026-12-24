@@ -114,18 +114,17 @@ fn sloped_takes_its_angle_from_the_tangent() {
     assert!(close(rotate, 45.0, 0.01), "{rotate}");
 }
 
-/// `above` moves the run along the normal to the left of travel, which is up
-/// for a stroke that runs to the right; `below` is the other side.
+/// Positive distances follow the left normal, upwards on a rightward path.
 #[test]
-fn above_and_below_move_along_the_normal() {
+fn signed_offsets_move_along_the_normal() {
     let up = compile_ok(
-        "draw line([0, 0],[100, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | above(10);",
+        "draw line([0, 0],[100, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | offset(10);",
     );
     let (pos, _) = text(&up);
     assert!(close(pos.y, 10.0, 0.01), "{pos:?}");
 
     let down = compile_ok(
-        "draw line([0, 0],[100, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | below(10);",
+        "draw line([0, 0],[100, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | offset(-10);",
     );
     let (pos, _) = text(&down);
     assert!(close(pos.y, -10.0, 0.01), "{pos:?}");
@@ -246,11 +245,21 @@ fn sloped_and_rotate_are_one_angle_and_not_two() {
 }
 
 #[test]
-fn above_and_below_are_one_side_and_not_two() {
-    let d = diags(
-        "draw line([0, 0],[10, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | above(4) | below(4);",
+fn the_last_normal_offset_replaces_the_first() {
+    let fig = compile_ok(
+        "draw line([0,0],[10,0]) | name('s');
+        draw text(on_path('s',0.5),'x') | offset(4) | offset(-2);",
     );
-    assert!(d[0].msg.contains("cannot both be written"), "{}", d[0]);
+    assert_eq!(text(&fig).0, P::new(5., -2.));
+    for stmt in [
+        "draw text([0,0],'x') | offset(0);",
+        "draw group() | at(on_path('s',0.5)) | offset(2) {draw circle([0,0],1);}",
+        "draw circle([0,0],1) | offset(3);",
+        "draw text(on_path('s',0.5),'x') | offset('up');",
+    ] {
+        let src = format!("draw line([0,0],[10,0]) | name('s'); {stmt}");
+        assert!(!diags(&src).is_empty(), "{src}");
+    }
 }
 
 /// A name on a `rect` is an anchor; a name on a closed `line` is a walk. Same

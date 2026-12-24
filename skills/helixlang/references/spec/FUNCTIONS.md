@@ -1,6 +1,6 @@
 # HelixLang 函数索引
 
-本页按作图任务列出 HelixLang 提供的 194 个函数名。
+本页按作图任务列出 HelixLang 提供的 190 个函数名。
 同名函数的用法放在一起，每种写法各有一段示例。
 HelixExpr 的公共函数见该项目的文档。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
@@ -150,6 +150,15 @@ xy([12,3],[4,20])
 
 ```hxs
 draw circle([0,0],8) | offset([10,5]);
+```
+
+路径上的文字和带 `sloped` 的组或图块用单个数沿法向移动。
+正数向左，负数向右。文字转正时，左右也跟着转。
+
+```hxs
+draw line([0,0],[100,0]) | name("s");
+draw on_path("s",0.5) | text("A") | offset(10);
+draw on_path("s",0.5) | text("B") | offset(-10);
 ```
 
 在指定了坐标平面的复合路径上，单个数值表示沿平面法向的偏移量。
@@ -626,17 +635,9 @@ draw parabola([0,0],[60,0]) | apex([30,20]);
 draw parabola([0,0],[60,0]) | apex([30,20]);
 ```
 
-#### `bendpos`
-
-按两端连线上的比例指定抛物线顶点的基准点。
-
-```hxs
-draw parabola([0,0],[60,0]) | bendpos(0.4) | height(15);
-```
-
 #### `height`
 
-指定抛物线顶点相对基准点的纵向位移。
+指定抛物线顶点相对弦上基准点的纵向位移。基准点默认在中点，用 [`aspect`](#aspect) 移动。
 
 ```hxs
 draw parabola([0,0],[60,0]) | height(20);
@@ -782,10 +783,16 @@ draw brace([0,0],[80,0]);
 
 #### `aspect`
 
-用弦上的比例指定括号尖的位置。
+用弦上的比例指定括号尖的位置。`0` 在起点，`1` 在终点。
 
 ```hxs
 draw brace([0,0],[80,0]) | aspect(0.25);
+```
+
+抛物线在弦上取同样的比例，再按 `height` 移动顶点。
+
+```hxs
+draw parabola([0,0],[60,0]) | aspect(0.4) | height(15);
 ```
 
 ## 设置线条与填色
@@ -1508,30 +1515,19 @@ draw circle([0,0],10)
 
 #### `snake`
 
-把标注的引线画成波浪线。
+把标注的引线画成波浪线。参数指定开头保留的直段长度，`snake()` 从起点开始起波。
 
 ```hxs
 draw circle([0,0],10)
     | pindistance(40)
     | pin(text("A")
-        | pinedge(options() | snake()));
-```
-
-#### `prelength`
-
-指定波浪引线开头保留的直段长度。
-
-```hxs
-draw circle([0,0],10)
-    | pindistance(40)
-    | pin(text("A")
-        | pinedge(options() | snake() | prelength(8)));
+        | pinedge(options() | snake(8)));
 ```
 
 ### 沿路径排字与放置图块
 
 沿路径重复放置[组或图块](#组与图块)时，用 [`step`](#step) 设置间距，
-用 [`stop`](#stop) 指定结束比例。
+用 [`stop`](#stop) 指定结束比例。沿法向移动用 [`offset`](#offset)。
 
 #### `on_path`
 
@@ -1561,24 +1557,6 @@ draw on_path("s",0.5)
     | text("A")
     | sloped()
     | upsidedown();
-```
-
-#### `above`
-
-沿法向把文字或组移到路径行进方向的左侧。
-
-```hxs
-draw line([0,0],[60,20]) | name("s");
-draw on_path("s",0.5) | text("A") | above(8);
-```
-
-#### `below`
-
-沿法向把文字或组移到路径行进方向的右侧。
-
-```hxs
-draw line([0,0],[60,20]) | name("s");
-draw on_path("s",0.5) | text("B") | below(12);
 ```
 
 #### `along`

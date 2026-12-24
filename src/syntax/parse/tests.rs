@@ -550,7 +550,7 @@ fn parses_parabolas_and_braces() {
     let _ = crate::compile(source).unwrap();
     for source in [
         "draw parabola([0, 0],[10, 0]) | apex([5, 5]) | height(2);",
-        "draw parabola([0, 0],[10, 0]) | bendpos(1.5);",
+        "draw parabola([0, 0],[10, 0]) | aspect(1.5);",
         "draw brace([0, 0],[10, 0]) | amplitude(0);",
         "draw brace([0, 0],[10, 0]) | aspect(2);",
     ] {
@@ -855,6 +855,10 @@ fn merged_modifiers_are_no_longer_host_functions() {
         "amp",
         "mirror",
         "shadowscale",
+        "above",
+        "below",
+        "bendpos",
+        "prelength",
         "labelmath",
         "pinmath",
         "position",

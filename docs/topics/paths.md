@@ -568,10 +568,10 @@ draw bend("q","q") | angle([285,255]) | looseness(8) | arrow("end") | width(2);
 
 - 不写：顶点就是起点。曲线从起点水平出发，一路弯到终点。
 - `height`：顶点在弦上方这么高。只写它时落点是弦的中点，这就是 TikZ 的
-  `parabola height`（`:762`），它等于 `bendpos(0.5)` 再加一个向上的偏移。
+  `parabola height`（`:762`），它等于 `aspect(0.5)` 再加一个向上的偏移。
 - `apex`：直接给顶点坐标。
 
-`bendpos` 改那个落点：0 在起点，1 在终点（TikZ 的 `bend pos`，`:739`）。它与 `height`
+`aspect` 改那个落点：0 在起点，1 在终点（TikZ 的 `bend pos`，`:739`）。它与 `height`
 一起用，`apex` 与它们两个只能写一种：前一个说的是一个点，后两个说的是弦上的一个比例。
 
 ```hxs
@@ -600,7 +600,7 @@ draw parabola([176, 20],[236, 56]) | apex([200, 70]) | stroke("warm") | width(2)
 顶点在弦中点上方，两边一样长短；右边一条 `apex` 把顶点放到 (200, 70)，偏在左边，两半因此
 一陡一缓。
 
-`bendpos` 让顶点沿着弦走。顶点走到端点上时，抛物线只剩一半，另一半是竖直的收口——手册
+`aspect` 让顶点沿着弦走。顶点走到端点上时，抛物线只剩一半，另一半是竖直的收口——手册
 `parabola cycle` 那一格（终点绕回起点）画出来的也是这个形状。
 
 ```hxs
@@ -608,9 +608,9 @@ draw rect([0, 0],[240, 90]) | fill("bg");
 draw line([20, 24],[90, 24]) | stroke("text_dim") | dash([4,4]);
 draw parabola([20, 24],[90, 24]) | height(40) | stroke("text") | width(2);
 draw line([100, 24],[170, 24]) | stroke("text_dim") | dash([4,4]);
-draw parabola([100, 24],[170, 24]) | bendpos(0.25) | height(40) | stroke("accent") | width(2);
+draw parabola([100, 24],[170, 24]) | aspect(0.25) | height(40) | stroke("accent") | width(2);
 draw line([176, 24],[230, 24]) | stroke("text_dim") | dash([4,4]);
-draw parabola([176, 24],[230, 24]) | bendpos(1) | height(40) | stroke("warm") | width(2);
+draw parabola([176, 24],[230, 24]) | aspect(1) | height(40) | stroke("warm") | width(2);
 ```
 
 <!-- fig parabola-place -->
@@ -625,8 +625,8 @@ draw parabola([176, 24],[230, 24]) | bendpos(1) | height(40) | stroke("warm") | 
 </svg>
 <!-- /fig -->
 
-三条弦一样高，`height` 都是 40。左边 `bendpos` 默认中点，顶点在正中；中间 `bendpos(0.25)`
-把顶点挪到四分之一处；右边 `bendpos(1)`，顶点在终点正上方，曲线从终点竖直落回来。
+三条弦一样高，`height` 都是 40。左边 `aspect` 默认中点，顶点在正中；中间 `aspect(0.25)`
+把顶点挪到四分之一处；右边 `aspect(1)`，顶点在终点正上方，曲线从终点竖直落回来。
 
 两半各是一段二次弧。这里把它写成三阶的形状交给渲染器，曲线过的是抛物线上的点，不是一串
 折线凑出来的；`on_path("名字",t)` 取点、`arrow` 挂箭头都照常能用，因为一条 `parabola` 就是一条

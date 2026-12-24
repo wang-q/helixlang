@@ -26,15 +26,7 @@ impl Compiler<'_> {
         // The writer expands a group's `style` before taking these keys. The
         // prepasses must place forward names in that same frame.
         let mut expanded = Vec::new();
-        for name in [
-            "at",
-            "rotate",
-            "scale",
-            "sloped",
-            "upsidedown",
-            "above",
-            "below",
-        ] {
+        for name in ["at", "rotate", "scale", "sloped", "upsidedown", "offset"] {
             if let Some(key) = self.key_in(keys, name) {
                 expanded.push(key);
             }
@@ -48,8 +40,7 @@ impl Compiler<'_> {
             && let Some(path) = self.paths.get(name)
             && let Some(hit) = geom::at(&path.geometry, *t)
         {
-            let offset = k.num("above", &mut sink).unwrap_or(0.)
-                - k.num("below", &mut sink).unwrap_or(0.);
+            let offset = k.num("offset", &mut sink).unwrap_or(0.);
             return sloped_group(
                 hit,
                 xf,

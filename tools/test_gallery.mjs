@@ -274,7 +274,7 @@ for (const traced of [false, true]) {
     ['each [] as @p {\n  style edge = options();\n}', /style\(@edge\)/, 2, 3],
     ['draw usepic("dot");', /registered/, 1, 1],
     ['draw circle([0,0],3) | opacity(1.00000001);', /between 0 and 1/, 1, 24],
-    ['draw line([0,0],[1,1]) | name("p");\ndraw on_path("p",0.5) | offset([0,0]) | text("A") | sloped();', /without the path tangent/, 2, 1],
+    ['draw line([0,0],[1,1]) | name("p");\ndraw on_path("p",0.5) | offset([0,0]) | text("A") | sloped();', /offset\(\[dx,dy\]\).*path tangent.*offset\(d\)/, 2, 1],
     ['count(range(520000));\ndraw circle([0,0],1);\ncount(range(520000))', /Limit/, 3, 7],
   ]) {
     const error = compile(src, undefined, traced);

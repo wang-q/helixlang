@@ -247,18 +247,18 @@ impl Graphic<'_> {
             "parabola" => {
                 let (from, to) = self.pair()?;
                 let apex = coord(&mut keys, "apex")?;
-                let at = number(&mut keys, "bendpos")?;
+                let at = number(&mut keys, "aspect")?;
                 let height = number(&mut keys, "height")?;
                 if apex.is_some() && (at.is_some() || height.is_some()) {
                     return Err(
-                        "`parabola` cannot combine `apex` with `bendpos` or `height`."
+                        "`parabola` cannot combine `apex` with `aspect` or `height`."
                             .into(),
                     );
                 }
                 let at = at.unwrap_or(if height.is_some() { 0.5 } else { 0. });
                 if !(0.0..=1.0).contains(&at) {
                     return Err(format!(
-                        "`parabola` `bendpos` must be in `0..=1`. Found {at}."
+                        "`parabola` `aspect` must be in `0..=1`. Found {at}."
                     ));
                 }
                 Stmt::Parabola {

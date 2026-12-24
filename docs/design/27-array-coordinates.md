@@ -110,7 +110,7 @@ draw group() | rotate(90) { draw circle(@p,1); }
 
 - `draw line("a","b");` 以形状名作端点，自动裁边。`"a" | offset([0,0])` 从 a 的中心取点，
   显式写法是 `anchor("a","center")`。位移为零，得到的仍是指定的位置。
-- `on_path("s",0.5) as @p;` 之后，`draw @p | text("A") | sloped() | above(5);` 使用切向和法向。
+- `on_path("s",0.5) as @p;` 之后，`draw @p | text("A") | sloped() | offset(5);` 使用切向和法向。
   `@p | offset([0,5])` 在当前坐标系中沿纵轴平移。结果只给位置，不能再用于 `sloped` 或 `along`。
   即使位移为零也按同一条规则处理。见[两种移动方向](../topics/coordinates.md#沿法向和沿纵轴移动)。
 - `advance`、`relative` 和 `turn` 读入的是位移。先用 `polar`、`offset` 等算好两个分量，

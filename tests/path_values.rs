@@ -73,8 +73,8 @@ fn pairs_arcs_and_sectors() {
             "draw bend([0,0],[90,8]) | angle([70,140]) | looseness([1.5,1.2]) | mindist(10);",
         ),
         (
-            "[0,0] | parabola([90,0]) | height(30) | bendpos(0.4)",
-            "draw parabola([0,0],[90,0]) | height(30) | bendpos(0.4);",
+            "[0,0] | parabola([90,0]) | height(30) | aspect(0.4)",
+            "draw parabola([0,0],[90,0]) | height(30) | aspect(0.4);",
         ),
         (
             "[0,0] | parabola([90,0]) | apex([30,40])",

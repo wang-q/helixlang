@@ -1110,16 +1110,16 @@ draw circle([255, 92],30) | text("q") | fill("neutral") | stroke("text_dim")
 条时贴的是它的东边，整段字挂在圆外），45° 那份起了名字，线从那个盒子起笔。右边的圆上，东边
 那支引脚的线是 `warm`、四个像素宽，北边那支仍是默认的灰细线：`pinedge` 只管写它的那一支。
 
-引脚那条细线还能写成波浪：`pinedge(options() | snake() | prelength(8))` 把直线换成正弦，周期 10pt、振幅
-2.5pt（PGF 的 `snake` 初值），`prelength` 是起头留直的非负像素数；超过引脚长度时整条保持直线
+引脚那条细线还能写成波浪：`pinedge(options() | snake(8))` 把直线换成正弦，周期 10pt、振幅
+2.5pt（PGF 的 `snake` 初值），`snake` 的参数是起头留直的非负像素数；超过引脚长度时整条保持直线
 （手册第 252 页写 `pre length=4pt`，约 8.44）。三条引脚各写一遍，尖仍落在边框那一头：
 
 ```hxs
 draw rect([0, 0],[210, 155]) | fill("bg");
 draw circle([60, 52],34) | text("my circle") | fill("neutral") | stroke("text_dim") | pindistance(42)
-    | pin(["north",text("Z") | pinedge(options() | snake() | arrow("<-") | prelength(8))])
-    | pin(["north_east",text("Y") | pinedge(options() | snake() | arrow("<-") | prelength(8))])
-    | pin(["east",text("X") | pinedge(options() | snake() | arrow("<-") | prelength(8))]);
+    | pin(["north",text("Z") | pinedge(options() | snake(8) | arrow("<-"))])
+    | pin(["north_east",text("Y") | pinedge(options() | snake(8) | arrow("<-"))])
+    | pin(["east",text("X") | pinedge(options() | snake(8) | arrow("<-"))]);
 ```
 
 <!-- fig snake-pin -->
@@ -1281,9 +1281,9 @@ draw text([66, 92],"没有底纸") | size(11);
 ```hxs
 draw rect([0, 0],[240, 130]) | fill("bg");
 draw line([20, 30],[220, 110]) | name("l") | stroke("text_dim");
-draw "l" | on_path(0.25) | text("1/4") | above(8);
-draw "l" | on_path(0.5) | text("1/2") | above(8);
-draw "l" | on_path(0.75) | text("3/4") | above(8);
+draw "l" | on_path(0.25) | text("1/4") | offset(8);
+draw "l" | on_path(0.5) | text("1/2") | offset(8);
+draw "l" | on_path(0.75) | text("3/4") | offset(8);
 ```
 
 <!-- fig on-path -->
@@ -1296,7 +1296,7 @@ draw "l" | on_path(0.75) | text("3/4") | above(8);
 </svg>
 <!-- /fig -->
 
-`above(8)` 是沿法线抬起的距离，所以三个字与直线的距离一样。
+`offset(8)` 是沿法线抬起的距离，所以三个字与直线的距离一样。
 
 ### 顺着路径斜过来
 
@@ -1306,9 +1306,9 @@ draw "l" | on_path(0.75) | text("3/4") | above(8);
 ```hxs
 draw rect([0, 0],[280, 170]) | fill("bg");
 draw curve([40, 30],[90, 150],[170, 150],[220, 30]) | name("c") | stroke("text_dim");
-draw "c" | on_path(0.3) | text("0.3") | above(10) | anchor("base") | sloped() | size(11);
-draw "c" | on_path(0.5) | text("sloped") | above(10) | anchor("base") | sloped();
-draw "c" | on_path(0.7) | text("0.7") | above(10) | anchor("base") | sloped() | size(11);
+draw "c" | on_path(0.3) | text("0.3") | offset(10) | anchor("base") | sloped() | size(11);
+draw "c" | on_path(0.5) | text("sloped") | offset(10) | anchor("base") | sloped();
+draw "c" | on_path(0.7) | text("0.7") | offset(10) | anchor("base") | sloped() | size(11);
 ```
 
 <!-- fig sloped -->
@@ -1331,9 +1331,9 @@ draw "c" | on_path(0.7) | text("0.7") | above(10) | anchor("base") | sloped() | 
 draw rect([0, 0],[440, 130]) | fill("bg");
 draw curve([20, 20],[70, 120],[150, 120],[200, 20]) | name("a") | stroke("text_dim");
 draw curve([240, 20],[290, 120],[370, 120],[420, 20]) | name("b") | stroke("text_dim");
-draw "a" | on_path(0.5) | text("Blue [River]{color=accent}") | sloped() | anchor("base") | above(5)
+draw "a" | on_path(0.5) | text("Blue [River]{color=accent}") | sloped() | anchor("base") | offset(5)
     | size(18);
-draw "b" | on_path(0.5) | text("Blue [River]{color=accent}") | along() | anchor("base") | above(5)
+draw "b" | on_path(0.5) | text("Blue [River]{color=accent}") | along() | anchor("base") | offset(5)
     | size(18);
 ```
 
@@ -1369,8 +1369,8 @@ draw "b" | on_path(0.5) | text("Blue [River]{color=accent}") | along() | anchor(
 draw rect([0, 0],[280, 170]) | fill("bg");
 draw line([240, 140],[60, 140]) | name("a") | stroke("text_dim");
 draw line([240, 60],[60, 60]) | name("b") | stroke("text_dim");
-draw "a" | on_path(0.5) | text("upsidedown") | above(10) | anchor("base") | sloped() | upsidedown();
-draw "b" | on_path(0.5) | text("默认") | above(10) | anchor("base") | sloped();
+draw "a" | on_path(0.5) | text("upsidedown") | offset(10) | anchor("base") | sloped() | upsidedown();
+draw "b" | on_path(0.5) | text("默认") | offset(10) | anchor("base") | sloped();
 ```
 
 <!-- fig sloped-back -->
@@ -1383,7 +1383,7 @@ draw "b" | on_path(0.5) | text("默认") | above(10) | anchor("base") | sloped()
 </svg>
 <!-- /fig -->
 
-`above` 也跟着那一下转：同写 `above(10)`，上一条落在线的下面，下一条落在上面。
+左法向随切向转动。同写 `offset(10)`，上一条落在线的下面，下一条落在上面。
 
 
 ## 斜线上的两行字
@@ -1397,7 +1397,7 @@ draw circle([36,36],20) | width(8) | stroke("accent") | name("a") | outersep("au
 draw circle([284,134],20) | width(8) | stroke("accent") | name("b") | outersep("auto");
 draw line("a","b") | name("p") | stroke("text_dim") | width(2);
 draw "p" | on_path(0.5) | text("n = [24]{color=warm}\nsamples") | size(15) | anchor("center")
-    | sloped() | above(26) | color("text");
+    | sloped() | offset(26) | color("text");
 ```
 
 <!-- fig sloped-block -->
@@ -1562,7 +1562,7 @@ draw line([268,56],[308,16],[348,56],[308,96]) | close() | name("rightwall") | f
     | stroke("accent");
 draw line([28,56],[308,56]) | startborder("leftwall") | endborder("rightwall") | arrow("end")
     | name("link") | stroke("text");
-draw @tick | at(on_path("link",0.1)) | sloped() | step(24) | stop(0.9) | above(10);
+draw @tick | at(on_path("link",0.1)) | sloped() | step(24) | stop(0.9) | offset(10);
 draw "link" | on_path(0) | circle(3) | fill("warm") | stroke("none");
 draw text([178,35],"180 px") | size(12);
 ```
