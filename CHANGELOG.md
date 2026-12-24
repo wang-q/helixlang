@@ -44,6 +44,9 @@ each @xs as @x {
   for label options. In Rust, replace `ast::Value::Pair` with
   `ast::Value::Coord(Coord::Abs(x,y))` and `ast::Value::Opts` with
   `ast::Value::Keys`.
+- Supply nonempty text or a bare identifier for `name=`, `through=` and
+  `clip=`. Quote names like `"123"` and `"#ff5500"`. Invalid declarations
+  now fail at the key or its value.
 - Chart inputs follow lexical scope. Use `data=@rows x="time"` for a table,
   or `x=@xs y=@ys` for separate columns. Bind an input to another name
   before shadowing it if the original table is still needed.

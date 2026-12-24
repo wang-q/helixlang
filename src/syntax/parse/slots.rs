@@ -131,12 +131,21 @@ pub(super) fn expression<'s>(
     .boxed()
 }
 
-fn key_name<'a>(drawing: &'a Drawing, start: usize) -> &'a str {
+pub(super) fn name_requirement(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "name" => "`name=` requires an identifier or nonempty text",
+        "through" => "`circle` key `through=` requires a name",
+        "clip" => "`clip=` requires a name",
+        _ => return None,
+    })
+}
+
+pub(super) fn key_name<'a>(drawing: &'a Drawing, start: usize) -> &'a str {
     let offset = drawing.original(start);
     let tokens = &drawing.tokens;
     let i = tokens.partition_point(|t| t.start < offset);
     // Keys in `anchors={...}` are author-defined names, including names
-    // that are numeric options elsewhere (such as `r`).
+    // that are options elsewhere (such as `r` and `name`).
     if let Some(open) = tokens.get(i).and_then(|t| t.parent)
         && open >= 2
         && tokens[open - 2].word == "anchors"
@@ -174,6 +183,15 @@ pub(super) fn key_value(
     start: usize,
 ) -> Result<ast::Value, String> {
     let key = key_name(drawing, start);
+    // Interpret names before the generic conversions of hex strings and flags.
+    if let Some(message) = name_requirement(key) {
+        return match value {
+            Value::Text(name) if !name.is_empty() => {
+                Ok(ast::Value::Ident(name.to_string()))
+            }
+            _ => Err(message.into()),
+        };
+    }
     if numeric_key(key) && value.as_f64().is_none() {
         return Err(format!(
             "`{key}=` requires a number, got {}",

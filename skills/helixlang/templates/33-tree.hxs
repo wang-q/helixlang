@@ -1,4 +1,4 @@
-// 出处：docs/HELIXLANG.md:1868（规范里的例子）
+// 出处：docs/HELIXLANG.md:1873（规范里的例子）
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
 style branch = stroke=accent width=1.4 cap=round;
 tree [40,150] "(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,

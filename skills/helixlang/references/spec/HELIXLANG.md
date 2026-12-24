@@ -134,8 +134,8 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 | `ellipse` | `ellipse <中心> size=[宽,高] [anchor=<方位>] 键…;` / `ellipse fit <坐标>… [pad=<数>] 键…;` | 内接于一个盒子的椭圆；`size=`、字撑开、`fit` 三种，与 `rect` 同一个盒子；`name=` 给十五个锚点，落点在曲线上；没有两个角的写法 |
 | `chart` | `chart <角> <角> 键…;` | 两角定坐标框，横纵轴各自可选线性或对数，系列与刻度见 §2.13。 |
 | `grid` | `grid <角> <角> step=<数或 [dx,dy]> [phase=<origin \| corner>] 键…;` | 网格：两角定框、一个步长（一项写 0 则那一向不画）；两个方向可用 `step=[40,60]` 分别给值；相位默认挂在**语句自己的原点**上（与 TikZ 一样，框角不齐就没有边线），`phase=corner` 改挂两角的最小值；一行一条 `line`，不发新 IR |
-| `circle` | `circle <圆心> r=<数> [name=<标识>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r` 与 `through` 都要求正半径（或正距离），也可以围出；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
-| `meet` | `meet "<名字>" "<名字>" …;`（`[take=<方向>] name=<标识>`） | 两个有名字的可求交对象的交点：两个圆、圆与直段组成的路径、两条由直段或三次段组成的路径；`take=` 按方向挑一个，只有一个交点时可以不写 |
+| `circle` | `circle <圆心> r=<数> [name=<名字>] 键…;` / `circle <圆心> through=<名字> …` / `circle fit <坐标>… [pad=<数>] 键…;` | `r` 与 `through` 都要求正半径（或正距离），也可以围出；`name` 给十五个锚点，`east` 落在圆上；`split` 把圆分成两半，下半段写 `lower=` / `lowermath=`（§2.5「拆开的圆」） |
+| `meet` | `meet "<名字>" "<名字>" …;`（`[take=<方向>] name=<名字>`） | 两个有名字的可求交对象的交点：两个圆、圆与直段组成的路径、两条由直段或三次段组成的路径；`take=` 按方向挑一个，只有一个交点时可以不写 |
 | `text` | `text <位置> <字符串或数> 键…;` | 正文；`anchor=` 说这个点指的是字盒的哪个方位（默认 `base_west`：基线的左端）；`rotate=` 把它在原地转过来。位置可以写 `on_path("路径名",t)`，见 `sloped` / `along` / `above`。墨只有 `color=` 与垫底的 `bg=`，笔、面、尖那些键写了报错（§2.5「一行字收哪几个键」） |
 | `math` | `math <位置> <公式字符串或数> [inline \| display] 键…;` | 公式。按 §2.9.2 读出字符串后交给公式引擎排版。与 `text` 共用字号、颜色、方位与旋转；`sloped` / `along` / `above` / `below` / `face` / `mono` 只给 `text`，见 §2.5「一行字收哪几个键」 |
 | `pic` | `pic 名字 { … }` | 在文件开头定义图块 |
@@ -143,9 +143,9 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 | `project` | `project [mode=ortho] [view=[0,0,0]] 键…;` | 点、折线、面与标签的三维投影 |
 | `boolean` | `boolean 运算 名字甲 名字乙 键…;` | 两个闭合区域生成一条复合路径 |
 | `row` | `row <左端> 键… { "文本" ; math "LaTeX" ; … }` | 每行横排若干段，正文与公式混着来；各段继承整行的字号与颜色，`gap=` 定段间距，段宽量出来接着排（§2.5「一行里排几段」）。笔、面、尖那些键同样落不到它上面 |
-| `point` | `point <位置> name=<标识> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"has nowhere to apply"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
+| `point` | `point <位置> name=<名字> [dot] 键…;` | 不可见坐标；`dot` 额外画一个点，默认 `fill=text`。点的墨只认 `fill=` / `stroke=` / `opacity=`；`arrow=none` 可取消继承的箭头，不画尖。`width=` / `dash=` / `pattern=` 一类报"has nowhere to apply"；不写 `dot` 就没有那颗点，这三个墨键写了不是 `none` 的也报一句（`color=` 是字的墨，点没有字，见 §2.5「一行字收哪几个键」） |
 | `tree` | `tree <位置> "Newick" depth=<数> 键…;` | 一棵树；`tidy` 以根中心定位，其他模式下 `<位置>` 的横坐标是根的横坐标，纵坐标是首尾叶子的中点；`size=` 控制叶名字号，`support=` 控制内部节点标注字号 |
-| `group` | `group [depth=<数>] [opacity=<数>] [floating] [style=<标识>] [at=<坐标>] [rotate=<度> 或 sloped [upsidedown] [above=<数> 或 below=<数>] [step=<长度> [stop=<比例>]]] [scale=<绝对值至少 0.000001 的数>] [clip=<名字>] [name=<标识>] { … }` | 作用域 + 变换；嵌套组组合后的变换及变换后的坐标都必须是有限数；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
+| `group` | `group [depth=<数>] [opacity=<数>] [floating] [style=<标识>] [at=<坐标>] [rotate=<度> 或 sloped [upsidedown] [above=<数> 或 below=<数>] [step=<长度> [stop=<比例>]]] [scale=<绝对值至少 0.000001 的数>] [clip=<名字>] [name=<名字>] { … }` | 作用域 + 变换；嵌套组组合后的变换及变换后的坐标都必须是有限数；`clip=` 把组里的东西裁在那个名字围出的面里；`name=` 把这一组围出的盒子做成一个形状（§2.4） |
 | `svg` | `svg <文本表达式> 键…;` | 一条 SVG 路径的 `d` 数据，纵坐标向下，样式与命名同 `paths`（§4.3） |
 | `paths` | `paths [merge] 键… { <形状>; <形状>; … }` | 一条路径装几段子路径：括号里每句画一段，整条路径只填一次、描一次；里面可写形状的几何键（如 `ellipse size=`、`rect corner=`），颜色、填充、描边等样式写在 `paths` 上 |
 | `style` | `style <标识> = 键…;` | 命名样式 |
@@ -750,8 +750,8 @@ circle anchor("p","center") | beside("below",60) r=18 name=q;
 | `outersep` | 非负数或 `auto`（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale=` 缩；`auto` 取描边线宽的一半，无描边时为零 | `0` |
 | `mono` | 裸标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 数字格式包括 `p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（`text` 与 `math` 的数值标签，与 `decimals` / `fixed` 互斥。图表刻度另见 §2.13） | 无 |
-| `name` | 标识：`point` 给点取名；`tree` 给节点名加前缀（§2.6）；`paths` 给裁切区域取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `on_path("名字",t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `anchor("名字","方位")`（§2.4）。名字属于具体语句，不能写进 `style=` | 无 |
-| `clip` | 标识（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
+| `name` | 名字（§2.4）。`point` 给点取名；`tree` 给节点名加前缀（§2.6）；`paths` 给裁切区域取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `on_path("名字",t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `anchor("名字","方位")`（§2.4）。名字属于具体语句，不能写进 `style=` | 无 |
+| `clip` | 名字（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner=` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 裸标志（`text`、`group`、`usepic`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate=` 互斥 | 不写即不转 |
 | `along` | 裸标志（仅 `text`）：在 `on_path("路径名",t)` 处按字宽逐字取切向，只收单行。与 `sloped`、`upsidedown`、`rotate=`、`bg=` 互斥 | 不写即整行排 |
 | `upsidedown` | 裸标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
@@ -1169,6 +1169,11 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 见[坐标平面示例](https://github.com/wang-q/helixlang/blob/main/docs/topics/projection.md#在坐标平面上画路径)。
 
 ### 2.4 作用域与命名
+
+`name=`、`through=`、`clip=` 接受非空文本。标识符可以省略引号，`name=a` 与 `name="a"` 等价。
+`"节点 1" as @id;` 之后可写 `name=@id`，后文用 `@id` 或 `"节点 1"` 引用。
+`name="123"` 和 `name="#ff5500"` 分别保留数字和井号开头的文字。省去引号得到数或颜色，在声明处报错。
+布尔值、空文本和缺少值的 `name` 也报错。`anchors={name=[1,2]}` 中的 `name` 是锚点名，右侧给出坐标。
 
 `group opacity=0.5 { … }` 先合成组内图元，再对整体应用一次不透明度。取值为 0 到 1，允许嵌套。
 SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画布。测量范围与不透明度无关。
@@ -1736,7 +1741,7 @@ circle [300, 80] r=40 text="q" labelmath={position="north_west" text="a,b" name=
 | --- | --- | --- |
 | `color=` | 颜色，也可直接写调色板名 | 标注的字色。例如 `label={text="A" color=#ff0000}` |
 | `anchor=` | 十五个方位词（与 `anchor=` 同一张表） | 换掉"背对形状"那一边。手册的 `label={[below]180:…}` 是 `anchor=north`：字盒的顶贴在边框点上 |
-| `name=` | 标识 | 这段字的盒子进形状表，后面的语句能从 `anchor("名字","方位")` 起笔 |
+| `name=` | 名字（§2.4） | 这段字的盒子进形状表，后面的语句能从 `anchor("名字","方位")` 起笔 |
 | `pindistance=` | 数（仅 `pin`） | 这一支引脚自己的长度，换掉语句上的那个；负数把字端移进形状 |
 | `pinedge=` | 一组线条样式键（仅 `pin`，如 `stroke=… width=… dash=… arrow="…"`），以及 `shorten=…`、`snake`、`prelength=…` | 线条样式沿用普通路径的读法；`shorten=` 从靠形状的那一头沿线移起点，不限于引脚长度；`snake` 把线换成正弦波浪（TikZ 的 `decoration=snake`），`prelength=` 是非负的起头留直像素数 |
 | `draw` | 裸标志 | 给这段字画一圈框，TikZ 的 node `draw` |

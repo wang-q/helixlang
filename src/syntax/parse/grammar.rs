@@ -289,35 +289,7 @@ fn grammar<'src>(
         })
         .padded_by(space)
         .boxed();
-    let value = recursive(|value| {
-        let nested_key = dotted_ident
-            .clone()
-            .map_with(
-                |name,
-                 extra: &mut chumsky::input::MapExtra<
-                    '_,
-                    '_,
-                    &'src str,
-                    ParseError<'src>,
-                >| { (name, extra.span().start) },
-            )
-            .then(
-                just('=')
-                    .padded_by(space)
-                    .ignore_then(value.clone())
-                    .or_not(),
-            )
-            .map_with(|((name, start), value), extra| {
-                let (line, col) = extra.state().position(start);
-                Key {
-                    name,
-                    value,
-                    line,
-                    col,
-                }
-            })
-            .padded_by(space)
-            .boxed();
+    let named_key = recursive(|nested_key| {
         let nested_color_key = color.map_with(
             |value,
              extra: &mut chumsky::input::MapExtra<
@@ -347,36 +319,41 @@ fn grammar<'src>(
             )
             .map(Value::Keys)
             .boxed();
-        choice((
+        let value = choice((
             grouped,
             color,
             computed.clone(),
             dotted_ident.clone().map(Value::Ident),
-        ))
-        .boxed()
+        ));
+        // Once an equals sign is present, retain any error from its value.
+        let equals = just('=').padded_by(space);
+        dotted_ident
+            .clone()
+            .then(
+                equals
+                    .ignore_then(value)
+                    .map(Some)
+                    .or(equals.not().to(None)),
+            )
+            .build_with(check, move |(name, value), extra| {
+                let span = extra.span();
+                // Bare flags, literal colors and key groups bypass key_value.
+                if !matches!(value, Some(Value::Ident(_)))
+                    && let Some(message) = slots::name_requirement(&name)
+                    && slots::key_name(drawing, span.start) != "anchors"
+                {
+                    return Err(Rich::custom(span, message));
+                }
+                let (line, col) = extra.state().position(span.start);
+                Ok(Key {
+                    name,
+                    value,
+                    line,
+                    col,
+                })
+            })
     })
     .boxed();
-    let named_key = dotted_ident
-        .clone()
-        .map_with(
-            |name,
-             extra: &mut chumsky::input::MapExtra<
-                '_,
-                '_,
-                &'src str,
-                ParseError<'src>,
-            >| { (name, extra.span().start) },
-        )
-        .then(just('=').padded_by(space).ignore_then(value).or_not())
-        .map_with(|((name, start), value), extra| {
-            let (line, col) = extra.state().position(start);
-            Key {
-                name,
-                value,
-                line,
-                col,
-            }
-        });
     let color_key = color.map_with(|value, extra| {
         let byte = extra.span().start;
         let (line, col) = extra.state().position(byte);
@@ -589,38 +566,22 @@ fn grammar<'src>(
                         _ => None,
                     }
                 });
-                let has_radius_key = keys.iter().any(|key| key.name == "r");
-                let has_through_key = keys.iter().any(|key| key.name == "through");
                 let has_invalid_radius = keys.iter().any(|key| {
                     key.name == "r" && !matches!(&key.value, Some(Value::Num(_)))
-                });
-                let has_invalid_through = keys.iter().any(|key| {
-                    key.name == "through"
-                        && !matches!(&key.value, Some(Value::Ident(_)))
                 });
                 let has_words = keys
                     .iter()
                     .any(|key| matches!(key.name.as_str(), "text" | "math"));
-                if has_invalid_radius || (has_radius_key && r.is_none()) {
+                if has_invalid_radius {
                     return Err(Rich::custom(
                         extra.span(),
                         "`circle` key `r=` requires a number.",
                     ));
                 }
-                if has_invalid_through || (has_through_key && through.is_none()) {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`circle` key `through=` requires a name.",
-                    ));
-                }
                 if !fit && r.is_none() && through.is_none() && !has_words {
                     return Err(Rich::custom(
                         extra.span(),
-                        if has_radius_key || has_through_key {
-                            "`circle` requires a numeric `r=` or a named `through=` value."
-                        } else {
-                            "`circle` requires `r=`, `through=`, `fit`, or a `text=` / `math=` key."
-                        },
+                        "`circle` requires `r=`, `through=`, `fit`, or a `text=` / `math=` key.",
                     ));
                 }
                 if r.is_some() && through.is_some() {
@@ -1221,12 +1182,6 @@ fn grammar<'src>(
                 for key in &keys {
                     match (key.name.as_str(), &key.value) {
                         ("name", Some(Value::Ident(value))) => name = Some(value.clone()),
-                        ("name", _) => {
-                            return Err(Rich::custom(
-                                extra.span(),
-                                format!("`name=` must be a name (line {}).", key.line),
-                            ));
-                        }
                         ("take", Some(Value::Ident(word))) => {
                             let Some(direction) = crate::ast::dir_of(word) else {
                                 return Err(Rich::custom(
