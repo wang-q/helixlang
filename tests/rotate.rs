@@ -1,4 +1,4 @@
-//! `rotate=`：一个形状自己转（TikZ 的 node 变换，`pgfmanual-en-tikz-shapes.tex:1776-1806`）。
+//! Rotate a shape with `rotate` (`pgfmanual-en-tikz-shapes.tex:1776-1806`).
 //!
 //! TikZ 的 node 能带变换，`\node[rotate=10] {…}` 把边与字一起转过去；手册 142 页那张
 //! 综合图里三个形状各转了一个角，字也跟着斜。这里是形状语句上的一个键，转的是形状
@@ -160,8 +160,7 @@ fn a_group_turn_composes_with_the_shapes_own() {
     );
 }
 
-/// 转轴是写下的那个点：`anchor=west` 的盒子从那个点往右长，转过去仍钉在那点上，
-/// 它的东边则跟着转到 30° 上。
+/// With `anchor("west")` the west anchor is fixed, and the east anchor turns through 30°.
 #[test]
 fn the_written_point_is_the_pivot() {
     let fig = ok(
@@ -182,7 +181,7 @@ fn the_written_point_is_the_pivot() {
     );
 }
 
-/// 两个角的盒子绕中心转：与写 `size=` 的那个盒子画出来一模一样。
+/// Two opposite corners use the same center of rotation as a centered `size`.
 #[test]
 fn two_corners_turn_about_their_middle() {
     let sized = ok("draw rect([100, 100]) | size([120, 60]) | rotate(20);");
@@ -267,7 +266,7 @@ fn the_bounds_follow_the_turn() {
     assert!((h - 85.853).abs() < 1e-1, "高：{h}");
 }
 
-/// 转角可以写在 `style=` 里，与写在语句上是一个结果。
+/// A style can supply `rotate` with the same effect as a local setting.
 #[test]
 fn a_style_can_carry_the_turn() {
     let inline = ok("draw rect([0, 0]) | size([120, 60]) | rotate(20) | text(\"A\");");
@@ -277,7 +276,7 @@ fn a_style_can_carry_the_turn() {
     assert_eq!(svg::to_svg(&inline), svg::to_svg(&styled));
 }
 
-/// 错的不是数：`rotate=` 收一个数，列表与文字的报错各说各的。
+/// `rotate` needs a number. Check separate diagnostics for an array and a string.
 #[test]
 fn only_one_number_turns() {
     let message = err("draw rect([0, 0]) | size([100, 50]) | rotate([10, 20]);");

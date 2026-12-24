@@ -1,11 +1,11 @@
-//! `group name=…`：把一组图元围成一个有方位的形状（`docs/DESIGN.md`）。
+//! `group() | name("g")` registers the bounding box as a shape with anchors.
 //!
 //! 组自己不画墨，名字只出现在形状表里：盒子由组里图元的并集算，九个方位与角度
 //! 按 `Shape` 的规则答。照 TikZ 的 `local bounding box`，盒子是纸面上的轴对齐
 //! 矩形（`pgfmoduleshapes.code.tex:1147`），所以转过的组里 `north` 仍是纸上的上。
 //!
-//! 守在这道门上的几条：盒子的八个边与中点、转过与缩过之后盒子跟着走、内层组
-//! 的图元一起算进去、名字重了要说、空组要说、`rect fit` 与箭头都能从盒子上取。
+//! Test anchors after scaling and rotation, nested groups, name collisions,
+//! empty groups, fitted rectangles and arrows ending at group borders.
 
 use helixlang::{Item, P, Place, Shape, compile};
 
@@ -152,8 +152,7 @@ fn a_turned_group_is_measured_on_the_page() {
     );
 }
 
-/// `scale=2` 把盒子一起放大，`at=` 把盒子整体挪走。半个线宽不跟着放大：
-/// 描边不在那层变换里。
+/// `scale(2)` doubles the box and `at` moves it. The stroke width stays fixed.
 #[test]
 fn a_scaled_group_scales_its_box() {
     let fig = ok("draw group() | name('panel') | at([50, 50]) | scale(2) {
@@ -275,7 +274,7 @@ fn a_group_of_marks_that_draw_nothing_has_no_box() {
     assert!(msg.contains("Nothing in the group has an extent"), "{msg}");
 }
 
-/// `name=` 要一个标识，不是数。
+/// `name` needs nonempty text.
 #[test]
 fn name_wants_a_word() {
     let msg =

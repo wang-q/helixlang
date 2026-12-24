@@ -176,7 +176,7 @@ fn a_misspelt_name_says_which_name_it_could_not_read() {
 /// The manual's own row (page 178, the `\normalsize` one): an equals sign and
 /// an `\implies` set as maths, then a doubled line whose head continues the
 /// picture. 0.45ex is the equal sign's distance; at this size `ex` is 11.40
-/// pixels, so `centers=5.13`.
+/// pixels, so `centers(5.13)`.
 #[test]
 fn the_manual_row_of_the_equal_sign() {
     let doc = " draw math([20, 40],\"=\\implies\") | size(21) | color('text');

@@ -133,7 +133,7 @@ fn every_preview_matches_its_compiled_canvas() {
 
 /// The first one is the entry point of the documentation, so it has to keep
 /// using what the text tells a reader to look at: a grid whose step is half the
-/// radius, one circle, one solid wedge, tick labels wearing `bg=`, and formulas
+/// radius, one circle, one solid wedge, tick labels wearing `bg()`, and formulas
 /// in the colour of the line each one names.
 #[test]
 fn the_first_tutorial_teaches_what_it_says() {
@@ -191,9 +191,9 @@ fn the_first_tutorial_teaches_what_it_says() {
     assert_eq!(circles, 1);
     assert_eq!(wedges, 1, "角度扇形是这张图的重点");
 
-    // 刻度数字的 `bg=` 是一块轴对齐的底色，只挡得住画在它之前的图元。源码里
-    // `\draw (0,0) circle` 排在两个 `\foreach` 前面，白底才压得住圆周；次序反过来，
-    // 弧线就从 `1` 中间穿过去（这正是这张图改过的那处）。守的是次序，不是像素。
+    // An axis-aligned `bg()` patch only covers earlier items. In the tutorial
+    // the circle precedes the two `\foreach` loops so the arc cannot cross the
+    // digit 1. Check drawing order directly.
     assert!(
         circle_at < first_tick_at,
         "圆要画在刻度之前：先圆后刻度，白底才盖得住圆周（circle {circle_at:?}，\
@@ -584,8 +584,7 @@ fn the_second_euclid_tutorial_places_the_length() {
     let mut texts = Vec::new();
     for item in &figure.items {
         match item {
-            // 四个圆里只有两个画得出来：另两个是 `stroke=none` 的作图圆，
-            // 它们只用来算 D，不进这一笔。
+            // Two of the four circles use `stroke("none")` and serve only to locate D.
             Item::Circle { r, style, .. } => {
                 if style.fill.is_some() {
                     dots += 1;
@@ -704,7 +703,7 @@ fn point(figure: &helixlang::Figure, name: &str) -> P {
 /// 端子圆 r=25.5、两个分叉圆关于中线对称、三条绕行线各两个折角、十三个箭头。
 ///
 /// Check serif italic and monospaced labels, a vertical two-stop
-/// gradient such as `fill=["text","miss"]` and rounded rectangles.
+/// gradient such as `fill(["text","miss"])` and rounded rectangles.
 #[test]
 fn the_graph_tutorial_draws_the_pascal_syntax() {
     let source = include_str!("../docs/tutorials/04-diagrams-as-simple-graphs.hxs");

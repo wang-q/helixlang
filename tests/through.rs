@@ -68,7 +68,7 @@ fn a_missing_point_does_not_supply_a_placeholder_center_or_radius() {
     assert_eq!((errors[0].col, errors[1].col), (1, 22));
 }
 
-/// 3-4-5: the circle around A through B has radius 5, and no `r=5` was written.
+/// 3-4-5: the circle around A through B has radius 5, and no `r(5)` was written.
 #[test]
 fn the_radius_is_the_distance_to_the_other_point() {
     let fig = ok(
@@ -125,7 +125,7 @@ fn through_a_shape_means_through_its_centre() {
     );
 }
 
-/// A named group is a shape too: `through=` measures to its page-box centre.
+/// A named group is a shape too: `through` measures to its page-box centre.
 #[test]
 fn through_a_named_group_means_its_box_centre() {
     let fig = ok(
@@ -140,7 +140,7 @@ fn through_a_named_group_means_its_box_centre() {
 
 /// The radius is measured to where the point **is**, not to where the group's
 /// transform would put it: a name is a place on the page. So a circle inside a
-/// scaled group still goes through `b` where `b` was drawn — while `r=` written
+/// scaled group still goes through `b` where `b` was drawn — while `r` written
 /// in that group is a length of the group, and does scale.
 #[test]
 fn the_circle_goes_through_the_drawn_point() {

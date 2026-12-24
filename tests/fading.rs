@@ -108,7 +108,7 @@ fn none_turns_the_ramp_off() {
     );
 }
 
-/// 角度照写下来，与 `rotate=` 一样逆时针量。
+/// The angle increases counterclockwise, as it does for `rotate`.
 #[test]
 fn the_angle_is_a_number_of_degrees() {
     let (side, angle) = straight(
@@ -116,7 +116,7 @@ fn the_angle_is_a_number_of_degrees() {
     );
     assert_eq!(side, Side::South);
     assert!(close(angle, 45.0), "{angle}");
-    // 写在 `fading=` 前面也一样：两个键各说一件事。
+    // The angle can be set before `fading`.
     let (side, angle) = straight(
         "draw rect([0, 0],[40, 40]) | fill('text') | fadingangle(-30) | fading('east');",
     );
@@ -303,7 +303,7 @@ fn two_faded_items_do_not_share_a_mask() {
     );
 }
 
-/// 淡出是样式的一部分，写进 `style=` 也跟着走。
+/// A named `style` can supply the fade.
 #[test]
 fn a_style_carries_the_ramp() {
     let fig = ok(

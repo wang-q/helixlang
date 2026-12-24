@@ -4,7 +4,7 @@
 //! The phase gets the most attention here, because it is the one thing a reader
 //! notices without being told: PGF pins every lattice to the statement's origin,
 //! so a box whose corner is not a multiple of the step has no line along that
-//! edge (`pgfcorepathconstruct.code.tex:1150-1156`). `phase=corner` is this
+//! edge (`pgfcorepathconstruct.code.tex:1150-1156`). `phase("corner")` is this
 //! dialect's other reading, for a data box.
 
 use helixlang::{Figure, Item, compile};
@@ -69,7 +69,7 @@ fn a_grid_is_phased_on_the_origin() {
     assert_eq!(*ys.last().expect("ten"), 400.0);
 }
 
-/// `phase=corner` 从两角的最小值起，下边与左边各压着一条线。
+/// `phase("corner")` starts at the lower coordinate on each axis.
 #[test]
 fn corner_phase_pins_the_near_corner() {
     let fig = ok("draw grid([70, 40],[510, 420],40) | phase('corner');");
@@ -196,8 +196,8 @@ fn a_grid_refuses_a_phase_it_does_not_know() {
     assert!(message.contains("requires one word"), "{message}");
 }
 
-/// A grid has no face or single path name, so face styles and `name=` must fail
-/// both directly and when they arrive through `style=`.
+/// A grid has no face or single path name, so face styles and `name` must fail
+/// both directly and when they arrive through `style`.
 #[test]
 fn a_grid_has_no_face_and_no_name() {
     assert!(

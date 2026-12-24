@@ -5,9 +5,8 @@
 //! （`bend` 取旧的当前点，`bend pos` 取 0）。顶点两边各是一段二次弧，就是
 //! 抛物线的两半，写成它升阶的三次形式交给渲染器。
 //!
-//! 守在这道门上的几条：顶点是写的那个点、两半在顶点接得上且切线都水平、
-//! 曲线真的过抛物线上的点、`height=` 与 `bendpos=1` 是同一件事的两种写法、
-//! 组的转向带着顶点一起转、三种写错的方式各自说出来。
+//! Test the specified apex, the common horizontal tangent, points on each half,
+//! the interaction between `height` and `bendpos`, rotation and invalid arguments.
 
 use helixlang::{Item, P, Seg, compile};
 
@@ -88,7 +87,7 @@ fn the_curve_is_a_parabola_not_a_guess() {
     assert!(close(mid, 50.0, 12.5), "曲线的中点该在抛物线上：{mid:?}");
 }
 
-/// `height=` 把顶点抬到弦中点的正上方，两半在顶点接上，两边的切线都水平。
+/// `height` raises the apex above the chord midpoint. Both tangents are horizontal there.
 #[test]
 fn a_height_lifts_the_bend_over_the_middle() {
     let fig = ok("draw parabola([0, 0],[100, 0]) | height(60) | stroke('text');");
@@ -116,7 +115,7 @@ fn a_height_lifts_the_bend_over_the_middle() {
     assert!(close(end, 100.0, 0.0), "后半段落回终点：{end:?}");
 }
 
-/// 顶点写成点：`apex=` 就是那一点，不管弦在哪里。
+/// `apex` sets the point directly, independently of the chord.
 #[test]
 fn an_apex_point_is_the_bend() {
     let fig = ok("draw parabola([0, 0],[100, 0]) | apex([30, 80]) | stroke('text');");
@@ -127,7 +126,7 @@ fn an_apex_point_is_the_bend() {
     assert!(close(bend, 30.0, 80.0), "顶点是写的那个点：{bend:?}");
 }
 
-/// `bendpos=1 height=60` 与把顶点写成终点正上方 60 是同一件事。
+/// `bendpos(1) | height(60)` puts the apex 60 units above the endpoint.
 #[test]
 fn a_bend_pos_and_an_apex_say_the_same_thing() {
     let placed =
@@ -150,7 +149,7 @@ fn bend_pos_accepts_zero() {
     assert_eq!(a, b, "起点允许作为显式弯曲位置");
 }
 
-/// `height=` 的默认落点是弦中点，`bendpos=` 能把它挪到别处。
+/// `bendpos` moves the reference point for `height` away from its default midpoint.
 #[test]
 fn a_height_without_a_place_lands_at_the_middle() {
     let mid = ok("draw parabola([0, 0],[100, 0]) | height(40) | stroke('text');");
@@ -173,7 +172,7 @@ fn a_height_without_a_place_lands_at_the_middle() {
     );
 }
 
-/// 组转过 90°，`height=` 跟着转：顶点落在弦的左侧而不是上方。
+/// A 90° group rotation takes the offset from `height` to the left of the chord.
 #[test]
 fn a_turned_group_turns_the_height() {
     let fig = ok(
@@ -211,7 +210,7 @@ fn a_named_parabola_can_be_walked() {
     assert_eq!(style.arrow, helixlang::Arrow::End, "抛物线有两个端点");
 }
 
-/// `apex=` 与 `bendpos=` / `height=` 说的是同一个顶点，写两种就说不清。
+/// `apex` conflicts with `bendpos` and `height` because both specify the same vertex.
 #[test]
 fn two_ways_to_place_the_bend_are_one_too_many() {
     let message = err("draw parabola([0, 0],[100, 0]) | apex([50, 60]) | height(60);");
@@ -238,7 +237,7 @@ fn a_parabola_needs_two_points() {
     );
 }
 
-/// `apex=` 后面要一个点，不是一个数。
+/// `apex` takes a point.
 #[test]
 fn an_apex_takes_a_point() {
     let message = err("draw parabola([0, 0],[100, 0]) | apex(60);");

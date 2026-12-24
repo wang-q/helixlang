@@ -240,7 +240,7 @@ fn only_a_line_has_turns() {
     );
 }
 
-/// `wave=` 沿两点连的直弦撒，拐过弯的那一段不是直的。
+/// `wave` requires a straight chord. An orthogonal step bends along the way.
 #[test]
 fn a_wave_and_a_turn_are_one_too_many() {
     let message = err("draw line([0, 0],hv([100, 60])) | wave([6, 20]);");
@@ -248,7 +248,7 @@ fn a_wave_and_a_turn_are_one_too_many() {
     assert!(message.contains("hv"), "{message}");
 }
 
-/// `corner=` 一个数对一个写下的顶点，拐点不在坐标里，数不进去。
+/// `corner` indexes written vertices. The elbow of an orthogonal step is implicit.
 #[test]
 fn a_corner_and_a_turn_are_one_too_many() {
     let message = err("draw line([0, 0],hv([100, 60])) | corner(12);");

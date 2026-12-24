@@ -1,4 +1,4 @@
-//! `label=` 与 `pin=`：TikZ 把标注挂回形状的那两个键。
+//! `label` and `pin` attach annotations to shapes.
 //!
 //! 与 `edge` 一样，这是**写法糖**：编译期展开成形状之后的一条 `text` / `math`
 //! （`pin` 再加一条细线），IR 不变，所以「画与标注分开」仍然成立——只是写的人
@@ -200,7 +200,7 @@ fn a_rotated_shape_keeps_its_labels_upright_and_absolute_uses_the_page() {
     );
 }
 
-/// `labeldistance=` 在框与字之间再插一段；负数是往里挪。
+/// `labeldistance` adds a gap between border and label. A negative value moves it inward.
 #[test]
 fn label_distance_is_added_between_the_two() {
     let near = ok("draw circle([0, 0],20) | label(['east',\"x\"]) | stroke('none');");
@@ -215,7 +215,7 @@ fn label_distance_is_added_between_the_two() {
     assert_eq!(texts(&inside)[0].0.x, 8.0);
 }
 
-/// `pin=` 多一条细线：从边框出发，到字的那一边为止；默认是 3ex，字号 12 时 19.5。
+/// `pin` adds a leader from the border to the text, normally 3ex (19.5 at size 12).
 #[test]
 fn a_pin_draws_the_hairline_from_the_border() {
     let fig = ok("draw circle([0, 0],20) | pin(['east',\"X\"]) | stroke('none');");
@@ -229,7 +229,7 @@ fn a_pin_draws_the_hairline_from_the_border() {
     assert_eq!(pos.x, 20.0 + gap, "字贴在线的那一头");
 }
 
-/// `pindistance=` 换线的长度，与 `labeldistance=` 互不干扰。
+/// `pindistance` changes the leader length independently of `labeldistance`.
 #[test]
 fn pin_distance_is_the_length_of_the_hairline() {
     let fig = ok(
@@ -260,7 +260,7 @@ fn marks_keep_the_order_they_were_written() {
     assert_eq!(order, ["one", "two", "three"]);
 }
 
-/// `labelmath=` 排的是公式，用 inline：标注要跟旁边的字一样高。
+/// `labelmath` uses inline math to match the surrounding words.
 #[test]
 fn a_math_label_is_set_inline() {
     let fig =
@@ -286,7 +286,7 @@ fn a_math_label_is_set_inline() {
     );
 }
 
-/// `mathpin=` 是带线的公式标注。
+/// `pinmath` draws a leader and a formula.
 #[test]
 fn a_math_pin_has_both_the_line_and_the_formula() {
     let fig = ok("draw circle([0, 0],20) | pinmath([60,\"q\"]) | stroke('none');");
@@ -294,7 +294,7 @@ fn a_math_pin_has_both_the_line_and_the_formula() {
     assert!(matches!(fig.items[2], Item::Math { .. }));
 }
 
-/// `label=["center","x"]` places text on top of its node.
+/// `label(["center","x"])` places text on top of its node.
 #[test]
 fn center_writes_on_top_of_the_node() {
     let fig = ok(
@@ -318,7 +318,7 @@ fn a_center_pin_has_no_edge_to_draw() {
     assert_eq!(*pos, P::new(0.0, half(12.0)));
 }
 
-/// 形状的字与它挂的标注同一副脸：`font=` `cut=` `color=` 一起过去。
+/// A shape and its labels share `font`, `cut` and `color`.
 #[test]
 fn marks_take_the_shape_own_type() {
     let fig = ok(
@@ -409,7 +409,7 @@ fn a_mark_is_one_line() {
     assert!(msg.contains("is a single line"), "{msg}");
 }
 
-/// 一张真图：手册里那个「一个圆挂八个标注」，写成八条 `label=`。
+/// The manual's eight annotations on one circle use eight `label` calls.
 #[test]
 fn a_circle_can_carry_eight_marks() {
     let fig = ok(

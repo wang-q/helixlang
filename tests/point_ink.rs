@@ -1,17 +1,13 @@
 //! 一个点只有一颗点的墨色：`point` 收哪几个键、`dot` 要什么
 //! （`docs/HELIXLANG.md` §2.2 的 `point`，`DESIGN.md` 的「默认墨」）。
 //!
-//! 带 `dot` 的 `point` 画的是一个填了一色的圆，所以只有 `fill=` / `stroke=` /
-//! `opacity=` 有落点；笔宽、虚线与瓦片都会被 `resolve_ink` 读进 `Style` 然后什么也
-//! 不画——真键写成那样，图就跟写的不一样了，这一层不静默（`AGENTS.md`）。
+//! `point` with `dot()` draws a solid disk. Reject options for strokes,
+//! dashes and patterns that would have no effect on that disk.
 //!
-//! 不带 `dot` 的 `point` 是 `\coordinate`：记一个位置，不落墨。TikZ 的
-//! `coordinate` 形状没有背景路径，`\coordinate[fill=red]` 读过去就丢了，一声不响；
-//! CeTZ 的 `anchor("p", (1, 1))` 只有两个参数，写 `fill:` 编译不过。这里键是真的
-//! （它是那颗点的键），所以走第三条：写了不是 `none` 的墨就报一句——`fill=` 加
-//! 忘了 `dot` 正是它会抓的错。
+//! A plain `point` only registers a location. TikZ silently drops the ink in
+//! `\coordinate[fill=red]`. Here a visible fill without `dot()` is an error.
 //!
-//! `color=` 不在这几个键里：在这个语言里它是字的墨，点没有字。
+//! `color` sets text ink. A point has no text.
 
 use helixlang::{Arrow, Item, compile};
 
@@ -147,7 +143,7 @@ fn a_dot_with_no_ink_left_is_refused() {
     }
 }
 
-/// 不带 `dot` 的 `point` 什么都不画，它是 `\coordinate`：`stroke=none` 也没拿走什么。
+/// A plain `point` already has no stroke for `stroke("none")` to remove.
 #[test]
 fn a_point_that_draws_nothing_takes_a_name_and_no_ink() {
     let fig =
@@ -176,7 +172,7 @@ fn a_point_without_a_dot_names_the_ink_it_cannot_use() {
     }
 }
 
-/// 说"没有墨"的两种写法是实话，收下：`fill=none` 与 `stroke=none`。
+/// Both `fill("none")` and `stroke("none")` explicitly request no ink.
 #[test]
 fn a_point_may_say_it_has_no_ink() {
     for src in [
@@ -188,7 +184,7 @@ fn a_point_may_say_it_has_no_ink() {
     }
 }
 
-/// `style=` 里带过来的墨也一样：`fill=` 落到一个不画点的 `point` 上，报的还是那句。
+/// A visible `fill` inherited from a style still requires `dot()`.
 #[test]
 fn ink_from_a_style_reaches_a_point_without_a_dot() {
     let src = "style s = options() | fill('accent');\ndraw point([10, 10],'p') | style('s');\n";
@@ -197,7 +193,7 @@ fn ink_from_a_style_reaches_a_point_without_a_dot() {
     assert!(said.contains("`fill`"), "{said}");
 }
 
-/// `color=` 是字的墨，点没有字：带不带 `dot` 都是"这条语句不认这个键"。
+/// `color` is unavailable on a point with or without `dot()`.
 #[test]
 fn color_belongs_to_words_not_to_a_point() {
     for src in [

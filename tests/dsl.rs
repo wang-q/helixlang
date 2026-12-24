@@ -204,22 +204,19 @@ fn an_unknown_statement_is_rejected() {
     assert!(message.contains("line"), "要建议 `line`：{message}");
 }
 
-/// A hyphen between two letters belongs to the word it sits in, which is what
-/// lets `cut=bold-italic` name one of four cuts. TikZ never faces the question —
-/// a pgfkeys value runs from `=` to the next comma, hyphen and all — and cetz
-/// inherits Typst's identifiers, which may hold one. Between two letters is
-/// where the join stops. HelixExpr handles subtraction in expressions.
+/// The hyphen in `cut("bold-italic")` belongs to the string. HelixExpr still
+/// parses subtraction and negative coordinates outside strings.
 #[test]
-fn a_hyphen_between_letters_belongs_to_its_word() {
+fn a_hyphen_in_a_quoted_font_cut_is_literal() {
     ok(r#"draw rect([0, 0]) | text("x") | cut('bold-italic');"#);
     ok("draw point([2, -3],'p');\ndraw line('p',offset('p',[1, 1])) | stroke('text');");
-    // 并成一个词以后仍是四个词之一：拼错的地方照旧点名。
+    // An unknown cut still points to the modifier.
     let message = err(r#"draw rect([0, 0]) | text("x") | cut('bold-italicx');"#);
     assert!(message.contains("`cut`"), "{message}");
 }
 
-/// 折角的三个词与 TikZ 的 `line join` 同名。拼错的话报给写它的人，图画在默认的
-/// miter 上，不与 `cap=` 混为一谈。
+/// `line_join` accepts the three TikZ join names. Check the spelling diagnostic
+/// and keep the join independent of `cap`.
 #[test]
 fn join_takes_one_of_three_words() {
     let fig =
@@ -279,7 +276,7 @@ fn core_is_the_width_of_the_stroke_inside_a_doubled_one() {
     assert!(message.contains("`core`"), "{message}");
 }
 
-/// `centers=` 是两条线中心之间的距离：减掉线宽才是芯的厚度。
+/// `centers` gives the distance between strokes. Subtract the width for the core.
 #[test]
 fn centres_counts_between_the_two_lines() {
     let fig = ok(
@@ -470,8 +467,8 @@ fn bend_arcs_off_the_chord() {
 
 #[test]
 fn a_bend_can_take_its_two_ends_one_at_a_time() {
-    // `angle=45` 就是 `out=45 in=135`：`bend left` 把远端的角写成 `180 − out`
-    // （`tikzlibrarytopaths.code.tex:36-39`），两种写法该落成同一条曲线。
+    // `angle(45)` expands to `out(45) | in(135)`. TikZ's `bend left` sets the far
+    // angle to 180° minus the first angle (`tikzlibrarytopaths.code.tex:36-39`).
     let same = ok("draw bend([0,0],[100,0]) | angle(45) | stroke('text');");
     let split = ok("draw bend([0,0],[100,0]) | out(45) | in(135) | stroke('text');");
     let (Item::Curve { c1: a1, c2: a2, .. }, Item::Curve { c1: b1, c2: b2, .. }) =
@@ -515,8 +512,8 @@ fn looseness_scales_the_control_reach() {
     assert!((c1.y - 55.37).abs() < 0.05, "控制点在 45° 上：{c1:?}");
 }
 
-/// 两端各乘各的松紧：`outloose=` 只动起点那臂，`inloose=` 只动终点那臂，都落在
-/// `looseness=` 之上（`tikzlibrarytopaths.code.tex:62-64`）。
+/// `outloose` and `inloose` adjust the two arms independently, overriding the
+/// common `looseness` (`tikzlibrarytopaths.code.tex:62-64`).
 #[test]
 fn each_end_can_be_loosened_on_its_own() {
     // base = 0.3915 × 100 = 39.15；out 乘 2 得 78.3，沿 45° 走。
@@ -540,7 +537,7 @@ fn each_end_can_be_loosened_on_its_own() {
     assert!((c2.x - 86.16).abs() < 0.05, "终点那臂短了一半：{c2:?}");
 }
 
-/// `looseness=` 是两端的共同值，单独的键写在它上面。
+/// An explicit per-arm setting overrides `looseness`.
 #[test]
 fn a_shared_looseness_is_the_floor_the_two_ends_start_from() {
     let fig = ok(
@@ -553,7 +550,7 @@ fn a_shared_looseness_is_the_floor_the_two_ends_start_from() {
     assert!((c2.x - 72.32).abs() < 0.05, "终点改回 1：{c2:?}");
 }
 
-/// `mindist=` 是下限，在乘完之后生效：弦很短、松紧很小时，控制点仍离那么远。
+/// `mindist` sets a lower bound after scaling the control distances.
 #[test]
 fn a_minimum_distance_lifts_both_reaches() {
     // base = 0.3915 × 10 = 3.915，乘 0.1 只有 0.39；下限 8 抬到 8。
@@ -686,7 +683,7 @@ fn a_turned_rect_reads_its_named_corners_in_its_own_frame() {
  draw point([0,0],'a');
 draw point([40,20],'b');",
     );
-    // Without `corner=` a turned box is still one closed stroke: four corners,
+    // Without `corner` a turned box is still one closed stroke: four corners,
     // no fill distinction, no `Item::Rect` (its min/max would describe a
     // different, smaller shape).
     let Some(Item::Line { pts, closed, .. }) = fig
@@ -1132,7 +1129,7 @@ fn one_based_row_numbers_use_an_explicit_offset() {
     assert!((center.x - 1.0).abs() < 1e-4, "{center:?}");
 }
 
-/// `anchor=west` 指的是一行盒子西边的中点：纵向挪到行心，横向仍贴左。
+/// `anchor("west")` puts the left edge of the line box at its vertical midpoint.
 #[test]
 fn a_compass_anchor_places_a_line_by_its_edge() {
     let fig = ok("draw text([0, 0],\"x\") | size(10) | anchor('west');");
@@ -1157,7 +1154,7 @@ fn text_still_lands_on_its_baseline_by_default() {
     );
 }
 
-/// `rotate=` 把一段字在原地转过来：中轴是它自己那个盒子的中心，宽高跟着换。
+/// `rotate` turns the text about the center of its box and changes the extents.
 #[test]
 fn a_turned_run_turns_in_place() {
     let flat = ok("draw text([0, 0],\"abc\") | size(10) | mono() | anchor('center');");
@@ -1304,7 +1301,8 @@ fn a_text_slot_prints_a_quantity_the_way_the_library_prints_it() {
     );
 }
 
-/// 印法自己定小数位，所以 `decimals=` 是冲突而不是覆盖；不认识的印法要点名。
+/// A number format sets its own precision. Reject a conflicting `decimals`
+/// and identify unknown formats.
 #[test]
 fn a_format_is_chosen_not_guessed() {
     let clash = err("draw text([0, 0],0.05) | format('p') | decimals(2);");
@@ -1313,9 +1311,8 @@ fn a_format_is_chosen_not_guessed() {
     assert!(unknown.contains("No format named"), "{unknown}");
 }
 
-/// 一张表按概率加权相加出来的分数：四位够（`1/16` 是 `0.0625`），整整一格
-/// 不该带 `.0`。两位会把它印成 `0.06`，`decimals=` 会把 `-1` 印成 `-1.0`——
-/// 前一个是精度，后一个是小数位，两种都不是这个数的写法。
+/// A weighted score needs four places for 1/16, while integer scores should
+/// print without a trailing decimal point.
 #[test]
 fn a_sum_keeps_its_four_places_and_drops_a_whole_one() {
     let fig = ok("draw text([0, 0],0.0625) | format('num');
@@ -1388,9 +1385,7 @@ fn a_tally_keeps_its_sign_and_no_places() {
     );
 }
 
-/// 表盘读数与数量读数要的是两件事：一个说"就印两位"，一个说"最多两位"。
-/// `decimals=2` 下 0.4 是 `0.4`，`fixed=2` 下 0.4 是 `0.40`——账本那一列的
-/// 两位数要对齐，靠的是后者。
+/// `decimals(2)` prints 0.4 as `0.4`. `fixed(2)` prints `0.40` for aligned columns.
 #[test]
 fn a_dial_keeps_its_places_and_a_quantity_drops_them() {
     let fig = ok("draw text([0, 0],0.4) | decimals(2);
@@ -2074,8 +2069,7 @@ fn a_turn_takes_a_pair_in_the_turned_frame() {
     near((pts[2].x, pts[2].y), (-10.0, 110.0));
 }
 
-/// 转过的组里，那一截与步子都跟着转：组的 `rotate=90` 转的是整幅图，`turn` 问的
-/// 是这一截自己的朝向，两者不该叠两次。
+/// The group's `rotate(90)` applies to the previous tangent and the next step once.
 #[test]
 fn a_turn_turns_with_the_group_around_it() {
     let pts = line_points(

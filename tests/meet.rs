@@ -5,9 +5,9 @@
 //!
 //! A line counts as the piece that was drawn, not the whole line through it —
 //! which is TikZ's reading of `(B) -- (F)` as well, and the reason a circle
-//! crossed once needs no `take=`.
+//! crossed once needs no `take_side`.
 //!
-//! `take=` is not an index. Which crossing to keep is what the picture wants,
+//! `take_side` is not an index. Which crossing to keep is what the picture wants,
 //! said with the same four words `beside` reads, so a turned group turns
 //! the choice with it.
 
@@ -76,7 +76,7 @@ fn the_crossing_is_equilateral() {
 }
 
 /// The other crossing is the mirror of the first through the centre line, and
-/// `take=below` names it.
+/// `take_side("below")` names it.
 #[test]
 fn the_other_crossing_is_a_mirror() {
     let up = ok(&format!(
@@ -110,7 +110,7 @@ fn a_direction_is_a_side_not_an_index() {
     assert!(c.x < mid, "`left` 取左边那个：{c:?}");
 }
 
-/// `take=` is read in the statement's own frame, so a turned group turns the
+/// `take_side` is read in the statement's own frame, so a turned group turns the
 /// choice with it — the same rule a relative placement follows.
 #[test]
 fn a_turned_group_turns_the_choice() {
@@ -223,7 +223,7 @@ fn a_crossing_cannot_take_a_taken_name() {
     assert!(message.contains("is already taken"), "{message}");
 }
 
-/// `take=` is one of the four words, and a typo is told which four.
+/// `take_side` is one of the four words, and a typo is told which four.
 #[test]
 fn take_is_one_of_four_words() {
     let message = err(&format!(
@@ -232,7 +232,7 @@ fn take_is_one_of_four_words() {
     assert!(message.contains("`above`"), "{message}");
 }
 
-/// A compound direction is not a fifth spelling for `take=`.
+/// A compound direction is not a fifth spelling for `take_side`.
 #[test]
 fn take_rejects_compound_directions() {
     let message = err(&format!(
@@ -248,10 +248,8 @@ fn take_rejects_compound_directions() {
 // ---------------------------------------------------------------------------
 // A rim and a stroke.
 //
-// The stroke is anything with `name=` on it: `line`, and later `bend` and `arc`
-// when those learn to be crossed. Only the piece that was written counts, which
-// is TikZ's reading of `(B) -- (F)` too — and which is why a circle crossed once
-// needs no word from the author.
+// Only the named path as drawn counts, as in TikZ's `(B) -- (F)`.
+// A single intersection needs no `take_side`.
 // ---------------------------------------------------------------------------
 
 /// One end inside the rim and one end outside: a single crossing, so the
@@ -350,7 +348,7 @@ fn a_closed_stroke_keeps_its_closing_edge() {
     );
 }
 
-/// A stroke with no ink is still a path: `stroke=none` takes the ink away, not
+/// A stroke with no ink is still a path: `stroke("none")` takes the ink away, not
 /// the geometry, which is how a construction line is named without being seen.
 #[test]
 fn a_stroke_with_no_ink_is_still_a_path() {

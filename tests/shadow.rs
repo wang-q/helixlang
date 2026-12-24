@@ -105,7 +105,7 @@ fn the_copy_grows_about_the_middle_of_the_box() {
     assert!(close(center.x, 10.0) && close(center.y, 20.0) && close(r, 40.0));
 }
 
-/// `shadowscale=` 换的是那个倍数，默认是 1.1（`circular drop shadow` 自己写的数）。
+/// `shadowscale` overrides the default factor of 1.1 from TikZ's `circular drop shadow`.
 #[test]
 fn the_scale_is_the_one_written() {
     let fig =

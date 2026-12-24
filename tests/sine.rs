@@ -178,7 +178,7 @@ fn a_wave_is_one_path_like_any_other() {
     assert_eq!(style.arrow, helixlang::Arrow::End, "波形有两个端点");
 }
 
-/// `wave=` decorates a straight segment and cannot be applied to `sine`.
+/// `wave` decorates a straight segment and cannot be applied to `sine`.
 #[test]
 fn a_wave_and_a_sine_step_are_one_too_many() {
     let message = err("draw line([0, 0],sine([100, 60])) | wave([6, 20]);");
@@ -186,7 +186,7 @@ fn a_wave_and_a_sine_step_are_one_too_many() {
     assert!(message.contains("sin"), "{message}");
 }
 
-/// `corner=` needs two straight segments to round a corner.
+/// `corner` needs two straight segments to round a corner.
 #[test]
 fn a_corner_and_a_sine_step_are_one_too_many() {
     let message = err("draw line([0, 0],sine([100, 60])) | corner(12);");

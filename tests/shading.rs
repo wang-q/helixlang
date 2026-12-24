@@ -1,8 +1,8 @@
-//! `shading=`：同一个面的颜色怎么铺。
+//! `shading` controls how a fill covers the face.
 //!
-//! `fill=` 说的是"这两个颜色"，`shading=` 说的是"它从哪儿铺到哪儿"：`axis` 从上沿到下沿，
-//! `radial` 从框心到框边，`ball` 拿一个颜色调出五个停点、从偏左上的那一处照亮。颜色仍归
-//! `fill=` 管，所以这个键改写它读到的那个面，不另带一套颜色键。
+//! `fill` supplies the colors. `shading("axis")` runs from top to bottom,
+//! `shading("radial")` from the center to the edge, and `shading("ball")`
+//! derives five stops from one color, lit from the upper left.
 
 use helixlang::{Figure, Item, Paint, Rgba, compile, palette, svg};
 
@@ -74,7 +74,7 @@ fn a_shading_names_which_way_the_colours_run() {
     );
 }
 
-/// 颜色还是 `fill=` 的：`axis` / `radial` 要两个头，`ball` 要一个色。
+/// Axis and radial shading require two colors. Ball shading takes one.
 #[test]
 fn the_colours_stay_the_fill_keys() {
     let accent = palette::get("accent").expect("a colour");
@@ -101,7 +101,7 @@ fn the_colours_stay_the_fill_keys() {
     );
 }
 
-/// `axis` 只是给已经写下的那条直坡起个名字，`shadeangle=` 照旧转它。
+/// `shading("axis")` names the linear gradient and still honors `shadeangle`.
 #[test]
 fn axis_is_the_ramp_a_pair_of_colours_already_draws() {
     let Some(Paint::Shade { angle, .. }) = fill(
@@ -151,7 +151,7 @@ fn a_ball_is_five_stops_lit_from_one_corner() {
     }
 }
 
-/// `opacity=` 是一条语句一个数，五个停点一起淡。
+/// One `opacity` setting fades all five stops.
 #[test]
 fn a_ball_takes_the_statement_s_opacity_on_every_stop() {
     let page = svg::to_svg(&ok(

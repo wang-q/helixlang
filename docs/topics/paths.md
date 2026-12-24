@@ -854,8 +854,8 @@ draw rect([182, 20],[230, 70]) | fill("accent") | stroke("text") | width(2) | op
 （`pgfmanual-en-tikz-actions.tex:200`）。
 
 它另有七个名字，从 `ultra-thin` 到 `ultra-thick`，每个是一个固定的数（`tikz.code.tex:1577`
-起）：0.1、0.2、0.4、0.6、0.8、1.2、1.6pt。`width("thick")` 与 `width(1.68695)` 是同一条线，
-写出来的 SVG 也一样。TikZ 把这些名字写成裸词（`\draw[thick]`），
+起）：0.1、0.2、0.4、0.6、0.8、1.2、1.6pt。`width("thick")` 用 0.8pt，换算成逻辑像素为
+`width(1.6870072)`。两种写法输出相同的 SVG。TikZ 把这些名字写成裸词（`\draw[thick]`），
 这里把名字作为字符串交给 `width`，多词的名字用连字符分隔，如 `width("ultra-thick")`。
 
 线宽是绝对长度，`scale` 只乘坐标与几何，不乘墨，所以同一个 8 宽的边套在多大的盒子上都

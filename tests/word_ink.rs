@@ -1,10 +1,8 @@
 //! 一行字只认它自己的墨：`text` / `math` / `row` 收哪几个键
 //! （`docs/HELIXLANG.md` §2.2 的 `text` `math` `row`，`DESIGN.md` 的「不静默降级」）。
 //!
-//! 这三句画的是字，不是形状：墨是 `color=`，`text` 与 `math` 另有一块垫在字底下的
-//! `bg=`。笔（`width=` / `dash=`）、面（`fill=` / `pattern=`）与尖（`tips=`）都没有
-//! 落点——`apply_style_keys` 会把它们读进一个没人看的 `Style`，图就跟写的不一样了。
-//! 这一层不静默：笔、面、路径各一句，认不出是哪个的键也不漏。
+//! Text, formulas and rows take their ink from `color`. Text and formulas allow
+//! `bg` as well. Reject stroke, fill and arrow settings that have no visible effect.
 
 use helixlang::{Item, compile};
 
@@ -92,7 +90,7 @@ fn each_key_of_a_pair_is_named() {
     }
 }
 
-/// 面上的键：一行字底下那块是 `bg=`，不是一块可以上色的面。
+/// A label patch uses `bg`. It cannot take a shape's `fill`.
 #[test]
 fn the_face_keys_have_no_border_to_cover() {
     for key in [
@@ -124,7 +122,7 @@ fn the_tip_keys_have_no_path_to_sit_on() {
     }
 }
 
-/// Text, formulas and rows carry alpha in `color=`, so none accepts `opacity=`.
+/// Text, formulas and rows set alpha with `color` and reject `opacity`.
 #[test]
 fn words_use_color_alpha_instead_of_opacity() {
     for src in lines("| opacity(0.5)") {
@@ -152,7 +150,7 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
     }
 }
 
-/// `style=` 里带过来的笔键也算这一句的：它落不到这一行字上。
+/// Reject stroke settings inherited from a named `style` on text.
 #[test]
 fn a_pen_key_from_a_style_is_named_too() {
     let src = "style edge = options() | width(3) | dash('dashed');\ndraw text([0, 0],\"x\") | style('edge');\n";
@@ -180,7 +178,7 @@ fn words_require_a_colour_instead_of_none() {
     }
 }
 
-/// `bg=` 只有 `text` 与 `math` 有：`row` 写它是这一句不认这个键，不是"没有面"。
+/// `bg` applies to `text` and `math`. A `row` rejects it as an unsupported option.
 #[test]
 fn bg_belongs_to_a_line_of_type_not_a_row() {
     let fig = ok("draw text([0, 0],\"Hi\") | color('accent') | bg('bg');\n");

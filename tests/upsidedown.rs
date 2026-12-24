@@ -5,8 +5,8 @@
 //! PGF does this to the direction before it builds the node's frame: a
 //! negative `x` on the tangent negates both components
 //! (`pgfcoretransformations.code.tex:481-487`). `upsidedown` is TikZ's
-//! `allow upside down` — the path's own way round is kept. The normal `above=`
-//! and `below=` use is the frame's, so it turns with the direction.
+//! `allow upside down` — the path's own way round is kept. The normal `above`
+//! and `below` use is the frame's, so it turns with the direction.
 
 use helixlang::{Diag, Item, P, compile};
 
@@ -89,7 +89,7 @@ fn a_vertical_run_is_not_turned() {
 }
 
 /// The normal is the frame's, so `below` still means the page's lower side of a
-/// run that climbs to the left: (100, 0) → (0, 0) puts `below=10` under the
+/// run that climbs to the left: (100, 0) → (0, 0) puts `below(10)` under the
 /// stroke, where it would have been above it before the turn.
 #[test]
 fn above_and_below_turn_with_the_direction() {

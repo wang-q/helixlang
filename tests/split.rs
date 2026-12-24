@@ -1,8 +1,8 @@
-//! 拆开的圆：`split` 与 `lower=`（`docs/DESIGN.md`「拆开的圆」）。
+//! Split circles with `split_node()` and `lower_text` (see `docs/DESIGN.md`).
 //!
-//! TikZ 的 `circle split` 是一个圆被一道弦分成两半，上半装 `text` 那一部分、下半装
-//! `\nodepart{lower}` 那一部分（`pgflibraryshapes.multipart.code.tex:23-179`）。这里
-//! `split` 是同一个形状，两段字是 `text=` / `math=` 与 `lower=` / `lowermath=`。
+//! TikZ's `circle split` uses a horizontal diameter and `\nodepart{lower}`
+//! (`pgflibraryshapes.multipart.code.tex:23-179`). Use `text` or `math` for
+//! the upper part and `lower_text` or `lowermath` for the lower part.
 //!
 //! 守的是五件事：弦在正中、两段各在自己那半的正中、框是「两倍高的那半」、下半段能各写
 //! 字号切面与颜色、弦跟着描边走而不跟着 `double` 走。
@@ -233,7 +233,7 @@ fn the_chord_turns_with_the_shape() {
 
 #[test]
 fn a_written_radius_keeps_the_words_together() {
-    // 写下的 `r=` 是精确尺寸：弦仍是直径，两段仍在正中，不跟着散开。
+    // An explicit `r` is exact. The chord remains a diameter and each half stays centered.
     let fig = ok(
         "draw circle([0, 0],80) | split_node() | stroke('text') | text(\"a\") | lower_text(\"b\");",
     );

@@ -5,7 +5,7 @@
 //! TikZ says the same in the section on adding tips to a path
 //! (`pgfmanual-en-tikz-actions.tex:611-641`): `\path[tips, -{Latex[open]}]` is a
 //! path that is not drawn, and the tips are drawn anyway. Two things follow.
-//! A tip is not part of the stroke, so `stroke=none` never silences one — it
+//! A tip is not part of the stroke, so `stroke("none")` never silences one — it
 //! only takes the line away. And a tip is drawn beyond the end the path gave up,
 //! so the picture's box has to take its outline in; for a figure whose only ink
 //! is a tip, that box is the tip and nothing else.

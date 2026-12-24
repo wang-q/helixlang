@@ -1,10 +1,10 @@
 //! 菱形与等腰三角形：`rect` 的盒子里内接的多边形（`docs/DESIGN.md`）。
 //!
-//! TikZ 的 `diamond` 与 `isosceles triangle` 是 `shapes.geometric` 的节点形状，尺寸由字与
-//! 一个角度算出来（`pgflibraryshapes.geometric.code.tex:234`、`:1992`）。这里没有节点，盒子
-//! 是作者写下的，所以同两条边框是一个词：`shape=diamond` 是四条边的中点连起来，
-//! `shape=triangle` 是上边的中点与两个下角。守的是三件事：画出来的多边形就是那个盒子里的，
-//! 方位词落在边上（不是盒角），字撑开时盒子按多边形自己的规矩长。
+//! TikZ sizes diamonds and isosceles triangles using text and an angle
+//! (`pgflibraryshapes.geometric.code.tex:234` and `:1992`). In a specified
+//! box, `shape("diamond")` connects side midpoints and `shape("triangle")`
+//! connects the top midpoint with the lower corners. Test the vertices, border
+//! anchors and the sizing rules for text.
 
 use helixlang::{Item, P, Place, ShapeKind, compile, svg};
 
@@ -62,7 +62,7 @@ fn near(a: P, b: P) -> bool {
     (a.x - b.x).abs() < 1e-3 && (a.y - b.y).abs() < 1e-3
 }
 
-/// `size=[160,90]` puts the four vertices at the side midpoints.
+/// `size([160,90])` puts the four vertices at the side midpoints.
 #[test]
 fn diamond_through_the_four_side_middles() {
     let fig =
@@ -81,7 +81,7 @@ fn diamond_through_the_four_side_middles() {
     assert_eq!(shape(&fig, "d").kind, ShapeKind::Diamond);
 }
 
-/// For `size=[200,100]` the apex is 50 above the center and the base 50 below.
+/// For `size([200,100])` the apex is 50 above the center and the base 50 below.
 #[test]
 fn triangle_apex_on_the_top_side() {
     let fig = ok("draw rect([0, 0]) | shape('triangle') | size([200, 100]);");
@@ -186,7 +186,7 @@ fn words_grow_a_triangle_to_sixty_degrees() {
     assert!((apex - 60.0).abs() < 1e-3, "{apex}");
 }
 
-/// 写下的 `size=` 放不下字就报错，并给出它要的那个框。
+/// A fixed `size` that cannot fit the text reports the required dimensions.
 #[test]
 fn words_must_fit_a_written_size() {
     let msg = err(
@@ -196,8 +196,8 @@ fn words_must_fit_a_written_size() {
     assert!(msg.contains("four corners"), "{msg}");
 }
 
-/// `anchor=` 也按边算：`anchor=west` 把横射线落在斜边上的那个点放在坐标上，
-/// 不是把盒子的西沿放上去。
+/// `anchor("west")` puts the horizontal ray's intersection with the sloping
+/// border at the specified position.
 #[test]
 fn a_hang_word_is_a_border_point() {
     let fig = ok(
@@ -208,7 +208,7 @@ fn a_hang_word_is_a_border_point() {
     assert!((t.center.x - 150.0).abs() < 1e-3, "{:?}", t.center);
 }
 
-/// `outersep=` 只推锚点，画出来的多边形不动。
+/// `outersep` moves the anchors while leaving the drawn polygon in place.
 #[test]
 fn outersep_moves_the_anchors_not_the_ink() {
     let fig = ok(
@@ -249,7 +249,7 @@ fn a_turned_group_turns_the_polygon() {
     );
 }
 
-/// `corner=` 是给四个直角的：菱形没有。
+/// A diamond cannot use `corner`, which rounds the four right angles of a box.
 #[test]
 fn corner_is_refused_on_a_polygon() {
     let msg =
@@ -334,7 +334,7 @@ fn words_grow_a_dart_to_a_forty_five_degree_point() {
     assert!((tip - 45.0).abs() < 1e-3, "{tip}");
 }
 
-/// `borderrotate=` 只转边框：字还在原处，尖转到东北。
+/// `borderrotate` turns the point northeast and leaves the text in place.
 #[test]
 fn a_turned_border_leaves_the_words_alone() {
     let fig = ok(
@@ -354,7 +354,7 @@ fn a_turned_border_leaves_the_words_alone() {
     assert!((pos.x - c.x).abs() < 1e-3, "{pos:?}");
 }
 
-/// 边框的角与形状自己的 `rotate=` 叠在一起：两个 45° 就是 90°，尖朝北。
+/// `borderrotate` and `rotate` compose. Two 45° turns point the tip north.
 #[test]
 fn a_turned_border_and_a_turned_shape_add_up() {
     let fig = ok(
@@ -366,7 +366,7 @@ fn a_turned_border_and_a_turned_shape_add_up() {
     assert!(near(pts[0], want), "{:?} 应落在 {want:?}", pts[0]);
 }
 
-/// 盒子、圆与椭圆没有自己的边框角：要转就写 `rotate=`（圆连 `rotate=` 也不收）。
+/// Boxes and ellipses take `rotate` for the whole shape. A circle rejects it.
 #[test]
 fn border_rotate_is_refused_off_the_polygons() {
     for src in [
@@ -384,7 +384,7 @@ fn border_rotate_is_refused_off_the_polygons() {
     assert!(err("draw circle([0, 0],10) | borderrotate(30);").contains("border"));
 }
 
-/// `corner=` 报的是飞镖，不是盒子。
+/// The `corner` error identifies the dart.
 #[test]
 fn corner_is_refused_on_a_dart() {
     let msg = err("draw rect([0, 0]) | shape('dart') | size([100, 100]) | corner(8);");
@@ -392,7 +392,7 @@ fn corner_is_refused_on_a_dart() {
     assert!(msg.contains("a dart has 4 corners"), "{msg}");
 }
 
-/// `shape=box` 写出来是同一个盒子。
+/// `shape("box")` draws the default rectangle.
 #[test]
 fn shape_box_is_the_default() {
     let plain = svg::to_svg(&ok("draw rect([0, 0]) | size([80, 40]);"));
@@ -419,7 +419,7 @@ fn a_clip_region_is_the_polygon() {
     assert!(near(pts[0], P::new(0.0, 50.0)), "{:?}", pts[0]);
 }
 
-/// 标注挂在多边形的边上：`label=north` 落在顶点外面，不是盒顶外面。
+/// A north label sits beyond the vertex of the polygon.
 #[test]
 fn a_label_hangs_on_the_polygon() {
     let fig = ok(
@@ -436,7 +436,7 @@ fn a_label_hangs_on_the_polygon() {
     assert!(pos.y > 50.0, "标注的基线在 {pos:?}");
 }
 
-/// `size=[200,100]` sets the trapezium's top width and height.
+/// `size([200,100])` sets the trapezium's top width and height.
 /// The sides at 60 degrees widen the base
 /// (`pgflibraryshapes.geometric.code.tex:1000-1017`).
 #[test]
@@ -532,7 +532,7 @@ fn words_grow_a_trapezium_by_nothing() {
     assert!((t.v.1 - h / 2.0).abs() < 1e-3, "{} 对 {}", t.v.1, h / 2.0);
 }
 
-/// `size=` 比字窄就报错，给出它要的那个框：上边要与字同宽。
+/// A narrow `size` reports the width needed for the text at the top.
 #[test]
 fn words_must_fit_a_written_trapezium() {
     let msg = err(
@@ -542,7 +542,7 @@ fn words_must_fit_a_written_trapezium() {
     assert!(msg.contains("trapezium"), "{msg}");
 }
 
-/// `borderrotate=` 转边框、字留在原处：上边转到 30° 上，两个上角一起走。
+/// `borderrotate` turns the upper corners through 30° while the words stay put.
 #[test]
 fn a_turned_trapezium_border_leaves_the_words_alone() {
     let fig = ok(

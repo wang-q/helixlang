@@ -1,15 +1,14 @@
-//! `corner=`: how far each edge is cut back at a vertex.
+//! `corner`: how far each edge is cut back at a vertex.
 //!
 //! The number is TikZ's *inset*, not a radius (`docs/DESIGN.md`): each of
 //! the two edges is shortened by `d` and the two cut points are joined by one
 //! cubic whose handles point at the vertex, `κ = 0.5522847` of the way — a
 //! quarter circle on a right angle, and the same curve TikZ draws there. On any
-//! other angle it is a fair approximation, and `corner=8` still means "eight
+//! other angle it is a fair approximation, and `corner(8)` still means "eight
 //! pixels of this corner are gone", which a radius would not.
 //!
-//! The keepers of this file are the ends: `d` is not scaled by `group scale=`,
-//! a corner that does not fit is a diagnostic rather than a silent sharp vertex,
-//! and `corner=0` leaves the figure exactly as it was.
+//! A group scale leaves the radius unchanged. Reject corners that do not fit.
+//! `corner(0)` leaves the figure unchanged.
 
 use helixlang::{Item, P, Seg, compile};
 

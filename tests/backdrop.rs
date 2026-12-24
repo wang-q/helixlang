@@ -1,12 +1,10 @@
-//! `bg=`：给一行字垫一块底色，也就是 TikZ 的 `node[fill=white]`。
+//! `bg()` puts a solid patch behind a label, like TikZ's `node[fill=white]`.
 //!
-//! 图的第一个真实用户是教程里那张单位圆：七个刻度数字、三个线名都落在网格线
-//! 上，而一条穿过数字的网格线读起来像污点。`bg=` 收下一个颜色，编译期在文字
-//! 前面插一块同色矩形——不新图元、不改 IR、不改写出端。
+//! The unit circle tutorial puts ticks and line names over a grid.
+//! The compiler emits a rectangle in the requested color just before the text.
 //!
-//! 守在这道门上的三条：底框盖住的是**墨盒**（字高加 `inset`），不是行盒；
-//! `inset` 与 `width=` 同一边，不跟着 `scale` 缩；转过的字不能要底框，因为框
-//! 不会跟着转。
+//! The patch covers the ink box plus `inset`. The inset is independent of group
+//! scale, and rotated text cannot have an axis-aligned patch.
 
 use helixlang::{Item, P, compile};
 

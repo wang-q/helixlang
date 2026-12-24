@@ -1,4 +1,5 @@
-//! 标注自己的选项：TikZ 的 `label={[red]above:X}`，在这里写 `label=[red]north:"X"`。
+//! A mark can have its own options. TikZ's `label={[red]above:X}` corresponds
+//! to `label(options() | position("north") | text("X") | color("#ff0000"))`.
 //!
 //! 标注在 TikZ 里是又一个 node，所以它的选项是一个 node 的选项：一层墨、自己的锚、
 //! 一个名字；`pin` 还多一条线，那条线自己也有样子。这门语言里 node 没有选项表
@@ -131,7 +132,8 @@ fn a_shape_colour_for_marks_cannot_be_none() {
     assert!(message.contains("Text needs a color"), "{message}");
 }
 
-/// `anchor=` 换掉「背对形状」那一边：手册的 `label={[below]180:…}` 是 `anchor=north`。
+/// Override the side facing the node with `anchor("north")`, as in
+/// the manual's `label={[below]180:…}`.
 #[test]
 fn anchor_overrides_the_facing_side() {
     let plain = ok("draw circle([0, 0],20) | label([180,\"x\"]) | stroke('none');");
@@ -207,7 +209,7 @@ fn a_pin_edge_does_not_expand_named_styles() {
     );
 }
 
-/// 那条线也带箭头，`shorten=` 啃掉靠形状的那一头。
+/// The leader has an arrow. `shorten` cuts back the end near the shape.
 #[test]
 fn a_pin_edge_carries_an_arrow_and_shortens_its_near_end() {
     let plain = ok(
@@ -291,7 +293,7 @@ fn a_label_on_a_turned_box_stands_up() {
     assert_eq!(pos.x, 0.0, "仍在框心");
 }
 
-/// 跟在形状自己的角上转相反：外面的 `group rotate=` 是整幅画的角，标注跟着它转。
+/// The outer group's `rotate` turns the entire picture, including annotations.
 #[test]
 fn a_label_in_a_turned_group_turns_with_the_picture() {
     let fig = ok(
@@ -308,7 +310,7 @@ fn a_label_in_a_turned_group_turns_with_the_picture() {
     assert!((rotate - 30.0).abs() < 1e-3, "{rotate}");
 }
 
-/// 手册 251 页那张：一个圆挂七段字，`[below]` 那一份用 `anchor=north` 写。
+/// On manual page 251 the circle has seven labels. Use `anchor("north")` for `[below]`.
 #[test]
 fn the_seven_labels_of_the_manual_fit_one_shape() {
     let fig = ok(
@@ -354,7 +356,7 @@ fn a_key_outside_the_table_is_reported() {
     );
 }
 
-/// 值的形状错了也各有一句：`name=` 要标识，`pinedge` 要一组键。
+/// `name` requires text and `pinedge` requires an options value.
 #[test]
 fn a_value_of_the_wrong_shape_is_reported() {
     let name = err(
@@ -438,7 +440,7 @@ fn a_draw_on_a_label_frames_its_words() {
     );
 }
 
-/// `inset=` 与 `width` 是这个框自己的：字往里让 `inset`，线多粗由 `width` 说。
+/// The mark's `inset` and `width` set its own padding and stroke width.
 #[test]
 fn inset_and_width_are_the_frames_own() {
     let tight = ok(
@@ -454,7 +456,7 @@ fn inset_and_width_are_the_frames_own() {
         "近边不动"
     );
     assert!(
-        (b.2.width - 1.68695).abs() < 1e-3,
+        (b.2.width - 1.6870072).abs() < 1e-3,
         "`thick` 是 0.8pt：{}",
         b.2.width
     );
@@ -539,7 +541,7 @@ fn the_manuals_absolute_pair_moves_the_place_not_the_words() {
     }
 }
 
-/// 外面的 `group rotate=` 是整幅画的角：框跟着转，于是写成四个角的一条闭合线。
+/// The outer group's `rotate` turns the frame into a closed four-corner path.
 #[test]
 fn a_frame_turns_with_the_picture() {
     let fig = ok(

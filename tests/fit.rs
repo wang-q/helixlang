@@ -1,13 +1,13 @@
 //! A box whose geometry comes from somewhere else (`docs/DESIGN.md`).
 //!
-//! Two halves, one idea. `size=` hangs a box of a known size by one of its nine
+//! Two halves, one idea. `size` hangs a box of a known size by one of its nine
 //! points, so "the next box, 40 to the right of this one" is a coordinate and a
 //! width rather than a hand-computed corner; `fit` wraps things that are already
 //! drawn, so a frame around three boxes cannot be wrong when one of them moves.
 //!
 //! The keepers of this file are the edges of those two: `pad` is a length and
 //! does not scale with the group, `fit` covers a turned shape's corners rather
-//! than its edge midpoints, and `circle fit` takes the half diagonal because
+//! than its edge midpoints, and `circle(@pts) | fit()` takes the half diagonal because
 //! that is the radius PGF's `circle` shape has.
 
 use helixlang::{Item, P, compile};
@@ -69,7 +69,7 @@ fn same(p: P, x: f32, y: f32) -> bool {
     close(p.x, x) && close(p.y, y)
 }
 
-/// The whole point of `size=`: the same box, said twice, is the same box.
+/// The whole point of `size`: the same box, said twice, is the same box.
 #[test]
 fn a_sized_box_is_the_box_its_two_corners_describe() {
     let corners = ok("draw rect([60, 180],[220, 236]) | stroke('text');");
@@ -79,8 +79,7 @@ fn a_sized_box_is_the_box_its_two_corners_describe() {
     assert_eq!((a_min, a_max), (b_min, b_max));
 }
 
-/// The nine words are the ones a shape's name takes, so `anchor=` reads like
-/// `anchor("box","north")`.
+/// `anchor("north")` takes the anchor word from `anchor("box","north")`.
 #[test]
 fn the_anchor_word_says_which_corner_hangs_on_the_point() {
     // A 160×56 box hung by (40, 10): `west` starts there and grows right,
@@ -236,7 +235,7 @@ draw point([30, 40],'b');
     assert!(close(r, 25.0), "半径是半对角线：{r}");
 }
 
-/// `pad` is a length, not a coordinate: a `group scale=2` doubles the box it
+/// `pad` is a length, not a coordinate: a `group() | scale(2)` doubles the box it
 /// wraps and leaves the paper margin at 6.
 #[test]
 fn a_scaled_group_does_not_double_the_pad() {
@@ -299,10 +298,8 @@ fn a_size_in_a_style_reaches_the_name_too() {
     assert!(same(max, 260.0, 100.0), "上边是 a 的顶：{max:?}");
 }
 
-/// The six boxes a tree is made of are boxes; the frames around two groups of
-/// them are `fit`. The manual's figure (p.~244) is a `child` tree, and its
-/// reach — nodes named, two ellipses wrapped round some of them — is this
-/// language's `rect … text= … name=` plus `ellipse fit`, written once per node.
+/// Manual page 244 groups named nodes under two ellipses. Each `rect` has
+/// its own `text` and `name`. Each `ellipse` uses `fit()` to surround a set of nodes.
 #[test]
 fn frames_wrap_a_tree_drawn_by_hand() {
     // Level 30, siblings 57 apart: TikZ's `level distance=8mm` and the default

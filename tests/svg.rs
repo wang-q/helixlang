@@ -205,8 +205,8 @@ fn a_dot_with_no_colour_is_not_drawn_in_some_other_one() {
     assert!(!out.contains("<circle"), "没墨的点不该出现：\n{out}");
 }
 
-/// 折角有三种画法，端头只有收不收圆：`join=` 与 `cap=` 是两个键。miter 是 SVG 的
-/// 默认值，可上限不是——SVG 停在四倍线宽，TikZ 是十倍——所以类型不必写，上限要写。
+/// `line_join` and `cap` are independent. SVG defaults to miter with a limit of
+/// four line widths, so write TikZ's limit of ten explicitly.
 #[test]
 fn a_join_writes_its_type_and_keeps_the_ceiling() {
     let out = drawn("draw line([0, 0],[20, 30],[40, 0]) | width(10);");
@@ -243,8 +243,8 @@ fn a_cap_names_the_end_svg_knows_it_by() {
     assert!(out.contains(r#"stroke-linecap="round""#), "半圆：\n{out}");
 }
 
-/// 双线不是两条路径，是同一条画两遍：先整宽一遍 `stroke=`，再原宽一遍 `double=`。
-/// 填充只在第一遍上，第二遍是描边。
+/// Draw the full width with `stroke`, then the original width with `double`.
+/// Only the first pass fills the face.
 #[test]
 fn a_doubled_stroke_is_one_path_drawn_twice() {
     let out = drawn(
@@ -280,8 +280,8 @@ fn a_core_of_its_own_widens_the_doubled_pile() {
     assert!(out.contains("stroke-width=\"7\""), "芯是 `core`：\n{out}");
 }
 
-/// 中心距是同一个厚度的另一种数法：`centers=6`、线宽 2，芯就是 4，外圈 8。
-/// TikZ 这里写 `width + distance`（`pgfmanual-en-tikz-actions.tex:563`），同一个和。
+/// With `centers(6)` and a stroke width of two, the core is four and the outer
+/// width is eight (`pgfmanual-en-tikz-actions.tex:563`).
 #[test]
 fn a_centre_distance_is_the_core_plus_one_border() {
     let out = drawn(
@@ -297,7 +297,7 @@ fn a_centre_distance_is_the_core_plus_one_border() {
     );
 }
 
-/// 不写 `centers=` 时芯等于线宽，两条线的中心因此隔两个线宽。
+/// Without `centers` the core matches the line width, spacing the strokes two widths apart.
 #[test]
 fn without_a_centre_distance_the_core_is_the_line_width() {
     let out =
@@ -355,8 +355,7 @@ fn an_arc_writes_its_direction_in_the_sweep_flag() {
     assert!(out.contains("A 10 10 0 1 0"), "过半圈、逆时针：\n{out}");
 }
 
-/// `dashphase=` 是"从图案的第几段开始"，SVG 的 `stroke-dashoffset` 数的也是
-/// 这个距离，所以数照抄，不取反。
+/// `dashphase` already has the sign used by SVG's `stroke-dashoffset`.
 #[test]
 fn a_dash_phase_is_the_offset_into_the_pattern() {
     let out = drawn("draw line([0, 0],[100, 0]) | dash([20,10]) | dashphase(10);");

@@ -4,8 +4,8 @@
 //! 包围盒时也是加半个线宽（`pgfcorepathusage.code.tex:121-127`），而双线到那一步已经把
 //! 外圈那道笔的宽度当作自己的线宽了（`tikz.code.tex:214-219`，`2 · 线宽 + 芯`）。
 //!
-//! 守的是五件事：七种带几何的图元都算、描边才加（填充与 `stroke=none` 不加）、双线按外圈
-//! 那道算、纸的边缘因此容得下贴边的粗描边、组围出来的盒子与它同一条规矩。
+//! Check bounds for all seven geometric primitives, the outer stroke of a double
+//! line, paper edges and group bounds. Only a visible stroke adds half its width.
 
 use helixlang::compile;
 
@@ -226,7 +226,7 @@ fn every_stroked_shape_grows_by_half_its_width() {
     }
 }
 
-/// 半个线宽按写下的线宽走，不按默认那一个：`width=24` 的框，墨往外 12。
+/// With `width(24)` the ink extends twelve units beyond the frame.
 #[test]
 fn the_half_comes_from_the_width_that_was_written() {
     let fig = ok("draw rect([0, 0],[120, 120]) | width(24);");

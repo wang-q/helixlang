@@ -18,8 +18,7 @@ use crate::{palette, runs};
 /// Two kinds, one row each, in one place — `docs/HELIXLANG.md` §2.3 keeps the
 /// rule, this keeps the two colours. A statement that outlines something takes
 /// `Stroke`, which is TikZ's `\draw`: the verb itself carries a 0.4pt black.
-/// `point … dot` is the ink rather than an outline of it, so it takes `Fill`,
-/// the way `\fill` does.
+/// `point(@p,"a") | dot()` uses `Fill` to paint the dot, like TikZ's `\fill`.
 ///
 /// CeTZ keeps the same pair in a table (`ref/cetz-0.5.3/src/styles.typ:3`:
 /// `fill: none, stroke: (paint: black, …)`), and `docs/DESIGN.md`「墨」says why
@@ -523,10 +522,8 @@ pub(super) fn dash_names() -> String {
 
 /// `width`: a number of pixels, or one of TikZ's seven names.
 ///
-/// The names exist because 0.4pt and 1.2pt are the two ends of a range nobody
-/// wants to remember; here they are kept as names that resolve through `PT`, so
-/// a figure that says `width("thick")` and a figure that says `width(1.68695)` draw
-/// the same line. `None` when the key says neither — the sentence has been said.
+/// Named widths use TeX points. For example, `width("thick")` is 0.8 pt,
+/// which equals `width(1.6870072)` in logical pixels.
 pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
     match k.value {
         Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),

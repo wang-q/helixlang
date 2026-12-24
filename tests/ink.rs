@@ -22,7 +22,7 @@ fn ok(src: &str) -> Figure {
     }
 }
 
-/// 这一样东西的墨。`text` / `math` 没有样式：它们的墨是 `color=`，自己带。
+/// Text and math take their ink from `color`.
 fn style_of(item: &Item) -> Option<&Style> {
     match item {
         Item::Line { style, .. }
@@ -72,8 +72,7 @@ fn a_dot_takes_a_fill_rather_than_an_outline() {
     assert!(style.stroke.is_none());
 }
 
-/// 只写 `fill=` 的语句不出边框：`fill=bg` 铺底、实心圆点都靠这一条，补一圈边等于
-/// 把 `\fill` 改成 `\filldraw`。
+/// `fill("bg")` or a solid dot needs no outline. These are TikZ's filled shapes.
 #[test]
 fn a_written_fill_is_not_an_outline() {
     let figure = ok("draw rect([0, 0],[10, 10]) | fill('warm');");
@@ -85,8 +84,8 @@ fn a_written_fill_is_not_an_outline() {
     );
 }
 
-/// `style=` 是作者对墨说的话，哪怕那个样式里只有别的键：不再补默认。
-/// 引用一个只写 `stroke=none` 的样式，同样是有意为之的“只要几何”。
+/// An explicit `style` suppresses default ink even when it sets no paint.
+/// A style with `stroke("none")` also keeps the geometry invisible.
 #[test]
 fn a_style_counts_as_saying_what_the_ink_is() {
     let figure = ok(
@@ -101,8 +100,7 @@ fn a_style_counts_as_saying_what_the_ink_is() {
     assert!(style.stroke.is_none(), "写了 style 就不再补");
 }
 
-/// 形状里的字算墨：`rect … text="x"` 是 `\node {x}`，字是内容，框是形状，只写字
-/// 不画框。
+/// `rect([0,0]) | text("x")` is like TikZ's `\node {x}`. The words supply the ink.
 #[test]
 fn words_are_ink_enough() {
     let figure = ok("draw rect([0, 0]) | text(\"x\");");
@@ -111,7 +109,7 @@ fn words_are_ink_enough() {
     assert!(style.fill.is_none());
 }
 
-/// 明说 `stroke=none` 仍是一个合法的写法：这一条不把“写得出、看不见”变成错。
+/// `stroke("none")` can intentionally hide the geometry.
 #[test]
 fn an_explicit_none_is_still_a_legal_statement() {
     let figure = ok("draw line([0, 0],[10, 0]) | stroke('none');");
@@ -156,8 +154,7 @@ fn a_figure_written_without_ink_leaves_nothing_invisible() {
     }
 }
 
-/// `opacity=` 淡的是当时已经有的颜色，所以默认墨要先落下去，再由它淡：顺序反了，
-/// 一条只写 `opacity=0.5` 的线会画成全不透明。
+/// Apply the default ink before `opacity(0.5)` so a plain line fades too.
 #[test]
 fn opacity_fades_the_default_ink() {
     let figure = ok("draw line([0, 0],[10, 0]) | opacity(0.5);");

@@ -109,14 +109,14 @@ fn a_polar_coordinate_is_an_operand_like_any_other() {
     close(pts[1], P::new(51.9615, 0.0));
 }
 
-/// `group rotate=90` rotates `polar(0,60)` to `[0,60]`.
+/// `group() | rotate(90)` rotates `polar(0,60)` to `[0,60]`.
 #[test]
 fn a_turned_group_turns_the_ray() {
     let fig = ok("draw group() | rotate(90) { draw point(polar(0,60),'p'); }");
     close(named(&fig, "p"), P::new(0.0, 60.0));
 }
 
-/// The origin is the group's own: `at=[100,100]` moves the ray's start, not
+/// The origin is the group's own: `at([100,100])` moves the ray's start, not
 /// just its end.
 #[test]
 fn the_ray_starts_at_the_statements_origin() {

@@ -66,7 +66,7 @@ fn count(hay: &str, needle: &str) -> usize {
     hay.matches(needle).count()
 }
 
-/// `pattern=dots`: 3pt 的方格，正中一颗半点的圆，四角各一份，所以瓦片里四个。
+/// `pattern("dots")` places a half-point dot at each corner of a 3pt cell.
 #[test]
 fn dots_draws_a_circle_at_every_corner_of_the_tile() {
     let out = svg("draw circle([0, 0],40) | pattern('dots');");
@@ -89,7 +89,7 @@ fn dots_draws_a_circle_at_every_corner_of_the_tile() {
     assert!(out.contains("fill=\"url(#pat0)\""), "{out}");
 }
 
-/// `pattern=fivepointed-stars`: 3mm 的方块，星心在离角 1mm 处，五个顶点按 PGF 的角度。
+/// `pattern("fivepointed-stars")` uses a 3mm cell with each star centered 1mm from a corner.
 #[test]
 fn stars_sit_on_a_three_millimetre_square() {
     let out = svg("draw rect([0, 0],[200, 60]) | pattern('fivepointed-stars');");
@@ -108,7 +108,7 @@ fn the_star_points_up_and_is_flipped_into_svgs_frame() {
     assert!(out.contains("L 6 6"), "{out}");
 }
 
-/// `pattern=bricks`：4mm 的方块，两排砖，竖缝落在下排的中间；四份写在四个角上。
+/// `pattern("bricks")` lays two rows with staggered joints in a 4mm cell.
 #[test]
 fn bricks_repeat_the_two_courses_and_their_joints() {
     let out = svg("draw rect([0, 0],[200, 60]) | pattern('bricks');");
@@ -121,14 +121,14 @@ fn bricks_repeat_the_two_courses_and_their_joints() {
     assert!(out.contains("fill=\"none\""), "{out}");
 }
 
-/// 不写 `patterncolor=` 时图案用的是默认墨，不是黑的：深底上黑线看不见。
+/// With no `patterncolor` the tiles use the default body ink.
 #[test]
 fn the_tile_is_drawn_in_the_body_ink_until_a_colour_says_otherwise() {
     let (_, colour) = tile("draw rect([0, 0],[10, 10]) | pattern('dots');");
     assert_eq!(colour, helixlang::palette::text());
 }
 
-/// `patterncolor=` 换瓦片里那道墨；写在 `pattern=` 前面也一样。
+/// `patterncolor` changes the tile ink on either side of `pattern`.
 #[test]
 fn pattern_color_recolours_the_tile_whichever_side_it_is_written() {
     for src in [
@@ -140,7 +140,7 @@ fn pattern_color_recolours_the_tile_whichever_side_it_is_written() {
     }
 }
 
-/// `fill=` 与 `pattern=` 说同一件事，写在前面的那个算，样式里的排在后面。
+/// The last `fill` or `pattern` in a pipeline wins. Local paint overrides a named style.
 #[test]
 fn the_last_paint_wins_and_a_statement_beats_its_style() {
     let (t, _) = tile("draw rect([0, 0],[10, 10]) | fill('accent') | pattern('dots');");
@@ -151,7 +151,7 @@ fn the_last_paint_wins_and_a_statement_beats_its_style() {
     };
     assert_eq!(style.fill, Some(Paint::Solid(accent())));
 
-    // 样式里的 `pattern=` 盖不住这句自己的 `fill=`。
+    // A local `fill` overrides the inherited `pattern`.
     let fig = ok(
         "style paved = options() | pattern('dots');\ndraw rect([0, 0],[10, 10]) | fill('accent') | style('paved');",
     );
@@ -173,7 +173,7 @@ fn every_paved_shape_gets_its_own_pattern() {
     assert!(out.contains("fill=\"url(#pat1)\""), "{out}");
 }
 
-/// `opacity=` 淡的是瓦片里的墨：瓦片自己的底是空的，淡墨就是淡整块面。
+/// `opacity` fades the ink on the tile's transparent background.
 #[test]
 fn opacity_fades_the_tiles_ink() {
     let out = svg("draw rect([0, 0],[10, 10]) | pattern('dots') | opacity(0.5);");
@@ -265,7 +265,7 @@ fn a_near_miss_gets_a_candidate() {
     assert!(msg.contains("did you mean `bricks`?"), "{msg}");
 }
 
-/// `pattern=none` 不是"不铺"，是没写：要空着写 `fill=none`。
+/// `pattern("none")` is invalid. Use `fill("none")` for an empty face.
 #[test]
 fn pattern_none_points_at_fill_none() {
     let msg = message("draw rect([0, 0],[10, 10]) | pattern('none');");
@@ -310,7 +310,7 @@ fn the_steel_blue_dots_bring_their_own_colours() {
     assert!(def.contains("fill=\"#8a919a\""), "{def}");
 }
 
-/// 自带颜色的瓦片没有可以换的墨：`patterncolor=` 报错，不静默丢掉。
+/// Inherently colored tiles reject `patterncolor`.
 #[test]
 fn a_tile_with_its_own_colours_refuses_pattern_colour() {
     let msg = message(
@@ -319,7 +319,7 @@ fn a_tile_with_its_own_colours_refuses_pattern_colour() {
     assert!(msg.contains("This tile has its own color"), "{msg}");
 }
 
-/// `opacity=` 淡的是瓦片里所有的墨，自带的底色也一样。
+/// `opacity` fades every color in the tile, including its background.
 #[test]
 fn opacity_fades_a_tile_that_paints_its_own_backdrop() {
     let out = svg(
@@ -336,7 +336,7 @@ fn the_pattern_modifier_requires_an_argument() {
     assert!(msg.contains("Arity") && msg.contains("pattern"), "{msg}");
 }
 
-/// `patterncolor=` 只在有图案时有意义；图案的颜色也不能是 `none`。
+/// `patterncolor` requires a pattern and a color other than `"none"`.
 #[test]
 fn pattern_color_needs_a_pattern_and_a_colour() {
     let msg =

@@ -1,9 +1,8 @@
 //! Names on paths, and the text that hangs off them.
 //!
-//! `(name, t)` is the arc-length parameter of the named path (`docs/HELIXLANG.md`
-//! §3.1), and `sloped` / `above=` / `below=` are the path speaking about the run
-//! placed on it. The rest is diagnostics: a name that is not there, a `t` outside
-//! `0..=1`, and the two keys that make no sense off a path.
+//! `on_path("p",@t)` uses a fraction of the path's arc length. Check the
+//! tangent for `sloped()`, offsets for `above` and `below`, missing names,
+//! out-of-range fractions and modifiers applied away from a path.
 
 use helixlang::{Diag, Item, P, compile};
 
@@ -105,7 +104,7 @@ fn t_is_the_arc_length_not_the_point_index() {
 }
 
 /// `sloped` takes the angle of the tangent, in degrees counter-clockwise, the
-/// same convention as `rotate=`.
+/// same convention as `rotate`.
 #[test]
 fn sloped_takes_its_angle_from_the_tangent() {
     let fig = compile_ok(
@@ -115,8 +114,8 @@ fn sloped_takes_its_angle_from_the_tangent() {
     assert!(close(rotate, 45.0, 0.01), "{rotate}");
 }
 
-/// `above=` moves the run along the normal to the left of travel, which is up
-/// for a stroke that runs to the right; `below=` is the other side.
+/// `above` moves the run along the normal to the left of travel, which is up
+/// for a stroke that runs to the right; `below` is the other side.
 #[test]
 fn above_and_below_move_along_the_normal() {
     let up = compile_ok(

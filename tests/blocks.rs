@@ -96,7 +96,7 @@ fn the_anchor_is_the_blocks_not_each_line_s() {
 
 #[test]
 fn a_block_bottom_sits_where_the_point_is() {
-    // `anchor=south` 量的是整块的下沿：最后一行往下让出降部。
+    // `anchor("south")` refers to the bottom of the block, including the last descent.
     let one = ok("draw text([0, 0],\"x\") | size(10) | anchor('south');\n");
     let two = ok("draw text([0, 0],\"x\\ny\") | size(10) | anchor('south');\n");
     let a = runs(&one)[0].3;

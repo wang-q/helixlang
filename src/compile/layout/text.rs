@@ -289,7 +289,7 @@ pub(in crate::compile) struct Node {
     /// The words every node has: TikZ's `text` part, which sits in the upper
     /// half when the shape is split.
     pub(in crate::compile) upper: Part,
-    /// The other half of a split shape — `circle … split` — where TikZ's
+    /// The other half of a split shape — `circle(@p) | split_node()` — where TikZ's
     /// `\nodepart{lower}` puts its words. `None` for a node of one part.
     pub(in crate::compile) lower: Option<Part>,
     /// `inner sep`, on every side. One number for the whole node: TikZ has one

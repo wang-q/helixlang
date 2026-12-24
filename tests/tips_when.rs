@@ -2,8 +2,8 @@
 //! length (`docs/HELIXLANG.md` §2.3「箭头样式」，`DESIGN.md`「一点上的尖」).
 //!
 //! The rule is the third of the manual's four conditions
-//! (`pgfmanual-en-tikz-arrows.tex:145`): `tips=never` drops the heads
-//! everywhere, `tips=proper` drops them on a subpath whose points all sit on one
+//! (`pgfmanual-en-tikz-arrows.tex:145`): `tips("never")` drops the heads
+//! everywhere, `tips("proper")` drops them on a subpath whose points all sit on one
 //! spot, and such a subpath, with the heads left on, points them upward
 //! (`:188-193`).
 

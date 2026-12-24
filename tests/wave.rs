@@ -1,8 +1,7 @@
-//! `wave=`：把一条直线画成蛇形，也就是 PGF 的 `snake` 装饰。
+//! `wave` turns a straight segment into a sinusoid, like PGF's `snake` decoration.
 //!
-//! 第二章那张 Petri 网中间有一条"替换"的箭头：一条波浪线，尾巴上是箭头。
-//! TikZ 靠 `decorations.pathmorphing` 的 `decoration=snake` 画它，参数两个——
-//! 振幅与波长；这里也是两个，写在 `wave=振幅,波长` 里。
+//! The Petri net in chapter 2 uses TikZ's `decoration=snake` for its replacement
+//! arrow. Pass the amplitude and wavelength together in `wave([4,20])`.
 //!
 //! 守在这道门上的几条：波形用整段波长，剩下的弦画直线（装饰走完固定宽度就
 //! 落到 `final`）；两端各用四分之一个波长的正弦收拢，箭头才顺着弦而不是顺着

@@ -1,4 +1,4 @@
-//! Showing part of a group: `group clip=<名字>`.
+//! Clip a group to a named region with `group() | clip("window")`.
 //!
 //! TikZ's `\clip` is a path drawn into the state, and everything after it in the
 //! scope is cut by that path. A state that lives between statements is the one
@@ -257,9 +257,9 @@ fn the_region_is_a_mask_and_the_group_is_wrapped() {
     );
 }
 
-/// 手册 182 页那张 `path picture`（`pgfmanual-en-tikz-actions.tex:887-899`）：一个
-/// 圆、一个三角形，各自把框的两条对角线裁在形状里。填与描边是形状自己那一句，叉画在
-/// 下一句的 `group clip=` 里，所以两条对角线照自己的长度写，超出形状的那截由裁切去掉。
+/// Manual page 182 (`pgfmanual-en-tikz-actions.tex:887-899`) clips the diagonals
+/// of a box to a circle and a triangle. The shapes keep their own paint. Each
+/// following group draws the full diagonals inside the corresponding clip.
 #[test]
 fn a_shape_is_a_window_for_a_picture() {
     let fig = ok(
@@ -303,7 +303,7 @@ fn a_shape_is_a_window_for_a_picture() {
     );
 
     // 纸的大小是那两个形状的墨，叉画到框角上也不把它撑大。
-    let half = 1.68695 / 2.0;
+    let half = 1.6870072 / 2.0;
     assert!(
         (fig.bounds.min.x + half).abs() < 0.01
             && (fig.bounds.max.x - 180.0 - half).abs() < 0.01,

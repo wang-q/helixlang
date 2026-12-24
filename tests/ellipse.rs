@@ -4,8 +4,8 @@
 //! the words inside plus `inner sep`, and its border is where a ray leaves
 //! `α² + β² = 1`. This language has no node model — a `rect` is a path that
 //! knows a box, and an `ellipse` is a path that knows the same box and draws the
-//! curve inscribed in it. The keepers of this file are that box: `size=` plus
-//! `anchor=`, words to grow around, or things to wrap; no two corners, because
+//! curve inscribed in it. The keepers of this file are that box: `size` plus
+//! `anchor`, words to grow around, or things to wrap; no two corners, because
 //! an ellipse has none; and a border a path or a `line` can stop on.
 
 use helixlang::{Item, P, Place, ShapeKind, compile, svg};
@@ -51,7 +51,7 @@ fn shape<'a>(fig: &'a helixlang::Figure, name: &str) -> &'a helixlang::Shape {
     }
 }
 
-/// `size=` 说的是两条轴的全长，与 `rect` 的盒子同一个词。
+/// `size` gives both full axis lengths, just as it gives a rectangle's dimensions.
 #[test]
 fn size_is_the_two_axes() {
     let fig = ok("draw ellipse([100, 50]) | size([160, 90]);");
@@ -176,7 +176,7 @@ fn a_diagonal_anchor_is_on_the_curve() {
     assert!((u * u + v * v - 1.0).abs() < 1e-4, "不在椭圆上：{p:?}");
 }
 
-/// `anchor=north_east` places the actual point returned by
+/// `anchor("north_east")` places the actual point returned by
 /// `anchor("e","north_east")` on the supplied coordinate.
 #[test]
 fn a_hang_word_puts_the_curve_on_the_point() {

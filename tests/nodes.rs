@@ -7,8 +7,8 @@
 //!
 //! The keepers of this file are the edges of that: `inset` reaches all four
 //! sides, `circle` takes the half diagonal (PGF's rule, so the rim clears the
-//! corners of the text), a written `size=`/`r=` stays exact and says what does
-//! not fit, and a node is not something `scale=` may stretch — the frame is
+//! corners of the text), a written `size`/`r` stays exact and says what does
+//! not fit, and a node is not something `scale` may stretch — the frame is
 //! geometry but the words are type, and type does not scale.
 
 use helixlang::{Item, P, Place, compile};
@@ -189,7 +189,7 @@ fn shape_words_require_a_colour() {
 }
 
 /// The frame's height is one run's ascent and descent, plus one line gap for
-/// every break. A `\n` written in a shape's `text=` is set the way a `text`
+/// every break. A `\n` written in a shape's `text` is set the way a `text`
 /// statement sets it: the same two characters, the same 1.2 em between
 /// baselines — so the box and the words keep agreeing about how tall they are.
 #[test]
@@ -247,7 +247,7 @@ fn a_block_straddles_the_line_a_lone_label_sat_on() {
     assert!(two_lines[1] > block_min.y, "末行仍在框里：{}", two_lines[1]);
 }
 
-/// `align=` says which edge of the ink box the lines stand on. The block itself
+/// `align` says which edge of the ink box the lines stand on. The block itself
 /// stays centred in the shape: the frame is the shape's, the edge is the text's.
 #[test]
 fn align_puts_the_short_line_on_the_edge_it_names() {
@@ -339,7 +339,7 @@ fn inset_without_words_is_a_typo() {
     );
 }
 
-/// The frame is geometry; the words are type. A group's `scale=` moves the point
+/// The frame is geometry; the words are type. A group's `scale` moves the point
 /// a node sits on and nothing else, so a node inside one is refused rather than
 /// drawn with its words hanging out of the box.
 #[test]
@@ -416,13 +416,10 @@ fn a_bent_edge_lands_on_the_horizontal_diameter() {
     );
 }
 
-/// `min=` is TikZ's `minimum size`: a floor under the box, not a size. Written
-/// on a one-letter box it is the floor that decides; written on a long label
-/// the label still decides the width.
+/// `minimum` is TikZ's `minimum size`. It sets a floor under a short label,
+/// while a longer label can still determine the width.
 ///
-/// It went unapplied for a while — the key was taken out of the statement
-/// before the box read it, so `min=` was always `None` — and nothing caught it,
-/// because no test wrote one. These two are that test.
+/// Check that processing label options leaves `minimum` available for the box.
 #[test]
 fn a_floor_holds_the_box_up_to_a_size() {
     let small = size(&ok("draw rect([0, 0]) | text(\"a\") | inset(9);\n"));
@@ -478,8 +475,7 @@ fn a_floor_needs_words_to_hold() {
     }
 }
 
-/// `point … dot` 画的就是那一个点，所以它拿默认墨里的填充：一个点是这一句的
-/// 全部产出，和 `\fill` 默认黑是同一件事（`tests/ink.rs` 管着那一张表）。
+/// `point([0,0],"p") | dot()` uses the default fill, as covered by `tests/ink.rs`.
 #[test]
 fn a_dot_with_no_colour_is_filled_with_the_body_ink() {
     let figure = ok("draw point([10, 10],'a') | dot();\n");

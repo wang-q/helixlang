@@ -1,4 +1,4 @@
-//! `fill=["warm","accent"]` assigns the top and bottom gradient stops.
+//! `fill(["warm","accent"])` assigns the top and bottom gradient stops.
 //! `Style.fill` stores a `Paint` for both solid and gradient fills.
 
 use helixlang::{Figure, Item, Paint, Rgba, compile, palette, svg};
@@ -114,7 +114,7 @@ fn dots_outside_a_value_are_rejected() {
     assert!(message.contains("at `.` (Syntax)"), "{message}");
 }
 
-/// `opacity=` 是一个数管一整个面，所以两端一起淡。
+/// The same `opacity` applies to both gradient stops.
 #[test]
 fn opacity_fades_both_ends() {
     let Some(Paint::Shade { top, bottom, .. }) =
@@ -142,8 +142,8 @@ fn the_middle_of_a_shade_is_between_its_ends() {
     assert_eq!(Paint::Solid(Rgba::rgb(0.2, 0.3, 0.4)).at(0.9).g, 0.3);
 }
 
-/// `shadeangle=` 是 TikZ 的 `shading angle`：转的是渐变，不是形状。90° 把上→下转成
-/// 左→右（`pgfmanual-en-tikz-actions.tex:988`），45° 的两个端点落在两个对角上。
+/// `shadeangle` turns the gradient. At 90° it runs left to right and at 45°
+/// it spans two corners (`pgfmanual-en-tikz-actions.tex:988`).
 #[test]
 fn an_angle_turns_the_gradient_not_the_shape() {
     let Some(Paint::Shade { angle, .. }) =
@@ -175,7 +175,7 @@ fn an_angle_turns_the_gradient_not_the_shape() {
     );
 }
 
-/// 平涂没有方向可转：写了 `shadeangle=` 而 `fill=` 不是渐变，报错而不是悄悄收下。
+/// `shadeangle` needs a gradient fill.
 #[test]
 fn an_angle_needs_a_gradient_to_turn() {
     assert!(

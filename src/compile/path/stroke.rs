@@ -387,7 +387,7 @@ impl Compiler<'_> {
             return Some((c, radius));
         };
         // The radius a node's circle needs is the half diagonal of the frame its
-        // words need, the same rule `circle fit` uses. A written `r` that is
+        // words need, the same rule `circle(@pts) | fit()` uses. A written `r` that is
         // smaller is reported with both numbers rather than rounded up.
         if k.has_floor() && r.is_some() {
             self.note(

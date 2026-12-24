@@ -1,6 +1,5 @@
-//! 引脚上的蛇形装饰：TikZ 的 `every pin edge` 写
-//! `decorate, decoration={snake,pre length=4pt}`（第 252 页那三条波形引脚）。
-//! 这里写在引脚自己的选项里：`pinedge={snake prelength=8.44}`。
+//! The three pins on manual page 252 use `decoration={snake,pre length=4pt}`.
+//! Apply this to a leader with `pinedge(options() | snake() | prelength(8.44))`.
 //!
 //! 波形取自 PGF 的 `snake` 装饰：period = 10pt、amplitude = 2.5pt 两个默认
 //! （`pgflibrarydecorations.pathmorphing.code.tex:162-207`），`pre length=4pt`
@@ -59,8 +58,8 @@ fn a_plain_pin_stays_a_straight_two_point_line() {
     assert_eq!(ls[0].0, vec![P::new(20.0, 0.0), P::new(60.0, 0.0)]);
 }
 
-/// 写了 `snake`，引脚变成一串点：起头按 `prelength=` 留直，之后正弦起伏，
-/// 两端仍落在边框点与字那一端上。
+/// `snake()` keeps both endpoints and starts with the straight length set by
+/// `prelength` before the sinusoidal part.
 #[test]
 fn a_snake_pin_walks_a_sine_after_a_straight_lead() {
     let pre = 4.0 * PT;
@@ -145,7 +144,7 @@ fn a_snake_pin_carries_an_arrow_and_shortens_its_near_end() {
     let (pts, style) = &lines(&fig)[0];
     assert_eq!(style.heads.nstart, 1, "起端一支尖");
     assert_eq!(style.heads.nend, 0);
-    // `shorten=6` 把起点从边框挪到 26，开口尖再往里让出一点，所以落点更靠外。
+    // `shorten(6)` moves the start from the border to 26. The open tip adds a gap.
     assert!(pts[0].x >= 26.0 - 1e-3 && pts[0].x < 60.0, "尖离开边框");
     assert_eq!(pts[pts.len() - 1], P::new(60.0, 0.0), "字那一头不动");
     let lead_end = 26.0 + 16.0;

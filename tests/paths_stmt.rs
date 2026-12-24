@@ -1,11 +1,10 @@
-//! Several subpaths in one statement: `paths { … }` (`docs/HELIXLANG.md` §2.2
-//! and `DESIGN.md`, “one statement, several subpaths”).
+//! `draw paths() { … }` combines subpaths (`docs/HELIXLANG.md` §2.2).
 //!
 //! TikZ lets another coordinate inside one `\draw` start a new subpath (move-to,
 //! `pgfmanual-en-tikz-paths.tex:174`), while stroke and fill still belong to one
 //! path. This file pins down that single fill: intersecting subpaths do not
 //! darken each other. Geometry keys stay with each subpath; style keys belong
-//! outside. `arrow=` and `zigzag` are refused because the compound has no single
+//! outside. `arrow` and `zigzag` are refused because the compound has no single
 //! pair of ends or continuous walk. Circles and arcs become PGF's cubic pieces
 //! (`pgfcorepathconstruct.code.tex:302-330`, `:861-880`).
 

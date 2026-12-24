@@ -200,7 +200,7 @@ fn ink_is_a_shape_with_fifteen_anchors() {
 #[test]
 fn ink_can_be_fitted_around() {
     // `fit` reads a named shape's four corners, and `ink` is a shape for that
-    // purpose: the ellipse wraps the box and adds its own `pad=`.
+    // purpose: the ellipse wraps the box and adds its own `pad`.
     let fig = ok(
         "draw rect([10, 10],[60, 40]) | fill('bg');\ndraw ellipse('ink') | fit() | pad(5) | name('wrap');",
     );
@@ -212,7 +212,7 @@ fn ink_can_be_fitted_around() {
 #[test]
 fn a_box_measured_from_ink_can_be_named() {
     // Its size is only known while it is written, so the name lands at the end
-    // of that statement — the rule `group name=` follows.
+    // of that statement — the rule `group() | name("box")` follows.
     let fig = ok("draw circle([0, 0],10);
  draw rect(anchor('ink','south_west'),anchor('ink','north_east')) | name('all');
  draw text(anchor('all','north'),\"整体\") | anchor('south');");

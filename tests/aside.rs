@@ -352,8 +352,7 @@ fn negative_written_distances_are_rejected() {
     }
 }
 
-/// A placement written inside a key (`group at=`, `style at=`) still walks the
-/// active `spacing` when it leaves the distance out.
+/// `at` on a group or inside a named style uses the active `spacing` for omitted distances.
 #[test]
 fn a_placement_in_a_key_uses_the_active_spacing() {
     let group = ok("spacing 20;

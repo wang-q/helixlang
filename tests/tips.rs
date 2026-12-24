@@ -141,10 +141,9 @@ fn the_default_head_is_the_triangle_this_language_always_drew() {
 
 #[test]
 fn the_default_head_is_not_the_triangle_the_library_names() {
-    // 同一段轮廓，两套比例。`end` 是 `6 + 2w` 长、`0.84` 倍宽，顶角
-    // `2·atan(0.42)`；`Triangle` 是库里 `angle=60:2.7pt 3.6` 那一次走，顶角 60°。
-    // 合成一支会换掉每一张画了裸 `arrow=end` 的图，判过不合并（`docs/DESIGN.md`
-    // 的「默认那一支」）；这一条把两套数都钉住，免得以后悄悄漂。
+    // `arrow("end")` uses length `6 + 2w`, width factor 0.84 and tip angle
+    // `2·atan(0.42)`. The library's `Triangle` uses `angle=60:2.7pt 3.6`.
+    // Keep both proportions as documented in `docs/DESIGN.md`.
     let plain = helixlang::Tip::head(1.0);
     let named = style("| arrow(\"-Triangle\")").heads.end[0];
     let apex = |t: &helixlang::Tip| 2.0 * (0.5 * t.width / t.length).atan().to_degrees();

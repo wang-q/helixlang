@@ -1,10 +1,8 @@
-//! 有名字的线宽与有名字的虚线（`docs/HELIXLANG.md` §2.3）。
+//! Named widths and dash patterns (`docs/HELIXLANG.md` §2.3).
 //!
-//! TikZ 把这些名字写成样式：`\draw[thick]`、`\draw[dashed]`，一个裸词就把线改粗、
-//! 改成虚线。裸词在这里一律展开成 `键=值`，所以名字落在值上：`width=thick`、
-//! `dash=dashed`。名字不是别的语法，就是把一列数起了个名——`thick` 是 0.8pt，
-//! `dashed` 是 3pt 与 3pt（`tikz.code.tex:1577-1601`）。这个文件管两张名字表，
-//! 以及它们彼此之间的那个依赖：带点的图案拿线宽当点长。
+//! TikZ's `\draw[thick]` and `\draw[dashed]` correspond to `width("thick")`
+//! and `dash("dashed")`. The former is 0.8pt and the latter alternates 3pt
+//! on and off (`tikz.code.tex:1577-1601`). Dots use the resolved stroke width.
 
 use helixlang::{Figure, Item, Style, compile, svg};
 
@@ -83,7 +81,7 @@ fn the_seven_names_are_the_seven_widths_tikz_gives() {
 #[test]
 fn a_name_and_its_number_draw_the_same_line() {
     let named = ok("draw line([0,0],[10,0]) | width('thick');");
-    let numeric = ok(&format!("draw line([0,0],[10,0]) | width({});", 0.8 * PT));
+    let numeric = ok("draw line([0,0],[10,0]) | width(1.6870072);");
     let (Item::Line { style: a, .. }, Item::Line { style: b, .. }) =
         (&named.items[0], &numeric.items[0])
     else {
@@ -167,8 +165,8 @@ fn the_plain_patterns_are_their_lengths() {
 
 #[test]
 fn a_pattern_with_a_dot_takes_its_dot_from_the_line_width() {
-    // `dotted` 是 `on \pgflinewidth off 2pt`（`tikz.code.tex:1585`），所以它读在
-    // `width=` 之后：这里两个宽度给出两个点长。
+    // `dash("dotted")` uses `on \pgflinewidth off 2pt` (`tikz.code.tex:1585`).
+    // The two widths therefore give two dot lengths.
     let thin = parts("draw line([0,0],[10,0]) | width('thin') | dash('dotted');");
     let thick = parts("draw line([0,0],[10,0]) | width('thick') | dash('dotted');");
     assert!(near(thin[0], 0.4 * PT), "{thin:?}");

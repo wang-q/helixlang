@@ -1,9 +1,8 @@
-//! 不写 `center=` 的 `arc`：从上一笔的末端起笔。
+//! With no explicit center, `arc()` starts at the preceding endpoint.
 //!
-//! TikZ 的 `arc (start:end:radius)` 把**当前点**当作圆上起角那一点，圆心由当前点
-//! 倒推（`pgfcorepathconstruct.code.tex:276`）。这里沿用同一条读法：`from=` 那一角
-//! 落在上一笔停下的地方，圆心因此是「起点退回一个半径」。手册第 147 页那条三瓣的
-//! 图就是这个样子——三条 30° 的弧之间各接一条 1cm 的直线，三个圆心一个也没有写。
+//! TikZ uses the current point for the start angle (`pgfcorepathconstruct.code.tex:276`).
+//! HelixLang places `from` there and subtracts the radius vector to find the center.
+//! The figure on manual page 147 connects three 30° arcs with 1 cm segments.
 //!
 //! An arc starting at the preceding endpoint retains its own tangent
 //! and supports `on_path`. Also check explicit centers, nested paths,
@@ -180,7 +179,7 @@ draw point(on_path('a',0.5),'mid') | dot();");
     );
 }
 
-/// 写出 `center=` 的老写法一字不动，`from=` / `to=` 仍按框里的角度读。
+/// An explicit center fixes the frame for both `from` and `to`.
 #[test]
 fn a_written_centre_is_read_as_before() {
     let fig = ok("draw arc([20, 30]) | r(10) | from(0) | to(90);");
@@ -245,7 +244,7 @@ fn a_circle_leaves_no_end_to_start_the_arc_from() {
     );
 }
 
-/// `r=` `from=` `to=` 三个都缺一不可，`center=` 不在这一列里。
+/// An arc needs `r`, `from` and `to`. The center is optional.
 #[test]
 fn the_three_numbers_are_still_required() {
     let message = err("draw line([0, 0],[60, 0]);\ndraw arc() | r(10) | from(0);");
@@ -263,7 +262,7 @@ fn a_zero_span_arc_is_still_one_point() {
     assert!(near(c.y, -10.0 * 0.5, 5e-2), "圆心在 {c:?}");
 }
 
-/// `r=0` 在 SVG 里退化成直线，`r<0` 被取绝对值：两种都不是一段弧。
+/// A radius must be positive even though SVG treats zero as a line and ignores the sign.
 #[test]
 fn a_radius_has_to_be_positive() {
     let message =

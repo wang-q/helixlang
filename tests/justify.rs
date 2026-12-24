@@ -1,4 +1,4 @@
-//! `align=justify`：一列的每一行都顶到两边（TikZ 的 `justify`）。
+//! `align("justify")` sets a paragraph against both edges of its column.
 //!
 //! 撑开的是词与词之间的空档，不是字母之间的距离：TeX 拉的是词间胶，字母的间距
 //! 由字体给。所以一条对齐全的行在这里写成若干个词，每个词一个位置，空档平分多出
@@ -37,7 +37,7 @@ fn err(src: &str) -> String {
 
 /// 图中的每一个文字图元，按写出的次序：(墨的左沿, 基线高度, 宽度, 内容)。
 ///
-/// 左沿由锚算出来：写了 `anchor=east` 的行，基线原点就是它的右沿。
+/// With `anchor("east")` the baseline origin is the right edge.
 fn runs(fig: &Figure) -> Vec<(f32, f32, f32, String)> {
     fig.items
         .iter()
@@ -227,7 +227,7 @@ fn chinese_has_no_gaps_and_stays_ragged() {
     }
 }
 
-/// 没有列宽就没有折行：`align=justify` 这时与 `left` 一样（TikZ 的正文这么写）。
+/// With no column width, `align("justify")` behaves like left alignment.
 #[test]
 fn without_a_column_it_is_left_alignment() {
     let fig = ok("draw rect([150, 0]) | align('justify') | text(\"a\\nb\");");
@@ -282,7 +282,7 @@ fn a_turned_shape_carries_the_gaps_round() {
     assert!(full >= 1, "至少有一行顶到列宽的那一头");
 }
 
-/// `align=` 的词表里现在有 `justify`；别的词仍报错，并把这四个词列出来。
+/// Unknown `align` values should list all four choices.
 #[test]
 fn the_word_list_names_justify() {
     let msg = err("draw rect([0, 0]) | align('middle') | text(\"x\");");
@@ -290,8 +290,7 @@ fn the_word_list_names_justify() {
     assert!(msg.contains("justify"), "{msg}");
 }
 
-/// 一行字也靠 `align=` 说的那条边：写了列宽，`justify` 就是 `left`
-/// （TikZ 的说法：没有断行时 `justify` 与 `left` 相同）。
+/// With a set column width, one justified line starts at the left edge.
 #[test]
 fn one_line_sits_against_the_edge_it_is_given() {
     // 框在 150，列宽 160：左右沿是 70 与 230。
@@ -333,7 +332,7 @@ fn without_a_column_the_three_edges_are_one_point() {
 /// 一条真实的图：手册第 234 页那个黄色框，三厘米宽、两端对齐。
 #[test]
 fn the_manual_box_is_the_column_wide() {
-    // 3cm = 180 逻辑像素；`inset=` 是 PGF 的 `inner sep`。
+    // Three centimeters span 180 pixels. `inset` is PGF's `inner sep`.
     let fig = ok(
         "draw rect([150, 0]) | textwidth(180) | align('justify') | text(\"This is a demonstration text for showing how line breaking works.\");",
     );

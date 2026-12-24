@@ -56,8 +56,7 @@ fn an_array_of_arms_draws_one_path_each() {
     assert_eq!(paths, 3, "两条直线一条弧");
 }
 
-/// An arm that says `angle=` is the `bend` it spells; one that does not is the
-/// `line`. Same source, same picture — written both ways.
+/// An arm with `angle` draws a bend. Other arms draw straight lines.
 #[test]
 fn an_arm_is_the_statement_it_spells() {
     let block = "draw circle([0, 0],20) | name('a');
@@ -145,9 +144,8 @@ fn the_start_is_trimmed_too() {
     assert!((pts[1].x - 180.0).abs() < 1e-3, "停在 b 的西边：{pts:?}");
 }
 
-/// Keys on the header reach every arm, which is what keeps a Petri net's four
-/// `edges` blocks from writing `style=edge` three and four times each. TikZ
-/// reads the same thing off the node's own style.
+/// The common `style("edge")` on each `edges` value reaches every arm of
+/// the four Petri net transitions.
 #[test]
 fn a_key_on_the_header_reaches_every_arm() {
     let fig = ok("style e = options() | stroke('text') | width(3);

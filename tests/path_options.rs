@@ -141,7 +141,7 @@ fn a_zero_is_a_sharp_corner() {
 }
 
 /// `:61-65`: two colours on one path, and only the last one wins, so the whole
-/// polyline is blue and there is no arc anywhere — `corner=` is not written.
+/// polyline is blue and there is no arc anywhere — `corner` is not written.
 #[test]
 fn the_last_colour_wins() {
     let fig = ok(

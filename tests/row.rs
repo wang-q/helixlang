@@ -101,7 +101,7 @@ fn a_space_at_the_end_of_a_piece_is_a_gap_too() {
     assert!(s1 > t1 + 1.0, "后面那段因此更靠右：{} 对 {}", s1, t1);
 }
 
-/// 间距是整行的：`gap=` 变大，后面的段就整体右移那么多。
+/// Increasing `gap` moves every later piece in the row.
 #[test]
 fn the_gap_is_the_same_between_every_pair() {
     let tight = ok(r#"draw row([10, 50],["甲","乙","丙"]) | gap(0);"#);

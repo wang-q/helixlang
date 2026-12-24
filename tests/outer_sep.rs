@@ -1,12 +1,12 @@
-//! 锚点落在边框外面多远：`outersep=` 与两轴各一个数的下限（`docs/DESIGN.md`）。
+//! Anchor separation with `outersep` and independent lower bounds on both dimensions.
 //!
 //! TikZ 的 `outer sep` 默认是半个线宽，并且**不**改画出来的路径：PGF 把这两个数分开
 //! 存——锚点拿的是加了 `outer sep` 的边，背景路径再把它减回去（`pgfmoduleshapes.code.tex:930-1010`、
 //! `:1098-1102`）。这里默认是 `0`，要那半个线宽就写出来。这些测试守的是这一对：
 //! 锚点动、画出来的墨不动。
 //!
-//! `min=` / `minw=` / `minh=` 是 TikZ 的三把尺：`minimum size` 是两轴同一个数，
-//! 另两个各给一边。守的是"只给高，宽仍由字撑"。
+//! `minimum` sets both dimensions. `minw` and `minh` affect one dimension each.
+//! A height floor must preserve a text-sized width.
 
 use helixlang::{Item, P, Place, compile};
 
@@ -58,7 +58,7 @@ fn box_of(fig: &helixlang::Figure) -> (P, P) {
     (*min, *max)
 }
 
-/// 不写 `outersep=`，锚点就在写下的那条边上。
+/// Without `outersep` the anchors lie on the border.
 #[test]
 fn without_the_key_the_anchors_sit_on_the_border() {
     let fig = ok("draw rect([60, 60]) | size([80, 40]) | name('a');");
@@ -67,7 +67,7 @@ fn without_the_key_the_anchors_sit_on_the_border() {
     assert!((at(&fig, "a", "center").x - 60.0).abs() < 1e-4);
 }
 
-/// 写了 `outersep=`，九个方位与角都往外挪那么多，中心不动。
+/// `outersep` moves edge and corner anchors outward, leaving the center in place.
 #[test]
 fn the_separation_moves_every_anchor_out_and_leaves_the_centre() {
     let fig = ok("draw rect([60, 60]) | size([80, 40]) | outersep(4) | name('a');");
@@ -156,7 +156,7 @@ fn a_circle_keeps_one_radius() {
     assert!((r - 20.0).abs() < 1e-4, "{r}");
 }
 
-/// `outersep=` 是墨的长度，不随 `group scale=` 缩：缩放进坐标，不放进锚点外面那点空。
+/// `outersep` stays constant under the group's `scale`.
 #[test]
 fn the_separation_does_not_scale_with_the_group() {
     let fig = ok(
@@ -195,7 +195,7 @@ fn a_word_that_is_not_a_number_is_refused() {
     assert!(msg.contains("outersep"), "{msg}");
 }
 
-/// `minh=` 只托高：字撑出来的宽不动，框在字的上下各长出半截。
+/// `minh` adds equal space above and below the text and preserves its width.
 #[test]
 fn minh_lifts_the_height_only() {
     let tall = ok("draw rect([60, 60]) | text(\"1cm\") | minh(60);");
@@ -207,7 +207,7 @@ fn minh_lifts_the_height_only() {
     assert!((pmax.y - pmin.y - 20.4).abs() < 1e-3, "{pmin:?} {pmax:?}");
 }
 
-/// `minw=` 只托宽，高仍是字的高。
+/// `minw` preserves the height of the text.
 #[test]
 fn minw_lifts_the_width_only() {
     let wide = ok("draw rect([60, 60]) | text(\"a\") | minw(80);");
@@ -216,7 +216,7 @@ fn minw_lifts_the_width_only() {
     assert!((max.y - min.y - 20.4).abs() < 1e-3, "{min:?} {max:?}");
 }
 
-/// `min=` 仍是两轴同一个数（TikZ 的 `minimum size`），两个一起写时取大的。
+/// `minimum` applies to both dimensions. Use the larger applicable floor on each axis.
 #[test]
 fn min_still_holds_both_sides() {
     let fig = ok("draw rect([60, 60]) | text(\"a\") | minimum(40);");
@@ -229,7 +229,7 @@ fn min_still_holds_both_sides() {
     assert!((max.x - min.x - 40.0).abs() < 1e-4, "{min:?} {max:?}");
 }
 
-/// 下限是"字撑开的框"的下限：写死了 `size=` 就没有它插话的余地。
+/// A fixed `size` leaves no role for a text-based minimum.
 #[test]
 fn a_floor_with_a_written_size_is_refused() {
     let msg = err("draw rect([60, 60]) | size([80, 40]) | minh(60);");

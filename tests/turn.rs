@@ -1,4 +1,4 @@
-//! `line turn(polar(-30,60));` continues the preceding path along its
+//! `draw line(turn(polar(-30,60)));` continues the preceding path along its
 //! final tangent, turning clockwise through 30 degrees. Inside a path
 //! `turn` uses the incoming segment or the corresponding curve direction.
 
@@ -205,7 +205,7 @@ fn a_clip_group_cuts_the_chain_on_both_sides() {
     );
 }
 
-/// `style=` can supply the group clip too; the prepass must cut the same chain
+/// `style` can supply the group clip too; the prepass must cut the same chain
 /// the writer cuts.
 #[test]
 fn a_style_clipped_group_cuts_the_chain_on_both_sides() {
@@ -249,7 +249,7 @@ fn one_point_inside_the_line_is_not_a_segment() {
     assert!(message.contains("needs two preceding points"), "{message}");
 }
 
-/// 接上的那一段没有写下的顶点，`corner=` 的编号会落在错的角上，所以不收。
+/// An implicit continuation adds an unnumbered vertex. Reject `corner` there.
 #[test]
 fn a_corner_cannot_count_the_joined_segment() {
     let message = err(

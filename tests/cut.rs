@@ -105,13 +105,9 @@ fn a_run_can_be_both_at_once() {
     assert!(out.contains("font-style=\"italic\""), "{out}");
 }
 
-/// 形状上的 `cut=bold-italic`：一个字面名是**一个词**，不是 `bold` 减 `italic`。
+/// A shape takes the hyphenated cut as a single string in `cut("bold-italic")`.
 ///
-/// 行内那份花括号里，`{cut=bold-italic}` 一直是当一整串读的（按空白切），所以
-/// 这句话只在键这一侧坏过：词法把 `-` 当负号的开头，报 "`-` 不是一个数"。TikZ
-/// 不必决定这件事——pgfkeys 的值是 `=` 与逗号之间的一整段文字；cetz 从 Typst
-/// 拿到它——Typst 的标识符里可以有连字符。这里照后者的边界：连字符两侧都是
-/// 字母时才算词的一部分。
+/// Inline markup already treats `{cut=bold-italic}` as a single attribute.
 #[test]
 fn a_label_can_be_both_at_once() {
     let page = drawn(r#"draw rect([0, 0]) | text("Notice") | cut('bold-italic');"#);
@@ -291,9 +287,8 @@ fn a_serif_label_leaning_is_another_face() {
     );
 }
 
-/// 形状里的字还能换字面：TikZ 的 `font=\itshape` 与 `font=\ttfamily` 不只是斜，
-/// 是**另一份字**。等宽是一格一格量出来的，衬线比无衬线宽——所以同一个 `font=`
-/// 换一个 `face=`，框的宽就变，这不是排版错了，是字真的不一样。
+/// `face` selects the actual typeface, as in TikZ's `font=\itshape` and
+/// `font=\ttfamily`. At a given `font` size, different glyph widths change the frame.
 #[test]
 fn a_label_can_change_its_face() {
     let width = |src: &str| match &ok(src).items[0] {
@@ -314,7 +309,7 @@ fn a_label_can_change_its_face() {
         "衬线要真的写进 SVG：{page}"
     );
 
-    // `mono` 是 `face=mono` 的旧写法：两条路落成同一份图。
+    // `mono()` and `face("mono")` select the same typeface.
     let old = drawn(r#"draw text([0, 0],"0123") | mono();"#);
     let new = drawn(r#"draw text([0, 0],"0123") | face('mono');"#);
     assert_eq!(old, new, "`mono` 与 `face('mono')` 应当一模一样");

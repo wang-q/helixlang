@@ -15,10 +15,8 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     {
         style.stroke = c;
     }
-    // `fill` and `pattern` answer one question — what covers this shape — so
-    // they are read together and the first one written wins, the way every key
-    // here treats a repeat; a style's keys are spliced in after the statement's
-    // own, so a statement's paint overrides the style's.
+    // The last `fill` or `pattern` call survives in each value. After style
+    // expansion the local paint comes first, ahead of inherited defaults.
     let mut paint = keys.marks(&["fill", "pattern"]).into_iter();
     // `fill("none")` written out loud, so that a `shading` in the same sentence
     // is refused instead of quietly filling a face that was just taken away.
@@ -139,11 +137,6 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             }
         };
     }
-    // A width is a number of pixels or one of TikZ's seven names. The names
-    // exist because 0.4pt and 1.2pt are the two ends of a range nobody wants to
-    // remember; here they are kept as names that resolve through `PT`, so a
-    // figure that says `width("thick")` and a figure that says `width(1.68695)`
-    // draw the same line.
     if let Some(k) = keys.take("width")
         && let Some(w) = width_of(&k, diags)
     {

@@ -1,4 +1,4 @@
-//! `textwidth=` 给一段字一个列宽，字超出去就折行（TikZ 的 `text width`）。
+//! `textwidth` sets the column width for line wrapping (TikZ's `text width`).
 //!
 //! Breaks may follow a space or a hyphen, or fall between two CJK characters:
 //! Chinese has no spaces between words. Closing punctuation stays on its line;
@@ -131,7 +131,7 @@ fn a_written_break_survives_and_each_paragraph_wraps_alone() {
     assert!(lines.iter().any(|l| l.ends_with('。')), "{lines:?}");
 }
 
-/// `align=` 说的是每一行靠列的哪一边，列宽不变。
+/// `align` positions each line within the same column width.
 #[test]
 fn align_sets_each_line_against_the_written_column() {
     let left = ok(

@@ -7,8 +7,8 @@
 //! Seven samples, seven jobs: `tree.hxs` is the layout (Newick → coordinates),
 //! `primer.hxs` is the writer (every statement once, both `math` forms, a turned
 //! `group`), `bars.hxs` is a data box — `grid`, bars on top of it, ticks
-//! outside — and `callout.hxs` is the annotation: boxes sized with `size=`, a
-//! frame fitted around them, leaders routed with `xy`, rounded with `corner=`,
+//! outside — and `callout.hxs` is the annotation: boxes sized with `size`, a
+//! frame fitted around them, leaders routed with `xy`, rounded with `corner`,
 //! labelled with `lerp`, no elbow of it written as a number. `coverage.hxs` is
 //! the fifth and the first one with data: its points are `figures/coverage.tsv`,
 //! read here the same way `hxs --data` reads them. `splicing.hxs` covers repeated

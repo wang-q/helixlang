@@ -1,4 +1,4 @@
-//! `mark=` on path statements: general marks at positions along a path.
+//! `mark` on path statements: general marks at positions along a path.
 //!
 //! A mark is read from a quoted spec, anchored at a fraction or distance along
 //! the host path, and emitted as ordinary IR items. The path itself is left

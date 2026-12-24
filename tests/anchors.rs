@@ -1,6 +1,4 @@
-//! Text and its containing shape share the same anchor names.
-//! `anchor("a","north_east")` uses the same table as `anchor=north_east`.
-//! The base and mid anchors follow the baseline and half the x-height.
+//! `anchor("a","north_east")` and `anchor("north_east")` share an anchor table.
 
 use helixlang::{Anchor, Item, compile};
 
@@ -186,7 +184,7 @@ fn shape<'a>(fig: &'a helixlang::Figure, name: &str) -> &'a helixlang::Shape {
     }
 }
 
-/// 装字的框也有基线，就是框里那行字的基线：`size=` 定死框，字的基线仍是它自己的。
+/// A frame with a fixed `size` keeps the baseline of the text inside it.
 #[test]
 fn a_box_answers_the_baseline_of_its_words() {
     let fig = ok("draw rect([0, 0]) | size([120, 60]) | text(\"Xy\") | name('a');");
@@ -201,7 +199,7 @@ fn a_box_answers_the_baseline_of_its_words() {
     );
 }
 
-/// 框被 `min=` 撑高，字还在中间，基线也就不跟着挪。
+/// A taller `minimum` leaves the text centered and its baseline in place.
 #[test]
 fn a_taller_floor_does_not_move_the_baseline() {
     let fig = ok("draw rect([0, 0]) | text(\"x\") | name('a');
@@ -293,7 +291,7 @@ fn the_mid_words_keep_one_line_and_three_columns() {
     }
 }
 
-/// 框也答自己的 `mid`：基线上面半个 x，`min=` 把框撑多高都不挪它。
+/// The `mid` anchor stays half an x-height above the baseline as `minimum` grows.
 #[test]
 fn a_box_answers_the_middle_of_its_x() {
     let fig = ok(

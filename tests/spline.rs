@@ -256,7 +256,7 @@ fn the_seam_takes_its_neighbours_across_the_ring() {
     );
 }
 
-/// 闭合的曲线没有端点：写 `arrow=` 报出来，与闭合的 `line`、`circle` 同一条。
+/// Closed splines have no endpoints, so they reject arrowheads like closed lines and circles.
 #[test]
 fn a_closed_spline_has_no_ends_to_hang_an_arrow_on() {
     let d = err("draw spline([0, 0],[60, 40],[140, 20]) | close() | arrow(\"-to\");");

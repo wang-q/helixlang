@@ -118,7 +118,7 @@ fn an_arrow_inherited_from_a_style_is_still_reported() {
 /// A path whose points all sit on one spot used to be an error here. TikZ has
 /// an answer for it — the tips go on the spot, pointing up
 /// (`pgfmanual-en-tikz-arrows.tex:188-193`) — so the rule moved to
-/// `tests/tips_when.rs`, and only `tips=proper` silences them there.
+/// `tests/tips_when.rs`, and only `tips("proper")` silences them there.
 #[test]
 fn an_arrow_on_a_path_with_no_length_is_not_an_error() {
     for src in [

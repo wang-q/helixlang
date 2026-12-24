@@ -102,7 +102,7 @@ fn the_tip_is_left_of_the_direction_of_travel() {
     assert!(close(tip, -20.0, 50.0), "弦朝上，左边是 −x：{tip:?}");
 }
 
-/// `aspect=` 说尖落在弦的几分之几处，默认一半。
+/// `aspect` locates the tip along the chord and defaults to one half.
 #[test]
 fn aspect_moves_the_tip_along_the_chord() {
     let fig =
@@ -112,8 +112,8 @@ fn aspect_moves_the_tip_along_the_chord() {
         panic!("第三段是折进尖的曲线");
     };
     assert!(close(tip, 25.0, 20.0), "{tip:?}");
-    // 两半因此一短一长。左边只剩 25 长，放不下 `amp=20` 的肩，缩到 12.5；右边那半
-    // 75 长，肩仍是 20，于是平走段从 45 走到 80。
+    // The 25-unit side caps `amp(20)` at 12.5. The 75-unit side keeps 20,
+    // leaving a straight segment from 45 to 80.
     let Seg::Line(left) = segs[1] else {
         panic!("第二段是平的");
     };
