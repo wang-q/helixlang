@@ -142,7 +142,7 @@ Rust 接口的变化如下。完整类型表见[规范 §2.9](../HELIXLANG.md#29
 | `Figure::lets` | 改为 `Figure::bindings`，值类型为 `expr::Value`。`Figure::number` 仍返回 `Option<f64>`，保留大整数原值用 `bindings` |
 | `compile_with_source_map` | `SourceOrigin` 增加 `usepic: Option<PicCall>`，定义与调用分别保留行号和循环序号。普通图元可用 `SourceOrigin::leaf` |
 | `Library::register_pic` | 保留。需自定输入和字体时用 `register_pic_with`，在注册时求值 |
-| 穷举匹配 `Var` 和 `ast::Value` | 分别补上 `Value(expr::Value)` 和 `Array(expr::SharedList)`。图表的数组保留数值精度到坐标轴映射 |
+| 穷举匹配 `Var` 和 `ast::Value` | 分别补上 `Value(expr::Value)` 和 `Array(expr::SharedList)`。数组保留元素类型，`chart` 读取数值列时转为 `f64`，见[数据图表](../HELIXLANG.md#213-数据图表) |
 | `vars::interpolate`、`runs::parse` | 前者仍供 Rust 调用方显式格式化独立模板。后者接收已解码的文字，换行传实际换行符 |
 
 例如，用整数作为绘图输入并读回半径时，调用方可以区分整数和浮点数。
@@ -158,7 +158,8 @@ assert!(!figure.bindings.contains_key("size"));
 ```
 
 网页端的整数、浮点数、文本、布尔值、空值、数组和对象经过 WASM 数据入口传入。
-对象转为键值对数组。TSV 文件沿用[按列推断](../HELIXLANG.md#294-从-tsv-读表)，
+数组中的对象转为键值对数组。变量值与记录字段还可用[绘图类型标签](../gallery/README.md#在线编译)。
+TSV 文件沿用[按列推断](../HELIXLANG.md#294-从-tsv-读表)，
 数值列读成浮点数。编号 `001` 要保留前导零时，直接传文本 `"001"`。
 
 ## 依赖与发行

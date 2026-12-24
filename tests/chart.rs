@@ -480,6 +480,19 @@ fn series_can_sample_without_an_external_table_and_keep_double_precision() {
 }
 
 #[test]
+fn subtracting_an_integer_origin_before_chart_conversion_preserves_unit_steps() {
+    let figure = helixlang::compile(
+        "[9007199254740992,9007199254740993,9007199254740994] as @times;
+         first(@times) as @start;
+         chart (0,0) (200,100) line={x=map(@times,t => @t - @start) y=[0,1,0]};",
+    )
+    .unwrap();
+    let expected =
+        helixlang::compile("chart (0,0) (200,100) line={x=[0,1,2] y=[0,1,0]};").unwrap();
+    assert_eq!(svg::to_svg(&figure), svg::to_svg(&expected));
+}
+
+#[test]
 fn categorical_labels_error_bands_and_bins_accept_arrays() {
     let categories = helixlang::compile(
         r#"chart (0,0) (300,100) x-axis={categorical}
