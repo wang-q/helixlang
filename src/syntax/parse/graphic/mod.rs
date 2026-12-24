@@ -145,6 +145,21 @@ impl<'a> Graphic<'a> {
             }
             "point" | "row" | "edges" | "tree" => {
                 coordinates::position(&self.fields["at"])?;
+                match self.kind {
+                    "row" if !matches!(self.fields["pieces"], List(_)) => {
+                        return Err("`row` requires an array of pieces.".into());
+                    }
+                    "edges" if !matches!(self.fields["arms"], List(_)) => {
+                        return Err("`edges` requires an array of arms.".into());
+                    }
+                    "tree" => {
+                        string(&self.fields["newick"])?;
+                    }
+                    _ => {}
+                }
+            }
+            "usepic" if string(&self.fields["pic"])?.is_empty() => {
+                return Err("`usepic` requires a nonempty picture name.".into());
             }
             "hv" | "vh" | "sine" | "cosine" => {
                 self.leg_target()?;
@@ -236,7 +251,7 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
         ("line" | "curve" | "spline", [first, ..])
             if !matches!(kind(first), Some("project" | "chart" | "options")) =>
         {
-            Graphic::new(name, &[("points", &paths::points(args))])
+            Graphic::new(name, &[("points", &paths::points(args)?)])
         }
         ("hv" | "vh" | "sine" | "cosine", [at]) => Graphic::new(name, &[("at", at)]),
         ("bend" | "parabola" | "brace" | "grid" | "meet" | "chart", [a, b]) => {

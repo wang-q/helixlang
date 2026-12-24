@@ -184,3 +184,20 @@ fn malformed_composites_and_bounds() {
         );
     }
 }
+
+#[test]
+fn constructor_argument_types_are_checked_before_drawing() {
+    for (src, expected) in [
+        ("tree([0,0],12)", "text"),
+        ("usepic(12)", "text"),
+        ("usepic('')", "name"),
+        ("edges([0,0],'x')", "array"),
+        ("row([0,0],7)", "array"),
+        ("arc(4) | center([1,2])", "point"),
+        ("group() | at(3) | at([0,0])", "point"),
+        ("parabola([0,0],[2,0]) | apex(1) | apex([1,1])", "point"),
+    ] {
+        let d = &execute(src).expect_err(src)[0];
+        assert!(d.msg.contains(expected), "{src}: {d}");
+    }
+}

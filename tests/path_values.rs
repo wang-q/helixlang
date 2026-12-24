@@ -149,3 +149,17 @@ fn a_malformed_path_reports_its_own_constraint() {
         assert!(errors[0].msg.contains(reason), "{expr}: {errors:?}");
     }
 }
+
+#[test]
+fn reused_arrays_are_counted_before_collecting_path_points() {
+    // Repeating a cheap reference can otherwise allocate the expanded path
+    // before the expression engine can charge for the returned record.
+    let many = vec!["@p"; 1000].join(",");
+    for points in ["@v", "hv(@v)"] {
+        let src = format!(
+            "map(range(1001),x=>[@x,0]) as @v; {points} as @p; line([0,0],{many})"
+        );
+        let error = &execute(&src).unwrap_err()[0];
+        assert!(error.msg.contains("point limit"), "{error}");
+    }
+}

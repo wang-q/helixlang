@@ -8,22 +8,35 @@ use crate::ast::{Coord, Leg, Value as OptionValue};
 
 pub(super) const GRID_STEP: &str = "`grid` requires a number or a pair for its step. Use `| step(40)` or `| step([40,60])`.";
 
+// The expression engine charges the returned record against a million
+// work units. Repeated references to a shared list can exceed that budget
+// before the host even returns. Check the expanded length before copying.
+const MAX_POINTS: usize = 1_000_000;
+fn point_limit() -> String {
+    format!("Path point limit exceeded ({MAX_POINTS})")
+}
+
 // Flatten point arrays at the argument boundary only. A coordinate record,
 // a segment and a single numeric point each occupy one slot.
-pub(super) fn points(args: &[Value]) -> Value {
-    let mut points = vec![];
-    for arg in args {
-        if let Value::List(list) = arg
-            && !list.is_empty()
-            && kind(arg).is_none()
-            && coordinates::is_collection(arg)
+pub(super) fn points(args: &[Value]) -> Result<Value, String> {
+    let parts = args.iter().map(|arg| match arg {
+        Value::List(list)
+            if !list.is_empty()
+                && kind(arg).is_none()
+                && coordinates::is_collection(arg) =>
         {
-            points.extend(list.iter().cloned());
-        } else {
-            points.push(arg.clone());
+            list.as_slice()
         }
+        _ => std::slice::from_ref(arg),
+    });
+    let remaining = parts.clone().try_fold(MAX_POINTS, |remaining, part| {
+        remaining.checked_sub(part.len()).ok_or_else(point_limit)
+    })?;
+    let mut points = Vec::with_capacity(MAX_POINTS - remaining);
+    for part in parts {
+        points.extend_from_slice(part);
     }
-    Value::List(points.into())
+    Ok(Value::List(points.into()))
 }
 
 fn leg(name: &str) -> Option<Leg> {
@@ -78,7 +91,23 @@ impl Graphic<'_> {
         let Value::List(items) = &self.fields["points"] else {
             return Err(format!("`{}` requires an array of points.", self.kind));
         };
-        let mut pts = vec![];
+        // A single step may also contain a whole list of targets.
+        let mut count = items.len();
+        if self.kind == "line" {
+            for item in items {
+                if kind(item).and_then(leg).is_some()
+                    && let Some(target @ Value::List(points)) =
+                        crate::vars::field(item, "at")
+                    && coordinates::is_collection(target)
+                {
+                    count = count.saturating_add(points.len().saturating_sub(1));
+                    if count > MAX_POINTS {
+                        return Err(point_limit());
+                    }
+                }
+            }
+        }
+        let mut pts = Vec::with_capacity(count);
         let mut steps = vec![];
         for item in items {
             if let Some(name) = kind(item)

@@ -116,10 +116,10 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
             value.type_name()
         ));
     }
-    if matches!(key, "center" | "at" | "apex" | "anchors")
-        && matches!(&value, Value::Text(_) | Value::List(_))
-    {
-        return point(&value).map(ast::Value::Coord);
+    if matches!(key, "center" | "at" | "apex") {
+        return point(&value)
+            .map(ast::Value::Coord)
+            .map_err(|why| format!("`{key}` requires a point. {why}"));
     }
     match value {
         Value::Text(text) => {
