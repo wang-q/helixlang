@@ -17,9 +17,12 @@ $ python skills/helixlang/maintain/extract.py             # 重写 templates/、
 $ python tools/package_wasm.py                          # 核对模板和金样，验证独立安装
 ```
 
-`references/syntax.md`、`diagnostics.md`、`pitfalls.md` 是人写的，带规范行号。随包规范会把
-仓库内的教程链接改指到随包的语法速查；其余内容逐字复制。`--check` 报规范漂移时，行号可能挪了，
-要人工核对这三份手写参考。
+`references/syntax.md`、`diagnostics.md` 和 `pitfalls.md` 由人工维护。规范的章节、示例或报错有变化时，
+逐项核对这三份速查。`--check` 只比较自动生成的文件，键表和模板索引里的行号也由脚本更新。
+
+`extract.py` 将图表专题和同名 TSV 放在 `references/spec/topics/`，离线也能查阅。
+随包规范里的教程、数据、树和迁移说明链接指向语法速查，投影、PNG 和终端说明指向上游仓库。
+具体对应关系见 `SPEC_REDIRECTS`。
 
 ## 2 构建和分发
 
@@ -59,6 +62,7 @@ C ABI，导出 `hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_compile
 内部使用，不承诺第三方 ABI 兼容。它的 `Cargo.toml` 用 `path = "../../../.."`
 依赖仓库根目录的库，所以 skill 在 `skills/helixlang/` 时可以原地构建；放在别处就改那一行。
 
-- 模块会导入 7 个 wasm-bindgen shim（`ratex-svg → fontdb → web-sys` 带进来的）。编译路径一次也不碰，
-  `tools/render.mjs` 用桩子接住，真被调到就抛错。新版本的导入名变了，实例化会报 `LinkError`，
-  照报错改 `render.mjs` 里的 `stubs()`。
+当前构建从 `wasm-bindgen` 导入 7 个函数，由 `ratex-svg` 经 `ratex-unicode-font`、`system-fonts` 和 `web-sys` 引入。
+`tools/render.mjs` 的 `stubs()` 提供模块实例化需要的函数。其中异步轮询和抛错入口会抛出异常，
+其余入口返回零或不做操作。依赖升级后若遇到 `LinkError`，用 `WebAssembly.Module.imports(module)`
+核对新模块的导入名和用途，更新 `stubs()` 后重新打包自检。

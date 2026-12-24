@@ -39,11 +39,9 @@ export function findWasm(explicit) {
 }
 
 /**
- * The module imports 7 functions from wasm-bindgen's shim modules, pulled in
- * transitively (`ratex-svg` → `fontdb` → `web-sys`). Nothing in the compile path
- * calls them: this build never passes a JS value across the boundary, only
- * bytes. They are stubbed so instantiation succeeds, and they throw if reached —
- * a silent no-op would hide a real change in behaviour.
+ * The font dependencies pull in wasm-bindgen imports. The compiler exchanges
+ * bytes with JS, so the reference bookkeeping uses no-op stubs. Surface any
+ * unexpected async polling or explicit throw as an exception.
  */
 function stubs(getExports) {
   const never = (name) => () => {
