@@ -58,15 +58,25 @@ try {
   process.exit(1);
 }
 
-const guide = readFileSync(join(SKILL, 'references/syntax.md'), 'utf8');
+// A pipe inside an example must survive extraction as part of its cell.
+const spec = readFileSync(join(SKILL, 'references/spec/HELIXLANG.md'), 'utf8').split('\n');
+const keys = readFileSync(join(SKILL, 'references/keys.md'), 'utf8');
+const rows = [...keys.matchAll(/^(\| `.*\|) (\d+) \|$/gm)];
+say(rows.some(([, row]) => row.includes('\\|')) && rows.every(([, row, n]) => row === spec[n - 1]),
+  'Modifier rows match the packaged specification, including pipes');
+
 const pure = compiler.compile('10 as @x; @x + 1');
 const mixed = compiler.compile('draw circle([0,0],2); null');
 say(pure.ok && !pure.has_drawing && pure.result?.type === 'int' && pure.result.text === '11'
   && mixed.ok && mixed.has_drawing && mixed.result?.type === 'null' && mixed.svg.includes('<circle')
   && compiler.compile('null;').result === null, 'Program results and drawings');
-for (const [, source] of guide.matchAll(/^```hxs\n([\s\S]*?)^```/gm)) {
-  const res = compiler.compile(source);
-  say(res.ok && !lintText(source).length, 'Compile the drawing in references/syntax.md');
+const guide = readFileSync(join(SKILL, 'references/syntax.md'), 'utf8');
+const intro = readFileSync(join(SKILL, 'SKILL.md'), 'utf8');
+for (const [path, text] of [['SKILL.md', intro], ['references/syntax.md', guide]]) {
+  for (const [, source] of text.matchAll(/^```hxs\n([\s\S]*?)^```/gm)) {
+    const res = compiler.compile(source);
+    say(res.ok && res.has_drawing && !lintText(source).length, 'Compile the drawing in ' + path);
+  }
 }
 
 // Run the expression column in the quick reference, supplying only
@@ -87,6 +97,14 @@ for (const [, name, expr] of guide.matchAll(/^\| `(\w+)` \| `([a-z]+\([^`]*)` \|
 say(constructors.size === 26, 'All drawing constructors in references/syntax.md');
 
 const files = readdirSync(TPL).filter((f) => f.endsWith('.hxs')).sort();
+const index = JSON.parse(readFileSync(join(TPL, 'index.json'), 'utf8')).templates;
+const examples = index.filter((row) => row.kind !== 'see-also');
+say(examples.length === files.length && files.every((file) =>
+  examples.find((row) => row.file === 'templates/' + file)?.statements.includes('draw')),
+  'The template index recognizes every drawing');
+const chart = examples.find((row) => row.covers === 'chart')?.statements ?? [];
+say(chart.includes('chart') && !chart.includes('line') && !chart.includes('grid'),
+  'Chart series and axis options are not drawing constructors');
 let compiled = 0;
 let golden = 0;
 let goldenOk = 0;

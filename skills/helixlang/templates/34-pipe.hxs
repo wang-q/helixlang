@@ -1,4 +1,4 @@
-// 出处：docs/topics/coordinates.md:1505（图 pipe-label）
+// 出处：docs/topics/coordinates.md:1519（图 pipe-label）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[240, 120]) | fill("bg");
 draw rect([48, 76]) | size([64, 32]) | name("load") | text("读入")

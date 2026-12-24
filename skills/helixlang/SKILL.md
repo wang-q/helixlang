@@ -5,8 +5,19 @@ description: Write, compile and review HelixLang figure sources (`.hxs`) — the
 
 # HelixLang 作图
 
-HelixLang 用几行声明式文字描述一张图，编译成 SVG：坐标是算出来的，公式由 ratex 排成路径，
-中文写在字符串里，不需要 LaTeX。语法与 TikZ **不兼容**——TikZ 的命令与习惯一个都不能照搬。
+HelixLang 在 HelixExpr 上增加图形构造函数、选项函数和绘图指令。`draw` 把一个图形值画在当前坐标系中。
+坐标用两项数组，正文放在字符串里，公式由 ratex 排版。字符串里的箭头样式和公式各有自己的写法。
+
+```hxs
+circle([20,20],14) | fill("track") | stroke("accent") as @node;
+draw @node | name("a") | text("A");
+draw @node | at([120,20]) | name("b") | text("B");
+draw line("a","b") | arrow("end") | width(2);
+draw "a" | lerp("b",0.5) | offset([0,8]) | text("解析") | anchor("south") | bg();
+```
+
+`@node` 保存一个圆。两次使用它时分别设置名字与文字，第二个圆还换了圆心。
+最后一条语句取两圆中心的中点，上移 8 像素，再放上带底色的文字。
 
 下文的 `<skill>` 指这份 `SKILL.md` 所在的目录。命令都写成绝对路径去调，工作目录留在用户的项目里，
 出的 `.svg` / `.png` 落在 `.hxs` 旁边。
@@ -31,9 +42,9 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | 命令 | 做什么 |
 | --- | --- |
 | `node <skill>/tools/render.mjs fig.hxs` | **编译**：写出 `fig.svg`，打印 `宽×高 元素数`；出错按 `文件:行:列  消息` 打印，退出码 1 |
-| `node <skill>/tools/render.mjs fig.hxs --json` | 机器可读：`{file, ok, svg, w, h, diagnostics[]}` |
+| `node <skill>/tools/render.mjs fig.hxs --json` | 机器可读：`{file, ok, svg, w, h, result, has_drawing, diagnostics[]}` |
 | `node <skill>/tools/shot.mjs fig.hxs` | 编译 + 截图：`fig.svg` 与 `fig.png`（默认 2 倍）；也收 `.svg`。`--scale 1`、`-o`、`--browser 路径` |
-| `node <skill>/tools/lint.mjs fig.hxs` | 启发式预检（不是编译器）：`#` 注释、单位、TikZ 命令、字上写 `fill=` 之类 |
+| `node <skill>/tools/lint.mjs fig.hxs` | 启发式预检（不是编译器）：`#` 注释、单位、旧图形语句、TikZ 命令和文字上误用的 `fill` 等 |
 | `node <skill>/tools/selftest.mjs` | 环境自检，见上 |
 
 `render.mjs` 与 `shot.mjs` 会在写入前拒绝覆盖输入或重复的输出路径；截图的中间 SVG 也参与检查。
@@ -54,7 +65,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 
 ### 2 找模板，不要从零写
 
-`templates/index.json` 是索引：`covers` 说它演示什么，`statements` 列出用到的语句，`lock` 说可信度：
+`templates/index.json` 是索引：`covers` 说它演示什么，`statements` 列出用到的指令、绑定和构造函数，`lock` 说可信度：
 
 | `lock` | 文件 | 是什么 |
 | --- | --- | --- |
@@ -70,9 +81,9 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 ### 3 写文件
 
 - 先读 `references/pitfalls.md`：都是实测出来的坑，大部分编译器不报。
-- 一条语句只做一件事；坐标能算就别手算成一堆常数。
+- 图形选项接在 `|` 后面，写成函数调用。构造函数单独求值不会画图，绘制时写 `draw`，旧图稿要整条改写。
 - 一次取点直接调用函数。连续取点用 `|` 按计算顺序写，见[用管道放置标注](templates/34-pipe.hxs)。几处共用的点用 `as` 绑定。
-- 要复用同一段文字的位置和样式时，用 `text(位置,正文)` 构造图元，`draw` 每次画一个，见[复用文字图元](templates/35-draw.hxs)。
+- 把带选项的图元绑定给变量即可复用。普通选项重复调用以后一次为准，`label`、`pin`、`mark` 等按顺序追加。见[复用文字图元](templates/35-draw.hxs)。
 - 先骨架（`bbox` / 底色 `rect` / 坐标系），再主体，最后标注与信息卡。
 - 层次用 `layer`，不要靠语句先后硬压（后者能用，但读者猜不到意图）。层号从 0 连续加。
 - 用 `250 as @cx;` 绑定圆心的横坐标，后续写 `[@cx,0]` 或 `[@cx + 5,0]`。也可以直接绑定一个点，如 `[250,0] as @p;`。组内的绑定只在组内生效。
@@ -98,18 +109,18 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 
 ## 十条铁律
 
-每条都在 `references/syntax.md` 里有规范行号，违反其中一条基本都会编译不过或图不对。
+写法和对应的规范章节见 `references/syntax.md`。
 
-1. 普通语句以 `;` 结尾，块语句以 `}` 收尾。文件末尾可加一个不带分号的结果表达式。注释用 `//`，`#` 留给颜色。
+1. 普通语句以 `;` 结尾，块语句以 `}` 收尾。文件末尾可加一个不带分号的结果表达式。注释用 `//`，十六进制颜色写成带引号的 `"#cc8844"`。
 2. 长度用逻辑像素，1cm = 60、1mm = 6、1pt ≈ 2.11。沿直线从 a 朝 b 走 1cm，写 `toward("a","b",60)`。
 3. **y 向上**。图的上方 y 更大；写出 SVG 时才翻一次。
 4. 坐标分量直接写 HelixExpr 表达式，如 `[2 * @n,0]`。数组用 `each` 逐项绘图。`line`、`spline`、`curve` 能直接读取点数组。
-5. `"a"` 引用图形，`@a` 读变量。`xy("a","b") | offset([10,0])` 取 a 的横坐标和 b 的纵坐标，再右移 10。路径先横后竖写 `line "a" hv "b";`，先竖后横写 `vh`。
-6. **后画的压住先画的**；`layer` 是显式的摞，`clip` 只管它下面的语句且只在顶层。
-7. **一条语句画一条路径**：断开就另写一句（两段各自描边，接点不是拐角），`close` 才收口。
-8. **字没有笔画也没有面**：`text`/`math`/`row` 只收 `color=`/`size=`/`anchor=`/`bg=` 那一类，
-   写 `stroke=`/`fill=` 直接报「has no stroke」「has no face」。
-9. 用 `color=alpha("text_dim",0.4)` 设置文字的不透明度。`math` 只收 LaTeX 子集，拒绝 `\text{}`、`\color{}` 和字号命令。
+5. `"a"` 引用图形，`@a` 读变量。`xy("a","b") | offset([10,0])` 取 a 的横坐标和 b 的纵坐标，再右移 10。路径先横后竖写 `draw line("a",hv("b"));`，先竖后横写 `draw line("a",vh("b"));`。
+6. 后画的图元覆盖前面的图元。`layer` 控制分层。顶层 `clip "窗";` 裁切后续内容，组内写 `draw group() | clip("窗") { … }`。
+7. `line` 连接一串点。`close()` 把末点接回起点。多条子路径共用一个填充面时可用 `paths`。
+8. `text`、`math`、`row` 用 `color`、`size`、`anchor` 设置字色、字号和位置，不能用 `stroke` 或 `fill`。
+   `text` 和 `math` 可用 `bg()` 垫底色，形状内的字号用 `font`。
+9. `color(alpha("text_dim",0.4))` 把文字不透明度设为 0.4。`math` 只收 LaTeX 子集，拒绝 `\text{}`、`\color{}` 和字号命令。
    矩阵、`cases` 与 `aligned` 里用 `&` 分列、`\\` 分行，不收 `\cr`。
 10. **纸由墨量出来**：一张底色的 `rect` 会顺带把纸定成那个尺寸（模板里常这么写）；要跟墨无关的固定尺寸才写 `bbox`——`bbox` 只能写**一条**，写第二条报错。
 
@@ -117,13 +128,13 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 
 | 直觉（TikZ） | HelixLang |
 | --- | --- |
-| `\draw (0,0) -- (1,0);` | `line [0,0] [60,0];` —— 坐标是像素，y 向上 |
-| `\node at (0,0) {字};` | `text [0,0] "字" anchor=base_west;`（默认锚就是 `base_west`） |
-| `\node[draw,fill=white]` | `rect [0,0] size=[40,24] fill=paper stroke=border text="字";` |
+| `\draw (0,0) -- (1,0);` | `draw line([0,0],[60,0]);` —— 坐标是像素，y 向上 |
+| `\node at (0,0) {字};` | `draw text([0,0],"字") \| anchor("base_west");`（默认锚就是 `base_west`） |
+| `\node[draw,fill=white]` | `draw rect([0,0]) \| size([40,24]) \| fill("paper") \| stroke("border") \| text("字");` |
 | `\foreach \x in {1,2}` | `each [1,2] as @x { … }`，可嵌套，每轮独立绑定 |
 | `\clip` 当状态用 | `clip "名字";` 管**它下面**的语句 |
-| `[thick]` | `width=thick`（七个命名线宽）或 `width=1.6` |
-| `fill=red!20` | `fill=alpha("miss",0.2)` 在白底上叠一层 20% 不透明的红色，底色变化时效果也会变 |
+| `[thick]` | `width("thick")` 使用命名线宽，`width(1.6)` 直接指定像素数 |
+| `fill=red!20` | `fill(alpha("miss",0.2))` 在白底上叠一层 20% 不透明的红色，底色变化时效果也会变 |
 | `node distance=1cm` | `spacing 60;`（或 `spacing [90,20];`） |
 
 ## 文件导航
@@ -131,7 +142,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | 文件 | 什么时候读 |
 | --- | --- |
 | `references/pitfalls.md` | **先读这个**：十七张图跑出来的实测坑（编译期 10 条 + 只能靠看的 7 条 + 工具坑 + 各门类最吃力的一步） |
-| `references/syntax.md` | 写任何语句之前先查 §3 的语句签名表 |
+| `references/syntax.md` | 写任何语句之前先查 §3 的构造函数与指令表 |
 | `references/keys.md` | 用不确定的键；按规范 §2.3 查取值、默认值和行号 |
 | `references/palette.md` | 选颜色；28 个名字 + hex + alpha |
 | `references/diagnostics.md` | 编译报错时；按消息查原因与改法 |
@@ -144,12 +155,12 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 ## 已知边界
 
 - `render.mjs fig.hxs --data t.tsv --data u.tsv` 把两张表读进 `@t` 和 `@u`，表名取文件主名。
-  `each @t as @row { text [@row:x,0] @row:label; }` 用每行的 `x` 和 `label` 画一个标签。
+  `each @t as @row { draw text([@row:x,0],@row:label); }` 用每行的 `x` 和 `label` 画一个标签。
   传入其他值时，先 `const compiler = await loadCompiler()`，再调用
   `compiler.compile(src, {vars: {x: 10, labels: ["A", "B"]}})`。图稿中用 `@x`、`@labels` 读取。
   数组里的对象按记录读取。例如 `rows: [{word: "A"}, null]` 中，`first(@rows):word` 得到 `"A"`。
   超过 JavaScript 安全整数范围的数要直接传原始 JSON 文本，例如 `compiler.compile(src, '{"vars":{"n":9007199254740993}}')`。
-- **中文按 1 em 估宽**：中文标签的 `bg=` 底框可能差一两个字，只有截图看得出来。
+- **中文按 1 em 估宽**：中文标签的 `bg()` 底框可能差一两个字，只有截图看得出来。
 - **`spec` / `tutorial` / `example` 模板只保证编得过**，出图没有逐字节锁定；照抄数值前先看一眼它的截图。
 - 截图依赖本机浏览器；`shot.mjs` 找不到时用 `--browser` 或 `$HXS_BROWSER` 指路。
 

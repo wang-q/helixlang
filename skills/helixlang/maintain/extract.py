@@ -4,14 +4,14 @@
 Maintainer tool: the skill itself never needs the repo at run time. This is
 what makes it self-contained — everything the skill reads is copied in here:
 
-- `templates/NN-*.hxs` + `.svg`: one short block per statement out of
+- `templates/NN-*.hxs` + `.svg`: selected short drawings from
   `docs/topics/*.md`, with the golden SVG `tests/topics.rs` locks byte for
   byte (`tools/selftest.mjs` compares against it);
 - `templates/full-*.hxs`: the whole `docs/tutorials/*.hxs` figures;
 - `templates/ex-*.hxs`: the local example figures (`--examples`), by category;
 - `references/keys.md`, `references/palette.md`: generated from
   `docs/HELIXLANG.md` §2.3 and `src/palette.rs`, so they cannot invent a key;
-- `references/spec/HELIXLANG.md`: the spec verbatim, so every "§x.y:line"
+- `references/spec/HELIXLANG.md`: the spec with local links, so every "§x.y:line"
   citation in the references resolves inside the skill.
 
     $ python maintain/extract.py                 # rebuild everything
@@ -43,6 +43,7 @@ SPEC_REDIRECTS = {
     "topics/nodes.md#用管道复用文字图元": "../../templates/35-draw.hxs",
     "design/27-array-coordinates.md": "../syntax.md#2-坐标",
     "design/27-array-coordinates.md#何时能求出两个数": "../syntax.md#2-坐标",
+    "design/29-drawing-values.md#旧图稿怎么改": "../syntax.md#3-图形与指令",
     "design/24-hxs-migration.md": "../syntax.md#6-表达式与数组",
     "design/25-programs.md": "../syntax.md#6-表达式与数组",
     "design/25-programs.md#输入与宿主": "../syntax.md#6-表达式与数组",
@@ -54,98 +55,53 @@ SPEC_REDIRECTS = {
 
 FENCE = re.compile(r"```hxs\r?\n(.*?)```", re.S)
 FIG = re.compile(r"<!-- fig ([\w.-]+) -->\r?\n(.*?)<!-- /fig -->", re.S)
-HEADING = re.compile(r"^###\s+(.+?)\s*$")
 
-# What to cover, in teaching order: (label, statement or None, token that must appear).
-# A `None` statement means "any block that carries this token" — `arrow=` is a key,
-# not a statement, and `(circle, split )` is one of the circle's three shapes.
+# Keep published template numbers stable across line wrapping and new examples.
+# Each entry names a topic and figure, or a unique snippet in the spec.
 TARGETS = [
-    ("point", "point", None),
-    ("line", "line", None),
-    ("circle", "circle", None),
-    ("grid", "grid", None),
-    ("rect", "rect", "corner="),
-    ("wedge", "wedge", None),
-    ("arc", "arc", None),
-    # Both templates compare a point array with its control polygon or interpolant.
-    ("curve", "curve", "curve @"),
-    ("spline", "spline", "spline @"),
-    ("bend", "bend", None),
-    ("brace", "brace", None),
-    ("parabola", "parabola", None),
-    ("text", "text", None),
-    ("row", "row", None),
-    ("split", "circle", "split "),
-    ("group", "group", None),
-    ("style", "style", None),
-    ("arrow", None, "arrow="),
-    ("edges", "edges", None),
-    ("paths", "paths", None),
-    ("clip", "clip", None),
-    ("layer", "layer", None),
-    ("meet", "meet", None),
-    ("tree", "tree", None),
-    ("ellipse", "ellipse", None),
-    ("as", None, " as @"),
-    ("bbox", "bbox", None),
-    ("trim", "trim", None),
-    ("each", "each", None),
-    ("math", "math", None),
-    ("svg", "svg", None),
-    ("boolean", "boolean", None),
-    ("project", "project", None),
-    ("pic", "pic", "usepic"),
-    ("chart", "chart", None),
-    ("pipe", "text", "| lerp("),
-    ("draw", "draw", "bg()"),
+    ("point", "coordinates", "named"),
+    ("line", "arrows", "tip-fill"),
+    ("circle", "nodes", "circle-split"),
+    ("grid", "paths", "grid-origin"),
+    ("rect", "paths", "rounded"),
+    ("arc", "arrows", "on-curve"),
+    ("curve", "paths", "controls"),
+    ("spline", "paths", "spline"),
+    ("bend", "arrows", "tips-only"),
+    ("brace", "paths", "brace"),
+    ("parabola", "paths", "parabola-bend"),
+    ("text", "nodes", "text-outside"),
+    ("split", None, "split_node()"),
+    ("group", "paths", "isolated-curves"),
+    ("style", None, "style place ="),
+    ("arrow", "paths", "arc"),
+    ("edges", "paths", "edges"),
+    ("paths", "paths", "one-face"),
+    ("clip", "paths", "page-clip"),
+    ("meet", "coordinates", "line-meet"),
+    ("ellipse", "paths", "round"),
+    ("as", "nodes", "label-jump"),
+    ("bbox", "paths", "page"),
+    ("each", "nodes", "pic-sloped"),
+    ("math", "nodes", "absolute-value"),
+    ("row", "nodes", "slope-row"),
+    ("svg", "paths", "svg-path"),
+    ("boolean", "paths", "boolean-crescent"),
+    ("project", "projection", "cube"),
+    ("pic", "nodes", "pic-sample"),
+    ("chart", "chart", "sampled-sine"),
+    ("layer", None, "layer 2;"),
+    ("tree", None, 'style("branch") | depth('),
+    ("pipe", "coordinates", "pipe-label"),
+    ("draw", "nodes", "text-value"),
 ]
 
-MIN_LINES, MAX_LINES, RELAXED = 3, 24, 45
-
-# Statements with no short standalone example anywhere in the repo. Rather than
-# cut a fragment out of a bigger figure (a fragment that may not compile on its
-# own), point at the whole file that does use it, plus the spec section that
-# defines it. A pointer cannot be wrong; a fabricated snippet can.
+# These directives and constructors are illustrated in a larger example or
+# in the reference table, without a separately numbered template.
 SEE_ALSO = {
-    "wedge": ("templates/full-01-a-unit-circle.hxs", "2.2", "| `wedge` |"),
-    "math": ("templates/full-01-a-unit-circle.hxs", "2.5", "两种公式形式"),
-    "layer": ("templates/full-01-a-unit-circle.hxs", "2.11", "### 2.11"),
-    "each": ("templates/ex-stress-02-chart.hxs", "2.10.2", "### 2.10.2"),
-    "as": ("templates/full-01-a-unit-circle.hxs", "2.9", "### 2.9"),
-    "row": (None, "2.5", "一行里排几段"),
-    "tree": ("templates/ex-phylogeny.hxs", "2.6", "### 2.6"),
-    "trim": (None, "2.2", "| `trim` |"),
+    "wedge": "templates/full-01-a-unit-circle.hxs",
+    "trim": None,
 }
-
-
-def strip_code(code):
-    """Body lines only: no trailing blank, no comment-only tail."""
-    return code.rstrip("\n").split("\n")
-
-
-def statements_of(code):
-    # A wrapped SVG path can start a line with a command letter.
-    code = re.sub(r'(\bsvg\s+)"[^"]*"', r'\1""', code)
-    out = []
-    for raw in code.splitlines():
-        line = raw.split("//")[0].strip()
-        if not line:
-            continue
-        if not line.startswith("each ") and re.search(r"\bas\s+(?:@|\[)", line):
-            if "as" not in out:
-                out.append("as")
-            continue
-        m = re.match(r"[A-Za-z_]+", line)
-        # A multiline pipeline can start with a host call such as on_path(...).
-        if m and line[m.end():].startswith("("):
-            continue
-        if m and m.group(0) not in out:
-            out.append(m.group(0))
-    return out
-
-
-def has_statement(code, name):
-    return re.search(r"^\s*%s\b" % re.escape(name), code, re.M) is not None
 
 
 def collect(src):
@@ -221,43 +177,30 @@ def count_key_names(style_src):
 
 
 def keys_md(spec_text, nkeys):
-    rows, sec = [], heads_section(spec_text, "键")
-    head_line = sec[0][0]
-    started = False
-    for no, line in sec:
-        # Only the section's first table: the arrow-style options are a different
-        # table further down (§2.3「箭头样式」, line 810) and would read as keys.
-        if started and not line.startswith("|"):
+    # Keep complete table rows. Piped calls contain escaped Markdown bars.
+    rows = []
+    for no, line in heads_section(spec_text, "2.3 键"):
+        if line.startswith("| `"):
+            rows.append(f"{line} {no} |")
+        elif rows:
             break
-        if not line.startswith("| `"):
-            continue
-        started = True
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 2 or not re.findall(r"`([^`]+)`", cells[0]):
-            continue
-        rows.append("| %s | %s | %s | %d |" % (
-            cells[0],
-            cells[1] if len(cells) > 1 else "",
-            cells[2] if len(cells) > 2 else "",
-            no,
-        ))
+    if not rows or not nkeys:
+        raise SystemExit("Cannot find the drawing modifier table or KEY_NAMES.")
     out = [
-        "# 键表：§2.3 的 %d 行（源码 `KEY_NAMES` 是 %d 个名字），逐字摘自行 %d 起的原文" % (
-            len(rows), nkeys, head_line),
+        f"# 图形选项表（{len(rows)} 行，{nkeys} 个函数名）",
         "",
-        "生成物，勿手改：`python maintain/extract.py` 重跑。最后一列是该行在规范里的行号，",
-        "拿不准就去 `%s` 读那一行，那里有边界与反例。" % SPEC,
-        "一个键只在某些语句上有落点：写在别的语句上报「has no stroke」「has no face」或「has nowhere to apply」。",
+        f"表中各行摘自 `{SPEC}` 的 §2.3。最后一列给出规范行号。",
+        '选项用管道设置，如 `draw circle([0,0],12) | fill("warm") | width(2);`。',
+        '颜色、方位与模式等用文本，标志写成 `close()`。只有适用的图元才接受该选项。',
         "",
         "| 键 | 取值 | 默认 | 规范行 |",
         "| --- | --- | --- | --- |",
     ] + rows + [
         "",
-        "尖的写法是另一张表（`open`、`reversed`、`slant=`、`flex=` 那些），见 §2.3「箭头样式」，",
-        "行 810 起——那是 `arrow=\"…\"` 引号里的选项，不是语句的键。",
+        '`arrow("-{Stealth[length=8, open]}")` 的引号内使用箭头样式语法，详见 §2.3。',
         "",
     ]
-    return "\n".join(out) + "\n", len(rows)
+    return "\n".join(out), len(rows)
 
 
 def palette_md(palette_src):
@@ -268,7 +211,7 @@ def palette_md(palette_src):
     ):
         name, kind, rgb, rgba = m.group(1), m.group(2), m.group(3), m.group(4)
         if kind == "return None":
-            rows.append("| `%s` | — | — | 不上色（等价于 `fill=none`） |" % name)
+            rows.append('| `%s` | — | — | 不上色，如 `fill("none")` |' % name)
             continue
         if kind == "text()":
             vals = [0.95, 0.97, 1.0]
@@ -283,10 +226,9 @@ def palette_md(palette_src):
             "| `%s` | `%s` | %.2f | sRGB |" % (name, hexa, alpha)
         )
     out = [
-        "# 调色板：%d 个名字，取自 `src/palette.rs` 的 `palette::get`" % len(rows),
+        "# 调色板（%d 个名字）" % len(rows),
         "",
-        "生成物，勿手改。这些是 HelixLang 自己的默认值：只写 `hxs` 也能画出同样的图，",
-        "所以除非用户给了别的调色板，一律用这些名字，别写 `#rrggbb`。",
+        '颜色名取自 `src/palette.rs`，传入选项时要加引号，如 `fill("neutral")`。',
         "",
         "| 名字 | hex | alpha | 说明 |",
         "| --- | --- | --- | --- |",
@@ -296,88 +238,38 @@ def palette_md(palette_src):
         "## 三条用法",
         "",
         "1. 用 `alpha(\"match\",0.16)`、`alpha(\"miss\",0.09)` 指定颜色的不透明度。",
-        "   `text` / `math` / `row` 没有 `opacity=` 这个键，写了报「Text and math labels do not accept `opacity=`」。",
-        "2. `bg=bg` 合法：左边是键，右边是颜色名。",
-        "3. `#rrggbb` 与 `#rrggbbaa` 也收（`%s` §2.1 提醒：注释是 `//`，不是 `#`）。" % SPEC,
+        '   `text`、`math`、`row` 用 `color(alpha("accent",0.5))` 调整字色的不透明度。',
+        '2. `bg()` 等价于 `bg("bg")`。`bg("warm")` 给文字换一块暖色底。',
+        '3. 十六进制色写成带引号的 `"#rrggbb"` 或 `"#rrggbbaa"`。',
         "",
     ]
     return "\n".join(out), len(rows)
 
 
-def build_templates(src, blocks, spec_text):
-    """Pick one short block per target: golden-locked first, then shortest.
+def build_templates(blocks, spec_text):
+    picked = []
+    for label, topic, needle in TARGETS:
+        if topic is None:
+            matches = [b for b in blocks if b["lock"] == "spec" and needle in b["code"]]
+        else:
+            matches = [b for b in blocks if b["source"] == f"docs/topics/{topic}.md"
+                       and b["fig"] == needle]
+        if len(matches) != 1:
+            raise SystemExit(f"Expected one template for {label}, found {len(matches)}.")
+        picked.append((label, matches[0]))
 
-    Returns the picks and the `see-also` rows for statements that only exist
-    inside a larger figure.
-    """
-    picked, seealso, used = [], [], set()
-
-    def rank(b, i, stmt, token):
-        # Nested series have drawing-like names, such as `line=`.
-        if stmt != "chart" and has_statement(b["code"], "chart"):
-            return None
-        if i in used:
-            return None
-        if stmt and not has_statement(b["code"], stmt):
-            return None
-        if token and token not in b["code"]:
-            return None
-        n = len(strip_code(b["code"]))
-        if n > RELAXED:
-            return None
-        # A short topic still has a checked SVG. Keep it ahead of a manual
-        # fragment even when only the latter fits the preferred length.
-        outside = not (MIN_LINES <= n <= MAX_LINES)
-        return (b["lock"] != "golden", outside, n, i)
-
-    for label, stmt, token in TARGETS:
-        candidates = [r for r in (rank(b, i, stmt, token) for i, b in enumerate(blocks)) if r]
-        if not candidates:
-            see_also = SEE_ALSO.get(label)
-            if see_also:
-                body, section, needle = see_also
-                location = next(
-                    (
-                        (line_no, line.strip())
-                        for line_no, line in heads_section(spec_text, section)
-                        if needle in line
-                    ),
-                    None,
-                )
-                if location is None:
-                    raise SystemExit(
-                        "SEE_ALSO[%r] 找不到 §%s 中的锚文本 %r"
-                        % (label, section, needle)
-                    )
-                line_no, line = location
-                if line.lstrip().startswith("|"):
-                    quote = line.strip().strip("|").split("|", 1)[0].strip().strip("`")
-                elif line.lstrip().startswith("#"):
-                    quote = line.lstrip("# ").strip()
-                else:
-                    quote = line.strip()
-                where = "%s §%s，行 %d「%s」" % (SPEC, section, line_no, quote)
-                print("  · %s 没有单独的小例子，指向 %s" % (label, body or where))
-                seealso.append(
-                    {
-                        "covers": label,
-                        "kind": "see-also",
-                        "file": body,
-                        "spec": where,
-                    }
-                )
-            else:
-                raise SystemExit(
-                    "TARGETS[%r] 没有可用示例，也没有 SEE_ALSO 指引" % label
-                )
-            continue
-        best = min(candidates)
-        used.add(best[-1])
-        picked.append((label, blocks[best[-1]]))
-    # Pick the mixed example before math, but preserve the published template numbers.
-    order = {"row": 1, "svg": 2, "boolean": 3, "project": 4, "pic": 5,
-             "chart": 6, "layer": 7, "tree": 8, "pipe": 9, "draw": 10}
-    picked.sort(key=lambda pick: order.get(pick[0], 0))
+    seealso = []
+    for label, body in SEE_ALSO.items():
+        lines = [n for n, line in heads_section(spec_text, "2.2 语句")
+                 if line.startswith(f"| `{label}` |")]
+        if len(lines) != 1:
+            raise SystemExit(f"Missing or ambiguous reference row for {label}.")
+        seealso.append({
+            "covers": label,
+            "kind": "see-also",
+            "file": body,
+            "spec": f"{SPEC} §2.2，行 {lines[0]}「{label}」",
+        })
     return picked, seealso
 
 
@@ -472,17 +364,11 @@ def main():
     palette_text, ncols = palette_md((src / "src/palette.rs").read_text(encoding="utf-8"))
     print("键表 %d 行（KEY_NAMES %d 个），调色板 %d 个名字" % (nrows, nkeys, ncols))
 
-    # A chart can generate both series from local bindings. Its topic may
-    # also contain other examples that read a companion table.
-    def standalone_example(block):
-        path = (src / block["source"]).with_suffix(".tsv")
-        code = block["code"]
-        if has_statement(code, "chart"):
-            return not re.search(r"\bdata\s*=", code) and "@" + path.stem not in code
-        return not path.is_file()
+    # The gallery and the offline index use the same constructor tags.
+    sys.path.insert(0, str(src / "docs/gallery/tools"))
+    from gallery import statements_of
 
-    standalone = [b for b in blocks if standalone_example(b)]
-    picked, seealso = build_templates(src, standalone, spec)
+    picked, seealso = build_templates(blocks, spec)
     index, drift = [], []
 
     for i, (label, b) in enumerate(picked, 1):
@@ -505,7 +391,7 @@ def main():
         index.append(
             {
                 "file": "templates/" + name,
-                "covers": label,
+                "covers": "split_node" if label == "split" else label,
                 "source": b["source"],
                 "line": b["line"],
                 "lock": b["lock"],

@@ -10,11 +10,11 @@
 | # | 现象（诊断原文片段） | 原因 | 改法 |
 | --- | --- | --- | --- |
 | 1 | `` Use `@name` for a variable `` | 坐标里使用旧式 `$cx` 或 `$(…)` | 用 `250 as @cx;` 绑定数值，坐标直接写 `[@cx + 46,0]` |
-| 2 | `` `size=` takes exactly one point…got 2 coordinates `` | `rect` 同时写两个角和 `size=` | 用两个角 `rect [0,0] [20,10];`，或一个点加尺寸 `rect [10,5] size=[20,10];` |
-| 3 | `` `size=` is for `rect`: a circle's size is just `r=` `` | 在 `circle` 上写 `size=12` 想改字号 | 形状里的字号是 **`font=`**；`size=` 只管 `rect`/`ellipse` 的盒子 |
-| 4 | `` `shading=radial` requires a two-color `fill=['a','b']` `` | 只写了一个颜色 | `fill=["warm","bg"] shading=radial`（球面 `shading=ball` 才收单色） |
+| 2 | `` `size` takes exactly one point `` | `rect` 同时给出两个角和尺寸 | 选两个角 `draw rect([0,0],[20,10]);`，或一个点加尺寸 `draw rect([10,5]) \| size([20,10]);` |
+| 3 | `` `size` is for `rect`: a circle's size is just `r` `` | 在 `circle` 上写 `size(12)` 改字号 | 形状里的字用 `font(12)`，圆的半径用 `r(12)` |
+| 4 | `` `shading('radial')` requires a two-color `` | 径向渐变只给了一个颜色 | `fill(["warm","bg"]) \| shading("radial")`。球面 `shading("ball")` 接受单色 |
 | 5 | `Formulas cannot contain line breaks here` 或 `… environment is not supported in formulas` | 在环境外分行，使用 `\cr` 或未支持的环境 | 在矩阵、`cases` 或 `aligned` 中用 `\\` 分行，独立公式各写一条 `math` |
-| 6 | `Expected a number, got list` | 用点数组或一整列数充当横坐标 | 画多个点用 `each @xs as @x { circle [@x,0] r=2; }`，连折线用 `line @curve;` |
+| 6 | `Expected a number, got list` | 需要单个数的选项收到了数组，例如给 `text` 传了 `size([12,14])` | 写 `size(12)`。数组里的数要逐项使用时可写 `each @xs as @x { draw circle([@x,0],2); }` |
 | 7 | `Layer numbers must increase by one: currently on layer 0, cannot jump to layer 2` | 跳层 | 层号从 0 连续加；按"墨 / 字"分两摞最省事 |
 | 8 | `` Unknown name or function at `@i` `` | 循环里没有隐含序号，或在循环外使用了局部名字 | `each range(count(@rows)) as @i { item(@rows,@i) as @row; … }` |
 | 9 | `` `each` item 1 requires an array of exactly 2 elements `` | 循环的第一个元素与两个目标不匹配 | 核对输入，把一项写成 `[20,"A"]`，或只绑定一个 `@row` 后再读字段 |
@@ -24,12 +24,12 @@
 
 | # | 现象 | 话说清楚 | 改法 |
 | --- | --- | --- | --- |
-| 11 | `brace` 的尖朝反了 | 尖朝起点到终点的左法向；水平向右时朝上，`amp` 必须为正 | `mirror` 换到另一侧；核对端点次序与法向，不只看纵坐标 |
-| 12 | 重合坐标的 `bend` 没有形成自环 | 裸坐标或点没有可供离开、返回的形状边界；命名形状上的自环已支持 | `circle [0,0] r=20 name=q; bend "q" "q" out=105 in=75 looseness=8 arrow=end;`；用两个不同方向确定环的位置 |
-| 13 | 转移的箭头没落在圆的边框上，差 3–9 px | 手写了端点坐标（`bend [348,178] [452,146]`），而边框点要按圆心夹角算 | **把端点写成形状名**：`circle … name=b; bend "b" "c" angle=26 arrow=end;` 边框点由编译器算，手算必错 |
-| 14 | 弧线上的标签压线 / 离得太远 | 手写标签坐标没有跟着路径变化 | 给路径起 `name=`，用 `text on_path("路径名",0.5)` 配 `above=` / `below=`；公式不收这两个偏移键，可用 `math on_path("路径名",0.5) … bg=bg` 垫底 |
-| 15 | 标注压线 | `text` / `math` 默认没有底色 | `bg=bg`（键名与颜色名同名是允许的）+ `inset=` |
-| 16 | 中文标签的底框与实际文字不齐 | 内置 ASCII 子集缺字时按 1 em 估宽；调用方字体有该字时才按真实 advance 量 | 原生 `hxs --font` 或库的 `compile_with_font` 提供字体；skill wasm 使用内置字体，需留余量。`width()` 使用同一字体与回退规则，不能补出缺字度量 |
+| 11 | `brace` 的尖朝反了 | 尖朝起点到终点的左法向；水平向右时朝上，`amp` 必须为正 | `mirror()` 换到另一侧；核对端点次序与法向，不只看纵坐标 |
+| 12 | 重合坐标的 `bend` 没有形成自环 | 单个点没有可供离开、返回的形状边界 | `draw circle([0,0],20) \| name("q"); draw bend("q","q") \| out(105) \| in(75) \| looseness(8) \| arrow("end");` 用两个不同方向确定环的位置 |
+| 13 | 箭头没有落在圆的边框上 | 手写的端点坐标没有随形状移动 | 先给两个形状分别设置 `name("b")` 和 `name("c")`，再写 `draw bend("b","c") \| angle(26) \| arrow("end");` |
+| 14 | 弧线上的标签压线或离得太远 | 手写的坐标没有随路径变化 | 给路径加 `name("s")`，再写 `draw "s" \| on_path(0.5) \| text("A") \| above(6);`。公式不收 `above` 或 `below`，可用 `draw "s" \| on_path(0.5) \| math("x") \| bg();` 垫底 |
+| 15 | 标注压线 | `text` 与 `math` 默认没有底色 | `bg() \| inset(3)` 加上底色，四周各留 3 像素 |
+| 16 | 中文标签的底框与实际文字不齐 | 内置 ASCII 子集缺字时按 1 em 估宽；调用方字体有该字时才按真实 advance 量 | 原生 `hxs --font` 或库的 `compile_with_font` 提供字体；skill wasm 使用内置字体，需留余量。`width(@label,12)` 使用同一字体与回退规则，不能补出缺字度量 |
 | 17 | 色标的刻度数字被面板边框裁掉 | 面板里的右侧元素（色标、图例、脚注）只按**图形**边缘留位，没算**文字**宽度 | 先量最长那条文字再放图形：`-1.0` 在 8pt 下约 18 px，色标条就得再左移这么多。核对方法是用 SVG 里 `<text>` 的 x 加上估算宽度，别靠截图 |
 
 ## 三、验收工具本身的坑
@@ -48,17 +48,17 @@
 | 几何 | 角弧要两边都落在实线上 | 先画一条 0° 参考虚线，弧才有落脚 |
 | 统计 | 轴刻度与柱中心对齐 | 柱中心 = 左边缘 + 半个柱宽，写进 `each` 的值里 |
 | 热图 | 二维网格 | 外层 `each` 绑定行，内层绑定列；需要行列下标时分别遍历 `range(行数)` 和 `range(列数)` |
-| 流程图 | 菱形里的字 | `rect [0,0] size=[80,40] shape=diamond text="…" font=12` |
+| 流程图 | 菱形里的字 | `rect([0,0]) \| size([80,40]) \| shape("diamond") \| text("A") \| font(12)` |
 | 状态机 | 自环与标签 | 自环使用同一形状名与两个方向（#12）；转移写到形状名上（#13），标签用路径取点（#14） |
 | 甘特 | 刻度间距 | 间距直接算成数（66.7 = (520−120)/6），别指望自动均分 |
 | 公式 | 分行与对齐 | 矩阵、`cases` 与 `aligned` 用 `&` 分列、`\\` 分行（#5） |
-| 装饰 | `fading` 的方向 | `fading=south` 等方向词跟着框走，不看内容 |
+| 装饰 | `fading` 的方向 | `fading("south")` 等方向词跟着框走，不看内容 |
 | 网络 | 跨层连线避开节点 | `bend` 的 `angle` 只能靠试；试完看 SVG 的 `d` 确认弧往哪边弯 |
-| 表格 | 列对齐 | 竖线用一组 `line` 画在同一个 x 列表上，数字列 `anchor=base_east` |
+| 表格 | 列对齐 | 竖线用一组 `line` 画在同一个 x 列表上，数字列 `anchor("base_east")` |
 | 信息图 / 仪表盘 | 排版不是画，是**分配留白** | 先把每块面板的三段 y 写死（标题行 / 绘图区 / 脚注行），元素只往里填；右侧一律预留最长文字的宽度，否则一定出界 |
 | 通路图（KEGG 式） | 走线：节点四面被占 | 中间节点的输出走**天花板**（先竖直抬到一条常量 y，横过去，再竖直落下）；长反馈走**最外侧通道**（画布边缘内 12 px）；抑制符 = 在末端画一条垂直于边的短横（另写一条 `line`） |
 | 具象造型（鹈鹕） | 比例与**接触点** | 先定两个比例：轮径 / 轴距 ≈ 0.5（真车）、鸟身宽 < 轮径；再定接触：臀部必须压在坐垫上、脚必须踩在脚踏上。轮廓用**闭合 curve**（点数 4+3n，最后一段回到起点），不要用折线凑 |
-| 装饰性构图（罗盘） | 「好看」= 结构 + 克制 | 三件事：① **所有线指向同一个圆心**（放射线、分界线、刻度都用同一个 `[@cx,@cy]` 与 cos/sin 算出来）；② **线宽只有三级** 0.8 / 1.0 / 1.4+，多一级就乱；③ **每个子块的描边跟着它内容的主色走**（`fill=alpha("accent",0.10) stroke=alpha("accent",0.55)`），整页才有一个色阶而不是八个补丁 |
+| 装饰性构图（罗盘） | 「好看」= 结构 + 克制 | 三件事：① **所有线指向同一个圆心**（放射线、分界线、刻度都用同一个 `[@cx,@cy]` 与 cos/sin 算出来）；② **线宽只有三级** 0.8 / 1.0 / 1.4+，多一级就乱；③ **每个子块的描边跟着它内容的主色走**（`fill(alpha("accent",0.10)) \| stroke(alpha("accent",0.55))`），整页才有一个色阶而不是八个补丁 |
 
 ### 拼贴式（块紧贴）的四条实测经验
 

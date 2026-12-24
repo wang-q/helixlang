@@ -1,4 +1,4 @@
-// 出处：docs/topics/paths.md:158（图 controls）
+// 出处：docs/topics/paths.md:157（图 controls）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[240, 90]) | fill("bg");
 [[20,16],[80,80],[160,80],[220,16]] as @points;

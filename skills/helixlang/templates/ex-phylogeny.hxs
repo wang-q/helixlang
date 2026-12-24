@@ -8,7 +8,7 @@
 //   三条位点一致性横条（each 展开，行位标写在那组值里）。
 //
 // 图层只有两摞：0 是墨，1 是字——层号必须从 0 逐个加上去，跳层会报错。
-// 两块面板用 fill=neutral..bg 的竖向渐变；暗底上这一点差别就是"有厚度"与"贴纸"的区别。
+// Both panels use the same vertical gradient, fill(["neutral","bg"]).
 
 1000 as @W;
 700 as @H;

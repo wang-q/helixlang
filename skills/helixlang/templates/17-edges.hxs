@@ -1,4 +1,4 @@
-// 出处：docs/topics/paths.md:98（图 edges）
+// 出处：docs/topics/paths.md:96（图 edges）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[240, 170]) | fill("bg");
 draw rect([120, 85]) | text("b") | name("b") | stroke("text_dim");

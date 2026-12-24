@@ -24,6 +24,12 @@ $ python tools/package_wasm.py                          # 核对模板和金样�
 随包规范里的教程、数据、树和迁移说明链接指向语法速查，投影、PNG 和终端说明指向上游仓库。
 具体对应关系见 `SPEC_REDIRECTS`。
 
+编号模板按 `extract.py` 的 `TARGETS` 排列。专题例子用文件名和 `<!-- fig 名字 -->` 定位，
+规范例子用能唯一匹配代码块的片段定位。改写示例后若匹配不到或匹配到多处，脚本会报错。
+新增模板放在表尾即可保留原编号。`templates/index.json` 的 `statements` 与画廊共用
+`docs/gallery/tools/gallery.py` 的 `statements_of`，记录指令、绑定与图形构造函数。
+`tools/selftest.mjs` 还会检查索引、选项表里的管道和规范行号。
+
 ## 2 构建和分发
 
 在 Git 工作区中使用 Python 3.9 以上、Node 22 以上和满足根目录 `Cargo.toml` 的 Rust 工具链。

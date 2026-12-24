@@ -8,7 +8,7 @@
 //   D  四条剂量-反应曲线（spline 过点，50% 参考线读 IC50）
 //
 // Array entries carry their coordinates and labels together.
-// 形状里的字用 font=，文字用 size=。
+// Use font(12) for text inside a node and size(12) for standalone text.
 
 1180 as @W;
 860 as @H;

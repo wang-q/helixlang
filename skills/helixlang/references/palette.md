@@ -1,7 +1,6 @@
-# 调色板：28 个名字，取自 `src/palette.rs` 的 `palette::get`
+# 调色板（28 个名字）
 
-生成物，勿手改。这些是 HelixLang 自己的默认值：只写 `hxs` 也能画出同样的图，
-所以除非用户给了别的调色板，一律用这些名字，别写 `#rrggbb`。
+颜色名取自 `src/palette.rs`，传入选项时要加引号，如 `fill("neutral")`。
 
 | 名字 | hex | alpha | 说明 |
 | --- | --- | --- | --- |
@@ -32,11 +31,11 @@
 | `group_acidic` | `#eb7a6b` | 1.00 | sRGB |
 | `group_basic` | `#8f8ff5` | 1.00 | sRGB |
 | `lift` | `#fafcff` | 1.00 | sRGB |
-| `none` | — | — | 不上色（等价于 `fill=none`） |
+| `none` | — | — | 不上色，如 `fill("none")` |
 
 ## 三条用法
 
 1. 用 `alpha("match",0.16)`、`alpha("miss",0.09)` 指定颜色的不透明度。
-   `text` / `math` / `row` 没有 `opacity=` 这个键，写了报「Text and math labels do not accept `opacity=`」。
-2. `bg=bg` 合法：左边是键，右边是颜色名。
-3. `#rrggbb` 与 `#rrggbbaa` 也收（`references/spec/HELIXLANG.md` §2.1 提醒：注释是 `//`，不是 `#`）。
+   `text`、`math`、`row` 用 `color(alpha("accent",0.5))` 调整字色的不透明度。
+2. `bg()` 等价于 `bg("bg")`。`bg("warm")` 给文字换一块暖色底。
+3. 十六进制色写成带引号的 `"#rrggbb"` 或 `"#rrggbbaa"`。

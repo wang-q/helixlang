@@ -1,4 +1,4 @@
-// 出处：docs/topics/nodes.md:985（图 label-jump）
+// 出处：docs/topics/nodes.md:999（图 label-jump）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[260, 150]) | fill("bg");
 2 as @a;

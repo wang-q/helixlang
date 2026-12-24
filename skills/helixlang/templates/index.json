@@ -15,6 +15,7 @@
    "line": 107,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "grid",
     "point",
@@ -25,9 +26,10 @@
    "file": "templates/02-line.hxs",
    "covers": "line",
    "source": "docs/topics/arrows.md",
-   "line": 249,
+   "line": 252,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "line"
    ]
@@ -39,6 +41,7 @@
    "line": 177,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "circle"
    ]
@@ -47,9 +50,10 @@
    "file": "templates/04-grid.hxs",
    "covers": "grid",
    "source": "docs/topics/paths.md",
-   "line": 397,
+   "line": 398,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "grid"
    ]
@@ -61,6 +65,7 @@
    "line": 299,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "line"
    ]
@@ -69,9 +74,10 @@
    "file": "templates/06-arc.hxs",
    "covers": "arc",
    "source": "docs/topics/arrows.md",
-   "line": 343,
+   "line": 349,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "curve",
     "arc"
@@ -81,9 +87,10 @@
    "file": "templates/07-curve.hxs",
    "covers": "curve",
    "source": "docs/topics/paths.md",
-   "line": 158,
+   "line": 157,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "as",
     "line",
@@ -97,6 +104,7 @@
    "line": 204,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "as",
     "line",
@@ -107,9 +115,10 @@
    "file": "templates/09-bend.hxs",
    "covers": "bend",
    "source": "docs/topics/arrows.md",
-   "line": 545,
+   "line": 557,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "bend"
    ]
@@ -118,9 +127,10 @@
    "file": "templates/10-brace.hxs",
    "covers": "brace",
    "source": "docs/topics/paths.md",
-   "line": 765,
+   "line": 766,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "line",
     "brace"
@@ -130,9 +140,10 @@
    "file": "templates/11-parabola.hxs",
    "covers": "parabola",
    "source": "docs/topics/paths.md",
-   "line": 582,
+   "line": 583,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "line",
     "parabola"
@@ -142,20 +153,22 @@
    "file": "templates/12-text.hxs",
    "covers": "text",
    "source": "docs/topics/nodes.md",
-   "line": 1156,
+   "line": 1185,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "text"
    ]
   },
   {
    "file": "templates/13-split.hxs",
-   "covers": "split",
+   "covers": "split_node",
    "source": "docs/HELIXLANG.md",
-   "line": 1680,
+   "line": 1778,
    "lock": "spec",
    "statements": [
+    "draw",
     "circle"
    ]
   },
@@ -163,9 +176,10 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/topics/paths.md",
-   "line": 2101,
+   "line": 2115,
    "lock": "golden",
    "statements": [
+    "draw",
     "group",
     "circle",
     "spline"
@@ -175,10 +189,11 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1587,
+   "line": 1685,
    "lock": "spec",
    "statements": [
     "style",
+    "draw",
     "circle",
     "rect"
    ]
@@ -187,9 +202,10 @@
    "file": "templates/16-arrow.hxs",
    "covers": "arrow",
    "source": "docs/topics/paths.md",
-   "line": 370,
+   "line": 371,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "arc"
    ]
@@ -198,9 +214,10 @@
    "file": "templates/17-edges.hxs",
    "covers": "edges",
    "source": "docs/topics/paths.md",
-   "line": 98,
+   "line": 96,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "edges"
    ]
@@ -212,6 +229,7 @@
    "line": 67,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "paths",
     "circle"
@@ -221,9 +239,10 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/topics/paths.md",
-   "line": 1580,
+   "line": 1581,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "grid",
     "line",
@@ -235,9 +254,10 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/topics/coordinates.md",
-   "line": 1363,
+   "line": 1377,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "grid",
     "point",
@@ -250,9 +270,10 @@
    "file": "templates/21-ellipse.hxs",
    "covers": "ellipse",
    "source": "docs/topics/paths.md",
-   "line": 345,
+   "line": 346,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "circle",
     "ellipse"
@@ -262,9 +283,10 @@
    "file": "templates/22-as.hxs",
    "covers": "as",
    "source": "docs/topics/nodes.md",
-   "line": 985,
+   "line": 999,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "as",
     "circle"
@@ -274,10 +296,11 @@
    "file": "templates/23-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
-   "line": 1715,
+   "line": 1717,
    "lock": "golden",
    "statements": [
     "bbox",
+    "draw",
     "rect",
     "grid",
     "line",
@@ -289,10 +312,11 @@
    "file": "templates/24-each.hxs",
    "covers": "each",
    "source": "docs/topics/nodes.md",
-   "line": 1490,
+   "line": 1525,
    "lock": "golden",
    "statements": [
     "pic",
+    "draw",
     "line",
     "curve",
     "as",
@@ -304,9 +328,10 @@
    "file": "templates/25-math.hxs",
    "covers": "math",
    "source": "docs/topics/nodes.md",
-   "line": 1387,
+   "line": 1419,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "math"
    ]
@@ -315,9 +340,10 @@
    "file": "templates/26-row.hxs",
    "covers": "row",
    "source": "docs/topics/nodes.md",
-   "line": 1406,
+   "line": 1440,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "line",
     "row",
@@ -328,9 +354,10 @@
    "file": "templates/27-svg.hxs",
    "covers": "svg",
    "source": "docs/topics/paths.md",
-   "line": 2006,
+   "line": 2018,
    "lock": "golden",
    "statements": [
+    "draw",
     "group",
     "svg"
    ]
@@ -339,9 +366,10 @@
    "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/topics/paths.md",
-   "line": 2067,
+   "line": 2081,
    "lock": "golden",
    "statements": [
+    "draw",
     "circle",
     "boolean"
    ]
@@ -353,20 +381,21 @@
    "line": 8,
    "lock": "golden",
    "statements": [
+    "draw",
     "group",
-    "project",
-    "face",
-    "text"
+    "project"
    ]
   },
   {
    "file": "templates/30-pic.hxs",
    "covers": "pic",
    "source": "docs/topics/nodes.md",
-   "line": 1468,
+   "line": 1503,
    "lock": "golden",
    "statements": [
     "pic",
+    "draw",
+    "circle",
     "curve",
     "usepic"
    ]
@@ -379,22 +408,20 @@
    "lock": "golden",
    "statements": [
     "as",
+    "draw",
     "rect",
-    "chart",
-    "x",
-    "y",
-    "line",
-    "scatter"
+    "chart"
    ]
   },
   {
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2422,
+   "line": 2555,
    "lock": "spec",
    "statements": [
     "layer",
+    "draw",
     "grid",
     "rect",
     "line"
@@ -404,10 +431,11 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1882,
+   "line": 1983,
    "lock": "spec",
    "statements": [
     "style",
+    "draw",
     "tree"
    ]
   },
@@ -415,14 +443,13 @@
    "file": "templates/34-pipe.hxs",
    "covers": "pipe",
    "source": "docs/topics/coordinates.md",
-   "line": 1505,
+   "line": 1519,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
-    "corner",
     "point",
     "line",
-    "stroke",
     "text"
    ]
   },
@@ -430,13 +457,14 @@
    "file": "templates/35-draw.hxs",
    "covers": "draw",
    "source": "docs/topics/nodes.md",
-   "line": 1556,
+   "line": 1594,
    "lock": "golden",
    "statements": [
+    "draw",
     "rect",
     "line",
-    "as",
-    "draw"
+    "text",
+    "as"
    ]
   },
   {
@@ -448,6 +476,7 @@
    "fig": "01-a-unit-circle",
    "statements": [
     "layer",
+    "draw",
     "rect",
     "as",
     "style",
@@ -470,6 +499,7 @@
    "fig": "02-a-petri-net",
    "statements": [
     "layer",
+    "draw",
     "rect",
     "style",
     "circle",
@@ -489,6 +519,7 @@
    "fig": "03-euclids-elements",
    "statements": [
     "layer",
+    "draw",
     "rect",
     "point",
     "meet",
@@ -508,6 +539,7 @@
    "fig": "03b-euclids-second",
    "statements": [
     "layer",
+    "draw",
     "rect",
     "point",
     "style",
@@ -527,6 +559,7 @@
    "fig": "04-diagrams-as-simple-graphs",
    "statements": [
     "layer",
+    "draw",
     "rect",
     "style",
     "circle",
@@ -542,10 +575,10 @@
    "lock": "tutorial",
    "fig": "nwr-common",
    "statements": [
+    "draw",
     "rect",
     "text",
-    "tree",
-    "depth"
+    "tree"
    ]
   },
   {
@@ -557,6 +590,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "grid",
     "line",
@@ -575,6 +609,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "each",
     "line",
@@ -596,6 +631,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "grid",
     "line",
@@ -614,6 +650,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "line",
     "each",
@@ -631,6 +668,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "line",
     "ellipse",
@@ -650,6 +688,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "grid",
     "line",
@@ -671,6 +710,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "circle",
     "each",
@@ -689,6 +729,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "grid",
     "each",
@@ -705,6 +746,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "each",
     "line",
@@ -720,6 +762,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "line",
     "bend",
@@ -735,6 +778,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "circle",
     "bend",
@@ -752,6 +796,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "each",
     "line",
@@ -768,6 +813,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "text",
     "math"
@@ -782,6 +828,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "line",
     "wedge",
@@ -798,6 +845,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "circle",
     "edges",
@@ -814,6 +862,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "each",
     "line",
@@ -829,6 +878,7 @@
    "statements": [
     "as",
     "layer",
+    "draw",
     "rect",
     "line",
     "text",
@@ -841,13 +891,13 @@
    "covers": "wedge",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.2，行 131「wedge」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 155「wedge」"
   },
   {
    "covers": "trim",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.2，行 155「trim」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 185「trim」"
   }
  ]
 }
