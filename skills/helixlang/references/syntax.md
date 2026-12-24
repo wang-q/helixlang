@@ -147,6 +147,8 @@ each @labels as [@x,@label] {
   或省去 `data`，直接给 `x=@xs y=@ys`。列须非空且等长。例见 `templates/31-chart.hxs`。
 - 读取多张表时重复 `--data`，文件主名须互异。其他输入用导入接口
   `const compiler = await loadCompiler()`、`compiler.compile(src, {vars: {v: 1.25}})` 传入。
+- Rust 的 `execute_with_row` 可以传入一条当前行，`@0` 取原行，`@1` 取第一列。
+  命令行的 `--data` 把整张表传给图稿。要逐行取字段，写 `each @t as @r { text (0,@r:y) @r:label; }`。
 
 ## 7 次序与纸
 
