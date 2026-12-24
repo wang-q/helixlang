@@ -56,7 +56,7 @@ pub(super) struct Keys {
 }
 
 /// Splits `name@opacity` in two; a bare name carries no opacity.
-pub(super) fn split_alpha(name: &str) -> (&str, Option<&str>) {
+fn split_alpha(name: &str) -> (&str, Option<&str>) {
     match name.split_once('@') {
         Some((base, spec)) => (base, Some(spec)),
         None => (name, None),
@@ -318,7 +318,7 @@ pub(super) const RADIAL_NAMES: [&str; 4] = [
 ];
 
 /// Resolve a palette name used in a drawing argument.
-pub(super) fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
+fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
     if name.contains('@') {
         diags.push(Diag {
             line,

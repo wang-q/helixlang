@@ -185,9 +185,10 @@ fn grouped_loops_preserve_transform_scope_and_source_lines() {
 /// A loop with no `as` says what it wants, and so does one with no braces.
 #[test]
 fn the_shape_of_the_statement_is_checked() {
-    let message = err("each @x (10, 20) {\n  line [0, 0] [1, 1] stroke=text;\n}");
+    let message =
+        err("each @x (10, 20) {\n  draw line([0,0],[1,1]) | stroke('text');\n}");
     assert!(message.contains("as @item"), "{message}");
-    let message = err("each [10,20] as @x\n  line [0, 0] [1, 1] stroke=text;");
+    let message = err("each [10,20] as @x\n  draw line([0,0],[1,1]) | stroke('text');");
     assert!(message.contains("{ ... }"), "{message}");
 }
 
@@ -301,7 +302,7 @@ fn commas_and_braces_in_each_list_comments_do_not_change_the_values() {
 
 #[test]
 fn each_header_diagnostics_point_at_the_keyword_or_bad_value_group() {
-    let header = "\n  each @x (1,2) {\n  line [0,0] [1,1] stroke=text;\n}";
+    let header = "\n  each @x (1,2) {\n  draw line([0,0],[1,1]) | stroke('text');\n}";
     let diagnostics = helixlang::compile(header).unwrap_err();
     assert_eq!((diagnostics[0].line, diagnostics[0].col), (2, 3));
 

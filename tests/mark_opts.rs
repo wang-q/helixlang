@@ -81,7 +81,7 @@ fn red() -> Rgba {
     Rgba::rgb(1.0, 0.0, 0.0)
 }
 
-/// 一个裸的调色板名就是这段字的墨：TikZ 写 `[red]`，词站在那里代替一个键。
+/// A label takes a palette name through its own `color` modifier.
 #[test]
 fn a_palette_name_sets_the_ink() {
     let fig = ok(
@@ -90,7 +90,7 @@ fn a_palette_name_sets_the_ink() {
     assert_eq!(texts(&fig)[0].3, colour("accent"));
 }
 
-/// 颜色字面量也站在同一个位置：`[#rrggbb]` 就是 `[red]`，只是墨写出来了。
+/// The same modifier accepts a hexadecimal color string.
 #[test]
 fn a_colour_literal_stands_where_the_word_does() {
     let word = ok(
@@ -114,13 +114,13 @@ fn a_colour_literal_stands_where_the_word_does() {
 /// Direct calls and piped calls create the same label options.
 #[test]
 fn label_color_accepts_both_call_forms() {
-    let bare = ok(
+    let piped = ok(
         "draw circle([0, 0],20) | label(options() | position('east') | text(\"X\") | color('accent')) | stroke('none');",
     );
     let full = ok(
         "draw circle([0, 0],20) | label(color(options() | position('east') | text(\"X\"),'accent')) | stroke('none');",
     );
-    assert_eq!(texts(&bare)[0], texts(&full)[0]);
+    assert_eq!(texts(&piped)[0], texts(&full)[0]);
 }
 
 #[test]

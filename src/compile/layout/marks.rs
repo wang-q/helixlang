@@ -11,8 +11,7 @@ use crate::compile::layout::text::{
 };
 use crate::compile::resolve::coords::{At, Crossable, turned};
 use crate::compile::style::{
-    Keys, SNAKE_AMP, SNAKE_SEG, apply_style_keys, color_of, ink_named, split_alpha,
-    width_of,
+    Keys, SNAKE_AMP, SNAKE_SEG, apply_style_keys, color_of, width_of,
 };
 use crate::compile::{Compiler, INK, line_gap, shape_word};
 use crate::font::{Cut, Face, Font};
@@ -201,7 +200,7 @@ pub(in crate::compile) struct MarkLook {
 /// then answers "as the statement says".
 #[derive(Default)]
 pub(in crate::compile) struct MarkOpts {
-    /// The words' ink, from a bare palette word or `color=`.
+    /// The words' ink, from the label's `color` modifier.
     pub(in crate::compile) color: Option<Rgba>,
     /// Which side of its own box the words turn to the shape. TikZ's
     /// `label={[below]180:…}` sets it with a placement key; here it is the
@@ -841,13 +840,9 @@ impl Compiler<'_> {
         }
     }
 
-    /// The options in front of a mark's words: TikZ's `label={[red]…}`.
-    ///
-    /// A mark is a node in TikZ — `label` and `pin` run `node` again — so its
-    /// options are a node's: an ink, an anchor of its own, a name, and for a pin
-    /// the look of the line it hangs by. This language gives a node no option
-    /// list (a shape is a statement), so what a mark needs of one is read here,
-    /// and what is left over is reported like any statement's leftover key.
+    /// Read a mark's own options, as in `label(options() | text("A") | color("warm"))`.
+    /// TikZ labels and pins are nodes. Each can have its own ink, anchor,
+    /// name and frame. Only a pin has an edge to style.
     pub(in crate::compile) fn mark_opts(
         &mut self,
         opts: Vec<Key>,
@@ -859,23 +854,6 @@ impl Compiler<'_> {
             return out;
         }
         let mut keys = Keys::new(opts);
-        // A bare palette word is the words' ink: TikZ writes `[red]`, and the
-        // word stands where a key would.
-        let mut bare: Option<(String, u32)> = None;
-        keys.items.retain(|key| {
-            if key.value.is_none()
-                && bare.is_none()
-                && palette::get(split_alpha(&key.name).0).is_some()
-            {
-                bare = Some((key.name.clone(), key.line));
-                false
-            } else {
-                true
-            }
-        });
-        if let Some((name, line)) = bare {
-            out.color = ink_named(&name, line, &mut self.diags);
-        }
         if let Some(key) = keys.take("color") {
             match color_of(&key, &mut self.diags) {
                 Some(Some(c)) => out.color = Some(c),
@@ -994,7 +972,7 @@ impl Compiler<'_> {
                 }
             }
         }
-        // A mark is a node, so `draw` gives it a border of its own: the words'
+        // `outline()` gives a mark a border of its own: the words'
         // box stroked, with `inset=` of air around them. `width=` is that
         // stroke's thickness — `{red,draw,thick}` in TikZ, whose bare `thick`
         // is this language's `width=thick`.
