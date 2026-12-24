@@ -4,8 +4,8 @@
 
 | 项 | 位置 | 事实 |
 | --- | --- | --- |
-| `-|` / `\|-` | `pgfmanual-en-tikz-coordinates.tex:686-720` | 核心语法；`(2,1 \|- 3,4)` = `(3,4 -\| 2,1)` = `(2,4)` |
-| `-|` / `\|-`（路径） | `pgfmanual-en-tikz-paths.tex:278-305`、`frontendlayer/tikz/tikz.code.tex:2881-2905`、`:2916-2940` | "先横后竖"/"先竖后横"；拐点用 `\tikz@lasty`（或 `\tikz@lastx`）与目标点拼，两个都是画布坐标；目标是形状时边界射线朝拐点打 |
+| `-\|` / `\|-` | `pgfmanual-en-tikz-coordinates.tex:686-720` | 核心语法；`(2,1 \|- 3,4)` = `(3,4 -\| 2,1)` = `(2,4)` |
+| `-\|` / `\|-`（路径） | `pgfmanual-en-tikz-paths.tex:278-305`、`frontendlayer/tikz/tikz.code.tex:2881-2905`、`:2916-2940` | "先横后竖"/"先竖后横"；拐点用 `\tikz@lasty`（或 `\tikz@lastx`）与目标点拼，两个都是画布坐标；目标是形状时边界射线朝拐点打 |
 | `!t!` | 同上 `:1159-1200` | `(1−t)a + t·b`；`t` 可在 `[0,1]` 外；可带 `角度:` 旋转 |
 | `!1cm!` 与投影 | `libraries/tikzlibrarycalc.code.tex:271`、`:288` | 带 dimension 的 `!` 是距离（从起点量）；`(a)!(p)!(b)` 是 `p` 到直线 `ab` 的垂足 |
 | 不具名锚点 | `basiclayer/pgfcorepoints.code.tex:972` | `\pgfpointborderrectangle`：从中心朝给定方向射，取与边框的交点 |
@@ -40,7 +40,7 @@
 | `bend left` | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:204-221`、`:252-345` | 两端各落在"弦转过弯角"的射线上；控制点 `0.3915 × 距离 × 该端松紧`，两臂都不短于 `min distance`；`bend left=a` 就是 `out=a, in=180−a, relative`（`pgfmanual-en-library-edges.tex:114`） |
 | `loop` 的两端 | `frontendlayer/tikz/libraries/tikzlibrarytopaths.code.tex:142-146`、`:225-230`、`:364-373` | 自环把同一个节点写成 `q.105` 与 `q.75` 两个锚点；不写 `relative` 的 `to` 按绝对角挪控制点；`looseness=8` 与 `min distance=5mm` 在样式里，`every loop` 另加 `->, shorten >=1pt`。手册那台自动机在 `pgfmanual-en-tikz-shapes.tex:1982-2000` |
 | 默认 `shade` 的坡 | `frontendlayer/tikz/tikz.code.tex:628-637` | `axis` 声明的是 0/25/50/75/100bp 五个停点，上下各四分之一是平的，`top` 是 `gray`、`bottom` 是白。PDF 第 183 页渲出来是一条直线坡：1cm 那块方块的像素从 130 一路线性升到 251，两个四分之一处没有平台，所以两色的 `fill=a..b` 与 `\shade` 是同一张图 |
-| 基向量与 `xyz` | `pgfmanual-en-tikz-transformations.tex:59-149`、`pgfmanual-en-tikz-coordinates.tex:127-296` | `x` / `y` / `z` 三根向量，初始 1cm、1cm、`(-3.85mm, -3.85mm)`；`(a,b)` 是 `a·x + b·y`，`(a,b,c)` 再加 `c·z`；`xyz polar` 把 `radius` 乘在 `|x|`、`|y|` 两条半轴围出的椭圆上（`=2` 在 `x=1.5cm`、`y=1cm` 下 30° 落在 `(2.598cm, 1cm)`）。第 137–139 页那六例的 PDF 矢量逐个对上 |
+| 基向量与 `xyz` | `pgfmanual-en-tikz-transformations.tex:59-149`、`pgfmanual-en-tikz-coordinates.tex:127-296` | `x` / `y` / `z` 三根向量，初始 1cm、1cm、`(-3.85mm, -3.85mm)`；`(a,b)` 是 `a·x + b·y`，`(a,b,c)` 再加 `c·z`；`xyz polar` 把 `radius` 乘在 `\|x\|`、`\|y\|` 两条半轴围出的椭圆上（`=2` 在 `x=1.5cm`、`y=1cm` 下 30° 落在 `(2.598cm, 1cm)`）。第 137–139 页那六例的 PDF 矢量逐个对上 |
 | `barycentric cs:` | `pgfmanual-en-tikz-coordinates.tex:313-350`、第 140 页 PDF 的矢量字框 | 定义是 `(α₁v₁+…)/(α₁+…)`，取的是节点的 `center` 锚；那一例的三个角在 `(90:3cm)`、`(210:3cm)`、`(-30:3cm)`，是定数，十个标签的坐标按权重相加除以权重和即可求出。三角形顶点与十个标签逐个量过：横坐标逐位对上 PDF，纵坐标差 0.64–1.46pt，差在印出来的字框中心与写标签时用的基线 |
 | `tangent cs:` | `frontendlayer/tikz/libraries/tikzlibrarycalc.code.tex:418-469`、第 143 页 PDF 的矢量 | 切点取在节点 `east` 锚点所定的那个圆上（`:441-449`），锚点含默认的 `outer sep` 半个线宽，所以那支 20pt 的圆按 20.2pt 解；角度是 `acos(半径/距离)`、`solution=2` 取负（`:447-452`），再转到指向外部点的那根方向上（`:459-463`）。那一例的圆心 `(1,1)`、点 `(3,2)`、半径 20pt 都是定数，两个切点量得 `(54.045, 102.174)` 与 `(90.164, 29.931)`（1cm = 60），算术表达式得到的两个数与之相差 0.013px 以内 |
 | `.. controls ..` 的端点 | `frontendlayer/tikz/tikz.code.tex:3230-3240` | 朝相邻控制点裁 |
@@ -121,7 +121,7 @@
 | `circle split` 的半径 | `libraries/shapes/pgflibraryshapes.multipart.code.tex:51-135` | 两个数当向量取长度：`max(半宽) + inner xsep` 与 `max(段高) + 2·inner ysep`（再加半个线宽）；段高是两段里更高的那段，不是两段之和 |
 | `circle split` 的弦 | 同上 `:157-179` | 画在 `\beforebackgroundpath` 里：圆心两侧各一个"半径 − outer sep − 半线宽"的点，`\pgfusepath{stroke}` 一次；`double` 的芯不套在它上面（手册 231 页那幅边上两道、弦一道） |
 | 一条路径里的 move-to | `pgfmanual-en-tikz-paths.tex:174-186`、`:195-200` | 一句 `\path` 中间再给一个坐标就是一次 move-to："If a path is already under construction … a move-to operation will start a new part of the path that is not connected to any of the previous segments"；写下的仍是同一条路径，填一次、描一次 |
-| 弧切成几步 | `basiclayer/pgfcorepathconstruct.code.tex:302-330` | 一步 90°；剩下的跨度落在 90° 到 115° 之间时改切 60°，免得最后一段太短（箭头裁边要它）。这里在 `paths` 里按等分切（`ceil(|sweep|/90)` 份），因为 `paths` 不收 `arrow=` |
+| 弧切成几步 | `basiclayer/pgfcorepathconstruct.code.tex:302-330` | 一步 90°；剩下的跨度落在 90° 到 115° 之间时改切 60°，免得最后一段太短（箭头裁边要它）。这里在 `paths` 里按等分切（`ceil(\|sweep\|/90)` 份），因为 `paths` 不收 `arrow=` |
 | 一片弧一条 `curveto` | 同上 `:861-880` | `\pgfpatharcofellipse@` 用两端点处的切向造一条三次，把手 `4/3·tan(θ/4)·r`，四分之一即 κ |
 | 第 188 页那两三段子路径的图 | `pgfmanual-en-tikz-actions.tex:186`、`:1306-1315`、`:1329-1339` | 一条 `\path`/`\draw` 里先给形状再给 `circle`：`(0,0) -- (1,1) circle[…]`、`[fill=red] (0,0) rectangle (1,2) (1,2) circle […]`、`[pattern=fivepointed stars] … (0,0) rectangle (1,2) (1,2) circle […]`；一次填充算整条路径，影子与渐变各是它的另一遍 |
 | 公式扁平化 | `src/text/math.rs` 的 `fragment()` / `four()` | 优先读 ratex 输出中恰好四数的 `viewBox`；无效时从布局量出的宽、高、深回退，不读会舍入的 SVG `width` / `height` 属性 |
