@@ -684,7 +684,13 @@ pub(super) fn grammar<'src>(
         ident
             .clone()
             .filter(|name| matches!(name.as_str(), "sin" | "cos"))
-            .map(|name| if name == "sin" { Leg::Sin } else { Leg::Cos }),
+            .map_with(|name, extra| (name, extra.span().start))
+            .filter(move |(_, byte)| {
+                let at = drawing.original(*byte);
+                let open = drawing.tokens.partition_point(|t| t.start <= at);
+                !tokens::continues_call(&drawing.tokens, open)
+            })
+            .map(|(name, _)| if name == "sin" { Leg::Sin } else { Leg::Cos }),
         just("-|").padded_by(space).to(Leg::Across),
         just("|-").padded_by(space).to(Leg::Down),
     ))

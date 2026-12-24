@@ -233,6 +233,26 @@ fn migration_guide_examples_run_in_the_documented_host() {
 }
 
 #[test]
+fn documented_point_expressions_match_the_bound_paths() {
+    use helixlang::{Item, P, execute, expr::Value};
+    let doc = include_str!("../docs/design/26-expression-extensions.md");
+    let [points, lines]: [String; 2] = fenced_examples(doc, "hxs").try_into().unwrap();
+    let run = execute(&points).unwrap();
+    assert_eq!(run.result, Some(Value::Int(3)));
+    assert_eq!(run.figure.items.len(), 4);
+    for (i, item) in run.figure.items[1..].iter().enumerate() {
+        assert!(matches!(item, Item::Circle {center, ..}
+            if center.x == 10. * i as f32 && center.y == (i * i) as f32));
+    }
+    let figure = compile(&lines).unwrap();
+    assert_eq!(figure.items.len(), 2);
+    for item in &figure.items {
+        assert!(matches!(item, Item::Line { pts, .. }
+            if pts[..] == [P::new(0., 0.), P::new(10., 20.)]));
+    }
+}
+
+#[test]
 fn documented_programs_return_their_values_alongside_the_drawing() {
     use helixlang::{
         Item, execute,

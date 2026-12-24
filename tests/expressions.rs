@@ -657,6 +657,47 @@ fn expression_keys_use_the_same_drawing_types_as_constant_keys() {
 }
 
 #[test]
+fn trig_calls_are_points_when_the_expression_supplies_a_point() {
+    for (value, x, y) in [
+        ("cos(0) | if([10,20],[30,40])", 10., 20.),
+        ("sin (0) | if([10,20],[30,40])", 30., 40.),
+        ("cos // argument\n (0) | range(3)", 1., 2.),
+        ("sin(max(1,2)) + 1 | if([10,20],[30,40])", 10., 20.),
+    ] {
+        let direct = format!("line (0,0) {value};");
+        let bound = format!("{value} as @p; line (0,0) @p;");
+        let expected = svg(&format!("line (0,0) ({x},{y});"));
+        assert_eq!(svg(&direct), expected, "{value}");
+        assert_eq!(svg(&bound), expected, "{value}");
+        assert_eq!(
+            svg(&format!("line {value} (0,0);")),
+            svg(&format!("line ({x},{y}) (0,0);")),
+        );
+    }
+    let error = invalid("line (0,0) cos(0) | missing();");
+    assert_eq!(error.col, 21, "{error}");
+    assert!(error.msg.contains("UnknownName"), "{error}");
+}
+
+#[test]
+fn trig_steps_still_accept_coordinates_names_and_arrays() {
+    for op in ["sin", "cos"] {
+        let source = format!("line (0,0) {op} (20,10);");
+        let expected = svg(&source);
+        for point in ["(20,10)", "(max(20,10),10)", "[20,10]", "(end)", "(@name)"] {
+            let src = format!(
+                "point (20,10) name=end; 'end' as @name; line (0,0) {op} {point};"
+            );
+            assert_eq!(svg(&src), expected, "{src}");
+        }
+        assert_eq!(
+            svg(&format!("line (0,0) {op}(0:20);")),
+            svg(&format!("line (0,0) {op} (20,0);")),
+        );
+    }
+}
+
+#[test]
 fn a_point_reference_before_a_coordinate_is_not_a_function_call() {
     let result = drawing("[1,2] as @p; line @p (3,4); line @p ++(1,0); line @p +(1,0);");
     let Stmt::Line { pts, .. } = &result[0] else {

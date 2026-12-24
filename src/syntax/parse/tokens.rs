@@ -199,6 +199,22 @@ fn infix(word: &str) -> bool {
         || matches!(word, "and" | "or" | "|" | "as" | "=>")
 }
 
+/// A trig call can begin a computed point. A coordinate pair after a path
+/// step, including a following relative step, stays in the path grammar.
+pub(super) fn continues_call(tokens: &[Token], open: usize) -> bool {
+    let Some(args) = tokens.get(open).filter(|t| t.word == "(") else {
+        return false;
+    };
+    let Some(op) = tokens.get(args.after).filter(|t| infix(t.word)) else {
+        return false;
+    };
+    let next = args.after + 1;
+    !pair(tokens, open)
+        && !(op.word == "+"
+            && tokens.get(next).is_some_and(|t| t.word == "(")
+            && pair(tokens, next))
+}
+
 /// A brace after an operator starts its operand. A word like `and` can
 /// instead end a header as a picture name, bare key value or field name.
 pub(super) fn expects_operand(tokens: &[Token], start: usize, open: usize) -> bool {
