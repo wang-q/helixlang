@@ -356,11 +356,14 @@ fn row_by_key(rows: &[Value], key: &str) -> Result<Value, String> {
     ))
 }
 
-fn channel(v: &Value) -> Result<f32, String> {
+pub(super) fn channel_value(v: &Value) -> Result<f64, String> {
     v.as_f64()
         .filter(|x| (0.0..=1.0).contains(x))
-        .map(|x| x as f32)
         .ok_or_else(|| "Color channels and opacity must be between 0 and 1".into())
+}
+
+fn channel(v: &Value) -> Result<f32, String> {
+    channel_value(v).map(|x| x as f32)
 }
 
 pub(super) fn ink(value: &Value) -> Result<Rgba, String> {

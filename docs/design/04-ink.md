@@ -27,7 +27,7 @@ PGF 在计算包围盒时为描边预留 `0.5\pgflinewidth`（`basiclayer/pgfcor
 没有描边、填充或影子的图元只是被走过：`rect [0,0] [40,40] stroke=none;` 没有描边也没有填充，
 纸里就没有它。判据是 `shape_bounds` 一处：描边、填充、影子三样都是空的，这个图元返回 `None`，
 `item_bounds` 只剩它自己那份尖的墨。边界按描边、填充或文字内容是否存在来量，不按 alpha 裁掉；
-`opacity=0` 或 `color=accent@0` 仍保留图元的几何范围。
+`opacity=0` 或 `color=alpha("accent",0)` 仍保留图元的几何范围。
 
 这一点与 PGF 不一样，理由要写清楚。PGF 在**路径构造**的时候就把点记进图框：`\pgfpathmoveto`
 走 `\pgf@protocolsizes`，后者在 `\ifpgf@relevantforpicturesize` 打开时更新

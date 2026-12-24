@@ -594,24 +594,15 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             }
         }
     }
-    if let Some(k) = keys.take("opacity") {
-        if let Some(Value::Num(n)) = k.value {
-            let a = n.clamp(0.0, 1.0) as f32;
-            if let Some(c) = style.stroke {
-                style.stroke = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
-            }
-            if let Some(c) = style.double {
-                style.double = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
-            }
-            if let Some(p) = style.fill {
-                style.fill = Some(p.fade(a));
-            }
-        } else {
-            diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`opacity=` requires a number between 0 and 1".to_string(),
-            });
+    if let Some(a) = keys.num("opacity", diags) {
+        if let Some(c) = style.stroke {
+            style.stroke = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
+        }
+        if let Some(c) = style.double {
+            style.double = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
+        }
+        if let Some(p) = style.fill {
+            style.fill = Some(p.fade(a));
         }
     }
 }

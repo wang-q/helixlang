@@ -230,13 +230,16 @@ fn a_dash_name_writes_the_same_bytes_as_its_lengths() {
 }
 
 #[test]
-fn opacity_clamps_out_of_range_values_to_the_endpoints() {
-    let low = ok("line [0,0] [10,0] opacity=-0.5;");
-    let zero = ok("line [0,0] [10,0] opacity=0;");
-    let high = ok("line [0,0] [10,0] opacity=1.5;");
-    let one = ok("line [0,0] [10,0] opacity=1;");
-    assert_eq!(helixlang::svg::to_svg(&low), helixlang::svg::to_svg(&zero));
-    assert_eq!(helixlang::svg::to_svg(&high), helixlang::svg::to_svg(&one));
+fn opacity_clamps_only_when_the_expression_asks_for_it() {
+    for (value, endpoint) in [("-0.5", "0"), ("1.5", "1")] {
+        let bad = err(&format!("line [0,0] [10,0] opacity={value};"));
+        assert!(bad.contains("opacity") && bad.contains("0 and 1"), "{bad}");
+        let explicit = ok(&format!(
+            "{value} as @a; line [0,0] [10,0] opacity=@a | clamp(0,1);"
+        ));
+        let expected = ok(&format!("line [0,0] [10,0] opacity={endpoint};"));
+        assert_eq!(svg::to_svg(&explicit), svg::to_svg(&expected));
+    }
 }
 
 #[test]

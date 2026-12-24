@@ -50,6 +50,9 @@ each @xs as @x {
 - Write `boolean difference "a" "b";` or `boolean difference @a @b;`.
   The operation is a bare word. The two names are text expressions, as
   in `meet` and `clip`. Old drawings using bare operands need quotes.
+- Opacity outside the inclusive range 0 to 1 is an error, including in
+  styles and inline colors. Use `opacity=@a | clamp(0,1)` to cap values
+  explicitly.
 - Chart inputs follow lexical scope. Use `data=@rows x="time"` for a table,
   or `x=@xs y=@ys` for separate columns. Bind an input to another name
   before shadowing it if the original table is still needed.

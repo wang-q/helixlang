@@ -820,7 +820,9 @@ rect [0, 0] [180, 120] zigzag stroke=warm width=1.6;
 
 `stroke=` 和 `fill=` 可用调色板名、`#rrggbb`、`#rrggbbaa` 或四项颜色数组（§2.3）。
 `alpha("accent",0.5)` 把 `accent` 的不透明度设为一半，底下的颜色透出来。
-`opacity=` 同时作用于描边和填充。手册的 `red!50` 把红色与等量的白色混合，
+`opacity=` 同时作用于描边和填充。图元、组和 `alpha` 的不透明度都取 0 到 1，含两端。
+若 `@a` 可能越界，写 `opacity=@a | clamp(0,1)`。直接传入越界值会报错。
+手册的 `red!50` 把红色与等量的白色混合，
 对应 `mix("#ff0000","#ffffff",0.5)`（§2.9.3）。
 
 ```hxs

@@ -352,8 +352,10 @@ fn inline_ink(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
     let Some(spec) = opacity else {
         return Some(c);
     };
-    match spec.parse::<f32>() {
-        Ok(a) if (0.0..=1.0).contains(&a) => Some(Rgba::with_alpha(c.r, c.g, c.b, a)),
+    match spec.parse::<f64>() {
+        Ok(a) if (0.0..=1.0).contains(&a) => {
+            Some(Rgba::with_alpha(c.r, c.g, c.b, a as f32))
+        }
         _ => {
             diags.push(Diag {
                 line,

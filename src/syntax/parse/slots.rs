@@ -192,6 +192,9 @@ pub(super) fn key_value(
             _ => Err(message.into()),
         };
     }
+    if key == "opacity" {
+        return eval::channel_value(&value).map(ast::Value::Num);
+    }
     if numeric_key(key) && value.as_f64().is_none() {
         return Err(format!(
             "`{key}=` requires a number, got {}",

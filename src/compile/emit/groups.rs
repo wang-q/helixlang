@@ -33,14 +33,6 @@ impl<'a> Compiler<'a> {
             return;
         }
         let opacity = keys.num("opacity", &mut self.diags);
-        if opacity.is_some_and(|o| !(0.0..=1.0).contains(&o)) {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "Group opacity must be in [0, 1]".into(),
-            });
-            return;
-        }
         let floating = keys.flag("floating", &mut self.diags);
         let above = keys.num("above", &mut self.diags);
         let below = keys.num("below", &mut self.diags);

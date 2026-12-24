@@ -32,7 +32,7 @@
 | `` but found `:` `` | §2.5 | 用冒号把标注位置与文字隔开 | 写成 `label=["west","s"]`。带颜色时写 `label={position="west" text="s" color="warm"}` |
 | `` The position of `label` takes a finite angle `` | §2.5 | 把 `beside` 的方向词 `left` 用作标注方位 | `beside("a","left",20)` 向左量距离，`label=["west","s"]` 把字放在左边 |
 | `` Invalid expression syntax at `.` `` 或 `` but found `.` `` | §2.3 | 仍写 `fill=miss@0.3` 或 `fill=warm..bg` | 单色带不透明度写 `fill=alpha("miss",0.3)`，渐变用 `fill=["warm","bg"]` |
-| `Color channels and opacity must be between 0 and 1` | §2.3 | `alpha("warm",1.1)` 中的不透明度超出范围 | 50% 不透明度写成 `alpha("warm",0.5)` |
+| `Color channels and opacity must be between 0 and 1` | §2.3 | `opacity=1.1` 或 `alpha("warm",1.1)` 超出范围 | 取 0 到 1，含两端。要限制输入可写 `opacity=@a \| clamp(0,1)` |
 | `` `line` requires at least two coordinates; found 1 `` | §2.2 | 只写了一个点 | 再给一个终点，如 `line [1,1] [3,4];` |
 | `` An `edges` block requires at least one valid arm `` | §2.2 | `edges` 块为空 | `edges [0,0] { [10,10]; }` |
 | `` A `row` block requires at least one text or math piece `` | §2.5 | `row` 块为空 | `row [0,0] { "正文"; math q(\alpha); }` |

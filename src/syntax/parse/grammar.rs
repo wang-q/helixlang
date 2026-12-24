@@ -395,9 +395,16 @@ fn grammar<'src>(
                 let value = assigned.flatten();
                 // Literal colors and key groups bypass key_value. Anchor
                 // declarations use arbitrary names, including option names.
+                let error = match (name.as_str(), &value) {
+                    ("opacity", Some(Value::Num(_))) => None,
+                    ("opacity", _) => {
+                        Some("`opacity=` requires a number between 0 and 1.")
+                    }
+                    (_, Some(Value::Ident(_))) => None,
+                    _ => slots::name_requirement(&name),
+                };
                 if (flag || !check)
-                    && !matches!(value, Some(Value::Ident(_)))
-                    && let Some(message) = slots::name_requirement(&name)
+                    && let Some(message) = error
                     && slots::key_name(drawing, span.start) != "anchors"
                 {
                     return Err(Rich::custom(span, message));

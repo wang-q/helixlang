@@ -723,7 +723,7 @@ circle anchor("p","center") | beside("below",60) r=18 name=q;
 | `centers` | 数：双线的两条线中心之间隔多远，TikZ 的 `double distance between line centers`；芯厚是它减 `width`，所以必须比线宽大。与 `core=` 同写是矛盾 | 无（芯等于 `width`） |
 | `shadeangle` | 度（仅直坡：`fill=["warm","accent"]` 或 `shading=axis`）：这层过渡朝哪边走，零度是上到下、`90` 是左到右，TikZ 的 `shading angle`。平涂、`radial` 与 `ball` 都没有方向可转，写了报错 | `0` |
 | `corner` | 非负数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写数值数组，每个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
-| `opacity` | 不透明度。小于 0 按 0，大于 1 按 1。`text`、`math`、`row` 不收这个键，可写 `color=alpha("text_dim",0.4)` | `1` |
+| `opacity` | 不透明度。取 0 到 1，含两端，越界报错。`text`、`math`、`row` 不收这个键，可写 `color=alpha("text_dim",0.4)` | `1` |
 | `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text`、`math` 收这十五个；`rect`、`ellipse` 在 `size=` 或字确定盒子时收这十五个，`fit` 不收。`circle` 的坐标固定指圆心，不收 `anchor=`；圆周上的点写 `anchor("名字","方位")`（§2.4） | `base_west`（形状是 `center`） |
 | `size` | 非负数（仅 `text` `math` `row` 与 `tree`，字号；`text` / `math` / `row` 的 `0` 不输出，`tree` 的 `0` 不画叶名）；一个数或非负的 `[宽,高]`（仅 `rect` `ellipse`，盒子的尺寸，`rect <点> size=…` 那一种写法） | `12`；`rect` `ellipse` 无 |
 | `shape` | `box` / `diamond` / `triangle` / `dart` / `trapezium`（仅 `rect`）：这个盒子的边框是哪一条。`box` 是四条边，四个多边形都按射线求方位、方位词落在边上；前三条内接在盒子里，梯形的上下边不同宽、下边伸到盒子外面（`size=` 给的是上边），它另有八个边角词；只收 `corner=0` | `box` |
@@ -1117,6 +1117,9 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 
 `alpha("gap",0.55)` 把 `gap` 的不透明度设为 55%，返回四项数组。第二个实参在 0 到 1 之间，
 超出范围报错。`alpha` 可以直接接收另一次 `alpha` 的结果，新的不透明度覆盖原值。
+图元上的 `opacity=` 同时乘到描边和填充上，`fill=alpha("warm",0.5) opacity=0.5` 的填充不透明度为 0.25。
+图元、组、样式和行内颜色的不透明度都在转换为绘图精度前检查。每个求出的值都必须在范围内，
+即使样式未使用或另一个键优先。输入可能越界时，可以写 `opacity=@a | clamp(0,1)` 取最近的端点。
 混合两种颜色用 §2.9.3 的 `mix`。
 
 **没有** `red!70!black` 这种混合语法——要混色就用 `mix`，或加一个颜色名。`red!20` 是二分色
@@ -1177,7 +1180,7 @@ TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular
 `name="123"` 和 `name="#ff5500"` 分别保留数字和井号开头的文字。省去引号得到数或颜色，在声明处报错。
 布尔值、空文本和缺少值的 `name` 也报错。`anchors={name=[1,2]}` 中的 `name` 是锚点名，右侧给出坐标。
 
-`group opacity=0.5 { … }` 先合成组内图元，再对整体应用一次不透明度。取值为 0 到 1，允许嵌套。
+`group opacity=0.5 { … }` 先合成组内图元，再对整体应用一次不透明度。组可嵌套，取值范围见 `2.3。
 SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画布。测量范围与不透明度无关。
 
 
