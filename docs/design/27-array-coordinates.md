@@ -72,6 +72,11 @@ HelixExpr 记录，例如 `anchor("a","east")` 给出 `[["op","anchor"],["args",
 | `fill=warm..accent` | `fill=["warm","accent"]` | 渐变两端都是颜色，可以分别计算 |
 | `data=chart x=time` | `data=@chart x="time"` | 使用当前绑定的表与固定列名。原先按名字直接指定外部输入的场合要核对遮蔽 |
 
+`data=` 接受记录数组。只给列数组时写 `line={x=@xs y=@ys}`。有表时，`x="time"` 读取
+表中一列，`x=@column` 按 `@column` 的值取列名或整列数组。`@table` 和 `@"table"`
+都读使用处可见的普通绑定。若后面要用同名绑定覆盖外部表，先写 `@table as @original;`，
+需要原表时用 `data=@original`。
+
 普通绘图语句以空白分隔参数，用 `key=value` 传入命名参数。绘图块和键组沿用花括号，
 表达式块仍按公共文法返回结果。绘图名与变量分开查找，`name=a` 给图形命名，
 `as @a` 绑定表达式的值。保留语句级的标志、枚举词和颜色简写。把名字放进表达式时用引号。

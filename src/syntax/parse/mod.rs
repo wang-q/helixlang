@@ -21,7 +21,7 @@ use crate::{
 use chumsky::prelude::*;
 use diagnostic::SourceIndex;
 use drawing::{Drawing, Root};
-pub(crate) use eval::Bindings;
+use eval::Bindings;
 use std::collections::BTreeMap;
 
 type ParseError<'src> =
@@ -81,7 +81,6 @@ pub(crate) struct Program {
     pub bindings: Bindings,
     pub result: Option<crate::expr::Value>,
     pub has_drawing: bool,
-    pub inputs: std::rc::Rc<Bindings>,
     pub lines: Vec<SourceLine>,
 }
 
@@ -103,7 +102,6 @@ pub(crate) fn prepare(
         bindings: drawing.bindings,
         result: drawing.result,
         has_drawing: drawing.has_drawing,
-        inputs: drawing.inputs,
         lines,
     })
 }

@@ -191,6 +191,11 @@ pub(super) fn key_value(
                 || matches!(
                     key,
                     "text"
+                        | "data"
+                        | "x"
+                        | "y"
+                        | "error"
+                        | "upper"
                         | "math"
                         | "mark"
                         | "lower"

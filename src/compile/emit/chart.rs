@@ -12,9 +12,7 @@ use crate::{
     font::{Cut, Face, Font},
     geom,
     ir::{Anchor, Item, P, Paint, Rgba, Style},
-    mark, palette,
-    parse::Bindings,
-    vars,
+    mark, palette, vars,
 };
 
 use crate::chart::nice;
@@ -101,18 +99,16 @@ struct Series {
 
 type Categories = std::collections::BTreeMap<String, usize>;
 
-// A bare name always reads the original host input. An explicit array has
-// already captured the lexical environment at this particular series.
-fn array<'a>(k: &'a Key, inputs: &'a Bindings) -> Result<&'a [Input], Diag> {
-    let values = if let Some(Value::Array(items)) = &k.value {
-        items
-    } else {
-        let name = word(k)?;
-        let Some(Input::List(items)) = inputs.get(name) else {
-            let what = if k.name == "data" { "table" } else { "column" };
-            return Err(err(k, format!("Expected a {what} named `{name}`")));
-        };
-        items
+// The parser has already evaluated table and column expressions in scope.
+fn array(k: &Key) -> Result<&[Input], Diag> {
+    let Some(Value::Array(values)) = &k.value else {
+        return Err(err(
+            k,
+            format!(
+                "`{}=` requires an array. Use `@name` to read a binding or input.",
+                k.name
+            ),
+        ));
     };
     if values.is_empty() {
         return Err(err(k, "Chart data is empty"));
@@ -123,14 +119,13 @@ fn array<'a>(k: &'a Key, inputs: &'a Bindings) -> Result<&'a [Input], Diag> {
 fn column(
     k: &Key,
     table: Option<&[Input]>,
-    inputs: &Bindings,
     mut convert: impl FnMut(&Input) -> Option<f64>,
 ) -> Result<Vec<f64>, Diag> {
     let (values, field) = match table {
         Some(rows) if !matches!(k.value, Some(Value::Array(_))) => {
             (rows, Some(word(k)?))
         }
-        _ => (array(k, inputs)?, None),
+        _ => (array(k)?, None),
     };
     if let Some(rows) = table
         && rows.len() != values.len()
@@ -171,14 +166,13 @@ fn column(
 
 fn samples(
     categories: Option<&mut Categories>,
-    data: &Bindings,
     keys: &mut Keys,
     key: &Key,
 ) -> Result<Vec<Sample>, Diag> {
     let source = keys.take("data");
-    let table = source.as_ref().map(|k| array(k, data)).transpose()?;
+    let table = source.as_ref().map(array).transpose()?;
     let numbers = |k: &Key| {
-        column(k, table, data, |v| {
+        column(k, table, |v| {
             v.as_f64()
                 .filter(|x| x.is_finite() && (k.name != "error" || *x >= 0.))
         })
@@ -190,7 +184,7 @@ fn samples(
         .take("y")
         .ok_or_else(|| err(key, "Missing chart column `y`"))?;
     let xs = if let Some(labels) = categories {
-        column(&x, table, data, |v| {
+        column(&x, table, |v| {
             let label = match v {
                 Input::Text(s) if !s.trim().is_empty() => s.to_string(),
                 Input::Int(n) => n.to_string(),
@@ -441,7 +435,7 @@ impl Compiler<'_> {
         let mut keys = self.keys(block(k)?);
         let has_error = keys.items.iter().any(|k| k.name == "error");
         let categorical = categories.is_some();
-        let points = samples(categories, self.data.expect("chart data"), &mut keys, k)?;
+        let points = samples(categories, &mut keys, k)?;
         if matches!(k.name.as_str(), "bar" | "histogram") {
             if has_error {
                 return Err(err(k, "Bars do not accept error columns"));
@@ -466,8 +460,7 @@ impl Compiler<'_> {
                 end.name = "x".into();
                 inputs.take("x");
                 inputs.items.push(end);
-                let ends =
-                    samples(None, self.data.expect("chart data"), &mut inputs, k)?;
+                let ends = samples(None, &mut inputs, k)?;
                 for ((left, height, _), (right, _, _)) in points.iter().zip(ends) {
                     if *left >= right
                         || *height < 0.

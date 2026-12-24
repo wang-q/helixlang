@@ -195,7 +195,6 @@ fn compile_stmts(
 ) -> Result<(Execution, Vec<SourceOrigin>), Vec<Diag>> {
     let parse::Program {
         stmts,
-        inputs,
         bindings,
         result,
         has_drawing,
@@ -203,7 +202,6 @@ fn compile_stmts(
     } = program;
     let sources = SourceTables(lines);
     let mut compiler = Compiler {
-        data: Some(&inputs),
         ink_wanted: src.contains(INK),
         source_tables: Some(&sources),
         item_sources: trace_sources.then(Vec::new),
@@ -383,10 +381,9 @@ struct NamedPath {
 #[derive(Default)]
 struct Compiler<'a> {
     repeating: bool,
-    data: Option<&'a parse::Bindings>,
     names: BTreeMap<String, Place>,
     /// Named world-space geometry and region rules. Path and position names
-    /// occupy separate namespaces; `(name, t)` selects the path table.
+    /// occupy separate namespaces; `on_path(name,t)` selects the path table.
     paths: BTreeMap<String, NamedPath>,
     /// Compound regions retain their move-to boundaries and have no path parameter.
     regions: BTreeMap<String, Item>,
