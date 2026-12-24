@@ -82,6 +82,27 @@ fn a_program_can_return_a_closure_and_shadow_an_input() {
 }
 
 #[test]
+fn grouping_parentheses_in_a_program_follow_the_expression_parser() {
+    // HelixExpr can discard redundant pairs without adding evaluation depth.
+    let wrap = |text: &str| format!("{}{text}{}", "(".repeat(512), ")".repeat(512));
+    let src = format!("{} as @x; {}", wrap("4"), wrap("@x * 3"));
+    let expected = expr::parse(&src)
+        .unwrap()
+        .bind(&[])
+        .unwrap()
+        .eval(&[])
+        .unwrap();
+    let run = execute(&src).unwrap();
+    assert_eq!(run.result, expected);
+    assert_eq!(run.bindings()["x"], Int(4));
+    assert!(!run.has_drawing());
+    assert!(parse_subset(&src).unwrap().is_empty());
+    let err = execute(&wrap("@missing")).unwrap_err();
+    assert_eq!(err[0].col, 513);
+    assert!(err[0].msg.contains("UnknownName"));
+}
+
+#[test]
 fn drawings_keep_their_lexical_inputs_and_return_a_separate_value() {
     let src = "10 as @x; (n => @n + @x) as @offset;
         circle (@x,0) r=2;

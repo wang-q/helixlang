@@ -48,18 +48,6 @@ impl<'s> Drawing<'s> {
         vars: &Vars,
         font: &'s Font,
     ) -> Result<Self, Vec<Diag>> {
-        let index = SourceIndex::new(source);
-        let tokens = tokens::lex(source).map_err(|at| {
-            let (line, col) = index.position(at);
-            vec![Diag {
-                line,
-                col,
-                msg: format!(
-                    "Source nesting exceeds the maximum depth of {} delimiters.",
-                    tokens::MAX_DELIMITERS
-                ),
-            }]
-        })?;
         let mut scope: Bindings = vars::font_vars_of(font)
             .iter()
             .map(|(name, v)| (name.clone(), v.into()))
@@ -70,8 +58,8 @@ impl<'s> Drawing<'s> {
             source,
             font,
             sources: eval::Sources::default(),
-            tokens,
-            index,
+            tokens: Vec::new(),
+            index: SourceIndex::new(source),
             text: String::new(),
             fragments: Vec::new(),
             inputs: inputs.clone(),
@@ -81,6 +69,29 @@ impl<'s> Drawing<'s> {
             pending: None,
             copies: 0,
         };
+        // A complete expression program is independent of the drawing grammar,
+        // including its limit on paired delimiters. Never retry a failed
+        // binding or evaluation as a drawing.
+        if let Ok(tree) = expr::parse_with_registry(source, eval::arity) {
+            let out = drawing
+                .bind(tree, source, 0, &inputs)
+                .and_then(|plan| plan.evaluate(&inputs, &drawing))
+                .map_err(|fault| vec![drawing.diag(fault)])?;
+            drawing.bindings = out.bindings;
+            drawing.result = out.result;
+            return Ok(drawing);
+        }
+        drawing.tokens = tokens::lex(source).map_err(|at| {
+            let (line, col) = drawing.index.position(at);
+            vec![Diag {
+                line,
+                col,
+                msg: format!(
+                    "Source nesting exceeds the maximum depth of {} delimiters.",
+                    tokens::MAX_DELIMITERS
+                ),
+            }]
+        })?;
         let mut loops = LoopPlans::new();
         // Earlier drawing expressions have yet to be parsed. Retain the
         // prefix even if evaluation of a subsequent binding failed.
