@@ -144,7 +144,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | --- | --- |
 | `references/pitfalls.md` | **先读这个**：十七张图跑出来的实测坑（编译期 10 条 + 只能靠看的 7 条 + 工具坑 + 各门类最吃力的一步） |
 | `references/syntax.md` | 写任何语句之前先查 §3 的构造函数与指令表 |
-| `references/spec/FUNCTIONS.md` | 按函数名查用途、管道示例和同名函数的不同写法 |
+| `references/spec/FUNCTIONS.md` | 按作图任务查函数、管道示例和同名函数的不同写法 |
 | `references/keys.md` | 用不确定的键；按规范 §2.3 查取值、默认值和行号 |
 | `references/palette.md` | 选颜色；28 个名字 + hex + alpha |
 | `references/diagnostics.md` | 编译报错时；按消息查原因与改法 |

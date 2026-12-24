@@ -772,20 +772,32 @@ fn function_index_covers_the_host_and_runs_each_example() {
     .collect();
 
     let index = include_str!("../../../docs/FUNCTIONS.md");
+    let (navigation, _) = index.split_once("\n## ").unwrap();
+    let links: Vec<_> = navigation
+        .split("](#")
+        .skip(1)
+        .map(|link| link.split_once(')').unwrap().0)
+        .collect();
+    let headings: Vec<_> = index
+        .lines()
+        .filter_map(|s| s.strip_prefix("## ").or_else(|| s.strip_prefix("### ")))
+        .collect();
+    assert_eq!(links, headings, "index links should follow the task order");
+    for section in index.split("\n### ").skip(1) {
+        let (title, table) = section.split_once('\n').unwrap();
+        assert!(table.contains("\n| `"), "empty section {title}");
+    }
     let count = missing.len();
     let mut library = crate::Library::default();
     library
         .register_pic("dot", "draw circle([0,0],3);")
         .unwrap();
-    let mut previous = "";
     for row in index.lines().filter_map(|line| line.strip_prefix("| `")) {
         let (name, rest) = row.split_once("` | ").expect(row);
         assert!(
             missing.remove(name),
             "unexpected or repeated function {name}"
         );
-        assert!(previous < name, "{name} out of order after {previous}");
-        previous = name;
         let (_, examples) = rest.split_once(" | `").expect(row);
         for example in examples.strip_suffix("` |").expect(row).split("`<br>`") {
             let code = example.replace(r"\|", "|");
