@@ -141,7 +141,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "A mark's `shorten=` cannot be combined with `arrow` on the same path: the path has only one end"
+                msg: "Mark shortening cannot be combined with `arrow` on the same path. To keep the arrow, use `shorten=none` inside the mark string."
                     .into(),
             });
             self.push_final(item, source);

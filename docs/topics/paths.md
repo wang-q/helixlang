@@ -1795,8 +1795,8 @@ draw "ink" | anchor("south_west") | rect(anchor("ink","north_east")) | width(3) 
 
 一条路径的中间可以挂形状，`mark` 写一次挂一个，按写下的次序叠在路径上。位置是 `0..=1` 的
 弧长比例、带 `%` 的百分数，或带 `px` 的绝对距离；形状名后面的方括号里写它自己的选项。这张卡
-在一条直线上放一个圆、一道短杠与一支 `Stealth`，`Stealth` 在末端用 `shorten("end")` 把路径裁到
-它的底边；下面那条 `bend` 的中点挂一个反向的三角，尖朝着来处。
+在一条直线路径上放一个圆、一道短杠与一支 `Stealth`。最后一个 `mark` 的字符串里写了 `shorten=end`，
+路径在 `Stealth` 的底边截止。下面那条 `bend` 的中点挂一个反向的三角，尖朝着来处。
 
 ```hxs
 draw line([0, 0],[90, 0]) | stroke("text_secondary") | width(2)
@@ -1818,8 +1818,8 @@ draw bend([0, 40],[90, 40]) | angle(35) | stroke("text") | width(2)
 </svg>
 <!-- /fig -->
 
-记号展开成普通图元，画在宿主路径之上，边界跟着它们的轮廓走。`arrow` 与 `tips` 仍是两端的
-尖，走自己的那条路；`mark` 只管路径中间与任意位置的记号。完整键表见 §2.3「路径上的记号」。
+记号画在路径之上，图框包含它们的轮廓。若给上面的直线路径加 `arrow("end")`，要删去字符串内的
+`shorten=end` 或改用 `shorten=none`。详见[记号选项](../HELIXLANG.md#23-键)。
 
 ## 三种裁切区域
 

@@ -335,6 +335,7 @@ fn invalid_mark_specs_report_clear_diagnostics() {
         "draw line([0,0],[10,0]) | arrow('end') | mark(\"1:Stealth[shorten=end]\");",
     );
     assert!(msg.contains("cannot be combined with `arrow`"), "{msg}");
+    assert!(msg.contains("shorten=none"), "{msg}");
     let msg = err(
         "draw line([0,0],[10,0],[10,10]) | close() | mark(\"0.5:Circle[shorten=end]\");",
     );
@@ -361,7 +362,7 @@ fn invalid_mark_specs_report_clear_diagnostics() {
 fn arrows_leave_mark_positions_on_the_written_path() {
     for arrow in ["start", "end", "both"] {
         let fig = ok(&format!(
-            r#"draw line([0,0],[100,0]) | arrow('{arrow}') | mark("0.25:Circle") | mark("100px:Circle");"#
+            r#"draw line([0,0],[100,0]) | arrow('{arrow}') | mark("0.25:Circle") | mark("100px:Circle[shorten=none]");"#
         ));
         let (host, marks) = host_and_marks(&fig);
         assert!(geom::length(&geom::resolve(host).unwrap()) < 100.0);

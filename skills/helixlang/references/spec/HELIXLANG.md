@@ -1115,8 +1115,8 @@ draw line([0, 0],[100, 0]) | arrow("<<<->.");
 `anchor=tip|base|center`（默认 `center`）说哪个点落在路径上；`reversed` 把形状转向路径的来处，
 `flip` 沿路径轴镜像，`slant=数` 做 `x += slant·y` 的倾斜；`fill=` 与 `stroke=` 收调色板名字
 （可带 `@不透明度`）或 `none`，实心形状默认以宿主路径的描边色填充且不描边，`to` 默认只描边；
-`line=` 是记号自己的线宽；`shorten=start|end`（裸 `shorten` 等于 `end`）把宿主路径裁到记号靠里
-的那一头，同一端只允许一个记号裁短，闭合路径与启用 `arrow=` 的路径不能同时裁短。记号展开成普通
+`line=` 是记号的线宽。`shorten=start` 将起点裁到记号内侧，`shorten=end` 或 `shorten` 裁终点，每端限一个记号。
+闭合路径和带箭头的路径不能用记号裁短。启用 `arrow("end")` 时，在记号里省略 `shorten` 或写 `shorten=none`。记号展开成普通
 `Item::Path`，画在宿主路径之上，边界自动把它们的轮廓算进去。`paths` 上的 `mark` 对多个子路径
 按比例位置各放一份，绝对位置与裁短在多个子路径上会报错。位置量的是写下的路径，裁短不改记号的位置。
 
