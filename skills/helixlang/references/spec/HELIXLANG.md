@@ -2388,9 +2388,9 @@ chart (40,30) (340,190)
 
 ## 3. IR
 
-编译产物是一棵扁平的图元列表，坐标是**绝对坐标、y 向上**。渲染端与 SVG 写出端都只认它。
-`splits` 是 `layer` 留下的刀口，`Figure::layers()` 据此切出若干切片；SVG 写出端不关心它
-（SVG 的叠放顺序就是元素顺序，层只是把同一份顺序切段）。
+编译产物 `Figure` 按绘制顺序保存图元，使用绝对坐标，纵坐标向上。普通组展开到列表里，
+裁剪和整组透明度分别由 `Item::Clip`、`Item::Opacity` 保存子图元。
+`layer` 在 `splits` 中记录新层的起始下标。`Figure::layers` 据此将顶层图元分成切片，叠放次序保持不变。
 
 ```text
 Figure {
@@ -2398,7 +2398,7 @@ Figure {
     names: BTreeMap<String, Place>, // 命名的“地方”：点，或带十五个通用锚点的形状；路径名是编译期的表，不进这里，见 §2.4
     bounds: Bounds,                // 图的框：有绘制内容的几何范围，或 `bbox` 写下的那个；alpha 不缩小它
     splits: Vec<usize>,            // `layer` 切出的层边界；空 = 只有一层
-    lets: BTreeMap<String, Var>,   // 这一页自己定的数（§2.9.1），读回来用
+    bindings: BTreeMap<String, expr::Value>, // 图稿顶层最后可见的绑定（§2.9）
     font: Arc<Font>,               // 量字与嵌入用的那一份：粗体、斜体是它可选的同族文件（§2.12、§7.1）
 }
 
@@ -2415,6 +2415,7 @@ Item =
   | Math   { pos, anchor, rotate, latex, size, color, style: MathStyle, metrics, parts }
   | Point  { pos, name, dot, style }
   | Clip   { region: Box<Item>, items: Vec<Item> }   // 只在 `region` 里显示 `items`；框本身不画
+  | Opacity { opacity: f32, items: Vec<Item>, excluded: Vec<usize> }   // 子图元合成后统一应用透明度，excluded 只在量范围时排除对应项
 
 Subpath =
     { start: P, segs: Vec<Seg>, closed: bool }   // 一段连续的路；`closed` 是从末点回到 start
@@ -2470,8 +2471,7 @@ Style {
 
 `Path` 装的是 `Subpath` 的一列，`paths` 一句话就是几段。单个 `Subpath` 时 `closed` 是那条
 收口边；几段时每段各自收口，段与段之间是抬笔（`design/01-coordinates.md` 的「一条路径，几段子路径」）。
-只有在 `paths` 里，`circle` 与 `arc` 才变成四段三次的 `Curve`：PGF 交给渲染器的本来就是这个
-（`basiclayer/pgfcorepathconstruct.code.tex:302-330`、`:861-880`）。
+在 `paths` 里，圆写成四段三次贝塞尔曲线。非零圆弧按跨度绝对值等分，每段最多 90°。
 
 以下三条是源码编译成功后产物的不变量，测试会盯。库调用方也可以直接构造、修改 `Figure`，
 或用 `figure_of(items)` / `figure_of_with(items, &font)` 计算图元边界；这两个函数不执行源码编译的
@@ -2500,7 +2500,7 @@ Style {
    字仍落在给它那一点上——`anchor=center` 时，那一点就是盒子的中心。
 
 `Figure::bindings` 以名字为键，保存图稿顶层的 `helixlang::expr::Value`。
-写 `0.100 * @radius as @ring0_in;` 后，可用 `Figure::number("ring0_in")` 读取内径，
+写 `0.100 * @radius as @ring0_in;` 后，可用 `figure.number("ring0_in")` 读取内径，
 让命中测试与图形使用同一组数。`number` 将整数和浮点数转为 `f64`，其他类型及未绑定的名字返回 `None`。
 输入、字体度量和局部变量只在图稿顶层显式绑定后才会出现在表中。
 
@@ -2559,23 +2559,24 @@ pub fn at(path: &Path, t: f32) -> Option<Hit>;
 pub fn arrow_ends(path: &Path) -> Option<Ends>;
 ```
 
-`ir::PathCmd` 不复用——那是公式字形轮廓的命令，两者不该共名。
+`ir::Seg` 描述子路径上的直线和三次曲线，`geom::Seg` 还保存每段的起点或圆弧参数。
+`ir::PathCmd` 只用于公式的字形轮廓。
 
-**`resolve` 的规则**
+`geom::resolve` 接收一个 `Item`。一条图稿语句可以生成多个图元，表中按图元列出结果。
 
-| 语句 | `Path` |
+| 图元 | `geom::Path` |
 | --- | --- |
-| `line` | 每段一个 `Seg::Line`；写了 `sin` / `cos` 的那一段是一个 `Seg::Curve`；写了 `-\|` / `\|-` 的那一步是两段 `Seg::Line`，中间那个点是拐点，它与某一端重合时只剩一段；`close` 时首点不在末尾再写一次，收口那条边由 `Path.closed` 补（它通常**不是**零长） |
-| `curve` | 一个 `Seg::Cubic` |
-| `arc` | 一个 `Seg::Arc`，`from` 照写，`sweep = to − from` 带符号：正着逆时针、负着顺时针，与写出端的 `large-arc` / `sweep-flag` 同一个数。`0` 只剩一条来路：`from == to` 是真零长；差为 `±360` 的整圈在编译期就报错，`>360` 也报错。§10.1 定了 `|to − from| < 360` 的区间，
-已实现。`closed = false`——弧是开笔画；带 `fill` 时按弦闭（§10.3），`Path` 不看样式 |
-| `wedge` | 外弧（`sweep = to − from`，带符号，与 `compile` 的合法性检查同一个 span）→ `to` 端那条端线 → 内弧（`r = inner`，**`from` 写 `to`**、`sweep = −span`），`from` 端的端线由 `closed` 补。`inner = 0` 时内弧是零长段，照写，由 `length`/`at` 跳过。这与渲染端描边的点序一致（外弧、端线、内弧反向，再收口） |
-| `path` | 逐段翻译：`start` 是游标的起点，`Seg::Line(P)` → `Seg::Line { a: 游标, b: P }`，`Seg::Curve` → `Seg::Cubic { p0: 游标, … }`，`closed` 照抄。圆角折线的收口边是零长（末尾那个贝塞尔已经回到起点），但**整条长度不等于原来那条折线**：切掉四个角少了 `8r`、补上的四个四分之一圆多了 `2πr` |
-| `rect` | `min`/`max` 编译期已归一，`r = min(radius, 半宽, 半高)`（与 `rect_points` 逐字相同）。走法与渲染端的 `rect_points` 同一条（IR 与渲染端都 y 向上，两处都看逆时针；SVG 翻 y 之后纸面上才是顺时针）：`r > 0` 从 `(max.x − r, min.y)` 起，右下弧（`270, +90`）→ 右边 → 右上弧（`0, +90`）→ 上边 → 左上弧（`90, +90`）→ 左边 → 左下弧（`180, +90`），下边由 `closed` 补；`r <= 0` 从 `(min.x, min.y)` 起三条 `Line`，第四条同样由 `closed` 补 |
-| `circle` | 一个 `Arc`，起于 `(cx + r, cy)`，`from = 0, sweep = 360`，`closed = true`——这里的 `closed` 是“没有端点、不给箭头”，不是“还要补一条边”（末点已在起点上；写成 `false` 会让一支圆拿到两支叠在一起的箭头） |
-| `point` / `text` / `math` | `None`——位置归字体表与排版引擎，`Path` 只管笔画 |
+| `Line` | 每对相邻顶点生成一段 `Seg::Line`，沿用 `closed`。直角折线的拐点已在顶点列中 |
+| `Curve` | 一段 `Seg::Cubic`，保留两个端点和两个控制点 |
+| `Arc` | 一段 `Seg::Arc`，`sweep = to − from`。正值逆时针，负值顺时针，两角相等时长度为零。图稿要求跨度绝对值小于 360°（§10.1）。填充沿弦闭合，路径仍为开路径 |
+| `Wedge` | 从 `from` 走外弧到 `to`，沿半径走向内弧，再反向走内弧。`closed` 补上起始角一侧的端线。`inner = 0` 时保留零长内弧 |
+| `Path` | 各子路径从各自的 `start` 开始，`ir::Seg::Line` 转成 `Seg::Line`，`ir::Seg::Curve` 转成 `Seg::Cubic`。单支沿用 `closed`。多支时把每支的收口边写成直线，整条路径的 `closed` 为 `false`，子路径之间的跳跃不计入长度 |
+| `Rect` | 圆角半径至多为半宽与半高中的较小值。直角矩形从左下角出发，圆角矩形从下边与右下弧的切点出发。两者都逆时针走，最后一边由 `closed` 补上 |
+| `Circle` | 一段 `Seg::Arc`，起点为 `(cx + r, cy)`，从 0° 逆时针走 360°，`closed = true` |
+| `Ellipse` | 四段 `Seg::Cubic`，从右端点起逆时针走一周，`closed = true` |
+| `Point`、`Text`、`Math`、`Clip`、`Opacity` | 返回 `None`。裁剪组和透明组里的子图元可分别传给 `resolve` |
 
-`tree` 在 `src/compile/emit/tree.rs` 里已经展开成 `line`，`geom` 不知道它。
+`tree` 编译时已展开为树枝、标签等图元。
 
 **起点就是 `t = 0`**，矩形与圆的起点因此是 `resolve` 的一部分，不是实现细节：改一个起点
 等于改掉所有把标签挂在半途的图。矩形的起点依 `r` 而变
