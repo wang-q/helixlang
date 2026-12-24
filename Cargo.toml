@@ -35,7 +35,7 @@ terminal_size = { version = "0.4", optional = true }
 clap = { version = "4.6", features = ["derive"], optional = true }
 # HXS parses drawing statements and delegates expressions to HelixExpr.
 chumsky = "0.14.2"
-helixexpr = { version = "0.1.2", default-features = false }
+helixexpr = { path = "../helixexpr", default-features = false }
 # A face's own tables (`head`, `hhea`, `cmap`, `hmtx`) so text can be measured
 # from the font bytes a caller hands in, instead of a generated table per face.
 ttf-parser = "0.25"

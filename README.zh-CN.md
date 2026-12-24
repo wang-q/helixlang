@@ -89,7 +89,8 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 | --- | --- | --- | --- |
 | `.hxs` 与可选数据 | `parse` 与 HelixExpr → 语句 | `compile` → 扁平 IR | SVG、HTML、PDF、PNG 或终端字符 |
 
-HXS 使用 [HelixExpr 0.1.2](https://crates.io/crates/helixexpr/0.1.2)，构建时关闭它的 `cli` 特性。
+`expr-extensions` 分支使用同级 [`../helixexpr`](https://github.com/wang-q/helixexpr) 仓库中尚未发布的嵌入接口，
+构建时关闭它的 `cli` 特性。所需提交见[联调记录](docs/design/26-expression-extensions.md)。
 完整的 HelixExpr 程序可以原样运行。文件末尾不带分号的表达式给出返回值，含绘图语句的文件也可以返回值。
 Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 `30 as @angle;` 绑定角度，后面的表达式用 `@angle` 读这个数。

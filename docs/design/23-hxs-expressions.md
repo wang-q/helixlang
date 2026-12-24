@@ -1,6 +1,7 @@
 # HXS 接入 HelixExpr 与变量迁移
 
-0.4.0 开发版的命令行、Rust 库和网页编辑器使用同一套 HXS 解析器和 HelixExpr v0.1.2。
+0.4.0 开发版的命令行、Rust 库和网页编辑器使用同一套 HXS 解析器和 HelixExpr。
+本页以 v0.1.2 为基准，嵌入接口的联调见[在 HelixExpr 上扩展绘图语句](26-expression-extensions.md)。
 本页记录实现与验收。编写图稿见[语言规范](../HELIXLANG.md#29-变量)，从 0.3.x 升级见
 [语法对照及旧图稿迁移](24-hxs-migration.md)。下文的 `hxs` 示例用当前编译器运行，
 `helixexpr` 示例可单独交给 `hxe -E` 求值。
@@ -169,7 +170,7 @@ TSV 文件沿用[按列推断](../HELIXLANG.md#294-从-tsv-读表)，
 
 [HelixExpr v0.1.2](https://crates.io/crates/helixexpr/0.1.2) 的发布包对应上游提交
 [`124bfe6`](https://github.com/wang-q/helixexpr/commit/124bfe6b9d780690e458cb2a521bad0eadf4ccaa)。
-[根包清单](../../Cargo.toml)在 `[dependencies]` 中写
+`main` 在[根包清单](../../Cargo.toml)的 `[dependencies]` 中写
 `helixexpr = { version = "0.1.2", default-features = false }`。
 绘图编译器和[宿主测试](../../tests/expr_host/main.rs)共用这一项。原生与 WASM 两份锁文件记录了相同的版本与校验和。
 `hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
@@ -177,7 +178,9 @@ TSV 文件沿用[按列推断](../HELIXLANG.md#294-从-tsv-读表)，
 [库入口](../../src/lib.rs)用 `pub use helixexpr as expr;` 保留 `helixlang::expr` 路径。
 两个路径指向同一个 `Value` 类型。[闭包联测](../../tests/expr_host/drawing.rs)
 把独立程序定义的函数传入图稿，在图稿中调用并捕获它，再将新函数交回独立程序求值。
-构建、测试和安装 HelixLang 均可在没有同级仓库的目录中完成。
+使用发布包时，构建、测试和安装 HelixLang 均可在没有同级仓库的目录中完成。
+联调分支 `expr-extensions` 用 `path = "../helixexpr"` 代替版本要求，原生和 WASM 构建都需要同级仓库。
+公共库发布后把 `path` 改为对应的 `version` 再打包。
 
 ### 更新依赖
 

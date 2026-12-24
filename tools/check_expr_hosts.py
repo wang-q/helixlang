@@ -20,10 +20,17 @@ def locked_package():
     metadata = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--locked", "--format-version", "1"], cwd=root))
     packages = [p for p in metadata["packages"] if p["name"] == "helixexpr"]
-    if len(packages) != 1 or not (packages[0]["source"] or "").startswith("registry+"):
-        raise SystemExit("Expected one registry version of helixexpr")
+    if len(packages) != 1:
+        raise SystemExit("Expected exactly one helixexpr package")
     package = packages[0]
-    return Path(package["manifest_path"]).parent, package["version"]
+    directory = Path(package["manifest_path"]).parent
+    if package["source"] is None and directory == root.parent / "helixexpr":
+        dependency = f"path = {json.dumps(str(directory))}"
+    elif (package["source"] or "").startswith("registry+"):
+        dependency = f'version = "={package["version"]}"'
+    else:
+        raise SystemExit("Expected helixexpr from the registry or the sibling checkout")
+    return directory, package["version"], dependency
 
 
 def check_corpus():
@@ -83,7 +90,7 @@ def run_tva(folder):
     with (folder / "Cargo.toml").open("a", encoding="utf-8") as out:
         out.write(f"""
 [dev-dependencies.helixexpr]
-version = "={version}"
+{dependency}
 default-features = false
 
 [[test]]
@@ -94,7 +101,7 @@ path = "../host/tva.rs"
                    cwd=folder, check=True)
 
 
-expr, version = locked_package()
+expr, version, dependency = locked_package()
 check_corpus()
 subprocess.run(["cargo", "test", "--locked", "--no-default-features",
                 "--test", "expr_host"], cwd=root, check=True)
