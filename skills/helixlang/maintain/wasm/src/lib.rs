@@ -300,23 +300,16 @@ fn to_var(name: &str, value: Json) -> Result<Var, String> {
     Ok(match value {
         Json::Scalar(v) => Var::Value(v),
         Json::Str(s) => Var::Text(s),
-        // Keep record columns accessible to the chart host as well.
-        Json::Arr(items)
-            if !items.is_empty() && items.iter().all(|v| matches!(v, Json::Obj(_))) =>
-        {
-            let mut rows = Vec::with_capacity(items.len());
-            for item in items {
-                let Json::Obj(fields) = item else {
-                    unreachable!()
-                };
-                rows.push(to_record(fields)?);
-            }
-            Var::Records(rows)
-        }
         Json::Arr(items) => {
             let mut values = Vec::with_capacity(items.len());
             for item in items {
-                values.push(Value::from(&to_var(name, item)?));
+                // Array objects are records even when a sibling is a scalar.
+                // A column called "point" or "word" must keep its name.
+                let var = match item {
+                    Json::Obj(fields) => Var::Record(to_record(fields)?),
+                    other => to_var(name, other)?,
+                };
+                values.push(Value::from(&var));
             }
             Var::Value(Value::List(values.into()))
         }

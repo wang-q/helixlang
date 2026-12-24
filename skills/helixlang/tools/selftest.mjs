@@ -115,6 +115,11 @@ const nested = compiler.compile(
 );
 const plain = compiler.compile("line (0,0) (4,1); text (0,0) '001';");
 say(nested.ok && plain.ok && nested.svg === plain.svg, 'Preserve nested arrays, empty arrays and literal text');
+const fields = compiler.compile(
+  'line first(@rows):polyline; text item(@rows,1):point item(@rows,2):word;',
+  { vars: { rows: [{polyline:[[0,0],[4,1]]}, {point:[0,0]}, {word:'001'}, null] } }
+);
+say(fields.ok && plain.ok && fields.svg === plain.svg, 'Preserve record fields named like drawing tags in mixed arrays');
 const series = (keys, data) =>
   compiler.compile(`chart (0,0) (200,100) line={${keys}};`, data);
 const inputs = { vars: { xs: [0, 1, 2], ys: [-1, 0, 3],

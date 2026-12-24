@@ -157,7 +157,9 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
   `vars` 接受空值、布尔值、带符号 64 位整数、浮点数、文本、数组和记录。数组可以为空或嵌套。
   JSON 整数字面量按整数读取，带小数点或指数的数按浮点数读取。超过 JavaScript 安全整数范围时，
   直接传原始 JSON 文本，避免 `JSON.stringify` 之前就丢失精度。输入表和变量不能重名。
-  原有 `{"word":"accent"}`、`{"point":[x,y]}` 和 `{"polyline":[[x,y],…]}` 标签仍按绘图类型读取。
+  变量或记录字段的值可以用 `{"word":"accent"}`、`{"point":[x,y]}` 和 `{"polyline":[[x,y],…]}` 指定绘图类型。
+  作为数组元素的对象一律按记录读取。例如 `{"vars":{"rows":[{"word":"A"},null]}}` 中，
+  `first(@rows):word` 得到文本 `"A"`。数组里的点直接写成 `[x,y]`。
   `docs/topics/` 里某页旁边放同名 `.tsv`
   （如 `chart.tsv`），`gallery.py` 会把这张表挂在该页每张卡片的 `data` 上；画廊与在线编译器
   按是否追踪源码选择 `hxs_compile_with_data` 或 `hxs_compile_traced_with_data`。没有数据包时

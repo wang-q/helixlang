@@ -53,6 +53,28 @@ fn json_numbers_keep_their_types_and_range() {
 }
 
 #[test]
+fn array_objects_keep_their_fields_when_an_unrelated_item_is_null() {
+    let source = "first(@rows) as @row;
+        text (0,0) @row:word;
+        circle (first(item(@rows,1):point)-@start,0) r=2;
+        line item(@rows,2):polyline;";
+    for tail in ["", ",null", ",false", ",[]"] {
+        let data = format!(
+            r#"{{"vars":{{"start":9007199254740992,"rows":[
+                {{"word":"A"}},{{"point":[9007199254740993,0]}},{{"polyline":[[0,0],[3,4]]}}{tail}
+            ]}}}}"#
+        );
+        let vars = vars_from_json(&data).unwrap();
+        let figure = compile_with(source, &vars).unwrap();
+        assert!(matches!(&figure.items[0], Item::Text { text, .. } if text == "A"));
+        assert!(
+            matches!(figure.items[1], Item::Circle { center, .. } if center.x == 1.)
+        );
+        assert!(matches!(&figure.items[2], Item::Line { pts, .. } if pts[1].x == 3.));
+    }
+}
+
+#[test]
 fn tagged_inputs_stay_compatible_and_invalid_tags_are_diagnosed() {
     let vars=vars_from_json(r#"{"vars":{"ink":{"word":"accent"},"a":{"point":[1,2]},"b":{"polyline":[[1,2],[3,4]]}}}"#).unwrap();
     assert!(matches!(vars["a"], Var::Point(1., 2.)));

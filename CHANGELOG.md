@@ -39,6 +39,9 @@ each @xs as @x {
   Use `row_by_key` for the first matching text key.
 - Empty `each` loops reject unmatched closing delimiters and invalid
   statement starts without evaluating drawing arguments.
+- The WebAssembly adapter keeps objects in JSON arrays as records, even
+  alongside nulls or scalars. Fields named `word`, `point` or `polyline`
+  remain accessible. Write a point in an array as `[x,y]`.
 - Trigonometric functions take radians. For degree arguments use `sin_deg`,
   `cos_deg`, `tan_deg` or `atan2_deg`. Comparisons return booleans. Logical
   operators short-circuit. Drawing positions reject non-finite results.

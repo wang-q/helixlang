@@ -145,6 +145,8 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
   `each @t as @row { text (@row:x,0) @row:label; }` 用每行的 `x` 和 `label` 画一个标签。
   传入其他值时，先 `const compiler = await loadCompiler()`，再调用
   `compiler.compile(src, {vars: {x: 10, labels: ["A", "B"]}})`。图稿中用 `@x`、`@labels` 读取。
+  数组里的对象按记录读取。例如 `rows: [{word: "A"}, null]` 中，`first(@rows):word` 得到 `"A"`。
+  超过 JavaScript 安全整数范围的数要直接传原始 JSON 文本，例如 `compiler.compile(src, '{"vars":{"n":9007199254740993}}')`。
 - **中文按 1 em 估宽**：中文标签的 `bg=` 底框可能差一两个字，只有截图看得出来。
 - **`spec` / `tutorial` / `example` 模板只保证编得过**，出图没有逐字节锁定；照抄数值前先看一眼它的截图。
 - 截图依赖本机浏览器；`shot.mjs` 找不到时用 `--browser` 或 `$HXS_BROWSER` 指路。
