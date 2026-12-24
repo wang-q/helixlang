@@ -10,14 +10,14 @@
 //
 // 逐处的对照（这里写的 → 源码里的那一处）：
 //
-//   `size=(231, 51)`          `minimum size=6mm`：那个框是 77×17pt。6mm 是下限，
-//                              字撑不到它，所以框就是 51 高；宽由字定，量出来 231
+//   `size=[231,51]` scales a 77 × 17 pt box by three.
+//   The TikZ minimum size of 6 mm sets the height.
 //   `corner=12`               `rounded corners`（`every join`）：4pt
 //   `face=serif cut=italic`   `font=\itshape`：非终结符用衬线斜体
 //   `face=mono`               `font=\ttfamily`：终结符（`.` `digit` `E` `+` `-`）用等宽
-//   `fill=text@0.12..miss@0.22`  `top color=white, bottom color=red!50!black!20`：
-//                              `..` 是竖向渐变，前一个是上沿、后一个是下沿
-//   `stroke=miss@0.7`         `draw=red!50!black!50`：红里掺黑再掺一半白
+//   `fill=[alpha("text",0.30),alpha("miss",0.45)]` gives the two stops.
+//   The first color is at the top, the second at the bottom.
+//   `stroke=alpha("miss",0.55)` uses the red outline on a dark background.
 //   `width=3.6` / `width=2.4` `very thick` / `thick`
 //   `arrow=end`               `>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}`
 //
@@ -70,8 +70,8 @@ line "dot" "digit" style=wire arrow=end;
 line "digit" "e" style=wire arrow=end;
 line "e" "p7" style=wire;
 
-// `+` 与 `-`：从 p7 抬起来，横过去，落进圆里；再从圆里出来，横到 p8 上方，落下来。
-// 源码是 `vh path`（`|-`）与 `hv path`（`-|`）两条 to path，折成点就是四个点。
+//   Each branch above or below the main line consists of two paths.
+//   Write all three points of each path to round its single corner.
 line "p7" offset("p7",[0, 55]) "plus" style=wire arrow=end;
 line "plus" offset("p8",[0, 55]) "p8" style=wire arrow=end;
 line "p7" [831, 75] "minus" style=wire arrow=end;

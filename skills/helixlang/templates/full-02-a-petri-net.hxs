@@ -9,17 +9,17 @@
 // 逐处的对照（这里写的 → 源码里的那一处）：
 //
 //   `r=18`                 `every place/.style={minimum size=6mm}`
-//   `size=(24, 24)`        `every transition/.style={minimum size=4mm}`
-//   相邻 60                `node distance=1.3cm`：78 的中心距减去 18 的半径
-//   `(w1 below 60)`        `[below=of w1]`：从那条边再走一段
-//   `edges (e1) style=edge { … }`
-//                          `\node (e1) {} edge (w1) edge (c1);`：一个点出几条边，
-//                          块头的键下发给每一臂
+//   `size=[24,24]` maps the 4 mm minimum size of a transition to pixels.
+//   The 78 px center distance includes the original radius of 18 px.
+//   `beside("w1","below",60)` locates the next center 60 px below the rim.
+//   `edges "e1" style=edge { … }` shares a start and style across arms.
+//   TikZ uses `\node (e1) {} edge (w1) edge (c1);` for this fan of edges.
+//
 //   `arrow=start`          `edge[pre]`：箭头在变迁那一头
 //   `arrow=end`            `edge[post]`：箭头在库所那一头
-//   `(e1) (w1)` 这种端点    写在形状名上，裁到边界：沿弧自己的切向，不是弦
+//   Named endpoints such as `"e1" "w1"` meet the border along the tangent.
 //   `angle=45`             `bend left=45`：离弦方向转 45°，控制点在各端的 0.3915 处
-//   `wave=2.4,12`          `decoration={snake,amplitude=.4mm,segment length=2mm}`
+//   `wave=[2.4,12]` matches a 0.4 mm amplitude and 2 mm segment length.
 //   三行居中 + `[字]{color=miss}`   `node[above,text width=3cm,align=center]` 与 `\textcolor`
 //   `rect fit … corner=8`  `\node[fill=black!10,rounded corners,fit=(w1)(w2)…]`
 //
@@ -46,17 +46,17 @@ style edge = stroke=text_dim width=1.2;
 style note = color=miss;
 style token = fill=text stroke=none;
 
-// 一列库所。`(w1 below 60)` 是源码的 `below=of w1`：从那条边再走 60 落下圆心。
-// 60 不是拍的 —— `node distance=1.3cm` 是 78 的中心距，减去出发那一边的 18。
-// 好处是它量的是边：库所长到 r=30，这一列还是 60 的间隙，中心自动往下让。
+// Place each center 60 px below the rim of its predecessor.
+// With an 18 px radius the centers are 78 px apart and the gap is 42 px.
+// Increasing the radius of w1 pushes the following centers down.
 circle [180, 420] r=18 style=place name=w1;
 circle beside("w1","below",60) r=18 style=place name=c1;
 circle beside("c1","below",60) r=18 style=place name=s;
 circle beside("s","below",60) r=18 style=place name=c2;
 circle beside("c2","below",60) r=18 style=place name=w2;
 
-// 右网是同一张网往右 6cm（源码 `[xshift=6cm]`），只有 `s` 那一行不同：
-// 它拆成两个红库所，各自从 `c1` 往下 60、左右各 30（`xshift=±5mm`）。
+// Shift the second net to the right by 6 cm (360 px).
+// Split the middle row at horizontal offsets 360 − 30 and 360 + 30 from c1.
 circle offset(anchor("w1","center"),[360, 0]) r=18 style=place name=w1b;
 circle offset(anchor("c1","center"),[360, 0]) r=18 style=place name=c1b;
 circle offset(beside("c1","below",60),[330, 0]) r=18 style=red_place name=s1;   // 360 − 30
@@ -64,8 +64,8 @@ circle offset(beside("c1","below",60),[390, 0]) r=18 style=red_place name=s2;   
 circle offset(anchor("c2","center"),[360, 0]) r=18 style=place name=c2b;
 circle offset(anchor("w2","center"),[360, 0]) r=18 style=place name=w2b;
 
-// 四个变迁站在 `c1` / `c2` 两边（`left=of`、`right=of`）。同样量边：60 是
-// 78 减去 18，而不是减去方块自己的半宽 12 —— 方块写多大都不挤。
+// The center of each transition is 60 px from the side of its place.
+// A 24 px square leaves a 48 px gap.
 rect beside("c1","left",60) size=[24, 24] style=transition name=e1;
 rect beside("c2","left",60) size=[24, 24] style=transition name=e2;
 rect beside("c1","right",60) size=[24, 24] style=transition name=l1;
@@ -77,10 +77,10 @@ rect offset(anchor("l1","center"),[360, 0]) size=[24, 24] style=transition name=
 rect offset(anchor("l2","center"),[360, 0]) size=[24, 24] style=transition name=l2b;
 
 layer 3;
-// 左网十二条边。`edges (起点) { … }` 是一条语句出几条边 —— 源码里那四个 `\node`
-// 各挂三个 `edge`，正是这个写法。`angle=` 是 TikZ 的 `bend angle`：正数往行进
-// 方向的左手边转，所以 `bend left` 写正、`bend right` 写负。两端因此不落在弦上，
-// 而落在各自转弯 45° 的那条射线上 —— 上面两条边正是这样横着贴住 `w1` 的左右两端。
+// Each `edges "e1" { … }` block corresponds to one TikZ node and its edges.
+// The four nodes have three edges each. A positive angle bends to the left,
+// a negative one bends to the right. The 45° turns put the two upper edges
+// at the left and right sides of w1.
 //
 // `style=edge` 写在块头上，四条边共用；每臂各自写的键盖过它（`key_in` 取首个匹配）。
 edges "e1" style=edge { "c1" arrow=end; "w1" angle=45 arrow=start; "s" angle=-45 arrow=end; }

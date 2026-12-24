@@ -87,8 +87,8 @@ skip loop/.style={to path={-- ++(0,#1) -| (\tikztotarget)}}
 | 量到的 | 值（pt） | 源码里是哪一句 | 图里写成 |
 | --- | --- | --- | --- |
 | 框高 | 17.00 | `minimum size=6mm` | 51 |
-| 第一个框 | 77.04 × 17 | 字 + `inner sep` | `size=(231, 51)` |
-| `digit` | 34.54 × 17 | 五个等宽字 | `size=(104, 51)` |
+| 第一个框 | 77.04 × 17 | 字 + `inner sep` | `size=[231, 51]` |
+| `digit` | 34.54 × 17 | 五个等宽字 | `size=[104, 51]` |
 | 端子圆 | ⌀17 | `minimum size` 同时管宽高 | `r=25.5` |
 | 支撑点间距 | 11.94 | `column sep=4mm` | 36 |
 | 边框 | 1.1955 | `very thick`（1.2pt） | `width=3.6` |
@@ -103,24 +103,14 @@ skip loop/.style={to path={-- ++(0,#1) -| (\tikztotarget)}}
 
 ## 3. 这一篇补的两样能力
 
-### 3.1 `fill=上..下`：一个面，两个端
+### 3.1 用两种颜色填充一个面
 
-TikZ 用两个键说渐变（`top color=` 与 `bottom color=`），我们用一个键的一个值：`..` 的两边是
-两端。IR 里 `Style.fill` 因此不是 `Option<Rgba>` 而是 `Option<Paint>`：
+TikZ 用 `top color=` 和 `bottom color=` 分别给出上沿和下沿的颜色。HelixLang 把两种颜色放进一个数组。
+第一个框的 `fill=[alpha("text",0.30),alpha("miss",0.45)]` 让上沿从不透明度 30% 的正文色
+逐渐过渡到下沿不透明度 45% 的红色。只给一种颜色，如 `fill=alpha("miss",0.45)`，整个框就用同一种颜色。
 
-```rust
-pub enum Paint {
-    Solid(Rgba),
-    Shade { top: Rgba, bottom: Rgba, angle: f32 },
-}
-```
-
-平涂是它的一个特例，不是另一种东西。`angle` 是 `shadeangle=` 读来的方向，零度从上沿走到
-下沿。SVG 的写法是一条 `<linearGradient>`（`x1=0.5 y1=0 x2=0.5 y2=1`），只在真用到时写进
-`<defs>`——所以这一篇之前的每一张图，一个字节都没变。
-
-为什么不做成两个键（`top=` / `bottom=`）：那两个键只在"有 `fill`"时才有意义，而 `fill` 已经
-在管这件事了。一个键一个槽，槽里放一种"怎么填"，加一个端点值比加一个键干净。
+编译器把平涂存成 `Paint::Solid`，把线性渐变存成 `Paint::Shade`。渐变的 `angle` 来自
+`shadeangle=`，默认从上沿走到下沿。SVG 把它写成 `<linearGradient>`，放在 `<defs>` 里。
 
 ### 3.2 `face=`：形状里的字有三种字面
 
@@ -134,11 +124,11 @@ pub enum Paint {
 8.10 em、在无衬线里 7.38 em、等宽是一格 0.6 em），要让框落在量出来的 231 与 104 上，
 就只能一个写 26、一个写 28。
 
-## 4. 七条线：`-|` 是两个折点
+## 4. 七条线的折点
 
-四个 `vh`/`hv` 段和三个环，写法都一样：把 `-|` 展开成四个点。语言里能写 `line (a) -| (b)`，
-但 `corner=` 与它不能同写：磨角一个数对一个写下的顶点，`-|` 的拐点不在坐标里（§2.2）。这几条
-绕行线都要磨角，所以仍写四个点。
+`line "a" hv "b";` 先横后竖，`vh` 先竖后横。两种走法各生成一个折点。
+`corner=` 只能磨圆写出来的顶点，与这两种走法互斥（§2.2）。
+图中四段绕行线各有一个折点，写三个点。三个环各有两个折点，写四个点。
 
 ```hxs
 // 源码：\chainin (plus) [join=by {vh path,tip}]  +  \chainin (p8) [join=by {hv path,tip}]
@@ -159,7 +149,7 @@ line "p6" [709, 37] [1257, 37] "p9" style=wire arrow=end;           // skip loop
 ```
 
 中间那条与底下那条的落点写的是 79 与 37：这两个数是从 PDF 上量的（§2 那张表），写成
-`(p4 + (0, -51))` 是同一处（51 是框高），这里留量到的数。
+`offset("p4",[0,-51])` 是同一处（51 是框高），这里留量到的数。
 
 箭头是 `arrow=end`，尺寸由线宽定：`6 + 2·width`，2.4 的线给 10.8px，正好是源码里
 `Stealth` 的 3.6pt。**但形状不一样**：我们画的是三角形，`Stealth` 的背是凹进去的燕尾。
@@ -171,9 +161,8 @@ line "p6" [709, 37] [1257, 37] "p9" style=wire arrow=end;           // skip loop
   TeX 每次抖得一样，我们还没有这个约定。振幅 0.15pt 在屏幕上不到半个像素。
 - **`\matrix` 与 `\graph`。** 这一章后半教的就是这两样自动摆位，也正是 [`DESIGN.md`](../DESIGN.md)
   「刻意不跟」里的第一条：节点位置我们直接写坐标，不要一个隐式的布局算法。
-- **白纸。** 这一套教程共用深底（`layer 0` 上的 `fill=bg`），而手册是白纸。颜色因此是**对照**
-  着换的，不是照抄：`#C08080` 的边框在这里是 `miss@0.55`，`#E6CCCC` 的下沿是 `miss@0.55`
-  再淡一档，两张图看上去的"重与轻"对得上。
+- 手册用白纸，教程在 `layer 0;` 上铺 `fill=bg` 的深底。非终结符的边框用 `stroke=alpha("miss",0.55)`，
+  框内的渐变用 `fill=[alpha("text",0.30),alpha("miss",0.45)]`，下沿的红色比边框浅。
 
 ## 6. 顺手修掉的一个真 bug
 
@@ -206,14 +195,14 @@ for name in ["text", "math", "font", "inset", "min"] { let _ = keys.take(name); 
 //
 // 逐处的对照（这里写的 → 源码里的那一处）：
 //
-//   `size=(231, 51)`          `minimum size=6mm`：那个框是 77×17pt。6mm 是下限，
-//                              字撑不到它，所以框就是 51 高；宽由字定，量出来 231
+//   `size=[231,51]` scales a 77 × 17 pt box by three.
+//   The TikZ minimum size of 6 mm sets the height.
 //   `corner=12`               `rounded corners`（`every join`）：4pt
 //   `face=serif cut=italic`   `font=\itshape`：非终结符用衬线斜体
 //   `face=mono`               `font=\ttfamily`：终结符（`.` `digit` `E` `+` `-`）用等宽
-//   `fill=text@0.12..miss@0.22`  `top color=white, bottom color=red!50!black!20`：
-//                              `..` 是竖向渐变，前一个是上沿、后一个是下沿
-//   `stroke=miss@0.7`         `draw=red!50!black!50`：红里掺黑再掺一半白
+//   `fill=[alpha("text",0.30),alpha("miss",0.45)]` gives the two stops.
+//   The first color is at the top, the second at the bottom.
+//   `stroke=alpha("miss",0.55)` uses the red outline on a dark background.
 //   `width=3.6` / `width=2.4` `very thick` / `thick`
 //   `arrow=end`               `>={Stealth[round]}` 与 `tip/.style={->,shorten >=1pt}`
 //
@@ -266,8 +255,8 @@ line "dot" "digit" style=wire arrow=end;
 line "digit" "e" style=wire arrow=end;
 line "e" "p7" style=wire;
 
-// `+` 与 `-`：从 p7 抬起来，横过去，落进圆里；再从圆里出来，横到 p8 上方，落下来。
-// 源码是 `vh path`（`|-`）与 `hv path`（`-|`）两条 to path，折成点就是四个点。
+//   Each branch above or below the main line consists of two paths.
+//   Write all three points of each path to round its single corner.
 line "p7" offset("p7",[0, 55]) "plus" style=wire arrow=end;
 line "plus" offset("p8",[0, 55]) "p8" style=wire arrow=end;
 line "p7" [831, 75] "minus" style=wire arrow=end;
@@ -291,7 +280,7 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 
 几处可以试的改动：
 
-- `fill=text@0.30..miss@0.45` → `fill=miss@0.45`：渐变变平涂，两张图一比就知道 `..` 在做什么。
+- 把 `fill=[alpha("text",0.30),alpha("miss",0.45)]` 换成 `fill=alpha("miss",0.45)`，整块就都用渐变下沿的颜色。
 - `face=serif` → `face=sans`：非终结符的框会窄一点（衬线更宽），字也换了骨头。
 - `corner=12` → `corner=0`：十个折角全变尖（四条绕行线各一个、三个环各两个），`every join`
   那条就没了。
@@ -316,7 +305,7 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 
 ## 10. 这一篇验证了什么
 
-- `fill=上..下` 真的画成渐变，两端各自是个颜色，转的是渐变不是形状（`tests/shade.rs`）。
+- `fill=["text","miss"]` 画出两色渐变，`shadeangle=` 只转动渐变，形状保持原方向（`tests/shade.rs`）。
 - `face=serif` / `face=mono` 真的换字面，框的宽跟着变（`tests/cut.rs`）。
 - `mono` 与 `face=mono` 是同一份图（同上）。
 - 这张图的十三个箭头、四个圆、两个框、一个胶囊、三条环的高度（`tests/tutorials.rs`）。

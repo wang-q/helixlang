@@ -52,10 +52,10 @@ rect beside("c1","left",60) size=[24, 24] style=transition name=e1;   // 4mm
 
 
 
-## 3. 位置：一个形状，一条缝
+## 3. 从形状的边界量到下一个中心
 
-源码的位置全是相对的：`below=of c1`、`left=of c1`、`[xshift=6cm]`、`[xshift=5mm]`。我们原来
-写成"锚点加距离"（`(w1.center + (0, -78))`），现在改成了坐标的一种写法：
+TikZ 用 `below=of c1`、`left=of c1` 指方向，另用 `[xshift=6cm]` 和 `[xshift=5mm]` 指位移。
+在 HelixLang 中，`beside` 从形状边界量出一个点，`offset` 在这个点上加位移。
 
 ```hxs
 circle beside("w1","below",60) r=18 style=place name=c1;       // below=of w1
@@ -64,26 +64,22 @@ circle offset(anchor("w1","center"),[360, 0]) r=18 style=place name=w1b;    // x
 circle offset(beside("c1","below",60),[330, 0]) r=18 style=red_place name=s1;   // below=of c1', xshift=-5mm
 ```
 
-1cm 折 60：`node distance=1.3cm` 是 78 的中心距，减去出发那一边的半径 18，剩下 60 的**缝**；
-`6cm` 是 360，`5mm` 是 30。全图只有一个写死的点（`w1` 的中心）。
+图中 1cm 折 60。TikZ 源码带 `on grid`，所以 `node distance=1.3cm` 给的是 78 的中心距。
+库所半径为 18，`beside("w1","below",60)` 从 `w1` 的下边向下量 60，得到 `c1` 的圆心。
+两个圆心相距 18 + 60 = 78，圆周间的空隙宽 60 − 18 = 42。方块 `e1` 的中心也从 `c1` 的左边量 60，
+方块宽 24，留出的空隙宽 60 − 12 = 48。
 
-**为什么是 60 而不是 78。** `(w1 below 60)` 从 `w1` 的**下边缘**起步，再往下走 60——量的是边
-到边。源码那张图的选项里带着 `on grid`，所以它的 `below=of` 量的是**中心距**：`node distance=1.3cm`
-就是 78。两边差的正是半径 18，画出来是同一个位置。选量边的理由是：
-半径与方块尺寸是这张图随时会改的数（`r=18`、`size=(24, 24)`），写中心距就得跟着重算，写缝
-就不用。库所长到 `r=30`，这一列还是 60 的间隙，圆心自己往下让。
+把 `w1` 的半径改成 30，`c1` 的圆心就会再向下移 12。要让中心距保持 78，
+可以写 `beside(anchor("w1","center"),"below",78)`。图中只写死了 `w1` 的中心，移动它，两张网一起移动。
 
-这比一堆绝对坐标好在哪？**改一个数，牵连的那几个跟着动**。把 `w1` 挪走，整列库所跟着走；
-把 60 改成 72，两张网一起变松。源码的 `below=of` 要的也是这个性质。
-
-TikZ 的 `xshift` 是"从这个位置再横着挪一点"，不是"在谁的哪边"。坐标自己有 `[xshift=]` 与
-`[shift=]`（§2.1），这里仍写成 `+`：`(c1 below 60 + (330, 0))` 读作"从 `c1` 下面 60 那里再往
-左 30"，两件事各写各的，不需要一个新的方向词。
+右网向右平移 6cm，折成 360。红色库所 `s1` 再向左移 5mm，折成 30。
+因此 `offset(beside("c1","below",60),[330,0])` 先从 `c1` 下边向下量 60，再向右移 360 − 30 = 330。
+另一个库所 `s2` 向右多移 30，横向位移为 390。
 
 ## 4. 边停在边界上
 
 TikZ 里 `\draw (a) -- (b)` 的两端各裁到 node 的边界（`\pgfpointshapeborder`），所以箭头是
-"从这条边到那条边"。`line (e1) (c1)` 做同一件事：端点写在形状名上，就被推到那个形状的边界上。
+"从这条边到那条边"。`line "e1" "c1"` 做同一件事：端点写在形状名上，就被推到那个形状的边界上。
 
 **方向由 `pre` / `post` 决定，不是由画法决定。** 源码里一条边的两端谁是箭尾、谁是箭头，写在
 样式里：
@@ -106,12 +102,12 @@ edges "e1" style=edge {
 }
 ```
 
-`edges (起点) { 一臂; 一臂; … }` 是"一个点出几条边"。每一臂就是一条 `line`（有 `angle=` 时
+`edges "起点" { 一臂; 一臂; … }` 是"一个点出几条边"。每一臂就是一条 `line`（有 `angle=` 时
 是一条 `bend`），所以裁边界、箭头、`name=` 全都照旧——`l1` 到 `w1` 那一臂上挂的 `name=post1`，
-让弧中点能被 `(post1, 0.5)` 取到，那个 `2` 就摆在那里。块头上的 `style=edge` 落在每一臂上；
+让弧中点能被 `on_path("post1",0.5)` 取到，那个 `2` 就摆在那里。块头上的 `style=edge` 落在每一臂上；
 臂上自己的键先写、先赢，所以哪条边要特别一点就地写。
 
-裁边界的三条规矩，第 1 篇写过，这一篇原样成立：只裁两端；锚点（`(w1.west)`）不裁；裁的方向是
+裁边界的三条规矩，第 1 篇写过，这一篇原样成立：只裁两端；锚点（`anchor("w1","west")`）不裁；裁的方向是
 **路径自己的方向**——直线就是弦，弧就不是。这一点在这一篇第一次看得出来，见下一节。
 
 ## 5. 弯边：`angle` 与 45°
@@ -142,9 +138,9 @@ point on_path("post1",0.5) name=apex1;
 math offset("apex1",[9, 9]) "2" size=17 style=note anchor=base;
 ```
 
-`(post1, 0.5)` 是这条弧的中点，留成一个 `point` 才有一个名字可以加偏移。源码写的是
-`node[swap] {2}`：TikZ 自己把字摆在曲线旁边（`auto`）并按弧长取中点。我们手写这两个数，
-是因为 `auto` 与 `swap` 还没有；`pos=` 已经有了，就是 `(post1, 0.5)`。
+`on_path("post1",0.5)` 按弧长取中点。这张图给它起名 `apex1`，再把数字 2 向右、向上各移 9。
+两步也可以合写成 `offset(on_path("post1",0.5),[9,9])`。TikZ 的 `node[swap] {2}`
+用 `auto` 和 `swap` 选择文字落在曲线的哪一侧，这里用位移指定。
 
 ## 6. 令牌：库所是空的，点就放得进去
 
@@ -193,7 +189,7 @@ rect fit "w1" "w2" "e1" "e2" "l1" "l2" pad=6 corner=8 name=r1 style=panel;
 
 - **`fit` 围的是节点，不是中心。** 写形状名，它取形状的盒子；写坐标，它取那个点。所以两块底
   把四个方块的外沿也算进去，不是只围五个圆。
-- **层的顺序就是叠放顺序。** 底在 `layer 1`，节点在 `layer 2`，边在 `layer 3`。`fit` 里的名字
+- **层的顺序就是叠放顺序。** 底在 `layer 1;`，节点在 `layer 2;`，边在 `layer 3;`。`fit` 里的名字
   在这一层还没出现——收集那一趟会来回扫到不再变，所以前向引用是好的。
 - **`pad=6` 是 `fit` 节点自己的 `inner sep`**，`corner=8` 是 `rounded corners` 的 4pt。
 
@@ -207,7 +203,7 @@ TikZ 为了那条蛇加载了 `decorations.pathmorphing`，参数两个：振幅
   (r1) -- (r2) node [above=1mm,…] {…};
 ```
 
-我们给 `line` 加了 `wave=`，参数也是两个，`wave=振幅,波长`：
+`line` 的 `wave=[振幅,波长]` 按顺序给出这两个量。
 
 ```hxs
 line "r1" "r2" wave=[2.4,12] stroke=text width=1.4 arrow=end;
@@ -307,11 +303,10 @@ text [360, 272] "replacement of\nthe [capacity]{color=miss}\nby [two places]{col
 $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 ```
 
-**把 `s̄` 上的三颗令牌改成一颗。** 删掉两行 `circle (s2 + …)`，只留 `(0, 7.8)`：剩下一颗时它
-就落在中心上方一点——那正是 petri 库的"一颗"摆法，四颗是 `(±0.5, ±0.5)`。令牌的位置是表，
-不是算出来的。
+**把 `s̄` 上的三颗令牌改成一颗。** 将写着 `offset("s2",…)` 的三条 `circle` 换成
+`circle "s2" r=5.6 style=token;`。单颗令牌落在中心，和 `w1` 上的一颗相同。
 
-**把 `wave=` 改成 `wave=6,24`。** 振幅翻两倍半、波长翻一倍，箭头还是原来那两个端点：波形是
+**把 `wave=` 改成 `wave=[6,24]`。** 振幅翻两倍半、波长翻一倍，箭头还是原来那两个端点：波形是
 弦上长出来的东西，端点由写的两个形状名决定。
 
 **把说明改成两行。** 去掉中间那个 `\n`，`the [capacity]{color=miss}` 会接到第一行后面，整块往上收
@@ -326,25 +321,22 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 - **`pre` / `post`**：`arrow=start` / `arrow=end`，方向写在样式里，和画法无关。
 - **`bend left/right`**：`angle=` 是 `bend angle`，两端落在弦转过它之后的射线上；控制点
   在各端的 `0.3915` 处，弧顶因此是 `0.2076 × 弦`。
-- **`edge`**：`edges (起点) { (终点) …; }`，一个点出几条边是一条语句；块头的键下发给每一臂。
-- **`below=of` / `left=of`**：`(名字 below 60)`，量边不量中心，所以半径与方块尺寸改了也不用
-  重算布局。
+- TikZ 的 `edge` 在图中写成 `edges "起点" { "终点" …; }`。块头的键下发给每一臂。
+- `below=of` 和 `left=of` 对应 `beside("名字","below",60)` 和 `beside("名字","left",60)`，从边界量到下一形状的中心。
 - **`fit` + 背景层 + 圆角**：`rect fit … pad= … corner=` 加 `layer`。
 - **`tokens`**：一颗落中心，三颗照库里的表。
-- **`decoration=snake`**：`wave=振幅,波长`。
+- **`decoration=snake`**：`wave=[振幅,波长]`。
 - **`align=center` + `\textcolor`**：`\n` 与 `[字]{color=墨}`。这里的 `align=` 是 TikZ 的键；
   我们这边的 `align=` 管形状里几行靠哪一边，不是同一个东西。
 
 没跟的，和为什么：
 
-- **`label=` 是节点上的另一个节点。** 这里写成一条 `math` 摆在锚点外面。位置要自己算，
-  因为标签的偏移（`above`、`left`）不是一个"在哪边多远"就能说清的：`label=left:$s$` 还带着
-  `inner sep` 与基线，实现在 `aside` 上会歪 5 像素——图里那两处 `-5` 就是这 5 像素。
-- **`node distance` 那个数**：TikZ 把它放在图的选项里，一处改全图动；这里的 `spacing` 是
-  一条语句，改的是它之后的坐标。这张图逐个写 60，所以改一处不会全图动——要让每一条都跟着
-  变，把 `spacing 60` 写在前头，`(… below)` 就不必带数。
-- **`auto` / `swap`（把字摆在曲线旁边）。** `pos=` 就是 `(名字, t)`；摆在弧的哪一侧仍要手写
-  `(9, 9)`。
+- TikZ 的 `label=left:$s$` 包含 `inner sep` 和基线调整。这里用单独的 `math`，在 `offset` 里
+  把两侧标签的基线向下移 5 像素。若要把标签写进形状，可以用 `labelmath=["west","s"]`（§2.5）。
+- `node distance` 在 TikZ 的图选项里设置。这里逐个写了 60。把 `spacing 60;` 放在前头，
+  后面的 `beside("w1","below")` 等就可以省略距离。
+- `on_path("名字",0.5)` 给出路径中点。TikZ 的 `auto` 和 `swap` 决定文字在弧的哪一侧，
+  这里用 `offset` 和位移 `[9,9]`。
 - **`text width` 自己断行。** 断点手写。
 - **`wave=` 只画一条两点的直线。** 折线与曲线上要按弧长走，还没做。
 
@@ -365,15 +357,15 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 `tests/edges.rs` 覆盖：一臂一条路径、起点也裁到边界、`angle=` 是弧、块头键下发给每一臂、
 臂上的键盖过块头、空块画不出东西、缺 `{` 报错、块头只收键——这三页八条边都是它画出来的。
 
-`tests/aside.rs` 覆盖：默认量边、`(名字.center …)` 量中心、不写距离是 60、
+`tests/aside.rs` 覆盖：默认从边界量、`anchor("名字","center")` 从中心量、初始间距为 `[60,60]`、
 `spacing` 改默认步长且只管后面的语句、写死的距离盖过它、角读两个数、转过组里方向跟着转、
 `name=` 之后还能用、未定义的名字与没有的方位各自报错——这一篇每一个库所的位置都是它算的。
 
 `tests/tutorials.rs` 里这一篇的那条：十一个库所、七颗令牌、两块圆角底、一条蛇形线、四个 `2`、
 说明里 `capacity` 与 `two places` 是 `miss` 色，并且**图里每一条路径的两端都不在任何圆的内部**；
-另外还查源文件里真的有 `edges` 块与 `below 60`——正文引了它们，源文件里要是没了，那一节就成了
+另外还查源文件里真的有 `edges` 块与 `beside("w1","below",60)`——正文引了它们，源文件里要是没了，那一节就成了
 讲一个不存在的例子。
 
-参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.5（文本与数学，多行与行内换色）、§2.2 的键表
-（`wave`、`edges`、`(名字 below 42)`）、[`docs/DESIGN.md`](../DESIGN.md)（蛇形包络、多行与
+参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.5（文本与数学，多行与行内换色）、§2.2 与 §2.3
+（`wave`、`edges`、`beside("名字","below",42)`）、[`docs/DESIGN.md`](../DESIGN.md)（蛇形包络、多行与
 换色、`edges` 与相对摆放、`each` 各自为什么是那个形状）。

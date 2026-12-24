@@ -691,8 +691,8 @@ circle offset([150, 150],polar(-30,50)) r=4 fill=accent;
 
 ### 从边界量起的距离
 
-`beside("r","right",90)` 从 `r` 的右边起步，再向右走 90。距离从边界量起而不是从中心量起，所以框变大时
-这段间隙仍是 90。两个方向词可以连写成一个角：`right` 与 `above` 一起写，起步点就是右上角，
+`beside("r","right",90)` 从 `r` 的右边向右量 90，落在蓝点的圆心。蓝点半径为 4，
+它与框之间的空白宽 86。两个方向词可以连写成一个角。`right` 与 `above` 一起写，起步点是右上角，
 也就是 `anchor("r","north_east")`。
 
 角上写一个数，量的是沿对角线走出去多远：`60` 让两根轴各走 60/√2 ≈ 42.4，斜长正好 60。要两
@@ -740,13 +740,14 @@ circle beside("r","right above",[60, 20]) r=4 fill=warm;
 </svg>
 <!-- /fig -->
 
-图中两段虚线从同一个角出发：绿色那一段到 `60`，斜着量；橙色那一段到 `60, 20`，横 60、纵 20。
-同一个数写成一对 `60, 60`，落点就在绿色那段的延长线上，正对格点。
+图中两段虚线从同一个角出发：绿色那一段到 `60`，斜着量；橙色那一段到 `[60,20]`，横 60、纵 20。
+同一个数写成一对 `[60,60]`，落点就在绿色那段的延长线上，正对格点。
 
 ### 量中心
 
-`beside(anchor("a","center"),"below",60)` 从 `a` 的中心起步，两个中心相距 60，两个框各长多少都不改这个数。不写
-方位时起步的是 `a` 的下边，量的是两条边之间的缝，这一张里那条缝是 25。中心落在格点上，
+`beside(anchor("a","center"),"below",60)` 从 `a` 的中心向下量 60。两个框的高度分别为 30 和 40，
+两边的间隙为 60 − 15 − 20 = 25。改成 `beside("a","below",60)` 就从 `a` 的下边起步，第二个框的中心
+会再向下移 15。图中的两个中心都落在格点上，TikZ 的
 `on grid` 这个名字说的是这件事。TikZ 把它写成键，把两边的锚都换成 `center`
 （`tikzlibrarypositioning.code.tex:98-110`）。
 
@@ -796,8 +797,8 @@ TikZ 把同一个设置叫 `node distance`，初值 `1cm and 1cm` 也是一对�
 ```hxs
 rect [0, 0] [300, 420] fill=bg;
 grid [0, 0] [300, 420] step=30 stroke=border;
-text [14, 404] "spacing 60" anchor=west;
-text [14, 204] "spacing 60, 60" anchor=west;
+text [14, 404] "spacing 60;" anchor=west;
+text [14, 204] q(spacing \[60,60];) anchor=west;
 group at=[150, 330] {
   spacing 60;
   circle [0, 0] r=9 name=u fill=track;
@@ -853,8 +854,8 @@ group at=[150, 110] {
 <path d="M 0 -360 L 300 -360" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -390 L 300 -390" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -420 L 300 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<text x="14" y="-399.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing 60</text>
-<text x="14" y="-199.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing 60, 60</text>
+<text x="14" y="-399.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing 60;</text>
+<text x="14" y="-199.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing [60,60];</text>
 <circle cx="150" cy="-330" r="9" fill="#73d9ff29"/>
 <circle cx="90" cy="-330" r="6" fill="#73d9ff"/>
 <circle cx="210" cy="-330" r="6" fill="#73d9ff"/>

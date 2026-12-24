@@ -644,22 +644,23 @@ angle`）。这里的盒子是写下的，所以同四条边框是一个词，�
 里量，所以 `group` 的平移与转向带着网格一起走；旋转的 `group` 里两个角用命名点也行，线在局部
 算、逐点过 `xf`（与 `rect` 同一条路），所以转过的网格仍是正网格。
 
-`beside("w1","below",60)` 以 w1 的下边为起点，向下量 60。若新形状没有指定锚点，
-它的上边落在这里。写 `beside(anchor("w1","center"),"below",60)` 时从 w1 的中心量，
-新形状默认也以中心定位，对应 TikZ 的 `on grid`（`tikzlibrarypositioning.code.tex:98-110`）。
+`beside("w1","below",60)` 从 w1 的下边向下量 60，得到新形状的定位点。
+下例中这个点是 c1 的圆心。两个圆的半径各为 18，圆心相距 78，两条圆周之间相隔 42。
+用 `anchor=` 定位矩形时，指定的锚点落在算出的点上，见本节的 `anchor=west` 示例。
 显式锚点按 §2.4 的规则查找。
 
 ```hxs
 circle [180, 420] r=18 name=w1;
-circle beside("w1","below",60) r=18 name=c1;   // 间隙 60：w1 长到 r=30，c1 自己往下让
+circle beside("w1","below",60) r=18 name=c1;
 rect beside("c1","left",60) size=[24, 24] name=e1;
 ```
 
-要固定中心距，用 `anchor("p","center")` 指定起点。
+要固定中心距，用 `anchor("p","center")` 指定起点。下例从 p 的圆心向下量 60，得到 q 的圆心，
+对应 TikZ 的 `on grid`（`tikzlibrarypositioning.code.tex:98-110`）。
 
 ```hxs
 circle [180, 60] r=18 name=p;
-circle beside(anchor("p","center"),"below",60) r=18 name=q;   // 中心距 60，两边各长多少都不管
+circle beside(anchor("p","center"),"below",60) r=18 name=q;
 ```
 
 - 方向取 `above`、`below`、`left`、`right` 之一，或从两个轴各取一个词。
@@ -706,7 +707,7 @@ circle beside(anchor("p","center"),"below",60) r=18 name=q;   // 中心距 60，
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r=`、`fit`、`text=` / `math=`、`min=`、`minw=`、`minh=` 互斥 | 无 |
 | `startborder` / `endborder` | 闭合路径名。开口 `line` 支持直线和直角折线，沿首段或末段求交。`curve` 取端点到相邻控制点的线段，开口 `spline` 取端点到相邻插值点的线段，先移动端点再生成曲线。多个交点取最靠近线段另一端的一个。没有交点或两点连接线裁短后反向、缩成一点时报错，裁短后的路径可用 `on_path("名字",t)` 取点 | 无 |
 | `take` | 单个方向词 `above` / `below` / `left` / `right`（仅 `meet`）：多个交点按这个方向选一个 | 只有一个交点时无 |
-| `wave` | 两个有限正数 `振幅,波长`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner=` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 |
+| `wave` | 两个有限正数 `[振幅,波长]`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner=` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 |
 | `decorate` | 沿单条路径按弧长重复图案，可选 `zigzag`、`wave`、`square`、`coil`（见下文） | 不装饰 |
 | `zigzag` | 裸标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
 | `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。启用箭头仅限 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line … close` 都报 "has no endpoints to draw an arrow"。启用箭头的 `arc` 同写 `fill=` 也报错，因为填充边界用弦收口。`arrow=none` 可取消继承的箭头，不触发这两种冲突。尖不挂在描边上：`stroke=none` 时线不画、尖照画，纸里只留尖 | `none` |

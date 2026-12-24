@@ -7,16 +7,16 @@
 //
 // 逐处的对照（这里写的 → 源码里的那一处）：
 //
-//   `circle (A) through=B`     `\node [circle through=(B)] at (A) {}`：命题 I 的
-//   `meet … take=above name=D`  两个圆，交点就是等边三角形的第三个顶点。源码
-//                              另有一条捷径 `($(A)!.5!(B)!{sin(60)*2}!90:(B)$`)，
-//                              我们照 Euclid 的原话作。
-//   `(D ! 3.75 ! A)`           `($ (D)!3.75!(A) $)`：从 D 往 A 走 3.75 倍，
-//                              延长线上的那一点就是 E（F 同理）
-//   `meet (H) (ray_b)`         `\path [name intersections={of=H and B--F}]`：
-//                              圆与**一段线**相交，只有一处，不用 `take=`
-//   `(H.north_west + (-6, 6))` `label=135:\H`：字的方位 —— 角上的词朝外接盒的角，
-//                              停在圆周上；再往外让 6 个单位，字就不压在弧上
+//   `circle "A" through=B` and its counterpart give the two circles of I.1.
+//   `meet … take=above name=D` selects the third vertex of the triangle.
+//   The TikZ shortcut `($(A)!.5!(B)!{sin(60)*2}!90:(B)$)` gives the same D
+//   as `lerp("A","B",1,60)`. This drawing keeps the two construction circles.
+//   `lerp("D","A",3.75)` extends DA to E, as in `($ (D)!3.75!(A) $)`.
+//   The same construction on DB gives F.
+//   `meet "H" "ray_b"` intersects a circle with a finite segment.
+//   This leaves a single point, so no selector is needed.
+//   `offset(anchor("H","north_west"),[-6,6])` moves the label outward
+//   from the north-west point on the circle.
 //   十五行 `text`              那个 `text width=9cm,align=justify` 的 node
 //
 // 两处照抄不了：`rand` 的抖动（同第 3 篇，种子钉死的是 pgf 的序列，我们写死成数），
@@ -75,8 +75,8 @@ circle "D" r=4.2 style=dot;
 circle "G" r=4.2 style=dot;
 circle "L" r=4.2 style=dot;
 
-// 十个字母贴在各自该在的一侧。E、F 是两条线的**尽头**，用 `(ray_a, 1)` 取 ——
-// 位置来自那条线，不来自写下来的数。
+// Use `on_path("ray_a",1)` and `on_path("ray_b",1)` for E and F.
+// The labels then follow the endpoints when the rays change.
 math offset("A",[-11, 0]) "$A$" size=17 style=given_word anchor=east;
 math offset("B",[11, 0]) "$B$" size=17 style=in_word anchor=west;
 math offset("C",[0, 12]) "$C$" size=17 style=in_word anchor=center;

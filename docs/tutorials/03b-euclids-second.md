@@ -93,19 +93,19 @@ line AB… and construct the equilateral triangle DAB on it."（§1 引的那句
 
 TikZ 手册自己也承认这条捷径是"省事"：那一节的小标题叫 *Using Partway Calculations for the
 Construction of D*，正文说"要重画这些圆太麻烦了"。**麻烦是真的，所以更要看它省掉的是什么。**
-这一条现在也写得出来了——`(A ! 1 ! 60: B)` 就是 `D`，整条 `AB` 转 60°，长度自然不变。
+这一条现在也写得出来了——`lerp("A","B",1,60)` 就是 `D`，整条 `AB` 转 60°，长度自然不变。
 这里仍然照原话作两个圆：三行与一行说的是同一件事，而那两个圆说的是**为什么**是它，
 而且下一步恰好要用它们。
 
-## 4. 延长：`! 3.75 !`
+## 4. 用 `lerp` 把直线延长到 3.75 倍
 
 ```hxs
 line "D" lerp("D","A",3.75) name=ray_a style=help;
 line "D" lerp("D","B",3.75) name=ray_b style=help;
 ```
 
-`(D ! 3.75 ! A)` 与 `(D ! 0.5 ! A)` 是同一个算子：`D + 3.75·(A − D)`。倍率大于 1 就落在
-**延长线**上，`E` 就是这么来的——不是"再往那个方向 210 个像素"，是"再走 2.75 个 `DA`"。
+`lerp("D","A",3.75)` 给出 `D + 3.75·(A − D)`。把比例写成 0.5 就取 DA 的中点，
+写成 3.75 就从 D 经过 A，再走 2.75 个 DA，落在延长线上的 E。
 
 `3.75` 不是量出来的，是"画得够远"。够远的意思是 `E` 要落在圆 `K` 外面：`K` 的半径是
 `DG ≈ 197`，`DA ≈ 71`，所以倍率要大于 `197 / 71 ≈ 2.76`。TikZ 选了 `3.75`，这里照抄——照抄的
@@ -128,7 +128,7 @@ meet "H" "ray_b" name=G;
 ```
 
 TikZ 的做法是给那条线一个 `name path`，然后 `of=H and B--F`。这里一模一样：`line … name=ray_b`
-把这条线放进路径表，`meet (H) (ray_b)` 拿它当另一边。**`meet` 没有多一个参数**——它收的仍然
+把这条线放进路径表，`meet "H" "ray_b"` 拿它当另一边。**`meet` 没有多一个参数**——它收的仍然
 是两个名字，只是名字底下可以是一个圆，也可以是一条线。
 
 解也不用采样：一段直线与一个圆是**一元二次**，两个根都是闭式。`rim_stroke` 把每一段都代入
@@ -147,7 +147,7 @@ TikZ 的做法是给那条线一个 `name path`，然后 `of=H and B--F`。这�
 | 写什么 | 结果 |
 | --- | --- |
 | 圆与 `bend` 或 `arc` | 报错，圆只与另一个圆或直段求交 |
-| `meet (A) (ray_b)`：一个点 | 报错"`…` 是一个点"——点不是边，没有东西可穿 |
+| `meet "A" "ray_b"`：一个点 | 报错"`…` 是一个点"——点不是边，没有东西可穿 |
 
 ## 6. 第二个圆，以及为什么 `L` 也只有一个
 
@@ -177,25 +177,25 @@ math offset(anchor("K","north_west"),[-6, 6]) "$K$" size=17 anchor=center;
 答案；圆的边界是圆周，那个地方在 135°、离圆心 `0.7071 × r`（PGF 的圆与椭圆锚点表写的就是
 这个数，`pgfmoduleshapes.code.tex:1286`）。盒子上的 `north_west` 才是盒角。
 
-`(名字.135)` 是另一个问法：纸上的 135°。在圆上它与 `north_west` 是同一点，在压扁的椭圆上
+`anchor("名字",135)` 是另一个问法：纸上的 135°。在圆上它与 `north_west` 是同一点，在压扁的椭圆上
 分开，因为「朝盒角」与「朝纸上的 135°」不是一条射线。
 
-`+ (-6, 6)` 让字离开曲线：`anchor=center` 把字的中心放在坐标上，坐标在圆周上，字的半边就
+`offset(anchor("H","north_west"),[-6,6])` 让字离开曲线：`anchor=center` 把字的中心放在坐标上，坐标在圆周上，字的半边就
 跨过那条弧。TikZ 的 `label` 默认往外让 `0.3cm`，是同一个意思。
 
 其余八个字母标的是点，没有边框：
 
 | 源码 | 这里 |
 | --- | --- |
-| `label=left:\A` | `(A + (-11, 0))`，`anchor=east` |
-| `label=right:\B` / `\G` | `(B + (11, 0))` / `(G + (11, 0))`，`anchor=west` |
-| `label=above:\C` / `\D` | `+ (0, 12)` / `+ (-10, 10)`，`anchor=center` |
-| `label=-135:\E` | `(ray_a, 1)`，`anchor=east` |
-| `label=-45:\F` | `(ray_b, 1)`，`anchor=west` |
-| `label=below:\L` | `(L + (-13, -5))`，`anchor=east` |
+| `label=left:\A` | `offset("A",[-11,0])`，`anchor=east` |
+| `label=right:\B` / `\G` | `offset("B",[11,0])` / `offset("G",[11,0])`，`anchor=west` |
+| `label=above:\C` / `\D` | `offset("C",[0,12])` / `offset("D",[-10,10])`，`anchor=center` |
+| `label=-135:\E` | `on_path("ray_a",1)`，`anchor=east` |
+| `label=-45:\F` | `on_path("ray_b",1)`，`anchor=west` |
+| `label=below:\L` | `offset("L",[-13,-5])`，`anchor=east` |
 
-`E`、`F` 两处用的是 `(ray_a, 1)`——路径参数 `1` 就是这条线的**尽头**。位置来自那条线，不来自
-写下来的数：改 `3.75`，字跟着走。
+`on_path("ray_a",1)` 和 `on_path("ray_b",1)` 分别取两条路径的终点。
+把 `lerp` 的比例从 3.75 改成别的数，E 和 F 就跟着移动。
 
 十个字母只有两支墨：`\A` 在源码里是 `\textcolor{orange}{$A$}`，`\L` 是 `output`，其余八个是
 正文黑。所以图里 A 用 `warm`、L 用 `miss`、B 与 C 用 `input` 的蓝、D/E/F/G/H/K 用正文色——
@@ -269,7 +269,7 @@ $ hxs docs/tutorials/03b-euclids-second.hxs -o /tmp/euclid2.svg
 $ python tools/svg2png.py docs/tutorials/03b-euclids-second.hxs
 ```
 
-把 `point (290, 372) name=C;` 换成下面这条语句，`C` 下移 42，线段 `BC` 相应缩短。
+把 `point [290, 372] name=C;` 换成下面这条语句，`C` 下移 42，线段 `BC` 相应缩短。
 
 ```hxs
 point [290, 330] name=C;
@@ -284,15 +284,15 @@ point [290, 330] name=C;
 
 照抄的：
 
-- **`circle through=(C)`** → `circle (B) through=C`。半径都是"到那个点的距离"。
-- **`$(D)!3.75!(A)$`** → `(D ! 3.75 ! A)`。同一个算子，同一个倍率。
-- **`name path` + `name intersections`** → 给线起 `name=`，`meet (H) (ray_b)` 直接取。
+- **`circle through=(C)`** → `circle "B" through=C`。半径都是"到那个点的距离"。
+- **`$(D)!3.75!(A)$`** → `lerp("D","A",3.75)`。从 D 朝 A 走 3.75 个 DA。
+- **`name path` + `name intersections`** → 给线起 `name=`，`meet "H" "ray_b"` 直接取。
 - **`label=left` / `=right` / `=above`** → 点加偏移配 `anchor=`。
 
 换写法的：
 
 - **`D` 照原话作，不走 `!sin(60)*2!90:` 那条捷径。** 见 §3。
-- **`label=135:\H` 的外让量写成 `+ (-6, 6)`。** `north_west` 已经落在圆周上（§7），这一小段
+- **`label=135:\H` 的外让量由 `offset` 的第二项 `[-6,6]` 给出。** `north_west` 已经落在圆周上（§7），这一小段
   只是让字不压在弧上；TikZ 的 `label` 默认往外让 `0.3cm`，同一个意思。
 - **抖动量写下来，不用 `rand`。** 见 §2。
 
@@ -319,6 +319,6 @@ point [290, 330] name=C;
 用来算 `D`）、六个点、十个字母、`BC` 是 `accent`、`AL` 是 `miss`、标题粗体、那句斜体、正文
 不斜。
 
-参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.2（`meet` 语句）、§2.3（`through=` / `take=` /
-`!t!`）、§2.4（名字与方位）、[`docs/DESIGN.md`](../DESIGN.md)（`meet` 的另一半：只算这一段、
+参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.1（`lerp`）、§2.2（`meet` 语句）、
+§2.3（`through=` 与 `take=`）、§2.4（名字与方位）、[`docs/DESIGN.md`](../DESIGN.md)（`meet` 的另一半：只算这一段、
 闭合线的收口边、"作"与"算"）。
