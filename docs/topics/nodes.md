@@ -1400,7 +1400,7 @@ math [130,60] "|x|=\begin{cases}x & x\ge 0\\\\-x & x<0\end{cases}" size=24 ancho
 斜线向右走 120，向上走 60，倾角约为 26.565°。斜线上方的 `row` 把粗体的 Slope
 和蓝色分式排在同一条基线上，再绕整行中心转过这个角。分式的字号是 22，正文仍是 14。
 右边的纵坐标差单独用 `math` 排，绕公式中心转 90°。
-`row` 的两段都接收文本表达式。例如在图稿开头写 `"Slope" as @label;`，把正文段改成 `@label {cut=bold}`，图中的字和位置都不变。
+`row` 的两段都接收文本表达式。把 `"Slope"` 绑定给 `@label` 后，正文段可写 `@label {cut=bold}`。公式绑定给 `@formula` 后，公式段写 `math @formula {size=22 color=accent}`，图中的字和位置都不变。
 
 ```hxs
 rect [0,0] [360,200] fill=bg;

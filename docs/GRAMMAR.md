@@ -84,8 +84,9 @@
 以便先报告前文缺失的输入。正常执行时 `Stage::Run` 才给出参数值和绘图语法树。
 
 `edges` 接受坐标或 `relative` / `advance` 给出的相对端点，合并共享键与每臂键后展开成 `line` 或 `bend`。
-`row` 中的正文和 `math` 段都要求表达式返回文本，按源顺序构成 `RowPiece`，换行记为 `RowPiece::Break`。`text` / `math` 收字符串
-或数值标签，`ast::printed_label` 处理 `decimals`、`fixed`、`pad`、`prefix`、`format`。
+`row` 的每一段优先读取表达式。只有独立的 `math` 才能引出公式段，`map` 或 `mean` 调用出错时保留原诊断。
+正文和公式段都要求表达式返回文本，按源顺序构成 `RowPiece`，换行记为 `RowPiece::Break`。
+`text` / `math` 语句收字符串或数值标签，`ast::printed_label` 处理 `decimals`、`fixed`、`pad`、`prefix`、`format`。
 
 ## 坐标、步进与键值
 

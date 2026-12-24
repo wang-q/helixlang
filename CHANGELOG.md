@@ -38,6 +38,9 @@ each @xs as @x {
   to keep it. Line legs use the bare words `hv`, `vh`, `sine` and `cosine`.
   Write `hv [10,20]` or `hv {(@p)}` since `hv(@p)` is a function call. See the
   [coordinate migration table](docs/design/27-array-coordinates.md).
+- In a `row`, introduce a formula with the bare word `math`. Write `math "x"`
+  or `math @formula`. A piece starting with `math("x")` is a function call.
+  Calls such as `map` and `mean` now retain their own diagnostics.
 - Supply arrays for pairs, lists, gradients and positioned labels. Examples
   include `size=[20,40]`, `fill=["warm","accent"]` and `label=["north","A"]`.
   Use `alpha("warm",0.5)` for opacity and `label={text="A" color="warm"}`

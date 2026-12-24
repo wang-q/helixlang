@@ -1231,16 +1231,18 @@ fn grammar<'src>(
             .boxed();
         let row_piece = choice((
             just(r"\\").to(RowPiece::Break),
-            just("math")
-                .padded_by(space)
-                .ignore_then(quoted.clone().padded_by(space))
-                .then(piece_keys.clone())
-                .map(|(s, k)| RowPiece::Math(s, k)),
             quoted
                 .clone()
                 .padded_by(space)
-                .then(piece_keys)
+                .then(piece_keys.clone())
                 .map(|(s, k)| RowPiece::Text(s, k)),
+            ident
+                .clone()
+                .filter(|word| word == "math")
+                .padded_by(space)
+                .ignore_then(quoted.clone().padded_by(space))
+                .then(piece_keys)
+                .map(|(s, k)| RowPiece::Math(s, k)),
         ))
         .padded_by(space)
         .then_ignore(just(';').padded_by(space).or_not())

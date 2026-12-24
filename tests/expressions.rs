@@ -718,6 +718,56 @@ fn path_legs_cannot_split_a_call_before_its_arguments() {
 }
 
 #[test]
+fn row_pieces_keep_expression_errors_even_with_a_math_prefix() {
+    for (expression, word, kind) in [
+        ("map([1], x=>@x)", "map", "Expected text, got list"),
+        ("mean([1,2])", "mean", "Expected text, got float"),
+        ("max(@missing, 1)", "@missing", "UnknownName"),
+        ("mean([item([],0)])", "item", "Bounds"),
+        ("mathx=>@mathx", "mathx", "Expected text, got lambda"),
+    ] {
+        let src = format!("row [0,0] {{ '甲';\n  {expression}; }}");
+        let d = invalid(&src);
+        assert!(d.msg.contains(kind), "{src}: {d}");
+        assert_eq!(
+            (d.line, d.col),
+            (2, expression.find(word).unwrap() as u32 + 3)
+        );
+    }
+    for gap in ["", " ", " // argument\n  "] {
+        for (name, kind) in [
+            ("map", "Arity"),
+            ("mathx", "UnknownName"),
+            ("math", "UnknownName"),
+        ] {
+            for items in ["[1]", "[]"] {
+                let src = format!(
+                    "each {items} as @项 {{ row [0,0] {{\n  {name}{gap}('x'); }} }}"
+                );
+                let d = invalid(&src);
+                assert!(d.msg.contains(kind), "{src}: {d}");
+                assert_eq!((d.line, d.col), (2, 3), "{src}: {d}");
+            }
+        }
+    }
+}
+
+#[test]
+fn row_math_takes_a_text_expression_after_a_bare_keyword() {
+    let expected = svg("row [0,0] { '3'; math 'x'; }");
+    for formula in [
+        "'x'",
+        "{('x')}",
+        "max(1,2) | if('x','y')",
+        "// formula\n @f",
+    ] {
+        let src =
+            format!("'x' as @f; row [0,0] {{ max(2,3) | str(); math {formula}; }}");
+        assert_eq!(svg(&src), expected, "{src}");
+    }
+}
+
+#[test]
 fn trig_steps_accept_literal_computed_and_named_points() {
     for op in ["sine", "cosine"] {
         let source = format!("line [0,0] {op} [20,10];");
