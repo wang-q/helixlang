@@ -690,19 +690,49 @@ fn fenced_examples(markdown: &str, language: &str) -> Vec<String> {
 }
 
 #[test]
-fn empty_statements_are_ignored() {
+fn reject_empty_statements_and_unterminated_commands() {
     for source in [
         ";",
         ";;\n",
         "line [0, 0] [10, 10];;",
         ";\nline [0, 0] [10, 10];\n;",
-        "group { ; rect [0, 0] [10, 10]; ; }",
-        "paths { ; rect [0, 0] [10, 10]; ; }",
+        "group { ; rect [0, 0] [10, 10]; }",
+        "paths { rect [0, 0] [10, 10]; ; }",
         "spacing 20;; point [0, 0] name=a;",
+        "group { circle [0,0] r=1; };;",
+        "each [] as @i { ; }",
+        "each [] as @i { layer 2 }",
+        "row [0,0] { 'a';; 'b'; }",
+        "edges [0,0] { ; [1,2]; }",
+        "edges [0,0] { [1,2];; [2,3]; }",
+        "layer 1",
+        "spacing 20",
+        "spacing [2,3] point [0,0] name=a;",
+        "layer 1 circle [0,0] r=1;",
     ] {
-        helixlang::parse::parse_subset(source)
-            .unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
-        compile(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
+        assert!(helixlang::parse::parse_subset(source).is_err(), "{source}");
+        assert!(compile(source).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn drawing_blocks_can_end_with_one_semicolon() {
+    for source in [
+        "group { circle [0,0] r=1; }",
+        "paths { line [0,0] [1,1]; }",
+        "row [0,0] { 'x'; math 'y' }",
+        "edges [0,0] { [1,1]; }",
+        "each [2] as @r { circle [0,0] r=@r; }",
+        "pic test { circle [0,0] r=1; }",
+    ] {
+        let plain = format!("{source} 42");
+        let terminated = format!("{source} // block\n ; 42");
+        let run = helixlang::execute(&terminated).expect(source);
+        assert_eq!(run.result, Some(helixlang::expr::Value::Int(42)));
+        assert_eq!(
+            svg::to_svg(&run.figure),
+            svg::to_svg(&compile(&plain).unwrap())
+        );
     }
 }
 

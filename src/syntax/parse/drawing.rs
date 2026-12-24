@@ -234,6 +234,14 @@ impl<'s> Drawing<'s> {
             let first = self.tokens[i];
             let head = first.word;
             if head == ";" {
+                // Ordinary statements consume their own terminator. Only a
+                // drawing block can leave one optional semicolon to the splitter.
+                if i == range.start || self.tokens[i - 1].word != "}" {
+                    return Err(Fault::new(
+                        first.start,
+                        "Unexpected empty statement at `;` (Syntax)",
+                    ));
+                }
                 i += 1;
                 continue;
             }
@@ -391,8 +399,8 @@ impl<'s> Drawing<'s> {
             })
     }
 
-    /// One segment of public statements ends at the next host statement,
-    /// an empty host statement or the end of the enclosing block.
+    /// Stop before a drawing statement or the end of the enclosing block.
+    /// A stray semicolon goes back to the splitter for a syntax diagnostic.
     fn expression_run(&self, mut i: usize, limit: usize) -> usize {
         while i < limit && self.tokens[i].word != ";" && self.starts_expression(i, limit)
         {

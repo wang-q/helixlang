@@ -1302,7 +1302,7 @@ fn grammar<'src>(
                 .map(|(s, k)| RowPiece::Text(s, k)),
         ))
         .padded_by(space)
-        .then_ignore(just(';').padded_by(space).repeated())
+        .then_ignore(just(';').padded_by(space).or_not())
         .map(Some)
         .recover_with(via_parser(failed_item.clone().map(|_| None)));
         let row_stmt = statement_word("row")
@@ -1326,7 +1326,6 @@ fn grammar<'src>(
                         }
                     }),
             )
-            .then_ignore(just(';').padded_by(space).repeated())
             .map_with(|((at, keys), pieces), extra| {
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
@@ -1340,7 +1339,7 @@ fn grammar<'src>(
             .boxed();
         let spacing_stmt = statement_word("spacing")
             .ignore_then(expression.clone().padded_by(space))
-            .then_ignore(just(';').padded_by(space).or_not())
+            .then_ignore(just(';').padded_by(space))
             .build_with(check, |value, extra| {
                 let walk = super::coordinates::distance(&value)
                     .map_err(|msg| Rich::custom(extra.span(), msg))?;
@@ -1369,7 +1368,7 @@ fn grammar<'src>(
             .boxed();
         let layer_stmt = statement_word("layer")
             .ignore_then(number.clone())
-            .then_ignore(just(';').padded_by(space).or_not())
+            .then_ignore(just(';').padded_by(space))
             .build_with(check, |n, extra| {
                 if n < 0.0 || n.fract() != 0.0 || n > u32::MAX as f64 {
                     return Err(Rich::custom(
@@ -1591,9 +1590,7 @@ fn grammar<'src>(
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
             .then(statement.clone().repeated().collect::<Vec<_>>())
-            .then_ignore(just(';').padded_by(space).repeated())
             .then_ignore(just('}').padded_by(space))
-            .then_ignore(just(';').padded_by(space).repeated())
             .map_with(|(keys, nested), extra| {
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
@@ -1636,9 +1633,7 @@ fn grammar<'src>(
             .ignore_then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
             .then(statement.clone().repeated().collect::<Vec<_>>())
-            .then_ignore(just(';').padded_by(space).repeated())
             .then_ignore(just('}').padded_by(space))
-            .then_ignore(just(';').padded_by(space).repeated())
             .build_with(check, |(keys, nested), extra| {
                 if nested.is_empty() && !keys.iter().any(|k| k.name == "sides") {
                     return Err(Rich::custom(
@@ -1657,10 +1652,7 @@ fn grammar<'src>(
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
             .then(
-                just(';')
-                    .padded_by(space)
-                    .repeated()
-                    .ignore_then(coord.clone())
+                coord.clone()
                 .then(key.clone().repeated().collect::<Vec<_>>())
                 .then_ignore(just(';').padded_by(space))
                 .map_with(|(to, keys), extra| {
@@ -1683,7 +1675,6 @@ fn grammar<'src>(
                     }
                 }),
             )
-            .then_ignore(just(';').padded_by(space).repeated())
             .build_with(check, |((from, shared), arms), extra| {
                 if shared.iter().any(|key| key.name == "name") {
                     return Err(Rich::custom(
@@ -1740,7 +1731,7 @@ fn grammar<'src>(
                 Ok(expanded)
             })
             .boxed();
-        let one_statement = choice((
+        choice((
             statement_guard("line").ignore_then(line_stmt),
             statement_guard("rect").ignore_then(rect_stmt),
             statement_guard("circle").ignore_then(circle_stmt),
@@ -1777,16 +1768,7 @@ fn grammar<'src>(
             statement_guard("edges").ignore_then(edges_stmt),
         ))
         .recover_with(via_parser(failed_item.clone().map(|_| Vec::new())))
-        .boxed();
-
-        // An empty statement is just a stray `;`:
-        // skip any number before the next statement. Trailing ones at the end
-        // of a file or block are consumed by the callers' list ends.
-        just(';')
-            .padded_by(space)
-            .repeated()
-            .ignore_then(one_statement)
-            .boxed()
+        .boxed()
     });
 
     let definitions = statement_guard("pic")
@@ -1822,7 +1804,6 @@ fn grammar<'src>(
                 .collect::<Vec<_>>()
                 .map(|nested| nested.into_iter().flatten().collect::<Vec<_>>()),
         )
-        .then_ignore(just(';').padded_by(space).repeated())
         .then_ignore(space)
         .then_ignore(end())
         .map(|mut statements| {

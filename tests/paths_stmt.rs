@@ -250,7 +250,7 @@ fn compound_regions_close_each_subpath_and_keep_holes() {
 
 #[test]
 fn an_empty_block_is_refused() {
-    for source in ["paths { };", "paths { ; }"] {
+    for source in ["paths { };", "paths { }"] {
         let msg = err(source);
         assert!(
             msg.contains("`paths` requires at least one path inside its braces"),

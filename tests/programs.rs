@@ -30,10 +30,15 @@ fn semicolons_discard_the_value_but_keep_visible_bindings() {
         (run.bindings()["a"].clone(), run.bindings()["b"].clone()),
         (Int(1), Int(2))
     );
-    assert_eq!(
-        execute(";; 1 as @x;; (@x + 1)").unwrap().result,
-        Some(Int(2))
-    );
+    for src in [";", ";; 1 as @x;; (@x + 1)", "1;;2", "1; // gap\n ;"] {
+        let expected = expr::parse(src).unwrap_err();
+        let d = &execute(src).unwrap_err()[0];
+        let before = &src[..expected.span.start];
+        let line = before.matches('\n').count() as u32 + 1;
+        let col = before.rsplit('\n').next().unwrap().chars().count() as u32 + 1;
+        assert_eq!((d.line, d.col), (line, col), "{src}: {d}");
+        assert!(d.msg.contains("Syntax"), "{src}: {d}");
+    }
 }
 
 #[test]

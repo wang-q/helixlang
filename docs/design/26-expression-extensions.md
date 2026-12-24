@@ -11,13 +11,13 @@ HelixExpr 定义表达式。HelixLang 增加绘图语句、绘图块和宿主函
 
 ```ebnf
 File          = { Statement } [ Expression ] ;
-Statement     = Expression ";" | Drawing | DrawingBlock | ";" ;
+Statement     = Expression ";" | Drawing | DrawingBlock [ ";" ] ;
 Expression    = HelixExpr.Expression ;
 ```
 
 这里的 `Drawing` 包括普通绘图语句末尾的分号。`DrawingBlock` 覆盖 `group`、`each`、`pic` 等块，
-各块能容纳哪些语句由绘图文法规定。文件末尾的表达式提供返回值。空图稿和绘图语句间的空语句
-沿用 HXS 的规则。公共表达式内的 `{ 1;; 2 }` 仍报语法错误。
+各块能容纳哪些语句由绘图文法规定。文件末尾的表达式提供返回值。空图稿合法。绘图块的右花括号后可加
+一个分号。`1;; 2`、`{ 1;; 2 }` 和 `layer 1;;` 中的空语句都报错。
 
 公共程序中可以用绘图语句名做形参。`circle => @circle + 1` 是一个函数，`trim(" x ")` 调用
 公共函数。`circle (0,0) r=2;` 和 `trim left=0;` 各是一条绘图语句。
