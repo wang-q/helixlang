@@ -40,7 +40,7 @@ pub(in crate::compile) fn span_shape(
     tilt: f32,
 ) -> Shape {
     let c = gx.apply(center);
-    // `outer` is the separation `outersep=` writes, in the statement's own
+    // `outer` is the separation `outersep` writes, in the statement's own
     // frame: the border the anchors answer with is the written one pushed out
     // by it, while the path itself is still drawn at `half`. PGF reads it the
     // other way round — its saved anchors hold the separation and its
@@ -91,14 +91,14 @@ pub(in crate::compile) fn box_shape(b: Bounds) -> Shape {
 /// The separation a named shape's border answers with, in the statement's own
 /// frame.
 ///
-/// `outersep=` is a length of ink, not a coordinate: like `pad` and `corner` it
+/// `outersep` is a length of ink, not a coordinate: like `pad` and `corner` it
 /// keeps its number when a group is scaled, so it is divided by the scale to
 /// travel in a frame that will multiply it back.
 pub(in crate::compile) fn sep(xf: Xf, k: &BoxKeys) -> f32 {
     k.outer.unwrap_or(0.0) / xf.s.abs()
 }
 
-/// `outersep=`, read where the shape is written.
+/// `outersep`, read where the shape is written.
 ///
 /// Automatic separation is measured in world pixels, just like a numeric value.
 pub(in crate::compile) fn outer_sep(
@@ -148,7 +148,7 @@ pub(in crate::compile) fn outer_sep(
 
 /// The three keys that describe a box's geometry, already read.
 ///
-/// `size=` and `pad=` are lengths; `hang` is where the box's anchor sits, as a
+/// `size` and `pad` are lengths; `hang` is where the box's anchor sits, as a
 /// multiple of each half-side. Both passes need the same three numbers, so they
 /// are read once here and passed on rather than re-read (`docs/DESIGN.md`).
 #[derive(Clone, Copy)]
@@ -166,7 +166,7 @@ pub(in crate::compile) struct BoxKeys {
     /// `minimum width` / `minimum height`: the same floor on one side only.
     pub(in crate::compile) minw: Option<f32>,
     pub(in crate::compile) minh: Option<f32>,
-    /// `borderrotate=`: the border's own angle, which moves the border and
+    /// `borderrotate`: the border's own angle, which moves the border and
     /// leaves the words where they are. Only a polygon has one.
     pub(in crate::compile) border: Option<f32>,
     /// Where the words' baseline and their mid-line sit, as distances above the
@@ -179,7 +179,7 @@ pub(in crate::compile) struct BoxKeys {
 /// The nine compass words are multiples of the two half-sides, so they are
 /// known the moment the word is read. A baseline word is not: how far above the
 /// middle the baseline sits depends on the words, and how much of the frame
-/// that is depends on the frame's final height, which `min=` and the ellipse's
+/// that is depends on the frame's final height, which `minimum` and the ellipse's
 /// `√2` both move. So the word is kept, and the height is filled in when the
 /// box is known.
 #[derive(Clone, Copy)]
@@ -194,7 +194,7 @@ pub(in crate::compile) enum Hang {
 }
 
 /// The words a box may hang by: the nine compass words, and the three that name
-/// a baseline. One table for both, so `anchor=base_west` and `anchor("a","base_west")`
+/// a baseline. One table for both, so `anchor("base_west")` and `anchor("a","base_west")`
 /// cannot drift apart.
 pub(in crate::compile) fn hang_word(word: &str) -> Option<Hang> {
     if let Some(sx) = Shape::base_sign(word) {
@@ -207,7 +207,7 @@ pub(in crate::compile) fn hang_word(word: &str) -> Option<Hang> {
 }
 
 impl BoxKeys {
-    /// The floor under the frame's width, and under its height. `min=` is
+    /// The floor under the frame's width, and under its height. `minimum` is
     /// TikZ's `minimum size`, one number for both sides; the two per-side keys
     /// ask for a taller or a wider box without moving the other side, which is
     /// what `node[minimum height=1cm]` means.
@@ -219,7 +219,7 @@ impl BoxKeys {
         self.min.unwrap_or(0.0).max(self.minh.unwrap_or(0.0))
     }
 
-    /// Whether any floor was written. `size=` and a floor answer the same
+    /// Whether any floor was written. `size` and a floor answer the same
     /// question twice, so one of them has to be refused.
     pub(in crate::compile) fn has_floor(&self) -> bool {
         self.min.is_some() || self.minw.is_some() || self.minh.is_some()
@@ -243,10 +243,10 @@ impl BoxKeys {
 /// Where a hang word sits on a box.
 ///
 /// The nine compass words, plus the three short spellings `text` has always
-/// taken, so that `anchor=` reads the same on a label and on a box.
-/// The words `anchor=` on a line of type takes, and the two axes each names.
+/// taken, so that `anchor` reads the same on a label and on a box.
+/// The words `anchor` on a line of type takes, and the two axes each names.
 ///
-/// The compass words are `Shape::sign`'s table, so `anchor=north_east` and
+/// The compass words are `Shape::sign`'s table, so `anchor("north_east")` and
 /// `anchor("a","north_east")` name one point; `base`, `base_west` and `base_east` are the
 /// baseline spellings, which only a line of type has. TikZ spells them with a
 /// space (`anchor=base west`); here the two halves are joined with `_`, as they
@@ -278,12 +278,12 @@ pub(in crate::compile) fn anchor_pair(word: &str) -> Option<(Anchor, VAlign)> {
 /// The words are measured **before** the shape is sized: PGF's `circle` takes
 /// its radius from the text's half diagonal plus `inner sep`
 /// (`pgfmoduleshapes.code.tex:1198-1250`), and every other shape grows its frame
-/// the same way. `inset=` is that `inner sep`.
+/// the same way. `inset` is that `inner sep`.
 ///
-/// One place we do not copy TikZ: a written `size=` (or `r=`) is **exact** here,
+/// One place we do not copy TikZ: a written `size` (or `r`) is **exact** here,
 /// and words that do not fit are reported with the numbers, instead of the shape
 /// quietly growing past them. TikZ's `minimum size` is a floor and its frame is
-/// the max of the two; with `size=` already meaning "this is the size" in a
+/// the max of the two; with `size` already meaning "this is the size" in a
 /// figure, a second, weaker floor is a third way to answer "how big is this box".
 pub(in crate::compile) struct Node {
     /// The words every node has: TikZ's `text` part, which sits in the upper
@@ -348,10 +348,10 @@ pub(in crate::compile) struct Part {
     pub(in crate::compile) align: Align,
     /// The ink's box, measured from the baseline: what the shape has to hold.
     ///
-    /// `up` and `down` are the words' own box until `textheight=` or
-    /// `textdepth=` writes one; a written number replaces the measured one
+    /// `up` and `down` are the words' own box until `textheight` or
+    /// `textdepth` writes one; a written number replaces the measured one
     /// whole, line gaps included, because it is the author's claim about the
-    /// box and not a floor under it (`minh=` is the floor).
+    /// box and not a floor under it (`minh` is the floor).
     pub(in crate::compile) w: f32,
     pub(in crate::compile) up: f32,
     pub(in crate::compile) down: f32,
@@ -381,7 +381,7 @@ pub(in crate::compile) enum NodeBody {
 /// One line of a label, with the width it was measured at.
 ///
 /// The width is kept rather than measured again: the block's own width is the
-/// widest line, and `align=` needs each line's own width to place it against an
+/// widest line, and `align` needs each line's own width to place it against an
 /// edge of that block.
 pub(in crate::compile) struct LabelLine {
     pub(in crate::compile) text: String,
@@ -423,7 +423,7 @@ pub(in crate::compile) enum Align {
     Justify,
 }
 
-/// `textheight=` / `textdepth=`: how tall the words' box is, in pixels.
+/// `textheight` / `textdepth`: how tall the words' box is, in pixels.
 ///
 /// A written box is the author's claim about the words, so it has to be a
 /// length: zero is allowed (a box with no height is a line), a negative one is
@@ -489,10 +489,10 @@ pub(in crate::compile) struct TextLook {
 /// put a complaint. The writer hands in its own list; the collect pass hands in a
 /// scratch one and drops it, so a label that does not set is reported once.
 ///
-/// The keys are read from the statement as written, not through `style=` chains:
-/// `text=`/`math=` are the words themselves, and a node whose words came out of
-/// a style would be a node whose size depends on what `style=` happened to mean.
-/// `split` and `lower=` are read the same way, for the same reason: the frame is
+/// The keys are read from the statement as written, not through `style` chains:
+/// `text`/`math` are the words themselves, and a node whose words came out of
+/// a style would be a node whose size depends on what `style` happened to mean.
+/// `split_node()` and `lower_text` are read the same way, for the same reason: the frame is
 /// twice as tall when the shape has two halves.
 pub(in crate::compile) fn node_in(
     items: &[Key],
@@ -540,7 +540,7 @@ pub(in crate::compile) fn node_in(
             });
         }
         // The text box's height and depth are the words' box, so a shape
-        // with no words has nothing to be tall: the same sentence `inset=`
+        // with no words has nothing to be tall: the same sentence `inset`
         // gets, for the same reason.
         for name in ["textheight", "textdepth"] {
             if let Some(k) = keys.take(name) {
@@ -557,7 +557,7 @@ pub(in crate::compile) fn node_in(
     let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), note);
     let inset = keys.num("inset", note).unwrap_or(3.0);
     // TikZ's `text height` / `text depth`: the words' box written instead of
-    // measured (`pgfmanual-en-tikz-shapes.tex:1143-1165`). `textwidth=` writes
+    // measured (`pgfmanual-en-tikz-shapes.tex:1143-1165`). `textwidth` writes
     // the width the same way, and a written height replaces the whole of it —
     // the gaps between lines are part of what the author wrote, not added to it.
     let textheight = box_side(&mut keys, "textheight", note);
@@ -593,7 +593,7 @@ pub(in crate::compile) fn node_in(
             }
         }
     };
-    // `textwidth=` is TikZ's `text width`: the column the words are broken to.
+    // `textwidth` is TikZ's `text width`: the column the words are broken to.
     // A key rather than something measured from the frame, because "this wide"
     // is what the author decides and the frame is what follows it.
     let textwidth = match keys.take("textwidth") {
@@ -658,7 +658,7 @@ pub(in crate::compile) fn node_in(
 /// One part's words: a string broken into lines, or a formula.
 ///
 /// `names` is what this part's two keys are called, so that a mistake inside the
-/// lower half says `lower=` and not `text=`.
+/// lower half says `lower_text` and not `text`.
 pub(in crate::compile) fn part_in(
     text: Option<Key>,
     math: Option<Key>,
@@ -715,12 +715,12 @@ pub(in crate::compile) fn part_in(
                 }
             })
             .collect();
-        // A written `textwidth=` breaks every paragraph to that column. `\n`
+        // A written `textwidth` breaks every paragraph to that column. `\n`
         // still forces a break, and each forced line is broken on its own: the
         // author asked for that break, not for a paragraph.
         //
         // Every piece of a paragraph but its last ends where the column ran
-        // out; that is the break `align=justify` stretches, and the reason a
+        // out; that is the break `align("justify")` stretches, and the reason a
         // last line and a written break are not stretched (see `LabelLine`).
         let mut lines: Vec<LabelLine> = Vec::new();
         match textwidth {
@@ -918,7 +918,7 @@ pub(in crate::compile) fn wrap_line(
     Ok(out)
 }
 
-/// Which edge of the words' box `align=` sets a line against: the sideways
+/// Which edge of the words' box `align` sets a line against: the sideways
 /// offset from the box's centre, and the anchor that lands on it.
 ///
 /// `justify` sets both edges, so a line that does not stretch — the last of a
@@ -932,7 +932,7 @@ pub(in crate::compile) fn edge(align: Align, w: f32) -> (f32, Anchor) {
     }
 }
 
-/// Whether a line has a gap for `align=justify` to widen.
+/// Whether a line has a gap for `align("justify")` to widen.
 ///
 /// The gaps are the spaces between words, so a line of one word offers none —
 /// and neither does a line of Chinese, which this language breaks between
@@ -981,7 +981,7 @@ pub(in crate::compile) const NO_BREAK_BEFORE: &[char] = &[
 pub(in crate::compile) const NO_BREAK_AFTER: &[char] =
     &['（', '「', '『', '《', '〈', '【', '“', '‘', '(', '[', '{'];
 
-/// A line of type's own ground (`bg=`), in the words the box needs.
+/// A line of type's own ground (`bg`), in the words the box needs.
 ///
 /// `up`/`down` are the ink's reach from the baseline, already in pixels: a run
 /// gets them from the font table, a formula from the typesetter's measured box.
@@ -1085,13 +1085,13 @@ impl VAlign {
 }
 
 impl Keys {
-    /// `anchor=` on a run of text or a formula: which point of its box the
+    /// `anchor` on a run of text or a formula: which point of its box the
     /// coordinate names.
     ///
     /// One word may name both axes. The nine compass words are the ones a shape
     /// reads for `anchor("name","north_east")` — one table, two readers — and `base`, plus
     /// `base_west` / `base_east`, are the three a line of type has and a shape
-    /// does not. So `anchor=` says the same thing on a label and on a box, as in
+    /// does not. So `anchor` says the same thing on a label and on a box, as in
     /// TikZ, and `west` is the middle of the left edge there too.
     pub(in crate::compile) fn anchor(
         &mut self,
@@ -1130,7 +1130,7 @@ impl Keys {
         }
     }
 
-    /// `valign=` was the vertical half of the anchor, before `anchor=` took both
+    /// `valign` was the vertical half of the anchor, before `anchor` took both
     /// axes. It still reads, so that an old figure says what to write instead of
     /// "unknown key", and it maps onto the word that means the same point.
     pub(in crate::compile) fn valign(
@@ -1172,7 +1172,7 @@ impl Keys {
         })
     }
 
-    /// `anchor=` on a box: which of its twelve points the box is hung by.
+    /// `anchor` on a box: which of its twelve points the box is hung by.
     pub(in crate::compile) fn hang(&mut self, diags: &mut Vec<Diag>) -> Option<Hang> {
         let k = self.take("anchor")?;
         let Some(Value::Ident(word)) = k.value else {
@@ -1205,7 +1205,7 @@ impl Keys {
 }
 
 impl Compiler<'_> {
-    /// `size=`, `anchor=` and `pad=`, read through `style=` chains and without a
+    /// `size`, `anchor` and `pad`, read through `style` chains and without a
     /// word about anything wrong on the way.
     pub(in crate::compile) fn box_keys(&self, keys: &[Key], font: &Font) -> BoxKeys {
         // A label's words are measured here too, silently: the collect pass has

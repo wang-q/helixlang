@@ -96,10 +96,10 @@ impl Xf {
 
     /// A turn in place: rotate by `deg` about `pivot`, then apply `self`.
     ///
-    /// A shape's own `rotate=` spins it where it stands, so what it needs is the
+    /// A shape's own `rotate` spins it where it stands, so what it needs is the
     /// statement's transform with a turn in front of it. The pivot is read in
     /// the statement's own frame, and a group's turn still composes on the
-    /// outside — the shape turns inside the group, as `rotate=` on a node does.
+    /// outside — the shape turns inside the group, as `rotate` on a node does.
     pub(in crate::compile) fn about(self, pivot: P, deg: f32) -> Xf {
         let (sin, cos) = deg.to_radians().sin_cos();
         let spin = Xf {
@@ -136,7 +136,7 @@ impl Xf {
 }
 
 /// `xf` with a turn about `pivot` in front of it — and the very same `xf` when
-/// there is no turn, so that a statement without `rotate=` moves no digit.
+/// there is no turn, so that a statement without `rotate` moves no digit.
 pub(in crate::compile) fn spun(xf: Xf, pivot: P, deg: f32) -> Xf {
     if deg == 0.0 { xf } else { xf.about(pivot, deg) }
 }
@@ -181,7 +181,7 @@ pub(in crate::compile) fn advances(c: &Coord) -> bool {
     }
 }
 
-/// `corner=` as it was written: one number for every corner, or one per corner.
+/// `corner` as it was written: one number for every corner, or one per corner.
 ///
 /// TikZ spells the second case by switching the option on and off partway along
 /// a path — `[rounded corners=10pt] … [sharp corners] … [rounded corners=5pt]`.
@@ -238,7 +238,7 @@ pub(in crate::compile) fn corner_count(n: usize, closed: bool) -> usize {
     if closed { n } else { n.saturating_sub(2) }
 }
 
-/// The numbers a `corner=` value holds, however the parser had to spell them.
+/// The numbers a `corner` value holds, however the parser had to spell them.
 ///
 /// One number is a list of one; two are a `Pair`, or the `Coord::Abs` a bracket
 /// of two numbers becomes; three or more are a `List`. Nothing else is a list,
@@ -287,7 +287,7 @@ impl At {
 /// What one side of a `meet` is.
 ///
 /// Two things can be crossed, and both of them are already in a table: a round
-/// `Place` has a centre and a radius, and a stroke with `name=` is in the path
+/// `Place` has a centre and a radius, and a stroke with `name` is in the path
 /// table. The box and the point are named only to say why they are neither.
 pub(in crate::compile) enum Crossable {
     /// A circle, as the rim sees itself.
@@ -301,7 +301,7 @@ pub(in crate::compile) enum Crossable {
     Stroke(geom::Path),
 }
 
-/// The centre of an `arc` written without `center=`: the stroke before it
+/// The centre of an `arc` written without `center`: the stroke before it
 /// stopped at `start`, and that point sits on the circle at `from` degrees, so
 /// the centre is one radius back along that heading.
 ///
@@ -351,7 +351,7 @@ impl TurnMiss {
 /// in world space and `base` is its endpoint.
 ///
 /// The heading is pulled back into the statement's own frame, and the step is
-/// turned there too. Both halves matter: a group's `rotate=` turns the piece and
+/// turned there too. Both halves matter: a group's `rotate` turns the piece and
 /// the step by the same angle, so taking the angle of the world piece and then
 /// rotating a world-space step by it would apply that angle twice.
 pub(in crate::compile) fn turned_along(
@@ -424,7 +424,7 @@ pub(in crate::compile) fn turn_dir(
 
 /// The box a turned run covers: its four corners swung about its own middle.
 ///
-/// A run turns in place (`rotate=` pivots on the middle of the box), so the box
+/// A run turns in place (`rotate` pivots on the middle of the box), so the box
 /// is the same box, seen at an angle. The box a reader can draw a frame around
 /// is the axis-aligned one that holds it.
 pub(in crate::compile) fn turned(b: Bounds, degrees: f32) -> Bounds {
@@ -495,7 +495,7 @@ pub(in crate::compile) struct Reach {
 /// away, at the same two angles, measured in the frame of the ends themselves
 /// (`\tikz@to@compute@distance@main`). `loose` multiplies that reach, which is
 /// PGF's `looseness`; the far end's angle is `in`, which `bend left=a` writes as
-/// `180 − a` and `out=` / `in=` let an author say on its own. The two reaches
+/// `180 − a` and `out` / `in` let an author say on its own. The two reaches
 /// are separate, `out looseness` and `in looseness`, and either one may be
 /// lifted to `min_dist` — PGF's floor, applied after the multiplication
 /// (`tikzlibrarytopaths.code.tex:207-220`), so a tight looseness still leaves a
@@ -519,7 +519,7 @@ pub(in crate::compile) fn bend_curve(
     const LOOSENESS: f32 = 0.3915;
     let (dx, dy) = (b.x - a.x, b.y - a.y);
     // `bend left` turns the path counter-clockwise out of the chord, so the
-    // near end is met `out` away from it and the far end `in`; `out=` / `in=`
+    // near end is met `out` away from it and the far end `in`; `out` / `in`
     // say the same two angles one at a time, and `bend left=a` is `in = 180 − a`.
     let out = out_deg.to_radians();
     let far = in_deg.to_radians();
@@ -678,11 +678,11 @@ pub(in crate::compile) fn legs_said(steps: &[Leg]) -> String {
 }
 
 impl Compiler<'_> {
-    /// The `corner=` a stroke statement will be drawn with, read without
+    /// The `corner` a stroke statement will be drawn with, read without
     /// reporting anything: the collect pass runs before diagnostics are worth
     /// raising, and the emit pass repeats the reading with a voice.
     ///
-    /// A corner may come from a `style=`, so the style chain is followed here as
+    /// A corner may come from a `style`, so the style chain is followed here as
     /// well — first match wins, the same order `Keys::take` uses, or a label on
     /// the path would sit on a line the figure does not draw.
     pub(in crate::compile) fn silent_corner(&self, keys: &[Key]) -> Corners {
@@ -915,8 +915,8 @@ impl Compiler<'_> {
         Some(out)
     }
 
-    /// Where a shape's own `rotate=` turns it: the coordinate written after its
-    /// name — the point `anchor=` hangs the frame from — or the middle of the
+    /// Where a shape's own `rotate` turns it: the coordinate written after its
+    /// name — the point `anchor` hangs the frame from — or the middle of the
     /// frame when the statement wrote no single point.
     ///
     /// Two loose corners and a `fit` box have no such point, so they turn about
@@ -1027,7 +1027,7 @@ impl Compiler<'_> {
     /// cubics joined at their ends when more were written. Only the outer ends
     /// are pulled to a named shape's border; the joins stay where they were
     /// written. A chain is one `Item::Path`, so the writer joins the segments
-    /// with the stroke's `join` instead of capping each one separately.
+    /// with the stroke's `line_join` instead of capping each one separately.
     pub(in crate::compile) fn curve_item(
         &self,
         written: &[Coord],
@@ -1307,7 +1307,7 @@ impl Compiler<'_> {
             }
             out.push(p);
         }
-        // The seam is a pair like any other once `close` is written: the last
+        // The seam is a pair like any other once `close()` is written: the last
         // point walks back to the first by one more cubic, and two points on one
         // spot leave nothing for it to pass through.
         if closed

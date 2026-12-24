@@ -41,7 +41,7 @@ pub fn spell(value: f64, digits: usize) -> String {
     text
 }
 
-/// Recognized `format=` values in numeric labels.
+/// Recognized `format` values in numeric labels.
 pub const FORMATS: &str = "p/sci/si/bases/plain/num/signed/bits/score/tally";
 
 /// Format a number using one of the named drawing formats in [FORMATS].

@@ -20,7 +20,7 @@ use crate::shape::{Shape, ShapeKind};
 use crate::{geom, math, palette};
 
 impl MarkLook {
-    /// How far a `pin=` sets its words from the border when the statement says
+    /// How far a `pin` sets its words from the border when the statement says
     /// nothing: TikZ's `pin distance` is `3ex`
     /// (`pgfmanual-en-tikz-shapes.tex:2323`), three x-heights of the font the
     /// words are set in.
@@ -29,7 +29,7 @@ impl MarkLook {
     }
 }
 
-/// Where a `label=` / `pin=` puts its words.
+/// Where a `label` / `pin` puts its words.
 #[derive(Clone, Copy)]
 pub(in crate::compile) enum Seat {
     /// A ray at this angle, in the shape's own frame: the border point is where
@@ -64,7 +64,7 @@ pub(in crate::compile) fn seat_word(word: &str) -> Option<Seat> {
     })
 }
 
-/// The place, the words and the options of one `label=` / `pin=` key.
+/// The place, the words and the options of one `label` / `pin` key.
 pub(in crate::compile) struct Mark {
     /// Where the words sit on the shape.
     pub(in crate::compile) seat: Seat,
@@ -147,7 +147,7 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
 /// of a major direction takes that direction's side — `0°` faces `west`, `90°`
 /// `south` — and every place between two of them takes the corner between, so
 /// `30°` is `south_west` and `110°` `south_east`. The two-degree window is what
-/// makes `label=2` and `label=3` land differently, the "jump" the manual warns
+/// makes `label([2,"A"])` and `label([3,"A"])` land differently, the "jump" the manual warns
 /// about; the printed figure at page 251 shows it.
 ///
 /// `\tikz@compute@direction` (`tikz.code.tex:916`) cuts its sectors at whole
@@ -188,9 +188,9 @@ pub(in crate::compile) struct MarkLook {
     pub(in crate::compile) face: Face,
     pub(in crate::compile) cut: Cut,
     pub(in crate::compile) color: Rgba,
-    /// `labeldistance=`: how far a label's words sit from the border.
+    /// `labeldistance`: how far a label's words sit from the border.
     pub(in crate::compile) label_gap: f32,
-    /// `pindistance=`: the same for a pin's words, `3ex` unless written.
+    /// `pindistance`: the same for a pin's words, `3ex` unless written.
     pub(in crate::compile) pin_gap: f32,
 }
 
@@ -204,24 +204,24 @@ pub(in crate::compile) struct MarkOpts {
     pub(in crate::compile) color: Option<Rgba>,
     /// Which side of its own box the words turn to the shape. TikZ's
     /// `label={[below]180:…}` sets it with a placement key; here it is the
-    /// same `anchor=` a `text` reads.
+    /// same `anchor` a `text` reads.
     pub(in crate::compile) anchor: Option<(Anchor, VAlign)>,
     /// A name for the words' box, so `anchor("name","north")` reads where they sit.
     pub(in crate::compile) name: Option<String>,
-    /// `pindistance=`: this pin's own reach.
+    /// `pindistance`: this pin's own reach.
     pub(in crate::compile) gap: Option<f32>,
-    /// `pinedge={…}`: the look of the line the pin hangs by, and how much of
-    /// its near end `shorten=` leaves out.
+    /// `pinedge(@edge)`: the look of the line the pin hangs by, and how much of
+    /// its near end `shorten` leaves out.
     pub(in crate::compile) edge: Option<(Style, f32)>,
-    /// `pinedge={snake prelength=…}`: replace the hairline with PGF's sinusoidal
+    /// `pinedge(options() | snake() | prelength(8))`: replace the hairline with PGF's sinusoidal
     /// `snake` decoration. The number is the straight lead before the first
     /// wave; `None` leaves the line straight.
     pub(in crate::compile) snake: Option<f32>,
-    /// `draw`: the width of the frame round the words. A mark is a node in
+    /// `outline()`: the width of the frame round the words. A mark is a node in
     /// TikZ, and a node's `draw` strokes its own border — the words plus
     /// `inner sep` on every side (`pgfmoduleshapes.code.tex:888-889`).
     pub(in crate::compile) frame: Option<f32>,
-    /// `inset=`: the gap between the words and that frame, in place of a third
+    /// `inset`: the gap between the words and that frame, in place of a third
     /// of the type size.
     pub(in crate::compile) inset: Option<f32>,
     /// `absolute`: the place is an angle on the paper rather than one in the
@@ -301,7 +301,7 @@ impl Compiler<'_> {
         }
     }
 
-    /// The patch a run stands on, when it asked for one (`bg=`).
+    /// The patch a run stands on, when it asked for one (`bg`).
     ///
     /// This is `node[fill=white]` in TikZ, and it earns its keep in the first
     /// figure of the manual: every tick label and every coloured formula sits
@@ -397,7 +397,7 @@ impl Compiler<'_> {
         let pos = P::new(center.x, center.y + (down - up) / 2.0);
         match body {
             // One line keeps the one statement it always was: the same point,
-            // the same anchor, the same bytes. `align=` still says which edge
+            // the same anchor, the same bytes. `align` still says which edge
             // meets the column — with no column written the box is that line's
             // own width, so the three edges are one point; with one written the
             // line sits against the named edge, as TikZ's `text width` plus
@@ -429,7 +429,7 @@ impl Compiler<'_> {
                 });
             }
             // A block: every line is a run of its own, set against the edge
-            // `align=` names. The offsets are from the box's centre and they
+            // `align` names. The offsets are from the box's centre and they
             // turn with it, so a turned shape carries its lines round in one
             // piece rather than spinning each line where it stands.
             NodeBody::Text { lines } => {
@@ -567,16 +567,16 @@ impl Compiler<'_> {
     /// The shape has already drawn its frame and its own words; what arrives
     /// here is one key per mark, in the order they were written. A `pin` is two
     /// items — the hairline from the border, then the words — so a shape with
-    /// three `pin=` options draws three pins, as TikZ does.
+    /// three `pin` options draws three pins, as TikZ does.
     ///
     /// The words face away from the shape: the place is read on the border, and
     /// the text's own anchor is the side of its box turned toward it, so the box
     /// grows outward. That anchor is the whole point of the key — written as a
     /// separate `text` it would be the author's job to pick it, and picking it
-    /// by hand is what `label=` exists to avoid.
+    /// by hand is what `label` exists to avoid.
     ///
     /// `turn` is the **picture's** angle, not the shape's: a label stands up
-    /// inside its scope, so a shape that writes `rotate=` moves the place on the
+    /// inside its scope, so a shape that writes `rotate` moves the place on the
     /// border and leaves the words where they are.
     pub(in crate::compile) fn push_marks(
         &mut self,
@@ -670,7 +670,7 @@ impl Compiler<'_> {
                         0.0,
                     ),
                 };
-                // `shorten=` on the edge bites the near end — the end that
+                // `shorten` on the edge bites the near end — the end that
                 // stays on the border — so a tip written there stands clear of
                 // the shape it points at.
                 let from = P::new(on.x + dir.0 * trim, on.y + dir.1 * trim);
@@ -735,7 +735,7 @@ impl Compiler<'_> {
                     face: look.face,
                     cut: look.cut,
                     // A label stands up: it is a node of its own, put down at a
-                    // point on the shape's border, so the shape's own `rotate=`
+                    // point on the shape's border, so the shape's own `rotate`
                     // never reaches its words — the manual's `center:R` on a box
                     // turned 90° prints the `R` upright. The picture's own turn
                     // does reach it, the way it reaches everything inside a
@@ -744,7 +744,7 @@ impl Compiler<'_> {
                     text_length: None,
                 }
             };
-            // `draw`: the words stand in a frame of their own. TikZ's node
+            // `outline()`: the words stand in a frame of their own. TikZ's node
             // border is the words plus `inner sep` on every side, a third of the
             // type size unless written (`pgfmoduleshapes.code.tex:888-889`), and
             // the node is hung by that border — so the frame's near side sits on
@@ -793,7 +793,7 @@ impl Compiler<'_> {
                 self.push(framed(b, turn, style));
                 frame = Some(turned(b, turn));
             }
-            // `name=` on a mark names the box those words sit in, so a later
+            // `name` on a mark names the box those words sit in, so a later
             // statement can hang from `anchor("name","north")`: TikZ's
             // `label={[name=label node]…}`. The entry carries the same numbers
             // the ink does — the em box, not the drawn glyphs — and the frame's
@@ -921,11 +921,11 @@ impl Compiler<'_> {
                             ..Style::default()
                         };
                         apply_style_keys(&mut style, &mut line, &mut self.diags);
-                        // `shorten=` is not a style key: it says how much of
+                        // `shorten` is not a style key: it says how much of
                         // the line to leave out, which is geometry.
                         let trim = line.num("shorten", &mut self.diags).unwrap_or(0.0);
                         // `snake` decorates the hairline itself, and
-                        // `prelength=` is the straight lead before the first
+                        // `prelength` is the straight lead before the first
                         // wave. Both are the pin edge's own, not style keys;
                         // TikZ spells them `decorate` / `decoration={snake,pre
                         // length=4pt}` on `every pin edge`
@@ -973,9 +973,9 @@ impl Compiler<'_> {
             }
         }
         // `outline()` gives a mark a border of its own: the words'
-        // box stroked, with `inset=` of air around them. `width=` is that
+        // box stroked, with `inset` of air around them. `width` is that
         // stroke's thickness — `{red,draw,thick}` in TikZ, whose bare `thick`
-        // is this language's `width=thick`.
+        // is this language's `width("thick")`.
         let frame = keys.flag("draw", &mut self.diags);
         if frame {
             out.frame = Some(match keys.take("width") {

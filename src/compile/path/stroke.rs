@@ -339,7 +339,7 @@ impl Compiler<'_> {
             return None;
         }
         let c = self.local_maybe(&pts[0], at)?;
-        // `through=B`: the radius is the distance to `B`, read in this frame —
+        // `through("B")`: the radius is the distance to `B`, read in this frame —
         // a circle drawn inside a turned, scaled group goes through `B` there,
         // and `r * xf.s` on the way out carries it to the page.
         if let Some(name) = through {
@@ -387,7 +387,7 @@ impl Compiler<'_> {
             return Some((c, radius));
         };
         // The radius a node's circle needs is the half diagonal of the frame its
-        // words need, the same rule `circle fit` uses. A written `r=` that is
+        // words need, the same rule `circle fit` uses. A written `r` that is
         // smaller is reported with both numbers rather than rounded up.
         if k.has_floor() && r.is_some() {
             self.note(
@@ -427,12 +427,12 @@ impl Compiler<'_> {
         }
     }
 
-    /// Where two named things cross, the one further along `take`.
+    /// Where two named things cross, the one further along `take_side`.
     ///
     /// Circle pairs and circle-line pairs have closed forms. Stroke pairs
     /// use the written segments, including any closing edge.
     ///
-    /// `take=` is the four direction words `beside` reads, not a count:
+    /// `take_side` is the four direction words `beside` reads, not a count:
     /// which crossing to keep is what the *picture* wants ("the upper one"), not
     /// what the path happens to list first.
     pub(in crate::compile) fn meet_at(
@@ -515,7 +515,7 @@ impl Compiler<'_> {
         let base = P::new(ca.x + along * ux, ca.y + along * uy);
         let p = P::new(base.x - h * uy, base.y + h * ux);
         if h < 1e-4 {
-            // Rims that touch: one place, whatever `take=` says.
+            // Rims that touch: one place, whatever `take_side` says.
             return Some(vec![p]);
         }
         Some(vec![p, P::new(base.x + h * uy, base.y - h * ux)])
@@ -526,7 +526,7 @@ impl Compiler<'_> {
     ///
     /// Counting the segment and not the whole line through it is what TikZ does
     /// too — `(B) -- (F)` is the piece that was written — and it is what makes a
-    /// circle crossed once need no `take=`.
+    /// circle crossed once need no `take_side`.
     ///
     /// A closed stroke brings its closing edge: it is a segment like the rest,
     /// the one TikZ adds when it reads `cycle` as a `--` back to the start.
@@ -679,7 +679,7 @@ impl Compiler<'_> {
         Some(spots)
     }
 
-    /// Which of the crossings `take=` names, or the message that says why the
+    /// Which of the crossings `take_side` names, or the message that says why the
     /// statement cannot tell them apart.
     pub(in crate::compile) fn pick(
         &mut self,
@@ -746,7 +746,7 @@ impl Compiler<'_> {
     ///
     /// SVG's `<ellipse>` has no rotation, so a turned group cannot keep one:
     /// the same reason a turned `rect` becomes a closed path. The control
-    /// points use the same `κ = 0.5522847` as `corner=`, which is the number
+    /// points use the same `κ = 0.5522847` as `corner`, which is the number
     /// that makes a cubic quarter match a quarter circle.
     pub(in crate::compile) fn oval_path(
         &self,
@@ -795,14 +795,14 @@ impl Compiler<'_> {
         Item::path(p0, segs, true, style)
     }
 
-    /// `corner=`: how far each edge is cut back at a vertex — TikZ's *inset*,
+    /// `corner`: how far each edge is cut back at a vertex — TikZ's *inset*,
     /// not a radius. On a right angle the two are the same number; on any other
     /// angle they are not, and the one that reads "how much of the corner is
     /// gone" is the one an author can measure.
     ///
     /// The number is **not** multiplied by `scale`: TikZ keeps the inset out of
     /// the transformation ("the inset is *not* scaled if you use a scaling
-    /// option like `scale=2`", `pgfmanual-en-tikz-paths.tex:393`), so it belongs
+    /// option like `scale(2)`", `pgfmanual-en-tikz-paths.tex:393`), so it belongs
     /// with `width` and `size`, not with the coordinates.
     ///
     /// One number rounds every corner; a list rounds them one by one, in the
@@ -843,7 +843,7 @@ impl Compiler<'_> {
         }
     }
 
-    /// The `corner=` of a shape whose four corners are one number by
+    /// The `corner` of a shape whose four corners are one number by
     /// construction.
     ///
     /// A list is refused rather than read as its first entry: a box with two
@@ -872,7 +872,7 @@ impl Compiler<'_> {
 
     /// One stroke, rounded or not.
     ///
-    /// `corner = 0` — and every path too short to round — keeps `Item::Line`, so
+    /// `corner(0)` — and every path too short to round — keeps `Item::Line`, so
     /// a figure that never asks for a corner is byte-for-byte what it was
     /// before the key existed. Otherwise the polyline becomes one
     /// `Item::Path`: each vertex replaced by a single cubic, one `cap` at each

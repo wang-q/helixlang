@@ -14,7 +14,7 @@ pub(in crate::compile) const GRID_TOL: f32 = 1e-3;
 /// Past this many lines on one axis the lattice is shot noise, not a figure.
 pub(in crate::compile) const GRID_MAX: i32 = 2048;
 
-/// Where a `grid`'s lines are measured from: see [`Stmt::Grid`]'s `phase=`.
+/// Where a `grid`'s lines are measured from: see [`Stmt::Grid`]'s `phase`.
 #[derive(Clone, Copy, PartialEq)]
 pub(in crate::compile) enum Phase {
     /// Multiples of the step in the statement's own frame, as PGF has it.
@@ -34,7 +34,7 @@ impl Compiler<'_> {
         let line = stmt.line();
         let mut keys = self.keys(keys.clone());
         // A lattice is a set of open strokes, so it has no face for paint,
-        // shading, or a fill rule. These keys are expanded from `style=` too;
+        // shading, or a fill rule. These keys are expanded from `style` too;
         // reading them here prevents a style from carrying them into a `Line`
         // where they would have no effect.
         for name in [
@@ -151,7 +151,7 @@ impl Compiler<'_> {
             }
         }
     }
-    /// `phase=`: where the lattice is pinned along both axes.
+    /// `phase`: where the lattice is pinned along both axes.
     ///
     /// The default is PGF's: on this statement's own origin, so that the lines
     /// are the multiples of the step (`pgfcorepathconstruct.code.tex:1150-1156`).
@@ -203,7 +203,7 @@ impl Compiler<'_> {
         // PGF's first line: the integer part of `lo / step`, then one step up
         // if that landed below the corner — `\divide` truncates toward zero,
         // which for a negative quotient is already a rounding up
-        // (`pgfcorepathconstruct.code.tex:1150-1156`). `phase=corner` simply
+        // (`pgfcorepathconstruct.code.tex:1150-1156`). `phase("corner")` simply
         // starts at the corner.
         let start = match phase {
             Phase::Origin => {

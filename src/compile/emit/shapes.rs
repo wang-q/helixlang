@@ -13,7 +13,7 @@ use crate::ir::{Arrow, Heads, Item, P, Style};
 use crate::palette;
 use crate::shape::{ShapeKind, poly};
 
-/// `shape=`: which border a `rect` draws inside its box.
+/// `shape`: which border a `rect` draws inside its box.
 ///
 /// The box is the shape's bounding box in every case but the trapezium: a
 /// diamond's four vertices are the middle of its four sides, a triangle's are
@@ -25,7 +25,7 @@ use crate::shape::{ShapeKind, poly};
 /// `:1992`, `:3006`, `:947`); a box here is something the author writes, so the
 /// same four borders are one word each and the angles follow from the box
 /// (`docs/DESIGN.md`). `shape aspect` and `shape border uses incircle` change
-/// that size in TikZ, so here they are written into `size=`.
+/// that size in TikZ, so here they are written into `size`.
 fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
     let Some(k) = keys.take("shape") else {
         return Some(ShapeKind::Box);
@@ -60,8 +60,8 @@ fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
 /// The ink a polygon draws: the border itself, at the size written.
 ///
 /// `gx` carries the statement's own space to the page, `half` is half the
-/// written box — not the [`Shape`]'s, which `outersep=` has already pushed out —
-/// and `tilt` is `borderrotate=`: the border turns about the middle, in the
+/// written box — not the [`Shape`]'s, which `outersep` has already pushed out —
+/// and `tilt` is `borderrotate`: the border turns about the middle, in the
 /// statement's frame, so a `group` turns it further.
 fn poly_ink(
     kind: ShapeKind,
@@ -122,7 +122,7 @@ impl Compiler<'_> {
         // its fifteen common anchors and nothing else. Taking the key here keeps
         // it from being reported as one this statement cannot use.
         let _ = keys.take("name");
-        // `split` is a circle's word: a box cut in two is TikZ's
+        // `split_node()` is a circle's word: a box cut in two is TikZ's
         // `rectangle split`, which stacks parts of their own heights
         // (`docs/DESIGN.md`), not a chord across the middle.
         if let Some(k) = keys.take("split") {
@@ -155,7 +155,7 @@ impl Compiler<'_> {
         }
         // The label's own keys were read by `node_in`, from the
         // statement as written; taking them here keeps the shape from
-        // reporting them as keys it cannot use. `min=` is not one of
+        // reporting them as keys it cannot use. `minimum` is not one of
         // them: `node_in` never looks at it, and it is read two lines
         // down into the box — taking it here would read `None` and
         // leave the floor silently unapplied.
@@ -216,14 +216,14 @@ impl Compiler<'_> {
             border: keys.num("borderrotate", &mut self.diags),
         };
         // A shape's own turn, read before the leftovers are reported:
-        // `rotate=` is the shape's word here, not one it cannot use.
+        // `rotate` is the shape's word here, not one it cannot use.
         let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
         let kind = match shape_of(&mut keys, &mut self.diags) {
             Some(k) => k,
             None => return,
         };
         // The border's own turn, and the one shape it cannot turn: a
-        // box that turns is a turned box, which `rotate=` already is.
+        // box that turns is a turned box, which `rotate` already is.
         let tilt = k.border.unwrap_or(0.0);
         if tilt != 0.0 && !kind.is_polygon() {
             self.diags.push(Diag {
@@ -541,7 +541,7 @@ impl Compiler<'_> {
         let mut keys = self.keys(keys.clone());
         let _ = keys.take("name");
         let _ = keys.flag("fit", &mut self.diags);
-        // `split` is TikZ's `circle split`: the circle is cut across the
+        // `split_node()` is TikZ's `circle split`: the circle is cut across the
         // middle and the two halves hold the two parts of the text. Read
         // here beside the words, because the two keys are one idea and
         // `node_in` has already said so when only one of them is written.
@@ -589,7 +589,7 @@ impl Compiler<'_> {
             .num("pindistance", &mut self.diags)
             .unwrap_or_else(|| look.default_pin_gap(font));
         let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
-        // `min=` stays: it is read into the box below, and only the
+        // `minimum` stays: it is read into the box below, and only the
         // label's own keys are `node_in`'s.
         for name in [
             "text",
@@ -612,7 +612,7 @@ impl Compiler<'_> {
         ] {
             let _ = keys.take(name);
         }
-        // Read before the leftover report, not after it: `min=` is not a
+        // Read before the leftover report, not after it: `minimum` is not a
         // label key, so asking for it later would both report it unused
         // and read it too late to hold the radius up.
         let k = BoxKeys {
@@ -691,7 +691,7 @@ impl Compiler<'_> {
             self.push_node(n, c, xf.degrees(), font);
         }
         // A circle has one radius and no corner, so its frame only
-        // decides which way `label=60` points: the two half-axes are
+        // decides which way `label([60,"A"])` points: the two half-axes are
         // the radius along the frame's own axes.
         let shape = span_shape(
             local_center,

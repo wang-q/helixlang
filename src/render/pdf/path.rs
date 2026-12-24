@@ -9,7 +9,7 @@ use pdf_writer::types::{ColorSpaceOperand, LineCapStyle, LineJoinStyle};
 use pdf_writer::{Content, Name, Rect, Ref};
 
 impl Ctx<'_> {
-    /// Draws one shape, wearing its `fading=` mask if it has one.
+    /// Draws one shape, wearing its `fading` mask if it has one.
     ///
     /// The mask is a second form XObject: the item is drawn as usual with the
     /// mask named in the graphics state, and the form's grey ramp decides how
@@ -19,7 +19,7 @@ impl Ctx<'_> {
     /// A fill that brings a ramp of its own (`Fade`, or a gradient whose endpoint
     /// alphas differ) would need a second mask. One graphics state names one soft
     /// mask, so that item is painted into an isolated group wearing the fill's
-    /// ramp, and the group is drawn wearing `fading=`: the two alphas multiply.
+    /// ramp, and the group is drawn wearing `fading`: the two alphas multiply.
     pub(super) fn shape(
         &mut self,
         item: &Item,
@@ -44,9 +44,9 @@ impl Ctx<'_> {
         let outer = self.mask;
         if has_own_alpha(style) {
             // A graphics state names one soft mask, so the fill's own ramp and
-            // `fading=` cannot both sit in it. The item goes into an isolated
+            // `fading` cannot both sit in it. The item goes into an isolated
             // group wearing the fill's ramp, and the group is drawn wearing
-            // `fading=`: the two alphas multiply, the same way an SVG `mask` on
+            // `fading`: the two alphas multiply, the same way an SVG `mask` on
             // a `<g>` multiplies with the alpha of the shape inside it.
             let group = self.shape_layer(path, style, fading_box(bounds))?;
             self.content.save_state();

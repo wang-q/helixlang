@@ -17,7 +17,7 @@ fn item_from_geom(path: &geom::Path, style: crate::ir::Style) -> Option<Item> {
 }
 
 impl Compiler<'_> {
-    /// Reads the repeated `mark=` keys of a path statement.
+    /// Reads the repeated `mark` keys of a path statement.
     pub(in crate::compile) fn read_marks(
         &mut self,
         keys: &mut Keys,

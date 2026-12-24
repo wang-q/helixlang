@@ -44,9 +44,9 @@ impl Ink {
 
 pub(super) struct Keys {
     pub(super) items: Vec<Key>,
-    /// Whether the statement said anything about ink at all: `stroke=`,
-    /// `fill=`, any `style=` reference, or the words a shape holds
-    /// (`text=` / `math=`, which draws itself).
+    /// Whether the statement said anything about ink at all: `stroke`,
+    /// `fill`, any `style` reference, or the words a shape holds
+    /// (`text` / `math`, which draws itself).
     ///
     /// Read once, when the list is built, because resolving the keys takes them
     /// out: by the time the style exists, the evidence is gone. It decides one
@@ -85,7 +85,7 @@ pub(super) fn color_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
 
 /// One end of a shade: a colour literal or a palette word, never `none`.
 ///
-/// `fill=none` means "no face at all"; a shade with one end missing is not a
+/// `fill("none")` means "no face at all"; a shade with one end missing is not a
 /// fainter shade, it is a question the figure did not answer, so it is refused
 /// rather than guessed.
 pub(super) fn shade_end(v: &Value, k: &Key, diags: &mut Vec<Diag>) -> Option<Rgba> {
@@ -111,12 +111,12 @@ pub(super) fn shade_end(v: &Value, k: &Key, diags: &mut Vec<Diag>) -> Option<Rgb
     }
 }
 
-/// `fill=` is a paint: a single color or an array of two stops.
+/// `fill` is a paint: a single color or an array of two stops.
 pub(super) fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> {
     if let Some(Value::Range(top, bottom)) = &k.value {
         let top = shade_end(top, k, diags)?;
         let bottom = shade_end(bottom, k, diags)?;
-        // The direction is `shadeangle=`'s business, read after this key;
+        // The direction is `shadeangle`'s business, read after this key;
         // straight down is the way a shade runs when nothing says otherwise.
         return Some(Some(Paint::Shade {
             top,
@@ -127,7 +127,7 @@ pub(super) fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> 
     color_of(k, diags).map(|c| c.map(Paint::Solid))
 }
 
-/// The tile `pattern=` names.
+/// The tile `pattern` names.
 ///
 /// Five of the library's tiles, and no more: those five are what the manual's own
 /// examples pave a shape with, and a tile nobody has drawn against would be a
@@ -190,15 +190,15 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
     Some(tile)
 }
 
-/// `shading=` picks how the fill's colours sweep: `axis` is the straight ramp
-/// `fill=['a','b']` already draws, `radial` runs the same two colours from the middle
+/// `shading` picks how the fill's colours sweep: `axis` is the straight ramp
+/// `fill(['a','b'])` already draws, `radial` runs the same two colours from the middle
 /// of the box outwards, and `ball` lights one colour from one corner.
 ///
-/// The colours stay `fill=`'s business — one face, one answer — so this key
+/// The colours stay `fill`'s business — one face, one answer — so this key
 /// rewrites the paint it finds rather than carrying colours of its own. Written
 /// alone, each ramp falls back to the one PGF ships (`tikz.code.tex:628-650`:
 /// grey to white from the top, grey in the middle out to white, and a blue
-/// ball), which is what lets `shading=` mean "shade this shape" the way TikZ's
+/// ball), which is what lets `shading` mean "shade this shape" the way TikZ's
 /// own key does without a second set of colour keys.
 pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec<Diag>) {
     let name = match &k.value {
@@ -235,7 +235,7 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
                     angle: 0.0,
                 });
             }
-            // The two colours of `fill=['a','b']` are already this ramp; the word only
+            // The two colours of `fill(['a','b'])` are already this ramp; the word only
             // names it, which is what TikZ writes when it means the default one.
             Some(Paint::Shade { .. }) => {}
             Some(_) => diags.push(Diag {
@@ -297,8 +297,7 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
 /// The ring's three stops are `solid`, then the middle of the short gap inwards,
 /// then the edge, which is where the writer puts them.
 ///
-/// The spellings are the library's, spaces and all: `fading=` takes them inside
-/// quotes because a bare word here has no spaces and no trailing number.
+/// Pass the full library name to `fading`, including spaces and numbers.
 pub(super) fn radial_fading(name: &str) -> Option<Fading> {
     Some(match name {
         "circle with fuzzy edge 10 percent" => Fading::Circle { solid: 0.90 },
@@ -309,7 +308,7 @@ pub(super) fn radial_fading(name: &str) -> Option<Fading> {
     })
 }
 
-/// The four radial names, as `fading=` wants them and as an error lists them.
+/// The four radial names, as `fading` wants them and as an error lists them.
 pub(super) const RADIAL_NAMES: [&str; 4] = [
     "\"circle with fuzzy edge 10 percent\"",
     "\"circle with fuzzy edge 15 percent\"",
@@ -385,7 +384,7 @@ pub(super) const SNAKE_SEG: f32 = 10.0 * PT;
 
 pub(super) const SNAKE_AMP: f32 = 2.5 * PT;
 
-/// How much bigger than the shape a `shadow`'s copy is, before `shadowscale=`.
+/// How much bigger than the shape a `shadow`'s copy is, before `shadowscale`.
 ///
 /// TikZ's `shadow scale` inside `circular drop shadow`
 /// (`libraries/tikzlibraryshadows.code.tex:73`); the manual's one figure on page
@@ -398,10 +397,10 @@ pub(super) const SHADOW_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);
 
 /// What the style keys a line of type cannot use are asking for, by family.
 ///
-/// Three answers for three different drawings: a pen (`width=`, `dash=`), a
-/// face (`fill=`, `pattern=`) and the two ends of a path (`tips=`). A line of
-/// type has none of the three — its ink is `color=`, and the patch behind it is
-/// `bg=` — so the key has nowhere to land. The rest of the style keys never
+/// Three answers for three different drawings: a pen (`width`, `dash`), a
+/// face (`fill`, `pattern`) and the two ends of a path (`tips`). A line of
+/// type has none of the three — its ink is `color`, and the patch behind it is
+/// `bg` — so the key has nowhere to land. The rest of the style keys never
 /// reach this table: `opacity`, `zigzag`, `shadow`, `fading`, `fadingangle` and
 /// `shading` are taken by their own refusals before the style is read, and
 /// `arrow` is the one a line of type answers.
@@ -429,7 +428,7 @@ const WORD_WANTS: [(&str, &[&str]); 3] = [
     ("has no path", &["tips"]),
 ];
 
-/// The colours PGF's three shadings start from, before any `fill=` says
+/// The colours PGF's three shadings start from, before any `fill` says
 /// otherwise: `gray` at the light end of the axis ramp and at the middle of the
 /// radial one, `white` at the other end of both, and the ball's `blue`
 /// (`tikz.code.tex:646-650`).
@@ -441,7 +440,7 @@ pub(super) const SHADE_BLUE: Rgba = Rgba::rgb(0.0, 0.0, 1.0);
 
 /// TikZ's seven named line widths (`tikz.code.tex:1577-1583`), in points.
 ///
-/// A name here is a width, not a style, so it is written `width=thin` instead
+/// A name here is a width, not a style, so it is written `width("thin")` instead
 /// of `thin`: every option in this language says what it sets. A name that TikZ
 /// spells with a space is spelled with a hyphen here, because a space is what
 /// separates one key from the next.
@@ -474,7 +473,7 @@ pub(super) fn width_names() -> String {
 ///
 /// The patterns that begin with a dot take their "on" length from the line
 /// width — `dotted` is `on \pgflinewidth off 2pt` — so the width has to be read
-/// before this, which it is: the dash block sits below `width=`. `w` below
+/// before this, which it is: the dash block sits below `width`. `w` below
 /// stands for that width.
 ///
 /// `None` for `solid`, which is the absence of a pattern rather than a pattern
@@ -522,11 +521,11 @@ pub(super) fn dash_names() -> String {
     .join(" ")
 }
 
-/// `width=`: a number of pixels, or one of TikZ's seven names.
+/// `width`: a number of pixels, or one of TikZ's seven names.
 ///
 /// The names exist because 0.4pt and 1.2pt are the two ends of a range nobody
 /// wants to remember; here they are kept as names that resolve through `PT`, so
-/// a figure that says `width=thick` and a figure that says `width=1.68695` draw
+/// a figure that says `width("thick")` and a figure that says `width(1.68695)` draw
 /// the same line. `None` when the key says neither — the sentence has been said.
 pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
     match k.value {
@@ -583,7 +582,7 @@ const PATH_GEOMETRY_KEYS: [&str; 11] = [
 ];
 
 impl Compiler<'_> {
-    /// One key, read through `style=` chains, without a word about a bad value.
+    /// One key, read through `style` chains, without a word about a bad value.
     pub(super) fn num_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<f32> {
         self.key_in(keys, name, depth).and_then(|k| match k.value {
             Some(Value::Num(n)) => Some(n as f32),
@@ -637,7 +636,7 @@ impl Compiler<'_> {
         }
     }
 
-    /// The ink one run wears: its own `[…]{color=ink}`, or the statement's `color=`.
+    /// The ink one run wears: its own `[…]{color=ink}`, or the statement's `color`.
     pub(super) fn ink(
         &mut self,
         run: Option<&runs::Run>,
@@ -652,9 +651,9 @@ impl Compiler<'_> {
 
     /// The style of a statement that sets words: `text`, `math` and `row`.
     ///
-    /// Such a statement draws ink of its own (`color=`) and, on `text` and
-    /// `math`, a patch behind the words (`bg=`). It has no stroke for `width=`
-    /// to thicken, no border for `fill=` to cover and no path for a tip to sit
+    /// Such a statement draws ink of its own (`color`) and, on `text` and
+    /// `math`, a patch behind the words (`bg`). It has no stroke for `width`
+    /// to thicken, no border for `fill` to cover and no path for a tip to sit
     /// on, so every style key it can write is one it has no reader for. They are
     /// real keys, so `apply_style_keys` would carry them into a `Style` nothing
     /// looks at and they would vanish; this names them instead
@@ -711,13 +710,13 @@ impl Compiler<'_> {
     ///
     /// `docs/HELIXLANG.md` §2.3, 默认墨: a `line` or a `rect` with no ink key is
     /// still a line or a box, and draws in the body ink — TikZ's `\draw`, whose
-    /// verb carries the 0.4pt black. `fill=` alone stays a fill with no
+    /// verb carries the 0.4pt black. `fill` alone stays a fill with no
     /// outline, which is `\fill`.
     pub(super) fn resolve_ink(&mut self, keys: &mut Keys, kind: Ink) -> Style {
-        // The default goes in first, then the keys: `opacity=` fades whatever
+        // The default goes in first, then the keys: `opacity` fades whatever
         // colour is already there, so a default added afterwards would come out
-        // at full strength. With `wrote_ink` false there is no `stroke=` /
-        // `fill=` / `style=` / words in the list, so the two cannot collide.
+        // at full strength. With `wrote_ink` false there is no `stroke` /
+        // `fill` / `style` / words in the list, so the two cannot collide.
         let mut style = Style::default();
         if !keys.wrote_ink {
             kind.apply(&mut style);
@@ -800,11 +799,8 @@ impl Compiler<'_> {
 
     pub(super) fn report_leftovers(&mut self, keys: &Keys) {
         for k in &keys.items {
-            // Two different mistakes, two different sentences: a misspelling
-            // wants the nearest name, while a real key that this statement does
-            // not take wants to be told it is real. Without the split,
-            // `line … color=border` answered "未知的键 `color`，是不是 `color`？"
-            // -- the hint pointing at the word itself.
+            // Only suggest a spelling for unknown keys. A known modifier
+            // on the wrong drawing would suggest its own name.
             let msg = if KEY_NAMES.contains(&k.name.as_str()) {
                 format!(
                     "Key `{}` cannot be used on this statement",
@@ -830,7 +826,7 @@ impl Compiler<'_> {
     /// shapes are open strokes: `line` and `spline` (not closed), `curve`,
     /// `bend`, `parabola`, `brace` and `arc`.
     /// This is checked after the style is resolved, so an `arrow` inherited
-    /// through `style=` is caught too; `line` is this statement's own line even
+    /// through `style` is caught too; `line` is this statement's own line even
     /// when the key itself came from the style.
     pub(super) fn no_ends(&mut self, style: &Style, line: u32, subject: &str) {
         if !matches!(style.arrow, Arrow::No) {
@@ -932,12 +928,12 @@ impl Compiler<'_> {
     ///
     /// `arrow` is left out for [`Compiler::no_ends`] to answer for in its own
     /// words. The return value is for the caller: when a key written as ink
-    /// (`pattern=`) has just been named, the dot's missing colour is the same
+    /// (`pattern`) has just been named, the dot's missing colour is the same
     /// mistake twice.
     ///
-    /// `color=` is not in the list: here it is the ink of the *words* (`text`,
-    /// `math`, `row`, a shape's `text=`), and a point has none — its dot is
-    /// coloured by `fill=`. TikZ's `color=` is a different key, the current
+    /// `color` is not in the list: here it is the ink of the *words* (`text`,
+    /// `math`, `row`, a shape's `text`), and a point has none — its dot is
+    /// coloured by `fill`. TikZ's `color=` is a different key, the current
     /// colour for fill, draw and text (`pgfmanual-en-tikz-actions.tex:99-103`),
     /// and CeTZ has no such key at all: it splits into `fill` and `stroke`.
     pub(super) fn only_colour(
@@ -980,8 +976,8 @@ impl Compiler<'_> {
     /// (`src/draw/grouping.typ:392`), so `fill:` on one does not compile.
     ///
     /// Here the key is real — it is the dot's key — so the third way is open and
-    /// it is the one this compiler takes: `fill=` without `dot` is how a
-    /// dot gets lost, and `fill=none` is the honest way to say a point has no
+    /// it is the one this compiler takes: `fill` without `dot` is how a
+    /// dot gets lost, and `fill("none")` is the honest way to say a point has no
     /// ink.
     pub(super) fn no_dot_ink(&mut self, written: &[Key], left: &Keys, subject: &str) {
         for k in written {

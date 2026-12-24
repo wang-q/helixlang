@@ -6,7 +6,7 @@ use crate::compile::{Compiler, SourceOrigin};
 use crate::ir::Item;
 
 impl Compiler<'_> {
-    /// `group clip=<名字>`: the region a group is shown through.
+    /// `group() | clip("window")`: the region a group is shown through.
     ///
     /// The name is read from the same two tables coordinates read from — a named
     /// shape, or a named path — because a region is something the figure already
@@ -40,7 +40,7 @@ impl Compiler<'_> {
     /// state that lives between statements is the one thing this language does
     /// not have, so the cut is said at a boundary a statement can point at: the
     /// top of the picture, where "everything after" is the rest of the file.
-    /// Inside a group the same thought is `group clip=` — the group's body is
+    /// Inside a group the same thought is `group() | clip("window")` — the group's body is
     /// the rest of *that* scope.
     ///
     /// The folding happens in [`Compiler::close_clips`], once the statements it

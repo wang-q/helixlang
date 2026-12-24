@@ -30,7 +30,7 @@ const CUBIC_PROBE: f32 = 0.01;
 ///
 /// A head shape has two numbers, this one and [`head_len`], and since every
 /// named tip is sized by its library declaration they now belong to the one
-/// head that has no name: `arrow=end`, made by [`crate::ir::Tip::head`]. The
+/// head that has no name: `arrow("end")`, made by [`crate::ir::Tip::head`]. The
 /// `0.42` was chosen when the first renderer was written — the one looked at
 /// most often — not a number a spec dictates.
 pub const ARROW_HEAD_HALF: f32 = 0.42;
@@ -1128,7 +1128,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends> {
 }
 
 /// The sweep of an arc item, kept as written: a negative span turns the other
-/// way round, which is what `arc from=0 to=-90` asks for.
+/// way round, which is what `arc() | from(0) | to(-90)` asks for.
 fn sweep_of(from: f32, to: f32) -> f32 {
     to - from
 }
@@ -1495,7 +1495,7 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
     let ease = wavelength * 5.0 / 16.0;
     let steps = (periods * 32.0).ceil() as usize;
     let (ux, uy) = (dx / chord, dy / chord);
-    // The normal is the one on the left of travel, the same side `above=` uses.
+    // The normal is the one on the left of travel, the same side `above` uses.
     let (nx, ny) = (-uy, ux);
     // Samples along the chord: an even walk, plus a finer one inside each
     // ease. The fine ends matter because the head is aimed by the last step:

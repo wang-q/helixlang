@@ -108,7 +108,7 @@ pub enum FillRule {
     EvenOdd,
 }
 
-/// Which tile a `pattern=` paves a shape with.
+/// Which tile a `pattern` paves a shape with.
 ///
 /// TikZ declares these as a bounding box, a step and a little picture
 /// (`pgflibrarypatterns.code.tex`); the geometry is the writer's business, so
@@ -119,22 +119,22 @@ pub enum FillRule {
 ///
 /// The last two bring their own colours — the library declares them with
 /// `\pgfdeclarepatterninherentlycolored`, and the picture inside them paints a
-/// backdrop as well as its marks. `patterncolor=` has nothing to recolour on
+/// backdrop as well as its marks. `patterncolor` has nothing to recolour on
 /// those, and the compiler says so rather than quietly ignoring it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tile {
-    /// A dot at every lattice point, three points apart: `pattern=dots`.
+    /// A dot at every lattice point, three points apart: `pattern("dots")`.
     Dots,
     /// A five-pointed star on a three-millimetre square:
-    /// `pattern=fivepointed-stars`.
+    /// `pattern("fivepointed-stars")`.
     Stars,
-    /// Two rows of bricks on a four-millimetre square: `pattern=bricks`.
+    /// Two rows of bricks on a four-millimetre square: `pattern("bricks")`.
     Bricks,
     /// Two pale blue bands across a tile a hundred points wide and four high:
-    /// `pattern=horizontal-lines-light-blue`.
+    /// `pattern("horizontal-lines-light-blue")`.
     LinesLightBlue,
     /// Light steel blue with a pair of embossed dots on an eight-point square:
-    /// `pattern=crosshatch-dots-light-steel-blue`.
+    /// `pattern("crosshatch-dots-light-steel-blue")`.
     DotsLightSteelBlue,
 }
 
@@ -183,14 +183,14 @@ pub enum Paint {
         angle: f32,
     },
     /// A ramp that runs outwards from the middle of the shape's box: TikZ's
-    /// `shading=radial`. `center` sits at the middle of the box and `edge` at
+    /// `shading("radial")`. `center` sits at the middle of the box and `edge` at
     /// its edge, so a box that is not square stretches the circle into an
     /// ellipse — the same stretch PGF's own fit puts on it
     /// (`pgfcoreshade.code.tex:886-900`: the path's box lands on the middle
     /// half of the shading, so a stop at 25bp is the halfway line).
     ///
     /// No angle travels with it: a ramp with no direction has nothing for
-    /// `shadeangle=` to turn, and the compiler says so rather than dropping it.
+    /// `shadeangle` to turn, and the compiler says so rather than dropping it.
     Radial {
         /// The colour at the middle.
         center: Rgba,
@@ -203,7 +203,7 @@ pub enum Paint {
     /// of the middle (`tikz.code.tex:639-645`).
     Ball(Rgba),
     /// A tile repeated over the shape, drawn in one colour: TikZ's
-    /// `pattern=` with `pattern color=`. A form-only tile's own background is
+    /// `pattern` with `patterncolor`. A form-only tile's own background is
     /// empty, which is what lets a shape be filled with a colour and paved over
     /// in a second statement. The two tiles that bring their own colours ignore
     /// `color`, except for its alpha.
@@ -269,7 +269,7 @@ impl Paint {
         }
     }
 
-    /// The same paint, `a` times as opaque. `opacity=` is one number for the
+    /// The same paint, `a` times as opaque. `opacity` is one number for the
     /// whole shape, so both ends of a shade take it.
     pub fn fade(self, a: f32) -> Paint {
         let fade = |c: Rgba| Rgba::with_alpha(c.r, c.g, c.b, c.a * a);
@@ -318,7 +318,7 @@ pub enum Side {
 }
 
 impl Side {
-    /// The word, as TikZ spells it and as `fading=` takes it.
+    /// The word, as TikZ spells it and as `fading` takes it.
     pub fn word(self) -> &'static str {
         match self {
             Side::North => "north",

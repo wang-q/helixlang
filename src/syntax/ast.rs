@@ -1,7 +1,7 @@
 //! Statement AST and shared helpers for the figure DSL.
 //!
-//! The drawing grammar in `parse/grammar.rs` builds these types and the compiler
-//! consumes them. Shared value printing and spelling suggestions live here too.
+//! The parser lowers directives and drawing values into these types for the
+//! compiler. Shared value printing and spelling suggestions live here too.
 //! See `docs/HELIXLANG.md` §2.
 
 use crate::ir::Rgba;
@@ -214,10 +214,10 @@ pub enum Step {
     Length(f32),
 }
 
-/// Value on the right-hand side of `key=`.
+/// A modifier argument lowered from a HelixExpr value.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
-    /// A number, as it was written.
+    /// A numeric argument before geometry is narrowed to `f32`.
     ///
     /// `f64`, because a number is not only a length: `text` prints one, and a
     /// value narrowed on the way in would round a second time on the way out —
@@ -225,9 +225,9 @@ pub enum Value {
     /// prints `0.05`. Geometry narrows to `f32` where the IR needs it, once, per
     /// number, which is the only place the narrowing is visible.
     Num(f64),
-    /// A bare word: colour name, key mode, style reference.
+    /// A string interpreted as a name, mode or style reference.
     Ident(String),
-    /// A quoted string.
+    /// A string used as text.
     Str(String),
     /// The numeric components of an array-valued parameter.
     List(Vec<f32>),
@@ -235,27 +235,22 @@ pub enum Value {
     Array(crate::expr::SharedList),
     /// A coordinate.
     Coord(Coord),
-    /// `#rrggbb` or `#rrggbbaa`.
+    /// An evaluated color, e.g. `"#rrggbb"` or `"#rrggbbaa"`.
     Color(Rgba),
     /// The two color stops of a gradient.
     Range(Box<Value>, Box<Value>),
     /// The two components of a positional label or pin.
     Beside(Box<Value>, Box<Value>),
-    /// A group of keys as a value, `{stroke=blue width=thick}`.
-    ///
-    /// One key takes a whole option list of its own — a `pin=`'s edge is a
-    /// line, and a line's look is a statement's keys — so the group is read
-    /// where a value is read, and the key that takes it reads it like a
-    /// statement's keys.
+    /// Nested options, e.g. `pinedge(options() | stroke("warm") | width(2))`.
     Keys(Vec<Key>),
 }
 
-/// A `key=value` pair, or a bare flag such as `close`.
+/// One modifier, e.g. `width(2)` or `close()`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Key {
-    /// Key name.
+    /// Internal key name, e.g. `"join"` for the `line_join` modifier.
     pub name: String,
-    /// Key value; `None` for a bare flag.
+    /// Modifier argument, or `None` for a flag.
     pub value: Option<Value>,
     /// 1-based line of the key.
     pub line: u32,
@@ -321,21 +316,21 @@ pub enum Leg {
 /// Statement kinds the parser produces.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Stmt {
-    /// `line [0,0] hv [10,12] sine [20,18];`
+    /// `draw line([0,0],hv([10,12]),sine([20,18]));`
     Line {
         /// Vertices.
         pts: Vec<Coord>,
         /// How each vertex is reached from the one before it; one shorter than
         /// `pts`, and empty for a single point.
         steps: Vec<Leg>,
-        /// `close` flag.
+        /// `close()` flag.
         closed: bool,
         /// Remaining options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `curve p0 c1 c2 p3 [c1 c2 p3 …] keys;`
+    /// `draw curve(@p0,@c1,@c2,@p3);`
     Curve {
         /// The start, then three points per cubic: two controls and an end.
         pts: Vec<Coord>,
@@ -344,19 +339,19 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `spline p… keys;` — one cubic between each pair of points, the points
+    /// `draw spline(@points);` — one cubic between each pair of points, the points
     /// themselves the curve runs through.
     Spline {
         /// The points it passes through, at least two.
         pts: Vec<Coord>,
-        /// `close` flag: the last point joins the first by one more cubic.
+        /// `close()` flag: the last point joins the first by one more cubic.
         closed: bool,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `bend a b angle=n keys;`
+    /// `draw bend("a","b") | angle(30);`
     Bend {
         /// Endpoints.
         from: Coord,
@@ -381,7 +376,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `parabola [0,0] [10,0] apex=[5,3];`
+    /// `draw parabola([0,0],[10,0]) | apex([5,3]);`
     ///
     /// TikZ's `parabola`: a shifted and scaled `y = x²`. The bend — the point
     /// where the curve turns and its tangent is horizontal — sits at the start
@@ -405,7 +400,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `row p { "…"; math "…"; … };`
+    /// `draw row(@p,["A",formula("x")]);`
     Row {
         /// Where the row's baseline starts, at its left end.
         at: Coord,
@@ -416,7 +411,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `brace a b amp=n keys;`
+    /// `draw brace("a","b") | amp(8);`
     Brace {
         /// Endpoints.
         from: Coord,
@@ -433,8 +428,8 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `arc center=… r=… from=… to=… keys;`, or the same without `center=`,
-    /// where the arc begins at the far end of the stroke before it.
+    /// `draw arc(@p) | r(10) | from(0) | to(60);`. With `arc()` the arc
+    /// starts at the end of the previous stroke.
     Arc {
         /// Centre, or `None` to take it from where the last stroke stopped.
         center: Option<Coord>,
@@ -449,7 +444,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `wedge center=… inner=… outer=… from=… to=… keys;`
+    /// `draw wedge(@p) | inner(5) | outer(10) | from(0) | to(60);`
     Wedge {
         /// Centre of both arcs.
         center: Coord,
@@ -466,39 +461,40 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `rect [0,0] [10,5];`, `rect "p" size=[10,5];` or `rect fit "a" "b";`
+    /// `draw rect([0,0],[10,5]);`, `draw rect("p") | size([10,5]);`
+    /// or `draw rect(["a","b"]) | fit();`
     ///
     /// Which of the three a statement is, is decided where the keys are read:
-    /// `size=` may arrive through a `style=`, and a statement cannot be parsed
+    /// `size` may arrive through a `style`, and a statement cannot be parsed
     /// against a style it has not looked up yet (`docs/DESIGN.md`).
     Rect {
         /// Two corners, the one point a sized box hangs by, or the things a
         /// fitted box wraps.
         pts: Vec<Coord>,
-        /// `fit`: the coordinates name things to wrap, not corners.
+        /// `fit()`: the coordinates name things to wrap, not corners.
         fit: bool,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `ellipse "center" size=[40,20];`
+    /// `draw ellipse("center") | size([40,20]);`
     ///
-    /// One centre, and the box it is inscribed in: `size=` plus `anchor=`, the
-    /// words inside (`text=` / `math=`) to grow around, or a list of things to
+    /// One centre, and the box it is inscribed in: `size` plus `anchor`, the
+    /// words inside (`text` / `math`) to grow around, or a list of things to
     /// wrap. Two opposite corners are a `rect`'s way of saying it; an ellipse
     /// has no corners, so it asks for the box instead.
     Ellipse {
         /// The centre, or the things a fitted ellipse wraps.
         pts: Vec<Coord>,
-        /// `fit`: the coordinates name things to wrap, not a centre.
+        /// `fit()`: the coordinates name things to wrap, not a centre.
         fit: bool,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// Linear axes and sampled series in a local rectangle.
+    /// `draw chart(@a,@b) | line(options() | x(@xs) | y(@ys));`
     Chart {
         /// First corner.
         a: Coord,
@@ -509,7 +505,7 @@ pub enum Stmt {
         /// Source line.
         line: u32,
     },
-    /// `grid a b step=… keys;`
+    /// `draw grid(@a,@b,10);`
     ///
     /// Two corners and a step: every line of the lattice they span, phased on
     /// the lower corner. One statement instead of twelve, while the twelve stay
@@ -526,18 +522,19 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `circle "a" r=10;`, `circle "a" through=b;` or `circle fit "a" "b";`
+    /// `draw circle("a",10);`, `draw circle("a") | through("b");`
+    /// or `draw circle(["a","b"]) | fit();`
     Circle {
         /// The centre, or the things a fitted circle wraps.
         pts: Vec<Coord>,
-        /// Radius; absent when `fit` or `through=` computes one.
+        /// Radius; absent when `fit` or `through` computes one.
         r: Option<f32>,
-        /// `through=`: the radius is the distance to this name — TikZ's
+        /// `through`: the radius is the distance to this name — TikZ's
         /// `circle through=(B)`, the `through` library. A length cannot be
         /// written as a number here because it is not one yet: the two points
         /// are named, and the distance between them is the circle.
         through: Option<String>,
-        /// `fit`: the coordinates name things to wrap, and the radius comes
+        /// `fit()`: the coordinates name things to wrap, and the radius comes
         /// from their bounding box.
         fit: bool,
         /// Options.
@@ -545,7 +542,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `text at "…" keys;`
+    /// `draw text(@p,"A");`
     Text {
         /// Baseline point.
         at: Coord,
@@ -556,7 +553,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `math at "…" keys;`
+    /// `draw math(@p,"x");`
     Math {
         /// Baseline point.
         at: Coord,
@@ -567,7 +564,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `point at name=… [dot] keys;`
+    /// `draw point(@p,"a") | dot();`
     Point {
         /// Location.
         at: Coord,
@@ -580,9 +577,9 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `meet "D" "E" take=above name=C;`
+    /// `draw meet("D","E") | take_side("above") | name("C");`
     ///
-    /// Intersect two named objects. The `take` selector uses the four
+    /// Intersect two named objects. The `take_side` selector uses the four
     /// directions of `beside` to distinguish multiple intersections.
     Meet {
         /// The first named object.
@@ -596,7 +593,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `tree at "newick" keys;`
+    /// `draw tree(@p,"(A,B);") | depth(40);`
     Tree {
         /// Where the root sits, vertically at the middle of the tips.
         at: Coord,
@@ -607,7 +604,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `group [style=… at=… rotate=… scale=… clip=… name=…] { … }`
+    /// `draw group() | at([10,20]) | rotate(30) { draw @shape; }`
     Group {
         /// Options.
         keys: Vec<Key>,
@@ -616,7 +613,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `style name = keys;`
+    /// `style edge = options() | width(2);`
     Style {
         /// Style name.
         name: String,
@@ -625,7 +622,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `layer n;`
+    /// `layer 1;`
     ///
     /// Switches the layer every following statement is drawn in. Naming a stack
     /// of marks is not the same as naming a depth: the file says *what belongs
@@ -648,7 +645,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `bbox [0,0] [120,80];`
+    /// `bbox [[0,0],[120,80]];`
     ///
     /// The picture's frame, written down instead of measured: TikZ's
     /// `\useasboundingbox`. Nothing is drawn and nothing after it is counted,
@@ -661,7 +658,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `trim left=0;` / `trim left=0 right=120;`
+    /// `trim options() | left(0);` / `trim options() | left(0) | right(120);`
     ///
     /// Where the frame stops on the page: TikZ's `trim left` and `trim right`,
     /// which cut the picture down to a column whichever side is written.
@@ -678,14 +675,14 @@ pub enum Stmt {
     /// The rest of the picture is shown only inside the face `hole` stands for:
     /// TikZ's `\clip`, which is a path in the state and cuts every later
     /// statement of the scope. The name is a shape or a path the figure already
-    /// has, the same two tables `group clip=` reads.
+    /// has, the same two tables `group() | clip("window")` reads.
     Clip {
         /// The shape or path that is the window.
         name: String,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// SVG path data, resolved in the local SVG coordinate system.
+    /// `draw svg("M0 0 L40 30");` in the local SVG coordinate system.
     SvgPath {
         /// Absolute segments before the vertical flip and group transform.
         subpaths: Vec<crate::ir::Subpath>,
@@ -694,7 +691,7 @@ pub enum Stmt {
         /// Source line.
         line: u32,
     },
-    /// Boolean combination of two named regions.
+    /// `draw boolean("union","a","b");` combines two named regions.
     Boolean {
         /// Set operation.
         op: String,
@@ -707,7 +704,7 @@ pub enum Stmt {
         /// Source line.
         line: u32,
     },
-    /// `paths 键… { 形状; 形状; … }` — one path built out of several.
+    /// `draw paths() { draw @a; draw @b; }` — one path built out of several.
     ///
     /// TikZ's one `\draw` with a move-to in the middle. The pieces are shapes
     /// without keys of their own: the style on the braces covers the whole
@@ -724,7 +721,7 @@ pub enum Stmt {
 
 impl Stmt {
     /// The line the statement starts on. Carried by the statement itself, not
-    /// read off its keys: a statement may have no keys at all (`text "p" "x";`)
+    /// read off its keys: a statement may have no keys at all (`draw text("p","x");`)
     /// and a coordinate can still be wrong on it.
     pub fn line(&self) -> u32 {
         match self {
@@ -890,7 +887,7 @@ pub(crate) fn printed_label(
             Some((whole, tail)) => (whole.to_owned(), format!(".{tail}")),
             None => (text.clone(), String::new()),
         };
-        // The zeros go inside the sign: `-1` at `pad=3` is `-001`, not `00-1`.
+        // The zeros go inside the sign: `-1` at `pad(3)` is `-001`, not `00-1`.
         let (sign, body) = match whole.strip_prefix(['-', '+']) {
             Some(body) => (&whole[..1], body),
             None => ("", whole.as_str()),

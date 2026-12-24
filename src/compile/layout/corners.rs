@@ -21,9 +21,9 @@ impl Compiler<'_> {
     /// The two corners a `rect` occupies, in its own space.
     ///
     /// Three ways to know a box, one answer (`docs/DESIGN.md`): two corners
-    /// as written, one point plus `size=` and the anchor the box hangs by, or a
+    /// as written, one point plus `size` and the anchor the box hangs by, or a
     /// list of things to wrap. Which one was meant cannot be decided while
-    /// parsing, because `size=` may arrive through a `style=`.
+    /// parsing, because `size` may arrive through a `style`.
     pub(in crate::compile) fn rect_corners(
         &mut self,
         pts: &[Coord],
@@ -147,7 +147,7 @@ impl Compiler<'_> {
                         );
                         return None;
                     }
-                    // `min=` is TikZ's `minimum size`: the box never comes out
+                    // `minimum` is TikZ's `minimum size`: the box never comes out
                     // smaller than this, which is how a Petri place stays a
                     // readable circle when its label is three characters long.
                     let (tw, th) = (tw.max(k.floor_w()), th.max(k.floor_h()));
@@ -181,10 +181,10 @@ impl Compiler<'_> {
     /// - **Words grow the ellipse by `√2`, not by half an edge.** PGF multiplies
     ///   each half-axis by `1.4142136`, so the four corners of the words' frame
     ///   lie on the curve; an ellipse built like a `rect` cuts them off. A
-    ///   written `size=` is exact, and then the question is whether those corners
+    ///   written `size` is exact, and then the question is whether those corners
     ///   are inside the curve — not whether they are inside the box.
     /// - **A hang word names a point on the border, not a corner of the box.**
-    ///   `anchor=north_east` puts the curve's north-east point on the coordinate,
+    ///   `anchor("north_east")` puts the curve's north-east point on the coordinate,
     ///   the same point `anchor("e","north_east")` reads back (`Shape::anchor`), so the two
     ///   readers of that word still agree.
     pub(in crate::compile) fn oval_corners(
@@ -247,11 +247,11 @@ impl Compiler<'_> {
     /// `rect`, with two differences.
     ///
     /// - **Words grow the box by the polygon's own rule** ([`poly_grow`]). A
-    ///   written `size=` is exact, and then the question is whether the words
+    ///   written `size` is exact, and then the question is whether the words
     ///   are inside the polygon, not whether they are inside the box around it.
     /// - **A compass word hangs the box by the border, not by the corner.** The
     ///   corner of the box is outside a diamond and a triangle, so
-    ///   `anchor=east` puts where the horizontal ray leaves the slant on the
+    ///   `anchor("east")` puts where the horizontal ray leaves the slant on the
     ///   coordinate. The baseline and midline words hang by the line they name,
     ///   which is inside the shape and unchanged.
     pub(in crate::compile) fn poly_corners(
@@ -300,8 +300,8 @@ impl Compiler<'_> {
             if rx > 0.0 && ry > 0.0 {
                 // A hair inside, so a box the author sized to touch still fits.
                 // The check is against the border as the box built it, before
-                // `borderrotate=` turned it: a turn is a choice about the
-                // picture, and what `size=` promises is the box.
+                // `borderrotate` turned it: a turn is a choice about the
+                // picture, and what `size` promises is the box.
                 let (flat, m) = poly(kind, half, 0.0);
                 let f = 1.0 - 1e-4;
                 let inside = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]

@@ -297,7 +297,7 @@ pub fn figure_of_with(items: Vec<Item>, font: &Font) -> Figure {
     }
 }
 
-/// The border a word of `shape=` names, or `None` for a word that names none.
+/// The border a word of `shape` names, or `None` for a word that names none.
 fn kind_word(word: &str) -> Option<ShapeKind> {
     Some(match word {
         "box" => ShapeKind::Box,
@@ -344,7 +344,7 @@ fn shape_word(kind: ShapeKind) -> &'static str {
 /// the bottom, which hangs wider, has room to spare. PGF's
 /// `trapezium stretches` keys exist because a *minimum width* on that shape
 /// widens the top and the bottom together; here a floor is the author's
-/// business (`minw=`), and the shape simply takes what is written.
+/// business (`minw`), and the shape simply takes what is written.
 fn poly_grow(kind: ShapeKind, w: f32, h: f32) -> (f32, f32) {
     match kind {
         ShapeKind::Diamond => (w + h, w + h),
@@ -398,7 +398,7 @@ struct Compiler<'a> {
     layer: u32,
     layer_start: usize,
     splits: Vec<usize>,
-    /// How deep in `group { … }` the compiler is; `layer` is only legal at 1.
+    /// How deep in `draw group() { … }` the compiler is; `layer` is only legal at 1.
     depth: u32,
     /// Every word a name was given to, with the line and the statement that
     /// claimed it. One table for points and shapes: a name is one thing.
@@ -419,7 +419,7 @@ struct Compiler<'a> {
     /// Prefix length and ink bounds already measured by `place_of`. Only a
     /// lookup of the reserved name needs this cache.
     ink_cache: Cell<(usize, Option<Bounds>)>,
-    /// Where `trim left=` / `trim right=` cut that frame.
+    /// Where `left` / `right` cut that frame.
     trim: Trim,
     /// Open top-level and group clips: their starting item index and region.
     /// Group clips close when their body ends; top-level clips close after the
@@ -444,7 +444,7 @@ struct Carry {
 /// Where a `trim` statement cuts the frame, and where it was written.
 ///
 /// One side at a time, later statements over earlier ones: the two sides are
-/// independent, and a file that says `trim left=0;` after `trim left=40;` means
+/// independent, and a file that says `trim options() | left(0);` after `trim options() | left(40);` means
 /// the zero. `line` is carried so a cut that leaves nothing can point at the
 /// statement that made it.
 #[derive(Clone, Copy, Debug, Default)]
@@ -497,7 +497,7 @@ fn path_binding(stmt: &Stmt) -> Option<(&str, &[Key])> {
     keyed_name(keys).map(|name| (name, keys.as_slice()))
 }
 
-/// The `name=` a key list carries, if it carries one spelled as a word.
+/// The object name in a modifier list, if present.
 fn keyed_name(keys: &[Key]) -> Option<&str> {
     keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
         ("name", Some(Value::Ident(s))) => Some(s.as_str()),

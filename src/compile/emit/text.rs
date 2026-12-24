@@ -38,9 +38,9 @@ impl Compiler<'_> {
         let upsidedown = keys.flag("upsidedown", &mut self.diags);
         let above = keys.num("above", &mut self.diags);
         let below = keys.num("below", &mut self.diags);
-        // `bg=` is TikZ's `node[fill=white]`: the patch a label wears so
+        // `bg` is TikZ's `node[fill=white]`: the patch a label wears so
         // that it can cross a grid line instead of the line running
-        // through it. `inset=` is the gap between ink and patch edge,
+        // through it. `inset` is the gap between ink and patch edge,
         // TikZ's `inner sep`; it is a length, so `scale` moves it.
         let bg = keys.color("bg", &mut self.diags).flatten();
         let inset = if bg.is_some() {

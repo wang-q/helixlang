@@ -185,8 +185,8 @@ impl Compiler<'_> {
         xf: Xf,
         font: &Font,
     ) {
-        // A place may depend on a style: `size=` and `pad=` can arrive through
-        // `style=`, and a `line`'s `corner=` decides where `on_path("name",t)` lands. So
+        // A place may depend on a style: `size` and `pad` can arrive through
+        // `style`, and a `line`'s `corner` decides where `on_path("name",t)` lands. So
         // this pass walks the same scopes the writer will, or a named box would
         // be measured with a size the figure never draws.
         self.styles.push(BTreeMap::new());
@@ -233,7 +233,7 @@ impl Compiler<'_> {
                         continue;
                     };
                     let k = self.box_keys(keys, font);
-                    // `shape=` is read here as well as in the writer: a border
+                    // `shape` is read here as well as in the writer: a border
                     // that is not the box changes the size a name answers with,
                     // so a name read before the writer runs has to know which.
                     let kind = self
@@ -254,7 +254,7 @@ impl Compiler<'_> {
                     // them in local space is what makes a turned group turn the
                     // anchors with the shape.
                     let center = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
-                    // The shape's own `rotate=` turns the box where it stands,
+                    // The shape's own `rotate` turns the box where it stands,
                     // about the point it was placed at (two loose corners and
                     // `fit` have none: they turn about their middle).
                     let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
@@ -366,7 +366,7 @@ impl Compiler<'_> {
         self.styles.pop();
     }
 
-    /// Every stroke that carries `name=`: a name is a start, a direction and a
+    /// Every stroke that carries `name`: a name is a start, a direction and a
     /// length to walk, which a closed stroke has as much as an open one — the
     /// walk simply comes back to where it began.
     ///
@@ -390,7 +390,7 @@ impl Compiler<'_> {
                 continue;
             }
             if let Stmt::Group { keys, body, .. } = stmt {
-                // `emit` expands `style=` before reading `clip=`. Keep the
+                // `emit` expands `style` before reading `clip`. Keep the
                 // path walk in the same scope when a group gets its clip key
                 // from a style.
                 let clipped = self.key_in(keys, "clip", 0).is_some()

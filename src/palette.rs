@@ -48,7 +48,7 @@ pub fn get(name: &str) -> Option<Rgba> {
 
 /// The body ink, for the places that need a colour rather than a name.
 ///
-/// `color=` defaults to it on `text` / `math`, and so does the ink a statement
+/// `color` defaults to it on `text` / `math`, and so does the ink a statement
 /// gets when it writes none of its own (`docs/HELIXLANG.md` §2.3, 默认墨). One
 /// definition, so a change of theme moves both.
 pub fn text() -> Rgba {

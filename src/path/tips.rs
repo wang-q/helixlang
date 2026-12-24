@@ -6,7 +6,7 @@
 //! in it, and the alternative (a flat key per parameter) is thirteen keys that
 //! nothing but an arrow tip would ever use.
 //!
-//! The drawing language passes a quoted string such as `arrow="-Stealth"`.
+//! The drawing language passes a quoted string such as `arrow("-Stealth")`.
 //! This module interprets the punctuation inside it. Outside the string,
 //! brackets delimit arrays and comparison operators belong to HelixExpr.
 
@@ -97,7 +97,7 @@ struct Opts {
     mode: Option<TipMode>,
 }
 
-/// Reads `arrow=`'s quoted value.
+/// Reads `arrow`'s quoted value.
 ///
 /// Returns the ends the spec asks for together with the tips themselves: an
 /// empty side means "no head there", which is what `-Stealth` says.

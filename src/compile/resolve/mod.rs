@@ -23,7 +23,7 @@ impl Compiler<'_> {
     /// emit pass reports what is actually wrong.
     pub(in crate::compile) fn group_xf(&self, keys: &[Key], xf: Xf) -> Xf {
         let mut sink = Vec::new();
-        // The writer expands a group's `style=` before taking these keys. The
+        // The writer expands a group's `style` before taking these keys. The
         // prepasses must place forward names in that same frame.
         let mut expanded = Vec::new();
         for name in [
@@ -88,7 +88,7 @@ impl Compiler<'_> {
         self.names.get(name).copied()
     }
 
-    /// `group name=panel`: the box the group's ink covers, as one more entry in
+    /// `group() | name("panel")`: the box the group's ink covers, as one more entry in
     /// the shape table.
     ///
     /// Measured once the body is written, from the items it left behind, and the
@@ -122,7 +122,7 @@ impl Compiler<'_> {
     /// Registers a shape's name when the collect pass could not.
     ///
     /// A box using `"ink"` is measurable only during emission. As for
-    /// `group name=`, its name is available after its statement. Preserve
+    /// `group() | name("panel")`, its name is available after its statement. Preserve
     /// any earlier registration made by `collect_pass`.
     pub(in crate::compile) fn name_late(&mut self, name: Option<&str>, shape: Shape) {
         let Some(name) = name else {

@@ -58,7 +58,7 @@ impl Keys {
     ///
     /// `label`, `labelmath`, `pin` and `pinmath` say four things about one
     /// statement and TikZ adds them in the order given (`\node[...]` with three
-    /// `pin=` options draws three pins in that order), so they cannot be taken
+    /// `pin` options draws three pins in that order), so they cannot be taken
     /// one name at a time: taking all `label`s first and all `pin`s after would
     /// reorder the picture.
     pub(in crate::compile) fn marks(&mut self, names: &[&str]) -> Vec<Key> {
@@ -167,7 +167,7 @@ impl Keys {
             }
         }
     }
-    /// `size=`: a width and a height, or one number for both.
+    /// `size`: a width and a height, or one number for both.
     pub(in crate::compile) fn pair(
         &mut self,
         name: &str,
@@ -221,7 +221,7 @@ impl Keys {
             None => default,
         }
     }
-    /// `face=` on the words inside a shape: which of the three faces sets them.
+    /// `face` on the words inside a shape: which of the three faces sets them.
     ///
     /// TikZ says this in a style — `font=\itshape` for a box that quotes a book,
     /// `font=\ttfamily` for one that quotes a machine. A shape here has no font
@@ -231,17 +231,15 @@ impl Keys {
         self.face_named("face", diags).unwrap_or(Face::Ui)
     }
 
-    /// The old bare `mono` flag belongs to `text`; other readers accept only
-    /// the explicit `face=` key.
+    /// Standalone `text` accepts `mono()` as shorthand for `face("mono")`.
     pub(in crate::compile) fn text_face(&mut self, diags: &mut Vec<Diag>) -> Face {
         match self.face_named("face", diags) {
             Some(face) => face,
-            // `mono` remains the older spelling on a standalone text line.
             None if self.flag("mono", diags) => Face::Mono,
             None => Face::Ui,
         }
     }
-    /// `face=` (or `lowerface=`) when it is written, `None` when it is not — the
+    /// `face` (or `lowerface`) when it is written, `None` when it is not — the
     /// lower half of a split node keeps the upper half's face unless it says.
     pub(in crate::compile) fn face_named(
         &mut self,
@@ -273,13 +271,13 @@ impl Keys {
             }
         }
     }
-    /// `cut=` on a shape's words: which of the four faces of the family sets
+    /// `cut` on a shape's words: which of the four faces of the family sets
     /// them. One reader for the shape's own text and for the labels hung on it,
-    /// so `cut=italic` reaches both or neither.
+    /// so `cut("italic")` reaches both or neither.
     pub(in crate::compile) fn cut(&mut self, diags: &mut Vec<Diag>) -> Cut {
         self.cut_named("cut", diags).unwrap_or(Cut::Plain)
     }
-    /// `cut=` (or `lowercut=`) when it is written: the lower half of a split
+    /// `cut` (or `lowercut`) when it is written: the lower half of a split
     /// node keeps the upper half's cut unless it says otherwise.
     pub(in crate::compile) fn cut_named(
         &mut self,
@@ -305,7 +303,7 @@ impl Keys {
             }
         }
     }
-    /// `mode=` for `tree`: which axis carries the information.
+    /// `mode` for `tree`: which axis carries the information.
     pub(in crate::compile) fn mode(
         &mut self,
         diags: &mut Vec<Diag>,

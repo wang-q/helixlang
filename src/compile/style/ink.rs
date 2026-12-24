@@ -15,12 +15,12 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     {
         style.stroke = c;
     }
-    // `fill=` and `pattern=` answer one question — what covers this shape — so
+    // `fill` and `pattern` answer one question — what covers this shape — so
     // they are read together and the first one written wins, the way every key
     // here treats a repeat; a style's keys are spliced in after the statement's
     // own, so a statement's paint overrides the style's.
     let mut paint = keys.marks(&["fill", "pattern"]).into_iter();
-    // `fill=none` written out loud, so that a `shading=` in the same sentence
+    // `fill("none")` written out loud, so that a `shading` in the same sentence
     // is refused instead of quietly filling a face that was just taken away.
     let mut bare = false;
     if let Some(k) = paint.next() {
@@ -41,7 +41,7 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     }
     if let Some(k) = keys.take("patterncolor") {
         // TikZ stores the colour and hands it to the pattern when the options
-        // run, so it does not matter which side of `pattern=` it is written on;
+        // run, so it does not matter which side of `pattern` it is written on;
         // here both orders land in the same place for the same reason.
         match color_of(&k, diags) {
             Some(Some(c)) => match &mut style.fill {
@@ -142,7 +142,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     // A width is a number of pixels or one of TikZ's seven names. The names
     // exist because 0.4pt and 1.2pt are the two ends of a range nobody wants to
     // remember; here they are kept as names that resolve through `PT`, so a
-    // figure that says `width=thick` and a figure that says `width=1.68695`
+    // figure that says `width("thick")` and a figure that says `width(1.68695)`
     // draw the same line.
     if let Some(k) = keys.take("width")
         && let Some(w) = width_of(&k, diags)
@@ -169,7 +169,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(k) = core_key.filter(|_| !both) {
         // TikZ's `double distance` is the thickness of the second pass, not the
         // gap between the two lines, so it is a width and it only means
-        // anything under a doubled stroke. Saying it without `double=` would
+        // anything under a doubled stroke. Saying it without `double` would
         // otherwise change nothing at all.
         match k.value {
             Some(Value::Num(n)) if n >= 0.0 => {
@@ -224,7 +224,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     // thirteen names. `solid` is a name for having no pattern at all, which is
     // why it comes back as the inner `None`. The named patterns that begin with
     // a dot measure their dots by the line width, so this has to be read after
-    // `width=` — the same order the `centers=` block depends on, and for the
+    // `width` — the same order the `centers` block depends on, and for the
     // same reason: one key is written in terms of another.
     if let Some(k) = keys.take("dash") {
         let (line, col) = (k.line, k.col);
@@ -460,7 +460,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if keys.flag("zigzag", diags) {
         style.zigzag = true;
     }
-    // `shadow` is TikZ's `circular drop shadow`, and `shadowscale=` the one key
+    // `shadow` is TikZ's `circular drop shadow`, and `shadowscale` the one key
     // of it worth writing: the copy is otherwise the style's own numbers
     // (`libraries/tikzlibraryshadows.code.tex:69-81`). Both are read together so
     // that either order is the same statement, the way `pattern` and
@@ -502,8 +502,8 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             msg: "`shadowscale` requires `shadow`: it only says how much larger the shadow is than the original".to_string(),
         });
     }
-    // `fading=` is TikZ's `path fading`: the four straight names of the fadings
-    // library, the four circular ones, or `none`; `fadingangle=` is its `fading
+    // `fading` is TikZ's `path fading`: the four straight names of the fadings
+    // library, the four circular ones, or `none`; `fadingangle` is its `fading
     // angle`. Both are read here and both are refused where they would change
     // nothing: a ramp needs a shape to be fitted over, and an angle needs a
     // straight ramp to turn.

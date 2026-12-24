@@ -627,9 +627,8 @@ fn write_ink(
             rotate,
             text_length,
         } => {
-            // 零号字就是不画：一句放不下的名字，图里把字号乘成 0（`net` 的条标签，
-            // 宽要问字体才量得出来）。写一条看不见的元素没有意义——`size=0`
-            // 因此是"这一句没有"，不是"这一句零号"。
+            // A label that fails a width check can use `size(0)` to hide
+            // itself. Omit the invisible element entirely.
             if *size <= 0.0 {
                 return Ok(());
             }
@@ -897,7 +896,7 @@ fn tip_at(out: &mut String, tip: &Tip, seat: tips::Seat, style: &Style) {
     let d = d.trim_start();
     // A tip's own ink is the stroke's colour. With the stroke taken away it is
     // still ink, so it falls back to the colour a stroke gets by default
-    // (`docs/HELIXLANG.md` §2.3): `stroke=none` takes the line away, not the
+    // (`docs/HELIXLANG.md` §2.3): `stroke("none")` takes the line away, not the
     // pen the picture is drawn with. TikZ reads it the same way — `\path` sets
     // a stroke colour whether or not it draws with it.
     let ink = Some(tip.ink.or(style.stroke).unwrap_or_else(palette::text));

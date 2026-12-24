@@ -197,8 +197,8 @@ pub enum Item {
         /// Stroke and fill, used only when `dot` is set.
         style: Style,
     },
-    /// Items shown only inside a region: a `group clip=<名字>` or a top-level
-    /// `clip (名字);`.
+    /// Items shown only inside a region: a `group() | clip("window")` or a top-level
+    /// `clip "window";`.
     ///
     /// Both are the same thing at two boundaries: a group's body is the rest of
     /// that scope, and at the top of a picture the rest of the file is what the

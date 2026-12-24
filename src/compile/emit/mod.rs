@@ -142,7 +142,7 @@ impl<'a> Compiler<'a> {
     fn emit_shape(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
         // A `line` or a `curve` reads the end the statement before it left, so
         // its pair is not cleared until after its points are read — and an `arc`
-        // written without `center=` reads it too, since that is where it starts.
+        // written without `center` reads it too, since that is where it starts.
         // Everything else either hands on its own end or cuts the chain; a
         // statement that draws nothing leaves the pair alone.
         let reads_it = matches!(stmt, Stmt::Line { .. } | Stmt::Curve { .. })

@@ -7,7 +7,7 @@ use crate::font::Font;
 use crate::ir::{Bounds, P};
 
 impl Compiler<'_> {
-    /// `bbox [0,0] [120,80];`: the frame the author wrote down.
+    /// `bbox [[0,0],[120,80]];`: the frame the author wrote down.
     ///
     /// PGF stops counting *after* the path that says so: the flag is cleared at
     /// the end of `\pgfusepath` (`basiclayer/pgfcorepathusage.code.tex:78`) and
@@ -55,7 +55,7 @@ impl Compiler<'_> {
         self.frame = Some(frame);
     }
 
-    /// `trim left=0 right=120;`: where the frame stops, side by side.
+    /// `trim options() | left(0) | right(120);`: where the frame stops, side by side.
     ///
     /// The two sides are independent, and a later statement overrides an
     /// earlier one on the side it writes. Nothing is drawn and no item changes:

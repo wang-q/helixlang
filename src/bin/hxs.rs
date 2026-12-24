@@ -102,19 +102,19 @@ struct Cli {
     #[arg(long, value_name = "PATH")]
     font: Option<PathBuf>,
 
-    /// Measure and embed `cut=bold` runs in this face.
+    /// Measure and embed `cut("bold")` runs in this face.
     ///
     /// A family that publishes each weight as its own file — most CJK families
-    /// do — names the weight here: the face `cut=bold` is measured and drawn
+    /// do — names the weight here: the face `cut("bold")` is measured and drawn
     /// in. Without it the crate's built-in bold face answers, which covers
     /// ASCII but not Chinese.
     #[arg(long, value_name = "PATH")]
     bold_font: Option<PathBuf>,
 
-    /// Measure and embed `cut=italic` runs in this face.
+    /// Measure and embed `cut("italic")` runs in this face.
     ///
     /// The same for leaning text: a CJK family usually sets emphasis in another
-    /// typeface, so this is that file. `cut=bold-italic` leans in it too, since
+    /// typeface, so this is that file. `cut("bold-italic")` leans in it too, since
     /// a leaning face cannot be made bolder without a third file.
     #[arg(long, value_name = "PATH")]
     italic_font: Option<PathBuf>,

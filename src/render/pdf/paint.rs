@@ -379,7 +379,7 @@ impl Ctx<'_> {
         self.mask_form(box_, shading, matrix)
     }
 
-    /// The grey ramp a `fading=` mask uses, fitted to the item's ink box.
+    /// The grey ramp a `fading` mask uses, fitted to the item's ink box.
     ///
     /// `svg::masked` is the reference: the straight ramp is opaque at the side
     /// away from `side` and gone at `side`, turned by `angle`; the circular
@@ -497,7 +497,7 @@ pub(super) fn gradient_alpha(paint: &Paint) -> (f32, f32) {
 }
 
 /// Whether the fill needs a soft mask of its own. An item that also has
-/// `fading=` wears that as a second mask, which is why its ink goes into a group.
+/// `fading` wears that as a second mask, which is why its ink goes into a group.
 pub(super) fn has_own_alpha(style: &Style) -> bool {
     match &style.fill {
         Some(Paint::Fade(_)) => true,
@@ -509,7 +509,7 @@ pub(super) fn has_own_alpha(style: &Style) -> bool {
     }
 }
 
-/// The box a `fading=` mask is fitted to: the ink box with half its larger side
+/// The box a `fading` mask is fitted to: the ink box with half its larger side
 /// added all round, so a stroke's half-width and a tip's barbs have mask left.
 /// The group that wears the mask is clipped to the same box.
 pub(super) fn fading_box(bounds: ItemBounds) -> Rect {

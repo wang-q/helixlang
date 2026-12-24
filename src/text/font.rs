@@ -52,7 +52,7 @@ const BUILTIN: &[u8] = include_bytes!("../../assets/fonts/NotoSansSC-ascii.ttf")
 /// pixels at size 16 — which is enough that a guessed width would put the next
 /// colour in the wrong place.
 ///
-/// Noto Sans SC has no leaning cut of its own; the one a `cut=italic` run falls
+/// Noto Sans SC has no leaning cut of its own; the one a `cut("italic")` run falls
 /// back to is [`BUILTIN_ITALIC`].
 const BUILTIN_BOLD: &[u8] =
     include_bytes!("../../assets/fonts/NotoSansSC-ascii-bold.ttf");
@@ -73,11 +73,11 @@ const BUILTIN_BOLD: &[u8] =
 const BUILTIN_ITALIC: &[u8] =
     include_bytes!("../../assets/fonts/Arimo-ascii-italic.ttf");
 
-/// That face at weight 700, the last resort for `cut=bold-italic`.
+/// That face at weight 700, the last resort for `cut("bold-italic")`.
 const BUILTIN_BOLD_ITALIC: &[u8] =
     include_bytes!("../../assets/fonts/Arimo-ascii-bold-italic.ttf");
 
-/// The serif face, cut the same way: `face=serif` is measured in this one.
+/// The serif face, cut the same way: `face("serif")` is measured in this one.
 ///
 /// Noto Serif SC is the same family's other end — a book face beside a screen
 /// face — so a figure that names a serif gets the companion of the face it
@@ -87,7 +87,7 @@ const BUILTIN_BOLD_ITALIC: &[u8] =
 /// neighbours in the wrong place.
 const BUILTIN_SERIF: &[u8] = include_bytes!("../../assets/fonts/NotoSerifSC-ascii.ttf");
 
-/// That face at weight 700, for `face=serif` with `cut=bold`.
+/// That face at weight 700, for `face("serif")` with `cut("bold")`.
 const BUILTIN_SERIF_BOLD: &[u8] =
     include_bytes!("../../assets/fonts/NotoSerifSC-ascii-bold.ttf");
 
@@ -97,7 +97,7 @@ const BUILTIN_SERIF_BOLD: &[u8] =
 const BUILTIN_SERIF_ITALIC: &[u8] =
     include_bytes!("../../assets/fonts/Tinos-ascii-italic.ttf");
 
-/// That face at weight 700, for `face=serif` with `cut=bold-italic`.
+/// That face at weight 700, for `face("serif")` with `cut("bold-italic")`.
 const BUILTIN_SERIF_BOLD_ITALIC: &[u8] =
     include_bytes!("../../assets/fonts/Tinos-ascii-bold-italic.ttf");
 
@@ -113,9 +113,9 @@ pub struct Font {
     ascent: f32,
     descent: f32,
     x_height: f32,
-    /// The file the same family ships for `cut=bold`, when the caller gave one.
+    /// The file the same family ships for `cut("bold")`, when the caller gave one.
     bold: Option<Arc<Font>>,
-    /// The file the same family ships for `cut=italic`, when the caller gave one.
+    /// The file the same family ships for `cut("italic")`, when the caller gave one.
     italic: Option<Arc<Font>>,
     /// The family the name table gives, for a preview to ask the system for.
     family: Option<Arc<str>>,
@@ -183,7 +183,7 @@ impl Font {
     ///
     /// A CJK family usually publishes one file per weight, so "bold" is a
     /// choice the caller makes rather than a point this crate can pick: the
-    /// file handed here is what `cut=bold` is measured and drawn in.
+    /// file handed here is what `cut("bold")` is measured and drawn in.
     pub fn with_bold(mut self, bold: Font) -> Self {
         self.bold = Some(Arc::new(bold));
         self
@@ -217,7 +217,7 @@ impl Font {
         FONT.get_or_init(|| embedded(BUILTIN_BOLD))
     }
 
-    /// The built-in serif face, for `face=serif`.
+    /// The built-in serif face, for `face("serif")`.
     pub fn builtin_serif() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
         FONT.get_or_init(|| embedded(BUILTIN_SERIF))
@@ -229,19 +229,19 @@ impl Font {
         FONT.get_or_init(|| embedded(BUILTIN_SERIF_BOLD))
     }
 
-    /// The leaning cut, for `cut=italic`.
+    /// The leaning cut, for `cut("italic")`.
     pub fn builtin_italic() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
         FONT.get_or_init(|| embedded(BUILTIN_ITALIC))
     }
 
-    /// That face at weight 700, the last resort for `cut=bold-italic`.
+    /// That face at weight 700, the last resort for `cut("bold-italic")`.
     pub fn builtin_bold_italic() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
         FONT.get_or_init(|| embedded(BUILTIN_BOLD_ITALIC))
     }
 
-    /// The leaning serif, for `face=serif` with `cut=italic`.
+    /// The leaning serif, for `face("serif")` with `cut("italic")`.
     pub fn builtin_serif_italic() -> &'static Font {
         static FONT: OnceLock<Font> = OnceLock::new();
         FONT.get_or_init(|| embedded(BUILTIN_SERIF_ITALIC))
@@ -478,7 +478,7 @@ impl Cut {
     /// The cut a written word names, or `None` for any other word.
     ///
     /// One reading for both places a cut can be written: the inline marker
-    /// (`[字]{cut=…}`) and the key on a shape's label (`cut=`). A word the
+    /// (`[字]{cut=…}`) and the key on a shape's label (`cut`). A word the
     /// language does not know is refused by whoever asked, which is where the
     /// sentence about what *is* allowed belongs.
     pub fn from_word(word: &str) -> Option<Self> {
@@ -665,7 +665,7 @@ impl Face {
     ///
     /// How far the middle of a line sits above its baseline — the one number a
     /// drawing needs to put a word's centre on a line rather than guessing.
-    /// `anchor=center` is this shift, and a figure that centres two runs of
+    /// `anchor("center")` is this shift, and a figure that centres two runs of
     /// different sizes on one line asks for the number instead.
     pub fn half(self, font: &Font) -> f32 {
         (self.ascent(font) - self.descent(font)) * 0.5
