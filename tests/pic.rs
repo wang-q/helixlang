@@ -283,6 +283,29 @@ fn a_registered_picture_owns_its_inputs() {
 }
 
 #[test]
+fn registered_pictures_inherit_spacing_at_each_call_site() {
+    let mut lib = Library::default();
+    lib.register_pic("mark", "draw circle(beside('p','above'),1);")
+        .unwrap();
+    let fig = lib
+        .compile(
+            "draw point([0,0],'p');
+         draw group() | spacing(12) {
+             draw usepic('mark');
+             draw usepic('mark') | spacing([5,8]);
+         }
+         draw usepic('mark');",
+            &Vars::new(),
+            Font::builtin(),
+        )
+        .unwrap();
+    let expected =
+        compile("draw circle([0,12],1); draw circle([0,8],1); draw circle([0,60],1);")
+            .unwrap();
+    assert_eq!(to_svg(&fig), to_svg(&expected));
+}
+
+#[test]
 fn expanded_pictures_share_the_group_nesting_limit() {
     let body = "draw group([circle([0,0],2)]);";
     let mut lib = Library::default();

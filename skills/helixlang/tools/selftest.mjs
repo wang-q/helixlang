@@ -187,7 +187,7 @@ for (const keys of ['x(@xs) | y(@ys)', 'x([0,1,2]) | y([-1,0,3])', 'data(@rows) 
   say(baseline.ok && actual.ok && actual.svg === baseline.svg, `Match TSV chart with ${keys}`);
 }
 for (const code of [
-  'clip "w";', 'style edge = options();', 'draw circle([0,0],1) | style("edge");',
+  'clip "w";', 'spacing [60,60];', 'style edge = options();', 'draw circle([0,0],1) | style("edge");',
   'pic dot { draw circle([0,0],1); }', 'circle [0,0] r=1;', 'draw circle((0,0),1);', 'draw line([0,0] ++[1,2]);', 'draw circle([0,0],1) | fill(warm@0.4);']) {
   say(!compiler.compile(code).ok, 'Reject retired drawing syntax in ' + code);
 }

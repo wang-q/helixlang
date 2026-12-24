@@ -48,7 +48,7 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 块内有绑定、循环或局部设置时保留语句块，块头使用图元表达式。图块通过 `group`
 构造，用 `as` 绑定。`usepic` 读取 Rust 调用方注册的图块。文字行与一组边用数组保留各段、各臂的顺序。
 
-`layer`、`spacing`、`bbox`、`trim` 改变图稿状态，
+`layer`、`bbox`、`trim` 改变图稿状态，
 `each` 控制执行。样式写 `options() | stroke("accent") | width(2) as @edge;`，
 裁边写 `trim options() | left(0) | right(96);`，界框写 `bbox [[0,0],[96,64]];`。
 纯表达式不改变画面或绘图环境。

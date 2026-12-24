@@ -30,7 +30,7 @@ impl std::fmt::Display for Diag {
 
 /// Default distance per axis for `beside("a","below")` in logical pixels.
 /// The initial `[60,60]` matches TikZ's `node distance=1cm and 1cm`.
-/// Writing `spacing 60;` measures a single distance along the diagonal.
+/// Writing `spacing(60)` measures a single distance along the diagonal.
 pub const ASIDE: f32 = 60.0;
 
 /// The four words a relative placement is spelled with, and the sign pair each
@@ -235,6 +235,8 @@ pub enum Value {
     Array(crate::expr::SharedList),
     /// A coordinate.
     Coord(Coord),
+    /// A group default for omitted `beside` distances.
+    Walk(Walk),
     /// An evaluated color, e.g. `"#rrggbb"` or `"#rrggbbaa"`.
     Color(Rgba),
     /// The two color stops of a gradient.
@@ -256,6 +258,22 @@ pub struct Key {
     pub line: u32,
     /// 1-based column of the key.
     pub col: u32,
+}
+
+impl Key {
+    /// Local modifiers precede the defaults captured by `style`, as in `Keys::take`.
+    pub(crate) fn find<'a>(mut keys: &'a [Key], name: &str) -> Option<&'a Key> {
+        loop {
+            if let Some(k) = keys.iter().find(|k| k.name == name) {
+                return Some(k);
+            }
+            let style = keys.iter().find(|key| key.name == "style")?;
+            let Some(Value::Keys(defaults)) = &style.value else {
+                unreachable!("validated style options")
+            };
+            keys = defaults;
+        }
+    }
 }
 
 // Modifier names keep expression built-ins and non-identifier keys distinct.
@@ -625,16 +643,6 @@ pub enum Stmt {
         /// Line the `layer` word is on, for diagnostics about it.
         line: u32,
     },
-    /// `spacing 30;` or `spacing [90,30];`
-    ///
-    /// Default distance for later `beside` calls. A scalar measures the
-    /// distance in the chosen direction, a pair sets each axis separately.
-    Spacing {
-        /// What a bare step walks.
-        walk: Walk,
-        /// Line the statement starts on, for diagnostics.
-        line: u32,
-    },
     /// `bbox [[0,0],[120,80]];`
     ///
     /// The picture's frame, written down instead of measured: TikZ's
@@ -724,7 +732,6 @@ impl Stmt {
             | Stmt::Tree { line, .. }
             | Stmt::Group { line, .. }
             | Stmt::Layer { line, .. }
-            | Stmt::Spacing { line, .. }
             | Stmt::Bbox { line, .. }
             | Stmt::SvgPath { line, .. }
             | Stmt::Boolean { line, .. }
@@ -894,7 +901,7 @@ pub(crate) const ANCHORS_TEXT: [&str; 15] = [
 ];
 
 /// Reserved drawing directives. Function calls are expressions.
-pub const STATEMENTS: [&str; 6] = ["draw", "each", "layer", "spacing", "bbox", "trim"];
+pub const STATEMENTS: [&str; 5] = ["draw", "each", "layer", "bbox", "trim"];
 
 /// Constructors that can produce a complete drawing.
 pub(crate) const CONSTRUCTORS: [&str; 26] = [

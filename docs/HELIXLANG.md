@@ -58,7 +58,7 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 - 图稿使用 `.hxs` 扩展名，例如 `tree.hxs`。
 - 普通语句以 `;` 结尾，块语句以 `}` 结束。文件末尾还可写一个不带分号的结果表达式（§2.9）。
   语句可以跨行，也可以在同一行连写。绘图块的 `}` 后可以加一个 `;`。空图稿合法，
-  单独的 `;` 和连续的 `;;` 报错。`layer 2;` 和 `spacing [10,20];` 也要写分号。
+  单独的 `;` 和连续的 `;;` 报错。`layer 2;` 也要写分号。
   `each` 带语句块。`draw` 读取 `group` 或 `paths` 时也可以带块。文字行和一组边用数组给出各项。
 - 引号与 `q` 原文外的 `//` 到行尾是注释。调色板名与十六进制颜色都是文本，例如
   `stroke("warm")` 与 `stroke("#ff0000")`。
@@ -179,7 +179,6 @@ draw line("a","b") | arrow("end");
 | `draw` | `draw [0,0] \| circle(10) \| fill("warm");` | 在当前坐标系绘制一个图元值。`group` 和 `paths` 还可以带语句块。 |
 | `each` | `each [8,24] as @x { draw circle([@x,0],4); }` | 按数组顺序执行语句块。每轮的局部绑定在离开该轮时失效。 |
 | `layer` | `layer 0;` | 层号从零连续增加。显式分层时每层至少有一个图元。 |
-| `spacing` | `spacing [90,30];` | `beside` 的默认距离，初值 `[60,60]`。给一个数时沿指定方向量，给两个数时分别沿横轴和纵轴量。 |
 | `bbox` | `bbox [[0,0],[120,80]];` | 用两个角和此前画过的内容定下纸张范围。只可在顶层写一次。 |
 | `trim` | `trim options() \| left(0) \| right(120);` | 按横坐标裁纸。至少指定一侧。公共函数 `trim(" a ")` 仍处理文本。 |
 
@@ -336,7 +335,7 @@ draw "profile" | on_path(0.5) | text("轮廓") | sloped();   // t 按总弧长�
 
 闭合的 `line`、`spline`、`rect`、`circle`、`ellipse`、`grid`、`wedge`、`tree`、文本、`math`、
 `row` 与 `clip` 组都不留末端，写在其后的 `turn` 报错，不去接更早的一笔；`point`（不带 `dot`）、
-`meet`、`layer`、`spacing` 不画东西，这一对留着。组只改变坐标的读法：上一笔与这一笔在同一个
+`meet`、`layer` 不画东西，这一对留着。组只改变坐标的读法：上一笔与这一笔在同一个
 转过的组里时，`turn([60,0])` 仍顺着它的走向，组的角度不会加两遍。接上的那一段没有写下的顶点，
 所以这一句不再写 `corner`。
 
@@ -699,8 +698,8 @@ draw "p" | anchor("center") | beside("below",60) | circle(18) | name("q");
   （`pgfmanual-en-tikz-shapes.tex:1330-1334`）。`beside("p","below left",[30,20])`
   向左量 30、向下量 20。单轴方向只收一个数。距离可写 `@gap * 2` 等表达式，不能为负数。
 - 省略距离时使用 `spacing`，初值为 `[60,60]`（`pgfmanual-en-tikz-shapes.tex:1529`）。
-  `spacing [90,20];` 使横向间距为 90，纵向为 20。`spacing 60;` 使斜向的间距为 60，
-  每根轴各量约 42.4。设置只影响后续语句，组内设置只在组内有效。
+  `spacing([90,20])` 使横向间距为 90，纵向为 20。`spacing(60)` 使斜向的间距为 60，
+  每根轴各量约 42.4。组的 `at` 使用外层间距，组内的图元使用本组间距。子组没有设置时继承父组的间距。
 - 被引用的形状或点必须已登记。方向在语句自己的坐标系中读取。
   组旋转 90° 后，`anchor("p","center") | beside("below",30)` 从 p 的中心朝组的下方量 30。
 
@@ -804,6 +803,7 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `mono` | 标志（仅 `text`）：用等宽脸排这一行 | 不写即正文脸 |
 | `format` | 数字格式包括 `p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（`text` 与 `math` 的数值标签，与 `decimals` / `fixed` 互斥。图表刻度另见 §2.13） | 无 |
 | `name` | 名字（§2.4）。`point` 给点取名；`tree` 给节点名加前缀（§2.6）；`paths` 给裁切区域取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `on_path("名字",t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `anchor("名字","方位")`（§2.4）。名字属于具体语句，不能写进 `style` | 无 |
+| `spacing` | `group` 或 `usepic` 内 `beside` 省略距离时的默认值。给一个非负数，或按横向、纵向给一对非负数，如 `spacing([90,30])` | 继承外层，初值 `[60,60]` |
 | `clip` | 名字（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 标志（`text`、`group`、`usepic`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate` 互斥 | 不写即不转 |
 | `along` | 标志（仅 `text`）：在 `on_path("路径名",t)` 处按字宽逐字取切向，只收单行。与 `sloped`、`upsidedown`、`rotate`、`bg` 互斥 | 不写即整行排 |
@@ -1377,14 +1377,15 @@ SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画�
     `line(@points) | name("ink")` 都报“`ink` is reserved for the box up to here”。
   - 它不能当路径：`on_path("ink",0.5)` 报 "No path named `ink`"；`fit "ink"` 认它，四个角就是框的
     四个角。
-- `group` 给内部语句叠加变换，限定内部变量与 `spacing` 的作用域。`clip` 把内部图元
+- `group` 给内部语句叠加变换，限定内部变量与 `spacing` 的作用域。绑定组或注册图块时保留省略的距离，
+  每次绘制时分别填入。`clip` 把内部图元
   裁在指定面里，`name` 把它们的包围盒注册为形状（见上面的组名说明）。
 - `group` 和 `usepic` 写 `at(on_path("路径名",@t)) | sloped()` 时，组的横轴与该点的切线平行。切向朝左时转 180°，加 `upsidedown` 保留路径方向。
   `upsidedown` 只能与 `sloped` 同写，`sloped` 与 `rotate` 互斥。方向取自变换后的路径，外层组只再提供缩放的绝对值，本组的负缩放仍转 180°。
 - `draw @tick | at(on_path("p",0.1)) | sloped() | step(24) | stop(0.9) | above(10);` 从弧长的 10% 处起，每隔 24 逻辑像素放一次图块，最远到 90% 处。步长恰好落在终点时也放置，曲线按 §2.1 的离散弧长计算。
   `step` 必须为正，起止比例在 0 到 1 之间且终点不早于起点。`stop` 默认 1，只能与 `step` 同写。
   法向偏移按翻正后的切向量，间隔与偏移都在全图坐标系里量。组最多放置 2048 次，重复的组和组内图元不能命名，也不能嵌套重复。
-- `group` 的 `at`、`rotate`、`sloped`、`upsidedown`、`scale`、`clip` 也会读它引用的 `style`；语句上同名的键
+- `group` 的 `at`、`rotate`、`sloped`、`upsidedown`、`scale`、`spacing`、`clip` 也会读它引用的 `style`；语句上同名的键
   优先。`name` 属于组本身，不能放进样式。前向名字收集与实际绘制使用同一套展开规则。`at` 在外层局部坐标系里量，只组合一次；若引用命名点，则以那个世界坐标为组原点。
 - `draw group() | clip("洞") { … }` 只显示组内落在 `洞` 里的部分。`洞` 可以是命名形状
   （`rect`、`circle`、`ellipse`）或路径（`line`、`curve`、`spline`、`bend`、`parabola`、

@@ -19,6 +19,8 @@ impl<'a> Compiler<'a> {
         font: &'a Font,
     ) {
         let mut keys = self.keys(keys.to_vec());
+        // Omitted distances were resolved before name collection.
+        keys.take("spacing");
         let at = keys.coord("at", &mut self.diags);
         let rotate = keys.num("rotate", &mut self.diags);
         let sloped = keys.flag("sloped", &mut self.diags);
@@ -46,7 +48,7 @@ impl<'a> Compiler<'a> {
         if (above.is_some() && below.is_some())
             || (!sloped && (above.is_some() || below.is_some() || step.is_some()))
         {
-            self.diags.push(fail("Group offsets and spacing require `sloped` and at most one of `above`, `below`"));
+            self.diags.push(fail("Group offsets and `step` require `sloped` and at most one of `above`, `below`"));
             return;
         }
         if stop.is_some() && step.is_none() {
@@ -138,7 +140,7 @@ impl<'a> Compiler<'a> {
                 let count = (count + 4. * f32::EPSILON * count).floor();
                 if !count.is_finite() || count >= grid::GRID_MAX as f32 {
                     self.diags
-                        .push(fail("Group spacing exceeds 2048 placements"));
+                        .push(fail("Group `step` exceeds 2048 placements"));
                     return;
                 }
                 for i in 1..=count as usize {

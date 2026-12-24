@@ -66,11 +66,15 @@ each @xs as @x {
   Use `alpha("warm",0.5)` for opacity and
   `label(options() | text("A") | color("warm"))` for label options.
   In Rust, replace `ast::Value::Pair` with `ast::Value::Coord(Coord::Abs(x,y))`
-  and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` now lists the
-  seven directives.
+  and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` lists only drawing
+  directives.
 - Clip a group with `draw group(@items) | clip("window");`. The old
   top-level `clip` directive and `Stmt::Clip` are removed. Nest clipped
   groups to intersect windows, or reuse a window in different layers.
+- Set the default `beside` distance with `draw group() | spacing([90,30]) { … }`.
+  A group origin uses its parent's spacing. Bound groups and registered
+  pictures inherit distances at each placement. Replace `Stmt::Spacing`
+  with the group option `ast::Value::Walk`.
 - Supply nonempty text for `name`, `through` and `clip`. Pass the operation
   and both region names as text in `draw boolean("difference","a","b");`.
 - Opacity outside the inclusive range 0 to 1 is an error, including in
@@ -79,7 +83,7 @@ each @xs as @x {
 - Chart inputs follow lexical scope. Use `data(@rows) | x("time")` for a
   table, or `x(@xs) | y(@ys)` for separate columns. Bind an input to
   another name before shadowing it if the original table is still needed.
-- End ordinary statements, including `layer` and `spacing`, with a semicolon.
+- End ordinary statements, including `layer`, with a semicolon.
   A drawing block accepts one optional trailing semicolon. Remove empty
   statements. Separate arguments with commas, as in `draw text([0,0],-1);`.
 - Quoted strings follow HelixExpr escape rules. For TeX commands beginning

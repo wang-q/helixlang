@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 const UNIT = /(?<![\p{L}\p{N}_.$])\d+(?:\.\d+)?(?:mm|cm|pt|in)\b/gu;
 const TIKZ =
   /\\(?:draw|node|foreach|begin\s*\{tikzpicture\}|end\s*\{tikzpicture\}|path|fill|clip|coordinate|usetikzlibrary)\b/g;
-const DIRECTIVES = new Set('draw layer spacing bbox trim'.split(' '));
+const DIRECTIVES = new Set('draw layer bbox trim'.split(' '));
 const SHAPES = new Set((
   'line curve spline bend parabola brace arc wedge rect circle ellipse chart grid ' +
   'text math point meet tree group paths edges row svg usepic project boolean'
@@ -160,6 +160,9 @@ export function lintText(text) {
     if (m[1] === 'clip' && !/^(?:\(|=>)/.test(masked.slice(m.index + m[0].length))) {
       report(m.index + m[0].indexOf('clip'), 'Clip a group with `draw group() | clip("window") { … }`');
     }
+    if (m[1] === 'spacing' && !/^(?:\(|=>)/.test(masked.slice(m.index + m[0].length))) {
+      report(m.index + m[0].indexOf('spacing'), 'Set group distances with `draw group() | spacing([90,30]) { … }`');
+    }
     if (m[1] === 'pic' && /^[\p{L}_][\p{L}\p{N}_-]*\s*\{/u.test(masked.slice(m.index + m[0].length))) {
       report(m.index + m[0].indexOf('pic'), 'Bind a group with `group([circle([0,0],3)]) as @dot;` and place it with `draw @dot;`');
     }
@@ -254,6 +257,9 @@ const CASES = [
   ['returned shape', 'circle([0,0],4) | fill("warm")', null],
   ['returned group', 'group([rect([0,0],[1,2])])', null],
   ['returned style', 'style(@g,@edge)', null],
+  ['old spacing', 'each [] as @v { spacing @v; }', 'E'],
+  ['spacing parameter', 'spacing => @spacing', null],
+  ['returned spacing', 'spacing(@g,[2,3])', null],
   ['old clip', 'clip "w";', 'E'],
   ['clip parameter', 'clip => @clip', null],
   ['returned clip', 'clip(@g,"window")', null],

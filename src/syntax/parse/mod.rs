@@ -39,7 +39,9 @@ pub fn parse_with(
     font: &Font,
 ) -> Result<Vec<Stmt>, Vec<Diag>> {
     let drawing = Drawing::prepare(source, vars, font, Root::File(None))?;
-    read(&drawing, None, false).map(|(stmts, _)| stmts)
+    let (mut stmts, _) = read(&drawing, None, false)?;
+    spacing::resolve_spacing(&mut stmts, DEFAULT_SPACING);
+    Ok(stmts)
 }
 
 pub(crate) type Pictures = BTreeMap<String, Picture>;
@@ -55,6 +57,7 @@ pub(crate) fn picture_body(
     font: &Font,
 ) -> Result<Picture, Vec<Diag>> {
     let drawing = Drawing::prepare(source, vars, font, Root::Picture)?;
+    // An instance inherits spacing at the call site, after expansion.
     let (stmts, lines) = read(&drawing, None, true)?;
     Ok(Picture { stmts, lines })
 }
@@ -92,7 +95,8 @@ pub(crate) fn prepare(
     row: Option<InputRow<'_>>,
 ) -> Result<Program, Vec<Diag>> {
     let drawing = Drawing::prepare(source, vars, font, Root::File(row))?;
-    let (stmts, lines) = read(&drawing, pics, true)?;
+    let (mut stmts, lines) = read(&drawing, pics, true)?;
+    spacing::resolve_spacing(&mut stmts, DEFAULT_SPACING);
     Ok(Program {
         stmts,
         bindings: drawing.bindings,

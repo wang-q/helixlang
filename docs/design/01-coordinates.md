@@ -65,8 +65,8 @@ TikZ 的 `below=of` 同时指定起点和新形状的锚点，这里用 `anchor=
   时，横坐标减 30，纵坐标减 20（`tikzlibrarypositioning.code.tex:59-91`）。
   单轴方向显式给出两个数时报错。
 - 省略距离时使用 `spacing`。初值是 `[60,60]`，角上沿两轴各量 60，对应 TikZ 的
-  `node distance=1cm and 1cm`（`pgfmanual-en-tikz-shapes.tex:1529`）。写 `spacing 60;`
-  时角上沿斜线量 60，各轴约 42.4。写 `spacing [90,20];` 时横向量 90、纵向量 20。
+  `node distance=1cm and 1cm`（`pgfmanual-en-tikz-shapes.tex:1529`）。写 组的 `spacing(60)`
+  时角上沿斜线量 60，各轴约 42.4。写 `spacing([90,20])` 时横向量 90、纵向量 20。
   这条语句影响之后省略距离的坐标，组内的设置到组尾为止。
 
 `beside` 的结果可以直接用于 `rect`、`line`，也可以继续计算。
@@ -205,7 +205,7 @@ TikZ 的 `([turn]-45:1cm)` 是坐标上的一个选项（`/tikz/turn`，`pgfmanu
 
 哪些语句留下这一对是显式定的：`line`（开口的）、`curve`、`spline`、`bend`、`parabola`、`brace`、`arc`
 留；闭合的 `line`、`rect`、`circle`、`ellipse`、`grid`、`wedge`、`tree`、文本、`math`、`row`
-清掉；`point`（不带 `dot`）、`meet`、`layer`、`spacing` 不画东西，留着。`clip` 组的两边都清：
+清掉；`point`（不带 `dot`）、`meet`、`layer` 不画东西，留着。`clip` 组的两边都清：
 组里的末端可能落在裁掉的地方，组外的一笔也接不进一个只显示一块面的区域。清掉是"报错"，不是
 "接更早的一笔"——越过一条没有末端的语句去接上一笔，画出来的图会与读源码时的直觉相反。
 
@@ -606,9 +606,8 @@ TikZ 整条路径填一次，两支子路径相交的那一片没有第二层。
 `borderrotate=`、`rotate=` 与 `wave=` 改变各段几何。颜色、填充、描边和效果是整条路径的事，
 写在 `paths` 上。`Compiler` 上多一个 `held`，只在括号里被设上：`push` 见它只入栈，
 `shortened`、`zigzagged`、`shadow_copy` 留给整条路径做一次（影子因此是整条路径的一份副本，
-不是每段各一份）；`keys()` 见它只保留几何键、拒绝样式键，不让样式静默生效。`held` 与 `spacing`、
-`carry` 一样挂在编译器上而不进 IR：它说的是
-"这一句读到哪儿了"，不是纸上的东西。
+不是每段各一份）；`keys()` 见它只保留几何键、拒绝样式键，不让样式静默生效。`held` 与 `carry` 留在编译器里。解析器在收集名字前
+就按各组的 `spacing` 填好省略的距离。
 
 **`paths` 里还能写 `paths`。** 里层已经是一列 `Subpath`，直接并进来，不再走 `geom::resolve`
 ——那会把它的几段接回一条，段与段的边界就丢了。

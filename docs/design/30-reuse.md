@@ -62,12 +62,11 @@ draw @points | map(p => circle(@p,8) | fill("warm")) | group();
 `each @points as @p { draw circle(@p,8) | fill("warm"); }`。
 `group` 会增加一层组，数组也有[长度限制](../HELIXLANG.md#22-语句)。`each` 直接按顺序执行块内的语句。
 
-旧图块里有 `spacing` 一类局部设置时，把放置参数放进数组，在 `each` 中执行绘图块。
+每次放置的间距也可以由数组给出。在 `each` 中把 `@gap` 传给 `spacing`。
 
 ```hxs
 each [[[10,10],"a",16],[[10,40],"b",32]] as [@origin,@id,@gap] {
-    draw group() | at(@origin) {
-        spacing @gap;
+    draw group() | at(@origin) | spacing(@gap) {
         draw point([0,0],@id) | dot();
         draw @id | beside("right") | circle(4) | fill("warm");
     }

@@ -2,13 +2,12 @@
 //! Expressions, including constructor arguments, are parsed only by HelixExpr.
 
 use super::{
-    DEFAULT_SPACING, SourceIndex, coordinates,
+    SourceIndex, coordinates,
     diagnostic::unknown_statement,
     drawing::{Drawing, Fragment},
     eval::{self, Fault},
     graphic,
     slots::Plans,
-    spacing::resolve_spacing,
 };
 use crate::{STATEMENTS, ast::Stmt, expr::Value};
 
@@ -23,9 +22,7 @@ pub(super) fn parse(
         fragments: drawing.fragments.iter(),
         errors: Vec::new(),
     };
-    let mut output = parser.block();
-    resolve_spacing(&mut output, DEFAULT_SPACING);
-    (output, parser.errors)
+    (parser.block(), parser.errors)
 }
 
 struct Parser<'a, 's, 'p> {
@@ -124,14 +121,6 @@ fn directive(head: &str, value: Value, line: u32, col: u32) -> Result<Stmt, Stri
                 return Err("Layer number must be a nonnegative integer.".into());
             }
             Stmt::Layer { n: n as u32, line }
-        }
-        "spacing" => {
-            let walk = coordinates::distance(&value)?;
-            let (x, y) = walk.pair();
-            if x < 0. || y < 0. {
-                return Err("`spacing` cannot be negative.".into());
-            }
-            Stmt::Spacing { walk, line }
         }
         "bbox" => {
             let Value::List(pair) = value else {

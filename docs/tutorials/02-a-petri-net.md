@@ -344,8 +344,8 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 
 - TikZ 的 `label=left:$s$` 包含 `inner sep` 和基线调整。这里用单独的 `math`，在 `offset` 里
   把两侧标签的基线向下移 5 像素。若要把标签写进形状，可以用 `labelmath(["west","s"])`（§2.5）。
-- `node distance` 在 TikZ 的图选项里设置。这里逐个写了 60。把 `spacing 60;` 放在前头，
-  后面的 `beside("w1","below")` 等就可以省略距离。
+- `node distance` 在 TikZ 的图选项里设置。这里逐个写了 60。把这些图元放在
+  `draw group() | spacing(60) { … }` 里，`beside("w1","below")` 等调用就可以省略距离。
 - `on_path("名字",0.5)` 给出路径中点。TikZ 的 `auto` 和 `swap` 决定文字在弧的哪一侧，
   这里用 `offset` 和位移 `[9,9]`。
 - **`text width` 自己断行。** 断点手写。
@@ -369,7 +369,7 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 也检查终点数组为空、缺少终点和整组共用一个路径名时报错。
 
 `tests/aside.rs` 覆盖：默认从边界量、`anchor("名字","center")` 从中心量、初始间距为 `[60,60]`、
-`spacing` 改默认步长且只管后面的语句、写死的距离盖过它、角读两个数、转过组里方向跟着转、
+`spacing` 设置组内的默认间距、显式距离优先、角读两个数、转过组里方向跟着转、
 `name` 之后还能用、未定义的名字与没有的方位各自报错——这一篇每一个库所的位置都是它算的。
 
 `tests/tutorials.rs` 里这一篇的那条：十一个库所、七颗令牌、两块圆角底、一条蛇形线、四个 `2`、

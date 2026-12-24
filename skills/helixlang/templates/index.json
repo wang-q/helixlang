@@ -165,7 +165,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split_node",
    "source": "docs/HELIXLANG.md",
-   "line": 1768,
+   "line": 1769,
    "lock": "spec",
    "statements": [
     "draw",
@@ -189,7 +189,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1674,
+   "line": 1675,
    "lock": "spec",
    "statements": [
     "as",
@@ -254,7 +254,7 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/topics/coordinates.md",
-   "line": 1377,
+   "line": 1375,
    "lock": "golden",
    "statements": [
     "draw",
@@ -416,7 +416,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2545,
+   "line": 2546,
    "lock": "spec",
    "statements": [
     "layer",
@@ -430,7 +430,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1973,
+   "line": 1974,
    "lock": "spec",
    "statements": [
     "as",
@@ -442,7 +442,7 @@
    "file": "templates/34-pipe.hxs",
    "covers": "pipe",
    "source": "docs/topics/coordinates.md",
-   "line": 1519,
+   "line": 1517,
    "lock": "golden",
    "statements": [
     "draw",
@@ -893,7 +893,7 @@
    "covers": "trim",
    "kind": "see-also",
    "file": null,
-   "spec": "references/spec/HELIXLANG.md §2.2，行 184「trim」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 183「trim」"
   }
  ]
 }

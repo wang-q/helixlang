@@ -94,6 +94,9 @@ impl SourceIndex<'_> {
 
 pub(super) fn unknown_statement(word: &str) -> String {
     use crate::ast::{CONSTRUCTORS, STATEMENTS, nearest};
+    if word == "spacing" {
+        return "Set the default distance with `draw group() | spacing([90,30]) { … }` or pass a distance to `beside`.".into();
+    }
     if word == "clip" {
         return "Clip a group with `draw group() | clip('window') { … }`.".into();
     }

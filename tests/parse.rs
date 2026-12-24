@@ -759,7 +759,7 @@ fn reject_empty_statements_and_unterminated_commands() {
         ";\ndraw line([0, 0],[10, 10]);\n;",
         "draw group() { ; draw rect([0, 0],[10, 10]); }",
         "draw paths() { draw rect([0, 0],[10, 10]); ; }",
-        "spacing 20;; draw point([0, 0],'a');",
+        "layer 2;; draw point([0, 0],'a');",
         "draw group() { draw circle([0,0],1); };;",
         "each [] as @i { ; }",
         "each [] as @i { layer 2 }",
@@ -769,8 +769,8 @@ fn reject_empty_statements_and_unterminated_commands() {
         "draw row([0,0],['x',formula('y')]);;",
         "draw edges([0,0],[[1,1]]);;",
         "layer 1",
-        "spacing 20",
-        "spacing [2,3] draw point([0,0],'a');",
+        "draw group([circle([0,0],2)]) | spacing(20)",
+        "draw group([circle([0,0],2)]) | spacing([2,3]) draw point([0,0],'a');",
         "layer 1 draw circle([0,0],1);",
     ] {
         assert!(helixlang::parse::parse_subset(source).is_err(), "{source}");

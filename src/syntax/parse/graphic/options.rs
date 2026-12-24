@@ -184,6 +184,20 @@ fn option(
                 "`take_side` requires `above`, `below`, `left`, or `right`.".into()
             );
         }
+        "spacing" => {
+            if !matches!(owner, "group" | "usepic" | "options") {
+                return Err(
+                    "`spacing` sets the default `beside` distance on a group.".into()
+                );
+            }
+            let walk = coordinates::distance(value)
+                .map_err(|msg| format!("Invalid `spacing` value. {msg}"))?;
+            let (x, y) = walk.pair();
+            if x < 0. || y < 0. {
+                return Err("`spacing` cannot be negative.".into());
+            }
+            Some(ast::Value::Walk(walk))
+        }
         "step" if owner == "grid" => {
             let step = slots::option_value(key, value.clone())?;
             if !matches!(

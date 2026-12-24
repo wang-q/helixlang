@@ -121,7 +121,7 @@ draw group() | rotate(90) { draw circle(@p,1); }
 | 迁移前 | 改写 | 规则 |
 | --- | --- | --- |
 | `step=10,20`、`size=(10,20)` | `step([10,20])`、`size([10,20])` | 数对、数值列表与点共用数组 |
-| `spacing 60,20;` | `spacing [60,20];` | 等距时可只给一个数 |
+| `spacing 60,20;` | `draw group() \| spacing([60,20]) { … }` | 沿指定方向量距离时只给一个数 |
 | `label=north:"A"`、`pin=60:"A"` | `label(["north","A"])`、`pin([60,"A"])` | 一对位置与文字。只给文字时默认在上方 |
 | `label=[color=warm]east:"A"` | `label(options() \| position("east") \| text("A") \| color("warm"))` | 每个标注可以接收一组选项 |
 | `fill=warm@0.5` | `fill(alpha("warm",0.5))` | 用数值给出不透明度，`@` 只引出引用 |
@@ -133,7 +133,7 @@ draw group() | rotate(90) { draw circle(@p,1); }
 都读使用处可见的普通绑定。若后面要用同名绑定覆盖外部表，先写 `@table as @original;`，
 需要原表时用 `data(@original)`。
 
-普通绘图指令以分号结束，包括 `spacing` 和 `layer`。块语句的右花括号后可以加一个分号。
+普通绘图指令以分号结束，包括 `layer`。块语句的右花括号后可以加一个分号。
 删去图稿开头或语句之间单独出现的分号。函数实参用逗号分隔，`draw text([0,0],-1);`
 把负数作为第二个参数。圆括号用于调用和表达式分组。
 
@@ -163,7 +163,7 @@ draw group() | rotate(90) { draw circle(@p,1); }
 | --- | --- |
 | 公共程序 | [跨宿主联测](../../tools/check_expr_hosts.py)覆盖 386 条程序，其中 202 条成功、184 条报错。对照 `hxe`、`hxs` 和插入绘图语句后的 `hxs` |
 | 原有图稿 | `figures/`、教程与技能包中原有的 67 份图稿各写出 SVG、HTML、PDF 和 PNG。64 份图稿的 256 个文件逐字节相同，另三份只改了图注 |
-| 专题图 | 178 组中 177 组的 SVG 与迁移前逐字节相同。`spacing-corner` 的两段图注改为 `spacing 60;` 与 `spacing [60,60];`。命令行和 WASM 各自编译的 178 组都与现行页面一致 |
+| 专题图 | 178 组中 177 组的 SVG 与迁移前逐字节相同。`spacing-corner` 的两段图注随间距语法更新。命令行和 WASM 各自编译的 178 组都与现行页面一致 |
 | 网页与离线技能包 | 网页编辑器逐图检查来源位置。单独解包后 56 份模板都能编译，其中 29 份与金样逐字节相同 |
 
 图稿对照时沿用[上一轮的字体和数据](26-expression-extensions.md#复核结果)。

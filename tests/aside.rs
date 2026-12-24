@@ -218,20 +218,85 @@ fn a_placed_shape_is_still_one_item() {
     assert_eq!(circles, 2, "两个圆就是两条 Circle");
 }
 
-/// `spacing` moves the default a bare `below` walks, the way TikZ's
-/// `node distance` does. It is written once and read by every statement after
-/// it.
+#[test]
+fn the_group_origin_uses_the_parent_step_and_its_children_use_their_own() {
+    let fig = ok("draw point([5,7],'p');
+        draw group() | spacing([30,40]) {
+            draw group() | at(beside('p','right')) | spacing([2,3]) {
+                draw circle([0,0],1) | name('origin');
+                draw group([circle(beside('origin','above'),1) | name('top')]);
+            }
+            draw circle(beside('p','above'),1) | name('sibling');
+        }
+        draw circle(beside('p','right'),1) | name('outside');");
+    for (name, x, y) in [
+        ("origin", 35., 7.),
+        ("top", 35., 11.),
+        ("sibling", 5., 47.),
+        ("outside", 65., 7.),
+    ] {
+        assert_eq!(centre(&fig, name), P { x, y }, "{name}");
+    }
+}
+
+#[test]
+fn a_bound_group_resolves_each_placement_against_the_selected_defaults() {
+    let fig = ok("beside('p','above right') as @pos;
+        group([circle(@pos,1)]) as @mark;
+        options() | spacing([7,8]) as @base;
+        options() | style(@base) as @s;
+        draw @mark | style(@s);
+        draw @mark | spacing(3) | spacing([0,4]) | style(@s);
+        each [10,20] as @n { draw spacing(@mark,[@n,2]); }
+        draw @mark;
+        draw point([0,0],'p');");
+    let centres: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Circle { center, .. } => Some((center.x, center.y)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        centres,
+        [(7., 8.), (0., 4.), (10., 2.), (20., 2.), (60., 60.)]
+    );
+}
+
+#[test]
+fn spacing_is_a_group_option_and_keeps_expression_syntax() {
+    for source in ["spacing 8;", "each [] as @n { spacing @n; }"] {
+        let message = err(source);
+        assert!(message.contains("group() | spacing("), "{message}");
+    }
+    for source in [
+        "draw circle([0,0],2) | spacing(8);",
+        "draw circle([0,0],2) | style(options() | spacing(8));",
+        "draw paths() | spacing(8) { draw line([0,0],[2,2]); }",
+        "draw group() | spacing('wide') { draw circle([0,0],1); }",
+    ] {
+        assert!(err(source).contains("spacing"), "{source}");
+    }
+    ok(
+        "(spacing => @spacing + 1) as @f; draw group([circle([0,0],2)]) | spacing(@f(3));",
+    );
+}
+
+/// `spacing` sets the default distance of a group, like TikZ's `node distance`.
 #[test]
 fn spacing_moves_the_default_step() {
     let fig = ok("draw circle([100, 100],20) | name('a');
- spacing 90;
- draw circle(beside('a','below'),5) | name('b');");
+ draw group() | spacing(90) {
+  draw circle(beside('a','below'),5) | name('b');
+ }");
     let b = centre(&fig, "b");
     assert!((b.y - (-10.0)).abs() < 1e-3, "100 − 20 − 90 = −10：{b:?}");
     let fig = ok("draw circle([100, 100],20) | name('a');
- spacing [90, 30];
- draw circle(beside('a','below'),5) | name('b');
- draw circle(beside('a','right'),5) | name('c');");
+ draw group() | spacing([90, 30]) {
+  draw circle(beside('a','below'),5) | name('b');
+  draw circle(beside('a','right'),5) | name('c');
+ }");
     let b = centre(&fig, "b");
     assert!((b.y - 50.0).abs() < 1e-3, "纵向读书写里的第二个数：{b:?}");
     let c = centre(&fig, "c");
@@ -251,16 +316,18 @@ fn the_default_corner_walks_a_centimetre_each_way() {
     assert!((b.y - 160.0).abs() < 1e-3, "100 + 60 = 160：{b:?}");
 }
 
-/// `spacing 60;` gives a diagonal walk of 60, or about 42.4 per axis.
-/// `spacing [60,60];` gives 60 per axis
+/// `spacing(60)` gives a diagonal walk of 60, or about 42.4 per axis.
+/// `spacing([60,60])` gives 60 per axis
 /// (`pgfmanual-en-tikz-shapes.tex:1601-1614`).
 #[test]
 fn one_spacing_number_is_a_distance_along_the_way() {
     let fig = ok("draw circle([100, 100],20) | name('a');
- spacing 60;
- draw circle(beside(anchor('a','center'),'above left'),5) | name('b');
- spacing [60, 60];
- draw circle(beside(anchor('a','center'),'above right'),5) | name('c');");
+ draw group() | spacing(60) {
+  draw circle(beside(anchor('a','center'),'above left'),5) | name('b');
+ }
+ draw group() | spacing([60, 60]) {
+  draw circle(beside(anchor('a','center'),'above right'),5) | name('c');
+ }");
     let each = 60.0 * std::f32::consts::FRAC_1_SQRT_2;
     let b = centre(&fig, "b");
     assert!((b.x - (100.0 - each)).abs() < 1e-3, "{b:?}");
@@ -275,8 +342,9 @@ fn one_spacing_number_is_a_distance_along_the_way() {
 #[test]
 fn a_corner_reads_both_numbers() {
     let fig = ok("draw circle([100, 100],20) | name('a');
- spacing [90, 30];
- draw circle(beside('a','below right'),5) | name('b');");
+ draw group() | spacing([90, 30]) {
+  draw circle(beside('a','below right'),5) | name('b');
+ }");
     let b = centre(&fig, "b");
     let s = 20.0 * std::f32::consts::FRAC_1_SQRT_2;
     assert!((b.x - (100.0 + s + 90.0)).abs() < 1e-3, "{b:?}");
@@ -287,33 +355,32 @@ fn a_corner_reads_both_numbers() {
 #[test]
 fn a_written_distance_ignores_spacing() {
     let fig = ok("draw circle([100, 100],20) | name('a');
- spacing 200;
- draw circle(beside('a','below',10),5) | name('b');");
+ draw group() | spacing(200) {
+  draw circle(beside('a','below',10),5) | name('b');
+ }");
     let b = centre(&fig, "b");
     assert!((b.y - 70.0).abs() < 1e-3, "100 − 20 − 10 = 70：{b:?}");
 }
 
-/// `spacing` reaches the statements after it and no further back: the figure
-/// reads top-down, and a setting is not a rewinding.
+/// An earlier sibling keeps the outer distance.
 #[test]
 fn spacing_does_not_reach_backwards() {
     let fig = ok("draw circle([100, 100],20) | name('a');
  draw circle(beside('a','below'),5) | name('before');
- spacing 200;
- draw circle(beside('a','below'),5) | name('after');");
+ draw group() | spacing(200) {
+  draw circle(beside('a','below'),5) | name('after');
+ }");
     let before = centre(&fig, "before");
     assert!((before.y - 20.0).abs() < 1e-3, "{before:?}");
     let after = centre(&fig, "after");
     assert!((after.y - (-120.0)).abs() < 1e-3, "{after:?}");
 }
 
-/// A `spacing` inside a group is that group's, like the transform written on
-/// it: the statement after the block reads the old number again.
+/// Siblings after a group use the outer default.
 #[test]
 fn a_group_keeps_its_own_spacing() {
     let fig = ok("draw circle([100, 100],20) | name('a');
- draw group() {
- spacing 200;
+ draw group() | spacing(200) {
  draw circle(beside('a','below'),5) | name('inside');
  }
  draw circle(beside('a','below'),5) | name('outside');");
@@ -327,12 +394,12 @@ fn a_group_keeps_its_own_spacing() {
 /// from, which is what a different word is for.
 #[test]
 fn a_negative_spacing_says_so() {
-    let message = err("spacing -5;");
+    let message = err("group() | spacing(-5)");
     assert!(
         message.contains("`spacing` cannot be negative"),
         "{message}"
     );
-    let message = err("spacing [10, -5];");
+    let message = err("options() | spacing([10,-5])");
     assert!(
         message.contains("`spacing` cannot be negative"),
         "{message}"
@@ -355,20 +422,22 @@ fn negative_written_distances_are_rejected() {
 /// `at` on a group or inside a style value uses the active `spacing` for omitted distances.
 #[test]
 fn a_placement_in_a_key_uses_the_active_spacing() {
-    let group = ok("spacing 20;
-draw point([50, 50],'a');
+    let group = ok("draw group() | spacing(20) {
+ draw point([50, 50],'a');
  draw group() | at(beside('a','below')) {
   draw circle([0, 0],5) | name('b');
+ }
 }");
     let b = centre(&group, "b");
     assert!((b.x - 50.0).abs() < 1e-3, "同一列：{b:?}");
     assert!((b.y - 30.0).abs() < 1e-3, "50 − 20 = 30：{b:?}");
 
-    let styled = ok("spacing 20;
-draw point([50, 50],'a');
+    let styled = ok("draw group() | spacing(20) {
+ draw point([50, 50],'a');
  options() | at(beside('a','below')) as @s;
  draw group() | style(@s) {
   draw circle([0, 0],5) | name('b');
+ }
 }");
     let b = centre(&styled, "b");
     assert!((b.x - 50.0).abs() < 1e-3, "同一列：{b:?}");

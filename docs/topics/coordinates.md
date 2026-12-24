@@ -813,25 +813,23 @@ draw circle("b",4) | fill("match");
 ### 不写距离时走多远
 
 `beside("r","right")` 省略距离时用 `spacing` 的值。初值为 `[60,60]`，两根轴各 60。
-`spacing 60;` 把斜向距离设为 60，每根轴各走约 42.4。`spacing [60,60];` 在角上沿两根轴各走 60。
+`spacing(60)` 把斜向距离设为 60，每根轴各走约 42.4。`spacing([60,60])` 在角上沿两根轴各走 60。
 TikZ 把同一个设置叫 `node distance`，初值 `1cm and 1cm` 也是一对（`pgfmanual-en-tikz-shapes.tex:1529`）。
 
 ```hxs
 draw rect([0, 0],[300, 420]) | fill("bg");
 draw grid([0, 0],[300, 420],30) | stroke("border");
-draw text([14, 404],"spacing 60;") | anchor("west");
-draw text([14, 204],q(spacing \[60,60];)) | anchor("west");
+draw text([14, 404],"spacing(60)") | anchor("west");
+draw text([14, 204],"spacing(\\[60,60])") | anchor("west");
 ["left","right","above","below"] as @axes;
 ["above left","above right","below left","below right"] as @corners;
-draw group() | at([150, 330]) {
-  spacing 60;
+draw group() | at([150, 330]) | spacing(60) {
   draw circle([0, 0],9) | name("u") | fill("track");
   anchor("u","center") as @center;
   each @axes as @dir { draw @center | beside(@dir) | circle(6) | fill("accent"); }
   each @corners as @dir { draw @center | beside(@dir) | circle(6) | fill("warm"); }
 }
-draw group() | at([150, 110]) {
-  spacing [60, 60];
+draw group() | at([150, 110]) | spacing([60,60]) {
   draw circle([0, 0],9) | name("v") | fill("track");
   anchor("v","center") as @center;
   each @axes as @dir { draw @center | beside(@dir) | circle(6) | fill("accent"); }
@@ -868,8 +866,8 @@ draw group() | at([150, 110]) {
 <path d="M 0 -360 L 300 -360" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -390 L 300 -390" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -420 L 300 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<text x="14" y="-399.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing 60;</text>
-<text x="14" y="-199.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing [60,60];</text>
+<text x="14" y="-399.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing(60)</text>
+<text x="14" y="-199.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing([60,60])</text>
 <circle cx="150" cy="-330" r="9" fill="#73d9ff29"/>
 <circle cx="90" cy="-330" r="6" fill="#73d9ff"/>
 <circle cx="210" cy="-330" r="6" fill="#73d9ff"/>
@@ -894,8 +892,7 @@ draw group() | at([150, 110]) {
 两组只差这一处：上面那组四个角上的点挤在里面，下面那组的正对格点。四个正方向的点两组
 一样，因为一个数在单根轴上也走 60。
 
-`spacing [90,20];` 里两个数怎么分给两根轴：横的方位读第一个、竖的读第二个，写成角时两根轴
-各读一个。TikZ 的 `A and B` 在源码里把 `and` 之后那个数给 x
+`spacing([90,20])` 把横向间距设为 90，纵向间距设为 20。斜向同时使用两个数。TikZ 的 `A and B` 在源码里把 `and` 之后那个数给 x
 （`tikzlibrarypositioning.code.tex:76`），这里按先横后纵，与 `spacing` 在别处的一对数
 是同一次序。
 
@@ -903,12 +900,13 @@ draw group() | at([150, 110]) {
 draw rect([0, 0],[240, 180]) | fill("bg");
 draw grid([0, 0],[240, 180],30) | stroke("border");
 draw rect([60, 90],[130, 130]) | name("r") | corner(6) | fill("track") | stroke("text_dim") | width(1);
-spacing [90, 20];
-draw line(anchor("r","east"),beside("r","right")) | stroke("text_dim") | dash([3,3]);
-draw line(anchor("r","south"),beside("r","below")) | stroke("text_dim") | dash([3,3]);
-draw "r" | beside("right") | circle(4) | fill("accent");
-draw "r" | beside("below") | circle(4) | fill("match");
-draw "r" | beside("right below") | circle(4) | fill("warm");
+draw group() | spacing([90,20]) {
+  draw line(anchor("r","east"),beside("r","right")) | stroke("text_dim") | dash([3,3]);
+  draw line(anchor("r","south"),beside("r","below")) | stroke("text_dim") | dash([3,3]);
+  draw "r" | beside("right") | circle(4) | fill("accent");
+  draw "r" | beside("below") | circle(4) | fill("match");
+  draw "r" | beside("right below") | circle(4) | fill("warm");
+}
 ```
 
 <!-- fig spacing -->
@@ -942,8 +940,8 @@ draw "r" | beside("right below") | circle(4) | fill("warm");
 青色的点从右边出去 90，绿色的从下边出来 20，橙色的那个写在角上，横着走 90、竖着走 20。
 两段虚线就是这两个数。
 
-它管的是写在它之后的语句：先排好的点不会因为后加的 `spacing` 而移动。组里的 `spacing`
-只属于那个组，出了 `}` 又回到组外的数。
+组的 `at` 使用外层间距。组内的 `beside` 省略距离时采用本组的 `spacing`，子组没有设置时沿用父组的间距。
+离开组后恢复外层间距。
 
 ### 两点之间的几分之几
 

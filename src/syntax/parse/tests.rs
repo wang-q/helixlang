@@ -29,7 +29,7 @@ fn parses_line_and_rect_statements() {
         "draw rect([0, 0],[80, 40]) | text(\"A label\") | size(12) | fill(['paper','accent']);",
         "draw rect([0, 0],[80, 40]) | size([30,20]) | label([60,\"north\"]);",
         "draw line([0, 0],polar(30,50),xy([20, 40],'origin'));",
-        "draw circle([100, 100],20) | name('a'); spacing [90, 30]; draw circle(beside(anchor('a','center'),'below right'),5) | name('b');",
+        "draw circle([100, 100],20) | name('a'); draw group() | spacing([90,30]) { draw circle(beside(anchor('a','center'),'below right'),5) | name('b'); }",
         "draw line([16, 20],sine([96, 70]),cosine([176, 20])) | stroke('accent');",
         "draw line('a',hv('b'),'c',vh('d'));",
         "draw line(turn(polar(0,60))) | stroke('accent');",
@@ -606,7 +606,14 @@ fn parses_intersections_and_trees() {
 
 #[test]
 fn aside_coordinates_use_spacing_and_group_scope() {
-    let source = "draw circle([100, 100],20) | name('a');\nspacing [90, 30];\ndraw circle(beside(anchor('a','center'),'below right'),5) | name('b');\ndraw group() { spacing 40; draw circle(beside(anchor('a','center'),'above'),5) | name('c'); }\ndraw circle(beside(anchor('a','center'),'below'),5) | name('d');";
+    let source = "draw circle([100, 100],20) | name('a');
+        draw group() | spacing([90,30]) {
+            draw circle(beside(anchor('a','center'),'below right'),5) | name('b');
+            draw group() | spacing(40) {
+                draw circle(beside(anchor('a','center'),'above'),5) | name('c');
+            }
+            draw circle(beside(anchor('a','center'),'below'),5) | name('d');
+        }";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
 }

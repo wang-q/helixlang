@@ -602,22 +602,8 @@ impl Compiler<'_> {
         })
     }
 
-    /// The first key of this name, here or inside a referenced style.
-    ///
-    /// A style is spliced in *after* the statement's own keys, so first match
-    /// wins in both readers — this one and `Keys::take` — and a statement key
-    /// therefore overrides a style's.
-    pub(super) fn key_in(&self, mut keys: &[Key], name: &str) -> Option<Key> {
-        loop {
-            if let Some(k) = keys.iter().find(|k| k.name == name) {
-                return Some(k.clone());
-            }
-            let style = keys.iter().find(|key| key.name == "style")?;
-            let Some(Value::Keys(defaults)) = &style.value else {
-                unreachable!("validated style options")
-            };
-            keys = defaults;
-        }
+    pub(super) fn key_in(&self, keys: &[Key], name: &str) -> Option<Key> {
+        Key::find(keys, name).cloned()
     }
 
     /// The ink one run wears: its own `[…]{color=ink}`, or the statement's `color`.

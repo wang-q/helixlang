@@ -81,7 +81,7 @@
 | `double` | `pgfmanual-en-tikz-actions.tex:515-538`、`:563` | 同一条路径画两遍：先 `2 × 线宽 + 芯宽` 描边框色，再按芯宽描芯色；PGF 的 `double distance` 初始 0.6pt，这里叫 `core=`，但这里省略时取线宽；`between line centers` 数的是中心距，芯 = 中心距 − 线宽 |
 | `path picture` | `pgfmanual-en-tikz-actions.tex:843-850`、`:875`、`:887`、`:901` | 填（`fill` / `pattern` / `shade`）做完之后开一个局部作用域，把路径临时装成裁剪路径，跑那段代码，作用域收掉以后再描边。三例：圆里一段字、圆与三角形上各一个叉（叉画的是 `path picture bounding box` 的两条对角线）、往形状里放一张外部图片 |
 | `at` + `anchor` | `pgfmanual-en-tikz-shapes.tex:1427-1481` | "新节点 south 与旧节点 north 正好差 1cm"；`node distance` 默认 `1cm and 1cm` |
-| `spacing` | `pgfmanual-en-tikz-shapes.tex:1529`、`tikzlibrarypositioning.code.tex:59-91` | `node distance` 是 `… of` 那一族用的默认距离，初始 `1cm and 1cm`，量的是**中心距**；这里默认量边，量中心写 `(名字.center …)`（TikZ 的 `on grid`，`:98-110`）。一个数与一对数在角上不同，两边都跟；一对数的次序相反（TikZ 的 `and` 之后那个给 x，`:76`），这里按先横后纵，与 `spacing` 一致 |
+| `spacing` | `pgfmanual-en-tikz-shapes.tex:1529`、`tikzlibrarypositioning.code.tex:59-91` | `node distance` 是 `… of` 那一族用的默认距离，初始 `1cm and 1cm`，量的是**中心距**；这里默认量边，量中心写 `beside(anchor("名字","center"),"above")`（TikZ 的 `on grid`，`:98-110`）。一个数与一对数在角上不同，两边都跟；一对数的次序相反（TikZ 的 `and` 之后那个给 x，`:76`），这里按先横后纵，与 `spacing` 一致 |
 | `fit` 取四个方位锚点 | `pgfmanual-en-library-fit.tex:21-60` | 取 `east`/`west`/`north`/`south`；`inner sep` 可负（`:104`） |
 | `circle` 形状的半径 | `pgfmoduleshapes.code.tex:1187-1250` | 半径向量的长度，即半对角线 |
 | `\pgfpointshapeborder` | 同上 | 路径两端停在形状边界 |

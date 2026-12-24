@@ -137,7 +137,7 @@ impl<'a> Compiler<'a> {
         // statement that draws nothing leaves the pair alone.
         let reads_it = matches!(stmt, Stmt::Line { .. } | Stmt::Curve { .. })
             || matches!(stmt, Stmt::Arc { center: None, .. });
-        if !reads_it && !matches!(stmt, Stmt::Meet { .. } | Stmt::Spacing { .. }) {
+        if !reads_it && !matches!(stmt, Stmt::Meet { .. }) {
             self.carry = None;
         }
         // Runtime names such as ink are available now. Register the same raw
@@ -178,9 +178,6 @@ impl<'a> Compiler<'a> {
             Stmt::Group { .. }
             | Stmt::Point { .. }
             | Stmt::Layer { .. }
-            // `spacing` was read while parsing, where the coordinates that obey
-            // it are written; nothing is left for the drawing.
-            | Stmt::Spacing { .. }
             // Page settings were applied by `emit_stmt`.
             | Stmt::Bbox { .. }
             | Stmt::Trim { .. }

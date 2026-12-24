@@ -135,7 +135,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | `\clip` 当状态用 | `draw group(@items) \| clip("名字");` 裁切组内图元 |
 | `[thick]` | `width("thick")` 使用命名线宽，`width(1.6)` 直接指定像素数 |
 | `fill=red!20` | `fill(alpha("miss",0.2))` 在白底上叠一层 20% 不透明的红色，底色变化时效果也会变 |
-| `node distance=1cm` | `spacing 60;`（或 `spacing [90,20];`） |
+| `node distance=1cm` | `draw group() \| spacing(60) { … }`，横纵间距分别给定时写 `spacing([90,20])` |
 
 ## 文件导航
 

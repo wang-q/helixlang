@@ -78,7 +78,7 @@ fn steps_use_calls_and_spacing_accepts_a_computed_array() {
     );
     assert_eq!(
         svg(
-            "[20,30] as @s; spacing @s; draw point([0,0],'a'); draw circle(beside('a','above right'),1);"
+            "[20,30] as @s; draw point([0,0],'a'); draw group() | spacing(@s) { draw circle(beside('a','above right'),1); }"
         ),
         svg("draw circle([20,30],1);")
     );
@@ -97,8 +97,8 @@ fn malformed_arrays_and_groups_have_no_default_fallback() {
         "draw circle([0,0],2) | label([20,3]);",
         "draw circle([0,0],2) | label(options() | position(20));",
         "draw circle([0,0],2) | label(options() | position([1,2]) | text('X'));",
-        "spacing [1,2,3];",
-        "spacing [2,-1];",
+        "group() | spacing([1,2,3])",
+        "group() | spacing([2,-1])",
     ] {
         assert!(execute(src).is_err(), "{src}");
     }

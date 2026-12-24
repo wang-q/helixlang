@@ -32,7 +32,7 @@
 | `` Invalid expression syntax at `mm` `` | §2.1 | 直接写了 `toward("a","b",3mm)` | 3mm 折成 18，写 `toward("a","b",18)`。按比例取点用 `lerp("a","b",0.5)` |
 | `` Wrong operand type at `+` `` | §2.1 | `line([0,0] +[10,0])` 尝试把两个数组相加 | `draw line([0,0],relative([10,0]));` 保留参考点。要更新参考点，用 `advance([10,0])` |
 | `` `advance` and `relative` measure from the previous point `` | §2.2 | 在没有参考点的位置写了路径步进 | 圆心直接写 `[10,0]`，从指定位置平移写 `offset("a",[10,0])` |
-| `` Unexpected `,` after expression `` 或 `` Wrong number of arguments at `size` `` | §2.2 | 间距或宽高的两个数没有组成数组 | `spacing [90,20];` 或 `size([24,8])` |
+| `` Wrong number of arguments at `spacing` `` 或 `` Wrong number of arguments at `size` `` | §2.2 | 间距或宽高的两个数没有组成数组 | `spacing([90,20])` 或 `size([24,8])` |
 | `Wrong operand type` | §2.5 | 用冒号把标注位置与文字隔开 | 写 `label(["west","s"])`。带颜色时写 `label(options() \| position("west") \| text("s") \| color("warm"))` |
 | `` The position of `label` takes a finite angle `` | §2.5 | 把 `beside` 的方向词 `left` 用作标注方位 | `beside("a","left",20)` 向左量距离，`label(["west","s"])` 把字放在左边 |
 | `` Invalid expression syntax at `warm` `` | §2.3 | 颜色名没有引号，或仍用旧的透明色、渐变语法 | 普通填色用 `fill("warm")`，透明色用 `fill(alpha("warm",0.3))`，渐变用 `fill(["warm","bg"])` |

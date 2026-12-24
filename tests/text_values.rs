@@ -185,12 +185,12 @@ fn a_label_resolves_its_position_in_each_drawing_frame() {
     ] {
         let actual = format!(
             "text({position},'A') as @a; {places}
-             spacing 8; draw @a;
-             draw group() | at([12,8]) | scale(2) {{ spacing 12; draw @a | offset([2,3]); }}"
+             draw group([@a]) | spacing(8);
+             draw group() | at([12,8]) | scale(2) | spacing(12) {{ draw @a | offset([2,3]); }}"
         );
         let expected = format!(
-            "{places} spacing 8; draw text({position},'A');
-             draw group() | at([12,8]) | scale(2) {{ spacing 12; draw {position} | offset([2,3]) | text('A'); }}"
+            "{places} draw group([text({position},'A')]) | spacing(8);
+             draw group() | at([12,8]) | scale(2) | spacing(12) {{ draw {position} | offset([2,3]) | text('A'); }}"
         );
         assert_eq!(svg(&actual), svg(&expected), "{actual}");
     }

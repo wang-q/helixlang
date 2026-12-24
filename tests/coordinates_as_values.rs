@@ -102,7 +102,7 @@ fn positions_keep_path_tangents_spacing_and_reference_points() {
     }
     assert_eq!(
         svg(&format!(
-            "{start} beside('box','above') as @p; spacing 8; draw circle(@p,1);"
+            "{start} beside('box','above') as @p; draw group([circle(@p,1)]) | spacing(8);"
         )),
         svg(&format!("{start} draw circle([0,13],1);"))
     );
@@ -156,8 +156,9 @@ fn pipes_pass_the_point_to_the_selected_argument() {
         draw rect([0,0],[20,10]) | name('box');
         draw line([0,0],[20,0],[20,60]) | name('s');
         "box" | anchor("center") | beside("above") as @p;
-        spacing 8;
-        draw group() | at(@p | offset([4,0])) { draw circle([0,0],2); }
+        draw group() | spacing(8) {
+            draw group() | at(@p | offset([4,0])) { draw circle([0,0],2); }
+        }
         draw circle("s" | on_path(0.5) | offset([0,8]),2);
     "#;
     let expected = r#"
@@ -376,7 +377,7 @@ fn coordinate_inputs_cannot_lose_a_nonzero_value_when_narrowed() {
         "polar(0,-1e-60)",
         "on_path('axis',1e-60)",
         "beside('a','left',-1e-60)",
-        "spacing [1,-1e-60];",
+        "group() | spacing([1,-1e-60])",
         "offset([0,0],[0,1e-60])",
     ] {
         let errors = execute(call).unwrap_err();
@@ -496,7 +497,7 @@ fn a_deferred_point_cannot_supply_two_numeric_displacements() {
     for src in [
         "anchor('a','east') as @p; offset([0,0],@p)",
         "on_path('s',0.5) as @p; draw line([0,0],advance(@p));",
-        "offset('a',[1,2]) as @p; spacing @p;",
+        "offset('a',[1,2]) as @p; group() | spacing(@p)",
         "advance([3,4]) as @p; draw line([0,0],relative(@p));",
     ] {
         let d = &execute(src).expect_err(src)[0];

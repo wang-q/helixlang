@@ -1,23 +1,27 @@
 //! Resolve inherited spacing after the full statement tree is available.
 use crate::ast::{Coord, Key, Op, RowPiece, Stmt, Value, Walk};
 
-pub(super) fn resolve_spacing(statements: &mut [Stmt], spacing: Walk) -> Walk {
-    let mut spacing = spacing;
+pub(super) fn resolve_spacing(statements: &mut [Stmt], spacing: Walk) {
     for statement in statements {
+        resolve_stmt_coords(statement, spacing);
         match statement {
-            Stmt::Spacing { walk, .. } => spacing = *walk,
             Stmt::Group { keys, body, .. } => {
-                resolve_keys(keys, spacing);
-                resolve_spacing(body, spacing);
+                // Only the body uses the local distance. The group's own
+                // origin was resolved in the parent frame above.
+                let local = match Key::find(keys, "spacing") {
+                    Some(Key {
+                        value: Some(Value::Walk(walk)),
+                        ..
+                    }) => *walk,
+                    Some(_) => unreachable!("validated group distance"),
+                    None => spacing,
+                };
+                resolve_spacing(body, local);
             }
-            Stmt::Paths { keys, body, .. } => {
-                resolve_keys(keys, spacing);
-                spacing = resolve_spacing(body, spacing);
-            }
-            statement => resolve_stmt_coords(statement, spacing),
+            Stmt::Paths { body, .. } => resolve_spacing(body, spacing),
+            _ => {}
         }
     }
-    spacing
 }
 
 fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
@@ -67,7 +71,6 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         | Stmt::Boolean { .. }
         | Stmt::SvgPath { .. }
         | Stmt::Paths { .. }
-        | Stmt::Spacing { .. }
         | Stmt::Layer { .. }
         | Stmt::Trim { .. } => {}
     }
@@ -110,7 +113,6 @@ fn stmt_keys_mut(statement: &mut Stmt) -> Option<&mut Vec<Key>> {
         | Stmt::Paths { keys, .. } => Some(keys),
         Stmt::Meet { .. }
         | Stmt::Layer { .. }
-        | Stmt::Spacing { .. }
         | Stmt::Bbox { .. }
         | Stmt::Trim { .. } => None,
     }
@@ -133,6 +135,7 @@ fn resolve_value(value: &mut Value, spacing: Walk) {
         }
         Value::Keys(keys) => resolve_keys(keys, spacing),
         Value::Num(_)
+        | Value::Walk(_)
         | Value::Ident(_)
         | Value::Str(_)
         | Value::List(_)
