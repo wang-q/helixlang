@@ -6,7 +6,7 @@
 [注释表](tree.tsv)取自 `nwr info --tsv Danio Homo Mus Pan`，用学名作 `key`，保留 `division` 列。
 表里 Danio 排第一，图里 Vertebrates 仍在最下一行。
 
-`name=t` 给每个带标签的节点登记一个点。`(col |- t_Danio)` 取列首的横坐标与 Danio 的纵坐标。
+`name=t` 给每个带标签的节点登记一个点。`xy("col","t_Danio")` 取列首的横坐标与 Danio 的纵坐标。
 `row_by_key(@tree,"Danio"):division` 按名字查表，找不到就报错，重复时取第一行。
 
 ```hxs

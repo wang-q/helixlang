@@ -15,7 +15,7 @@
 
 ### 一条语句里的框与字
 
-`rect (60, 60) size=(100, 40) text="abc"` 画一个框，字排在框心。`circle` 与
+`rect [60, 60] size=[100, 40] text="abc"` 画一个框，字排在框心。`circle` 与
 `ellipse` 是同一套：字撑开的写法不写 `size=`、`r=`，写了就按写下的数。
 
 ```hxs
@@ -312,7 +312,7 @@ rect [150, 40] text="a" stroke=text_dim;
 
 ### 写下的尺寸
 
-`size=(宽, 高)` 与 `r=` 是精确尺寸。字放不下时报错，并给出它要多少——TikZ 的
+`size=[宽,高]` 与 `r=` 是精确尺寸。字放不下时报错，并给出它要多少——TikZ 的
 `minimum width` 是取大，写下的数与画出来的数在那边可以不一样。
 
 ```hxs
@@ -746,8 +746,8 @@ rect [185, 65] size=[56, 44] math="\frac{a}{b}" font=14 stroke=text_dim;
 
 ## 字落在哪一点
 
-`anchor=` 说这个点指的是字盒的哪一边。九个方位与形状读同一张表：`(b.north)` 是框的北边中点，
-`text (b.north) "…" anchor=south` 就把字的底边放在那个点上，不必先算半个字高。另有三种只有
+`anchor=` 说这个点指的是字盒的哪一边。九个方位与形状读同一张表：`anchor("b","north")` 是框的北边中点，
+`text anchor("b","north") "…" anchor=south` 就把字的底边放在那个点上，不必先算半个字高。另有三种只有
 一行字才有：`base` 是基线居中，`base_west` 与 `base_east` 是基线的两端。不写是 `base_west`。
 
 ### 同一个点，三种锚
@@ -829,13 +829,13 @@ point anchor("b","south_east") name=q9 dot;
 </svg>
 <!-- /fig -->
 
-九个点都是 `(b.方位)` 能读到的同一个点。每个字用相反的锚把自己摆在框外：`anchor=south`
+九个点都是 `anchor("b","方位")` 能读到的同一个点。每个字用相反的锚把自己摆在框外：`anchor=south`
 在北边点上、`anchor=north` 在南边点上，角上的字把那个角贴在自己的角上；只有中心的那个用
 `anchor=center` 压在点上。
 
 ### 框边当坐标
 
-`line` 的端点也可以写 `(名字.方位)`：名字是形状的，方位是框的，取到的是框边上的点，与九个
+`line` 的端点也可以写 `anchor("名字","方位")`：名字是形状的，方位是框的，取到的是框边上的点，与九个
 锚读同一张表。
 
 ```hxs
@@ -892,7 +892,7 @@ rect beside(anchor("b","base_east"),"right",30) size=[60, 40] text="d" anchor=ba
 <!-- /fig -->
 
 两段虚线接在框与框的缝里，两端都在基线上。第一个框比另外两个高，字却坐在同一条线上：
-`(a.base_east)` 取的是那个框的东边、基线那个高度，不是东边的中点，也不是框的底。
+`anchor("a","base_east")` 取的是那个框的东边、基线那个高度，不是东边的中点，也不是框的底。
 
 ### 字的中线：`mid`
 
@@ -940,16 +940,16 @@ line anchor("c","mid_east") anchor("d","mid_west") stroke=match dash=[2,2] width
 
 手册把标注挂在 node 上（`label=`、`pin=`，`pgfmanual-en-tikz-shapes.tex:2133`），位置、距离、字
 都从 node 算。这里有两条路：形状语句上的 `label=` / `pin=`，或者另写一条 `text` 自己摆。
-键管两件事：算字的哪一边朝外，与这段字自己的样子（值前面那串方括号，见下面「标注自己的
-样子」）。角度与方位名在两种写法里指向同一处形状边界；`center` 指形状中心。
+`label=` 与 `pin=` 按位置挑选字盒朝向形状的那条边。要给某一处标注单独设置样式，
+用下文「标注自己的样子」里的键组。位置写 `"center"` 时标注落在形状中心。
 
 ### 字自己朝外
 
-`label=<位置>:"<文字>"`，位置可以是任意有限角度（度，按 360° 周期计算），也可以是九个方位名。
+`label=["north","A"]` 把 A 放在上方。数组第一项可以是任意有限角度（度，按 360° 周期计算），也可以是九个方位名之一。
 字的锚是背对形状的那一边：0° 用
 `west`、90° 用 `south`、45° 用 `south_west`。四段字于是各贴在圆外。
 `center` 把字放在形状中心；没有外向方向，所以 `labeldistance=` 与 `pindistance=` 都不产生位移，
-`pin=center` 的引线长度为零。
+`pin=["center","A"]` 的引线长度为零。
 
 ```hxs
 rect [0, 0] [300, 170] fill=bg;
@@ -995,7 +995,7 @@ circle [80, 75] r=40 text="c" font=16 fill=neutral stroke=text_dim label=[@a,"2�
 
 ### 方位名是角，角度是射线
 
-`label=north_east` 读的是框的那个角，`label=45` 读的是射线从边上出去的地方。宽框与椭圆上这是两处：
+`label=["north_east","ne"]` 读的是框的那个角，`label=[45,"45"]` 读的是射线从边上出去的地方。宽框与椭圆上这是两处：
 45° 的射线落在边上，离角还有一段。圆上没有这个分别，两条都落在同一点。
 
 ```hxs
@@ -1047,10 +1047,10 @@ circle [250, 62] r=26 text="x" fill=neutral stroke=text_dim pinmath=["north","x_
 
 ### 标注自己的样子
 
-`label=` 与 `pin=` 的位置前面可以写一串键，方括号里，空格分开：TikZ 的 `label={[red]above:X}`
-（`pgfmanual-en-tikz-shapes.tex:2170`）。标注在 TikZ 里是又一个 node，所以它收的东西是一个
-node 的：一层墨（裸的调色板名或 `#rrggbb`，也可以写 `color=`）、自己的锚（`anchor=`，十五个
-方位词）、一个名字（`name=`，后面的语句能从 `(名字.方位)` 起笔）；引脚另收 `pinedistance=`
+给标注指定选项时，写 `label={position="north" text="X" color="warm"}`，对应 TikZ 的
+`label={[red]above:X}`（`pgfmanual-en-tikz-shapes.tex:2170`）。`text=` 给出标注文字，
+`position=` 省略时取 `north`。`anchor=` 指定字盒的锚点，`name=` 给字盒命名，
+后面的语句可以从 `anchor("名字","方位")` 起笔。引脚另收 `pindistance=`
 与 `pinedge={…}`，后者收线条样式键（如 `stroke=`、`width=`、`dash=`、`cap=`、`arrow=`），不展开语句级的 `style=`；另有 `shorten=` 控制靠形状那头的线起点：正数往字端缩，负数移进形状；超过 `pindistance` 时起点越过字端，线段反向。
 
 ```hxs
@@ -1078,7 +1078,7 @@ circle [255, 92] r=30 text="q" fill=neutral stroke=text_dim pin={position="east"
 </svg>
 <!-- /fig -->
 
-左边的圆上，顶上的`亮`是 `[warm]` 换的墨，西边的`贴`把自己的顶边贴在边框点上（不写这一
+左边的圆上，顶上的「亮」用 `color=warm` 换色，西边的`贴`把自己的顶边贴在边框点上（不写这一
 条时贴的是它的东边，整段字挂在圆外），45° 那份起了名字，线从那个盒子起笔。右边的圆上，东边
 那支引脚的线是 `warm`、四个像素宽，北边那支仍是默认的灰细线：`pinedge=` 只管写它的那一支。
 
@@ -1111,7 +1111,7 @@ circle [60, 52] r=34 text="my circle" fill=neutral stroke=text_dim pindistance=4
 ### 标注也能有自己的框
 
 `draw` 给这段字画一圈框：字盒子四边各留三分之一字号，`inset=` 换掉这个数，`width=` 换线宽。
-框的墨跟着字走，所以 `[warm draw]` 两样都是暖色。写了框，字往里让一个 `inset`，框的近边才
+框的墨跟着字走，所以 `color=warm draw` 两样都是暖色。写了框，字往里让一个 `inset`，框的近边才
 落在边框点上——挂上去的是一整个 node，不是一段字。
 
 标注自己站得直：形状写 `rotate=`，转的是边框与框里的字，标注只换位置。手册 251 页那张
@@ -1145,7 +1145,7 @@ rect [250, 112] size=[70, 24] text="main node" fill=neutral stroke=text_dim rota
 
 ### 字在框外
 
-`text (b right 10)` 从 `b` 的东边起步走 10（§2.1 的相对摆放），`anchor=base_west` 说字从这一点往右
+`text beside("b","right",10)` 从 `b` 的东边起步走 10（§2.1 的相对摆放），`anchor=base_west` 说字从这一点往右
 排。方位词换成 `above`、`below`、`left` 就是另外三边。
 
 ```hxs
@@ -1241,7 +1241,7 @@ text [66, 92] "没有底纸" size=11;
 
 ### 路径上的几分之几
 
-位置写 `(路径名, t)`，`t` 是沿路径走了几分之几，0 是起点、1 是终点。路径要先有名字。
+位置写 `on_path("路径名",t)`，`t` 是沿路径走了几分之几，0 是起点、1 是终点。路径要先有名字。
 
 ```hxs
 rect [0, 0] [240, 130] fill=bg;
@@ -1509,7 +1509,7 @@ each @positions as @t {
 开口 `line` 的折角按实际走向求交。`curve` 从端点向相邻控制点求交，开口 `spline` 从端点向相邻插值点求交。两者都先移动端点，再生成曲线。
 
 左侧凹形与连接线有三个交点，取最靠右的一个。右侧菱形取最靠左的交点。
-裁短后路径从横坐标 88 到 268，橙点标出 `(link,0)`。第一个记号距起点 18 像素，
+裁短后路径从横坐标 88 到 268，橙点标出 `on_path("link",0)`。第一个记号距起点 18 像素，
 后面的记号间隔 24 像素，最后一个落在弧长的 90% 处。每个尖端都沿法向抬高 10 像素。
 
 ```hxs
@@ -1555,5 +1555,5 @@ text [178,35] "180 px" size=12;
   `size=` / `inset=` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
   两条尾）还没有。四条边框与 `borderrotate=` 本身都有了。
 - 摆放的其余几样：`text` 那个锚点（形状的原点，这里没有原点这个东西）。量中心写
-  `(名字.center …)`，见 `coordinates.md` 的「量中心」；
+  `beside(anchor("名字","center"),"below",60)`，见 `coordinates.md` 的「量中心」；
   角上一个数沿斜边、一对数按轴，见那一页的「从边界量起的距离」。

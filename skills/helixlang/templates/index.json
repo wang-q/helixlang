@@ -235,7 +235,7 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/topics/coordinates.md",
-   "line": 1371,
+   "line": 1358,
    "lock": "golden",
    "statements": [
     "rect",
