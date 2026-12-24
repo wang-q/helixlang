@@ -784,24 +784,30 @@ fn function_index_covers_the_host_and_runs_each_example() {
         .collect();
     assert_eq!(links, headings, "index links should follow the task order");
     for section in index.split("\n### ").skip(1) {
-        let (title, table) = section.split_once('\n').unwrap();
-        assert!(table.contains("\n| `"), "empty section {title}");
+        let (title, body) = section.split_once('\n').unwrap();
+        assert!(body.contains("\n#### `"), "empty section {title}");
     }
     let count = missing.len();
     let mut library = crate::Library::default();
     library
         .register_pic("dot", "draw circle([0,0],3);")
         .unwrap();
-    for row in index.lines().filter_map(|line| line.strip_prefix("| `")) {
-        let (name, rest) = row.split_once("` | ").expect(row);
+    for entry in index.split("\n#### `").skip(1) {
+        let (name, body) = entry.split_once("`\n").expect(entry);
         assert!(
             missing.remove(name),
             "unexpected or repeated function {name}"
         );
-        let (_, examples) = rest.split_once(" | `").expect(row);
-        for example in examples.strip_suffix("` |").expect(row).split("`<br>`") {
-            let code = example.replace(r"\|", "|");
-            let source = crate::expr::embed::Source::new(&code);
+        let (description, examples) = body
+            .split_once("```hxs\n")
+            .unwrap_or_else(|| panic!("missing example for {name}"));
+        assert!(
+            !description.trim().is_empty(),
+            "missing description for {name}"
+        );
+        for example in examples.split("```hxs\n") {
+            let (code, _) = example.split_once("\n```").expect(name);
+            let source = crate::expr::embed::Source::new(code);
             let words = tokens::lex(&source).unwrap();
             assert!(
                 words
@@ -810,7 +816,7 @@ fn function_index_covers_the_host_and_runs_each_example() {
                 "missing call to {name} in {code}"
             );
             let out = library
-                .execute(&code, &Vars::new(), Font::builtin())
+                .execute(code, &Vars::new(), Font::builtin())
                 .unwrap_or_else(|d| panic!("{name}: {code}: {d:?}"));
             assert!(
                 out.result.is_some() || !out.figure.items.is_empty(),
