@@ -1,4 +1,4 @@
-//! `hxs` — compile `.hxs` sources to SVG, HTML, PDF or PNG.
+//! Run `.hxs` programs and render their drawings.
 //!
 //! ```console
 //! $ hxs figures/tree.hxs                     # writes figures/tree.svg
@@ -19,18 +19,18 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
-use helixlang::{Font, Vars, compile_with_font, pdf, svg};
+use helixlang::{Font, Vars, execute_with_font, pdf, svg};
 
-/// Compile `.hxs` figures to SVG, HTML, PDF, PNG or terminal text.
+/// Run `.hxs` programs, print final values and render drawings.
 #[derive(Parser)]
 #[command(name = "hxs", version, about, long_about = None)]
 struct Cli {
-    /// Sources to compile.
+    /// Programs to run. A final expression without a semicolon returns a value.
     #[arg(value_name = "INPUT", required = true)]
     inputs: Vec<PathBuf>,
 
     /// Output file (.svg, .html, .pdf, .png, .txt or .ansi) or directory.
-    /// Defaults to the input's own directory.
+    /// Defaults to the input's own directory for programs that draw.
     #[arg(short, long, value_name = "PATH")]
     out: Option<PathBuf>,
 
@@ -91,7 +91,7 @@ struct Cli {
     #[arg(long, conflicts_with_all=["pdf","svg_outline","svg_embed"])]
     svg_subset: bool,
 
-    /// Write the result to stdout. Only with a single input.
+    /// Write only SVG or HTML to stdout. Only with a single input.
     #[arg(short, long, conflicts_with = "out")]
     stdout: bool,
 
@@ -166,17 +166,29 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let mut failed = false;
+    let mut summaries = Vec::new();
+    let mut printed_result = false;
     for input in &cli.inputs {
         match one(input, &cli, ext) {
-            Ok(summary) => {
-                if !cli.stdout {
-                    println!("{summary}");
+            Ok(report) => {
+                if let Some(value) = report.result {
+                    println!("{value}");
+                    printed_result = true;
                 }
+                summaries.extend(report.summary);
             }
             Err(msg) => {
                 eprintln!("{msg}");
                 failed = true;
             }
+        }
+    }
+    // Keep stdout usable as a stream of results even in a mixed batch.
+    for summary in summaries {
+        if printed_result {
+            eprintln!("{summary}");
+        } else {
+            println!("{summary}");
         }
     }
     if failed {
@@ -186,19 +198,37 @@ fn main() -> ExitCode {
     }
 }
 
+#[derive(Default)]
+struct Report {
+    result: Option<String>,
+    summary: Option<String>,
+}
+
 /// Compiles one source. Compiler diagnostics use `file:line:col`; PDF export
 /// errors also name the source so a batch says which figure failed.
-fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
+fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
     let src =
         fs::read_to_string(input).map_err(|e| format!("{}: {e}", input.display()))?;
     let font = faces(cli)?;
-    let figure = compile_with_font(&src, &tables(cli)?, &font).map_err(|diags| {
+    let run = execute_with_font(&src, &tables(cli)?, &font).map_err(|diags| {
         diags
             .iter()
             .map(|d| format!("{}:{}", input.display(), d))
             .collect::<Vec<_>>()
             .join("\n")
     })?;
+    let has_drawing = run.has_drawing();
+    let result = if cli.stdout {
+        None
+    } else {
+        run.result_text().map_err(|kind| {
+            format!(
+                "{}: Cannot display program result ({kind:?})",
+                input.display()
+            )
+        })?
+    };
+    let figure = run.figure;
     let render = || {
         let options = svg::SvgOptions {
             outline_text: cli.svg_outline,
@@ -305,12 +335,12 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
     };
     if cli.terminal {
         print!("{}", text()?);
-        return Ok(String::new());
+        return Ok(Report::default());
     }
     if cli.stdout {
         let body = render()?;
         print!("{body}");
-        return Ok(String::new());
+        return Ok(Report::default());
     }
     let html_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("html"));
     if (cli.svg_outline || cli.svg_embed || cli.svg_subset) && pdf_out {
@@ -344,6 +374,19 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
             path.display()
         ));
     }
+    let explicit = cli.out.is_some()
+        || cli.html
+        || cli.pdf
+        || cli.png
+        || cli.svg_embed
+        || cli.svg_outline
+        || cli.svg_subset;
+    if !has_drawing && !explicit {
+        return Ok(Report {
+            result,
+            summary: None,
+        });
+    }
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)
             .map_err(|e| format!("Cannot create directory {}: {e}", dir.display()))?;
@@ -370,11 +413,15 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<String, String> {
             .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     }
     let (w, h) = figure.size();
-    Ok(format!(
+    let summary = format!(
         "{}  {w:.0}×{h:.0}  {} items",
         path.display(),
         figure.items.len()
-    ))
+    );
+    Ok(Report {
+        result,
+        summary: Some(summary),
+    })
 }
 
 /// The faces this run is measured and drawn in.

@@ -2976,6 +2976,18 @@ hxs figures/tree.hxs --font normal.otf --bold-font medium.otf   # 粗体用同�
 hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 @coverage（§2.9.4）
 ```
 
+若 `sum.hxs` 的内容是 `[10,20,30] as @radii; sum(@radii)`，运行 `hxs sum.hxs` 会在标准输出写
+`60` 和一个换行。末尾加分号后没有输出。纯计算默认不写图。指定 `-o`、图形格式或 SVG 字体选项时，
+即使没有图元也按要求写图。
+
+含绘图语句的文件可以同时返回值和写图。一个批次中有返回值时，标准输出按输入次序给出各返回值，
+图形的路径、尺寸和图元数写到标准错误。整个批次都没有返回值时，图形摘要沿用标准输出。
+`-s`、`--stdout` 和 `--terminal` 只把图形送到标准输出，程序仍计算末尾表达式。
+
+返回的文本按原文写出，空文本写一个换行，空值写 `null`，数组写成 `[10,20,30]`，函数写成 `<lambda>`。
+一次显示沿用 HelixExpr 的 `Value::expression_text` 上限（1,000,000 个 UTF-8 字节）。
+超限时报告 `Limit`，不写该文件的图形和结果。Rust 的 `Execution::result` 直接提供原值。
+
 - **量字的脸默认是 crate 内置的 ASCII 子集**（Noto Sans SC，95 个可打印字符）。`--font` 换正体，
   `--bold-font` 换 `cut=bold`，`--italic-font` 换 `cut=italic`（库端是 `Font::with_bold` /
   `with_italic`）；`face=ui` 的宽度按对应字重、斜体的文件算，上高、下深、x 高与行心仍取正体文件，

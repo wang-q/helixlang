@@ -138,6 +138,10 @@ $ hxs figures/tree.hxs --font face.ttf # 用另一种字体量字宽
 $ hxs --help
 ```
 
+若文件只写 `[10,20,30] as @radii; sum(@radii)`，`hxs` 输出 `60`，默认不生成 SVG。
+同一程序可以同时写图和返回值。批次中有返回值时，图形摘要写到标准错误。
+用 `-s` 将单个输入的 SVG 或 HTML 单独写到标准输出。
+
 ## 学这门语言
 
 - 从[单位圆](docs/tutorials/01-a-unit-circle.md)开始画一张完整的图。每篇[教程](docs/tutorials/README.md)都附有 `.hxs` 源文件和 PNG 预览。

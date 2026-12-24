@@ -36,6 +36,97 @@ fn run(dir: &Path, args: &[&str]) -> Output {
 }
 
 #[test]
+fn calculations_print_values_without_writing_an_implicit_svg() {
+    let dir = scratch("program-values");
+    for (source, value) in [
+        ("10 as @x; @x + 1 // ;", "11\n"),
+        ("10 as @x; @x + 1;", ""),
+        ("null", "null\n"),
+        ("null;", ""),
+        ("''", "\n"),
+        ("'茶'", "茶\n"),
+        (
+            "[9007199254740993, null, ['x',true]]",
+            "[9007199254740993,null,[\"x\",true]]\n",
+        ),
+        ("x => @x", "<lambda>\n"),
+        ("range(3) | map(x=>@x**2)", "[0,1,4]\n"),
+    ] {
+        fs::write(dir.join("program.hxs"), source).unwrap();
+        let out = run(&dir, &["program.hxs"]);
+        assert!(out.status.success(), "{source}: {out:?}");
+        assert_eq!(String::from_utf8(out.stdout).unwrap(), value, "{source}");
+        assert!(out.stderr.is_empty(), "{source}");
+        assert!(!dir.join("program.svg").exists());
+    }
+    fs::write(dir.join("program.svg"), "keep").unwrap();
+    fs::write(dir.join("program.hxs"), "count(@rows)").unwrap();
+    fs::write(dir.join("rows.tsv"), "x\n1\n2\n").unwrap();
+    let out = run(&dir, &["program.hxs", "--data", "rows.tsv"]);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, b"2\n");
+    assert_eq!(fs::read(dir.join("program.svg")).unwrap(), b"keep");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn mixed_programs_send_only_the_requested_payload_to_stdout() {
+    let dir = scratch("mixed-program");
+    fs::write(dir.join("mixed.hxs"), format!("{GOOD} 42")).unwrap();
+    let out = run(&dir, &["mixed.hxs"]);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, b"42\n");
+    assert!(String::from_utf8(out.stderr).unwrap().contains("mixed.svg"));
+    let svg = fs::read(dir.join("mixed.svg")).unwrap();
+    let out = run(&dir, &["mixed.hxs", "--stdout"]);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, svg);
+    assert!(out.stderr.is_empty());
+    let out = run(&dir, &["mixed.hxs", "--terminal"]);
+    assert!(out.status.success(), "{out:?}");
+    assert!(!String::from_utf8(out.stdout).unwrap().contains("42"));
+    fs::write(dir.join("plain.hxs"), "2 + 3").unwrap();
+    let out = run(&dir, &["plain.hxs", "-o", "empty.svg"]);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, b"5\n");
+    assert!(
+        fs::read_to_string(dir.join("empty.svg"))
+            .unwrap()
+            .starts_with("<svg")
+    );
+    fs::write(dir.join("picture.hxs"), GOOD).unwrap();
+    let out = run(&dir, &["picture.hxs", "plain.hxs", "mixed.hxs"]);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, b"5\n42\n");
+    let summaries = String::from_utf8(out.stderr).unwrap();
+    assert!(summaries.contains("picture.svg") && summaries.contains("mixed.svg"));
+    assert!(!dir.join("plain.svg").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn failed_returns_do_not_overwrite_drawings_or_print_a_partial_value() {
+    let dir = scratch("failed-result");
+    fs::write(dir.join("bad.svg"), "keep").unwrap();
+    for (expr, expected) in [("item([],0)", "Bounds"), ("range(200000)", "Limit")] {
+        fs::write(dir.join("bad.hxs"), format!("{GOOD}{expr}")).unwrap();
+        let out = run(&dir, &["bad.hxs"]);
+        assert!(!out.status.success() && out.stdout.is_empty(), "{out:?}");
+        let err = String::from_utf8(out.stderr).unwrap();
+        assert!(err.contains(expected) && err.contains("bad.hxs"), "{err}");
+        assert_eq!(fs::read(dir.join("bad.svg")).unwrap(), b"keep");
+    }
+    let out = run(&dir, &["bad.hxs", "--stdout"]);
+    assert!(
+        out.status.success() && out.stdout.starts_with(b"<svg"),
+        "{out:?}"
+    );
+    let out = run(&dir, &["bad.hxs", "--scale", "2"]);
+    assert!(!out.status.success() && out.stdout.is_empty(), "{out:?}");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn a_batch_writes_one_file_per_input() {
     let dir = scratch("batch");
     fs::write(dir.join("one.hxs"), GOOD).unwrap();

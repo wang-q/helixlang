@@ -68,6 +68,9 @@ each @xs as @x {
   Consecutive expressions share binding checks and an evaluation budget.
   Use `execute` to retrieve the typed result, bindings and figure together.
   The existing `compile` APIs still return a figure and check the final expression.
+- `hxs` prints return values and skips implicit SVG files for calculations.
+  Figure summaries move to stderr in batches with values. `--stdout` and
+  `--terminal` keep stdout dedicated to the drawing.
 
 ## 0.3.2 - 2026-12-17
 

@@ -170,7 +170,10 @@ The examples in `figures/` are the shortest way to see each feature.
 When `-o` is set for a batch, use a directory. `hxs` refuses output paths that would overwrite another
 input's result.
 
-Use `-s` to write one result to stdout; it cannot be combined with `-o`, and accepts only one input.
+For a file containing `[10,20,30] as @radii; sum(@radii)`, `hxs` prints `60`
+and creates no SVG by default. A program can also draw a figure and return a
+value. In a batch with results, figure summaries go to stderr.
+Use `-s` to write only the SVG or HTML to stdout for a single input. It conflicts with `-o`.
 
 ## Learn the language
 

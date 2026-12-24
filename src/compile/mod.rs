@@ -46,6 +46,19 @@ impl Execution {
     pub fn has_drawing(&self) -> bool {
         self.has_drawing
     }
+
+    /// Display the result for a text or browser host. Explicit null prints as
+    /// `null`. Other values use [`crate::expr::Value::expression_text`] and
+    /// its output limit. Reading [`Self::result`] requires no formatting.
+    pub fn result_text(&self) -> Result<Option<String>, crate::expr::Kind> {
+        self.result
+            .as_ref()
+            .map(|value| match value {
+                crate::expr::Value::Null => Ok("null".into()),
+                _ => value.expression_text(),
+            })
+            .transpose()
+    }
 }
 
 /// Run a complete HelixExpr program or a program with drawing statements.
