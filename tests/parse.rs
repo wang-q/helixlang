@@ -215,6 +215,10 @@ fn migration_guide_examples_run_in_the_documented_host() {
             let program = expr::parse(&source).unwrap().bind(&[]).unwrap();
             let value = program.eval(&[]).unwrap().unwrap();
             assert_eq!(program.optimized().eval(&[]), Ok(Some(value.clone())));
+            assert_eq!(
+                helixlang::execute(&source).unwrap().result,
+                Some(value.clone())
+            );
             results.push(value);
         }
     }
@@ -226,6 +230,42 @@ fn migration_guide_examples_run_in_the_documented_host() {
             Text("Depth: 1.250".into())
         ]
     );
+}
+
+#[test]
+fn documented_programs_return_their_values_alongside_the_drawing() {
+    use helixlang::{
+        Item, execute,
+        expr::{self, Value::*},
+    };
+    let doc = include_str!("../docs/design/25-programs.md");
+    let [plain]: [String; 1] = fenced_examples(doc, "helixexpr").try_into().unwrap();
+    let expected = expr::parse(&plain)
+        .unwrap()
+        .bind(&[])
+        .unwrap()
+        .eval_bindings(&[])
+        .unwrap();
+    assert_eq!(expected.result, Some(Int(60)));
+    let run = execute(&plain).unwrap();
+    assert_eq!(run.result, expected.result);
+    assert!(!run.has_drawing());
+
+    let drawings = fenced_examples(doc, "hxs");
+    assert_eq!(drawings.len(), 2);
+    let circles = execute(&drawings[0]).unwrap();
+    assert_eq!(circles.result, expected.result);
+    assert_eq!(circles.bindings(), &expected.bindings);
+    assert_eq!(circles.figure.items.len(), 3);
+    for (item, radius) in circles.figure.items.iter().zip([10., 20., 30.]) {
+        assert!(matches!(item, Item::Circle {r,..} if *r == radius));
+    }
+    let saved = execute(&drawings[1]).unwrap();
+    assert_eq!(saved.result, Some(List([Int(11), Int(30)].into())));
+    assert_eq!(saved.figure.items.len(), 2);
+    for (item, x) in saved.figure.items.iter().zip([10., 30.]) {
+        assert!(matches!(item, Item::Circle {center,..} if center.x == x));
+    }
 }
 
 #[test]

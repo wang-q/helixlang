@@ -36,6 +36,8 @@ pub(super) struct Drawing<'s> {
     pub fragments: Vec<Fragment>,
     pub inputs: Rc<Bindings>,
     pub bindings: Bindings,
+    pub result: Option<Value>,
+    pub has_drawing: bool,
     pub pending: Option<Diag>,
     copies: usize,
 }
@@ -74,6 +76,8 @@ impl<'s> Drawing<'s> {
             fragments: Vec::new(),
             inputs: inputs.clone(),
             bindings: Bindings::new(),
+            result: None,
+            has_drawing: false,
             pending: None,
             copies: 0,
         };
@@ -159,29 +163,63 @@ impl<'s> Drawing<'s> {
                 i += 1;
                 continue;
             }
-            // Statement names are also valid single-parameter lambda names.
-            let next = self.tokens.get(i + 1).map(|t| t.word);
-            let lambda = next == Some("=>");
-            if head == "let" && !lambda {
+            let end = self.expression_run(i, range.end);
+            if end > i {
+                self.check_tokens(i..end, scope.is_none())?;
+                if depth != 0 && self.tokens[end - 1].word != ";" {
+                    return Err(Fault::new(
+                        self.tokens[end - 1].end(),
+                        "Expected `;` after expression",
+                    ));
+                }
+                // Retain the whole source, including outer whitespace, for a
+                // standalone program. EOF can be the location of a syntax error.
+                let start = if i == 0 { 0 } else { first.start };
+                let stop = if end == self.tokens.len() {
+                    self.source.len()
+                } else {
+                    self.tokens[end - 1].end()
+                };
+                if let Some(scope) = &mut scope {
+                    let out = self.evaluate(
+                        start..stop,
+                        scope,
+                        copy.is_some().then_some(&mut *loops),
+                    )?;
+                    if !out.bindings.is_empty() && end < range.end {
+                        Rc::make_mut(scope).extend(out.bindings.clone());
+                    }
+                    if depth == 0 {
+                        self.result = out.result;
+                        self.bindings.extend(out.bindings);
+                    }
+                } else {
+                    let source = &self.source[start..stop];
+                    expr::parse_with_registry(source, eval::arity)
+                        .map_err(|e| Fault::expression(start, source, e))?;
+                }
+                i = end;
+                continue;
+            }
+            self.has_drawing = true;
+            if head == "let" {
                 return Err(Fault::new(
                     first.start,
                     "Use `expression as @name;` instead of `let` (for example `10 as @r;`)",
                 ));
             }
-            if head == "each" && !lambda {
+            if head == "each" {
                 i = self.each(i, range.end, scope.as_deref(), depth, loops)?;
                 continue;
             }
             let mut end = i;
             let mut block = false;
-            let mut binding = false;
             while end < range.end {
                 let t = self.tokens[end];
                 if t.word == ";" {
                     break;
                 }
                 if t.word == "{"
-                    && !lambda
                     && matches!(head, "pic" | "group" | "edges" | "paths" | "row")
                     && !tokens::expects_operand(&self.tokens[..range.end], i, end)
                 {
@@ -189,7 +227,6 @@ impl<'s> Drawing<'s> {
                     block = true;
                     break;
                 }
-                binding |= t.word == "as";
                 end = t.after;
             }
             if block {
@@ -231,40 +268,8 @@ impl<'s> Drawing<'s> {
                 i = open.after;
                 continue;
             }
-            let is_expression = lambda
-                || tokens::literal(head)
-                || matches!(head, "+" | "-" | "[" | "(" | "{" | "not")
-                || (!STATEMENTS.contains(&head)
-                    && (binding
-                        || expr::builtin_arity(head).is_some()
-                        || eval::arity(head).is_some()))
-                || (head == "trim" && next == Some("("));
             self.check_tokens(i..end, scope.is_none())?;
-            if is_expression {
-                if end == range.end {
-                    return Err(Fault::new(
-                        self.tokens[end - 1].end(),
-                        "Expected `;` after expression",
-                    ));
-                }
-                if let Some(scope) = &mut scope {
-                    let updates = self.statement(
-                        i..end,
-                        scope,
-                        copy.is_some().then_some(&mut *loops),
-                    )?;
-                    if !updates.is_empty() {
-                        if depth == 0 {
-                            self.bindings.extend(updates.clone());
-                        }
-                        Rc::make_mut(scope).extend(updates);
-                    }
-                } else {
-                    let source = &self.source[first.start..self.tokens[end].end()];
-                    expr::parse_with_registry(source, eval::arity)
-                        .map_err(|e| Fault::expression(first.start, source, e))?;
-                }
-            } else if let Some(scope) = &scope {
+            if let Some(scope) = &scope {
                 let last = if end < range.end {
                     self.tokens[end].end()
                 } else {
@@ -313,23 +318,66 @@ impl<'s> Drawing<'s> {
         Ok(())
     }
 
-    fn statement(
+    fn starts_expression(&self, i: usize, limit: usize) -> bool {
+        let head = self.tokens[i].word;
+        let next = self.tokens.get(i + 1);
+        // A statement name is legal as a lambda parameter. A public function
+        // such as trim keeps its call syntax even beside a drawing.
+        if next.is_some_and(|t| t.word == "=>")
+            || tokens::literal(head)
+            || matches!(head, "+" | "-" | "[" | "(" | "{" | "not")
+        {
+            return true;
+        }
+        if !tokens::name(head) {
+            return false;
+        }
+        let call = next.filter(|t| t.word == "(");
+        if expr::builtin_arity(head).is_some() {
+            return call.is_some() || !STATEMENTS.contains(&head);
+        }
+        if STATEMENTS.contains(&head) || matches!(head, "each" | "let") {
+            return false;
+        }
+        // Diagnose an unknown standalone call in the expression engine.
+        // Two adjacent coordinates can instead indicate a misspelled line.
+        eval::arity(head).is_some()
+            || call.is_some_and(|t| {
+                t.after >= limit || matches!(self.tokens[t.after].word, "as" | ";")
+            })
+    }
+
+    /// Consecutive expressions share one binder and one evaluation budget.
+    /// A drawing statement, block boundary or extra semicolon ends the run.
+    fn expression_run(&self, mut i: usize, limit: usize) -> usize {
+        while i < limit && self.tokens[i].word != ";" && self.starts_expression(i, limit)
+        {
+            while i < limit && self.tokens[i].word != ";" {
+                i = self.tokens[i].after;
+            }
+            if i < limit {
+                i += 1;
+            }
+        }
+        i
+    }
+
+    fn evaluate(
         &self,
         range: Range<usize>,
         scope: &Bindings,
         loops: Option<&mut LoopPlans<'s>>,
-    ) -> Result<Bindings, Fault> {
-        let offset = self.tokens[range.start].start;
+    ) -> Result<expr::Evaluation, Fault> {
+        let offset = range.start;
         if let Some(plan) = loops.as_ref().and_then(|p| p.get(&offset)) {
-            return plan.bindings(scope, self);
+            return plan.evaluate(scope, self);
         }
-        let source = &self.source[offset..self.tokens[range.end].end()];
-        let plan = self.plan(source, offset, scope)?;
-        let updates = plan.bindings(scope, self)?;
+        let plan = self.plan(&self.source[range], offset, scope)?;
+        let out = plan.evaluate(scope, self)?;
         if let Some(loops) = loops {
             loops.insert(offset, plan);
         }
-        Ok(updates)
+        Ok(out)
     }
 
     fn each(

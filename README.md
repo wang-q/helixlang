@@ -108,6 +108,8 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 | `.hxs` + optional data | `parse` + HelixExpr → statements | `compile` → flat IR | SVG, HTML, PDF, PNG or terminal text |
 
 HXS uses [HelixExpr 0.1.2](https://crates.io/crates/helixexpr/0.1.2) with its CLI feature disabled.
+Complete HelixExpr programs run unchanged. A final expression without a semicolon
+returns a value, including in files that also draw a figure.
 Rust applications can share values and closures through `helixlang::expr`.
 Bind a value with `30 as @angle;` and use `@angle` in later expressions.
 `sin`, `cos` and `tan` take radians. Use `sin_deg`, `cos_deg` and `tan_deg` for degrees.
@@ -451,6 +453,10 @@ let figure = compile(source).expect("the figure compiles");
 let svg = to_svg(&figure);
 let page = to_pdf(&figure).expect("the figure has a PDF");
 ```
+
+Use `helixlang::execute("10 as @r; circle (0,0) r=@r; @r * 2")` to get both
+the figure and a result of `Some(Value::Int(20))`. The returned `Execution`
+exposes `figure`, `result` and `bindings()`. A trailing semicolon yields `None`.
 
 Use `compile_with(source, &vars)` for typed inputs such as `@samples`. Use
 `compile_with_font(source, &vars, &font)` for custom font metrics.

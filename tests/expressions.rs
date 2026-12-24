@@ -54,7 +54,8 @@ fn lexical_bindings_cross_statements_and_closures_keep_their_captures() {
     assert!(invalid("let r = 1;").msg.contains("as @"));
     assert!(invalid("[1] as [@x,@y];").msg.contains("Type"));
     invalid("10 as r;");
-    invalid("10 as @x");
+    assert!(drawing("10 as @x").is_empty());
+    invalid("group { 10 as @x }");
 }
 
 #[test]

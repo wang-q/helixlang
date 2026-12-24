@@ -1,18 +1,24 @@
 //! Preserve source origins across drawing blocks and loop iterations.
 
+use super::Execution;
 use crate::{Diag, Figure};
 
 /// A compiled figure with an origin for each top-level IR item.
 #[derive(Clone, Debug)]
 pub struct SourceMappedFigure {
-    pub(super) figure: Figure,
+    pub(super) execution: Execution,
     pub(super) origins: Vec<SourceOrigin>,
 }
 
 impl SourceMappedFigure {
     /// Returns the compiled figure.
     pub fn figure(&self) -> &Figure {
-        &self.figure
+        &self.execution.figure
+    }
+
+    /// Access the program result and figure from the same traced run.
+    pub fn execution(&self) -> &Execution {
+        &self.execution
     }
 
     /// Returns the source location of each top-level IR item, in item order.
@@ -147,7 +153,9 @@ mod source_trace_tests {
         let parsed =
             crate::parse::prepare(source, &vars::Vars::new(), font, BTreeMap::new())
                 .expect("source should parse");
-        compile_stmts(source, parsed, font, true).expect("source should compile")
+        let (execution, origins) =
+            compile_stmts(source, parsed, font, true).expect("source should compile");
+        (execution.figure, origins)
     }
 
     #[test]

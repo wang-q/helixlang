@@ -94,11 +94,12 @@ circle (@x, 0) r=2;
 circle (@x, 0) r=2;
 ```
 
-[语句处理](../../src/syntax/parse/drawing.rs)把分号之前的整条表达式连同分号交给公共解析器。
-[求值入口](../../src/syntax/parse/eval.rs)调用 `Program::eval_bindings_with` 一次。
-分号使 `result` 为 `None`，`bindings` 仍含本条语句结束时可见的新绑定。
+[语句处理](../../src/syntax/parse/drawing.rs)将一段连续计算的原文交给公共解析器。
+[求值入口](../../src/syntax/parse/eval.rs)对这一段调用 `Program::eval_bindings_with` 一次。
+末尾分号使 `result` 为 `None`，`bindings` 仍含这段结束时可见的新绑定。
 同名时取最后一个。块、分支和 Lambda 的局部名字已退出作用域，闭包保留定义时捕获的值。
-图元读取它所在位置的环境，图稿只把顶层的最终结果写入 `Figure::bindings`。
+图元读取它所在位置的环境。顶层的最终绑定写入 `Figure::bindings`，程序返回值见
+[完整程序](25-programs.md)。
 
 例如 `len(fmt("%(:999974)中中",0)) as @n;` 在公共库的工作量上限内，`@n` 为 999976。
 取回 `@n` 时若再求值 `[@n]`，就会越过上限。深度达到 96 的数组也不能再套一层。
@@ -139,6 +140,7 @@ Rust 接口的变化如下。完整类型表见[规范 §2.9](../HELIXLANG.md#29
 | `vars::substitute`、`substitute_with`、`substitute_lets`、`substitute_lets_with`、`substitute_lets_mapped` | 移除，含根模块的重导出。直接把原文、`&Vars` 和 `&Font` 交给 `parse::parse_with`，或调用下列编译接口 |
 | `parse::parse_subset` | 使用内置字体，无外部变量。解析过程中计算绑定与参数，返回带原图稿行号的 `Vec<Stmt>` |
 | `compile`、`compile_with`、`compile_with_font` | 保留。`Var::Value` 可传入整数、布尔值、空值、日期、数组或函数等公共值。原有 `Var` 变体仍可作为输入 |
+| `execute`、`execute_with`、`execute_with_font` | 与对应的 `compile` 接口使用相同参数，返回 `Execution`。库定义可用 `Library::execute`，带来源的编译结果可用 `SourceMappedFigure::execution()` |
 | `Figure::lets` | 改为 `Figure::bindings`，值类型为 `expr::Value`。`Figure::number` 仍返回 `Option<f64>`，保留大整数原值用 `bindings` |
 | `compile_with_source_map` | `SourceOrigin` 增加 `usepic: Option<PicCall>`，定义与调用分别保留行号和循环序号。普通图元可用 `SourceOrigin::leaf` |
 | `Library::register_pic` | 保留。需自定输入和字体时用 `register_pic_with`，在注册时求值 |
@@ -288,9 +290,9 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 [公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/cases.md)有 12 组共 386 条用例。
 [图稿入口](../../tests/expr_host/corpus.rs)读取每条用例的源码和阶段，
 [联测脚本](../../tools/check_expr_hosts.py)逐条与锁定版本的规范核对。
-202 条成功用例核对语句、返回值和类型，有数值或文本时再放进对应的绘图位置。
-184 条错误用例核对首错类别、行列和原文片段。语法错误按带分号的源码比较，
-其他错误放在同一个表达式块中，让块内语句共用一次求值的工作量上限。
+全部用例先原样执行。202 条成功用例核对返回值、类型和顶层绑定，184 条错误用例核对首错类别、
+行列和原文片段。另测嵌入绘图位置的情况，数值和文本放进对应的绘图位置，语法错误核对带分号的写法，
+其他错误放在同一个表达式块中。
 
 在 `dae0aec` 和 `4c25bab` 上用相同的数据分别编译教程、`figures/` 和 `ex-*.hxs`，
 30 份图稿的 SVG 均逐字节相同。原有 177 张专题图中 173 张 SVG 不变。

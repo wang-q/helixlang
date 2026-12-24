@@ -64,13 +64,15 @@ impl Fault {
 }
 
 pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
-    Some(match name {
+    let range = match name {
         "cos_deg" | "tan_deg" => 1..=1,
         "width" | "atan2_deg" | "row_by_key" => 2..=2,
         "mix" | "clamp" => 3..=3,
         "zip_strict" => 2..=usize::MAX,
         _ => return None,
-    })
+    };
+    // A newly published built-in takes priority over a drawing extension.
+    expr::builtin_arity(name).is_none().then_some(range)
 }
 
 /// HelixExpr closures retain their original source label. Text alone cannot
@@ -196,15 +198,13 @@ impl Plan<'_> {
         })
     }
 
-    pub fn bindings(
+    pub fn evaluate(
         &self,
         vars: &Bindings,
         drawing: &Drawing,
-    ) -> Result<Bindings, Fault> {
+    ) -> Result<expr::Evaluation, Fault> {
         self.run(vars, drawing, |values, host| {
-            self.program
-                .eval_bindings_with(values, host)
-                .map(|out| out.bindings)
+            self.program.eval_bindings_with(values, host)
         })
     }
 

@@ -62,6 +62,13 @@ each @xs as @x {
 - The [migration guide](docs/design/24-hxs-migration.md) covers table rows,
   source positions, numeric precision and array-to-path conversion.
 
+### Program execution
+
+- HXS accepts complete HelixExpr programs with an optional final expression.
+  Consecutive expressions share binding checks and an evaluation budget.
+  Use `execute` to retrieve the typed result, bindings and figure together.
+  The existing `compile` APIs still return a figure and check the final expression.
+
 ## 0.3.2 - 2026-12-17
 
 ### Output formats

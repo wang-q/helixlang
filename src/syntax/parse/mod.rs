@@ -61,6 +61,8 @@ pub(crate) struct SourceLine {
 pub(crate) struct Program {
     pub stmts: Vec<Stmt>,
     pub bindings: Bindings,
+    pub result: Option<crate::expr::Value>,
+    pub has_drawing: bool,
     pub inputs: std::rc::Rc<Bindings>,
     pub lines: Vec<SourceLine>,
 }
@@ -80,6 +82,8 @@ pub(crate) fn prepare(
     Ok(Program {
         stmts,
         bindings: drawing.bindings,
+        result: drawing.result,
+        has_drawing: drawing.has_drawing,
         inputs: drawing.inputs,
         lines,
     })
@@ -89,6 +93,12 @@ fn read(
     drawing: &Drawing,
     index: SourceIndex,
 ) -> Result<(Vec<Stmt>, Vec<SourceLine>), Vec<Diag>> {
+    if drawing.text.is_empty() {
+        if let Some(diag) = &drawing.pending {
+            return Err(vec![diag.clone()]);
+        }
+        return Ok((Vec::new(), index.origins));
+    }
     let source = drawing.text.as_str();
     let mut source_index = extra::SimpleState(index);
     let (output, errors) = grammar(drawing)

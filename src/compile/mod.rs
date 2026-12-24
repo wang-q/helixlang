@@ -26,8 +26,61 @@ pub use layout::bounds::bounds_of;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+/// The outputs of one HXS program. A drawing and a result can coexist.
+#[derive(Clone, Debug)]
+pub struct Execution {
+    /// An unterminated final expression returns a value, including explicit null.
+    pub result: Option<crate::expr::Value>,
+    /// The compiled drawing, empty for an expression-only program.
+    pub figure: Figure,
+    has_drawing: bool,
+}
+
+impl Execution {
+    /// Final top-level bindings, excluding inputs and nested scopes.
+    pub fn bindings(&self) -> &BTreeMap<String, crate::expr::Value> {
+        &self.figure.bindings
+    }
+
+    /// Whether the source includes drawing syntax, even if it emits no items.
+    pub fn has_drawing(&self) -> bool {
+        self.has_drawing
+    }
+}
+
+/// Run a complete HelixExpr program or a program with drawing statements.
+///
+/// ```
+/// use helixlang::{execute, expr::Value::Int};
+///
+/// let output = execute("10 as @r; circle (0,0) r=@r; 2 * @r").unwrap();
+/// assert_eq!(output.result, Some(Int(20)));
+/// assert_eq!(output.bindings()["r"], Int(10));
+/// assert_eq!(output.figure.items.len(), 1);
+/// assert_eq!(execute("1 + 2;").unwrap().result, None);
+/// ```
+pub fn execute(src: &str) -> Result<Execution, Vec<Diag>> {
+    execute_with(src, &vars::Vars::new())
+}
+
+/// Run a program with typed host inputs and the built-in font.
+pub fn execute_with(src: &str, vars: &vars::Vars) -> Result<Execution, Vec<Diag>> {
+    execute_with_font(src, vars, Font::builtin())
+}
+
+/// Run a program with typed inputs and a caller-supplied UI font.
+pub fn execute_with_font(
+    src: &str,
+    vars: &vars::Vars,
+    font: &Font,
+) -> Result<Execution, Vec<Diag>> {
+    let program = parse::prepare(src, vars, font, BTreeMap::new())?;
+    compile_stmts(src, program, font, false).map(|(execution, _)| execution)
+}
+
 /// Compiles a figure source into the IR. Reports every error it finds.
 ///
+/// Use [`execute`] to also retrieve the optional final expression.
 /// Top-level bindings are available in [`Figure::bindings`]. To provide
 /// additional values from the caller, use [`compile_with`].
 pub fn compile(src: &str) -> Result<Figure, Vec<Diag>> {
@@ -64,8 +117,7 @@ pub fn compile_with_font(
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<Figure, Vec<Diag>> {
-    let program = parse::prepare(src, vars, font, BTreeMap::new())?;
-    compile_stmts(src, program, font, false).map(|(figure, _)| figure)
+    execute_with_font(src, vars, font).map(|out| out.figure)
 }
 
 /// Compiles a figure and records the source line for each top-level IR item.
@@ -80,8 +132,8 @@ pub fn compile_with_source_map(
     font: &Font,
 ) -> Result<SourceMappedFigure, Vec<Diag>> {
     let program = parse::prepare(src, vars, font, BTreeMap::new())?;
-    let (figure, origins) = compile_stmts(src, program, font, true)?;
-    Ok(SourceMappedFigure { figure, origins })
+    let (execution, origins) = compile_stmts(src, program, font, true)?;
+    Ok(SourceMappedFigure { execution, origins })
 }
 
 fn compile_stmts(
@@ -89,11 +141,13 @@ fn compile_stmts(
     program: parse::Program,
     font: &Font,
     trace_sources: bool,
-) -> Result<(Figure, Vec<SourceOrigin>), Vec<Diag>> {
+) -> Result<(Execution, Vec<SourceOrigin>), Vec<Diag>> {
     let parse::Program {
         stmts,
         inputs,
         bindings,
+        result,
+        has_drawing,
         lines,
     } = program;
     let sources = SourceTables(lines);
@@ -157,7 +211,12 @@ fn compile_stmts(
         bindings,
         font: Arc::new(font.clone()),
     };
-    Ok((figure, compiler.item_sources.unwrap_or_default()))
+    let execution = Execution {
+        result,
+        figure,
+        has_drawing,
+    };
+    Ok((execution, compiler.item_sources.unwrap_or_default()))
 }
 
 /// A figure from items a caller built itself, bounded the way the parser bounds

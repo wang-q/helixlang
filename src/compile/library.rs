@@ -1,5 +1,5 @@
 //! Data-only definitions local to one host-provided library.
-use super::compile_stmts;
+use super::{Execution, compile_stmts};
 use crate::{
     Figure, Font, Vars,
     ast::{Coord, Diag, Stmt},
@@ -65,6 +65,16 @@ impl Library {
         vars: &Vars,
         font: &Font,
     ) -> Result<Figure, Vec<Diag>> {
+        self.execute(src, vars, font).map(|out| out.figure)
+    }
+
+    /// Run a program with these definitions and keep its optional result.
+    pub fn execute(
+        &self,
+        src: &str,
+        vars: &Vars,
+        font: &Font,
+    ) -> Result<Execution, Vec<Diag>> {
         let mut program = parse::prepare(src, vars, font, self.pics.clone())?;
         program
             .stmts
@@ -75,6 +85,6 @@ impl Library {
                 keys: Vec::new(),
                 line: 1,
             }));
-        compile_stmts(src, program, font, false).map(|(figure, _)| figure)
+        compile_stmts(src, program, font, false).map(|(execution, _)| execution)
     }
 }
