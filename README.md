@@ -460,6 +460,9 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 Use `helixlang::execute("10 as @r; circle (0,0) r=@r; @r * 2")` to get both
 the figure and a result of `Some(Value::Int(20))`. The returned `Execution`
 exposes `figure`, `result` and `bindings()`. A trailing semicolon yields `None`.
+For a [current row](docs/design/25-programs.md#输入与宿主), pass the column names
+and typed values to `execute_with_row(source, &vars, &headers, &row)`.
+`@0` reads the original row and `@1` reads the first field.
 
 Use `compile_with(source, &vars)` for typed inputs such as `@samples`. Use
 `compile_with_font(source, &vars, &font)` for custom font metrics.

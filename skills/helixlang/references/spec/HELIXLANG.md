@@ -2527,6 +2527,11 @@ Style {
 `bindings()` 借用图形的顶层绑定表。`has_drawing()` 表明源码含绘图语法，空数组上的 `each` 也算。
 只需要图形时用 `compile(src)`，末尾表达式的错误仍会报告。
 
+`execute_with_row(src, &vars, &headers, &row)` 另接收一条[当前行](design/25-programs.md#输入与宿主)。
+`@0` 读取原行，`@1` 读取第一列，`@"unit.price"` 读取名为 `unit.price` 的列。
+表头重名时按列名取第一处。未传当前行时，按列号读取会报 `Bounds`。
+`hxs --data` 把整张表交给图稿，不指定当前行。
+
 `Math` 是**复合项**，不是一堆 `Glyph`。`metrics` 在编译期就算好（宽度、基线到顶、基线到底），
 所以下游任何一步都不用再排版就能摆位——包围盒、锚点对齐、`Figure::size()` 全都吃它。
 

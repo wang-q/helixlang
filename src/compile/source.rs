@@ -150,9 +150,14 @@ mod source_trace_tests {
 
     fn traced(source: &str) -> (Figure, Vec<SourceOrigin>) {
         let font = Font::builtin();
-        let parsed =
-            crate::parse::prepare(source, &vars::Vars::new(), font, BTreeMap::new())
-                .expect("source should parse");
+        let parsed = crate::parse::prepare(
+            source,
+            &vars::Vars::new(),
+            font,
+            BTreeMap::new(),
+            None,
+        )
+        .expect("source should parse");
         let (execution, origins) =
             compile_stmts(source, parsed, font, true).expect("source should compile");
         (execution.figure, origins)

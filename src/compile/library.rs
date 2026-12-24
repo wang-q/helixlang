@@ -75,7 +75,7 @@ impl Library {
         vars: &Vars,
         font: &Font,
     ) -> Result<Execution, Vec<Diag>> {
-        let mut program = parse::prepare(src, vars, font, self.pics.clone())?;
+        let mut program = parse::prepare(src, vars, font, self.pics.clone(), None)?;
         program
             .stmts
             .extend(self.coordinates.iter().map(|(name, at)| Stmt::Point {

@@ -323,6 +323,8 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 
 `helixlang::execute("10 as @r; circle (0,0) r=@r; @r * 2")` 同时返回图形和 `Some(Value::Int(20))`。
 用 `Execution` 的 `figure`、`result` 和 `bindings()` 分别读取图形、返回值和顶层绑定。末尾加分号后返回值为 `None`。
+用 `execute_with_row(source, &vars, &headers, &row)` 传入表头与[当前行](docs/design/25-programs.md#输入与宿主)。
+`@0` 读取原行，`@1` 读取第一列。
 
 `compile_with(source, &vars)` 读取调用方传入的变量。要指定字体，调用 `compile_with_font(source, &vars, &font)`。
 `Var::Value` 可直接传入 `helixlang::expr::Value`。编译结果的 `bindings` 字段保存图稿的顶层绑定，

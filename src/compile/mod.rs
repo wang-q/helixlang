@@ -81,13 +81,51 @@ pub fn execute_with(src: &str, vars: &vars::Vars) -> Result<Execution, Vec<Diag>
     execute_with_font(src, vars, Font::builtin())
 }
 
+/// Run with one physical row, additional named inputs and the built-in font.
+/// As in [`crate::expr::Expression::bind_row`], slot zero holds the original
+/// row and the remaining slots correspond to the headers in order.
+///
+/// ```
+/// use helixlang::{execute_with_row, Vars, expr::Value::{Int, Text}};
+///
+/// let row = [Text("001\t4".into()), Text("001".into()), Int(4)];
+/// let run = execute_with_row("circle (@2,0) r=2; @id", &Vars::new(), &["id","x"], &row).unwrap();
+/// assert_eq!(run.result, Some(Text("001".into())));
+/// assert_eq!(run.figure.items.len(), 1);
+/// ```
+pub fn execute_with_row(
+    src: &str,
+    vars: &vars::Vars,
+    headers: &[&str],
+    row: &[crate::expr::Value],
+) -> Result<Execution, Vec<Diag>> {
+    if row.len() != headers.len() + 1 {
+        return Err(vec![Diag {
+            line: 1,
+            col: 1,
+            msg: format!(
+                "Expected the original row and {} fields, got {} values (Arity)",
+                headers.len(),
+                row.len()
+            ),
+        }]);
+    }
+    let font = Font::builtin();
+    let row = parse::InputRow {
+        headers,
+        values: row,
+    };
+    let program = parse::prepare(src, vars, font, BTreeMap::new(), Some(row))?;
+    compile_stmts(src, program, font, false).map(|(execution, _)| execution)
+}
+
 /// Run a program with typed inputs and a caller-supplied UI font.
 pub fn execute_with_font(
     src: &str,
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<Execution, Vec<Diag>> {
-    let program = parse::prepare(src, vars, font, BTreeMap::new())?;
+    let program = parse::prepare(src, vars, font, BTreeMap::new(), None)?;
     compile_stmts(src, program, font, false).map(|(execution, _)| execution)
 }
 
@@ -144,7 +182,7 @@ pub fn compile_with_source_map(
     vars: &vars::Vars,
     font: &Font,
 ) -> Result<SourceMappedFigure, Vec<Diag>> {
-    let program = parse::prepare(src, vars, font, BTreeMap::new())?;
+    let program = parse::prepare(src, vars, font, BTreeMap::new(), None)?;
     let (execution, origins) = compile_stmts(src, program, font, true)?;
     Ok(SourceMappedFigure { execution, origins })
 }

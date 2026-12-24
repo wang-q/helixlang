@@ -312,7 +312,7 @@ mod tests {
         ] {
             let text = format!("// 字节\n  circle ({source}, 0) r=1;");
             let drawing =
-                Drawing::prepare(&text, &Vars::new(), Font::builtin()).unwrap();
+                Drawing::prepare(&text, &Vars::new(), Font::builtin(), None).unwrap();
             let at = drawing.text.find('(').unwrap() + 1;
             let (length, value) =
                 drawing.slot(at, Site::Value, &mut Plans::new()).unwrap();
@@ -344,7 +344,7 @@ mod tests {
         ] {
             let text = format!("// 字节\n  circle ({source}, 0) r=1;");
             let drawing =
-                Drawing::prepare(&text, &Vars::new(), Font::builtin()).unwrap();
+                Drawing::prepare(&text, &Vars::new(), Font::builtin(), None).unwrap();
             let at = drawing.text.find('(').unwrap() + 1;
             let (_, result) = drawing.slot(at, Site::Value, &mut Plans::new()).unwrap();
             let fault = result.unwrap_err();

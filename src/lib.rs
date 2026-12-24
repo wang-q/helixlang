@@ -33,7 +33,7 @@ pub use ast::{Diag, STATEMENTS};
 pub use compile::{
     Execution, KEY_NAMES, Library, PicCall, SourceMappedFigure, SourceOrigin, bounds_of,
     compile, compile_with, compile_with_font, compile_with_source_map, execute,
-    execute_with, execute_with_font, figure_of, figure_of_with,
+    execute_with, execute_with_font, execute_with_row, figure_of, figure_of_with,
 };
 #[doc(no_inline)]
 pub use font::{Cut, Face, Font, text_width};

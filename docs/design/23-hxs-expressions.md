@@ -141,6 +141,7 @@ Rust 接口的变化如下。完整类型表见[规范 §2.9](../HELIXLANG.md#29
 | `parse::parse_subset` | 使用内置字体，无外部变量。解析过程中计算绑定与参数，返回带原图稿行号的 `Vec<Stmt>` |
 | `compile`、`compile_with`、`compile_with_font` | 保留。`Var::Value` 可传入整数、布尔值、空值、日期、数组或函数等公共值。原有 `Var` 变体仍可作为输入 |
 | `execute`、`execute_with`、`execute_with_font` | 与对应的 `compile` 接口使用相同参数，返回 `Execution`。库定义可用 `Library::execute`，带来源的编译结果可用 `SourceMappedFigure::execution()` |
+| `execute_with_row` | 在 `execute_with` 的参数之后传入表头和当前行，按[公共库的列序](25-programs.md#输入与宿主)绑定 |
 | `Figure::lets` | 改为 `Figure::bindings`，值类型为 `expr::Value`。`Figure::number` 仍返回 `Option<f64>`，保留大整数原值用 `bindings` |
 | `compile_with_source_map` | `SourceOrigin` 增加 `usepic: Option<PicCall>`，定义与调用分别保留行号和循环序号。普通图元可用 `SourceOrigin::leaf` |
 | `Library::register_pic` | 保留。需自定输入和字体时用 `register_pic_with`，在注册时求值 |

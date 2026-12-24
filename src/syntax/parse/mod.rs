@@ -40,7 +40,7 @@ pub fn parse_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<Vec<Stmt>, Vec<Diag>> {
-    let drawing = Drawing::prepare(source, vars, font)?;
+    let drawing = Drawing::prepare(source, vars, font, None)?;
     let mut index = SourceIndex::new(&drawing.text);
     index.origins = index.origins_of(&drawing);
     read(&drawing, index).map(|(stmts, _)| stmts)
@@ -58,6 +58,12 @@ pub(crate) struct SourceLine {
     pub registered: bool,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct InputRow<'a> {
+    pub headers: &'a [&'a str],
+    pub values: &'a [crate::expr::Value],
+}
+
 pub(crate) struct Program {
     pub stmts: Vec<Stmt>,
     pub bindings: Bindings,
@@ -72,8 +78,9 @@ pub(crate) fn prepare(
     vars: &Vars,
     font: &Font,
     pics: BTreeMap<String, Vec<Stmt>>,
+    row: Option<InputRow<'_>>,
 ) -> Result<Program, Vec<Diag>> {
-    let drawing = Drawing::prepare(source, vars, font)?;
+    let drawing = Drawing::prepare(source, vars, font, row)?;
     let mut index = SourceIndex::new(&drawing.text);
     index.registered = pics;
     index.origins = index.origins_of(&drawing);

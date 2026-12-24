@@ -2,6 +2,7 @@
 
 use helixlang::{
     Font, Item, Var, Vars, compile, compile_with_source_map, execute, execute_with,
+    execute_with_row,
     expr::{self, Value::*},
     parse::parse_subset,
 };
@@ -171,4 +172,132 @@ fn library_execution_shares_the_regular_program_boundary() {
         .unwrap();
     assert_eq!(run.result, Some(Int(20)));
     assert_eq!(run.figure.items.len(), 1);
+}
+
+#[test]
+fn current_rows_use_the_public_binding_order_and_keep_field_types() {
+    let headers = ["id", "x", "x", "unit.price", "", "__tag"];
+    let row = [
+        Text("001\t2\t4\t9007199254740993\t\t6".into()),
+        Text("001".into()),
+        Int(2),
+        Int(4),
+        Int(9007199254740993),
+        Null,
+        Int(6),
+    ];
+    let vars = Vars::from([
+        ("x".into(), Var::from(Int(99))),
+        ("base".into(), Var::from(Int(10))),
+    ]);
+    for src in [
+        r#"[@0,@id,@1,@x,@2,@3,@"unit.price",@4,@"",@base]"#,
+        r#"@x + @base as @x; [@x,@2,@3]"#,
+        r#"30 as @__tag; [@__tag,@"__tag",@6]"#,
+        r#"fmt("%(@id) %(@3) %(@base)")"#,
+        r#"@2 as @x; (n => @x + @3 + @n) as @f; @f(@base)"#,
+    ] {
+        let mut inputs = row.to_vec();
+        inputs.extend([Int(10), Int(99)]);
+        let expected = expr::parse(src)
+            .unwrap()
+            .bind_row(&headers, &["base", "x"])
+            .unwrap()
+            .eval(&inputs)
+            .unwrap();
+        let output = execute_with_row(src, &vars, &headers, &row).expect(src);
+        assert_eq!(output.result, expected, "{src}");
+        assert!(!output.bindings().contains_key("id"));
+        assert!(!output.bindings().contains_key("base"));
+    }
+    let empty = Vars::new();
+    let err = execute_with_row("@0", &empty, &headers, &row[1..]).unwrap_err();
+    assert!(err[0].msg.contains("Arity"));
+    for src in ["@0", "@1"] {
+        assert!(execute(src).unwrap_err()[0].msg.contains("Bounds"));
+    }
+    assert!(
+        execute_with_row("@7", &empty, &headers, &row).unwrap_err()[0]
+            .msg
+            .contains("Bounds")
+    );
+    let output = execute_with_row("@0", &empty, &[], &[Text("".into())]).unwrap();
+    assert_eq!(output.result, Some(Text("".into())));
+}
+
+#[test]
+fn current_columns_are_visible_to_drawings_and_do_not_replace_locals() {
+    let row = [Text("2\t8".into()), Int(2), Int(8)];
+    let vars = Vars::from([("x".into(), Var::from(Int(50)))]);
+    let src = "circle (@x,0) r=@2;
+        @x + 1 as @x;
+        circle (@x + @1,0) r=@y;
+        each [@x,@2] as @x { circle (@x,0) r=2; }
+        [@x,@1,@y,@0]";
+    let output = execute_with_row(src, &vars, &["x", "y"], &row).unwrap();
+    assert_eq!(
+        output.result,
+        Some(List([Int(3), Int(2), Int(8), row[0].clone()].into()))
+    );
+    assert_eq!(output.bindings().len(), 1);
+    assert_eq!(output.figure.items.len(), 4);
+    for (item, x) in output.figure.items.iter().zip([2., 5., 3., 8.]) {
+        assert!(matches!(item, Item::Circle {center,..} if center.x == x));
+    }
+}
+
+#[test]
+fn quoted_stream_names_still_read_the_input_across_a_drawing() {
+    let row = [Text("6".into()), Int(6)];
+    let vars = Vars::new();
+    let src = r#"30 as @__x; circle (@__x,@"__x") r=1; [@__x,@"__x",@1]"#;
+    let output = execute_with_row(src, &vars, &["__x"], &row).unwrap();
+    assert_eq!(output.result, Some(List([Int(30), Int(6), Int(6)].into())));
+    assert!(matches!(&output.figure.items[0], Item::Circle {center, ..}
+        if center.x == 30. && center.y == 6.));
+    let src = r#"30 as @__x; circle (0,0) r=1; [@__x,@"__x"]"#;
+    let vars = Vars::from([("__x".into(), Var::from(Int(4)))]);
+    let output = execute_with(src, &vars).unwrap();
+    assert_eq!(output.result, Some(List([Int(30), Int(4)].into())));
+    assert!(execute(src).unwrap_err()[0].msg.contains("UnknownName"));
+
+    let src = r#"9 as @__数; circle (0,0) r=1;
+        [@__数, @'__数', @":0", @"__数", @1]"#;
+    let values = [Text("2\t8".into()), Int(2), Int(8)];
+    let output = execute_with_row(src, &vars, &["__数", ":0"], &values).unwrap();
+    assert_eq!(
+        output.result,
+        Some(List([Int(9), Int(2), Int(8), Int(2), Int(2)].into()))
+    );
+}
+
+#[test]
+fn current_row_diagnostics_keep_original_quoted_names_and_call_sites() {
+    let vars = Vars::new();
+    let src = r#"30 as @__原文; circle (0,0) r=1;
+        [@__原文,@"__原文",@"__x"]"#;
+    let err = execute_with_row(src, &vars, &["__x"], &[Null, Int(2)]).unwrap_err();
+    assert_eq!((err[0].line, err[0].col), (2, 16));
+    assert!(
+        err[0].msg.contains(r#"@"__原文"` (UnknownName)"#),
+        "{err:?}"
+    );
+    let src = r#"30 as @__原文; circle (0,0) r=1;
+        (x => [@__原文,@"__原文",item([],@x)]) as @f;
+        circle (0,1) r=1;
+        @f(0)"#;
+    let err = execute_with_row(src, &vars, &["__原文"], &[Null, Int(6)]).unwrap_err();
+    let col = src
+        .lines()
+        .nth(1)
+        .unwrap()
+        .split("item(")
+        .next()
+        .unwrap()
+        .chars()
+        .count()
+        + 1;
+    assert_eq!((err[0].line, err[0].col), (2, col as u32));
+    assert!(err[0].msg.contains("(Bounds)"), "{err:?}");
+    assert!(err[0].msg.contains("line 4, column 9"), "{err:?}");
 }

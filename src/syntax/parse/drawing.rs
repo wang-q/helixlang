@@ -2,6 +2,7 @@
 //! No input value is ever inserted into the source of a drawing statement.
 
 use super::{
+    InputRow,
     diagnostic::{MAX_NESTING_DEPTH, SourceIndex, unknown_statement},
     eval::{self, Bindings, Fault},
     tokens::{self, Token},
@@ -29,6 +30,7 @@ pub(super) struct Fragment {
 pub(super) struct Drawing<'s> {
     pub source: &'s str,
     pub font: &'s Font,
+    pub row: Option<InputRow<'s>>,
     pub sources: eval::Sources,
     pub tokens: Vec<Token<'s>>,
     pub index: SourceIndex,
@@ -47,16 +49,25 @@ impl<'s> Drawing<'s> {
         source: &'s str,
         vars: &Vars,
         font: &'s Font,
+        row: Option<InputRow<'s>>,
     ) -> Result<Self, Vec<Diag>> {
         let mut scope: Bindings = vars::font_vars_of(font)
             .iter()
             .map(|(name, v)| (name.clone(), v.into()))
             .collect();
         scope.extend(vars.iter().map(|(name, v)| (name.clone(), v.into())));
+        // Headers have priority over additional host inputs. Any later
+        // same-named entry in the lexical scope is a local shadow.
+        if let Some(row) = row {
+            for &name in row.headers {
+                scope.remove(name);
+            }
+        }
         let inputs = Rc::new(scope);
         let mut drawing = Self {
             source,
             font,
+            row,
             sources: eval::Sources::default(),
             tokens: Vec::new(),
             index: SourceIndex::new(source),
