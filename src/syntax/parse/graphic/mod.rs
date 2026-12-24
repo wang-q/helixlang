@@ -1,11 +1,12 @@
 //! Immutable drawing values. A constructor or modifier returns a HelixExpr
 //! association list. Only `draw` turns that list into drawing statements.
 
+mod composite;
 mod options;
 mod paths;
 mod shapes;
 
-use super::{coordinates, eval, grammar::take_key, slots};
+use super::{SourceIndex, coordinates, eval, grammar::take_key, project, slots};
 use crate::{
     ast::{self, Key, Stmt},
     expr::Value::{self, List, Text},
@@ -64,10 +65,17 @@ fn required(kind: &str) -> Result<&'static [&'static str], String> {
         "text" | "math" => &["at", "text"],
         "line" | "curve" | "spline" => &["points"],
         "hv" | "vh" | "sine" | "cosine" => &["at"],
-        "bend" | "parabola" | "brace" | "grid" | "meet" => &["a", "b"],
+        "bend" | "parabola" | "brace" | "grid" | "meet" | "chart" => &["a", "b"],
         "boolean" => &["op", "a", "b"],
         "svg" => &["d"],
-        "options" | "arc" | "wedge" => &[],
+        "options" | "arc" | "wedge" | "project" | "newline" => &[],
+        "tree" => &["at", "newick"],
+        "row" => &["at", "pieces"],
+        "span" | "formula" => &["text"],
+        "edges" => &["at", "arms"],
+        "arm" => &["at"],
+        "group" | "paths" => &["children"],
+        "usepic" => &["pic"],
         _ => return Err(format!("Unknown drawing kind `{kind}`")),
     })
 }
@@ -119,7 +127,7 @@ impl<'a> Graphic<'a> {
                 coordinates::position(&self.fields["at"])?;
                 check_body(&self.fields["text"])?;
             }
-            "point" => {
+            "point" | "row" | "edges" | "arm" | "tree" => {
                 coordinates::position(&self.fields["at"])?;
             }
             "hv" | "vh" | "sine" | "cosine" => {
@@ -128,7 +136,7 @@ impl<'a> Graphic<'a> {
             "line" | "curve" | "spline" => {
                 self.path_points()?;
             }
-            "bend" | "parabola" | "brace" | "grid" => {
+            "bend" | "parabola" | "brace" | "grid" | "chart" => {
                 self.pair()?;
             }
             "boolean" | "meet" => {
@@ -139,6 +147,9 @@ impl<'a> Graphic<'a> {
             }
             "svg" => {
                 string(&self.fields["d"])?;
+            }
+            "span" | "formula" => {
+                string(&self.fields["text"])?;
             }
             _ => {}
         }
@@ -176,20 +187,35 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "circle" | "rect" | "point" => 1..=2,
         "ellipse" => 1..=1,
         "text" | "math" => 2..=2,
-        "options" => 0..=0,
+        "options" | "project" | "newline" => 0..=0,
         "line" | "curve" | "spline" => 1..=usize::MAX,
         "hv" | "vh" | "sine" | "cosine" | "svg" => 1..=1,
-        "bend" | "parabola" | "brace" | "meet" => 2..=2,
+        "bend" | "parabola" | "brace" | "meet" | "chart" | "tree" | "row" | "edges" => {
+            2..=2
+        }
+        "span" | "formula" | "arm" | "usepic" => 1..=1,
         "boolean" => 3..=3,
         "grid" => 1..=3,
-        "arc" | "wedge" => 0..=1,
+        "arc" | "wedge" | "group" | "paths" => 0..=1,
         _ => options::arity(name)?,
     })
 }
 
 pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String> {
     let graphic = match (name, args) {
-        ("options" | "arc" | "wedge", []) => Graphic::new(name, &[]),
+        ("options" | "arc" | "wedge" | "project" | "newline", []) => {
+            Graphic::new(name, &[])
+        }
+        ("group" | "paths", []) => Graphic::new(name, &[("children", &Value::Null)]),
+        ("group" | "paths", [children @ List(_)]) => {
+            Graphic::new(name, &[("children", children)])
+        }
+        ("tree", [at, newick]) => Graphic::new(name, &[("at", at), ("newick", newick)]),
+        ("usepic", [pic]) => Graphic::new(name, &[("pic", pic)]),
+        ("row", [at, pieces]) => Graphic::new(name, &[("at", at), ("pieces", pieces)]),
+        ("edges", [at, arms]) => Graphic::new(name, &[("at", at), ("arms", arms)]),
+        ("span" | "formula", [text]) => Graphic::new(name, &[("text", text)]),
+        ("arm", [at]) => Graphic::new(name, &[("at", at)]),
         ("arc" | "wedge", [center]) => Graphic::new(name, &[("center", center)]),
         ("line" | "curve" | "spline", [first, ..])
             if !matches!(kind(first), Some("project" | "chart" | "options")) =>
@@ -197,7 +223,7 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
             Graphic::new(name, &[("points", &paths::points(args))])
         }
         ("hv" | "vh" | "sine" | "cosine", [at]) => Graphic::new(name, &[("at", at)]),
-        ("bend" | "parabola" | "brace" | "grid" | "meet", [a, b]) => {
+        ("bend" | "parabola" | "brace" | "grid" | "meet" | "chart", [a, b]) => {
             Graphic::new(name, &[("a", a), ("b", b)])
         }
         ("grid", [a, b, step]) => {
@@ -222,7 +248,7 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
             let mut graphic = Graphic::read(base)?;
             graphic.check_position()?;
             graphic.keys(0, 0)?;
-            if name == "offset" && graphic.kind != "options" {
+            if name == "offset" && !matches!(graphic.kind, "options" | "paths") {
                 graphic.shift(&rest[0])?;
             } else {
                 graphic.set(name, rest)?;
@@ -236,11 +262,72 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
     Ok(graphic.value())
 }
 
-pub(super) fn draw(value: &Value, line: u32, col: u32) -> Result<Vec<Stmt>, String> {
+pub(super) fn options(value: &Value, line: u32, col: u32) -> Result<Vec<Key>, String> {
+    if kind(value) != Some("options") {
+        return Err("Expected an options value from `options()`.".into());
+    }
+    Graphic::read(value)?.keys(line, col)
+}
+
+pub(super) fn trim(value: &Value, line: u32, col: u32) -> Result<Stmt, String> {
+    let mut keys = options(value, line, col)?;
+    let left = paths::number(&mut keys, "left")?;
+    let right = paths::number(&mut keys, "right")?;
+    if let Some(key) = keys.first() {
+        return Err(format!(
+            "`trim` accepts only `left` and `right`. Unknown option `{}`.",
+            key.name
+        ));
+    }
+    if left.is_none() && right.is_none() {
+        return Err("`trim` requires `left` or `right`.".into());
+    }
+    Ok(Stmt::Trim { left, right, line })
+}
+
+pub(super) fn draw(
+    value: &Value,
+    block: Option<Vec<Stmt>>,
+    index: &mut SourceIndex,
+    at: (u32, u32),
+    depth: usize,
+) -> Result<Vec<Stmt>, String> {
     let graphic = Graphic::read(value)?;
+    let (line, col) = at;
+    if block.is_some() && !matches!(graphic.kind, "group" | "paths") {
+        return Err(format!(
+            "Only `group` and `paths` accept a drawing block. Found `{}`.",
+            graphic.kind
+        ));
+    }
     let keys = graphic.keys(line, col)?;
     let statement = match graphic.kind {
         "options" => return Err("An options record cannot be drawn by itself".into()),
+        "span" | "formula" | "newline" => {
+            return Err("A row piece belongs in a `row`.".into());
+        }
+        "arm" => return Err("An arm belongs in `edges`.".into()),
+        "tree" => Stmt::Tree {
+            at: coordinates::position(&graphic.fields["at"])?,
+            newick: string(&graphic.fields["newick"])?.into(),
+            keys,
+            line,
+        },
+        "chart" => {
+            let (a, b) = graphic.pair()?;
+            Stmt::Chart { a, b, keys, line }
+        }
+        "group" | "paths" => graphic.group(keys, block, index, at, depth)?,
+        "usepic" => {
+            let pic = string(&graphic.fields["pic"])?;
+            let body = index
+                .instance(pic, line)
+                .ok_or_else(|| format!("Unknown pic `{pic}`"))?;
+            Stmt::Group { body, keys, line }
+        }
+        "row" => graphic.row(keys, index, at)?,
+        "edges" => return graphic.edges(keys, index, at),
+        "project" => return project::expand(keys),
         "hv" | "vh" | "sine" | "cosine" => {
             return Err(format!("`{}` is a segment of a `line`", graphic.kind));
         }

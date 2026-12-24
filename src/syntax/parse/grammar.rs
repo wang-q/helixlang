@@ -1091,6 +1091,30 @@ fn grammar<'src>(
                 }])
             })
             .boxed();
+        let bbox_value = statement_word("bbox")
+            .ignore_then(expression.clone().padded_by(space))
+            .then_ignore(just(';').padded_by(space))
+            .map_with(|value, extra| {
+                let span = extra.span();
+                let line = extra.state().position(span.start).0;
+                let ExprValue::List(pair) = value else {
+                    return Err(Rich::custom(
+                        span,
+                        "`bbox` requires two corner coordinates.",
+                    ));
+                };
+                let [a, b] = pair.as_slice() else {
+                    return Err(Rich::custom(
+                        span,
+                        "`bbox` requires two corner coordinates.",
+                    ));
+                };
+                let a = super::coordinates::position(a)
+                    .map_err(|e| Rich::custom(span, e))?;
+                let b = super::coordinates::position(b)
+                    .map_err(|e| Rich::custom(span, e))?;
+                Ok(vec![Stmt::Bbox { a, b, line }])
+            });
         let bbox_stmt = pair("bbox")
             .map_with(|([a, b], _), extra| {
                 let byte = extra.span().start;
@@ -1107,6 +1131,16 @@ fn grammar<'src>(
                 vec![Stmt::Clip { name, line }]
             })
             .boxed();
+        let trim_value = statement_word("trim")
+            .ignore_then(expression.clone().padded_by(space))
+            .then_ignore(just(';').padded_by(space))
+            .map_with(|value, extra| {
+                let span = extra.span();
+                let (line, col) = extra.state().position(span.start);
+                graphic::trim(&value, line, col)
+                    .map(|s| vec![s])
+                    .map_err(|e| Rich::custom(span, e))
+            });
         let trim_stmt = statement_word("trim")
             .ignore_then(key_for("trim").repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
@@ -1294,6 +1328,18 @@ fn grammar<'src>(
                 Ok(vec![Stmt::Spacing { walk, line }])
             })
             .boxed();
+        let style_value = statement_word("style")
+            .ignore_then(dotted_ident.clone().padded_by(space))
+            .then_ignore(just('=').padded_by(space))
+            .then(expression.clone().padded_by(space))
+            .then_ignore(just(';').padded_by(space))
+            .map_with(|(name, value), extra| {
+                let span = extra.span();
+                let (line, col) = extra.state().position(span.start);
+                let keys = graphic::options(&value, line, col)
+                    .map_err(|e| Rich::custom(span, e))?;
+                Ok(vec![Stmt::Style { name, keys, line }])
+            });
         let style_stmt = statement_word("style")
             .ignore_then(dotted_ident.clone().padded_by(space))
             .then_ignore(just('=').padded_by(space))
@@ -1383,11 +1429,21 @@ fn grammar<'src>(
         let draw_stmt = statement_guard("draw")
             .ignore_then(statement_word("draw"))
             .ignore_then(expression.clone().padded_by(space))
-            .then_ignore(just(';').padded_by(space))
-            .build_with(check, |value, extra| {
+            .then(choice((
+                just(';').padded_by(space).to(None),
+                statement
+                    .clone()
+                    .repeated()
+                    .collect::<Vec<Vec<Stmt>>>()
+                    .delimited_by(just('{').padded_by(space), just('}').padded_by(space))
+                    .map(|body| Some(body.into_iter().flatten().collect::<Vec<_>>())),
+            )))
+            .build_with(check, |(value, block), extra| {
                 let span = extra.span();
-                let (line, col) = extra.state().position(span.start);
-                graphic::draw(&value, line, col).map_err(|msg| Rich::custom(span, msg))
+                let at = extra.state().position(span.start);
+                let depth = drawing.fragment(span.start).map_or(0, |f| f.depth);
+                graphic::draw(&value, block, extra.state(), at, depth)
+                    .map_err(|msg| Rich::custom(span, msg))
             });
         let text_parts = choice((
             text_body.clone().when_run(check).map(Argument::Value),
@@ -1671,14 +1727,26 @@ fn grammar<'src>(
             statement_guard("brace").ignore_then(brace_stmt),
             statement_guard("arc").ignore_then(arc_stmt),
             statement_guard("wedge").ignore_then(wedge_stmt),
-            statement_guard("bbox").ignore_then(bbox_stmt),
+            statement_guard("bbox").ignore_then(
+                bbox_value
+                    .or(bbox_stmt.map(Ok))
+                    .build(check, |result, _| result),
+            ),
             statement_guard("clip").ignore_then(clip_stmt),
-            statement_guard("trim").ignore_then(trim_stmt),
+            statement_guard("trim").ignore_then(
+                trim_value
+                    .or(trim_stmt.map(Ok))
+                    .build(check, |result, _| result),
+            ),
             statement_guard("meet").ignore_then(meet_stmt),
             statement_guard("tree").ignore_then(tree_stmt),
             statement_guard("row").ignore_then(row_stmt),
             statement_guard("spacing").ignore_then(spacing_stmt),
-            statement_guard("style").ignore_then(style_stmt),
+            statement_guard("style").ignore_then(
+                style_value
+                    .or(style_stmt.map(Ok))
+                    .build(check, |result, _| result),
+            ),
             statement_guard("layer").ignore_then(layer_stmt),
             statement_guard("point").ignore_then(point_stmt),
             statement_guard("grid")

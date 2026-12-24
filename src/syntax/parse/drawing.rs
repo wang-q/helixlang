@@ -3,7 +3,9 @@
 
 use super::{
     InputRow,
-    diagnostic::{MAX_NESTING_DEPTH, SourceIndex, unknown_statement},
+    diagnostic::{
+        MAX_COPIES, MAX_ITEMS, MAX_NESTING_DEPTH, SourceIndex, unknown_statement,
+    },
     eval::{self, Bindings, Fault},
     tokens::{self, Token},
 };
@@ -31,7 +33,7 @@ struct Block<'s> {
     parts: Vec<Part<'s>>,
     ranges: Vec<Range<usize>>,
     code: Option<Box<Calculation<'s>>>,
-    top: bool,
+    depth: usize,
 }
 
 impl Block<'_> {
@@ -77,6 +79,7 @@ pub(super) struct Fragment {
     pub scope: Rc<Scope>,
     pub copy: Option<NonZeroUsize>,
     pub empty_body: bool,
+    pub depth: usize,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -229,6 +232,7 @@ impl<'s> Drawing<'s> {
         range: Range<usize>,
         scope: &Rc<Scope>,
         copy: Option<NonZeroUsize>,
+        depth: usize,
     ) {
         if !self.text.is_empty() {
             self.text.push('\n');
@@ -239,6 +243,7 @@ impl<'s> Drawing<'s> {
             scope: scope.clone(),
             copy,
             empty_body: false,
+            depth,
         });
         self.text.push_str(&self.source[range]);
     }
@@ -314,7 +319,10 @@ impl<'s> Drawing<'s> {
                     break;
                 }
                 if t.word == "{"
-                    && matches!(head, "pic" | "group" | "edges" | "paths" | "row")
+                    && matches!(
+                        head,
+                        "pic" | "group" | "edges" | "paths" | "row" | "draw"
+                    )
                     && !tokens::expects_operand(
                         &self.expressions,
                         &self.tokens[..range.end],
@@ -360,7 +368,7 @@ impl<'s> Drawing<'s> {
             parts,
             ranges,
             code: None,
-            top: depth == 0,
+            depth,
         })
     }
 
@@ -610,7 +618,7 @@ impl<'s> Drawing<'s> {
                         let Some(out) = outputs.next() else {
                             break;
                         };
-                        if block.top {
+                        if block.depth == 0 {
                             self.result = out.result;
                             self.bindings.extend(out.bindings.clone());
                         }
@@ -623,7 +631,7 @@ impl<'s> Drawing<'s> {
                     }
                     let start = self.tokens[range.start].start;
                     let end = self.tokens[range.end - 1].end();
-                    self.emit(start..end, &scope, copy);
+                    self.emit(start..end, &scope, copy, block.depth);
                 }
                 Part::Group { header, body } => {
                     let open = self.tokens[header.end - 1];
@@ -631,7 +639,12 @@ impl<'s> Drawing<'s> {
                         self.check_tokens(header.clone(), true)?;
                     }
                     let start = self.fragments.len();
-                    self.emit(self.tokens[header.start].start..open.end(), &scope, copy);
+                    self.emit(
+                        self.tokens[header.start].start..open.end(),
+                        &scope,
+                        copy,
+                        block.depth,
+                    );
                     let result = self.block(body, scope.clone(), copy);
                     // A failed expansion leaves a partial body. Binding also
                     // checks loops separately, without emitting their drawings.
@@ -639,7 +652,7 @@ impl<'s> Drawing<'s> {
                         && self.fragments.len() == start + 1
                         && (self.stage != Stage::Bind || !body.contains_drawing());
                     let close = self.tokens[open.after - 1];
-                    self.emit(close.start..close.end(), &scope, copy);
+                    self.emit(close.start..close.end(), &scope, copy, block.depth);
                     result?;
                 }
                 Part::Each {
@@ -723,7 +736,7 @@ impl<'s> Drawing<'s> {
         items: &[Value],
     ) -> Result<(), Fault> {
         let at = self.tokens[first].start;
-        if items.len() > 4096 || self.copies + items.len() > 65_536 {
+        if items.len() > MAX_ITEMS || self.copies + items.len() > MAX_COPIES {
             return Err(Fault::new(
                 at,
                 "`each` exceeds 4096 items per loop or 65536 iterations per drawing",

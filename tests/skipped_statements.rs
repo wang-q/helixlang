@@ -133,7 +133,8 @@ fn point_lists_and_valid_blocks_are_checked_without_reading_inputs() {
 
 #[test]
 fn fixed_coordinate_slots_are_counted_before_evaluation() {
-    for stmt in ["bend", "parabola", "brace", "grid", "bbox"] {
+    same_error("bbox [[0,0],item()];", "Arity");
+    for stmt in ["bend", "parabola", "brace", "grid"] {
         let keys = if stmt == "grid" { " step=1" } else { "" };
         for coords in ["[0,0]", "[0,0] [1,1] [2,2]"] {
             same_error(&format!("{stmt} {coords}{keys};"), "requires two");
@@ -143,7 +144,7 @@ fn fixed_coordinate_slots_are_counted_before_evaluation() {
         same_error(body, "requires at least one coordinate");
     }
     let src = "each [] as @i {
-        bend @a @b; parabola @a @b; brace @a @b; grid @a @b step=@n; bbox @a @b;
+        bend @a @b; parabola @a @b; brace @a @b; grid @a @b step=@n; bbox [@a,@b];
         circle fit @a @b; rect @a @b; ellipse @a size=@s;
     }";
     parse_subset(src).unwrap();
@@ -178,8 +179,8 @@ fn required_keys_and_conflicts_do_not_depend_on_the_input_values() {
             "wedge center=[0,0] inner=3 outer=9 to=90;",
             "requires `center=`",
         ),
-        ("trim;", "requires `left=`"),
-        ("trim top=0;", "accepts only"),
+        ("trim options() | left();", "Arity"),
+        ("trim options() | top(0);", "UnknownName"),
         (
             "meet 'a' 'b' take=above left name=c;",
             "`meet` accepts only",
@@ -203,7 +204,7 @@ fn required_keys_and_conflicts_do_not_depend_on_the_input_values() {
         circle @p text=@n;
         arc r=@r from=@start to=@end;
         wedge center=@p inner=@r outer=@s from=@start to=@end;
-        trim right=@right;
+        trim options() | right(@right);
         edges @p { @q name=@missing; }
     }";
     parse_subset(src).unwrap();
@@ -217,7 +218,6 @@ fn a_bare_word_does_not_supply_a_required_value() {
         ("grid [0,0] [1,2] step;", "step"),
         ("arc r=3 from to=90;", "from"),
         ("wedge center inner=0 outer=3 from=0 to=90;", "center"),
-        ("trim left;", "left"),
         ("paths sides r=3 {}", "sides"),
     ] {
         same_error(body, &format!("`{key}=`"));
@@ -230,5 +230,17 @@ fn a_bare_word_does_not_supply_a_required_value() {
         }}"
         );
         compile(&src).expect(&src);
+    }
+}
+
+#[test]
+fn skipped_directives_do_not_require_a_runtime_value() {
+    for body in [
+        "trim options();",
+        "trim options() | width(10);",
+        "bbox [[0,0]];",
+    ] {
+        parse_subset(&format!("each [] as @i {{ {body} }}")).unwrap();
+        assert!(parse_subset(&format!("each [1] as @i {{ {body} }}")).is_err());
     }
 }

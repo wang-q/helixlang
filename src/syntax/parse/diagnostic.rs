@@ -4,6 +4,8 @@ use crate::ast::Stmt;
 use chumsky::error::{Rich, RichPattern, RichReason};
 
 pub(super) const MAX_NESTING_DEPTH: usize = 16;
+pub(super) const MAX_ITEMS: usize = 4096;
+pub(super) const MAX_COPIES: usize = 65_536;
 
 #[derive(Clone, Debug)]
 pub(super) struct SourceIndex {
@@ -12,6 +14,7 @@ pub(super) struct SourceIndex {
     pub(super) virtual_lines: bool,
     pub(super) slots: std::collections::HashMap<usize, Option<Slot>>,
     pub(super) origins: Vec<SourceLine>,
+    children: usize,
     lines: Vec<(usize, usize)>,
     wide_chars: Vec<(usize, usize)>,
 }
@@ -34,11 +37,22 @@ impl SourceIndex {
             lines,
             wide_chars,
             origins: Vec::new(),
+            children: 0,
             pics: Default::default(),
             registered: Default::default(),
             virtual_lines: false,
             slots: Default::default(),
         }
+    }
+
+    pub(super) fn count_children(&mut self, n: usize) -> Result<(), String> {
+        if n > MAX_ITEMS || n > MAX_COPIES - self.children {
+            return Err(format!(
+                "Drawing arrays exceed {MAX_ITEMS} items per array or {MAX_COPIES} items per drawing."
+            ));
+        }
+        self.children += n;
+        Ok(())
     }
 
     pub(super) fn slot_at(&self, byte: usize) -> Option<&Slot> {

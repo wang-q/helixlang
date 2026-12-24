@@ -131,7 +131,7 @@ pub(super) fn expects_operand(
     let header = &tokens[start..open];
     // Both statements need a point before any drawing keys or body. Its
     // expression may itself be a block, or start with a unary operator.
-    let needs_point = matches!(tokens[start].word, "row" | "edges");
+    let needs_point = matches!(tokens[start].word, "row" | "edges" | "draw");
     let [.., before, last] = header else {
         return needs_point;
     };
