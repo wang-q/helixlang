@@ -41,8 +41,8 @@ let py = $( $cy + $r * $s );
 130 as @r;
 30 as @deg;
 [@cx + @r * sin_deg(90 - @deg), @cy + @r * sin_deg(@deg)] as [@px,@py];
-circle [@cx, @cy] r=@r;
-circle [@px, @py] r=3 fill=accent;
+draw circle([@cx, @cy],@r);
+draw circle([@px, @py],3) | fill("accent");
 ```
 
 将两条 `circle` 换成末尾不带分号的 `[@px,@py]`，用 v0.1.2 的 `hxe -E` 求得
@@ -94,9 +94,9 @@ v0.1.2 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦�
 
 ```hxs
 10 as @x;
-circle [@x, 0] r=2;
+draw circle([@x, 0],2);
 @x + 20 as @x;
-circle [@x, 0] r=2;
+draw circle([@x, 0],2);
 ```
 
 [语句处理](../../src/syntax/parse/drawing.rs)把同层各段计算的原文范围一起交给公共解析器。

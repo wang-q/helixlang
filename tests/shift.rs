@@ -169,7 +169,7 @@ fn offset_takes_exactly_one_displacement() {
 
 #[test]
 fn the_displacement_needs_a_closing_bracket() {
-    let message = err("draw point(offset(,[20,20],,,[,10,,,0,)) | name('a');");
+    let message = err("draw point(offset([20,20],[10,0),'a');");
     assert!(message.contains("Syntax"), "{message}");
 }
 

@@ -13,7 +13,7 @@ fn cases() -> impl Iterator<Item = (&'static str, &'static str)> {
         .map(|row| row.split_once('\t').expect(row))
 }
 
-const DRAWING: &str = "\ncircle [0,0] r=1;\n";
+const DRAWING: &str = "\ndraw circle([0,0],1);\n";
 
 fn same_value(expected: &Value, actual: &Value, src: &str, inserted: Option<usize>) {
     match (expected, actual) {
@@ -104,21 +104,40 @@ fn drawing_slots_keep_their_number_and_text_values() {
         } else {
             format!("{{{src}}}")
         };
-        if let Some(number) = expected.as_f64() {
-            let point = format!("[{value},0]");
-            let parsed = parse_subset(&format!("circle {point} r=1;"));
-            // Constructing the list itself consumes the public evaluation budget.
-            // At the limit, check the same source both as a list and as a scalar.
-            if let Err(e) = parse(&point).unwrap().bind(&[]).unwrap().eval(&[]) {
-                assert_eq!(e.kind, helixexpr::Kind::Limit, "{point}");
-                assert!(parsed.unwrap_err()[0].msg.contains("(Limit)"), "{point}");
-                let scalar =
-                    parse_subset(&format!("circle [0,0] r={value};")).expect(&value);
+        let call = if expected.as_f64().is_some() {
+            format!("circle([{value},0],1)")
+        } else if matches!(expected, Value::Text(_)) {
+            format!("text([0,0],{value})")
+        } else {
+            continue;
+        };
+        let parsed = parse_subset(&format!("draw {call};"));
+        // The constructor is part of the same public evaluation budget as
+        // the arguments. Check limits against an identical registered call.
+        let public =
+            helixexpr::parse_with_functions(&call, &[("circle", 2), ("text", 2)])
+                .unwrap()
+                .bind(&[])
+                .unwrap()
+                .eval_with(&[], &mut |_, _| Ok(Value::Null));
+        if let Err(e) = public {
+            assert_eq!(e.kind, helixexpr::Kind::Limit, "{call}");
+            assert!(parsed.unwrap_err()[0].msg.contains("(Limit)"), "{call}");
+            // A scalar directive evaluates the original expression on its own.
+            if let Some(number) = expected.as_f64() {
+                let scalar = parse_subset(&format!("layer {value};")).expect(&value);
                 assert!(
-                    matches!(&scalar[..], [Stmt::Circle { r:Some(r), .. }] if *r==number as f32)
+                    matches!(&scalar[..], [Stmt::Layer { n, .. }] if *n as f64 == number)
                 );
-                continue;
+            } else if let Value::Text(s) = expected {
+                let scalar = parse_subset(&format!("clip {value};")).expect(&value);
+                assert!(
+                    matches!(&scalar[..], [Stmt::Clip{name,..}] if name == s.as_str())
+                );
             }
+            continue;
+        }
+        if let Some(number) = expected.as_f64() {
             let x = number as f32;
             if x.is_finite() {
                 let stmts = parsed.expect(&value);
@@ -131,7 +150,7 @@ fn drawing_slots_keep_their_number_and_text_values() {
                 assert!(parsed.is_err(), "{value}");
             }
         } else if let Value::Text(s) = expected {
-            let stmts = parse_subset(&format!("text [0,0] {{{value}}};")).expect(&value);
+            let stmts = parsed.expect(&value);
             assert!(
                 matches!(&stmts[..], [Stmt::Text {text, ..}] if text == s.as_str()),
                 "{value}: {stmts:?}"
@@ -168,7 +187,7 @@ fn original_and_embedded_errors_keep_their_kind_and_location() {
         let (prefix, src, suffix) = if stage == "语法" {
             ("  ", format!("{src};"), "")
         } else {
-            ("  circle [0,0] r={", src.to_owned(), "};")
+            ("  draw {", src.to_owned(), "};")
         };
         let drawing = format!("// 中文\n{prefix}{src}{suffix}");
         check_error(&src, &drawing, 2, prefix.chars().count());

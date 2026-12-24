@@ -46,7 +46,7 @@ fn diags(src: &str) -> Vec<helixlang::Diag> {
 /// 就是同一张图。
 #[test]
 fn a_scope_inside_a_path_is_the_point_it_ends_at() {
-    let kept = ok("line [120, 0] [180, 0] [180, 60] [120, 60] stroke=text;");
+    let kept = ok("draw line([120, 0],[180, 0],[180, 60],[120, 60]) | stroke('text');");
     let Item::Line { pts, .. } = &kept.items[0] else {
         panic!("应该是折线");
     };
@@ -55,8 +55,9 @@ fn a_scope_inside_a_path_is_the_point_it_ends_at() {
         vec![(120.0, 0.0), (180.0, 0.0), (180.0, 60.0), (120.0, 60.0)]
     );
 
-    let reverted =
-        ok("line [120, 0] advance([60, 0]) advance([0, 60]) [120, 0] stroke=text;");
+    let reverted = ok(
+        "draw line([120, 0],advance([60, 0]),advance([0, 60]),[120, 0]) | stroke('text');",
+    );
     let Item::Line { pts, .. } = &reverted.items[0] else {
         panic!("应该是折线");
     };
@@ -68,7 +69,7 @@ fn a_scope_inside_a_path_is_the_point_it_ends_at() {
 
 #[test]
 fn a_named_point_can_be_used_before_it_is_written() {
-    let fig = ok("line 'a' [10, 0] stroke=text;\npoint [0, 0] name=a;");
+    let fig = ok("draw line('a',[10, 0]) | stroke('text');\ndraw point([0, 0],'a');");
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -78,14 +79,14 @@ fn a_named_point_can_be_used_before_it_is_written() {
 
 #[test]
 fn a_point_may_name_one_written_below_it() {
-    let fig = ok("point 'b' name=a;\npoint [4, 5] name=b;");
+    let fig = ok("draw point('b','a');\ndraw point([4, 5],'b');");
     assert_eq!(fig.names["a"].at(), P::new(4.0, 5.0));
     assert_eq!(fig.names["b"].at(), P::new(4.0, 5.0));
 }
 
 #[test]
 fn a_chain_of_points_may_run_backwards() {
-    let fig = ok("point 'b' name=a;\npoint 'c' name=b;\npoint [7, 8] name=c;");
+    let fig = ok("draw point('b','a');\ndraw point('c','b');\ndraw point([7, 8],'c');");
     assert_eq!(fig.names["a"].at(), P::new(7.0, 8.0));
     assert_eq!(fig.names["b"].at(), P::new(7.0, 8.0));
     assert_eq!(fig.names["c"].at(), P::new(7.0, 8.0));
@@ -95,9 +96,9 @@ fn a_chain_of_points_may_run_backwards() {
 fn a_long_forward_point_chain_resolves_to_its_last_point() {
     let count = 1024;
     let mut source = (0..count)
-        .map(|i| format!("point 'p{:05}' name=p{:05};", i + 1, i))
+        .map(|i| format!("draw point('p{:05}','p{:05}');", i + 1, i))
         .collect::<Vec<_>>();
-    source.push(format!("point [7, 8] name=p{count:05};"));
+    source.push(format!("draw point([7, 8],'p{count:05}');"));
     let fig = ok(&source.join("\n"));
 
     for name in ["p00000", "p00512", "p01024"] {
@@ -107,20 +108,25 @@ fn a_long_forward_point_chain_resolves_to_its_last_point() {
 
 #[test]
 fn reverse_point_collection_uses_group_styles_and_later_paths() {
-    let fig = ok("style shifted=at=[100,40] rotate=90 scale=2;\n\
-         group style=shifted {\n\
-           point 'p1' name=p0;\n\
-           point on_path('edge',0.5) name=p1;\n\
-           line [0,0] [20,0] name=edge;\n\
-         }");
+    let fig = ok(
+        "style shifted= options() | at([100,40]) | rotate(90) | scale(2);
+ draw group() | style('shifted') {
+ draw point('p1','p0');
+ draw point(on_path('edge',0.5),'p1');
+ draw line([0,0],[20,0]) | name('edge');
+ }",
+    );
     assert_eq!(fig.names["p0"].at(), P::new(100.0, 60.0));
     assert_eq!(fig.names["p1"].at(), P::new(100.0, 60.0));
 }
 
 #[test]
 fn a_group_may_take_its_origin_from_a_chain_written_below_it() {
-    let fig = ok("group at='o' { rect [0,0] [10,10] stroke=text; }\n\
-         point 'p' name=o;\npoint [100, 50] name=p;");
+    let fig = ok(
+        "draw group() | at('o') { draw rect([0,0],[10,10]) | stroke('text'); }
+ draw point('p','o');
+draw point([100, 50],'p');",
+    );
     let Item::Rect { min, .. } = &fig.items[0] else {
         panic!("组里的矩形应该是第一个图元");
     };
@@ -129,13 +135,15 @@ fn a_group_may_take_its_origin_from_a_chain_written_below_it() {
 
 #[test]
 fn a_cycle_of_points_is_reported_instead_of_looping() {
-    let message = err("point 'b' name=a;\npoint 'a' name=b;");
+    let message = err("draw point('b','a');\ndraw point('a','b');");
     assert!(message.contains("No point named"), "{message}");
 }
 
 #[test]
 fn statement_keys_beat_the_referenced_style() {
-    let fig = ok("style b = stroke=accent width=4;\nline [0,0] [10,0] style=b width=2;");
+    let fig = ok(
+        "style b = options() | stroke('accent') | width(4);\ndraw line([0,0],[10,0]) | style('b') | width(2);",
+    );
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -145,10 +153,9 @@ fn statement_keys_beat_the_referenced_style() {
 
 #[test]
 fn a_style_chain_resolves_outside_in() {
-    let fig = ok(
-        "style base = stroke=warm width=3;\nstyle thick = style=base width=5;\n\
-         line [0,0] [10,0] style=thick;",
-    );
+    let fig = ok("style base = options() | stroke('warm') | width(3);
+style thick = options() | style('base') | width(5);
+ draw line([0,0],[10,0]) | style('thick');");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -158,7 +165,9 @@ fn a_style_chain_resolves_outside_in() {
 
 #[test]
 fn group_rotation_turns_a_horizontal_line_vertical() {
-    let fig = ok("group at=[0,0] rotate=90 { line [0,0] [10,0] stroke=text; }");
+    let fig = ok(
+        "draw group() | at([0,0]) | rotate(90) { draw line([0,0],[10,0]) | stroke('text'); }",
+    );
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -169,7 +178,7 @@ fn group_rotation_turns_a_horizontal_line_vertical() {
 #[test]
 fn group_scale_leaves_the_stroke_and_the_type_alone() {
     let fig = ok(
-        "group scale=2 { line [0,0] [10,0] stroke=text width=1; text [0,0] \"x\" size=10; }",
+        "draw group() | scale(2) { draw line([0,0],[10,0]) | stroke('text') | width(1); draw text([0,0],\"x\") | size(10); }",
     );
     let Item::Line { pts, style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
@@ -184,7 +193,7 @@ fn group_scale_leaves_the_stroke_and_the_type_alone() {
 
 #[test]
 fn unknown_key_names_the_nearest_one() {
-    let message = err("line [0,0] [1,1] widht=2;");
+    let message = err("draw line([0,0],[1,1]) | widht(2);");
     assert!(message.contains("widht"), "报错里要有那个键：{message}");
     assert!(message.contains("width"), "要给出建议：{message}");
 }
@@ -202,10 +211,10 @@ fn an_unknown_statement_is_rejected() {
 /// where the join stops. HelixExpr handles subtraction in expressions.
 #[test]
 fn a_hyphen_between_letters_belongs_to_its_word() {
-    ok(r#"rect [0, 0] text="x" cut=bold-italic;"#);
-    ok("point [2, -3] name=p;\nline 'p' offset('p',[1, 1]) stroke=text;");
+    ok(r#"draw rect([0, 0]) | text("x") | cut('bold-italic');"#);
+    ok("draw point([2, -3],'p');\ndraw line('p',offset('p',[1, 1])) | stroke('text');");
     // 并成一个词以后仍是四个词之一：拼错的地方照旧点名。
-    let message = err(r#"rect [0, 0] text="x" cut=bold-italicx;"#);
+    let message = err(r#"draw rect([0, 0]) | text("x") | cut('bold-italicx');"#);
     assert!(message.contains("`cut=`"), "{message}");
 }
 
@@ -213,40 +222,42 @@ fn a_hyphen_between_letters_belongs_to_its_word() {
 /// miter 上，不与 `cap=` 混为一谈。
 #[test]
 fn join_takes_one_of_three_words() {
-    let fig = ok("line [0,0] [20,30] [40,0] stroke=text join=bevel;");
+    let fig =
+        ok("draw line([0,0],[20,30],[40,0]) | stroke('text') | line_join('bevel');");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.join, Join::Bevel);
-    let fig = ok("line [0,0] [20,30] [40,0] stroke=text;");
+    let fig = ok("draw line([0,0],[20,30],[40,0]) | stroke('text');");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.join, Join::Miter, "不写就是尖的");
-    let message = err("line [0,0] [20,30] [40,0] stroke=text join=roundd;");
+    let message =
+        err("draw line([0,0],[20,30],[40,0]) | stroke('text') | line_join('roundd');");
     assert!(message.contains("`join=`"), "{message}");
 }
 
 #[test]
 fn cap_takes_three_words() {
     use helixlang::ir::Cap;
-    let fig = ok("line [0,0] [10,0] stroke=text cap=rect;");
+    let fig = ok("draw line([0,0],[10,0]) | stroke('text') | cap('rect');");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.cap, Cap::Rect, "TikZ 的第三个 cap 叫 rect");
-    let message = err("line [0,0] [10,0] stroke=text cap=square;");
+    let message = err("draw line([0,0],[10,0]) | stroke('text') | cap('square');");
     assert!(message.contains("`cap=`"), "{message}");
 }
 
 #[test]
 fn double_takes_a_colour_and_none_turns_it_off() {
-    let fig = ok("line [0,0] [10,0] stroke=text double=bg;");
+    let fig = ok("draw line([0,0],[10,0]) | stroke('text') | double('bg');");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.double.map(|c| c.hex()), Some("#04060a".to_string()));
-    let fig = ok("line [0,0] [10,0] stroke=text double=none;");
+    let fig = ok("draw line([0,0],[10,0]) | stroke('text') | double('none');");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -255,78 +266,90 @@ fn double_takes_a_colour_and_none_turns_it_off() {
 
 #[test]
 fn core_is_the_width_of_the_stroke_inside_a_doubled_one() {
-    let fig = ok("line [0,0] [10,0] stroke=text double=bg core=6;");
+    let fig = ok("draw line([0,0],[10,0]) | stroke('text') | double('bg') | core(6);");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.core, Some(6.0));
     // 没有芯的时候写它是空话：改了宽度也不会有东西变细。
-    let message = err("line [0,0] [10,0] stroke=text core=6;");
+    let message = err("draw line([0,0],[10,0]) | stroke('text') | core(6);");
     assert!(message.contains("`core=`"), "{message}");
-    let message = err("line [0,0] [10,0] stroke=text double=bg core=-1;");
+    let message =
+        err("draw line([0,0],[10,0]) | stroke('text') | double('bg') | core(-1);");
     assert!(message.contains("`core=`"), "{message}");
 }
 
 /// `centers=` 是两条线中心之间的距离：减掉线宽才是芯的厚度。
 #[test]
 fn centres_counts_between_the_two_lines() {
-    let fig = ok("line [0,0] [10,0] stroke=text width=2 double=bg centers=6;");
+    let fig = ok(
+        "draw line([0,0],[10,0]) | stroke('text') | width(2) | double('bg') | centers(6);",
+    );
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.core, Some(4.0), "6 减线宽 2");
     // 不写时芯等于线宽，中心隔两个线宽。
-    let fig = ok("line [0,0] [10,0] stroke=text width=2 double=bg;");
+    let fig = ok("draw line([0,0],[10,0]) | stroke('text') | width(2) | double('bg');");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.core, None);
     // 中心距不比线宽大就没有芯：报错，并说出减剩多少。
-    let message = err("line [0,0] [10,0] stroke=text width=4 double=bg centers=3;");
+    let message = err(
+        "draw line([0,0],[10,0]) | stroke('text') | width(4) | double('bg') | centers(3);",
+    );
     assert!(message.contains("must exceed the line width"), "{message}");
-    let message = err("line [0,0] [10,0] stroke=text width=4 double=bg centers=4;");
+    let message = err(
+        "draw line([0,0],[10,0]) | stroke('text') | width(4) | double('bg') | centers(4);",
+    );
     assert!(
         message.contains("must exceed the line width"),
         "等于线宽时芯厚为零：{message}"
     );
     // 两个说法同时出现是矛盾，不是后写的赢。
-    let message =
-        err("line [0,0] [10,0] stroke=text width=2 double=bg core=6 centers=6;");
+    let message = err(
+        "draw line([0,0],[10,0]) | stroke('text') | width(2) | double('bg') | core(6) | centers(6);",
+    );
     assert!(message.contains("write only one"), "{message}");
-    let message = err("line [0,0] [10,0] stroke=text width=2 centers=6;");
+    let message =
+        err("draw line([0,0],[10,0]) | stroke('text') | width(2) | centers(6);");
     assert!(message.contains("requires `double=`"), "{message}");
 }
 
 #[test]
 fn miterlimit_moves_the_ceiling_on_a_spike() {
-    let fig = ok("line [0,0] [10,0] [0,2] stroke=text miterlimit=25;");
+    let fig = ok("draw line([0,0],[10,0],[0,2]) | stroke('text') | miterlimit(25);");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.miterlimit, 25.0);
     // 只有 miter 会伸出尖来，别的接头没有可切的东西。
-    let message = err("line [0,0] [10,0] [0,2] stroke=text join=round miterlimit=25;");
+    let message = err(
+        "draw line([0,0],[10,0],[0,2]) | stroke('text') | line_join('round') | miterlimit(25);",
+    );
     assert!(message.contains("`miterlimit=`"), "{message}");
     // SVG 的上限从 1 起，小于 1 的数在那边没有意思。
-    let message = err("line [0,0] [10,0] [0,2] stroke=text miterlimit=0.5;");
+    let message =
+        err("draw line([0,0],[10,0],[0,2]) | stroke('text') | miterlimit(0.5);");
     assert!(message.contains("`miterlimit=`"), "{message}");
 }
 
 #[test]
 fn fillrule_takes_two_words() {
     use helixlang::ir::FillRule;
-    let fig = ok("line [0,0] [10,0] [0,5] fill=text fillrule=evenodd;");
+    let fig = ok("draw line([0,0],[10,0],[0,5]) | fill('text') | fillrule('evenodd');");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.fillrule, FillRule::EvenOdd);
-    let message = err("line [0,0] [10,0] [0,5] fill=text fillrule=odd;");
+    let message = err("draw line([0,0],[10,0],[0,5]) | fill('text') | fillrule('odd');");
     assert!(message.contains("`fillrule=`"), "{message}");
 }
 
 #[test]
 fn dash_takes_a_pair() {
-    let fig = ok("line [0,0] [10,0] stroke=text dash=[4,2];");
+    let fig = ok("draw line([0,0],[10,0]) | stroke('text') | dash([4,2]);");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -335,7 +358,7 @@ fn dash_takes_a_pair() {
 
 #[test]
 fn hex_colours_survive_the_round_trip() {
-    let fig = ok("line [0,0] [10,0] stroke=#ff8000;");
+    let fig = ok("draw line([0,0],[10,0]) | stroke('#ff8000');");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -344,7 +367,7 @@ fn hex_colours_survive_the_round_trip() {
 
 #[test]
 fn comments_do_not_eat_colours() {
-    let fig = ok("// 注释\nline [0,0] [10,0] stroke=#00ff00; // 尾注释");
+    let fig = ok("// 注释\ndraw line([0,0],[10,0]) | stroke('#00ff00'); // 尾注释");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -354,7 +377,7 @@ fn comments_do_not_eat_colours() {
 /// `alpha("gap",0.55)` applies opacity to a named palette color.
 #[test]
 fn a_named_ink_can_carry_its_opacity() {
-    let fig = ok("line [0,0] [10,0] stroke=alpha('gap',0.55);");
+    let fig = ok("draw line([0,0],[10,0]) | stroke(alpha('gap',0.55));");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -370,7 +393,7 @@ fn a_named_ink_can_carry_its_opacity() {
 
 #[test]
 fn an_opacity_outside_the_unit_interval_is_reported() {
-    let message = err("line [0,0] [10,0] stroke=alpha('gap',1.2);");
+    let message = err("draw line([0,0],[10,0]) | stroke(alpha('gap',1.2));");
     assert!(
         message.contains("opacity must be between 0 and 1"),
         "{message}"
@@ -379,7 +402,7 @@ fn an_opacity_outside_the_unit_interval_is_reported() {
 
 #[test]
 fn text_is_anchored_on_its_baseline() {
-    let fig = ok("text [100, 50] \"abc\" size=10 anchor=base_east;");
+    let fig = ok("draw text([100, 50],\"abc\") | size(10) | anchor('base_east');");
     assert!(
         fig.bounds.max.x <= 100.0 + 1e-3,
         "anchor=base_east 时右端不该越过 100"
@@ -390,7 +413,8 @@ fn text_is_anchored_on_its_baseline() {
 
 #[test]
 fn a_formula_is_measured_by_the_engine() {
-    let fig = ok("math [0, 0] \"F_{ST} = \\frac{Var(p)}{\\bar p \\bar q}\" size=20;");
+    let fig =
+        ok("draw math([0, 0],\"F_{ST} = \\frac{Var(p)}{\\bar p \\bar q}\") | size(20);");
     let Item::Math {
         metrics, anchor, ..
     } = &fig.items[0]
@@ -407,23 +431,23 @@ fn a_formula_is_measured_by_the_engine() {
 
 #[test]
 fn the_box_does_not_accept_colour_or_size_commands() {
-    let message = err("math [0, 0] \"\\color{red} x\";");
+    let message = err("draw math([0, 0],\"\\color{red} x\");");
     assert!(message.contains("\\color"), "{message}");
-    let message = err("math [0, 0] \"\\Huge x\";");
+    let message = err("draw math([0, 0],\"\\Huge x\");");
     assert!(message.contains("\\Huge"), "{message}");
-    let message = err(r#"math [0, 0] "a \\\\ b";"#);
+    let message = err(r#"draw math([0, 0],"a \\\\ b");"#);
     assert!(message.contains("cannot contain line breaks"), "{message}");
 }
 
 #[test]
 fn a_bad_formula_points_at_the_statement() {
-    let message = err("math [0, 0] \"\\frac{1}\";");
+    let message = err("draw math([0, 0],\"\\frac{1}\");");
     assert!(message.contains("Formula typesetting failed"), "{message}");
 }
 
 #[test]
 fn a_open_line_has_no_fill() {
-    let fig = ok("line [0,0] [10,0] stroke=text;");
+    let fig = ok("draw line([0,0],[10,0]) | stroke('text');");
     let Item::Line { style, closed, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -435,7 +459,7 @@ fn a_open_line_has_no_fill() {
 fn bend_arcs_off_the_chord() {
     // 30°：两个控制点各在端点 0.3915 × 100 = 39.15 处、偏 30° 与 150°，所以
     // 抬到 39.15 × sin 30° ≈ 19.6，弧顶是它的四分之三 ≈ 14.7。
-    let fig = ok("bend [0,0] [100,0] angle=30 stroke=text;");
+    let fig = ok("draw bend([0,0],[100,0]) | angle(30) | stroke('text');");
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
     };
@@ -448,8 +472,8 @@ fn bend_arcs_off_the_chord() {
 fn a_bend_can_take_its_two_ends_one_at_a_time() {
     // `angle=45` 就是 `out=45 in=135`：`bend left` 把远端的角写成 `180 − out`
     // （`tikzlibrarytopaths.code.tex:36-39`），两种写法该落成同一条曲线。
-    let same = ok("bend [0,0] [100,0] angle=45 stroke=text;");
-    let split = ok("bend [0,0] [100,0] out=45 in=135 stroke=text;");
+    let same = ok("draw bend([0,0],[100,0]) | angle(45) | stroke('text');");
+    let split = ok("draw bend([0,0],[100,0]) | out(45) | in(135) | stroke('text');");
     let (Item::Curve { c1: a1, c2: a2, .. }, Item::Curve { c1: b1, c2: b2, .. }) =
         (&same.items[0], &split.items[0])
     else {
@@ -466,8 +490,8 @@ fn a_bend_can_take_its_two_ends_one_at_a_time() {
 fn an_in_angle_on_the_far_side_makes_an_s() {
     // `in` 是终点控制点所在的那一侧；取 −135° 就不再是对称的弓形，控制点落到弦
     // 的下方，曲线先上、后下、再上来。
-    let arch = ok("bend [0,0] [100,0] out=45 in=135 stroke=text;");
-    let s = ok("bend [0,0] [100,0] out=45 in=-135 stroke=text;");
+    let arch = ok("draw bend([0,0],[100,0]) | out(45) | in(135) | stroke('text');");
+    let s = ok("draw bend([0,0],[100,0]) | out(45) | in(-135) | stroke('text');");
     let (Item::Curve { c2: top, .. }, Item::Curve { c2: below, .. }) =
         (&arch.items[0], &s.items[0])
     else {
@@ -481,7 +505,9 @@ fn an_in_angle_on_the_far_side_makes_an_s() {
 fn looseness_scales_the_control_reach() {
     // PGF 的 `looseness` 只乘控制点离端点的距离（`pgfmanual-en-library-edges.tex:170`），
     // 不换方向：0.3915 × 100 × 2 = 78.3，抬起来是 78.3 × sin 45°。
-    let fig = ok("bend [0,0] [100,0] out=45 in=135 looseness=2 stroke=text;");
+    let fig = ok(
+        "draw bend([0,0],[100,0]) | out(45) | in(135) | looseness(2) | stroke('text');",
+    );
     let Item::Curve { c1, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
     };
@@ -494,7 +520,9 @@ fn looseness_scales_the_control_reach() {
 #[test]
 fn each_end_can_be_loosened_on_its_own() {
     // base = 0.3915 × 100 = 39.15；out 乘 2 得 78.3，沿 45° 走。
-    let fig = ok("bend [0,0] [100,0] out=45 in=135 outloose=2 stroke=text;");
+    let fig = ok(
+        "draw bend([0,0],[100,0]) | out(45) | in(135) | outloose(2) | stroke('text');",
+    );
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
     };
@@ -502,7 +530,9 @@ fn each_end_can_be_loosened_on_its_own() {
     assert!((c2.x - 72.32).abs() < 0.05, "终点那臂没动：{c2:?}");
     assert!((c2.y - 27.68).abs() < 0.05, "终点那臂没动：{c2:?}");
 
-    let fig = ok("bend [0,0] [100,0] out=45 in=135 inloose=0.5 stroke=text;");
+    let fig = ok(
+        "draw bend([0,0],[100,0]) | out(45) | in(135) | inloose(0.5) | stroke('text');",
+    );
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
     };
@@ -513,7 +543,9 @@ fn each_end_can_be_loosened_on_its_own() {
 /// `looseness=` 是两端的共同值，单独的键写在它上面。
 #[test]
 fn a_shared_looseness_is_the_floor_the_two_ends_start_from() {
-    let fig = ok("bend [0,0] [100,0] out=45 in=135 looseness=2 inloose=1 stroke=text;");
+    let fig = ok(
+        "draw bend([0,0],[100,0]) | out(45) | in(135) | looseness(2) | inloose(1) | stroke('text');",
+    );
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
     };
@@ -525,7 +557,9 @@ fn a_shared_looseness_is_the_floor_the_two_ends_start_from() {
 #[test]
 fn a_minimum_distance_lifts_both_reaches() {
     // base = 0.3915 × 10 = 3.915，乘 0.1 只有 0.39；下限 8 抬到 8。
-    let fig = ok("bend [0,0] [10,0] out=45 in=135 looseness=0.1 mindist=8 stroke=text;");
+    let fig = ok(
+        "draw bend([0,0],[10,0]) | out(45) | in(135) | looseness(0.1) | mindist(8) | stroke('text');",
+    );
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
     };
@@ -535,17 +569,18 @@ fn a_minimum_distance_lifts_both_reaches() {
 
 #[test]
 fn a_bend_takes_angle_or_out_and_in_but_not_both() {
-    let message = err("bend [0,0] [100,0] angle=45 out=45 stroke=text;");
+    let message =
+        err("draw bend([0,0],[100,0]) | angle(45) | out(45) | stroke('text');");
     assert!(
-        message.contains("accepts either `angle=` or `out=` / `in=`"),
+        message.contains("accepts either `angle` or `out` / `in`"),
         "{message}"
     );
-    let message = err("bend [0,0] [100,0] out=a stroke=text;");
-    assert!(message.contains("`out=` must be a number"), "{message}");
-    let message = err("bend [0,0] [100,0] looseness=-1 stroke=text;");
+    let message = err("draw bend([0,0],[100,0]) | out('a') | stroke('text');");
+    assert!(message.contains("`out=` requires a number"), "{message}");
+    let message = err("draw bend([0,0],[100,0]) | looseness(-1) | stroke('text');");
     assert!(message.contains("cannot be negative"), "{message}");
-    for bad in ["outloose=-1", "inloose=-1", "mindist=-1"] {
-        let message = err(&format!("bend [0,0] [100,0] {bad} stroke=text;"));
+    for bad in ["| outloose(-1)", "| inloose(-1)", "| mindist(-1)"] {
+        let message = err(&format!("draw bend([0,0],[100,0]) {bad} | stroke('text');"));
         assert!(message.contains("cannot be negative"), "{bad}：{message}");
     }
 }
@@ -555,14 +590,14 @@ fn a_real_key_in_the_wrong_statement_is_not_a_typo() {
     // `color` exists -- for text and math -- but a line takes `stroke`. Saying
     // "unknown key `color`, did you mean `color`?" was the hint pointing at the
     // word itself; the two cases have to be told apart.
-    let diags =
-        helixlang::compile("line [0, 0] [10, 10] color=accent;").expect_err("color");
+    let diags = helixlang::compile("draw line([0, 0],[10, 10]) | color('accent');")
+        .expect_err("color");
     let msg = &diags[0].msg;
     assert!(msg.contains("cannot be used on this statement"), "{msg}");
     assert!(!msg.contains("did you mean"), "{msg}");
 
-    let diags =
-        helixlang::compile("line [0, 0] [10, 10] strok=accent;").expect_err("typo");
+    let diags = helixlang::compile("draw line([0, 0],[10, 10]) | strok('accent');")
+        .expect_err("typo");
     let msg = &diags[0].msg;
     assert!(msg.contains("did you mean `stroke`"), "{msg}");
 }
@@ -575,25 +610,25 @@ fn every_accepted_key_is_a_real_key_not_a_typo() {
     // some with a bogus neighbour (`shape`→`scale`, `align`→`valign`,
     // `cut`→`out`, `face`→`name`). Every one must get the "real key, wrong
     // statement" message with no suggestion.
-    for key in [
-        "shape",
-        "borderrotate",
-        "split",
-        "textwidth",
-        "textheight",
-        "textdepth",
-        "align",
-        "cut",
-        "face",
-        "lower",
-        "lowermath",
-        "lowerfont",
-        "lowercut",
-        "lowerface",
-        "lowercolor",
-        "phase",
+    for call in [
+        "shape('diamond')",
+        "borderrotate(30)",
+        "split_node()",
+        "textwidth(10)",
+        "textheight(10)",
+        "textdepth(1)",
+        "align('left')",
+        "cut('bold')",
+        "face('serif')",
+        "lower_text('x')",
+        "lowermath('x')",
+        "lowerfont(12)",
+        "lowercut('bold')",
+        "lowerface('serif')",
+        "lowercolor('warm')",
+        "phase('corner')",
     ] {
-        let src = format!("line [0, 0] [10, 10] {key}=1;");
+        let src = format!("draw line([0,0],[10,10]) | {call};");
         let msg = err(&src);
         assert!(
             msg.contains("cannot be used on this statement"),
@@ -607,9 +642,9 @@ fn every_accepted_key_is_a_real_key_not_a_typo() {
 #[test]
 fn a_typo_of_a_late_key_still_gets_its_neighbour() {
     // The keys added to the table must also work as suggestion targets.
-    let msg = err("line [0, 0] [10, 10] textwidht=1;");
+    let msg = err("draw line([0, 0],[10, 10]) | textwidht(1);");
     assert!(msg.contains("did you mean `textwidth`?"), "{msg}");
-    let msg = err("line [0, 0] [10, 10] shap=1;");
+    let msg = err("draw line([0, 0],[10, 10]) | shap(1);");
     assert!(msg.contains("did you mean `shape`"), "{msg}");
 }
 
@@ -618,7 +653,9 @@ fn a_rect_in_a_turned_group_keeps_all_four_corners() {
     // The two corners written are *opposite* ones, so their min/max is not the
     // turned shape: a 28×28 square at 30° came out 10.25×38.25 — a rectangle
     // nobody drew, in both the SVG and the renderer.
-    let fig = ok("group at=[0,0] rotate=30 { rect [-14,-14] [14,14] stroke=text; }");
+    let fig = ok(
+        "draw group() | at([0,0]) | rotate(30) { draw rect([-14,-14],[14,14]) | stroke('text'); }",
+    );
     let Item::Line { pts, closed, .. } = &fig.items[0] else {
         panic!("转过的 rect 应该是一条闭合折线");
     };
@@ -645,8 +682,9 @@ fn a_rect_in_a_turned_group_keeps_all_four_corners() {
 #[test]
 fn a_turned_rect_reads_its_named_corners_in_its_own_frame() {
     let fig = ok(
-        "group at=[100, 50] rotate=30 { rect 'a' 'b' stroke=text; }\n\
-                  point [0,0] name=a;\npoint [40,20] name=b;",
+        "draw group() | at([100, 50]) | rotate(30) { draw rect('a','b') | stroke('text'); }
+ draw point([0,0],'a');
+draw point([40,20],'b');",
     );
     // Without `corner=` a turned box is still one closed stroke: four corners,
     // no fill distinction, no `Item::Rect` (its min/max would describe a
@@ -679,7 +717,7 @@ fn a_turned_rect_reads_its_named_corners_in_its_own_frame() {
 /// border makes the box half a line width wider on every side.
 #[test]
 fn a_wedges_box_holds_the_ring_and_not_the_hole() {
-    let fig = ok("wedge center=[0, 0] inner=20 outer=40 from=0 to=90;");
+    let fig = ok("draw wedge([0, 0]) | inner(20) | outer(40) | from(0) | to(90);");
     let b = fig.bounds;
     let pad = 0.5;
     assert!(
@@ -693,13 +731,10 @@ fn a_wedges_box_holds_the_ring_and_not_the_hole() {
 
 #[test]
 fn a_wedge_needs_both_radii_in_order() {
-    let msg = err("wedge center=[0, 0] inner=40 outer=20 from=0 to=90;");
-    assert!(msg.contains("inner="), "{msg}");
-    let msg = err("wedge center=[0, 0] inner=0 outer=20 from=0;");
-    assert!(
-        msg.contains("requires `center=`, `inner=`, `outer=`, `from=`, and `to=`"),
-        "{msg}"
-    );
+    let msg = err("draw wedge([0, 0]) | inner(40) | outer(20) | from(0) | to(90);");
+    assert!(msg.contains("`inner`"), "{msg}");
+    let msg = err("draw wedge([0, 0]) | inner(0) | outer(20) | from(0);");
+    assert!(msg.contains("requires numeric `to`"), "{msg}");
 }
 
 #[test]
@@ -707,7 +742,7 @@ fn wedge_limits_apply_to_both_directions_of_a_computed_span() {
     for sign in [1.0, -1.0] {
         let source = |span: f64| {
             format!(
-                "{} as @s; wedge center=[0,0] inner=5 outer=10 from=30 to=30+@s;",
+                "{} as @s; draw wedge([0,0]) | inner(5) | outer(10) | from(30) | to(30+@s);",
                 sign * span
             )
         };
@@ -729,9 +764,9 @@ fn wedge_limits_apply_to_both_directions_of_a_computed_span() {
 /// the browser — so a full turn is refused at compile time instead.
 #[test]
 fn a_wedge_that_closes_on_itself_is_refused() {
-    let msg = err("wedge center=[0, 0] inner=20 outer=40 from=0 to=360;");
+    let msg = err("draw wedge([0, 0]) | inner(20) | outer(40) | from(0) | to(360);");
     assert!(msg.contains("Combine two pieces for a full turn"), "{msg}");
-    let msg = err("wedge center=[0, 0] inner=20 outer=40 from=90 to=90;");
+    let msg = err("draw wedge([0, 0]) | inner(20) | outer(40) | from(90) | to(90);");
     assert!(msg.contains("Combine two pieces for a full turn"), "{msg}");
 }
 
@@ -741,18 +776,24 @@ fn a_wedge_that_closes_on_itself_is_refused() {
 #[test]
 fn an_arc_may_not_turn_a_full_circle_or_more() {
     for (src, want) in [
-        ("arc center=[0, 0] r=10 from=0 to=360;", "a full turn"),
-        ("arc center=[0, 0] r=10 from=0 to=-360;", "a full turn"),
         (
-            "arc center=[0, 0] r=10 from=0 to=450;",
+            "draw arc([0, 0]) | r(10) | from(0) | to(360);",
+            "a full turn",
+        ),
+        (
+            "draw arc([0, 0]) | r(10) | from(0) | to(-360);",
+            "a full turn",
+        ),
+        (
+            "draw arc([0, 0]) | r(10) | from(0) | to(450);",
             "less than a full turn",
         ),
         (
-            "arc center=[0, 0] r=10 from=0 to=-450;",
+            "draw arc([0, 0]) | r(10) | from(0) | to(-450);",
             "less than a full turn",
         ),
         (
-            "wedge center=[0, 0] inner=20 outer=40 from=0 to=450;",
+            "draw wedge([0, 0]) | inner(20) | outer(40) | from(0) | to(450);",
             "less than a full turn",
         ),
     ] {
@@ -760,8 +801,8 @@ fn an_arc_may_not_turn_a_full_circle_or_more() {
         assert!(message.contains(want), "{src} → {message}");
     }
     // Within one turn either sign is fine, and they are different arcs.
-    ok("arc center=[0, 0] r=10 from=0 to=-90;");
-    ok("arc center=[0, 0] r=10 from=350 to=10;");
+    ok("draw arc([0, 0]) | r(10) | from(0) | to(-90);");
+    ok("draw arc([0, 0]) | r(10) | from(350) | to(10);");
 }
 
 /// `to − from` keeps its sign, and the sign is the direction: `0 → −90` is a
@@ -769,19 +810,19 @@ fn an_arc_may_not_turn_a_full_circle_or_more() {
 /// and `350 → 10` is 340° the long way round, not 20° across zero.
 #[test]
 fn an_arc_keeps_the_sign_of_its_turn() {
-    let fig = ok("arc center=[0, 0] r=10 from=350 to=10;");
+    let fig = ok("draw arc([0, 0]) | r(10) | from(350) | to(10);");
     let Item::Arc { from, to, .. } = fig.items[0] else {
         panic!("一个弧");
     };
     assert_eq!((from, to), (350.0, 10.0));
 
-    let fig = ok("arc center=[0, 0] r=10 from=0 to=-90;");
+    let fig = ok("draw arc([0, 0]) | r(10) | from(0) | to(-90);");
     let Item::Arc { from, to, .. } = fig.items[0] else {
         panic!("一个弧");
     };
     assert_eq!((from, to), (0.0, -90.0));
 
-    let fig = ok("wedge center=[0, 0] inner=20 outer=40 from=90 to=0;");
+    let fig = ok("draw wedge([0, 0]) | inner(20) | outer(40) | from(90) | to(0);");
     let Item::Wedge { from, to, .. } = fig.items[0] else {
         panic!("一块扇形");
     };
@@ -794,7 +835,7 @@ fn an_arc_keeps_the_sign_of_its_turn() {
 #[test]
 fn a_layer_cuts_the_drawing_where_the_file_says() {
     let fig = ok(
-        "layer 0;\nline [0, 0] [10, 0];\nrect [0, 0] [10, 4];\nlayer 1;\nline [0, 2] [10, 2];\nlayer 2;\ncircle [2, 2] r=1;",
+        "layer 0;\ndraw line([0, 0],[10, 0]);\ndraw rect([0, 0],[10, 4]);\nlayer 1;\ndraw line([0, 2],[10, 2]);\nlayer 2;\ndraw circle([2, 2],1);",
     );
     assert_eq!(fig.splits, vec![2, 3]);
     let layers = fig.layers();
@@ -808,7 +849,7 @@ fn a_layer_cuts_the_drawing_where_the_file_says() {
 /// written before the word existed is.
 #[test]
 fn a_figure_without_a_layer_is_one_stack() {
-    let fig = ok("line [0, 0] [1, 0];\nline [0, 1] [1, 1];");
+    let fig = ok("draw line([0, 0],[1, 0]);\ndraw line([0, 1],[1, 1]);");
     assert!(fig.splits.is_empty());
     assert_eq!(fig.layers().len(), 1);
     assert_eq!(fig.layers()[0].len(), 2);
@@ -816,7 +857,7 @@ fn a_figure_without_a_layer_is_one_stack() {
 
 #[test]
 fn an_unsplit_empty_layer_can_describe_a_blank_page() {
-    let fig = ok("layer 0;\nbbox [0, 0] [120, 80];");
+    let fig = ok("layer 0;\nbbox [[0, 0],[120, 80]];");
     assert!(fig.items.is_empty());
     assert_eq!(fig.layers().len(), 1);
     assert!(fig.layers()[0].is_empty());
@@ -826,7 +867,7 @@ fn an_unsplit_empty_layer_can_describe_a_blank_page() {
 /// and the caller's list of depths would no longer line up with the file.
 #[test]
 fn a_layer_that_skips_a_number_is_refused() {
-    let d = diags("line [0, 0] [1, 0];\nlayer 2;\ncircle [0, 0] r=1;");
+    let d = diags("draw line([0, 0],[1, 0]);\nlayer 2;\ndraw circle([0, 0],1);");
     assert!(d[0].msg.contains("must increase by one"), "{}", d[0]);
     assert_eq!(d[0].line, 2, "报在 `layer` 这一句上");
 }
@@ -835,7 +876,8 @@ fn a_layer_that_skips_a_number_is_refused() {
 /// depths, which a transform cannot express.
 #[test]
 fn a_layer_inside_a_group_is_refused() {
-    let d = diags("group at=[0, 0] {\nlayer 1;\nline [0, 0] [1, 0];\n};");
+    let d =
+        diags("draw group() | at([0, 0]) {\nlayer 1;\ndraw line([0, 0],[1, 0]);\n};");
     assert!(d[0].msg.contains("only allowed at top level"), "{}", d[0]);
     assert_eq!(d[0].line, 2, "报在 `layer` 这一句上，不是在组那一句");
 }
@@ -844,15 +886,16 @@ fn a_layer_inside_a_group_is_refused() {
 /// which is a mistake in the file rather than a picture.
 #[test]
 fn an_empty_layer_is_refused() {
-    let d = diags("line [0, 0] [1, 0];\nlayer 1;\nlayer 2;\ncircle [0, 0] r=1;");
+    let d =
+        diags("draw line([0, 0],[1, 0]);\nlayer 1;\nlayer 2;\ndraw circle([0, 0],1);");
     assert!(d[0].msg.contains("has no items"), "{}", d[0]);
     assert_eq!(d[0].line, 3, "报在空的那一层之后的那句 `layer` 上");
 }
 
 #[test]
 fn an_empty_final_layer_is_refused() {
-    for tail in ["", "\npoint [2, 2] name=p;"] {
-        let d = diags(&format!("line [0, 0] [1, 0];\nlayer 1;{tail}"));
+    for tail in ["", "\ndraw point([2, 2],'p');"] {
+        let d = diags(&format!("draw line([0, 0],[1, 0]);\nlayer 1;{tail}"));
         assert!(d[0].msg.contains("has no items"), "{}", d[0]);
         assert_eq!(d[0].line, 2, "报在开启空层的语句上");
     }
@@ -862,7 +905,7 @@ fn an_empty_final_layer_is_refused() {
 /// the point, so the message points there and not at the top of the file.
 #[test]
 fn a_missing_point_name_is_reported_on_its_own_line() {
-    let d = diags("line [0, 0] [1, 0];\nline 'a' [1, 1] stroke=text;");
+    let d = diags("draw line([0, 0],[1, 0]);\ndraw line('a',[1, 1]) | stroke('text');");
     assert_eq!(d[0].line, 2, "{}", d[0]);
     assert!(d[0].msg.contains("No point named `a`"), "{}", d[0]);
 }
@@ -873,15 +916,16 @@ fn a_missing_point_name_is_reported_on_its_own_line() {
 /// number of tokens before it.
 #[test]
 fn a_column_counts_characters() {
-    for (src, line, col) in [
-        ("rect bogus=1 [0, 0] [10, 10];", 1, 6),
-        ("circle [0, 0] r=5 bogus=1;", 1, 19),
-        ("rect [0, 0] [10, 10] bogus=1;", 1, 22),
-        ("text [0, 0] \"abc\" bogus=1;", 1, 19),
-        ("rect [0, 0] [10, 10] #zzz=1;", 1, 23),
-        // The same on a later line: the column restarts at the newline.
-        ("point [0, 0] name=a;\npoint [1, 1] name=b bogus=2;", 2, 21),
+    for src in [
+        "draw rect([0,0],[10,10]) | bogus(1);",
+        "draw circle([0,0],555) | bogus(1);",
+        "draw text([0,0],\"abc\") | bogus(1);",
+        "draw text([0,0],\"中文\") | bogus(1);",
+        "draw point([0,0],'a');\ndraw point([1,1],'b') | bogus(2);",
     ] {
+        let before = src.split_once("bogus").unwrap().0;
+        let line = before.lines().count() as u32;
+        let col = before.lines().last().unwrap().chars().count() as u32 + 1;
         let d = diags(src);
         assert_eq!((d[0].line, d[0].col), (line, col), "{src} → {}", d[0]);
     }
@@ -894,7 +938,7 @@ use helixlang::{Var, Vars, compile_with};
 /// The rectangle receives the numeric result of the binding.
 #[test]
 fn a_binding_supplies_the_number_the_statement_writes() {
-    let fig = ok("(100 - 20) / 2 as @bar;\nrect [0, 0] [@bar, 10] fill=gap;");
+    let fig = ok("(100 - 20) / 2 as @bar;\ndraw rect([0, 0],[@bar, 10]) | fill('gap');");
     let Item::Rect { max, .. } = &fig.items[0] else {
         panic!("应该是一个矩形");
     };
@@ -904,8 +948,8 @@ fn a_binding_supplies_the_number_the_statement_writes() {
 /// Each iteration calculates its own row from a zero-based index.
 #[test]
 fn a_loop_binds_one_vertical_position_per_row() {
-    let fig = ok("each range(3) as @i { 100 - @i * 30 as @row;\n\
-         rect [0, @row] [10, @row + 1] fill=gap; }");
+    let fig = ok("each range(3) as @i { 100 - @i * 30 as @row;
+ draw rect([0, @row],[10, @row + 1]) | fill('gap'); }");
     let tops: Vec<f32> = fig
         .items
         .iter()
@@ -932,7 +976,7 @@ fn the_number_of_copies_can_come_from_the_caller() {
         ),
     );
     let fig = compile_with(
-        "each zip_strict(range(@rows),@names) as [@i,@label] { text [0,400-@i*20] @label size=12 anchor=west; }",
+        "each zip_strict(range(@rows),@names) as [@i,@label] { draw text([0,400-@i*20],@label) | size(12) | anchor('west'); }",
         &vars,
     )
     .expect("应该编译得过");
@@ -944,7 +988,7 @@ fn an_empty_run_removes_only_the_statement_that_uses_it() {
     let mut vars = Vars::new();
     vars.insert("radii".to_string(), Var::Nums(Vec::new()));
     let fig = compile_with(
-        "each @radii as @r { circle [0, 0] r=@r; }\ncircle [20, 0] r=5;",
+        "each @radii as @r { draw circle([0, 0],@r); }\ndraw circle([20, 0],5);",
         &vars,
     )
     .expect("空序列只应省略引用它的语句");
@@ -958,7 +1002,7 @@ fn a_count_is_the_length_of_the_run_it_names() {
     let mut vars = Vars::new();
     vars.insert("tops".to_string(), Var::Nums(vec![100.0, 70.0, 40.0]));
     let fig = compile_with(
-        "count(@tops) as @n; each @tops as @top { @n * 10 as @row; rect [0, @row] [10, @row+1] fill=gap; }",
+        "count(@tops) as @n; each @tops as @top { @n * 10 as @row; draw rect([0, @row],[10, @row+1]) | fill('gap'); }",
         &vars,
     )
     .expect("应该编译得过");
@@ -990,13 +1034,13 @@ fn a_run_sorts_by_a_field_and_reads_back_row_by_row() {
         Var::Records(vec![row(2.0, "c"), row(1.0, "a"), row(1.0, "b")]),
     );
     let fig = compile_with(
-        "sort_by(@rows, r => @r:at) as @ordered;\n\
-         item(@ordered, 0) as @first;\n\
-         item(@ordered, 1) as @second;\n\
-         item(@ordered, 2) as @third;\n\
-         text [0, 0] @first:name;\n\
-         text [0, 10] @second:name;\n\
-         text [0, 20] @third:name;",
+        "sort_by(@rows, r => @r:at) as @ordered;
+ item(@ordered, 0) as @first;
+ item(@ordered, 1) as @second;
+ item(@ordered, 2) as @third;
+ draw text([0, 0],@first:name);
+ draw text([0, 10],@second:name);
+ draw text([0, 20],@third:name);",
         &vars,
     )
     .expect("应该编译得过");
@@ -1017,7 +1061,8 @@ fn a_run_sorts_by_a_field_and_reads_back_row_by_row() {
 fn a_count_can_be_part_of_an_expression() {
     let mut vars = Vars::new();
     vars.insert("tops".to_string(), Var::Nums(vec![100.0, 70.0, 40.0]));
-    let fig = compile_with("count(@tops) + 1 as @n; text [0, 0] @n;", &vars).unwrap();
+    let fig =
+        compile_with("count(@tops) + 1 as @n; draw text([0, 0],@n);", &vars).unwrap();
     assert_eq!(fig.number("n"), Some(4.));
 }
 
@@ -1027,7 +1072,7 @@ fn the_number_of_copies_can_be_a_run_itself() {
     let mut vars = Vars::new();
     vars.insert("tops".to_string(), Var::Nums(vec![100.0, 70.0, 40.0]));
     let fig = compile_with(
-        "each @tops as @top { @top+5 as @row; rect [0,@row] [10,@row+1] fill=gap; }",
+        "each @tops as @top { @top+5 as @row; draw rect([0,@row],[10,@row+1]) | fill('gap'); }",
         &vars,
     )
     .expect("应该编译得过");
@@ -1049,9 +1094,10 @@ fn a_compiled_figure_hands_back_the_numbers_it_defined() {
     let mut vars = Vars::new();
     vars.insert("radius".to_string(), Var::Num(200.0));
     let fig = compile_with(
-        "0.100 * @radius as @inner;\n0.245 * @radius as @outer;\n\
-         map(range(4), i => (@i+1)*10) as @rows;\n\
-         circle [0, 0] r=@outer fill=gap;",
+        "0.100 * @radius as @inner;
+0.245 * @radius as @outer;
+ map(range(4), i => (@i+1)*10) as @rows;
+ draw circle([0, 0],@outer) | fill('gap');",
         &vars,
     )
     .expect("应该编译得过");
@@ -1066,7 +1112,9 @@ fn a_compiled_figure_hands_back_the_numbers_it_defined() {
 /// One-based indexing is explicit and the loop variable is local.
 #[test]
 fn one_based_row_numbers_use_an_explicit_offset() {
-    let fig = ok("each range(3) as @i { @i+1 as @n; rect [0,@n] [1,@n+100] fill=gap; }");
+    let fig = ok(
+        "each range(3) as @i { @i+1 as @n; draw rect([0,@n],[1,@n+100]) | fill('gap'); }",
+    );
     let bottoms: Vec<f32> = fig
         .items
         .iter()
@@ -1076,8 +1124,8 @@ fn one_based_row_numbers_use_an_explicit_offset() {
         })
         .collect();
     assert_eq!(bottoms, vec![101.0, 102.0, 103.0]);
-    assert!(err("circle [@i,0] r=1;").contains("@i"));
-    let fig = ok("1 as @i; circle [@i, 0] r=1;");
+    assert!(err("draw circle([@i,0],1);").contains("@i"));
+    let fig = ok("1 as @i; draw circle([@i, 0],1);");
     let Item::Circle { center, .. } = &fig.items[0] else {
         panic!("应该是一个圆");
     };
@@ -1087,7 +1135,7 @@ fn one_based_row_numbers_use_an_explicit_offset() {
 /// `anchor=west` 指的是一行盒子西边的中点：纵向挪到行心，横向仍贴左。
 #[test]
 fn a_compass_anchor_places_a_line_by_its_edge() {
-    let fig = ok("text [0, 0] \"x\" size=10 anchor=west;");
+    let fig = ok("draw text([0, 0],\"x\") | size(10) | anchor('west');");
     let Item::Text { pos, .. } = &fig.items[0] else {
         panic!("应该是一段文字");
     };
@@ -1098,19 +1146,24 @@ fn a_compass_anchor_places_a_line_by_its_edge() {
 /// 没写 `anchor` 就还是基线、贴左：老图一个像素都不动。
 #[test]
 fn text_still_lands_on_its_baseline_by_default() {
-    let fig = ok("text [0, 0] \"x\" size=10;");
+    let fig = ok("draw text([0, 0],\"x\") | size(10);");
     let Item::Text { pos, .. } = &fig.items[0] else {
         panic!("应该是一段文字");
     };
     assert_eq!(pos.y, 0.0);
-    assert!(err("text [0, 0] \"x\" anchor=middle;").contains("`anchor=middle`"));
+    assert!(
+        err("draw text([0, 0],\"x\") | anchor('middle');")
+            .contains("Unknown text anchor `middle`")
+    );
 }
 
 /// `rotate=` 把一段字在原地转过来：中轴是它自己那个盒子的中心，宽高跟着换。
 #[test]
 fn a_turned_run_turns_in_place() {
-    let flat = ok("text [0, 0] \"abc\" size=10 mono anchor=center;");
-    let up = ok("text [0, 0] \"abc\" size=10 mono anchor=center rotate=90;");
+    let flat = ok("draw text([0, 0],\"abc\") | size(10) | mono() | anchor('center');");
+    let up = ok(
+        "draw text([0, 0],\"abc\") | size(10) | mono() | anchor('center') | rotate(90);",
+    );
     let centre = |fig: &helixlang::Figure| {
         P::new(
             (fig.bounds.min.x + fig.bounds.max.x) * 0.5,
@@ -1138,7 +1191,7 @@ fn a_turned_run_turns_in_place() {
 /// 转向（含组转过来的）写进 IR；不写就是零，老图一个像素都不动。
 #[test]
 fn the_turn_is_carried_into_the_ir_and_composes_with_a_group() {
-    let fig = ok("text [0, 0] \"x\" rotate=30;\ntext [0, 20] \"x\";");
+    let fig = ok("draw text([0, 0],\"x\") | rotate(30);\ndraw text([0, 20],\"x\");");
     let turns: Vec<f32> = fig
         .items
         .iter()
@@ -1148,7 +1201,8 @@ fn the_turn_is_carried_into_the_ir_and_composes_with_a_group() {
         })
         .collect();
     assert_eq!(turns, vec![30.0, 0.0]);
-    let grouped = ok("group rotate=30 {\n  text [0, 0] \"x\" rotate=10;\n}");
+    let grouped =
+        ok("draw group() | rotate(30) {\n  draw text([0, 0],\"x\") | rotate(10);\n}");
     let Item::Text { rotate, .. } = &grouped.items[0] else {
         panic!("应该是一段文字");
     };
@@ -1159,32 +1213,34 @@ fn the_turn_is_carried_into_the_ir_and_composes_with_a_group() {
 /// 不动，作者对着一条本该消失的行看。淡写在颜色上，不出现就交空串。
 #[test]
 fn a_run_has_no_opacity() {
-    let message = err("text [0, 0] \"x\" opacity=0;");
+    let message = err("draw text([0, 0],\"x\") | opacity(0);");
     assert!(message.contains("opacity"), "{message}");
     // 颜色上的 alpha 还是可以的：那是同一件事说得出的那个写法。
-    ok("text [0, 0] \"x\" color=alpha('text_dim',0.4);");
+    ok("draw text([0, 0],\"x\") | color(alpha('text_dim',0.4));");
     // 从样式继承来的也一样：解析器看不见它，编译这一遍要拦下。
-    let message = err("style dim = opacity=0.4; text [0, 0] \"x\" style=dim;");
+    let message = err(
+        "style dim = options() | opacity(0.4); draw text([0, 0],\"x\") | style('dim');",
+    );
     assert!(message.contains("opacity"), "{message}");
     // 公式也没有这个键：它同样会收下一个不读的样式。
-    let message = err("math [0, 0] \"x\" opacity=0.5;");
+    let message = err("draw math([0, 0],\"x\") | opacity(0.5);");
     assert!(message.contains("opacity"), "{message}");
 }
 
 /// 只属于文字的键，写在别处要报错；`rotate` 是其中之一。
 #[test]
 fn a_turn_is_not_a_key_of_a_line() {
-    let message = err("line [0,0] [10,0] rotate=30;");
+    let message = err("draw line([0,0],[10,0]) | rotate(30);");
     assert!(message.contains("rotate"), "{message}");
 }
 
 /// 文字槽也收数：几位小数、补几位、前面加什么，都由这一句说，调用方不必先把它拼成字。
 #[test]
 fn a_text_slot_prints_a_number_the_way_the_statement_says() {
-    let fig = ok("text [0, 0] 0.083333 decimals=2;\n\
-         text [0, 10] 1 decimals=0 pad=2 prefix=\"L\";\n\
-         text [0, 20] 0.4 decimals=2 prefix=\"+\";\n\
-         text [0, 30] 12;");
+    let fig = ok("draw text([0, 0],0.083333) | decimals(2);
+ draw text([0, 10],1) | decimals(0) | pad(2) | prefix(\"L\");
+ draw text([0, 20],0.4) | decimals(2) | prefix(\"+\");
+ draw text([0, 30],12);");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1200,22 +1256,22 @@ fn a_text_slot_prints_a_number_the_way_the_statement_says() {
 /// 五种印法是语言自己的格式化规则：同样的数印同样的字，画面才不会动。
 #[test]
 fn a_text_slot_prints_a_quantity_the_way_the_library_prints_it() {
-    let fig = ok("text [0, 0] 0.05 format=p;\n\
-         text [0, 10] 0.00002 format=p;\n\
-         text [0, 20] 0.003361 format=sci;\n\
-         text [0, 30] 0.00000112 format=sci;\n\
-         text [0, 40] {-0.003361} format=sci;\n\
-         text [0, 50] {-0.00000112} format=sci;\n\
-         text [0, 60] 1234567 format=si;\n\
-         text [0, 70] 1500 format=si;\n\
-         text [0, 80] 1500000000000 format=bases;\n\
-         text [0, 90] 2000000000 format=bases;\n\
-         text [0, 100] {-1234567} format=si;\n\
-         text [0, 110] {-1500000000000} format=bases;\n\
-         text [0, 120] 1e30 format=bases;\n\
-         text [0, 130] 6 format=plain;\n\
-         text [0, 140] 32.5 format=plain;\n\
-         text [0, 150] 0 format=plain;");
+    let fig = ok("draw text([0, 0],0.05) | format('p');
+ draw text([0, 10],0.00002) | format('p');
+ draw text([0, 20],0.003361) | format('sci');
+ draw text([0, 30],0.00000112) | format('sci');
+ draw text([0, 40],{-0.003361}) | format('sci');
+ draw text([0, 50],{-0.00000112}) | format('sci');
+ draw text([0, 60],1234567) | format('si');
+ draw text([0, 70],1500) | format('si');
+ draw text([0, 80],1500000000000) | format('bases');
+ draw text([0, 90],2000000000) | format('bases');
+ draw text([0, 100],{-1234567}) | format('si');
+ draw text([0, 110],{-1500000000000}) | format('bases');
+ draw text([0, 120],1e30) | format('bases');
+ draw text([0, 130],6) | format('plain');
+ draw text([0, 140],32.5) | format('plain');
+ draw text([0, 150],0) | format('plain');");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1251,9 +1307,9 @@ fn a_text_slot_prints_a_quantity_the_way_the_library_prints_it() {
 /// 印法自己定小数位，所以 `decimals=` 是冲突而不是覆盖；不认识的印法要点名。
 #[test]
 fn a_format_is_chosen_not_guessed() {
-    let clash = err("text [0, 0] 0.05 format=p decimals=2;");
+    let clash = err("draw text([0, 0],0.05) | format('p') | decimals(2);");
     assert!(clash.contains("decimals"), "{clash}");
-    let unknown = err("text [0, 0] 0.05 format=percent;");
+    let unknown = err("draw text([0, 0],0.05) | format('percent');");
     assert!(unknown.contains("No format named"), "{unknown}");
 }
 
@@ -1262,12 +1318,12 @@ fn a_format_is_chosen_not_guessed() {
 /// 前一个是精度，后一个是小数位，两种都不是这个数的写法。
 #[test]
 fn a_sum_keeps_its_four_places_and_drops_a_whole_one() {
-    let fig = ok("text [0, 0] 0.0625 format=num;\n\
-         text [0, 10] {-1} format=num;\n\
-         text [0, 20] 0 format=num;\n\
-         text [0, 30] 0.5 format=num;\n\
-         text [0, 40] {-0.1875} format=num;\n\
-         text [0, 50] {-0.000001} format=num;");
+    let fig = ok("draw text([0, 0],0.0625) | format('num');
+ draw text([0, 10],{-1}) | format('num');
+ draw text([0, 20],0) | format('num');
+ draw text([0, 30],0.5) | format('num');
+ draw text([0, 40],{-0.1875}) | format('num');
+ draw text([0, 50],{-0.000001}) | format('num');");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1284,10 +1340,10 @@ fn a_sum_keeps_its_four_places_and_drops_a_whole_one() {
 /// "往哪边差"是它的一半意思，所以正号不是装饰。
 #[test]
 fn a_diff_keeps_its_sign() {
-    let fig = ok("text [0, 0] 0.25 format=signed;\n\
-         text [0, 10] {-0.18} format=signed;\n\
-         text [0, 20] 0 format=signed;\n\
-         text [0, 30] 0.6432 format=signed;");
+    let fig = ok("draw text([0, 0],0.25) | format('signed');
+ draw text([0, 10],{-0.18}) | format('signed');
+ draw text([0, 20],0) | format('signed');
+ draw text([0, 30],0.6432) | format('signed');");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1305,12 +1361,12 @@ fn a_diff_keeps_its_sign() {
 /// 计数没有小数位可留，`signed` 会把 `+1` 印成 `+1.000`。
 #[test]
 fn a_tally_keeps_its_sign_and_no_places() {
-    let fig = ok("text [0, 0] 1 format=tally;\n\
-         text [0, 10] {-2} format=tally;\n\
-         text [0, 20] 0 format=tally;\n\
-         text [0, 30] 2.4 format=tally;\n\
-         text [0, 40] 1267650600228229401496703205376.0 format=tally;\n\
-         text [0, 50] {-1267650600228229401496703205376.0} format=tally;");
+    let fig = ok("draw text([0, 0],1) | format('tally');
+ draw text([0, 10],{-2}) | format('tally');
+ draw text([0, 20],0) | format('tally');
+ draw text([0, 30],2.4) | format('tally');
+ draw text([0, 40],1267650600228229401496703205376.0) | format('tally');
+ draw text([0, 50],{-1267650600228229401496703205376.0}) | format('tally');");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1337,11 +1393,11 @@ fn a_tally_keeps_its_sign_and_no_places() {
 /// 两位数要对齐，靠的是后者。
 #[test]
 fn a_dial_keeps_its_places_and_a_quantity_drops_them() {
-    let fig = ok("text [0, 0] 0.4 decimals=2;\n\
-         text [0, 10] 0.4 fixed=2;\n\
-         text [0, 20] 1 fixed=2;\n\
-         text [0, 30] 0.4567 fixed=2;\n\
-         text [0, 40] 12 fixed=0;");
+    let fig = ok("draw text([0, 0],0.4) | decimals(2);
+ draw text([0, 10],0.4) | fixed(2);
+ draw text([0, 20],1) | fixed(2);
+ draw text([0, 30],0.4567) | fixed(2);
+ draw text([0, 40],12) | fixed(0);");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1356,18 +1412,18 @@ fn a_dial_keeps_its_places_and_a_quantity_drops_them() {
 /// 宽度与表盘也是同一件事的两个说法：都定小数位，一起写就说不清听谁的。
 #[test]
 fn a_width_is_a_dial_and_not_a_quantity() {
-    let clash = err("text [0, 0] 0.05 fixed=2 decimals=2;");
+    let clash = err("draw text([0, 0],0.05) | fixed(2) | decimals(2);");
     assert!(clash.contains("fixed"), "{clash}");
-    let with_form = err("text [0, 0] 0.05 format=p fixed=2;");
+    let with_form = err("draw text([0, 0],0.05) | format('p') | fixed(2);");
     assert!(with_form.contains("fixed"), "{with_form}");
 }
 
 // Numeric formatting keeps the existing conversion rules, checking limits first.
 #[test]
 fn numeric_format_places_have_limits_and_truncate() {
-    let fig = ok("text [0,0] 1.234 fixed=-2; text [0,20] 1.234 decimals=1.9;
-        text [0,40] 1 pad=2.9 decimals=0; text [0,60] 1 pad=-2 decimals=0;
-        text [0,80] 1.234 decimals=-1; text [0,100] 1.234 fixed=1.9;");
+    let fig = ok("draw text([0,0],1.234) | fixed(-2); draw text([0,20],1.234) | decimals(1.9);
+        draw text([0,40],1) | pad(2.9) | decimals(0); draw text([0,60],1) | pad(-2) | decimals(0);
+        draw text([0,80],1.234) | decimals(-1); draw text([0,100],1.234) | fixed(1.9);");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1378,8 +1434,8 @@ fn numeric_format_places_have_limits_and_truncate() {
         .collect();
     assert_eq!(printed, vec!["1", "1.2", "01", "1", "1", "1.2"]);
     for (key, limit) in [("decimals", 20), ("fixed", 20), ("pad", 32)] {
-        ok(&format!("text [0,0] 1 {key}={limit};"));
-        let message = err(&format!("text [0,0] 1 {key}={limit}.1;"));
+        ok(&format!("draw text([0,0],1) | {key}({limit});"));
+        let message = err(&format!("draw text([0,0],1) | {key}({limit}.1);"));
         assert!(
             message.contains(key) && message.contains("allows at most"),
             "{message}"
@@ -1390,10 +1446,10 @@ fn numeric_format_places_have_limits_and_truncate() {
 /// 一条 p 值轴、一条期望次数轴、一条深度轴都按十进位等距：位置要 `log10` 才成比例。
 #[test]
 fn logarithms_and_exponents_are_part_of_the_arithmetic() {
-    let fig = ok("text [0, 0] log10(1000) decimals=0;\n\
-         text [0, 10] log10(0.001) decimals=0;\n\
-         text [0, 20] ln(exp(2)) decimals=0;\n\
-         text [0, 30] exp(0) decimals=0;");
+    let fig = ok("draw text([0, 0],log10(1000)) | decimals(0);
+ draw text([0, 10],log10(0.001)) | decimals(0);
+ draw text([0, 20],ln(exp(2))) | decimals(0);
+ draw text([0, 30],exp(0)) | decimals(0);");
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -1405,14 +1461,14 @@ fn logarithms_and_exponents_are_part_of_the_arithmetic() {
     assert_eq!(printed, vec!["3", "-3", "2", "1"]);
     // These values are representable in expressions and invalid in geometry.
     for call in ["ln(0)", "log10(-1)", "exp(1000)"] {
-        assert!(err(&format!("point [{call},0] name=p;")).contains("finite"));
+        assert!(err(&format!("draw point([{call},0],'p');")).contains("finite"));
     }
 }
 
 /// 一串数里有的行还是空：`""` 照旧，`decimals`/`prefix` 不会漏给编译器。
 #[test]
 fn a_text_slot_takes_a_string_and_consumes_the_number_keys() {
-    let fig = ok("text [0, 0] \"\" decimals=2 prefix=\"+\";");
+    let fig = ok("draw text([0, 0],\"\") | decimals(2) | prefix(\"+\");");
     let Item::Text { text, .. } = &fig.items[0] else {
         panic!("应该是一段文字");
     };
@@ -1422,19 +1478,16 @@ fn a_text_slot_takes_a_string_and_consumes_the_number_keys() {
 /// 既没字也没数：说清楚这一句该写成什么。
 #[test]
 fn a_text_slot_needs_something_to_print() {
-    let msg = err("text [0, 0] size=10;");
-    assert!(msg.contains("requires one string or number"), "{msg}");
-    let both = err("text [0, 0] \"a\" 1 decimals=0;");
-    assert!(
-        both.contains("cannot contain both a string and a number"),
-        "{both}"
-    );
+    let msg = err("draw text([0, 0]) | size(10);");
+    assert!(msg.contains("Arity") && msg.contains("text"), "{msg}");
+    let both = err("draw text([0, 0],\"a\",1) | decimals(0);");
+    assert!(both.contains("Arity") && both.contains("text"), "{both}");
 }
 
 /// A binding occupies its original line in source diagnostics.
 #[test]
 fn a_definition_keeps_the_lines_under_it_where_they_were() {
-    let msg = err("1 as @a;\n2 as @b;\n3 as @c;\ncircle [0, 0] r=1 missing=1;");
+    let msg = err("1 as @a;\n2 as @b;\n3 as @c;\ndraw circle([0, 0],1) | missing(1);");
     assert!(msg.starts_with("4:"), "{msg}");
 }
 
@@ -1474,7 +1527,7 @@ fn ink(p: Option<helixlang::Paint>) -> Option<helixlang::Rgba> {
 /// A conditional can select a palette name.
 #[test]
 fn a_value_can_be_chosen_between_two_names() {
-    let fig = ok("rect [0, 0] [10, 10] fill=if(1 < 2, 'accent', 'gap');");
+    let fig = ok("draw rect([0, 0],[10, 10]) | fill(if(1 < 2, 'accent', 'gap'));");
     let Item::Rect { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1483,7 +1536,7 @@ fn a_value_can_be_chosen_between_two_names() {
         Some(helixlang::palette::get("accent").expect("a colour"))
     );
 
-    let fig = ok("rect [0, 0] [10, 10] fill=if(2 < 1, 'accent', 'gap');");
+    let fig = ok("draw rect([0, 0],[10, 10]) | fill(if(2 < 1, 'accent', 'gap'));");
     let Item::Rect { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1509,7 +1562,7 @@ fn a_chosen_arm_is_spelled_like_any_other_name() {
         ]),
     );
     let figure = match helixlang::compile_with(
-        "each @rows as @row { rect [0,0] [10,10] fill=if(@row:n > 0.5, 'accent', 'gap'); }",
+        "each @rows as @row { draw rect([0,0],[10,10]) | fill(if(@row:n > 0.5, 'accent', 'gap')); }",
         &vars,
     ) {
         Ok(figure) => figure,
@@ -1537,7 +1590,8 @@ fn a_chosen_arm_is_spelled_like_any_other_name() {
 /// A conditional can be nested inside another one.
 #[test]
 fn a_conditional_can_be_a_branch_of_another() {
-    let fig = ok("rect [0, 0] [10, 10] fill=if(1, if(0, 'warm', 'match'), 'miss');");
+    let fig =
+        ok("draw rect([0, 0],[10, 10]) | fill(if(1, if(0, 'warm', 'match'), 'miss'));");
     let Item::Rect { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1550,10 +1604,11 @@ fn a_conditional_can_be_a_branch_of_another() {
 /// Arity is checked in calls. Quoted text remains literal.
 #[test]
 fn a_conditional_checks_the_arity() {
-    let message = err("rect [0, 0] [10, 10] fill=if(1, 'accent', 'gap', 'extra');");
+    let message =
+        err("draw rect([0, 0],[10, 10]) | fill(if(1, 'accent', 'gap', 'extra'));");
     assert!(message.contains("Arity"), "{message}");
     // The former spelling is legal in a text literal.
-    let fig = ok("text [0, 0] \"pick( 1, accent )\" size=12 color=text;");
+    let fig = ok("draw text([0, 0],\"pick( 1, accent )\") | size(12) | color('text');");
     let Item::Text { text, .. } = &fig.items[0] else {
         panic!("第一个图元应该是字");
     };
@@ -1563,7 +1618,8 @@ fn a_conditional_checks_the_arity() {
 /// The selected color carries its own opacity.
 #[test]
 fn a_conditional_can_select_a_translucent_color() {
-    let figure = ok("rect [0, 0] [10, 10] fill=if(0, 'warm', alpha('accent',0.45));");
+    let figure =
+        ok("draw rect([0, 0],[10, 10]) | fill(if(0, 'warm', alpha('accent',0.45)));");
     let Item::Rect { style, .. } = &figure.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1577,7 +1633,7 @@ fn a_conditional_can_select_a_translucent_color() {
 /// 一点"的唯一写法。
 #[test]
 fn a_colour_can_be_mixed_from_two() {
-    let fig = ok("rect [0, 0] [10, 10] fill=mix( 'bg', 'accent', 0.5 );");
+    let fig = ok("draw rect([0, 0],[10, 10]) | fill(mix( 'bg', 'accent', 0.5 ));");
     let Item::Rect { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是矩形");
     };
@@ -1600,8 +1656,9 @@ fn a_colour_can_be_mixed_from_two() {
 /// `:116`）这样写出来就是同一个圆、同一个色，所以账里算能画。
 #[test]
 fn a_mix_spells_xcolors_red_at_twenty() {
-    let fig =
-        ok("circle [0, 0] r=10 fill=mix( '#ffffff', '#ff0000', 0.2 ) stroke=none;");
+    let fig = ok(
+        "draw circle([0, 0],10) | fill(mix( '#ffffff', '#ff0000', 0.2 )) | stroke('none');",
+    );
     let Item::Circle { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是圆");
     };
@@ -1613,7 +1670,9 @@ fn a_mix_spells_xcolors_red_at_twenty() {
 #[test]
 fn a_mix_amount_is_clamped() {
     let figure = |amount: &str| {
-        let src = format!("rect [0, 0] [10, 10] fill=mix( 'bg', 'accent', {amount} );");
+        let src = format!(
+            "draw rect([0, 0],[10, 10]) | fill(mix( 'bg', 'accent', {amount} ));"
+        );
         match compile(&src) {
             Ok(figure) => match &figure.items[0] {
                 Item::Rect { style, .. } => style.fill,
@@ -1642,7 +1701,7 @@ fn a_mix_takes_its_amount_from_the_bag() {
         ]),
     );
     let figure = match helixlang::compile_with(
-        "each @rows as @row { rect [0,0] [10,10] fill=mix('bg', 'accent', @row:t); }",
+        "each @rows as @row { draw rect([0,0],[10,10]) | fill(mix('bg', 'accent', @row:t)); }",
         &vars,
     ) {
         Ok(figure) => figure,
@@ -1683,10 +1742,10 @@ fn a_mix_takes_its_amount_from_the_bag() {
 /// 写错一个颜色名要说清楚是甲色还是乙色，缺参数也要说。
 #[test]
 fn a_mix_says_which_ink_it_cannot_read() {
-    let message = err("rect [0, 0] [10, 10] fill=mix( 'bg', 'acent', 0.5 );");
+    let message = err("draw rect([0, 0],[10, 10]) | fill(mix( 'bg', 'acent', 0.5 ));");
     assert!(message.contains("second color"), "{message}");
     assert!(message.contains("accent"), "{message}");
-    let message = err("rect [0, 0] [10, 10] fill=mix( 'bg', 'accent' );");
+    let message = err("draw rect([0, 0],[10, 10]) | fill(mix( 'bg', 'accent' ));");
     assert!(
         message.contains("Arity") && message.contains("mix"),
         "{message}"
@@ -1697,14 +1756,14 @@ fn a_mix_says_which_ink_it_cannot_read() {
 #[test]
 fn a_zero_size_text_is_not_written() {
     let fig = ok(
-        "0 as @wide;\ntext [0, 0] \"A1 860\" size=15 * @wide;\nrect [0, 0] [10, 10] fill=accent;",
+        "0 as @wide;\ndraw text([0, 0],\"A1 860\") | size(15 * @wide);\ndraw rect([0, 0],[10, 10]) | fill('accent');",
     );
     assert_eq!(fig.items.len(), 1, "零号字不留在 IR 里");
     let svg = helixlang::svg::to_svg(&fig);
     assert!(!svg.contains("<text"), "{svg}");
     assert!(svg.contains("<rect"), "别的照写：{svg}");
 
-    let fig = ok("1 as @wide;\ntext [0, 0] \"A1 860\" size=15 * @wide;");
+    let fig = ok("1 as @wide;\ndraw text([0, 0],\"A1 860\") | size(15 * @wide);");
     assert!(helixlang::svg::to_svg(&fig).contains("font-size=\"15\""));
 }
 
@@ -1712,7 +1771,7 @@ fn a_zero_size_text_is_not_written() {
 
 /// Draw from the origin to the supplied expression.
 fn ends_at(inside: &str) -> (f32, f32) {
-    let fig = ok(&format!("line [0,0] {inside} stroke=text;"));
+    let fig = ok(&format!("draw line([0,0],{inside}) | stroke('text');"));
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -1757,9 +1816,9 @@ fn coordinates_compose_inside_out() {
 /// `xy` combines coordinates in the local frame before the group transform.
 #[test]
 fn operators_work_in_the_frame_of_the_group() {
-    let fig = ok("group at=[100, 100] rotate=90 {\
-                  point [0, 0] name=o; point [10, 0] name=p;\
-                  line [0,0] xy('p','o') stroke=text; }");
+    let fig = ok(
+        "draw group() | at([100, 100]) | rotate(90) { draw point([0, 0],'o'); draw point([10, 0],'p'); draw line([0,0],xy('p','o')) | stroke('text'); }",
+    );
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -1769,11 +1828,11 @@ fn operators_work_in_the_frame_of_the_group() {
 
 #[test]
 fn a_broken_coordinate_says_what_the_operator_wanted() {
-    assert!(err("line xy(3,'a') [1,1];").contains("Expected a point"));
-    assert!(err("line [0,0] lerp([1,1],0.5);").contains("Arity"));
-    ok("line [0,0] [10, 20 + 6];");
-    assert!(err("line [0,0] [10, 20 +];").contains("syntax"));
-    assert!(err("line [0,0] o | p;").contains("Invalid syntax here"));
+    assert!(err("draw line(xy(3,'a'),[1,1]);").contains("Expected a point"));
+    assert!(err("draw line([0,0],lerp([1,1],0.5));").contains("Arity"));
+    ok("draw line([0,0],[10, 20 + 6]);");
+    assert!(err("draw line([0,0],[10, 20 +]);").contains("syntax"));
+    assert!(err("draw line([0,0],xy([1,2],|));").contains("Syntax"));
 }
 
 /// A nested coordinate can supply either axis.
@@ -1788,12 +1847,12 @@ fn either_axis_can_come_from_another_call() {
 #[test]
 fn a_text_or_math_position_refuses_a_relative_step() {
     for source in [
-        "text relative([10, 10]) \"hi\";",
-        "math advance([10, 10]) \"x\";",
+        "draw text(relative([10, 10]),\"hi\");",
+        "draw math(advance([10, 10]),\"x\");",
     ] {
         let message = err(source);
         assert!(
-            message.contains("`advance` and `relative` measure from the previous point"),
+            message.contains("A path step cannot be used as an absolute point"),
             "{source}: {message}"
         );
     }
@@ -1804,10 +1863,10 @@ fn a_text_or_math_position_refuses_a_relative_step() {
 /// 一个盒子的九个方位：四边中点是边的中点，不是包住它的盒子的角。
 #[test]
 fn a_rect_has_nine_anchors() {
-    let fig = ok("rect [0, 40] [100, 0] name=b;\n\
-                  line anchor('b','north') anchor('b','south') stroke=text;\n\
-                  line anchor('b','west') anchor('b','east') stroke=text;\n\
-                  line anchor('b','center') anchor('b','north_east') stroke=text;");
+    let fig = ok("draw rect([0, 40],[100, 0]) | name('b');
+ draw line(anchor('b','north'),anchor('b','south')) | stroke('text');
+ draw line(anchor('b','west'),anchor('b','east')) | stroke('text');
+ draw line(anchor('b','center'),anchor('b','north_east')) | stroke('text');");
     let lines: Vec<(P, P)> = fig
         .items
         .iter()
@@ -1825,7 +1884,7 @@ fn a_rect_has_nine_anchors() {
 #[test]
 fn a_circle_puts_its_anchors_on_the_rim() {
     let fig = ok(
-        "circle [10, 10] r=5 name=c;\nline anchor('c','north') anchor('c','east') stroke=text;",
+        "draw circle([10, 10],5) | name('c');\ndraw line(anchor('c','north'),anchor('c','east')) | stroke('text');",
     );
     let Item::Line { pts, .. } = &fig.items[1] else {
         panic!("第二个图元应该是线");
@@ -1839,8 +1898,8 @@ fn a_circle_puts_its_anchors_on_the_rim() {
 #[test]
 fn a_turned_shape_turns_its_anchors() {
     let fig = ok(
-        "group at=[0, 0] rotate=90 { rect [0, 0] [100, 40] name=b; }\n\
-                  line anchor('b','north') anchor('b','center') stroke=text;",
+        "draw group() | at([0, 0]) | rotate(90) { draw rect([0, 0],[100, 40]) | name('b'); }
+ draw line(anchor('b','north'),anchor('b','center')) | stroke('text');",
     );
     let Item::Line { pts, .. } = &fig.items[1] else {
         panic!("第二个图元应该是线");
@@ -1852,13 +1911,16 @@ fn a_turned_shape_turns_its_anchors() {
 #[test]
 fn a_shape_has_anchors_but_no_length_to_walk() {
     assert!(
-        err("rect [0,0] [10,10] name=b; line on_path('b',0.5) [0,0];")
+        err("draw rect([0,0],[10,10]) | name('b'); draw line(on_path('b',0.5),[0,0]);")
             .contains("has anchors but no endpoints or path parameter")
     );
     assert!(
-        err("point [0,0] name=p; line anchor('p','west') [0,0];").contains("is a point")
+        err("draw point([0,0],'p'); draw line(anchor('p','west'),[0,0]);")
+            .contains("is a point")
     );
-    let message = err("rect [0,0] [10,10] name=b; line anchor('b','middle') [0,0];");
+    let message = err(
+        "draw rect([0,0],[10,10]) | name('b'); draw line(anchor('b','middle'),[0,0]);",
+    );
     assert!(message.contains("available anchors are"), "{message}");
     assert!(message.contains("north"), "要给出方位表：{message}");
 }
@@ -1866,7 +1928,7 @@ fn a_shape_has_anchors_but_no_length_to_walk() {
 /// 一个名字只对应一个地方：重名在第二个上就报。
 #[test]
 fn a_name_belongs_to_one_place() {
-    let message = err("point [0,0] name=b; rect [0, 0] [10, 10] name=b;");
+    let message = err("draw point([0,0],'b'); draw rect([0, 0],[10, 10]) | name('b');");
     assert!(message.contains("is already taken"), "{message}");
     assert!(message.contains("on line 1"), "{message}");
 }
@@ -1883,17 +1945,21 @@ fn line_points(src: &str) -> Vec<P> {
 fn one_step_moves_the_point_the_next_one_measures_from() {
     // Only `advance` updates the reference point for later steps.
     assert_eq!(
-        line_points("line [0, 0] advance([10, 0]) advance([0, 10]) stroke=text;"),
+        line_points(
+            "draw line([0, 0],advance([10, 0]),advance([0, 10])) | stroke('text');"
+        ),
         vec![P::new(0.0, 0.0), P::new(10.0, 0.0), P::new(10.0, 10.0)]
     );
     assert_eq!(
-        line_points("line [0, 0] relative([10, 0]) relative([0, 10]) stroke=text;"),
+        line_points(
+            "draw line([0, 0],relative([10, 0]),relative([0, 10])) | stroke('text');"
+        ),
         vec![P::new(0.0, 0.0), P::new(10.0, 0.0), P::new(0.0, 10.0)]
     );
     // After `relative`, the next `advance` still starts at `[10,0]`.
     assert_eq!(
         line_points(
-            "line [0, 0] advance([10, 0]) relative([0, 10]) advance([10, 0]) stroke=text;"
+            "draw line([0, 0],advance([10, 0]),relative([0, 10]),advance([10, 0])) | stroke('text');"
         ),
         vec![
             P::new(0.0, 0.0),
@@ -1907,8 +1973,9 @@ fn one_step_moves_the_point_the_next_one_measures_from() {
 #[test]
 fn a_step_turns_with_the_group_around_it() {
     // 转过的组里"向右 10"是组自己的横轴，不是纸上的横轴。
-    let pts =
-        line_points("group rotate=90 { line [0, 0] advance([10, 0]) stroke=text; }");
+    let pts = line_points(
+        "draw group() | rotate(90) { draw line([0, 0],advance([10, 0])) | stroke('text'); }",
+    );
     near((pts[0].x, pts[0].y), (0.0, 0.0));
     near((pts[1].x, pts[1].y), (0.0, 10.0));
 }
@@ -1917,8 +1984,9 @@ fn a_step_turns_with_the_group_around_it() {
 fn a_step_from_a_shape_measures_from_its_centre() {
     // 形状名后面的一步从中心量，不是从线停下的边界点量（手册 `:441`）：
     // 盒子中心 (70, 80)、半高 20，往上一走 50 就落在 130，不是 150。
-    let fig =
-        ok("rect [40, 60] [100, 100] name=r;\nline 'r' advance([0, 50]) stroke=text;");
+    let fig = ok(
+        "draw rect([40, 60],[100, 100]) | name('r');\ndraw line('r',advance([0, 50])) | stroke('text');",
+    );
     let pts = fig
         .items
         .iter()
@@ -1935,8 +2003,9 @@ fn a_step_from_a_shape_measures_from_its_centre() {
 #[test]
 fn a_curve_measures_from_its_two_ends_not_from_the_last_point() {
     // 第一个控制点从起点量，第二个从终点量，终点从起点量（手册 §13 的三条规矩）。
-    let fig =
-        ok("curve [10, 0] relative([20, 0]) relative([0, 20]) [30, 30] stroke=text;");
+    let fig = ok(
+        "draw curve([10, 0],relative([20, 0]),relative([0, 20]),[30, 30]) | stroke('text');",
+    );
     let Item::Curve { p0, c1, c2, p3, .. } = &fig.items[0] else {
         panic!("第一个图元应该是曲线");
     };
@@ -1945,7 +2014,8 @@ fn a_curve_measures_from_its_two_ends_not_from_the_last_point() {
     assert_eq!(*c2, P::new(30.0, 50.0));
     assert_eq!(*p3, P::new(30.0, 30.0));
 
-    let fig = ok("curve [10, 0] [20, 0] [20, 10] relative([10, 0]) stroke=text;");
+    let fig =
+        ok("draw curve([10, 0],[20, 0],[20, 10],relative([10, 0])) | stroke('text');");
     let Item::Curve { p3, .. } = &fig.items[0] else {
         panic!("第一个图元应该是曲线");
     };
@@ -1954,25 +2024,25 @@ fn a_curve_measures_from_its_two_ends_not_from_the_last_point() {
 
 #[test]
 fn a_step_needs_a_point_in_front_of_it() {
-    let message = err("line advance([10, 0]) [20, 0];");
+    let message = err("draw line(advance([10, 0]),[20, 0]);");
     assert!(message.contains("previous point"), "{message}");
 
-    let errors = compile("circle advance([10, 0]) r=5;").unwrap_err();
+    let errors = compile("draw circle(advance([10, 0]),5);").unwrap_err();
     assert_eq!(errors.len(), 1, "{errors:?}");
     let message = &errors[0].msg;
     assert!(message.contains("absolute coordinate"), "{message}");
 
-    let message = err("point [0, 0] name=p;\nline [0, 0] advance('p');");
+    let message = err("draw point([0, 0],'p');\ndraw line([0, 0],advance('p'));");
     assert!(message.contains("Expected a point [x,y]"), "{message}");
 }
 
 #[test]
 fn path_endpoints_can_be_relative_steps() {
     for source in [
-        "spline [0,0] advance([5,1]) relative([10,2]);",
-        "parabola [0,0] advance([10,10]);",
-        "brace [0,0] relative([10,10]);",
-        "edges [0,0] { advance([10,10]); }",
+        "draw spline([0,0],advance([5,1]),relative([10,2]));",
+        "draw parabola([0,0],advance([10,10]));",
+        "draw brace([0,0],relative([10,10]));",
+        "draw edges([0,0],[advance([10,10])]);",
     ] {
         ok(source);
     }
@@ -1982,12 +2052,13 @@ fn path_endpoints_can_be_relative_steps() {
 /// (`pgfmanual-en-tikz-coordinates.tex:974`).
 #[test]
 fn a_turn_measures_from_the_segment_behind_it() {
-    let pts = line_points("line [0, 0] [100, 0] turn(polar(-45,60)) stroke=text;");
+    let pts =
+        line_points("draw line([0, 0],[100, 0],turn(polar(-45,60))) | stroke('text');");
     near((pts[1].x, pts[1].y), (100.0, 0.0));
     near((pts[2].x, pts[2].y), (100.0 + 42.4264, -42.4264));
 
     let pts = line_points(
-        "line [0, 0] [100, 100] turn(polar(-45,60)) turn(polar(-30,60)) stroke=text;",
+        "draw line([0, 0],[100, 100],turn(polar(-45,60)),turn(polar(-30,60))) | stroke('text');",
     );
     near((pts[2].x, pts[2].y), (160.0, 100.0));
     near((pts[3].x, pts[3].y), (160.0 + 51.9615, 100.0 - 30.0));
@@ -1996,10 +2067,10 @@ fn a_turn_measures_from_the_segment_behind_it() {
 /// `turn([10,10])` moves forward 10 and left 10 in the incoming frame.
 #[test]
 fn a_turn_takes_a_pair_in_the_turned_frame() {
-    let pts = line_points("line [0, 0] [100, 0] turn([10, 10]) stroke=text;");
+    let pts = line_points("draw line([0, 0],[100, 0],turn([10, 10])) | stroke('text');");
     near((pts[2].x, pts[2].y), (110.0, 10.0));
 
-    let pts = line_points("line [0, 0] [0, 100] turn([10, 10]) stroke=text;");
+    let pts = line_points("draw line([0, 0],[0, 100],turn([10, 10])) | stroke('text');");
     near((pts[2].x, pts[2].y), (-10.0, 110.0));
 }
 
@@ -2008,7 +2079,7 @@ fn a_turn_takes_a_pair_in_the_turned_frame() {
 #[test]
 fn a_turn_turns_with_the_group_around_it() {
     let pts = line_points(
-        "group rotate=90 { line [0, 0] [10, 0] turn(polar(0,20)) stroke=text; }",
+        "draw group() | rotate(90) { draw line([0, 0],[10, 0],turn(polar(0,20))) | stroke('text'); }",
     );
     near((pts[1].x, pts[1].y), (0.0, 10.0));
     near((pts[2].x, pts[2].y), (0.0, 30.0));
@@ -2018,13 +2089,13 @@ fn a_turn_turns_with_the_group_around_it() {
 /// 没有朝向；不在 `line` 的坐标或 `curve` 的控制点上则没有"刚走过的一截"。
 #[test]
 fn a_turn_needs_a_segment_behind_it() {
-    let message = err("line [0, 0] turn(polar(0,60));");
+    let message = err("draw line([0, 0],turn(polar(0,60)));");
     assert!(message.contains("needs two preceding points"), "{message}");
 
-    let message = err("line [0, 0] [0, 0] turn(polar(0,60));");
+    let message = err("draw line([0, 0],[0, 0],turn(polar(0,60)));");
     assert!(message.contains("same point"), "{message}");
 
-    let message = err("circle turn(polar(0,5)) r=3;");
+    let message = err("draw circle(turn(polar(0,5)),3);");
     assert!(
         message.contains("allowed only at coordinate positions"),
         "{message}"
@@ -2032,7 +2103,7 @@ fn a_turn_needs_a_segment_behind_it() {
 
     // `curve` 的控制点收 `turn`（`tests/turn.rs`）：这一句错在它前面没有一笔，
     // 不在它写错了位置。
-    let message = err("curve [0, 0] [10, 10] [20, 20] turn(polar(0,5));");
+    let message = err("draw curve([0, 0],[10, 10],[20, 20],turn(polar(0,5)));");
     assert!(message.contains("previous statement"), "{message}");
 }
 
@@ -2040,26 +2111,26 @@ fn a_turn_needs_a_segment_behind_it() {
 #[test]
 fn a_number_too_large_for_the_drawing_is_reported() {
     let big = format!("{}.0", "9".repeat(40));
-    let message = err(&format!("line [0, 0] [{big}, 0];"));
+    let message = err(&format!("draw line([0, 0],[{big}, 0]);"));
     assert!(message.contains("outside the drawable range"), "{message}");
 }
 
 /// 字号乘出的是宽度：零或负数不是"更小的字"，量不出可读的一行。
 #[test]
 fn a_font_size_has_to_be_positive() {
-    let message = err("rect [0, 0] [10, 10] text=\"x\" font=-5;");
+    let message = err("draw rect([0, 0],[10, 10]) | text(\"x\") | font(-5);");
     assert!(message.contains("positive number"), "{message}");
 }
 
 // Padding counts digits, and repeated format keys keep their first value.
 #[test]
 fn signed_padding_and_repeated_format_keys_follow_the_contract() {
-    let fig = ok(r#"text [0,0] 1 format=signed pad=3;
-        text [0,20] {-1} format=signed pad=3;
-        text [0,40] 1 decimals=0 decimals=2;
-        text [0,60] 1 fixed=1 fixed=2;
-        text [0,80] 1 decimals=0 pad=2 pad=3 prefix="A" prefix="B";
-        text [0,100] 1 format=plain format=signed;"#);
+    let fig = ok(r#"draw text([0,0],1) | format('signed') | pad(3);
+        draw text([0,20],{-1}) | format('signed') | pad(3);
+        draw text([0,40],1) | decimals(0) | decimals(2);
+        draw text([0,60],1) | fixed(1) | fixed(2);
+        draw text([0,80],1) | decimals(0) | pad(2) | pad(3) | prefix("A") | prefix("B");
+        draw text([0,100],1) | format('plain') | format('signed');"#);
     let printed: Vec<&str> = fig
         .items
         .iter()
@@ -2068,19 +2139,22 @@ fn signed_padding_and_repeated_format_keys_follow_the_contract() {
             _ => None,
         })
         .collect();
-    assert_eq!(printed, ["+001.000", "-001.000", "1", "1.0", "A01", "1"]);
+    assert_eq!(
+        printed,
+        ["+001.000", "-001.000", "1.0", "1.00", "B001", "+1.000"]
+    );
 }
 
 // Source identifiers accept Unicode letters and hyphenated word segments.
 #[test]
 fn source_names_accept_unicode_and_hyphenated_segments() {
-    ok("point [10,20] name=原点; circle '原点' r=4;
-        point [30,20] name=left-node; circle 'left-node' r=4;");
+    ok("draw point([10,20],'原点'); draw circle('原点',4);
+        draw point([30,20],'left-node'); draw circle('left-node',4);");
 }
 
-// Geometry keys parsed before compilation obey the same first-key rule.
+// Drawing modifiers replace singleton fields without modifying the receiver.
 #[test]
-fn repeated_bend_keys_keep_the_first_value() {
+fn repeated_bend_modifiers_keep_the_last_value() {
     for key in [
         "angle",
         "out",
@@ -2090,8 +2164,10 @@ fn repeated_bend_keys_keep_the_first_value() {
         "inloose",
         "mindist",
     ] {
-        let once = ok(&format!("bend [0,0] [100,0] {key}=1;"));
-        let repeated = ok(&format!("bend [0,0] [100,0] {key}=1 {key}=9;"));
+        let once = ok(&format!("draw bend([0,0],[100,0]) | {key}(9);"));
+        let repeated = ok(&format!(
+            "bend([0,0],[100,0]) | {key}(1) as @base; draw @base | {key}(9);"
+        ));
         assert_eq!(
             helixlang::svg::to_svg(&once),
             helixlang::svg::to_svg(&repeated),
@@ -2100,83 +2176,73 @@ fn repeated_bend_keys_keep_the_first_value() {
     }
 }
 
-// Parse-time keys must agree with compiler-time first-key precedence.
+// A bound value keeps the original fields after a modified copy is drawn.
 #[test]
-fn repeated_parse_time_keys_keep_the_first_value() {
-    for (source, extra) in [
-        ("parabola [0,0] [100,40] height=10", "height=30"),
-        ("brace [0,0] [100,0] amp=10 aspect=0.3", "amp=20 aspect=0.7"),
+fn a_modifier_can_override_a_positional_argument() {
+    for (base, set, direct) in [
         (
-            "arc center=[0,0] r=30 from=0 to=90",
-            "center=[10,10] r=40 from=20 to=160",
+            "grid([0,0],[100,100],20)",
+            "step(40)",
+            "grid([0,0],[100,100],40)",
         ),
         (
-            "wedge center=[0,0] inner=10 outer=30 from=0 to=90",
-            "inner=15 outer=40 from=20 to=160",
+            "arc([0,0]) | r(30) | from(0) | to(90)",
+            "center([10,10])",
+            "arc([10,10]) | r(30) | from(0) | to(90)",
         ),
-        ("grid [0,0] [100,100] step=20", "step=40"),
-        ("circle [0,0] r=20", "r=30"),
-        ("point [0,0] name=a dot", "name=b"),
+        ("circle([0,0],20)", "r(30)", "circle([0,0],30)"),
         (
-            "bbox [0,0] [100,100]; trim left=10 right=90",
-            "left=20 right=80",
+            "point([0,0],'a') | dot()",
+            "name('b')",
+            "point([0,0],'b') | dot()",
         ),
     ] {
-        let first = ok(&format!("{source};"));
-        let repeated = ok(&format!("{source} {extra};"));
-        assert_eq!(first.names, repeated.names, "{source}");
+        let repeated = ok(&format!("{base} as @g; draw @g | {set}; draw @g;"));
+        let expected = ok(&format!("draw {direct}; draw {base};"));
+        assert_eq!(expected.names, repeated.names, "{base}");
         assert_eq!(
-            helixlang::svg::to_svg(&first),
+            helixlang::svg::to_svg(&expected),
             helixlang::svg::to_svg(&repeated),
-            "{source}"
+            "{base}"
         );
     }
 }
 
-// Named intersections, through circles and edge arms share the same rule.
 #[test]
-fn repeated_named_geometry_keys_keep_the_first_value() {
-    for (source, extra) in [
-        (
-            "point [20,0] name=a; point [40,0] name=b; circle [0,0] through=a",
-            "through=b",
-        ),
-        (
-            "circle [0,0] r=30 name=a; circle [30,0] r=30 name=b; meet 'a' 'b' take=above name=p",
-            "take=below name=q",
-        ),
-        ("parabola [0,0] [100,40] apex=[50,60]", "apex=[40,80]"),
-    ] {
-        let first = ok(&format!("{source};"));
-        let repeated = ok(&format!("{source} {extra};"));
-        assert_eq!(first.names, repeated.names, "{source}");
-        assert_eq!(
-            helixlang::svg::to_svg(&first),
-            helixlang::svg::to_svg(&repeated),
-            "{source}"
-        );
-    }
-    let first = ok("edges [0,0] { [100,0] angle=20; }");
-    let repeated = ok("edges [0,0] { [100,0] angle=20 angle=40; }");
+fn modifiers_preserve_references_and_arm_values() {
+    let shapes = "draw point([20,0],'a'); draw point([40,0],'b');";
+    let deferred = ok(&format!(
+        "{shapes} circle([0,0]) | through('a') as @p; draw @p | through('b'); draw @p;"
+    ));
+    let direct = ok(&format!(
+        "{shapes} draw circle([0,0],40); draw circle([0,0],20);"
+    ));
     assert_eq!(
-        helixlang::svg::to_svg(&first),
+        helixlang::svg::to_svg(&deferred),
+        helixlang::svg::to_svg(&direct)
+    );
+    let direct = ok("draw edges([0,0],[arm([100,0]) | angle(40)]);");
+    let repeated =
+        ok("arm([100,0]) | angle(20) as @a; draw edges([0,0],[@a | angle(40)]);");
+    assert_eq!(
+        helixlang::svg::to_svg(&direct),
         helixlang::svg::to_svg(&repeated)
     );
-    assert!(err("circle [0,0] r=bad r=20;").contains("r="));
+    assert!(err("draw circle([0,0],'bad') | r(20);").contains("r="));
 }
 
 // Unused syntax must fail instead of disappearing from the drawing.
 #[test]
 fn unused_strings_coordinates_and_circle_radii_are_errors() {
     for source in [
-        "line [0,0] [20,20] \"ignored\";",
-        "circle [0,0] r=20 \"ignored\";",
-        "rect [0,0] [20,20] \"ignored\";",
-        "point [0,0] name=a \"ignored\";",
-        "arc [100,100] center=[0,0] r=20 from=0 to=90;",
-        "wedge [100,100] center=[0,0] inner=0 outer=20 from=0 to=90;",
-        "circle [0,0] r=bad text=\"x\";",
-        "circle [0,0] r text=\"x\";",
+        "draw line([0,0],[20,20],\"ignored\");",
+        "draw circle([[0,0],\"ignored\"],20);",
+        "draw rect([[0,0],[20,20],\"ignored\"]);",
+        "draw point([0,0],\"ignored\",\"a\");",
+        "draw arc([100,100],[0,0]) | r(20) | from(0) | to(90);",
+        "draw wedge([100,100],[0,0]) | inner(0) | outer(20) | from(0) | to(90);",
+        "draw circle([0,0],'bad') | text(\"x\");",
+        "draw circle([0,0]) | r() | text(\"x\");",
     ] {
         err(source);
     }
@@ -2185,13 +2251,13 @@ fn unused_strings_coordinates_and_circle_radii_are_errors() {
 #[test]
 fn explicit_circle_radii_must_be_positive() {
     for radius in ["0", "-2"] {
-        let message = err(&format!("circle [0,0] r={radius};"));
+        let message = err(&format!("draw circle([0,0],{radius});"));
         assert!(
             message.contains("`circle` `r=` requires a positive number"),
             "{message}"
         );
     }
-    let message = err("point [0,0] name=c; circle [0,0] through=c;");
+    let message = err("draw point([0,0],'c'); draw circle([0,0]) | through('c');");
     assert!(
         message.contains("`through=` must be at a positive distance from the center"),
         "{message}"
@@ -2200,21 +2266,25 @@ fn explicit_circle_radii_must_be_positive() {
 
 #[test]
 fn direct_decimal_literals_require_an_integer_part() {
-    for src in ["point [-.5,0] name=p;", "circle [0,0] r=1 rotate=-.5;"] {
+    for src in [
+        "draw point([-.5,0],'p');",
+        "draw circle([0,0],1) | rotate(-.5);",
+    ] {
         assert!(err(src).contains("Syntax"));
     }
-    assert!(err("point [.5,0] name=p;").contains("."));
-    let fig =
-        ok("point [-0.5,0] name=p; point [-1 / 2,0] name=q; point [1.0,0] name=r;");
+    assert!(err("draw point([.5,0],'p');").contains("."));
+    let fig = ok(
+        "draw point([-0.5,0],'p'); draw point([-1 / 2,0],'q'); draw point([1.0,0],'r');",
+    );
     assert_eq!(fig.names.get("p"), fig.names.get("q"));
 }
 
 #[test]
 fn coordinate_range_is_checked_after_evaluation() {
-    assert!(err("point [3e38 * 2,0] name=p;").contains("finite"));
-    let figure = ok("point [min(3e38 * 2,1),0] name=p;");
+    assert!(err("draw point([3e38 * 2,0],'p');").contains("finite"));
+    let figure = ok("draw point([min(3e38 * 2,1),0],'p');");
     assert!(matches!(figure.names["p"],helixlang::Place::Point(p) if p.x == 1.));
-    assert!(err("point [3e38 * 2 > 0,0] name=p;").contains("number"));
+    assert!(err("draw point([3e38 * 2 > 0,0],'p');").contains("number"));
 }
 
 #[test]
@@ -2228,15 +2298,15 @@ fn logical_operators_short_circuit_after_binding() {
 
 #[test]
 fn a_condition_binds_both_branches_and_only_evaluates_the_selected_one() {
-    ok("rect [0,0] [10,10] fill=if(1, 'accent', mix('bg','accent',1/0));");
-    ok("rect [0,0] [10,10] fill=if(0, mix('bg','accent',1/0), 'accent');");
+    ok("draw rect([0,0],[10,10]) | fill(if(1, 'accent', mix('bg','accent',1/0)));");
+    ok("draw rect([0,0],[10,10]) | fill(if(0, mix('bg','accent',1/0), 'accent'));");
     assert!(
-        err("rect [0,0] [10,10] fill=if(0, 'accent', mix('bg','accent',1/0));")
+        err("draw rect([0,0],[10,10]) | fill(if(0, 'accent', mix('bg','accent',1/0)));")
             .contains("finite")
     );
     for source in [
-        "rect [0,0] [10,10] fill=if(1, 'accent', @missing);",
-        "rect [0,0] [10,10] fill=if(0, @missing, 'accent');",
+        "draw rect([0,0],[10,10]) | fill(if(1, 'accent', @missing));",
+        "draw rect([0,0],[10,10]) | fill(if(0, @missing, 'accent'));",
     ] {
         assert!(err(source).contains("missing"));
     }
@@ -2250,8 +2320,8 @@ fn width_measures_formatted_text_and_keeps_input_text_literal() {
     ]);
     let figure = compile_with(
         "fmt('n=%(@n:.0)') as @s; width(@s,10) as @measured;
-         point [width(@s,10),0] name=p; text [0,0] @s size=10;
-         width(@label,10) as @literal; text [0,10] @label;",
+         draw point([width(@s,10),0],'p'); draw text([0,0],@s) | size(10);
+         width(@label,10) as @literal; draw text([0,10],@label);",
         &vars,
     )
     .unwrap();
@@ -2266,7 +2336,7 @@ fn width_measures_formatted_text_and_keeps_input_text_literal() {
     assert!(matches!(&figure.items[1],Item::Text{text,..} if text == "n={missing}"));
     for source in [
         "width(fmt('n=%(@missing)'),10) as @measured;",
-        "point [width(fmt('n=%(@missing)'),10),0] name=p;",
+        "draw point([width(fmt('n=%(@missing)'),10),0],'p');",
     ] {
         assert!(err(source).contains("missing"));
     }
@@ -2277,13 +2347,13 @@ fn iteration_indices_do_not_supply_record_fields() {
     for source in [
         "map(range(2), i => @i:field) as @values;",
         "1 as @i; @i:field as @value;",
-        "1 as @i; point [@i:field,0] name=p;",
-        "each range(2) as @i { point [@i:field,0] name=p; }",
+        "1 as @i; draw point([@i:field,0],'p');",
+        "each range(2) as @i { draw point([@i:field,0],'p'); }",
     ] {
         assert!(compile(source).is_err(), "{source}");
     }
-    ok("each range(2) as @i { circle [@i,0] r=1; }");
-    ok("0 as @i; point [@i,0] name=p;");
+    ok("each range(2) as @i { draw circle([@i,0],1); }");
+    ok("0 as @i; draw point([@i,0],'p');");
 }
 
 #[test]
@@ -2291,15 +2361,15 @@ fn variable_declarations_require_a_letter_or_underscore_first() {
     for name in ["1x", "١x", "²x"] {
         for source in [
             format!("1 as @{name};"),
-            format!("each [1,2] as @{name} {{ circle [0,0] r=1; }}"),
+            format!("each [1,2] as @{name} {{ draw circle([0,0],1); }}"),
         ] {
             assert!(compile(&source).is_err(), "{source}");
         }
     }
     for name in ["位置", "_x", "x١", "x²"] {
-        ok(&format!("1 as @{name}; circle [@{name},0] r=1;"));
+        ok(&format!("1 as @{name}; draw circle([@{name},0],1);"));
         ok(&format!(
-            "each [1,2] as @{name} {{ circle [@{name},0] r=1; }}"
+            "each [1,2] as @{name} {{ draw circle([@{name},0],1); }}"
         ));
     }
 }
@@ -2312,13 +2382,16 @@ fn referenced_variable_names_follow_identifier_rules() {
             ("label".into(), Var::Text(format!("{{{name}}}"))),
         ]);
         for source in [
-            format!("circle [@{name},0] r=1;"),
-            format!("circle [(@{name}),0] r=1;"),
+            format!("draw circle([@{name},0],1);"),
+            format!("draw circle([(@{name}),0],1);"),
             format!("@{name} as @value;"),
         ] {
             assert!(compile_with(&source, &vars).is_err(), "{source}");
         }
-        assert!(compile_with("circle [0,0] r=1; text [0,0] @label;", &vars).is_ok());
+        assert!(
+            compile_with("draw circle([0,0],1); draw text([0,0],@label);", &vars)
+                .is_ok()
+        );
     }
 }
 
@@ -2358,7 +2431,7 @@ fn field_syntax_is_checked_even_when_the_table_is_empty() {
     }
     let row = helixlang::record([("位置", Var::Num(1.)), ("y_2", Var::Num(2.))]);
     let vars = Vars::from([("rows".into(), Var::Records(vec![row]))]);
-    compile_with("sort_by(@rows,r => @r:位置) as @ordered; map(@ordered,r => [@r:位置,@r:y_2]) as @path; circle item(@path,0) r=1;", &vars).unwrap();
+    compile_with("sort_by(@rows,r => @r:位置) as @ordered; map(@ordered,r => [@r:位置,@r:y_2]) as @path; draw circle(item(@path,0),1);", &vars).unwrap();
 }
 
 #[test]
@@ -2396,18 +2469,18 @@ fn sorting_preserves_input_order_for_signed_zero_ties() {
 fn nonfinite_caller_values_are_not_silently_replaced_by_zero() {
     for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         for (source, bad) in [
-            ("circle [@value,0] r=1;", Var::Num(value)),
-            ("circle @value r=1;", Var::Point(value as f32, 0.0)),
+            ("draw circle([@value,0],1);", Var::Num(value)),
+            ("draw circle(@value,1);", Var::Point(value as f32, 0.0)),
             (
-                "line @value;",
+                "draw line(@value);",
                 Var::Polyline(vec![(0., 0.), (value as f32, 1.)]),
             ),
             (
-                "circle [item(@value,0),0] r=1;",
+                "draw circle([item(@value,0),0],1);",
                 Var::Nums(vec![value as f32]),
             ),
             (
-                "circle [@value:n,0] r=1;",
+                "draw circle([@value:n,0],1);",
                 Var::Record(helixlang::record([("n", Var::Num(value))])),
             ),
         ] {
@@ -2417,14 +2490,14 @@ fn nonfinite_caller_values_are_not_silently_replaced_by_zero() {
                 diagnostics.iter().any(|d| d.msg.contains("finite")),
                 "{source}: {diagnostics:?}"
             );
-            assert!(compile_with("circle [0,0] r=1;", &vars).is_ok());
+            assert!(compile_with("draw circle([0,0],1);", &vars).is_ok());
         }
         for template in ["{value}", "{value:.2}", "{value:sci}"] {
             let vars = Vars::from([
                 ("value".into(), Var::Num(value)),
                 ("label".into(), Var::Text(template.into())),
             ]);
-            assert!(compile_with("text [0,0] @label;", &vars).is_ok());
+            assert!(compile_with("draw text([0,0],@label);", &vars).is_ok());
             assert!(helixlang::vars::interpolate(template, &vars).is_err());
         }
     }
@@ -2466,9 +2539,9 @@ fn nonfinite_array_values_are_rejected_at_the_drawing_boundary() {
             ("numbers".into(), Var::Nums(vec![value as f32])),
         ]);
         for source in [
-            "sort_by(@rows,r => @r:x) as @ordered; circle [item(@ordered,0):x,0] r=1;",
-            "sort(@numbers) as @ordered; circle [item(@ordered,0),0] r=1;",
-            "map(@rows,r => [@r:x,@r:y]) as @path; circle item(@path,0) r=1;",
+            "sort_by(@rows,r => @r:x) as @ordered; draw circle([item(@ordered,0):x,0],1);",
+            "sort(@numbers) as @ordered; draw circle([item(@ordered,0),0],1);",
+            "map(@rows,r => [@r:x,@r:y]) as @path; draw circle(item(@path,0),1);",
         ] {
             let diagnostics = compile_with(source, &vars).unwrap_err();
             assert!(
@@ -2482,7 +2555,7 @@ fn nonfinite_array_values_are_rejected_at_the_drawing_boundary() {
 
 #[test]
 fn keyed_lookup_distinguishes_wrong_key_types_and_preserves_first_match() {
-    let source = "text [0,0] row_by_key(@rows,'open'):text;";
+    let source = "draw text([0,0],row_by_key(@rows,'open'):text);";
     for row in [
         helixlang::record([("key", Var::Num(1.))]),
         helixlang::Record::new(),
@@ -2542,7 +2615,7 @@ fn record_sort_uses_full_f64_precision_and_unicode_string_order() {
 
 #[test]
 fn rounded_negative_zero_is_written_as_the_zero_coordinate() {
-    let figure = ok("circle [round(-0.2),0] r=1;");
+    let figure = ok("draw circle([round(-0.2),0],1);");
     let output = helixlang::svg::to_svg(&figure);
     assert!(output.contains("cx=\"0\""), "{output}");
     assert!(!output.contains("cx=\"-0\""), "{output}");
@@ -2550,7 +2623,7 @@ fn rounded_negative_zero_is_written_as_the_zero_coordinate() {
 
 #[test]
 fn one_iteration_overflow_reports_the_failing_copy() {
-    let source = "each [1,2,3] as @i { circle [@i * 2e38,0] r=1; }";
+    let source = "each [1,2,3] as @i { draw circle([@i * 2e38,0],1); }";
     let diagnostics = compile(source).unwrap_err();
     assert!(
         diagnostics.iter().any(|diag| diag.msg.contains("finite")),

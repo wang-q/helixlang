@@ -172,7 +172,7 @@ fn a_trim_that_leaves_nothing_is_refused() {
 #[test]
 fn trim_wants_a_number_on_one_of_its_two_sides() {
     let msg = err("draw circle([0, 0],20);\ntrim options() | left('abc');");
-    assert!(msg.contains("`left` must be a finite number"), "{msg}");
+    assert!(msg.contains("`left=` requires a number"), "{msg}");
     let msg = err("draw circle([0, 0],20);\ntrim options();");
     assert!(msg.contains("`trim` requires `left` or `right`"), "{msg}");
     let msg = err("draw circle([0, 0],20);\ntrim options() | width(10);");

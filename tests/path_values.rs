@@ -6,8 +6,8 @@ fn svg(src: &str) -> String {
     to_svg(&compile(src).unwrap_or_else(|d| panic!("{src}: {d:?}")))
 }
 
-fn path(expr: &str, old: &str) {
-    let expected = svg(old);
+fn path(expr: &str, direct: &str) {
+    let expected = svg(direct);
     assert!(
         !execute(expr)
             .unwrap_or_else(|d| panic!("{expr}: {d:?}"))
@@ -23,94 +23,94 @@ fn path(expr: &str, old: &str) {
 
 #[test]
 fn point_lists_steps_and_decorations() {
-    for (expr, old) in [
+    for (expr, direct) in [
         (
-            "line([0,0],hv([20,8]),vh([40,0])) | line_join('round') | width(2) | arrow('end') | tips()",
-            "line [0,0] hv [20,8] vh [40,0] join=round width=2 arrow=end tips;",
+            "[0,0] | line(hv([20,8]),vh([40,0])) | line_join('round') | width(2) | arrow('end') | tips()",
+            "draw line([0,0],hv([20,8]),vh([40,0])) | line_join('round') | width(2) | arrow('end') | tips();",
         ),
         (
             "[[0,0],sine([20,10]),cosine([40,0])] | line() | close() | fill('track')",
-            "line [0,0] sine [20,10] cosine [40,0] close fill=track;",
+            "draw line([0,0],sine([20,10]),cosine([40,0])) | close() | fill('track');",
         ),
         (
             "line([0,0],[[20,8],[40,0]],advance([8,6]),relative([10,0])) | stroke('warm')",
-            "line [0,0] [20,8] [40,0] advance([8,6]) relative([10,0]) stroke=warm;",
+            "draw line([0,0],[20,8],[40,0],advance([8,6]),relative([10,0])) | stroke('warm');",
         ),
         (
-            "line([0,0],[100,0]) | decorate(options() | wave() | amplitude(4) | segment_length(10))",
-            "line [0,0] [100,0] decorate={wave amplitude=4 segment-length=10};",
+            "[0,0] | line([100,0]) | decorate(options() | wave() | amplitude(4) | segment_length(10))",
+            "draw line([0,0],[100,0]) | decorate(options() | wave() | amplitude(4) | segment_length(10));",
         ),
         (
-            "line([0,0],[100,0]) | mark('0.5:Circle[length=8,width=8]')",
-            "line [0,0] [100,0] mark='0.5:Circle[length=8,width=8]';",
+            "[0,0] | line([100,0]) | mark('0.5:Circle[length=8,width=8]')",
+            "draw line([0,0],[100,0]) | mark('0.5:Circle[length=8,width=8]');",
         ),
         (
-            "curve([0,0],[2,10],[20,15],[40,0]) | width(2)",
-            "curve [0,0] [2,10] [20,15] [40,0] width=2;",
+            "[0,0] | curve([2,10],[20,15],[40,0]) | width(2)",
+            "draw curve([0,0],[2,10],[20,15],[40,0]) | width(2);",
         ),
         (
             "spline([[0,0],[10,12],[22,0]]) | close() | hobby()",
-            "spline [0,0] [10,12] [22,0] close hobby;",
+            "draw spline([0,0],[10,12],[22,0]) | close() | hobby();",
         ),
         (
-            "svg('M0 0 L40 8 Z') | stroke('accent')",
-            "svg 'M0 0 L40 8 Z' stroke=accent;",
+            "'M0 0 L40 8 Z' | svg() | stroke('accent')",
+            "draw svg('M0 0 L40 8 Z') | stroke('accent');",
         ),
     ] {
-        path(expr, old);
+        path(expr, direct);
     }
 }
 
 #[test]
 fn pairs_arcs_and_sectors() {
-    for (expr, old) in [
+    for (expr, direct) in [
         (
-            "bend([0,0],[90,8]) | angle(30) | looseness(1.3) | arrow('end')",
-            "bend [0,0] [90,8] angle=30 looseness=1.3 arrow=end;",
+            "[0,0] | bend([90,8]) | angle(30) | looseness(1.3) | arrow('end')",
+            "draw bend([0,0],[90,8]) | angle(30) | looseness(1.3) | arrow('end');",
         ),
         (
-            "bend([0,0],[90,8]) | out(70) | in(140) | inloose(1.2) | outloose(1.5) | mindist(10)",
-            "bend [0,0] [90,8] out=70 in=140 inloose=1.2 outloose=1.5 mindist=10;",
+            "[0,0] | bend([90,8]) | out(70) | in(140) | inloose(1.2) | outloose(1.5) | mindist(10)",
+            "draw bend([0,0],[90,8]) | out(70) | in(140) | inloose(1.2) | outloose(1.5) | mindist(10);",
         ),
         (
-            "parabola([0,0],[90,0]) | height(30) | bendpos(0.4)",
-            "parabola [0,0] [90,0] height=30 bendpos=0.4;",
+            "[0,0] | parabola([90,0]) | height(30) | bendpos(0.4)",
+            "draw parabola([0,0],[90,0]) | height(30) | bendpos(0.4);",
         ),
         (
-            "parabola([0,0],[90,0]) | apex([30,40])",
-            "parabola [0,0] [90,0] apex=[30,40];",
+            "[0,0] | parabola([90,0]) | apex([30,40])",
+            "draw parabola([0,0],[90,0]) | apex([30,40]);",
         ),
         (
-            "brace([0,0],[90,8]) | amp(8) | aspect(0.66) | mirror()",
-            "brace [0,0] [90,8] amp=8 aspect=0.66 mirror;",
+            "[0,0] | brace([90,8]) | amp(8) | aspect(0.66) | mirror()",
+            "draw brace([0,0],[90,8]) | amp(8) | aspect(0.66) | mirror();",
         ),
         (
-            "arc([20,10]) | r(30) | from(45) | to(170)",
-            "arc center=[20,10] r=30 from=45 to=170;",
+            "[20,10] | arc() | r(30) | from(45) | to(170)",
+            "draw arc([20,10]) | r(30) | from(45) | to(170);",
         ),
         (
             "wedge() | center([10,8]) | inner(10) | outer(30) | from(0) | to(270) | fill('accent')",
-            "wedge center=[10,8] inner=10 outer=30 from=0 to=270 fill=accent;",
+            "draw wedge([10,8]) | inner(10) | outer(30) | from(0) | to(270) | fill('accent');",
         ),
         (
-            "grid([0,0],[80,60],[20,10]) | stroke('track')",
-            "grid [0,0] [80,60] step=[20,10] stroke=track;",
+            "[0,0] | grid([80,60],[20,10]) | stroke('track')",
+            "draw grid([0,0],[80,60],[20,10]) | stroke('track');",
         ),
         (
             "grid([0,0],[80,60]) | step(20)",
-            "grid [0,0] [80,60] step=20;",
+            "draw grid([0,0],[80,60],20);",
         ),
     ] {
-        path(expr, old);
+        path(expr, direct);
     }
 }
 
 #[test]
 fn named_intersections_and_boolean_operations_resolve_when_drawn() {
-    let old = "circle [0,0] r=30 name=a; circle [36,0] r=30 name=b;
-        meet 'a' 'b' take=above name=ab;
-        boolean intersection 'a' 'b' fill=track;
-        text 'ab' 'X' bg=bg;";
+    let direct = "draw circle([0,0],30) | name('a'); draw circle([36,0],30) | name('b');
+        draw meet('a','b') | take_side('above') | name('ab');
+        draw boolean('intersection','a','b') | fill('track');
+        draw text('ab','X') | bg('bg');";
     let new = "meet('a','b') | take_side('above') as @top;
         boolean('intersection','a','b') | fill('track') as @overlap;
         draw circle([0,0],30) | name('a');
@@ -118,7 +118,7 @@ fn named_intersections_and_boolean_operations_resolve_when_drawn() {
         draw @top | name('ab');
         draw @overlap;
         draw text('ab','X') | bg();";
-    assert_eq!(svg(new), svg(old));
+    assert_eq!(svg(new), svg(direct));
 }
 
 #[test]

@@ -19,14 +19,10 @@ use crate::{
     Font, Vars,
     ast::{Diag, Stmt, Walk},
 };
-use chumsky::prelude::*;
 use diagnostic::SourceIndex;
 use drawing::{Drawing, Root};
 use eval::Bindings;
 use std::collections::BTreeMap;
-
-type ParseError<'src> =
-    extra::Full<Rich<'src, char>, extra::SimpleState<SourceIndex>, ()>;
 
 const DEFAULT_SPACING: Walk = Walk::Axes(crate::ast::ASIDE, crate::ast::ASIDE);
 
@@ -109,7 +105,7 @@ pub(crate) fn prepare(
 
 fn read(
     drawing: &Drawing,
-    index: SourceIndex,
+    mut index: SourceIndex,
 ) -> Result<(Vec<Stmt>, Vec<SourceLine>), Vec<Diag>> {
     if drawing.text.is_empty() {
         if let Some(diag) = &drawing.pending {
@@ -117,21 +113,12 @@ fn read(
         }
         return Ok((Vec::new(), index.origins));
     }
-    let source = drawing.text.as_str();
-    let mut source_index = extra::SimpleState(index);
-    let (output, errors) = grammar::parse(drawing, &mut source_index);
+    let (output, errors) = grammar::parse(drawing, &mut index);
     if errors.is_empty() {
         if let Some(diag) = &drawing.pending {
             return Err(vec![diag.clone()]);
         }
-        let stmts = output.ok_or_else(|| {
-            vec![Diag {
-                line: source_index.position(source.len()).0,
-                col: source_index.position(source.len()).1,
-                msg: "The parser produced no syntax tree.".to_owned(),
-            }]
-        })?;
-        return Ok((stmts, source_index.0.origins));
+        return Ok((output, index.origins));
     }
     Err(errors
         .into_iter()

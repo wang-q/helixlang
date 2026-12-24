@@ -26,9 +26,9 @@ Expression    = HelixExpr.Expression ;
 
 ```hxs
 map([0,1,2], n => [10 * @n, @n ** 2]) as @points;
-line @points;
+draw line(@points);
 each @points as @p {
-    circle @p r=1;
+    draw circle(@p,1);
 }
 count(@points)
 ```
@@ -48,9 +48,9 @@ count(@points)
 下列两条 `line` 的路径和终点应相同。
 
 ```hxs
-line [0,0] cos(0) | if([10,20],[30,40]);
+draw line([0,0],cos(0) | if([10,20],[30,40]));
 cos(0) | if([10,20],[30,40]) as @p;
-line [0,0] @p;
+draw line([0,0],@p);
 ```
 
 `cos(0)` 等于 1，管道把 1 传给 `if`，得到 `[10,20]`。两条路径都从原点直达 `[10,20]`。

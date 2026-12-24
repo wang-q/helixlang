@@ -18,7 +18,7 @@ fn closures_cross_the_drawing_boundary_in_both_directions() {
         Vars::from([("shift".into(), Var::from(output.bindings["shift"].clone()))]);
     let figure = compile_with(
         "20 as @base; (x => @shift(@x) + @base) as @f;
-         30 as @base; circle [@f(2),0] r=1;",
+         30 as @base; draw circle([@f(2),0],1);",
         &vars,
     )
     .unwrap();
@@ -76,8 +76,9 @@ fn original_expression_spans() {
         "width(@label,10)",
         "@行:数 - @行:数 + @偏移",
     ] {
-        let src =
-            format!("point [0,0] name=a;\n{expr} as @结果;\ncircle [@结果,0] r=1;");
+        let src = format!(
+            "draw point([0,0],'a');\n{expr} as @结果;\ndraw circle([@结果,0],1);"
+        );
         let fig = compile_with(&src, &vars).unwrap();
         let x = standalone(expr, &vars).unwrap().as_f64().unwrap();
         assert_eq!(fig.number("结果"), Some(x));
@@ -89,10 +90,10 @@ fn original_expression_spans() {
         "int('中文') + 1",
         "max(@偏移,@行:数)++2",
     ] {
-        let src = format!("point [0,0] name=a;\ncircle [{expr}, 0] r=1;");
+        let src = format!("draw point([0,0],'a');\ndraw circle([{expr}, 0],1);");
         let e = standalone(expr, &vars).unwrap_err();
         let d = &compile_with(&src, &vars).unwrap_err()[0];
-        let col = 9 + expr[..e.span.start].chars().count() as u32;
+        let col = 14 + expr[..e.span.start].chars().count() as u32;
         assert_eq!((d.line, d.col), (2, col), "{expr}: {d:?}");
     }
 }
@@ -124,7 +125,7 @@ fn separate_marker_instances() {
         ("small", "small", [4., 4.]),
     ] {
         let source = format!(
-            "usepic {first} at=[10,0] name=a; usepic {second} at=[40,0] name=b;"
+            "draw usepic('{first}') | at([10,0]) | name('a'); draw usepic('{second}') | at([40,0]) | name('b');"
         );
         let fig = library
             .compile(&source, &Vars::new(), Font::builtin())
@@ -146,7 +147,7 @@ fn nested_records_follow_hxs_key_order() {
     let row = Var::Record(record([("子", child), ("a", Var::Num(2.))]));
     let inputs = [input(&row)];
     let fig = compile_with(
-        "text [0,0] @r:子:id; text [0,10] lookup(@r,'子'):id;",
+        "draw text([0,0],@r:子:id); draw text([0,10],lookup(@r,'子'):id);",
         &Vars::from([("r".into(), row)]),
     )
     .unwrap();
@@ -178,7 +179,7 @@ fn ordered_records() {
         |x, id: &str| record([("位置", Var::Num(x)), ("id", Var::Text(id.into()))]);
     let rows = vec![row(2., "003"), row(1., "002"), row(1., "001")];
     let vars: Vars = [("rows".into(), Var::Records(rows))].into_iter().collect();
-    let fig=compile_with("@rows | sort_by(r=>@r:位置) as @ordered; count(@ordered) as @n; each @ordered as @r { text [0,0] @r:id; }",&vars).unwrap();
+    let fig=compile_with("@rows | sort_by(r=>@r:位置) as @ordered; count(@ordered) as @n; each @ordered as @r { draw text([0,0],@r:id); }",&vars).unwrap();
     let ids = fig
         .items
         .iter()
@@ -263,7 +264,7 @@ fn each_interpolation_and_units() {
     let local = "@x + 3";
     let position = "@偏移 * 2";
     let src = format!(
-        "point [0,0] name=a; point [100,0] name=b; point toward('a','b',60) name=unit;\neach [2,5] as @x {{ {local} as @偏移; circle [{position},60] r=1; }}"
+        "draw point([0,0],'a'); draw point([100,0],'b'); draw point(toward('a','b',60),'unit');\neach [2,5] as @x {{ {local} as @偏移; draw circle([{position},60],1); }}"
     );
     let fig = compile_with(&src, &Vars::new()).unwrap();
     let helixlang::Place::Point(unit) = fig.names["unit"] else {
@@ -345,8 +346,8 @@ fn truth_values_and_laziness_are_shared() {
 #[test]
 fn second_copy_reports_the_original_call() {
     let expr = "@宽 + item([10],@宽)";
-    let prefix = "  circle [";
-    let src = format!("each [0,2] as @宽 {{\n{prefix}{expr},0] r=1;\n}}");
+    let prefix = "  draw circle([";
+    let src = format!("each [0,2] as @宽 {{\n{prefix}{expr},0],1);\n}}");
     let diags = compile_with(&src, &Vars::new()).unwrap_err();
     assert_eq!(diags.len(), 1);
     let row = |n| Vars::from([("宽".into(), Var::Num(n))]);
@@ -368,7 +369,7 @@ fn genomic_offsets_before_coordinate_conversion() {
     ]
     .into();
     let fig = compile_with(
-        "each @rows as @r { circle [@r:position - @start,0] r=1; }",
+        "each @rows as @r { draw circle([@r:position - @start,0],1); }",
         &vars,
     )
     .unwrap();
@@ -407,8 +408,8 @@ fn table_inference_precedes_expression_binding() {
 #[test]
 fn expression_boundary_preserves_opacity_and_math() {
     let vars: Vars = [("x".into(), Var::Num(3.))].into();
-    let source = r#"line [0,0] [@x * 2,0] stroke=alpha('gap',0.55);
-math [@x,10] "y=2x" size=12;"#;
+    let source = r#"draw line([0,0],[@x * 2,0]) | stroke(alpha('gap',0.55));
+draw math([@x,10],"y=2x") | size(12);"#;
     let old = compile_with(source, &vars).unwrap();
     let p = helixexpr::parse("@x * 2").unwrap().bind(&["x"]).unwrap();
     let Some(Float(end)) = p.eval(&[input(&vars["x"])]).unwrap() else {
@@ -465,7 +466,7 @@ fn adjacent_signs_in_arithmetic_and_paths() {
     ] {
         let vars = Vars::new();
         let drawing = format!(
-            "{src} as @x; circle [@x,0] r=1; line [0,0] advance([@x,0]) advance([0,1]);"
+            "{src} as @x; draw circle([@x,0],1); draw line([0,0],advance([@x,0]),advance([0,1]));"
         );
         if let Some(at) = src.find("++").or_else(|| src.find("--")) {
             let error = standalone(src, &vars).unwrap_err();
@@ -490,11 +491,11 @@ fn adjacent_signs_in_arithmetic_and_paths() {
 #[test]
 fn binding_terminator_is_outside_the_value_expression() {
     let rhs = "max(2,3)";
-    let src = format!("{rhs} as @x; circle [@x,0] r=1;");
+    let src = format!("{rhs} as @x; draw circle([@x,0],1);");
     let fig = compile_with(&src, &Vars::new()).unwrap();
     assert_eq!(fig.number("x"), Some(3.));
     assert_eq!(standalone(rhs, &Vars::new()), Ok(Int(3)));
-    assert!(helixlang::compile("circle [max(2,3);,0] r=1;").is_err());
+    assert!(helixlang::compile("draw circle([max(2,3);,0],1);").is_err());
     for (source, expected) in [
         ("max(2,3)", Some(Int(3))),
         ("max(2,3);", None),
@@ -513,7 +514,7 @@ fn nested_arguments_stay_inside_their_coordinate() {
     let vars: Vars = [("宽".into(), Var::Num(5.))].into();
     let x = "max(@宽, min(8, 10))";
     let y = "min(6, max(2, @宽))";
-    let src = format!("circle [{x},{y}] r=1;");
+    let src = format!("draw circle([{x},{y}],1);");
     let fig = compile_with(&src, &vars).unwrap();
     let Item::Circle { center, .. } = fig.items[0] else {
         panic!("expected circle")
@@ -521,8 +522,11 @@ fn nested_arguments_stay_inside_their_coordinate() {
     assert_eq!((center.x, center.y), (8., 5.));
     assert_eq!(standalone(x, &vars), Ok(Int(8)));
     assert_eq!(standalone(y, &vars), Ok(Float(5.)));
-    let raw = compile_with("circle [len(q(abc,defg)), min(6,max(2,@宽))] r=1;", &vars)
-        .unwrap();
+    let raw = compile_with(
+        "draw circle([len(q(abc,defg)), min(6,max(2,@宽))],1);",
+        &vars,
+    )
+    .unwrap();
     assert_eq!(helixlang::svg::to_svg(&raw), helixlang::svg::to_svg(&fig));
     let p =
         helixexpr::parse("[['宽',@宽]] as @r; [len(q(abc,defg)), min(6,max(2,@r:宽))]")
@@ -537,7 +541,8 @@ fn nested_arguments_stay_inside_their_coordinate() {
             panic!("unexpected coordinates {pair:?}")
         };
         assert_eq!((*x, *y), (8, 5.));
-        let resolved = compile_with(&format!("circle [{x},{y}] r=1;"), &vars).unwrap();
+        let resolved =
+            compile_with(&format!("draw circle([{x},{y}],1);"), &vars).unwrap();
         assert_eq!(
             helixlang::svg::to_svg(&fig),
             helixlang::svg::to_svg(&resolved)
@@ -571,8 +576,8 @@ fn radians_and_explicit_degrees_agree_with_the_reference() {
 fn grouped_chinese_coordinate_reports_the_original_call() {
     let mut vars: Vars = [("宽".into(), Var::Num(2.))].into();
     let expr = "(@宽 + tan_deg(@角))";
-    let prefix = "  circle [";
-    let src = format!("each [0,90] as @角 {{\n{prefix}{expr},0] r=1;\n}}");
+    let prefix = "  draw circle([";
+    let src = format!("each [0,90] as @角 {{\n{prefix}{expr},0],1);\n}}");
     let diagnostics = compile_with(&src, &vars).unwrap_err();
     assert_eq!(diagnostics.len(), 1);
     assert!(diagnostics[0].msg.contains("`tan_deg` is undefined"));

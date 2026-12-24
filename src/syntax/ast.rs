@@ -1,6 +1,6 @@
 //! Statement AST and shared helpers for the figure DSL.
 //!
-//! The Chumsky grammar in `parse/grammar.rs` builds these types and the compiler
+//! The drawing grammar in `parse/grammar.rs` builds these types and the compiler
 //! consumes them. Shared value printing and spelling suggestions live here too.
 //! See `docs/HELIXLANG.md` §2.
 
@@ -283,22 +283,6 @@ pub(crate) fn modifier_name(key: &str) -> &str {
         .iter()
         .find_map(|&(name, k)| (key == k).then_some(name))
         .unwrap_or(key)
-}
-
-/// One atom inside a statement: things are collected first, then interpreted by
-/// the statement, which is what lets `line` take a variable number of points.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Atom {
-    /// A coordinate.
-    Coord(Coord),
-    /// A quoted string.
-    Str(String),
-    /// A `key=value` pair or a bare flag.
-    Key(Key),
-    /// A bare identifier that is not a key, such as the name in `style leaf = …`.
-    Ident(String),
-    /// A path operation between points, such as `hv` or `sine`.
-    Leg(Leg),
 }
 
 /// One piece of a mixed text block.
@@ -936,12 +920,16 @@ pub(crate) const ANCHORS_TEXT: [&str; 15] = [
     "mid_east",
 ];
 
-/// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 34] = [
+/// Reserved drawing directives. Function calls are expressions.
+pub const STATEMENTS: [&str; 9] = [
+    "draw", "each", "style", "pic", "layer", "spacing", "bbox", "trim", "clip",
+];
+
+/// Constructors that can produce a complete drawing.
+pub(crate) const CONSTRUCTORS: [&str; 26] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
     "rect", "circle", "ellipse", "chart", "grid", "text", "math", "point", "meet",
-    "tree", "group", "style", "layer", "spacing", "edges", "bbox", "trim", "clip",
-    "paths", "svg", "pic", "usepic", "project", "boolean", "draw",
+    "tree", "group", "edges", "paths", "svg", "usepic", "project", "boolean",
 ];
 
 /// Closest candidate within edit distance 2.

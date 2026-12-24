@@ -56,7 +56,7 @@ fn an_edges_bend_with_negative_angle_bows_to_the_right_of_its_chord() {
             Item::Curve { p0, c1, c2, p3, .. } => Some((*p0, *c1, *c2, *p3)),
             _ => None,
         })
-        .expect("| angle('边应编译成曲线')");
+        .expect("the edge should compile to a curve");
     let (p0, c1, c2, p3) = curve;
     let t: f32 = 0.5;
     let u = 1.0 - t;

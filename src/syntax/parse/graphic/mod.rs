@@ -9,7 +9,7 @@ mod source;
 
 pub(super) use source::Site;
 
-use super::{SourceIndex, coordinates, eval, grammar::take_key, project, slots};
+use super::{SourceIndex, coordinates, eval, project, slots};
 use crate::{
     ast::{self, Key, Stmt},
     expr::Value::{self, List, Text},
@@ -17,7 +17,12 @@ use crate::{
 };
 use std::{collections::BTreeMap, ops::RangeInclusive};
 
-pub(super) fn check_body(value: &Value) -> Result<(), String> {
+fn take_key(keys: &mut Vec<Key>, name: &str) -> Option<Key> {
+    let i = keys.iter().position(|k| k.name == name)?;
+    Some(keys.remove(i))
+}
+
+fn check_body(value: &Value) -> Result<(), String> {
     match value {
         Text(_) | Value::Int(_) => Ok(()),
         Value::Float(n) if n.is_finite() => Ok(()),

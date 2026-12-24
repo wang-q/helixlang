@@ -2,7 +2,10 @@
 //! to expression values. Bound and computed values use the drawing site.
 
 use super::{Key, SourceIndex, ast, options};
-use crate::parse::{drawing::Drawing, tokens};
+use crate::parse::{
+    drawing::{Drawing, Fragment},
+    tokens,
+};
 use std::ops::Range;
 
 pub(in crate::syntax::parse) struct Site<'a> {
@@ -13,22 +16,16 @@ pub(in crate::syntax::parse) struct Site<'a> {
 }
 
 impl<'a> Site<'a> {
-    pub(in crate::syntax::parse) fn new(drawing: &'a Drawing<'a>, byte: usize) -> Self {
-        let original = drawing.original(byte);
-        let tokens = &drawing.tokens;
-        let first = tokens.partition_point(|t| t.start < original) + 1;
-        let mut end = first;
-        while let Some(t) = tokens.get(end) {
-            if t.word == ";" || t.drawing_body {
-                break;
-            }
-            end = t.after;
-        }
+    pub(in crate::syntax::parse) fn new(
+        drawing: &'a Drawing<'a>,
+        fragment: &Fragment,
+        tokens: Range<usize>,
+    ) -> Self {
         Self {
             drawing,
-            original,
-            byte,
-            tokens: first..end,
+            original: fragment.original,
+            byte: fragment.start,
+            tokens,
         }
     }
 

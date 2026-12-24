@@ -89,13 +89,13 @@ sin_deg(@deg) as @s;
 @cx + @r * @c as @px;            // the point at 30° on the circle
 @cy + @r * @s as @py;
 
-point [@cx, @cy] name=o;
-point [@px, @py] name=p;
-point [@px, @cy] name=f;
-circle "o" r=@r stroke=text_secondary width=1.2;
-line "o" "f" stroke=accent width=3 cap=round;      // cosine
-line "f" "p" stroke=miss width=3 cap=round;        // sine
-math [526, 386] "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
+draw point([@cx, @cy],"o");
+draw point([@px, @py],"p");
+draw point([@px, @cy],"f");
+draw circle("o",@r) | stroke("text_secondary") | width(1.2);
+draw line("o","f") | stroke("accent") | width(3) | cap("round");      // cosine
+draw line("f","p") | stroke("miss") | width(3) | cap("round");        // sine
+draw math([526, 386],"\sin 30^\circ = \frac{1}{2}") | size(18) | color("miss") | anchor("base_west");
 ```
 
 Coordinates are logical pixels with y pointing up. `accent`, `miss` and
@@ -123,11 +123,11 @@ from parenthesized coordinates to arrays and drawing functions.
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
-line @curve name=profile stroke=accent;
+draw line(@curve) | name("profile") | stroke("accent");
 each @curve as @p {
-    circle @p r=3 fill=warm;
+    draw circle(@p,3) | fill("warm");
 }
-text on_path("profile",0.5) | offset([0,12]) "50%" anchor=base;
+draw "profile" | on_path(0.5) | offset([0,12]) | text("50%") | anchor("base");
 ```
 
 The [pipe](docs/HELIXLANG.md#绘图参数里的管道) passes the midpoint of the path

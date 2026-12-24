@@ -166,7 +166,7 @@ mod source_trace_tests {
     #[test]
     fn each_copy_and_shadow_items_keep_their_source_origin() {
         let (figure, sources) =
-            traced("each [10, 20] as @x {\n  circle [@x, 0] r=2 shadow;\n}");
+            traced("each [10, 20] as @x {\n  draw circle([@x, 0],2) | shadow();\n}");
         assert_eq!(figure.items.len(), 4);
         assert_eq!(
             sources,
@@ -182,7 +182,7 @@ mod source_trace_tests {
     #[test]
     fn binding_keeps_the_original_statement_line() {
         let (figure, sources) =
-            traced("10 as @radius;\ncircle [0, 0] r=@radius shadow;");
+            traced("10 as @radius;\ndraw circle([0, 0],@radius) | shadow();");
         assert_eq!(figure.items.len(), 2);
         assert_eq!(sources.len(), figure.items.len());
         assert!(
@@ -195,8 +195,8 @@ mod source_trace_tests {
     #[test]
     fn clip_wrappers_keep_their_own_source_line() {
         let (figure, sources) = traced(
-            "rect [0,0] [20,20] name=window fill=paper;\n\
-             group clip=window { circle [10,10] r=2; }",
+            "draw rect([0,0],[20,20]) | name('window') | fill('paper');
+ draw group() | clip('window') { draw circle([10,10],2); }",
         );
         assert_eq!(figure.items.len(), 2);
         assert_eq!(sources.len(), figure.items.len());

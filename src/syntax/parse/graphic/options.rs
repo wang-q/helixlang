@@ -199,7 +199,25 @@ fn option(
             }
             Some(ast::Value::Num(n))
         }
-        "anchor" if label => match value {
+        "take" if !matches!(value,Text(s) if ast::dir_of(s).is_some()) => {
+            return Err(
+                "`take_side` requires `above`, `below`, `left`, or `right`.".into()
+            );
+        }
+        "step" if owner == "grid" => {
+            let step = slots::option_value(key, value.clone())?;
+            if !matches!(
+                step,
+                ast::Value::Num(_) | ast::Value::Coord(ast::Coord::Abs(..))
+            ) {
+                return Err(super::paths::GRID_STEP.into());
+            }
+            Some(step)
+        }
+        "pinedge" if kind(value) != Some("options") => {
+            return Err("`pinedge` requires an options value.".into());
+        }
+        "anchor" => match value {
             Text(s) if ast::ANCHORS_TEXT.contains(&s.as_str()) => {
                 Some(ast::Value::Ident(s.to_string()))
             }

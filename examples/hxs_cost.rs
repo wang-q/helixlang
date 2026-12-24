@@ -7,12 +7,12 @@ const TSV: &str = include_str!("../figures/coverage.tsv");
 const FIGURE: &str = include_str!("../figures/coverage.hxs");
 const EXPR: &str = "map(@coverage, r => [80 + @r:pos * @sx, 60 + @r:depth * @sy])";
 const LOOP: &str = "each range(1000) as @i {
-    circle [@i*2, 50 + sin_deg(@i)*25] r=1 fill=if(@i%2==0,'warm','accent');
+    draw circle([@i*2, 50 + sin_deg(@i)*25],1) | fill(if(@i%2==0,'warm','accent'));
 }";
 const BINDINGS: &str = "each range(1000) as @i {
     [@i*2, 50 + sin_deg(@i)*25] as @p;
     if(@i%2==0,'warm','accent') as @ink;
-    circle @p r=1 fill=@ink;
+    draw circle(@p,1) | fill(@ink);
 }";
 
 fn measure<T>(name: &str, repeats: u32, mut run: impl FnMut() -> T) {

@@ -67,7 +67,7 @@ impl Execution {
 /// ```
 /// use helixlang::{execute, expr::Value::Int};
 ///
-/// let output = execute("10 as @r; circle [0,0] r=@r; 2 * @r").unwrap();
+/// let output = execute("10 as @r; draw circle([0,0],@r); 2 * @r").unwrap();
 /// assert_eq!(output.result, Some(Int(20)));
 /// assert_eq!(output.bindings()["r"], Int(10));
 /// assert_eq!(output.figure.items.len(), 1);
@@ -90,7 +90,7 @@ pub fn execute_with(src: &str, vars: &vars::Vars) -> Result<Execution, Vec<Diag>
 /// use helixlang::{execute_with_row, Vars, expr::Value::{Int, Text}};
 ///
 /// let row = [Text("001\t4".into()), Text("001".into()), Int(4)];
-/// let run = execute_with_row("circle [@2,0] r=2; @id", &Vars::new(), &["id","x"], &row).unwrap();
+/// let run = execute_with_row("draw circle([@2,0],2); @id", &Vars::new(), &["id","x"], &row).unwrap();
 /// assert_eq!(run.result, Some(Text("001".into())));
 /// assert_eq!(run.figure.items.len(), 1);
 /// ```
@@ -148,7 +148,7 @@ pub fn compile(src: &str) -> Result<Figure, Vec<Diag>> {
 /// use helixlang::{Var, Vars, compile_with, expr::Value};
 ///
 /// let inputs = Vars::from([("xs".into(), Var::Nums(vec![10., 25., 50.]))]);
-/// let source = "count(@xs) as @n; each @xs as @x { circle [@x,0] r=3; }";
+/// let source = "count(@xs) as @n; each @xs as @x { draw circle([@x,0],3); }";
 /// let figure = compile_with(source, &inputs).unwrap();
 /// assert_eq!(figure.items.len(), 3);
 /// assert_eq!(figure.bindings["n"], Value::Int(3));

@@ -15,68 +15,76 @@ fn same_error(body: &str, message: &str) {
 }
 
 #[test]
-fn path_legs_require_a_point_expression_on_both_sides() {
+fn constructor_arity_is_checked_in_skipped_and_live_statements() {
     for leg in ["hv", "vh", "sine", "cosine"] {
-        same_error(
-            &format!("line {leg} [0,0] [1,1];"),
-            "has no preceding coordinate",
-        );
-        same_error(
-            &format!("line [0,0] {leg} width=2;"),
-            "must be followed by a coordinate",
-        );
-        same_error(
-            &format!("line [0,0] {leg} width=2 vh [2,3];"),
-            "cannot use both",
-        );
+        same_error(&format!("draw line([0,0],{leg}());"), "Arity");
+        same_error(&format!("draw line([0,0],{leg}([1,2],[3,4]));"), "Arity");
     }
-    same_error("line width=2 close;", "at least two coordinates");
-    same_error(
-        "group { each [1] as @k { line [@k,0] hv; } }",
-        "must be followed by a coordinate",
-    );
+    for stmt in [
+        "bend", "brace", "parabola", "chart", "meet", "edges", "row", "tree", "math",
+        "text",
+    ] {
+        same_error(&format!("draw {stmt}(@p);"), "Arity");
+        same_error(&format!("draw {stmt}(@p,@q,@r);"), "Arity");
+    }
+    for statement in [
+        "draw line() | width(2) | close();",
+        "draw group() { each [1] as @k { draw line([@k,0],hv()); } }",
+        "draw point(@p) | name();",
+        "draw circle(@p) | r();",
+        "draw rect(@p) | shadow(2);",
+        "draw group() { draw point([0,0]) | name(); }",
+        "draw text([0,0],'x') | size();",
+        "draw edges([0,0],[arm()]);",
+        "draw row([0,0],[formula()]);",
+        "style edge = options() | width();",
+    ] {
+        same_error(statement, "Arity");
+    }
 }
 
 #[test]
-fn an_empty_block_has_the_same_diagnostic_in_a_skipped_iteration() {
-    for (body, message) in [
-        ("row [0,0] { }", "requires at least one text or math piece"),
-        ("edges [1,1] { }", "requires at least one valid arm"),
-        ("paths { }", "requires at least one path"),
-        ("paths name=sides { }", "requires at least one path"),
-        ("paths { 1 as @k; }", "requires at least one path"),
-        ("group { paths { } }", "requires at least one path"),
+fn expression_syntax_is_checked_before_inputs_are_read() {
+    for body in [
+        "draw circle([0,0],);",
+        "draw line([0,0],hv([1,2]),, [1,2]);",
+        "draw group() | at([1,2]) { draw circle(@p) | fill(warm); }",
+        "draw row(@p,['text',formula(@x) | size(1+)]);",
+        "draw text([0,0],'hi') | color(accent);",
+        "draw circle(@p,@r)",
+        "trim options() | left(1+);",
+        "bbox [[1,2],];",
     ] {
-        same_error(body, message);
+        same_error(body, "Syntax");
     }
 }
 
 #[test]
 fn an_unexpanded_loop_does_not_make_a_path_empty() {
-    let paths = "paths { each [1] as @i { circle [@i,0] r=1; } }";
+    let paths = "draw paths() { each [1] as @i { draw circle([@i,0],1); } }";
     assert!(!compile(paths).unwrap().items.is_empty());
     for (src, message, line, col) in [
         (format!("{paths}\n@missing"), "UnknownName", 2, 1),
         (
-            "paths {\n  each @missing as @i { circle [@i,0] r=1; }\n}".into(),
+            "draw paths() {\n  each @missing as @i { draw circle([@i,0],1); }\n}".into(),
             "UnknownName",
             2,
             8,
         ),
         (
-            "paths {\n  @missing as @p; circle @p r=1;\n}".into(),
+            "draw paths() {\n  @missing as @p; draw circle(@p,1);\n}".into(),
             "UnknownName",
             2,
             3,
         ),
         (
-            "paths { each [] as @i {\n  line [0,0] hv;\n} }".into(),
-            "must be followed by a coordinate",
+            "draw paths() { each [] as @i {\n  draw line([0,0],hv());\n} }".into(),
+            "Arity",
             2,
-            3,
+            19,
         ),
         (
-            "each [1,2] as @n { paths {\n  each item([],0) as @i { line @i; }\n} }"
+            "each [1,2] as @n { draw paths() {\n  each item([],0) as @i { draw line(@i); }\n} }"
                 .into(),
             "Bounds",
             2,
@@ -94,10 +102,10 @@ fn an_unexpanded_loop_does_not_make_a_path_empty() {
 #[test]
 fn an_empty_path_still_reports_its_own_error() {
     for src in [
-        "paths { each [] as @i { circle [@i,0] r=1; } }",
-        "paths { } @missing",
-        "paths { each [1] as @i { 1 as @x; } } @missing",
-        "paths { }\npaths { each @missing as @i { line @i; } }",
+        "draw paths() { each [] as @i { draw circle([@i,0],1); } }",
+        "draw paths() { } item([],0)",
+        "draw paths() { each [1] as @i { 1 as @x; } } item([],0)",
+        "draw paths() { }\ndraw paths() { each @missing as @i { draw line(@i); } }",
     ] {
         let errors = parse_subset(src).expect_err(src);
         assert!(
@@ -110,14 +118,14 @@ fn an_empty_path_still_reports_its_own_error() {
 
 #[test]
 fn point_lists_and_valid_blocks_are_checked_without_reading_inputs() {
-    let body = "line @points;
-        line @points width=2 hv close @more;
-        line [0,0] cosine // a leg before a call
-            cos(0) | if([10,20],[30,40]);
-        paths sides=@n r=5 {}
-        paths { line @points; }
-        edges [0,0] { @tip; }
-        row [0,0] { @label; }";
+    let body = "draw line(@points);
+        draw line(@points,hv(@more)) | width(2) | close();
+        draw line([0,0], // a leg before a call
+            cosine(cos(0) | if([10,20],[30,40])));
+        draw paths() | sides(@n) | r(5) {}
+        draw paths() { draw line(@points); }
+        draw edges([0,0],[@tip]);
+        draw row([0,0],[@label]);";
     let skipped = format!("each [] as @i {{ {body} }}");
     assert!(compile(&skipped).unwrap().items.is_empty());
     let drawing = format!(
@@ -126,110 +134,43 @@ fn point_lists_and_valid_blocks_are_checked_without_reading_inputs() {
     );
     assert!(!compile(&drawing).unwrap().items.is_empty());
     parse_subset(
-        "each [] as @i { line item([],0) hv @missing; curve @xs; spline @ys; }",
+        "each [] as @i { draw line(item([],0),hv(@missing)); draw curve(@xs); draw spline(@ys); }",
     )
     .unwrap();
 }
 
 #[test]
-fn fixed_coordinate_slots_are_counted_before_evaluation() {
-    same_error("bbox [[0,0],item()];", "Arity");
-    for stmt in ["bend", "parabola", "brace", "grid"] {
-        let keys = if stmt == "grid" { " step=1" } else { "" };
-        for coords in ["[0,0]", "[0,0] [1,1] [2,2]"] {
-            same_error(&format!("{stmt} {coords}{keys};"), "requires two");
-        }
-    }
-    for body in ["circle r=4;", "rect fit;", "ellipse size=[4,4];"] {
-        same_error(body, "requires at least one coordinate");
-    }
-    let src = "each [] as @i {
-        bend @a @b; parabola @a @b; brace @a @b; grid @a @b step=@n; bbox [@a,@b];
-        circle fit @a @b; rect @a @b; ellipse @a size=@s;
-    }";
-    parse_subset(src).unwrap();
-}
-
-#[test]
-fn text_and_math_have_exactly_one_body_expression() {
-    for stmt in ["text", "math"] {
-        same_error(
-            &format!("{stmt} [0,0] font=9;"),
-            "requires one string or number",
-        );
-        same_error(
-            &format!("{stmt} [0,0] 'A' font=9 'B';"),
-            "only one string or number",
-        );
-        let src = format!("each [] as @i {{ {stmt} @p font=@n item([],0); }}");
-        parse_subset(&src).unwrap();
-    }
-}
-
-#[test]
-fn required_keys_and_conflicts_do_not_depend_on_the_input_values() {
-    for (body, msg) in [
-        ("circle [0,0];", "requires `r=`"),
-        ("circle [0,0] r=2 through=a;", "cannot use both"),
-        ("grid [0,0] [1,2];", "requires `step=`"),
-        ("point [0,0] dot;", "requires `name=`"),
-        ("meet 'a' 'b' take=above;", "requires `name=`"),
-        ("arc r=5 to=90;", "requires numeric"),
-        (
-            "wedge center=[0,0] inner=3 outer=9 to=90;",
-            "requires `center=`",
-        ),
-        ("trim options() | left();", "Arity"),
-        ("trim options() | top(0);", "UnknownName"),
-        (
-            "meet 'a' 'b' take=above left name=c;",
-            "`meet` accepts only",
-        ),
-        ("edges [0,0] name=a { [1,2]; }", "cannot share `name=`"),
-        ("bend [0,0] [1,1] angle=3 out=0;", "accepts either"),
-        (
-            "parabola [0,0] [1,1] apex=[0,1] height=5;",
-            "cannot combine",
-        ),
-        ("spline [0,0] [1,1] corner=3;", "cannot be used with"),
-        ("text [0,0] 'abc' opacity=0.4;", "do not accept"),
-        ("group { point [0,0] name; }", "`name=` requires"),
+fn a_skipped_expression_does_not_construct_or_validate_a_drawing() {
+    for body in [
+        "draw circle([0,0]);",
+        "draw circle([0,0],3) | through('a');",
+        "draw rect([0,0]);",
+        "draw ellipse([0,0]);",
+        "draw grid([0,0],[2,2]);",
+        "draw arc() | r(2);",
+        "draw wedge([0,0]) | inner(0);",
+        "draw bend([0,0],[1,1]) | out(5) | angle(4);",
+        "draw parabola([0,0],[1,2]) | apex([0,1]) | height(5);",
+        "draw point([0,0]);",
+        "draw line([0,0]);",
+        "draw curve([0,0],[1,2]);",
+        "draw spline([0,0]);",
+        "draw line(hv([0,0]),[1,1]);",
+        "draw line([0,0],sine(vh([1,2])));",
+        "draw text([1,2],item([],0));",
+        "draw text([1,2],'x') | color('unknown');",
+        "draw row([0,0],[]);",
+        "draw edges([0,0],[]);",
+        "draw paths() { }",
+        "draw group() { draw paths() { } }",
+        "draw usepic('missing');",
+        "draw @missing;",
     ] {
-        same_error(body, msg);
-    }
-    let src = "each [] as @n {
-        point @p name=item([],0);
-        meet @a @b name=@missing;
-        circle @p through=@a;
-        circle @p text=@n;
-        arc r=@r from=@start to=@end;
-        wedge center=@p inner=@r outer=@s from=@start to=@end;
-        trim options() | right(@right);
-        edges @p { @q name=@missing; }
-    }";
-    parse_subset(src).unwrap();
-}
-
-#[test]
-fn a_bare_word_does_not_supply_a_required_value() {
-    for (body, key) in [
-        ("circle [0,0] r;", "r"),
-        ("circle [0,0] text;", "text"),
-        ("grid [0,0] [1,2] step;", "step"),
-        ("arc r=3 from to=90;", "from"),
-        ("wedge center inner=0 outer=3 from=0 to=90;", "center"),
-        ("paths sides r=3 {}", "sides"),
-    ] {
-        same_error(body, &format!("`{key}=`"));
-    }
-    same_error("circle [0,0] fit=true;", "bare flag");
-    for items in ["[]", "[1]"] {
-        let src = format!(
-            "each {items} as @i {{
-            paths anchors={{fit=[1,2] r=[3,4]}} {{ line [0,0] [5,6]; }}
-        }}"
-        );
-        compile(&src).expect(&src);
+        let skipped = format!("each [] as @i {{ {body} }}");
+        assert!(compile(&skipped).expect(&skipped).items.is_empty());
+        let live = format!("each [1] as @i {{ {body} }}");
+        let errors = compile(&live).expect_err(&live);
+        assert!(!errors[0].msg.contains("Syntax"), "{live}: {errors:?}");
     }
 }
 

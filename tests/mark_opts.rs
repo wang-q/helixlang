@@ -364,7 +364,10 @@ fn a_value_of_the_wrong_shape_is_reported() {
     let edge = err(
         "draw circle([0, 0],20) | pin(options() | position('east') | text(\"X\") | pinedge(3)) | stroke('none');",
     );
-    assert!(edge.contains("`pinedge=` requires a key group"), "{edge}");
+    assert!(
+        edge.contains("`pinedge` requires an options value"),
+        "{edge}"
+    );
     let inner = err(
         "draw circle([0, 0],20) | pin(options() | position('east') | text(\"X\") | pinedge(options() | colour('accent'))) | stroke('none');",
     );

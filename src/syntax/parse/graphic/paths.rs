@@ -6,6 +6,8 @@ use super::{
 };
 use crate::ast::{Coord, Leg, Value as OptionValue};
 
+pub(super) const GRID_STEP: &str = "`grid` requires a number or a pair for its step. Use `| step(40)` or `| step([40,60])`.";
+
 // Flatten point arrays at the argument boundary only. A coordinate record,
 // a segment and a single numeric point each occupy one slot.
 pub(super) fn points(args: &[Value]) -> Value {
@@ -310,9 +312,7 @@ impl Graphic<'_> {
                     Some(OptionValue::Num(n)) => (n as f32, n as f32),
                     Some(OptionValue::Coord(Coord::Abs(x, y))) => (x, y),
                     _ => {
-                        return Err(
-                            "`grid` requires a number or a pair for its step. Use `| step(40)` or `| step([40,60])`.".into()
-                        );
+                        return Err(GRID_STEP.into());
                     }
                 };
                 Stmt::Grid {

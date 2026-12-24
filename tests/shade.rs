@@ -110,7 +110,7 @@ fn a_shade_needs_a_colour_at_both_ends() {
 /// Two dots have no drawing-specific meaning.
 #[test]
 fn dots_outside_a_value_are_rejected() {
-    let message = err("draw rect([[0, 0],[10, 10],.,.]);");
+    let message = err("draw rect([0, 0],[10, 10]) ..;");
     assert!(message.contains("at `.` (Syntax)"), "{message}");
 }
 

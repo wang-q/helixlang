@@ -188,7 +188,7 @@ fn five_windows_that_cannot_be_written() {
     );
 
     let message = err("draw rect([0, 0],[10, 10]) | name('a'); clip 'a' 'a';");
-    assert!(message.contains("Invalid syntax here"), "{message}");
+    assert!(message.contains("after expression"), "{message}");
 
     let message = err("clip 'nope';");
     assert!(
@@ -240,10 +240,10 @@ fn repeating_the_current_layer_does_not_conflict_with_clipping() {
 #[test]
 fn a_window_takes_no_keys() {
     let message = err("draw rect([0, 0],[10, 10]) | name('a'); clip 'a' width=2;");
-    assert!(message.contains("Invalid syntax here"), "{message}");
+    assert!(message.contains("after expression"), "{message}");
 
     let message = err("draw rect([0, 0],[10, 10]) | name('a'); clip 'a' \"x\";");
-    assert!(message.contains("Invalid syntax here"), "{message}");
+    assert!(message.contains("after expression"), "{message}");
 }
 
 /// 窗里的图元不是“不见了”，而是照着窗的几何写进 `<clipPath>`：文件里各出现一次。

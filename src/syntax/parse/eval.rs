@@ -49,6 +49,15 @@ impl Fault {
             format!(" at `{at}`")
         };
         let mut message = format!("{hint}{token} ({:?})", e.kind);
+        if e.kind == Kind::UnknownName
+            && !at.is_empty()
+            && !at.starts_with('@')
+            && source[..e.span.start].trim_end().ends_with('|')
+            && let Some(name) =
+                ast::nearest(at, &crate::KEY_NAMES.map(ast::modifier_name))
+        {
+            message.push_str(&format!(", did you mean `{name}`?"));
+        }
         if e.kind == Kind::Type && !at.is_empty() && source != at {
             let start = source[..e.span.start]
                 .char_indices()

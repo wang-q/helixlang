@@ -9,8 +9,8 @@ HelixLang 使用 HelixExpr 的数组表示点。写在图稿里的一个点、�
 [100,80] as @center;
 polar(30,60) as [@dx,@dy];
 offset(@center,[@dx,@dy]) as @end;
-line @center @end dash=[4,2];
-circle @end r=3 fill="warm";
+draw line(@center,@end) | dash([4,2]);
+draw circle(@end,3) | fill("warm");
 ```
 
 `[x,y]` 是一个两项数组，第一项给出横坐标，第二项给出纵坐标。
@@ -89,10 +89,10 @@ HelixExpr 的记录是有序的键值对数组。解构只检查数组的项数�
 把 `anchor("a","east")` 交给第二项时，诊断指出这里拿到的是操作记录。位置没有转成位移的约定。
 
 ```hxs
-point [20,10] name=a;
+draw point([20,10],"a");
 "a" | offset([5,0]) as @p;
-circle @p r=1;
-group rotate=90 { circle @p r=1; }
+draw circle(@p,1);
+draw group() | rotate(90) { draw circle(@p,1); }
 ```
 
 第一处使用 `@p` 时，圆心是 `[25,10]`。第二处的横轴指向图的上方，

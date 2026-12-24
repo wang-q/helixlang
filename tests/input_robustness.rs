@@ -4,19 +4,20 @@ use std::{fs, path::Path};
 use helixlang::{Var, Vars, compile_with, record, table};
 
 const SEEDS: &[&str] = &[
-    "map([1,2], x => [@x, @x**2]) as @pts; line @pts;",
-    "each [[1,'a'], [2,'文']] as [@x,@s] { text [@x,0] @s; }",
-    "1 as @x; circle [{2 as @n; @n+@x},0] r=len(q(a,b));",
-    "rect [0,0] [80,40] fill=paper; line [0,0] [80,40] stroke=accent;",
-    "group rotate=15 { circle [0,0] r=3 name=a; edges anchor('a','east') { [20,0]; advance([10,0]) angle=35; } }",
-    "each [10,20,30] as @x { circle [@x,0] r=4; }",
-    "paths fill=paper { rect [0,0] [40,20]; circle [20,10] r=5; }",
-    "point [1+2,0] name=p; text [0,10] \"label\" size=12;",
-    "math [0,0] \"x^2\" size=12; row [0,20] { \"a\"; math \"b\"; }",
-    "circle [0,0] r=3 label=['north','caption']; grid [0,0] [20,20] step=10;",
-    "line [0,0] hv advance([5,6]) relative(polar(90,3)) name=p; text on_path('p',0.3) 'A';",
-    "rect [0,0] size=[8,4] fill=[alpha('warm',0.4),'accent'] pin={position=30 text='x'};",
-    "point [5,6] name=a; line [0,0] lerp('a',xy('a',[1,2]),0.5);",
+    "map([1,2], x => [@x, @x**2]) as @pts; draw line(@pts);",
+    "each [[1,'a'], [2,'文']] as [@x,@s] { draw text([@x,0],@s); }",
+    "1 as @x; draw circle([{2 as @n; @n+@x},0],len(q(a,b)));",
+    "draw rect([0,0],[80,40]) | fill('paper'); draw line([0,0],[80,40]) | stroke('accent');",
+    "draw group() | rotate(15) { draw circle([0,0],3) | name('a'); draw edges(anchor('a','east'),[[20,0],arm(advance([10,0])) | angle(35)]); }",
+    "each [10,20,30] as @x { draw circle([@x,0],4); }",
+    "draw paths() | fill('paper') { draw rect([0,0],[40,20]); draw circle([20,10],5); }",
+    "draw point([1+2,0],'p'); draw text([0,10],\"label\") | size(12);",
+    "draw math([0,0],\"x^2\") | size(12); draw row([0,20],[\"a\",formula(\"b\")]);",
+    "draw circle([0,0],3) | label(['north','caption']); draw grid([0,0],[20,20],10);",
+    "draw line([0,0],hv(advance([5,6])),relative(polar(90,3))) | name('p'); draw text(on_path('p',0.3),'A');",
+    "draw rect([0,0]) | size([8,4]) | fill([alpha('warm',0.4),'accent']) | pin(options() | position(30) | text('x'));",
+    "draw { [1,2] as @p; group() | at(@p) } { draw text([4,5],'字') | bg(); }",
+    "draw point([5,6],'a'); draw line([0,0],lerp('a',xy('a',[1,2]),0.5));",
 ];
 
 const INSERTIONS: &[char] = &[
@@ -60,7 +61,7 @@ fn bounded_source_mutations_return_results_without_panicking() {
         }
     }
 
-    assert_eq!(checked, 4668, "the systematic mutation corpus changed");
+    assert_eq!(checked, 4980, "the systematic mutation corpus changed");
 }
 
 #[test]
@@ -138,8 +139,8 @@ fn bounded_table_mutations_return_results_without_panicking() {
 fn deeply_nested_blocks_are_rejected_before_the_parser_stack_overflows() {
     let nested = |depth: usize| {
         format!(
-            "{}circle [0,0] r=1;{}",
-            "group { ".repeat(depth),
+            "{}draw circle([0,0],1);{}",
+            "draw group() { ".repeat(depth),
             "} ".repeat(depth)
         )
     };
@@ -159,7 +160,7 @@ fn large_each_expansion_compiles_every_statement() {
         .map(|value| value.to_string())
         .collect::<Vec<_>>()
         .join(",");
-    let source = format!("each [{values}] as @x {{ circle [@x,0] r=1; }}");
+    let source = format!("each [{values}] as @x {{ draw circle([@x,0],1); }}");
     let figure =
         compile_with(&source, &Vars::new()).expect("large expansion should compile");
     assert_eq!(figure.items.len(), 4096);
@@ -170,8 +171,8 @@ fn large_polyline_compiles_every_vertex() {
     let points = (0..4096)
         .map(|x| format!("[{x},0]"))
         .collect::<Vec<_>>()
-        .join(" ");
-    let figure = compile_with(&format!("line {points};"), &Vars::new())
+        .join(",");
+    let figure = compile_with(&format!("draw line({points});"), &Vars::new())
         .expect("large polyline should compile");
     let helixlang::Item::Line { pts, .. } = &figure.items[0] else {
         panic!("straight polyline should remain a line");
@@ -185,7 +186,7 @@ fn large_record_run_compiles_every_row() {
         .map(|x| record([("x", Var::Num(f64::from(x)))]))
         .collect();
     let vars = Vars::from([(String::from("items"), Var::Records(rows))]);
-    let figure = compile_with("each @items as @r { circle [@r:x,0] r=1; }", &vars)
+    let figure = compile_with("each @items as @r { draw circle([@r:x,0],1); }", &vars)
         .expect("large record run should compile");
     assert_eq!(figure.items.len(), 4096);
 }
@@ -195,8 +196,8 @@ fn large_zigzag_path_compiles_all_teeth() {
     let points = (0..8192)
         .map(|x| format!("[{x},0]"))
         .collect::<Vec<_>>()
-        .join(" ");
-    let figure = compile_with(&format!("line {points} zigzag;"), &Vars::new())
+        .join(",");
+    let figure = compile_with(&format!("draw line({points}) | zigzag();"), &Vars::new())
         .expect("large zigzag path should compile");
     let helixlang::Item::Line { pts, .. } = &figure.items[0] else {
         panic!("zigzag should compile to a line");

@@ -60,7 +60,7 @@ fn two_shapes_are_one_item_and_one_face() {
 #[test]
 fn every_statement_in_a_block_needs_a_semicolon() {
     let missing = err("draw paths() {\n  draw line([0, 0],[1, 1])\n};");
-    assert!(missing.contains("Invalid syntax here"), "{missing}");
+    assert!(missing.contains("Expected `;`"), "{missing}");
 }
 
 #[test]

@@ -339,7 +339,6 @@ dependencies = [
 name = "helixlang"
 version = "0.4.0"
 dependencies = [
- "chumsky",
  "helixexpr",
  "kurbo",
  "linesweeper",

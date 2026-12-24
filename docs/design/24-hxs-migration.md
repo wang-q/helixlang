@@ -55,7 +55,7 @@ Rust 调用方可用 [`execute_with_row`](25-programs.md#输入与宿主) 提供
 ```hxs
 [10,20,30] as @radii;
 each @radii as @r {
-    circle [0,0] r=@r;
+    draw circle([0,0],@r);
 }
 ```
 
@@ -66,7 +66,7 @@ each @radii as @r {
 ```hxs
 [[10,"A"],[20,"B"]] as @labels;
 each @labels as [@x,@label] {
-    text [@x,0] @label;
+    draw text([@x,0],@label);
 }
 ```
 
@@ -91,7 +91,7 @@ each @labels as [@x,@label] {
 [[20,35],[50,20]] as @ends;
 ["accent","warm"] as @colors;
 each zip_strict(@starts,@ends,@colors) as [@a,@b,@ink] {
-    rect @a @b fill=@ink;
+    draw rect(@a,@b) | fill(@ink);
 }
 ```
 
@@ -109,12 +109,13 @@ each zip_strict(@starts,@ends,@colors) as [@a,@b,@ink] {
 240 / 300 as @sy;
 (r => [80 + @r:pos * @sx, 60 + @r:depth * @sy]) as @toPoint;
 @coverage | map(@toPoint) as @curve;
-line @curve stroke=accent width=2 cap=round;
+draw line(@curve) | stroke("accent") | width(2) | cap("round");
 
 @coverage | sort_by(r => @r:depth) | item(-1) as @peak;
 @peak | @toPoint() as [@px,@py];
-point [@px,@py] name=peak dot fill=warm;
-text offset("peak",[0,14]) @peak:depth decimals=1 anchor=base size=11 color=warm;
+draw point([@px,@py],"peak") | dot() | fill("warm");
+draw "peak" | offset([0,14]) | text(@peak:depth) | decimals(1) | anchor("base") | size(11)
+    | color("warm");
 ```
 
 `@toPoint` 按图稿里的两个比例把一行换算成一个点。`map(@toPoint)` 接收整个表，
@@ -137,8 +138,8 @@ text offset("peak",[0,14]) @peak:depth decimals=1 anchor=base size=11 color=warm
 
 ```hxs
 [0,1,2] as @xs;
-chart [0,0] [200,120]
-    line={x=@xs y=map(@xs, n => @n * @n) stroke=accent};
+draw chart([0,0],[200,120])
+    | line(options() | x(@xs) | y(map(@xs, n => @n * @n)) | stroke("accent"));
 ```
 
 ## 同一写法可能改变结果
@@ -188,9 +189,9 @@ fmt("Depth: %(@value:.3)")
 
 ```hxs
 1.25 as @value;
-rect [40,30] size=[40,20] name=a fill=alpha("accent",0.5);
-line anchor("a","east") polar(30,60) | advance();
-text anchor("a","north") | offset([0,6]) @value decimals=3 anchor=base;
+draw rect([40,30]) | size([40,20]) | name("a") | fill(alpha("accent",0.5));
+draw line(anchor("a","east"),polar(30,60) | advance());
+draw "a" | anchor("north") | offset([0,6]) | text(@value) | decimals(3) | anchor("base");
 ```
 
 原来的 `++(30:60)` 改为 `polar(30,60) | advance()`。直线从框的右边中点 `[60,30]`

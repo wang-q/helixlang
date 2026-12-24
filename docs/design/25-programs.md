@@ -18,7 +18,7 @@ sum(@radii)
 ```hxs
 [10,20,30] as @radii;
 each @radii as @r {
-    circle [0,0] r=@r;
+    draw circle([0,0],@r);
 }
 sum(@radii)
 ```
@@ -59,9 +59,9 @@ sum(@radii)
 ```hxs
 10 as @x;
 (n => @x + @n) as @offset;
-circle [@x,0] r=2;
+draw circle([@x,0],2);
 30 as @x;
-circle [@x,0] r=2;
+draw circle([@x,0],2);
 [@offset(1),@x]
 ```
 

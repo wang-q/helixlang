@@ -49,8 +49,8 @@
 ## 2. 两个点：随便在哪，但要写在文件里
 
 ```hxs
-point [148, 118] name=A;
-point [226, 133] name=B;
+draw point([148, 118],"A");
+draw point([226, 133],"B");
 ```
 
 整张图只有这四个数。源码那两个 `rand` 我们**没有**实现。它并不是不可复现的——`\pgfmathsetseed{1}`
@@ -63,8 +63,8 @@ A、B 来。源码的基准是 `(0,0)` 与 `(1.25, 0.25)`。按 1cm 折 60，横
 ## 3. 圆：半径是两点之间的距离
 
 ```hxs
-circle "A" through=B name=D style=help;
-circle "B" through=A name=E style=help;
+draw circle("A") | through("B") | name("D") | style("help");
+draw circle("B") | through("A") | name("E") | style("help");
 ```
 
 `through=` 就是 `circle through=(B)`：**半径是圆心到这个点的距离**，在这条语句自己的坐标系里量。
@@ -81,7 +81,7 @@ circle "B" through=A name=E style=help;
 ## 4. 交点：两个圆给出两个点，取哪个是图的事
 
 ```hxs
-meet "D" "E" take=above name=C;
+draw meet("D","E") | take_side("above") | name("C");
 ```
 
 TikZ 的 `intersections` 是通用的：两条任意路径，走一遍，把每个交点按顺序编号
@@ -100,12 +100,12 @@ TikZ 的 `intersections` 是通用的：两条任意路径，走一遍，把每�
 
 ```hxs
 layer 0;
-meet "D" "E" take=above name=C;
-line "A" "C" "B" close fill=alpha("warm",0.34) stroke=none;
+draw meet("D","E") | take_side("above") | name("C");
+draw line("A","C","B") | close() | fill(alpha("warm",0.34)) | stroke("none");
 
 layer 1;
-line "A" "B" style=input;
-line "A" "C" "B" style=output;
+draw line("A","B") | style("input");
+draw line("A","C","B") | style("output");
 ```
 
 源码把这块填色写在最后，却放在 `background` 层：
@@ -127,8 +127,9 @@ line "A" "C" "B" style=output;
 ## 6. 五个字母：`anchor("D","west")` 是圆的边缘
 
 ```hxs
-math anchor("D","west") | offset([-8, -5]) "$D$" size=17 style=plain_word anchor=base_east;
-math anchor("E","east") | offset([8, -5])  "$E$" size=17 style=plain_word anchor=base_west;
+draw "D" | anchor("west") | offset([-8, -5]) | math("$D$") | size(17) | style("plain_word") | anchor("base_east");
+draw "E" | anchor("east") | offset([8, -5]) | math("$E$") | size(17) | style("plain_word")
+    | anchor("base_west");
 ```
 
 TikZ 的 `label=left:$D$` 把 D 放在圆的左侧。`anchor("D","west")` 取圆周最左边的点，
@@ -139,9 +140,9 @@ A、B、C 三个字母用同样的办法贴在各自的点旁边，只是没有"
 所以偏移量直接写：
 
 ```hxs
-math offset("A",[-9, -5]) "$A$" size=17 style=in_word anchor=base_east;
-math offset("B",[9, -5])  "$B$" size=17 style=in_word anchor=base_west;
-math offset("C",[0, 10])  "$C$" size=17 style=out_word anchor=base;
+draw "A" | offset([-9, -5]) | math("$A$") | size(17) | style("in_word") | anchor("base_east");
+draw "B" | offset([9, -5]) | math("$B$") | size(17) | style("in_word") | anchor("base_west");
+draw "C" | offset([0, 10]) | math("$C$") | size(17) | style("out_word") | anchor("base");
 ```
 
 三个样式就是三种墨：`input`（已知的）、`output`（作出来的）、`plain_word`（圆的代号）。
@@ -152,9 +153,11 @@ math offset("C",[0, 10])  "$C$" size=17 style=out_word anchor=base;
 ## 7. 右边那段话：三行，两种墨，两种字面
 
 ```hxs
-text [400, 310] "[Proposition I]{cut=bold}" size=16 color=text;
-text [400, 284] "[To construct an [equilateral triangle]{color=warm} on a given [finite straight line]{color=accent}.]{cut=italic}" size=16 color=text_secondary;
-text [400, 244] "Let [AB]{color=accent} be the given [finite straight line]{color=accent}. ..." size=16 color=text_secondary;
+draw text([400, 310],"[Proposition I]{cut=bold}") | size(16) | color("text");
+draw text([400, 284],"[To construct an [equilateral triangle]{color=warm} on a given [finite straight line]{color=accent}.]{cut=italic}") | size(16)
+    | color("text_secondary");
+draw text([400, 244],"Let [AB]{color=accent} be the given [finite straight line]{color=accent}. ...") | size(16)
+    | color("text_secondary");
 ```
 
 源码是一整块 `text width=10cm, align=justify` 的 node，里面有 `\textbf`、`\emph`、
@@ -189,29 +192,29 @@ text [400, 244] "Let [AB]{color=accent} be the given [finite straight line]{colo
 
 ```hxs
 layer 0;
-rect [0, 0] [940, 360] fill=bg;
+draw rect([0, 0],[940, 360]) | fill("bg");
 
-point [148, 118] name=A;
-point [226, 133] name=B;
+draw point([148, 118],"A");
+draw point([226, 133],"B");
 
-meet "D" "E" take=above name=C;
-line "A" "C" "B" close fill=alpha("warm",0.34) stroke=none;
+draw meet("D","E") | take_side("above") | name("C");
+draw line("A","C","B") | close() | fill(alpha("warm",0.34)) | stroke("none");
 
 layer 1;
-style input = stroke=accent width=1.7;
-style output = stroke=miss width=1.7;
-style help = stroke=alpha("text_dim",0.5) width=0.9;
-style dot = fill=alpha("text",0.55) stroke=none;
+style input = options() | stroke("accent") | width(1.7);
+style output = options() | stroke("miss") | width(1.7);
+style help = options() | stroke(alpha("text_dim",0.5)) | width(0.9);
+style dot = options() | fill(alpha("text",0.55)) | stroke("none");
 
-circle "A" through=B name=D style=help;
-circle "B" through=A name=E style=help;
+draw circle("A") | through("B") | name("D") | style("help");
+draw circle("B") | through("A") | name("E") | style("help");
 
-line "A" "B" style=input;
-line "A" "C" "B" style=output;
+draw line("A","B") | style("input");
+draw line("A","C","B") | style("output");
 
-circle "A" r=4.2 style=dot;
-circle "B" r=4.2 style=dot;
-circle "C" r=4.2 style=dot;
+draw circle("A",4.2) | style("dot");
+draw circle("B",4.2) | style("dot");
+draw circle("C",4.2) | style("dot");
 ```
 
 ## 9. 跑起来、改它
@@ -224,7 +227,7 @@ $ python tools/svg2png.py docs/tutorials/03-euclids-elements.hxs
 要移动 `B`，把 `point [226, 133] name=B;` 换成下面这条语句。
 
 ```hxs
-point [250, 90] name=B;
+draw point([250, 90],"B");
 ```
 
 两个圆跟着换半径，`C` 自己跑到新的交点上，三角形仍然是等边的。**没有一个数需要改。** 把

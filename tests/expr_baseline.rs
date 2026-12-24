@@ -15,7 +15,7 @@ fn coordinates_before_and_after_normalization() {
         vars.insert("local".into(), Var::Num(position - 180000000.0));
         let src = format!(
             "item(@values,0) as @v; {position} - 180000000 as @a;
-             @position - @start as @b; @v - @start as @c; circle [@local,0] r=1;"
+             @position - @start as @b; @v - @start as @c; draw circle([@local,0],1);"
         );
         let fig = compile_with(&src, &vars).unwrap();
         assert_eq!(fig.number("c"), Some(rounded));
@@ -61,8 +61,8 @@ fn public_functions_and_types_survive_binding() {
     }
     for old in [
         "let r = 10;",
-        "circle [$x, 0] r=1;",
-        "circle [$(2 + 3),0] r=2;",
+        "draw circle([$x, 0],1);",
+        "draw circle([$(2 + 3),0],2);",
         "each $x in [1,2] { circle [$x,0] r=1; }",
         "1++2 as @a;",
         "1--2 as @a;",
@@ -80,9 +80,9 @@ fn text_is_literal_until_explicitly_formatted() {
     let figure = compile_with(
         r#"
         width(@label,10) as @measured;
-        text [0,0] @label;
-        text [0,20] fmt("001 %(@position:.0)");
-        text [0,40] "$10 {value}";
+        draw text([0,0],@label);
+        draw text([0,20],fmt("001 %(@position:.0)"));
+        draw text([0,40],"$10 {value}");
     "#,
         &vars,
     )
@@ -104,9 +104,9 @@ fn text_is_literal_until_explicitly_formatted() {
 fn hxs_expression_inputs() {
     let vars = Vars::from([("label".into(), Var::Text("abc".into()))]);
     let fig = compile_with(
-        "point [0,0] name=a; point [100,0] name=b; point toward('a','b',60) name=unit;
+        "draw point([0,0],'a'); draw point([100,0],'b'); draw point(toward('a','b',60),'unit');
         width(@label,10) as @宽;
-        each [2,5] as @x { @x+3 as @偏移; circle [@偏移*2,60] r=1; }",
+        each [2,5] as @x { @x+3 as @偏移; draw circle([@偏移*2,60],1); }",
         &vars,
     )
     .unwrap();
@@ -178,23 +178,24 @@ fn expression_character_positions() {
 fn arithmetic_is_narrowed_only_when_drawn() {
     let fig = compile(
         "(3e38 * 2) * 0 as @x; 3e38 + 3e38 as @large;
-        (@large - 3e38) as @y; circle [@x,0] r=1;",
+        (@large - 3e38) as @y; draw circle([@x,0],1);",
     )
     .unwrap();
     assert_eq!(fig.number("x"), Some(0.));
     assert_eq!(fig.number("y"), Some(3e38));
-    assert!(compile("circle [3e38 + 3e38, 0] r=1;").is_err());
+    assert!(compile("draw circle([3e38 + 3e38, 0],1);").is_err());
     let fig = compile("1/0 as @inf; sqrt(-1) as @bad;").unwrap();
     assert!(fig.number("inf").unwrap().is_infinite());
     assert!(fig.number("bad").unwrap().is_nan());
-    assert!(compile("1/0 as @x; circle [@x,0] r=1;").is_err());
+    assert!(compile("1/0 as @x; draw circle([@x,0],1);").is_err());
 }
 
 #[test]
 fn host_inputs_and_inner_scopes_are_not_drawing_exports() {
     let vars = Vars::from([("x".into(), Value::Int(4).into())]);
-    let source = "@x+1 as @x; group { 8 as @x; @x*2 as @y; circle [@y,0] r=2; }
-        circle [@x,0] r=3;";
+    let source =
+        "@x+1 as @x; draw group() { 8 as @x; @x*2 as @y; draw circle([@y,0],2); }
+        draw circle([@x,0],3);";
     for _ in 0..2 {
         let figure = compile_with(source, &vars).unwrap();
         assert_eq!(figure.bindings.len(), 1);
@@ -211,28 +212,40 @@ fn integer_labels_preserve_digits_through_formatting_and_layout() {
     let vars = Vars::from([("n".into(), Value::Int(9_007_199_254_740_993).into())]);
     for (expr, format, want) in [
         ("@n", "", "9007199254740993.0"),
-        ("9007199254740993", "decimals=0", "9007199254740993"),
-        ("@n+2", "fixed=3", "9007199254740995.000"),
-        ("-@n", "fixed=0 pad=17 prefix='N'", "N-09007199254740993"),
-        ("@n", "format=plain", "9007199254740993"),
-        ("@n", "format=num", "9007199254740993"),
-        ("@n", "format=p", "9007199254740993"),
-        ("@n", "format=bits", "+9007199254740993.00"),
-        ("@n", "format=signed", "+9007199254740993.000"),
-        ("-@n", "format=score", "-9007199254740993.0"),
-        ("@n", "format=tally", "+9007199254740993"),
-        ("9223372036854775807", "decimals=0", "9223372036854775807"),
-        ("-9223372036854775808", "decimals=0", "-9223372036854775808"),
-        ("1e100", "format=sci", "1.0e100"),
+        ("9007199254740993", "| decimals(0)", "9007199254740993"),
+        ("@n+2", "| fixed(3)", "9007199254740995.000"),
+        (
+            "-@n",
+            "| fixed(0) | pad(17) | prefix('N')",
+            "N-09007199254740993",
+        ),
+        ("@n", "| format('plain')", "9007199254740993"),
+        ("@n", "| format('num')", "9007199254740993"),
+        ("@n", "| format('p')", "9007199254740993"),
+        ("@n", "| format('bits')", "+9007199254740993.00"),
+        ("@n", "| format('signed')", "+9007199254740993.000"),
+        ("-@n", "| format('score')", "-9007199254740993.0"),
+        ("@n", "| format('tally')", "+9007199254740993"),
+        (
+            "9223372036854775807",
+            "| decimals(0)",
+            "9223372036854775807",
+        ),
+        (
+            "-9223372036854775808",
+            "| decimals(0)",
+            "-9223372036854775808",
+        ),
+        ("1e100", "| format('sci')", "1.0e100"),
     ] {
-        let src = format!("text [0,0] {{{expr}}} {format};");
+        let src = format!("draw text([0,0],{{{expr}}}) {format};");
         let fig = compile_with(&src, &vars).unwrap();
         let [Item::Text { text, .. }] = fig.items.as_slice() else {
             panic!("{src}")
         };
         assert_eq!(text, want, "{src}");
     }
-    let fig = compile_with("math [0,0] @n decimals=0;", &vars).unwrap();
+    let fig = compile_with("draw math([0,0],@n) | decimals(0);", &vars).unwrap();
     assert!(matches!(&fig.items[0],Item::Math{latex,..} if latex=="9007199254740993"));
 }
 
@@ -245,9 +258,9 @@ fn label_type_errors_name_the_expression_value() {
         ("1/0", "finite"),
         ("sqrt(-1)", "finite"),
     ] {
-        let source = format!("text [0,0] {src};");
+        let source = format!("draw text([0,0],{src});");
         let error = &compile(&source).unwrap_err()[0];
-        assert_eq!((error.line, error.col), (1, 12), "{src}: {error}");
+        assert_eq!((error.line, error.col), (1, 6), "{src}: {error}");
         assert!(error.msg.contains(message), "{src}: {error}");
     }
 }

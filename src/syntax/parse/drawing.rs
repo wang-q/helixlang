@@ -3,9 +3,7 @@
 
 use super::{
     InputRow,
-    diagnostic::{
-        MAX_COPIES, MAX_ITEMS, MAX_NESTING_DEPTH, SourceIndex, unknown_statement,
-    },
+    diagnostic::{MAX_COPIES, MAX_ITEMS, MAX_NESTING_DEPTH, SourceIndex},
     eval::{self, Bindings, Fault},
     tokens::{self, Token},
 };
@@ -34,16 +32,6 @@ struct Block<'s> {
     ranges: Vec<Range<usize>>,
     code: Option<Box<Calculation<'s>>>,
     depth: usize,
-}
-
-impl Block<'_> {
-    fn contains_drawing(&self) -> bool {
-        self.parts.iter().any(|part| match part {
-            Part::Expressions(_) => false,
-            Part::Each { body, .. } => body.contains_drawing(),
-            Part::Drawing(_) | Part::Group { .. } => true,
-        })
-    }
 }
 
 struct Calculation<'s> {
@@ -78,8 +66,9 @@ pub(super) struct Fragment {
     pub original: usize,
     pub scope: Rc<Scope>,
     pub copy: Option<NonZeroUsize>,
-    pub empty_body: bool,
+    pub tokens: Range<usize>,
     pub depth: usize,
+    pub incomplete: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -204,29 +193,6 @@ impl<'s> Drawing<'s> {
             .map_or(self.source.len(), |f| f.original + (byte - f.start))
     }
 
-    /// Skip to a semicolon in the same statement, edge arm or row piece.
-    /// A missing delimiter leaves the next semicolon's scope ambiguous.
-    pub fn recovery_prefix(&self, byte: usize) -> &str {
-        if byte == self.text.len() {
-            return "";
-        }
-        let start = self.original(byte);
-        let mut i = self.tokens.partition_point(|t| t.start < start);
-        while let Some(t) = self.tokens.get(i) {
-            if t.word == ";" {
-                return &self.source[start..t.start];
-            }
-            if t.drawing_body
-                || (t.after == i + 1
-                    && matches!(t.word, "{" | "(" | "[" | "}" | ")" | "]"))
-            {
-                break;
-            }
-            i = t.after;
-        }
-        ""
-    }
-
     fn emit(
         &mut self,
         range: Range<usize>,
@@ -237,15 +203,18 @@ impl<'s> Drawing<'s> {
         if !self.text.is_empty() {
             self.text.push('\n');
         }
+        let original = self.tokens[range.start].start;
+        let end = self.tokens[range.end - 1].end();
         self.fragments.push(Fragment {
             start: self.text.len(),
-            original: range.start,
+            original,
             scope: scope.clone(),
             copy,
-            empty_body: false,
+            tokens: range,
+            incomplete: false,
             depth,
         });
-        self.text.push_str(&self.source[range]);
+        self.text.push_str(&self.source[original..end]);
     }
 
     fn split(&mut self, range: Range<usize>, depth: usize) -> Result<Block<'s>, Fault> {
@@ -319,16 +288,9 @@ impl<'s> Drawing<'s> {
                     break;
                 }
                 if t.word == "{"
-                    && matches!(
-                        head,
-                        "pic" | "group" | "edges" | "paths" | "row" | "draw"
-                    )
-                    && !tokens::expects_operand(
-                        &self.expressions,
-                        &self.tokens[..range.end],
-                        i,
-                        end,
-                    )
+                    && (head == "pic"
+                        || (head == "draw"
+                            && !tokens::expects_operand(&self.tokens[i..end])))
                 {
                     self.tokens[end].drawing_body = true;
                     block = true;
@@ -344,18 +306,13 @@ impl<'s> Drawing<'s> {
                         "Unexpected end of input; check for an unclosed block.",
                     ));
                 }
-                if matches!(head, "row" | "edges") {
-                    self.check_tokens(i..open.after, false)?;
-                    parts.push(Part::Drawing(i..open.after));
-                } else {
-                    check_depth(open.start, depth)?;
-                    self.check_tokens(i..end, false)?;
-                    let body = self.split(end + 1..open.after - 1, depth + 1)?;
-                    parts.push(Part::Group {
-                        header: i..end + 1,
-                        body,
-                    });
-                }
+                check_depth(open.start, depth)?;
+                self.check_tokens(i..end, false)?;
+                let body = self.split(end + 1..open.after - 1, depth + 1)?;
+                parts.push(Part::Group {
+                    header: i..end + 1,
+                    body,
+                });
                 i = open.after;
                 continue;
             }
@@ -409,42 +366,14 @@ impl<'s> Drawing<'s> {
         if !tokens::name(head) {
             return false;
         }
-        let call = next.filter(|t| t.word == "(");
-        if STATEMENTS.contains(&head)
-            && eval::arity(head).is_some()
-            && let Some(open) = call
-        {
-            // Only a constructor has a comma outside the position. Leave
-            // empty calls to HelixExpr for the arity diagnostic.
-            if open.after == i + 3
-                || self.tokens[i + 2..open.after]
-                    .iter()
-                    .any(|t| t.parent == Some(i + 1) && t.word == ",")
-            {
-                return true;
-            }
-            // A grouped position may continue into a pipeline. If it is
-            // broken, let the position parser report the offending step.
-            let Ok((_, end)) =
-                self.expressions
-                    .prefix_with(open.start, eval::arity, |_| false)
-            else {
-                return false;
-            };
-            let after = self.tokens.partition_point(|t| t.start < end);
-            return self
-                .tokens
-                .get(after)
-                .is_none_or(|t| matches!(t.word, ";" | "}" | "as"));
+        // Call syntax always belongs to HelixExpr. This includes trim(...)
+        // and constructors that used to be statement names.
+        if next.is_some_and(|t| t.word == "(") {
+            return !STATEMENTS.contains(&head) || expr::builtin_arity(head).is_some();
         }
-        if expr::builtin_arity(head).is_some() {
-            return call.is_some() || !STATEMENTS.contains(&head);
-        }
-        if STATEMENTS.contains(&head) || matches!(head, "each" | "let") {
-            return false;
-        }
-        // An unknown call belongs to HelixExpr even if an operator follows it.
-        eval::arity(head).is_some() || call.is_some()
+        !STATEMENTS.contains(&head)
+            && head != "let"
+            && expr::builtin_arity(head).is_some()
     }
 
     /// Stop before a drawing statement or the end of the enclosing block.
@@ -556,8 +485,8 @@ impl<'s> Drawing<'s> {
         if self.text.is_empty() {
             return Ok(());
         }
-        let mut state = chumsky::extra::SimpleState(SourceIndex::new(&self.text));
-        let (_, faults) = super::grammar::parse(self, &mut state);
+        let mut index = SourceIndex::new(&self.text);
+        let (_, faults) = super::grammar::parse(self, &mut index);
         faults.into_iter().next().map_or(Ok(()), Err)
     }
 
@@ -627,11 +556,9 @@ impl<'s> Drawing<'s> {
                 }
                 Part::Drawing(range) => {
                     if !run {
-                        self.skipped(range.clone())?;
+                        self.check_tokens(range.clone(), true)?;
                     }
-                    let start = self.tokens[range.start].start;
-                    let end = self.tokens[range.end - 1].end();
-                    self.emit(start..end, &scope, copy, block.depth);
+                    self.emit(range.clone(), &scope, copy, block.depth);
                 }
                 Part::Group { header, body } => {
                     let open = self.tokens[header.end - 1];
@@ -639,20 +566,11 @@ impl<'s> Drawing<'s> {
                         self.check_tokens(header.clone(), true)?;
                     }
                     let start = self.fragments.len();
-                    self.emit(
-                        self.tokens[header.start].start..open.end(),
-                        &scope,
-                        copy,
-                        block.depth,
-                    );
+                    self.emit(header.clone(), &scope, copy, block.depth);
                     let result = self.block(body, scope.clone(), copy);
-                    // A failed expansion leaves a partial body. Binding also
-                    // checks loops separately, without emitting their drawings.
-                    self.fragments[start].empty_body = result.is_ok()
-                        && self.fragments.len() == start + 1
-                        && (self.stage != Stage::Bind || !body.contains_drawing());
-                    let close = self.tokens[open.after - 1];
-                    self.emit(close.start..close.end(), &scope, copy, block.depth);
+                    // A partial expansion cannot establish that a paths block is empty.
+                    self.fragments[start].incomplete = result.is_err();
+                    self.emit(open.after - 1..open.after, &scope, copy, block.depth);
                     result?;
                 }
                 Part::Each {
@@ -701,27 +619,6 @@ impl<'s> Drawing<'s> {
                     }
                 }
             }
-        }
-        Ok(())
-    }
-
-    fn skipped(&self, range: Range<usize>) -> Result<(), Fault> {
-        self.check_tokens(range.clone(), true)?;
-        let first = self.tokens[range.start];
-        let last = self.tokens[range.end - 1];
-        if let Some(msg) = unknown_statement(&self.source[first.start..]) {
-            return Err(Fault::new(first.start, msg));
-        }
-        if !tokens::name(first.word) {
-            return Err(Fault::new(
-                first.start,
-                format!("Unexpected `{}` at statement start", first.word),
-            ));
-        }
-        if last.word != ";"
-            && !(last.word == "}" && matches!(first.word, "row" | "edges"))
-        {
-            return Err(Fault::new(last.end(), "Expected `;` after statement"));
         }
         Ok(())
     }

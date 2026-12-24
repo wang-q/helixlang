@@ -80,7 +80,7 @@ fn a_group_name_is_the_box_around_its_items() {
 #[test]
 fn a_group_body_also_ends_its_statements_with_semicolons() {
     let missing = err("draw group() | name('g') {\n  draw line([0, 0],[1, 1])\n}");
-    assert!(missing.contains("Invalid syntax here"), "{missing}");
+    assert!(missing.contains("Expected `;`"), "{missing}");
 }
 
 /// 组自己不画：图元只有里面那两条，盒子不进 `items`，也不改图的边界。

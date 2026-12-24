@@ -10,9 +10,9 @@
 把两项组成一个值。
 
 ```hxs
-rect [40,48] size=[64,32] name=load text="读入" fill=track stroke=border;
-point [184,48] name=elbow1;
-line "load" "elbow1" [184,8] stroke=accent arrow=end;
+draw rect([40,48]) | size([64,32]) | name("load") | text("读入") | fill("track") | stroke("border");
+draw point([184,48],"elbow1");
+draw line("load","elbow1",[184,8]) | stroke("accent") | arrow("end");
 draw "load"
     | anchor("east")
     | lerp("elbow1",0.5)

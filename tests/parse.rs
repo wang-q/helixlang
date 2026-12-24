@@ -110,7 +110,7 @@ fn parses_typed_host_inputs() {
         helixlang::Var::Words(vec!["first".to_owned(), "second".to_owned()]),
     );
     assert_parses_and_compiles(
-        "each zip_strict(@at,@name) as [@p,@n] { point @p name=@n dot; }",
+        "each zip_strict(@at,@name) as [@p,@n] { draw point(@p,@n) | dot(); }",
         &point_runs,
     );
 
@@ -131,12 +131,12 @@ fn parses_typed_host_inputs() {
         ]),
     );
     assert_parses_and_compiles(
-        "sort_by(@rows, r => @r:x) as @ordered;\n\
-         map(@ordered, r => [@r:x,@r:y]) as @curve;\n\
-         len(@ordered) as @count;\n\
-         item(@ordered, 0) as @first;\n\
-         line @curve stroke=accent;\n\
-         text [0, @count] @first:label size=12;",
+        "sort_by(@rows, r => @r:x) as @ordered;
+ map(@ordered, r => [@r:x,@r:y]) as @curve;
+ len(@ordered) as @count;
+ item(@ordered, 0) as @first;
+ draw line(@curve) | stroke('accent');
+ draw text([0, @count],@first:label) | size(12);",
         &rows,
     );
 
@@ -145,14 +145,14 @@ fn parses_typed_host_inputs() {
         "curve".to_owned(),
         helixlang::Var::Polyline(vec![(0.0, 0.0), (20.0, 30.0), (40.0, 0.0)]),
     );
-    assert_parses_and_compiles("line @curve stroke=accent;", &polyline);
+    assert_parses_and_compiles("draw line(@curve) | stroke('accent');", &polyline);
 
     let mut labels = Vars::new();
     labels.insert(
         "caption".to_owned(),
         helixlang::Var::Text("数据标签".to_owned()),
     );
-    assert_parses_and_compiles("text [0, 0] @caption size=12;", &labels);
+    assert_parses_and_compiles("draw text([0, 0],@caption) | size(12);", &labels);
 }
 
 #[test]
@@ -169,7 +169,7 @@ fn parses_grammar_manual_examples() {
     let chart = Vars::from([("chart".into(), table.rows)]);
     let empty = Vars::new();
     for source in &examples {
-        let vars = if source.trim_start().starts_with("chart ") {
+        let vars = if source.trim_start().starts_with("draw chart(") {
             &chart
         } else {
             &empty
@@ -291,28 +291,28 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
 
 #[test]
 fn parses_documented_geometry_alternatives() {
-    for step in ["", "sine ", "cosine ", "hv ", "vh "] {
-        let source = format!("line [0, 0] {step}[10, 10];");
+    for step in ["", "sine", "cosine", "hv", "vh"] {
+        let source = format!("draw line([0, 0],{step}([10, 10]));");
         assert_parses_and_compiles(&source, &Vars::new());
     }
 
-    for first in ["", "sine ", "cosine ", "hv ", "vh "] {
-        for second in ["", "sine ", "cosine ", "hv ", "vh "] {
+    for first in ["", "sine", "cosine", "hv", "vh"] {
+        for second in ["", "sine", "cosine", "hv", "vh"] {
             let source = format!(
-                "line [0, 0] {first}[20, 10] {second}[40, 0] corner=[0,0] close stroke=accent;"
+                "draw line([0, 0],{first}([20, 10]),{second}([40, 0])) | corner([0,0]) | close() | stroke('accent');"
             );
             assert_parses_and_compiles(&source, &Vars::new());
         }
     }
     assert_parses_and_compiles(
-        "line [0, 0] sine width=2 [20, 10] cosine stroke=warm [40, 0];",
+        "draw line([0, 0],sine([20, 10]),cosine([40, 0])) | width(2) | stroke('warm');",
         &Vars::new(),
     );
     for source in [
-        "line sine [0, 0] [10, 10];",
-        "line [0, 0] sine cosine [10, 10];",
-        "line [0, 0] hv;",
-        "line [0, 0];",
+        "draw line(sine([0, 0]),[10, 10]);",
+        "draw line([0,0],sine(cosine([10,10])));",
+        "draw line([0,0],hv());",
+        "draw line([0, 0]);",
     ] {
         assert!(
             helixlang::parse::parse_subset(source).is_err(),
@@ -320,21 +320,21 @@ fn parses_documented_geometry_alternatives() {
         );
     }
 
-    let shapes = "rect [0, 0] size=[20, 10] anchor=center name=box;\n\
-                  rect fit 'box' pad=2 name=wrapped;\n\
-                  ellipse [40, 0] size=[20, 10] anchor=west name=oval;\n\
-                  ellipse fit 'box' 'oval' pad=1 name=ellipses;\n\
-                  circle [80, 0] r=10 name=round;\n\
-                  circle [100, 0] through=round name=through;\n\
-                  circle fit 'box' 'round' pad=1 name=circles;";
+    let shapes = "draw rect([0, 0]) | size([20, 10]) | anchor('center') | name('box');
+ draw rect('box') | fit() | pad(2) | name('wrapped');
+ draw ellipse([40, 0]) | size([20, 10]) | anchor('west') | name('oval');
+ draw ellipse(['box','oval']) | fit() | pad(1) | name('ellipses');
+ draw circle([80, 0],10) | name('round');
+ draw circle([100, 0]) | through('round') | name('through');
+ draw circle(['box','round']) | fit() | pad(1) | name('circles');";
     assert_parses_and_compiles(shapes, &Vars::new());
 
     for source in [
-        "grid [0, 0] [100, 80] step=20;",
-        "grid [0, 0] [100, 80] step=[20,40] phase=corner;",
-        "grid [0, 0] [100, 80] step=[20,40] phase=origin;",
-        "grid [0, 0] [100, 80] step=[20,0];",
-        "grid [0, 0] [100, 80] step=[0,20];",
+        "draw grid([0, 0],[100, 80],20);",
+        "draw grid([0, 0],[100, 80],[20,40]) | phase('corner');",
+        "draw grid([0, 0],[100, 80],[20,40]) | phase('origin');",
+        "draw grid([0, 0],[100, 80],[20,0]);",
+        "draw grid([0, 0],[100, 80],[0,20]);",
     ] {
         assert_parses_and_compiles(source, &Vars::new());
     }
@@ -351,45 +351,63 @@ fn parse_matches_key_precedence_and_annotation_options() {
         "inloose",
         "mindist",
     ] {
-        assert_duplicate_keys_keep_first(
-            &format!("bend [0,0] [100,0] {key}=1;"),
-            &format!("{key}=9"),
+        assert_last_option(
+            "draw bend([0,0],[100,0])",
+            &format!("| {key}(1)"),
+            &format!("| {key}(9)"),
         );
     }
 
-    for (source, extra) in [
-        ("parabola [0,0] [100,40] height=10", "height=30"),
-        ("brace [0,0] [100,0] amp=10 aspect=0.3", "amp=20 aspect=0.7"),
+    for (base, initial, last) in [
         (
-            "arc center=[0,0] r=30 from=0 to=90",
-            "center=[10,10] r=40 from=20 to=160",
+            "draw parabola([0,0],[100,40])",
+            "| height(10)",
+            "| height(30)",
         ),
         (
-            "wedge center=[0,0] inner=10 outer=30 from=0 to=90",
-            "inner=15 outer=40 from=20 to=160",
-        ),
-        ("grid [0,0] [100,100] step=20", "step=40"),
-        ("circle [0,0] r=20", "r=30"),
-        ("point [0,0] name=a dot", "name=b"),
-        (
-            "bbox [0,0] [100,100]; trim left=10 right=90",
-            "left=20 right=80",
+            "draw brace([0,0],[100,0])",
+            "| amp(10) | aspect(0.3)",
+            "| amp(20) | aspect(0.7)",
         ),
         (
-            "point [20,0] name=a; point [40,0] name=b; circle [0,0] through=a",
-            "through=b",
+            "draw arc()",
+            "| center([0,0]) | r(30) | from(0) | to(90)",
+            "| center([10,10]) | r(40) | from(20) | to(160)",
         ),
         (
-            "circle [0,0] r=30 name=a; circle [30,0] r=30 name=b; meet 'a' 'b' take=above name=p",
-            "take=below name=q",
+            "draw wedge([0,0])",
+            "| inner(10) | outer(30) | from(0) | to(90)",
+            "| inner(15) | outer(40) | from(20) | to(160)",
         ),
-        ("parabola [0,0] [100,40] apex=[50,60]", "apex=[40,80]"),
+        ("draw grid([0,0],[100,100])", "| step(20)", "| step(40)"),
+        ("draw circle([0,0])", "| r(20)", "| r(30)"),
+        ("draw point([0,0]) | dot()", "| name('a')", "| name('b')"),
+        (
+            "bbox [[0,0],[100,100]]; trim options()",
+            "| left(10) | right(90)",
+            "| left(20) | right(80)",
+        ),
+        (
+            "draw point([20,0],'a'); draw point([40,0],'b'); draw circle([0,0])",
+            "| through('a')",
+            "| through('b')",
+        ),
+        (
+            "draw circle([0,0],30) | name('a'); draw circle([30,0],30) | name('b'); draw meet('a','b')",
+            "| take_side('above') | name('p')",
+            "| take_side('below') | name('q')",
+        ),
+        (
+            "draw parabola([0,0],[100,40])",
+            "| apex([50,60])",
+            "| apex([40,80])",
+        ),
     ] {
-        assert_duplicate_keys_keep_first(source, extra);
+        assert_last_option(base, initial, last);
     }
 
-    let edge = "edges [0,0] { [100,0] angle=20; }";
-    let repeated_edge = "edges [0,0] { [100,0] angle=20 angle=40; }";
+    let edge = "draw edges([0,0],[arm([100,0]) | angle(40)]);";
+    let repeated_edge = "draw edges([0,0],[arm([100,0]) | angle(20) | angle(40)]);";
     assert_parses_and_compiles(edge, &Vars::new());
     assert_parses_and_compiles(repeated_edge, &Vars::new());
     assert_eq!(
@@ -398,17 +416,22 @@ fn parse_matches_key_precedence_and_annotation_options() {
     );
 
     for source in [
-        r#"text [0,0] 1 format=signed pad=3; text [0,20] {-1} format=signed pad=3; text [0,40] 1 decimals=0 decimals=2; text [0,60] 1 fixed=1 fixed=2; text [0,80] 1 decimals=0 pad=2 pad=3 prefix="A" prefix="B"; text [0,100] 1 format=plain format=signed;"#,
-        "style base = fill=paper stroke=warm width=2; rect [0,0] [30,20] style=base stroke=accent;",
-        "rect [0,0] [30,20] fill=paper pattern=dots;",
-        "rect [0,0] [30,20] pattern=dots fill=paper;",
+        r#"draw text([0,0],1) | format('signed') | pad(3); draw text([0,20],{-1}) | format('signed') | pad(3); draw text([0,40],1) | decimals(0) | decimals(2); draw text([0,60],1) | fixed(1) | fixed(2); draw text([0,80],1) | decimals(0) | pad(2) | pad(3) | prefix("A") | prefix("B"); draw text([0,100],1) | format('plain') | format('signed');"#,
+        "style base = options() | fill('paper') | stroke('warm') | width(2); draw rect([0,0],[30,20]) | style('base') | stroke('accent');",
+        "draw rect([0,0],[30,20]) | fill('paper') | pattern('dots');",
+        "draw rect([0,0],[30,20]) | pattern('dots') | fill('paper');",
     ] {
         assert_parses_and_compiles(source, &Vars::new());
     }
-    assert_duplicate_keys_keep_first("rect [0,0] [30,20] fill=paper", "fill=accent");
+    assert_last_option(
+        "draw rect([0,0],[30,20])",
+        "| fill('paper')",
+        "| fill('accent')",
+    );
 
-    let style_route = "style base = fill=paper stroke=warm width=2; rect [0,0] [30,20] style=base stroke=accent;";
-    let explicit_route = "rect [0,0] [30,20] fill=paper stroke=accent width=2;";
+    let style_route = "style base = options() | fill('paper') | stroke('warm') | width(2); draw rect([0,0],[30,20]) | style('base') | stroke('accent');";
+    let explicit_route =
+        "draw rect([0,0],[30,20]) | fill('paper') | stroke('accent') | width(2);";
     assert_parses_and_compiles(style_route, &Vars::new());
     assert_parses_and_compiles(explicit_route, &Vars::new());
     assert_eq!(
@@ -417,8 +440,8 @@ fn parse_matches_key_precedence_and_annotation_options() {
     );
 
     let label_options = [
-        "circle [0,0] r=30 label={position='east' text=\"A\" name=a color=warm anchor=north};",
-        "circle [0,0] r=30 label={position='east' text=\"A\" anchor=north name=a color=warm};",
+        "draw circle([0,0],30) | label(options() | position('east') | text(\"A\") | name('a') | color('warm') | anchor('north'));",
+        "draw circle([0,0],30) | label(options() | position('east') | text(\"A\") | anchor('north') | name('a') | color('warm'));",
     ];
     for source in label_options {
         assert_parses_and_compiles(source, &Vars::new());
@@ -427,39 +450,37 @@ fn parse_matches_key_precedence_and_annotation_options() {
         svg::to_svg(&compile(label_options[0]).unwrap()),
         svg::to_svg(&compile(label_options[1]).unwrap())
     );
-    let annotations = "circle [0,0] r=30 label=['west',\"W\"] label=['east',\"E\"] pin=['north',\"N\"] pin=['south',\"S\"];";
+    let annotations = "draw circle([0,0],30) | label(['west',\"W\"]) | label(['east',\"E\"]) | pin(['north',\"N\"]) | pin(['south',\"S\"]);";
     assert_parses_and_compiles(annotations, &Vars::new());
-    let one_annotation = "circle [0,0] r=30 label=['west',\"W\"];";
+    let one_annotation = "draw circle([0,0],30) | label(['west',\"W\"]);";
     assert_ne!(
         svg::to_svg(&compile(one_annotation).unwrap()),
         svg::to_svg(&compile(annotations).unwrap())
     );
 
-    let pin_first = "circle [0,0] r=30 pin={position='east' text=\"X\" pinedge={shorten=4 arrow=\"<-\"} pindistance=30};";
-    let pin_nested_duplicate = "circle [0,0] r=30 pin={position='east' text=\"X\" pinedge={shorten=4 shorten=20 arrow=\"<-\"} pindistance=30};";
-    let pin_outer_duplicate = "circle [0,0] r=30 pin={position='east' text=\"X\" pinedge={shorten=4} pinedge={shorten=20} pindistance=30};";
-    let pin_distance_duplicate = "circle [0,0] r=30 pin={position='east' text=\"X\" pinedge={shorten=4 arrow=\"<-\"} pindistance=30 pindistance=50};";
-    let pin_anchor_duplicate =
-        "circle [0,0] r=30 pin={position='east' text=\"X\" anchor=north anchor=south};";
-    let pin_anchor_first =
-        "circle [0,0] r=30 pin={position='east' text=\"X\" anchor=north};";
+    let pin_single = "draw circle([0,0],30) | pin(options() | position('east') | text(\"X\") | pinedge(options() | shorten(4) | arrow(\"<-\")) | pindistance(30));";
+    let pin_nested_duplicate = "draw circle([0,0],30) | pin(options() | position('east') | text(\"X\") | pinedge(options() | shorten(20) | shorten(4) | arrow(\"<-\")) | pindistance(30));";
+    let pin_outer_duplicate = "draw circle([0,0],30) | pin(options() | position('east') | text(\"X\") | pinedge(options() | shorten(20)) | pinedge(options() | shorten(4)) | pindistance(30));";
+    let pin_distance_duplicate = "draw circle([0,0],30) | pin(options() | position('east') | text(\"X\") | pinedge(options() | shorten(4) | arrow(\"<-\")) | pindistance(50) | pindistance(30));";
+    let pin_anchor_duplicate = "draw circle([0,0],30) | pin(options() | position('east') | text(\"X\") | anchor('south') | anchor('north'));";
+    let pin_anchor_single = "draw circle([0,0],30) | pin(options() | position('east') | text(\"X\") | anchor('north'));";
     for source in [
-        pin_first,
+        pin_single,
         pin_nested_duplicate,
         pin_outer_duplicate,
         pin_distance_duplicate,
         pin_anchor_duplicate,
-        pin_anchor_first,
+        pin_anchor_single,
     ] {
         assert_parses_and_compiles(source, &Vars::new());
     }
     for (base, repeated) in [
-        (pin_first, pin_nested_duplicate),
+        (pin_single, pin_nested_duplicate),
         (
-            "circle [0,0] r=30 pin={position='east' text=\"X\" pinedge={shorten=4} pindistance=30};",
+            "draw circle([0,0],30) | pin(options() | position('east') | text(\"X\") | pinedge(options() | shorten(4)) | pindistance(30));",
             pin_outer_duplicate,
         ),
-        (pin_first, pin_distance_duplicate),
+        (pin_single, pin_distance_duplicate),
     ] {
         let expected = svg::to_svg(&compile(base).unwrap());
         assert_eq!(
@@ -470,25 +491,27 @@ fn parse_matches_key_precedence_and_annotation_options() {
     }
     assert_eq!(
         svg::to_svg(&compile(pin_anchor_duplicate).unwrap()),
-        svg::to_svg(&compile(pin_anchor_first).unwrap())
+        svg::to_svg(&compile(pin_anchor_single).unwrap())
     );
 
-    assert!(helixlang::parse::parse_subset("circle [0,0] r=bad r=20;").is_err());
     assert!(
-        compile("circle [0,0] r=bad r=20;").is_err(),
+        helixlang::parse::parse_subset("draw circle([0,0],'bad') | r(20);").is_err()
+    );
+    assert!(
+        compile("draw circle([0,0],'bad') | r(20);").is_err(),
         "a later valid key must not hide an invalid first value"
     );
 
     for source in [
-        "bend [0,0] [100,0] angle=bad angle=20;",
-        "parabola [0,0] [100,40] bendpos=bad bendpos=0.5;",
-        "brace [0,0] [100,0] amp=bad amp=20;",
-        "arc r=bad r=20 from=0 to=90;",
-        "wedge center=[0,0] inner=bad inner=10 outer=30 from=0 to=90;",
-        "grid [0,0] [100,100] step=bad step=20;",
-        "circle [0,0] through=5 through=p;",
-        "trim left=bad left=0;",
-        "meet 'a' 'b' take=north take=above name=p;",
+        "draw bend([0,0],[100,0]) | angle('bad') | angle(20);",
+        "draw parabola([0,0],[100,40]) | bendpos('bad') | bendpos(0.5);",
+        "draw brace([0,0],[100,0]) | amp('bad') | amp(20);",
+        "draw arc() | r('bad') | r(20) | from(0) | to(90);",
+        "draw wedge([0,0]) | inner('bad') | inner(10) | outer(30) | from(0) | to(90);",
+        "draw grid([0,0],[100,100],'bad') | step(20);",
+        "draw circle([0,0]) | through(5) | through('p');",
+        "trim options() | left('bad') | left(0);",
+        "draw meet('a','b') | take_side('north') | take_side('above') | name('p');",
     ] {
         assert!(
             helixlang::parse::parse_subset(source).is_err(),
@@ -497,9 +520,9 @@ fn parse_matches_key_precedence_and_annotation_options() {
     }
 
     for source in [
-        "circle [0,0] r=30 pin={position='east' text=\"X\" pinedge={shorten=bad shorten=4}};",
-        "circle [0,0] r=30 pin={position='east' text=\"X\" pinedge=bad pinedge={shorten=4}};",
-        "circle [0,0] r=30 label={position='east' text=\"X\" anchor=bad anchor=north};",
+        "draw circle([0,0],30) | pin(options() | position('east') | text(\"X\") | pinedge(options() | shorten('bad') | shorten(4)));",
+        "draw circle([0,0],30) | pin(options() | position('east') | text(\"X\") | pinedge('bad') | pinedge(options() | shorten(4)));",
+        "draw circle([0,0],30) | label(options() | position('east') | text(\"X\") | anchor('bad') | anchor('north'));",
     ] {
         assert!(
             compile(source).is_err(),
@@ -520,8 +543,8 @@ fn diagnostics_map_back_through_caller_variables() {
         helixlang::Var::Text("a much longer caption".to_owned()),
     );
 
-    let source = "each @at as @p { point @p name=; }";
-    let expected_col = source.find(';').unwrap() as u32 + 1;
+    let source = "each @at as @p { draw point(@p) | name(); }";
+    let expected_col = source.rfind("| ").unwrap() as u32 + 3;
     let errors = compile_with(source, &vars).unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
     assert!(
@@ -531,8 +554,9 @@ fn diagnostics_map_back_through_caller_variables() {
         "{errors:?}"
     );
 
-    let source = "text [0,0] \"中文\";\neach @at as @p { point @p name=; }";
-    let expected_col = source.lines().nth(1).unwrap().find(';').unwrap() as u32 + 1;
+    let source =
+        "draw text([0,0],\"中文\");\neach @at as @p { draw point(@p) | name(); }";
+    let expected_col = source.lines().nth(1).unwrap().rfind("| ").unwrap() as u32 + 3;
     let errors = compile_with(source, &vars).unwrap_err();
     assert!(
         errors
@@ -541,8 +565,8 @@ fn diagnostics_map_back_through_caller_variables() {
         "{errors:?}"
     );
 
-    let source = "text [0,0] @caption size=;";
-    let expected_col = source.find(';').unwrap() as u32 + 1;
+    let source = "draw text([0,0],@caption) | size();";
+    let expected_col = source.rfind("| ").unwrap() as u32 + 3;
     let errors = compile_with(source, &vars).unwrap_err();
     assert_eq!(
         (errors[0].line, errors[0].col),
@@ -550,8 +574,11 @@ fn diagnostics_map_back_through_caller_variables() {
         "{errors:?}"
     );
 
-    for source in ["point [1 + 2, 0] name=;", "point [123456 + 2, 0] name=;"] {
-        let expected_col = source.find(';').unwrap() as u32 + 1;
+    for source in [
+        "draw point([1 + 2, 0]) | name();",
+        "draw point([123456 + 2, 0]) | name();",
+    ] {
+        let expected_col = source.rfind("| ").unwrap() as u32 + 3;
         let errors = compile(source).unwrap_err();
         assert_eq!(
             (errors[0].line, errors[0].col),
@@ -561,10 +588,10 @@ fn diagnostics_map_back_through_caller_variables() {
     }
 
     for source in [
-        "rect [0,0] [10,10] fill=if(1, 'accent', 'gap') opacity=;",
-        "rect [0,0] [10,10] fill=mix('bg', 'accent', 0.5) opacity=;",
+        "draw rect([0,0],[10,10]) | fill(if(1, 'accent', 'gap')) | opacity();",
+        "draw rect([0,0],[10,10]) | fill(mix('bg', 'accent', 0.5)) | opacity();",
     ] {
-        let expected_col = source.find(';').unwrap() as u32 + 1;
+        let expected_col = source.rfind("| ").unwrap() as u32 + 3;
         let errors = compile(source).unwrap_err();
         assert_eq!(
             (errors[0].line, errors[0].col),
@@ -583,8 +610,8 @@ fn diagnostics_map_back_through_caller_variables() {
             )]),
         ]),
     )]);
-    let source = "each @rows as @row { text [0,0] @row:label size=; }";
-    let expected_col = source.find(';').unwrap() as u32 + 1;
+    let source = "each @rows as @row { draw text([0,0],@row:label) | size(); }";
+    let expected_col = source.rfind("| ").unwrap() as u32 + 3;
     let errors = compile_with(source, &rows).unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
     assert!(
@@ -604,8 +631,8 @@ fn diagnostics_map_back_through_caller_variables() {
             ),
         ])]),
     )]);
-    let source = "text [0,0] row_by_key(@captions,'target'):label size=;";
-    let expected_col = source.find(';').unwrap() as u32 + 1;
+    let source = "draw text([0,0],row_by_key(@captions,'target'):label) | size();";
+    let expected_col = source.rfind("| ").unwrap() as u32 + 3;
     let errors = compile_with(source, &indexed_rows).unwrap_err();
     assert_eq!(
         (errors[0].line, errors[0].col),
@@ -622,10 +649,10 @@ fn column_mapping_survives_neighboring_statements() {
     )]);
 
     for source in [
-        "each zip_strict(@at,['a','b']) as [@p,@n] { point @p name=@n; } point [0,0] name=;",
-        "point [0,0] name=; each zip_strict(@at,['a','b']) as [@p,@n] { point @p name=@n; }",
+        "each zip_strict(@at,['a','b']) as [@p,@n] { draw point(@p,@n); } draw point([0,0]) | name();",
+        "draw point([0,0]) | name(); each zip_strict(@at,['a','b']) as [@p,@n] { draw point(@p,@n); }",
     ] {
-        let expected_col = source.find("name=;").unwrap() as u32 + 6;
+        let expected_col = source.find("name()").unwrap() as u32 + 1;
         let errors = compile_with(source, &vars).unwrap_err();
         assert_eq!(
             (errors[0].line, errors[0].col),
@@ -637,7 +664,7 @@ fn column_mapping_survives_neighboring_statements() {
 
 #[test]
 fn multibyte_syntax_errors_use_character_columns() {
-    let source = "text [0,0] \"中文\";\n: rect [0,0] [10,10];";
+    let source = "draw text([0,0],\"中文\");\n: draw rect([0,0],[10,10]);";
     let parsed = helixlang::parse::parse_subset(source).unwrap_err();
     assert_eq!((parsed[0].line, parsed[0].col), (2, 1));
 }
@@ -645,28 +672,22 @@ fn multibyte_syntax_errors_use_character_columns() {
 #[test]
 fn recovers_after_malformed_blocks() {
     for source in [
-        "group { rect [0,0] [1,1]; point [1,1]; } } rect [2,2] [3,3];",
-        "paths { line [0,0] [1,1]; } } rect [2,2] [3,3];",
-        "edges [0,0] { [1,1]; } } rect [2,2] [3,3];",
+        "draw group() { draw rect([0,0],[1,1]); draw point([1,1]); } } draw rect([2,2],[3,3]);",
+        "draw paths() { draw line([0,0],[1,1]); } } draw rect([2,2],[3,3]);",
+        "draw edges([0,0],[[1,1]]); } draw rect([2,2],[3,3]);",
     ] {
         let parsed = helixlang::parse::parse_subset(source).unwrap_err();
         assert!(!parsed.is_empty(), "{source}");
     }
 }
 
-fn assert_duplicate_keys_keep_first(source: &str, extra: &str) {
-    let terminated = format!("{};", source.trim_end().trim_end_matches(';'));
-    let repeated = format!("{} {extra};", source.trim_end().trim_end_matches(';'));
-    assert_parses_and_compiles(&terminated, &Vars::new());
-    assert_parses_and_compiles(&repeated, &Vars::new());
-
-    let first = compile(&terminated).expect("first-key source should compile");
-    let repeated = compile(&repeated).expect("repeated first-key source should compile");
-    assert_eq!(
-        svg::to_svg(&first),
-        svg::to_svg(&repeated),
-        "repeated key changed the output"
-    );
+fn assert_last_option(base: &str, initial: &str, last: &str) {
+    let expected = format!("{base} {last};");
+    let repeated = format!("{base} {initial} {last};");
+    let single = compile(&expected).expect(&expected);
+    let combined = compile(&repeated).expect(&repeated);
+    assert_eq!(single.names, combined.names, "{repeated}");
+    assert_eq!(svg::to_svg(&single), svg::to_svg(&combined), "{repeated}");
 }
 
 fn fenced_examples(markdown: &str, language: &str) -> Vec<String> {
@@ -695,21 +716,23 @@ fn reject_empty_statements_and_unterminated_commands() {
     for source in [
         ";",
         ";;\n",
-        "line [0, 0] [10, 10];;",
-        ";\nline [0, 0] [10, 10];\n;",
-        "group { ; rect [0, 0] [10, 10]; }",
-        "paths { rect [0, 0] [10, 10]; ; }",
-        "spacing 20;; point [0, 0] name=a;",
-        "group { circle [0,0] r=1; };;",
+        "draw line([0, 0],[10, 10]);;",
+        ";\ndraw line([0, 0],[10, 10]);\n;",
+        "draw group() { ; draw rect([0, 0],[10, 10]); }",
+        "draw paths() { draw rect([0, 0],[10, 10]); ; }",
+        "spacing 20;; draw point([0, 0],'a');",
+        "draw group() { draw circle([0,0],1); };;",
         "each [] as @i { ; }",
         "each [] as @i { layer 2 }",
-        "row [0,0] { 'a';; 'b'; }",
-        "edges [0,0] { ; [1,2]; }",
-        "edges [0,0] { [1,2];; [2,3]; }",
+        "draw row([0,0],['a',;,'b']);",
+        "draw edges([0,0],[,[1,2]]);",
+        "draw edges([0,0],[[1,2],,[2,3]]);",
+        "draw row([0,0],['x',formula('y')]);;",
+        "draw edges([0,0],[[1,1]]);;",
         "layer 1",
         "spacing 20",
-        "spacing [2,3] point [0,0] name=a;",
-        "layer 1 circle [0,0] r=1;",
+        "spacing [2,3] draw point([0,0],'a');",
+        "layer 1 draw circle([0,0],1);",
     ] {
         assert!(helixlang::parse::parse_subset(source).is_err(), "{source}");
         assert!(compile(source).is_err(), "{source}");
@@ -719,12 +742,10 @@ fn reject_empty_statements_and_unterminated_commands() {
 #[test]
 fn drawing_blocks_can_end_with_one_semicolon() {
     for source in [
-        "group { circle [0,0] r=1; }",
-        "paths { line [0,0] [1,1]; }",
-        "row [0,0] { 'x'; math 'y' }",
-        "edges [0,0] { [1,1]; }",
-        "each [2] as @r { circle [0,0] r=@r; }",
-        "pic test { circle [0,0] r=1; }",
+        "draw group() { draw circle([0,0],1); }",
+        "draw paths() { draw line([0,0],[1,1]); }",
+        "each [2] as @r { draw circle([0,0],@r); }",
+        "pic test { draw circle([0,0],1); }",
     ] {
         let plain = format!("{source} 42");
         let terminated = format!("{source} // block\n ; 42");

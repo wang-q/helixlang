@@ -53,7 +53,7 @@ fn program_results_keep_the_target_float_and_only_format_on_request() {
         else {
             panic!("expected a float for {source}")
         };
-        for prefix in ["", "circle [0,0] r=1; "] {
+        for prefix in ["", "draw circle([0,0],1); "] {
             let run = execute(&format!("{prefix}{source}")).unwrap();
             let Some(Float(actual)) = run.result else {
                 panic!("expected a float")
@@ -143,9 +143,9 @@ fn grouping_parentheses_in_a_program_follow_the_expression_parser() {
 #[test]
 fn drawings_keep_their_lexical_inputs_and_return_a_separate_value() {
     let src = "10 as @x; (n => @n + @x) as @offset;
-        circle [@x,0] r=2;
+        draw circle([@x,0],2);
         30 as @x;
-        circle [@x,0] r=2;
+        draw circle([@x,0],2);
         [@offset(1),@x] as @pair";
     let run = execute(src).unwrap();
     assert!(run.has_drawing());
@@ -162,11 +162,11 @@ fn drawings_keep_their_lexical_inputs_and_return_a_separate_value() {
     assert_eq!(mapped.origins()[1].line, 4);
     assert_eq!(mapped.figure().bindings["pair"], run.bindings()["pair"]);
     assert!(
-        execute("each [] as @i { circle [@i,0] r=1; }")
+        execute("each [] as @i { draw circle([@i,0],1); }")
             .unwrap()
             .has_drawing()
     );
-    assert!(execute("point [0,0] name=p;").unwrap().has_drawing());
+    assert!(execute("draw point([0,0],'p');").unwrap().has_drawing());
     assert_eq!(
         execute("trim(' hi ')").unwrap().result,
         Some(Text("hi".into()))
@@ -176,8 +176,8 @@ fn drawings_keep_their_lexical_inputs_and_return_a_separate_value() {
 #[test]
 fn only_the_file_can_end_in_a_result_expression() {
     for src in [
-        "circle [0,0] r=2",
-        "group { 10 as @x }",
+        "draw circle([0,0],2)",
+        "draw group() { 10 as @x }",
         "each [1] as @i { @i }",
         "each [] as @i { @i }",
         "pic p { 3 }",
@@ -186,12 +186,12 @@ fn only_the_file_can_end_in_a_result_expression() {
     ] {
         assert!(execute(src).is_err(), "{src}");
     }
-    let err = compile("circle [0,0] r=3;\n  item([],0)").unwrap_err();
+    let err = compile("draw circle([0,0],3);\n  item([],0)").unwrap_err();
     assert_eq!((err[0].line, err[0].col), (2, 3));
     assert!(err[0].msg.contains("Bounds"));
-    let err = compile("circle [0,0] r=3;\n item([],0); @missing").unwrap_err();
+    let err = compile("draw circle([0,0],3);\n item([],0); @missing").unwrap_err();
     assert!(err[0].msg.contains("UnknownName"), "{err:?}");
-    let run = execute("group { { 10 as @x; @x }; } { 1; 2 }").unwrap();
+    let run = execute("draw group() { { 10 as @x; @x }; } { 1; 2 }").unwrap();
     assert!(run.bindings().is_empty());
     assert_eq!(run.result, Some(Int(2)));
 }
@@ -199,10 +199,12 @@ fn only_the_file_can_end_in_a_result_expression() {
 #[test]
 fn library_execution_shares_the_regular_program_boundary() {
     let mut library = helixlang::Library::default();
-    library.register_pic("mark", "circle [0,0] r=1;").unwrap();
+    library
+        .register_pic("mark", "draw circle([0,0],1);")
+        .unwrap();
     let run = library
         .execute(
-            "10 as @x; usepic mark at=[@x,0]; @x * 2",
+            "10 as @x; draw usepic('mark') | at([@x,0]); @x * 2",
             &Vars::new(),
             Font::builtin(),
         )
@@ -216,7 +218,7 @@ fn registered_pictures_require_statements_like_inline_pictures() {
     let mut library = helixlang::Library::default();
     for (body, at) in [
         ("1 as @r", (1, 8)),
-        ("circle [0,0] r=2;\n  null // result", (2, 7)),
+        ("draw circle([0,0],2);\n  null // result", (2, 7)),
         ("{ 1; 2 }", (1, 9)),
         ("item([],0)", (1, 11)),
     ] {
@@ -226,10 +228,10 @@ fn registered_pictures_require_statements_like_inline_pictures() {
         assert!(execute(&format!("pic mark {{ {body}\n}}")).is_err());
     }
     library
-        .register_pic("mark", "4 as @r; circle [0,0] r=@r; null;")
+        .register_pic("mark", "4 as @r; draw circle([0,0],@r); null;")
         .unwrap();
     let run = library
-        .execute("usepic mark; null", &Vars::new(), Font::builtin())
+        .execute("draw usepic('mark'); null", &Vars::new(), Font::builtin())
         .unwrap();
     assert!(matches!(run.figure.items[0], Item::Circle {r, ..} if r == 4.));
     assert_eq!(run.result, Some(Null));
@@ -291,10 +293,10 @@ fn current_rows_use_the_public_binding_order_and_keep_field_types() {
 fn current_columns_are_visible_to_drawings_and_do_not_replace_locals() {
     let row = [Text("2\t8".into()), Int(2), Int(8)];
     let vars = Vars::from([("x".into(), Var::from(Int(50)))]);
-    let src = "circle [@x,0] r=@2;
+    let src = "draw circle([@x,0],@2);
         @x + 1 as @x;
-        circle [@x + @1,0] r=@y;
-        each [@x,@2] as @x { circle [@x,0] r=2; }
+        draw circle([@x + @1,0],@y);
+        each [@x,@2] as @x { draw circle([@x,0],2); }
         [@x,@1,@y,@0]";
     let output = execute_with_row(src, &vars, &["x", "y"], &row).unwrap();
     assert_eq!(
@@ -312,18 +314,18 @@ fn current_columns_are_visible_to_drawings_and_do_not_replace_locals() {
 fn quoted_stream_names_still_read_the_input_across_a_drawing() {
     let row = [Text("6".into()), Int(6)];
     let vars = Vars::new();
-    let src = r#"30 as @__x; circle [@__x,@"__x"] r=1; [@__x,@"__x",@1]"#;
+    let src = r#"30 as @__x; draw circle([@__x,@"__x"],1); [@__x,@"__x",@1]"#;
     let output = execute_with_row(src, &vars, &["__x"], &row).unwrap();
     assert_eq!(output.result, Some(List([Int(30), Int(6), Int(6)].into())));
     assert!(matches!(&output.figure.items[0], Item::Circle {center, ..}
         if center.x == 30. && center.y == 6.));
-    let src = r#"30 as @__x; circle [0,0] r=1; [@__x,@"__x"]"#;
+    let src = r#"30 as @__x; draw circle([0,0],1); [@__x,@"__x"]"#;
     let vars = Vars::from([("__x".into(), Var::from(Int(4)))]);
     let output = execute_with(src, &vars).unwrap();
     assert_eq!(output.result, Some(List([Int(30), Int(4)].into())));
     assert!(execute(src).unwrap_err()[0].msg.contains("UnknownName"));
 
-    let src = r#"9 as @__数; circle [0,0] r=1;
+    let src = r#"9 as @__数; draw circle([0,0],1);
         [@__数, @'__数', @":0", @"__数", @1]"#;
     let values = [Text("2\t8".into()), Int(2), Int(8)];
     let output = execute_with_row(src, &vars, &["__数", ":0"], &values).unwrap();
@@ -336,7 +338,7 @@ fn quoted_stream_names_still_read_the_input_across_a_drawing() {
 #[test]
 fn current_row_diagnostics_keep_original_quoted_names_and_call_sites() {
     let vars = Vars::new();
-    let src = r#"30 as @__原文; circle [0,0] r=1;
+    let src = r#"30 as @__原文; draw circle([0,0],1);
         [@__原文,@"__原文",@"__x"]"#;
     let err = execute_with_row(src, &vars, &["__x"], &[Null, Int(2)]).unwrap_err();
     assert_eq!((err[0].line, err[0].col), (2, 16));
@@ -344,9 +346,9 @@ fn current_row_diagnostics_keep_original_quoted_names_and_call_sites() {
         err[0].msg.contains(r#"@"__原文"` (UnknownName)"#),
         "{err:?}"
     );
-    let src = r#"30 as @__原文; circle [0,0] r=1;
+    let src = r#"30 as @__原文; draw circle([0,0],1);
         (x => [@__原文,@"__原文",item([],@x)]) as @f;
-        circle [0,1] r=1;
+        draw circle([0,1],1);
         @f(0)"#;
     let err = execute_with_row(src, &vars, &["__原文"], &[Null, Int(6)]).unwrap_err();
     let col = src
@@ -368,7 +370,7 @@ fn current_row_diagnostics_keep_original_quoted_names_and_call_sites() {
 fn repeated_drawing_positions_use_lexical_values_and_the_original_column() {
     let src = r#"each [3,5] as @__数 {
         (@__数 + @"__数") as @sum;
-        circle [@sum,@__数] r=@'__数';
+        draw circle([@sum,@__数],@'__数');
     }
     @__数"#;
     let vars = Vars::from([("__数".into(), Var::from(Int(2)))]);
@@ -398,15 +400,15 @@ fn redundant_parentheses_also_collapse_around_embedded_expressions() {
     let wrap = |text: &str| format!("{}{text}{}", "(".repeat(512), ")".repeat(512));
     let x = wrap("4");
     let y = wrap("@x * 3");
-    let src = format!("{x} as @x; circle [{x},{y}] r={x}; {y}");
+    let src = format!("{x} as @x; draw circle([{x},{y}],{x}); {y}");
     let output = execute(&src).unwrap();
     assert_eq!(output.result, Some(Int(12)));
     assert_eq!(output.bindings()["x"], Int(4));
     assert!(matches!(&output.figure.items[0], Item::Circle {center, ..}
         if center.x == 4. && center.y == 12.));
-    let src = format!("circle [{},0] r=1;", wrap("@missing"));
+    let src = format!("draw circle([{},0],1);", wrap("@missing"));
     let err = execute(&src).unwrap_err();
-    assert_eq!(err[0].col, 521);
+    assert_eq!(err[0].col as usize, src.find("@missing").unwrap() + 1);
     assert!(err[0].msg.contains("UnknownName"));
 }
 
@@ -446,8 +448,8 @@ fn drawings_preserve_the_shared_programs_first_error_and_budget() {
     ] {
         for drawing in [
             "",
-            "circle [0,0] r=1;",
-            "group { circle [2,3] r=4; }",
+            "draw circle([0,0],1);",
+            "draw group() { draw circle([2,3],4); }",
             "each [] as @n {}",
         ] {
             let src = format!("{before}\n{drawing}\n  {after}");
@@ -466,12 +468,12 @@ fn mixed_programs_keep_dynamic_calls_and_lexical_rebindings() {
         "[(n => @n)] as [@__f];",
         "if(true,n => @n,null) as @__f;",
     ] {
-        let src = format!("{assignment} circle [0,0] r=1; if(true,1,@__f())");
+        let src = format!("{assignment} draw circle([0,0],1); if(true,1,@__f())");
         assert_eq!(execute(&src).expect(&src).result, Some(Int(1)));
     }
-    let src = "1 as @x; (n=>@x+@n) as @f; circle [@f(2),0] r=1;
+    let src = "1 as @x; (n=>@x+@n) as @f; draw circle([@f(2),0],1);
         @f as @old; 3 as @x; (n=>@x+@n) as @f;
-        circle [@f(2),0] r=1; [@old(2),@f(2),@x]";
+        draw circle([@f(2),0],1); [@old(2),@f(2),@x]";
     let output = execute(src).unwrap();
     assert_eq!(output.result, Some(List([Int(3), Int(5), Int(3)].into())));
     assert_eq!(output.figure.items.len(), 2);
@@ -484,7 +486,7 @@ fn mixed_programs_keep_dynamic_calls_and_lexical_rebindings() {
 fn each_iteration_has_a_single_independent_expression_budget() {
     let src = "each [1,2] as @i {
         count(range(520000)) as @n;
-        circle [@i,0] r=1;
+        draw circle([@i,0],1);
         @n + @i as @k;
     }";
     assert_eq!(execute(src).unwrap().figure.items.len(), 2);
@@ -499,9 +501,9 @@ fn each_iteration_has_a_single_independent_expression_budget() {
 #[test]
 fn a_known_name_cannot_be_used_before_its_binding_in_the_same_scope() {
     for src in [
-        "@later; circle [0,0] r=1; 3 as @later;",
-        "circle [@later,0] r=1; 3 as @later;",
-        "group { circle [0,0] r=1; 3 as @later; } @later",
+        "@later; draw circle([0,0],1); 3 as @later;",
+        "draw circle([@later,0],1); 3 as @later;",
+        "draw group() { draw circle([0,0],1); 3 as @later; } @later",
     ] {
         let err = execute(src).unwrap_err();
         assert!(
@@ -514,11 +516,11 @@ fn a_known_name_cannot_be_used_before_its_binding_in_the_same_scope() {
 #[test]
 fn static_local_calls_are_checked_in_parameters_and_nested_scopes() {
     for body in [
-        "circle [if(true,2,@f()),0] r=1;",
-        "circle [0,0] r=if(true,1,@f());",
-        "text [0,0] if(true,'x',@f());",
+        "draw circle([if(true,2,@f()),0],1);",
+        "draw circle([0,0],if(true,1,@f()));",
+        "draw text([0,0],if(true,'x',@f()));",
         "each if(true,[1],@f()) as @n {}",
-        "group { @f as @alias; if(true,0,@alias()); }",
+        "draw group() { @f as @alias; if(true,0,@alias()); }",
         "each [2] as @x { if(true,@x,@f()); }",
         "each [] as @x { if(true,@x,@f()); }",
     ] {
@@ -528,9 +530,9 @@ fn static_local_calls_are_checked_in_parameters_and_nested_scopes() {
         assert!(err[0].msg.contains("Arity"), "{body}: {err:?}");
     }
     for body in [
-        "circle [if(true,2,@__f()),0] r=1;",
-        "group { 3 as @f; if(true,0,@f()); }",
-        "each [1] as @f { circle [0,0] r=if(true,@f,@f()); }",
+        "draw circle([if(true,2,@__f()),0],1);",
+        "draw group() { 3 as @f; if(true,0,@f()); }",
+        "each [1] as @f { draw circle([0,0],if(true,@f,@f())); }",
         "each [1] as @x { [@f] as [@g]; if(true,@x,@g()); }",
     ] {
         let src = format!("(n=>@n) as @f; @f as @__f;\n{body}");
@@ -542,16 +544,19 @@ fn static_local_calls_are_checked_in_parameters_and_nested_scopes() {
 fn a_late_static_error_does_not_run_an_earlier_calculation_or_hide_an_earlier_missing_input()
  {
     for (draw, expected) in [
-        ("circle [@x,0] r=1;", "@later"),
-        ("circle [@x,@missing] r=1;", "@missing"),
-        ("circle [item([],0),0] r=1;", "@later"),
-        ("circle [@missing,0] r=1;", "@missing"),
-        ("group { circle [@x,@missing] r=1; }", "@missing"),
-        ("group scale=@missing { circle [0,0] r=1; }", "@missing"),
-        ("group { @missing as @value; }", "@missing"),
-        ("each @missing as @i { circle [@i,0] r=1; }", "@missing"),
-        ("each [] as @i { circle [@missing,0] r=1; }", "@later"),
-        ("each [1] as @i { circle [@i,0] r=abs(); }", "abs"),
+        ("draw circle([@x,0],1);", "@later"),
+        ("draw circle([@x,@missing],1);", "@missing"),
+        ("draw circle([item([],0),0],1);", "@later"),
+        ("draw circle([@missing,0],1);", "@missing"),
+        ("draw group() { draw circle([@x,@missing],1); }", "@missing"),
+        (
+            "draw group() | scale(@missing) { draw circle([0,0],1); }",
+            "@missing",
+        ),
+        ("draw group() { @missing as @value; }", "@missing"),
+        ("each @missing as @i { draw circle([@i,0],1); }", "@missing"),
+        ("each [] as @i { draw circle([@missing,0],1); }", "@later"),
+        ("each [1] as @i { draw circle([@i,0],abs()); }", "abs"),
     ] {
         let src = format!("item([],0) as @x;\n{draw}\n@later");
         let d = &execute(&src).unwrap_err()[0];
@@ -569,7 +574,7 @@ fn a_late_static_error_does_not_run_an_earlier_calculation_or_hide_an_earlier_mi
 
 #[test]
 fn inserted_drawings_do_not_force_unused_closures_or_shift_the_last_unit_of_work() {
-    for drawn in ["circle [0,0] r=1;", "circle [@n,0] r=1;"] {
+    for drawn in ["draw circle([0,0],1);", "draw circle([@n,0],1);"] {
         let vars = Vars::from([("n".into(), Var::from(Int(2)))]);
         let hidden =
             format!(r#"(n => @n) as @f; {drawn} len(fmt("%(:999974)中中",0)) as @f;"#);

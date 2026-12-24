@@ -1,0 +1,94 @@
+//! Drawing syntax is a small set of directives around complete expressions.
+
+use helixlang::{compile, execute, expr::Value, parse::parse_subset, svg::to_svg};
+
+#[test]
+fn old_shape_statements_are_rejected_even_inside_empty_loops() {
+    for source in [
+        "text [0,0] 'A' bg=warm;",
+        "math [0,0] 'x';",
+        "point [0,0] name=p dot;",
+        "circle [0,0] r=5;",
+        "rect [0,0] [4,5];",
+        "ellipse [4,5] size=[8,10];",
+        "line [0,0] hv [8,10];",
+        "curve [0,0] [3,4] [5,6] [0,1];",
+        "spline [0,0] [1,1];",
+        "bend [0,0] [8,10];",
+        "parabola [0,0] [8,10];",
+        "brace [0,0] [8,10];",
+        "arc [0,0] r=5 from=0 to=90;",
+        "wedge [0,0] outer=3 from=0 to=90;",
+        "grid [0,0] [20,20] step=10;",
+        "meet 'a' 'b' name=x;",
+        "boolean union 'a' 'b';",
+        "svg 'M0 0 L2 2';",
+        "paths { circle [0,0] r=2; }",
+        "group { draw circle([0,0],2); }",
+        "edges [0,0] { [1,1]; }",
+        "row [0,0] { 'a'; }",
+        "chart [0,0] [10,10] line={x=[0,1] y=[0,1]};",
+        "tree [0,0] '(A,B);' depth=20;",
+        "project point={p=[1,2,3]};",
+        "usepic sample;",
+    ] {
+        let name = source.split_whitespace().next().unwrap();
+        for src in [source.to_owned(), format!("each [] as @i {{ {source} }}")] {
+            let d = &parse_subset(&src).expect_err(&src)[0];
+            assert!(d.msg.contains(&format!("draw {name}(")), "{src}: {d}");
+        }
+    }
+}
+
+#[test]
+fn modifiers_never_follow_an_expression_as_bare_words_or_assignments() {
+    for source in [
+        "draw circle([0,0]) r=5;",
+        "draw point([0,0],'a') dot;",
+        "draw text([0,0],'a') #ffffff;",
+        "draw text([0,0],'a') | bg=warm;",
+        "draw rect([0,0],[1,2]) | fill(warm);",
+        "draw group() scale=2 { draw circle([0,0],2); }",
+        "style edge = width=2 stroke=accent;",
+        "style edge = shadow;",
+        "trim left=2 right=3;",
+        "bbox [0,0] [1,1];",
+        "clip window;",
+        "draw [0,0] | circle(3)",
+    ] {
+        parse_subset(source).expect_err(source);
+        let skipped = format!("each [] as @i {{ {source} }}");
+        parse_subset(&skipped).expect_err(&skipped);
+    }
+}
+
+#[test]
+fn expressions_and_directives_share_a_program_without_implicit_drawing() {
+    let result = execute(
+        r#"
+        circle([50,50],10);
+        (draw => @draw | trim()) as @tidy;
+        style text-edge.v2 = options() | color('warm');
+        draw { ' label ' | @tidy() as @s; text([10,20],@s) } | style('text-edge.v2');
+        trim(" result ")
+    "#,
+    )
+    .unwrap();
+    assert_eq!(result.result, Some(Value::Text("result".into())));
+    let direct = compile("draw text([10,20],'label') | color('warm');").unwrap();
+    assert_eq!(to_svg(&result.figure), to_svg(&direct));
+}
+
+#[test]
+fn a_block_expression_can_supply_the_receiver_of_a_drawing_block() {
+    let actual = compile(
+        r#"
+        draw { [5,7] as @d; group() | at(@d) } {
+            draw { circle([2,3],4) | fill("warm") };
+        };
+    "#,
+    )
+    .unwrap();
+    let expected = compile("draw circle([7,10],4) | fill('warm');").unwrap();
+    assert_eq!(to_svg(&actual), to_svg(&expected));
+}

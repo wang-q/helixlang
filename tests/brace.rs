@@ -186,5 +186,5 @@ fn a_brace_refuses_numbers_it_cannot_draw() {
         "{message}"
     );
     let message = err("draw brace([0, 0],[10, 0]) | amp('wide') | stroke('text');");
-    assert!(message.contains("must be a finite number"), "{message}");
+    assert!(message.contains("requires a number"), "{message}");
 }

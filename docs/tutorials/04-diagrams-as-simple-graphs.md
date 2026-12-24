@@ -132,8 +132,8 @@ TikZ 用 `top color=` 和 `bottom color=` 分别给出上沿和下沿的颜色�
 
 ```hxs
 // 源码：\chainin (plus) [join=by {vh path,tip}]  +  \chainin (p8) [join=by {hv path,tip}]
-line "p7" offset("p7",[0, 55]) "plus" style=wire arrow=end;
-line "plus" offset("p8",[0, 55]) "p8" style=wire arrow=end;
+draw line("p7",offset("p7",[0, 55]),"plus") | style("wire") | arrow("end");
+draw line("plus",offset("p8",[0, 55]),"p8") | style("wire") | arrow("end");
 ```
 
 最后那个点写的是**形状的名字**，不是坐标：端点落在名字上就裁到边框，这就是 `shorten >=-1pt`
@@ -143,9 +143,9 @@ line "plus" offset("p8",[0, 55]) "p8" style=wire arrow=end;
 三个环各两个折角：
 
 ```hxs
-line "p2" offset("p2",[0, 51]) offset("p5",[0, 51]) "p5" style=wire arrow=end;   // skip loop=6mm
-line "p4" [641, 79] [465, 79] "p3" style=wire arrow=end;            // skip loop=-6mm
-line "p6" [709, 37] [1257, 37] "p9" style=wire arrow=end;           // skip loop=-11mm
+draw line("p2",offset("p2",[0, 51]),offset("p5",[0, 51]),"p5") | style("wire") | arrow("end");   // skip loop=6mm
+draw line("p4",[641, 79],[465, 79],"p3") | style("wire") | arrow("end");            // skip loop=-6mm
+draw line("p6",[709, 37],[1257, 37],"p9") | style("wire") | arrow("end");           // skip loop=-11mm
 ```
 
 中间那条与底下那条的落点写的是 79 与 37：这两个数是从 PDF 上量的（§2 那张表），写成
@@ -210,66 +210,71 @@ for name in ["text", "math", "font", "inset", "min"] { let _ = keys.take(name); 
 // 教的两样自动摆位）、以及纸张的白底（这一套图共用深底，见讲解 §6）。
 
 layer 0;
-rect [0, 0] [1320, 228] fill=bg;
+draw rect([0, 0],[1320, 228]) | fill("bg");
 
 // 两种节点。非终结符"还得再处理"，所以是暖色的；终结符是中性灰。
 // 两个都是上沿亮、下沿沉——源码里那对 `top color` / `bottom color`。
 // 非终结符在源码里就是 `rectangle`：直角。圆角只属于终结符（`rounded rectangle`）
 // 与连线（`every join/.style={rounded corners}`），不要顺手给它也磨一下。
-style nonterm = fill=[alpha("text",0.30),alpha("miss",0.45)] stroke=alpha("miss",0.55) width=3.6;
-style term = fill=[alpha("text",0.30),alpha("text",0.12)] stroke=alpha("text",0.5) width=3.6;
+style nonterm = options() | fill([alpha("text",0.30),alpha("miss",0.45)]) | stroke(alpha("miss",0.55))
+    | width(3.6);
+style term = options() | fill([alpha("text",0.30),alpha("text",0.12)]) | stroke(alpha("text",0.5))
+    | width(3.6);
 // 源码里连线的 `draw=black!50` 与终结符边框是同一个灰，所以这里也用一个
 // `every join/.style={rounded corners}`：四条绕行线的折角都磨圆，半径 4pt
-style wire = stroke=alpha("text",0.5) width=2.4 corner=12;
+style wire = options() | stroke(alpha("text",0.5)) | width(2.4) | corner(12);
 
 layer 1;
 // 一行上的七个节点。字面两边不一样：衬线斜体是"引用别人的话"，等宽是"引用机器"。
 // 字号 26 与 28 不是随手定的：源码两边都是 10pt，而这两份字面的每 em 宽度不同，
 // 要让框落在量出来的 231×51 与 104×51 上，就得各写各的。
-rect [76, 130] size=[231, 51] text="unsigned integer" face=serif cut=italic font=26 inset=5 anchor=west name=ui1 style=nonterm;
-circle [404, 130] r=25.5 text="." face=mono font=28 name=dot style=term;
+draw rect([76, 130]) | size([231, 51]) | text("unsigned integer") | face("serif") | cut("italic")
+    | font(26) | inset(5) | anchor("west") | name("ui1") | style("nonterm");
+draw circle([404, 130],25.5) | text(".") | face("mono") | font(28) | name("dot") | style("term");
 // `rounded rectangle`：圆角是半高，`digit` 的两头就是半圆
-rect [501, 130] size=[104, 51] text="digit" face=mono font=28 corner=25.5 anchor=west name=digit style=term;
-circle [770, 130] r=25.5 text="E" face=mono font=28 name=e style=term;
-circle [893, 185] r=25.5 text="+" face=mono font=28 name=plus style=term;
-circle [893, 75] r=25.5 text="-" face=mono font=28 name=minus style=term;
-rect [990, 130] size=[231, 51] text="unsigned integer" face=serif cut=italic font=26 inset=5 anchor=west name=ui2 style=nonterm;
+draw rect([501, 130]) | size([104, 51]) | text("digit") | face("mono") | font(28) | corner(25.5)
+    | anchor("west") | name("digit") | style("term");
+draw circle([770, 130],25.5) | text("E") | face("mono") | font(28) | name("e") | style("term");
+draw circle([893, 185],25.5) | text("+") | face("mono") | font(28) | name("plus") | style("term");
+draw circle([893, 75],25.5) | text("-") | face("mono") | font(28) | name("minus") | style("term");
+draw rect([990, 130]) | size([231, 51]) | text("unsigned integer") | face("serif") | cut("italic")
+    | font(26) | inset(5) | anchor("west") | name("ui2") | style("nonterm");
 
 layer 2;
 // 七个支撑点。源码用 `point/.style={coordinate}` 与 `column sep=4mm` 把它们摆开；
 // 我们只要一个能让线拐弯、能让箭头落下的位置，坐标就是量出来的那七个。
-point [40, 130] name=tail;
-point [343, 130] name=p2;
-point [465, 130] name=p3;
-point [641, 130] name=p4;
-point [675, 130] name=p5;
-point [709, 130] name=p6;
-point [831, 130] name=p7;
-point [954, 130] name=p8;
-point [1257, 130] name=p9;
+draw point([40, 130],"tail");
+draw point([343, 130],"p2");
+draw point([465, 130],"p3");
+draw point([641, 130],"p4");
+draw point([675, 130],"p5");
+draw point([709, 130],"p6");
+draw point([831, 130],"p7");
+draw point([954, 130],"p8");
+draw point([1257, 130],"p9");
 
 // 主线上四段：入口到第一个框，然后是每个框之前那一段。
-line "tail" "ui1" style=wire arrow=end;
-line "ui1" "dot" style=wire arrow=end;
-line "dot" "digit" style=wire arrow=end;
-line "digit" "e" style=wire arrow=end;
-line "e" "p7" style=wire;
+draw line("tail","ui1") | style("wire") | arrow("end");
+draw line("ui1","dot") | style("wire") | arrow("end");
+draw line("dot","digit") | style("wire") | arrow("end");
+draw line("digit","e") | style("wire") | arrow("end");
+draw line("e","p7") | style("wire");
 
 //   Each branch above or below the main line consists of two paths.
 //   Write all three points of each path to round its single corner.
-line "p7" offset("p7",[0, 55]) "plus" style=wire arrow=end;
-line "plus" offset("p8",[0, 55]) "p8" style=wire arrow=end;
-line "p7" [831, 75] "minus" style=wire arrow=end;
-line "minus" [954, 75] "p8" style=wire arrow=end;
+draw line("p7",offset("p7",[0, 55]),"plus") | style("wire") | arrow("end");
+draw line("plus",offset("p8",[0, 55]),"p8") | style("wire") | arrow("end");
+draw line("p7",[831, 75],"minus") | style("wire") | arrow("end");
+draw line("minus",[954, 75],"p8") | style("wire") | arrow("end");
 
-line "p8" "ui2" style=wire arrow=end;
-line "ui2" [1293, 130] style=wire arrow=end;
+draw line("p8","ui2") | style("wire") | arrow("end");
+draw line("ui2",[1293, 130]) | style("wire") | arrow("end");
 
 // 三条绕行线，都是"抬起来、横过去、落下来"。源码写的是 `skip loop=#1`，
 // 它的定义就是 `-- ++(0,#1) -| (\tikztotarget)`——一个 `-|`，两个折角。
-line "p2" offset("p2",[0, 51]) offset("p5",[0, 51]) "p5" style=wire arrow=end;
-line "p4" [641, 79] [465, 79] "p3" style=wire arrow=end;
-line "p6" [709, 37] [1257, 37] "p9" style=wire arrow=end;
+draw line("p2",offset("p2",[0, 51]),offset("p5",[0, 51]),"p5") | style("wire") | arrow("end");
+draw line("p4",[641, 79],[465, 79],"p3") | style("wire") | arrow("end");
+draw line("p6",[709, 37],[1257, 37],"p9") | style("wire") | arrow("end");
 ```
 
 ## 8. 跑起来、改它

@@ -72,13 +72,13 @@ sin_deg(@deg) as @s;
 @cx + @r * @c as @px;            // 圆上 30° 那一点的横坐标
 @cy + @r * @s as @py;
 
-point [@cx, @cy] name=o;
-point [@px, @py] name=p;
-point [@px, @cy] name=f;
-circle "o" r=@r stroke=text_secondary width=1.2;
-line "o" "f" stroke=accent width=3 cap=round;      // 余弦
-line "f" "p" stroke=miss width=3 cap=round;        // 正弦
-math [526, 386] "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_west;
+draw point([@cx, @cy],"o");
+draw point([@px, @py],"p");
+draw point([@px, @cy],"f");
+draw circle("o",@r) | stroke("text_secondary") | width(1.2);
+draw line("o","f") | stroke("accent") | width(3) | cap("round");      // 余弦
+draw line("f","p") | stroke("miss") | width(3) | cap("round");        // 正弦
+draw math([526, 386],"\sin 30^\circ = \frac{1}{2}") | size(18) | color("miss") | anchor("base_west");
 ```
 
 坐标是逻辑像素，纵坐标向上。`accent`、`miss`、`text_secondary` 是内置调色板里的颜色名。
@@ -101,11 +101,11 @@ Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
-line @curve name=profile stroke=accent;
+draw line(@curve) | name("profile") | stroke("accent");
 each @curve as @p {
-    circle @p r=3 fill=warm;
+    draw circle(@p,3) | fill("warm");
 }
-text on_path("profile",0.5) | offset([0,12]) "50%" anchor=base;
+draw "profile" | on_path(0.5) | offset([0,12]) | text("50%") | anchor("base");
 ```
 
 [管道](docs/HELIXLANG.md#绘图参数里的管道)把路径的弧长中点传给 `offset` 作为第一项。

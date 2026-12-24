@@ -8,9 +8,9 @@ fn svg(src: &str) -> String {
 
 #[test]
 fn arrays_and_drawing_blocks_have_the_same_frame() {
-    let expected = svg("group at=[10,20] scale=2 {
-        circle [0,0] r=4 fill=warm;
-        circle [30,0] r=4 fill=warm;
+    let expected = svg("draw group() | at([10,20]) | scale(2) {
+        draw circle([0,0],4) | fill('warm');
+        draw circle([30,0],4) | fill('warm');
     }");
     let items = "map([0,30], x => circle([@x,0],4) | fill('warm')) as @dots;";
     for source in [
@@ -21,20 +21,21 @@ fn arrays_and_drawing_blocks_have_the_same_frame() {
     ] {
         assert_eq!(svg(&format!("{items}{source}")), expected, "{source}");
     }
-    let expected = svg("paths fill=accent { rect [0,0] [20,20]; circle [20,20] r=10; }");
+    let expected = svg(
+        "draw paths() | fill('accent') { draw rect([0,0],[20,20]); draw circle([20,20],10); }",
+    );
     assert_eq!(
         svg("draw paths([rect([0,0],[20,20]),circle([20,20],10)]) | fill('accent');"),
         expected
     );
     assert_eq!(
-        svg(
-            "draw paths() | fill('accent') {draw rect([0,0],[20,20]); draw circle([20,20],10);}"
-        ),
+        svg("[rect([0,0],[20,20]),circle([20,20],10)] as @parts;
+             draw @parts | paths() | fill('accent');"),
         expected
     );
     assert_eq!(
         svg("draw paths() | sides(6) | r(12) | at([20,20]) | fill('accent');"),
-        svg("paths sides=6 r=12 at=[20,20] fill=accent {}")
+        svg("draw paths() | sides(6) | r(12) | at([20,20]) | fill('accent') {}")
     );
 }
 
@@ -51,7 +52,9 @@ fn blocks_keep_bindings_local_and_map_pictures_to_the_call() {
     assert_eq!(run.execution().result, execute("7").unwrap().result);
     assert_eq!(
         to_svg(run.figure()),
-        svg("circle [19,0] r=8 fill=warm; circle [28,0] r=8 fill=warm;")
+        svg(
+            "draw circle([19,0],8) | fill('warm'); draw circle([28,0],8) | fill('warm');"
+        )
     );
     assert_eq!(run.origins().len(), 2);
     for (i, origin) in run.origins().iter().enumerate() {
@@ -67,16 +70,18 @@ fn row_and_edges_keep_each_childs_own_settings() {
         svg(
             "draw row([10,10],['A',span('B') | color('warm'),formula('x') | size(20),newline(),'C']) | size(14) | gap(3);"
         ),
-        svg(
-            r"row [10,10] size=14 gap=3 { 'A'; 'B' {color=warm}; math 'x' {size=20}; \\ 'C'; }"
-        )
+        svg("color(span('B'),'warm') as @highlight;
+            size(formula('x'),20) as @power;
+            [span('A'),@highlight,@power,newline(),span('C')] as @words;
+            draw [10,10] | row(@words) | size(14) | gap(3);")
     );
     assert_eq!(
         svg(
             "draw edges([0,0],[[30,0],arm([20,30]) | angle(25) | stroke('warm') | arrow('end')]) | width(2) | stroke('accent');"
         ),
         svg(
-            "edges [0,0] width=2 stroke=accent { [30,0]; [20,30] angle=25 stroke=warm arrow=end; }"
+             "draw line([0,0],[30,0]) | width(2) | stroke('accent');
+             draw bend([0,0],[20,30]) | width(2) | angle(25) | stroke('warm') | arrow('end');"
         )
     );
 }
@@ -99,25 +104,30 @@ fn charts_trees_and_projection() {
                 | line(@data | y([1,5,4]) | stroke('accent'))
                 | scatter(@data | y([4,6,3]) | mark('Diamond') | stroke('warm'));"),
         svg(
-            "chart [10,20] [210,120] x-axis={ticks={step=1} grid} y-axis={min=0 max=10}
-            line={x=[0,1,2] y=[1,5,4] stroke=accent}
-            scatter={x=[0,1,2] y=[4,6,3] mark=Diamond stroke=warm};"
+            "draw chart([10,20],[210,120]) | x_axis(options() | ticks(options() | step(1)) | grid()) | y_axis(options() | minimum(0) | maximum(10))
+            | line(options() | x([0,1,2]) | y([1,5,4]) | stroke('accent'))
+            | scatter(options() | x([0,1,2]) | y([4,6,3]) | mark('Diamond') | stroke('warm'));"
         )
     );
     assert_eq!(
         svg(
             "draw tree([20,90],'((Alpha,Beta),Gamma);') | name('t') | depth(220) | gap(40) | size(14);"
         ),
-        svg("tree [20,90] '((Alpha,Beta),Gamma);' name=t depth=220 gap=40 size=14;")
+        svg("'((Alpha,Beta),Gamma);' as @newick;
+             [20,90] | tree(@newick) | depth(220) | gap(40) as @tree;
+             draw @tree | name('t') | size(14);")
     );
     assert_eq!(svg("draw project() | view([20,15,0])
                     | face(options() | p([0,0,0]) | p([30,0,0]) | p([0,30,0]) | fill('track'))
                     | point(options() | p([2,2,2]) | r(2) | fill('warm'))
                     | line(options() | p([0,0,0]) | p([0,0,50]) | width(2))
                     | text(options() | p([30,40,50]) | text('A') | color('accent'));"),
-               svg("project view=[20,15,0] face={p=[0,0,0] p=[30,0,0] p=[0,30,0] fill=track}
-                 point={p=[2,2,2] r=2 fill=warm} line={p=[0,0,0] p=[0,0,50] width=2}
-                 text={p=[30,40,50] text='A' color=accent};"));
+               svg( "options() | p([0,0,0]) as @origin;
+                 project() | view([20,15,0]) as @view;
+                 draw @view | face(@origin | p([30,0,0]) | p([0,30,0]) | fill('track'))
+                   | point(options() | p([2,2,2]) | r(2) | fill('warm'))
+                   | line(@origin | p([0,0,50]) | width(2))
+                   | text(options() | p([30,40,50]) | text('A') | color('accent'));"));
 }
 
 #[test]
@@ -127,9 +137,9 @@ fn directives_accept_one_expression() {
         bbox [[0,0],[90,90]];
         draw line([0,0],[90,90]) | style('edge');
         trim options() | left(10) | right(80);";
-    let old = "style edge = stroke=warm width=2;
-        bbox [0,0] [90,90]; line [0,0] [90,90] style=edge; trim left=10 right=80;";
-    assert_eq!(svg(new), svg(old));
+    let direct = "style edge = options() | stroke('warm') | width(2);
+        bbox [[0,0],[90,90]]; draw line([0,0],[90,90]) | style('edge'); trim options() | left(10) | right(80);";
+    assert_eq!(svg(new), svg(direct));
 }
 
 #[test]

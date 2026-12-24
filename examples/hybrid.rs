@@ -3,14 +3,14 @@ use helixlang::{Bounds, Item, P, Paint, Rgba, Style, compile, pdf, png, svg};
 use std::fs;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut f = compile(
-        r#"bbox [0,0] [360,240];
-rect [0,0] [360,240] fill=#ffffff stroke=none;
-text [40,216] "Base composition" color=#111111;
-text [15,180] "G" color=#111111;
-text [15,140] "A" color=#111111;
-text [15,100] "T" color=#111111;
-text [15,60] "C" color=#111111;
-text [40,18] "Position" color=#111111;"#,
+        r#"bbox [[0,0],[360,240]];
+draw rect([0,0],[360,240]) | fill('#ffffff') | stroke('none');
+draw text([40,216],"Base composition") | color('#111111');
+draw text([15,180],"G") | color('#111111');
+draw text([15,140],"A") | color('#111111');
+draw text([15,100],"T") | color('#111111');
+draw text([15,60],"C") | color('#111111');
+draw text([40,18],"Position") | color('#111111');"#,
     )
     .unwrap();
     let mut cells = Vec::new();

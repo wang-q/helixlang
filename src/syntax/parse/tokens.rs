@@ -118,85 +118,12 @@ pub(super) fn literal(word: &str) -> bool {
         || matches!(word, "null" | "true" | "false" | "Inf" | "NaN")
 }
 
-/// A drawing name without a call, a lambda arrow or a literal meaning.
-pub(super) fn bare_name(word: &str, next: &str) -> bool {
-    name(word) && !literal(word) && word != "not" && !matches!(next, "(" | "=>")
-}
-
-fn infix(word: &str) -> bool {
-    word == "=>" || embed::is_infix(word)
-}
-
-/// A brace after an operator starts its operand. A word like `and` can
-/// instead end a header as a picture name, bare key value or field name.
-pub(super) fn expects_operand(
-    doc: &embed::Source,
-    tokens: &[Token],
-    start: usize,
-    open: usize,
-) -> bool {
-    let header = &tokens[start..open];
-    // Both statements need a point before any drawing keys or body. Its
-    // expression may itself be a block, or start with a unary operator.
-    let needs_point = matches!(tokens[start].word, "row" | "edges" | "draw");
+/// A block after a complete expression is a drawing body. A field can
+/// have the name of an operator, as in `draw @row:not { ... }`.
+pub(super) fn expects_operand(header: &[Token]) -> bool {
     let [.., before, last] = header else {
-        return needs_point;
+        return true;
     };
-    // In `key=not {…}`, scan the whole candidate expression. A sign or a
-    // call after the brace can continue the operand or start a new statement.
-    if before.word == "=" && last.word == "not" {
-        let Ok((_, end)) = doc.prefix_with(last.start, super::eval::arity, |_| false)
-        else {
-            return false;
-        };
-        let after = tokens.partition_point(|t| t.start < end);
-        let Some(next) = tokens.get(after) else {
-            return false;
-        };
-        let then = tokens.get(next.after).map_or("", |t| t.word);
-        if next.word != "{" {
-            return (name(next.word) && then == "=")
-                || (bare_name(next.word, then)
-                    && crate::KEY_NAMES.contains(&next.word)
-                    && !crate::STATEMENTS.contains(&next.word));
-        }
-        // A body named `not` may itself be followed by a block expression.
-        let named = header.len() >= 3
-            && matches!(tokens[open - 3].word, "name" | "style" | "clip");
-        let body_end =
-            header[0].word == "row" || matches!(tokens[after - 2].word, ";" | "}" | "{");
-        return !(after == tokens[open].after
-            && named
-            && body_end
-            && (matches!(then, ";" | "(" | ":") || infix(then)));
-    }
-    if name(last.word)
-        && ((!needs_point && header.len() == 2) || matches!(before.word, "=" | ":"))
-    {
-        return false;
-    }
-    matches!(last.word, "=" | "not") || infix(last.word)
-}
-
-/// Bare drawing flags and keyword arguments have no expression prefix.
-pub(super) fn candidate(tokens: &[Token], start: usize, numeric_key: bool) -> bool {
-    let first = tokens[start];
-    let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
-    // A bare flag, key or drawing body after `name=not` cannot be its operand.
-    if first.word == "not"
-        && !numeric_key
-        && start > 0
-        && word(start - 1) == "="
-        && (matches!(word(start + 1), ";" | "}" | "]" | "")
-            || tokens.get(start + 1).is_some_and(|t| t.drawing_body)
-            || bare_name(word(start + 1), word(start + 2)))
-    {
-        return false;
-    }
-    literal(first.word)
-        || matches!(
-            first.word,
-            "+" | "-" | "++" | "--" | "not" | "(" | "[" | "{"
-        )
-        || (name(first.word) && matches!(word(start + 1), "(" | "=>"))
+    before.word != ":"
+        && (matches!(last.word, "not" | "=>") || embed::is_infix(last.word))
 }
