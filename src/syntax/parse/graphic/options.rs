@@ -260,7 +260,9 @@ fn placed_content(
 
 fn number_or_pair(key: &str, value: &Value) -> Result<ast::Value, String> {
     if value.as_f64().is_some() {
-        return eval::number(value).map(ast::Value::Num);
+        let n = eval::number(value)?;
+        coordinates::narrow(n)?;
+        return Ok(ast::Value::Num(n));
     }
     let (a, b) = coordinates::pair(value)
         .map_err(|why| format!("`{key}` requires a number or a numeric pair. {why}"))?;
@@ -353,6 +355,14 @@ fn option(
             Some(number_or_pair(key, value)?)
         }
         "looseness" => Some(number_or_pair(key, value)?),
+        "aspect" => {
+            let n = eval::number(value).map_err(|_| "`aspect` requires a number.")?;
+            if !(0.0..=1.0).contains(&n) {
+                return Err(format!("`aspect` must be in `0..=1`. Found {n}."));
+            }
+            coordinates::narrow(n)?;
+            Some(ast::Value::Num(n))
+        }
         "shadow" => {
             let scale =
                 eval::number(value).map_err(|_| "`shadow` requires a number.")?;

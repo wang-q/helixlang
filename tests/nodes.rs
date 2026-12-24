@@ -601,7 +601,7 @@ fn a_late_label_is_a_label_on_the_shape() {
 
 #[test]
 fn negative_size_floors_are_rejected() {
-    for value in ["-1", "[-1,0]", "[0,-1]"] {
+    for value in ["-1", "-1e-100", "[-1,0]", "[0,-1]"] {
         let message = err(&format!(
             "draw rect([0,0]) | text(\"x\") | minimum({value});"
         ));

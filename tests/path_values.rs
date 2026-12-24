@@ -189,9 +189,28 @@ fn geometric_pairs_preserve_order_and_scalar_defaults() {
         "wedge([0,0]) | r([0,1,2]) | angle([0,90])",
         "wedge([0,0]) | r(10) | angle([0])",
         "bend([0,0],[1,1]) | looseness([2,'x'])",
+        "bend([0,0],[1,1]) | looseness(-1e-100)",
+        "bend([0,0],[1,1]) | looseness([1,-1e-100])",
         "bend([0,0],[1,1]) | angle([45,'x']) | angle(45)",
         "paths() | sides(5) | r([7,12]) | angle([0,90])",
     ] {
         assert!(compile(&format!("draw {invalid};")).is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn aspect_must_lie_on_the_chord_before_rounding() {
+    for shape in ["parabola", "brace"] {
+        for t in ["0", "1"] {
+            compile(&format!("draw {shape}([0,0],[80,0]) | aspect({t});")).unwrap();
+        }
+        for t in ["-1e-100", "1.000000001"] {
+            let source = format!("draw {shape}([0,0],[80,0]) | aspect({t});");
+            let errors = compile(&source).unwrap_err();
+            assert!(
+                errors.iter().any(|e| e.msg.contains("0..=1")),
+                "{source}: {errors:?}"
+            );
+        }
     }
 }

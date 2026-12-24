@@ -217,8 +217,8 @@ impl Keys {
         let k = self.take(name)?;
         let name = modifier_name(name);
         let pair = match k.value {
-            Some(Value::Num(n)) => (n as f32, n as f32),
-            Some(Value::Coord(Coord::Abs(a, b))) => (a, b),
+            Some(Value::Num(n)) => (n, n),
+            Some(Value::Coord(Coord::Abs(a, b))) => (f64::from(a), f64::from(b)),
             _ => {
                 diags.push(Diag {
                     line: k.line,
@@ -238,7 +238,7 @@ impl Keys {
             });
             return None;
         }
-        Some(pair)
+        Some((pair.0 as f32, pair.1 as f32))
     }
     pub(in crate::compile) fn color(
         &mut self,

@@ -80,7 +80,6 @@ fn numeric_key(key: &str) -> bool {
             | "support"
             | "gap"
             | "height"
-            | "aspect"
             | "left"
             | "right"
             | "shorten"

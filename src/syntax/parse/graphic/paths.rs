@@ -256,11 +256,6 @@ impl Graphic<'_> {
                     );
                 }
                 let at = at.unwrap_or(if height.is_some() { 0.5 } else { 0. });
-                if !(0.0..=1.0).contains(&at) {
-                    return Err(format!(
-                        "`parabola` `aspect` must be in `0..=1`. Found {at}."
-                    ));
-                }
                 Stmt::Parabola {
                     from,
                     to,
@@ -275,9 +270,6 @@ impl Graphic<'_> {
                 let (from, to) = self.pair()?;
                 let amp = number(&mut keys, "amplitude")?.unwrap_or(10.);
                 let aspect = number(&mut keys, "aspect")?.unwrap_or(0.5);
-                if !(0.0..=1.0).contains(&aspect) {
-                    return Err("`brace` `aspect` must be in `0..=1`.".into());
-                }
                 Stmt::Brace {
                     from,
                     to,
