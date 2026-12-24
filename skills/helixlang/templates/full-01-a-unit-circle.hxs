@@ -50,8 +50,9 @@ grid [@gl, @gb] [@gr, @gt] step=@h phase=corner style=grid;
 // 这条次序不是排版偏好，是"后画的压在上面"直接给出来的。
 point [@cx, @cy] name=o;
 point [@px, @py] name=p;
-point [@px, @cy] name=f;
+point xy("p","o") name=f;
 point [@tx, @ty] name=t;
+[@tx,@cy] as @tanBase;
 circle "o" r=@r stroke=text_secondary width=1.2;
 
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
@@ -86,16 +87,16 @@ wedge center="o" inner=0 outer=@r / 2.6 from=0 to=@deg fill=alpha("match",0.16) 
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。
 line "o" "t" stroke=text_dim width=1;
-line "o" "f" stroke=accent width=3 cap=round;      // 余弦
-line "f" "p" stroke=miss width=3 cap=round;        // 正弦
-line "t" [@tx, @cy] stroke=warm width=3 cap=round; // 正切
+line "o" "f" stroke=accent width=3 cap=round;    // cosine
+line "f" "p" stroke=miss width=3 cap=round;      // sine
+line "t" @tanBase stroke=warm width=3 cap=round; // tangent
 
 layer 2;
-// 三条线的名字贴着线放，各自带一块底色压住网格。
-math [@px - 8, (@cy + @py) / 2 - 4] "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
-math [(@cx + @px) / 2, @cy - 18] "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math [@tx + 8, @cy + 24] q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
-math [@cx + 30, @cy + 7] "\alpha" size=14 color=match anchor=base;
+// Measure the label offsets from the two midpoints and the point of tangency.
+math lerp("f","p",0.5) | offset([-8,-4]) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
+math lerp("o","f",0.5) | offset([0,-18]) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
+math offset(@tanBase,[8,24]) q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
+math offset("o",[30,7]) "\alpha" size=14 color=match anchor=base;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
 rect [500, 175] [760, 485] corner=14 fill=alpha("miss",0.09) stroke=alpha("miss",0.28) width=1;

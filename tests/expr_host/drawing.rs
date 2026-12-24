@@ -217,6 +217,7 @@ fn input(v: &Var) -> Value {
         )
     };
     match v {
+        Var::Value(value) => value.clone(),
         Var::Num(n) => Float(*n),
         Var::Text(s) => Text(s.as_str().into()),
         Var::Record(r) => row(r),
@@ -290,29 +291,27 @@ fn unit_circle_bindings() {
     let source = include_str!("../../docs/tutorials/01-a-unit-circle.hxs");
     let mut vars = Vars::new();
     let fig = compile_with(source, &vars).unwrap();
-    let mut resolved = String::new();
+    let mut drawing = String::new();
     for line in source.lines() {
-        // This tutorial has one numeric binding per line before the drawing.
+        // Evaluate the tutorial's top-level bindings one line at a time.
         let statement = line.split("//").next().unwrap().trim_end();
         let Some((expr, name)) = statement
             .strip_suffix(';')
             .and_then(|s| s.split_once(" as @"))
         else {
-            resolved.push_str(line);
-            resolved.push('\n');
+            drawing.push_str(line);
+            drawing.push('\n');
             continue;
         };
-        let value = match standalone(expr, &vars).unwrap() {
-            Int(i) => i as f64,
-            Float(x) => x,
-            other => panic!("{name}: {other:?}"),
-        };
-        assert_eq!(fig.number(name), Some(value), "{line}");
-        resolved.push_str(&format!("{value} as @{name};\n"));
-        vars.insert(name.into(), Var::Num(value));
+        let value = standalone(expr, &vars).unwrap();
+        assert_eq!(fig.bindings[name], value, "{line}");
+        assert_eq!(fig.number(name), value.as_f64(), "{line}");
+        vars.insert(name.into(), Var::Value(value));
     }
-    assert_eq!(vars.len(), 28);
-    let actual = compile_with(&resolved, &Vars::new()).unwrap();
+    assert_eq!(vars.keys().filter(|k| fig.number(k).is_some()).count(), 28);
+    assert_eq!(vars.len(), 29);
+    assert_eq!(fig.bindings["tanBase"], List([Int(380), Int(270)].into()));
+    let actual = compile_with(&drawing, &vars).unwrap();
     assert_eq!(
         helixlang::svg::to_svg(&actual),
         helixlang::svg::to_svg(&fig)

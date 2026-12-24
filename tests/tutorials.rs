@@ -235,6 +235,31 @@ fn the_first_tutorial_teaches_what_it_says() {
     assert!(document.contains("单位圆上的 30°"));
 }
 
+#[test]
+fn unit_circle_labels_follow_the_segments_when_the_angle_changes() {
+    let source = include_str!("../docs/tutorials/01-a-unit-circle.hxs");
+    for angle in [30, 45] {
+        let src = source.replace("30 as @deg;", &format!("{angle} as @deg;"));
+        let fig = compile(&src).unwrap();
+        assert_eq!(fig.number("deg"), Some(f64::from(angle)));
+        let [o, f, p, t] = ["o", "f", "p", "t"].map(|name| point(&fig, name));
+        assert_eq!(f, P::new(p.x, o.y));
+        for (formula, expected) in [
+            (r"\sin\alpha", P::new(f.x - 8., (f.y + p.y) / 2. - 4.)),
+            (r"\cos\alpha", P::new((o.x + f.x) / 2., o.y - 18.)),
+            (r"\tan\alpha", P::new(t.x + 8., o.y + 24.)),
+        ] {
+            assert!(
+                fig.items.iter().any(|item| {
+                    matches!(item, Item::Math { latex, pos, .. } if latex == formula
+                        && (pos.x - expected.x).hypot(pos.y - expected.y) < 1e-3)
+                }),
+                "{formula} at {angle} degrees should be at {expected:?}"
+            );
+        }
+    }
+}
+
 /// The second one is the manual's whole picture: two nets, the capacity `s ≤ 3`
 /// on the left, the two red places `s` and `s̄` on the right, the tokens, and the
 /// snaked arrow with its three-line caption in between.

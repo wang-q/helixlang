@@ -51,6 +51,10 @@ v0.1.2 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦�
 完整图稿使用绘图宿主的 `cos_deg` 与 `tan_deg`。切线端点的横坐标为 380，
 纵坐标约为 345.0555。[单位圆测试](../../tests/expr_baseline.rs)用弧度单独计算两处坐标。
 
+[宿主对照测试](../../tests/expr_host/drawing.rs)按图稿顺序用 HelixExpr 求出 28 个数值和切点数组
+`[@tx,@cy]`，逐项核对类型和值。给独立求值器提供同名的度数函数后，切点为 `[380,270]`。
+把这些结果作为外部输入传给去掉绑定语句的图稿，得到的 SVG 与原稿逐字节相同。
+
 ## 绑定、结果和可见范围
 
 按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/evaluation.md)，

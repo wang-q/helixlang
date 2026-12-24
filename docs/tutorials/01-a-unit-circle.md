@@ -106,24 +106,28 @@ sin_deg(@deg) as @s;
 `sin`、`cos`、`tan` 按弧度计算。圆上这一点的纵坐标是 335，比圆心高 65。
 右侧切线从纵坐标 270 上升约 `130 × 0.577`。角度改为 90° 时，`tan_deg` 在这里报错。
 
-四个点先命名，再画线：
+圆心 `o`、圆上的点 `p`、垂足 `f` 和切线的上端 `t` 都用 `point` 命名。
+过 `p` 向横轴作垂线，垂足的横坐标取自 `p`，纵坐标取自 `o`，写成 `xy("p","o")`。
 
 ```hxs
 point [@cx, @cy] name=o;
 point [@px, @py] name=p;
-point [@px, @cy] name=f;
+point xy("p","o") name=f;
 point [@tx, @ty] name=t;
+[@tx,@cy] as @tanBase;
 ```
 
-`point` 默认不画任何东西，只登记一个名字。于是整个坐标可以写 `"o"`：
+`point` 默认只登记名字。绘图时写 `"o"` 就能引用圆心。
+切线与横轴的交点是 `[@tx,@cy]`。把这个数组绑定为 `@tanBase`，正切线和它的标注共用这个点。
 
 ```hxs
 line "o" "f" stroke=accent width=3 cap=round;
 line "f" "p" stroke=miss width=3 cap=round;
-line "t" [@tx, @cy] stroke=warm width=3 cap=round;
+line "t" @tanBase stroke=warm width=3 cap=round;
 ```
 
-命名点的名字是**全局**的，写在哪里都一样：上面三条 `line` 完全可以挪到四个 `point` 前面，收集阶段会反复扫到名字表不再变，所以也能向后写。**位置不决定顺序，但读起来还是有顺序**——这张图按"先算点，再连线"排，因为那是它的推导顺序，不是因为语言要求。
+绘图名可以向后引用，前两条 `line` 可移到四个 `point` 之前。
+第三条还读取变量 `@tanBase`，须写在 `as @tanBase;` 之后。
 
 在坐标分量中直接写算式。把横坐标减去 8，公式就落在正弦线的左边。
 
@@ -133,25 +137,15 @@ math [@px - 8, 300] "\sin\alpha" anchor=base_east;
 
 这里的逗号分隔横坐标和纵坐标。像 `max(10,@px - 8)` 这样的函数调用中，逗号分隔函数的实参。
 
-命名点也能传给坐标函数。下面三行依次求拐角、平移原点、取直线的中点。
+余弦线从 `o` 到 `f`。`lerp("o","f",0.5)` 取它的中点，把比例改成 `-0.2` 就落在 `o` 这一侧的延长线上。
+图上的余弦公式放在中点下方 18 像素处。
 
 ```hxs
-point xy("t","f") name=corner;    // 过 f 的横线、过 t 的竖线，交在哪就是哪
-point offset("o",[0, -12]) name=low; // 从 o 往下挪 12
-point lerp("o","f",0.5) name=mid;  // o 与 f 的一半
+math lerp("o","f",0.5) | offset([0,-18]) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
 ```
 
-`xy("t","f")` 取 `t` 的横坐标和 `f` 的纵坐标。`lerp("o","f",0.5)` 沿直线从 `o` 走到 `f` 的一半，
-把比例改成 `-0.2` 就落在 `o` 这一侧的延长线上。
-
-要把文字放在中点上方 8 像素处，用管道把中点传给 `offset`。
-
-```hxs
-text lerp("o","f",0.5) | offset([0,8]) "cos" anchor=base;
-```
-
-管道左边的点是 `offset` 的第一项，右边只写位移。整段管道给出 `text` 的位置，
-`"cos"` 给出文字。[流程图](../../figures/callout.hxs)里的「解析」和「写出」也这样定位。
+管道左边的点是 `offset` 的第一项，右边只写位移。整段管道给出 `math` 的位置，
+`"\cos\alpha"` 给出公式。[流程图](../../figures/callout.hxs)里的「解析」和「写出」也这样定位。
 
 ## 4. 圆、扇形和三条线
 
@@ -178,15 +172,16 @@ wedge center="o" inner=0 outer=@r / 2.6 from=0 to=@deg fill=alpha("match",0.16) 
 三条彩色线和一条辅助线：
 
 ```hxs
-line "o" "t" stroke=text_dim width=1;              // 到切点的射线
-line "o" "f" stroke=accent width=3 cap=round;      // 余弦
-line "f" "p" stroke=miss width=3 cap=round;        // 正弦
-line "t" [@tx, @cy] stroke=warm width=3 cap=round; // 正切
+line "o" "t" stroke=text_dim width=1;
+line "o" "f" stroke=accent width=3 cap=round;    // cosine
+line "f" "p" stroke=miss width=3 cap=round;      // sine
+line "t" @tanBase stroke=warm width=3 cap=round; // tangent
 ```
 
 颜色用调色板名字，不用 `#ff0000`：`miss` 是红，`accent` 是蓝，`warm` 是橙。名字说的是"这条东西表示什么"，换主题时整张图可以一起换色。需要精确色值时也可以写 `#rrggbb` 或 `#rrggbbaa`，但教程里的图用名字（扇形那支绿是借来的，见上）。
 
-**射线画在三条线前面**，因为在同一层里，后画的压在上面。射线是辅助线，`text_dim` 比标注还淡，`width=1` 细：它要说的是"正弦的顶点也在这条直线上"，不是第四条边。它对应的正是源码里那句 `\draw (0,0) -- (t);`——从圆心画到切点，一句话、一条细线。
+从圆心 `o` 到 `t` 的辅助线经过圆上的点 `p`。它对应 TikZ 源码里的 `\draw (0,0) -- (t);`。
+辅助线先画，后画的三条彩色线在交点处盖住它。圆与切线的切点是横轴上的 `@tanBase`。
 
 源码的 `important line` 是 `very thick`（1.2pt），这里用 `width=3` 近似；源码默认线宽 `thin` 是 0.4pt，这里用 `width=1` 近似，两组数都保持三倍关系。这里圆 1、轴 1.4、彩色线 3——轴比圆略重一格，是因为它要压过网格才看得清；原图的圆与轴都是 0.4pt，彩色线是 1.2pt。
 
@@ -246,13 +241,15 @@ math [@x2, @lab] "1" size=13 color=text_secondary anchor=base bg=bg;
 `sin α` / `cos α` / `tan α` 贴着各自的线放，同样带底色：
 
 ```hxs
-math [@px - 8, (@cy + @py) / 2 - 4] "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
-math [(@cx + @px) / 2, @cy - 18] "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math [@tx + 8, @cy + 24] q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
-math [@cx + 30, @cy + 7] "\alpha" size=14 color=match anchor=base;
+math lerp("f","p",0.5) | offset([-8,-4]) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
+math lerp("o","f",0.5) | offset([0,-18]) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
+math offset(@tanBase,[8,24]) q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
+math offset("o",[30,7]) "\alpha" size=14 color=match anchor=base;
 ```
 
-三个 `anchor` 各说一件事：红线的名字在线**左边**（`e`，这一点是右端，字往左排），蓝线的名字在线**下面居中**（`c`），橙线的名字在竖线**右边**（`w`，这一点是左端）。`α` 没有底色：它在扇形里，扇形的填充已经把它和网格隔开了；颜色跟着扇形走——原图的 `anglecolor` 也是绿的，橙只留给正切线。
+正弦公式从红线中点向左移 8、向下移 4，`base_east` 把基线右端放在这里。
+余弦公式的基线中点在蓝线中点下方 18。正切公式从切点向右移 8、向上移 24，
+`base_west` 把基线左端放在这里。角标 `α` 在扇形内，沿用扇形的绿色。
 
 右侧的信息卡第一组是这三句：一块底、两行标题。
 
@@ -324,8 +321,9 @@ grid [@gl, @gb] [@gr, @gt] step=@h phase=corner style=grid;
 // 这条次序不是排版偏好，是"后画的压在上面"直接给出来的。
 point [@cx, @cy] name=o;
 point [@px, @py] name=p;
-point [@px, @cy] name=f;
+point xy("p","o") name=f;
 point [@tx, @ty] name=t;
+[@tx,@cy] as @tanBase;
 circle "o" r=@r stroke=text_secondary width=1.2;
 
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
@@ -360,16 +358,16 @@ wedge center="o" inner=0 outer=@r / 2.6 from=0 to=@deg fill=alpha("match",0.16) 
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。
 line "o" "t" stroke=text_dim width=1;
-line "o" "f" stroke=accent width=3 cap=round;      // 余弦
-line "f" "p" stroke=miss width=3 cap=round;        // 正弦
-line "t" [@tx, @cy] stroke=warm width=3 cap=round; // 正切
+line "o" "f" stroke=accent width=3 cap=round;    // cosine
+line "f" "p" stroke=miss width=3 cap=round;      // sine
+line "t" @tanBase stroke=warm width=3 cap=round; // tangent
 
 layer 2;
-// 三条线的名字贴着线放，各自带一块底色压住网格。
-math [@px - 8, (@cy + @py) / 2 - 4] "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
-math [(@cx + @px) / 2, @cy - 18] "\cos\alpha" size=14 color=accent anchor=base bg=bg;
-math [@tx + 8, @cy + 24] q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
-math [@cx + 30, @cy + 7] "\alpha" size=14 color=match anchor=base;
+// Measure the label offsets from the two midpoints and the point of tangency.
+math lerp("f","p",0.5) | offset([-8,-4]) "\sin\alpha" size=14 color=miss anchor=base_east bg=bg;
+math lerp("o","f",0.5) | offset([0,-18]) "\cos\alpha" size=14 color=accent anchor=base bg=bg;
+math offset(@tanBase,[8,24]) q(\tan\alpha) size=14 color=warm anchor=base_west bg=bg;
+math offset("o",[30,7]) "\alpha" size=14 color=match anchor=base;
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
 rect [500, 175] [760, 485] corner=14 fill=alpha("miss",0.09) stroke=alpha("miss",0.28) width=1;
@@ -419,7 +417,7 @@ $ cargo test --test tutorials
 | --- | --- | --- |
 | 绝对坐标、`rect`、`line` | 画布、轴、刻线 | 正常；y 向上，不需要手动翻 |
 | 命名点与 `"名字"` | `o`、`p`、`f`、`t` | 正常；名字全局，写在使用之后也行 |
-| 坐标函数 `xy`、`offset`、`lerp` | `figures/callout.hxs` 的两处拐角与标注 | 按当前坐标系计算 |
+| 坐标函数 `xy`、`offset`、`lerp` | 垂足和三条线的标注 | 取中点再平移用管道连接 |
 | 形状锚点 `anchor("名字","方位")` | （这张图没用；`figures/callout.hxs` 用） | 正常；九个方位，圆的落在圆上 |
 | `style` 与逐条覆盖 | `grid`、`axis`、`tick` | 正常；`style=` 是起点，不是锁死 |
 | `layer` | 0 坐标系、1 扇形与三条线、2 文字 | 正常；`splits` 记录了边界 |
@@ -433,7 +431,7 @@ $ cargo test --test tutorials
 | 调色板与不透明度 | `alpha("match",0.16)`、`border`、`alpha("miss",0.09)` | 正常 |
 | `rect corner=` | 信息卡的圆角 | 正常；轴对齐时落在 `<rect rx>` |
 | `cap` / `arrow` | 轴与彩色线的端头 | 正常；`arrow` 只对开放路径 |
-| `group` / `at` / `rotate` | （这张图没用；`figures/callout.hxs` 用） | 正常；局部坐标跟着转 |
+| `group` / `at` / `rotate` | 另见 [`figures/primer.hxs`](../../figures/primer.hxs) | 局部坐标随组旋转 |
 | `rect size=` / `anchor=` / `fit` | （这张图没用；`figures/callout.hxs` 用） | 正常；框由围住的东西算出来 |
 
 这张图还用到几条规则。
