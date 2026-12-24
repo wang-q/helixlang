@@ -95,7 +95,7 @@ use helixlang::{Vars, execute_with_row, expr::Value::{Int, Text}};
 
 let row = [Text("001\t4".into()), Text("001".into()), Int(4)];
 let output = execute_with_row(
-    "circle (@2,0) r=2; @id",
+    "circle [@2,0] r=2; @id",
     &Vars::new(),
     &["id", "x"],
     &row,
