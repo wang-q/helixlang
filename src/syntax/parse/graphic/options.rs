@@ -330,7 +330,17 @@ fn option(
     depth: usize,
 ) -> Result<Key, String> {
     if !crate::KEY_NAMES.contains(&key) {
-        return Err(format!("Unknown drawing field `{key}`"));
+        let name = match key {
+            "lower" => "lower_text",
+            "segment-length" => "segment_length",
+            _ => key,
+        };
+        let mut message = format!("Unknown drawing field `{key}`");
+        if let Some(hint) = eval::replacement(name) {
+            message.push_str(". ");
+            message.push_str(hint);
+        }
+        return Err(message);
     }
     let label = matches!(owner, "text" | "math");
     let val = match key {

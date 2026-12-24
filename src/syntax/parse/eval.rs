@@ -24,7 +24,7 @@ pub(super) struct Fault {
     pub msg: String,
 }
 
-fn replacement(name: &str) -> Option<&'static str> {
+pub(super) fn replacement(name: &str) -> Option<&'static str> {
     Some(match name {
         "mono" => "Use `face('mono')`.",
         "display" => "Use `math` without `display()` for display style.",
@@ -104,6 +104,10 @@ impl Fault {
         {
             message.push_str(". ");
             message.push_str(help);
+        } else if e.kind == Kind::Arity && at == "split_node" {
+            message.push_str(
+                ". Use `split_node('B')` or `split_node(math('x'))` for the lower half.",
+            );
         } else if e.kind == Kind::UnknownName && at == "valign" {
             message.push_str(". Use `anchor('base')`, `anchor('center')`, `anchor('north')` or `anchor('south')` for base, middle, top or bottom.");
         } else if e.kind == Kind::UnknownName

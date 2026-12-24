@@ -203,6 +203,39 @@ fn options_and_repeatable_annotations_keep_their_order() {
 }
 
 #[test]
+fn array_valued_options_keep_their_argument_boundaries_in_host_records() {
+    for (call, field, value) in [
+        ("dash([4,2])", "dash", "[4,2]"),
+        ("dash([4,2],1)", "dash", "[[4,2],1]"),
+        ("dash('dashed',1)", "dash", "['dashed',1]"),
+        ("double([1,0,0,1])", "double", "[1,0,0,1]"),
+        ("double([1,0,0,1],2)", "double", "[[1,0,0,1],2]"),
+        ("line_join('miter',2)", "join", "['miter',2]"),
+        ("pattern('dots','warm')", "pattern", "['dots','warm']"),
+        ("shading('axis',90)", "shading", "['axis',90]"),
+        ("fading('east',30)", "fading", "['east',30]"),
+        ("gap(16,8)", "gap", "[16,8]"),
+        ("support(12,0.5)", "support", "[12,0.5]"),
+    ] {
+        let source = format!("options() | {call} as @s; @s:{field}");
+        assert_eq!(
+            execute(&source).unwrap().result,
+            execute(value).unwrap().result,
+            "{call}"
+        );
+    }
+    let line = "['kind','line'],['points',[[0,0],[80,0]]]";
+    same(
+        &format!("[{line},['dash',[[4,2],1]],['double',[[1,0,0,1],2]]]"),
+        "draw line([0,0],[80,0]) | dash([4,2],1) | double([1,0,0,1],2);",
+    );
+    for bad in ["['dash',[[4,2],'x']]", "['double',[[1,0,0,1],-1]]"] {
+        let src = format!("draw [{line},{bad}];");
+        assert!(compile(&src).is_err(), "{src}");
+    }
+}
+
+#[test]
 fn repeated_fields_use_one_order_in_external_records_and_pipelines() {
     let circle = "['kind','circle'],['at',[0,0]],['r',12]";
     let labels = format!("[{circle},['items',[['label','A'],['pin','B']]]]");

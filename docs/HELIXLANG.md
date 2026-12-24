@@ -165,7 +165,7 @@ draw line("a","b") | arrow("end");
 | `usepic` | `usepic("dot") \| at([20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at(on_path("p",0.1)) \| sloped() \| step(24)`。 |
 | `project` | `project() \| view([20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
 | `boolean` | `boolean("difference","a","b") \| fill("accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |
-| `row` | `row([0,0],["值 ",math("x"),"\n",text("A") \| size(18)])` | 一行内各段共用基线。`"\n"` 换行，`matrix()` 对齐各列。`gap` 给出段间距。 |
+| `row` | `row([0,0],["值 ",math("x"),"\n",text("A") \| size(18)])` | 一行内各段共用基线。`"\n"` 换行，`matrix()` 对齐各列。`gap(16,8)` 分别给出段间距和行间距。 |
 | `point` | `point([0,0],"p") \| dot()` | 登记命名坐标。省略 `dot()` 时只登记位置。也可写 `point([0,0]) \| name("p")`。 |
 | `tree` | `tree([0,50],"(A,B);") \| depth(100) \| gap(24)` | Newick 树。`mode("chronogram")` 画计时树，`mode("tidy")` 画带框树，布局见 §2.6。 |
 | `group` | `group(@items) \| at([16,8]) \| scale(2)` | 图元数组共用坐标系。用 `draw group() { … }` 写局部语句和绑定。 |
@@ -714,7 +714,7 @@ draw "p" | anchor("center") | beside("below",60) | circle(18) | name("q");
 选项函数返回新值。普通选项重复调用时后一次替换前一次，包括构造时已给的值。
 例如 `circle([0,0],8) | r(12)` 的半径是 12。`fill` 与 `pattern` 也相互替换。
 有两个参数的选项整体替换。例如 `pattern("dots","warm") | pattern("bricks")`
-使用默认颜色画砖纹。宿主传入图元记录时，`pattern("dots","warm")` 的字段值为 `["dots","warm"]`。
+使用默认颜色画砖纹。字段值的写法见[图元记录与外部输入](#图元记录与外部输入)。
 标注、路径记号、树的折叠与入枝、图表系列、三维投影中的对象及其顶点按调用次序追加。
 直接设置的选项优先于 `style` 提供的选项，见 §2.4。
 
@@ -2350,7 +2350,12 @@ draw on_path("route",0.5)
 省略位置的 `text("A")` 和 `math("x")` 构造 `options` 记录，分别带一个 `text` 或 `math` 字段。
 两种记录均可放在 `row` 的 `pieces` 里。直接用 `draw` 绘制时要给出位置。
 
-其余字段保存显式设置的选项。[按调用次序追加的选项](#23-键)一律写在 `items` 数组里，即使只有一项也不能写在记录顶层。
+其余字段保存显式设置的选项。带一个参数的选项直接保存参数值。两个参数按顺序组成数组，原来的数组参数保留一层。
+例如 `pattern("dots","warm")` 的 `pattern` 字段值为 `["dots","warm"]`。
+`dash([4,2])` 的 `dash` 字段值为 `[4,2]`，加上相位写成 `dash([4,2],1)` 时，字段值为 `[[4,2],1]`。
+同样，`double([1,0,0,1],2)` 的字段值为 `[[1,0,0,1],2]`。
+
+[按调用次序追加的选项](#23-键)一律写在 `items` 数组里，即使只有一项也不能写在记录顶层。
 例如 `label("A") | pin("B")` 对应 `["items",[["label","A"],["pin","B"]]]`。在这个图元上继续调用 `label("C")`，C 排在 B 后面。
 记录字段沿用绘图键名。`line_join`、`split_node`、`take_side`、`minimum`、`maximum`、
 `upper_data`、`outline` 对应 `join`、`split`、`take`、`min`、`max`、

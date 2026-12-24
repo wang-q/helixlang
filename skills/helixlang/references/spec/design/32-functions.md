@@ -67,7 +67,7 @@ draw row([0,60],["平方",@term,"\n",text("根") | cut("bold"),math("x")]) | mat
 `split_node` 直接接收圆的下半段。`split_node() | lower_text("B")` 改成 `split_node("B")`，
 `lowermath("x")` 用 `split_node(math("x"))`。原先的 `lowerfont`、`lowerface`、
 `lowercut`、`lowercolor` 分别改用这一段自己的 `size`、`face`、`cut`、`color`。
-未写的属性从上半段继承。
+未写的属性从上半段继承。外部记录中去掉 `lower` 等字段，原来的 `["split",true],["lower","B"]` 改成 `["split","B"]`。
 
 ```hxs
 math("x_1") | color("warm") as @term;
