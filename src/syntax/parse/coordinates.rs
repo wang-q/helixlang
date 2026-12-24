@@ -113,7 +113,7 @@ pub(super) fn points(value: Value) -> Result<Vec<Coord>, String> {
     point(&value).map(|p| vec![p])
 }
 
-fn position(v: &Value) -> Result<Coord, String> {
+pub(super) fn position(v: &Value) -> Result<Coord, String> {
     match point(v)? {
         Coord::Rel { .. } | Coord::Turn { .. } => {
             Err("A path step cannot be used as an absolute point".into())

@@ -391,7 +391,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2380,
+   "line": 2422,
    "lock": "spec",
    "statements": [
     "layer",
@@ -424,6 +424,19 @@
     "line",
     "stroke",
     "text"
+   ]
+  },
+  {
+   "file": "templates/35-draw.hxs",
+   "covers": "draw",
+   "source": "docs/topics/nodes.md",
+   "line": 1556,
+   "lock": "golden",
+   "statements": [
+    "rect",
+    "line",
+    "as",
+    "draw"
    ]
   },
   {
@@ -828,7 +841,7 @@
    "covers": "wedge",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.2，行 132「wedge」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 131「wedge」"
   },
   {
    "covers": "trim",

@@ -12,6 +12,7 @@ mod spacing;
 mod svg_path;
 #[cfg(test)]
 mod tests;
+mod text_value;
 mod tokens;
 
 use crate::{

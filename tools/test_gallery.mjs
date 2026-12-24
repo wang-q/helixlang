@@ -50,6 +50,9 @@ const regions = 'rect [0,0] [5,5] name=a; rect [1,1] [8,8] name=b; ';
 const circles = 'circle [10,10] r=3 name=a; circle [14,10] r=3 name=b; ';
 const slots = [
   [v => `text [0,0] ${adjacent(v)};`],
+  [v => `draw ${v};`, ' | text([0,0],_)'],
+  [v => `draw ${v};`, ' | if([0,0],[1,1]) | text("A") | bg()'],
+  [v => `draw ${v};`, ' | if("warm","accent") | color(text([0,0],"A"),_)'],
   [v => `circle [0,0] r=${v};`],
   [v => `circle [0,0] fill=${v} r=9;`],
   [v => `group name=${v} { circle [0,0] r=3; }`],
@@ -192,6 +195,14 @@ for (const traced of [false, true]) {
   const piped = draw(label, undefined, traced);
   assert.equal(piped.svg, draw('text [30,28] "A" anchor=base;', undefined, traced).svg);
   if (traced) assert.match(piped.svg, /data-hxs-line="1"/);
+  const value = 'text([30,28],"A") | anchor("base") | bg()';
+  assert.deepEqual(lintText(value), []);
+  assert.equal(draw(value, undefined, traced).has_drawing, false);
+  const placed = draw(value + ' as @a;\ndraw @a | color("warm");\n@a:bg', undefined, traced);
+  assert.equal(placed.result.text, 'bg');
+  assert.equal(traced ? placed.plain_svg : placed.svg,
+    draw('text [30,28] "A" anchor=base bg=bg color=warm;').svg);
+  if (traced) assert.equal(placed.svg.match(/data-hxs-line="2"/g)?.length, 2);
   const empty = draw('each [] as @项 { circle [@项,0] r=item([],0); } 7', undefined, traced);
   assert.equal(empty.result.text, '7');
   assert.doesNotMatch(empty.svg, /<circle /);
@@ -201,6 +212,7 @@ for (const traced of [false, true]) {
     ['each [] as @项 {\n  circle [@项,0] r=abs();\n}', /Arity/, 2, 19],
     ['each [] as @项 {\n  circle polar(90,abs()) r=1;\n}', /Arity/, 2, 19],
     ['text [0,0]\n    | lerp([1,2])\n    | offset([0,8]) "A";', /Arity/, 2, 7],
+    ['draw text([0,0],"甲")\n  | size(-2);', /negative/, 2, 5],
     ['each [] as @项 {\n  circle [@项+,0] r=1;\n}', /Syntax/, 2, 14],
     ['line [0,0] cosine(0) | if([10,20],[30,40]);', /UnknownName/, 1, 12],
     ['circle [0,0] r=3 name=123;', /nonempty text/, 1, 23],
@@ -234,6 +246,7 @@ const columns = window.HelixHL.highlight('line [@1,@2] hv [3,4] sine [5,6];');
 assert.equal(columns.match(/class="t-v">@\d</g)?.length, 2);
 assert.match(columns, /class="t-w">hv</);
 assert.match(columns, /class="t-w">sine</);
+assert.match(window.HelixHL.highlight('draw @a | bg();'), /class="t-w">draw</);
 assert.match(window.HelixHL.highlight('q(a // b)'),/class="t-s">q\(a \/\/ b\)</);
 const bad = compile("text [0,0] '🧬'; circle [@缺失,0] r=1;");
 assert.equal(bad.diagnostics[0].col, [..."text [0,0] '🧬'; circle ["].length + 1);
@@ -283,6 +296,12 @@ const pipeLabel = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig
 assert.ok(file('index.html').includes(`<option value="${pipeLabel.id}">`));
 const wider = draw(pipeLabel.code.replace('size=[64, 32]', 'size=[80, 32]'));
 assert.match(wider.svg, /<text x="144" y="-84"[^>]*>解析<\/text>/);
+
+const textValue = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'text-value');
+assert.ok(file('index.html').includes(`<option value="${textValue.id}">`));
+assert.ok(textValue.stmts.includes('draw'));
+const recolored = draw(textValue.code.replace('bg("warm")', 'bg("accent")'));
+assert.match(recolored.svg, /<rect [^>]*fill="#73d9ff"/);
 
 // Rebuild each comparison from the same source and downloadable TSV as the page.
 const downloads = [];

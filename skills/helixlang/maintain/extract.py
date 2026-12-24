@@ -40,6 +40,7 @@ SPEC_REDIRECTS = {
     "topics/projection.md#在坐标平面上画路径": "https://github.com/wang-q/helixlang/blob/main/docs/topics/projection.md#在坐标平面上画路径",
     "topics/data.md": "../syntax.md#6-表达式与数组",
     "topics/tree.md": "../syntax.md#6-表达式与数组",
+    "topics/nodes.md#用管道复用文字图元": "../../templates/35-draw.hxs",
     "design/27-array-coordinates.md": "../syntax.md#2-坐标",
     "design/27-array-coordinates.md#何时能求出两个数": "../syntax.md#2-坐标",
     "design/24-hxs-migration.md": "../syntax.md#6-表达式与数组",
@@ -96,6 +97,7 @@ TARGETS = [
     ("pic", "pic", "usepic"),
     ("chart", "chart", None),
     ("pipe", "text", "| lerp("),
+    ("draw", "draw", "bg()"),
 ]
 
 MIN_LINES, MAX_LINES, RELAXED = 3, 24, 45
@@ -134,6 +136,9 @@ def statements_of(code):
                 out.append("as")
             continue
         m = re.match(r"[A-Za-z_]+", line)
+        # A multiline pipeline can start with a host call such as on_path(...).
+        if m and line[m.end():].startswith("("):
+            continue
         if m and m.group(0) not in out:
             out.append(m.group(0))
     return out
@@ -371,7 +376,7 @@ def build_templates(src, blocks, spec_text):
         picked.append((label, blocks[best[-1]]))
     # Pick the mixed example before math, but preserve the published template numbers.
     order = {"row": 1, "svg": 2, "boolean": 3, "project": 4, "pic": 5,
-             "chart": 6, "layer": 7, "tree": 8, "pipe": 9}
+             "chart": 6, "layer": 7, "tree": 8, "pipe": 9, "draw": 10}
     picked.sort(key=lambda pick: order.get(pick[0], 0))
     return picked, seealso
 

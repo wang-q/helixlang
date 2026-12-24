@@ -72,6 +72,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 - 先读 `references/pitfalls.md`：都是实测出来的坑，大部分编译器不报。
 - 一条语句只做一件事；坐标能算就别手算成一堆常数。
 - 一次取点直接调用函数。连续取点用 `|` 按计算顺序写，见[用管道放置标注](templates/34-pipe.hxs)。几处共用的点用 `as` 绑定。
+- 要复用同一段文字的位置和样式时，用 `text(位置,正文)` 构造图元，`draw` 每次画一个，见[复用文字图元](templates/35-draw.hxs)。
 - 先骨架（`bbox` / 底色 `rect` / 坐标系），再主体，最后标注与信息卡。
 - 层次用 `layer`，不要靠语句先后硬压（后者能用，但读者猜不到意图）。层号从 0 连续加。
 - 用 `250 as @cx;` 绑定圆心的横坐标，后续写 `[@cx,0]` 或 `[@cx + 5,0]`。也可以直接绑定一个点，如 `[250,0] as @p;`。组内的绑定只在组内生效。
@@ -130,7 +131,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | 文件 | 什么时候读 |
 | --- | --- |
 | `references/pitfalls.md` | **先读这个**：十七张图跑出来的实测坑（编译期 10 条 + 只能靠看的 7 条 + 工具坑 + 各门类最吃力的一步） |
-| `references/syntax.md` | 写任何语句之前；§3 是 33 条语句的签名表 |
+| `references/syntax.md` | 写任何语句之前先查 §3 的语句签名表 |
 | `references/keys.md` | 用不确定的键；按规范 §2.3 查取值、默认值和行号 |
 | `references/palette.md` | 选颜色；28 个名字 + hex + alpha |
 | `references/diagnostics.md` | 编译报错时；按消息查原因与改法 |

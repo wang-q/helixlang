@@ -52,7 +52,7 @@ line [0,0] [80,0] name=s;
 text on_path("s",0.5) | @raise(8) "50%" anchor=base;
 ```
 
-## 3 语句（33 条，全表在 §2.2）
+## 3 语句（34 条，全表在 §2.2）
 
 | 语句 | 最短写法 | 规范 |
 | --- | --- | --- |
@@ -72,6 +72,7 @@ text on_path("s",0.5) | @raise(8) "50%" anchor=base;
 | `circle` | `circle <心> r=<n>` / `circle <心> through=<名>` / `circle fit <坐标>… [pad=]` | §2.2 |
 | `meet` | `meet "<名>" "<名>" [take=above\|below\|left\|right] name=…;` | §2.2 |
 | `text` | `text <位置> <字符串或数> 键…;` | §2.2 |
+| `draw` | `draw text([0,0],"A") \| bg() \| inset(4);` 绘制一个文字图元。可先用 `as` 绑定再[多次绘制](../templates/35-draw.hxs) | §2.9.1 |
 | `math` | `math <位置> <公式字符串或数> [inline\|display] 键…;` | §2.2 |
 | `boolean` | `boolean difference "a" "b" fill=accent;` 两个区域名都用文本表达式。另有 union、intersection、xor | §2.2 |
 | `project` | `project view=[20,30,0] line={p=[0,0,0] p=[1,2,3]};` | §2.2 |

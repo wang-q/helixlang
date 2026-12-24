@@ -17,6 +17,7 @@
       → slots.rs        选出各参数的表达式，检查绘图位置需要的类型
       → eval.rs         调用 HelixExpr，提供字宽、混色和其他绘图函数
       → coordinates.rs  把点、点列和操作记录转换为坐标语法树
+      → text_value.rs   构造和修改文字图元，遇到 draw 时转成 Stmt::Text
   → ast::Stmt           表达式已求值，图形名留待解析
   → compile             解析图形名、坐标和样式，写出 IR
 ```
@@ -87,6 +88,12 @@
 `row` 的每一段优先读取表达式。只有独立的 `math` 才能引出公式段，`map` 或 `mean` 调用出错时保留原诊断。
 正文和公式段都要求表达式返回文本，按源顺序构成 `RowPiece`，换行记为 `RowPiece::Break`。
 `text` / `math` 语句收字符串或数值标签，`ast::printed_label` 处理 `decimals`、`fixed`、`pad`、`prefix`、`format`。
+
+混合程序中的 `text([0,0],"A")` 是函数调用。分隔两个实参的逗号直接在这对圆括号内，
+数组里的逗号不算。`text ([0,0]) "A";` 中的圆括号只围住位置。位置还可以接管道，
+读完位置表达式后还有正文或键时，按文字语句读取。
+`draw` 只有一个表达式参数，读取[文字图元记录](HELIXLANG.md#文字图元的管道)后，生成与
+`text` 语句相同的语法树变体。构造、复用及两种 `anchor` 调用见[试点设计](design/28-text-values.md)。
 
 ## 坐标、步进与键值
 

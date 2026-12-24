@@ -402,6 +402,32 @@ impl<'s> Drawing<'s> {
             return false;
         }
         let call = next.filter(|t| t.word == "(");
+        if head == "text"
+            && let Some(open) = call
+        {
+            // Only a constructor has a comma outside the position. Leave
+            // empty calls to HelixExpr for the arity diagnostic.
+            if open.after == i + 3
+                || self.tokens[i + 2..open.after]
+                    .iter()
+                    .any(|t| t.parent == Some(i + 1) && t.word == ",")
+            {
+                return true;
+            }
+            // A grouped position may continue into a pipeline. If it is
+            // broken, let the position parser report the offending step.
+            let Ok((_, end)) =
+                self.expressions
+                    .prefix_with(open.start, eval::arity, |_| false)
+            else {
+                return false;
+            };
+            let after = self.tokens.partition_point(|t| t.start < end);
+            return self
+                .tokens
+                .get(after)
+                .is_none_or(|t| matches!(t.word, ";" | "}"));
+        }
         if expr::builtin_arity(head).is_some() {
             return call.is_some() || !STATEMENTS.contains(&head);
         }

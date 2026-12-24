@@ -23,7 +23,7 @@ const TIKZ =
 const TEXTY = new Set(['text', 'math', 'row']);
 const DRAWING = new Set((
   'line curve spline bend parabola brace arc wedge rect circle ellipse chart grid ' +
-  'text math point meet tree style layer spacing bbox trim clip svg usepic project boolean'
+  'text draw math point meet tree style layer spacing bbox trim clip svg usepic project boolean'
 ).split(' '));
 const NO_INK =
   /\b(?:stroke|fill|width|dash|dashphase|dashexpand|pattern|patterncolor|cap|join|miterlimit|tips|shading|shadeangle|shadow|shadowscale|fading|fadingangle|double|core|centers)\s*=(?![=>])|\barrow\s*=(?![=>]|\s*none\b)/g;
@@ -82,7 +82,8 @@ export function lintText(text) {
     const head = tail.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*/u);
     if (head && DRAWING.has(head[1])) {
       const rest = tail.slice(head[0].length);
-      if (!rest.startsWith('=>') && !(head[1] === 'trim' && rest.startsWith('('))) {
+      const call = (head[1] === 'trim' || head[1] === 'text') && rest.startsWith('(');
+      if (!rest.startsWith('=>') && !call) {
         add(last, scanned[last].code.trimEnd().length, 'Expected `;` at the end of the statement');
       }
     }
@@ -186,6 +187,10 @@ const CASES = [
   ['method calls', 'range(3)\n | map(i => @i + 1) as @radii;', null],
   ['remainder after a block', 'circle [0,0] r={10}\n% 3;', null],
   ['text pipeline', 'text [0,0] "[a]" | len();', null],
+  ['returned label', 'text([0,0],"abc") | bg()', null],
+  ['label in a drawing', 'text ([0,0],"x") as @t; draw @t | bg();', null],
+  ['unterminated draw', 'draw [0,0] | text("x") | bg()', 'E'],
+  ['draw parameter', 'draw => @draw', null],
   ['multiline text pipeline', 'text [0,0] q([a])\n | len();', null],
   ['formula pipeline', String.raw`math [0,0] q(\text{x}) | len();`, null],
   ['multiline figure', 'circle [0,0]\n  r=1 fill=\n  #ff0080;', null],

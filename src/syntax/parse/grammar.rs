@@ -6,7 +6,7 @@ use super::{
     eval::{self, Fault},
     project, slots,
     spacing::resolve_spacing,
-    svg_path, tokens,
+    svg_path, text_value, tokens,
 };
 use crate::ast::{Coord, Key, Leg, RowPiece, Stmt, Value};
 use crate::expr::Value as ExprValue;
@@ -333,13 +333,9 @@ fn grammar<'src>(
         });
     let text_body = expression
         .clone()
-        .build(check, |v, span| match v {
-            ExprValue::Text(_) | ExprValue::Int(_) => Ok(v),
-            ExprValue::Float(n) if n.is_finite() => Ok(v),
-            _ => Err(Rich::custom(
-                span,
-                format!("Expected text or a finite number, got {}", v.type_name()),
-            )),
+        .build(check, |v, span| {
+            text_value::check_body(&v).map_err(|msg| Rich::custom(span, msg))?;
+            Ok(v)
         })
         .padded_by(space)
         .boxed();
@@ -1384,6 +1380,17 @@ fn grammar<'src>(
                 }])
             })
             .boxed();
+        let draw_stmt = statement_guard("draw")
+            .ignore_then(statement_word("draw"))
+            .ignore_then(expression.clone().padded_by(space))
+            .then_ignore(just(';').padded_by(space))
+            .build_with(check, |value, extra| {
+                let span = extra.span();
+                let (line, col) = extra.state().position(span.start);
+                text_value::draw(&value, line, col)
+                    .map(|stmt| vec![stmt])
+                    .map_err(|msg| Rich::custom(span, msg))
+            });
         let text_parts = choice((
             text_body.clone().when_run(check).map(Argument::Value),
             key.clone().map(Argument::Key),
@@ -1679,7 +1686,7 @@ fn grammar<'src>(
             statement_guard("grid")
                 .ignore_then(grid_stmt)
                 .or(statement_guard("chart").ignore_then(chart_stmt)),
-            text_or_math,
+            text_or_math.or(draw_stmt),
             statement_guard("group")
                 .ignore_then(group_stmt)
                 .or(statement_guard("usepic").ignore_then(usepic_stmt))

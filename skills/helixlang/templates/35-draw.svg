@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<path d="M 24 -84 L 214.21 -84" fill="none" stroke="#73d9ff" stroke-width="1.5" stroke-miterlimit="10"/>
+<path d="M 216 -84 L 207 -87.78 L 207 -80.22 Z" fill="#73d9ff"/>
+<path d="M 24 -36 L 214.21 -36" fill="none" stroke="#ffb861" stroke-width="1.5" stroke-miterlimit="10"/>
+<path d="M 216 -36 L 207 -39.78 L 207 -32.22 Z" fill="#ffb861"/>
+<rect x="100" y="-98" width="40" height="28" rx="0" fill="#04060a"/>
+<text x="120" y="-78" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#73d9ff" text-anchor="middle">解析</text>
+<rect x="100" y="-50" width="40" height="28" rx="0" fill="#ffb861"/>
+<text x="120" y="-30" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#04060a" text-anchor="middle">解析</text>
+</svg>

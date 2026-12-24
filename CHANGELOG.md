@@ -101,6 +101,11 @@ each @xs as @x {
 
 ### Program execution
 
+- Try [text drawing values](docs/design/28-text-values.md) with
+  `draw text([0,0],"A") | bg() | inset(4) | color("warm");`.
+  Bind a label with `as`, pass it to a function or reuse it with `draw`.
+  Constructing a value alone emits no items. The existing `text` statement
+  keeps its original syntax and key precedence.
 - HXS accepts complete HelixExpr programs with an optional final expression.
   Expression statements in one scope share binding checks and an evaluation
   budget across intervening drawings. Each drawing sees the bindings in

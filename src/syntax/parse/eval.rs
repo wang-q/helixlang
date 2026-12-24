@@ -1,6 +1,9 @@
 //! Evaluation at a drawing boundary. Only pure drawing calls extend the registry.
 
-use super::drawing::{Drawing, Scope};
+use super::{
+    drawing::{Drawing, Scope},
+    text_value,
+};
 use crate::{
     Cut, Face, Font, Rgba, ast,
     expr::{self, Kind, Value, Value::*},
@@ -68,6 +71,8 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
         "mix" | "clamp" => 3..=3,
         "zip_strict" => 2..=usize::MAX,
+        "text" | "color" | "size" | "inset" | "rotate" => 2..=2,
+        "bg" => 1..=2,
         _ => super::coordinates::arity(name)?,
     };
     // A newly published built-in takes priority over a drawing extension.
@@ -328,6 +333,14 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
             ));
         }
         ("row_by_key", [List(rows), Text(key)]) => return row_by_key(rows, key),
+        ("text", [at, body]) => return text_value::make(at, body),
+        ("bg", [label]) => return text_value::set(label, "bg", &Text("bg".into())),
+        ("bg" | "color" | "size" | "inset" | "rotate", [label, value]) => {
+            return text_value::set(label, name, value);
+        }
+        ("anchor" | "offset", [label, value]) if text_value::is_label(label) => {
+            return text_value::set(label, name, value);
+        }
         _ if super::coordinates::arity(name).is_some() => {
             return super::coordinates::call(name, args);
         }

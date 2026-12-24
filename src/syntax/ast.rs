@@ -895,12 +895,31 @@ pub(crate) fn printed_label(
     Ok(format!("{prefix}{text}"))
 }
 
+/// Text anchor names shared by expression validation and layout diagnostics.
+pub(crate) const ANCHORS_TEXT: [&str; 15] = [
+    "base",
+    "center",
+    "north",
+    "south",
+    "east",
+    "west",
+    "north_east",
+    "north_west",
+    "south_east",
+    "south_west",
+    "base_west",
+    "base_east",
+    "mid",
+    "mid_west",
+    "mid_east",
+];
+
 /// Statement names, for the "did you mean" hint.
-pub const STATEMENTS: [&str; 33] = [
+pub const STATEMENTS: [&str; 34] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
     "rect", "circle", "ellipse", "chart", "grid", "text", "math", "point", "meet",
     "tree", "group", "style", "layer", "spacing", "edges", "bbox", "trim", "clip",
-    "paths", "svg", "pic", "usepic", "project", "boolean",
+    "paths", "svg", "pic", "usepic", "project", "boolean", "draw",
 ];
 
 /// Closest candidate within edit distance 2.

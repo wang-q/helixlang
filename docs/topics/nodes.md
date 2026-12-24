@@ -1546,6 +1546,49 @@ text [178,35] "180 px" size=12;
 </svg>
 <!-- /fig -->
 
+## 用管道复用文字图元
+
+`on_path` 取上方路径的中点，`text("解析")` 把这个点和文字组成一个图元。
+`anchor("center")` 让字盒中心落在中点，`bg()` 取画布所用的 `bg` 色。
+整条管道的结果存入 `@label`。两条 `draw` 各画一次。
+
+```hxs
+rect [0,0] [240,120] fill=bg;
+line [24,84] [216,84] name=top stroke=accent width=1.5 arrow=end;
+line [24,36] [216,36] stroke=warm width=1.5 arrow=end;
+
+on_path("top",0.5)
+    | text("解析")
+    | anchor("center")
+    | size(15)
+    | color("accent")
+    | bg()
+    | inset(5) as @label;
+
+draw @label;
+draw @label
+    | offset([0,-48])
+    | bg("warm")
+    | color("bg");
+```
+
+<!-- fig text-value -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
+<rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
+<path d="M 24 -84 L 214.21 -84" fill="none" stroke="#73d9ff" stroke-width="1.5" stroke-miterlimit="10"/>
+<path d="M 216 -84 L 207 -87.78 L 207 -80.22 Z" fill="#73d9ff"/>
+<path d="M 24 -36 L 214.21 -36" fill="none" stroke="#ffb861" stroke-width="1.5" stroke-miterlimit="10"/>
+<path d="M 216 -36 L 207 -39.78 L 207 -32.22 Z" fill="#ffb861"/>
+<rect x="100" y="-98" width="40" height="28" rx="0" fill="#04060a"/>
+<text x="120" y="-78" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#73d9ff" text-anchor="middle">解析</text>
+<rect x="100" y="-50" width="40" height="28" rx="0" fill="#ffb861"/>
+<text x="120" y="-30" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#04060a" text-anchor="middle">解析</text>
+</svg>
+<!-- /fig -->
+
+上方的蓝色路径在字盒两侧各留出 5 像素。下方的字盒向下移了 48 像素，底色换成橙色，
+字改用深色。两处的字号和边距相同。把第二条 `draw` 移到第一条之前，上方的文字仍是蓝色。
+
 ## 没有的
 
 - 标注的两层样式：`every label` / `every pin edge` 这两层默认样式、`label position=` 与

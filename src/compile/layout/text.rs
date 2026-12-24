@@ -1,6 +1,6 @@
 //! Words: boxes, line breaking, anchors, and the runs they are set in.
 
-use crate::ast::{Diag, Key, Value, nearest};
+use crate::ast::{ANCHORS_TEXT, Diag, Key, Value, nearest};
 use crate::compile::layout::content::{Measure, half_ex};
 use crate::compile::resolve::coords::{Lines, Xf};
 use crate::compile::style::Keys;
@@ -269,25 +269,6 @@ pub(in crate::compile) fn anchor_pair(word: &str) -> Option<(Anchor, VAlign)> {
         _ => return None,
     })
 }
-
-/// The words a "did you mean" hint offers for an anchor on a line of type.
-pub(in crate::compile) const ANCHORS_TEXT: [&str; 15] = [
-    "base",
-    "center",
-    "north",
-    "south",
-    "east",
-    "west",
-    "north_east",
-    "north_west",
-    "south_east",
-    "south_west",
-    "base_west",
-    "base_east",
-    "mid",
-    "mid_west",
-    "mid_east",
-];
 
 /// A shape's own label — TikZ's *node text*, and the reason a node is one object
 /// rather than a box plus a string dropped at its centre.
