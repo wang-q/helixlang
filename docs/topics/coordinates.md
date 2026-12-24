@@ -596,19 +596,21 @@ line (a) (a |- b) (b) stroke=accent width=1.6;
 
 ### 加一段位移
 
-`+ (dx, dy)` 把坐标按这对数平移，右边只接受一对字面数，括号不能省。它通常接在别的算子之后：
-`(a -| b) + (0, 30)` 先对齐到过 `b` 的竖线，再向上平移 30。不支持 `+ b` 这样的向量加法。
+`+ (dx, dy)` 在坐标的括号内平移一个点。两个分量都可以写数值表达式，包住它们的括号不能省。
+`(a -| b + (0, 1.5 * @step))` 先取 `b` 的横坐标和 `a` 的纵坐标，再向上移一个半网格。
+图中每格 30，蓝点在绿点上方 45。不能用点名 `b` 或数组 `[0,45]` 代替 `(0,45)`。
 
 ```hxs
+30 as @step;
 rect (0, 0) (240, 180) fill=bg;
-grid (0, 0) (240, 180) step=30 stroke=border;
+grid (0, 0) (240, 180) step=@step stroke=border;
 point (60, 45) name=a dot fill=warm;
 point (180, 150) name=b dot fill=warm;
 line (a) (a -| b) stroke=text_dim dash=3,3;
 line (b) (a -| b) stroke=text_dim dash=3,3;
 circle (a -| b) r=4 fill=match;
-line (a -| b) (a -| b + (0, 45)) stroke=accent width=1.6;
-circle (a -| b + (0, 45)) r=5 fill=accent;
+line (a -| b) (a -| b + (0, 1.5 * @step)) stroke=accent width=1.6;
+circle (a -| b + (0, 1.5 * @step)) r=5 fill=accent;
 ```
 
 <!-- fig offset -->

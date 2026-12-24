@@ -59,13 +59,17 @@
 括号坐标由一个坐标原子和零个或多个坐标算子组成，按从左到右的顺序计算。
 
 ```text
-coord       := "(" coord-atom coord-op* ")"
-coord-atom  := pair | polar | name | anchor | relative-placement | projection
-coord-op    := across | down | advance-step | non-advance-step | interpolation
+coord       := "(" shift-option? coord-atom coord-op* ")"
+coord-atom  := pair | polar | name | on-path | anchor | relative-placement | turn | name-expression
+coord-op    := ("-|" | "|-") coord-atom | "+" "(" pair ")" | along | foot
+pair        := number-expression "," number-expression
+along       := "!" number-expression "cm"? "!" (number-expression ":")? coord-atom
+foot        := "!" coord "!" coord
 ```
 
-原子与算子的参数约束见 [§2.1](HELIXLANG.md#21-总体形状)。数值分量直接收表达式。
-`line (0,0) ++(max(10,@x),sqrt(36));` 里 `++` 是相对步进，内层逗号分开函数实参。
+原子与算子的参数约束见 [§2.1](HELIXLANG.md#21-总体形状)。`(a + (0,2 * @dy))` 在坐标内平移。
+路径上的相对步进写在坐标外。例如 `line (0,0) ++(max(10,@x),sqrt(36));` 中的 `++`
+使下一步从新位置起算，函数括号内的逗号分开实参。
 `line` 支持直线、`sin`、`cos`、`-|` 与 `|-` 步进，每步只允许一种走法。
 
 在点的位置，含两个数的数组给出一个点。`slots::points` 把 `line`、`spline` 和 `curve`
