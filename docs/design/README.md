@@ -4,11 +4,7 @@
 现行写法以[语言规范](../HELIXLANG.md)为准。核对记录中的数据对应各篇注明的版本。
 旧稿合并后保留原编号，故 06 之后直接接 09。
 
-早期设计笔记和各篇审计的旧图稿按核对时的写法保留。涉及 `let` 和 `$变量` 的部分见
-[表达式迁移](24-hxs-migration.md)，涉及 `(x,y)`、坐标算子和标点的部分见
-[数组坐标迁移表](27-array-coordinates.md)。以图形名开头的语句和 `键=值` 选项见
-[图形迁移表](29-drawing-values.md#旧图稿怎么改)。旧式声明见[样式和图块](30-reuse.md#旧图稿怎么改)，
-组内裁切、间距和纸张见[指令迁移表](31-directives.md)。
+早期设计笔记和审计记录中的图稿保留核对时的写法。现行示例见[函数索引](../FUNCTIONS.md)与[专题](../topics/)。
 
 ## 主题索引
 
@@ -34,14 +30,14 @@
 | [20-tikzdevice.md](20-tikzdevice.md) | tikzDevice 回调、R 接口与位图实测 | 审计 |
 | [22-expressions.md](22-expressions.md) | HelixExpr 原型、联测记录与切换判据 | 记录 |
 | [23-hxs-expressions.md](23-hxs-expressions.md) | HXS 接入 HelixExpr 与变量迁移 | 记录 |
-| [24-hxs-migration.md](24-hxs-migration.md) | HXS 与 HelixExpr 的语法对照及旧图稿迁移 | 指南 |
+| [24-hxs-data.md](24-hxs-data.md) | 表达式中的变量、数组和数据表 | 指南 |
 | [25-programs.md](25-programs.md) | 完整程序的执行、返回值、绘图扩展与兼容性验收 | 设计 |
 | [26-expression-extensions.md](26-expression-extensions.md) | 绘图参数的表达式边界、混合程序的作用域和空循环检查 | 设计与联调记录 |
-| [27-array-coordinates.md](27-array-coordinates.md) | 用数组和宿主函数表示坐标，统一参数和标点 | 设计与迁移 |
+| [27-array-coordinates.md](27-array-coordinates.md) | 用数组和宿主函数表示坐标，统一参数和标点 | 设计与示例 |
 | [28-text-values.md](28-text-values.md) | 用管道构造文字图元，交给 `draw` 语句绘制 | 试点 |
-| [29-drawing-values.md](29-drawing-values.md) | 图形、路径、图表和组合图的构造、选项与绘制 | 设计与迁移 |
-| [30-reuse.md](30-reuse.md) | 样式的默认选项、图块的放置与 `as` 绑定 | 设计与迁移 |
-| [31-directives.md](31-directives.md) | 组内裁切与间距、纸张设置和指令迁移 | 设计与迁移 |
+| [29-drawing-values.md](29-drawing-values.md) | 图形、路径、图表和组合图的构造、选项与绘制 | 设计与示例 |
+| [30-reuse.md](30-reuse.md) | 样式的默认选项、图块的放置与 `as` 绑定 | 设计与示例 |
+| [31-directives.md](31-directives.md) | 组内裁切与间距、纸张设置和四条指令 | 设计与示例 |
 | [32-functions.md](32-functions.md) | 图形函数的组合，包括位置、样式与标注 | 示例 |
 
 本仓库的源码行号对应各篇写作时的提交。代码变动后可按函数名定位。

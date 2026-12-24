@@ -8,13 +8,13 @@
 [接入记录](design/23-hxs-expressions.md)列出固定版本、联测与构建方法。
 [完整程序兼容](design/25-programs.md)记录返回值、混合作图和原文对照测试的实施步骤。
 [绘图扩展](design/26-expression-extensions.md)记录嵌入接口的用法和联调结果。
-[数组坐标](design/27-array-coordinates.md)列出点、路径、键值和图表数据的符号变更。
-图形、路径和组合图都已改用构造函数与选项管道。`draw` 读取一个图元值。
-旧语句与图稿改写见[图形迁移表](design/29-drawing-values.md#旧图稿怎么改)。
-[样式和图块](design/30-reuse.md)已改用 `as` 绑定选项值和组。生成一列图元可用 `map` 与 `group`，逐项执行语句块保留 `each`。
-[绘图指令](design/31-directives.md)已减为 `draw`、`each`、`layer`、`page`。组上的 `clip` 限定裁切范围，`spacing` 设置默认间距。
+[变量、数组和数据表](design/24-hxs-data.md)说明逐行取点和多列等长检查。
+[数组坐标](design/27-array-coordinates.md)说明点、路径步进和标注的位置。
+[图形表达式](design/29-drawing-values.md)用构造函数和选项管道生成图元，`draw` 读取一个图元值。
+[样式和图块](design/30-reuse.md)用 `as` 绑定选项值和组。生成一列图元可用 `map` 与 `group`，逐项执行语句块用 `each`。
+[绘图指令](design/31-directives.md)只有 `draw`、`each`、`layer`、`page`。组上的 `clip` 限定裁切范围，`spacing` 设置默认间距。
 [更新依赖](design/23-hxs-expressions.md#更新依赖)时同步原生和 WASM 两份锁文件。
-发布前按[迁移指南](design/24-hxs-migration.md)复查图稿、宿主接口和输出。
+发布前按[接入记录](design/23-hxs-expressions.md#实施与验收顺序)复查图稿、宿主接口和输出。
 
 ## 终端字符绘图原型
 

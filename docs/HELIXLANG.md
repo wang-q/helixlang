@@ -2223,7 +2223,7 @@ draw circle([@cx + @r * cos(@theta), @cy + @r * sin(@theta)],3) | fill("warm");
 `hv`、`vh`、`sine`、`cosine` 接收本段终点。`draw line([0,0],hv([30,40]));`
 先横后竖到达 `[30,40]`。多段折线可以为每一段分别选择走法。
 
-下面列出计算和取点函数。图元构造函数见 §2.2，选项函数见 §2.3。
+下面列出 HelixLang 提供的计算和取点函数。图元构造函数见 §2.2，选项函数见 §2.3。
 
 | 调用 | 结果与限制 |
 | --- | --- |
@@ -2235,7 +2235,6 @@ draw circle([@cx + @r * cos(@theta), @cy + @r * sin(@theta)],3) | fill("warm");
 | `mix(a,b,t)` | 两个颜色之间的插值，见 §2.9.3 |
 | `row_by_key(rows,key)` | 按名为 `key` 的字段查找一行，见 §2.10 |
 | `zip_strict(a,b,…)` | 至少两列，先核对各列长度，再按位置配对，见 §2.10.1 |
-| `sin_deg(a)` | 度数的正弦 |
 | `polar(angle,r)` | 角度按度，半径非负，返回两项数组 |
 | `offset(p,d)` | 点 p 加上位移数组 d |
 | `xy(a,b)` | 取 a 的横坐标和 b 的纵坐标 |

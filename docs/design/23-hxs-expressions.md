@@ -2,38 +2,25 @@
 
 0.4.0 开发版的命令行、Rust 库和网页编辑器使用同一套 HXS 解析器和 HelixExpr。
 本页以 v0.1.3 为基准，嵌入接口的联调见[在 HelixExpr 上扩展绘图语句](26-expression-extensions.md)。
-本页记录实现与验收。编写图稿见[语言规范](../HELIXLANG.md#29-变量)，从 0.3.x 升级见
-[语法对照及旧图稿迁移](24-hxs-migration.md)。下文的 `hxs` 示例用当前编译器运行，
+本页记录实现与验收。编写图稿见[语言规范](../HELIXLANG.md#29-变量)和
+[变量、数组和数据表](24-hxs-data.md)。下文的 `hxs` 示例用当前编译器运行，
 `helixexpr` 示例可单独交给 `hxe -E` 求值。
 
 ## 已定范围
 
-图稿只用 HelixExpr 的 `表达式 as @名字` 绑定变量。删除 HXS 的
-`let 名字 = 表达式;`，不保留别名、自动回退或双语法开关。定长数组解构同样使用 `as`。
+图稿用 HelixExpr 的 `表达式 as @名字` 绑定变量。定长数组解构同样使用 `as`。
 `@名字` 读取绑定，`@行:字段` 读取关联列表的键。变量和字段的拼写遵循
 [公共文法](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/syntax.md)。
 
 `name("a")` 为形状或路径命名。`options() | width(2) as @edge;` 绑定一组选项，`style(@edge)` 给图元提供默认值。
 调用方传入的变量、TSV 表和内置字体度量是输入，图稿可以直接读取它们。
 Lambda 形参在调用时取得实参，`each` 在每轮开始时给当前项绑定名字。
-数组按值传递，绘图重复用[显式遍历](24-hxs-migration.md#一个数组画几次)。
+数组按值传递，绘图重复用[显式遍历](24-hxs-data.md#一个数组画几次)。
 
-## 从单位圆迁移
+## 用单位圆核对角度
 
-[单位圆图稿](../tutorials/01-a-unit-circle.hxs)用半径、圆心和角度计算圆上的点。0.3.x 写法节选如下。
-
-```text
-let cx = 250;
-let cy = 270;
-let r = 130;
-let deg = 30;
-let c = $( cos($deg) );
-let s = $( sin($deg) );
-let px = $( $cx + $r * $c );
-let py = $( $cy + $r * $s );
-```
-
-迁移后用两项数组给出点，数组解构把横坐标与纵坐标分别绑定到两个名字。
+[单位圆图稿](../tutorials/01-a-unit-circle.hxs)用半径、圆心和角度计算圆上的点。
+角度换成弧度后绑定到 `@theta`，求横坐标和纵坐标时共用这个值。数组解构把两个分量分别绑定给 `@px` 和 `@py`。
 
 ```hxs
 250 as @cx;

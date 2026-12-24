@@ -21,19 +21,19 @@ HXS 是 HelixExpr 的超集。验收时把完整程序原样交给两个入口�
 若新增的绘图写法与合法程序冲突，调整绘图写法。分号、无返回值和空值的区别见
 [语言规范](HELIXLANG.md#29-变量)，实现与验收见[程序执行](design/25-programs.md)。
 把公共表达式放进绘图参数或在计算中插入绘图语句时，按[绘图扩展的判据](design/26-expression-extensions.md)核对。
-坐标和绘图参数向公共值的迁移见[数组坐标](design/27-array-coordinates.md)。
+点和路径步进的表示见[数组坐标](design/27-array-coordinates.md)。
 
 构造、设置选项与组合图形都由表达式完成。`draw` 在当前坐标系和图层中绘制结果，
 `each` 重复执行一块语句，`layer` 与 `page` 设置图层和纸张。四条指令的合用示例见[组的范围与纸张设置](design/31-directives.md#同一张图中的四条指令)。
 [样式和图块](design/30-reuse.md)用普通变量或函数复用。
 `circle([10,10],4) | fill("warm")` 可以作为程序结果，也可以放进数组。只有 `draw` 会把它交给编译器。
-[图形值设计](design/29-drawing-values.md)记录语法、作用域与迁移依据。
+[图形值设计](design/29-drawing-values.md)记录构造、选项与作用域。
 
 连续运算使用 HelixExpr 的[管道](HELIXLANG.md#绘图参数里的管道)。绘图函数把要处理的值放在第一项，
 例如 `anchor("a","east") | offset([0,8])`。公共解析器处理传参、占位符和 `as` 绑定。
 普通调用也可嵌套或分行。点号调用在公共表达式中报语法错误。
 图稿变量只用 `表达式 as @名字;` 或数组解构绑定，取消 `let`。表达式语句用分号结束，末尾不带分号的表达式提供程序结果。
-跨语句绑定、作用域与迁移示例见[接入记录](design/23-hxs-expressions.md)。
+跨语句绑定、作用域与单位圆示例见[接入记录](design/23-hxs-expressions.md)。
 
 Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。将整行交给公共求值器时，
 宿主把字段转成[关联列表](design/22-expressions.md#数组关联列表与公共函数)。`@行:数` 读取当前记录的 `数` 字段。
@@ -48,7 +48,7 @@ Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。�
 例如数组可传给 `map`，直接用作横坐标则应报告类型错误。
 `1;` 执行后没有返回值，`null` 有返回值，两者都不能用作坐标。
 
-变量和数组的写法见[语言规范](HELIXLANG.md#29-变量)，旧图稿的变更见[迁移指南](design/24-hxs-migration.md)。
+变量和数组的写法见[语言规范](HELIXLANG.md#29-变量)，逐行取点的例子见[变量、数组和数据表](design/24-hxs-data.md)。
 
 ## 长度单位与箭头尺寸
 

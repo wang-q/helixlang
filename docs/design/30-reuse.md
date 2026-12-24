@@ -76,30 +76,19 @@ each [[[10,10],"a",16],[[10,40],"b",32]] as [@origin,@id,@gap] {
 两行的点都在横坐标 10 处。两组各用自己的间距，右侧圆心的横坐标分别为 26 和 42。
 离开组后恢复外层间距。`@id` 是每轮的局部变量，它给出的点名 `"a"` 和 `"b"` 在组外仍然可用。
 
-## 旧图稿怎么改
+## 组合样式和图块
 
-| 原写法 | 改写 |
-| --- | --- |
-| `style edge = options() \| stroke("accent");` | `options() \| stroke("accent") as @edge;` |
-| `draw line([0,0],[8,0]) \| style("edge");` | `draw line([0,0],[8,0]) \| style(@edge);` |
-| `pic dot { draw circle([0,0],3); }` | `group([circle([0,0],3)]) as @dot;` |
-| `draw usepic("dot") \| at([12,8]);` | `draw @dot \| at([12,8]);` |
+`@edge` 保存选项，`@dot` 保存一个组。绘制直线时把选项传给 `style`，放置圆时把组传给 `draw`。
 
-`as` 使用公共变量名。原来的 `left-node.v2` 可以改成 `@left_node_v2`。
-函数和样式也用这套名字。画廊的切线原来用 `tangent` 同时命名函数和样式。
-迁移后 `@tangent(2)` 计算纵坐标，`style(@tangent_style)` 设置切线的颜色和虚线。
+```hxs
+options() | stroke("accent") as @edge;
+group([circle([0,0],3)]) as @dot;
+draw line([0,0],[8,0]) | style(@edge);
+draw @dot | at([12,8]);
+```
 
-按条件选择样式时，让分支返回选项值。画廊的刻度原来用 `style(if(@major,"tickmajor","tickminor"))`，
-迁移后写 `style(if(@major,@tickmajor,@tickminor))`。按名称查找时，可以从关联列表里取出选项值。
-原先靠重定义同名样式改变已有图形的写法，改为给函数显式传参。
+直线长 8，颜色为 `accent`。圆心在 `[12,8]`，半径为 3。
+[文档测试](../../tests/parse.rs)把这张图与直接设置线色和圆心的图逐字节对照。
 
-## 验收方法
-
-用 `0cb3eaa` 的编译器运行旧图稿，用当前编译器运行新图稿。同一个文件名使用相同的数据和字体。
-
-1. 用选项值替换样式声明。测试普通调用、管道、绑定遮蔽、继承、前向锚点和错误位置。
-   移除样式名表和 `Stmt::Style`，复查图形实际使用的尺寸与布局时的尺寸。
-2. 用组和函数替换图稿内的图块声明。对照位置、切向、循环和来源行号，复查 Rust 注册图块的隔离与报错。
-   在空循环内也拒绝两类旧声明。
-3. 从规范、教程、专题、画廊和技能包编译示例。逐字节对照旧编译器与新编译器的 SVG、
-   HTML、PDF 和 PNG，复测 HelixExpr 公共用例、打包后的命令行和 WASM。
+变量、函数和样式共用一套名字。需要按条件选择样式时，让两个分支各返回一组选项，
+例如 `style(if(@major,@tickmajor,@tickminor))`。

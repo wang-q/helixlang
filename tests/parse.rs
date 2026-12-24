@@ -229,7 +229,7 @@ fn design_examples_run_in_the_documented_host() {
     use helixlang::expr::{self, Value::*};
 
     let integration = include_str!("../docs/design/23-hxs-expressions.md");
-    let guide = include_str!("../docs/design/24-hxs-migration.md");
+    let guide = include_str!("../docs/design/24-hxs-data.md");
     let coordinates = include_str!("../docs/design/27-array-coordinates.md");
     let drawings = include_str!("../docs/design/29-drawing-values.md");
     let coverage =
@@ -238,9 +238,9 @@ fn design_examples_run_in_the_documented_host() {
     for (document, count) in [
         (integration, 2),
         (guide, 6),
-        (coordinates, 2),
+        (coordinates, 3),
         (drawings, 3),
-        (include_str!("../docs/design/30-reuse.md"), 4),
+        (include_str!("../docs/design/30-reuse.md"), 5),
         (include_str!("../docs/design/31-directives.md"), 4),
         (include_str!("../docs/design/32-functions.md"), 8),
     ] {
@@ -269,9 +269,33 @@ fn design_examples_run_in_the_documented_host() {
         [
             List([Int(12), Int(6)].into()),
             Int(11),
+            List([List([Int(100), Int(80), Int(60)].into()), Int(3), Int(60)].into()),
             Text("Depth: 1.250".into())
         ]
     );
+}
+
+#[test]
+fn path_steps_and_bound_drawings_match_their_explicit_geometry() {
+    for (guide, section, direct) in [
+        (
+            include_str!("../docs/design/27-array-coordinates.md"),
+            "## 坐标与路径",
+            "draw line([0,0],[12,0],[0,8],[12,8]);",
+        ),
+        (
+            include_str!("../docs/design/30-reuse.md"),
+            "## 组合样式和图块",
+            "draw line([0,0],[8,0]) | stroke('accent'); draw circle([12,8],3);",
+        ),
+    ] {
+        let (_, rest) = guide.split_once(section).unwrap();
+        let body = rest.split("\n## ").next().unwrap();
+        let example = &fenced_examples(body, "hxs")[0];
+        let figure = compile(example).unwrap();
+        let expected = compile(direct).unwrap();
+        assert_eq!(svg::to_svg(&figure), svg::to_svg(&expected), "{example}");
+    }
 }
 
 #[test]

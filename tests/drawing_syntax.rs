@@ -164,7 +164,7 @@ fn diagnostics_use_the_names_a_drawing_can_actually_call() {
 }
 
 #[test]
-fn migration_table_rejects_each_old_form_and_compiles_its_replacement() {
+fn drawing_values_render_the_same_inline_and_bound() {
     let setup = r#"
         group([circle([0,0],2)]) as @tick;
         draw point([0,0],"a");
@@ -174,48 +174,59 @@ fn migration_table_rejects_each_old_form_and_compiles_its_replacement() {
         draw circle([0,0],20) | name("u");
         draw circle([26,0],20) | name("v");
     "#;
-    let doc = include_str!("../docs/design/29-drawing-values.md");
-    let mut count = 0;
-    for row in doc
-        .lines()
-        .skip_while(|line| !line.starts_with("| `"))
-        .take_while(|line| line.starts_with("| `"))
-    {
-        let (old, new) = row
-            .strip_prefix("| `")
-            .unwrap()
-            .strip_suffix("` |")
-            .unwrap()
-            .split_once("` | `")
-            .unwrap();
-        parse_subset(old).expect_err(old);
-        let statement = new.replace("\\|", "|");
-        let source = format!("{setup}\n{statement}");
-        compile(&source).unwrap_or_else(|errors| panic!("{statement}: {errors:?}"));
-        count += 1;
+    for value in [
+        r#"circle([20,20],10) | fill("warm")"#,
+        r#"rect([30,10]) | size([30,24]) | text("A")"#,
+        "ellipse([30,10]) | size([30,20])",
+        r#"point([10,20],"p")"#,
+        r#"line("a",hv("b")) | close()"#,
+        r#"curve("a",[10,20],[50,20],"b")"#,
+        r#"spline("a","b","c") | via("hobby")"#,
+        r#"bend("a","b") | angle(30)"#,
+        r#"parabola("a","b") | height(12)"#,
+        r#"brace("a","b") | amplitude(-8)"#,
+        "arc([0,0]) | r(20) | angle([0,90])",
+        "wedge([0,0]) | r([4,8]) | angle([0,90])",
+        "grid([0,0],[60,40],20)",
+        r#"svg("M0 0 H40 V20 Z") | fill("accent")"#,
+        r#"meet("u","v") | take_side("above") | name("k")"#,
+        r#"boolean("difference","u","v")"#,
+        r#""s" | on_path(0.5) | text("解析") | bg()"#,
+        r#"math([0,0],"x") | size(18)"#,
+        r#"row([0,0],["值",math("x")])"#,
+        r#"edges("a",["b",arm("c") | angle(20)])"#,
+        "group([circle([0,0],3)]) | at([12,8])",
+        r#"paths([line("a","b"),line("b","c")]) | merge()"#,
+        "@tick | at([20,0])",
+        r#"tree([0,0],"(A,B);") | depth(80)"#,
+        "chart([0,0],[200,120]) | line(options() | x([0,1]) | y([3,4]))",
+        "project() | point(options() | p([1,2,3]) | r(3))",
+    ] {
+        let inline = format!("{setup} draw {value};");
+        let bound = format!("{setup} {value} as @shape; draw @shape;");
+        let parse = |src: &str| compile(src).unwrap_or_else(|d| panic!("{src}: {d:?}"));
+        let inline = parse(&inline);
+        let bound = parse(&bound);
+        assert_eq!(inline.names, bound.names, "{value}");
+        assert_eq!(to_svg(&inline), to_svg(&bound), "{value}");
     }
-    assert_eq!(count, 29, "29 drawing and binding migrations");
 }
 
 #[test]
-fn reuse_guide_replaces_old_declarations_and_lookups_together() {
-    let mut program = String::new();
-    for line in include_str!("../docs/design/30-reuse.md").lines() {
-        let Some(row) = line.strip_prefix("| `") else {
-            continue;
-        };
-        let (old, new) = row
-            .strip_suffix("` |")
-            .unwrap()
-            .split_once("` | `")
-            .unwrap();
-        let old = old.replace("\\|", "|");
-        compile(&old).expect_err(&old);
-        program.push_str(&new.replace("\\|", "|"));
-        program.push('\n');
-    }
-    let expected =
-        compile("draw line([0,0],[8,0]) | stroke('accent'); draw circle([12,8],3);")
-            .unwrap();
-    assert_eq!(to_svg(&compile(&program).unwrap()), to_svg(&expected));
+fn page_and_style_accept_the_same_bound_and_inline_options() {
+    let inline = compile(
+        "page options() | bbox([[0,0],[100,60]]);
+         page options() | left(10);
+         draw line([20,10],[90,30]) | style(options() | stroke('warm') | width(2));",
+    )
+    .unwrap();
+    let bound = compile(
+        "options() | bbox([[0,0],[100,60]]) as @frame;
+         options() | left(10) as @margin;
+         options() | stroke('warm') | width(2) as @edge;
+         page @frame; page @margin;
+         draw line([20,10],[90,30]) | style(@edge);",
+    )
+    .unwrap();
+    assert_eq!(to_svg(&inline), to_svg(&bound));
 }

@@ -1,8 +1,7 @@
 # 手册 13–17 章：逐例的账
 
-本篇记录核对时各章能用 HelixLang 画出的例数，保留了当时的语法。`(x,y)`、`!t!`、
-`label=[#ff0000]north:"X"` 等旧写法见[迁移对照表](27-array-coordinates.md)。
-现行图稿见[专题](../topics/)，取舍见[与参考实现的差异](06-reference-and-open.md)。
+本篇记录核对时各章能用 HelixLang 画出的例数，保留了当时的语法。
+现行写法见[数组坐标](27-array-coordinates.md)和[专题](../topics/)，取舍见[与参考实现的差异](06-reference-and-open.md)。
 
 ## 数法
 

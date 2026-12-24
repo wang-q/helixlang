@@ -1,7 +1,7 @@
 # 用表达式构造图形
 
-[文字图元试点](28-text-values.md)中，`text` 把点和正文组成一个值。`draw` 在当前坐标系中画出
-这个值。26 个图形构造函数都已采用这条规则。现行写法以[语言规范](../HELIXLANG.md)为准。
+图形构造函数把位置、大小和内容组成一个值。选项函数接收这个值，返回设置后的图元。
+`draw` 在当前坐标系中画出图元。26 个构造函数的用法见[语言规范](../HELIXLANG.md#22-语句)。
 
 ## 从点到图形
 
@@ -53,51 +53,7 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 纸张选项可以合写，例如 `page options() | bbox([[0,0],[96,64]]) | left(8) | right(88);`。
 纯表达式不改变画面或绘图环境。
 
-## 切换语法
-
-已移除以图形名开头的绘图语句、位置间的空格分隔、裸标志和 `键=值` 选项。
-所有出图处都写 `draw`，包括 `draw group() | at([4,8]) { draw @node; }`。
-图形名后跟括号时按公共表达式解析。省略 `draw` 时只计算值。
-旧图稿中的样式和图块见[复用迁移表](30-reuse.md#旧图稿怎么改)。
-
-## 旧图稿怎么改
-
-先找出实际画图的语句，把位置和正文放到构造函数里。再从左到右应用选项，最后在整条表达式前写
-`draw`。旧图稿中只用于计算的表达式、`as` 绑定、`each` 循环头和外部数据无需为此改写。
-
-表中每行单独使用。`a`、`b`、`c` 是三个已命名的点，`s` 是一条路径，`u` 和 `v` 是两个相交的圆，`@tick` 是已经绑定的组。
-
-| 旧写法，仅供对照 | 现行写法 |
-| --- | --- |
-| `circle [20,20] r=10 fill=warm;` | `draw circle([20,20],10) \| fill("warm");` |
-| `rect [30,10] size=[30,24] text="A";` | `draw rect([30,10]) \| size([30,24]) \| text("A");` |
-| `ellipse [30,10] size=[30,20];` | `draw ellipse([30,10]) \| size([30,20]);` |
-| `point [10,20] name=p;` | `draw point([10,20],"p");` |
-| `line "a" hv "b" close;` | `draw line("a",hv("b")) \| close();` |
-| `curve "a" [10,20] [50,20] "b";` | `draw curve("a",[10,20],[50,20],"b");` |
-| `spline "a" "b" "c" hobby;` | `draw spline("a","b","c") \| via("hobby");` |
-| `bend "a" "b" angle=30;` | `draw bend("a","b") \| angle(30);` |
-| `parabola "a" "b" height=12;` | `draw parabola("a","b") \| height(12);` |
-| `brace "a" "b" amp=8 mirror;` | `draw brace("a","b") \| amplitude(-8);` |
-| `arc center=[0,0] r=20 from=0 to=90;` | `draw arc([0,0]) \| r(20) \| angle([0,90]);` |
-| `wedge center=[0,0] inner=4 outer=8 from=0 to=90;` | `draw wedge([0,0]) \| r([4,8]) \| angle([0,90]);` |
-| `grid [0,0] [60,40] step=20;` | `draw grid([0,0],[60,40],20);` |
-| `svg "M0 0 H40 V20 Z" fill=accent;` | `draw svg("M0 0 H40 V20 Z") \| fill("accent");` |
-| `meet "u" "v" take=above name=k;` | `draw meet("u","v") \| take_side("above") \| name("k");` |
-| `boolean difference "u" "v";` | `draw boolean("difference","u","v");` |
-| `text on_path("s",0.5) "解析" bg=bg;` | `draw "s" \| on_path(0.5) \| text("解析") \| bg();` |
-| `math [0,0] "x" size=18;` | `draw math([0,0],"x") \| size(18);` |
-| `row [0,0] { "值"; math "x"; }` | `draw row([0,0],["值",math("x")]);` |
-| `edges "a" { "b"; "c" angle=20; }` | `draw edges("a",["b",arm("c") \| angle(20)]);` |
-| `group at=[12,8] { circle [0,0] r=3; }` | `draw group() \| at([12,8]) { draw circle([0,0],3); }` |
-| `paths merge { line "a" "b"; line "b" "c"; }` | `draw paths() \| merge() { draw line("a","b"); draw line("b","c"); }` |
-| `usepic tick at=[20,0];` | `draw @tick \| at([20,0]);` |
-| `tree [0,0] "(A,B);" depth=80;` | `draw tree([0,0],"(A,B);") \| depth(80);` |
-| `chart [0,0] [200,120] line={x=[0,1] y=[3,4]};` | `draw chart([0,0],[200,120]) \| line(options() \| x([0,1]) \| y([3,4]));` |
-| `project point={p=[1,2,3] r=3};` | `draw project() \| point(options() \| p([1,2,3]) \| r(3));` |
-| `style edge = stroke=warm width=2;` | `options() \| stroke("warm") \| width(2) as @edge;` |
-| `bbox [0,0] [100,60];` | `page options() \| bbox([[0,0],[100,60]]);` |
-| `trim left=10;` | `page options() \| left(10);` |
+## 共用标注样式
 
 标注、引线、装饰、图表轴与系列、投影对象使用嵌套的选项组。下面的图将相同的标注样式
 用于不同位置。第二次调用 `text` 只改变新值，先画出的标注仍在圆的北侧。
@@ -109,24 +65,23 @@ draw circle([24,24],12)
     | label(["south",@note | text("终点") | outline()]);
 ```
 
-迁移时再检查以下几处。
+`label` 按调用顺序保留两个标注。`@note` 的正文仍是“起点”，两处的文字颜色都为 `accent`。
+还可以把一组选项或一组图元放到别处使用，见[样式和图块](30-reuse.md)。
 
-- 同一选项出现多次时，旧语句可能取第一项。新管道保留最后一次设置，`fill` 与 `pattern`
-  也按此次序替换。要保留原来的图，删去旧文件中未生效的选项。`label`、`pin` 等重复项按原顺序保留。
-- 原来每个绘图参数分别求值。现在构造函数和后面的选项共用一条表达式内的绑定。
-  需要限制作用域时，在实参里用 `{ … }`。
+## 表达式的范围
+
+- 构造函数和后面的选项共用一条表达式内的绑定。需要限制作用域时，在实参里用 `{ … }`。
 - 字符串内部的行内标记 `[字]{cut=bold}`、箭头规格 `"-{Stealth[length=8]}"` 和路径记号
-  `"50%:circle[width=4]"` 由各自的规则解释。保留其中的等号。
+  `"50%:circle[width=4]"` 由各自的规则解释。
   `draw line([0,0],[60,0]) | width(2) | mark("50%:circle[width=4]");` 把路径线宽设为 2，把记号宽度设为 4。
 - 列表、文本和数学函数仍使用 HelixExpr 的名字。绘图选项如 `line_join`、`split_node`、
   `minimum`、`maximum` 的对应关系见[键表](../HELIXLANG.md#23-键)。
 
 ## 验收
 
-从 `5c2a1c9` 的文字图元试点开始迁移。`tests/parse.rs` 编译规范与迁移示例。
-解析器单元测试按函数注册表核对构造函数、指令和选项表。
+[文档测试](../../tests/parse.rs)编译规范与本页示例。解析器单元测试按函数注册表核对构造函数、指令和选项表。
+[语法测试](../../tests/drawing_syntax.rs)比较直接绘制和用 `as` 绑定后绘制的 SVG 与命名位置，
+并核对纸张和样式使用绑定选项时的结果。
 
-迁移表中的 29 行分别交给试点编译器和现行编译器，生成的 SVG 逐字节相同。
-[语法测试](../../tests/drawing_syntax.rs)从表里读取两列，检查旧写法被拒绝、新写法能通过编译。
-原有 7 份图稿、6 份教程和 58 份技能模板的 SVG、HTML、PDF 和 PNG 共 284 对，逐字节相同。
+从 `5c2a1c9` 的文字图元试点扩展到全部图形时，原有 7 份图稿、6 份教程和 58 份技能模板的 SVG、HTML、PDF 和 PNG 共 284 对，逐字节相同。
 181 组专题图分别由原生编译器和 WASM 核对。独立技能包中的 31 份模板也与所附 SVG 逐字节相同。
