@@ -1,18 +1,7 @@
-//! Stepping along a ray and dropping a perpendicular: TikZ's `calc` library.
-//!
-//! The manual's chapter on coordinates spends eight examples on `!…!`, and they
-//! are two different questions wearing one pair of bangs. `!0.5!` asks "where is
-//! the middle of this segment" — a share, which needs no direction and is happy
-//! on an empty one. `!1cm!` asks "how far along this line is sixty pixels" — a
-//! length, which needs a ray to be along and is meaningless without one. TikZ
-//! tells them apart by the unit; so do we, and `cm` is the only unit the
-//! language knows, because it is not a conversion but a word that says "this
-//! number is a length".
-//!
-//! What this file guards: the share stays a share, the length is read from the
-//! start rather than from the other end, the turned form turns the ray and not
-//! the answer, the perpendicular lands on the line (not the segment), and the
-//! two genuinely undefined cases are refused instead of drawn somewhere.
+//! `lerp`, `toward` and `foot` correspond to the constructions in TikZ's
+//! `calc` library. A fraction is defined even for coincident endpoints.
+//! An absolute distance needs a direction. A perpendicular lands on the
+//! infinite line and can fall outside the segment.
 
 use helixlang::{Figure, P, Place, compile};
 
@@ -59,9 +48,7 @@ fn close(a: P, b: P) {
     );
 }
 
-/// A share of the way is a fraction of the segment, so the same `t` lands at a
-/// different place when the far end moves: this is the `!0.5!` the language
-/// already had, and it must not have become a length.
+/// For a fixed `lerp` fraction the result follows a moving endpoint.
 #[test]
 fn a_share_is_still_a_share() {
     let fig = ok(
@@ -70,8 +57,7 @@ fn a_share_is_still_a_share() {
     close(named(&fig, "m"), P::new(100.0, 0.0));
 }
 
-/// Sixty pixels along, whatever the other end is doing. `1cm` is not a fraction
-/// of anything: move `b` and the point stays put.
+/// `toward` keeps the same distance when the endpoint moves along the ray.
 #[test]
 fn a_length_is_read_from_the_start_not_from_the_other_end() {
     let fig = ok("point [0, 0] name=a;
@@ -93,9 +79,7 @@ fn a_length_follows_the_ray_it_is_measured_on() {
     close(named(&fig, "p"), P::new(42.4264, 42.4264));
 }
 
-/// The length is not clamped by the segment: a ray shorter than a centimetre
-/// still gets a point a centimetre out, on the extension. `!t!` with `t > 1`
-/// does the same, which is why both are one operator.
+/// Both `toward` and `lerp` can extend the ray beyond the second point.
 #[test]
 fn a_length_may_pass_the_far_end() {
     let fig = ok(
@@ -113,8 +97,7 @@ fn a_negative_length_walks_backwards_from_the_start() {
     close(named(&fig, "p"), P::new(-60.0, 0.0));
 }
 
-/// `!1cm!90:` turns the ray a quarter turn counterclockwise — y is up, so the
-/// point ends above the line, not below it.
+/// `toward("a","b",60,90)` turns the ray a quarter turn counterclockwise.
 #[test]
 fn a_turn_swings_the_ray_counterclockwise() {
     let fig = ok(
@@ -144,9 +127,7 @@ fn a_share_can_be_turned_as_well() {
     close(named(&fig, "m"), P::new(0.0, 100.0));
 }
 
-/// `(b ! (a) ! (c))`: the foot of the perpendicular from `a` on the line through
-/// `b` and `c`. On a diagonal line the foot is where the dot product says, which
-/// is the one place the answer is not readable off the picture.
+/// Check `foot("a","b","c")` against a dot product on the diagonal.
 #[test]
 fn a_projection_lands_on_the_line() {
     let fig = ok(
@@ -224,7 +205,7 @@ fn a_projection_needs_a_line() {
     );
 }
 
-/// `(a.30)` is the place a ray at thirty degrees leaves the box — the same
+/// `anchor("a",30)` is the place a ray at thirty degrees leaves the box — the same
 /// border the path trimming uses. On an 80×60 box the ray hits the east side
 /// before the north one, so the point is on the right edge, above the middle.
 #[test]
@@ -252,7 +233,7 @@ fn an_angle_anchor_stops_at_the_side_it_meets_first() {
 }
 
 /// A circle's angle anchor is on the rim, not on a box around it — the same rule
-/// `b.east` follows.
+/// `anchor("b","east")` follows.
 #[test]
 fn an_angle_anchor_on_a_circle_is_on_the_rim() {
     let fig = ok("circle [0, 0] r=50 name=c; point anchor('c',90) name=p;");
@@ -279,8 +260,8 @@ fn an_angle_anchor_on_a_bare_point_is_refused() {
     );
 }
 
-/// A path has a `t` and no border, so `(l.30)` is a different mistake from
-/// `(nope.30)` — the same distinction `(frame, 0.5)` makes the other way round.
+/// An anchor on a path and one on an unknown name fail differently,
+/// just as `on_path` distinguishes a shape from an unknown path.
 #[test]
 fn an_angle_anchor_on_a_path_names_the_path() {
     let message = err("line [0, 0] [60, 60] name=l; circle anchor('l',30) r=3;");

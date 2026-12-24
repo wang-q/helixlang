@@ -1,15 +1,6 @@
-//! `turn` 接上一条语句：`line (turn -30: 60) …` 从上一笔的末端、顺着它来时的
-//! 朝向迈出一步；`curve` 的控制点上写 `turn`，读的也是接上来的那一截。
-//!
-//! 同一条 `line` 里的 `turn` 读的是前面两个点（`tests/dsl.rs` 管着）；这里管的是
-//! 写在第一个点上的那一种，它要的是**上一条语句**留下的末端与切向。切向取自
-//! 画出来的那条路径——`geom::at` 早就算得出来——所以 `bend`、`curve`、`arc` 的
-//! 收尾方向不必各写一份。
-//!
-//! 守在这道门上的几条：直线的末端、曲线的收尾切向、裁到形状边界之后的末端、
-//! 组里的转向、`wave` 的两头、闭合与没有末端的语句清掉这一对、什么都不画的语句
-//! 不清、`clip` 组的两边都清、以及没有上一条时说出来。`curve` 那一段另有一个
-//! 自由：三个控制点读的是**同一截**，因为 TikZ 把它们都读完才把这一段落进路径。
+//! `line turn(polar(-30,60));` continues the preceding path along its
+//! final tangent, turning clockwise through 30 degrees. Inside a path
+//! `turn` uses the incoming segment or the corresponding curve direction.
 
 use helixlang::{Item, P, Seg, compile};
 
@@ -144,8 +135,7 @@ fn a_turn_step_may_be_a_pair() {
     near(last_line(&fig)[1], 110.0, 4.0);
 }
 
-/// 写了名字的 `line` 也能以 `turn` 开头：它先被收集进路径表，`(名字, t)` 才量
-/// 得到。
+/// A named `line` starting with `turn` can be measured with `on_path`.
 #[test]
 fn a_named_line_opening_with_turn_is_walkable() {
     let fig = ok(

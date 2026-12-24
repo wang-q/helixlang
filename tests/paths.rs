@@ -78,9 +78,9 @@ fn an_edges_bend_with_negative_angle_bows_to_the_right_of_its_chord() {
     );
 }
 
-/// The middle of a symmetric `bend` is half way along and one crown up: the
-/// control points sit `0.3915 × 100` out at 45°, and a cubic reaches three
-/// quarters of their height, so `(hb, 0.5)` lands at 0.2936 × 100 ≈ 20.77.
+/// The vertical component of each control point is `0.3915 × 100 × sin(45°)`.
+/// At `on_path("hb",0.5)` the cubic reaches three quarters of that height,
+/// about 20.77 pixels above the chord.
 #[test]
 fn a_point_half_way_along_a_bend_is_its_crown() {
     let fig = compile_ok(
@@ -256,7 +256,7 @@ fn above_and_below_are_one_side_and_not_two() {
 /// so a full turn comes back to that point.
 #[test]
 fn a_closed_line_walks_its_perimeter() {
-    // A named shape is a place with eight more around it; `(r)` is its middle.
+    // A named shape is a place with eight more around it; `"r"` is its middle.
     let fig =
         compile_ok("rect [0, 0] [10, 10] name=r;\ntext anchor('r','north') \"x\";");
     assert_eq!(fig.names["r"].at(), P::new(5.0, 5.0));

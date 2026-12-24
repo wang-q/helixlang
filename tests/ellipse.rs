@@ -173,8 +173,8 @@ fn a_diagonal_anchor_is_on_the_curve() {
     assert!((u * u + v * v - 1.0).abs() < 1e-4, "不在椭圆上：{p:?}");
 }
 
-/// `anchor=` 把**边界上的那个点**放在写的坐标上，不是把外接盒的角放上去：
-/// 同一个词在 `(e.north_east)` 与 `anchor=north_east` 里指的是同一个地方。
+/// `anchor=north_east` places the actual point returned by
+/// `anchor("e","north_east")` on the supplied coordinate.
 #[test]
 fn a_hang_word_puts_the_curve_on_the_point() {
     let fig = ok("ellipse [100, 100] size=[40, 20] anchor=north_east name=e;");

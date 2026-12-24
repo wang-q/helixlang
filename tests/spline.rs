@@ -280,8 +280,7 @@ fn a_closed_spline_wrapped_in_double_lines() {
     assert!(style.double.is_some(), "双线：{style:?}");
 }
 
-/// 闭合的曲线也是一个能走的名字：`(名字, t)` 从起点沿圈走，`t = 1` 回到起点，
-/// 收口那一段零长不把参数带偏。
+/// `on_path` at 1 returns to the start of a closed spline.
 #[test]
 fn a_closed_spline_can_be_walked_by_its_name() {
     let fig = ok(
@@ -315,7 +314,7 @@ fn the_seam_written_twice_is_refused() {
     );
 }
 
-/// 第一个点是 `++`：这一句里它前面还没有点可量。
+/// `advance` needs a point before it.
 #[test]
 fn a_step_cannot_open_a_spline() {
     let d = err("spline advance([30, 30]) [60, 0];");

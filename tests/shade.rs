@@ -1,8 +1,5 @@
-//! `fill=上..下`：一个面上沿一个色、下沿一个色。
-//!
-//! TikZ 用两个键说这件事（`top color=` 与 `bottom color=`），我们用一个键的一个值：
-//! `..` 的两边是两端。它是"一个面怎么上色"，不是"两个颜色"——所以 `Style.fill` 里
-//! 存的是 `Paint`，平涂是它的一个特例。
+//! `fill=["warm","accent"]` assigns the top and bottom gradient stops.
+//! `Style.fill` stores a `Paint` for both solid and gradient fills.
 
 use helixlang::{Figure, Item, Paint, Rgba, compile, palette, svg};
 
@@ -55,7 +52,7 @@ fn a_shade_keeps_both_ends() {
     let Some(Paint::Shade { top, bottom, .. }) =
         fill("rect [0, 0] [10, 10] fill=['bg','accent'];")
     else {
-        panic!("`..` 应当是一个渐变");
+        panic!("expected a gradient for two color stops");
     };
     assert_eq!(top, palette::get("bg").expect("a colour"));
     assert_eq!(bottom, palette::get("accent").expect("a colour"));

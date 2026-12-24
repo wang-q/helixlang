@@ -5,10 +5,9 @@
 //! 落在上一笔停下的地方，圆心因此是「起点退回一个半径」。手册第 147 页那条三瓣的
 //! 图就是这个样子——三条 30° 的弧之间各接一条 1cm 的直线，三个圆心一个也没有写。
 //!
-//! 守在这道门上的几条：起点落在上一笔的末端、两条同圆的弧接上仍是同一个圆心、
-//! `turn` 接在弧后面读到的是它的切向、`name=` 与 `(名字, t)` 照旧、`center=` 写出来
-//! 的老写法一字不动、`paths` 里的一句接上一句、转过的组里倒推的圆心跟着转，以及
-//! 前面没有一笔时说出来。
+//! An arc starting at the preceding endpoint retains its own tangent
+//! and supports `on_path`. Also check explicit centers, nested paths,
+//! rotations and the error for a missing previous endpoint.
 
 use std::f32::consts::FRAC_1_SQRT_2;
 
@@ -162,7 +161,7 @@ fn a_line_after_the_arc_can_turn_from_its_tangent() {
     assert!(close(pts[1], -60.0, 60.0), "末端在 {:?}", pts[1]);
 }
 
-/// 名字与 `(名字, t)` 照旧：弧是从上一笔起笔的那一条也一样走得到。
+/// `on_path` also measures an arc that continues a previous path.
 #[test]
 fn a_derived_arc_can_still_be_walked_by_name() {
     let fig = ok("\

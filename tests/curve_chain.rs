@@ -95,9 +95,9 @@ fn ten_points_make_three_cubics() {
     assert!(close(segs[2].2, 9.0, 0.0));
 }
 
-/// 相对坐标按 TikZ 的三条基准：每段第一个控制点从本段起点量、第二个从本段终点量、
-/// 终点从本段起点量（`pgfmanual-en-tikz-coordinates.tex:945`）。第二段的起点是
-/// 第一段的终点，所以 `+(10, 0)` 从那里走，不从全句的起点走。
+/// A segment's first control and end are relative to its start. The
+/// second control is relative to its end, even on later segments
+/// (`pgfmanual-en-tikz-coordinates.tex:945`).
 #[test]
 fn relative_points_measure_from_each_cubic_own_ends() {
     let (start, segs) = chain(
@@ -117,7 +117,7 @@ fn relative_points_measure_from_each_cubic_own_ends() {
     assert!(close(to, 30.0, 10.0), "终点从上一段终点量：{to:?}");
 }
 
-/// `++` 只认写在第一个点的步子；后面的段从前一段终点起笔，不用它推进当前点。
+/// `advance` needs an existing start point.
 #[test]
 fn a_step_at_the_start_is_refused() {
     let d = err("curve advance([1, 1]) [2, 2] [3, 3] [4, 4] stroke=text;");

@@ -157,8 +157,7 @@ fn a_short_chord_flattens_the_shoulders() {
     assert!(close(right, 7.5, 10.0), "右肩也是 2.5：{right:?}");
 }
 
-/// 括号是一条路径：`name=` 给它取名，`(名字, t)` 取得到上面的点。对称的括号上
-/// 半程正好是尖。
+/// `on_path` reaches the cusp halfway along a symmetric brace.
 #[test]
 fn a_brace_can_be_named() {
     let fig = ok("brace [0, 0] [100, 0] amp=20 stroke=text name=b;\n\

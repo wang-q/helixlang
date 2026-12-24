@@ -142,7 +142,7 @@ fn anchor_overrides_the_facing_side() {
     assert!(p1.y < p0.y, "比默认那一份低一截：{} vs {}", p1.y, p0.y);
 }
 
-/// `name=` 让那段字的盒子进形状表，后面的一句就能从 `(名字.方位)` 起笔。
+/// A named label box can be used by later `anchor` calls.
 #[test]
 fn name_makes_the_label_a_shape() {
     let fig = ok(
@@ -447,7 +447,7 @@ fn inset_and_width_are_the_frames_own() {
     assert!((texts(&framed)[0].0.x - (texts(&bare)[0].0.x + pad)).abs() < 1e-3);
 }
 
-/// 名字读到的是整个 node：有框时 `(名字.west)` 落在框上，不是字边。
+/// `anchor("name","west")` follows the full frame of a boxed label.
 #[test]
 fn a_framed_label_is_named_by_its_frame() {
     let framed = ok(

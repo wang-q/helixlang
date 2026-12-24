@@ -1,15 +1,6 @@
-//! `(30:60)`: a point by angle and distance (`docs/DESIGN.md` §极坐标).
-//!
-//! TikZ has two polar systems because it has two kinds of number: with a unit
-//! (`(30:1cm)`) the radius is a length, without one (`(2,30:1)`) it is a
-//! multiplier on the x and y unit vectors. We have one kind, so there is one
-//! form and no way to write the wrong one: degrees counterclockwise from `+x`,
-//! radius in the same pixels as every other length.
-//!
-//! What this file guards: the arithmetic, that a negative radius is refused
-//! (TikZ allows it, and a mirror is a plausible-looking wrong picture), and that
-//! a polar coordinate is written in the statement's own frame — a turned group
-//! turns the ray with it, which is the same rule `-|` and `!t!` follow.
+//! `polar(30,60)` returns a numeric point. Angles run counterclockwise
+//! from the positive x axis. Radii use logical pixels and must be
+//! nonnegative. The surrounding group transforms the point just once.
 
 use helixlang::{Item, P, Place, compile};
 
@@ -56,8 +47,7 @@ fn close(a: P, b: P) {
     );
 }
 
-/// Ninety degrees is straight up, and y points up on this canvas: `(90:60)` is
-/// `(0, 60)`, not `(0, -60)`.
+/// `polar(90,60)` points up on the logical canvas.
 #[test]
 fn an_angle_is_degrees_counterclockwise_from_x() {
     let fig = ok(
@@ -108,8 +98,7 @@ fn a_negative_radius_is_refused_with_the_angle_that_replaces_it() {
     }
 }
 
-/// A polar coordinate is an atom like any other, so it may sit on the right of
-/// `-|` and `!t!`: `(0, 0 -| 30:60)` is the point on y=0 under the ray.
+/// `xy(polar(30,60),[0,0])` projects the endpoint onto the x axis.
 #[test]
 fn a_polar_coordinate_is_an_operand_like_any_other() {
     let fig = ok("line [0, 0] xy(polar(30,60),[0, 0]) name=l;");
@@ -119,15 +108,14 @@ fn a_polar_coordinate_is_an_operand_like_any_other() {
     close(pts[1], P::new(51.9615, 0.0));
 }
 
-/// Written in the statement's frame: inside `group rotate=90` the ray starts
-/// from the group's origin and turns with it, so `(0:60)` lands on `(0, 60)`.
+/// `group rotate=90` rotates `polar(0,60)` to `[0,60]`.
 #[test]
 fn a_turned_group_turns_the_ray() {
     let fig = ok("group rotate=90 { point polar(0,60) name=p; }");
     close(named(&fig, "p"), P::new(0.0, 60.0));
 }
 
-/// The origin is the group's own: `at=(100, 100)` moves the ray's start, not
+/// The origin is the group's own: `at=[100,100]` moves the ray's start, not
 /// just its end.
 #[test]
 fn the_ray_starts_at_the_statements_origin() {
@@ -142,7 +130,7 @@ fn the_ray_starts_at_the_statements_origin() {
 /// (`pgfmanual-en-tikz-coordinates.tex:284-291`, page 139): the x-vector points
 /// up and the y-vector points left, which is the default frame turned 90°. The
 /// first vertex lands on `(-30, 51.96)` — half the x-vector in length, the same
-/// way `(30:60)` turned 90° does. Writing those numbers is the whole of what a
+/// way `polar(30,60)` turned 90° does. Writing those numbers is the whole of what a
 /// basis would buy, so the two spellings have to agree to the last digit.
 #[test]
 fn a_turned_basis_is_a_turned_group() {

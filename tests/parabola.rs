@@ -183,7 +183,7 @@ fn a_turned_group_turns_the_height() {
     assert!(close(bend, -60.0, 50.0), "顶点跟着组转过去：{bend:?}");
 }
 
-/// 一条起名路径：坐标写 `(名字, t)` 取上面的点，端点能挂箭头。
+/// A named parabola supports both `on_path` and arrow tips.
 #[test]
 fn a_named_parabola_can_be_walked() {
     let fig = ok(

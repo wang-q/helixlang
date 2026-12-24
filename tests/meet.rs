@@ -8,7 +8,7 @@
 //! crossed once needs no `take=`.
 //!
 //! `take=` is not an index. Which crossing to keep is what the picture wants,
-//! said with the same four words `(名字 below 42)` reads, so a turned group turns
+//! said with the same four words `beside` reads, so a turned group turns
 //! the choice with it.
 
 use helixlang::{P, Place, compile};

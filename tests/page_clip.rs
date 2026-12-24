@@ -1,4 +1,4 @@
-//! Cutting the rest of the picture: `clip (名字);`.
+//! Cutting the rest of the picture: `clip "name";`.
 //!
 //! TikZ's `\clip` is a path written into the state: everything after it in the
 //! scope is painted only where that path is. A state between statements is the

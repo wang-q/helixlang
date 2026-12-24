@@ -4,7 +4,7 @@
 //! scope is cut by that path. A state that lives between statements is the one
 //! thing this language does not have, so the same thought is said at a boundary:
 //! a group is shown through a region. The top of a picture is one such boundary
-//! too, and there it is a statement of its own — `clip (名字);`, which lives in
+//! too, and there it is a statement of its own — `clip "name";`, which lives in
 //! `tests/page_clip.rs`. The region is a name either way — a shape or a path the
 //! figure already has — because a region is a thing the drawing owns, not a
 //! second way of describing it.

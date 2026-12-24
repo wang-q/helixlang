@@ -80,7 +80,7 @@ fn a_sized_box_is_the_box_its_two_corners_describe() {
 }
 
 /// The nine words are the ones a shape's name takes, so `anchor=` reads like
-/// `(名字.方位)`.
+/// `anchor("box","north")`.
 #[test]
 fn the_anchor_word_says_which_corner_hangs_on_the_point() {
     // A 160×56 box hung by (40, 10): `west` starts there and grows right,
@@ -324,7 +324,7 @@ fn frames_wrap_a_tree_drawn_by_hand() {
     assert_eq!(ovals.len(), 2, "两个椭圆");
 
     // The frame is the union of the boxes it names, borders included: that is
-    // why `(root)` may be written where a coordinate would be, and why the
+    // why `"root"` may be written where a coordinate would be, and why the
     // frame is bigger than the four centres would make it.
     let union = |idx: &[usize]| {
         let mut lo = boxes[idx[0]].0;

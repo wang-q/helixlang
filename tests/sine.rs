@@ -1,15 +1,7 @@
-//! `sine` / `cosine`：一条 `line` 里的四分之一正弦与余弦，TikZ 的 `sine` 与 `cosine`
-//! （`pgfmanual-en-tikz-paths.tex:788-819`）。
-//!
-//! 两条都在一条路径里当一个"步子"：`(0,0) sin (1,1) cos (2,0)` 是一条连续的
-//! 波形，不是三段各自起笔的线。正弦不是多项式，三次贝塞尔只能近似，所以这里
-//! 用的是 PGF 的两组系数（`.326/.512/.638` 与 `.362/.488/.674`），曲线与 TikZ
-//! 画的重合，不是另一条近似。
-//!
-//! 守在这道门上的几条：一段的四个控制量、起点切线水平而终点竖直（`cosine` 反
-//! 过来）、交替拼出来的段数与首尾相接、近似离精确正弦不远、直段与曲线段能混
-//! 在一条 `line` 里、`close` 收口、`wave=` / `corner=` 说不到一起、四种写错
-//! 各自说出来。
+//! `sine` and `cosine` are the quarter-wave legs of a `line`. For example,
+//! `line [0,0] sine [1,1] cosine [2,0];` joins two cubics continuously.
+//! Use the PGF control points (`pgfmanual-en-tikz-paths.tex:788-819`).
+//! The expression functions `sin` and `cos` still take radians.
 
 use helixlang::{Item, P, Seg, compile};
 

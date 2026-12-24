@@ -351,10 +351,7 @@ fn comments_do_not_eat_colours() {
     assert_eq!(style.stroke.unwrap().hex(), "#00ff00");
 }
 
-/// A named ink can say "the same colour, fainter". The language does no
-/// arithmetic on colours, so an opacity rides along as part of the literal
-/// (`gap@0.55`); without it a figure that draws the same ink at two weights has
-/// to ask the caller to mix both and hand them over as `#rrggbbaa`.
+/// `alpha("gap",0.55)` applies opacity to a named palette color.
 #[test]
 fn a_named_ink_can_carry_its_opacity() {
     let fig = ok("line [0,0] [10,0] stroke=alpha('gap',0.55);");
@@ -1757,7 +1754,7 @@ fn coordinates_compose_inside_out() {
     near(ends_at("offset(xy([10,40],[0,0]),[5,5])"), (15.0, 5.0));
 }
 
-/// 算子在局部坐标里做，整条坐标再走 group 的变换：组转了，`-|` 的两条线也跟着转。
+/// `xy` combines coordinates in the local frame before the group transform.
 #[test]
 fn operators_work_in_the_frame_of_the_group() {
     let fig = ok("group at=[100, 100] rotate=90 {\
@@ -1824,7 +1821,7 @@ fn a_rect_has_nine_anchors() {
     assert_eq!(lines[2], (P::new(50.0, 20.0), P::new(100.0, 40.0)));
 }
 
-/// 圆的方位落在圆上，不是外接方框的角；`(c)` 是圆心。
+/// Named circle anchors lie on its rim. The name alone gives its center here.
 #[test]
 fn a_circle_puts_its_anchors_on_the_rim() {
     let fig = ok(
@@ -1884,7 +1881,7 @@ fn line_points(src: &str) -> Vec<P> {
 
 #[test]
 fn one_step_moves_the_point_the_next_one_measures_from() {
-    // `++` 走完就把那个点留在原地；`+` 不走，后面几步还从同一个点量。
+    // Only `advance` updates the reference point for later steps.
     assert_eq!(
         line_points("line [0, 0] advance([10, 0]) advance([0, 10]) stroke=text;"),
         vec![P::new(0.0, 0.0), P::new(10.0, 0.0), P::new(10.0, 10.0)]
@@ -1893,7 +1890,7 @@ fn one_step_moves_the_point_the_next_one_measures_from() {
         line_points("line [0, 0] relative([10, 0]) relative([0, 10]) stroke=text;"),
         vec![P::new(0.0, 0.0), P::new(10.0, 0.0), P::new(0.0, 10.0)]
     );
-    // 混着写：`+` 那一步不改变基准，所以第二个 `++` 仍然从 (10, 0) 量。
+    // After `relative`, the next `advance` still starts at `[10,0]`.
     assert_eq!(
         line_points(
             "line [0, 0] advance([10, 0]) relative([0, 10]) advance([10, 0]) stroke=text;"
@@ -1981,9 +1978,8 @@ fn path_endpoints_can_be_relative_steps() {
     }
 }
 
-/// `(turn -45: 60)`：转的是**刚走过那一截**的朝向，不是纸上的横轴。手册那张
-/// 折线图（`pgfmanual-en-tikz-coordinates.tex:974`）：先右上 45°，再顺时针转 45°
-/// 走成平，再顺时针转 30° 往下走。
+/// `turn(polar(-45,60))` turns clockwise from the incoming heading
+/// (`pgfmanual-en-tikz-coordinates.tex:974`).
 #[test]
 fn a_turn_measures_from_the_segment_behind_it() {
     let pts = line_points("line [0, 0] [100, 0] turn(polar(-45,60)) stroke=text;");
@@ -1997,8 +1993,7 @@ fn a_turn_measures_from_the_segment_behind_it() {
     near((pts[3].x, pts[3].y), (160.0 + 51.9615, 100.0 - 30.0));
 }
 
-/// 一对数也在转过的框里量：`(turn 10, 10)` 是"顺着刚才的走向 10、朝左手 10"。
-/// 竖着走时左手是纸上的 −x，所以这一步落在左上。
+/// `turn([10,10])` moves forward 10 and left 10 in the incoming frame.
 #[test]
 fn a_turn_takes_a_pair_in_the_turned_frame() {
     let pts = line_points("line [0, 0] [100, 0] turn([10, 10]) stroke=text;");

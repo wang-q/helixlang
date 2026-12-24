@@ -50,8 +50,8 @@ fn same(p: P, x: f32, y: f32) -> bool {
     close(p.x, x) && close(p.y, y)
 }
 
-/// 两个框的并集：`panel.north_east` 是右上角，`panel.center` 是中间，边上的
-/// 四个词落在边中点。两个框都描边，盒子因此各边再往外半个线宽。
+/// `anchor("panel","north_east")` reaches the corner of the union,
+/// including the half-width of each stroke.
 #[test]
 fn a_group_name_is_the_box_around_its_items() {
     let fig = ok("group name=panel {\n\
@@ -209,8 +209,8 @@ fn an_inner_group_contributes_its_items_to_the_outer_box() {
     assert!(same(outer.anchor("east").unwrap(), 140.5, 10.0), "外层一起");
 }
 
-/// 名字是形状名，所以 `rect fit` 与箭头都从盒子上取；`line (panel.north)`
-/// 落地就在盒子的边上，不往里裁。
+/// The group participates in fitting and arrow clipping as a shape.
+/// An explicit `anchor("panel","north")` already sits on its border.
 #[test]
 fn the_box_is_a_shape_other_statements_can_use() {
     let fig = ok("group name=panel at=[100, 100] {\n\

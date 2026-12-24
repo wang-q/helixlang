@@ -62,7 +62,7 @@ fn near(a: P, b: P) -> bool {
     (a.x - b.x).abs() < 1e-3 && (a.y - b.y).abs() < 1e-3
 }
 
-/// 菱形是盒子的四条边各取中点：`size=(160, 90)` 给一个宽 160、高 90 的菱形。
+/// `size=[160,90]` puts the four vertices at the side midpoints.
 #[test]
 fn diamond_through_the_four_side_middles() {
     let fig = ok("rect [100, 50] shape=diamond size=[160, 90] name=d;");
@@ -80,8 +80,7 @@ fn diamond_through_the_four_side_middles() {
     assert_eq!(shape(&fig, "d").kind, ShapeKind::Diamond);
 }
 
-/// 三角形：上边的中点当顶，下边的两个角当底。`size=(200, 100)` 的顶点在
-/// `(cx, cy+50)`，底边从 `(cx-100, cy-50)` 到 `(cx+100, cy-50)`。
+/// For `size=[200,100]` the apex is 50 above the center and the base 50 below.
 #[test]
 fn triangle_apex_on_the_top_side() {
     let fig = ok("rect [0, 0] shape=triangle size=[200, 100];");
@@ -117,7 +116,7 @@ fn a_triangles_east_is_on_the_slant() {
     assert!(near(ne, P::new(100.0 / 3.0, 50.0 / 3.0)), "{ne:?}");
 }
 
-/// 任意角度也是射线与多边形求交：菱形 `(d.45)` 是东北边的中点，`(d.30)` 落在同一条边上。
+/// Both `anchor("d",45)` and `anchor("d",30)` hit the north-east edge.
 #[test]
 fn an_angle_leaves_through_the_polygon() {
     let fig = ok("rect [0, 0] shape=diamond size=[200, 100] name=d;");
@@ -129,7 +128,7 @@ fn an_angle_leaves_through_the_polygon() {
     assert!(near(p, P::new(k * cos, k * sin)), "{p:?}");
 }
 
-/// 一条走到形状上的线，端头裁在多边形的边上，与 `(名字.方位)` 是同一个点。
+/// Clipping and explicit anchors agree on the polygon boundary.
 #[test]
 fn a_line_stops_on_the_polygon() {
     let fig = ok(
@@ -423,8 +422,9 @@ fn a_label_hangs_on_the_polygon() {
     assert!(pos.y > 50.0, "标注的基线在 {pos:?}");
 }
 
-/// 梯形：`size=(200, 100)` 给上边 200 宽、高 100，两条边各斜 60°，下边因此比上边宽
-/// `2·半高·cot 60°`（PGF 的 `leftextension`，`pgflibraryshapes.geometric.code.tex:1000-1017`）。
+/// `size=[200,100]` sets the trapezium's top width and height.
+/// The sides at 60 degrees widen the base
+/// (`pgflibraryshapes.geometric.code.tex:1000-1017`).
 #[test]
 fn a_trapezium_widens_its_base() {
     let fig = ok("rect [0, 0] shape=trapezium size=[200, 100];");

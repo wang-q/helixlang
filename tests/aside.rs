@@ -1,16 +1,7 @@
-//! Placing a shape off another's edge (`docs/DESIGN.md`).
-//!
-//! TikZ's `below=of w1` is one of the two things the `positioning` library is
-//! for: the gap is measured from border to border, so a shape that grows does
-//! not push its neighbours away. The other is `node distance`, which is what a
-//! bare `below` falls back to; here that is `spacing`, and a group keeps the
-//! number written inside it.
-//!
-//! This file guards the measurement: the step starts at the edge, not the
-//! centre; the default is one centimetre each way; one number at a corner is a
-//! distance along the diagonal while a pair is one number per axis; and a
-//! turned group turns the step with it, because the step is written in the
-//! statement's own frame.
+//! `beside` measures from a shape's boundary or an explicit anchor to the
+//! new point. For circles the new point is the center. The default distance
+//! is one centimeter per axis, scoped to the current group. A scalar distance
+//! at a corner is measured along the diagonal.
 
 use helixlang::{Item, P, compile};
 
@@ -88,7 +79,7 @@ fn a_corner_splits_one_number_along_the_diagonal() {
     );
 }
 
-/// A written pair is one number per axis and is not split: `30, 20` walks 30
+/// A written pair is one number per axis and is not split: `[30,20]` walks 30
 /// sideways and 20 up, which is `L1` and not what one number meant
 /// (`tikzlibrarypositioning.code.tex:59-91`).
 #[test]
@@ -197,9 +188,7 @@ fn a_point_steps_from_itself() {
     assert!((c.y - 70.0).abs() < 1e-3, "{c:?}");
 }
 
-/// An anchor already names a place, so the phrase is not a second way to say
-/// the same thing — it still starts from the edge in that direction, which for
-/// `west` is the same point `(a.west)` gives.
+/// `beside("a","left",0)` lands on `anchor("a","west")`.
 #[test]
 fn a_cardinal_step_lands_where_the_anchor_does() {
     let fig = ok("circle [100, 100] r=20 name=a;\n\
@@ -255,10 +244,9 @@ fn the_default_corner_walks_a_centimetre_each_way() {
     assert!((b.y - 160.0).abs() < 1e-3, "100 + 60 = 160：{b:?}");
 }
 
-/// `spacing 60` is one number, so a corner splits it: the two centres are 60
-/// apart along the diagonal, 42.4 on each axis. Writing the pair out — `60, 60`
-/// — is the other reading, one centimetre each way, and the two are not the
-/// same setting (`pgfmanual-en-tikz-shapes.tex:1601-1614`).
+/// `spacing 60;` gives a diagonal walk of 60, or about 42.4 per axis.
+/// `spacing [60,60];` gives 60 per axis
+/// (`pgfmanual-en-tikz-shapes.tex:1601-1614`).
 #[test]
 fn one_spacing_number_is_a_distance_along_the_way() {
     let fig = ok("circle [100, 100] r=20 name=a;\n\
@@ -375,11 +363,8 @@ fn a_placement_in_a_key_uses_the_active_spacing() {
     assert!((b.y - 30.0).abs() < 1e-3, "50 − 20 = 30：{b:?}");
 }
 
-/// A dot before the direction word names the anchor the step starts on, which
-/// is how TikZ's `on grid` reads: the two centres are the ones a distance
-/// apart, not the two borders
-/// (`tikzlibrarypositioning.code.tex:98-110`). The distance is written the same
-/// way, so `42` is still one number for both axes.
+/// `beside(anchor("a","center"),"below",60)` starts at the center
+/// as in TikZ's `on grid` (`tikzlibrarypositioning.code.tex:98-110`).
 #[test]
 fn a_written_anchor_starts_the_step_there() {
     let fig = ok(

@@ -121,8 +121,7 @@ fn the_anchors_turn_with_the_shape() {
         "转过 90° 的 north 在西边：{north:?}"
     );
 
-    // 角度坐标也是同一件事：`(r.0)` 是盒子自己的 0°，也就是它现在的东边在
-    // 转过去之后指向的方向——转 90° 的盒子，0° 朝上。
+    // `anchor("r",0)` points up after rotating r by 90 degrees.
     let zero = s.anchor("0").expect("有角度");
     assert!(
         close(zero, P::new(100.0, 160.0)),

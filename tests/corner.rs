@@ -367,7 +367,7 @@ fn a_box_keeps_rect_until_it_is_turned() {
     assert_eq!(segs.len(), 8, "四边四角");
 }
 
-/// A label on the path finds its place on the path that is drawn: `(name, t)` is
+/// A label on the path finds its place on the path that is drawn: `on_path("name",t)` is
 /// arc length, and a rounded stroke is *shorter* than the sharp polyline it came
 /// from — 90 + 15.7 + 50 = 155.7 here, against 160. Half way is `x = 77.85`, not
 /// the 80 a sharp line would give, which is how this test knows the table saw

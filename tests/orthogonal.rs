@@ -1,13 +1,7 @@
-//! `-|` 与 `|-`：一条 `line` 里直着走到下一个点，中间拐一个直角。
-//!
-//! TikZ 的两个路径操作，`-|` 是"先横后竖"（`pgfmanual-en-tikz-paths.tex:282`），`|-`
-//! 反过来（`:305`）。在这里它们写在两个坐标之间，说的是这一步怎么走，和 `sin` /
-//! `cos` 占同一个位置。
-//!
-//! 守在这道门上的几条：两个方向各自拐在哪、几步连成横竖相间的折线、从形状出发先走哪条
-//! 边、终点落在来路那一侧、本来就在一条直线上的步子不拆成两段、`+` 与 `++` 的起点、
-//! 组的转向带着拐点转、`(名字, 0.5)` 落在拐角路径上、与 `sin` 同句、`close` 收口、
-//! 以及几种写错各自说出来。
+//! Orthogonal paths with `hv` and `vh`. Their two legs correspond to
+//! TikZ's `-|` and `|-` (`pgfmanual-en-tikz-paths.tex:282,305`).
+//! Boundary clipping follows each end's actual direction. `on_path`
+//! measures the combined length of both legs.
 
 use helixlang::{Item, P, Seg, compile};
 
@@ -59,7 +53,7 @@ fn line_to(seg: &Seg) -> P {
     }
 }
 
-/// `|-` 先竖：拐点留在起点的横坐标上，横的那一段在终点的高度上。
+/// `vh` reaches the target y before moving horizontally.
 #[test]
 fn a_vertical_first_step_turns_above_the_start() {
     let fig = ok("line [0, 0] vh [100, 60];");
@@ -70,7 +64,7 @@ fn a_vertical_first_step_turns_above_the_start() {
     assert!(close(line_to(&segs[1]), 100.0, 60.0), "再横到终点");
 }
 
-/// `-|` 先横：拐点留在起点的高度上。
+/// `hv` reaches the target x before moving vertically.
 #[test]
 fn a_horizontal_first_step_turns_beside_the_start() {
     let fig = ok("line [0, 0] hv [100, 60];");
@@ -99,8 +93,7 @@ fn three_turns_make_a_stair() {
     }
 }
 
-/// 从形状出发时，拐点在形状外面，所以起点被裁到这两条边里先走的那一条上：
-/// `(r) -| …` 先横，起点就在东边。
+/// The first horizontal leg leaves the rectangle from the east.
 #[test]
 fn a_step_from_a_box_leaves_through_the_first_side() {
     let fig = ok("rect [40, 60] [120, 100] name=r;\nline 'r' hv [200, 140];");
@@ -110,7 +103,7 @@ fn a_step_from_a_box_leaves_through_the_first_side() {
     assert!(close(line_to(&segs[1]), 200.0, 140.0), "再竖到终点");
 }
 
-/// 终点也看走法：`-|` 是横着进来的，所以落在南边而不是中心。
+/// The final vertical leg meets the destination at its south border.
 #[test]
 fn a_step_into_a_box_enters_on_the_side_it_comes_from() {
     let fig = ok("rect [200, 60] [280, 100] name=b;\nline [0, 0] hv 'b';");
@@ -129,7 +122,7 @@ fn a_step_that_lines_up_stays_one_piece() {
     assert!(close(line_to(&segs[0]), 100.0, 60.0), "{segs:?}");
 }
 
-/// 相对坐标照旧：`|- +(60, 40)` 的终点是 (60, 40)，拐点因此在 (0, 40)。
+/// `vh relative([60,40])` places the elbow at `[0,40]`.
 #[test]
 fn a_relative_step_turns_from_where_it_stands() {
     let fig = ok("line [0, 0] vh relative([60, 40]);");
@@ -139,8 +132,7 @@ fn a_relative_step_turns_from_where_it_stands() {
     assert!(close(line_to(&segs[1]), 60.0, 40.0), "{segs:?}");
 }
 
-/// 拐点用的是纸上的横与竖，不是组的横与竖：组转过 90°，`-|` 仍是先横后竖
-/// （`tikz.code.tex:2881-2905` 拿 `\pgf@x` / `\pgf@y` 拼拐点，两个都是画布上的数）。
+/// `hv` follows the canvas axes even inside a rotated group.
 #[test]
 fn a_turned_group_keeps_the_corner_on_the_page() {
     let fig = ok("group rotate=90 { line [0, 0] hv [100, 60]; }");

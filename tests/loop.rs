@@ -3,7 +3,7 @@
 //! TikZ writes a self-edge as a `to` between two anchors of the same node —
 //! `(q1.105)` to `(q1.75)` for `loop above` — and the distance rule then has no
 //! chord to measure the two angles from (`tikzlibrarytopaths.code.tex:369-373`).
-//! Here the same statement is `bend (q1) (q1) out=105 in=75`: the two angles
+//! Here the same statement is `bend "q1" "q1" out=105 in=75;`: the two angles
 //! are read from `+x` because there is no chord, each end is the shape's border
 //! in its own direction, and the controls keep PGF's reach.
 //!

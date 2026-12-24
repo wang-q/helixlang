@@ -287,7 +287,7 @@ fn a_math_pin_has_both_the_line_and_the_formula() {
     assert!(matches!(fig.items[2], Item::Math { .. }));
 }
 
-/// `label=center:` 写在节点中间：TikZ 用它给已有的节点补一层字。
+/// `label=["center","x"]` places text on top of its node.
 #[test]
 fn center_writes_on_top_of_the_node() {
     let fig = ok(

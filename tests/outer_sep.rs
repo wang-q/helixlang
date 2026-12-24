@@ -116,7 +116,7 @@ fn a_line_stops_at_the_separated_border() {
     assert!((end.y - 60.0).abs() < 1e-4, "{end:?}");
 }
 
-/// 角度锚点也是同一条边：`(a.0)` 与 `(a.east)` 仍是一个点。
+/// `anchor("a",0)` and `anchor("a","east")` reach the same side.
 #[test]
 fn an_angle_reads_the_same_border() {
     let fig = ok("rect [60, 60] size=[80, 40] outersep=4 name=a;");

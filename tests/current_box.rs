@@ -1,4 +1,4 @@
-//! `(ink.方位)`: the box of everything drawn above the statement being read.
+//! `anchor("ink","north")`: the box of everything drawn above the statement being read.
 //!
 //! TikZ calls it `current bounding box`
 //! (`pgfmanual-en-tikz-actions.tex:1056-1074`): a `rectangle` node whose two
@@ -143,7 +143,7 @@ fn a_box_measured_from_ink_can_be_named() {
 
 #[test]
 fn a_line_from_ink_stops_at_its_border() {
-    // A bare `(ink)` is the middle of the box, and an end that names a shape is
+    // A bare `"ink"` is the middle of the box, and an end that names a shape is
     // trimmed to its border like any other: the line leaves the east side.
     let fig = ok("rect [0, 0] [40, 40] fill=bg;\nline 'ink' [200, 20];");
     let Item::Line { pts, .. } = &fig.items[1] else {

@@ -1,11 +1,6 @@
-//! `anchor=` 收十五个词，字与形状读的是同一张表（TikZ 的 node anchor）。
-//!
-//! 老的三分写法（`w` / `c` / `e`）只管横向，纵向一律落在基线：`anchor=c` 读起来像
-//! "居中"，实际是"基线居中"，`anchor=e` 也不是"东边中点"。现在一个词说两维：
-//! `north` 是行盒的顶、`south` 是底、`center` 是两维中心；`base` 与 `base_west` /
-//! `base_east` 落在基线上，`mid` 与 `mid_west` / `mid_east` 落在基线上面半个小写 x
-//! 那儿——字有这两条线，装字的框也有，所以这十五个词字与形状都收。形状的点、坐标的
-//! `(a.north_east)` 与这里共用一张表，所以同一个词在两处指的是同一个点。
+//! Text and its containing shape share the same anchor names.
+//! `anchor("a","north_east")` uses the same table as `anchor=north_east`.
+//! The base and mid anchors follow the baseline and half the x-height.
 
 use helixlang::{Anchor, Item, compile};
 

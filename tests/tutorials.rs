@@ -465,7 +465,7 @@ fn the_third_tutorial_constructs_its_point() {
 }
 
 /// The third chapter's second figure: one proposition further. `D` is
-/// Proposition I reused, `E` and `F` are the two lines *produced* by `!3.75!`,
+/// Proposition I reused, `E` and `F` are the two lines *produced* by `lerp` with a factor of 3.75,
 /// and `G` and `L` are a rim crossed with a straight piece — the case that
 /// needed `meet` to take a stroke and not only a circle.
 ///
@@ -660,9 +660,8 @@ fn point(figure: &helixlang::Figure, name: &str) -> P {
 /// 11.94pt、线宽 0.8pt / 1.2pt、圆角 4pt），所以测试照那些数量：框 231×51、
 /// 端子圆 r=25.5、两个分叉圆关于中线对称、三条绕行线各两个折角、十三个箭头。
 ///
-/// 三样"这一篇才有的"也在这里验：形状里的字有三种字面（衬线斜体说的是
-/// `font=\itshape`，等宽说的是 `font=\ttfamily`）、`fill=a..b` 的竖向渐变
-/// （源码里那对 `top color` / `bottom color`）、以及圆角方框。
+/// Check serif italic and monospaced labels, a vertical two-stop
+/// gradient such as `fill=["text","miss"]` and rounded rectangles.
 #[test]
 fn the_graph_tutorial_draws_the_pascal_syntax() {
     let source = include_str!("../docs/tutorials/04-diagrams-as-simple-graphs.hxs");

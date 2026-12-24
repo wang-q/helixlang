@@ -340,7 +340,7 @@ fn a_node_is_not_something_scale_may_stretch() {
 }
 
 /// The collect pass sizes a named shape before the writer runs, so it has to
-/// measure the words too — otherwise `(p.east)` would point somewhere the circle
+/// measure the words too — otherwise `anchor("p","east")` would point somewhere the circle
 /// is not.
 #[test]
 fn a_named_node_puts_its_anchors_where_it_is_drawn() {
