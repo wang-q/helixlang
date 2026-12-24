@@ -62,7 +62,7 @@ fn raw(s: &str) -> usize {
 }
 
 // A drawing block can contain an expression at its full public depth.
-// Guard malformed input before invoking recursive delimiter recovery.
+// Reject deeper input before entering the recursive drawing grammar.
 pub(super) const MAX_DELIMITERS: usize =
     super::diagnostic::MAX_NESTING_DEPTH + crate::expr::MAX_DEPTH;
 

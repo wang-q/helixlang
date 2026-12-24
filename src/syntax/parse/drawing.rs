@@ -107,6 +107,29 @@ impl<'s> Drawing<'s> {
             .map_or(self.source.len(), |f| f.original + (byte - f.start))
     }
 
+    /// Skip to a semicolon in the same statement, edge arm or row piece.
+    /// A missing delimiter leaves the next semicolon's scope ambiguous.
+    pub fn recovery_prefix(&self, byte: usize) -> &str {
+        if byte == self.text.len() {
+            return "";
+        }
+        let start = self.original(byte);
+        let mut i = self.tokens.partition_point(|t| t.start < start);
+        while let Some(t) = self.tokens.get(i) {
+            if t.word == ";" {
+                return &self.source[start..t.start];
+            }
+            if t.drawing_body
+                || (t.after == i + 1
+                    && matches!(t.word, "{" | "(" | "[" | "}" | ")" | "]"))
+            {
+                break;
+            }
+            i = t.after;
+        }
+        ""
+    }
+
     fn emit(&mut self, range: Range<usize>, scope: &Rc<Bindings>, copy: Option<usize>) {
         if !self.text.is_empty() {
             self.text.push('\n');

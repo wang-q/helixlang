@@ -211,6 +211,34 @@ fn recovers_inside_group_without_losing_the_outer_scope() {
 }
 
 #[test]
+fn recovery_skips_whole_literals_comments_and_nested_expressions() {
+    for tail in [
+        "'a;b}'",
+        r#""a;b}""#,
+        r"q(a\);b})",
+        "fmt('a;b}')",
+        "{ 'a;b}' as @s; @s }",
+        "// ; }\n 'a'",
+    ] {
+        for source in [
+            format!("text (0,0) @bad prefix={tail};\ntext (0,0) @last;"),
+            format!("row (0,0) {{ @bad {tail};\n @last; }}"),
+            format!("edges (0,0) {{ (@bad,0) name={tail};\n (@last,0); }}"),
+        ] {
+            let errors = parse_subset(&source).unwrap_err();
+            assert_eq!(errors.len(), 2, "{source}: {errors:?}");
+            for (diag, name) in errors.iter().zip(["@bad", "@last"]) {
+                let prefix = source.split_once(name).unwrap().0;
+                let line = prefix.split('\n').count() as u32;
+                let col = prefix.rsplit('\n').next().unwrap().len() as u32 + 1;
+                assert_eq!((diag.line, diag.col), (line, col), "{source}: {diag}");
+                assert!(diag.msg.contains(name), "{source}: {diag}");
+            }
+        }
+    }
+}
+
+#[test]
 fn a_failed_expression_is_not_an_empty_drawing_block() {
     for stmt in [
         "row (0,0) { @missing; }",

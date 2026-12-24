@@ -5,7 +5,7 @@ use super::{
 };
 use crate::ast::{Coord, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
 use crate::expr::Value as ExprValue;
-use chumsky::prelude::*;
+use chumsky::{input::InputRef, prelude::*};
 
 enum LinePart {
     Coord(Coord),
@@ -467,10 +467,18 @@ pub(super) fn grammar<'src>(
         })
         .boxed();
     let coord_or_relative = choice((relative_coord.clone(), coord.clone())).boxed();
-    let quoted_literal = just('"')
-        .ignore_then(none_of('"').repeated().to_slice())
-        .then_ignore(just('"'))
-        .map(|text: &str| text.to_owned());
+    let failed_item = custom(
+        move |input: &mut InputRef<'src, '_, &'src str, ParseError<'src>>| {
+            let byte = input.span_since(&input.cursor()).start;
+            for _ in drawing.recovery_prefix(byte).chars() {
+                input.skip();
+            }
+            Ok(())
+        },
+    )
+    .then_ignore(just(';'))
+    .padded_by(space)
+    .boxed();
     let quoted = expression
         .clone()
         .try_map(|v, span| match v {
@@ -1594,18 +1602,7 @@ pub(super) fn grammar<'src>(
         .padded_by(space)
         .then_ignore(just(';').padded_by(space).repeated())
         .map(Some)
-        .recover_with(skip_until(
-            choice((
-                quoted_literal.ignored(),
-                nested_delimiters('{', '}', [('(', ')'), ('[', ']')], |_| ()).ignored(),
-                nested_delimiters('(', ')', [('{', '}'), ('[', ']')], |_| ()).ignored(),
-                nested_delimiters('[', ']', [('{', '}'), ('(', ')')], |_| ()).ignored(),
-                any().and_is(none_of(";{}")).ignored(),
-            ))
-            .boxed(),
-            just(';').ignored(),
-            || None,
-        ));
+        .recover_with(via_parser(failed_item.clone().map(|_| None)));
         let row_stmt = statement_word("row")
             .ignore_then(coord_or_relative.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
@@ -1977,18 +1974,7 @@ pub(super) fn grammar<'src>(
                     let line = extra.state().position(byte).0;
                     Some(EdgeArm { to, keys, line })
                 })
-                .recover_with(skip_until(
-                    choice((
-                        quoted_literal.ignored(),
-                        nested_delimiters('{', '}', [('(', ')'), ('[', ']')], |_| ()).ignored(),
-                        nested_delimiters('(', ')', [('{', '}'), ('[', ']')], |_| ()).ignored(),
-                        nested_delimiters('[', ']', [('{', '}'), ('(', ')')], |_| ()).ignored(),
-                        any().and_is(none_of(";{}")).ignored(),
-                    ))
-                    .boxed(),
-                    just(';').ignored(),
-                    || None,
-                ))
+                .recover_with(via_parser(failed_item.clone().map(|_| None)))
                 .repeated()
                 .collect::<Vec<_>>()
                 .then_ignore(just('}').padded_by(space))
@@ -2096,18 +2082,7 @@ pub(super) fn grammar<'src>(
                 .or(statement_guard("boolean").ignore_then(boolean_stmt)),
             statement_guard("edges").ignore_then(edges_stmt),
         ))
-        .recover_with(skip_until(
-            choice((
-                quoted_literal.ignored(),
-                nested_delimiters('{', '}', [('(', ')'), ('[', ']')], |_| ()).ignored(),
-                nested_delimiters('(', ')', [('{', '}'), ('[', ']')], |_| ()).ignored(),
-                nested_delimiters('[', ']', [('{', '}'), ('(', ')')], |_| ()).ignored(),
-                any().and_is(none_of(";{}")).ignored(),
-            ))
-            .boxed(),
-            just(';').ignored(),
-            Vec::<Stmt>::new,
-        ))
+        .recover_with(via_parser(failed_item.clone().map(|_| Vec::new())))
         .boxed();
 
         // An empty statement is just a stray `;`:
