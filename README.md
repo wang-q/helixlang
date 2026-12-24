@@ -26,6 +26,7 @@
 <p align="center">
   <a href="docs/tutorials">Tutorials</a> ·
   <a href="docs/topics">Topics</a> ·
+  <a href="docs/FUNCTIONS.md">Functions</a> ·
   <a href="docs/HELIXLANG.md">Specification</a> ·
   <a href="docs/DESIGN.md">Design notes</a> ·
   <a href="docs/COMPATIBILITY.md">Compatibility</a> ·

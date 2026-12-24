@@ -755,6 +755,65 @@ fn the_modifier_table_matches_the_host_registry() {
 }
 
 #[test]
+fn function_index_covers_the_host_and_runs_each_example() {
+    use std::collections::BTreeSet;
+
+    // The registry answers one name at a time. Probe the call dispatchers'
+    // literals and use public spellings for the table-driven modifiers.
+    let mut missing: BTreeSet<_> = [
+        include_str!("eval.rs"),
+        include_str!("coordinates.rs"),
+        include_str!("graphic/mod.rs"),
+    ]
+    .into_iter()
+    .flat_map(|src| src.split('"'))
+    .filter(|name| eval::arity(name).is_some())
+    .chain(crate::KEY_NAMES.map(crate::ast::modifier_name))
+    .collect();
+
+    let index = include_str!("../../../docs/FUNCTIONS.md");
+    let count = missing.len();
+    let mut library = crate::Library::default();
+    library
+        .register_pic("dot", "draw circle([0,0],3);")
+        .unwrap();
+    let mut previous = "";
+    for row in index.lines().filter_map(|line| line.strip_prefix("| `")) {
+        let (name, rest) = row.split_once("` | ").expect(row);
+        assert!(
+            missing.remove(name),
+            "unexpected or repeated function {name}"
+        );
+        assert!(previous < name, "{name} out of order after {previous}");
+        previous = name;
+        let (_, examples) = rest.split_once(" | `").expect(row);
+        for example in examples.strip_suffix("` |").expect(row).split("`<br>`") {
+            let code = example.replace(r"\|", "|");
+            let source = crate::expr::embed::Source::new(&code);
+            let words = tokens::lex(&source).unwrap();
+            assert!(
+                words
+                    .windows(2)
+                    .any(|p| p[0].word == name && p[1].word == "("),
+                "missing call to {name} in {code}"
+            );
+            let out = library
+                .execute(&code, &Vars::new(), Font::builtin())
+                .unwrap_or_else(|d| panic!("{name}: {code}: {d:?}"));
+            assert!(
+                out.result.is_some() || !out.figure.items.is_empty(),
+                "{code}"
+            );
+        }
+    }
+    assert!(missing.is_empty(), "undocumented functions {missing:?}");
+    assert!(
+        index.contains(&format!("{count} 个函数名")),
+        "expected {count} functions"
+    );
+}
+
+#[test]
 fn completion_hints_include_geometry_and_use_public_call_names() {
     for (typo, correct) in [
         ("mirrror", "mirror"),

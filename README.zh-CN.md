@@ -19,6 +19,7 @@
   <a href="README.md">English</a> ·
   <a href="docs/tutorials">教程</a> ·
   <a href="docs/topics">专题</a> ·
+  <a href="docs/FUNCTIONS.md">函数索引</a> ·
   <a href="docs/HELIXLANG.md">规范</a> ·
   <a href="docs/DESIGN.md">设计说明</a> ·
   <a href="docs/COMPATIBILITY.md">接口兼容</a> ·
