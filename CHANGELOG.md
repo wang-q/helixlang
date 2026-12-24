@@ -47,12 +47,10 @@ each @xs as @x {
   annotations keep their order. A drawing's own settings override its style.
   Existing HelixExpr calls keep their meanings. Use `line_join`, `split_node`,
   `take_side`, `minimum`, `maximum` and `upper_data` on drawings.
-- The [function migration guide](docs/design/32-functions.md) lists the
-  drawing names consolidated during 0.4 development. Use `angle([a,b])`
-  for paired angles, `offset(d)` for signed path offsets and
-  `pattern("dots","warm")` for a colored pattern. A later modifier
-  replaces all arguments together. Rust code matching `ast::Value` must
-  handle the new `Args` variant for two-argument modifiers.
+- Pair related settings in a single call. Use `angle([a,b])` for angles
+  and `pattern("dots","warm")` for a colored pattern. A later modifier
+  replaces both arguments. The Rust AST stores these settings in
+  `ast::Value::Args`.
 - Use `options()` to start a style or nested option list. For example,
   `options() | stroke("warm") as @edge;` binds a value.
   Apply it with `draw line([0,0],hv([20,30])) | style(@edge);`.

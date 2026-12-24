@@ -86,7 +86,7 @@ draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
 
 绘图指令有四条。`draw` 绘制图元，`each` 重复执行语句块，`layer` 开始一层，`page` 应用纸张设置。
 例如绘图前写 `page options() | bbox([[0,0],[240,140]]);`，就把纸张定为宽 240、高 140。
-纸张、裁切和组内间距的旧写法见[迁移说明](docs/design/31-directives.md)。
+裁切、间距和纸张边界的例子见[组的范围与纸张设置](docs/design/31-directives.md)。
 
 坐标是逻辑像素，纵坐标向上。`accent`、`miss`、`text_secondary` 是内置调色板里的颜色名。
 
@@ -105,7 +105,6 @@ Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 `rotate` 和 `polar` 等绘图函数直接用度数。
 一个点用两项数组表示，如 `[10,20]`。把点列传给 `line` 画一条路径，也可以用 `map` 把每个点变成图元。
 极坐标写作 `polar(30,60)`，路径中点写作 `on_path("s",0.5)`。
-圆括号坐标与其他旧写法的改动见[符号迁移表](docs/design/27-array-coordinates.md)。
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
@@ -124,9 +123,9 @@ draw "profile"
 最后一条[管道](docs/HELIXLANG.md#绘图参数里的管道)取路径的弧长中点，向上移动 12 像素，
 构造文字图元，再把文字的基线中点放在算出的位置。
 
-旧式图形语句需要加 `draw`，选项改为函数调用。样式和图块用 `as` 绑定。具体对照见[复用说明](docs/design/30-reuse.md)和[图形迁移表](docs/design/29-drawing-values.md#旧图稿怎么改)。
+用 `as` 绑定可以[复用的样式和图块](docs/design/30-reuse.md)。
+在同一条管道中设置位置、样式和标注，见[图形函数的组合](docs/design/32-functions.md)。
 
-原来用 `let`、美元符号引用和隐式重复的图稿见[迁移指南](docs/design/24-hxs-migration.md)。
 `compile` 解析样式、名字和锚点，写出端共用同一份 IR。
 编译器从字体文件量取字宽，调用 ratex 排版公式。放置公式时，宽度、上高与下深已经确定。
 

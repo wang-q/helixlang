@@ -162,9 +162,8 @@ fn the_three_way_spelling_is_gone() {
     );
 }
 
-/// The removed vertical-only modifier must fail even without a drawing.
 #[test]
-fn valign_says_what_to_write_instead() {
+fn unknown_alignment_calls_fail_even_in_an_empty_loop() {
     for src in [
         "draw text([0,0],'x') | valign('middle');",
         "options() | valign('middle')",
@@ -173,7 +172,7 @@ fn valign_says_what_to_write_instead() {
     ] {
         let msg = err(src);
         assert!(msg.contains("UnknownName"), "{src}: {msg}");
-        assert!(msg.contains("`anchor('center')`"), "{src}: {msg}");
+        assert!(msg.contains("`valign`"), "{src}: {msg}");
     }
 }
 

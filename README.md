@@ -105,8 +105,8 @@ sets the stroke width and `| cap("round")` rounds the ends.
 Four directives control a drawing. `draw` places a graphic, `each` repeats a
 block, `layer` starts a layer and `page` applies paper settings. Use
 `page options() | bbox([[0,0],[240,140]]);` before drawing for a fixed canvas.
-The [migration guide](docs/design/31-directives.md) covers page options,
-clipping and group spacing.
+See [page and group settings](docs/design/31-directives.md) for clipping,
+spacing and page bounds.
 
 Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 `text_secondary` are names from the built-in palette.
@@ -128,8 +128,6 @@ as in `60 | rad() | cos()`. Drawing calls such as `rotate` and `polar` take degr
 A point is an array such as `[10,20]`. Pass an array of points to `line`
 or use `map` to place a shape at every point. Use `polar(30,60)` for a
 polar offset and `on_path("s",0.5)` for the midpoint of a named path.
-The [migration table](docs/design/27-array-coordinates.md) covers the change
-from parenthesized coordinates to arrays and drawing functions.
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
@@ -150,15 +148,11 @@ The last [pipeline](docs/HELIXLANG.md#绘图参数里的管道) finds the
 midpoint of the path, moves up 12 pixels, creates a label and centers its
 baseline on that point.
 
-Older drawings need an explicit `draw` and function calls for options.
-The [drawing migration table](docs/design/29-drawing-values.md#旧图稿怎么改)
-covers shape constructors, annotations, rows and groups. Bind [reusable styles and groups](docs/design/30-reuse.md) with `as`.
-For drawings that already use pipelines, see [consolidated functions](docs/design/32-functions.md)
-for changes such as `face("mono")` and `angle([30,150])`.
+Bind [reusable styles and groups](docs/design/30-reuse.md) with `as`.
+The [drawing examples](docs/design/32-functions.md) show how to combine
+position, style and label options in a pipeline.
 
-See the [migration guide](docs/design/24-hxs-migration.md) for drawings written
-with `let`, dollar references or implicit repetition. The
-compiler resolves styles, names and anchors before the writers read the IR.
+The compiler resolves styles, names and anchors before the writers read the IR.
 Text is measured from the font's own tables, and
 formulas are set by ratex while the figure compiles, so a formula's width,
 ascent and descent are known when it is placed.

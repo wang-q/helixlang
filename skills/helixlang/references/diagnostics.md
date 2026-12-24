@@ -35,7 +35,7 @@
 | `` Wrong number of arguments at `spacing` `` 或 `` Wrong number of arguments at `size` `` | §2.2 | 间距或宽高的两个数没有组成数组 | `spacing([90,20])` 或 `size([24,8])` |
 | `Wrong operand type` | §2.5 | 用冒号把标注位置与文字隔开 | 写 `label(["west","s"])`。带颜色时写 `label(["west",text("s") \| color("warm")])` |
 | `` The position of `label` takes a finite angle `` | §2.5 | 把 `beside` 的方向词 `left` 用作标注方位 | `beside("a","left",20)` 向左量距离，`label(["west","s"])` 把字放在左边 |
-| `` Invalid expression syntax at `warm` `` | §2.3 | 颜色名没有引号，或仍用旧的透明色、渐变语法 | 普通填色用 `fill("warm")`，透明色用 `fill(alpha("warm",0.3))`，渐变用 `fill(["warm","bg"])` |
+| `` Invalid expression syntax at `warm` `` | §2.3 | 颜色名没有引号，或透明度、渐变参数的写法有误 | 普通填色用 `fill("warm")`，透明色用 `fill(alpha("warm",0.3))`，渐变用 `fill(["warm","bg"])` |
 | `Color channels and opacity must be between 0 and 1` | §2.3 | `opacity(1.1)` 或 `alpha("warm",1.1)` 超出范围 | 取 0 到 1，含两端。要限制输入可写 `opacity(@a \| clamp(0,1))` |
 | `` `line` requires at least two coordinates. Found 1. `` | §2.2 | 只写了一个绝对坐标 | 再给一个终点，如 `draw line([1,1],[3,4]);` |
 | `` `edges` requires at least one valid arm `` | §2.2 | 终点数组为空 | `draw edges([0,0],[[10,10]]);` |

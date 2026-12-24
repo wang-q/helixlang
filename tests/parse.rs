@@ -225,7 +225,7 @@ fn current_release_examples_compile() {
 }
 
 #[test]
-fn migration_guide_examples_run_in_the_documented_host() {
+fn design_examples_run_in_the_documented_host() {
     use helixlang::expr::{self, Value::*};
 
     let integration = include_str!("../docs/design/23-hxs-expressions.md");

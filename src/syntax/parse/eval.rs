@@ -24,56 +24,6 @@ pub(super) struct Fault {
     pub msg: String,
 }
 
-pub(super) fn replacement(name: &str) -> Option<&'static str> {
-    Some(match name {
-        "mono" => "Use `face('mono')`.",
-        "display" => "Use `math` without `display()` for display style.",
-        "center" => "Use `at(point)` or pass the center to `arc` or `wedge`.",
-        "amp" | "mirror" => {
-            "Use `amplitude(height)` on a brace. A negative height flips the tip."
-        }
-        "hobby" => "Use `via('hobby')`.",
-        "from" | "to" => "Use `angle([start,end])` on an arc or wedge.",
-        "inner" | "outer" => "Use `r([inner,outer])`.",
-        "out" | "in" => "Use `angle([out,in])` or `angle(out)` on a bend.",
-        "inloose" | "outloose" => "Use `looseness([out,in])`.",
-        "minw" | "minh" => {
-            "Use `minimum([width,height])`. Set an unconstrained side to zero."
-        }
-        "labelmath" => "Use `label(math(value))` or `label([position,math(value)])`.",
-        "pinmath" => "Use `pin(math(value))` or `pin([position,math(value)])`.",
-        "position" => "Use `label([position,content])` or `pin([position,content])`.",
-        "lower_text" => "Use `split_node(value)`.",
-        "lowermath" => "Use `split_node(math(value))`.",
-        "lowerfont" | "lowerface" | "lowercut" | "lowercolor" => {
-            "Use `size`, `face`, `cut` or `color` on the content of `split_node`."
-        }
-        "span" => "Use `text(value)` for a styled text fragment.",
-        "formula" => "Use `math(value)` for an inline formula.",
-        "newline" => "Use `'\\n'` as a separate item in `row`.",
-        "above" => "Use `offset(d)` on the text or sloped group.",
-        "below" => "Use `offset(-d)` on the text or sloped group.",
-        "bendpos" => "Use `aspect(t)` on a parabola.",
-        "prelength" => "Use `snake(length)` in `pinedge`.",
-        "patterncolor" => "Use `pattern(name,color)`.",
-        "shadeangle" => "Use `shading('axis',angle)`.",
-        "fadingangle" => "Use `fading(side,angle)`.",
-        "miterlimit" => "Use `line_join('miter',limit)`.",
-        "dashphase" => "Use `dash(pattern,phase)`.",
-        "core" => "Use `double(color,width)`.",
-        "supportpos" => "Use `support(size,position)` on a rectangular tree.",
-        "labeldistance" | "pindistance" => {
-            "Use `gap(d)` on the shape or on the content of a single label or pin."
-        }
-        "rowsep" => {
-            "Use `gap(horizontal,vertical)` on the row. The default horizontal gap is 6."
-        }
-        "segment_length" => "Use `step(length)` in `decorate`.",
-        "shadowscale" => "Use `shadow(scale)`.",
-        _ => return None,
-    })
-}
-
 impl Fault {
     pub fn new(byte: usize, msg: impl Into<String>) -> Self {
         Self {
@@ -100,17 +50,6 @@ impl Fault {
         };
         let mut message = format!("{hint}{token} ({:?})", e.kind);
         if e.kind == Kind::UnknownName
-            && let Some(help) = replacement(at)
-        {
-            message.push_str(". ");
-            message.push_str(help);
-        } else if e.kind == Kind::Arity && at == "split_node" {
-            message.push_str(
-                ". Use `split_node('B')` or `split_node(math('x'))` for the lower half.",
-            );
-        } else if e.kind == Kind::UnknownName && at == "valign" {
-            message.push_str(". Use `anchor('base')`, `anchor('center')`, `anchor('north')` or `anchor('south')` for base, middle, top or bottom.");
-        } else if e.kind == Kind::UnknownName
             && !at.is_empty()
             && !at.starts_with('@')
             && source[..e.span.start].trim_end().ends_with('|')

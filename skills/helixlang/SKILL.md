@@ -81,7 +81,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 ### 3 写文件
 
 - 先读 `references/pitfalls.md`：都是实测出来的坑，大部分编译器不报。
-- 图形选项接在 `|` 后面，写成函数调用。构造函数单独求值不会画图，绘制时写 `draw`，旧图稿要整条改写。
+- 图形选项接在 `|` 后面，写成函数调用。构造函数单独求值不会画图，绘制时写 `draw`。
 - 一次取点直接调用函数。连续取点用 `|` 按计算顺序写，见[用管道放置标注](templates/34-pipe.hxs)。几处共用的点用 `as` 绑定。
 - 把带选项的图元绑定给变量即可复用。普通选项重复调用以后一次为准，`label`、`pin`、`mark` 等按顺序追加。见[复用文字图元](templates/35-draw.hxs)。
 - 先骨架（`page` / 底色 `rect` / 坐标系），再主体，最后标注与信息卡。
@@ -145,7 +145,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | `references/pitfalls.md` | **先读这个**：十七张图跑出来的实测坑（编译期 10 条 + 只能靠看的 7 条 + 工具坑 + 各门类最吃力的一步） |
 | `references/syntax.md` | 写任何语句之前先查 §3 的构造函数与指令表 |
 | `references/spec/FUNCTIONS.md` | 按作图任务查函数、管道示例和同名函数的不同写法 |
-| `references/spec/design/32-functions.md` | 查已合并的图形函数名和旧图稿的改写示例 |
+| `references/spec/design/32-functions.md` | 查位置、样式和标注等选项的组合示例 |
 | `references/keys.md` | 用不确定的键；按规范 §2.3 查取值、默认值和行号 |
 | `references/palette.md` | 选颜色；28 个名字 + hex + alpha |
 | `references/diagnostics.md` | 编译报错时；按消息查原因与改法 |

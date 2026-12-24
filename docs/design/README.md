@@ -8,7 +8,7 @@
 [表达式迁移](24-hxs-migration.md)，涉及 `(x,y)`、坐标算子和标点的部分见
 [数组坐标迁移表](27-array-coordinates.md)。以图形名开头的语句和 `键=值` 选项见
 [图形迁移表](29-drawing-values.md#旧图稿怎么改)。旧式声明见[样式和图块](30-reuse.md#旧图稿怎么改)，
-组内裁切、间距和纸张见[指令迁移表](31-directives.md)。已改用管道的图稿见[图形函数迁移](32-functions.md)。
+组内裁切、间距和纸张见[指令迁移表](31-directives.md)。
 
 ## 主题索引
 
@@ -42,7 +42,7 @@
 | [29-drawing-values.md](29-drawing-values.md) | 图形、路径、图表和组合图的构造、选项与绘制 | 设计与迁移 |
 | [30-reuse.md](30-reuse.md) | 样式的默认选项、图块的放置与 `as` 绑定 | 设计与迁移 |
 | [31-directives.md](31-directives.md) | 组内裁切与间距、纸张设置和指令迁移 | 设计与迁移 |
-| [32-functions.md](32-functions.md) | 图形函数的合并与旧图稿改写 | 设计与迁移 |
+| [32-functions.md](32-functions.md) | 图形函数的组合，包括位置、样式与标注 | 示例 |
 
 本仓库的源码行号对应各篇写作时的提交。代码变动后可按函数名定位。
 参考实现的路径相对于 `ref/`，省略目录时可按文件名查找。

@@ -16,7 +16,7 @@ draw line("parse","ir") | stroke("hot") | width(2) | arrow("end");
   调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
 本页按作图任务列出 HelixLang 提供的 178 个函数名，同名用法放在一起。
-旧函数的替换写法见[图形函数迁移](design/32-functions.md)。
+多个函数配合使用的例子见[图形函数的组合](design/32-functions.md)。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
 HelixExpr 的公共函数见该项目的文档。
 

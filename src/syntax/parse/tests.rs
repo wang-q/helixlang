@@ -870,91 +870,26 @@ fn completion_hints_include_geometry_and_use_public_call_names() {
 }
 
 #[test]
-fn merged_modifiers_are_no_longer_host_functions() {
-    let guide = include_str!("../../../docs/design/32-functions.md");
-    for name in [
-        "mono",
-        "display",
-        "hobby",
-        "center",
-        "amp",
-        "mirror",
-        "shadowscale",
-        "segment_length",
-        "labeldistance",
-        "pindistance",
-        "rowsep",
-        "miterlimit",
-        "dashphase",
-        "core",
-        "supportpos",
-        "patterncolor",
-        "shadeangle",
-        "fadingangle",
-        "above",
-        "below",
-        "bendpos",
-        "prelength",
-        "labelmath",
-        "pinmath",
-        "position",
-        "lower_text",
-        "lowermath",
-        "lowercolor",
-        "lowerfont",
-        "lowerface",
-        "lowercut",
-        "span",
-        "formula",
-        "newline",
-        "out",
-        "in",
-        "inloose",
-        "outloose",
-        "minw",
-        "minh",
-        "inner",
-        "outer",
-        "from",
-        "to",
-    ] {
+fn option_values_are_not_function_names_or_record_fields() {
+    for name in ["mono", "hobby", "above", "below"] {
         assert!(eval::arity(name).is_none(), "{name}");
-        assert!(
-            guide
-                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-                .any(|word| word == name),
-            "missing migration for {name}"
-        );
-        let source = format!("draw options() | {name}();");
+        let source = format!("{name}()");
         let e = &parse_subset(&source).unwrap_err()[0];
-        assert!(
-            e.msg.contains("UnknownName") && e.msg.contains("Use "),
-            "{e}"
+        assert_eq!(
+            e.msg,
+            format!("Unknown name or function at `{name}` (UnknownName)")
         );
+
+        let record = format!("draw [['kind','circle'],['at',[0,0]],['{name}',true]];");
+        let e = &parse_subset(&record).unwrap_err()[0];
+        assert_eq!(e.msg, format!("Unknown drawing field `{name}`"));
     }
 }
 
 #[test]
-fn migration_hints_cover_the_first_error_in_old_pipelines_and_records() {
-    for (source, hint) in [
-        (
-            "draw circle([0,0]) | text('A') | split_node() | lower_text('B');",
-            "split_node('B')",
-        ),
-        (
-            "draw [['kind','circle'],['at',[0,0]],['lower','B']];",
-            "split_node",
-        ),
-        (
-            "draw [['kind','circle'],['at',[0,0]],['mono',true]];",
-            "face('mono')",
-        ),
-        (
-            "draw [['kind','line'],['points',[[0,0],[2,0]]],['segment-length',2]];",
-            "step",
-        ),
-    ] {
-        let e = &parse_subset(source).unwrap_err()[0];
-        assert!(e.msg.contains(hint), "{source}: {e}");
-    }
+fn missing_content_points_to_the_modifier_call() {
+    let src = "draw circle([0,0]) | text('A') | split_node();";
+    let e = &parse_subset(src).unwrap_err()[0];
+    assert_eq!(e.col as usize, src.find("split_node").unwrap() + 1);
+    assert_eq!(e.msg, "Wrong number of arguments at `split_node` (Arity)");
 }
