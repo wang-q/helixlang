@@ -30,7 +30,7 @@ fn err(src: &str) -> String {
     }
 }
 
-/// 图里那条路径的起点与全部段。
+/// The start and segments of the single path in the figure.
 fn path(fig: &helixlang::Figure) -> (P, &[Seg]) {
     let Some(Item::Path { subpaths, .. }) = fig.items.first() else {
         panic!("一条波形该画成 Item::Path：{:?}", fig.items.first());
@@ -43,7 +43,7 @@ fn close(a: P, x: f32, y: f32) -> bool {
     (a.x - x).abs() < 1e-3 && (a.y - y).abs() < 1e-3
 }
 
-/// 三次贝塞尔在 `t` 处的点。
+/// Evaluate a cubic Bézier at parameter `t`.
 fn at(p0: P, c1: P, c2: P, p3: P, t: f32) -> P {
     let u = 1.0 - t;
     let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
@@ -53,9 +53,9 @@ fn at(p0: P, c1: P, c2: P, p3: P, t: f32) -> P {
     )
 }
 
-/// 一段 `sine`：起点切线水平，终点切线竖直，控制点按 PGF 的系数放。
+/// The `sine` leg starts steeper than its chord and ends horizontally.
 #[test]
-fn a_sine_step_leaves_level_and_arrives_upright() {
+fn a_sine_leg_starts_steep_and_ends_level() {
     let fig = ok("line [0, 0] sine [100, 60] stroke=text;");
     let (start, segs) = path(&fig);
     assert!(close(start, 0.0, 0.0), "{start:?}");
@@ -64,18 +64,18 @@ fn a_sine_step_leaves_level_and_arrives_upright() {
         panic!("应该是一段三次曲线：{:?}", segs[0]);
     };
     assert!(close(to, 100.0, 60.0), "终点是写的那个点：{to:?}");
-    // 终点那头水平：第二个控制点与终点同高。
+    // The last control point has the same height as the endpoint.
     assert!((c2.y - to.y).abs() < 1e-3, "终点切线水平：{c2:?}");
-    // 起点那头最陡：正弦在相位 0 上的斜率比弦大（π/2 倍）。
+    // At phase zero the exact sine slope is π/2 times the chord slope.
     assert!(c1.y / c1.x > 60.0 / 100.0, "起点比弦陡：{c1:?}");
-    // 两个控制点的位置就是 PGF 的两个数。
+    // PGF specifies both control points as fractions of the width and height.
     assert!(close(c1, 32.6, 30.72), "{c1:?}");
     assert!(close(c2, 63.8, 60.0), "{c2:?}");
 }
 
-/// 一段 `cosine` 是同一段的两头对调：起点竖直，终点水平。
+/// The `cosine` leg starts horizontally and ends steeper than its chord.
 #[test]
-fn a_cosine_step_leaves_upright_and_arrives_level() {
+fn a_cosine_leg_starts_level_and_ends_steep() {
     let fig = ok("line [0, 0] cosine [100, 60] stroke=text;");
     let (_, segs) = path(&fig);
     let Seg::Curve { c1, c2, to } = segs[0] else {
@@ -90,7 +90,7 @@ fn a_cosine_step_leaves_upright_and_arrives_level() {
     assert!(close(c2, 67.4, 29.28), "{c2:?}");
 }
 
-/// 交替四步拼成一条整波：段数跟步数一样，且每段都接在前一段的终点上。
+/// Four alternating legs form a single continuous wave.
 #[test]
 fn alternating_steps_make_one_wave() {
     let fig = ok(
@@ -103,7 +103,7 @@ fn alternating_steps_make_one_wave() {
         let Seg::Curve { to, .. } = *seg else {
             panic!("第 {i} 段是曲线：{seg:?}");
         };
-        // 贝塞尔的起点就是前一段的终点：一条路径，不是四条线。
+        // Each cubic starts at the endpoint of the previous one.
         assert!(
             close(
                 cur,
@@ -117,7 +117,7 @@ fn alternating_steps_make_one_wave() {
     assert!(close(cur, 400.0, 0.0), "最后落回轴线上：{cur:?}");
 }
 
-/// 三次近似离精确的四分之一正弦有多远：中点差不到宽度的百分之二。
+/// The midpoint of this cubic is within 2.5 pixels of the exact sine.
 #[test]
 fn the_approximation_stays_near_the_curve() {
     let fig = ok("line [0, 0] sine [100, 100] stroke=text;");
@@ -126,7 +126,7 @@ fn the_approximation_stays_near_the_curve() {
         panic!("应该是一段三次曲线：{:?}", segs[0]);
     };
     let mid = at(start, c1, c2, to, 0.5);
-    // 精确的四分之一正弦在参数中点（x 走一半、相位走 π/4）上是 0.7071 的高度。
+    // At half the width the phase is π/4 and the relative height is √2/2.
     let exact = P::new(50.0, 100.0 * std::f32::consts::FRAC_1_SQRT_2);
     let off = ((mid.x - exact.x).powi(2) + (mid.y - exact.y).powi(2)).sqrt();
     assert!(
@@ -135,7 +135,7 @@ fn the_approximation_stays_near_the_curve() {
     );
 }
 
-/// 直段与曲线段混在一条 `line` 里：前一段直，后一段是正弦。
+/// A straight leg and a `sine` leg can share a `line`.
 #[test]
 fn a_straight_step_can_sit_before_a_sine() {
     let fig = ok("line [0, 0] [40, 0] sine [140, 60] stroke=text;");
@@ -148,7 +148,7 @@ fn a_straight_step_can_sit_before_a_sine() {
     assert!(close(to, 140.0, 60.0), "{to:?}");
 }
 
-/// `close` 在波形末尾添一条回到起点的直线。
+/// `close` adds a straight segment back to the start.
 #[test]
 fn a_closed_wave_comes_back() {
     let fig = ok("line [0, 0] sine [100, 60] cosine [200, 0] close stroke=text;");
@@ -157,7 +157,7 @@ fn a_closed_wave_comes_back() {
     assert_eq!(segs[2], Seg::Line(start), "最后一截回到起点");
 }
 
-/// 波形是一条路径，所以能起名、能取点、能挂箭头。
+/// A named wave supports `on_path` and arrowheads.
 #[test]
 fn a_wave_is_one_path_like_any_other() {
     let fig = ok(
@@ -176,7 +176,7 @@ fn a_wave_is_one_path_like_any_other() {
     assert_eq!(style.arrow, helixlang::Arrow::End, "波形有两个端点");
 }
 
-/// `wave=` 沿直线撒，`sine` 说的是两个点之间的曲线：写在一起说不清是哪一条。
+/// `wave=` decorates a straight segment and cannot be applied to `sine`.
 #[test]
 fn a_wave_and_a_sine_step_are_one_too_many() {
     let message = err("line [0, 0] sine [100, 60] wave=[6, 20];");
@@ -184,14 +184,14 @@ fn a_wave_and_a_sine_step_are_one_too_many() {
     assert!(message.contains("sin"), "{message}");
 }
 
-/// `corner=` 磨的是两条直边的夹角，曲线段里没有那个角。
+/// `corner=` needs two straight segments to round a corner.
 #[test]
 fn a_corner_and_a_sine_step_are_one_too_many() {
     let message = err("line [0, 0] sine [100, 60] corner=12;");
     assert!(message.contains("corner"), "{message}");
 }
 
-/// `sine` 说的是两个点之间的一段，前面没有点就没有那一段。
+/// A `sine` leg needs a starting point.
 #[test]
 fn a_sine_step_needs_a_point_before_it() {
     let message = err("line sine [100, 60] [200, 0];");
@@ -201,7 +201,7 @@ fn a_sine_step_needs_a_point_before_it() {
     );
 }
 
-/// `sine` 后面要跟一个点，否则那一段没有终点。
+/// A `sine` leg needs an endpoint.
 #[test]
 fn a_sine_step_needs_a_point_after_it() {
     let message = err("line [0, 0] sine;");
@@ -211,7 +211,7 @@ fn a_sine_step_needs_a_point_after_it() {
     );
 }
 
-/// 一步只能一种走法。
+/// Each segment has a single leg type.
 #[test]
 fn one_step_is_one_curve() {
     let message = err("line [0, 0] sine cosine [100, 60];");
