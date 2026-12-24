@@ -31,19 +31,19 @@
     '// 改 r 和 deg 这两个数，图形会跟着变',
     'layer 0;',
     '',
-    'style axis  = stroke=text_secondary width=1 arrow=end;',
-    'style slice = fill=alpha("accent",0.18) stroke=accent width=1.4;',
+    'style axis = options() | stroke("text_secondary") | width(1) | arrow("end");',
+    'style slice = options() | fill(alpha("accent",0.18)) | stroke("accent") | width(1.4);',
     '',
-    'line [-132, 0] [132, 0] style=axis;',
-    'line [0, -118] [0, 118] style=axis;',
+    'draw line([-132,0],[132,0]) | style("axis");',
+    'draw line([0,-118],[0,118]) | style("axis");',
     '',
     '84 as @r;      // 圆和扇形的半径',
     '42 as @deg;    // 扇形张开到多少度',
     '',
-    'wedge center=[0,0] inner=0 outer=@r from=0 to=@deg style=slice;',
-    'circle [0, 0] r=@r stroke=accent width=1.6;',
+    'draw wedge([0,0]) | inner(0) | outer(@r) | from(0) | to(@deg) | style("slice");',
+    'draw circle([0,0],@r) | stroke("accent") | width(1.6);',
     '',
-    'math [-64, 46] "\\sin\\\\theta" size=16 color=accent;'
+    'draw math([-64,46],q(\\sin\\theta)) | size(16) | color("accent");'
   ].join("\n");
 
   var wasmModule = null;
@@ -78,7 +78,7 @@
   var HL_KEYWORD = new Set((
     "line hv vh sine cosine curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
     "text draw math point meet tree chart group style layer spacing edges bbox trim clip paths svg " +
-    "boolean project pic usepic each as and or not true false null if"
+    "boolean project pic usepic each options span formula arm newline as and or not true false null if"
   ).split(" "));
 
   // The closing delimiter can be absent while editing. Opaque strings keep
@@ -98,8 +98,9 @@
     if (c === '"' || c === "'" || tok.startsWith("q(")) return "t-s";
     if (c === "@") return "t-v";
     if (c === "-" || (c >= "0" && c <= "9")) return "t-n";
-    if (/^\s*=(?!=|>)/.test(src.slice(end))) return "t-k";
+    if ((tok === "style" || tok === "clip") && /\|\s*$/.test(src.slice(0, end - tok.length))) return "t-k";
     if (HL_KEYWORD.has(tok)) return "t-w";
+    if (/^\s*\(/.test(src.slice(end))) return "t-k";
     return "";
   }
 
@@ -114,7 +115,10 @@
       var end = m.index + tok.length;
       var cls = hlClassOf(tok, src, end);
       out += esc(src.slice(last, m.index));
-      out += cls ? '<span class="' + cls + '">' + esc(tok) + "</span>" : esc(tok);
+      // Cards wrap individual lines. Close and reopen a multiline token
+      // so each line is a complete HTML fragment.
+      var span = '<span class="' + cls + '">';
+      out += cls ? span + esc(tok).split("\n").join("</span>\n" + span) + "</span>" : esc(tok);
       last = end;
       if (tok === "") HL_TOKEN.lastIndex++; // 保险：空匹配不前进会死循环
     }

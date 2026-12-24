@@ -25,27 +25,49 @@ SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 # Learning order first; the rest alphabetical. A page not listed goes last.
 ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "composition", "chart", "tree", "projection"]
 
-STATEMENTS = set(
+DIRECTIVES = set("draw style layer spacing bbox trim clip pic each".split())
+CONSTRUCTORS = set(
     """line curve spline bend parabola brace row arc wedge rect circle ellipse grid
-       text draw math point meet tree chart group style layer spacing edges bbox trim clip paths svg
-       boolean project pic usepic each""".split()
+       text math point meet tree chart group edges paths svg boolean project usepic""".split()
+)
+TOKEN = re.compile(
+    r"""//[^\n]*|q\((?:\\[\s\S]|[^\\)])*\)|@?(?:"[^"]*"|'[^']*'|\w+)|=>|\S"""
 )
 
 
 def statements_of(code):
-    """Statement words that actually appear, in first-use order."""
+    """Tags for visible directives and constructors, in first-use order."""
+    words = [m[0] for m in TOKEN.finditer(code) if not m[0].startswith("//")]
     seen = []
-    for raw in code.splitlines():
-        line = raw.split("//")[0].strip()
-        if not line:
+    receiver = None
+    loop = False
+    for previous, name, after in zip([";"] + words, words, words[1:] + [""]):
+        if name in (";", "{", "}"):
+            receiver = None
+            loop = False
+        if name == "options" and after == "(" and receiver is None:
+            receiver = name
+        if name == "as":
+            if loop:
+                loop = False
+                continue
+        elif name in DIRECTIVES and previous in (";", "{", "}"):
+            if after == "=>" or (name == "trim" and after == "("):
+                continue
+            loop = name == "each"
+        elif name in CONSTRUCTORS and after == "(":
+            # A chart series, projected object or node label can share
+            # a name with a constructor in a pipeline.
+            if previous == "|" and (
+                (receiver in ("chart", "project", "options") and name in ("grid", "line", "point", "text"))
+                or (receiver in ("rect", "circle", "ellipse") and name in ("text", "math"))
+            ):
+                continue
+            receiver = name
+        else:
             continue
-        if not line.startswith("each ") and re.search(r"\bas\s+(?:@|\[)", line):
-            if "as" not in seen:
-                seen.append("as")
-            continue
-        m = re.match(r"[A-Za-z_]+", line)
-        if m and m.group(0) in STATEMENTS and m.group(0) not in seen:
-            seen.append(m.group(0))
+        if name not in seen:
+            seen.append(name)
     return seen
 
 

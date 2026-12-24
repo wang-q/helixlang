@@ -247,13 +247,11 @@
 
   function cardHTML(fig) {
     var prefix = "s" + ++seq;
-    var lines = fig.code.split("\n").map(function (line, i) {
-      // 逐行着色：字符串和注释都不会跨行，所以一行一行算是对的，
-      // 也省得把整段 HTML 再按换行切开（那才是容易切坏的地方）。
-      var body = window.HelixHL ? window.HelixHL.highlight(line) : esc(line);
+    var code = window.HelixHL ? window.HelixHL.highlight(fig.code) : esc(fig.code);
+    var lines = code.split("\n").map(function (body, i) {
       return '<span class="ln" data-l="' + (i + 1) + '">' + body + "</span>";
     });
-    var stmts = fig.stmts.slice(0, 6).join(" · ");
+    var stmts = fig.stmts.filter(function (name) { return name !== "draw"; }).slice(0, 6).join(" · ");
     return (
       '<article class="card" id="' + esc(fig.id) + '" data-prefix="' + prefix + '">' +
         '<div class="card-h">' +
@@ -305,6 +303,7 @@
     var base = state.slug === "all" ? allFigs() : figsOf(state.slug);
     base.forEach(function (f) {
       f.stmts.forEach(function (s) {
+        if (s === "draw") return;
         counts[s] = (counts[s] || 0) + 1;
       });
     });
@@ -316,7 +315,7 @@
       return;
     }
     filtersEl.innerHTML =
-      '<button type="button" class="chip" aria-pressed="' + (state.stmt === null) + '" data-stmt="">全部语句</button>' +
+      '<button type="button" class="chip" aria-pressed="' + (state.stmt === null) + '" data-stmt="">全部图形与指令</button>' +
       names
         .map(function (s) {
           return (

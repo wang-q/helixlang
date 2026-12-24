@@ -117,8 +117,9 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 
 ## 代码高亮
 
-`play.js` 里的 `highlightHelix()` 只做词法：注释、字符串、数字、语句名、属性名、`@变量`。**不解释语义**——
-`fill=bg` 里的 `bg` 是颜色还是长度要查符号表，那是编译器的事；在这里猜错会把画错的行显示成对的。
+`play.js` 里的 `highlightHelix()` 标出注释、字符串、数字、指令、函数和 `@变量`。
+例如 `draw [10,20] | circle(8) | fill("warm");` 中，`draw` 是指令，`circle` 构造圆，
+`fill` 设置填色。函数实参的类型和用途由编译器判断。
 
 实现是两层叠在一起：`<pre class="hl">` 在下画颜色，`<textarea>` 在上只留光标与选区
 （`color: transparent` + `caret-color`）。所以**两层的字体、行高、内边距、制表位、换行规则
@@ -128,13 +129,17 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 两个已知的坑，都已在代码里处理：
 
 - 源码以换行结尾时 `<pre>` 不会多出一行，`textarea` 会——`highlight()` 补一个换行对齐。
-- 属性名的判定要回看后面有没有 `=`：`style axis = …` 里的 `style` 是语句，
-  `style=slice` 里的 `style` 是属性。只看词本身分不出来。
+- `style` 和 `clip` 也能接在管道后面。`style axis = options() | width(2);` 中的 `style`
+  按指令着色，`draw @edge | style("axis");` 中的 `style` 按选项函数着色。
 
 颜色全部是 CSS 变量（`--tok-w/k/n/s/v/c`），深浅主题各一套，切换时不需要重画。
 
-同一套着色器也用在**画廊卡片**的代码上（`app.js` 的 `cardHTML`）：卡片里是一行一行算的，
-因为字符串和注释都不跨行；这样就不必把整段 HTML 再按换行切开，那才是容易切坏的地方。
+画廊卡片和编辑器共用着色器。`app.js` 的 `cardHTML` 先给整段源码着色，再分行。
+跨行的 SVG 路径、Newick 文本和普通字符串在换行处各自闭合并重新打开颜色标签。
+
+`tools/gallery.py` 从代码提取图形和指令，跳过字符串、注释和变量。标签按第一次出现的顺序排列。
+`chart` 的系列、`project` 的对象和节点上的正文跟着所在图形分类。每张卡片都用 `draw`，
+因此筛选栏省去这个共同的标签。
 
 它挂在 `window.HelixHL` 上，所以 **`play.js` 必须排在 `app.js` 前面**——画廊首屏渲染时就要用。
 `index.html` 里的加载顺序是有意的：`shell` → `theme` → `data` → `play` → `app`，别按字母顺手排。

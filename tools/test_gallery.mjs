@@ -42,47 +42,68 @@ function draw(text, data, traced = false) {
   return result;
 }
 
-// Compare the same value inline and through a binding. A later argument
-// starting with a sign or parenthesis needs a block to end the preceding
-// expression. Pipes adapt the corpus values to specific drawing types.
-const adjacent = (v) => /^[-+(]/.test(v) ? '{' + v + '}' : v;
-const regions = 'rect [0,0] [5,5] name=a; rect [1,1] [8,8] name=b; ';
-const circles = 'circle [10,10] r=3 name=a; circle [14,10] r=3 name=b; ';
+// Compare the same value inline and through a binding. Commas delimit
+// arguments. Pipes adapt corpus values to particular drawing types.
+const regions = "draw rect([0,0],[5,5]) | name('a'); draw rect([1,1],[8,8]) | name('b'); ";
+const circles = "draw circle([10,10],3) | name('a'); draw circle([14,10],3) | name('b'); ";
 const slots = [
-  [v => `text [0,0] ${adjacent(v)};`],
+  [v => `draw text([0,0],${v});`],
   [v => `draw ${v};`, ' | text([0,0],_)'],
   [v => `draw ${v};`, ' | if([0,0],[1,1]) | text("A") | bg()'],
   [v => `draw ${v};`, ' | if("warm","accent") | color(text([0,0],"A"),_)'],
-  [v => `circle [0,0] r=${v};`],
-  [v => `circle [0,0] fill=${v} r=9;`],
-  [v => `group name=${v} { circle [0,0] r=3; }`],
-  [v => `circle [0,0] label=${v} r=3;`],
-  [v => `row [0,0] { ${v}; }`],
-  [v => `circle ${v} r=1;`],
-  [v => `each ${v} as @j { circle [0,0] r=1; }`],
-  [v => `line [0,0] ${adjacent(v)};`],
-  [v => `group at=${v} { circle [0,0] r=1; }`],
-  [v => `edges ${v} { [0,2]; }`],
-  [v => `circle [0,0] r=9 name=${v};`],
-  [v => `rect [0,0] size=${v};`],
-  [v => `text ${v} "A";`],
-  [v => regions + `boolean difference ${v} "b";`, ' | if("a","b")'],
-  [v => regions + `boolean union "a" ${adjacent(v)};`, ' | if("a","b")'],
-  [v => circles + `line [0,10] [20,10] name=s; meet ${v} "s" name=p take=left; circle "p" r=1;`, ' | if("a","b")'],
-  [v => regions + `clip ${v}; rect [0,0] [8,8];`, ' | if("a","b")'],
-  [v => `circle [0,0] r=3 opacity=${v};`, ' | if(0,1)'],
-  [v => `group opacity=${v} { circle [0,0] r=3; }`, ' | if(0,1)'],
-  [v => `style s = opacity=${v}; circle [0,0] r=3 style=s;`, ' | if(0.25,0.5)'],
-  [v => `text [0,0] ${adjacent(v)} color=warm;`, ' | if("a","b")'],
-  [v => `edges [0,0] { ${v}; }`, ' | if([3,4],[4,5])'],
-  [v => `group scale=${v} { circle [0,0] r=1; }`, ' | if(1,2)'],
-  [v => `line [0,0] hv ${adjacent(v)};`, ' | if([3,4],[4,5])'],
-  [v => `each ${v} as @j { circle [@j,0] r=1; }`, ' | if([1],[2])'],
+  [v => `draw circle([0,0],${v});`],
+  [v => `draw circle([0,0],9) | fill(${v});`],
+  [v => `draw group() | name(${v}) { draw circle([0,0],3); }`],
+  [v => `draw circle([0,0],3) | label(${v});`],
+  [v => `draw row([0,0],[${v}]);`],
+  [v => `draw circle(${v},1);`],
+  [v => `each ${v} as @j { draw circle([0,0],1); }`],
+  [v => `draw line([0,0],${v});`],
+  [v => `draw group() | at(${v}) { draw circle([0,0],1); }`],
+  [v => `draw edges(${v},[[0,2]]);`],
+  [v => `draw circle([0,0],9) | name(${v});`],
+  [v => `draw rect([0,0]) | size(${v});`],
+  [v => `draw text(${v},"A");`],
+  [v => regions + `draw boolean("difference",${v},"b");`, ' | if("a","b")'],
+  [v => regions + `draw boolean("union","a",${v});`, ' | if("a","b")'],
+  [v => circles + `draw line([0,10],[20,10]) | name("s"); draw meet(${v},"s") | name("p") | take_side("left"); draw circle("p",1);`, ' | if("a","b")'],
+  [v => regions + `clip ${v}; draw rect([0,0],[8,8]);`, ' | if("a","b")'],
+  [v => `draw circle([0,0],3) | opacity(${v});`, ' | if(0,1)'],
+  [v => `draw group() | opacity(${v}) { draw circle([0,0],3); }`, ' | if(0,1)'],
+  [v => `style s = options() | opacity(${v}); draw circle([0,0],3) | style("s");`, ' | if(0.25,0.5)'],
+  [v => `draw text([0,0],${v}) | color("warm");`, ' | if("a","b")'],
+  [v => `draw edges([0,0],[${v}]);`, ' | if([3,4],[4,5])'],
+  [v => `draw group() | scale(${v}) { draw circle([0,0],1); }`, ' | if(1,2)'],
+  [v => `draw line([0,0],hv(${v}));`, ' | if([3,4],[4,5])'],
+  [v => `each ${v} as @j { draw circle([@j,0],1); }`, ' | if([1],[2])'],
+  [v => `draw group([${v}]);`, ' | if(2,4) | circle([10,12],_)'],
+  [v => `draw line([0,0],[5,5]) | stroke(${v});`, ' | if("warm","accent")'],
 ];
 const untested = new Set(slots.map(([drawing]) => drawing));
 let drawn = 0, rejected = 0;
+// These successful programs spend the final units of their evaluation
+// budget. A constructor shares that budget. Verify the exact failure site
+// and then exercise every slot with their separately evaluated values.
+const boundaries = new Map([
+  ['len(fmt("%(:999974)中中",0))', ['999976', 21]],
+  ['len(fmt("%(:.999985)","a"))', ['1', 21]],
+  ['fmt("%(:999974)",0);regex_replace("a","a","$0")', ['"a"', 38]],
+  ['count(zip(range(199998),range(199998)))', ['199998', 23]],
+]);
 function checkSlots(src) {
-  const value = src.includes(';') ? '{' + src + '}' : src;
+  const raw = src.includes(';') ? '{' + src + '}' : src;
+  let value = raw;
+  if (boundaries.has(src)) {
+    const [literal, col] = boundaries.get(src);
+    const [err] = compile(`draw text([0,0],${raw});`).diagnostics;
+    assert.match(err.msg, /\(Limit\)/, src);
+    assert.deepEqual([err.line, err.col], [1, col], src);
+    const setup = `${raw} as @edge; `;
+    value = literal;
+    assert.equal(draw(setup + 'draw text([0,0],@edge);').svg,
+      draw(`draw text([0,0],${literal});`).svg);
+    boundaries.delete(src);
+  }
   for (const [drawing, pipe = ''] of slots) {
     const expr = value + pipe;
     const inline = drawing(expr);
@@ -107,6 +128,12 @@ function checkSlotErrors(src, stage, error) {
   // compare the cause and offset before the source excerpt or call trace.
   const cause = error.msg.match(/^.*? \([A-Za-z]+\)/)?.[0];
   const value = '{' + src + '}';
+  if (stage !== '语法') {
+    const [direct] = compile(`draw ${value};`).diagnostics;
+    assert.ok(cause && direct.msg.startsWith(cause), src);
+    assert.equal(direct.line, error.line, src);
+    assert.equal(direct.col, error.col + 'draw {'.length, src);
+  }
   for (const [drawing] of slots) {
     const text = drawing(value);
     const out = compile(text);
@@ -115,6 +142,14 @@ function checkSlotErrors(src, stage, error) {
     const prefix = text.slice(0, text.indexOf(value) + 1);
     const [d] = out.diagnostics;
     assert.equal(out.diagnostics.length, 1, text);
+    // An enclosing constructor consumes depth. Recursion may hit the
+    // limit earlier, at another node in the same expression.
+    if (cause?.endsWith('(Limit)')) {
+      assert.match(d.msg, /\(Limit\)/, text);
+      assert.equal(d.line, error.line, text);
+      assert.ok(d.col > [...prefix].length && d.col <= [...prefix + src].length + 1, text);
+      continue;
+    }
     assert.ok(cause && d.msg.startsWith(cause), text);
     assert.equal(d.line, error.line, text);
     assert.equal(d.col, [...prefix].length + error.col, text);
@@ -137,7 +172,7 @@ for (const row of cases) {
     assert.deepEqual(lintText(src), [], src);
     assert.equal(plain.has_drawing, false, src);
     assert.deepEqual(traced.result, plain.result, src);
-    const mixed = draw('circle [0,0] r=1;\n' + src);
+    const mixed = draw('draw circle([0,0],1);\n' + src);
     assert.equal(mixed.has_drawing, true, src);
     assert.deepEqual(mixed.result, plain.result, src);
     checkSlots(src);
@@ -145,6 +180,7 @@ for (const row of cases) {
     checkSlotErrors(src, stage, plain.diagnostics[0]);
   }
 }
+assert.equal(boundaries.size, 0);
 console.log(`Compared inline and bound values in ${drawn} drawings and ${rejected} rejected inputs.`);
 // Supply a usable point and palette name as drawing inputs. Require a
 // successful comparison for every slot, even those with many type errors.
@@ -175,7 +211,7 @@ for (const traced of [false, true]) {
     assert.equal(pure.result.text, text, src);
     assert.equal(draw(src + ';', undefined, traced).result, null, src);
   }
-  const mixed = 'circle [@n,0] r=3; @n*2';
+  const mixed = 'draw circle([@n,0],3); @n*2';
   const data = {vars: {n: 4}};
   const out = draw(mixed, data, traced);
   assert.equal(out.has_drawing, true);
@@ -184,16 +220,16 @@ for (const traced of [false, true]) {
   assert.equal(out.svg, draw(mixed + ';', data, traced).svg);
   assert.match(compile('item([],0); @missing', undefined, traced).diagnostics[0].msg, /UnknownName/);
   assert.match(compile('range(200000)', undefined, traced).diagnostics[0].msg, /Limit/);
-  const lexical = draw('10 as @x; (n=>@x+@n) as @f; circle [@x,0] r=1; 20 as @x; [@f(1),@x]', undefined, traced);
+  const lexical = draw('10 as @x; (n=>@x+@n) as @f; draw circle([@x,0],1); 20 as @x; [@f(1),@x]', undefined, traced);
   assert.equal(lexical.result.text, '[11,20]');
-  const path = draw("line [0,0] {('x') | len() | range(3)};", undefined, traced);
-  assert.equal(path.svg, draw('line [0,0] [1,2];', undefined, traced).svg);
-  const polar = draw("90 as @a; circle polar(@a,abs(-4)) r=true or 1:key | if(2,4) label=[@a,'x'];", undefined, traced);
-  assert.equal(polar.svg, draw("circle polar(90,4) r=2 label=[90,'x'];", undefined, traced).svg);
-  const label = 'text [10,20]\n    | xy([30,40],_)\n    | offset([0,8]) "A" anchor=base;';
+  const path = draw("draw line([0,0],{('x') | len() | range(3)});", undefined, traced);
+  assert.equal(path.svg, draw('draw line([0,0],[1,2]);', undefined, traced).svg);
+  const polar = draw("90 as @a; draw circle(polar(@a,abs(-4)),true or 1:key | if(2,4)) | label([@a,'x']);", undefined, traced);
+  assert.equal(polar.svg, draw("draw circle(polar(90,4),2) | label([90,'x']);", undefined, traced).svg);
+  const label = 'draw [10,20]\n    | xy([30,40],_)\n    | offset([0,8]) | text("A") | anchor("base");';
   assert.deepEqual(lintText(label), []);
   const piped = draw(label, undefined, traced);
-  assert.equal(piped.svg, draw('text [30,28] "A" anchor=base;', undefined, traced).svg);
+  assert.equal(piped.svg, draw('draw text([30,28],"A") | anchor("base");', undefined, traced).svg);
   if (traced) assert.match(piped.svg, /data-hxs-line="1"/);
   const value = 'text([30,28],"A") | anchor("base") | bg()';
   assert.deepEqual(lintText(value), []);
@@ -201,28 +237,29 @@ for (const traced of [false, true]) {
   const placed = draw(value + ' as @a;\ndraw @a | color("warm");\n@a:bg', undefined, traced);
   assert.equal(placed.result.text, 'bg');
   assert.equal(traced ? placed.plain_svg : placed.svg,
-    draw('text [30,28] "A" anchor=base bg=bg color=warm;').svg);
+    draw('draw text([30,28],"A") | anchor("base") | bg("bg") | color("warm");').svg);
   if (traced) assert.equal(placed.svg.match(/data-hxs-line="2"/g)?.length, 2);
-  const empty = draw('each [] as @项 { circle [@项,0] r=item([],0); } 7', undefined, traced);
+  const empty = draw('each [] as @项 { draw circle([@项,0],item([],0)); } 7', undefined, traced);
   assert.equal(empty.result.text, '7');
   assert.doesNotMatch(empty.svg, /<circle /);
   for (const [src, cause, line, col] of [
-    ['(n=>@n) as @f;\ncircle [0,0] r=1;\nif(true,1,@f())', /Arity/, 3, 11],
-    ['item([],0);\ncircle [0,0] r=1;\n@缺失', /UnknownName/, 3, 1],
-    ['each [] as @项 {\n  circle [@项,0] r=abs();\n}', /Arity/, 2, 19],
-    ['each [] as @项 {\n  circle polar(90,abs()) r=1;\n}', /Arity/, 2, 19],
-    ['text [0,0]\n    | lerp([1,2])\n    | offset([0,8]) "A";', /Arity/, 2, 7],
+    ['(n=>@n) as @f;\ndraw circle([0,0],1);\nif(true,1,@f())', /Arity/, 3, 11],
+    ['item([],0);\ndraw circle([0,0],1);\n@缺失', /UnknownName/, 3, 1],
+    ['each [] as @项 {\n  draw circle([@项,0],abs());\n}', /Arity/, 2, 22],
+    ['each [] as @项 {\n  draw circle(polar(90,abs()),1);\n}', /Arity/, 2, 24],
+    ['draw [0,0]\n    | lerp([1,2])\n    | offset([0,8]) | text("A");', /Arity/, 2, 7],
     ['draw text([0,0],"甲")\n  | size(-2);', /negative/, 2, 5],
-    ['each [] as @项 {\n  circle [@项+,0] r=1;\n}', /Syntax/, 2, 14],
-    ['line [0,0] cosine(0) | if([10,20],[30,40]);', /UnknownName/, 1, 12],
-    ['circle [0,0] r=3 name=123;', /nonempty text/, 1, 23],
-    ['each [] as @项 {\n  line [0,0] hv;\n}', /must be followed by a coordinate/, 2, 3],
-    ['paths { each [1] as @项 { circle [@项,0] r=1; } }\n@缺失', /UnknownName/, 2, 1],
-    ['row [0,0] { "甲";\n  mean([1,2]); }', /Expected text, got float/, 2, 3],
-    ['boolean union a b;', /quoted name or a text expression/, 1, 15],
-    ['circle [0,0] r=3 opacity=1.00000001;', /between 0 and 1/, 1, 26],
-    ['line [0,0] [1,1] name=p;\ntext on_path("p",0.5) | offset([0,0]) "A" sloped;', /without the path tangent/, 2, 1],
-    ['count(range(520000));\ncircle [0,0] r=1;\ncount(range(520000))', /Limit/, 3, 7],
+    ['each [] as @项 {\n  draw circle([@项+,0],1);\n}', /Syntax/, 2, 19],
+    ['draw line([0,0],cosinee(0) | if([10,20],[30,40]));', /UnknownName/, 1, 17],
+    ['draw circle([0,0],3) | name(123);', /nonempty text/, 1, 24],
+    ['each [] as @项 {\n  draw line([0,0],hv());\n}', /Arity/, 2, 19],
+    ['draw paths() { each [1] as @项 { draw circle([@项,0],1); } }\n@缺失', /UnknownName/, 2, 1],
+    ['draw row([0,0],["甲",\n  span(mean([1,2]))]);', /Expected text, got float/, 2, 3],
+    ['draw boolean("union",a,b);', /Syntax/, 1, 22],
+    ['circle [0,0] r=3;', /draw circle\(/, 1, 1],
+    ['draw circle([0,0],3) | opacity(1.00000001);', /between 0 and 1/, 1, 24],
+    ['draw line([0,0],[1,1]) | name("p");\ndraw on_path("p",0.5) | offset([0,0]) | text("A") | sloped();', /without the path tangent/, 2, 1],
+    ['count(range(520000));\ndraw circle([0,0],1);\ncount(range(520000))', /Limit/, 3, 7],
   ]) {
     const error = compile(src, undefined, traced);
     assert.equal(error.ok, false, src);
@@ -233,48 +270,56 @@ for (const traced of [false, true]) {
 }
 assert.match(first.svg, /data-hxs-line="14"/);
 assert.notEqual(first.plain_svg, draw(initial.replace('84 as @r', '60 as @r')).svg);
-const pic = draw('pic dot {\n  circle [0,0] r=3;\n}\neach [5,20] as @x {\n  usepic dot at=[@x,0];\n}', undefined, true);
+const pic = draw('pic dot {\n  draw circle([0,0],3);\n}\neach [5,20] as @x {\n  draw usepic("dot") | at([@x,0]);\n}', undefined, true);
 assert.equal(pic.svg.match(/data-hxs-line="2" data-hxs-usepic-line="5"/g)?.length, 2);
 assert.match(pic.svg, /data-hxs-usepic-each-copy="2"/);
 assert.doesNotMatch(pic.plain_svg, /data-hxs-/);
-const color = window.HelixHL.highlight("10 as @宽; text [0,0] 'a // <b>'; circle [@宽,0] r=1 fill=alpha('warm',0.5);");
+const color = window.HelixHL.highlight("10 as @宽; draw text([0,0],'a // <b>'); draw circle([@宽,0],1) | fill(alpha('warm',0.5));");
 assert.match(color, /class="t-w">as</);
+assert.match(color, /class="t-k">fill</);
 assert.equal(color.match(/class="t-v">@宽</g)?.length, 2);
 assert.match(color, /class="t-s">'a \/\/ &lt;b&gt;'</);
 assert.doesNotMatch(color, /class="t-v">@0/);
-const columns = window.HelixHL.highlight('line [@1,@2] hv [3,4] sine [5,6];');
+const multiline = window.HelixHL.highlight('draw text([0,0],"first\n@line | fill()");');
+const continued = multiline.split('\n')[1];
+assert.match(continued, /^<span class="t-s">@line \| fill\(\)"<\/span>/);
+assert.doesNotMatch(continued, /class="t-[vk]"/);
+const calls = window.HelixHL.highlight('style s = options() | stroke("warm"); draw @edge | style("s");');
+assert.match(calls, /class="t-w">style</);
+assert.match(calls, /class="t-k">style</);
+const columns = window.HelixHL.highlight('draw line([@1,@2],hv([3,4]),sine([5,6]));');
 assert.equal(columns.match(/class="t-v">@\d</g)?.length, 2);
 assert.match(columns, /class="t-w">hv</);
 assert.match(columns, /class="t-w">sine</);
 assert.match(window.HelixHL.highlight('draw @a | bg();'), /class="t-w">draw</);
 assert.match(window.HelixHL.highlight('q(a // b)'),/class="t-s">q\(a \/\/ b\)</);
-const bad = compile("text [0,0] '🧬'; circle [@缺失,0] r=1;");
-assert.equal(bad.diagnostics[0].col, [..."text [0,0] '🧬'; circle ["].length + 1);
+const bad = compile("draw text([0,0],'🧬'); draw circle([@缺失,0],1);");
+assert.equal(bad.diagnostics[0].col, [..."draw text([0,0],'🧬'); draw circle(["].length + 1);
 
 // Drawing blocks and expressions have separate depth budgets. The worker
 // must return a diagnostic for excessive input and accept the next drawing.
 const nested = (depth) => 'abs('.repeat(depth) + '1' + ')'.repeat(depth);
-draw('circle [0,0] r=' + nested(96) + ';');
-const tooDeep = compile('3 as @宽;\n  circle [' + '('.repeat(200) + ',0] r=1;');
+draw('draw circle([0,0],' + nested(95) + ');');
+const tooDeep = compile('3 as @宽;\n  draw circle([' + '('.repeat(200) + ',0],1);');
 assert.equal(tooDeep.ok, false);
 assert.equal(tooDeep.diagnostics[0].line, 2);
-assert.equal(tooDeep.diagnostics[0].col, 122);
-const lastGood = draw('len(fmt("%(:999974)中中",0)) as @n; circle [@n - 999976,0] r=1;');
-assert.equal(lastGood.svg, draw('circle [0,0] r=1;').svg);
+assert.equal(tooDeep.diagnostics[0].col, 126);
+const lastGood = draw('len(fmt("%(:999974)中中",0)) as @n; draw circle([@n - 999976,0],1);');
+assert.equal(lastGood.svg, draw('draw circle([0,0],1);').svg);
 const deepInput = Array.from({length: 96}).reduce((v) => [v], 1);
-assert.equal(draw('circle [0,0] r=len(@xs);', {vars: {xs: deepInput}}).svg, lastGood.svg);
+assert.equal(draw('draw circle([0,0],len(@xs));', {vars: {xs: deepInput}}).svg, lastGood.svg);
 for (const [source, input, cause] of [
-  ['circle [0,0] r=1;', {vars: {xs: [deepInput]}}, /JSON nesting limit/],
+  ['draw circle([0,0],1);', {vars: {xs: [deepInput]}}, /JSON nesting limit/],
   ['len(fmt("%(:999975)中中",0)) as @n;', undefined, /Limit/],
   ['reduce(range(97),null,(a,x)=>[@a]) as @xs;', undefined, /Limit/],
-  ['each range(4097) as @i { circle [@i,0] r=1; }', undefined, /4096/],
+  ['each range(4097) as @i { draw circle([@i,0],1); }', undefined, /4096/],
 ]) {
   const result = compile(source, input, true);
   assert.equal(result.ok, false, source);
   assert.match(result.diagnostics[0].msg, cause);
-  assert.equal(draw('circle [0,0] r=1;', undefined, true).plain_svg, lastGood.svg);
+  assert.equal(draw('draw circle([0,0],1);', undefined, true).plain_svg, lastGood.svg);
 }
-const loop = draw('each [1,2] as @xs | map(n => @n+1) as @r { circle [0,0] r=@r; }');
+const loop = draw('each [1,2] as @xs | map(n => @n+1) as @r { draw circle([0,0],@r); }');
 assert.equal(loop.svg.match(/<circle /g)?.length, 2);
 
 const blank = draw('each [] as @i {}').svg;
@@ -294,12 +339,14 @@ assert.equal(count, window.HELIX_DATA.total);
 
 const pipeLabel = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'pipe-label');
 assert.ok(file('index.html').includes(`<option value="${pipeLabel.id}">`));
-const wider = draw(pipeLabel.code.replace('size=[64, 32]', 'size=[80, 32]'));
+const wider = draw(pipeLabel.code.replace('size([64, 32])', 'size([80, 32])'));
 assert.match(wider.svg, /<text x="144" y="-84"[^>]*>解析<\/text>/);
 
 const textValue = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'text-value');
 assert.ok(file('index.html').includes(`<option value="${textValue.id}">`));
 assert.ok(textValue.stmts.includes('draw'));
+assert.ok(textValue.stmts.includes('text'));
+assert.ok(pipeLabel.stmts.includes('rect') && pipeLabel.stmts.includes('line'));
 const recolored = draw(textValue.code.replace('bg("warm")', 'bg("accent")'));
 assert.match(recolored.svg, /<rect [^>]*fill="#73d9ff"/);
 
