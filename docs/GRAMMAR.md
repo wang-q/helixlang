@@ -50,6 +50,11 @@
 | `edges … { … }` | 终点与该臂的键 | 展开为多条路径语句 |
 | `row … { … }` | 字符串格与 `math "…"` 格 | 一个 `Stmt::Row` |
 
+`tokens::expects_operand` 区分参数里的表达式块和绘图块。遇到 `key=not {…}` 时，
+它调用 `tokens::expression_end` 查找表达式的末尾。例如 `edges (0,0) tips=not {false} shadow { (5,6); }`
+中，`shadow` 是下一个选项。`group name=not { circle (0,0) r=1; } {1};` 中，`not` 是组名，
+`{1};` 是下一条语句。`Drawing::block` 标出绘图块的左花括号，解析参数时沿用这个边界。
+
 `edges` 接受坐标或 `+` / `++` 相对端点，合并共享键与每臂键后展开成 `line` 或 `bend`。
 `row` 块只收文字格与 `math "…"` 格，按源顺序构成 `RowPiece`，换行记为 `RowPiece::Break`。`text` / `math` 收字符串
 或数值标签，`ast::printed_label` 处理 `decimals`、`fixed`、`pad`、`prefix`、`format`。

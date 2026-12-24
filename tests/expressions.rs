@@ -934,6 +934,26 @@ fn not_can_take_a_block_operand_in_a_drawing_header() {
             "edges (0,0) tips=true { (5,6); }",
         ),
         (
+            "edges (0,0) tips=not {false} shadow { (5,6); }",
+            "edges (0,0) tips=true shadow { (5,6); }",
+        ),
+        (
+            "edges (0,0) tips=not {{false}} dashexpand dash=2,3 { (5,6); }",
+            "edges (0,0) tips=true dashexpand dash=2,3 { (5,6); }",
+        ),
+        (
+            "group scale=not {{1}} - 1 | if(2,3) { circle (8,0) r=2; }",
+            "group scale=2 { circle (8,0) r=2; }",
+        ),
+        (
+            "group scale=not {x => @x}(false) | if(2,3) { circle (8,0) r=2; }",
+            "group scale=2 { circle (8,0) r=2; }",
+        ),
+        (
+            "edges (0,0) tips=not {{false}} { (5,6); };",
+            "edges (0,0) tips=true { (5,6); }",
+        ),
+        (
             "paths width=not // test\n{true} or true | if(2,3) { circle (0,0) r=2; }",
             "paths width=2 { circle (0,0) r=2; }",
         ),
@@ -950,10 +970,17 @@ fn bare_not_before_a_drawing_body_keeps_its_name_across_line_breaks() {
         "group name=not {\ncircle (0,0) r=1;\n} line (not) (3,4);",
         "group name=not { circle (0,0) r=1; } -1 as @x; circle (@x,0) r=1;",
         "group name=not { circle (0,0) r=1; } {1};",
+        "group name=not { circle (0,0) r=1; } {x => @x}(2);",
+        "group name=not { circle (0,0) r=1; } style x = stroke=warm;",
+        "group name=not { circle (0,0) r=1; } min(1,3);",
+        "group name=not { circle (0,0) r=1; } shadow => @shadow;",
         "group name=not { circle (0,0) r=1; } eq => @eq+1;",
         "circle (0,0) name=not r=5; group clip=not { circle (0,0) r=1; } +1;",
         "point (1,2) name=not dot; line (not) (4,5);",
         "style not = color=warm; row (0,0) style=not { 'A'; }",
+        "style not = color=warm; row (0,0) style=not { 'A' } {2};",
+        "style not = color=warm; row (0,0) style=not { 'A' } -1;",
+        "style not = opacity=0.5; group style=not { circle (0,0) r=1; } {1};",
         "style not = stroke=warm; edges (0,0) style=not { (1,2); }",
         "pic not { circle (0,0) r=1; } usepic not at=(1,2);",
     ] {

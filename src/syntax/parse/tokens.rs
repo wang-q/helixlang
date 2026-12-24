@@ -189,25 +189,32 @@ pub(super) fn expects_operand(tokens: &[Token], start: usize, open: usize) -> bo
     let [.., before, last] = header else {
         return false;
     };
-    // In `key=not {…}` a continuing operator, key or body makes the
-    // first block an operand. Otherwise `not` is a bare drawing name.
+    // In `key=not {…}`, scan the whole candidate expression. A sign or a
+    // call after the brace can continue the operand or start a new statement.
     if before.word == "=" && last.word == "not" {
-        let after = tokens[open].after;
+        let Some(end) = expression_end(tokens, open - 1, false, |_| false) else {
+            return false;
+        };
+        let after = tokens.partition_point(|t| t.start < end);
         let Some(next) = tokens.get(after) else {
             return false;
         };
-        let then = tokens.get(next.after).map(|t| t.word);
-        // A sign or a block can also start a new statement after a
-        // completed drawing. A bare name wins in that case.
-        if matches!(tokens[after - 2].word, ";" | "}" | "{")
-            && (matches!(next.word, "+" | "-")
-                || (next.word == "{" && then.is_some_and(|s| s == ";" || infix(s))))
-        {
-            return false;
+        let then = tokens.get(next.after).map_or("", |t| t.word);
+        if next.word != "{" {
+            return (name(next.word) && then == "=")
+                || (bare_name(next.word, then)
+                    && crate::KEY_NAMES.contains(&next.word)
+                    && !crate::STATEMENTS.contains(&next.word));
         }
-        return (infix(next.word) && then != Some("=>"))
-            || next.word == "{"
-            || (name(next.word) && then == Some("="));
+        // A body named `not` may itself be followed by a block expression.
+        let named = header.len() >= 3
+            && matches!(tokens[open - 3].word, "name" | "style" | "clip");
+        let body_end =
+            header[0].word == "row" || matches!(tokens[after - 2].word, ";" | "}" | "{");
+        return !(after == tokens[open].after
+            && named
+            && body_end
+            && (matches!(then, ";" | "(" | ":") || infix(then)));
     }
     if name(last.word) && (header.len() == 2 || matches!(before.word, "=" | ":")) {
         return false;
