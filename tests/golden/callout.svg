@@ -12,5 +12,5 @@
 <text x="140" y="-202.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">读入</text>
 <text x="340" y="-172.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">清洗</text>
 <text x="530" y="-202.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">落盘</text>
-<text x="60" y="-146" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#808ca6" text-anchor="start">拐角由 -| 算出来，标签落在一半处</text>
+<text x="60" y="-146" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#808ca6" text-anchor="start">拐角用 xy，横段中点用 lerp</text>
 </svg>

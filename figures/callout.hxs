@@ -1,13 +1,7 @@
-// 一张流程图：三个盒子、两条正交引线、两个写在缝里的标签。
-//
-// 这张图是坐标代数、形状锚点与"盒子从别处拿几何"的第一位真实用户：盒子由
-// `size=` 加一个点给出（`anchor=` 说哪一边落在那个点上），围住中间那个盒子的一圈底色
-// 由 `fit (clean) pad=12` 围出来，最外面那条虚线框由 `fit (load) (clean) (write)` 围出来。
-// 引线的拐角由 `-|` 算出来，拐角又留住成一个 `point`，标签才有个地方落在一半处。
-// 全图没有一个手算的盒子角，也没有一行手算的框。
-//
-// 两条引线各带 `corner=8`：8 像素的内缩，沿两条边走完再拐，宽 1.6 的笔画在这个
-// 角上不会扎出一个尖。
+// Three boxes, two right-angle leaders and two labels.
+// The middle frame uses `fit "clean" pad=12`. The outer frame fits all
+// three boxes. Each leader uses `xy` for its elbow and `corner=8` to
+// round it. The label sits above the midpoint of the horizontal leg.
 
 layer 0;
 rect [0, 0] [640, 300] fill=bg;
@@ -17,27 +11,27 @@ rect [140, 208] size=[160, 56] style=box name=load;
 rect [340, 178] size=[160, 116] style=box name=clean;
 rect [530, 208] size=[140, 56] style=box name=write;
 
-// 中间那个盒子是这一步的重点：把它围住，四条边各让出 12。
-// 最外面的虚线框围住三个盒子，各让出 24：哪一个挪了，框跟着走。
+// Allow 12 pixels around the middle box.
+// Fit the dashed frame to all three boxes with 24 pixels of padding.
 layer 1;
 rect fit "clean" pad=12 fill=bg stroke=accent width=1;
 rect fit "load" "clean" "write" pad=24 corner=12 stroke=text_dim width=1 dash=[6,4];
 
 layer 2;
-// 拐角是同一条引线要用的中间值：留住它，标签才有地方落。
+// Keep the elbow as a named point for the label.
 point xy(anchor("clean","west"),anchor("load","east")) name=elbow1;
 point xy(anchor("write","west"),anchor("clean","east")) name=elbow2;
 line anchor("load","east") "elbow1" anchor("clean","west") corner=8 stroke=accent width=1.6;
 line anchor("clean","east") "elbow2" anchor("write","west") corner=8 stroke=accent width=1.6;
 
-// 标签落在横段的一半处，再抬 8 px 让开引线。
+// Raise each label by 8 pixels.
 text offset(lerp(anchor("load","east"),"elbow1",0.5),[0, 8]) "解析" size=12 color=text anchor=base;
 text offset(lerp(anchor("clean","east"),"elbow2",0.5),[0, 8]) "写出" size=12 color=text anchor=base;
 
-// 盒子里写名字：位置取中心，`(名字)` 就是 `(名字.center)`。
+// A name used as a text position selects the center.
 text "load" "读入" size=13 color=text anchor=center;
 text "clean" "清洗" size=13 color=text anchor=center;
 text "write" "落盘" size=13 color=text anchor=center;
 
-// 一条脚注贴着底边：位置从左下角的锚点往下推 34。
-text offset(anchor("load","south_west"),[0, -34]) "拐角由 -| 算出来，标签落在一半处" size=11 color=text_dim;
+// Place the caption 34 pixels below the lower left anchor.
+text offset(anchor("load","south_west"),[0, -34]) "拐角用 xy，横段中点用 lerp" size=11 color=text_dim;

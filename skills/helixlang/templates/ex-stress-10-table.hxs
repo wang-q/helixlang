@@ -28,7 +28,7 @@ rect [@x0, 64] [@x1, 98] fill=alpha("accent",0.10) stroke=border width=1;
 
 layer 1;
 text [24, 314] "一张表：三种对齐与一列右对齐的数" size=18 color=text;
-text [24, 296] "斑马行是 fill=text@0.03 的矩形；竖线横线由两组重复语句铺出来" size=10 color=text_dim;
+text [24, 299] '隔行用 fill=alpha("text",0.03) 填色，横线和竖线分别用 each 绘制' size=10 color=text_dim;
 
 // 表头
 text [52, 276] "位点" size=10 color=text_secondary;
