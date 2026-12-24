@@ -151,16 +151,16 @@ fn fit_belongs_to_the_shape_that_supplies_its_points() {
 fn text_and_math_use_the_existing_label_formatter_and_path_options() {
     for (expr, direct) in [
         (
-            "text([0,0],-1.25) | fixed(2) | prefix('v') | pad(4) | mono()",
-            "draw text([0,0],{-1.25}) | fixed(2) | prefix('v') | pad(4) | mono();",
+            "text([0,0],-1.25) | fixed(2) | prefix('v') | pad(4) | face('mono')",
+            "draw text([0,0],{-1.25}) | fixed(2) | prefix('v') | pad(4) | face('mono');",
         ),
         (
             "[10,10] | text(15.4) | decimals(0) | face('serif') | color('warm')",
             "draw text([10,10],15.4) | decimals(0) | face('serif') | color('warm');",
         ),
         (
-            "math([10,10],'x^2') | display() | bg() | inset(3) | anchor('center')",
-            "draw math([10,10],'x^2') | display() | bg('bg') | inset(3) | anchor('center');",
+            "math([10,10],'x^2') | bg() | inset(3) | anchor('center')",
+            "draw math([10,10],'x^2') | bg('bg') | inset(3) | anchor('center');",
         ),
         (
             "[10,10] | math(1.5) | fixed(3) | size(14) | color('accent')",

@@ -61,10 +61,10 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 | --- | --- | --- |
 | `line` | `line([0,0],hv([40,20]),[90,20])` | 折线。`hv` 先横后竖，`vh` 先竖后横，`sine` 和 `cosine` 各画四分之一周期。`close()` 收口，`corner(4)` 磨圆顶角。 |
 | `curve` | `curve([0,0],[0,20],[30,20],[30,0])` | 三次贝塞尔曲线。第一段给起点、两个控制点和终点，之后每段再给两个控制点和终点。 |
-| `spline` | `spline([[0,0],[24,36],[60,8]])` | 过点曲线。至少两个点，按邻点计算控制点。`hobby()` 和 `via("arc")` 另选算法。 |
+| `spline` | `spline([[0,0],[24,36],[60,8]])` | 过点曲线。至少两个点，按邻点计算控制点。`via("hobby")` 和 `via("arc")` 另选算法。 |
 | `bend` | `bend([0,0],[60,0]) \| angle(30)` | 弯曲的边。`angle` 默认 30°，也可分别指定 `out(30) \| in(150)`。`looseness` 调两臂长度。 |
 | `parabola` | `parabola([0,0],[60,0]) \| apex([30,18])` | 抛物线。可用 `bendpos(0.5) \| height(18)` 代替 `apex` 指定顶点。 |
-| `brace` | `brace([0,0],[60,0]) \| amp(8) \| mirror()` | 区间括号。`amp` 是正的尖高，默认 10。`aspect` 取尖在弦上的比例，默认 0.5。`mirror()` 把尖翻到另一侧。 |
+| `brace` | `brace([0,0],[60,0]) \| amplitude(-8)` | 区间括号。`amplitude` 指定尖高和朝向，`aspect` 指定尖在弦上的比例，默认 0.5。 |
 | `edges` | `edges([0,0],[[40,0],arm([40,30]) \| angle(20)])` | 从同一起点画多条边。数组至少一项。每臂可单独命名，带 `angle` 的臂画成 `bend`。 |
 | `arc` | `arc([0,0]) \| r(30) \| from(0) \| to(90)` | 圆弧。半径须为正数。终角大于起角时逆时针画。省略圆心的 `arc()` 从上一笔末端起笔。 |
 | `wedge` | `wedge([0,0]) \| inner(8) \| outer(30) \| from(0) \| to(90)` | 环形扇区。内半径可为零，须小于外半径。 |
@@ -75,7 +75,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 | `circle` | `circle([0,0],12) \| name("a")` | 圆。半径也可以写成 `r(12)`。`through("p")` 让圆经过命名点，`fit()` 包住一组点。 |
 | `meet` | `meet("a","b") \| take_side("above") \| name("c")` | 求两个命名对象的交点。只有一个交点时可省去 `take_side`。 |
 | `text` | `text([0,0],"读入") \| bg() \| inset(4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
-| `math` | `math([0,0],q(\alpha)) \| display()` | 用 LaTeX 子集排公式。`inline()` 和 `display()` 二选一，字号、颜色、方位与旋转同 `text`。 |
+| `math` | `math([0,0],q(\alpha))` | 用 LaTeX 子集排公式。默认行间样式，行内样式加 `inline()`。字号、颜色、方位与旋转同 `text`。 |
 | `usepic` | `usepic("dot") \| at([20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at(on_path("p",0.1)) \| sloped() \| step(24)`。 |
 | `project` | `project() \| view([20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
 | `boolean` | `boolean("difference","a","b") \| fill("accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |

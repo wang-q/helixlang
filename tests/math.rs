@@ -327,24 +327,8 @@ fn a_formula_stands_alone_unless_it_asks_for_inline() {
     // The default is display, which is the opposite of TeX's own default: a
     // figure has no prose line to sit inside.
     let plain = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}");"#);
-    let explicit = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}") | display();"#);
-    assert!((plain.ascent - explicit.ascent).abs() < 1e-6);
-    assert!((plain.descent - explicit.descent).abs() < 1e-6);
-    assert!((plain.width - explicit.width).abs() < 1e-6);
     let inline = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}") | inline();"#);
     assert!(plain.ascent > inline.ascent + 2.0);
-}
-
-#[test]
-fn inline_and_display_together_are_named() {
-    let diags = helixlang::compile(r#"draw math([0, 0],"x") | inline() | display();"#)
-        .expect_err("both");
-    assert!(
-        diags
-            .iter()
-            .any(|d| d.msg.contains("cannot both be written")),
-        "{diags:?}"
-    );
 }
 
 #[test]

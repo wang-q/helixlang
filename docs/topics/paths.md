@@ -753,21 +753,18 @@ draw line([16, 16],hv([66, 70]),hv([116, 16]),hv([166, 70]),hv([216, 16])) | str
 
 ### 区间括号
 
-`brace` 在两点之间画一个区间括号：两端各是一个四分之一弯，中间平走，半路折出一个尖。尖比
-弦高 `amp`（默认 10），`aspect` 说尖落在弦的几分之几处（默认一半），`mirror` 把尖翻到
-另一侧。TikZ 的 `brace` 是一个 decoration（`pgfmanual-en-library-decorations.tex:423`），
-这里是一条语句：它画的就是这条路径，不往上面撒别的东西。
+`brace` 在两点之间画区间括号。`amplitude` 指定尖离弦多远，默认 10。按起点到终点的方向看，
+正数把尖放在左侧，负数放在右侧，零会报错。`aspect` 指定尖落在弦的几分之几处，默认一半。
 
-几何与 PGF 的 `brace` 装饰同一套（`pgflibrarydecorations.pathreplacing.code.tex:140-176`）：
-四条曲线、两段直线，两个肩各 `amp` 宽。弦短到放不下两个 `amp` 时，两个肩缩到各自那段长度的
-一半，括号因此变扁，不会对折起来。
+括号沿用 PGF 的六段构造（`pgflibrarydecorations.pathreplacing.code.tex:140-176`）。
+两个肩各有一个尖高那么宽。弦短时，每个肩最多占所在半段长度的一半。
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
 draw line([20, 32],[110, 32]) | stroke("text_dim") | dash([4,4]);
-draw brace([20, 32],[110, 32]) | amp(18) | stroke("accent") | width(1.6);
+draw brace([20, 32],[110, 32]) | amplitude(18) | stroke("accent") | width(1.6);
 draw line([130, 32],[220, 32]) | stroke("text_dim") | dash([4,4]);
-draw brace([130, 32],[220, 32]) | amp(18) | aspect(0.35) | stroke("warm") | width(1.6);
+draw brace([130, 32],[220, 32]) | amplitude(18) | aspect(0.35) | stroke("warm") | width(1.6);
 ```
 
 <!-- fig brace -->
@@ -780,9 +777,8 @@ draw brace([130, 32],[220, 32]) | amp(18) | aspect(0.35) | stroke("warm") | widt
 </svg>
 <!-- /fig -->
 
-两条虚线是弦，两个括号的 `amp` 都是 18。左边尖在正中，是默认的 `aspect(0.5)`；右边
-`aspect(0.35)`，尖往前挪了，括号的两半因此一长一短。尖朝行进方向的左边，`mirror` 让它朝
-另一边。
+两条虚线是弦，两个括号的 `amplitude` 都是 18。左边尖在正中，对应默认的 `aspect(0.5)`。
+右边用 `aspect(0.35)`，尖靠近起点。把尖高改成 `amplitude(-18)`，尖就落在虚线下方。
 
 ### 锯齿
 
@@ -2114,7 +2110,7 @@ draw group() | opacity(0.5) {
   draw circle([90,50],32) | fill("accent") | stroke("none");
 }
 draw spline([10,60],[70,95],[130,60]) | via("arc") | stroke("text");
-draw spline([10,15],[50,30],[90,5],[130,15]) | hobby() | stroke("warm");
+draw spline([10,15],[50,30],[90,5],[130,15]) | via("hobby") | stroke("warm");
 ```
 
 <!-- fig isolated-curves -->

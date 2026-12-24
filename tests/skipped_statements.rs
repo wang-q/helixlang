@@ -32,7 +32,7 @@ fn constructor_arity_is_checked_in_skipped_and_live_statements() {
         "draw group() { each [1] as @k { draw line([@k,0],hv()); } }",
         "draw point(@p) | name();",
         "draw circle(@p) | r();",
-        "draw rect(@p) | shadow(2);",
+        "draw rect(@p) | shadow(2,3);",
         "draw group() { draw point([0,0]) | name(); }",
         "draw text([0,0],'x') | size();",
         "draw edges([0,0],[arm()]);",

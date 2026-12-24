@@ -247,7 +247,7 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
         ("edges", [at, arms]) => Graphic::new(name, &[("at", at), ("arms", arms)]),
         ("span" | "formula", [text]) => Graphic::new(name, &[("text", text)]),
         ("arm", [at]) => Graphic::new(name, &[("at", at)]),
-        ("arc" | "wedge", [center]) => Graphic::new(name, &[("center", center)]),
+        ("arc" | "wedge", [center]) => Graphic::new(name, &[("at", center)]),
         ("line" | "curve" | "spline", [first, ..])
             if !matches!(kind(first), Some("project" | "chart" | "options")) =>
         {

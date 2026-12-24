@@ -443,19 +443,11 @@ PGF 的 snake 走固定宽度的状态，剩下的弦画直线
 
 三条限制，都是"说不清就不画"：只有两点的开口线；与 `corner=` 互斥；两端不在形状上裁。
 
-### `brace` 是一条语句，不是装饰器
+### 区间括号
 
-TikZ 的 `brace` 是 `decorations.pathreplacing` 的一个装饰：`\draw [decorate, decoration=brace]`
-把一条直线换成括号，参数 `amplitude` 与 `aspect`（`pgfmanual-en-library-decorations.tex:423-434`）。
-装饰器要求"沿一条任意路径走，按弧长撒东西"，这条走法要到 `geom::at` 才有（锯齿用的就是它，
-见下）；括号只要两个点，不必走，所以它在这儿是一条语句：`brace a b amp=n aspect=r`。几何
-照 PGF 的六步（`pgflibrarydecorations.pathreplacing.code.tex:140-176`）：一个四分之一弯、一段
-平走、两段折进尖、一段从尖出去、一个四分之一弯收尾，尖在弦的法向上、高出 `amp`。两处细节
-才让短括号好看：两个肩本来是 `amp` 宽，若 `2 × amp` 放不进各自那半段，就缩到那半段的一半
-（`:143-152`），于是短弦上的括号变扁而不是对折。`aspect` 只挪尖，不换别的数。
-
-尖朝行进方向的左边，与 `bend` 的正角同侧；`mirror` 翻到另一边。这与 TikZ 的 `mirror` 同义：
-它翻的是尖，不是整个图形。
+TikZ 用 `decorations.pathreplacing` 的 `brace` 装饰直线（`pgfmanual-en-library-decorations.tex:423-434`）。
+HelixLang 用 `brace("a","b") | amplitude(8) | aspect(0.35)` 直接构造路径。
+尖高取负对应 TikZ 的 `mirror`。六段构造与短弦上的肩宽见[区间括号](../topics/paths.md#区间括号)。
 
 `decorations` 一系其余的不做，理由是没有图要，不是没有能力。
 

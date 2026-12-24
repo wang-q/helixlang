@@ -75,10 +75,10 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 | `point [10,20] name=p;` | `draw point([10,20],"p");` |
 | `line "a" hv "b" close;` | `draw line("a",hv("b")) \| close();` |
 | `curve "a" [10,20] [50,20] "b";` | `draw curve("a",[10,20],[50,20],"b");` |
-| `spline "a" "b" "c" hobby;` | `draw spline("a","b","c") \| hobby();` |
+| `spline "a" "b" "c" hobby;` | `draw spline("a","b","c") \| via("hobby");` |
 | `bend "a" "b" angle=30;` | `draw bend("a","b") \| angle(30);` |
 | `parabola "a" "b" height=12;` | `draw parabola("a","b") \| height(12);` |
-| `brace "a" "b" amp=8 mirror;` | `draw brace("a","b") \| amp(8) \| mirror();` |
+| `brace "a" "b" amp=8 mirror;` | `draw brace("a","b") \| amplitude(-8);` |
 | `arc center=[0,0] r=20 from=0 to=90;` | `draw arc([0,0]) \| r(20) \| from(0) \| to(90);` |
 | `wedge center=[0,0] inner=4 outer=8 from=0 to=90;` | `draw wedge([0,0]) \| inner(4) \| outer(8) \| from(0) \| to(90);` |
 | `grid [0,0] [60,40] step=20;` | `draw grid([0,0],[60,40],20);` |

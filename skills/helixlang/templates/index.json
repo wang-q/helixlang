@@ -127,7 +127,7 @@
    "file": "templates/10-brace.hxs",
    "covers": "brace",
    "source": "docs/topics/paths.md",
-   "line": 766,
+   "line": 763,
    "lock": "golden",
    "statements": [
     "draw",
@@ -165,7 +165,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split_node",
    "source": "docs/HELIXLANG.md",
-   "line": 1772,
+   "line": 1766,
    "lock": "spec",
    "statements": [
     "draw",
@@ -176,7 +176,7 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/topics/paths.md",
-   "line": 2112,
+   "line": 2108,
    "lock": "golden",
    "statements": [
     "draw",
@@ -189,7 +189,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1678,
+   "line": 1673,
    "lock": "spec",
    "statements": [
     "as",
@@ -239,7 +239,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/topics/paths.md",
-   "line": 1580,
+   "line": 1576,
    "lock": "golden",
    "statements": [
     "draw",
@@ -296,7 +296,7 @@
    "file": "templates/23-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
-   "line": 1716,
+   "line": 1712,
    "lock": "golden",
    "statements": [
     "page",
@@ -353,7 +353,7 @@
    "file": "templates/27-svg.hxs",
    "covers": "svg",
    "source": "docs/topics/paths.md",
-   "line": 2016,
+   "line": 2012,
    "lock": "golden",
    "statements": [
     "draw",
@@ -365,7 +365,7 @@
    "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/topics/paths.md",
-   "line": 2079,
+   "line": 2075,
    "lock": "golden",
    "statements": [
     "draw",
@@ -416,7 +416,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2549,
+   "line": 2543,
    "lock": "spec",
    "statements": [
     "layer",
@@ -430,7 +430,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1977,
+   "line": 1971,
    "lock": "spec",
    "statements": [
     "as",

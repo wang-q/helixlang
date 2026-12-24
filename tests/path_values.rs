@@ -49,8 +49,8 @@ fn point_lists_steps_and_decorations() {
             "draw curve([0,0],[2,10],[20,15],[40,0]) | width(2);",
         ),
         (
-            "spline([[0,0],[10,12],[22,0]]) | close() | hobby()",
-            "draw spline([0,0],[10,12],[22,0]) | close() | hobby();",
+            "spline([[0,0],[10,12],[22,0]]) | close() | via('hobby')",
+            "draw spline([0,0],[10,12],[22,0]) | close() | via('hobby');",
         ),
         (
             "'M0 0 L40 8 Z' | svg() | stroke('accent')",
@@ -81,15 +81,15 @@ fn pairs_arcs_and_sectors() {
             "draw parabola([0,0],[90,0]) | apex([30,40]);",
         ),
         (
-            "[0,0] | brace([90,8]) | amp(8) | aspect(0.66) | mirror()",
-            "draw brace([0,0],[90,8]) | amp(8) | aspect(0.66) | mirror();",
+            "[0,0] | brace([90,8]) | amplitude(-8) | aspect(0.66)",
+            "draw brace([0,0],[90,8]) | amplitude(-8) | aspect(0.66);",
         ),
         (
             "[20,10] | arc() | r(30) | from(45) | to(170)",
             "draw arc([20,10]) | r(30) | from(45) | to(170);",
         ),
         (
-            "wedge() | center([10,8]) | inner(10) | outer(30) | from(0) | to(270) | fill('accent')",
+            "wedge() | at([10,8]) | inner(10) | outer(30) | from(0) | to(270) | fill('accent')",
             "draw wedge([10,8]) | inner(10) | outer(30) | from(0) | to(270) | fill('accent');",
         ),
         (
@@ -131,7 +131,7 @@ fn a_malformed_path_reports_its_own_constraint() {
         ("spline([0,0],[1,1]) | wave(4)", "chord"),
         ("bend([0,0],[1,1]) | angle(30) | out(10)", "both"),
         ("bend([0,0],[1,1]) | mindist(-1)", "negative"),
-        ("brace([0,0],[1,1]) | amp(0)", "zero"),
+        ("brace([0,0],[1,1]) | amplitude(0)", "zero"),
         ("parabola([0,0],[1,1]) | apex([1,2]) | height(1)", "apex"),
         ("arc() | r(20)", "from"),
         ("arc() | r(0) | from(0) | to(20)", "positive"),

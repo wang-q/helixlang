@@ -29,7 +29,6 @@ impl Compiler<'_> {
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
         let rotate = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
         let inline = keys.flag("inline", &mut self.diags);
-        let display = keys.flag("display", &mut self.diags);
         // Same patch as `text`: a formula set over a grid needs its own
         // ground, and the box the engine already measured is that ground.
         let (bg, inset) = keys.backdrop(&mut self.diags);
@@ -40,14 +39,7 @@ impl Compiler<'_> {
                 msg: "`bg` cannot be combined with a rotated formula".into(),
             });
         }
-        let style = if inline && display {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "`inline` and `display` cannot both be written".into(),
-            });
-            MathStyle::Inline
-        } else if inline {
+        let style = if inline {
             MathStyle::Inline
         } else {
             MathStyle::Display

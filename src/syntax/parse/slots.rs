@@ -89,7 +89,6 @@ fn numeric_key(key: &str) -> bool {
             | "mindist"
             | "bendpos"
             | "height"
-            | "amp"
             | "aspect"
             | "left"
             | "right"
@@ -121,7 +120,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
         super::coordinates::narrow(n)?;
         return Ok(ast::Value::Num(n));
     }
-    if matches!(key, "center" | "at" | "apex") {
+    if matches!(key, "at" | "apex") {
         return point(&value)
             .map(ast::Value::Coord)
             .map_err(|why| format!("`{key}` requires a point. {why}"));

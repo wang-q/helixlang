@@ -33,8 +33,8 @@ fn curves_consume_point_arrays_in_written_order() {
             "draw spline([0,0],[20,40],[40,40],[60,0]) | close();",
         ),
         (
-            "draw spline([[0,0],[20,40]],advance([20,0]),relative([20,-40])) | hobby();",
-            "draw spline([0,0],[20,40],[40,40],[60,0]) | hobby();",
+            "draw spline([[0,0],[20,40]],advance([20,0]),relative([20,-40])) | via('hobby');",
+            "draw spline([0,0],[20,40],[40,40],[60,0]) | via('hobby');",
         ),
         (
             "draw curve([0,0],[[10,20],[20,20],[30,0]],[[40,-20],[50,-20],[60,0]]);",

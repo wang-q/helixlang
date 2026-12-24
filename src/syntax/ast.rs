@@ -431,7 +431,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw brace("a","b") | amp(8);`
+    /// `draw brace("a","b") | amplitude(8);`
     Brace {
         /// Endpoints.
         from: Coord,

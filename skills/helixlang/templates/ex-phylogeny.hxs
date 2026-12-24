@@ -38,7 +38,7 @@ draw line([96, 495],[96, 505]) | stroke("text_dim") | width(1.2);
 draw line([184, 495],[184, 505]) | stroke("text_dim") | width(1.2);
 
 // 整棵树的括号：落在最低叶（y = 340 − 2.5 × 44 = 230）之下
-draw brace([100, 204],[455, 204]) | amp(16) | mirror() | stroke("match") | width(1.4);
+draw brace([100, 204],[455, 204]) | amplitude(-16) | stroke("match") | width(1.4);
 
 // ── 右：环形读数
 784 as @cx;
@@ -70,7 +70,7 @@ draw line([656, 146],[684, 146]) | stroke("border") | width(1) | dash("dashed");
 
 // ── 字：layer 1
 layer 1;
-draw text([60, 648],"FIG. 1") | size(11) | color("text_dim") | mono();
+draw text([60, 648],"FIG. 1") | size(11) | color("text_dim") | face("mono");
 draw text([60, 606],"一支谱系，三种读法") | size(30) | color("text");
 draw text([60, 574],"同一批叶序：先按枝长读，再按支持度读，最后按位点一致性读一遍") | size(13) | color("text_secondary");
 

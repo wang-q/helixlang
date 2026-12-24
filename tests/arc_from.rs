@@ -225,7 +225,7 @@ fn an_arc_inside_paths_starts_at_the_shape_before_it() {
 fn an_arc_without_a_centre_needs_a_stroke_before_it() {
     let message = err("draw arc() | r(60) | from(0) | to(30);");
     assert!(
-        message.contains("without `center` starts at the end of the previous stroke"),
+        message.contains("without a center starts at the end of the previous stroke"),
         "{message}"
     );
     assert!(
@@ -239,7 +239,7 @@ fn an_arc_without_a_centre_needs_a_stroke_before_it() {
 fn a_circle_leaves_no_end_to_start_the_arc_from() {
     let message = err("draw circle([0, 0],20);\ndraw arc() | r(10) | from(0) | to(90);");
     assert!(
-        message.contains("without `center` starts at the end of the previous stroke"),
+        message.contains("without a center starts at the end of the previous stroke"),
         "{message}"
     );
 }

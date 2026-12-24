@@ -5,7 +5,7 @@ use helixlang::{compile, ir::Item, pdf, svg};
 fn spaces_advance_and_the_anchor_centres_the_whole_label() {
     let fig = compile(
         r#"draw line([0,0],[100,0]) | name('p');
-draw text(on_path('p',0.5),"A B") | along() | mono() | size(10) | above(4) | anchor('base');"#,
+draw text(on_path('p',0.5),"A B") | along() | face('mono') | size(10) | above(4) | anchor('base');"#,
     )
     .unwrap();
     let chars: Vec<_> = fig

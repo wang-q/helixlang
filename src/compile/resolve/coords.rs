@@ -1091,9 +1091,9 @@ impl Compiler<'_> {
             if borders.iter().any(Option::is_some) {
                 return Err(fail("Custom borders require a standard spline".into()));
             }
-            let path = match (key.name.as_str(), key.value, pts) {
-                ("hobby", None, _) => geom::hobby(pts, closed),
-                ("via", Some(Value::Ident(m)), [a, b, c]) if !closed => match m.as_str()
+            let path = match (key.value, pts) {
+                (Some(Value::Ident(m)), _) if m == "hobby" => geom::hobby(pts, closed),
+                (Some(Value::Ident(m)), [a, b, c]) if !closed => match m.as_str()
                 {
                     "arc" => geom::arc_through(*a, *b, *c),
                     "bezier" => geom::bezier_through(*a, *b, *c),
@@ -1107,12 +1107,12 @@ impl Compiler<'_> {
                         Ok(crate::Subpath::new(*a, segs, true))
                     }
                     _ => {
-                        Err("Expected `via('arc')`, `via('bezier')` or `via('circle')`"
+                        Err("Expected `via('hobby')`, `via('arc')`, `via('bezier')` or `via('circle')`"
                             .into())
                     }
                 },
                 _ => Err(
-                    "Use `hobby()` or `via(...)` with three points and no `close()`"
+                    "Only `via('hobby')` supports a closed spline or a point count other than three"
                         .into(),
                 ),
             }

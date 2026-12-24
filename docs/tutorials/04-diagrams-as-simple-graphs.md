@@ -118,7 +118,7 @@ TikZ 用 `top color=` 和 `bottom color=` 分别给出上沿和下沿的颜色�
 没有自己的字体，所以这是一个键：`face("sans")`（默认）/ `mono` / `serif`，与 `cut` 各管一件事——
 `face` 是"哪一份字"，`cut` 是"这一份字的哪个切面"。
 
-`text(@p,"16") | mono()` 与 `text(@p,"16") | face("mono")` 都把数字排成等宽。
+`text(@p,"16") | face("mono")` 把数字排成等宽。
 
 字号两边不同：源码两边都是 10pt，但这两份字面每 em 的宽度不同（"unsigned integer" 在衬线里
 8.10 em、在无衬线里 7.38 em、等宽是一格 0.6 em），要让框落在量出来的 231 与 104 上，
@@ -311,5 +311,4 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 
 - `fill(["text","miss"])` 画出两色渐变，`shadeangle` 只转动渐变，形状保持原方向（`tests/shade.rs`）。
 - `face("serif")` / `face("mono")` 真的换字面，框的宽跟着变（`tests/cut.rs`）。
-- `mono` 与 `face("mono")` 是同一份图（同上）。
 - 这张图的十三个箭头、四个圆、两个框、一个胶囊、三条环的高度（`tests/tutorials.rs`）。

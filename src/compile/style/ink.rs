@@ -1,6 +1,6 @@
 use super::{
-    Keys, RADIAL_NAMES, SHADOW_SCALE, color_of, dash_names, named_dash, paint_of,
-    radial_fading, shading_of, tile_of, width_of,
+    Keys, RADIAL_NAMES, color_of, dash_names, named_dash, paint_of, radial_fading,
+    shading_of, tile_of, width_of,
 };
 use crate::ast::{Coord, Diag, Value};
 use crate::compile::fmt_num;
@@ -453,47 +453,8 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if keys.flag("zigzag", diags) {
         style.zigzag = true;
     }
-    // `shadow` is TikZ's `circular drop shadow`, and `shadowscale` the one key
-    // of it worth writing: the copy is otherwise the style's own numbers
-    // (`libraries/tikzlibraryshadows.code.tex:69-81`). Both are read together so
-    // that either order is the same statement, the way `pattern` and
-    // `patterncolor` are.
-    let scale_key = keys.take("shadowscale");
-    let mut scale = None;
-    let mut bad = false;
-    if let Some(k) = &scale_key {
-        match k.value {
-            Some(Value::Num(n)) if (n as f32) > 0.0 => scale = Some(n as f32),
-            Some(Value::Num(_)) => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`shadowscale` requires a positive number: how much larger the shadow is than the original".to_string(),
-                });
-                bad = true;
-            }
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`shadowscale` requires a number: how much larger the shadow is than the original".to_string(),
-                });
-                bad = true;
-            }
-        }
-    }
-    let wants = keys.flag("shadow", diags);
-    if wants {
-        style.shadow = Some(scale.unwrap_or(SHADOW_SCALE));
-    } else if let Some(k) = scale_key.filter(|_| !bad) {
-        // TikZ keeps `shadow scale` as a value the style reads when it runs, so
-        // writing it alone leaves the path unshadowed and says nothing. Here it
-        // is refused: a number that changes no drawing is a mistake.
-        diags.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: "`shadowscale` requires `shadow`: it only says how much larger the shadow is than the original".to_string(),
-        });
+    if let Some(scale) = keys.num("shadow", diags) {
+        style.shadow = Some(scale);
     }
     // `fading` is TikZ's `path fading`: the four straight names of the fadings
     // library, the four circular ones, or `none`; `fadingangle` is its `fading

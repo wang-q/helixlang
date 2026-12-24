@@ -251,14 +251,6 @@ impl Keys {
         self.face_named("face", diags).unwrap_or(Face::Ui)
     }
 
-    /// Standalone `text` accepts `mono()` as shorthand for `face("mono")`.
-    pub(in crate::compile) fn text_face(&mut self, diags: &mut Vec<Diag>) -> Face {
-        match self.face_named("face", diags) {
-            Some(face) => face,
-            None if self.flag("mono", diags) => Face::Mono,
-            None => Face::Ui,
-        }
-    }
     /// `face` (or `lowerface`) when it is written, `None` when it is not — the
     /// lower half of a split node keeps the upper half's face unless it says.
     pub(in crate::compile) fn face_named(

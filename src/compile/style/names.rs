@@ -1,7 +1,7 @@
 /// All drawing fields, including geometry and nested options. The host
 /// exposes each through `ast::modifier_name`. Diagnostics use this list
 /// to distinguish a misplaced option from a misspelling.
-pub const KEY_NAMES: [&str; 175] = [
+pub const KEY_NAMES: [&str; 168] = [
     "plane",
     "offset",
     "anchors",
@@ -61,7 +61,6 @@ pub const KEY_NAMES: [&str; 175] = [
     "anchor",
     "size",
     "color",
-    "mono",
     "name",
     "style",
     "at",
@@ -83,7 +82,6 @@ pub const KEY_NAMES: [&str; 175] = [
     "collapse",
     "branch",
     "inline",
-    "display",
     "matrix",
     "rowsep",
     "sloped",
@@ -92,7 +90,6 @@ pub const KEY_NAMES: [&str; 175] = [
     "floating",
     "merge",
     "via",
-    "hobby",
     "above",
     "below",
     "pad",
@@ -132,7 +129,6 @@ pub const KEY_NAMES: [&str; 175] = [
     "mindist",
     "take",
     "apex",
-    "amp",
     "aspect",
     "bendpos",
     "height",
@@ -152,13 +148,11 @@ pub const KEY_NAMES: [&str; 175] = [
     "prelength",
     "shorten",
     "shadow",
-    "shadowscale",
     "fading",
     "fadingangle",
     "draw",
     "absolute",
     "amplitude",
-    "center",
     "close",
     "coil",
     "dot",
@@ -166,7 +160,6 @@ pub const KEY_NAMES: [&str; 175] = [
     "from",
     "bbox",
     "left",
-    "mirror",
     "outer",
     "position",
     "r",

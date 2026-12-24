@@ -105,11 +105,10 @@ fn the_copy_grows_about_the_middle_of_the_box() {
     assert!(close(center.x, 10.0) && close(center.y, 20.0) && close(r, 40.0));
 }
 
-/// `shadowscale` overrides the default factor of 1.1 from TikZ's `circular drop shadow`.
+/// An explicit shadow scale overrides the default factor of 1.1 from TikZ's `circular drop shadow`.
 #[test]
 fn the_scale_is_the_one_written() {
-    let fig =
-        ok("draw circle([0, 0],40) | shadow() | shadowscale(1.05) | stroke('text');");
+    let fig = ok("draw circle([0, 0],40) | shadow(1.05) | stroke('text');");
     let Item::Circle { r, .. } = shadow_of(&fig) else {
         panic!("{:?}", shadow_of(&fig));
     };
@@ -224,7 +223,7 @@ fn the_writer_fades_the_fill_towards_the_edge() {
 #[test]
 fn the_manuals_star_casts_one() {
     let fig = ok(
-        "draw circle([0, 0],94) | text(\"Hello!\") | fill('#ccccff') | width('thick') | zigzag() | shadow() | shadowscale(1.05);",
+        "draw circle([0, 0],94) | text(\"Hello!\") | fill('#ccccff') | width('thick') | zigzag() | shadow(1.05);",
     );
     assert_eq!(fig.items.len(), 3, "影、星与字：{:?}", fig.items.len());
     let style = style_of(&fig.items[0]).expect("影子有样式");
@@ -250,26 +249,21 @@ fn a_run_of_text_casts_nothing() {
     }
 }
 
-/// 影子的两个键各有各的错法。
+/// Explicit shadow scales must stay positive at rendering precision.
 #[test]
-fn the_two_keys_say_what_they_want() {
+fn shadow_takes_one_optional_positive_scale() {
     let tiny = format!("0.{}1", "0".repeat(100));
-    let msg = message("draw circle([0, 0],40) | shadowscale(1.2) | stroke('text');");
-    assert!(msg.contains("`shadowscale` requires `shadow`"), "{msg}");
-    let msg = message("draw circle([0, 0],40) | shadow(1.05) | stroke('text');");
+    let msg = message("draw circle([0, 0],40) | shadow(1,2);");
     assert!(msg.contains("Arity"), "{msg}");
-    let msg =
-        message("draw circle([0, 0],40) | shadow() | shadowscale(0) | stroke('text');");
+    let msg = message("draw circle([0, 0],40) | shadow(0) | stroke('text');");
     assert!(msg.contains("positive number"), "{msg}");
     let msg = message(&format!(
-        "draw circle([0, 0],40) | shadow() | shadowscale({tiny}) | stroke('text');"
+        "draw circle([0, 0],40) | shadow({tiny}) | stroke('text');"
     ));
     assert!(
         msg.contains("positive number"),
         "下溢成零的比例也必须拒绝：{msg}"
     );
-    let msg = message(
-        "draw circle([0, 0],40) | shadow() | shadowscale('wide') | stroke('text');",
-    );
+    let msg = message("draw circle([0, 0],40) | shadow('wide') | stroke('text');");
     assert!(msg.contains("requires a number"), "{msg}");
 }

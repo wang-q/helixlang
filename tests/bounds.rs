@@ -118,7 +118,7 @@ fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
 fn a_written_bbox_does_not_hide_overflowing_shadow_or_text_bounds() {
     for source in [
         "page options() | bbox([[0, 0],[100, 100]]);
- draw rect([0, 0],[10, 10]) | shadow() | shadowscale(2e38);",
+ draw rect([0, 0],[10, 10]) | shadow(2e38);",
         "page options() | bbox([[0, 0],[100, 100]]);
  draw text([0, 0],\"WWWWWWWWWW\") | size(3e38);",
     ] {

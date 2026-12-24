@@ -194,7 +194,7 @@ fn constructor_argument_types_are_checked_before_drawing() {
         ("usepic('')", "name"),
         ("edges([0,0],'x')", "array"),
         ("row([0,0],7)", "array"),
-        ("arc(4) | center([1,2])", "point"),
+        ("arc(4) | at([1,2])", "point"),
         ("group() | at(3) | at([0,0])", "point"),
         ("parabola([0,0],[2,0]) | apex(1) | apex([1,1])", "point"),
     ] {

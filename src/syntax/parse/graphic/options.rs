@@ -25,20 +25,15 @@ fn flag(key: &str) -> bool {
             | "coil"
             | "cull"
             | "dashexpand"
-            | "display"
             | "dot"
             | "draw"
             | "fit"
             | "floating"
             | "grid"
-            | "hobby"
             | "inline"
             | "logarithmic"
             | "matrix"
             | "merge"
-            | "mirror"
-            | "mono"
-            | "shadow"
             | "sloped"
             | "snake"
             | "split"
@@ -55,7 +50,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     }
     let key = key_name(name);
     Some(match key {
-        "bg" | "wave" | "tips" => 1..=2,
+        "bg" | "wave" | "tips" | "shadow" => 1..=2,
         _ if flag(key) => 1..=1,
         _ if crate::KEY_NAMES.contains(&key) => 2..=2,
         _ => return None,
@@ -76,6 +71,8 @@ impl<'a> Graphic<'a> {
     pub(super) fn set(&mut self, name: &'a str, args: &[Value]) -> Result<(), String> {
         let key = key_name(name);
         let value = match args {
+            // TikZ's circular drop shadow (tikzlibraryshadows.code.tex:73).
+            [] if key == "shadow" => Value::Float(1.1),
             [] if key == "bg" => Text("bg".into()),
             [] if flag(key) || matches!(key, "wave" | "tips") => Value::Bool(true),
             [v] if !flag(key) => v.clone(),
@@ -168,6 +165,22 @@ fn option(
                 return Err(format!("`{key}` is a flag and takes no argument"));
             }
             None
+        }
+        "shadow" => {
+            let scale =
+                eval::number(value).map_err(|_| "`shadow` requires a number.")?;
+            if !(scale as f32).is_finite() || (scale as f32) <= 0. {
+                return Err("`shadow` requires a positive number.".into());
+            }
+            Some(ast::Value::Num(scale))
+        }
+        "amplitude" if owner == "brace" => {
+            let n = eval::number(value)
+                .map_err(|_| "`amplitude` on a brace requires a number.")?;
+            if coordinates::narrow(n)? == 0. {
+                return Err("`brace` requires a nonzero `amplitude`.".into());
+            }
+            Some(ast::Value::Num(n))
         }
         "opacity" if label => {
             return Err("Text and math do not accept `opacity`. Set transparency with `color(alpha('warm',0.4))`.".into());

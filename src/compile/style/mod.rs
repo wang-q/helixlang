@@ -383,13 +383,6 @@ pub(super) const SNAKE_SEG: f32 = 10.0 * PT;
 
 pub(super) const SNAKE_AMP: f32 = 2.5 * PT;
 
-/// How much bigger than the shape a `shadow`'s copy is, before `shadowscale`.
-///
-/// TikZ's `shadow scale` inside `circular drop shadow`
-/// (`libraries/tikzlibraryshadows.code.tex:73`); the manual's one figure on page
-/// 189 writes 1.05 over it.
-pub(super) const SHADOW_SCALE: f32 = 1.1;
-
 /// What a shadow's copy is filled with: TikZ's `black!50`, which is half of
 /// black and half of white (`libraries/tikzlibraryshadows.code.tex:76`).
 pub(super) const SHADOW_GREY: Rgba = Rgba::rgb(0.5, 0.5, 0.5);

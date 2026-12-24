@@ -296,7 +296,7 @@ fn text_length_sets_character_spacing() {
 #[test]
 fn a_mono_line_with_a_chinese_character_is_an_error() {
     let error =
-        pdf::to_pdf(&figure(r#"draw text([10, 20],"字") | mono();"#)).unwrap_err();
+        pdf::to_pdf(&figure(r#"draw text([10, 20],"字") | face('mono');"#)).unwrap_err();
     assert!(error.contains("monospace font"), "{error}");
     assert!(error.contains('字'), "{error}");
 }

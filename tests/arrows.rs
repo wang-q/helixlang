@@ -149,7 +149,7 @@ fn arrows_on_open_paths_are_accepted() {
     ok("draw arc([0, 0]) | r(10) | from(0) | to(90) | arrow('end') | stroke('text');");
     ok("draw bend([0, 0],[10, 0]) | angle(30) | arrow('both') | stroke('text');");
     ok("draw parabola([0, 0],[10, 0]) | height(4) | arrow('end') | stroke('text');");
-    ok("draw brace([0, 0],[10, 0]) | amp(4) | arrow('end') | stroke('text');");
+    ok("draw brace([0, 0],[10, 0]) | amplitude(4) | arrow('end') | stroke('text');");
     // A loop with no chord is not the zero-length case either: only its start
     // is blind, and `at` still has a heading there.
     ok("draw curve([0, 0],[0, 0],[100, 100],[0, 0]) | arrow('both') | stroke('text');");

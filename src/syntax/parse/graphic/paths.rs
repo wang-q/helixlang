@@ -271,27 +271,23 @@ impl Graphic<'_> {
             }
             "brace" => {
                 let (from, to) = self.pair()?;
-                let amp = number(&mut keys, "amp")?.unwrap_or(10.);
+                let amp = number(&mut keys, "amplitude")?.unwrap_or(10.);
                 let aspect = number(&mut keys, "aspect")?.unwrap_or(0.5);
-                let mirror = take_key(&mut keys, "mirror").is_some();
-                if amp <= 0. {
-                    return Err("`brace` `amp` must be greater than zero.".into());
-                }
                 if !(0.0..=1.0).contains(&aspect) {
                     return Err("`brace` `aspect` must be in `0..=1`.".into());
                 }
                 Stmt::Brace {
                     from,
                     to,
-                    amp,
+                    amp: amp.abs(),
                     aspect,
-                    mirror,
+                    mirror: amp < 0.,
                     keys,
                     line,
                 }
             }
             "arc" | "wedge" => {
-                let center = coord(&mut keys, "center")?;
+                let center = coord(&mut keys, "at")?;
                 let mut param = |name: &str| {
                     number(&mut keys, name)?.ok_or_else(|| {
                         format!("`{}` requires numeric `{name}`.", self.kind)

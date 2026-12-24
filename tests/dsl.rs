@@ -1157,9 +1157,10 @@ fn text_still_lands_on_its_baseline_by_default() {
 /// `rotate` turns the text about the center of its box and changes the extents.
 #[test]
 fn a_turned_run_turns_in_place() {
-    let flat = ok("draw text([0, 0],\"abc\") | size(10) | mono() | anchor('center');");
+    let flat =
+        ok("draw text([0, 0],\"abc\") | size(10) | face('mono') | anchor('center');");
     let up = ok(
-        "draw text([0, 0],\"abc\") | size(10) | mono() | anchor('center') | rotate(90);",
+        "draw text([0, 0],\"abc\") | size(10) | face('mono') | anchor('center') | rotate(90);",
     );
     let centre = |fig: &helixlang::Figure| {
         P::new(
@@ -2180,7 +2181,7 @@ fn a_modifier_can_override_a_positional_argument() {
         ),
         (
             "arc([0,0]) | r(30) | from(0) | to(90)",
-            "center([10,10])",
+            "at([10,10])",
             "arc([10,10]) | r(30) | from(0) | to(90)",
         ),
         ("circle([0,0],20)", "r(30)", "circle([0,0],30)"),

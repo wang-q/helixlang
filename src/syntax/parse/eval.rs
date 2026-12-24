@@ -24,6 +24,20 @@ pub(super) struct Fault {
     pub msg: String,
 }
 
+fn replacement(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "mono" => "Use `face('mono')`.",
+        "display" => "Use `math` without `display()` for display style.",
+        "center" => "Use `at(point)` or pass the center to `arc` or `wedge`.",
+        "amp" | "mirror" => {
+            "Use `amplitude(height)` on a brace. A negative height flips the tip."
+        }
+        "hobby" => "Use `via('hobby')`.",
+        "shadowscale" => "Use `shadow(scale)`.",
+        _ => return None,
+    })
+}
+
 impl Fault {
     pub fn new(byte: usize, msg: impl Into<String>) -> Self {
         Self {
@@ -49,7 +63,12 @@ impl Fault {
             format!(" at `{at}`")
         };
         let mut message = format!("{hint}{token} ({:?})", e.kind);
-        if e.kind == Kind::UnknownName && at == "valign" {
+        if e.kind == Kind::UnknownName
+            && let Some(help) = replacement(at)
+        {
+            message.push_str(". ");
+            message.push_str(help);
+        } else if e.kind == Kind::UnknownName && at == "valign" {
             message.push_str(". Use `anchor('base')`, `anchor('center')`, `anchor('north')` or `anchor('south')` for base, middle, top or bottom.");
         } else if e.kind == Kind::UnknownName
             && !at.is_empty()

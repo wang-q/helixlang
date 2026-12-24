@@ -76,7 +76,7 @@ fn projected_symbols() {
 fn language_paths() {
     for code in [
         "draw paths() | merge() {draw line([0,0],[10,0]); draw line([10,0],[10,10]);}",
-        "draw spline([0,0],[10,20],[30,0]) | hobby();",
+        "draw spline([0,0],[10,20],[30,0]) | via('hobby');",
         "draw spline([0,0],[10,20],[30,0]) | via('arc');",
         "draw spline([0,0],[10,20],[30,0]) | via('bezier');",
         "draw spline([0,0],[10,20],[30,0]) | via('circle');",

@@ -1,6 +1,6 @@
 # HelixLang 函数索引
 
-本页按作图任务列出 HelixLang 提供的 223 个函数名。
+本页按作图任务列出 HelixLang 提供的 216 个函数名。
 同名函数的用法放在一起，每种写法各有一段示例。
 HelixExpr 的公共函数见该项目的文档。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
@@ -438,18 +438,6 @@ draw wedge([0,0])
     | fill("warm");
 ```
 
-#### `center`
-
-设置圆弧或扇区的圆心。
-
-```hxs
-draw arc()
-    | center([0,0])
-    | r(20)
-    | from(0)
-    | to(120);
-```
-
 #### `from`
 
 给出圆弧或扇区的起始角，单位为度。
@@ -665,17 +653,15 @@ draw curve([0,0],[0,30],[40,30],[40,0]);
 draw spline([[0,0],[20,30],[60,10]]);
 ```
 
-#### `hobby`
-
-用 Hobby 算法根据整列点计算插值曲线的切向。
-
-```hxs
-draw spline([0,0],[20,30],[60,10]) | hobby();
-```
-
 #### `via`
 
-让插值曲线按三个点构造圆弧、整圆或贝塞尔曲线。
+用 Hobby 算法根据整列点计算插值曲线的切向。闭合时加 `close()`。
+
+```hxs
+draw spline([0,0],[20,30],[60,10],[80,20]) | via("hobby");
+```
+
+给出三个点时，可用 `"arc"`、`"circle"` 或 `"bezier"` 构造圆弧、整圆或贝塞尔曲线。
 
 ```hxs
 draw spline([0,0],[20,20],[40,0]) | via("arc");
@@ -865,18 +851,10 @@ draw chart([0,0],[120,80])
 
 #### `brace`
 
-在两点之间画区间括号。
+在两点之间画区间括号。用 [`amplitude`](#amplitude) 指定尖高和朝向。
 
 ```hxs
 draw brace([0,0],[80,0]);
-```
-
-#### `amp`
-
-设定区间括号的尖高。
-
-```hxs
-draw brace([0,0],[80,0]) | amp(8);
 ```
 
 #### `aspect`
@@ -885,14 +863,6 @@ draw brace([0,0],[80,0]) | amp(8);
 
 ```hxs
 draw brace([0,0],[80,0]) | aspect(0.25);
-```
-
-#### `mirror`
-
-把区间括号的尖翻到另一侧。
-
-```hxs
-draw brace([0,0],[80,0]) | mirror();
 ```
 
 ## 设置线条与填色
@@ -1119,21 +1089,10 @@ draw circle([0,0],18)
 
 #### `shadow`
 
-在形状下方画一层向右下偏移的阴影。
+在形状下方画一层向右下偏移的阴影。默认放大 1.1 倍，也可以指定正的倍数。
 
 ```hxs
-draw circle([0,0],20) | fill("warm") | shadow();
-```
-
-#### `shadowscale`
-
-指定阴影相对原形状的缩放倍数。
-
-```hxs
-draw circle([0,0],20)
-    | fill("warm")
-    | shadow()
-    | shadowscale(1.3);
+draw circle([0,0],20) | fill("warm") | shadow(1.3);
 ```
 
 ### 路径装饰
@@ -1196,6 +1155,12 @@ draw line([0,0],[80,0])
 ```
 
 #### `amplitude`
+
+给区间括号设定尖高。沿起点到终点的方向看，正数朝左，负数朝右。默认取 10，不能为 0。
+
+```hxs
+draw brace([0,0],[80,0]) | amplitude(-8);
+```
 
 给装饰图案设定振幅。数组中的值每半个周期轮换一次。
 
@@ -1313,18 +1278,10 @@ draw rect([0,0]) | math("x^2");
 
 #### `inline`
 
-用行内公式的样式排版。
+把公式改排行内样式。单独的 `math` 默认按行间样式排版。
 
 ```hxs
 draw math([0,0],q(\frac{1}{2})) | inline();
-```
-
-#### `display`
-
-按行间公式的样式排版。
-
-```hxs
-draw math([0,0],q(\frac{1}{2})) | display();
 ```
 
 #### `color`
@@ -1337,7 +1294,7 @@ draw text([0,0],"A") | color("warm");
 
 #### `face`
 
-选择正文的字体族。
+选择正文的字体族。`face("mono")` 用等宽字体，`face("serif")` 用衬线字体。
 
 ```hxs
 draw text([0,0],"ABC") | face("serif");
@@ -1360,14 +1317,6 @@ draw project()
 
 ```hxs
 draw rect([0,0]) | text("abc") | cut("bold");
-```
-
-#### `mono`
-
-用等宽字体排正文。
-
-```hxs
-draw text([0,0],"0123") | mono();
 ```
 
 #### `bg`
@@ -1850,7 +1799,7 @@ draw usepic("dot") | at([20,10]);
 
 #### `at`
 
-设置组或图块的原点，也可以设置正多边形的中心。
+设置组或图块的原点、正多边形的中心、圆弧或扇区的圆心。
 
 ```hxs
 draw group([circle([0,0],5)]) | at([20,10]);

@@ -204,7 +204,7 @@ impl Compiler<'_> {
         let marks = self.read_marks(&mut keys);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         let borders = ["startborder", "endborder"].map(|n| keys.take(n));
-        let method = keys.take("via").or_else(|| keys.take("hobby"));
+        let method = keys.take("via");
         let circle = matches!(method.as_ref().and_then(|k|k.value.as_ref()),Some(crate::ast::Value::Ident(m)) if m=="circle");
         self.report_leftovers(&keys);
         let item = match self.spline_item(pts, &points, *closed, style, borders, method)
@@ -376,7 +376,7 @@ impl Compiler<'_> {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "An `arc` without `center` starts at the end of the previous stroke, but no previous stroke is available: write it after a path that leaves an endpoint (`line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `arc`), or write `center`"
+                        msg: "An `arc` without a center starts at the end of the previous stroke, but no previous stroke is available: write it after a path that leaves an endpoint (`line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `arc`), or give the center in `arc([x,y])`"
                             .into(),
                     });
                     return;

@@ -199,8 +199,8 @@ fn the_next_colour_starts_after_the_heavy_word() {
 
 #[test]
 fn a_monospaced_heavy_run_keeps_its_grid() {
-    let plain = measured("0123", "| mono()");
-    let bold = measured("[0123]{cut=bold}", "| mono()");
+    let plain = measured("0123", "| face('mono')");
+    let bold = measured("[0123]{cut=bold}", "| face('mono')");
     assert!(
         (bold - plain).abs() < 1e-4,
         "等宽的粗体是同一套进格：{bold} 对 {plain}"
@@ -309,21 +309,14 @@ fn a_label_can_change_its_face() {
         "衬线要真的写进 SVG：{page}"
     );
 
-    // `mono()` and `face("mono")` select the same typeface.
-    let old = drawn(r#"draw text([0, 0],"0123") | mono();"#);
-    let new = drawn(r#"draw text([0, 0],"0123") | face('mono');"#);
-    assert_eq!(old, new, "`mono` 与 `face('mono')` 应当一模一样");
-
-    let shape_mono = err(r#"draw rect([0, 0]) | text("unsigned") | mono();"#);
-    assert!(
-        shape_mono.contains("Key `mono` cannot be used on this statement"),
-        "{shape_mono}"
-    );
-    let row_mono = err(r#"draw row([0, 0],["unsigned"]) | mono();"#);
-    assert!(
-        row_mono.contains("Key `mono` cannot be used on this statement"),
-        "{row_mono}"
-    );
+    let text = ok(r#"draw text([0, 0],"0123") | face('mono');"#);
+    assert!(matches!(
+        text.items[0],
+        Item::Text {
+            face: helixlang::Face::Mono,
+            ..
+        }
+    ));
     ok(r#"draw row([0, 0],["unsigned"]) | face('mono');"#);
 }
 

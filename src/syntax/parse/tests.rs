@@ -544,13 +544,13 @@ fn parses_bends() {
 
 #[test]
 fn parses_parabolas_and_braces() {
-    let source = "draw parabola([16, 20],[76, 56]) | stroke('text') | width(2);\ndraw parabola([96, 20],[156, 20]) | height(42) | stroke('accent');\ndraw parabola([176, 20],[236, 56]) | apex([200, 70]) | stroke('warm');\ndraw brace([20, 32],[110, 32]) | amp(18) | stroke('accent');\ndraw brace([130, 32],[220, 32]) | amp(18) | aspect(0.35) | mirror() | stroke('warm');";
+    let source = "draw parabola([16, 20],[76, 56]) | stroke('text') | width(2);\ndraw parabola([96, 20],[156, 20]) | height(42) | stroke('accent');\ndraw parabola([176, 20],[236, 56]) | apex([200, 70]) | stroke('warm');\ndraw brace([20, 32],[110, 32]) | amplitude(18) | stroke('accent');\ndraw brace([130, 32],[220, 32]) | amplitude(-18) | aspect(0.35) | stroke('warm');";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
     for source in [
         "draw parabola([0, 0],[10, 0]) | apex([5, 5]) | height(2);",
         "draw parabola([0, 0],[10, 0]) | bendpos(1.5);",
-        "draw brace([0, 0],[10, 0]) | amp(0);",
+        "draw brace([0, 0],[10, 0]) | amplitude(0);",
         "draw brace([0, 0],[10, 0]) | aspect(2);",
     ] {
         assert!(parse_subset(source).is_err(), "{source}");
@@ -834,12 +834,33 @@ fn function_index_covers_the_host_and_runs_each_example() {
 #[test]
 fn completion_hints_include_geometry_and_use_public_call_names() {
     for (typo, correct) in [
-        ("mirrror", "mirror"),
+        ("amplitud", "amplitude"),
         ("segmnt_length", "segment_length"),
         ("line_jon", "line_join"),
     ] {
         let src = format!("draw brace([0,0],[4,5]) | {typo}();");
         let e = &parse_subset(&src).unwrap_err()[0];
         assert!(e.msg.contains(&format!("did you mean `{correct}`")), "{e}");
+    }
+}
+
+#[test]
+fn merged_modifiers_are_no_longer_host_functions() {
+    for name in [
+        "mono",
+        "display",
+        "hobby",
+        "center",
+        "amp",
+        "mirror",
+        "shadowscale",
+    ] {
+        assert!(eval::arity(name).is_none(), "{name}");
+        let source = format!("draw options() | {name}();");
+        let e = &parse_subset(&source).unwrap_err()[0];
+        assert!(
+            e.msg.contains("UnknownName") && e.msg.contains("Use "),
+            "{e}"
+        );
     }
 }

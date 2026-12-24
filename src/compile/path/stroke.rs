@@ -148,8 +148,7 @@ impl Compiler<'_> {
                     *closed,
                     style,
                     borders,
-                    self.key_in(keys, "via")
-                        .or_else(|| self.key_in(keys, "hobby")),
+                    self.key_in(keys, "via"),
                 )
                 .ok()
             }
