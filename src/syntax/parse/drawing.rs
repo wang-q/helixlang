@@ -370,7 +370,7 @@ impl<'s> Drawing<'s> {
         Ok(())
     }
 
-    fn starts_expression(&self, i: usize, limit: usize) -> bool {
+    fn starts_expression(&self, i: usize) -> bool {
         let head = self.tokens[i].word;
         let next = self.tokens.get(i + 1);
         // A statement name is legal as a lambda parameter. A public function
@@ -391,19 +391,14 @@ impl<'s> Drawing<'s> {
         if STATEMENTS.contains(&head) || matches!(head, "each" | "let") {
             return false;
         }
-        // Diagnose an unknown standalone call in the expression engine.
-        // Two adjacent coordinates can instead indicate a misspelled line.
-        eval::arity(head).is_some()
-            || call.is_some_and(|t| {
-                t.after >= limit || matches!(self.tokens[t.after].word, "as" | ";")
-            })
+        // An unknown call belongs to HelixExpr even if an operator follows it.
+        eval::arity(head).is_some() || call.is_some()
     }
 
     /// Stop before a drawing statement or the end of the enclosing block.
     /// A stray semicolon goes back to the splitter for a syntax diagnostic.
     fn expression_run(&self, mut i: usize, limit: usize) -> usize {
-        while i < limit && self.tokens[i].word != ";" && self.starts_expression(i, limit)
-        {
+        while i < limit && self.tokens[i].word != ";" && self.starts_expression(i) {
             while i < limit && self.tokens[i].word != ";" {
                 i = self.tokens[i].after;
             }

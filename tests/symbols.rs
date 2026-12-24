@@ -114,3 +114,43 @@ fn a_block_separates_a_leading_sign_or_group_from_the_previous_argument() {
         assert!(d[0].msg.contains("(Type)"), "{d:?}");
     }
 }
+
+#[test]
+fn a_call_never_becomes_a_flag_when_the_body_is_skipped() {
+    for gap in ["", " ", " // a comment\n "] {
+        for body in [
+            "line [0,0] missing%(1);",
+            "rect [0,0] fill=missing%(1);",
+            "circle [0,0] r=3 name=missing%(1);",
+            "text [0,0] missing%(1);",
+        ] {
+            let src = format!("each [] as @p {{ {} }}", body.replace('%', gap));
+            let errors = compile(&src).expect_err(&src);
+            assert!(errors[0].msg.contains("(UnknownName)"), "{src}: {errors:?}");
+            assert_eq!(errors[0].line, 1);
+            assert_eq!(errors[0].col as usize, src.find("missing").unwrap() + 1);
+        }
+    }
+    assert_eq!(
+        svg("rect fit [1,2] [3,4] fill=warm;"),
+        svg("rect fit {([1,2])} fill=warm [3,4];"),
+    );
+}
+
+#[test]
+fn a_call_followed_by_a_pipe_or_operator_is_still_an_expression() {
+    for expr in ["missing (1) | abs()", "missing(1) + 2", "missing (1):key"] {
+        for source in [
+            expr.to_owned(),
+            format!("{expr}; circle [0,0] r=2;"),
+            format!("circle [0,0] r=2; {expr}"),
+        ] {
+            let errors = execute(&source).expect_err(&source);
+            assert!(
+                errors[0].msg.contains("(UnknownName)"),
+                "{source}: {errors:?}"
+            );
+            assert_eq!(errors[0].col as usize, source.find("missing").unwrap() + 1);
+        }
+    }
+}

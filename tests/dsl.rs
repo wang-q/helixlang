@@ -191,7 +191,7 @@ fn unknown_key_names_the_nearest_one() {
 
 #[test]
 fn an_unknown_statement_is_rejected() {
-    let message = err("lin (0,0) (1,1);");
+    let message = err("lin [0,0] [1,1];");
     assert!(message.contains("line"), "要建议 `line`：{message}");
 }
 

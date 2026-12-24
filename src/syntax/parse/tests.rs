@@ -110,7 +110,7 @@ fn reports_expected_syntax_at_the_source_location() {
 
 #[test]
 fn unknown_statement_suggests_the_nearest_name() {
-    let errors = parse_subset("lnie (0, 0) (10, 10);").unwrap_err();
+    let errors = parse_subset("lnie [0, 0] [10, 10];").unwrap_err();
     assert!(
         errors[0].msg.contains("Did you mean `line`?"),
         "{}",
@@ -587,7 +587,7 @@ fn parses_picture_frame_statements() {
     let source = "bbox [0, 0] [80, 60];\nrect [0, 0] [80, 60] name=window fill=paper;\nclip 'window';\nrect [-10, -10] [90, 70] fill=accent;\ntrim left=0 right=80;";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
-    for source in ["bbox [0, 0];", "clip (0, 0);", "trim;", "trim middle=20;"] {
+    for source in ["bbox [0, 0];", "clip [0, 0];", "trim;", "trim middle=20;"] {
         assert!(parse_subset(source).is_err(), "{source}");
     }
 }

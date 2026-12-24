@@ -181,27 +181,10 @@ pub(super) fn candidate(tokens: &[Token], start: usize, numeric_key: bool) -> bo
     {
         return false;
     }
-    if matches!(first.word, "++" | "--") {
-        return true;
-    }
-    if !literal(first.word)
-        && !matches!(first.word, "+" | "-" | "not" | "(" | "[" | "{")
-        && !(name(first.word) && matches!(word(start + 1), "(" | "=>"))
-    {
-        return false;
-    }
-    // Bare flags may precede a grouped expression.
-    if name(first.word)
-        && first.word != "not"
-        && !literal(first.word)
-        && !numeric_key
-        && first.parent.is_none_or(|i| word(i) != "(")
-        && word(start + 1) == "("
-        && first.end() != tokens[start + 1].start
-        && crate::expr::builtin_arity(first.word).is_none()
-        && super::eval::arity(first.word).is_none()
-    {
-        return false;
-    }
-    true
+    literal(first.word)
+        || matches!(
+            first.word,
+            "+" | "-" | "++" | "--" | "not" | "(" | "[" | "{"
+        )
+        || (name(first.word) && matches!(word(start + 1), "(" | "=>"))
 }
