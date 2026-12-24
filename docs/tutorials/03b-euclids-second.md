@@ -166,22 +166,22 @@ meet "K" "ray_a" name=L;
 ## 7. 十个字母：`north_west` 落在圆周上
 
 ```hxs
-math offset(anchor("H","north_west"),[-6, 6]) "$H$" size=17 anchor=center;
-math offset(anchor("K","north_west"),[-6, 6]) "$K$" size=17 anchor=center;
+math anchor("H","north_west") | offset([-6, 6]) "$H$" size=17 anchor=center;
+math anchor("K","north_west") | offset([-6, 6]) "$K$" size=17 anchor=center;
 ```
 
 源码是 `label=135:\H`：`label` 沿形状的边框走，圆的边框就是圆周，所以 `H` 落在圆周的
 左上方。
 
-`north_west` 指的是同一处。角上的四个方位词朝外接盒的西北角射一条线，落在边界上的地方才是
-答案；圆的边界是圆周，那个地方在 135°、离圆心 `0.7071 × r`（PGF 的圆与椭圆锚点表写的就是
-这个数，`pgfmoduleshapes.code.tex:1286`）。盒子上的 `north_west` 才是盒角。
+`anchor("H","north_west")` 取从圆心射向外接框左上角的射线与圆周的交点。它在 135° 方向，
+距圆心一个半径，向左、向上的分量各约为 `0.7071 × r`（`pgfmoduleshapes.code.tex:1274–1279`）。
+矩形的 `north_west` 落在左上角。
 
 `anchor("名字",135)` 是另一个问法：纸上的 135°。在圆上它与 `north_west` 是同一点，在压扁的椭圆上
 分开，因为「朝盒角」与「朝纸上的 135°」不是一条射线。
 
-`offset(anchor("H","north_west"),[-6,6])` 让字离开曲线：`anchor=center` 把字的中心放在坐标上，坐标在圆周上，字的半边就
-跨过那条弧。TikZ 的 `label` 默认往外让 `0.3cm`，是同一个意思。
+`| offset([-6,6])` 从这个交点向左、向上各移 6，沿半径向外移了约 8.5 像素。
+`anchor=center` 把字的中心放在平移后的点上。去掉位移，圆弧就会穿过字母。
 
 其余八个字母标的是点，没有边框：
 

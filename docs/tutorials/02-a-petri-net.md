@@ -60,8 +60,10 @@ TikZ 用 `below=of c1`、`left=of c1` 指方向，另用 `[xshift=6cm]` 和 `[xs
 ```hxs
 circle beside("w1","below",60) r=18 style=place name=c1;       // below=of w1
 rect beside("c1","left",60) size=[24, 24] style=transition name=e1;   // left=of c1
-circle offset(anchor("w1","center"),[360, 0]) r=18 style=place name=w1b;    // xshift=6cm
-circle offset(beside("c1","below",60),[330, 0]) r=18 style=red_place name=s1;   // below=of c1', xshift=-5mm
+[360, 0] as @shift;
+circle offset("w1",@shift) r=18 style=place name=w1b;    // xshift=6cm
+circle offset("c1",@shift) r=18 style=place name=c1b;
+circle beside("c1b","below",60) | offset([-30, 0]) r=18 style=red_place name=s1;   // below=of c1', xshift=-5mm
 ```
 
 图中 1cm 折 60。TikZ 源码带 `on grid`，所以 `node distance=1.3cm` 给的是 78 的中心距。
@@ -70,11 +72,11 @@ circle offset(beside("c1","below",60),[330, 0]) r=18 style=red_place name=s1;   
 方块宽 24，留出的空隙宽 60 − 12 = 48。
 
 把 `w1` 的半径改成 30，`c1` 的圆心就会再向下移 12。要让中心距保持 78，
-可以写 `beside(anchor("w1","center"),"below",78)`。图中只写死了 `w1` 的中心，移动它，两张网一起移动。
+可以写 `anchor("w1","center") | beside("below",78)`。图中只写死了 `w1` 的中心，移动它，两张网一起移动。
 
-右网向右平移 6cm，折成 360。红色库所 `s1` 再向左移 5mm，折成 30。
-因此 `offset(beside("c1","below",60),[330,0])` 先从 `c1` 下边向下量 60，再向右移 360 − 30 = 330。
-另一个库所 `s2` 向右多移 30，横向位移为 390。
+右网的库所和变迁共用位移 `@shift`，向右 6cm，折成 360。`offset("w1",@shift)` 从 `w1` 的中心量起。
+红色库所 `s1` 的位置分两步计算。`beside("c1b","below",60)` 从右网的 `c1b` 下边向下量 60，
+管道把得到的点传给 `offset([-30,0])`，再向左移 5mm。另一个库所 `s2` 用 `[30,0]`，向右移同样的距离。
 
 ## 4. 边停在边界上
 
@@ -134,13 +136,12 @@ edges "e1" style=edge { "w1" angle=45 arrow=start; }    // 从 e1 的顶边竖�
 
 ```hxs
 edges "l1" style=edge { "w1" angle=-45 arrow=end name=post1; }
-point on_path("post1",0.5) name=apex1;
-math offset("apex1",[9, 9]) "2" size=17 style=note anchor=base;
+math on_path("post1",0.5) | offset([9, 9]) "2" size=17 style=note anchor=base;
 ```
 
-`on_path("post1",0.5)` 按弧长取中点。这张图给它起名 `apex1`，再把数字 2 向右、向上各移 9。
-两步也可以合写成 `offset(on_path("post1",0.5),[9,9])`。TikZ 的 `node[swap] {2}`
-用 `auto` 和 `swap` 选择文字落在曲线的哪一侧，这里用位移指定。
+`on_path("post1",0.5)` 按弧长取中点，`| offset([9,9])` 把数字 2 的基线中点放在它右上方，
+两个方向各移 9。下方的弧用 `[9,-9]`，数字仍在弧外。TikZ 的 `node[swap] {2}`
+用 `auto` 和 `swap` 选择文字落在曲线的哪一侧。
 
 ## 6. 令牌：库所是空的，点就放得进去
 
@@ -225,11 +226,13 @@ line "r1" "r2" wave=[2.4,12] stroke=text width=1.4 arrow=end;
 TikZ 里它是 `align=center` 加 `\textcolor`；这里是一个字符串里的两种记号：
 
 ```hxs
-text [360, 272] "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
+text lerp("r1","r2",0.5) | offset([0,8])
+    "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
 ```
 
-- `\n` 断行。行距是 1.2 个字号（TeX 的 `\baselineskip`）；`anchor=south` 量的是**整块**的
-  下沿，所以这三行坐在线的上方 8 像素处，不管有几行。
+- `lerp("r1","r2",0.5)` 取两个底框中心的中点，`| offset([0,8])` 把它上移 8。
+  `anchor=south` 把整块说明的下边中点放在这里。管道和后面的文字可以分行写。
+- `\n` 在图中断行。行距是 1.2 个字号（TeX 的 `\baselineskip`）。
 - `[字]{color=墨}` 让这一段字换个颜色，`墨` 是调色板里的名字（`miss`、`accent`、`text@0.5` 都行）。
 - `\[` 是字面的方括号，`\\` 是字面的反斜杠。
 
@@ -268,22 +271,23 @@ circle beside("c1","below",60) r=18 style=place name=s;
 circle beside("s","below",60) r=18 style=place name=c2;
 circle beside("c2","below",60) r=18 style=place name=w2;
 
-circle offset(anchor("w1","center"),[360, 0]) r=18 style=place name=w1b;
-circle offset(anchor("c1","center"),[360, 0]) r=18 style=place name=c1b;
-circle offset(beside("c1","below",60),[330, 0]) r=18 style=red_place name=s1;   // 360 − 30
-circle offset(beside("c1","below",60),[390, 0]) r=18 style=red_place name=s2;   // 360 + 30
-circle offset(anchor("c2","center"),[360, 0]) r=18 style=place name=c2b;
-circle offset(anchor("w2","center"),[360, 0]) r=18 style=place name=w2b;
+[360, 0] as @shift;
+circle offset("w1",@shift) r=18 style=place name=w1b;
+circle offset("c1",@shift) r=18 style=place name=c1b;
+circle beside("c1b","below",60) | offset([-30, 0]) r=18 style=red_place name=s1;
+circle beside("c1b","below",60) | offset([30, 0]) r=18 style=red_place name=s2;
+circle offset("c2",@shift) r=18 style=place name=c2b;
+circle offset("w2",@shift) r=18 style=place name=w2b;
 
 rect beside("c1","left",60) size=[24, 24] style=transition name=e1;
 rect beside("c2","left",60) size=[24, 24] style=transition name=e2;
 rect beside("c1","right",60) size=[24, 24] style=transition name=l1;
 rect beside("c2","right",60) size=[24, 24] style=transition name=l2;
 
-rect offset(anchor("e1","center"),[360, 0]) size=[24, 24] style=transition name=e1b;
-rect offset(anchor("e2","center"),[360, 0]) size=[24, 24] style=transition name=e2b;
-rect offset(anchor("l1","center"),[360, 0]) size=[24, 24] style=transition name=l1b;
-rect offset(anchor("l2","center"),[360, 0]) size=[24, 24] style=transition name=l2b;
+rect offset("e1",@shift) size=[24, 24] style=transition name=e1b;
+rect offset("e2",@shift) size=[24, 24] style=transition name=e2b;
+rect offset("l1",@shift) size=[24, 24] style=transition name=l1b;
+rect offset("l2",@shift) size=[24, 24] style=transition name=l2b;
 
 layer 3;
 edges "e1" style=edge { "c1" arrow=end; "w1" angle=45 arrow=start; "s" angle=-45 arrow=end; }
@@ -294,7 +298,8 @@ math offset("s",[0, 24]) "$s \le 3$" size=17 style=note anchor=base;
 
 layer 4;
 line "r1" "r2" wave=[2.4,12] stroke=text width=1.4 arrow=end;
-text [360, 272] "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
+text lerp("r1","r2",0.5) | offset([0,8])
+    "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
 ```
 
 ## 11. 跑起来、改它
@@ -302,6 +307,9 @@ text [360, 272] "replacement of\nthe [capacity]{color=miss}\nby [two places]{col
 ```console
 $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 ```
+
+把 `[360, 0] as @shift;` 改成 `[400, 0] as @shift;`。右网向右移 40，两个红色库所仍相距 60，
+中间的三行说明向右移 20。
 
 **把 `s̄` 上的三颗令牌改成一颗。** 将写着 `offset("s2",…)` 的三条 `circle` 换成
 `circle "s2" r=5.6 style=token;`。单颗令牌落在中心，和 `w1` 上的一颗相同。

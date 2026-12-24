@@ -127,16 +127,13 @@ line "A" "C" "B" style=output;
 ## 6. 五个字母：`anchor("D","west")` 是圆的边缘
 
 ```hxs
-math offset(anchor("D","west"),[-8, -5]) "$D$" size=17 style=plain_word anchor=base_east;
-math offset(anchor("E","east"),[8, -5])  "$E$" size=17 style=plain_word anchor=base_west;
+math anchor("D","west") | offset([-8, -5]) "$D$" size=17 style=plain_word anchor=base_east;
+math anchor("E","east") | offset([8, -5])  "$E$" size=17 style=plain_word anchor=base_west;
 ```
 
-源码是 `label=left:$D$`。`label` 在 TikZ 里是"挂在节点框外面"的意思：节点是那个圆，所以 D 落在
-圆的左边缘外面一点。`anchor("D","west")` 给出左边缘上的点，
-`offset(anchor("D","west"),[-8,-5])` 从这里向左移 8，再向下移 5，让字的中心对着边缘。
-
-`-5` 那一下是因为 `math` 的锚点是**基线**，不是字心：一个 17 号的字母，字心在基线上方大约五个。
-`anchor=base_east` 说的是横向——这一句的右边落在这一点上。
+TikZ 的 `label=left:$D$` 把 D 放在圆的左侧。`anchor("D","west")` 取圆周最左边的点，
+`| offset([-8,-5])` 从这里向左移 8、向下移 5。`anchor=base_east` 把字母基线的右端放在所得的位置。
+字号为 17 时，字母中心约在基线上方 5 像素，向下移 5 就对准了圆心的高度。
 
 A、B、C 三个字母用同样的办法贴在各自的点旁边，只是没有"边缘"可言（它们是点，不是形状），
 所以偏移量直接写：

@@ -55,13 +55,14 @@ circle beside("s","below",60) r=18 style=place name=c2;
 circle beside("c2","below",60) r=18 style=place name=w2;
 
 // Shift the second net to the right by 6 cm (360 px).
-// Split the middle row at horizontal offsets 360 − 30 and 360 + 30 from c1.
-circle offset(anchor("w1","center"),[360, 0]) r=18 style=place name=w1b;
-circle offset(anchor("c1","center"),[360, 0]) r=18 style=place name=c1b;
-circle offset(beside("c1","below",60),[330, 0]) r=18 style=red_place name=s1;   // 360 − 30
-circle offset(beside("c1","below",60),[390, 0]) r=18 style=red_place name=s2;   // 360 + 30
-circle offset(anchor("c2","center"),[360, 0]) r=18 style=place name=c2b;
-circle offset(anchor("w2","center"),[360, 0]) r=18 style=place name=w2b;
+// Place the two red circles 30 px either side of the new axis.
+[360, 0] as @shift;
+circle offset("w1",@shift) r=18 style=place name=w1b;
+circle offset("c1",@shift) r=18 style=place name=c1b;
+circle beside("c1b","below",60) | offset([-30, 0]) r=18 style=red_place name=s1;
+circle beside("c1b","below",60) | offset([30, 0]) r=18 style=red_place name=s2;
+circle offset("c2",@shift) r=18 style=place name=c2b;
+circle offset("w2",@shift) r=18 style=place name=w2b;
 
 // The center of each transition is 60 px from the side of its place.
 // A 24 px square leaves a 48 px gap.
@@ -70,10 +71,10 @@ rect beside("c2","left",60) size=[24, 24] style=transition name=e2;
 rect beside("c1","right",60) size=[24, 24] style=transition name=l1;
 rect beside("c2","right",60) size=[24, 24] style=transition name=l2;
 
-rect offset(anchor("e1","center"),[360, 0]) size=[24, 24] style=transition name=e1b;
-rect offset(anchor("e2","center"),[360, 0]) size=[24, 24] style=transition name=e2b;
-rect offset(anchor("l1","center"),[360, 0]) size=[24, 24] style=transition name=l1b;
-rect offset(anchor("l2","center"),[360, 0]) size=[24, 24] style=transition name=l2b;
+rect offset("e1",@shift) size=[24, 24] style=transition name=e1b;
+rect offset("e2",@shift) size=[24, 24] style=transition name=e2b;
+rect offset("l1",@shift) size=[24, 24] style=transition name=l1b;
+rect offset("l2",@shift) size=[24, 24] style=transition name=l2b;
 
 layer 3;
 // Each `edges "e1" { … }` block corresponds to one TikZ node and its edges.
@@ -86,24 +87,20 @@ edges "e1" style=edge { "c1" arrow=end; "w1" angle=45 arrow=start; "s" angle=-45
 edges "e2" style=edge { "c2" arrow=end; "w2" angle=-45 arrow=start; "s" angle=45 arrow=end; }
 
 edges "l1" style=edge { "c1" arrow=start; "s" angle=45 arrow=start; "w1" angle=-45 arrow=end name=post1; }
-point on_path("post1",0.5) name=apex1;
-math offset("apex1",[9, 9]) "2" size=17 style=note anchor=base;
+math on_path("post1",0.5) | offset([9, 9]) "2" size=17 style=note anchor=base;
 
 edges "l2" style=edge { "c2" arrow=start; "s" angle=-45 arrow=start; "w2" angle=45 arrow=end name=post2; }
-point on_path("post2",0.5) name=apex2;
-math offset("apex2",[9, -9]) "2" size=17 style=note anchor=base;
+math on_path("post2",0.5) | offset([9, -9]) "2" size=17 style=note anchor=base;
 
 // 右网十六条边。`s` 拆成 `s` 与 `s̄` 之后，去往它们的边都是直的，在中间交叉成 X。
 edges "e1b" style=edge { "c1b" arrow=end; "w1b" angle=45 arrow=start; "s1" arrow=end; "s2" arrow=start; }
 edges "e2b" style=edge { "c2b" arrow=end; "w2b" angle=-45 arrow=start; "s1" arrow=end; "s2" arrow=start; }
 
 edges "l1b" style=edge { "c1b" arrow=start; "s1" arrow=start; "s2" arrow=end; "w1b" angle=-45 arrow=end name=post3; }
-point on_path("post3",0.5) name=apex3;
-math offset("apex3",[9, 9]) "2" size=17 style=note anchor=base;
+math on_path("post3",0.5) | offset([9, 9]) "2" size=17 style=note anchor=base;
 
 edges "l2b" style=edge { "c2b" arrow=start; "s1" arrow=start; "s2" arrow=end; "w2b" angle=45 arrow=end name=post4; }
-point on_path("post4",0.5) name=apex4;
-math offset("apex4",[9, -9]) "2" size=17 style=note anchor=base;
+math on_path("post4",0.5) | offset([9, -9]) "2" size=17 style=note anchor=base;
 
 // 令牌。`tokens=1` 是一颗落在中心；`tokens=3` 是三颗摆成边长一个 `token distance`
 // 的三角形 —— petri 库的三号摆法：第一颗在 (0, 0.57)，另两颗在 (±0.5, −0.306)，
@@ -126,4 +123,5 @@ math offset("s2",[24, -5]) "$\bar s$" size=17 style=note anchor=base_west;
 // 中间的蛇形箭头：两端写在两块底上，裁到边界。
 layer 4;
 line "r1" "r2" wave=[2.4,12] stroke=text width=1.4 arrow=end;
-text [360, 272] "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;
+text lerp("r1","r2",0.5) | offset([0,8])
+    "replacement of\nthe [capacity]{color=miss}\nby [two places]{color=miss}" size=18 anchor=south;

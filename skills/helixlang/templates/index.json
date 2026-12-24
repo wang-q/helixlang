@@ -445,8 +445,8 @@
     "rect",
     "style",
     "circle",
+    "as",
     "edges",
-    "point",
     "math",
     "line",
     "text"

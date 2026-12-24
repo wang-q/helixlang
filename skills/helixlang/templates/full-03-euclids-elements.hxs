@@ -69,8 +69,8 @@ circle "C" r=4.2 style=dot;
 math offset("A",[-9, -5]) "$A$" size=17 style=in_word anchor=base_east;
 math offset("B",[9, -5]) "$B$" size=17 style=in_word anchor=base_west;
 math offset("C",[0, 10]) "$C$" size=17 style=out_word anchor=base;
-math offset(anchor("D","west"),[-8, -5]) "$D$" size=17 style=plain_word anchor=base_east;
-math offset(anchor("E","east"),[8, -5]) "$E$" size=17 style=plain_word anchor=base_west;
+math anchor("D","west") | offset([-8, -5]) "$D$" size=17 style=plain_word anchor=base_east;
+math anchor("E","east") | offset([8, -5]) "$E$" size=17 style=plain_word anchor=base_west;
 
 // 右边那段话。源码是一整块 `align=justify` 的 node，这里是三行 —— 行距、段距
 // 都写出来，因为它们不是同一个行距：段与段之间空 `\vskip1em`。

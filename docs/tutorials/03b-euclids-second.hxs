@@ -15,7 +15,7 @@
 //   The same construction on DB gives F.
 //   `meet "H" "ray_b"` intersects a circle with a finite segment.
 //   This leaves a single point, so no selector is needed.
-//   `offset(anchor("H","north_west"),[-6,6])` moves the label outward
+//   `anchor("H","north_west") | offset([-6,6])` moves the label outward
 //   from the north-west point on the circle.
 //   十五行 `text`              那个 `text width=9cm,align=justify` 的 node
 //
@@ -82,8 +82,8 @@ math offset("B",[11, 0]) "$B$" size=17 style=in_word anchor=west;
 math offset("C",[0, 12]) "$C$" size=17 style=in_word anchor=center;
 math offset("D",[-10, 10]) "$D$" size=17 anchor=center;
 math offset("G",[11, 0]) "$G$" size=17 anchor=west;
-math offset(anchor("H","north_west"),[-6, 6]) "$H$" size=17 anchor=center;
-math offset(anchor("K","north_west"),[-6, 6]) "$K$" size=17 anchor=center;
+math anchor("H","north_west") | offset([-6, 6]) "$H$" size=17 anchor=center;
+math anchor("K","north_west") | offset([-6, 6]) "$K$" size=17 anchor=center;
 math on_path("ray_a",1) "$E$" size=17 anchor=east;
 math on_path("ray_b",1) "$F$" size=17 anchor=west;
 math offset("L",[-13, -5]) "$L$" size=17 style=out_word anchor=east;
