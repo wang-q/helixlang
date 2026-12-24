@@ -40,7 +40,7 @@ HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐�
   </tr>
   <tr>
     <td><b>单位圆</b> · <code>as</code>、网格、扇形、公式</td>
-    <td><b>Petri 网</b> · 节点、弯边、令牌、<code>wave=</code></td>
+    <td><b>Petri 网</b> · 节点、弯边、令牌、<code>wave([2.4,12])</code></td>
   </tr>
   <tr>
     <td><a href="docs/tutorials/03-euclids-elements.md"><img src="docs/tutorials/03-euclids-elements.png" alt="欧几里得命题 I：两个相交的圆上作等边三角形，旁边是命题原文"></a></td>

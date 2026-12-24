@@ -193,6 +193,29 @@ fn both_readmes_have_standalone_drawings() {
 }
 
 #[test]
+fn both_readme_banners_show_an_executable_unit_circle() {
+    for banner in [
+        include_str!("../assets/readme/hero.svg"),
+        include_str!("../assets/readme/hero.zh-CN.svg"),
+    ] {
+        let (_, group) = banner.split_once(r#"<g id="source""#).unwrap();
+        let (group, _) = group.split_once("</g>").unwrap();
+        // Each code line is a text element with highlighted spans, after a caption.
+        let lines: Vec<String> = group
+            .lines()
+            .filter(|line| line.trim_start().starts_with("<text "))
+            .skip(1)
+            .map(|line| line.trim().split(['<', '>']).step_by(2).collect())
+            .collect();
+        assert_eq!(lines.len(), 5);
+        let source = lines.join("\n");
+        let figure =
+            compile(&source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
+        assert_eq!(figure.items.len(), 4, "{source}");
+    }
+}
+
+#[test]
 fn current_release_examples_compile() {
     let changes = include_str!("../CHANGELOG.md");
     let unreleased = changes.split("\n## ").nth(1).unwrap();

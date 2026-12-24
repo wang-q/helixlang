@@ -17,11 +17,11 @@
   <g id="source" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
     <rect x="64" y="290" width="548" height="184" rx="14" fill="#0A1019" stroke="#B3D9FF" stroke-opacity="0.18"/>
     <text xml:space="preserve" x="88" y="320" font-size="16" fill="#808CA6">Unit circle · 01-a-unit-circle.hxs, simplified</text>
-    <text xml:space="preserve" x="88" y="354" font-size="18" fill="#B8C4DB">130 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @r; 30 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @a; @r*cos_deg(@a) <tspan fill="#F2F7FF" font-weight="700">as</tspan> @x;</text>
-    <text xml:space="preserve" x="88" y="380" font-size="18" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">circle</tspan> (0,0) r=@r; @r*tan_deg(@a) <tspan fill="#F2F7FF" font-weight="700">as</tspan> @y;</text>
-    <text xml:space="preserve" x="88" y="406" font-size="18" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">line</tspan> (0,0) (@x,0) stroke=<tspan fill="#73D9FF">accent</tspan>; <tspan fill="#808CA6">// cos</tspan></text>
-    <text xml:space="preserve" x="88" y="432" font-size="18" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">line</tspan> (@x,0) (@a:@r) stroke=<tspan fill="#FF8C73">miss</tspan>; <tspan fill="#808CA6">// sin</tspan></text>
-    <text xml:space="preserve" x="88" y="458" font-size="18" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">line</tspan> (@r,0) (@r,@y) stroke=<tspan fill="#FFB861">warm</tspan>; <tspan fill="#808CA6">// tan</tspan></text>
+    <text xml:space="preserve" x="88" y="354" font-size="17" fill="#B8C4DB">130 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @r; 30 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @a; @r*cos_deg(@a) <tspan fill="#F2F7FF" font-weight="700">as</tspan> @x;</text>
+    <text xml:space="preserve" x="88" y="380" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> circle([0,0],@r); @r*tan_deg(@a) <tspan fill="#F2F7FF" font-weight="700">as</tspan> @y;</text>
+    <text xml:space="preserve" x="88" y="406" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> line([0,0],[@x,0]) | stroke(<tspan fill="#73D9FF">"accent"</tspan>);</text>
+    <text xml:space="preserve" x="88" y="432" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> line([@x,0],polar(@a,@r)) | stroke(<tspan fill="#FF8C73">"miss"</tspan>);</text>
+    <text xml:space="preserve" x="88" y="458" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> line([@r,0],[@r,@y]) | stroke(<tspan fill="#FFB861">"warm"</tspan>);</text>
   </g>
 
   <!-- ============ Figure: centre (890, 255), r = 130, grid step r/2 = 65, angle 30° ============ -->
@@ -47,7 +47,7 @@
     <!-- ticks -->
     <path d="M760 249V261M825 249V261M1020 249V261M884 125H896M884 190H896M884 320H896M884 385H896" stroke="#B8C4DB" stroke-width="1.2"/>
 
-    <!-- tick labels wear the ground colour (bg=bg), so grid and circle stop at the text -->
+    <!-- The bg() modifier masks the grid and circle behind each tick label. -->
     <g fill="#04060A">
       <rect x="742" y="266" width="32" height="22"/>
       <rect x="808" y="266" width="34" height="22"/>

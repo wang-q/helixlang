@@ -55,7 +55,7 @@ by `tools/svg2png.py`; `tests/tutorials.rs` keeps every one of them compiling.
   </tr>
   <tr>
     <td><b>Unit circle</b> · <code>as</code>, grid, wedge, formulas</td>
-    <td><b>Petri net</b> · nodes, bent edges, tokens, <code>wave=</code></td>
+    <td><b>Petri net</b> · nodes, bent edges, tokens, <code>wave([2.4,12])</code></td>
   </tr>
   <tr>
     <td><a href="docs/tutorials/03-euclids-elements.md"><img src="docs/tutorials/03-euclids-elements.png" alt="Euclid's Proposition I: an equilateral triangle built on two intersecting circles, beside the proposition text"></a></td>
