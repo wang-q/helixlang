@@ -683,6 +683,42 @@ kbd {
 
 .fig-box.stale { opacity: 0.35; }
 
+.wb-bar .btn:disabled { opacity: 0.45; cursor: default; }
+
+.program-output {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 38%;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fig-box[hidden] + .program-output {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  margin-top: 0;
+  padding-top: 0;
+  border: 0;
+}
+
+.program-output code { margin-left: 6px; color: var(--accent); font: 12px var(--mono); }
+
+.program-output pre {
+  margin: 8px 0 0;
+  font: 14px/1.55 var(--mono);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+}
+
+.program-output pre:empty::before { content: "空文本"; color: var(--muted); }
+
 .fig-box svg { display: block; width: 100%; height: 100%; max-width: 100%; }
 
 .fig-box.source-linked [data-hxs-line] {

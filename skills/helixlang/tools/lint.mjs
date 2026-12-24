@@ -21,6 +21,10 @@ const TIKZ =
   /\\(?:draw|node|foreach|begin\s*\{tikzpicture\}|end\s*\{tikzpicture\}|path|fill|clip|coordinate|usetikzlibrary)\b/g;
 // Statements whose ink is a line of type, not a path: no pen, no face.
 const TEXTY = new Set(['text', 'math', 'row']);
+const DRAWING = new Set((
+  'line curve spline bend parabola brace arc wedge rect circle ellipse chart grid ' +
+  'text math point meet tree style layer spacing bbox trim clip svg usepic project boolean'
+).split(' '));
 const NO_INK =
   /\b(?:stroke|fill|width|dash|dashphase|dashexpand|pattern|patterncolor|cap|join|miterlimit|tips|shading|shadeangle|shadow|shadowscale|fading|fadingangle|double|core|centers)\s*=(?![=>])|\barrow\s*=(?![=>]|\s*none\b)/g;
 const MATH_NOT_ALLOWED = /\\(text|textbf|color|huge|Huge|LARGE|Large|large|small|footnotesize|scriptsize|tiny)(?!\p{L})/u;
@@ -73,7 +77,15 @@ export function lintText(text) {
   const last = scanned.findLastIndex(({ code }) => code.trim());
   if (quoted) add(lines.length - 1, lines.at(-1).length, 'Unclosed string');
   else if (last >= 0 && !/[;{}]$/.test(scanned[last].code.trim())) {
-    add(last, scanned[last].code.trimEnd().length, 'Expected `;` at the end of the statement');
+    // A final expression returns a value. Only flag clear drawing statements.
+    const tail = scanned.map(({ code }) => code).join('\n').split(/[;}]/).at(-1).trimStart();
+    const head = tail.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*/u);
+    if (head && DRAWING.has(head[1])) {
+      const rest = tail.slice(head[0].length);
+      if (!rest.startsWith('=>') && !(head[1] === 'trim' && rest.startsWith('('))) {
+        add(last, scanned[last].code.trimEnd().length, 'Expected `;` at the end of the statement');
+      }
+    }
   }
 
   let previous = ';';
@@ -189,6 +201,13 @@ const CASES = [
   ['raw text', 'text (0,0) q([foo]);', 'E'],
   ['single quotes', String.raw`math (0,0) '\text{hi}';`, null],
   ['缺分号', 'circle (0,0) r=10\n', 'E'],
+  ['missing terminator after a block', 'group {} line (0,0) (1,1)', 'E'],
+  ['result', '10 as @x; @x + 2 // ;', null],
+  ['multi-line result', 'circle (0,0) r=3;\nrange(3)\n| map(x => @x*2)', null],
+  ['binding as result', '1 as @x', null],
+  ['keyword lambda', 'circle\n=> @circle', null],
+  ['trim call', 'trim (" x ")', null],
+  ['block before result', 'each [] as @i {} [1,2]', null],
   ['方括号未转义', 'text (0,0) "区间 [0, 1] 没转义";\n', 'E'],
   ['方括号已转义', 'text (0,0) "区间 \\[0, 1] 合法";\n', null],
   ['行内样式', 'text (0,0) "前 [关键]{color=warm} 后";\n', null],

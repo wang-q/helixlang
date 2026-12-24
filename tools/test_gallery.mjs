@@ -41,8 +41,56 @@ function draw(text, data, traced = false) {
   assert.ok(result.ok, JSON.stringify(result.diagnostics) + '\n' + text.slice(0, 280));
   return result;
 }
+// Use the same verbatim programs as the Rust tests. Neither the linter nor
+// the worker may require a semicolon or a drawing around a returned value.
+const corpus = readFileSync(new URL('../tests/expr_host/cases.tsv', import.meta.url), 'utf8');
+const cases = corpus.trimEnd().split(/\r?\n/);
+assert.equal(cases.length, 386);
+for (const row of cases) {
+  const [src, stage] = row.split('\t');
+  const plain = compile(src);
+  const traced = compile(src, undefined, true);
+  assert.equal(plain.ok, stage === '结果', src);
+  assert.equal(traced.ok, plain.ok, src);
+  assert.deepEqual(traced.diagnostics, plain.diagnostics, src);
+  if (plain.ok) {
+    assert.deepEqual(lintText(src), [], src);
+    assert.equal(plain.has_drawing, false, src);
+    assert.deepEqual(traced.result, plain.result, src);
+  }
+}
 const initial = elements.src.value;
 const first = draw(initial, undefined, true);
+assert.equal(first.result, null);
+assert.equal(first.has_drawing, true);
+for (const traced of [false, true]) {
+  for (const [src, type, text] of [
+    ['10 as @x; @x + 1', 'int', '11'],
+    ['null', 'null', 'null'],
+    ['""', 'string', ''],
+    ["'<> & 茶'", 'string', '<> & 茶'],
+    ['[null,9007199254740993]', 'list', '[null,9007199254740993]'],
+    ['x => @x + 1', 'lambda', '<lambda>'],
+    ['1 / 0', 'float', 'Inf'],
+    ['trim(" a ")', 'string', 'a'],
+  ]) {
+    assert.deepEqual(lintText(src), [], src);
+    const pure = draw(src, undefined, traced);
+    assert.equal(pure.has_drawing, false, src);
+    assert.equal(pure.result.type, type, src);
+    assert.equal(pure.result.text, text, src);
+    assert.equal(draw(src + ';', undefined, traced).result, null, src);
+  }
+  const mixed = 'circle (@n,0) r=3; @n*2';
+  const data = {vars: {n: 4}};
+  const out = draw(mixed, data, traced);
+  assert.equal(out.has_drawing, true);
+  assert.equal(out.result.type, 'int');
+  assert.equal(out.result.text, '8');
+  assert.equal(out.svg, draw(mixed + ';', data, traced).svg);
+  assert.match(compile('item([],0); @missing', undefined, traced).diagnostics[0].msg, /UnknownName/);
+  assert.match(compile('range(200000)', undefined, traced).diagnostics[0].msg, /Limit/);
+}
 assert.match(first.svg, /data-hxs-line="14"/);
 assert.notEqual(first.plain_svg, draw(initial.replace('84 as @r', '60 as @r')).svg);
 const pic = draw('pic dot {\n  circle (0,0) r=3;\n}\neach [5,20] as @x {\n  usepic dot at=(@x,0);\n}', undefined, true);

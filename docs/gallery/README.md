@@ -48,8 +48,9 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 
 站点地址：`https://<owner>.github.io/helixlang/gallery/`。
 
-打包时 `tools/test_gallery.mjs` 加载实际的编辑器脚本和 Web Worker，核对默认图稿、变量着色、
-错误位置以及每张卡片追踪来源前后的 SVG。横评与代码量视图的九份 HXS 也由同一工作线程重画，
+打包时 `tools/test_gallery.mjs` 加载实际的编辑器脚本和 Web Worker，原样运行 386 条公共规范用例，
+比较追踪来源前后的结果和诊断。另核对默认图稿、变量着色、错误位置以及每张卡片的 SVG。
+横评与代码量视图的九份 HXS 也由同一工作线程重画，
 逐字节比对页面上的 SVG。函数图的四条曲线各取 181 个点。双螺旋的四条曲线各取 97 个点，
 横档端点直接取链上的第 5、13、21 个点，之后每隔 8 个点取一次。
 这两份图稿用 `map` 生成点数组，把坐标舍入到小数点后两位，再交给 `spline`。
@@ -140,12 +141,20 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 
 ## 在线编译
 
-编辑器把 `.hxs` 编成 SVG：`play.js` 异步编译 wasm 模块，再把它交给 `play-worker.js` 实例化和运行。
+在编辑器输入 `10 as @x; @x + 1`，右边显示返回值 `11` 和类型 `int`。把末尾改成 `@x + 1;`，
+右边显示「无返回值」。含绘图语句的程序可在预览下方显示返回值。复制和下载只取图形。
+
+`play.js` 异步编译 wasm 模块，再把它交给 `play-worker.js` 实例化和运行。
 wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；发起新编译时会终止尚未完成的旧任务，
 用同一份已编译 wasm 模块启动新 worker。返回后的 SVG 仍在页面线程处理和显示。没有后端，代码不出本机。ABI 提供
 `hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_compile_with_data` /
 `hxs_compile_traced_with_data` / `hxs_free`，返回值是 `[u32 长度][UTF-8 JSON]`，
 约定写在 `skills/helixlang/maintain/wasm/src/lib.rs` 里。
+
+编译成功时 `has_drawing` 表明源码是否使用了绘图语法。`result` 是带类型和显示文本的对象，
+如 `{"type":"int","text":"9007199254740993"}`，大整数无需转成 JavaScript 浮点数。
+`null` 的对象为 `{"type":"null","text":"null"}`，空文本为 `{"type":"string","text":""}`，
+没有返回值时 `result` 才是 JSON 的 `null`。源码追踪开关不影响计算结果。
 
 - wasm 文件只取一次，后续编译都在本地运行。同步编译调用不占页面线程；若输入变化后旧编译仍在运行，
   下一个编译请求会终止旧 worker，避免排队处理过期源码。

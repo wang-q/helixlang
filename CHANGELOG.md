@@ -71,6 +71,9 @@ each @xs as @x {
 - `hxs` prints return values and skips implicit SVG files for calculations.
   Figure summaries move to stderr in batches with values. `--stdout` and
   `--terminal` keep stdout dedicated to the drawing.
+- The web editor shows the return type and text separately from the preview.
+  WASM responses include `result` and `has_drawing`. The bundled renderer and
+  linter accept standalone programs.
 
 ## 0.3.2 - 2026-12-17
 

@@ -11,6 +11,9 @@
   var gutterEl = $("gutter");
   var hlEl = $("hl");
   var figEl = $("fig");
+  var outputEl = $("program-output");
+  var typeEl = $("result-type");
+  var valueEl = $("result-text");
   var statusEl = $("status");
   var diagsEl = $("diags");
   var fromEl = $("from");
@@ -139,6 +142,7 @@
     workerReady = false;
     workerBusy = false;
     pendingJob = null;
+    outputEl.hidden = true;
     setStatus("编译器不可用", "warn");
     fatalEl.hidden = false;
     fatalEl.innerHTML = text;
@@ -347,19 +351,26 @@
 
   function showResult(out, ms) {
     renderDiags(out);
+    outputEl.hidden = !out.ok || (out.has_drawing && !out.result);
+    typeEl.textContent = out.result ? out.result.type : "";
+    valueEl.textContent = out.result ? out.result.text : (outputEl.hidden ? "" : "无返回值");
 
     if (out.ok) {
-      lastGood = out.plain_svg || out.svg;
-      figEl.innerHTML = prepare(out.svg, "p" + ++seq);
+      lastGood = out.has_drawing ? (out.plain_svg || out.svg) : "";
+      figEl.hidden = !out.has_drawing;
+      figEl.innerHTML = out.has_drawing ? prepare(out.svg, "p" + ++seq) : "";
+      $("copy").disabled = $("download").disabled = !lastGood;
       updateTraceHighlight();
       figEl.classList.remove("stale");
       setStatus("就绪", "ok");
-      metricsEl.textContent =
-        out.w + " × " + out.h + " px · " + size(out.svg.length) + " SVG · " + ms.toFixed(1) + " ms";
+      var geometry = out.has_drawing
+        ? out.w + " × " + out.h + " px · " + size(out.svg.length) + " SVG · "
+        : "";
+      metricsEl.textContent = geometry + ms.toFixed(1) + " ms";
     } else {
       figEl.classList.toggle("stale", !!lastGood);
       setStatus(out.diagnostics.length + " 处问题", "warn");
-      metricsEl.textContent = lastGood ? "这一版没通过，图停在上一版" : "还没编译成功过";
+      metricsEl.textContent = lastGood ? "这一版没通过，图停在上一版" : "请查看下方的错误位置";
     }
   }
 

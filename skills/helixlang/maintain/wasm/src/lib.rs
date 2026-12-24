@@ -23,8 +23,8 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use helixlang::{
-    compile_with_font, compile_with_source_map, expr::Value, svg, Font, Record, Var,
-    Vars,
+    compile_with_source_map, execute_with_font, expr::Value, svg, Execution, Font,
+    Record, SourceOrigin, Var, Vars,
 };
 
 const HEADER: usize = 4;
@@ -65,8 +65,9 @@ pub extern "C" fn hxs_free(ptr: *mut u8, len: usize) {
 
 /// Compiles one source. Returns `[len][json]`, or null if allocation failed.
 ///
-/// JSON is `{"ok":true,"w":…,"h":…,"svg":"…","diagnostics":[]}` or
-/// `{"ok":false,"diagnostics":[{"line":…,"col":…,"msg":"…"}]}`.
+/// Success includes `svg`, `w`, `h`, `has_drawing` and `result`. A result is
+/// `{"type":"int","text":"42"}` or JSON null for no return value.
+/// Failure gives `{"ok":false,"diagnostics":[{"line":…,"col":…,"msg":"…"}]}`.
 #[no_mangle]
 pub extern "C" fn hxs_compile(ptr: *const u8, len: usize) -> *mut u8 {
     compile_data_entry(ptr, len, std::ptr::null(), 0, false)
@@ -139,32 +140,47 @@ fn compile_data_entry(
 fn finish(src: &str, vars: &Vars, traced: bool) -> String {
     if traced {
         match compile_with_source_map(src, vars, Font::builtin()) {
-            Ok(mapped) => {
-                let fig = mapped.figure();
-                let (w, h) = fig.size();
-                let svg = svg::to_svg_with_source_map(fig, mapped.origins())
-                    .expect("compiler source map matches figure items");
-                let plain_svg = svg::to_svg(fig);
-                format!(
-                    "{{\"ok\":true,\"w\":{w:.2},\"h\":{h:.2},\"svg\":\"{}\",\"plain_svg\":\"{}\",\"diagnostics\":[]}}",
-                    esc(&svg),
-                    esc(&plain_svg)
-                )
-            }
+            Ok(mapped) => success_json(mapped.execution(), Some(mapped.origins())),
             Err(diags) => diagnostics_json(&diags),
         }
     } else {
-        match compile_with_font(src, vars, Font::builtin()) {
-            Ok(fig) => {
-                let (w, h) = fig.size();
-                format!(
-                    "{{\"ok\":true,\"w\":{w:.2},\"h\":{h:.2},\"svg\":\"{}\",\"diagnostics\":[]}}",
-                    esc(&svg::to_svg(&fig))
-                )
-            }
+        match execute_with_font(src, vars, Font::builtin()) {
+            Ok(run) => success_json(&run, None),
             Err(diags) => diagnostics_json(&diags),
         }
     }
+}
+
+fn success_json(run: &Execution, origins: Option<&[SourceOrigin]>) -> String {
+    let result = match run.result_text() {
+        Ok(Some(text)) => {
+            let value = run.result.as_ref().expect("a formatted value has a result");
+            format!(
+                r#"{{"type":"{}","text":"{}"}}"#,
+                value.type_name(),
+                esc(&text)
+            )
+        }
+        Ok(None) => "null".to_owned(),
+        Err(kind) => {
+            return error_json(&format!("Cannot display program result ({kind:?})"))
+        }
+    };
+    let fig = &run.figure;
+    let (w, h) = fig.size();
+    let mut json = format!(
+        r#"{{"ok":true,"w":{w:.2},"h":{h:.2},"has_drawing":{},"result":{result},"diagnostics":[],"#,
+        run.has_drawing()
+    );
+    if let Some(origins) = origins {
+        let traced = svg::to_svg_with_source_map(fig, origins)
+            .expect("compiler source map matches figure items");
+        json.push_str(&format!(r#""svg":"{}","plain_svg":"#, esc(&traced)));
+    } else {
+        json.push_str(r#""svg":"#);
+    }
+    json.push_str(&format!(r#""{}"}}"#, esc(&svg::to_svg(fig))));
+    json
 }
 
 fn diagnostics_json(diags: &[helixlang::Diag]) -> String {

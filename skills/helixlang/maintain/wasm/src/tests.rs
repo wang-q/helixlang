@@ -2,6 +2,34 @@ use super::vars_from_json;
 use helixlang::{compile_with, expr::Value, Item, Var};
 
 #[test]
+fn results_and_drawing_presence_are_independent() {
+    for traced in [false, true] {
+        let run = |src| super::finish(src, &Default::default(), traced);
+        for (source, result) in [
+            ("null;", "null"),
+            ("null", r#"{"type":"null","text":"null"}"#),
+            ("1 + 1", r#"{"type":"int","text":"2"}"#),
+            ("'a\\nb'", r#"{"type":"string","text":"a\nb"}"#),
+            (
+                "[9007199254740993]",
+                r#"{"type":"list","text":"[9007199254740993]"}"#,
+            ),
+        ] {
+            let json = run(source);
+            assert!(json.contains(&format!("\"result\":{result}")), "{json}");
+            assert!(json.contains("\"has_drawing\":false"), "{json}");
+        }
+        let mixed = run("circle (0,0) r=3; 5");
+        assert!(mixed.contains("\"has_drawing\":true"), "{mixed}");
+        assert!(
+            mixed.contains(r#""result":{"type":"int","text":"5"}"#),
+            "{mixed}"
+        );
+        assert!(run("item([],0)").contains("Bounds"));
+    }
+}
+
+#[test]
 fn expressions_receive_exact_numbers_nulls_and_nested_values() {
     let vars = vars_from_json(
         r#"{"vars":{

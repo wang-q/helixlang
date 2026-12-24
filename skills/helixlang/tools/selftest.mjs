@@ -59,6 +59,11 @@ try {
 }
 
 const guide = readFileSync(join(SKILL, 'references/syntax.md'), 'utf8');
+const pure = compiler.compile('10 as @x; @x + 1');
+const mixed = compiler.compile('circle (0,0) r=2; null');
+say(pure.ok && !pure.has_drawing && pure.result?.type === 'int' && pure.result.text === '11'
+  && mixed.ok && mixed.has_drawing && mixed.result?.type === 'null' && mixed.svg.includes('<circle')
+  && compiler.compile('null;').result === null, 'Program results and drawings');
 for (const [, source] of guide.matchAll(/^```hxs\n([\s\S]*?)^```/gm)) {
   const res = compiler.compile(source);
   say(res.ok && !lintText(source).length, 'Compile the drawing in references/syntax.md');

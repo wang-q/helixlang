@@ -41,6 +41,7 @@ SPEC_REDIRECTS = {
     "topics/data.md": "../syntax.md#6-表达式与数组",
     "topics/tree.md": "../syntax.md#6-表达式与数组",
     "design/24-hxs-migration.md": "../syntax.md#6-表达式与数组",
+    "design/25-programs.md": "../syntax.md#6-表达式与数组",
     "design/16-png.md": "https://github.com/wang-q/helixlang/blob/main/docs/design/16-png.md",
     "design/21-terminal.md": "https://github.com/wang-q/helixlang/blob/main/docs/design/21-terminal.md",
     "tutorials/01-a-unit-circle.md": "../syntax.md",

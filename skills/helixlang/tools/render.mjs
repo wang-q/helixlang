@@ -2,16 +2,16 @@
 /**
  * Compile `.hxs` sources with the wasm build of HelixLang that ships in this
  * skill (`bin/hxswasm.wasm`). Prints diagnostics in the compiler's own
- * `file:line:col  message` shape and writes `.svg` next to each input.
+ * `file:line:col  message` shape, prints results and writes SVG for drawings.
  *
  *   $ node <skill>/tools/render.mjs fig.hxs                 # writes fig.svg
  *   $ node <skill>/tools/render.mjs fig.hxs -o out/fig.svg
  *   $ node <skill>/tools/render.mjs a.hxs b.hxs             # a.svg, b.svg
  *   $ node <skill>/tools/render.mjs fig.hxs --data t.tsv     # reads t.tsv as @t
- *   $ node <skill>/tools/render.mjs fig.hxs --json          # {file, ok, svg, w, h, diagnostics}
+ *   $ node <skill>/tools/render.mjs fig.hxs --json          # includes result and has_drawing
  *
  * Also importable: `loadCompiler()` returns `{ path, compile(src, data) → {ok,
- * svg, w, h, diagnostics} }`; `data` is a JSON string or object
+ * svg, w, h, result, has_drawing, diagnostics} }`; `data` is a JSON string or object
  * (`{"tables":{"name":"tsv…"},"vars":{…}}`) and is optional. `selftest.mjs`,
  * `shot.mjs` and `maintain/verify_golden.mjs` drive the same module.
  */
@@ -177,6 +177,8 @@ async function main() {
   }
   const compiler = await loadCompiler(wasm).catch((e) => fail(e.message));
   let failed = 0;
+  let printedResult = false;
+  const summaries = [];
 
   for (const input of inputs) {
     let res;
@@ -199,15 +201,25 @@ async function main() {
       continue;
     }
 
-    const target = out || svgPathFor(input);
-    mkdirSync(dirname(resolve(target)), { recursive: true });
-    writeFileSync(target, res.svg);
-    if (!json) {
-      const n = (res.svg.match(/<(?!\?|\/)/g) || []).length;
-      console.log(`${target}  ${res.w}×${res.h}  ${n} 个元素`);
+    if (out || res.has_drawing !== false) {
+      const target = out || svgPathFor(input);
+      mkdirSync(dirname(resolve(target)), { recursive: true });
+      writeFileSync(target, res.svg);
+      if (!json) {
+        const n = (res.svg.match(/<(?!\?|\/)/g) || []).length;
+        summaries.push(`${target}  ${res.w}×${res.h}  ${n} 个元素`);
+      }
+    }
+    if (!json && res.result) {
+      console.log(res.result.text);
+      printedResult = true;
     }
   }
 
+  for (const summary of summaries) {
+    if (printedResult) console.error(summary);
+    else console.log(summary);
+  }
   process.exit(failed ? 1 : 0);
 }
 
