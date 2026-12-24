@@ -378,25 +378,15 @@ pub(super) fn ink(value: &Value) -> Result<Rgba, String> {
         return Err("Expected a color name, hex color or [r,g,b,a]".into());
     };
     let text = text.as_str();
-    let (name, opacity) = text
-        .split_once('@')
-        .map_or((text, None), |(name, a)| (name, Some(a)));
-    let mut color = if let Some(hex) = name.strip_prefix('#') {
-        ast::parse_hex(hex).ok_or_else(|| format!("Invalid color `{name}`"))?
+    let name = text;
+    if let Some(hex) = name.strip_prefix('#') {
+        ast::parse_hex(hex).ok_or_else(|| format!("Invalid color `{name}`"))
     } else {
         palette::get(name).ok_or_else(|| {
             let hint = ast::nearest(name, &palette::NAMES)
                 .map(|s| format!(" (did you mean `{s}`?)"))
                 .unwrap_or_default();
             format!("No color named `{name}`{hint}")
-        })?
-    };
-    if let Some(a) = opacity {
-        color.a = a
-            .parse::<f32>()
-            .ok()
-            .filter(|a| (0.0..=1.0).contains(a))
-            .ok_or_else(|| format!("`@{a}` must be an opacity between 0 and 1"))?;
+        })
     }
-    Ok(color)
 }

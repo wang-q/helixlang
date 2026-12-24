@@ -44,7 +44,7 @@ fn a_run_scales_with_its_size_and_adds_up() {
 
 #[test]
 fn an_east_anchored_run_ends_exactly_at_its_anchor() {
-    let fig = ok("text (100, 50) \"Homo\" size=10 anchor=base_east;");
+    let fig = ok("text [100, 50] \"Homo\" size=10 anchor=base_east;");
     let w = font::text_width("Homo", 10.0);
     assert!((fig.bounds.max.x - 100.0).abs() < 1e-3, "{:?}", fig.bounds);
     assert!(
@@ -61,7 +61,7 @@ fn the_box_is_the_line_and_not_the_ink() {
     // clipped.
     assert!(font::ascent() > 0.7, "{}", font::ascent());
     assert!(font::descent() > 0.1, "{}", font::descent());
-    let fig = ok("text (0, 0) \"Hg\" size=20;");
+    let fig = ok("text [0, 0] \"Hg\" size=20;");
     assert!((fig.bounds.max.y - 20.0 * font::ascent()).abs() < 1e-3);
     assert!((fig.bounds.min.y + 20.0 * font::descent()).abs() < 1e-3);
 }

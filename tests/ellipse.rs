@@ -54,7 +54,7 @@ fn shape<'a>(fig: &'a helixlang::Figure, name: &str) -> &'a helixlang::Shape {
 /// `size=` 说的是两条轴的全长，与 `rect` 的盒子同一个词。
 #[test]
 fn size_is_the_two_axes() {
-    let fig = ok("ellipse (100, 50) size=(160, 90);");
+    let fig = ok("ellipse [100, 50] size=[160, 90];");
     let (center, rx, ry) = ellipse_of(&fig);
     assert_eq!(center, P::new(100.0, 50.0));
     assert_eq!((rx, ry), (80.0, 45.0));
@@ -66,7 +66,7 @@ fn size_is_the_two_axes() {
 #[test]
 fn words_grow_the_ellipse_by_root_two() {
     let fig =
-        ok("rect (40, 40) text=\"An ellipse\";\nellipse (40, 40) text=\"An ellipse\";");
+        ok("rect [40, 40] text=\"An ellipse\";\nellipse [40, 40] text=\"An ellipse\";");
     let Some(Item::Rect { min, max, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
     else {
@@ -85,7 +85,7 @@ fn words_grow_the_ellipse_by_root_two() {
 /// The minimum size floors the ellipse's bounding box; each semi-axis is at least half that floor.
 #[test]
 fn a_floor_sets_the_ellipse_box_diameter() {
-    let fig = ok("ellipse (0, 0) text=\"x\" min=80 name=e;");
+    let fig = ok("ellipse [0, 0] text=\"x\" min=80 name=e;");
     let (_, rx, ry) = ellipse_of(&fig);
     assert!((rx - 40.0).abs() < 1e-4, "rx = {rx}");
     assert!((ry - 40.0).abs() < 1e-4, "ry = {ry}");
@@ -95,7 +95,7 @@ fn a_floor_sets_the_ellipse_box_diameter() {
 /// 104×50 的盒子，四角却在椭圆外面。报错要说清它要多大。
 #[test]
 fn a_size_that_puts_the_corners_outside_is_refused() {
-    let fig = ok("rect (0, 0) text=\"An ellipse\";");
+    let fig = ok("rect [0, 0] text=\"An ellipse\";");
     let Some(Item::Rect { min, max, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
     else {
@@ -104,7 +104,7 @@ fn a_size_that_puts_the_corners_outside_is_refused() {
     let (w, h) = (max.x - min.x, max.y - min.y);
     // 高出两像素的盒子装得下，同一个尺寸的椭圆装不下。
     let src = format!(
-        "ellipse (0, 0) size=({w}, {h}) text=\"An ellipse\";",
+        "ellipse [0, 0] size=[{w}, {h}] text=\"An ellipse\";",
         w = w + 2.0,
         h = h + 2.0
     );
@@ -117,7 +117,7 @@ fn a_size_that_puts_the_corners_outside_is_refused() {
 #[test]
 fn anchors_sit_on_the_rim_not_on_the_box() {
     let fig = ok(
-        "ellipse (10, 20) size=(40, 20) name=e;\npoint (e.east) name=a;\npoint (e.north) name=b;",
+        "ellipse [10, 20] size=[40, 20] name=e;\npoint anchor('e','east') name=a;\npoint anchor('e','north') name=b;",
     );
     let a = match fig.names.get("a") {
         Some(Place::Point(p)) => *p,
@@ -135,7 +135,7 @@ fn anchors_sit_on_the_rim_not_on_the_box() {
 /// `e.45` 两条射线一条是纸上的 45°，一条朝盒角，压扁的椭圆上分开。
 #[test]
 fn an_angle_anchor_is_on_the_curve() {
-    let fig = ok("ellipse (0, 0) size=(40, 20) name=e;\npoint (e.45) name=p;");
+    let fig = ok("ellipse [0, 0] size=[40, 20] name=e;\npoint anchor('e',45) name=p;");
     let Some(Place::Point(p)) = fig.names.get("p") else {
         panic!("p 应该是一个点");
     };
@@ -160,7 +160,9 @@ fn an_angle_anchor_is_on_the_curve() {
 /// `0.707107 · (半轴, 半轴)`。盒子上的 `north_east` 才是角。
 #[test]
 fn a_diagonal_anchor_is_on_the_curve() {
-    let fig = ok("ellipse (0, 0) size=(40, 20) name=e;\npoint (e.north_east) name=p;");
+    let fig = ok(
+        "ellipse [0, 0] size=[40, 20] name=e;\npoint anchor('e','north_east') name=p;",
+    );
     let Some(Place::Point(p)) = fig.names.get("p") else {
         panic!("p 应该是一个点");
     };
@@ -175,7 +177,7 @@ fn a_diagonal_anchor_is_on_the_curve() {
 /// 同一个词在 `(e.north_east)` 与 `anchor=north_east` 里指的是同一个地方。
 #[test]
 fn a_hang_word_puts_the_curve_on_the_point() {
-    let fig = ok("ellipse (100, 100) size=(40, 20) anchor=north_east name=e;");
+    let fig = ok("ellipse [100, 100] size=[40, 20] anchor=north_east name=e;");
     let s = shape(&fig, "e");
     let f = std::f32::consts::FRAC_1_SQRT_2;
     assert!(
@@ -193,7 +195,7 @@ fn a_hang_word_puts_the_curve_on_the_point() {
 /// 一条线把椭圆名当端点，停在边界上，不是穿过中心。
 #[test]
 fn a_line_stops_on_the_rim() {
-    let fig = ok("ellipse (0, 0) size=(40, 20) name=e;\nline (e) (100, 0);");
+    let fig = ok("ellipse [0, 0] size=[40, 20] name=e;\nline 'e' [100, 0];");
     let Some(Item::Line { pts, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
@@ -207,7 +209,7 @@ fn a_line_stops_on_the_rim() {
 #[test]
 fn a_diagonal_line_stops_on_the_curve() {
     let fig =
-        ok("ellipse (0, 0) size=(80, 40) name=e;\nline (e) (100, 100) stroke=accent;");
+        ok("ellipse [0, 0] size=[80, 40] name=e;\nline 'e' [100, 100] stroke=accent;");
     let Some(Item::Line { pts, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
@@ -223,7 +225,7 @@ fn a_diagonal_line_stops_on_the_curve() {
 /// `fit` 的椭圆内接于围出来的那个盒子。
 #[test]
 fn a_fitted_ellipse_takes_half_the_box() {
-    let fig = ok("point (0, 0) name=a;\npoint (100, 40) name=b;\nellipse fit (a) (b);");
+    let fig = ok("point [0, 0] name=a;\npoint [100, 40] name=b;\nellipse fit 'a' 'b';");
     let (center, rx, ry) = ellipse_of(&fig);
     assert_eq!(center, P::new(50.0, 20.0));
     assert_eq!((rx, ry), (50.0, 20.0));
@@ -234,7 +236,7 @@ fn a_fitted_ellipse_takes_half_the_box() {
 #[test]
 fn a_turned_ellipse_is_a_path() {
     let fig =
-        ok("group at=(0, 0) rotate=30 { ellipse (0, 0) size=(80, 40) fill=warm; }");
+        ok("group at=[0, 0] rotate=30 { ellipse [0, 0] size=[80, 40] fill=warm; }");
     assert!(
         !fig.items.iter().any(|i| matches!(i, Item::Ellipse { .. })),
         "转过的椭圆不能写成 <ellipse>"
@@ -260,22 +262,22 @@ fn a_turned_ellipse_is_a_path() {
 /// 名字表里是椭圆，不是盒子，也不是圆：`meet` 因此不能用它。
 #[test]
 fn a_named_ellipse_is_an_ellipse() {
-    let fig = ok("ellipse (0, 0) size=(40, 20) name=e;");
+    let fig = ok("ellipse [0, 0] size=[40, 20] name=e;");
     assert_eq!(shape(&fig, "e").kind, ShapeKind::Ellipse);
-    let message = err("ellipse (0, 0) size=(40, 20) name=e;\nmeet (e) (e) name=m;");
+    let message = err("ellipse [0, 0] size=[40, 20] name=e;\nmeet 'e' 'e' name=m;");
     assert!(message.contains("ellipse"), "{message}");
     assert!(message.contains("single radius"), "{message}");
 }
 
 #[test]
 fn a_forward_chain_counts_named_ellipses() {
-    let fig = ok("ellipse (e2) size=(10, 10) name=e1;\n\
-         ellipse (e3) size=(10, 10) name=e2;\n\
-         ellipse (e4) size=(10, 10) name=e3;\n\
-         ellipse (e5) size=(10, 10) name=e4;\n\
-         ellipse (p) size=(10, 10) name=e5;\n\
-         point (100, 80) name=p;\n\
-         line (e1) (160, 80);");
+    let fig = ok("ellipse 'e2' size=[10, 10] name=e1;\n\
+         ellipse 'e3' size=[10, 10] name=e2;\n\
+         ellipse 'e4' size=[10, 10] name=e3;\n\
+         ellipse 'e5' size=[10, 10] name=e4;\n\
+         ellipse 'p' size=[10, 10] name=e5;\n\
+         point [100, 80] name=p;\n\
+         line 'e1' [160, 80];");
     assert_eq!(shape(&fig, "e1").center, P::new(100.0, 80.0));
     let Some(Item::Line { pts, .. }) = fig.items.last() else {
         panic!("末尾应有一条从 e1 出发的线");
@@ -286,7 +288,7 @@ fn a_forward_chain_counts_named_ellipses() {
 /// 椭圆没有两个角：那是盒子的说法。
 #[test]
 fn an_ellipse_has_no_two_corners() {
-    let message = err("ellipse (0, 0) (80, 40);");
+    let message = err("ellipse [0, 0] [80, 40];");
     assert!(
         message.contains("An ellipse has no two-corner form"),
         "{message}"
@@ -296,7 +298,7 @@ fn an_ellipse_has_no_two_corners() {
 /// 没有尺寸也没有字，就没有椭圆可画。
 #[test]
 fn an_ellipse_needs_a_size() {
-    let message = err("ellipse (0, 0);");
+    let message = err("ellipse [0, 0];");
     assert!(message.contains("size="), "{message}");
     assert!(message.contains("fit"), "{message}");
 }
@@ -304,21 +306,21 @@ fn an_ellipse_needs_a_size() {
 /// 字放不进写死的尺寸，说的是哪一个装不下。
 #[test]
 fn words_that_do_not_fit_are_named() {
-    let message = err("ellipse (0, 0) size=(20, 10) text=\"一个很长的标签\";");
+    let message = err("ellipse [0, 0] size=[20, 10] text=\"一个很长的标签\";");
     assert!(message.contains("The text does not fit"), "{message}");
 }
 
 /// 椭圆没有角可切。
 #[test]
 fn a_corner_is_a_rects_word() {
-    let message = err("ellipse (0, 0) size=(40, 20) corner=4;");
+    let message = err("ellipse [0, 0] size=[40, 20] corner=4;");
     assert!(message.contains("An ellipse has no corners"), "{message}");
 }
 
 /// 默认墨照旧：不写颜色就描一条正文色，不铺面。
 #[test]
 fn a_bare_ellipse_is_stroked() {
-    let fig = ok("ellipse (0, 0) size=(40, 20);");
+    let fig = ok("ellipse [0, 0] size=[40, 20];");
     let (_, _, _, style) = match &fig.items[0] {
         Item::Ellipse { rx, ry, style, .. } => (*rx, *ry, true, style),
         other => panic!("应该是椭圆：{other:?}"),
@@ -330,7 +332,7 @@ fn a_bare_ellipse_is_stroked() {
 /// 写出端用它自己的标签，读者一眼认得出是椭圆。
 #[test]
 fn svg_writes_an_ellipse_tag() {
-    let out = svg::to_svg(&ok("ellipse (10, 20) size=(40, 20);"));
+    let out = svg::to_svg(&ok("ellipse [10, 20] size=[40, 20];"));
     assert!(
         out.contains("<ellipse cx=\"10\" cy=\"-20\" rx=\"20\" ry=\"10\""),
         "{out}"
@@ -340,7 +342,7 @@ fn svg_writes_an_ellipse_tag() {
 #[test]
 fn negative_size_floors_are_rejected_for_ellipses() {
     for key in ["min", "minw", "minh"] {
-        let message = err(&format!("ellipse (0,0) text=\"x\" {key}=-1;"));
+        let message = err(&format!("ellipse [0,0] text=\"x\" {key}=-1;"));
         assert!(
             message.contains(&format!("`{key}=` cannot be negative")),
             "{message}"

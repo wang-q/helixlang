@@ -25,24 +25,12 @@ impl Token<'_> {
 pub(super) const MAX_DELIMITERS: usize =
     super::diagnostic::MAX_NESTING_DEPTH + crate::expr::MAX_DEPTH;
 
-pub(super) fn lex<'s>(
-    source: &'s str,
-    expressions: &embed::Source<'s>,
-) -> Result<Vec<Token<'s>>, usize> {
-    let mut words = expressions.tokens().peekable();
+pub(super) fn lex<'s>(expressions: &embed::Source<'s>) -> Result<Vec<Token<'s>>, usize> {
+    let words = expressions.tokens();
     let mut tokens: Vec<Token<'_>> = Vec::with_capacity(words.len());
     let mut stack = Vec::new();
     let mut deep = false;
-    while let Some((start, mut word)) = words.next() {
-        // Only adjacent path operators and drawing ranges need joining.
-        if matches!(word, "-" | "|" | ".")
-            && let Some((next, tail)) = words.peek()
-            && *next == start + 1
-            && matches!((word, *tail), ("-", "|") | ("|", "-") | (".", "."))
-        {
-            word = &source[start..start + 2];
-            words.next();
-        }
+    for (start, word) in words {
         let index = tokens.len();
         let parent = stack.last().copied();
         if matches!(word, "(" | "[" | "{") {
@@ -128,36 +116,8 @@ pub(super) fn bare_name(word: &str, next: &str) -> bool {
     name(word) && !literal(word) && word != "not" && !matches!(next, "(" | "=>")
 }
 
-pub(super) fn pair(tokens: &[Token], open: usize) -> bool {
-    let end = tokens[open].after - 1;
-    let mut i = open + 1;
-    while i < end {
-        if tokens[i].word == "," {
-            return true;
-        }
-        i = tokens[i].after;
-    }
-    false
-}
-
 fn infix(word: &str) -> bool {
     word == "=>" || embed::is_infix(word)
-}
-
-/// A trig call can begin a computed point. A coordinate pair after a path
-/// step, including a following relative step, stays in the path grammar.
-pub(super) fn continues_call(tokens: &[Token], open: usize) -> bool {
-    let Some(args) = tokens.get(open).filter(|t| t.word == "(") else {
-        return false;
-    };
-    let Some(op) = tokens.get(args.after).filter(|t| infix(t.word)) else {
-        return false;
-    };
-    let next = args.after + 1;
-    !pair(tokens, open)
-        && !(op.word == "+"
-            && tokens.get(next).is_some_and(|t| t.word == "(")
-            && pair(tokens, next))
 }
 
 /// A brace after an operator starts its operand. A word like `and` can
@@ -206,22 +166,10 @@ pub(super) fn expects_operand(
     matches!(last.word, "=" | "not") || infix(last.word)
 }
 
-/// A signed number at the start of an angle cannot be a record. A later
-/// number, for example the right operand in `true or 1:key`, can be skipped.
-pub(super) fn literal_angle(tokens: &[Token], start: usize) -> bool {
-    let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
-    let n = start + usize::from(matches!(word(start), "+" | "-"));
-    word(n).starts_with(|c: char| c.is_ascii_digit()) && word(n + 1) == ":"
-}
-
-/// Avoid consuming drawing names, coordinate pairs and path punctuation
-/// when the drawing grammar tries a public expression at the same byte.
+/// Bare drawing flags and keyword arguments have no expression prefix.
 pub(super) fn candidate(tokens: &[Token], start: usize, numeric_key: bool) -> bool {
     let first = tokens[start];
     let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
-    if first.word == "not" && word(start + 1) == ")" {
-        return false;
-    }
     // A bare flag, key or drawing body after `name=not` cannot be its operand.
     if first.word == "not"
         && !numeric_key
@@ -242,7 +190,7 @@ pub(super) fn candidate(tokens: &[Token], start: usize, numeric_key: bool) -> bo
     {
         return false;
     }
-    // Bare drawing flags can precede a parenthesized point, as in `rect fit (a)`.
+    // Bare flags may precede a grouped expression.
     if name(first.word)
         && first.word != "not"
         && !literal(first.word)
@@ -255,135 +203,5 @@ pub(super) fn candidate(tokens: &[Token], start: usize, numeric_key: bool) -> bo
     {
         return false;
     }
-    if first.word == "("
-        && word(first.after) != "=>"
-        && (pair(tokens, start)
-            || literal_angle(tokens, start + 1)
-            || bare_name(word(start + 1), word(start + 2)))
-    {
-        return false;
-    }
-    if matches!(first.word, "+" | "-") && word(start + 1) == "." {
-        return false;
-    }
     true
-}
-
-/// Resolve only punctuation shared with drawing syntax. The public parser
-/// calls this after a complete operand, outside nested expressions.
-pub(super) fn boundary(
-    tokens: &[Token],
-    start: usize,
-    at: usize,
-    mut ends_value: impl FnMut(usize) -> bool,
-) -> bool {
-    let Ok(i) = tokens.binary_search_by_key(&at, |t| t.start) else {
-        return false;
-    };
-    let t = tokens[i];
-    let previous = tokens[i - 1];
-    let next = tokens.get(i + 1).map_or("", |t| t.word);
-    match t.word {
-        "-|" | "|-" | ".." => true,
-        ":" => ends_value(i),
-        "+" if next == "("
-            && pair(tokens, i + 1)
-            && tokens
-                .get(tokens[i + 1].after)
-                .is_none_or(|t| t.word != "=>") =>
-        {
-            true
-        }
-        "+" | "++"
-            if matches!(next, "(" | "[" | "{")
-                || next.starts_with('@')
-                || name(next) =>
-        {
-            ends_value(i)
-        }
-        "(" if previous.end() < at => {
-            // A literal key can be followed by a coordinate, as in
-            // `circle r=1 (2,3)`. Whitespace alone never ends a call.
-            let literal_key = i == start + 1
-                && start > 0
-                && tokens[start - 1].word == "="
-                && !previous.word.starts_with('@')
-                && literal(previous.word);
-            (literal_key && (pair(tokens, i) || name(next))) || ends_value(i)
-        }
-        _ => false,
-    }
-}
-
-/// Resolve separators at the top level of one coordinate atom. A comma
-/// fixes a Cartesian pair, except after `!` where the target may be a pair.
-/// Only `turn` requires a pair or a polar coordinate. Elsewhere a field
-/// call may itself yield a point name. If two calls compete for the radius
-/// in a skipped turn, let the public reader check the later one first.
-pub(super) fn component_separator(
-    tokens: &[Token],
-    start: usize,
-    colon: usize,
-    check: Option<&embed::Source>,
-) -> Option<usize> {
-    let before = start.checked_sub(1).map_or("", |i| tokens[i].word);
-    let check = check.filter(|_| before == "turn");
-    let mut definite = literal_angle(tokens, start).then_some(colon);
-    let mut call = None;
-    let mut i = colon;
-    while let Some(t) = tokens.get(i) {
-        match t.word {
-            "," if before != "!" => return Some(i),
-            ")" | "," | "!" | "-|" | "|-" | ";" | "}" => break,
-            ":" if definite.is_none() => {
-                let next = tokens.get(i + 1);
-                if next.and_then(|t| embed::field_key(t.word)).is_none() {
-                    definite = Some(i);
-                } else if let (Some(doc), Some(name), Some(args)) =
-                    (check, next, tokens.get(i + 2))
-                    && args.word == "("
-                    && (call.is_none()
-                        || doc
-                            .prefix_with(name.start, super::eval::arity, |at| {
-                                at >= tokens[args.after - 1].end()
-                            })
-                            .is_ok())
-                {
-                    call = Some(i);
-                }
-            }
-            _ => {}
-        }
-        i = t.after;
-    }
-    definite.or(call)
-}
-
-/// Without values, leave possible postfix arguments to the shared parser.
-/// Split only at punctuation or names that belong to drawing coordinates.
-pub(super) fn starts_step(tokens: &[Token], at: usize) -> bool {
-    let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
-    if word(at) == "++" {
-        return true;
-    }
-    let open = at + usize::from(word(at) == "+");
-    if word(open) != "(" {
-        return false;
-    }
-    let mut i = open + 1;
-    if literal_angle(tokens, i)
-        || bare_name(word(i), word(i + 1))
-        || (word(i) == "[" && word(i + 2) == "=")
-    {
-        return true;
-    }
-    while i + 1 < tokens[open].after {
-        if matches!(word(i), "!" | "-|" | "|-")
-            || (word(i) == ":" && embed::field_key(word(i + 1)).is_none())
-        {
-            return true;
-        }
-        i = tokens[i].after;
-    }
-    false
 }

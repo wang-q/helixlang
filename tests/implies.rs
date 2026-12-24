@@ -9,7 +9,7 @@
 use helixlang::{Item, Style, TipKind, compile};
 
 fn style_at(width: f32, src: &str) -> Style {
-    let doc = format!("line (0, 0) (100, 0) stroke=text width={width} {src};");
+    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {src};");
     let figure = compile(&doc).unwrap_or_else(|d| {
         panic!(
             "{}",
@@ -26,7 +26,7 @@ fn style_at(width: f32, src: &str) -> Style {
 }
 
 fn svg_of(width: f32, body: &str) -> String {
-    let doc = format!("line (0, 0) (100, 0) stroke=text width={width} {body};");
+    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {body};");
     match compile(&doc) {
         Ok(f) => helixlang::svg::to_svg(&f),
         Err(d) => panic!(
@@ -158,7 +158,7 @@ fn it_is_stroked_with_the_lines_width_and_never_filled() {
 
 #[test]
 fn a_misspelt_name_says_which_name_it_could_not_read() {
-    let d = compile("line (0, 0) (100, 0) arrow=\"-Impies\";")
+    let d = compile("line [0, 0] [100, 0] arrow=\"-Impies\";")
         .expect_err("a name this language does not know is an error");
     let text = d
         .iter()
@@ -175,8 +175,8 @@ fn a_misspelt_name_says_which_name_it_could_not_read() {
 #[test]
 fn the_manual_row_of_the_equal_sign() {
     let doc = "\
-        math (20, 40) \"=\\implies\" size=21 color=text;\n\
-        line (58, 46.3) (92, 46.3) width=thin double=bg centers=5.13 arrow=\"-{Implies[]}\";";
+        math [20, 40] \"=\\implies\" size=21 color=text;\n\
+        line [58, 46.3] [92, 46.3] width=thin double=bg centers=5.13 arrow=\"-{Implies[]}\";";
     let figure = compile(doc).unwrap_or_else(|d| {
         panic!(
             "{}",

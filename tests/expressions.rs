@@ -45,11 +45,11 @@ fn circles(stmts: &[Stmt]) -> Vec<(f32, f32, f32)> {
 #[test]
 fn lexical_bindings_cross_statements_and_closures_keep_their_captures() {
     let source = "10 as @x; (n => @x + @n) as @f;
-        circle (@x, @f(1)) r=2;
+        circle [@x, @f(1)] r=2;
         @x + 20 as @x; [@x, @f(2)] as [@a,@b];
-        circle (@a, @b) r={3 as @x; @x*2};";
+        circle [@a, @b] r={3 as @x; @x*2};";
     assert_eq!(circles(&drawing(source)), [(10., 11., 2.), (30., 12., 6.)]);
-    assert!(invalid("circle (@x,0) r=1;").msg.contains('x'));
+    assert!(invalid("circle [@x,0] r=1;").msg.contains('x'));
     assert!(invalid("@x + 1 as @x;").msg.contains('x'));
     assert!(invalid("let r = 1;").msg.contains("as @"));
     assert!(invalid("[1] as [@x,@y];").msg.contains("Type"));
@@ -71,7 +71,7 @@ fn bare_lambda_parameters_can_share_a_drawing_statement_name() {
         assert!(figure.items.is_empty() && figure.bindings.is_empty());
     }
 
-    let src = "each [1,2] as @i { group => @group + @i; circle (@i,0) r=1; }";
+    let src = "each [1,2] as @i { group => @group + @i; circle [@i,0] r=1; }";
     assert_eq!(circles(&drawing(src)), [(1., 0., 1.), (2., 0., 1.)]);
     assert!(invalid("let x = 1;").msg.contains("as @name"));
     assert!(invalid("let => ;").msg.contains("Syntax"));
@@ -90,7 +90,7 @@ fn observing_bindings_does_not_change_the_public_work_or_depth_limits() {
         assert_eq!(stmt.eval(&[]), Ok(None));
         let fig = helixlang::compile(&src).expect(&src);
         assert_eq!(fig.bindings[name], expected);
-        let repeated = format!("each [1,2] as @i {{ {src} circle (@i,0) r=1; }}");
+        let repeated = format!("each [1,2] as @i {{ {src} circle [@i,0] r=1; }}");
         assert_eq!(circles(&drawing(&repeated)).len(), 2);
     }
     for src in [
@@ -117,7 +117,7 @@ fn only_final_visible_targets_escape_a_statement() {
         if(true, 4 as @local, null);
         false or (5 as @branch);
         n => @n as @hidden;
-        circle (@x,@f(8)) r=item(@all,3);";
+        circle [@x,@f(8)] r=item(@all,3);";
     let fig = helixlang::compile(src).unwrap();
     assert_eq!(fig.bindings.keys().collect::<Vec<_>>(), ["all", "f", "x"]);
     assert_eq!(fig.bindings["x"], Value::Int(2));
@@ -130,18 +130,22 @@ fn only_final_visible_targets_escape_a_statement() {
 #[test]
 fn blocks_and_argument_lists_obey_helixexpr_scopes() {
     let source = "10 as @x;
-        group { 3 as @x; circle (@x, 0) r=1; }
-        circle (@x, { 2 as @x; @x + 1 }) r=@x;
+        group { 3 as @x; circle [@x, 0] r=1; }
+        circle [@x, { 2 as @x; @x + 1 }] r=@x;
         [4 as @a, @a+1] as @pair;
-        circle (@a, item(@pair,-1)) r=1;";
+        circle [@a, item(@pair,-1)] r=1;";
     let result = drawing(source);
     let Stmt::Group { body, .. } = &result[0] else {
         panic!()
     };
     assert_eq!(circles(body), [(3., 0., 1.)]);
     assert_eq!(circles(&result[1..]), [(10., 3., 10.), (4., 5., 1.)]);
-    invalid("circle ({ 2 as @t; @t }, @t) r=1;");
-    invalid("circle (3 as @t, @t) r=1;");
+    invalid("circle [{ 2 as @t; @t }, @t] r=1;");
+    assert_eq!(
+        circles(&drawing("circle [3 as @t, @t] r=1;")),
+        [(3., 3., 1.)]
+    );
+    invalid("circle [3 as @t, @t] r=@t;");
 }
 
 #[test]
@@ -168,7 +172,7 @@ fn embedded_arithmetic_and_complex_values_match_independent_execution() {
         assert_eq!(result, program.optimized().eval(&[]).unwrap());
         let n = result.unwrap().as_f64().unwrap() as f32;
         let source =
-            format!("circle ({expression}, {expression}) r={expression} fill=warm;");
+            format!("circle [{expression}, {expression}] r={expression} fill=warm;");
         assert_eq!(circles(&drawing(&source)), [(n, n, n)], "{expression}");
     }
 }
@@ -176,26 +180,26 @@ fn embedded_arithmetic_and_complex_values_match_independent_execution() {
 #[test]
 fn array_values_are_not_implicit_loops() {
     let input = "[10,20,30] as @rs;";
-    invalid(&format!("{input} circle (0,0) r=@rs;"));
-    let source = format!("{input} each @rs as @r {{ circle (0,0) r=@r; }}");
+    invalid(&format!("{input} circle [0,0] r=@rs;"));
+    let source = format!("{input} each @rs as @r {{ circle [0,0] r=@r; }}");
     assert_eq!(
         circles(&drawing(&source)),
         [(0., 0., 10.), (0., 0., 20.), (0., 0., 30.)]
     );
-    assert!(drawing("each [] as @n { circle (@n,0) r=1; }").is_empty());
-    invalid("each 3 as @n { circle (@n,0) r=1; }");
-    invalid("each [[1,2],[3]] as [@x,@y] { circle (@x,@y) r=1; }");
-    invalid("each [1] as @v { 2 as @local; } circle (@local,0) r=1;");
+    assert!(drawing("each [] as @n { circle [@n,0] r=1; }").is_empty());
+    invalid("each 3 as @n { circle [@n,0] r=1; }");
+    invalid("each [[1,2],[3]] as [@x,@y] { circle [@x,@y] r=1; }");
+    invalid("each [1] as @v { 2 as @local; } circle [@local,0] r=1;");
 }
 
 #[test]
 fn typed_inputs_and_text_are_not_reparsed_as_source() {
-    let label = "A\"; circle (9,9) r=10; // {value}";
+    let label = "A\"; circle [9,9] r=10; // {value}";
     let vars = Vars::from([
         ("label".into(), Var::Text(label.into())),
         ("n".into(), Var::Value(Value::Int(9_007_199_254_740_993))),
     ]);
-    let src = "@n-9007199254740992 as @x; text (@x,2) @label;";
+    let src = "@n-9007199254740992 as @x; text [@x,2] @label;";
     let stmts = parse_with(src, &vars, Font::builtin()).unwrap();
     assert!(
         matches!(&stmts[..], [Stmt::Text {at: Coord::Abs(1.,2.), text, ..}] if text == label)
@@ -204,13 +208,13 @@ fn typed_inputs_and_text_are_not_reparsed_as_source() {
 
 #[test]
 fn error_positions_are_in_the_original_utf8_source() {
-    let s = "1 as @宽;\ncircle (@宽,\n  @宽 + @缺失) r=1;";
+    let s = "1 as @宽;\ncircle [@宽,\n  @宽 + @缺失] r=1;";
     let d = invalid(s);
     assert_eq!((d.line, d.col), (3, 8), "{d:?}");
     assert!(d.msg.contains("缺失"));
     for expr in ["null", "[1,2]", "1/0", "sqrt(-1)", "{ 1; }", "true"] {
-        let d = invalid(&format!("circle ({expr}, 0) r=1;"));
-        assert_eq!((d.line, d.col), (1, 9), "{expr}: {d:?}");
+        let d = invalid(&format!("circle [{expr}, 0] r=1;"));
+        assert_eq!((d.line, d.col), (1, 8), "{expr}: {d:?}");
     }
 }
 
@@ -230,9 +234,9 @@ fn host_calls_are_typed_and_do_not_override_builtins() {
     }
     let result = drawing(
         r##"
-        circle (cos_deg(60), tan_deg(45)) r=atan2_deg(2,0);
-        circle (sin(90), clamp(4,1,2)) r=width("ab", 12);
-        circle (0,0) r=if(1,2,tan_deg(90)) fill=mix("#00000000", "#ffffff", 0.5);
+        circle [cos_deg(60), tan_deg(45)] r=atan2_deg(2,0);
+        circle [sin(90), clamp(4,1,2)] r=width("ab", 12);
+        circle [0,0] r=if(1,2,tan_deg(90)) fill=mix("#00000000", "#ffffff", 0.5);
     "##,
     );
     let values = circles(&result);
@@ -272,7 +276,7 @@ fn point_arrays_are_one_path_and_iteration_preserves_rows() {
         r##"
         [[1,2],[3,4],[5,6]] as @curve;
         line @curve stroke=warm;
-        line [1,2] ++(2,2) (5,6);
+        line [1,2] advance([2,2]) [5,6];
         each zip_strict(@curve, [2,3,4]) as [@p, @r] {
             circle @p r=@r;
         }
@@ -289,7 +293,7 @@ fn point_arrays_are_one_path_and_iteration_preserves_rows() {
     assert!(invalid("zip_strict([1],[2,3]) as @a;").msg.contains("1, 2"));
     assert!(invalid("line [[1,2],[1]];").msg.contains("2"));
     assert!(
-        invalid("each [1,2] as @n { circle (@n,0) r=1; } circle (@n,0) r=2;")
+        invalid("each [1,2] as @n { circle [@n,0] r=1; } circle [@n,0] r=2;")
             .msg
             .contains("@n")
     );
@@ -300,11 +304,11 @@ fn each_headers_can_contain_other_bindings_pipes_and_comments() {
     let result = drawing(
         r#"
         [4,5] as @xs;
-        each (@xs as @copy) as @n { circle (@n,0) r=1; }
+        each (@xs as @copy) as @n { circle [@n,0] r=1; }
         each { @xs as @a; @a | map(n => @n+2) } // as @bad {
-             as @v { circle (@v,0) r=1; }
+             as @v { circle [@v,0] r=1; }
         each [1,2] as @x {
-            each range(@x) as @y { circle (@x,@y) r=2; }
+            each range(@x) as @y { circle [@x,@y] r=2; }
         }
     "#,
     );
@@ -320,7 +324,7 @@ fn each_headers_can_contain_other_bindings_pipes_and_comments() {
             (2., 1., 2.)
         ]
     );
-    invalid("each [1] as @x { circle (@x,0) r=2;");
+    invalid("each [1] as @x { circle [@x,0] r=2;");
     invalid("each range(4097) as @x {}");
 }
 
@@ -329,7 +333,7 @@ fn a_typed_table_has_explicit_row_selection_and_exact_keys() {
     let fields =
         helixlang::record([("key", Var::Text("one".into())), ("value", Var::Num(20.))]);
     let vars = Vars::from([("table".to_string(), Var::Records(vec![fields]))]);
-    let source = "row_by_key(@table,'one') as @row; circle (@row:value,0) r=3;";
+    let source = "row_by_key(@table,'one') as @row; circle [@row:value,0] r=3;";
     assert_eq!(
         circles(&parse_with(source, &vars, Font::builtin()).unwrap()),
         [(20., 0., 3.)]
@@ -354,7 +358,7 @@ fn an_embedded_error_points_into_the_same_token_as_the_standalone_parser() {
             .and_then(|e| e.bind(&[]))
             .and_then(|p| p.eval(&[]))
             .unwrap_err();
-        let d = invalid(&format!("circle ({src}, 0) r=2;"));
+        let d = invalid(&format!("circle [{src}, 0] r=2;"));
         assert_eq!(
             d.col as usize,
             9 + src[..e.span.start].chars().count(),
@@ -366,10 +370,10 @@ fn an_embedded_error_points_into_the_same_token_as_the_standalone_parser() {
 #[test]
 fn a_computed_anchor_is_a_name_within_coordinate_operations() {
     let source = r#"
-        point (9,4) name=t_Homo;
-        point (12,7) name=col;
+        point [9,4] name=t_Homo;
+        point [12,7] name=col;
         "Homo" as @genus;
-        point (col |- fmt("t_%(@genus)")) name=label;
+        point xy('col',fmt("t_%(@genus)")) name=label;
     "#;
     let figure = helixlang::compile(source).unwrap();
     assert!(
@@ -380,7 +384,7 @@ fn a_computed_anchor_is_a_name_within_coordinate_operations() {
 #[test]
 fn parsed_statements_retain_original_lines_across_loop_expansion() {
     let source =
-        "3 as @n;\n\neach range(@n) as @x {\n  circle (@x,0) r=2;\n}\ntext (0,2) 'end';";
+        "3 as @n;\n\neach range(@n) as @x {\n  circle [@x,0] r=2;\n}\ntext [0,2] 'end';";
     assert_eq!(
         drawing(source).iter().map(Stmt::line).collect::<Vec<_>>(),
         [4, 4, 4, 6]
@@ -395,7 +399,7 @@ fn literals_and_bound_text_follow_the_same_escape_rules() {
             panic!()
         };
         let stmts = drawing(&format!(
-            "{literal} as @s; text (0,0) {literal}; text (0,0) @s;"
+            "{literal} as @s; text [0,0] {literal}; text [0,0] @s;"
         ));
         for stmt in stmts {
             let Stmt::Text { text, .. } = stmt else {
@@ -410,12 +414,12 @@ fn literals_and_bound_text_follow_the_same_escape_rules() {
 fn text_layout_breaks_on_decoded_newlines_and_keeps_literal_backslashes() {
     let figure = helixlang::compile(
         r#"
-        text (0,0) "first\nsecond";
-        text (0,0) q(first\nsecond);
-        text (0,0) "first\\nsecond";
-        text (0,0) "a\\\\b";
-        math (0,0) q(\tan\theta);
-        math (0,0) "\\tan\\theta";
+        text [0,0] "first\nsecond";
+        text [0,0] q(first\nsecond);
+        text [0,0] "first\\nsecond";
+        text [0,0] "a\\\\b";
+        math [0,0] q(\tan\theta);
+        math [0,0] "\\tan\\theta";
     "#,
     )
     .unwrap();
@@ -450,10 +454,10 @@ fn loop_targets_are_separate_from_the_array_expressions_final_binding() {
     let stmts = drawing(
         r#"
         [50] as @copy;
-        each [1,2] as @copy as @n { circle (@n,0) r=1; }
+        each [1,2] as @copy as @n { circle [@n,0] r=1; }
         each [1,2] as @xs | map(n => @n + count(@xs))
-             as @n { circle (@n,0) r=2; }
-        circle (item(@copy,0),0) r=3;
+             as @n { circle [@n,0] r=2; }
+        circle [item(@copy,0),0] r=3;
     "#,
     );
     assert_eq!(
@@ -466,22 +470,22 @@ fn loop_targets_are_separate_from_the_array_expressions_final_binding() {
             (50., 0., 3.)
         ]
     );
-    let diag = invalid("each [1] as @x as x { circle (0,0) r=1; }");
+    let diag = invalid("each [1] as @x as x { circle [0,0] r=1; }");
     assert_eq!((diag.line, diag.col), (1, 19), "{diag}");
     invalid("each [] as [@x,@x] {}");
     invalid("each [] as @x { let r = 4; }");
-    invalid("each [] as @x { circle (0,0) r=$r; }");
-    invalid("each [] as @x { broken (0,0); }");
-    assert!(drawing("each [] as @x { circle (@x,0) r=item([],0); }").is_empty());
+    invalid("each [] as @x { circle [0,0] r=$r; }");
+    invalid("each [] as @x { broken [0,0]; }");
+    assert!(drawing("each [] as @x { circle [@x,0] r=item([],0); }").is_empty());
 }
 
 #[test]
 fn empty_loops_still_check_delimiters_and_statement_starts() {
     for (body, bad) in [
-        ("circle (@数,0) r=1);", ")"),
-        ("group { circle (0,0) r=1]; }", "]"),
-        ("each [1] as @i { row (0,0) { '字'); } }", ")"),
-        ("circle (0,0) r=1; ?;", "?"),
+        ("circle [@数,0] r=1);", ")"),
+        ("group { circle [0,0] r=1]; }", "]"),
+        ("each [1] as @i { row [0,0] { '字'); } }", ")"),
+        ("circle [0,0] r=1; ?;", "?"),
     ] {
         let source = format!("each [] as @数 {{\n  {body}\n}}");
         let d = invalid(&source);
@@ -490,11 +494,11 @@ fn empty_loops_still_check_delimiters_and_statement_starts() {
         assert!(d.msg.contains(bad), "{d}");
     }
     let source = r"each [] as @数 {
-        circle (@数,0) r=item([],0); // ) ]
-        text (0,0) '])';
-        each @missing as @i { row (0,0) { q(樹\)]); } }
+        circle [@数,0] r=item([],0); // ) ]
+        text [0,0] '])';
+        each @missing as @i { row [0,0] { q(樹\)]); } }
     }
-    circle (1,2) r=3;";
+    circle [1,2] r=3;";
     assert_eq!(circles(&drawing(source)), [(1., 2., 3.)]);
 }
 
@@ -502,13 +506,13 @@ fn empty_loops_still_check_delimiters_and_statement_starts() {
 fn only_unquoted_drawing_delimiters_count_towards_nesting() {
     let fragment = "(".repeat(50);
     let text = format!(
-        "text (0,0) '{fragment}'; text (0,0) q({});",
+        "text [0,0] '{fragment}'; text [0,0] q({});",
         r"\(".repeat(50)
     );
     assert_eq!(drawing(&text).len(), 2);
     let nested = format!("{}1{}", "abs(".repeat(22), ")".repeat(22));
     assert!(expr::parse(&nested).is_ok());
-    let source = format!("1 as @顶;\n  circle ({nested},0) r={nested};");
+    let source = format!("1 as @顶;\n  circle [{nested},0] r={nested};");
     assert_eq!(circles(&drawing(&source)), [(1., 0., 1.)]);
     let excessive = format!("\n  {}{}", "group {".repeat(17), "}".repeat(17));
     let d = invalid(&excessive);
@@ -517,7 +521,7 @@ fn only_unquoted_drawing_delimiters_count_towards_nesting() {
 
 #[test]
 fn a_later_binding_error_does_not_mask_an_earlier_drawing_error() {
-    let d = invalid("1 as @x;\ncircle (@missing,0) r=2;\n@later as @y;");
+    let d = invalid("1 as @x;\ncircle [@missing,0] r=2;\n@later as @y;");
     assert_eq!((d.line, d.col), (2, 9), "{d}");
     assert!(d.msg.contains("@missing"), "{d}");
     let d = invalid("each [1,2] as @n {\n   group { @missing as @x; }\n}");
@@ -527,17 +531,17 @@ fn a_later_binding_error_does_not_mask_an_earlier_drawing_error() {
 
 #[test]
 fn drawing_type_errors_and_syntax_errors_include_the_iteration() {
-    let d = invalid("each [1,2] as @i {\n  circle (0,0) r=if(@i==2,1/0,1);\n}");
+    let d = invalid("each [1,2] as @i {\n  circle [0,0] r=if(@i==2,1/0,1);\n}");
     assert_eq!((d.line, d.col), (2, 18), "{d}");
     assert!(d.msg.contains("item 2"), "{d}");
-    let d = invalid("each [3] as @n {\n  invalid (1,0);\n}");
+    let d = invalid("each [3] as @n {\n  invalid [1,0];\n}");
     assert_eq!((d.line, d.col), (2, 3), "{d}");
     assert!(d.msg.contains("item 1"), "{d}");
 }
 
 #[test]
 fn excessive_delimiters_are_rejected_at_their_original_position() {
-    let source = format!("3 as @宽;\n  circle ({},0) r=2;", "(".repeat(200));
+    let source = format!("3 as @宽;\n  circle [{},0] r=2;", "(".repeat(200));
     let d = invalid(&source);
     assert!(d.msg.contains("maximum depth"), "{d}");
     assert_eq!((d.line, d.col), (2, 122), "{d}");
@@ -563,7 +567,7 @@ fn a_radius_reports_the_expression_type_and_original_column() {
         ("[[3,4],[1,2]]", "list"),
         ("map([1,2], n => @n)", "list"),
     ] {
-        let source = format!("[1,2] as @pair;\n  circle (0,0) r={expression};");
+        let source = format!("[1,2] as @pair;\n  circle [0,0] r={expression};");
         let error = invalid(&source);
         assert_eq!((error.line, error.col), (2, 18), "{source}: {error}");
         assert!(
@@ -584,7 +588,7 @@ fn expression_blocks_and_arrays_keep_the_inner_error() {
         "[1,2] | item(@missing)",
         "bogus(1)",
     ] {
-        let source = format!("circle (0,0) r={expression};");
+        let source = format!("circle [0,0] r={expression};");
         let e = expr::parse(expression)
             .and_then(|e| e.bind(&[]))
             .unwrap_err();
@@ -596,7 +600,7 @@ fn expression_blocks_and_arrays_keep_the_inner_error() {
         );
         assert!(error.msg.contains("UnknownName"), "{source}: {error}");
     }
-    let d = invalid("circle (0,0) r={sqrt(-1)};");
+    let d = invalid("circle [0,0] r={sqrt(-1)};");
     assert!(d.msg.contains("finite"), "{d}");
 }
 
@@ -604,52 +608,52 @@ fn expression_blocks_and_arrays_keep_the_inner_error() {
 fn expression_keys_use_the_same_drawing_types_as_constant_keys() {
     for (written, constant) in [
         (
-            r##"circle (0,0) r=3 fill="#0000ff" stroke=('warm');"##,
-            "circle (0,0) r=3 fill=#0000ff stroke=warm;",
+            r##"circle [0,0] r=3 fill="#0000ff" stroke=('warm');"##,
+            "circle [0,0] r=3 fill=#0000ff stroke=warm;",
         ),
         (
-            r#"circle (0,0) r=3 label=[color=warm]q(A) labelmath=q(\alpha);"#,
-            r#"circle (0,0) r=3 label=[color=warm]"A" labelmath="\alpha";"#,
+            r#"circle [0,0] r=3 label={text=q(A) color=warm} labelmath=q(\alpha);"#,
+            r#"circle [0,0] r=3 label={text="A" color=warm} labelmath="\alpha";"#,
         ),
         (
-            r#""A" as @s; circle (0,0) r=3 label=[color=warm]@s;"#,
-            r#"circle (0,0) r=3 label=[color=warm]"A";"#,
+            r#""A" as @s; circle [0,0] r=3 label={text=@s color=warm};"#,
+            r#"circle [0,0] r=3 label={text="A" color=warm};"#,
         ),
         (
-            r#"'-Stealth' as @tip; line (0,0) (40,0) arrow=@tip;"#,
-            r#"line (0,0) (40,0) arrow="-Stealth";"#,
+            r#"'-Stealth' as @tip; line [0,0] [40,0] arrow=@tip;"#,
+            r#"line [0,0] [40,0] arrow="-Stealth";"#,
         ),
         (
-            "line (0,0) (40,0) dash=[2,1,3,2];",
-            "line (0,0) (40,0) dash=(2,1,3,2);",
+            "[2,1,3,2] as @d; line [0,0] [40,0] dash=@d;",
+            "line [0,0] [40,0] dash=[2,1,3,2];",
         ),
         (
-            r#"'north' as @pos; 'hi' as @label; circle (0,0) r=3 label=@pos:@label;"#,
-            r#"circle (0,0) r=3 label=north:"hi";"#,
+            r#"'north' as @pos; 'hi' as @label; circle [0,0] r=3 label=[@pos,@label];"#,
+            r#"circle [0,0] r=3 label=['north',"hi"];"#,
         ),
         (
             "project view=[20,30,0] line={p=[0,0,0] p=[1,2,3]};",
-            "project view=(20,30,0) line={p=(0,0,0) p=(1,2,3)};",
+            "[20,30,0] as @v; [1,2,3] as @end; project view=@v line={p=[0,0,0] p=@end};",
         ),
         (
-            "paths anchors={p=[1,0] r=[1,2]} { line (0,0) (10,10); } circle (p) r=1;",
-            "paths anchors={p=(1,0) r=(1,2)} { line (0,0) (10,10); } circle (p) r=1;",
+            "[1,2] as @right; paths anchors={p=[1,0] r=@right} { line [0,0] [10,10]; } circle 'p' r=1;",
+            "paths anchors={p=[1,0] r=[1,2]} { line [0,0] [10,10]; } circle 'p' r=1;",
         ),
         (
-            "line (0,0) (10,0) (10,10) (0,10) close corner=[1,2,2,0];",
-            "line (0,0) (10,0) (10,10) (0,10) close corner=(1,2,2,0);",
+            "[1,2,2,0] as @cs; line [0,0] [10,0] [10,10] [0,10] close corner=@cs;",
+            "line [0,0] [10,0] [10,10] [0,10] close corner=[1,2,2,0];",
         ),
         (
-            "[10,20] as @s; rect (0,0) size=@s;",
-            "rect (0,0) size=(10,20);",
+            "[10,20] as @s; rect [0,0] size=@s;",
+            "rect [0,0] size=[10,20];",
         ),
         (
-            "[10,20] as @p; group at=@p { circle (0,0) r=1; }",
-            "group at=(10,20) { circle (0,0) r=1; }",
+            "[10,20] as @p; group at=@p { circle [0,0] r=1; }",
+            "group at=[10,20] { circle [0,0] r=1; }",
         ),
         (
-            "[1,0,0,1,10,20] as @m; paths affine=@m { rect (0,0) (2,3); }",
-            "paths affine=(1,0,0,1,10,20) { rect (0,0) (2,3); }",
+            "[1,0,0,1,10,20] as @m; paths affine=@m { rect [0,0] [2,3]; }",
+            "paths affine=[1,0,0,1,10,20] { rect [0,0] [2,3]; }",
         ),
     ] {
         assert_eq!(svg(written), svg(constant), "{written}");
@@ -664,42 +668,50 @@ fn trig_calls_are_points_when_the_expression_supplies_a_point() {
         ("cos // argument\n (0) | range(3)", 1., 2.),
         ("sin(max(1,2)) + 1 | if([10,20],[30,40])", 10., 20.),
     ] {
-        let direct = format!("line (0,0) {value};");
-        let bound = format!("{value} as @p; line (0,0) @p;");
-        let expected = svg(&format!("line (0,0) ({x},{y});"));
+        let direct = format!("line [0,0] {value};");
+        let bound = format!("{value} as @p; line [0,0] @p;");
+        let expected = svg(&format!("line [0,0] [{x},{y}];"));
         assert_eq!(svg(&direct), expected, "{value}");
         assert_eq!(svg(&bound), expected, "{value}");
         assert_eq!(
-            svg(&format!("line {value} (0,0);")),
-            svg(&format!("line ({x},{y}) (0,0);")),
+            svg(&format!("line {value} [0,0];")),
+            svg(&format!("line [{x},{y}] [0,0];")),
         );
     }
-    let error = invalid("line (0,0) cos(0) | missing();");
+    let error = invalid("line [0,0] cos(0) | missing();");
     assert_eq!(error.col, 21, "{error}");
     assert!(error.msg.contains("UnknownName"), "{error}");
 }
 
 #[test]
-fn trig_steps_still_accept_coordinates_names_and_arrays() {
-    for op in ["sin", "cos"] {
-        let source = format!("line (0,0) {op} (20,10);");
+fn trig_steps_accept_literal_computed_and_named_points() {
+    for op in ["sine", "cosine"] {
+        let source = format!("line [0,0] {op} [20,10];");
         let expected = svg(&source);
-        for point in ["(20,10)", "(max(20,10),10)", "[20,10]", "(end)", "(@name)"] {
+        for point in [
+            "[20,10]",
+            "[max(20,10),10]",
+            "([20,10])",
+            "'end'",
+            "(@name)",
+        ] {
             let src = format!(
-                "point (20,10) name=end; 'end' as @name; line (0,0) {op} {point};"
+                "point [20,10] name=end; 'end' as @name; line [0,0] {op} {point};"
             );
             assert_eq!(svg(&src), expected, "{src}");
         }
         assert_eq!(
-            svg(&format!("line (0,0) {op}(0:20);")),
-            svg(&format!("line (0,0) {op} (20,0);")),
+            svg(&format!("line [0,0] {op} polar(0,20);")),
+            svg(&format!("line [0,0] {op} [20,0];")),
         );
     }
 }
 
 #[test]
 fn a_point_reference_before_a_coordinate_is_not_a_function_call() {
-    let result = drawing("[1,2] as @p; line @p (3,4); line @p ++(1,0); line @p +(1,0);");
+    let result = drawing(
+        "[1,2] as @p; line @p [3,4]; line @p advance([1,0]); line @p relative([1,0]);",
+    );
     let Stmt::Line { pts, .. } = &result[0] else {
         panic!()
     };
@@ -707,7 +719,7 @@ fn a_point_reference_before_a_coordinate_is_not_a_function_call() {
         pts.as_slice(),
         [Coord::Abs(1., 2.), Coord::Abs(3., 4.)]
     ));
-    let result = drawing("((x,y) => @x+@y) as @f; circle (@f (1,2),0) r=@f (2,3);");
+    let result = drawing("((x,y) => @x+@y) as @f; circle [@f (1,2),0] r=@f (2,3);");
     assert_eq!(circles(&result), [(3., 0., 5.)]);
 }
 
@@ -718,8 +730,8 @@ fn repeated_slots_observe_local_functions_quoted_inputs_and_per_item_values() {
             (i => @row * 10 + @i) as @offset;
             each range(@row) as @i {
                 @offset(@i) as @n;
-                circle (@n + @"base x", @offset(@row)) r=if(@i==0, 2, 4);
-                text (@n,0) fmt("x=%(@n)");
+                circle [@n + @"base x", @offset(@row)] r=if(@i==0, 2, 4);
+                text [@n,0] fmt("x=%(@n)");
             }
         }
     "#;
@@ -742,33 +754,32 @@ fn repeated_slots_observe_local_functions_quoted_inputs_and_per_item_values() {
 }
 
 #[test]
-fn repeated_points_keep_value_dependent_call_boundaries() {
-    for (items, order) in [
-        ("[1,2], ((x,y)=>[@x*2,@y]), [7,8]", [0, 1, 2]),
-        ("((x,y)=>[@x*2,@y]), [7,8], [1,2]", [1, 2, 0]),
+fn repeated_points_keep_the_same_boundaries_for_every_item() {
+    for (items, non_callable, non_point) in [
+        ("[1,2], ((x,y)=>[@x*2,@y])", 1, 2),
+        ("((x,y)=>[@x*2,@y]), [7,8]", 2, 1),
     ] {
-        let source = format!("each [{items}] as @p {{ line @p (3,4) (5,6); }}");
-        let stmts = drawing(&source);
-        let expected = [
-            vec![Coord::Abs(1., 2.), Coord::Abs(3., 4.), Coord::Abs(5., 6.)],
-            vec![Coord::Abs(6., 4.), Coord::Abs(5., 6.)],
-            vec![Coord::Abs(7., 8.), Coord::Abs(3., 4.), Coord::Abs(5., 6.)],
-        ];
-        assert_eq!(stmts.len(), 3);
-        for (stmt, i) in stmts.iter().zip(order) {
-            let Stmt::Line { pts, .. } = stmt else {
-                panic!()
-            };
-            assert_eq!(pts, &expected[i], "{source}");
+        for (body, index) in [
+            ("line @p (3,4) [5,6];", non_callable),
+            ("line @p [3,4] [5,6];", non_point),
+        ] {
+            let src = format!("each [{items}] as @p {{ {body} }}");
+            let d = invalid(&src);
+            assert!(
+                d.msg.contains(&format!("`each` item {index}")),
+                "{src}: {d}"
+            );
         }
     }
+    let calls = "each [(x,y)=>[@x,@y],(x,y)=>[2*@x,@y]] as @f { line @f (3,4) [5,6]; }";
+    assert_eq!(svg(calls), svg("line [3,4] [5,6]; line [6,4] [5,6];"));
 }
 
 #[test]
 fn a_reused_point_call_keeps_both_original_locations() {
     let src = "each [1,2] as @数 {
-        line (0,0) { x => [@数,int(@x)] }
-            (if(@数 == 1,4,'bad')) (3,4);
+        line [0,0] { x => [@数,int(@x)] }
+            (if(@数 == 1,4,'bad')) [3,4];
     }";
     let error = invalid(src);
     assert_eq!((error.line, error.col), (2, 31), "{error}");
@@ -782,7 +793,7 @@ fn a_checked_empty_loop_can_later_draw_and_fail_per_item() {
     let src = "each [[],[],[2],[],[4,0],[]] as @xs {
         each @xs as @x {
             (@x + 2) as @y;
-            circle (@x,@y) r=if(@x,1,item([],0));
+            circle [@x,@y] r=if(@x,1,item([],0));
         }
     }";
     let error = invalid(src);
@@ -801,10 +812,10 @@ fn a_checked_empty_loop_can_later_draw_and_fail_per_item() {
 #[test]
 fn repeated_slots_do_not_share_errors_or_masks() {
     let error =
-        invalid("each [1,0,2] as @n {\n  circle (0,0) r=if(@n,1,item([],0));\n}");
+        invalid("each [1,0,2] as @n {\n  circle [0,0] r=if(@n,1,item([],0));\n}");
     assert_eq!((error.line, error.col), (2, 26));
     assert!(error.msg.contains("`each` item 2"), "{error}");
-    let error = invalid("each [3,4] as @x { circle (@1 + @missing,0) r=1; }");
+    let error = invalid("each [3,4] as @x { circle [@1 + @missing,0] r=1; }");
     assert!(error.msg.contains("Bounds"), "{error}");
 }
 
@@ -813,7 +824,7 @@ fn cached_binding_programs_preserve_exports_and_the_original_error_excerpt() {
     let src = "each [1,4] as @i {
         [@i as @x, @i+1] as [@left,@right];
         { @x+2 as @x; @x } as @local;
-        circle (@left + @x, @right) r=@local;
+        circle [@left + @x, @right] r=@local;
     }";
     assert_eq!(circles(&drawing(src)), [(2., 2., 3.), (8., 5., 6.)]);
     let error = invalid("each [1,'x'] as @i {\n    @i + 3 as @value;\n}");
@@ -824,10 +835,10 @@ fn cached_binding_programs_preserve_exports_and_the_original_error_excerpt() {
 
 #[test]
 fn unicode_space_is_allowed_at_both_edges_of_a_drawing_expression() {
-    let src = "　2　as　@宽;\r\n\tcircle　(　@宽　+\u{2002}1　,\u{00a0}2　) r=　2　;";
+    let src = "　2　as　@宽;\r\n\tcircle　[　@宽　+\u{2002}1　,\u{00a0}2　] r=　2　;";
     assert_eq!(circles(&drawing(src)), [(3., 2., 2.)]);
-    let error = invalid("　1 as @宽;\n　circle (　@宽　+　@缺,0) r=1;");
-    assert_eq!((error.line, error.col), (2, 16), "{error}");
+    let error = invalid("　1 as @宽;\n　circle [@宽　+　@缺,0] r=1;");
+    assert_eq!((error.line, error.col), (2, 15), "{error}");
     assert!(error.msg.contains("@缺"));
 }
 
@@ -847,7 +858,7 @@ fn list_valued_calls_and_fields_end_before_the_following_point() {
     ] {
         let src = format!(
             "[['p',[1,2]]] as @record; ((x,y)=>[@x,@y]) as @f;
-             line {point} (3,4) (5,6);"
+             line {point} [3,4] [5,6];"
         );
         let stmts = drawing(&src);
         let [Stmt::Line { pts, .. }] = stmts.as_slice() else {
@@ -860,7 +871,7 @@ fn list_valued_calls_and_fields_end_before_the_following_point() {
         );
     }
     let figure = helixlang::compile(
-        "point (3,4) name=end; rect item([[1,2]],0) // keep the name\n (end) fill=warm;",
+        "point [3,4] name=end; rect item([[1,2]],0) // keep the name\n 'end' fill=warm;",
     )
     .unwrap();
     assert!(
@@ -876,22 +887,22 @@ fn whitespace_does_not_cancel_a_postfix_call_or_turn_not_into_a_flag() {
         "([['f',n => @n + 2]]):f (1)",
         "([['f',n => @n + 2]]):'f' (1)",
     ] {
-        let src = format!("circle (0,0) r={radius};");
+        let src = format!("circle [0,0] r={radius};");
         assert_eq!(circles(&drawing(&src)), [(0., 0., 3.)], "{src}");
     }
-    let d = invalid("circle (0,0) r=not (1);");
+    let d = invalid("circle [0,0] r=not (1);");
     assert!(d.msg.contains("bool"), "{d}");
-    let d = invalid("circle (0,0) r=missing (1);");
+    let d = invalid("circle [0,0] r=missing (1);");
     assert_eq!(d.col, 16, "{d}");
     assert!(d.msg.contains("missing"), "{d}");
-    drawing("rect fill=warm (0,0) (2,2); rect fit (a) (b); circle r=1 (2,3);");
+    drawing("rect fill=warm [0,0] [2,2]; rect fit 'a' 'b'; circle r=1 [2,3];");
 }
 
 #[test]
 fn reserved_sign_pairs_in_numeric_slots_report_the_public_syntax_error() {
     for expr in ["1++2", "1--2", "1 ++ 2", "1 -- 2", "++2", "--2"] {
         let err = expr::parse(expr).unwrap_err();
-        for (left, right) in [("circle (", ",0) r=1;"), ("circle (0,0) r=", ";")] {
+        for (left, right) in [("circle [", ",0] r=1;"), ("circle [0,0] r=", ";")] {
             let d = invalid(&format!("{left}{expr}{right}"));
             assert_eq!(
                 d.col as usize,
@@ -901,12 +912,12 @@ fn reserved_sign_pairs_in_numeric_slots_report_the_public_syntax_error() {
             assert!(d.msg.contains("Syntax"), "{expr}: {d}");
         }
     }
-    drawing("[1,2] as @a; line @a ++(3,4) +[2,1] ++@a;");
+    drawing("[1,2] as @a; line @a advance([3,4]) relative([2,1]) advance(@a);");
 }
 
 #[test]
 fn a_local_function_failure_reports_definition_and_call() {
-    let source = "1 as @宽;\n(n => @宽 + int(@n)) as @f;\n\n  circle (0,0) r=@f('bad');";
+    let source = "1 as @宽;\n(n => @宽 + int(@n)) as @f;\n\n  circle [0,0] r=@f('bad');";
     let error = invalid(source);
     assert_eq!((error.line, error.col), (2, 12), "{error}");
     assert!(
@@ -935,8 +946,8 @@ fn a_host_function_cannot_borrow_a_position_in_an_unrelated_drawing() {
     for function in functions {
         let vars = Vars::from([("f".into(), Var::Value(function))]);
         for (source, marker) in [
-            ("circle (0,0) r=@f(1);", "@f"),
-            ("circle (0,0) r=sum(map([1,2],@f));", "map"),
+            ("circle [0,0] r=@f(1);", "@f"),
+            ("circle [0,0] r=sum(map([1,2],@f));", "map"),
         ] {
             let src = format!("1 as @宽;\n\n  {source}");
             let errors = parse_with(&src, &vars, Font::builtin()).unwrap_err();
@@ -960,14 +971,14 @@ fn a_host_function_cannot_borrow_a_position_in_an_unrelated_drawing() {
 #[test]
 fn a_nested_failure_includes_the_drawing_statement_that_triggered_it() {
     let source =
-        "(n => int(@n)) as @f;\n(n => @f(@n)) as @g;\n  circle (0,0) r=@g('bad');";
+        "(n => int(@n)) as @f;\n(n => @f(@n)) as @g;\n  circle [0,0] r=@g('bad');";
     let error = invalid(source);
     assert_eq!((error.line, error.col), (1, 7), "{error}");
     assert!(error.msg.contains("line 3, column 18"), "{error}");
 
     let other = helixlang::compile("(x => tan_deg(@x)) as @angle;").unwrap();
     let vars = Vars::from([("f".into(), Var::Value(other.bindings["angle"].clone()))]);
-    let source = "(n => @f(@n)) as @g;\n  circle (0,0) r=@g(90);";
+    let source = "(n => @f(@n)) as @g;\n  circle [0,0] r=@g(90);";
     let error = parse_with(source, &vars, Font::builtin())
         .unwrap_err()
         .remove(0);
@@ -981,41 +992,41 @@ fn a_nested_failure_includes_the_drawing_statement_that_triggered_it() {
 fn expression_blocks_in_headers_end_before_the_drawing_body() {
     for (source, expanded) in [
         (
-            "group scale=1 + {2 as @n; @n} { circle (0,0) r=2; }",
-            "group scale=3 { circle (0,0) r=2; }",
+            "group scale=1 + {2 as @n; @n} { circle [0,0] r=2; }",
+            "group scale=3 { circle [0,0] r=2; }",
         ),
         (
-            "group rotate=-{30} { circle (8,0) r=3; }",
-            "group rotate=-30 { circle (8,0) r=3; }",
+            "group rotate=-{30} { circle [8,0] r=3; }",
+            "group rotate=-30 { circle [8,0] r=3; }",
         ),
         (
-            "row (0,0) size=2 ** {3} { 'ok'; }",
-            "row (0,0) size=8 { 'ok'; }",
+            "row [0,0] size=2 ** {3} { 'ok'; }",
+            "row [0,0] size=8 { 'ok'; }",
         ),
         (
-            "edges (0,0) width=6 / {3} { (5,6); }",
-            "edges (0,0) width=2 { (5,6); }",
+            "edges [0,0] width=6 / {3} { [5,6]; }",
+            "edges [0,0] width=2 { [5,6]; }",
         ),
         (
-            "paths width=1+{2} { circle (0,0) r=1; }",
-            "paths width=3 { circle (0,0) r=1; }",
+            "paths width=1+{2} { circle [0,0] r=1; }",
+            "paths width=3 { circle [0,0] r=1; }",
         ),
         (
-            "group scale=1+{2} rotate=4*{5} { 7 as @n; circle (@n,0) r=2; }",
-            "group scale=3 rotate=20 { circle (7,0) r=2; }",
+            "group scale=1+{2} rotate=4*{5} { 7 as @n; circle [@n,0] r=2; }",
+            "group scale=3 rotate=20 { circle [7,0] r=2; }",
         ),
     ] {
         assert_eq!(svg(source), svg(expanded), "{source}");
     }
     for name in ["and", "eq", "not", "as"] {
         drawing(&format!(
-            "group name={name} {{ 2 as @r; circle (0,0) r=@r; }}"
+            "group name={name} {{ 2 as @r; circle [0,0] r=@r; }}"
         ));
         drawing(&format!(
-            "pic {name} {{ circle (0,0) r=2; }} usepic {name} at=(0,0);"
+            "pic {name} {{ circle [0,0] r=2; }} usepic {name} at=[0,0];"
         ));
     }
-    let err = invalid("group scale=2 + {\n  @missing\n} { circle (0,0) r=1; }");
+    let err = invalid("group scale=2 + {\n  @missing\n} { circle [0,0] r=1; }");
     assert_eq!((err.line, err.col), (2, 3), "{err}");
 }
 
@@ -1023,71 +1034,71 @@ fn expression_blocks_in_headers_end_before_the_drawing_body() {
 fn not_can_take_a_block_operand_in_a_drawing_header() {
     for (source, expanded) in [
         (
-            "group scale=not {false} | if(2,3) { circle (8,0) r=2; }",
-            "group scale=2 { circle (8,0) r=2; }",
+            "group scale=not {false} | if(2,3) { circle [8,0] r=2; }",
+            "group scale=2 { circle [8,0] r=2; }",
         ),
         (
-            "each [0,1] as @i { row (0,0) size=not {@i} | if(12,14) { 'A'; } }",
-            "row (0,0) size=12 { 'A'; } row (0,0) size=14 { 'A'; }",
+            "each [0,1] as @i { row [0,0] size=not {@i} | if(12,14) { 'A'; } }",
+            "row [0,0] size=12 { 'A'; } row [0,0] size=14 { 'A'; }",
         ),
         (
-            "edges (0,0) tips=not {false} width=2 { (5,6); }",
-            "edges (0,0) tips=true width=2 { (5,6); }",
+            "edges [0,0] tips=not {false} width=2 { [5,6]; }",
+            "edges [0,0] tips=true width=2 { [5,6]; }",
         ),
         (
-            "edges (0,0) tips=not {false} { (5,6); }",
-            "edges (0,0) tips=true { (5,6); }",
+            "edges [0,0] tips=not {false} { [5,6]; }",
+            "edges [0,0] tips=true { [5,6]; }",
         ),
         (
-            "edges (0,0) tips=not {false} shadow { (5,6); }",
-            "edges (0,0) tips=true shadow { (5,6); }",
+            "edges [0,0] tips=not {false} shadow { [5,6]; }",
+            "edges [0,0] tips=true shadow { [5,6]; }",
         ),
         (
-            "edges (0,0) tips=not {{false}} dashexpand dash=2,3 { (5,6); }",
-            "edges (0,0) tips=true dashexpand dash=2,3 { (5,6); }",
+            "edges [0,0] tips=not {{false}} dashexpand dash=[2,3] { [5,6]; }",
+            "edges [0,0] tips=true dashexpand dash=[2,3] { [5,6]; }",
         ),
         (
-            "group scale=not {{1}} - 1 | if(2,3) { circle (8,0) r=2; }",
-            "group scale=2 { circle (8,0) r=2; }",
+            "group scale=not {{1}} - 1 | if(2,3) { circle [8,0] r=2; }",
+            "group scale=2 { circle [8,0] r=2; }",
         ),
         (
-            "group scale=not {x => @x}(false) | if(2,3) { circle (8,0) r=2; }",
-            "group scale=2 { circle (8,0) r=2; }",
+            "group scale=not {x => @x}(false) | if(2,3) { circle [8,0] r=2; }",
+            "group scale=2 { circle [8,0] r=2; }",
         ),
         (
-            "edges (0,0) tips=not {{false}} { (5,6); };",
-            "edges (0,0) tips=true { (5,6); }",
+            "edges [0,0] tips=not {{false}} { [5,6]; };",
+            "edges [0,0] tips=true { [5,6]; }",
         ),
         (
-            "paths width=not // test\n{true} or true | if(2,3) { circle (0,0) r=2; }",
-            "paths width=2 { circle (0,0) r=2; }",
+            "paths width=not // test\n{true} or true | if(2,3) { circle [0,0] r=2; }",
+            "paths width=2 { circle [0,0] r=2; }",
         ),
     ] {
         assert_eq!(svg(source), svg(expanded), "{source}");
     }
-    let error = invalid("group scale=not {\n @missing\n} | int() { circle (0,0) r=1; }");
+    let error = invalid("group scale=not {\n @missing\n} | int() { circle [0,0] r=1; }");
     assert_eq!((error.line, error.col), (2, 2), "{error}");
 }
 
 #[test]
 fn bare_not_before_a_drawing_body_keeps_its_name_across_line_breaks() {
     for source in [
-        "group name=not {\ncircle (0,0) r=1;\n} line (not) (3,4);",
-        "group name=not { circle (0,0) r=1; } -1 as @x; circle (@x,0) r=1;",
-        "group name=not { circle (0,0) r=1; } {1};",
-        "group name=not { circle (0,0) r=1; } {x => @x}(2);",
-        "group name=not { circle (0,0) r=1; } style x = stroke=warm;",
-        "group name=not { circle (0,0) r=1; } min(1,3);",
-        "group name=not { circle (0,0) r=1; } shadow => @shadow;",
-        "group name=not { circle (0,0) r=1; } eq => @eq+1;",
-        "circle (0,0) name=not r=5; group clip=not { circle (0,0) r=1; } +1;",
-        "point (1,2) name=not dot; line (not) (4,5);",
-        "style not = color=warm; row (0,0) style=not { 'A'; }",
-        "style not = color=warm; row (0,0) style=not { 'A' } {2};",
-        "style not = color=warm; row (0,0) style=not { 'A' } -1;",
-        "style not = opacity=0.5; group style=not { circle (0,0) r=1; } {1};",
-        "style not = stroke=warm; edges (0,0) style=not { (1,2); }",
-        "pic not { circle (0,0) r=1; } usepic not at=(1,2);",
+        "group name=not {\ncircle [0,0] r=1;\n} line 'not' [3,4];",
+        "group name=not { circle [0,0] r=1; } -1 as @x; circle [@x,0] r=1;",
+        "group name=not { circle [0,0] r=1; } {1};",
+        "group name=not { circle [0,0] r=1; } {x => @x}(2);",
+        "group name=not { circle [0,0] r=1; } style x = stroke=warm;",
+        "group name=not { circle [0,0] r=1; } min(1,3);",
+        "group name=not { circle [0,0] r=1; } shadow => @shadow;",
+        "group name=not { circle [0,0] r=1; } eq => @eq+1;",
+        "circle [0,0] name=not r=5; group clip=not { circle [0,0] r=1; } +1;",
+        "point [1,2] name=not dot; line 'not' [4,5];",
+        "style not = color=warm; row [0,0] style=not { 'A'; }",
+        "style not = color=warm; row [0,0] style=not { 'A' } {2};",
+        "style not = color=warm; row [0,0] style=not { 'A' } -1;",
+        "style not = opacity=0.5; group style=not { circle [0,0] r=1; } {1};",
+        "style not = stroke=warm; edges [0,0] style=not { [1,2]; }",
+        "pic not { circle [0,0] r=1; } usepic not at=[1,2];",
     ] {
         assert_eq!(svg(source), svg(&source.replace("not", "near")), "{source}");
     }
@@ -1095,8 +1106,8 @@ fn bare_not_before_a_drawing_body_keeps_its_name_across_line_breaks() {
 
 #[test]
 fn relative_steps_accept_the_same_computed_endpoints_as_absolute_ones() {
-    for op in ["+", "++"] {
-        let expected = svg(&format!("line (1,2) {op}(3,4) +(1,0);"));
+    for op in ["relative", "advance"] {
+        let expected = svg(&format!("line [1,2] {op}([3,4]) relative([1,0]);"));
         for point in [
             "[3,4]",
             "@p",
@@ -1105,8 +1116,9 @@ fn relative_steps_accept_the_same_computed_endpoints_as_absolute_ones() {
             "item([[3,4]],0)",
             "if(true,@p,[7,8])",
         ] {
-            for start in ["(1,2)", "[1,2]", "first([[1,2]])"] {
-                let src = format!("[3,4] as @p; line {start} {op}{point} +(1,0);");
+            for start in ["([1,2])", "[1,2]", "first([[1,2]])"] {
+                let src =
+                    format!("[3,4] as @p; line {start} {op}({point}) relative([1,0]);");
                 assert_eq!(svg(&src), expected, "{src}");
             }
         }
@@ -1122,12 +1134,12 @@ fn short_circuited_calls_keep_their_arguments_across_whitespace() {
         "true or 1 (2,3) | if(2,-1)",
         "false and 1 (2) | if(-1,2)",
     ] {
-        let direct = format!("circle ({expr},0) r={expr};");
-        let bound = format!("{expr} as @n; circle (@n,0) r=@n;");
+        let direct = format!("circle [{expr},0] r={expr};");
+        let bound = format!("{expr} as @n; circle [@n,0] r=@n;");
         assert_eq!(circles(&drawing(&bound)), [(2., 0., 2.)], "{expr}");
         assert_eq!(svg(&direct), svg(&bound), "{expr}");
     }
-    assert_eq!(svg("circle r=1 (2,3);"), svg("circle (2,3) r=1;"));
+    assert_eq!(svg("circle r=1 [2,3];"), svg("circle [2,3] r=1;"));
 }
 
 #[test]
@@ -1135,10 +1147,10 @@ fn field_selectors_survive_short_circuiting_in_drawing_arguments() {
     for key in ["value", "'a b'", "\"null\"", "value (1,2)"] {
         let expr = format!("true or 1:{key}");
         for (template, expected) in [
-            ("circle (E | if(5,6),0) r=1;", "circle (5,0) r=1;"),
-            ("circle (0,0) r=E | if(5,6);", "circle (0,0) r=5;"),
-            ("line (0,0) E | if([1,2],[3,4]);", "line (0,0) (1,2);"),
-            ("text (0,0) E | if('x','y');", "text (0,0) 'x';"),
+            ("circle [E | if(5,6),0] r=1;", "circle [5,0] r=1;"),
+            ("circle [0,0] r=E | if(5,6);", "circle [0,0] r=5;"),
+            ("line [0,0] E | if([1,2],[3,4]);", "line [0,0] [1,2];"),
+            ("text [0,0] E | if('x','y');", "text [0,0] 'x';"),
         ] {
             let direct = template.replace('E', &expr);
             assert_eq!(svg(&direct), svg(expected), "{direct}");
@@ -1146,10 +1158,10 @@ fn field_selectors_survive_short_circuiting_in_drawing_arguments() {
         }
     }
     for src in [
-        "circle (@r:@bad,0) r=1;",
-        "circle (0,0) r=@r:@bad;",
-        "circle (0,0) r=1:@bad;",
-        "text (0,0) @r:@bad;",
+        "circle [@r:@bad,0] r=1;",
+        "circle [0,0] r=@r:@bad;",
+        "circle [0,0] r=1:@bad;",
+        "text [0,0] @r:@bad;",
     ] {
         let error = invalid(src);
         assert!(
@@ -1157,77 +1169,86 @@ fn field_selectors_survive_short_circuiting_in_drawing_arguments() {
             "{src}: {error}"
         );
     }
-    let error = invalid("circle (0,0) r=1:foo;");
+    let error = invalid("circle [0,0] r=1:foo;");
     assert!(error.msg.contains("Type"), "{error}");
 }
 
 #[test]
-fn computed_angles_end_before_radius_calls_labels_and_turn_targets() {
+fn angles_radii_and_label_positions_can_use_field_calls() {
     for (body, expected) in [
-        ("circle (@a:abs(-3)) r=1;", "circle (90:3) r=1;"),
-        ("circle (@r:angle:abs(-3)) r=1;", "circle (90:3) r=1;"),
-        ("circle (@r:angle:@r:radius) r=1;", "circle (90:3) r=1;"),
+        ("circle polar(@a,abs(-3)) r=1;", "circle polar(90,3) r=1;"),
         (
-            "circle (0,0) r=2 label=@a:'x';",
-            "circle (0,0) r=2 label=90:'x';",
+            "circle polar(@r:angle,abs(-3)) r=1;",
+            "circle polar(90,3) r=1;",
         ),
         (
-            "circle (0,0) r=2 label=@a:q(x);",
-            "circle (0,0) r=2 label=90:'x';",
+            "circle polar(@r:angle,@r:radius) r=1;",
+            "circle polar(90,3) r=1;",
         ),
         (
-            "circle (0,0) r=2 pin=@r:angle:concat('x','y');",
-            "circle (0,0) r=2 pin=90:'xy';",
+            "circle [0,0] r=2 label=[@a,'x'];",
+            "circle [0,0] r=2 label=[90,'x'];",
         ),
         (
-            "line (0,0) (10,0) (turn @a:abs(-2));",
-            "line (0,0) (10,0) (turn 90:2);",
+            "circle [0,0] r=2 label=[@a,q(x)];",
+            "circle [0,0] r=2 label=[90,'x'];",
         ),
         (
-            "line (0,0) (10,0) (turn @r:abs(1)+1:4);",
-            "line (0,0) (10,0) (turn 12:4);",
+            "circle [0,0] r=2 pin=[@r:angle,concat('x','y')];",
+            "circle [0,0] r=2 pin=[90,'xy'];",
         ),
         (
-            "line (0,0) (10,0) (turn @r:pos(1) | item(0),2);",
-            "line (0,0) (10,0) (turn 1,2);",
+            "line [0,0] [10,0] turn(polar(@a,abs(-2)));",
+            "line [0,0] [10,0] turn(polar(90,2));",
         ),
         (
-            "line (0,0) (10,0) (turn @r:abs(1):abs(-2));",
-            "line (0,0) (10,0) (turn 11:2);",
+            "line [0,0] [10,0] turn(polar(@r:abs(1)+1,4));",
+            "line [0,0] [10,0] turn(polar(12,4));",
         ),
         (
-            "line (0,0) (10,0) (turn @a:abs(-2)+@r:radius);",
-            "line (0,0) (10,0) (turn 90:5);",
+            "line [0,0] [10,0] turn([@r:pos(1) | item(0),2]);",
+            "line [0,0] [10,0] turn([1,2]);",
         ),
         (
-            "line (0,0) (10,0) (turn 90:abs(-2)+@r:f(1));",
-            "line (0,0) (10,0) (turn 90:4);",
+            "line [0,0] [10,0] turn(polar(@r:abs(1),abs(-2)));",
+            "line [0,0] [10,0] turn(polar(11,2));",
         ),
         (
-            "line (0,0) (10,0) (turn @a:abs(-2)+@r:f(1));",
-            "line (0,0) (10,0) (turn 90:4);",
+            "line [0,0] [10,0] turn(polar(@a,abs(-2)+@r:radius));",
+            "line [0,0] [10,0] turn(polar(90,5));",
         ),
         (
-            "line (0,0) (10,0) (turn @r:f(1)+2:abs(-4));",
-            "line (0,0) (10,0) (turn 4:4);",
+            "line [0,0] [10,0] turn(polar(90,abs(-2)+@r:f(1)));",
+            "line [0,0] [10,0] turn(polar(90,4));",
         ),
         (
-            "line (0,0) (0,0 ! 0.5 ! @a:1,3);",
-            "line (0,0) (0,0 ! 0.5 ! 90:1,3);",
+            "line [0,0] [10,0] turn(polar(@a,abs(-2)+@r:f(1)));",
+            "line [0,0] [10,0] turn(polar(90,4));",
         ),
-        ("line (a) (a ! 0.5 ! @a:b);", "line (a) (a ! 0.5 ! 90:b);"),
-        ("line (a) (a -| @r:name(1));", "line (a) (a -| b);"),
         (
-            "line (a) (a ! 0.5 ! @r:name(1));",
-            "line (a) (a ! 0.5 ! b);",
+            "line [0,0] [10,0] turn(polar(@r:f(1)+2,abs(-4)));",
+            "line [0,0] [10,0] turn(polar(4,4));",
         ),
-        ("circle (@r:abs(2),0) r=1;", "circle (12,0) r=1;"),
-        ("circle (@r:pos(3)) r=1;", "circle (3,4) r=1;"),
+        (
+            "line [0,0] lerp([0,0],[1,3],0.5,@a);",
+            "line [0,0] lerp([0,0],[1,3],0.5,90);",
+        ),
+        (
+            "line 'a' lerp('a','b',0.5,@a);",
+            "line 'a' lerp('a','b',0.5,90);",
+        ),
+        ("line 'a' xy(@r:name(1),'a');", "line 'a' xy('b','a');"),
+        (
+            "line 'a' lerp('a',@r:name(1),0.5);",
+            "line 'a' lerp('a','b',0.5);",
+        ),
+        ("circle [@r:abs(2),0] r=1;", "circle [12,0] r=1;"),
+        ("circle @r:pos(3) r=1;", "circle [3,4] r=1;"),
     ] {
         let defs = "90 as @a;
             [['angle',90],['radius',3],['abs',n=>@n+10],
              ['pos',n=>[@n,4]],['f',n=>@n+1],['name',n=>'b']] as @r;
-            point (0,0) name=a; point (10,0) name=b;";
+            point [0,0] name=a; point [10,0] name=b;";
         assert_eq!(
             svg(&format!("{defs} {body}")),
             svg(&format!("{defs} {expected}")),
@@ -1248,21 +1269,18 @@ fn grouped_expressions_and_postfix_calls_take_precedence_over_point_names() {
         "(x => [@x,2]) (1)",
         "if(true,x => [@x,2],null) (1) | if(true,_,null)",
     ] {
-        for stmt in ["circle P r=1;", "line (0,0) P;", "line P (30:40);"] {
+        for stmt in ["circle P r=1;", "line [0,0] {P};", "line P polar(30,40);"] {
             let direct = stmt.replace('P', value);
             let bound = format!("({value}) as @p; {}", stmt.replace('P', "@p"));
             assert_eq!(svg(&direct), svg(&bound), "{value}");
             assert!(drawing(&format!("each [] as @i {{ {direct} }}")).is_empty());
         }
     }
-    for body in [
-        "point (1,2) name=a; line (0,0) ('a') (3,4);",
-        "point (1,2) name=a; 'a' as @n; line (0,0) (@n) +(3,4);",
-    ] {
-        assert_eq!(
-            svg(body),
-            svg(&body.replace("('a')", "(a)").replace("(@n)", "(a)"))
+    for value in ["('a')", "(@n)", "{'a'}", "@n"] {
+        let src = format!(
+            "point [1,2] name=a; 'a' as @n; line [0,0] {{{value}}} relative([3,4]);"
         );
+        assert_eq!(svg(&src), svg("line [0,0] [1,2] [4,6];"), "{src}");
     }
 }
 
@@ -1276,7 +1294,7 @@ fn a_point_name_cannot_hide_a_longer_expression_error() {
         ("(x => [@x,2]) (2,3)", "(2,3)", "Arity"),
         ("(@f) (2,3)", "(2,3)", "Arity"),
     ] {
-        let src = format!("(x => [@x,2]) as @f; line (0,0) {value};");
+        let src = format!("(x => [@x,2]) as @f; line [0,0] {{{value}}};");
         let d = invalid(&src);
         assert_eq!(d.col, src.rfind(word).unwrap() as u32 + 1, "{src}: {d}");
         assert!(d.msg.contains(kind), "{src}: {d}");
@@ -1286,41 +1304,45 @@ fn a_point_name_cannot_hide_a_longer_expression_error() {
 #[test]
 fn skipped_arguments_still_check_expression_syntax_and_calls() {
     for (body, word, kind) in [
-        ("circle (1+,0) r=1;", ",", "Syntax"),
-        ("circle (0,0) r=abs();", "abs", "Arity"),
-        ("circle (90:abs()) r=1;", "abs", "Arity"),
-        ("[1,2] as @p; line @p (90:abs());", "abs", "Arity"),
-        ("circle (-30:missing(1)) r=1;", "missing", "UnknownName"),
-        ("circle (0,0) r=1 label=90:abs();", "abs", "Arity"),
-        ("line (0,0) (1,1) (turn 90:abs());", "abs", "Arity"),
+        ("circle [1+,0] r=1;", ",", "Syntax"),
+        ("circle [0,0] r=abs();", "abs", "Arity"),
+        ("circle polar(90,abs()) r=1;", "abs", "Arity"),
+        ("[1,2] as @p; line @p polar(90,abs());", "abs", "Arity"),
         (
-            "90 as @a; line (0,0) (1,1) (turn @a:abs());",
-            "abs",
-            "Arity",
-        ),
-        ("circle (0,0) r={1+};", "}", "Syntax"),
-        (
-            "circle (0,0) r=if(true,1,missing());",
+            "circle polar(-30,missing(1)) r=1;",
             "missing",
             "UnknownName",
         ),
-        ("circle (0,0) r=if(true,1,@f());", "@f", "Arity"),
-        ("text (0,0) concat('文', 1+);", ")", "Syntax"),
-        ("line (0,0) [1,abs()];", "abs", "Arity"),
-        ("group scale=abs() { circle (0,0) r=1; }", "abs", "Arity"),
+        ("circle [0,0] r=1 label=[90,abs()];", "abs", "Arity"),
+        ("line [0,0] [1,1] turn(polar(90,abs()));", "abs", "Arity"),
         (
-            "group { each [1] as @n { circle (@n,0) r=abs(); } }",
+            "90 as @a; line [0,0] [1,1] turn(polar(@a,abs()));",
             "abs",
             "Arity",
         ),
-        ("row (0,0) { fmt('a',abs()); }", "abs", "Arity"),
-        ("edges (0,0) { (abs(),1); }", "abs", "Arity"),
-        ("circle (0,0) r=1+;", ";", "Syntax"),
-        ("line @f (1,2) (3,4);", "@f", "Arity"),
-        ("line @'f' (1,2) (3,4);", "@'f'", "Arity"),
-        ("line (0,0) ('x') | missing();", "missing", "UnknownName"),
-        ("line (0,0) (@f) (1,2);", "(", "Arity"),
-        ("circle (0,0) r=not;", ";", "Syntax"),
+        ("circle [0,0] r={1+};", "}", "Syntax"),
+        (
+            "circle [0,0] r=if(true,1,missing());",
+            "missing",
+            "UnknownName",
+        ),
+        ("circle [0,0] r=if(true,1,@f());", "@f", "Arity"),
+        ("text [0,0] concat('文', 1+);", ")", "Syntax"),
+        ("line [0,0] [1,abs()];", "abs", "Arity"),
+        ("group scale=abs() { circle [0,0] r=1; }", "abs", "Arity"),
+        (
+            "group { each [1] as @n { circle [@n,0] r=abs(); } }",
+            "abs",
+            "Arity",
+        ),
+        ("row [0,0] { fmt('a',abs()); }", "abs", "Arity"),
+        ("edges [0,0] { [abs(),1]; }", "abs", "Arity"),
+        ("circle [0,0] r=1+;", ";", "Syntax"),
+        ("line @f (1,2) [3,4];", "@f", "Arity"),
+        ("line @'f' (1,2) [3,4];", "@'f'", "Arity"),
+        ("line [0,0] 'x' | missing();", "missing", "UnknownName"),
+        ("line [0,0] {(@f) (1,2)};", "(", "Arity"),
+        ("circle [0,0] r=not;", ";", "Syntax"),
     ] {
         for items in ["[]", "[1]"] {
             let src = format!("(x => @x) as @f; each {items} as @项 {{\n  {body}\n}}");
@@ -1335,15 +1357,15 @@ fn skipped_arguments_still_check_expression_syntax_and_calls() {
 #[test]
 fn skipped_arguments_do_not_read_inputs_or_execute_their_expressions() {
     let body = "each [] as @i {
-        circle (@i,@missing) r=item([],0);
-        text (0,0) q(,; // not a comment);
-        group scale=item([],0) { circle (0,0) r=width(10,'x'); }
-        each @missing as @x { row (0,0) { fmt('%s',@x); } }
-        line (0,0) cos (20,10) ++(2,3);
-        line @p (3,4) +(5,6);
+        circle [@i,@missing] r=item([],0);
+        text [0,0] q(,; // not a comment);
+        group scale=item([],0) { circle [0,0] r=width(10,'x'); }
+        each @missing as @x { row [0,0] { fmt('%s',@x); } }
+        line [0,0] cosine [20,10] advance([2,3]);
+        line @p [3,4] relative([5,6]);
     }";
     assert!(drawing(body).is_empty());
-    let err = invalid("each [1] as @i { circle (@i,0) r=item([],0); }");
+    let err = invalid("each [1] as @i { circle [@i,0] r=item([],0); }");
     assert!(
         err.msg.contains("Bounds") && err.msg.contains("item 1"),
         "{err}"
@@ -1351,7 +1373,7 @@ fn skipped_arguments_do_not_read_inputs_or_execute_their_expressions() {
     let src = "each [[],[3],[4],[]] as @xs {
         each @xs as @n {
             @n + 1 as @y;
-            circle (@n,@y) r=1;
+            circle [@n,@y] r=1;
         }
     }";
     assert_eq!(circles(&drawing(src)), [(3., 4., 1.), (4., 5., 1.)]);
@@ -1360,15 +1382,15 @@ fn skipped_arguments_do_not_read_inputs_or_execute_their_expressions() {
 #[test]
 fn skipped_drawings_keep_path_and_style_punctuation() {
     for body in [
-        "circle (0:2) r=3 fill=warm@0.25 stroke=text@0.6;",
-        "line (0,0) ++([shift=(90:10)] 10,0) dash=densely-dashed;",
-        "point (1,2) name=not; line (not) (3,4);",
-        "style not = color=warm; row (0,0) style=not { 'A'; }",
-        "line (0,0) (1,1) width=very-thick decorate={zigzag segment-length=1};",
-        "circle (0,0) r=abs (-2) fill=#aabbcc;",
-        "[1,2] as @p; line @p (90:5) +(90:3);",
-        "[1,2] as @p; line @p +(90:3) ++@p;",
-        "[1,2] as @p; line @p +[2,1] ++@p;",
+        "circle polar(0,2) r=3 fill=alpha('warm',0.25) stroke=alpha('text',0.6);",
+        "line [0,0] advance(offset([10,0],polar(90,10))) dash=densely-dashed;",
+        "point [1,2] name=not; line 'not' [3,4];",
+        "style not = color=warm; row [0,0] style=not { 'A'; }",
+        "line [0,0] [1,1] width=very-thick decorate={zigzag segment-length=1};",
+        "circle [0,0] r=abs (-2) fill=#aabbcc;",
+        "[1,2] as @p; line @p polar(90,5) relative(polar(90,3));",
+        "[1,2] as @p; line @p relative(polar(90,3)) advance(@p);",
+        "[1,2] as @p; line @p relative([2,1]) advance(@p);",
     ] {
         assert!(!drawing(body).is_empty());
         assert!(drawing(&format!("each [] as @项 {{ {body} }}")).is_empty());

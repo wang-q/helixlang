@@ -74,7 +74,7 @@ fn style_of(item: &Item) -> Option<&Style> {
 /// 一份影子先画、形状后画：后画的压在上面。
 #[test]
 fn the_copy_goes_under_the_shape() {
-    let fig = ok("circle (0, 0) r=40 shadow fill=#ccccff;");
+    let fig = ok("circle [0, 0] r=40 shadow fill=#ccccff;");
     assert_eq!(fig.items.len(), 2, "{:?}", fig.items);
     assert!(matches!(
         style_of(&fig.items[0]).map(|s| s.fill),
@@ -89,7 +89,7 @@ fn the_copy_goes_under_the_shape() {
 /// 放大绕的是包围盒的中心，往右下挪 `.3ex`，形状自己一动没动。
 #[test]
 fn the_copy_grows_about_the_middle_of_the_box() {
-    let fig = ok("circle (10, 20) r=40 shadow stroke=text;");
+    let fig = ok("circle [10, 20] r=40 shadow stroke=text;");
     let Item::Circle { center, r, .. } = shadow_of(&fig) else {
         panic!("圆投的也是一份圆：{:?}", shadow_of(&fig));
     };
@@ -108,7 +108,7 @@ fn the_copy_grows_about_the_middle_of_the_box() {
 /// `shadowscale=` 换的是那个倍数，默认是 1.1（`circular drop shadow` 自己写的数）。
 #[test]
 fn the_scale_is_the_one_written() {
-    let fig = ok("circle (0, 0) r=40 shadow shadowscale=1.05 stroke=text;");
+    let fig = ok("circle [0, 0] r=40 shadow shadowscale=1.05 stroke=text;");
     let Item::Circle { r, .. } = shadow_of(&fig) else {
         panic!("{:?}", shadow_of(&fig));
     };
@@ -118,7 +118,7 @@ fn the_scale_is_the_one_written() {
 /// 影子里没有描边：它只是一片灰。
 #[test]
 fn the_copy_has_no_pen() {
-    let fig = ok("rect (0, 0) (80, 40) shadow stroke=text width=4;");
+    let fig = ok("rect [0, 0] [80, 40] shadow stroke=text width=4;");
     let style = style_of(shadow_of(&fig)).expect("影子有样式");
     assert!(style.stroke.is_none());
     assert!(style.arrow == helixlang::Arrow::No);
@@ -128,7 +128,7 @@ fn the_copy_has_no_pen() {
 /// 按路径来，不按形状来：锯齿的圆投出锯齿的影子，点数与形状一样多。
 #[test]
 fn the_copy_follows_the_zigzag() {
-    let fig = ok("circle (0, 0) r=40 zigzag shadow stroke=text;");
+    let fig = ok("circle [0, 0] r=40 zigzag shadow stroke=text;");
     let Item::Line { pts, .. } = shadow_of(&fig) else {
         panic!("锯齿之后是一个折线：{:?}", shadow_of(&fig));
     };
@@ -156,7 +156,7 @@ fn the_copy_follows_the_zigzag() {
 /// 矩形两边都放大，圆角也跟着放大。
 #[test]
 fn a_box_grows_on_both_sides() {
-    let fig = ok("rect (0, 0) (80, 40) corner=6 shadow stroke=text;");
+    let fig = ok("rect [0, 0] [80, 40] corner=6 shadow stroke=text;");
     let Item::Rect {
         min, max, radius, ..
     } = shadow_of(&fig)
@@ -175,7 +175,7 @@ fn a_box_grows_on_both_sides() {
 /// 弧：圆心挪、半径放大，两个角不动（均匀放大不转角）。
 #[test]
 fn an_arc_keeps_its_angles() {
-    let fig = ok("arc center=(0, 0) r=40 from=0 to=90 shadow stroke=text;");
+    let fig = ok("arc center=[0, 0] r=40 from=0 to=90 shadow stroke=text;");
     let Item::Arc {
         r,
         from,
@@ -197,8 +197,8 @@ fn an_arc_keeps_its_angles() {
 /// 影子进图的框：它比形状大，画布要容得下。
 #[test]
 fn the_copy_widens_the_frame() {
-    let plain = ok("circle (0, 0) r=40 stroke=text;");
-    let shadowed = ok("circle (0, 0) r=40 shadow stroke=text;");
+    let plain = ok("circle [0, 0] r=40 stroke=text;");
+    let shadowed = ok("circle [0, 0] r=40 shadow stroke=text;");
     assert!(
         shadowed.bounds.max.x > plain.bounds.max.x,
         "有影子时右边多出一截"
@@ -208,7 +208,7 @@ fn the_copy_widens_the_frame() {
 /// 写出端给淡出填一条 `<radialGradient>`：八成五之前是实色，到边上透明。
 #[test]
 fn the_writer_fades_the_fill_towards_the_edge() {
-    let svg = helixlang::svg::to_svg(&ok("circle (0, 0) r=40 shadow stroke=text;"));
+    let svg = helixlang::svg::to_svg(&ok("circle [0, 0] r=40 shadow stroke=text;"));
     assert_eq!(svg.matches("<radialGradient").count(), 1);
     assert!(svg.contains("fill=\"url(#fade0)\""));
     assert!(svg.contains("stop-opacity=\"0\""));
@@ -220,7 +220,7 @@ fn the_writer_fades_the_fill_towards_the_edge() {
 #[test]
 fn the_manuals_star_casts_one() {
     let fig = ok(
-        "circle (0, 0) r=94 text=\"Hello!\" fill=#ccccff width=thick \
+        "circle [0, 0] r=94 text=\"Hello!\" fill=#ccccff width=thick \
          zigzag shadow shadowscale=1.05;",
     );
     assert_eq!(fig.items.len(), 3, "影、星与字：{:?}", fig.items.len());
@@ -234,10 +234,10 @@ fn the_manuals_star_casts_one() {
 #[test]
 fn a_run_of_text_casts_nothing() {
     for src in [
-        "text (0, 0) \"a\" shadow;",
-        "math (0, 0) \"x\" shadow;",
-        r#"row (0, 0) shadow gap=4 { "a" ; "b" ; }"#,
-        "point (0, 0) name=p dot shadow;",
+        "text [0, 0] \"a\" shadow;",
+        "math [0, 0] \"x\" shadow;",
+        r#"row [0, 0] shadow gap=4 { "a" ; "b" ; }"#,
+        "point [0, 0] name=p dot shadow;",
     ] {
         let msg = message(src);
         assert!(
@@ -251,19 +251,19 @@ fn a_run_of_text_casts_nothing() {
 #[test]
 fn the_two_keys_say_what_they_want() {
     let tiny = format!("0.{}1", "0".repeat(100));
-    let msg = message("circle (0, 0) r=40 shadowscale=1.2 stroke=text;");
+    let msg = message("circle [0, 0] r=40 shadowscale=1.2 stroke=text;");
     assert!(msg.contains("`shadowscale=` requires `shadow`"), "{msg}");
-    let msg = message("circle (0, 0) r=40 shadow=1.05 stroke=text;");
+    let msg = message("circle [0, 0] r=40 shadow=1.05 stroke=text;");
     assert!(msg.contains("is a bare flag"), "{msg}");
-    let msg = message("circle (0, 0) r=40 shadow shadowscale=0 stroke=text;");
+    let msg = message("circle [0, 0] r=40 shadow shadowscale=0 stroke=text;");
     assert!(msg.contains("positive number"), "{msg}");
     let msg = message(&format!(
-        "circle (0, 0) r=40 shadow shadowscale={tiny} stroke=text;"
+        "circle [0, 0] r=40 shadow shadowscale={tiny} stroke=text;"
     ));
     assert!(
         msg.contains("positive number"),
         "下溢成零的比例也必须拒绝：{msg}"
     );
-    let msg = message("circle (0, 0) r=40 shadow shadowscale=wide stroke=text;");
+    let msg = message("circle [0, 0] r=40 shadow shadowscale=wide stroke=text;");
     assert!(msg.contains("requires a number"), "{msg}");
 }

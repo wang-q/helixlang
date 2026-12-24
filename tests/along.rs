@@ -4,8 +4,8 @@ use helixlang::{compile, ir::Item, pdf, svg};
 #[test]
 fn spaces_advance_and_the_anchor_centres_the_whole_label() {
     let fig = compile(
-        r#"line (0,0) (100,0) name=p;
-text (p,0.5) "A B" along mono size=10 above=4 anchor=base;"#,
+        r#"line [0,0] [100,0] name=p;
+text on_path('p',0.5) "A B" along mono size=10 above=4 anchor=base;"#,
     )
     .unwrap();
     let chars: Vec<_> = fig
@@ -32,8 +32,8 @@ text (p,0.5) "A B" along mono size=10 above=4 anchor=base;"#,
 #[test]
 fn river_label_follows_both_slopes() {
     let fig = compile(
-        r#"curve (40,30) (90,150) (170,150) (220,30) name=c stroke=text_dim;
-text (c,0.5) "Blue [River]{color=accent}" along anchor=base above=4 size=16;"#,
+        r#"curve [40,30] [90,150] [170,150] [220,30] name=c stroke=text_dim;
+text on_path('c',0.5) "Blue [River]{color=accent}" along anchor=base above=4 size=16;"#,
     )
     .unwrap();
     let letters: Vec<_> = fig
@@ -54,15 +54,15 @@ text (c,0.5) "Blue [River]{color=accent}" along anchor=base above=4 size=16;"#,
 #[test]
 fn invalid_placements_fail() {
     for tail in [
-        r#"(0,0) "x""#,
-        r#"(p,1) "x""#,
-        r#"(p,0) "x" anchor=base_east"#,
-        r#"(p,0) "a\nb""#,
-        r#"(p,0) "x" sloped"#,
-        r#"(p,0) "x" rotate=0"#,
-        r#"(p,0) "x" bg=bg"#,
+        r#"[0,0] "x""#,
+        r#"on_path('p',1) "x""#,
+        r#"on_path('p',0) "x" anchor=base_east"#,
+        r#"on_path('p',0) "a\nb""#,
+        r#"on_path('p',0) "x" sloped"#,
+        r#"on_path('p',0) "x" rotate=0"#,
+        r#"on_path('p',0) "x" bg=bg"#,
     ] {
-        let source = format!("line (0,0) (100,0) name=p;\ntext {tail} along;");
+        let source = format!("line [0,0] [100,0] name=p;\ntext {tail} along;");
         let errors = compile(&source).unwrap_err();
         assert!(
             errors
@@ -76,8 +76,8 @@ fn invalid_placements_fail() {
 #[test]
 fn vertical_path_uses_its_left_normal_and_world_coordinates() {
     let fig = compile(
-        r#"line (20,0) (20,100) name=p;
-group rotate=30 { text (p,0.5) "X" along anchor=center above=3; }"#,
+        r#"line [20,0] [20,100] name=p;
+group rotate=30 { text on_path('p',0.5) "X" along anchor=center above=3; }"#,
     )
     .unwrap();
     let Item::Text { pos, rotate, .. } = fig.items.last().unwrap() else {

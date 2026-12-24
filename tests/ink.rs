@@ -41,15 +41,15 @@ fn style_of(item: &Item) -> Option<&Style> {
 #[test]
 fn every_statement_that_draws_takes_the_body_ink() {
     for src in [
-        "line (0, 0) (10, 0);",
-        "curve (0, 0) (3, 3) (7, 3) (10, 0);",
-        "bend (0, 0) (10, 0);",
-        "arc center=(0, 0) r=10 from=0 to=90;",
-        "wedge center=(0, 0) inner=4 outer=8 from=0 to=90;",
-        "rect (0, 0) (10, 10);",
-        "circle (5, 5) r=5;",
-        "grid (0, 0) (10, 10) step=5;",
-        "tree (0, 0) \"(A,B);\" depth=40;",
+        "line [0, 0] [10, 0];",
+        "curve [0, 0] [3, 3] [7, 3] [10, 0];",
+        "bend [0, 0] [10, 0];",
+        "arc center=[0, 0] r=10 from=0 to=90;",
+        "wedge center=[0, 0] inner=4 outer=8 from=0 to=90;",
+        "rect [0, 0] [10, 10];",
+        "circle [5, 5] r=5;",
+        "grid [0, 0] [10, 10] step=5;",
+        "tree [0, 0] \"(A,B);\" depth=40;",
     ] {
         let figure = ok(src);
         assert!(!figure.items.is_empty(), "{src} 要画出东西");
@@ -66,7 +66,7 @@ fn every_statement_that_draws_takes_the_body_ink() {
 /// 点是它自己那一片墨，不是一圈线。
 #[test]
 fn a_dot_takes_a_fill_rather_than_an_outline() {
-    let figure = ok("point (1, 1) name=a dot;");
+    let figure = ok("point [1, 1] name=a dot;");
     let style = style_of(&figure.items[0]).unwrap();
     assert_eq!(style.fill, Some(Paint::Solid(palette::text())));
     assert!(style.stroke.is_none());
@@ -76,7 +76,7 @@ fn a_dot_takes_a_fill_rather_than_an_outline() {
 /// 把 `\fill` 改成 `\filldraw`。
 #[test]
 fn a_written_fill_is_not_an_outline() {
-    let figure = ok("rect (0, 0) (10, 10) fill=warm;");
+    let figure = ok("rect [0, 0] [10, 10] fill=warm;");
     let style = style_of(&figure.items[0]).unwrap();
     assert!(style.stroke.is_none());
     assert_eq!(
@@ -89,10 +89,10 @@ fn a_written_fill_is_not_an_outline() {
 /// 引用一个只写 `stroke=none` 的样式，同样是有意为之的“只要几何”。
 #[test]
 fn a_style_counts_as_saying_what_the_ink_is() {
-    let figure = ok("style bare = stroke=none;\nrect (0, 0) (10, 10) style=bare;");
+    let figure = ok("style bare = stroke=none;\nrect [0, 0] [10, 10] style=bare;");
     assert!(style_of(&figure.items[0]).unwrap().stroke.is_none());
 
-    let figure = ok("style wide = width=4;\nline (0, 0) (10, 0) style=wide;");
+    let figure = ok("style wide = width=4;\nline [0, 0] [10, 0] style=wide;");
     let style = style_of(&figure.items[0]).unwrap();
     assert!(style.stroke.is_none(), "写了 style 就不再补");
 }
@@ -101,7 +101,7 @@ fn a_style_counts_as_saying_what_the_ink_is() {
 /// 不画框。
 #[test]
 fn words_are_ink_enough() {
-    let figure = ok("rect (0, 0) text=\"x\";");
+    let figure = ok("rect [0, 0] text=\"x\";");
     let style = style_of(&figure.items[0]).unwrap();
     assert!(style.stroke.is_none(), "有字的盒子不补边框");
     assert!(style.fill.is_none());
@@ -110,21 +110,21 @@ fn words_are_ink_enough() {
 /// 明说 `stroke=none` 仍是一个合法的写法：这一条不把“写得出、看不见”变成错。
 #[test]
 fn an_explicit_none_is_still_a_legal_statement() {
-    let figure = ok("line (0, 0) (10, 0) stroke=none;");
+    let figure = ok("line [0, 0] [10, 0] stroke=none;");
     assert!(style_of(&figure.items[0]).unwrap().stroke.is_none());
 }
 
 /// 默认墨给了描边，箭头也就有了落脚的地方；同 TikZ 的 `\draw[->]`。
 #[test]
 fn an_arrow_alone_rides_on_the_default_stroke() {
-    let figure = ok("line (0, 0) (10, 0) arrow=end;");
+    let figure = ok("line [0, 0] [10, 0] arrow=end;");
     let style = style_of(&figure.items[0]).unwrap();
     assert_eq!(style.stroke, Some(palette::text()));
     assert_eq!(style.arrow, helixlang::Arrow::End);
 
     // 关掉描边不是关掉箭头的落脚处：尖画在纸上是它自己的一份墨，与描边无关
     // （`docs/DESIGN.md` 的「尖是独一份的墨」）。
-    let figure = ok("line (0, 0) (10, 0) arrow=end stroke=none;");
+    let figure = ok("line [0, 0] [10, 0] arrow=end stroke=none;");
     let style = style_of(&figure.items[0]).unwrap();
     assert_eq!(style.stroke, None);
     assert_eq!(style.arrow, helixlang::Arrow::End);
@@ -134,12 +134,12 @@ fn an_arrow_alone_rides_on_the_default_stroke() {
 /// 查完也就这一句。
 #[test]
 fn a_figure_written_without_ink_leaves_nothing_invisible() {
-    let figure = ok("rect (0, 0) (160, 100) fill=bg;\n\
-         grid (20, 20) (140, 80) step=20 stroke=border;\n\
-         line (20, 20) (140, 80);\n\
-         circle (80, 50) r=16;\n\
-         rect (100, 20) (140, 40);\n\
-         point (80, 50) name=mid dot;\n");
+    let figure = ok("rect [0, 0] [160, 100] fill=bg;\n\
+         grid [20, 20] [140, 80] step=20 stroke=border;\n\
+         line [20, 20] [140, 80];\n\
+         circle [80, 50] r=16;\n\
+         rect [100, 20] [140, 40];\n\
+         point [80, 50] name=mid dot;\n");
     for item in &figure.items {
         let Some(style) = style_of(item) else {
             continue;
@@ -155,11 +155,11 @@ fn a_figure_written_without_ink_leaves_nothing_invisible() {
 /// 一条只写 `opacity=0.5` 的线会画成全不透明。
 #[test]
 fn opacity_fades_the_default_ink() {
-    let figure = ok("line (0, 0) (10, 0) opacity=0.5;");
+    let figure = ok("line [0, 0] [10, 0] opacity=0.5;");
     let stroke = style_of(&figure.items[0]).unwrap().stroke.unwrap();
     assert!((stroke.a - 0.5).abs() < 1e-6, "{stroke:?}");
 
-    let figure = ok("point (1, 1) name=a dot opacity=0.25;");
+    let figure = ok("point [1, 1] name=a dot opacity=0.25;");
     let Some(Paint::Solid(fill)) = style_of(&figure.items[0]).unwrap().fill else {
         panic!("点是一个面");
     };

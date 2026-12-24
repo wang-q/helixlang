@@ -62,7 +62,7 @@ fn at(p0: P, c1: P, c2: P, p3: P, t: f32) -> P {
 /// 顶点在起点：曲线从起点水平出发，终点按弦走；一段就够，因为顶点是端点。
 #[test]
 fn the_bend_starts_at_the_first_point() {
-    let fig = ok("parabola (0, 0) (100, 50) stroke=text;");
+    let fig = ok("parabola [0, 0] [100, 50] stroke=text;");
     let (start, segs) = path(&fig);
     assert!(close(start, 0.0, 0.0), "{start:?}");
     assert_eq!(segs.len(), 1, "顶点就是起点时只有后半条：{segs:?}");
@@ -78,7 +78,7 @@ fn the_bend_starts_at_the_first_point() {
 /// 曲线真的落在抛物线上：`y = 0.005 x²` 在笔尖正中的参数处也要对得上。
 #[test]
 fn the_curve_is_a_parabola_not_a_guess() {
-    let fig = ok("parabola (0, 0) (100, 50) stroke=text;");
+    let fig = ok("parabola [0, 0] [100, 50] stroke=text;");
     let (start, segs) = path(&fig);
     let Seg::Curve { c1, c2, to } = segs[0] else {
         panic!("应该是一段三次曲线：{:?}", segs[0]);
@@ -91,7 +91,7 @@ fn the_curve_is_a_parabola_not_a_guess() {
 /// `height=` 把顶点抬到弦中点的正上方，两半在顶点接上，两边的切线都水平。
 #[test]
 fn a_height_lifts_the_bend_over_the_middle() {
-    let fig = ok("parabola (0, 0) (100, 0) height=60 stroke=text;");
+    let fig = ok("parabola [0, 0] [100, 0] height=60 stroke=text;");
     let (start, segs) = path(&fig);
     assert!(close(start, 0.0, 0.0), "{start:?}");
     assert_eq!(segs.len(), 2, "顶点在中间，两半都要画：{segs:?}");
@@ -119,7 +119,7 @@ fn a_height_lifts_the_bend_over_the_middle() {
 /// 顶点写成点：`apex=` 就是那一点，不管弦在哪里。
 #[test]
 fn an_apex_point_is_the_bend() {
-    let fig = ok("parabola (0, 0) (100, 0) apex=(30, 80) stroke=text;");
+    let fig = ok("parabola [0, 0] [100, 0] apex=[30, 80] stroke=text;");
     let (_, segs) = path(&fig);
     let Seg::Curve { to: bend, .. } = segs[0] else {
         panic!("前半段是曲线：{:?}", segs[0]);
@@ -130,8 +130,8 @@ fn an_apex_point_is_the_bend() {
 /// `bendpos=1 height=60` 与把顶点写成终点正上方 60 是同一件事。
 #[test]
 fn a_bend_pos_and_an_apex_say_the_same_thing() {
-    let placed = ok("parabola (0, 0) (100, 0) bendpos=1 height=60 stroke=text;");
-    let named = ok("parabola (0, 0) (100, 0) apex=(100, 60) stroke=text;");
+    let placed = ok("parabola [0, 0] [100, 0] bendpos=1 height=60 stroke=text;");
+    let named = ok("parabola [0, 0] [100, 0] apex=[100, 60] stroke=text;");
     let (_, a) = path(&placed);
     let (_, b) = path(&named);
     assert_eq!(a, b, "两种写法该落成同一条曲线");
@@ -140,8 +140,8 @@ fn a_bend_pos_and_an_apex_say_the_same_thing() {
 /// The closed range includes the start as an explicit bend position.
 #[test]
 fn bend_pos_accepts_zero() {
-    let explicit = ok("parabola (0, 0) (100, 0) bendpos=0 height=60 stroke=text;");
-    let explicit_point = ok("parabola (0, 0) (100, 0) apex=(0, 60) stroke=text;");
+    let explicit = ok("parabola [0, 0] [100, 0] bendpos=0 height=60 stroke=text;");
+    let explicit_point = ok("parabola [0, 0] [100, 0] apex=[0, 60] stroke=text;");
     let (_, a) = path(&explicit);
     let (_, b) = path(&explicit_point);
     assert_eq!(a, b, "起点允许作为显式弯曲位置");
@@ -150,14 +150,14 @@ fn bend_pos_accepts_zero() {
 /// `height=` 的默认落点是弦中点，`bendpos=` 能把它挪到别处。
 #[test]
 fn a_height_without_a_place_lands_at_the_middle() {
-    let mid = ok("parabola (0, 0) (100, 0) height=40 stroke=text;");
+    let mid = ok("parabola [0, 0] [100, 0] height=40 stroke=text;");
     let (_, segs) = path(&mid);
     let Seg::Curve { to: bend, .. } = segs[0] else {
         panic!("前半段是曲线：{:?}", segs[0]);
     };
     assert!(close(bend, 50.0, 40.0), "不写 bendpos 就是中点：{bend:?}");
 
-    let near = ok("parabola (0, 0) (100, 0) bendpos=0.25 height=40 stroke=text;");
+    let near = ok("parabola [0, 0] [100, 0] bendpos=0.25 height=40 stroke=text;");
     let (_, segs) = path(&near);
     let Seg::Curve { to: bend, .. } = segs[0] else {
         panic!("前半段是曲线：{:?}", segs[0]);
@@ -171,7 +171,7 @@ fn a_height_without_a_place_lands_at_the_middle() {
 /// 组转过 90°，`height=` 跟着转：顶点落在弦的左侧而不是上方。
 #[test]
 fn a_turned_group_turns_the_height() {
-    let fig = ok("group rotate=90 { parabola (0, 0) (100, 0) height=60 stroke=text; }");
+    let fig = ok("group rotate=90 { parabola [0, 0] [100, 0] height=60 stroke=text; }");
     let Some(Item::Path { subpaths, .. }) = fig.items.first() else {
         panic!("组里是一条路径：{:?}", fig.items.first());
     };
@@ -186,15 +186,16 @@ fn a_turned_group_turns_the_height() {
 /// 一条起名路径：坐标写 `(名字, t)` 取上面的点，端点能挂箭头。
 #[test]
 fn a_named_parabola_can_be_walked() {
-    let fig =
-        ok("parabola (0, 0) (100, 0) height=60 name=arc; point (arc, 0.5) name=top;");
+    let fig = ok(
+        "parabola [0, 0] [100, 0] height=60 name=arc; point on_path('arc',0.5) name=top;",
+    );
     let Some(place) = fig.names.get("top") else {
         panic!("点了名就该在名字表里：{:?}", fig.names.keys());
     };
     let pos = place.at();
     assert!(close(pos, 50.0, 60.0), "一半处落在顶点上：{pos:?}");
 
-    let fig = ok("parabola (0, 0) (100, 0) height=60 arrow=end stroke=text;");
+    let fig = ok("parabola [0, 0] [100, 0] height=60 arrow=end stroke=text;");
     let Some(Item::Path { style, .. }) = fig.items.first() else {
         panic!("parabola 是一条路径：{:?}", fig.items.first());
     };
@@ -204,7 +205,7 @@ fn a_named_parabola_can_be_walked() {
 /// `apex=` 与 `bendpos=` / `height=` 说的是同一个顶点，写两种就说不清。
 #[test]
 fn two_ways_to_place_the_bend_are_one_too_many() {
-    let message = err("parabola (0, 0) (100, 0) apex=(50, 60) height=60;");
+    let message = err("parabola [0, 0] [100, 0] apex=[50, 60] height=60;");
     assert!(
         message
             .contains("`parabola` cannot combine `apex=` with `bendpos=` or `height=`"),
@@ -215,21 +216,21 @@ fn two_ways_to_place_the_bend_are_one_too_many() {
 /// 落在弦外就不是“弦的几分之几”了。
 #[test]
 fn a_bend_pos_stays_on_the_chord() {
-    let message = err("parabola (0, 0) (100, 0) bendpos=1.5;");
+    let message = err("parabola [0, 0] [100, 0] bendpos=1.5;");
     assert!(message.contains("0..=1"), "{message}");
 }
 
 /// 一个坐标都不够，两个才是一条曲线。
 #[test]
 fn a_parabola_needs_two_points() {
-    let message = err("parabola (0, 0);");
+    let message = err("parabola [0, 0];");
     assert!(message.contains("requires two coordinates"), "{message}");
 }
 
 /// `apex=` 后面要一个点，不是一个数。
 #[test]
 fn an_apex_takes_a_point() {
-    let message = err("parabola (0, 0) (100, 0) apex=60;");
+    let message = err("parabola [0, 0] [100, 0] apex=60;");
     assert!(
         message.contains("`apex=` has an invalid value"),
         "{message}"

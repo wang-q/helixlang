@@ -819,7 +819,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`corner=` requires a number or a list with one number per corner, such as `corner=(10, 10, 0, 5)`"
+                msg: "`corner=` requires a number or a list with one number per corner, such as `corner=[10,10,0,5]`"
                     .into(),
             });
             return Corners::All(0.0);

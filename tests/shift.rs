@@ -51,7 +51,7 @@ fn close(a: P, x: f32, y: f32) -> bool {
 /// `[shift=(10, 0)]` 把坐标挪过去。
 #[test]
 fn a_shift_moves_the_coordinate() {
-    let fig = ok("point ([shift=(10, 0)] 20, 20) name=a;");
+    let fig = ok("point offset([20, 20],[10, 0]) name=a;");
     let a = named(&fig, "a");
     assert!(close(a, 30.0, 20.0), "位移加在坐标上：{a:?}");
 }
@@ -59,28 +59,29 @@ fn a_shift_moves_the_coordinate() {
 /// `xshift=` 与 `shift=(n, 0)` 是同一个点，`yshift=` 与 `shift=(0, n)` 也是。
 #[test]
 fn the_three_keys_say_the_same_thing() {
-    let shifted = ok("point ([shift=(10, 6)] 20, 20) name=a;");
+    let shifted = ok("point offset([20, 20],[10, 6]) name=a;");
     assert!(close(named(&shifted, "a"), 30.0, 26.0));
 
-    let across =
-        ok("point ([xshift=10] 20, 20) name=a; point ([shift=(10, 0)] 20, 20) name=b;");
+    let across = ok(
+        "point offset([20, 20],[10,0]) name=a; point offset([20, 20],[10, 0]) name=b;",
+    );
     assert!(
         close(named(&across, "a"), 30.0, 20.0) && close(named(&across, "b"), 30.0, 20.0),
-        "`xshift=10` 与 `shift=(10, 0)` 落到同一个点"
+        "`xshift=10` 与 `shift=[10, 0]` 落到同一个点"
     );
 
     let down =
-        ok("point ([yshift=6] 20, 20) name=a; point ([shift=(0, 6)] 20, 20) name=b;");
+        ok("point offset([20, 20],[0,6]) name=a; point offset([20, 20],[0, 6]) name=b;");
     assert!(
         close(named(&down, "a"), 20.0, 26.0) && close(named(&down, "b"), 20.0, 26.0),
-        "`yshift=6` 与 `shift=(0, 6)` 落到同一个点"
+        "`yshift=6` 与 `shift=[0, 6]` 落到同一个点"
     );
 }
 
 /// 位移可以是极坐标：手册的 `[shift=(135:5pt)]` 就是这个形状。
 #[test]
 fn a_shift_can_be_a_polar_step() {
-    let fig = ok("point ([shift=(90:10)] 0, 0) name=a;");
+    let fig = ok("point offset([0, 0],polar(90,10)) name=a;");
     let a = named(&fig, "a");
     assert!(close(a, 0.0, 10.0), "90° 就是朝上：{a:?}");
 }
@@ -88,7 +89,7 @@ fn a_shift_can_be_a_polar_step() {
 /// 位移在语句自己的坐标系里量，组的转向带着它一起转。
 #[test]
 fn a_turned_group_turns_the_shift() {
-    let fig = ok("group rotate=90 { point ([xshift=10] 0, 0) name=a; }");
+    let fig = ok("group rotate=90 { point offset([0, 0],[10,0]) name=a; }");
     let a = named(&fig, "a");
     assert!(close(a, 0.0, 10.0), "x 方向的位移跟着组转到 y：{a:?}");
 }
@@ -96,7 +97,7 @@ fn a_turned_group_turns_the_shift() {
 /// 选项只管它自己那个坐标，下一个坐标照旧。
 #[test]
 fn the_options_stop_at_the_coordinate() {
-    let fig = ok("line ([shift=(10, 0)] 0, 0) (0, 0) stroke=text;");
+    let fig = ok("line offset([0, 0],[10, 0]) [0, 0] stroke=text;");
     let Some(Item::Line { pts, .. }) = fig.items.first() else {
         panic!("两点一线是 Line：{:?}", fig.items.first());
     };
@@ -107,7 +108,7 @@ fn the_options_stop_at_the_coordinate() {
 /// 位移先做，`+` 后做：`([shift=…] 20, 20 + (0, 5))` 是 (30, 25)。
 #[test]
 fn a_shift_comes_before_the_other_operators() {
-    let fig = ok("point ([shift=(10, 0)] 20, 20 + (0, 5)) name=a;");
+    let fig = ok("point offset(offset([20, 20],[10, 0]),[0, 5]) name=a;");
     let a = named(&fig, "a");
     assert!(close(a, 30.0, 25.0), "{a:?}");
 }
@@ -115,7 +116,7 @@ fn a_shift_comes_before_the_other_operators() {
 /// `++` 的括号里也能写选项，手册那张图的第二根红线就是这么画的。
 #[test]
 fn a_step_can_carry_options_too() {
-    let fig = ok("line (0, 0) ++([shift=(30:10)] 10, 0) stroke=text;");
+    let fig = ok("line [0, 0] advance(offset([10, 0],polar(30,10))) stroke=text;");
     let Some(Item::Line { pts, .. }) = fig.items.first() else {
         panic!("两点一线是 Line：{:?}", fig.items.first());
     };
@@ -128,30 +129,26 @@ fn a_step_can_carry_options_too() {
     );
 }
 
-/// 选项只认 `shift` 一族，别的键说出来。
 #[test]
-fn only_the_shift_keys_are_read() {
-    let message = err("point ([scale=2] 20, 20) name=a;");
-    assert!(message.contains("Invalid syntax here"), "{message}");
+fn a_shift_cannot_contain_named_drawing_options() {
+    let message = err("point offset([20,20],scale=2) name=a;");
+    assert!(message.contains("(Syntax)"), "{message}");
 }
 
-/// 一次位移说一次，`shift=` 与 `xshift=` 不能叠。
 #[test]
-fn two_shifts_are_one_too_many() {
-    let message = err("point ([shift=(10, 0), xshift=4] 20, 20) name=a;");
-    assert!(message.contains("only one shift option"), "{message}");
+fn offset_takes_exactly_one_displacement() {
+    let message = err("point offset([20,20],[10,0],[4,0]) name=a;");
+    assert!(message.contains("Arity"), "{message}");
 }
 
-/// 选项少了收尾的方括号。
 #[test]
-fn the_options_need_a_closing_bracket() {
-    let message = err("point ([shift=(10, 0) 20, 20) name=a;");
-    assert!(message.contains("Invalid syntax here"), "{message}");
+fn the_displacement_needs_a_closing_bracket() {
+    let message = err("point offset([20,20],[10,0) name=a;");
+    assert!(message.contains("Syntax"), "{message}");
 }
 
-/// `shift=` 的值要一段位移，不是一个数。
 #[test]
 fn a_shift_takes_a_step_not_a_number() {
-    let message = err("point ([shift=10] 20, 20) name=a;");
-    assert!(message.contains("Invalid syntax here"), "{message}");
+    let message = err("point offset([20,20],10) name=a;");
+    assert!(message.contains("Expected a point [x,y]"), "{message}");
 }

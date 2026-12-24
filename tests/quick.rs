@@ -46,7 +46,7 @@ fn close(a: P, b: (f32, f32), tol: f32) -> bool {
 /// tip rather than writing it down, so the size table can move.
 fn curve(mode: &str) -> helixlang::Figure {
     figure(&format!(
-        "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=6 \
+        "curve [-100, -50] [0, -50] [0, 0] [100, 0] stroke=gap width=6 \
          arrow=\"-{{Stealth[length=60,open,{mode}]}}\" ;"
     ))
 }
@@ -110,7 +110,7 @@ fn following_the_curve_reshapes_the_cubic_instead() {
 #[test]
 fn the_start_slides_the_same_way() {
     let f = figure(
-        "curve (0, 0) (0, 50) (100, 50) (100, 0) stroke=gap width=6 \
+        "curve [0, 0] [0, 50] [100, 50] [100, 0] stroke=gap width=6 \
          arrow=\"{Stealth[length=60,open,quick]}-\" ;",
     );
     let Item::Curve { p0, c1, c2, p3, .. } = &f.items[0] else {
@@ -171,9 +171,9 @@ fn quick_beside_flex_is_flex_again() {
 #[test]
 fn a_straight_line_is_the_same_picture_written_either_way() {
     let plain =
-        svg_of("line (0, 0) (100, 0) stroke=gap width=2 arrow=\"-{Stealth[open]}\";");
+        svg_of("line [0, 0] [100, 0] stroke=gap width=2 arrow=\"-{Stealth[open]}\";");
     let quick = svg_of(
-        "line (0, 0) (100, 0) stroke=gap width=2 arrow=\"-{Stealth[open,quick]}\";",
+        "line [0, 0] [100, 0] stroke=gap width=2 arrow=\"-{Stealth[open,quick]}\";",
     );
     assert_eq!(plain, quick, "a line has no tangent to slide down");
 }
@@ -183,11 +183,11 @@ fn an_arc_is_the_same_picture_too() {
     // An arc's end can only move along the circle it is on, so there is no
     // second way: a `quick` on it changes nothing, down to the bytes.
     let plain = svg_of(
-        "arc center=(0, 0) r=80 from=0 to=90 stroke=gap width=3 \
+        "arc center=[0, 0] r=80 from=0 to=90 stroke=gap width=3 \
          arrow=\"-{Stealth[open]}\";",
     );
     let quick = svg_of(
-        "arc center=(0, 0) r=80 from=0 to=90 stroke=gap width=3 \
+        "arc center=[0, 0] r=80 from=0 to=90 stroke=gap width=3 \
          arrow=\"-{Stealth[open,quick]}\";",
     );
     assert_eq!(plain, quick);
@@ -200,7 +200,7 @@ fn the_tip_still_ends_where_the_path_did() {
     // `ir::Tip::lead` is zero here. The path's old end is `(100, 0)`, which is
     // where the tip's outline starts, and its notch stays behind that.
     let svg = svg_of(
-        "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=6 \
+        "curve [-100, -50] [0, -50] [0, 0] [100, 0] stroke=gap width=6 \
          arrow=\"-{Stealth[length=60,open,quick]}\" ;",
     );
     let head = svg
@@ -242,7 +242,7 @@ fn stacked_tips_of_a_quick_end_leave_the_curve() {
     // tip and wrong for three, because the third one no longer lies on the
     // curve (`pgfmanual-en-tikz-arrows.tex:1115-1129`). The end's tangent here
     // is level, so a stack that left the curve shows up as a y away from zero.
-    let quad = "curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=gap width=4 \
+    let quad = "curve [-100, -50] [0, -50] [0, 0] [100, 0] stroke=gap width=4 \
                 arrow=\"-{[QUICK sep]>>>}\" ;";
     let quick = last_axis(&svg_of(&quad.replace("QUICK", "quick,")));
     let flex = last_axis(&svg_of(&quad.replace("QUICK", "flex,")));
@@ -268,7 +268,7 @@ fn each_end_of_a_spline_answers_for_itself() {
     // Two ends, two pieces: a `quick` at the start says nothing about the end,
     // which follows the curve as it always did.
     let body = |arrow: &str| {
-        format!("spline (0, 0) (50, 60) (100, 0) stroke=gap width=4 arrow=\"{arrow}\" ;")
+        format!("spline [0, 0] [50, 60] [100, 0] stroke=gap width=4 arrow=\"{arrow}\" ;")
     };
     let f = figure(&body(
         "{Stealth[length=40,open,quick]}-{Stealth[length=40,open]}",
@@ -282,7 +282,7 @@ fn each_end_of_a_spline_answers_for_itself() {
     assert!(!style.heads.cuts_quickly(Arrow::End));
     // What the spline itself would have drawn, with no tips at all.
     let Item::Path { subpaths, .. } =
-        &figure("spline (0, 0) (50, 60) (100, 0) stroke=gap width=4;").items[0]
+        &figure("spline [0, 0] [50, 60] [100, 0] stroke=gap width=4;").items[0]
     else {
         panic!("expected a path");
     };
@@ -334,10 +334,10 @@ fn the_manual_example_on_a_wall() {
     // and the sharper curvature sits near the tip
     // (`pgfmanual-en-tikz-arrows.tex:1107-1113`). Two curves that start and end
     // the same would not show it, so the middle has to differ.
-    let wall = "line (-100, 0) (100, 0) stroke=text_dim width=6;\n";
+    let wall = "line [-100, 0] [100, 0] stroke=text_dim width=6;\n";
     let body = |mode: &str| {
         format!(
-            "{wall}curve (-100, -50) (0, -50) (0, 0) (100, 0) stroke=text width=6 \
+            "{wall}curve [-100, -50] [0, -50] [0, 0] [100, 0] stroke=text width=6 \
              arrow=\"-{{Stealth[length=60,open,color=accent{mode}]}}\" ;"
         )
     };

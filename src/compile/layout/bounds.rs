@@ -20,7 +20,7 @@ use crate::{geom, tips};
 ///
 /// ```
 /// use helixlang::{bounds_of, compile};
-/// let fig = compile(r#"text (0,0) "Mean GC";"#).unwrap();
+/// let fig = compile(r#"text [0,0] "Mean GC";"#).unwrap();
 /// let label = bounds_of(&fig.items, &fig.font).unwrap();
 /// assert_eq!(label.size(), fig.size());
 /// ```

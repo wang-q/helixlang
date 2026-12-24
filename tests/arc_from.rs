@@ -64,7 +64,7 @@ fn near(a: f32, b: f32, tol: f32) -> bool {
 /// 起角那一头落在上一笔画到的地方：圆心是「起点退回一个半径」。
 #[test]
 fn an_arc_starts_where_the_stroke_before_it_stopped() {
-    let fig = ok("line (0, 0) (100, 0);\narc r=50 from=0 to=90;");
+    let fig = ok("line [0, 0] [100, 0];\narc r=50 from=0 to=90;");
     let (c, r, from, to) = arc_at(&fig, 1);
     assert_eq!((r, from, to), (50.0, 0.0, 90.0));
     assert!(close(c, 50.0, 0.0), "圆心在 {c:?}");
@@ -91,7 +91,7 @@ fn fig_end(fig: &helixlang::Figure, i: usize) -> P {
 /// 就该落在同一个圆上，不必写两遍圆心。
 #[test]
 fn two_arcs_on_one_circle_share_the_centre_they_derive() {
-    let fig = ok("arc center=(0, 0) r=60 from=0 to=30;\narc r=60 from=30 to=60;");
+    let fig = ok("arc center=[0, 0] r=60 from=0 to=30;\narc r=60 from=30 to=60;");
     let (first, _, _, _) = arc_at(&fig, 0);
     let (second, r, from, to) = arc_at(&fig, 1);
     assert!(close(first, 0.0, 0.0), "第一条的圆心在 {first:?}");
@@ -107,12 +107,12 @@ fn two_arcs_on_one_circle_share_the_centre_they_derive() {
 #[test]
 fn the_three_petal_figure_on_page_147_is_six_pieces() {
     let fig = ok("\
-arc center=(-60, 0) r=60 from=0 to=30;
-line (turn 0: 60);
+arc center=[-60, 0] r=60 from=0 to=30;
+line turn(polar(0,60));
 arc r=60 from=30 to=60;
-line (turn 0: 60);
+line turn(polar(0,60));
 arc r=60 from=60 to=90;
-line (turn 30: 60);");
+line turn(polar(30,60));");
     assert_eq!(fig.items.len(), 6, "六段");
 
     // Each arc's start is the point before it, and its centre is that point one
@@ -152,7 +152,7 @@ fn walk_end(items: &[Item], i: usize) -> P {
 /// `turn` 接在弧后面：读到的是弧在末端那一点的切向，所以直线与半径垂直。
 #[test]
 fn a_line_after_the_arc_can_turn_from_its_tangent() {
-    let fig = ok("arc center=(0, 0) r=60 from=0 to=90;\nline (turn 0: 60);");
+    let fig = ok("arc center=[0, 0] r=60 from=0 to=90;\nline turn(polar(0,60));");
     let Item::Line { pts, .. } = &fig.items[1] else {
         panic!("第二条该是折线");
     };
@@ -166,9 +166,9 @@ fn a_line_after_the_arc_can_turn_from_its_tangent() {
 #[test]
 fn a_derived_arc_can_still_be_walked_by_name() {
     let fig = ok("\
-line (0, 0) (100, 0);
+line [0, 0] [100, 0];
 arc r=50 from=0 to=90 name=a;
-point (a, 0.5) dot name=mid;");
+point on_path('a',0.5) dot name=mid;");
     let Item::Point { pos, .. } = &fig.items[2] else {
         panic!("第三条该是点");
     };
@@ -182,7 +182,7 @@ point (a, 0.5) dot name=mid;");
 /// 写出 `center=` 的老写法一字不动，`from=` / `to=` 仍按框里的角度读。
 #[test]
 fn a_written_centre_is_read_as_before() {
-    let fig = ok("arc center=(20, 30) r=10 from=0 to=90;");
+    let fig = ok("arc center=[20, 30] r=10 from=0 to=90;");
     let (c, r, from, to) = arc_at(&fig, 0);
     assert!(close(c, 20.0, 30.0), "圆心在 {c:?}");
     assert_eq!((r, from, to), (10.0, 0.0, 90.0));
@@ -192,7 +192,7 @@ fn a_written_centre_is_read_as_before() {
 #[test]
 fn a_derived_centre_turns_with_the_group() {
     let fig = ok("\
-line (0, 0) (60, 0);
+line [0, 0] [60, 0];
 group rotate=90 {
   arc r=60 from=0 to=30;
 }");
@@ -207,7 +207,7 @@ group rotate=90 {
 /// `paths` 里的一句接上一句：弧从那一条折线停下的地方起笔。
 #[test]
 fn an_arc_inside_paths_starts_at_the_shape_before_it() {
-    let fig = ok("paths { line (0, 0) (60, 0); arc r=40 from=0 to=90; }");
+    let fig = ok("paths { line [0, 0] [60, 0]; arc r=40 from=0 to=90; }");
     let Item::Path { subpaths, .. } = &fig.items[0] else {
         panic!("一句路径：{:?}", fig.items[0]);
     };
@@ -236,7 +236,7 @@ fn an_arc_without_a_centre_needs_a_stroke_before_it() {
 /// 只填不描的形状也不留下末端：圆之后接不上。
 #[test]
 fn a_circle_leaves_no_end_to_start_the_arc_from() {
-    let message = err("circle (0, 0) r=20;\narc r=10 from=0 to=90;");
+    let message = err("circle [0, 0] r=20;\narc r=10 from=0 to=90;");
     assert!(
         message.contains("without `center=` starts at the end of the previous stroke"),
         "{message}"
@@ -246,7 +246,7 @@ fn a_circle_leaves_no_end_to_start_the_arc_from() {
 /// `r=` `from=` `to=` 三个都缺一不可，`center=` 不在这一列里。
 #[test]
 fn the_three_numbers_are_still_required() {
-    let message = err("line (0, 0) (60, 0);\narc r=10 from=0;");
+    let message = err("line [0, 0] [60, 0];\narc r=10 from=0;");
     assert!(message.contains("`r=`, `from=`, and `to=`"), "{message}");
 }
 
@@ -254,7 +254,7 @@ fn the_three_numbers_are_still_required() {
 /// 起笔的地方不变。
 #[test]
 fn a_zero_span_arc_is_still_one_point() {
-    let fig = ok("line (0, 0) (60, 0);\narc r=10 from=30 to=30;");
+    let fig = ok("line [0, 0] [60, 0];\narc r=10 from=30 to=30;");
     let (c, _, from, to) = arc_at(&fig, 1);
     assert_eq!(from, to);
     assert!(near(c.x, 60.0 - 10.0 * 0.8660254, 5e-2), "圆心在 {c:?}");
@@ -264,8 +264,8 @@ fn a_zero_span_arc_is_still_one_point() {
 /// `r=0` 在 SVG 里退化成直线，`r<0` 被取绝对值：两种都不是一段弧。
 #[test]
 fn a_radius_has_to_be_positive() {
-    let message = err("line (0, 0) (60, 0);\narc r=0 from=0 to=30;");
+    let message = err("line [0, 0] [60, 0];\narc r=0 from=0 to=30;");
     assert!(message.contains("must be positive"), "{message}");
-    let message = err("line (0, 0) (60, 0);\narc r=-10 from=0 to=30;");
+    let message = err("line [0, 0] [60, 0];\narc r=-10 from=0 to=30;");
     assert!(message.contains("must be positive"), "{message}");
 }

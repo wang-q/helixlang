@@ -9,7 +9,7 @@ pub(crate) fn triple(k: &Key) -> Result<Point, String> {
     {
         return Ok([v[0] as f64, v[1] as f64, v[2] as f64]);
     }
-    Err(format!("Expected `{}=(x,y,z)`", k.name))
+    Err(format!("Expected `{}=[x,y,z]`", k.name))
 }
 
 // Rx Ry Rz, as in CeTZ's ortho-matrix. The homogeneous row is constant.

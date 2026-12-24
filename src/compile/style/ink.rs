@@ -230,12 +230,6 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         let (line, col) = (k.line, k.col);
         let mut bad = false;
         match k.value {
-            Some(Value::Pair(a, b)) => match Dash::of(&[a, b]) {
-                Some(p) => style.dash = Some(p),
-                None => bad = true,
-            },
-            // `(2, 3, 4, 4)`: three or more numbers in parentheses come in as a
-            // list, and two as a coordinate, which is the same two numbers.
             Some(Value::List(ref v)) => match Dash::of(v) {
                 Some(p) => style.dash = Some(p),
                 None => bad = true,
@@ -264,7 +258,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             diags.push(Diag {
                 line,
                 col,
-                msg: "`dash=` requires `length,gap`, an even number of lengths in parentheses (`(2, 1, 4, 1)`, alternating drawn and blank), or a name: `dashed` is `3pt` and `3pt`"
+                msg: "`dash=` requires an array of alternating lengths and gaps such as `[2,1,4,1]` or a name such as `dashed`"
                     .to_string(),
             });
         }
@@ -290,7 +284,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 line: k.line,
                 col: k.col,
                 msg:
-                    "`dashexpand` only works for a pattern with one drawn and one blank segment: it rewrites the pattern as those two segments, and the second drawn segment of `dash=(20, 10, 4, 10)` would be swallowed"
+                    "`dashexpand` only works for a pattern with one drawn and one blank segment: it rewrites the pattern as those two segments, and the second drawn segment of `dash=[20,10,4,10]` would be swallowed"
                         .to_string(),
             }),
             None => diags.push(Diag {

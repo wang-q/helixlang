@@ -23,7 +23,7 @@ fn default_and_math_output_stay_unchanged() {
 #[test]
 fn missing_glyph_in_a_clip_is_an_error() {
     let fig =
-        compile(r#"rect (0,0) (70,70) name=box; group clip=box { text (30,30) "树"; }"#)
+        compile(r#"rect [0,0] [70,70] name=box; group clip=box { text [30,30] "树"; }"#)
             .unwrap();
     assert!(svg::to_svg(&fig).contains('树'));
     let err = svg::to_svg_with_options(&fig, OUTLINE).unwrap_err();
@@ -36,7 +36,7 @@ fn all_faces_and_cuts_have_distinct_outlines() {
     for face in ["sans", "serif", "mono"] {
         let mut shapes = std::collections::HashSet::new();
         for cut in ["plain", "bold", "italic", "bold-italic"] {
-            let fig = compile(&format!("text (0,0) \"[H]{{cut={cut}}}\" face={face};"))
+            let fig = compile(&format!("text [0,0] \"[H]{{cut={cut}}}\" face={face};"))
                 .unwrap();
             let out = svg::to_svg_with_options(&fig, OUTLINE).unwrap();
             shapes.insert(
@@ -73,7 +73,7 @@ fn origins(svg: &str) -> Vec<f32> {
 fn spacing_matches_pdf_and_preserves_spaces() {
     for face in ["sans", "serif", "mono"] {
         let source = format!(
-            r#"bbox (0,0) (300,200); text (150,100) "H H" anchor=base size=20 face={face};"#
+            r#"bbox [0,0] [300,200]; text [150,100] "H H" anchor=base size=20 face={face};"#
         );
         let mut fig = compile(&source).unwrap();
         let Item::Text {
@@ -122,8 +122,8 @@ fn spacing_matches_pdf_and_preserves_spaces() {
 #[test]
 fn multi_colour_rotation_and_clip_survive_outlining() {
     let fig = compile(
-        r#"rect (0,0) (130,100) name=box;
-           group clip=box { text (65,50) "[AB]{color=warm}A" rotate=30 size=20; }"#,
+        r#"rect [0,0] [130,100] name=box;
+           group clip=box { text [65,50] "[AB]{color=warm}A" rotate=30 size=20; }"#,
     )
     .unwrap();
     let plain = svg::to_svg(&fig);
@@ -139,7 +139,7 @@ fn multi_colour_rotation_and_clip_survive_outlining() {
 #[test]
 fn outline_golden() {
     let fig = compile(
-        r#"bbox (0,0) (70,40); text (35,20) "OO" size=20 rotate=15 color=accent;"#,
+        r#"bbox [0,0] [70,40]; text [35,20] "OO" size=20 rotate=15 color=accent;"#,
     )
     .unwrap();
     let out = svg::to_svg_with_options(&fig, OUTLINE).unwrap();
@@ -152,7 +152,7 @@ fn single_glyph_uses_the_supplied_face_and_ignores_spacing() {
         "../assets/fonts/NotoSerifSC-ascii-bold.ttf"
     ))
     .unwrap();
-    let source = r#"bbox (0,0) (100,100); text (50,50) "W" anchor=base;"#;
+    let source = r#"bbox [0,0] [100,100]; text [50,50] "W" anchor=base;"#;
     let mut fig =
         helixlang::compile_with_font(source, &helixlang::Vars::new(), &font).unwrap();
     let custom = svg::to_svg_with_options(&fig, OUTLINE).unwrap();

@@ -15,7 +15,7 @@
 use helixlang::{Arrow, Item, Style, Tip, TipKind, compile};
 
 fn style_at(width: f32, body: &str) -> Style {
-    let doc = format!("line (0, 0) (100, 0) stroke=text width={width} {body};");
+    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {body};");
     let figure = compile(&doc).unwrap_or_else(|d| {
         panic!(
             "{}",
@@ -32,7 +32,7 @@ fn style_at(width: f32, body: &str) -> Style {
 }
 
 fn svg_of(width: f32, body: &str) -> String {
-    let doc = format!("line (0, 0) (100, 0) stroke=text width={width} {body};");
+    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {body};");
     match compile(&doc) {
         Ok(f) => helixlang::svg::to_svg(&f),
         Err(d) => panic!(
@@ -251,12 +251,12 @@ fn flex_leaves_them_on_the_tangent() {
 #[test]
 fn the_six_line_styling_examples_are_six_drawings() {
     let src = "\
-line (0, 0) (60, 0) width=12 arrow=\"-{Computer Modern Rightarrow[line cap=butt]}\";
-line (0, 40) (60, 40) width=12 arrow=\"-{Computer Modern Rightarrow[line cap=round]}\";
-line (0, 80) (60, 80) width=12 arrow=\"-{Computer Modern Rightarrow[line join=miter]}\";
-line (0, 120) (60, 120) width=12 arrow=\"-{Computer Modern Rightarrow[line join=round]}\";
-line (0, 160) (60, 160) width=12 arrow=\"-{Computer Modern Rightarrow[round]}\";
-line (0, 200) (60, 200) width=12 arrow=\"-{Computer Modern Rightarrow[sharp]}\";
+line [0, 0] [60, 0] width=12 arrow=\"-{Computer Modern Rightarrow[line cap=butt]}\";
+line [0, 40] [60, 40] width=12 arrow=\"-{Computer Modern Rightarrow[line cap=round]}\";
+line [0, 80] [60, 80] width=12 arrow=\"-{Computer Modern Rightarrow[line join=miter]}\";
+line [0, 120] [60, 120] width=12 arrow=\"-{Computer Modern Rightarrow[line join=round]}\";
+line [0, 160] [60, 160] width=12 arrow=\"-{Computer Modern Rightarrow[round]}\";
+line [0, 200] [60, 200] width=12 arrow=\"-{Computer Modern Rightarrow[sharp]}\";
 ";
     let figure = compile(src).unwrap_or_else(|d| {
         panic!(
@@ -299,7 +299,7 @@ fn a_name_that_is_not_one_is_still_an_error() {
         "Computer Modern",
         "Rightarrow",
     ] {
-        let doc = format!(r#"line (0, 0) (10, 0) arrow="-{{{bad}}}";"#);
+        let doc = format!(r#"line [0, 0] [10, 0] arrow="-{{{bad}}}";"#);
         let err = match compile(&doc) {
             Ok(_) => panic!("`{bad}` should not be a name"),
             Err(d) => d
@@ -312,7 +312,7 @@ fn a_name_that_is_not_one_is_still_an_error() {
     }
     // The library's own spelling, in either case.
     for good in ["computer modern rightarrow", "Classical TikZ Rightarrow"] {
-        let doc = format!(r#"line (0, 0) (10, 0) arrow="-{{{good}}}";"#);
+        let doc = format!(r#"line [0, 0] [10, 0] arrow="-{{{good}}}";"#);
         assert!(compile(&doc).is_ok(), "`{good}` should be a name");
     }
 }

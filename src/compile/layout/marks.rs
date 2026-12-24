@@ -71,19 +71,16 @@ pub(in crate::compile) struct Mark {
     pub(in crate::compile) seat: Seat,
     /// What they say.
     pub(in crate::compile) words: String,
-    /// The keys written in front of the place, `[red]` and its neighbours.
+    /// The remaining style and placement options in a key group.
     pub(in crate::compile) opts: Vec<Key>,
 }
 
-/// The place and the words of one `label=` / `pin=` key.
-///
-/// Three forms are read: a place and a string (`north:"A"`, `60:"q"`), a string
-/// alone (`"A"`), which is TikZ's default position, above (`north`), and either
-/// of those behind a list of options (`[red]north:"A"`).
+/// A text value uses the default north position. A pair supplies its own
+/// position, and a key group can also style the text and the pin edge.
 pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
     let Some(value) = &k.value else {
         return Err(format!(
-            "`{}` requires a position and some text: write `north:\"A\"` or `60:\"A\"`",
+            "`{}` requires text or a pair such as `[\"north\",\"A\"]` or `[60,\"A\"]`",
             k.name
         ));
     };
@@ -106,7 +103,6 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
             };
             (keys.items, &grouped)
         }
-        Value::Opts(opts, rest) => (opts.clone(), rest),
         other => (Vec::new(), other),
     };
     // TikZ's `label=$s$` names no place: the default is above.
@@ -119,7 +115,7 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
     }
     let Value::Beside(at, text) = value else {
         return Err(format!(
-            "`{}` requires a position and some text: write `north:\"A\"` or `60:\"A\"`",
+            "`{}` requires text or a pair such as `[\"north\",\"A\"]` or `[60,\"A\"]`",
             k.name
         ));
     };
@@ -132,14 +128,11 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
             )
         })?,
         _ => {
-            return Err(format!("`{}` requires an angle or anchor name before the colon", k.name));
+            return Err(format!("`{}` requires an angle or anchor name", k.name));
         }
     };
     let Value::Str(words) = &**text else {
-        return Err(format!(
-            "`{}` requires a quoted string after the colon",
-            k.name
-        ));
+        return Err(format!("`{}` requires text as its second item", k.name));
     };
     Ok(Mark {
         seat,
@@ -911,7 +904,7 @@ impl Compiler<'_> {
                 _ => self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`name=` requires an identifier: the box exists only to be referenced as `(name.anchor)`"
+                    msg: "`name=` requires an identifier: the box exists only to be referenced as `anchor('name','east')`"
                         .to_string(),
                 }),
             }

@@ -258,14 +258,7 @@ pub enum Value {
     Ident(String),
     /// A quoted string.
     Str(String),
-    /// Two numbers separated by a comma.
-    Pair(f32, f32),
-    /// Three or more numbers separated by commas, in brackets.
-    ///
-    /// A list is not a coordinate: a coordinate has two numbers or a name, and
-    /// two numbers in brackets are already `Pair`. What wants three or more is
-    /// a key whose value is a fact about each corner of a path (`corner=`), and
-    /// there the count has a meaning that only the statement knows.
+    /// The numeric components of an array-valued parameter.
     List(Vec<f32>),
     /// A chart table or column kept at expression precision until axis mapping.
     Array(crate::expr::SharedList),
@@ -273,25 +266,10 @@ pub enum Value {
     Coord(Coord),
     /// `#rrggbb` or `#rrggbbaa`.
     Color(Rgba),
-    /// Two ends of a shade, `a..b`, as written. Resolving the words to colours
-    /// is the compiler's business: the two ends may be palette names, and this
-    /// layer has no palette.
+    /// The two color stops of a gradient.
     Range(Box<Value>, Box<Value>),
-    /// A place and a text, `north:"abc"` or `60:"abc"`: the value of `label=`
-    /// and `pin=`.
-    ///
-    /// The colon is what TikZ writes between the two (`label=60:$q_0$`), and
-    /// nowhere else in this language does a value carry one: a coordinate's
-    /// `(a: 30)` is inside brackets, which the coordinate reader owns. So the
-    /// two halves are read here, and no other key can accidentally mean this.
+    /// The two components of a positional label or pin.
     Beside(Box<Value>, Box<Value>),
-    /// A list of options in front of a value, `[red]north:"X"`: the look of a
-    /// `label=` / `pin=`.
-    ///
-    /// TikZ puts the same list between `[` and `]` inside the braces of the
-    /// key (`label={[red]above:X}`); here nothing needs the outer braces,
-    /// because a value here is not a comma-separated argument.
-    Opts(Vec<Key>, Box<Value>),
     /// A group of keys as a value, `{stroke=blue width=thick}`.
     ///
     /// One key takes a whole option list of its own — a `pin=`'s edge is a

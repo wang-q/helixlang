@@ -31,7 +31,7 @@ fn svg(src: &str) -> String {
 
 /// The style of a plain line carrying `keys`.
 fn style(keys: &str) -> Style {
-    let doc = format!("line (0, 0) (100, 0) {keys};");
+    let doc = format!("line [0, 0] [100, 0] {keys};");
     match compile(&doc) {
         Ok(f) => match &f.items[0] {
             helixlang::Item::Line { style, .. } => *style,
@@ -87,7 +87,7 @@ fn stroke(svg: &str) -> Vec<(f32, f32)> {
 fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
     // `\tikz [<->] \draw (0,0);` — both ends of a degenerate subpath are that
     // one point, so the two barbs land on top of each other.
-    let svg = svg("line (100, 100) (100, 100) arrow=\"<->\" stroke=text;");
+    let svg = svg("line [100, 100] [100, 100] arrow=\"<->\" stroke=text;");
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "one barb for each end:\n{svg}");
     // A barb hangs by the ink in front of its point, so the point sits half a
@@ -114,7 +114,7 @@ fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
 
 #[test]
 fn proper_leaves_them_off_a_path_with_no_length() {
-    let svg = svg("line (100, 100) (100, 100) arrow=\"<->\" tips=proper stroke=text;");
+    let svg = svg("line [100, 100] [100, 100] arrow=\"<->\" tips=proper stroke=text;");
     assert!(
         heads(&svg).is_empty(),
         "`proper` suppresses the tips of a degenerate path:\n{svg}"
@@ -125,13 +125,13 @@ fn proper_leaves_them_off_a_path_with_no_length() {
 
 #[test]
 fn proper_keeps_them_on_a_path_with_a_length() {
-    let svg = svg("line (20, 100) (120, 100) arrow=\"->\" tips=proper stroke=text;");
+    let svg = svg("line [20, 100] [120, 100] arrow=\"->\" tips=proper stroke=text;");
     assert_eq!(heads(&svg).len(), 1, "{svg}");
 }
 
 #[test]
 fn never_draws_the_line_and_leaves_the_heads_off() {
-    let svg = svg("line (20, 100) (120, 100) arrow=\"->\" tips=never stroke=text;");
+    let svg = svg("line [20, 100] [120, 100] arrow=\"->\" tips=never stroke=text;");
     assert!(heads(&svg).is_empty(), "{svg}");
     let ends = stroke(&svg);
     assert_eq!(ends.len(), 2, "{svg}");
@@ -151,7 +151,7 @@ fn the_four_values_are_read_and_a_bare_key_is_true() {
 
 #[test]
 fn a_value_that_is_not_one_of_the_four_is_named() {
-    let d = diags("line (0, 0) (100, 0) tips=on draw;");
+    let d = diags("line [0, 0] [100, 0] tips=on draw;");
     let msg = d
         .iter()
         .map(|d| d.to_string())
@@ -167,8 +167,8 @@ fn a_value_that_is_not_one_of_the_four_is_named() {
 /// wears no heads, and the second is one spot with both of them.
 #[test]
 fn a_line_then_a_spot_reads_as_two_subpaths() {
-    let svg = svg("line (40, 100) (140, 100) stroke=text;\
-         line (180, 100) (180, 100) arrow=\"<->\" stroke=text;");
+    let svg = svg("line [40, 100] [140, 100] stroke=text;\
+         line [180, 100] [180, 100] arrow=\"<->\" stroke=text;");
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "the line wears none, the spot both:\n{svg}");
     for head in &heads {

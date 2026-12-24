@@ -89,9 +89,9 @@ fn bad_data_points_inside_the_string() {
 #[test]
 fn transformed_path_is_a_clip_region() {
     let fig = compile(
-        r#"group at=(10,20) scale=2 {
+        r#"group at=[10,20] scale=2 {
             svg "M1 2h10v4z" name=logo fill=accent;
-            group clip=logo {circle (0,0) r=10;}
+            group clip=logo {circle [0,0] r=10;}
         }"#,
     )
     .unwrap();
@@ -123,7 +123,7 @@ fn path_errors_use_source_columns_even_when_the_data_is_computed() {
         "'M0 0 L2 X' | upper()",
     ] {
         let source = format!(
-            "'M0 0 L200 200 L2 X' as @p;\n  svg {expression};\ntext (1,2) 'label';"
+            "'M0 0 L200 200 L2 X' as @p;\n  svg {expression};\ntext [1,2] 'label';"
         );
         let errors = compile(&source).unwrap_err();
         assert_eq!(errors.len(), 1, "{source}: {errors:?}");
@@ -160,7 +160,7 @@ fn compound_styles_and_diagnostics_follow_paths() {
     let fig = compile(
         r#"paths fillrule=evenodd fill=accent {
         svg "M0 0 L20 0 20 20 Z M3 2 H5 V3 Z";
-        circle (30,0) r=4;
+        circle [30,0] r=4;
     };"#,
     )
     .unwrap();

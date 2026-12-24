@@ -64,8 +64,9 @@ fn close(a: P, b: P) {
 /// already had, and it must not have become a length.
 #[test]
 fn a_share_is_still_a_share() {
-    let fig =
-        ok("point (0, 0) name=a; point (200, 0) name=b; point (a ! 0.5 ! b) name=m;");
+    let fig = ok(
+        "point [0, 0] name=a; point [200, 0] name=b; point lerp('a','b',0.5) name=m;",
+    );
     close(named(&fig, "m"), P::new(100.0, 0.0));
 }
 
@@ -73,11 +74,11 @@ fn a_share_is_still_a_share() {
 /// of anything: move `b` and the point stays put.
 #[test]
 fn a_length_is_read_from_the_start_not_from_the_other_end() {
-    let fig = ok("point (0, 0) name=a;
-         point (200, 0) name=near;
-         point (400, 0) name=far;
-         point (a ! 1cm ! near) name=one;
-         point (a ! 1cm ! far) name=two;");
+    let fig = ok("point [0, 0] name=a;
+         point [200, 0] name=near;
+         point [400, 0] name=far;
+         point toward('a','near',60) name=one;
+         point toward('a','far',60) name=two;");
     close(named(&fig, "one"), P::new(60.0, 0.0));
     close(named(&fig, "two"), P::new(60.0, 0.0));
 }
@@ -86,8 +87,9 @@ fn a_length_is_read_from_the_start_not_from_the_other_end() {
 /// measured along itself, so the two legs are `60·cos` and `60·sin`.
 #[test]
 fn a_length_follows_the_ray_it_is_measured_on() {
-    let fig =
-        ok("point (0, 0) name=a; point (300, 300) name=b; point (a ! 1cm ! b) name=p;");
+    let fig = ok(
+        "point [0, 0] name=a; point [300, 300] name=b; point toward('a','b',60) name=p;",
+    );
     close(named(&fig, "p"), P::new(42.4264, 42.4264));
 }
 
@@ -96,16 +98,18 @@ fn a_length_follows_the_ray_it_is_measured_on() {
 /// does the same, which is why both are one operator.
 #[test]
 fn a_length_may_pass_the_far_end() {
-    let fig =
-        ok("point (0, 0) name=a; point (30, 0) name=b; point (a ! 1cm ! b) name=p;");
+    let fig = ok(
+        "point [0, 0] name=a; point [30, 0] name=b; point toward('a','b',60) name=p;",
+    );
     close(named(&fig, "p"), P::new(60.0, 0.0));
 }
 
 /// A negative length walks the same ray in the opposite direction.
 #[test]
 fn a_negative_length_walks_backwards_from_the_start() {
-    let fig =
-        ok("point (0, 0) name=a; point (200, 0) name=b; point (a ! -1cm ! b) name=p;");
+    let fig = ok(
+        "point [0, 0] name=a; point [200, 0] name=b; point toward('a','b',-60) name=p;",
+    );
     close(named(&fig, "p"), P::new(-60.0, 0.0));
 }
 
@@ -114,7 +118,7 @@ fn a_negative_length_walks_backwards_from_the_start() {
 #[test]
 fn a_turn_swings_the_ray_counterclockwise() {
     let fig = ok(
-        "point (0, 0) name=a; point (200, 0) name=b; point (a ! 1cm ! 90: b) name=p;",
+        "point [0, 0] name=a; point [200, 0] name=b; point toward('a','b',60,90) name=p;",
     );
     close(named(&fig, "p"), P::new(0.0, 60.0));
 }
@@ -123,9 +127,9 @@ fn a_turn_swings_the_ray_counterclockwise() {
 /// `0` is the same point, and `45` lands the same distance out.
 #[test]
 fn a_turn_keeps_the_length() {
-    let fig = ok("point (0, 0) name=a; point (200, 0) name=b;
-         point (a ! 1cm ! 0: b)  name=same;
-         point (a ! 1cm ! 45: b) name=diag;");
+    let fig = ok("point [0, 0] name=a; point [200, 0] name=b;
+         point toward('a','b',60,0)  name=same;
+         point toward('a','b',60,45) name=diag;");
     close(named(&fig, "same"), P::new(60.0, 0.0));
     close(named(&fig, "diag"), P::new(42.4264, 42.4264));
 }
@@ -135,7 +139,7 @@ fn a_turn_keeps_the_length() {
 #[test]
 fn a_share_can_be_turned_as_well() {
     let fig = ok(
-        "point (0, 0) name=a; point (200, 0) name=b; point (a ! 0.5 ! 90: b) name=m;",
+        "point [0, 0] name=a; point [200, 0] name=b; point lerp('a','b',0.5,90) name=m;",
     );
     close(named(&fig, "m"), P::new(0.0, 100.0));
 }
@@ -146,12 +150,12 @@ fn a_share_can_be_turned_as_well() {
 #[test]
 fn a_projection_lands_on_the_line() {
     let fig = ok(
-        "point (0, 0) name=b; point (90, 90) name=c; point (60, 0) name=a;
-         point (b ! (a) ! (c)) name=foot;",
+        "point [0, 0] name=b; point [90, 90] name=c; point [60, 0] name=a;
+         point foot('a','b','c') name=foot;",
     );
     close(named(&fig, "foot"), P::new(30.0, 30.0));
-    let message = err("point ((b) ! (a) ! (c)) name=foot;");
-    assert!(message.contains("Invalid syntax here"), "{message}");
+    let message = err("point foot('a',(b),'c') name=foot;");
+    assert!(message.contains("at `b` (Syntax)"), "{message}");
 }
 
 /// The line, not the segment: a foot beyond the far end is an answer, not a
@@ -159,8 +163,8 @@ fn a_projection_lands_on_the_line() {
 #[test]
 fn a_projection_may_land_outside_the_segment() {
     let fig = ok(
-        "point (0, 0) name=b; point (100, 0) name=c; point (-40, 30) name=a;
-         point (b ! (a) ! (c)) name=foot;",
+        "point [0, 0] name=b; point [100, 0] name=c; point [-40, 30] name=a;
+         point foot('a','b','c') name=foot;",
     );
     close(named(&fig, "foot"), P::new(-40.0, 0.0));
 }
@@ -170,32 +174,32 @@ fn a_projection_may_land_outside_the_segment() {
 #[test]
 fn a_projection_can_start_a_chain() {
     let fig = ok(
-        "point (0, 0) name=b; point (100, 0) name=c; point (30, 70) name=a;
-         point (b ! (a) ! (c) + (0, 20)) name=p;",
+        "point [0, 0] name=b; point [100, 0] name=c; point [30, 70] name=a;
+         point offset(foot('a','b','c'),[0, 20]) name=p;",
     );
     close(named(&fig, "p"), P::new(30.0, 20.0));
 }
 
-/// The one unit the language knows is the word that says "this is a length".
-/// Anything else here is a conversion we do not have, and guessing which one
-/// was meant is the silent kind of wrong.
+/// Distances use logical pixels, with no suffix on the expression.
 #[test]
-fn a_unit_that_is_not_cm_is_refused() {
-    let message =
-        err("point (0, 0) name=a; point (60, 0) name=b; line (a) (a ! 1mm ! b);");
-    assert!(
-        message.contains("Invalid syntax here") && message.contains("found `m`"),
-        "报错要指出不认这个单位，并给出两种写法，实际是：{message}"
-    );
+fn lengths_reject_unit_suffixes() {
+    for unit in ["cm", "mm"] {
+        let src = format!("line [0,0] toward([0,0],[60,0],1{unit});");
+        let message = err(&src);
+        assert!(
+            message.contains(&format!("at `{unit}` (Syntax)")),
+            "{message}"
+        );
+    }
 }
 
 /// A length needs a ray. Two points at the same place have no direction, and a
 /// point drawn at the start pretending otherwise is a picture that lies.
 #[test]
 fn a_length_on_an_empty_ray_is_refused() {
-    let message = err("point (0, 0) name=a; line (a) (a ! 1cm ! a);");
+    let message = err("point [0, 0] name=a; line 'a' toward('a','a',60);");
     assert!(
-        message.contains("`!…!` requires a direction"),
+        message.contains("`toward` requires a direction"),
         "报错要说明这条射线没有方向，实际是：{message}"
     );
 }
@@ -204,7 +208,7 @@ fn a_length_on_an_empty_ray_is_refused() {
 /// so the diag is reserved for the case that is really undefined.
 #[test]
 fn a_share_of_an_empty_ray_is_the_point_itself() {
-    let fig = ok("point (0, 0) name=a; point (a ! 0.5 ! a) name=m;");
+    let fig = ok("point [0, 0] name=a; point lerp('a','a',0.5) name=m;");
     close(named(&fig, "m"), P::new(0.0, 0.0));
 }
 
@@ -213,7 +217,7 @@ fn a_share_of_an_empty_ray_is_the_point_itself() {
 #[test]
 fn a_projection_needs_a_line() {
     let message =
-        err("point (0, 0) name=b; point (40, 40) name=a; line (b) (b ! (a) ! (b));");
+        err("point [0, 0] name=b; point [40, 40] name=a; line 'b' foot('a','b','b');");
     assert!(
         message.contains("A projection needs a line"),
         "报错要说明这条线不存在，实际是：{message}"
@@ -225,7 +229,7 @@ fn a_projection_needs_a_line() {
 /// before the north one, so the point is on the right edge, above the middle.
 #[test]
 fn an_angle_anchor_leaves_the_border() {
-    let fig = ok("rect (0, 0) size=(80, 60) name=b; point (b.30) name=p;");
+    let fig = ok("rect [0, 0] size=[80, 60] name=b; point anchor('b',30) name=p;");
     // The box is centred on (0, 0) with half-axes 40 and 30.
     close(named(&fig, "p"), P::new(40.0, 23.094));
 }
@@ -234,7 +238,7 @@ fn an_angle_anchor_leaves_the_border() {
 /// axes are reached at the same distance: `(40, 40)`.
 #[test]
 fn an_angle_anchor_on_a_corner_is_the_corner() {
-    let fig = ok("rect (0, 0) size=(80, 80) name=b; point (b.45) name=p;");
+    let fig = ok("rect [0, 0] size=[80, 80] name=b; point anchor('b',45) name=p;");
     close(named(&fig, "p"), P::new(40.0, 40.0));
 }
 
@@ -243,7 +247,7 @@ fn an_angle_anchor_on_a_corner_is_the_corner() {
 /// 80×60 box leaves the top edge at `(30, 30)`.
 #[test]
 fn an_angle_anchor_stops_at_the_side_it_meets_first() {
-    let fig = ok("rect (0, 0) size=(80, 60) name=b; point (b.45) name=p;");
+    let fig = ok("rect [0, 0] size=[80, 60] name=b; point anchor('b',45) name=p;");
     close(named(&fig, "p"), P::new(30.0, 30.0));
 }
 
@@ -251,7 +255,7 @@ fn an_angle_anchor_stops_at_the_side_it_meets_first() {
 /// `b.east` follows.
 #[test]
 fn an_angle_anchor_on_a_circle_is_on_the_rim() {
-    let fig = ok("circle (0, 0) r=50 name=c; point (c.90) name=p;");
+    let fig = ok("circle [0, 0] r=50 name=c; point anchor('c',90) name=p;");
     close(named(&fig, "p"), P::new(0.0, 50.0));
 }
 
@@ -259,8 +263,8 @@ fn an_angle_anchor_on_a_circle_is_on_the_rim() {
 /// turned with it: a box turned a quarter turn sends `a.0` upwards.
 #[test]
 fn a_turned_shape_turns_its_angle_anchors() {
-    let fig = ok("group rotate=90 { rect (0, 0) size=(80, 60) name=b; }
-                  point (b.0) name=p;");
+    let fig = ok("group rotate=90 { rect [0, 0] size=[80, 60] name=b; }
+                  point anchor('b',0) name=p;");
     close(named(&fig, "p"), P::new(0.0, 40.0));
 }
 
@@ -268,7 +272,7 @@ fn a_turned_shape_turns_its_angle_anchors() {
 /// mistake it is rather than reporting a missing anchor word.
 #[test]
 fn an_angle_anchor_on_a_bare_point_is_refused() {
-    let message = err("point (0, 0) name=a; line (a.30) (a.30);");
+    let message = err("point [0, 0] name=a; line anchor('a',30) anchor('a',30);");
     assert!(
         message.contains("is a point and has no anchors"),
         "报错要说明点没有方位，实际是：{message}"
@@ -279,9 +283,10 @@ fn an_angle_anchor_on_a_bare_point_is_refused() {
 /// `(nope.30)` — the same distinction `(frame, 0.5)` makes the other way round.
 #[test]
 fn an_angle_anchor_on_a_path_names_the_path() {
-    let message = err("line (0, 0) (60, 60) name=l; circle (l.30) r=3;");
+    let message = err("line [0, 0] [60, 60] name=l; circle anchor('l',30) r=3;");
     assert!(
-        message.contains("is a path, which only supports") && message.contains("(l, t)"),
+        message.contains("is a path, which only supports")
+            && message.contains("on_path('l', t)"),
         "报错要说明这个名字是一条路径，实际是：{message}"
     );
 }

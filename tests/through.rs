@@ -53,16 +53,16 @@ fn named_radius(fig: &helixlang::Figure, name: &str) -> f32 {
 #[test]
 fn a_missing_point_does_not_supply_a_placeholder_center_or_radius() {
     for source in [
-        "circle (missing) r=10;",
-        "circle (0,0) through=missing;",
-        "circle fit (missing);",
+        "circle 'missing' r=10;",
+        "circle [0,0] through=missing;",
+        "circle fit 'missing';",
     ] {
         let errors = compile(source).unwrap_err();
         assert_eq!(errors.len(), 1, "{source}: {errors:?}");
         assert!(errors[0].msg.contains("No point named `missing`"));
     }
 
-    let source = "circle (a) r=10; circle (b) r=10;";
+    let source = "circle 'a' r=10; circle 'b' r=10;";
     let errors = compile(source).unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
     assert_eq!((errors[0].col, errors[1].col), (1, 18));
@@ -71,7 +71,7 @@ fn a_missing_point_does_not_supply_a_placeholder_center_or_radius() {
 /// 3-4-5: the circle around A through B has radius 5, and no `r=5` was written.
 #[test]
 fn the_radius_is_the_distance_to_the_other_point() {
-    let fig = ok("point (0, 0) name=a;\npoint (3, 4) name=b;\ncircle (a) through=b;");
+    let fig = ok("point [0, 0] name=a;\npoint [3, 4] name=b;\ncircle 'a' through=b;");
     assert!((radius(&fig) - 5.0).abs() < 1e-4, "半径是 {}", radius(&fig));
 }
 
@@ -79,7 +79,7 @@ fn the_radius_is_the_distance_to_the_other_point() {
 fn a_through_circle_cannot_take_a_word_size_floor() {
     for key in ["min", "minw", "minh"] {
         let message = err(&format!(
-            "point (0, 0) name=a; point (3, 4) name=b; circle (a) through=b {key}=40;"
+            "point [0, 0] name=a; point [3, 4] name=b; circle 'a' through=b {key}=40;"
         ));
         assert!(message.contains("`through=` already fixes"), "{message}");
     }
@@ -89,7 +89,7 @@ fn a_through_circle_cannot_take_a_word_size_floor() {
 fn a_through_circle_cannot_hold_text_or_math() {
     for word in ["text=\"x\"", "math=\"x\""] {
         let message = err(&format!(
-            "point (0, 0) name=a; point (3, 4) name=b; circle (a) through=b {word};"
+            "point [0, 0] name=a; point [3, 4] name=b; circle 'a' through=b {word};"
         ));
         assert!(
             message
@@ -103,7 +103,7 @@ fn a_through_circle_cannot_hold_text_or_math() {
 /// was when the statement was read.
 #[test]
 fn the_circle_follows_the_point_it_goes_through() {
-    let fig = ok("point (0, 0) name=a;\npoint (10, 0) name=b;\ncircle (a) through=b;");
+    let fig = ok("point [0, 0] name=a;\npoint [10, 0] name=b;\ncircle 'a' through=b;");
     assert!((radius(&fig) - 10.0).abs() < 1e-4);
 }
 
@@ -111,7 +111,7 @@ fn the_circle_follows_the_point_it_goes_through() {
 /// between the two centres.
 #[test]
 fn through_a_shape_means_through_its_centre() {
-    let fig = ok("circle (0, 0) r=10 name=b;\ncircle (30, 40) through=b name=c;");
+    let fig = ok("circle [0, 0] r=10 name=b;\ncircle [30, 40] through=b name=c;");
     assert!(
         (named_radius(&fig, "c") - 50.0).abs() < 1e-4,
         "50 是 30-40-50 那条边：{}",
@@ -123,9 +123,9 @@ fn through_a_shape_means_through_its_centre() {
 #[test]
 fn through_a_named_group_means_its_box_centre() {
     let fig = ok(
-        "group name=g { rect (0, 0) (40, 40) fill=text stroke=none; }\n\
-         circle (100, 20) through=g name=c fill=text stroke=none;\n\
-         point (c.east) name=p;",
+        "group name=g { rect [0, 0] [40, 40] fill=text stroke=none; }\n\
+         circle [100, 20] through=g name=c fill=text stroke=none;\n\
+         point anchor('c','east') name=p;",
     );
     assert!((named_radius(&fig, "c") - 80.0).abs() < 1e-4);
     assert!((fig.names["p"].at().x - 180.0).abs() < 1e-3);
@@ -138,15 +138,15 @@ fn through_a_named_group_means_its_box_centre() {
 /// in that group is a length of the group, and does scale.
 #[test]
 fn the_circle_goes_through_the_drawn_point() {
-    let fig = ok("point (0, 0) name=a;\n\
-         point (10, 0) name=b;\n\
-         group scale=3 { circle (a) through=b name=c; }");
+    let fig = ok("point [0, 0] name=a;\n\
+         point [10, 0] name=b;\n\
+         group scale=3 { circle 'a' through=b name=c; }");
     assert!(
         (named_radius(&fig, "c") - 10.0).abs() < 1e-3,
         "画出来的 b 在 10 处，半径就是 10：{}",
         named_radius(&fig, "c")
     );
-    let written = ok("group scale=3 { circle (0, 0) r=10; }");
+    let written = ok("group scale=3 { circle [0, 0] r=10; }");
     assert!(
         (radius(&written) - 30.0).abs() < 1e-3,
         "`r=` 是这组自己的长度，跟着缩：{}",
@@ -159,9 +159,9 @@ fn the_circle_goes_through_the_drawn_point() {
 #[test]
 fn two_points_of_the_same_group_carry_their_own_distance() {
     let fig = ok("group scale=3 {\n\
-           point (0, 0) name=a;\n\
-           point (10, 0) name=b;\n\
-           circle (a) through=b name=c;\n\
+           point [0, 0] name=a;\n\
+           point [10, 0] name=b;\n\
+           circle 'a' through=b name=c;\n\
          }");
     assert!(
         (named_radius(&fig, "c") - 30.0).abs() < 1e-3,
@@ -173,7 +173,7 @@ fn two_points_of_the_same_group_carry_their_own_distance() {
 /// One radius, said once: two ways to write it is one too many.
 #[test]
 fn a_radius_cannot_be_written_and_reached_at_once() {
-    let message = err("point (10, 0) name=b;\ncircle (0, 0) r=10 through=b;");
+    let message = err("point [10, 0] name=b;\ncircle [0, 0] r=10 through=b;");
     assert!(
         message.contains("`circle` cannot use both `r=` and `through=`"),
         "{message}"
@@ -183,8 +183,8 @@ fn a_radius_cannot_be_written_and_reached_at_once() {
 /// `fit` measures what it wraps; `through` measures between two points.
 #[test]
 fn through_is_not_a_way_to_fit_a_circle() {
-    let message = err("point (0, 0) name=a;\n\
-         circle fit (a) through=a;");
+    let message = err("point [0, 0] name=a;\n\
+         circle fit 'a' through=a;");
     assert!(message.contains("derives its radius"), "{message}");
 }
 
@@ -192,7 +192,7 @@ fn through_is_not_a_way_to_fit_a_circle() {
 /// would be two numbers made into one, and no such thing is a distance.
 #[test]
 fn through_takes_a_name() {
-    let message = err("point (0, 0) name=a;\ncircle (a) through=5;");
+    let message = err("point [0, 0] name=a;\ncircle 'a' through=5;");
     assert!(
         message.contains("`circle` key `through=` requires a name"),
         "{message}"
@@ -203,7 +203,7 @@ fn through_takes_a_name() {
 /// ways there are to give one.
 #[test]
 fn a_circle_still_needs_a_radius() {
-    let message = err("circle (0, 0) style=plain;");
+    let message = err("circle [0, 0] style=plain;");
     assert!(
         message.contains(
             "`circle` requires `r=`, `through=`, `fit`, or a `text=` / `math=` key"
@@ -217,7 +217,7 @@ fn a_circle_still_needs_a_radius() {
 #[test]
 fn the_centre_stays_put() {
     let fig =
-        ok("point (0, 0) name=a;\npoint (0, 8) name=b;\ncircle (a) through=b name=c;");
+        ok("point [0, 0] name=a;\npoint [0, 8] name=b;\ncircle 'a' through=b name=c;");
     let east = match fig.names.get("c") {
         Some(Place::Shape(s)) => s.anchor("east").expect("east"),
         other => panic!("{other:?}"),

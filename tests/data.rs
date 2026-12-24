@@ -17,12 +17,12 @@ fn vars() -> Vars {
 }
 
 const FIGURE: &str = "\
-rect (0, 0) (360, 160) fill=bg;
-line (40, 40) (40, 140) stroke=border width=1;
-line (40, 40) (340, 40) stroke=border width=1;
+rect [0, 0] [360, 160] fill=bg;
+line [40, 40] [40, 140] stroke=border width=1;
+line [40, 40] [340, 40] stroke=border width=1;
 line @curve stroke=accent width=2 cap=round;
-text (40, 24) \"0\" anchor=base size=11 color=text_dim;
-text (340, 24) \"3.0\" anchor=base size=11 color=text_dim;
+text [40, 24] \"0\" anchor=base size=11 color=text_dim;
+text [340, 24] \"3.0\" anchor=base size=11 color=text_dim;
 ";
 
 fn curve(figure: &helixlang::Figure) -> (&[P], bool) {
@@ -80,7 +80,7 @@ fn points_in_an_explicit_loop_have_distinct_names() {
 /// An array cannot fill a radius slot.
 #[test]
 fn a_polyline_cannot_stand_where_a_number_belongs() {
-    let diags = compile_with("circle (10, 10) r=@curve;", &vars()).expect_err("要报错");
+    let diags = compile_with("circle [10, 10] r=@curve;", &vars()).expect_err("要报错");
     let message = diags
         .iter()
         .map(|d| d.to_string())

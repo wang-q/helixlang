@@ -78,8 +78,8 @@ fn same(p: helixlang::P, x: f32, y: f32) -> bool {
 /// bottom right corner are the two zeros.
 #[test]
 fn a_mid_path_switch_is_one_number_per_corner() {
-    let fig = ok("line (0,0) (60,60) (120,0) (180,60) (180,0) (120,60) \
-                  corner=(0, 8.44, 8.44, 0) stroke=#000000;");
+    let fig = ok("line [0,0] [60,60] [120,0] [180,60] [180,0] [120,60] \
+                  corner=[0, 8.44, 8.44, 0] stroke=#000000;");
     let all = paths(&fig);
     assert_eq!(all.len(), 1, "一条路径");
     let (start, segs, closed) = all[0].clone();
@@ -131,8 +131,8 @@ fn a_mid_path_switch_is_one_number_per_corner() {
 /// two more arcs and two more segments.
 #[test]
 fn a_zero_is_a_sharp_corner() {
-    let fig = ok("line (0,0) (60,60) (120,0) (180,60) (180,0) (120,60) \
-                  corner=(8.44, 8.44, 8.44, 8.44) stroke=#000000;");
+    let fig = ok("line [0,0] [60,60] [120,0] [180,60] [180,0] [120,60] \
+                  corner=[8.44, 8.44, 8.44, 8.44] stroke=#000000;");
     let (_, segs, _) = paths(&fig)[0].clone();
     assert_eq!(segs.len(), 9, "四个角、五条直线");
     assert!(matches!(segs[1], Seg::Curve { .. }), "第一个角也圆了");
@@ -142,7 +142,7 @@ fn a_zero_is_a_sharp_corner() {
 /// polyline is blue and there is no arc anywhere — `corner=` is not written.
 #[test]
 fn the_last_colour_wins() {
-    let fig = ok("line (0,0) (60,60) (120,0) (180,60) (180,0) (120,60) stroke=#0000ff;");
+    let fig = ok("line [0,0] [60,60] [120,0] [180,60] [180,0] [120,60] stroke=#0000ff;");
     let all = paths(&fig);
     assert_eq!(all.len(), 1, "整条路径一句");
     let (_, segs, _) = all[0].clone();
@@ -158,9 +158,9 @@ fn the_last_colour_wins() {
 /// commands" — three statements, each with its own colour, joining end to end.
 #[test]
 fn the_split_up_version_is_three_statements() {
-    let fig = ok("line (0,0) (60,60) stroke=#000000;\
-                  line (60,60) (120,0) (180,60) stroke=#ff0000;\
-                  line (180,60) (180,0) (120,60) stroke=#0000ff;");
+    let fig = ok("line [0,0] [60,60] stroke=#000000;\
+                  line [60,60] [120,0] [180,60] stroke=#ff0000;\
+                  line [180,60] [180,0] [120,60] stroke=#0000ff;");
     assert_eq!(fig.items.len(), 3);
     let colours: Vec<_> = fig.items.iter().map(stroke).collect();
     assert_eq!(

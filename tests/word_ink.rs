@@ -44,9 +44,9 @@ fn count(src: &str) -> usize {
 /// 三条语句都写同一行字：`text` 一段正文、`math` 一条公式、`row` 一段正文。
 fn lines(key: &str) -> [String; 3] {
     [
-        format!("text (0, 0) \"x\" {key};"),
-        format!("math (0, 0) \"x^2\" {key};"),
-        format!("row (0, 0) {key} {{ \"x\"; }}"),
+        format!("text [0, 0] \"x\" {key};"),
+        format!("math [0, 0] \"x^2\" {key};"),
+        format!("row [0, 0] {key} {{ \"x\"; }}"),
     ]
 }
 
@@ -80,8 +80,8 @@ fn each_key_of_a_pair_is_named() {
         ("double=accent core=2", ["double", "core"]),
         ("double=accent centers=4", ["double", "centers"]),
     ] {
-        let said = message(&format!("text (0, 0) \"x\" {key};"));
-        assert_eq!(count(&format!("text (0, 0) \"x\" {key};")), 2, "{said}");
+        let said = message(&format!("text [0, 0] \"x\" {key};"));
+        assert_eq!(count(&format!("text [0, 0] \"x\" {key};")), 2, "{said}");
         for name in names {
             assert!(said.contains(&format!("`{name}`")), "少了 `{name}`：{said}");
         }
@@ -97,9 +97,9 @@ fn the_face_keys_have_no_border_to_cover() {
             assert!(said.contains("has no face"), "`{src}` 该说这一句：{said}");
         }
     }
-    let said = message("text (0, 0) \"x\" fill=accent..text shadeangle=30;");
+    let said = message("text [0, 0] \"x\" fill=['accent','text'] shadeangle=30;");
     assert_eq!(
-        count("text (0, 0) \"x\" fill=accent..text shadeangle=30;"),
+        count("text [0, 0] \"x\" fill=['accent','text'] shadeangle=30;"),
         2,
         "{said}"
     );
@@ -139,7 +139,7 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
         "core=2",
         "dash=rainbow",
     ] {
-        let src = format!("text (0, 0) \"x\" {key};");
+        let src = format!("text [0, 0] \"x\" {key};");
         assert_eq!(count(&src), 1, "{src} 只该报一句：{}", message(&src));
     }
 }
@@ -147,7 +147,7 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
 /// `style=` 里带过来的笔键也算这一句的：它落不到这一行字上。
 #[test]
 fn a_pen_key_from_a_style_is_named_too() {
-    let src = "style edge = width=3 dash=dashed;\ntext (0, 0) \"x\" style=edge;\n";
+    let src = "style edge = width=3 dash=dashed;\ntext [0, 0] \"x\" style=edge;\n";
     let said = message(src);
     assert!(said.contains("has no stroke"), "{said}");
     assert!(said.contains("`width`"), "{said}");
@@ -156,8 +156,8 @@ fn a_pen_key_from_a_style_is_named_too() {
 /// `arrow` 是唯一一句这三句答得上来的：`none` 说的是"这条线没有端点"。
 #[test]
 fn the_one_end_word_a_line_of_type_answers() {
-    assert_eq!(ok("text (0, 0) \"x\" arrow=none;").items.len(), 1);
-    let said = message("text (0, 0) \"x\" arrow=end;");
+    assert_eq!(ok("text [0, 0] \"x\" arrow=none;").items.len(), 1);
+    let said = message("text [0, 0] \"x\" arrow=end;");
     assert!(said.contains("has no endpoints to draw an arrow"), "{said}");
 }
 
@@ -175,19 +175,19 @@ fn words_require_a_colour_instead_of_none() {
 /// `bg=` 只有 `text` 与 `math` 有：`row` 写它是这一句不认这个键，不是"没有面"。
 #[test]
 fn bg_belongs_to_a_line_of_type_not_a_row() {
-    let fig = ok("text (0, 0) \"Hi\" color=accent bg=bg;\n");
+    let fig = ok("text [0, 0] \"Hi\" color=accent bg=bg;\n");
     assert!(matches!(fig.items[0], Item::Rect { .. }), "{:?}", fig.items);
     assert!(matches!(fig.items[1], Item::Text { .. }), "{:?}", fig.items);
-    let said = message("row (0, 0) bg=bg { \"x\"; }");
+    let said = message("row [0, 0] bg=bg { \"x\"; }");
     assert!(said.contains("cannot be used on this statement"), "{said}");
 }
 
 /// 一条真实的图：三条语句各写一句，墨与底色照旧。
 #[test]
 fn a_figure_that_sets_three_kinds_of_words_still_sets_them() {
-    let fig = ok("text (20, 60) \"$x$\" color=accent bg=bg;\n\
-                  math (20, 30) \"x^2 + 1\" color=accent;\n\
-                  row (20, 0) color=accent gap=8 { \"so\"; math \"x\"; }\n");
+    let fig = ok("text [20, 60] \"$x$\" color=accent bg=bg;\n\
+                  math [20, 30] \"x^2 + 1\" color=accent;\n\
+                  row [20, 0] color=accent gap=8 { \"so\"; math \"x\"; }\n");
     let texts = fig
         .items
         .iter()

@@ -15,7 +15,7 @@ fn style(src: &str) -> Style {
 /// The same, on a line of a given width: a cap wears the line's width, so its
 /// own size changes with it.
 fn style_at(width: f32, src: &str) -> Style {
-    let doc = format!("line (0, 0) (100, 0) stroke=text width={width} {src};");
+    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {src};");
     let figure = match compile(&doc) {
         Ok(f) => f,
         Err(d) => panic!(
@@ -44,7 +44,7 @@ fn svg_of(body: &str) -> String {
 }
 
 fn svg_at(width: f32, body: &str) -> String {
-    let doc = format!("line (0, 0) (100, 0) stroke=text width={width} {body};");
+    let doc = format!("line [0, 0] [100, 0] stroke=text width={width} {body};");
     match compile(&doc) {
         Ok(f) => helixlang::svg::to_svg(&f),
         Err(d) => panic!(
@@ -568,7 +568,7 @@ fn pgffillcolor_with_no_fill_of_its_own_takes_the_stroke() {
 #[test]
 fn a_gradient_has_no_single_colour_to_give_a_tip() {
     let d = diags(
-        "line (0, 0) (100, 0) fill=#ff0000..#0000ff arrow=\"-{Stealth[fill=pgffillcolor]}\";",
+        "line [0, 0] [100, 0] fill=['#ff0000','#0000ff'] arrow=\"-{Stealth[fill=pgffillcolor]}\";",
     );
     let msg = d
         .iter()
@@ -675,7 +675,7 @@ fn a_capital_letter_is_a_different_tip_and_a_missing_one_is_refused() {
 
     // `Straight Barb` is the archetypal two-straight-line barb, which nothing
     // here draws; `to` is a barb of a different shape.
-    let d = diags("line (0, 0) (100, 0) arrow=\"-Straight Barb\";");
+    let d = diags("line [0, 0] [100, 0] arrow=\"-Straight Barb\";");
     let msg = d
         .iter()
         .map(|d| d.to_string())
@@ -788,7 +788,7 @@ fn a_spec_that_cannot_be_drawn_says_so() {
         ("arrow=\"-{Stealth[round=false]}\"", "is a bare flag"),
         ("arrow=\"-{Stealth[color]}\"", "requires a color"),
     ] {
-        let d = diags(&format!("line (0, 0) (100, 0) stroke=text {src};"));
+        let d = diags(&format!("line [0, 0] [100, 0] stroke=text {src};"));
         assert_eq!(d.len(), 1, "{src} → {d:?}");
         assert!(
             d[0].msg.contains(want),
@@ -1044,7 +1044,7 @@ fn caps_stack_edge_to_edge_so_the_end_reads_as_one() {
 /// not six hex digits, and used to be sliced into three pairs of bytes.
 #[test]
 fn a_hex_colour_that_is_not_hex_is_reported() {
-    let found = diags("line (0, 0) (1, 1) arrow=\"-{Stealth[#中文]}\";");
+    let found = diags("line [0, 0] [1, 1] arrow=\"-{Stealth[#中文]}\";");
     let text = found
         .iter()
         .map(|d| d.to_string())

@@ -103,10 +103,6 @@ fn value(v: &mut Value, visit: &mut impl FnMut(&mut u32)) {
             value(a, visit);
             value(b, visit);
         }
-        Value::Opts(options, inner) => {
-            visit_keys(options, visit);
-            value(inner, visit);
-        }
         Value::Keys(options) => visit_keys(options, visit),
         _ => {}
     }

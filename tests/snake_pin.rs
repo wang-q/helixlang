@@ -51,7 +51,7 @@ fn lines(fig: &helixlang::Figure) -> Vec<(Vec<P>, Style)> {
 /// 一个直引脚仍是两点，不写 `snake` 时旧画法一字不变。
 #[test]
 fn a_plain_pin_stays_a_straight_two_point_line() {
-    let fig = ok("circle (0, 0) r=20 pindistance=40 pin=east:\"X\" stroke=none;");
+    let fig = ok("circle [0, 0] r=20 pindistance=40 pin=['east',\"X\"] stroke=none;");
     let ls = lines(&fig);
     assert_eq!(ls.len(), 1);
     assert_eq!(ls[0].0, vec![P::new(20.0, 0.0), P::new(60.0, 0.0)]);
@@ -63,7 +63,7 @@ fn a_plain_pin_stays_a_straight_two_point_line() {
 fn a_snake_pin_walks_a_sine_after_a_straight_lead() {
     let pre = 4.0 * PT;
     let fig = ok(&format!(
-        "circle (0, 0) r=20 pindistance=40 pin=[pinedge={{snake prelength={pre}}}]east:\"X\" stroke=none;"
+        "circle [0, 0] r=20 pindistance=40 pin={{position='east' text=\"X\" pinedge={{snake prelength={pre}}}}} stroke=none;"
     ));
     let ls = lines(&fig);
     assert_eq!(ls.len(), 1, "只有一条引脚细线");
@@ -112,7 +112,7 @@ fn a_snake_pin_walks_a_sine_after_a_straight_lead() {
 #[test]
 fn snake_without_a_lead_starts_the_wave_at_the_border() {
     let fig = ok(
-        "circle (0, 0) r=20 pindistance=40 pin=[pinedge={snake}]east:\"X\" stroke=none;",
+        "circle [0, 0] r=20 pindistance=40 pin={position='east' text=\"X\" pinedge={snake}} stroke=none;",
     );
     let pts = &lines(&fig)[0].0;
     assert_eq!(pts[0], P::new(20.0, 0.0));
@@ -125,7 +125,7 @@ fn snake_without_a_lead_starts_the_wave_at_the_border() {
 #[test]
 fn a_snake_lead_longer_than_the_pin_keeps_the_line_straight() {
     let fig = ok(
-        "circle (0, 0) r=20 pindistance=40 pin=[pinedge={snake prelength=60}]east:\"X\" stroke=none;",
+        "circle [0, 0] r=20 pindistance=40 pin={position='east' text=\"X\" pinedge={snake prelength=60}} stroke=none;",
     );
     let pts = &lines(&fig)[0].0;
     assert_eq!(pts.first(), Some(&P::new(20.0, 0.0)));
@@ -138,7 +138,7 @@ fn a_snake_lead_longer_than_the_pin_keeps_the_line_straight() {
 #[test]
 fn a_snake_pin_carries_an_arrow_and_shortens_its_near_end() {
     let fig = ok(
-        "circle (0, 0) r=20 pindistance=40 pin=[pinedge={arrow=\"<-\" shorten=6 snake prelength=16}]east:\"X\" stroke=none;",
+        "circle [0, 0] r=20 pindistance=40 pin={position='east' text=\"X\" pinedge={arrow=\"<-\" shorten=6 snake prelength=16}} stroke=none;",
     );
     let (pts, style) = &lines(&fig)[0];
     assert_eq!(style.heads.nstart, 1, "起端一支尖");
@@ -156,10 +156,10 @@ fn a_snake_pin_carries_an_arrow_and_shortens_its_near_end() {
 /// 每条各是一串点，方向沿各自的射线，波在各自的法向上。
 #[test]
 fn three_snake_pins_around_a_circle() {
-    let fig = ok("circle (0, 0) r=30 pindistance=60 \
-         pin=[pinedge={snake prelength=8.44}]north:\"Z\" \
-         pin=[pinedge={snake prelength=8.44}]north_east:\"Y\" \
-         pin=[pinedge={snake prelength=8.44}]east:\"X\" stroke=none;");
+    let fig = ok("circle [0, 0] r=30 pindistance=60 \
+         pin={position='north' text=\"Z\" pinedge={snake prelength=8.44}} \
+         pin={position='north_east' text=\"Y\" pinedge={snake prelength=8.44}} \
+         pin={position='east' text=\"X\" pinedge={snake prelength=8.44}} stroke=none;");
     let ls = lines(&fig);
     assert_eq!(ls.len(), 3, "三条引脚细线");
     for (pts, _) in &ls {
@@ -184,19 +184,21 @@ fn three_snake_pins_around_a_circle() {
 /// 错了就说在哪儿：`prelength` 不能没有 `snake`，`snake` 是裸标志。
 #[test]
 fn bad_snake_keys_are_reported() {
-    let orphan =
-        err("circle (0, 0) r=20 pin=[pinedge={prelength=8}]east:\"X\" stroke=none;");
+    let orphan = err(
+        "circle [0, 0] r=20 pin={position='east' text=\"X\" pinedge={prelength=8}} stroke=none;",
+    );
     assert!(
         orphan.contains("`prelength=` sets the straight lead for `snake`"),
         "{orphan}"
     );
 
-    let valued =
-        err("circle (0, 0) r=20 pin=[pinedge={snake=2}]east:\"X\" stroke=none;");
+    let valued = err(
+        "circle [0, 0] r=20 pin={position='east' text=\"X\" pinedge={snake=2}} stroke=none;",
+    );
     assert!(valued.contains("is a bare flag"), "{valued}");
 
     let negative = err(
-        "circle (0, 0) r=20 pin=[pinedge={snake prelength=-8}]east:\"X\" stroke=none;",
+        "circle [0, 0] r=20 pin={position='east' text=\"X\" pinedge={snake prelength=-8}} stroke=none;",
     );
     assert!(
         negative.contains("`prelength=` cannot be negative"),
@@ -207,6 +209,8 @@ fn bad_snake_keys_are_reported() {
 /// `label` 没有那条线，`snake` 与 `pinedge` 一样只给 `pin`。
 #[test]
 fn snake_is_only_for_pins() {
-    let msg = err("circle (0, 0) r=20 label=[pinedge={snake}]east:\"X\" stroke=none;");
+    let msg = err(
+        "circle [0, 0] r=20 label={position='east' text=\"X\" pinedge={snake}} stroke=none;",
+    );
     assert!(msg.contains("`pinedge=` is only for `pin=`"), "{msg}");
 }

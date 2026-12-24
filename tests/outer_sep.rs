@@ -61,7 +61,7 @@ fn box_of(fig: &helixlang::Figure) -> (P, P) {
 /// 不写 `outersep=`，锚点就在写下的那条边上。
 #[test]
 fn without_the_key_the_anchors_sit_on_the_border() {
-    let fig = ok("rect (60, 60) size=(80, 40) name=a;");
+    let fig = ok("rect [60, 60] size=[80, 40] name=a;");
     assert!((at(&fig, "a", "east").x - 100.0).abs() < 1e-4);
     assert!((at(&fig, "a", "north").y - 80.0).abs() < 1e-4);
     assert!((at(&fig, "a", "center").x - 60.0).abs() < 1e-4);
@@ -70,7 +70,7 @@ fn without_the_key_the_anchors_sit_on_the_border() {
 /// 写了 `outersep=`，九个方位与角都往外挪那么多，中心不动。
 #[test]
 fn the_separation_moves_every_anchor_out_and_leaves_the_centre() {
-    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;");
+    let fig = ok("rect [60, 60] size=[80, 40] outersep=4 name=a;");
     assert!((at(&fig, "a", "east").x - 104.0).abs() < 1e-4);
     assert!((at(&fig, "a", "west").x - 16.0).abs() < 1e-4);
     assert!((at(&fig, "a", "north").y - 84.0).abs() < 1e-4);
@@ -90,7 +90,7 @@ fn the_separation_moves_every_anchor_out_and_leaves_the_centre() {
 /// 画出来的框一个像素也不动：分开的是锚点，不是墨（PGF 把背景路径减回去）。
 #[test]
 fn the_drawn_box_stays_where_it_was_written() {
-    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;");
+    let fig = ok("rect [60, 60] size=[80, 40] outersep=4 name=a;");
     let (min, max) = box_of(&fig);
     assert!(
         (min.x - 20.0).abs() < 1e-4 && (max.x - 100.0).abs() < 1e-4,
@@ -105,7 +105,7 @@ fn the_drawn_box_stays_where_it_was_written() {
 /// 一条走到形状上的线停在加了 separation 的那条边上。
 #[test]
 fn a_line_stops_at_the_separated_border() {
-    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;\nline (200, 60) (a);");
+    let fig = ok("rect [60, 60] size=[80, 40] outersep=4 name=a;\nline [200, 60] 'a';");
     let Some(Item::Line { pts, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
@@ -119,7 +119,7 @@ fn a_line_stops_at_the_separated_border() {
 /// 角度锚点也是同一条边：`(a.0)` 与 `(a.east)` 仍是一个点。
 #[test]
 fn an_angle_reads_the_same_border() {
-    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;");
+    let fig = ok("rect [60, 60] size=[80, 40] outersep=4 name=a;");
     let zero = at(&fig, "a", "0");
     assert!(
         (zero.x - 104.0).abs() < 1e-4 && (zero.y - 60.0).abs() < 1e-4,
@@ -130,7 +130,7 @@ fn an_angle_reads_the_same_border() {
 /// `fit` 围的是锚点所在的那条边，所以它也往外长了一圈。
 #[test]
 fn fit_wraps_the_separated_border() {
-    let fig = ok("rect (60, 60) size=(80, 40) outersep=4 name=a;\nrect fit (a);");
+    let fig = ok("rect [60, 60] size=[80, 40] outersep=4 name=a;\nrect fit 'a';");
     let (min, max) = box_of(&fig);
     assert!(
         (min.x - 16.0).abs() < 1e-4 && (max.x - 104.0).abs() < 1e-4,
@@ -141,7 +141,7 @@ fn fit_wraps_the_separated_border() {
 /// 圆只有一个半径：加了多少，九个方位就都多多少，画的圆不变。
 #[test]
 fn a_circle_keeps_one_radius() {
-    let fig = ok("circle (100, 100) r=20 outersep=5 name=c;");
+    let fig = ok("circle [100, 100] r=20 outersep=5 name=c;");
     let east = at(&fig, "c", "east");
     assert!((east.x - 125.0).abs() < 1e-4, "{east:?}");
     let Some(Item::Circle { r, .. }) =
@@ -155,7 +155,7 @@ fn a_circle_keeps_one_radius() {
 /// `outersep=` 是墨的长度，不随 `group scale=` 缩：缩放进坐标，不放进锚点外面那点空。
 #[test]
 fn the_separation_does_not_scale_with_the_group() {
-    let fig = ok("group scale=2 {\nrect (60, 60) size=(80, 40) outersep=4 name=a;\n}");
+    let fig = ok("group scale=2 {\nrect [60, 60] size=[80, 40] outersep=4 name=a;\n}");
     let east = at(&fig, "a", "east");
     // The box is twice as far out (120 ± 80); the separation stays 4, not 8.
     assert!((east.x - 204.0).abs() < 1e-3, "{east:?}");
@@ -164,7 +164,7 @@ fn the_separation_does_not_scale_with_the_group() {
 /// 负数把边框往里收，锚点就落在路径没有的地方：报错。
 #[test]
 fn a_negative_separation_is_refused() {
-    let msg = err("rect (60, 60) size=(80, 40) outersep=-2;");
+    let msg = err("rect [60, 60] size=[80, 40] outersep=-2;");
     assert!(msg.contains("cannot be negative"), "{msg}");
 }
 
@@ -176,7 +176,7 @@ fn auto_uses_half_the_final_stroke_width_in_world_space() {
         ("stroke=none", 200.),
     ] {
         let fig = ok(&format!(
-            "group scale=2 {{ rect (60,60) size=(80,40) {ink} outersep=auto name=a; }}"
+            "group scale=2 {{ rect [60,60] size=[80,40] {ink} outersep=auto name=a; }}"
         ));
         assert!((at(&fig, "a", "east").x - expected).abs() < 0.001);
     }
@@ -185,15 +185,15 @@ fn auto_uses_half_the_final_stroke_width_in_world_space() {
 /// 一个词不是数也不是 `auto`：报错，不静默当零。
 #[test]
 fn a_word_that_is_not_a_number_is_refused() {
-    let msg = err("rect (60, 60) size=(80, 40) outersep=wide;");
+    let msg = err("rect [60, 60] size=[80, 40] outersep=wide;");
     assert!(msg.contains("outersep"), "{msg}");
 }
 
 /// `minh=` 只托高：字撑出来的宽不动，框在字的上下各长出半截。
 #[test]
 fn minh_lifts_the_height_only() {
-    let tall = ok("rect (60, 60) text=\"1cm\" minh=60;");
-    let plain = ok("rect (60, 60) text=\"1cm\";");
+    let tall = ok("rect [60, 60] text=\"1cm\" minh=60;");
+    let plain = ok("rect [60, 60] text=\"1cm\";");
     let (tmin, tmax) = box_of(&tall);
     let (pmin, pmax) = box_of(&plain);
     assert!((tmax.y - tmin.y - 60.0).abs() < 1e-4, "{tmin:?} {tmax:?}");
@@ -204,7 +204,7 @@ fn minh_lifts_the_height_only() {
 /// `minw=` 只托宽，高仍是字的高。
 #[test]
 fn minw_lifts_the_width_only() {
-    let wide = ok("rect (60, 60) text=\"a\" minw=80;");
+    let wide = ok("rect [60, 60] text=\"a\" minw=80;");
     let (min, max) = box_of(&wide);
     assert!((max.x - min.x - 80.0).abs() < 1e-4, "{min:?} {max:?}");
     assert!((max.y - min.y - 20.4).abs() < 1e-3, "{min:?} {max:?}");
@@ -213,11 +213,11 @@ fn minw_lifts_the_width_only() {
 /// `min=` 仍是两轴同一个数（TikZ 的 `minimum size`），两个一起写时取大的。
 #[test]
 fn min_still_holds_both_sides() {
-    let fig = ok("rect (60, 60) text=\"a\" min=40;");
+    let fig = ok("rect [60, 60] text=\"a\" min=40;");
     let (min, max) = box_of(&fig);
     assert!((max.x - min.x - 40.0).abs() < 1e-4 && (max.y - min.y - 40.0).abs() < 1e-4);
 
-    let taller = ok("rect (60, 60) text=\"a\" min=40 minh=70;");
+    let taller = ok("rect [60, 60] text=\"a\" min=40 minh=70;");
     let (min, max) = box_of(&taller);
     assert!((max.y - min.y - 70.0).abs() < 1e-4, "{min:?} {max:?}");
     assert!((max.x - min.x - 40.0).abs() < 1e-4, "{min:?} {max:?}");
@@ -226,14 +226,14 @@ fn min_still_holds_both_sides() {
 /// 下限是"字撑开的框"的下限：写死了 `size=` 就没有它插话的余地。
 #[test]
 fn a_floor_with_a_written_size_is_refused() {
-    let msg = err("rect (60, 60) size=(80, 40) minh=60;");
+    let msg = err("rect [60, 60] size=[80, 40] minh=60;");
     assert!(msg.contains("size="), "{msg}");
 }
 
 /// 没有字就没有可托的东西：框的尺寸要写下来。
 #[test]
 fn a_floor_without_words_is_refused() {
-    let msg = err("rect (60, 60) (100, 80) minh=60;");
+    let msg = err("rect [60, 60] [100, 80] minh=60;");
     assert!(msg.contains("min="), "{msg}");
 }
 
@@ -241,14 +241,14 @@ fn a_floor_without_words_is_refused() {
 /// 锚点落在半个线宽的地方，所以只有描边的那一支是齐的。
 #[test]
 fn the_manual_picture_of_the_outer_separation() {
-    let src = "rect (0, 0) (300, 220) fill=bg;\n\
-               rect (60, 170) text=\"filled\" fill=#e8e070 outersep=2.5 name=f;\n\
-               rect (215, 170) text=\"drawn\" width=5 stroke=text outersep=2.5 name=d;\n\
-               rect (120, 45) size=(140, 62) text=\"scaled\" font=22 width=5 stroke=text \
+    let src = "rect [0, 0] [300, 220] fill=bg;\n\
+               rect [60, 170] text=\"filled\" fill=#e8e070 outersep=2.5 name=f;\n\
+               rect [215, 170] text=\"drawn\" width=5 stroke=text outersep=2.5 name=d;\n\
+               rect [120, 45] size=[140, 62] text=\"scaled\" font=22 width=5 stroke=text \
                outersep=5 name=s;\n\
-               line (120, 110) (f) arrow=\"-to\" width=5;\n\
-               line (120, 110) (d) arrow=\"-to\" width=5;\n\
-               line (120, 110) (s) arrow=\"-to\" width=5;";
+               line [120, 110] 'f' arrow=\"-to\" width=5;\n\
+               line [120, 110] 'd' arrow=\"-to\" width=5;\n\
+               line [120, 110] 's' arrow=\"-to\" width=5;";
     let fig = ok(src);
     // 三个框画出来的大小与写下的相同，只有锚点在外头。
     let boxes: Vec<(P, P)> = fig
@@ -270,9 +270,9 @@ fn the_manual_picture_of_the_outer_separation() {
 #[test]
 fn auto_reads_styles_and_local_overrides_before_drawing() {
     let fig = ok("style edge=stroke=text width=8 outersep=auto;
-        line (a.east) (b.west);
-        circle (0,0) r=10 name=a style=edge;
-        ellipse (100,0) size=(40,30) name=b style=edge width=6;");
+        line anchor('a','east') anchor('b','west');
+        circle [0,0] r=10 name=a style=edge;
+        ellipse [100,0] size=[40,30] name=b style=edge width=6;");
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!()
     };

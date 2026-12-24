@@ -40,13 +40,13 @@ fn err(src: &str) -> String {
 /// draw.
 #[test]
 fn a_block_of_arms_draws_one_path_each() {
-    let fig = ok("circle (0, 0) r=20 name=a;\n\
-         circle (100, 0) r=20 name=b;\n\
-         circle (0, 100) r=20 name=c;\n\
-         edges (a) {\n\
-           (b) arrow=end stroke=text;\n\
-           (c) arrow=end stroke=text;\n\
-           (b) angle=45 stroke=text;\n\
+    let fig = ok("circle [0, 0] r=20 name=a;\n\
+         circle [100, 0] r=20 name=b;\n\
+         circle [0, 100] r=20 name=c;\n\
+         edges 'a' {\n\
+           'b' arrow=end stroke=text;\n\
+           'c' arrow=end stroke=text;\n\
+           'b' angle=45 stroke=text;\n\
          }");
     let paths = fig
         .items
@@ -60,26 +60,26 @@ fn a_block_of_arms_draws_one_path_each() {
 /// `line`. Same source, same picture — written both ways.
 #[test]
 fn an_arm_is_the_statement_it_spells() {
-    let block = "circle (0, 0) r=20 name=a;\n\
-                 circle (100, 0) r=20 name=b;\n\
-                 edges (a) {\n\
-                   (b) angle=45 arrow=end stroke=text width=2 name=e;\n\
+    let block = "circle [0, 0] r=20 name=a;\n\
+                 circle [100, 0] r=20 name=b;\n\
+                 edges 'a' {\n\
+                   'b' angle=45 arrow=end stroke=text width=2 name=e;\n\
                  }";
-    let spelled = "circle (0, 0) r=20 name=a;\n\
-                   circle (100, 0) r=20 name=b;\n\
-                   bend (a) (b) angle=45 arrow=end stroke=text width=2 name=e;";
+    let spelled = "circle [0, 0] r=20 name=a;\n\
+                   circle [100, 0] r=20 name=b;\n\
+                   bend 'a' 'b' angle=45 arrow=end stroke=text width=2 name=e;";
     assert_eq!(
         format!("{:?}", ok(block).items),
         format!("{:?}", ok(spelled).items),
         "块里的一条弧应当就是手写的那条弧"
     );
 
-    let block = "circle (0, 0) r=20 name=a;\n\
-                 circle (100, 0) r=20 name=b;\n\
-                 edges (a) { (b) arrow=end stroke=text; }";
-    let spelled = "circle (0, 0) r=20 name=a;\n\
-                   circle (100, 0) r=20 name=b;\n\
-                   line (a) (b) arrow=end stroke=text;";
+    let block = "circle [0, 0] r=20 name=a;\n\
+                 circle [100, 0] r=20 name=b;\n\
+                 edges 'a' { 'b' arrow=end stroke=text; }";
+    let spelled = "circle [0, 0] r=20 name=a;\n\
+                   circle [100, 0] r=20 name=b;\n\
+                   line 'a' 'b' arrow=end stroke=text;";
     assert_eq!(
         format!("{:?}", ok(block).items),
         format!("{:?}", ok(spelled).items)
@@ -90,9 +90,9 @@ fn an_arm_is_the_statement_it_spells() {
 /// including from an anchor when the block names one.
 #[test]
 fn every_arm_leaves_from_the_one_start() {
-    let fig = ok("rect (0, 0) (40, 40) name=e;\n\
-         circle (100, 100) r=10 name=w;\n\
-         edges (e.north) { (w) arrow=end stroke=text; }");
+    let fig = ok("rect [0, 0] [40, 40] name=e;\n\
+         circle [100, 100] r=10 name=w;\n\
+         edges anchor('e','north') { 'w' arrow=end stroke=text; }");
     let Some(Item::Line { pts, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
@@ -106,16 +106,16 @@ fn every_arm_leaves_from_the_one_start() {
 /// the mistake this message is for.
 #[test]
 fn an_arm_starts_with_a_coordinate() {
-    let message = err("point (0, 0) name=a;\nedges (a) { arrow=end; }");
+    let message = err("point [0, 0] name=a;\nedges 'a' { arrow=end; }");
     assert!(message.contains("2:13  Invalid syntax here"), "{message}");
-    assert!(message.contains("`(`"), "{message}");
+    assert!(message.contains("expression"), "{message}");
     assert!(!message.contains("something else"), "{message}");
 }
 
 /// An edges statement needs at least one arm, as the syntax contract requires.
 #[test]
 fn an_empty_block_is_refused() {
-    let message = err("point (0, 0) name=a;\nedges (a) { }");
+    let message = err("point [0, 0] name=a;\nedges 'a' { }");
     assert!(
         message.contains("requires at least one valid arm"),
         "{message}"
@@ -125,7 +125,7 @@ fn an_empty_block_is_refused() {
 /// The `{` has to be there, and the message says what the shape is.
 #[test]
 fn the_block_needs_braces() {
-    let message = err("point (0, 0) name=a;\nedges (a) (a);");
+    let message = err("point [0, 0] name=a;\nedges 'a' 'a';");
     assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
@@ -133,9 +133,9 @@ fn the_block_needs_braces() {
 /// `line` is — the start included.
 #[test]
 fn the_start_is_trimmed_too() {
-    let fig = ok("circle (0, 0) r=20 name=a;\n\
-         circle (200, 0) r=20 name=b;\n\
-         edges (a) { (b) stroke=text; }");
+    let fig = ok("circle [0, 0] r=20 name=a;\n\
+         circle [200, 0] r=20 name=b;\n\
+         edges 'a' { 'b' stroke=text; }");
     let Some(Item::Line { pts, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
@@ -151,10 +151,10 @@ fn the_start_is_trimmed_too() {
 #[test]
 fn a_key_on_the_header_reaches_every_arm() {
     let fig = ok("style e = stroke=text width=3;\n\
-         circle (0, 0) r=20 name=a;\n\
-         circle (100, 0) r=20 name=b;\n\
-         circle (0, 100) r=20 name=c;\n\
-         edges (a) style=e { (b); (c); }");
+         circle [0, 0] r=20 name=a;\n\
+         circle [100, 0] r=20 name=b;\n\
+         circle [0, 100] r=20 name=c;\n\
+         edges 'a' style=e { 'b'; 'c'; }");
     let lines: Vec<&Item> = fig
         .items
         .iter()
@@ -174,9 +174,9 @@ fn a_key_on_the_header_reaches_every_arm() {
 /// straitjacket.
 #[test]
 fn an_arm_overrides_a_key_from_the_header() {
-    let fig = ok("circle (0, 0) r=20 name=a;\n\
-         circle (100, 0) r=20 name=b;\n\
-         edges (a) width=3 { (b) width=6; }");
+    let fig = ok("circle [0, 0] r=20 name=a;\n\
+         circle [100, 0] r=20 name=b;\n\
+         edges 'a' width=3 { 'b' width=6; }");
     let Some(Item::Line { style, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
@@ -188,19 +188,19 @@ fn an_arm_overrides_a_key_from_the_header() {
 /// The header takes keys only: the arm is where a destination goes.
 #[test]
 fn the_header_refuses_a_destination() {
-    let message = err("point (0, 0) name=a;\nedges (a) (b) { (a); }");
+    let message = err("point [0, 0] name=a;\nedges 'a' 'b' { 'a'; }");
     assert!(message.contains("Invalid syntax here"), "{message}");
 }
 
 #[test]
 fn the_header_cannot_give_every_arm_the_same_path_name() {
-    let message = err("edges (0, 0) name=e { (10, 0); (0, 10); }");
+    let message = err("edges [0, 0] name=e { [10, 0]; [0, 10]; }");
     assert!(
         message.contains("`edges` cannot share `name=` in the block header"),
         "{message}"
     );
     let message =
-        err("style named=name=e; edges (0, 0) style=named { (10, 0); (0, 10); }");
+        err("style named=name=e; edges [0, 0] style=named { [10, 0]; [0, 10]; }");
     assert!(
         message.contains("`name=` cannot be written inside `style=`"),
         "{message}"

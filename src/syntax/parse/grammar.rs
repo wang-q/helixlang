@@ -8,7 +8,7 @@ use super::{
     spacing::resolve_spacing,
     svg_path, tokens,
 };
-use crate::ast::{Coord, Key, Leg, Op, RowPiece, Step, Stmt, Value, Walk};
+use crate::ast::{Coord, Key, Leg, RowPiece, Stmt, Value};
 use crate::expr::Value as ExprValue;
 use chumsky::{input::InputRef, prelude::*};
 
@@ -159,28 +159,9 @@ fn grammar<'src>(
                 .into_iter()
                 .fold(head.to_owned(), |name, tail| format!("{name}-{tail}"))
         });
-    let opacity = just('@').ignore_then(
-        one_of('0'..='9')
-            .repeated()
-            .at_least(1)
-            .then(
-                just('.')
-                    .then(one_of('0'..='9').repeated().at_least(1))
-                    .or_not(),
-            )
-            .to_slice(),
-    );
     let ident = ident_base
         .filter(|word| {
             !matches!(word.as_str(), "null" | "true" | "false" | "Inf" | "NaN")
-        })
-        .then(opacity.or_not())
-        .map(|(word, opacity): (String, Option<&str>)| {
-            format!(
-                "{word}{}{}",
-                if opacity.is_some() { "@" } else { "" },
-                opacity.unwrap_or_default()
-            )
         })
         .try_map_with(
             |name: String,
@@ -193,8 +174,8 @@ fn grammar<'src>(
                 let span = extra.span();
                 if extra
                     .state()
-                    .slots_at(span.start)
-                    .any(|(len, _)| *len > name.len())
+                    .slot_at(span.start)
+                    .is_some_and(|(len, _)| *len > name.len())
                 {
                     return Err(
                     <Rich<char> as chumsky::label::LabelError<&str, _>>::expected_found(
@@ -234,289 +215,21 @@ fn grammar<'src>(
             Some(suffix) => format!("{name}.{suffix}"),
             None => name,
         });
-    let expression = slots::expression(drawing, slots::Site::Value);
-    let point_expression = slots::expression(drawing, slots::Site::Point);
-    let numeric = |site| {
-        slots::expression(drawing, site)
-            .build(check, |v, span| {
-                eval::number(&v).map_err(|msg| Rich::custom(span, msg))
-            })
-            .padded_by(space)
-            .boxed()
-    };
-    let number = numeric(slots::Site::Value);
-    let component = numeric(slots::Site::Component);
-    let shift_opener = just('[')
-        .try_map(move |_, span: SimpleSpan| {
-            let offset = drawing.original(span.start);
-            let i = drawing.tokens.partition_point(|t| t.start <= offset);
-            if drawing
-                .tokens
-                .get(i)
-                .is_some_and(|t| super::tokens::name(t.word))
-                && drawing.tokens.get(i + 1).is_some_and(|t| t.word == "=")
-            {
-                Ok('[')
-            } else {
-                Err(
-                    <Rich<char> as chumsky::label::LabelError<&str, _>>::expected_found(
-                        ["shift option"],
-                        Some('['.into()),
-                        span,
-                    ),
-                )
-            }
-        })
-        .boxed();
-    let coord = recursive(|coord| {
-        let coordinates = component
-            .clone()
-            .then(one_of(",:").padded_by(space))
-            .then(number.clone())
-            .build(check, |((first, separator), second), span| {
-                if separator == ',' {
-                    return Ok(Coord::Abs(first as f32, second as f32));
-                }
-                if second < 0.0 {
-                    return Err(Rich::custom(
-                        span,
-                        "Polar radius cannot be negative. To reverse direction, \
-                         add 180 degrees to the angle and use a positive radius.",
-                    ));
-                }
-                Ok(Coord::Polar {
-                    angle: first as f32,
-                    radius: second as f32,
-                })
-            });
-        let on_path = ident
-            .clone()
-            .then_ignore(just(',').padded_by(space))
-            .then(number.clone())
-            .map(|(name, t)| Coord::OnPath { name, t: t as f32 });
-        let anchor_component = ident.clone().or(
-            one_of('0'..='9')
-                .repeated()
-                .at_least(1)
-                .to_slice()
-                .map(str::to_owned),
-        );
-        let direction = ident.clone().filter(|name| {
-            matches!(name.as_str(), "above" | "below" | "left" | "right")
-        });
-        let aside_name = ident
-            .clone()
-            .then(just('.').ignore_then(anchor_component.clone()).or_not())
-            .map(|(base, anchor)| match anchor {
-                Some(anchor) => format!("{base}.{anchor}"),
-                None => base,
-            });
-        let aside = aside_name
-            .padded_by(space)
-            .then(direction.clone().padded_by(space))
-            .then(direction.clone().padded_by(space).or_not())
-            .then(
-                number
-                    .clone()
-                    .then(
-                        just(',')
-                            .padded_by(space)
-                            .ignore_then(number.clone())
-                            .or_not(),
-                    )
-                    .or_not(),
-            )
-            .build_with(check, |(((name, first_word), second_word), written), extra| {
-                let first =
-                    direction_of_name_str(&first_word).expect("filtered direction");
-                let second = second_word.as_deref().and_then(direction_of_name_str);
-                let dir = match (first, second) {
-                    (dir, None) => dir,
-                    ((x1, y1), Some((x2, y2))) if (x1 == 0) != (x2 == 0) => {
-                        (x1 + x2, y1 + y2)
-                    }
-                    _ => {
-                        return Err(Rich::custom(
-                            extra.span(),
-                            "A corner needs one horizontal direction and one vertical direction.",
-                        ));
-                    }
-                };
-                let (dist, inherited) = match written {
-                    Some((distance, None)) => (Walk::Along(distance as f32), false),
-                    Some((distance, Some(other))) if dir.0 != 0 && dir.1 != 0 => {
-                        (Walk::Axes(distance as f32, other as f32), false)
-                    }
-                    Some(_) => {
-                        return Err(Rich::custom(
-                            extra.span(),
-                            "A single direction uses one axis and cannot take a pair of distances.",
-                        ));
-                    }
-                    // Filled from the active `spacing` by `resolve_spacing`.
-                    None => (Walk::Along(0.0), true),
-                };
-                let (base, anchor) = match name.split_once('.') {
-                    Some((base, anchor)) => (base.to_owned(), Some(anchor.to_owned())),
-                    None => (name, None),
-                };
-                let (x, y) = dist.pair();
-                if !inherited && (x < 0.0 || y < 0.0) {
-                    return Err(Rich::custom(extra.span(), "Relative placement distance cannot be negative."));
-                }
-                Ok(Coord::Aside {
-                    base,
-                    anchor,
-                    dir,
-                    dist,
-                    inherited,
-                })
-            })
-            .boxed();
-        let anchor = ident
-            .clone()
-            .then_ignore(just('.'))
-            .then(anchor_component)
-            .map(|(name, anchor)| Coord::Anchor { name, anchor });
-        let turn = ident.clone().filter(|word| word == "turn")
-            .padded_by(space)
-            .ignore_then(coordinates.clone())
-            .map(|step| Coord::Turn {
-                step: Box::new(step),
-            });
-        let named_value = slots::expression(drawing, slots::Site::Component).build(check, |v, span| {
-            match v {
-                crate::expr::Value::Text(text) if !text.is_empty() => Ok(Coord::Named(text.to_string())),
-                _ => Err(Rich::custom(span, "Expected a point name")),
-            }
-        });
-        let atom = choice((
-            turn,
-            coordinates,
-            on_path,
-            aside,
-            anchor,
-            ident.clone().map(Coord::Named),
-            named_value,
-        )).boxed();
-        let nested = coord
-            .clone()
-            .delimited_by(just('(').padded_by(space), just(')').padded_by(space));
-        let coord_options = choice((
-            just("shift")
-                .padded_by(space)
-                .ignore_then(just('=').padded_by(space))
-                .ignore_then(nested.clone()),
-            just("xshift")
-                .padded_by(space)
-                .ignore_then(just('=').padded_by(space))
-                .ignore_then(number.clone())
-                .map(|x| Coord::Abs(x as f32, 0.0)),
-            just("yshift")
-                .padded_by(space)
-                .ignore_then(just('=').padded_by(space))
-                .ignore_then(number.clone())
-                .map(|y| Coord::Abs(0.0, y as f32)),
-        ))
-        .separated_by(just(',').padded_by(space))
-        .at_least(1)
-        .collect::<Vec<_>>()
-        .delimited_by(shift_opener.clone().padded_by(space), just(']').padded_by(space))
-        .build_with(check, |mut moves, extra| {
-            if moves.len() != 1 {
-                return Err(Rich::custom(extra.span(), "A coordinate can have only one shift option."));
-            }
-            Ok(moves.remove(0))
-        })
-        .boxed();
-        let shifted_atom =
-            coord_options
-                .or_not()
-                .then(atom.clone())
-                .map(|(by, at)| match by {
-                    Some(by) => Coord::Shift {
-                        by: Box::new(by),
-                        at: Box::new(at),
-                    },
-                    None => at,
-                });
-        let offset = just('+')
-            .padded_by(space)
-            .ignore_then(
-                number.clone()
-                    .then_ignore(just(',').padded_by(space))
-                    .then(number.clone())
-                    .delimited_by(just('(').padded_by(space), just(')').padded_by(space)),
-            )
-            .map(|(dx, dy)| Op::Offset(dx as f32, dy as f32));
-        let across = just("-|")
-            .padded_by(space)
-            .ignore_then(atom.clone())
-            .map(Op::Across);
-        let down = just("|-")
-            .padded_by(space)
-            .ignore_then(atom.clone())
-            .map(Op::Down);
-        let foot = just('!')
-            .padded_by(space)
-            .ignore_then(nested.clone())
-            .then_ignore(just('!').padded_by(space))
-            .then(nested)
-            .map(|(through, onto)| Op::Foot { through, onto });
-        let along = just('!')
-            .padded_by(space)
-            .ignore_then(number.clone())
-            .then(just("cm").padded_by(space).or_not())
-            .then_ignore(just('!').padded_by(space))
-            .then(
-                component
-                    .clone()
-                    .then_ignore(just(':').padded_by(space))
-                    .or_not(),
-            )
-            .then(atom.clone())
-            .map(|(((amount, unit), turn), to)| Op::Along {
-                step: if unit.is_some() {
-                    Step::Length((amount * 60.0) as f32)
-                } else {
-                    Step::Part(amount as f32)
-                },
-                turn: turn.map(|angle| angle as f32),
-                to,
-            });
-        let op = choice((offset, across, down, foot, along)).boxed();
-        shifted_atom
-            .then(op.repeated().collect::<Vec<_>>())
-            .map(|(base, ops)| {
-                if ops.is_empty() {
-                    base
-                } else {
-                    Coord::Derived {
-                        base: Box::new(base),
-                        ops,
-                    }
-                }
-            })
-    })
-    .delimited_by(slots::coord_opener(drawing).padded_by(space), just(')').padded_by(space))
-    .boxed();
-    let point = point_expression
+    let expression = slots::expression(drawing);
+    let number = expression
         .clone()
         .build(check, |v, span| {
-            slots::point(&v).map_err(|msg| Rich::custom(span, msg))
+            eval::number(&v).map_err(|msg| Rich::custom(span, msg))
         })
         .padded_by(space)
         .boxed();
-    let drawing_coord = coord.clone();
-    let coord = point.or(coord).boxed();
-    let relative_coord = choice((just("++").to(true), just('+').to(false)))
-        .then(coord.clone())
-        .map(|(advance, step)| Coord::Rel {
-            step: Box::new(step),
-            advance,
+    let coord = expression
+        .clone()
+        .build(check, |v, span| {
+            super::coordinates::point(&v).map_err(|msg| Rich::custom(span, msg))
         })
+        .padded_by(space)
         .boxed();
-    let coord_or_relative = choice((relative_coord.clone(), coord.clone())).boxed();
     let failed_item = custom(
         move |input: &mut InputRef<'src, '_, &'src str, ParseError<'src>>| {
             let byte = input.span_since(&input.cursor()).start;
@@ -564,13 +277,6 @@ fn grammar<'src>(
                     )
                 })
         });
-    let list = number
-        .clone()
-        .separated_by(just(',').padded_by(space))
-        .at_least(3)
-        .collect::<Vec<_>>()
-        .delimited_by(just('(').padded_by(space), just(')').padded_by(space))
-        .map(|items| Value::List(items.into_iter().map(|item| item as f32).collect()));
     let text_body = expression
         .clone()
         .build(check, |v, span| match v {
@@ -635,60 +341,19 @@ fn grammar<'src>(
             .repeated()
             .collect::<Vec<_>>();
         let grouped = nested_keys
-            .clone()
             .delimited_by(
-                slots::key_opener(drawing, '{').padded_by(space),
+                slots::key_opener(drawing).padded_by(space),
                 just('}').padded_by(space),
             )
             .map(Value::Keys)
             .boxed();
-        let opts = nested_keys
-            .delimited_by(
-                slots::key_opener(drawing, '[').padded_by(space),
-                just(']').padded_by(space),
-            )
-            .then(value.clone())
-            .map(|(keys, value)| Value::Opts(keys, Box::new(value)))
-            .boxed();
-        let numeric_pair = computed
-            .clone()
-            .then_ignore(just(',').padded_by(space))
-            .then(number.clone())
-            .build(check, |(first, second), span| match first {
-                Value::Num(first) => Ok(Value::Pair(first as f32, second as f32)),
-                _ => Err(Rich::custom(span, "Expected a pair of numbers")),
-            });
-        let scalar = choice((
-            list.clone(),
-            numeric_pair,
+        choice((
+            grouped,
             color,
             computed.clone(),
-            drawing_coord.clone().map(Value::Coord),
             dotted_ident.clone().map(Value::Ident),
         ))
-        .boxed();
-        let composite = scalar
-            .clone()
-            .then(
-                choice((
-                    just("..")
-                        .padded_by(space)
-                        .ignore_then(scalar.clone())
-                        .map(|end| (true, end)),
-                    just(':')
-                        .padded_by(space)
-                        .ignore_then(scalar.clone())
-                        .map(|end| (false, end)),
-                ))
-                .or_not(),
-            )
-            .map(|(start, tail)| match tail {
-                Some((true, end)) => Value::Range(Box::new(start), Box::new(end)),
-                Some((false, end)) => Value::Beside(Box::new(start), Box::new(end)),
-                None => start,
-            })
-            .boxed();
-        choice((opts, grouped, composite))
+        .boxed()
     })
     .boxed();
     let named_key = dotted_ident
@@ -724,54 +389,33 @@ fn grammar<'src>(
     });
     let key = choice((named_key, color_key)).padded_by(space).boxed();
     let shape_parts = choice((
-        coord_or_relative.clone().map(LinePart::Coord),
+        coord.clone().map(LinePart::Coord),
         key.clone().map(LinePart::Key),
     ))
     .repeated()
     .collect::<Vec<_>>()
     .boxed();
-    let path_leg = choice((
-        ident
-            .clone()
-            .filter(|name| {
-                matches!(
-                    name.as_str(),
-                    "hv" | "vh" | "sine" | "cosine" | "sin" | "cos"
-                )
-            })
-            .map_with(|name, extra| (name, extra.span().start))
-            .filter(move |(name, byte)| {
-                let at = drawing.original(*byte);
-                let open = drawing.tokens.partition_point(|t| t.start <= at);
-                !matches!(name.as_str(), "sin" | "cos")
-                    || !tokens::continues_call(&drawing.tokens, open)
-            })
-            .map(|(name, _)| match name.as_str() {
-                "sine" | "sin" => Leg::Sin,
-                "cosine" | "cos" => Leg::Cos,
-                "hv" => Leg::Across,
-                "vh" => Leg::Down,
-                _ => unreachable!(),
-            }),
-        just("-|").padded_by(space).to(Leg::Across),
-        just("|-").padded_by(space).to(Leg::Down),
-    ))
-    .padded_by(space);
-
-    let point_array = point_expression
+    let path_leg = ident
+        .clone()
+        .filter(|word| matches!(word.as_str(), "hv" | "vh" | "sine" | "cosine"))
+        .map(|word| match word.as_str() {
+            "sine" => Leg::Sin,
+            "cosine" => Leg::Cos,
+            "hv" => Leg::Across,
+            "vh" => Leg::Down,
+            _ => unreachable!(),
+        })
+        .padded_by(space);
+    let point_array = expression
+        .clone()
         .build(check, |value, span| {
-            slots::points(value).map_err(|msg| Rich::custom(span, msg))
+            super::coordinates::points(value).map_err(|msg| Rich::custom(span, msg))
         })
         .padded_by(space)
         .boxed();
-    let curve_group = choice((
-        relative_coord.clone().map(|c| vec![c]),
-        point_array.clone(),
-        drawing_coord.clone().map(|c| vec![c]),
-    ));
-    let curve_points = curve_group
+    let curve_points = point_array
         .clone()
-        .foldl(curve_group.repeated(), |mut pts, more| {
+        .foldl(point_array.clone().repeated(), |mut pts, more| {
             pts.extend(more);
             pts
         })
@@ -782,10 +426,8 @@ fn grammar<'src>(
         let line_stmt = statement_word("line")
             .ignore_then(
                 choice((
-                    relative_coord.clone().map(|c| vec![LinePart::Coord(c)]),
                     path_leg.map(|leg| vec![LinePart::Leg(leg)]),
                     line_points.clone(),
-                    drawing_coord.clone().map(|c| vec![LinePart::Coord(c)]),
                     key.clone().map(|key| vec![LinePart::Key(key)]),
                 ))
                 .repeated()
@@ -1097,13 +739,7 @@ fn grammar<'src>(
             })
             .boxed();
         let bend_stmt = statement_word("bend")
-            .ignore_then(
-                coord_or_relative
-                    .clone()
-                    .repeated()
-                    .at_least(1)
-                    .collect::<Vec<_>>(),
-            )
+            .ignore_then(coord.clone().repeated().at_least(1).collect::<Vec<_>>())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .build_with(check, |(coords, mut keys), extra| {
@@ -1207,7 +843,7 @@ fn grammar<'src>(
             })
             .boxed();
         let parabola_stmt = statement_word("parabola")
-            .ignore_then(coord_or_relative.clone().repeated().at_least(1).collect::<Vec<_>>())
+            .ignore_then(coord.clone().repeated().at_least(1).collect::<Vec<_>>())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .build_with(check, |(coords, mut keys), extra| {
@@ -1282,13 +918,7 @@ fn grammar<'src>(
             })
             .boxed();
         let brace_stmt = statement_word("brace")
-            .ignore_then(
-                coord_or_relative
-                    .clone()
-                    .repeated()
-                    .at_least(1)
-                    .collect::<Vec<_>>(),
-            )
+            .ignore_then(coord.clone().repeated().at_least(1).collect::<Vec<_>>())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .build_with(check, |(coords, mut keys), extra| {
@@ -1496,7 +1126,7 @@ fn grammar<'src>(
             })
             .boxed();
         let bbox_stmt = statement_word("bbox")
-            .ignore_then(coord_or_relative.clone().repeated().collect::<Vec<_>>())
+            .ignore_then(coord.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .build_with(check, |coords, extra| {
                 if coords.len() != 2 {
@@ -1518,7 +1148,7 @@ fn grammar<'src>(
             })
             .boxed();
         let clip_stmt = statement_word("clip")
-            .ignore_then(coord_or_relative.clone())
+            .ignore_then(coord.clone())
             .then_ignore(just(';').padded_by(space))
             .build_with(check, |coord, extra| {
                 let Coord::Named(name) = coord else {
@@ -1580,8 +1210,8 @@ fn grammar<'src>(
             })
             .boxed();
         let meet_stmt = statement_word("meet")
-            .ignore_then(coord_or_relative.clone())
-            .then(coord_or_relative.clone())
+            .ignore_then(coord.clone())
+            .then(coord.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .build_with(check, |((a, b), mut keys), extra| {
@@ -1597,7 +1227,7 @@ fn grammar<'src>(
                             ));
                         }
                         ("take", Some(Value::Ident(word))) => {
-                            let Some(direction) = direction_of_name_str(word) else {
+                            let Some(direction) = crate::ast::dir_of(word) else {
                                 return Err(Rich::custom(
                                     extra.span(),
                                     format!("`take=` must be `above`, `below`, `left`, or `right`; found `{word}`."),
@@ -1634,7 +1264,7 @@ fn grammar<'src>(
             })
             .boxed();
         let tree_stmt = statement_word("tree")
-            .ignore_then(coord_or_relative.clone())
+            .ignore_then(coord.clone())
             .then(quoted.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
@@ -1676,7 +1306,7 @@ fn grammar<'src>(
         .map(Some)
         .recover_with(via_parser(failed_item.clone().map(|_| None)));
         let row_stmt = statement_word("row")
-            .ignore_then(coord_or_relative.clone())
+            .ignore_then(coord.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
             .then(
@@ -1710,37 +1340,17 @@ fn grammar<'src>(
             .boxed();
         let spacing_stmt = statement_word("spacing")
             .ignore_then(expression.clone().padded_by(space))
-            .then(
-                just(',')
-                    .padded_by(space)
-                    .ignore_then(number.clone())
-                    .or_not(),
-            )
             .then_ignore(just(';').padded_by(space).or_not())
-            .build_with(check, |(value, y), extra| {
-                let (x, y) = match &value {
-                    ExprValue::List(items) if items.len() == 2 && y.is_none() => (
-                        eval::number(&items[0])
-                            .map_err(|e| Rich::custom(extra.span(), e))?,
-                        Some(
-                            eval::number(&items[1])
-                                .map_err(|e| Rich::custom(extra.span(), e))?,
-                        ),
-                    ),
-                    _ => (
-                        eval::number(&value)
-                            .map_err(|e| Rich::custom(extra.span(), e))?,
-                        y,
-                    ),
-                };
-                if x < 0.0 || y.is_some_and(|y| y < 0.0) {
+            .build_with(check, |value, extra| {
+                let walk = super::coordinates::distance(&value)
+                    .map_err(|msg| Rich::custom(extra.span(), msg))?;
+                let (x, y) = walk.pair();
+                if x < 0. || y < 0. {
                     return Err(Rich::custom(
                         extra.span(),
                         "`spacing` cannot be negative.",
                     ));
                 }
-                let walk =
-                    y.map_or(Walk::Along(x as f32), |y| Walk::Axes(x as f32, y as f32));
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Spacing { walk, line }])
@@ -1773,7 +1383,7 @@ fn grammar<'src>(
             })
             .boxed();
         let point_stmt = statement_word("point")
-            .ignore_then(coord_or_relative.clone())
+            .ignore_then(coord.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .build_with(check, |(at, mut keys), extra| {
@@ -1809,8 +1419,8 @@ fn grammar<'src>(
             })
             .boxed();
         let chart_stmt = statement_word("chart")
-            .ignore_then(coord_or_relative.clone())
-            .then(coord_or_relative.clone())
+            .ignore_then(coord.clone())
+            .then(coord.clone())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .map_with(|((a, b), keys), extra| {
@@ -1820,7 +1430,7 @@ fn grammar<'src>(
             })
             .boxed();
         let grid_stmt = statement_word("grid")
-            .ignore_then(coord_or_relative.clone().repeated().at_least(1).collect::<Vec<_>>())
+            .ignore_then(coord.clone().repeated().at_least(1).collect::<Vec<_>>())
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
             .build_with(check, |(coords, mut keys), extra| {
@@ -1833,7 +1443,7 @@ fn grammar<'src>(
                     }
                     step = match key.value {
                         Some(Value::Num(n)) => Some((n as f32, n as f32)),
-                        Some(Value::Pair(x, y)) | Some(Value::Coord(Coord::Abs(x, y))) => {
+                        Some(Value::Coord(Coord::Abs(x, y))) => {
                             Some((x, y))
                         }
                         _ => {
@@ -1858,7 +1468,7 @@ fn grammar<'src>(
                 let Some(step) = step else {
                     return Err(Rich::custom(
                         extra.span(),
-                        "`grid` requires `step=` as a number or pair: `step=40`, `step=40,60`, or `step=(40,60)`.",
+                        "`grid` requires `step=` as a number or pair: `step=40` or `step=[40,60]`.",
                     ));
                 };
                 let byte = extra.span().start;
@@ -1883,7 +1493,7 @@ fn grammar<'src>(
             statement_guard("text").ignore_then(statement_word("text").to(true)),
             statement_guard("math").ignore_then(statement_word("math").to(false)),
         ))
-            .then(coord_or_relative.clone())
+            .then(coord.clone())
             .then(text_parts)
             .then_ignore(just(';').padded_by(space))
             .build_with(check, |((is_text, at), parts), extra| {
@@ -2050,17 +1660,7 @@ fn grammar<'src>(
                 just(';')
                     .padded_by(space)
                     .repeated()
-                    .ignore_then(choice((
-                    just("++")
-                        .to(true)
-                        .or(just('+').to(false))
-                        .then(coord.clone())
-                        .map(|(advance, step)| Coord::Rel {
-                            step: Box::new(step),
-                            advance,
-                        }),
-                    coord.clone(),
-                )))
+                    .ignore_then(coord.clone())
                 .then(key.clone().repeated().collect::<Vec<_>>())
                 .then_ignore(just(';').padded_by(space))
                 .map_with(|(to, keys), extra| {
@@ -2234,19 +1834,9 @@ fn grammar<'src>(
 fn leg_name(leg: Leg) -> &'static str {
     match leg {
         Leg::Line => "straight",
-        Leg::Sin => "sin",
-        Leg::Cos => "cos",
-        Leg::Across => "-|",
-        Leg::Down => "|-",
-    }
-}
-
-fn direction_of_name_str(direction: &str) -> Option<(i8, i8)> {
-    match direction {
-        "above" => Some((0, 1)),
-        "below" => Some((0, -1)),
-        "left" => Some((-1, 0)),
-        "right" => Some((1, 0)),
-        _ => None,
+        Leg::Sin => "sine",
+        Leg::Cos => "cosine",
+        Leg::Across => "hv",
+        Leg::Down => "vh",
     }
 }

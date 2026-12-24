@@ -44,7 +44,7 @@ fn subpaths(fig: &helixlang::Figure) -> &[helixlang::Subpath] {
 }
 
 const TWO: &str =
-    "paths fill=#ff0000 { rect (0, 0) (60, 120); circle (60, 120) r=30; };";
+    "paths fill=#ff0000 { rect [0, 0] [60, 120]; circle [60, 120] r=30; };";
 
 #[test]
 fn two_shapes_are_one_item_and_one_face() {
@@ -60,7 +60,7 @@ fn two_shapes_are_one_item_and_one_face() {
 
 #[test]
 fn every_statement_in_a_block_needs_a_semicolon() {
-    let missing = err("paths {\n  line (0, 0) (1, 1)\n};");
+    let missing = err("paths {\n  line [0, 0] [1, 1]\n};");
     assert!(missing.contains("Invalid syntax here"), "{missing}");
 }
 
@@ -83,7 +83,7 @@ fn the_writer_lifts_the_pen_between_subpaths() {
 fn a_line_and_a_circle_do_not_touch() {
     // 手册第 174 页那句 `(0,0) -- (1,1) -- (2,1) circle [radius=10pt]`：圆是另起一段，
     // 圆周不从线端长出来，线停在圆心。
-    let src = "paths stroke=#ff0000 { line (0, 0) (60, 60) (120, 60); circle (120, 60) r=21; };";
+    let src = "paths stroke=#ff0000 { line [0, 0] [60, 60] [120, 60]; circle [120, 60] r=21; };";
     let fig = ok(src);
     let subs = subpaths(&fig);
     assert_eq!(subs.len(), 2);
@@ -110,7 +110,7 @@ fn the_paper_holds_every_subpath() {
 #[test]
 fn a_shadow_is_one_copy_of_the_whole_path() {
     let fig = ok(
-        "paths fill=#ff0000 shadow { rect (0, 0) (60, 120); circle (60, 120) r=30; };",
+        "paths fill=#ff0000 shadow { rect [0, 0] [60, 120]; circle [60, 120] r=30; };",
     );
     assert_eq!(fig.items.len(), 2, "影子垫在下面，一条路径一份");
     let Some(Item::Path { subpaths: copy, .. }) = fig.items.first() else {
@@ -122,18 +122,18 @@ fn a_shadow_is_one_copy_of_the_whole_path() {
 #[test]
 fn an_arc_comes_out_as_the_quarters_pgf_would_send() {
     // 90° 一段，180° 两段：PGF 按不超过 90° 切（`pgfcorepathconstruct.code.tex:302-330`）。
-    let fig = ok("paths stroke=#ff0000 { arc center=(0, 0) r=40 from=0 to=90; };");
+    let fig = ok("paths stroke=#ff0000 { arc center=[0, 0] r=40 from=0 to=90; };");
     assert_eq!(subpaths(&fig)[0].segs.len(), 1);
-    let fig = ok("paths stroke=#ff0000 { arc center=(0, 0) r=40 from=0 to=180; };");
+    let fig = ok("paths stroke=#ff0000 { arc center=[0, 0] r=40 from=0 to=180; };");
     assert_eq!(subpaths(&fig)[0].segs.len(), 2);
     // 圆是一整圈：四段。
-    let fig = ok("paths fill=#ff0000 { circle (0, 0) r=40; };");
+    let fig = ok("paths fill=#ff0000 { circle [0, 0] r=40; };");
     assert_eq!(subpaths(&fig)[0].segs.len(), 4);
 }
 
 #[test]
 fn a_sized_ellipse_can_be_a_subpath() {
-    let fig = ok("paths stroke=#ff0000 { ellipse (0, 0) size=(80, 40); };");
+    let fig = ok("paths stroke=#ff0000 { ellipse [0, 0] size=[80, 40]; };");
     let subs = subpaths(&fig);
     assert_eq!(subs.len(), 1);
     assert!(subs[0].closed);
@@ -142,7 +142,7 @@ fn a_sized_ellipse_can_be_a_subpath() {
 
 #[test]
 fn a_rounded_rectangle_can_be_a_subpath() {
-    let fig = ok("paths stroke=#ff0000 { rect (0, 0) size=(80, 40) corner=5; };");
+    let fig = ok("paths stroke=#ff0000 { rect [0, 0] size=[80, 40] corner=5; };");
     let subs = subpaths(&fig);
     assert_eq!(subs.len(), 1);
     assert!(subs[0].closed);
@@ -157,7 +157,7 @@ fn a_rounded_rectangle_can_be_a_subpath() {
 #[test]
 fn a_quarter_is_the_handle_a_rounded_corner_uses() {
     // 一段 90° 的两个控制点各在半轴外 κ·r 处：与椭圆、圆角用的是同一个数。
-    let fig = ok("paths stroke=#ff0000 { circle (0, 0) r=100; };");
+    let fig = ok("paths stroke=#ff0000 { circle [0, 0] r=100; };");
     let Some(Seg::Curve { c1, .. }) = subpaths(&fig)[0].segs.first() else {
         panic!("圆是四段三次");
     };
@@ -168,7 +168,7 @@ fn a_quarter_is_the_handle_a_rounded_corner_uses() {
 #[test]
 fn a_paths_inside_a_paths_keeps_its_pieces() {
     let fig = ok(
-        "paths fill=#ff0000 { paths { rect (0, 0) (60, 120); } circle (60, 120) r=30; };",
+        "paths fill=#ff0000 { paths { rect [0, 0] [60, 120]; } circle [60, 120] r=30; };",
     );
     assert_eq!(subpaths(&fig).len(), 2, "里层那一句的两段直接并进来");
 }
@@ -176,7 +176,7 @@ fn a_paths_inside_a_paths_keeps_its_pieces() {
 #[test]
 fn a_closed_line_inside_closes_its_own_run() {
     let fig = ok(
-        "paths fill=#ff0000 { line (0, 0) (60, 0) (60, 60) close; circle (120, 60) r=10; };",
+        "paths fill=#ff0000 { line [0, 0] [60, 0] [60, 60] close; circle [120, 60] r=10; };",
     );
     let subs = subpaths(&fig);
     assert!(subs[0].closed, "`close` 只关这一段");
@@ -185,17 +185,17 @@ fn a_closed_line_inside_closes_its_own_run() {
 
 #[test]
 fn keys_inside_are_refused() {
-    let msg = err("paths fill=#ff0000 { rect (0, 0) (60, 120) fill=#00ff00; };");
+    let msg = err("paths fill=#ff0000 { rect [0, 0] [60, 120] fill=#00ff00; };");
     assert!(msg.contains("styles go on"), "{msg}");
     let msg = err(
-        "style red=fill=#00ff00; paths fill=#ff0000 { rect (0, 0) (60, 120) style=red; };",
+        "style red=fill=#00ff00; paths fill=#ff0000 { rect [0, 0] [60, 120] style=red; };",
     );
     assert!(msg.contains("styles go on"), "{msg}");
 }
 
 #[test]
 fn a_shape_it_cannot_take_apart_is_refused() {
-    let msg = err("paths { text (0, 0) \"hi\"; };");
+    let msg = err("paths { text [0, 0] \"hi\"; };");
     assert!(
         msg.contains("accepts only shapes that draw one path"),
         "{msg}"
@@ -204,7 +204,7 @@ fn a_shape_it_cannot_take_apart_is_refused() {
         !msg.contains("contains no drawable path"),
         "一句话说一个错：{msg}"
     );
-    let msg = err("paths { grid (0, 0) (60, 60) step=10; };");
+    let msg = err("paths { grid [0, 0] [60, 60] step=10; };");
     assert!(
         msg.contains("accepts only shapes that draw one path"),
         "{msg}"
@@ -213,22 +213,22 @@ fn a_shape_it_cannot_take_apart_is_refused() {
 
 #[test]
 fn the_end_of_a_compound_is_not_one_point() {
-    let msg = err("paths arrow=end { rect (0, 0) (60, 120); };");
+    let msg = err("paths arrow=end { rect [0, 0] [60, 120]; };");
     assert!(msg.contains("`paths` does not support `arrow=`"), "{msg}");
 }
 
 #[test]
 fn teeth_would_run_along_the_jump() {
-    let msg = err("paths zigzag { rect (0, 0) (60, 120); };");
+    let msg = err("paths zigzag { rect [0, 0] [60, 120]; };");
     assert!(msg.contains("`paths` does not support `zigzag`"), "{msg}");
 }
 
 #[test]
 fn compound_regions_close_each_subpath_and_keep_holes() {
-    let region = "paths name=p stroke=none fillrule=evenodd { rect (0,0) (60,120); line (10,10) (20,40) (30,10); };";
+    let region = "paths name=p stroke=none fillrule=evenodd { rect [0,0] [60,120]; line [10,10] [20,40] [30,10]; };";
     for clip in [
-        "clip (p); circle (0,0) r=80;",
-        "group clip=p {circle (0,0) r=80;}",
+        "clip 'p'; circle [0,0] r=80;",
+        "group clip=p {circle [0,0] r=80;}",
     ] {
         let fig = ok(&format!("{region} {clip}"));
         let Some(Item::Clip { region, .. }) = fig.items.last() else {
@@ -242,10 +242,10 @@ fn compound_regions_close_each_subpath_and_keep_holes() {
         assert_eq!(style.fillrule, helixlang::ir::FillRule::EvenOdd);
     }
     assert!(
-        err(&format!("{region} line (0,0) (1,1) name=p;")).contains("already taken")
+        err(&format!("{region} line [0,0] [1,1] name=p;")).contains("already taken")
     );
-    assert!(err(&format!("{region} circle (p,0.5) r=1;")).contains("compound"));
-    assert!(err(&format!("{region} point (1,1) name=p; clip (p);")).contains("both"));
+    assert!(err(&format!("{region} circle on_path('p',0.5) r=1;")).contains("compound"));
+    assert!(err(&format!("{region} point [1,1] name=p; clip 'p';")).contains("both"));
 }
 
 #[test]
@@ -263,7 +263,7 @@ fn an_empty_block_is_refused() {
 fn a_turned_group_turns_every_subpath() {
     // 组转 90°：圆心 (60, 120) 落到 (-120, 60)。转过的圆还是那个圆，起笔仍在世界
     // 的东边，所以起点是圆心往右一个半径。
-    let fig = ok("group rotate=90 { paths fill=#ff0000 { circle (60, 120) r=30; }; };");
+    let fig = ok("group rotate=90 { paths fill=#ff0000 { circle [60, 120] r=30; }; };");
     let subs = subpaths(&fig);
     let east = subs[0].start;
     assert!((east.x + 90.0).abs() < 1e-2, "{east:?}");
@@ -275,7 +275,7 @@ fn a_path_that_returns_to_its_start_is_not_closed() {
     // 手册第 155 页 `(current subpath start)` 那一例（`pgfmanual-en-tikz-paths.tex:200-211`）：
     // 线走回起点，可是没有 `--cycle`，起点那里是两个端点、不是一个拐角——2mm 的线宽下缺
     // 一个角。这一段起点本来就写在语句里，所以那个名字不收（`DESIGN.md` 的「刻意不跟」）。
-    let open = "line (0, 0) (60, 0) (60, 60) (0, 60) (0, 0) width=12 stroke=#ffffff;";
+    let open = "line [0, 0] [60, 0] [60, 60] [0, 60] [0, 0] width=12 stroke=#ffffff;";
     let fig = ok(open);
     let Some(Item::Line { pts, closed, .. }) = fig.items.first() else {
         panic!("折线是一个 Item::Line：{:?}", fig.items.first());
@@ -286,7 +286,7 @@ fn a_path_that_returns_to_its_start_is_not_closed() {
     assert_eq!(out.matches('Z').count(), 0, "{out}");
 
     // 写 `close` 才是拐角：四个点，末段由写出端补成 `Z`。
-    let shut = "line (0, 0) (60, 0) (60, 60) (0, 60) width=12 stroke=#ffffff close;";
+    let shut = "line [0, 0] [60, 0] [60, 60] [0, 60] width=12 stroke=#ffffff close;";
     let fig = ok(shut);
     let Some(Item::Line { pts, closed, .. }) = fig.items.first() else {
         panic!("折线是一个 Item::Line：{:?}", fig.items.first());
@@ -300,12 +300,12 @@ fn a_path_that_returns_to_its_start_is_not_closed() {
 #[test]
 fn dash_expansion_requires_one_continuous_subpath() {
     let message = err(
-        "paths dash=20,10 dashexpand { line (0,0) (100,0); line (0,20) (150,20); };",
+        "paths dash=[20,10] dashexpand { line [0,0] [100,0]; line [0,20] [150,20]; };",
     );
     assert!(message.contains("dashexpand") && message.contains("subpaths"));
     let message = err(
-        "style expanded=dash=20,10 dashexpand; paths style=expanded { paths { line (0,0) (100,0); } line (0,20) (150,20); };",
+        "style expanded=dash=[20,10] dashexpand; paths style=expanded { paths { line [0,0] [100,0]; } line [0,20] [150,20]; };",
     );
     assert!(message.contains("dashexpand"));
-    ok("paths dash=20,10 dashexpand { line (0,0) (100,0); };");
+    ok("paths dash=[20,10] dashexpand { line [0,0] [100,0]; };");
 }

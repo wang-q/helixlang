@@ -78,7 +78,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`sloped` / `above=` / `below=` require a `(path, t)` coordinate"
+                msg: "`sloped` / `above=` / `below=` require an `on_path('path', t)` coordinate"
                     .into(),
             });
         }
@@ -104,7 +104,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`along` requires a `(path, t)` coordinate".into(),
+                    msg: "`along` requires an `on_path('path', t)` coordinate".into(),
                 });
                 return;
             };

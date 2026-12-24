@@ -177,14 +177,13 @@ impl Keys {
         let k = self.take(name)?;
         match k.value {
             Some(Value::Num(n)) => Some((n as f32, n as f32)),
-            Some(Value::Pair(a, b)) => Some((a, b)),
             Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
             _ => {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "Key `{name}` requires a number or a pair `(width, height)`"
+                        "Key `{name}` requires a number or a pair `[width,height]`"
                     ),
                 });
                 None

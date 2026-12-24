@@ -85,7 +85,7 @@ impl Compiler<'_> {
                             line: at_line,
                             col,
                             msg:
-                                "`name=` requires an identifier: the group name is only used to write `(name.anchor)`"
+                                "`name=` requires an identifier: the group name is only used to write `anchor('name','east')`"
                                     .into(),
                         });
                 None
@@ -111,7 +111,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`sloped` requires `at=(path, t)`".into(),
+                    msg: "`sloped` requires `at=on_path('path', t)`".into(),
                 });
                 return;
             };

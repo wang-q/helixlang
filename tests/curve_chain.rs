@@ -55,7 +55,7 @@ fn chain(src: &str) -> (P, Vec<(P, P, P)>) {
 /// 四个坐标仍是老的一条曲线，不是一段路径。旧金样靠这一条保住。
 #[test]
 fn four_points_are_still_one_curve_item() {
-    let fig = ok("curve (0, 0) (10, 20) (30, 40) (60, 0) stroke=text;");
+    let fig = ok("curve [0, 0] [10, 20] [30, 40] [60, 0] stroke=text;");
     assert_eq!(fig.items.len(), 1);
     let Item::Curve { p0, c1, c2, p3, .. } = &fig.items[0] else {
         panic!("四个坐标仍该变成 Item::Curve：{:?}", fig.items);
@@ -70,7 +70,7 @@ fn four_points_are_still_one_curve_item() {
 #[test]
 fn seven_points_make_one_chain_of_two_cubics() {
     let (start, segs) = chain(
-        "curve (0, 0) (10, 20) (30, 40) (60, 0) (90, 0) (90, 20) (60, 20) stroke=text;",
+        "curve [0, 0] [10, 20] [30, 40] [60, 0] [90, 0] [90, 20] [60, 20] stroke=text;",
     );
     assert!(close(start, 0.0, 0.0), "{start:?}");
     assert_eq!(segs.len(), 2, "两段三次：{segs:?}");
@@ -86,7 +86,7 @@ fn seven_points_make_one_chain_of_two_cubics() {
 #[test]
 fn ten_points_make_three_cubics() {
     let (start, segs) = chain(
-        "curve (0, 0) (1, 1) (2, 2) (3, 0) (4, 0) (5, 1) (6, 0) (7, 0) (8, 1) (9, 0) stroke=text;",
+        "curve [0, 0] [1, 1] [2, 2] [3, 0] [4, 0] [5, 1] [6, 0] [7, 0] [8, 1] [9, 0] stroke=text;",
     );
     assert!(close(start, 0.0, 0.0));
     assert_eq!(segs.len(), 3, "三段三次：{segs:?}");
@@ -101,7 +101,7 @@ fn ten_points_make_three_cubics() {
 #[test]
 fn relative_points_measure_from_each_cubic_own_ends() {
     let (start, segs) = chain(
-        "curve (0, 0) +(10, 10) +(20, 10) +(40, 0) +(10, 0) +(0, 10) +(-10, 10) stroke=text;",
+        "curve [0, 0] relative([10, 10]) relative([20, 10]) relative([40, 0]) relative([10, 0]) relative([0, 10]) relative([-10, 10]) stroke=text;",
     );
     assert!(close(start, 0.0, 0.0));
     let (c1, c2, to) = segs[0];
@@ -120,7 +120,7 @@ fn relative_points_measure_from_each_cubic_own_ends() {
 /// `++` 只认写在第一个点的步子；后面的段从前一段终点起笔，不用它推进当前点。
 #[test]
 fn a_step_at_the_start_is_refused() {
-    let d = err("curve ++(1, 1) (2, 2) (3, 3) (4, 4) stroke=text;");
+    let d = err("curve advance([1, 1]) [2, 2] [3, 3] [4, 4] stroke=text;");
     assert!(
         d.iter()
             .any(|x| x.to_string().contains("measure from the previous point")),
@@ -133,9 +133,9 @@ fn a_step_at_the_start_is_refused() {
 #[test]
 fn a_wrong_number_of_points_is_refused() {
     for src in [
-        "curve (0, 0) (1, 1) (2, 2) stroke=text;",
-        "curve (0, 0) (1, 1) (2, 2) (3, 3) (4, 4) stroke=text;",
-        "curve (0, 0) (1, 1) (2, 2) (3, 3) (4, 4) (5, 5) (6, 6) (7, 7) (8, 8) stroke=text;",
+        "curve [0, 0] [1, 1] [2, 2] stroke=text;",
+        "curve [0, 0] [1, 1] [2, 2] [3, 3] [4, 4] stroke=text;",
+        "curve [0, 0] [1, 1] [2, 2] [3, 3] [4, 4] [5, 5] [6, 6] [7, 7] [8, 8] stroke=text;",
     ] {
         let d = err(src);
         assert!(
@@ -151,7 +151,7 @@ fn a_wrong_number_of_points_is_refused() {
 #[test]
 fn only_the_outer_ends_are_trimmed() {
     let (start, segs) = chain(
-        "curve (0, 0) (10, 20) (30, 40) (60, 0) (90, 0) (90, 20) (60, 20) stroke=text;",
+        "curve [0, 0] [10, 20] [30, 40] [60, 0] [90, 0] [90, 20] [60, 20] stroke=text;",
     );
     // 中间的点 (60, 0) 是两段的接缝，它仍是第一段的终点；端点没有被别的形状牵动。
     assert!(close(segs[0].2, 60.0, 0.0), "{:?}", segs[0].2);
@@ -167,7 +167,7 @@ fn only_the_outer_ends_are_trimmed() {
 #[test]
 fn the_two_cubic_example_on_page_156_is_one_stroke() {
     let (start, segs) = chain(
-        "curve (0, 0) (60, 60) (60, 60) (240, 0) (300, 0) (300, 60) (240, 60) stroke=text width=21.09;",
+        "curve [0, 0] [60, 60] [60, 60] [240, 0] [300, 0] [300, 60] [240, 60] stroke=text width=21.09;",
     );
     assert!(close(start, 0.0, 0.0), "{start:?}");
     assert_eq!(segs.len(), 2, "两段三次：{segs:?}");

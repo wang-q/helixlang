@@ -17,8 +17,8 @@ const HXS: &str = env!("CARGO_BIN_EXE_hxs");
 
 /// A figure that compiles, and a broken one that must not take the batch down
 /// with it.
-const GOOD: &str = "line (0, 0) (10, 10) stroke=text;\n";
-const BROKEN: &str = "line (0, 0);\n";
+const GOOD: &str = "line [0, 0] [10, 10] stroke=text;\n";
+const BROKEN: &str = "line [0, 0];\n";
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("hxs-{name}-{}", std::process::id()));
@@ -110,8 +110,8 @@ fn drawings_between_expressions_keep_results_and_diagnostics_separate() {
     let path = dir.join("mixed.hxs");
     let image = dir.join("mixed.svg");
     let source = "10 as @x; (n => @x + @n) as @f;
-        circle (@x,0) r=2; 30 as @x;
-        circle (@x,0) r=2; [@f(1),@x]";
+        circle [@x,0] r=2; 30 as @x;
+        circle [@x,0] r=2; [@f(1),@x]";
     fs::write(&path, source).unwrap();
     let out = run(&dir, &["mixed.hxs"]);
     assert!(out.status.success(), "{out:?}");
@@ -120,17 +120,17 @@ fn drawings_between_expressions_keep_results_and_diagnostics_separate() {
     assert_eq!(svg.matches("<circle ").count(), 2);
     for (src, kind, position) in [
         (
-            "(n=>@n) as @f;\ncircle (0,0) r=1;\nif(true,1,@f())",
+            "(n=>@n) as @f;\ncircle [0,0] r=1;\nif(true,1,@f())",
             "Arity",
             "3:11",
         ),
         (
-            "item([],0);\ncircle (0,0) r=1;\n@缺失",
+            "item([],0);\ncircle [0,0] r=1;\n@缺失",
             "UnknownName",
             "3:1",
         ),
         (
-            "each [] as @项 {\n  circle (@项,0) r=abs();\n}",
+            "each [] as @项 {\n  circle [@项,0] r=abs();\n}",
             "Arity",
             "2:19",
         ),
@@ -457,7 +457,7 @@ fn a_data_file_becomes_a_table_the_figure_can_read() {
     fs::write(dir.join("t.tsv"), "pos\tdepth\n0\t12.5\n").unwrap();
     fs::write(
         dir.join("fig.hxs"),
-        "each @t as @r { text (0, 0) @r:depth; }\n",
+        "each @t as @r { text [0, 0] @r:depth; }\n",
     )
     .unwrap();
 
@@ -475,7 +475,7 @@ fn a_broken_table_stops_before_the_figure() {
     fs::write(dir.join("t.tsv"), "pos\tdepth\n0\t12\n1\n").unwrap();
     fs::write(
         dir.join("fig.hxs"),
-        "each @t as @r { text (0, 0) @r:depth; }\n",
+        "each @t as @r { text [0, 0] @r:depth; }\n",
     )
     .unwrap();
 
@@ -615,7 +615,7 @@ fn relative_and_absolute_sources_cannot_share_an_output() {
 #[test]
 fn a_pdf_export_failure_names_its_source_and_keeps_the_batch_running() {
     let dir = scratch("pdf-export-batch");
-    fs::write(dir.join("bad.hxs"), "text (0,0) \"字\";").unwrap();
+    fs::write(dir.join("bad.hxs"), "text [0,0] \"字\";").unwrap();
     fs::write(dir.join("good.hxs"), GOOD).unwrap();
     let out = run(&dir, &["bad.hxs", "good.hxs", "--pdf"]);
     let stderr = String::from_utf8_lossy(&out.stderr);
@@ -698,7 +698,7 @@ fn parent_components_follow_the_symlink_target_before_ascending() {
 #[test]
 fn svg_outline_applies_to_html_and_stdout_but_never_pdf() {
     let dir = scratch("svg-outline");
-    fs::write(dir.join("a.hxs"), r#"text (0,0) "test";"#).unwrap();
+    fs::write(dir.join("a.hxs"), r#"text [0,0] "test";"#).unwrap();
     for args in [
         vec!["a.hxs", "--svg-outline", "--stdout"],
         vec!["a.hxs", "--svg-outline", "--stdout", "-H"],
@@ -719,7 +719,7 @@ fn svg_outline_applies_to_html_and_stdout_but_never_pdf() {
     assert!(run(&dir, &["a.hxs", "--svg-outline"]).status.success());
     let saved = fs::read_to_string(dir.join("a.svg")).unwrap();
     assert!(saved.contains("<use "));
-    fs::write(dir.join("a.hxs"), r#"text (0,0) "树";"#).unwrap();
+    fs::write(dir.join("a.hxs"), r#"text [0,0] "树";"#).unwrap();
     let missing = run(&dir, &["a.hxs", "--svg-outline"]);
     assert!(!missing.status.success());
     assert!(String::from_utf8_lossy(&missing.stderr).contains("U+6811"));
@@ -730,7 +730,7 @@ fn svg_outline_applies_to_html_and_stdout_but_never_pdf() {
 #[test]
 fn svg_embed_keeps_text_and_rejects_conflicts() {
     let dir = scratch("svg-embed");
-    fs::write(dir.join("a.hxs"), r#"text (0,0) "Test";"#).unwrap();
+    fs::write(dir.join("a.hxs"), r#"text [0,0] "Test";"#).unwrap();
     for arg in ["--svg-outline", "--pdf"] {
         assert!(!run(&dir, &["a.hxs", "--svg-embed", arg]).status.success());
     }
@@ -795,7 +795,7 @@ fn pdf_metadata_requires_pdf_output() {
 #[test]
 fn subset_is_exclusive_and_works_in_html() {
     let dir = scratch("svg-subset");
-    fs::write(dir.join("one.hxs"), "text (0,0) \"Test\";").unwrap();
+    fs::write(dir.join("one.hxs"), "text [0,0] \"Test\";").unwrap();
     for arg in ["--svg-embed", "--svg-outline", "--pdf"] {
         assert!(
             !run(&dir, &["one.hxs", "--svg-subset", arg])
@@ -819,7 +819,7 @@ fn png_extension_and_batch_scale() {
     for name in ["a.hxs", "b.hxs"] {
         fs::write(
             dir.join(name),
-            "bbox (0,0) (10,20); circle (5,5) r=2 fill=accent;",
+            "bbox [0,0] [10,20]; circle [5,5] r=2 fill=accent;",
         )
         .unwrap();
     }

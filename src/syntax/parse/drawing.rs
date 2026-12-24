@@ -151,7 +151,7 @@ impl<'s> Drawing<'s> {
             drawing.result = out.result;
             return Ok(drawing);
         }
-        drawing.tokens = tokens::lex(source, &drawing.expressions).map_err(|at| {
+        drawing.tokens = tokens::lex(&drawing.expressions).map_err(|at| {
             let (line, col) = drawing.index.position(at);
             vec![Diag {
                 line,

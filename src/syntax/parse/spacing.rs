@@ -135,15 +135,10 @@ fn resolve_value(value: &mut Value, spacing: Walk) {
             resolve_value(a, spacing);
             resolve_value(b, spacing);
         }
-        Value::Opts(keys, value) => {
-            resolve_keys(keys, spacing);
-            resolve_value(value, spacing);
-        }
         Value::Keys(keys) => resolve_keys(keys, spacing),
         Value::Num(_)
         | Value::Ident(_)
         | Value::Str(_)
-        | Value::Pair(_, _)
         | Value::List(_)
         | Value::Array(_)
         | Value::Color(_) => {}

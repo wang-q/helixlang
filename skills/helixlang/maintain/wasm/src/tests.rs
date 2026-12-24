@@ -19,7 +19,7 @@ fn results_and_drawing_presence_are_independent() {
             assert!(json.contains(&format!("\"result\":{result}")), "{json}");
             assert!(json.contains("\"has_drawing\":false"), "{json}");
         }
-        let mixed = run("circle (0,0) r=3; 5");
+        let mixed = run("circle [0,0] r=3; 5");
         assert!(mixed.contains("\"has_drawing\":true"), "{mixed}");
         assert!(
             mixed.contains(r#""result":{"type":"int","text":"5"}"#),
@@ -43,8 +43,8 @@ fn expressions_receive_exact_numbers_nulls_and_nested_values() {
     let src = "map(@points, p => [first(@p) - @start, item(@p,1)]) as @path;
         line @path;
         each @controls:rows as @p { circle @p r=5; }
-        circle (1,3) r=if(@controls:visible,@controls:radius,1);
-        text (0,0) first(@labels):cell:label;
+        circle [1,3] r=if(@controls:visible,@controls:radius,1);
+        text [0,0] first(@labels):cell:label;
         [@controls:unused,item(@labels,1),item(@labels,-1)] as @empty;";
     let fig = compile_with(src, &vars).unwrap();
     assert_eq!(
@@ -83,8 +83,8 @@ fn json_numbers_keep_their_types_and_range() {
 #[test]
 fn array_objects_keep_their_fields_when_an_unrelated_item_is_null() {
     let source = "first(@rows) as @row;
-        text (0,0) @row:word;
-        circle (first(item(@rows,1):point)-@start,0) r=2;
+        text [0,0] @row:word;
+        circle [first(item(@rows,1):point)-@start,0] r=2;
         line item(@rows,2):polyline;";
     for tail in ["", ",null", ",false", ",[]"] {
         let data = format!(
@@ -161,7 +161,7 @@ fn abi_handles_keep_inputs_alive_and_outputs_independent() {
         hxs_free(ptr, bytes.len());
         String::from_utf8(bytes[4..].to_vec()).unwrap()
     };
-    let src = "each @xs as @x { circle (@x,0) r=1; }";
+    let src = "each @xs as @x { circle [@x,0] r=1; }";
     let data = r#"{"vars":{"xs":[1,2]}}"#;
     let a = put(src);
     let b = put(data);

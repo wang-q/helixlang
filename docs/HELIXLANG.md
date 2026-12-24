@@ -1645,7 +1645,7 @@ rect [270, 390] size=[22, 22] style=trans name=e1;
   形状转动时，各行字盒的中心随整块文字一起转；两端对齐拆出的词与拆分圆的两段字也遵守此规则。
 
   ```hxs
-  rect (60, 60) text="第一行\n第二行" align=left inset=6;
+  rect [60, 60] text="第一行\n第二行" align=left inset=6;
   ```
 
   `\\[-2pt]` 那样给单独一行加减行距不收：行距是整块一个数，要另调先用两条 `text` 写。
@@ -1662,7 +1662,7 @@ rect [270, 390] size=[22, 22] style=trans name=e1;
   一行全是汉字（没有空档），也没有可撑的地方。
 
   ```hxs
-  rect (60, 60) textwidth=120 text="A node grows from its words." inset=6;
+  rect [60, 60] textwidth=120 text="A node grows from its words." inset=6;
   ```
 - **`textheight=` 与 `textdepth=` 是字盒的高与深。** TikZ 的 `text height` / `text depth`：
   字先排成一个盒子，这两个键把这个盒子的上沿与下沿换成写下的数，框再按新盒子加四边的
@@ -1672,7 +1672,7 @@ rect [270, 390] size=[22, 22] style=trans name=e1;
   （`math=` 那一段与 `text=` 同一套读法）。写 0 是允许的：高与深都写 0，字盒就是一条线。
 
   ```hxs
-  rect (60, 60) text="y" textheight=21 textdepth=0 inset=6;
+  rect [60, 60] text="y" textheight=21 textdepth=0 inset=6;
   ```
 - `cut=` 说这些字用哪个切面：`plain`（默认）/ `bold` / `italic` / `bold-italic`，与行内
   标记同一套词。它是 TikZ 样式里的 `font=\itshape`——形状没有自己的字体，只有一个切面。

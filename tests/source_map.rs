@@ -7,7 +7,7 @@ fn leaf(line: u32, each_copy: Option<usize>) -> SourceOrigin {
 #[test]
 fn source_map_tracks_each_copies_and_shadow_items() {
     let source =
-        "2 as @radius;\neach [10, 20] as @x {\n  circle (@x, 0) r=@radius shadow;\n}";
+        "2 as @radius;\neach [10, 20] as @x {\n  circle [@x, 0] r=@radius shadow;\n}";
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
 
@@ -27,14 +27,14 @@ fn source_map_tracks_each_copies_and_shadow_items() {
 fn source_map_keeps_original_lines_after_consecutive_bindings() {
     let source = concat!(
         "// Controls\n",
-        "line (0, 0) (4, 0);\n",
-        "line (0, 0) (0, 4);\n",
+        "line [0, 0] [4, 0];\n",
+        "line [0, 0] [0, 4];\n",
         "\n",
         "4 as @radius;\n",
         "2 as @offset;\n",
         "\n",
-        "circle (0, 0) r=@radius;\n",
-        "line (0, 0) (@offset, 0);",
+        "circle [0, 0] r=@radius;\n",
+        "line [0, 0] [@offset, 0];",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
@@ -56,18 +56,18 @@ fn source_map_tracks_default_playground_lines() {
         "layer 0;\n",
         "\n",
         "style axis = stroke=text_secondary width=1 arrow=end;\n",
-        "style slice = fill=accent@0.18 stroke=accent width=1.4;\n",
+        "style slice = fill=alpha('accent',0.18) stroke=accent width=1.4;\n",
         "\n",
-        "line (-132, 0) (132, 0) style=axis;\n",
-        "line (0, -118) (0, 118) style=axis;\n",
+        "line [-132, 0] [132, 0] style=axis;\n",
+        "line [0, -118] [0, 118] style=axis;\n",
         "\n",
         "84 as @r;\n",
         "42 as @deg;\n",
         "\n",
-        "wedge center=(0,0) inner=0 outer=@r from=0 to=@deg style=slice;\n",
-        "circle (0, 0) r=@r stroke=accent width=1.6;\n",
+        "wedge center=[0,0] inner=0 outer=@r from=0 to=@deg style=slice;\n",
+        "circle [0, 0] r=@r stroke=accent width=1.6;\n",
         "\n",
-        "math (-64, 46) \"\\sin\\\\theta\" size=16 color=accent;",
+        "math [-64, 46] \"\\sin\\\\theta\" size=16 color=accent;",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
@@ -84,7 +84,7 @@ fn source_map_tracks_default_playground_lines() {
 
 #[test]
 fn traced_svg_adds_item_origins_without_changing_plain_svg() {
-    let source = "circle (0, 0) r=2;\nline (0, 0) (4, 0);";
+    let source = "circle [0, 0] r=2;\nline [0, 0] [4, 0];";
     let plain = compile(source).expect("source should compile");
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
@@ -99,7 +99,7 @@ fn traced_svg_adds_item_origins_without_changing_plain_svg() {
 
 #[test]
 fn traced_svg_rejects_a_map_with_the_wrong_item_count() {
-    let figure = compile("circle (0, 0) r=2;").expect("source should compile");
+    let figure = compile("circle [0, 0] r=2;").expect("source should compile");
     assert_eq!(
         svg::to_svg_with_source_map(&figure, &[]),
         Err("source map length must match the figure item count")
@@ -109,11 +109,11 @@ fn traced_svg_rejects_a_map_with_the_wrong_item_count() {
 #[test]
 fn top_level_clip_keeps_child_origins() {
     let source = concat!(
-        "rect (0, 0) (20, 20) name=window fill=none stroke=none;\n",
-        "circle (5, 5) r=2;\n",
-        "clip (window);\n",
-        "line (0, 0) (10, 10);\n",
-        "circle (10, 10) r=1;",
+        "rect [0, 0] [20, 20] name=window fill=none stroke=none;\n",
+        "circle [5, 5] r=2;\n",
+        "clip 'window';\n",
+        "line [0, 0] [10, 10];\n",
+        "circle [10, 10] r=1;",
     );
     let plain = compile(source).expect("source should compile");
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
@@ -144,10 +144,10 @@ fn top_level_clip_keeps_child_origins() {
 #[test]
 fn group_clip_keeps_child_origins_and_shadow_copies() {
     let source = concat!(
-        "rect (0, 0) (20, 20) name=window fill=none stroke=none;\n",
+        "rect [0, 0] [20, 20] name=window fill=none stroke=none;\n",
         "group clip=window {\n",
-        "  line (0, 0) (10, 10);\n",
-        "  circle (10, 10) r=1 shadow;\n",
+        "  line [0, 0] [10, 10];\n",
+        "  circle [10, 10] r=1 shadow;\n",
         "}",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
@@ -173,12 +173,12 @@ fn group_clip_keeps_child_origins_and_shadow_copies() {
 #[test]
 fn nested_clips_keep_each_level_origins() {
     let source = concat!(
-        "rect (0, 0) (20, 20) name=outer fill=none stroke=none;\n",
-        "rect (2, 2) (18, 18) name=inner fill=none stroke=none;\n",
+        "rect [0, 0] [20, 20] name=outer fill=none stroke=none;\n",
+        "rect [2, 2] [18, 18] name=inner fill=none stroke=none;\n",
         "group clip=outer {\n",
-        "  line (0, 0) (5, 5);\n",
+        "  line [0, 0] [5, 5];\n",
         "  group clip=inner {\n",
-        "    circle (10, 10) r=1;\n",
+        "    circle [10, 10] r=1;\n",
         "  }\n",
         "}",
     );
@@ -215,10 +215,10 @@ fn nested_clips_keep_each_level_origins() {
 #[test]
 fn clip_children_keep_each_copy_numbers() {
     let source = concat!(
-        "rect (0, 0) (20, 20) name=window fill=none stroke=none;\n",
-        "clip (window);\n",
+        "rect [0, 0] [20, 20] name=window fill=none stroke=none;\n",
+        "clip 'window';\n",
         "each [2, 8] as @x {\n",
-        "  circle (@x, 5) r=1;\n",
+        "  circle [@x, 5] r=1;\n",
         "}",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
@@ -245,9 +245,9 @@ fn clip_children_keep_each_copy_numbers() {
 #[test]
 fn traced_svg_rejects_a_map_with_missing_clip_children() {
     let source = concat!(
-        "rect (0, 0) (20, 20) name=window fill=none stroke=none;\n",
-        "clip (window);\n",
-        "circle (10, 10) r=1;",
+        "rect [0, 0] [20, 20] name=window fill=none stroke=none;\n",
+        "clip 'window';\n",
+        "circle [10, 10] r=1;",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
@@ -270,11 +270,11 @@ fn traced_svg_rejects_a_map_with_missing_clip_children() {
 #[test]
 fn grouped_copies_keep_their_origins_inside_compound_clips() {
     let source = concat!(
-        "paths name=p { circle (0,0) r=20; circle (0,0) r=5; };\n",
+        "paths name=p { circle [0,0] r=20; circle [0,0] r=5; };\n",
         "group clip=p { each [5,10] as @y {\n",
-        "    line (0,@y) (20,@y);\n",
+        "    line [0,@y] [20,@y];\n",
         "} }\n",
-        "circle (10,20) r=2;",
+        "circle [10,20] r=2;",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin()).unwrap();
     assert_eq!(
@@ -290,13 +290,13 @@ fn traces_distinguish_picture_definitions_calls_and_both_loops() {
         "2 as @r;\n",
         "pic pair {\n",
         "  each [0,5] as @offset {\n",
-        "    circle (@offset,0) r=@r;\n",
+        "    circle [@offset,0] r=@r;\n",
         "  }\n",
         "}\n",
         "each [20,40] as @x {\n",
-        "  usepic pair at=(@x,0);\n",
+        "  usepic pair at=[@x,0];\n",
         "}\n",
-        "usepic pair at=(60,0);",
+        "usepic pair at=[60,0];",
     );
     let mapped = compile_with_source_map(src, &Vars::new(), Font::builtin()).unwrap();
     assert_eq!(mapped.origins().len(), 6);
@@ -316,7 +316,7 @@ fn traces_distinguish_picture_definitions_calls_and_both_loops() {
 
 #[test]
 fn duplicate_names_quote_the_original_line_of_the_first_declaration() {
-    for statement in ["point (0,0) name=p;", "line (0,0) (2,0) name=p;"] {
+    for statement in ["point [0,0] name=p;", "line [0,0] [2,0] name=p;"] {
         let src = format!("// title\n\n1 as @x;\n{statement}\n{statement}");
         let errors = compile(&src).unwrap_err();
         assert_eq!(errors[0].line, 5);
@@ -330,12 +330,12 @@ fn picture_diagnostics_relate_body_keys_to_their_instances() {
         "3 as @w;\n\n",
         "pic bad {\n",
         "  group {\n",
-        "    circle (0,0) r=@w\n",
+        "    circle [0,0] r=@w\n",
         "      fill=not_an_ink;\n",
         "  }\n",
         "}\n",
         "each [1,2] as @x {\n",
-        "  usepic bad at=(@x,0);\n",
+        "  usepic bad at=[@x,0];\n",
         "}",
     );
     let errors = compile(source).unwrap_err();
@@ -350,9 +350,9 @@ fn picture_diagnostics_relate_body_keys_to_their_instances() {
 #[test]
 fn registered_body_lines_never_alias_lines_in_the_calling_file() {
     let mut lib = helixlang::Library::default();
-    lib.register_pic("bad", "\n\ncircle (0,0) r=2 fill=unknown;")
+    lib.register_pic("bad", "\n\ncircle [0,0] r=2 fill=unknown;")
         .unwrap();
-    let src = "1 as @r;\n\n\n   usepic bad;\nline (0,0) (1,1);\nline (2,2) (3,3);";
+    let src = "1 as @r;\n\n\n   usepic bad;\nline [0,0] [1,1];\nline [2,2] [3,3];";
     let errors = lib.compile(src, &Vars::new(), Font::builtin()).unwrap_err();
     assert_eq!((errors[0].line, errors[0].col), (4, 4));
     assert!(

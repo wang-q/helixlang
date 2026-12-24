@@ -236,17 +236,16 @@ fn beside(
         };
         dir = (dir.0 + x, dir.1 + y);
     }
-    let dist = match distance {
-        None => Walk::Along(0.),
-        Some(v @ List(_)) => {
-            if dir.0 == 0 || dir.1 == 0 {
-                return Err("A single direction uses one axis and cannot take a pair of distances.".into());
-            }
-            let (x, y) = pair(v)?;
-            Walk::Axes(x, y)
-        }
-        Some(v) => Walk::Along(scalar(v)?),
-    };
+    if matches!(distance, Some(List(_))) && (dir.0 == 0 || dir.1 == 0) {
+        return Err(
+            "A single direction uses one axis and cannot take a pair of distances."
+                .into(),
+        );
+    }
+    let dist = distance
+        .map(self::distance)
+        .transpose()?
+        .unwrap_or(Walk::Along(0.));
     let (x, y) = dist.pair();
     if x < 0. || y < 0. {
         return Err("Relative placement distance cannot be negative.".into());
@@ -258,4 +257,13 @@ fn beside(
         dist,
         inherited: distance.is_none(),
     })
+}
+
+pub(super) fn distance(v: &Value) -> Result<Walk, String> {
+    if let List(_) = v {
+        let (x, y) = pair(v)?;
+        Ok(Walk::Axes(x, y))
+    } else {
+        Ok(Walk::Along(scalar(v)?))
+    }
 }

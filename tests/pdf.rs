@@ -60,20 +60,20 @@ fn font_stream_length(pdf: &[u8]) -> usize {
 
 #[test]
 fn a_page_has_a_header_and_an_end() {
-    let out = bytes(r#"line (10, 10) (110, 10) width=2;"#);
+    let out = bytes(r#"line [10, 10] [110, 10] width=2;"#);
     assert!(out.starts_with(b"%PDF-"), "{:?}", &out[..8]);
     assert!(out.windows(5).any(|w| w == b"%%EOF"), "PDF 要以 %%EOF 收尾");
 }
 
 #[test]
 fn the_same_figure_comes_out_twice_the_same() {
-    let src = r#"rect (10, 10) (60, 40) fill=accent; text (10, 60) "Hi" size=12;"#;
+    let src = r#"rect [10, 10] [60, 40] fill=accent; text [10, 60] "Hi" size=12;"#;
     assert_eq!(bytes(src), bytes(src), "同一份 IR 两次写出的字节要一样");
 }
 
 #[test]
 fn the_page_is_as_big_as_the_picture() {
-    let src = r#"line (10, 10) (110, 10) width=2;"#;
+    let src = r#"line [10, 10] [110, 10] width=2;"#;
     let figure = figure(src);
     let (width, height) = figure.size();
     let box_ = media_box(&pdf::to_pdf(&figure).expect("PDF 应当能写出"));
@@ -102,9 +102,9 @@ fn a_turned_run_lands_where_the_svg_puts_it() {
     // figure font's box for every face.
     for target in [None, Some(120.0)] {
         for src in [
-            r#"text (30, 30) "abc" size=10 rotate=30;"#,
-            r#"text (30, 30) "abc" size=10 rotate=30 face=mono;"#,
-            r#"text (30, 30) "abc" size=10 rotate=30 face=serif;"#,
+            r#"text [30, 30] "abc" size=10 rotate=30;"#,
+            r#"text [30, 30] "abc" size=10 rotate=30 face=mono;"#,
+            r#"text [30, 30] "abc" size=10 rotate=30 face=serif;"#,
         ] {
             let mut figure = figure(src);
             if let Item::Text { text_length, .. } = &mut figure.items[0] {
@@ -197,7 +197,7 @@ fn empty_text_does_not_create_a_font_subset() {
 fn a_font_is_subset_to_the_glyphs_a_page_uses() {
     let bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").expect("读测试字体");
     let font = Font::from_bytes(&bytes).expect("测试字体应当能读");
-    let src = r#"text (10, 10) "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" size=12;"#;
+    let src = r#"text [10, 10] "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" size=12;"#;
     let figure = match compile_with_font(src, &Vars::new(), &font) {
         Ok(figure) => figure,
         Err(diags) => panic!(
@@ -225,7 +225,7 @@ fn a_font_is_subset_to_the_glyphs_a_page_uses() {
 fn a_cff_font_is_embedded_as_cid_type0() {
     let bytes = fs::read("tests/fixtures/cff-subset.otf").expect("读 CFF 测试字体");
     let font = Font::from_bytes(&bytes).expect("CFF 测试字体应当能读");
-    let src = r#"text (10, 20) "Hello" size=12;"#;
+    let src = r#"text [10, 20] "Hello" size=12;"#;
     let figure = match compile_with_font(src, &Vars::new(), &font) {
         Ok(figure) => figure,
         Err(diags) => panic!(
@@ -265,7 +265,7 @@ fn char_spacing(pdf: &str) -> Option<f32> {
 fn text_length_sets_character_spacing() {
     let bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").expect("读测试字体");
     let font = Font::from_bytes(&bytes).expect("测试字体应当能读");
-    let src = r#"text (10, 20) "Hello" size=12;"#;
+    let src = r#"text [10, 20] "Hello" size=12;"#;
     let mut figure = match compile_with_font(src, &Vars::new(), &font) {
         Ok(figure) => figure,
         Err(diags) => panic!(
@@ -295,14 +295,14 @@ fn text_length_sets_character_spacing() {
 
 #[test]
 fn a_mono_line_with_a_chinese_character_is_an_error() {
-    let error = pdf::to_pdf(&figure(r#"text (10, 20) "字" mono;"#)).unwrap_err();
+    let error = pdf::to_pdf(&figure(r#"text [10, 20] "字" mono;"#)).unwrap_err();
     assert!(error.contains("monospace font"), "{error}");
     assert!(error.contains('字'), "{error}");
 }
 
 #[test]
 fn a_character_the_face_does_not_have_is_an_error() {
-    let error = pdf::to_pdf(&figure(r#"text (10, 20) "字";"#)).unwrap_err();
+    let error = pdf::to_pdf(&figure(r#"text [10, 20] "字";"#)).unwrap_err();
     assert!(error.contains("has no glyph for"), "{error}");
     assert!(error.contains('字'), "{error}");
 }
@@ -359,7 +359,7 @@ fn a_non_finite_gradient_alpha_is_rejected() {
 
 #[test]
 fn non_finite_ir_coordinates_and_math_colours_are_rejected() {
-    let mut line_figure = figure("line (0,0) (10,10);");
+    let mut line_figure = figure("line [0,0] [10,10];");
     let Item::Line { pts, .. } = &mut line_figure.items[0] else {
         panic!("没有路径");
     };
@@ -367,7 +367,7 @@ fn non_finite_ir_coordinates_and_math_colours_are_rejected() {
     let error = pdf::to_pdf(&line_figure).unwrap_err();
     assert!(error.contains("contains a non-finite number"), "{error}");
 
-    let mut figure = figure(r#"math (0,0) "x";"#);
+    let mut figure = figure(r#"math [0,0] "x";"#);
     let Item::Math { parts, .. } = &mut figure.items[0] else {
         panic!("没有公式");
     };
@@ -385,7 +385,7 @@ fn non_finite_ir_coordinates_and_math_colours_are_rejected() {
 
 #[test]
 fn a_translucent_gradient_gets_a_soft_mask() {
-    let out = bytes(r#"rect (0, 0) (10, 10) shading=axis fill=accent..track;"#);
+    let out = bytes(r#"rect [0, 0] [10, 10] shading=axis fill=['accent','track'];"#);
     let text = String::from_utf8_lossy(&out);
     assert!(text.contains("/SMask"), "端点 alpha 要落成软蒙版：{text}");
     assert!(text.contains("/Luminosity"), "灰度图当透明度：{text}");
@@ -395,8 +395,8 @@ fn a_translucent_gradient_gets_a_soft_mask() {
 #[test]
 fn a_mask_does_not_outlive_its_item() {
     let out = bytes(
-        r#"rect (0, 0) (20, 20) fill=accent shadow;
-rect (30, 0) (50, 20) fill=accent;"#,
+        r#"rect [0, 0] [20, 20] fill=accent shadow;
+rect [30, 0] [50, 20] fill=accent;"#,
     );
     let text = String::from_utf8_lossy(&out);
     assert!(
@@ -408,12 +408,12 @@ rect (30, 0) (50, 20) fill=accent;"#,
 #[test]
 fn nested_clip_and_fading_restore_alpha_state_before_the_next_item() {
     let out = bytes(
-        r#"rect (0, 0) (100, 100) name=window stroke=none fill=none;
+        r#"rect [0, 0] [100, 100] name=window stroke=none fill=none;
 group clip=window {
-    rect (10, 10) (30, 30) fill=accent fading=south;
-    rect (40, 10) (60, 30) fill=warm@0.5;
+    rect [10, 10] [30, 30] fill=accent fading=south;
+    rect [40, 10] [60, 30] fill=alpha('warm',0.5);
 }
-rect (70, 10) (90, 30) fill=miss@0.25;"#,
+rect [70, 10] [90, 30] fill=alpha('miss',0.25);"#,
     );
     let text = String::from_utf8_lossy(&out);
     assert!(
@@ -435,7 +435,7 @@ rect (70, 10) (90, 30) fill=miss@0.25;"#,
 
 #[test]
 fn a_fade_fill_gets_a_soft_mask() {
-    let out = bytes(r#"rect (0, 0) (20, 20) fill=accent shadow;"#);
+    let out = bytes(r#"rect [0, 0] [20, 20] fill=accent shadow;"#);
     let text = String::from_utf8_lossy(&out);
     assert!(text.contains("/SMask"), "影子的淡出要落成软蒙版：{text}");
     assert!(text.contains("/Luminosity"), "{text}");
@@ -443,7 +443,7 @@ fn a_fade_fill_gets_a_soft_mask() {
 
 #[test]
 fn fading_gets_a_soft_mask() {
-    let out = bytes(r#"rect (0, 0) (40, 20) fill=accent fading=south;"#);
+    let out = bytes(r#"rect [0, 0] [40, 20] fill=accent fading=south;"#);
     let text = String::from_utf8_lossy(&out);
     assert!(text.contains("/SMask"), "`fading=` 要落成软蒙版：{text}");
     assert!(text.contains("/Group"), "蒙版是一张 form：{text}");
@@ -451,7 +451,7 @@ fn fading_gets_a_soft_mask() {
 
 #[test]
 fn a_ball_is_five_stops() {
-    let out = bytes(r#"circle (10, 10) r=10 shading=ball fill=accent;"#);
+    let out = bytes(r#"circle [10, 10] r=10 shading=ball fill=accent;"#);
     let text = String::from_utf8_lossy(&out);
     assert!(
         text.contains("/FunctionType 3"),
@@ -467,7 +467,7 @@ fn a_ball_is_five_stops() {
 
 #[test]
 fn a_pattern_is_a_tiling_pattern() {
-    let out = bytes(r#"rect (10, 10) (70, 70) pattern=dots patterncolor=warm;"#);
+    let out = bytes(r#"rect [10, 10] [70, 70] pattern=dots patterncolor=warm;"#);
     let text = String::from_utf8_lossy(&out);
     assert!(text.contains("/PatternType 1"), "面要落成瓦片：{text}");
     assert!(text.contains("/PaintType 1"), "瓦片画自己的墨：{text}");
@@ -484,11 +484,11 @@ fn a_pattern_is_a_tiling_pattern() {
 #[test]
 fn all_five_tiles_are_written() {
     let out = bytes(
-        r#"rect (0, 0) (60, 60) pattern=dots;
-rect (70, 0) (130, 60) pattern=fivepointed-stars;
-rect (140, 0) (200, 60) pattern=bricks;
-rect (0, 70) (200, 90) pattern=horizontal-lines-light-blue;
-rect (0, 100) (60, 160) pattern=crosshatch-dots-light-steel-blue;"#,
+        r#"rect [0, 0] [60, 60] pattern=dots;
+rect [70, 0] [130, 60] pattern=fivepointed-stars;
+rect [140, 0] [200, 60] pattern=bricks;
+rect [0, 70] [200, 90] pattern=horizontal-lines-light-blue;
+rect [0, 100] [60, 160] pattern=crosshatch-dots-light-steel-blue;"#,
     );
     let text = String::from_utf8_lossy(&out);
     assert_eq!(
@@ -500,7 +500,7 @@ rect (0, 100) (60, 160) pattern=crosshatch-dots-light-steel-blue;"#,
 
 #[test]
 fn a_pattern_can_carry_a_fading_mask() {
-    let out = bytes(r#"rect (0, 0) (60, 60) pattern=dots fading=east;"#);
+    let out = bytes(r#"rect [0, 0] [60, 60] pattern=dots fading=east;"#);
     let text = String::from_utf8_lossy(&out);
     assert!(text.contains("/PatternType 1"), "{text}");
     assert!(text.contains("/SMask"), "`fading=` 仍要落成软蒙版：{text}");
@@ -508,8 +508,9 @@ fn a_pattern_can_carry_a_fading_mask() {
 
 #[test]
 fn a_fading_mask_multiplies_with_a_gradient_alpha() {
-    let out =
-        bytes(r#"rect (0, 0) (60, 40) shading=axis fill=accent..track fading=south;"#);
+    let out = bytes(
+        r#"rect [0, 0] [60, 40] shading=axis fill=['accent','track'] fading=south;"#,
+    );
     let text = String::from_utf8_lossy(&out);
     assert_eq!(
         text.matches("/SMask").count(),
@@ -525,9 +526,9 @@ fn a_fading_mask_multiplies_with_a_gradient_alpha() {
 
 #[test]
 fn a_minimal_page_matches_its_golden_file() {
-    let src = r#"line (10, 10) (110, 10) width=2;
-rect (10, 20) (60, 40) fill=accent;
-text (10, 60) "Hi" size=12;
+    let src = r#"line [10, 10] [110, 10] width=2;
+rect [10, 20] [60, 40] fill=accent;
+text [10, 60] "Hi" size=12;
 "#;
     let out = pdf::to_pdf(&figure(src)).expect("PDF 应当能写出");
     let golden = fs::read("tests/golden/pdf/minimal.pdf").expect("读金样");
@@ -541,9 +542,9 @@ text (10, 60) "Hi" size=12;
 
 #[test]
 fn patterns_match_their_golden_file() {
-    let src = r#"rect (10, 10) (110, 70) fill=bg;
-rect (20, 20) (60, 60) pattern=dots patterncolor=warm;
-rect (70, 20) (110, 60) pattern=bricks;
+    let src = r#"rect [10, 10] [110, 70] fill=bg;
+rect [20, 20] [60, 60] pattern=dots patterncolor=warm;
+rect [70, 20] [110, 60] pattern=bricks;
 "#;
     let out = pdf::to_pdf(&figure(src)).expect("PDF 应当能写出");
     let golden = fs::read("tests/golden/pdf/patterns.pdf").expect("读金样");
@@ -557,9 +558,9 @@ rect (70, 20) (110, 60) pattern=bricks;
 
 #[test]
 fn gradients_match_their_golden_file() {
-    let src = r#"rect (10, 10) (110, 70) fill=bg;
-rect (20, 20) (60, 60) shading=axis fill=text_dim..neutral;
-rect (70, 20) (110, 60) shading=radial fill=accent..bg;
+    let src = r#"rect [10, 10] [110, 70] fill=bg;
+rect [20, 20] [60, 60] shading=axis fill=['text_dim','neutral'];
+rect [70, 20] [110, 60] shading=radial fill=['accent','bg'];
 "#;
     let out = pdf::to_pdf(&figure(src)).expect("PDF 应当能写出");
     let golden = fs::read("tests/golden/pdf/shades.pdf").expect("读金样");
@@ -574,7 +575,7 @@ rect (70, 20) (110, 60) shading=radial fill=accent..bg;
 #[test]
 fn compound_paths_preserve_pen_lifts_and_individual_closure() {
     let out = bytes(
-        "paths fill=accent stroke=text { line (0,0) (10,0) (0,10); line (100,100) (110,100) (100,110) close; };",
+        "paths fill=accent stroke=text { line [0,0] [10,0] [0,10]; line [100,100] [110,100] [100,110] close; };",
     );
     let text = String::from_utf8_lossy(&out);
     assert_eq!(text.lines().filter(|line| line.ends_with(" m")).count(), 2);
@@ -584,12 +585,12 @@ fn compound_paths_preserve_pen_lifts_and_individual_closure() {
 
 #[test]
 fn compound_path_pen_lifts_survive_fill_effects_and_clipping() {
-    let body = "line (0,0) (10,0) (0,10); line (100,100) (110,100) (100,110) close;";
+    let body = "line [0,0] [10,0] [0,10]; line [100,100] [110,100] [100,110] close;";
     for style in [
-        "fill=accent..bg stroke=none",
+        "fill=['accent','bg'] stroke=none",
         "pattern=dots stroke=none",
         "fill=accent fading=east stroke=none",
-        "fill=accent@0.5..bg@0.8 fading=east stroke=none",
+        "fill=[alpha('accent',0.5),alpha('bg',0.8)] fading=east stroke=none",
     ] {
         let out = bytes(&format!("paths {style} {{ {body} }};"));
         let text = String::from_utf8_lossy(&out);
@@ -600,7 +601,7 @@ fn compound_path_pen_lifts_survive_fill_effects_and_clipping() {
     let region = clipped.items.remove(0);
     clipped.items = vec![Item::Clip {
         region: Box::new(region),
-        items: figure("rect (0,0) (120,120) fill=accent;").items,
+        items: figure("rect [0,0] [120,120] fill=accent;").items,
     }];
     let out = pdf::to_pdf(&clipped).unwrap();
     let text = String::from_utf8_lossy(&out);
@@ -611,7 +612,7 @@ fn compound_path_pen_lifts_survive_fill_effects_and_clipping() {
 #[test]
 fn compound_double_dashes_keep_boundaries_in_both_strokes() {
     let out = bytes(
-        "paths stroke=accent double=bg core=2 dash=8,4 dashphase=3 { line (0,0) (10,0) (0,10); line (100,100) (110,100) (100,110) close; };",
+        "paths stroke=accent double=bg core=2 dash=[8,4] dashphase=3 { line [0,0] [10,0] [0,10]; line [100,100] [110,100] [100,110] close; };",
     );
     let text = String::from_utf8_lossy(&out);
     assert_eq!(text.lines().filter(|line| line.ends_with(" m")).count(), 4);
@@ -623,7 +624,7 @@ fn compound_double_dashes_keep_boundaries_in_both_strokes() {
 #[test]
 fn compound_shadows_preserve_evenodd_holes() {
     let fig = figure(
-        "paths fill=accent fillrule=evenodd shadow { circle (0,0) r=20; circle (0,0) r=10; };",
+        "paths fill=accent fillrule=evenodd shadow { circle [0,0] r=20; circle [0,0] r=10; };",
     );
     assert_eq!(fig.items.len(), 2);
     for item in &fig.items {
@@ -648,7 +649,7 @@ fn compound_shadows_preserve_evenodd_holes() {
 fn text_length_keeps_the_written_anchor_when_spacing_changes() {
     for (anchor, start) in [("base_west", 150.0), ("base", 90.0), ("base_east", 30.0)] {
         let mut fig = figure(&format!(
-            "bbox (0,0) (300,200); text (150,100) \"Hello\" size=12 anchor={anchor};"
+            "bbox [0,0] [300,200]; text [150,100] \"Hello\" size=12 anchor={anchor};"
         ));
         let Item::Text { text_length, .. } = &mut fig.items[0] else {
             panic!("没有文字");
@@ -669,7 +670,7 @@ fn text_length_keeps_the_written_anchor_when_spacing_changes() {
 
 #[test]
 fn zero_size_ir_text_does_not_require_missing_glyphs() {
-    let mut fig = figure("text (0,0) \"字\";");
+    let mut fig = figure("text [0,0] \"字\";");
     let Item::Text { size, .. } = &mut fig.items[0] else {
         panic!("没有文字");
     };
@@ -679,7 +680,7 @@ fn zero_size_ir_text_does_not_require_missing_glyphs() {
 
 #[test]
 fn nonpositive_math_glyphs_are_not_collected() {
-    let mut fig = figure(r#"math (10, 10) "x";"#);
+    let mut fig = figure(r#"math [10, 10] "x";"#);
     fn set_glyph_size(fig: &mut Figure, value: f32) {
         let Item::Math { parts, .. } = &mut fig.items[0] else {
             panic!("没有公式");
@@ -782,8 +783,8 @@ fn characters_sharing_a_glyph_remain_drawable_and_distinct_text() {
     let font = font_with_aliased_characters();
     assert!(font.measured('A') && font.measured('B'));
     for (source, replacement) in [
-        (r#"text (0,0) "AB";"#, "AB"),
-        (r#"text (0,0) "A"; text (20,0) "B";"#, "A"),
+        (r#"text [0,0] "AB";"#, "AB"),
+        (r#"text [0,0] "A"; text [20,0] "B";"#, "A"),
     ] {
         let fig = compile_with_font(source, &Vars::new(), &font).unwrap();
         let out = pdf::to_pdf(&fig).expect("共用字形的两个字符都应可写出");

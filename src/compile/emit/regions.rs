@@ -254,7 +254,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: k.col,
-                    msg: "Expected anchors={name=(x,y) ...}".into(),
+                    msg: "Expected anchors={name=[x,y] ...}".into(),
                 });
                 return;
             };
@@ -266,7 +266,6 @@ impl Compiler<'_> {
                 };
                 let point = match entry.value {
                     Some(Value::Coord(c)) => self.local_point(&c, xf, line),
-                    Some(Value::Pair(x, y)) => P::new(x, y),
                     _ => {
                         self.diags
                             .push(fail("Expected an anchor coordinate".into()));

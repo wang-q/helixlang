@@ -104,14 +104,14 @@ pub(super) fn shade_end(v: &Value, k: &Key, diags: &mut Vec<Diag>) -> Option<Rgb
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "Both sides of `..` must be colors".into(),
+                msg: "Both ends of a gradient must be colors".into(),
             });
             None
         }
     }
 }
 
-/// `fill=` is a paint: one colour, or two ends joined by `..`.
+/// `fill=` is a paint: a single color or an array of two stops.
 pub(super) fn paint_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Paint>> {
     if let Some(Value::Range(top, bottom)) = &k.value {
         let top = shade_end(top, k, diags)?;
@@ -191,7 +191,7 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
 }
 
 /// `shading=` picks how the fill's colours sweep: `axis` is the straight ramp
-/// `fill=a..b` already draws, `radial` runs the same two colours from the middle
+/// `fill=['a','b']` already draws, `radial` runs the same two colours from the middle
 /// of the box outwards, and `ball` lights one colour from one corner.
 ///
 /// The colours stay `fill=`'s business — one face, one answer — so this key
@@ -223,7 +223,7 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
     }
     let two_colours = |what: &str| {
         format!(
-            "`shading={what}` requires a two-color `fill=a..b`: {what} takes one color at each end"
+            "`shading={what}` requires a two-color `fill=['a','b']`: {what} takes one color at each end"
         )
     };
     match name {
@@ -235,7 +235,7 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
                     angle: 0.0,
                 });
             }
-            // The two colours of `fill=a..b` are already this ramp; the word only
+            // The two colours of `fill=['a','b']` are already this ramp; the word only
             // names it, which is what TikZ writes when it means the default one.
             Some(Paint::Shade { .. }) => {}
             Some(_) => diags.push(Diag {
@@ -317,10 +317,20 @@ pub(super) const RADIAL_NAMES: [&str; 4] = [
     "\"fuzzy ring 15 percent\"",
 ];
 
-/// One colour by name, with `@alpha` allowed — the reading `color=` gets,
-/// factored out for the inks a string may name inside itself.
+/// Resolve a palette name used in a drawing argument.
 pub(super) fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
-    let (base, opacity) = split_alpha(name);
+    if name.contains('@') {
+        diags.push(Diag {
+            line,
+            col: 1,
+            msg: "Use `alpha(color,opacity)` to specify color opacity".into(),
+        });
+        return None;
+    }
+    palette_color(name, line, diags)
+}
+
+fn palette_color(base: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
     let Some(c) = palette::get(base) else {
         let hint = nearest(base, &palette::NAMES)
             .map(|n| format!(" (did you mean `{n}`?)"))
@@ -332,6 +342,13 @@ pub(super) fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<
         });
         return None;
     };
+    Some(c)
+}
+
+/// Inline rich text has a separate grammar inside the string.
+fn inline_ink(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
+    let (base, opacity) = split_alpha(name);
+    let c = palette_color(base, line, diags)?;
     let Some(spec) = opacity else {
         return Some(c);
     };
@@ -580,7 +597,6 @@ impl Compiler<'_> {
     ) -> Option<(f32, f32)> {
         self.key_in(keys, name, depth).and_then(|k| match k.value {
             Some(Value::Num(n)) => Some((n as f32, n as f32)),
-            Some(Value::Pair(a, b)) => Some((a, b)),
             Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
             _ => None,
         })
@@ -628,7 +644,7 @@ impl Compiler<'_> {
     ) -> Option<Rgba> {
         match run.and_then(|r| r.ink.as_deref()) {
             None => Some(color),
-            Some(name) => ink_named(name, line, &mut self.diags),
+            Some(name) => inline_ink(name, line, &mut self.diags),
         }
     }
 
@@ -825,7 +841,7 @@ impl Compiler<'_> {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "{subject} has no `opacity`: fade with `color=name@0.4`, or pass an empty string to omit it"
+                    "{subject} has no `opacity`: fade with `color=alpha('warm',0.4)`, or pass an empty string to omit it"
                 ),
             });
         }

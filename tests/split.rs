@@ -71,7 +71,7 @@ fn formulas(fig: &helixlang::Figure) -> Vec<(P, f32, f32, f32)> {
 
 #[test]
 fn the_chord_runs_across_the_middle() {
-    let fig = ok("circle (0, 0) split stroke=text math=\"q_1\" lowermath=\"00\";");
+    let fig = ok("circle [0, 0] split stroke=text math=\"q_1\" lowermath=\"00\";");
     let (c, r) = circle(&fig);
     let pts = chord(&fig);
     assert_eq!(pts.len(), 2, "弦是两点之间的一条直线");
@@ -89,7 +89,7 @@ fn the_chord_runs_across_the_middle() {
 #[test]
 fn each_half_holds_its_part_midway() {
     // 两段一样高时两条基线关于圆心对称：上段在上一半、下段在下一半。
-    let fig = ok("circle (0, 0) split stroke=text math=\"q\" lowermath=\"q\";");
+    let fig = ok("circle [0, 0] split stroke=text math=\"q\" lowermath=\"q\";");
     let (c, _) = circle(&fig);
     let parts = formulas(&fig);
     assert_eq!(parts.len(), 2, "两段各是一条公式");
@@ -113,7 +113,7 @@ fn each_half_holds_its_part_midway() {
 
 #[test]
 fn the_frame_is_twice_the_taller_half_plus_insets() {
-    let fig = ok("circle (0, 0) split stroke=text math=\"g\" lowermath=\"Wj\";");
+    let fig = ok("circle [0, 0] split stroke=text math=\"g\" lowermath=\"Wj\";");
     let (_, r) = circle(&fig);
     let parts = formulas(&fig);
     assert_eq!(parts.len(), 2);
@@ -127,14 +127,14 @@ fn the_frame_is_twice_the_taller_half_plus_insets() {
 
 #[test]
 fn a_wider_half_makes_a_wider_circle() {
-    let small = ok("circle (0, 0) split stroke=text math=\"q\" lowermath=\"q\";");
-    let wide = ok("circle (0, 0) split math=\"q\" lowermath=\"WWWW\";");
+    let small = ok("circle [0, 0] split stroke=text math=\"q\" lowermath=\"q\";");
+    let wide = ok("circle [0, 0] split math=\"q\" lowermath=\"WWWW\";");
     assert!(circle(&wide).1 > circle(&small).1, "下半段更宽，圆更大");
 }
 
 #[test]
 fn the_lower_half_can_have_its_own_colour() {
-    let fig = ok("circle (0, 0) split math=\"q\" lowermath=\"0\" lowercolor=#ff0000;");
+    let fig = ok("circle [0, 0] split math=\"q\" lowermath=\"0\" lowercolor=#ff0000;");
     let red = Rgba::rgb(1.0, 0.0, 0.0);
     let colors: Vec<Rgba> = fig
         .items
@@ -153,7 +153,7 @@ fn the_lower_half_can_have_its_own_colour() {
 fn the_lower_half_can_have_its_own_font_and_cut() {
     // 手册 233 页那一例：上半 `state` 斜体，下半 `output` 小一号正体。
     let fig = ok(
-        "circle (0, 0) split text=\"state\" lower=\"output\" cut=italic \
+        "circle [0, 0] split text=\"state\" lower=\"output\" cut=italic \
                   lowerfont=9 lowercut=plain;",
     );
     let runs: Vec<(String, f32, Cut)> = fig
@@ -173,7 +173,7 @@ fn the_lower_half_can_have_its_own_font_and_cut() {
 
 #[test]
 fn an_unwritten_lower_look_is_the_upper_one() {
-    let fig = ok("circle (0, 0) split text=\"a\" lower=\"b\" cut=bold;");
+    let fig = ok("circle [0, 0] split text=\"a\" lower=\"b\" cut=bold;");
     let cuts: Vec<Cut> = fig
         .items
         .iter()
@@ -188,7 +188,7 @@ fn an_unwritten_lower_look_is_the_upper_one() {
 #[test]
 fn the_chord_is_not_doubled() {
     let fig = ok(
-        "circle (0, 0) split stroke=text math=\"q\" lowermath=\"0\" \
+        "circle [0, 0] split stroke=text math=\"q\" lowermath=\"0\" \
                   fill=#ffdddd double=#ffffff;",
     );
     let Some(Item::Circle { style, .. }) =
@@ -210,7 +210,7 @@ fn the_chord_is_not_doubled() {
 #[test]
 fn the_chord_turns_with_the_shape() {
     let fig = ok(
-        "group rotate=90 { circle (0, 0) split stroke=text text=\"a\" lower=\"b\"; }",
+        "group rotate=90 { circle [0, 0] split stroke=text text=\"a\" lower=\"b\"; }",
     );
     let pts = chord(&fig);
     assert!(
@@ -223,7 +223,7 @@ fn the_chord_turns_with_the_shape() {
 #[test]
 fn a_written_radius_keeps_the_words_together() {
     // 写下的 `r=` 是精确尺寸：弦仍是直径，两段仍在正中，不跟着散开。
-    let fig = ok("circle (0, 0) split stroke=text text=\"a\" lower=\"b\" r=80;");
+    let fig = ok("circle [0, 0] split stroke=text text=\"a\" lower=\"b\" r=80;");
     let (_, r) = circle(&fig);
     assert!(close(r, 80.0));
     let pts = chord(&fig);
@@ -241,7 +241,7 @@ fn a_written_radius_keeps_the_words_together() {
 
 #[test]
 fn the_base_anchor_is_the_upper_baseline() {
-    let fig = ok("circle (0, 0) split name=s stroke=text math=\"q\" lowermath=\"q\";");
+    let fig = ok("circle [0, 0] split name=s stroke=text math=\"q\" lowermath=\"q\";");
     let (c, _) = circle(&fig);
     let parts = formulas(&fig);
     let Some(Place::Shape(shape)) = fig.names.get("s") else {
@@ -254,7 +254,7 @@ fn the_base_anchor_is_the_upper_baseline() {
 
 #[test]
 fn a_split_circle_is_a_named_shape_like_any_other() {
-    let fig = ok("circle (60, 0) split name=q stroke=text text=\"a\" lower=\"b\";");
+    let fig = ok("circle [60, 0] split name=q stroke=text text=\"a\" lower=\"b\";");
     let Some(Place::Shape(shape)) = fig.names.get("q") else {
         panic!("`q` 应该是一个形状");
     };
@@ -266,13 +266,13 @@ fn a_split_circle_is_a_named_shape_like_any_other() {
 
 #[test]
 fn split_wants_two_parts() {
-    let said = err("circle (0, 0) split text=\"a\";");
+    let said = err("circle [0, 0] split text=\"a\";");
     assert!(said.contains("`split` requires two text parts"), "{said}");
 }
 
 #[test]
 fn a_lower_half_needs_a_split() {
-    let said = err("circle (0, 0) text=\"a\" lower=\"b\" r=40;");
+    let said = err("circle [0, 0] text=\"a\" lower=\"b\" r=40;");
     assert!(
         said.contains("only `circle … split` has two text parts"),
         "{said}"
@@ -281,12 +281,12 @@ fn a_lower_half_needs_a_split() {
 
 #[test]
 fn one_half_holds_one_thing() {
-    let said = err("circle (0, 0) split text=\"a\" lower=\"b\" lowermath=\"c\";");
+    let said = err("circle [0, 0] split text=\"a\" lower=\"b\" lowermath=\"c\";");
     assert!(
         said.contains("`lower=` and `lowermath=` cannot both be written"),
         "{said}"
     );
-    let said = err("circle (0, 0) split text=\"a\" math=\"b\" lower=\"c\";");
+    let said = err("circle [0, 0] split text=\"a\" math=\"b\" lower=\"c\";");
     assert!(
         said.contains("`text=` and `math=` cannot both be written"),
         "{said}"
@@ -295,8 +295,8 @@ fn one_half_holds_one_thing() {
 
 #[test]
 fn a_box_is_not_split() {
-    let said = err("rect (0, 0) size=(40, 20) text=\"a\" lower=\"b\" split;");
+    let said = err("rect [0, 0] size=[40, 20] text=\"a\" lower=\"b\" split;");
     assert!(said.contains("`split` is only for `circle`"), "{said}");
-    let said = err("ellipse (0, 0) size=(40, 20) text=\"a\" lower=\"b\" split;");
+    let said = err("ellipse [0, 0] size=[40, 20] text=\"a\" lower=\"b\" split;");
     assert!(said.contains("`split` is only for `circle`"), "{said}");
 }

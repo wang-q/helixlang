@@ -72,7 +72,7 @@ fn lines(fig: &helixlang::Figure) -> Vec<Vec<P>> {
 /// 0° 的标注落在圆的东边上，字的西边贴着它、竖直居中：这就是"背对形状"。
 #[test]
 fn a_label_faces_away_from_the_border() {
-    let fig = ok("circle (100, 0) r=30 label=east:\"R\" stroke=none;");
+    let fig = ok("circle [100, 0] r=30 label=['east',\"R\"] stroke=none;");
     let got = texts(&fig);
     assert_eq!(got.len(), 1, "只有标注一个字");
     let (pos, anchor, text) = &got[0];
@@ -85,7 +85,7 @@ fn a_label_faces_away_from_the_border() {
 /// 不写位置就是 TikZ 的默认（`above`），在这里叫 `north`：字在顶上，底边贴着。
 #[test]
 fn no_place_means_above() {
-    let fig = ok("circle (0, 0) r=20 label=\"A\" stroke=none;");
+    let fig = ok("circle [0, 0] r=20 label=\"A\" stroke=none;");
     let (pos, anchor, _) = texts(&fig)[0];
     assert_eq!(pos.x, 0.0);
     assert!((pos.y - (20.0 + down() * 12.0)).abs() < 1e-3, "{}", pos.y);
@@ -103,7 +103,7 @@ fn the_angle_picks_the_side_of_the_label_box() {
         (180.0, Anchor::East, half(12.0)),
     ] {
         let fig = ok(&format!(
-            "circle (0, 0) r=20 label={angle}:\"x\" stroke=none;"
+            "circle [0, 0] r=20 label=[{angle},\"x\"] stroke=none;"
         ));
         let (pos, got, _) = texts(&fig)[0];
         let on = 20.0 * angle.to_radians().sin();
@@ -122,11 +122,11 @@ fn the_angle_picks_the_side_of_the_label_box() {
 fn label_angles_are_periodic() {
     for (angle, equivalent) in [(-30.0, 330.0), (400.0, 40.0)] {
         let a = texts(&ok(&format!(
-            "circle (0, 0) r=20 label={angle}:\"x\" stroke=none;"
+            "circle [0, 0] r=20 label=[{angle},\"x\"] stroke=none;"
         )))
         .remove(0);
         let b = texts(&ok(&format!(
-            "circle (0, 0) r=20 label={equivalent}:\"x\" stroke=none;"
+            "circle [0, 0] r=20 label=[{equivalent},\"x\"] stroke=none;"
         )))
         .remove(0);
         assert_eq!(a.1, b.1, "{angle}° 与 {equivalent}° 的锚点一致");
@@ -138,8 +138,8 @@ fn label_angles_are_periodic() {
 /// 2° 与 3° 之间那一跳照 TikZ：正方向左右两度以内用它的锚，出了两度用角。
 #[test]
 fn two_degrees_is_still_the_major_side() {
-    let two = ok("circle (0, 0) r=20 label=2:\"a\" stroke=none;");
-    let three = ok("circle (0, 0) r=20 label=3:\"b\" stroke=none;");
+    let two = ok("circle [0, 0] r=20 label=[2,\"a\"] stroke=none;");
+    let three = ok("circle [0, 0] r=20 label=[3,\"b\"] stroke=none;");
     let (p2, a2, _) = texts(&two)[0];
     let (p3, a3, _) = texts(&three)[0];
     assert_eq!((a2, a3), (Anchor::West, Anchor::West), "横向都是西边");
@@ -158,8 +158,9 @@ fn two_degrees_is_still_the_major_side() {
 /// 框上「那个角」与「那条射线」不是一处：`north_east` 是角，`45` 从边上出去。
 #[test]
 fn a_corner_word_and_45_are_two_places_on_a_box() {
-    let corner = ok("rect (0, 0) size=(180, 50) label=north_east:\"ne\" stroke=none;");
-    let ray = ok("rect (0, 0) size=(180, 50) label=45:\"45\" stroke=none;");
+    let corner =
+        ok("rect [0, 0] size=[180, 50] label=['north_east',\"ne\"] stroke=none;");
+    let ray = ok("rect [0, 0] size=[180, 50] label=[45,\"45\"] stroke=none;");
     let (c, _, _) = texts(&corner)[0];
     let (r, _, _) = texts(&ray)[0];
     assert_eq!(c.x, 90.0, "角在 x = 90");
@@ -169,10 +170,11 @@ fn a_corner_word_and_45_are_two_places_on_a_box() {
 
 #[test]
 fn a_rotated_shape_keeps_its_labels_upright_and_absolute_uses_the_page() {
-    let turned =
-        ok("rect (100,100) size=(80,40) rotate=90 label=east:\"local\" stroke=none;");
+    let turned = ok(
+        "rect [100,100] size=[80,40] rotate=90 label=['east',\"local\"] stroke=none;",
+    );
     let absolute = ok(
-        "rect (100,100) size=(80,40) rotate=90 label=[absolute]east:\"page\" stroke=none;",
+        "rect [100,100] size=[80,40] rotate=90 label={position='east' text=\"page\" absolute} stroke=none;",
     );
     let label = |figure: &helixlang::Figure, name: &str| {
         figure
@@ -199,10 +201,11 @@ fn a_rotated_shape_keeps_its_labels_upright_and_absolute_uses_the_page() {
 /// `labeldistance=` 在框与字之间再插一段；负数是往里挪。
 #[test]
 fn label_distance_is_added_between_the_two() {
-    let near = ok("circle (0, 0) r=20 label=east:\"x\" stroke=none;");
-    let far = ok("circle (0, 0) r=20 label=east:\"x\" labeldistance=12 stroke=none;");
+    let near = ok("circle [0, 0] r=20 label=['east',\"x\"] stroke=none;");
+    let far =
+        ok("circle [0, 0] r=20 label=['east',\"x\"] labeldistance=12 stroke=none;");
     let inside =
-        ok("circle (0, 0) r=20 label=east:\"x\" labeldistance=-12 stroke=none;");
+        ok("circle [0, 0] r=20 label=['east',\"x\"] labeldistance=-12 stroke=none;");
     assert_eq!(texts(&near)[0].0.x, 20.0);
     assert_eq!(texts(&far)[0].0.x, 32.0);
     assert_eq!(texts(&inside)[0].0.x, 8.0);
@@ -211,7 +214,7 @@ fn label_distance_is_added_between_the_two() {
 /// `pin=` 多一条细线：从边框出发，到字的那一边为止；默认是 3ex，字号 12 时 19.5。
 #[test]
 fn a_pin_draws_the_hairline_from_the_border() {
-    let fig = ok("circle (0, 0) r=20 pin=east:\"X\" stroke=none;");
+    let fig = ok("circle [0, 0] r=20 pin=['east',\"X\"] stroke=none;");
     let edge = lines(&fig);
     assert_eq!(edge.len(), 1, "一条细线");
     let gap = 3.0 * helixlang::font::x_height() * 12.0;
@@ -225,7 +228,7 @@ fn a_pin_draws_the_hairline_from_the_border() {
 /// `pindistance=` 换线的长度，与 `labeldistance=` 互不干扰。
 #[test]
 fn pin_distance_is_the_length_of_the_hairline() {
-    let fig = ok("circle (0, 0) r=20 pin=east:\"X\" pindistance=40 stroke=none;");
+    let fig = ok("circle [0, 0] r=20 pin=['east',\"X\"] pindistance=40 stroke=none;");
     assert_eq!(lines(&fig)[0], vec![P::new(20.0, 0.0), P::new(60.0, 0.0)]);
     assert_eq!(texts(&fig)[0].0.x, 60.0);
 }
@@ -234,7 +237,7 @@ fn pin_distance_is_the_length_of_the_hairline() {
 #[test]
 fn marks_keep_the_order_they_were_written() {
     let fig = ok(
-        "circle (0, 0) r=20 pin=90:\"one\" label=180:\"two\" pin=270:\"three\" stroke=none;",
+        "circle [0, 0] r=20 pin=[90,\"one\"] label=[180,\"two\"] pin=[270,\"three\"] stroke=none;",
     );
     let kinds: Vec<&str> = fig
         .items
@@ -254,7 +257,7 @@ fn marks_keep_the_order_they_were_written() {
 /// `labelmath=` 排的是公式，用 inline：标注要跟旁边的字一样高。
 #[test]
 fn a_math_label_is_set_inline() {
-    let fig = ok("circle (0, 0) r=20 labelmath=east:\"q_0\" stroke=none;");
+    let fig = ok("circle [0, 0] r=20 labelmath=['east',\"q_0\"] stroke=none;");
     let Item::Math {
         pos,
         anchor,
@@ -279,7 +282,7 @@ fn a_math_label_is_set_inline() {
 /// `mathpin=` 是带线的公式标注。
 #[test]
 fn a_math_pin_has_both_the_line_and_the_formula() {
-    let fig = ok("circle (0, 0) r=20 pinmath=60:\"q\" stroke=none;");
+    let fig = ok("circle [0, 0] r=20 pinmath=[60,\"q\"] stroke=none;");
     assert_eq!(lines(&fig).len(), 1);
     assert!(matches!(fig.items[2], Item::Math { .. }));
 }
@@ -287,8 +290,9 @@ fn a_math_pin_has_both_the_line_and_the_formula() {
 /// `label=center:` 写在节点中间：TikZ 用它给已有的节点补一层字。
 #[test]
 fn center_writes_on_top_of_the_node() {
-    let fig =
-        ok("rect (30, 40) size=(80, 40) text=\"base\" label=center:\"R\" stroke=none;");
+    let fig = ok(
+        "rect [30, 40] size=[80, 40] text=\"base\" label=['center',\"R\"] stroke=none;",
+    );
     let (pos, anchor, text) = &texts(&fig)[1];
     assert_eq!(text, "R");
     assert_eq!(*anchor, Anchor::Center);
@@ -297,7 +301,7 @@ fn center_writes_on_top_of_the_node() {
 
 #[test]
 fn a_center_pin_has_no_edge_to_draw() {
-    let fig = ok("circle (0, 0) r=20 pin=center:\"R\" pindistance=10 stroke=none;");
+    let fig = ok("circle [0, 0] r=20 pin=['center',\"R\"] pindistance=10 stroke=none;");
     assert_eq!(lines(&fig), [vec![P::new(0.0, 0.0), P::new(0.0, 0.0)]]);
     let (pos, anchor, text) = &texts(&fig)[0];
     assert_eq!(text, "R");
@@ -309,8 +313,8 @@ fn a_center_pin_has_no_edge_to_draw() {
 #[test]
 fn marks_take_the_shape_own_type() {
     let fig = ok(
-        "rect (0, 0) size=(80, 40) text=\"box\" font=10 cut=italic color=warm \
-         label=north:\"N\" stroke=none;",
+        "rect [0, 0] size=[80, 40] text=\"box\" font=10 cut=italic color=warm \
+         label=['north',\"N\"] stroke=none;",
     );
     let Item::Text {
         size,
@@ -333,8 +337,8 @@ fn marks_take_the_shape_own_type() {
 /// 标注不改形状本身：名字的锚、框的尺寸都还在原处。
 #[test]
 fn a_mark_does_not_move_the_shape() {
-    let plain = ok("rect (0, 0) (100, 40) name=b stroke=none;");
-    let marked = ok("rect (0, 0) (100, 40) name=b label=north:\"N\" stroke=none;");
+    let plain = ok("rect [0, 0] [100, 40] name=b stroke=none;");
+    let marked = ok("rect [0, 0] [100, 40] name=b label=['north',\"N\"] stroke=none;");
     let Item::Rect { max, .. } = &plain.items[0] else {
         panic!("第一个应该是框");
     };
@@ -348,45 +352,47 @@ fn a_mark_does_not_move_the_shape() {
 /// 图的大小把标注算进去：标注在框外，图就大一圈。
 #[test]
 fn the_frame_grows_to_hold_the_labels() {
-    let none = ok("rect (0, 0) (100, 40) stroke=none;");
-    let marked = ok("rect (0, 0) (100, 40) label=north:\"N\" stroke=none;");
+    let none = ok("rect [0, 0] [100, 40] stroke=none;");
+    let marked = ok("rect [0, 0] [100, 40] label=['north',\"N\"] stroke=none;");
     assert!(marked.bounds.max.y > none.bounds.max.y, "标注把上沿抬高");
 }
 
 /// 位置只收角度与九个方位名。手册的 `above` / `right` 要写成 `north` / `east`。
 #[test]
 fn the_place_words_are_the_compass_ones() {
-    let msg = err("circle (0, 0) r=20 label=right:\"x\";");
+    let msg = err("circle [0, 0] r=20 label=['right',\"x\"];");
     assert!(msg.contains("one of nine anchor names"), "{msg}");
     assert!(msg.contains("`north`"), "报错里给出该写的词：{msg}");
     assert!(
         msg.contains("periodic modulo 360°"),
         "角度的规则要说清楚：{msg}"
     );
-    assert!(err("circle (0, 0) r=20 label=bogus:\"x\";").contains("`bogus` is not one"));
+    assert!(
+        err("circle [0, 0] r=20 label=['bogus',\"x\"];").contains("`bogus` is not one")
+    );
 }
 
-/// 冒号后面要字符串；冒号前面不能是坐标。
+/// Array entries have distinct types.
 #[test]
-fn a_mark_needs_a_string_after_the_colon() {
-    assert!(err("circle (0, 0) r=20 label=60:5;").contains("quoted string"));
+fn a_mark_needs_position_and_text() {
+    assert!(err("circle [0, 0] r=20 label=[60,5];").contains("[position,text]"));
     assert!(
-        err("circle (0, 0) r=20 label=(0, 0):\"x\";").contains("angle or anchor name")
+        err("circle [0, 0] r=20 label=[[0, 0],\"x\"];").contains("angle or anchor name")
     );
 }
 
 /// 不给值的 `label` 与给错的 `label` 各有各的说法。
 #[test]
 fn a_bare_label_says_how_to_write_it() {
-    let msg = err("circle (0, 0) r=20 label;");
-    assert!(msg.contains("`north:\"A\"`"), "{msg}");
-    assert!(err("circle (0, 0) r=20 label=7;").contains("`north:\"A\"`"));
+    let msg = err("circle [0, 0] r=20 label;");
+    assert!(msg.contains("`[\"north\",\"A\"]`"), "{msg}");
+    assert!(err("circle [0, 0] r=20 label=7;").contains("`[\"north\",\"A\"]`"));
 }
 
 /// 标注是一行：`\n` 不收，要两行就另写一条 `text`。
 #[test]
 fn a_mark_is_one_line() {
-    let msg = err("circle (0, 0) r=20 label=\"a\\nb\";");
+    let msg = err("circle [0, 0] r=20 label=\"a\\nb\";");
     assert!(msg.contains("is a single line"), "{msg}");
 }
 
@@ -394,10 +400,10 @@ fn a_mark_is_one_line() {
 #[test]
 fn a_circle_can_carry_eight_marks() {
     let fig = ok(
-        "circle (0, 0) r=40 name=c text=\"my circle\" stroke=text_dim;\n\
-         circle (0, 0) r=40 label=\"default\" label=60:\"60\" label=270:\"270\" \
-         label=3:\"3\" label=2:\"2\" labelmath=180:\"180\" label=135:\"135\" \
-         label=north_east:\"ne\";",
+        "circle [0, 0] r=40 name=c text=\"my circle\" stroke=text_dim;\n\
+         circle [0, 0] r=40 label=\"default\" label=[60,\"60\"] label=[270,\"270\"] \
+         label=[3,\"3\"] label=[2,\"2\"] labelmath=[180,\"180\"] label=[135,\"135\"] \
+         label=['north_east',\"ne\"];",
     );
     assert_eq!(texts(&fig).len(), 8, "七个文字的标注加圆里那句");
     assert!(
@@ -409,12 +415,12 @@ fn a_circle_can_carry_eight_marks() {
 #[test]
 fn circle_labels_and_pins_apply_group_transforms_once() {
     let flat = ok(concat!(
-        "circle (120,90) r=10 label=east:\"L\" labeldistance=5 ",
-        "pin=north:\"P\" pindistance=40;"
+        "circle [120,90] r=10 label=['east',\"L\"] labeldistance=5 ",
+        "pin=['north',\"P\"] pindistance=40;"
     ));
     let grouped = ok(concat!(
-        "group at=(100,50) scale=2 { circle (10,20) r=5 label=east:\"L\" ",
-        "labeldistance=5 pin=north:\"P\" pindistance=40; }"
+        "group at=[100,50] scale=2 { circle [10,20] r=5 label=['east',\"L\"] ",
+        "labeldistance=5 pin=['north',\"P\"] pindistance=40; }"
     ));
     for ((actual, anchor, text), (expected, expected_anchor, expected_text)) in
         texts(&grouped).into_iter().zip(texts(&flat))
@@ -434,9 +440,9 @@ fn circle_labels_and_pins_apply_group_transforms_once() {
 
 #[test]
 fn a_runtime_circle_name_uses_the_same_border_as_its_label() {
-    let fig = ok("circle (0,0) r=10 fill=accent stroke=none;
-         group at=(100,50) scale=2 {
-             circle (ink.center) r=5 name=late label=east:\"L\";
+    let fig = ok("circle [0,0] r=10 fill=accent stroke=none;
+         group at=[100,50] scale=2 {
+             circle anchor('ink','center') r=5 name=late label=['east',\"L\"];
          }");
     let Some(helixlang::Place::Shape(shape)) = fig.names.get("late") else {
         panic!("没有圆的名字");

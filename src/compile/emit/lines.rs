@@ -132,9 +132,9 @@ impl Compiler<'_> {
             }
             if corner.asked() {
                 let why = if steps.iter().any(|s| matches!(s, Leg::Sin | Leg::Cos)) {
-                    "Rounded corners round the angle between two straight edges; a `sin` / `cos` segment has no such angle"
+                    "Rounded corners round the angle between two straight edges; a `sine` / `cosine` segment has no such angle"
                 } else {
-                    "`corner=` assigns one number to each written vertex; the bend of `-|` / `|-` is not one of the coordinates"
+                    "`corner=` assigns one number to each written vertex; the bend of `hv` / `vh` is not one of the coordinates"
                 };
                 self.diags.push(Diag {
                     line,

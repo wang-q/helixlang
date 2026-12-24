@@ -1,10 +1,5 @@
 //! Character positions and diagnostic checks surrounding the grammar.
-use super::{
-    SourceLine,
-    drawing::Drawing,
-    eval::Fault,
-    slots::{Site, Slot},
-};
+use super::{SourceLine, drawing::Drawing, eval::Fault, slots::Slot};
 use crate::ast::Stmt;
 use chumsky::error::{Rich, RichPattern, RichReason};
 
@@ -15,7 +10,7 @@ pub(super) struct SourceIndex {
     pub(super) pics: std::collections::BTreeMap<String, Vec<Stmt>>,
     pub(super) registered: std::collections::BTreeMap<String, Vec<Stmt>>,
     pub(super) virtual_lines: bool,
-    pub(super) slots: std::collections::HashMap<(usize, Site), Option<Slot>>,
+    pub(super) slots: std::collections::HashMap<usize, Option<Slot>>,
     pub(super) origins: Vec<SourceLine>,
     lines: Vec<(usize, usize)>,
     wide_chars: Vec<(usize, usize)>,
@@ -46,10 +41,8 @@ impl SourceIndex {
         }
     }
 
-    pub(super) fn slots_at(&self, byte: usize) -> impl Iterator<Item = &Slot> {
-        [Site::Value, Site::Point, Site::Component]
-            .into_iter()
-            .filter_map(move |site| self.slots.get(&(byte, site))?.as_ref())
+    pub(super) fn slot_at(&self, byte: usize) -> Option<&Slot> {
+        self.slots.get(&byte)?.as_ref()
     }
 
     pub(super) fn origins_of(&self, drawing: &Drawing) -> Vec<SourceLine> {
@@ -111,10 +104,8 @@ pub(super) fn fault(
     let byte = error.span().start;
     let fragment = drawing.fragment(byte);
     let mut fault = if let RichReason::Custom(msg) = error.reason()
-        && let Some(fault) = index
-            .slots_at(byte)
-            .filter_map(|(_, v)| v.as_ref().err())
-            .find(|fault| &fault.msg == msg)
+        && let Some((_, Err(fault))) = index.slot_at(byte)
+        && &fault.msg == msg
     {
         fault.clone()
     } else {

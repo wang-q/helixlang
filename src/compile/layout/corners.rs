@@ -86,7 +86,7 @@ impl Compiler<'_> {
                     self.note(
                         at,
                         format!(
-                            "Negative values in `size=({}, {})` are not dimensions: width and height must both be ≥ 0",
+                            "Negative values in `size=[{},{}]` are not dimensions: width and height must both be ≥ 0",
                             fmt_num(w),
                             fmt_num(h)
                         ),

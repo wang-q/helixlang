@@ -246,7 +246,6 @@ pub(in crate::compile) fn corner_count(n: usize, closed: bool) -> usize {
 pub(in crate::compile) fn numbers_of(v: &Value) -> Option<Vec<f32>> {
     match v {
         Value::Num(n) => Some(vec![*n as f32]),
-        Value::Pair(a, b) => Some(vec![*a, *b]),
         Value::List(v) => Some(v.clone()),
         Value::Coord(Coord::Abs(a, b)) => Some(vec![*a, *b]),
         _ => None,
@@ -341,7 +340,7 @@ impl TurnMiss {
             }
             TurnMiss::Flat => "The segment `turn` would turn from has the same point at both ends, so it has no heading".to_string(),
             TurnMiss::Step => {
-                "A `turn` step is a pair of numbers or an angle, such as `(turn 0: 60)` or `(turn 1, 1)`"
+                "A `turn` step requires a displacement such as `turn(polar(0,60))` or `turn([1,1])`"
                     .to_string()
             }
         }
@@ -669,10 +668,10 @@ pub(in crate::compile) fn legs_said(steps: &[Leg]) -> String {
     for leg in steps {
         let word = match leg {
             Leg::Line => continue,
-            Leg::Sin => "`sin`",
-            Leg::Cos => "`cos`",
-            Leg::Across => "`-|`",
-            Leg::Down => "`|-`",
+            Leg::Sin => "`sine`",
+            Leg::Cos => "`cosine`",
+            Leg::Across => "`hv`",
+            Leg::Down => "`vh`",
         };
         if !out.contains(&word) {
             out.push(word);
@@ -1260,7 +1259,7 @@ impl Compiler<'_> {
                                     self.diags.push(Diag {
                                         line,
                                         col: 1,
-                                        msg: "`!…!` requires a direction, but the start of the chain and that point are the same"
+                                        msg: "`toward` requires a direction. Its two points coincide."
                                             .to_string(),
                                     });
                                     p
@@ -1323,7 +1322,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "The first point of `spline` is a place: `++` and `+` measure from the previous point, and none precedes it in this statement"
+                    msg: "The first point of `spline` is a place: `advance` and `relative` measure from the previous point, and none precedes it in this statement"
                         .to_string(),
                 });
                 return None;
@@ -1375,7 +1374,7 @@ impl Compiler<'_> {
         self.diags.push(Diag {
             line,
             col: 1,
-            msg: "`++` and `+` measure from the previous point, and none is available here. Use an absolute coordinate such as `(10, 0)`."
+            msg: "`advance` and `relative` measure from the previous point, and none is available here. Use an absolute coordinate such as `[10,0]`."
                 .to_string(),
         });
         P::new(0.0, 0.0)
@@ -1409,7 +1408,7 @@ impl Compiler<'_> {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "A relative step is a pair of numbers or an angle, such as `++(1, 0)` or `+(30: 60)`"
+                        msg: "A relative step requires a displacement such as `advance([1,0])` or `relative(polar(30,60))`"
                             .to_string(),
                     });
                     base
@@ -1621,7 +1620,7 @@ impl Compiler<'_> {
                             line,
                             col: 1,
                             msg: format!(
-                                "No such thing `{base}`; `({base} …)` has no starting point"
+                                "No such thing `{base}`; `beside('{base}', ...)` has no starting point"
                             ),
                         });
                         P::new(0.0, 0.0)
@@ -1646,7 +1645,7 @@ impl Compiler<'_> {
             // from `(nope.30)` and says which one it is.
             None if self.paths.contains_key(name) => {
                 self.diags.push(failed(format!(
-                    "`{name}` is a path, which only supports `({name}, t)`; anchors belong to shapes"
+                    "`{name}` is a path, which only supports `on_path('{name}', t)`; anchors belong to shapes"
                 )));
                 P::new(0.0, 0.0)
             }
@@ -1707,7 +1706,9 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: format!("Path parameter must be between 0 and 1: `({name}, {t})`"),
+                msg: format!(
+                    "Path parameter must be between 0 and 1: `on_path('{name}', {t})`"
+                ),
             });
             return None;
         }

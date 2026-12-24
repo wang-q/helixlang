@@ -49,7 +49,8 @@ fn close(a: f32, b: f32, tol: f32) -> bool {
 /// round, so a horizontal run keeps a flat 0°.
 #[test]
 fn a_leftward_run_is_turned_round() {
-    let fig = compile_ok("line (100, 0) (0, 0) name=l;\ntext (l, 0.5) \"x\" sloped;");
+    let fig =
+        compile_ok("line [100, 0] [0, 0] name=l;\ntext on_path('l',0.5) \"x\" sloped;");
     let (_, rotate) = text(&fig);
     assert!(close(rotate, 0.0, 0.01), "{rotate}");
 }
@@ -58,7 +59,9 @@ fn a_leftward_run_is_turned_round() {
 /// 45° rather than −135°.
 #[test]
 fn the_third_quadrant_becomes_the_first() {
-    let fig = compile_ok("line (100, 100) (0, 0) name=l;\ntext (l, 0.5) \"x\" sloped;");
+    let fig = compile_ok(
+        "line [100, 100] [0, 0] name=l;\ntext on_path('l',0.5) \"x\" sloped;",
+    );
     let (_, rotate) = text(&fig);
     assert!(close(rotate, 45.0, 0.01), "{rotate}");
 }
@@ -67,7 +70,7 @@ fn the_third_quadrant_becomes_the_first() {
 #[test]
 fn upsidedown_keeps_the_paths_way() {
     let fig = compile_ok(
-        "line (100, 100) (0, 0) name=l;\ntext (l, 0.5) \"x\" sloped upsidedown;",
+        "line [100, 100] [0, 0] name=l;\ntext on_path('l',0.5) \"x\" sloped upsidedown;",
     );
     let (_, rotate) = text(&fig);
     assert!(close(rotate, -135.0, 0.01), "{rotate}");
@@ -77,7 +80,8 @@ fn upsidedown_keeps_the_paths_way() {
 /// is `< 0pt`, not "facing back".
 #[test]
 fn a_vertical_run_is_not_turned() {
-    let fig = compile_ok("line (0, 0) (0, 100) name=l;\ntext (l, 0.5) \"x\" sloped;");
+    let fig =
+        compile_ok("line [0, 0] [0, 100] name=l;\ntext on_path('l',0.5) \"x\" sloped;");
     let (_, rotate) = text(&fig);
     assert!(close(rotate, 90.0, 0.01), "{rotate}");
 }
@@ -87,13 +91,15 @@ fn a_vertical_run_is_not_turned() {
 /// stroke, where it would have been above it before the turn.
 #[test]
 fn above_and_below_turn_with_the_direction() {
-    let down =
-        compile_ok("line (100, 0) (0, 0) name=l;\ntext (l, 0.5) \"x\" sloped below=10;");
+    let down = compile_ok(
+        "line [100, 0] [0, 0] name=l;\ntext on_path('l',0.5) \"x\" sloped below=10;",
+    );
     let (pos, _) = text(&down);
     assert!(close(pos.y, -10.0, 0.01), "{pos:?}");
 
-    let up =
-        compile_ok("line (100, 0) (0, 0) name=l;\ntext (l, 0.5) \"x\" sloped above=10;");
+    let up = compile_ok(
+        "line [100, 0] [0, 0] name=l;\ntext on_path('l',0.5) \"x\" sloped above=10;",
+    );
     let (pos, _) = text(&up);
     assert!(close(pos.y, 10.0, 0.01), "{pos:?}");
 }
@@ -102,7 +108,7 @@ fn above_and_below_turn_with_the_direction() {
 #[test]
 fn upsidedown_swaps_the_two_sides() {
     let fig = compile_ok(
-        "line (100, 0) (0, 0) name=l;\ntext (l, 0.5) \"x\" sloped upsidedown above=10;",
+        "line [100, 0] [0, 0] name=l;\ntext on_path('l',0.5) \"x\" sloped upsidedown above=10;",
     );
     let (pos, _) = text(&fig);
     assert!(close(pos.y, -10.0, 0.01), "{pos:?}");
@@ -115,13 +121,13 @@ fn upsidedown_swaps_the_two_sides() {
 fn a_curve_is_readable_all_the_way_along() {
     for t in ["0.25", "0.75"] {
         let src = format!(
-            "spline (0, 0) (100, 60) (0, 120) name=w;\ntext (w, {t}) \"x\" sloped;"
+            "spline [0, 0] [100, 60] [0, 120] name=w;\ntext on_path('w',{t}) \"x\" sloped;"
         );
         let (_, rotate) = text(&compile_ok(&src));
         assert!(rotate.to_radians().cos() > 0.0, "t={t} rotate={rotate}");
     }
     let past = compile_ok(
-        "spline (0, 0) (100, 60) (0, 120) name=w;\ntext (w, 0.75) \"x\" sloped upsidedown;",
+        "spline [0, 0] [100, 60] [0, 120] name=w;\ntext on_path('w',0.75) \"x\" sloped upsidedown;",
     );
     let (_, rotate) = text(&past);
     assert!(rotate.to_radians().cos() < 0.0, "{rotate}");
@@ -131,7 +137,7 @@ fn a_curve_is_readable_all_the_way_along() {
 /// path under it has no angle either way.
 #[test]
 fn upsidedown_without_sloped_is_refused() {
-    let d = diags("text (10, 20) \"x\" upsidedown;");
+    let d = diags("text [10, 20] \"x\" upsidedown;");
     assert!(
         d[0].msg.contains("is only written with `sloped`"),
         "{}",
@@ -146,8 +152,8 @@ fn upsidedown_without_sloped_is_refused() {
 #[test]
 fn the_manuals_two_labels() {
     let fig = compile_ok(
-        "line (0, 0) (120, 30) name=a;\ntext (a, 0.5) \"x\" sloped above=6 anchor=base;\n\
-         line (120, -30) (0, 0) name=b;\ntext (b, 0.5) \"y\" sloped below=6 anchor=base;",
+        "line [0, 0] [120, 30] name=a;\ntext on_path('a',0.5) \"x\" sloped above=6 anchor=base;\n\
+         line [120, -30] [0, 0] name=b;\ntext on_path('b',0.5) \"y\" sloped below=6 anchor=base;",
     );
     let runs: Vec<(P, f32)> = fig
         .items
@@ -170,11 +176,11 @@ fn the_manuals_two_labels() {
 /// leftwards is written at −45°, and a flat one at no angle at all.
 #[test]
 fn the_written_svg_holds_the_turned_angle() {
-    let climbing = "line (100, 100) (0, 0) name=l;\ntext (l, 0.5) \"x\" sloped;";
+    let climbing = "line [100, 100] [0, 0] name=l;\ntext on_path('l',0.5) \"x\" sloped;";
     let svg = helixlang::svg::to_svg(&compile_ok(climbing));
     assert!(svg.contains("rotate(-45"), "{svg}");
 
-    let flat = "line (100, 0) (0, 0) name=l;\ntext (l, 0.5) \"x\" sloped;";
+    let flat = "line [100, 0] [0, 0] name=l;\ntext on_path('l',0.5) \"x\" sloped;";
     let svg = helixlang::svg::to_svg(&compile_ok(flat));
     assert!(!svg.contains("rotate("), "{svg}");
 }
