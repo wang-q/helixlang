@@ -64,6 +64,10 @@ draw line([0,0],relative([12,0]),advance([0,8]),advance([12,0]));
 ### 何时能求出两个数
 
 给定数值点时，`polar`、`offset`、`xy`、`lerp`、`toward` 和 `foot` 直接给出两项数组。
+这些几何运算使用单精度。`offset(@center,polar(@a,@r))` 在加上圆心坐标之前就把位移舍入到单精度。
+需要保留中间计算的双精度时，先用 `@a | rad() as @theta;` 换算角度，再把
+`[@cx + @r * cos(@theta), @cy + @r * sin(@theta)]` 交给绘图函数，见[单位圆](23-hxs-expressions.md#用单位圆核对角度)。
+
 遇到图形名、路径或前一步方向时，表达式求值阶段还没有布局结果。宿主函数把操作名与实参存为
 HelixExpr 记录，例如 `anchor("a","east")` 给出 `[["op","anchor"],["args",["a","east"]]]`。
 这样的值可以绑定、传给函数或放进点列。绘图位置按操作名检查实参并构造坐标语法树。

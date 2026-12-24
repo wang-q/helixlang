@@ -12,14 +12,18 @@
 1040 as @H;
 420 as @cx;
 520 as @cy;
-((angle,r) => [@cx,@cy] | offset(polar(@angle,@r))) as @at;
+((angle,inner,outer) => {
+    @angle | rad() as @theta;
+    [cos(@theta),sin(@theta)] as [@c,@s];
+    [@inner,@outer] | map(r => [@cx + @r * @c, @cy + @r * @s]) | line()
+}) as @ray;
 
 layer 0;
 draw rect([0, 0],[@W, @H]) | fill("bg");
 
 // ── 放射光：24 条极淡的线，从核心边缘指向刻度环 ──────────
-each [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345] as @a {
-	draw line(@at(@a,120),@at(@a,264)) | stroke(alpha("accent",0.06))
+each range(0,360,15) as @a {
+	draw @ray(@a,120,264) | stroke(alpha("accent",0.06))
      | width(0.8);
 }
 
@@ -29,18 +33,18 @@ draw circle([@cx, @cy],200) | stroke("border") | width(0.8);
 draw circle([@cx, @cy],120) | stroke(alpha("accent",0.25)) | width(1);
 
 // ── 刻度：24 格，每 90° 一根长的 ────────────────────────
-each [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345] as @a {
-	draw line(@at(@a,264),@at(@a,276)) | stroke("text_dim")
+each range(0,360,15) as @a {
+	draw @ray(@a,264,276) | stroke("text_dim")
      | width(1);
 }
-each [0, 90, 180, 270] as @a {
-	draw line(@at(@a,252),@at(@a,276)) | stroke(alpha("accent",0.7))
+each range(0,360,90) as @a {
+	draw @ray(@a,252,276) | stroke(alpha("accent",0.7))
      | width(1.4);
 }
 
 // ── 八个扇区的分界线 ────────────────────────────────────
-each [0, 45, 90, 135, 180, 225, 270, 315] as @a {
-	draw line(@at(@a,120),@at(@a,264)) | stroke("border")
+each range(0,360,45) as @a {
+	draw @ray(@a,120,264) | stroke("border")
      | width(0.8);
 }
 

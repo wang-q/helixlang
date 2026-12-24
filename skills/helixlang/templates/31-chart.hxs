@@ -1,6 +1,6 @@
 // 出处：docs/topics/chart.md:203（图 sampled-sine）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-range(37) | map(n => @n * 10) as @angles;
+range(0,361,10) as @angles;
 [90,270] as @peaks;
 (a => @a | rad() | sin()) as @sine;
 draw rect([-10,-10],[400,220]) | fill("bg");

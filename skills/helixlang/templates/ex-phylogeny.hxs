@@ -44,16 +44,17 @@ draw brace([100, 204],[455, 204]) | amplitude(-16) | stroke("match") | width(1.4
 784 as @cx;
 420 as @cy;
 72 as @r;
-[@cx,@cy] as @center;
 
 draw wedge([@cx, @cy]) | r([@r - 16,@r]) | angle([-90,246]) | fill(alpha("accent",0.22))
     | stroke("accent") | width(2);
 draw wedge([@cx, @cy]) | r([@r - 16,@r]) | angle([246,270]) | fill("track")
     | stroke("border") | width(1);
 
-each [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] as @a {
-	draw line(offset(@center,polar(@a,@r + 6)),offset(@center,polar(@a,@r + 11))) | stroke("border")
-     | width(1);
+each range(0,360,30) as @a {
+	@a | rad() as @theta;
+	draw [@r + 6,@r + 11]
+     | map(d => [@cx + @d * cos(@theta), @cy + @d * sin(@theta)])
+     | line() | stroke("border") | width(1);
 }
 
 // ── 右：三条一致性

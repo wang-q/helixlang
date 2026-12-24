@@ -610,11 +610,11 @@
    "lock": "example",
    "statements": [
     "as",
+    "line",
     "layer",
     "draw",
     "rect",
     "each",
-    "line",
     "circle",
     "spline",
     "wedge",
