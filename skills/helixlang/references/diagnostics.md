@@ -9,44 +9,50 @@
 
 ## 1 语法和位置
 
-一般语法错误以 `Invalid syntax here: expected` 开头。先看 `but found` 后面的字符，再对照出错位置前面的写法。
-例如 `circle (1,3 r=2);` 中，编译器在 `r` 处停下，需要补的右括号在 `r` 前面。
+先看报错的字符和它所在的位置。绘图语法的错误常以 `Invalid syntax here: expected` 开头，
+表达式语法的错误常以 `Invalid expression syntax at` 开头。例如 `circle [1,3 r=2];` 中，解析器在 `r` 处停下，需要在它前面补 `]` 并删掉原来的 `]`。
 
 | 消息（片段） | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
-| `Unexpected end of input` | §6 | 普通语句末尾少了分号，或绘图块未闭合 | 给 `circle (0,0) r=1` 补 `;`，给未闭合的块补 `}` |
+| `Unexpected end of input` | §6 | 普通语句末尾少了分号，或绘图块未闭合 | 给 `circle [0,0] r=1` 补 `;`，给未闭合的块补 `}` |
 | `` Unknown statement `node` `` | §6 | 语句名写错或误用了其他语言的命令 | 用 `point` 命名位置，用 `text` 排文字。语句表见 `references/syntax.md` §3 |
 | `` Unknown key `widthq` (did you mean `width`?) `` | §6 | 键名拼错，编辑距离不超过 2 时给出建议 | 查 `references/keys.md` |
 | `` but found `%` `` 或 `` but found `#` `` | §2.1 | 行首用 `%` 或 `#` 写注释 | 注释以 `//` 开头 |
-| `` but found `r` `` | §2.1 | 在坐标括号里写了 `r=` | `circle (1,3) r=2;` |
-| `Polar radius cannot be negative` | §2.1 | 极坐标或 `turn` 的半径小于零 | 要反向时给角度加 180°，用正半径。例如把 `(30:-5)` 写成 `(210:5)` |
-| `` Use `@name` for a variable `` | §2.9 | 坐标里仍写 `$n` 或 `$(…)` | `10 as @n;` 之后直接写 `(2 * @n,0)` |
-| `` but found `1` `` | §2.1 | `(a + 10)` 的平移量缺少括号和纵坐标分量 | `(a + (10,0))` 或 `(a + (2 * @dx,0))` |
-| `` but found `)` `` | §2.1 | `(a -\| )`、`(a !0.2! )` 缺少右侧坐标 | `(a -\| b)`、`(a !0.2! b)` |
-| `` but found `=` `` | §2.1 | 在坐标前的方括号里写了 `x=` | 用 `shift=`、`xshift=` 或 `yshift=`，例如 `([shift=(10,0)] 1,1)` |
-| `` but found `,` `` | §2.1 | 给锚点加了路径参数，如 `(c.north,0.5)` | 锚点直接写 `(c.north)`，路径取点用 `(路径名,0.5)` |
-| `` but found `m` `` | §2.1 | 在直线上取点写了 `!3mm!` | 换成 `!0.3cm!`，按比例取点用 `!0.5!` |
-| `` `++` and `+` measure from the previous point `` | §2.2 | 把相对步进写在了没有前一个点的位置 | 圆心写 `(10,0)`，从指定位置平移写 `(a + (10,0))` |
-| `` `line` requires at least two coordinates; found 1 `` | §2.2 | 只写了一个点 | 再给一个终点，如 `line (1,1) (3,4);` |
-| `` An `edges` block requires at least one valid arm `` | §2.2 | `edges` 块为空 | `edges (0,0) { (10,10); }` |
-| `` A `row` block requires at least one text or math piece `` | §2.5 | `row` 块为空 | `row (0,0) { "正文"; math q(\alpha); }` |
-| `Expected text, got int` | §2.5 | 给 `row` 的段直接传了整数 | `3 as @n; row (0,0) { fmt("%(@n)"); }` |
+| `` Invalid expression syntax at `r` `` | §2.1 | 把 `r=` 写在坐标数组里 | `circle [1,3] r=2;` |
+| `` Invalid expression syntax at `,` `` | §2.1 | 仍写 `circle (1,3) r=2;`，分组括号中不能写数对 | `circle [1,3] r=2;` |
+| `Polar radius cannot be negative` | §2.1 | `polar` 的半径小于零 | 给角度加 180°，用正半径。例如把 `polar(30,-5)` 写成 `polar(210,5)` |
+| `` Use `@name` for a variable `` | §2.9 | 坐标里仍写 `$n` 或 `$(…)` | `10 as @n;` 之后直接写 `[2 * @n,0]` |
+| `Expected a point [x,y]` | §2.1 | `offset("a",10)` 的位移缺少纵坐标分量 | `offset("a",[10,0])` |
+| `` Wrong number of arguments at `xy` (Arity) `` | §2.1 | `xy("a")` 缺少第二个点 | `xy("a","b")` 取 a 的横坐标和 b 的纵坐标 |
+| `` Wrong number of arguments at `anchor` (Arity) `` | §2.1 | 给锚点加了路径参数，如 `anchor("c","north",0.5)` | 锚点用 `anchor("c","north")`，路径中点用 `on_path("路径名",0.5)` |
+| `` Invalid expression syntax at `mm` `` | §2.1 | 直接写了 `toward("a","b",3mm)` | 3mm 折成 18，写 `toward("a","b",18)`。按比例取点用 `lerp("a","b",0.5)` |
+| `` Wrong operand type at `+` `` | §2.1 | `line [0,0] +[10,0];` 尝试把两个数组相加 | `line [0,0] relative([10,0]);` 保留参考点。要更新参考点，用 `advance([10,0])` |
+| `` `advance` and `relative` measure from the previous point `` | §2.2 | 在没有参考点的位置写了路径步进 | 圆心直接写 `[10,0]`，从指定位置平移写 `offset("a",[10,0])` |
+| `` but found `,` `` | §2.2 | 写成 `spacing 90,20;` 或 `size=24,8` | 用数组 `spacing [90,20];` 或 `size=[24,8]` |
+| `` but found `:` `` | §2.5 | 用冒号把标注位置与文字隔开 | 写成 `label=["west","s"]`。带颜色时写 `label={position="west" text="s" color="warm"}` |
+| `` The position of `label` takes a finite angle `` | §2.5 | 把 `beside` 的方向词 `left` 用作标注方位 | `beside("a","left",20)` 向左量距离，`label=["west","s"]` 把字放在左边 |
+| `` Invalid expression syntax at `.` `` 或 `` but found `.` `` | §2.3 | 仍写 `fill=miss@0.3` 或 `fill=warm..bg` | 单色带不透明度写 `fill=alpha("miss",0.3)`，渐变用 `fill=["warm","bg"]` |
+| `Color channels and opacity must be between 0 and 1` | §2.3 | `alpha("warm",1.1)` 中的不透明度超出范围 | 50% 不透明度写成 `alpha("warm",0.5)` |
+| `` `line` requires at least two coordinates; found 1 `` | §2.2 | 只写了一个点 | 再给一个终点，如 `line [1,1] [3,4];` |
+| `` An `edges` block requires at least one valid arm `` | §2.2 | `edges` 块为空 | `edges [0,0] { [10,10]; }` |
+| `` A `row` block requires at least one text or math piece `` | §2.5 | `row` 块为空 | `row [0,0] { "正文"; math q(\alpha); }` |
+| `Expected text, got int` | §2.5 | 给 `row` 的段直接传了整数 | `3 as @n; row [0,0] { fmt("%(@n)"); }` |
 | `SVG path: expected a number` | §4.3、§6 | 路径命令缺少数值参数 | 对照 `svg "M0 0 L2 3";` 检查坐标对。若位置指向 `@d`，检查该变量保存的路径文本 |
 | `` `each` requires an array, got int `` | §2.10.2 | 把次数直接交给循环 | `each range(3) as @i { … }` 得到 0、1、2 |
 | `Layer numbers must increase by one: currently on layer 0, cannot jump to layer 2` | `src/compile`（`layer` 连续性） | `layer 2;` 之前没有 `layer 1;` | 层号从 0 逐个加上去；把内容按"墨 / 字"重排成 0、1 两摞最省事 |
 | `Layer 1 has no items` | `src/compile/mod.rs` | 新层开出后没有画图元就结束文件，或后面只有命名点等不画东西的语句 | 给这一层加图元，或删掉多余的 `layer` |
 | `` Could not read this tree: Character N: Subtrees must be separated by `,`; found `x` `` | `src/data/newick.rs` | 叶名带空格却没加引号（空格在 Newick 里是分隔符） | 带空格的叶名用单引号括起来：`('Homo sapiens':0.05,…)` |
-| `` `each` item 1 requires an array of exactly 2 elements `` | §2.10.2 | 循环项的结构与目标不一致 | `each [[10,"A"],[20,"B"]] as [@x,@label] { text (@x,0) @label; }` |
+| `` `each` item 1 requires an array of exactly 2 elements `` | §2.10.2 | 循环项的结构与目标不一致 | `each [[10,"A"],[20,"B"]] as [@x,@label] { text [@x,0] @label; }` |
 
 ## 2 编译期：键没有落点
 
 | 消息 | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
-| `has no stroke` | `src/compile/style/mod.rs` | 在 `text` / `math` / `row` 上写了 `stroke=`、`width=`、`dash=`、`cap=`、`join=`… | 字没有描边；要框就写 `rect (点) size=… text="…"` |
+| `has no stroke` | `src/compile/style/mod.rs` | 在 `text` / `math` / `row` 上写了 `stroke=`、`width=`、`dash=`、`cap=`、`join=`… | 字没有描边；要框就写 `rect [0,0] size=[50,24] text="…";` |
 | `has no face` | `src/compile/style/mod.rs` | 同一批语句上写了 `fill=`、`pattern=`、`shadeangle=` | 同上；要给字垫色用 `bg=` |
 | `` `tree` branches are open segments and have no face to fill `` | `src/compile/resolve/tree.rs` | 树枝是开路径，不接受面填充、图案或绕数规则 | 删除 `fill=`、`pattern=`、`patterncolor=`、`shading=`、`shadeangle=`、`fillrule=` |
 | `` `trim` removes the whole figure `` | `src/compile/scene/frame.rs` | 左沿在右沿右边，或与右沿重合 | 让 `left < right`，保留正宽的纸张 |
-| `` Text and math labels do not accept `opacity=`; put transparency on the color value. `` | `src/syntax/parse/` | 字没有 `opacity=` 这个键 | 把 alpha 挂到颜色名上 |
+| `` Text and math labels do not accept `opacity=`; put transparency on the color value. `` | `src/syntax/parse/` | 字没有 `opacity=` 这个键 | 写成 `color=alpha("text",0.5)` |
 | `` No color named `lime` `` | `src/compile/style/mod.rs` | 颜色名拼错，接近已知名字时会提示 | 对着 `references/palette.md` 的 28 个名字用 |
 | `has no path`（`tips=` 一类） | §2.5 的表 | 在字上写了只属于路径的键 | 删掉，或换一条真的路径语句 |
 

@@ -73,7 +73,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 - 一条语句只做一件事；坐标能算就别手算成一堆常数。
 - 先骨架（`bbox` / 底色 `rect` / 坐标系），再主体，最后标注与信息卡。
 - 层次用 `layer`，不要靠语句先后硬压（后者能用，但读者猜不到意图）。层号从 0 连续加。
-- 用 `250 as @cx;` 绑定圆心的横坐标，后续写 `(@cx,0)` 或 `(@cx + 5,0)`。组内的绑定只在组内生效。
+- 用 `250 as @cx;` 绑定圆心的横坐标，后续写 `[@cx,0]` 或 `[@cx + 5,0]`。也可以直接绑定一个点，如 `[250,0] as @p;`。组内的绑定只在组内生效。
 - 注释讲**为什么**（这条次序为了压住谁），不要复述语句。
 
 ### 4 验收（由硬到软，前一层不过不进下一层）
@@ -99,15 +99,15 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 每条都在 `references/syntax.md` 里有规范行号，违反其中一条基本都会编译不过或图不对。
 
 1. 普通语句以 `;` 结尾，块语句以 `}` 收尾。文件末尾可加一个不带分号的结果表达式。注释用 `//`，`#` 留给颜色。
-2. 表达式里的长度写成逻辑像素，1cm = 60、1mm = 6、1pt ≈ 2.11。直线取点另收 `!1cm!`。
+2. 长度用逻辑像素，1cm = 60、1mm = 6、1pt ≈ 2.11。沿直线从 a 朝 b 走 1cm，写 `toward("a","b",60)`。
 3. **y 向上**。图的上方 y 更大；写出 SVG 时才翻一次。
-4. 坐标分量直接写 HelixExpr 表达式，如 `(2 * @n,0)`。数组用 `each` 逐项绘图。`line`、`spline`、`curve` 能直接读取点数组。
-5. **一个坐标右边只能接一个坐标**：算子左结合，`-|` 与 `|-` 别想着一次算完；要留中间值写 `point … name=x;`。
+4. 坐标分量直接写 HelixExpr 表达式，如 `[2 * @n,0]`。数组用 `each` 逐项绘图。`line`、`spline`、`curve` 能直接读取点数组。
+5. `"a"` 引用图形，`@a` 读变量。`offset(xy("a","b"),[10,0])` 取 a 的横坐标和 b 的纵坐标，再右移 10。路径先横后竖写 `line "a" hv "b";`，先竖后横写 `vh`。
 6. **后画的压住先画的**；`layer` 是显式的摞，`clip` 只管它下面的语句且只在顶层。
 7. **一条语句画一条路径**：断开就另写一句（两段各自描边，接点不是拐角），`close` 才收口。
 8. **字没有笔画也没有面**：`text`/`math`/`row` 只收 `color=`/`size=`/`anchor=`/`bg=` 那一类，
    写 `stroke=`/`fill=` 直接报「has no stroke」「has no face」。
-9. **淡写不写 `opacity=`**：写成 `color=text_dim@0.4`。`math` 只收 LaTeX 子集，拒绝 `\text{}`、`\color{}` 和字号命令。
+9. 用 `color=alpha("text_dim",0.4)` 设置文字的不透明度。`math` 只收 LaTeX 子集，拒绝 `\text{}`、`\color{}` 和字号命令。
    矩阵、`cases` 与 `aligned` 里用 `&` 分列、`\\` 分行，不收 `\cr`。
 10. **纸由墨量出来**：一张底色的 `rect` 会顺带把纸定成那个尺寸（模板里常这么写）；要跟墨无关的固定尺寸才写 `bbox`——`bbox` 只能写**一条**，写第二条报错。
 
@@ -115,14 +115,14 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 
 | 直觉（TikZ） | HelixLang |
 | --- | --- |
-| `\draw (0,0) -- (1,0);` | `line (0,0) (60,0);` —— 坐标是像素，y 向上 |
-| `\node at (0,0) {字};` | `text (0,0) "字" anchor=base_west;`（默认锚就是 `base_west`） |
-| `\node[draw,fill=white]` | `rect (点) size=(w,h) fill=paper stroke=border text="字";` |
+| `\draw (0,0) -- (1,0);` | `line [0,0] [60,0];` —— 坐标是像素，y 向上 |
+| `\node at (0,0) {字};` | `text [0,0] "字" anchor=base_west;`（默认锚就是 `base_west`） |
+| `\node[draw,fill=white]` | `rect [0,0] size=[40,24] fill=paper stroke=border text="字";` |
 | `\foreach \x in {1,2}` | `each [1,2] as @x { … }`，可嵌套，每轮独立绑定 |
-| `\clip` 当状态用 | `clip (名字);` 管**它下面**的语句 |
+| `\clip` 当状态用 | `clip "名字";` 管**它下面**的语句 |
 | `[thick]` | `width=thick`（七个命名线宽）或 `width=1.6` |
-| `fill=red!20` | `fill=miss@0.2`（颜色名 + alpha） |
-| `node distance=1cm` | `spacing 60;`（或 `spacing 90, 20;`） |
+| `fill=red!20` | `fill=alpha("miss",0.2)` 在白底上叠一层 20% 不透明的红色，底色变化时效果也会变 |
+| `node distance=1cm` | `spacing 60;`（或 `spacing [90,20];`） |
 
 ## 文件导航
 
@@ -142,7 +142,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 ## 已知边界
 
 - `render.mjs fig.hxs --data t.tsv --data u.tsv` 把两张表读进 `@t` 和 `@u`，表名取文件主名。
-  `each @t as @row { text (@row:x,0) @row:label; }` 用每行的 `x` 和 `label` 画一个标签。
+  `each @t as @row { text [@row:x,0] @row:label; }` 用每行的 `x` 和 `label` 画一个标签。
   传入其他值时，先 `const compiler = await loadCompiler()`，再调用
   `compiler.compile(src, {vars: {x: 10, labels: ["A", "B"]}})`。图稿中用 `@x`、`@labels` 读取。
   数组里的对象按记录读取。例如 `rows: [{word: "A"}, null]` 中，`first(@rows):word` 得到 `"A"`。
