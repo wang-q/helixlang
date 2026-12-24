@@ -92,3 +92,24 @@ fn a_block_expression_can_supply_the_receiver_of_a_drawing_block() {
     let expected = compile("draw circle([7,10],4) | fill('warm');").unwrap();
     assert_eq!(to_svg(&actual), to_svg(&expected));
 }
+
+#[test]
+fn directive_names_are_also_ordinary_modifier_calls_in_mixed_files() {
+    let setup = "style frame = options() | stroke('warm') | width(3);
+        draw rect([0,0],[30,30]) | name('window');";
+    let calls = "style(circle([20,20],16),'frame') as @disk;
+        clip // Only the outer comma marks this as a two-argument call.
+            (group([@disk]),'window') as @scene;
+        draw @scene;";
+    let pipeline = "draw group([circle([20,20],16) | style('frame')]) | clip('window');";
+    let expected = compile(&format!("{setup}{pipeline}")).unwrap();
+    let actual = compile(&format!("{setup}{calls}")).unwrap();
+    assert_eq!(to_svg(&actual), to_svg(&expected));
+
+    let grouped = "clip (if(true, 'window', 'missing')); draw circle([20,20],16);";
+    let plain = "clip 'window'; draw circle([20,20],16);";
+    assert_eq!(
+        to_svg(&compile(&format!("{setup}{grouped}")).unwrap()),
+        to_svg(&compile(&format!("{setup}{plain}")).unwrap())
+    );
+}

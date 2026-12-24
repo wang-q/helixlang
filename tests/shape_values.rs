@@ -220,3 +220,19 @@ fn bad_records_options_and_missing_geometry_are_diagnosed() {
     let ds = execute("draw circle([0,0],2)\n    | fill('wram');").unwrap_err();
     assert_eq!((ds[0].line, ds[0].col), (2, 7), "{ds:?}");
 }
+
+#[test]
+fn host_records_with_conflicting_singletons_have_no_order_to_resolve_them() {
+    let record =
+        "[['kind','circle'],['at',[0,0]],['r',8],['pattern','dots'],['fill','warm']]";
+    for src in [
+        format!("draw {record};"),
+        format!("{record} | fill('accent')"),
+    ] {
+        let failure = &execute(&src).expect_err(&src)[0];
+        assert!(
+            failure.msg.contains("fill") && failure.msg.contains("pattern"),
+            "{failure}"
+        );
+    }
+}

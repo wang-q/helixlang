@@ -1,11 +1,7 @@
-/// Every key the language accepts, for the "did you mean" hint.
-///
-/// `report_leftovers` also uses this to tell a real key on the wrong statement
-/// ("键 X 不能用在这条语句上") from a typo ("未知的键 X，是不是 Y？"). A key
-/// that is accepted somewhere but absent here gets the wrong message and can
-/// even pick a bogus neighbour, so the list has to cover every reader, including
-/// the ones in `node_in` and the loops that drop shape keys after reading them.
-pub const KEY_NAMES: [&str; 155] = [
+/// All drawing fields, including geometry and nested options. The host
+/// exposes each through `ast::modifier_name`. Diagnostics use this list
+/// to distinguish a misplaced option from a misspelling.
+pub const KEY_NAMES: [&str; 174] = [
     "plane",
     "offset",
     "anchors",
@@ -161,4 +157,23 @@ pub const KEY_NAMES: [&str; 155] = [
     "fadingangle",
     "draw",
     "absolute",
+    "amplitude",
+    "center",
+    "close",
+    "coil",
+    "dot",
+    "fixed",
+    "from",
+    "left",
+    "mirror",
+    "outer",
+    "position",
+    "r",
+    "rest",
+    "right",
+    "segment-length",
+    "segments",
+    "square",
+    "start",
+    "to",
 ];

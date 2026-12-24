@@ -117,6 +117,11 @@ impl<'a> Graphic<'a> {
             }
         }
         let kind = tag.ok_or(EXPECTED)?;
+        if fields.contains_key("fill") && fields.contains_key("pattern") {
+            return Err(
+                "A drawing record cannot contain both `fill` and `pattern`.".into()
+            );
+        }
         let result = Self { kind, fields };
         for &key in required(kind)? {
             if !result.fields.contains_key(key) {

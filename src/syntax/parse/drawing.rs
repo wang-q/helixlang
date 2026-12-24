@@ -366,10 +366,17 @@ impl<'s> Drawing<'s> {
         if !tokens::name(head) {
             return false;
         }
-        // Call syntax always belongs to HelixExpr. This includes trim(...)
-        // and constructors that used to be statement names.
-        if next.is_some_and(|t| t.word == "(") {
-            return !STATEMENTS.contains(&head) || expr::builtin_arity(head).is_some();
+        if let Some(open) = next.filter(|t| t.word == "(") {
+            // `clip (expr);` clips the page, while `clip(value,name)` is a
+            // modifier. Only a comma in the outer parentheses separates
+            // its arguments. Public calls such as trim always take priority.
+            return !STATEMENTS.contains(&head)
+                || expr::builtin_arity(head).is_some()
+                || head == "style"
+                || (head == "clip"
+                    && self.tokens[i + 1..open.after]
+                        .iter()
+                        .any(|t| t.parent == Some(i + 1) && t.word == ","));
         }
         !STATEMENTS.contains(&head)
             && head != "let"

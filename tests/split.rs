@@ -325,3 +325,18 @@ fn a_box_is_not_split() {
     );
     assert!(said.contains("`split` is only for `circle`"), "{said}");
 }
+
+#[test]
+fn a_lower_face_does_not_change_the_upper_half() {
+    let figure = ok("draw circle([0,0]) | split_node() | text('state')
+        | lower_text('output') | lowerface('serif');");
+    let faces: Vec<_> = figure
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Text { face, .. } => Some(*face),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(faces, [helixlang::Face::Ui, helixlang::Face::Serif]);
+}

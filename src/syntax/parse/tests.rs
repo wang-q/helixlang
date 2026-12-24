@@ -634,3 +634,44 @@ fn rejects_invalid_aside_distances() {
         assert!(parse_subset(source).is_err(), "{source}");
     }
 }
+
+#[test]
+fn every_constructor_and_modifier_has_a_distinct_host_name() {
+    let mut names = std::collections::HashSet::new();
+    for name in crate::ast::CONSTRUCTORS {
+        assert!(names.insert(name), "{name}");
+        assert!(
+            eval::arity(name).is_some(),
+            "unavailable constructor {name}"
+        );
+    }
+
+    names.clear();
+    for key in crate::KEY_NAMES {
+        let name = crate::ast::modifier_name(key);
+        assert!(names.insert(name), "duplicate modifier {name}");
+        let arity =
+            eval::arity(name).unwrap_or_else(|| panic!("unavailable modifier {name}"));
+        // Syntax and arity checking must also work for reserved words and
+        // overloaded names before a receiver value is available.
+        let args = if arity.contains(&1) { "" } else { "@x" };
+        let source = format!("each [] as @v {{ draw @v | {name}({args}); }}");
+        parse_subset(&source).unwrap_or_else(|d| panic!("{source}: {d:?}"));
+    }
+    for &(name, _) in crate::ast::MODIFIER_NAMES {
+        assert!(names.contains(name), "unlisted modifier {name}");
+    }
+}
+
+#[test]
+fn completion_hints_include_geometry_and_use_public_call_names() {
+    for (typo, correct) in [
+        ("mirrror", "mirror"),
+        ("segmnt_length", "segment_length"),
+        ("line_jon", "line_join"),
+    ] {
+        let src = format!("draw brace([0,0],[4,5]) | {typo}();");
+        let e = &parse_subset(&src).unwrap_err()[0];
+        assert!(e.msg.contains(&format!("did you mean `{correct}`")), "{e}");
+    }
+}

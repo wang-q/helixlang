@@ -49,32 +49,6 @@ fn flag(key: &str) -> bool {
     )
 }
 
-fn known(key: &str) -> bool {
-    crate::KEY_NAMES.contains(&key)
-        || matches!(
-            key,
-            "amplitude"
-                | "center"
-                | "close"
-                | "coil"
-                | "dot"
-                | "fixed"
-                | "from"
-                | "left"
-                | "mirror"
-                | "outer"
-                | "position"
-                | "r"
-                | "rest"
-                | "right"
-                | "segment-length"
-                | "segments"
-                | "square"
-                | "start"
-                | "to"
-        )
-}
-
 pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     if name == "draw" {
         return None;
@@ -83,7 +57,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     Some(match key {
         "bg" | "wave" | "tips" => 1..=2,
         _ if flag(key) => 1..=1,
-        _ if known(key) => 2..=2,
+        _ if crate::KEY_NAMES.contains(&key) => 2..=2,
         _ => return None,
     })
 }
@@ -178,7 +152,7 @@ fn option(
     col: u32,
     depth: usize,
 ) -> Result<Key, String> {
-    if !known(key) {
+    if !crate::KEY_NAMES.contains(&key) {
         return Err(format!("Unknown drawing field `{key}`"));
     }
     let label = matches!(owner, "text" | "math");
