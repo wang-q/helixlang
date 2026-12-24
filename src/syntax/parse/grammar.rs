@@ -4,9 +4,9 @@ use super::{
     diagnostic::{self, SourceIndex},
     drawing::{Drawing, Stage},
     eval::{self, Fault},
-    project, slots,
+    graphic, project, slots,
     spacing::resolve_spacing,
-    svg_path, text_value, tokens,
+    svg_path, tokens,
 };
 use crate::ast::{Coord, Key, Leg, RowPiece, Stmt, Value};
 use crate::expr::Value as ExprValue;
@@ -82,7 +82,7 @@ enum Argument<T> {
 
 // The first occurrence wins, including for keys handled before compilation.
 // A present key has a source location even when we skip its value.
-fn take_key(keys: &mut Vec<Key>, name: &str) -> Option<Key> {
+pub(super) fn take_key(keys: &mut Vec<Key>, name: &str) -> Option<Key> {
     let i = keys.iter().position(|k| k.name == name)?;
     let first = keys.remove(i);
     keys.retain(|k| k.name != name);
@@ -334,7 +334,7 @@ fn grammar<'src>(
     let text_body = expression
         .clone()
         .build(check, |v, span| {
-            text_value::check_body(&v).map_err(|msg| Rich::custom(span, msg))?;
+            graphic::check_body(&v).map_err(|msg| Rich::custom(span, msg))?;
             Ok(v)
         })
         .padded_by(space)
@@ -1387,9 +1387,7 @@ fn grammar<'src>(
             .build_with(check, |value, extra| {
                 let span = extra.span();
                 let (line, col) = extra.state().position(span.start);
-                text_value::draw(&value, line, col)
-                    .map(|stmt| vec![stmt])
-                    .map_err(|msg| Rich::custom(span, msg))
+                graphic::draw(&value, line, col).map_err(|msg| Rich::custom(span, msg))
             });
         let text_parts = choice((
             text_body.clone().when_run(check).map(Argument::Value),

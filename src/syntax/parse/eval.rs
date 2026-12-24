@@ -2,7 +2,7 @@
 
 use super::{
     drawing::{Drawing, Scope},
-    text_value,
+    graphic,
 };
 use crate::{
     Cut, Face, Font, Rgba, ast,
@@ -71,9 +71,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
         "mix" | "clamp" => 3..=3,
         "zip_strict" => 2..=usize::MAX,
-        "text" | "color" | "size" | "inset" | "rotate" => 2..=2,
-        "bg" => 1..=2,
-        _ => super::coordinates::arity(name)?,
+        _ => super::coordinates::arity(name).or_else(|| graphic::arity(name))?,
     };
     // A newly published built-in takes priority over a drawing extension.
     expr::builtin_arity(name).is_none().then_some(range)
@@ -333,18 +331,13 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
             ));
         }
         ("row_by_key", [List(rows), Text(key)]) => return row_by_key(rows, key),
-        ("text", [at, body]) => return text_value::make(at, body),
-        ("bg", [label]) => return text_value::set(label, "bg", &Text("bg".into())),
-        ("bg" | "color" | "size" | "inset" | "rotate", [label, value]) => {
-            return text_value::set(label, name, value);
-        }
-        ("anchor" | "offset", [label, value]) if text_value::is_label(label) => {
-            return text_value::set(label, name, value);
+        ("anchor" | "offset", [v, _]) if graphic::kind(v).is_some() => {
+            return graphic::call(name, args);
         }
         _ if super::coordinates::arity(name).is_some() => {
             return super::coordinates::call(name, args);
         }
-        _ => return Err(format!("Invalid arguments for drawing function `{name}`")),
+        _ => return graphic::call(name, args),
     };
     Ok(Float(result))
 }

@@ -182,7 +182,11 @@ pub(super) fn key_value(
     drawing: &Drawing,
     start: usize,
 ) -> Result<ast::Value, String> {
-    let key = key_name(drawing, start);
+    option_value(key_name(drawing, start), value)
+}
+
+/// The expression result has the same type in a statement and a drawing value.
+pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String> {
     // Interpret names before the generic conversions of hex strings and flags.
     if let Some(message) = name_requirement(key) {
         return match value {

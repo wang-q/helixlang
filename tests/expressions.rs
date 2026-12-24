@@ -738,7 +738,7 @@ fn row_pieces_keep_expression_errors_even_with_a_math_prefix() {
         for (name, kind) in [
             ("map", "Arity"),
             ("mathx", "UnknownName"),
-            ("math", "UnknownName"),
+            ("math", "Arity"),
         ] {
             for items in ["[1]", "[]"] {
                 let src = format!(

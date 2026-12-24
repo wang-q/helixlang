@@ -5,6 +5,7 @@ mod diagnostic;
 mod drawing;
 mod eval;
 mod grammar;
+mod graphic;
 mod pictures;
 pub(crate) mod project;
 mod slots;
@@ -12,7 +13,6 @@ mod spacing;
 mod svg_path;
 #[cfg(test)]
 mod tests;
-mod text_value;
 mod tokens;
 
 use crate::{

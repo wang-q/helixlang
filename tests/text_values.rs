@@ -292,7 +292,7 @@ fn malformed_records_cannot_bypass_validation() {
     }
     for source in [
         "draw [['kind','text'],['at',[0,0]]];",
-        "draw [['kind','circle'],['at',[0,0]],['text','x']];",
+        "draw [['kind','unknown'],['at',[0,0]],['text','x']];",
         "draw [['kind','text'],['at',null],['text','x']];",
         "draw [['kind','text'],['at',[0,0]],['text',true]];",
     ] {

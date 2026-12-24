@@ -94,15 +94,18 @@ pub(super) fn point(value: &Value) -> Result<Coord, String> {
     Ok(Coord::Abs(x, y))
 }
 
+pub(super) fn is_collection(value: &Value) -> bool {
+    matches!(value, List(items) if descriptor(value).is_none()
+        && (items.iter().any(|v| matches!(v, List(_)))
+            || items.iter().all(|v| matches!(v, Text(_)))))
+}
+
 pub(super) fn points(value: Value) -> Result<Vec<Coord>, String> {
     if let List(items) = &value {
         if items.is_empty() {
             return Err("Expected a nonempty array of points".into());
         }
-        if descriptor(&value).is_none()
-            && (items.iter().any(|v| matches!(v, List(_)))
-                || items.iter().all(|v| matches!(v, Text(_))))
-        {
+        if is_collection(&value) {
             return items
                 .iter()
                 .enumerate()

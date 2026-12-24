@@ -402,7 +402,8 @@ impl<'s> Drawing<'s> {
             return false;
         }
         let call = next.filter(|t| t.word == "(");
-        if head == "text"
+        if STATEMENTS.contains(&head)
+            && eval::arity(head).is_some()
             && let Some(open) = call
         {
             // Only a constructor has a comma outside the position. Leave
@@ -426,7 +427,7 @@ impl<'s> Drawing<'s> {
             return self
                 .tokens
                 .get(after)
-                .is_none_or(|t| matches!(t.word, ";" | "}"));
+                .is_none_or(|t| matches!(t.word, ";" | "}" | "as"));
         }
         if expr::builtin_arity(head).is_some() {
             return call.is_some() || !STATEMENTS.contains(&head);

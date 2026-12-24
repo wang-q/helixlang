@@ -1,0 +1,268 @@
+//! Drawing modifiers use ordinary host calls. A flag has just the implicit
+//! receiver, and a parameter takes one more expression.
+
+use super::{
+    Graphic, Key, RangeInclusive, Text, Value, ast, coordinates, entry, eval, kind,
+    pairs, slots,
+};
+use crate::syntax::parse::diagnostic::MAX_NESTING_DEPTH;
+
+fn key_name(name: &str) -> &str {
+    match name {
+        "line_join" => "join",
+        "split_node" => "split",
+        "minimum" => "min",
+        "maximum" => "max",
+        "lower_text" => "lower",
+        "upper_data" => "upper",
+        "take_side" => "take",
+        "outline" => "draw",
+        "x_axis" => "x-axis",
+        "y_axis" => "y-axis",
+        "segment_length" => "segment-length",
+        _ => name,
+    }
+}
+
+fn flag(key: &str) -> bool {
+    matches!(
+        key,
+        "absolute"
+            | "along"
+            | "autorotate"
+            | "categorical"
+            | "close"
+            | "coil"
+            | "cull"
+            | "dashexpand"
+            | "display"
+            | "dot"
+            | "draw"
+            | "fit"
+            | "floating"
+            | "grid"
+            | "hobby"
+            | "inline"
+            | "logarithmic"
+            | "matrix"
+            | "merge"
+            | "mirror"
+            | "mono"
+            | "shadow"
+            | "sloped"
+            | "snake"
+            | "split"
+            | "square"
+            | "stacked"
+            | "upsidedown"
+            | "zigzag"
+    )
+}
+
+fn known(key: &str) -> bool {
+    crate::KEY_NAMES.contains(&key)
+        || matches!(
+            key,
+            "amplitude"
+                | "center"
+                | "close"
+                | "coil"
+                | "dot"
+                | "fixed"
+                | "from"
+                | "left"
+                | "mirror"
+                | "outer"
+                | "position"
+                | "r"
+                | "rest"
+                | "right"
+                | "segment-length"
+                | "segments"
+                | "square"
+                | "start"
+                | "to"
+        )
+}
+
+pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
+    if name == "draw" {
+        return None;
+    }
+    let key = key_name(name);
+    Some(match key {
+        "bg" | "wave" => 1..=2,
+        _ if flag(key) => 1..=1,
+        _ if known(key) => 2..=2,
+        _ => return None,
+    })
+}
+
+// Singleton keys can be replaced in place. Preserve cross-key order for
+// annotations, series and projected objects, including interleaved kinds.
+fn repeated(owner: &str, key: &str) -> bool {
+    matches!(
+        key,
+        "label" | "labelmath" | "pin" | "pinmath" | "mark" | "collapse" | "branch" | "p"
+    ) || (owner == "chart" && matches!(key, "line" | "scatter" | "bar" | "histogram"))
+        || (owner == "project" && matches!(key, "line" | "point" | "face" | "text"))
+}
+
+impl<'a> Graphic<'a> {
+    pub(super) fn set(&mut self, name: &'a str, args: &[Value]) -> Result<(), String> {
+        let key = key_name(name);
+        let value = match args {
+            [] if key == "bg" => Text("bg".into()),
+            [] if flag(key) || key == "wave" => Value::Bool(true),
+            [v] if !flag(key) => v.clone(),
+            _ => return Err(format!("Invalid arguments for `{name}`")),
+        };
+        if super::required(self.kind)?.contains(&key) {
+            self.fields.insert(key, value);
+            return self.check_position();
+        }
+        option(self.kind, key, &value, 0, 0, 0)?;
+        if repeated(self.kind, key) {
+            let mut items = match self.fields.remove("items") {
+                Some(Value::List(list)) => list.to_vec(),
+                None => vec![],
+                _ => return Err("Expected an array of drawing options".into()),
+            };
+            items.push(entry(key, value));
+            self.fields.insert("items", Value::List(items.into()));
+        } else {
+            match key {
+                "fill" => {
+                    self.fields.remove("pattern");
+                }
+                "pattern" => {
+                    self.fields.remove("fill");
+                }
+                _ => {}
+            }
+            self.fields.insert(key, value);
+        }
+        Ok(())
+    }
+
+    pub(super) fn keys(&self, line: u32, col: u32) -> Result<Vec<Key>, String> {
+        self.options(line, col, 0)
+    }
+
+    fn options(&self, line: u32, col: u32, depth: usize) -> Result<Vec<Key>, String> {
+        if depth > MAX_NESTING_DEPTH {
+            return Err(format!(
+                "Drawing options nested more than {MAX_NESTING_DEPTH} levels deep"
+            ));
+        }
+        let skip = super::required(self.kind)?;
+        let mut keys = vec![];
+        for (&key, value) in &self.fields {
+            if skip.contains(&key) {
+                continue;
+            }
+            if key == "items" {
+                for pair in pairs(value)? {
+                    let (name, v) = pair?;
+                    if !repeated(self.kind, name) {
+                        return Err(format!(
+                            "Unexpected repeated option `{name}` on `{}`",
+                            self.kind
+                        ));
+                    }
+                    keys.push(option(self.kind, name, v, line, col, depth)?);
+                }
+            } else {
+                keys.push(option(self.kind, key, value, line, col, depth)?);
+            }
+        }
+        Ok(keys)
+    }
+}
+
+fn option(
+    owner: &str,
+    key: &str,
+    value: &Value,
+    line: u32,
+    col: u32,
+    depth: usize,
+) -> Result<Key, String> {
+    if !known(key) {
+        return Err(format!("Unknown drawing field `{key}`"));
+    }
+    let label = matches!(owner, "text" | "math");
+    let val = match key {
+        _ if flag(key) || (key == "wave" && matches!(value, Value::Bool(true))) => {
+            if !matches!(value, Value::Bool(true)) {
+                return Err(format!("`{key}` is a flag and takes no argument"));
+            }
+            None
+        }
+        "opacity" if label => {
+            return Err("Set color alpha instead of `opacity` on text or math.".into());
+        }
+        "size" | "inset" if label => {
+            let n = eval::number(value)?;
+            if key == "size" && n < 0. {
+                return Err("Text size cannot be negative".into());
+            }
+            Some(ast::Value::Num(n))
+        }
+        "anchor" if label => match value {
+            Text(s) if ast::ANCHORS_TEXT.contains(&s.as_str()) => {
+                Some(ast::Value::Ident(s.to_string()))
+            }
+            _ => {
+                return Err(format!(
+                    "Expected a text anchor from {}",
+                    ast::ANCHORS_TEXT.join(" ")
+                ));
+            }
+        },
+        "anchors" => {
+            let mut anchors = vec![];
+            for pair in pairs(value)? {
+                let (name, v) = pair?;
+                anchors.push(Key {
+                    name: name.to_owned(),
+                    value: Some(ast::Value::Coord(coordinates::point(v)?)),
+                    line,
+                    col,
+                });
+            }
+            Some(ast::Value::Keys(anchors))
+        }
+        "bg" | "color" | "stroke" | "fill" if matches!(value, Text(s) if s.as_str()=="none") =>
+        {
+            if key == "color" {
+                return Err(
+                    "Text needs a color. Only its background can be `none`.".into()
+                );
+            }
+            Some(ast::Value::Ident("none".into()))
+        }
+        "fill" if matches!(value,Value::List(v) if v.len()==2) => {
+            Some(slots::option_value(key, value.clone())?)
+        }
+        "bg" | "color" | "stroke" | "fill" => Some(ast::Value::Color(eval::ink(value)?)),
+        "line" | "point" | "face" | "text" | "scatter" | "bar" | "histogram"
+        | "x-axis" | "y-axis" | "ticks" | "label" | "labelmath" | "pin" | "pinmath"
+        | "pinedge" | "decorate" | "branch" | "collapse" | "style" | "fading"
+            if kind(value) == Some("options") =>
+        {
+            Some(ast::Value::Keys(Graphic::read(value)?.options(
+                line,
+                col,
+                depth + 1,
+            )?))
+        }
+        _ => Some(slots::option_value(key, value.clone())?),
+    };
+    Ok(Key {
+        name: key.into(),
+        value: val,
+        line,
+        col,
+    })
+}

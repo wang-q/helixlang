@@ -1,0 +1,202 @@
+//! Immutable drawing values. A constructor or modifier returns a HelixExpr
+//! association list. Only `draw` turns that list into drawing statements.
+
+mod options;
+mod shapes;
+
+use super::{coordinates, eval, grammar::take_key, slots};
+use crate::{
+    ast::{self, Key, Stmt},
+    expr::Value::{self, List, Text},
+    vars,
+};
+use std::{collections::BTreeMap, ops::RangeInclusive};
+
+pub(super) fn check_body(value: &Value) -> Result<(), String> {
+    match value {
+        Text(_) | Value::Int(_) => Ok(()),
+        Value::Float(n) if n.is_finite() => Ok(()),
+        _ => Err(format!(
+            "Expected text or a finite number, got {}",
+            value.type_name()
+        )),
+    }
+}
+
+fn string(value: &Value) -> Result<&str, String> {
+    match value {
+        Text(s) => Ok(s.as_str()),
+        _ => Err(format!("Expected text, got {}", value.type_name())),
+    }
+}
+
+pub(super) fn kind(value: &Value) -> Option<&str> {
+    string(vars::field(value, "kind")?).ok()
+}
+
+fn entry(key: &str, value: Value) -> Value {
+    List([Text(key.into()), value].into())
+}
+
+fn pairs(
+    value: &Value,
+) -> Result<impl Iterator<Item = Result<(&str, &Value), String>>, String> {
+    let List(items) = value else {
+        return Err(EXPECTED.into());
+    };
+    Ok(items.iter().map(|item| match item {
+        List(pair) => match pair.as_slice() {
+            [Text(key), value] => Ok((key.as_str(), value)),
+            _ => Err(EXPECTED.into()),
+        },
+        _ => Err(EXPECTED.into()),
+    }))
+}
+
+const EXPECTED: &str = "Expected a drawing value such as `text(position,body)` or `circle(position,radius)`";
+
+// Positional arguments are fields too. A modifier can replace one only
+// when it also names a legal option, e.g. the body of a text label.
+fn required(kind: &str) -> Result<&'static [&'static str], String> {
+    Ok(match kind {
+        "circle" | "rect" | "ellipse" | "point" => &["at"],
+        "text" | "math" => &["at", "text"],
+        "options" => &[],
+        _ => return Err(format!("Unknown drawing kind `{kind}`")),
+    })
+}
+
+struct Graphic<'a> {
+    kind: &'a str,
+    fields: BTreeMap<&'a str, Value>,
+}
+
+impl<'a> Graphic<'a> {
+    fn new(kind: &'a str, fields: &[(&'a str, &Value)]) -> Self {
+        Self {
+            kind,
+            fields: fields.iter().map(|&(k, v)| (k, v.clone())).collect(),
+        }
+    }
+
+    // Host-supplied values must obey the same contract as constructor results.
+    fn read(value: &'a Value) -> Result<Self, String> {
+        let mut fields = BTreeMap::new();
+        let mut tag = None;
+        for pair in pairs(value)? {
+            let (key, value) = pair?;
+            let repeated = if key == "kind" {
+                tag.replace(string(value)?).is_some()
+            } else {
+                fields.insert(key, value.clone()).is_some()
+            };
+            if repeated {
+                return Err(format!("Duplicate field `{key}` in drawing value"));
+            }
+        }
+        let kind = tag.ok_or(EXPECTED)?;
+        let result = Self { kind, fields };
+        for &key in required(kind)? {
+            if !result.fields.contains_key(key) {
+                return Err(format!("Missing field `{key}` in `{kind}` drawing value"));
+            }
+        }
+        Ok(result)
+    }
+
+    fn check_position(&self) -> Result<(), String> {
+        match self.kind {
+            "circle" | "ellipse" | "rect" => {
+                coordinates::points(self.fields["at"].clone())?;
+            }
+            "text" | "math" => {
+                coordinates::position(&self.fields["at"])?;
+                check_body(&self.fields["text"])?;
+            }
+            "point" => {
+                coordinates::position(&self.fields["at"])?;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    // Association list equality observes field order. Repeated items have
+    // their own ordered list while singleton fields have a stable order.
+    fn value(mut self) -> Value {
+        self.fields.insert("kind", Text(self.kind.into()));
+        List(self.fields.into_iter().map(|(k, v)| entry(k, v)).collect())
+    }
+
+    fn shift(&mut self, by: &Value) -> Result<(), String> {
+        let at = self
+            .fields
+            .get("at")
+            .ok_or_else(|| format!("`{}` has no position to offset", self.kind))?;
+        let shift = |p: &Value| coordinates::call("offset", &[p.clone(), by.clone()]);
+        let moved = if matches!(self.kind, "circle" | "rect" | "ellipse")
+            && coordinates::is_collection(at)
+        {
+            let List(points) = at else { unreachable!() };
+            List(points.iter().map(shift).collect::<Result<_, _>>()?)
+        } else {
+            shift(at)?
+        };
+        self.fields.insert("at", moved);
+        Ok(())
+    }
+}
+
+pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
+    Some(match name {
+        "circle" | "rect" | "point" => 1..=2,
+        "ellipse" => 1..=1,
+        "text" | "math" => 2..=2,
+        "options" => 0..=0,
+        _ => options::arity(name)?,
+    })
+}
+
+pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String> {
+    let graphic = match (name, args) {
+        ("options", []) => Graphic::new(name, &[]),
+        ("rect", [a, b]) => {
+            Graphic::new(name, &[("at", &List([a.clone(), b.clone()].into()))])
+        }
+        ("circle" | "rect" | "ellipse" | "point", [at]) => {
+            Graphic::new(name, &[("at", at)])
+        }
+        ("circle", [at, r]) => Graphic::new(name, &[("at", at), ("r", r)]),
+        ("point", [at, label]) if kind(at).is_none() => {
+            Graphic::new(name, &[("at", at), ("name", label)])
+        }
+        ("text" | "math", [at, body]) if kind(at).is_none() => {
+            Graphic::new(name, &[("at", at), ("text", body)])
+        }
+        (_, [base, rest @ ..]) if options::arity(name).is_some() => {
+            let mut graphic = Graphic::read(base)?;
+            graphic.check_position()?;
+            graphic.keys(0, 0)?;
+            if name == "offset" && graphic.kind != "options" {
+                graphic.shift(&rest[0])?;
+            } else {
+                graphic.set(name, rest)?;
+            }
+            return Ok(graphic.value());
+        }
+        _ => return Err(format!("Invalid arguments for drawing function `{name}`")),
+    };
+    graphic.check_position()?;
+    graphic.keys(0, 0)?;
+    Ok(graphic.value())
+}
+
+pub(super) fn draw(value: &Value, line: u32, col: u32) -> Result<Vec<Stmt>, String> {
+    let graphic = Graphic::read(value)?;
+    let keys = graphic.keys(line, col)?;
+    let statement = match graphic.kind {
+        "options" => return Err("An options record cannot be drawn by itself".into()),
+        _ => graphic.shape(keys, line)?,
+    };
+    Ok(vec![statement])
+}
