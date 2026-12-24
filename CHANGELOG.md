@@ -65,7 +65,9 @@ each @xs as @x {
   remain accessible. Write a point in an array as `[x,y]`.
 - Trigonometric functions take radians. For degree arguments use `sin_deg`,
   `cos_deg`, `tan_deg` or `atan2_deg`. Comparisons return booleans. Logical
-  operators short-circuit. Drawing positions reject non-finite results.
+  operators short-circuit. Coordinate arguments reject non-finite values and
+  nonzero numbers that would become zero at drawing precision. Ordinary
+  HelixExpr calculations retain their original precision.
 - Block operands such as `not {false} | if(2,3)` work in drawing headers.
   A drawing name such as `name=not` still works before a block or another key.
 - In Rust, replace `calc` and `calc_syntax` with `helixlang::expr`. The
@@ -93,7 +95,11 @@ each @xs as @x {
   The existing `compile` APIs still return a figure and check the final expression.
 - Drawing arguments use the public expression reader. Trigonometric calls
   can start point pipelines. Polar coordinates and labels accept computed
-  angles alongside record fields, including `(@row:angle:@row:radius)`.
+  angles alongside record fields, as in `polar(@row:angle,@row:radius)`
+  and `label=[@row:angle,@row:name]`.
+- The running picture bounds now work when the name `"ink"` comes from an
+  expression, an external input or a registered picture. Bind an anchor
+  once and reuse it to read the bounds at each drawing statement.
 - `execute_with_row` supplies one typed row to expressions and drawings.
   Column numbers, quoted headers and the original row follow HelixExpr.
 - `hxs` prints return values and skips implicit SVG files for calculations.

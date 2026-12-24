@@ -96,3 +96,27 @@ HelixExpr 记录，例如 `anchor("a","east")` 给出 `[["op","anchor"],["args",
 4. 迁移标注、颜色和键组。核对空语句、表格来源、格式化和嵌入文本的边界。清理过期的错误提示与工具示例。
 5. 逐字节核对专题图和金样，对照教程、图稿和技能包的 SVG、HTML、PDF、PNG。
    核对命令行、WASM、网页编辑器和技能包，运行格式检查、Clippy 与全量测试。
+
+## 复核结果
+
+下表比较 HelixLang `9c1db87` 和 `2840999`，两次都使用同级 HelixExpr `a9cfb61`。
+绘图参数的例子见[坐标](../../tests/coordinates_as_values.rs)、[样式与标注](../../tests/drawing_arguments.rs)
+和[标点](../../tests/symbols.rs)。[图框测试](../../tests/current_box.rs)还核对了表达式、调用方输入和
+注册图块提供的 `"ink"`，同一个锚点在不同语句中按各自使用时的图框取点。
+
+| 对照内容 | 结果 |
+| --- | --- |
+| 公共程序 | [跨宿主联测](../../tools/check_expr_hosts.py)覆盖 386 条程序，其中 202 条成功、184 条报错。对照 `hxe`、`hxs` 和插入绘图语句后的 `hxs` |
+| 原有图稿 | `figures/`、教程与技能包中原有的 67 份图稿各写出 SVG、HTML、PDF 和 PNG。64 份图稿的 256 个文件逐字节相同，另三份只改了图注 |
+| 专题图 | 178 组中 177 组的 SVG 与迁移前逐字节相同。`spacing-corner` 的两段图注改为 `spacing 60;` 与 `spacing [60,60];`。命令行和 WASM 各自编译的 178 组都与现行页面一致 |
+| 网页与离线技能包 | 网页编辑器逐图检查来源位置。单独解包后 56 份模板都能编译，其中 29 份与金样逐字节相同 |
+
+图稿对照时沿用[上一轮的字体和数据](26-expression-extensions.md#复核结果)。
+`callout.hxs` 的图注改为 `xy` 与 `lerp`。`ex-stress-08-decor.hxs` 改为渐变数组，
+`ex-stress-10-table.hxs` 改为 `alpha` 调用，并将该行上移 3 像素。
+这三份图稿的 SVG 和 HTML 各只改动一行文字。将 PDF 渲染为与 PNG 同尺寸的位图后，
+两种位图的差异都落在相应的图注范围内。
+
+此分支的 Cargo 清单仍通过 `../helixexpr` 读取嵌入接口。按[离线打包办法](26-expression-extensions.md#复核结果)
+在临时归档中改用本地生成的包，核对依赖树、测试解包后的代码，再分别安装 `hxe` 和 `hxs`。
+正式切换依赖见[更新依赖](23-hxs-expressions.md#更新依赖)。
