@@ -276,14 +276,14 @@ fn negative_group_scale_keeps_radial_sizes_positive() {
     assert_eq!(center, helixlang::P::new(0.0, 0.0));
 
     let arc =
-        ok("draw group() | scale(-2) { draw arc([0, 0]) | r(10) | from(0) | to(90); }");
+        ok("draw group() | scale(-2) { draw arc([0, 0]) | r(10) | angle([0,90]); }");
     let Item::Arc { r, from, to, .. } = arc.items[0] else {
         panic!("应该编译成弧");
     };
     assert_eq!((r, from, to), (20.0, 180.0, 270.0));
 
     let wedge = ok(
-        "draw group() | scale(-2) { draw wedge([0, 0]) | inner(5) | outer(10) | from(0) | to(90); }",
+        "draw group() | scale(-2) { draw wedge([0, 0]) | r([5,10]) | angle([0,90]); }",
     );
     let Item::Wedge {
         inner,
@@ -302,8 +302,8 @@ fn negative_group_scale_keeps_radial_sizes_positive() {
 fn a_written_bbox_does_not_hide_overflowing_radii() {
     for source in [
         "page options() | bbox([[0, 0],[100, 100]]); draw group() | scale(2) { draw circle([0, 0],2e38); }",
-        "page options() | bbox([[0, 0],[100, 100]]); draw group() | scale(2) { draw arc([0, 0]) | r(2e38) | from(0) | to(90); }",
-        "page options() | bbox([[0, 0],[100, 100]]); draw group() | scale(2) { draw wedge([0, 0]) | inner(1) | outer(2e38) | from(0) | to(90); }",
+        "page options() | bbox([[0, 0],[100, 100]]); draw group() | scale(2) { draw arc([0, 0]) | r(2e38) | angle([0,90]); }",
+        "page options() | bbox([[0, 0],[100, 100]]); draw group() | scale(2) { draw wedge([0, 0]) | r([1,2e38]) | angle([0,90]); }",
     ] {
         let message = err(source);
         assert!(message.contains("The scaled radius of"), "{message}");

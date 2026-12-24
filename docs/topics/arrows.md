@@ -337,7 +337,7 @@ draw line([30, 36],[210, 36]) | arrow("-{Stealth[slant=0.4]}") | stroke("accent"
 </svg>
 <!-- /fig -->
 
-圆弧有起点与终点，可以启用箭头。启用箭头时同一句写 `fill` 会报错，圆弧的填充边界由弧和两端之间的弦组成，收口后没有箭头端点。`arrow("none")` 只是关闭箭头，可与填充同写。填充弓形用 `arc(@p) | r(30) | from(0) | to(90) | fill("warm")`，填充扇形用 `wedge`。两个方向的扇形都按[跨度的绝对值](../HELIXLANG.md#101-跨度不足一圈arc--wedge)检查。
+圆弧有起点与终点，可以启用箭头。启用箭头时同一句写 `fill` 会报错，圆弧的填充边界由弧和两端之间的弦组成，收口后没有箭头端点。`arrow("none")` 只是关闭箭头，可与填充同写。填充弓形用 `arc(@p) | r(30) | angle([0,90]) | fill("warm")`，填充扇形用 `wedge`。两个方向的扇形都按[跨度的绝对值](../HELIXLANG.md#101-跨度不足一圈arc--wedge)检查。
 
 ## 曲线上的尖
 
@@ -348,7 +348,7 @@ draw line([30, 36],[210, 36]) | arrow("-{Stealth[slant=0.4]}") | stroke("accent"
 ```hxs
 draw rect([0, 0],[240, 150]) | fill("bg");
 draw curve([16, 24],[16, 130],[104, 130],[104, 24]) | arrow("-Stealth") | stroke("text") | width(2);
-draw arc([176, 66]) | r(42) | from(180) | to(0) | arrow("-Stealth") | stroke("accent") | width(2);
+draw arc([176, 66]) | r(42) | angle([180,0]) | arrow("-Stealth") | stroke("accent") | width(2);
 ```
 
 <!-- fig on-curve -->

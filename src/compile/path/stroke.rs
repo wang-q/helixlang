@@ -350,7 +350,7 @@ impl Compiler<'_> {
             if k.has_floor() {
                 self.note(
                     at,
-                    "`minimum` / `minw` / `minh` only set a floor for a text-sized circle; `through` already fixes the radius, so they cannot be combined"
+                    "`minimum` only sets a floor for a text-sized circle; `through` already fixes the radius, so they cannot be combined"
                         .into(),
                 );
                 return None;

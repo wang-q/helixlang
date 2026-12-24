@@ -158,10 +158,10 @@ draw circle("o",@r) | stroke("text_secondary") | width(1.2);
 角度扇形：
 
 ```hxs
-draw wedge("o") | inner(0) | outer(@r / 2.6) | from(0) | to(@deg) | fill(alpha("match",0.16)) | stroke("match") | width(1);
+draw wedge("o") | r(@r / 2.6) | angle([0,@deg]) | fill(alpha("match",0.16)) | stroke("match") | width(1);
 ```
 
-`wedge` 是环形扇区：内半径到外半径之间的那一条。`inner(0)` 时洞退化成一个点，带子就是**从圆心起的整块扇形**——这张图要的就是这一块。`from(0) | to(30)` 是逆时针的度数，0° 指向 x 轴正方向。`alpha("match",0.16)` 使用调色板中的绿色，不透明度为 16%。
+`wedge` 是环形扇区：内半径到外半径之间的那一条。`inner(0)` 时洞退化成一个点，带子就是**从圆心起的整块扇形**——这张图要的就是这一块。`angle([0,30])` 是逆时针的度数，0° 指向 x 轴正方向。`alpha("match",0.16)` 使用调色板中的绿色，不透明度为 16%。
 
 原图这里用 `\colorlet{anglecolor}{green!50!black}`：角是绿的，橙留给正切那条线。这里照这个分工，
 `match` 给扇形和 `α`，`warm` 只给正切线——两个都暖的话，读者一眼看不出哪块是角、哪条是线。
@@ -356,7 +356,7 @@ layer 1;
 // 扇形从圆心起，半径 r/2.6；`inner(0)` 就是实心的那块，不是环。
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
-draw wedge("o") | inner(0) | outer(@r / 2.6) | from(0) | to(@deg) | fill(alpha("match",0.16))
+draw wedge("o") | r(@r / 2.6) | angle([0,@deg]) | fill(alpha("match",0.16))
     | stroke("match") | width(1);
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。

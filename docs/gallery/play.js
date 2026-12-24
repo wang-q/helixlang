@@ -40,7 +40,7 @@
     '84 as @r;      // 圆和扇形的半径',
     '42 as @deg;    // 扇形张开到多少度',
     '',
-    'draw wedge([0,0]) | inner(0) | outer(@r) | from(0) | to(@deg) | style(@slice);',
+    'draw wedge([0,0]) | r(@r) | angle([0,@deg]) | style(@slice);',
     'draw circle([0,0],@r) | stroke("accent") | width(1.6);',
     '',
     'draw math([-64,46],q(\\sin\\theta)) | size(16) | color("accent");'

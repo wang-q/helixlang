@@ -5,7 +5,7 @@
 //! `:1098-1102`）。这里默认是 `0`，要那半个线宽就写出来。这些测试守的是这一对：
 //! 锚点动、画出来的墨不动。
 //!
-//! `minimum` sets both dimensions. `minw` and `minh` affect one dimension each.
+//! A scalar minimum covers both axes. A pair can leave either axis unconstrained.
 //! A height floor must preserve a text-sized width.
 
 use helixlang::{Item, P, Place, compile};
@@ -195,10 +195,10 @@ fn a_word_that_is_not_a_number_is_refused() {
     assert!(msg.contains("outersep"), "{msg}");
 }
 
-/// `minh` adds equal space above and below the text and preserves its width.
+/// A height floor adds equal space above and below the text and preserves its width.
 #[test]
-fn minh_lifts_the_height_only() {
-    let tall = ok("draw rect([60, 60]) | text(\"1cm\") | minh(60);");
+fn a_height_floor_only_changes_the_height() {
+    let tall = ok("draw rect([60, 60]) | text(\"1cm\") | minimum([0,60]);");
     let plain = ok("draw rect([60, 60]) | text(\"1cm\");");
     let (tmin, tmax) = box_of(&tall);
     let (pmin, pmax) = box_of(&plain);
@@ -207,10 +207,10 @@ fn minh_lifts_the_height_only() {
     assert!((pmax.y - pmin.y - 20.4).abs() < 1e-3, "{pmin:?} {pmax:?}");
 }
 
-/// `minw` preserves the height of the text.
+/// A width floor preserves the height of the text.
 #[test]
-fn minw_lifts_the_width_only() {
-    let wide = ok("draw rect([60, 60]) | text(\"a\") | minw(80);");
+fn a_width_floor_only_changes_the_width() {
+    let wide = ok("draw rect([60, 60]) | text(\"a\") | minimum([80,0]);");
     let (min, max) = box_of(&wide);
     assert!((max.x - min.x - 80.0).abs() < 1e-4, "{min:?} {max:?}");
     assert!((max.y - min.y - 20.4).abs() < 1e-3, "{min:?} {max:?}");
@@ -223,7 +223,7 @@ fn min_still_holds_both_sides() {
     let (min, max) = box_of(&fig);
     assert!((max.x - min.x - 40.0).abs() < 1e-4 && (max.y - min.y - 40.0).abs() < 1e-4);
 
-    let taller = ok("draw rect([60, 60]) | text(\"a\") | minimum(40) | minh(70);");
+    let taller = ok("draw rect([60, 60]) | text(\"a\") | minimum([40,70]);");
     let (min, max) = box_of(&taller);
     assert!((max.y - min.y - 70.0).abs() < 1e-4, "{min:?} {max:?}");
     assert!((max.x - min.x - 40.0).abs() < 1e-4, "{min:?} {max:?}");
@@ -232,14 +232,14 @@ fn min_still_holds_both_sides() {
 /// A fixed `size` leaves no role for a text-based minimum.
 #[test]
 fn a_floor_with_a_written_size_is_refused() {
-    let msg = err("draw rect([60, 60]) | size([80, 40]) | minh(60);");
+    let msg = err("draw rect([60, 60]) | size([80, 40]) | minimum([0,60]);");
     assert!(msg.contains("`size`"), "{msg}");
 }
 
 /// 没有字就没有可托的东西：框的尺寸要写下来。
 #[test]
 fn a_floor_without_words_is_refused() {
-    let msg = err("draw rect([60, 60],[100, 80]) | minh(60);");
+    let msg = err("draw rect([60, 60],[100, 80]) | minimum([0,60]);");
     assert!(msg.contains("`minimum`"), "{msg}");
 }
 

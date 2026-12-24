@@ -355,12 +355,12 @@ fn svg_writes_an_ellipse_tag() {
 
 #[test]
 fn negative_size_floors_are_rejected_for_ellipses() {
-    for setter in ["minimum", "minw", "minh"] {
+    for value in ["-1", "[-1,0]", "[0,-1]"] {
         let message = err(&format!(
-            "draw ellipse([0,0]) | text(\"x\") | {setter}(-1);"
+            "draw ellipse([0,0]) | text(\"x\") | minimum({value});"
         ));
         assert!(
-            message.contains(&format!("`{setter}` cannot be negative")),
+            message.contains("`minimum` cannot be negative"),
             "{message}"
         );
     }

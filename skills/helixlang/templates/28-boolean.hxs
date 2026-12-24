@@ -1,4 +1,4 @@
-// 出处：docs/topics/paths.md:2075（图 boolean-crescent）
+// 出处：docs/topics/paths.md:2070（图 boolean-crescent）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw circle([60,60],48) | name("a") | stroke("text_dim");
 draw circle([94,70],42) | name("b") | stroke("text_dim");

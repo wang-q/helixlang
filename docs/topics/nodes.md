@@ -257,7 +257,7 @@ draw ellipse([250, 70]) | text("椭圆") | rotate(-20) | stroke("warm");
 这个键不起作用。对圆它是直径下限，半径至少为这个数的一半；对椭圆它是外接盒宽高的下限，
 两个半轴至少为这个数的一半。
 
-`minimum`、`minw` 与 `minh` 只用于由文字撑开的尺寸，不能和精确尺寸 `size`、`r` 或 `fit` 同写。
+`minimum` 只用于由文字撑开的尺寸，不能和精确尺寸 `size`、`r` 或 `fit` 同写。
 
 ```hxs
 draw rect([0, 0],[240, 170]) | fill("bg");
@@ -285,14 +285,14 @@ draw circle([140, 45]) | math("p_{10}") | minimum(26) | stroke("text_dim");
 
 ### 只托一边
 
-`minw` 与 `minh` 在矩形和椭圆上各托一边，TikZ 的 `minimum width` 与 `minimum height`。只给高的时候，
-宽仍是字撑出来的那一列；与 `minimum` 一起写取大的。圆只有一个半径，这两个键都作为直径下限，取较大的值。
+`minimum([宽,高])` 分别指定两个方向的下限。下图的 `minimum([0,44])` 只限高，
+宽度仍由文字撑开。圆只有一个半径，取两个下限中较大的值作为直径下限。
 
 ```hxs
 draw rect([0, 0],[240, 150]) | fill("bg");
-draw rect([70, 112]) | text("1cm") | minh(44) | stroke("text_dim");
+draw rect([70, 112]) | text("1cm") | minimum([0,44]) | stroke("text_dim");
 draw rect([170, 112]) | text("0cm") | stroke("text_dim");
-draw rect([60, 40]) | text("a") | minw(64) | stroke("text_dim");
+draw rect([60, 40]) | text("a") | minimum([64,0]) | stroke("text_dim");
 draw rect([150, 40]) | text("a") | stroke("text_dim");
 ```
 
@@ -310,7 +310,7 @@ draw rect([150, 40]) | text("a") | stroke("text_dim");
 </svg>
 <!-- /fig -->
 
-上排两个框的字一样高，左边写了 `minh(44)` 就撑高了；下排两个框的字一样宽，左边写 `minw(64)`
+上排两个框的字一样高，左边写了 `minimum([0,44])` 就撑高了；下排两个框的字一样宽，左边写 `minimum([64,0])`
 就撑宽了。
 
 ### 写下的尺寸
@@ -477,7 +477,7 @@ draw circle("box") | fit() | stroke("warm");
 ### 圆过点或形状中心
 
 `through` 给一个名字：点取那个点，形状取它的中心。半径是圆心到这个位置的距离，TikZ 的
-`circle through`。与 `r`、`fit`、`text`、`minimum`、`minw`、`minh` 同写报错：半径由两点距离定，
+`circle through`。与 `r`、`fit`、`text`、`minimum` 同写报错：半径由两点距离定，
 不能再给它尺寸或下限。
 
 ```hxs
@@ -540,13 +540,13 @@ draw rect([200, 60]) | text("框里的字\n两行") | font(13) | inset(6) | alig
 ### 写下的高与深
 
 `textheight` 与 `textdepth` 换掉的是字盒的高与深（TikZ 的 `text height` / `text depth`），
-框再按新盒子加四边的 `inset`。它和 `minh` 不是一件事：`minh` 托的是框，字仍在框里居中；
+框再按新盒子加四边的 `inset`。`minimum([0,27])` 只给框高设下限，字仍在框里居中。
 写下的高是字盒的高，字坐在盒子的下沿。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");
 draw rect([44, 60]) | text("y") | stroke("text_dim");
-draw rect([120, 60]) | text("y") | minh(27) | stroke("text_dim");
+draw rect([120, 60]) | text("y") | minimum([0,27]) | stroke("text_dim");
 draw rect([196, 60]) | text("y") | textheight(21) | textdepth(0) | stroke("text_dim");
 ```
 

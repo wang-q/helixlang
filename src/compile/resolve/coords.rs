@@ -494,8 +494,8 @@ pub(in crate::compile) struct Reach {
 /// The control points then sit `0.3915` of the distance between those two ends
 /// away, at the same two angles, measured in the frame of the ends themselves
 /// (`\tikz@to@compute@distance@main`). `loose` multiplies that reach, which is
-/// PGF's `looseness`; the far end's angle is `in`, which `bend left=a` writes as
-/// `180 − a` and `out` / `in` let an author say on its own. The two reaches
+/// PGF's `looseness`. A single angle implies `180 − a` at the far end,
+/// while an angle pair specifies both directions. The two reaches
 /// are separate, `out looseness` and `in looseness`, and either one may be
 /// lifted to `min_dist` — PGF's floor, applied after the multiplication
 /// (`tikzlibrarytopaths.code.tex:207-220`), so a tight looseness still leaves a
@@ -518,9 +518,7 @@ pub(in crate::compile) fn bend_curve(
 ) -> (P, P, P, P) {
     const LOOSENESS: f32 = 0.3915;
     let (dx, dy) = (b.x - a.x, b.y - a.y);
-    // `bend left` turns the path counter-clockwise out of the chord, so the
-    // near end is met `out` away from it and the far end `in`; `out` / `in`
-    // say the same two angles one at a time, and `bend left=a` is `in = 180 − a`.
+    // Both angles are measured counterclockwise from the chord.
     let out = out_deg.to_radians();
     let far = in_deg.to_radians();
     let dir = |t: f32| (t.cos(), t.sin());

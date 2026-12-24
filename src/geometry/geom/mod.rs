@@ -1128,7 +1128,7 @@ pub fn arrow_ends(path: &Path) -> Option<Ends> {
 }
 
 /// The sweep of an arc item, kept as written: a negative span turns the other
-/// way round, which is what `arc() | from(0) | to(-90)` asks for.
+/// way round, which is what `arc() | angle([0,-90])` asks for.
 fn sweep_of(from: f32, to: f32) -> f32 {
     to - from
 }

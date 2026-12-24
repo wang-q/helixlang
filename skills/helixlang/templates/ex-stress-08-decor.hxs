@@ -26,7 +26,7 @@ draw line([430, 190],[530, 190]) | stroke("warm") | width(1.6) | zigzag();
 draw rect([40, 100],[110, 150]) | fill("neutral") | stroke("border") | width(1) | corner(0);
 draw rect([130, 100],[200, 150]) | fill("neutral") | stroke("border") | width(1) | corner(12);
 draw rect([220, 100],[290, 150]) | fill("neutral") | stroke("border") | width(1) | corner(24);
-draw wedge([350, 125]) | inner(14) | outer(34) | from(0) | to(240) | fill(alpha("accent",0.5))
+draw wedge([350, 125]) | r([14,34]) | angle([0,240]) | fill(alpha("accent",0.5))
     | stroke("accent") | width(1.2);
 draw brace([400, 110],[520, 110]) | amplitude(-14) | stroke("match") | width(1.4);
 

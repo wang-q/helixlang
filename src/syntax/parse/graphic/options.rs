@@ -147,6 +147,15 @@ impl<'a> Graphic<'a> {
     }
 }
 
+fn number_or_pair(key: &str, value: &Value) -> Result<ast::Value, String> {
+    if value.as_f64().is_some() {
+        return eval::number(value).map(ast::Value::Num);
+    }
+    let (a, b) = coordinates::pair(value)
+        .map_err(|why| format!("`{key}` requires a number or a numeric pair. {why}"))?;
+    Ok(ast::Value::Coord(ast::Coord::Abs(a, b)))
+}
+
 fn option(
     owner: &str,
     key: &str,
@@ -166,10 +175,21 @@ fn option(
             }
             None
         }
+        "angle" if matches!(owner, "arc" | "wedge") => {
+            let (start, end) = coordinates::pair(value).map_err(|_| {
+                format!("`{owner}` requires `angle([start,end])` with two numbers.")
+            })?;
+            Some(ast::Value::Coord(ast::Coord::Abs(start, end)))
+        }
+        "angle" if matches!(owner, "bend" | "arm") => Some(number_or_pair(key, value)?),
+        "r" if matches!(owner, "paths" | "wedge" | "options") => {
+            Some(number_or_pair(key, value)?)
+        }
+        "looseness" => Some(number_or_pair(key, value)?),
         "shadow" => {
             let scale =
                 eval::number(value).map_err(|_| "`shadow` requires a number.")?;
-            if !(scale as f32).is_finite() || (scale as f32) <= 0. {
+            if (scale as f32) <= 0. {
                 return Err("`shadow` requires a positive number.".into());
             }
             Some(ast::Value::Num(scale))

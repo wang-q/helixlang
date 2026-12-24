@@ -1,12 +1,11 @@
 /// All drawing fields, including geometry and nested options. The host
 /// exposes each through `ast::modifier_name`. Diagnostics use this list
 /// to distinguish a misplaced option from a misspelling.
-pub const KEY_NAMES: [&str; 168] = [
+pub const KEY_NAMES: [&str; 158] = [
     "plane",
     "offset",
     "anchors",
     "sides",
-    "inner",
     "affine",
     "viewport",
     "view",
@@ -113,19 +112,13 @@ pub const KEY_NAMES: [&str; 168] = [
     "lowerface",
     "lowercolor",
     "min",
-    "minw",
-    "minh",
     "outersep",
     "split",
     "wave",
     "decorate",
     "zigzag",
     "angle",
-    "out",
-    "in",
     "looseness",
-    "outloose",
-    "inloose",
     "mindist",
     "take",
     "apex",
@@ -157,10 +150,8 @@ pub const KEY_NAMES: [&str; 168] = [
     "coil",
     "dot",
     "fixed",
-    "from",
     "bbox",
     "left",
-    "outer",
     "position",
     "r",
     "rest",
@@ -169,5 +160,4 @@ pub const KEY_NAMES: [&str; 168] = [
     "segments",
     "square",
     "start",
-    "to",
 ];

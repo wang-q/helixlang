@@ -1,5 +1,5 @@
 // 出处：docs/topics/paths.md:371（图 arc）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[240, 90]) | fill("bg");
-draw arc([72, 45]) | r(34) | from(0) | to(90) | width(5) | stroke("accent") | arrow("end");
-draw arc([176, 45]) | r(34) | from(0) | to(-90) | width(5) | stroke("hot") | arrow("end");
+draw arc([72, 45]) | r(34) | angle([0,90]) | width(5) | stroke("accent") | arrow("end");
+draw arc([176, 45]) | r(34) | angle([0,-90]) | width(5) | stroke("hot") | arrow("end");

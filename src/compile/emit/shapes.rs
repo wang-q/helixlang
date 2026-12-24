@@ -191,9 +191,7 @@ impl Compiler<'_> {
             pad: keys.num("pad", &mut self.diags),
             node: node.as_ref().map(|n| self.node_box(n)),
             lines: word_lines(node.as_ref(), font),
-            min: keys.nonnegative("min", &mut self.diags),
-            minw: keys.nonnegative("minw", &mut self.diags),
-            minh: keys.nonnegative("minh", &mut self.diags),
+            min: keys.pair("min", &mut self.diags),
             outer: outer_sep(&mut keys, &mut self.diags),
             border: keys.num("borderrotate", &mut self.diags),
         };
@@ -430,9 +428,7 @@ impl Compiler<'_> {
             pad,
             node: node.as_ref().map(|n| self.node_box(n)),
             lines: word_lines(node.as_ref(), font),
-            min: keys.nonnegative("min", &mut self.diags),
-            minw: keys.nonnegative("minw", &mut self.diags),
-            minh: keys.nonnegative("minh", &mut self.diags),
+            min: keys.pair("min", &mut self.diags),
             outer: outer_sep(&mut keys, &mut self.diags),
             border: None,
         };
@@ -601,9 +597,7 @@ impl Compiler<'_> {
             pad,
             node: node.as_ref().map(|n| self.node_box(n)),
             lines: word_lines(node.as_ref(), font),
-            min: keys.nonnegative("min", &mut self.diags),
-            minw: keys.nonnegative("minw", &mut self.diags),
-            minh: keys.nonnegative("minh", &mut self.diags),
+            min: keys.pair("min", &mut self.diags),
             outer: outer_sep(&mut keys, &mut self.diags),
             border: None,
         };

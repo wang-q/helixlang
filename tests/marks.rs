@@ -204,7 +204,7 @@ fn own_fill_and_stroke_override_the_host_ink() {
 #[test]
 fn marks_follow_a_curve_an_arc_a_spline_and_a_closed_path() {
     let fig = ok(
-        "draw arc([0, 0]) | r(50) | from(0) | to(90) | mark(\"0.5:Circle[length=2,width=2]\");",
+        "draw arc([0, 0]) | r(50) | angle([0,90]) | mark(\"0.5:Circle[length=2,width=2]\");",
     );
     let (_, marks) = host_and_marks(&fig);
     let (minx, miny, maxx, maxy) = bounds(marks[0]);

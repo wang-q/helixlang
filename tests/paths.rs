@@ -304,7 +304,7 @@ fn a_point_may_sit_on_a_path_written_below_it() {
     // A half turn, not a full one: a full turn has no single `A` and is refused
     // (`docs/HELIXLANG.md` §10.1); a ring is a `circle`, which takes no name.
     let fig = compile_ok(
-        "draw point(on_path('arc',0.5),'middle');\ndraw text('middle',\"q\");\ndraw arc([0, 0]) | r(20) | from(0) | to(180) | name('arc');",
+        "draw point(on_path('arc',0.5),'middle');\ndraw text('middle',\"q\");\ndraw arc([0, 0]) | r(20) | angle([0,180]) | name('arc');",
     );
     let (pos, _) = text(&fig);
     // Halfway along a half turn is the top of the circle.

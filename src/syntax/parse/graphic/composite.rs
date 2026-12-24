@@ -130,14 +130,14 @@ impl Graphic<'_> {
             } else {
                 (coordinates::point(item)?, vec![])
             };
-            let angle = paths::number(&mut keys, "angle")?;
+            let angle = paths::bend_angles(&mut keys);
             keys.extend(shared.iter().cloned());
             expanded.push(match angle {
-                Some(angle) => Stmt::Bend {
+                Some((out_deg, in_deg)) => Stmt::Bend {
                     from: from.clone(),
                     to,
-                    out_deg: angle,
-                    in_deg: 180. - angle,
+                    out_deg,
+                    in_deg,
                     loose_out: 1.,
                     loose_in: 1.,
                     min_dist: 0.,

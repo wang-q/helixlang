@@ -242,7 +242,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
         (drawings, 3),
         (include_str!("../docs/design/30-reuse.md"), 4),
         (include_str!("../docs/design/31-directives.md"), 4),
-        (include_str!("../docs/design/32-functions.md"), 1),
+        (include_str!("../docs/design/32-functions.md"), 2),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
@@ -423,15 +423,7 @@ fn parses_documented_geometry_alternatives() {
 
 #[test]
 fn parse_matches_key_precedence_and_annotation_options() {
-    for key in [
-        "angle",
-        "out",
-        "in",
-        "looseness",
-        "outloose",
-        "inloose",
-        "mindist",
-    ] {
+    for key in ["angle", "looseness", "mindist"] {
         assert_last_option(
             "draw bend([0,0],[100,0])",
             &format!("| {key}(1)"),
@@ -452,13 +444,13 @@ fn parse_matches_key_precedence_and_annotation_options() {
         ),
         (
             "draw arc()",
-            "| at([0,0]) | r(30) | from(0) | to(90)",
-            "| at([10,10]) | r(40) | from(20) | to(160)",
+            "| at([0,0]) | r(30) | angle([0,90])",
+            "| at([10,10]) | r(40) | angle([20,160])",
         ),
         (
             "draw wedge([0,0])",
-            "| inner(10) | outer(30) | from(0) | to(90)",
-            "| inner(15) | outer(40) | from(20) | to(160)",
+            "| r([10,30]) | angle([0,90])",
+            "| r([15,40]) | angle([20,160])",
         ),
         ("draw grid([0,0],[100,100])", "| step(20)", "| step(40)"),
         ("draw circle([0,0])", "| r(20)", "| r(30)"),
@@ -587,8 +579,8 @@ fn parse_matches_key_precedence_and_annotation_options() {
         "draw bend([0,0],[100,0]) | angle('bad') | angle(20);",
         "draw parabola([0,0],[100,40]) | bendpos('bad') | bendpos(0.5);",
         "draw brace([0,0],[100,0]) | amplitude('bad') | amplitude(20);",
-        "draw arc() | r('bad') | r(20) | from(0) | to(90);",
-        "draw wedge([0,0]) | inner('bad') | inner(10) | outer(30) | from(0) | to(90);",
+        "draw arc() | r('bad') | r(20) | angle([0,90]);",
+        "draw wedge([0,0]) | r(['bad',10]) | r([10,30]) | angle([0,90]);",
         "draw grid([0,0],[100,100],'bad') | step(20);",
         "draw circle([0,0]) | through(5) | through('p');",
         "page options() | left('bad') | left(0);",

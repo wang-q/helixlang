@@ -59,6 +59,15 @@ pub(super) fn number(keys: &mut Vec<Key>, name: &str) -> Result<Option<f32>, Str
     }
 }
 
+// Scalar bend angles are symmetric. An explicit pair fixes both ends.
+pub(super) fn bend_angles(keys: &mut Vec<Key>) -> Option<(f32, f32)> {
+    match take_key(keys, "angle")?.value {
+        Some(OptionValue::Num(a)) => Some((a as f32, 180. - a as f32)),
+        Some(OptionValue::Coord(Coord::Abs(a, b))) => Some((a, b)),
+        _ => unreachable!("validated bend angles"),
+    }
+}
+
 fn coord(keys: &mut Vec<Key>, name: &str) -> Result<Option<Coord>, String> {
     let Some(key) = take_key(keys, name) else {
         return Ok(None);
@@ -208,27 +217,20 @@ impl Graphic<'_> {
             }
             "bend" => {
                 let (from, to) = self.pair()?;
-                let angle = number(&mut keys, "angle")?;
-                let out = number(&mut keys, "out")?;
-                let far = number(&mut keys, "in")?;
-                if angle.is_some() && (out.is_some() || far.is_some()) {
-                    return Err("`bend` accepts either `angle` or `out` / `in`. Using both is ambiguous.".into());
+                let (out_deg, in_deg) = bend_angles(&mut keys).unwrap_or((30., 150.));
+                let (loose_out, loose_in) =
+                    match take_key(&mut keys, "looseness").and_then(|k| k.value) {
+                        None => (1., 1.),
+                        Some(OptionValue::Num(n)) => (n as f32, n as f32),
+                        Some(OptionValue::Coord(Coord::Abs(a, b))) => (a, b),
+                        _ => unreachable!("validated looseness"),
+                    };
+                if loose_out < 0. || loose_in < 0. {
+                    return Err("`bend` `looseness` cannot be negative.".into());
                 }
-                let out_deg = out.or(angle).unwrap_or(30.);
-                let in_deg = far.unwrap_or(180. - out_deg);
-                let loose = number(&mut keys, "looseness")?.unwrap_or(1.);
-                let loose_out = number(&mut keys, "outloose")?.unwrap_or(loose);
-                let loose_in = number(&mut keys, "inloose")?.unwrap_or(loose);
                 let min_dist = number(&mut keys, "mindist")?.unwrap_or(0.);
-                for (n, key) in [
-                    (loose, "looseness"),
-                    (loose_out, "outloose"),
-                    (loose_in, "inloose"),
-                    (min_dist, "mindist"),
-                ] {
-                    if n < 0. {
-                        return Err(format!("`bend` `{key}` cannot be negative."));
-                    }
+                if min_dist < 0. {
+                    return Err("`bend` `mindist` cannot be negative.".into());
                 }
                 Stmt::Bend {
                     from,
@@ -288,15 +290,15 @@ impl Graphic<'_> {
             }
             "arc" | "wedge" => {
                 let center = coord(&mut keys, "at")?;
-                let mut param = |name: &str| {
-                    number(&mut keys, name)?.ok_or_else(|| {
-                        format!("`{}` requires numeric `{name}`.", self.kind)
-                    })
+                let Some(Coord::Abs(from, to)) = coord(&mut keys, "angle")? else {
+                    return Err(format!(
+                        "`{}` requires `angle([start,end])`.",
+                        self.kind
+                    ));
                 };
-                let from = param("from")?;
-                let to = param("to")?;
                 if self.kind == "arc" {
-                    let r = param("r")?;
+                    let r =
+                        number(&mut keys, "r")?.ok_or("`arc` requires numeric `r`.")?;
                     if r <= 0. {
                         return Err("`arc` `r` must be positive.".into());
                     }
@@ -310,15 +312,19 @@ impl Graphic<'_> {
                     }
                 } else {
                     let center = center.ok_or("`wedge` requires a center.")?;
-                    let inner = param("inner")?;
-                    let outer = param("outer")?;
-                    if inner < 0. {
-                        return Err("`wedge` `inner` cannot be negative.".into());
-                    }
-                    if inner >= outer {
-                        return Err(
-                            "`wedge` `inner` must be smaller than `outer`.".into()
-                        );
+                    let (inner, outer) =
+                        match take_key(&mut keys, "r").and_then(|k| k.value) {
+                            Some(OptionValue::Num(r)) => (0., r as f32),
+                            Some(OptionValue::Coord(Coord::Abs(a, b))) => (a, b),
+                            _ => {
+                                return Err(
+                                    "`wedge` requires `r(outer)` or `r([inner,outer])`."
+                                        .into(),
+                                );
+                            }
+                        };
+                    if inner < 0. || inner >= outer {
+                        return Err("`wedge` requires a nonnegative inner radius smaller than the outer radius.".into());
                     }
                     Stmt::Wedge {
                         center,

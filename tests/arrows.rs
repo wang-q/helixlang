@@ -75,7 +75,7 @@ fn a_closed_shape_has_no_ends_to_hang_an_arrow_on() {
         ("draw rect([0, 0],[10, 10]) | arrow('end');", "`rect`"),
         ("draw circle([5, 5],5) | arrow('end');", "`circle`"),
         (
-            "draw wedge([0, 0]) | inner(4) | outer(8) | from(0) | to(90) | arrow('end');",
+            "draw wedge([0, 0]) | r([4,8]) | angle([0,90]) | arrow('end');",
             "`wedge`",
         ),
         ("draw point([1, 1],'p') | dot() | arrow('end');", "`point`"),
@@ -123,7 +123,7 @@ fn an_arrow_inherited_from_a_style_is_still_reported() {
 fn an_arrow_on_a_path_with_no_length_is_not_an_error() {
     for src in [
         "draw line([0, 0],[0, 0]) | arrow('end');",
-        "draw arc([0, 0]) | r(10) | from(0) | to(0) | arrow('end');",
+        "draw arc([0, 0]) | r(10) | angle([0,0]) | arrow('end');",
         "draw curve([0, 0],[0, 0],[0, 0],[0, 0]) | arrow('end');",
         "draw bend([0, 0],[0, 0]) | angle(45) | arrow('end');",
     ] {
@@ -146,7 +146,7 @@ fn arrows_on_open_paths_are_accepted() {
     ok("draw line([0, 0],[10, 0],[0, 0]) | arrow('both') | stroke('text');");
     ok("draw curve([0, 0],[3, 3],[7, 3],[10, 0]) | arrow('end') | stroke('text');");
     ok("draw spline([0, 0],[5, 8],[10, 0]) | arrow('end') | stroke('text');");
-    ok("draw arc([0, 0]) | r(10) | from(0) | to(90) | arrow('end') | stroke('text');");
+    ok("draw arc([0, 0]) | r(10) | angle([0,90]) | arrow('end') | stroke('text');");
     ok("draw bend([0, 0],[10, 0]) | angle(30) | arrow('both') | stroke('text');");
     ok("draw parabola([0, 0],[10, 0]) | height(4) | arrow('end') | stroke('text');");
     ok("draw brace([0, 0],[10, 0]) | amplitude(4) | arrow('end') | stroke('text');");
@@ -230,7 +230,7 @@ fn a_curve_arrow_follows_the_tangent_and_lands_on_the_flipped_side() {
 #[test]
 fn an_arc_gets_a_head_along_its_end_tangent() {
     let svg = helixlang::svg::to_svg(&compile_ok(
-        "draw arc([0, 0]) | r(10) | from(0) | to(90) | arrow('end') | stroke('text');",
+        "draw arc([0, 0]) | r(10) | angle([0,90]) | arrow('end') | stroke('text');",
     ));
     let heads = head_vectors(&svg);
     assert_eq!(heads.len(), 1, "an arc used to get no head at all\n{svg}");
@@ -252,7 +252,7 @@ fn both_ends_of_a_line_get_a_head() {
 #[test]
 fn an_arc_cannot_be_filled_and_arrowed() {
     let d = diags(
-        "draw arc([0, 0]) | r(10) | from(0) | to(90) | fill('accent') | arrow('end') | stroke('text');",
+        "draw arc([0, 0]) | r(10) | angle([0,90]) | fill('accent') | arrow('end') | stroke('text');",
     );
     assert_eq!(d.len(), 1, "{d:?}");
     assert!(
@@ -262,8 +262,8 @@ fn an_arc_cannot_be_filled_and_arrowed() {
     );
     // Either one alone is fine: a filled arc is a segment, a stroked one is a
     // line with two ends.
-    ok("draw arc([0, 0]) | r(10) | from(0) | to(90) | fill('accent');");
-    ok("draw arc([0, 0]) | r(10) | from(0) | to(90) | arrow('end') | stroke('text');");
+    ok("draw arc([0, 0]) | r(10) | angle([0,90]) | fill('accent');");
+    ok("draw arc([0, 0]) | r(10) | angle([0,90]) | arrow('end') | stroke('text');");
 }
 
 #[test]
@@ -274,7 +274,7 @@ fn arrow_none_disables_inherited_heads_on_paths_without_ends() {
         "draw ellipse([0,0]) | size([20,10])",
         "draw line([0,0],[20,0],[20,10]) | close()",
         "draw spline([0,0],[10,10],[20,0]) | close()",
-        "draw arc([0,0]) | r(10) | from(0) | to(90) | fill('accent')",
+        "draw arc([0,0]) | r(10) | angle([0,90]) | fill('accent')",
         "draw grid([0,0],[20,20],10)",
         "draw text([0,0],\"label\")",
     ] {

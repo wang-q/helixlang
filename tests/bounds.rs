@@ -66,7 +66,7 @@ fn a_written_bbox_does_not_hide_non_finite_ellipse_geometry() {
 
 #[test]
 fn a_partial_arc_does_not_take_its_centre_into_the_box() {
-    let fig = ok("draw arc([0, 0]) | r(100) | from(0) | to(30);");
+    let fig = ok("draw arc([0, 0]) | r(100) | angle([0,30]);");
     let (width, height) = fig.bounds.size();
     assert!(
         close(width, 100.0 * (1.0 - 30f32.to_radians().cos()) + 1.0),
@@ -187,13 +187,13 @@ fn every_stroked_shape_grows_by_half_its_width() {
         ),
         (
             "arc",
-            "draw arc([20, 20]) | r(20) | from(0) | to(180) | width(8);",
+            "draw arc([20, 20]) | r(20) | angle([0,180]) | width(8);",
             // 上半圆：y 从 20 到 40。
             (-4.0, 16.0, 44.0, 44.0),
         ),
         (
             "wedge",
-            "draw wedge([20, 20]) | inner(0) | outer(20) | from(0) | to(270) | width(8);",
+            "draw wedge([20, 20]) | r(20) | angle([0,270]) | width(8);",
             (-4.0, -4.0, 44.0, 44.0),
         ),
         (

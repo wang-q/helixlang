@@ -19,3 +19,24 @@
 draw brace([0,0],[100,0]) | amplitude(-8) | aspect(0.35);
 draw text([35,-22],"0123") | face("mono");
 ```
+
+## 有顺序的两个数
+
+同一个选项重复出现时，最后一个值替换整对数。旧图稿若把两个数分在样式和图元上，
+改写时先算出最终两个数。要沿用其中一项，可用 `as` 绑定该数或从数组里取出。
+
+- 弯边的 `out(a) | in(b)` 改成 `angle([a,b])`，先起点，后终点。只写 `out(a)` 时用
+  `angle(a)`，终点角仍为 180° 减起点角。只写 `in(b)` 时用 `angle([30,b])`。
+- `outloose(x) | inloose(y)` 改成 `looseness([x,y])`。原先只写一端时，
+  另一端用原来的 `looseness`，省略时为 1。
+- 圆弧和扇区的 `from(a) | to(b)` 改成 `angle([a,b])`，先起角，后终角。两项都以度为单位。
+- 扇区的 `inner(6) | outer(20)` 和星形的 `inner(6) | r(20)` 都改成 `r([6,20])`。
+  只写 `r(20)` 时，扇区内半径为零，正多边形只有一圈顶点。
+- `minw(64) | minh(24)` 改成 `minimum([64,24])`。只限宽度写 `minimum([64,0])`。
+  原来还写了 `minimum(30)` 时，两个方向各取较大值，结果是 `minimum([64,30])`。
+
+```hxs
+draw rect([0,0]) | text("A") | minimum([64,24]) | name("a");
+draw wedge([128,0]) | r([6,20]) | angle([-90,90]) | fill("warm");
+draw bend("a",[128,0]) | angle([45,-135]) | looseness([1.5,1]) | arrow("end");
+```

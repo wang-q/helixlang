@@ -368,7 +368,7 @@ fn clipping_region_arrowheads_do_not_change_the_svg_window() {
         "draw line([0,0],[100,0],[100,100]) | arrow('end');",
         "draw curve([0,0],[50,0],[100,50],[100,100]) | arrow('end');",
         "draw spline([0,0],[50,50],[100,100]) | arrow('end');",
-        "draw arc([0,0]) | r(100) | from(0) | to(90) | arrow('end');",
+        "draw arc([0,0]) | r(100) | angle([0,90]) | arrow('end');",
     ] {
         let mut fig = ok(source);
         let region = fig.items.remove(0);
@@ -487,7 +487,7 @@ fn arc_windows_close_with_a_chord() {
         "draw group([line([0,0],[120,120])]) | clip('a');",
     ] {
         let fig = ok(&format!(
-            "draw arc([60,60]) | r(40) | from(0) | to(90) | name('a') | stroke('none'); {clip}"
+            "draw arc([60,60]) | r(40) | angle([0,90]) | name('a') | stroke('none'); {clip}"
         ));
         assert_curve_clip(&fig, 1);
     }

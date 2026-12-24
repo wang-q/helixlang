@@ -167,16 +167,18 @@ impl Keys {
             }
         }
     }
-    /// `size`: a width and a height, or one number for both.
+    /// A scalar applies to both components. Shape minima are nonnegative,
+    /// while a numeric axis reads its scalar minimum separately.
     pub(in crate::compile) fn pair(
         &mut self,
         name: &str,
         diags: &mut Vec<Diag>,
     ) -> Option<(f32, f32)> {
         let k = self.take(name)?;
-        match k.value {
-            Some(Value::Num(n)) => Some((n as f32, n as f32)),
-            Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
+        let name = modifier_name(name);
+        let pair = match k.value {
+            Some(Value::Num(n)) => (n as f32, n as f32),
+            Some(Value::Coord(Coord::Abs(a, b))) => (a, b),
             _ => {
                 diags.push(Diag {
                     line: k.line,
@@ -185,9 +187,18 @@ impl Keys {
                         "Key `{name}` requires a number or a pair `[width,height]`"
                     ),
                 });
-                None
+                return None;
             }
+        };
+        if name == "minimum" && (pair.0 < 0. || pair.1 < 0.) {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg: "`minimum` cannot be negative".into(),
+            });
+            return None;
         }
+        Some(pair)
     }
     pub(in crate::compile) fn color(
         &mut self,

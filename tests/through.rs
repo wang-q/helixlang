@@ -79,9 +79,9 @@ fn the_radius_is_the_distance_to_the_other_point() {
 
 #[test]
 fn a_through_circle_cannot_take_a_word_size_floor() {
-    for setter in ["minimum", "minw", "minh"] {
+    for value in ["40", "[40,0]", "[0,40]"] {
         let message = err(&format!(
-            "draw point([0, 0],'a'); draw point([3, 4],'b'); draw circle('a') | through('b') | {setter}(40);"
+            "draw point([0, 0],'a'); draw point([3, 4],'b'); draw circle('a') | through('b') | minimum({value});"
         ));
         assert!(message.contains("`through` already fixes"), "{message}");
     }

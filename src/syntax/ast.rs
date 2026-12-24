@@ -448,7 +448,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw arc(@p) | r(10) | from(0) | to(60);`. With `arc()` the arc
+    /// `draw arc(@p) | r(10) | angle([0,60]);`. With `arc()` the arc
     /// starts at the end of the previous stroke.
     Arc {
         /// Centre, or `None` to take it from where the last stroke stopped.
@@ -464,7 +464,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw wedge(@p) | inner(5) | outer(10) | from(0) | to(60);`
+    /// `draw wedge(@p) | r([5,10]) | angle([0,60]);`
     Wedge {
         /// Centre of both arcs.
         center: Coord,

@@ -449,12 +449,14 @@ fn a_floor_sets_the_circle_diameter() {
 
 #[test]
 fn circle_width_and_height_floors_both_set_its_diameter() {
-    let (_, width_floor) =
-        circle(&ok("draw circle([0, 0]) | text(\"a\") | minw(52);\n"));
-    let (_, height_floor) =
-        circle(&ok("draw circle([0, 0]) | text(\"a\") | minh(60);\n"));
+    let (_, width_floor) = circle(&ok(
+        "draw circle([0, 0]) | text(\"a\") | minimum([52,0]);\n",
+    ));
+    let (_, height_floor) = circle(&ok(
+        "draw circle([0, 0]) | text(\"a\") | minimum([0,60]);\n",
+    ));
     let (_, both_floors) = circle(&ok(
-        "draw circle([0, 0]) | text(\"a\") | minw(52) | minh(60);\n",
+        "draw circle([0, 0]) | text(\"a\") | minimum([52,60]);\n",
     ));
     assert!((width_floor - 26.0).abs() < 1e-3, "r = {width_floor}");
     assert!((height_floor - 30.0).abs() < 1e-3, "r = {height_floor}");
@@ -602,15 +604,19 @@ fn a_late_label_is_a_label_on_the_shape() {
 
 #[test]
 fn negative_size_floors_are_rejected() {
-    for setter in ["minimum", "minw", "minh"] {
-        let message = err(&format!("draw rect([0,0]) | text(\"x\") | {setter}(-1);"));
+    for value in ["-1", "[-1,0]", "[0,-1]"] {
+        let message = err(&format!(
+            "draw rect([0,0]) | text(\"x\") | minimum({value});"
+        ));
         assert!(
-            message.contains(&format!("`{setter}` cannot be negative")),
+            message.contains("`minimum` cannot be negative"),
             "{message}"
         );
-        let message = err(&format!("draw circle([0,0]) | text(\"x\") | {setter}(-1);"));
+        let message = err(&format!(
+            "draw circle([0,0]) | text(\"x\") | minimum({value});"
+        ));
         assert!(
-            message.contains(&format!("`{setter}` cannot be negative")),
+            message.contains("`minimum` cannot be negative"),
             "{message}"
         );
     }

@@ -161,11 +161,8 @@ pub(in crate::compile) struct BoxKeys {
     pub(in crate::compile) outer: Option<f32>,
     /// The frame the shape's words need, if it holds any (`docs/DESIGN.md`).
     pub(in crate::compile) node: Option<(f32, f32)>,
-    /// TikZ's `minimum size`: a floor under both sides of the frame, not a size.
-    pub(in crate::compile) min: Option<f32>,
-    /// `minimum width` / `minimum height`: the same floor on one side only.
-    pub(in crate::compile) minw: Option<f32>,
-    pub(in crate::compile) minh: Option<f32>,
+    /// Independent width and height floors for a text-sized shape.
+    pub(in crate::compile) min: Option<(f32, f32)>,
     /// `borderrotate`: the border's own angle, which moves the border and
     /// leaves the words where they are. Only a polygon has one.
     pub(in crate::compile) border: Option<f32>,
@@ -207,22 +204,18 @@ pub(in crate::compile) fn hang_word(word: &str) -> Option<Hang> {
 }
 
 impl BoxKeys {
-    /// The floor under the frame's width, and under its height. `minimum` is
-    /// TikZ's `minimum size`, one number for both sides; the two per-side keys
-    /// ask for a taller or a wider box without moving the other side, which is
-    /// what `node[minimum height=1cm]` means.
     pub(in crate::compile) fn floor_w(&self) -> f32 {
-        self.min.unwrap_or(0.0).max(self.minw.unwrap_or(0.0))
+        self.min.map_or(0., |(w, _)| w)
     }
 
     pub(in crate::compile) fn floor_h(&self) -> f32 {
-        self.min.unwrap_or(0.0).max(self.minh.unwrap_or(0.0))
+        self.min.map_or(0., |(_, h)| h)
     }
 
     /// Whether any floor was written. `size` and a floor answer the same
     /// question twice, so one of them has to be refused.
     pub(in crate::compile) fn has_floor(&self) -> bool {
-        self.min.is_some() || self.minw.is_some() || self.minh.is_some()
+        self.min.is_some()
     }
 
     /// The anchor a box hangs by, as a multiple of each half-side, for a frame
@@ -351,7 +344,7 @@ pub(in crate::compile) struct Part {
     /// `up` and `down` are the words' own box until `textheight` or
     /// `textdepth` writes one; a written number replaces the measured one
     /// whole, line gaps included, because it is the author's claim about the
-    /// box and not a floor under it (`minh` is the floor).
+    /// box and not a floor under it (`minimum` sets the floor).
     pub(in crate::compile) w: f32,
     pub(in crate::compile) up: f32,
     pub(in crate::compile) down: f32,
@@ -1167,9 +1160,7 @@ impl Compiler<'_> {
             pad: keys.num("pad", &mut sink),
             outer: outer_sep(&mut keys, &mut sink),
             node: node.as_ref().map(|n| self.node_box(n)),
-            min: keys.nonnegative("min", &mut sink),
-            minw: keys.nonnegative("minw", &mut sink),
-            minh: keys.nonnegative("minh", &mut sink),
+            min: keys.pair("min", &mut sink),
             border: keys.num("borderrotate", &mut sink),
             // The words' baseline, as a distance above the middle of their
             // frame: `push_node` puts a run at `+(down - up)/2`, so that is

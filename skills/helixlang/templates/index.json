@@ -127,7 +127,7 @@
    "file": "templates/10-brace.hxs",
    "covers": "brace",
    "source": "docs/topics/paths.md",
-   "line": 763,
+   "line": 758,
    "lock": "golden",
    "statements": [
     "draw",
@@ -140,7 +140,7 @@
    "file": "templates/11-parabola.hxs",
    "covers": "parabola",
    "source": "docs/topics/paths.md",
-   "line": 583,
+   "line": 578,
    "lock": "golden",
    "statements": [
     "draw",
@@ -165,7 +165,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split_node",
    "source": "docs/HELIXLANG.md",
-   "line": 1766,
+   "line": 1758,
    "lock": "spec",
    "statements": [
     "draw",
@@ -176,7 +176,7 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/topics/paths.md",
-   "line": 2108,
+   "line": 2103,
    "lock": "golden",
    "statements": [
     "draw",
@@ -189,7 +189,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1673,
+   "line": 1667,
    "lock": "spec",
    "statements": [
     "as",
@@ -239,7 +239,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/topics/paths.md",
-   "line": 1576,
+   "line": 1571,
    "lock": "golden",
    "statements": [
     "draw",
@@ -296,7 +296,7 @@
    "file": "templates/23-bbox.hxs",
    "covers": "bbox",
    "source": "docs/topics/paths.md",
-   "line": 1712,
+   "line": 1707,
    "lock": "golden",
    "statements": [
     "page",
@@ -353,7 +353,7 @@
    "file": "templates/27-svg.hxs",
    "covers": "svg",
    "source": "docs/topics/paths.md",
-   "line": 2012,
+   "line": 2007,
    "lock": "golden",
    "statements": [
     "draw",
@@ -365,7 +365,7 @@
    "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/topics/paths.md",
-   "line": 2075,
+   "line": 2070,
    "lock": "golden",
    "statements": [
     "draw",
@@ -416,7 +416,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2543,
+   "line": 2535,
    "lock": "spec",
    "statements": [
     "layer",
@@ -430,7 +430,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1971,
+   "line": 1963,
    "lock": "spec",
    "statements": [
     "as",

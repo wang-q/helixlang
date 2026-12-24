@@ -65,7 +65,7 @@ fn closing_edge_participates_and_a_gap_opens_it() {
 
 #[test]
 fn arc_wave_follows_the_radius_and_supports_marks() {
-    let fig=compile(r#"draw arc([0,0]) | r(50) | from(0) | to(180) | decorate(options() | wave() | segments(2) | amplitude(5)) | mark("0.5:Circle");"#).unwrap();
+    let fig=compile(r#"draw arc([0,0]) | r(50) | angle([0,180]) | decorate(options() | wave() | segments(2) | amplitude(5)) | mark("0.5:Circle");"#).unwrap();
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!()
     };
@@ -258,7 +258,7 @@ fn coil_reverses_under_each_interior_join_and_keeps_leads() {
 #[test]
 fn coil_follows_an_arc_and_closes_without_a_straight_seam() {
     let arc = spring(
-        "draw arc([0,0]) | r(50) | from(0) | to(180) | decorate(options() | coil() | segments(4) | amplitude(6) | start(0.25) | stop(0.75) | rest('none'));",
+        "draw arc([0,0]) | r(50) | angle([0,180]) | decorate(options() | coil() | segments(4) | amplitude(6) | start(0.25) | stop(0.75) | rest('none'));",
     );
     assert_eq!(arc.segs.len(), 7);
     assert!((arc.start.x - 35.35534).abs() < 0.001);

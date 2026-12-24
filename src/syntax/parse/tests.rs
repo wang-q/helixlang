@@ -145,7 +145,7 @@ fn recovery_diagnostics_are_not_reported_as_a_successful_parse() {
 #[test]
 fn a_trailing_beside_separator_is_not_accepted_as_a_complete_statement() {
     for source in [
-        "draw arc([0,0]) | r(60) | from(0) | to(30):\ndraw arc() | r(60) | from(30) | to(60);",
+        "draw arc([0,0]) | r(60) | angle([0,30]):\ndraw arc() | r(60) | angle([30,60]);",
         "draw circle([0,0],10):\ndraw circle([80,40],20);",
     ] {
         assert!(
@@ -530,11 +530,11 @@ fn parses_cubic_curves() {
 
 #[test]
 fn parses_bends() {
-    let source = "draw bend([20, 45],[220, 45]) | angle(45) | stroke('text') | width(2);\ndraw bend([20, 45],[220, 45]) | out(45) | in(-135) | stroke('accent') | width(2);\ndraw bend([16, 32],[90, 32]) | angle(45) | outloose(2.2) | inloose(0.2) | stroke('accent') | width(2);\ndraw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | mindist(22) | stroke('warm') | width(2);";
+    let source = "draw bend([20, 45],[220, 45]) | angle(45) | stroke('text') | width(2);\ndraw bend([20, 45],[220, 45]) | angle([45,-135]) | stroke('accent') | width(2);\ndraw bend([16, 32],[90, 32]) | angle(45) | looseness([2.2,0.2]) | stroke('accent') | width(2);\ndraw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | mindist(22) | stroke('warm') | width(2);";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
     for source in [
-        "draw bend([0, 0],[10, 0]) | angle(30) | out(45);",
+        "draw bend([0, 0],[10, 0]) | angle([30,45,60]);",
         "draw bend([0, 0],[10, 0]) | looseness(-1);",
         "draw bend([0, 0]) | angle(30);",
     ] {
@@ -559,14 +559,14 @@ fn parses_parabolas_and_braces() {
 
 #[test]
 fn parses_arcs_and_wedges() {
-    let source = "draw arc([72, 45]) | r(34) | from(0) | to(90) | width(5) | stroke('accent');\ndraw arc([176, 45]) | r(34) | from(0) | to(-90) | width(5) | stroke('hot');\ndraw wedge([120, 60]) | inner(18) | outer(30) | from(200) | to(290) | fill('hot') | opacity(0.85);\ndraw wedge([120, 60]) | inner(34) | outer(38) | from(0) | to(270) | stroke('text_dim') | width(1);";
+    let source = "draw arc([72, 45]) | r(34) | angle([0,90]) | width(5) | stroke('accent');\ndraw arc([176, 45]) | r(34) | angle([0,-90]) | width(5) | stroke('hot');\ndraw wedge([120, 60]) | r([18,30]) | angle([200,290]) | fill('hot') | opacity(0.85);\ndraw wedge([120, 60]) | r([34,38]) | angle([0,270]) | stroke('text_dim') | width(1);";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
     for source in [
-        "draw arc() | r(0) | from(0) | to(90);",
-        "draw arc() | r(10) | from(0);",
-        "draw wedge([0, 0]) | inner(-1) | outer(3) | from(0) | to(90);",
-        "draw wedge([0, 0]) | inner(3) | outer(3) | from(0) | to(90);",
+        "draw arc() | r(0) | angle([0,90]);",
+        "draw arc() | r(10) | angle(0);",
+        "draw wedge([0, 0]) | r([-1,3]) | angle([0,90]);",
+        "draw wedge([0, 0]) | r([3,3]) | angle([0,90]);",
     ] {
         assert!(parse_subset(source).is_err(), "{source}");
     }
@@ -854,6 +854,16 @@ fn merged_modifiers_are_no_longer_host_functions() {
         "amp",
         "mirror",
         "shadowscale",
+        "out",
+        "in",
+        "inloose",
+        "outloose",
+        "minw",
+        "minh",
+        "inner",
+        "outer",
+        "from",
+        "to",
     ] {
         assert!(eval::arity(name).is_none(), "{name}");
         let source = format!("draw options() | {name}();");

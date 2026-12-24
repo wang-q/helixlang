@@ -77,7 +77,7 @@ fn source_map_tracks_default_playground_lines() {
         "84 as @r;\n",
         "42 as @deg;\n",
         "\n",
-        "draw wedge([0,0]) | inner(0) | outer(@r) | from(0) | to(@deg) | style(@slice);\n",
+        "draw wedge([0,0]) | r(@r) | angle([0,@deg]) | style(@slice);\n",
         "draw circle([0, 0],@r) | stroke('accent') | width(1.6);\n",
         "\n",
         "draw math([-64, 46],\"\\sin\\\\theta\") | size(16) | color('accent');",

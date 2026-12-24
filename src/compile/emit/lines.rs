@@ -250,7 +250,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`bend` with both ends at the same point requires `out` and `in` to be two different angles: one leaves, one returns"
+                msg: "`bend` with both ends at the same point requires two different directions in `angle`, one leaving and one returning"
                     .to_string(),
             });
             return;

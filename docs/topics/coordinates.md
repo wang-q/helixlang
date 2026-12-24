@@ -1092,8 +1092,8 @@ draw line([30, 30],[110, 110],
     polar(-45,60) | turn(),
     polar(-30,60) | turn())
     | stroke("accent") | width(1.6);
-draw arc([110, 110]) | r(34) | from(0) | to(45) | stroke("warm") | width(1);
-draw arc([170, 110]) | r(34) | from(-30) | to(0) | stroke("warm") | width(1);
+draw arc([110, 110]) | r(34) | angle([0,45]) | stroke("warm") | width(1);
+draw arc([170, 110]) | r(34) | angle([-30,0]) | stroke("warm") | width(1);
 draw circle([30, 30],4) | fill("text_dim");
 draw circle([110, 110],4) | fill("accent");
 draw circle([170, 110],4) | fill("accent");
@@ -1155,7 +1155,7 @@ draw text([36, 18],"起点") | size(10) | color("text_dim");
 draw rect([0, 0],[240, 180]) | fill("bg");
 draw grid([0, 0],[240, 180],20) | stroke("border");
 draw line([80, 60],[80, 120]) | stroke("warm") | width(1) | dash([3,3]);
-draw arc([80, 60]) | r(60) | from(0) | to(90) | stroke("accent") | width(1.6);
+draw arc([80, 60]) | r(60) | angle([0,90]) | stroke("accent") | width(1.6);
 draw line(turn([40,0]),[20, 120]) | stroke("accent") | width(1.6);
 draw circle([80, 120],4) | fill("text_dim");
 draw text([86, 96],"半径") | size(10) | color("warm");
@@ -1256,7 +1256,7 @@ draw text([128, 156],"终点") | size(10) | color("warm");
 
 ### 三瓣
 
-省略圆心的 `arc()` 从上一笔的末端起笔：`from` 那一角落在那个点上，圆心是起点沿这一角
+省略圆心的 `arc()` 从上一笔的末端起笔：起角落在那个点上，圆心是起点沿这一角
 退回一个半径。下图照手册第 147 页那一例画：三条 30° 的弧，每两条之间顺切向接一条 60 像素
 （手册的 1cm）的直线，三个圆心一个也没有写。暖色的小点与虚线是倒推出来的圆心，各连到它
 那条弧的起笔处。
@@ -1267,11 +1267,11 @@ draw group() | at([290, 70]) {
   draw line([-60, 0],[0, 0]) | stroke("warm") | width(1) | dash([3,3]);
   draw line([-90, 51.96],[-38.04, 81.96]) | stroke("warm") | width(1) | dash([3,3]);
   draw line([-141.96, 81.96],[-60, 103.92]) | stroke("warm") | width(1) | dash([3,3]);
-  draw arc([-60, 0]) | r(60) | from(0) | to(30) | stroke("accent") | width(1.6);
+  draw arc([-60, 0]) | r(60) | angle([0,30]) | stroke("accent") | width(1.6);
   draw line(turn([60,0])) | stroke("accent") | width(1.6);
-  draw arc() | r(60) | from(30) | to(60) | stroke("accent") | width(1.6);
+  draw arc() | r(60) | angle([30,60]) | stroke("accent") | width(1.6);
   draw line(turn([60,0])) | stroke("accent") | width(1.6);
-  draw arc() | r(60) | from(60) | to(90) | stroke("accent") | width(1.6);
+  draw arc() | r(60) | angle([60,90]) | stroke("accent") | width(1.6);
   draw line(polar(30,60) | turn()) | stroke("accent") | width(1.6);
   draw circle([-60, 0],3) | fill("warm");
   draw circle([-90, 51.96],3) | fill("warm");

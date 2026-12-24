@@ -100,7 +100,7 @@ fn a_turn_reads_the_heading_a_curve_arrives_with() {
 #[test]
 fn a_turn_reads_the_tangent_of_an_arc() {
     let fig = ok(
-        "draw arc([0, 0]) | r(50) | from(0) | to(90);\ndraw line(turn(polar(0,20)),[0, 0]);",
+        "draw arc([0, 0]) | r(50) | angle([0,90]);\ndraw line(turn(polar(0,20)),[0, 0]);",
     );
     near(last_line(&fig)[1], -20.0, 50.0);
 }
@@ -425,10 +425,10 @@ fn a_turn_refuses_a_negative_radius_like_any_polar() {
 fn implicit_arc_centers_match_explicit_centers_in_transformed_groups() {
     for scale in [2, -2] {
         let implicit = ok(&format!(
-            "draw group() | at([100,40]) | rotate(90) | scale({scale}) {{ draw line([0,0],[100,0]); draw arc() | r(20) | from(0) | to(90) | name('edge'); }}"
+            "draw group() | at([100,40]) | rotate(90) | scale({scale}) {{ draw line([0,0],[100,0]); draw arc() | r(20) | angle([0,90]) | name('edge'); }}"
         ));
         let explicit = ok(&format!(
-            "draw group() | at([100,40]) | rotate(90) | scale({scale}) {{ draw line([0,0],[100,0]); draw arc([80,0]) | r(20) | from(0) | to(90) | name('edge'); }}"
+            "draw group() | at([100,40]) | rotate(90) | scale({scale}) {{ draw line([0,0],[100,0]); draw arc([80,0]) | r(20) | angle([0,90]) | name('edge'); }}"
         ));
         assert_eq!(
             helixlang::svg::to_svg(&implicit),
@@ -436,8 +436,6 @@ fn implicit_arc_centers_match_explicit_centers_in_transformed_groups() {
         );
     }
     for previous in ["draw spline([0,0],[100,0]);", "draw brace([0,0],[100,0]);"] {
-        ok(&format!(
-            "{previous} draw arc() | r(20) | from(0) | to(90);"
-        ));
+        ok(&format!("{previous} draw arc() | r(20) | angle([0,90]);"));
     }
 }

@@ -1,4 +1,4 @@
-// 出处：docs/topics/paths.md:2108（图 isolated-curves）
+// 出处：docs/topics/paths.md:2103（图 isolated-curves）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw group() | opacity(0.5) {
   draw circle([50,50],32) | fill("accent") | stroke("none");

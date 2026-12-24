@@ -33,6 +33,13 @@ fn replacement(name: &str) -> Option<&'static str> {
             "Use `amplitude(height)` on a brace. A negative height flips the tip."
         }
         "hobby" => "Use `via('hobby')`.",
+        "from" | "to" => "Use `angle([start,end])` on an arc or wedge.",
+        "inner" | "outer" => "Use `r([inner,outer])`.",
+        "out" | "in" => "Use `angle([out,in])` or `angle(out)` on a bend.",
+        "inloose" | "outloose" => "Use `looseness([out,in])`.",
+        "minw" | "minh" => {
+            "Use `minimum([width,height])`. Set an unconstrained side to zero."
+        }
         "shadowscale" => "Use `shadow(scale)`.",
         _ => return None,
     })

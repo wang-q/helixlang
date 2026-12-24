@@ -82,10 +82,10 @@ draw line([408, 682],[408, 682]) | stroke("match") | width(1.4);
 // 4 曲线
 draw spline([278, 614],[296, 626],[314, 656],[328, 660]) | stroke("warm") | width(2);
 // 5 扇形
-draw wedge([255, 520]) | inner(15) | outer(26) | from(-60) | to(200) | fill(alpha("accent",0.55))
+draw wedge([255, 520]) | r([15,26]) | angle([-60,200]) | fill(alpha("accent",0.55))
     | stroke("accent") | width(1);
 // 6 弧
-draw arc([303, 403]) | r(24) | from(-70) | to(190) | stroke("base_u") | width(2) | arrow("end");
+draw arc([303, 403]) | r(24) | angle([-70,190]) | stroke("base_u") | width(2) | arrow("end");
 // 7 公式
 draw math([420, 342],"\int_0^1 x^2\,dx") | size(13) | color("text") | anchor("center");
 // 8 网格

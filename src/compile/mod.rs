@@ -339,7 +339,7 @@ fn shape_word(kind: ShapeKind) -> &'static str {
 /// the bottom, which hangs wider, has room to spare. PGF's
 /// `trapezium stretches` keys exist because a *minimum width* on that shape
 /// widens the top and the bottom together; here a floor is the author's
-/// business (`minw`), and the shape simply takes what is written.
+/// business (`minimum`), and the shape simply takes what is written.
 fn poly_grow(kind: ShapeKind, w: f32, h: f32) -> (f32, f32) {
     match kind {
         ShapeKind::Diamond => (w + h, w + h),

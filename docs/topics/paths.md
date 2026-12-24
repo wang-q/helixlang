@@ -360,8 +360,8 @@ draw ellipse([172, 45]) | size([104, 58]) | fill("track") | stroke("text_dim");
 
 ### 弧
 
-`arc([40,40]) | r(30) | from(0) | to(90)` 依次给出圆心、半径、起角和终角。
-`to` 比 `from` 大就走逆时针，小就走顺时针，差是多少就走多少，不往一圈上折。手册写作
+`arc([40,40]) | r(30) | angle([0,90])` 依次给出圆心、半径、起角和终角。
+终角比起角大就走逆时针，小就走顺时针，差是多少就走多少，不往一圈上折。手册写作
 `arc (0:90:2cm)` 或 `arc[start angle=0, end angle=90]`，方向由同一条规则定
 （`pgfcorepathconstruct.code.tex:276`）；手册的起点是当前点，圆心由起点与起角反推，这里把
 圆心直接写出来。省略圆心时写 `arc()`，从上一笔的末端起笔；前面没有上一笔就报错。手册 160
@@ -369,8 +369,8 @@ draw ellipse([172, 45]) | size([104, 58]) | fill("track") | stroke("text_dim");
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
-draw arc([72, 45]) | r(34) | from(0) | to(90) | width(5) | stroke("accent") | arrow("end");
-draw arc([176, 45]) | r(34) | from(0) | to(-90) | width(5) | stroke("hot") | arrow("end");
+draw arc([72, 45]) | r(34) | angle([0,90]) | width(5) | stroke("accent") | arrow("end");
+draw arc([176, 45]) | r(34) | angle([0,-90]) | width(5) | stroke("hot") | arrow("end");
 ```
 
 <!-- fig arc -->
@@ -474,20 +474,18 @@ draw grid([130, 15],[225, 75],[0, 30]) | phase("corner") | stroke("text_dim");
 
 ### 转弯
 
-`bend` 的两端各有自己的方向。`out` 说起点沿哪个角出去，`in` 说终点那个控制点落在哪一侧，
-两个角都从弦量，正数朝行进方向的左边；不写 `in` 时它取 `180 − out`，那就是 `angle` 的对称
-弓形。TikZ 把这两个角也叫 `out` 与 `in`，只是默认按绝对角量，加 `relative` 才从弦量
-（`tikzlibrarytopaths.code.tex:55`）；这里没有那个开关，一律从弦量。
+`angle([45,-135])` 的两个角分别指定起点和终点的控制点方向。两个角都从弦量，正数朝
+行进方向的左边。只写 `angle(45)` 时，第二个角取 180° 减去 45°，得到对称的弓形。
+TikZ 的 `out` 与 `in` 加上 `relative` 后也从弦量（`tikzlibrarytopaths.code.tex:55`）。
 
-`in` 换到另一侧，同一对端点就从弓形变成 S 形。`looseness` 只乘控制点离端点的距离：那个
-`0.3915` 的系数让 `out` 与 `in` 相差 90° 时正好是一段四分之一圆
-（`pgfmanual-en-library-edges.tex:186`）。
+`looseness` 调整控制点离端点的距离。取 1 且两端角度相差 90° 时，`0.3915` 的系数给出
+四分之一圆的控制点（`pgfmanual-en-library-edges.tex:186`）。
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
 draw line([20, 45],[220, 45]) | stroke("text_dim") | width(1) | dash([4,4]);
 draw bend([20, 45],[220, 45]) | angle(45) | stroke("text") | width(2);
-draw bend([20, 45],[220, 45]) | out(45) | in(-135) | stroke("accent") | width(2);
+draw bend([20, 45],[220, 45]) | angle([45,-135]) | stroke("accent") | width(2);
 ```
 
 <!-- fig bend -->
@@ -500,18 +498,15 @@ draw bend([20, 45],[220, 45]) | out(45) | in(-135) | stroke("accent") | width(2)
 <!-- /fig -->
 
 两条曲线共用一条 200 长的弦。上面那条 `angle(45)` 两端各偏 45°，是对称的弓形；下面那条只把
-`in` 换成 `−135`，控制点落到弦的下方，曲线先抬、再落、到最后又抬起来收在端点上。
+第二个角换成 `−135`，控制点落到弦的下方，曲线先抬、再落、到最后又抬起来收在端点上。
 
-两端的松紧还可以分开。`outloose` 只乘起点那一臂，`inloose` 只乘终点那一臂，`looseness`
-是两端共同的起点值（TikZ 的 `out looseness` / `in looseness`，`pgfmanual-en-library-edges.tex:190`
-与 `:194`）。`mindist` 是下限：乘完松紧之后若还不够远，就抬到这个数（TikZ 的 `min distance`，
-`:198`；乘法在前、下限在后，`tikzlibrarytopaths.code.tex:204-221`），所以松紧调得很小也仍有
-一段看得见的弯。
+`looseness([2.2,0.2])` 把起点的控制距离乘 2.2，终点的乘 0.2。只给一个数时两端用同一个倍数。
+`mindist` 指定距离下限，先乘倍数，再取下限（`tikzlibrarytopaths.code.tex:204-221`）。
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
 draw line([16, 32],[90, 32]) | stroke("text_dim") | dash([4,4]);
-draw bend([16, 32],[90, 32]) | angle(45) | outloose(2.2) | inloose(0.2) | stroke("accent") | width(2);
+draw bend([16, 32],[90, 32]) | angle(45) | looseness([2.2,0.2]) | stroke("accent") | width(2);
 draw line([130, 32],[224, 32]) | stroke("text_dim") | dash([4,4]);
 draw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | stroke("text_dim") | width(2);
 draw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | mindist(22) | stroke("warm") | width(2);
@@ -535,8 +530,8 @@ draw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | mindist(22) | str
 
 ### 绕回自己
 
-两端写同一个形状，`bend` 画的是一条从边界出去、再落回边界的路径。弦没有长度，`out` 与
-`in` 于是不从弦量，改从横轴量：两端各是形状边界上朝那个角的一点，两个控制点沿同样的
+两端写同一个形状，`bend` 画的是一条从边界出去、再落回边界的路径。弦长为零，
+`angle` 的两个角从横轴量。两端各是形状边界上朝那个角的一点，两个控制点沿同样的
 两个角伸出去。TikZ 的 `loop` 算的是同一件事，同一个节点写成 `(q.105)` 与 `(q.75)`
 （`tikzlibrarytopaths.code.tex:373`）；它的样式另写了松紧 8 与最短 5mm（`:364-370`），控制点
 到端点的距离因此是两点之间那条弦的 8 × 0.3915 倍。
@@ -544,8 +539,8 @@ draw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | mindist(22) | str
 ```hxs
 draw rect([0, 0],[240, 150]) | fill("bg");
 draw circle([120, 75],26) | width(1.6) | name("q");
-draw bend("q","q") | out(105) | in(75) | looseness(8) | arrow("end") | width(2);
-draw bend("q","q") | out(285) | in(255) | looseness(8) | arrow("end") | width(2);
+draw bend("q","q") | angle([105,75]) | looseness(8) | arrow("end") | width(2);
+draw bend("q","q") | angle([285,255]) | looseness(8) | arrow("end") | width(2);
 ```
 
 <!-- fig loop -->
@@ -1206,9 +1201,9 @@ distance`（`pgfmanual-en-tikz-actions.tex:552`），它数的也是第二遍的
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
-draw arc([46, 30]) | r(32) | from(180) | to(90) | width(4) | double("bg") | stroke("text");
-draw arc([120, 30]) | r(32) | from(180) | to(90) | width(4) | double("bg") | core(1) | stroke("text");
-draw arc([194, 30]) | r(32) | from(180) | to(90) | width(1) | double("bg") | core(12) | stroke("text");
+draw arc([46, 30]) | r(32) | angle([180,90]) | width(4) | double("bg") | stroke("text");
+draw arc([120, 30]) | r(32) | angle([180,90]) | width(4) | double("bg") | core(1) | stroke("text");
+draw arc([194, 30]) | r(32) | angle([180,90]) | width(1) | double("bg") | core(12) | stroke("text");
 ```
 
 <!-- fig core -->
@@ -1822,7 +1817,7 @@ draw bend([0, 40],[90, 40]) | angle(35) | stroke("text") | width(2)
 
 ```hxs
 draw rect([0,0],[360,130]) | fill("bg");
-draw arc([60,44]) | r(50) | from(0) | to(180) | name("a") | stroke("none");
+draw arc([60,44]) | r(50) | angle([0,180]) | name("a") | stroke("none");
 draw ellipse([180,65]) | size([110,58]) | rotate(30) | name("b") | stroke("none");
 draw paths() | name("c") | fillrule("evenodd") | stroke("none") {
     draw circle([300,65],48);
@@ -2130,7 +2125,7 @@ draw spline([10,15],[50,30],[90,5],[130,15]) | via("hobby") | stroke("warm");
 
 ```hxs
 draw paths() | sides(6) | r(12) | at([20,20]) | fill("accent") {}
-draw paths() | sides(5) | inner(6) | r(14) | angle(90) | at([120,70]) | fill("warm") {}
+draw paths() | sides(5) | r([6,14]) | angle(90) | at([120,70]) | fill("warm") {}
 draw group() | depth(-1) {
   draw paths() | viewport([0,0,1,1,20,20,120,70]) | stroke("text") | width(2) {
     draw line([0,0],[0.5,0.8],[1,1]);

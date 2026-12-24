@@ -176,7 +176,7 @@ fn a_box_grows_on_both_sides() {
 #[test]
 fn an_arc_keeps_its_angles() {
     let fig =
-        ok("draw arc([0, 0]) | r(40) | from(0) | to(90) | shadow() | stroke('text');");
+        ok("draw arc([0, 0]) | r(40) | angle([0,90]) | shadow() | stroke('text');");
     let Item::Arc {
         r,
         from,

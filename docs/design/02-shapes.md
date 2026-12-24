@@ -48,26 +48,21 @@ TikZ 的 `fit` 取 `east`/`west`/`north`/`south` 四个锚点（`pgfmanual-en-li
 `circle` / `rect` / `ellipse` 装 `text=` 或 `math=` 时，框按字撑，算法与 PGF 同源
 （`pgfmoduleshapes.code.tex:1187-1250`、`pgflibraryshapes.geometric.code.tex:12-75`）：
 
-- 矩形：`宽 = 字宽 + 2·inset`，`高 = ascent + descent + 2·inset`，宽与 `minw` 取
-  大、高与 `minh` 取大。
+- 矩形：`宽 = 字宽 + 2·inset`，`高 = ascent + descent + 2·inset`，宽与 宽度下限 取
+  大、高与 高度下限 取大。
 - 圆：`r = hypot(宽/2 + inset, 高/2 + inset)`，与最大的那份下限的一半取大。
   **半对角线**，不是半条边，宽字才不会被圆切掉角。`circle fit` 也是它。
-- 椭圆：两条半轴各取 `√2 ×(宽/2)`，分别与 `minw/2`、`minh/2` 取大。**两条半轴各乘
+- 椭圆：两条半轴各取 `√2 ×(宽/2)`，分别与 宽度与高度下限的一半 取大。**两条半轴各乘
   `√2`**，字框的四个角落在曲线上（见「椭圆」一节）。
 
 字画在框正中（`push_node` 一处算，`Item::Text` 与 `Item::Math` 各走一次）。
 
 ### 下限是两轴各一个数
 
-TikZ 有三把尺：`minimum size` 两轴同一个数，`minimum width` 与 `minimum height` 各给一边
-（`pgfmanual-en-tikz-shapes.tex:588-628`）。这里只有 `min=` 的时候，一个只要求高的框也会
-跟着变宽，`node[minimum height=1cm]` 那张图就画不出来。现在三个都收：`min=` 仍是两轴同
-一个数，`minw=` / `minh=` 各托一边，一起写时取大的。手册那张图里，左边那个框的高度是写下
-的 1cm，宽仍是字撑出来的那一列。
-
-一个圆的半径只有一条，PGF 拿 `minimum width` 与 `minimum height` 的一半各夹一次
-（`pgfmoduleshapes.code.tex:1243-1252`）：两条里大的那个算数，所以 `min=` / `minw=` /
-`minh=` 在圆上落到同一个半径。
+TikZ 的 `minimum size` 同时限定宽高，`minimum width` 与 `minimum height` 分别限定一边
+（`pgfmanual-en-tikz-shapes.tex:588-628`）。HelixLang 的 `minimum` 接收一个数或一对数。
+例如 `minimum([0,44])` 只限制高度。圆的直径取两个下限中的较大值
+（`pgfmoduleshapes.code.tex:1243-1252`）。
 
 ### 多行的框：与一条 `text` 同一块
 
@@ -148,8 +143,8 @@ TikZ 的 `justify` 有两条路，写在手册的同一个条目里（`pgfmanual
 的 `inset`。`Node` 的 `up` / `down` 本来就是"形状要装的那个盒子"，写下的数落进这两个字段，
 `node_box`、`base` 锚点、收集那一遍因此一起改，没有第二处要跟着动。
 
-**它和 `minh=` 不是一件事，差别在字坐在哪。** `minh=` 托的是**框**：框长到那个高度，字仍在
-框里居中。`textheight=` 换的是**字盒**：字坐在盒子的下沿，框按字盒加 `inset` 长。手册那张图
+`minimum([0,44])` 给框高设下限，字仍在框里居中。
+`textheight` 指定字盒高度，字坐在盒子的下沿，框按字盒加 `inset` 长。手册那张图
 （一个 `y` 的框，第二个多写 `text height=10pt`）要的正是后者——框高了一截，字相对往下走。
 手册自己说"除特殊情况外推荐 `minimum size`"，这里两个都留着，因为它们画出来的不是同一张图。
 

@@ -61,7 +61,7 @@ pub(super) fn narrow(n: f64) -> Result<f32, String> {
     Ok(component)
 }
 
-fn pair(value: &Value) -> Result<(f32, f32), String> {
+pub(super) fn pair(value: &Value) -> Result<(f32, f32), String> {
     if let Some((name, _)) = descriptor(value) {
         return Err(format!(
             "Expected a numeric pair [x,y]. The `{name}` record stores an operation and its arguments."

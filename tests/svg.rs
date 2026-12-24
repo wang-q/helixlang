@@ -345,13 +345,13 @@ fn the_fill_rule_is_only_written_where_there_is_a_fill() {
 /// 折成正角、flag 一律写 0"，`0 → −90` 因此画成错方向的四分之一。
 #[test]
 fn an_arc_writes_its_direction_in_the_sweep_flag() {
-    let out = drawn("draw arc([0, 0]) | r(10) | from(0) | to(90);");
+    let out = drawn("draw arc([0, 0]) | r(10) | angle([0,90]);");
     assert!(out.contains("A 10 10 0 0 0"), "逆时针是 0：\n{out}");
-    let out = drawn("draw arc([0, 0]) | r(10) | from(0) | to(-90);");
+    let out = drawn("draw arc([0, 0]) | r(10) | angle([0,-90]);");
     assert!(out.contains("A 10 10 0 0 1"), "顺时针是 1：\n{out}");
-    let out = drawn("draw arc([0, 0]) | r(10) | from(0) | to(-270);");
+    let out = drawn("draw arc([0, 0]) | r(10) | angle([0,-270]);");
     assert!(out.contains("A 10 10 0 1 1"), "过半圈、顺时针：\n{out}");
-    let out = drawn("draw arc([0, 0]) | r(10) | from(0) | to(270);");
+    let out = drawn("draw arc([0, 0]) | r(10) | angle([0,270]);");
     assert!(out.contains("A 10 10 0 1 0"), "过半圈、逆时针：\n{out}");
 }
 

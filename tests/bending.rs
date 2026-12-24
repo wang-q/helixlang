@@ -72,7 +72,7 @@ fn last_points(svg: &str) -> Vec<(f32, f32)> {
 fn quarter(r: f32, tip: &str) -> String {
     let head = format!("-{{Stealth[scale=3{tip}]}}");
     format!(
-        "draw arc([0, 0]) | r({r}) | from(-90) | to(0) | stroke('text') | width(2) | arrow(\"{head}\");"
+        "draw arc([0, 0]) | r({r}) | angle([-90,0]) | stroke('text') | width(2) | arrow(\"{head}\");"
     )
 }
 
@@ -244,7 +244,7 @@ fn a_factor_that_is_not_a_number_says_so() {
     for src in ["flex=x", "flex'=x"] {
         let head = format!("-{{Stealth[{src}]}}");
         let doc = format!(
-            "draw arc([0, 0]) | r(80) | from(-90) | to(0) | stroke('text') | arrow(\"{head}\");"
+            "draw arc([0, 0]) | r(80) | angle([-90,0]) | stroke('text') | arrow(\"{head}\");"
         );
         let d = diags(&doc);
         assert_eq!(d.len(), 1, "{src} → {d:?}");

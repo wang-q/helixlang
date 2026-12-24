@@ -1,6 +1,6 @@
 //! Intersections, compound paths and Boolean regions.
 
-use crate::ast::{Diag, Stmt, Value};
+use crate::ast::{Coord, Diag, Stmt, Value};
 use crate::compile::Compiler;
 use crate::compile::layout::bounds::{draws_one_path, subpaths_of};
 use crate::compile::resolve::coords::{At, Xf};
@@ -92,7 +92,6 @@ impl<'a> Compiler<'a> {
                 let center = keys
                     .coord("at", &mut self.diags)
                     .map_or(P::new(0., 0.), |p| self.local_point(&p, xf, line));
-                let r = keys.num("r", &mut self.diags).unwrap_or(0.);
                 let angle = keys.num("angle", &mut self.diags).unwrap_or(0.);
                 if !body.is_empty() || n.fract() != 0. || merge {
                     self.diags.push(fail(
@@ -100,11 +99,17 @@ impl<'a> Compiler<'a> {
                     ));
                     return;
                 }
-                let shape = match keys.num("inner", &mut self.diags) {
-                    Some(inner) => {
-                        crate::geom::star(center, n as usize, r, inner, angle)
+                let shape = match keys.take("r").and_then(|k| k.value) {
+                    Some(Value::Coord(Coord::Abs(inner, outer))) => {
+                        crate::geom::star(center, n as usize, outer, inner, angle)
                     }
-                    None => crate::geom::polygon(center, n as usize, r, angle),
+                    Some(Value::Num(r)) => {
+                        crate::geom::polygon(center, n as usize, r as f32, angle)
+                    }
+                    _ => {
+                        Err("A polygon requires `r(radius)` or `r([inner,outer])`."
+                            .into())
+                    }
                 };
                 match shape {
                     Ok(shape) => subpaths.push(shape),

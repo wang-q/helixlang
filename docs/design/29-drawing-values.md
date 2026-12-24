@@ -79,8 +79,8 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 | `bend "a" "b" angle=30;` | `draw bend("a","b") \| angle(30);` |
 | `parabola "a" "b" height=12;` | `draw parabola("a","b") \| height(12);` |
 | `brace "a" "b" amp=8 mirror;` | `draw brace("a","b") \| amplitude(-8);` |
-| `arc center=[0,0] r=20 from=0 to=90;` | `draw arc([0,0]) \| r(20) \| from(0) \| to(90);` |
-| `wedge center=[0,0] inner=4 outer=8 from=0 to=90;` | `draw wedge([0,0]) \| inner(4) \| outer(8) \| from(0) \| to(90);` |
+| `arc center=[0,0] r=20 from=0 to=90;` | `draw arc([0,0]) \| r(20) \| angle([0,90]);` |
+| `wedge center=[0,0] inner=4 outer=8 from=0 to=90;` | `draw wedge([0,0]) \| r([4,8]) \| angle([0,90]);` |
 | `grid [0,0] [60,40] step=20;` | `draw grid([0,0],[60,40],20);` |
 | `svg "M0 0 H40 V20 Z" fill=accent;` | `draw svg("M0 0 H40 V20 Z") \| fill("accent");` |
 | `meet "u" "v" take=above name=k;` | `draw meet("u","v") \| take_side("above") \| name("k");` |

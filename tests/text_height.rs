@@ -2,9 +2,9 @@
 //!
 //! In TikZ the height and depth replace the metrics of the text box before adding
 //! the inner separation (`pgfmanual-en-tikz-shapes.tex:1143-1165`). The text sits
-//! on the lower edge of that box, while `minh` keeps it centered inside a taller frame.
+//! on the lower edge of that box, while `minimum([0,h])` keeps it centered inside a taller frame.
 //!
-//! Check independent dimensions, baseline placement, `minh` and missing text.
+//! Check independent dimensions, baseline placement, `minimum([0,h])` and missing text.
 
 use helixlang::{Anchor, Item, P, Place, compile};
 
@@ -149,9 +149,10 @@ fn a_shape_with_no_words_has_no_text_box() {
 
 #[test]
 fn a_floor_still_wins_when_it_is_taller() {
-    // `minh` sets a lower bound on the frame. Take the greater of the two heights.
-    let fig =
-        ok("draw rect([0,0]) | text(\"y\") | textheight(21) | textdepth(0) | minh(40);");
+    // `minimum([0,h])` sets a lower bound on the frame. Take the greater of the two heights.
+    let fig = ok(
+        "draw rect([0,0]) | text(\"y\") | textheight(21) | textdepth(0) | minimum([0,40]);",
+    );
     let (min, max) = rect(&fig);
     assert!(close(max.y - min.y, 40.0), "框是 40");
     assert!(close(baseline(&fig).y, -10.5), "字盒仍是 21 深 0");

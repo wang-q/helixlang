@@ -182,10 +182,10 @@ fn an_arc_is_the_same_picture_too() {
     // An arc's end can only move along the circle it is on, so there is no
     // second way: a `quick` on it changes nothing, down to the bytes.
     let plain = svg_of(
-        "draw arc([0, 0]) | r(80) | from(0) | to(90) | stroke('gap') | width(3) | arrow(\"-{Stealth[open]}\");",
+        "draw arc([0, 0]) | r(80) | angle([0,90]) | stroke('gap') | width(3) | arrow(\"-{Stealth[open]}\");",
     );
     let quick = svg_of(
-        "draw arc([0, 0]) | r(80) | from(0) | to(90) | stroke('gap') | width(3) | arrow(\"-{Stealth[open,quick]}\");",
+        "draw arc([0, 0]) | r(80) | angle([0,90]) | stroke('gap') | width(3) | arrow(\"-{Stealth[open,quick]}\");",
     );
     assert_eq!(plain, quick);
 }

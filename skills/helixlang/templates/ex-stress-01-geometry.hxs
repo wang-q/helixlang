@@ -22,7 +22,7 @@ each [[0, 60], [60, 120], [120, 180], [180, 240], [240, 300], [300, 360]] as [@a
 @cy + @r * sin_deg(60) as @py;
 draw line([@cx, @cy],[@px, @py]) | stroke("warm") | width(2);
 draw line([@cx, @cy],[@cx + 62, @cy]) | stroke("text_dim") | width(1) | dash("densely-dashed");
-draw arc([@cx, @cy]) | r(38) | from(0) | to(60) | stroke("warm") | width(1.6);
+draw arc([@cx, @cy]) | r(38) | angle([0,60]) | stroke("warm") | width(1.6);
 draw line([@px, @py],[@px - 40 * sin_deg(60), @py + 40 * cos_deg(60)]) | stroke("miss") | width(2);
 draw line([@px, @py],[@px + 40 * sin_deg(60), @py - 40 * cos_deg(60)]) | stroke("miss") | width(2);
 

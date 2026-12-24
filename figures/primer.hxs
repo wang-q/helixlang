@@ -21,12 +21,12 @@ draw line([230, 70],[330, 70],[280, 160]) | close() | fill("paper") | opacity(0.
 draw curve([230, 170],[255, 215],[300, 140],[335, 185]) | stroke("text_secondary") | width(1.2);
 
 // 圆弧：四分之一圈，逆时针从 0° 到 90°
-draw arc([40, 30]) | r(28) | from(0) | to(90) | stroke("match") | width(1.4);
+draw arc([40, 30]) | r(28) | angle([0,90]) | stroke("match") | width(1.4);
 
 // 环形扇区：两条弧夹一圈带子（轮盘、进度环都是这个东西）。
 // 非凸，所以它有自己的一条：填充按带子三角化，不能从端点扇开
-draw wedge([120, 60]) | inner(18) | outer(30) | from(200) | to(290) | fill("hot") | opacity(0.85);
-draw wedge([120, 60]) | inner(34) | outer(38) | from(0) | to(270) | stroke("text_dim") | width(1);
+draw wedge([120, 60]) | r([18,30]) | angle([200,290]) | fill("hot") | opacity(0.85);
+draw wedge([120, 60]) | r([34,38]) | angle([0,270]) | stroke("text_dim") | width(1);
 
 // Name the bend so `on_path("hb",0.75)` can take a point by arc length.
 // Rotate with the tangent and shift the label along the normal.

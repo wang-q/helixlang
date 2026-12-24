@@ -467,10 +467,10 @@ fn bend_arcs_off_the_chord() {
 
 #[test]
 fn a_bend_can_take_its_two_ends_one_at_a_time() {
-    // `angle(45)` expands to `out(45) | in(135)`. TikZ's `bend left` sets the far
+    // `angle(45)` expands to `angle([45,135])`. TikZ's `bend left` sets the far
     // angle to 180° minus the first angle (`tikzlibrarytopaths.code.tex:36-39`).
     let same = ok("draw bend([0,0],[100,0]) | angle(45) | stroke('text');");
-    let split = ok("draw bend([0,0],[100,0]) | out(45) | in(135) | stroke('text');");
+    let split = ok("draw bend([0,0],[100,0]) | angle([45,135]) | stroke('text');");
     let (Item::Curve { c1: a1, c2: a2, .. }, Item::Curve { c1: b1, c2: b2, .. }) =
         (&same.items[0], &split.items[0])
     else {
@@ -479,16 +479,15 @@ fn a_bend_can_take_its_two_ends_one_at_a_time() {
     assert_eq!(
         (a1, a2),
         (b1, b2),
-        "`angle(45)` and `out(45) | in(135)` should draw the same curve"
+        "`angle(45)` and `angle([45,135])` should draw the same curve"
     );
 }
 
 #[test]
 fn an_in_angle_on_the_far_side_makes_an_s() {
-    // `in` 是终点控制点所在的那一侧；取 −135° 就不再是对称的弓形，控制点落到弦
-    // 的下方，曲线先上、后下、再上来。
-    let arch = ok("draw bend([0,0],[100,0]) | out(45) | in(135) | stroke('text');");
-    let s = ok("draw bend([0,0],[100,0]) | out(45) | in(-135) | stroke('text');");
+    // Moving the second control point below the chord produces an S curve.
+    let arch = ok("draw bend([0,0],[100,0]) | angle([45,135]) | stroke('text');");
+    let s = ok("draw bend([0,0],[100,0]) | angle([45,-135]) | stroke('text');");
     let (Item::Curve { c2: top, .. }, Item::Curve { c2: below, .. }) =
         (&arch.items[0], &s.items[0])
     else {
@@ -503,7 +502,7 @@ fn looseness_scales_the_control_reach() {
     // PGF 的 `looseness` 只乘控制点离端点的距离（`pgfmanual-en-library-edges.tex:170`），
     // 不换方向：0.3915 × 100 × 2 = 78.3，抬起来是 78.3 × sin 45°。
     let fig = ok(
-        "draw bend([0,0],[100,0]) | out(45) | in(135) | looseness(2) | stroke('text');",
+        "draw bend([0,0],[100,0]) | angle([45,135]) | looseness(2) | stroke('text');",
     );
     let Item::Curve { c1, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
@@ -512,13 +511,12 @@ fn looseness_scales_the_control_reach() {
     assert!((c1.y - 55.37).abs() < 0.05, "控制点在 45° 上：{c1:?}");
 }
 
-/// `outloose` and `inloose` adjust the two arms independently, overriding the
-/// common `looseness` (`tikzlibrarytopaths.code.tex:62-64`).
+/// The two factors adjust the arms independently (tikzlibrarytopaths.code.tex:62-64).
 #[test]
 fn each_end_can_be_loosened_on_its_own() {
     // base = 0.3915 × 100 = 39.15；out 乘 2 得 78.3，沿 45° 走。
     let fig = ok(
-        "draw bend([0,0],[100,0]) | out(45) | in(135) | outloose(2) | stroke('text');",
+        "draw bend([0,0],[100,0]) | angle([45,135]) | looseness([2,1]) | stroke('text');",
     );
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
@@ -528,7 +526,7 @@ fn each_end_can_be_loosened_on_its_own() {
     assert!((c2.y - 27.68).abs() < 0.05, "终点那臂没动：{c2:?}");
 
     let fig = ok(
-        "draw bend([0,0],[100,0]) | out(45) | in(135) | inloose(0.5) | stroke('text');",
+        "draw bend([0,0],[100,0]) | angle([45,135]) | looseness([1,0.5]) | stroke('text');",
     );
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
@@ -537,11 +535,11 @@ fn each_end_can_be_loosened_on_its_own() {
     assert!((c2.x - 86.16).abs() < 0.05, "终点那臂短了一半：{c2:?}");
 }
 
-/// An explicit per-arm setting overrides `looseness`.
+/// A pair replaces both sides of a previous scalar.
 #[test]
-fn a_shared_looseness_is_the_floor_the_two_ends_start_from() {
+fn a_pair_replaces_shared_looseness() {
     let fig = ok(
-        "draw bend([0,0],[100,0]) | out(45) | in(135) | looseness(2) | inloose(1) | stroke('text');",
+        "draw bend([0,0],[100,0]) | angle([45,135]) | looseness(2) | looseness([2,1]) | stroke('text');",
     );
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
@@ -555,7 +553,7 @@ fn a_shared_looseness_is_the_floor_the_two_ends_start_from() {
 fn a_minimum_distance_lifts_both_reaches() {
     // base = 0.3915 × 10 = 3.915，乘 0.1 只有 0.39；下限 8 抬到 8。
     let fig = ok(
-        "draw bend([0,0],[10,0]) | out(45) | in(135) | looseness(0.1) | mindist(8) | stroke('text');",
+        "draw bend([0,0],[10,0]) | angle([45,135]) | looseness(0.1) | mindist(8) | stroke('text');",
     );
     let Item::Curve { c1, c2, .. } = &fig.items[0] else {
         panic!("bend 应该变成一条三次曲线");
@@ -565,18 +563,21 @@ fn a_minimum_distance_lifts_both_reaches() {
 }
 
 #[test]
-fn a_bend_takes_angle_or_out_and_in_but_not_both() {
-    let message =
-        err("draw bend([0,0],[100,0]) | angle(45) | out(45) | stroke('text');");
-    assert!(
-        message.contains("accepts either `angle` or `out` / `in`"),
-        "{message}"
-    );
-    let message = err("draw bend([0,0],[100,0]) | out('a') | stroke('text');");
-    assert!(message.contains("`out` requires a number"), "{message}");
+fn a_bend_requires_numeric_angles_and_nonnegative_reach() {
+    for bad in ["'a'", "[45]", "[45,60,90]", "[45,'bad']"] {
+        let message = err(&format!("draw bend([0,0],[100,0]) | angle({bad});"));
+        assert!(
+            message.contains("`angle`") && message.contains("pair"),
+            "{message}"
+        );
+    }
     let message = err("draw bend([0,0],[100,0]) | looseness(-1) | stroke('text');");
     assert!(message.contains("cannot be negative"), "{message}");
-    for bad in ["| outloose(-1)", "| inloose(-1)", "| mindist(-1)"] {
+    for bad in [
+        "| looseness([-1,1])",
+        "| looseness([1,-1])",
+        "| mindist(-1)",
+    ] {
         let message = err(&format!("draw bend([0,0],[100,0]) {bad} | stroke('text');"));
         assert!(message.contains("cannot be negative"), "{bad}：{message}");
     }
@@ -714,7 +715,7 @@ draw point([40,20],'b');",
 /// border makes the box half a line width wider on every side.
 #[test]
 fn a_wedges_box_holds_the_ring_and_not_the_hole() {
-    let fig = ok("draw wedge([0, 0]) | inner(20) | outer(40) | from(0) | to(90);");
+    let fig = ok("draw wedge([0, 0]) | r([20,40]) | angle([0,90]);");
     let b = fig.bounds;
     let pad = 0.5;
     assert!(
@@ -728,10 +729,10 @@ fn a_wedges_box_holds_the_ring_and_not_the_hole() {
 
 #[test]
 fn a_wedge_needs_both_radii_in_order() {
-    let msg = err("draw wedge([0, 0]) | inner(40) | outer(20) | from(0) | to(90);");
-    assert!(msg.contains("`inner`"), "{msg}");
-    let msg = err("draw wedge([0, 0]) | inner(0) | outer(20) | from(0);");
-    assert!(msg.contains("requires numeric `to`"), "{msg}");
+    let msg = err("draw wedge([0, 0]) | r([40,20]) | angle([0,90]);");
+    assert!(msg.contains("inner radius"), "{msg}");
+    let msg = err("draw wedge([0, 0]) | r(20);");
+    assert!(msg.contains("requires `angle([start,end])`"), "{msg}");
 }
 
 #[test]
@@ -739,7 +740,7 @@ fn wedge_limits_apply_to_both_directions_of_a_computed_span() {
     for sign in [1.0, -1.0] {
         let source = |span: f64| {
             format!(
-                "{} as @s; draw wedge([0,0]) | inner(5) | outer(10) | from(30) | to(30+@s);",
+                "{} as @s; draw wedge([0,0]) | r([5,10]) | angle([30,30+@s]);",
                 sign * span
             )
         };
@@ -761,9 +762,9 @@ fn wedge_limits_apply_to_both_directions_of_a_computed_span() {
 /// the browser — so a full turn is refused at compile time instead.
 #[test]
 fn a_wedge_that_closes_on_itself_is_refused() {
-    let msg = err("draw wedge([0, 0]) | inner(20) | outer(40) | from(0) | to(360);");
+    let msg = err("draw wedge([0, 0]) | r([20,40]) | angle([0,360]);");
     assert!(msg.contains("Combine two pieces for a full turn"), "{msg}");
-    let msg = err("draw wedge([0, 0]) | inner(20) | outer(40) | from(90) | to(90);");
+    let msg = err("draw wedge([0, 0]) | r([20,40]) | angle([90,90]);");
     assert!(msg.contains("Combine two pieces for a full turn"), "{msg}");
 }
 
@@ -773,24 +774,18 @@ fn a_wedge_that_closes_on_itself_is_refused() {
 #[test]
 fn an_arc_may_not_turn_a_full_circle_or_more() {
     for (src, want) in [
+        ("draw arc([0, 0]) | r(10) | angle([0,360]);", "a full turn"),
+        ("draw arc([0, 0]) | r(10) | angle([0,-360]);", "a full turn"),
         (
-            "draw arc([0, 0]) | r(10) | from(0) | to(360);",
-            "a full turn",
-        ),
-        (
-            "draw arc([0, 0]) | r(10) | from(0) | to(-360);",
-            "a full turn",
-        ),
-        (
-            "draw arc([0, 0]) | r(10) | from(0) | to(450);",
+            "draw arc([0, 0]) | r(10) | angle([0,450]);",
             "less than a full turn",
         ),
         (
-            "draw arc([0, 0]) | r(10) | from(0) | to(-450);",
+            "draw arc([0, 0]) | r(10) | angle([0,-450]);",
             "less than a full turn",
         ),
         (
-            "draw wedge([0, 0]) | inner(20) | outer(40) | from(0) | to(450);",
+            "draw wedge([0, 0]) | r([20,40]) | angle([0,450]);",
             "less than a full turn",
         ),
     ] {
@@ -798,8 +793,8 @@ fn an_arc_may_not_turn_a_full_circle_or_more() {
         assert!(message.contains(want), "{src} → {message}");
     }
     // Within one turn either sign is fine, and they are different arcs.
-    ok("draw arc([0, 0]) | r(10) | from(0) | to(-90);");
-    ok("draw arc([0, 0]) | r(10) | from(350) | to(10);");
+    ok("draw arc([0, 0]) | r(10) | angle([0,-90]);");
+    ok("draw arc([0, 0]) | r(10) | angle([350,10]);");
 }
 
 /// `to − from` keeps its sign, and the sign is the direction: `0 → −90` is a
@@ -807,19 +802,19 @@ fn an_arc_may_not_turn_a_full_circle_or_more() {
 /// and `350 → 10` is 340° the long way round, not 20° across zero.
 #[test]
 fn an_arc_keeps_the_sign_of_its_turn() {
-    let fig = ok("draw arc([0, 0]) | r(10) | from(350) | to(10);");
+    let fig = ok("draw arc([0, 0]) | r(10) | angle([350,10]);");
     let Item::Arc { from, to, .. } = fig.items[0] else {
         panic!("一个弧");
     };
     assert_eq!((from, to), (350.0, 10.0));
 
-    let fig = ok("draw arc([0, 0]) | r(10) | from(0) | to(-90);");
+    let fig = ok("draw arc([0, 0]) | r(10) | angle([0,-90]);");
     let Item::Arc { from, to, .. } = fig.items[0] else {
         panic!("一个弧");
     };
     assert_eq!((from, to), (0.0, -90.0));
 
-    let fig = ok("draw wedge([0, 0]) | inner(20) | outer(40) | from(90) | to(0);");
+    let fig = ok("draw wedge([0, 0]) | r([20,40]) | angle([90,0]);");
     let Item::Wedge { from, to, .. } = fig.items[0] else {
         panic!("一块扇形");
     };
@@ -2149,15 +2144,7 @@ fn source_names_accept_unicode_and_hyphenated_segments() {
 // Drawing modifiers replace singleton fields without modifying the receiver.
 #[test]
 fn repeated_bend_modifiers_keep_the_last_value() {
-    for key in [
-        "angle",
-        "out",
-        "in",
-        "looseness",
-        "outloose",
-        "inloose",
-        "mindist",
-    ] {
+    for key in ["angle", "looseness", "mindist"] {
         let once = ok(&format!("draw bend([0,0],[100,0]) | {key}(9);"));
         let repeated = ok(&format!(
             "bend([0,0],[100,0]) | {key}(1) as @base; draw @base | {key}(9);"
@@ -2180,9 +2167,9 @@ fn a_modifier_can_override_a_positional_argument() {
             "grid([0,0],[100,100],40)",
         ),
         (
-            "arc([0,0]) | r(30) | from(0) | to(90)",
+            "arc([0,0]) | r(30) | angle([0,90])",
             "at([10,10])",
-            "arc([10,10]) | r(30) | from(0) | to(90)",
+            "arc([10,10]) | r(30) | angle([0,90])",
         ),
         ("circle([0,0],20)", "r(30)", "circle([0,0],30)"),
         (
@@ -2233,8 +2220,8 @@ fn unused_strings_coordinates_and_circle_radii_are_errors() {
         "draw circle([[0,0],\"ignored\"],20);",
         "draw rect([[0,0],[20,20],\"ignored\"]);",
         "draw point([0,0],\"ignored\",\"a\");",
-        "draw arc([100,100],[0,0]) | r(20) | from(0) | to(90);",
-        "draw wedge([100,100],[0,0]) | inner(0) | outer(20) | from(0) | to(90);",
+        "draw arc([100,100],[0,0]) | r(20) | angle([0,90]);",
+        "draw wedge([100,100],[0,0]) | r(20) | angle([0,90]);",
         "draw circle([0,0],'bad') | text(\"x\");",
         "draw circle([0,0]) | r() | text(\"x\");",
     ] {

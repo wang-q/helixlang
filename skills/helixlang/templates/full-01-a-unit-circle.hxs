@@ -83,7 +83,7 @@ layer 1;
 // 扇形从圆心起，半径 r/2.6；`inner(0)` 就是实心的那块，不是环。
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
-draw wedge("o") | inner(0) | outer(@r / 2.6) | from(0) | to(@deg) | fill(alpha("match",0.16))
+draw wedge("o") | r(@r / 2.6) | angle([0,@deg]) | fill(alpha("match",0.16))
     | stroke("match") | width(1);
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。

@@ -121,11 +121,11 @@ fn a_shadow_is_one_copy_of_the_whole_path() {
 fn an_arc_comes_out_as_the_quarters_pgf_would_send() {
     // 90° 一段，180° 两段：PGF 按不超过 90° 切（`pgfcorepathconstruct.code.tex:302-330`）。
     let fig = ok(
-        "draw paths() | stroke('#ff0000') { draw arc([0, 0]) | r(40) | from(0) | to(90); };",
+        "draw paths() | stroke('#ff0000') { draw arc([0, 0]) | r(40) | angle([0,90]); };",
     );
     assert_eq!(subpaths(&fig)[0].segs.len(), 1);
     let fig = ok(
-        "draw paths() | stroke('#ff0000') { draw arc([0, 0]) | r(40) | from(0) | to(180); };",
+        "draw paths() | stroke('#ff0000') { draw arc([0, 0]) | r(40) | angle([0,180]); };",
     );
     assert_eq!(subpaths(&fig)[0].segs.len(), 2);
     // 圆是一整圈：四段。

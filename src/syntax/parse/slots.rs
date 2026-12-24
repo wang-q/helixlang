@@ -72,20 +72,12 @@ fn annotation(key: &str) -> bool {
 fn numeric_key(key: &str) -> bool {
     matches!(
         key,
-        "r" | "inner"
-            | "outer"
-            | "from"
-            | "to"
-            | "rotate"
+        "r" | "rotate"
             | "opacity"
             | "scale"
             | "font"
             | "angle"
-            | "out"
-            | "in"
             | "looseness"
-            | "inloose"
-            | "outloose"
             | "mindist"
             | "bendpos"
             | "height"

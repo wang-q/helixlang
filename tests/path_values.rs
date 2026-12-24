@@ -69,8 +69,8 @@ fn pairs_arcs_and_sectors() {
             "draw bend([0,0],[90,8]) | angle(30) | looseness(1.3) | arrow('end');",
         ),
         (
-            "[0,0] | bend([90,8]) | out(70) | in(140) | inloose(1.2) | outloose(1.5) | mindist(10)",
-            "draw bend([0,0],[90,8]) | out(70) | in(140) | inloose(1.2) | outloose(1.5) | mindist(10);",
+            "[0,0] | bend([90,8]) | angle([70,140]) | looseness([1.5,1.2]) | mindist(10)",
+            "draw bend([0,0],[90,8]) | angle([70,140]) | looseness([1.5,1.2]) | mindist(10);",
         ),
         (
             "[0,0] | parabola([90,0]) | height(30) | bendpos(0.4)",
@@ -85,12 +85,12 @@ fn pairs_arcs_and_sectors() {
             "draw brace([0,0],[90,8]) | amplitude(-8) | aspect(0.66);",
         ),
         (
-            "[20,10] | arc() | r(30) | from(45) | to(170)",
-            "draw arc([20,10]) | r(30) | from(45) | to(170);",
+            "[20,10] | arc() | r(30) | angle([45,170])",
+            "draw arc([20,10]) | r(30) | angle([45,170]);",
         ),
         (
-            "wedge() | at([10,8]) | inner(10) | outer(30) | from(0) | to(270) | fill('accent')",
-            "draw wedge([10,8]) | inner(10) | outer(30) | from(0) | to(270) | fill('accent');",
+            "wedge() | at([10,8]) | r([10,30]) | angle([0,270]) | fill('accent')",
+            "draw wedge([10,8]) | r([10,30]) | angle([0,270]) | fill('accent');",
         ),
         (
             "[0,0] | grid([80,60],[20,10]) | stroke('track')",
@@ -129,16 +129,13 @@ fn a_malformed_path_reports_its_own_constraint() {
         ("line([0,0],vh(hv([8,9])))", "hv"),
         ("curve([0,0],[1,1],[2,3])", "four"),
         ("spline([0,0],[1,1]) | wave(4)", "chord"),
-        ("bend([0,0],[1,1]) | angle(30) | out(10)", "both"),
+        ("bend([0,0],[1,1]) | angle([30])", "pair"),
         ("bend([0,0],[1,1]) | mindist(-1)", "negative"),
         ("brace([0,0],[1,1]) | amplitude(0)", "zero"),
         ("parabola([0,0],[1,1]) | apex([1,2]) | height(1)", "apex"),
-        ("arc() | r(20)", "from"),
-        ("arc() | r(0) | from(0) | to(20)", "positive"),
-        (
-            "wedge([0,0]) | inner(5) | outer(4) | from(0) | to(45)",
-            "smaller",
-        ),
+        ("arc() | r(20)", "angle"),
+        ("arc() | r(0) | angle([0,20])", "positive"),
+        ("wedge([0,0]) | r([5,4]) | angle([0,45])", "smaller"),
         ("grid([0,0],[1,1])", "step"),
         ("svg('M 1')", "SVG path"),
         ("meet('','b') | name('p')", "nonempty"),
@@ -161,5 +158,40 @@ fn reused_arrays_are_counted_before_collecting_path_points() {
         );
         let error = &execute(&src).unwrap_err()[0];
         assert!(error.msg.contains("point limit"), "{error}");
+    }
+}
+
+#[test]
+fn geometric_pairs_preserve_order_and_scalar_defaults() {
+    for (a, b) in [
+        (
+            "draw wedge([0,0]) | angle([-30,80]) | r(20);",
+            "draw wedge([0,0]) | angle([-30,80]) | r([0,20]);",
+        ),
+        (
+            "draw bend([0,0],[90,0]) | angle(45) | looseness(1.5);",
+            "draw bend([0,0],[90,0]) | angle([45,135]) | looseness([1.5,1.5]);",
+        ),
+        (
+            "draw edges([0,0],[arm([90,0]) | angle([45,-135])]);",
+            "draw bend([0,0],[90,0]) | angle([45,-135]);",
+        ),
+        (
+            "draw rect([0,0]) | text('x') | minimum(34);",
+            "draw rect([0,0]) | text('x') | minimum([34,34]);",
+        ),
+    ] {
+        assert_eq!(svg(a), svg(b), "{a}");
+    }
+    for invalid in [
+        "circle([0,0]) | r([1,2])",
+        "arc([0,0]) | r([1,2]) | angle([0,90])",
+        "wedge([0,0]) | r([0,1,2]) | angle([0,90])",
+        "wedge([0,0]) | r(10) | angle([0])",
+        "bend([0,0],[1,1]) | looseness([2,'x'])",
+        "bend([0,0],[1,1]) | angle([45,'x']) | angle(45)",
+        "paths() | sides(5) | r([7,12]) | angle([0,90])",
+    ] {
+        assert!(compile(&format!("draw {invalid};")).is_err(), "{invalid}");
     }
 }
