@@ -105,9 +105,12 @@ export function lintText(text) {
     for (const m of code.matchAll(/\$/g)) {
       add(idx, m.index, 'Use `@name` or a direct expression in this position');
     }
+    for (const m of code.matchAll(/=\s*[\p{L}_][\p{L}\p{N}_]*@\d+\.\d+/gu)) {
+      add(idx, m.index + m[0].indexOf('@'), 'Set color opacity with `alpha("warm",0.5)`');
+    }
+    const legacy = code.match(/^\s*(?:circle|ellipse|point|line|grid|rect|curve|spline|text|math|row|bbox|chart|edges)\s+\(\s*[+-]?\d+(?:\.\d+)?\s*,/);
+    if (legacy) add(idx, legacy[0].indexOf('('), 'Write a point as `[x,y]`');
     for (const m of code.matchAll(UNIT)) {
-      // The expression before cm can span lines. Look for its closing bang.
-      if (m[0].endsWith('cm') && /^\s*(?:!|$)/.test(code.slice(m.index + m[0].length))) continue;
       add(idx, m.index, `Use pixels instead of \`${m[0]}\` in an expression (1 cm = 60)`);
     }
     for (const m of code.matchAll(TIKZ)) {
@@ -123,10 +126,10 @@ export function lintText(text) {
         add(idx, m.index, `\`${m[0]}\` has no effect on \`${kw}\``);
       }
       for (const m of statement.matchAll(/\bopacity\s*=(?![=>])/g)) {
-        add(idx, m.index, 'Set text opacity with `color=text_dim@0.4`');
+        add(idx, m.index, 'Set text opacity with `color=alpha("text_dim",0.4)`');
       }
       for (const { start, end, raw, value } of strings) {
-        if (start > statement.length || !/\)\s*"\s*$/.test(code.slice(0, start))) continue;
+        if (start > statement.length || !/(?:[)\]}"]|@[\p{L}\p{N}_]+)\s*"\s*$/u.test(code.slice(0, start))) continue;
         // A string in a pipeline or a continued expression is not the label.
         if (!/^\s*(?:;|[a-z_]\w*\b)/i.test(code.slice(end + 1))) continue;
         if (kw === 'math') {
@@ -163,62 +166,68 @@ export function lintText(text) {
 
 const CASES = [
   ['SVG path', 'svg "M0 0\nH15 V5 Z" fill=accent;\n', null],
-  ['# 注释', 'circle (0,0) r=10;\n# 注释\n', 'E'],
-  ['单位', 'line (0,0) (5mm,0);\n', 'E'],
+  ['# 注释', 'circle [0,0] r=10;\n# 注释\n', 'E'],
+  ['单位', 'line [0,0] [5mm,0];\n', 'E'],
   ['TikZ', '\\draw (0,0) -- (1,0);\n', 'E'],
-  ['字上写 fill', 'text (0,0) "a" fill=bg;\n', 'E'],
-  ['字上写 opacity', 'text (0,0) "a" opacity=0.5;\n', 'E'],
-  ['formula command', String.raw`math (0,0) "\\text{hi}";`, 'E'],
-  ['raw formula command', String.raw`math (0,0) q(\text{hi});`, 'E'],
-  ['quoted tab', String.raw`math (0,0) "\text{hi}";`, null],
-  ['quoted tab then command', String.raw`math (0,0) "\tiny + \\text{hi}";`, 'E'],
-  ['括号不配对', 'circle (0,0 r=10;\n', 'E'],
-  ['dollar reference', 'line ($cx, 0) (0,0);\n', 'E'],
-  ['dollar expression', 'circle (0,0) r=$(1 + 2);', 'E'],
+  ['字上写 fill', 'text [0,0] "a" fill=bg;\n', 'E'],
+  ['字上写 opacity', 'text [0,0] "a" opacity=0.5;\n', 'E'],
+  ['formula command', String.raw`math [0,0] "\\text{hi}";`, 'E'],
+  ['raw formula command', String.raw`math [0,0] q(\text{hi});`, 'E'],
+  ['quoted tab', String.raw`math [0,0] "\text{hi}";`, null],
+  ['quoted tab then command', String.raw`math [0,0] "\tiny + \\text{hi}";`, 'E'],
+  ['括号不配对', 'circle [0,0 r=10;\n', 'E'],
+  ['dollar reference', 'line [$cx, 0] [0,0];\n', 'E'],
+  ['dollar expression', 'circle [0,0] r=$(1 + 2);', 'E'],
   ['old binding', 'group { let r = 1; }', 'E'],
-  ['old loop', 'each $x in 1, 2 { point ($x, 0) name=p$x; }', 'E'],
-  ['let as a name', '3 as @let; circle (0,0) r=@let;', null],
-  ['quoted strings', 'text (0,0) \'$a; " // \\ \'; text (0,0) q(\\) // " $x);', null],
-  ['multiline string', 'text (0,0) "hello\n# $foo [\nworld";', null],
+  ['old loop', 'each $x in 1, 2 { point [$x, 0] name=p$x; }', 'E'],
+  ['let as a name', '3 as @let; circle [0,0] r=@let;', null],
+  ['quoted strings', 'text [0,0] \'$a; " // \\ \'; text [0,0] q(\\) // " $x);', null],
+  ['multiline string', 'text [0,0] "hello\n# $foo [\nworld";', null],
   ['method calls', 'range(3)\n | map(i => @i + 1) as @radii;', null],
-  ['remainder after a block', 'circle (0,0) r={10}\n% 3;', null],
-  ['text pipeline', 'text (0,0) "[a]" | len();', null],
-  ['multiline text pipeline', 'text (0,0) q([a])\n | len();', null],
-  ['formula pipeline', String.raw`math (0,0) q(\text{x}) | len();`, null],
-  ['multiline figure', 'circle (0,0)\n  r=1 fill=\n  #ff0080;', null],
-  ['unsupported length', 'point (a ! 2mm ! b) name=d;', 'E'],
+  ['remainder after a block', 'circle [0,0] r={10}\n% 3;', null],
+  ['text pipeline', 'text [0,0] "[a]" | len();', null],
+  ['multiline text pipeline', 'text [0,0] q([a])\n | len();', null],
+  ['formula pipeline', String.raw`math [0,0] q(\text{x}) | len();`, null],
+  ['multiline figure', 'circle [0,0]\n  r=1 fill=\n  #ff0080;', null],
+  ['unsupported length', 'point toward("a","b",2mm) name=d;', 'E'],
   ['unsupported compact length', 'point (a!2mm!b) name=d;', 'E'],
-  ['standalone length', 'circle (0,0) r=1cm;', 'E'],
-  ['length on a line', 'point (a ! 1cm ! b) name=d;', null],
-  ['negative length', 'point (a ! -1cm ! b) name=d;', null],
-  ['computed length', 'point (a ! 2*0.5cm ! b) name=d;', null],
-  ['continued length', 'point (a ! 2*0.5cm\n ! b) name=d;', null],
-  ['name ending in a unit', '1 as @宽2mm; circle (0,0) r=@宽2mm;', null],
-  ['comparisons', 'text (0,0) if(@width==2 and @r:opacity == 1,"a","b");', null],
-  ['input field', 'each @t as @r { text (@r:x,0) @r:label; }', null],
-  ['unknown external names', 'circle (@x,0) r=@半径;', null],
-  ['unclosed string', 'text (0,0) q(unfinished;', 'E'],
-  ['raw text', 'text (0,0) q([foo]);', 'E'],
-  ['single quotes', String.raw`math (0,0) '\text{hi}';`, null],
-  ['缺分号', 'circle (0,0) r=10\n', 'E'],
-  ['missing terminator after a block', 'group {} line (0,0) (1,1)', 'E'],
+  ['standalone length', 'circle [0,0] r=1cm;', 'E'],
+  ['old length', 'point (a ! 1cm ! b) name=d;', 'E'],
+  ['length on a line', 'point toward("a","b",60) name=d;', null],
+  ['negative length', 'point toward("a","b",-60) name=d;', null],
+  ['computed length', 'point toward("a","b",2*0.5*60) name=d;', null],
+  ['continued length', 'point toward("a","b",2*0.5\n *60) name=d;', null],
+  ['named place', 'text "a" "[foo]";', 'E'],
+  ['legacy alpha', 'circle [0,0] r=2 fill=warm@0.4;', 'E'],
+  ['old point', 'circle (1,2) r=3;', 'E'],
+  ['grouped call', 'circle (polar(30,4)) r=2;', null],
+  ['quoted punctuation', 'text [0,0] "color=warm@0.4";', null],
+  ['name ending in a unit', '1 as @宽2mm; circle [0,0] r=@宽2mm;', null],
+  ['comparisons', 'text [0,0] if(@width==2 and @r:opacity == 1,"a","b");', null],
+  ['input field', 'each @t as @r { text [@r:x,0] @r:label; }', null],
+  ['unknown external names', 'circle [@x,0] r=@半径;', null],
+  ['unclosed string', 'text [0,0] q(unfinished;', 'E'],
+  ['raw text', 'text [0,0] q([foo]);', 'E'],
+  ['single quotes', String.raw`math [0,0] '\text{hi}';`, null],
+  ['缺分号', 'circle [0,0] r=10\n', 'E'],
+  ['missing terminator after a block', 'group {} line [0,0] [1,1]', 'E'],
   ['result', '10 as @x; @x + 2 // ;', null],
-  ['multi-line result', 'circle (0,0) r=3;\nrange(3)\n| map(x => @x*2)', null],
+  ['multi-line result', 'circle [0,0] r=3;\nrange(3)\n| map(x => @x*2)', null],
   ['binding as result', '1 as @x', null],
   ['keyword lambda', 'circle\n=> @circle', null],
   ['trim call', 'trim (" x ")', null],
   ['block before result', 'each [] as @i {} [1,2]', null],
-  ['方括号未转义', 'text (0,0) "区间 [0, 1] 没转义";\n', 'E'],
-  ['方括号已转义', 'text (0,0) "区间 \\[0, 1] 合法";\n', null],
-  ['行内样式', 'text (0,0) "前 [关键]{color=warm} 后";\n', null],
-  ['math 里的方括号', String.raw`math (0,0) q(\left[ x \right]);`, null],
-  ['正文里的 LaTeX 字面量', 'text (0,0) "\\Huge";\n', null],
-  ['文字没有箭头（空格）', 'text (0,0) "a" arrow = none;\n', null],
-  ['文字没有箭头', 'text (0,0) "a" arrow=none;\n', null],
-  ['同一行的后续路径', 'text (0,0) "a"; line (0,0) (10,0) stroke=warm;\n', null],
-  ['binding', '10 as @r;\ncircle (0,0) r=@r fill=warm@0.2;\n', null],
-  ['loop', 'each [[1,2],[3,4]] as [@x,@y] { point (@x,@y) dot; }', null],
-  ['CRLF', '10 as @r;\r\ncircle (0,0) r=@r;\r\n', null],
+  ['方括号未转义', 'text [0,0] "区间 [0, 1] 没转义";\n', 'E'],
+  ['方括号已转义', 'text [0,0] "区间 \\[0, 1] 合法";\n', null],
+  ['行内样式', 'text [0,0] "前 [关键]{color=warm} 后";\n', null],
+  ['math 里的方括号', String.raw`math [0,0] q(\left[ x \right]);`, null],
+  ['正文里的 LaTeX 字面量', 'text [0,0] "\\Huge";\n', null],
+  ['文字没有箭头（空格）', 'text [0,0] "a" arrow = none;\n', null],
+  ['文字没有箭头', 'text [0,0] "a" arrow=none;\n', null],
+  ['同一行的后续路径', 'text [0,0] "a"; line [0,0] [10,0] stroke=warm;\n', null],
+  ['binding', '10 as @r;\ncircle [0,0] r=@r fill=alpha("warm",0.2);\n', null],
+  ['loop', 'each [[1,2],[3,4]] as [@x,@y] { point [@x,@y] dot; }', null],
+  ['CRLF', '10 as @r;\r\ncircle [0,0] r=@r;\r\n', null],
 ];
 
 function selfTest() {
@@ -233,7 +242,7 @@ function selfTest() {
       bad++;
     } else console.log(`  ok ${label}`);
   }
-  const start = "text (0,0) '🧬'; ";
+  const start = "text [0,0] '🧬'; ";
   const [found] = lintText(start + 'let x = 1;');
   if (found?.[1] !== [...start].length + 1) {
     console.error('Expected a Unicode column for the old binding');

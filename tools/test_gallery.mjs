@@ -57,7 +57,7 @@ for (const row of cases) {
     assert.deepEqual(lintText(src), [], src);
     assert.equal(plain.has_drawing, false, src);
     assert.deepEqual(traced.result, plain.result, src);
-    const mixed = draw('circle (0,0) r=1;\n' + src);
+    const mixed = draw('circle [0,0] r=1;\n' + src);
     assert.equal(mixed.has_drawing, true, src);
     assert.deepEqual(mixed.result, plain.result, src);
   }
@@ -85,7 +85,7 @@ for (const traced of [false, true]) {
     assert.equal(pure.result.text, text, src);
     assert.equal(draw(src + ';', undefined, traced).result, null, src);
   }
-  const mixed = 'circle (@n,0) r=3; @n*2';
+  const mixed = 'circle [@n,0] r=3; @n*2';
   const data = {vars: {n: 4}};
   const out = draw(mixed, data, traced);
   assert.equal(out.has_drawing, true);
@@ -94,22 +94,22 @@ for (const traced of [false, true]) {
   assert.equal(out.svg, draw(mixed + ';', data, traced).svg);
   assert.match(compile('item([],0); @missing', undefined, traced).diagnostics[0].msg, /UnknownName/);
   assert.match(compile('range(200000)', undefined, traced).diagnostics[0].msg, /Limit/);
-  const lexical = draw('10 as @x; (n=>@x+@n) as @f; circle (@x,0) r=1; 20 as @x; [@f(1),@x]', undefined, traced);
+  const lexical = draw('10 as @x; (n=>@x+@n) as @f; circle [@x,0] r=1; 20 as @x; [@f(1),@x]', undefined, traced);
   assert.equal(lexical.result.text, '[11,20]');
-  const path = draw("line (0,0) ('x') | len() | range(3);", undefined, traced);
-  assert.equal(path.svg, draw('line (0,0) (1,2);', undefined, traced).svg);
-  const polar = draw("90 as @a; circle (@a:abs(-4)) r=true or 1:key | if(2,4) label=@a:'x';", undefined, traced);
-  assert.equal(polar.svg, draw("circle (90:4) r=2 label=90:'x';", undefined, traced).svg);
-  const empty = draw('each [] as @项 { circle (@项,0) r=item([],0); } 7', undefined, traced);
+  const path = draw("line [0,0] {('x') | len() | range(3)};", undefined, traced);
+  assert.equal(path.svg, draw('line [0,0] [1,2];', undefined, traced).svg);
+  const polar = draw("90 as @a; circle polar(@a,abs(-4)) r=true or 1:key | if(2,4) label=[@a,'x'];", undefined, traced);
+  assert.equal(polar.svg, draw("circle polar(90,4) r=2 label=[90,'x'];", undefined, traced).svg);
+  const empty = draw('each [] as @项 { circle [@项,0] r=item([],0); } 7', undefined, traced);
   assert.equal(empty.result.text, '7');
   assert.doesNotMatch(empty.svg, /<circle /);
   for (const [src, cause, line, col] of [
-    ['(n=>@n) as @f;\ncircle (0,0) r=1;\nif(true,1,@f())', /Arity/, 3, 11],
-    ['item([],0);\ncircle (0,0) r=1;\n@缺失', /UnknownName/, 3, 1],
-    ['each [] as @项 {\n  circle (@项,0) r=abs();\n}', /Arity/, 2, 19],
-    ['each [] as @项 {\n  circle (90:abs()) r=1;\n}', /Arity/, 2, 14],
-    ['each [] as @项 {\n  circle (@项+,0) r=1;\n}', /Syntax/, 2, 14],
-    ['count(range(520000));\ncircle (0,0) r=1;\ncount(range(520000))', /Limit/, 3, 7],
+    ['(n=>@n) as @f;\ncircle [0,0] r=1;\nif(true,1,@f())', /Arity/, 3, 11],
+    ['item([],0);\ncircle [0,0] r=1;\n@缺失', /UnknownName/, 3, 1],
+    ['each [] as @项 {\n  circle [@项,0] r=abs();\n}', /Arity/, 2, 19],
+    ['each [] as @项 {\n  circle polar(90,abs()) r=1;\n}', /Arity/, 2, 19],
+    ['each [] as @项 {\n  circle [@项+,0] r=1;\n}', /Syntax/, 2, 14],
+    ['count(range(520000));\ncircle [0,0] r=1;\ncount(range(520000))', /Limit/, 3, 7],
   ]) {
     const error = compile(src, undefined, traced);
     assert.equal(error.ok, false, src);
@@ -120,43 +120,47 @@ for (const traced of [false, true]) {
 }
 assert.match(first.svg, /data-hxs-line="14"/);
 assert.notEqual(first.plain_svg, draw(initial.replace('84 as @r', '60 as @r')).svg);
-const pic = draw('pic dot {\n  circle (0,0) r=3;\n}\neach [5,20] as @x {\n  usepic dot at=(@x,0);\n}', undefined, true);
+const pic = draw('pic dot {\n  circle [0,0] r=3;\n}\neach [5,20] as @x {\n  usepic dot at=[@x,0];\n}', undefined, true);
 assert.equal(pic.svg.match(/data-hxs-line="2" data-hxs-usepic-line="5"/g)?.length, 2);
 assert.match(pic.svg, /data-hxs-usepic-each-copy="2"/);
 assert.doesNotMatch(pic.plain_svg, /data-hxs-/);
-const color = window.HelixHL.highlight("10 as @宽; text (0,0) 'a // <b>'; circle (@宽,0) r=1 fill=warm@0.5;");
+const color = window.HelixHL.highlight("10 as @宽; text [0,0] 'a // <b>'; circle [@宽,0] r=1 fill=alpha('warm',0.5);");
 assert.match(color, /class="t-w">as</);
 assert.equal(color.match(/class="t-v">@宽</g)?.length, 2);
 assert.match(color, /class="t-s">'a \/\/ &lt;b&gt;'</);
 assert.doesNotMatch(color, /class="t-v">@0/);
+const columns = window.HelixHL.highlight('line [@1,@2] hv [3,4] sine [5,6];');
+assert.equal(columns.match(/class="t-v">@\d</g)?.length, 2);
+assert.match(columns, /class="t-w">hv</);
+assert.match(columns, /class="t-w">sine</);
 assert.match(window.HelixHL.highlight('q(a // b)'),/class="t-s">q\(a \/\/ b\)</);
-const bad = compile("text (0,0) '🧬'; circle (@缺失,0) r=1;");
-assert.equal(bad.diagnostics[0].col, [..."text (0,0) '🧬'; circle ("].length + 1);
+const bad = compile("text [0,0] '🧬'; circle [@缺失,0] r=1;");
+assert.equal(bad.diagnostics[0].col, [..."text [0,0] '🧬'; circle ["].length + 1);
 
 // Drawing blocks and expressions have separate depth budgets. The worker
 // must return a diagnostic for excessive input and accept the next drawing.
 const nested = (depth) => 'abs('.repeat(depth) + '1' + ')'.repeat(depth);
-draw('circle (0,0) r=' + nested(96) + ';');
-const tooDeep = compile('3 as @宽;\n  circle (' + '('.repeat(200) + ',0) r=1;');
+draw('circle [0,0] r=' + nested(96) + ';');
+const tooDeep = compile('3 as @宽;\n  circle [' + '('.repeat(200) + ',0] r=1;');
 assert.equal(tooDeep.ok, false);
 assert.equal(tooDeep.diagnostics[0].line, 2);
 assert.equal(tooDeep.diagnostics[0].col, 122);
-const lastGood = draw('len(fmt("%(:999974)中中",0)) as @n; circle (@n - 999976,0) r=1;');
-assert.equal(lastGood.svg, draw('circle (0,0) r=1;').svg);
+const lastGood = draw('len(fmt("%(:999974)中中",0)) as @n; circle [@n - 999976,0] r=1;');
+assert.equal(lastGood.svg, draw('circle [0,0] r=1;').svg);
 const deepInput = Array.from({length: 96}).reduce((v) => [v], 1);
-assert.equal(draw('circle (0,0) r=len(@xs);', {vars: {xs: deepInput}}).svg, lastGood.svg);
+assert.equal(draw('circle [0,0] r=len(@xs);', {vars: {xs: deepInput}}).svg, lastGood.svg);
 for (const [source, input, cause] of [
-  ['circle (0,0) r=1;', {vars: {xs: [deepInput]}}, /JSON nesting limit/],
+  ['circle [0,0] r=1;', {vars: {xs: [deepInput]}}, /JSON nesting limit/],
   ['len(fmt("%(:999975)中中",0)) as @n;', undefined, /Limit/],
   ['reduce(range(97),null,(a,x)=>[@a]) as @xs;', undefined, /Limit/],
-  ['each range(4097) as @i { circle (@i,0) r=1; }', undefined, /4096/],
+  ['each range(4097) as @i { circle [@i,0] r=1; }', undefined, /4096/],
 ]) {
   const result = compile(source, input, true);
   assert.equal(result.ok, false, source);
   assert.match(result.diagnostics[0].msg, cause);
-  assert.equal(draw('circle (0,0) r=1;', undefined, true).plain_svg, lastGood.svg);
+  assert.equal(draw('circle [0,0] r=1;', undefined, true).plain_svg, lastGood.svg);
 }
-const loop = draw('each [1,2] as @xs | map(n => @n+1) as @r { circle (0,0) r=@r; }');
+const loop = draw('each [1,2] as @xs | map(n => @n+1) as @r { circle [0,0] r=@r; }');
 assert.equal(loop.svg.match(/<circle /g)?.length, 2);
 
 let count = 0;
@@ -190,7 +194,9 @@ function compare(route, label) {
 for (const group of window.COMPARE_DATA.groups) {
   compare(group.routes.find((route) => route.key === 'hxs'), group.title);
 }
-for (const { hxs, title } of window.SIZE_DATA.cases) {
+for (const { hxs, title, svg: original, rowRatio, charRatio } of window.SIZE_DATA.cases) {
+  assert.equal(rowRatio, Math.round(original.lines / hxs.lines));
+  assert.equal(charRatio, Math.round(original.chars / hxs.chars));
   const svg = compare(hxs, title);
   assert.equal(hxs.chars, [...hxs.code].length);
   assert.equal(hxs.lines, hxs.code.split('\n').length);

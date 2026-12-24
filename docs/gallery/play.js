@@ -32,19 +32,18 @@
     'layer 0;',
     '',
     'style axis  = stroke=text_secondary width=1 arrow=end;',
-    // fill=accent@0.18 是"同一个墨，淡一点"；match 是调色板里另一支墨（绿色），不是"取强调色"
-    'style slice = fill=accent@0.18 stroke=accent width=1.4;',
+    'style slice = fill=alpha("accent",0.18) stroke=accent width=1.4;',
     '',
-    'line (-132, 0) (132, 0) style=axis;',
-    'line (0, -118) (0, 118) style=axis;',
+    'line [-132, 0] [132, 0] style=axis;',
+    'line [0, -118] [0, 118] style=axis;',
     '',
     '84 as @r;      // 圆和扇形的半径',
     '42 as @deg;    // 扇形张开到多少度',
     '',
-    'wedge center=(0,0) inner=0 outer=@r from=0 to=@deg style=slice;',
-    'circle (0, 0) r=@r stroke=accent width=1.6;',
+    'wedge center=[0,0] inner=0 outer=@r from=0 to=@deg style=slice;',
+    'circle [0, 0] r=@r stroke=accent width=1.6;',
     '',
-    'math (-64, 46) "\\sin\\\\theta" size=16 color=accent;'
+    'math [-64, 46] "\\sin\\\\theta" size=16 color=accent;'
   ].join("\n");
 
   var wasmModule = null;
@@ -77,7 +76,7 @@
   // The gallery cards share this lexical highlighter with the editor.
   // Leave validation and expression binding to the compiler.
   var HL_KEYWORD = new Set((
-    "line curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
+    "line hv vh sine cosine curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
     "text math point meet tree chart group style layer spacing edges bbox trim clip paths svg " +
     "boolean project pic usepic each as and or not true false null if"
   ).split(" "));
@@ -88,7 +87,7 @@
     /\/\/[^\n]*/.source,
     /q\((?:[^\\)]|\\[\s\S])*\)?/.source,
     /"[^"]*"?|'[^']*'?/.source,
-    /@(?:[\p{L}_][\p{L}\p{N}_]*|"[^"]*"?|'[^']*'?)/u.source,
+    /@(?:\d+|[\p{L}_][\p{L}\p{N}_]*|"[^"]*"?|'[^']*'?)/u.source,
     /-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?/.source,
     /[\p{L}_][\p{L}\p{N}_]*(?:-\p{L}[\p{L}\p{N}_]*)*/u.source
   ].join("|"), "gu");

@@ -60,7 +60,7 @@ try {
 
 const guide = readFileSync(join(SKILL, 'references/syntax.md'), 'utf8');
 const pure = compiler.compile('10 as @x; @x + 1');
-const mixed = compiler.compile('circle (0,0) r=2; null');
+const mixed = compiler.compile('circle [0,0] r=2; null');
 say(pure.ok && !pure.has_drawing && pure.result?.type === 'int' && pure.result.text === '11'
   && mixed.ok && mixed.has_drawing && mixed.result?.type === 'null' && mixed.svg.includes('<circle')
   && compiler.compile('null;').result === null, 'Program results and drawings');
@@ -94,7 +94,7 @@ say(goldenOk === golden && golden > 0, `金样逐字节：${goldenOk}/${golden}`
 
 // Pass raw JSON so the host cannot normalize malformed numbers.
 const numberFigure = (token) =>
-  compiler.compile('line (0,0) (@x,1);', `{"vars":{"x":${token}}}`);
+  compiler.compile('line [0,0] [@x,1];', `{"vars":{"x":${token}}}`);
 for (const token of ['012', '-01', '-.5', '1.', '1.e2', '1e', '1e+']) {
   const result = numberFigure(token);
   say(!result.ok && result.diagnostics.some((d) => d.msg.includes('invalid number')),
@@ -106,19 +106,19 @@ for (const token of ['0', '-12', '0.25', '-1.2E+2', '3e-1']) {
 
 // Raw JSON keeps the two integer tokens distinct beyond JS safe integers.
 const exact = compiler.compile(
-  'each @rows as @row { circle (@row:pos - @start,0) r=if(@row:on,3,1); }',
+  'each @rows as @row { circle [@row:pos - @start,0] r=if(@row:on,3,1); }',
   '{"vars":{"start":9007199254740992,"rows":[{"pos":9007199254740993,"on":true}]}}'
 );
-const atOne = compiler.compile('circle (1,0) r=3;');
+const atOne = compiler.compile('circle [1,0] r=3;');
 say(exact.ok && atOne.ok && exact.svg === atOne.svg, 'Preserve exact integer offsets in records');
-const exactLabel = compiler.compile('text (0,0) @n decimals=0;', '{"vars":{"n":9007199254740993}}');
+const exactLabel = compiler.compile('text [0,0] @n decimals=0;', '{"vars":{"n":9007199254740993}}');
 say(exactLabel.ok && exactLabel.svg.includes('>9007199254740993</text>'),
   'Preserve integer labels beyond JavaScript safe integers');
 const nested = compiler.compile(
-  "each @empty as @n { circle (@n,0) r=9; } line @points; text (0,0) item(@labels,1):id;",
+  "each @empty as @n { circle [@n,0] r=9; } line @points; text [0,0] item(@labels,1):id;",
   { vars: { empty: [], points: [[0,0],[4,1]], labels: [null,{id:'001'},false,''] } }
 );
-const plain = compiler.compile("line (0,0) (4,1); text (0,0) '001';");
+const plain = compiler.compile("line [0,0] [4,1]; text [0,0] '001';");
 say(nested.ok && plain.ok && nested.svg === plain.svg, 'Preserve nested arrays, empty arrays and literal text');
 const fields = compiler.compile(
   'line first(@rows):polyline; text item(@rows,1):point item(@rows,2):word;',
@@ -126,25 +126,28 @@ const fields = compiler.compile(
 );
 say(fields.ok && plain.ok && fields.svg === plain.svg, 'Preserve record fields named like drawing tags in mixed arrays');
 const polar = compiler.compile(
-  'each @rows as @r { circle (@r:angle:@r:radius) r=2 label=@r:angle:@r:text; }',
+  'each @rows as @r { circle polar(@r:angle,@r:radius) r=2 label=[@r:angle,@r:text]; }',
   { vars: { rows: [{angle:90, radius:4, text:'x'}] } }
 );
-const labeled = compiler.compile("circle (90:4) r=2 label=90:'x';");
+const labeled = compiler.compile("circle polar(90,4) r=2 label=[90,'x'];");
 say(polar.ok && labeled.ok && polar.svg === labeled.svg,
-  'Read record fields on both sides of coordinate and label separators');
-const skipped = compiler.compile('(x => @x) as @f;\neach [] as @i { circle (0,0) r=@f(); }');
+  'Read record fields in polar arguments and label arrays');
+const skipped = compiler.compile('(x => @x) as @f;\neach [] as @i { circle [0,0] r=@f(); }');
 say(!skipped.ok && skipped.diagnostics[0].line === 2 && skipped.diagnostics[0].msg.includes('Arity'),
   'Check calls to enclosing functions in empty loops');
 const series = (keys, data) =>
-  compiler.compile(`chart (0,0) (200,100) line={${keys}};`, data);
+  compiler.compile(`chart [0,0] [200,100] line={${keys}};`, data);
 const inputs = { vars: { xs: [0, 1, 2], ys: [-1, 0, 3],
   rows: [{x:0, y:-1}, {x:1, y:0}, {x:2, y:3}] } };
-const baseline = series('data=t x=x y=y', { tables: { t: 'x\ty\n0\t-1\n1\t0\n2\t3' } });
-for (const keys of ['x=xs y=ys', 'x=@xs y=@ys', 'data=rows x=x y=y', 'data=@rows x=x y=y']) {
+const baseline = series('data=@t x="x" y="y"', { tables: { t: 'x\ty\n0\t-1\n1\t0\n2\t3' } });
+for (const keys of ['x=@xs y=@ys', 'x=[0,1,2] y=[-1,0,3]', 'data=@rows x="x" y="y"', 'data=@rows x=x y=y']) {
   const actual = series(keys, inputs);
   say(baseline.ok && actual.ok && actual.svg === baseline.svg, `Match TSV chart with ${keys}`);
 }
-const unknown = compiler.compile('1 as @宽;\ncircle (@宽 + @缺失,0) r=2;');
+for (const code of ['circle (0,0) r=1;', 'line [0,0] ++[1,2];', 'circle [0,0] r=1 fill=warm@0.4;']) {
+  say(!compiler.compile(code).ok, 'Reject retired drawing syntax in ' + code);
+}
+const unknown = compiler.compile('1 as @宽;\ncircle [@宽 + @缺失,0] r=2;');
 say(!unknown.ok && unknown.diagnostics[0].line === 2 && unknown.diagnostics[0].col === 14,
   'Map expression diagnostics to the original Unicode column');
 
@@ -165,10 +168,10 @@ if ([covSrc, covTsv, covGold].every(existsSync)) {
     say(res.svg === readFileSync(covGold, 'utf8'), '数据表逐字节：figures/coverage');
   }
 } else {
-  const res = compiler.compile('each @t as @row { circle (@row:x,@row:y) r=2; }', {
+  const res = compiler.compile('each @t as @row { circle [@row:x,@row:y] r=2; }', {
     tables: { t: 'x\ty\n3\t4\n' },
   });
-  const plain = compiler.compile('circle (3, 4) r=2;');
+  const plain = compiler.compile('circle [3, 4] r=2;');
   say(
     res.ok && plain.ok && res.svg === plain.svg,
     '数据表逐字节：内联小样（独立安装的 skill）'

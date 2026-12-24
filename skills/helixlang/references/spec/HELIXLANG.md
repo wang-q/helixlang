@@ -56,7 +56,8 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 
 - 图稿使用 `.hxs` 扩展名，例如 `tree.hxs`。
 - 普通语句以 `;` 结尾，块语句以 `}` 结束。文件末尾还可写一个不带分号的结果表达式（§2.9）。
-  语句可以跨行，也可以在同一行连写。多余的分号忽略。
+  语句可以跨行，也可以在同一行连写。绘图块的 `}` 后可以加一个 `;`。空图稿合法，
+  单独的 `;` 和连续的 `;;` 报错。`layer 2;` 和 `spacing [10,20];` 也要写分号。
   `each` 在编译时逐项展开，`group`、`row`、`paths`、`edges`、`pic` 的块体写法见 §2.2。
 - 引号外的 `//` 到行尾是注释。`#` 用在颜色字面量中，如 `stroke=#ff0000`。
 - `group`、`paths`、`pic` 和 `each` 合计最多嵌套 16 层。表达式深度上限为 96。
@@ -1645,7 +1646,7 @@ rect [270, 390] size=[22, 22] style=trans name=e1;
   形状转动时，各行字盒的中心随整块文字一起转；两端对齐拆出的词与拆分圆的两段字也遵守此规则。
 
   ```hxs
-  rect (60, 60) text="第一行\n第二行" align=left inset=6;
+  rect [60, 60] text="第一行\n第二行" align=left inset=6;
   ```
 
   `\\[-2pt]` 那样给单独一行加减行距不收：行距是整块一个数，要另调先用两条 `text` 写。
@@ -1662,7 +1663,7 @@ rect [270, 390] size=[22, 22] style=trans name=e1;
   一行全是汉字（没有空档），也没有可撑的地方。
 
   ```hxs
-  rect (60, 60) textwidth=120 text="A node grows from its words." inset=6;
+  rect [60, 60] textwidth=120 text="A node grows from its words." inset=6;
   ```
 - **`textheight=` 与 `textdepth=` 是字盒的高与深。** TikZ 的 `text height` / `text depth`：
   字先排成一个盒子，这两个键把这个盒子的上沿与下沿换成写下的数，框再按新盒子加四边的
@@ -1672,7 +1673,7 @@ rect [270, 390] size=[22, 22] style=trans name=e1;
   （`math=` 那一段与 `text=` 同一套读法）。写 0 是允许的：高与深都写 0，字盒就是一条线。
 
   ```hxs
-  rect (60, 60) text="y" textheight=21 textdepth=0 inset=6;
+  rect [60, 60] text="y" textheight=21 textdepth=0 inset=6;
   ```
 - `cut=` 说这些字用哪个切面：`plain`（默认）/ `bold` / `italic` / `bold-italic`，与行内
   标记同一套词。它是 TikZ 样式里的 `font=\itshape`——形状没有自己的字体，只有一个切面。
@@ -2186,7 +2187,7 @@ HelixLang 在公共函数之外提供下列绘图函数。
 | `relative(d)`、`advance(d)`、`turn(d)` | d 是位移数组。依次表示保留参考点、更新参考点和沿到达方向转弯 |
 
 点的位置接受两项数值数组和图形名文本。数值点参与的几何计算用与布局相同的单精度算法，结果可以解构。
-涉及名字、间距或路径步进时，调用返回[保留实参的记录](design/27-array-coordinates.md#何时能求出两个数)，
+涉及名字、间距或路径步进时，调用返回[保留实参的记录](../syntax.md#2-坐标)，
 在使用处按局部坐标系解析。一个点列可以同时包含数值点、图形名和这些记录。
 
 绘图块的参数也可以包含表达式块。例如 `group scale=1+{2 as @n; @n} { circle (0,0) r=2; }`
@@ -2399,12 +2400,15 @@ chart [40,30] [340,190]
   scatter={data=@chart x="time" y="value" error="sd" mark=Diamond stroke=warm legend="Observed"};
 ```
 
-`data=chart` 按名字取调用方传入的表（命令行用 `--data chart.tsv`）。`x`、`y` 与可选的 `error`
-指定数值列，误差沿纵轴向上、向下各取这一列的值。先写 `filter(@chart,r => @r:time > 0) as @later;`，
-再写 `line={data=@later x=time y=model}`，折线依次连接第 1、3、6、10 秒的四个测量点。
-`data=@later` 在语句所在的作用域读取行数组。重新绑定 `@chart` 不会改变 `data=chart` 指向的输入表。
+`data=@chart` 读取当前作用域里的记录数组。命令行用 `--data chart.tsv` 传入 `@chart`。
+`x="time"` 和 `y="value"` 指定两列。`error="sd"` 让误差沿纵轴向上、向下各取 `sd` 列的值。
+列名可写成裸词，例如 `x=time`。写成 `x=@field` 时，`@field` 给出的文本是列名，数组是整列数据。
 
-省略 `data` 时，裸列名读取调用方传入的数列，`x=@xs y=@ys` 则直接读取表达式给出的数组。
+先写 `filter(@chart,r => @r:time > 0) as @later;`，再写 `line={data=@later x="time" y="model"}`，
+折线依次连接第 1、3、6、10 秒的四个测量点。若后面要重新绑定 `@chart`，可先写
+`@chart as @original;` 保留原表。此后 `data=@original` 取原表，`data=@chart` 取新表。
+
+省略 `data` 时直接给出列数组，例如 `x=@xs y=@ys`。裸词和文本都不能代替数组引用。
 例如 `range(37) | map(n => @n * 10) as @xs;` 配合 `line={x=@xs y=map(@xs,x => sin_deg(@x))}`，
 按每 10° 一个点画正弦曲线。折线按数组顺序连点。`legend` 在框右侧按系列顺序列出图例。
 
@@ -2427,10 +2431,10 @@ chart [40,30] [340,190]
 写 `x-axis={categorical grid}` 时，横坐标取自表格的文本列、数值列或直接给出的数组。按类别首次出现的顺序等分画框，各类的点、标签和网格线位于各段中心。同名类别共用位置。单个类别位于画框中央。可省略 `grid`，不能同时指定数值范围、对数轴或数值刻度。
 分类标签之间至少留 4 像素，放不下时报错。 在分类横轴中加 `autorotate`，横排放不下时会将整组标签逆时针旋转 90 度。旋转后仍放不下时报错。
 
-`bar={data=t x=group y=value fill=accent}` 使用分类横轴。同一系列每类至多一行。多个系列按书写顺序并排，等分每类中心的 80% 宽度。缺组时保留该系列的位置。
+`bar={data=@t x="group" y="value" fill=accent}` 使用分类横轴。同一系列每类至多一行。多个系列按书写顺序并排，等分每类中心的 80% 宽度。缺组时保留该系列的位置。
 在 `chart` 顶层加 `stacked`，同一类别的各系列共用柱宽，正值从零向上累加，负值从零向下累加。纵轴范围计入累计高度。至少需要一个 `bar` 系列。
 
-`histogram={data=t x=lo upper=hi y=height fill=warm}` 使用数值横轴，按左右端点绘制。区间按横坐标递增排列，宽度必须为正，允许留空，不能重叠。高度由调用方提供，须非负。若用面积表示频数，调用方先把频数除以区间宽度。
+`histogram={data=@t x="lo" upper="hi" y="height" fill=warm}` 使用数值横轴，按左右端点绘制。区间按横坐标递增排列，宽度必须为正，允许留空，不能重叠。高度由调用方提供，须非负。若用面积表示频数，调用方先把频数除以区间宽度。
 
 两种柱形都从零画到给定高度，纵轴范围必须包含零，不能使用对数纵轴。可用 `legend` 指定图例，省略 `fill` 时用正文色。
 

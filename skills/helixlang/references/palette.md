@@ -36,7 +36,7 @@
 
 ## 三条用法
 
-1. 淡写不写 `opacity=`：把 alpha 挂在颜色名上，`match@0.16`、`miss@0.09`。
+1. 用 `alpha("match",0.16)`、`alpha("miss",0.09)` 指定颜色的不透明度。
    `text` / `math` / `row` 没有 `opacity=` 这个键，写了报「Text and math labels do not accept `opacity=`」。
 2. `bg=bg` 合法：左边是键，右边是颜色名。
 3. `#rrggbb` 与 `#rrggbbaa` 也收（`references/spec/HELIXLANG.md` §2.1 提醒：注释是 `//`，不是 `#`）。

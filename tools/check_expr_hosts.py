@@ -67,7 +67,7 @@ def check_commands(folder, rows):
         pure = folder / f"{i}.hxs"
         mixed = folder / f"{i}-mixed.hxs"
         pure.write_bytes(source.encode("utf-8"))
-        mixed.write_bytes(("circle (0,0) r=1;\n" + source).encode("utf-8"))
+        mixed.write_bytes(("circle [0,0] r=1;\n" + source).encode("utf-8"))
         success = stage == "结果"
         text = run([hxe, "-F", pure], success or source in hosted, kind)
         if source in hosted and text != hosted[source] + "\n":
