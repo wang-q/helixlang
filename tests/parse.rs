@@ -193,6 +193,15 @@ fn both_readmes_have_standalone_drawings() {
 }
 
 #[test]
+fn current_release_examples_compile() {
+    let changes = include_str!("../CHANGELOG.md");
+    let unreleased = changes.split("\n## ").nth(1).unwrap();
+    for source in fenced_examples(unreleased, "hxs") {
+        assert_parses_and_compiles(&source, &Vars::new());
+    }
+}
+
+#[test]
 fn migration_guide_examples_run_in_the_documented_host() {
     use helixlang::expr::{self, Value::*};
 

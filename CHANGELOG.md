@@ -24,7 +24,7 @@ at horizontal positions 10, 20 and 30.
 ```hxs
 range(3) | map(i => 10 * (@i + 1)) as @xs;
 each @xs as @x {
-    circle [@x,0] r=2 fill=accent;
+    draw circle([@x,0],2) | fill("accent");
 }
 ```
 
@@ -35,34 +35,44 @@ each @xs as @x {
   group expressions and supply call arguments. Use `"a"` for a named point,
   `anchor("a","east")` for an anchor and `on_path("s",0.5)` for a path midpoint.
   Use `advance([10,0])` to move the reference point or `relative([10,0])`
-  to keep it. Line legs use the bare words `hv`, `vh`, `sine` and `cosine`.
-  Write `hv [10,20]` or `hv {(@p)}` since `hv(@p)` is a function call. See the
+  to keep it. Wrap a destination in `hv`, `vh`, `sine` or `cosine` to
+  specify how a line reaches it. See the
   [coordinate migration table](docs/design/27-array-coordinates.md).
-- In a `row`, introduce a formula with the bare word `math`. Write `math "x"`
-  or `math @formula`. A piece starting with `math("x")` is a function call.
-  Calls such as `map` and `mean` now retain their own diagnostics.
+- All 26 drawing constructors return values. Put `draw` before the
+  expression to emit a figure item. Old shape statements, bare flags and
+  trailing `key=value` options are rejected. See the
+  [drawing migration table](docs/design/29-drawing-values.md#旧图稿怎么改).
+- Call modifiers directly or pipe a value through them. An ordinary setter
+  replaces the previous setting. The last of `fill` and `pattern` wins.
+  Labels, pins, path marks, chart series, projected objects and tree
+  annotations keep their order. A drawing's own settings override its style.
+  Existing HelixExpr calls keep their meanings. Use `line_join`, `split_node`,
+  `take_side`, `minimum`, `maximum`, `lower_text` and `upper_data` on drawings.
+- Use `options()` to start a style or nested option list. For example,
+  `style edge = options() | stroke("warm");` defines a named style.
+  Apply it with `draw line([0,0],hv([20,30])) | style("edge");`.
+  `bbox` takes an array of two corners. `trim` takes an option list.
+- Pass arrays to `edges` and `row`. Use `arm` for a styled edge, `span` for
+  styled text, `formula` for a formula and `newline()` for a line break.
+  `group` and `paths` also accept arrays or a block of drawing statements.
 - Supply arrays for pairs, lists, gradients and positioned labels. Examples
-  include `size=[20,40]`, `fill=["warm","accent"]` and `label=["north","A"]`.
-  Use `alpha("warm",0.5)` for opacity and `label={text="A" color="warm"}`
-  for label options. In Rust, replace `ast::Value::Pair` with
-  `ast::Value::Coord(Coord::Abs(x,y))` and `ast::Value::Opts` with
-  `ast::Value::Keys`.
-- Supply nonempty text or a bare identifier for `name=`, `through=` and
-  `clip=`. Quote names like `"123"` and `"#ff5500"`. Invalid declarations
-  now fail at the key or its value.
-- Write `boolean difference "a" "b";` or `boolean difference @a @b;`.
-  The operation is a bare word. The two names are text expressions, as
-  in `meet` and `clip`. Old drawings using bare operands need quotes.
+  include `size([20,40])`, `fill(["warm","accent"])` and `label(["north","A"])`.
+  Use `alpha("warm",0.5)` for opacity and
+  `label(options() | text("A") | color("warm"))` for label options.
+  In Rust, replace `ast::Value::Pair` with `ast::Value::Coord(Coord::Abs(x,y))`
+  and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` now lists the
+  nine directives.
+- Supply nonempty text for `name`, `through` and `clip`. Pass the operation
+  and both region names as text in `draw boolean("difference","a","b");`.
 - Opacity outside the inclusive range 0 to 1 is an error, including in
-  styles and inline colors. Use `opacity=@a | clamp(0,1)` to cap values
+  styles and inline colors. Use `opacity(@a | clamp(0,1))` to cap values
   explicitly.
-- Chart inputs follow lexical scope. Use `data=@rows x="time"` for a table,
-  or `x=@xs y=@ys` for separate columns. Bind an input to another name
-  before shadowing it if the original table is still needed.
+- Chart inputs follow lexical scope. Use `data(@rows) | x("time")` for a
+  table, or `x(@xs) | y(@ys)` for separate columns. Bind an input to
+  another name before shadowing it if the original table is still needed.
 - End ordinary statements, including `layer` and `spacing`, with a semicolon.
   A drawing block accepts one optional trailing semicolon. Remove empty
-  statements. Enclose a following argument that starts with a sign or
-  grouping parenthesis in a block, as in `text [0,0] {-1};`.
+  statements. Separate arguments with commas, as in `draw text([0,0],-1);`.
 - Quoted strings follow HelixExpr escape rules. For TeX commands beginning
   with `\n`, `\r` or `\t`, use `q(\tan\theta)` or `"\\tan\\theta"`. Write
   `\\\\` inside a string for a matrix row separator. The Rust markup parser
@@ -71,9 +81,9 @@ each @xs as @x {
   `line`, `spline` and `curve` accept point arrays alongside individual points.
   `zip` stops at the shortest input. `zip_strict` checks all lengths first.
   Use `row_by_key` for the first matching text key.
-- Empty `each` loops check drawing syntax, including path legs, fixed
-  argument counts, required keys, nonempty blocks and the arity of known
-  functions. They skip input reads, point list expansion and layout.
+- Empty `each` loops check expression syntax and known function arities.
+  They skip input reads, point list expansion and layout checks such as
+  required drawing options and nonempty rows.
 - The WebAssembly adapter keeps objects in JSON arrays as records, even
   alongside nulls or scalars. Fields named `word`, `point` or `polyline`
   remain accessible. Write a point in an array as `[x,y]`.
@@ -83,7 +93,7 @@ each @xs as @x {
   nonzero numbers that would become zero at drawing precision. Ordinary
   HelixExpr calculations retain their original precision.
 - Block operands such as `not {false} | if(2,3)` work in drawing headers.
-  A drawing name such as `name=not` still works before a block or another key.
+  Use `name("not")` to name a drawing with the same word.
 - In Rust, replace `calc` and `calc_syntax` with `helixlang::expr`. The
   `substitute*` functions are removed. Pass typed inputs to `parse::parse_with`,
   `compile_with`, `compile_with_font` or `Library::register_pic_with`.
@@ -101,11 +111,10 @@ each @xs as @x {
 
 ### Program execution
 
-- Try [text drawing values](docs/design/28-text-values.md) with
-  `draw text([0,0],"A") | bg() | inset(4) | color("warm");`.
-  Bind a label with `as`, pass it to a function or reuse it with `draw`.
-  Constructing a value alone emits no items. The existing `text` statement
-  keeps its original syntax and key precedence.
+- Bind a drawing with `as`, pass it to a function, return it from a program
+  or reuse it with `draw`. Constructing a value alone emits no items.
+  A single expression covers the constructor and all modifiers. Bindings
+  introduced within a `draw` expression stay local to that expression.
 - HXS accepts complete HelixExpr programs with an optional final expression.
   Expression statements in one scope share binding checks and an evaluation
   budget across intervening drawings. Each drawing sees the bindings in
@@ -115,7 +124,7 @@ each @xs as @x {
 - Drawing arguments use the public expression reader. Trigonometric calls
   can start point pipelines. Polar coordinates and labels accept computed
   angles alongside record fields, as in `polar(@row:angle,@row:radius)`
-  and `label=[@row:angle,@row:name]`.
+  and `label([@row:angle,@row:name])`.
 - The running picture bounds now work when the name `"ink"` comes from an
   expression, an external input or a registered picture. Bind an anchor
   once and reuse it to read the bounds at each drawing statement.

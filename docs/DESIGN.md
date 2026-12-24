@@ -9,8 +9,8 @@
 1. 从 `figures/` 或调用方生成的真实 `.hxs` 中指出哪些数字需要手算，哪些位置或关系还无法表达。
    优先解决坐标计算、路径组合等影响整张图的缺口。仅有教程旧例或能少写几行，均不足以立项。
 2. 查明 TikZ 对应的语义，记录手册或源码行号，解释偏离的理由。已有写法能表达的关系沿用原写法。
-   例如，框的位置由坐标和 `anchor=` 决定，不再引入 `right=24 of a`。
-3. 数组按值传递，绘图重复由 [`each`](design/24-hxs-migration.md#一个数组画几次) 显式指定。绘图语句不引入条件分支或宏，渲染端不求值。表达式内的条件选择见下节。
+   例如，框的位置由坐标和 `anchor` 决定，不再引入 `right=24 of a`。
+3. 数组按值传递，`group` 接收图元数组，逐项执行语句块用 [`each`](HELIXLANG.md#2102-用-each-展开语句块)。绘图语句不引入条件分支或宏，渲染端不求值。表达式内的条件选择见下节。
    遇到未知语法或无法实现的语义时报错。
 4. 一次只增加一种能力。已有规则的变更单独提出并说明理由。
 5. 验收时检查解析正例、错误诊断、编译得到的 IR、SVG 输出、真实图稿和文档。全部通过后再开始下一项。
@@ -23,7 +23,11 @@ HXS 是 HelixExpr 的超集。验收时把完整程序原样交给两个入口�
 把公共表达式放进绘图参数或在计算中插入绘图语句时，按[绘图扩展的判据](design/26-expression-extensions.md)核对。
 坐标和绘图参数向公共值的迁移见[数组坐标](design/27-array-coordinates.md)。
 
-在坐标、样式参数和布局参数等接受表达式的位置，公共表达式可以直接写入图稿。
+构造、设置选项与组合图形都由表达式完成。`draw` 在当前坐标系和图层中绘制结果，
+`style` 和 `pic` 定义可复用的名字，`each` 及画布指令控制绘制过程。
+`circle([10,10],4) | fill("warm")` 可以作为程序结果，也可以放进数组。只有 `draw` 会把它交给编译器。
+[图形值设计](design/29-drawing-values.md)记录语法、作用域与迁移依据。
+
 连续运算使用 HelixExpr 的[管道](HELIXLANG.md#绘图参数里的管道)。绘图函数把要处理的值放在第一项，
 例如 `anchor("a","east") | offset([0,8])`。公共解析器处理传参、占位符和 `as` 绑定。
 普通调用也可嵌套或分行。点号调用在公共表达式中报语法错误。
@@ -33,10 +37,10 @@ HXS 是 HelixExpr 的超集。验收时把完整程序原样交给两个入口�
 Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。将整行交给公共求值器时，
 宿主把字段转成[关联列表](design/22-expressions.md#数组关联列表与公共函数)。`@行:数` 读取当前记录的 `数` 字段。
 
-例如，给定数值 `@x`，可写 `line [0,0] advance([max(10,@x),sqrt(36)]);`。
+例如，给定数值 `@x`，可写 `draw line([0,0],advance([max(10,@x),sqrt(36)]));`。
 数组里的两个分量在同一表达式中求值，`advance` 更新相对坐标的参考点。
-`line @p [3,4];` 给出两个点。换成 `@p (3,4)` 则是公共调用。两种写法的区分只依赖原文，
-无需先计算 `@p`。命名锚点和路径位置由宿主函数返回记录，布局时再按使用处的坐标系取点。
+`draw line(@p,[3,4]);` 的两个实参由逗号分开。`@p (3,4)` 始终是函数调用。
+命名锚点和路径位置由宿主函数返回记录，布局时再按使用处的坐标系取点。
 
 绘图语法扩充坐标、路径、样式和布局。扩充前要检查已有表达式的解析结构和运算优先级。
 输入和函数环境相同时，求值顺序、结果、类型和错误应与独立求值一致。绘图位置另行检查结果是否适用。
@@ -68,9 +72,10 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 `src/syntax/vars/` 将宿主输入转换为表达式值。HelixExpr 对整份图稿分词，识别字符串和注释。
 `src/syntax/parse/` 的 `tokens.rs` 在这些记号上标出绘图分隔符和分组位置。
 `drawing.rs` 记录绑定的可见范围、每次循环的输入和原文位置。
-`slots.rs` 取出绘图语句中的值，`eval.rs` 调用 `helixlang::expr` 并提供绘图函数。
+`grammar.rs` 读取九条指令，`slots.rs` 读取指令参数，`eval.rs` 调用 `helixlang::expr` 并提供绘图函数。
+`graphic/` 负责构造图元、应用选项和把 `draw` 的结果转换为 `ast::Stmt`。
 `coordinates.rs` 将表达式值转换为坐标，几何算法与编译器共用 `src/geometry/geom/coordinates.rs`。
-绘图语句共用 `grammar.rs` 中的 Chumsky 组合子。间距和诊断分别在 `spacing.rs` 与 `diagnostic.rs`。
+间距和诊断分别在 `spacing.rs` 与 `diagnostic.rs`，调用位置映射在 `graphic/source.rs`。
 
 `src/compile/mod.rs` 按顺序调用 `declare`、`collect`、`emit_all`，收齐裁切范围后求画框。
 各阶段在同一个 `Compiler` 上工作。前向引用需要先收集名字，生成图元又要读同一张名字表。
@@ -126,7 +131,7 @@ CeTZ 把振幅除以二作为偏移量。这里的 `amplitude` 和锯齿、正�
 ### 树布局
 
 [分类树的注释列](topics/tree.md)用枝端坐标对齐。按枝长或层级排布时，
-`name=` 把带标签的节点登记为点，文字宽度与字号不改变枝端的位置。
+`name` 把带标签的节点登记为点，文字宽度与字号不改变枝端的位置。
 按名读表时，TSV 的文本键和调用方的词键按相同的字符串比较。
 
 [句法树](topics/tree.md#句法树的节点框)的父子框宽度不同。`src/tree/tidy.rs` 按 van der Ploeg
@@ -162,14 +167,14 @@ PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一
 
 图块按 TikZ pics 的局部变换展开。Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接收 `ast::Coord`。
 每次调用 `Library::compile` 时，库里的坐标与图内的点一起解析，重名报错。
-同一个 `Library` 可以供多份图稿使用。`usepic` 放置图块，`mark=` 沿路径放置记号。
+同一个 `Library` 可以供多份图稿使用。`usepic` 放置图块，`mark` 沿路径放置记号。
 投影沿用 CeTZ 的相机次序，区域运算沿用它的双绕数判定，见[设计记录](design/15-projection.md)。
 
 ### SVG 与 PDF
 
 [PNG 与混合输出](design/16-png.md)说明如何复用图元、按区域栅格化并保留矢量标签。
 
-[`svg` 语句](topics/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
+[`svg` 构造函数](topics/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
 
 [PDF 文档信息](design/14-pdf.md)由写出端接收。同一份 IR 可以用不同的标题、作者和主题导出。
 

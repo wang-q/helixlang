@@ -111,7 +111,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 数据流：`.hxs` → `vars`（带类型的输入）→ `parse`（含 HelixExpr 求值） → `compile` → `ir` → `svg` / `pdf` / `png` / `terminal`（HTML 是 SVG 的页面外壳）。
 
 - `src/lib.rs`：公开模块与类型的导出，目录分组不改变公开路径。
-- `src/syntax/`：AST、宿主输入与 Chumsky 绘图解析器。公共表达式使用 crates.io 的 `helixexpr`，按 `docs/design/23-hxs-expressions.md` 核对版本和宿主行为。
+- `src/syntax/`：AST、宿主输入、指令解析与图元值。公共表达式由 `helixexpr` 解析和求值，按 `docs/design/23-hxs-expressions.md` 核对版本和宿主行为。
 - `src/compile/`：AST → IR。入口与共享状态在 `mod.rs`，分工见 `docs/DESIGN.md`「源码的分工」。
 - `src/geometry/`：路径几何、形状与锚点。`src/path/`：箭头尖与路径记号。
 - `src/ir/`：扁平图元、样式与几何数据，纵坐标向上，单位为逻辑像素。
@@ -157,7 +157,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ### 加一种能力
 
-1. 语法进 `src/syntax/parse/grammar.rs`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`，新的图元进 `src/ir/` 与 `src/render/`，几何进 `src/geometry/geom/mod.rs`。
+1. 绘图指令进 `src/syntax/parse/grammar.rs`，图形构造函数和选项进 `src/syntax/parse/graphic/`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`，新的图元进 `src/ir/` 与 `src/render/`，几何进 `src/geometry/geom/mod.rs`。
 2. 新建 `tests/<name>.rs`：正例、错例、一条真实图。
 3. `cargo test` 全绿后同步文档：`docs/HELIXLANG.md` 的语法与键表、`docs/topics/` 里对得上的那一页。
 4. 改动动了画面才重出 PNG / PDF 核对。

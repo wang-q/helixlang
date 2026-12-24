@@ -6,7 +6,9 @@
 
 项目尚未承诺 1.0 前的源代码兼容性。公开 Rust 项、`hxs` 命令行选项和 `.hxs` 语法都可能调整；破坏性变化应提高 0.x 的次版本号，并在 `CHANGELOG.md` 说明变化和迁移方法。修复错误行为时，图形或诊断可能随之变化，也应记入变更记录。
 
-0.4 开发版用数组表示点和数值列表，坐标运算改用宿主函数。旧图稿可查[符号迁移表](design/27-array-coordinates.md)，
+0.4 开发版移除了图形名开头的绘图语句、裸标志和 `键=值` 选项。构造函数返回图元，`draw` 才绘制。
+`STATEMENTS` 只列出九条指令。旧图稿见[图形迁移表](design/29-drawing-values.md#旧图稿怎么改)。
+点和数值列表改用数组，坐标运算改用宿主函数，见[符号迁移表](design/27-array-coordinates.md)。
 使用 `let` 与 `$` 的图稿另见[变量迁移指南](design/24-hxs-migration.md)。
 直接匹配公开语法树的 Rust 调用方还要调整 [`ast::Value` 的分支](design/23-hxs-expressions.md#旧图稿与宿主接口)。
 
