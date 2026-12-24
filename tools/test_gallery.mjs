@@ -72,6 +72,7 @@ for (const traced of [false, true]) {
     ['[null,9007199254740993]', 'list', '[null,9007199254740993]'],
     ['x => @x + 1', 'lambda', '<lambda>'],
     ['1 / 0', 'float', 'Inf'],
+    ['fmt("%(:.6)",exp(1.0))', 'string', '2.718282'],
     ['trim(" a ")', 'string', 'a'],
   ]) {
     assert.deepEqual(lintText(src), [], src);

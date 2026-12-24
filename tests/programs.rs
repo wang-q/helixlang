@@ -37,6 +37,38 @@ fn semicolons_discard_the_value_but_keep_visible_bindings() {
 }
 
 #[test]
+fn program_results_keep_the_target_float_and_only_format_on_request() {
+    for source in ["exp(1.0)", "exp(true)"] {
+        let Some(Float(expected)) = expr::parse(source)
+            .unwrap()
+            .bind(&[])
+            .unwrap()
+            .eval(&[])
+            .unwrap()
+        else {
+            panic!("expected a float for {source}")
+        };
+        for prefix in ["", "circle (0,0) r=1; "] {
+            let run = execute(&format!("{prefix}{source}")).unwrap();
+            let Some(Float(actual)) = run.result else {
+                panic!("expected a float")
+            };
+            assert_eq!(actual.to_bits(), expected.to_bits());
+            let formatted =
+                execute(&format!(r#"{prefix}fmt("%(:.6)",{source})"#)).unwrap();
+            assert_eq!(formatted.result, Some(Text("2.718282".into())));
+        }
+    }
+}
+
+#[test]
+fn a_display_limit_leaves_the_typed_result_available() {
+    let run = execute("range(200000)").unwrap();
+    assert_eq!(run.result_text(), Err(expr::Kind::Limit));
+    assert!(matches!(run.result, Some(List(items)) if items.len() == 200_000));
+}
+
+#[test]
 fn the_engine_binds_before_evaluating_and_charges_one_program() {
     for src in [
         "item([],0); @missing;",
