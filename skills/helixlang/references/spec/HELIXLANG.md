@@ -2912,7 +2912,7 @@ tree.hxs:16:1   Formula typesetting failed: `\Huge` is not allowed in a formula;
 | 写出端 | IR → SVG：公式无嵌套视口或 `id`、公式定位、线帽与连接、填充规则、弧方向、空格保留 | `tests/svg.rs` |
 | 金样 | SVG 与 PDF 都与入库文件**逐字节**比对；`figures/` 与 `golden/` 的 SVG 集合必须相等，`.tsv` 不算样张 | `tests/golden.rs` + `tests/golden/*.svg`；`tests/pdf.rs` + `tests/golden/pdf/*.pdf` |
 | 专题页 | 逐字节核对示例编译出的 SVG 与页面插图，缺图、缺代码或重名时报错。专题首页只检查编译。用 `HXS_FILL=1` 更新插图 | `tests/topics.rs` |
-| 教程 | 每篇的 `.hxs` 编得过，`.hxs` / `.png` 旁边有同名的 `.md`，PNG 尺寸与编译后的画布一致 | `tests/tutorials.rs` |
+| 教程 | 核对 `.hxs`、`.png` 和 `.md` 的配对、图稿编译和画布尺寸。正文片段用同名图稿的变量解析，“完整文件”中的示例单独编译 | `tests/tutorials.rs`、`tests/parse.rs` |
 | 表与命令行 | TSV → `Var::Records` 的类型、字段数、BOM、注释行；`-o` 是文件还是目录、批量里一个失败不影响其余、`-s` 只配一个输入 | `tests/data.rs`、`tests/cli.rs` 与 `src/bin/hxs.rs` 的 `tests` |
 | 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
 

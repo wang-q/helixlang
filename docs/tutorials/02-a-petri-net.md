@@ -246,7 +246,8 @@ text (360, 272) "replacement of\nthe [capacity]{color=miss}\nby [two places]{col
 
 ## 10. 完整文件
 
-源文件 129 行，注释里逐条对到源码；这里只留骨架：
+下面的图稿可以独立编译。两块底框、库所和变迁按原图排列。第 3 层各取一例画出边、令牌与标注。
+全部连线和令牌见[完整图稿](02-a-petri-net.hxs)。
 
 ```hxs
 layer 0;
@@ -270,16 +271,29 @@ circle (w1 below 60) r=18 style=place name=c1;
 circle (c1 below 60) r=18 style=place name=s;
 circle (s below 60) r=18 style=place name=c2;
 circle (c2 below 60) r=18 style=place name=w2;
-...
+
+circle (w1.center + (360, 0)) r=18 style=place name=w1b;
+circle (c1.center + (360, 0)) r=18 style=place name=c1b;
+circle (c1 below 60 + (330, 0)) r=18 style=red_place name=s1;   // 360 − 30
+circle (c1 below 60 + (390, 0)) r=18 style=red_place name=s2;   // 360 + 30
+circle (c2.center + (360, 0)) r=18 style=place name=c2b;
+circle (w2.center + (360, 0)) r=18 style=place name=w2b;
+
 rect (c1 left 60) size=(24, 24) style=transition name=e1;
-...
+rect (c2 left 60) size=(24, 24) style=transition name=e2;
+rect (c1 right 60) size=(24, 24) style=transition name=l1;
+rect (c2 right 60) size=(24, 24) style=transition name=l2;
+
+rect (e1.center + (360, 0)) size=(24, 24) style=transition name=e1b;
+rect (e2.center + (360, 0)) size=(24, 24) style=transition name=e2b;
+rect (l1.center + (360, 0)) size=(24, 24) style=transition name=l1b;
+rect (l2.center + (360, 0)) size=(24, 24) style=transition name=l2b;
 
 layer 3;
 edges (e1) style=edge { (c1) arrow=end; (w1) angle=45 arrow=start; (s) angle=-45 arrow=end; }
-...
+
 circle (w1) r=5.6 style=token;
 circle (s2 + (0, 7.8)) r=5.6 style=token;
-...
 math (s + (0, 24)) "$s \le 3$" size=17 style=note anchor=base;
 
 layer 4;

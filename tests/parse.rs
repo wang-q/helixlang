@@ -56,6 +56,49 @@ fn parses_every_figure_and_tutorial_source() {
 }
 
 #[test]
+fn tutorial_excerpts_parse_and_complete_examples_compile() {
+    let mut paths = Vec::new();
+    collect_hxs(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/tutorials"),
+        &mut paths,
+    );
+    let mut complete = 0;
+    for path in paths {
+        // Excerpts can refer to bindings, styles and shapes from other sections.
+        // Parsing needs the bindings. The complete drawing resolves the names.
+        let source = std::fs::read_to_string(&path).unwrap();
+        let vars: Vars = compile(&source)
+            .unwrap()
+            .bindings
+            .into_iter()
+            .map(|(name, value)| (name, helixlang::Var::Value(value)))
+            .collect();
+        let doc = path.with_extension("md");
+        let text = std::fs::read_to_string(&doc).unwrap();
+        for section in text.split("\n## ") {
+            let title = section.lines().next().unwrap_or_default();
+            for excerpt in fenced_examples(section, "hxs") {
+                let result = if title.ends_with(". 完整文件") {
+                    complete += 1;
+                    compile(&excerpt).map(|_| ())
+                } else {
+                    helixlang::parse::parse_with(
+                        &excerpt,
+                        &vars,
+                        helixlang::Font::builtin(),
+                    )
+                    .map(|_| ())
+                };
+                result.unwrap_or_else(|errors| {
+                    panic!("{} ({title}):\n{excerpt}\n{errors:?}", doc.display())
+                });
+            }
+        }
+    }
+    assert_eq!(complete, 5, "expected five standalone tutorial drawings");
+}
+
+#[test]
 fn parses_typed_host_inputs() {
     let mut point_runs = Vars::new();
     point_runs.insert(

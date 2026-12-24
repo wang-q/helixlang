@@ -104,7 +104,8 @@ meet (D) (E) take=above name=C;
 line (A) (C) (B) close fill=warm@0.34 stroke=none;
 
 layer 1;
-...
+line (A) (B) style=input;
+line (A) (C) (B) style=output;
 ```
 
 源码把这块填色写在最后，却放在 `background` 层：
@@ -120,8 +121,8 @@ layer 1;
 原图用的是 `triangle!80`（八成橙），在白纸上几乎盖住底下的东西；深底上 34% 才压得住又不抢
 红线蓝线——同一块面，两边说的都是"这个三角形是作出来的结果"。
 
-顺带一件：`meet` 写在填色之前，而 `D`、`E` 要到第 4 节才画。这不矛盾——**名字可以先用后写**
-（§2.4）。编译器先扫一遍把名字都定下来，再画。
+图稿中的 `meet` 先用到圆名 `D`、`E`，两个圆的定义写在 `layer 1;` 后面。
+编译器在绘制前解析图形名（§2.4），所以底层填色也能用到两圆的交点。
 
 ## 6. 五个字母：`(D.west)` 是圆的边缘
 
@@ -187,7 +188,7 @@ text (400, 244) "Let [AB]{color=accent} be the given [finite straight line]{colo
 
 ## 8. 完整文件
 
-源文件 81 行，注释里逐条对到源码；这里只留骨架：
+下面的图稿可以独立编译。[完整图稿](03-euclids-elements.hxs)还加上了五个字母与三行说明。
 
 ```hxs
 layer 0;
@@ -204,7 +205,6 @@ style input = stroke=accent width=1.7;
 style output = stroke=miss width=1.7;
 style help = stroke=text_dim@0.5 width=0.9;
 style dot = fill=text@0.55 stroke=none;
-...
 
 circle (A) through=B name=D style=help;
 circle (B) through=A name=E style=help;
@@ -215,10 +215,7 @@ line (A) (C) (B) style=output;
 circle (A) r=4.2 style=dot;
 circle (B) r=4.2 style=dot;
 circle (C) r=4.2 style=dot;
-...
 ```
-
-（`...` 处是五个字母与三行说明，见上两节。）
 
 ## 9. 跑起来、改它
 
@@ -227,10 +224,10 @@ $ hxs docs/tutorials/03-euclids-elements.hxs -o /tmp/euclid.svg
 $ python tools/svg2png.py docs/tutorials/03-euclids-elements.hxs
 ```
 
-想看看"作出来的点"是什么意思，就动 `B`：
+要移动 `B`，把 `point (226, 133) name=B;` 换成下面这条语句。
 
 ```hxs
-point (226, 133) name=B;   →   point (250, 90) name=B;
+point (250, 90) name=B;
 ```
 
 两个圆跟着换半径，`C` 自己跑到新的交点上，三角形仍然是等边的。**没有一个数需要改。** 把

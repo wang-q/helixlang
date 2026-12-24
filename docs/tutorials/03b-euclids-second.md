@@ -201,14 +201,15 @@ math (K.north_west + (-6, 6)) "$K$" size=17 anchor=center;
 正文黑。所以图里 A 用 `warm`、L 用 `miss`、B 与 C 用 `input` 的蓝、D/E/F/G/H/K 用正文色——
 右边那段话里 `\A\L` 用两种颜色，是同一套约定。
 
-## 8. 右边那段话：五段，十五行
+## 8. 右边的说明文字
+
+右边共十五行。下面四行给出标题、题意与已知条件的开头。
 
 ```hxs
 text (520, 505) "[Proposition II]{cut=bold}" size=17 color=text;
 text (520, 476) "[To place a [straight line]{color=miss} equal to a]{cut=italic}" size=15 color=text_secondary;
 text (520, 452) "[given [straight line]{color=accent} with one end at a [given point]{color=warm}.]{cut=italic}" size=15 color=text_secondary;
 text (520, 410) "Let [A]{color=warm} be the given point, and [BC]{color=accent} the given" size=15 color=text_secondary;
-...
 ```
 
 源码是一整块 `text width=9cm, align=justify` 的 node，**七块**：标题、那句话、`Let…`、`Join…`、
@@ -228,7 +229,7 @@ A 是橙的、L 是红的，所以这里也是两段，不是一段。
 
 ## 9. 完整文件
 
-源文件 108 行，注释里逐条对到源码；这里只留骨架：
+下面的图稿可以独立编译。[完整图稿](03b-euclids-second.hxs)还标出六个点、十个字母和右边的十五行说明。
 
 ```hxs
 layer 0;
@@ -242,8 +243,6 @@ layer 1;
 style input = stroke=accent width=1.7;
 style output = stroke=miss width=1.7;
 style help = stroke=text_dim@0.5 width=0.9;
-style dot = fill=text@0.55 stroke=none;
-...
 
 circle (A) through=B stroke=none name=around_a;
 circle (B) through=A stroke=none name=around_b;
@@ -261,10 +260,7 @@ meet (K) (ray_a) name=L;
 line (B) (C) style=input;
 line (A) (B) style=help;
 line (A) (L) style=output;
-...
 ```
-
-（`...` 处是六个点、十个字母与十五行说明，见上几节。）
 
 ## 10. 跑起来、改它
 
@@ -273,10 +269,10 @@ $ hxs docs/tutorials/03b-euclids-second.hxs -o /tmp/euclid2.svg
 $ python tools/svg2png.py docs/tutorials/03b-euclids-second.hxs
 ```
 
-想验一验命题本身，就动 `BC` 的长度——把 `C` 往下挪：
+把 `point (290, 372) name=C;` 换成下面这条语句，`C` 下移 42，线段 `BC` 相应缩短。
 
 ```hxs
-point (290, 372) name=C;   →   point (290, 330) name=C;
+point (290, 330) name=C;
 ```
 
 `H` 的半径跟着小，`G` 落到新的位置，`K` 跟着缩，`L` 跟着挪，红线 `AL` 跟着变短——**它还是
