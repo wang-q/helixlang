@@ -16,6 +16,19 @@ use chumsky::{input::InputRef, prelude::*};
 // statement depends on its syntax, but converting its values and building
 // geometry belongs to emission only. Keep token guards in both modes.
 trait Build<'s, T>: Parser<'s, &'s str, T, ParseError<'s>> + Sized + 's {
+    // Structural checks need to count a parsed item even when the item
+    // itself (a coordinate, a key value, or a statement) has no value yet.
+    fn when_run(self, check: bool) -> Boxed<'s, 's, &'s str, Option<T>, ParseError<'s>>
+    where
+        T: 's,
+    {
+        if check {
+            self.ignored().map(|()| None).boxed()
+        } else {
+            self.map(Some).boxed()
+        }
+    }
+
     fn build_with<U: 's>(
         self,
         check: bool,
@@ -51,7 +64,7 @@ trait Build<'s, T>: Parser<'s, &'s str, T, ParseError<'s>> + Sized + 's {
 impl<'s, T, P: Parser<'s, &'s str, T, ParseError<'s>> + 's> Build<'s, T> for P {}
 
 enum LinePart {
-    Coord(Coord),
+    Points(Option<Vec<Coord>>),
     Leg(Leg),
     Key(Key),
 }
@@ -62,9 +75,33 @@ struct EdgeArm {
     line: u32,
 }
 
-enum TextPart {
-    Body(ExprValue),
+enum Argument<T> {
+    Value(Option<T>),
     Key(Key),
+}
+
+// The first occurrence wins, including for keys handled before compilation.
+// A present key has a source location even when we skip its value.
+fn take_key(keys: &mut Vec<Key>, name: &str) -> Option<Key> {
+    let i = keys.iter().position(|k| k.name == name)?;
+    let first = keys.remove(i);
+    keys.retain(|k| k.name != name);
+    Some(first)
+}
+
+fn declared_name<'s>(
+    keys: &mut Vec<Key>,
+    stmt: &str,
+    span: SimpleSpan,
+) -> Result<Option<String>, Rich<'s, char>> {
+    let Some(key) = take_key(keys, "name") else {
+        return Err(Rich::custom(span, format!("`{stmt}` requires `name=`.")));
+    };
+    // The key parser has already checked the text in executed statements.
+    Ok(match key.value {
+        Some(Value::Ident(name)) => Some(name),
+        _ => None,
+    })
 }
 
 fn keep_first_keys(keys: &mut Vec<Key>, names: &[&str]) {
@@ -308,7 +345,7 @@ fn grammar<'src>(
                 }
             },
         );
-        let nested_keys = choice((nested_key, nested_color_key))
+        let nested_keys = choice((nested_key.map(|(key, _)| key), nested_color_key))
             .padded_by(space)
             .repeated()
             .collect::<Vec<_>>();
@@ -331,26 +368,33 @@ fn grammar<'src>(
             .clone()
             .then(
                 equals
-                    .ignore_then(value)
+                    .ignore_then(value.when_run(check))
                     .map(Some)
                     .or(equals.not().to(None)),
             )
-            .build_with(check, move |(name, value), extra| {
+            .try_map_with(move |(name, assigned), extra| {
                 let span = extra.span();
-                // Bare flags, literal colors and key groups bypass key_value.
-                if !matches!(value, Some(Value::Ident(_)))
+                let flag = assigned.is_none();
+                let value = assigned.flatten();
+                // Literal colors and key groups bypass key_value. Anchor
+                // declarations use arbitrary names, including option names.
+                if (flag || !check)
+                    && !matches!(value, Some(Value::Ident(_)))
                     && let Some(message) = slots::name_requirement(&name)
                     && slots::key_name(drawing, span.start) != "anchors"
                 {
                     return Err(Rich::custom(span, message));
                 }
                 let (line, col) = extra.state().position(span.start);
-                Ok(Key {
-                    name,
-                    value,
-                    line,
-                    col,
-                })
+                Ok((
+                    Key {
+                        name,
+                        value,
+                        line,
+                        col,
+                    },
+                    flag,
+                ))
             })
     })
     .boxed();
@@ -364,14 +408,137 @@ fn grammar<'src>(
             col,
         }
     });
-    let key = choice((named_key, color_key)).padded_by(space).boxed();
-    let shape_parts = choice((
-        coord.clone().map(LinePart::Coord),
-        key.clone().map(LinePart::Key),
-    ))
-    .repeated()
-    .collect::<Vec<_>>()
-    .boxed();
+    let written_key = choice((named_key, color_key.map(|k| (k, false))))
+        .padded_by(space)
+        .boxed();
+    let key = written_key.clone().map(|(key, _)| key).boxed();
+    // A flag and an unevaluated assignment both lack a value. Distinguish
+    // them here, in the statement that requires the assignment.
+    let key_for = |stmt: &'static str| {
+        written_key
+            .clone()
+            .try_map(move |(key, flag), span| {
+                let name = key.name.as_str();
+                if flag
+                    && matches!(
+                        (stmt, name),
+                        ("circle", "r" | "text" | "math")
+                            | ("arc", "center" | "r" | "from" | "to")
+                            | ("wedge", "center" | "inner" | "outer" | "from" | "to")
+                            | ("grid", "step")
+                            | ("paths", "sides")
+                            | ("trim", "left" | "right")
+                    )
+                {
+                    return Err(Rich::custom(
+                        span,
+                        format!("`{name}=` requires a value."),
+                    ));
+                }
+                if !flag
+                    && name == "fit"
+                    && matches!(stmt, "circle" | "rect" | "ellipse")
+                {
+                    return Err(Rich::custom(
+                        span,
+                        "`fit` is a bare flag and takes no value.",
+                    ));
+                }
+                Ok(key)
+            })
+            .boxed()
+    };
+    let shape = |name: &'static str| {
+        statement_word(name)
+            .ignore_then(
+                choice((
+                    coord.clone().when_run(check).map(Argument::Value),
+                    key_for(name).map(Argument::Key),
+                ))
+                .repeated()
+                .collect::<Vec<_>>(),
+            )
+            .then_ignore(just(';').padded_by(space))
+            .try_map(move |parts, span| {
+                let (mut pts, mut keys) = (Vec::new(), Vec::new());
+                for part in parts {
+                    match part {
+                        Argument::Value(coord) => pts.push(coord),
+                        Argument::Key(key) => keys.push(key),
+                    }
+                }
+                if pts.is_empty() {
+                    return Err(Rich::custom(
+                        span,
+                        format!("`{name}` requires at least one coordinate."),
+                    ));
+                }
+                let fit = take_key(&mut keys, "fit").is_some();
+                if name == "circle" {
+                    let has = |name: &str| keys.iter().any(|k| k.name == name);
+                    if !fit && !has("r") && !has("through") && !has("text") && !has("math") {
+                        return Err(Rich::custom(
+                            span,
+                            "`circle` requires `r=`, `through=`, `fit`, or a `text=` / `math=` key.",
+                        ));
+                    }
+                    if has("r") && has("through") {
+                        return Err(Rich::custom(span, "`circle` cannot use both `r=` and `through=`."));
+                    }
+                }
+                Ok((pts.into_iter().flatten().collect::<Vec<_>>(), fit, keys))
+            })
+            .boxed()
+    };
+    let pair = |name: &'static str| {
+        let keys = if name == "bbox" {
+            empty().to(Vec::new()).boxed()
+        } else {
+            key_for(name).repeated().collect::<Vec<_>>().boxed()
+        };
+        statement_word(name)
+            .ignore_then(coord.clone().when_run(check).repeated().collect::<Vec<_>>())
+            .then(keys)
+            .then_ignore(just(';').padded_by(space))
+            .try_map(move |(coords, keys), span| {
+                let pair: [_; 2] = coords.try_into().map_err(|coords: Vec<_>| {
+                    let expected = match name {
+                        "bbox" | "grid" => "corner coordinates",
+                        "bend" | "parabola" => "coordinates (start and end)",
+                        _ => "coordinates",
+                    };
+                    Rich::custom(
+                        span,
+                        format!(
+                            "`{name}` requires two {expected}; found {}.",
+                            coords.len()
+                        ),
+                    )
+                })?;
+                let has = |name: &str| keys.iter().any(|k| k.name == name);
+                if name == "bend" && has("angle") && (has("out") || has("in")) {
+                    return Err(Rich::custom(
+                        span,
+                        "`bend` accepts either `angle=` or `out=` / `in=`, not both.",
+                    ));
+                }
+                if name == "parabola" && has("apex") && (has("bendpos") || has("height")) {
+                    return Err(Rich::custom(
+                        span,
+                        "`parabola` cannot combine `apex=` with `bendpos=` or `height=`.",
+                    ));
+                }
+                if name == "grid" && !has("step") {
+                    return Err(Rich::custom(
+                        span,
+                        "`grid` requires `step=` as a number or pair: `step=40` or `step=[40,60]`.",
+                    ));
+                }
+                Ok((pair, keys))
+            })
+            .map(|(pair, keys)| (pair.map(|p| p.expect("executed coordinate")), keys))
+            .boxed()
+    };
     let path_leg = ident
         .clone()
         .filter(|word| matches!(word.as_str(), "hv" | "vh" | "sine" | "cosine"))
@@ -397,53 +564,53 @@ fn grammar<'src>(
             pts
         })
         .boxed();
-    let line_points =
-        point_array.map(|pts| pts.into_iter().map(LinePart::Coord).collect::<Vec<_>>());
+    let line_points = point_array.when_run(check).map(LinePart::Points);
     let statement = recursive(|statement| {
         let line_stmt = statement_word("line")
             .ignore_then(
                 choice((
                     // Try calls first. Only a bare word can select a path leg.
                     line_points.clone(),
-                    path_leg.map(|leg| vec![LinePart::Leg(leg)]),
-                    key.clone().map(|key| vec![LinePart::Key(key)]),
+                    path_leg.map(LinePart::Leg),
+                    key.clone().map(LinePart::Key),
                 ))
                 .repeated()
                 .at_least(1)
                 .collect::<Vec<_>>(),
             )
             .then_ignore(just(';').padded_by(space))
-            .build_with(check, |parts, extra| {
-                let byte = extra.span().start;
-                let line = extra.state().position(byte).0;
+            .try_map(move |parts, span| {
                 let mut pts = Vec::new();
                 let mut steps = Vec::new();
                 let mut keys = Vec::new();
-                let mut next = Leg::Line;
-                let mut step_was_set = false;
-                for part in parts.into_iter().flatten() {
+                let mut next = None;
+                let mut has_point = false;
+                for part in parts {
                     match part {
-                        LinePart::Coord(coord) => {
-                            if !pts.is_empty() {
-                                steps.push(next);
+                        LinePart::Points(coords) => {
+                            has_point = true;
+                            let mut leg = next.take().unwrap_or(Leg::Line);
+                            for coord in coords.into_iter().flatten() {
+                                if !pts.is_empty() {
+                                    steps.push(leg);
+                                }
+                                pts.push(coord);
+                                leg = Leg::Line;
                             }
-                            pts.push(coord);
-                            next = Leg::Line;
-                            step_was_set = false;
                         }
                         LinePart::Leg(leg) => {
-                            if pts.is_empty() {
+                            if !has_point {
                                 return Err(Rich::custom(
-                                    extra.span(),
+                                    span,
                                     format!(
                                         "`{}` has no preceding coordinate.",
                                         leg_name(leg)
                                     ),
                                 ));
                             }
-                            if step_was_set {
+                            if let Some(next) = next {
                                 return Err(Rich::custom(
-                                    extra.span(),
+                                    span,
                                     format!(
                                         "A path segment cannot use both `{}` and `{}`.",
                                         leg_name(next),
@@ -451,149 +618,82 @@ fn grammar<'src>(
                                     ),
                                 ));
                             }
-                            next = leg;
-                            step_was_set = true;
+                            next = Some(leg);
                         }
                         LinePart::Key(key) => keys.push(key),
                     }
                 }
-                if step_was_set {
+                if let Some(next) = next {
                     return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         format!(
                             "`{}` must be followed by a coordinate.",
                             leg_name(next)
                         ),
                     ));
                 }
-                if pts.len() < 2 && !matches!(pts.first(), Some(Coord::Turn { .. })) {
+                if !has_point
+                    || (!check
+                        && pts.len() < 2
+                        && !matches!(pts.first(), Some(Coord::Turn { .. })))
+                {
                     return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         format!(
                             "`line` requires at least two coordinates; found {}.",
                             pts.len()
                         ),
                     ));
                 }
+                Ok((pts, steps, keys))
+            })
+            .map_with(|(pts, steps, mut keys), extra| {
+                let byte = extra.span().start;
+                let line = extra.state().position(byte).0;
                 let closed = keys
                     .iter()
                     .any(|key| key.name == "close" && key.value.is_none());
                 keys.retain(|key| !(key.name == "close" && key.value.is_none()));
-                Ok(vec![Stmt::Line {
+                vec![Stmt::Line {
                     steps,
                     pts,
                     closed,
                     keys,
                     line,
-                }])
+                }]
             })
             .boxed();
-        let rect_stmt = statement_word("rect")
-            .ignore_then(shape_parts.clone())
-            .then_ignore(just(';').padded_by(space))
-            .build_with(check, |parts, extra| {
-                let (mut pts, mut keys) = (Vec::new(), Vec::new());
-                for part in parts {
-                    match part {
-                        LinePart::Coord(coord) => pts.push(coord),
-                        LinePart::Key(key) => keys.push(key),
-                        LinePart::Leg(_) => {
-                            unreachable!("shape parts exclude path legs")
-                        }
-                    }
-                }
-                if pts.is_empty() {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`rect` requires at least one coordinate.",
-                    ));
-                }
-                let fit = keys
-                    .iter()
-                    .any(|key| key.name == "fit" && key.value.is_none());
-                keys.retain(|key| !(key.name == "fit" && key.value.is_none()));
+        let rect_stmt = shape("rect")
+            .map_with(|(pts, fit, keys), extra| {
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
-                Ok(vec![Stmt::Rect {
+                vec![Stmt::Rect {
                     pts,
                     fit,
                     keys,
                     line,
-                }])
+                }]
             })
             .boxed();
-        let circle_stmt = statement_word("circle")
-            .ignore_then(shape_parts.clone())
-            .then_ignore(just(';').padded_by(space))
-            .build_with(check, |parts, extra| {
-                let (mut pts, mut keys) = (Vec::new(), Vec::new());
-                for part in parts {
-                    match part {
-                        LinePart::Coord(coord) => pts.push(coord),
-                        LinePart::Key(key) => keys.push(key),
-                        LinePart::Leg(_) => {
-                            unreachable!("shape parts exclude path legs")
-                        }
-                    }
-                }
-                if pts.is_empty() {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`circle` requires at least one coordinate.",
-                    ));
-                }
+        let circle_stmt = shape("circle")
+            .build_with(check, |(pts, fit, mut keys), extra| {
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
-                keep_first_keys(&mut keys, &["r", "through"]);
-                let fit = keys
-                    .iter()
-                    .any(|key| key.name == "fit" && key.value.is_none());
-                let r = keys.iter().find_map(|key| {
-                    if key.name != "r" {
-                        return None;
+                let r = match take_key(&mut keys, "r").map(|key| key.value) {
+                    Some(Some(Value::Num(radius))) => Some(radius as f32),
+                    None => None,
+                    _ => {
+                        return Err(Rich::custom(
+                            extra.span(),
+                            "`circle` key `r=` requires a number.",
+                        ));
                     }
-                    match key.value {
-                        Some(Value::Num(radius)) => Some(radius as f32),
-                        _ => None,
-                    }
-                });
-                let through = keys.iter().find_map(|key| {
-                    if key.name != "through" {
-                        return None;
-                    }
-                    match &key.value {
-                        Some(Value::Ident(name)) => Some(name.clone()),
-                        _ => None,
-                    }
-                });
-                let has_invalid_radius = keys.iter().any(|key| {
-                    key.name == "r" && !matches!(&key.value, Some(Value::Num(_)))
-                });
-                let has_words = keys
-                    .iter()
-                    .any(|key| matches!(key.name.as_str(), "text" | "math"));
-                if has_invalid_radius {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`circle` key `r=` requires a number.",
-                    ));
-                }
-                if !fit && r.is_none() && through.is_none() && !has_words {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`circle` requires `r=`, `through=`, `fit`, or a `text=` / `math=` key.",
-                    ));
-                }
-                if r.is_some() && through.is_some() {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`circle` cannot use both `r=` and `through=`.",
-                    ));
-                }
-                keys.retain(|key| {
-                    !(key.name == "fit" && key.value.is_none())
-                        && key.name != "r"
-                        && key.name != "through"
+                };
+                let through = take_key(&mut keys, "through").map(|key| {
+                    let Some(Value::Ident(name)) = key.value else {
+                        unreachable!("through was checked by the key parser")
+                    };
+                    name
                 });
                 Ok(vec![Stmt::Circle {
                     pts,
@@ -605,45 +705,41 @@ fn grammar<'src>(
                 }])
             })
             .boxed();
-        let ellipse_stmt = statement_word("ellipse")
-            .ignore_then(shape_parts.clone())
-            .then_ignore(just(';').padded_by(space))
-            .build_with(check, |parts, extra| {
-                let (mut pts, mut keys) = (Vec::new(), Vec::new());
-                for part in parts {
-                    match part {
-                        LinePart::Coord(coord) => pts.push(coord),
-                        LinePart::Key(key) => keys.push(key),
-                        LinePart::Leg(_) => {
-                            unreachable!("shape parts exclude path legs")
-                        }
-                    }
-                }
-                if pts.is_empty() {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`ellipse` requires at least one coordinate.",
-                    ));
-                }
+        let ellipse_stmt = shape("ellipse")
+            .map_with(|(pts, fit, keys), extra| {
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
-                let fit = keys
-                    .iter()
-                    .any(|key| key.name == "fit" && key.value.is_none());
-                keys.retain(|key| !(key.name == "fit" && key.value.is_none()));
-                Ok(vec![Stmt::Ellipse {
+                vec![Stmt::Ellipse {
                     pts,
                     fit,
                     keys,
                     line,
-                }])
+                }]
             })
             .boxed();
         let spline_stmt = statement_word("spline")
-            .ignore_then(curve_points.clone())
+            .ignore_then(curve_points.clone().when_run(check))
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
+            .try_map(|(pts, keys), span| {
+                if let Some(key) = keys
+                    .iter()
+                    .find(|key| key.name == "corner" || key.name == "wave")
+                {
+                    let reason = if key.name == "corner" {
+                        "`spline` has no straight corner to round."
+                    } else {
+                        "`spline` has no straight chord for `wave=`."
+                    };
+                    return Err(Rich::custom(
+                        span,
+                        format!("`{}` cannot be used with `spline`: {reason}", key.name),
+                    ));
+                }
+                Ok((pts, keys))
+            })
             .build_with(check, |(pts, mut keys), extra| {
+                let pts = pts.expect("executed point list");
                 if pts.len() < 2 {
                     return Err(Rich::custom(
                         extra.span(),
@@ -655,20 +751,6 @@ fn grammar<'src>(
                 }
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
-                if let Some(key) = keys
-                    .iter()
-                    .find(|key| key.name == "corner" || key.name == "wave")
-                {
-                    let reason = if key.name == "corner" {
-                        "`spline` has no straight corner to round."
-                    } else {
-                        "`spline` has no straight chord for `wave=`."
-                    };
-                    return Err(Rich::custom(
-                        extra.span(),
-                        format!("`{}` cannot be used with `spline`: {reason}", key.name),
-                    ));
-                }
                 let closed = keys
                     .iter()
                     .any(|key| key.name == "close" && key.value.is_none());
@@ -700,23 +782,8 @@ fn grammar<'src>(
                 Ok(vec![Stmt::Curve { pts, keys, line }])
             })
             .boxed();
-        let bend_stmt = statement_word("bend")
-            .ignore_then(coord.clone().repeated().at_least(1).collect::<Vec<_>>())
-            .then(key.clone().repeated().collect::<Vec<_>>())
-            .then_ignore(just(';').padded_by(space))
-            .build_with(check, |(coords, mut keys), extra| {
-                if coords.len() != 2 {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        format!(
-                            "`bend` requires two coordinates (start and end); found {}.",
-                            coords.len()
-                        ),
-                    ));
-                }
-                let mut coords = coords.into_iter();
-                let from = coords.next().expect("two coordinates checked");
-                let to = coords.next().expect("two coordinates checked");
+        let bend_stmt = pair("bend")
+            .build_with(check, |([from, to], mut keys), extra| {
                 keep_first_keys(
                     &mut keys,
                     &[
@@ -764,12 +831,6 @@ fn grammar<'src>(
                         ),
                     ));
                 }
-                if angle.is_some() && (out.is_some() || far.is_some()) {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`bend` accepts either `angle=` or `out=` / `in=`, not both.",
-                    ));
-                }
                 let out = out.or(angle).unwrap_or(30.0);
                 let far = far.unwrap_or(180.0 - out);
                 let loose = loose.unwrap_or(1.0);
@@ -804,23 +865,8 @@ fn grammar<'src>(
                 }])
             })
             .boxed();
-        let parabola_stmt = statement_word("parabola")
-            .ignore_then(coord.clone().repeated().at_least(1).collect::<Vec<_>>())
-            .then(key.clone().repeated().collect::<Vec<_>>())
-            .then_ignore(just(';').padded_by(space))
-            .build_with(check, |(coords, mut keys), extra| {
-                if coords.len() != 2 {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        format!(
-                            "`parabola` requires two coordinates (start and end); found {}.",
-                            coords.len()
-                        ),
-                    ));
-                }
-                let mut coords = coords.into_iter();
-                let from = coords.next().expect("two coordinates checked");
-                let to = coords.next().expect("two coordinates checked");
+        let parabola_stmt = pair("parabola")
+            .build_with(check, |([from, to], mut keys), extra| {
                 let mut apex = None;
                 let mut at = None;
                 let mut height = None;
@@ -853,12 +899,6 @@ fn grammar<'src>(
                         ),
                     ));
                 }
-                if apex.is_some() && (at.is_some() || height.is_some()) {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`parabola` cannot combine `apex=` with `bendpos=` or `height=`.",
-                    ));
-                }
                 let at = at.unwrap_or(if height.is_some() { 0.5 } else { 0.0 });
                 if !(0.0..=1.0).contains(&at) {
                     return Err(Rich::custom(
@@ -879,23 +919,8 @@ fn grammar<'src>(
                 }])
             })
             .boxed();
-        let brace_stmt = statement_word("brace")
-            .ignore_then(coord.clone().repeated().at_least(1).collect::<Vec<_>>())
-            .then(key.clone().repeated().collect::<Vec<_>>())
-            .then_ignore(just(';').padded_by(space))
-            .build_with(check, |(coords, mut keys), extra| {
-                if coords.len() != 2 {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        format!(
-                            "`brace` requires two coordinates; found {}.",
-                            coords.len()
-                        ),
-                    ));
-                }
-                let mut coords = coords.into_iter();
-                let from = coords.next().expect("two coordinates checked");
-                let to = coords.next().expect("two coordinates checked");
+        let brace_stmt = pair("brace")
+            .build_with(check, |([from, to], mut keys), extra| {
                 let mirror = keys
                     .iter()
                     .any(|key| key.name == "mirror" && key.value.is_none());
@@ -950,51 +975,41 @@ fn grammar<'src>(
                 }])
             })
             .boxed();
+        let arc_number = |stmt, key: Key, span| match key.value {
+            Some(Value::Num(n)) => Ok(n as f32),
+            _ => Err(Rich::custom(
+                span,
+                format!("`{stmt}` key `{}=` has an invalid value.", key.name),
+            )),
+        };
+        let arc_center = |stmt, key: Key, span| match key.value {
+            Some(Value::Coord(p)) => Ok(p),
+            _ => Err(Rich::custom(
+                span,
+                format!("`{stmt}` key `center=` has an invalid value."),
+            )),
+        };
         let arc_stmt = statement_word("arc")
-            .ignore_then(key.clone().repeated().collect::<Vec<_>>())
+            .ignore_then(key_for("arc").repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .build_with(check, |mut keys, extra| {
-                let mut center = None;
-                let mut radius = None;
-                let mut from = None;
-                let mut to = None;
-                let mut bad_key = None;
-                keep_first_keys(&mut keys, &["center", "r", "from", "to"]);
-                keys.retain(|key| match (key.name.as_str(), &key.value) {
-                    ("center", Some(Value::Coord(coord))) => {
-                        center = Some(coord.clone());
-                        false
-                    }
-                    ("r", Some(Value::Num(value))) => {
-                        radius = Some(*value as f32);
-                        false
-                    }
-                    ("from", Some(Value::Num(value))) => {
-                        from = Some(*value as f32);
-                        false
-                    }
-                    ("to", Some(Value::Num(value))) => {
-                        to = Some(*value as f32);
-                        false
-                    }
-                    ("center" | "r" | "from" | "to", _) => {
-                        bad_key = Some(key.name.clone());
-                        true
-                    }
-                    _ => true,
-                });
-                if let Some(name) = bad_key {
+            .try_map(|mut keys, span| {
+                let [Some(r), Some(from), Some(to)] =
+                    ["r", "from", "to"].map(|k| take_key(&mut keys, k))
+                else {
                     return Err(Rich::custom(
-                        extra.span(),
-                        format!("`arc` key `{name}=` has an invalid value."),
-                    ));
-                }
-                let (Some(r), Some(from), Some(to)) = (radius, from, to) else {
-                    return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         "`arc` requires numeric `r=`, `from=`, and `to=`; `center=` is optional.",
                     ));
                 };
+                let center = take_key(&mut keys, "center");
+                Ok((center, r, from, to, keys))
+            })
+            .build_with(check, move |(center, r, from, to, keys), extra| {
+                let span = extra.span();
+                let center = center.map(|k| arc_center("arc", k, span)).transpose()?;
+                let r = arc_number("arc", r, span)?;
+                let from = arc_number("arc", from, span)?;
+                let to = arc_number("arc", to, span)?;
                 if !(r > 0.0 && r.is_finite()) {
                     return Err(Rich::custom(extra.span(), "`arc` `r=` must be positive."));
                 }
@@ -1011,57 +1026,26 @@ fn grammar<'src>(
             })
             .boxed();
         let wedge_stmt = statement_word("wedge")
-            .ignore_then(key.clone().repeated().collect::<Vec<_>>())
+            .ignore_then(key_for("wedge").repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .build_with(check, |mut keys, extra| {
-                let mut center = None;
-                let mut inner = None;
-                let mut outer = None;
-                let mut from = None;
-                let mut to = None;
-                let mut bad_key = None;
-                keep_first_keys(&mut keys, &["center", "inner", "outer", "from", "to"]);
-                keys.retain(|key| match (key.name.as_str(), &key.value) {
-                    ("center", Some(Value::Coord(coord))) => {
-                        center = Some(coord.clone());
-                        false
-                    }
-                    ("inner", Some(Value::Num(value))) => {
-                        inner = Some(*value as f32);
-                        false
-                    }
-                    ("outer", Some(Value::Num(value))) => {
-                        outer = Some(*value as f32);
-                        false
-                    }
-                    ("from", Some(Value::Num(value))) => {
-                        from = Some(*value as f32);
-                        false
-                    }
-                    ("to", Some(Value::Num(value))) => {
-                        to = Some(*value as f32);
-                        false
-                    }
-                    ("center" | "inner" | "outer" | "from" | "to", _) => {
-                        bad_key = Some(key.name.clone());
-                        true
-                    }
-                    _ => true,
-                });
-                if let Some(name) = bad_key {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        format!("`wedge` key `{name}=` has an invalid value."),
-                    ));
-                }
-                let (Some(center), Some(inner), Some(outer), Some(from), Some(to)) =
-                    (center, inner, outer, from, to)
+            .try_map(|mut keys, span| {
+                let [Some(center), Some(inner), Some(outer), Some(from), Some(to)] =
+                    ["center", "inner", "outer", "from", "to"].map(|k| take_key(&mut keys, k))
                 else {
                     return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         "`wedge` requires `center=`, `inner=`, `outer=`, `from=`, and `to=`.",
                     ));
                 };
+                Ok((center, inner, outer, from, to, keys))
+            })
+            .build_with(check, move |(center, inner, outer, from, to, keys), extra| {
+                let span = extra.span();
+                let center = arc_center("wedge", center, span)?;
+                let inner = arc_number("wedge", inner, span)?;
+                let outer = arc_number("wedge", outer, span)?;
+                let from = arc_number("wedge", from, span)?;
+                let to = arc_number("wedge", to, span)?;
                 if inner < 0.0 {
                     return Err(Rich::custom(
                         extra.span(),
@@ -1087,26 +1071,11 @@ fn grammar<'src>(
                 }])
             })
             .boxed();
-        let bbox_stmt = statement_word("bbox")
-            .ignore_then(coord.clone().repeated().collect::<Vec<_>>())
-            .then_ignore(just(';').padded_by(space))
-            .build_with(check, |coords, extra| {
-                if coords.len() != 2 {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        format!(
-                            "`bbox` requires two corner coordinates; found {}.",
-                            coords.len()
-                        ),
-                    ));
-                }
+        let bbox_stmt = pair("bbox")
+            .map_with(|([a, b], _), extra| {
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
-                Ok(vec![Stmt::Bbox {
-                    a: coords[0].clone(),
-                    b: coords[1].clone(),
-                    line,
-                }])
+                vec![Stmt::Bbox { a, b, line }]
             })
             .boxed();
         let clip_stmt = statement_word("clip")
@@ -1125,35 +1094,14 @@ fn grammar<'src>(
             })
             .boxed();
         let trim_stmt = statement_word("trim")
-            .ignore_then(key.clone().repeated().collect::<Vec<_>>())
+            .ignore_then(key_for("trim").repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .build_with(check, |mut keys, extra| {
-                let (mut left, mut right) = (None, None);
-                let mut wrong = None;
-                keep_first_keys(&mut keys, &["left", "right"]);
-                keys.retain(|key| {
-                    let slot = match key.name.as_str() {
-                        "left" => &mut left,
-                        "right" => &mut right,
-                        _ => return true,
-                    };
-                    match &key.value {
-                        Some(Value::Num(number)) => *slot = Some(*number as f32),
-                        _ => wrong = Some((key.line, key.col, key.name.clone())),
-                    }
-                    false
-                });
-                if let Some((line, col, name)) = wrong {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        format!(
-                            "`trim` key `{name}=` must be a number (at {line}:{col})."
-                        ),
-                    ));
-                }
+            .try_map(|mut keys, span| {
+                let [left, right] =
+                    ["left", "right"].map(|name| take_key(&mut keys, name));
                 if let Some(key) = keys.first() {
                     return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         format!(
                             "`trim` accepts only `left=` and `right=`; `{}` is unknown.",
                             key.name
@@ -1162,51 +1110,66 @@ fn grammar<'src>(
                 }
                 if left.is_none() && right.is_none() {
                     return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         "`trim` requires `left=` or `right=`.",
                     ));
                 }
+                Ok((left, right))
+            })
+            .build_with(check, |(left, right), extra| {
+                let span = extra.span();
+                let side = |key: Key| match key.value {
+                    Some(Value::Num(n)) => Ok(n as f32),
+                    _ => Err(Rich::custom(
+                        span,
+                        format!(
+                            "`trim` key `{}=` must be a number (at {}:{}).",
+                            key.name, key.line, key.col
+                        ),
+                    )),
+                };
+                let left = left.map(side).transpose()?;
+                let right = right.map(side).transpose()?;
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Trim { left, right, line }])
             })
             .boxed();
         let meet_stmt = statement_word("meet")
-            .ignore_then(coord.clone())
-            .then(coord.clone())
+            .ignore_then(coord.clone().when_run(check))
+            .then(coord.clone().when_run(check))
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .build_with(check, |((a, b), mut keys), extra| {
-                let (mut take, mut name) = (None, None);
-                keep_first_keys(&mut keys, &["name", "take"]);
-                for key in &keys {
-                    match (key.name.as_str(), &key.value) {
-                        ("name", Some(Value::Ident(value))) => name = Some(value.clone()),
-                        ("take", Some(Value::Ident(word))) => {
-                            let Some(direction) = crate::ast::dir_of(word) else {
-                                return Err(Rich::custom(
-                                    extra.span(),
-                                    format!("`take=` must be `above`, `below`, `left`, or `right`; found `{word}`."),
-                                ));
-                            };
-                            take = Some(direction);
-                        }
-                        ("take", _) => {
-                            return Err(Rich::custom(
-                                extra.span(),
-                                "`take=` requires `above`, `below`, `left`, or `right`.",
-                            ));
-                        }
-                        _ => {
-                            return Err(Rich::custom(
-                                extra.span(),
-                                format!("`meet` accepts only `take=` and `name=`; `{}` is unknown.", key.name),
-                            ));
-                        }
-                    }
+            .try_map(|((a, b), mut keys), span| {
+                let name = declared_name(&mut keys, "meet", span)?;
+                let take = take_key(&mut keys, "take");
+                if let Some(key) = keys.first() {
+                    return Err(Rich::custom(
+                        span,
+                        format!("`meet` accepts only `take=` and `name=`; `{}` is unknown.", key.name),
+                    ));
                 }
-                let Some(name) = name else {
-                    return Err(Rich::custom(extra.span(), "`meet` requires `name=`."));
+                Ok((a, b, name, take))
+            })
+            .build_with(check, |(a, b, name, take), extra| {
+                let a = a.expect("executed coordinate");
+                let b = b.expect("executed coordinate");
+                let name = name.expect("executed name");
+                let take = match take.map(|key| key.value) {
+                    Some(Some(Value::Ident(word))) => {
+                        let Some(direction) = crate::ast::dir_of(&word) else {
+                            return Err(Rich::custom(
+                                extra.span(),
+                                format!("`take=` must be `above`, `below`, `left`, or `right`; found `{word}`."),
+                            ));
+                        };
+                        Some(direction)
+                    }
+                    Some(_) => return Err(Rich::custom(
+                        extra.span(),
+                        "`take=` requires `above`, `below`, `left`, or `right`.",
+                    )),
+                    None => None,
                 };
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
@@ -1259,7 +1222,7 @@ fn grammar<'src>(
         ))
         .padded_by(space)
         .then_ignore(just(';').padded_by(space).or_not())
-        .map(Some)
+        .when_run(check)
         .recover_with(via_parser(failed_item.clone().map(|_| None)));
         let row_stmt = statement_word("row")
             .ignore_then(coord.clone())
@@ -1270,7 +1233,7 @@ fn grammar<'src>(
                     .repeated()
                     .collect::<Vec<_>>()
                     .then_ignore(just('}').padded_by(space))
-                    .build_with(check, |pieces, extra| {
+                    .try_map_with(|pieces, extra| {
                         // A recovered piece already has a diagnostic.
                         if pieces.is_empty() {
                             Err(Rich::custom(
@@ -1338,39 +1301,25 @@ fn grammar<'src>(
             })
             .boxed();
         let point_stmt = statement_word("point")
-            .ignore_then(coord.clone())
+            .ignore_then(coord.clone().when_run(check))
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just(';').padded_by(space))
-            .build_with(check, |(at, mut keys), extra| {
-                keep_first_keys(&mut keys, &["name"]);
-                let name = keys.iter().find_map(|key| {
-                    if key.name == "name" {
-                        match &key.value {
-                            Some(Value::Ident(name)) => Some(name.clone()),
-                            _ => None,
-                        }
-                    } else {
-                        None
-                    }
-                });
-                if name.is_none() {
-                    return Err(Rich::custom(extra.span(), "`point` requires `name=`."));
-                }
-                let dot = keys
-                    .iter()
-                    .any(|key| key.name == "dot" && key.value.is_none());
-                keys.retain(|key| {
-                    !(key.name == "dot" && key.value.is_none()) && key.name != "name"
-                });
+            .try_map(|(at, mut keys), span| {
+                let name = declared_name(&mut keys, "point", span)?;
+                Ok((at, name, keys))
+            })
+            .map_with(|(at, name, mut keys), extra| {
+                let dot = keys.iter().any(|k| k.name == "dot" && k.value.is_none());
+                keys.retain(|k| !(k.name == "dot" && k.value.is_none()));
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
-                Ok(vec![Stmt::Point {
-                    at,
-                    name: name.expect("checked above"),
+                vec![Stmt::Point {
+                    at: at.expect("executed coordinate"),
+                    name: name.expect("executed name"),
                     dot,
                     keys,
                     line,
-                }])
+                }]
             })
             .boxed();
         let chart_stmt = statement_word("chart")
@@ -1384,53 +1333,27 @@ fn grammar<'src>(
                 vec![Stmt::Chart { a, b, keys, line }]
             })
             .boxed();
-        let grid_stmt = statement_word("grid")
-            .ignore_then(coord.clone().repeated().at_least(1).collect::<Vec<_>>())
-            .then(key.clone().repeated().collect::<Vec<_>>())
-            .then_ignore(just(';').padded_by(space))
-            .build_with(check, |(coords, mut keys), extra| {
-                let mut step = None;
-                let mut wrong = None;
-                keep_first_keys(&mut keys, &["step"]);
-                keys.retain(|key| {
-                    if key.name != "step" {
-                        return true;
+        let grid_stmt = pair("grid")
+            .build_with(check, |([a, b], mut keys), extra| {
+                let key = take_key(&mut keys, "step").expect("grid step checked");
+                let step = match key.value {
+                    Some(Value::Num(n)) => (n as f32, n as f32),
+                    Some(Value::Coord(Coord::Abs(x, y))) => (x, y),
+                    _ => {
+                        return Err(Rich::custom(
+                            extra.span(),
+                            format!(
+                                "`step=` must be a number or a pair (at {}:{}).",
+                                key.line, key.col
+                            ),
+                        ));
                     }
-                    step = match key.value {
-                        Some(Value::Num(n)) => Some((n as f32, n as f32)),
-                        Some(Value::Coord(Coord::Abs(x, y))) => {
-                            Some((x, y))
-                        }
-                        _ => {
-                            wrong = Some((key.line, key.col));
-                            None
-                        }
-                    };
-                    false
-                });
-                if let Some((line, col)) = wrong {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        format!("`step=` must be a number or a pair (at {line}:{col})."),
-                    ));
-                }
-                if coords.len() != 2 {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        format!("`grid` requires two corner coordinates; found {}.", coords.len()),
-                    ));
-                }
-                let Some(step) = step else {
-                    return Err(Rich::custom(
-                        extra.span(),
-                        "`grid` requires `step=` as a number or pair: `step=40` or `step=[40,60]`.",
-                    ));
                 };
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Grid {
-                    a: coords[0].clone(),
-                    b: coords[1].clone(),
+                    a,
+                    b,
                     step,
                     keys,
                     line,
@@ -1438,8 +1361,8 @@ fn grammar<'src>(
             })
             .boxed();
         let text_parts = choice((
-            text_body.clone().map(TextPart::Body),
-            key.clone().map(TextPart::Key),
+            text_body.clone().when_run(check).map(Argument::Value),
+            key.clone().map(Argument::Key),
         ))
         .repeated()
         .at_least(1)
@@ -1448,43 +1371,48 @@ fn grammar<'src>(
             statement_guard("text").ignore_then(statement_word("text").to(true)),
             statement_guard("math").ignore_then(statement_word("math").to(false)),
         ))
-            .then(coord.clone())
+            .then(coord.clone().when_run(check))
             .then(text_parts)
             .then_ignore(just(';').padded_by(space))
-            .build_with(check, |((is_text, at), parts), extra| {
-                let byte = extra.span().start;
-                let line = extra.state().position(byte).0;
+            .try_map(|((is_text, at), parts), span| {
                 let mut body = None;
                 let mut keys = Vec::new();
                 for part in parts {
                     match part {
-                        TextPart::Body(part) if body.is_none() => body = Some(part),
-                        TextPart::Body(part) => {
-                            let mixed = matches!(body, Some(ExprValue::Text(_))) != matches!(part, ExprValue::Text(_));
+                        Argument::Value(part) if body.is_none() => body = Some(part),
+                        Argument::Value(part) => {
+                            let mixed = matches!(body, Some(Some(ExprValue::Text(_)))) != matches!(part, Some(ExprValue::Text(_)));
                             let msg = if mixed {
                                 "A text statement cannot contain both a string and a number."
                             } else {
                                 "A text or math statement can contain only one string or number."
                             };
-                            return Err(Rich::custom(extra.span(), msg));
+                            return Err(Rich::custom(span, msg));
                         }
-                        TextPart::Key(key) => keys.push(key),
+                        Argument::Key(key) => keys.push(key),
                     }
                 }
                 let Some(body) = body else {
                     return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         "A text or math statement requires one string or number.",
                     ));
                 };
-                let body = crate::ast::printed_label(body, &mut keys)
-                    .map_err(|msg| Rich::custom(extra.span(), msg))?;
                 if keys.iter().any(|key| key.name == "opacity") {
                     return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         "Text and math labels do not accept `opacity=`; put transparency on the color value.",
                     ));
                 }
+                Ok((is_text, at, body, keys))
+            })
+            .build_with(check, |(is_text, at, body, mut keys), extra| {
+                let byte = extra.span().start;
+                let line = extra.state().position(byte).0;
+                let at = at.expect("executed coordinate");
+                let body = body.expect("executed text");
+                let body = crate::ast::printed_label(body, &mut keys)
+                    .map_err(|msg| Rich::custom(extra.span(), msg))?;
                 let statement = if is_text {
                     Stmt::Text {
                         at,
@@ -1586,25 +1514,34 @@ fn grammar<'src>(
             })
             .boxed();
         let paths_stmt = statement_word("paths")
-            .ignore_then(key.clone().repeated().collect::<Vec<_>>())
+            .ignore_then(key_for("paths").repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
-            .then(statement.clone().repeated().collect::<Vec<_>>())
+            .then(
+                statement
+                    .clone()
+                    .when_run(check)
+                    .repeated()
+                    .collect::<Vec<_>>(),
+            )
             .then_ignore(just('}').padded_by(space))
-            .build_with(check, |(keys, nested), extra| {
+            .try_map(|(keys, nested), span| {
                 if nested.is_empty() && !keys.iter().any(|k| k.name == "sides") {
                     return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         "`paths` requires at least one path inside its braces.",
                     ));
                 }
-                let body = nested.into_iter().flatten().collect();
+                Ok((keys, nested))
+            })
+            .map_with(|(keys, nested), extra| {
+                let body = nested.into_iter().flatten().flatten().collect();
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
-                Ok(vec![Stmt::Paths { body, keys, line }])
+                vec![Stmt::Paths { body, keys, line }]
             })
             .boxed();
         let edges_stmt = statement_word("edges")
-            .ignore_then(coord.clone())
+            .ignore_then(coord.clone().when_run(check))
             .then(key.clone().repeated().collect::<Vec<_>>())
             .then_ignore(just('{').padded_by(space))
             .then(
@@ -1614,13 +1551,14 @@ fn grammar<'src>(
                 .map_with(|(to, keys), extra| {
                     let byte = extra.span().start;
                     let line = extra.state().position(byte).0;
-                    Some(EdgeArm { to, keys, line })
+                    EdgeArm { to, keys, line }
                 })
+                .when_run(check)
                 .recover_with(via_parser(failed_item.clone().map(|_| None)))
                 .repeated()
                 .collect::<Vec<_>>()
                 .then_ignore(just('}').padded_by(space))
-                .build_with(check, |arms, extra| {
+                .try_map_with(|arms, extra| {
                     if arms.is_empty() {
                         Err(Rich::custom(
                             extra.span(),
@@ -1631,13 +1569,17 @@ fn grammar<'src>(
                     }
                 }),
             )
-            .build_with(check, |((from, shared), arms), extra| {
+            .try_map(|((from, shared), arms), span| {
                 if shared.iter().any(|key| key.name == "name") {
                     return Err(Rich::custom(
-                        extra.span(),
+                        span,
                         "`edges` cannot share `name=` in the block header; put each name on its arm.",
                     ));
                 }
+                Ok((from, shared, arms))
+            })
+            .build_with(check, |(from, shared, arms), extra| {
+                let from = from.expect("executed coordinate");
                 let mut expanded = Vec::new();
                 for mut arm in arms {
                     let mut angle = None;

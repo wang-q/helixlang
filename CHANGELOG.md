@@ -62,8 +62,9 @@ each @xs as @x {
   `line`, `spline` and `curve` accept point arrays alongside individual points.
   `zip` stops at the shortest input. `zip_strict` checks all lengths first.
   Use `row_by_key` for the first matching text key.
-- Empty `each` loops check the syntax of drawing arguments and the arity
-  of known functions without reading inputs or evaluating the body.
+- Empty `each` loops check drawing syntax, including path legs, fixed
+  argument counts, required keys, nonempty blocks and the arity of known
+  functions. They skip input reads, point list expansion and layout.
 - The WebAssembly adapter keeps objects in JSON arrays as records, even
   alongside nulls or scalars. Fields named `word`, `point` or `polyline`
   remain accessible. Write a point in an array as `[x,y]`.
