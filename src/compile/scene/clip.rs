@@ -33,7 +33,7 @@ impl Compiler<'_> {
         self.region_named(&name, start)
     }
 
-    /// `clip (hole);`: the rest of the picture is shown only inside `hole`.
+    /// `clip "hole";`: the rest of the picture is shown only inside `hole`.
     ///
     /// PGF's clip is a path written into the state, and everything after it in
     /// the scope is cut by it (`pgfmanual-en-tikz-actions.tex:1195-1256`). A

@@ -71,7 +71,7 @@ impl Xf {
     }
 
     /// The point in the frame `self` maps from: coordinates that names live in
-    /// are world coordinates, and an operator such as `-|` works on the numbers
+    /// are world coordinates, and an operator such as `xy` works on the numbers
     /// the author wrote, which are the ones before this transform.
     pub(in crate::compile) fn unapply(self, p: P) -> P {
         let x = p.x - self.tx;
@@ -84,7 +84,7 @@ impl Xf {
 
     /// The same transform without its translation: what a displacement becomes.
     ///
-    /// A step written `++(1, 0)` is a length in the statement's own frame, and
+    /// A step written `advance([1,0])` is a length in the statement's own frame, and
     /// the point it is added to is a world point, so only the turning and the
     /// scale may touch it. A group turned 90° turns the step, and does not move
     /// it somewhere else.
@@ -173,7 +173,7 @@ impl Lines {
 }
 
 /// Whether later steps measure from this coordinate's point. Every place does,
-/// except `+`, which leaves the point where it was.
+/// except `relative`, which leaves the point where it was.
 pub(in crate::compile) fn advances(c: &Coord) -> bool {
     match c {
         Coord::Rel { advance, .. } => *advance,
@@ -628,7 +628,7 @@ pub(in crate::compile) fn spline_segs(pts: &[P], closed: bool) -> Vec<Seg> {
 ///
 /// TikZ's `parabola height` is `bend pos=.5` plus a `bend` of `+(0,h)`, so the
 /// height is a step in the drawing's own frame — a turned group lifts the bend
-/// the way it turns a `++` step.
+/// the way it turns an `advance` step.
 pub(in crate::compile) fn bend_on(a: P, b: P, at: f32, height: f32, up: P) -> P {
     P::new(
         a.x + (b.x - a.x) * at + up.x * height,
@@ -642,12 +642,9 @@ pub(in crate::compile) fn half_way(p: P, apex: P) -> P {
     P::new(0.5 * (p.x + apex.x), apex.y)
 }
 
-/// Where a `-|` or `|-` step turns.
-///
-/// `-|` is "first horizontal, then vertical" (`pgfmanual-en-tikz-paths.tex:282`),
-/// so it keeps the height it started at and takes the `x` it is going to; `|-`
-/// keeps the `x` (`:305`). Every other step turns nowhere, and the point the
-/// path is pulled toward is the far end itself.
+/// The elbow of `hv` or `vh`. The first leg ends at the target x or y,
+/// respectively (`pgfmanual-en-tikz-paths.tex:282,305`).
+/// Other segments use the endpoint itself for border clipping.
 pub(in crate::compile) fn corner_of(a: P, b: P, leg: Leg) -> P {
     match leg {
         Leg::Across => P::new(b.x, a.y),
@@ -762,14 +759,14 @@ impl Compiler<'_> {
         }
     }
 
-    /// A step taken as a displacement. `(1, 0)` is one pixel along this frame's
-    /// own x, and `(30:60)` is sixty along its ray at 30°, so a group that is
+    /// A step taken as a displacement. `[1,0]` is one pixel along this frame's
+    /// own x, and `polar(30,60)` is sixty along its ray at 30°, so a group that is
     /// turned turns the step with it.
     pub(in crate::compile) fn silent_step(&self, c: &Coord, xf: Xf) -> Option<P> {
         match c {
             Coord::Abs(x, y) => Some(xf.vector(P::new(*x, *y))),
             Coord::Polar { angle, radius } => Some(xf.vector(polar(*angle, *radius))),
-            // A moved coordinate is still a step, so `++([shift=…] 1, 0)` works.
+            // Rust callers can also construct a displacement using `Coord::Shift`.
             Coord::Shift { by, at } => {
                 let a = self.silent_step(at, xf)?;
                 let b = self.silent_step(by, xf)?;
@@ -779,8 +776,7 @@ impl Compiler<'_> {
         }
     }
 
-    /// The same step before the frame is applied: the two parts of `shift=`
-    /// add up in the statement's own axes.
+    /// Compose displacements in local axes before applying the transform.
     pub(in crate::compile) fn silent_step_local(&self, c: &Coord) -> Option<P> {
         match c {
             Coord::Abs(x, y) => Some(P::new(*x, *y)),
@@ -794,7 +790,7 @@ impl Compiler<'_> {
         }
     }
 
-    /// A coordinate, with `++` and `+` measured from the point before it.
+    /// Resolve a path point with the current reference for `advance` and `relative`.
     pub(in crate::compile) fn silent_follow(
         &self,
         c: &Coord,
@@ -882,7 +878,7 @@ impl Compiler<'_> {
     }
 
     /// One coordinate of a cubic, silently. `start` is where the cubic begins,
-    /// which is what a `turn` steps out from; `base` is what a `+` or `++`
+    /// which is what a `turn` steps out from; `base` is what a `relative` or `advance`
     /// measures from, and the second control point measures from the cubic's
     /// end instead. A `turn` with `dir` of `None` has nothing to turn against.
     pub(in crate::compile) fn cubic_point(
@@ -900,7 +896,7 @@ impl Compiler<'_> {
     }
 
     /// A `spline`'s points in order. The first is a place; every later one may
-    /// be a step from the one before it, the `+` / `++` a `line` also reads.
+    /// be a step from the one before it, the `relative` / `advance` a `line` also reads.
     pub(in crate::compile) fn silent_spline(
         &self,
         pts: &[Coord],
@@ -966,7 +962,7 @@ impl Compiler<'_> {
                 .and_then(|p| geom::at(&p.geometry, *t))
                 .map(|h| xf.unapply(h.p)),
             // Off the shape's edge, then `dist` further in this frame's own
-            // axes — which is what makes `(w1 below 42)` follow a turned group.
+            // axes — which is what makes `beside("w1","below",42)` follow a turned group.
             // A written pair keeps one number per axis; a single number is a
             // distance along the way, so a corner splits it (`Walk::axes`).
             Coord::Aside {
@@ -1133,8 +1129,8 @@ impl Compiler<'_> {
     /// Pulls each end of a path that names a shape to that shape's border.
     ///
     /// `toward` is the point the end is pulled along the ray to, so it has to be
-    /// the *next thing on the path*, not the next written coordinate: a `|-` or
-    /// `-|` step leaves at right angles, and pulling along the chord instead
+    /// the *next thing on the path*, not the next written coordinate: a `vh` or
+    /// `hv` step leaves at right angles, and pulling along the chord instead
     /// would put the end on the wrong side of the shape.
     pub(in crate::compile) fn trim_ends(
         &self,
@@ -1343,7 +1339,7 @@ impl Compiler<'_> {
         P::new(0.0, 0.0)
     }
 
-    /// A coordinate, with `++` and `+` measured from the point before it.
+    /// Resolve a path point with the current reference for `advance` and `relative`.
     pub(in crate::compile) fn follow(
         &mut self,
         c: &Coord,
@@ -1492,9 +1488,7 @@ impl Compiler<'_> {
         }
     }
 
-    /// One operator's right-hand side, in the frame the operators work in, with
-    /// the missing-name errors reported at the statement.
-    /// A step read in the statement's own frame, for `shift=`.
+    /// Read a Rust coordinate displacement in the local frame.
     pub(in crate::compile) fn local_step(&mut self, c: &Coord, line: u32) -> P {
         match c {
             Coord::Abs(x, y) => P::new(*x, *y),
@@ -1640,8 +1634,8 @@ impl Compiler<'_> {
     ) -> P {
         let failed = |msg: String| Diag { line, col: 1, msg };
         match self.place_of(name) {
-            // A path has a `t` and no border, so `(l.30)` is a different mistake
-            // from `(nope.30)` and says which one it is.
+            // An existing path and a missing name need different diagnostics.
+            // A path has an arc-length parameter but no border anchor.
             None if self.paths.contains_key(name) => {
                 self.diags.push(failed(format!(
                     "`{name}` is a path, which only supports `on_path('{name}', t)`; anchors belong to shapes"
@@ -1685,7 +1679,7 @@ impl Compiler<'_> {
     ) -> Option<geom::Hit> {
         let Some(path) = self.paths.get(name).cloned() else {
             // A named shape lives in the other table: it has anchors, not a
-            // length to walk, so `(frame, 0.5)` is a different mistake from a
+            // length to walk, so `on_path("frame",0.5)` is a different mistake from a
             // name that was never written.
             let msg = match self.place_of(name) {
                 Some(Place::Shape(_)) => {

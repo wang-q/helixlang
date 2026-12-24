@@ -83,7 +83,7 @@ impl Compiler<'_> {
                 let borders =
                     ["startborder", "endborder"].map(|n| self.key_in(keys, n, 0));
                 let pts = self.trim_ends(&pts, written, steps, borders).ok()?;
-                // A step that says how it is walked — `sin`, `cos`, `-|`, `|-` —
+                // A step that says how it is walked — `sine`, `cosine`, `hv`, `vh` —
                 // is the geometry, so the path table reports it as it is; the
                 // corner and the wave below both make the path out of points
                 // instead.
@@ -91,7 +91,7 @@ impl Compiler<'_> {
                     return Some(self.curved(pts, steps, *closed, style));
                 }
                 // A wave changes the geometry the path table reports for the
-                // same reason a corner does: a label at `(name, 0.5)` belongs on
+                // same reason a corner does: a label at `on_path("name",0.5)` belongs on
                 // the line the figure draws, not on the chord under it.
                 let pts = match (pts.len(), self.pair_in(keys, "wave", 0)) {
                     (2, Some((amp, len))) if !*closed => {
@@ -100,7 +100,7 @@ impl Compiler<'_> {
                     _ => pts,
                 };
                 // A corner changes the geometry the path table reports, so it
-                // has to be read here too — otherwise a label at `(name, 0.5)`
+                // has to be read here too — otherwise a label at `on_path("name",0.5)`
                 // would sit on the sharp polyline the figure does not draw.
                 // A corner that does not fit is left sharp: the emit pass is
                 // where it becomes a diagnostic. A line opening with `turn`
@@ -431,7 +431,7 @@ impl Compiler<'_> {
     /// Circle pairs and circle-line pairs have closed forms. Stroke pairs
     /// use the written segments, including any closing edge.
     ///
-    /// `take=` is the four direction words `(名字 below 42)` reads, not a count:
+    /// `take=` is the four direction words `beside` reads, not a count:
     /// which crossing to keep is what the *picture* wants ("the upper one"), not
     /// what the path happens to list first.
     pub(in crate::compile) fn meet_at(
@@ -881,8 +881,8 @@ impl Compiler<'_> {
     /// "very short line segments … may cause inadvertent effects"
     /// (`pgfmanual-en-tikz-paths.tex:421`), which is exactly the silent
     /// degradation this language does not do.
-    /// A `line` whose steps are not all straight: `sin` and `cos` each make one
-    /// cubic between two points, a `-|` or `|-` step two straight pieces through
+    /// A `line` whose steps are not all straight: `sine` and `cosine` each make one
+    /// cubic between two points, a `hv` or `vh` step two straight pieces through
     /// its corner, and the plain steps stay one straight piece.
     pub(in crate::compile) fn curved(
         &self,

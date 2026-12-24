@@ -38,7 +38,7 @@ pub(in crate::compile) enum Seat {
     Ray(f32),
     /// One of the shape's named anchors, with the angle that names the same
     /// place. `north` is the middle of the top side, `north_east` the corner of
-    /// a box — the same points `(a.north)` and `(a.north_east)` read.
+    /// a box — the same points `anchor("a","north")` and `anchor("a","north_east")` read.
     Word(&'static str, f32),
     /// The middle: TikZ's `label=center:…`, which writes on top of the node.
     Center,
@@ -207,7 +207,7 @@ pub(in crate::compile) struct MarkOpts {
     /// `label={[below]180:…}` sets it with a placement key; here it is the
     /// same `anchor=` a `text` reads.
     pub(in crate::compile) anchor: Option<(Anchor, VAlign)>,
-    /// A name for the words' box, so `(名字.north)` reads where they sit.
+    /// A name for the words' box, so `anchor("name","north")` reads where they sit.
     pub(in crate::compile) name: Option<String>,
     /// `pindistance=`: this pin's own reach.
     pub(in crate::compile) gap: Option<f32>,
@@ -240,7 +240,7 @@ impl Compiler<'_> {
     /// A name as a face: the shape or the path it stands for.
     ///
     /// One lookup for the two ways a window is written — `group clip=名字` and
-    /// `clip (名字)` — because both name the same two tables and a difference
+    /// `clip "name"` — because both name the same two tables and a difference
     /// between them would be a second answer to one question.
     pub(in crate::compile) fn region_named(
         &mut self,
@@ -799,7 +799,7 @@ impl Compiler<'_> {
                 frame = Some(turned(b, turn));
             }
             // `name=` on a mark names the box those words sit in, so a later
-            // statement can hang from `(名字.north)`: TikZ's
+            // statement can hang from `anchor("name","north")`: TikZ's
             // `label={[name=label node]…}`. The entry carries the same numbers
             // the ink does — the em box, not the drawn glyphs — and the frame's
             // box when there is one, since a named node is the whole node.

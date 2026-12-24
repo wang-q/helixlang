@@ -6,11 +6,9 @@
 //! in it, and the alternative (a flat key per parameter) is thirteen keys that
 //! nothing but an arrow tip would ever use.
 //!
-//! It is quoted in the language (`arrow="-Stealth"`) for the same reason a
-//! label is: what lies between the quotes is one literal, and the layer that
-//! reads it is here, not the key grammar. That also keeps `[` `]` `>` `<` out
-//! of the tokeniser, where they would fight with `[shift=]` and with the paths
-//! themselves.
+//! The drawing language passes a quoted string such as `arrow="-Stealth"`.
+//! This module interprets the punctuation inside it. Outside the string,
+//! brackets delimit arrays and comparison operators belong to HelixExpr.
 
 use crate::geom;
 use crate::ir::{

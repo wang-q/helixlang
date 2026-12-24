@@ -429,7 +429,7 @@ pub(in crate::compile) fn framed(b: Bounds, turn: f32, style: Style) -> Item {
     }
 }
 
-/// `(30:60)`: degrees counterclockwise from `+x`, on a canvas where y points up.
+/// `polar(30,60)`: degrees counterclockwise from `+x`, on a canvas where y points up.
 /// No unit conversion, because the language has one unit — a radius of `60` is
 /// the same sixty pixels as a `60` in a pair, and `1cm` was always `60` here.
 /// A named shape as a clip region.
@@ -609,7 +609,7 @@ pub(in crate::compile) fn mask_style() -> Style {
 }
 
 impl Compiler<'_> {
-    /// Takes in the items written since the last statement, so `(ink.方位)` has
+    /// Takes in the items written since the last statement, so `anchor("ink","north")` has
     /// a box to answer with.
     ///
     /// Updated once per statement rather than per coordinate. Pending clips

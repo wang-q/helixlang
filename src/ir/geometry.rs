@@ -89,10 +89,8 @@ impl Bounds {
 
 /// What one name in a figure stands for.
 ///
-/// A name is a place, and a closed shape is a place with eight more around it.
-/// Keeping both in one table is the point: `(frame)` has one interpretation, and
-/// two statements cannot quietly claim the same word
-/// (`docs/HELIXLANG.md` §2.4).
+/// A point and a closed shape share a namespace. The reference `"frame"`
+/// selects one object (`docs/HELIXLANG.md` §2.4).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Place {
     /// A `point`, or the center of a shape asked for by its bare name.
@@ -102,8 +100,9 @@ pub enum Place {
 }
 
 impl Place {
-    /// Where the name sits when no anchor is named: a point's position, or a
-    /// shape's middle. `(frame)` therefore means `(frame.center)`.
+    /// The point position or shape center. For a shape, `"frame"` and
+    /// `anchor("frame","center")` coincide here. Path endpoints using
+    /// a shape name can still be trimmed to the border.
     pub fn at(&self) -> P {
         match self {
             Place::Point(p) => *p,

@@ -303,7 +303,7 @@ impl Compiler<'_> {
         let b = self.follow(to, xf, a, line);
         // The bend is a point of its own, or a place on the chord
         // lifted by `height` in the statement's own frame: a group's
-        // turn lifts it the same way `++` lifts a step.
+        // turn lifts it the same way `advance` lifts a step.
         let apex = match apex {
             Some(c) => self.point(c, xf, line),
             None => bend_on(a, b, *at, *height, xf.vector(P::new(0.0, 1.0))),

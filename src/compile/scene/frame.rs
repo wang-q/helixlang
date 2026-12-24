@@ -7,7 +7,7 @@ use crate::font::Font;
 use crate::ir::{Bounds, P};
 
 impl Compiler<'_> {
-    /// `bbox (0, 0) (120, 80);`: the frame the author wrote down.
+    /// `bbox [0,0] [120,80];`: the frame the author wrote down.
     ///
     /// PGF stops counting *after* the path that says so: the flag is cleared at
     /// the end of `\pgfusepath` (`basiclayer/pgfcorepathusage.code.tex:78`) and

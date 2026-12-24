@@ -187,7 +187,7 @@ impl Compiler<'_> {
         font: &Font,
     ) {
         // A place may depend on a style: `size=` and `pad=` can arrive through
-        // `style=`, and a `line`'s `corner=` decides where `(名字, t)` lands. So
+        // `style=`, and a `line`'s `corner=` decides where `on_path("name",t)` lands. So
         // this pass walks the same scopes the writer will, or a named box would
         // be measured with a size the figure never draws.
         self.styles.push(BTreeMap::new());

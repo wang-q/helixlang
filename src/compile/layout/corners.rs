@@ -185,7 +185,7 @@ impl Compiler<'_> {
     ///   are inside the curve — not whether they are inside the box.
     /// - **A hang word names a point on the border, not a corner of the box.**
     ///   `anchor=north_east` puts the curve's north-east point on the coordinate,
-    ///   the same point `(e.north_east)` reads back (`Shape::anchor`), so the two
+    ///   the same point `anchor("e","north_east")` reads back (`Shape::anchor`), so the two
     ///   readers of that word still agree.
     pub(in crate::compile) fn oval_corners(
         &mut self,
@@ -283,7 +283,7 @@ impl Compiler<'_> {
             let (fx, fy) = match k.hang {
                 // A baseline or midline word keeps its height and travels
                 // sideways, so on a polygon it lands where that horizontal ray
-                // leaves the border — the same point `(名字.base_east)` is.
+                // leaves the border — the same point `anchor("name","base_east")` is.
                 Some(Hang::Base(_)) | Some(Hang::Mid(_)) => {
                     ShapeKind::leave(&border[..n], (0.0, sy), (sx, 0.0))
                         .unwrap_or((sx, sy))
@@ -383,7 +383,7 @@ impl Compiler<'_> {
     /// The corners one `fit` item contributes, in the statement's own space.
     ///
     /// A named shape contributes four; everything else is one point — including
-    /// `(名字.center)` and `(路径名, t)`, which are coordinates and not shapes
+    /// `anchor("name","center")` and `on_path("path",t)`, which are coordinates and not shapes
     /// (`docs/DESIGN.md`).
     pub(in crate::compile) fn item_corners(
         &mut self,

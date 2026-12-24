@@ -465,11 +465,11 @@ impl Compiler<'_> {
     /// Resolves one coordinate. `line` is the statement it came from: a missing
     /// name is reported there, not at a made-up position.
     /// TikZ trims every path that names a node to that node's border, so
-    /// `line (a) (b)` joins two shapes rather than their middles.
+    /// `line "a" "b"` joins two shapes rather than their middles.
     ///
     /// Only the two ends are trimmed: a shape in the middle of a path would need
     /// both directions satisfied (TikZ bisects them), and no figure has asked
-    /// for that yet. An anchored coordinate — `(a.west)` — is a point the author
+    /// for that yet. An anchored coordinate — `anchor("a","west")` — is a point the author
     /// chose, so it is left where it was put.
     /// A `line` carrying `wave=`: PGF's snake.
     ///

@@ -336,17 +336,17 @@ impl Shape {
         self.border_dir((toward.x - self.center.x, toward.y - self.center.y))
     }
 
-    /// Where a step written with direction words starts: `(r right 90)`.
+    /// Where a step written with direction words starts: `beside("r","right",90)`.
     ///
     /// One word names a side, and a side is answered like any other ray, so
-    /// `(r left 0)` is `(r.west)`. Two words name a **corner**, and on a box a
+    /// `beside("r","left",0)` is `anchor("r","west")`. Two words name a **corner**, and on a box a
     /// corner is a place, not where the diagonal ray happens to cross a side:
     /// PGF's rectangle anchors are the corners themselves
     /// (`tex/generic/pgf/modules/pgfmoduleshapes.code.tex:1065`), so
-    /// `(r right above 0)` and `(r.north_east)` have to be one point. A 70×50
+    /// `beside("r","right above",0)` and `anchor("r","north_east")` have to be one point. A 70×50
     /// box is the case that shows it — the 45° ray leaves the top side 10 pixels
     /// left of the corner. A round shape has no corner to stand on, so there the
-    /// ray leaves the curve, which is what `(c.north_east)` does too.
+    /// ray leaves the curve, which is what `anchor("c","north_east")` does too.
     pub fn step_edge(&self, dir: (f32, f32)) -> P {
         if self.kind == ShapeKind::Box {
             // Cosines, not dot products: a box turned a quarter turn has its
@@ -389,7 +389,7 @@ impl Shape {
         self.border_dir((dx, dy))
     }
 
-    /// One of the nine anchor words, or an angle: `(a.north)`, `(a.30)`.
+    /// Use a direction or an angle, e.g. `anchor("a","north")` or `anchor("a",30)`.
     ///
     /// An angle means the place a ray at that angle leaves the border, which is
     /// TikZ's unnamed node anchor (`\pgfpointborderrectangle`). The ray is read

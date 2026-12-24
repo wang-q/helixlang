@@ -193,7 +193,7 @@ pub(in crate::compile) enum Hang {
 }
 
 /// The words a box may hang by: the nine compass words, and the three that name
-/// a baseline. One table for both, so `anchor=base_west` and `(a.base_west)`
+/// a baseline. One table for both, so `anchor=base_west` and `anchor("a","base_west")`
 /// cannot drift apart.
 pub(in crate::compile) fn hang_word(word: &str) -> Option<Hang> {
     if let Some(sx) = Shape::base_sign(word) {
@@ -246,10 +246,10 @@ impl BoxKeys {
 /// The words `anchor=` on a line of type takes, and the two axes each names.
 ///
 /// The compass words are `Shape::sign`'s table, so `anchor=north_east` and
-/// `(a.north_east)` name one point; `base`, `base_west` and `base_east` are the
+/// `anchor("a","north_east")` name one point; `base`, `base_west` and `base_east` are the
 /// baseline spellings, which only a line of type has. TikZ spells them with a
 /// space (`anchor=base west`); here the two halves are joined with `_`, as they
-/// are in `(a.north_east)`.
+/// are in `anchor("a","north_east")`.
 pub(in crate::compile) fn anchor_pair(word: &str) -> Option<(Anchor, VAlign)> {
     Some(match word {
         "base" => (Anchor::Center, VAlign::Base),
@@ -1053,7 +1053,7 @@ pub(in crate::compile) fn inward_y(valign: VAlign) -> f32 {
 /// line box, `center` its middle, `south` its bottom — and `base` is the
 /// baseline, which a shape does not have. A word may name both axes at once
 /// (`north_east`); the horizontal half is `Anchor`, and it is the same table a
-/// shape reads for `(name.north_east)`.
+/// shape reads for `anchor("name","north_east")`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::compile) enum VAlign {
     /// The top of the line box.
@@ -1106,7 +1106,7 @@ impl Keys {
     /// coordinate names.
     ///
     /// One word may name both axes. The nine compass words are the ones a shape
-    /// reads for `(name.north_east)` — one table, two readers — and `base`, plus
+    /// reads for `anchor("name","north_east")` — one table, two readers — and `base`, plus
     /// `base_west` / `base_east`, are the three a line of type has and a shape
     /// does not. So `anchor=` says the same thing on a label and on a box, as in
     /// TikZ, and `west` is the middle of the left edge there too.

@@ -362,7 +362,7 @@ fn poly_grow(kind: ShapeKind, w: f32, h: f32) -> (f32, f32) {
     }
 }
 
-/// The one word a coordinate may use that the file did not name: `(ink.north)`
+/// The one word a coordinate may use that the file did not name: `anchor("ink","north")`
 /// is the picture's box as it stands when that statement is read.
 ///
 /// TikZ spells it `current bounding box` — a node, so it has a `rectangle`'s
@@ -420,7 +420,7 @@ struct Compiler<'a> {
     /// case — means the frame is simply the ink.
     frame: Option<Bounds>,
     /// The ink of every item written above the statement being read, for
-    /// `(ink.方位)`. Grown one statement at a time by [`Compiler::grow_ink`],
+    /// `anchor("ink","north")`. Grown one statement at a time by [`Compiler::grow_ink`],
     /// because a figure's box at a point in the file is only known once the
     /// statements above it have been written.
     ink: Option<Bounds>,

@@ -28,13 +28,9 @@ impl std::fmt::Display for Diag {
     }
 }
 
-/// How far `(名字 below)` walks when no distance is written: one centimetre at
-/// the figure's scale (`1cm = 60`, the same 60 that makes TikZ's
-/// `node distance=1cm` a twentieth of a page).
-///
-/// A pair, as TikZ's initial `node distance` is `1cm and 1cm`, so a corner
-/// walks a centimetre each way. Only a written `spacing 60` makes the default
-/// one number along the way.
+/// Default distance per axis for `beside("a","below")` in logical pixels.
+/// The initial `[60,60]` matches TikZ's `node distance=1cm and 1cm`.
+/// Writing `spacing 60;` measures a single distance along the diagonal.
 pub const ASIDE: f32 = 60.0;
 
 /// The four words a relative placement is spelled with, and the sign pair each
@@ -70,7 +66,7 @@ pub fn dir_of(word: &str) -> Option<(i8, i8)> {
 pub enum Walk {
     /// `30`: that far along the way.
     Along(f32),
-    /// `30, 20`: that far along x, then that far along y.
+    /// `[30,20]` gives separate distances along the two axes.
     Axes(f32, f32),
 }
 
@@ -97,42 +93,38 @@ impl Walk {
     }
 }
 
-/// A coordinate as written in the source.
+/// A coordinate ready for layout, after evaluating the drawing argument.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Coord {
-    /// Literal `(x, y)`.
+    /// An evaluated point such as `[12,34]` or `polar(30,60)`.
     Abs(f32, f32),
-    /// `(30:60)`: `60` logical pixels from the origin, at `30` degrees
-    /// counterclockwise from `+x`. Degrees, because a figure says `rotate=30`
-    /// and not `rotate=0.5236`; pixels, because every other length is pixels and
-    /// there is no second unit for it to disagree with.
+    /// Polar input from a programmatically constructed coordinate.
+    /// The `polar` expression computes its two components before layout.
     Polar {
         /// Degrees counterclockwise from the positive x axis.
         angle: f32,
         /// How far along that ray, never negative.
         radius: f32,
     },
-    /// `(name)`, resolved once every `point` is known.
+    /// `"name"`, resolved after collecting the named objects.
     Named(String),
-    /// `(name, t)`, a point on a named path: `t` is the arc-length parameter,
+    /// `on_path("name",t)` takes a point by arc length, with
     /// `0` at the start and `1` at the end (`docs/HELIXLANG.md` §3.1).
     OnPath { name: String, t: f32 },
-    /// `(frame.west)` or `(frame.30)`: an anchor or angle on a named shape.
+    /// `anchor("frame","west")` or `anchor("frame",30)` on a named shape.
     Anchor { name: String, anchor: String },
-    /// `(w1 below 42)`: from the edge of the shape called `w1`, `42` further
-    /// that way — TikZ's `below=of w1` with `on grid` off, which measures from
-    /// border to border so the gap does not change when a shape grows.
+    /// `beside("w1","below",42)` places a point 42 pixels below the lower
+    /// edge of `w1`. A circle at that point has its center there.
     ///
-    /// `dir` is a pair of signs (see [`DIRS`]); `dist` is what the statement
-    /// wrote, or the `spacing` in force when it wrote nothing.
+    /// `dir` is a pair of signs (see [`DIRS`]). When the distance is omitted,
+    /// the active `spacing` supplies it.
     Aside {
         /// The thing this starts from.
         base: String,
-        /// Which of that shape's anchors the step starts on, when one is
-        /// written: `(w1.center below 42)` starts at the middle instead of the
-        /// edge, which is what TikZ's `on grid` does
-        /// (`tikzlibrarypositioning.code.tex:98-110`). `None` is the edge in
-        /// the direction of `dir`.
+        /// An explicit start anchor. For example,
+        /// `beside(anchor("w1","center"),"below",42)` measures from the center
+        /// as in TikZ's `on grid` (`tikzlibrarypositioning.code.tex:98-110`).
+        /// With `None` the starting point lies on the edge in direction `dir`.
         anchor: Option<String>,
         /// Which way, as `(±1, ±1)`.
         dir: (i8, i8),
@@ -143,73 +135,58 @@ pub enum Coord {
         /// for the `spacing` in force; the parser clears it after filling.
         inherited: bool,
     },
-    /// `(o -| p)`, `(o + (0, 6))`, `(a ! 0.5 ! b)`: a coordinate computed from
-    /// others. The operators read left to right, and each one sees the result so
-    /// far, so `(a -| b -| c)` is `((a -| b) -| c)`.
+    /// A coordinate operation that needs layout. For example,
+    /// `offset(xy("a","b"),[0,6])` shifts a point with a's x and b's y.
+    /// The parser folds operations on purely numeric points before layout.
     Derived {
         /// Where the chain starts.
         base: Box<Coord>,
         /// What is done to it, in order.
         ops: Vec<Op>,
     },
-    /// `(turn -45: 60)`, `(turn 1, 1)`: a step taken in the frame of the piece
-    /// that just arrived — TikZ's `([turn]…:…)`.
+    /// `turn(polar(-45,60))` or `turn([1,1])` uses the incoming tangent
+    /// as the positive x axis (TikZ's `([turn]…:…)`).
     ///
-    /// The step is written the way a step is written, `1, 1` or `-45: 60`, but
-    /// its x axis is the direction the path came in on. A run of turns then
-    /// reads as "left a little, then right a little", which is how one draws a
-    /// zigzag or a spiral by angles instead of by absolute points.
-    ///
-    /// Written as the first point of a `line`, it reads the piece the previous
-    /// statement walked; after that, it needs the two points before it inside
-    /// the same `line`.
+    /// At the start of a `line`, use the previous path's endpoint and
+    /// tangent. Inside the line, use the direction of the incoming segment.
     Turn {
-        /// The step, in the turned frame: a pair or a polar, as `++` takes.
+        /// The displacement in the turned frame.
         step: Box<Coord>,
     },
-    /// `([shift=(10, 0)] 1, 1)`: a coordinate moved by a step of its own.
-    ///
-    /// TikZ lets a coordinate carry options that apply to it alone, and `shift`
-    /// is the one of those that moves a point without changing what a number
-    /// means: `(5, 5)` is still five right and five up, just elsewhere
-    /// (`pgfmanual-en-tikz-coordinates.tex:66-76`). `xshift=` and `yshift=` are
-    /// the two one-axis spellings of the same thing.
+    /// A translated position supplied by the Rust caller. The drawing
+    /// expression `offset([1,1],[10,0])` evaluates directly to `[11,1]`.
+    /// A shift of a named object is represented by [`Op::Offset`].
     Shift {
         /// How far the coordinate moves: a pair or a polar step.
         by: Box<Coord>,
         /// What is being moved.
         at: Box<Coord>,
     },
-    /// `++(1, 0)` or `+(1, 0)`: a step from the point written before it.
-    ///
-    /// TikZ's two prefixes, and the reason there are two. `++` makes the step
-    /// the place later steps measure from; `+` does not, so a run of `+` all
-    /// measure from the same point (`pgfmanual-en-tikz-coordinates.tex:919`).
-    /// Both need a point in front of them, so neither can open a path.
+    /// `advance([1,0])` and `relative([1,0])` step from the path's
+    /// reference point. Only `advance` updates that reference. These
+    /// correspond to TikZ's `++` and `+`, respectively
+    /// (`pgfmanual-en-tikz-coordinates.tex:919,945`).
+    /// Both require a point earlier in the path.
     Rel {
-        /// The step itself: `(1, 0)`, `(30:60)`, `(-1, 0)`. A step is a
-        /// displacement, so a name would be a place, not a length.
+        /// A displacement such as `[1,0]`, `polar(30,60)` or `[-1,0]`.
         step: Box<Coord>,
-        /// `true` for `++`, `false` for `+`.
+        /// `true` for `advance`, `false` for `relative`.
         advance: bool,
     },
 }
 
-/// One operator in a derived coordinate.
-///
-/// The right-hand side of `-|`, `|-` and `!…!` is a coordinate *atom* — a
-/// literal pair, a name, or a point on a path — because the operator asks for
-/// one place, not for another expression. Only a chain is an expression.
+/// An operation in a derived coordinate. Each point operand can itself
+/// depend on other points, including named shapes and paths.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Op {
-    /// `a -| b` = `(b.x, a.y)`: across from `a`, down from `b`.
+    /// Take x from the operand and y from the base, as in `xy("b","a")` for base a.
     Across(Coord),
-    /// `a |- b` = `(a.x, b.y)`.
+    /// Take x from the base and y from the operand, as in `xy("a","b")` for base a.
     Down(Coord),
-    /// `a + (dx, dy)`: a literal displacement, positive or negative.
+    /// Displace the base by the two components of `offset("a",[dx,dy])`.
     Offset(f32, f32),
-    /// `a ! t ! b`, `a ! 1cm ! b`, `a ! 1cm ! 90: b`: step out from `a` along
-    /// the ray to `b`, by a share of that ray or by a length.
+    /// `lerp("a","b",0.5)` or `toward("a","b",60,90)`. Travel from a
+    /// towards b by a fraction or a length, optionally rotating the ray first.
     Along {
         /// How far to go.
         step: Step,
@@ -218,9 +195,8 @@ pub enum Op {
         /// The point the ray aims at.
         to: Coord,
     },
-    /// `(b ! (a) ! (c))`: the foot of the perpendicular from `a` on the line
-    /// through `b` and `c` — TikZ's `($(b)!(a)!(c)$)`. The line is the infinite
-    /// one, so the foot may land outside the segment.
+    /// `foot("a","b","c")` projects a onto the infinite line through b and c.
+    /// The foot may lie outside the segment, as in TikZ's `($(b)!(a)!(c)$)`.
     Foot {
         /// The point the perpendicular comes from.
         through: Coord,
@@ -229,17 +205,12 @@ pub enum Op {
     },
 }
 
-/// How far `!…!` goes: a share of the ray, or a length along it.
-///
-/// TikZ tells the two apart by the unit — `!0.5!` is a share, `!1cm!` is a
-/// length — and so do we; `cm` here is the word "this is a length", not a unit
-/// the rest of the language knows about. One centimetre is 60 pixels, the same
-/// sixty that a figure already writes for a gap.
+/// Distance along a ray, selected by `lerp` or `toward`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Step {
-    /// `!t!`: `t` of the way from the start to `b`, `t` outside `0..=1` welcome.
+    /// The fraction in `lerp`. Values outside `0..=1` extend the segment.
     Part(f32),
-    /// `!1cm!`: that many pixels from the start, along the same ray.
+    /// The distance in logical pixels in `toward`.
     Length(f32),
 }
 
@@ -304,7 +275,7 @@ pub enum Atom {
     Key(Key),
     /// A bare identifier that is not a key, such as the name in `style leaf = …`.
     Ident(String),
-    /// A bare `-|` or `|-` between two coordinates: how the step is walked.
+    /// A path operation between points, such as `hv` or `sine`.
     Leg(Leg),
 }
 
@@ -323,13 +294,10 @@ pub enum RowPiece {
 
 /// How one step of a `line` reaches the next point.
 ///
-/// A `line` is a list of points; between two of them the path may be straight, a
-/// quarter turn of a sine, or two straight pieces meeting at a right angle. TikZ
-/// writes the same things as path operations — `--`, `sin`, `cos`, `-|`, `|-` —
-/// and alternates `sin` and `cos` to make a whole wave
-/// (`pgfmanual-en-tikz-paths.tex:788-819`). `-|` and `|-` are one token each in
-/// TikZ, and they say which way the corner goes: `-|` is "first horizontal, then
-/// vertical" (`:282`), `|-` the other way round (`:305`).
+/// The default segment is straight. `sine` and `cosine` draw quarter waves
+/// (TikZ `sin` and `cos`, `pgfmanual-en-tikz-paths.tex:788-819`).
+/// The orthogonal paths `hv` and `vh` correspond to TikZ's `-|` and `|-`
+/// (`:282` and `:305`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Leg {
     /// Straight on to the next point.
@@ -338,16 +306,16 @@ pub enum Leg {
     Sin,
     /// The quarter cosine from this point to the next.
     Cos,
-    /// First horizontal, then vertical: through `(b.x, a.y)`.
+    /// `hv` goes horizontally then vertically, through `[b.x,a.y]`.
     Across,
-    /// First vertical, then horizontal: through `(a.x, b.y)`.
+    /// `vh` goes vertically then horizontally, through `[a.x,b.y]`.
     Down,
 }
 
 /// Statement kinds the parser produces.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Stmt {
-    /// `line p… [sin|cos] [close] keys;`
+    /// `line [0,0] hv [10,12] sine [20,18];`
     Line {
         /// Vertices.
         pts: Vec<Coord>,
@@ -407,7 +375,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `parabola a b [apex=(x, y)] [bendpos=n] [height=n] keys;`
+    /// `parabola [0,0] [10,0] apex=[5,3];`
     ///
     /// TikZ's `parabola`: a shifted and scaled `y = x²`. The bend — the point
     /// where the curve turns and its tangent is horizontal — sits at the start
@@ -492,7 +460,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `rect (角) (角) keys;`, or `rect (点) size=… keys;`, or `rect fit (…) keys;`
+    /// `rect [0,0] [10,5];`, `rect "p" size=[10,5];` or `rect fit "a" "b";`
     ///
     /// Which of the three a statement is, is decided where the keys are read:
     /// `size=` may arrive through a `style=`, and a statement cannot be parsed
@@ -508,7 +476,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `ellipse (centre) size=… keys;`
+    /// `ellipse "center" size=[40,20];`
     ///
     /// One centre, and the box it is inscribed in: `size=` plus `anchor=`, the
     /// words inside (`text=` / `math=`) to grow around, or a list of things to
@@ -552,8 +520,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `circle (圆心) r=… keys;`, `circle (圆心) through=名字 keys;`, or
-    /// `circle fit (…) keys;`
+    /// `circle "a" r=10;`, `circle "a" through=b;` or `circle fit "a" "b";`
     Circle {
         /// The centre, or the things a fitted circle wraps.
         pts: Vec<Coord>,
@@ -607,16 +574,14 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `meet (D) (E) take=above name=C;`
+    /// `meet "D" "E" take=above name=C;`
     ///
-    /// Where two named geometric objects cross: TikZ's `intersections` library,
-    /// cut down to the one case a construction needs. `take=` names a direction — the same four
-    /// words `(名字 below 42)` takes — and the crossing further that way wins, so
-    /// "the upper one" is written rather than counted.
+    /// Intersect two named objects. The `take` selector uses the four
+    /// directions of `beside` to distinguish multiple intersections.
     Meet {
-        /// The two circles, by name.
+        /// The first named object.
         a: Coord,
-        /// The two circles, by name.
+        /// The second named object.
         b: Coord,
         /// Which of the two crossings: signs, as in [`DIRS`].
         take: Option<(i8, i8)>,
@@ -667,19 +632,17 @@ pub enum Stmt {
         /// Line the `layer` word is on, for diagnostics about it.
         line: u32,
     },
-    /// `spacing 30;` / `spacing 90, 30;`
+    /// `spacing 30;` or `spacing [90,30];`
     ///
-    /// How far `(名字 below)` walks when no distance is written — TikZ's
-    /// `node distance`. One number walks that far along the way, a pair walks
-    /// one number per axis, so the two forms are not the same setting. The
-    /// figure is not changed by this statement, only what later ones measure.
+    /// Default distance for later `beside` calls. A scalar measures the
+    /// distance in the chosen direction, a pair sets each axis separately.
     Spacing {
         /// What a bare step walks.
         walk: Walk,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `bbox (0, 0) (120, 80);`
+    /// `bbox [0,0] [120,80];`
     ///
     /// The picture's frame, written down instead of measured: TikZ's
     /// `\useasboundingbox`. Nothing is drawn and nothing after it is counted,
@@ -704,7 +667,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `clip (hole);`
+    /// `clip "hole";`
     ///
     /// The rest of the picture is shown only inside the face `hole` stands for:
     /// TikZ's `\clip`, which is a path in the state and cuts every later
@@ -755,7 +718,7 @@ pub enum Stmt {
 
 impl Stmt {
     /// The line the statement starts on. Carried by the statement itself, not
-    /// read off its keys: a statement may have no keys at all (`text (p) "x";`)
+    /// read off its keys: a statement may have no keys at all (`text "p" "x";`)
     /// and a coordinate can still be wrong on it.
     pub fn line(&self) -> u32 {
         match self {
