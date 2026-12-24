@@ -10,30 +10,43 @@ pub(crate) fn polar(angle: f32, radius: f32) -> P {
 /// Interpolate or travel a fixed distance along a ray. Only a fixed
 /// distance needs a nonzero direction. Rotation preserves its length.
 pub(crate) fn along(p: P, to: P, step: ast::Step, turn: Option<f32>) -> Option<P> {
-    // A fraction only needs the usual drawing arithmetic. For a fixed
-    // distance the squared length can overflow or underflow f32 even when
-    // both endpoints and the displacement are representable.
-    let (dx, dy, k) = match step {
-        ast::Step::Part(t) => (to.x - p.x, to.y - p.y, t),
+    let (x, y) = (f64::from(p.x), f64::from(p.y));
+    let (u, v) = (f64::from(to.x), f64::from(to.y));
+    let (dx, dy) = (u - x, v - y);
+    let angle = turn.unwrap_or_default();
+    let scale = match step {
+        // Weights keep both endpoints exact even when one dominates the other.
+        ast::Step::Part(t) if angle == 0. && (0.0..=1.0).contains(&t) => {
+            let t = f64::from(t);
+            let mix = |a, b| ((1. - t) * a + t * b) as f32;
+            return Some(P::new(mix(x, u), mix(y, v)));
+        }
+        ast::Step::Part(t) => f64::from(t),
         ast::Step::Length(d) => {
-            let dx = f64::from(to.x) - f64::from(p.x);
-            let dy = f64::from(to.y) - f64::from(p.y);
             let len = (dx * dx + dy * dy).sqrt();
             if len == 0.0 {
                 return None;
             }
-            let k = f64::from(d) / len;
-            ((dx * k) as f32, (dy * k) as f32, 1.)
+            f64::from(d) / len
         }
     };
-    let (dx, dy) = match turn {
-        Some(deg) => {
-            let (sin, cos) = deg.to_radians().sin_cos();
-            (dx * cos - dy * sin, dx * sin + dy * cos)
-        }
-        None => (dx, dy),
+    let (dx, dy) = if angle == 0. {
+        (dx, dy)
+    } else {
+        let (sin, cos) = f64::from(angle).to_radians().sin_cos();
+        (dx * cos - dy * sin, dx * sin + dy * cos)
     };
-    Some(P::new(p.x + dx * k, p.y + dy * k))
+    // Add a drawing-space displacement with the same rounding as `offset`.
+    // A step can exceed f32 even when its destination is representable.
+    let add = |base: f32, component: f64| {
+        let d = component * scale;
+        if (d as f32).is_finite() {
+            base + d as f32
+        } else {
+            (f64::from(base) + d) as f32
+        }
+    };
+    Some(P::new(add(p.x, dx), add(p.y, dy)))
 }
 
 /// The foot of the perpendicular from `through` on the line `p`–`onto`.
@@ -48,6 +61,13 @@ pub(crate) fn foot(p: P, through: P, onto: P) -> Option<P> {
     if d2 == 0.0 {
         return None;
     }
-    let t = ((f64::from(through.x) - x) * dx + (f64::from(through.y) - y) * dy) / d2;
-    Some(P::new((x + t * dx) as f32, (y + t * dy) as f32))
+    // The foot shares a projection along the line with `through` and a
+    // normal component with both endpoints. Solve in this basis to avoid
+    // adding a large displacement back to a distant endpoint.
+    let dot = f64::from(through.x) * dx + f64::from(through.y) * dy;
+    let cross = x * f64::from(onto.y) - y * f64::from(onto.x);
+    Some(P::new(
+        ((dot * dx + cross * dy) / d2) as f32,
+        ((dot * dy - cross * dx) / d2) as f32,
+    ))
 }

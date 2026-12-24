@@ -200,6 +200,56 @@ fn projection_and_distance_preserve_the_direction_of_long_and_short_vectors() {
 }
 
 #[test]
+fn interpolation_keeps_endpoints_and_representable_results() {
+    for (call, expected) in [
+        ("lerp([1e25,12],[1,2],1)", "[1.0,2.0]"),
+        ("lerp([1e25,12],[1,2],1,0)", "[1.0,2.0]"),
+        ("lerp([-3e38,4],[3e38,6],0.5)", "[0.0,5.0]"),
+        ("lerp([-3e38,4],[3e38,6],0.5,0)", "[0.0,5.0]"),
+    ] {
+        assert_eq!(result(call), result(expected), "{call}");
+    }
+    for (t, x) in [(0, -3e38_f32), (1, 3e38)] {
+        assert_eq!(
+            result(&format!("lerp([-3e38,0],[3e38,0],{t})")),
+            Value::List([Value::Float(x.into()), Value::Float(0.)].into())
+        );
+    }
+    assert_eq!(
+        result("lerp([3e38,0],[1e38,0],2) as [@x,@y]; @x < -9e37 and @x > -1.1e38"),
+        Value::Bool(true)
+    );
+    assert!(execute("lerp([0,0],[3e38,0],2)").is_err());
+    assert_eq!(
+        svg(
+            "point [-3e38,0] name=a; point [3e38,0] name=b; circle lerp('a','b',0.5) r=2;"
+        ),
+        svg("circle [0,0] r=2;")
+    );
+}
+
+#[test]
+fn projection_is_independent_of_endpoint_order_and_distance() {
+    for (a, b, expected) in [
+        ("[1e25,0]", "[0,0]", "[1.0,0.0]"),
+        ("[-3e38,0]", "[3e38,0]", "[1.0,0.0]"),
+        ("[90,-1e20]", "[90,1e20]", "[90.0,23.0]"),
+        ("[1e25,1e25]", "[-1e25,-1e25]", "[12.0,12.0]"),
+    ] {
+        for (u, v) in [(a, b), (b, a)] {
+            let call = format!("foot([1,23],{u},{v})");
+            assert_eq!(result(&call), result(expected), "{call}");
+        }
+    }
+    assert_eq!(
+        svg(
+            "point [1e25,0] name=a; point [0,0] name=b; circle foot([1,23],'a','b') r=2;"
+        ),
+        svg("circle [1,0] r=2;")
+    );
+}
+
+#[test]
 fn deferred_records_and_direct_calls_share_finite_number_checks() {
     for source in [
         "anchor('box','NaN')",
