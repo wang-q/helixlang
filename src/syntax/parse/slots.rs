@@ -26,53 +26,66 @@ impl<'s> Drawing<'s> {
             .tokens
             .binary_search_by_key(&offset, |t| t.start)
             .ok()?;
-        let mut evaluate = |end| {
-            let src = &self.source[offset..end];
-            if let Some(n) = direct_number(src) {
-                Ok(n)
-            } else if let Some(text) = direct_string(src) {
-                Ok(Value::Text(text.into()))
-            } else if let Some(name) = src.strip_prefix('@')
-                && self.tokens[i].end() == end
-                && tokens::name(name)
-                && let Some(value) = f.scope.get(name).or_else(|| self.inputs.get(name))
-            {
-                Ok(value.clone())
-            } else if f.copy.is_some() {
+        if !tokens::candidate(&self.tokens, i, numeric_key(key_name(self, byte))) {
+            return None;
+        }
+        let mut evaluate = |end, tree: Option<crate::expr::Expression<'s>>| {
+            let bind = || match tree {
+                Some(tree) => self.bind(tree, self.source, 0, &f.scope),
+                None => self.plan(&self.source[offset..end], offset, &f.scope),
+            };
+            if f.copy.is_some() {
                 plans
                     .entry((offset, end))
-                    .or_insert_with(|| self.plan(src, offset, &f.scope))
+                    .or_insert_with(bind)
                     .as_ref()
                     .map_err(Clone::clone)
                     .and_then(|plan| plan.value(&f.scope, self))
             } else {
-                self.plan(src, offset, &f.scope)
-                    .and_then(|plan| plan.value(&f.scope, self))
+                bind().and_then(|plan| plan.value(&f.scope, self))
             }
         };
-        // A separate point can follow an array-valued call or field. A lambda
-        // in the same position keeps the following parenthesized arguments.
         let mut point = None;
-        let end = tokens::expression_end(
-            &self.tokens,
-            i,
-            numeric_key(key_name(self, byte)),
-            |end| {
-                if site != Site::Point {
-                    return false;
-                }
-                if let Ok(v @ Value::List(_)) = evaluate(end) {
+        let parsed = self.expressions.prefix_with(offset, eval::arity, |at| {
+            tokens::boundary(&self.tokens, i, at, |end| {
+                if site == Site::Point
+                    && let Ok(v @ Value::List(_)) = evaluate(end, None)
+                {
                     point = Some(v);
                     return true;
                 }
                 false
-            },
-        )?;
-        let src = &self.source[offset..end];
-        if !self.text[byte..].starts_with(src) {
+            })
+        });
+        let (tree, end) = match parsed {
+            Ok(parsed) => parsed,
+            Err(e) => {
+                // A diagnostic can point at the following delimiter. Consume
+                // at least the first token and never cross a drawing fragment.
+                let first = self.tokens[i];
+                // A static call error points to its name. Include the call
+                // so a bare drawing key cannot hide the expression error.
+                let mut end = e.span.end.max(first.end());
+                if tokens::name(first.word)
+                    && let Some(args) = self.tokens.get(i + 1).filter(|t| t.word == "(")
+                {
+                    end = end.max(self.tokens[args.after - 1].end());
+                }
+                let len = if self.text[byte..].starts_with(&self.source[offset..end]) {
+                    end - offset
+                } else {
+                    first.word.len()
+                };
+                return Some((len, Err(eval::Fault::expression(0, self.source, e))));
+            }
+        };
+        if !self.text[byte..].starts_with(&self.source[offset..end]) {
             return None;
         }
-        Some((src.len(), point.map_or_else(|| evaluate(end), Ok)))
+        Some((
+            end - offset,
+            point.map_or_else(|| evaluate(end, Some(tree)), Ok),
+        ))
     }
 }
 
@@ -105,26 +118,6 @@ pub(super) fn key_opener<'s>(
             ))
         }
     })
-}
-
-// Common, exact literals do not need a program or a copy of the input table.
-fn direct_number(src: &str) -> Option<Value> {
-    let magnitude = src.strip_prefix('-').unwrap_or(src);
-    if !magnitude.starts_with(|c: char| c.is_ascii_digit()) {
-        return None;
-    }
-    if magnitude.bytes().all(|b| b.is_ascii_digit()) {
-        return src.parse().ok().map(Value::Int);
-    }
-    src.parse().ok().map(Value::Float)
-}
-
-fn direct_string(src: &str) -> Option<&str> {
-    if src.len() < 2 || !src.starts_with(['\'', '"']) {
-        return None;
-    }
-    let inner = src[1..].strip_suffix(&src[..1])?;
-    (!inner.contains('\\') && !inner.contains(&src[..1])).then_some(inner)
 }
 
 pub(super) fn expression<'s>(

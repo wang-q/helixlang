@@ -1,5 +1,4 @@
-//! Locate complete expression slices without interpreting their operators.
-//! The HelixExpr parser checks each slice, including names and precedence.
+//! Annotate shared tokens with the delimiters owned by the drawing grammar.
 
 use crate::expr::embed;
 
@@ -163,7 +162,12 @@ pub(super) fn continues_call(tokens: &[Token], open: usize) -> bool {
 
 /// A brace after an operator starts its operand. A word like `and` can
 /// instead end a header as a picture name, bare key value or field name.
-pub(super) fn expects_operand(tokens: &[Token], start: usize, open: usize) -> bool {
+pub(super) fn expects_operand(
+    doc: &embed::Source,
+    tokens: &[Token],
+    start: usize,
+    open: usize,
+) -> bool {
     let header = &tokens[start..open];
     let [.., before, last] = header else {
         return false;
@@ -171,7 +175,8 @@ pub(super) fn expects_operand(tokens: &[Token], start: usize, open: usize) -> bo
     // In `key=not {…}`, scan the whole candidate expression. A sign or a
     // call after the brace can continue the operand or start a new statement.
     if before.word == "=" && last.word == "not" {
-        let Some(end) = expression_end(tokens, open - 1, false, |_| false) else {
+        let Ok((_, end)) = doc.prefix_with(last.start, super::eval::arity, |_| false)
+        else {
             return false;
         };
         let after = tokens.partition_point(|t| t.start < end);
@@ -201,16 +206,14 @@ pub(super) fn expects_operand(tokens: &[Token], start: usize, open: usize) -> bo
     matches!(last.word, "=" | "not") || infix(last.word)
 }
 
-/// Operators can continue a slot across spaces and comments. Stop before a
-/// drawing key, another point, a path operation, or a polar separator.
-pub(super) fn expression_end(
-    tokens: &[Token],
-    start: usize,
-    numeric_key: bool,
-    mut ends_point: impl FnMut(usize) -> bool,
-) -> Option<usize> {
-    let first = tokens.get(start)?;
+/// Avoid consuming drawing names, coordinate pairs and path punctuation
+/// when the drawing grammar tries a public expression at the same byte.
+pub(super) fn candidate(tokens: &[Token], start: usize, numeric_key: bool) -> bool {
+    let first = tokens[start];
     let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
+    if first.word == "not" && word(start + 1) == ")" {
+        return false;
+    }
     // A bare flag, key or drawing body after `name=not` cannot be its operand.
     if first.word == "not"
         && start > 0
@@ -218,16 +221,16 @@ pub(super) fn expression_end(
         && (tokens.get(start + 1).is_some_and(|t| t.drawing_body)
             || bare_name(word(start + 1), word(start + 2)))
     {
-        return None;
+        return false;
     }
     if matches!(first.word, "++" | "--") {
-        return Some(first.end());
+        return true;
     }
     if !literal(first.word)
         && !matches!(first.word, "+" | "-" | "not" | "(" | "[" | "{")
         && !(name(first.word) && matches!(word(start + 1), "(" | "=>"))
     {
-        return None;
+        return false;
     }
     // Bare drawing flags can precede a parenthesized point, as in `rect fit (a)`.
     if name(first.word)
@@ -240,72 +243,59 @@ pub(super) fn expression_end(
         && crate::expr::builtin_arity(first.word).is_none()
         && super::eval::arity(first.word).is_none()
     {
-        return None;
+        return false;
     }
     if first.word == "("
         && word(first.after) != "=>"
         && (pair(tokens, start) || bare_name(word(start + 1), word(start + 2)))
     {
-        return None;
+        return false;
     }
     if matches!(first.word, "+" | "-") && word(start + 1) == "." {
-        return None;
+        return false;
     }
-    let mut i = start;
-    let mut operand = true;
-    while let Some(t) = tokens.get(i) {
-        let next = word(i + 1);
-        // A computed point can be followed by either relative step.
-        // At numeric sites the public parser still sees both signs of ++.
-        if !operand
-            && matches!(t.word, "+" | "++")
-            && (matches!(next, "(" | "[" | "{") || next.starts_with('@') || name(next))
-            && ends_point(tokens[i - 1].end())
+    true
+}
+
+/// Resolve only punctuation shared with drawing syntax. The public parser
+/// calls this after a complete operand, outside nested expressions.
+pub(super) fn boundary(
+    tokens: &[Token],
+    start: usize,
+    at: usize,
+    mut ends_point: impl FnMut(usize) -> bool,
+) -> bool {
+    let Ok(i) = tokens.binary_search_by_key(&at, |t| t.start) else {
+        return false;
+    };
+    let t = tokens[i];
+    let previous = tokens[i - 1];
+    let next = tokens.get(i + 1).map_or("", |t| t.word);
+    match t.word {
+        "-|" | "|-" | ".." => true,
+        ":" => {
+            previous.word.starts_with(|c: char| c.is_ascii_digit())
+                || !(name(next) || next.starts_with(['\'', '"']))
+        }
+        "+" if next == "(" && pair(tokens, i + 1) => true,
+        "+" | "++"
+            if matches!(next, "(" | "[" | "{")
+                || next.starts_with('@')
+                || name(next) =>
         {
-            break;
+            ends_point(previous.end())
         }
-        if matches!(t.word, "++" | "--") {
-            return Some(t.end());
+        "(" if previous.end() < at => {
+            // A literal key can be followed by a coordinate, as in
+            // `circle r=1 (2,3)`. Whitespace alone never ends a call.
+            let literal_key = i == start + 1
+                && start > 0
+                && tokens[start - 1].word == "="
+                && !previous.word.starts_with('@')
+                && literal(previous.word);
+            (literal_key && (pair(tokens, i) || name(next)))
+                || ends_point(previous.end())
         }
-        if operand {
-            match t.word {
-                "+" | "-" | "not" => {}
-                "(" | "[" | "{" => {
-                    if t.after == i + 1 {
-                        break;
-                    }
-                    operand = false;
-                }
-                s if literal(s) || name(s) => operand = false,
-                _ => break,
-            }
-        } else {
-            match t.word {
-                ":" if (name(next) || next.starts_with(['\'', '"']))
-                    && !tokens[i - 1].word.starts_with(|c: char| c.is_ascii_digit()) =>
-                {
-                    operand = true
-                }
-                "+" if next == "(" && pair(tokens, i + 1) => break,
-                op if infix(op) => operand = true,
-                "(" if t.after > i + 1 => {
-                    let previous = tokens[i - 1];
-                    if previous.end() != t.start {
-                        let field = i >= 2 && word(i - 2) == ":";
-                        let callable = field
-                            || previous.word.starts_with('@')
-                            || matches!(previous.word, ")" | "}");
-                        if (callable && ends_point(previous.end()))
-                            || (!callable && !name(previous.word))
-                        {
-                            break;
-                        }
-                    }
-                }
-                _ => break,
-            }
-        }
-        i = t.after;
+        _ => false,
     }
-    (i > start).then(|| tokens[i - 1].end())
 }

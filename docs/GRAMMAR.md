@@ -64,7 +64,7 @@
 | `row … { … }` | 正文、公式和换行 | 一个 `Stmt::Row` |
 
 `tokens::expects_operand` 区分参数里的表达式块和绘图块。遇到 `key=not {…}` 时，
-它调用 `tokens::expression_end` 查找表达式的末尾。例如 `edges (0,0) tips=not {false} shadow { (5,6); }`
+它调用 `Source::prefix_with` 查找表达式的末尾。例如 `edges (0,0) tips=not {false} shadow { (5,6); }`
 中，`shadow` 是下一个选项。`group name=not { circle (0,0) r=1; } {1};` 中，`not` 是组名，
 `{1};` 是下一条语句。`Drawing::block` 标出绘图块的左花括号，解析参数时沿用这个边界。
 
@@ -93,7 +93,7 @@ foot        := "!" coord "!" coord
 在点的位置，含两个数的数组给出一个点。`slots::points` 把 `line`、`spline` 和 `curve`
 中的非空点数组按原次序展开，语句按展开后的点数检查。相对步进的位移仍只收一个点。
 `line item(@points,0) (3,4);` 中前一个调用的结果若为数组，后面的括号另起一个点。
-若返回的是函数，同一对括号表示调用实参。`tokens::expression_end` 与 `slots::Site::Point`
+若返回的是函数，同一对括号表示调用实参。`tokens::boundary` 与 `slots::Site::Point`
 在这处边界检查已经求出的值。半径等数值位置没有这条规则。
 
 键通常以空格分开，写作 `key` 或 `key=value`；逗号不是键分隔符。值可以是数字、裸词（含
@@ -104,10 +104,11 @@ foot        := "!" coord "!" coord
 
 ## 表达式与外部文本
 
-`slots::key_opener` 区分数组与标注选项、表达式块与键组。`slots::expression` 取出
-原文中的整个表达式。普通数值字面量、无转义的引号文本和已知变量可直接取值。
-其余表达式由 `expr::parse_with_registry` 解析，`eval::Plan` 按自由引用绑定输入。
-同一循环中的重复位置可以复用解析与绑定结果。各轮的值和闭包分别求出。
+`slots::key_opener` 区分数组与标注选项、表达式块与键组。`tokens::candidate` 排除绘图裸词和坐标对。
+`slots::expression` 用 `Source::prefix_with` 从原文读一个表达式，取得最后一个记号的末尾位置。
+公共解析器在读完外层操作数时询问 `tokens::boundary` 是否遇到极坐标、路径操作等绘图分隔符。
+调用实参、数组、分组和块的内部由公共文法读完。已出现运算符时，缺操作数直接报错。
+`eval::Plan` 按自由引用绑定输入。同一循环中的重复位置可以复用绑定结果。各轮的值和闭包分别求出。
 `eval::number` 在绘图边界检查数值与有限性。语法树中的图表列保留公共数组。
 `chart` 在读取数值列时转换为 `f64`，精度限制见[图表数据](HELIXLANG.md#213-数据图表)。
 

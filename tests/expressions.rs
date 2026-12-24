@@ -1049,3 +1049,20 @@ fn relative_steps_accept_the_same_computed_endpoints_as_absolute_ones() {
         }
     }
 }
+
+#[test]
+fn short_circuited_calls_keep_their_arguments_across_whitespace() {
+    for expr in [
+        "true or 1 (2) | if(2,-1)",
+        "true or 'x' // skipped call\n (2) | if(2,-1)",
+        "true or [1,2] (2) | if(2,-1)",
+        "true or 1 (2,3) | if(2,-1)",
+        "false and 1 (2) | if(-1,2)",
+    ] {
+        let direct = format!("circle ({expr},0) r={expr};");
+        let bound = format!("{expr} as @n; circle (@n,0) r=@n;");
+        assert_eq!(circles(&drawing(&bound)), [(2., 0., 2.)], "{expr}");
+        assert_eq!(svg(&direct), svg(&bound), "{expr}");
+    }
+    assert_eq!(svg("circle r=1 (2,3);"), svg("circle (2,3) r=1;"));
+}
