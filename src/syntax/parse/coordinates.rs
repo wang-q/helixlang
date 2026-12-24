@@ -23,12 +23,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
 
 pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, String> {
     match operation(name, args)? {
-        Coord::Abs(x, y) if x.is_finite() && y.is_finite() => {
-            Ok(List([Float(x.into()), Float(y.into())].into()))
-        }
-        Coord::Abs(..) => Err(format!(
-            "The result of `{name}` is outside the drawable range"
-        )),
+        Coord::Abs(x, y) => Ok(List([Float(x.into()), Float(y.into())].into())),
         _ => Ok(List(
             [
                 List([Text("op".into()), Text(name.into())].into()),
@@ -147,6 +142,9 @@ fn operation(name: &str, args: &[Value]) -> Result<Coord, String> {
         ("anchor", [base, anchor]) => Coord::Anchor {
             name: text(base)?.into(),
             anchor: match anchor {
+                Text(word) if word.parse::<f32>().is_ok_and(|deg| !deg.is_finite()) => {
+                    return Err("Anchor angle must be finite".into());
+                }
                 Text(_) => text(anchor)?.into(),
                 _ => scalar(anchor)?.to_string(),
             },
@@ -208,6 +206,13 @@ fn operation(name: &str, args: &[Value]) -> Result<Coord, String> {
             ));
         }
     };
+    if let Coord::Abs(x, y) = result
+        && (!x.is_finite() || !y.is_finite())
+    {
+        return Err(format!(
+            "The result of `{name}` is outside the drawable range"
+        ));
+    }
     Ok(result)
 }
 

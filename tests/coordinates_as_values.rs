@@ -161,3 +161,53 @@ fn geometry_rejects_wrong_types_shapes_and_undefined_directions() {
     }
     assert!(execute("each [] as @p { circle polar(@missing,-1) r=1; }").is_ok());
 }
+
+#[test]
+fn nested_geometry_stays_in_the_local_frame_until_the_final_transform() {
+    use helixlang::{Item, P};
+    // At this translation a single pixel is smaller than the spacing between
+    // adjacent f32 values. Two local displacements must be added before placement.
+    for at in [
+        "offset(offset('o',[0,-1]),[0,-1])",
+        "lerp('o',offset('o',[0,-1]),2)",
+        "xy('o',offset(offset('o',[0,-1]),[0,-1]))",
+    ] {
+        let source = format!(
+            "group at=[16777216,0] rotate=90 {{
+            point [0,0] name=o;
+            line [0,0] {at};
+        }}"
+        );
+        let fig = compile(&source).unwrap_or_else(|d| panic!("{source}: {d:?}"));
+        let Item::Line { pts, .. } = &fig.items[0] else {
+            panic!()
+        };
+        assert_eq!(pts[1], P::new(16_777_218., 0.), "{source}");
+    }
+}
+
+#[test]
+fn projection_and_distance_preserve_the_direction_of_long_and_short_vectors() {
+    for n in ["1e20", "1e-30"] {
+        for (src, expected) in [
+            (format!("toward([0,0],[{n},0],3)"), "[3.0,0.0]"),
+            (format!("foot([7,5],[0,1],[{n},1])"), "[7.0,1.0]"),
+        ] {
+            let point = result(&src);
+            assert_eq!(point, result(expected), "{src}");
+        }
+    }
+}
+
+#[test]
+fn deferred_records_and_direct_calls_share_finite_number_checks() {
+    for source in [
+        "anchor('box','NaN')",
+        "anchor('box','-Inf')",
+        "anchor('box','1e99')",
+        "xy([1,2],[['op','offset'],['args',[[3e38,0],[3e38,0]]]])",
+        "xy([1,2],[['op','offset'],['args',[[1,2]]]])",
+    ] {
+        assert!(execute(source).is_err(), "{source}");
+    }
+}

@@ -1235,59 +1235,9 @@ impl Compiler<'_> {
                 Some(hit) => hit.p,
                 None => P::new(0.0, 0.0),
             },
-            // The operators work where the author wrote the numbers, so the whole
-            // chain is computed in the statement's own frame and then placed —
-            // which is why `(o -| p)` inside a turned group turns with it.
-            Coord::Derived { base, ops } => {
-                let mut p = self.local_point(base, xf, line);
-                for op in ops {
-                    p = match op {
-                        ast::Op::Across(c) => {
-                            let o = self.local_point(c, xf, line);
-                            P::new(o.x, p.y)
-                        }
-                        ast::Op::Down(c) => {
-                            let o = self.local_point(c, xf, line);
-                            P::new(p.x, o.y)
-                        }
-                        ast::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
-                        ast::Op::Along { step, turn, to } => {
-                            let o = self.local_point(to, xf, line);
-                            match along(p, o, *step, *turn) {
-                                Some(q) => q,
-                                None => {
-                                    self.diags.push(Diag {
-                                        line,
-                                        col: 1,
-                                        msg: "`toward` requires a direction. Its two points coincide."
-                                            .to_string(),
-                                    });
-                                    p
-                                }
-                            }
-                        }
-                        ast::Op::Foot { through, onto } => {
-                            let a = self.local_point(through, xf, line);
-                            let c = self.local_point(onto, xf, line);
-                            match foot(p, a, c) {
-                                Some(q) => q,
-                                None => {
-                                    self.diags.push(Diag {
-                                        line,
-                                        col: 1,
-                                        msg: "A projection needs a line, but its two ends are the same point, so there is no direction to project onto"
-                                            .to_string(),
-                                    });
-                                    p
-                                }
-                            }
-                        }
-                    };
-                }
-                xf.apply(p)
+            Coord::Derived { .. } | Coord::Aside { .. } | Coord::Shift { .. } => {
+                xf.apply(self.local_point(c, xf, line))
             }
-            Coord::Aside { .. } => xf.apply(self.local_point(c, xf, line)),
-            Coord::Shift { .. } => xf.apply(self.local_point(c, xf, line)),
             Coord::Rel { .. } => self.rel_here(line),
             Coord::Turn { .. } => self.turn_here(line),
         };
@@ -1595,7 +1545,56 @@ impl Compiler<'_> {
                 let off = self.local_step(by, line);
                 P::new(p.x + off.x, p.y + off.y)
             }
-            Coord::Derived { .. } => xf.unapply(self.point(c, xf, line)),
+            // Keep intermediate results in this frame. Placing and then
+            // unplacing a nested call can lose small displacements.
+            Coord::Derived { base, ops } => {
+                let mut p = self.local_point(base, xf, line);
+                for op in ops {
+                    p = match op {
+                        ast::Op::Across(c) => {
+                            let o = self.local_point(c, xf, line);
+                            P::new(o.x, p.y)
+                        }
+                        ast::Op::Down(c) => {
+                            let o = self.local_point(c, xf, line);
+                            P::new(p.x, o.y)
+                        }
+                        ast::Op::Offset(dx, dy) => P::new(p.x + dx, p.y + dy),
+                        ast::Op::Along { step, turn, to } => {
+                            let o = self.local_point(to, xf, line);
+                            match along(p, o, *step, *turn) {
+                                Some(q) => q,
+                                None => {
+                                    self.diags.push(Diag {
+                                        line,
+                                        col: 1,
+                                        msg: "`toward` requires a direction. Its two points coincide."
+                                            .to_string(),
+                                    });
+                                    p
+                                }
+                            }
+                        }
+                        ast::Op::Foot { through, onto } => {
+                            let a = self.local_point(through, xf, line);
+                            let c = self.local_point(onto, xf, line);
+                            match foot(p, a, c) {
+                                Some(q) => q,
+                                None => {
+                                    self.diags.push(Diag {
+                                        line,
+                                        col: 1,
+                                        msg: "A projection needs a line, but its two ends are the same point, so there is no direction to project onto"
+                                            .to_string(),
+                                    });
+                                    p
+                                }
+                            }
+                        }
+                    };
+                }
+                p
+            }
             Coord::Aside {
                 base,
                 anchor,
