@@ -9,7 +9,7 @@ pub(crate) fn triple(k: &Key) -> Result<Point, String> {
     {
         return Ok([v[0] as f64, v[1] as f64, v[2] as f64]);
     }
-    Err(format!("Expected `{}=[x,y,z]`", k.name))
+    Err(format!("Expected `{}([x,y,z])`", k.name))
 }
 
 // Rx Ry Rz, as in CeTZ's ortho-matrix. The homogeneous row is constant.
@@ -160,7 +160,7 @@ pub(crate) fn expand(keys: Vec<Key>) -> Result<Vec<Stmt>, String> {
     for k in keys {
         if matches!(k.name.as_str(), "text" | "point" | "line" | "face") {
             let Some(Value::Keys(local)) = k.value else {
-                return Err(format!("Expected a block for {}", k.name));
+                return Err(format!("Expected an options value for `{}`", k.name));
             };
             let mut pts = vec![];
             let mut style = vec![];
@@ -183,10 +183,18 @@ pub(crate) fn expand(keys: Vec<Key>) -> Result<Vec<Stmt>, String> {
                         label = Some(s.clone())
                     }
                     ("r" | "text" | "name", _) => {
-                        return Err(format!("Invalid projected option `{}`", v.name));
+                        return Err(format!(
+                            "Invalid projected option `{}`",
+                            crate::ast::modifier_name(&v.name)
+                        ));
                     }
                     _ if crate::KEY_NAMES.contains(&v.name.as_str()) => style.push(v),
-                    _ => return Err(format!("Unknown projected option `{}`", v.name)),
+                    _ => {
+                        return Err(format!(
+                            "Unknown projected option `{}`",
+                            crate::ast::modifier_name(&v.name)
+                        ));
+                    }
                 }
             }
             let valid = match k.name.as_str() {
@@ -202,7 +210,10 @@ pub(crate) fn expand(keys: Vec<Key>) -> Result<Vec<Stmt>, String> {
             continue;
         }
         if !seen.insert(k.name.clone()) {
-            return Err(format!("Repeated project option `{}`", k.name));
+            return Err(format!(
+                "Repeated project option `{}`",
+                crate::ast::modifier_name(&k.name)
+            ));
         }
         match (k.name.as_str(), &k.value) {
             ("view", _) => view = triple(&k)?,
@@ -212,7 +223,12 @@ pub(crate) fn expand(keys: Vec<Key>) -> Result<Vec<Stmt>, String> {
             ("cull", None) => cull = true,
             ("distance", Some(Value::Num(d))) if *d > 0. => distance = Some(*d),
             ("near", Some(Value::Num(d))) if *d > 0. => near = Some(*d),
-            _ => return Err(format!("Invalid project option `{}`", k.name)),
+            _ => {
+                return Err(format!(
+                    "Invalid project option `{}`",
+                    crate::ast::modifier_name(&k.name)
+                ));
+            }
         }
     }
     if objects.is_empty() {

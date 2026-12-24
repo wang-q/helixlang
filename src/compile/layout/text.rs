@@ -112,7 +112,9 @@ pub(in crate::compile) fn outer_sep(
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`outersep=` cannot be negative: anchors must fall outside the border".to_string(),
+                msg:
+                    "`outersep` cannot be negative: anchors must fall outside the border"
+                        .to_string(),
             });
             None
         }
@@ -137,7 +139,7 @@ pub(in crate::compile) fn outer_sep(
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`outersep=` requires a number in pixels or `auto`: how far outside the border anchors sit".to_string(),
+                msg: "`outersep` requires a number in pixels or `auto`: how far outside the border anchors sit".to_string(),
             });
             None
         }
@@ -444,7 +446,7 @@ pub(in crate::compile) fn box_side(
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "`{name}=` cannot be negative: it is the {what} of the text box"
+                    "`{name}` cannot be negative: it is the {what} of the text box"
                 ),
             });
             None
@@ -454,7 +456,7 @@ pub(in crate::compile) fn box_side(
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "`{name}=` requires a number: it is the {what} of the text box"
+                    "`{name}` requires a number: it is the {what} of the text box"
                 ),
             });
             None
@@ -514,7 +516,7 @@ pub(in crate::compile) fn node_in(
         note.push(Diag {
             line: at.map_or(1, |k| k.line),
             col: at.map_or(1, |k| k.col),
-            msg: "`split` requires two text parts: write the upper half with `text=` / `math=` and the lower with `lower=` / `lowermath=`"
+            msg: "`split_node` requires two text parts: write the upper half with `text` / `math` and the lower with `lower_text` / `lowermath`"
                 .into(),
         });
         return None;
@@ -524,7 +526,7 @@ pub(in crate::compile) fn node_in(
         note.push(Diag {
             line: at.map_or(1, |k| k.line),
             col: at.map_or(1, |k| k.col),
-            msg: "`lower=` / `lowermath=` are the lower half of a split shape: only `circle … split` has two text parts"
+            msg: "`lower_text` / `lowermath` are the lower half of a split shape: only `circle(...) | split_node()` has two text parts"
                 .into(),
         });
         return None;
@@ -534,7 +536,7 @@ pub(in crate::compile) fn node_in(
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`inset=` is the distance from text to border: this shape contains no text".into(),
+                msg: "`inset` is the distance from text to border: this shape contains no text".into(),
             });
         }
         // The text box's height and depth are the words' box, so a shape
@@ -545,7 +547,7 @@ pub(in crate::compile) fn node_in(
                 note.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` gives the height and depth of the text box: this shape contains no text"),
+                    msg: format!("`{name}` gives the height and depth of the text box: this shape contains no text"),
                 });
             }
         }
@@ -583,7 +585,7 @@ pub(in crate::compile) fn node_in(
                     note.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`align=` accepts `left`, `center`, `right`, `justify`: which side the lines of text align to"
+                        msg: "`align` accepts `left`, `center`, `right`, `justify`: which side the lines of text align to"
                             .into(),
                     });
                     return None;
@@ -602,7 +604,7 @@ pub(in crate::compile) fn node_in(
                 note.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`textwidth=` requires a positive number: the column width for wrapping".into(),
+                    msg: "`textwidth` requires a positive number: the column width for wrapping".into(),
                 });
                 return None;
             }
@@ -610,7 +612,7 @@ pub(in crate::compile) fn node_in(
                 note.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`textwidth=` requires a number".into(),
+                    msg: "`textwidth` requires a number".into(),
                 });
                 return None;
             }
@@ -676,11 +678,12 @@ pub(in crate::compile) fn part_in(
         textdepth,
     } = look;
     let (text_name, math_name) = names;
+    let text_name = crate::ast::modifier_name(text_name);
     if let (Some(_), Some(second)) = (&text, &math) {
         note.push(Diag {
             line: second.line,
             col: second.col,
-            msg: format!("`{text_name}=` and `{math_name}=` cannot both be written: one part holds only one kind of content"),
+            msg: format!("`{text_name}` and `{math_name}` cannot both be written: one part holds only one kind of content"),
         });
         return None;
     }
@@ -689,7 +692,7 @@ pub(in crate::compile) fn part_in(
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`{text_name}=` requires a quoted string"),
+                msg: format!("`{text_name}` requires a quoted string"),
             });
             return None;
         };
@@ -730,7 +733,7 @@ pub(in crate::compile) fn part_in(
                                 line: k.line,
                                 col: k.col,
                                 msg: format!(
-                                    "`textwidth=` cannot fit `{word}`: it needs {w:.1}, but this column is only {width:.1}"
+                                    "`textwidth` cannot fit `{word}`: it needs {w:.1}, but this column is only {width:.1}"
                                 ),
                             });
                             return None;
@@ -786,7 +789,7 @@ pub(in crate::compile) fn part_in(
             line: k.line,
             col: k.col,
             msg: format!(
-                "`textwidth=` applies only to `{text_name}=`: a formula's width is computed by the typesetter and does not wrap"
+                "`textwidth` applies only to `{text_name}`: a formula's width is computed by the typesetter and does not wrap"
             ),
         });
         return None;
@@ -795,7 +798,7 @@ pub(in crate::compile) fn part_in(
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: format!("`{math_name}=` requires a quoted string"),
+            msg: format!("`{math_name}` requires a quoted string"),
         });
         return None;
     };
@@ -805,7 +808,7 @@ pub(in crate::compile) fn part_in(
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`cut=` applies only to `text=`: slant in a formula is decided by the formula itself".into(),
+            msg: "`cut` applies only to `text`: slant in a formula is decided by the formula itself".into(),
         });
         return None;
     }
@@ -813,7 +816,7 @@ pub(in crate::compile) fn part_in(
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`align=` applies only to `text=`: a formula is one line and has no side to align".into(),
+            msg: "`align` applies only to `text`: a formula is one line and has no side to align".into(),
         });
         return None;
     }
@@ -843,7 +846,7 @@ pub(in crate::compile) fn part_in(
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("Cannot typeset `{math_name}=`: {why}"),
+                msg: format!("Cannot typeset `{math_name}`: {why}"),
             });
             None
         }
@@ -1108,7 +1111,7 @@ impl Keys {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `anchor={name}`{hint}; anchors are {}",
+                            "Unknown `anchor('{name}')`{hint}; anchors are {}",
                             ANCHORS_TEXT.join(" ")
                         ),
                     });
@@ -1119,7 +1122,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`anchor=` requires an anchor name, such as `base` or `north_east`"
+                    msg: "`anchor` requires an anchor name, such as `base` or `north_east`"
                         .to_string(),
                 });
                 (Anchor::West, VAlign::Base)
@@ -1148,7 +1151,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`valign=` accepts `base`, `middle`, `top`, `bottom`"
+                    msg: "`valign` accepts `base`, `middle`, `top`, `bottom`"
                         .to_string(),
                 });
                 return None;
@@ -1158,7 +1161,7 @@ impl Keys {
             line: k.line,
             col: k.col,
             msg: format!(
-                "`valign={word}` is merged into `anchor=`: write `anchor={today}` here"
+                "`valign('{word}')` is merged into `anchor`: write `anchor('{today}')` here"
             ),
         });
         Some(match word {
@@ -1176,7 +1179,7 @@ impl Keys {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`anchor=` requires an anchor name, such as `west` or `north_east`"
+                msg: "`anchor` requires an anchor name, such as `west` or `north_east`"
                     .to_string(),
             });
             return None;
@@ -1191,7 +1194,7 @@ impl Keys {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "Unknown `anchor={word}`{hint}; anchors are {}",
+                        "Unknown `anchor('{word}')`{hint}; anchors are {}",
                         ANCHORS.join(" ")
                     ),
                 });

@@ -131,15 +131,15 @@ fn a_zero_box_is_a_line() {
 #[test]
 fn a_negative_length_is_refused() {
     let said = err("draw rect([0,0]) | text(\"y\") | textheight(-4);");
-    assert!(said.contains("`textheight=` cannot be negative"), "{said}");
+    assert!(said.contains("`textheight` cannot be negative"), "{said}");
     let said = err("draw rect([0,0]) | text(\"y\") | textdepth(-1);");
-    assert!(said.contains("`textdepth=` cannot be negative"), "{said}");
+    assert!(said.contains("`textdepth` cannot be negative"), "{said}");
 }
 
 #[test]
 fn a_word_is_not_a_length() {
     let said = err("draw rect([0,0]) | text(\"y\") | textheight('thick');");
-    assert!(said.contains("`textheight=` requires a number"), "{said}");
+    assert!(said.contains("`textheight` requires a number"), "{said}");
 }
 
 #[test]

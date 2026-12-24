@@ -575,7 +575,7 @@ fn a_radius_reports_the_expression_type_and_original_column() {
         let error = invalid(&source);
         assert_eq!((error.line, error.col), (2, 8), "{source}: {error}");
         assert!(
-            error.msg.contains("r=")
+            error.msg.contains("`r`")
                 && error.msg.contains("number")
                 && error.msg.contains(kind),
             "{source}: {error}"

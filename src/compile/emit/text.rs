@@ -54,7 +54,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`sloped` and `rotate=` cannot both be written".into(),
+                msg: "`sloped` and `rotate` cannot both be written".into(),
             });
         }
         // `upsidedown` says what a run that climbs leftwards should read
@@ -71,7 +71,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`above=` and `below=` cannot both be written".into(),
+                msg: "`above` and `below` cannot both be written".into(),
             });
         }
         // An on_path lookup failure already has a diagnostic. The along
@@ -85,7 +85,7 @@ impl Compiler<'_> {
                 col: 1,
                 msg: super::path_requirement(
                     Some(at),
-                    "`sloped` / `above=` / `below=` require an `on_path('path', t)` coordinate",
+                    "`sloped` / `above` / `below` require an `on_path('path', t)` coordinate",
                 ),
             });
         }
@@ -125,9 +125,8 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg:
-                        "`along` requires one line without `sloped`, `rotate=` or `bg=`"
-                            .into(),
+                    msg: "`along` requires one line without `sloped`, `rotate` or `bg`"
+                        .into(),
                 });
                 return;
             }
@@ -223,7 +222,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`bg=` only works on unturned text: its background box cannot follow `rotate=` / `sloped`".into(),
+                    msg: "`bg` only works on unturned text: its background box cannot follow `rotate` / `sloped`".into(),
                 });
             } else if size > 0.0 {
                 let widths = self.line_widths(&lines, face, size, font);

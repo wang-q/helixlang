@@ -92,7 +92,7 @@ fn the_four_sides_are_the_four_words() {
         let (got, angle) = straight(&format!(
             "draw rect([0, 0],[40, 40]) | fill('text') | fading('{word}');"
         ));
-        assert_eq!(got, side, "`fading={word}`");
+        assert_eq!(got, side, "`fading('{word}')`");
         assert_eq!(angle, 0.0, "不写角度就是不转");
     }
 }
@@ -201,7 +201,7 @@ fn the_mask_reaches_past_the_ink_box() {
 #[test]
 fn an_unknown_side_is_refused() {
     let m = message("draw rect([0, 0],[40, 40]) | fill('text') | fading('down');");
-    assert!(m.contains("Unknown `fading=down`"), "{m}");
+    assert!(m.contains("Unknown `fading('down')`"), "{m}");
     assert!(m.contains("`south`") && m.contains("`none`"), "{m}");
 }
 
@@ -209,7 +209,7 @@ fn an_unknown_side_is_refused() {
 #[test]
 fn the_angle_needs_a_ramp() {
     let m = message("draw rect([0, 0],[40, 40]) | fill('text') | fadingangle(45);");
-    assert!(m.contains("`fadingangle=` requires `fading=`"), "{m}");
+    assert!(m.contains("`fadingangle` requires `fading`"), "{m}");
 }
 
 /// `none` names the absence of a ramp, so there is nothing for its angle to turn.
@@ -218,7 +218,7 @@ fn a_fading_angle_cannot_rotate_no_fading() {
     let m = message(
         "draw rect([0, 0],[40, 40]) | fill('text') | fading('none') | fadingangle(45);",
     );
-    assert!(m.contains("`fadingangle=`"), "{m}");
+    assert!(m.contains("`fadingangle`"), "{m}");
     assert!(m.contains("has no fade to rotate"), "{m}");
 }
 
@@ -228,7 +228,7 @@ fn the_angle_takes_a_number() {
     let m = message(
         "draw rect([0, 0],[40, 40]) | fill('text') | fading('south') | fadingangle('sideways');",
     );
-    assert!(m.contains("`fadingangle=` requires an angle"), "{m}");
+    assert!(m.contains("`fadingangle` requires an angle"), "{m}");
 }
 
 /// 没有形状的语句不收：一句字、一个公式、一排字、一个点都没有可罩的边框。
@@ -363,7 +363,7 @@ fn the_circular_names_are_the_library_declarations() {
     ] {
         let src =
             format!("draw rect([0, 0],[40, 40]) | fill('text') | fading(\"{word}\");");
-        assert_eq!(fading(&src), fade, "`fading={word}`");
+        assert_eq!(fading(&src), fade, "`fading('{word}')`");
     }
 }
 
@@ -430,7 +430,7 @@ fn a_circular_ramp_takes_no_angle() {
         "draw rect([0, 0],[40, 40]) | fill('text') | fading(\"fuzzy ring 15 percent\") | fadingangle(45);",
     );
     assert!(
-        m.contains("`fadingangle=` only turns the linear ramp"),
+        m.contains("`fadingangle` only turns the linear ramp"),
         "{m}"
     );
 }
@@ -439,7 +439,7 @@ fn a_circular_ramp_takes_no_angle() {
 #[test]
 fn a_name_the_fadings_library_does_not_have_is_refused() {
     let m = message("draw rect([0, 0],[40, 40]) | fill('text') | fading('circle');");
-    assert!(m.contains("Unknown `fading=circle`"), "{m}");
+    assert!(m.contains("Unknown `fading('circle')`"), "{m}");
     assert!(
         m.contains("circle with fuzzy edge 15 percent")
             && m.contains("fuzzy ring 15 percent"),

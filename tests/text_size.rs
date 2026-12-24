@@ -32,7 +32,7 @@ fn a_positive_font_size_that_underflows_f32_is_rejected() {
     assert!(
         diags
             .iter()
-            .any(|diag| diag.msg.contains("`font=` requires a positive number")),
+            .any(|diag| diag.msg.contains("`font` requires a positive number")),
         "{diags:?}"
     );
 }
@@ -80,7 +80,7 @@ fn zero_size_text_still_checks_run_colours() {
 fn zero_size_text_still_rejects_a_rotated_backdrop() {
     let message =
         match compile("draw text([0, 0],\"x\") | size(0) | rotate(30) | bg('warm');") {
-            Ok(_) => panic!("旋转文字仍不能配 `bg=`"),
+            Ok(_) => panic!("旋转文字仍不能配 `bg`"),
             Err(diags) => diags
                 .iter()
                 .map(|diag| diag.to_string())
@@ -88,7 +88,7 @@ fn zero_size_text_still_rejects_a_rotated_backdrop() {
                 .join("\n"),
         };
     assert!(
-        message.contains("`bg=` only works on unturned text"),
+        message.contains("`bg` only works on unturned text"),
         "{message}"
     );
 }

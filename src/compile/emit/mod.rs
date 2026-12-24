@@ -27,7 +27,7 @@ fn path_requirement(mut at: Option<&Coord>, message: &str) -> String {
         }
         if matches!(base.as_ref(), Coord::OnPath { .. }) {
             return format!(
-                "{message}. `offset` returns a position without the path tangent. Use `above=` or `below=` for a normal offset."
+                "{message}. `offset` returns a position without the path tangent. Use `above` or `below` for a normal offset."
             );
         }
         at = Some(base);
@@ -116,7 +116,7 @@ impl<'a> Compiler<'a> {
                         line,
                         col: 1,
                         msg:
-                            "`point` asked for `dot` but this statement has no ink: `stroke=none` / `fill=none` remove that dot"
+                            "`point` asked for `dot` but this statement has no ink: `stroke('none')` / `fill('none')` remove that dot"
                                 .into(),
                     });
                 }

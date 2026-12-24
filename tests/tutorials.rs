@@ -416,7 +416,10 @@ fn the_third_tutorial_constructs_its_point() {
             "等边三角形：边长 {side}，这里 {got}"
         );
     }
-    assert!(c.y > a.y && c.y > b.y, "`take=above` 取上面那个：{c:?}");
+    assert!(
+        c.y > a.y && c.y > b.y,
+        "`take_side('above')` 取上面那个：{c:?}"
+    );
 
     let mut rims = Vec::new();
     let mut dots = 0;
@@ -564,7 +567,10 @@ fn the_second_euclid_tutorial_places_the_length() {
             "D 到 A、B 都该是 AB：{got} 对 {ab}"
         );
     }
-    assert!(d.y > a.y && d.y > b.y, "`take=above` 取 AB 上面那个：{d:?}");
+    assert!(
+        d.y > a.y && d.y > b.y,
+        "`take_side('above')` 取 AB 上面那个：{d:?}"
+    );
 
     // G 在圆 H 上（半径 BC），L 在圆 K 上（半径 DG）。
     assert!((gap(b, g) - bc).abs() < 1e-2, "G 是圆 H 与 BF 的交点");
@@ -608,7 +614,7 @@ fn the_second_euclid_tutorial_places_the_length() {
     assert_eq!(
         rims.len(),
         2,
-        "画出来的是两个圆：半径 BC 与 DG（另两个只用来算 D，`stroke=none`）"
+        "画出来的是两个圆：半径 BC 与 DG（另两个只用来算 D，`stroke('none')`）"
     );
     for (got, want) in rims.iter().zip(want) {
         assert!((got - want).abs() < 1e-2, "圆的半径：{got} 对 {want}");

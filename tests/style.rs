@@ -145,7 +145,7 @@ fn a_style_cannot_assign_an_object_name() {
         "style named= options() | name('edge'); draw line([0,0],[10,0]) | style('named');",
     );
     assert!(
-        message.contains("`name=` cannot be written inside `style=`"),
+        message.contains("`name` cannot be written inside `style`"),
         "{message}"
     );
 }
@@ -216,10 +216,10 @@ fn solid_is_the_name_for_having_no_pattern() {
 #[test]
 fn an_odd_count_is_not_a_pattern() {
     let message = err("draw line([0,0],[10,0]) | dash([1, 2, 3]);");
-    assert!(message.contains("`dash=`"), "{message}");
+    assert!(message.contains("`dash`"), "{message}");
     assert!(message.contains("`[2,1,4,1]`"), "{message}");
     let five = err("draw line([0,0],[10,0]) | dash([1, 2, 1, 2, 1, 2, 1, 2, 1, 2]);");
-    assert!(five.contains("`dash=`"), "{five}");
+    assert!(five.contains("`dash`"), "{five}");
 }
 
 #[test]
@@ -405,5 +405,5 @@ fn group_scale_changes_chords_but_not_decoration_lengths() {
 #[test]
 fn arrow_with_an_unrecognised_value_is_reported() {
     let message = err("draw line([0, 0],[100, 0]) | arrow(3);");
-    assert!(message.contains("`arrow=`"), "{message}");
+    assert!(message.contains("`arrow`"), "{message}");
 }

@@ -448,7 +448,7 @@ fn a_fade_fill_gets_a_soft_mask() {
 fn fading_gets_a_soft_mask() {
     let out = bytes(r#"draw rect([0, 0],[40, 20]) | fill('accent') | fading('south');"#);
     let text = String::from_utf8_lossy(&out);
-    assert!(text.contains("/SMask"), "`fading=` 要落成软蒙版：{text}");
+    assert!(text.contains("/SMask"), "`fading` 要落成软蒙版：{text}");
     assert!(text.contains("/Group"), "蒙版是一张 form：{text}");
 }
 
@@ -508,7 +508,7 @@ fn a_pattern_can_carry_a_fading_mask() {
     let out = bytes(r#"draw rect([0, 0],[60, 60]) | pattern('dots') | fading('east');"#);
     let text = String::from_utf8_lossy(&out);
     assert!(text.contains("/PatternType 1"), "{text}");
-    assert!(text.contains("/SMask"), "`fading=` 仍要落成软蒙版：{text}");
+    assert!(text.contains("/SMask"), "`fading` 仍要落成软蒙版：{text}");
 }
 
 #[test]
@@ -520,7 +520,7 @@ fn a_fading_mask_multiplies_with_a_gradient_alpha() {
     assert_eq!(
         text.matches("/SMask").count(),
         2,
-        "填充自己的坡与 `fading=` 各一张：{text}"
+        "填充自己的坡与 `fading` 各一张：{text}"
     );
     assert!(
         text.contains("/I true"),

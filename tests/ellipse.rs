@@ -312,7 +312,7 @@ fn an_ellipse_has_no_two_corners() {
 #[test]
 fn an_ellipse_needs_a_size() {
     let message = err("draw ellipse([0, 0]);");
-    assert!(message.contains("size="), "{message}");
+    assert!(message.contains("`size`"), "{message}");
     assert!(message.contains("fit"), "{message}");
 }
 
@@ -355,13 +355,12 @@ fn svg_writes_an_ellipse_tag() {
 
 #[test]
 fn negative_size_floors_are_rejected_for_ellipses() {
-    for key in ["min", "minw", "minh"] {
-        let setter = if key == "min" { "minimum" } else { key };
+    for setter in ["minimum", "minw", "minh"] {
         let message = err(&format!(
             "draw ellipse([0,0]) | text(\"x\") | {setter}(-1);"
         ));
         assert!(
-            message.contains(&format!("`{key}=` cannot be negative")),
+            message.contains(&format!("`{setter}` cannot be negative")),
             "{message}"
         );
     }

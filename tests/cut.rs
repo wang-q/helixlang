@@ -317,7 +317,7 @@ fn a_label_can_change_its_face() {
     // `mono` 是 `face=mono` 的旧写法：两条路落成同一份图。
     let old = drawn(r#"draw text([0, 0],"0123") | mono();"#);
     let new = drawn(r#"draw text([0, 0],"0123") | face('mono');"#);
-    assert_eq!(old, new, "`mono` 与 `face=mono` 应当一模一样");
+    assert_eq!(old, new, "`mono` 与 `face('mono')` 应当一模一样");
 
     let shape_mono = err(r#"draw rect([0, 0]) | text("unsigned") | mono();"#);
     assert!(
@@ -336,5 +336,5 @@ fn a_label_can_change_its_face() {
 #[test]
 fn an_unknown_face_names_the_three() {
     let message = err(r#"draw rect([0, 0]) | text("x") | face('oblique');"#);
-    assert!(message.contains("`face=` accepts"), "{message}");
+    assert!(message.contains("`face` accepts"), "{message}");
 }

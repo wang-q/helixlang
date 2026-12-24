@@ -89,7 +89,7 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
         Value::Keys(options) => {
             let mut keys = Keys::new(options.clone());
             let Some(Value::Str(words)) = keys.take("text").and_then(|k| k.value) else {
-                return Err(format!("`{}=` requires `text=` with a string", k.name));
+                return Err(format!("`{}` requires `text` with a string", k.name));
             };
             let text = Value::Str(words);
             grouped = match keys.take("position") {
@@ -97,7 +97,7 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
                 Some(position) => {
                     let at = position
                         .value
-                        .ok_or("`position=` requires an angle or anchor name")?;
+                        .ok_or("`position` requires an angle or anchor name")?;
                     Value::Beside(Box::new(at), Box::new(text))
                 }
             };
@@ -323,7 +323,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`bg=` only works on unturned text: its background box cannot follow `rotate=` / `sloped`".into(),
+                msg: "`bg` only works on unturned text: its background box cannot follow `rotate` / `sloped`".into(),
             });
             return;
         }
@@ -883,7 +883,7 @@ impl Compiler<'_> {
                     line: key.line,
                     col: key.col,
                     msg: format!(
-                        "Text in `{}` always needs a color: `color=none` makes no sense",
+                        "Text in `{}` always needs a color: `color('none')` makes no sense",
                         k.name
                     ),
                 }),
@@ -900,7 +900,7 @@ impl Compiler<'_> {
                 _ => self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`name=` requires an identifier: the box exists only to be referenced as `anchor('name','east')`"
+                    msg: "`name` requires nonempty text. the box exists only to be referenced as `anchor('name','east')`"
                         .to_string(),
                 }),
             }
@@ -910,7 +910,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`pindistance=` is only for `pin=`: the distance for `label=` goes on the statement (`labeldistance=`)"
+                    msg: "`pindistance` is only for `pin`: the distance for `label` goes on the statement (`labeldistance`)"
                         .to_string(),
                 });
             } else {
@@ -919,7 +919,9 @@ impl Compiler<'_> {
                     _ => self.diags.push(Diag {
                         line: key.line,
                         col: key.col,
-                        msg: "`pindistance=` requires a number: the length of the hairline".to_string(),
+                        msg:
+                            "`pindistance` requires a number: the length of the hairline"
+                                .to_string(),
                     }),
                 }
             }
@@ -929,7 +931,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`pinedge=` is only for `pin=`: `label=` has no hairline"
+                    msg: "`pinedge` is only for `pin`: `label` has no hairline"
                         .to_string(),
                 });
             } else {
@@ -957,7 +959,7 @@ impl Compiler<'_> {
                                 self.diags.push(Diag {
                                     line: key.line,
                                     col: key.col,
-                                    msg: "`prelength=` cannot be negative: it is the straight lead before the snake".into(),
+                                    msg: "`prelength` cannot be negative: it is the straight lead before the snake".into(),
                                 });
                                 None
                             }
@@ -976,7 +978,7 @@ impl Compiler<'_> {
                             self.diags.push(Diag {
                                 line: key.line,
                                 col: key.col,
-                                msg: "`prelength=` sets the straight lead for `snake`: first write `pinedge={snake}`"
+                                msg: "`prelength` sets the straight lead for `snake`: first write `pinedge(options() | snake())`"
                                     .to_string(),
                             });
                         }
@@ -986,7 +988,7 @@ impl Compiler<'_> {
                     _ => self.diags.push(Diag {
                         line: key.line,
                         col: key.col,
-                        msg: "`pinedge=` requires a key group: `pinedge={stroke=blue width=thick}`"
+                        msg: "`pinedge` requires options such as `pinedge(options() | stroke('warm') | width(2))`"
                             .to_string(),
                     }),
                 }
@@ -1007,11 +1009,11 @@ impl Compiler<'_> {
             for (name, why) in [
                 (
                     "width",
-                    "`width=` is the stroke width of the frame: the label has no `draw`, so no frame exists to stroke",
+                    "`width` is the stroke width of the frame: the label has no `outline`, so no frame exists to stroke",
                 ),
                 (
                     "inset",
-                    "`inset=` is the distance from text to frame: the label has no `draw`, so there is no frame around the text",
+                    "`inset` is the distance from text to frame: the label has no `outline`, so there is no frame around the text",
                 ),
             ] {
                 if let Some(key) = keys.take(name) {
@@ -1080,7 +1082,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`{name}` is a point: `meet` needs a circle rim or a path with `name=`"
+                        "`{name}` is a point: `meet` needs a circle rim or a path with `name`"
                     ),
                 );
                 None

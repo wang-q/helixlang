@@ -255,7 +255,7 @@ fn a_run_of_text_casts_nothing() {
 fn the_two_keys_say_what_they_want() {
     let tiny = format!("0.{}1", "0".repeat(100));
     let msg = message("draw circle([0, 0],40) | shadowscale(1.2) | stroke('text');");
-    assert!(msg.contains("`shadowscale=` requires `shadow`"), "{msg}");
+    assert!(msg.contains("`shadowscale` requires `shadow`"), "{msg}");
     let msg = message("draw circle([0, 0],40) | shadow(1.05) | stroke('text');");
     assert!(msg.contains("Arity"), "{msg}");
     let msg =

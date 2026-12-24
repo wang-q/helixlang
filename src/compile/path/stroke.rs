@@ -272,7 +272,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`circle fit` derives its radius and does not take `r={}`; to set a radius, surround nothing",
+                        "`circle(...) | fit()` derives its radius and does not take `r({})`; to set a radius, surround nothing",
                         fmt_num(r)
                     ),
                 );
@@ -282,7 +282,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`circle fit` derives its radius and does not take `through={name}`; to pass through a point, omit `fit`"
+                        "`circle(...) | fit()` derives its radius and does not take `through('{name}')`; to pass through a point, omit `fit`"
                     ),
                 );
                 return None;
@@ -290,14 +290,14 @@ impl Compiler<'_> {
             if k.size.is_some() || k.hang.is_some() {
                 self.note(
                     at,
-                    "`circle fit` accepts only `pad=`: both center and radius are derived".into(),
+                    "`circle(...) | fit()` accepts only `pad`: both center and radius are derived".into(),
                 );
                 return None;
             }
             if k.node.is_some() {
                 self.note(
                     at,
-                    "`circle fit` derives its radius and cannot hold text: write the text as a separate `text`"
+                    "`circle(...) | fit()` derives its radius and cannot hold text: write the text as a separate `text`"
                         .into(),
                 );
                 return None;
@@ -305,7 +305,7 @@ impl Compiler<'_> {
             if k.has_floor() {
                 self.note(
                     at,
-                    "`circle fit` derives its radius and does not take a `min=` floor"
+                    "`circle(...) | fit()` derives its radius and does not take a `minimum` floor"
                         .into(),
                 );
                 return None;
@@ -317,7 +317,8 @@ impl Compiler<'_> {
             if !radius.is_finite() || radius <= 0.0 {
                 self.note(
                     at,
-                    "The derived radius of `circle fit` must be positive".into(),
+                    "The derived radius of `circle(...) | fit()` must be positive"
+                        .into(),
                 );
                 return None;
             }
@@ -333,7 +334,7 @@ impl Compiler<'_> {
         if k.pad.is_some() {
             self.note(
                 at,
-                "`pad=` is for `fit`: this circle has nothing to surround".into(),
+                "`pad` is for `fit`: this circle has nothing to surround".into(),
             );
             return None;
         }
@@ -345,7 +346,7 @@ impl Compiler<'_> {
             if k.node.is_some() {
                 self.note(
                     at,
-                    "A text-sized circle and `through=` cannot both be written: the radius is either from the text or the distance to that point"
+                    "A text-sized circle and `through` cannot both be written: the radius is either from the text or the distance to that point"
                         .into(),
                 );
                 return None;
@@ -353,7 +354,7 @@ impl Compiler<'_> {
             if k.has_floor() {
                 self.note(
                     at,
-                    "`min=` / `minw=` / `minh=` only set a floor for a text-sized circle; `through=` already fixes the radius, so they cannot be combined"
+                    "`minimum` / `minw` / `minh` only set a floor for a text-sized circle; `through` already fixes the radius, so they cannot be combined"
                         .into(),
                 );
                 return None;
@@ -363,7 +364,7 @@ impl Compiler<'_> {
             if !radius.is_finite() || radius <= 0.0 {
                 self.note(
                     at,
-                    "`circle` `through=` must be at a positive distance from the center"
+                    "`circle` `through` must be at a positive distance from the center"
                         .into(),
                 );
                 return None;
@@ -372,14 +373,14 @@ impl Compiler<'_> {
         }
         let Some((tw, th)) = k.node else {
             if k.has_floor() {
-                self.note(at, "`min=` is a floor for a text-sized circle: with no text, write the radius with `r=`".into());
+                self.note(at, "`minimum` is a floor for a text-sized circle: with no text, write the radius with `r`".into());
                 return None;
             }
             let radius = r?;
             if !radius.is_finite() || radius <= 0.0 {
                 self.note(
                     at,
-                    format!("`circle` `r=` requires a positive number; got `{radius}`"),
+                    format!("`circle` `r` requires a positive number; got `{radius}`"),
                 );
                 return None;
             }
@@ -391,7 +392,7 @@ impl Compiler<'_> {
         if k.has_floor() && r.is_some() {
             self.note(
                 at,
-                "`min=` is a floor when sized by text, while `r=` already gives the radius: writing both makes no sense".into(),
+                "`minimum` is a floor when sized by text, while `r` already gives the radius: writing both makes no sense".into(),
             );
             return None;
         }
@@ -407,7 +408,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "The text does not fit in a circle of r={}: it needs r={} (with `inset=` on all sides); change `r=` or reduce `font=`",
+                        "The text does not fit in a circle of radius {}. It needs a radius of {} (with `inset` on all sides); change `r` or reduce `font`",
                         fmt_num(r),
                         fmt_num(need)
                     ),
@@ -418,7 +419,7 @@ impl Compiler<'_> {
             Some(r) => {
                 self.note(
                     at,
-                    format!("`circle` `r=` requires a positive number; got `{r}`"),
+                    format!("`circle` `r` requires a positive number; got `{r}`"),
                 );
                 None
             }
@@ -446,7 +447,7 @@ impl Compiler<'_> {
             _ => {
                 self.note(
                     at,
-                    "`meet` takes two names: two paths, two circles, or a circle and a straight path with `name=`".into(),
+                    "`meet` takes two names: two paths, two circles, or a circle and a straight path with `name`".into(),
                 );
                 return None;
             }
@@ -698,7 +699,7 @@ impl Compiler<'_> {
             };
             self.note(
                 at,
-                format!("{what} meet at {count} points: `take=above` (or below / left / right) says which one"),
+                format!("{what} meet at {count} points: `take_side('above')` (or below / left / right) says which one"),
             );
             return None;
         };
@@ -717,7 +718,7 @@ impl Compiler<'_> {
         if (scored[0].0 - scored[1].0).abs() < 1e-4 {
             self.note(
                 at,
-                "Some intersection points tie in this direction: choose another `take=` direction".into(),
+                "Some intersection points tie in this direction: choose another `take_side` direction".into(),
             );
             return None;
         }
@@ -819,7 +820,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`corner=` requires a number or a list with one number per corner, such as `corner=[10,10,0,5]`"
+                msg: "`corner` requires a number or a list with one number per corner, such as `corner([10,10,0,5])`"
                     .into(),
             });
             return Corners::All(0.0);
@@ -829,7 +830,7 @@ impl Compiler<'_> {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "The number {} of `corner=` is {}: the cut cannot be negative; write 0 for a sharp corner",
+                    "The number {} of `corner` is {}: the cut cannot be negative; write 0 for a sharp corner",
                     i + 1,
                     fmt_num(*bad)
                 ),
@@ -861,7 +862,7 @@ impl Compiler<'_> {
                     line,
                     col: 1,
                     msg: format!(
-                        "The four corners of {shape} can only be rounded equally: `corner=` takes one number; for unequal corners, write a closed four-point `line`"
+                        "The four corners of {shape} can only be rounded equally: `corner` takes one number; for unequal corners, write a closed four-point `line`"
                     ),
                 });
                 0.0
@@ -939,7 +940,7 @@ impl Compiler<'_> {
                     line,
                     col: 1,
                     msg: format!(
-                        "`corner=` got {given} numbers, but this polyline has {corners} corners{}; give one number per corner, or one number for all corners",
+                        "`corner` got {given} numbers, but this polyline has {corners} corners{}; give one number per corner, or one number for all corners",
                         if closed { " (every vertex of a closed line is a corner)" } else { " (the two ends of an open line are not corners)" }
                     ),
                 });
@@ -963,7 +964,7 @@ impl Compiler<'_> {
                         line,
                         col: 1,
                         msg: format!(
-                            "`corner=` does not fit: the segment from vertex ({}, {}) to ({}, {}) has length {}, {cuts}, {} required in total; reduce `corner` or lengthen this segment",
+                            "`corner` does not fit: the segment from vertex ({}, {}) to ({}, {}) has length {}, {cuts}, {} required in total; reduce `corner` or lengthen this segment",
                             fmt_num(too_short.from.x),
                             fmt_num(too_short.from.y),
                             fmt_num(too_short.to.x),

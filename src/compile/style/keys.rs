@@ -5,7 +5,7 @@
 //! The type itself is in `style/mod.rs` with the struct's fields; inherent methods
 //! need no import, so this module depends on `style`.
 
-use crate::ast::{Coord, Diag, Key, Value};
+use crate::ast::{Coord, Diag, Key, Value, modifier_name};
 use crate::compile::style::{Keys, color_of};
 use crate::font::{Cut, Face};
 use crate::ir::Rgba;
@@ -20,13 +20,7 @@ impl Keys {
         });
         Self { items, wrote_ink }
     }
-    /// Removes every entry with this name and returns the first, so a key can be
-    /// repeated by a style without the copy showing up as "unknown key". First
-    /// wins, which is what makes statement keys override a referenced style.
-    /// A bare flag, e.g. `inline` in `math … inline;`.
-    ///
-    /// A flag written with a value (`inline=true`) is worth naming: every other
-    /// key here takes `name=value`, so the habit is easy to fall into.
+    /// Read a flag such as `inline()`. Its only argument is the receiver.
     pub(in crate::compile) fn flag(
         &mut self,
         name: &str,
@@ -36,14 +30,17 @@ impl Keys {
             return false;
         };
         if k.value.is_some() {
+            let name = modifier_name(name);
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`{name}` is a bare flag and takes no value"),
+                msg: format!("`{name}` takes no argument after the receiver"),
             });
         }
         true
     }
+    /// Local options precede inherited styles. Remove all copies so
+    /// an overridden default does not remain as an unrecognized option.
     pub(in crate::compile) fn take(&mut self, name: &str) -> Option<Key> {
         let mut found = None;
         self.items.retain(|k| {
@@ -91,7 +88,7 @@ impl Keys {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`{name}=` requires a positive number (the text size); got `{n}`"
+                        "`{name}` requires a positive number (the text size); got `{n}`"
                     ),
                 });
                 None
@@ -100,7 +97,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` requires a number"),
+                    msg: format!("`{name}` requires a number"),
                 });
                 None
             }
@@ -112,6 +109,7 @@ impl Keys {
         diags: &mut Vec<Diag>,
     ) -> Option<f32> {
         let k = self.take(name)?;
+        let name = modifier_name(name);
         match k.value {
             Some(Value::Num(n)) => Some(n as f32),
             _ => {
@@ -130,13 +128,14 @@ impl Keys {
         diags: &mut Vec<Diag>,
     ) -> Option<f32> {
         let k = self.take(name)?;
+        let name = modifier_name(name);
         match k.value {
             Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
             Some(Value::Num(_)) => {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{name}=` cannot be negative"),
+                    msg: format!("`{name}` cannot be negative"),
                 });
                 None
             }
@@ -214,7 +213,7 @@ impl Keys {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`{name}=none` makes no sense: text always needs a color"
+                        "`{name}('none')` makes no sense: text always needs a color"
                     ),
                 });
                 default
@@ -257,7 +256,7 @@ impl Keys {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: format!("`{name}=` accepts `sans`, `mono`, or `serif`"),
+                        msg: format!("`{name}` accepts `sans`, `mono`, or `serif`"),
                     });
                     Face::Ui
                 }
@@ -267,7 +266,7 @@ impl Keys {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`{name}=` requires one word: `sans`, `mono`, or `serif`"
+                        "`{name}` requires one word: `sans`, `mono`, or `serif`"
                     ),
                 });
                 Some(Face::Ui)
@@ -299,7 +298,7 @@ impl Keys {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`{name}=` accepts `plain`, `bold`, `italic`, or `bold-italic`"
+                        "`{name}` accepts `plain`, `bold`, `italic`, or `bold-italic`"
                     ),
                 });
                 Some(Cut::Plain)
@@ -325,7 +324,7 @@ impl Keys {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `mode={name}`; only `phylogram`, `chronogram`, `cladogram` and `tidy` are supported"
+                            "Unknown `mode('{name}')`; only `phylogram`, `chronogram`, `cladogram` and `tidy` are supported"
                         ),
                     });
                     Mode::Phylogram
@@ -335,7 +334,7 @@ impl Keys {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`mode=` requires `phylogram`, `chronogram`, `cladogram` or `tidy`"
+                    msg: "`mode` requires `phylogram`, `chronogram`, `cladogram` or `tidy`"
                         .to_string(),
                 });
                 Mode::Phylogram

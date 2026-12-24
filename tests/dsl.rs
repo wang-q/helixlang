@@ -215,7 +215,7 @@ fn a_hyphen_between_letters_belongs_to_its_word() {
     ok("draw point([2, -3],'p');\ndraw line('p',offset('p',[1, 1])) | stroke('text');");
     // 并成一个词以后仍是四个词之一：拼错的地方照旧点名。
     let message = err(r#"draw rect([0, 0]) | text("x") | cut('bold-italicx');"#);
-    assert!(message.contains("`cut=`"), "{message}");
+    assert!(message.contains("`cut`"), "{message}");
 }
 
 /// 折角的三个词与 TikZ 的 `line join` 同名。拼错的话报给写它的人，图画在默认的
@@ -235,7 +235,7 @@ fn join_takes_one_of_three_words() {
     assert_eq!(style.join, Join::Miter, "不写就是尖的");
     let message =
         err("draw line([0,0],[20,30],[40,0]) | stroke('text') | line_join('roundd');");
-    assert!(message.contains("`join=`"), "{message}");
+    assert!(message.contains("`line_join`"), "{message}");
 }
 
 #[test]
@@ -247,7 +247,7 @@ fn cap_takes_three_words() {
     };
     assert_eq!(style.cap, Cap::Rect, "TikZ 的第三个 cap 叫 rect");
     let message = err("draw line([0,0],[10,0]) | stroke('text') | cap('square');");
-    assert!(message.contains("`cap=`"), "{message}");
+    assert!(message.contains("`cap`"), "{message}");
 }
 
 #[test]
@@ -273,10 +273,10 @@ fn core_is_the_width_of_the_stroke_inside_a_doubled_one() {
     assert_eq!(style.core, Some(6.0));
     // 没有芯的时候写它是空话：改了宽度也不会有东西变细。
     let message = err("draw line([0,0],[10,0]) | stroke('text') | core(6);");
-    assert!(message.contains("`core=`"), "{message}");
+    assert!(message.contains("`core`"), "{message}");
     let message =
         err("draw line([0,0],[10,0]) | stroke('text') | double('bg') | core(-1);");
-    assert!(message.contains("`core=`"), "{message}");
+    assert!(message.contains("`core`"), "{message}");
 }
 
 /// `centers=` 是两条线中心之间的距离：减掉线宽才是芯的厚度。
@@ -314,7 +314,7 @@ fn centres_counts_between_the_two_lines() {
     assert!(message.contains("write only one"), "{message}");
     let message =
         err("draw line([0,0],[10,0]) | stroke('text') | width(2) | centers(6);");
-    assert!(message.contains("requires `double=`"), "{message}");
+    assert!(message.contains("requires `double`"), "{message}");
 }
 
 #[test]
@@ -328,11 +328,11 @@ fn miterlimit_moves_the_ceiling_on_a_spike() {
     let message = err(
         "draw line([0,0],[10,0],[0,2]) | stroke('text') | line_join('round') | miterlimit(25);",
     );
-    assert!(message.contains("`miterlimit=`"), "{message}");
+    assert!(message.contains("`miterlimit`"), "{message}");
     // SVG 的上限从 1 起，小于 1 的数在那边没有意思。
     let message =
         err("draw line([0,0],[10,0],[0,2]) | stroke('text') | miterlimit(0.5);");
-    assert!(message.contains("`miterlimit=`"), "{message}");
+    assert!(message.contains("`miterlimit`"), "{message}");
 }
 
 #[test]
@@ -344,7 +344,7 @@ fn fillrule_takes_two_words() {
     };
     assert_eq!(style.fillrule, FillRule::EvenOdd);
     let message = err("draw line([0,0],[10,0],[0,5]) | fill('text') | fillrule('odd');");
-    assert!(message.contains("`fillrule=`"), "{message}");
+    assert!(message.contains("`fillrule`"), "{message}");
 }
 
 #[test]
@@ -482,7 +482,7 @@ fn a_bend_can_take_its_two_ends_one_at_a_time() {
     assert_eq!(
         (a1, a2),
         (b1, b2),
-        "`angle=45` 与 `out=45 in=135` 是同一条曲线"
+        "`angle(45)` and `out(45) | in(135)` should draw the same curve"
     );
 }
 
@@ -576,7 +576,7 @@ fn a_bend_takes_angle_or_out_and_in_but_not_both() {
         "{message}"
     );
     let message = err("draw bend([0,0],[100,0]) | out('a') | stroke('text');");
-    assert!(message.contains("`out=` requires a number"), "{message}");
+    assert!(message.contains("`out` requires a number"), "{message}");
     let message = err("draw bend([0,0],[100,0]) | looseness(-1) | stroke('text');");
     assert!(message.contains("cannot be negative"), "{message}");
     for bad in ["| outloose(-1)", "| inloose(-1)", "| mindist(-1)"] {
@@ -2228,7 +2228,7 @@ fn modifiers_preserve_references_and_arm_values() {
         helixlang::svg::to_svg(&direct),
         helixlang::svg::to_svg(&repeated)
     );
-    assert!(err("draw circle([0,0],'bad') | r(20);").contains("r="));
+    assert!(err("draw circle([0,0],'bad') | r(20);").contains("`r`"));
 }
 
 // Unused syntax must fail instead of disappearing from the drawing.
@@ -2253,13 +2253,13 @@ fn explicit_circle_radii_must_be_positive() {
     for radius in ["0", "-2"] {
         let message = err(&format!("draw circle([0,0],{radius});"));
         assert!(
-            message.contains("`circle` `r=` requires a positive number"),
+            message.contains("`circle` `r` requires a positive number"),
             "{message}"
         );
     }
     let message = err("draw point([0,0],'c'); draw circle([0,0]) | through('c');");
     assert!(
-        message.contains("`through=` must be at a positive distance from the center"),
+        message.contains("`through` must be at a positive distance from the center"),
         "{message}"
     );
 }

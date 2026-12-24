@@ -112,7 +112,7 @@ fn reference_keys_read_the_same_nonempty_text_as_declarations() {
                 format!("draw circle([0,0]) | through({value});")
             };
             let d = &parse_subset(&src).expect_err(&src)[0];
-            assert!(d.msg.contains(&format!("{key}=")), "{src}: {d}");
+            assert!(d.msg.contains(&format!("`{key}`")), "{src}: {d}");
         }
     }
 }

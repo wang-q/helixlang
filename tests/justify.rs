@@ -286,7 +286,7 @@ fn a_turned_shape_carries_the_gaps_round() {
 #[test]
 fn the_word_list_names_justify() {
     let msg = err("draw rect([0, 0]) | align('middle') | text(\"x\");");
-    assert!(msg.contains("`align=` accepts"), "{msg}");
+    assert!(msg.contains("`align` accepts"), "{msg}");
     assert!(msg.contains("justify"), "{msg}");
 }
 

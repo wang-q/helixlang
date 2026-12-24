@@ -52,7 +52,7 @@ fn a_formula_sits_at_the_corner_the_caller_asked_for() {
         .split_whitespace()
         .map(|v| v.parse().expect("translate 只有两个数"))
         .collect();
-    assert_eq!(at[0], 200.0, "`anchor=base_west` 的左边就是给的 x");
+    assert_eq!(at[0], 200.0, "`anchor('base_west')` 的左边就是给的 x");
     assert!(
         at[1] < -100.0 && at[1] > -140.0,
         "y 是基线上移一个 ascent，落在 -100 与 -140 之间，实际 {}",
@@ -277,7 +277,7 @@ fn a_core_of_its_own_widens_the_doubled_pile() {
         out.contains("stroke-width=\"11\""),
         "外圈是两倍线宽加芯宽：\n{out}"
     );
-    assert!(out.contains("stroke-width=\"7\""), "芯是 `core=`：\n{out}");
+    assert!(out.contains("stroke-width=\"7\""), "芯是 `core`：\n{out}");
 }
 
 /// 中心距是同一个厚度的另一种数法：`centers=6`、线宽 2，芯就是 4，外圈 8。

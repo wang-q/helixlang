@@ -260,7 +260,7 @@ fn what_a_tree_cannot_be_told_says_so() {
 
     let missing = helixlang::compile("draw tree([0, 0],\"(A,B);\") | gap(20);")
         .expect_err("no depth");
-    assert!(missing[0].msg.contains("depth="), "{}", missing[0].msg);
+    assert!(missing[0].msg.contains("`depth`"), "{}", missing[0].msg);
 
     let broken = helixlang::compile("draw tree([0, 0],\"(A,B;\") | depth(100);")
         .expect_err("bad");
@@ -289,7 +289,7 @@ fn tree_label_sizes_cannot_be_negative() {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(
-            message.contains(&format!("`{key}=` cannot be negative")),
+            message.contains(&format!("`{key}` cannot be negative")),
             "{message}"
         );
     }
@@ -438,7 +438,7 @@ fn tree_layout_distances_cannot_be_negative() {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(
-            message.contains(&format!("`{key}=` cannot be negative")),
+            message.contains(&format!("`{key}` cannot be negative")),
             "{message}"
         );
     }
@@ -645,7 +645,7 @@ fn node_names_are_opt_in_and_must_be_unambiguous() {
         assert!(
             errors
                 .iter()
-                .any(|d| d.msg.contains("t_A") || d.msg.contains("name=")),
+                .any(|d| d.msg.contains("t_A") || d.msg.contains("`name`")),
             "{errors:?}"
         );
     }

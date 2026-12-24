@@ -1106,9 +1106,15 @@ impl Compiler<'_> {
                             .collect();
                         Ok(crate::Subpath::new(*a, segs, true))
                     }
-                    _ => Err("Expected via=arc, via=bezier or via=circle".into()),
+                    _ => {
+                        Err("Expected `via('arc')`, `via('bezier')` or `via('circle')`"
+                            .into())
+                    }
                 },
-                _ => Err("Use bare hobby or via= with three points and no close".into()),
+                _ => Err(
+                    "Use `hobby()` or `via(...)` with three points and no `close()`"
+                        .into(),
+                ),
             }
             .map_err(fail)?;
             return Ok(Item::Path {

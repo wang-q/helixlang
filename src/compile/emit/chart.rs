@@ -7,7 +7,7 @@ use crate::compile::{
     style::{Ink, Keys},
 };
 use crate::{
-    ast::{Diag, Key, Stmt, Value},
+    ast::{Diag, Key, Stmt, Value, modifier_name},
     expr::Value as Input,
     font::{Cut, Face, Font},
     geom,
@@ -28,7 +28,10 @@ fn block(k: &Key) -> Result<Vec<Key>, Diag> {
     if let Some(Value::Keys(v)) = &k.value {
         Ok(v.clone())
     } else {
-        Err(err(k, format!("Expected a key group for `{}`", k.name)))
+        Err(err(
+            k,
+            format!("Expected an options value for `{}`", modifier_name(&k.name)),
+        ))
     }
 }
 
@@ -37,7 +40,7 @@ fn word(k: &Key) -> Result<&str, Diag> {
         Some(Value::Ident(s) | Value::Str(s)) => Ok(s),
         _ => Err(err(
             k,
-            format!("Expected a name or string for `{}`", k.name),
+            format!("Expected text for `{}`", modifier_name(&k.name)),
         )),
     }
 }
@@ -52,7 +55,10 @@ fn number(keys: &mut Keys, name: &str) -> Result<Option<f64>, Diag> {
     keys.take(name)
         .map(|k| match k.value {
             Some(Value::Num(v)) if v.is_finite() => Ok(v),
-            _ => Err(err(&k, format!("Expected a finite number for `{name}`"))),
+            _ => Err(err(
+                &k,
+                format!("Expected a finite number for `{}`", modifier_name(name)),
+            )),
         })
         .transpose()
 }
@@ -105,7 +111,7 @@ fn array(k: &Key) -> Result<&[Input], Diag> {
         return Err(err(
             k,
             format!(
-                "`{}=` requires an array. Use `@name` to read a binding or input.",
+                "`{}` requires an array. Use `@name` to read a binding or input.",
                 k.name
             ),
         ));
@@ -135,12 +141,12 @@ fn column(
             format!(
                 "Chart columns must have equal length: table has {}, `{}` has {}",
                 rows.len(),
-                k.name,
+                modifier_name(&k.name),
                 values.len()
             ),
         ));
     }
-    let name = field.unwrap_or(&k.name);
+    let name = field.unwrap_or_else(|| modifier_name(&k.name));
     let detail = if k.name == "error" {
         " (expected a finite nonnegative error)"
     } else {
@@ -389,7 +395,7 @@ impl Compiler<'_> {
         let sci = match string(&mut ticks, "format")?.as_deref() {
             None => false,
             Some("sci") => true,
-            _ => return Err(err(at, "Expected `format=sci`")),
+            _ => return Err(err(at, "Expected `format('sci')`")),
         };
         self.report_leftovers(&ticks);
         let mut axis = Axis {
@@ -536,7 +542,10 @@ impl Compiler<'_> {
         }) {
             return Err(err(
                 bad,
-                format!("Unsupported chart series key `{}`", bad.name),
+                format!(
+                    "Unsupported chart series key `{}`",
+                    modifier_name(&bad.name)
+                ),
             ));
         }
         // The fill belongs to the band. Only the remaining keys style the center line.

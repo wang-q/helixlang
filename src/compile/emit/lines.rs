@@ -76,7 +76,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`decorate=` cannot be combined with `wave=`".into(),
+                msg: "`decorate` cannot be combined with `wave`".into(),
             });
             return;
         }
@@ -85,7 +85,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`corner=` assigns one number to each written vertex: this statement begins with `turn`, and the incoming segment has no written vertex to count"
+                msg: "`corner` assigns one number to each written vertex: this statement begins with `turn`, and the incoming segment has no written vertex to count"
                     .to_string(),
             });
             corner = Corners::All(0.0);
@@ -126,7 +126,7 @@ impl Compiler<'_> {
                     line,
                     col: 1,
                     msg: format!(
-                        "`wave=` and {legs} cannot be in the same `line`: `wave=` follows the straight chord between two points, and this segment already bends"
+                        "`wave` and {legs} cannot be in the same `line`: `wave` follows the straight chord between two points, and this segment already bends"
                     ),
                 });
             }
@@ -134,13 +134,13 @@ impl Compiler<'_> {
                 let why = if steps.iter().any(|s| matches!(s, Leg::Sin | Leg::Cos)) {
                     "Rounded corners round the angle between two straight edges; a `sine` / `cosine` segment has no such angle"
                 } else {
-                    "`corner=` assigns one number to each written vertex; the bend of `hv` / `vh` is not one of the coordinates"
+                    "`corner` assigns one number to each written vertex; the bend of `hv` / `vh` is not one of the coordinates"
                 };
                 self.diags.push(Diag {
                     line,
                     col: 1,
                     msg: format!(
-                        "`corner=` and {legs} cannot be in the same `line`: {why}"
+                        "`corner` and {legs} cannot be in the same `line`: {why}"
                     ),
                 });
             }
@@ -250,7 +250,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`bend` with both ends at the same point requires `out=` and `in=` to be two different angles: one leaves, one returns"
+                msg: "`bend` with both ends at the same point requires `out` and `in` to be two different angles: one leaves, one returns"
                     .to_string(),
             });
             return;
@@ -376,7 +376,7 @@ impl Compiler<'_> {
                     self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "An `arc` without `center=` starts at the end of the previous stroke, but no previous stroke is available: write it after a path that leaves an endpoint (`line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `arc`), or write `center=`"
+                        msg: "An `arc` without `center` starts at the end of the previous stroke, but no previous stroke is available: write it after a path that leaves an endpoint (`line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `arc`), or write `center`"
                             .into(),
                     });
                     return;

@@ -158,7 +158,7 @@ fn align_sets_each_line_against_the_written_column() {
 fn a_word_wider_than_the_column_is_reported() {
     let msg = err("draw rect([0, 0]) | textwidth(20) | text(\"demonstration\");");
     assert!(
-        msg.contains("`textwidth=` cannot fit `demonstration`"),
+        msg.contains("`textwidth` cannot fit `demonstration`"),
         "{msg}"
     );
     assert!(
@@ -172,22 +172,19 @@ fn a_word_wider_than_the_column_is_reported() {
 fn the_width_has_to_be_positive_and_text_only() {
     let msg = err("draw rect([0, 0]) | size([60, 20]) | textwidth(0) | text(\"x\");");
     assert!(
-        msg.contains("`textwidth=` requires a positive number"),
+        msg.contains("`textwidth` requires a positive number"),
         "{msg}"
     );
     let msg = err("draw rect([0, 0]) | math(\"\\frac{1}{2}\") | textwidth(80);");
-    assert!(
-        msg.contains("`textwidth=` applies only to `text=`"),
-        "{msg}"
-    );
+    assert!(msg.contains("`textwidth` applies only to `text`"), "{msg}");
     let msg = err("draw rect([0, 0]) | textwidth('wide') | text(\"x\");");
-    assert!(msg.contains("`textwidth=` requires a number"), "{msg}");
+    assert!(msg.contains("`textwidth` requires a number"), "{msg}");
     let tiny = format!("0.{}1", "0".repeat(100));
     let msg = err(&format!(
         "draw rect([0, 0]) | textwidth({tiny}) | text(\"x\");"
     ));
     assert!(
-        msg.contains("`textwidth=` requires a positive number"),
+        msg.contains("`textwidth` requires a positive number"),
         "{msg}"
     );
 }
@@ -235,5 +232,5 @@ fn punctuation_constraints_apply_across_spaces_and_after_hyphens() {
 #[test]
 fn an_unbreakable_punctuation_group_is_reported_as_a_whole() {
     let msg = err("draw rect([0,0]) | textwidth(12) | text(\"甲 。\");");
-    assert!(msg.contains("`textwidth=` cannot fit `甲 。`"), "{msg}");
+    assert!(msg.contains("`textwidth` cannot fit `甲 。`"), "{msg}");
 }

@@ -182,7 +182,7 @@ fn an_arm_overrides_a_key_from_the_header() {
     else {
         panic!("应当有一条线");
     };
-    assert_eq!(style.width, 6.0, "臂上的 `width=` 盖过块头");
+    assert_eq!(style.width, 6.0, "臂上的 `width` 盖过块头");
 }
 
 /// The header takes keys only: the arm is where a destination goes.
@@ -203,7 +203,7 @@ fn the_header_cannot_give_every_arm_the_same_path_name() {
         "style named= options() | name('e'); draw edges([0, 0],[[10, 0],[0, 10]]) | style('named');",
     );
     assert!(
-        message.contains("`name=` cannot be written inside `style=`"),
+        message.contains("`name` cannot be written inside `style`"),
         "{message}"
     );
 }

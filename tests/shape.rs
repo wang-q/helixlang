@@ -375,7 +375,7 @@ fn border_rotate_is_refused_off_the_polygons() {
     ] {
         let msg = err(src);
         assert!(msg.contains("borderrotate"), "{msg}");
-        assert!(msg.contains("rotate="), "{msg}");
+        assert!(msg.contains("`rotate`"), "{msg}");
     }
     assert!(
         err("draw ellipse([0, 0]) | size([40, 20]) | borderrotate(30);")

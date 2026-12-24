@@ -113,3 +113,32 @@ fn directive_names_are_also_ordinary_modifier_calls_in_mixed_files() {
         to_svg(&compile(&format!("{setup}{plain}")).unwrap())
     );
 }
+
+#[test]
+fn diagnostics_use_the_names_a_drawing_can_actually_call() {
+    for (source, expected) in [
+        (
+            "draw line([0,0],[5,5]) | line_join('round') | miterlimit(2);",
+            "line_join('miter')",
+        ),
+        (
+            "draw line([0,0],[5,5]) | lower_text('oops');",
+            "`lower_text`",
+        ),
+        ("draw rect([0,0],[5,5]) | split_node();", "`split_node`"),
+        ("draw circle([0,0],5) | minimum(10);", "`minimum`"),
+        (
+            "draw line([0,0],[5,5]) | decorate('wave');",
+            "options() | wave()",
+        ),
+        ("draw circle([0,0],5) | name(2);", "`name`"),
+        (
+            "draw chart([0,0],[5,5]) | x_axis(12) | line(options() | x([0,1]) | y([0,1]));",
+            "`x_axis`",
+        ),
+    ] {
+        let d = &compile(source).expect_err(source)[0];
+        assert!(d.msg.contains(expected), "{source}: {d}");
+        assert!(!d.msg.contains("=`"), "{d}");
+    }
+}

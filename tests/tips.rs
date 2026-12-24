@@ -578,7 +578,7 @@ fn a_gradient_has_no_single_colour_to_give_a_tip() {
         .collect::<Vec<_>>()
         .join("\n");
     assert!(msg.contains("pgffillcolor"), "{msg}");
-    assert!(msg.contains("requires a solid path `fill=`"), "{msg}");
+    assert!(msg.contains("requires a solid path `fill`"), "{msg}");
 }
 
 #[test]

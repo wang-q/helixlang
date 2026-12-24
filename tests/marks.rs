@@ -334,7 +334,7 @@ fn invalid_mark_specs_report_clear_diagnostics() {
     let msg = err(
         "draw line([0,0],[10,0]) | arrow('end') | mark(\"1:Stealth[shorten=end]\");",
     );
-    assert!(msg.contains("cannot be combined with `arrow=`"), "{msg}");
+    assert!(msg.contains("cannot be combined with `arrow`"), "{msg}");
     let msg = err(
         "draw line([0,0],[10,0],[10,10]) | close() | mark(\"0.5:Circle[shorten=end]\");",
     );

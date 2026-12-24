@@ -223,7 +223,7 @@ fn a_shape_it_cannot_take_apart_is_refused() {
 #[test]
 fn the_end_of_a_compound_is_not_one_point() {
     let msg = err("draw paths() | arrow('end') { draw rect([0, 0],[60, 120]); };");
-    assert!(msg.contains("`paths` does not support `arrow=`"), "{msg}");
+    assert!(msg.contains("`paths` does not support `arrow`"), "{msg}");
 }
 
 #[test]

@@ -135,7 +135,7 @@ fn a_polyline_is_refused_instead_of_approximated() {
 fn a_closed_line_has_no_ends_to_wave_between() {
     let message =
         err("draw line([0, 0],[100, 0],[100, 100]) | close() | wave([3,10]);\n");
-    assert!(message.contains("has no ends for `wave=`"), "{message}");
+    assert!(message.contains("has no ends for `wave`"), "{message}");
 }
 
 #[test]

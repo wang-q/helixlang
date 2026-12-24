@@ -828,7 +828,7 @@ pub(crate) fn printed_label(
             ("decimals", Some(Value::Num(n))) => {
                 if *n > MOST_PLACES {
                     return Err(format!(
-                        "`decimals=` allows at most {MOST_PLACES} decimal places; here it is `{n}`"
+                        "`decimals` allows at most {MOST_PLACES} decimal places; here it is `{n}`"
                     ));
                 }
                 digits = n.max(0.0) as usize;
@@ -837,7 +837,7 @@ pub(crate) fn printed_label(
             ("fixed", Some(Value::Num(n))) => {
                 if *n > MOST_PLACES {
                     return Err(format!(
-                        "`fixed=` allows at most {MOST_PLACES} decimal places; here it is `{n}`"
+                        "`fixed` allows at most {MOST_PLACES} decimal places; here it is `{n}`"
                     ));
                 }
                 fixed = Some(n.max(0.0) as usize);
@@ -845,7 +845,7 @@ pub(crate) fn printed_label(
             ("pad", Some(Value::Num(n))) => {
                 if *n > MOST_PADDING {
                     return Err(format!(
-                        "`pad=` allows at most {MOST_PADDING} digits; here it is `{n}`"
+                        "`pad` allows at most {MOST_PADDING} digits; here it is `{n}`"
                     ));
                 }
                 pad = n.max(0.0) as usize;
@@ -859,19 +859,19 @@ pub(crate) fn printed_label(
     if let Some(name) = &form {
         if !crate::vars::FORMATS.split('/').any(|known| known == name) {
             return Err(format!(
-                "No format named `{name}`; available formats are {} (written after `format=`)",
+                "No format named `{name}`; available formats are {} (passed to `format`)",
                 crate::vars::FORMATS
             ));
         }
         if written || fixed.is_some() {
             return Err(
-                "`format=` sets the decimal places itself; `decimals=` / `fixed=` cannot also be given".to_owned()
+                "`format` sets the decimal places itself; `decimals` / `fixed` cannot also be given".to_owned()
             );
         }
     }
     if written && fixed.is_some() {
         return Err(
-            "`decimals=` and `fixed=` mean the same thing; write only one".to_owned(),
+            "`decimals` and `fixed` mean the same thing; write only one".to_owned()
         );
     }
     let spec = match (form.as_deref(), fixed) {

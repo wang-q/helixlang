@@ -180,11 +180,11 @@ fn an_angle_turns_the_gradient_not_the_shape() {
 fn an_angle_needs_a_gradient_to_turn() {
     assert!(
         err("draw rect([0, 0],[10, 10]) | fill('bg') | shadeangle(90);")
-            .contains("requires a gradient `fill=`")
+            .contains("requires a gradient `fill`")
     );
     assert!(
         err("draw rect([0, 0],[10, 10]) | shadeangle(90);")
-            .contains("requires a gradient `fill=`")
+            .contains("requires a gradient `fill`")
     );
     assert!(
         err("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shadeangle('down');")

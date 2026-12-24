@@ -23,7 +23,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`clip=` requires a name: `group clip=hole { … }`, where `hole` is a named shape or path"
+                    msg: "`clip` requires a name: `draw group() | clip('hole') { … }`, where `hole` is a named shape or path"
                         .to_string(),
                 });
                 return None;
@@ -50,7 +50,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`clip` is only allowed at top level: to clip inside a group, write `group clip=name { … }`"
+                msg: "`clip` is only allowed at top level: to clip inside a group, write `draw group() | clip('name') { … }`"
                     .to_string(),
             });
             return;

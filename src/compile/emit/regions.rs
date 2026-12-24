@@ -131,7 +131,7 @@ impl<'a> Compiler<'a> {
                 self.diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: format!("`{word} name=` requires a region name"),
+                    msg: format!("`{word}` requires a region name passed to `name`"),
                 });
                 None
             }
@@ -157,7 +157,7 @@ impl<'a> Compiler<'a> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: format!("`{word}` does not support `arrow=`: one path has only one endpoint, while each subpath has its own start and end"),
+                msg: format!("`{word}` does not support `arrow`: one path has only one endpoint, while each subpath has its own start and end"),
             });
         }
         let mut refused = false;
@@ -254,7 +254,7 @@ impl<'a> Compiler<'a> {
                 self.diags.push(Diag {
                     line,
                     col: k.col,
-                    msg: "Expected anchors={name=[x,y] ...}".into(),
+                    msg: "Expected `anchors([['name',[x,y]], ...])`".into(),
                 });
                 return;
             };
@@ -360,7 +360,7 @@ fn plane_matrix(
         "xy" => (x, y, z),
         "xz" => (x, z, y),
         "zy" => ([0., 0., -1.], y, x),
-        _ => return Err("Expected plane=xy, xz or zy".into()),
+        _ => return Err("Expected `plane('xy')`, `plane('xz')` or `plane('zy')`".into()),
     };
     let (u, v, o) = (rotate(u), rotate(v), rotate(n.map(|a| a * offset as f64)));
     Ok([u[0], u[1], v[0], v[1], o[0], o[1]].map(|a| a as f32))

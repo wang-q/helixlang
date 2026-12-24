@@ -23,7 +23,7 @@ pub(in crate::compile) struct TreeView {
 fn label(key: &Key) -> Result<&str, String> {
     match &key.value {
         Some(Value::Ident(s) | Value::Str(s)) if !s.is_empty() => Ok(s),
-        _ => Err(format!("`{}=` needs a nonempty node label", key.name)),
+        _ => Err(format!("`{}` needs a nonempty node label", key.name)),
     }
 }
 
@@ -39,7 +39,7 @@ pub(in crate::compile) fn root(
         root.walk(&mut |n| count += usize::from(n.name == name));
         if count != 1 || root.name == name {
             return Err(format!(
-                "`collapse={name}` requires a unique internal node below the root"
+                "`collapse('{name}')` requires a unique internal node below the root"
             ));
         }
         fn prune(node: &mut Node, name: &str) -> bool {
@@ -74,13 +74,14 @@ impl Compiler<'_> {
                 msg,
             };
             let Some(Value::Keys(local)) = key.value else {
-                self.diags
-                    .push(bad("Expected `branch={name=... stroke=...}`".into()));
+                self.diags.push(bad(
+                    "Expected `branch(options() | name('A') | stroke('warm'))`".into(),
+                ));
                 continue;
             };
             let mut local = Keys::new(local);
             let Some(k) = local.take("name") else {
-                self.diags.push(bad("A branch needs `name=`".into()));
+                self.diags.push(bad("A branch needs `name`".into()));
                 continue;
             };
             let name = match label(&k) {
@@ -124,7 +125,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "Tree `name=` requires a prefix".into(),
+                msg: "Tree `name` requires a prefix".into(),
             });
         }
         // Branches are open strokes, including those between tidy frames.
@@ -138,7 +139,7 @@ impl Compiler<'_> {
         ] {
             while let Some(k) = keys.take(name) {
                 let msg = if name == "fillrule" {
-                    "`tree` branches are open segments, with no face for `fillrule=` to count"
+                    "`tree` branches are open segments, with no face for `fillrule` to count"
                 } else {
                     "`tree` branches are open segments and have no face to fill"
                 };
@@ -166,14 +167,14 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`supportpos=` must be between 0 and 1".into(),
+                msg: "`supportpos` must be between 0 and 1".into(),
             });
         }
         if keys.marks(&["collapse"]).len() != collapse_count {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "Write `collapse=` directly on the tree".into(),
+                msg: "Write `collapse` directly on the tree".into(),
             });
         }
         let branches = self.branch_styles(&mut keys, style);
@@ -183,7 +184,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`supportpos=` and `branch=` require a rectangular tree".into(),
+                msg: "`supportpos` and `branch` require a rectangular tree".into(),
             });
         }
         self.report_leftovers(&keys);
@@ -191,7 +192,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`tree` requires `depth=`: a horizontal distance".to_string(),
+                msg: "`tree` requires `depth`: a horizontal distance".to_string(),
             });
             return None;
         };

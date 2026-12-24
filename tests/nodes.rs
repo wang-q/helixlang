@@ -127,7 +127,7 @@ fn a_written_size_stays_exact_and_says_what_does_not_fit() {
     let message = err("draw rect([0, 0]) | size([10, 10]) | text(\"much too wide\");\n");
     assert!(
         message.contains("The text does not fit in a 10×10 box")
-            && message.contains("`size=`"),
+            && message.contains("`size`"),
         "要说清差多少：{message}"
     );
 }
@@ -139,8 +139,8 @@ fn a_written_radius_stays_exact_and_says_what_does_not_fit() {
     assert!((r - 40.0).abs() < 1e-3, "写死的半径就是半径：{r}");
     let message = err("draw circle([0, 0],3) | math(\"p_1\");\n");
     assert!(
-        message.contains("The text does not fit in a circle of r=3")
-            && message.contains("`r=`"),
+        message.contains("The text does not fit in a circle of radius 3")
+            && message.contains("`r`"),
         "要说清差多少：{message}"
     );
 }
@@ -183,7 +183,7 @@ fn shape_words_require_a_colour() {
         "draw circle([0, 0]) | split_node() | text(\"x\") | lower_text(\"y\") | lowercolor('none');\n",
     );
     assert!(
-        message.contains("`lowercolor=none` makes no sense"),
+        message.contains("`lowercolor('none')` makes no sense"),
         "{message}"
     );
 }
@@ -322,7 +322,7 @@ fn a_turned_block_turns_as_one_piece() {
 #[test]
 fn align_takes_three_words_and_says_so() {
     let message = err("draw rect([0, 0]) | text(\"a\") | align('middle');\n");
-    assert!(message.contains("`align=` accepts"), "{message}");
+    assert!(message.contains("`align` accepts"), "{message}");
     let message = err("draw circle([0, 0]) | math(\"p\") | align('left');\n");
     assert!(
         message.contains("a formula is one line"),
@@ -335,7 +335,7 @@ fn inset_without_words_is_a_typo() {
     let message = err("draw rect([0, 0],[40, 40]) | inset(4);\n");
     assert!(
         message.contains("contains no text"),
-        "`inset=` 是字到边框的距离：{message}"
+        "`inset` 是字到边框的距离：{message}"
     );
 }
 
@@ -347,7 +347,7 @@ fn a_node_is_not_something_scale_may_stretch() {
     let message =
         err("draw group() | scale(2) {\n  draw rect([0, 0]) | text(\"hi\");\n}\n");
     assert!(
-        message.contains("cannot be inside `scale=`"),
+        message.contains("cannot be inside `scale`"),
         "字不缩，框也不该缩：{message}"
     );
 }
@@ -474,7 +474,7 @@ fn a_floor_needs_words_to_hold() {
         "draw rect([[0, 0],[20, 20]]) | fit() | minimum(52);",
     ] {
         let message = err(source);
-        assert!(message.contains("`min=`"), "{source}: {message}");
+        assert!(message.contains("`minimum`"), "{source}: {message}");
     }
 }
 
@@ -606,16 +606,15 @@ fn a_late_label_is_a_label_on_the_shape() {
 
 #[test]
 fn negative_size_floors_are_rejected() {
-    for key in ["min", "minw", "minh"] {
-        let setter = if key == "min" { "minimum" } else { key };
+    for setter in ["minimum", "minw", "minh"] {
         let message = err(&format!("draw rect([0,0]) | text(\"x\") | {setter}(-1);"));
         assert!(
-            message.contains(&format!("`{key}=` cannot be negative")),
+            message.contains(&format!("`{setter}` cannot be negative")),
             "{message}"
         );
         let message = err(&format!("draw circle([0,0]) | text(\"x\") | {setter}(-1);"));
         assert!(
-            message.contains(&format!("`{key}=` cannot be negative")),
+            message.contains(&format!("`{setter}` cannot be negative")),
             "{message}"
         );
     }

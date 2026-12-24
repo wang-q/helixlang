@@ -69,7 +69,10 @@ fn the_crossing_is_equilateral() {
             "{what} 应当等于 AB={side}，实际 {got}"
         );
     }
-    assert!(c.y > a.y && c.y > b.y, "`take=above` 取上面那个：{c:?}");
+    assert!(
+        c.y > a.y && c.y > b.y,
+        "`take_side('above')` 取上面那个：{c:?}"
+    );
 }
 
 /// The other crossing is the mirror of the first through the centre line, and

@@ -47,7 +47,7 @@ impl Compiler<'_> {
         ] {
             while let Some(k) = keys.take(name) {
                 let msg = if name == "fillrule" {
-                    "`grid` is a set of open segments, with no face for `fillrule=` to count"
+                    "`grid` is a set of open segments, with no face for `fillrule` to count"
                 } else {
                     "`grid` is a set of lines and has no face to fill; draw a separate `rect` for a background"
                 };
@@ -91,7 +91,7 @@ impl Compiler<'_> {
                 line,
                 col: 1,
                 msg: format!(
-                    "`grid` `step=` cannot be negative; got {}; write 0 to skip a direction",
+                    "`grid` `step` cannot be negative; got {}; write 0 to skip a direction",
                     step.0.min(step.1)
                 ),
             });
@@ -101,7 +101,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "Both directions of `grid` `step=` are 0, so there are no lines to draw".into(),
+                msg: "Both directions of `grid` `step` are 0, so there are no lines to draw".into(),
             });
             return;
         }
@@ -170,7 +170,7 @@ impl Compiler<'_> {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `phase={word}`; there are two: `origin` (tied to the origin, as in TikZ) and `corner` (tied to the minimum corner)"
+                            "Unknown `phase('{word}')`; there are two: `origin` (tied to the origin, as in TikZ) and `corner` (tied to the minimum corner)"
                         ),
                     });
                     Phase::Origin
@@ -180,7 +180,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`phase=` requires one word: `origin` or `corner`".to_string(),
+                    msg: "`phase` requires one word: `origin` or `corner`".to_string(),
                 });
                 Phase::Origin
             }
@@ -220,7 +220,7 @@ impl Compiler<'_> {
                 line,
                 col: 1,
                 msg: format!(
-                    "`grid` `step=` is too large: the {axis} direction from {lo} to {hi} fits only {} lines, which is not a grid; reduce `step=` or widen the box by one step",
+                    "`grid` `step` is too large: the {axis} direction from {lo} to {hi} fits only {} lines, which is not a grid; reduce `step` or widen the box by one step",
                     count.max(0.0)
                 ),
             });
@@ -231,7 +231,7 @@ impl Compiler<'_> {
                 line,
                 col: 1,
                 msg: format!(
-                    "`grid` is too dense: the {axis} direction would have {count} lines, above the limit of {GRID_MAX}; increase `step=`"
+                    "`grid` is too dense: the {axis} direction would have {count} lines, above the limit of {GRID_MAX}; increase `step`"
                 ),
             });
             return None;

@@ -486,15 +486,15 @@ impl Compiler<'_> {
         line: u32,
     ) -> Vec<P> {
         let gripe = if closed {
-            Some("A closed `line` has no ends for `wave=`: `wave=` needs an open line with distinct endpoints".to_string())
+            Some("A closed `line` has no ends for `wave`: `wave` needs an open line with distinct endpoints".to_string())
         } else if pts.len() != 2 {
             Some(format!(
-                "`wave=` decorates a single straight segment: this `line` has {} points; split it into two-point lines first",
+                "`wave` decorates a single straight segment: this `line` has {} points; split it into two-point lines first",
                 pts.len()
             ))
         } else if corner.asked() {
             Some(
-                "`wave=` and `corner=` cannot be combined: a wavy line bends everywhere, so there are no straight edges to round"
+                "`wave` and `corner` cannot be combined: a wavy line bends everywhere, so there are no straight edges to round"
                     .to_string(),
             )
         } else {
@@ -511,7 +511,7 @@ impl Compiler<'_> {
                     line,
                     col: 1,
                     msg: format!(
-                        "`wave=` requires two positive numbers (amplitude, wavelength); got `{amp},{len}`"
+                        "`wave` requires two positive numbers (amplitude, wavelength); got `{amp},{len}`"
                     ),
                 });
                 pts
@@ -520,7 +520,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "The endpoints, amplitude, wavelength, and result of `wave=` must all be finite"
+                    msg: "The endpoints, amplitude, wavelength, and result of `wave` must all be finite"
                         .to_string(),
                 });
                 pts
@@ -530,7 +530,7 @@ impl Compiler<'_> {
                     line,
                     col: 1,
                     msg: format!(
-                        "`wave=` wavelength is too fine for the line length: wavelength `{len}` would produce more than 100,000 samples on this line"
+                        "`wave` wavelength is too fine for the line length: wavelength `{len}` would produce more than 100,000 samples on this line"
                     ),
                 });
                 pts
@@ -543,7 +543,10 @@ impl Compiler<'_> {
 /// the whole inherited pattern, including the choice of pitch.
 fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
     let Some(Value::Keys(options)) = value else {
-        return Err("expected a group such as `{wave amplitude=3 segments=6}`".into());
+        return Err(
+            "expected options such as `options() | wave() | amplitude(3) | segments(6)`"
+                .into(),
+        );
     };
     let mut kind = None;
     let mut amplitudes = None;
@@ -563,7 +566,7 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
             "wave" | "zigzag" | "square" | "coil" => {
                 if kind.is_some() || value.is_some() {
                     return Err(
-                        "choose one bare flag: `wave`, `zigzag`, `square` or `coil`"
+                        "choose one of `wave()`, `zigzag()`, `square()` or `coil()`"
                             .into(),
                     );
                 }
@@ -583,7 +586,7 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
                 }
             }
             "segments" | "segment-length" if pitch.is_some() => {
-                return Err("choose either `segments` or `segment-length`".into());
+                return Err("choose either `segments` or `segment_length`".into());
             }
             "segments" => {
                 let Some(Value::Num(n)) = value else {
@@ -597,7 +600,7 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
             "segment-length" => {
                 let len = number()?;
                 if len <= 0.0 {
-                    return Err("`segment-length` must be positive".into());
+                    return Err("`segment_length` must be positive".into());
                 }
                 pitch = Some(geom::Pitch::Length(len));
             }
@@ -617,7 +620,7 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
     Ok(geom::Pattern {
         kind: kind.ok_or("choose `wave`, `zigzag`, `square` or `coil`")?,
         amplitudes: amplitudes.ok_or("missing `amplitude`")?,
-        pitch: pitch.ok_or("missing `segments` or `segment-length`")?,
+        pitch: pitch.ok_or("missing `segments` or `segment_length`")?,
         start,
         stop,
         connect,

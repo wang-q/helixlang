@@ -280,7 +280,7 @@ fn a_group_of_marks_that_draw_nothing_has_no_box() {
 fn name_wants_a_word() {
     let msg =
         err("draw group() | name(3) { draw rect([0, 0],[40, 20]) | stroke('text'); }");
-    assert!(msg.contains("`name=` requires an identifier"), "{msg}");
+    assert!(msg.contains("`name` requires nonempty text"), "{msg}");
 }
 
 #[test]

@@ -141,7 +141,7 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`pattern=` requires a name: `dots`, `fivepointed-stars`, `bricks`, `horizontal-lines-light-blue`, or `crosshatch-dots-light-steel-blue`"
+                msg: "`pattern` requires a name: `dots`, `fivepointed-stars`, `bricks`, `horizontal-lines-light-blue`, or `crosshatch-dots-light-steel-blue`"
                     .to_string(),
             });
             return None;
@@ -159,7 +159,7 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "For no pattern, leave the key out; to leave this face empty, write `fill=none`"
+                msg: "For no pattern, leave the key out; to leave this face empty, write `fill('none')`"
                     .to_string(),
             });
             return None;
@@ -175,7 +175,7 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
                 "crosshatch-dots-light-steel-blue",
             ];
             let hint = nearest(name, &names)
-                .map(|n| format!(" (did you mean `{n}`?)"))
+                .map(|n| format!(" (did you mean `{}`?)", crate::ast::modifier_name(n)))
                 .unwrap_or_default();
             diags.push(Diag {
                 line: k.line,
@@ -207,7 +207,7 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shading=` requires a name: `axis`, `radial`, or `ball`"
+                msg: "`shading` requires a name: `axis`, `radial`, or `ball`"
                     .to_string(),
             });
             return;
@@ -217,13 +217,13 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
         diags.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`shading=` requires a face: `fill=none` in the same statement removed it".to_string(),
+            msg: "`shading` requires a face: `fill('none')` in the same statement removed it".to_string(),
         });
         return;
     }
     let two_colours = |what: &str| {
         format!(
-            "`shading={what}` requires a two-color `fill=['a','b']`: {what} takes one color at each end"
+            "`shading('{what}')` requires a two-color `fill(['warm','accent'])`: {what} takes one color at each end"
         )
     };
     match name {
@@ -269,14 +269,14 @@ pub(super) fn shading_of(k: &Key, style: &mut Style, bare: bool, diags: &mut Vec
             Some(_) => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shading=ball` requires a single-color `fill=`: all five stops are derived from it"
+                msg: "`shading('ball')` requires a single-color `fill`: all five stops are derived from it"
                     .to_string(),
             }),
         },
         _ => {
             let names = ["axis", "radial", "ball"];
             let hint = nearest(name, &names)
-                .map(|n| format!(" (did you mean `{n}`?)"))
+                .map(|n| format!(" (did you mean `{}`?)", crate::ast::modifier_name(n)))
                 .unwrap_or_default();
             diags.push(Diag {
                 line: k.line,
@@ -333,7 +333,7 @@ pub(super) fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<
 fn palette_color(base: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
     let Some(c) = palette::get(base) else {
         let hint = nearest(base, &palette::NAMES)
-            .map(|n| format!(" (did you mean `{n}`?)"))
+            .map(|n| format!(" (did you mean `{}`?)", crate::ast::modifier_name(n)))
             .unwrap_or_default();
         diags.push(Diag {
             line,
@@ -535,7 +535,7 @@ pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`width=` cannot be negative".to_string(),
+                msg: "`width` cannot be negative".to_string(),
             });
             None
         }
@@ -546,7 +546,7 @@ pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "Unknown `width={s}`: write a number or one of {}",
+                        "Unknown `width('{s}')`: write a number or one of {}",
                         width_names()
                     ),
                 });
@@ -557,7 +557,7 @@ pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`width=` requires a number in pixels or a name; `thin` is 0.4pt"
+                msg: "`width` requires a number in pixels or a name; `thin` is 0.4pt"
                     .to_string(),
             });
             None
@@ -760,7 +760,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`style=` requires the name of a style".to_string(),
+                msg: "`style` requires the name of a style".to_string(),
             });
             return;
         };
@@ -780,7 +780,7 @@ impl Compiler<'_> {
                     self.diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`name=` cannot be written inside `style=`: a name belongs to the statement that uses the style"
+                        msg: "`name` cannot be written inside `style`: a name belongs to the statement that uses the style"
                             .into(),
                     });
                 }
@@ -806,10 +806,15 @@ impl Compiler<'_> {
             // `line … color=border` answered "未知的键 `color`，是不是 `color`？"
             // -- the hint pointing at the word itself.
             let msg = if KEY_NAMES.contains(&k.name.as_str()) {
-                format!("Key `{}` cannot be used on this statement", k.name)
+                format!(
+                    "Key `{}` cannot be used on this statement",
+                    crate::ast::modifier_name(&k.name)
+                )
             } else {
                 let hint = nearest(&k.name, &KEY_NAMES)
-                    .map(|n| format!(" (did you mean `{n}`?)"))
+                    .map(|n| {
+                        format!(" (did you mean `{}`?)", crate::ast::modifier_name(n))
+                    })
                     .unwrap_or_default();
                 format!("Unknown key `{}`{}", k.name, hint)
             };
@@ -846,7 +851,7 @@ impl Compiler<'_> {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "{subject} has no `opacity`: fade with `color=alpha('warm',0.4)`, or pass an empty string to omit it"
+                    "{subject} has no `opacity`: fade with `color(alpha('warm',0.4))`, or pass an empty string to omit it"
                 ),
             });
         }
@@ -897,7 +902,7 @@ impl Compiler<'_> {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "{subject} has no shape to cover; `fading=` fills this statement's own border"
+                        "{subject} has no shape to cover; `fading` fills this statement's own border"
                     ),
                 });
             }
@@ -907,7 +912,7 @@ impl Compiler<'_> {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "{subject} has no face for a ramp; `shading=` fills this statement's own fill"
+                    "{subject} has no face for a ramp; `shading` fills this statement's own fill"
                 ),
             });
         }

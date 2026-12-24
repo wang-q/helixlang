@@ -1,6 +1,6 @@
 //! Marks placed along a path: a small shape anchored at a point of the path.
 //!
-//! A mark is read from a quoted `mark=` spec, placed on the path's arc length
+//! A mark is read from a quoted `mark` spec, placed on the path's arc length
 //! and emitted as ordinary IR items, so neither SVG nor PDF needs a new branch.
 
 use crate::geom::{self, Path};
@@ -51,7 +51,7 @@ pub enum ShapeKind {
     To,
 }
 
-/// One parsed `mark=` value.
+/// One parsed `mark` value.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Spec {
     pub position: Position,
@@ -81,13 +81,11 @@ pub struct Placed {
     pub trim_end: f32,
 }
 
-/// Reads one quoted `mark=` value.
+/// Reads one quoted `mark` value.
 pub fn parse(spec: &str) -> Result<Spec, String> {
     let text = spec.trim();
     if text.is_empty() {
-        return Err(
-            "`mark=` needs a position and a shape, like `\"0.5:Circle\"`".into(),
-        );
+        return Err("`mark` needs a position and a shape, like `\"0.5:Circle\"`".into());
     }
     let Some((position, rest)) = text.split_once(':') else {
         return Err(format!(
@@ -586,7 +584,7 @@ pub(crate) fn at_point(spec: &Spec, style: &Style, hit: geom::Hit) -> (Item, f32
 pub fn place(path: &Path, style: &Style, specs: &[Spec]) -> Result<Placed, String> {
     let total = geom::length(path);
     if !total.is_finite() || total <= 0.0 {
-        return Err("`mark=` requires a path with positive length".into());
+        return Err("`mark` requires a path with positive length".into());
     }
     if path.closed && specs.iter().any(|s| s.shorten.is_some()) {
         return Err(

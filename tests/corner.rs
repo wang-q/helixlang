@@ -330,7 +330,7 @@ fn a_negative_number_in_a_list_is_blamed_by_its_place() {
     let message = err(
         "draw line([0,0],[100,0],[100,60],[0,60]) | close() | corner([4, -6, 8, 8]) | stroke('text');",
     );
-    assert!(message.contains("The number 2 of `corner=`"), "{message}");
+    assert!(message.contains("The number 2 of `corner`"), "{message}");
     assert!(message.contains("cannot be negative"), "{message}");
 }
 
@@ -355,7 +355,7 @@ fn corner_zero_is_the_plain_polyline() {
         let fig = ok(src);
         assert!(
             matches!(fig.items.first(), Some(Item::Line { .. })),
-            "`corner=0` 还是折线：{src}"
+            "`corner(0)` should keep straight segments：{src}"
         );
     }
 }

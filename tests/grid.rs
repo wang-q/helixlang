@@ -168,7 +168,7 @@ fn a_grid_can_leave_one_direction_out() {
 
 #[test]
 fn a_grid_refuses_a_step_that_draws_nothing() {
-    assert!(err("draw grid([0,0],[100,100],0);").contains("`step="));
+    assert!(err("draw grid([0,0],[100,100],0);").contains("`step`"));
     assert!(err("draw grid([0,0],[100,100],-5);").contains("cannot be negative"));
     assert!(err("draw grid([0,0],[100,100],[0,-5]);").contains("cannot be negative"));
     assert!(
@@ -190,7 +190,7 @@ fn a_grid_refuses_a_step_that_draws_nothing() {
 #[test]
 fn a_grid_refuses_a_phase_it_does_not_know() {
     let message = err("draw grid([0,0],[40,40],10) | phase('half');");
-    assert!(message.contains("Unknown `phase=half`"), "{message}");
+    assert!(message.contains("Unknown `phase('half')`"), "{message}");
     assert!(message.contains("origin"), "{message}");
     let message = err("draw grid([0,0],[40,40],10) | phase(20);");
     assert!(message.contains("requires one word"), "{message}");
@@ -206,11 +206,11 @@ fn a_grid_has_no_face_and_no_name() {
     );
     assert!(
         err("draw grid([0,0],[10,10],5) | fillrule('evenodd');")
-            .contains("no face for `fillrule=` to count")
+            .contains("no face for `fillrule` to count")
     );
     assert!(
         err("style rule= options() | fillrule('evenodd'); draw grid([0,0],[10,10],5) | style('rule');")
-            .contains("no face for `fillrule=` to count")
+            .contains("no face for `fillrule` to count")
     );
     assert!(
         err("style face= options() | fill('warm'); draw grid([0,0],[10,10],5) | style('face');")

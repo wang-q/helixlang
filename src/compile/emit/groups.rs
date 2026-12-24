@@ -46,11 +46,11 @@ impl<'a> Compiler<'a> {
         if (above.is_some() && below.is_some())
             || (!sloped && (above.is_some() || below.is_some() || step.is_some()))
         {
-            self.diags.push(fail("Group offsets and spacing require `sloped` and at most one of `above=`, `below=`"));
+            self.diags.push(fail("Group offsets and spacing require `sloped` and at most one of `above`, `below`"));
             return;
         }
         if stop.is_some() && step.is_none() {
-            self.diags.push(fail("Group `stop=` requires `step=`"));
+            self.diags.push(fail("Group `stop` requires `step`"));
             return;
         }
         let offset = above.unwrap_or(0.) - below.unwrap_or(0.);
@@ -65,7 +65,7 @@ impl<'a> Compiler<'a> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`sloped` and `rotate=` cannot both be written".into(),
+                msg: "`sloped` and `rotate` cannot both be written".into(),
             });
         }
         let scale = keys.num("scale", &mut self.diags).unwrap_or(1.0);
@@ -77,7 +77,7 @@ impl<'a> Compiler<'a> {
                             line: at_line,
                             col,
                             msg:
-                                "`name=` requires an identifier: the group name is only used to write `anchor('name','east')`"
+                                "`name` requires nonempty text. the group name is only used to write `anchor('name','east')`"
                                     .into(),
                         });
                 None
@@ -92,7 +92,7 @@ impl<'a> Compiler<'a> {
             self.diags.push(Diag {
                         line,
                         col: 1,
-                        msg: "The absolute value of `scale=` cannot be less than 0.000001: too close to zero makes coordinates in the group unstable to map".into(),
+                        msg: "The absolute value of `scale` cannot be less than 0.000001: too close to zero makes coordinates in the group unstable to map".into(),
                     });
             return;
         }
@@ -105,7 +105,7 @@ impl<'a> Compiler<'a> {
                     col: 1,
                     msg: super::path_requirement(
                         at.as_ref(),
-                        "`sloped` requires `at=on_path('path', t)`",
+                        "`sloped` requires `at(on_path('path', t))`",
                     ),
                 });
                 return;
@@ -127,7 +127,7 @@ impl<'a> Compiler<'a> {
                 let stop = stop.unwrap_or(1.);
                 if step <= 0. || !(0.0..=1.).contains(&t) || !(t..=1.).contains(&stop) {
                     self.diags.push(fail(
-                        "Expected positive `step=` and 0 <= start <= stop <= 1",
+                        "Expected positive `step` and 0 <= start <= stop <= 1",
                     ));
                     return;
                 }

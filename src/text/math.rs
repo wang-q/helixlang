@@ -155,7 +155,7 @@ fn check(latex: &str) -> Result<(), String> {
                 continue;
             }
             return Err(format!(
-                "`{word}` is not allowed in a formula; it changes the surrounding box (use `color=` for color and `size=` for size)"
+                "`{word}` is not allowed in a formula; it changes the surrounding box (use `color` for color and `size` for size)"
             ));
         }
     }

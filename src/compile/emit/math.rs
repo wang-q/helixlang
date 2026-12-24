@@ -45,7 +45,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`bg=` cannot be combined with a rotated formula".into(),
+                msg: "`bg` cannot be combined with a rotated formula".into(),
             });
         }
         let style = if inline && display {

@@ -111,7 +111,7 @@ fn a_loop_with_one_angle_at_both_ends_is_reported() {
         "draw circle([100, 100],50) | name('q');\ndraw bend('q','q') | angle(90);",
     );
     assert_eq!(d.len(), 1, "{d:?}");
-    assert!(d[0].msg.contains("`out=`"), "{}", d[0].msg);
+    assert!(d[0].msg.contains("`out`"), "{}", d[0].msg);
     assert_eq!(d[0].line, 2);
 }
 

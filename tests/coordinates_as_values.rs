@@ -526,7 +526,7 @@ fn a_translated_path_point_explains_how_to_retain_the_normal() {
             assert_eq!(diagnostics.len(), 1, "{src}: {diagnostics:?}");
             let d = &diagnostics[0];
             assert_eq!(d.line, 3, "{src}: {d}");
-            for hint in ["on_path", "offset", "above=", "below="] {
+            for hint in ["on_path", "offset", "`above`", "`below`"] {
                 assert!(d.msg.contains(hint), "{src}: {d}");
             }
         }

@@ -172,7 +172,7 @@ fn name_makes_the_label_a_shape() {
     assert!((pts[1].y - pts[0].y).abs() < 1e-3, "两点同一高度");
 }
 
-/// `pinedge=` 收一组键，就是一条线的那些：颜色与线宽。
+/// `pinedge` 收一组键，就是一条线的那些：颜色与线宽。
 #[test]
 fn a_pin_edge_takes_a_lines_look() {
     let fig = ok(
@@ -231,7 +231,7 @@ fn a_pin_edge_carries_an_arrow_and_shortens_its_near_end() {
     assert_eq!(pts[1], P::new(60.0, 0.0), "那一头不动");
 }
 
-/// 括号里的 `pindistance=` 只管这一支引脚，语句上那个数照旧管别的。
+/// 括号里的 `pindistance` 只管这一支引脚，语句上那个数照旧管别的。
 #[test]
 fn a_pin_distance_inside_the_bracket_is_that_pins_own() {
     let fig = ok(
@@ -287,7 +287,7 @@ fn a_label_on_a_turned_box_stands_up() {
     else {
         unreachable!()
     };
-    assert_eq!(*rotate, 0.0, "形状的 `rotate=` 到不了标注");
+    assert_eq!(*rotate, 0.0, "形状的 `rotate` 到不了标注");
     assert_eq!(pos.x, 0.0, "仍在框心");
 }
 
@@ -342,25 +342,25 @@ fn a_key_outside_the_table_is_reported() {
         "draw circle([0, 0],20) | label(options() | position('east') | text(\"X\") | pinedge(options() | width(2))) | stroke('none');",
     );
     assert!(
-        edge_on_a_label.contains("`pinedge=` is only for `pin=`"),
+        edge_on_a_label.contains("`pinedge` is only for `pin`"),
         "{edge_on_a_label}"
     );
     let distance_on_a_label = err(
         "draw circle([0, 0],20) | label(options() | position('east') | text(\"X\") | pindistance(9)) | stroke('none');",
     );
     assert!(
-        distance_on_a_label.contains("`pindistance=` is only for `pin=`"),
+        distance_on_a_label.contains("`pindistance` is only for `pin`"),
         "{distance_on_a_label}"
     );
 }
 
-/// 值的形状错了也各有一句：`name=` 要标识，`pinedge=` 要一组键。
+/// 值的形状错了也各有一句：`name=` 要标识，`pinedge` 要一组键。
 #[test]
 fn a_value_of_the_wrong_shape_is_reported() {
     let name = err(
         "draw circle([0, 0],20) | label(options() | position('east') | text(\"X\") | name(3)) | stroke('none');",
     );
-    assert!(name.contains("`name=` requires an identifier"), "{name}");
+    assert!(name.contains("`name` requires nonempty text"), "{name}");
     let edge = err(
         "draw circle([0, 0],20) | pin(options() | position('east') | text(\"X\") | pinedge(3)) | stroke('none');",
     );
@@ -438,7 +438,7 @@ fn a_draw_on_a_label_frames_its_words() {
     );
 }
 
-/// `inset=` 与 `width=` 是这个框自己的：字往里让 `inset`，线多粗由 `width=` 说。
+/// `inset=` 与 `width` 是这个框自己的：字往里让 `inset`，线多粗由 `width` 说。
 #[test]
 fn inset_and_width_are_the_frames_own() {
     let tight = ok(
@@ -460,7 +460,7 @@ fn inset_and_width_are_the_frames_own() {
     );
     assert!(
         (b.1.x - a.1.x).abs() < 1e-3,
-        "`width=` 不动框的大小：{} vs {}",
+        "`width` 不动框的大小：{} vs {}",
         a.1.x,
         b.1.x
     );
@@ -589,11 +589,11 @@ fn a_frame_key_without_a_frame_is_reported() {
     let inset = err(
         "draw circle([0, 0],20) | label(options() | position('east') | text(\"X\") | inset(3)) | stroke('none');",
     );
-    assert!(inset.contains("has no `draw`"), "{inset}");
+    assert!(inset.contains("has no `outline`"), "{inset}");
     let width = err(
         "draw circle([0, 0],20) | label(options() | position('east') | text(\"X\") | width(2)) | stroke('none');",
     );
-    assert!(width.contains("has no `draw`"), "{width}");
+    assert!(width.contains("has no `outline`"), "{width}");
     let valued = err(
         "draw circle([0, 0],20) | label(options() | position('east') | text(\"X\") | outline('red')) | stroke('none');",
     );

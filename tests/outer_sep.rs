@@ -233,14 +233,14 @@ fn min_still_holds_both_sides() {
 #[test]
 fn a_floor_with_a_written_size_is_refused() {
     let msg = err("draw rect([60, 60]) | size([80, 40]) | minh(60);");
-    assert!(msg.contains("size="), "{msg}");
+    assert!(msg.contains("`size`"), "{msg}");
 }
 
 /// 没有字就没有可托的东西：框的尺寸要写下来。
 #[test]
 fn a_floor_without_words_is_refused() {
     let msg = err("draw rect([60, 60],[100, 80]) | minh(60);");
-    assert!(msg.contains("min="), "{msg}");
+    assert!(msg.contains("`minimum`"), "{msg}");
 }
 
 /// 手册第 229 页那张图：三个框（填色的、描边的、放大一倍的）各挂一支箭头，

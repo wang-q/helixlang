@@ -270,7 +270,7 @@ fn a_near_miss_gets_a_candidate() {
 fn pattern_none_points_at_fill_none() {
     let msg = message("draw rect([0, 0],[10, 10]) | pattern('none');");
     assert!(msg.contains("For no pattern, leave the key out"), "{msg}");
-    assert!(msg.contains("`fill=none`"), "{msg}");
+    assert!(msg.contains("`fill('none')`"), "{msg}");
 }
 
 /// `horizontal lines light blue`：100pt 宽、4pt 高的一条，两块淡蓝的横带。
@@ -341,8 +341,8 @@ fn the_pattern_modifier_requires_an_argument() {
 fn pattern_color_needs_a_pattern_and_a_colour() {
     let msg =
         message("draw rect([0, 0],[10, 10]) | fill('accent') | patterncolor('accent');");
-    assert!(msg.contains("this statement must have `pattern=`"), "{msg}");
+    assert!(msg.contains("this statement must have `pattern`"), "{msg}");
     let msg =
         message("draw rect([0, 0],[10, 10]) | pattern('dots') | patterncolor('none');");
-    assert!(msg.contains("`patterncolor=` requires a color"), "{msg}");
+    assert!(msg.contains("`patterncolor` requires a color"), "{msg}");
 }

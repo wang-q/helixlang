@@ -36,7 +36,7 @@ fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shape=` requires one word: `box`, `diamond`, `triangle`, `dart`, or `trapezium`"
+                msg: "`shape` requires one word: `box`, `diamond`, `triangle`, `dart`, or `trapezium`"
                     .to_string(),
             });
             return None;
@@ -49,7 +49,7 @@ fn shape_of(keys: &mut Keys, diags: &mut Vec<Diag>) -> Option<ShapeKind> {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "`shape=` accepts `box`, `diamond`, `triangle`, `dart`, or `trapezium`; `{word}` is not one of them"
+                    "`shape` accepts `box`, `diamond`, `triangle`, `dart`, or `trapezium`; `{word}` is not one of them"
                 ),
             });
             None
@@ -129,7 +129,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`split` is only for `circle`: splitting a box in two is TikZ's `rectangle split`, which is not supported here"
+                msg: "`split_node` is only for `circle`: splitting a box in two is TikZ's `rectangle split`, which is not supported here"
                     .into(),
             });
             return;
@@ -140,7 +140,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`fit` cannot be used inside `style=`: what a statement surrounds must be written on that statement"
+                msg: "`fit` cannot be used inside `style`: what a statement surrounds must be written on that statement"
                     .into(),
             });
         }
@@ -148,7 +148,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "A text-sized shape cannot be inside `scale=`: the box scales with coordinates while the text does not; either write an explicit `size=` or make the text a separate `text`"
+                msg: "A text-sized shape cannot be inside `scale`: the box scales with coordinates while the text does not; either write an explicit `size` or make the text a separate `text`"
                     .into(),
             });
             return;
@@ -229,7 +229,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`borderrotate=` only turns polygons (`shape=diamond` / `triangle` / `dart` / `trapezium`): use `rotate=` to turn a box"
+                msg: "`borderrotate` only turns polygons (`shape('diamond')` / `triangle` / `dart` / `trapezium`): use `rotate` to turn a box"
                     .into(),
             });
             return;
@@ -240,7 +240,7 @@ impl Compiler<'_> {
                 line,
                 col: 1,
                 msg: format!(
-                    "`corner=` is for the four right angles of a box: a {} has {} corners and cannot be rounded",
+                    "`corner` is for the four right angles of a box: a {} has {} corners and cannot be rounded",
                     shape_word(kind),
                     poly(kind, (1.0, 1.0), 0.0).1
                 ),
@@ -260,7 +260,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`pad=` is for `fit`: this box has nothing to surround".into(),
+                    msg: "`pad` is for `fit`: this box has nothing to surround".into(),
                 });
                 return;
             }
@@ -269,7 +269,7 @@ impl Compiler<'_> {
                     line,
                     col: 1,
                     msg:
-                        "`anchor=` requires `size=`: the box needs dimensions to know which side sits on this point"
+                        "`anchor` requires `size`: the box needs dimensions to know which side sits on this point"
                             .into(),
                 });
                 return;
@@ -279,7 +279,7 @@ impl Compiler<'_> {
                     line,
                     col: 1,
                     msg: format!(
-                        "`rect` takes two corners, `size=` with one point, or `fit` with things to surround; got {} coordinates",
+                        "`rect` takes two corners, `size` with one point, or `fit` with things to surround; got {} coordinates",
                         pts.len()
                     ),
                 });
@@ -383,7 +383,8 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`split` is only for `circle`: an ellipse has no split form".into(),
+                msg: "`split_node` is only for `circle`: an ellipse has no split form"
+                    .into(),
             });
             return;
         }
@@ -391,14 +392,14 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "An ellipse has no corners: `corner=` is for `rect`".into(),
+                msg: "An ellipse has no corners: `corner` is for `rect`".into(),
             });
         }
         if let Some(k) = keys.take("borderrotate") {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "An ellipse has no border corners: `borderrotate=` only turns polygons; use `rotate=` to turn it"
+                msg: "An ellipse has no border corners: `borderrotate` only turns polygons; use `rotate` to turn it"
                     .into(),
             });
         }
@@ -462,7 +463,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "A text-sized ellipse cannot be inside `scale=`: its axes scale with coordinates while the text does not; either write an explicit `size=` or make the text a separate `text`"
+                msg: "A text-sized ellipse cannot be inside `scale`: its axes scale with coordinates while the text does not; either write an explicit `size` or make the text a separate `text`"
                     .into(),
             });
             return;
@@ -475,10 +476,10 @@ impl Compiler<'_> {
                 line,
                 col: 1,
                 msg: if pts.len() == 2 {
-                    "An ellipse has no two-corner form: write `size=` with a center, or `fit` with things to surround"
+                    "An ellipse has no two-corner form: write `size` with a center, or `fit` with things to surround"
                         .into()
                 } else {
-                    "`ellipse` requires a size: `size=`, text expansion, or `fit` around things"
+                    "`ellipse` requires a size: `size`, text expansion, or `fit` around things"
                         .into()
                 },
             });
@@ -488,7 +489,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`min=` is a floor for a text-sized ellipse: with no text, give the size with `size=`".into(),
+                msg: "`minimum` is a floor for a text-sized ellipse: with no text, give the size with `size`".into(),
             });
             return;
         }
@@ -547,21 +548,18 @@ impl Compiler<'_> {
         let split = keys.flag("split", &mut self.diags);
         let pad = keys.num("pad", &mut self.diags);
         for (name, why) in [
-            (
-                "size",
-                "`size=` is for `rect`: a circle's size is just `r=`",
-            ),
+            ("size", "`size` is for `rect`: a circle's size is just `r`"),
             (
                 "anchor",
                 "`circle` hangs by its center; to sit on an edge, include `r` in the coordinate",
             ),
             (
                 "rotate",
-                "A rotated circle is the same circle: for rotated text write a separate `text … rotate=`, and anchor names remain north/south/east/west",
+                "A rotated circle is the same circle. Rotate the label separately with `draw text([0,0],'A') | rotate(30);`. Anchors keep their compass directions.",
             ),
             (
                 "borderrotate",
-                "A circle has no border corners: `borderrotate=` only turns polygons, and a rotated circle is the same circle",
+                "A circle has no border corners: `borderrotate` only turns polygons, and a rotated circle is the same circle",
             ),
         ] {
             if let Some(k) = keys.take(name) {
@@ -636,7 +634,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "A text-sized circle cannot be inside `scale=`: its radius scales with coordinates while the text does not; either write an explicit `r=` or make the text a separate `text`"
+                msg: "A text-sized circle cannot be inside `scale`: its radius scales with coordinates while the text does not; either write an explicit `r` or make the text a separate `text`"
                     .into(),
             });
             return;

@@ -1076,7 +1076,7 @@ fn options(cs: &[char]) -> Result<Opts, String> {
             }
             "opacity" => {
                 return Err(
-                    "Arrow tips do not take `opacity` themselves: the statement's `opacity=` already applies to them".into()
+                    "Arrow tips do not take `opacity` themselves: the statement's `opacity` already applies to them".into()
                 );
             }
             "open" => o.fill = Some(TipFill::Open),

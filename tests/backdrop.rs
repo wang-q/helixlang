@@ -107,7 +107,7 @@ fn a_formula_wears_one_too() {
 fn a_turned_run_cannot_wear_one() {
     let message = err("draw text([0, 0],\"Hi\") | bg('bg') | rotate(30);\n");
     assert!(
-        message.contains("`bg=` only works on unturned text"),
+        message.contains("`bg` only works on unturned text"),
         "实际报的是：{message}"
     );
 }
@@ -117,7 +117,7 @@ fn a_group_turn_counts_as_a_turn() {
     let message =
         err("draw group() | rotate(15) {\n  draw text([0, 0],\"Hi\") | bg('bg');\n}\n");
     assert!(
-        message.contains("`bg=` only works on unturned text"),
+        message.contains("`bg` only works on unturned text"),
         "{message}"
     );
 }

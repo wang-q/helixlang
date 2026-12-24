@@ -163,7 +163,7 @@ fn a_pattern_of_three_parts_is_refused() {
 fn the_key_without_a_pattern_is_refused() {
     let d = diags("draw line([0, 0],[100, 0]) | dashexpand();");
     assert!(
-        d[0].msg.contains("requires `dash=`"),
+        d[0].msg.contains("requires `dash`"),
         "说的是缺 dash=：{}",
         d[0].msg
     );

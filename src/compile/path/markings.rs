@@ -40,7 +40,7 @@ impl Compiler<'_> {
                 _ => self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`mark=` requires a quoted string, like `mark=\"0.5:Circle\"`"
+                    msg: "`mark` requires a quoted string, like `mark('0.5:Circle')`"
                         .into(),
                 }),
             }
@@ -81,7 +81,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`mark=` with a pixel position needs a single subpath: a `paths` block with several subpaths has no shared arc length"
+                    msg: "`mark` with a pixel position needs a single subpath: a `paths` block with several subpaths has no shared arc length"
                         .into(),
                 });
                 self.push_final(item, source);
@@ -141,7 +141,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "A mark's `shorten=` cannot be combined with `arrow=` on the same path: the path has only one end"
+                msg: "A mark's `shorten=` cannot be combined with `arrow` on the same path: the path has only one end"
                     .into(),
             });
             self.push_final(item, source);
@@ -223,7 +223,7 @@ impl Compiler<'_> {
     ) {
         let item = if let Some(key) = decoration {
             let result = if item.style().is_some_and(|s| s.zigzag) {
-                Err("cannot be combined with the `zigzag` flag".into())
+                Err("cannot be combined with `zigzag()`".into())
             } else {
                 decorated(&item, &key)
             };
@@ -233,7 +233,7 @@ impl Compiler<'_> {
                     self.diags.push(Diag {
                         line: key.line,
                         col: key.col,
-                        msg: format!("`decorate=`: {msg}"),
+                        msg: format!("`decorate`: {msg}"),
                     });
                     return;
                 }

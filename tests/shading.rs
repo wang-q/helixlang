@@ -107,7 +107,7 @@ fn axis_is_the_ramp_a_pair_of_colours_already_draws() {
     let Some(Paint::Shade { angle, .. }) = fill(
         "draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shading('axis') | shadeangle(90);",
     ) else {
-        panic!("`fill=['a','b']` 本来就是一个渐变");
+        panic!("`fill(['warm','accent'])` 本来就是一个渐变");
     };
     assert_eq!(angle, 90.0);
 }
@@ -171,24 +171,24 @@ fn a_shading_says_what_it_cannot_be() {
     );
     assert!(
         err("draw rect([0, 0],[10, 10]) | shading(1);")
-            .contains("`shading=` requires a name")
+            .contains("`shading` requires a name")
     );
 
     let one_colour =
         err("draw rect([0, 0],[10, 10]) | fill('accent') | shading('radial');");
     assert!(
-        one_colour.contains("requires a two-color `fill=['a','b']`"),
+        one_colour.contains("requires a two-color `fill(['warm','accent'])`"),
         "{one_colour}"
     );
     let two_colours =
         err("draw rect([0, 0],[10, 10]) | fill(['bg','accent']) | shading('ball');");
     assert!(
-        two_colours.contains("requires a single-color `fill=`"),
+        two_colours.contains("requires a single-color `fill`"),
         "{two_colours}"
     );
     let tiled = err("draw rect([0, 0],[10, 10]) | pattern('dots') | shading('axis');");
     assert!(
-        tiled.contains("requires a two-color `fill=['a','b']`"),
+        tiled.contains("requires a two-color `fill(['warm','accent'])`"),
         "{tiled}"
     );
 }
@@ -198,7 +198,7 @@ fn a_shading_says_what_it_cannot_be() {
 fn a_shading_refuses_to_undo_what_was_written() {
     let bare = err("draw rect([0, 0],[10, 10]) | fill('none') | shading('radial');");
     assert!(
-        bare.contains("`fill=none` in the same statement removed it"),
+        bare.contains("`fill('none')` in the same statement removed it"),
         "{bare}"
     );
     let turned = err("draw rect([0, 0],[10, 10]) | shading('radial') | shadeangle(90);");
@@ -221,7 +221,7 @@ fn a_tip_cannot_take_a_ramp() {
     let tip = err(
         "draw circle([0, 0],10) | fill(['bg','accent']) | arrow(\"-{Stealth[fill=pgffillcolor]}\") | shading('radial');",
     );
-    assert!(tip.contains("requires a solid path `fill=`"), "{tip}");
+    assert!(tip.contains("requires a solid path `fill`"), "{tip}");
 }
 
 /// 没有形状的语句不收这个键。

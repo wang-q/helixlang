@@ -284,14 +284,17 @@ fn a_split_circle_is_a_named_shape_like_any_other() {
 #[test]
 fn split_wants_two_parts() {
     let said = err("draw circle([0, 0]) | split_node() | text(\"a\");");
-    assert!(said.contains("`split` requires two text parts"), "{said}");
+    assert!(
+        said.contains("`split_node` requires two text parts"),
+        "{said}"
+    );
 }
 
 #[test]
 fn a_lower_half_needs_a_split() {
     let said = err("draw circle([0, 0],40) | text(\"a\") | lower_text(\"b\");");
     assert!(
-        said.contains("only `circle … split` has two text parts"),
+        said.contains("only `circle(...) | split_node()` has two text parts"),
         "{said}"
     );
 }
@@ -302,14 +305,14 @@ fn one_half_holds_one_thing() {
         "draw circle([0, 0]) | split_node() | text(\"a\") | lower_text(\"b\") | lowermath(\"c\");",
     );
     assert!(
-        said.contains("`lower=` and `lowermath=` cannot both be written"),
+        said.contains("`lower_text` and `lowermath` cannot both be written"),
         "{said}"
     );
     let said = err(
         "draw circle([0, 0]) | split_node() | text(\"a\") | math(\"b\") | lower_text(\"c\");",
     );
     assert!(
-        said.contains("`text=` and `math=` cannot both be written"),
+        said.contains("`text` and `math` cannot both be written"),
         "{said}"
     );
 }
@@ -319,11 +322,11 @@ fn a_box_is_not_split() {
     let said = err(
         "draw rect([0, 0]) | size([40, 20]) | text(\"a\") | lower_text(\"b\") | split_node();",
     );
-    assert!(said.contains("`split` is only for `circle`"), "{said}");
+    assert!(said.contains("`split_node` is only for `circle`"), "{said}");
     let said = err(
         "draw ellipse([0, 0]) | size([40, 20]) | text(\"a\") | lower_text(\"b\") | split_node();",
     );
-    assert!(said.contains("`split` is only for `circle`"), "{said}");
+    assert!(said.contains("`split_node` is only for `circle`"), "{said}");
 }
 
 #[test]

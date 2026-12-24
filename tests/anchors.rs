@@ -168,7 +168,7 @@ fn the_three_way_spelling_is_gone() {
 #[test]
 fn valign_says_what_to_write_instead() {
     let msg = err("draw text([0, 0],\"x\") | valign('middle');");
-    assert!(msg.contains("`anchor=center`"), "{msg}");
+    assert!(msg.contains("`anchor('center')`"), "{msg}");
 }
 
 fn shape<'a>(fig: &'a helixlang::Figure, name: &str) -> &'a helixlang::Shape {

@@ -84,7 +84,7 @@ fn a_through_circle_cannot_take_a_word_size_floor() {
         let message = err(&format!(
             "draw point([0, 0],'a'); draw point([3, 4],'b'); draw circle('a') | through('b') | {setter}(40);"
         ));
-        assert!(message.contains("`through=` already fixes"), "{message}");
+        assert!(message.contains("`through` already fixes"), "{message}");
     }
 }
 
@@ -95,8 +95,7 @@ fn a_through_circle_cannot_hold_text_or_math() {
             "draw point([0, 0],'a'); draw point([3, 4],'b'); draw circle('a') | through('b') {word};"
         ));
         assert!(
-            message
-                .contains("A text-sized circle and `through=` cannot both be written"),
+            message.contains("A text-sized circle and `through` cannot both be written"),
             "{message}"
         );
     }
@@ -156,7 +155,7 @@ fn the_circle_goes_through_the_drawn_point() {
     let written = ok("draw group() | scale(3) { draw circle([0, 0],10); }");
     assert!(
         (radius(&written) - 30.0).abs() < 1e-3,
-        "`r=` 是这组自己的长度，跟着缩：{}",
+        "`r` 是这组自己的长度，跟着缩：{}",
         radius(&written)
     );
 }
@@ -202,7 +201,7 @@ fn through_is_not_a_way_to_fit_a_circle() {
 fn through_takes_a_name() {
     let message = err("draw point([0, 0],'a');\ndraw circle('a') | through(5);");
     assert!(
-        message.contains("`circle` key `through=` requires a name"),
+        message.contains("`circle` key `through` requires a name"),
         "{message}"
     );
 }

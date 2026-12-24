@@ -58,9 +58,9 @@ impl<'s> Drawing<'s> {
 
 fn name_requirement(key: &str) -> Option<&'static str> {
     Some(match key {
-        "name" => "`name=` requires an identifier or nonempty text",
-        "through" => "`circle` key `through=` requires a name",
-        "clip" => "`clip=` requires a name",
+        "name" => "`name` requires nonempty text",
+        "through" => "`circle` key `through` requires a name",
+        "clip" => "`clip` requires a name",
         _ => return None,
     })
 }
@@ -112,7 +112,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
     }
     if numeric_key(key) && value.as_f64().is_none() {
         return Err(format!(
-            "`{key}=` requires a number, got {}",
+            "`{key}` requires a number, got {}",
             value.type_name()
         ));
     }
@@ -154,7 +154,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
         }
         Value::List(items) if annotation(key) => {
             let [position, Value::Text(label)] = items.as_slice() else {
-                return Err(format!("`{key}=` requires [position,text]"));
+                return Err(format!("`{key}` requires [position,text]"));
             };
             let seat = match position {
                 Value::Text(word) => ast::Value::Ident(word.to_string()),
@@ -163,7 +163,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
                 }
                 _ => {
                     return Err(format!(
-                        "`{key}=` requires an angle or anchor name as its first item"
+                        "`{key}` requires an angle or anchor name as its first item"
                     ));
                 }
             };

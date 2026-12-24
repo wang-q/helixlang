@@ -49,7 +49,7 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "This tile has its own color (the library's `inherently colored` tiles), so `patterncolor=` cannot change it; use `dots` or `bricks` for a single-color pattern"
+                        msg: "This tile has its own color (the library's `inherently colored` tiles), so `patterncolor` cannot change it; use `dots` or `bricks` for a single-color pattern"
                             .to_string(),
                     });
                 }
@@ -57,14 +57,14 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 _ => diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`patterncolor=` sets a pattern color, so this statement must have `pattern=`"
+                    msg: "`patterncolor` sets a pattern color, so this statement must have `pattern`"
                         .to_string(),
                 }),
             },
             Some(None) => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`patterncolor=` requires a color; for no pattern, write `fill=none`".to_string(),
+                msg: "`patterncolor` requires a color; for no pattern, write `fill('none')`".to_string(),
             }),
             // `color_of` has already said what is wrong with the value.
             None => {}
@@ -85,20 +85,20 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     line: k.line,
                     col: k.col,
                     msg:
-                        "`shadeangle=` describes the direction of a linear shade: a radial shade is the same in every direction and has none to turn"
+                        "`shadeangle` describes the direction of a linear shade: a radial shade is the same in every direction and has none to turn"
                             .to_string(),
                 }),
                 _ => diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`shadeangle=` requires a gradient `fill=`: it says which way this shade runs"
+                    msg: "`shadeangle` requires a gradient `fill`: it says which way this shade runs"
                         .to_string(),
                 }),
             },
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shadeangle=` requires an angle in degrees; 90 runs from left to right".to_string(),
+                msg: "`shadeangle` requires an angle in degrees; 90 runs from left to right".to_string(),
             }),
         }
     }
@@ -133,7 +133,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`fillrule=` requires `nonzero` or `evenodd`".to_string(),
+                    msg: "`fillrule` requires `nonzero` or `evenodd`".to_string(),
                 });
                 FillRule::NonZero
             }
@@ -162,7 +162,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         diags.push(Diag {
             line,
             col: 1,
-            msg: "`core=` and `centers=` are two ways to write the same thickness; write only one"
+            msg: "`core` and `centers` are two ways to write the same thickness; write only one"
                 .to_string(),
         });
     }
@@ -179,7 +179,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`core=` requires `double=`: it is the width of the core between the two lines"
+                        msg: "`core` requires `double`: it is the width of the core between the two lines"
                             .to_string(),
                     });
                 }
@@ -187,7 +187,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`core=` requires a number not less than 0".to_string(),
+                msg: "`core` requires a number not less than 0".to_string(),
             }),
         }
     }
@@ -201,13 +201,13 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             Some(Value::Num(_)) if style.double.is_none() => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`centers=` requires `double=`: it is the distance between the centers of the two lines".to_string(),
+                msg: "`centers` requires `double`: it is the distance between the centers of the two lines".to_string(),
             }),
             Some(Value::Num(n)) if (n as f32) <= style.width => diags.push(Diag {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "`centers=` is the center distance between the two lines and must exceed the line width {}: subtracting the line width leaves only {}",
+                    "`centers` is the center distance between the two lines and must exceed the line width {}: subtracting the line width leaves only {}",
                     fmt_num(style.width),
                     fmt_num(n as f32 - style.width)
                 ),
@@ -216,7 +216,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`centers=` requires a number: the distance between the centers of the two lines".to_string(),
+                msg: "`centers` requires a number: the distance between the centers of the two lines".to_string(),
             }),
         }
     }
@@ -246,7 +246,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         line,
                         col,
                         msg: format!(
-                            "Unknown `dash={s}`: write a list of lengths or one of {}",
+                            "Unknown `dash('{s}')`: write a list of lengths or one of {}",
                             dash_names()
                         ),
                     });
@@ -258,7 +258,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             diags.push(Diag {
                 line,
                 col,
-                msg: "`dash=` requires an array of alternating lengths and gaps such as `[2,1,4,1]` or a name such as `dashed`"
+                msg: "`dash` requires an array of alternating lengths and gaps such as `[2,1,4,1]` or a name such as `dashed`"
                     .to_string(),
             });
         }
@@ -275,7 +275,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`dashexpand` is a bare flag and takes no value".to_string(),
+                msg: "`dashexpand` takes no argument after the receiver".to_string(),
             });
         }
         match style.dash {
@@ -284,13 +284,13 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 line: k.line,
                 col: k.col,
                 msg:
-                    "`dashexpand` only works for a pattern with one drawn and one blank segment: it rewrites the pattern as those two segments, and the second drawn segment of `dash=[20,10,4,10]` would be swallowed"
+                    "`dashexpand` only works for a pattern with one drawn and one blank segment: it rewrites the pattern as those two segments, and the second drawn segment of `dash([20,10,4,10])` would be swallowed"
                         .to_string(),
             }),
             None => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`dashexpand` requires `dash=`: it says how the gaps of that pattern are divided"
+                msg: "`dashexpand` requires `dash`: it says how the gaps of that pattern are divided"
                     .to_string(),
             }),
         }
@@ -327,7 +327,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                             line: k.line,
                             col: k.col,
                             msg: format!(
-                                "Unknown `arrow={s}`: use `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow=\"-Stealth\"`)"
+                                "Unknown `arrow('{s}')`: use `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow('-Stealth')`)"
                             ),
                         });
                         Arrow::No
@@ -338,7 +338,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`arrow=` requires `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow=\"-Stealth\"`)"
+                    msg: "`arrow` requires `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow('-Stealth')`)"
                         .to_string(),
                 });
                 style.arrow = Arrow::No;
@@ -361,7 +361,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 line: k.line,
                 col: k.col,
                 msg:
-                    "`fill=pgffillcolor` requires a solid path `fill=`: a gradient has a different color everywhere and cannot give a tip one color"
+                    "`fill=pgffillcolor` requires a solid path `fill`: a gradient has a different color everywhere and cannot give a tip one color"
                         .to_string(),
             });
         }
@@ -378,7 +378,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `tips={s}`: use `true`, `proper`, `never`, or `false`. TikZ's `on draw` and `on proper draw` are the first two; tips here are already drawn on strokes"
+                            "Unknown `tips('{s}')`: use `true`, `proper`, `never`, or `false`. TikZ's `on draw` and `on proper draw` are the first two; tips here are already drawn on strokes"
                         ),
                     });
                     Tips::Always
@@ -388,8 +388,9 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`tips=` requires one word: `true`, `proper`, `never`, or `false`"
-                        .to_string(),
+                    msg:
+                        "`tips` requires one word: `true`, `proper`, `never`, or `false`"
+                            .to_string(),
                 });
                 Tips::Always
             }
@@ -404,7 +405,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`cap=` requires `butt`, `rect`, or `round`".to_string(),
+                    msg: "`cap` requires `butt`, `rect`, or `round`".to_string(),
                 });
                 Cap::Butt
             }
@@ -419,7 +420,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`join=` requires `miter`, `round`, or `bevel`".to_string(),
+                    msg: "`line_join` requires `miter`, `round`, or `bevel`".to_string(),
                 });
                 Join::Miter
             }
@@ -438,14 +439,14 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`miterlimit=` is meaningful only with `join=miter`".to_string(),
+                        msg: "`miterlimit` is meaningful only with `line_join('miter')`".to_string(),
                     });
                 }
             }
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`miterlimit=` requires a number not less than 1; SVG's limit starts at 1".to_string(),
+                msg: "`miterlimit` requires a number not less than 1; SVG's limit starts at 1".to_string(),
             }),
         }
     }
@@ -474,7 +475,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`shadowscale=` requires a positive number: how much larger the shadow is than the original".to_string(),
+                    msg: "`shadowscale` requires a positive number: how much larger the shadow is than the original".to_string(),
                 });
                 bad = true;
             }
@@ -482,7 +483,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`shadowscale=` requires a number: how much larger the shadow is than the original".to_string(),
+                    msg: "`shadowscale` requires a number: how much larger the shadow is than the original".to_string(),
                 });
                 bad = true;
             }
@@ -498,7 +499,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         diags.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`shadowscale=` requires `shadow`: it only says how much larger the shadow is than the original".to_string(),
+            msg: "`shadowscale` requires `shadow`: it only says how much larger the shadow is than the original".to_string(),
         });
     }
     // `fading=` is TikZ's `path fading`: the four straight names of the fadings
@@ -518,7 +519,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`fadingangle=` requires an angle in degrees, measured counterclockwise like `rotate=`"
+                msg: "`fadingangle` requires an angle in degrees, measured counterclockwise like `rotate`"
                     .to_string(),
             }),
         }
@@ -530,7 +531,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`fadingangle=` only applies to a directional `fading=`: `none` has no fade to rotate"
+                        msg: "`fadingangle` only applies to a directional `fading`: `none` has no fade to rotate"
                             .to_string(),
                     });
                 }
@@ -543,7 +544,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `fading={word}`; the four directions are `south`, `north`, `east`, `west` (that side fades), and the four radial names must be quoted and match the library name: {}; `none` means no fade",
+                            "Unknown `fading('{word}')`; the four directions are `south`, `north`, `east`, `west` (that side fades), and the four radial names must be quoted and match the library name: {}; `none` means no fade",
                             RADIAL_NAMES.join("、")
                         ),
                     });
@@ -561,7 +562,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         diags.push(Diag {
                             line: k.line,
                             col: k.col,
-                            msg: "`fadingangle=` only turns the linear ramp written with the four direction words; a radial fading fills the box's inscribed ellipse and has no turn here"
+                            msg: "`fadingangle` only turns the linear ramp written with the four direction words; a radial fading fills the box's inscribed ellipse and has no turn here"
                                 .to_string(),
                         });
                     }
@@ -571,7 +572,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "Unknown `fading=\"{name}\"`; the four radial names are {}",
+                        "Unknown `fading('{name}')`; the four radial names are {}",
                         RADIAL_NAMES.join("、")
                     ),
                 }),
@@ -579,7 +580,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             _ => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`fading=` requires a name: a bare word `south`, `north`, `east`, `west`, or `none`, or one of the four radial names quoted as the library spells them (\"circle with fuzzy edge 15 percent\", \"fuzzy ring 15 percent\")"
+                msg: "`fading` requires a text name, one of `south`, `north`, `east`, `west`, or `none`, or one of the four radial names quoted as the library spells them (\"circle with fuzzy edge 15 percent\", \"fuzzy ring 15 percent\")"
                     .to_string(),
             }),
         },
@@ -588,7 +589,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`fadingangle=` requires `fading=`: it only says which way that fade turns"
+                    msg: "`fadingangle` requires `fading`: it only says which way that fade turns"
                         .to_string(),
                 });
             }

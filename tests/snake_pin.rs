@@ -189,7 +189,7 @@ fn bad_snake_keys_are_reported() {
         "draw circle([0, 0],20) | pin(options() | position('east') | text(\"X\") | pinedge(options() | prelength(8))) | stroke('none');",
     );
     assert!(
-        orphan.contains("`prelength=` sets the straight lead for `snake`"),
+        orphan.contains("`prelength` sets the straight lead for `snake`"),
         "{orphan}"
     );
 
@@ -202,7 +202,7 @@ fn bad_snake_keys_are_reported() {
         "draw circle([0, 0],20) | pin(options() | position('east') | text(\"X\") | pinedge(options() | snake() | prelength(-8))) | stroke('none');",
     );
     assert!(
-        negative.contains("`prelength=` cannot be negative"),
+        negative.contains("`prelength` cannot be negative"),
         "{negative}"
     );
 }
@@ -213,5 +213,5 @@ fn snake_is_only_for_pins() {
     let msg = err(
         "draw circle([0, 0],20) | label(options() | position('east') | text(\"X\") | pinedge(options() | snake())) | stroke('none');",
     );
-    assert!(msg.contains("`pinedge=` is only for `pin=`"), "{msg}");
+    assert!(msg.contains("`pinedge` is only for `pin`"), "{msg}");
 }

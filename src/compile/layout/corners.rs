@@ -35,28 +35,28 @@ impl Compiler<'_> {
             if k.size.is_some() {
                 self.note(
                     at,
-                    "`size=` and `fit` cannot both be written: `fit` derives its size from what it surrounds".into(),
+                    "`size` and `fit` cannot both be written: `fit` derives its size from what it surrounds".into(),
                 );
                 return None;
             }
             if k.hang.is_some() {
                 self.note(
                     at,
-                    "A `fit` box places itself and does not take `anchor=`".into(),
+                    "A `fit` box places itself and does not take `anchor`".into(),
                 );
                 return None;
             }
             if k.node.is_some() {
                 self.note(
                     at,
-                    "A `fit` box derives its size and cannot hold text: write the text as a separate `text` statement, or use `size=`".into(),
+                    "A `fit` box derives its size and cannot hold text: write the text as a separate `text` statement, or use `size`".into(),
                 );
                 return None;
             }
             if k.has_floor() {
                 self.note(
                     at,
-                    "A `fit` box derives its size and does not take a `min=` floor"
+                    "A `fit` box derives its size and does not take a `minimum` floor"
                         .into(),
                 );
                 return None;
@@ -68,7 +68,7 @@ impl Compiler<'_> {
                 if k.has_floor() {
                     self.note(
                         at,
-                        "`min=` is a floor for a text-sized box, while `size=` already gives the size: writing both makes no sense".into(),
+                        "`minimum` is a floor for a text-sized box, while `size` already gives the size: writing both makes no sense".into(),
                     );
                     return None;
                 }
@@ -76,7 +76,7 @@ impl Compiler<'_> {
                     self.note(
                         at,
                         format!(
-                            "`size=` takes exactly one point (`anchor=` says which side of the box sits on it); got {} coordinates",
+                            "`size` takes exactly one point (`anchor` says which side of the box sits on it); got {} coordinates",
                             pts.len()
                         ),
                     );
@@ -86,7 +86,7 @@ impl Compiler<'_> {
                     self.note(
                         at,
                         format!(
-                            "Negative values in `size=[{},{}]` are not dimensions: width and height must both be ≥ 0",
+                            "Negative values in `size([{},{}])` are not dimensions: width and height must both be ≥ 0",
                             fmt_num(w),
                             fmt_num(h)
                         ),
@@ -99,7 +99,7 @@ impl Compiler<'_> {
                     self.note(
                         at,
                         format!(
-                            "The text does not fit in a {}×{} box: it needs {}×{} (with `inset=` on every side); change `size=` or reduce `font=`",
+                            "The text does not fit in a {}×{} box: it needs {}×{} (with `inset` on every side); change `size` or reduce `font`",
                             fmt_num(w),
                             fmt_num(h),
                             fmt_num(tw),
@@ -121,14 +121,14 @@ impl Compiler<'_> {
                 if k.pad.is_some() {
                     self.note(
                         at,
-                        "`pad=` is for `fit`: this box has nothing to surround".into(),
+                        "`pad` is for `fit`: this box has nothing to surround".into(),
                     );
                     return None;
                 }
                 if k.has_floor() && k.node.is_none() {
                     self.note(
                         at,
-                        "`min=` is a floor for a text-sized box: with no text, give the size with `size=` (or two corners)"
+                        "`minimum` is a floor for a text-sized box: with no text, give the size with `size` (or two corners)"
                             .into(),
                     );
                     return None;
@@ -141,7 +141,7 @@ impl Compiler<'_> {
                         self.note(
                             at,
                             format!(
-                                "A text-sized box takes one point (`anchor=` says which side of the box sits on it); got {} coordinates",
+                                "A text-sized box takes one point (`anchor` says which side of the box sits on it); got {} coordinates",
                                 pts.len()
                             ),
                         );
@@ -161,7 +161,7 @@ impl Compiler<'_> {
                     self.note(
                         at,
                         format!(
-                            "`rect` takes two corners, `size=` with one point, or `fit` with things to surround; got {} coordinates",
+                            "`rect` takes two corners, `size` with one point, or `fit` with things to surround; got {} coordinates",
                             pts.len()
                         ),
                     );
@@ -229,7 +229,7 @@ impl Compiler<'_> {
                     self.note(
                         at,
                         format!(
-                            "The text does not fit in a {}×{} ellipse: its four corners must fall on the curve, and it needs {}×{} (with `inset=` on every side); change `size=` or reduce `font=`",
+                            "The text does not fit in a {}×{} ellipse: its four corners must fall on the curve, and it needs {}×{} (with `inset` on every side); change `size` or reduce `font`",
                             fmt_num(b.x - a.x),
                             fmt_num(b.y - a.y),
                             fmt_num(tw * OVAL_GROW),
@@ -317,7 +317,7 @@ impl Compiler<'_> {
                     self.note(
                         at,
                         format!(
-                            "The text does not fit in a {}×{} {}: it needs {}×{} (the smallest box with all four corners inside); change `size=` or reduce `font=`",
+                            "The text does not fit in a {}×{} {}: it needs {}×{} (the smallest box with all four corners inside); change `size` or reduce `font`",
                             fmt_num(b.x - a.x),
                             fmt_num(b.y - a.y),
                             shape_word(kind),
@@ -369,7 +369,7 @@ impl Compiler<'_> {
             self.note(
                 at,
                 format!(
-                    "`pad={}` shrinks the box inside out: what it surrounds is only {}×{}",
+                    "`pad({})` shrinks the box inside out: what it surrounds is only {}×{}",
                     fmt_num(pad),
                     fmt_num(w),
                     fmt_num(h)
