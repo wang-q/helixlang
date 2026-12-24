@@ -4,11 +4,10 @@
 
 ### Breaking changes for 0.4
 
-HXS accepts HelixExpr 0.1.2 programs. The `expr-extensions` branch needs
-the unreleased embedding API from a sibling `../helixexpr` checkout.
-See the [integration notes](docs/design/26-expression-extensions.md) for the
-tested revisions. The public `helixlang::expr` path re-exports the crate so
-Rust hosts can pass values and closures directly.
+HXS accepts complete HelixExpr programs. Native and WebAssembly builds
+use the embedding API released in HelixExpr 0.1.3 on crates.io.
+The public `helixlang::expr` path re-exports the crate so Rust hosts can
+pass values and closures directly.
 
 The following 0.3 drawing used a binding, a one-based counter and implicit
 repetition.

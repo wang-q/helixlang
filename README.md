@@ -112,9 +112,8 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 | --- | --- | --- | --- |
 | `.hxs` + optional data | `parse` + HelixExpr → statements | `compile` → flat IR | SVG, HTML, PDF, PNG or terminal text |
 
-The `expr-extensions` branch uses the unreleased embedding API in a sibling
-[`../helixexpr`](https://github.com/wang-q/helixexpr) checkout with its CLI feature disabled.
-The [integration notes](docs/design/26-expression-extensions.md) list the required revisions.
+Native and WebAssembly builds use [HelixExpr](https://crates.io/crates/helixexpr)
+from crates.io with its `cli` feature disabled.
 Complete HelixExpr programs run unchanged. A final expression without a semicolon
 returns a value, including in files that also draw a figure.
 Rust applications can share values and closures through `helixlang::expr`.

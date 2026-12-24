@@ -1,7 +1,7 @@
 # 完整的 HelixExpr 程序与绘图扩展
 
 [语言规范](../HELIXLANG.md#29-变量)规定分号和返回值的含义。本页说明 HelixLang 如何执行
-HelixExpr v0.1.2 的完整程序，怎样在同一份源码里取得计算结果和图形。
+HelixExpr v0.1.3 的完整程序，怎样在同一份源码里取得计算结果和图形。
 旧图稿的改写见[变量迁移](24-hxs-migration.md)和[图形迁移表](29-drawing-values.md#旧图稿怎么改)。
 
 ## 同一份源码

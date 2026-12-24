@@ -172,6 +172,6 @@ draw group() | rotate(90) { draw circle(@p,1); }
 这三份图稿的 SVG 和 HTML 各只改动一行文字。将 PDF 渲染为与 PNG 同尺寸的位图后，
 两种位图的差异都落在相应的图注范围内。
 
-此分支的 Cargo 清单仍通过 `../helixexpr` 读取嵌入接口。按[离线打包办法](26-expression-extensions.md#复核结果)
+这次对照的两个提交都通过 `../helixexpr` 读取嵌入接口。按[离线打包办法](26-expression-extensions.md#复核结果)
 在临时归档中改用本地生成的包，核对依赖树、测试解包后的代码，再分别安装 `hxe` 和 `hxs`。
-正式切换依赖见[更新依赖](23-hxs-expressions.md#更新依赖)。
+现行版本使用的发布包见[依赖与发行](23-hxs-expressions.md#依赖与发行)。

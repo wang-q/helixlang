@@ -1,7 +1,7 @@
 # HXS 接入 HelixExpr 与变量迁移
 
 0.4.0 开发版的命令行、Rust 库和网页编辑器使用同一套 HXS 解析器和 HelixExpr。
-本页以 v0.1.2 为基准，嵌入接口的联调见[在 HelixExpr 上扩展绘图语句](26-expression-extensions.md)。
+本页以 v0.1.3 为基准，嵌入接口的联调见[在 HelixExpr 上扩展绘图语句](26-expression-extensions.md)。
 本页记录实现与验收。编写图稿见[语言规范](../HELIXLANG.md#29-变量)，从 0.3.x 升级见
 [语法对照及旧图稿迁移](24-hxs-migration.md)。下文的 `hxs` 示例用当前编译器运行，
 `helixexpr` 示例可单独交给 `hxe -E` 求值。
@@ -11,7 +11,7 @@
 图稿只用 HelixExpr 的 `表达式 as @名字` 绑定变量。删除 HXS 的
 `let 名字 = 表达式;`，不保留别名、自动回退或双语法开关。定长数组解构同样使用 `as`。
 `@名字` 读取绑定，`@行:字段` 读取关联列表的键。变量和字段的拼写遵循
-[公共文法](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/syntax.md)。
+[公共文法](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/syntax.md)。
 
 `name("a")` 为形状或路径命名。`style edge = options() | width(2);` 定义样式，其中的等号只分隔样式名和表达式。
 调用方传入的变量、TSV 表和内置字体度量是输入，图稿可以直接读取它们。
@@ -45,9 +45,9 @@ draw circle([@cx, @cy],@r);
 draw circle([@px, @py],3) | fill("accent");
 ```
 
-将两条 `circle` 换成末尾不带分号的 `[@px,@py]`，用 v0.1.2 的 `hxe -E` 求得
+将两条 `circle` 换成末尾不带分号的 `[@px,@py]`，用 v0.1.3 的 `hxe -E` 求得
 `362.583302491977` 和 `335`。第二个圆的圆心应在大圆右上方，比大圆圆心高 65 个逻辑像素。
-v0.1.2 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦，浮点舍入可能与原式不同。
+v0.1.3 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦，浮点舍入可能与原式不同。
 完整图稿使用绘图宿主的 `cos_deg` 与 `tan_deg`。切线端点的横坐标为 380，
 纵坐标约为 345.0555。[单位圆测试](../../tests/expr_baseline.rs)用弧度单独计算两处坐标。
 
@@ -57,7 +57,7 @@ v0.1.2 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦�
 
 ## 绑定、结果和可见范围
 
-按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/evaluation.md)，
+按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/evaluation.md)，
 先在旧环境计算左侧，再引入新名字。`as` 返回左侧的值，分号丢弃本条结果，已引入的名字仍可供后文使用。
 
 ```helixexpr
@@ -173,29 +173,28 @@ TSV 文件沿用[按列推断](../HELIXLANG.md#294-从-tsv-读表)，
 
 ## 依赖与发行
 
-[HelixExpr v0.1.2](https://crates.io/crates/helixexpr/0.1.2) 的发布包对应上游提交
-[`124bfe6`](https://github.com/wang-q/helixexpr/commit/124bfe6b9d780690e458cb2a521bad0eadf4ccaa)。
-`main` 在[根包清单](../../Cargo.toml)的 `[dependencies]` 中写
-`helixexpr = { version = "0.1.2", default-features = false }`。
+[HelixExpr v0.1.3](https://crates.io/crates/helixexpr/0.1.3) 的发布包对应上游提交
+[`3d3293f`](https://github.com/wang-q/helixexpr/commit/3d3293f4d029fb53837451922d7de6371557ab3d)。
+[根包清单](../../Cargo.toml)的 `[dependencies]` 中写
+`helixexpr = { version = "0.1.3", default-features = false }`。
 绘图编译器和[宿主测试](../../tests/expr_host/main.rs)共用这一项。原生与 WASM 两份锁文件记录了相同的版本与校验和。
 `hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
 
 [库入口](../../src/lib.rs)用 `pub use helixexpr as expr;` 保留 `helixlang::expr` 路径。
 两个路径指向同一个 `Value` 类型。[闭包联测](../../tests/expr_host/drawing.rs)
 把独立程序定义的函数传入图稿，在图稿中调用并捕获它，再将新函数交回独立程序求值。
-使用发布包时，构建、测试和安装 HelixLang 均可在没有同级仓库的目录中完成。
-联调分支 `expr-extensions` 用 `path = "../helixexpr"` 代替版本要求，原生和 WASM 构建都需要同级仓库。
-公共库发布后把 `path` 改为对应的 `version` 再打包。
+发布包已包含[嵌入接口](26-expression-extensions.md#联调记录)。构建、测试和安装 HelixLang 无需检出 HelixExpr 源码。
 
 ### 更新依赖
 
 先核对新版本的库接口、依赖和最低 Rust 版本。修改根包清单中的版本要求，
-将下面两条命令里的 `0.1.2` 换成目标版本，分别更新原生与 WASM 锁文件。
+将下面两条命令里的 `0.1.3` 换成目标版本，分别更新原生与 WASM 锁文件。
 
 ```console
-cargo update -p helixexpr --precise 0.1.2
-cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixexpr --precise 0.1.2
+cargo update -p helixexpr --precise 0.1.3
+cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixexpr --precise 0.1.3
 cargo tree --locked -i helixexpr
+cargo tree --locked --manifest-path skills/helixlang/maintain/wasm/Cargo.toml --target wasm32-unknown-unknown -i helixexpr
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
@@ -297,7 +296,7 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 | 写出 | [SVG 金样](../../tests/golden.rs)、[PDF](../../tests/pdf.rs)、[网页编辑器](../../tools/test_gallery.mjs) | 核对普通 SVG 与来源标记、字体和文件结构，网页工作线程编译每张专题图 |
 | 分发 | `python3 tools/check_features.py`、`cargo package --locked`、`python3 tools/package_wasm.py` | 检查命令行、库、PNG 和 WASM 构建，核对两种无命令行的原生配置能编译测试，独立解包编译，复测站点和技能包 |
 
-[公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/cases.md)有 12 组共 386 条用例。
+[公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/cases.md)有 12 组共 386 条用例。
 [图稿入口](../../tests/expr_host/corpus.rs)读取每条用例的源码和阶段，
 [联测脚本](../../tools/check_expr_hosts.py)逐条与锁定版本的规范核对。
 全部用例先原样执行。202 条成功用例核对返回值、类型和顶层绑定，184 条错误用例核对首错类别、
@@ -322,3 +321,9 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 两次使用相同的数据和字体，SVG、HTML、原生 PDF 和 PNG 共 268 份输出逐字节相同。
 终端预览用 100 列 30 行的 ASCII 和 320 列 120 行的 Unicode 各跑一轮。
 两轮分别有 32 和 48 份图稿可显示，其余图稿的退出状态与诊断也和切换前相同。
+
+将 HelixLang `b612c35` 使用的本地 HelixExpr `a9cfb61` 换成 crates.io 上的 v0.1.3 后，
+在没有同级源码的目录中打包，解包后运行全部测试，分别安装 `hxs` 和 `hxe`。
+两版 `hxs` 用同样的数据和字体编译 7 份图稿、6 份教程和 58 份技能包模板。
+SVG、HTML、原生 PDF 和 PNG 共 284 对输出逐字节相同。沿用上面的终端尺寸，ASCII 能显示 33 份，
+Unicode 能显示 52 份。两版的终端输出、退出状态和诊断一致。WASM 逐字节核对了 181 张专题图的 SVG。
