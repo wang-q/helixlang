@@ -179,17 +179,13 @@ fn a_row_says_what_it_cannot_hold() {
     let kept_open = err(r#"row (10, 50) { "甲" ;"#);
     assert!(kept_open.contains("Unexpected end of input"), "{kept_open}");
     let stray = err(r#"row (10, 50) { (1, 2) ; }"#);
-    assert!(
-        stray.contains("requires at least one text or math piece"),
-        "{stray}"
-    );
+    assert!(stray.contains("1:16  Invalid syntax here"), "{stray}");
     let two_lines = err(r#"row (10, 50) { "甲\n乙" ; }"#);
     assert!(two_lines.contains("is a single line"), "{two_lines}");
     let no_quote = err(r#"row (10, 50) { math ; }"#);
-    assert!(
-        no_quote.contains("requires at least one text or math piece"),
-        "{no_quote}"
-    );
+    assert!(no_quote.contains("1:21  Invalid syntax here"), "{no_quote}");
+    let number = err("row (0,0) { 3; }");
+    assert!(number.contains("1:13  Expected text, got int"), "{number}");
     let no_start = err(r#"row size=12 { "甲" ; }"#);
     assert!(no_start.contains("Invalid syntax here"), "{no_start}");
     let two_starts = err(r#"row (10, 50) (20, 50) { "甲" ; }"#);

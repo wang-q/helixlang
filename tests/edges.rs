@@ -107,10 +107,9 @@ fn every_arm_leaves_from_the_one_start() {
 #[test]
 fn an_arm_starts_with_a_coordinate() {
     let message = err("point (0, 0) name=a;\nedges (a) { arrow=end; }");
-    assert!(
-        message.contains("requires at least one valid arm"),
-        "{message}"
-    );
+    assert!(message.contains("2:13  Invalid syntax here"), "{message}");
+    assert!(message.contains("`(`"), "{message}");
+    assert!(!message.contains("something else"), "{message}");
 }
 
 /// An edges statement needs at least one arm, as the syntax contract requires.

@@ -2,7 +2,7 @@
 //! No input value is ever inserted into the source of a drawing statement.
 
 use super::{
-    diagnostic::{MAX_NESTING_DEPTH, SourceIndex, unknown_statement_at},
+    diagnostic::{MAX_NESTING_DEPTH, SourceIndex, unknown_statement},
     eval::{self, Bindings, Fault},
     tokens::{self, Token},
 };
@@ -248,9 +248,7 @@ impl<'s> Drawing<'s> {
                     self.tokens[end - 1].end()
                 };
                 self.emit(first.start..last, scope, copy);
-            } else if let Some(msg) =
-                unknown_statement_at(&self.source[first.start..], 0)
-            {
+            } else if let Some(msg) = unknown_statement(&self.source[first.start..]) {
                 return Err(Fault::new(first.start, msg));
             } else if !tokens::name(head) {
                 return Err(Fault::new(

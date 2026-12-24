@@ -211,6 +211,32 @@ fn recovers_inside_group_without_losing_the_outer_scope() {
 }
 
 #[test]
+fn a_failed_expression_is_not_an_empty_drawing_block() {
+    for stmt in [
+        "row (0,0) { @missing; }",
+        "row (0,0) { math @missing }",
+        "edges (0,0) { (@missing,1); }",
+        "edges (0,0) { (0,1) width=@missing; }",
+        "paths { line (0,0) (@missing,1); }",
+    ] {
+        let source = format!("each [1] as @i {{\n  {stmt}\n}}");
+        let errors = crate::compile(&source).unwrap_err();
+        let col = stmt.find("@missing").unwrap() as u32 + 3;
+        assert_eq!(errors.len(), 1, "{stmt}: {errors:?}");
+        let error = &errors[0];
+        assert_eq!((error.line, error.col), (2, col), "{stmt}: {error}");
+        assert!(error.msg.contains("@missing"), "{stmt}: {error}");
+        assert!(error.msg.contains("`each` item 1"), "{stmt}: {error}");
+    }
+
+    let errors = parse_subset("row (0,0) { @a;\n @b; }\npoint (0,0);").unwrap_err();
+    assert_eq!(errors.len(), 3, "{errors:?}");
+    assert!(errors[0].msg.contains("@a"));
+    assert!(errors[1].msg.contains("@b"));
+    assert_eq!(errors[2].line, 3);
+}
+
+#[test]
 fn recovery_positions_match_across_nested_statement_blocks() {
     let cases = [
         (

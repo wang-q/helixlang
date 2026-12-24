@@ -1614,19 +1614,19 @@ pub(super) fn grammar<'src>(
                 row_piece
                     .repeated()
                     .collect::<Vec<_>>()
-                    .map(|pieces| pieces.into_iter().flatten().collect::<Vec<_>>())
+                    .then_ignore(just('}').padded_by(space))
                     .try_map_with(|pieces, extra| {
+                        // A recovered piece already has a diagnostic.
                         if pieces.is_empty() {
                             Err(Rich::custom(
                                 extra.span(),
                                 "A `row` block requires at least one text or math piece.",
                             ))
                         } else {
-                            Ok(pieces)
+                            Ok(pieces.into_iter().flatten().collect())
                         }
                     }),
             )
-            .then_ignore(just('}').padded_by(space))
             .then_ignore(just(';').padded_by(space).repeated())
             .map_with(|((at, keys), pieces), extra| {
                 let byte = extra.span().start;
@@ -1939,13 +1939,13 @@ pub(super) fn grammar<'src>(
             .then_ignore(just('}').padded_by(space))
             .then_ignore(just(';').padded_by(space).repeated())
             .try_map_with(|(keys, nested), extra| {
-                let body: Vec<Stmt> = nested.into_iter().flatten().collect();
-                if body.is_empty() && !keys.iter().any(|k| k.name == "sides") {
+                if nested.is_empty() && !keys.iter().any(|k| k.name == "sides") {
                     return Err(Rich::custom(
                         extra.span(),
                         "`paths` requires at least one path inside its braces.",
                     ));
                 }
+                let body = nested.into_iter().flatten().collect();
                 let byte = extra.span().start;
                 let line = extra.state().position(byte).0;
                 Ok(vec![Stmt::Paths { body, keys, line }])
@@ -1991,7 +1991,7 @@ pub(super) fn grammar<'src>(
                 ))
                 .repeated()
                 .collect::<Vec<_>>()
-                .map(|arms| arms.into_iter().flatten().collect::<Vec<_>>())
+                .then_ignore(just('}').padded_by(space))
                 .try_map_with(|arms, extra| {
                     if arms.is_empty() {
                         Err(Rich::custom(
@@ -1999,11 +1999,10 @@ pub(super) fn grammar<'src>(
                             "An `edges` block requires at least one valid arm.",
                         ))
                     } else {
-                        Ok(arms)
+                        Ok(arms.into_iter().flatten().collect::<Vec<_>>())
                     }
                 }),
             )
-            .then_ignore(just('}').padded_by(space))
             .then_ignore(just(';').padded_by(space).repeated())
             .try_map_with(|((from, shared), arms), extra| {
                 if shared.iter().any(|key| key.name == "name") {

@@ -74,17 +74,8 @@ impl SourceIndex {
     }
 }
 
-pub(super) fn unknown_statement_at(source: &str, byte: usize) -> Option<String> {
-    let before = source.get(..byte)?.trim_end();
-    if before
-        .chars()
-        .next_back()
-        .is_some_and(|ch| !matches!(ch, ';' | '{' | '}'))
-    {
-        return None;
-    }
+pub(super) fn unknown_statement(source: &str) -> Option<String> {
     let word: String = source
-        .get(byte..)?
         .chars()
         .take_while(|ch| ch.is_alphanumeric() || *ch == '_' || *ch == '-')
         .collect();
@@ -107,6 +98,7 @@ pub(super) fn render(
     index: &SourceIndex,
 ) -> Diag {
     let byte = error.span().start;
+    let fragment = drawing.fragment(byte);
     let mut diag = if let Some(Some((_, Err(fault)))) = index.slots.get(&byte)
         && let RichReason::Custom(msg) = error.reason()
         && msg == &fault.msg
@@ -119,12 +111,15 @@ pub(super) fn render(
             _ if error.found().is_none() => {
                 "Unexpected end of input; check for an incomplete statement or an unclosed block.".to_owned()
             }
-            _ => unknown_statement_at(&drawing.text, byte)
+            // Row pieces and edge arms can follow `{` or `;` within one statement.
+            _ => fragment
+                .filter(|f| f.start == byte)
+                .and_then(|_| unknown_statement(&drawing.text[byte..]))
                 .unwrap_or_else(|| expected(error)),
         };
         Diag { line, col, msg }
     };
-    if let Some(n) = drawing.fragment(byte).and_then(|f| f.copy) {
+    if let Some(n) = fragment.and_then(|f| f.copy) {
         diag.msg.push_str(&format!(" in `each` item {n}"));
     }
     diag
@@ -136,25 +131,26 @@ fn expected(error: &Rich<'_, char>) -> String {
         |ch| format!("`{}`", ch.escape_debug()),
     );
     let mut choices = Vec::new();
-    for pattern in error.expected().take(5) {
+    for pattern in error.expected() {
         let item = match pattern {
             RichPattern::Token(token) => format!("`{}`", token.escape_debug()),
             RichPattern::Label(label) => label.to_string(),
             RichPattern::Identifier(name) => format!("`{name}`"),
             RichPattern::Any => "any character".to_owned(),
-            RichPattern::SomethingElse => "something else".to_owned(),
+            RichPattern::SomethingElse => continue,
             RichPattern::EndOfInput => "end of input".to_owned(),
             _ => "valid syntax".to_owned(),
         };
         if !choices.contains(&item) {
+            if choices.len() == 5 {
+                choices.push("or another valid token".to_owned());
+                break;
+            }
             choices.push(item);
         }
     }
     if choices.is_empty() {
         choices.push("valid syntax".to_owned());
-    }
-    if error.expected().len() > 5 {
-        choices.push("or another valid token".to_owned());
     }
     format!(
         "Invalid syntax here: expected {}, but found {found}.",

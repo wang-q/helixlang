@@ -29,7 +29,7 @@
 `|` 在表达式内连接管道，在路径上可与 `-` 合写成 `-|` 或 `|-`。
 
 文件由语句组成。普通语句以分号结束，块语句以右花括号结束，语句可以跨行或同行连写；多余的分号
-（空语句）忽略。`paths` 块至少需要一条路径，空块报专门的错误。
+（空语句）忽略。`paths` 块至少需要一条路径。用 `sides=` 生成多边形时，块体必须留空。
 语句名见 `src/syntax/ast.rs` 的 `STATEMENTS`，各语句的写法见 `HELIXLANG.md` §2.2。
 语句名与 `Stmt` 变体不一一对应。`chart`、`boolean`、`svg` 分别生成 `Stmt::Chart`、
 `Stmt::Boolean`、`Stmt::SvgPath`。`project` 把三维几何投影后展开为二维语句。
@@ -48,7 +48,7 @@
 | `group … { … }` | 通用语句 | 一个带嵌套语句的 `Stmt::Group` |
 | `paths … { … }` | 可并成一条复合路径的形状语句 | 一个 `Stmt::Paths` |
 | `edges … { … }` | 终点与该臂的键 | 展开为多条路径语句 |
-| `row … { … }` | 字符串格与 `math "…"` 格 | 一个 `Stmt::Row` |
+| `row … { … }` | 正文、公式和换行 | 一个 `Stmt::Row` |
 
 `tokens::expects_operand` 区分参数里的表达式块和绘图块。遇到 `key=not {…}` 时，
 它调用 `tokens::expression_end` 查找表达式的末尾。例如 `edges (0,0) tips=not {false} shadow { (5,6); }`
@@ -56,7 +56,7 @@
 `{1};` 是下一条语句。`Drawing::block` 标出绘图块的左花括号，解析参数时沿用这个边界。
 
 `edges` 接受坐标或 `+` / `++` 相对端点，合并共享键与每臂键后展开成 `line` 或 `bend`。
-`row` 块只收文字格与 `math "…"` 格，按源顺序构成 `RowPiece`，换行记为 `RowPiece::Break`。`text` / `math` 收字符串
+`row` 中的正文和 `math` 段都要求表达式返回文本，按源顺序构成 `RowPiece`，换行记为 `RowPiece::Break`。`text` / `math` 收字符串
 或数值标签，`ast::printed_label` 处理 `decimals`、`fixed`、`pad`、`prefix`、`format`。
 
 ## 坐标、步进与键值
@@ -109,6 +109,8 @@ foot        := "!" coord "!" coord
 未闭合块。Chumsky 恢复时记录的错误同样作为解析失败返回，不返回部分语法树。
 
 语句错误在分号或块边界恢复，随后继续解析；`edges` 的每臂和 `row` 的每格在各自分号处恢复。
+检查 `row`、`edges` 和 `paths` 是否为空时保留已报错的项，避免用空块诊断覆盖该项的错误。
+只有绘图语句的起始位置才检查未知语句名，写在 `edges` 臂里的键不会被当作新语句。
 因此解析器可以一次报告多条诊断，但结构错误可能改变后续分隔符的归属，不保证列出全部错误。
 未闭合块在输入结束处报告，缺少分号定位到遇到的块边界。
 

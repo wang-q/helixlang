@@ -262,7 +262,7 @@
    "file": "templates/22-as.hxs",
    "covers": "as",
    "source": "docs/topics/nodes.md",
-   "line": 1481,
+   "line": 1482,
    "lock": "golden",
    "statements": [
     "pic",
@@ -320,7 +320,7 @@
    "file": "templates/26-row.hxs",
    "covers": "row",
    "source": "docs/topics/nodes.md",
-   "line": 1399,
+   "line": 1400,
    "lock": "golden",
    "statements": [
     "rect",
@@ -368,7 +368,7 @@
    "file": "templates/30-pic.hxs",
    "covers": "pic",
    "source": "docs/topics/nodes.md",
-   "line": 1461,
+   "line": 1462,
    "lock": "golden",
    "statements": [
     "pic",
