@@ -103,7 +103,10 @@ impl<'a> Compiler<'a> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`sloped` requires `at=on_path('path', t)`".into(),
+                    msg: super::path_requirement(
+                        at.as_ref(),
+                        "`sloped` requires `at=on_path('path', t)`",
+                    ),
                 });
                 return;
             };

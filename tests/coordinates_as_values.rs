@@ -378,3 +378,142 @@ fn coordinate_inputs_cannot_lose_a_nonzero_value_when_narrowed() {
     }
     assert_eq!(result("polar(0,-0.0)"), result("[0.0,0.0]"));
 }
+
+#[test]
+fn deferred_positions_obey_ordinary_record_and_destructuring_rules() {
+    for (call, op, args) in [
+        ("'a' | anchor('east')", "anchor", "['a','east']"),
+        ("'a' | offset([1,2])", "offset", "['a',[1,2]]"),
+        ("'s' | on_path(0.5)", "on_path", "['s',0.5]"),
+        ("beside('a','above')", "beside", "['a','above']"),
+        ("[1,2] | advance()", "advance", "[[1,2]]"),
+        ("relative([1,2])", "relative", "[[1,2]]"),
+        ("turn([1,2])", "turn", "[[1,2]]"),
+    ] {
+        let record = format!("[['op','{op}'],['args',{args}]]");
+        let expected = result(&record);
+        assert_eq!(result(call), expected, "{call}");
+        assert_eq!(
+            result(&format!("{call} as @p; [@p:op,@p:args]")),
+            result(&format!("['{op}',{args}]")),
+            "{call}"
+        );
+        for source in [
+            format!("{call} as [@x,@y]; @x"),
+            format!("([x,y] => @x) as @first; {call} | @first()"),
+            format!("{call} as @p; line [0,0] [1,1]; @p as [@x,@y]; @x"),
+        ] {
+            assert_eq!(
+                result(&source),
+                result(&format!("['op','{op}']")),
+                "{source}"
+            );
+        }
+        assert_eq!(
+            svg(&format!(
+                "each [{call}] as [@x,@y] {{ text [0,0] item(@x,1); }}"
+            )),
+            svg(&format!("text [0,0] '{op}';"))
+        );
+    }
+}
+
+#[test]
+fn names_keep_border_clipping_until_a_position_is_computed() {
+    let scene = "rect [-10,-5] [10,5] name=a; rect [90,-5] [110,5] name=b;";
+    let expected = |line| svg(&format!("{scene} {line}"));
+    let clipped = expected("line [10,0] [90,0];");
+    let center = expected("line [0,0] [90,0];");
+    assert_ne!(clipped, center);
+    assert_eq!(expected("line 'a' 'b';"), clipped);
+    assert_eq!(expected("'a' as @p; line @p 'b';"), clipped);
+    assert_eq!(expected("line 'a' | anchor('center') 'b';"), center);
+    assert_eq!(expected("line 'a' | offset([0,0]) 'b';"), center);
+    assert_eq!(expected("'a' | offset([0,0]) as @p; line @p 'b';"), center);
+}
+
+#[test]
+fn one_deferred_position_can_be_used_in_two_frames() {
+    let scene = "point [20,10] name=a;";
+    let src = format!(
+        "'a' | offset([5,0]) as @p; {scene}
+        circle @p r=1; group rotate=90 {{ circle @p r=1; }}"
+    );
+    assert_eq!(
+        svg(&src),
+        svg(&format!("{scene} circle [25,10] r=1; circle [20,15] r=1;"))
+    );
+}
+
+#[test]
+fn a_path_position_keeps_its_tangent_through_bindings_and_functions() {
+    use helixlang::{Item, P};
+    let scene = "line [0,0] [30,40] name=s; on_path('s',0.5) as @p;";
+    for (position, options, point, angle) in [
+        ("@p", "sloped above=5", P::new(11., 23.), 53.1301),
+        ("@p | @id()", "sloped below=5", P::new(19., 17.), 53.1301),
+        ("@p | offset([0,5])", "", P::new(15., 25.), 0.),
+        ("@p | offset([0,0])", "", P::new(15., 20.), 0.),
+    ] {
+        let src = format!("{scene} (p=>@p) as @id; text {position} 'X' {options};");
+        let f = compile(&src).expect(&src);
+        let Some(Item::Text { pos, rotate, .. }) = f.items.last() else {
+            panic!("{src}")
+        };
+        assert_eq!(*pos, point, "{src}");
+        assert!((rotate - angle).abs() < 1e-3, "{src}");
+    }
+    assert_eq!(
+        svg(&format!(
+            "{scene} group at=@p sloped above=5 {{circle [0,0] r=1;}}"
+        )),
+        svg(&format!("{scene} circle [11,23] r=1;"))
+    );
+}
+
+#[test]
+fn a_deferred_point_cannot_supply_two_numeric_displacements() {
+    for src in [
+        "anchor('a','east') as @p; offset([0,0],@p)",
+        "on_path('s',0.5) as @p; line [0,0] advance(@p);",
+        "offset('a',[1,2]) as @p; spacing @p;",
+        "advance([3,4]) as @p; line [0,0] relative(@p);",
+    ] {
+        let d = &execute(src).expect_err(src)[0];
+        assert!(
+            d.msg.contains("[x,y]") && d.msg.contains("record"),
+            "{src}: {d}"
+        );
+    }
+}
+
+#[test]
+fn a_translated_path_point_explains_how_to_retain_the_normal() {
+    for stmt in [
+        "text @p 'X' sloped;",
+        "text @p 'X' along;",
+        "text @p 'X' above=3;",
+        "text @p | offset([1,2]) 'X' along above=4;",
+        "group at=@p sloped { circle [0,0] r=1; }",
+    ] {
+        for delta in ["[0,0]", "[0,5]"] {
+            let src = format!(
+                "line [0,0] [30,40] name=s;
+                's' | on_path(0.5) | offset({delta}) as @p;
+                {stmt}"
+            );
+            let diagnostics = compile(&src).expect_err(&src);
+            assert_eq!(diagnostics.len(), 1, "{src}: {diagnostics:?}");
+            let d = &diagnostics[0];
+            assert_eq!(d.line, 3, "{src}: {d}");
+            for hint in ["on_path", "offset", "above=", "below="] {
+                assert!(d.msg.contains(hint), "{src}: {d}");
+            }
+        }
+    }
+    let missing = compile("text on_path('missing',0.5) 'X' sloped;").unwrap_err();
+    assert_eq!(missing.len(), 1, "{missing:?}");
+    assert!(missing[0].msg.contains("missing"), "{missing:?}");
+    let d = &compile("text [1,2] 'X' sloped;").unwrap_err()[0];
+    assert!(!d.msg.contains("offset"), "{d}");
+}

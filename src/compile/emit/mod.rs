@@ -10,7 +10,7 @@ mod shapes;
 mod text;
 mod tree;
 
-use crate::ast::{Diag, Stmt};
+use crate::ast::{Coord, Diag, Op, Stmt};
 use crate::compile::resolve::coords::Xf;
 use crate::compile::style::Ink;
 use crate::compile::{Compiler, NamedPath, path_binding};
@@ -18,6 +18,22 @@ use crate::font::Font;
 use crate::geom;
 use crate::ir::{Item, Place};
 use std::collections::BTreeMap;
+
+// Moving a sampled point along the drawing axes drops its path tangent.
+fn path_requirement(mut at: Option<&Coord>, message: &str) -> String {
+    while let Some(Coord::Derived { base, ops }) = at {
+        if !ops.iter().all(|op| matches!(op, Op::Offset(..))) {
+            break;
+        }
+        if matches!(base.as_ref(), Coord::OnPath { .. }) {
+            return format!(
+                "{message}. `offset` returns a position without the path tangent. Use `above=` or `below=` for a normal offset."
+            );
+        }
+        at = Some(base);
+    }
+    message.to_owned()
+}
 
 impl<'a> Compiler<'a> {
     pub(in crate::compile) fn emit_all(

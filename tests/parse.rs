@@ -202,7 +202,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
     let coverage =
         helixlang::table::read(include_str!("../figures/coverage.tsv")).unwrap();
     let inputs = Vars::from([("coverage".into(), coverage.rows)]);
-    for (document, count) in [(integration, 2), (guide, 6), (coordinates, 1)] {
+    for (document, count) in [(integration, 2), (guide, 6), (coordinates, 2)] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
         for source in drawings {

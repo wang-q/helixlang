@@ -138,6 +138,7 @@ line "a" [180, 120] stroke=accent width=1.6;
 
 `line "a" "b"` 的两端停在两个形状的边界上，不停在中心。形状名没写方位时，端点取两个中心
 连线的方向与边界的交点，两端各算各的。
+把起点改成 `anchor("a","center")` 就从椭圆中心画起。`"a" | offset([0,0])` 也从中心起笔。
 
 ```hxs
 rect [0, 0] [240, 180] fill=bg;
@@ -605,6 +606,8 @@ line "a" xy("a","b") "b" stroke=accent width=1.6;
 先用 `xy("b","a")` 取 b 的横坐标和 a 的纵坐标，再把这个交点向上移一个半网格。
 写成 `"a" | xy("b",_)` 时，`_` 把 a 放在第二项，得到同一个交点。
 图中每格 30，蓝点在绿点上方 45。位移可直接写成 `[0,45]`。
+`@cross` 保存整个交点。`xy("b","a")` 要等到布局时才知道两个数，若用 `as [@x,@y]`，
+解构得到的是[记录的两项](../HELIXLANG.md#291-算术)。
 
 ```hxs
 30 as @step;
@@ -1524,6 +1527,41 @@ text "load" | anchor("east")
 
 横段从 `[80,76]` 到 `[200,76]`。「解析」的基线中点在 `[140,84]`。
 把框宽从 64 改成 80，右边界向右移 8，标注随中点向右移 4。
+
+## 沿法向和沿纵轴移动
+
+两条斜线方向相同。左图在中点取切向，`sloped` 使文字与路径平行，`above=30` 沿法向移动 30。
+右图的 `offset([0,30])` 沿纵轴向上移 30，文字保持水平。两支箭头各画到离文字基线 3 像素处。
+
+```hxs
+rect [0,0] [240,132] fill=bg;
+line [22,18] [94,114] name=s stroke=text_dim width=1.6;
+line [146,18] [218,114] name=t stroke=text_dim width=1.6;
+"s" | on_path(0.5) as @p;
+group at=@p sloped { line [0,0] [0,27] arrow=end stroke=accent; }
+text @p "above" sloped above=30 anchor=base color=accent;
+"t" | on_path(0.5) as @q;
+line @q @q | offset([0,27]) arrow=end stroke=warm;
+text @q | offset([0,30]) "offset" anchor=base color=warm;
+```
+
+<!-- fig path-normal -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -132 240 132" width="240" height="132">
+<rect x="0" y="-132" width="240" height="132" rx="0" fill="#04060a"/>
+<path d="M 22 -18 L 94 -114" fill="none" stroke="#808ca6" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 146 -18 L 218 -114" fill="none" stroke="#808ca6" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M 58 -66 L 37.35 -81.49" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 36.4 -82.2 L 40.78 -74.71 L 44.82 -80.09 Z" fill="#73d9ff"/>
+<text x="34" y="-84" transform="rotate(-53.13 34 -88.8)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#73d9ff" text-anchor="middle">above</text>
+<path d="M 182 -66 L 182 -91.81" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 182 -93 L 178.64 -85 L 185.36 -85 Z" fill="#ffb861"/>
+<text x="182" y="-96" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="middle">offset</text>
+</svg>
+<!-- /fig -->
+
+左图中点是 `[58,66]`，文字基线的中点向左移 24、向上移 18，落在 `[34,84]`。
+右图中点是 `[182,66]`，文字基线的中点落在 `[182,96]`。
+`@p`、`@q` 都保留路径切向。`offset` 只给平移后的点，给这个点再写 `sloped` 会报错。
 
 ## 没有的
 

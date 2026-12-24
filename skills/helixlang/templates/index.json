@@ -153,7 +153,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1676,
+   "line": 1678,
    "lock": "spec",
    "statements": [
     "circle"
@@ -175,7 +175,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1583,
+   "line": 1585,
    "lock": "spec",
    "statements": [
     "style",
@@ -235,7 +235,7 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/topics/coordinates.md",
-   "line": 1360,
+   "line": 1363,
    "lock": "golden",
    "statements": [
     "rect",
@@ -391,7 +391,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2370,
+   "line": 2375,
    "lock": "spec",
    "statements": [
     "layer",
@@ -404,7 +404,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1878,
+   "line": 1880,
    "lock": "spec",
    "statements": [
     "style",
@@ -415,7 +415,7 @@
    "file": "templates/34-pipe.hxs",
    "covers": "pipe",
    "source": "docs/topics/coordinates.md",
-   "line": 1502,
+   "line": 1505,
    "lock": "golden",
    "statements": [
     "rect",

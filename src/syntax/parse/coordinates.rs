@@ -62,6 +62,11 @@ fn narrow(n: f64) -> Result<f32, String> {
 }
 
 fn pair(value: &Value) -> Result<(f32, f32), String> {
+    if let Some((name, _)) = descriptor(value) {
+        return Err(format!(
+            "Expected a numeric pair [x,y]. The `{name}` record stores an operation and its arguments."
+        ));
+    }
     if let List(items) = value
         && let [x, y] = items.as_slice()
     {

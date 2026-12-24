@@ -74,12 +74,19 @@ impl Compiler<'_> {
                 msg: "`above=` and `below=` cannot both be written".into(),
             });
         }
-        if tangent.is_none() && (sloped || above.is_some() || below.is_some()) {
+        // An on_path lookup failure already has a diagnostic. The along
+        // case checks the coordinate once when it starts laying out glyphs.
+        if !along
+            && !matches!(at, Coord::OnPath { .. })
+            && (sloped || above.is_some() || below.is_some())
+        {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`sloped` / `above=` / `below=` require an `on_path('path', t)` coordinate"
-                    .into(),
+                msg: super::path_requirement(
+                    Some(at),
+                    "`sloped` / `above=` / `below=` require an `on_path('path', t)` coordinate",
+                ),
             });
         }
         let style = self.resolve_words(&mut keys, "`text`");
@@ -104,7 +111,10 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`along` requires an `on_path('path', t)` coordinate".into(),
+                    msg: super::path_requirement(
+                        Some(at),
+                        "`along` requires an `on_path('path', t)` coordinate",
+                    ),
                 });
                 return;
             };
