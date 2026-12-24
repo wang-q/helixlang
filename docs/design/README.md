@@ -37,6 +37,7 @@
 | [26-expression-extensions.md](26-expression-extensions.md) | 绘图参数的表达式边界、混合程序的作用域和空循环检查 | 设计与联调记录 |
 | [27-array-coordinates.md](27-array-coordinates.md) | 用数组和宿主函数表示坐标，统一参数和标点 | 设计与迁移 |
 | [28-text-values.md](28-text-values.md) | 用管道构造文字图元，交给 `draw` 语句绘制 | 试点 |
+| [29-drawing-values.md](29-drawing-values.md) | 图形、路径、图表和组合图的构造、选项与绘制 | 设计与迁移 |
 
 本仓库的源码行号对应各篇写作时的提交。代码变动后可按函数名定位。
 参考实现的路径相对于 `ref/`，省略目录时可按文件名查找。

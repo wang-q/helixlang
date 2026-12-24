@@ -9,6 +9,7 @@
 [完整程序兼容](design/25-programs.md)记录返回值、混合作图和原文对照测试的实施步骤。
 [绘图扩展](design/26-expression-extensions.md)记录同级仓库联调的提交和复核结果。
 [数组坐标](design/27-array-coordinates.md)列出点、路径、键值和图表数据的符号变更。
+[图形值](design/29-drawing-values.md)记录从文字试点扩展到所有图形的步骤与验收办法。
 等 HelixExpr 发布嵌入接口后，按[更新依赖](design/23-hxs-expressions.md#更新依赖)恢复版本依赖，复测原生包和 WASM。
 更新公共库或发布前，按[迁移指南](design/24-hxs-migration.md)复查图稿、宿主接口和输出。
 
