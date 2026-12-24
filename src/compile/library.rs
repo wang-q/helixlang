@@ -29,7 +29,8 @@ fn check(name: &str, duplicate: bool) -> Result<(), Vec<Diag>> {
 }
 
 impl Library {
-    /// Register a literal group body, parsed once. The host supplies no callbacks.
+    /// Register a literal picture body, parsed once. As in `pic name { ... }`,
+    /// every expression statement must end with a semicolon.
     pub fn register_pic(&mut self, name: &str, body: &str) -> Result<(), Vec<Diag>> {
         self.register_pic_with(name, body, &Vars::new(), Font::builtin())
     }
@@ -45,7 +46,7 @@ impl Library {
     ) -> Result<(), Vec<Diag>> {
         check(name, self.pics.contains_key(name))?;
         self.pics
-            .insert(name.into(), parse::parse_with(body, vars, font)?);
+            .insert(name.into(), parse::picture_body(body, vars, font)?);
         Ok(())
     }
     /// Resolve an expression against each drawing's names, including forward references.

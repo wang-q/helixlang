@@ -175,6 +175,31 @@ fn library_execution_shares_the_regular_program_boundary() {
 }
 
 #[test]
+fn registered_pictures_require_statements_like_inline_pictures() {
+    let mut library = helixlang::Library::default();
+    for (body, at) in [
+        ("1 as @r", (1, 8)),
+        ("circle (0,0) r=2;\n  null // result", (2, 7)),
+        ("{ 1; 2 }", (1, 9)),
+        ("item([],0)", (1, 11)),
+    ] {
+        let diag = library.register_pic("mark", body).unwrap_err();
+        assert_eq!((diag[0].line, diag[0].col), at, "{body}");
+        assert!(diag[0].msg.contains("Expected `;`"), "{body}: {diag:?}");
+        assert!(execute(&format!("pic mark {{ {body}\n}}")).is_err());
+    }
+    library
+        .register_pic("mark", "4 as @r; circle (0,0) r=@r; null;")
+        .unwrap();
+    let run = library
+        .execute("usepic mark; null", &Vars::new(), Font::builtin())
+        .unwrap();
+    assert!(matches!(run.figure.items[0], Item::Circle {r, ..} if r == 4.));
+    assert_eq!(run.result, Some(Null));
+    assert!(run.bindings().is_empty());
+}
+
+#[test]
 fn current_rows_use_the_public_binding_order_and_keep_field_types() {
     let headers = ["id", "x", "x", "unit.price", "", "__tag"];
     let row = [

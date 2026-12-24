@@ -20,6 +20,11 @@ use std::{collections::HashMap, ops::Range, rc::Rc};
 // Each loop header and statement has a distinct byte offset in the source.
 type LoopPlans<'s> = HashMap<usize, eval::Plan<'s>>;
 
+pub(super) enum Root<'s> {
+    File(Option<InputRow<'s>>),
+    Picture,
+}
+
 pub(super) struct Fragment {
     pub start: usize,
     pub original: usize,
@@ -49,8 +54,13 @@ impl<'s> Drawing<'s> {
         source: &'s str,
         vars: &Vars,
         font: &'s Font,
-        row: Option<InputRow<'s>>,
+        root: Root<'s>,
     ) -> Result<Self, Vec<Diag>> {
+        // Registered picture bodies omit the surrounding `pic name { ... }`.
+        let (row, depth) = match root {
+            Root::File(row) => (row, 0),
+            Root::Picture => (None, 1),
+        };
         let mut scope: Bindings = vars::font_vars_of(font)
             .iter()
             .map(|(name, v)| (name.clone(), v.into()))
@@ -83,7 +93,9 @@ impl<'s> Drawing<'s> {
         // A complete expression program is independent of the drawing grammar,
         // including its limit on paired delimiters. Never retry a failed
         // binding or evaluation as a drawing.
-        if let Ok(tree) = expr::parse_with_registry(source, eval::arity) {
+        if depth == 0
+            && let Ok(tree) = expr::parse_with_registry(source, eval::arity)
+        {
             let out = drawing
                 .bind(tree, source, 0, &inputs)
                 .and_then(|plan| plan.evaluate(&inputs, &drawing))
@@ -106,9 +118,13 @@ impl<'s> Drawing<'s> {
         let mut loops = LoopPlans::new();
         // Earlier drawing expressions have yet to be parsed. Retain the
         // prefix even if evaluation of a subsequent binding failed.
-        if let Err(fault) =
-            drawing.block(0..drawing.tokens.len(), Some(inputs), None, 0, &mut loops)
-        {
+        if let Err(fault) = drawing.block(
+            0..drawing.tokens.len(),
+            Some(inputs),
+            None,
+            depth,
+            &mut loops,
+        ) {
             drawing.pending = Some(drawing.diag(fault));
         }
         Ok(drawing)

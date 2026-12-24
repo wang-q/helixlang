@@ -19,7 +19,7 @@ use crate::{
 };
 use chumsky::prelude::*;
 use diagnostic::SourceIndex;
-use drawing::Drawing;
+use drawing::{Drawing, Root};
 pub(crate) use eval::Bindings;
 use grammar::grammar;
 use std::collections::BTreeMap;
@@ -29,18 +29,30 @@ type ParseError<'src> =
 
 const DEFAULT_SPACING: Walk = Walk::Axes(crate::ast::ASIDE, crate::ast::ASIDE);
 
-/// Parse a drawing using the built-in font and no external inputs.
+/// Run a file with the built-in font and no external inputs, returning its
+/// drawing statements. Use [crate::execute] to keep the final expression.
 pub fn parse_subset(source: &str) -> Result<Vec<Stmt>, Vec<Diag>> {
     parse_with(source, &Vars::new(), Font::builtin())
 }
 
-/// Parse a drawing with typed inputs and return statements in source coordinates.
+/// Run a file with typed inputs and return statements in source coordinates.
 pub fn parse_with(
     source: &str,
     vars: &Vars,
     font: &Font,
 ) -> Result<Vec<Stmt>, Vec<Diag>> {
-    let drawing = Drawing::prepare(source, vars, font, None)?;
+    statements(Drawing::prepare(source, vars, font, Root::File(None))?)
+}
+
+pub(crate) fn picture_body(
+    source: &str,
+    vars: &Vars,
+    font: &Font,
+) -> Result<Vec<Stmt>, Vec<Diag>> {
+    statements(Drawing::prepare(source, vars, font, Root::Picture)?)
+}
+
+fn statements(drawing: Drawing<'_>) -> Result<Vec<Stmt>, Vec<Diag>> {
     let mut index = SourceIndex::new(&drawing.text);
     index.origins = index.origins_of(&drawing);
     read(&drawing, index).map(|(stmts, _)| stmts)
@@ -80,7 +92,7 @@ pub(crate) fn prepare(
     pics: BTreeMap<String, Vec<Stmt>>,
     row: Option<InputRow<'_>>,
 ) -> Result<Program, Vec<Diag>> {
-    let drawing = Drawing::prepare(source, vars, font, row)?;
+    let drawing = Drawing::prepare(source, vars, font, Root::File(row))?;
     let mut index = SourceIndex::new(&drawing.text);
     index.registered = pics;
     index.origins = index.origins_of(&drawing);

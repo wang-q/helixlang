@@ -61,7 +61,10 @@ circle (@x,0) r=2;
 
 两个圆心的横坐标依次是 10 和 30。结果为 `[11,30]`，函数使用定义处的 `x`。
 `group`、`pic` 和 `each` 等绘图块只收各自允许的语句。表达式中的 `{ 2; 3 }` 仍由
-HelixExpr 解析，值为 3。绘图语句名可用作函数形参，例如 `circle => @circle + 1`。
+HelixExpr 解析，值为 3。`Library::register_pic` 和 `register_pic_with` 接收 `pic` 的块体，
+其中 `2 as @r;` 必须写分号。调用 `Library::execute` 的文件仍可以有结果表达式。
+
+绘图语句名可用作函数形参，例如 `circle => @circle + 1`。
 `trim(" x ")` 调用公共函数，`trim` 绘图语句仍按画框规则处理。
 
 ## 输入与宿主
