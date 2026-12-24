@@ -664,6 +664,73 @@ fn every_constructor_and_modifier_has_a_distinct_host_name() {
 }
 
 #[test]
+fn every_documented_drawing_call_and_directive_compiles() {
+    let manual = include_str!("../../../docs/HELIXLANG.md");
+    for (header, names, draw) in [
+        ("| 构造函数 |", crate::ast::CONSTRUCTORS.as_slice(), true),
+        ("| 指令 |", crate::STATEMENTS.as_slice(), false),
+    ] {
+        let (_, table) = manual.split_once(header).expect(header);
+        let mut missing: std::collections::HashSet<_> = names.iter().copied().collect();
+        for row in table
+            .lines()
+            .skip(2)
+            .take_while(|line| line.starts_with('|'))
+        {
+            let mut cells = row.split(" | ");
+            let name = cells.next().unwrap().split('`').nth(1).unwrap();
+            assert!(missing.remove(name), "unexpected or repeated row {name}");
+            let code = cells.next().unwrap().trim_matches('`').replace(r"\|", "|");
+            let setup = match name {
+                "usepic" => "pic dot { draw circle([0,0],3); }",
+                "group" => "[circle([0,0],3)] as @items;",
+                "meet" | "boolean" => {
+                    "draw circle([20,20],10) | name('a');
+                                       draw circle([30,20],10) | name('b');"
+                }
+                "clip" | "trim" => "draw rect([0,0],[100,60]) | name('window');",
+                _ => "",
+            };
+            let source = if draw {
+                assert!(code.starts_with(&format!("{name}(")), "{code}");
+                format!("{setup} draw {code};")
+            } else {
+                assert!(code.starts_with(&format!("{name} ")), "{code}");
+                format!("{setup} {code} draw circle([10,10],3);")
+            };
+            crate::compile(&source).unwrap_or_else(|d| panic!("{source}: {d:?}"));
+        }
+        assert!(missing.is_empty(), "undocumented entries {missing:?}");
+    }
+}
+
+#[test]
+fn the_modifier_table_matches_the_host_registry() {
+    use std::collections::BTreeSet;
+
+    let manual = include_str!("../../../docs/HELIXLANG.md");
+    let (_, table) = manual.split_once("| 键 | 取值 | 默认 |").unwrap();
+    let listed: BTreeSet<_> = table
+        .lines()
+        .skip(2)
+        .take_while(|line| line.starts_with('|'))
+        .flat_map(|line| {
+            line.split('|')
+                .nth(1)
+                .unwrap()
+                .split('`')
+                .skip(1)
+                .step_by(2)
+        })
+        .collect();
+    let available = crate::KEY_NAMES
+        .into_iter()
+        .map(crate::ast::modifier_name)
+        .collect();
+    assert_eq!(listed, available);
+}
+
+#[test]
 fn completion_hints_include_geometry_and_use_public_call_names() {
     for (typo, correct) in [
         ("mirrror", "mirror"),

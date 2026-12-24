@@ -149,6 +149,11 @@ fn blocks_and_argument_lists_obey_helixexpr_scopes() {
         circles(&drawing("draw circle([3 as @t, @t],@t);")),
         [(3., 3., 3.)]
     );
+    assert_eq!(
+        circles(&drawing("draw circle([1 as @x,@x+1]) | r(@x+4);")),
+        [(1., 2., 5.)]
+    );
+    invalid("draw circle([1 as @x,0],3); draw circle([@x,0],3);");
     invalid("draw circle({[3 as @t, @t]},@t);");
 }
 
