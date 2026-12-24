@@ -155,7 +155,7 @@
    "file": "templates/12-text.hxs",
    "covers": "text",
    "source": "docs/topics/nodes.md",
-   "line": 1186,
+   "line": 1185,
    "lock": "golden",
    "statements": [
     "draw",
@@ -167,7 +167,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split_node",
    "source": "docs/HELIXLANG.md",
-   "line": 1743,
+   "line": 1740,
    "lock": "spec",
    "statements": [
     "draw",
@@ -193,7 +193,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1652,
+   "line": 1649,
    "lock": "spec",
    "statements": [
     "as",
@@ -316,7 +316,7 @@
    "file": "templates/24-each.hxs",
    "covers": "each",
    "source": "docs/topics/nodes.md",
-   "line": 1527,
+   "line": 1526,
    "lock": "golden",
    "statements": [
     "group",
@@ -331,7 +331,7 @@
    "file": "templates/25-math.hxs",
    "covers": "math",
    "source": "docs/topics/nodes.md",
-   "line": 1421,
+   "line": 1420,
    "lock": "golden",
    "statements": [
     "draw",
@@ -343,7 +343,7 @@
    "file": "templates/26-row.hxs",
    "covers": "row",
    "source": "docs/topics/nodes.md",
-   "line": 1442,
+   "line": 1441,
    "lock": "golden",
    "statements": [
     "draw",
@@ -394,7 +394,7 @@
    "file": "templates/30-pic.hxs",
    "covers": "pic",
    "source": "docs/topics/nodes.md",
-   "line": 1505,
+   "line": 1504,
    "lock": "golden",
    "statements": [
     "group",
@@ -421,7 +421,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2523,
+   "line": 2521,
    "lock": "spec",
    "statements": [
     "layer",
@@ -435,7 +435,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1949,
+   "line": 1947,
    "lock": "spec",
    "statements": [
     "as",
@@ -461,7 +461,7 @@
    "file": "templates/35-draw.hxs",
    "covers": "draw",
    "source": "docs/topics/nodes.md",
-   "line": 1596,
+   "line": 1595,
    "lock": "golden",
    "statements": [
     "draw",

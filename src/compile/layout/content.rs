@@ -173,11 +173,13 @@ impl Compiler<'_> {
         self.no_fading(&mut keys, "`row`");
         let rotate = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
         let matrix = keys.flag("matrix", &mut self.diags);
-        let rowsep = keys.nonnegative("rowsep", &mut self.diags);
+        let (gap, rowsep) = match keys.with_number("gap", &mut self.diags) {
+            Some((k, vertical)) => (k.number(&mut self.diags).unwrap_or(6.), vertical),
+            None => (6., None),
+        };
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let face = keys.face(&mut self.diags);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
-        let gap = keys.num("gap", &mut self.diags).unwrap_or(6.0);
         let style = self.resolve_words(&mut keys, "`row`");
         self.no_ends(&style, line, "`row`");
         let mut rows = Vec::new();

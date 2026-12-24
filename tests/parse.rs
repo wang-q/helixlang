@@ -242,7 +242,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
         (drawings, 3),
         (include_str!("../docs/design/30-reuse.md"), 4),
         (include_str!("../docs/design/31-directives.md"), 4),
-        (include_str!("../docs/design/32-functions.md"), 7),
+        (include_str!("../docs/design/32-functions.md"), 8),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
@@ -531,10 +531,10 @@ fn parse_matches_key_precedence_and_annotation_options() {
         svg::to_svg(&compile(annotations).unwrap())
     );
 
-    let pin_single = "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(4) | arrow(\"<-\")) | pindistance(30)]);";
-    let pin_nested_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(20) | shorten(4) | arrow(\"<-\")) | pindistance(30)]);";
-    let pin_outer_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(20)) | pinedge(options() | shorten(4)) | pindistance(30)]);";
-    let pin_distance_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(4) | arrow(\"<-\")) | pindistance(50) | pindistance(30)]);";
+    let pin_single = "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(4) | arrow(\"<-\")) | gap(30)]);";
+    let pin_nested_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(20) | shorten(4) | arrow(\"<-\")) | gap(30)]);";
+    let pin_outer_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(20)) | pinedge(options() | shorten(4)) | gap(30)]);";
+    let pin_distance_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(4) | arrow(\"<-\")) | gap(50) | gap(30)]);";
     let pin_anchor_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\") | anchor('south') | anchor('north')]);";
     let pin_anchor_single =
         "draw circle([0,0],30) | pin(['east',text(\"X\") | anchor('north')]);";
@@ -551,7 +551,7 @@ fn parse_matches_key_precedence_and_annotation_options() {
     for (base, repeated) in [
         (pin_single, pin_nested_duplicate),
         (
-            "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(4)) | pindistance(30)]);",
+            "draw circle([0,0],30) | pin(['east',text(\"X\") | pinedge(options() | shorten(4)) | gap(30)]);",
             pin_outer_duplicate,
         ),
         (pin_single, pin_distance_duplicate),

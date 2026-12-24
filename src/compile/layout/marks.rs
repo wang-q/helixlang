@@ -162,10 +162,8 @@ pub(in crate::compile) struct MarkLook {
     pub(in crate::compile) face: Face,
     pub(in crate::compile) cut: Cut,
     pub(in crate::compile) color: Rgba,
-    /// `labeldistance`: how far a label's words sit from the border.
-    pub(in crate::compile) label_gap: f32,
-    /// `pindistance`: the same for a pin's words, `3ex` unless written.
-    pub(in crate::compile) pin_gap: f32,
+    /// Shared or local distance from the border. Defaults to 0 or 3ex.
+    gap: Option<f32>,
 }
 
 /// What one mark's own options say — TikZ's `label={[red]above:X}`.
@@ -180,8 +178,6 @@ pub(in crate::compile) struct MarkOpts {
     pub(in crate::compile) anchor: Option<(Anchor, VAlign)>,
     /// A name for the words' box, so `anchor("name","north")` reads where they sit.
     pub(in crate::compile) name: Option<String>,
-    /// `pindistance`: this pin's own reach.
-    pub(in crate::compile) gap: Option<f32>,
     /// `pinedge(@edge)`: the look of the line the pin hangs by, and how much of
     /// its near end `shorten` leaves out.
     pub(in crate::compile) edge: Option<(Style, f32)>,
@@ -208,6 +204,32 @@ pub(in crate::compile) fn text_dim() -> Rgba {
 }
 
 impl Compiler<'_> {
+    pub(in crate::compile) fn shape_marks(
+        &mut self,
+        keys: &mut Keys,
+        has_text: bool,
+    ) -> (MarkLook, Vec<Key>) {
+        let marks = keys.marks(&["label", "pin"]);
+        let look = MarkLook {
+            size: keys.size("font", &mut self.diags).unwrap_or(12.0),
+            face: keys.face(&mut self.diags),
+            cut: keys.cut(&mut self.diags),
+            color: if has_text {
+                keys.color("color", &mut self.diags)
+                    .flatten()
+                    .unwrap_or_else(palette::text)
+            } else {
+                keys.ink_color("color", palette::text(), &mut self.diags)
+            },
+            gap: if marks.is_empty() {
+                None
+            } else {
+                keys.num("gap", &mut self.diags)
+            },
+        };
+        (look, marks)
+    }
+
     /// Resolve the shared shape and path names for clips and boolean operands.
     pub(in crate::compile) fn region_named(
         &mut self,
@@ -558,6 +580,8 @@ impl Compiler<'_> {
         look: MarkLook,
         turn: f32,
     ) {
+        // Measure the default leader before applying local typography.
+        let pin_gap = look.default_pin_gap(font);
         for k in marks {
             let pin = k.name == "pin";
             let Mark {
@@ -622,11 +646,7 @@ impl Compiler<'_> {
                 Seat::Center => "center",
                 _ => face_away(dir.1.atan2(dir.0).to_degrees()),
             };
-            let gap = if pin {
-                opts.gap.unwrap_or(look.pin_gap)
-            } else {
-                look.label_gap
-            };
+            let gap = look.gap.unwrap_or(if pin { pin_gap } else { 0. });
             let at = P::new(on.x + dir.0 * gap, on.y + dir.1 * gap);
             if pin {
                 let (style, trim) = match opts.edge.take() {
@@ -846,27 +866,7 @@ impl Compiler<'_> {
                 }),
             }
         }
-        if let Some(key) = keys.take("pindistance") {
-            if !pin {
-                self.diags.push(Diag {
-                    line: key.line,
-                    col: key.col,
-                    msg: "`pindistance` is only for `pin`: the distance for `label` goes on the statement (`labeldistance`)"
-                        .to_string(),
-                });
-            } else {
-                match key.value {
-                    Some(Value::Num(n)) => out.gap = Some(n as f32),
-                    _ => self.diags.push(Diag {
-                        line: key.line,
-                        col: key.col,
-                        msg:
-                            "`pindistance` requires a number: the length of the hairline"
-                                .to_string(),
-                    }),
-                }
-            }
-        }
+        look.gap = keys.num("gap", &mut self.diags).or(look.gap);
         if let Some(key) = keys.take("pinedge") {
             if !pin {
                 self.diags.push(Diag {

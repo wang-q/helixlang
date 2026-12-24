@@ -212,11 +212,10 @@ fn a_pin_edge_refuses_a_nested_style_modifier() {
 /// The leader has an arrow. `shorten` cuts back the end near the shape.
 #[test]
 fn a_pin_edge_carries_an_arrow_and_shortens_its_near_end() {
-    let plain = ok(
-        "draw circle([0, 0],20) | pin(['east',\"X\"]) | pindistance(40) | stroke('none');",
-    );
+    let plain =
+        ok("draw circle([0, 0],20) | pin(['east',\"X\"]) | gap(40) | stroke('none');");
     let armed = ok(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | arrow(\"<-\") | shorten(6)) | pindistance(40)]) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | arrow(\"<-\") | shorten(6)) | gap(40)]) | stroke('none');",
     );
     assert_eq!(
         lines(&plain)[0].0,
@@ -233,11 +232,11 @@ fn a_pin_edge_carries_an_arrow_and_shortens_its_near_end() {
     assert_eq!(pts[1], P::new(60.0, 0.0), "那一头不动");
 }
 
-/// 括号里的 `pindistance` 只管这一支引脚，语句上那个数照旧管别的。
+/// A local `gap` changes one pin and leaves the shape default intact.
 #[test]
 fn a_pin_distance_inside_the_bracket_is_that_pins_own() {
     let fig = ok(
-        "draw circle([0, 0],20) | pindistance(30) | pin(['east',\"a\"]) | pin(['west',text(\"b\") | pindistance(50)]) | stroke('none');",
+        "draw circle([0, 0],20) | gap(30) | pin(['east',\"a\"]) | pin(['west',text(\"b\") | gap(50)]) | stroke('none');",
     );
     let xs: Vec<f32> = lines(&fig).into_iter().map(|(pts, _)| pts[1].x).collect();
     assert_eq!(xs, [50.0, -70.0], "东边 20+30，西边 -20-50");
@@ -246,9 +245,8 @@ fn a_pin_distance_inside_the_bracket_is_that_pins_own() {
 /// A negative pin distance places its word and line endpoint inside the shape.
 #[test]
 fn a_negative_pin_distance_moves_the_pin_inward() {
-    let fig = ok(
-        "draw circle([0, 0],20) | pin(['east',\"X\"]) | pindistance(-5) | stroke('none');",
-    );
+    let fig =
+        ok("draw circle([0, 0],20) | pin(['east',\"X\"]) | gap(-5) | stroke('none');");
     let (pts, _) = &lines(&fig)[0];
     assert_eq!(pts, &[P::new(20.0, 0.0), P::new(15.0, 0.0)]);
     assert_eq!(texts(&fig)[0].0.x, 15.0);
@@ -258,7 +256,7 @@ fn a_negative_pin_distance_moves_the_pin_inward() {
 #[test]
 fn a_negative_pin_shorten_extends_the_edge_into_the_shape() {
     let fig = ok(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | shorten(-6))]) | pindistance(40) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | shorten(-6))]) | gap(40) | stroke('none');",
     );
     let (pts, _) = &lines(&fig)[0];
     assert_eq!(pts, &[P::new(14.0, 0.0), P::new(60.0, 0.0)]);
@@ -268,7 +266,7 @@ fn a_negative_pin_shorten_extends_the_edge_into_the_shape() {
 #[test]
 fn pin_shorten_past_its_distance_reverses_the_edge() {
     let fig = ok(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | shorten(60))]) | pindistance(40) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | shorten(60))]) | gap(40) | stroke('none');",
     );
     let (pts, _) = &lines(&fig)[0];
     assert_eq!(pts, &[P::new(80.0, 0.0), P::new(60.0, 0.0)]);
@@ -346,13 +344,8 @@ fn a_key_outside_the_table_is_reported() {
         edge_on_a_label.contains("`pinedge` is only for `pin`"),
         "{edge_on_a_label}"
     );
-    let distance_on_a_label = err(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | pindistance(9)]) | stroke('none');",
-    );
-    assert!(
-        distance_on_a_label.contains("`pindistance` is only for `pin`"),
-        "{distance_on_a_label}"
-    );
+    let bad_gap = err("draw circle([0,0],20) | label(['east',text('X') | gap(2,3)]);");
+    assert!(bad_gap.contains("`gap`"), "{bad_gap}");
 }
 
 /// `name` requires text and `pinedge` requires an options value.

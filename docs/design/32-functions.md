@@ -86,7 +86,7 @@ draw circle([72,0],12) | label(["east",@term]) | pin([135,"B"]);
 ```hxs
 draw parabola([0,0],[100,0]) | aspect(0.4) | height(25) | name("s");
 draw on_path("s",0.5) | text("A") | sloped() | offset(-12);
-draw circle([100,0],4) | pindistance(40)
+draw circle([100,0],4) | gap(40)
     | pin(["east",text("B") | pinedge(options() | snake(8))]);
 ```
 
@@ -119,4 +119,19 @@ draw rect([70,0],[130,30]) | fill(["warm","accent"])
 draw line([0,0],[60,0]) | dash([6,3],2);
 draw line([0,15],[60,15]) | width(2) | double("track",4);
 draw tree([100,40],"((A,B)X,C);") | depth(80) | support(12,0.5);
+```
+
+## 混排和标注的间距
+
+- `gap(16) | rowsep(8)` 合成 `gap(16,8)`，先段间距，后行间距。原来只有 `rowsep(8)` 时，
+  段间距写原来的默认值 6。
+- 只用一种标注时，`labeldistance(6)` 和 `pindistance(6)` 都改成 `gap(6)`。
+  两种标注共用一个形状时，形状上的 `gap` 对两种都生效。只想移动其中一条时，
+  在该条标注的 `text` 或 `math` 后写 `gap`，另一条仍取默认值。
+
+```hxs
+draw circle([0,0],16)
+    | label(["south","A"])
+    | pin(["east",math("x") | gap(24)]);
+draw row([80,15],["A","1","\n","B","2"]) | matrix() | gap(16,8);
 ```

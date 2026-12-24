@@ -1,7 +1,6 @@
 //! Closed node shapes and their borders.
 
 use crate::ast::{Diag, Stmt, Value};
-use crate::compile::layout::marks::MarkLook;
 use crate::compile::layout::text::{
     BoxKeys, node_in, outer_sep, sep, span_shape, word_lines,
 };
@@ -10,7 +9,6 @@ use crate::compile::style::{Ink, Keys};
 use crate::compile::{Compiler, keyed_name, kind_word, shape_word};
 use crate::font::Font;
 use crate::ir::{Arrow, Heads, Item, P, Style};
-use crate::palette;
 use crate::shape::{ShapeKind, poly};
 
 /// `shape`: which border a `rect` draws inside its box.
@@ -145,25 +143,7 @@ impl Compiler<'_> {
         }
         // The label and its marks share the expanded typography settings.
         // Leave `minimum` for the box after removing the label keys.
-        let mut look = MarkLook {
-            size: keys.size("font", &mut self.diags).unwrap_or(12.0),
-            face: keys.face(&mut self.diags),
-            cut: keys.cut(&mut self.diags),
-            color: if node.is_some() {
-                keys.color("color", &mut self.diags)
-                    .flatten()
-                    .unwrap_or_else(palette::text)
-            } else {
-                keys.ink_color("color", palette::text(), &mut self.diags)
-            },
-            label_gap: 0.0,
-            pin_gap: 0.0,
-        };
-        look.label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
-        look.pin_gap = keys
-            .num("pindistance", &mut self.diags)
-            .unwrap_or_else(|| look.default_pin_gap(font));
-        let marks = keys.marks(&["label", "pin"]);
+        let (look, marks) = self.shape_marks(&mut keys, node.is_some());
         for name in [
             "text",
             "math",
@@ -376,25 +356,7 @@ impl Compiler<'_> {
                     .into(),
             });
         }
-        let mut look = MarkLook {
-            size: keys.size("font", &mut self.diags).unwrap_or(12.0),
-            face: keys.face(&mut self.diags),
-            cut: keys.cut(&mut self.diags),
-            color: if node.is_some() {
-                keys.color("color", &mut self.diags)
-                    .flatten()
-                    .unwrap_or_else(palette::text)
-            } else {
-                keys.ink_color("color", palette::text(), &mut self.diags)
-            },
-            label_gap: 0.0,
-            pin_gap: 0.0,
-        };
-        look.label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
-        look.pin_gap = keys
-            .num("pindistance", &mut self.diags)
-            .unwrap_or_else(|| look.default_pin_gap(font));
-        let marks = keys.marks(&["label", "pin"]);
+        let (look, marks) = self.shape_marks(&mut keys, node.is_some());
         for name in [
             "text",
             "math",
@@ -531,25 +493,7 @@ impl Compiler<'_> {
                 });
             }
         }
-        let mut look = MarkLook {
-            size: keys.size("font", &mut self.diags).unwrap_or(12.0),
-            face: keys.face(&mut self.diags),
-            cut: keys.cut(&mut self.diags),
-            color: if node.is_some() {
-                keys.color("color", &mut self.diags)
-                    .flatten()
-                    .unwrap_or_else(palette::text)
-            } else {
-                keys.ink_color("color", palette::text(), &mut self.diags)
-            },
-            label_gap: 0.0,
-            pin_gap: 0.0,
-        };
-        look.label_gap = keys.num("labeldistance", &mut self.diags).unwrap_or(0.0);
-        look.pin_gap = keys
-            .num("pindistance", &mut self.diags)
-            .unwrap_or_else(|| look.default_pin_gap(font));
-        let marks = keys.marks(&["label", "pin"]);
+        let (look, marks) = self.shape_marks(&mut keys, node.is_some());
         // `minimum` stays: it is read into the box below, and only the
         // label's own keys are `node_in`'s.
         for name in [

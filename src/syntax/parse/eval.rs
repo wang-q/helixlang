@@ -62,6 +62,12 @@ fn replacement(name: &str) -> Option<&'static str> {
         "dashphase" => "Use `dash(pattern,phase)`.",
         "core" => "Use `double(color,width)`.",
         "supportpos" => "Use `support(size,position)` on a rectangular tree.",
+        "labeldistance" | "pindistance" => {
+            "Use `gap(d)` on the shape or on the content of a single label or pin."
+        }
+        "rowsep" => {
+            "Use `gap(horizontal,vertical)` on the row. The default horizontal gap is 6."
+        }
         "shadowscale" => "Use `shadow(scale)`.",
         _ => return None,
     })

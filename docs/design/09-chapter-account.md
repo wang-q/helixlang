@@ -423,7 +423,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 - 标注的两层样式：`every label` 与 `every pin edge` 这两层整幅图的默认样式本身（0 例要
   它：第 252 页那三条蛇形引脚每条各写一遍 `pinedge={snake …}`）、`centered`（只有两行才有
   分别）。某一处标注的样子全都收了（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[absolute]`
-  `pindistance=` `pinedge(options() | snake(8))`），引号写法判成同一张图。
+  `gap` `pinedge(options() | snake(8))`），引号写法判成同一张图。
 - 别的：`foreach` 自己（2），判过不做。
 
 ### 各节判过的几处

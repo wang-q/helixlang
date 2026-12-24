@@ -1,6 +1,6 @@
 # HelixLang 函数索引
 
-本页按作图任务列出 HelixLang 提供的 183 个函数名。
+本页按作图任务列出 HelixLang 提供的 180 个函数名。
 同名函数的用法放在一起，每种写法各有一段示例。
 HelixExpr 的公共函数见该项目的文档。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
@@ -1255,6 +1255,20 @@ draw row([0,0],["半径",math("r"),"\n","直径",math("2r")]);
 draw row([0,0],["A","B"]) | gap(12);
 ```
 
+给两项时，先写段间距，再写行间距。
+
+```hxs
+draw row([0,0],["A","1","\n","B","2"]) | matrix() | gap(16,8);
+```
+
+给形状上的标注留出间距。单条标注可以覆盖形状的设置，负数向内移。
+
+```hxs
+draw circle([0,0],16) | gap(24)
+    | pin(["east","B"])
+    | label(text("A") | gap(4));
+```
+
 在树中设置纵向间距。
 
 ```hxs
@@ -1267,14 +1281,6 @@ draw tree([0,0],"(A,B);") | depth(60) | gap(24);
 ```hxs
 draw chart([0,0],[160,90])
     | line(options() | x([0,1,5,6]) | y([1,2,3,4]) | gap(2));
-```
-
-#### `rowsep`
-
-指定 `row` 中相邻两行字盒的间距。
-
-```hxs
-draw row([0,0],["A","\n","B"]) | rowsep(8);
 ```
 
 #### `matrix`
@@ -1387,6 +1393,8 @@ draw text([0,0],7) | decimals(0) | prefix("L");
 
 ### 边框旁的标注
 
+标注与边框的距离用 [`gap`](#gap) 指定。
+
 #### `label`
 
 在形状边界旁放正文或公式。用 `[位置,内容]` 指定方向，省略位置时放在北侧。
@@ -1412,14 +1420,6 @@ draw rect([0,0])
     | label(text("A") | absolute());
 ```
 
-#### `labeldistance`
-
-指定标注与形状边界的间距，负数向内移。
-
-```hxs
-draw circle([0,0],10) | label("A") | labeldistance(6);
-```
-
 #### `outline`
 
 给标注加边框。
@@ -1437,14 +1437,6 @@ draw circle([0,0],10)
 
 ```hxs
 draw circle([0,0],10) | pin(["east",math("x_1")]);
-```
-
-#### `pindistance`
-
-指定形状与引线标注之间的距离。
-
-```hxs
-draw circle([0,0],10) | pin("A") | pindistance(30);
 ```
 
 #### `pinedge`
@@ -1473,7 +1465,7 @@ draw circle([0,0],10)
 
 ```hxs
 draw circle([0,0],10)
-    | pindistance(40)
+    | gap(40)
     | pin(text("A")
         | pinedge(options() | snake(8)));
 ```

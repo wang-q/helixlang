@@ -297,9 +297,28 @@ fn turned_row_shares_one_pivot() {
 }
 
 #[test]
+fn a_row_gap_takes_horizontal_then_vertical_spacing() {
+    let src = r#"draw row([0,50],["A","B",'\n',"C","D"]) | matrix() | gap(16,8);"#;
+    let fig = ok(src);
+    assert_eq!(
+        helixlang::svg::to_svg(&fig),
+        helixlang::svg::to_svg(&ok(&src.replace("gap(16,8)", "gap([16,8])")))
+    );
+    let wider = ok(&src.replace("gap(16,8)", "gap(20,11)"));
+    let get = |item: &Item| match item {
+        Item::Text { pos, .. } => *pos,
+        _ => panic!("expected text"),
+    };
+    let d = get(&fig.items[3]);
+    let moved = get(&wider.items[3]);
+    assert!((moved.x - d.x - 4.).abs() < 0.001);
+    assert!((moved.y - d.y + 3.).abs() < 0.001);
+}
+
+#[test]
 fn stacked_mixed_rows_share_baselines_and_reserve_tall_formulas() {
     let fig = ok(
-        r#"draw row([10,100],["Slope",math("m"),'\n',"Ratio",math("\frac{a}{b}") | size(36)]) | size(12) | rowsep(5);"#,
+        r#"draw row([10,100],["Slope",math("m"),'\n',"Ratio",math("\frac{a}{b}") | size(36)]) | size(12) | gap(6,5);"#,
     );
     let [
         Item::Text { pos: a, .. },
@@ -357,7 +376,7 @@ fn broken_rows_are_diagnosed() {
         r#"draw row([0,0],["x",'\n']);"#,
         r#"draw row([0,0],["x",'\n','\n',"y"]);"#,
         r#"draw row([0,0],["a","b",'\n',"x"]) | matrix();"#,
-        r#"draw row([0,0],["x",'\n',"y"]) | rowsep(-1);"#,
+        r#"draw row([0,0],["x",'\n',"y"]) | gap(6,-1);"#,
     ] {
         err(src);
     }

@@ -966,7 +966,7 @@ draw line(anchor("c","mid_east"),anchor("d","mid_west")) | stroke("match") | das
 `label(["north","A"])` 把 A 放在上方。数组第一项可以是任意有限角度（度，按 360° 周期计算），也可以是九个方位名之一。
 字的锚是背对形状的那一边：0° 用
 `west`、90° 用 `south`、45° 用 `south_west`。四段字于是各贴在圆外。
-`center` 把字放在形状中心；没有外向方向，所以 `labeldistance` 与 `pindistance` 都不产生位移，
+`center` 把字放在形状中心；没有外向方向，所以 `gap` 不产生位移，
 `pin(["center","A"])` 的引线长度为零。
 
 ```hxs
@@ -1036,17 +1036,16 @@ draw rect([150, 62]) | size([210, 60]) | text("box") | fill("neutral") | stroke(
 
 ### 引脚
 
-`pin` 与 `label` 同一个位置、同一段字，另画一条从边框到字的细线。线长由 `pindistance`
-说，默认三个 x 高（`3ex`：字号 12 时 19.5，字号 36 时 58.6）；`labeldistance` 是 `label`
-那侧的对应键，默认 0，写个数就把字推出去，负数是往里挪。`pindistance` 为负时，字端也移进
-形状。
+`pin` 从边框向标注画一条引线。`gap` 指定文字到边框的距离，写在形状上时所有标注共用。
+省略时 `label` 贴着边框，`pin` 留三个 x 高（`3ex`，字号 12 时 19.5，字号 36 时 58.6）。
+负数把字移进形状。右图把 `gap(14)` 放在公式后面，南侧的文字仍贴着边框。
 
 ```hxs
 draw rect([0, 0],[350, 165]) | fill("bg");
 draw circle([95, 80],34) | text("q_0") | fill("neutral") | stroke("text_dim") | pin([60,"60"])
-    | pin(["east","east"]) | pindistance(22);
-draw circle([250, 62],26) | text("x") | fill("neutral") | stroke("text_dim") | pin(["north",math("x_1")])
-    | pindistance(14) | label(["south","label"]);
+    | pin(["east","east"]) | gap(22);
+draw circle([250, 62],26) | text("x") | fill("neutral") | stroke("text_dim") | pin(["north",math("x_1") | gap(14)])
+    | label(["south","label"]);
 ```
 
 <!-- fig pin-hairline -->
@@ -1073,8 +1072,8 @@ draw circle([250, 62],26) | text("x") | fill("neutral") | stroke("text_dim") | p
 给标注指定选项时，写 `label(["north",text("X") | color("warm")])`，对应 TikZ 的
 `label={[red]above:X}`（`pgfmanual-en-tikz-shapes.tex:2170`）。`text` 给出标注文字，
 省略位置时取 `north`。`anchor` 指定字盒的锚点，`name` 给字盒命名，
-后面的语句可以从 `anchor("名字","方位")` 起笔。引脚另收 `pindistance`
-与 `pinedge(options() | width(1))`，后者收线条样式键（如 `stroke`、`width`、`dash`、`cap`、`arrow`），也可将选项绑定为 `@edge` 后写 `pinedge(@edge)`，里面不能再套 `style`。`shorten` 控制靠形状那头的线起点：正数往字端缩，负数移进形状；超过 `pindistance` 时起点越过字端，线段反向。
+后面的语句可以从 `anchor("名字","方位")` 起笔。单条标注可以用 `gap` 指定距离。
+引脚另收 `pinedge(options() | width(1))`，里面写线条样式键（如 `stroke`、`width`、`dash`、`cap`、`arrow`），也可将选项绑定为 `@edge` 后写 `pinedge(@edge)`，里面不能再套 `style`。`shorten` 控制靠形状那头的线起点：正数往字端缩，负数移进形状；超过引线长度时起点越过字端，线段反向。
 
 ```hxs
 draw rect([0, 0],[340, 175]) | fill("bg");
@@ -1084,7 +1083,7 @@ draw circle([100, 92],38) | text("q") | fill("neutral") | stroke("text_dim")
     | label([45,text("45") | name("tip")]);
 draw line("tip",relative([26, 26])) | stroke("warm") | width(2);
 draw circle([255, 92],30) | text("q") | fill("neutral") | stroke("text_dim")
-    | pin(["east",text("粗") | pinedge(options() | stroke("warm") | width(4)) | pindistance(24)])
+    | pin(["east",text("粗") | pinedge(options() | stroke("warm") | width(4)) | gap(24)])
     | pin(["north","细"]);
 ```
 
@@ -1116,7 +1115,7 @@ draw circle([255, 92],30) | text("q") | fill("neutral") | stroke("text_dim")
 
 ```hxs
 draw rect([0, 0],[210, 155]) | fill("bg");
-draw circle([60, 52],34) | text("my circle") | fill("neutral") | stroke("text_dim") | pindistance(42)
+draw circle([60, 52],34) | text("my circle") | fill("neutral") | stroke("text_dim") | gap(42)
     | pin(["north",text("Z") | pinedge(options() | snake(8) | arrow("<-"))])
     | pin(["north_east",text("Y") | pinedge(options() | snake(8) | arrow("<-"))])
     | pin(["east",text("X") | pinedge(options() | snake(8) | arrow("<-"))]);
@@ -1481,7 +1480,7 @@ draw group() | name("panel") {
   draw row([20,80],[
     "Resistance",math("R=U/I"),"\n",
     "Power",math("P=UI")
-  ]) | matrix() | rowsep(8) | gap(16) | size(16);
+  ]) | matrix() | gap(16,8) | size(16);
 }
 draw rect("panel") | fit() | pad(8) | stroke("accent");
 ```

@@ -78,6 +78,7 @@ fn numeric_key(key: &str) -> bool {
             | "offset"
             | "snake"
             | "support"
+            | "gap"
             | "height"
             | "aspect"
             | "left"

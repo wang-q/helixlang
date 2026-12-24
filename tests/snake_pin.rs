@@ -50,9 +50,8 @@ fn lines(fig: &helixlang::Figure) -> Vec<(Vec<P>, Style)> {
 /// 一个直引脚仍是两点，不写 `snake` 时旧画法一字不变。
 #[test]
 fn a_plain_pin_stays_a_straight_two_point_line() {
-    let fig = ok(
-        "draw circle([0, 0],20) | pindistance(40) | pin(['east',\"X\"]) | stroke('none');",
-    );
+    let fig =
+        ok("draw circle([0, 0],20) | gap(40) | pin(['east',\"X\"]) | stroke('none');");
     let ls = lines(&fig);
     assert_eq!(ls.len(), 1);
     assert_eq!(ls[0].0, vec![P::new(20.0, 0.0), P::new(60.0, 0.0)]);
@@ -64,7 +63,7 @@ fn a_plain_pin_stays_a_straight_two_point_line() {
 fn a_snake_pin_walks_a_sine_after_a_straight_lead() {
     let pre = 4.0 * PT;
     let fig = ok(&format!(
-        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | snake({pre}))]) | stroke('none');"
+        "draw circle([0, 0],20) | gap(40) | pin(['east',text(\"X\") | pinedge(options() | snake({pre}))]) | stroke('none');"
     ));
     let ls = lines(&fig);
     assert_eq!(ls.len(), 1, "只有一条引脚细线");
@@ -113,7 +112,7 @@ fn a_snake_pin_walks_a_sine_after_a_straight_lead() {
 #[test]
 fn snake_without_a_lead_starts_the_wave_at_the_border() {
     let fig = ok(
-        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | snake())]) | stroke('none');",
+        "draw circle([0, 0],20) | gap(40) | pin(['east',text(\"X\") | pinedge(options() | snake())]) | stroke('none');",
     );
     let pts = &lines(&fig)[0].0;
     assert_eq!(pts[0], P::new(20.0, 0.0));
@@ -126,7 +125,7 @@ fn snake_without_a_lead_starts_the_wave_at_the_border() {
 #[test]
 fn a_snake_lead_longer_than_the_pin_keeps_the_line_straight() {
     let fig = ok(
-        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | snake(60))]) | stroke('none');",
+        "draw circle([0, 0],20) | gap(40) | pin(['east',text(\"X\") | pinedge(options() | snake(60))]) | stroke('none');",
     );
     let pts = &lines(&fig)[0].0;
     assert_eq!(pts.first(), Some(&P::new(20.0, 0.0)));
@@ -139,7 +138,7 @@ fn a_snake_lead_longer_than_the_pin_keeps_the_line_straight() {
 #[test]
 fn a_snake_pin_carries_an_arrow_and_shortens_its_near_end() {
     let fig = ok(
-        "draw circle([0, 0],20) | pindistance(40) | pin(['east',text(\"X\") | pinedge(options() | arrow(\"<-\") | shorten(6) | snake(16))]) | stroke('none');",
+        "draw circle([0, 0],20) | gap(40) | pin(['east',text(\"X\") | pinedge(options() | arrow(\"<-\") | shorten(6) | snake(16))]) | stroke('none');",
     );
     let (pts, style) = &lines(&fig)[0];
     assert_eq!(style.heads.nstart, 1, "起端一支尖");
@@ -158,7 +157,7 @@ fn a_snake_pin_carries_an_arrow_and_shortens_its_near_end() {
 #[test]
 fn three_snake_pins_around_a_circle() {
     let fig = ok(
-        "draw circle([0, 0],30) | pindistance(60) | pin(['north',text(\"Z\") | pinedge(options() | snake(8.44))]) | pin(['north_east',text(\"Y\") | pinedge(options() | snake(8.44))]) | pin(['east',text(\"X\") | pinedge(options() | snake(8.44))]) | stroke('none');",
+        "draw circle([0, 0],30) | gap(60) | pin(['north',text(\"Z\") | pinedge(options() | snake(8.44))]) | pin(['north_east',text(\"Y\") | pinedge(options() | snake(8.44))]) | pin(['east',text(\"X\") | pinedge(options() | snake(8.44))]) | stroke('none');",
     );
     let ls = lines(&fig);
     assert_eq!(ls.len(), 3, "三条引脚细线");

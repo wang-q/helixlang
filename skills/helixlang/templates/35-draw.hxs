@@ -1,4 +1,4 @@
-// 出处：docs/topics/nodes.md:1596（图 text-value）
+// 出处：docs/topics/nodes.md:1595（图 text-value）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0,0],[240,120]) | fill("bg");
 draw line([24,84],[216,84]) | name("top") | stroke("accent") | width(1.5) | arrow("end");

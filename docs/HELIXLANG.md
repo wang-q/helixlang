@@ -780,8 +780,6 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minimum` 给出框的下限，两者取大的 | 无（不写即按排出来的量） |
 | `label` | 在矩形、圆或椭圆的边框旁排字。给出内容或 `[位置,内容]`。位置可以是角度或九个方位名。内容可以是字符串、`text("A")` 或 `math("x")`，见第 2.5 节「标注自己的样子」 | 默认放在北侧 |
 | `pin` | 用法同 `label`，另从边界向标注画一条细线。位置为 `center` 时引线长度为零 | 默认放在北侧 |
-| `labeldistance` | 数（仅 `rect` / `circle` / `ellipse`）：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里；按页面坐标给定，不随 `scale` 缩放 | `0` |
-| `pindistance` | 数（仅 `rect` / `circle` / `ellipse`）：`pin` 那条细线多长，TikZ 的 `pin distance`；标注自己的 `pindistance` 可覆盖；按页面坐标给定，不随 `scale` 缩放 | `3ex`（字号 12 时 19.5） |
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
 | `split_node` | 用水平直径把圆分成两半。上半段由圆的 `text` 或 `math` 给出，参数给出下半段的字符串、正文或公式 | 省略时不分隔 |
 | `font` | 正数（仅形状里的字）：字多大 | `12` |
@@ -798,7 +796,7 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
 | `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
 | `style` | 选项值，如 `style(@edge)` 或 `style(options() \| stroke("accent"))`。覆盖次序见 §2.4 | 无 |
-| `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
+| `gap` | `row` 的段间距，可加行间距作为第二个参数。形状或标注上指定字与边框的距离。树上指定纵向间距，折线系列上指定横坐标差的断开阈值 | 段间距 6，行间距按内容算。`label` 为 0，`pin` 为 3ex。树为 40，系列默认不断开 |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` |
 | `depth` | 非负数（仅 `tree`，根到最深叶的横向距离，`tidy` 为父子框的横向间隔） | 必写 |
 | `mode` | 树用 `phylogram` / `cladogram` / `tidy` / `chronogram`，投影用 `ortho` / `perspective` | 树用 `phylogram`，投影用 `ortho` |
@@ -807,7 +805,6 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `cull` | 只保留投影后逆时针的面 | 关 |
 | `point` / `line` / `face` / `text` | 投影图元的选项组，每个顶点写一个 `p([@x,@y,@z])` | 无 |
 | `matrix` | 同一列的段靠左对齐（仅 `row`） | 关 |
-| `rowsep` | 行盒之间的非负间距（仅 `row`） | 按基线与内容算 |
 | `collapse` | 折叠具名内部节点（仅 `tree`） | 无 |
 | `branch` | 按节点名指定入枝样式（仅矩形树） | 沿用树的笔 |
 | `support` | 树的内部标签字号，非负数，`0` 隐藏。矩形树可加第二个参数，指定沿入枝的位置比例，范围 `0..=1`。省略时从父节点向右留空 | `tidy` 沿用 `size`，其余为 `0` |
@@ -1535,7 +1532,7 @@ draw row([60,240],["半径 ",math("r")," 的圆面积是 ",math(q(\pi r^2))]) | 
 独立的 `math` 绕公式盒中心转，旋转时不能加 `bg`。外层 `rotate` 只移动这两种语句的坐标。
 在两段之间插入 `"\n"` 换行，例如 `draw row([0,60],["R",math("U/I"),"\n","P",math("UI")]) | matrix();`。
 第一行从给定坐标开始，后续行向下排。默认基线间距取行距与上下两行所需高度中的较大值。
-写 `rowsep(8)` 时两行盒之间留 8 像素。写 `matrix()` 时每段占一格，各行格数相同，列宽取该列最宽的一格。
+`gap(16,8)` 在同一行的相邻两段之间留 16 像素，在相邻行盒之间留 8 像素。行间距不能为负。写 `matrix()` 时每段占一格，各行格数相同，列宽取该列最宽的一格。
 多行一起绕整个盒心旋转。空行或正文段里的 `\n` 报错。`size(0)` 不生成图元，仍检查语法、颜色与公式。
 
 #### 值：一句话，或一个数
@@ -1620,7 +1617,7 @@ draw math([@px-8,300],q(\sin\alpha)) | size(14) | color("miss") | anchor("base_e
 `text`、`math`、`row` 画的是字，没有一条描边，也没有一块可以上色的面。`color` 是这一行的
 墨，`size` 是字号，`anchor` 说这个点落在字盒的哪个方位（只有 `text` 与 `math` 收，`row`
 没有：整行落在它写下的那个起点上）。三种都可写 `rotate`。`text` 另有 `sloped`、`along`、
-`offset`、`face`，`math` 另有 `inline`，`row` 另有 `gap`、`face`、`matrix` 和 `rowsep`，
+`offset`、`face`，`math` 另有 `inline`，`row` 另有 `gap`、`face` 和 `matrix`，
 `text` 与 `math` 另有垫底的 `bg` 与配它的 `inset`。`arrow("none")` 关闭箭头，也可取消样式继承的箭头。
 
 其余那些键没有落点，写了报错，句子说的是键想要什么：
@@ -1770,7 +1767,7 @@ TikZ 把标注挂在 node 上：`label=60:$60^\circ$` 再排一段字，`pin=rig
 
 ```hxs
 draw circle([100, 80],40) | text("my") | name("c") | label([60,"60"]) | label(["south","-90"]);
-draw circle([300, 80],40) | math("q_0") | pin([60,"q"]) | pin(["east",math("x_1")]) | pindistance(30);
+draw circle([300, 80],40) | math("q_0") | pin([60,"q"]) | pin(["east",math("x_1")]) | gap(30);
 ```
 
 - 两项数组的第一项是位置，第二项是文本。位置收有限角度（度，按 360° 周期计算）
@@ -1786,9 +1783,10 @@ draw circle([300, 80],40) | math("q_0") | pin([60,"q"]) | pin(["east",math("x_1"
   `south_west`，同一处的两段字会一上一下错开。手册把这一跳叫 "jump"。
 - `label(["north_east","A"])` 用的是框的**那个角**，`label([45,"A"])` 用的是**射线从边上出去的地方**：椭圆和
   宽框上这是两处（`anchor("b","north_east")` 与 `anchor("b",45)` 一样的两处）。
-- `labeldistance` 在边框与字之间再插一段（默认 `0`，字边贴着边框；负数往里挪）；
-  `pindistance` 是那条细线的长度（默认 `3ex`，随字号走）。位置为 `center` 时没有外向方向，
-  这两个距离键都不产生位移。
+- `gap(d)` 设定字与边框之间的距离。形状上写一次，所有标注共用。单条标注上的
+  `gap` 优先，例如 `label(text("A") | gap(6))` 只移动 A。只给没有标注的形状写 `gap` 会报错。
+  `label` 默认贴着边框，`pin` 默认留出形状字体的三个 x 高（`3ex`）。
+  距离按页面坐标计算，不随组缩放。负数向内移，位置为 `center` 时没有位移。
 - `pin` 的细线从边框量到字的那一边，颜色 `text_dim`、线宽是默认线宽。手册的 `every pin edge`
   是 `help lines`（灰、0.2pt），这里的灰是 `text_dim`，线宽不另设。
 - 标注与形状里的字同一副脸：`font` `cut` `face` `color` 一起过去。不改形状自己的尺寸。
@@ -1811,7 +1809,7 @@ draw circle([100, 80],40) | text("q") | name("c")
     | label([180,text("贴") | anchor("north")]);
 draw circle([300, 80],40) | text("q")
     | label(["north_west",math("a,b") | name("la")])
-    | pin(["east",text("X") | pinedge(options() | arrow("<-") | shorten(4)) | pindistance(30)]);
+    | pin(["east",text("X") | pinedge(options() | arrow("<-") | shorten(4)) | gap(30)]);
 ```
 
 | 键 | 值 | 意思 |
@@ -1819,7 +1817,7 @@ draw circle([300, 80],40) | text("q")
 | `color` | 颜色，调色板名写成文本 | 标注的字色。例如 `label(text("A") \| color("#ff0000"))` |
 | `anchor` | 十五个方位词（与 `anchor` 同一张表） | 换掉"背对形状"那一边。手册的 `label={[below]180:…}` 是 `anchor("north")`：字盒的顶贴在边框点上 |
 | `name` | 名字（§2.4） | 这段字的盒子进形状表，后面的语句能从 `anchor("名字","方位")` 起笔 |
-| `pindistance` | 数（仅 `pin`） | 这一支引脚自己的长度，换掉语句上的那个；负数把字端移进形状 |
+| `gap` | 数 | 只改变这一条标注与形状之间的距离，负数把字移进形状 |
 | `pinedge` | 一组线条样式键（仅 `pin`，如 `options() \| stroke("warm") \| width(2) \| dash("dotted") \| arrow("end")`），以及 `shorten`、`snake` | 线条样式沿用普通路径的读法；`shorten` 从靠形状的那一头沿线移起点，不限于引脚长度；`snake` 把线换成正弦波浪（TikZ 的 `decoration=snake`），`snake(8)` 保留开头 8 像素的直段 |
 | `outline` | 标志 | 给这段字画一圈框，对应 TikZ 节点上的 `draw` |
 | `inset` | 数 | 字与框之间留多少，默认三分之一字号（TikZ 的 `inner sep`） |
@@ -1828,7 +1826,7 @@ draw circle([300, 80],40) | text("q")
 
 - `pinedge` 直接接收线条选项。例如 `options() | stroke("warm") | width(2) as @edge;` 之后写 `pinedge(@edge)`，里面不能再套 `style`。
   `shorten` 设定从边框那一头沿引脚方向移动的距离，正数向字端缩、负数移进形状。
-  它不受 `pindistance` 限制；超过字端时，线起点越过字端，线段方向反过来。
+  它不受 `gap` 限制；超过字端时，线起点越过字端，线段方向反过来。
 - `pinedge(options() | snake())` 把那条细线换成一条正弦波浪：周期 10pt、振幅 2.5pt（PGF 的默认，
   按 `PT = 60×2.54/72.27` 折成像素），两端收回到直线上，箭头的尖与字的那一头都不动。
   `snake(d)` 在开头保留 `d` 像素直段。`d` 不能为负，超过引脚长度时整条保持直线（手册第 252 页写

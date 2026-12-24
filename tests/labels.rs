@@ -200,15 +200,14 @@ fn a_rotated_shape_keeps_its_labels_upright_and_absolute_uses_the_page() {
     );
 }
 
-/// `labeldistance` adds a gap between border and label. A negative value moves it inward.
+/// `gap` adds a gap between border and label. A negative value moves it inward.
 #[test]
 fn label_distance_is_added_between_the_two() {
     let near = ok("draw circle([0, 0],20) | label(['east',\"x\"]) | stroke('none');");
-    let far = ok(
-        "draw circle([0, 0],20) | label(['east',\"x\"]) | labeldistance(12) | stroke('none');",
-    );
+    let far =
+        ok("draw circle([0, 0],20) | label(['east',\"x\"]) | gap(12) | stroke('none');");
     let inside = ok(
-        "draw circle([0, 0],20) | label(['east',\"x\"]) | labeldistance(-12) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',\"x\"]) | gap(-12) | stroke('none');",
     );
     assert_eq!(texts(&near)[0].0.x, 20.0);
     assert_eq!(texts(&far)[0].0.x, 32.0);
@@ -229,12 +228,37 @@ fn a_pin_draws_the_hairline_from_the_border() {
     assert_eq!(pos.x, 20.0 + gap, "字贴在线的那一头");
 }
 
-/// `pindistance` changes the leader length independently of `labeldistance`.
+#[test]
+fn the_shape_gap_applies_to_both_mark_kinds_and_each_mark_can_override_it() {
+    for shape in [
+        "circle([0,0],20)",
+        "rect([-20,-20],[20,20])",
+        "ellipse([0,0]) | size([40,36])",
+    ] {
+        let src = format!(
+            "draw {shape} | stroke('none') | gap(9)
+            | label(['east','L']) | pin(['east','P'])
+            | label(['east',text('A') | gap(-2)]) | pin(['east',text('B') | gap(14)]);"
+        );
+        let fig = ok(&src);
+        let x: Vec<_> = texts(&fig).into_iter().map(|t| t.0.x).collect();
+        assert_eq!(x, [29., 29., 18., 34.], "{src}");
+        assert_eq!(lines(&fig)[1], [P::new(20., 0.), P::new(34., 0.)]);
+    }
+    for bad in [
+        "draw circle([0,0],20) | gap(9);",
+        "draw circle([0,0],20) | gap(2,3) | label('A');",
+        "draw circle([0,0],20) | pin(text('X') | gap('bad'));",
+    ] {
+        assert!(helixlang::compile(bad).is_err(), "{bad}");
+    }
+}
+
+/// The gap sets the length of a pin's leader.
 #[test]
 fn pin_distance_is_the_length_of_the_hairline() {
-    let fig = ok(
-        "draw circle([0, 0],20) | pin(['east',\"X\"]) | pindistance(40) | stroke('none');",
-    );
+    let fig =
+        ok("draw circle([0, 0],20) | pin(['east',\"X\"]) | gap(40) | stroke('none');");
     assert_eq!(lines(&fig)[0], vec![P::new(20.0, 0.0), P::new(60.0, 0.0)]);
     assert_eq!(texts(&fig)[0].0.x, 60.0);
 }
@@ -308,9 +332,8 @@ fn center_writes_on_top_of_the_node() {
 
 #[test]
 fn a_center_pin_has_no_edge_to_draw() {
-    let fig = ok(
-        "draw circle([0, 0],20) | pin(['center',\"R\"]) | pindistance(10) | stroke('none');",
-    );
+    let fig =
+        ok("draw circle([0, 0],20) | pin(['center',\"R\"]) | gap(10) | stroke('none');");
     assert_eq!(lines(&fig), [vec![P::new(0.0, 0.0), P::new(0.0, 0.0)]]);
     let (pos, anchor, text) = &texts(&fig)[0];
     assert_eq!(text, "R");
@@ -425,14 +448,12 @@ fn a_circle_can_carry_eight_marks() {
 
 #[test]
 fn circle_labels_and_pins_apply_group_transforms_once() {
-    let flat = ok(concat!(
-        "draw circle([120,90],10) | label(['east',\"L\"]) | labeldistance(5) ",
-        "| pin(['north',\"P\"]) | pindistance(40);"
-    ));
-    let grouped = ok(concat!(
-        "draw group() | at([100,50]) | scale(2) { draw circle([10,20],5) | label(['east',\"L\"]) ",
-        "| labeldistance(5) | pin(['north',\"P\"]) | pindistance(40); }"
-    ));
+    let flat = ok("draw circle([120,90],10) | gap(40)
+        | label(['east',text('L') | gap(5)]) | pin(['north','P']);");
+    let grouped = ok("draw group() | at([100,50]) | scale(2) {
+        draw circle([10,20],5) | gap(5)
+            | label(['east','L']) | pin(['north',text('P') | gap(40)]);
+    }");
     for ((actual, anchor, text), (expected, expected_anchor, expected_text)) in
         texts(&grouped).into_iter().zip(texts(&flat))
     {
