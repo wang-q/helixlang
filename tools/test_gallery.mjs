@@ -41,6 +41,83 @@ function draw(text, data, traced = false) {
   assert.ok(result.ok, JSON.stringify(result.diagnostics) + '\n' + text.slice(0, 280));
   return result;
 }
+
+// Compare the same value inline and through a binding. A later argument
+// starting with a sign or parenthesis needs a block to end the preceding
+// expression. Pipes adapt the corpus values to specific drawing types.
+const adjacent = (v) => /^[-+(]/.test(v) ? '{' + v + '}' : v;
+const regions = 'rect [0,0] [5,5] name=a; rect [1,1] [8,8] name=b; ';
+const circles = 'circle [10,10] r=3 name=a; circle [14,10] r=3 name=b; ';
+const slots = [
+  [v => `text [0,0] ${adjacent(v)};`],
+  [v => `circle [0,0] r=${v};`],
+  [v => `circle [0,0] fill=${v} r=9;`],
+  [v => `group name=${v} { circle [0,0] r=3; }`],
+  [v => `circle [0,0] label=${v} r=3;`],
+  [v => `row [0,0] { ${v}; }`],
+  [v => `circle ${v} r=1;`],
+  [v => `each ${v} as @j { circle [0,0] r=1; }`],
+  [v => `line [0,0] ${adjacent(v)};`],
+  [v => `group at=${v} { circle [0,0] r=1; }`],
+  [v => `edges ${v} { [0,2]; }`],
+  [v => `circle [0,0] r=9 name=${v};`],
+  [v => `rect [0,0] size=${v};`],
+  [v => `text ${v} "A";`],
+  [v => regions + `boolean difference ${v} "b";`, ' | if("a","b")'],
+  [v => regions + `boolean union "a" ${adjacent(v)};`, ' | if("a","b")'],
+  [v => circles + `line [0,10] [20,10] name=s; meet ${v} "s" name=p take=left; circle "p" r=1;`, ' | if("a","b")'],
+  [v => regions + `clip ${v}; rect [0,0] [8,8];`, ' | if("a","b")'],
+  [v => `circle [0,0] r=3 opacity=${v};`, ' | if(0,1)'],
+  [v => `group opacity=${v} { circle [0,0] r=3; }`, ' | if(0,1)'],
+  [v => `style s = opacity=${v}; circle [0,0] r=3 style=s;`, ' | if(0.25,0.5)'],
+  [v => `text [0,0] ${adjacent(v)} color=warm;`, ' | if("a","b")'],
+  [v => `edges [0,0] { ${v}; }`, ' | if([3,4],[4,5])'],
+  [v => `group scale=${v} { circle [0,0] r=1; }`, ' | if(1,2)'],
+  [v => `line [0,0] hv ${adjacent(v)};`, ' | if([3,4],[4,5])'],
+  [v => `each ${v} as @j { circle [@j,0] r=1; }`, ' | if([1],[2])'],
+];
+const untested = new Set(slots.map(([drawing]) => drawing));
+let drawn = 0, rejected = 0;
+function checkSlots(src) {
+  const value = src.includes(';') ? '{' + src + '}' : src;
+  for (const [drawing, pipe = ''] of slots) {
+    const expr = value + pipe;
+    const inline = drawing(expr);
+    const bound = `(${expr}) as @tmp; ${drawing('@tmp')}`;
+    const a = compile(inline), b = compile(bound);
+    assert.equal(a.ok, b.ok, inline);
+    if (a.ok) {
+      assert.equal(a.svg, b.svg, inline);
+      untested.delete(drawing);
+      drawn++;
+    } else {
+      // Moving the expression changes its source location.
+      assert.ok(a.diagnostics.length, inline);
+      assert.deepEqual(a.diagnostics.map(d => d.msg), b.diagnostics.map(d => d.msg), inline);
+      rejected++;
+    }
+  }
+}
+
+function checkSlotErrors(src, stage, error) {
+  // An unfinished expression can fail at a new delimiter. Otherwise,
+  // compare the cause and offset before the source excerpt or call trace.
+  const cause = error.msg.match(/^.*? \([A-Za-z]+\)/)?.[0];
+  const value = '{' + src + '}';
+  for (const [drawing] of slots) {
+    const text = drawing(value);
+    const out = compile(text);
+    assert.equal(out.ok, false, text);
+    if (stage === '语法') continue;
+    const prefix = text.slice(0, text.indexOf(value) + 1);
+    const [d] = out.diagnostics;
+    assert.equal(out.diagnostics.length, 1, text);
+    assert.ok(cause && d.msg.startsWith(cause), text);
+    assert.equal(d.line, error.line, text);
+    assert.equal(d.col, [...prefix].length + error.col, text);
+  }
+}
+
 // Use the same verbatim programs as the Rust tests. Neither the linter nor
 // the worker may require a semicolon or a drawing around a returned value.
 const corpus = readFileSync(new URL('../tests/expr_host/cases.tsv', import.meta.url), 'utf8');
@@ -60,8 +137,18 @@ for (const row of cases) {
     const mixed = draw('circle [0,0] r=1;\n' + src);
     assert.equal(mixed.has_drawing, true, src);
     assert.deepEqual(mixed.result, plain.result, src);
+    checkSlots(src);
+  } else {
+    checkSlotErrors(src, stage, plain.diagnostics[0]);
   }
 }
+console.log(`Compared inline and bound values in ${drawn} drawings and ${rejected} rejected inputs.`);
+// Supply a usable point and palette name as drawing inputs. Require a
+// successful comparison for every slot, even those with many type errors.
+checkSlots('[3,4]');
+checkSlots('"warm"');
+assert.deepEqual([...untested].map(drawing => drawing('@value')), []);
+
 const initial = elements.src.value;
 const first = draw(initial, undefined, true);
 assert.equal(first.result, null);
@@ -115,6 +202,14 @@ for (const traced of [false, true]) {
     ['each [] as @项 {\n  circle polar(90,abs()) r=1;\n}', /Arity/, 2, 19],
     ['text [0,0]\n    | lerp([1,2])\n    | offset([0,8]) "A";', /Arity/, 2, 7],
     ['each [] as @项 {\n  circle [@项+,0] r=1;\n}', /Syntax/, 2, 14],
+    ['line [0,0] cosine(0) | if([10,20],[30,40]);', /UnknownName/, 1, 12],
+    ['circle [0,0] r=3 name=123;', /nonempty text/, 1, 23],
+    ['each [] as @项 {\n  line [0,0] hv;\n}', /must be followed by a coordinate/, 2, 3],
+    ['paths { each [1] as @项 { circle [@项,0] r=1; } }\n@缺失', /UnknownName/, 2, 1],
+    ['row [0,0] { "甲";\n  mean([1,2]); }', /Expected text, got float/, 2, 3],
+    ['boolean union a b;', /quoted name or a text expression/, 1, 15],
+    ['circle [0,0] r=3 opacity=1.00000001;', /between 0 and 1/, 1, 26],
+    ['line [0,0] [1,1] name=p;\ntext on_path("p",0.5) | offset([0,0]) "A" sloped;', /without the path tangent/, 2, 1],
     ['count(range(520000));\ncircle [0,0] r=1;\ncount(range(520000))', /Limit/, 3, 7],
   ]) {
     const error = compile(src, undefined, traced);
@@ -169,12 +264,16 @@ for (const [source, input, cause] of [
 const loop = draw('each [1,2] as @xs | map(n => @n+1) as @r { circle [0,0] r=@r; }');
 assert.equal(loop.svg.match(/<circle /g)?.length, 2);
 
+const blank = draw('each [] as @i {}').svg;
 let count = 0;
 for (const page of window.HELIX_DATA.pages) {
   for (const fig of page.figs) {
     assert.deepEqual(lintText(fig.code), [], fig.id);
     const res = draw(fig.code, fig.data, true);
     assert.equal(res.plain_svg.trim(), fig.svg.trim(), fig.id);
+    const loop = items => `each ${items} as @wrapper {\n${fig.code}\n}`;
+    assert.equal(draw(loop('[]'), fig.data).svg, blank, fig.id);
+    assert.equal(draw(loop('[1]'), fig.data).svg, res.plain_svg, fig.id);
     count++;
   }
 }
