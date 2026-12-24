@@ -9,7 +9,7 @@
 
 | # | 现象（诊断原文片段） | 原因 | 改法 |
 | --- | --- | --- | --- |
-| 1 | `` Use `@name` for a variable `` | 坐标里使用旧式 `$cx` 或 `$(…)` | 用 `250 as @cx;` 绑定数值，坐标直接写 `[@cx + 46,0]` |
+| 1 | `` Invalid expression syntax at `$` `` | 坐标表达式中有美元符号 | 用 `250 as @cx;` 绑定数值，坐标直接写 `[@cx + 46,0]` |
 | 2 | `` `size` takes exactly one point `` | `rect` 同时给出两个角和尺寸 | 选两个角 `draw rect([0,0],[20,10]);`，或一个点加尺寸 `draw rect([10,5]) \| size([20,10]);` |
 | 3 | `` `size` is for `rect`: a circle's size is just `r` `` | 在 `circle` 上写 `size(12)` 改字号 | 形状里的字用 `font(12)`，圆的半径用 `r(12)` |
 | 4 | `` `shading('radial')` requires a two-color `` | 径向渐变只给了一个颜色 | `fill(["warm","bg"]) \| shading("radial")`。球面 `shading("ball")` 接受单色 |

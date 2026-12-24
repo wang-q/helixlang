@@ -51,7 +51,6 @@ fn lexical_bindings_cross_statements_and_closures_keep_their_captures() {
     assert_eq!(circles(&drawing(source)), [(10., 11., 2.), (30., 12., 6.)]);
     assert!(invalid("draw circle([@x,0],1);").msg.contains('x'));
     assert!(invalid("@x + 1 as @x;").msg.contains('x'));
-    assert!(invalid("let r = 1;").msg.contains("as @"));
     assert!(invalid("[1] as [@x,@y];").msg.contains("Type"));
     invalid("10 as r;");
     assert!(drawing("10 as @x").is_empty());
@@ -73,7 +72,10 @@ fn bare_lambda_parameters_can_share_a_drawing_statement_name() {
 
     let src = "each [1,2] as @i { group => @group + @i; draw circle([@i,0],1); }";
     assert_eq!(circles(&drawing(src)), [(1., 0., 1.), (2., 0., 1.)]);
-    assert!(invalid("let x = 1;").msg.contains("as @name"));
+    for src in ["let x = 1;", "each [] as @x { let n = 1; }"] {
+        let d = invalid(src);
+        assert!(d.msg.contains("Unknown statement `let`"), "{src}: {d}");
+    }
     assert!(invalid("let => ;").msg.contains("Syntax"));
 }
 

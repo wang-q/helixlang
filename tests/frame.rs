@@ -185,14 +185,21 @@ fn only_the_four_directives_are_reserved_in_mixed_programs() {
         helixlang::STATEMENTS.as_slice(),
         ["draw", "each", "layer", "page"]
     );
-    for legacy in [
+    for statement in [
         "bbox [[0,0],[30,20]];",
         "trim options() | left(0);",
         "trim @paper;",
     ] {
-        for source in [legacy.to_string(), format!("each [] as @v {{ {legacy} }}")] {
+        let head = statement.split_whitespace().next().unwrap();
+        for source in [
+            statement.to_string(),
+            format!("each [] as @v {{ {statement} }}"),
+        ] {
             let message = err(&source);
-            assert!(message.contains("page options()"), "{source}: {message}");
+            assert!(
+                message.contains(&format!("Unknown statement `{head}`")),
+                "{source}: {message}"
+            );
         }
     }
     let run = helixlang::execute(

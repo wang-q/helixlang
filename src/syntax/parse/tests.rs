@@ -114,12 +114,33 @@ fn reports_expected_syntax_at_the_source_location() {
 
 #[test]
 fn unknown_statement_suggests_the_nearest_name() {
-    let errors = parse_subset("lnie [0, 0] [10, 10];").unwrap_err();
-    assert!(
-        errors[0].msg.contains("Did you mean `draw line(...);`?"),
-        "{}",
-        errors[0].msg
-    );
+    for (source, hint) in [
+        ("lnie [0,0] [10,10];", "draw line(...);"),
+        ("drow line([0,0],[10,10]);", "draw"),
+        ("daw circle([0,0],2);", "draw"),
+        ("pge options();", "page"),
+    ] {
+        let d = &parse_subset(source).unwrap_err()[0];
+        assert!(d.msg.contains(&format!("Did you mean `{hint}`?")), "{d}");
+    }
+    for source in ["let x = 1;", "pic mark {}", "trim @s;", "gap 4;"] {
+        let d = &parse_subset(source).unwrap_err()[0];
+        assert!(d.msg.contains("Unknown statement"), "{d}");
+        assert!(!d.msg.contains("Did you mean"), "{d}");
+    }
+}
+
+#[test]
+fn expression_syntax_is_checked_even_in_skipped_drawings() {
+    for src in [
+        "draw circle([$n,0],1);",
+        "each [] as @x { draw circle([0,0],$(2*5)); }",
+        "each [] as @x { draw group() { draw circle([$n,0],1); } }",
+    ] {
+        let d = &parse_subset(src).unwrap_err()[0];
+        assert_eq!(d.col as usize, src.find('$').unwrap() + 1, "{d}");
+        assert!(d.msg.contains("Syntax"), "{d}");
+    }
 }
 
 #[test]

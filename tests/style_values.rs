@@ -92,7 +92,7 @@ fn a_style_argument_must_be_an_options_value_even_without_draw() {
 }
 
 #[test]
-fn retired_declarations_give_a_binding_hint_even_in_empty_loops() {
+fn style_is_a_function_even_in_empty_loops() {
     assert!(!helixlang::STATEMENTS.contains(&"style"));
     for statement in [
         "style edge = options() | width(2);",
@@ -103,10 +103,7 @@ fn retired_declarations_give_a_binding_hint_even_in_empty_loops() {
             format!("each [] as @p {{ {statement} }}"),
         ] {
             let d = &parse_subset(&source).expect_err(&source)[0];
-            assert!(
-                d.msg.contains("as @") && d.msg.contains("style(@"),
-                "{source}: {d}"
-            );
+            assert!(d.msg.contains("Unknown statement `style`"), "{source}: {d}");
         }
     }
     assert_eq!(
@@ -118,17 +115,16 @@ fn retired_declarations_give_a_binding_hint_even_in_empty_loops() {
 }
 
 #[test]
-fn the_suggested_style_binding_draws_a_visible_line() {
-    let d = &parse_subset("style edge = options();").unwrap_err()[0];
-    let mut examples = d.msg.split('`').skip(1).step_by(2);
-    let binding = examples.next().unwrap();
-    let modifier = examples.next().unwrap();
-    let fig =
-        compile(&format!("{binding} draw line([0,0],[10,0]) | {modifier};")).unwrap();
+fn a_bound_stroke_draws_a_visible_line() {
+    let fig = compile(
+        "options() | stroke('accent') as @edge;
+         draw line([0,0],[10,0]) | style(@edge);",
+    )
+    .unwrap();
     let Item::Line { style, .. } = &fig.items[0] else {
-        panic!("{d}");
+        panic!("expected a line");
     };
-    assert!(style.stroke.is_some(), "{d}");
+    assert!(style.stroke.is_some());
 }
 
 #[test]

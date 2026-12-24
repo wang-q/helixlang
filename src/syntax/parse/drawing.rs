@@ -238,7 +238,6 @@ impl<'s> Drawing<'s> {
             }
             let end = self.expression_run(i, range.end);
             if end > i {
-                self.check_tokens(i..end, false)?;
                 if depth != 0 && self.tokens[end - 1].word != ";" {
                     return Err(Fault::new(
                         self.tokens[end - 1].end(),
@@ -259,12 +258,6 @@ impl<'s> Drawing<'s> {
                 continue;
             }
             self.has_drawing = true;
-            if head == "let" {
-                return Err(Fault::new(
-                    first.start,
-                    "Use `expression as @name;` instead of `let` (for example `10 as @r;`)",
-                ));
-            }
             if head == "each" {
                 let (bind, open, target) = self.each_header(i, range.end, depth)?;
                 let after = self.tokens[open].after;
@@ -306,7 +299,6 @@ impl<'s> Drawing<'s> {
                     ));
                 }
                 check_depth(open.start, depth)?;
-                self.check_tokens(i..end, false)?;
                 let body = self.split(end + 1..open.after - 1, depth + 1)?;
                 parts.push(Part::Group {
                     header: i..end + 1,
@@ -315,7 +307,6 @@ impl<'s> Drawing<'s> {
                 i = open.after;
                 continue;
             }
-            self.check_tokens(i..end, false)?;
             let after = (end + 1).min(range.end);
             parts.push(Part::Drawing(i..after));
             i = after;
@@ -328,17 +319,10 @@ impl<'s> Drawing<'s> {
         })
     }
 
-    fn check_tokens(&self, range: Range<usize>, skipped: bool) -> Result<(), Fault> {
+    fn check_skipped_delimiters(&self, range: Range<usize>) -> Result<(), Fault> {
         for t in &self.tokens[range] {
-            if t.word == "$" {
-                return Err(Fault::new(
-                    t.start,
-                    "Use `@name` for a variable and write expressions directly without `$(...)`",
-                ));
-            }
             // A matched pair has the same successor at both ends.
-            if skipped
-                && matches!(t.word, ")" | "]" | "}")
+            if matches!(t.word, ")" | "]" | "}")
                 && t.parent
                     .is_none_or(|open| self.tokens[open].after != t.after)
             {
@@ -548,14 +532,14 @@ impl<'s> Drawing<'s> {
                 }
                 Part::Drawing(range) => {
                     if !run {
-                        self.check_tokens(range.clone(), true)?;
+                        self.check_skipped_delimiters(range.clone())?;
                     }
                     self.emit(range.clone(), &scope, copy, block.depth);
                 }
                 Part::Group { header, body } => {
                     let open = self.tokens[header.end - 1];
                     if !run {
-                        self.check_tokens(header.clone(), true)?;
+                        self.check_skipped_delimiters(header.clone())?;
                     }
                     let start = self.fragments.len();
                     self.emit(header.clone(), &scope, copy, block.depth);

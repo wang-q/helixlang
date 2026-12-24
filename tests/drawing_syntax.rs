@@ -119,7 +119,7 @@ fn style_and_clip_are_ordinary_modifier_calls_in_mixed_files() {
 fn clip_is_a_function_even_in_skipped_blocks() {
     for src in ["clip 'w';", "clip @window;", "each [] as @w { clip @w; }"] {
         let d = &parse_subset(src).expect_err(src)[0];
-        assert!(d.msg.contains("group() | clip("), "{src}: {d}");
+        assert!(d.msg.contains("Unknown statement `clip`"), "{src}: {d}");
     }
     for src in [
         "clip('w');",

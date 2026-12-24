@@ -93,36 +93,24 @@ impl SourceIndex<'_> {
 }
 
 pub(super) fn unknown_statement(word: &str) -> String {
-    use crate::ast::{CONSTRUCTORS, STATEMENTS, nearest};
-    if word == "bbox" {
-        return "Set the frame with `page options() | bbox([[0,0],[120,80]]);`.".into();
-    }
-    if word == "trim" {
-        return "Set page limits with `page options() | left(0) | right(120);`. Use `trim(text)` for strings.".into();
-    }
-    if word == "spacing" {
-        return "Set the default distance with `draw group() | spacing([90,30]) { … }` or pass a distance to `beside`.".into();
-    }
-    if word == "clip" {
-        return "Clip a group with `draw group() | clip('window') { … }`.".into();
-    }
-    if word == "pic" {
-        return "Bind a group with `group([circle([0,0],3)]) as @dot;` and place it with `draw @dot;`.".into();
-    }
-    if word == "style" {
-        return r#"Bind options with `options() | stroke("accent") as @edge;` and apply them with `style(@edge)`."#.into();
-    }
+    use crate::ast::{CONSTRUCTORS, STATEMENTS, nearest_within};
     if CONSTRUCTORS.contains(&word) {
         return format!(
             "`{word}` is a drawing constructor. Use `draw {word}(...);` with function calls for options."
         );
     }
-    let hint = if let Some(name) = nearest(word, &CONSTRUCTORS) {
-        format!(" Did you mean `draw {name}(...);`?")
-    } else if let Some(name) = nearest(word, &STATEMENTS) {
-        format!(" Did you mean `{name}`?")
-    } else {
-        String::new()
+    if crate::expr::builtin_arity(word).is_some() || super::eval::arity(word).is_some() {
+        return format!(
+            "Unknown statement `{word}`. Call the function as `{word}(...)`."
+        );
+    }
+    // Prefer a directive on a tie. Two edits can replace most of a short word.
+    let limit = if word.chars().count() < 4 { 1 } else { 2 };
+    let names = STATEMENTS.into_iter().chain(CONSTRUCTORS);
+    let hint = match nearest_within(word, names, limit) {
+        Some(name) if STATEMENTS.contains(&name) => format!(" Did you mean `{name}`?"),
+        Some(name) => format!(" Did you mean `draw {name}(...);`?"),
+        None => String::new(),
     };
     format!(
         "Unknown statement `{word}`. Expected a drawing directive or expression.{hint}"

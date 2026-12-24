@@ -20,7 +20,7 @@ fn instances_are_groups() {
 }
 
 #[test]
-fn declarations_give_a_binding_hint_even_in_skipped_bodies() {
+fn pic_can_name_a_parameter_but_cannot_start_a_statement() {
     assert!(!helixlang::STATEMENTS.contains(&"pic"));
     for src in [
         "pic dot { draw circle([0,0],1); }",
@@ -29,12 +29,7 @@ fn declarations_give_a_binding_hint_even_in_skipped_bodies() {
         "each [] as @x {\n  pic left-node { draw circle([0,0],1); }\n}",
     ] {
         let d = &parse_subset(src).expect_err(src)[0];
-        assert!(
-            d.msg.contains("group([")
-                && d.msg.contains("as @")
-                && d.msg.contains("draw @"),
-            "{src}: {d}"
-        );
+        assert!(d.msg.contains("Unknown statement `pic`"), "{src}: {d}");
         assert_eq!(d.line, if src.starts_with("each") { 2 } else { 1 });
     }
     assert_eq!(

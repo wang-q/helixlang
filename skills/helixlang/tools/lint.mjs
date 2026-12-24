@@ -20,12 +20,7 @@ const UNIT = /(?<![\p{L}\p{N}_.$])\d+(?:\.\d+)?(?:mm|cm|pt|in)\b/gu;
 const TIKZ =
   /\\(?:draw|node|foreach|begin\s*\{tikzpicture\}|end\s*\{tikzpicture\}|path|fill|clip|coordinate|usetikzlibrary)\b/g;
 const DIRECTIVES = new Set('draw layer page'.split(' '));
-const REPLACEMENTS = new Map([
-  ['clip', 'Clip a group with `draw group() | clip("window") { … }`'],
-  ['spacing', 'Set group distances with `draw group() | spacing([90,30]) { … }`'],
-  ['bbox', 'Set the frame with `page options() | bbox([[0,0],[120,80]]);`'],
-  ['trim', 'Set page limits with `page options() | left(0) | right(120);`'],
-]);
+const HEADS = new Set([...DIRECTIVES, 'each', '_', 'true', 'false', 'null', 'Inf', 'NaN', 'not']);
 const SHAPES = new Set((
   'line curve spline bend parabola brace arc wedge rect circle ellipse chart grid ' +
   'text math point meet tree group paths edges row svg usepic project boolean'
@@ -161,25 +156,20 @@ export function lintText(text) {
     const idx = starts.findLastIndex(start => start <= offset);
     add(idx, offset - starts[idx], msg);
   };
-  for (const m of masked.matchAll(/(?:^|[;{}])\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?=\S)/gu)) {
+  for (const m of masked.matchAll(/(?:^|[;{}])\s*([\p{L}_][\p{L}\p{N}_]*)\s*/gu)) {
     const rest = masked.slice(m.index + m[0].length);
     if (/^(?:\(|=>)/.test(rest)) continue;
-    const replacement = REPLACEMENTS.get(m[1]);
-    if (replacement) report(m.index + m[0].indexOf(m[1]), replacement);
-    if (m[1] === 'pic' && /^[\p{L}_][\p{L}\p{N}_-]*\s*\{/u.test(rest)) {
-      report(m.index + m[0].indexOf('pic'), 'Bind a group with `group([circle([0,0],3)]) as @dot;` and place it with `draw @dot;`');
-    }
-    if (!SHAPES.has(m[1])) continue;
-    report(m.index + m[0].indexOf(m[1]), `Use \`draw ${m[1]}(...);\` and pipe options into the drawing`);
+    const word = m[1];
+    if (HEADS.has(word)) continue;
+    // A block expression can be followed by an infix operator.
+    if (m[0].startsWith('}') && /^(?:as|and|or|eq|ne|lt|le|gt|ge)$/.test(word)) continue;
+    const message = SHAPES.has(word)
+      ? 'Use `draw ' + word + '(...);` and pipe options into the drawing'
+      : 'Unknown statement `' + word + '`. Expected a drawing directive or expression.';
+    report(m.index + m[0].indexOf(word), message);
   }
   for (const m of masked.matchAll(/(?<![=!<>])=(?![=>])/g)) {
-    const before = masked.slice(0, m.index);
-    if (/(?:^|[;{}])\s*let\s+[\p{L}\p{N}_.-]+\s*$/u.test(before)) continue;
-    if (/(?:^|[;{}])\s*style\s+[\p{L}\p{N}_.-]+\s*$/u.test(before)) {
-      report(m.index, 'Bind options with `options() | stroke("accent") as @edge;` and apply them with `style(@edge)`');
-      continue;
-    }
-    report(m.index, 'Set options with a call such as `| fill("warm")`');
+    report(m.index, 'Unexpected `=`. Use `as @name` to bind a value or call an option function.');
   }
 
   checkLabels(masked, strings, report);
@@ -195,17 +185,14 @@ export function lintText(text) {
       add(idx, code.search(/\S/), 'Use `//` for comments');
     }
     previous = code.trimEnd().at(-1);
-    for (const m of code.matchAll(/(?:^|[;{}])\s*let\s+[\p{L}_][\p{L}\p{N}_]*\s*=/gu)) {
-      add(idx, m.index + m[0].indexOf('let'), 'Bind a value with `expression as @name;`');
-    }
     for (const m of code.matchAll(/\$/g)) {
       add(idx, m.index, 'Use `@name` or a direct expression in this position');
     }
     for (const m of code.matchAll(/\b[\p{L}_][\p{L}\p{N}_]*@\d+\.\d+/gu)) {
       add(idx, m.index + m[0].indexOf('@'), 'Set color opacity with `alpha("warm",0.5)`');
     }
-    const legacy = code.match(/\b(?:circle|ellipse|point|line|grid|rect|curve|spline|text|math|row|chart|edges)\s*\(\s*\(\s*[+-]?\d+(?:\.\d+)?\s*,/);
-    if (legacy) add(idx, legacy.index + legacy[0].lastIndexOf('('), 'Write a point as `[x,y]`');
+    const tuple = code.match(/\b(?:circle|ellipse|point|line|grid|rect|curve|spline|text|math|row|chart|edges)\s*\(\s*\(\s*[+-]?\d+(?:\.\d+)?\s*,/);
+    if (tuple) add(idx, tuple.index + tuple[0].lastIndexOf('('), 'Write a point as `[x,y]`');
     for (const m of code.matchAll(UNIT)) {
       add(idx, m.index, `Use pixels instead of \`${m[0]}\` in an expression (1 cm = 60)`);
     }
@@ -245,7 +232,15 @@ const CASES = [
   ['unmatched brackets', 'draw circle([0,0,10);\n', 'E'],
   ['dollar reference', 'draw line([$cx,0],[0,0]);\n', 'E'],
   ['dollar expression', 'draw circle([0,0],$(1+2));', 'E'],
-  ['old binding', 'draw group() { let r = 1; }', 'E'],
+  ['unknown statement', 'each [] as @v { mystery @v; }', 'E'],
+  ['unknown call is left to the compiler', 'mystery(3)', null],
+  ['literal result', 'each [] as @v {} true', null],
+  ['null result', 'null', null],
+  ['placeholder in a block', '0 | if(true,{ _+1 },3)', null],
+  ['keyword literals', 'true; false; null; Inf; NaN; not false', null],
+  ['string comparison after block', '{"a"} eq "a"', null],
+  ['block operands', '{true} and {false} or {true} as @v; @v', null],
+  ['assignment', 'draw group() { let r = 1; }', 'E'],
   ['old loop', 'each $x in 1, 2 { point [$x, 0] name=p$x; }', 'E'],
   ['let as a name', '3 as @let; draw circle([0,0],@let);', null],
   ['quoted strings', 'draw text([0,0],\'$a; " // \\ \'); draw text([0,0],q(\\) // " $x));', null],
@@ -346,9 +341,9 @@ function selfTest() {
     } else console.log(`  ok ${label}`);
   }
   const start = "draw text([0,0],'🧬'); ";
-  const [found] = lintText(start + 'let x = 1;');
+  const [found] = lintText(start + 'mystery @x;');
   if (found?.[1] !== [...start].length + 1) {
-    console.error('Expected a Unicode column for the old binding');
+    console.error('Expected a Unicode column for the unknown statement');
     bad++;
   }
   return bad ? 1 : 0;

@@ -14,7 +14,7 @@
 
 | 消息（片段） | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
-| `` `circle` is a drawing constructor `` | §2.2 | 仍用图形名开头的旧语句 | `draw circle([0,0],1);`。图形选项接在管道上 |
+| `` `circle` is a drawing constructor `` | §2.2 | 把构造函数当作指令 | `draw circle([0,0],1);`。图形选项接在管道上 |
 | `` Expected `;` after statement `` | §2.1 | 普通绘图指令末尾缺少分号 | 在最后一次调用后加 `;` |
 | `Unexpected end of input` | §6 | 绘图块没有结束 | 在块末补 `}` |
 | `Expected a drawing value` | §2.2 | `draw` 接到了点、数或选项组 | 先构造图元，例如 `draw [0,0] \| circle(5);` |
@@ -22,10 +22,10 @@
 | `` Unknown name or function at `node` `` | §6 | 误用其他语言的名称 | 用 `point` 命名位置，`rect`、`circle` 等配 `text` 排文字。构造函数表见 `references/syntax.md` §3 |
 | `` Unknown name or function at `widthq` `` | §6 | 选项函数拼错，有时会给出相近的名称 | 核对 `references/keys.md`，在管道里写 `width(2)` |
 | `` Unknown statement `#` `` | §2.1 | 用 `#` 写了注释 | 注释以 `//` 开头 |
-| `` Invalid expression syntax at `=` `` | §2.3 | 图形选项仍写成键值对 | 例如 `draw circle([1,3],2) \| fill("warm");` |
+| `` Invalid expression syntax at `=` `` | §2.3 | 在选项名称后写了等号 | 例如 `draw circle([1,3],2) \| fill("warm");` |
 | `` Invalid expression syntax at `,` `` | §2.1 | 把点写成了 `(1,3)` | 用两项数组，例如 `draw circle([1,3],2);` |
 | `Polar radius cannot be negative` | §2.1 | `polar` 的半径小于零 | 给角度加 180°，用正半径。例如把 `polar(30,-5)` 写成 `polar(210,5)` |
-| `` Use `@name` for a variable `` | §2.9 | 坐标里仍写 `$n` 或 `$(…)` | `10 as @n;` 之后直接写 `[2 * @n,0]` |
+| `` Invalid expression syntax at `$` `` | §2.9 | 表达式中有美元符号 | `10 as @n;` 之后直接写 `[2 * @n,0]` |
 | `Expected a point [x,y]` | §2.1 | `offset("a",10)` 的位移缺少纵坐标分量 | `offset("a",[10,0])` |
 | `` Wrong number of arguments at `xy` (Arity) `` | §2.1 | `xy("a")` 缺少第二个点 | `xy("a","b")` 取 a 的横坐标和 b 的纵坐标 |
 | `` Wrong number of arguments at `anchor` (Arity) `` | §2.1 | 给锚点加了路径参数，如 `anchor("c","north",0.5)` | 锚点用 `anchor("c","north")`，路径中点用 `on_path("路径名",0.5)` |
@@ -67,7 +67,6 @@
 
 | 消息 | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
-| `` Use `expression as @name;` instead of `let` `` | §2.9 | 使用了旧绑定 | `10 as @r;` |
 | `` Invalid expression syntax at `r` `` | §2.9 | `10 as r;` 的目标缺少 `@` | `10 as @r;` |
 | `` Wrong number of arguments at `@f` (Arity) `` | §2.9 | 已定义 `(x => @x) as @f;`，调用时少写实参。空循环也检查这种调用 | 把 `@f()` 写成 `@f(1)`，或传入当前循环项 |
 | `` Unknown name or function at `@i` `` | §2.9 | 没有绑定该名字，或引用处在定义的组、循环之外 | 先在引用所在的作用域中绑定。需要序号时写 `each range(3) as @i { … }` |

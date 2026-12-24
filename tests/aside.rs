@@ -268,7 +268,7 @@ fn a_bound_group_resolves_each_placement_against_the_selected_defaults() {
 fn spacing_is_a_group_option_and_keeps_expression_syntax() {
     for source in ["spacing 8;", "each [] as @n { spacing @n; }"] {
         let message = err(source);
-        assert!(message.contains("group() | spacing("), "{message}");
+        assert!(message.contains("Unknown statement `spacing`"), "{message}");
     }
     for source in [
         "draw circle([0,0],2) | spacing(8);",
