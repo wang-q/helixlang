@@ -6,6 +6,7 @@
 
 0.4.0 开发版已接入 HelixExpr v0.1.2。图稿用 `as` 绑定变量，`each` 显式遍历数组。
 [接入记录](design/23-hxs-expressions.md)列出固定版本、联测与构建方法。
+[完整程序兼容](design/25-programs.md)记录返回值、混合作图和原文对照测试的实施步骤。
 更新公共库或发布前，按[迁移指南](design/24-hxs-migration.md)复查图稿、宿主接口和输出。
 
 ## 终端字符绘图原型

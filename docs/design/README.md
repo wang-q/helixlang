@@ -29,6 +29,7 @@
 | [22-expressions.md](22-expressions.md) | HelixExpr 原型、联测记录与切换判据 | 记录 |
 | [23-hxs-expressions.md](23-hxs-expressions.md) | HXS 接入 HelixExpr 与变量迁移 | 记录 |
 | [24-hxs-migration.md](24-hxs-migration.md) | HXS 与 HelixExpr 的语法对照及旧图稿迁移 | 指南 |
+| [25-programs.md](25-programs.md) | 完整程序的执行、返回值、绘图扩展与兼容性验收 | 设计 |
 
 本仓库的源码行号对应各篇写作时的提交。代码变动后可按函数名定位。
 参考实现的路径相对于 `ref/`，省略目录时可按文件名查找。
