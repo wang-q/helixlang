@@ -161,7 +161,7 @@ fn parses_grammar_manual_examples() {
     let examples = fenced_examples(manual, "hxs");
     assert_eq!(
         examples.len(),
-        37,
+        49,
         "the grammar manual's hxs block count changed"
     );
     let table =

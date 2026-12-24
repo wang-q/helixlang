@@ -369,7 +369,9 @@ def build_templates(src, blocks, spec_text):
         used.add(best[-1])
         picked.append((label, blocks[best[-1]]))
     # Pick the mixed example before math, but preserve the published template numbers.
-    picked.sort(key=lambda pick: {"row": 1, "svg": 2, "boolean": 3, "project": 4, "pic": 5, "chart": 6}.get(pick[0], 0))
+    order = {"row": 1, "svg": 2, "boolean": 3, "project": 4, "pic": 5,
+             "chart": 6, "layer": 7, "tree": 8}
+    picked.sort(key=lambda pick: order.get(pick[0], 0))
     return picked, seealso
 
 

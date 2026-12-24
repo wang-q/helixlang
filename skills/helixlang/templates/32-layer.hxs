@@ -1,0 +1,8 @@
+// 出处：docs/HELIXLANG.md:2316（规范里的例子）
+// 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
+layer 0;
+grid [0,0] [80,60] step=20;
+layer 1;
+rect [10,0] [30,50] fill=accent;
+layer 2;
+line [0,40] [80,40] stroke=warm;
