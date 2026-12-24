@@ -282,12 +282,14 @@ fn a_list_rounds_each_corner_by_its_own_number() {
     assert!(same(to, 110.0, 0.0), "横边上的切点：{to:?}");
 }
 
-/// Two corners are two numbers, and two numbers in brackets are a `Pair` before
-/// they are a list: both spellings reach the same reader.
+/// A two-element array rounds two interior vertices independently.
 #[test]
 fn two_numbers_in_brackets_are_two_corners() {
     let fig = ok("line [0,0] [100,0] [100,100] [0,100] corner=[20, 0] stroke=text;");
+    let bound =
+        ok("[20,0] as @r; line [0,0] [100,0] [100,100] [0,100] corner=@r stroke=text;");
     let (_, segs, _) = path(&fig);
+    assert_eq!(segs, path(&bound).1);
     assert_eq!(segs.len(), 4, "一个圆角、三个直段：{segs:?}");
     assert_eq!(
         segs.iter()

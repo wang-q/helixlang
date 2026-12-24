@@ -1,15 +1,7 @@
-//! `([shift=…] …)`：一个坐标自己的位移，TikZ 的坐标选项
-//! （`pgfmanual-en-tikz-coordinates.tex:66-76`）。
-//!
-//! TikZ 允许一个坐标带只作用于它的选项，`shift` 是其中唯一一个变换：
-//! `([shift=(10, 0)] 1, 1)` 就是 `(11, 1)`。`xshift=` 与 `yshift=` 是同一件事
-//! 的两个单轴写法，手册第一张图就用了 `([xshift=3pt] 1,1)`。
-//!
-//! 守在这道门上的几条：位移真的加在那个坐标上、三个键说的是同一件事、极坐标
-//! 的位移、组的转向带着位移转、与 `+` 的顺序、`++` 里也能带选项、四种写错各
-//! 自说出来。
+//! `offset` displaces one point in the statement's coordinate system.
+//! The source reference is `pgfmanual-en-tikz-coordinates.tex:66-76`.
 
-use helixlang::{Item, P, compile};
+use helixlang::{Font, Item, Library, P, Vars, ast::Coord, compile};
 
 fn ok(src: &str) -> helixlang::Figure {
     match compile(src) {
@@ -36,7 +28,6 @@ fn err(src: &str) -> String {
     }
 }
 
-/// 名字表里那个点的位置。
 fn named(fig: &helixlang::Figure, name: &str) -> P {
     match fig.names.get(name) {
         Some(place) => place.at(),
@@ -48,7 +39,6 @@ fn close(a: P, x: f32, y: f32) -> bool {
     (a.x - x).abs() < 1e-2 && (a.y - y).abs() < 1e-2
 }
 
-/// `[shift=(10, 0)]` 把坐标挪过去。
 #[test]
 fn a_shift_moves_the_coordinate() {
     let fig = ok("point offset([20, 20],[10, 0]) name=a;");
@@ -56,29 +46,69 @@ fn a_shift_moves_the_coordinate() {
     assert!(close(a, 30.0, 20.0), "位移加在坐标上：{a:?}");
 }
 
-/// `xshift=` 与 `shift=(n, 0)` 是同一个点，`yshift=` 与 `shift=(0, n)` 也是。
 #[test]
-fn the_three_keys_say_the_same_thing() {
-    let shifted = ok("point offset([20, 20],[10, 6]) name=a;");
-    assert!(close(named(&shifted, "a"), 30.0, 26.0));
+fn axis_offsets_compose_like_a_bound_vector() {
+    let fig = ok("[20,20] as @p; [10,6] as @delta;
+         point offset(@p,@delta) name=both;
+         point offset(@p,[10,0]) name=right;
+         point offset(@p,[0,6]) name=up;
+         point offset('right',[0,6]) name=right_up;
+         point offset('up',[10,0]) name=up_right;");
+    assert!(close(named(&fig, "right"), 30.0, 20.0));
+    assert!(close(named(&fig, "up"), 20.0, 26.0));
+    let expected = named(&fig, "both");
+    assert!(close(expected, 30.0, 26.0));
+    assert_eq!(named(&fig, "right_up"), expected);
+    assert_eq!(named(&fig, "up_right"), expected);
+}
 
-    let across = ok(
-        "point offset([20, 20],[10,0]) name=a; point offset([20, 20],[10, 0]) name=b;",
-    );
-    assert!(
-        close(named(&across, "a"), 30.0, 20.0) && close(named(&across, "b"), 30.0, 20.0),
-        "`xshift=10` 与 `shift=[10, 0]` 落到同一个点"
-    );
+#[test]
+fn a_registered_shift_and_polar_step_match_drawing_expressions() {
+    let mut lib = Library::default();
+    lib.register_coordinate(
+        "registered",
+        Coord::Shift {
+            at: Box::new(Coord::Named("base".into())),
+            by: Box::new(Coord::Polar {
+                angle: 30.,
+                radius: 60.,
+            }),
+        },
+    )
+    .unwrap();
+    let fig = lib
+        .compile(
+            "point offset('base',polar(30,60)) name=drawn; point [3,4] name=base;",
+            &Vars::new(),
+            Font::builtin(),
+        )
+        .unwrap();
+    assert_eq!(named(&fig, "registered"), named(&fig, "drawn"));
+    assert!(close(named(&fig, "drawn"), 54.96, 34.0));
+}
 
-    let down =
-        ok("point offset([20, 20],[0,6]) name=a; point offset([20, 20],[0, 6]) name=b;");
+#[test]
+fn a_registered_displacement_must_be_a_vector() {
+    let mut lib = Library::default();
+    lib.register_coordinate(
+        "invalid",
+        Coord::Shift {
+            at: Box::new(Coord::Abs(0., 0.)),
+            by: Box::new(Coord::Named("base".into())),
+        },
+    )
+    .unwrap();
+    let errors = lib
+        .compile("point [3,4] name=base;", &Vars::new(), Font::builtin())
+        .unwrap_err();
     assert!(
-        close(named(&down, "a"), 20.0, 26.0) && close(named(&down, "b"), 20.0, 26.0),
-        "`yshift=6` 与 `shift=[0, 6]` 落到同一个点"
+        errors
+            .iter()
+            .any(|d| d.msg.contains("displacement in `Coord::Shift`")),
+        "{errors:?}"
     );
 }
 
-/// 位移可以是极坐标：手册的 `[shift=(135:5pt)]` 就是这个形状。
 #[test]
 fn a_shift_can_be_a_polar_step() {
     let fig = ok("point offset([0, 0],polar(90,10)) name=a;");
@@ -86,7 +116,6 @@ fn a_shift_can_be_a_polar_step() {
     assert!(close(a, 0.0, 10.0), "90° 就是朝上：{a:?}");
 }
 
-/// 位移在语句自己的坐标系里量，组的转向带着它一起转。
 #[test]
 fn a_turned_group_turns_the_shift() {
     let fig = ok("group rotate=90 { point offset([0, 0],[10,0]) name=a; }");
@@ -94,9 +123,8 @@ fn a_turned_group_turns_the_shift() {
     assert!(close(a, 0.0, 10.0), "x 方向的位移跟着组转到 y：{a:?}");
 }
 
-/// 选项只管它自己那个坐标，下一个坐标照旧。
 #[test]
-fn the_options_stop_at_the_coordinate() {
+fn an_offset_only_moves_its_own_point() {
     let fig = ok("line offset([0, 0],[10, 0]) [0, 0] stroke=text;");
     let Some(Item::Line { pts, .. }) = fig.items.first() else {
         panic!("两点一线是 Line：{:?}", fig.items.first());
@@ -105,23 +133,20 @@ fn the_options_stop_at_the_coordinate() {
     assert!(close(pts[1], 0.0, 0.0), "第二个点没动：{:?}", pts[1]);
 }
 
-/// 位移先做，`+` 后做：`([shift=…] 20, 20 + (0, 5))` 是 (30, 25)。
 #[test]
-fn a_shift_comes_before_the_other_operators() {
+fn nested_offsets_accumulate() {
     let fig = ok("point offset(offset([20, 20],[10, 0]),[0, 5]) name=a;");
     let a = named(&fig, "a");
     assert!(close(a, 30.0, 25.0), "{a:?}");
 }
 
-/// `++` 的括号里也能写选项，手册那张图的第二根红线就是这么画的。
 #[test]
-fn a_step_can_carry_options_too() {
+fn a_path_step_accepts_a_computed_displacement() {
     let fig = ok("line [0, 0] advance(offset([10, 0],polar(30,10))) stroke=text;");
     let Some(Item::Line { pts, .. }) = fig.items.first() else {
         panic!("两点一线是 Line：{:?}", fig.items.first());
     };
     assert!(close(pts[0], 0.0, 0.0), "{:?}", pts[0]);
-    // (10, 0) 再沿 30° 走 10：(10 + 8.66, 5)。
     assert!(
         close(pts[1], 18.66, 5.0),
         "位移与步子在同一个坐标系里相加：{:?}",

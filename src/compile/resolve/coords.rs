@@ -1502,7 +1502,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line,
                     col: 1,
-                    msg: "`shift=` requires a pair of numbers or a polar coordinate; a shift is not measured from a name".to_string(),
+                    msg: "The displacement in `Coord::Shift` must be a numeric vector, such as [10,0] or polar(30,60)".to_string(),
                 });
                 P::new(0.0, 0.0)
             }

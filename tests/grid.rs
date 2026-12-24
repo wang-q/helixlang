@@ -114,7 +114,7 @@ fn the_phase_follows_the_statement_origin() {
     assert_eq!(ys, vec![30.0, 50.0, 70.0, 90.0]);
 }
 
-/// `step=(x, y)`：两个轴的步长各走各的。
+/// The two entries of `step` control the axes independently.
 #[test]
 fn a_grid_takes_a_step_per_axis() {
     let fig = ok("grid [0, 0] [100, 100] step=[25, 50] stroke=text;");
@@ -127,8 +127,9 @@ fn a_grid_takes_a_step_per_axis() {
     assert_eq!(fig.items.len(), 5 + 3, "横线 0、50、100");
     assert_eq!(
         xs_ys(&fig),
-        xs_ys(&ok("grid [0, 0] [100, 100] step=[25,50] stroke=text;")),
-        "裸写的数对与括号写法等价"
+        xs_ys(&ok(
+            "[25,50] as @delta; grid [0,0] [100,100] step=@delta stroke=text;"
+        ))
     );
 }
 

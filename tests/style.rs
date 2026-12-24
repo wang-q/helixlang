@@ -185,11 +185,12 @@ fn the_three_dot_patterns_have_three_pairs() {
 
 #[test]
 fn a_pattern_can_be_written_out_with_more_than_two_lengths() {
-    // TikZ 的 `on 2pt off 3pt on 4pt off 4pt` 在逗号里就是四个数；"on" 与
-    // "off" 由位置决定，第一个是画。
+    // Array entries alternate between a painted length and a gap.
     let written = parts("line [0,0] [10,0] dash=[2, 3, 4, 4];");
     assert_eq!(written, vec![2.0, 3.0, 4.0, 4.0]);
-    let out = svg::to_svg(&ok("line [0,0] [10,0] dash=[2, 3, 4, 4];"));
+    let out = svg::to_svg(&ok(
+        "[2,3,4,4] as @pattern; line [0,0] [10,0] dash=@pattern;",
+    ));
     assert!(
         out.contains("stroke-dasharray=\"2 3 4 4\""),
         "四个长度要原样交给 SVG：\n{out}"
