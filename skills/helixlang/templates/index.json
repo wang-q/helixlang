@@ -153,7 +153,7 @@
    "file": "templates/12-text.hxs",
    "covers": "text",
    "source": "docs/topics/nodes.md",
-   "line": 1185,
+   "line": 1186,
    "lock": "golden",
    "statements": [
     "draw",
@@ -165,7 +165,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split_node",
    "source": "docs/HELIXLANG.md",
-   "line": 1778,
+   "line": 1779,
    "lock": "spec",
    "statements": [
     "draw",
@@ -283,7 +283,7 @@
    "file": "templates/22-as.hxs",
    "covers": "as",
    "source": "docs/topics/nodes.md",
-   "line": 999,
+   "line": 1000,
    "lock": "golden",
    "statements": [
     "draw",
@@ -312,7 +312,7 @@
    "file": "templates/24-each.hxs",
    "covers": "each",
    "source": "docs/topics/nodes.md",
-   "line": 1525,
+   "line": 1527,
    "lock": "golden",
    "statements": [
     "pic",
@@ -328,7 +328,7 @@
    "file": "templates/25-math.hxs",
    "covers": "math",
    "source": "docs/topics/nodes.md",
-   "line": 1419,
+   "line": 1421,
    "lock": "golden",
    "statements": [
     "draw",
@@ -340,7 +340,7 @@
    "file": "templates/26-row.hxs",
    "covers": "row",
    "source": "docs/topics/nodes.md",
-   "line": 1440,
+   "line": 1442,
    "lock": "golden",
    "statements": [
     "draw",
@@ -390,7 +390,7 @@
    "file": "templates/30-pic.hxs",
    "covers": "pic",
    "source": "docs/topics/nodes.md",
-   "line": 1503,
+   "line": 1505,
    "lock": "golden",
    "statements": [
     "pic",
@@ -417,7 +417,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2555,
+   "line": 2556,
    "lock": "spec",
    "statements": [
     "layer",
@@ -431,7 +431,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1983,
+   "line": 1984,
    "lock": "spec",
    "statements": [
     "style",
@@ -457,7 +457,7 @@
    "file": "templates/35-draw.hxs",
    "covers": "draw",
    "source": "docs/topics/nodes.md",
-   "line": 1594,
+   "line": 1596,
    "lock": "golden",
    "statements": [
     "draw",

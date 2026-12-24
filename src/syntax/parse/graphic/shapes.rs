@@ -1,6 +1,6 @@
 //! Lower primitive shapes after all modifiers have run.
 
-use super::{Graphic, Key, Stmt, Text, ast, coordinates, take_key};
+use super::{Graphic, Key, Stmt, ast, coordinates, take_key};
 
 impl Graphic<'_> {
     pub(super) fn shape(&self, mut keys: Vec<Key>, line: u32) -> Result<Stmt, String> {
@@ -66,14 +66,6 @@ impl Graphic<'_> {
                 }
             }
             "text" | "math" => {
-                if self.fields.contains_key("inset")
-                    && self
-                        .fields
-                        .get("bg")
-                        .is_none_or(|v| matches!(v, Text(c) if c.as_str()=="none"))
-                {
-                    return Err("`inset` requires a background. Set one with `bg()` or `bg(color)`.".into());
-                }
                 let at = coordinates::position(at)?;
                 let body = &self.fields["text"];
                 super::check_body(body)?;

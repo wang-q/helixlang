@@ -76,6 +76,79 @@ fn shape_values_replay_across_bindings_and_host_inputs() {
 }
 
 #[test]
+fn inherited_node_options_reach_the_label_and_its_forward_anchors() {
+    for kind in ["rect", "ellipse", "circle"] {
+        let scene = format!(
+            "draw line([0,0],anchor('badge','west'));
+             draw {kind}([80,10]) | name('badge')"
+        );
+        let style = "style base = options() | font(23) | inset(8) | color('warm');
+                     style badge = options() | style('base') | font(18);";
+        for (options, expected) in [
+            (
+                "text('node') | style('badge')",
+                "text('node') | font(18) | inset(8)",
+            ),
+            (
+                "text('X') | style('badge') | inset(3)",
+                "text('X') | font(18) | inset(3)",
+            ),
+            (
+                "style('base') | math('y')",
+                "math('y') | font(23) | inset(8)",
+            ),
+        ] {
+            let source = format!("{style}\n{scene} | {options};");
+            assert_eq!(
+                svg(&source),
+                svg(&format!("{scene} | {expected} | color('warm');")),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_shape_supplies_its_own_content() {
+    for (modifier, name) in [
+        ("text('A')", "text"),
+        ("math('x')", "math"),
+        ("split_node()", "split_node"),
+        ("lower_text('A')", "lower_text"),
+        ("lowermath('x')", "lowermath"),
+    ] {
+        let src = format!(
+            "style bad = options()\n  | {modifier};\ndraw circle([0,0]) | text('B') | style('bad');"
+        );
+        let ds = execute(&src).expect_err(&src);
+        assert!(
+            ds[0]
+                .msg
+                .contains(&format!("`{name}` cannot be used inside `style`")),
+            "{src}: {ds:?}"
+        );
+        assert_eq!((ds[0].line, ds[0].col), (2, 5));
+    }
+}
+
+#[test]
+fn fit_belongs_to_the_shape_that_supplies_its_points() {
+    for expr in [
+        "rect([0,0],[10,20])",
+        "circle([0,0],12)",
+        "ellipse([0,0]) | size([10,20])",
+    ] {
+        let src =
+            format!("style wrap = options() | fit();\ndraw {expr} | style('wrap');");
+        let ds = execute(&src).expect_err(&src);
+        assert!(
+            ds[0].msg.contains("`fit` cannot be used inside `style`"),
+            "{src}: {ds:?}"
+        );
+    }
+}
+
+#[test]
 fn text_and_math_use_the_existing_label_formatter_and_path_options() {
     for (expr, direct) in [
         (

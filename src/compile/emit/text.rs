@@ -39,12 +39,7 @@ impl Compiler<'_> {
         // that it can cross a grid line instead of the line running
         // through it. `inset` is the gap between ink and patch edge,
         // TikZ's `inner sep`; it is a length, so `scale` moves it.
-        let bg = keys.color("bg", &mut self.diags).flatten();
-        let inset = if bg.is_some() {
-            keys.num("inset", &mut self.diags).unwrap_or(2.0)
-        } else {
-            2.0
-        };
+        let (bg, inset) = keys.backdrop(&mut self.diags);
         // Both of these are the path speaking: an angle and a side only
         // exist on a path, and each has exactly one way to be said.
         if sloped && rotate.is_some() {

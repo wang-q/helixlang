@@ -1,4 +1,4 @@
-// 出处：docs/HELIXLANG.md:1778（规范里的例子）
+// 出处：docs/HELIXLANG.md:1779（规范里的例子）
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
 draw circle([70, 70]) | split_node() | stroke("text") | math("q_1") | lowermath("00");
 draw circle([210, 70]) | split_node() | stroke("text") | text("state") | lower_text("output")

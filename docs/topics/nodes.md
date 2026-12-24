@@ -339,13 +339,14 @@ draw rect([180, 60]) | size([100, 36]) | text("abcde") | stroke("text_dim");
 ### 内边距
 
 `inset` 是字到框边的距离，TikZ 的 `inner sep`，写在形状上默认 3。字撑开的框按它长大一圈，
-圆心与框心不动。
+圆心与框心不动。三个框的字号与描边用同一个 `style`，每个框单独写 `inset`。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");
-draw rect([42, 60]) | inset(0) | text("abc") | font(16) | stroke("text_dim");
-draw rect([120, 60]) | inset(6) | text("abc") | font(16) | stroke("text_dim");
-draw rect([196, 60]) | inset(18) | text("abc") | font(16) | stroke("text_dim");
+style frame = options() | font(16) | stroke("text_dim");
+draw rect([42, 60]) | text("abc") | style("frame") | inset(0);
+draw rect([120, 60]) | text("abc") | style("frame") | inset(6);
+draw rect([196, 60]) | text("abc") | style("frame") | inset(18);
 ```
 
 <!-- fig inset -->
@@ -505,7 +506,7 @@ draw line([150, 60],"p") | stroke("warm") | dash([4,4]);
 
 ### 两行
 
-`text` 和 `text` 都按换行符断行，行距 1.2 个字号。引号里的 `\n` 会产生换行符，`q(\n)` 保留这两个字符。
+独立的 `text` 和形状里的 `text` 都按换行符断行，行距 1.2 个字号。引号里的 `\n` 会产生换行符，`q(\n)` 保留这两个字符。
 框按行数长高：宽取最宽的一行，高在首行的上伸与末行的下伸之外，每多一行加一个行距。
 
 整块围在框心，几行靠哪一边由 `align` 说，值收 `left`、`center`（默认）、`right`。对齐的
@@ -1230,7 +1231,8 @@ draw "b" | beside("left",10) | text("左") | anchor("east");
 
 ### 底纸
 
-`bg` 在字下面垫一块框，`inset` 是垫出来的边，默认 2。字压在网格或路径上时用它。
+`bg()` 在字下面垫一块画布底色的框。`inset` 是字到框边的距离，默认 2。字压在网格或路径上时用它。
+底色也能由样式提供。合并样式后，`inset` 需要有底色，写了 `bg("none")` 就不能再留 `inset`。
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");

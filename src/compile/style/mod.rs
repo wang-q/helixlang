@@ -775,7 +775,7 @@ impl Compiler<'_> {
             Some(def) => {
                 let mut inner = Keys::new(def);
                 self.expand_style(&mut inner, depth + 1);
-                while let Some(k) = inner.take("name") {
+                if let Some(k) = inner.take("name") {
                     self.diags.push(Diag {
                         line: k.line,
                         col: k.col,
@@ -783,7 +783,21 @@ impl Compiler<'_> {
                             .into(),
                     });
                 }
-                keys.items.extend(inner.items);
+                for k in inner.items {
+                    if matches!(
+                        k.name.as_str(),
+                        "fit" | "text" | "math" | "split" | "lower" | "lowermath"
+                    ) {
+                        let name = crate::ast::modifier_name(&k.name);
+                        self.diags.push(Diag {
+                            line: k.line,
+                            col: k.col,
+                            msg: format!("`{name}` cannot be used inside `style`: write it on the shape"),
+                        });
+                    } else {
+                        keys.items.push(k);
+                    }
+                }
             }
             None => self.diags.push(Diag {
                 line: k.line,

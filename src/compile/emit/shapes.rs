@@ -113,11 +113,11 @@ impl Compiler<'_> {
             unreachable!()
         };
         let line = stmt.line();
-        let node = node_in(keys, font, &mut self.diags);
         // Claimed again at the end of the statement, for the one case
         // the collect pass cannot measure (`name_late`).
         let late = keyed_name(keys);
         let mut keys = self.keys(keys.clone());
+        let node = node_in(&keys.items, font, &mut self.diags);
         // The name was read in the collect pass, as a shape: it keeps
         // its fifteen common anchors and nothing else. Taking the key here keeps
         // it from being reported as one this statement cannot use.
@@ -134,16 +134,6 @@ impl Compiler<'_> {
             });
             return;
         }
-        // `fit` is a flag of the statement, not of a style: what a box
-        // wraps is a fact about that line of the file.
-        if keys.flag("fit", &mut self.diags) && !*fit {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "`fit` cannot be used inside `style`: what a statement surrounds must be written on that statement"
-                    .into(),
-            });
-        }
         if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
             self.diags.push(Diag {
                 line,
@@ -153,16 +143,8 @@ impl Compiler<'_> {
             });
             return;
         }
-        // The label's own keys were read by `node_in`, from the
-        // statement as written; taking them here keeps the shape from
-        // reporting them as keys it cannot use. `minimum` is not one of
-        // them: `node_in` never looks at it, and it is read two lines
-        // down into the box — taking it here would read `None` and
-        // leave the floor silently unapplied.
-        //
-        // The face, size, cut and colour are read again because the
-        // labels hung on this shape are set from them
-        // (`push_marks`), and `node_in` keeps them to itself.
+        // The label and its marks share the expanded typography settings.
+        // Leave `minimum` for the box after removing the label keys.
         let mut look = MarkLook {
             size: keys.size("font", &mut self.diags).unwrap_or(12.0),
             face: keys.face(&mut self.diags),
@@ -373,11 +355,10 @@ impl Compiler<'_> {
             unreachable!()
         };
         let line = stmt.line();
-        let node = node_in(keys, font, &mut self.diags);
         let late = keyed_name(keys);
         let mut keys = self.keys(keys.clone());
+        let node = node_in(&keys.items, font, &mut self.diags);
         let _ = keys.take("name");
-        let _ = keys.flag("fit", &mut self.diags);
         let pad = keys.num("pad", &mut self.diags);
         if let Some(k) = keys.take("split") {
             self.diags.push(Diag {
@@ -536,11 +517,10 @@ impl Compiler<'_> {
             unreachable!()
         };
         let line = stmt.line();
-        let node = node_in(keys, font, &mut self.diags);
         let late = keyed_name(keys);
         let mut keys = self.keys(keys.clone());
+        let node = node_in(&keys.items, font, &mut self.diags);
         let _ = keys.take("name");
-        let _ = keys.flag("fit", &mut self.diags);
         // `split_node()` is TikZ's `circle split`: the circle is cut across the
         // middle and the two halves hold the two parts of the text. Read
         // here beside the words, because the two keys are one idea and

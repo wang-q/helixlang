@@ -482,18 +482,8 @@ pub(in crate::compile) struct TextLook {
     pub(in crate::compile) textdepth: Option<f32>,
 }
 
-/// The words a shape holds, read from the statement's own keys.
-///
-/// A free function rather than a method because two passes read it: the collect
-/// pass sizes a named shape's box before the writer runs, and it has nowhere to
-/// put a complaint. The writer hands in its own list; the collect pass hands in a
-/// scratch one and drops it, so a label that does not set is reported once.
-///
-/// The keys are read from the statement as written, not through `style` chains:
-/// `text`/`math` are the words themselves, and a node whose words came out of
-/// a style would be a node whose size depends on what `style` happened to mean.
-/// `split_node()` and `lower_text` are read the same way, for the same reason: the frame is
-/// twice as tall when the shape has two halves.
+/// Both passes measure the label after expanding the named style. The shape
+/// supplies its own text and split, while typography and inset can be inherited.
 pub(in crate::compile) fn node_in(
     items: &[Key],
     font: &Font,
@@ -1163,36 +1153,24 @@ impl Keys {
 }
 
 impl Compiler<'_> {
-    /// `size`, `anchor` and `pad`, read through `style` chains and without a
-    /// word about anything wrong on the way.
-    pub(in crate::compile) fn box_keys(&self, keys: &[Key], font: &Font) -> BoxKeys {
-        // A label's words are measured here too, silently: the collect pass has
-        // to know how big a named shape is before the writer runs. What is wrong
-        // with a label (and there are only two things that can be) is the
-        // writer's sentence to say.
+    /// Measure forward anchors with the same style and text as the emitted shape.
+    /// Only the writing pass reports diagnostics.
+    pub(in crate::compile) fn box_keys(&mut self, keys: &[Key], font: &Font) -> BoxKeys {
+        let prior = self.diags.len();
+        let mut keys = self.keys(keys.to_vec());
+        self.diags.truncate(prior);
         let mut sink = Vec::new();
-        let node = node_in(keys, font, &mut sink);
+        let node = node_in(&keys.items, font, &mut sink);
         BoxKeys {
-            size: self.pair_in(keys, "size", 0),
-            hang: self
-                .ident_in(keys, "anchor", 0)
-                .and_then(|word| hang_word(&word)),
-            pad: self.num_in(keys, "pad", 0),
-            outer: if self.ident_in(keys, "outersep", 0).as_deref() == Some("auto") {
-                let mut expanded = Keys::new(keys.to_vec());
-                expanded.items = ["outersep", "stroke", "width"]
-                    .iter()
-                    .filter_map(|name| self.key_in(keys, name, 0))
-                    .collect();
-                outer_sep(&mut expanded, &mut sink)
-            } else {
-                self.num_in(keys, "outersep", 0)
-            },
+            size: keys.pair("size", &mut sink),
+            hang: keys.hang(&mut sink),
+            pad: keys.num("pad", &mut sink),
+            outer: outer_sep(&mut keys, &mut sink),
             node: node.as_ref().map(|n| self.node_box(n)),
-            min: self.num_in(keys, "min", 0),
-            minw: self.num_in(keys, "minw", 0),
-            minh: self.num_in(keys, "minh", 0),
-            border: self.num_in(keys, "borderrotate", 0),
+            min: keys.nonnegative("min", &mut sink),
+            minw: keys.nonnegative("minw", &mut sink),
+            minh: keys.nonnegative("minh", &mut sink),
+            border: keys.num("borderrotate", &mut sink),
             // The words' baseline, as a distance above the middle of their
             // frame: `push_node` puts a run at `+(down - up)/2`, so that is
             // where the shape's `base` anchors have to be.

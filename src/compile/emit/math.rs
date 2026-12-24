@@ -32,12 +32,7 @@ impl Compiler<'_> {
         let display = keys.flag("display", &mut self.diags);
         // Same patch as `text`: a formula set over a grid needs its own
         // ground, and the box the engine already measured is that ground.
-        let bg = keys.color("bg", &mut self.diags).flatten();
-        let inset = if bg.is_some() {
-            keys.num("inset", &mut self.diags).unwrap_or(2.0)
-        } else {
-            2.0
-        };
+        let (bg, inset) = keys.backdrop(&mut self.diags);
         if bg.is_some() && rotate != 0.0 {
             self.diags.push(Diag {
                 line,

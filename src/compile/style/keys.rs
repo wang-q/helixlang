@@ -197,6 +197,26 @@ impl Keys {
         let k = self.take(name)?;
         color_of(&k, diags)
     }
+    /// A named style can supply either part of a text or math backdrop.
+    pub(in crate::compile) fn backdrop(
+        &mut self,
+        diags: &mut Vec<Diag>,
+    ) -> (Option<Rgba>, f32) {
+        let bg = self.color("bg", diags).flatten();
+        if bg.is_some() {
+            return (bg, self.num("inset", diags).unwrap_or(2.0));
+        }
+        if let Some(k) = self.take("inset") {
+            diags.push(Diag {
+                line: k.line,
+                col: k.col,
+                msg:
+                    "`inset` requires a background. Set one with `bg()` or `bg(color)`."
+                        .into(),
+            });
+        }
+        (None, 2.0)
+    }
     pub(in crate::compile) fn ink_color(
         &mut self,
         name: &str,
