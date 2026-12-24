@@ -24,13 +24,32 @@ at horizontal positions 10, 20 and 30.
 ```hxs
 range(3) | map(i => 10 * (@i + 1)) as @xs;
 each @xs as @x {
-    circle (@x,0) r=2 fill=accent;
+    circle [@x,0] r=2 fill=accent;
 }
 ```
 
 - Bind with `as @name`, read `@name` and write expressions directly. Use `fmt`
   for formatted text, `if` for selection and quoted color arguments in `mix`.
   Input text is literal. The compiler rejects the old variable syntax.
+- Write points as `[x,y]`, including inside drawing statements. Parentheses
+  group expressions and supply call arguments. Use `"a"` for a named point,
+  `anchor("a","east")` for an anchor and `on_path("s",0.5)` for a path midpoint.
+  Use `advance([10,0])` to move the reference point or `relative([10,0])`
+  to keep it. Line legs use `hv`, `vh`, `sine` and `cosine`. See the
+  [coordinate migration table](docs/design/27-array-coordinates.md).
+- Supply arrays for pairs, lists, gradients and positioned labels. Examples
+  include `size=[20,40]`, `fill=["warm","accent"]` and `label=["north","A"]`.
+  Use `alpha("warm",0.5)` for opacity and `label={text="A" color="warm"}`
+  for label options. In Rust, replace `ast::Value::Pair` with
+  `ast::Value::Coord(Coord::Abs(x,y))` and `ast::Value::Opts` with
+  `ast::Value::Keys`.
+- Chart inputs follow lexical scope. Use `data=@rows x="time"` for a table,
+  or `x=@xs y=@ys` for separate columns. Bind an input to another name
+  before shadowing it if the original table is still needed.
+- End ordinary statements, including `layer` and `spacing`, with a semicolon.
+  A drawing block accepts one optional trailing semicolon. Remove empty
+  statements. Enclose a following argument that starts with a sign or
+  grouping parenthesis in a block, as in `text [0,0] {-1};`.
 - Quoted strings follow HelixExpr escape rules. For TeX commands beginning
   with `\n`, `\r` or `\t`, use `q(\tan\theta)` or `"\\tan\\theta"`. Write
   `\\\\` inside a string for a matrix row separator. The Rust markup parser

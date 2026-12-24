@@ -33,7 +33,7 @@ let px = $( $cx + $r * $c );
 let py = $( $cy + $r * $s );
 ```
 
-迁移后可把两个分量一次绑定给两个名字。在图稿里读取这两个值时，坐标外层的逗号分开横坐标与纵坐标。
+迁移后用两项数组给出点，数组解构把横坐标与纵坐标分别绑定到两个名字。
 
 ```hxs
 250 as @cx;
@@ -80,7 +80,7 @@ v0.1.2 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦�
 | 位置 | 名字可见到哪里 | 验收输入或结果 |
 | --- | --- | --- |
 | 图稿顶层 | 从绑定处到本次编译结束 | 两条绘图语句之间重新绑定，前一图元的位置保持不变 |
-| 坐标分量、样式值、布局参数 | 每个嵌入位置单独求值，内部名字留在该位置 | 横坐标 `{ 2 as @t; @t + 1 }` 得 3，纵坐标不能读取块内的 `t` |
+| 坐标、样式值、布局参数 | 同一个数组里的绑定可供后续项读取，离开参数后退出 | `circle [2 as @t,@t+1] r=1;` 的圆心为 `[2,3]`，`r=` 处看不到数组内的 `@t` |
 | 绘图组 | 可读外层，组内新增名字到组末结束 | 组内遮蔽半径，出组后仍读外层半径 |
 | `each` | 每轮读取同一个外层环境，轮内名字只对本轮有效 | 第二项的闭包捕获第二项的值 |
 | 图块 | 定义时解析并计算块体，`usepic` 复用结果 | 调换两个实例的顺序，再连续编译两次，局部值不串用 |
@@ -108,14 +108,13 @@ circle [@x, 0] r=2;
 [边界测试](../../tests/expressions.rs)分别在图稿顶层和 `each` 中核对这两种情况。
 
 同一条绘图语句在多轮循环中复用已绑定的程序。每轮重新提供当前值，闭包照常捕获定义时的值。
-绑定目标检查、循环头与坐标分量的具体入口见[语法结构图](../GRAMMAR.md)。
+绑定目标检查、循环头与点列的具体入口见[语法结构图](../GRAMMAR.md)。
 
 ## 解析与诊断
 
-图稿先识别绘图语句、循环和表达式的边界。表达式可从数字、文本、数组、块、调用或管道的左端开始。
-例如 `line (0,0) ++(max(10,@x),sqrt(36));` 中，`++` 和横纵坐标间的逗号归 HXS，
-`max` 的实参分隔符归公共表达式。绘图修饰 `[shift=(10,0)]`、路径插值 `!0.5!`
-和表达式比较 `!=` 都保留自己的含义。
+完整公共程序直接交给 HelixExpr。混合图稿在绘图参数的起点调用公共解析器，后者返回表达式的末尾位置。
+例如 `line [0,0] advance([max(10,@x),sqrt(36)]);` 中的两个数组、内部逗号与函数实参
+都由公共文法读取。位移和直线取点分别可用 `offset` 和 `lerp`，见[坐标与路径](27-array-coordinates.md#坐标与路径)。
 
 公共库负责表达式解析、绑定与求值。绘图层再检查各位置所需的类型、单位、有限性和范围。
 独立程序 `2;` 没有返回值，`{ 2; }` 得到 `null`，坐标分量要求一个有限数。
@@ -128,8 +127,8 @@ circle [@x, 0] r=2;
 | `10 as r;` | 公共解析器报告缺少合法绑定目标 |
 | `[1] as [@x,@y];` | 解构长度不符，不能给缺项补零 |
 | `{ [["x",2]] as @row; @row:x } as @v;` | 内层分号留在块内，外层绑定得到 2 |
-| `circle ([1,2],0) r=1;` | 数组求值成功，横坐标类型检查失败 |
-| `circle (0,0) r=@missing;` | 指向未绑定的引用，保留原图稿位置 |
+| `circle [[1,2],0] r=1;` | 数组求值成功，横坐标类型检查失败 |
+| `circle [0,0] r=@missing;` | 指向未绑定的引用，保留原图稿位置 |
 
 ## 旧图稿与宿主接口
 
@@ -148,6 +147,7 @@ Rust 接口的变化如下。完整类型表见[规范 §2.9](../HELIXLANG.md#29
 | `compile_with_source_map` | `SourceOrigin` 增加 `usepic: Option<PicCall>`，定义与调用分别保留行号和循环序号。普通图元可用 `SourceOrigin::leaf` |
 | `Library::register_pic` | 保留。需自定输入和字体时用 `register_pic_with`，在注册时求值 |
 | 穷举匹配 `Var` 和 `ast::Value` | 分别补上 `Value(expr::Value)` 和 `Array(expr::SharedList)`。数组保留元素类型，`chart` 读取数值列时转为 `f64`，见[数据图表](../HELIXLANG.md#213-数据图表) |
+| `ast::Value::Pair`、`ast::Value::Opts` | 移除。两项数值用 `Value::Coord(Coord::Abs(x,y))`，带选项的标注用 `Value::Keys`，位置与文字分别放入 `position` 与 `text` 键。直接标注数组仍转成 `Value::Beside` |
 | `vars::interpolate`、`runs::parse` | 前者仍供 Rust 调用方显式格式化独立模板。后者接收已解码的文字，换行传实际换行符 |
 
 例如，用整数作为绘图输入并读回半径时，调用方可以区分整数和浮点数。
@@ -156,7 +156,7 @@ Rust 接口的变化如下。完整类型表见[规范 §2.9](../HELIXLANG.md#29
 use helixlang::{Var, Vars, compile_with, expr::Value};
 
 let vars = Vars::from([("size".into(), Var::Value(Value::Int(10)))]);
-let figure = compile_with("@size + 2 as @r; circle (0,0) r=@r;", &vars).unwrap();
+let figure = compile_with("@size + 2 as @r; circle [0,0] r=@r;", &vars).unwrap();
 assert_eq!(figure.bindings["r"], Value::Int(12));
 assert_eq!(figure.number("r"), Some(12.0));
 assert!(!figure.bindings.contains_key("size"));
@@ -247,7 +247,7 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 | `reduce` 生成 96 层数组，取最外层长度为半径 | 无对应语法 | 4.3125 |
 
 旧版用 `let xs = $i for 4096; circle ($xs,0) r=1;`，新版用
-`each range(1,4097) as @x { circle (@x,0) r=1; }`。两组圆的普通 SVG 分别与旧版逐字节相同。
+`each range(1,4097) as @x { circle [@x,0] r=1; }`。两组圆的普通 SVG 分别与旧版逐字节相同。
 前四项交错复测三轮，每轮峰值相同。六组输入从首次编译到第 12 次均未继续申请页面。
 
 另在运行前四项时采样 Firefox 及子进程的 `/proc/<pid>/smaps_rollup`，对 PSS 求和。

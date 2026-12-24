@@ -173,7 +173,7 @@ fmt("Depth: %(@value:.3)")
 改成 `q(\tan\theta)` 或 `"\\tan\\theta"`，避免把两个命令开头的 `\t` 当成制表符。
 矩阵换行要交给公式引擎两个反斜杠，普通引号内写 `\\\\`。
 
-颜色选择从 `fill=pick($score > 0, warm, cool)` 改为
+颜色选择从 `fill=pick($score > 0, warm, cold)` 改为
 `fill=if(@score > 0, "warm", "cool")`。独立的 `fill=accent`、`anchor=north`
 仍是绘图参数。公共调用中的颜色名用文本值传递。`width` 依赖实际字体，`mix` 依赖调色板和透明度，
 两者均由绘图宿主提供。`if` 只计算选中的分支。

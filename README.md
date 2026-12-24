@@ -115,8 +115,11 @@ returns a value, including in files that also draw a figure.
 Rust applications can share values and closures through `helixlang::expr`.
 Bind a value with `30 as @angle;` and use `@angle` in later expressions.
 `sin`, `cos` and `tan` take radians. Use `sin_deg`, `cos_deg` and `tan_deg` for degrees.
-An array supplies a single value. A line can take an entire array of points,
-and `each` draws a group of statements for every element.
+A point is an array such as `[10,20]`. Pass an array of points to `line`
+or use `each` to draw a shape at every point. Use `polar(30,60)` for a
+polar offset and `on_path("s",0.5)` for the midpoint of a named path.
+The [migration table](docs/design/27-array-coordinates.md) covers the change
+from parenthesized coordinates to arrays and drawing functions.
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
@@ -459,7 +462,7 @@ let svg = to_svg(&figure);
 let page = to_pdf(&figure).expect("the figure has a PDF");
 ```
 
-Use `helixlang::execute("10 as @r; circle (0,0) r=@r; @r * 2")` to get both
+Use `helixlang::execute("10 as @r; circle [0,0] r=@r; @r * 2")` to get both
 the figure and a result of `Some(Value::Int(20))`. The returned `Execution`
 exposes `figure`, `result` and `bindings()`. A trailing semicolon yields `None`.
 For a [current row](docs/design/25-programs.md#输入与宿主), pass the column names

@@ -95,7 +95,9 @@ math [526, 386] "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 `30 as @angle;` 绑定角度，后面的表达式用 `@angle` 读这个数。
 `sin`、`cos` 和 `tan` 按弧度计算，`sin_deg`、`cos_deg` 和 `tan_deg` 按度数计算。
-数组可以一次传给 `line` 画出一条路径，也可以用 `each` 逐项绘图。
+一个点用两项数组表示，如 `[10,20]`。把点列传给 `line` 画一条路径，也可以用 `each` 逐项绘图。
+极坐标写作 `polar(30,60)`，路径中点写作 `on_path("s",0.5)`。
+圆括号坐标与其他旧写法的改动见[符号迁移表](docs/design/27-array-coordinates.md)。
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
@@ -322,7 +324,7 @@ let svg = to_svg(&figure);
 let page = to_pdf(&figure).expect("the figure has a PDF");
 ```
 
-`helixlang::execute("10 as @r; circle (0,0) r=@r; @r * 2")` 同时返回图形和 `Some(Value::Int(20))`。
+`helixlang::execute("10 as @r; circle [0,0] r=@r; @r * 2")` 同时返回图形和 `Some(Value::Int(20))`。
 用 `Execution` 的 `figure`、`result` 和 `bindings()` 分别读取图形、返回值和顶层绑定。末尾加分号后返回值为 `None`。
 用 `execute_with_row(source, &vars, &headers, &row)` 传入表头与[当前行](docs/design/25-programs.md#输入与宿主)。
 `@0` 读取原行，`@1` 读取第一列。

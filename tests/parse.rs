@@ -198,10 +198,11 @@ fn migration_guide_examples_run_in_the_documented_host() {
 
     let integration = include_str!("../docs/design/23-hxs-expressions.md");
     let guide = include_str!("../docs/design/24-hxs-migration.md");
+    let coordinates = include_str!("../docs/design/27-array-coordinates.md");
     let coverage =
         helixlang::table::read(include_str!("../figures/coverage.tsv")).unwrap();
     let inputs = Vars::from([("coverage".into(), coverage.rows)]);
-    for (document, count) in [(integration, 2), (guide, 5)] {
+    for (document, count) in [(integration, 2), (guide, 5), (coordinates, 1)] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
         for source in drawings {
