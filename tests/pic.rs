@@ -19,6 +19,31 @@ fn bad_instances_fail() {
 }
 
 #[test]
+fn registered_pictures_and_inline_definitions_accept_the_same_names() {
+    use helixlang::{Font, Library, Vars, svg::to_svg};
+
+    let mut library = Library::default();
+    let body = "draw circle([0,0],3) | fill('warm');";
+    for name in ["左侧-node", "p2-_a", "_标记", "null"] {
+        let use_pic = format!("draw usepic('{name}') | at([4,8]);");
+        let inline = compile(&format!("pic {name} {{ {body} }} {use_pic}")).unwrap();
+        library.register_pic(name, body).unwrap();
+        let registered = library
+            .compile(&use_pic, &Vars::new(), Font::builtin())
+            .unwrap();
+        assert_eq!(to_svg(&registered), to_svg(&inline), "{name}");
+        assert!(library.register_pic(name, body).is_err(), "{name}");
+    }
+    for name in ["", "left-", "-node", "a--b", "a-2", "a.b", "a b"] {
+        assert!(
+            compile(&format!("pic {name} {{ {body} }}")).is_err(),
+            "{name}"
+        );
+        assert!(library.register_pic(name, body).is_err(), "{name}");
+    }
+}
+
+#[test]
 fn library_marks_resolve_coordinates_without_global_state() {
     use helixlang::{Font, Library, Vars, ast::Coord};
     let mut lib = Library::default();

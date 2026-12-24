@@ -190,11 +190,8 @@ impl<'s> Parser<'_, 's> {
         let name = &self.drawing.source[at..t[range.end - 1].end()];
         let mut parts = name.split('.');
         let stem = parts.next().unwrap();
-        if !stem.split('-').all(|s| {
-            let mut chars = s.chars();
-            chars.next().is_some_and(|c| c.is_alphabetic() || c == '_')
-                && chars.all(|c| c.is_alphanumeric() || c == '_')
-        }) || (style && matches!(stem, "true" | "false" | "null" | "NaN" | "Inf"))
+        if !super::is_picture_name(stem)
+            || (style && matches!(stem, "true" | "false" | "null" | "NaN" | "Inf"))
         {
             return Err(invalid());
         }

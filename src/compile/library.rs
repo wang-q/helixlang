@@ -15,22 +15,18 @@ pub struct Library {
     coordinates: BTreeMap<String, Coord>,
 }
 
-fn check(name: &str, duplicate: bool) -> Result<(), Vec<Diag>> {
-    let valid = name.starts_with(|c: char| c == '_' || c.is_alphabetic())
-        && name.chars().all(|c| c == '_' || c.is_alphanumeric());
-    if valid && !duplicate {
-        return Ok(());
-    }
-    Err(vec![Diag {
+fn invalid_name(name: &str) -> Vec<Diag> {
+    vec![Diag {
         line: 1,
         col: 1,
         msg: format!("Invalid or repeated library name `{name}`"),
-    }])
+    }]
 }
 
 impl Library {
-    /// Register a literal picture body, parsed once. As in `pic name { ... }`,
-    /// every expression statement must end with a semicolon.
+    /// Register a literal picture body, parsed once. The name follows the same
+    /// rules as `pic name { ... }`, including hyphenated segments. Every
+    /// expression statement in the body must end with a semicolon.
     pub fn register_pic(&mut self, name: &str, body: &str) -> Result<(), Vec<Diag>> {
         self.register_pic_with(name, body, &Vars::new(), Font::builtin())
     }
@@ -44,7 +40,9 @@ impl Library {
         vars: &Vars,
         font: &Font,
     ) -> Result<(), Vec<Diag>> {
-        check(name, self.pics.contains_key(name))?;
+        if !parse::is_picture_name(name) || self.pics.contains_key(name) {
+            return Err(invalid_name(name));
+        }
         self.pics
             .insert(name.into(), parse::picture_body(body, vars, font)?);
         Ok(())
@@ -55,7 +53,9 @@ impl Library {
         name: &str,
         at: Coord,
     ) -> Result<(), Vec<Diag>> {
-        check(name, self.coordinates.contains_key(name))?;
+        if !parse::is_name_segment(name) || self.coordinates.contains_key(name) {
+            return Err(invalid_name(name));
+        }
         self.coordinates.insert(name.into(), at);
         Ok(())
     }

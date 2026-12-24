@@ -41,6 +41,16 @@ pub fn parse_with(
     statements(Drawing::prepare(source, vars, font, Root::File(None))?)
 }
 
+pub(crate) fn is_name_segment(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars.next().is_some_and(|c| c.is_alphabetic() || c == '_')
+        && chars.all(|c| c.is_alphanumeric() || c == '_')
+}
+
+pub(crate) fn is_picture_name(name: &str) -> bool {
+    name.split('-').all(is_name_segment)
+}
+
 pub(crate) fn picture_body(
     source: &str,
     vars: &Vars,
