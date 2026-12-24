@@ -2,7 +2,7 @@ use helixlang::{Item, compile, pdf, svg};
 
 #[test]
 fn elapsed_time_axis_and_branch_annotations() {
-    let f=compile(r#"draw tree([20,100],"((A:2,B:2)X:2,C:4);") | mode('chronogram') | depth(200) | gap(40) | size(12) | support(10) | supportpos(0.5) | branch(options() | name('X') | stroke('warm') | width(3)) | name('t');
+    let f=compile(r#"draw tree([20,100],"((A:2,B:2)X:2,C:4);") | mode('chronogram') | depth(200) | gap(40) | size(12) | support(10,0.5) | branch(options() | name('X') | stroke('warm') | width(3)) | name('t');
 draw circle('t_X',2);"#).unwrap();
     assert!(
         f.items
@@ -40,11 +40,14 @@ fn invalid_tree_annotations_fail() {
     for opts in [
         "| collapse('A')",
         "| collapse('unknown')",
-        "| supportpos(2)",
+        "| support(10,2)",
+        "| support(10,1.00000000001)",
+        "| support(-1,0.5)",
+        "| support(10,'north')",
         "| branch(options() | name('Q') | stroke('warm'))",
         "| branch(options() | name('A') | fill('warm'))",
         "| branch(options() | name('A') | width(3)) | branch(options() | name('A') | width(1))",
-        "| mode('tidy') | supportpos(0.5)",
+        "| mode('tidy') | support(10,0.5)",
         "| mode('chronogram')",
     ] {
         let src = format!(r#"draw tree([0,0],"(A,B);") | depth(120) {opts};"#);

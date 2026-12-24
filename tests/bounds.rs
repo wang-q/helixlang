@@ -81,7 +81,7 @@ fn a_partial_arc_does_not_take_its_centre_into_the_box() {
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
     let source = "page options() | bbox([[0, 0],[100, 100]]);
- draw line([10, 10],[90, 90]) | width(2e38) | double('text') | core(2e38);";
+ draw line([10, 10],[90, 90]) | width(2e38) | double('text',2e38);";
     let message = match compile(source) {
         Ok(_) => panic!("双线的外宽溢出时应该报错"),
         Err(diags) => diags
@@ -288,7 +288,7 @@ fn zero_size_text_math_and_rows_do_not_grow_the_page() {
 /// 双线是同一路径画两遍，第一遍就宽成 `2 · 线宽 + 芯`；包围盒算的是这一遍。
 #[test]
 fn a_doubled_stroke_counts_its_outer_pass() {
-    let fig = ok("draw line([0, 0],[40, 0]) | width(2) | double('bg') | core(1);");
+    let fig = ok("draw line([0, 0],[40, 0]) | width(2) | double('bg',1);");
     // 外圈 2 · 2 + 1 = 5，墨往上往下各 2.5。
     assert_eq!(box_of(&fig), (-2.5, -2.5, 42.5, 2.5));
 

@@ -263,17 +263,67 @@ fn double_takes_a_colour_and_none_turns_it_off() {
 
 #[test]
 fn core_is_the_width_of_the_stroke_inside_a_doubled_one() {
-    let fig = ok("draw line([0,0],[10,0]) | stroke('text') | double('bg') | core(6);");
+    let fig = ok("draw line([0,0],[10,0]) | stroke('text') | double('bg',6);");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.core, Some(6.0));
-    // 没有芯的时候写它是空话：改了宽度也不会有东西变细。
-    let message = err("draw line([0,0],[10,0]) | stroke('text') | core(6);");
-    assert!(message.contains("`core`"), "{message}");
-    let message =
-        err("draw line([0,0],[10,0]) | stroke('text') | double('bg') | core(-1);");
-    assert!(message.contains("`core`"), "{message}");
+    for src in ["double('none',6)", "double('bg',-1)", "double('bg','wide')"] {
+        let message = err(&format!("draw line([0,0],[10,0]) | {src};"));
+        assert!(message.contains("`double`"), "{message}");
+    }
+}
+
+#[test]
+fn dash_and_double_keep_their_array_arguments() {
+    let fig = ok("draw line([0,0],[60,0]) | stroke('text')
+        | dash([3,2,4,1],-2) | double([1,0,0,0.5],4);");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("missing line")
+    };
+    assert_eq!(style.dash.as_ref().unwrap().parts(), &[3., 2., 4., 1.]);
+    assert_eq!(style.dashphase, -2.);
+    assert_eq!(style.core, Some(4.));
+    assert_eq!(
+        style.double,
+        Some(helixlang::Rgba::with_alpha(1., 0., 0., 0.5))
+    );
+
+    let fig = ok("options() | stroke('text') | dash('dashed',2)
+        | double('bg',3) | line_join('miter',4) as @pen;
+        draw line([0,0],[60,0]) | style(@pen) | dash([3,2])
+            | double([1,0,0,1]) | line_join('miter');");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("missing line")
+    };
+    assert_eq!(style.dash.as_ref().unwrap().parts(), &[3., 2.]);
+    assert_eq!(style.dashphase, 0.);
+    assert_eq!(style.core, None);
+    assert_eq!(style.miterlimit, 10.);
+    for bad in [
+        "dash(4,2)",
+        "dash('solid',1)",
+        "dash([2,2],'off')",
+        "dash([[],2])",
+        "double([1,0,0,1],-1)",
+        "line_join('bevel',2)",
+        "line_join('miter',0.9999999999)",
+        "line_join('miter',2,3)",
+    ] {
+        let src = format!("draw line([0,0],[20,0]) | {bad};");
+        assert!(helixlang::compile(&src).is_err(), "{src}");
+    }
+}
+
+/// Named dashes can take a phase without changing their lengths.
+#[test]
+fn a_named_dash_accepts_a_phase() {
+    let fig = ok("draw line([0,0],[60,0]) | dash('dashed',-1.5);");
+    let Item::Line { style, .. } = &fig.items[0] else {
+        panic!("missing line")
+    };
+    assert!(style.dash.is_some());
+    assert_eq!(style.dashphase, -1.5);
 }
 
 /// `centers` gives the distance between strokes. Subtract the width for the core.
@@ -306,7 +356,7 @@ fn centres_counts_between_the_two_lines() {
     );
     // 两个说法同时出现是矛盾，不是后写的赢。
     let message = err(
-        "draw line([0,0],[10,0]) | stroke('text') | width(2) | double('bg') | core(6) | centers(6);",
+        "draw line([0,0],[10,0]) | stroke('text') | width(2) | double('bg',6) | centers(6);",
     );
     assert!(message.contains("write only one"), "{message}");
     let message =
@@ -315,21 +365,21 @@ fn centres_counts_between_the_two_lines() {
 }
 
 #[test]
-fn miterlimit_moves_the_ceiling_on_a_spike() {
-    let fig = ok("draw line([0,0],[10,0],[0,2]) | stroke('text') | miterlimit(25);");
+fn a_miter_join_sets_the_ceiling_on_a_spike() {
+    let fig =
+        ok("draw line([0,0],[10,0],[0,2]) | stroke('text') | line_join('miter',25);");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
     assert_eq!(style.miterlimit, 25.0);
     // 只有 miter 会伸出尖来，别的接头没有可切的东西。
-    let message = err(
-        "draw line([0,0],[10,0],[0,2]) | stroke('text') | line_join('round') | miterlimit(25);",
-    );
-    assert!(message.contains("`miterlimit`"), "{message}");
+    let message =
+        err("draw line([0,0],[10,0],[0,2]) | stroke('text') | line_join('round',25);");
+    assert!(message.contains("line_join"), "{message}");
     // SVG 的上限从 1 起，小于 1 的数在那边没有意思。
     let message =
-        err("draw line([0,0],[10,0],[0,2]) | stroke('text') | miterlimit(0.5);");
-    assert!(message.contains("`miterlimit`"), "{message}");
+        err("draw line([0,0],[10,0],[0,2]) | stroke('text') | line_join('miter',0.5);");
+    assert!(message.contains("line_join"), "{message}");
 }
 
 #[test]

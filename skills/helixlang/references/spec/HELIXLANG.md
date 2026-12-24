@@ -743,8 +743,7 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `shadow` | 在形状下方画阴影。`shadow()` 用默认缩放倍数，`shadow(1.3)` 指定倍数，须为正数。见下文「影子」 | 不画阴影，启用时默认放大 1.1 倍 |
 | `fading` | `"south"`、`"north"`、`"east"`、`"west"` 指定淡出方向，可带第二个参数指定逆时针角度。径向淡出和 `"none"` 不接收角度，见下文 | 不淡出 |
 | `width` | 非负数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
-| `dash` | 非负长度，偶数个、最多四对，交替画与不画（如 `[4,2]` 或 `[4,2,1,2]`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案 | `solid` |
-| `dashphase` | 数：虚线图案从第几段开始，TikZ 的 `dash phase`；SVG 的 `stroke-dashoffset` 数的也是这个距离，数照抄。没有有效虚线时不起作用 | `0` |
+| `dash` | 非负长度，偶数个、最多四对，交替画与不画（如 `[4,2]` 或 `[4,2,1,2]`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案。除 `solid` 外可加第二个参数指定相位，单位为逻辑像素，与 SVG 的 `stroke-dashoffset` 同号 | `solid`，虚线相位为 0 |
 | `dashexpand` | 标志（仅虚线，且图案是一段画、一段空；多子路径的 `paths` 不收）：空档伸缩，图案正好铺满整条路径，TikZ 的 `dash expand off`。短划保持写下的长度，开头与末尾各留一段空档 | 不写即图案原样重复，末段被路径的尽头切短 |
 | `angle` | 角度用度数。圆弧和扇区必写 `[起角,终角]`。弯边与分支可给两端控制点相对弦的角度 `[起点角,终点角]`，两端重合时从横轴量。单个数 a 表示 `[a,180−a]`。正多边形用一个数指定首个顶点的角度 | 弯边取 30，分支默认走直线，正多边形取 0 |
 | `looseness` | 弯边控制点到端点的距离倍数。一个非负数同时设置两端，或用两个非负数 `[起点倍数,终点倍数]` 分别指定 | `1` |
@@ -762,11 +761,9 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `tips` | `tips()`、`tips(true)`、`tips("proper")`、`tips("never")` 或 `tips(false)`：这条路径的尖画不画。`proper` 在零长的路径上不画；`stroke("none")` 不影响尖的显示；不写即 `true` | `true` |
 | `mark` | 引号里的 `位置:形状[选项…]`（仅 `line` / `curve` / `spline` / `bend` / `parabola` / `arc` / `paths`，可重复写，按次序叠在路径上），见下「路径上的记号」 | 无 |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
-| `line_join` | `miter` / `round` / `bevel`：拐角怎么连，见下「折角」 | `miter` |
-| `miterlimit` | 数（不小于 1，仅 `line_join("miter")`）：尖最多伸出顶点的倍数，越过就改画 bevel，TikZ 的 `miter limit`；SVG 自己的默认是 4，所以这个数总要写出来 | `10` |
-| `double` | 颜色或 `none`：给这条描边一个芯，`stroke` 的颜色成边框；`none` 关闭双线（见下「双线」） | 无（单线） |
-| `core` | 非负数：双线中间那道芯的宽度，TikZ 的 `double distance`；整条 `2 × width + core` 宽，两边边框各一个 `width`。没有 `double` 时报错 | 等于 `width` |
-| `centers` | 数：双线的两条线中心之间隔多远，TikZ 的 `double distance between line centers`；芯厚是它减 `width`，所以必须比线宽大。与 `core` 同写是矛盾 | 无（芯等于 `width`） |
+| `line_join` | `"miter"` 斜接、`"round"` 圆接或 `"bevel"` 斜切。`line_join("miter",上限)` 限制斜接的尖长倍数，上限至少为 1 | `"miter"`，上限 10 |
+| `double` | 双线的芯色和可选芯宽。芯宽为非负数，默认等于 `width`。`double("none")` 关闭双线，不能指定芯宽 | 单线 |
+| `centers` | 双线的两条描边的中心间距，须大于 `width`。芯宽等于中心间距减线宽，不能同时给 `double` 指定芯宽 | 见 `double` |
 | `corner` | 非负数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写数值数组，每个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | 不透明度。取 0 到 1，含两端，越界报错。`text`、`math`、`row` 不收这个键，可写 `color(alpha("text_dim",0.4))` | `1` |
 | `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text`、`math` 收这十五个；`rect`、`ellipse` 在 `size` 或字确定盒子时收这十五个，`fit` 不收。`circle` 的坐标固定指圆心，不收 `anchor`；圆周上的点写 `anchor("名字","方位")`（§2.4） | `base_west`（形状是 `center`） |
@@ -813,8 +810,7 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `rowsep` | 行盒之间的非负间距（仅 `row`） | 按基线与内容算 |
 | `collapse` | 折叠具名内部节点（仅 `tree`） | 无 |
 | `branch` | 按节点名指定入枝样式（仅矩形树） | 沿用树的笔 |
-| `supportpos` | 内部节点的标签沿入枝摆放的比例，0 到 1（仅矩形树） | 从父节点起向右留空 |
-| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `tidy` 沿用 `size`，其余为 `0` |
+| `support` | 树的内部标签字号，非负数，`0` 隐藏。矩形树可加第二个参数，指定沿入枝的位置比例，范围 `0..=1`。省略时从父节点向右留空 | `tidy` 沿用 `size`，其余为 `0` |
 | `inline` | 标志。把单独的 `math` 改为行内样式 | 行间样式 |
 | `at` | 坐标。指定组或图块实例的原点、正多边形的中心、圆弧或扇区的圆心，也可更新带位置的图元 | 组与正多边形默认为原点 |
 | `scale` | 组和图块的缩放倍数，绝对值至少 0.000001 | `1` |
@@ -1102,22 +1098,17 @@ draw line([0, 0],[100, 0]) | arrow("<<<->.");
 也是 miter。`cap` 只管两端；两条语句只是共用一个点时没有拐角可连，那个缺口与这两个键都无关。
 
 尖角顶着 miter 会伸出顶点之外：顶点到尖是半个线宽除以半角的正弦。这个倍数超过上限就改画
-bevel。上限是 `miterlimit`，TikZ 的 `miter limit`，初始值 10，要一个不小于 1 的数；`line_join`
-不是 `miter` 时写它报错。SVG 自己的默认上限是 4，所以每条 miter 描边都把这个数写出来，
+bevel。`line_join("miter",25)` 把上限改成 25。它对应 TikZ 的 `miter limit`，默认 10，至少为 1。
+`"round"` 和 `"bevel"` 不接收上限。SVG 自己的默认上限是 4，所以每条 miter 描边都把这个数写出来，
 浏览器才画得出与 TikZ 一样长的尖。
 
-**双线。** `double` 给描边一个芯，路径因此画两遍：先按 `2 × width + core` 描一遍 `stroke`，
-再用 `double` 的颜色在中间描一遍 `core` 宽，剩下边框、芯、边框，不写 `core` 时各一个线宽。
-芯取 `bg` 是两条平行线；边框取 `bg`、芯取 `text` 是一条带背景边的线，压在别的线上时，别的线
-在它两侧断开。`core` 单独给芯的厚度，对应 TikZ 的 `double distance`（`:552`）：它只改芯，
-边框仍是 `width`。TikZ 的初值是 0.6pt；这里不写 `core` 时取 `width`。没有 `double` 的时候
-写它报错，因为没有芯可调。
+**双线。** `width(2) | double("bg",4)` 把路径描两遍。第一遍用 `stroke` 的颜色，宽度为
+`2 × 线宽 + 芯宽`，这里是 8。第二遍在中间用 `bg` 色描出宽 4 的芯，两边各留宽 2 的边框。
+芯宽对应 TikZ 的 `double distance`（`:552`）。TikZ 初值是 0.6pt，HelixLang 省略芯宽时取线宽。
 
-同一个厚度还可以从两条线的中心量：`centers`，TikZ 的 `double distance between line centers`
-（`:563`）。那个距离里装着一道边框与整个芯，所以芯厚是 `centers − width`，而第一遍照旧
-`2 × width + core`，等于手册的 `width + distance`。中心距不比线宽大时芯厚不为正，报错并
-说出减剩多少；`core` 与 `centers` 一起写也是报错——它们是同一个数的一对镜像，谁先写
-都不是"谁赢"。
+`double("bg") | centers(6)` 指定两条描边的中心间距，对应 TikZ 的 `double distance between line centers`
+（`:563`）。芯宽是中心间距减线宽，第一遍的总宽度是中心间距加线宽。
+中心间距必须大于线宽。同时指定芯宽和中心间距时报错。
 
 **数圈。** `fillrule` 说面怎么数边界，两个值。`nonzero` 数方向，顺逆相消，抵消不掉的地方
 算里面；`evenodd` 只数穿过几次，奇数次在里面、偶数次在外面。一条自己穿过自己的闭合路径
@@ -1636,7 +1627,7 @@ draw math([@px-8,300],q(\sin\alpha)) | size(14) | color("miss") | anchor("base_e
 
 | 键 | 报的句子 |
 | --- | --- |
-| `stroke` `width` `dash` `dashphase` `dashexpand` `double` `core` `centers` `cap` `line_join` `miterlimit` | `has no stroke` |
+| `stroke` `width` `dash` `dashexpand` `double` `centers` `cap` `line_join` | `has no stroke` |
 | `fill` `fillrule` `pattern` | `has no face` |
 | `tips` | `has no path` |
 
@@ -1975,7 +1966,7 @@ draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 横轴按可见叶子的最大累计时长定标。不同时间采样的叶子可落在不同的横坐标。
 
 `collapse("X")` 把唯一的非根内部节点 X 作为叶子，保留它的入枝，后代不再登记名字。多处折叠按书写顺序执行。
-矩形树用 `support(12) | supportpos(0.5)` 将内部标签中心放在入枝中点上方。
+矩形树用 `support(12,0.5)` 将内部标签中心放在入枝中点上方。
 `branch(options() | name("X") | stroke("warm") | width(3))` 只改通往 X 的水平枝，还可改 `dash`、`opacity`。
 每条可见入枝最多指定一次，纯数字标签加引号。两键都不用于 `tidy`。
 

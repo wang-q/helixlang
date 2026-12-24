@@ -58,6 +58,10 @@ fn replacement(name: &str) -> Option<&'static str> {
         "patterncolor" => "Use `pattern(name,color)`.",
         "shadeangle" => "Use `shading('axis',angle)`.",
         "fadingangle" => "Use `fading(side,angle)`.",
+        "miterlimit" => "Use `line_join('miter',limit)`.",
+        "dashphase" => "Use `dash(pattern,phase)`.",
+        "core" => "Use `double(color,width)`.",
+        "supportpos" => "Use `support(size,position)` on a rectangular tree.",
         "shadowscale" => "Use `shadow(scale)`.",
         _ => return None,
     })

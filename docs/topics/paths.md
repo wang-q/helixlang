@@ -975,15 +975,15 @@ draw line([165, 13],[195, 66],[225, 13]) | width(16) | stroke("text");
 ### 尖角
 
 `miter` 的尖伸多远只看角度，不看线宽：顶点到尖的距离是半个线宽除以半角的正弦，倍数就是
-`1 / sin(半角)`。倍数越过了上限就退成 `bevel`，尖被一条直线切掉。上限是 `miterlimit`，
-TikZ 的 `miter limit`，初始值 10（`pgfmanual-en-tikz-actions.tex:307`）；SVG 的默认是 4，
+`1 / sin(半角)`。倍数越过了上限就退成 `bevel`，尖被一条直线切掉。`line_join("miter",25)` 把上限改为 25。
+这对应 TikZ 的 `miter limit`，初始值 10（`pgfmanual-en-tikz-actions.tex:307`）；SVG 的默认是 4，
 所以每条 miter 描边都把这个数写出来。
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
 draw line([50, 5.2],[150, 16.6],[50, 28]) | width(4) | stroke("text");
 draw line([50, 40],[150, 47.2],[50, 54.4]) | width(4) | stroke("text");
-draw line([50, 66.4],[150, 73.6],[50, 80.8]) | width(4) | stroke("text") | miterlimit(25);
+draw line([50, 66.4],[150, 73.6],[50, 80.8]) | width(4) | stroke("text") | line_join("miter",25);
 ```
 
 <!-- fig miter -->
@@ -1017,14 +1017,14 @@ draw line([50, 66.4],[150, 73.6],[50, 80.8]) | width(4) | stroke("text") | miter
 那几个带点的图案拿线宽当点长——`dotted` 是 `on \pgflinewidth off 2pt`——所以 `width` 先读，
 `dash` 后读，同一条语句里换个线宽，点就跟着变大。
 
-`dashphase` 把图案的起点往路径里挪，TikZ 的 `dash phase`（`:340`）。挪 10 之后，开头那段
+`dash` 的第二个参数指定图案的起始偏移量，对应 TikZ 的 `dash phase`（`:340`）。挪 10 之后，开头那段
 短划只剩 10；挪 20 正好挪进空档，线从一段空开始。
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
 draw line([20, 66],[220, 66]) | dash([20,10]) | width(3) | stroke("text");
-draw line([20, 45],[220, 45]) | dash([20,10]) | dashphase(10) | width(3) | stroke("text");
-draw line([20, 24],[220, 24]) | dash([20,10]) | dashphase(20) | width(3) | stroke("text");
+draw line([20, 45],[220, 45]) | dash([20,10],10) | width(3) | stroke("text");
+draw line([20, 24],[220, 24]) | dash([20,10],20) | width(3) | stroke("text");
 ```
 
 <!-- fig phase -->
@@ -1043,7 +1043,7 @@ draw line([20, 24],[220, 24]) | dash([20,10]) | dashphase(20) | width(3) | strok
 `dashexpand` 改这一处，短划保持写下的长度，空档分掉剩下的长度。TikZ 的 `dash expand off`
 （`pgfmanual-en-tikz-actions.tex:364`）。
 
-图案同时挪了一段画：不写 `dashphase` 时，路径从一段空档起，末尾也落在一段空档里。它只对
+图案同时挪了一段画：省略相位时，路径从一段空档起，末尾也落在一段空档里。它只对
 一段画、一段空的图案有效，`dash([20,10,4,10])` 报错。
 
 ```hxs
@@ -1187,23 +1187,23 @@ draw line([120, 18],[230, 78]) | width(3) | double("text") | stroke("bg");
 左边那个圆是一句：外圈与内圈之间那道空就是芯。右边两条对角线在中间相交，亮的从暗的
 上面过去，暗的那条在它两侧断开，那是 `stroke("bg")` 的边框。手册 178 页用两幅图讲同一件事：
 一个闭合的平滑路径（两层轮廓）与一对交叉线（红芯白边）。那里的芯宽归 `double distance`，
-TikZ 初值是 0.6pt；这里用 `core` 写芯宽，省略时取 `width`，见下一节。
+TikZ 初值是 0.6pt；这里用 `double` 的第二个参数指定芯宽，省略时取 `width`，见下一节。
 
 ### 芯宽
 
-`core` 说第二遍描多宽，也就是芯的宽度。第一遍按 `2 × width + core` 描，两边各留一个
-`width` 作边框。不写 `core` 时它等于 `width`，芯与边框各占一个线宽，整条三倍宽。芯比线宽
+`double("bg",4)` 把芯宽设为 4。第一遍按 `2 × 线宽 + 芯宽` 描，两边各留一个
+`width` 作边框。省略芯宽时取 `width`，芯与边框各占一个线宽，整条三倍宽。芯比线宽
 细时边框显得厚；芯比线宽粗时，中间是一条宽带，两旁只剩两道细线。TikZ 把这个数叫 `double
 distance`（`pgfmanual-en-tikz-actions.tex:552`），它数的也是第二遍的厚度，不是两条线之间的
-空当，PGF 初值是 0.6pt。这里省略 `core` 时取 `width`，不采用 PGF 的初值。
+空当，PGF 初值是 0.6pt。
 
 下面三条是同一条四分之一弧，线宽与芯宽依次是 4 与 4、4 与 1、1 与 12。
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
 draw arc([46, 30]) | r(32) | angle([180,90]) | width(4) | double("bg") | stroke("text");
-draw arc([120, 30]) | r(32) | angle([180,90]) | width(4) | double("bg") | core(1) | stroke("text");
-draw arc([194, 30]) | r(32) | angle([180,90]) | width(1) | double("bg") | core(12) | stroke("text");
+draw arc([120, 30]) | r(32) | angle([180,90]) | width(4) | double("bg",1) | stroke("text");
+draw arc([194, 30]) | r(32) | angle([180,90]) | width(1) | double("bg",12) | stroke("text");
 ```
 
 <!-- fig core -->
@@ -1229,9 +1229,9 @@ draw arc([194, 30]) | r(32) | angle([180,90]) | width(1) | double("bg") | core(1
 
 ```hxs
 draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([16, 15],[100, 15]) | width(1) | double("track") | core(10) | stroke("text");
-draw line([16, 45],[100, 45]) | width(3) | double("track") | core(10) | stroke("text");
-draw line([16, 75],[100, 75]) | width(5) | double("track") | core(10) | stroke("text");
+draw line([16, 15],[100, 15]) | width(1) | double("track",10) | stroke("text");
+draw line([16, 45],[100, 45]) | width(3) | double("track",10) | stroke("text");
+draw line([16, 75],[100, 75]) | width(5) | double("track",10) | stroke("text");
 draw line([140, 15],[224, 15]) | width(1) | double("track") | centers(12) | stroke("text");
 draw line([140, 45],[224, 45]) | width(3) | double("track") | centers(12) | stroke("text");
 draw line([140, 75],[224, 75]) | width(5) | double("track") | centers(12) | stroke("text");
@@ -1257,7 +1257,7 @@ draw line([140, 75],[224, 75]) | width(5) | double("track") | centers(12) | stro
 
 两列都是同一支墨：白边框，浅青色的芯。左列那道青带一样宽——芯是 10；白边越来越粗，整条
 越来越宽，两道白边的中心也越离越远，从 11 到 15。右列两道白边的中心始终隔 12，白边一粗，
-芯就只剩 `12 − 线宽`，青带从 11 窄到 7。写 `core` 定芯宽，写 `centers` 定两道白边的
+芯就只剩 `12 − 线宽`，青带从 11 窄到 7。用 `double` 的第二个参数定芯宽，写 `centers` 定两道白边的
 中心之间多宽；两个一起写是矛盾，报错。
 
 ### 箭头

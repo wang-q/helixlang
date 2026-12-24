@@ -31,8 +31,8 @@ const SHAPES = new Set((
   'text math point meet tree group paths edges row svg usepic project boolean'
 ).split(' '));
 const NO_INK = new Set((
-  'stroke fill width dash dashphase dashexpand pattern cap line_join miterlimit ' +
-  'tips shading shadow fading double core centers'
+  'stroke fill width dash dashexpand pattern cap line_join ' +
+  'tips shading shadow fading double centers'
 ).split(' '));
 const MATH_NOT_ALLOWED = /\\(text|textbf|color|huge|Huge|LARGE|Large|large|small|footnotesize|scriptsize|tiny)(?!\p{L})/u;
 // Keep UTF-16 offsets for matching against the original line. Only q(...)

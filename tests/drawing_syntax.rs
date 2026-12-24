@@ -138,8 +138,8 @@ fn clip_is_a_function_even_in_skipped_blocks() {
 fn diagnostics_use_the_names_a_drawing_can_actually_call() {
     for (source, expected) in [
         (
-            "draw line([0,0],[5,5]) | line_join('round') | miterlimit(2);",
-            "line_join('miter')",
+            "draw line([0,0],[5,5]) | line_join('round',2);",
+            "line_join('miter',limit)",
         ),
         (
             "draw line([0,0],[5,5]) | split_node('oops');",

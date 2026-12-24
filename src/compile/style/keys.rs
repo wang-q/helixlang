@@ -20,6 +20,29 @@ impl Key {
             (self, None)
         }
     }
+
+    pub(in crate::compile) fn nonnegative(&self, diags: &mut Vec<Diag>) -> Option<f32> {
+        let name = modifier_name(&self.name);
+        match self.value {
+            Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
+            Some(Value::Num(_)) => {
+                diags.push(Diag {
+                    line: self.line,
+                    col: self.col,
+                    msg: format!("`{name}` cannot be negative"),
+                });
+                None
+            }
+            _ => {
+                diags.push(Diag {
+                    line: self.line,
+                    col: self.col,
+                    msg: format!("Key `{name}` requires a number"),
+                });
+                None
+            }
+        }
+    }
 }
 
 impl Keys {
@@ -161,27 +184,7 @@ impl Keys {
         name: &str,
         diags: &mut Vec<Diag>,
     ) -> Option<f32> {
-        let k = self.take(name)?;
-        let name = modifier_name(name);
-        match k.value {
-            Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
-            Some(Value::Num(_)) => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!("`{name}` cannot be negative"),
-                });
-                None
-            }
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: format!("Key `{name}` requires a number"),
-                });
-                None
-            }
-        }
+        self.take(name)?.nonnegative(diags)
     }
     pub(in crate::compile) fn coord(
         &mut self,

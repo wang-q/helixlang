@@ -17,7 +17,7 @@ draw rect([400, 240],[470, 310]) | fill(alpha("match",0.5)) | fading("south") | 
 draw rect([490, 240],[530, 310]) | fill("miss") | shadow() | stroke("none") | corner(10);
 
 // 第二行：双线、虚线名、圆角与锯齿
-draw line([40, 190],[150, 190]) | stroke("accent") | width(3) | double("bg") | core(2);
+draw line([40, 190],[150, 190]) | stroke("accent") | width(3) | double("bg",2);
 draw line([170, 190],[280, 190]) | stroke("text_secondary") | width(1.6) | dash("dash-dot");
 draw line([300, 190],[410, 190]) | stroke("text_secondary") | width(1.6) | dash("densely-dashed");
 draw line([430, 190],[530, 190]) | stroke("warm") | width(1.6) | zigzag();

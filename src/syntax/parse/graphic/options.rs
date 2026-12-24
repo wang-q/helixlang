@@ -43,7 +43,10 @@ fn flag(key: &str) -> bool {
 }
 
 fn optional_second(key: &str) -> bool {
-    matches!(key, "pattern" | "shading" | "fading")
+    matches!(
+        key,
+        "pattern" | "shading" | "fading" | "double" | "dash" | "join" | "support"
+    )
 }
 
 pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
@@ -78,6 +81,13 @@ impl<'a> Graphic<'a> {
             [] if key == "bg" => Text("bg".into()),
             [] if flag(key) || matches!(key, "wave" | "tips") => Value::Bool(true),
             [v] if !flag(key) => v.clone(),
+            [first, _]
+                if key == "dash" && !matches!(first, Text(_) | Value::List(_)) =>
+            {
+                return Err(
+                    "`dash` requires a pattern such as `[4,2]` before its phase.".into(),
+                );
+            }
             [first, second] if optional_second(key) => {
                 Value::List([first.clone(), second.clone()].into())
             }
@@ -255,9 +265,15 @@ fn arguments(key: &str, value: &Value) -> Result<ast::Value, String> {
     let Value::List(items) = value else {
         return slots::option_value(key, value.clone());
     };
+    // A flat dash array and an RGBA color are single arguments.
+    if (key == "dash" && !matches!(items.first(), Some(Text(_) | Value::List(_))))
+        || (key == "double" && items.len() != 2)
+    {
+        return slots::option_value(key, value.clone());
+    }
     let name = ast::modifier_name(key);
     let [first, second] = items.as_slice() else {
-        return Err(format!("`{name}` requires a name or a pair of arguments."));
+        return Err(format!("`{name}` requires a value or a pair of arguments."));
     };
     let first = slots::option_value(key, first.clone())?;
     let second = match key {
@@ -271,7 +287,24 @@ fn arguments(key: &str, value: &Value) -> Result<ast::Value, String> {
             })?;
             ast::Value::Num(angle)
         }
-        _ => unreachable!("optional second argument"),
+        _ => {
+            let n = eval::number(second).map_err(|why| {
+                format!("`{name}` requires a numeric second argument. {why}")
+            })?;
+            match key {
+                "double" if n < 0. => {
+                    return Err("`double` width cannot be negative.".into());
+                }
+                "join" if n < 1. => {
+                    return Err("The `line_join` miter limit must be at least 1.".into());
+                }
+                "support" if !(0.0..=1.0).contains(&n) => {
+                    return Err("The `support` position must be between 0 and 1.".into());
+                }
+                _ => {}
+            }
+            ast::Value::Num(n)
+        }
     };
     Ok(ast::Value::Args(Box::new(first), Box::new(second)))
 }

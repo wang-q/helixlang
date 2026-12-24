@@ -332,9 +332,9 @@ fn scale_multiplies_the_sizes_and_not_the_pen() {
 #[test]
 fn the_outer_factor_picks_which_of_a_doubled_lines_widths_counts() {
     // width 1, core 3: the stroke covers 5 across, and the pen is 1.
-    let total = style("| double('bg') | core(3) | arrow(\"-{Latex[length=0 3 0]}\")");
+    let total = style("| double('bg',3) | arrow(\"-{Latex[length=0 3 0]}\")");
     assert!((total.heads.end[0].length - 15.0).abs() < 1e-3);
-    let outer = style("| double('bg') | core(3) | arrow(\"-{Latex[length=0 3 1]}\")");
+    let outer = style("| double('bg',3) | arrow(\"-{Latex[length=0 3 1]}\")");
     assert!((outer.heads.end[0].length - 3.0).abs() < 1e-3);
 }
 

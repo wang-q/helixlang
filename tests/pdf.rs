@@ -616,7 +616,7 @@ fn compound_path_pen_lifts_survive_fill_effects_and_clipping() {
 #[test]
 fn compound_double_dashes_keep_boundaries_in_both_strokes() {
     let out = bytes(
-        "draw paths() | stroke('accent') | double('bg') | core(2) | dash([8,4]) | dashphase(3) { draw line([0,0],[10,0],[0,10]); draw line([100,100],[110,100],[100,110]) | close(); };",
+        "draw paths() | stroke('accent') | double('bg',2) | dash([8,4],3) { draw line([0,0],[10,0],[0,10]); draw line([100,100],[110,100],[100,110]) | close(); };",
     );
     let text = String::from_utf8_lossy(&out);
     assert_eq!(text.lines().filter(|line| line.ends_with(" m")).count(), 4);

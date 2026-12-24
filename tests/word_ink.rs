@@ -55,11 +55,12 @@ fn the_pen_keys_have_no_stroke_to_land_on() {
         "| stroke('accent')",
         "| width(5)",
         "| dash('dashed')",
-        "| dashphase(2)",
+        "| dash([3,2],2)",
         "| double('accent')",
+        "| double('accent',2)",
         "| cap('round')",
         "| line_join('round')",
-        "| miterlimit(3)",
+        "| line_join('miter',3)",
     ] {
         for src in lines(key) {
             let said = message(&src);
@@ -75,7 +76,6 @@ fn the_pen_keys_have_no_stroke_to_land_on() {
 fn each_key_of_a_pair_is_named() {
     for (key, names) in [
         ("| dash('dashed') | dashexpand()", ["dash", "dashexpand"]),
-        ("| double('accent') | core(2)", ["double", "core"]),
         ("| double('accent') | centers(4)", ["double", "centers"]),
     ] {
         let said = message(&format!("draw text([0, 0],\"x\") {key};"));
@@ -140,7 +140,7 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
         "| width('x')",
         "| fill('white')",
         "| shading('axis',30)",
-        "| core(2)",
+        "| double('bg',-2)",
         "| dash('rainbow')",
     ] {
         let src = format!("draw text([0, 0],\"x\") {key};");

@@ -53,11 +53,6 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some((k, angle)) = keys.with_number("shading", diags) {
         shading_of(&k, angle, style, bare, diags);
     }
-    if let Some(k) = keys.take("double")
-        && let Some(c) = color_of(&k, diags)
-    {
-        style.double = c;
-    }
 }
 
 /// Applies the style keys a statement carries, in the order they were written.
@@ -95,49 +90,27 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     {
         style.width = w;
     }
-    // The core has two ways of being said: its own thickness, or the distance
-    // between the centres of the two lines, which TikZ calls `double distance
-    // between line centers`. They are one number apart — the centre distance
-    // holds the core plus one border — so both at once is a contradiction, not
-    // an order of precedence.
-    let core_key = keys.take("core");
-    let centers_key = keys.take("centers");
-    let both = core_key.is_some() && centers_key.is_some();
-    if both {
-        let line = core_key.as_ref().map(|k| k.line).unwrap_or(0);
-        diags.push(Diag {
-            line,
-            col: 1,
-            msg: "`core` and `centers` are two ways to write the same thickness; write only one"
-                .to_string(),
-        });
-    }
-    if let Some(k) = core_key.filter(|_| !both) {
-        // TikZ's `double distance` is the thickness of the second pass, not the
-        // gap between the two lines, so it is a width and it only means
-        // anything under a doubled stroke. Saying it without `double` would
-        // otherwise change nothing at all.
-        match k.value {
-            Some(Value::Num(n)) if n >= 0.0 => {
-                if style.double.is_some() {
-                    style.core = Some(n as f32);
-                } else {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: "`core` requires `double`: it is the width of the core between the two lines"
-                            .to_string(),
-                    });
-                }
-            }
-            _ => diags.push(Diag {
+    let centers = keys.take("centers");
+    if let Some((k, core)) = keys.with_number("double", diags)
+        && let Some(color) = color_of(&k, diags)
+    {
+        if core.is_some() && color.is_none() {
+            diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`core` requires a number not less than 0".to_string(),
-            }),
+                msg: "`double` requires a color when a core width is given.".into(),
+            });
         }
+        if core.is_some() && centers.is_some() {
+            diags.push(Diag {
+                line:k.line, col:k.col,
+                msg:"The `double` width and `centers` both specify the core thickness. Please write only one.".into(),
+            });
+        }
+        style.double = color;
+        style.core = core;
     }
-    if let Some(k) = centers_key.filter(|_| !both) {
+    if let Some(k) = centers {
         // `double distance between line centers` counts from the middle of one
         // line to the middle of the other (`pgfmanual-en-tikz-actions.tex:563`).
         // A centre distance holds one border and the core, so the core is it
@@ -172,7 +145,8 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     // a dot measure their dots by the line width, so this has to be read after
     // `width` — the same order the `centers` block depends on, and for the
     // same reason: one key is written in terms of another.
-    if let Some(k) = keys.take("dash") {
+    if let Some((k, phase)) = keys.with_number("dash", diags) {
+        style.dashphase = phase.unwrap_or(0.);
         let (line, col) = (k.line, k.col);
         let mut bad = false;
         match k.value {
@@ -186,6 +160,11 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             },
             Some(Value::Ident(ref s)) => match named_dash(s, style.width) {
                 // `solid` comes back as `Some(None)`: a name for no pattern.
+                Some(None) if phase.is_some() => diags.push(Diag {
+                    line,
+                    col,
+                    msg: "A solid stroke has no dash phase. Use `dash('solid')`.".into(),
+                }),
                 Some(p) => style.dash = p,
                 None => {
                     diags.push(Diag {
@@ -208,9 +187,6 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     .to_string(),
             });
         }
-    }
-    if let Some(n) = keys.num("dashphase", diags) {
-        style.dashphase = n;
     }
     // `dashexpand` is TikZ's `dash expand off`: the gaps stretch so that the
     // pattern fills the path. The arithmetic wants one on and one off, so a
@@ -357,7 +333,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             }
         };
     }
-    if let Some(k) = keys.take("join") {
+    if let Some((k, limit)) = keys.with_number("join", diags) {
         style.join = match k.value {
             Some(Value::Ident(ref s)) if s == "miter" => Join::Miter,
             Some(Value::Ident(ref s)) if s == "round" => Join::Round,
@@ -371,35 +347,16 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 Join::Miter
             }
         };
-    }
-    if let Some(k) = keys.take("miterlimit") {
-        // TikZ's `miter limit`, initially 10: how far a spike may run past the
-        // vertex, in multiples of the line width, before the join turns into a
-        // bevel. SVG measures the same ratio, but its own floor is 1 and its
-        // own default 4, so this number is always written out under `miter`.
-        match k.value {
-            Some(Value::Num(n)) if n >= 1.0 => {
-                if style.join == Join::Miter {
-                    style.miterlimit = n as f32;
-                } else {
-                    diags.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: "`miterlimit` is meaningful only with `line_join('miter')`".to_string(),
-                    });
-                }
-            }
-            _ => diags.push(Diag {
+        if limit.is_some() && style.join != Join::Miter {
+            diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`miterlimit` requires a number not less than 1; SVG's limit starts at 1".to_string(),
-            }),
+                msg: "Only a miter join takes a limit. Use `line_join('miter',limit)`."
+                    .into(),
+            });
         }
+        style.miterlimit = limit.unwrap_or_else(|| Style::default().miterlimit);
     }
-    // `zigzag` is TikZ's `decorate, decoration=zigzag` without the two keys it
-    // takes to say it: the path is walked with the decoration's own starting
-    // numbers, 10pt of segment and 2.5pt of amplitude. Everything the flag
-    // changes is geometry, so it is read here and applied in `push`.
 }
 
 fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {

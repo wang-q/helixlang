@@ -102,13 +102,13 @@ draw rect(["t_Object","t_the","t_Atlantic"]) | fit() | pad(6) | stroke("warm");
 
 ## 从根开始计时
 
-横轴从根的零时刻起算。X 的入枝用暖色，标签在枝的中点。Y 以下的两个叶子折叠成一个标签，保留 Y 的时间。
+横轴从根的零时刻起算。X 的入枝用暖色，`support(12,0.5)` 把字号为 12 的标签放在入枝中点。Y 以下的两个叶子折叠成一个标签，保留 Y 的时间。
 
 ```hxs
 draw rect([0,32],[274,222]) | fill("bg");
 draw tree([20,140],"((A:2,B:2)X:2,(C:1,D:1)Y:3,E:4);")
-    | mode("chronogram") | depth(220) | gap(34) | size(14) | support(12)
-    | supportpos(0.5) | collapse("Y") | branch(options() | name("X") | stroke("warm") | width(3));
+    | mode("chronogram") | depth(220) | gap(34) | size(14) | support(12,0.5)
+    | collapse("Y") | branch(options() | name("X") | stroke("warm") | width(3));
 ```
 
 <!-- fig tree-time -->

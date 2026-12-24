@@ -270,9 +270,8 @@ fn a_doubled_stroke_is_one_path_drawn_twice() {
 /// 芯宽是第二遍的线宽，边框仍是各一个线宽：外圈 = 2 × 线宽 + 芯。
 #[test]
 fn a_core_of_its_own_widens_the_doubled_pile() {
-    let out = drawn(
-        "draw line([0, 0],[20, 0]) | width(2) | double('bg') | core(7) | stroke('text');",
-    );
+    let out =
+        drawn("draw line([0, 0],[20, 0]) | width(2) | double('bg',7) | stroke('text');");
     assert!(
         out.contains("stroke-width=\"11\""),
         "外圈是两倍线宽加芯宽：\n{out}"
@@ -314,7 +313,8 @@ fn the_miter_ceiling_is_written_and_can_be_moved() {
         out.contains(r#"stroke-miterlimit="10""#),
         "默认是十倍线宽：\n{out}"
     );
-    let out = drawn("draw line([0, 0],[20, 0],[0, 5]) | width(4) | miterlimit(25);");
+    let out =
+        drawn("draw line([0, 0],[20, 0],[0, 5]) | width(4) | line_join('miter',25);");
     assert!(
         out.contains(r#"stroke-miterlimit="25""#),
         "写了的数照抄：\n{out}"
@@ -355,10 +355,10 @@ fn an_arc_writes_its_direction_in_the_sweep_flag() {
     assert!(out.contains("A 10 10 0 1 0"), "过半圈、逆时针：\n{out}");
 }
 
-/// `dashphase` already has the sign used by SVG's `stroke-dashoffset`.
+/// The phase in `dash(pattern,phase)` has the sign used by SVG's `stroke-dashoffset`.
 #[test]
 fn a_dash_phase_is_the_offset_into_the_pattern() {
-    let out = drawn("draw line([0, 0],[100, 0]) | dash([20,10]) | dashphase(10);");
+    let out = drawn("draw line([0, 0],[100, 0]) | dash([20,10],10);");
     assert!(out.contains(r#"stroke-dasharray="20 10""#), "{out}");
     assert!(
         out.contains(r#"stroke-dashoffset="10""#),
@@ -368,7 +368,7 @@ fn a_dash_phase_is_the_offset_into_the_pattern() {
     let out = drawn("draw line([0, 0],[100, 0]) | dash([20,10]);");
     assert!(!out.contains("dashoffset"), "零相位不写：\n{out}");
 
-    let out = drawn("draw line([0, 0],[100, 0]) | dashphase(10);");
+    let out = drawn("draw line([0, 0],[100, 0]) | dash([20,10],5) | dash('solid');");
     assert!(!out.contains("dashoffset"), "没有虚线就没有相位：\n{out}");
 }
 

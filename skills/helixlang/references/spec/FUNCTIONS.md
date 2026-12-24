@@ -1,6 +1,6 @@
 # HelixLang 函数索引
 
-本页按作图任务列出 HelixLang 提供的 187 个函数名。
+本页按作图任务列出 HelixLang 提供的 183 个函数名。
 同名函数的用法放在一起，每种写法各有一段示例。
 HelixExpr 的公共函数见该项目的文档。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
@@ -893,7 +893,7 @@ draw line([0,0],[40,0]) | width(6) | cap("round");
 
 #### `line_join`
 
-选择描边在拐角处的连接方式。
+选择描边在拐角处的连接方式。斜接可给出尖长倍数的上限，超出时改用斜切。
 
 ```hxs
 draw line([0,0],[30,20],[60,0])
@@ -901,31 +901,18 @@ draw line([0,0],[30,20],[60,0])
     | line_join("round");
 ```
 
-#### `miterlimit`
-
-限制斜接的尖长与线宽之比，超出时改用斜切。
-
 ```hxs
 draw line([0,0],[30,20],[5,16])
     | width(4)
-    | line_join("miter")
-    | miterlimit(2);
+    | line_join("miter",2);
 ```
 
 #### `dash`
 
-用线型名或交替的实段、空段长度设置虚线。
+用线型名或交替的实段、空段长度设置虚线。第二个参数指定从图案的哪一处起笔。
 
 ```hxs
-draw line([0,0],[60,0]) | dash([6,3]);
-```
-
-#### `dashphase`
-
-指定从虚线图案的哪一处起笔。
-
-```hxs
-draw line([0,0],[60,0]) | dash([6,3]) | dashphase(2);
+draw line([0,0],[60,0]) | dash([6,3],2);
 ```
 
 #### `dashexpand`
@@ -938,23 +925,15 @@ draw line([0,0],[80,0]) | dash([6,4]) | dashexpand();
 
 #### `double`
 
-画双线并指定中间色带的颜色。
+画双线并指定中间色带的颜色和宽度。省略色带宽度时取线宽。
 
 ```hxs
-draw line([0,0],[60,0]) | double("track") | width(2);
-```
-
-#### `core`
-
-指定双线中间色带的宽度。
-
-```hxs
-draw line([0,0],[60,0]) | double("track") | core(4);
+draw line([0,0],[60,0]) | width(2) | double("track",4);
 ```
 
 #### `centers`
 
-指定双线两条描边的中心间距。
+指定双线两条描边的中心间距。此时省略 `double` 的第二个参数。
 
 ```hxs
 draw line([0,0],[60,0]) | double("track") | centers(6);
@@ -2014,21 +1993,10 @@ draw tree([0,0],"(A,B);") | depth(80);
 
 #### `support`
 
-指定树的内部节点标签的字号，零表示隐藏。
+指定树的内部节点标签的字号，零表示隐藏。矩形树可用第二个参数指定沿入枝的位置比例。
 
 ```hxs
-draw tree([0,0],"((A,B)X,C);") | depth(80) | support(12);
-```
-
-#### `supportpos`
-
-按入枝长度的比例指定树的内部节点标签位置。
-
-```hxs
-draw tree([0,0],"((A,B)X,C);")
-    | depth(80)
-    | support(12)
-    | supportpos(0.5);
+draw tree([0,0],"((A,B)X,C);") | depth(80) | support(12,0.5);
 ```
 
 #### `collapse`

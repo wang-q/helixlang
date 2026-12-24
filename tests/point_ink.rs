@@ -97,10 +97,10 @@ fn the_keys_a_dot_cannot_use_are_named() {
     for key in [
         "| width(5)",
         "| dash('dashed')",
-        "| dashphase(2)",
+        "| dash([3,2],2)",
         "| cap('round')",
         "| line_join('round')",
-        "| miterlimit(3)",
+        "| line_join('miter',3)",
         "| pattern('dots')",
         "| fillrule('evenodd')",
         "| tips('never')",
@@ -121,7 +121,7 @@ fn the_keys_a_dot_cannot_use_are_named() {
 fn a_key_that_complains_about_its_value_is_not_named_twice() {
     for src in [
         "draw point([10, 10],'p') | double(4) | dot();",
-        "draw point([10, 10],'p') | core(2) | dot();",
+        "draw point([10, 10],'p') | double('bg',-2) | dot();",
         "draw point([10, 10],'p') | dashexpand() | dot();",
         "draw point([10, 10],'p') | pattern('dots','none') | dot();",
         "draw point([10, 10],'p') | width('x') | dot();",

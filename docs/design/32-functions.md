@@ -104,3 +104,19 @@ draw rect([0,0],[60,30]) | pattern("dots","warm");
 draw rect([70,0],[130,30]) | fill(["warm","accent"])
     | shading("axis",90) | fading("east",30);
 ```
+
+## 描边与入枝标签
+
+- `dash([6,3]) | dashphase(2)` 写成 `dash([6,3],2)`。线型名也可以带相位，如 `dash("dashed",2)`。
+  没有虚线时删掉原来的 `dashphase`。实线 `dash("solid")` 不接受相位。
+- `miterlimit(2)` 写成 `line_join("miter",2)`。上限至少为 1。
+- `double("track") | core(4)` 写成 `double("track",4)`。要固定两条描边的中心间距时，
+  仍用 `double("track") | centers(6)`，由编译器根据线宽计算芯宽。
+- `support(12) | supportpos(0.5)` 写成 `support(12,0.5)`。原先在样式里指定字号时，
+  把字号和入枝位置写在同一次调用里。
+
+```hxs
+draw line([0,0],[60,0]) | dash([6,3],2);
+draw line([0,15],[60,15]) | width(2) | double("track",4);
+draw tree([100,40],"((A,B)X,C);") | depth(80) | support(12,0.5);
+```

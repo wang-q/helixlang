@@ -147,7 +147,10 @@ impl Compiler<'_> {
         self.no_ends(&style, line, "`tree`");
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
-        let support = keys.nonnegative("support", &mut self.diags);
+        let (support, support_pos) = match keys.with_number("support", &mut self.diags) {
+            Some((k, t)) => (k.nonnegative(&mut self.diags), t),
+            None => (None, None),
+        };
         let gap = keys.nonnegative("gap", &mut self.diags).unwrap_or(40.0);
         let depth = keys.nonnegative("depth", &mut self.diags);
         let timed = matches!(keys.items.iter().find(|k|k.name=="mode").and_then(|k|k.value.as_ref()),Some(Value::Ident(s)) if s=="chronogram");
@@ -155,14 +158,6 @@ impl Compiler<'_> {
             keys.take("mode");
         }
         let mode = keys.mode(&mut self.diags);
-        let support_pos = keys.num("supportpos", &mut self.diags);
-        if support_pos.is_some_and(|t| !(0.0..=1.0).contains(&t)) {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "`supportpos` must be between 0 and 1".into(),
-            });
-        }
         if keys.marks(&["collapse"]).len() != collapse_count {
             self.diags.push(Diag {
                 line,
@@ -177,7 +172,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`supportpos` and `branch` require a rectangular tree".into(),
+                msg: "A position in `support(size,position)` and `branch` require a rectangular tree".into(),
             });
         }
         self.report_leftovers(&keys);

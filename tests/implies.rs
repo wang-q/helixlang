@@ -81,7 +81,7 @@ fn stroke_end(svg: &str) -> f32 {
 fn it_is_sized_by_the_two_widths_of_the_stroke_under_it() {
     // 1.5 wide with a 6 wide core: outer 9, inner 6, so
     // a = .25·9 + .25·6 = 3.75 (`pgflibraryarrows.meta.code.tex:764-766`).
-    let s = style_at(1.5, "| double('bg') | core(6) | arrow(\"-{Implies[]}\")");
+    let s = style_at(1.5, "| double('bg',6) | arrow(\"-{Implies[]}\")");
     let tip = s.heads.end[0];
     assert_eq!(tip.kind, TipKind::Implies);
     assert!((tip.length - 1.34 * 3.75).abs() < 1e-4, "{}", tip.length);
@@ -105,7 +105,7 @@ fn a_line_that_is_not_doubled_has_no_inner_pass() {
 #[test]
 fn the_shape_straddles_the_line_end_pgf_hangs_it_by() {
     let width = 1.5;
-    let style = style_at(width, "| double('bg') | core(6) | arrow(\"-{Implies[]}\")");
+    let style = style_at(width, "| double('bg',6) | arrow(\"-{Implies[]}\")");
     let tip = style.heads.end[0];
     let a = 0.25 * (2.0 * width + 6.0 + 6.0);
     let b = 0.5 * (2.0 * width + 6.0 - 6.0);
@@ -117,7 +117,7 @@ fn the_shape_straddles_the_line_end_pgf_hangs_it_by() {
         "tip end at {}",
         tip.tipend
     );
-    let svg = svg_of(width, "| double('bg') | core(6) | arrow(\"-{Implies[]}\")");
+    let svg = svg_of(width, "| double('bg',6) | arrow(\"-{Implies[]}\")");
     let head = heads(&svg);
     assert_eq!(head.len(), 1, "{svg}");
     // Seven points: the move, one curve's three, then the other three. The
@@ -135,12 +135,9 @@ fn the_shape_straddles_the_line_end_pgf_hangs_it_by() {
 
 #[test]
 fn the_line_stops_at_the_recorded_tip_end() {
-    let bare = stroke_end(&svg_of(1.5, "| double('bg') | core(6)"));
-    let tipped = stroke_end(&svg_of(
-        1.5,
-        "| double('bg') | core(6) | arrow(\"-{Implies[]}\")",
-    ));
-    let style = style_at(1.5, "| double('bg') | core(6) | arrow(\"-{Implies[]}\")");
+    let bare = stroke_end(&svg_of(1.5, "| double('bg',6)"));
+    let tipped = stroke_end(&svg_of(1.5, "| double('bg',6) | arrow(\"-{Implies[]}\")"));
+    let style = style_at(1.5, "| double('bg',6) | arrow(\"-{Implies[]}\")");
     assert!(
         (bare - tipped - style.heads.end[0].tipend).abs() < 1e-2,
         "the line gives up the tip end: {bare} against {tipped}"
@@ -155,7 +152,7 @@ fn the_line_stops_at_the_recorded_tip_end() {
 
 #[test]
 fn it_is_stroked_with_the_lines_width_and_never_filled() {
-    let svg = svg_of(1.5, "| double('bg') | core(6) | arrow(\"-{Implies[]}\")");
+    let svg = svg_of(1.5, "| double('bg',6) | arrow(\"-{Implies[]}\")");
     let tip = &heads(&svg)[0];
     assert!(tip.contains("fill=\"none\""), "{tip}");
     assert!(tip.contains("stroke-width=\"1.5\""), "{tip}");
