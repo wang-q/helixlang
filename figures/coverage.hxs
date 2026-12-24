@@ -12,16 +12,16 @@ style lattice = stroke=border width=1 dash=[2,4];
 grid [80, 60] [@right, @top] step=[@width / 13, @height / 6] phase=corner style=lattice;
 
 layer 1;
-map(@coverage, r => [80 + @r:pos * @sx, 60 + @r:depth * @sy]) as @curve;
+(r => [80 + @r:pos * @sx, 60 + @r:depth * @sy]) as @toPoint;
+@coverage | map(@toPoint) as @curve;
 line @curve stroke=accent width=2 cap=round;
 
 layer 2;
 // Map the peak to the same frame, but print its original depth.
 @coverage | sort_by(r => @r:depth) | item(-1) as @peak;
-80 + @peak:pos * @sx as @px;
-60 + @peak:depth * @sy as @py;
+@peak | @toPoint() as [@px,@py];
 point [@px, @py] name=peak dot fill=warm;
-text [@px, @py + 14] @peak:depth decimals=1 anchor=base size=11 color=warm;
+text offset("peak",[0,14]) @peak:depth decimals=1 anchor=base size=11 color=warm;
 
 60 + 100 * @sy as @threshold;
 line [80, @threshold] [@right, @threshold] stroke=warm width=1 dash=[4,4];

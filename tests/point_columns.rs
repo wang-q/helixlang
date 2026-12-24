@@ -19,6 +19,12 @@ fn curves_consume_point_arrays_in_written_order() {
     let draw = |src| svg::to_svg(&helixlang::compile(src).expect(src));
     for (src, spelled) in [
         (
+            "8 as @dy; (p => offset(@p,[0,@dy])) as @raise;
+             line [[0,0],[15,3],[30,1]] | map(@raise) stroke=accent;
+             text [15,3] | @raise() | offset([0,4]) 'A';",
+            "line [0,8] [15,11] [30,9] stroke=accent; text [15,15] 'A';",
+        ),
+        (
             "spline map(range(4), n => [@n*20,@n**2]) width=2;",
             "spline [0,0] [20,1] [40,4] [60,9] width=2;",
         ),
@@ -104,6 +110,10 @@ fn coverage_peak_reports_depth_independently_of_canvas_height() {
         let out = svg::to_svg(&fig);
         assert!(out.contains(">235.0</text>"));
         assert!(out.contains(&format!("cx=\"300\" cy=\"-{y}\"")));
+        assert!(fig.items.iter().any(|item| {
+            matches!(item, Item::Text { pos, text, .. }
+                if text == "235.0" && *pos == P::new(300., (y + 14) as f32))
+        }));
         assert!(pdf::to_pdf(&fig).unwrap().starts_with(b"%PDF"));
     }
 }

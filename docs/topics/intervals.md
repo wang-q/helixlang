@@ -26,7 +26,8 @@ GFF3 的首尾碱基都计入长度。起点减一得到左边界，终点就是
 所以区间中点与半长都按每 bp 0.017 像素换算。半长乘链方向，负链的箭头从右边界指向左边界。
 右图每 bp 占 0.04 像素，数字给出原始长度。
 
-在图稿开头加上 `[] as @intervals;`，第二个 `each` 就会[执行零次](../HELIXLANG.md#2102-用-each-展开语句块)。
+第二个 `each` 用 `count()` 取行数，`range()` 生成从 0 开始的行号，`zip_strict` 把每个行号与对应的记录配对。
+在图稿开头加上 `[] as @intervals;`，这个循环就会[执行零次](../HELIXLANG.md#2102-用-each-展开语句块)。
 两侧的标题和左图的刻度仍在，基因名、箭头、长度条和读数都不画。
 
 ```hxs
@@ -37,7 +38,7 @@ each [0,2,4,6,8,10] as @k {
   line [82 + 34 * @k,22] [82 + 34 * @k,184] stroke=border;
   text [82 + 34 * @k,12] @k size=11;
 }
-each zip_strict(range(len(@intervals)), @intervals) as [@i,@row] {
+each @intervals | count() | range() | zip_strict(@intervals) as [@i,@row] {
   170 - 27 * @i as @y;
   @row:end - @row:start + 1 as @span;
   82 + (@row:start - 1 + @row:end) * 0.017 as @mid;

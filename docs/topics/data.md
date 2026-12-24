@@ -6,20 +6,18 @@
 
 ## 从两列数据得到一条路径
 
-`map` 按行计算点数组 `@curve`。横坐标每 kb 增加 50，纵坐标每倍增加 0.4。
-`line @curve` 按表中各行的顺序连接这些点。
-按深度排序只用于找峰值，折线仍按原表的位置顺序绘制。
+`@toPoint` 把一行记录换算成一个点。横坐标每 kb 增加 50，纵坐标每倍增加 0.4。
+`line @data | map(@toPoint)` 让 `map` 按原表顺序对每行调用这个函数，`line` 连接得到的点。
+另一条管道按深度从小到大排序，取末行作为 `@peak`。用同一个函数计算峰值标记的位置。
 
 ```hxs
 rect [0,0] [360,170] fill=bg;
 grid [30,20] [330,140] step=[50,40] phase=corner stroke=border;
-map(@data, r => [30 + @r:pos * 50, 20 + @r:depth * 0.4]) as @curve;
-line @curve stroke=accent width=2;
+(r => [30 + @r:pos * 50, 20 + @r:depth * 0.4]) as @toPoint;
+line @data | map(@toPoint) stroke=accent width=2;
 @data | sort_by(r => @r:depth) | item(-1) as @peak;
-30 + @peak:pos * 50 as @px;
-20 + @peak:depth * 0.4 as @py;
-point [@px,@py] name=peak dot fill=warm;
-text [@px,@py + 10] @peak:depth decimals=0 anchor=base size=12 color=warm;
+point @toPoint(@peak) name=peak dot fill=warm;
+text offset("peak",[0,10]) @peak:depth decimals=0 anchor=base size=12 color=warm;
 text [30,5] "0" anchor=base size=11;
 text [330,5] "6 kb" anchor=base_east size=11;
 ```
@@ -46,8 +44,9 @@ text [330,5] "6 kb" anchor=base_east size=11;
 </svg>
 <!-- /fig -->
 
-第三行的位置是 2.5 kb，深度是 235 倍。图中峰顶的坐标为 (155, 114)，橙色数字取自
-`@peak:depth`。把纵向比例从 0.4 改为 0.2 时，峰顶降到纵坐标 67，读数仍为 235。
+第三行的位置是 2.5 kb，深度是 235 倍。图中峰顶的坐标为 `[155,114]`，橙色数字取自
+`@peak:depth`。把 `@toPoint` 里的 0.4 改为 0.2，峰顶和橙点一起降到纵坐标 67。
+数字的基线仍在橙点上方 10 像素处，读数仍为 235。
 完整图把两个方向的比例分别绑定到 `@sx` 和 `@sy`，改变框的宽度或高度时不用改表。
 
 ## 编译完整图

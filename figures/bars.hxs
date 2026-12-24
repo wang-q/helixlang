@@ -17,7 +17,7 @@ grid [90, 60] [550, 340] step=[46, 56] phase=corner style=lattice;
 2.8 as @unit;
 
 [42, 68, 55, 91, 74, 38, 62, 85, 49, 70] as @values;
-range(count(@values)) as @indices;
+@values | count() | range() as @indices;
 zip_strict(@indices, @values) as @bars;
 // Keep the last sample in a tie and use it for both the outline and the label.
 @bars | sort_by([i,v] => @v) | item(-1) as [@winner,@peak];

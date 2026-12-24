@@ -150,16 +150,16 @@ each @labels as [@x,@label] {
   后文对它的调用也按原来的参数个数检查（§2.9）。
 - `range(3) | map(i => @i * 40) as @xs;` 得到 `[0,40,80]`。`item(@xs,-1)` 取末项，越界报错。
 - `each` 可以嵌套。空数组执行零次，仍检查块体的语法和已知函数的参数个数。
-  需要序号时写 `each range(count(@xs)) as @i { … }`，从零计数。
+  需要序号时写 `each @xs | count() | range() as @i { … }`，从零计数。
 - 两列等长才能配对时用 `zip_strict(@xs,@ys)`。公共 `zip` 只保留较短一列的项数。
 - `sin`、`cos`、`tan` 用弧度。角度用 `sin_deg`、`cos_deg`、`tan_deg`、`atan2_deg(y,x)`。
   `width("标题",14)` 以 UI 正体量单行纯文本宽度。`mix("warm","accent",0.5)` 返回颜色。
 - 单引号、双引号中的变量名原样显示。写 `text [0,0] fmt("Depth: %(@v:.3)");` 可保留三位小数。
   直接给数值标签时，`fixed=3` 保留三位，`decimals=3` 删去多余末尾零。
 - `hxs fig.hxs --data t.tsv` 和 `render.mjs fig.hxs --data t.tsv` 都把表读成行数组 `@t`。
-  `map(@t, r => [30 + @r:pos * 50,@r:depth]) as @curve;` 生成点数组，
-  `line @curve;` 按行序画一条折线，`spline @curve;` 经过每个点。`curve` 的点列还要包含控制点。
-  若要每个点再画一个圆，另写 `each @curve as [@x,@y] { circle [@x,@y] r=2; }`。
+  `line @t | map(r => [30 + @r:pos * 50,@r:depth]);` 按行序画折线。换成 `spline` 可画过点曲线，
+  `curve` 的点列还要包含控制点。若要给每个点再画一个圆，先把点列绑定到 `@curve`，
+  再写 `line @curve;` 和 `each @curve as @p { circle @p r=2; }`。
 - `chart` 里的 `line={data=@t x="a" y="b"}` 按列名读当前可见的表。也可用 `data=@rows` 读其他行数组，
   或省去 `data`，直接给 `x=@xs y=@ys`。列须非空且等长。例见 `templates/31-chart.hxs`。
 - 读取多张表时重复 `--data`，文件主名须互异。其他输入用导入接口

@@ -391,7 +391,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2351,
+   "line": 2352,
    "lock": "spec",
    "statements": [
     "layer",

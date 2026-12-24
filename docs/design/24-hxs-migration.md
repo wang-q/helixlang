@@ -107,16 +107,18 @@ each zip_strict(@starts,@ends,@colors) as [@a,@b,@ink] {
 ```hxs
 520 / 6 as @sx;
 240 / 300 as @sy;
-map(@coverage, r => [80 + @r:pos * @sx, 60 + @r:depth * @sy]) as @curve;
+(r => [80 + @r:pos * @sx, 60 + @r:depth * @sy]) as @toPoint;
+@coverage | map(@toPoint) as @curve;
 line @curve stroke=accent width=2 cap=round;
 
 @coverage | sort_by(r => @r:depth) | item(-1) as @peak;
-80 + @peak:pos * @sx as @px;
-60 + @peak:depth * @sy as @py;
+@peak | @toPoint() as [@px,@py];
 point [@px,@py] name=peak dot fill=warm;
-text [@px,@py + 14] @peak:depth decimals=1 anchor=base size=11 color=warm;
+text offset("peak",[0,14]) @peak:depth decimals=1 anchor=base size=11 color=warm;
 ```
 
+`@toPoint` 按图稿里的两个比例把一行换算成一个点。`map(@toPoint)` 接收整个表，
+按行调用这个函数。`@peak | @toPoint()` 只换算峰值那一行，原始深度仍从 `@peak:depth` 读取。
 `line` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `spline @curve;`。
 `curve` 的点列包含控制点，见[点数组](../HELIXLANG.md#2101-序列长度索引与点列)。
 要给每个采样点加圆标，在上例末尾加
