@@ -324,15 +324,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
-name = "helixlang"
-version = "0.4.0"
+name = "helixexpr"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "534e5ccb9c5d4794970fb21a32bb787d2ddaa71ac9612f738fbefa311e8ee294"
 dependencies = [
  "base64",
  "chrono",
  "chumsky",
+ "md5",
+ "regex",
+ "sha2",
+]
+
+[[package]]
+name = "helixlang"
+version = "0.4.0"
+dependencies = [
+ "chumsky",
+ "helixexpr",
  "kurbo",
  "linesweeper",
- "md5",
  "pdf-writer",
  "ratex-font",
  "ratex-katex-fonts",
@@ -340,8 +352,6 @@ dependencies = [
  "ratex-parser",
  "ratex-svg",
  "ratex-types",
- "regex",
- "sha2",
  "subsetter",
  "ttf-parser",
 ]

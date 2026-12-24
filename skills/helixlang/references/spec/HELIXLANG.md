@@ -2027,7 +2027,7 @@ math (120, 10) "d_N/d_S = 1.42" size=14 color=text_dim anchor=base_west;
 
 ### 2.9 变量
 
-图稿使用 HelixExpr v0.1.1 的表达式。写 `表达式 as @名字;` 绑定一个值，后面用 `@名字` 读取。
+图稿使用 HelixExpr v0.1.2 的表达式。写 `表达式 as @名字;` 绑定一个值，后面用 `@名字` 读取。
 `as` 返回左侧的值，分号丢弃本条结果，已经引入的名字仍可使用。旧图稿的改写见
 [语法对照](../syntax.md#6-表达式与数组)。
 
@@ -2983,7 +2983,7 @@ hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 @coverage（�
 
 ## 8. 代码位置与分工
 
-命令行入口在 `src/bin/hxs.rs`。绘图语法解析在 `src/syntax/`，公共表达式在 `vendor/helixexpr/src/`，名字解析、样式计算和图元生成在
+命令行入口在 `src/bin/hxs.rs`。`src/syntax/` 解析绘图语句，调用 HelixExpr（`helixlang::expr`）计算表达式。名字解析、样式计算和图元生成在
 `src/compile/`。外部渲染器按 §5 读取 `src/ir/` 定义的图元，可与 SVG、PDF 写出端共用
 `geom` 提供的路径几何计算（§3.1）。
 

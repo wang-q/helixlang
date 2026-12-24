@@ -1,0 +1,386 @@
+q({})	结果
+0012	结果
+1.25E+02	结果
+-1.abs()	语法
+len(q(\n))	结果
+q(1+\(2\))	结果
+q(左|右)	结果
+(q=>@q(3))(x=>@x+1)	结果
+seq(3)	检查
+q(1+(2))	语法
+@01	语法
+@1and true	语法
+(价格2=>@价格2)(7)	结果
+-2**2	结果
+2**-2	结果
+2**3**2	结果
+-9223372036854775808**0	语法
+(-9223372036854775808)**0	结果
+1==2==3	语法
+not 1 == 1 == true	语法
+1 == not 0 == 0	结果
+x=>@x as @a as @b	语法
+[1,]	语法
+(a,a)=>1	语法
+{}	语法
+{中:1,中:2}	语法
+@r:@key	语法
+[["null",1]]:"null"	结果
+[1,2] | sum() as @n; @n	结果
+1 as @z | abs() as @a	语法
+1 | abs() + 1	语法
+type(null)	结果
+type([["id","001"]])	结果
+[["x",null]]:x	结果
+not []	结果
+not [["x",null]]	结果
+not NaN	结果
+not -0.0	结果
+type(1e0)	结果
+str([true,null,-0.0,"中"])	结果
+type(strptime("2000-01-01 00:00:00","%F %T"))	结果
+type(x=>@x)	结果
+round("9007199254740993")	结果
+round(-1.5)	结果
+int("9223372036854775808")	求值
+int("9223372036854775808x")	求值
+sqrt("-9223372036854775809元")	求值
+round("+9223372036854775808 ")	求值
+int("9223372036854775808e-1")	结果
+int(NaN)	求值
+int(Inf)	求值
+"2"+1	求值
+"y" as @x; [["x",1],[@x,2]] as @r; @r:x + lookup(@r,@x)	结果
+10 as @x; (n=>@n+@x) as @f; 20 as @x; @f(1)	结果
+3 as @x; @"x"	结果
+1 as @true; @true	结果
+(x=>@x) as @f; @f(2 as @x); @x	结果
+map(null,(x=>@x) as @f); @f(3)	结果
+map(null,first([x=>@x]) as @f); @f(3)	结果
+1 as @x; map(null,@x+1 as @x); @x	结果
+map(null,x=>(@x as @y)); @y	绑定
+(x=>@x) as @f; @f(2,3)	检查
+1 as @x; fmt("%(@x)",2 as @x)	结果
+fmt("%(@x)",1 as @x)	绑定
+map([1],x=>@x); @x	绑定
+true and (1 as @x); @x	绑定
+if(true,1 as @x,0); @x	绑定
+@1	绑定
+1 as @f; @f(1)	求值
+if(true,1,missing())	检查
+if(true,1,@missing)	绑定
+if(true,1,int("bad"))	结果
+false and int("bad")	结果
+int("bad") and false	求值
+[["x",1],["x",int("bad")]]:x	求值
+lookup(1,int("bad"))	求值
+default(1,int("bad"))	求值
+map(null,int("bad"))	求值
+map(null,x=>int("bad"))	结果
+map(1,int("bad"))	求值
+map(1,x=>int("bad"))	求值
+reduce(1,int("bad"),range(0,1,0))	求值
+reduce(1,0,range(0,1,0))	求值
+if(true,null,map(null,int("bad")))	结果
+reduce(null,4 as @n,@n+1 as @m); @m	结果
+int("bad") | if(true,1,_)	求值
+2 | pow(3,_)	结果
+10 | max(2 | pow(_,_))	结果
+[1,2] | map(_,x=>@x+count(_)) == [3,4]	语法
+([1,2] | map(_,x=>@x+count(_))) == [3,4]	结果
+[1,2] | map(x=>@x+count(_))	检查
+(scan([1,2,"bad"],0,(a,x)=>@a+int(@x)) | take_while(x=>@x<3))==[1]	结果
+([1,2,"bad"] | scan(_,0,(a,x)=>@a+int(@x)) | take_until(_,x=>@x>=3))==[1,3]	结果
+"中"; scan([1,2,"bad"],0,(a,x)=>@a+int(@x)) as @states; @states | take_while(x=>@x<3)	求值
+([1,2,3,"bad"] | map(x=>int(@x)) | filter(_,x=>@x%2!=0) | scan(0,(s,x)=>@s+@x) | take_until(s=>@s>=4))==[1,4]	结果
+take_while(flat_map([1,"bad"],x=>[int(@x),@x*10]),x=>@x<10)==[1]	结果
+"中"; [1,2,"bad"] | map(x=>int(@x)) as @values; @values | take_until(x=>@x==2)	求值
+1++2	语法
+1 + +2	结果
+1--2	语法
+1 - -2	结果
+(-9223372036854775808)%(-1)	结果
+1%0	结果
+1/(-0.0)	结果
+(-0.0)**3	结果
+(-2)**63	结果
+9223372036854775807+1	求值
+9007199254740993 > 9007199254740992.0	结果
+[["x",NaN]]==[["x",NaN]]	结果
+[["x",1],["y",2]]==[["y",2],["x",1]]	结果
+"10" lt "2"	结果
+"10" < "2"	求值
+sum([1e16,1,-1e16])	结果
+mean([1e308,1e308])	结果
+substr("甲乙丙",-2.9,1)	求值
+nth([1],3)	结果
+count(split("中😀",""))	结果
+len(range(0,0.3,0.1))	结果
+contains([NaN],NaN)	结果
+assoc([["x",null],["x",1]],"x")==["x",null]	结果
+[["x",1],["x",2]]:x	结果
+lookup([["x",1]],lower("X"))	结果
+[["x",1]]:X	结果
+assoc([],"x")	结果
+lookup([["x",null]],"x")	结果
+lookup([["x",1],[]],"x")	求值
+assoc([[1,2]],"1")	求值
+lookup([],1)	求值
+lookup(null,"x")	求值
+[["a",[["b",3]]]]:a:b	结果
+sort([[["x",2]],[["x",1]]])==[[["x",1]],[["x",2]]]	结果
+sort([[["x",v=>@v]]])	求值
+map([],()=>1)	检查
+map(null,(x,y)=>@x)	检查
+map(null,first([(x,y)=>@x]))	结果
+map([],first([(x,y)=>@x]))	求值
+map(1,(x,y)=>@x)	检查
+map(1,first([(x,y)=>@x]))	求值
+map(null,1)	结果
+map([],1)	求值
+partition([],x=>int("bad"))==[[],[]]	结果
+partition([0,1,true],x=>@x)==[[true],[0,1]]	结果
+reduce(null,4,(x,y)=>@x+@y)	结果
+reduce(null,42,1)	结果
+reduce([],42,1)	求值
+reduce(null,42,int("bad"))	求值
+fmt("%(2)-%()",2,3)	结果
+fmt("%(01)",1.5)	结果
+fmt("%(:)",1.5)	结果
+fmt("%(:x)",-1)	结果
+fmt("%(:.4x)",42)	结果
+fmt("%(:x)",1.5)	求值
+fmt("%(:x)","42")	求值
+fmt("%(:)",strptime("2024-01-01 00:00:00","%F %T"))	求值
+"%(@x)" as @s; fmt(@s,1)	求值
+unbase64(base64("甲😀"))	结果
+regex_extract("b","(a)?b",1)	结果
+regex_extract("ab","(a)(b)",2/2)	结果
+regex_extract("ab","(a)(b)",-0.0)	结果
+regex_extract("ab","(a)(b)",1.7)	求值
+"中"; regex_extract("ab","(a)(b)",-0.5)	求值
+regex_extract("ab","(a)(b)",-1.0)	求值
+strptime("2000-01-01","%F")	求值
+strftime("2024-01-01T00:00:00+08:00","%F")	结果
+strptime(strftime("1969-12-31T23:59:59Z","%s"),"%s")	结果
+"-1.250" | strptime("%s%.f")	结果
+group_by(["b","a","b"],x=>@x)==[["b",["b","b"]],["a",["a"]]]	结果
+group_by([],x=>1)==[]	结果
+group_by(null,x=>@x)	结果
+group_by([1],x=>null)	求值
+group_by(["a"],(x,y)=>@x)	检查
+scan([10,20,30],0,(a,x)=>@a+@x)==[10,30,60]	结果
+scan([],5,(a,x)=>int("bad"))==[]	结果
+scan(null,5,1)	结果
+last(scan([1e16,1,-1e16],0,(a,x)=>@a+@x))	结果
+scan([1,null],0,(a,x)=>@a+@x)	求值
+scan(null,5,x=>@x)	检查
+any([1,"bad"],x=>int(@x)>0)	结果
+all([0,"bad"],x=>int(@x)>0)	结果
+any([],x=>@x)	结果
+all([],x=>@x)	结果
+any(null,x=>@x)	结果
+all(null,x=>@x)	结果
+any(["bad",1],x=>int(@x)>0)	求值
+any([1,int("bad")],x=>@x)	求值
+all([],(x,y)=>@x)	检查
+min([null,2],[],3)	结果
+max([null],[])	结果
+min(x=>1,2)	求值
+max([2,x=>1])	求值
+min([strptime("2024-02-29 18:00 +0000","%F %R %z"),null,strptime("2024-03-01 01:00 +0800","%F %R %z")])	结果
+max(strptime("2024-03-01 01:00 +0800","%F %R %z"),strptime("2024-02-29 18:00 +0000","%F %R %z"))	结果
+min(strptime("2000-01-01 00:00:00","%F %T"),5)	求值
+max(NaN,[strptime("2000-01-01 00:00:00","%F %T")])	求值
+take(null,2)	结果
+take(null,-1)	结果
+drop(null,2)	结果
+take("null",-1)	结果
+drop(null,NaN)	求值
+contains(null,"ul")	求值
+contains("null",null)	求值
+contains(null,"")	求值
+not is_null(null) and not contains(null,"ul")	结果
+contains("","")	结果
+contains([null],null)	结果
+nth(null,2)	结果
+null as @xs; nth(@xs,null)	求值
+nth(null,int("bad"))	求值
+replace_nth(null,999,42)	结果
+replace_nth(null,"2",42)	求值
+slice(null,0,1e30)	求值
+grouped(null,0)	求值
+join(null,1)	求值
+substr("甲乙丙",-2.0,1.0)	结果
+nth([10,20,30],2/2)	结果
+"中"; nth([10,20,30],-0.9)	求值
+[10,20,30] | slice(0,1.7)	求值
+grouped(null,1.7)	求值
+chunk_by([1,1,2,1],x=>@x)==[[1,1],[2],[1]]	结果
+chunk_by([1,1.0,true,null,null],x=>@x)==[[1,1.0],[true],[null,null]]	结果
+chunk_by([],x=>int("bad"))==[]	结果
+chunk_by(null,x=>@x)	结果
+chunk_by([1],x=>[y=>@y])	求值
+chunk_by([1],(x,y)=>@x)	检查
+window([1,2,3,4],3)==[[1,2,3],[2,3,4]]	结果
+window([null],1.0)==[[null]]	结果
+window([1],2)==[]	结果
+window(null,2)	结果
+window(null,0)	求值
+window([],1.5)	求值
+window([1,2,3,4,5,6],3,2)==[[1,2,3],[3,4,5]]	结果
+window([1,2,3,4,5],2,2)==[[1,2],[3,4]]	结果
+last(window([1,2,3,4,5],2,3.0))==[4,5]	结果
+window(null,2,0)	求值
+"中"; window([],1,-1)	求值
+window([1],1,1.5)	求值
+window([1],1,null)	求值
+frequency(["b","a","b"])==[["b",2],["a",1]]	结果
+frequency([1.0,1,true,null,null])==[[1.0,2],[true,1],[null,2]]	结果
+is_float(first(first(frequency([1.0,1]))))	结果
+last(first(frequency([NaN,NaN])))	结果
+frequency([])==[]	结果
+frequency(null)	结果
+frequency([[x=>@x]])	求值
+zip([1,2],[3],[null,4])==[[1,3,null]]	结果
+count(zip(null,[1]))	结果
+"中"; first(zip(null,[],1))	求值
+(zip([1,2],[3,4]) | map(p=>sum(@p)))==[4,6]	结果
+collect_by([1,2,1.0],x=>@x)==[[1,[1,1.0]],[2,[2]]]	结果
+type(first(first(collect_by([1.0,1],x=>@x))))	结果
+(collect_by([[1,null],["1",null],[1.0,null]],x=>@x) | map(g=>count(last(@g)))) == [2,1]	结果
+((x=>@x%2) | collect_by([3,2,1,0],_)) == [[1,[3,1]],[0,[2,0]]]	结果
+count(collect_by([null,"",null],x=>@x))	结果
+count(collect_by([float("NaN"),float("NaN")],x=>[@x]))	结果
+count(collect_by([9007199254740993,9007199254740992.0],x=>@x))	结果
+collect_by([],x=>int("bad"))==[]	结果
+collect_by(null,1)	结果
+if(false,collect_by([],(x,y)=>@x),1)	检查
+"中"; collect_by([0,1],x=>if(@x,[y=>@y],0))	求值
+collect_by([1,2],x=>if(@x==2,int("bad"),0))	求值
+lookup(collect_by(["a",1],x=>@x),"a")	求值
+take_until([3,1],x=>@x>=3)==[3]	结果
+take_until([1,2],x=>@x>=3)==[1,2]	结果
+take_until([1,null,2],x=>is_null(@x))==[1,null]	结果
+take_until(null,1)	结果
+take_until([],1)	求值
+@订单:	语法
+@订单:价格	绑定
+'中' + 1	求值
+[["x",1]]:a	结果
+[1]:价格	求值
+[]:a:b	求值
+1 | abs(3)	检查
+(x=>@x)()	检查
+(1)(3)	求值
+fmt("%(@01)")	检查
+fmt("%(0)",1)	求值
+map([1],x=>int("bad"))	求值
+1 / 0	结果
+(x=>@x) as @f; if(true,1,@f())	检查
+(x=>@x) as @__f; if(true,1,@__f())	结果
+(x=>@x) as @__f; if(false,1,@__f())	求值
+if(true,1,regex_match("x","["))	结果
+if(false,1,regex_match("x","["))	求值
+range(1000001)	求值
+len(range(1000000))	求值
+if(true,1,range(1000001))	结果
+fmt("%(:.65536)",1.0)	求值
+range(2,2,0)	求值
+(f=>@f(@f)) as @loop; @loop(@loop)	求值
+((self,n)=>if(@n==0,0,@self(@self,@n-1))) as @down; @down(@down,5)	结果
+((self,n)=>if(@n==0,0,@self(@self,@n-1))) as @down; @down(@down,100)	求值
+(x=>@x) as @f; count(map(range(97),i=>@f(@f)))	结果
+len(fmt("%(:999996)中中",0))	求值
+len(fmt("%(:.999996)","a"))	求值
+len(fmt("%(:.999997)","a"))	求值
+fmt("%(:999990)",0);regex_replace("a","a","$0")	求值
+fmt("%(:999991)",0);regex_replace("a","a","$0")	求值
+len(fmt("%(:999974)中中",0))	结果
+len(fmt("%(:999975)中中",0))	求值
+len(fmt("%(:.999985)","a"))	结果
+len(fmt("%(:.999986)","a"))	求值
+fmt("%(:999974)",0);regex_replace("a","a","$0")	结果
+fmt("%(:999975)",0);regex_replace("a","a","$0")	求值
+fmt("%(:500001)",0) as @s; len(map([1,2,3],i=>@s))	结果
+fmt("%(:500001)",0) as @s; char_len(@s)	结果
+fmt("%(:500001)",0) as @s; wordcount(@s)	求值
+range(600000) as @a; len(@a)	结果
+len(reverse(range(600000)))	求值
+len(reduce(range(96),null,(a,x)=>[@a]))	结果
+len(reduce(range(97),null,(a,x)=>[@a]))	求值
+len(scan(range(96),null,(a,x)=>[@a]))	求值
+first(window(range(2000),1000))	求值
+count(zip(range(199998),range(199998)))	结果
+first(zip(range(199999),range(199999)))	求值
+version()	检查
+if(true,1,print(2))	检查
+q(1+2)	结果
+q (1+2)	检查
+@__index	绑定
+default(@__x,0) as @__x	绑定
+1 as @__x; @__x	结果
+null	结果
+null;	结果
+1 as @__x; @__x;	结果
+1 as @__x; @__x; null	结果
+abs();	检查
+@missing;	绑定
+int("bad");	求值
+if(true,2 as @x,@x); @x	绑定
+map([[2,5]], [x,y]=>@x*@y) == [10]	结果
+[2,5] as [@x,@y]; @x*@y	结果
+[null,2] as [@x,@y]; is_null(@x) and @y==2	结果
+[2,5] as [@x,@y] | sum()	结果
+if(true,1,[3] as [@x,@y])	结果
+any([[2,5],[1]], [x,y]=>@x==2)	结果
+[]=>0	语法
+[1] as [@x,]	语法
+[1] as [@1]	语法
+((n,[x,n])=>0)(1,[2,3])	语法
+if(true,1,[1,2] as [@x,@x])	语法
+map([[2,5]], (x,y)=>@x*@y)	检查
+if(true,1,([x,y]=>@missing)([3]))	绑定
+map([[2]], [价,量]=>0)	求值
+["茶"] as [@品名,@数量]	求值
+[2,5,8] as [@x,@y]	求值
+null as [@x,@y]	求值
+([x,y]=>0)(3)	求值
+([x,y]=>@x*@y)([null,2])	求值
+(([x,y],n)=>0)([1],int("bad"))	求值
+{1}	结果
+{ 1; 2 }	结果
+{ 1; 2; }	结果
+{ 1; 2 };	结果
+1 + { 2; 3 } * 4	结果
+[1,{ 2; },3] == [1,null,3]	结果
+{ 1; } | is_null()	结果
+{ [["id",7]] }:id	结果
+10 as @x; { @x+1 as @x; @x } + @x	结果
+{ 2 as @x; [@x,@x+1] } as [@a,@b]; @a*@b	结果
+{ 2 as @a; x => @x + @a }(3)	结果
+map([2],x=>{ @x+1 as @y; @y*@y }) == [9]	结果
+if(true,7,{"x":"y"})	结果
+2 as @x; fmt({ "%(@x)" })	结果
+{ ; }	语法
+{ 1;; 2 }	语法
+{ 1	语法
+if(true,1,{})	语法
+if(true,3,{ abs() })	检查
+if(false,map([],{ (x,y) => @x }),42)	检查
+{ 1 as @x; }; @x	绑定
+if(true,3,{ @missing })	绑定
+fmt({ 2 as @x; "%(@x)" })	求值
+{"x":"y"}	求值
+{ "中"; 1+"坏"; 7 }	求值
+1 as @x; [(2 as @x),@x] == [2,2]	结果
+1 as @x; [{2 as @x},@x] == [2,1]	结果
+(x => { @x } + 1)(2)	结果
+(x => { @x }) as @f; @f(2)	结果
+x=>{@x} as @f; @f(2)	绑定
+true | if({ 1; 2 },3)	结果
+0 | if(true,{ _+1 },3)	结果
+1 | if({ _; 1 },2)	检查
+map([1,2,"bad"],x=>int(@x)) | take_until({_},x=>@x==2) == [1,2]	语法
+(map([1,2,"bad"],x=>int(@x)) | take_until({_},x=>@x==2)) == [1,2]	结果
+map([1,2,"bad"],x=>int(@x)) | take_until({0; _},x=>@x==2)	求值

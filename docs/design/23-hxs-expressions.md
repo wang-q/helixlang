@@ -1,6 +1,6 @@
 # HXS 接入 HelixExpr 与变量迁移
 
-0.4.0 开发版的命令行、Rust 库和网页编辑器使用同一套 HXS 解析器和 HelixExpr v0.1.1。
+0.4.0 开发版的命令行、Rust 库和网页编辑器使用同一套 HXS 解析器和 HelixExpr v0.1.2。
 本页记录实现与验收。编写图稿见[语言规范](../HELIXLANG.md#29-变量)，从 0.3.x 升级见
 [语法对照及旧图稿迁移](24-hxs-migration.md)。下文的 `hxs` 示例用当前编译器运行，
 `helixexpr` 示例可单独交给 `hxe -E` 求值。
@@ -10,7 +10,7 @@
 图稿只用 HelixExpr 的 `表达式 as @名字` 绑定变量。删除 HXS 的
 `let 名字 = 表达式;`，不保留别名、自动回退或双语法开关。定长数组解构同样使用 `as`。
 `@名字` 读取绑定，`@行:字段` 读取关联列表的键。变量和字段的拼写遵循
-[公共文法](https://github.com/wang-q/helixexpr/blob/v0.1.1/docs/spec/syntax.md)。
+[公共文法](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/syntax.md)。
 
 这项决定适用于图稿变量。形状的 `name=`、路径名、样式定义和键值对中的等号继续由绘图语法解释。
 调用方传入的变量、TSV 表和内置字体度量是输入，图稿可以直接读取它们。
@@ -44,15 +44,15 @@ circle (@cx, @cy) r=@r;
 circle (@px, @py) r=3 fill=accent;
 ```
 
-将两条 `circle` 换成末尾不带分号的 `[@px,@py]`，用 v0.1.1 的 `hxe -E` 求得
+将两条 `circle` 换成末尾不带分号的 `[@px,@py]`，用 v0.1.2 的 `hxe -E` 求得
 `362.583302491977` 和 `335`。第二个圆的圆心应在大圆右上方，比大圆圆心高 65 个逻辑像素。
-v0.1.1 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦，浮点舍入可能与原式不同。
+v0.1.2 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦，浮点舍入可能与原式不同。
 完整图稿使用绘图宿主的 `cos_deg` 与 `tan_deg`。切线端点的横坐标为 380，
 纵坐标约为 345.0555。[单位圆测试](../../tests/expr_baseline.rs)用弧度单独计算两处坐标。
 
 ## 绑定、结果和可见范围
 
-按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.1.1/docs/spec/evaluation.md)，
+按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/evaluation.md)，
 先在旧环境计算左侧，再引入新名字。`as` 返回左侧的值，分号丢弃本条结果，已引入的名字仍可供后文使用。
 
 ```helixexpr
@@ -95,9 +95,9 @@ circle (@x, 0) r=2;
 ```
 
 [语句处理](../../src/syntax/parse/drawing.rs)把分号之前的整条表达式连同分号交给公共解析器。
-嵌入的解析器在语句结束时保留仍然可见的绑定。[取回绑定](../../src/syntax/expr_bindings.rs)时，
-按出现顺序登记名字。同名时取最后一个，块、分支和 Lambda 的局部名字已经退出作用域。
-语句只求值一次。普通绑定直接读求值结果，后文要调用的 Lambda 保留定义时的值。
+[求值入口](../../src/syntax/parse/eval.rs)调用 `Program::eval_bindings_with` 一次。
+分号使 `result` 为 `None`，`bindings` 仍含本条语句结束时可见的新绑定。
+同名时取最后一个。块、分支和 Lambda 的局部名字已退出作用域，闭包保留定义时捕获的值。
 图元读取它所在位置的环境，图稿只把顶层的最终结果写入 `Figure::bindings`。
 
 例如 `len(fmt("%(:999974)中中",0)) as @n;` 在公共库的工作量上限内，`@n` 为 999976。
@@ -163,41 +163,38 @@ assert!(!figure.bindings.contains_key("size"));
 
 ## 依赖与发行
 
-2026 年 12 月 23 日发布的 [HelixExpr v0.1.1](https://github.com/wang-q/helixexpr/releases/tag/v0.1.1)
-对应 `6b37971`。其 [README](https://github.com/wang-q/helixexpr/blob/v0.1.1/README.md)
-指定从 GitHub 标签分发，清单设置 `publish = false`。HelixLang 要继续通过 crates.io 发行。
-生产包随附 [MIT 许可](../../vendor/helixexpr/LICENSE)和固定版本的源码。单独的 Git 依赖无法通过
-现有的 `cargo package --locked -p helixlang` 检查，要求使用者在同级目录检出另一个仓库也无法独立安装。
+[HelixExpr v0.1.2](https://crates.io/crates/helixexpr/0.1.2) 的发布包对应上游提交
+[`124bfe6`](https://github.com/wang-q/helixexpr/commit/124bfe6b9d780690e458cb2a521bad0eadf4ccaa)。
+[工作区清单](../../Cargo.toml)在 `[workspace.dependencies]` 中写
+`helixexpr = { version = "0.1.2", default-features = false }`。
+`helixlang` 和 `expr-check` 共用这一项。原生与 WASM 两份锁文件记录了相同的版本与校验和。
+`hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
 
-`vendor/helixexpr/src` 作为 `helixlang::expr` 模块编译。原工作区的表达式依赖移到根包。
-`crates/helix-expr` 仅供上游测试和文档示例使用，它从根包重新导出同一份实现。
-`crates/expr-check` 检查绘图宿主。常规构建和测试均不读取同级仓库。
+[库入口](../../src/lib.rs)用 `pub use helixexpr as expr;` 保留 `helixlang::expr` 路径。
+两个路径指向同一个 `Value` 类型。[闭包联测](../../crates/expr-check/tests/drawing.rs)
+把独立程序定义的函数传入图稿，在图稿中调用并捕获它，再将新函数交回独立程序求值。
+构建、测试和安装 HelixLang 均可在没有同级仓库的目录中完成。
 
-### 同步上游
+### 更新依赖
 
-在同级的 `helixexpr` 仓库中准备目标标签，核对标签指向的完整提交号。
-更新 [同步脚本](../../tools/sync_helixexpr.py) 的 `REV` 与测试包版本。先检查新版本的许可和依赖，
-再从 HelixLang 根目录执行以下命令。
+先核对新版本的库接口、依赖和最低 Rust 版本。修改工作区清单中的版本要求，
+将下面两条命令里的 `0.1.2` 换成目标版本，分别更新原生与 WASM 锁文件。
 
 ```console
-python3 tools/sync_helixexpr.py --write
-cargo fmt --all
-python3 tools/sync_helixexpr.py
-cargo clippy --workspace --all-targets -- -D warnings
+cargo update -p helixexpr --precise 0.1.2
+cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixexpr --precise 0.1.2
+cargo tree --locked -i helixexpr
+cargo fmt --all --check
+cargo clippy --workspace --locked --all-targets -- -D warnings
 cargo test --workspace --locked
+python3 tools/check_features.py
 cargo package --locked -p helixlang
+python3 tools/package_wasm.py
 ```
 
-脚本从指定提交的 Git 归档读取文件，忽略上游工作区的未提交改动。源码中的 crate 路径改为模块路径，
-文档测试与函数表的引用改到随包位置。保留同一目录树下可用的相对链接，
-未随包的手册页指向固定提交。公共文法、求值代码和测试预期沿用上游版本。
-
-同步脚本的 `drawing_scope` 让内部解析入口同时返回程序与末尾的作用域。
-脚本另将作用域中的绑定表开放给[宿主适配模块](../../src/syntax/expr_bindings.rs)，
-该模块仅供本 crate 使用。升级时若这些入口变化，先复查同名遮蔽、解构、闭包和作用域退出，
-再运行[宿主对照测试](../../crates/expr-check/tests/corpus.rs)。
-不带 `--write` 时只比对文件。上游删去的文件由维护者核对后移除。
-依赖发生变化时还要在 WASM 子包更新锁文件，再做[构建组合检查](../../tools/check_features.py)。
+升级时复查同名遮蔽、解构、闭包和作用域退出。若公共规范增删用例，
+同步[图稿用例](../../crates/expr-check/tests/cases.tsv)的源码和阶段，复核成功与报错的条数。
+有同级 `tva` 仓库时，再运行[跨宿主联测](22-expressions.md#验证命令与交接记录)。
 
 ### 原生与 WASM 构建
 
@@ -280,15 +277,16 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 
 | 范围 | 复查入口 | 结果 |
 | --- | --- | --- |
-| 固定上游 | `python3 tools/sync_helixexpr.py` | 按固定提交核对依赖、源码、文档和测试 |
+| 公共库 | `cargo tree --locked -i helixexpr` | 核对绘图入口与宿主测试使用同一版发布包 |
 | 表达式 | `cargo test --locked -p expr-check` 和[嵌入位置测试](../../src/syntax/parse/slots.rs) | 对照独立与嵌入解析、原程序与优化程序，保留类型、数值及首错范围 |
 | 图稿 | [作用域](../../tests/expressions.rs)、[图块](../../tests/pic.rs)、[数据图](../../tests/point_columns.rs) | 覆盖同名遮蔽、捕获、解构、空数组、等长约束、重复调用和错误位置 |
 | 文档 | [示例](../../tests/parse.rs)、[教程](../../tests/tutorials.rs)、[专题](../../tests/topics.rs) | 直接编译原文，专题图逐字节比 SVG |
 | 写出 | [SVG 金样](../../tests/golden.rs)、[PDF](../../tests/pdf.rs)、[网页编辑器](../../tools/test_gallery.mjs) | 核对普通 SVG 与来源标记、字体和文件结构，网页工作线程编译每张专题图 |
 | 分发 | `python3 tools/check_features.py`、`cargo package --locked -p helixlang`、`python3 tools/package_wasm.py` | 检查命令行、库、PNG 和 WASM 构建，独立解包编译，复测站点和技能包 |
 
-[公共规范](../../crates/helix-expr/docs/spec/cases.md)有 12 组共 386 条用例。
-[图稿入口](../../crates/expr-check/tests/corpus.rs)直接读取这些表格。
+[公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/cases.md)有 12 组共 386 条用例。
+[图稿入口](../../crates/expr-check/tests/corpus.rs)读取每条用例的源码和阶段，
+[联测脚本](../../tools/check_expr_hosts.py)逐条与锁定版本的规范核对。
 202 条成功用例核对语句、返回值和类型，有数值或文本时再放进对应的绘图位置。
 184 条错误用例核对首错类别、行列和原文片段。语法错误按带分号的源码比较，
 其他错误放在同一个表达式块中，让块内语句共用一次求值的工作量上限。
@@ -305,3 +303,8 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 [状态机模板](../../skills/helixlang/templates/ex-stress-05-states.hxs)原先用公式排三条中文标注，
 两版本都缺少公式字体 `CJK-Regular`。后续把位置、标签和颜色合成三行，逐行用 `text` 排版。
 这份模板的 SVG 随之改变，标注坐标和颜色不变。提供对应的中文字体后，原生 PDF 和 PNG 均可写出。
+
+从 `c99fe70` 切换到 crates.io 的 HelixExpr v0.1.2 后，复测 `figures/`、教程和技能包模板共 67 份图稿。
+两次使用相同的数据和字体，SVG、HTML、原生 PDF 和 PNG 共 268 份输出逐字节相同。
+终端预览用 100 列 30 行的 ASCII 和 320 列 120 行的 Unicode 各跑一轮。
+两轮分别有 32 和 48 份图稿可显示，其余图稿的退出状态与诊断也和切换前相同。

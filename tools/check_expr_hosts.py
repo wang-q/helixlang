@@ -1,18 +1,40 @@
-"""Check the HelixLang snapshot and test both hosts with the sibling helixexpr."""
+"""Check HXS and the original TVA host against the locked HelixExpr crate."""
+import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
-import sys
 
 import check_tva_expr
 
 root = Path(__file__).resolve().parents[1]
-expr = root.parent / "helixexpr"
 tva = root.parent / "tva"
 tests = root / "crates/expr-check/tests"
 target = root / "target/expr-hosts"
 tva_revision = "5cd509f09c506d164b26a2bf8a111ca4e32d8641"
+
+
+def locked_package():
+    metadata = json.loads(subprocess.check_output(
+        ["cargo", "metadata", "--locked", "--format-version", "1"], cwd=root))
+    packages = [p for p in metadata["packages"] if p["name"] == "helixexpr"]
+    if len(packages) != 1 or not (packages[0]["source"] or "").startswith("registry+"):
+        raise SystemExit("Expected one registry version of helixexpr")
+    package = packages[0]
+    return Path(package["manifest_path"]).parent, package["version"]
+
+
+def check_corpus():
+    rows = []
+    for line in (expr / "docs/spec/cases.md").read_text(encoding="utf-8").splitlines():
+        if line.startswith("| `"):
+            source, columns = line[3:].split("` | ", 1)
+            stage = columns.split(" | ", 1)[0]
+            rows.append(source.replace(r"\|", "|") + "\t" + stage)
+    if rows != (tests / "cases.tsv").read_text(encoding="utf-8").splitlines():
+        raise SystemExit(f"Check cases.tsv against HelixExpr {version} docs/spec/cases.md")
+    print(f"Checked {len(rows)} conformance inputs against HelixExpr {version}")
 
 
 def check_ports(source):
@@ -25,9 +47,6 @@ def check_ports(source):
             original.append(f"{key}\t{name}")
     if inventory.splitlines() != ["source\ttest", *sorted(original)]:
         raise SystemExit(f"Original test inventory differs from tva {tva_revision}")
-    # Both suites check the inventory and redirects against their actual test names.
-    subprocess.run(["cargo", "test", "--locked", "-p", "helixexpr", "--test", "syntax",
-                    "--test", "ported", "--", "--quiet"], cwd=expr, check=True)
     print(f"Checked {len(original)} original tva tests")
 
 
@@ -54,44 +73,32 @@ def check_registry(source):
     print(f"Checking {len(shared)} pure and {len(hosts)} environment functions")
 
 
-def run(folder, source):
+def run_tva(folder):
+    staged = shutil.copytree(tests, folder.parent / "host")
+    for name in ("tva_cases.rs", "tva_rows.rs"):
+        shutil.copyfile(expr / "tests/fixtures" / name, staged / "shared" / name)
     with (folder / "Cargo.toml").open("a", encoding="utf-8") as out:
         out.write(f"""
 [dev-dependencies.helixexpr]
-path = "{expr.as_posix()}"
+version = "={version}"
+default-features = false
 
 [[test]]
 name = "helixexpr"
-path = "{source.as_posix()}"
+path = "../host/shared/tva.rs"
 """)
     subprocess.run(["cargo", "test", "--test", "helixexpr", "--target-dir", target],
                    cwd=folder, check=True)
 
 
-def check_snapshot():
-    subprocess.run([sys.executable, root / "tools/sync_helixexpr.py"], check=True)
-    subprocess.run(["cargo", "test", "--locked", "-p", "helixexpr", "--lib",
-                    "--test", "conformance", "--", "--quiet"], cwd=expr, check=True)
-
-
-check_snapshot()
+expr, version = locked_package()
+check_corpus()
+subprocess.run(["cargo", "test", "--locked", "-p", "expr-check"], cwd=root, check=True)
+subprocess.run(["cargo", "test", "--locked", "--target-dir", target,
+                "--", "--quiet"], cwd=expr, check=True)
 
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
-    drawing = folder / "drawing"
-    drawing.mkdir()
-    (drawing / "Cargo.toml").write_text(f"""
-[package]
-name = "expr-check"
-version = "0.0.0"
-edition = "2024"
-
-[dev-dependencies.helixlang]
-path = "{root.as_posix()}"
-default-features = false
-""", encoding="utf-8")
-    run(drawing, tests / "drawing.rs")
-
     table = folder / "tva"
     table.mkdir()
     subprocess.run(["git", "archive", "--format=tar", "-o", folder / "src.tar",
@@ -99,13 +106,13 @@ default-features = false
     subprocess.run(["tar", "xf", folder / "src.tar"], cwd=table, check=True)
     check_ports(table / "src/libs/expr")
     check_registry(table / "src/libs/expr")
-    run(table, tests / "shared/tva.rs")
-    # Also run the original tests against the archived tva implementation.
-    subprocess.run(["cargo", "test", "--lib", "--target-dir", target,
-                    "--", "libs::expr::", "--quiet"], cwd=table, check=True)
+    run_tva(table)
+    # The archived tests clear and count entries in a process-wide parser cache.
+    subprocess.run(["cargo", "test", "--locked", "--lib", "--target-dir", target,
+                    "--", "libs::expr::", "--test-threads=1", "--quiet"], cwd=table, check=True)
 
     # Cargo built this exact TVA revision for CARGO_BIN_EXE_tva in the tests.
-    subprocess.run(["cargo", "build", "--locked", "-p", "hxe", "--target-dir", target],
+    subprocess.run(["cargo", "build", "--locked", "--bin", "hxe", "--target-dir", target],
                    cwd=expr, check=True)
     legacy = target / "debug/tva"
     check_tva_expr.check_legacy(legacy)

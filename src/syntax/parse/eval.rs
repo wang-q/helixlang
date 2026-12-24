@@ -109,19 +109,9 @@ impl Drawing<'_> {
         offset: usize,
         vars: &Bindings,
     ) -> Result<Plan<'s>, Fault> {
+        use expr::ReferenceKind::{Name, QuotedColumn};
         let tree = expr::parse_with_registry(source, arity)
             .map_err(|e| Fault::expression(offset, source, e))?;
-        self.bind(tree, source, offset, vars)
-    }
-
-    pub fn bind<'s>(
-        &self,
-        tree: expr::Expression<'s>,
-        source: &str,
-        offset: usize,
-        vars: &Bindings,
-    ) -> Result<Plan<'s>, Fault> {
-        use expr::ReferenceKind::{Name, QuotedColumn};
         // Let the public binder report missing names and row references in its
         // own order. Unrelated table inputs need no slot in this expression.
         let tree =
@@ -196,7 +186,7 @@ impl Drawing<'_> {
     }
 }
 
-impl<'s> Plan<'s> {
+impl Plan<'_> {
     pub fn value(&self, vars: &Bindings, drawing: &Drawing) -> Result<Value, Fault> {
         self.run(vars, drawing, |values, host| {
             self.program.eval_detailed_with(values, host)
@@ -208,12 +198,13 @@ impl<'s> Plan<'s> {
 
     pub fn bindings(
         &self,
-        exports: &expr::Exports<'s>,
         vars: &Bindings,
         drawing: &Drawing,
     ) -> Result<Bindings, Fault> {
         self.run(vars, drawing, |values, host| {
-            exports.eval(&self.program, values, host)
+            self.program
+                .eval_bindings_with(values, host)
+                .map(|out| out.bindings)
         })
     }
 

@@ -107,7 +107,8 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 | --- | --- | --- | --- |
 | `.hxs` + optional data | `parse` + HelixExpr → statements | `compile` → flat IR | SVG, HTML, PDF, PNG or terminal text |
 
-HXS embeds [HelixExpr v0.1.1](https://github.com/wang-q/helixexpr/tree/v0.1.1).
+HXS uses [HelixExpr 0.1.2](https://crates.io/crates/helixexpr/0.1.2) with its CLI feature disabled.
+Rust applications can share values and closures through `helixlang::expr`.
 Bind a value with `30 as @angle;` and use `@angle` in later expressions.
 `sin`, `cos` and `tan` take radians. Use `sin_deg`, `cos_deg` and `tan_deg` for degrees.
 An array supplies a single value. A line can take an entire array of points,
@@ -511,7 +512,7 @@ shapes differ.
 <summary>Source, examples, tests and tools</summary>
 
 - `src/syntax/parse/mod.rs` — the DSL parser, `src/syntax/ast.rs` — its AST and shared
-  helpers, `vendor/helixexpr/src/` for shared expressions and
+  helpers, `helixlang::expr` for shared expressions and
   `src/syntax/vars/mod.rs` for typed inputs,
   `src/compile/` — IR building, `src/render/svg/mod.rs` — SVG and HTML,
   `src/render/pdf/mod.rs` — PDF and `src/render/png.rs` — PNG,

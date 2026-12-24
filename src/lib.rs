@@ -9,8 +9,6 @@
 pub mod chart;
 mod compile;
 mod data;
-#[path = "../vendor/helixexpr/src/lib.rs"]
-pub mod expr;
 mod geometry;
 pub mod ir;
 pub mod palette;
@@ -23,6 +21,7 @@ pub mod units;
 
 pub use data::{newick, table};
 pub use geometry::{geom, shape};
+pub use helixexpr as expr;
 pub(crate) use path::mark;
 pub use path::tips;
 pub use render::{pdf, svg};

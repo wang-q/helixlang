@@ -4,8 +4,12 @@
 
 ### Breaking changes for 0.4
 
-HXS now embeds HelixExpr v0.1.1. The following 0.3 drawing used a binding,
-a one-based counter and implicit repetition.
+HXS now uses the `helixexpr` 0.1.2 crate from crates.io. The public
+`helixlang::expr` path re-exports the crate so Rust hosts can pass values
+and closures directly.
+
+The following 0.3 drawing used a binding, a one-based counter and implicit
+repetition.
 
 ```text
 let x = 10 * $i for 3;

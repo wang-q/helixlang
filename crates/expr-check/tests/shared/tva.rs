@@ -194,8 +194,8 @@ fn shared_functions_match_tva_on_common_inputs() {
     }
 }
 
-#[path = "../../../helix-expr/tests/fixtures/tva_cases.rs"]
-mod cases;
+// The host check stages both fixture modules from the locked HelixExpr crate.
+mod tva_cases;
 
 // The public evaluator can differ from tva's internal value and folding tests.
 fn legacy_result(source: &str) -> Option<Result<helixexpr::Value, ()>> {
@@ -336,7 +336,7 @@ fn compare_regressions() {
     let mut differences = 0;
     let mut rejected = 0;
     let mut diagnostics = String::new();
-    cases::run(|source, expected| {
+    tva_cases::run(|source, expected| {
         let program = helixexpr::parse(source).and_then(|p| p.bind(&[]));
         let current = program.and_then(|p| p.eval(&[])).map(|v| v.expect(source));
         let legacy = if source.contains("(a,x)=>") {
@@ -432,14 +432,13 @@ fn numeric_table_fields() {
     }
 }
 
-#[path = "../../../helix-expr/tests/fixtures/tva_rows.rs"]
-mod row_cases;
+mod tva_rows;
 
 #[test]
 fn compare_row_expressions() {
     let mut diagnostics = String::new();
     let mut counts = [0; 3];
-    row_cases::run(|headers, inputs, cases| {
+    tva_rows::run(|headers, inputs, cases| {
         let Text(line) = &inputs[0] else {
             unreachable!()
         };

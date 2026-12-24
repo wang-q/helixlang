@@ -111,7 +111,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 数据流：`.hxs` → `vars`（带类型的输入）→ `parse`（含 HelixExpr 求值） → `compile` → `ir` → `svg` / `pdf` / `png` / `terminal`（HTML 是 SVG 的页面外壳）。
 
 - `src/lib.rs`：公开模块与类型的导出，目录分组不改变公开路径。
-- `src/syntax/`：AST、宿主输入与 Chumsky 绘图解析器。公共表达式由 `vendor/helixexpr/` 提供，按 `docs/design/23-hxs-expressions.md` 同步。
+- `src/syntax/`：AST、宿主输入与 Chumsky 绘图解析器。公共表达式使用 crates.io 的 `helixexpr`，按 `docs/design/23-hxs-expressions.md` 核对版本和宿主行为。
 - `src/compile/`：AST → IR。入口与共享状态在 `mod.rs`，分工见 `docs/DESIGN.md`「源码的分工」。
 - `src/geometry/`：路径几何、形状与锚点。`src/path/`：箭头尖与路径记号。
 - `src/ir/`：扁平图元、样式与几何数据，纵坐标向上，单位为逻辑像素。

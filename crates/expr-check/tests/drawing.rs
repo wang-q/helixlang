@@ -7,6 +7,30 @@ use helixexpr::{
 use helixlang::{Font, Item, Var, Vars, compile_with, record};
 
 #[test]
+fn closures_cross_the_drawing_boundary_in_both_directions() {
+    let setup = helixexpr::parse("10 as @base; (x => @x + @base) as @shift;")
+        .unwrap()
+        .bind(&[])
+        .unwrap();
+    let output = setup.eval_bindings(&[]).unwrap();
+    assert_eq!(output.result, None);
+    let vars =
+        Vars::from([("shift".into(), Var::from(output.bindings["shift"].clone()))]);
+    let figure = compile_with(
+        "20 as @base; (x => @shift(@x) + @base) as @f;
+         30 as @base; circle (@f(2),0) r=1;",
+        &vars,
+    )
+    .unwrap();
+    assert!(matches!(figure.items[0], Item::Circle { center, .. } if center.x == 32.));
+    assert!(!figure.bindings.contains_key("shift"));
+
+    let call = helixexpr::parse("@f(3)").unwrap().bind(&["f"]).unwrap();
+    let f: &helixlang::expr::Value = &figure.bindings["f"];
+    assert_eq!(call.eval(std::slice::from_ref(f)), Ok(Some(Int(33))));
+}
+
+#[test]
 fn width_is_lazy_and_called_once() {
     let mut calls = 0;
     let mut width = |name: &str, args: &[Value]| {

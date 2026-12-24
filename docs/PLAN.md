@@ -4,7 +4,7 @@
 
 ## 公共表达式库
 
-0.4.0 开发版已接入 HelixExpr v0.1.1。图稿用 `as` 绑定变量，`each` 显式遍历数组。
+0.4.0 开发版已接入 HelixExpr v0.1.2。图稿用 `as` 绑定变量，`each` 显式遍历数组。
 [接入记录](design/23-hxs-expressions.md)列出固定版本、联测与构建方法。
 更新公共库或发布前，按[迁移指南](design/24-hxs-migration.md)复查图稿、宿主接口和输出。
 

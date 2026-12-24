@@ -6,15 +6,11 @@ use helixlang::{
     parse::parse_subset,
 };
 
-fn cases() -> impl Iterator<Item = (String, &'static str)> {
-    include_str!("../../helix-expr/docs/spec/cases.md")
+// tools/check_expr_hosts.py checks these inputs against the locked crate's handbook.
+fn cases() -> impl Iterator<Item = (&'static str, &'static str)> {
+    include_str!("cases.tsv")
         .lines()
-        .filter_map(|row| row.strip_prefix("| `"))
-        .map(|row| {
-            let (source, columns) = row.split_once("` | ").expect(row);
-            let (stage, _) = columns.split_once(" | ").expect(row);
-            (source.replace(r"\|", "|"), stage)
-        })
+        .map(|row| row.split_once('\t').expect(row))
 }
 
 #[test]
@@ -22,24 +18,23 @@ fn programs_keep_their_values_and_types() {
     let mut count = 0;
     for (src, _) in cases().filter(|(_, s)| *s == "结果") {
         count += 1;
-        let tree = parse(&src).unwrap();
+        let tree = parse(src).unwrap();
         let plan = tree.bind(&[]).unwrap();
         let Some(expected) = plan.eval(&[]).unwrap() else {
-            assert!(compile(&src).expect(&src).items.is_empty(), "{src}");
+            assert!(compile(src).expect(src).items.is_empty(), "{src}");
             continue;
         };
         let terminated = format!("{src};");
-        assert!(compile(&terminated).expect(&src).items.is_empty(), "{src}");
+        assert!(compile(&terminated).expect(src).items.is_empty(), "{src}");
         // Group a single expression so a pipeline that already has an `as`
         // can be observed without adding another binding to the same pipeline.
-        let single = ast::parse(&src).unwrap().statements().is_empty();
+        let single = ast::parse(src).unwrap().statements().is_empty();
         let statement = if single {
             format!("({src})")
         } else {
-            src.clone()
+            src.to_owned()
         };
-        let fig =
-            compile(&format!("// 中文\n  {statement}\nas @__result;")).expect(&src);
+        let fig = compile(&format!("// 中文\n  {statement}\nas @__result;")).expect(src);
         let actual = &fig.bindings["__result"];
         match (&expected, actual) {
             (Value::Float(a), Value::Float(b)) if a.is_nan() && b.is_nan() => {}
@@ -49,7 +44,11 @@ fn programs_keep_their_values_and_types() {
             _ => assert_eq!(&expected, actual, "{src}"),
         }
         // A multi-statement program must occupy a single drawing value position.
-        let value = if single { src } else { format!("{{{src}}}") };
+        let value = if single {
+            src.to_owned()
+        } else {
+            format!("{{{src}}}")
+        };
         if let Some(number) = expected.as_f64() {
             let parsed = parse_subset(&format!("circle ({value},0) r=1;"));
             let x = number as f32;
@@ -85,7 +84,7 @@ fn errors_keep_their_kind_and_source_location() {
         let (prefix, src, suffix) = if stage == "语法" {
             ("  ", format!("{src};"), "")
         } else {
-            ("  circle ({", src, "},0) r=1;")
+            ("  circle ({", src.to_owned(), "},0) r=1;")
         };
         let err = parse(&src)
             .and_then(|p| p.bind(&[]))

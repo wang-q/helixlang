@@ -4,6 +4,7 @@ import subprocess
 wasm = ["--manifest-path", "skills/helixlang/maintain/wasm/Cargo.toml",
         "--target", "wasm32-unknown-unknown"]
 minimal = ["--no-default-features"]
+expr_versions = set()
 for options, cli, raster in [
     ([], True, True),
     (minimal, False, False),
@@ -13,7 +14,14 @@ for options, cli, raster in [
     subprocess.run(["cargo", "build", "--locked", *options], check=True)
     tree = subprocess.check_output(["cargo", "tree", "--locked", "--edges", "normal",
                                     "--prefix", "none", *options], text=True)
-    names = {line.split()[0] for line in tree.splitlines() if line.strip()}
-    for package, expected in [("clap", cli), ("tiny-skia", raster), ("png", raster)]:
+    packages = [line.split() for line in tree.splitlines() if line.strip()]
+    names = {p[0] for p in packages}
+    expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
+    for package, expected in [("helixexpr", True), ("helixtsv", False),
+                              ("clap", cli), ("tiny-skia", raster), ("png", raster)]:
         if (package in names) != expected:
-            raise SystemExit(f"Unexpected dependency {package} for {options}")
+            problem = "Missing" if expected else "Unexpected"
+            raise SystemExit(f"{problem} dependency {package} for {options}")
+
+if len(expr_versions) != 1:
+    raise SystemExit(f"Native and WASM builds must share one helixexpr version: {sorted(expr_versions)}")

@@ -1,7 +1,7 @@
 # 语法结构图
 
 本文说明 `.hxs` 输入如何变成绘图语句，供维护解析器时查阅。写法与语义见
-[语言规范](HELIXLANG.md)。表达式文法由随包的 HelixExpr v0.1.1 提供，
+[语言规范](HELIXLANG.md)。表达式文法由 HelixExpr v0.1.2 提供，
 跨语句绑定的实现见[接入记录](design/23-hxs-expressions.md#绑定结果和可见范围)。
 
 ## 输入经过的阶段

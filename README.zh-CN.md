@@ -89,7 +89,8 @@ math (526, 386) "\sin 30^\circ = \frac{1}{2}" size=18 color=miss anchor=base_wes
 | --- | --- | --- | --- |
 | `.hxs` 与可选数据 | `parse` 与 HelixExpr → 语句 | `compile` → 扁平 IR | SVG、HTML、PDF、PNG 或终端字符 |
 
-HXS 嵌入 [HelixExpr v0.1.1](https://github.com/wang-q/helixexpr/tree/v0.1.1)。
+HXS 使用 [HelixExpr 0.1.2](https://crates.io/crates/helixexpr/0.1.2)，构建时关闭它的 `cli` 特性。
+Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 `30 as @angle;` 绑定角度，后面的表达式用 `@angle` 读这个数。
 `sin`、`cos` 和 `tan` 按弧度计算，`sin_deg`、`cos_deg` 和 `tan_deg` 按度数计算。
 数组可以一次传给 `line` 画出一条路径，也可以用 `each` 逐项绘图。
@@ -351,7 +352,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 <details>
 <summary>源码、例子、测试与工具</summary>
 
-- `src/syntax/parse/mod.rs`：DSL 解析器；`src/syntax/ast.rs`：语句 AST 与共用小工具；`vendor/helixexpr/src/` 提供公共表达式，`src/syntax/vars/` 转换调用方输入。`src/compile/`：生成 IR；`src/render/svg/mod.rs`：SVG 与 HTML 写出端；`src/render/pdf/mod.rs`：直接从 IR 写 PDF；`src/render/png.rs` 与 `src/render/terminal.rs` 分别负责 PNG 和终端字符输出。
+- `src/syntax/parse/mod.rs`：DSL 解析器；`src/syntax/ast.rs`：语句 AST 与共用小工具；`helixlang::expr` 重新导出公共表达式库，`src/syntax/vars/` 转换调用方输入。`src/compile/`：生成 IR；`src/render/svg/mod.rs`：SVG 与 HTML 写出端；`src/render/pdf/mod.rs`：直接从 IR 写 PDF；`src/render/png.rs` 与 `src/render/terminal.rs` 分别负责 PNG 和终端字符输出。
 - `src/text/math.rs`：经 ratex 排公式；`src/data/newick.rs` / `src/tree/mod.rs`：树与树的布局；`src/geometry/geom/mod.rs`：路径与箭头；`src/data/table.rs`：`--data` 背后的 TSV 读取。
 - `figures/*.hxs`：示例（`coverage.hxs` 读 `coverage.tsv`）；`tests/golden/*.svg` 与 `tests/golden/pdf/*.pdf`：SVG 与 PDF 的逐字节基线，PDF 场景在 `tests/pdf.rs`。
 - `tools/svg2png.py`：经无头浏览器把图出成 PNG；`tools/svg2pdf.py`：同一张图出成 PDF；`tools/preview.py`：把一页专题的图摆在一张纸上；`tools/manual.py`：渲染 TikZ 手册的一页作对照（它读 `ref/` 下的手册，本仓库不带）；`tools/figures.py`、`tools/shot.py`、`tools/resvg.py`、`tools/svgpdf.py` 与 `tools/paper.py` 是它们共用的模块；`tools/make_font_subset.py`：重切内置字体；`tools/svg-pdf/`：krilla 写出端，一个单独的 crate。

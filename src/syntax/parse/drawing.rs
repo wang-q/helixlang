@@ -16,11 +16,8 @@ use crate::{
 };
 use std::{collections::HashMap, ops::Range, rc::Rc};
 
-#[derive(Default)]
-struct Loops<'s> {
-    statements: HashMap<usize, (expr::Exports<'s>, eval::Plan<'s>)>,
-    headers: HashMap<usize, eval::Plan<'s>>,
-}
+// Each loop header and statement has a distinct byte offset in the source.
+type LoopPlans<'s> = HashMap<usize, eval::Plan<'s>>;
 
 pub(super) struct Fragment {
     pub start: usize,
@@ -80,7 +77,7 @@ impl<'s> Drawing<'s> {
             pending: None,
             copies: 0,
         };
-        let mut loops = Loops::default();
+        let mut loops = LoopPlans::new();
         // Earlier drawing expressions have yet to be parsed. Retain the
         // prefix even if evaluation of a subsequent binding failed.
         if let Err(fault) =
@@ -129,7 +126,7 @@ impl<'s> Drawing<'s> {
         mut scope: Option<Rc<Bindings>>,
         copy: Option<usize>,
         depth: usize,
-        loops: &mut Loops<'s>,
+        loops: &mut LoopPlans<'s>,
     ) -> Result<(), Fault> {
         let mut i = range.start;
         while i < range.end {
@@ -279,21 +276,17 @@ impl<'s> Drawing<'s> {
         &self,
         range: Range<usize>,
         scope: &Bindings,
-        loops: Option<&mut Loops<'s>>,
+        loops: Option<&mut LoopPlans<'s>>,
     ) -> Result<Bindings, Fault> {
         let offset = self.tokens[range.start].start;
-        if let Some((exports, plan)) =
-            loops.as_ref().and_then(|p| p.statements.get(&offset))
-        {
-            return plan.bindings(exports, scope, self);
+        if let Some(plan) = loops.as_ref().and_then(|p| p.get(&offset)) {
+            return plan.bindings(scope, self);
         }
         let source = &self.source[offset..self.tokens[range.end].end()];
-        let (tree, exports) = expr::Exports::parse(source, eval::arity)
-            .map_err(|e| Fault::expression(offset, source, e))?;
-        let plan = self.bind(tree, source, offset, scope)?;
-        let updates = plan.bindings(&exports, scope, self)?;
+        let plan = self.plan(source, offset, scope)?;
+        let updates = plan.bindings(scope, self)?;
         if let Some(loops) = loops {
-            loops.statements.insert(offset, (exports, plan));
+            loops.insert(offset, plan);
         }
         Ok(updates)
     }
@@ -304,7 +297,7 @@ impl<'s> Drawing<'s> {
         end: usize,
         scope: Option<&Bindings>,
         depth: usize,
-        loops: &mut Loops<'s>,
+        loops: &mut LoopPlans<'s>,
     ) -> Result<usize, Fault> {
         let at = self.tokens[first].start;
         check_depth(at, depth)?;
@@ -352,7 +345,7 @@ impl<'s> Drawing<'s> {
             self.block(body, None, None, depth + 1, loops)?;
             return Ok(open.after);
         };
-        let plan = match loops.headers.entry(origin) {
+        let plan = match loops.entry(origin) {
             std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
             std::collections::hash_map::Entry::Vacant(e) => {
                 e.insert(self.plan(expr, origin, scope)?)
