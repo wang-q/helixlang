@@ -81,28 +81,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
 #[derive(Default)]
 pub(super) struct Sources(RefCell<Vec<(Arc<str>, Origin)>>);
 
-#[derive(Clone)]
-struct Origin {
-    span: Range<usize>,
-    // A quoted column in a mixed scope may use an alias of a different length.
-    // Record the end of each alias and the corresponding original end.
-    aliases: Vec<(usize, usize)>,
-}
-
-impl Origin {
-    fn original(&self, at: usize) -> usize {
-        let n = self.aliases.partition_point(|(end, _)| *end <= at);
-        if n == 0 {
-            return at;
-        }
-        let (end, original) = self.aliases[n - 1];
-        original + (at - end)
-    }
-
-    fn range(&self, span: Range<usize>) -> Range<usize> {
-        self.original(span.start)..self.original(span.end)
-    }
-}
+type Origin = Range<usize>;
 
 impl Sources {
     fn register(&self, origin: Origin) -> Arc<str> {
@@ -123,20 +102,10 @@ impl Sources {
 /// A lexical expression site has the same free names in every loop iteration.
 /// Its inputs, including captured functions, are always read from the current scope.
 pub(super) struct Plan<'s> {
-    program: Code<'s>,
-    names: Vec<String>,
+    program: expr::Program<'s>,
+    inputs: Vec<String>,
+    locals: Vec<String>,
     offset: usize,
-}
-
-enum Code<'s> {
-    Direct(expr::Program<'s>),
-    // Program borrows the source. Only a fragment that needs both versions
-    // of a shadowed stream name requires its own spelling.
-    Aliased {
-        source: String,
-        id: Arc<str>,
-        columns: Vec<(String, Value)>,
-    },
 }
 
 impl Drawing<'_> {
@@ -159,117 +128,34 @@ impl Drawing<'_> {
         vars: &Bindings,
     ) -> Result<Plan<'s>, Fault> {
         use expr::ReferenceKind::{Name, QuotedColumn};
-        let origin = Origin {
-            span: offset..offset + source.len(),
-            aliases: Vec::new(),
-        };
-        let refs = tree.references();
-        let initial = std::ptr::eq(vars, self.inputs.as_ref());
-        let mut names = Vec::new();
-        let mut quoted = Vec::new();
-        for r in &refs {
+        let mut inputs = Vec::new();
+        let mut locals = Vec::new();
+        for r in tree.references() {
             match r.kind {
-                Name(n) if vars.contains_key(n) => names.push(n),
-                QuotedColumn(n) if !initial && vars.contains_key(n) => {
-                    quoted.push((r.span.clone(), n))
-                }
-                QuotedColumn(n) if self.row.is_none() && self.inputs.contains_key(n) => {
-                    names.push(n)
+                Name(n) if vars.contains_key(n) => locals.push(n),
+                QuotedColumn(_) if self.row.is_some() => {}
+                Name(n) | QuotedColumn(n) if self.inputs.contains_key(n) => {
+                    inputs.push(n)
                 }
                 _ => {}
             }
         }
-        names.sort_unstable();
-        names.dedup();
-        // Resolve the ordinary case once, including every standalone program.
-        // The binder decides which missing input to report first.
-        let program = if quoted.is_empty() {
-            let id = self.sources.register(origin);
-            Code::Direct(
-                self.bind_slots(tree.clone().with_source_id(id), &names, vars)
-                    .map_err(|e| Fault::expression(offset, source, e))?,
-            )
-        } else {
-            self.quoted_columns(source, origin, &refs, quoted)
-        };
-        let names = names.into_iter().map(str::to_owned).collect();
+        for names in [&mut inputs, &mut locals] {
+            names.sort_unstable();
+            names.dedup();
+        }
+        let id = self.sources.register(offset..offset + source.len());
+        let program = tree
+            .clone()
+            .with_source_id(id)
+            .bind_scoped(self.row.map(|r| r.headers), &inputs, &locals)
+            .map_err(|e| Fault::expression(offset, source, e))?;
         Ok(Plan {
             program,
-            names,
+            inputs: inputs.into_iter().map(str::to_owned).collect(),
+            locals: locals.into_iter().map(str::to_owned).collect(),
             offset,
         })
-    }
-
-    fn quoted_columns<'s>(
-        &self,
-        source: &str,
-        mut origin: Origin,
-        refs: &[expr::Reference<'_>],
-        quoted: Vec<(Range<usize>, &str)>,
-    ) -> Code<'s> {
-        // A prior HXS binding makes @__x and @"__x" distinct inputs.
-        // Give the physical references private slots, retaining each
-        // original span for diagnostics. Values never enter the source.
-        let mut reserved = std::collections::BTreeSet::new();
-        if let Some(row) = self.row {
-            reserved.extend(row.headers.iter().copied());
-        }
-        for r in refs {
-            if let expr::ReferenceKind::Name(n) = r.kind {
-                reserved.insert(n);
-            }
-        }
-        let aliases = (0usize..)
-            .map(|i| format!(":{i}"))
-            .filter(|n| !reserved.contains(n.as_str()));
-        let mut columns = Vec::new();
-        let mut rewritten = String::new();
-        let mut copied = 0;
-        for ((span, name), alias) in quoted.into_iter().zip(aliases) {
-            rewritten.push_str(&source[copied..span.start]);
-            rewritten.push_str(&format!("@'{alias}'"));
-            copied = span.end;
-            origin.aliases.push((rewritten.len(), copied));
-            let value = match self.row {
-                Some(row) => row
-                    .headers
-                    .iter()
-                    .position(|&n| n == name)
-                    .map(|i| &row.values[i + 1]),
-                None => self.inputs.get(name),
-            };
-            if let Some(value) = value {
-                columns.push((alias, value.clone()));
-            }
-        }
-        rewritten.push_str(&source[copied..]);
-        Code::Aliased {
-            source: rewritten,
-            id: self.sources.register(origin),
-            columns,
-        }
-    }
-
-    fn bind_slots<'s>(
-        &self,
-        tree: expr::Expression<'s>,
-        names: &[&str],
-        vars: &Bindings,
-    ) -> Result<expr::Program<'s>, expr::Error> {
-        let Some(row) = self.row else {
-            return tree.bind(names);
-        };
-        let mut headers = Cow::Borrowed(row.headers);
-        if !std::ptr::eq(vars, self.inputs.as_ref()) {
-            // A local can shadow the column name but never its position.
-            // No quoted or bare reference can name both quotes together.
-            for (i, &name) in row.headers.iter().enumerate() {
-                if vars.contains_key(name) {
-                    headers.to_mut()[i] = "'\"";
-                }
-            }
-        }
-        tree.bind_row(&headers, names)
     }
 
     fn expression_fault(
@@ -281,14 +167,11 @@ impl Drawing<'_> {
         let definition = self.sources.origin(error.source_id.as_ref());
         let mut callers = error.frames.iter().filter_map(|frame| {
             let origin = self.sources.origin(frame.source_id.as_ref())?;
-            let span = origin.range(frame.span.clone());
-            Some(origin.span.start + span.start..origin.span.start + span.end)
+            Some(origin.start + frame.span.start..origin.start + frame.span.end)
         });
         let mut fault = if let Some(origin) = definition {
-            let mut e = error.error;
-            e.span = origin.range(e.span);
             let mut fault =
-                Fault::expression(origin.span.start, &self.source[origin.span], e);
+                Fault::expression(origin.start, &self.source[origin], error.error);
             if let Some(msg) = message {
                 fault.msg = msg;
             }
@@ -356,41 +239,16 @@ impl Plan<'_> {
     ) -> Result<T, Fault> {
         let row = drawing.row.map_or(&[][..], |r| r.values);
         let mut values = Cow::Borrowed(row);
-        if !self.names.is_empty() {
+        if !self.inputs.is_empty() || !self.locals.is_empty() {
             values
                 .to_mut()
-                .extend(self.names.iter().map(|name| vars[name].clone()));
+                .extend(self.inputs.iter().map(|name| drawing.inputs[name].clone()));
+            values
+                .to_mut()
+                .extend(self.locals.iter().map(|name| vars[name].clone()));
         }
-        let alias_program;
-        let program = match &self.program {
-            Code::Direct(program) => program,
-            Code::Aliased {
-                source,
-                id,
-                columns,
-            } => {
-                let mut names: Vec<_> = self.names.iter().map(String::as_str).collect();
-                for (name, value) in columns {
-                    names.push(name);
-                    values.to_mut().push(value.clone());
-                }
-                alias_program = expr::parse_with_registry(source, arity)
-                    .and_then(|tree| {
-                        drawing.bind_slots(tree.with_source_id(id.clone()), &names, vars)
-                    })
-                    .map_err(|mut e| {
-                        let origin = drawing
-                            .sources
-                            .origin(Some(id))
-                            .expect("registered fragment");
-                        e.span = origin.range(e.span);
-                        Fault::expression(self.offset, &drawing.source[origin.span], e)
-                    })?;
-                &alias_program
-            }
-        };
         let mut message = None;
-        eval(program, &values, &mut |name, args| {
+        eval(&self.program, &values, &mut |name, args| {
             call(drawing.font, name, args).map_err(|msg| {
                 message = Some(msg);
                 Kind::Domain

@@ -35,7 +35,7 @@ impl<'s> Drawing<'s> {
             } else if let Some(name) = src.strip_prefix('@')
                 && self.tokens[i].end() == end
                 && tokens::name(name)
-                && let Some(value) = f.scope.get(name)
+                && let Some(value) = f.scope.get(name).or_else(|| self.inputs.get(name))
             {
                 Ok(value.clone())
             } else if f.copy.is_some() {

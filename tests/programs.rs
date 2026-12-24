@@ -358,3 +358,32 @@ fn current_row_diagnostics_keep_original_quoted_names_and_call_sites() {
     assert!(err[0].msg.contains("(Bounds)"), "{err:?}");
     assert!(err[0].msg.contains("line 4, column 9"), "{err:?}");
 }
+
+#[test]
+fn repeated_drawing_positions_use_lexical_values_and_the_original_column() {
+    let src = r#"each [3,5] as @__数 {
+        (@__数 + @"__数") as @sum;
+        circle (@sum,@__数) r=@'__数';
+    }
+    @__数"#;
+    let vars = Vars::from([("__数".into(), Var::from(Int(2)))]);
+    for output in [
+        execute_with(src, &vars).unwrap(),
+        execute_with_row(
+            src,
+            &Vars::new(),
+            &["__数", "__数"],
+            &[Null, Int(2), Int(8)],
+        )
+        .unwrap(),
+    ] {
+        assert_eq!(output.result, Some(Int(2)));
+        assert!(output.bindings().is_empty());
+        assert_eq!(output.figure.items.len(), 2);
+        for (item, y) in output.figure.items.iter().zip([3., 5.]) {
+            assert!(
+                matches!(item, Item::Circle {center, ..} if center.x == y + 2. && center.y == y)
+            );
+        }
+    }
+}

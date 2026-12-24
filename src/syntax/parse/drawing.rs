@@ -61,19 +61,19 @@ impl<'s> Drawing<'s> {
             Root::File(row) => (row, 0),
             Root::Picture => (None, 1),
         };
-        let mut scope: Bindings = vars::font_vars_of(font)
+        let mut inputs: Bindings = vars::font_vars_of(font)
             .iter()
             .map(|(name, v)| (name.clone(), v.into()))
             .collect();
-        scope.extend(vars.iter().map(|(name, v)| (name.clone(), v.into())));
+        inputs.extend(vars.iter().map(|(name, v)| (name.clone(), v.into())));
         // Headers have priority over additional host inputs. Any later
         // same-named entry in the lexical scope is a local shadow.
         if let Some(row) = row {
             for &name in row.headers {
-                scope.remove(name);
+                inputs.remove(name);
             }
         }
-        let inputs = Rc::new(scope);
+        let scope = Rc::new(Bindings::new());
         let mut drawing = Self {
             source,
             font,
@@ -83,7 +83,7 @@ impl<'s> Drawing<'s> {
             index: SourceIndex::new(source),
             text: String::new(),
             fragments: Vec::new(),
-            inputs: inputs.clone(),
+            inputs: Rc::new(inputs),
             bindings: Bindings::new(),
             result: None,
             has_drawing: false,
@@ -97,8 +97,8 @@ impl<'s> Drawing<'s> {
             && let Ok(tree) = expr::parse_with_registry(source, eval::arity)
         {
             let out = drawing
-                .bind(tree, source, 0, &inputs)
-                .and_then(|plan| plan.evaluate(&inputs, &drawing))
+                .bind(tree, source, 0, &scope)
+                .and_then(|plan| plan.evaluate(&scope, &drawing))
                 .map_err(|fault| vec![drawing.diag(fault)])?;
             drawing.bindings = out.bindings;
             drawing.result = out.result;
@@ -120,7 +120,7 @@ impl<'s> Drawing<'s> {
         // prefix even if evaluation of a subsequent binding failed.
         if let Err(fault) = drawing.block(
             0..drawing.tokens.len(),
-            Some(inputs),
+            Some(scope),
             None,
             depth,
             &mut loops,
