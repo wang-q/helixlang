@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const UNIT = /(?<![\w.$!])\d+(?:\.\d+)?(?:mm|cm|pt|in)\b/g;
+const UNIT = /(?<![\p{L}\p{N}_.$])\d+(?:\.\d+)?(?:mm|cm|pt|in)\b/gu;
 const TIKZ =
   /\\(?:draw|node|foreach|begin\s*\{tikzpicture\}|end\s*\{tikzpicture\}|path|fill|clip|coordinate|usetikzlibrary)\b/g;
 // Statements whose ink is a line of type, not a path: no pen, no face.
@@ -25,7 +25,7 @@ const NO_INK =
   /\b(?:stroke|fill|width|dash|dashphase|dashexpand|pattern|patterncolor|cap|join|miterlimit|tips|shading|shadeangle|shadow|shadowscale|fading|fadingangle|double|core|centers)\s*=(?![=>])|\barrow\s*=(?![=>]|\s*none\b)/g;
 const MATH_NOT_ALLOWED = /\\(text|textbf|color|huge|Huge|LARGE|Large|large|small|footnotesize|scriptsize|tiny)(?!\p{L})/u;
 // Keep UTF-16 offsets for matching against the original line. Only q(...)
-// escapes its delimiter. Ordinary single and double quotes are literal.
+// escapes its delimiter. Ordinary quotes end at the next matching quote.
 function stripLine(line, close) {
   const strings = [];
   let code = '';
@@ -39,7 +39,7 @@ function stripLine(line, close) {
         continue;
       }
       if (ch === close) {
-        if (start !== null) strings.push({ start, value: line.slice(start, i) });
+        if (start !== null) strings.push({ start, end: i, raw: close === ')', value: line.slice(start, i) });
         close = null;
         code += '"';
       } else code += ' ';
@@ -76,16 +76,17 @@ export function lintText(text) {
     add(last, scanned[last].code.trimEnd().length, 'Expected `;` at the end of the statement');
   }
 
-  let boundary = true;
+  let previous = ';';
   const stack = [];
   const pairs = { ')': '(', '}': '{', ']': '[' };
   scanned.forEach(({ code, strings }, idx) => {
     if (!code.trim()) return;
-    const begins = boundary;
-    boundary = /[;{}]$/.test(code.trim());
-    if (begins && /^\s*[#%]/.test(code)) {
+    const begins = ';{}'.includes(previous);
+    // A block expression can be the left operand of a remainder.
+    if (begins && /^\s*[#%]/.test(code) && !(previous === '}' && /^\s*%/.test(code))) {
       add(idx, code.search(/\S/), 'Use `//` for comments');
     }
+    previous = code.trimEnd().at(-1);
     for (const m of code.matchAll(/(?:^|[;{}])\s*let\s+[\p{L}_][\p{L}\p{N}_]*\s*=/gu)) {
       add(idx, m.index + m[0].indexOf('let'), 'Bind a value with `expression as @name;`');
     }
@@ -93,7 +94,8 @@ export function lintText(text) {
       add(idx, m.index, 'Use `@name` or a direct expression in this position');
     }
     for (const m of code.matchAll(UNIT)) {
-      if (m[0].endsWith('cm') && /!\s*$/.test(code.slice(0, m.index))) continue;
+      // The expression before cm can span lines. Look for its closing bang.
+      if (m[0].endsWith('cm') && /^\s*(?:!|$)/.test(code.slice(m.index + m[0].length))) continue;
       add(idx, m.index, `Use pixels instead of \`${m[0]}\` in an expression (1 cm = 60)`);
     }
     for (const m of code.matchAll(TIKZ)) {
@@ -111,10 +113,17 @@ export function lintText(text) {
       for (const m of statement.matchAll(/\bopacity\s*=(?![=>])/g)) {
         add(idx, m.index, 'Set text opacity with `color=text_dim@0.4`');
       }
-      for (const { start, value } of strings) {
+      for (const { start, end, raw, value } of strings) {
         if (start > statement.length || !/\)\s*"\s*$/.test(code.slice(0, start))) continue;
-        const m = kw === 'math' && value.match(MATH_NOT_ALLOWED);
-        if (m) add(idx, start + m.index, `Unsupported formula command \`${m[0]}\``);
+        // A string in a pipeline or a continued expression is not the label.
+        if (!/^\s*(?:;|[a-z_]\w*\b)/i.test(code.slice(end + 1))) continue;
+        if (kw === 'math') {
+          // In ordinary quotes \t is a tab, while \\t starts a command.
+          // Mask escapes without changing the offsets of later commands.
+          const formula = raw ? value : value.replace(/\\\\|\\t/g, (s) => s === '\\t' ? '  ' : ' \\');
+          const m = formula.match(MATH_NOT_ALLOWED);
+          if (m) add(idx, start + m.index, `Unsupported formula command \`${m[0]}\``);
+        }
         if (kw === 'text') {
           for (const br of value.matchAll(/(?<!\\)\[[^\]]*\](?!\{)/g)) {
             add(idx, start + br.index, 'Escape literal brackets as `\\[` or add an inline style such as `[word]{color=warm}`');
@@ -147,7 +156,10 @@ const CASES = [
   ['TikZ', '\\draw (0,0) -- (1,0);\n', 'E'],
   ['字上写 fill', 'text (0,0) "a" fill=bg;\n', 'E'],
   ['字上写 opacity', 'text (0,0) "a" opacity=0.5;\n', 'E'],
-  ['公式越界', 'math (0,0) "\\text{hi}";\n', 'E'],
+  ['formula command', String.raw`math (0,0) "\\text{hi}";`, 'E'],
+  ['raw formula command', String.raw`math (0,0) q(\text{hi});`, 'E'],
+  ['quoted tab', String.raw`math (0,0) "\text{hi}";`, null],
+  ['quoted tab then command', String.raw`math (0,0) "\tiny + \\text{hi}";`, 'E'],
   ['括号不配对', 'circle (0,0 r=10;\n', 'E'],
   ['dollar reference', 'line ($cx, 0) (0,0);\n', 'E'],
   ['dollar expression', 'circle (0,0) r=$(1 + 2);', 'E'],
@@ -157,20 +169,30 @@ const CASES = [
   ['quoted strings', 'text (0,0) \'$a; " // \\ \'; text (0,0) q(\\) // " $x);', null],
   ['multiline string', 'text (0,0) "hello\n# $foo [\nworld";', null],
   ['method calls', 'range(3)\n | map(i => @i + 1) as @radii;', null],
+  ['remainder after a block', 'circle (0,0) r={10}\n% 3;', null],
+  ['text pipeline', 'text (0,0) "[a]" | len();', null],
+  ['multiline text pipeline', 'text (0,0) q([a])\n | len();', null],
+  ['formula pipeline', String.raw`math (0,0) q(\text{x}) | len();`, null],
   ['multiline figure', 'circle (0,0)\n  r=1 fill=\n  #ff0080;', null],
   ['unsupported length', 'point (a ! 2mm ! b) name=d;', 'E'],
+  ['unsupported compact length', 'point (a!2mm!b) name=d;', 'E'],
+  ['standalone length', 'circle (0,0) r=1cm;', 'E'],
   ['length on a line', 'point (a ! 1cm ! b) name=d;', null],
+  ['negative length', 'point (a ! -1cm ! b) name=d;', null],
+  ['computed length', 'point (a ! 2*0.5cm ! b) name=d;', null],
+  ['continued length', 'point (a ! 2*0.5cm\n ! b) name=d;', null],
+  ['name ending in a unit', '1 as @宽2mm; circle (0,0) r=@宽2mm;', null],
   ['comparisons', 'text (0,0) if(@width==2 and @r:opacity == 1,"a","b");', null],
   ['input field', 'each @t as @r { text (@r:x,0) @r:label; }', null],
   ['unknown external names', 'circle (@x,0) r=@半径;', null],
   ['unclosed string', 'text (0,0) q(unfinished;', 'E'],
   ['raw text', 'text (0,0) q([foo]);', 'E'],
-  ['single quotes', "math (0,0) '\\text{hi}';", 'E'],
+  ['single quotes', String.raw`math (0,0) '\text{hi}';`, null],
   ['缺分号', 'circle (0,0) r=10\n', 'E'],
   ['方括号未转义', 'text (0,0) "区间 [0, 1] 没转义";\n', 'E'],
   ['方括号已转义', 'text (0,0) "区间 \\[0, 1] 合法";\n', null],
   ['行内样式', 'text (0,0) "前 [关键]{color=warm} 后";\n', null],
-  ['math 里的方括号', 'math (0,0) "\\left[ x \\right]";\n', null],
+  ['math 里的方括号', String.raw`math (0,0) q(\left[ x \right]);`, null],
   ['正文里的 LaTeX 字面量', 'text (0,0) "\\Huge";\n', null],
   ['文字没有箭头（空格）', 'text (0,0) "a" arrow = none;\n', null],
   ['文字没有箭头', 'text (0,0) "a" arrow=none;\n', null],
