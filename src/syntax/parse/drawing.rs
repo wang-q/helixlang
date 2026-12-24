@@ -372,7 +372,6 @@ impl<'s> Drawing<'s> {
             // its arguments. Public calls such as trim always take priority.
             return !STATEMENTS.contains(&head)
                 || expr::builtin_arity(head).is_some()
-                || head == "style"
                 || (head == "clip"
                     && self.tokens[i + 1..open.after]
                         .iter()

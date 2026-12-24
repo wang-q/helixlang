@@ -78,9 +78,9 @@
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
 | 键值 | `\pgfkeys`，默认路径 `/tikz`（`utilities/pgfkeys.code.tex:11`、`:340`） | 样式字典与函数参数 | 键表，未知键报错并给最近邻居（`HELIXLANG.md` §2.3） |
-| 命名样式 | `.style` 给一组键起名（`pgfmanual-en-tikz-scopes.tex:198`） | 没有命名样式，只有 `set-style`（`ref/cetz-0.5.3/src/draw/styling.typ:7`） | `style=` 引用（`HELIXLANG.md` §2.3） |
-| 作用域 | TeX group 与 `\pgfscope`，组内改色结束就恢复（`basiclayer/pgfcorescopes.code.tex:48-65`） | `scope` 开一层字典，退出时只交回 nodes 与 shared-state（`ref/cetz-0.5.3/src/draw/grouping.typ:85-100`） | 编译期作用域链（`HELIXLANG.md` §2.4） |
-| 分层覆盖 | `every …` 钩子与 `\tikzset` | 三层字典，`function > element type > global`（`ref/cetz-0.5.3/docs/basics/styling.mdx:68`） | 语句、`style=`、默认三层，次序固定（`06-reference-and-open.md` 的「样式」） |
+| 命名样式 | `.style` 给一组键起名（`pgfmanual-en-tikz-scopes.tex:198`） | 没有命名样式，只有 `set-style`（`ref/cetz-0.5.3/src/draw/styling.typ:7`） | `style(@edge)` 接收选项值（`HELIXLANG.md` §2.3） |
+| 作用域 | TeX group 与 `\pgfscope`，组内改色结束就恢复（`basiclayer/pgfcorescopes.code.tex:48-65`） | `scope` 开一层字典，退出时只交回 nodes 与 shared-state（`ref/cetz-0.5.3/src/draw/grouping.typ:85-100`） | 表达式变量作用域（`HELIXLANG.md` §2.4） |
+| 分层覆盖 | `every …` 钩子与 `\tikzset` | 三层字典，`function > element type > global`（`ref/cetz-0.5.3/docs/basics/styling.mdx:68`） | 图元、`style`、默认三层，次序固定（`06-reference-and-open.md` 的「样式」） |
 | 颜色名 | `colorlet` / xcolor | palette 库（`ref/cetz-0.5.3/src/lib/palette.typ:24`） | `src/palette.rs`，单一来源 |
 | 不透明度 | `fill opacity` 与 `stroke opacity` 分开（`basiclayer/pgfcoretransparency.code.tex:22`、`:36`） | `fill`/`stroke` 各自带 alpha | `opacity=` 乘进颜色的 alpha（`src/ir/style.rs`） |
 

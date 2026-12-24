@@ -225,7 +225,7 @@ pub enum Value {
     /// prints `0.05`. Geometry narrows to `f32` where the IR needs it, once, per
     /// number, which is the only place the narrowing is visible.
     Num(f64),
-    /// A string interpreted as a name, mode or style reference.
+    /// A string interpreted as a name or mode.
     Ident(String),
     /// A string used as text.
     Str(String),
@@ -464,9 +464,8 @@ pub enum Stmt {
     /// `draw rect([0,0],[10,5]);`, `draw rect("p") | size([10,5]);`
     /// or `draw rect(["a","b"]) | fit();`
     ///
-    /// Which of the three a statement is, is decided where the keys are read:
-    /// `size` may arrive through a `style`, and a statement cannot be parsed
-    /// against a style it has not looked up yet (`docs/DESIGN.md`).
+    /// The compiler checks which form applies after merging the defaults
+    /// from `style`, which can supply `size`.
     Rect {
         /// Two corners, the one point a sized box hangs by, or the things a
         /// fitted box wraps.
@@ -613,15 +612,6 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `style edge = options() | width(2);`
-    Style {
-        /// Style name.
-        name: String,
-        /// Options.
-        keys: Vec<Key>,
-        /// Line the statement starts on, for diagnostics.
-        line: u32,
-    },
     /// `layer 1;`
     ///
     /// Switches the layer every following statement is drawn in. Naming a stack
@@ -745,7 +735,6 @@ impl Stmt {
             | Stmt::Meet { line, .. }
             | Stmt::Tree { line, .. }
             | Stmt::Group { line, .. }
-            | Stmt::Style { line, .. }
             | Stmt::Layer { line, .. }
             | Stmt::Spacing { line, .. }
             | Stmt::Bbox { line, .. }
@@ -918,8 +907,8 @@ pub(crate) const ANCHORS_TEXT: [&str; 15] = [
 ];
 
 /// Reserved drawing directives. Function calls are expressions.
-pub const STATEMENTS: [&str; 9] = [
-    "draw", "each", "style", "pic", "layer", "spacing", "bbox", "trim", "clip",
+pub const STATEMENTS: [&str; 8] = [
+    "draw", "each", "pic", "layer", "spacing", "bbox", "trim", "clip",
 ];
 
 /// Constructors that can produce a complete drawing.

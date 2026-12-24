@@ -275,10 +275,10 @@ fn the_manual_picture_of_the_outer_separation() {
 #[test]
 fn auto_reads_styles_and_local_overrides_before_drawing() {
     let fig = ok(
-        "style edge= options() | stroke('text') | width(8) | outersep('auto');
+        "options() | stroke('text') | width(8) | outersep('auto') as @edge;
         draw line(anchor('a','east'),anchor('b','west'));
-        draw circle([0,0],10) | name('a') | style('edge');
-        draw ellipse([100,0]) | size([40,30]) | name('b') | style('edge') | width(6);",
+        draw circle([0,0],10) | name('a') | style(@edge);
+        draw ellipse([100,0]) | size([40,30]) | name('b') | style(@edge) | width(6);",
     );
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!()

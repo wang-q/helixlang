@@ -27,10 +27,10 @@ draw line([60, 556],[940, 556]) | stroke("border") | width(1);
 300 as @depth;
 44 as @gap;
 
-style br = options() | stroke("text_secondary") | width(1.2);
+options() | stroke("text_secondary") | width(1.2) as @br;
 
 draw tree([@tx, @ty],"(('Homo sapiens':0.05,'Pan paniscus':0.06)97:0.04,('Mus musculus':0.08,'Rattus norvegicus':0.07)88:0.05,('Danio rerio':0.12,'Xenopus laevis':0.14):0.03);") | depth(@depth)
-    | gap(@gap) | size(12) | support(9) | style("br") | color("text_secondary");
+    | gap(@gap) | size(12) | support(9) | style(@br) | color("text_secondary");
 
 // 枝长标尺：0.05 替换/位点。深度 depth 对应 0.17，所以 0.05 是 88 px
 draw line([96, 500],[184, 500]) | stroke("text_dim") | width(1.2);

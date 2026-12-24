@@ -6,10 +6,10 @@
 layer 0;
 draw rect([0, 0],[640, 300]) | fill("bg");
 
-style box = options() | fill("track") | stroke("border") | width(1.2);
-draw rect([140, 208]) | size([160, 56]) | style("box") | name("load");
-draw rect([340, 178]) | size([160, 116]) | style("box") | name("clean");
-draw rect([530, 208]) | size([140, 56]) | style("box") | name("write");
+options() | fill("track") | stroke("border") | width(1.2) as @box;
+draw rect([140, 208]) | size([160, 56]) | style(@box) | name("load");
+draw rect([340, 178]) | size([160, 116]) | style(@box) | name("clean");
+draw rect([530, 208]) | size([140, 56]) | style(@box) | name("write");
 
 // Allow 12 pixels around the middle box.
 // Fit the dashed frame to all three boxes with 24 pixels of padding.

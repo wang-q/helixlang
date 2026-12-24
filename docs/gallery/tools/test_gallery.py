@@ -15,12 +15,12 @@ class DrawingTags(unittest.TestCase):
         self.assertEqual(statements_of(code), ["circle", "as", "draw", "group", "text", "each", "point"])
 
     def test_series_and_node_text_are_modifiers(self):
-        code = """style axis = options() | x_axis(options() | grid());
-        draw chart([1,2],[3,4])
+        code = """options() | x_axis(options() | grid()) as @axis;
+        draw chart([1,2],[3,4]) | style(@axis)
             | x_axis(options() | grid()) | line(options() | x([1,2]));
         draw project() | point(options() | p([1,2,3]));
         draw rect([1,2],[3,4]) | text("label");"""
-        self.assertEqual(statements_of(code), ["style", "draw", "chart", "project", "rect"])
+        self.assertEqual(statements_of(code), ["as", "draw", "chart", "project", "rect"])
 
     def test_opaque_tokens_are_not_tags(self):
         code = r'''// draw circle([0,0],4);

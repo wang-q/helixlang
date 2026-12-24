@@ -293,7 +293,7 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
     Ok(graphic.value())
 }
 
-pub(super) fn options(value: &Value, line: u32, col: u32) -> Result<Vec<Key>, String> {
+fn options(value: &Value, line: u32, col: u32) -> Result<Vec<Key>, String> {
     if kind(value) != Some("options") {
         return Err("Expected an options value from `options()`.".into());
     }

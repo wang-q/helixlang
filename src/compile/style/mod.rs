@@ -580,33 +580,23 @@ const PATH_GEOMETRY_KEYS: [&str; 11] = [
 
 impl Compiler<'_> {
     /// One key, read through `style` chains, without a word about a bad value.
-    pub(super) fn num_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<f32> {
-        self.key_in(keys, name, depth).and_then(|k| match k.value {
+    pub(super) fn num_in(&self, keys: &[Key], name: &str) -> Option<f32> {
+        self.key_in(keys, name).and_then(|k| match k.value {
             Some(Value::Num(n)) => Some(n as f32),
             _ => None,
         })
     }
 
-    pub(super) fn pair_in(
-        &self,
-        keys: &[Key],
-        name: &str,
-        depth: usize,
-    ) -> Option<(f32, f32)> {
-        self.key_in(keys, name, depth).and_then(|k| match k.value {
+    pub(super) fn pair_in(&self, keys: &[Key], name: &str) -> Option<(f32, f32)> {
+        self.key_in(keys, name).and_then(|k| match k.value {
             Some(Value::Num(n)) => Some((n as f32, n as f32)),
             Some(Value::Coord(Coord::Abs(a, b))) => Some((a, b)),
             _ => None,
         })
     }
 
-    pub(super) fn ident_in(
-        &self,
-        keys: &[Key],
-        name: &str,
-        depth: usize,
-    ) -> Option<String> {
-        self.key_in(keys, name, depth).and_then(|k| match k.value {
+    pub(super) fn ident_in(&self, keys: &[Key], name: &str) -> Option<String> {
+        self.key_in(keys, name).and_then(|k| match k.value {
             Some(Value::Ident(word)) => Some(word),
             _ => None,
         })
@@ -617,19 +607,16 @@ impl Compiler<'_> {
     /// A style is spliced in *after* the statement's own keys, so first match
     /// wins in both readers — this one and `Keys::take` — and a statement key
     /// therefore overrides a style's.
-    pub(super) fn key_in(&self, keys: &[Key], name: &str, depth: usize) -> Option<Key> {
-        if let Some(k) = keys.iter().find(|k| k.name == name) {
-            return Some(k.clone());
-        }
-        if depth > 8 {
-            return None;
-        }
-        let style = keys.iter().find(|key| key.name == "style")?;
-        match &style.value {
-            Some(Value::Ident(style)) => self
-                .lookup_style(style)
-                .and_then(|def| self.key_in(def, name, depth + 1)),
-            _ => None,
+    pub(super) fn key_in(&self, mut keys: &[Key], name: &str) -> Option<Key> {
+        loop {
+            if let Some(k) = keys.iter().find(|k| k.name == name) {
+                return Some(k.clone());
+            }
+            let style = keys.iter().find(|key| key.name == "style")?;
+            let Some(Value::Keys(defaults)) = &style.value else {
+                unreachable!("validated style options")
+            };
+            keys = defaults;
         }
     }
 
@@ -744,68 +731,32 @@ impl Compiler<'_> {
             return keys;
         }
         let mut keys = Keys::new(items);
-        self.expand_style(&mut keys, 0);
-        keys
-    }
-
-    pub(super) fn expand_style(&mut self, keys: &mut Keys, depth: usize) {
-        let Some(k) = keys.take("style") else {
-            return;
-        };
-        let Some(Value::Ident(name)) = k.value else {
-            self.diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: "`style` requires the name of a style".to_string(),
-            });
-            return;
-        };
-        if depth > 8 {
-            self.diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!("Style `{name}` references itself"),
-            });
-            return;
-        }
-        match self.lookup_style(&name).cloned() {
-            Some(def) => {
-                let mut inner = Keys::new(def);
-                self.expand_style(&mut inner, depth + 1);
-                if let Some(k) = inner.take("name") {
-                    self.diags.push(Diag {
+        // Local keys precede the defaults captured by `style`, then their
+        // own defaults. The parser has already bounded nested options.
+        while let Some(style) = keys.take("style") {
+            let Some(Value::Keys(defaults)) = style.value else {
+                unreachable!("validated style options")
+            };
+            for k in defaults {
+                match k.name.as_str() {
+                    "name" => self.diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`name` cannot be written inside `style`: a name belongs to the statement that uses the style"
-                            .into(),
-                    });
-                }
-                for k in inner.items {
-                    if matches!(
-                        k.name.as_str(),
-                        "fit" | "text" | "math" | "split" | "lower" | "lowermath"
-                    ) {
+                        msg: "`name` cannot be written inside `style`: a name belongs to the statement that uses the style".into(),
+                    }),
+                    "fit" | "text" | "math" | "split" | "lower" | "lowermath" => {
                         let name = crate::ast::modifier_name(&k.name);
                         self.diags.push(Diag {
                             line: k.line,
                             col: k.col,
                             msg: format!("`{name}` cannot be used inside `style`: write it on the shape"),
                         });
-                    } else {
-                        keys.items.push(k);
                     }
+                    _ => keys.items.push(k),
                 }
             }
-            None => self.diags.push(Diag {
-                line: k.line,
-                col: k.col,
-                msg: format!("No style named `{name}`"),
-            }),
         }
-    }
-
-    pub(super) fn lookup_style(&self, name: &str) -> Option<&Vec<Key>> {
-        self.styles.iter().rev().find_map(|scope| scope.get(name))
+        keys
     }
 
     pub(super) fn report_leftovers(&mut self, keys: &Keys) {

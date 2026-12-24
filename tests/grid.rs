@@ -209,11 +209,11 @@ fn a_grid_has_no_face_and_no_name() {
             .contains("no face for `fillrule` to count")
     );
     assert!(
-        err("style rule= options() | fillrule('evenodd'); draw grid([0,0],[10,10],5) | style('rule');")
+        err("options() | fillrule('evenodd') as @rule; draw grid([0,0],[10,10],5) | style(@rule);")
             .contains("no face for `fillrule` to count")
     );
     assert!(
-        err("style face= options() | fill('warm'); draw grid([0,0],[10,10],5) | style('face');")
+        err("options() | fill('warm') as @face; draw grid([0,0],[10,10],5) | style(@face);")
             .contains("has no face to fill")
     );
     for key in ["| pattern('dots')", "| shading('axis')", "| shadeangle(30)"] {
@@ -224,7 +224,7 @@ fn a_grid_has_no_face_and_no_name() {
         );
         assert!(
             err(&format!(
-                "style face = options() {key}; draw grid([0,0],[10,10],5) | style('face');"
+                "options() {key} as @face; draw grid([0,0],[10,10],5) | style(@face);"
             ))
             .contains("has no face to fill"),
             "style {key}"

@@ -48,8 +48,10 @@ each @xs as @x {
   Existing HelixExpr calls keep their meanings. Use `line_join`, `split_node`,
   `take_side`, `minimum`, `maximum`, `lower_text` and `upper_data` on drawings.
 - Use `options()` to start a style or nested option list. For example,
-  `style edge = options() | stroke("warm");` defines a named style.
-  Apply it with `draw line([0,0],hv([20,30])) | style("edge");`.
+  `options() | stroke("warm") as @edge;` binds a value.
+  Apply it with `draw line([0,0],hv([20,30])) | style(@edge);`.
+  Nested defaults capture the value at binding time. The `style name = ...`
+  declaration, string lookup and `ast::Stmt::Style` have been removed.
   `bbox` takes an array of two corners. `trim` takes an option list.
 - Pass arrays to `edges` and `row`. Use `arm` for a styled edge, `span` for
   styled text, `formula` for a formula and `newline()` for a line break.
@@ -60,7 +62,7 @@ each @xs as @x {
   `label(options() | text("A") | color("warm"))` for label options.
   In Rust, replace `ast::Value::Pair` with `ast::Value::Coord(Coord::Abs(x,y))`
   and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` now lists the
-  nine directives.
+  eight directives.
 - Supply nonempty text for `name`, `through` and `clip`. Pass the operation
   and both region names as text in `draw boolean("difference","a","b");`.
 - Opacity outside the inclusive range 0 to 1 is an error, including in

@@ -35,7 +35,7 @@ impl Compiler<'_> {
             "above",
             "below",
         ] {
-            if let Some(key) = self.key_in(keys, name, 0) {
+            if let Some(key) = self.key_in(keys, name) {
                 expanded.push(key);
             }
         }

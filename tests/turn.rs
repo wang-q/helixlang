@@ -210,7 +210,7 @@ fn a_clip_group_cuts_the_chain_on_both_sides() {
 #[test]
 fn a_style_clipped_group_cuts_the_chain_on_both_sides() {
     let message = err(
-        "draw rect([0, 0],[100, 100]) | name('hole');\nstyle window= options() | clip('hole');\ndraw line([0, 0],[50, 50]);\ndraw group() | style('window') { draw line(turn(polar(0,20)),[0, 0]); }",
+        "draw rect([0, 0],[100, 100]) | name('hole');\noptions() | clip('hole') as @window;\ndraw line([0, 0],[50, 50]);\ndraw group() | style(@window) { draw line(turn(polar(0,20)),[0, 0]); }",
     );
     assert!(
         message.contains(
@@ -220,7 +220,7 @@ fn a_style_clipped_group_cuts_the_chain_on_both_sides() {
     );
 
     let message = err(
-        "draw rect([0, 0],[100, 100]) | name('hole');\nstyle window= options() | clip('hole');\ndraw line([0, 0],[50, 50]);\ndraw group() | style('window') { draw line([0, 0],[10, 10]); }\ndraw line(turn(polar(0,20)),[0, 0]);",
+        "draw rect([0, 0],[100, 100]) | name('hole');\noptions() | clip('hole') as @window;\ndraw line([0, 0],[50, 50]);\ndraw group() | style(@window) { draw line([0, 0],[10, 10]); }\ndraw line(turn(polar(0,20)),[0, 0]);",
     );
     assert!(
         message.contains(

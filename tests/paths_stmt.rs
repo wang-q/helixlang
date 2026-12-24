@@ -196,7 +196,7 @@ fn keys_inside_are_refused() {
     );
     assert!(msg.contains("styles go on"), "{msg}");
     let msg = err(
-        "style red= options() | fill('#00ff00'); draw paths() | fill('#ff0000') { draw rect([0, 0],[60, 120]) | style('red'); };",
+        "options() | fill('#00ff00') as @red; draw paths() | fill('#ff0000') { draw rect([0, 0],[60, 120]) | style(@red); };",
     );
     assert!(msg.contains("styles go on"), "{msg}");
 }
@@ -317,7 +317,7 @@ fn dash_expansion_requires_one_continuous_subpath() {
     );
     assert!(message.contains("dashexpand") && message.contains("subpaths"));
     let message = err(
-        "style expanded= options() | dash([20,10]) | dashexpand(); draw paths() | style('expanded') { draw paths() { draw line([0,0],[100,0]); } draw line([0,20],[150,20]); };",
+        "options() | dash([20,10]) | dashexpand() as @expanded; draw paths() | style(@expanded) { draw paths() { draw line([0,0],[100,0]); } draw line([0,20],[150,20]); };",
     );
     assert!(message.contains("dashexpand"));
     ok("draw paths() | dash([20,10]) | dashexpand() { draw line([0,0],[100,0]); };");

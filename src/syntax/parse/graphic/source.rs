@@ -68,6 +68,11 @@ impl<'a> Site<'a> {
             let k = &mut keys[i];
             (k.line, k.col) = index.position(self.offset(call));
             if let Some(ast::Value::Keys(nested)) = &mut k.value {
+                // Bound defaults carry no source. Prefer the applying call
+                // unless the option itself was written inside that call.
+                if k.name == "style" {
+                    set_default_site(nested, k.line, k.col);
+                }
                 self.locate(call + 2..tokens[call + 1].after - 1, index, nested);
             }
         }
@@ -99,5 +104,14 @@ impl<'a> Site<'a> {
         }
         let raw = &self.drawing.source[t[data].start..t[end - 1].end()];
         self.offset(data) + tokens::svg_offset(raw, offset)
+    }
+}
+
+fn set_default_site(keys: &mut [Key], line: u32, col: u32) {
+    for k in keys {
+        (k.line, k.col) = (line, col);
+        if let Some(ast::Value::Keys(nested)) = &mut k.value {
+            set_default_site(nested, line, col);
+        }
     }
 }

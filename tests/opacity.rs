@@ -27,8 +27,8 @@ fn all_opacity_inputs_check_the_interval_before_rounding() {
         "draw rect([0,0],[8,8]) | fill('warm') | opacity(AMOUNT);",
         "draw point([0,0],'a') | dot() | opacity(AMOUNT);",
         "draw group() | opacity(AMOUNT) {draw circle([0,0],2);}",
-        "style dim= options() | opacity(AMOUNT); draw circle([0,0],2) | style('dim');",
-        "style dim= options() | opacity(AMOUNT); draw group() | style('dim') {draw circle([0,0],2);}",
+        "options() | opacity(AMOUNT) as @dim; draw circle([0,0],2) | style(@dim);",
+        "options() | opacity(AMOUNT) as @dim; draw group() | style(@dim) {draw circle([0,0],2);}",
         "draw tree([0,0],'(A,B);') | depth(10) | branch(options() | name('A') | opacity(AMOUNT));",
         "draw circle([0,0],3) | fill(alpha('warm',AMOUNT));",
         "draw text([0,0],'[X]{color=warm@AMOUNT}');",
@@ -51,8 +51,8 @@ fn all_opacity_inputs_check_the_interval_before_rounding() {
 #[test]
 fn an_invalid_opacity_is_reported_where_it_was_written() {
     for body in [
-        "style dim= options() | opacity(@a);",
-        "style dim= options() | opacity(@a); draw line([0,0],[8,8]) | style('dim') | opacity(0.5);",
+        "options() | opacity(@a) as @dim;",
+        "options() | opacity(@a) as @dim; draw line([0,0],[8,8]) | style(@dim) | opacity(0.5);",
         "draw circle([0,0],3) | opacity(0.5) | opacity(@a);",
         "draw tree([0,0],'(A,B);') | depth(10) | branch(options() | name('A') | opacity(@a));",
         "draw group() | opacity(@a) {draw circle([0,0],3);}",
@@ -70,11 +70,11 @@ fn an_invalid_opacity_is_reported_where_it_was_written() {
         );
     }
     for value in ["'a'", "'#ffffff'", "[]", "null", "'0.2'", "true", "[0,1]"] {
-        let src = format!("style dim= options() | opacity({value});");
+        let src = format!("options() | opacity({value}) as @dim;");
         let d = &parse_subset(&src).expect_err(&src)[0];
         assert!(d.msg.contains("opacity"), "{src}: {d}");
     }
-    parse_subset("style dim= options() | opacity();").unwrap_err();
+    parse_subset("options() | opacity() as @dim;").unwrap_err();
     compile("each [] as @i { draw circle([0,0],2) | opacity(item([],0)); draw group() | opacity(2) {} }")
         .unwrap();
     compile("draw paths() | anchors([['opacity',[1,2]]]) {draw line([0,0],[5,6]);} draw circle('opacity',2);")
@@ -85,7 +85,7 @@ fn an_invalid_opacity_is_reported_where_it_was_written() {
 fn opacity_multiplies_existing_ink_and_valid_overrides_keep_their_order() {
     let expected =
         compile("draw line([0,0],[8,8]) | stroke(alpha('warm',0.125));").unwrap();
-    let src = "style dim= options() | opacity(0.1);
-        draw line([0,0],[8,8]) | stroke(alpha('warm',0.25)) | style('dim') | opacity(0.3) | opacity(0.5);";
+    let src = "options() | opacity(0.1) as @dim;
+        draw line([0,0],[8,8]) | stroke(alpha('warm',0.25)) | style(@dim) | opacity(0.3) | opacity(0.5);";
     assert_eq!(svg::to_svg(&compile(src).unwrap()), svg::to_svg(&expected));
 }

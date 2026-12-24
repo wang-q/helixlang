@@ -13,7 +13,7 @@
 `@名字` 读取绑定，`@行:字段` 读取关联列表的键。变量和字段的拼写遵循
 [公共文法](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/syntax.md)。
 
-`name("a")` 为形状或路径命名。`style edge = options() | width(2);` 定义样式，其中的等号只分隔样式名和表达式。
+`name("a")` 为形状或路径命名。`options() | width(2) as @edge;` 绑定一组选项，`style(@edge)` 给图元提供默认值。
 调用方传入的变量、TSV 表和内置字体度量是输入，图稿可以直接读取它们。
 Lambda 形参在调用时取得实参，`each` 在每轮开始时给当前项绑定名字。
 数组按值传递，绘图重复用[显式遍历](24-hxs-migration.md#一个数组画几次)。

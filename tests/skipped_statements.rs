@@ -37,7 +37,7 @@ fn constructor_arity_is_checked_in_skipped_and_live_statements() {
         "draw text([0,0],'x') | size();",
         "draw edges([0,0],[arm()]);",
         "draw row([0,0],[formula()]);",
-        "style edge = options() | width();",
+        "options() | width() as @edge;",
     ] {
         same_error(statement, "Arity");
     }

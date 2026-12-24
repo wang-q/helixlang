@@ -271,7 +271,7 @@ fn the_bounds_follow_the_turn() {
 fn a_style_can_carry_the_turn() {
     let inline = ok("draw rect([0, 0]) | size([120, 60]) | rotate(20) | text(\"A\");");
     let styled = ok(
-        "style spin = options() | rotate(20);\ndraw rect([0, 0]) | size([120, 60]) | style('spin') | text(\"A\");",
+        "options() | rotate(20) as @spin;\ndraw rect([0, 0]) | size([120, 60]) | style(@spin) | text(\"A\");",
     );
     assert_eq!(svg::to_svg(&inline), svg::to_svg(&styled));
 }

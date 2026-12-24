@@ -384,7 +384,6 @@ struct Compiler<'a> {
     /// Group boxes measured by a probe emission. Collection exposes each one
     /// only after walking that group's body, matching `name_group` in writing.
     group_names: BTreeMap<String, Place>,
-    styles: Vec<BTreeMap<String, Vec<Key>>>,
     items: Vec<Item>,
     has_path_anchors: bool,
     depths: BTreeMap<usize, f32>,

@@ -99,6 +99,9 @@ impl SourceIndex {
 
 pub(super) fn unknown_statement(word: &str) -> String {
     use crate::ast::{CONSTRUCTORS, STATEMENTS, nearest};
+    if word == "style" {
+        return "Bind options with `options() | width(2) as @edge;` and apply them with `style(@edge)`.".into();
+    }
     if CONSTRUCTORS.contains(&word) {
         return format!(
             "`{word}` is a drawing constructor. Use `draw {word}(...);` with function calls for options."

@@ -170,8 +170,8 @@ fn zigzag_is_a_flag_and_wants_a_path() {
     assert!(message("draw row([0, 0],['x']) | zigzag();").contains("`row` has no path"));
     assert!(
         message(
-            "style zz = options() | zigzag();
-draw row([0, 0],[\"x\",\"y\"]) | style('zz');"
+            "options() | zigzag() as @zz;
+draw row([0, 0],[\"x\",\"y\"]) | style(@zz);"
         )
         .contains("`row` has no path")
     );

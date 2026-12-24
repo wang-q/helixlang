@@ -89,13 +89,12 @@ fn a_written_fill_is_not_an_outline() {
 #[test]
 fn a_style_counts_as_saying_what_the_ink_is() {
     let figure = ok(
-        "style bare = options() | stroke('none');\ndraw rect([0, 0],[10, 10]) | style('bare');",
+        "options() | stroke('none') as @bare;\ndraw rect([0, 0],[10, 10]) | style(@bare);",
     );
     assert!(style_of(&figure.items[0]).unwrap().stroke.is_none());
 
-    let figure = ok(
-        "style wide = options() | width(4);\ndraw line([0, 0],[10, 0]) | style('wide');",
-    );
+    let figure =
+        ok("options() | width(4) as @wide;\ndraw line([0, 0],[10, 0]) | style(@wide);");
     let style = style_of(&figure.items[0]).unwrap();
     assert!(style.stroke.is_none(), "写了 style 就不再补");
 }

@@ -43,8 +43,8 @@ TikZ 在这一章引进的是 **node**：一个形状和它里面的字是一个
 **这张图的库所是空的**，所以尺寸不在字上，在 `r` 上：
 
 ```hxs
-draw circle([180, 420],18) | style("place") | name("w1");      // 6mm
-draw "c1" | beside("left",60) | rect() | size([24, 24]) | style("transition") | name("e1");   // 4mm
+draw circle([180, 420],18) | style(@place) | name("w1");      // 6mm
+draw "c1" | beside("left",60) | rect() | size([24, 24]) | style(@transition) | name("e1");   // 4mm
 ```
 
 原图空节点的最小直径为 `6mm`，换算后是 36 像素，因此这里写 `r(18)`。
@@ -58,12 +58,12 @@ TikZ 用 `below=of c1`、`left=of c1` 指方向，另用 `[xshift=6cm]` 和 `[xs
 在 HelixLang 中，`beside` 从形状边界量出一个点，`offset` 在这个点上加位移。
 
 ```hxs
-draw "w1" | beside("below",60) | circle(18) | style("place") | name("c1");       // below=of w1
-draw "c1" | beside("left",60) | rect() | size([24, 24]) | style("transition") | name("e1");   // left=of c1
+draw "w1" | beside("below",60) | circle(18) | style(@place) | name("c1");       // below=of w1
+draw "c1" | beside("left",60) | rect() | size([24, 24]) | style(@transition) | name("e1");   // left=of c1
 [360, 0] as @shift;
-draw "w1" | offset(@shift) | circle(18) | style("place") | name("w1b");    // xshift=6cm
-draw "c1" | offset(@shift) | circle(18) | style("place") | name("c1b");
-draw "c1b" | beside("below",60) | offset([-30, 0]) | circle(18) | style("red_place") | name("s1");   // below=of c1', xshift=-5mm
+draw "w1" | offset(@shift) | circle(18) | style(@place) | name("w1b");    // xshift=6cm
+draw "c1" | offset(@shift) | circle(18) | style(@place) | name("c1b");
+draw "c1b" | beside("below",60) | offset([-30, 0]) | circle(18) | style(@red_place) | name("s1");   // below=of c1', xshift=-5mm
 ```
 
 图中 1cm 折 60。TikZ 源码带 `on grid`，所以 `node distance=1.3cm` 给的是 78 的中心距。
@@ -101,13 +101,13 @@ draw edges("e1",[
   arm("c1") | arrow("end"),
   arm("w1") | angle(45) | arrow("start"),
   arm("s") | angle(-45) | arrow("end")
-]) | style("edge");
+]) | style(@edge);
 ```
 
 `edges("e1",@arms)` 从同一个起点画出多条边。数组 `@arms` 的每一项给一个终点，
 要单独设置选项就把终点放进 `arm`。带 `angle` 的臂画成 `bend`，其余臂画成 `line`。
 从 `l1` 到 `w1` 的臂用 `name("post1")` 命名，`on_path("post1",0.5)` 取弧的中点，图里的 2 就放在那里。
-`edges` 上的 `style("edge")` 用于每一臂。同名选项以臂上直接写的为准。
+`edges` 上的 `style(@edge)` 用于每一臂。同名选项以臂上直接写的为准。
 
 裁边界的三条规矩，第 1 篇写过，这一篇原样成立：只裁两端；锚点（`anchor("w1","west")`）不裁；裁的方向是
 **路径自己的方向**——直线就是弦，弧就不是。这一点在这一篇第一次看得出来，见下一节。
@@ -126,7 +126,7 @@ PGF 算一条弯边分两步（`tikzlibrarytopaths.code.tex:252-345`）：
 我们的 `bend` 用的就是这套：`angle` 是第一步的那个角，第二步的两个数照抄。
 
 ```hxs
-draw edges("e1",[arm("w1") | angle(45) | arrow("start")]) | style("edge");    // 从 e1 的顶边竖直出去，横着贴上 w1 的左侧
+draw edges("e1",[arm("w1") | angle(45) | arrow("start")]) | style(@edge);    // 从 e1 的顶边竖直出去，横着贴上 w1 的左侧
 ```
 
 正负是两个方向：正数往行进方向的左侧拐（`bend left`），负数往右侧（`bend right`）。`e1` 上面
@@ -135,8 +135,8 @@ draw edges("e1",[arm("w1") | angle(45) | arrow("start")]) | style("edge");    //
 边上的 `2` 是另一个节点，位置在两处：路径的**中点**，和它**外侧**一点：
 
 ```hxs
-draw edges("l1",[arm("w1") | angle(-45) | arrow("end") | name("post1")]) | style("edge");
-draw "post1" | on_path(0.5) | offset([9, 9]) | math("2") | size(17) | style("note") | anchor("base");
+draw edges("l1",[arm("w1") | angle(-45) | arrow("end") | name("post1")]) | style(@edge);
+draw "post1" | on_path(0.5) | offset([9, 9]) | math("2") | size(17) | style(@note) | anchor("base");
 ```
 
 `on_path("post1",0.5)` 按弧长取中点，`| offset([9,9])` 把数字 2 的基线中点放在它右上方，
@@ -149,7 +149,7 @@ draw "post1" | on_path(0.5) | offset([9, 9]) | math("2") | size(17) | style("not
 地方——中心的黑点（这里是白点，深色底上黑点看不见）。
 
 ```hxs
-draw circle("w1",5.6) | style("token");      // tokens=1
+draw circle("w1",5.6) | style(@token);      // tokens=1
 ```
 
 `tokens=3` 不是三颗随手摆的点：petri 库把三颗摆成边长一个 `token distance` 的三角形，
@@ -162,9 +162,9 @@ draw circle("w1",5.6) | style("token");      // tokens=1
 这里 1ex 折 9.1，`token distance` 是 1.5ex = 13.6，于是：
 
 ```hxs
-draw "s2" | offset([0, 7.8]) | circle(5.6) | style("token");
-draw "s2" | offset([-6.8, -4.2]) | circle(5.6) | style("token");
-draw "s2" | offset([6.8, -4.2]) | circle(5.6) | style("token");
+draw "s2" | offset([0, 7.8]) | circle(5.6) | style(@token);
+draw "s2" | offset([-6.8, -4.2]) | circle(5.6) | style(@token);
+draw "s2" | offset([6.8, -4.2]) | circle(5.6) | style(@token);
 ```
 
 三个点就是三条 `circle`。让它们好看的是三个数：半径 5.6（`minimum size=1ex` 加 `inner sep`
@@ -183,7 +183,7 @@ draw "s2" | offset([6.8, -4.2]) | circle(5.6) | style("token");
 
 ```hxs
 layer 1;
-draw rect(["w1","w2","e1","e2","l1","l2"]) | fit() | pad(6) | corner(8) | name("r1") | style("panel");
+draw rect(["w1","w2","e1","e2","l1","l2"]) | fit() | pad(6) | corner(8) | name("r1") | style(@panel);
 ```
 
 下面分别说明背景范围、层次和样式。
@@ -252,51 +252,51 @@ draw "r1" | lerp("r2",0.5) | offset([0,8]) | text(
 layer 0;
 draw rect([0, 0],[720, 500]) | fill("bg");
 
-style panel = options() | fill("neutral") | stroke("none");
+options() | fill("neutral") | stroke("none") as @panel;
 layer 1;
-draw rect(["w1","w2","e1","e2","l1","l2"]) | fit() | pad(6) | corner(8) | name("r1") | style("panel");
+draw rect(["w1","w2","e1","e2","l1","l2"]) | fit() | pad(6) | corner(8) | name("r1") | style(@panel);
 draw rect(["w1b","w2b","e1b","e2b","l1b","l2b"]) | fit() | pad(6) | corner(8) | name("r2")
-    | style("panel");
+    | style(@panel);
 
 layer 2;
-style place = options() | fill(alpha("accent",0.22)) | stroke("accent") | width(1.4);
-style red_place = options() | fill(alpha("miss",0.28)) | stroke("miss") | width(1.4);
-style transition = options() | fill(alpha("text",0.22)) | stroke("text_dim") | width(1.2);
-style edge = options() | stroke("text_dim") | width(1.2);
-style note = options() | color("miss");
-style token = options() | fill("text") | stroke("none");
+options() | fill(alpha("accent",0.22)) | stroke("accent") | width(1.4) as @place;
+options() | fill(alpha("miss",0.28)) | stroke("miss") | width(1.4) as @red_place;
+options() | fill(alpha("text",0.22)) | stroke("text_dim") | width(1.2) as @transition;
+options() | stroke("text_dim") | width(1.2) as @edge;
+options() | color("miss") as @note;
+options() | fill("text") | stroke("none") as @token;
 
-draw circle([180, 420],18) | style("place") | name("w1");
-draw "w1" | beside("below",60) | circle(18) | style("place") | name("c1");
-draw "c1" | beside("below",60) | circle(18) | style("place") | name("s");
-draw "s" | beside("below",60) | circle(18) | style("place") | name("c2");
-draw "c2" | beside("below",60) | circle(18) | style("place") | name("w2");
+draw circle([180, 420],18) | style(@place) | name("w1");
+draw "w1" | beside("below",60) | circle(18) | style(@place) | name("c1");
+draw "c1" | beside("below",60) | circle(18) | style(@place) | name("s");
+draw "s" | beside("below",60) | circle(18) | style(@place) | name("c2");
+draw "c2" | beside("below",60) | circle(18) | style(@place) | name("w2");
 
 [360, 0] as @shift;
-draw "w1" | offset(@shift) | circle(18) | style("place") | name("w1b");
-draw "c1" | offset(@shift) | circle(18) | style("place") | name("c1b");
-draw "c1b" | beside("below",60) | offset([-30, 0]) | circle(18) | style("red_place") | name("s1");
-draw "c1b" | beside("below",60) | offset([30, 0]) | circle(18) | style("red_place") | name("s2");
-draw "c2" | offset(@shift) | circle(18) | style("place") | name("c2b");
-draw "w2" | offset(@shift) | circle(18) | style("place") | name("w2b");
+draw "w1" | offset(@shift) | circle(18) | style(@place) | name("w1b");
+draw "c1" | offset(@shift) | circle(18) | style(@place) | name("c1b");
+draw "c1b" | beside("below",60) | offset([-30, 0]) | circle(18) | style(@red_place) | name("s1");
+draw "c1b" | beside("below",60) | offset([30, 0]) | circle(18) | style(@red_place) | name("s2");
+draw "c2" | offset(@shift) | circle(18) | style(@place) | name("c2b");
+draw "w2" | offset(@shift) | circle(18) | style(@place) | name("w2b");
 
-draw "c1" | beside("left",60) | rect() | size([24, 24]) | style("transition") | name("e1");
-draw "c2" | beside("left",60) | rect() | size([24, 24]) | style("transition") | name("e2");
-draw "c1" | beside("right",60) | rect() | size([24, 24]) | style("transition") | name("l1");
-draw "c2" | beside("right",60) | rect() | size([24, 24]) | style("transition") | name("l2");
+draw "c1" | beside("left",60) | rect() | size([24, 24]) | style(@transition) | name("e1");
+draw "c2" | beside("left",60) | rect() | size([24, 24]) | style(@transition) | name("e2");
+draw "c1" | beside("right",60) | rect() | size([24, 24]) | style(@transition) | name("l1");
+draw "c2" | beside("right",60) | rect() | size([24, 24]) | style(@transition) | name("l2");
 
-draw "e1" | offset(@shift) | rect() | size([24, 24]) | style("transition") | name("e1b");
-draw "e2" | offset(@shift) | rect() | size([24, 24]) | style("transition") | name("e2b");
-draw "l1" | offset(@shift) | rect() | size([24, 24]) | style("transition") | name("l1b");
-draw "l2" | offset(@shift) | rect() | size([24, 24]) | style("transition") | name("l2b");
+draw "e1" | offset(@shift) | rect() | size([24, 24]) | style(@transition) | name("e1b");
+draw "e2" | offset(@shift) | rect() | size([24, 24]) | style(@transition) | name("e2b");
+draw "l1" | offset(@shift) | rect() | size([24, 24]) | style(@transition) | name("l1b");
+draw "l2" | offset(@shift) | rect() | size([24, 24]) | style(@transition) | name("l2b");
 
 layer 3;
 draw edges("e1",[arm("c1") | arrow("end"),arm("w1") | angle(45) | arrow("start"),arm("s") | angle(-45) | arrow("end")])
-    | style("edge");
+    | style(@edge);
 
-draw circle("w1",5.6) | style("token");
-draw "s2" | offset([0, 7.8]) | circle(5.6) | style("token");
-draw "s" | offset([0, 24]) | math("$s \le 3$") | size(17) | style("note") | anchor("base");
+draw circle("w1",5.6) | style(@token);
+draw "s2" | offset([0, 7.8]) | circle(5.6) | style(@token);
+draw "s" | offset([0, 24]) | math("$s \le 3$") | size(17) | style(@note) | anchor("base");
 
 layer 4;
 draw line("r1","r2") | wave([2.4,12]) | stroke("text") | width(1.4) | arrow("end");
@@ -315,7 +315,7 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
 中间的三行说明向右移 20。
 
 **把 `s̄` 上的三颗令牌改成一颗。** 将写着 `offset("s2",…)` 的三条 `circle` 换成
-`draw circle("s2",5.6) | style("token");`。单颗令牌落在中心，和 `w1` 上的一颗相同。
+`draw circle("s2",5.6) | style(@token);`。单颗令牌落在中心，和 `w1` 上的一颗相同。
 
 **把 `wave` 改成 `wave([6,24])`。** 振幅翻两倍半、波长翻一倍，箭头还是原来那两个端点：波形是
 弦上长出来的东西，端点由写的两个形状名决定。

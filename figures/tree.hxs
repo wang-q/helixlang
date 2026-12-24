@@ -2,10 +2,10 @@
 // 位置是根，y 上是叶子的中点；`depth` 是根到最深那片叶的横向距离。
 // 枝长最深一条是 0.17，所以 depth(170) 让 0.05 正好是 50 像素。
 
-style branch = options() | stroke("text_secondary") | width(1.4) | cap("round");
+options() | stroke("text_secondary") | width(1.4) | cap("round") as @branch;
 
 draw tree([40, 150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,('Mus musculus':0.09,'Danio rerio':0.13)72:0.04);")
-    | style("branch") | depth(170) | gap(60) | size(13) | support(10);
+    | style(@branch) | depth(170) | gap(60) | size(13) | support(10);
 
 // 根节点
 draw circle([40, 150],3) | fill("accent");

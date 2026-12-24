@@ -12,7 +12,7 @@
 //   `size([24,24])` maps the 4 mm minimum size of a transition to pixels.
 //   The 78 px center distance includes the original radius of 18 px.
 //   `beside("w1","below",60)` locates the next center 60 px below the rim.
-//   `edges("e1",@arms) | style("edge")` shares a start and style across arms.
+//   `edges("e1",@arms) | style(@edge)` shares a start and style across arms.
 //   TikZ uses `\node (e1) {} edge (w1) edge (c1);` for this fan of edges.
 //
 //   `arrow("start")`          `edge[pre]`：箭头在变迁那一头
@@ -31,52 +31,52 @@ draw rect([0, 0],[720, 500]) | fill("bg");
 
 // 两张网各一块圆角底。`fit` 围的是节点本身（不是中心），四边让出 6 —— 那是
 // fit 节点自己的 `inner sep`。它压在最底下，所以先写。
-style panel = options() | fill("neutral") | stroke("none");
+options() | fill("neutral") | stroke("none") as @panel;
 
 layer 1;
-draw rect(["w1","w2","e1","e2","l1","l2"]) | fit() | pad(6) | corner(8) | name("r1") | style("panel");
+draw rect(["w1","w2","e1","e2","l1","l2"]) | fit() | pad(6) | corner(8) | name("r1") | style(@panel);
 draw rect(["w1b","w2b","e1b","e2b","l1b","l2b"]) | fit() | pad(6) | corner(8) | name("r2")
-    | style("panel");
+    | style(@panel);
 
 layer 2;
 // 库所与变迁。库所是空的圆，字在外面——`label=above:$s\le3$` 在 TikZ 里也是另一个节点。
-style place = options() | fill(alpha("accent",0.22)) | stroke("accent") | width(1.4);
-style red_place = options() | fill(alpha("miss",0.28)) | stroke("miss") | width(1.4);
-style transition = options() | fill(alpha("text",0.22)) | stroke("text_dim") | width(1.2);
-style edge = options() | stroke("text_dim") | width(1.2);
-style note = options() | color("miss");
-style token = options() | fill("text") | stroke("none");
+options() | fill(alpha("accent",0.22)) | stroke("accent") | width(1.4) as @place;
+options() | fill(alpha("miss",0.28)) | stroke("miss") | width(1.4) as @red_place;
+options() | fill(alpha("text",0.22)) | stroke("text_dim") | width(1.2) as @transition;
+options() | stroke("text_dim") | width(1.2) as @edge;
+options() | color("miss") as @note;
+options() | fill("text") | stroke("none") as @token;
 
 // Place each center 60 px below the rim of its predecessor.
 // With an 18 px radius the centers are 78 px apart and the gap is 42 px.
 // Increasing the radius of w1 pushes the following centers down.
-draw circle([180, 420],18) | style("place") | name("w1");
-draw "w1" | beside("below",60) | circle(18) | style("place") | name("c1");
-draw "c1" | beside("below",60) | circle(18) | style("place") | name("s");
-draw "s" | beside("below",60) | circle(18) | style("place") | name("c2");
-draw "c2" | beside("below",60) | circle(18) | style("place") | name("w2");
+draw circle([180, 420],18) | style(@place) | name("w1");
+draw "w1" | beside("below",60) | circle(18) | style(@place) | name("c1");
+draw "c1" | beside("below",60) | circle(18) | style(@place) | name("s");
+draw "s" | beside("below",60) | circle(18) | style(@place) | name("c2");
+draw "c2" | beside("below",60) | circle(18) | style(@place) | name("w2");
 
 // Shift the second net to the right by 6 cm (360 px).
 // Place the two red circles 30 px either side of the new axis.
 [360, 0] as @shift;
-draw "w1" | offset(@shift) | circle(18) | style("place") | name("w1b");
-draw "c1" | offset(@shift) | circle(18) | style("place") | name("c1b");
-draw "c1b" | beside("below",60) | offset([-30, 0]) | circle(18) | style("red_place") | name("s1");
-draw "c1b" | beside("below",60) | offset([30, 0]) | circle(18) | style("red_place") | name("s2");
-draw "c2" | offset(@shift) | circle(18) | style("place") | name("c2b");
-draw "w2" | offset(@shift) | circle(18) | style("place") | name("w2b");
+draw "w1" | offset(@shift) | circle(18) | style(@place) | name("w1b");
+draw "c1" | offset(@shift) | circle(18) | style(@place) | name("c1b");
+draw "c1b" | beside("below",60) | offset([-30, 0]) | circle(18) | style(@red_place) | name("s1");
+draw "c1b" | beside("below",60) | offset([30, 0]) | circle(18) | style(@red_place) | name("s2");
+draw "c2" | offset(@shift) | circle(18) | style(@place) | name("c2b");
+draw "w2" | offset(@shift) | circle(18) | style(@place) | name("w2b");
 
 // The center of each transition is 60 px from the side of its place.
 // A 24 px square leaves a 48 px gap.
-draw "c1" | beside("left",60) | rect() | size([24, 24]) | style("transition") | name("e1");
-draw "c2" | beside("left",60) | rect() | size([24, 24]) | style("transition") | name("e2");
-draw "c1" | beside("right",60) | rect() | size([24, 24]) | style("transition") | name("l1");
-draw "c2" | beside("right",60) | rect() | size([24, 24]) | style("transition") | name("l2");
+draw "c1" | beside("left",60) | rect() | size([24, 24]) | style(@transition) | name("e1");
+draw "c2" | beside("left",60) | rect() | size([24, 24]) | style(@transition) | name("e2");
+draw "c1" | beside("right",60) | rect() | size([24, 24]) | style(@transition) | name("l1");
+draw "c2" | beside("right",60) | rect() | size([24, 24]) | style(@transition) | name("l2");
 
-draw "e1" | offset(@shift) | rect() | size([24, 24]) | style("transition") | name("e1b");
-draw "e2" | offset(@shift) | rect() | size([24, 24]) | style("transition") | name("e2b");
-draw "l1" | offset(@shift) | rect() | size([24, 24]) | style("transition") | name("l1b");
-draw "l2" | offset(@shift) | rect() | size([24, 24]) | style("transition") | name("l2b");
+draw "e1" | offset(@shift) | rect() | size([24, 24]) | style(@transition) | name("e1b");
+draw "e2" | offset(@shift) | rect() | size([24, 24]) | style(@transition) | name("e2b");
+draw "l1" | offset(@shift) | rect() | size([24, 24]) | style(@transition) | name("l1b");
+draw "l2" | offset(@shift) | rect() | size([24, 24]) | style(@transition) | name("l2b");
 
 layer 3;
 // Each `edges("e1",@arms)` call corresponds to one TikZ node and its edges.
@@ -84,31 +84,31 @@ layer 3;
 // a negative one bends to the right. The 45° turns put the two upper edges
 // at the left and right sides of w1.
 //
-// Each arm inherits `style("edge")` and can override individual options.
+// Each arm inherits `style(@edge)` and can override individual options.
 draw edges("e1",[
     arm("c1") | arrow("end"),
     arm("w1") | angle(45) | arrow("start"),
     arm("s") | angle(-45) | arrow("end")
-]) | style("edge");
+]) | style(@edge);
 draw edges("e2",[
     arm("c2") | arrow("end"),
     arm("w2") | angle(-45) | arrow("start"),
     arm("s") | angle(45) | arrow("end")
-]) | style("edge");
+]) | style(@edge);
 
 draw edges("l1",[
     arm("c1") | arrow("start"),
     arm("s") | angle(45) | arrow("start"),
     arm("w1") | angle(-45) | arrow("end") | name("post1")
-]) | style("edge");
-draw "post1" | on_path(0.5) | offset([9, 9]) | math("2") | size(17) | style("note") | anchor("base");
+]) | style(@edge);
+draw "post1" | on_path(0.5) | offset([9, 9]) | math("2") | size(17) | style(@note) | anchor("base");
 
 draw edges("l2",[
     arm("c2") | arrow("start"),
     arm("s") | angle(-45) | arrow("start"),
     arm("w2") | angle(45) | arrow("end") | name("post2")
-]) | style("edge");
-draw "post2" | on_path(0.5) | offset([9, -9]) | math("2") | size(17) | style("note") | anchor("base");
+]) | style(@edge);
+draw "post2" | on_path(0.5) | offset([9, -9]) | math("2") | size(17) | style(@note) | anchor("base");
 
 // 右网十六条边。`s` 拆成 `s` 与 `s̄` 之后，去往它们的边都是直的，在中间交叉成 X。
 draw edges("e1b",[
@@ -116,47 +116,47 @@ draw edges("e1b",[
     arm("w1b") | angle(45) | arrow("start"),
     arm("s1") | arrow("end"),
     arm("s2") | arrow("start")
-]) | style("edge");
+]) | style(@edge);
 draw edges("e2b",[
     arm("c2b") | arrow("end"),
     arm("w2b") | angle(-45) | arrow("start"),
     arm("s1") | arrow("end"),
     arm("s2") | arrow("start")
-]) | style("edge");
+]) | style(@edge);
 
 draw edges("l1b",[
     arm("c1b") | arrow("start"),
     arm("s1") | arrow("start"),
     arm("s2") | arrow("end"),
     arm("w1b") | angle(-45) | arrow("end") | name("post3")
-]) | style("edge");
-draw "post3" | on_path(0.5) | offset([9, 9]) | math("2") | size(17) | style("note") | anchor("base");
+]) | style(@edge);
+draw "post3" | on_path(0.5) | offset([9, 9]) | math("2") | size(17) | style(@note) | anchor("base");
 
 draw edges("l2b",[
     arm("c2b") | arrow("start"),
     arm("s1") | arrow("start"),
     arm("s2") | arrow("end"),
     arm("w2b") | angle(45) | arrow("end") | name("post4")
-]) | style("edge");
-draw "post4" | on_path(0.5) | offset([9, -9]) | math("2") | size(17) | style("note") | anchor("base");
+]) | style(@edge);
+draw "post4" | on_path(0.5) | offset([9, -9]) | math("2") | size(17) | style(@note) | anchor("base");
 
 // 令牌。`tokens=1` 是一颗落在中心；`tokens=3` 是三颗摆成边长一个 `token distance`
 // 的三角形 —— petri 库的三号摆法：第一颗在 (0, 0.57)，另两颗在 (±0.5, −0.306)，
 // 都乘上 `token distance`（1.5ex，这里折成 13.6）。
-draw circle("w1",5.6) | style("token");
-draw circle("w2",5.6) | style("token");
-draw circle("w1b",5.6) | style("token");
-draw circle("w2b",5.6) | style("token");
-draw "s2" | offset([0, 7.8]) | circle(5.6) | style("token");
-draw "s2" | offset([-6.8, -4.2]) | circle(5.6) | style("token");
-draw "s2" | offset([6.8, -4.2]) | circle(5.6) | style("token");
+draw circle("w1",5.6) | style(@token);
+draw circle("w2",5.6) | style(@token);
+draw circle("w1b",5.6) | style(@token);
+draw circle("w2b",5.6) | style(@token);
+draw "s2" | offset([0, 7.8]) | circle(5.6) | style(@token);
+draw "s2" | offset([-6.8, -4.2]) | circle(5.6) | style(@token);
+draw "s2" | offset([6.8, -4.2]) | circle(5.6) | style(@token);
 
 // 库所外面的字：`label=above:$s\le3$`、`label=left:$s$`、`label=right:$\bar s$`，
 // 全红（源码里 `every label/.style={red}`）。公式坐在基线上，两侧的标签因此
 // 往下让一点，才是视觉上的居中。
-draw "s" | offset([0, 24]) | math("$s \le 3$") | size(17) | style("note") | anchor("base");
-draw "s1" | offset([-24, -5]) | math("$s$") | size(17) | style("note") | anchor("base_east");
-draw "s2" | offset([24, -5]) | math("$\bar s$") | size(17) | style("note") | anchor("base_west");
+draw "s" | offset([0, 24]) | math("$s \le 3$") | size(17) | style(@note) | anchor("base");
+draw "s1" | offset([-24, -5]) | math("$s$") | size(17) | style(@note) | anchor("base_east");
+draw "s2" | offset([24, -5]) | math("$\bar s$") | size(17) | style(@note) | anchor("base_west");
 
 // 中间的蛇形箭头：两端写在两块底上，裁到边界。
 layer 4;

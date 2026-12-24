@@ -140,7 +140,7 @@ fn pattern_color_recolours_the_tile_whichever_side_it_is_written() {
     }
 }
 
-/// The last `fill` or `pattern` in a pipeline wins. Local paint overrides a named style.
+/// The last `fill` or `pattern` in a pipeline wins. Local paint overrides style defaults.
 #[test]
 fn the_last_paint_wins_and_a_statement_beats_its_style() {
     let (t, _) = tile("draw rect([0, 0],[10, 10]) | fill('accent') | pattern('dots');");
@@ -153,7 +153,7 @@ fn the_last_paint_wins_and_a_statement_beats_its_style() {
 
     // A local `fill` overrides the inherited `pattern`.
     let fig = ok(
-        "style paved = options() | pattern('dots');\ndraw rect([0, 0],[10, 10]) | fill('accent') | style('paved');",
+        "options() | pattern('dots') as @paved;\ndraw rect([0, 0],[10, 10]) | fill('accent') | style(@paved);",
     );
     let Some(Item::Rect { style, .. }) = fig.items.first() else {
         panic!("应该画出一个框");

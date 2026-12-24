@@ -307,7 +307,7 @@ fn two_faded_items_do_not_share_a_mask() {
 #[test]
 fn a_style_carries_the_ramp() {
     let fig = ok(
-        "style faded= options() | fading('south');\ndraw rect([0, 0],[40, 40]) | fill('text') | style('faded');",
+        "options() | fading('south') as @faded;\ndraw rect([0, 0],[40, 40]) | fill('text') | style(@faded);",
     );
     let (side, _) = match fig.items[0]
         .style()

@@ -240,6 +240,7 @@ fn migration_guide_examples_run_in_the_documented_host() {
         (guide, 6),
         (coordinates, 2),
         (drawings, 3),
+        (include_str!("../docs/design/30-reuse.md"), 3),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
@@ -455,7 +456,7 @@ fn parse_matches_key_precedence_and_annotation_options() {
 
     for source in [
         r#"draw text([0,0],1) | format('signed') | pad(3); draw text([0,20],{-1}) | format('signed') | pad(3); draw text([0,40],1) | decimals(0) | decimals(2); draw text([0,60],1) | fixed(1) | fixed(2); draw text([0,80],1) | decimals(0) | pad(2) | pad(3) | prefix("A") | prefix("B"); draw text([0,100],1) | format('plain') | format('signed');"#,
-        "style base = options() | fill('paper') | stroke('warm') | width(2); draw rect([0,0],[30,20]) | style('base') | stroke('accent');",
+        "options() | fill('paper') | stroke('warm') | width(2) as @base; draw rect([0,0],[30,20]) | style(@base) | stroke('accent');",
         "draw rect([0,0],[30,20]) | fill('paper') | pattern('dots');",
         "draw rect([0,0],[30,20]) | pattern('dots') | fill('paper');",
     ] {
@@ -467,7 +468,7 @@ fn parse_matches_key_precedence_and_annotation_options() {
         "| fill('accent')",
     );
 
-    let style_route = "style base = options() | fill('paper') | stroke('warm') | width(2); draw rect([0,0],[30,20]) | style('base') | stroke('accent');";
+    let style_route = "options() | fill('paper') | stroke('warm') | width(2) as @base; draw rect([0,0],[30,20]) | style(@base) | stroke('accent');";
     let explicit_route =
         "draw rect([0,0],[30,20]) | fill('paper') | stroke('accent') | width(2);";
     assert_parses_and_compiles(style_route, &Vars::new());

@@ -42,8 +42,8 @@ sin_deg(@deg) as @s;
 @cy - 20 as @lab;                 // x 刻度的落点：按最高的那个盒留位
 
 // 网格：±1.5 圈住整圆，每 0.5 一格。0 那两条与轴重合，轴画在后面盖住。
-style grid = options() | stroke("border") | width(0.8);
-draw grid([@gl, @gb],[@gr, @gt],@h) | phase("corner") | style("grid");
+options() | stroke("border") | width(0.8) as @grid;
+draw grid([@gl, @gb],[@gr, @gt],@h) | phase("corner") | style(@grid);
 
 // 圆先于轴、也先于刻度：源码里的次序是网格、圆、轴、刻度（`\draw (0,0) circle`
 // 写在两条 `\draw[->]` 前面）。刻度数字的白底要压住圆周，就得画在圆的后头 ——
@@ -56,22 +56,22 @@ draw point([@tx, @ty],"t");
 draw circle("o",@r) | stroke("text_secondary") | width(1.2);
 
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
-style axis = options() | stroke("text_secondary") | width(1.4) | cap("round") | arrow("end");
-draw line([50, @cy],[470, @cy]) | style("axis");
-draw line([@cx, 55],[@cx, 490]) | style("axis");
+options() | stroke("text_secondary") | width(1.4) | cap("round") | arrow("end") as @axis;
+draw line([50, @cy],[470, @cy]) | style(@axis);
+draw line([@cx, 55],[@cx, 490]) | style(@axis);
 
 // 刻度：短线在轴上，数字在轴外。`bg()` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
-style tick = options() | stroke("text_secondary") | width(1.2);
+options() | stroke("text_secondary") | width(1.2) as @tick;
 
 // 刻度与刻度上的字是同一个东西的两个部分，所以它们一起重复：`each` 的值是
 // 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
 each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
-  draw line([@x, @dn],[@x, @up]) | style("tick");
+  draw line([@x, @dn],[@x, @up]) | style(@tick);
   draw math([@x, @lab],@t) | size(13) | color("text_secondary") | anchor("base") | bg();
 }
 each [[@y1, "-1"], [@ym, "-\frac{1}{2}"], [@yn, "\frac{1}{2}"], [@y2, "1"]] as [@y, @t] {
-  draw line([@lf, @y],[@rt, @y]) | style("tick");
+  draw line([@lf, @y],[@rt, @y]) | style(@tick);
   draw math([@nx, @y - 5],@t) | size(13) | color("text_secondary") | anchor("base_east") | bg();
 }
 

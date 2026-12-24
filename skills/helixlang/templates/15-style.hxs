@@ -1,6 +1,6 @@
 // 出处：docs/HELIXLANG.md:1685（规范里的例子）
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
-style place = options() | fill("accent");   // 库所：浅色的圆
-style trans = options() | fill("hot");      // 变迁：深色的方块
-draw circle([380, 470]) | math("p_1") | style("place") | minimum(26) | name("w1");
-draw rect([270, 390]) | size([22, 22]) | style("trans") | name("e1");
+options() | fill("accent") as @place;   // 库所：浅色的圆
+options() | fill("hot") as @trans;      // 变迁：深色的方块
+draw circle([380, 470]) | math("p_1") | style(@place) | minimum(26) | name("w1");
+draw rect([270, 390]) | size([22, 22]) | style(@trans) | name("e1");

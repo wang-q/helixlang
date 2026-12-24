@@ -304,13 +304,20 @@ fn unit_circle_bindings() {
             drawing.push('\n');
             continue;
         };
-        let value = standalone(expr, &vars).unwrap();
+        let value = if expr.starts_with("options()") {
+            helixlang::execute_with(expr, &vars)
+                .unwrap()
+                .result
+                .unwrap()
+        } else {
+            standalone(expr, &vars).unwrap()
+        };
         assert_eq!(fig.bindings[name], value, "{line}");
         assert_eq!(fig.number(name), value.as_f64(), "{line}");
         vars.insert(name.into(), Var::Value(value));
     }
     assert_eq!(vars.keys().filter(|k| fig.number(k).is_some()).count(), 28);
-    assert_eq!(vars.len(), 29);
+    assert_eq!(vars.len(), 32);
     assert_eq!(fig.bindings["tanBase"], List([Int(380), Int(270)].into()));
     let actual = compile_with(&drawing, &vars).unwrap();
     assert_eq!(

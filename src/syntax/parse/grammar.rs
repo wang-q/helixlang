@@ -80,7 +80,7 @@ impl<'s> Parser<'_, 's> {
         if !STATEMENTS.contains(&head) {
             return Err(Fault::new(f.original, unknown_statement(head)));
         }
-        let mut args = f.tokens.start + 1..f.tokens.end - 1;
+        let args = f.tokens.start + 1..f.tokens.end - 1;
         if head == "pic" {
             if !block {
                 return Err(Fault::new(f.original, "Expected `pic name { ... }`."));
@@ -92,7 +92,7 @@ impl<'s> Parser<'_, 's> {
                     "Declare pictures before drawing statements at file scope.",
                 ));
             }
-            let name = self.identifier(args, false)?;
+            let name = self.identifier(args)?;
             if source.stage == Stage::Run {
                 if self.index.registered.contains_key(name)
                     || self.index.pics.contains_key(name)
@@ -112,18 +112,6 @@ impl<'s> Parser<'_, 's> {
                 "Expected `;` after statement (Syntax)",
             ));
         }
-        let mut style = "";
-        if head == "style" {
-            let Some(equal) = args.clone().find(|&i| source.tokens[i].word == "=")
-            else {
-                return Err(Fault::new(
-                    f.original,
-                    "Expected `style name = expression;`.",
-                ));
-            };
-            style = self.identifier(args.start..equal, true)?;
-            args.start = equal + 1;
-        }
         let argument = source.tokens[args.start].start;
         let value = source.argument(f, args.clone(), &mut self.plans);
         // A failed header still owns its body. Parse it to recover at the
@@ -137,8 +125,8 @@ impl<'s> Parser<'_, 's> {
             return Ok(Vec::new());
         }
         let (line, col) = self.index.position(f.start);
-        let site = graphic::Site::new(source, f, args);
         if head == "draw" {
+            let site = graphic::Site::new(source, f, args);
             return graphic::draw(
                 &value,
                 body,
@@ -152,58 +140,21 @@ impl<'s> Parser<'_, 's> {
                 Fault::new(source.original(byte), msg)
             });
         }
-        let stmt = if head == "style" {
-            let mut keys = graphic::options(&value, line, col)
-                .map_err(|msg| Fault::new(f.original, msg))?;
-            site.keys(self.index, &mut keys);
-            Stmt::Style {
-                name: style.to_owned(),
-                keys,
-                line,
-            }
-        } else {
-            directive(head, value, line, col).map_err(|msg| Fault::new(argument, msg))?
-        };
+        let stmt = directive(head, value, line, col)
+            .map_err(|msg| Fault::new(argument, msg))?;
         Ok(vec![stmt])
     }
 
-    fn identifier(
-        &self,
-        range: std::ops::Range<usize>,
-        style: bool,
-    ) -> Result<&'s str, Fault> {
+    fn identifier(&self, range: std::ops::Range<usize>) -> Result<&'s str, Fault> {
         let t = &self.drawing.tokens;
         let at = t[range.start].start;
-        let invalid = || {
-            Fault::new(
-                at,
-                if style {
-                    "Expected a style name."
-                } else {
-                    "Expected a picture name."
-                },
-            )
-        };
-        if range.is_empty() {
-            return Err(invalid());
+        if !range.is_empty() {
+            let name = &self.drawing.source[at..t[range.end - 1].end()];
+            if super::is_picture_name(name) {
+                return Ok(name);
+            }
         }
-        let name = &self.drawing.source[at..t[range.end - 1].end()];
-        let mut parts = name.split('.');
-        let stem = parts.next().unwrap();
-        if !super::is_picture_name(stem)
-            || (style && matches!(stem, "true" | "false" | "null" | "NaN" | "Inf"))
-        {
-            return Err(invalid());
-        }
-        if let Some(suffix) = parts.next()
-            && (!style
-                || suffix.is_empty()
-                || !suffix.chars().all(|c| c.is_alphanumeric() || c == '_')
-                || parts.next().is_some())
-        {
-            return Err(invalid());
-        }
-        Ok(name)
+        Err(Fault::new(at, "Expected a picture name."))
     }
 }
 

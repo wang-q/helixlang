@@ -150,7 +150,7 @@ fn a_key_that_complains_about_its_value_is_not_named_twice() {
 /// Reject stroke settings inherited from a named `style` on text.
 #[test]
 fn a_pen_key_from_a_style_is_named_too() {
-    let src = "style edge = options() | width(3) | dash('dashed');\ndraw text([0, 0],\"x\") | style('edge');\n";
+    let src = "options() | width(3) | dash('dashed') as @edge;\ndraw text([0, 0],\"x\") | style(@edge);\n";
     let said = message(src);
     assert!(said.contains("has no stroke"), "{said}");
     assert!(said.contains("`width`"), "{said}");

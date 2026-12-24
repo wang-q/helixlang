@@ -194,6 +194,9 @@ fn option(
             }
             Some(step)
         }
+        "style" if kind(value) != Some("options") => {
+            return Err("`style` requires an options value. Bind `options()` with `as @edge` and use `style(@edge)`.".into());
+        }
         "pinedge" if kind(value) != Some("options") => {
             return Err("`pinedge` requires an options value.".into());
         }

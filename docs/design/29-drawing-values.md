@@ -48,8 +48,8 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 块内有绑定、循环或局部设置时保留语句块，块头使用图元表达式。图块定义仍用 `pic`，
 调用处用 `usepic` 构造要放置的实例。文字行与一组边用数组保留各段、各臂的顺序。
 
-`layer`、`spacing`、`bbox`、`trim`、`clip` 改变图稿状态，`style` 和 `pic` 定义名字，
-`each` 控制执行。样式写 `style edge = options() | stroke("accent") | width(2);`，
+`layer`、`spacing`、`bbox`、`trim`、`clip` 改变图稿状态，`pic` 定义图块，
+`each` 控制执行。样式写 `options() | stroke("accent") | width(2) as @edge;`，
 裁边写 `trim options() | left(0) | right(96);`，界框写 `bbox [[0,0],[96,64]];`。
 纯表达式不改变画面或绘图环境。
 
@@ -57,8 +57,8 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 
 已移除以图形名开头的绘图语句、位置间的空格分隔、裸标志和 `键=值` 选项。
 所有出图处都写 `draw`，包括 `draw group() | at([4,8]) { draw @node; }`。
-图形名后跟括号时按公共表达式解析。省略 `draw` 时只计算值。样式定义中的等号分隔
-名字和表达式。旧图稿需要迁移，编译器不再猜测写法，也不保留旧语法的开关。
+图形名后跟括号时按公共表达式解析。省略 `draw` 时只计算值。
+旧图稿中的样式和图块见[复用迁移表](30-reuse.md#旧图稿怎么改)。
 
 ## 旧图稿怎么改
 
@@ -95,7 +95,7 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 | `tree [0,0] "(A,B);" depth=80;` | `draw tree([0,0],"(A,B);") \| depth(80);` |
 | `chart [0,0] [200,120] line={x=[0,1] y=[3,4]};` | `draw chart([0,0],[200,120]) \| line(options() \| x([0,1]) \| y([3,4]));` |
 | `project point={p=[1,2,3] r=3};` | `draw project() \| point(options() \| p([1,2,3]) \| r(3));` |
-| `style edge = stroke=warm width=2;` | `style edge = options() \| stroke("warm") \| width(2);` |
+| `style edge = stroke=warm width=2;` | `options() \| stroke("warm") \| width(2) as @edge;` |
 | `bbox [0,0] [100,60];` | `bbox [[0,0],[100,60]];` |
 | `trim left=10;` | `trim options() \| left(10);` |
 

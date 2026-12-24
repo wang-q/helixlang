@@ -136,9 +136,9 @@ fn sloped_marks_require_a_path_and_one_rotation() {
 #[test]
 fn forward_reference_uses_the_styled_tangent() {
     let f = compile(
-        "style follow= options() | at(on_path('track',0.5)) | sloped() | upsidedown();
+        "options() | at(on_path('track',0.5)) | sloped() | upsidedown() as @follow;
 draw circle('tip',1);
-draw group() | style('follow') { draw point([4,0],'tip'); }
+draw group() | style(@follow) { draw point([4,0],'tip'); }
 draw line([0,0],[0,80]) | name('track');",
     )
     .unwrap();

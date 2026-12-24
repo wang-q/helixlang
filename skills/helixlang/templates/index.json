@@ -192,7 +192,7 @@
    "line": 1685,
    "lock": "spec",
    "statements": [
-    "style",
+    "as",
     "draw",
     "circle",
     "rect"
@@ -434,7 +434,7 @@
    "line": 1984,
    "lock": "spec",
    "statements": [
-    "style",
+    "as",
     "draw",
     "tree"
    ]
@@ -479,7 +479,6 @@
     "draw",
     "rect",
     "as",
-    "style",
     "grid",
     "point",
     "circle",
@@ -501,9 +500,8 @@
     "layer",
     "draw",
     "rect",
-    "style",
-    "circle",
     "as",
+    "circle",
     "edges",
     "math",
     "line",
@@ -524,7 +522,7 @@
     "point",
     "meet",
     "line",
-    "style",
+    "as",
     "circle",
     "math",
     "text"
@@ -542,7 +540,7 @@
     "draw",
     "rect",
     "point",
-    "style",
+    "as",
     "circle",
     "meet",
     "line",
@@ -561,7 +559,7 @@
     "layer",
     "draw",
     "rect",
-    "style",
+    "as",
     "circle",
     "point",
     "line"
@@ -692,7 +690,6 @@
     "rect",
     "grid",
     "line",
-    "style",
     "tree",
     "brace",
     "wedge",
@@ -891,7 +888,7 @@
    "covers": "wedge",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.2，行 155「wedge」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 156「wedge」"
   },
   {
    "covers": "trim",

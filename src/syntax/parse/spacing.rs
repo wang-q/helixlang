@@ -68,7 +68,6 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         | Stmt::SvgPath { .. }
         | Stmt::Paths { .. }
         | Stmt::Spacing { .. }
-        | Stmt::Style { .. }
         | Stmt::Layer { .. }
         | Stmt::Trim { .. }
         | Stmt::Clip { .. } => {}
@@ -107,7 +106,6 @@ fn stmt_keys_mut(statement: &mut Stmt) -> Option<&mut Vec<Key>> {
         | Stmt::Point { keys, .. }
         | Stmt::Tree { keys, .. }
         | Stmt::Group { keys, .. }
-        | Stmt::Style { keys, .. }
         | Stmt::Boolean { keys, .. }
         | Stmt::SvgPath { keys, .. }
         | Stmt::Paths { keys, .. } => Some(keys),

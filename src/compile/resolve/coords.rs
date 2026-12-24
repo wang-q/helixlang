@@ -686,7 +686,7 @@ impl Compiler<'_> {
     /// well — first match wins, the same order `Keys::take` uses, or a label on
     /// the path would sit on a line the figure does not draw.
     pub(in crate::compile) fn silent_corner(&self, keys: &[Key]) -> Corners {
-        let Some(k) = self.key_in(keys, "corner", 0) else {
+        let Some(k) = self.key_in(keys, "corner") else {
             return Corners::All(0.0);
         };
         match k.value.as_ref().and_then(numbers_of) {

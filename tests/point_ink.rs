@@ -80,7 +80,7 @@ fn arrow_none_only_cancels_an_inherited_arrow() {
             "| fill('accent')"
         };
         let fig = ok(&format!(
-            "style tipped = options() | arrow('end'); draw point([10, 10],'p') {dot} | style('tipped') | arrow('none') {ink};"
+            "options() | arrow('end') as @tipped; draw point([10, 10],'p') {dot} | style(@tipped) | arrow('none') {ink};"
         ));
         if dot.is_empty() {
             assert!(fig.items.is_empty(), "不写 dot 的点不画图元");
@@ -187,7 +187,8 @@ fn a_point_may_say_it_has_no_ink() {
 /// A visible `fill` inherited from a style still requires `dot()`.
 #[test]
 fn ink_from_a_style_reaches_a_point_without_a_dot() {
-    let src = "style s = options() | fill('accent');\ndraw point([10, 10],'p') | style('s');\n";
+    let src =
+        "options() | fill('accent') as @s;\ndraw point([10, 10],'p') | style(@s);\n";
     let said = message(src);
     assert!(said.contains("without `dot` has no dot"), "{said}");
     assert!(said.contains("`fill`"), "{said}");

@@ -95,7 +95,6 @@ fn statements(body: &mut [Stmt], visit: &mut impl FnMut(&mut u32)) {
             | Point { line, keys, .. }
             | Tree { line, keys, .. }
             | Group { line, keys, .. }
-            | Style { line, keys, .. }
             | SvgPath { line, keys, .. }
             | Boolean { line, keys, .. }
             | Paths { line, keys, .. } => {

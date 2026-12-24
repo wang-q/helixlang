@@ -289,9 +289,9 @@ fn a_line_is_not_something_a_frame_can_wrap() {
 /// against a box of no size.
 #[test]
 fn a_size_in_a_style_reaches_the_name_too() {
-    let fig = ok("style card = options() | size([160, 56]);
- draw rect([100, 100]) | style('card') | anchor('north_west') | name('a');
- draw rect(offset(anchor('a','south'),[0, -20])) | style('card') | anchor('north') | name('b');
+    let fig = ok("options() | size([160, 56]) as @card;
+ draw rect([100, 100]) | style(@card) | anchor('north_west') | name('a');
+ draw rect(offset(anchor('a','south'),[0, -20])) | style(@card) | anchor('north') | name('b');
  draw rect(['a','b']) | fit() | stroke('text');");
     let (min, max) = rect(&fig);
     assert!(same(min, 100.0, -32.0), "下边是 b 的底：{min:?}");

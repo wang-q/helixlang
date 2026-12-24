@@ -144,15 +144,15 @@ fn the_start_is_trimmed_too() {
     assert!((pts[1].x - 180.0).abs() < 1e-3, "停在 b 的西边：{pts:?}");
 }
 
-/// The common `style("edge")` on each `edges` value reaches every arm of
+/// The common `style(@edge)` on each `edges` value reaches every arm of
 /// the four Petri net transitions.
 #[test]
 fn a_key_on_the_header_reaches_every_arm() {
-    let fig = ok("style e = options() | stroke('text') | width(3);
+    let fig = ok("options() | stroke('text') | width(3) as @e;
  draw circle([0, 0],20) | name('a');
  draw circle([100, 0],20) | name('b');
  draw circle([0, 100],20) | name('c');
- draw edges('a',['b','c']) | style('e');");
+ draw edges('a',['b','c']) | style(@e);");
     let lines: Vec<&Item> = fig
         .items
         .iter()
@@ -198,7 +198,7 @@ fn the_header_cannot_give_every_arm_the_same_path_name() {
     let message = err("draw edges([0, 0],[[10, 0],[0, 10]]) | name('e');");
     assert!(message.contains("`edges` cannot share a name"), "{message}");
     let message = err(
-        "style named= options() | name('e'); draw edges([0, 0],[[10, 0],[0, 10]]) | style('named');",
+        "options() | name('e') as @named; draw edges([0, 0],[[10, 0],[0, 10]]) | style(@named);",
     );
     assert!(
         message.contains("`name` cannot be written inside `style`"),

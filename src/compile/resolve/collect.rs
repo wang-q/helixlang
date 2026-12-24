@@ -116,15 +116,6 @@ impl Compiler<'_> {
     /// Resolve point-to-point chains in reverse source order after the regular
     /// collection pass has made later shapes and paths available.
     pub(in crate::compile) fn collect_points_reverse(&mut self, stmts: &[Stmt], xf: Xf) {
-        self.styles.push(BTreeMap::new());
-        for stmt in stmts {
-            if let Stmt::Style { name, keys, .. } = stmt {
-                self.styles
-                    .last_mut()
-                    .expect("scope")
-                    .insert(name.clone(), keys.clone());
-            }
-        }
         for stmt in stmts.iter().rev() {
             match stmt {
                 Stmt::Point { at, name, .. } => {
@@ -139,7 +130,6 @@ impl Compiler<'_> {
                 _ => {}
             }
         }
-        self.styles.pop();
     }
 
     pub(in crate::compile) fn forget_group_names(&mut self) {
@@ -185,19 +175,8 @@ impl Compiler<'_> {
         xf: Xf,
         font: &Font,
     ) {
-        // A place may depend on a style: `size` and `pad` can arrive through
-        // `style`, and a `line`'s `corner` decides where `on_path("name",t)` lands. So
-        // this pass walks the same scopes the writer will, or a named box would
-        // be measured with a size the figure never draws.
-        self.styles.push(BTreeMap::new());
         for stmt in stmts {
             match stmt {
-                Stmt::Style { name, keys, .. } => {
-                    self.styles
-                        .last_mut()
-                        .expect("scope")
-                        .insert(name.clone(), keys.clone());
-                }
                 Stmt::Point { at, name, .. } => {
                     let Some(p) = self.silent_point(at, xf) else {
                         continue;
@@ -237,7 +216,7 @@ impl Compiler<'_> {
                     // that is not the box changes the size a name answers with,
                     // so a name read before the writer runs has to know which.
                     let kind = self
-                        .ident_in(keys, "shape", 0)
+                        .ident_in(keys, "shape")
                         .as_deref()
                         .and_then(kind_word)
                         .unwrap_or(ShapeKind::Box);
@@ -257,7 +236,7 @@ impl Compiler<'_> {
                     // The shape's own `rotate` turns the box where it stands,
                     // about the point it was placed at (two loose corners and
                     // `fit` have none: they turn about their middle).
-                    let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
+                    let spin = self.num_in(keys, "rotate").unwrap_or(0.0);
                     let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
                     let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
                     let shape = span_shape(
@@ -293,7 +272,7 @@ impl Compiler<'_> {
                         continue;
                     };
                     let center = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
-                    let spin = self.num_in(keys, "rotate", 0).unwrap_or(0.0);
+                    let spin = self.num_in(keys, "rotate").unwrap_or(0.0);
                     let gx = spun(xf, self.pivot_of(pts, *fit, xf, center), spin);
                     let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
                     let shape = span_shape(
@@ -363,7 +342,6 @@ impl Compiler<'_> {
                 _ => {}
             }
         }
-        self.styles.pop();
     }
 
     /// Every stroke that carries `name`: a name is a start, a direction and a
@@ -380,21 +358,13 @@ impl Compiler<'_> {
         xf: Xf,
         carry: &mut Option<Carry>,
     ) {
-        self.styles.push(BTreeMap::new());
         for stmt in stmts {
-            if let Stmt::Style { name, keys, .. } = stmt {
-                self.styles
-                    .last_mut()
-                    .expect("scope")
-                    .insert(name.clone(), keys.clone());
-                continue;
-            }
             if let Stmt::Group { keys, body, .. } = stmt {
                 // `emit` expands `style` before reading `clip`. Keep the
                 // path walk in the same scope when a group gets its clip key
                 // from a style.
-                let clipped = self.key_in(keys, "clip", 0).is_some()
-                    || self.key_in(keys, "step", 0).is_some();
+                let clipped = self.key_in(keys, "clip").is_some()
+                    || self.key_in(keys, "step").is_some();
                 if clipped {
                     *carry = None;
                 }
@@ -435,7 +405,7 @@ impl Compiler<'_> {
                 if let Some((name, keys)) = path_binding(stmt)
                     && let Some(geometry) = geom::resolve(item)
                 {
-                    let fillrule = if self.ident_in(keys, "fillrule", 0).as_deref()
+                    let fillrule = if self.ident_in(keys, "fillrule").as_deref()
                         == Some("evenodd")
                     {
                         FillRule::EvenOdd
@@ -450,6 +420,5 @@ impl Compiler<'_> {
                 *carry = None;
             }
         }
-        self.styles.pop();
     }
 }

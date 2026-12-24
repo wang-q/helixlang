@@ -209,7 +209,7 @@ fn through_takes_a_name() {
 /// ways there are to give one.
 #[test]
 fn a_circle_still_needs_a_radius() {
-    let message = err("draw circle([0, 0]) | style('plain');");
+    let message = err("draw circle([0, 0]) | style(options());");
     assert!(
         message
             .contains("`circle` requires a radius, `through`, `fit`, `text` or `math`"),

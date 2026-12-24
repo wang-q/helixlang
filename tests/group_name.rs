@@ -175,8 +175,8 @@ fn a_scaled_group_scales_its_box() {
 /// collected, as they do when the group is written.
 #[test]
 fn a_group_style_transforms_forward_names() {
-    let fig = ok("style shifted= options() | at([100, 40]) | rotate(90) | scale(2);
- draw group() | style('shifted') { draw rect([0, 0],[20, 10]) | name('r') | stroke('none') | fill('none'); }
+    let fig = ok("options() | at([100, 40]) | rotate(90) | scale(2) as @shifted;
+ draw group() | style(@shifted) { draw rect([0, 0],[20, 10]) | name('r') | stroke('none') | fill('none'); }
  draw line(anchor('r','east'),advance([10, 0]));");
     let shape = shape(&fig, "r");
     assert!(
@@ -290,13 +290,13 @@ fn a_group_cannot_take_both_an_array_and_a_block() {
 
 #[test]
 fn only_the_last_style_transforms_forward_names() {
-    let prefix = "style first= options() | rotate(0); style ignored= options() | at([100,40]) | scale(2);
+    let prefix = "options() | rotate(0) as @first; options() | at([100,40]) | scale(2) as @ignored;
         draw line(anchor('r','center'),[50,50]);";
     let single = ok(&format!(
-        "{prefix} draw group() | style('first') {{ draw rect([0,0],[20,10]) | name('r'); }}"
+        "{prefix} draw group() | style(@first) {{ draw rect([0,0],[20,10]) | name('r'); }}"
     ));
     let duplicate = ok(&format!(
-        "{prefix} draw group() | style('ignored') | style('first') {{ draw rect([0,0],[20,10]) | name('r'); }}"
+        "{prefix} draw group() | style(@ignored) | style(@first) {{ draw rect([0,0],[20,10]) | name('r'); }}"
     ));
     assert_eq!(
         helixlang::svg::to_svg(&single),

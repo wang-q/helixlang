@@ -105,7 +105,7 @@ fn a_closed_shape_has_no_ends_to_hang_an_arrow_on() {
 #[test]
 fn an_arrow_inherited_from_a_style_is_still_reported() {
     let d = diags(
-        "style f = options() | arrow('end');\ndraw rect([0, 0],[10, 10]) | style('f');",
+        "options() | arrow('end') as @f;\ndraw rect([0, 0],[10, 10]) | style(@f);",
     );
     assert_eq!(d.len(), 1, "{d:?}");
     assert!(d[0].msg.contains("`rect`"), "{}", d[0].msg);
@@ -279,10 +279,10 @@ fn arrow_none_disables_inherited_heads_on_paths_without_ends() {
         "draw text([0,0],\"label\")",
     ] {
         ok(&format!(
-            "style tipped= options() | arrow('end'); {statement} | style('tipped') | arrow('none');"
+            "options() | arrow('end') as @tipped; {statement} | style(@tipped) | arrow('none');"
         ));
     }
     ok(
-        "style tipped= options() | arrow('end'); draw paths() | style('tipped') | arrow('none') { draw circle([0,0],10); };",
+        "options() | arrow('end') as @tipped; draw paths() | style(@tipped) | arrow('none') { draw circle([0,0],10); };",
     );
 }

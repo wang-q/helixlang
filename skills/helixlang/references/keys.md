@@ -84,7 +84,7 @@
 | `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 | 819 |
 | `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 820 |
 | `above` / `below` | 数（`text`、带 `sloped` 的 `group` 或 `usepic`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 | 821 |
-| `style` | 样式名，如 `style("edge")`。样式定义见 §2.2 | 无 | 822 |
+| `style` | 选项值，如 `style(@edge)` 或 `style(options() \| stroke("accent"))`。覆盖次序见 §2.4 | 无 | 822 |
 | `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` | 823 |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` | 824 |
 | `depth` | 非负数（仅 `tree`，根到最深叶的横向距离，`tidy` 为父子框的横向间隔） | 必写 | 825 |

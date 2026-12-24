@@ -12,7 +12,7 @@
   → tokens.rs           识别记号、范围和配对的分隔符
   → drawing.rs          划分绘图块，同一层的计算交给 HelixExpr 作为一个程序执行
                         展开 each，保留绘图原文、作用域和来源
-  → grammar.rs          读取指令，处理语句块、样式名和图块名
+  → grammar.rs          读取指令，处理语句块和图块名
       → slots.rs        将指令参数作为一个公共表达式读取，按原文位置复用绑定计划
       → eval.rs         提供宿主函数和输入，交给 HelixExpr 求值
       → coordinates.rs  求出数值点或保留延后定位的坐标操作
@@ -44,7 +44,7 @@
 结果表达式一直写到文件末尾。语句可以跨行或同行连写。绘图块的右花括号后可加一个分号。
 `Drawing::split` 在原文中处理这个分号，单独或连续的分号会报错。
 
-`src/syntax/ast.rs` 的 `STATEMENTS` 列出九条指令。`CONSTRUCTORS` 列出可生成图元的函数。
+`src/syntax/ast.rs` 的 `STATEMENTS` 列出八条指令。`CONSTRUCTORS` 列出可生成图元的函数。
 两类名字与 `Stmt` 变体的对应关系见[规范 §2.2](HELIXLANG.md#22-语句)。
 `Drawing::starts_expression` 先识别形参、公共函数和构造函数调用。在混合程序中也要区分下列情况。
 
@@ -54,7 +54,7 @@
 | `circle([0,0],3);` | 构造图元并丢弃结果 |
 | `draw circle([0,0],3);` | 绘制一个圆 |
 | `trim(" a ")`、`trim options() \| left(10);` | 前者调用公共函数，后者调用裁边指令 |
-| `style edge = options() \| width(2);`、`style(@g,"edge")` | 定义样式、在图元上引用样式 |
+| `options() \| width(2) as @edge;`、`style(@g,@edge)` | 绑定选项值，调用函数给图元设置默认选项 |
 | `clip (if(@ok,"a","b"));`、`clip(@g,"a")` | 前者设置画面裁切，后者给组设置裁切。只检查外层实参之间的逗号 |
 
 `Drawing::split` 为每个作用域建立一个 `Block`。相邻的表达式语句由 `expression_run`

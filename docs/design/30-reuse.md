@@ -66,8 +66,12 @@ draw @points | map(p => circle(@p,8) | fill("warm")) | group();
 | `draw usepic("dot") \| at([12,8]);` | `draw @dot \| at([12,8]);` |
 
 `as` 使用公共变量名。原来的 `left-node.v2` 可以改成 `@left_node_v2`。
-若旧图稿中已有同名变量，给新绑定另取名字。按名称动态选择样式时，用关联列表保存选项值，
-在 `style` 的实参里取出对应的值。靠重新定义同名样式改变已有图形的写法，改为显式传参。
+函数和样式也用这套名字。画廊的切线原来用 `tangent` 同时命名函数和样式。
+迁移后 `@tangent(2)` 计算纵坐标，`style(@tangent_style)` 设置切线的颜色和虚线。
+
+按条件选择样式时，让分支返回选项值。画廊的刻度原来用 `style(if(@major,"tickmajor","tickminor"))`，
+迁移后写 `style(if(@major,@tickmajor,@tickminor))`。按名称查找时，可以从关联列表里取出选项值。
+原先靠重定义同名样式改变已有图形的写法，改为给函数显式传参。
 
 ## 实施与验收
 

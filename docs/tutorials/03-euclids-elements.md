@@ -63,8 +63,8 @@ A、B 来。源码的基准是 `(0,0)` 与 `(1.25, 0.25)`。按 1cm 折 60，横
 ## 3. 圆：半径是两点之间的距离
 
 ```hxs
-draw circle("A") | through("B") | name("D") | style("help");
-draw circle("B") | through("A") | name("E") | style("help");
+draw circle("A") | through("B") | name("D") | style(@help);
+draw circle("B") | through("A") | name("E") | style(@help);
 ```
 
 `through` 就是 `circle through=(B)`：**半径是圆心到这个点的距离**，在这条语句自己的坐标系里量。
@@ -104,8 +104,8 @@ draw meet("D","E") | take_side("above") | name("C");
 draw line("A","C","B") | close() | fill(alpha("warm",0.34)) | stroke("none");
 
 layer 1;
-draw line("A","B") | style("input");
-draw line("A","C","B") | style("output");
+draw line("A","B") | style(@input);
+draw line("A","C","B") | style(@output);
 ```
 
 源码把这块填色写在最后，却放在 `background` 层：
@@ -127,8 +127,8 @@ draw line("A","C","B") | style("output");
 ## 6. 五个字母：`anchor("D","west")` 是圆的边缘
 
 ```hxs
-draw "D" | anchor("west") | offset([-8, -5]) | math("$D$") | size(17) | style("plain_word") | anchor("base_east");
-draw "E" | anchor("east") | offset([8, -5]) | math("$E$") | size(17) | style("plain_word")
+draw "D" | anchor("west") | offset([-8, -5]) | math("$D$") | size(17) | style(@plain_word) | anchor("base_east");
+draw "E" | anchor("east") | offset([8, -5]) | math("$E$") | size(17) | style(@plain_word)
     | anchor("base_west");
 ```
 
@@ -140,12 +140,12 @@ A、B、C 三个字母用同样的办法贴在各自的点旁边，只是没有"
 所以偏移量直接写：
 
 ```hxs
-draw "A" | offset([-9, -5]) | math("$A$") | size(17) | style("in_word") | anchor("base_east");
-draw "B" | offset([9, -5]) | math("$B$") | size(17) | style("in_word") | anchor("base_west");
-draw "C" | offset([0, 10]) | math("$C$") | size(17) | style("out_word") | anchor("base");
+draw "A" | offset([-9, -5]) | math("$A$") | size(17) | style(@in_word) | anchor("base_east");
+draw "B" | offset([9, -5]) | math("$B$") | size(17) | style(@in_word) | anchor("base_west");
+draw "C" | offset([0, 10]) | math("$C$") | size(17) | style(@out_word) | anchor("base");
 ```
 
-三个样式就是三种墨：`input`（已知的）、`output`（作出来的）、`plain_word`（圆的代号）。
+三个字色分别由 `@in_word`（已知点）、`@out_word`（作出的点）和 `@plain_word`（圆的代号）给出。
 源码里前两样是两个 `\colorlet`，换成调色板上最接近的两支 `accent` 与 `miss`；`D`、`E` 在源码里
 是正文黑（`\def\D{$D$}`），这里压暗一档成 `text_secondary`——它们只是圆的代号，不参与论证，
 不该和 A、B、C 抢读。
@@ -201,20 +201,20 @@ draw meet("D","E") | take_side("above") | name("C");
 draw line("A","C","B") | close() | fill(alpha("warm",0.34)) | stroke("none");
 
 layer 1;
-style input = options() | stroke("accent") | width(1.7);
-style output = options() | stroke("miss") | width(1.7);
-style help = options() | stroke(alpha("text_dim",0.5)) | width(0.9);
-style dot = options() | fill(alpha("text",0.55)) | stroke("none");
+options() | stroke("accent") | width(1.7) as @input;
+options() | stroke("miss") | width(1.7) as @output;
+options() | stroke(alpha("text_dim",0.5)) | width(0.9) as @help;
+options() | fill(alpha("text",0.55)) | stroke("none") as @dot;
 
-draw circle("A") | through("B") | name("D") | style("help");
-draw circle("B") | through("A") | name("E") | style("help");
+draw circle("A") | through("B") | name("D") | style(@help);
+draw circle("B") | through("A") | name("E") | style(@help);
 
-draw line("A","B") | style("input");
-draw line("A","C","B") | style("output");
+draw line("A","B") | style(@input);
+draw line("A","C","B") | style(@output);
 
-draw circle("A",4.2) | style("dot");
-draw circle("B",4.2) | style("dot");
-draw circle("C",4.2) | style("dot");
+draw circle("A",4.2) | style(@dot);
+draw circle("B",4.2) | style(@dot);
+draw circle("C",4.2) | style(@dot);
 ```
 
 ## 9. 跑起来、改它

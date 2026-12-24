@@ -197,7 +197,7 @@ impl Keys {
         let k = self.take(name)?;
         color_of(&k, diags)
     }
-    /// A named style can supply either part of a text or math backdrop.
+    /// A style value can supply either part of a text or math backdrop.
     pub(in crate::compile) fn backdrop(
         &mut self,
         diags: &mut Vec<Diag>,

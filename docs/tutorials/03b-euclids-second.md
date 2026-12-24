@@ -100,8 +100,8 @@ Construction of D*，正文说"要重画这些圆太麻烦了"。**麻烦是真�
 ## 4. 用 `lerp` 把直线延长到 3.75 倍
 
 ```hxs
-draw line("D",lerp("D","A",3.75)) | name("ray_a") | style("help");
-draw line("D",lerp("D","B",3.75)) | name("ray_b") | style("help");
+draw line("D",lerp("D","A",3.75)) | name("ray_a") | style(@help);
+draw line("D",lerp("D","B",3.75)) | name("ray_b") | style(@help);
 ```
 
 `lerp("D","A",3.75)` 给出 `D + 3.75·(A − D)`。把比例写成 0.5 就取 DA 的中点，
@@ -116,7 +116,7 @@ draw line("D",lerp("D","B",3.75)) | name("ray_b") | style("help");
 ## 5. 圆与一条线：`meet` 收两个名字，其中可以有一条线
 
 ```hxs
-draw circle("B") | through("C") | name("H") | style("help");
+draw circle("B") | through("C") | name("H") | style(@help);
 draw meet("H","ray_b") | name("G");
 ```
 
@@ -152,7 +152,7 @@ TikZ 用 `name path` 给路径起名，再用 `of=H and B--F` 取交点。
 ## 6. 第二个圆，以及为什么 `L` 也只有一个
 
 ```hxs
-draw circle("D") | through("G") | name("K") | style("help");
+draw circle("D") | through("G") | name("K") | style(@help);
 draw meet("K","ray_a") | name("L");
 ```
 
@@ -242,26 +242,26 @@ draw point([290, 246],"B");
 draw point([290, 372],"C");
 
 layer 1;
-style input = options() | stroke("accent") | width(1.7);
-style output = options() | stroke("miss") | width(1.7);
-style help = options() | stroke(alpha("text_dim",0.5)) | width(0.9);
+options() | stroke("accent") | width(1.7) as @input;
+options() | stroke("miss") | width(1.7) as @output;
+options() | stroke(alpha("text_dim",0.5)) | width(0.9) as @help;
 
 draw circle("A") | through("B") | stroke("none") | name("around_a");
 draw circle("B") | through("A") | stroke("none") | name("around_b");
 draw meet("around_a","around_b") | take_side("above") | name("D");
 
-draw line("D",lerp("D","A",3.75)) | name("ray_a") | style("help");
-draw line("D",lerp("D","B",3.75)) | name("ray_b") | style("help");
+draw line("D",lerp("D","A",3.75)) | name("ray_a") | style(@help);
+draw line("D",lerp("D","B",3.75)) | name("ray_b") | style(@help);
 
-draw circle("B") | through("C") | name("H") | style("help");
+draw circle("B") | through("C") | name("H") | style(@help);
 draw meet("H","ray_b") | name("G");
 
-draw circle("D") | through("G") | name("K") | style("help");
+draw circle("D") | through("G") | name("K") | style(@help);
 draw meet("K","ray_a") | name("L");
 
-draw line("B","C") | style("input");
-draw line("A","B") | style("help");
-draw line("A","L") | style("output");
+draw line("B","C") | style(@input);
+draw line("A","B") | style(@help);
+draw line("A","L") | style(@output);
 ```
 
 ## 10. 跑起来、改它

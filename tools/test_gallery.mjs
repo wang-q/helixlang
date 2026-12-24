@@ -70,7 +70,7 @@ const slots = [
   [v => regions + `clip ${v}; draw rect([0,0],[8,8]);`, ' | if("a","b")'],
   [v => `draw circle([0,0],3) | opacity(${v});`, ' | if(0,1)'],
   [v => `draw group() | opacity(${v}) { draw circle([0,0],3); }`, ' | if(0,1)'],
-  [v => `style s = options() | opacity(${v}); draw circle([0,0],3) | style("s");`, ' | if(0.25,0.5)'],
+  [v => `options() | opacity(${v}) as @s; draw circle([0,0],3) | style(@s);`, ' | if(0.25,0.5)'],
   [v => `draw text([0,0],${v}) | color("warm");`, ' | if("a","b")'],
   [v => `draw edges([0,0],[${v}]);`, ' | if([3,4],[4,5])'],
   [v => `draw group() | scale(${v}) { draw circle([0,0],1); }`, ' | if(1,2)'],
@@ -284,8 +284,9 @@ const multiline = window.HelixHL.highlight('draw text([0,0],"first\n@line | fill
 const continued = multiline.split('\n')[1];
 assert.match(continued, /^<span class="t-s">@line \| fill\(\)"<\/span>/);
 assert.doesNotMatch(continued, /class="t-[vk]"/);
-const calls = window.HelixHL.highlight('style s = options() | stroke("warm"); draw @edge | style("s");');
-assert.match(calls, /class="t-w">style</);
+const calls = window.HelixHL.highlight('options() | stroke("warm") as @s; draw @edge | style(@s);');
+assert.doesNotMatch(calls, /class="t-w">style</);
+assert.equal(calls.match(/class="t-v">@s</g)?.length, 2);
 assert.match(calls, /class="t-k">style</);
 const columns = window.HelixHL.highlight('draw line([@1,@2],hv([3,4]),sine([5,6]));');
 assert.equal(columns.match(/class="t-v">@\d</g)?.length, 2);

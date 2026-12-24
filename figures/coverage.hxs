@@ -8,8 +8,8 @@
 
 layer 0;
 draw rect([0, 0],[@right + 40, @top + 60]) | fill("bg");
-style lattice = options() | stroke("border") | width(1) | dash([2,4]);
-draw grid([80, 60],[@right, @top],[@width / 13, @height / 6]) | phase("corner") | style("lattice");
+options() | stroke("border") | width(1) | dash([2,4]) as @lattice;
+draw grid([80, 60],[@right, @top],[@width / 13, @height / 6]) | phase("corner") | style(@lattice);
 
 layer 1;
 (r => [80 + @r:pos * @sx, 60 + @r:depth * @sy]) as @toPoint;

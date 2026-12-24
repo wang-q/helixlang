@@ -32,21 +32,21 @@ diff docs/topics/groups.tsv out/groups.tsv
 
 ## 同一列位置画两项统计
 
-两幅图的左边界都是 62，右边界都是 420。样式 `xscale` 固定相同的横轴范围与刻度。A 在框右侧列出两种颜色，B 按相同次序画两个系列。
+两幅图的左边界都是 62，右边界都是 420。选项值 `@xscale` 固定相同的横轴范围与刻度。A 在框右侧列出两种颜色，B 按相同次序画两个系列。
 横坐标 4150 kb 对应起点 4100001 到 4200000 的窗口。橙色系列有 875 条记录，平均 GC 为 52.5566%。
 换表时每个区间都要有两组记录。缺组时报错，表里的平均值保留 tva 输出的精度。
 
 ```hxs
 draw rect([0,0],[542,358]) | fill("bg");
-style xscale = options()
-    | x_axis(options() | minimum(3700) | maximum(4200) | ticks(options() | step(100)) | grid());
+options()
+    | x_axis(options() | minimum(3700) | maximum(4200) | ticks(options() | step(100)) | grid()) as @xscale;
 draw text([16,334],"A    Mean GC") | anchor("west") | size(14);
-draw chart([62,207],[420,312]) | style("xscale")
+draw chart([62,207],[420,312]) | style(@xscale)
     | y_axis(options() | minimum(10) | maximum(60) | ticks(options() | step(10) | suffix("%")))
     | line(options() | data(@groups) | x("kb") | y("neg") | stroke("accent") | width(2) | legend("Signal -1"))
     | line(options() | data(@groups) | x("kb") | y("pos") | stroke("warm") | width(2) | legend("Signal +1"));
 draw text([16,157],"B    Windows") | anchor("west") | size(14);
-draw chart([62,46],[420,138]) | style("xscale")
+draw chart([62,46],[420,138]) | style(@xscale)
     | y_axis(options() | minimum(400) | maximum(900) | ticks(options() | step(100)))
     | line(options() | data(@groups) | x("kb") | y("nneg") | stroke("accent") | width(2))
     | line(options() | data(@groups) | x("kb") | y("npos") | stroke("warm") | width(2));

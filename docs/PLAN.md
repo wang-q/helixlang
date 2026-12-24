@@ -11,7 +11,7 @@
 [数组坐标](design/27-array-coordinates.md)列出点、路径、键值和图表数据的符号变更。
 图形、路径和组合图都已改用构造函数与选项管道。`draw` 读取一个图元值。
 旧语句与图稿改写见[图形迁移表](design/29-drawing-values.md#旧图稿怎么改)。
-下一步用 `as` 绑定选项值和组，分两步迁移[样式和图块](design/30-reuse.md)。
+样式已改用 `as` 绑定选项值，下一步将图块迁移为组，见[样式和图块](design/30-reuse.md)。
 [更新依赖](design/23-hxs-expressions.md#更新依赖)时同步原生和 WASM 两份锁文件。
 发布前按[迁移指南](design/24-hxs-migration.md)复查图稿、宿主接口和输出。
 

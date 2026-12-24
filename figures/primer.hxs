@@ -5,11 +5,11 @@
 // 文本锚、公式的 display / inline、`group` 的变换，各占一格。它的输出被
 // `tests/golden/primer.svg` 锁住——改语法或改 `svg.rs`，diff 立刻出现在那边。
 
-style rule  = options() | stroke("border") | width(1) | dash([4,3]);
-style frame = options() | stroke("accent") | width(1.4) | cap("round");
+options() | stroke("border") | width(1) | dash([4,3]) as @rule;
+options() | stroke("accent") | width(1.4) | cap("round") as @frame;
 
 // 矩形与圆：圆角、填充、描边各一个来源
-draw rect([20, 70],[200, 165]) | corner(8) | style("rule");
+draw rect([20, 70],[200, 165]) | corner(8) | style(@rule);
 draw circle([60, 118],22) | fill("track") | stroke("accent") | width(1.2);
 draw circle([60, 118],3) | fill("warm");
 

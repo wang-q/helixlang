@@ -9,8 +9,8 @@ draw rect([0, 0],[640, 400]) | fill("bg");
 
 // 框：x 90…550（十个格子，每格 46），y 60…340（每格 56 = 20 个单位）。
 // 两个方向都正好除尽，所以四条边都是网格线，不必另画 `rect`。
-style lattice = options() | stroke("border") | width(1) | dash([2,4]);
-draw grid([90, 60],[550, 340],[46, 56]) | phase("corner") | style("lattice");
+options() | stroke("border") | width(1) | dash([2,4]) as @lattice;
+draw grid([90, 60],[550, 340],[46, 56]) | phase("corner") | style(@lattice);
 
 // 一条单位线：60 px 的底，2.8 px 一个单位，100 个单位就是框顶。
 60 as @base;

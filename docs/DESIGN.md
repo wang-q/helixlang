@@ -24,7 +24,7 @@ HXS 是 HelixExpr 的超集。验收时把完整程序原样交给两个入口�
 坐标和绘图参数向公共值的迁移见[数组坐标](design/27-array-coordinates.md)。
 
 构造、设置选项与组合图形都由表达式完成。`draw` 在当前坐标系和图层中绘制结果，
-`style` 和 `pic` 定义可复用的名字，`each` 及画布指令控制绘制过程。
+`pic` 定义图块，`each` 及画布指令控制绘制过程。样式通过[选项值与函数](design/30-reuse.md)复用。
 `circle([10,10],4) | fill("warm")` 可以作为程序结果，也可以放进数组。只有 `draw` 会把它交给编译器。
 [图形值设计](design/29-drawing-values.md)记录语法、作用域与迁移依据。
 
@@ -72,7 +72,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 `src/syntax/vars/` 将宿主输入转换为表达式值。HelixExpr 对整份图稿分词，识别字符串和注释。
 `src/syntax/parse/` 的 `tokens.rs` 在这些记号上标出绘图分隔符和分组位置。
 `drawing.rs` 记录绑定的可见范围、每次循环的输入和原文位置。
-`grammar.rs` 读取九条指令，`slots.rs` 读取指令参数，`eval.rs` 调用 `helixlang::expr` 并提供绘图函数。
+`grammar.rs` 读取八条指令，`slots.rs` 读取指令参数，`eval.rs` 调用 `helixlang::expr` 并提供绘图函数。
 `graphic/` 负责构造图元、应用选项和把 `draw` 的结果转换为 `ast::Stmt`。
 `coordinates.rs` 将表达式值转换为坐标，几何算法与编译器共用 `src/geometry/geom/coordinates.rs`。
 间距和诊断分别在 `spacing.rs` 与 `diagnostic.rs`，调用位置映射在 `graphic/source.rs`。

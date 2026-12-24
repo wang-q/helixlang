@@ -352,7 +352,7 @@ fn negative_written_distances_are_rejected() {
     }
 }
 
-/// `at` on a group or inside a named style uses the active `spacing` for omitted distances.
+/// `at` on a group or inside a style value uses the active `spacing` for omitted distances.
 #[test]
 fn a_placement_in_a_key_uses_the_active_spacing() {
     let group = ok("spacing 20;
@@ -366,8 +366,8 @@ draw point([50, 50],'a');
 
     let styled = ok("spacing 20;
 draw point([50, 50],'a');
- style s= options() | at(beside('a','below'));
- draw group() | style('s') {
+ options() | at(beside('a','below')) as @s;
+ draw group() | style(@s) {
   draw circle([0, 0],5) | name('b');
 }");
     let b = centre(&styled, "b");

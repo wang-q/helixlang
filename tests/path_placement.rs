@@ -76,8 +76,8 @@ fn repeated_groups_reject_ambiguous_names_and_invalid_steps() {
 fn rotated_mark_offset_agrees_with_forward_anchors() {
     let fig = compile(
         "draw circle('dot',2);
-    style follow= options() | at(on_path('p',0.5)) | sloped() | below(4);
-    draw group() | style('follow') { draw point([2,0],'dot'); }
+    options() | at(on_path('p',0.5)) | sloped() | below(4) as @follow;
+    draw group() | style(@follow) { draw point([2,0],'dot'); }
     draw line([0,0],[0,80]) | name('p');",
     )
     .unwrap();

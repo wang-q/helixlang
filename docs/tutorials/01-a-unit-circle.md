@@ -39,12 +39,12 @@ draw rect([0, 0],[800, 540]) | fill("bg");
 250 as @cx;
 270 as @cy;
 
-style axis = options() | stroke("text_secondary") | width(1.4) | cap("round") | arrow("end");
-draw line([50, @cy],[470, @cy]) | style("axis");
-draw line([@cx, 55],[@cx, 490]) | style("axis");
+options() | stroke("text_secondary") | width(1.4) | cap("round") | arrow("end") as @axis;
+draw line([50, @cy],[470, @cy]) | style(@axis);
+draw line([@cx, 55],[@cx, 490]) | style(@axis);
 ```
 
-`style` 是一组命名的绘制属性；`style("axis")` 把它贴到一条 `line` 上。`arrow("end")` 只对开放路径有意义，所以轴是 `line`，不是 `rect`。`cap("round")` 让线端在箭头旁边不显得被切断。
+`style` 是一组命名的绘制属性；`style(@axis)` 把它贴到一条 `line` 上。`arrow("end")` 只对开放路径有意义，所以轴是 `line`，不是 `rect`。`cap("round")` 让线端在箭头旁边不显得被切断。
 
 轴比圆长出去半格，四周都留了余地：图不是从画布边缘开始的，边距属于版面，不属几何。
 
@@ -60,8 +60,8 @@ draw line([@cx, 55],[@cx, 490]) | style("axis");
 @cy - 3 * @h as @gb;
 @cy + 3 * @h as @gt;
 
-style grid = options() | stroke("border") | width(0.8);
-draw grid([@gl, @gb],[@gr, @gt],@h) | phase("corner") | style("grid");
+options() | stroke("border") | width(0.8) as @grid;
+draw grid([@gl, @gb],[@gr, @gt],@h) | phase("corner") | style(@grid);
 ```
 
 一条语句发十二根线，IR 里还是十二个 `Item::Line`——`grid` 是写法，不是新图元。它每一根线各自起 dash 相位，所以虚线网格也不会在角上被切断；这张图用实线，理由只是原图用实线。
@@ -191,9 +191,9 @@ x 轴三个刻度、y 轴四个，和原图一样：`-1`、`-1/2`、`1` 与 `-1`
 一条短线、一个数字，两样是同一个东西的两半——数字写的正是这条线在哪儿——所以它们一起重复：
 
 ```hxs
-style tick = options() | stroke("text_secondary") | width(1.2);
+options() | stroke("text_secondary") | width(1.2) as @tick;
 each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
-  draw line([@x, @dn],[@x, @up]) | style("tick");
+  draw line([@x, @dn],[@x, @up]) | style(@tick);
   draw math([@x, @lab],@t) | size(13) | color("text_secondary") | anchor("base") | bg();
 }
 ```
@@ -315,8 +315,8 @@ sin_deg(@deg) as @s;
 @cy - 20 as @lab;                 // x 刻度的落点：按最高的那个盒留位
 
 // 网格：±1.5 圈住整圆，每 0.5 一格。0 那两条与轴重合，轴画在后面盖住。
-style grid = options() | stroke("border") | width(0.8);
-draw grid([@gl, @gb],[@gr, @gt],@h) | phase("corner") | style("grid");
+options() | stroke("border") | width(0.8) as @grid;
+draw grid([@gl, @gb],[@gr, @gt],@h) | phase("corner") | style(@grid);
 
 // 圆先于轴、也先于刻度：源码里的次序是网格、圆、轴、刻度（`\draw (0,0) circle`
 // 写在两条 `\draw[->]` 前面）。刻度数字的白底要压住圆周，就得画在圆的后头 ——
@@ -329,22 +329,22 @@ draw point([@tx, @ty],"t");
 draw circle("o",@r) | stroke("text_secondary") | width(1.2);
 
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
-style axis = options() | stroke("text_secondary") | width(1.4) | cap("round") | arrow("end");
-draw line([50, @cy],[470, @cy]) | style("axis");
-draw line([@cx, 55],[@cx, 490]) | style("axis");
+options() | stroke("text_secondary") | width(1.4) | cap("round") | arrow("end") as @axis;
+draw line([50, @cy],[470, @cy]) | style(@axis);
+draw line([@cx, 55],[@cx, 490]) | style(@axis);
 
 // 刻度：短线在轴上，数字在轴外。`bg()` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
-style tick = options() | stroke("text_secondary") | width(1.2);
+options() | stroke("text_secondary") | width(1.2) as @tick;
 
 // 刻度与刻度上的字是同一个东西的两个部分，所以它们一起重复：`each` 的值是
 // 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
 each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
-  draw line([@x, @dn],[@x, @up]) | style("tick");
+  draw line([@x, @dn],[@x, @up]) | style(@tick);
   draw math([@x, @lab],@t) | size(13) | color("text_secondary") | anchor("base") | bg();
 }
 each [[@y1, "-1"], [@ym, "-\frac{1}{2}"], [@yn, "\frac{1}{2}"], [@y2, "1"]] as [@y, @t] {
-  draw line([@lf, @y],[@rt, @y]) | style("tick");
+  draw line([@lf, @y],[@rt, @y]) | style(@tick);
   draw math([@nx, @y - 5],@t) | size(13) | color("text_secondary") | anchor("base_east") | bg();
 }
 
@@ -428,7 +428,7 @@ $ cargo test --test tutorials
 | 命名点与 `"名字"` | `o`、`p`、`f`、`t` | 正常；名字全局，写在使用之后也行 |
 | 坐标函数 `xy`、`offset`、`lerp` | 垂足和三条线的标注 | 取中点再平移用管道连接 |
 | 形状锚点 `anchor("名字","方位")` | （这张图没用；`figures/callout.hxs` 用） | 正常；九个方位，圆的落在圆上 |
-| `style` 与逐条覆盖 | `grid`、`axis`、`tick` | 正常；`style` 是起点，不是锁死 |
+| `style` 与逐条覆盖 | `@grid`、`@axis`、`@tick` | 图元自己的选项优先于 `style` 提供的选项 |
 | `layer` | 0 坐标系、1 扇形与三条线、2 文字 | 正常；`splits` 记录了边界 |
 | `as` / `@名字` / 三角函数 | 圆心、半径、网格与刻度的落点 | 带 `_deg` 的三角函数按度计算 |
 | `each` | 七个刻度（三横四竖），两条语句各写一次 | 每次取一个位置和一段公式 |

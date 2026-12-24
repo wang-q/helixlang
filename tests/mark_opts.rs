@@ -178,7 +178,8 @@ fn name_makes_the_label_a_shape() {
 #[test]
 fn a_pin_edge_takes_a_lines_look() {
     let fig = ok(
-        "draw circle([0, 0],20) | pin(options() | position('east') | text(\"X\") | pinedge(options() | stroke('accent') | width(4))) | stroke('none');",
+        "options() | stroke('accent') | width(4) as @edge;
+        draw circle([0, 0],20) | pin(options() | position('east') | text(\"X\") | pinedge(@edge)) | stroke('none');",
     );
     let (pts, style) = &lines(&fig)[0];
     assert_eq!(pts.len(), 2, "一条细线");
@@ -197,11 +198,11 @@ fn a_pin_edge_takes_dash_and_cap_style_keys() {
     assert_eq!(style.cap, Cap::Round);
 }
 
-/// The nested list reads direct line style values, not a statement-level style alias.
+/// Pin edges take their line options directly.
 #[test]
-fn a_pin_edge_does_not_expand_named_styles() {
+fn a_pin_edge_refuses_a_nested_style_modifier() {
     let message = err(
-        "draw circle([0, 0],20) | pin(options() | position('east') | text(\"X\") | pinedge(options() | style('edge'))) | stroke('none');",
+        "draw circle([0, 0],20) | pin(options() | position('east') | text(\"X\") | pinedge(options() | style(options() | width(2)))) | stroke('none');",
     );
     assert!(
         message.contains("Key `style` cannot be used on this statement"),

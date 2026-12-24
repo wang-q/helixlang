@@ -482,7 +482,7 @@ pub(in crate::compile) struct TextLook {
     pub(in crate::compile) textdepth: Option<f32>,
 }
 
-/// Both passes measure the label after expanding the named style. The shape
+/// Both passes measure the label after applying the style defaults. The shape
 /// supplies its own text and split, while typography and inset can be inherited.
 pub(in crate::compile) fn node_in(
     items: &[Key],

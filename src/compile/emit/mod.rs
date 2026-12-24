@@ -17,7 +17,6 @@ use crate::compile::{Compiler, NamedPath, path_binding};
 use crate::font::Font;
 use crate::geom;
 use crate::ir::{Item, Place};
-use std::collections::BTreeMap;
 
 // Moving a sampled point along the drawing axes drops its path tangent.
 fn path_requirement(mut at: Option<&Coord>, message: &str) -> String {
@@ -42,13 +41,11 @@ impl<'a> Compiler<'a> {
         xf: Xf,
         font: &'a Font,
     ) {
-        self.styles.push(BTreeMap::new());
         self.depth += 1;
         for stmt in stmts {
             self.emit(stmt, xf, font);
         }
         self.depth -= 1;
-        self.styles.pop();
     }
 
     fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
@@ -67,12 +64,6 @@ impl<'a> Compiler<'a> {
 
     fn emit_stmt(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
         match stmt {
-            Stmt::Style { name, keys, .. } => {
-                self.styles
-                    .last_mut()
-                    .expect("scope")
-                    .insert(name.clone(), keys.clone());
-            }
             Stmt::Layer { n, line, .. } => self.switch_layer(*n, *line),
             Stmt::Bbox { a, b, line } => self.set_frame(a, b, xf, *line, font),
             Stmt::Clip { name, line } => self.place_clip(name, *line),
@@ -155,13 +146,12 @@ impl<'a> Compiler<'a> {
         let pending_path = path_binding(stmt)
             .filter(|(name, _)| !self.paths.contains_key(*name))
             .and_then(|(name, keys)| {
-                let fillrule = if self.ident_in(keys, "fillrule", 0).as_deref()
-                    == Some("evenodd")
-                {
-                    crate::ir::FillRule::EvenOdd
-                } else {
-                    crate::ir::FillRule::NonZero
-                };
+                let fillrule =
+                    if self.ident_in(keys, "fillrule").as_deref() == Some("evenodd") {
+                        crate::ir::FillRule::EvenOdd
+                    } else {
+                        crate::ir::FillRule::NonZero
+                    };
                 self.stroke_item(stmt, xf, self.carry)
                     .and_then(|item| geom::resolve(&item))
                     .map(|geometry| (name.to_string(), NamedPath { geometry, fillrule }))
@@ -188,7 +178,6 @@ impl<'a> Compiler<'a> {
             Stmt::Boolean{..}|Stmt::SvgPath { .. } | Stmt::Paths { .. } => self.emit_paths(stmt, xf, font),
             Stmt::Group { .. }
             | Stmt::Point { .. }
-            | Stmt::Style { .. }
             | Stmt::Layer { .. }
             // `spacing` was read while parsing, where the coordinates that obey
             // it are written; nothing is left for the drawing.

@@ -109,8 +109,8 @@ fn a_long_forward_point_chain_resolves_to_its_last_point() {
 #[test]
 fn reverse_point_collection_uses_group_styles_and_later_paths() {
     let fig = ok(
-        "style shifted= options() | at([100,40]) | rotate(90) | scale(2);
- draw group() | style('shifted') {
+        "options() | at([100,40]) | rotate(90) | scale(2) as @shifted;
+ draw group() | style(@shifted) {
  draw point('p1','p0');
  draw point(on_path('edge',0.5),'p1');
  draw line([0,0],[20,0]) | name('edge');
@@ -142,7 +142,7 @@ fn a_cycle_of_points_is_reported_instead_of_looping() {
 #[test]
 fn statement_keys_beat_the_referenced_style() {
     let fig = ok(
-        "style b = options() | stroke('accent') | width(4);\ndraw line([0,0],[10,0]) | style('b') | width(2);",
+        "options() | stroke('accent') | width(4) as @b;\ndraw line([0,0],[10,0]) | style(@b) | width(2);",
     );
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
@@ -153,9 +153,9 @@ fn statement_keys_beat_the_referenced_style() {
 
 #[test]
 fn a_style_chain_resolves_outside_in() {
-    let fig = ok("style base = options() | stroke('warm') | width(3);
-style thick = options() | style('base') | width(5);
- draw line([0,0],[10,0]) | style('thick');");
+    let fig = ok("options() | stroke('warm') | width(3) as @base;
+options() | style(@base) | width(5) as @thick;
+ draw line([0,0],[10,0]) | style(@thick);");
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
@@ -1215,9 +1215,8 @@ fn a_run_has_no_opacity() {
     // 颜色上的 alpha 还是可以的：那是同一件事说得出的那个写法。
     ok("draw text([0, 0],\"x\") | color(alpha('text_dim',0.4));");
     // 从样式继承来的也一样：解析器看不见它，编译这一遍要拦下。
-    let message = err(
-        "style dim = options() | opacity(0.4); draw text([0, 0],\"x\") | style('dim');",
-    );
+    let message =
+        err("options() | opacity(0.4) as @dim; draw text([0, 0],\"x\") | style(@dim);");
     assert!(message.contains("opacity"), "{message}");
     // 公式也没有这个键：它同样会收下一个不读的样式。
     let message = err("draw math([0, 0],\"x\") | opacity(0.5);");

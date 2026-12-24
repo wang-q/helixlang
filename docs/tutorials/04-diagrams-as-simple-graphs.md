@@ -132,20 +132,20 @@ TikZ 用 `top color=` 和 `bottom color=` 分别给出上沿和下沿的颜色�
 
 ```hxs
 // 源码：\chainin (plus) [join=by {vh path,tip}]  +  \chainin (p8) [join=by {hv path,tip}]
-draw line("p7",offset("p7",[0, 55]),"plus") | style("wire") | arrow("end");
-draw line("plus",offset("p8",[0, 55]),"p8") | style("wire") | arrow("end");
+draw line("p7",offset("p7",[0, 55]),"plus") | style(@wire) | arrow("end");
+draw line("plus",offset("p8",[0, 55]),"p8") | style(@wire) | arrow("end");
 ```
 
 最后那个点写的是**形状的名字**，不是坐标：端点落在名字上就裁到边框，这就是 `shorten >=-1pt`
-在这张图里的位置。`corner(12)` 写在 `wire` 样式里——源码的 `every join/.style={rounded corners}`
+在这张图里的位置。`corner(12)` 写在 `@wire` 样式里——源码的 `every join/.style={rounded corners}`
 本来就是"每条 join 都磨角"，不是逐条写。
 
 三个环各两个折角：
 
 ```hxs
-draw line("p2",offset("p2",[0, 51]),offset("p5",[0, 51]),"p5") | style("wire") | arrow("end");   // skip loop=6mm
-draw line("p4",[641, 79],[465, 79],"p3") | style("wire") | arrow("end");            // skip loop=-6mm
-draw line("p6",[709, 37],[1257, 37],"p9") | style("wire") | arrow("end");           // skip loop=-11mm
+draw line("p2",offset("p2",[0, 51]),offset("p5",[0, 51]),"p5") | style(@wire) | arrow("end");   // skip loop=6mm
+draw line("p4",[641, 79],[465, 79],"p3") | style(@wire) | arrow("end");            // skip loop=-6mm
+draw line("p6",[709, 37],[1257, 37],"p9") | style(@wire) | arrow("end");           // skip loop=-11mm
 ```
 
 中间那条与底下那条的落点写的是 79 与 37：这两个数是从 PDF 上量的（§2 那张表），写成
@@ -215,29 +215,29 @@ draw rect([0, 0],[1320, 228]) | fill("bg");
 // 两个都是上沿亮、下沿沉——源码里那对 `top color` / `bottom color`。
 // 非终结符在源码里就是 `rectangle`：直角。圆角只属于终结符（`rounded rectangle`）
 // 与连线（`every join/.style={rounded corners}`），不要顺手给它也磨一下。
-style nonterm = options() | fill([alpha("text",0.30),alpha("miss",0.45)]) | stroke(alpha("miss",0.55))
-    | width(3.6);
-style term = options() | fill([alpha("text",0.30),alpha("text",0.12)]) | stroke(alpha("text",0.5))
-    | width(3.6);
+options() | fill([alpha("text",0.30),alpha("miss",0.45)]) | stroke(alpha("miss",0.55))
+    | width(3.6) as @nonterm;
+options() | fill([alpha("text",0.30),alpha("text",0.12)]) | stroke(alpha("text",0.5))
+    | width(3.6) as @term;
 // 源码里连线的 `draw=black!50` 与终结符边框是同一个灰，所以这里也用一个
 // `every join/.style={rounded corners}`：四条绕行线的折角都磨圆，半径 4pt
-style wire = options() | stroke(alpha("text",0.5)) | width(2.4) | corner(12);
+options() | stroke(alpha("text",0.5)) | width(2.4) | corner(12) as @wire;
 
 layer 1;
 // 一行上的七个节点。字面两边不一样：衬线斜体是"引用别人的话"，等宽是"引用机器"。
 // 字号 26 与 28 不是随手定的：源码两边都是 10pt，而这两份字面的每 em 宽度不同，
 // 要让框落在量出来的 231×51 与 104×51 上，就得各写各的。
 draw rect([76, 130]) | size([231, 51]) | text("unsigned integer") | face("serif") | cut("italic")
-    | font(26) | inset(5) | anchor("west") | name("ui1") | style("nonterm");
-draw circle([404, 130],25.5) | text(".") | face("mono") | font(28) | name("dot") | style("term");
+    | font(26) | inset(5) | anchor("west") | name("ui1") | style(@nonterm);
+draw circle([404, 130],25.5) | text(".") | face("mono") | font(28) | name("dot") | style(@term);
 // `rounded rectangle`：圆角是半高，`digit` 的两头就是半圆
 draw rect([501, 130]) | size([104, 51]) | text("digit") | face("mono") | font(28) | corner(25.5)
-    | anchor("west") | name("digit") | style("term");
-draw circle([770, 130],25.5) | text("E") | face("mono") | font(28) | name("e") | style("term");
-draw circle([893, 185],25.5) | text("+") | face("mono") | font(28) | name("plus") | style("term");
-draw circle([893, 75],25.5) | text("-") | face("mono") | font(28) | name("minus") | style("term");
+    | anchor("west") | name("digit") | style(@term);
+draw circle([770, 130],25.5) | text("E") | face("mono") | font(28) | name("e") | style(@term);
+draw circle([893, 185],25.5) | text("+") | face("mono") | font(28) | name("plus") | style(@term);
+draw circle([893, 75],25.5) | text("-") | face("mono") | font(28) | name("minus") | style(@term);
 draw rect([990, 130]) | size([231, 51]) | text("unsigned integer") | face("serif") | cut("italic")
-    | font(26) | inset(5) | anchor("west") | name("ui2") | style("nonterm");
+    | font(26) | inset(5) | anchor("west") | name("ui2") | style(@nonterm);
 
 layer 2;
 // 七个支撑点。源码用 `point/.style={coordinate}` 与 `column sep=4mm` 把它们摆开；
@@ -253,27 +253,27 @@ draw point([954, 130],"p8");
 draw point([1257, 130],"p9");
 
 // 主线上四段：入口到第一个框，然后是每个框之前那一段。
-draw line("tail","ui1") | style("wire") | arrow("end");
-draw line("ui1","dot") | style("wire") | arrow("end");
-draw line("dot","digit") | style("wire") | arrow("end");
-draw line("digit","e") | style("wire") | arrow("end");
-draw line("e","p7") | style("wire");
+draw line("tail","ui1") | style(@wire) | arrow("end");
+draw line("ui1","dot") | style(@wire) | arrow("end");
+draw line("dot","digit") | style(@wire) | arrow("end");
+draw line("digit","e") | style(@wire) | arrow("end");
+draw line("e","p7") | style(@wire);
 
 //   Each branch above or below the main line consists of two paths.
 //   Write all three points of each path to round its single corner.
-draw line("p7",offset("p7",[0, 55]),"plus") | style("wire") | arrow("end");
-draw line("plus",offset("p8",[0, 55]),"p8") | style("wire") | arrow("end");
-draw line("p7",[831, 75],"minus") | style("wire") | arrow("end");
-draw line("minus",[954, 75],"p8") | style("wire") | arrow("end");
+draw line("p7",offset("p7",[0, 55]),"plus") | style(@wire) | arrow("end");
+draw line("plus",offset("p8",[0, 55]),"p8") | style(@wire) | arrow("end");
+draw line("p7",[831, 75],"minus") | style(@wire) | arrow("end");
+draw line("minus",[954, 75],"p8") | style(@wire) | arrow("end");
 
-draw line("p8","ui2") | style("wire") | arrow("end");
-draw line("ui2",[1293, 130]) | style("wire") | arrow("end");
+draw line("p8","ui2") | style(@wire) | arrow("end");
+draw line("ui2",[1293, 130]) | style(@wire) | arrow("end");
 
 // 三条绕行线，都是"抬起来、横过去、落下来"。源码写的是 `skip loop=#1`，
 // 它的定义就是 `-- ++(0,#1) -| (\tikztotarget)`——一个 `-|`，两个折角。
-draw line("p2",offset("p2",[0, 51]),offset("p5",[0, 51]),"p5") | style("wire") | arrow("end");
-draw line("p4",[641, 79],[465, 79],"p3") | style("wire") | arrow("end");
-draw line("p6",[709, 37],[1257, 37],"p9") | style("wire") | arrow("end");
+draw line("p2",offset("p2",[0, 51]),offset("p5",[0, 51]),"p5") | style(@wire) | arrow("end");
+draw line("p4",[641, 79],[465, 79],"p3") | style(@wire) | arrow("end");
+draw line("p6",[709, 37],[1257, 37],"p9") | style(@wire) | arrow("end");
 ```
 
 ## 8. 跑起来、改它
@@ -299,8 +299,8 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 | 语句 | 37 | 31 |
 | 字符 | 1771 | 1367 |
 
-语句比它多六条，多在两处：`style` 三行（TikZ 写在 `\tikzset` 里，算在样式那一段）、
-以及每个节点要自己写 `size`/`font`/`face`（TikZ 一句 `[nonterminal]` 就带上了）。
+图稿用三条 `as` 绑定保存 `@nonterm`、`@term` 和 `@wire`，TikZ 在 `\tikzset` 中给出对应的样式。
+各节点还分别设置 `size`、`font` 和 `face`，TikZ 在 `[nonterminal]` 一起设置这三项。
 行数反而少，因为 TikZ 的 `\matrix` 一行一个格子地摆，我们一行一个节点。
 
 真正的差别不在数量，在**这张图证明了什么**：一个带渐变的、两种字面的、有七个绕行节点的图，

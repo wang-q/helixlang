@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 const UNIT = /(?<![\p{L}\p{N}_.$])\d+(?:\.\d+)?(?:mm|cm|pt|in)\b/gu;
 const TIKZ =
   /\\(?:draw|node|foreach|begin\s*\{tikzpicture\}|end\s*\{tikzpicture\}|path|fill|clip|coordinate|usetikzlibrary)\b/g;
-const DIRECTIVES = new Set('draw style layer spacing bbox trim clip'.split(' '));
+const DIRECTIVES = new Set('draw layer spacing bbox trim clip'.split(' '));
 const SHAPES = new Set((
   'line curve spline bend parabola brace arc wedge rect circle ellipse chart grid ' +
   'text math point meet tree group paths edges row svg usepic project boolean'
@@ -135,7 +135,7 @@ export function lintText(text) {
     const head = tail.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*/u);
     if (head && DIRECTIVES.has(head[1])) {
       const rest = tail.slice(head[0].length);
-      const call = ['trim', 'style', 'clip'].includes(head[1]) && rest.startsWith('(');
+      const call = ['trim', 'clip'].includes(head[1]) && rest.startsWith('(');
       if (!rest.startsWith('=>') && !call) {
         add(last, scanned[last].code.trimEnd().length, 'Expected `;` at the end of the statement');
       }
@@ -162,7 +162,11 @@ export function lintText(text) {
   }
   for (const m of masked.matchAll(/(?<![=!<>])=(?![=>])/g)) {
     const before = masked.slice(0, m.index);
-    if (/(?:^|[;{}])\s*(?:style|let)\s+[\p{L}\p{N}_.-]+\s*$/u.test(before)) continue;
+    if (/(?:^|[;{}])\s*let\s+[\p{L}\p{N}_.-]+\s*$/u.test(before)) continue;
+    if (/(?:^|[;{}])\s*style\s+[\p{L}\p{N}_.-]+\s*$/u.test(before)) {
+      report(m.index, 'Bind options with `options() | width(2) as @edge;` and apply them with `style(@edge)`');
+      continue;
+    }
     report(m.index, 'Set options with a call such as `| fill("warm")`');
   }
 
@@ -243,7 +247,7 @@ const CASES = [
   ['caption on a bound shape', 'draw @node | text("label") | fill("warm");', null],
   ['returned shape', 'circle([0,0],4) | fill("warm")', null],
   ['returned group', 'group([rect([0,0],[1,2])])', null],
-  ['returned style', 'style(@g,"name")', null],
+  ['returned style', 'style(@g,@edge)', null],
   ['returned clip', 'clip(@g,"window")', null],
   ['label in a drawing', 'text ([0,0],"x") as @t; draw @t | bg();', null],
   ['unterminated draw', 'draw [0,0] | text("x") | bg()', 'E'],
@@ -296,8 +300,9 @@ const CASES = [
   ['label on a shape', 'draw circle([0,0],2) | text("A") | fill("warm");', null],
   ['nested width', 'draw text([0,0],width("abc",12)) | size(width("x",10));', null],
   ['nested options', 'draw text([0,0],"abc") | label(options() | fill("warm"));', null],
-  ['style definition', 'style line-edge = options() | width(2);', null],
-  ['multiline style definition', 'style frame\n = options() | fill("warm");', null],
+  ['style definition', 'style line-edge = options() | width(2);', 'E'],
+  ['style binding', 'options() | width(2) as @edge; draw @g | style(@edge);', null],
+  ['multiline style definition', 'style frame\n = options() | fill("warm");', 'E'],
   ['arrow payload', 'draw line([0,0],[10,0]) | arrow("-{Stealth[length=3]}");', null],
 ];
 

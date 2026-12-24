@@ -343,10 +343,10 @@ draw rect([180, 60]) | size([100, 36]) | text("abcde") | stroke("text_dim");
 
 ```hxs
 draw rect([0, 0],[240, 120]) | fill("bg");
-style frame = options() | font(16) | stroke("text_dim");
-draw rect([42, 60]) | text("abc") | style("frame") | inset(0);
-draw rect([120, 60]) | text("abc") | style("frame") | inset(6);
-draw rect([196, 60]) | text("abc") | style("frame") | inset(18);
+options() | font(16) | stroke("text_dim") as @frame;
+draw rect([42, 60]) | text("abc") | style(@frame) | inset(0);
+draw rect([120, 60]) | text("abc") | style(@frame) | inset(6);
+draw rect([196, 60]) | text("abc") | style(@frame) | inset(18);
 ```
 
 <!-- fig inset -->
@@ -1074,7 +1074,7 @@ draw circle([250, 62],26) | text("x") | fill("neutral") | stroke("text_dim") | p
 `label={[red]above:X}`（`pgfmanual-en-tikz-shapes.tex:2170`）。`text` 给出标注文字，
 `position` 省略时取 `north`。`anchor` 指定字盒的锚点，`name` 给字盒命名，
 后面的语句可以从 `anchor("名字","方位")` 起笔。引脚另收 `pindistance`
-与 `pinedge(options() | width(1))`，后者收线条样式键（如 `stroke`、`width`、`dash`、`cap`、`arrow`），不展开语句级的 `style`；另有 `shorten` 控制靠形状那头的线起点：正数往字端缩，负数移进形状；超过 `pindistance` 时起点越过字端，线段反向。
+与 `pinedge(options() | width(1))`，后者收线条样式键（如 `stroke`、`width`、`dash`、`cap`、`arrow`），也可将选项绑定为 `@edge` 后写 `pinedge(@edge)`，里面不能再套 `style`。`shorten` 控制靠形状那头的线起点：正数往字端缩，负数移进形状；超过 `pindistance` 时起点越过字端，线段反向。
 
 ```hxs
 draw rect([0, 0],[340, 175]) | fill("bg");

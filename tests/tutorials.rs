@@ -287,7 +287,7 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
         .join("\n");
     assert!(
         source.contains(r#"draw edges("e1",["#)
-            && source.matches(r#"]) | style("edge");"#).count() == 8,
+            && source.matches(r#"]) | style(@edge);"#).count() == 8,
         "正文 §4 讲 `edges`，源文件里得真用它挂边"
     );
     assert!(

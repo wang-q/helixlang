@@ -243,18 +243,18 @@ fn the_host_can_supply_a_record_without_interpolating_source() {
 fn labels_match_insets_to_the_effective_background() {
     for label in ["text([10,0],'X')", "math([10,0],'X')"] {
         let explicit = svg(&format!("draw {label} | bg('accent') | inset(6);"));
-        let styles = "style patch = options() | bg('accent');\n\
-                      style badge = options() | style('patch') | inset(4);";
+        let styles = "options() | bg('accent') as @patch;\n\
+                      options() | style(@patch) | inset(4) as @badge;";
         for options in [
-            "style('patch') | inset(6)",
-            "inset(6) | style('badge')",
-            "style('badge') | bg('accent') | inset(6)",
+            "style(@patch) | inset(6)",
+            "inset(6) | style(@badge)",
+            "style(@badge) | bg('accent') | inset(6)",
         ] {
             let source = format!("{styles}\ndraw {label} | {options};");
             assert_eq!(svg(&source), explicit, "{source}");
         }
-        let missing = format!("{styles}\ndraw {label} | style('badge') | bg('none');");
-        assert_eq!(error(&missing, "requires a background").line, 2);
+        let missing = format!("{styles}\ndraw {label} | style(@badge) | bg('none');");
+        assert_eq!(error(&missing, "requires a background").line, 3);
         let direct = format!("draw {label}\n  | inset(6);");
         let d = error(&direct, "requires a background");
         assert_eq!((d.line, d.col), (2, 5));

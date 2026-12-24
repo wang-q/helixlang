@@ -65,9 +65,8 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 - `group`、`paths`、`pic` 和 `each` 合计最多嵌套 16 层。`usepic` 在放置处算一层组，图块内的组和复合路径继续计层。表达式深度上限为 96。
   混合图稿的分隔符最多嵌套 112 层。连续包住同一段表达式的成对圆括号只计一层，
   未配对的左括号逐个计入。文本和注释里的括号不计入。
-- 图块名和样式名可用 `-` 连接多段，如 `left-node`。各段以 Unicode 字母或 `_` 开头，后续可用 Unicode 字母、数字或 `_`。
-  `Library::register_pic` 和 `pic` 使用同一套图块名规则。样式名可加点和非空的字母、数字或下划线后缀，如 `left-node.v2`。
-  去掉后缀的样式名不能是 `true`、`false`、`null`、`NaN` 或 `Inf`。图形名是文本。
+- 图块名可用 `-` 连接多段，如 `left-node`。各段以 Unicode 字母或 `_` 开头，后续可用 Unicode 字母、数字或 `_`。
+  `Library::register_pic` 和 `pic` 使用同一套图块名规则。图形名是文本。
   变量引用写成 `@名字`，变量名不收连字符。`--data` 的表名和列名只收 ASCII 标识符（§2.9.4）。
 - 数值位置接受 HelixExpr 表达式（§2.9.1）。例如 `[2 * @x,0]`、`r(0.5)` 与 `size(max(10,@s))`。
   一个数是一像素，一厘米是六十像素，
@@ -137,6 +136,8 @@ draw line("a","b") | arrow("end");
 管道把左值传作第一个实参，
 `width(@base,2)` 和 `@base | width(2)` 含义相同。函数可以返回图元，数组可以保存图元。
 
+样式用 `options() | stroke("accent") | width(2) as @edge;` 绑定。`style(@edge)` 给图元提供默认选项（§2.4）。
+
 #### 图形构造函数
 
 在表中表达式前加 `draw`，末尾加 `;` 即可绘制。`meet` 与 `boolean` 的例子先画两个相交的圆，
@@ -177,7 +178,6 @@ draw line("a","b") | arrow("end");
 | --- | --- | --- |
 | `draw` | `draw [0,0] \| circle(10) \| fill("warm");` | 在当前坐标系绘制一个图元值。`group` 和 `paths` 还可以带语句块。 |
 | `each` | `each [8,24] as @x { draw circle([@x,0],4); }` | 按数组顺序执行语句块。每轮的局部绑定在离开该轮时失效。 |
-| `style` | `style edge = options() \| stroke("accent") \| width(2);` | 定义命名样式。用 `style("edge")` 引用，图元自己的选项优先。 |
 | `pic` | `pic dot { draw circle([0,0],3); }` | 在文件开头定义图块，放置时写 `draw usepic("dot");`。 |
 | `layer` | `layer 0;` | 层号从零连续增加。显式分层时每层至少有一个图元。 |
 | `spacing` | `spacing [90,30];` | `beside` 的默认距离，初值 `[60,60]`。给一个数时沿指定方向量，给两个数时分别沿横轴和纵轴量。 |
@@ -414,17 +414,17 @@ draw point([60, 100],"e1");
 draw point([180, 160],"c1");
 draw point([180, 40],"w1");
 draw point([270, 100],"s");
-style edge = options() | stroke("text");
+options() | stroke("text") as @edge;
 draw edges("e1",[arm("c1") | arrow("end"),arm("w1") | angle(45) | arrow("start"),arm("s") | angle(-45) | arrow("end")])
-    | style("edge");
+    | style(@edge);
 
 // 与下面三条等价
-draw line("e1","c1") | style("edge") | arrow("end");
-draw bend("e1","w1") | angle(45) | style("edge") | arrow("start");
-draw bend("e1","s") | angle(-45) | style("edge") | arrow("end");
+draw line("e1","c1") | style(@edge) | arrow("end");
+draw bend("e1","w1") | angle(45) | style(@edge) | arrow("start");
+draw bend("e1","s") | angle(-45) | style(@edge) | arrow("end");
 ```
 
-- `draw edges("e1",@arms) | style("edge");` 中的样式用于每一臂。各臂自己的选项优先，
+- `draw edges("e1",@arms) | style(@edge);` 中的样式用于每一臂。各臂自己的选项优先，
   如 `arm("c1") | width(6)` 覆盖 `edges` 上的 `width(3)`。
 - `name` 只能写在单独的臂上。`on_path("名字",0.5)` 可用这个名字取得路径中点。
 - `advance([1,0])` 与 `relative([1,0])` 都从公共起点量，不改变下一臂的起点。
@@ -722,7 +722,7 @@ draw "p" | anchor("center") | beside("below",60) | circle(18) | name("q");
 选项函数返回新值。普通选项重复调用时后一次替换前一次，包括构造时已给的值。
 例如 `circle([0,0],8) | r(12)` 的半径是 12。`fill` 与 `pattern` 也相互替换。
 标注、路径记号、树的折叠与入枝、图表系列、三维投影中的对象及其顶点按调用次序追加。
-直接设置的选项优先于命名样式，见 §2.4。
+直接设置的选项优先于 `style` 提供的选项，见 §2.4。
 
 选项组用 `options()` 构造。例如 `pin(options() | text("A") | color("warm"))` 只改变这条
 引脚标注的字色。选项组也可绑定变量或由函数返回。需要复用一组图元操作时，可以写函数。
@@ -819,7 +819,7 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
 | `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
 | `above` / `below` | 数（`text`、带 `sloped` 的 `group` 或 `usepic`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 |
-| `style` | 样式名，如 `style("edge")`。样式定义见 §2.2 | 无 |
+| `style` | 选项值，如 `style(@edge)` 或 `style(options() \| stroke("accent"))`。覆盖次序见 §2.4 | 无 |
 | `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` |
 | `depth` | 非负数（仅 `tree`，根到最深叶的横向距离，`tidy` 为父子框的横向间隔） | 必写 |
@@ -1386,7 +1386,7 @@ SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画�
     `line(@points) | name("ink")` 都报“`ink` is reserved for the box up to here”。
   - 它不能当路径：`on_path("ink",0.5)` 报 "No path named `ink`"；`fit "ink"` 认它，四个角就是框的
     四个角。
-- `group` 给内部语句叠加变换，限定内部 `style` 与 `spacing` 的作用域；`clip` 把内部图元
+- `group` 给内部语句叠加变换，限定内部变量与 `spacing` 的作用域。`clip` 把内部图元
   裁在指定面里，`name` 把它们的包围盒注册为形状（见上面的组名说明）。
 - `group` 和 `usepic` 写 `at(on_path("路径名",@t)) | sloped()` 时，组的横轴与该点的切线平行。切向朝左时转 180°，加 `upsidedown` 保留路径方向。
   `upsidedown` 只能与 `sloped` 同写，`sloped` 与 `rotate` 互斥。方向取自变换后的路径，外层组只再提供缩放的绝对值，本组的负缩放仍转 180°。
@@ -1413,14 +1413,14 @@ SVG 和 PDF 保留矢量图元，PNG 每层透明组额外使用一幅透明画�
 - **`rotate` 转坐标，也转文字。** 文字跟着转是这一门语言的选择（`group` 在这门语言里是排版
   作用域），而 `scale` 不缩字号是同一次选择的两半：位置属于图，字号属于排。`rotate` 是文字
   自己的键时，两个角度相加。
-- `style` 定义在 `group` 外可见，在 `group` 内局部。
-- 同一作用域可以再次定义同名 `style`；新定义从那一行起遮住旧定义。组内的同名定义只在组里
-  遮住外层样式，离组后外层定义恢复。
-- 图元上直接设置的选项优先，其次用 `style` 引用的选项，最后用默认值。重复设置与多项累加见[键表](#23-键)。样式可以引用样式
-  （`style base = options() | color("text_dim"); style leaf = options() | style("base") | size(12) | anchor("base_west");`），引用链有上限（当前 9 层）；更深或循环引用都按“引用了自己”报错。
-- **`style` 先定义、后使用**：样式定义按语句顺序累积，使用时只读当时在当前作用域可见的定义；
-  样式内的引用在使用样式的语句上解析，重定义和组内遮蔽也会影响这条引用。编译有多个阶段：
-  点与命名路径在收集阶段允许向前引用，样式定义不采用这条规则。
+- 选项值用 `as` 绑定，作用域与其他变量相同。先写 `options() | stroke("accent") | width(2) as @edge;`，
+  再写 `draw line([0,0],[60,0]) | style(@edge);`。`style` 只接收选项值，也可以直接传入函数返回的选项。
+- 图元上直接设置的选项优先，其次取 `style` 提供的选项，最后用默认值。`width(4)` 写在 `style(@edge)`
+  前后都得到线宽 4。需要按管道顺序替换线宽时，把 `g => @g | width(2)` 绑定给变量，见[复用样式和图块](../syntax.md#4-图形选项)。
+- `options() | style(@edge) | dash("dashed") as @guide;` 保存当时的 `@edge`。重绑 `@edge` 不改变 `@guide`。
+  选项值可嵌套 16 层，`style` 和其他嵌套选项合计。图形名、正文与拟合点由图形自己提供。
+- 变量先绑定再使用。点与命名路径允许向前引用，选项中的坐标也按该规则解析。
+  绘制时发现绑定值中的选项不适用，错误指向应用它的 `style` 调用。
 
 ### 2.5 文本与数学
 
@@ -1682,10 +1682,10 @@ TikZ 的 node 是"形状 + 里面的字"**一个**对象，形状由字撑开。
 `math`：
 
 ```hxs
-style place = options() | fill("accent");   // 库所：浅色的圆
-style trans = options() | fill("hot");      // 变迁：深色的方块
-draw circle([380, 470]) | math("p_1") | style("place") | minimum(26) | name("w1");
-draw rect([270, 390]) | size([22, 22]) | style("trans") | name("e1");
+options() | fill("accent") as @place;   // 库所：浅色的圆
+options() | fill("hot") as @trans;      // 变迁：深色的方块
+draw circle([380, 470]) | math("p_1") | style(@place) | minimum(26) | name("w1");
+draw rect([270, 390]) | size([22, 22]) | style(@trans) | name("e1");
 ```
 
 第一条没有 `r`：半径是字撑出来的。规则与 PGF 同源：
@@ -1766,7 +1766,7 @@ draw rect([270, 390]) | size([22, 22]) | style("trans") | name("e1");
   单独的 `text` 还允许用 `mono()` 简写 `face("mono")`。
 - 字撑开的形状**不进 `scale`**：框是几何、字是排版，`group() | scale(2)` 会把框放大而字不动。
 - `fit` 的框不能放字。形状的 `text` 和 `math` 只能写一个。正文、`split_node()` 和下半段正文都直接写在形状上，
-  写进命名样式会在引用时报错。`font`、`color`、`inset` 等排版选项可以从样式继承。
+  经 `style` 传入会在绘制时报错。`font`、`color`、`inset` 等排版选项可以从样式继承。
   前向引用的锚点和最终绘制的边框都按合并后的选项量字。
 
 #### 拆开的圆：`split_node` 与 `lower_text`
@@ -1860,8 +1860,8 @@ draw circle([300, 80],40) | text("q")
 | `width` | 数或线宽名（七个） | 框的线宽，默认 1 |
 | `absolute` | 标志 | 位置的角度量在纸面上，不量在形状自己的框里 |
 
-- `text`、`position` 之外的选项见上表。`pinedge` 的普通样式键按 §2.3 的线条键直接读取（如 `stroke` `width` `dash` `cap` `arrow`）；`style` 是语句级别的别名，这里不展开，
-  `shorten` 是几何：从边框那一头沿引脚方向移多远，正数向字端缩、负数移进形状。
+- `pinedge` 直接接收线条选项。例如 `options() | stroke("warm") | width(2) as @edge;` 之后写 `pinedge(@edge)`，里面不能再套 `style`。
+  `shorten` 设定从边框那一头沿引脚方向移动的距离，正数向字端缩、负数移进形状。
   它不受 `pindistance` 限制；超过字端时，线起点越过字端，线段方向反过来。
 - `pinedge(options() | snake())` 把那条细线换成一条正弦波浪：周期 10pt、振幅 2.5pt（PGF 的默认，
   按 `PT = 60×2.54/72.27` 折成像素），两端收回到直线上，箭头的尖与字的那一头都不动。
@@ -1981,10 +1981,10 @@ SVG 写出端从公开的 `Item::Math.latex` 重新生成公式片段。正常�
 一棵树是**布局**，不是一堆枝。所以它是一条语句，吃一个 Newick 字符串：
 
 ```hxs
-style branch = options() | stroke("accent") | width(1.4) | cap("round");
+options() | stroke("accent") | width(1.4) | cap("round") as @branch;
 draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
                  ('Mus musculus':0.09,'Danio rerio':0.13)72:0.04);")
-    | style("branch") | depth(170) | gap(60) | size(13) | support(10);
+    | style(@branch) | depth(170) | gap(60) | size(13) | support(10);
 ```
 
 叶名含空格或分隔符时用单引号包住，两个连续单引号表示一个字面单引号；叶名不能为空。
@@ -2087,22 +2087,22 @@ draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
 
 ```hxs
 // 一棵三叶树，坐标自己算：枝、叶名、内部节点的支持度
-style branch = options() | stroke("accent") | width(1.4) | cap("round");
-style leaf   = options() | size(12) | color("text_dim");
-style num    = options() | size(10) | color("text_dim") | anchor("base");
+options() | stroke("accent") | width(1.4) | cap("round") as @branch;
+options() | size(12) | color("text_dim") as @leaf;
+options() | size(10) | color("text_dim") | anchor("base") as @num;
 
 draw point([0, 0],"root");
 draw point([-60, 80],"a");
 draw point([60, 80],"b");
 draw point([0, 120],"tip");
 
-draw line("root",[0, 80],[60, 80]) | style("branch");
-draw line([0, 80],[-60, 80]) | style("branch");
-draw line([0, 80],"tip") | style("branch");
+draw line("root",[0, 80],[60, 80]) | style(@branch);
+draw line([0, 80],[-60, 80]) | style(@branch);
+draw line([0, 80],"tip") | style(@branch);
 
-draw text("a","Homo sapiens") | style("leaf") | anchor("base_east");   // 基线落在尖端，字往左排
-draw text("b","Pan") | style("leaf") | anchor("base_west");            // 右边的叶名往右排
-draw text([4, 84],"72") | style("num");                 // 支持度挂在枝上方 4px
+draw text("a","Homo sapiens") | style(@leaf) | anchor("base_east");   // 基线落在尖端，字往左排
+draw text("b","Pan") | style(@leaf) | anchor("base_west");            // 右边的叶名往右排
+draw text([4, 84],"72") | style(@num);                 // 支持度挂在枝上方 4px
 ```
 
 ```hxs
@@ -2350,7 +2350,7 @@ draw on_path("route",0.5)
 | 调用 | 作用 |
 | --- | --- |
 | `bg(g)`、`bg(g,颜色)` | 设置底色。省略颜色时用调色板的 `"bg"`，给 `"none"` 取消底色。未调用时不垫底 |
-| `inset(g,距离)` | 设置字盒四周的边距，默认 2。可先设置边距，绘制时合并命名样式后须有底色 |
+| `inset(g,距离)` | 设置字盒四周的边距，默认 2。可先设置边距，绘制时合并 `style` 的选项后须有底色 |
 | `color(g,颜色)` | 设置字色。两种颜色都收调色板名、带引号的十六进制色或四通道数组。字色不能用 `"none"` |
 | `size(g,字号)` | 字号非负，默认 12 |
 | `anchor(g,方位)` | 选择字盒上与位置重合的点，默认 `"base_west"`。首参是形状名时，`anchor` 仍取形状上的点 |

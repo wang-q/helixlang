@@ -92,12 +92,12 @@ fn a_name_and_its_number_draw_the_same_line() {
 }
 
 #[test]
-fn a_later_style_definition_shadows_from_its_position_and_groups_restore_outer() {
-    let fig = ok("style edge= options() | width(2);
- draw line([0,0],[10,0]) | style('edge');
- draw group() { style edge= options() | width(4); draw line([0,1],[10,1]) | style('edge'); }
- draw line([0,2],[10,2]) | style('edge');
- style edge= options() | width(6); draw line([0,3],[10,3]) | style('edge');");
+fn style_bindings_shadow_from_their_position_and_groups_restore_outer() {
+    let fig = ok("options() | width(2) as @edge;
+ draw line([0,0],[10,0]) | style(@edge);
+ draw group() { options() | width(4) as @edge; draw line([0,1],[10,1]) | style(@edge); }
+ draw line([0,2],[10,2]) | style(@edge);
+ options() | width(6) as @edge; draw line([0,3],[10,3]) | style(@edge);");
     let widths: Vec<f32> = fig
         .items
         .iter()
@@ -110,11 +110,10 @@ fn a_later_style_definition_shadows_from_its_position_and_groups_restore_outer()
 }
 
 #[test]
-fn a_style_must_be_defined_before_its_use() {
-    let message = err(
-        "draw line([0,0],[10,0]) | style('later');\nstyle later= options() | width(2);",
-    );
-    assert!(message.contains("No style named `later`"), "{message}");
+fn a_style_must_be_bound_before_its_use() {
+    let message =
+        err("draw line([0,0],[10,0]) | style(@later);\noptions() | width(2) as @later;");
+    assert!(message.contains("UnknownName"), "{message}");
 }
 
 #[test]
@@ -140,7 +139,7 @@ fn a_width_name_that_is_not_one_lists_the_ones_that_are() {
 #[test]
 fn a_style_cannot_assign_an_object_name() {
     let message = err(
-        "style named= options() | name('edge'); draw line([0,0],[10,0]) | style('named');",
+        "options() | name('edge') as @named; draw line([0,0],[10,0]) | style(@named);",
     );
     assert!(
         message.contains("`name` cannot be written inside `style`"),
@@ -340,15 +339,15 @@ fn transformed_coordinates_must_stay_finite() {
 }
 
 #[test]
-fn nested_style_references_resolve_in_the_scope_of_each_use() {
-    let figure = ok("style derived= options() | style('base');
-        style base= options() | width(2);
-        draw line([0,0],[10,0]) | style('derived');
-        draw group() { style base= options() | width(4); draw line([0,1],[10,1]) | style('derived'); }
-        draw line([0,2],[10,2]) | style('derived');
-        style base= options() | width(6);
-        draw line([0,3],[10,3]) | style('derived');
-        draw line([0,4],[10,4]) | width(8) | width(9) | style('derived');");
+fn nested_style_values_capture_their_defaults_at_definition() {
+    let figure = ok("options() | width(2) as @base;
+        options() | style(@base) as @derived;
+        draw line([0,0],[10,0]) | style(@derived);
+        draw group() { options() | width(4) as @base; draw line([0,1],[10,1]) | style(@derived); }
+        draw line([0,2],[10,2]) | style(@derived);
+        options() | width(6) as @base;
+        draw line([0,3],[10,3]) | style(@derived);
+        draw line([0,4],[10,4]) | width(8) | width(9) | style(@derived);");
     let widths: Vec<_> = figure
         .items
         .iter()
@@ -357,10 +356,10 @@ fn nested_style_references_resolve_in_the_scope_of_each_use() {
             _ => None,
         })
         .collect();
-    assert_eq!(widths, vec![2.0, 4.0, 2.0, 6.0, 9.0]);
+    assert_eq!(widths, vec![2.0, 2.0, 2.0, 2.0, 9.0]);
     assert!(
-        err("style derived= options() | style('missing'); draw line([0,0],[10,0]) | style('derived');")
-            .contains("No style named `missing`")
+        err("options() | style(@missing) as @derived; draw line([0,0],[10,0]) | style(@derived);")
+            .contains("UnknownName")
     );
 }
 

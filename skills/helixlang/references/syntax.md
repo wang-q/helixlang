@@ -86,13 +86,12 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 | `svg` | `svg("M0 0 H40 V20 Z") \| fill("accent")` | 读入 SVG 路径的 `d` 文本。纵坐标向下，数据可跨行，命令见 §4.3。 |
 | `paths` | `paths([rect([0,0],[30,20]),circle([30,10],10)]) \| fill("warm")` | 把各子路径合成一条路径，统一填充和描边。也可写 `draw paths() { … }`。 |
 
-下列九条指令决定何时绘制、如何展开以及图稿环境。绑定写 `表达式 as @名字;`。
+下列八条指令决定何时绘制、如何展开以及图稿环境。绑定写 `表达式 as @名字;`。
 
 | 指令 | 写法 | 作用 |
 | --- | --- | --- |
 | `draw` | `draw [0,0] \| circle(10) \| fill("warm");` | 在当前坐标系绘制一个图元值。`group` 和 `paths` 还可以带语句块。 |
 | `each` | `each [8,24] as @x { draw circle([@x,0],4); }` | 按数组顺序执行语句块。每轮的局部绑定在离开该轮时失效。 |
-| `style` | `style edge = options() \| stroke("accent") \| width(2);` | 定义命名样式。用 `style("edge")` 引用，图元自己的选项优先。 |
 | `pic` | `pic dot { draw circle([0,0],3); }` | 在文件开头定义图块，放置时写 `draw usepic("dot");`。 |
 | `layer` | `layer 0;` | 层号从零连续增加。显式分层时每层至少有一个图元。 |
 | `spacing` | `spacing [90,30];` | `beside` 的默认距离，初值 `[60,60]`。给一个数时沿指定方向量，给两个数时分别沿横轴和纵轴量。 |
@@ -103,6 +102,8 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 ## 4 图形选项
 
 管道把图元传给下一个函数。`fill(@dot,"warm")` 与 `@dot | fill("warm")` 得到同一个新值。
+`options() | stroke("accent") | width(2) as @edge;` 保存默认选项。用 `style(@edge)` 应用，图元自己的选项优先。
+若要按调用顺序修改图元，可用 `(g => @g | width(2)) as @paint;`，再接 `| @paint()`。
 原值保持不变。重复设置同一项时后一次生效。`label`、`pin`、`mark`、图表系列等可以重复追加。
 [选项表](keys.md)按用途列出参数和默认值。
 

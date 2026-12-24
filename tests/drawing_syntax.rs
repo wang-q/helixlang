@@ -71,8 +71,8 @@ fn expressions_and_directives_share_a_program_without_implicit_drawing() {
         r#"
         circle([50,50],10);
         (draw => @draw | trim()) as @tidy;
-        style text-edge.v2 = options() | color('warm');
-        draw { ' label ' | @tidy() as @s; text([10,20],@s) } | style('text-edge.v2');
+        options() | color('warm') as @text_edge_v2;
+        draw { ' label ' | @tidy() as @s; text([10,20],@s) } | style(@text_edge_v2);
         trim(" result ")
     "#,
     )
@@ -98,13 +98,13 @@ fn a_block_expression_can_supply_the_receiver_of_a_drawing_block() {
 
 #[test]
 fn directive_names_are_also_ordinary_modifier_calls_in_mixed_files() {
-    let setup = "style frame = options() | stroke('warm') | width(3);
+    let setup = "options() | stroke('warm') | width(3) as @frame;
         draw rect([0,0],[30,30]) | name('window');";
-    let calls = "style(circle([20,20],16),'frame') as @disk;
+    let calls = "style(circle([20,20],16),@frame) as @disk;
         clip // Only the outer comma marks this as a two-argument call.
             (group([@disk]),'window') as @scene;
         draw @scene;";
-    let pipeline = "draw group([circle([20,20],16) | style('frame')]) | clip('window');";
+    let pipeline = "draw group([circle([20,20],16) | style(@frame)]) | clip('window');";
     let expected = compile(&format!("{setup}{pipeline}")).unwrap();
     let actual = compile(&format!("{setup}{calls}")).unwrap();
     assert_eq!(to_svg(&actual), to_svg(&expected));

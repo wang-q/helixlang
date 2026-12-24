@@ -80,8 +80,7 @@ impl Compiler<'_> {
                 } else {
                     steps
                 };
-                let borders =
-                    ["startborder", "endborder"].map(|n| self.key_in(keys, n, 0));
+                let borders = ["startborder", "endborder"].map(|n| self.key_in(keys, n));
                 let pts = self.trim_ends(&pts, written, steps, borders).ok()?;
                 // A step that says how it is walked — `sine`, `cosine`, `hv`, `vh` —
                 // is the geometry, so the path table reports it as it is; the
@@ -93,7 +92,7 @@ impl Compiler<'_> {
                 // A wave changes the geometry the path table reports for the
                 // same reason a corner does: a label at `on_path("name",0.5)` belongs on
                 // the line the figure draws, not on the chord under it.
-                let pts = match (pts.len(), self.pair_in(keys, "wave", 0)) {
+                let pts = match (pts.len(), self.pair_in(keys, "wave")) {
                     (2, Some((amp, len))) if !*closed => {
                         geom::wave(pts[0], pts[1], amp, len).unwrap_or(pts)
                     }
@@ -135,24 +134,22 @@ impl Compiler<'_> {
             }
             Stmt::Curve { pts, keys, .. } => {
                 let p = self.silent_curve(pts, xf, carry)?;
-                let borders =
-                    ["startborder", "endborder"].map(|n| self.key_in(keys, n, 0));
+                let borders = ["startborder", "endborder"].map(|n| self.key_in(keys, n));
                 self.curve_item(pts, &p, style, borders).ok()
             }
             Stmt::Spline {
                 pts, closed, keys, ..
             } => {
                 let points = self.silent_spline(pts, xf)?;
-                let borders =
-                    ["startborder", "endborder"].map(|n| self.key_in(keys, n, 0));
+                let borders = ["startborder", "endborder"].map(|n| self.key_in(keys, n));
                 self.spline_item(
                     pts,
                     &points,
                     *closed,
                     style,
                     borders,
-                    self.key_in(keys, "via", 0)
-                        .or_else(|| self.key_in(keys, "hobby", 0)),
+                    self.key_in(keys, "via")
+                        .or_else(|| self.key_in(keys, "hobby")),
                 )
                 .ok()
             }

@@ -332,7 +332,7 @@ fn tree_branches_reject_styles_that_need_a_filled_face() {
     }
 
     let message = helixlang::compile(
-        "style paint= options() | fill('accent'); draw tree([0, 0],\"(A:1,B:1);\") | depth(100) | style('paint');",
+        "options() | fill('accent') as @paint; draw tree([0, 0],\"(A:1,B:1);\") | depth(100) | style(@paint);",
     )
     .expect_err("样式带来的面键也不能静默落在树枝上")
     .iter()
@@ -683,8 +683,8 @@ fn tidy_packs_measured_frames_and_preserves_forward_anchors() {
         draw line(anchor('t_R','center'),anchor('t_R','east'),anchor('t_I','west'),anchor('t_I','east'),anchor('t_LongWord','west'),
              anchor('t_LongWord','east'),anchor('t_I','south'),anchor('t_B','north'),anchor('t_B','west'),anchor('t_B','east'),
              anchor('t_I','north'),anchor('t_B','south'));
-        style hierarchy= options() | mode('tidy') | depth(24) | gap(9) | size(12) | support(20);
-        draw tree([30,40],"((LongWord:400)I:1,B:0)R;") | name('t') | style('hierarchy');
+        options() | mode('tidy') | depth(24) | gap(9) | size(12) | support(20) as @hierarchy;
+        draw tree([30,40],"((LongWord:400)I:1,B:0)R;") | name('t') | style(@hierarchy);
     "#,
     );
     assert_eq!(p[0], P::new(30., 40.));

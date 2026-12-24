@@ -365,7 +365,7 @@ fn parses_recursive_groups_into_the_ast() {
         "draw group() | at([20, 30]) { draw rect([0, 0],[10, 20]) | fill('paper'); }",
         "draw group() | rotate(30) { draw group() | scale(2) { draw line([0, 0],[10, 20]); } }",
         "draw group() | name('outer') { draw line([0, 0],[10, 10]) | close(); draw rect([2, 3],[4, 5]); }",
-        "draw edges('a',[arm('b') | arrow('end'),arm('c') | angle(45) | arrow('start')]) | style('edge');",
+        "draw edges('a',[arm('b') | arrow('end'),arm('c') | angle(45) | arrow('start')]) | style(options() | stroke('warm'));",
         "draw edges('a',[arm(relative([1, 0])) | arrow('end'),arm(advance([0, 2])) | angle(45)]);",
         "draw paths() | fill(alpha('text',0.3)) { draw rect([0, 0],[20, 10]); draw line([0, 5],[20, 5]); draw circle([10, 5],3); draw ellipse([10, 5]) | size([4, 2]); draw spline([0, 0],[5, 8],[10, 0]); };",
     ] {
@@ -493,7 +493,7 @@ fn text_and_math_reject_opacity_keys() {
 
 #[test]
 fn parses_styles_and_layers() {
-    let source = "style outline = options() | stroke('warm') | width(2);\ndraw rect([0, 0],[40, 40]) | style('outline') | fill('paper');\nlayer 1;\ndraw rect([40, 0],[80, 40]) | style('outline') | fill('paper');";
+    let source = "options() | stroke('warm') | width(2) as @outline;\ndraw rect([0, 0],[40, 40]) | style(@outline) | fill('paper');\nlayer 1;\ndraw rect([40, 0],[80, 40]) | style(@outline) | fill('paper');";
     parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let _ = crate::compile(source).unwrap();
     for source in ["layer -1;", "layer 1.5;"] {
