@@ -892,6 +892,53 @@ fn expression_blocks_in_headers_end_before_the_drawing_body() {
 }
 
 #[test]
+fn not_can_take_a_block_operand_in_a_drawing_header() {
+    for (source, expanded) in [
+        (
+            "group scale=not {false} | if(2,3) { circle (8,0) r=2; }",
+            "group scale=2 { circle (8,0) r=2; }",
+        ),
+        (
+            "each [0,1] as @i { row (0,0) size=not {@i} | if(12,14) { 'A'; } }",
+            "row (0,0) size=12 { 'A'; } row (0,0) size=14 { 'A'; }",
+        ),
+        (
+            "edges (0,0) tips=not {false} width=2 { (5,6); }",
+            "edges (0,0) tips=true width=2 { (5,6); }",
+        ),
+        (
+            "edges (0,0) tips=not {false} { (5,6); }",
+            "edges (0,0) tips=true { (5,6); }",
+        ),
+        (
+            "paths width=not // test\n{true} or true | if(2,3) { circle (0,0) r=2; }",
+            "paths width=2 { circle (0,0) r=2; }",
+        ),
+    ] {
+        assert_eq!(svg(source), svg(expanded), "{source}");
+    }
+    let error = invalid("group scale=not {\n @missing\n} | int() { circle (0,0) r=1; }");
+    assert_eq!((error.line, error.col), (2, 2), "{error}");
+}
+
+#[test]
+fn bare_not_before_a_drawing_body_keeps_its_name_across_line_breaks() {
+    for source in [
+        "group name=not {\ncircle (0,0) r=1;\n} line (not) (3,4);",
+        "group name=not { circle (0,0) r=1; } -1 as @x; circle (@x,0) r=1;",
+        "group name=not { circle (0,0) r=1; } {1};",
+        "group name=not { circle (0,0) r=1; } eq => @eq+1;",
+        "circle (0,0) name=not r=5; group clip=not { circle (0,0) r=1; } +1;",
+        "point (1,2) name=not dot; line (not) (4,5);",
+        "style not = color=warm; row (0,0) style=not { 'A'; }",
+        "style not = stroke=warm; edges (0,0) style=not { (1,2); }",
+        "pic not { circle (0,0) r=1; } usepic not at=(1,2);",
+    ] {
+        assert_eq!(svg(source), svg(&source.replace("not", "near")), "{source}");
+    }
+}
+
+#[test]
 fn relative_steps_accept_the_same_computed_endpoints_as_absolute_ones() {
     for op in ["+", "++"] {
         let expected = svg(&format!("line (1,2) {op}(3,4) +(1,0);"));

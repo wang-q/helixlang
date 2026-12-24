@@ -160,8 +160,9 @@ impl<'s> Drawing<'s> {
                 if t.word == "{"
                     && !lambda
                     && matches!(head, "pic" | "group" | "edges" | "paths" | "row")
-                    && !tokens::expects_operand(&self.tokens[i..end])
+                    && !tokens::expects_operand(&self.tokens[..range.end], i, end)
                 {
+                    self.tokens[end].drawing_body = true;
                     block = true;
                     break;
                 }

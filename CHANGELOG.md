@@ -40,6 +40,8 @@ each @xs as @x {
 - Trigonometric functions take radians. For degree arguments use `sin_deg`,
   `cos_deg`, `tan_deg` or `atan2_deg`. Comparisons return booleans. Logical
   operators short-circuit. Drawing positions reject non-finite results.
+- Block operands such as `not {false} | if(2,3)` work in drawing headers.
+  A drawing name such as `name=not` still works before a block or another key.
 - In Rust, replace `calc` and `calc_syntax` with `helixlang::expr`. The
   `substitute*` functions are removed. Pass typed inputs to `parse::parse_with`,
   `compile_with`, `compile_with_font` or `Library::register_pic_with`.

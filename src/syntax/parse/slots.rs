@@ -94,10 +94,7 @@ pub(super) fn key_opener<'s>(
                     key_name(drawing, span.start),
                     "label" | "labelmath" | "pin" | "pinmath"
                 ))
-            || (tokens::name(first)
-                && !tokens::literal(first)
-                && first != "not"
-                && !matches!(next, "(" | "=>"))
+            || tokens::bare_name(first, next)
         {
             Ok(ch)
         } else {

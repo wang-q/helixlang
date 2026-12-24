@@ -262,7 +262,7 @@
    "file": "templates/22-as.hxs",
    "covers": "as",
    "source": "docs/topics/nodes.md",
-   "line": 1478,
+   "line": 1481,
    "lock": "golden",
    "statements": [
     "pic",
@@ -368,7 +368,7 @@
    "file": "templates/30-pic.hxs",
    "covers": "pic",
    "source": "docs/topics/nodes.md",
-   "line": 1458,
+   "line": 1461,
    "lock": "golden",
    "statements": [
     "pic",
@@ -800,7 +800,7 @@
    "covers": "layer",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.11，行 2271「2.11 图层」"
+   "spec": "references/spec/HELIXLANG.md §2.11，行 2273「2.11 图层」"
   },
   {
    "covers": "tree",

@@ -9,6 +9,8 @@ pub(super) struct Token<'s> {
     pub parent: Option<usize>,
     /// Index after this token, or after the matching close for an opener.
     pub after: usize,
+    /// Set by the statement splitter for a drawing body, never an operand.
+    pub drawing_body: bool,
 }
 
 impl Token<'_> {
@@ -138,6 +140,7 @@ pub(super) fn lex(source: &str) -> Result<Vec<Token<'_>>, usize> {
             start,
             parent,
             after: index + 1,
+            drawing_body: false,
         });
         start += len;
     }
@@ -153,6 +156,11 @@ pub(super) fn literal(word: &str) -> bool {
         || word.starts_with("q(")
         || word.starts_with(|c: char| c.is_ascii_digit())
         || matches!(word, "null" | "true" | "false" | "Inf" | "NaN")
+}
+
+/// A drawing name without a call, a lambda arrow or a literal meaning.
+pub(super) fn bare_name(word: &str, next: &str) -> bool {
+    name(word) && !literal(word) && word != "not" && !matches!(next, "(" | "=>")
 }
 
 fn pair(tokens: &[Token], open: usize) -> bool {
@@ -176,10 +184,31 @@ fn infix(word: &str) -> bool {
 
 /// A brace after an operator starts its operand. A word like `and` can
 /// instead end a header as a picture name, bare key value or field name.
-pub(super) fn expects_operand(header: &[Token]) -> bool {
+pub(super) fn expects_operand(tokens: &[Token], start: usize, open: usize) -> bool {
+    let header = &tokens[start..open];
     let [.., before, last] = header else {
         return false;
     };
+    // In `key=not {…}` a continuing operator, key or body makes the
+    // first block an operand. Otherwise `not` is a bare drawing name.
+    if before.word == "=" && last.word == "not" {
+        let after = tokens[open].after;
+        let Some(next) = tokens.get(after) else {
+            return false;
+        };
+        let then = tokens.get(next.after).map(|t| t.word);
+        // A sign or a block can also start a new statement after a
+        // completed drawing. A bare name wins in that case.
+        if matches!(tokens[after - 2].word, ";" | "}" | "{")
+            && (matches!(next.word, "+" | "-")
+                || (next.word == "{" && then.is_some_and(|s| s == ";" || infix(s))))
+        {
+            return false;
+        }
+        return (infix(next.word) && then != Some("=>"))
+            || next.word == "{"
+            || (name(next.word) && then == Some("="));
+    }
     if name(last.word) && (header.len() == 2 || matches!(before.word, "=" | ":")) {
         return false;
     }
@@ -196,6 +225,15 @@ pub(super) fn expression_end(
 ) -> Option<usize> {
     let first = tokens.get(start)?;
     let word = |i| tokens.get(i).map_or("", |t: &Token| t.word);
+    // A bare flag, key or drawing body after `name=not` cannot be its operand.
+    if first.word == "not"
+        && start > 0
+        && word(start - 1) == "="
+        && (tokens.get(start + 1).is_some_and(|t| t.drawing_body)
+            || bare_name(word(start + 1), word(start + 2)))
+    {
+        return None;
+    }
     if matches!(first.word, "++" | "--") {
         return Some(first.end());
     }
@@ -218,16 +256,11 @@ pub(super) fn expression_end(
     {
         return None;
     }
-    if first.word == "(" && word(first.after) != "=>" {
-        let inner = word(start + 1);
-        if pair(tokens, start)
-            || (name(inner)
-                && !literal(inner)
-                && inner != "not"
-                && !matches!(word(start + 2), "(" | "=>"))
-        {
-            return None;
-        }
+    if first.word == "("
+        && word(first.after) != "=>"
+        && (pair(tokens, start) || bare_name(word(start + 1), word(start + 2)))
+    {
+        return None;
     }
     if matches!(first.word, "+" | "-") && word(start + 1) == "." {
         return None;
