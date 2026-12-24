@@ -151,7 +151,6 @@ fn a_skipped_expression_does_not_construct_or_validate_a_drawing() {
         "draw wedge([0,0]) | inner(0);",
         "draw bend([0,0],[1,1]) | out(5) | angle(4);",
         "draw parabola([0,0],[1,2]) | apex([0,1]) | height(5);",
-        "draw point([0,0]);",
         "draw line([0,0]);",
         "draw curve([0,0],[1,2]);",
         "draw spline([0,0]);",
@@ -159,8 +158,6 @@ fn a_skipped_expression_does_not_construct_or_validate_a_drawing() {
         "draw line([0,0],sine(vh([1,2])));",
         "draw text([1,2],item([],0));",
         "draw text([1,2],'x') | color('unknown');",
-        "draw row([0,0],[]);",
-        "draw edges([0,0],[]);",
         "draw paths() { }",
         "draw group() { draw paths() { } }",
         "draw usepic('missing');",
@@ -183,5 +180,23 @@ fn skipped_directives_do_not_require_a_runtime_value() {
     ] {
         parse_subset(&format!("each [] as @i {{ {body} }}")).unwrap();
         assert!(parse_subset(&format!("each [1] as @i {{ {body} }}")).is_err());
+    }
+}
+
+#[test]
+fn required_fields_and_nonempty_pieces_are_checked_only_when_drawn() {
+    for (drawing, reason) in [
+        ("draw point([@i,0]);", "requires a name"),
+        (
+            "draw row([@i,0],[]);",
+            "requires at least one text or math piece",
+        ),
+        ("draw edges([@i,0],[]);", "requires at least one valid arm"),
+    ] {
+        let empty = format!("each [] as @i {{ {drawing} }}");
+        assert!(compile(&empty).unwrap().items.is_empty());
+        let live = format!("each [1] as @i {{ {drawing} }}");
+        let d = &compile(&live).expect_err(&live)[0];
+        assert!(d.msg.contains(reason), "{live}: {d}");
     }
 }

@@ -145,3 +145,37 @@ fn diagnostics_use_the_names_a_drawing_can_actually_call() {
         assert!(!d.msg.contains("=`"), "{d}");
     }
 }
+
+#[test]
+fn migration_table_rejects_each_old_form_and_compiles_its_replacement() {
+    let setup = r#"
+        pic tick { draw circle([0,0],2); }
+        draw point([0,0],"a");
+        draw point([60,40],"b");
+        draw point([100,20],"c");
+        draw line("a","b") | name("s");
+        draw circle([0,0],20) | name("u");
+        draw circle([26,0],20) | name("v");
+    "#;
+    let doc = include_str!("../docs/design/29-drawing-values.md");
+    let mut count = 0;
+    for row in doc
+        .lines()
+        .skip_while(|line| !line.starts_with("| `"))
+        .take_while(|line| line.starts_with("| `"))
+    {
+        let (old, new) = row
+            .strip_prefix("| `")
+            .unwrap()
+            .strip_suffix("` |")
+            .unwrap()
+            .split_once("` | `")
+            .unwrap();
+        parse_subset(old).expect_err(old);
+        let statement = new.replace("\\|", "|");
+        let source = format!("{setup}\n{statement}");
+        compile(&source).unwrap_or_else(|errors| panic!("{statement}: {errors:?}"));
+        count += 1;
+    }
+    assert_eq!(count, 29, "26 constructors and three changed directives");
+}

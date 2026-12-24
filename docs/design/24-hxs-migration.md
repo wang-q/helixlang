@@ -3,6 +3,7 @@
 本页供 0.3.x 图稿迁移到 0.4.0 开发版时查阅。公共表达式以 HelixExpr v0.1.2 为兼容基准。
 从源码构建时，所需的公共库版本见[依赖与发行](23-hxs-expressions.md#依赖与发行)。
 `hxs` 示例由[文档测试](../../tests/parse.rs)逐段编译，`helixexpr` 示例可单独求值。
+变量、坐标和图形分别迁移。各类图形与选项见[图形迁移表](29-drawing-values.md#旧图稿怎么改)。
 语法以[语言规范](../HELIXLANG.md#29-变量)为准。Rust 接口变更见[宿主接口](23-hxs-expressions.md#旧图稿与宿主接口)。
 
 ## 公共表达式与宿主
@@ -120,10 +121,10 @@ draw "peak" | offset([0,14]) | text(@peak:depth) | decimals(1) | anchor("base") 
 
 `@toPoint` 按图稿里的两个比例把一行换算成一个点。`map(@toPoint)` 接收整个表，
 按行调用这个函数。`@peak | @toPoint()` 只换算峰值那一行，原始深度仍从 `@peak:depth` 读取。
-`line` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `spline @curve;`。
+`draw line(@curve);` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `draw spline(@curve);`。
 `curve` 的点列包含控制点，见[点数组](../HELIXLANG.md#2101-序列长度索引与点列)。
 要给每个采样点加圆标，在上例末尾加
-`each @curve as @p { circle @p r=2 fill=accent; }`。
+`each @curve as @p { draw circle(@p,2) | fill("accent"); }`。
 
 用 v0.1.2 对原表的数值行独立求值，得到 53 个点，首尾分别为 `[80,80.8]` 和 `[600,86.3]`。
 峰值深度为 235，位置为 2.538461538 kb，映射后横坐标约为 300，纵坐标为 248。
@@ -132,9 +133,9 @@ draw "peak" | offset([0,14]) | text(@peak:depth) | decimals(1) | anchor("base") 
 
 ### 数据图表
 
-图表可直接接收列数组。下例有三个采样点。`x=` 和 `y=` 使用相同的下标，
-绘图前检查两列长度。已有表格时也可以写 `data=@rows x=pos y=depth`，
-裸词 `pos` 和 `depth` 是字段名。完整写法见[数据图表](../topics/chart.md)。
+图表可以直接接收列数组。下面的 `x` 和 `y` 各给三个数，绘图前检查两列等长。
+已有表格时，给折线系列传 `options() | data(@rows) | x("pos") | y("depth")`。
+`"pos"` 和 `"depth"` 是字段名。完整写法见[数据图表](../topics/chart.md)。
 
 ```hxs
 [0,1,2] as @xs;
@@ -151,7 +152,7 @@ draw chart([0,0],[200,120])
 | `.5`、`1++2`、`1--2` | 表达式写成 `0.5`、`1 + +2`、`1 - -2`。路径中的 `+` 和 `++` 分别改为 `relative` 和 `advance` |
 | 先把每步结果转成 `f32` | 保留公共整数和浮点精度，到绘图边界再检查范围和转换。用 `16777217 - 16777216` 核对结果为 1 |
 | 除零、负数开方 | 公共求值可能得到 `Inf` 或 `NaN`。进入半径、坐标或长度时报告非有限值 |
-| `sin`、`cos`、`tan` | 公共同名函数按弧度。旧 `sin(90)` 改用 `sin_deg(90)`。绘图键 `rotate=` 和极坐标仍按度 |
+| `sin`、`cos`、`tan` | 公共同名函数按弧度。旧 `sin(90)` 改用 `sin_deg(90)`。图形选项 `rotate` 和极坐标仍按度 |
 | `cos(角度)`、`tan(角度)` | 写成 `cos_deg(角度)`、`tan_deg(角度)`。后者检查正切极点 |
 | `atan2(y,x)`、`clamp(v,lo,hi)` | 方向角用 `atan2_deg(y,x)`，零向量报错。`clamp` 沿用原序，`lo > hi` 报错 |
 
@@ -167,8 +168,8 @@ draw chart([0,0],[200,120])
 fmt("Depth: %(@value:.3)")
 ```
 
-原来的 `"{value:3}"` 对应数值标签 `text [0,0] @value decimals=3;`，显示 `1.25`。
-`"{value:.3}"` 对应 `fixed=3`，显示 `1.250`。`fmt` 的 `%(@名字)` 引用变量，
+原来的 `"{value:3}"` 对应数值标签 `draw text([0,0],@value) | decimals(3);`，显示 `1.25`。
+`"{value:.3}"` 对应 `fixed(3)`，显示 `1.250`。`fmt` 的 `%(@名字)` 引用变量，
 算式先用 `as` 命名。普通文本里的花括号、`$` 和 `@` 按原样排出。
 `text` 会把实际换行分成多行，仍解释富文本标记。
 
@@ -177,13 +178,14 @@ fmt("Depth: %(@value:.3)")
 矩阵换行要交给公式引擎两个反斜杠，普通引号内写 `\\\\`。
 
 颜色选择从 `fill=pick($score > 0, warm, cold)` 改为
-`fill=if(@score > 0, "warm", "cool")`。独立的 `fill=accent`、`anchor=north`
-仍是绘图参数。公共调用中的颜色名用文本值传递。`width` 依赖实际字体，`mix` 依赖调色板和透明度，
+`fill(if(@score > 0,"warm","cold"))`。独立的 `fill=accent` 和 `anchor=north` 分别改成
+`fill("accent")` 和 `anchor("north")`。颜色名与方位名都按文本传递。
+`width` 依赖实际字体，`mix` 依赖调色板和透明度，
 两者均由绘图宿主提供。`if` 只计算选中的分支。
 
 ### 把坐标和颜色改成表达式
 
-把 `(40,30)` 改为数组 `[40,30]`，把 `fill=accent@0.5` 改为 `fill=alpha("accent",0.5)`。
+把 `(40,30)` 改为数组 `[40,30]`，把 `fill=accent@0.5` 改为 `fill(alpha("accent",0.5))`。
 图稿中的 `@` 用于读变量，`:` 用于取字段。富文本字符串内部的颜色后缀仍按
 [行内样式](../HELIXLANG.md#25-文本与数学)处理。
 
@@ -196,7 +198,8 @@ draw "a" | anchor("north") | offset([0,6]) | text(@value) | decimals(3) | anchor
 
 原来的 `++(30:60)` 改为 `polar(30,60) | advance()`。直线从框的右边中点 `[60,30]`
 出发，沿 30° 方向走 60 像素。文字位置从上边中点向上移 6，基线中点在 `[40,46]`。
-两条[管道](../HELIXLANG.md#绘图参数里的管道)各占一个坐标位置。
+`draw line` 的第二个实参是一条计算步进的[管道](../HELIXLANG.md#绘图参数里的管道)。
+最后一条语句用管道依次取点、平移、构造文字、设置显示精度与锚点。
 
 长度都换成逻辑像素，1 厘米写成 `60`，5 毫米写成 `30`。原来的 `(a ! 1cm ! b)`
 写成 `toward("a","b",60)`。更多写法见[坐标与路径](27-array-coordinates.md#坐标与路径)

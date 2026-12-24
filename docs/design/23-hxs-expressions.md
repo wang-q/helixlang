@@ -13,7 +13,7 @@
 `@名字` 读取绑定，`@行:字段` 读取关联列表的键。变量和字段的拼写遵循
 [公共文法](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/syntax.md)。
 
-这项决定适用于图稿变量。形状的 `name=`、路径名、样式定义和键值对中的等号继续由绘图语法解释。
+`name("a")` 为形状或路径命名。`style edge = options() | width(2);` 定义样式，其中的等号只分隔样式名和表达式。
 调用方传入的变量、TSV 表和内置字体度量是输入，图稿可以直接读取它们。
 Lambda 形参在调用时取得实参，`each` 在每轮开始时给当前项绑定名字。
 数组按值传递，绘图重复用[显式遍历](24-hxs-migration.md#一个数组画几次)。
@@ -84,7 +84,7 @@ v0.1.2 有 `sin_deg`，没有 `cos_deg`。这里用余角的正弦表示余弦�
 | 位置 | 名字可见到哪里 | 验收输入或结果 |
 | --- | --- | --- |
 | 图稿顶层 | 从绑定处到本次编译结束 | 两条绘图语句之间重新绑定，前一图元的位置保持不变 |
-| 坐标、样式值、布局参数 | 同一个数组里的绑定可供后续项读取，离开参数后退出 | `circle [2 as @t,@t+1] r=1;` 的圆心为 `[2,3]`，`r=` 处看不到数组内的 `@t` |
+| 指令接收的表达式 | 同一条表达式里后面的实参和选项都能读取前面引入的绑定。指令结束时退出 | `draw circle([2 as @t,@t+1]) \| r(@t);` 的圆心为 `[2,3]`，半径为 2，下一条语句读不到这里的 `@t` |
 | 绘图组 | 可读外层，组内新增名字到组末结束 | 组内遮蔽半径，出组后仍读外层半径 |
 | `each` | 每轮读取同一个外层环境，轮内名字只对本轮有效 | 第二项的闭包捕获第二项的值 |
 | 图块 | 定义时解析并计算块体，`usepic` 复用结果 | 调换两个实例的顺序，再连续编译两次，局部值不串用 |
@@ -116,8 +116,8 @@ draw circle([@x, 0],2);
 
 ## 解析与诊断
 
-完整公共程序直接交给 HelixExpr。混合图稿在绘图参数的起点调用公共解析器，后者返回表达式的末尾位置。
-例如 `line [0,0] advance([max(10,@x),sqrt(36)]);` 中的两个数组、内部逗号与函数实参
+完整公共程序直接交给 HelixExpr。混合图稿在指令接收的表达式起点调用公共解析器，后者返回表达式的末尾位置。
+例如 `draw line([0,0],advance([max(10,@x),sqrt(36)]));` 中的两个数组、内部逗号与函数实参
 都由公共文法读取。位移和直线取点分别可用 `offset` 和 `lerp`，见[坐标与路径](27-array-coordinates.md#坐标与路径)。
 
 公共库负责表达式解析、绑定与求值。绘图层再检查各位置所需的类型、单位、有限性和范围。
@@ -131,8 +131,8 @@ draw circle([@x, 0],2);
 | `10 as r;` | 公共解析器报告缺少合法绑定目标 |
 | `[1] as [@x,@y];` | 解构长度不符，不能给缺项补零 |
 | `{ [["x",2]] as @row; @row:x } as @v;` | 内层分号留在块内，外层绑定得到 2 |
-| `circle [[1,2],0] r=1;` | 数组求值成功，横坐标类型检查失败 |
-| `circle [0,0] r=@missing;` | 指向未绑定的引用，保留原图稿位置 |
+| `draw circle([[1,2],0],1);` | 数组求值成功，圆心无法解释为数值点 |
+| `draw circle([0,0],@missing);` | 指向未绑定的引用，保留原图稿位置 |
 
 ## 旧图稿与宿主接口
 
@@ -160,7 +160,7 @@ Rust 接口的变化如下。完整类型表见[规范 §2.9](../HELIXLANG.md#29
 use helixlang::{Var, Vars, compile_with, expr::Value};
 
 let vars = Vars::from([("size".into(), Var::Value(Value::Int(10)))]);
-let figure = compile_with("@size + 2 as @r; circle [0,0] r=@r;", &vars).unwrap();
+let figure = compile_with("@size + 2 as @r; draw circle([0,0],@r);", &vars).unwrap();
 assert_eq!(figure.bindings["r"], Value::Int(12));
 assert_eq!(figure.number("r"), Some(12.0));
 assert!(!figure.bindings.contains_key("size"));
@@ -250,8 +250,9 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 | 闭包捕获图稿生成的 100,000 个整数，取末项画一个圆 | 无对应语法 | 6.9375 |
 | `reduce` 生成 96 层数组，取最外层长度为半径 | 无对应语法 | 4.3125 |
 
-旧版用 `let xs = $i for 4096; circle ($xs,0) r=1;`，新版用
+下列两种写法只用于复现当时的测量。`dae0aec` 用 `let xs = $i for 4096; circle ($xs,0) r=1;`，`8362135` 用
 `each range(1,4097) as @x { circle [@x,0] r=1; }`。两组圆的普通 SVG 分别与旧版逐字节相同。
+现行写法是 `each range(1,4097) as @x { draw circle([@x,0],1); }`。
 前四项交错复测三轮，每轮峰值相同。六组输入从首次编译到第 12 次均未继续申请页面。
 
 另在运行前四项时采样 Firefox 及子进程的 `/proc/<pid>/smaps_rollup`，对 PSS 求和。

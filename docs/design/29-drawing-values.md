@@ -65,19 +65,36 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 先找出实际画图的语句，把位置和正文放到构造函数里。再从左到右应用选项，最后在整条表达式前写
 `draw`。旧图稿中只用于计算的表达式、`as` 绑定、`each` 循环头和外部数据无需为此改写。
 
+表中每行单独使用。`a`、`b`、`c` 是三个已命名的点，`s` 是一条路径，`u` 和 `v` 是两个相交的圆，`tick` 是已定义的图块。
+
 | 旧写法，仅供对照 | 现行写法 |
 | --- | --- |
 | `circle [20,20] r=10 fill=warm;` | `draw circle([20,20],10) \| fill("warm");` |
-| `rect "p" size=[30,20] text="A";` | `draw rect("p") \| size([30,20]) \| text("A");` |
-| `line "a" hv "b" close;` | `draw line("a",hv("b")) \| close();` |
-| `text on_path("s",0.5) "解析" bg=bg;` | `draw on_path("s",0.5) \| text("解析") \| bg();` |
-| `arc center=[0,0] r=20 from=0 to=90;` | `draw arc([0,0]) \| r(20) \| from(0) \| to(90);` |
+| `rect [30,10] size=[30,24] text="A";` | `draw rect([30,10]) \| size([30,24]) \| text("A");` |
+| `ellipse [30,10] size=[30,20];` | `draw ellipse([30,10]) \| size([30,20]);` |
 | `point [10,20] name=p;` | `draw point([10,20],"p");` |
+| `line "a" hv "b" close;` | `draw line("a",hv("b")) \| close();` |
+| `curve "a" [10,20] [50,20] "b";` | `draw curve("a",[10,20],[50,20],"b");` |
+| `spline "a" "b" "c" hobby;` | `draw spline("a","b","c") \| hobby();` |
+| `bend "a" "b" angle=30;` | `draw bend("a","b") \| angle(30);` |
+| `parabola "a" "b" height=12;` | `draw parabola("a","b") \| height(12);` |
+| `brace "a" "b" amp=8 mirror;` | `draw brace("a","b") \| amp(8) \| mirror();` |
+| `arc center=[0,0] r=20 from=0 to=90;` | `draw arc([0,0]) \| r(20) \| from(0) \| to(90);` |
+| `wedge center=[0,0] inner=4 outer=8 from=0 to=90;` | `draw wedge([0,0]) \| inner(4) \| outer(8) \| from(0) \| to(90);` |
+| `grid [0,0] [60,40] step=20;` | `draw grid([0,0],[60,40],20);` |
+| `svg "M0 0 H40 V20 Z" fill=accent;` | `draw svg("M0 0 H40 V20 Z") \| fill("accent");` |
+| `meet "u" "v" take=above name=k;` | `draw meet("u","v") \| take_side("above") \| name("k");` |
+| `boolean difference "u" "v";` | `draw boolean("difference","u","v");` |
+| `text on_path("s",0.5) "解析" bg=bg;` | `draw "s" \| on_path(0.5) \| text("解析") \| bg();` |
+| `math [0,0] "x" size=18;` | `draw math([0,0],"x") \| size(18);` |
 | `row [0,0] { "值"; math "x"; }` | `draw row([0,0],["值",formula("x")]);` |
 | `edges "a" { "b"; "c" angle=20; }` | `draw edges("a",["b",arm("c") \| angle(20)]);` |
-| `group at=[12,8] { … }` | `draw group() \| at([12,8]) { … }` |
-| `paths merge { … }` | `draw paths() \| merge() { … }` |
+| `group at=[12,8] { circle [0,0] r=3; }` | `draw group() \| at([12,8]) { draw circle([0,0],3); }` |
+| `paths merge { line "a" "b"; line "b" "c"; }` | `draw paths() \| merge() { draw line("a","b"); draw line("b","c"); }` |
 | `usepic tick at=[20,0];` | `draw usepic("tick") \| at([20,0]);` |
+| `tree [0,0] "(A,B);" depth=80;` | `draw tree([0,0],"(A,B);") \| depth(80);` |
+| `chart [0,0] [200,120] line={x=[0,1] y=[3,4]};` | `draw chart([0,0],[200,120]) \| line(options() \| x([0,1]) \| y([3,4]));` |
+| `project point={p=[1,2,3] r=3};` | `draw project() \| point(options() \| p([1,2,3]) \| r(3));` |
 | `style edge = stroke=warm width=2;` | `style edge = options() \| stroke("warm") \| width(2);` |
 | `bbox [0,0] [100,60];` | `bbox [[0,0],[100,60]];` |
 | `trim left=10;` | `trim options() \| left(10);` |
@@ -105,6 +122,10 @@ draw circle([24,24],12)
 
 ## 验收
 
-从 `5c2a1c9` 的文字图元试点开始迁移。`tests/drawing_syntax.rs` 检查旧语句和旧选项被拒绝，
-`tests/parse.rs` 编译规范与迁移示例。解析器单元测试按函数注册表核对构造函数、指令和选项表。
-专题图逐字节核对 SVG，图稿、教程与技能模板还用迁移前的编译器核对了 SVG、HTML、PDF 和 PNG。
+从 `5c2a1c9` 的文字图元试点开始迁移。`tests/parse.rs` 编译规范与迁移示例。
+解析器单元测试按函数注册表核对构造函数、指令和选项表。
+
+迁移表中的 29 行分别交给试点编译器和现行编译器，生成的 SVG 逐字节相同。
+[语法测试](../../tests/drawing_syntax.rs)从表里读取两列，检查旧写法被拒绝、新写法能通过编译。
+原有 7 份图稿、6 份教程和 58 份技能模板的SVG、HTML、PDF 和 PNG 共 284 对，逐字节相同。
+181 组专题图分别由原生编译器和 WASM 核对。独立技能包中的 31 份模板也与所附 SVG 逐字节相同。

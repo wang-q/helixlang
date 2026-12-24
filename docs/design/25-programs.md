@@ -2,7 +2,7 @@
 
 [语言规范](../HELIXLANG.md#29-变量)规定分号和返回值的含义。本页说明 HelixLang 如何执行
 HelixExpr v0.1.2 的完整程序，怎样在同一份源码里取得计算结果和图形。
-旧图稿的改写见[迁移指南](24-hxs-migration.md)。
+旧图稿的改写见[变量迁移](24-hxs-migration.md)和[图形迁移表](29-drawing-values.md#旧图稿怎么改)。
 
 ## 同一份源码
 
@@ -66,12 +66,13 @@ draw circle([@x,0],2);
 ```
 
 两个圆心的横坐标依次是 10 和 30。结果为 `[11,30]`，函数使用定义处的 `x`。
-`group`、`pic` 和 `each` 等绘图块只收各自允许的语句。表达式中的 `{ 2; 3 }` 仍由
+`draw group() { … }`、`draw paths() { … }`、`pic` 和 `each` 等绘图块只收各自允许的语句。表达式中的 `{ 2; 3 }` 仍由
 HelixExpr 解析，值为 3。`Library::register_pic` 和 `register_pic_with` 接收 `pic` 的块体，
 其中 `2 as @r;` 必须写分号。调用 `Library::execute` 的文件仍可以有结果表达式。
 
-绘图语句名可用作函数形参，例如 `circle => @circle + 1`。
-`trim(" x ")` 调用公共函数，`trim` 绘图语句仍按画框规则处理。
+指令名和构造函数名都可用作函数形参，例如 `draw => @draw + 1` 与 `circle => @circle + 1`。
+`trim(" x ")` 调用公共函数，`trim options() | left(0);` 调整绘图的左边界。
+单独执行 `circle([0,0],10)` 返回一个图形值。`draw circle([0,0],10);` 绘制一个圆。
 跨语句函数、错误顺序和工作量的对照见[混合程序的作用域](26-expression-extensions.md#混合程序的作用域)。
 
 ## 输入与宿主
@@ -95,7 +96,7 @@ use helixlang::{Vars, execute_with_row, expr::Value::{Int, Text}};
 
 let row = [Text("001\t4".into()), Text("001".into()), Int(4)];
 let output = execute_with_row(
-    "circle [@2,0] r=2; @id",
+    "draw circle([@2,0],2); @id",
     &Vars::new(),
     &["id", "x"],
     &row,
