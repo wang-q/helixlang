@@ -684,6 +684,40 @@ fn trig_calls_are_points_when_the_expression_supplies_a_point() {
 }
 
 #[test]
+fn path_legs_cannot_split_a_call_before_its_arguments() {
+    for leg in ["hv", "vh", "sine", "cosine"] {
+        let expected = svg(&format!("line [0,0] {leg} [10,20];"));
+        for point in [
+            "{([10,20])}",
+            "offset([10,12],[0,8])",
+            "[10,12] | offset([0,8])",
+        ] {
+            let src = format!("line [0,0] {leg} {point};");
+            assert_eq!(svg(&src), expected, "{src}");
+        }
+        for gap in ["", " ", " // argument\n  "] {
+            for args in ["([10,20])", "(0) | if([10,20],[30,40])"] {
+                let call = format!("{leg}{gap}{args}");
+                for source in [
+                    format!("{call} as @p; line [0,0] @p;"),
+                    format!("line [0,0] {call};"),
+                    format!("each [] as @i {{ line [@i,0] {call}; }}"),
+                ] {
+                    let error = invalid(&source);
+                    assert!(error.msg.contains("UnknownName"), "{source}: {error}");
+                    assert_eq!(error.line, 1, "{source}");
+                    assert_eq!(
+                        error.col as usize,
+                        source.find(leg).unwrap() + 1,
+                        "{source}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn trig_steps_accept_literal_computed_and_named_points() {
     for op in ["sine", "cosine"] {
         let source = format!("line [0,0] {op} [20,10];");
@@ -691,9 +725,9 @@ fn trig_steps_accept_literal_computed_and_named_points() {
         for point in [
             "[20,10]",
             "[max(20,10),10]",
-            "([20,10])",
+            "{([20,10])}",
             "'end'",
-            "(@name)",
+            "{(@name)}",
         ] {
             let src = format!(
                 "point [20,10] name=end; 'end' as @name; line [0,0] {op} {point};"

@@ -35,7 +35,8 @@ each @xs as @x {
   group expressions and supply call arguments. Use `"a"` for a named point,
   `anchor("a","east")` for an anchor and `on_path("s",0.5)` for a path midpoint.
   Use `advance([10,0])` to move the reference point or `relative([10,0])`
-  to keep it. Line legs use `hv`, `vh`, `sine` and `cosine`. See the
+  to keep it. Line legs use the bare words `hv`, `vh`, `sine` and `cosine`.
+  Write `hv [10,20]` or `hv {(@p)}` since `hv(@p)` is a function call. See the
   [coordinate migration table](docs/design/27-array-coordinates.md).
 - Supply arrays for pairs, lists, gradients and positioned labels. Examples
   include `size=[20,40]`, `fill=["warm","accent"]` and `label=["north","A"]`.

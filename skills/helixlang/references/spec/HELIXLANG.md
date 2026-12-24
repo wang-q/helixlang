@@ -2133,7 +2133,9 @@ circle [@cx + @r * cos_deg(@angle), @cy + @r * sin_deg(@angle)] r=3 fill=warm;
 `sin_deg` 接受度数，极坐标、`rotate=`、`from=` 和 `to=` 等绘图参数也按度量角。
 在 `line` 的点表达式中，`sin` 和 `cos` 保留公共函数的含义。
 `line [0,0] cos(0) | if([10,20],[30,40]);` 画一条到 `[10,20]` 的直线。
-写成 `cos (0)` 或在调用前插入换行，含义相同。`line [0,0] cosine [30,40];` 才使用余弦步进。
+写成 `cos (0)` 或在调用前插入换行，含义相同。`line [0,0] cosine [30,40];` 使用余弦步进。
+`hv`、`vh`、`sine`、`cosine` 只在单独出现时表示走法。`cosine (0)` 是调用，报 `UnknownName`。
+终点需要分组时写 `line [0,0] hv {([30,40])};`。
 HelixLang 在公共函数之外提供下列绘图函数。
 
 | 调用 | 结果与限制 |

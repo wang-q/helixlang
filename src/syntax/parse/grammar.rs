@@ -426,8 +426,9 @@ fn grammar<'src>(
         let line_stmt = statement_word("line")
             .ignore_then(
                 choice((
-                    path_leg.map(|leg| vec![LinePart::Leg(leg)]),
+                    // Try calls first. Only a bare word can select a path leg.
                     line_points.clone(),
+                    path_leg.map(|leg| vec![LinePart::Leg(leg)]),
                     key.clone().map(|key| vec![LinePart::Key(key)]),
                 ))
                 .repeated()
