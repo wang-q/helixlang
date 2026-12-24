@@ -475,6 +475,29 @@ fn loop_targets_are_separate_from_the_array_expressions_final_binding() {
 }
 
 #[test]
+fn empty_loops_still_check_delimiters_and_statement_starts() {
+    for (body, bad) in [
+        ("circle (@数,0) r=1);", ")"),
+        ("group { circle (0,0) r=1]; }", "]"),
+        ("each [1] as @i { row (0,0) { '字'); } }", ")"),
+        ("circle (0,0) r=1; ?;", "?"),
+    ] {
+        let source = format!("each [] as @数 {{\n  {body}\n}}");
+        let d = invalid(&source);
+        let col = 3 + body[..body.rfind(bad).unwrap()].chars().count() as u32;
+        assert_eq!((d.line, d.col), (2, col), "{d}");
+        assert!(d.msg.contains(bad), "{d}");
+    }
+    let source = r"each [] as @数 {
+        circle (@数,0) r=item([],0); // ) ]
+        text (0,0) '])';
+        each @missing as @i { row (0,0) { q(樹\)]); } }
+    }
+    circle (1,2) r=3;";
+    assert_eq!(circles(&drawing(source)), [(1., 2., 3.)]);
+}
+
+#[test]
 fn only_unquoted_drawing_delimiters_count_towards_nesting() {
     let fragment = "(".repeat(50);
     let text = format!(

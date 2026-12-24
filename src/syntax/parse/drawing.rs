@@ -183,7 +183,7 @@ impl<'s> Drawing<'s> {
                 } else {
                     end
                 };
-                self.check_dollars(i..limit)?;
+                self.check_tokens(i..limit, scope.is_none())?;
                 if matches!(head, "row" | "edges") {
                     if let Some(scope) = &scope {
                         self.emit(first.start..close.end(), scope, copy);
@@ -216,7 +216,7 @@ impl<'s> Drawing<'s> {
                         || expr::builtin_arity(head).is_some()
                         || eval::arity(head).is_some()))
                 || (head == "trim" && next == Some("("));
-            self.check_dollars(i..end)?;
+            self.check_tokens(i..end, scope.is_none())?;
             if is_expression {
                 if end == range.end {
                     return Err(Fault::new(
@@ -252,6 +252,11 @@ impl<'s> Drawing<'s> {
                 unknown_statement_at(&self.source[first.start..], 0)
             {
                 return Err(Fault::new(first.start, msg));
+            } else if !tokens::name(head) {
+                return Err(Fault::new(
+                    first.start,
+                    format!("Unexpected `{head}` at statement start"),
+                ));
             } else if end == range.end {
                 return Err(Fault::new(
                     self.tokens[end - 1].end(),
@@ -263,12 +268,26 @@ impl<'s> Drawing<'s> {
         Ok(())
     }
 
-    fn check_dollars(&self, range: Range<usize>) -> Result<(), Fault> {
-        if let Some(t) = self.tokens[range].iter().find(|t| t.word == "$") {
-            return Err(Fault::new(
-                t.start,
-                "Use `@name` for a variable and write expressions directly without `$(...)`",
-            ));
+    fn check_tokens(&self, range: Range<usize>, skipped: bool) -> Result<(), Fault> {
+        for t in &self.tokens[range] {
+            if t.word == "$" {
+                return Err(Fault::new(
+                    t.start,
+                    "Use `@name` for a variable and write expressions directly without `$(...)`",
+                ));
+            }
+            // An empty loop never sends its drawing statements to the grammar.
+            // A matched pair has the same successor at both ends.
+            if skipped
+                && matches!(t.word, ")" | "]" | "}")
+                && t.parent
+                    .is_none_or(|open| self.tokens[open].after != t.after)
+            {
+                return Err(Fault::new(
+                    t.start,
+                    format!("Unmatched closing delimiter `{}`", t.word),
+                ));
+            }
         }
         Ok(())
     }

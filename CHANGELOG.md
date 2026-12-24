@@ -37,6 +37,8 @@ each @xs as @x {
   `line`, `spline` and `curve` accept point arrays alongside individual points.
   `zip` stops at the shortest input. `zip_strict` checks all lengths first.
   Use `row_by_key` for the first matching text key.
+- Empty `each` loops reject unmatched closing delimiters and invalid
+  statement starts without evaluating drawing arguments.
 - Trigonometric functions take radians. For degree arguments use `sin_deg`,
   `cos_deg`, `tan_deg` or `atan2_deg`. Comparisons return booleans. Logical
   operators short-circuit. Drawing positions reject non-finite results.
