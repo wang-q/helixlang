@@ -67,11 +67,9 @@ HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐�
 250 as @cx;
 270 as @cy;
 130 as @r;
-30 as @deg;
-cos_deg(@deg) as @c;
-sin_deg(@deg) as @s;
-@cx + @r * @c as @px;            // 圆上 30° 那一点的横坐标
-@cy + @r * @s as @py;
+30 | rad() as @theta;
+@cx + @r * cos(@theta) as @px;            // 圆上 30° 那一点的横坐标
+@cy + @r * sin(@theta) as @py;
 
 draw point([@cx, @cy],"o");
 draw point([@px, @py],"p");
@@ -103,7 +101,8 @@ draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
 完整的 HelixExpr 程序可以原样运行。文件末尾不带分号的表达式给出返回值，含绘图语句的文件也可以返回值。
 Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 `30 as @angle;` 绑定角度，后面的表达式用 `@angle` 读这个数。
-`sin`、`cos` 和 `tan` 按弧度计算，`sin_deg`、`cos_deg` 和 `tan_deg` 按度数计算。
+`sin`、`cos` 和 `tan` 按弧度计算。度数先用 `rad` 换算，例如 `60 | rad() | cos()`。
+`rotate` 和 `polar` 等绘图函数直接用度数。
 一个点用两项数组表示，如 `[10,20]`。把点列传给 `line` 画一条路径，也可以用 `map` 把每个点变成图元。
 极坐标写作 `polar(30,60)`，路径中点写作 `on_path("s",0.5)`。
 圆括号坐标与其他旧写法的改动见[符号迁移表](docs/design/27-array-coordinates.md)。

@@ -137,7 +137,7 @@ impl Fault {
 
 pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     let range = match name {
-        "cos_deg" | "tan_deg" => 1..=1,
+        "rad" => 1..=1,
         "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
         "mix" | "clamp" => 3..=3,
         "zip_strict" => 2..=usize::MAX,
@@ -327,16 +327,7 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
             .ok_or_else(|| format!("`{name}` requires finite numbers"))
     };
     let result = match (name, args) {
-        ("cos_deg", [angle]) => numeric(angle)?.to_radians().cos(),
-        ("tan_deg", [angle]) => {
-            let rad = numeric(angle)?.to_radians();
-            if rad.cos().abs() < 1e-6 {
-                return Err(
-                    "`tan_deg` is undefined at an odd multiple of 90 degrees".into()
-                );
-            }
-            rad.tan()
-        }
+        ("rad", [angle]) => numeric(angle)?.to_radians(),
         ("atan2_deg", [y, x]) => {
             let (y, x) = (numeric(y)?, numeric(x)?);
             if x == 0. && y == 0. {

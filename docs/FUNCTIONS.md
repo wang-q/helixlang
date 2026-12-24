@@ -15,7 +15,7 @@ draw line("parse","ir") | stroke("hot") | width(2) | arrow("end");
 - `name` 给两个节点命名。`line` 用名字连接它们，`arrow("end")` 在终点画箭头。
   调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
-本页按作图任务列出 HelixLang 提供的 179 个函数名，同名用法放在一起。
+本页按作图任务列出 HelixLang 提供的 178 个函数名，同名用法放在一起。
 旧函数的替换写法见[图形函数迁移](design/32-functions.md)。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
 HelixExpr 的公共函数见该项目的文档。
@@ -224,21 +224,22 @@ foot([10,6],[0,0],[20,0])
 
 ### 角度与数值
 
-#### `cos_deg`
+#### `rad`
 
-按度数求余弦。
-
-```hxs
-cos_deg(60)
-```
-
-#### `tan_deg`
-
-按度数求正切。
+把度数转成弧度。求 60° 的余弦，先换单位，再调用 HelixExpr 的 `cos`。
 
 ```hxs
-tan_deg(45)
+60 | rad() | cos()
 ```
+
+同一个角度只换算一次。下面依次求 30° 的正弦、余弦和正切。
+
+```hxs
+30 | rad() as @theta;
+[sin(@theta), cos(@theta), tan(@theta)]
+```
+
+`rotate`、`angle` 和 `polar` 直接用度数。用正切计算端点时，可[先检查余弦](HELIXLANG.md#291-算术)。
 
 #### `atan2_deg`
 

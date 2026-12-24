@@ -233,21 +233,17 @@ fn standalone(source: &str, vars: &Vars) -> Result<Value, helixexpr::Error> {
     let values: Vec<_> = vars.values().map(input).collect();
     let names: Vec<_> = vars.keys().map(String::as_str).collect();
     let program =
-        parse_with_functions(source, &[("width", 2), ("cos_deg", 1), ("tan_deg", 1)])?
-            .bind(&names)?;
+        parse_with_functions(source, &[("width", 2), ("rad", 1)])?.bind(&names)?;
     let mut host = |name: &str, args: &[Value]| match (name, args) {
         ("width", [Text(label), Int(size)]) => {
             Ok(Float(f64::from(Font::builtin().width(label, *size as f32))))
         }
-        ("cos_deg", [x]) => Ok(Float(x.as_f64().ok_or(Kind::Type)?.to_radians().cos())),
-        ("tan_deg", [x]) => {
-            let a = x.as_f64().ok_or(Kind::Type)?.to_radians();
-            if a.cos().abs() < 1e-6 {
-                Err(Kind::Domain)
-            } else {
-                Ok(Float(a.tan()))
-            }
-        }
+        ("rad", [x]) => Ok(Float(
+            x.as_f64()
+                .filter(|v| v.is_finite())
+                .ok_or(Kind::Domain)?
+                .to_radians(),
+        )),
         _ => Err(Kind::Type),
     };
     let result = program.eval_with(&values, &mut host);
@@ -565,8 +561,11 @@ fn radians_and_explicit_degrees_agree_with_the_reference() {
         "sin(@角)",
         "cos(0)",
         "tan(45)",
-        "tan_deg(45)",
-        "cos_deg(@角)",
+        "rad(45)",
+        "45 | rad() | tan()",
+        "@角 | rad() | tan()",
+        "cos(rad(@角))",
+        "sin(rad(@角))",
         "sin_deg(@角)",
     ] {
         let fig = compile_with(&format!("{expr} as @n;"), &vars).unwrap();
@@ -582,18 +581,18 @@ fn radians_and_explicit_degrees_agree_with_the_reference() {
 #[test]
 fn grouped_chinese_coordinate_reports_the_original_call() {
     let mut vars: Vars = [("宽".into(), Var::Num(2.))].into();
-    let expr = "(@宽 + tan_deg(@角))";
+    let expr = "(@宽 + tan(rad(@角)))";
     let prefix = "  draw circle([";
-    let src = format!("each [0,90] as @角 {{\n{prefix}{expr},0],1);\n}}");
+    let src = format!("each [0,'bad'] as @角 {{\n{prefix}{expr},0],1);\n}}");
     let diagnostics = compile_with(&src, &vars).unwrap_err();
     assert_eq!(diagnostics.len(), 1);
-    assert!(diagnostics[0].msg.contains("`tan_deg` is undefined"));
+    assert!(diagnostics[0].msg.contains("`rad` requires finite numbers"));
     vars.insert("角".into(), Var::Num(0.));
     assert_eq!(standalone(expr, &vars), Ok(Float(2.)));
-    vars.insert("角".into(), Var::Num(90.));
+    vars.insert("角".into(), Var::Text("bad".into()));
     let error = standalone(expr, &vars).unwrap_err();
-    let at = expr.find("tan").unwrap();
-    assert_eq!((error.kind, error.span), (Kind::Domain, at..at + 7));
+    let at = expr.find("rad").unwrap();
+    assert_eq!((error.kind, error.span), (Kind::Domain, at..at + 3));
     let col = prefix.chars().count() + expr[..at].chars().count() + 1;
     assert_eq!((diagnostics[0].line, diagnostics[0].col), (2, col as u32));
 }

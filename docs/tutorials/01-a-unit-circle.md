@@ -94,17 +94,21 @@ layer 2;  // 标注、公式、信息卡
 
 ```hxs
 30 as @deg;
-cos_deg(@deg) as @c;
-sin_deg(@deg) as @s;
+@deg | rad() as @theta;
+cos(@theta) as @c;
 @cx + @r * @c as @px;            // 圆上 30° 那一点的横坐标
-@cy + @r * @s as @py;
+@cy + @r * sin(@theta) as @py;
 @cx + @r as @tx;                 // 切线与 x 轴的交点
-@cy + @r * tan_deg(@deg) as @ty;
+if(abs(@c) < 1e-6, null, @cy + @r * tan(@theta)) as @ty;
 ```
 
-`30 as @deg;` 把 30 绑定到 `@deg`。`sin_deg`、`cos_deg`、`tan_deg` 都按度数计算，
-`sin`、`cos`、`tan` 按弧度计算。圆上这一点的纵坐标是 335，比圆心高 65。
-右侧切线从纵坐标 270 上升约 `130 × 0.577`。角度改为 90° 时，`tan_deg` 在这里报错。
+`@deg` 保存度数，后面用它画扇形。`@deg | rad() as @theta;` 把同一个角换算成弧度，
+供 `sin`、`cos` 和 `tan` 使用。圆上这一点的纵坐标是 335，比圆心高 65。
+右侧切线从纵坐标 270 上升约 `130 × 0.577`。
+
+角度改为 90° 时，射线和右侧切线平行。弧度值有舍入误差，直接求正切会得到很大的有限数。
+图稿在余弦绝对值小于 `1e-6` 时把 `@ty` 设为 `null`，跳过 `tan`。下面定义点 `t` 时，
+编译器会指出纵坐标缺少数值。
 
 圆心 `o`、圆上的点 `p`、垂足 `f` 和切线的上端 `t` 都用 `point` 命名。
 过 `p` 向横轴作垂线，垂足的横坐标取自 `p`，纵坐标取自 `o`，写成 `xy("p","o")`。
@@ -290,12 +294,12 @@ draw rect([0, 0],[800, 540]) | fill("bg");
 130 as @r;
 @r / 2 as @h;                    // 一格 = 半个半径
 30 as @deg;
-cos_deg(@deg) as @c;
-sin_deg(@deg) as @s;
+@deg | rad() as @theta;
+cos(@theta) as @c;
 @cx + @r * @c as @px;            // 圆上 30° 那一点的横坐标
-@cy + @r * @s as @py;
+@cy + @r * sin(@theta) as @py;
 @cx + @r as @tx;                 // 切线与 x 轴的交点
-@cy + @r * tan_deg(@deg) as @ty;
+if(abs(@c) < 1e-6, null, @cy + @r * tan(@theta)) as @ty;
 
 @cx - 3 * @h as @gl;             // 网格的四角：±1.5
 @cx + 3 * @h as @gr;
@@ -432,7 +436,7 @@ $ cargo test --test tutorials
 | 形状锚点 `anchor("名字","方位")` | （这张图没用；`figures/callout.hxs` 用） | 正常；九个方位，圆的落在圆上 |
 | `style` 与逐条覆盖 | `@grid`、`@axis`、`@tick` | 图元自己的选项优先于 `style` 提供的选项 |
 | `layer` | 0 坐标系、1 扇形与三条线、2 文字 | 正常；`splits` 记录了边界 |
-| `as` / `@名字` / 三角函数 | 圆心、半径、网格与刻度的落点 | 带 `_deg` 的三角函数按度计算 |
+| `as` / `@名字` / 三角函数 | 圆心、半径、网格与刻度的落点 | `rad` 把度数转为弧度，同一个角度只换算一次 |
 | `each` | 七个刻度（三横四竖），两条语句各写一次 | 每次取一个位置和一段公式 |
 | `grid` | 整张网格，一条语句 | 正常；相位挂在框角（`phase("corner")`），步长是几何 |
 | `circle` | 单位圆 | 正常 |
@@ -451,8 +455,6 @@ $ cargo test --test tutorials
 - 坐标的两个分量可直接写表达式。`[@px - 8,300]` 的横坐标比正弦线小 8。
 - `polar(30,60)` 从原点量，`advance([1,0])` 从路径的参考点向右走一步并更新参考点，`offset("o",[@x,@y])` 平移 `o`。
   本图用 `as` 绑定各点的绝对坐标。
-- `tan_deg` 在 90° 的奇数倍处报错。
-
 - **文字不自动折行**：卡里的四行是四条 `text`，一条语句也可以带 `\n` 排成整块，但断点仍由作者写；中文与公式混排用 `row`。摆位靠 `anchor`，一行的宽度由字体量出来，不是写进去的。
 - `bg` 只给水平的字垫底色。底框轴对齐，`rotate` 或 `sloped` 与 `bg` 同写会报错。斜排的标签可写 `rect(@p) | text("A") | fill("bg") | rotate(30)`，底色随框一起转。
 - **调色板是深色的**：不铺 `bg` 时，`text` 的近白色在白色页面上几乎看不见。教程第一步就铺背景，一半原因在此。

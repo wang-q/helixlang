@@ -112,11 +112,14 @@ each @xs as @x {
 - The WebAssembly adapter keeps objects in JSON arrays as records, even
   alongside nulls or scalars. Fields named `word`, `point` or `polyline`
   remain accessible. Write a point in an array as `[x,y]`.
-- Trigonometric functions take radians. For degree arguments use `sin_deg`,
-  `cos_deg`, `tan_deg` or `atan2_deg`. Comparisons return booleans. Logical
-  operators short-circuit. Coordinate arguments reject non-finite values and
-  nonzero numbers that would become zero at drawing precision. Ordinary
-  HelixExpr calculations retain their original precision.
+- Use `rad` to convert degrees for HelixExpr's `sin`, `cos` and `tan`.
+  For example, `60 | rad() | cos()` gives the cosine of 60 degrees.
+  `atan2_deg(y,x)` returns degrees. Drawing calls such as `rotate` and
+  `polar` also take degrees.
+- Comparisons return booleans. Logical operators short-circuit. Coordinate
+  arguments reject non-finite values and nonzero numbers that would become
+  zero at drawing precision. Ordinary HelixExpr calculations retain their
+  original precision.
 - Block operands such as `not {false} | if(2,3)` work in drawing headers.
   Use `name("not")` to name a drawing with the same word.
 - In Rust, replace `calc` and `calc_syntax` with `helixlang::expr`. The

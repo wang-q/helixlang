@@ -84,11 +84,9 @@ on its circumference. This example is adapted from
 250 as @cx;
 270 as @cy;
 130 as @r;
-30 as @deg;
-cos_deg(@deg) as @c;
-sin_deg(@deg) as @s;
-@cx + @r * @c as @px;            // the point at 30° on the circle
-@cy + @r * @s as @py;
+30 | rad() as @theta;
+@cx + @r * cos(@theta) as @px;            // the point at 30° on the circle
+@cy + @r * sin(@theta) as @py;
 
 draw point([@cx, @cy],"o");
 draw point([@px, @py],"p");
@@ -125,7 +123,8 @@ Complete HelixExpr programs run unchanged. A final expression without a semicolo
 returns a value, including in files that also draw a figure.
 Rust applications can share values and closures through `helixlang::expr`.
 Bind a value with `30 as @angle;` and use `@angle` in later expressions.
-`sin`, `cos` and `tan` take radians. Use `sin_deg`, `cos_deg` and `tan_deg` for degrees.
+`sin`, `cos` and `tan` take radians. Convert degrees once with `rad`,
+as in `60 | rad() | cos()`. Drawing calls such as `rotate` and `polar` take degrees.
 A point is an array such as `[10,20]`. Pass an array of points to `line`
 or use `map` to place a shape at every point. Use `polar(30,60)` for a
 polar offset and `on_path("s",0.5)` for the midpoint of a named path.

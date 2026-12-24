@@ -196,17 +196,19 @@ draw chart([30,30],[330,170]) | x_axis(options() | categorical())
 ## 从两个数组画正弦曲线
 
 `range(37)` 从 0 数到 36。把每项乘以 10，得到从 0° 到 360° 的 37 个横坐标。
-`map` 对每个角度求正弦，生成同样长的纵坐标数组。缺少任何一项都会使两列长度不一致，图表会报错。
+`@sine` 先把度数换成弧度，再求正弦。折线和菱形标记都用 `map(@sine)` 计算纵坐标。
+每组横纵坐标的项数必须相同。图中两枚菱形分别落在 90° 的波峰和 270° 的波谷。
 
 ```hxs
 range(37) | map(n => @n * 10) as @angles;
 [90,270] as @peaks;
+(a => @a | rad() | sin()) as @sine;
 draw rect([-10,-10],[400,220]) | fill("bg");
 draw chart([40,30],[360,190])
     | x_axis(options() | ticks(options() | step(90) | suffix(" deg")) | grid())
     | y_axis(options() | minimum(-1) | maximum(1) | ticks(options() | step(0.5)) | grid())
-    | line(options() | x(@angles) | y(map(@angles,a => sin_deg(@a))) | stroke("accent") | width(2))
-    | scatter(options() | x(@peaks) | y(map(@peaks,a => sin_deg(@a))) | mark("Diamond") | stroke("warm") | width(2));
+    | line(options() | x(@angles) | y(@angles | map(@sine)) | stroke("accent") | width(2))
+    | scatter(options() | x(@peaks) | y(@peaks | map(@sine)) | mark("Diamond") | stroke("warm") | width(2));
 ```
 
 <!-- fig sampled-sine -->

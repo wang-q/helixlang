@@ -1,10 +1,11 @@
-// 出处：docs/topics/chart.md:202（图 sampled-sine）
+// 出处：docs/topics/chart.md:203（图 sampled-sine）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 range(37) | map(n => @n * 10) as @angles;
 [90,270] as @peaks;
+(a => @a | rad() | sin()) as @sine;
 draw rect([-10,-10],[400,220]) | fill("bg");
 draw chart([40,30],[360,190])
     | x_axis(options() | ticks(options() | step(90) | suffix(" deg")) | grid())
     | y_axis(options() | minimum(-1) | maximum(1) | ticks(options() | step(0.5)) | grid())
-    | line(options() | x(@angles) | y(map(@angles,a => sin_deg(@a))) | stroke("accent") | width(2))
-    | scatter(options() | x(@peaks) | y(map(@peaks,a => sin_deg(@a))) | mark("Diamond") | stroke("warm") | width(2));
+    | line(options() | x(@angles) | y(@angles | map(@sine)) | stroke("accent") | width(2))
+    | scatter(options() | x(@peaks) | y(@peaks | map(@sine)) | mark("Diamond") | stroke("warm") | width(2));

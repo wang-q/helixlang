@@ -2084,7 +2084,7 @@ draw boolean("difference","a","b") | fill("accent") | stroke("none");
 
 手册这两章还有几项，这里不实现：
 
-- 手册中的 `plot` 在路径里按公式采样。HXS 可用 `range(100) | map(x => [@x,sin_deg(@x)]) as @curve;`
+- 手册中的 `plot` 在路径里按公式采样。HXS 可用 `range(100) | map(x => [@x,@x | rad() | sin()]) as @curve;`
   生成采样点，再用 `draw line(@curve);` 画折线或 `draw spline(@curve);` 画过点曲线。
 - **`double equal sign distance`**：按等号两条横线的间距取数，TikZ 用它模仿等号；它是一套
   字号与间距的换算，不是这里的一个数。

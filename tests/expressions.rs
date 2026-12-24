@@ -231,8 +231,7 @@ fn error_positions_are_in_the_original_utf8_source() {
 #[test]
 fn host_calls_are_typed_and_do_not_override_builtins() {
     for name in [
-        "cos_deg",
-        "tan_deg",
+        "rad",
         "atan2_deg",
         "clamp",
         "mix",
@@ -244,9 +243,9 @@ fn host_calls_are_typed_and_do_not_override_builtins() {
     }
     let result = drawing(
         r##"
-        draw circle([cos_deg(60), tan_deg(45)],atan2_deg(2,0));
+        draw circle([60 | rad() | cos(), 45 | rad() | tan()],atan2_deg(2,0));
         draw circle([sin(90), clamp(4,1,2)],width("ab", 12));
-        draw circle([0,0],if(1,2,tan_deg(90))) | fill(mix("#00000000", "#ffffff", 0.5));
+        draw circle([0,0],if(1,2,rad(null))) | fill(mix("#00000000", "#ffffff", 0.5));
     "##,
     );
     let values = circles(&result);
@@ -267,7 +266,13 @@ fn host_calls_are_typed_and_do_not_override_builtins() {
     };
     assert_eq!(c.hex(), "#80808080");
     for bad in [
-        "tan_deg(90)",
+        "rad('90')",
+        "rad(null)",
+        "rad(1/0)",
+        "rad(sqrt(-1))",
+        "rad([])",
+        "rad()",
+        "rad(1,2)",
         "atan2_deg(0,0)",
         "clamp(5,4,1)",
         "width('x',-2)",
@@ -277,6 +282,29 @@ fn host_calls_are_typed_and_do_not_override_builtins() {
     ] {
         let d = invalid(&format!("{bad} as @x;"));
         assert_eq!((d.line, d.col), (1, 1), "{d:?}");
+    }
+}
+
+#[test]
+fn rad_converts_once_and_leaves_trigonometry_to_helixexpr() {
+    let trig = expr::parse("[sin(@a),cos(@a),tan(@a)]")
+        .unwrap()
+        .bind(&["a"])
+        .unwrap();
+    for angle in [0., 30., -45.25, 90., 179.999999, 360., 720., 1e50_f64] {
+        let radians = angle.to_radians();
+        let vars = Vars::from([("deg".into(), Var::Num(angle))]);
+        let figure = helixlang::compile_with(
+            "@deg | rad() as @a;
+             [sin(@a), cos(@a), tan(@a)] as @values;
+             sin_deg(@deg) as @builtin;",
+            &vars,
+        )
+        .unwrap();
+        assert_eq!(figure.number("a"), Some(radians));
+        let expected = trig.eval(&[Value::Float(radians)]).unwrap().unwrap();
+        assert_eq!(figure.bindings["values"], expected, "{angle}");
+        assert_eq!(figure.number("builtin"), Some(radians.sin()));
     }
 }
 
@@ -1086,14 +1114,14 @@ fn a_nested_failure_includes_the_drawing_statement_that_triggered_it() {
     assert_eq!((error.line, error.col), (1, 7), "{error}");
     assert!(error.msg.contains("line 3, column 21"), "{error}");
 
-    let other = helixlang::compile("(x => tan_deg(@x)) as @angle;").unwrap();
+    let other = helixlang::compile("(x => rad(@x)) as @angle;").unwrap();
     let vars = Vars::from([("f".into(), Var::Value(other.bindings["angle"].clone()))]);
-    let source = "(n => @f(@n)) as @g;\n  draw circle([0,0],@g(90));";
+    let source = "(n => @f(@n)) as @g;\n  draw circle([0,0],@g('bad'));";
     let error = parse_with(source, &vars, Font::builtin())
         .unwrap_err()
         .remove(0);
     assert_eq!((error.line, error.col), (1, 7), "{error}");
-    for expected in ["external function", "tan_deg", "line 2, column 21"] {
+    for expected in ["external function", "rad", "line 2, column 21"] {
         assert!(error.msg.contains(expected), "{error}");
     }
 }

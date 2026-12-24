@@ -20,7 +20,8 @@ draw circle([185, 130],68) | stroke("text_secondary") | width(3);
 draw circle([185, 130],59) | stroke("border") | width(1);
 draw circle([185, 130],6) | fill("text_secondary");
 each [0, 45, 90, 135] as @a {
-	draw line([185 + 59 * cos_deg(@a), 130 + 59 * sin_deg(@a)],[185 - 59 * cos_deg(@a), 130 - 59 * sin_deg(@a)]) | stroke("border")
+	polar(@a,59) as [@dx,@dy];
+	draw line([185 + @dx,130 + @dy],[185 - @dx,130 - @dy]) | stroke("border")
      | width(1);
 }
 
@@ -29,7 +30,8 @@ draw circle([455, 130],68) | stroke("text_secondary") | width(3);
 draw circle([455, 130],59) | stroke("border") | width(1);
 draw circle([455, 130],6) | fill("text_secondary");
 each [0, 45, 90, 135] as @a {
-	draw line([455 + 59 * cos_deg(@a), 130 + 59 * sin_deg(@a)],[455 - 59 * cos_deg(@a), 130 - 59 * sin_deg(@a)]) | stroke("border")
+	polar(@a,59) as [@dx,@dy];
+	draw line([455 + @dx,130 + @dy],[455 - @dx,130 - @dy]) | stroke("border")
      | width(1);
 }
 

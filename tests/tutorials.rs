@@ -260,6 +260,19 @@ fn unit_circle_labels_follow_the_segments_when_the_angle_changes() {
     }
 }
 
+#[test]
+fn unit_circle_rejects_a_tangent_with_no_finite_endpoint() {
+    let source = include_str!("../docs/tutorials/01-a-unit-circle.hxs");
+    for angle in ["90", "-90", "270", "89.99999"] {
+        let src = source.replace("30 as @deg;", &format!("{angle} as @deg;"));
+        let errors = compile(&src).expect_err(angle);
+        assert!(
+            errors.iter().any(|d| d.msg.contains("null")),
+            "{angle}: {errors:?}"
+        );
+    }
+}
+
 /// The second one is the manual's whole picture: two nets, the capacity `s ≤ 3`
 /// on the left, the two red places `s` and `s̄` on the right, the tokens, and the
 /// snaked arrow with its three-line caption in between.

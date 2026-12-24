@@ -15,12 +15,12 @@ draw rect([0, 0],[800, 540]) | fill("bg");
 130 as @r;
 @r / 2 as @h;                    // 一格 = 半个半径
 30 as @deg;
-cos_deg(@deg) as @c;
-sin_deg(@deg) as @s;
+@deg | rad() as @theta;
+cos(@theta) as @c;
 @cx + @r * @c as @px;            // 圆上 30° 那一点的横坐标
-@cy + @r * @s as @py;
+@cy + @r * sin(@theta) as @py;
 @cx + @r as @tx;                 // 切线与 x 轴的交点
-@cy + @r * tan_deg(@deg) as @ty;
+if(abs(@c) < 1e-6, null, @cy + @r * tan(@theta)) as @ty;
 
 @cx - 3 * @h as @gl;             // 网格的四角：±1.5
 @cx + 3 * @h as @gr;

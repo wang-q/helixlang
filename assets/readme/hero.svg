@@ -17,11 +17,11 @@
   <g id="source" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
     <rect x="64" y="290" width="548" height="184" rx="14" fill="#0A1019" stroke="#B3D9FF" stroke-opacity="0.18"/>
     <text xml:space="preserve" x="88" y="320" font-size="16" fill="#808CA6">Unit circle · 01-a-unit-circle.hxs, simplified</text>
-    <text xml:space="preserve" x="88" y="354" font-size="17" fill="#B8C4DB">130 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @r; 30 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @a; @r*cos_deg(@a) <tspan fill="#F2F7FF" font-weight="700">as</tspan> @x;</text>
-    <text xml:space="preserve" x="88" y="380" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> circle([0,0],@r); @r*tan_deg(@a) <tspan fill="#F2F7FF" font-weight="700">as</tspan> @y;</text>
+    <text xml:space="preserve" x="88" y="354" font-size="17" fill="#B8C4DB">130 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @r; 30 <tspan fill="#F2F7FF" font-weight="700">as</tspan> @a; polar(@a,@r) <tspan fill="#F2F7FF" font-weight="700">as</tspan> [@x,@y];</text>
+    <text xml:space="preserve" x="88" y="380" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> circle([0,0],@r); @r*tan(rad(@a)) <tspan fill="#F2F7FF" font-weight="700">as</tspan> @t;</text>
     <text xml:space="preserve" x="88" y="406" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> line([0,0],[@x,0]) | stroke(<tspan fill="#73D9FF">"accent"</tspan>);</text>
-    <text xml:space="preserve" x="88" y="432" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> line([@x,0],polar(@a,@r)) | stroke(<tspan fill="#FF8C73">"miss"</tspan>);</text>
-    <text xml:space="preserve" x="88" y="458" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> line([@r,0],[@r,@y]) | stroke(<tspan fill="#FFB861">"warm"</tspan>);</text>
+    <text xml:space="preserve" x="88" y="432" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> line([@x,0],[@x,@y]) | stroke(<tspan fill="#FF8C73">"miss"</tspan>);</text>
+    <text xml:space="preserve" x="88" y="458" font-size="17" fill="#B8C4DB"><tspan fill="#F2F7FF" font-weight="700">draw</tspan> line([@r,0],[@r,@t]) | stroke(<tspan fill="#FFB861">"warm"</tspan>);</text>
   </g>
 
   <!-- ============ Figure: centre (890, 255), r = 130, grid step r/2 = 65, angle 30° ============ -->

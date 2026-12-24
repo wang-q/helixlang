@@ -209,8 +209,8 @@ fn a_tangent_from_a_point_to_a_circle_is_two_folds() {
 fn a_barycentric_diagram_is_ten_weighted_averages() {
     let fig = ok(
         "0 as @cx; 180 as @cy;
-         180 * cos_deg(210) as @sx; 180 * sin_deg(210) as @sy;
-         180 * cos_deg(-30) as @fx; 180 * sin_deg(-30) as @fy;
+         polar(210,180) as [@sx,@sy];
+         polar(-30,180) as [@fx,@fy];
          draw point([@cx, @cy],'content');
          draw point([@sx, @sy],'structure');
          draw point([@fx, @fy],'form');

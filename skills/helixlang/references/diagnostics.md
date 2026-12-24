@@ -71,7 +71,7 @@
 | `` Invalid expression syntax at `r` `` | §2.9 | `10 as r;` 的目标缺少 `@` | `10 as @r;` |
 | `` Wrong number of arguments at `@f` (Arity) `` | §2.9 | 已定义 `(x => @x) as @f;`，调用时少写实参。空循环也检查这种调用 | 把 `@f()` 写成 `@f(1)`，或传入当前循环项 |
 | `` Unknown name or function at `@i` `` | §2.9 | 没有绑定该名字，或引用处在定义的组、循环之外 | 先在引用所在的作用域中绑定。需要序号时写 `each range(3) as @i { … }` |
-| `` `tan_deg` is undefined at an odd multiple of 90 degrees `` | §2.9.1 | 余弦的绝对值小于 `1e-6` | 换一个角度，或直接用两点确定竖直方向 |
+| `` `rad` requires finite numbers `` | §2.9.1 | 度数不是有限数值 | 给 `rad` 传数值。输入是文本时可用 `float(@deg)` 转换 |
 | `Number is outside the drawable range` | §2.9.1 | 把无穷大、非数值或超过绘图精度范围的数交给坐标或长度 | 先检查除数、开方的参数和比例尺 |
 | `Expected a number, got list` | §2.10 | 需要一个数的位置得到数组 | 用 `item(@xs,0)` 取一项，或用 `each` 逐项画 |
 | `` `zip_strict` requires equal lengths `` | §2.10.1 | 两列长度不一致 | 核对过滤条件，或按行计算端点与颜色 |

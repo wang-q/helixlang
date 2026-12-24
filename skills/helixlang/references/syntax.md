@@ -167,7 +167,8 @@ each @labels as [@x,@label] {
 - `each` 可以嵌套。空数组执行零次，仍检查块体的语法和已知函数的参数个数。
   需要序号时写 `each @xs | count() | range() as @i { … }`，从零计数。
 - 两列等长才能配对时用 `zip_strict(@xs,@ys)`。公共 `zip` 只保留较短一列的项数。
-- `sin`、`cos`、`tan` 用弧度。角度用 `sin_deg`、`cos_deg`、`tan_deg`、`atan2_deg(y,x)`。
+- `sin`、`cos`、`tan` 用弧度。用 `rad` 转换度数，如 `60 | rad() | cos()`。`atan2_deg(y,x)` 返回度数。
+  `rotate`、`angle`、`polar` 直接用度数。用正切计算端点时，可[先检查余弦](spec/HELIXLANG.md#291-算术)。
   `width("标题",14)` 以 UI 正体量单行纯文本宽度。`mix("warm","accent",0.5)` 返回颜色。
 - 单引号、双引号中的变量名原样显示。写 `draw text([0,0],fmt("Depth: %(@v:.3)"));` 可保留三位小数。
   直接给数值标签时，`fixed(3)` 保留三位，`decimals(3)` 删去多余末尾零。

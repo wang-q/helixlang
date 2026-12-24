@@ -135,6 +135,7 @@ fn unit_circle_matches_direct_evaluation() {
     let fig = compile(source).unwrap();
     let rad = 30f64.to_radians();
     for (name, expected) in [
+        ("theta", rad),
         ("cx", 250.),
         ("cy", 270.),
         ("px", 250. + 130. * rad.cos()),

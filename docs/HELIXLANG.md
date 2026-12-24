@@ -2203,13 +2203,20 @@ assert_eq!(figure.number("x"), Some(3.0));
 ```hxs
 [250,270] as [@cx,@cy];
 130 as @r;
-30 as @angle;
+30 | rad() as @theta;
 draw circle([@cx,@cy],@r);
-draw circle([@cx + @r * cos_deg(@angle), @cy + @r * sin_deg(@angle)],3) | fill("warm");
+draw circle([@cx + @r * cos(@theta), @cy + @r * sin(@theta)],3) | fill("warm");
 ```
 
-小圆的圆心约为 `[362.5833,335]`。公共函数 `sin`、`cos` 和 `tan` 按弧度计算。
-`sin_deg` 接受度数，极坐标、`rotate` 和 `angle` 等绘图参数也按度量角。
+小圆的圆心约为 `[362.5833,335]`。`rad` 把度数转成弧度。HelixExpr 的 `sin`、`cos` 和 `tan`
+都用弧度。只求一个值时可以写 `60 | rad() | cos()`。
+极坐标、`rotate` 和 `angle` 等绘图参数直接用度数。
+
+`tan` 按浮点数求值。90° 的奇数倍转成弧度时会有舍入误差，`90 | rad() | tan()`
+可能得到很大的有限数。用正切计算端点时，可以先检查余弦。
+[单位圆](tutorials/01-a-unit-circle.md)在 `abs(cos(@theta)) < 1e-6` 时将端点的纵坐标设为 `null`，
+绘制该点时会报告坐标缺少数值。
+
 在 `line` 的点表达式中，`sin` 和 `cos` 保留公共函数的含义。
 `draw line([0,0],cos(0) | if([10,20],[30,40]));` 画一条到 `[10,20]` 的直线。
 写成 `cos (0)` 或在调用前插入换行，含义相同。`draw line([0,0],cosine([30,40]));` 使用余弦步进。
@@ -2220,7 +2227,7 @@ draw circle([@cx + @r * cos_deg(@angle), @cy + @r * sin_deg(@angle)],3) | fill("
 
 | 调用 | 结果与限制 |
 | --- | --- |
-| `cos_deg(a)`、`tan_deg(a)` | 度数的余弦、正切。余弦绝对值小于 `1e-6` 时正切报错 |
+| `rad(a)` | 把有限的度数 a 乘以 π/180，返回弧度。保留正负号和整圈数 |
 | `atan2_deg(y,x)` | 从横轴正向到向量 `[x,y]` 的有向角，单位为度。两个分量都为零时报错 |
 | `clamp(v,lo,hi)` | 把数限制在闭区间内，`lo > hi` 报错 |
 | `width(s,size)` | 用当前 UI 正体量单行纯文本的宽度，单位为逻辑像素。字号须非负，不接受换行 |
@@ -2586,8 +2593,8 @@ draw chart([40,30],[340,190])
 `@chart as @original;` 保留原表。此后 `data(@original)` 取原表，`data(@chart)` 取新表。
 
 省略 `data` 时直接给出列数组，例如 `x(@xs) | y(@ys)`。此时不能用列名代替数组。
-例如 `range(37) | map(n => @n * 10) as @xs;` 配合 `line(options() | x(@xs) | y(map(@xs,x => sin_deg(@x))))`，
-按每 10° 一个点画正弦曲线。折线按数组顺序连点。`legend` 在框右侧按系列顺序列出图例。
+[正弦曲线](topics/chart.md#从两个数组画正弦曲线)用 `range(37) | map(n => @n * 10)` 每隔 10° 取一个横坐标，
+用 `@a | rad() | sin()` 求对应的纵坐标。折线按数组顺序连点。`legend` 在框右侧按系列顺序列出图例。
 
 数值轴读取各列时把整数转为双精度浮点数（`f64`），再计算范围、刻度和点的位置。
 例如 `9007199254740992` 和 `9007199254740993` 转换后相等。要画相隔一个单位的时刻，

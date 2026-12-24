@@ -9,7 +9,7 @@
 
 | 教程 | 图中要解决的问题 | TikZ 手册源文件 |
 | --- | --- | --- |
-| [01 单位圆](01-a-unit-circle.md) | 用 `sin_deg` 和 `cos_deg` 计算圆上 30° 处的坐标，用 `each` 添加刻度 | `pgfmanual-en-tutorial.tex` |
+| [01 单位圆](01-a-unit-circle.md) | 用 `rad`、`sin` 和 `cos` 计算圆上 30° 处的坐标，用 `each` 添加刻度 | `pgfmanual-en-tutorial.tex` |
 | [02 Petri 网](02-a-petri-net.md) | 按节点大小确定连线端点，用弯边区分往返方向 | `pgfmanual-en-tutorial-nodes.tex` |
 | [03 《原本》命题 I](03-euclids-elements.md) | 用已知线段作半径，从两圆交点中选出三角形的顶点 | `pgfmanual-en-tutorial-Euclid.tex` |
 | [03b 《原本》命题 II](03b-euclids-second.md) | 在延长线上取点，用圆与线段的交点确定长度 | `pgfmanual-en-tutorial-Euclid.tex` |
