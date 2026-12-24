@@ -38,11 +38,52 @@ def check_corpus():
     for line in (expr / "docs/spec/cases.md").read_text(encoding="utf-8").splitlines():
         if line.startswith("| `"):
             source, columns = line[3:].split("` | ", 1)
-            stage = columns.split(" | ", 1)[0]
-            rows.append(source.replace(r"\|", "|") + "\t" + stage)
-    if rows != (tests / "cases.tsv").read_text(encoding="utf-8").splitlines():
+            stage, kind, _ = columns.split(" | ", 2)
+            rows.append((source.replace(r"\|", "|"), stage, kind))
+    inputs = [f"{source}\t{stage}" for source, stage, _ in rows]
+    if inputs != (tests / "cases.tsv").read_text(encoding="utf-8").splitlines():
         raise SystemExit(f"Check cases.tsv against HelixExpr {version} docs/spec/cases.md")
-    print(f"Checked {len(rows)} conformance inputs against HelixExpr {version}")
+    print(f"Checked {len(rows)} conformance inputs against HelixExpr {version} ({expr})")
+    return rows
+
+
+def check_commands(folder, rows):
+    # hxe supplies a standard environment and a session even without a row.
+    hosted = {"version()": version, "if(true,1,print(2))": "1",
+              "@__index": "", "default(@__x,0) as @__x": "0"}
+    hxs = target / "debug/hxs"
+    hxe = target / "debug/hxe"
+
+    def run(command, success, kind):
+        result = subprocess.run(command, cwd=folder, stdin=subprocess.DEVNULL,
+                                capture_output=True, encoding="utf-8")
+        if result.returncode != (0 if success else 1) or (
+            not success and (result.stdout or kind not in result.stderr)
+        ):
+            raise SystemExit(f"{command} on {source!r}: {result}")
+        return result.stdout
+
+    for i, (source, stage, kind) in enumerate(rows):
+        pure = folder / f"{i}.hxs"
+        mixed = folder / f"{i}-mixed.hxs"
+        pure.write_bytes(source.encode("utf-8"))
+        mixed.write_bytes(("circle (0,0) r=1;\n" + source).encode("utf-8"))
+        success = stage == "结果"
+        text = run([hxe, "-F", pure], success or source in hosted, kind)
+        if source in hosted and text != hosted[source] + "\n":
+            raise SystemExit(f"hxe environment changed for {source!r}: {text!r}")
+        plain = run([hxs, pure], success, kind)
+        drawn = run([hxs, mixed], success, kind)
+        if pure.with_suffix(".svg").exists() or mixed.with_suffix(".svg").is_file() != success:
+            raise SystemExit(f"Unexpected SVG output for {source!r}")
+        if not success:
+            continue
+        if kind == "无返回值":
+            if plain or mixed.with_suffix(".svg").name not in drawn:
+                raise SystemExit(f"Unexpected figure summary for {source!r}: {plain!r}, {drawn!r}")
+        elif not plain or plain != drawn:
+            raise SystemExit(f"Drawing changed the result of {source!r}: {plain!r}, {drawn!r}")
+    print(f"Checked {len(rows)} programs with hxe, hxs and hxs with a drawing")
 
 
 def check_ports(source):
@@ -102,7 +143,7 @@ path = "../host/tva.rs"
 
 
 expr, version, dependency = locked_package()
-check_corpus()
+cases = check_corpus()
 subprocess.run(["cargo", "test", "--locked", "--no-default-features",
                 "--test", "expr_host"], cwd=root, check=True)
 subprocess.run(["cargo", "test", "--locked", "--target-dir", target,
@@ -110,6 +151,11 @@ subprocess.run(["cargo", "test", "--locked", "--target-dir", target,
 
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
+    for binary, directory in [("hxs", root), ("hxe", expr)]:
+        subprocess.run(["cargo", "build", "--locked", "--bin", binary, "--target-dir", target],
+                       cwd=directory, check=True)
+    check_commands(folder, cases)
+
     table = folder / "tva"
     table.mkdir()
     subprocess.run(["git", "archive", "--format=tar", "-o", folder / "src.tar",
@@ -123,8 +169,6 @@ with tempfile.TemporaryDirectory() as tmp:
                     "--", "libs::expr::", "--test-threads=1", "--quiet"], cwd=table, check=True)
 
     # Cargo built this exact TVA revision for CARGO_BIN_EXE_tva in the tests.
-    subprocess.run(["cargo", "build", "--locked", "--bin", "hxe", "--target-dir", target],
-                   cwd=expr, check=True)
     legacy = target / "debug/tva"
     check_tva_expr.check_legacy(legacy)
     check_tva_expr.check_migration(legacy, target / "debug/hxe", table / "docs/data/diamonds.tsv")

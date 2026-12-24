@@ -663,7 +663,8 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-同级目录有 `tva` 时，从 HelixLang 根目录运行以下命令。脚本通过 `cargo metadata --locked` 找到已下载的 HelixExpr 发布包，核对公共用例，在关闭默认特性的 HelixLang 上复跑宿主测试，再运行 HelixExpr 包内测试。
+同级目录有 `tva` 时，从 HelixLang 根目录运行以下命令。脚本通过 `cargo metadata --locked` 找到当前构建使用的 HelixExpr 发布包或同级仓库，核对公共用例，在关闭默认特性的 HelixLang 上复跑宿主测试，再运行 HelixExpr 包内测试。
+命令行对照把公共用例交给 `hxs` 和 `hxe`，另在每条程序前加一条绘图语句复查 `hxs`。两种命令的环境差异见[输入与宿主](25-programs.md#输入与宿主)。
 脚本在临时目录解包 TVA `5cd509f`，用同一版 HelixExpr 运行双引擎联测，再编译原版命令和 `hxe`，调用 `check_tva_expr.py` 比较输出字节、表头、退出状态与首个错误。TVA 的工作区和当前分支不影响对照。
 
 ```console
