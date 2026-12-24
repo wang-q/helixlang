@@ -114,6 +114,83 @@ fn positions_keep_path_tangents_spacing_and_reference_points() {
 }
 
 #[test]
+fn a_piped_callout_reads_one_point_before_the_label() {
+    let shapes = r#"
+        rect [0,0] [20,10] name=load;
+        point [60,5] name=elbow;
+        line anchor("load","east") "elbow" [60,30];
+    "#;
+    let expected = svg(&format!(r#"{shapes} text [40,13] "解析" anchor=base;"#));
+    for position in [
+        r#"offset(lerp(anchor("load","east"),"elbow",0.5),[0,8])"#,
+        r#"anchor("load","east") | lerp("elbow",0.5) | offset([0,8])"#,
+        r#""load"
+            | anchor("east") // Start at the right edge.
+            | lerp("elbow",0.5)
+            | offset([0,8])"#,
+    ] {
+        let direct = format!(r#"{shapes} text {position} "解析" anchor=base;"#);
+        let bound = format!(r#"{position} as @p; {shapes} text @p "解析" anchor=base;"#);
+        assert_eq!(svg(&direct), expected, "{direct}");
+        assert_eq!(svg(&bound), expected, "{bound}");
+    }
+}
+
+#[test]
+fn pipes_pass_the_point_to_the_selected_argument() {
+    for (piped, expected) in [
+        ("[2,4] | xy([5,6])", "[2.0,6.0]"),
+        ("[2,4] | xy([5,6],_) | offset([0,8])", "[5.0,12.0]"),
+        ("[2,4] | foot([0,1],[5,1]) | toward([8,1],3)", "[5.0,1.0]"),
+        ("0 | polar(10) | lerp([20,4],0.5)", "[15.0,2.0]"),
+    ] {
+        assert_eq!(result(piped), result(expected), "{piped}");
+    }
+    let source = r#"
+        rect [0,0] [20,10] name=box;
+        line [0,0] [20,0] [20,60] name=s;
+        "box" | anchor("center") | beside("above") as @p;
+        spacing 8;
+        group at=@p | offset([4,0]) { circle [0,0] r=2; }
+        circle "s" | on_path(0.5) | offset([0,8]) r=2;
+    "#;
+    let expected = r#"
+        rect [0,0] [20,10] name=box;
+        line [0,0] [20,0] [20,60] name=s;
+        circle [14,13] r=2;
+        circle [20,28] r=2;
+    "#;
+    assert_eq!(svg(source), svg(expected));
+}
+
+#[test]
+fn adjacent_pipes_each_supply_one_path_step() {
+    let source = "line [0,0]
+        polar(0,10) | relative()
+        [0,5] | advance()
+        [10,0] | advance()
+        [0,3] | turn();";
+    assert_eq!(svg(source), svg("line [0,0] [10,0] [0,5] [10,5] [10,8];"));
+}
+
+#[test]
+fn a_bad_pipe_reports_the_failing_call() {
+    for (call, hint) in [
+        ("lerp([10,20])", "(Arity)"),
+        ("xy(_)", "(Arity)"),
+        ("offset([1])", "[x,y]"),
+        ("beside('above')", "shape name or anchor"),
+    ] {
+        let src = format!(
+            "text [1,2] | offset([0,3])\n    | {call}\n    | offset([0,8]) 'A';"
+        );
+        let err = execute(&src).unwrap_err();
+        assert_eq!((err[0].line, err[0].col), (2, 7), "{src}: {err:?}");
+        assert!(err[0].msg.contains(hint), "{src}: {err:?}");
+    }
+}
+
+#[test]
 fn mapped_path_uses_point_values_and_deferred_geometry() {
     let calls = r#"
         rect [0,0] [20,10] name=box;

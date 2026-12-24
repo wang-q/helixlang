@@ -34,22 +34,31 @@ circle @end r=3 fill="warm";
 | `(a.west)`、`(a.30)` | `anchor("a","west")`、`anchor("a",30)` | 相应的锚点 |
 | `(s,0.5)` | `on_path("s",0.5)` | 按路径弧长取中点，保留切向 |
 | `(a below left 10,20)` | `beside("a","below left",[10,20])` | 由边界向左 10、向下 20，省略距离时沿用 `spacing` |
-| `(a.center above 8)` | `beside(anchor("a","center"),"above",8)` | 从指定锚点起算 |
+| `(a.center above 8)` | `anchor("a","center") \| beside("above",8)` | 从指定锚点起算 |
 | `(a + (10,20))`、`([shift=(10,20)] a)` | `offset("a",[10,20])` | 在当前坐标系平移 |
 | `(a -\| b)`、`(a \|- b)` | `xy("b","a")`、`xy("a","b")` | 横坐标取自第一项，纵坐标取自第二项 |
 | `(a ! 0.5 ! b)` | `lerp("a","b",0.5)` | 直线上的比例，可超出两端 |
 | `(a ! 1cm ! 90:b)` | `toward("a","b",60,90)` | 射线先转 90 度，再走 60 像素。两种直线取点函数都可省略末尾角度 |
 | `(b ! (a) ! (c))` | `foot("a","b","c")` | 从 a 向直线 bc 作垂线，取垂足 |
 | `+(10,0)`、`++(10,0)` | `relative([10,0])`、`advance([10,0])` | 前者保留参考点，后者更新参考点 |
-| `(turn -45:60)` | `turn(polar(-45,60))` | 在刚到达的方向上转弯 |
+| `(turn -45:60)` | `polar(-45,60) \| turn()` | 在刚到达的方向上转弯 |
 | 两点间的 `-\|`、`\|-` | `hv`、`vh` | 在画布上先横后竖、先竖后横 |
 | 两点间的 `sin`、`cos` | `sine`、`cosine` | 四分之一周期。公共函数 `sin`、`cos` 仍接受弧度 |
 
-原来一串坐标算子从左向右读，现在把先算的点放进后一个调用。
-例如 `(a -| b + (0,6))` 写成 `offset(xy("b","a"),[0,6])`。
 `xshift` 和 `yshift` 分别把位移的另一项写成零。三维投影的点用三项数组。
 几何沿用原有的坐标系、边界、步进参考点和错误处理。两种步进的依据见
 `pgfmanual-en-tikz-coordinates.tex:919` 和 `:945`，三种转向基准见[坐标专题](../topics/coordinates.md)。
+
+### 连续的坐标运算
+
+一次取点写成 `xy("b","a")`。继续在这个点上计算时，用 HelixExpr 的管道按计算顺序写。
+例如 `(a -| b + (0,6))` 写成 `xy("b","a") | offset([0,6])`。
+若从 a 开始读，可写 `"a" | xy("b",_) | offset([0,6])`。占位符把 a 放到第二项，提供纵坐标。
+
+函数的第一项给出这一步要处理的值。`anchor`、`on_path` 接名字，`beside` 接形状名或锚点，
+`offset`、`lerp`、`toward` 接起点，`foot` 接要投影的点。构造位移时 `polar` 先收角度，
+`relative`、`advance`、`turn` 各收一个位移数组。例如 `polar(30,60) | advance()` 只走一步。
+同一个中间点用在几处时，用 `as` 绑定，见[坐标测试](../../tests/coordinates_as_values.rs)。
 
 ### 何时能求出两个数
 
