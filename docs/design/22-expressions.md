@@ -9,7 +9,7 @@ HelixExpr 从 TVA 的表达式引擎迁出。表格脚本由 `hxe` 执行。HXS 
 | 入口 | 当前状态 |
 | --- | --- |
 | HXS | 0.4.0 开发版用公共库求值，图稿变量只用 `as` 绑定。[绘图联测](../../tests/expr_host/drawing.rs)对照图稿、独立程序和优化程序 |
-| HelixExpr | [crates.io 依赖](23-hxs-expressions.md#依赖与发行)锁定 v0.1.2，由 `helixlang::expr` 重新导出。普通调用和管道均可用。分号结束的语句没有返回值 |
+| HelixExpr | `main` 的[发布包依赖](23-hxs-expressions.md#依赖与发行)锁定 v0.1.2。[嵌入接口联调](26-expression-extensions.md#联调记录)使用同级仓库。两种构建都由 `helixlang::expr` 重新导出公共库 |
 | 表格脚本 | [命令行联测](../../tools/check_tva_expr.py)用 TVA `5cd509f` 的手册示例和数据对照 hxe。TVA 的 `expr`、`extend`、`mutate` 和 Rust 接口保持原样 |
 
 从[验证命令](#验证命令与交接记录)复测。生产入口的进度见 [P5](#p5-图稿接入与表格联测)。公共规则见 [HelixExpr 规范](https://github.com/wang-q/helixexpr/blob/v0.1.2/docs/spec/README.md)，现有图稿仍按 [HXS 手册](../HELIXLANG.md)书写。

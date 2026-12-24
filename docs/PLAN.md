@@ -4,9 +4,11 @@
 
 ## 公共表达式库
 
-0.4.0 开发版已接入 HelixExpr v0.1.2。图稿用 `as` 绑定变量，`each` 显式遍历数组。
+0.4.0 开发版以 HelixExpr v0.1.2 为兼容基准。图稿用 `as` 绑定变量，`each` 显式遍历数组。
 [接入记录](design/23-hxs-expressions.md)列出固定版本、联测与构建方法。
 [完整程序兼容](design/25-programs.md)记录返回值、混合作图和原文对照测试的实施步骤。
+[绘图扩展](design/26-expression-extensions.md)记录同级仓库联调的提交和复核结果。
+等 HelixExpr 发布嵌入接口后，按[更新依赖](design/23-hxs-expressions.md#更新依赖)恢复版本依赖，复测原生包和 WASM。
 更新公共库或发布前，按[迁移指南](design/24-hxs-migration.md)复查图稿、宿主接口和输出。
 
 ## 终端字符绘图原型

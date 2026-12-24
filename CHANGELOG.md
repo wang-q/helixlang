@@ -4,9 +4,11 @@
 
 ### Breaking changes for 0.4
 
-HXS now uses the `helixexpr` 0.1.2 crate from crates.io. The public
-`helixlang::expr` path re-exports the crate so Rust hosts can pass values
-and closures directly.
+HXS accepts HelixExpr 0.1.2 programs. The `expr-extensions` branch needs
+the unreleased embedding API from a sibling `../helixexpr` checkout.
+See the [integration notes](docs/design/26-expression-extensions.md) for the
+tested revisions. The public `helixlang::expr` path re-exports the crate so
+Rust hosts can pass values and closures directly.
 
 The following 0.3 drawing used a binding, a one-based counter and implicit
 repetition.
@@ -37,8 +39,8 @@ each @xs as @x {
   `line`, `spline` and `curve` accept point arrays alongside individual points.
   `zip` stops at the shortest input. `zip_strict` checks all lengths first.
   Use `row_by_key` for the first matching text key.
-- Empty `each` loops reject unmatched closing delimiters and invalid
-  statement starts without evaluating drawing arguments.
+- Empty `each` loops check the syntax of drawing arguments and the arity
+  of known functions without reading inputs or evaluating the body.
 - The WebAssembly adapter keeps objects in JSON arrays as records, even
   alongside nulls or scalars. Fields named `word`, `point` or `polyline`
   remain accessible. Write a point in an array as `[x,y]`.
@@ -65,9 +67,14 @@ each @xs as @x {
 ### Program execution
 
 - HXS accepts complete HelixExpr programs with an optional final expression.
-  Consecutive expressions share binding checks and an evaluation budget.
+  Expression statements in one scope share binding checks and an evaluation
+  budget across intervening drawings. Each drawing sees the bindings in
+  effect at its position.
   Use `execute` to retrieve the typed result, bindings and figure together.
   The existing `compile` APIs still return a figure and check the final expression.
+- Drawing arguments use the public expression reader. Trigonometric calls
+  can start point pipelines. Polar coordinates and labels accept computed
+  angles alongside record fields, including `(@row:angle:@row:radius)`.
 - `execute_with_row` supplies one typed row to expressions and drawings.
   Column numbers, quoted headers and the original row follow HelixExpr.
 - `hxs` prints return values and skips implicit SVG files for calculations.

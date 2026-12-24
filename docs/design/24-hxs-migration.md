@@ -1,6 +1,7 @@
 # HXS 与 HelixExpr 的语法对照及旧图稿迁移
 
-本页供 0.3.x 图稿迁移到 0.4.0 开发版时查阅。表达式按 HelixExpr v0.1.2 求值。
+本页供 0.3.x 图稿迁移到 0.4.0 开发版时查阅。公共表达式以 HelixExpr v0.1.2 为兼容基准。
+从源码构建时，所需的公共库版本见[依赖与发行](23-hxs-expressions.md#依赖与发行)。
 `hxs` 示例由[文档测试](../../tests/parse.rs)逐段编译，`helixexpr` 示例可单独求值。
 语法以[语言规范](../HELIXLANG.md#29-变量)为准。Rust 接口变更见[宿主接口](23-hxs-expressions.md#旧图稿与宿主接口)。
 

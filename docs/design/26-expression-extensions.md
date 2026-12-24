@@ -5,7 +5,7 @@ HelixExpr 定义表达式。HelixLang 增加绘图语句、绘图块和宿主函
 绘图位置再检查值的类型、单位和范围。
 
 本页记录从 `7d38ef1` 开始的改造目标和复核办法。[完整程序](25-programs.md)已有的判据继续适用。
-各项合入后在[语言规范](../HELIXLANG.md)说明现行写法，在[语法结构图](../GRAMMAR.md)记录实现。
+现行写法见[语言规范](../HELIXLANG.md)，实现见[语法结构图](../GRAMMAR.md)。
 
 ## 文件与表达式
 
@@ -142,3 +142,25 @@ python3 tools/check_worker_memory.py
 [命令行测试](../../tests/cli.rs)还会检查计算失败后原有 SVG 是否保持原样。
 [编辑器测试](../../tools/test_gallery.mjs)同时运行普通编译和带来源的编译，比较返回值、
 点的坐标和出错的行列。浏览器内存用量的读法见[测量记录](23-hxs-expressions.md#浏览器内存)。
+
+## 复核结果
+
+HelixLang `a382586` 与 HelixExpr `a9cfb61` 在 Linux 上完成了下列对照。HelixExpr 的本地包清单
+仍写 `0.1.2`，已发布的同号包没有这一批嵌入接口。
+
+| 对照内容 | 结果 |
+| --- | --- |
+| 386 条公共程序 | 202 条成功、184 条报错。对照原文程序和插入绘图语句后的值、绑定或首错位置 |
+| 插入绘图语句 | 同一作用域内的函数参数个数、输入检查、闭包捕获和计算额度符合上表 |
+| 原有图稿 | 取 `cf839e2` 的 `figures/`、教程和技能包模板共 67 份，分别用该提交和 `8800ec6` 的 `hxs` 编译。SVG、HTML、PDF 和 PNG 共 268 份逐字节相同 |
+| 网页与技能包 | 178 组专题图的 SVG 与原图一致。独立安装后 54 份模板都能编译，其中 29 份与金样逐字节相同 |
+
+图稿对照时，`coverage.hxs` 两次都传入 `figures/coverage.tsv`。有非 ASCII 文字的图使用
+Noto Sans CJK 正体和粗体。`ex-timeline.hxs` 的上标 `⁶` 需要额外的字形，两次都用 AR PL UMing 正体。
+对照完成后，`a382586` 用 `extract.py` 从专题页重新选取 `as` 和 `each` 模板，分别对应
+`label-jump` 和 `pic-sloped`。
+
+离线打包演练先将 HelixExpr 打包并解开。在 HelixLang 的临时归档中将路径依赖换成版本要求，
+用临时 Cargo 配置的 `[patch.crates-io]` 指向刚解开的公共库。核对 `cargo tree` 后打包、解包、
+运行测试并安装 `hxe` 和 `hxs`。整个过程没有从同级源码目录读取依赖。
+正式切换还需在公共库发布后去掉临时配置，按[更新依赖](23-hxs-expressions.md#更新依赖)重新验证。
