@@ -187,7 +187,7 @@ Noto Sans CJK 正体和粗体。`ex-timeline.hxs` 的上标 `⁶` 需要额外�
 
 ### 绘图语法复核结果
 
-本轮实现到 HelixLang `1bfbf9d`，HelixExpr 保持在 `a9cfb61`。迁移时要改的写法见
+语法改动到 HelixLang `1bfbf9d`，HelixExpr 保持在 `a9cfb61`。迁移时要改的写法见
 [变更记录](../../CHANGELOG.md)。复核中另有两处影响诊断的边界。
 
 - `paths { each @points as @p { circle @p r=3; } }` 在数组为空时缺少子路径。
@@ -209,6 +209,12 @@ Noto Sans CJK 正体和粗体。`ex-timeline.hxs` 的上标 `⁶` 需要额外�
 | 180 组专题图 | 带来源编译时还原的 SVG 与页面一致。每组再分别放入空循环与单次循环。前者只生成空画布，后者与原图逐字节相同 |
 | 独立技能包 | 解压后 57 份模板全部编译通过，其中 30 份与金样逐字节相同 |
 | 浏览器工作线程 | Firefox 连续编译 12 轮，6 组样例各自的第 12 轮与第 1 轮占用相同大小的 WASM 线性内存 |
+
+在 Linux 上用 Firefox 161 对照同一套[工作线程输入](../../tools/check_worker_memory.py)。
+画 4,096 个圆时，`02b89bc` 的 WASM 线性内存为 15.125 MiB，增加空块标记后的 `1bfbf9d` 为 16.875 MiB。
+循环项从 1 编号，用 `Option<NonZeroUsize>` 存储来源序号后为 14.125 MiB。
+[来源测试](../../tests/source_map.rs)逐项核对 4,096 个编号和循环后的第一条语句。
+读数是实例申请过的容量，测量方法见[浏览器内存](23-hxs-expressions.md#浏览器内存)。
 
 另取 `02b89bc` 和 `1bfbf9d` 各自的 `hxs`、7 份图稿、6 份教程和 57 份技能包模板，
 沿用[前次复核](#复核结果)的表格与字体。两版共对照 70 份源码的 SVG、HTML、PDF 和 PNG，

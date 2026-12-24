@@ -12,7 +12,7 @@ use crate::{
     expr::{self, Value, ast::Pattern},
     vars,
 };
-use std::{collections::BTreeMap, ops::Range, rc::Rc, sync::Arc};
+use std::{collections::BTreeMap, num::NonZeroUsize, ops::Range, rc::Rc, sync::Arc};
 
 #[derive(Clone, Default)]
 pub(super) struct Scope {
@@ -75,7 +75,7 @@ pub(super) struct Fragment {
     pub start: usize,
     pub original: usize,
     pub scope: Rc<Scope>,
-    pub copy: Option<usize>,
+    pub copy: Option<NonZeroUsize>,
     pub empty_body: bool,
 }
 
@@ -224,7 +224,12 @@ impl<'s> Drawing<'s> {
         ""
     }
 
-    fn emit(&mut self, range: Range<usize>, scope: &Rc<Scope>, copy: Option<usize>) {
+    fn emit(
+        &mut self,
+        range: Range<usize>,
+        scope: &Rc<Scope>,
+        copy: Option<NonZeroUsize>,
+    ) {
         if !self.text.is_empty() {
             self.text.push('\n');
         }
@@ -525,7 +530,7 @@ impl<'s> Drawing<'s> {
         &mut self,
         block: &mut Block<'s>,
         scope: Rc<Scope>,
-        copy: Option<usize>,
+        copy: Option<NonZeroUsize>,
     ) -> Result<(), Fault> {
         let mut outputs = Vec::new();
         let mut pending = Ok(());
@@ -556,7 +561,7 @@ impl<'s> Drawing<'s> {
         &mut self,
         block: &mut Block<'s>,
         mut scope: Rc<Scope>,
-        copy: Option<usize>,
+        copy: Option<NonZeroUsize>,
         outputs: Vec<expr::Evaluation>,
         until: usize,
     ) -> Result<(), Fault> {
@@ -726,7 +731,7 @@ impl<'s> Drawing<'s> {
                         .extend(names.iter().cloned().zip(values.iter().cloned()));
                 }
             }
-            self.block(body, Rc::new(local), Some(n + 1))
+            self.block(body, Rc::new(local), NonZeroUsize::new(n + 1))
                 .map_err(|mut e| {
                     e.msg.push_str(&format!(" in `each` item {}", n + 1));
                     e

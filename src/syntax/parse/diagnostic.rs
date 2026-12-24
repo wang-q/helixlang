@@ -53,7 +53,10 @@ impl SourceIndex {
                 SourceLine {
                     line,
                     col,
-                    copy: drawing.fragment(start).and_then(|f| f.copy),
+                    copy: drawing
+                        .fragment(start)
+                        .and_then(|f| f.copy)
+                        .map(usize::from),
                     call: None,
                     registered: false,
                 }

@@ -24,6 +24,20 @@ fn source_map_tracks_each_copies_and_shadow_items() {
 }
 
 #[test]
+fn path_origins_keep_every_copy_number_at_the_loop_limit() {
+    let source = "each range(4096) as @x {
+        paths { circle [@x,0] r=1; }
+    }
+    circle [0,0] r=1;";
+    let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin()).unwrap();
+    assert_eq!(mapped.origins().len(), 4097);
+    for (i, origin) in mapped.origins()[..4096].iter().enumerate() {
+        assert_eq!(*origin, leaf(2, Some(i + 1)));
+    }
+    assert_eq!(mapped.origins()[4096], leaf(4, None));
+}
+
+#[test]
 fn source_map_keeps_original_lines_after_consecutive_bindings() {
     let source = concat!(
         "// Controls\n",
