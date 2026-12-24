@@ -117,8 +117,8 @@ draw on_path("s",0.5) | @raise(8) | text("50%") | anchor("base");
 - 文字、公式和文字行使用 `color` 和 `size`。淡色文字写 `color(alpha("text_dim",0.4))`。
   这三类图元没有描边、填充面和箭头。`arrow("none")` 可以取消继承的箭头。
 - 标注用 `label(["east","A"])`、`pin([60,"A"])`，带选项写
-  `label(options() | position("east") | text("A") | color("warm"))`。
-- 公共函数名留给 HelixExpr。描边连接用 `line_join`，分隔圆用 `split_node` 和 `lower_text`，
+  `label(["east",text("A") | color("warm")])`。
+- 公共函数名留给 HelixExpr。描边连接用 `line_join`，分隔圆用 `split_node("下半段")`，
   取交点用 `take_side`，尺寸和轴界用 `minimum`、`maximum`，误差带的上界用 `upper_data`。
 
 ## 5 文字与公式

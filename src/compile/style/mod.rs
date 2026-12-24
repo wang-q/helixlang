@@ -723,7 +723,7 @@ impl Compiler<'_> {
                         col: k.col,
                         msg: "`name` cannot be written inside `style`: a name belongs to the statement that uses the style".into(),
                     }),
-                    "fit" | "text" | "math" | "split" | "lower" | "lowermath" => {
+                    "fit" | "text" | "math" | "split" => {
                         let name = crate::ast::modifier_name(&k.name);
                         self.diags.push(Diag {
                             line: k.line,

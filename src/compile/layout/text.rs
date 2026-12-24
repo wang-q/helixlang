@@ -282,7 +282,7 @@ pub(in crate::compile) struct Node {
     /// The words every node has: TikZ's `text` part, which sits in the upper
     /// half when the shape is split.
     pub(in crate::compile) upper: Part,
-    /// The other half of a split shape — `circle(@p) | split_node()` — where TikZ's
+    /// The other half of a split shape — `circle(@p) | text("A") | split_node("B")` — where TikZ's
     /// `\nodepart{lower}` puts its words. `None` for a node of one part.
     pub(in crate::compile) lower: Option<Part>,
     /// `inner sep`, on every side. One number for the whole node: TikZ has one
@@ -485,32 +485,15 @@ pub(in crate::compile) fn node_in(
     let mut keys = Keys::new(items.to_vec());
     let text = keys.take("text");
     let math = keys.take("math");
-    let lower = keys.take("lower");
-    let lowermath = keys.take("lowermath");
-    let split = keys.flag("split", note);
+    let split = keys.take("split");
     let upper_given = text.is_some() || math.is_some();
-    let lower_given = lower.is_some() || lowermath.is_some();
-    if split && !(upper_given && lower_given) {
-        let at = lower
-            .as_ref()
-            .or(lowermath.as_ref())
-            .or(text.as_ref())
-            .or(math.as_ref());
+    if let Some(k) = &split
+        && !upper_given
+    {
         note.push(Diag {
-            line: at.map_or(1, |k| k.line),
-            col: at.map_or(1, |k| k.col),
-            msg: "`split_node` requires two text parts: write the upper half with `text` / `math` and the lower with `lower_text` / `lowermath`"
-                .into(),
-        });
-        return None;
-    }
-    if !split && lower_given {
-        let at = lower.as_ref().or(lowermath.as_ref());
-        note.push(Diag {
-            line: at.map_or(1, |k| k.line),
-            col: at.map_or(1, |k| k.col),
-            msg: "`lower_text` / `lowermath` are the lower half of a split shape: only `circle(...) | split_node()` has two text parts"
-                .into(),
+            line: k.line,
+            col: k.col,
+            msg: "`split_node` requires `text` or `math` for the upper half.".into(),
         });
         return None;
     }
@@ -611,19 +594,22 @@ pub(in crate::compile) fn node_in(
         textheight,
         textdepth,
     };
-    let upper = part_in(text, math, ("text", "math"), look, font, note)?;
-    let lower = if split {
+    let upper = part_in(text, math, look, font, note)?;
+    let lower = if let Some(split) = split {
+        let Some(Value::Keys(items)) = split.value else {
+            unreachable!("validated split content")
+        };
+        let mut local = Keys::new(items);
         let half = TextLook {
-            size: keys.size("lowerfont", note).unwrap_or(look.size),
-            cut: keys.cut_named("lowercut", note).unwrap_or(look.cut),
-            face: keys.face_named("lowerface", note).unwrap_or(look.face),
-            color: keys.ink_color("lowercolor", look.color, note),
+            size: local.size("size", note).unwrap_or(look.size),
+            cut: local.cut_named("cut", note).unwrap_or(look.cut),
+            face: local.face_named("face", note).unwrap_or(look.face),
+            color: local.ink_color("color", look.color, note),
             ..look
         };
         Some(part_in(
-            lower,
-            lowermath,
-            ("lower", "lowermath"),
+            local.take("text"),
+            local.take("math"),
             half,
             font,
             note,
@@ -639,13 +625,9 @@ pub(in crate::compile) fn node_in(
 }
 
 /// One part's words: a string broken into lines, or a formula.
-///
-/// `names` is what this part's two keys are called, so that a mistake inside the
-/// lower half says `lower_text` and not `text`.
-pub(in crate::compile) fn part_in(
+fn part_in(
     text: Option<Key>,
     math: Option<Key>,
-    names: (&str, &str),
     look: TextLook,
     font: &Font,
     note: &mut Vec<Diag>,
@@ -660,13 +642,11 @@ pub(in crate::compile) fn part_in(
         textheight,
         textdepth,
     } = look;
-    let (text_name, math_name) = names;
-    let text_name = crate::ast::modifier_name(text_name);
     if let (Some(_), Some(second)) = (&text, &math) {
         note.push(Diag {
             line: second.line,
             col: second.col,
-            msg: format!("`{text_name}` and `{math_name}` cannot both be written: one part holds only one kind of content"),
+            msg: "`text` and `math` cannot both be written: one part holds only one kind of content".into(),
         });
         return None;
     }
@@ -675,7 +655,7 @@ pub(in crate::compile) fn part_in(
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`{text_name}` requires a quoted string"),
+                msg: "`text` requires a quoted string".into(),
             });
             return None;
         };
@@ -771,9 +751,7 @@ pub(in crate::compile) fn part_in(
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: format!(
-                "`textwidth` applies only to `{text_name}`: a formula's width is computed by the typesetter and does not wrap"
-            ),
+            msg: "`textwidth` applies only to `text`: a formula's width is computed by the typesetter and does not wrap".into(),
         });
         return None;
     }
@@ -781,7 +759,7 @@ pub(in crate::compile) fn part_in(
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: format!("`{math_name}` requires a quoted string"),
+            msg: "`math` requires a quoted string".into(),
         });
         return None;
     };
@@ -829,7 +807,7 @@ pub(in crate::compile) fn part_in(
             note.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("Cannot typeset `{math_name}`: {why}"),
+                msg: format!("Cannot typeset `math`: {why}"),
             });
             None
         }

@@ -54,3 +54,23 @@ draw bend("a",[128,0]) | angle([45,-135]) | looseness([1.5,1]) | arrow("end");
 math("x^2") | color("warm") as @term;
 draw row([0,60],["平方",@term,"\n",text("根") | cut("bold"),math("x")]) | matrix();
 ```
+
+## 标注和分隔圆
+
+`label` 和 `pin` 接收字符串、`text` 或 `math` 构造的内容。指定位置时，把位置与内容排成一对。
+
+- `labelmath("v")` 改成 `label(math("v"))`。
+- `pinmath(["east","x_1"])` 改成 `pin(["east",math("x_1")])`。
+- `label(options() | position(45) | text("A") | color("warm"))` 改成
+  `label([45,text("A") | color("warm")])`。省略位置时，标注放在北侧。
+
+`split_node` 直接接收圆的下半段。`split_node() | lower_text("B")` 改成 `split_node("B")`，
+`lowermath("x")` 用 `split_node(math("x"))`。原先的 `lowerfont`、`lowerface`、
+`lowercut`、`lowercolor` 分别改用这一段自己的 `size`、`face`、`cut`、`color`。
+未写的属性从上半段继承。
+
+```hxs
+math("x_1") | color("warm") as @term;
+draw circle([0,0]) | text("A") | split_node(@term);
+draw circle([72,0],12) | label(["east",@term]) | pin([135,"B"]);
+```

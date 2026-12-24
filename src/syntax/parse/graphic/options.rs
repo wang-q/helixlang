@@ -36,7 +36,6 @@ fn flag(key: &str) -> bool {
             | "merge"
             | "sloped"
             | "snake"
-            | "split"
             | "square"
             | "stacked"
             | "upsidedown"
@@ -60,10 +59,8 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
 // Singleton keys can be replaced in place. Preserve cross-key order for
 // annotations, series and projected objects, including interleaved kinds.
 fn repeated(owner: &str, key: &str) -> bool {
-    matches!(
-        key,
-        "label" | "labelmath" | "pin" | "pinmath" | "mark" | "collapse" | "branch" | "p"
-    ) || (owner == "chart" && matches!(key, "line" | "scatter" | "bar" | "histogram"))
+    matches!(key, "label" | "pin" | "mark" | "collapse" | "branch" | "p")
+        || (owner == "chart" && matches!(key, "line" | "scatter" | "bar" | "histogram"))
         || (owner == "project" && matches!(key, "line" | "point" | "face" | "text"))
 }
 
@@ -155,6 +152,17 @@ pub(super) fn content(
     col: u32,
     depth: usize,
 ) -> Result<(Key, Vec<Key>), String> {
+    if let Text(s) = value {
+        return Ok((
+            Key {
+                name: "text".into(),
+                value: Some(ast::Value::Str(s.to_string())),
+                line,
+                col,
+            },
+            vec![],
+        ));
+    }
     if kind(value) != Some("options") {
         return Err("Expected a `text` or `math` value without a position.".into());
     }
@@ -170,6 +178,59 @@ pub(super) fn content(
         return Err(format!("`{}` requires a string.", body.name));
     }
     Ok((body, keys))
+}
+
+// Position belongs to the annotation. The content can be reused elsewhere.
+fn placed_content(
+    key: &str,
+    value: &Value,
+    line: u32,
+    col: u32,
+    depth: usize,
+) -> Result<ast::Value, String> {
+    let (at, value) = match value {
+        Value::List(items) if key != "split" && kind(value).is_none() => {
+            let [at, body] = items.as_slice() else {
+                return Err(format!(
+                    "`{key}` requires [position,text] or [position,math(...)]."
+                ));
+            };
+            let at = match at {
+                Text(word) => ast::Value::Ident(word.to_string()),
+                v if v.as_f64().is_some() => ast::Value::Num(eval::number(v)?),
+                _ => {
+                    return Err(format!(
+                        "`{key}` requires an angle or anchor name as its first item."
+                    ));
+                }
+            };
+            (Some(at), body)
+        }
+        _ => (None, value),
+    };
+    let (body, mut opts) = content(value, line, col, depth).map_err(|why| {
+        if key == "split" {
+            format!("Invalid `split_node` content. {why}")
+        } else {
+            format!("`{key}` requires text, math or [position,text] such as `[\"north\",\"A\"]`. {why}")
+        }
+    })?;
+    if key == "split"
+        && let Some(k) = opts
+            .iter()
+            .find(|k| !matches!(k.name.as_str(), "size" | "cut" | "face" | "color"))
+    {
+        return Err(format!(
+            "`split_node` does not accept `{}` on its lower part.",
+            ast::modifier_name(&k.name)
+        ));
+    }
+    opts.insert(0, body);
+    let content = ast::Value::Keys(opts);
+    Ok(match at {
+        Some(at) => ast::Value::Beside(Box::new(at), Box::new(content)),
+        None => content,
+    })
 }
 
 fn number_or_pair(key: &str, value: &Value) -> Result<ast::Value, String> {
@@ -199,6 +260,9 @@ fn option(
                 return Err(format!("`{key}` is a flag and takes no argument"));
             }
             None
+        }
+        "label" | "pin" | "split" => {
+            Some(placed_content(key, value, line, col, depth + 1)?)
         }
         "angle" if matches!(owner, "arc" | "wedge") => {
             let (start, end) = coordinates::pair(value).map_err(|_| {
@@ -334,8 +398,8 @@ fn option(
         }
         "bg" | "color" | "stroke" | "fill" => Some(ast::Value::Color(eval::ink(value)?)),
         "line" | "point" | "face" | "text" | "scatter" | "bar" | "histogram"
-        | "x-axis" | "y-axis" | "ticks" | "label" | "labelmath" | "pin" | "pinmath"
-        | "pinedge" | "decorate" | "branch" | "collapse" | "style" | "fading"
+        | "x-axis" | "y-axis" | "ticks" | "pinedge" | "decorate" | "branch"
+        | "collapse" | "style" | "fading"
             if kind(value) == Some("options") =>
         {
             Some(ast::Value::Keys(Graphic::read(value)?.options(

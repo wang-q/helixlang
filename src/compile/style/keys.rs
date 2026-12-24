@@ -56,8 +56,7 @@ impl Keys {
     }
     /// Every key with one of these names, in the order they were written.
     ///
-    /// `label`, `labelmath`, `pin` and `pinmath` say four things about one
-    /// statement and TikZ adds them in the order given (`\node[...]` with three
+    /// TikZ adds labels and pins in the order given (`\node[...]` with three
     /// `pin` options draws three pins in that order), so they cannot be taken
     /// one name at a time: taking all `label`s first and all `pin`s after would
     /// reorder the picture.
@@ -262,7 +261,7 @@ impl Keys {
         self.face_named("face", diags).unwrap_or(Face::Ui)
     }
 
-    /// `face` (or `lowerface`) when it is written, `None` when it is not — the
+    /// `face` when it is written, `None` when it is not — the
     /// lower half of a split node keeps the upper half's face unless it says.
     pub(in crate::compile) fn face_named(
         &mut self,
@@ -300,7 +299,7 @@ impl Keys {
     pub(in crate::compile) fn cut(&mut self, diags: &mut Vec<Diag>) -> Cut {
         self.cut_named("cut", diags).unwrap_or(Cut::Plain)
     }
-    /// `cut` (or `lowercut`) when it is written: the lower half of a split
+    /// `cut` when it is written: the lower half of a split
     /// node keeps the upper half's cut unless it says otherwise.
     pub(in crate::compile) fn cut_named(
         &mut self,

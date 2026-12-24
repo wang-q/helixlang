@@ -176,7 +176,7 @@ fn a_rotated_shape_keeps_its_labels_upright_and_absolute_uses_the_page() {
         "draw rect([100,100]) | size([80,40]) | rotate(90) | label(['east',\"local\"]) | stroke('none');",
     );
     let absolute = ok(
-        "draw rect([100,100]) | size([80,40]) | rotate(90) | label(options() | position('east') | text(\"page\") | absolute()) | stroke('none');",
+        "draw rect([100,100]) | size([80,40]) | rotate(90) | label(['east',text(\"page\") | absolute()]) | stroke('none');",
     );
     let label = |figure: &helixlang::Figure, name: &str| {
         figure
@@ -260,11 +260,11 @@ fn marks_keep_the_order_they_were_written() {
     assert_eq!(order, ["one", "two", "three"]);
 }
 
-/// `labelmath` uses inline math to match the surrounding words.
+/// A formula label uses inline math to match the surrounding words.
 #[test]
 fn a_math_label_is_set_inline() {
     let fig =
-        ok("draw circle([0, 0],20) | labelmath(['east',\"q_0\"]) | stroke('none');");
+        ok("draw circle([0, 0],20) | label(['east',math(\"q_0\")]) | stroke('none');");
     let Item::Math {
         pos,
         anchor,
@@ -286,10 +286,10 @@ fn a_math_label_is_set_inline() {
     );
 }
 
-/// `pinmath` draws a leader and a formula.
+/// A formula pin draws a leader and a formula.
 #[test]
 fn a_math_pin_has_both_the_line_and_the_formula() {
-    let fig = ok("draw circle([0, 0],20) | pinmath([60,\"q\"]) | stroke('none');");
+    let fig = ok("draw circle([0, 0],20) | pin([60,math(\"q\")]) | stroke('none');");
     assert_eq!(lines(&fig).len(), 1);
     assert!(matches!(fig.items[2], Item::Math { .. }));
 }
@@ -414,7 +414,7 @@ fn a_mark_is_one_line() {
 fn a_circle_can_carry_eight_marks() {
     let fig = ok(
         "draw circle([0, 0],40) | name('c') | text(\"my circle\") | stroke('text_dim');
- draw circle([0, 0],40) | label(\"default\") | label([60,\"60\"]) | label([270,\"270\"]) | label([3,\"3\"]) | label([2,\"2\"]) | labelmath([180,\"180\"]) | label([135,\"135\"]) | label(['north_east',\"ne\"]);",
+ draw circle([0, 0],40) | label(\"default\") | label([60,\"60\"]) | label([270,\"270\"]) | label([3,\"3\"]) | label([2,\"2\"]) | label([180,math(\"180\")]) | label([135,\"135\"]) | label(['north_east',\"ne\"]);",
     );
     assert_eq!(texts(&fig).len(), 8, "七个文字的标注加圆里那句");
     assert!(

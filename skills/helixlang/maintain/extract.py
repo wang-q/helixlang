@@ -74,7 +74,7 @@ TARGETS = [
     ("brace", "paths", "brace"),
     ("parabola", "paths", "parabola-bend"),
     ("text", "nodes", "text-outside"),
-    ("split", None, "split_node()"),
+    ("split", None, "split_node("),
     ("group", "paths", "isolated-curves"),
     ("style", None, "as @place;"),
     ("arrow", "paths", "arc"),

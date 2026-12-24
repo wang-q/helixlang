@@ -167,18 +167,18 @@ draw "b" | anchor("left_side") | circle(2) | fill("accent");
 
 ### 拆开的圆：一道弦，两段字
 
-`split_node` 把圆分成两半：上半段是 `text` / `math`，下半段是 `lower_text` / `lowermath`。弦在正中、
-两端落在圆上，两段各在自己那半的正中；框按高的那半长，宽取较宽的那一行。
+`split_node` 把圆分成两半。上半段用圆的 `text` 或 `math`，下半段用 `split_node` 的参数。
+两段各在自己的半圆内居中。框的宽度按较宽的一段算，高度按较高的一段算。
 
-左边那只的上半段是斜体、下半段小一号，右边那只的下半段换了颜色。字号、切面、字面、颜色各有
-一个 `lower` 开头的键，不写就取上半段的。
+左边的下半段用 `size(9)` 缩小字号，用 `cut("plain")` 恢复正体。右边的下半段只改颜色。
+没有指定的字号、切面、字面与颜色沿用上半段。
 
 ```hxs
 draw rect([0, 0],[256, 112]) | fill("bg");
-draw circle([60, 56]) | split_node() | stroke("text") | text("state") | lower_text("output")
-    | cut("italic") | lowerfont(9) | lowercut("plain");
-draw circle([180, 56]) | split_node() | stroke("text") | math("q_1") | lowermath("00")
-    | lowercolor("accent");
+draw circle([60, 56]) | stroke("text") | text("state") | cut("italic")
+    | split_node(text("output") | size(9) | cut("plain"));
+draw circle([180, 56]) | stroke("text") | math("q_1")
+    | split_node(math("00") | color("accent"));
 ```
 
 <!-- fig circle-split -->
@@ -987,7 +987,7 @@ draw circle([150, 82],42) | text("my") | fill("neutral") | stroke("text_dim") | 
 </svg>
 <!-- /fig -->
 
-写公式换一个键，`labelmath`，与 `text` / `math` 是同一对。位置不写就是 `north`（手册的
+公式用 `label(math("s"))`。位置不写就是 `north`（手册的
 `label position=above`，它写成 `label=$s$`）。
 
 ### 两度那一跳
@@ -1045,7 +1045,7 @@ draw rect([150, 62]) | size([210, 60]) | text("box") | fill("neutral") | stroke(
 draw rect([0, 0],[350, 165]) | fill("bg");
 draw circle([95, 80],34) | text("q_0") | fill("neutral") | stroke("text_dim") | pin([60,"60"])
     | pin(["east","east"]) | pindistance(22);
-draw circle([250, 62],26) | text("x") | fill("neutral") | stroke("text_dim") | pinmath(["north","x_1"])
+draw circle([250, 62],26) | text("x") | fill("neutral") | stroke("text_dim") | pin(["north",math("x_1")])
     | pindistance(14) | label(["south","label"]);
 ```
 
@@ -1070,21 +1070,21 @@ draw circle([250, 62],26) | text("x") | fill("neutral") | stroke("text_dim") | p
 
 ### 标注自己的样子
 
-给标注指定选项时，写 `label(options() | position("north") | text("X") | color("warm"))`，对应 TikZ 的
+给标注指定选项时，写 `label(["north",text("X") | color("warm")])`，对应 TikZ 的
 `label={[red]above:X}`（`pgfmanual-en-tikz-shapes.tex:2170`）。`text` 给出标注文字，
-`position` 省略时取 `north`。`anchor` 指定字盒的锚点，`name` 给字盒命名，
+省略位置时取 `north`。`anchor` 指定字盒的锚点，`name` 给字盒命名，
 后面的语句可以从 `anchor("名字","方位")` 起笔。引脚另收 `pindistance`
 与 `pinedge(options() | width(1))`，后者收线条样式键（如 `stroke`、`width`、`dash`、`cap`、`arrow`），也可将选项绑定为 `@edge` 后写 `pinedge(@edge)`，里面不能再套 `style`。`shorten` 控制靠形状那头的线起点：正数往字端缩，负数移进形状；超过 `pindistance` 时起点越过字端，线段反向。
 
 ```hxs
 draw rect([0, 0],[340, 175]) | fill("bg");
 draw circle([100, 92],38) | text("q") | fill("neutral") | stroke("text_dim")
-    | label(options() | position("north") | text("亮") | color("warm"))
-    | label(options() | position(180) | text("贴") | anchor("north"))
-    | label(options() | position(45) | text("45") | name("tip"));
+    | label(["north",text("亮") | color("warm")])
+    | label([180,text("贴") | anchor("north")])
+    | label([45,text("45") | name("tip")]);
 draw line("tip",relative([26, 26])) | stroke("warm") | width(2);
 draw circle([255, 92],30) | text("q") | fill("neutral") | stroke("text_dim")
-    | pin(options() | position("east") | text("粗") | pinedge(options() | stroke("warm") | width(4)) | pindistance(24))
+    | pin(["east",text("粗") | pinedge(options() | stroke("warm") | width(4)) | pindistance(24)])
     | pin(["north","细"]);
 ```
 
@@ -1117,9 +1117,9 @@ draw circle([255, 92],30) | text("q") | fill("neutral") | stroke("text_dim")
 ```hxs
 draw rect([0, 0],[210, 155]) | fill("bg");
 draw circle([60, 52],34) | text("my circle") | fill("neutral") | stroke("text_dim") | pindistance(42)
-    | pin(options() | position("north") | text("Z") | pinedge(options() | snake() | arrow("<-") | prelength(8)))
-    | pin(options() | position("north_east") | text("Y") | pinedge(options() | snake() | arrow("<-") | prelength(8)))
-    | pin(options() | position("east") | text("X") | pinedge(options() | snake() | arrow("<-") | prelength(8)));
+    | pin(["north",text("Z") | pinedge(options() | snake() | arrow("<-") | prelength(8))])
+    | pin(["north_east",text("Y") | pinedge(options() | snake() | arrow("<-") | prelength(8))])
+    | pin(["east",text("X") | pinedge(options() | snake() | arrow("<-") | prelength(8))]);
 ```
 
 <!-- fig snake-pin -->
@@ -1152,10 +1152,10 @@ draw circle([60, 52],34) | text("my circle") | fill("neutral") | stroke("text_di
 ```hxs
 draw rect([0, 0],[360, 190]) | fill("bg");
 draw rect([70, 112]) | size([70, 24]) | text("main node") | fill("neutral") | stroke("text_dim")
-    | rotate(-80) | label(options() | position("east") | text("label") | color("warm") | outline());
+    | rotate(-80) | label(["east",text("label") | color("warm") | outline()]);
 draw rect([250, 112]) | size([70, 24]) | text("main node") | fill("neutral") | stroke("text_dim")
     | rotate(-80)
-    | label(options() | position("east") | text("label") | color("warm") | outline() | absolute());
+    | label(["east",text("label") | color("warm") | outline() | absolute()]);
 ```
 
 <!-- fig mark-frame -->
@@ -1637,7 +1637,7 @@ draw @label
 - 块排版：`tabular` 要一张表，`\matrix` 要一串节点，`node halign header` 要一个表头。
   宽度与两端对齐已经能写（上面「折到多宽」与「两端对齐」），`flush left` / `flush right` /
   `flush center` 就是 `align` 加宽度。
-- 多部分节点：圆只支持一道弦分成上下两段（`split_node` / `lower_text`，见上文），下半段可单独设字号、切面、字面与颜色；方块的 `rectangle split` 和三段以上的节点还没有。
+- 多部分节点：圆只支持一道弦分成上下两段（`split_node`，见上文），下半段可单独设字号、切面、字面与颜色；方块的 `rectangle split` 和三段以上的节点还没有。
 - 形状库的其余几样：`shape aspect` 与 `shape border uses incircle` 改的是尺寸，写
   `size` / `inset` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
   两条尾）还没有。四条边框与 `borderrotate` 本身都有了。

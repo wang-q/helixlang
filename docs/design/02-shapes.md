@@ -155,10 +155,9 @@ TikZ 的 `justify` 有两条路，写在手册的同一个条目里（`pgfmanual
 ### 拆开的圆：一道弦，两段字
 
 TikZ 的 `circle split` 是一个形状、两个 part（`pgflibraryshapes.multipart.code.tex:28`；手册
-232 页）。两件事在这里各落到一处：`split` 是形状自己的裸标志，说弦在正中、框按两半算；
-`lower=` / `lowermath=` 是下半段的字，与 `text=` / `math=` 同一对读法。TikZ 把下半段写成
-`\nodepart{lower}` 塞进 node 的字里（`pgfmanual-en-tikz-shapes.tex:737-746`），那是往字符串里
-放一个排版命令；这门语言的字是键，所以另起一个键，两半各说各的。
+232 页）。HelixLang 用 `circle([0,0]) | text("A") | split_node("B")` 在直径两侧排字。
+TikZ 的 `\nodepart{lower}` 标出下半段的开头（`pgfmanual-en-tikz-shapes.tex:737-746`）。
+这里下半段直接作为参数传入，写法见[拆开的圆](../HELIXLANG.md#拆开的圆)。
 
 - **框是"两倍高的那半"。** 每一半是那半的字加两份 `inset`，一份到弦、一份到圆沿，所以宽是
   `max(两段的宽) + 2·inset`、高是 `2·max(两段的高) + 4·inset`，圆仍取这个框的半对角线。PGF 的
@@ -179,8 +178,7 @@ TikZ 的 `circle split` 是一个形状、两个 part（`pgflibraryshapes.multip
   `Part`：字号、切面、字面、颜色、盒子的高与深都在 `Part` 里，`inset` 留在 `Node` 上（TikZ 也
   只有一个 `inner sep`，两段各按它让开弦与圆沿）。`push_node` 把上段放在 `+半格/2`、下段放在
   `−半格/2`，`base` / `mid` 仍答上段的基线：一个形状只有一条基线。
-- **`split` 与 `lower=` 不从 `style=` 里读，** 与 `text=` / `math=` 同一条理由：形状的尺寸
-  依赖它们，样式只该决定"怎么画"。
+- 两段内容都在形状上给出。`style` 可以给出字号等默认值。
 
 ### 四处故意的偏差
 

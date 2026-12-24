@@ -123,7 +123,7 @@ draw group() | rotate(90) { draw circle(@p,1); }
 | `step=10,20`、`size=(10,20)` | `step([10,20])`、`size([10,20])` | 数对、数值列表与点共用数组 |
 | `spacing 60,20;` | `draw group() \| spacing([60,20]) { … }` | 沿指定方向量距离时只给一个数 |
 | `label=north:"A"`、`pin=60:"A"` | `label(["north","A"])`、`pin([60,"A"])` | 一对位置与文字。只给文字时默认在上方 |
-| `label=[color=warm]east:"A"` | `label(options() \| position("east") \| text("A") \| color("warm"))` | 每个标注可以接收一组选项 |
+| `label=[color=warm]east:"A"` | `label(["east",text("A") \| color("warm")])` | 每个标注可以接收一组选项 |
 | `fill=warm@0.5` | `fill(alpha("warm",0.5))` | 用数值给出不透明度，`@` 只引出引用 |
 | `fill=warm..accent` | `fill(["warm","accent"])` | 渐变两端都是颜色，可以分别计算 |
 | `data=chart x=time` | `data(@chart) \| x("time")` | 使用当前绑定的表与固定列名。原先按名字直接指定外部输入的场合要核对遮蔽 |

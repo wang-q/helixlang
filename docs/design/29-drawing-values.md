@@ -29,7 +29,7 @@ draw line("load","save") | arrow("end") | @outline();
   按调用次序保留。填色和图案决定同一片区域的覆盖方式，后设置的生效。
 - `options()` 构造一组选项，供标注、轴、系列、投影、装饰等接收键组的位置使用。
   自定义锚点用名字和点组成的关联列表。样式也可写成函数，函数里只需列出要修改的几项。
-- 公共函数保留原意。`join`、`split`、`take`、`min`、`max`、`lower` 和 `upper` 等
+- 公共函数保留原意。`join`、`split`、`take`、`min`、`max` 和 `upper` 等
   已有用途，绘图函数的对应名称列在规范中。`width("abc",12)` 量字宽，
   `line(@a,@b) | width(2)` 设置线宽，按首参类型分开。
 - 单一选项的类型在能够确定时就地检查。所需选项、相互排斥的选项、命名对象的存在性、
@@ -100,13 +100,13 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 | `trim left=10;` | `page options() \| left(10);` |
 
 标注、引线、装饰、图表轴与系列、投影对象使用嵌套的选项组。下面的图将相同的标注样式
-用于不同位置。`position` 和 `text` 的第二次调用只改变新值，先画出的标注仍在圆的北侧。
+用于不同位置。第二次调用 `text` 只改变新值，先画出的标注仍在圆的北侧。
 
 ```hxs
-options() | color("accent") | position("north") | text("起点") as @note;
+text("起点") | color("accent") as @note;
 draw circle([24,24],12)
     | label(@note)
-    | label(@note | position("south") | text("终点") | outline());
+    | label(["south",@note | text("终点") | outline()]);
 ```
 
 迁移时再检查以下几处。

@@ -10,9 +10,7 @@ use crate::compile::layout::text::{
     box_shape, edge, inward, inward_y, stretches, toward,
 };
 use crate::compile::resolve::coords::{At, Crossable, turned};
-use crate::compile::style::{
-    Keys, SNAKE_AMP, SNAKE_SEG, apply_style_keys, color_of, width_of,
-};
+use crate::compile::style::{Keys, SNAKE_AMP, SNAKE_SEG, apply_style_keys, width_of};
 use crate::compile::{Compiler, INK, line_gap, shape_word};
 use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Bounds, Item, MathStyle, P, Paint, Place, Rgba, Style};
@@ -70,6 +68,8 @@ pub(in crate::compile) struct Mark {
     pub(in crate::compile) seat: Seat,
     /// What they say.
     pub(in crate::compile) words: String,
+    /// Whether to typeset the words as an inline formula.
+    pub(in crate::compile) is_math: bool,
     /// The remaining style and placement options in a key group.
     pub(in crate::compile) opts: Vec<Key>,
 }
@@ -77,50 +77,15 @@ pub(in crate::compile) struct Mark {
 /// A text value uses the default north position. A pair supplies its own
 /// position, and a key group can also style the text and the pin edge.
 pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
-    let Some(value) = &k.value else {
-        return Err(format!(
-            "`{}` requires text or a pair such as `[\"north\",\"A\"]` or `[60,\"A\"]`",
-            k.name
-        ));
+    let (at, content) = match k.value.as_ref() {
+        Some(Value::Beside(at, content)) => (Some(at.as_ref()), content.as_ref()),
+        Some(value) => (None, value),
+        None => return Err(format!("`{}` requires content.", k.name)),
     };
-    let grouped;
-    let (opts, value): (Vec<Key>, &Value) = match value {
-        Value::Keys(options) => {
-            let mut keys = Keys::new(options.clone());
-            let Some(Value::Str(words)) = keys.take("text").and_then(|k| k.value) else {
-                return Err(format!("`{}` requires `text` with a string", k.name));
-            };
-            let text = Value::Str(words);
-            grouped = match keys.take("position") {
-                None => text,
-                Some(position) => {
-                    let at = position
-                        .value
-                        .ok_or("`position` requires an angle or anchor name")?;
-                    Value::Beside(Box::new(at), Box::new(text))
-                }
-            };
-            (keys.items, &grouped)
-        }
-        other => (Vec::new(), other),
-    };
-    // TikZ's `label=$s$` names no place: the default is above.
-    if let Value::Str(words) = value {
-        return Ok(Mark {
-            seat: Seat::Word("north", 90.0),
-            words: words.clone(),
-            opts,
-        });
-    }
-    let Value::Beside(at, text) = value else {
-        return Err(format!(
-            "`{}` requires text or a pair such as `[\"north\",\"A\"]` or `[60,\"A\"]`",
-            k.name
-        ));
-    };
-    let seat = match &**at {
-        Value::Num(deg) => Seat::Ray(*deg as f32),
-        Value::Ident(word) | Value::Str(word) => seat_word(word).ok_or_else(|| {
+    let seat = match at {
+        None => Seat::Word("north",90.),
+        Some(Value::Num(deg)) => Seat::Ray(*deg as f32),
+        Some(Value::Ident(word) | Value::Str(word)) => seat_word(word).ok_or_else(|| {
             format!(
                 "The position of `{}` takes a finite angle in degrees (periodic modulo 360°) or one of nine anchor names (the manual's `above` is `north` here); `{word}` is not one",
                 k.name
@@ -130,13 +95,22 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
             return Err(format!("`{}` requires an angle or anchor name", k.name));
         }
     };
-    let Value::Str(words) = &**text else {
-        return Err(format!("`{}` requires text as its second item", k.name));
+    let Value::Keys(items) = content else {
+        return Err(format!("`{}` requires text or math.", k.name));
+    };
+    let mut opts = Keys::new(items.clone());
+    let body = opts
+        .take("text")
+        .or_else(|| opts.take("math"))
+        .ok_or("Expected annotation content.")?;
+    let Some(Value::Str(words)) = body.value else {
+        return Err("Expected an annotation string.".into());
     };
     Ok(Mark {
         seat,
-        words: words.clone(),
-        opts,
+        words,
+        is_math: body.name == "math",
+        opts: opts.items,
     })
 }
 
@@ -200,8 +174,6 @@ pub(in crate::compile) struct MarkLook {
 /// then answers "as the statement says".
 #[derive(Default)]
 pub(in crate::compile) struct MarkOpts {
-    /// The words' ink, from the label's `color` modifier.
-    pub(in crate::compile) color: Option<Rgba>,
     /// Which side of its own box the words turn to the shape. TikZ's
     /// `label={[below]180:…}` sets it with a placement key; here it is the
     /// same `anchor` a `text` reads.
@@ -587,11 +559,11 @@ impl Compiler<'_> {
         turn: f32,
     ) {
         for k in marks {
-            let pin = k.name.starts_with("pin");
-            let is_math = k.name.ends_with("math");
+            let pin = k.name == "pin";
             let Mark {
                 seat,
                 words,
+                is_math,
                 opts: mark_keys,
             } = match mark_value(&k) {
                 Ok(mark) => mark,
@@ -615,11 +587,8 @@ impl Compiler<'_> {
                 });
                 continue;
             }
-            let mut opts = self.mark_opts(mark_keys, pin, &k);
             let mut look = look;
-            if let Some(c) = opts.color {
-                look.color = c;
-            }
+            let mut opts = self.mark_opts(mark_keys, pin, is_math, &mut look);
             let (on, dir) = match seat {
                 Seat::Center => (shape.center, (0.0, 0.0)),
                 Seat::Ray(deg) => {
@@ -840,34 +809,28 @@ impl Compiler<'_> {
         }
     }
 
-    /// Read a mark's own options, as in `label(options() | text("A") | color("warm"))`.
+    /// Read a mark's own options, as in `label(text("A") | color("warm"))`.
     /// TikZ labels and pins are nodes. Each can have its own ink, anchor,
     /// name and frame. Only a pin has an edge to style.
     pub(in crate::compile) fn mark_opts(
         &mut self,
         opts: Vec<Key>,
         pin: bool,
-        k: &Key,
+        is_math: bool,
+        look: &mut MarkLook,
     ) -> MarkOpts {
         let mut out = MarkOpts::default();
         if opts.is_empty() {
             return out;
         }
         let mut keys = Keys::new(opts);
-        if let Some(key) = keys.take("color") {
-            match color_of(&key, &mut self.diags) {
-                Some(Some(c)) => out.color = Some(c),
-                Some(None) => self.diags.push(Diag {
-                    line: key.line,
-                    col: key.col,
-                    msg: format!(
-                        "Text in `{}` always needs a color: `color('none')` makes no sense",
-                        k.name
-                    ),
-                }),
-                // `color_of` has already said what is wrong with the value.
-                None => {}
-            }
+        look.color = keys.ink_color("color", look.color, &mut self.diags);
+        look.size = keys.size("size", &mut self.diags).unwrap_or(look.size);
+        if !is_math {
+            look.face = keys
+                .face_named("face", &mut self.diags)
+                .unwrap_or(look.face);
+            look.cut = keys.cut_named("cut", &mut self.diags).unwrap_or(look.cut);
         }
         if keys.items.iter().any(|key| key.name == "anchor") {
             out.anchor = Some(keys.anchor(&mut self.diags));

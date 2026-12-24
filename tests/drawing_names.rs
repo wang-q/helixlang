@@ -85,9 +85,7 @@ fn an_invalid_expression_is_not_a_bare_name_flag() {
     ] {
         for src in [
             format!("draw circle([0,0],2) | name({expr});"),
-            format!(
-                "draw circle([0,0],2) | label(options() | text('X') | name({expr}));"
-            ),
+            format!("draw circle([0,0],2) | label(text('X') | name({expr}));"),
         ] {
             let d = &parse_subset(&src).expect_err(&src)[0];
             assert!(d.msg.contains(kind), "{src}: {d}");

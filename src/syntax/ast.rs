@@ -284,7 +284,6 @@ pub(crate) const MODIFIER_NAMES: &[(&str, &str)] = &[
     ("split_node", "split"),
     ("minimum", "min"),
     ("maximum", "max"),
-    ("lower_text", "lower"),
     ("upper_data", "upper"),
     ("take_side", "take"),
     ("outline", "draw"),

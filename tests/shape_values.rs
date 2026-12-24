@@ -51,8 +51,8 @@ fn shape_values_replay_across_bindings_and_host_inputs() {
             "draw circle([20,10]) | text('A') | inset(4) | minimum(32) | shadow();",
         ),
         (
-            "[20,10] | circle(32) | split_node() | text('A') | lower_text('B') | lowercolor('warm')",
-            "draw circle([20,10],32) | split_node() | text('A') | lower_text('B') | lowercolor('warm');",
+            "[20,10] | circle(32) | text('A') | split_node(text('B') | color('warm'))",
+            "draw circle([20,10],32) | text('A') | split_node(text('B') | color('warm'));",
         ),
         (
             "point([5,6]) | name('p') | dot() | fill('warm')",
@@ -113,9 +113,7 @@ fn the_shape_supplies_its_own_content() {
     for (modifier, name) in [
         ("text('A')", "text"),
         ("math('x')", "math"),
-        ("split_node()", "split_node"),
-        ("lower_text('A')", "lower_text"),
-        ("lowermath('x')", "lowermath"),
+        ("split_node('A')", "split_node"),
     ] {
         let src = format!(
             "draw circle([0,0]) | text('B') | style(options()\n  | {modifier});"
@@ -182,16 +180,16 @@ fn text_and_math_use_the_existing_label_formatter_and_path_options() {
 
 #[test]
 fn options_and_repeatable_annotations_keep_their_order() {
-    let code = "options() | position('east') | text('R') | color('accent') as @label;
+    let code = "['east',text('R') | color('accent')] as @label;
         draw circle([0,0],18)
             | pin(['west','L'])
             | label(@label)
             | label([90,'T'])
-            | pin(options() | text('B') | position('south') | pinedge(options() | stroke('warm')));";
+            | pin(['south',text('B') | pinedge(options() | stroke('warm'))]);";
     assert_eq!(
         svg(code),
         svg(
-            "draw circle([0,0],18) | pin(['west','L']) | label(options() | position('east') | text('R') | color('accent')) | label([90,'T']) | pin(options() | text('B') | position('south') | pinedge(options() | stroke('warm')));"
+            "draw circle([0,0],18) | pin(['west','L']) | label(['east',text('R') | color('accent')]) | label([90,'T']) | pin(['south',text('B') | pinedge(options() | stroke('warm'))]);"
         )
     );
     same(
@@ -331,5 +329,54 @@ fn host_records_with_conflicting_singletons_have_no_order_to_resolve_them() {
             failure.msg.contains("fill") && failure.msg.contains("pattern"),
             "{failure}"
         );
+    }
+}
+
+#[test]
+fn a_fragment_can_be_reused_as_a_row_piece_lower_half_and_annotation() {
+    let code = r#"
+        text("B") | size(9) | face("serif") | cut("bold") as @word;
+        math("x") | size(15) | color("warm") as @term;
+        draw row([0,60],[@word,@term]);
+        draw circle([0,0]) | text("A") | split_node(@word)
+            | label(["east",@word]) | pin(@term) | label("C");
+    "#;
+    let fig = compile(code).unwrap();
+    let mut words = vec![];
+    let mut formulas = 0;
+    for item in &fig.items {
+        match item {
+            Item::Text {
+                text,
+                size,
+                face,
+                cut,
+                ..
+            } if text == "B" => {
+                words.push((*size, *face, *cut));
+            }
+            Item::Text { text, size, .. } if text == "C" => assert_eq!(*size, 12.),
+            Item::Math { latex, size, .. } if latex == "x" => {
+                formulas += 1;
+                assert_eq!(*size, 15.);
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(
+        words,
+        vec![(9., helixlang::Face::Serif, helixlang::Cut::Bold); 3]
+    );
+    assert_eq!(formulas, 2);
+    for bad in [
+        "label(math('x') | cut('bold'))",
+        "label(text([0,0],'A'))",
+        "pin(['east',text('A') | math('x')])",
+        "pin(options() | color('warm'))",
+        "label(['east',math('x') | size(-1)])",
+        "split_node(['east','A'])",
+    ] {
+        let src = format!("draw circle([0,0]) | text('x') | {bad};");
+        assert!(compile(&src).is_err(), "{src}");
     }
 }

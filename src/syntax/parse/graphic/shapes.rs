@@ -41,7 +41,7 @@ impl Graphic<'_> {
                     && through.is_none()
                     && !keys
                         .iter()
-                        .any(|k| matches!(k.name.as_str(), "text" | "math"))
+                        .any(|k| matches!(k.name.as_str(), "text" | "math" | "split"))
                 {
                     return Err("`circle` requires a radius, `through`, `fit`, `text` or `math`.".into());
                 }

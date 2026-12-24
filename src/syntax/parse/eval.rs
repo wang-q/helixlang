@@ -40,6 +40,14 @@ fn replacement(name: &str) -> Option<&'static str> {
         "minw" | "minh" => {
             "Use `minimum([width,height])`. Set an unconstrained side to zero."
         }
+        "labelmath" => "Use `label(math(value))` or `label([position,math(value)])`.",
+        "pinmath" => "Use `pin(math(value))` or `pin([position,math(value)])`.",
+        "position" => "Use `label([position,content])` or `pin([position,content])`.",
+        "lower_text" => "Use `split_node(value)`.",
+        "lowermath" => "Use `split_node(math(value))`.",
+        "lowerfont" | "lowerface" | "lowercut" | "lowercolor" => {
+            "Use `size`, `face`, `cut` or `color` on the content of `split_node`."
+        }
         "span" => "Use `text(value)` for a styled text fragment.",
         "formula" => "Use `math(value)` for an inline formula.",
         "newline" => "Use `'\\n'` as a separate item in `row`.",

@@ -122,7 +122,7 @@ impl Compiler<'_> {
         // its fifteen common anchors and nothing else. Taking the key here keeps
         // it from being reported as one this statement cannot use.
         let _ = keys.take("name");
-        // `split_node()` is a circle's word: a box cut in two is TikZ's
+        // `split_node` is a circle's word: a box cut in two is TikZ's
         // `rectangle split`, which stacks parts of their own heights
         // (`docs/DESIGN.md`), not a chord across the middle.
         if let Some(k) = keys.take("split") {
@@ -163,7 +163,7 @@ impl Compiler<'_> {
         look.pin_gap = keys
             .num("pindistance", &mut self.diags)
             .unwrap_or_else(|| look.default_pin_gap(font));
-        let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
+        let marks = keys.marks(&["label", "pin"]);
         for name in [
             "text",
             "math",
@@ -176,12 +176,6 @@ impl Compiler<'_> {
             "textheight",
             "textdepth",
             "color",
-            "lower",
-            "lowermath",
-            "lowerfont",
-            "lowercut",
-            "lowerface",
-            "lowercolor",
         ] {
             let _ = keys.take(name);
         }
@@ -400,7 +394,7 @@ impl Compiler<'_> {
         look.pin_gap = keys
             .num("pindistance", &mut self.diags)
             .unwrap_or_else(|| look.default_pin_gap(font));
-        let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
+        let marks = keys.marks(&["label", "pin"]);
         for name in [
             "text",
             "math",
@@ -413,12 +407,6 @@ impl Compiler<'_> {
             "textheight",
             "textdepth",
             "color",
-            "lower",
-            "lowermath",
-            "lowerfont",
-            "lowercut",
-            "lowerface",
-            "lowercolor",
         ] {
             let _ = keys.take(name);
         }
@@ -517,11 +505,8 @@ impl Compiler<'_> {
         let mut keys = self.keys(keys.clone());
         let node = node_in(&keys.items, font, &mut self.diags);
         let _ = keys.take("name");
-        // `split_node()` is TikZ's `circle split`: the circle is cut across the
-        // middle and the two halves hold the two parts of the text. Read
-        // here beside the words, because the two keys are one idea and
-        // `node_in` has already said so when only one of them is written.
-        let split = keys.flag("split", &mut self.diags);
+        // The node layout has already measured both parts.
+        let split = keys.take("split").is_some();
         let pad = keys.num("pad", &mut self.diags);
         for (name, why) in [
             ("size", "`size` is for `rect`: a circle's size is just `r`"),
@@ -564,7 +549,7 @@ impl Compiler<'_> {
         look.pin_gap = keys
             .num("pindistance", &mut self.diags)
             .unwrap_or_else(|| look.default_pin_gap(font));
-        let marks = keys.marks(&["label", "labelmath", "pin", "pinmath"]);
+        let marks = keys.marks(&["label", "pin"]);
         // `minimum` stays: it is read into the box below, and only the
         // label's own keys are `node_in`'s.
         for name in [
@@ -579,12 +564,6 @@ impl Compiler<'_> {
             "textheight",
             "textdepth",
             "color",
-            "lower",
-            "lowermath",
-            "lowerfont",
-            "lowercut",
-            "lowerface",
-            "lowercolor",
         ] {
             let _ = keys.take(name);
         }

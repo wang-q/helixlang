@@ -716,7 +716,7 @@ draw "p" | anchor("center") | beside("below",60) | circle(18) | name("q");
 标注、路径记号、树的折叠与入枝、图表系列、三维投影中的对象及其顶点按调用次序追加。
 直接设置的选项优先于 `style` 提供的选项，见 §2.4。
 
-选项组用 `options()` 构造。例如 `pin(options() | text("A") | color("warm"))` 只改变这条
+选项组用 `options()` 构造。例如 `pin(text("A") | color("warm"))` 只改变这条
 引脚标注的字色。选项组也可绑定变量或由函数返回。需要复用一组图元操作时，可以写函数。
 
 ```hxs
@@ -725,8 +725,8 @@ draw [20,20] | circle(10) | @outline();
 draw rect([50,10],[80,30]) | @outline() | corner(4);
 ```
 
-`line_join`、`split_node`、`take_side`、`minimum`、`maximum`、`lower_text` 与 `upper_data`
-对应的短名已用于公共运算 `join`、`split`、`take`、`min`、`max`、`lower` 和 `upper`。
+`line_join`、`split_node`、`take_side`、`minimum`、`maximum` 与 `upper_data`
+对应的短名已用于公共运算 `join`、`split`、`take`、`min`、`max` 和 `upper`。
 `outline()` 给标注画框。多词选项用下划线连接，如 `x_axis`、`y_axis`、`segment_length`。
 `width("abc",12)` 仍然量字宽。`width(@g,2)` 的首参是图元时设置线宽。
 `anchor` 与 `offset` 同样按首参区分取点、移动点和修改图元。
@@ -783,14 +783,12 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `align` | `left` / `center` / `right` / `justify`（形状里的 `text`）：几行字靠墨盒的哪一边；只有一行、又没写 `textwidth` 时没有分别（三种边是同一个点）。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档；一行字时它与 `left` 相同 | `center` |
 | `textwidth` | 正数（仅形状里的 `text`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minimum` 给出框的下限，两者取大的 | 无（不写即按排出来的量） |
-| `label` / `labelmath` | `"文字"`、`[位置,"文字"]` 或 `options() \| position("east") \| text("文字")`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label`；`center` 把字放在形状中心。位置是任意有限角度（度，按 360° 周期计算）或九个方位名；不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 |
-| `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin`；`center` 把字放在形状中心，引线长度为零 | 无 |
+| `label` | 在矩形、圆或椭圆的边框旁排字。给出内容或 `[位置,内容]`。位置可以是角度或九个方位名。内容可以是字符串、`text("A")` 或 `math("x")`，见第 2.5 节「标注自己的样子」 | 默认放在北侧 |
+| `pin` | 用法同 `label`，另从边界向标注画一条细线。位置为 `center` 时引线长度为零 | 默认放在北侧 |
 | `labeldistance` | 数（仅 `rect` / `circle` / `ellipse`）：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里；按页面坐标给定，不随 `scale` 缩放 | `0` |
 | `pindistance` | 数（仅 `rect` / `circle` / `ellipse`）：`pin` 那条细线多长，TikZ 的 `pin distance`；标注自己的 `pindistance` 可覆盖；按页面坐标给定，不随 `scale` 缩放 | `3ex`（字号 12 时 19.5） |
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 |
-| `split_node` | 标志（仅 `circle`）：把圆分成两半，上半段装 `text` / `math`、下半段装 `lower_text` / `lowermath`，TikZ 的 `circle split`；弦在正中，框按高的那半算（§2.5「拆开的圆」） | 不写即一个圆 |
-| `lower_text` / `lowermath` | 字符串（仅带 `split_node` 的 `circle`）：下半段的字，与 `text` / `math` 同一对读法 | 无（与 `split_node` 同写） |
-| `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split_node` 的 `circle`）：下半段自己的字号、切面、字面与颜色；字要有颜色，不能写 `none`。TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 |
+| `split_node` | 用水平直径把圆分成两半。上半段由圆的 `text` 或 `math` 给出，参数给出下半段的字符串、正文或公式 | 省略时不分隔 |
 | `font` | 正数（仅形状里的字）：字多大 | `12` |
 | `face` | `sans` / `mono` / `serif`：正文、`row` 与形状文字用哪一份字；公式内容仍由公式引擎排版 | `sans` |
 | `cut` | `plain` / `bold` / `italic` / `bold-italic`（形状里的 `text` 与 `row` 的正文段）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` |
@@ -837,7 +835,6 @@ draw rect([50,10],[80,30]) | @outline() | corner(4);
 | `affine` / `viewport` | `paths` 的六项仿射变换或八项矩形映射，二选一 | 原坐标 |
 | `plane` / `offset` | `paths` 所在的三维平面与法向偏移量。`offset` 还可用二维位移移动带位置的图元 | 不投影 |
 | `anchors` | `paths` 的名字与局部点对，如 `[["A",[0,0]]]` | 无 |
-| `position` | 标注的位置，可给角度或方位 | `north` |
 | `absolute` | 标志。标注位置按画面方向计算 | 跟随形状 |
 | `outline` | 标志。给标注加框 | 关 |
 | `pinedge` | 引线的选项组 | 见 §2.5 |
@@ -1744,20 +1741,20 @@ draw rect([270, 390]) | size([22, 22]) | style(@trans) | name("e1");
   一件事：一个说"这一份字的哪个切面"，一个说"哪一份字"。三种字面的宽各不相同，所以同一个
   `font` 换个 `face`，字撑开的框会跟着变——这是字的宽度，不是排版错。
 - 字撑开的形状**不进 `scale`**：框是几何、字是排版，`group() | scale(2)` 会把框放大而字不动。
-- `fit` 的框不能放字。形状的 `text` 和 `math` 只能写一个。正文、`split_node()` 和下半段正文都直接写在形状上，
+- `fit` 的框不能放字。形状的 `text` 和 `math` 只能写一个。上下两段的内容都直接写在形状上，
   经 `style` 传入会在绘制时报错。`font`、`color`、`inset` 等排版选项可以从样式继承。
   前向引用的锚点和最终绘制的边框都按合并后的选项量字。
 
-#### 拆开的圆：`split_node` 与 `lower_text`
+#### 拆开的圆
 
-`circle` 后的 `split_node()` 用一道水平弦把圆分成两半。上半段用 `text` 或 `math`，
-下半段用 `lower_text` 或 `lowermath`。这对应 TikZ 的 `circle split` 与
+`circle` 后的 `split_node` 用一道水平弦把圆分成两半。上半段用 `text` 或 `math`，
+下半段直接交给 `split_node`。对应 TikZ 的 `circle split` 与
 `\nodepart{lower}`（`pgflibraryshapes.multipart.code.tex:23-179`）。
 
 ```hxs
-draw circle([70, 70]) | split_node() | stroke("text") | math("q_1") | lowermath("00");
-draw circle([210, 70]) | split_node() | stroke("text") | text("state") | lower_text("output")
-    | cut("italic") | lowerfont(9) | lowercut("plain");
+draw circle([70,70]) | stroke("text") | math("q_1") | split_node(math("00"));
+draw circle([210,70]) | stroke("text") | text("state") | cut("italic")
+    | split_node(text("output") | size(9) | cut("plain"));
 ```
 
 - 弦在正中，两端落在圆上，所以它就是直径。上半段在这一半的正中，下半段在下一半的正中。
@@ -1765,33 +1762,33 @@ draw circle([210, 70]) | split_node() | stroke("text") | text("state") | lower_t
   的字加两份 `inset`，一份到弦、一份到圆沿。半径取这个框的半对角线，与字撑开的圆同一条；
   PGF 把同样三样东西算进它的 `radius`（`pgflibraryshapes.multipart.code.tex:53-77`）。写下的
   `r` 仍是精确尺寸：圆多大由作者定，两段字仍在各自那半的正中。
-- 下半段默认跟着上半段的字号、切面、字面与颜色，`lowerfont` / `lowercut` / `lowerface` /
-  `lowercolor` 各改一样。`align` 与 `textwidth` 两段共用，几行字各自折行、各自居中。
+- 下半段默认沿用上半段的字号、切面、字面与颜色。正文可直接给字符串，也可以在
+  `text` 或 `math` 上加 `size`、`cut`、`face`、`color`。公式只能用正体切面，字面由公式引擎决定。
+  `align` 与 `textwidth` 两段共用。
 - 弦是边框的一部分：线宽、颜色、虚线跟着 `stroke` 走，没有描边的圆没有弦，只剩填色与两段字。
   `double` 只把圆的边画两遍，弦仍是一道——手册 231 页那张 `circle split,draw,double,fill` 就是
   这样，边上两道、弦一道。
-- `split_node()` 与 `lower_text`（或 `lowermath`）要么都写，要么都不写；只写一个时报错并说明缺哪一半。
-  两段各只能装一段字，`text` 与 `math` 同一条规矩。
+- 写了 `split_node` 就要给出上下两段。每段只用一种内容，同时写 `text` 和 `math` 报错。
 - `rect` 与 `ellipse` 没有拆开的写法。方块拆两半是 TikZ 的 `rectangle split`，它把几段各按
   自己的高摞起来、段数也可以多于两段，与这里一道弦分两半不是一件事（§2.7）。
 
 #### 标注：`label` 与 `pin`
 
-`label(["north","A"])` 把文字 A 放在北侧。写成 `label(options() | position("north") | text("A") | color("warm"))` 还可以给字换色。
-`position` 可以是角度，省略时取北侧。`pin`、`labelmath` 和 `pinmath` 同样接受这两种写法。
+`label(["north","A"])` 把文字 A 放在北侧。写成 `label(["north",text("A") | color("warm")])` 还可以给字换色。
+位置也可写角度，省略时取北侧。`pin` 的位置和内容写法与 `label` 相同。
 
 TikZ 把标注挂在 node 上：`label=60:$60^\circ$` 再排一段字，`pin=right:X` 多一条从边界射出的
 细线。HelixLang 允许在同一个形状上多次调用这些选项。
 
 ```hxs
 draw circle([100, 80],40) | text("my") | name("c") | label([60,"60"]) | label(["south","-90"]);
-draw circle([300, 80],40) | math("q_0") | pin([60,"q"]) | pinmath(["east","x_1"]) | pindistance(30);
+draw circle([300, 80],40) | math("q_0") | pin([60,"q"]) | pin(["east",math("x_1")]) | pindistance(30);
 ```
 
 - 两项数组的第一项是位置，第二项是文本。位置收有限角度（度，按 360° 周期计算）
   或九个方位名（`center`、`north`、`south`、`east`、`west` 与四个角）。
   TikZ 的 `above`、`below`、`left`、`right` 依次对应 `north`、`south`、`west`、`east`。
-- 单个文本 `label("A")` 按 `north` 放置。写 `labelmath` 或 `pinmath` 时，文本按公式排版。
+- 单个文本 `label("A")` 按 `north` 放置。写 `label(math("x"))` 或 `pin(math("x"))` 时，内容按行内公式排版。
 - 位置与文字都可以由表达式计算。`90 as @a;` 后写 `label([@a,"x"])` 在上方标出 x。
   `pin([@row:angle,concat("x","y")])` 从记录读出角度，在那里标出 xy。
   `["east","A"] as @mark;` 后写 `label(@mark)` 与直接给出数组等价。
@@ -1817,19 +1814,21 @@ draw circle([300, 80],40) | math("q_0") | pin([60,"q"]) | pinmath(["east","x_1"]
 
 #### 标注自己的样子
 
-要单独给一条标注配色、加框或设置引线，先用 `options()` 构造选项组，再把它传给 `label` 或 `pin`。
-`text` 必填，公式也用这个键传入内容。`position` 省略时取 `north`。
+给 `text` 或 `math` 构造的内容设置选项，再交给 `label` 或 `pin`。
+这一段用 `size` 指定正的字号，用 `color` 指定字色。正文还可以用 `face` 和 `cut` 选择字体和字形。
 
 ```hxs
-draw circle([100, 80],40) | text("q") | name("c") | label(options() | position("north") | text("亮") | color("warm")) | label(options() | position(180) | text("贴") | anchor("north"));
+draw circle([100, 80],40) | text("q") | name("c")
+    | label(["north",text("亮") | color("warm")])
+    | label([180,text("贴") | anchor("north")]);
 draw circle([300, 80],40) | text("q")
-    | labelmath(options() | position("north_west") | text("a,b") | name("la"))
-    | pin(options() | position("east") | text("X") | pinedge(options() | arrow("<-") | shorten(4)) | pindistance(30));
+    | label(["north_west",math("a,b") | name("la")])
+    | pin(["east",text("X") | pinedge(options() | arrow("<-") | shorten(4)) | pindistance(30)]);
 ```
 
 | 键 | 值 | 意思 |
 | --- | --- | --- |
-| `color` | 颜色，调色板名写成文本 | 标注的字色。例如 `label(options() \| text("A") \| color("#ff0000"))` |
+| `color` | 颜色，调色板名写成文本 | 标注的字色。例如 `label(text("A") \| color("#ff0000"))` |
 | `anchor` | 十五个方位词（与 `anchor` 同一张表） | 换掉"背对形状"那一边。手册的 `label={[below]180:…}` 是 `anchor("north")`：字盒的顶贴在边框点上 |
 | `name` | 名字（§2.4） | 这段字的盒子进形状表，后面的语句能从 `anchor("名字","方位")` 起笔 |
 | `pindistance` | 数（仅 `pin`） | 这一支引脚自己的长度，换掉语句上的那个；负数把字端移进形状 |
@@ -1848,13 +1847,12 @@ draw circle([300, 80],40) | text("q")
   `pre length=4pt`，约 8.44 像素）。不写是 0，整条线都起波，单写 `prelength` 不写 `snake` 报错。
   `every pin edge` 那层默认样式
   不收，要把三条引脚都画成波浪，就每条各写一遍 `pinedge(options() | snake())`。
-- `outline()` 让框和字使用同一种颜色。`label(options() | text("A") | color("#ff0000") | outline())`
+- `outline()` 让框和字使用同一种颜色。`label(text("A") | color("#ff0000") | outline())`
   把框和字都画成红色。字向框内移一个 `inset`，框的近边落在边框点上。
   `name` 登记整个框。`inset` 和 `width` 需要与 `outline()` 一起使用。
-- `absolute` 管的是位置：形状转了（`rotate`）时，不写它，`label(options() | text("A") | position("east"))` 去形状转过的东边；
-  写 `label(options() | text("A") | position("east") | absolute())` 就去纸上的正东。手册 250 页那一对就是这两个。
-- `every label` / `every pin edge` 这两层默认样式没有，`position` 也没有
-  （不写位置就是 `north`），`centered` 也不收（标注是一行，靠哪边没有分别）。
+- `absolute` 管的是位置：形状转了（`rotate`）时，不写它，`label(["east",text("A")])` 去形状转过的东边；
+  写 `label(["east",text("A") | absolute()])` 就去纸上的正东。手册 250 页那一对就是这两个。
+- `every label` / `every pin edge` 这两层默认样式没有，`centered` 也不收（标注是一行，靠哪边没有分别）。
 - 标注是**一行**。要两行就另写一条 `text`，锚用那个方位名。
 
 #### 字号、宽度：一句放不放得下，问字体
@@ -2050,7 +2048,7 @@ draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
   （§2.3「箭头样式」）；`tips` 这个键管的是尖的去留，不是路径的去留。`brace` 是一条语句，不是
   装饰器，见 §2.2。
 - TikZ 把 `"文字" red` 展开成 `label={[red]文字}`（`pgfmanual-en-tikz-shapes.tex:2407`）。
-  图稿中写 `label(options() | text("文字") | color("#ff0000"))`（§2.5）。给路径加标注时写
+  图稿中写 `label(text("文字") | color("#ff0000"))`（§2.5）。给路径加标注时写
   `draw on_path("路径",0.5) | text("文字") | above(4);`。
 - TikZ 的 calc 库中，直线上按比例取点、按距离取点和垂足分别对应 `lerp`、`toward` 与 `foot`（§2.1）。
   positioning 的 `below("of")` 写成 `beside("名字","below",42)`（§2.2），没有对应的方向键。
@@ -2369,8 +2367,8 @@ draw on_path("route",0.5)
 其余字段保存显式设置的选项。[按调用次序追加的选项](#23-键)一律写在 `items` 数组里，即使只有一项也不能写在记录顶层。
 例如 `label("A") | pin("B")` 对应 `["items",[["label","A"],["pin","B"]]]`。在这个图元上继续调用 `label("C")`，C 排在 B 后面。
 记录字段沿用绘图键名。`line_join`、`split_node`、`take_side`、`minimum`、`maximum`、
-`lower_text`、`upper_data`、`outline` 对应 `join`、`split`、`take`、`min`、`max`、
-`lower`、`upper`、`draw`。`x_axis`、`y_axis`、`segment_length` 对应 `x-axis`、`y-axis`、
+`upper_data`、`outline` 对应 `join`、`split`、`take`、`min`、`max`、
+`upper`、`draw`。`x_axis`、`y_axis`、`segment_length` 对应 `x-axis`、`y-axis`、
 `segment-length`。其余选项使用函数名。缺少必需字段、未知字段、重复字段、无效值以及同时保存 `fill` 与 `pattern` 都会报错。
 
 必需字段说明如何构造值。绘制时还会检查几何条件、适用范围、样式和名字。

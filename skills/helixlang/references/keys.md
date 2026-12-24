@@ -1,4 +1,4 @@
-# 图形选项表（128 行，158 个函数名）
+# 图形选项表（125 行，149 个函数名）
 
 表中各行摘自 `references/spec/HELIXLANG.md` 的 §2.3。最后一列给出规范行号。
 选项用管道设置，如 `draw circle([0,0],12) | fill("warm") | width(2);`。
@@ -56,83 +56,80 @@
 | `align` | `left` / `center` / `right` / `justify`（形状里的 `text`）：几行字靠墨盒的哪一边；只有一行、又没写 `textwidth` 时没有分别（三种边是同一个点）。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档；一行字时它与 `left` 相同 | `center` | 783 |
 | `textwidth` | 正数（仅形状里的 `text`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） | 784 |
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`minimum` 给出框的下限，两者取大的 | 无（不写即按排出来的量） | 785 |
-| `label` / `labelmath` | `"文字"`、`[位置,"文字"]` 或 `options() \| position("east") \| text("文字")`（仅 `rect` `circle` `ellipse`）：在边框外挂一段字，TikZ 的 `label`；`center` 把字放在形状中心。位置是任意有限角度（度，按 360° 周期计算）或九个方位名；不写是 `north`；字的锚自己朝外；`labelmath` 排的是公式；选项见 §2.5「标注自己的样子」 | 无 | 786 |
-| `pin` / `pinmath` | 同上（仅 `rect` `circle` `ellipse`）：另外画一条从边框到字的细线，TikZ 的 `pin`；`center` 把字放在形状中心，引线长度为零 | 无 | 787 |
+| `label` | 在矩形、圆或椭圆的边框旁排字。给出内容或 `[位置,内容]`。位置可以是角度或九个方位名。内容可以是字符串、`text("A")` 或 `math("x")`，见第 2.5 节「标注自己的样子」 | 默认放在北侧 | 786 |
+| `pin` | 用法同 `label`，另从边界向标注画一条细线。位置为 `center` 时引线长度为零 | 默认放在北侧 | 787 |
 | `labeldistance` | 数（仅 `rect` / `circle` / `ellipse`）：标注与边框之间再插多远，TikZ 的 `label distance`；负数往里；按页面坐标给定，不随 `scale` 缩放 | `0` | 788 |
 | `pindistance` | 数（仅 `rect` / `circle` / `ellipse`）：`pin` 那条细线多长，TikZ 的 `pin distance`；标注自己的 `pindistance` 可覆盖；按页面坐标给定，不随 `scale` 缩放 | `3ex`（字号 12 时 19.5） | 789 |
 | `text` / `math` | 字符串（仅 `rect` `circle` `ellipse`）：形状里的字，**形状由它撑开**（§2.5「形状里的字」）；两个只能写一个 | 无 | 790 |
-| `split_node` | 标志（仅 `circle`）：把圆分成两半，上半段装 `text` / `math`、下半段装 `lower_text` / `lowermath`，TikZ 的 `circle split`；弦在正中，框按高的那半算（§2.5「拆开的圆」） | 不写即一个圆 | 791 |
-| `lower_text` / `lowermath` | 字符串（仅带 `split_node` 的 `circle`）：下半段的字，与 `text` / `math` 同一对读法 | 无（与 `split_node` 同写） | 792 |
-| `lowerfont` / `lowercut` / `lowerface` / `lowercolor` | 正数 / 切面 / 字面 / 颜色（仅带 `split_node` 的 `circle`）：下半段自己的字号、切面、字面与颜色；字要有颜色，不能写 `none`。TikZ 的 `every lower node part`；不写就取上半段的 | 同上半段 | 793 |
-| `font` | 正数（仅形状里的字）：字多大 | `12` | 794 |
-| `face` | `sans` / `mono` / `serif`：正文、`row` 与形状文字用哪一份字；公式内容仍由公式引擎排版 | `sans` | 795 |
-| `cut` | `plain` / `bold` / `italic` / `bold-italic`（形状里的 `text` 与 `row` 的正文段）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` | 796 |
-| `minimum` | 由文字撑开的形状用非负数或 `[宽,高]` 指定尺寸下限。圆取两项中较大的值作为直径下限。不能与精确的 `size`、`r` 或 `fit` 同写。数值轴用一个数指定下限 | 形状无限制，轴取数据下界 | 797 |
-| `outersep` | 非负数或 `auto`（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale` 缩；`auto` 取描边线宽的一半，无描边时为零 | `0` | 798 |
-| `format` | 数字格式包括 `p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（`text` 与 `math` 的数值标签，与 `decimals` / `fixed` 互斥。图表刻度另见 §2.13） | 无 | 799 |
-| `name` | 名字（§2.4）。`point` 给点取名；`tree` 给节点名加前缀（§2.6）；`paths` 给裁切区域取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `on_path("名字",t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `anchor("名字","方位")`（§2.4）。名字属于具体语句，不能写进 `style` | 无 | 800 |
-| `spacing` | `group` 或 `usepic` 内 `beside` 省略距离时的默认值。给一个非负数，或按横向、纵向给一对非负数，如 `spacing([90,30])` | 继承外层，初值 `[60,60]` | 801 |
-| `clip` | 名字（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner` 的圆角也不带过来（区域是那个框） | 无 | 802 |
-| `sloped` | 标志（`text`、`group`、`usepic`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate` 互斥 | 不写即不转 | 803 |
-| `along` | 标志（仅 `text`）：在 `on_path("路径名",t)` 处按字宽逐字取切向，只收单行。与 `sloped`、`upsidedown`、`rotate`、`bg` 互斥 | 不写即整行排 | 804 |
-| `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 | 805 |
-| `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 806 |
-| `above` / `below` | 数（`text`、带 `sloped` 的 `group` 或 `usepic`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 | 807 |
-| `style` | 选项值，如 `style(@edge)` 或 `style(options() \| stroke("accent"))`。覆盖次序见 §2.4 | 无 | 808 |
-| `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` | 809 |
-| `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` | 810 |
-| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离，`tidy` 为父子框的横向间隔） | 必写 | 811 |
-| `mode` | 树用 `phylogram` / `cladogram` / `tidy` / `chronogram`，投影用 `ortho` / `perspective` | 树用 `phylogram`，投影用 `ortho` | 812 |
-| `view` | `project` 的三轴转角 | `[0,0,0]` | 813 |
-| `distance` / `near` | 透视的相机距离与近平面距离 | 按场景纵深算 | 814 |
-| `cull` | 只保留投影后逆时针的面 | 关 | 815 |
-| `point` / `line` / `face` / `text` | 投影图元的选项组，每个顶点写一个 `p([@x,@y,@z])` | 无 | 816 |
-| `matrix` | 同一列的段靠左对齐（仅 `row`） | 关 | 817 |
-| `rowsep` | 行盒之间的非负间距（仅 `row`） | 按基线与内容算 | 818 |
-| `collapse` | 折叠具名内部节点（仅 `tree`） | 无 | 819 |
-| `branch` | 按节点名指定入枝样式（仅矩形树） | 沿用树的笔 | 820 |
-| `supportpos` | 内部节点的标签沿入枝摆放的比例，0 到 1（仅矩形树） | 从父节点起向右留空 | 821 |
-| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `tidy` 沿用 `size`，其余为 `0` | 822 |
-| `inline` | 标志。把单独的 `math` 改为行内样式 | 行间样式 | 823 |
-| `at` | 坐标。指定组或图块实例的原点、正多边形的中心、圆弧或扇区的圆心，也可更新带位置的图元 | 组与正多边形默认为原点 | 824 |
-| `scale` | 组和图块的缩放倍数，绝对值至少 0.000001 | `1` | 825 |
-| `floating` | 标志。组内图元不扩大外层的自动边界 | 关 | 826 |
-| `step` | 网格步长、沿路径重复放置的距离或图表主刻度间隔 | 见 §2.2、§2.4、§2.13 | 827 |
-| `stop` | 沿路径放置或装饰区段的结束比例 | `1` | 828 |
-| `bbox` | `page` 的画框。两个角组成数组，如 `bbox([[0,0],[120,80]])`，也可以用点名或坐标表达式 | 按图元测量 | 829 |
-| `left` / `right` | `page` 的左右边界横坐标，如 `left(10)` 和 `right(110)` | 保留原边界 | 830 |
-| `close` | 标志。把 `line` 或 `spline` 的末点连回首点 | 关 | 831 |
-| `dot` | 标志。在命名点上画圆点 | 关 | 832 |
-| `via` | `spline` 的插值方法。可选 `hobby`、`arc`、`circle`、`bezier` | 局部插值 | 833 |
-| `r` | 圆、圆弧、投影点与正多边形的半径。扇区写外半径或 `[内半径,外半径]`。正多边形给出两个半径时画星形 | 依图元而定 | 834 |
-| `merge` | 标志。拼接 `paths` 的开放子路径 | 关 | 835 |
-| `sides` | 正多边形边数，3 到 1000000 的整数 | 无 | 836 |
-| `affine` / `viewport` | `paths` 的六项仿射变换或八项矩形映射，二选一 | 原坐标 | 837 |
-| `plane` / `offset` | `paths` 所在的三维平面与法向偏移量。`offset` 还可用二维位移移动带位置的图元 | 不投影 | 838 |
-| `anchors` | `paths` 的名字与局部点对，如 `[["A",[0,0]]]` | 无 | 839 |
-| `position` | 标注的位置，可给角度或方位 | `north` | 840 |
-| `absolute` | 标志。标注位置按画面方向计算 | 跟随形状 | 841 |
-| `outline` | 标志。给标注加框 | 关 | 842 |
-| `pinedge` | 引线的选项组 | 见 §2.5 | 843 |
-| `snake` / `prelength` | 引线上启用波浪的标志与开头的直段长度 | 见 §2.5 | 844 |
-| `shorten` | 引线从形状一端缩短的距离 | `0` | 845 |
-| `square` / `coil` | 装饰选项组里的方波或弹簧标志 | 无 | 846 |
-| `amplitude` | 括号用非零数指定尖高，正数朝左，负数朝右。路径装饰用正数或正数数组指定振幅 | 括号取 10，装饰必填 | 847 |
-| `segments` / `segment_length` | 周期数或每周期长度，二选一 | 必填一项 | 848 |
-| `start` / `rest` | 装饰的起始比例与剩余区段的画法 | `0`、`line` | 849 |
-| `fixed` / `decimals` | 数字标签保留或裁去尾零的小数位数。刻度只用 `decimals` | 见 §2.5、§2.13 | 850 |
-| `prefix` / `suffix` | 刻度标签前后的文字。数字标签也收 `prefix` | 空文本 | 851 |
-| `p` | 投影对象的一个三维顶点，可重复 | 必填 | 852 |
-| `x_axis` / `y_axis` | 图表的横轴或纵轴选项组 | 自动范围 | 853 |
-| `maximum` | 数值轴上限。下限用 `minimum` | 数据上界 | 854 |
-| `ticks` | 刻度选项组 | 自动 | 855 |
-| `about` / `minor` | 期望的主刻度间隔数与每段的小刻度数 | `5`、`0` | 856 |
-| `logarithmic` / `grid` | 数值轴取对数或在主刻度画网格的标志。分类轴也收 `grid` | 关 | 857 |
-| `categorical` / `autorotate` | 分类横轴与标签自动旋转标志 | 关 | 858 |
-| `line` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 | 859 |
-| `stacked` | 标志。堆叠柱形系列 | 并排 | 860 |
-| `data` | 系列引用的表 | 无 | 861 |
-| `x` / `y` / `upper_data` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 | 862 |
-| `error` / `legend` | 系列的误差列或数组、图例文字 | 无 | 863 |
+| `split_node` | 用水平直径把圆分成两半。上半段由圆的 `text` 或 `math` 给出，参数给出下半段的字符串、正文或公式 | 省略时不分隔 | 791 |
+| `font` | 正数（仅形状里的字）：字多大 | `12` | 792 |
+| `face` | `sans` / `mono` / `serif`：正文、`row` 与形状文字用哪一份字；公式内容仍由公式引擎排版 | `sans` | 793 |
+| `cut` | `plain` / `bold` / `italic` / `bold-italic`（形状里的 `text` 与 `row` 的正文段）：字的切面，TikZ 样式里的 `font=\itshape` | `plain` | 794 |
+| `minimum` | 由文字撑开的形状用非负数或 `[宽,高]` 指定尺寸下限。圆取两项中较大的值作为直径下限。不能与精确的 `size`、`r` 或 `fit` 同写。数值轴用一个数指定下限 | 形状无限制，轴取数据下界 | 795 |
+| `outersep` | 非负数或 `auto`（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale` 缩；`auto` 取描边线宽的一半，无描边时为零 | `0` | 796 |
+| `format` | 数字格式包括 `p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（`text` 与 `math` 的数值标签，与 `decimals` / `fixed` 互斥。图表刻度另见 §2.13） | 无 | 797 |
+| `name` | 名字（§2.4）。`point` 给点取名；`tree` 给节点名加前缀（§2.6）；`paths` 给裁切区域取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `on_path("名字",t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `anchor("名字","方位")`（§2.4）。名字属于具体语句，不能写进 `style` | 无 | 798 |
+| `spacing` | `group` 或 `usepic` 内 `beside` 省略距离时的默认值。给一个非负数，或按横向、纵向给一对非负数，如 `spacing([90,30])` | 继承外层，初值 `[60,60]` | 799 |
+| `clip` | 名字（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner` 的圆角也不带过来（区域是那个框） | 无 | 800 |
+| `sloped` | 标志（`text`、`group`、`usepic`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate` 互斥 | 不写即不转 | 801 |
+| `along` | 标志（仅 `text`）：在 `on_path("路径名",t)` 处按字宽逐字取切向，只收单行。与 `sloped`、`upsidedown`、`rotate`、`bg` 互斥 | 不写即整行排 | 802 |
+| `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 | 803 |
+| `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 804 |
+| `above` / `below` | 数（`text`、带 `sloped` 的 `group` 或 `usepic`，逻辑像素，互斥）：沿路径法向把这一句挪开，`above` 在行进方向的左侧；`sloped` 把方向转过来时法向跟着转 | 无 | 805 |
+| `style` | 选项值，如 `style(@edge)` 或 `style(options() \| stroke("accent"))`。覆盖次序见 §2.4 | 无 | 806 |
+| `gap` | 数：树的相邻叶纵向距离（`tidy` 为相邻子树的最小纵向间隔，不得为负），或一行里相邻两段之间的距离（仅 `row`） | `40`；`row` 是 `6` | 807 |
+| `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` | 808 |
+| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离，`tidy` 为父子框的横向间隔） | 必写 | 809 |
+| `mode` | 树用 `phylogram` / `cladogram` / `tidy` / `chronogram`，投影用 `ortho` / `perspective` | 树用 `phylogram`，投影用 `ortho` | 810 |
+| `view` | `project` 的三轴转角 | `[0,0,0]` | 811 |
+| `distance` / `near` | 透视的相机距离与近平面距离 | 按场景纵深算 | 812 |
+| `cull` | 只保留投影后逆时针的面 | 关 | 813 |
+| `point` / `line` / `face` / `text` | 投影图元的选项组，每个顶点写一个 `p([@x,@y,@z])` | 无 | 814 |
+| `matrix` | 同一列的段靠左对齐（仅 `row`） | 关 | 815 |
+| `rowsep` | 行盒之间的非负间距（仅 `row`） | 按基线与内容算 | 816 |
+| `collapse` | 折叠具名内部节点（仅 `tree`） | 无 | 817 |
+| `branch` | 按节点名指定入枝样式（仅矩形树） | 沿用树的笔 | 818 |
+| `supportpos` | 内部节点的标签沿入枝摆放的比例，0 到 1（仅矩形树） | 从父节点起向右留空 | 819 |
+| `support` | 非负数（仅 `tree`，内部节点标注的字号；`0` 不画） | `tidy` 沿用 `size`，其余为 `0` | 820 |
+| `inline` | 标志。把单独的 `math` 改为行内样式 | 行间样式 | 821 |
+| `at` | 坐标。指定组或图块实例的原点、正多边形的中心、圆弧或扇区的圆心，也可更新带位置的图元 | 组与正多边形默认为原点 | 822 |
+| `scale` | 组和图块的缩放倍数，绝对值至少 0.000001 | `1` | 823 |
+| `floating` | 标志。组内图元不扩大外层的自动边界 | 关 | 824 |
+| `step` | 网格步长、沿路径重复放置的距离或图表主刻度间隔 | 见 §2.2、§2.4、§2.13 | 825 |
+| `stop` | 沿路径放置或装饰区段的结束比例 | `1` | 826 |
+| `bbox` | `page` 的画框。两个角组成数组，如 `bbox([[0,0],[120,80]])`，也可以用点名或坐标表达式 | 按图元测量 | 827 |
+| `left` / `right` | `page` 的左右边界横坐标，如 `left(10)` 和 `right(110)` | 保留原边界 | 828 |
+| `close` | 标志。把 `line` 或 `spline` 的末点连回首点 | 关 | 829 |
+| `dot` | 标志。在命名点上画圆点 | 关 | 830 |
+| `via` | `spline` 的插值方法。可选 `hobby`、`arc`、`circle`、`bezier` | 局部插值 | 831 |
+| `r` | 圆、圆弧、投影点与正多边形的半径。扇区写外半径或 `[内半径,外半径]`。正多边形给出两个半径时画星形 | 依图元而定 | 832 |
+| `merge` | 标志。拼接 `paths` 的开放子路径 | 关 | 833 |
+| `sides` | 正多边形边数，3 到 1000000 的整数 | 无 | 834 |
+| `affine` / `viewport` | `paths` 的六项仿射变换或八项矩形映射，二选一 | 原坐标 | 835 |
+| `plane` / `offset` | `paths` 所在的三维平面与法向偏移量。`offset` 还可用二维位移移动带位置的图元 | 不投影 | 836 |
+| `anchors` | `paths` 的名字与局部点对，如 `[["A",[0,0]]]` | 无 | 837 |
+| `absolute` | 标志。标注位置按画面方向计算 | 跟随形状 | 838 |
+| `outline` | 标志。给标注加框 | 关 | 839 |
+| `pinedge` | 引线的选项组 | 见 §2.5 | 840 |
+| `snake` / `prelength` | 引线上启用波浪的标志与开头的直段长度 | 见 §2.5 | 841 |
+| `shorten` | 引线从形状一端缩短的距离 | `0` | 842 |
+| `square` / `coil` | 装饰选项组里的方波或弹簧标志 | 无 | 843 |
+| `amplitude` | 括号用非零数指定尖高，正数朝左，负数朝右。路径装饰用正数或正数数组指定振幅 | 括号取 10，装饰必填 | 844 |
+| `segments` / `segment_length` | 周期数或每周期长度，二选一 | 必填一项 | 845 |
+| `start` / `rest` | 装饰的起始比例与剩余区段的画法 | `0`、`line` | 846 |
+| `fixed` / `decimals` | 数字标签保留或裁去尾零的小数位数。刻度只用 `decimals` | 见 §2.5、§2.13 | 847 |
+| `prefix` / `suffix` | 刻度标签前后的文字。数字标签也收 `prefix` | 空文本 | 848 |
+| `p` | 投影对象的一个三维顶点，可重复 | 必填 | 849 |
+| `x_axis` / `y_axis` | 图表的横轴或纵轴选项组 | 自动范围 | 850 |
+| `maximum` | 数值轴上限。下限用 `minimum` | 数据上界 | 851 |
+| `ticks` | 刻度选项组 | 自动 | 852 |
+| `about` / `minor` | 期望的主刻度间隔数与每段的小刻度数 | `5`、`0` | 853 |
+| `logarithmic` / `grid` | 数值轴取对数或在主刻度画网格的标志。分类轴也收 `grid` | 关 | 854 |
+| `categorical` / `autorotate` | 分类横轴与标签自动旋转标志 | 关 | 855 |
+| `line` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 | 856 |
+| `stacked` | 标志。堆叠柱形系列 | 并排 | 857 |
+| `data` | 系列引用的表 | 无 | 858 |
+| `x` / `y` / `upper_data` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 | 859 |
+| `error` / `legend` | 系列的误差列或数组、图例文字 | 无 | 860 |
 
 `arrow("-{Stealth[length=8, open]}")` 的引号内使用箭头样式语法，详见 §2.3。

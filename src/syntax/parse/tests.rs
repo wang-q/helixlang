@@ -462,13 +462,14 @@ fn parses_value_colors_and_number_lists() {
 #[test]
 fn parses_nested_key_groups_and_mark_options() {
     for source in [
-        "draw line([0, 0],[30, 20]) | label(options() | color('warm') | pin(options() | fill('paper')));",
-        "draw line([0, 0],[30, 20]) | label(options() | position('north') | text(\"A\") | color('warm'));",
-        "draw circle([0, 0],20) | label(options() | position('east') | text(\"X\") | color('#ff0000')) | stroke('none');",
+        "draw line([0, 0],[30, 20]) | label(text('A') | color('warm') | pin(text('B') | fill('paper')));",
+        "draw line([0, 0],[30, 20]) | label(['north',text('A') | color('warm')]);",
+        "draw circle([0, 0],20) | label(['east',text('X') | color('#ff0000')]) | stroke('none');",
     ] {
         parse_subset(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     }
-    let source = "draw rect([0, 0],[80, 40]) | label(options() | position('north') | text(\"A\") | color('warm'));";
+    let source =
+        "draw rect([0, 0],[80, 40]) | label(['north',text('A') | color('warm')]);";
     let _ = crate::compile(source).unwrap();
     let source = "draw line([0, 0],[30, 20]) | label(options()) | color('warm') | pin(options() | fill('paper'));";
     assert!(crate::compile(source).is_err());
@@ -854,6 +855,15 @@ fn merged_modifiers_are_no_longer_host_functions() {
         "amp",
         "mirror",
         "shadowscale",
+        "labelmath",
+        "pinmath",
+        "position",
+        "lower_text",
+        "lowermath",
+        "lowercolor",
+        "lowerfont",
+        "lowerface",
+        "lowercut",
         "span",
         "formula",
         "newline",

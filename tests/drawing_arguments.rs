@@ -40,28 +40,26 @@ fn gradients_and_alpha_use_computed_colors_without_rounding_opacity() {
 
 #[test]
 fn annotation_arrays_and_option_groups_agree_on_position_and_text() {
-    for key in ["label", "labelmath", "pin", "pinmath"] {
+    for key in ["label", "pin"] {
         let shape = "draw circle([0,0],12)";
-        let simple = format!("{shape} | {key}(['east','A']);");
-        assert_eq!(
-            svg(&simple),
-            svg(&format!(
-                "{shape} | {key}(options() | position('east') | text('A'));"
-            ))
-        );
+        for content in ["text", "math"] {
+            let simple = format!("{shape} | {key}(['east',{content}('A')]);");
+            let options =
+                format!("{shape} | {key}(['east',options() | {content}('A')]);");
+            assert_eq!(svg(&simple), svg(&options));
+            let record = "[['angle',30],['text','A']] as @r;";
+            let array = format!(
+                "{record} [@r:angle,{content}(@r:text)] as @mark; {shape} | {key}(@mark);"
+            );
+            let direct = format!("{shape} | {key}([30,{content}('A')]);");
+            assert_eq!(svg(&array), svg(&direct));
+        }
         assert_eq!(
             svg(&format!("{shape} | {key}('A');")),
-            svg(&format!("{shape} | {key}(options() | text('A'));"))
+            svg(&format!("{shape} | {key}(text('A'));"))
         );
-        let record = "[['angle',30],['text','A']] as @r;";
-        let array =
-            format!("{record} [@r:angle,@r:text] as @mark; {shape} | {key}(@mark);");
-        let grouped = format!(
-            "{record} {shape} | {key}(options() | text(@r:text) | position(@r:angle));"
-        );
-        assert_eq!(svg(&array), svg(&grouped));
     }
-    assert!(svg("draw circle([0,0],10) | pin(options() | text('A') | position(90) | color('warm') | pinedge(options() | stroke('accent')));").contains(">A</text>"));
+    assert!(svg("draw circle([0,0],10) | pin([90,text('A') | color('warm') | pinedge(options() | stroke('accent'))]);").contains(">A</text>"));
 }
 
 #[test]
@@ -95,8 +93,8 @@ fn malformed_arrays_and_groups_have_no_default_fallback() {
         "draw circle([0,0],2) | fill(['warm']);",
         "draw circle([0,0],2) | label(['north']);",
         "draw circle([0,0],2) | label([20,3]);",
-        "draw circle([0,0],2) | label(options() | position(20));",
-        "draw circle([0,0],2) | label(options() | position([1,2]) | text('X'));",
+        "draw circle([0,0],2) | label([20,options()]);",
+        "draw circle([0,0],2) | label([[1,2],text('X')]);",
         "group() | spacing([1,2,3])",
         "group() | spacing([2,-1])",
     ] {

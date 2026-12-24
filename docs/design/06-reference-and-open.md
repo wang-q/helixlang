@@ -229,16 +229,11 @@ width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的�
 ### 标注自己的选项
 
 TikZ 的 `label` 和 `pin` 内部会再建一个节点（`pgfmanual-en-tikz-shapes.tex:2170`）。
-在 HelixLang 中，一处标注有三个写法。`label="X"` 使用默认的 `north`，`label=["east","X"]`
-给出位置和文字。再指定字色、锚点或引脚时用键组，例如
-`label={position="north" text="X" color=#ff0000}`，对应 TikZ 的 `label={[red]above:X}`。
+在 HelixLang 中，`label("X")` 使用默认位置 `north`，`label(["east","X"])`
+给出位置和文字。`label(text("X") | color("#ff0000"))` 对应 TikZ 的 `label={[red]above:X}`。
 
-- `position=` 给出标注在形状上的位置，可以写角度或九个方位中的一个。
-  TikZ 的 `above` 在这里写成 `"north"`，取的位置与 `anchor("a","north")` 相同。
-- `anchor=` 给出文字盒上与该位置对齐的锚点，可以用十五个方位词。TikZ 的 `[below]`
-  在这里写成 `anchor=north`，文字盒的顶部贴在该点上。
-- 字色可以直接写调色板名，也可写 `color=`。例如 `label={text="X" warm}` 取主题色，
-  `label={text="X" color=#ff0000}` 取红色。
+- 位置可以写角度或九个方位中的一个。TikZ 的 `above` 在这里写成 `"north"`。
+- `anchor` 给出文字盒上与该位置对齐的锚点。TikZ 的 `[below]` 对应 `anchor("north")`。
 
 `name=la` 让那段字的盒子进形状表，用的是墨量出来的同一个盒子（`item_bounds` 的 `Text`
 那一支，与 `group name=` 同一份量法），所以 `anchor("la","north")` 与围住这段字的框是同一条边。
@@ -290,7 +285,7 @@ TikZ 的 `label` 在 `append after command` 里另起一个 node，主 node 的 
 TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项，node 里展开成
 `label={[选项]文字}`（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），`edge` 上展开成
 `edge node=…`（`:2783`）。TikZ 的 `"my label" red` 可写成 `label={text="my label" color=#ff0000}`，
-`"$90^\circ$" above` 可写成 `labelmath=["north","90^\\circ"]`。逗号和冒号在文字中保留原意。
+`"$90^\circ$" above` 可写成 `label(math(q(90^\circ)))`。逗号和冒号在文字中保留原意。
 路径上的文字用 `text on_path("s",0.25) "A" above=4;`，`near start` 与 `near end` 分别取
 0.25 与 0.75。[手册第 17 章的记录](09-chapter-account.md)包括这两节的十五例。矩阵第五行的
 `"label" {red,draw,thick}` 对应 `label={text="label" color=#ff0000 draw width=thick}`。

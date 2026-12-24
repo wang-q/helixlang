@@ -180,12 +180,9 @@ fn shape_words_require_a_colour() {
     assert!(message.contains("Text needs a color"), "{message}");
 
     let message = err(
-        "draw circle([0, 0]) | split_node() | text(\"x\") | lower_text(\"y\") | lowercolor('none');\n",
+        "draw circle([0, 0]) | text(\"x\") | split_node(text(\"y\") | color('none'));\n",
     );
-    assert!(
-        message.contains("`lowercolor('none')` makes no sense"),
-        "{message}"
-    );
+    assert!(message.contains("Text needs a color"), "{message}");
 }
 
 /// The frame's height is one run's ascent and descent, plus one line gap for

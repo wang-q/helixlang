@@ -43,7 +43,9 @@
    "statements": [
     "draw",
     "rect",
-    "circle"
+    "circle",
+    "text",
+    "math"
    ]
   },
   {
@@ -165,11 +167,13 @@
    "file": "templates/13-split.hxs",
    "covers": "split_node",
    "source": "docs/HELIXLANG.md",
-   "line": 1758,
+   "line": 1755,
    "lock": "spec",
    "statements": [
     "draw",
-    "circle"
+    "circle",
+    "math",
+    "text"
    ]
   },
   {
@@ -189,7 +193,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1667,
+   "line": 1664,
    "lock": "spec",
    "statements": [
     "as",
@@ -417,7 +421,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2537,
+   "line": 2535,
    "lock": "spec",
    "statements": [
     "layer",
@@ -431,7 +435,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1963,
+   "line": 1961,
    "lock": "spec",
    "statements": [
     "as",

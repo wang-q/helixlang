@@ -1,6 +1,6 @@
 # HelixLang 函数索引
 
-本页按作图任务列出 HelixLang 提供的 203 个函数名。
+本页按作图任务列出 HelixLang 提供的 194 个函数名。
 同名函数的用法放在一起，每种写法各有一段示例。
 HelixExpr 的公共函数见该项目的文档。
 `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
@@ -1178,10 +1178,10 @@ draw rect([0,0]) | text("A");
 draw row([0,0],["A",text("B") | color("warm")]);
 ```
 
-在标注的选项中设置标注文字。
+给一段文字设置选项后用作标注。
 
 ```hxs
-draw circle([0,0],10) | label(options() | text("A"));
+draw circle([0,0],10) | label(text("A") | cut("bold"));
 ```
 
 给三维投影添加文字。用 `p` 给出位置，内层的 `text` 给出内容。
@@ -1371,83 +1371,18 @@ draw rect([0,0]) | text("g") | textdepth(5);
 
 #### `split_node`
 
-用水平直径把圆分成上下两部分，分别排字或公式。
+用水平直径把圆分成两半。圆本身的内容排在上半段，`split_node` 的参数排在下半段。
 
 ```hxs
-draw circle([0,0])
-    | split_node()
-    | text("A")
-    | lower_text("B");
+draw circle([0,0]) | text("A") | split_node("B");
 ```
 
-#### `lower_text`
-
-在圆的下半部放正文。
+下半段可单独设置样式。省略的属性沿用上半段。
 
 ```hxs
 draw circle([0,0])
-    | split_node()
-    | text("A")
-    | lower_text("B");
-```
-
-#### `lowermath`
-
-在圆的下半部排公式。
-
-```hxs
-draw circle([0,0])
-    | split_node()
-    | text("A")
-    | lowermath("x^2");
-```
-
-#### `lowerfont`
-
-指定圆的下半部的字号。
-
-```hxs
-draw circle([0,0])
-    | split_node()
-    | text("A")
-    | lower_text("B")
-    | lowerfont(16);
-```
-
-#### `lowerface`
-
-选择圆的下半部正文的字体族。
-
-```hxs
-draw circle([0,0])
-    | split_node()
-    | text("A")
-    | lower_text("B")
-    | lowerface("serif");
-```
-
-#### `lowercut`
-
-选择圆的下半部正文的字形。
-
-```hxs
-draw circle([0,0])
-    | split_node()
-    | text("A")
-    | lower_text("B")
-    | lowercut("italic");
-```
-
-#### `lowercolor`
-
-设置圆的下半部文字或公式的颜色。
-
-```hxs
-draw circle([0,0])
-    | split_node()
-    | text("A")
-    | lower_text("B")
-    | lowercolor("warm");
+    | math("q_1")
+    | split_node(math("00") | size(9) | color("warm"));
 ```
 
 ### 数字格式
@@ -1493,27 +1428,16 @@ draw text([0,0],7) | decimals(0) | prefix("L");
 
 #### `label`
 
-在形状边界旁放一段文字。
+在形状边界旁放正文或公式。用 `[位置,内容]` 指定方向，省略位置时放在北侧。
 
 ```hxs
 draw circle([0,0],10) | label(["east","A"]);
 ```
 
-#### `labelmath`
-
-在形状边界旁排一段公式。
+位置也可以是角度。内容可以单独设置字号和颜色。
 
 ```hxs
-draw circle([0,0],10) | labelmath(["east","r^2"]);
-```
-
-#### `position`
-
-按方位名或角度指定标注在形状上的位置。
-
-```hxs
-draw circle([0,0],10)
-    | label(options() | position("east") | text("A"));
+draw circle([0,0],10) | label([45,math("r^2") | color("warm")]);
 ```
 
 #### `absolute`
@@ -1524,7 +1448,7 @@ draw circle([0,0],10)
 draw rect([0,0])
     | size([40,20])
     | rotate(30)
-    | label(options() | text("A") | absolute());
+    | label(text("A") | absolute());
 ```
 
 #### `labeldistance`
@@ -1541,25 +1465,17 @@ draw circle([0,0],10) | label("A") | labeldistance(6);
 
 ```hxs
 draw circle([0,0],10)
-    | label(options() | text("A") | outline());
+    | label(text("A") | outline());
 ```
 
 ### 带引线的标注
 
 #### `pin`
 
-给形状添加带引线的文字标注。
+给形状添加带引线的标注。与 [`label`](#label) 一样，可以用字符串、正文或公式。
 
 ```hxs
-draw circle([0,0],10) | pin(["east","A"]);
-```
-
-#### `pinmath`
-
-给形状添加带引线的公式标注。
-
-```hxs
-draw circle([0,0],10) | pinmath([30,"r^2"]);
+draw circle([0,0],10) | pin(["east",math("x_1")]);
 ```
 
 #### `pindistance`
@@ -1576,8 +1492,7 @@ draw circle([0,0],10) | pin("A") | pindistance(30);
 
 ```hxs
 draw circle([0,0],10)
-    | pin(options()
-        | text("A")
+    | pin(text("A")
         | pinedge(options() | stroke("warm")));
 ```
 
@@ -1587,8 +1502,7 @@ draw circle([0,0],10)
 
 ```hxs
 draw circle([0,0],10)
-    | pin(options()
-        | text("A")
+    | pin(text("A")
         | pinedge(options() | shorten(4)));
 ```
 
@@ -1599,8 +1513,7 @@ draw circle([0,0],10)
 ```hxs
 draw circle([0,0],10)
     | pindistance(40)
-    | pin(options()
-        | text("A")
+    | pin(text("A")
         | pinedge(options() | snake()));
 ```
 
@@ -1611,8 +1524,7 @@ draw circle([0,0],10)
 ```hxs
 draw circle([0,0],10)
     | pindistance(40)
-    | pin(options()
-        | text("A")
+    | pin(text("A")
         | pinedge(options() | snake() | prelength(8)));
 ```
 

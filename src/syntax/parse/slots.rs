@@ -65,10 +65,6 @@ fn name_requirement(key: &str) -> Option<&'static str> {
     })
 }
 
-fn annotation(key: &str) -> bool {
-    matches!(key, "label" | "labelmath" | "pin" | "pinmath")
-}
-
 fn numeric_key(key: &str) -> bool {
     matches!(
         key,
@@ -119,24 +115,20 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
     }
     match value {
         Value::Text(text) => {
-            let words = annotation(key)
-                || matches!(
-                    key,
-                    "text"
-                        | "data"
-                        | "x"
-                        | "y"
-                        | "error"
-                        | "upper"
-                        | "math"
-                        | "mark"
-                        | "lower"
-                        | "lowermath"
-                        | "prefix"
-                        | "suffix"
-                )
-                || (key == "arrow"
-                    && !matches!(&text[..], "start" | "end" | "both" | "none"))
+            let words = matches!(
+                key,
+                "text"
+                    | "data"
+                    | "x"
+                    | "y"
+                    | "error"
+                    | "upper"
+                    | "math"
+                    | "mark"
+                    | "prefix"
+                    | "suffix"
+            ) || (key == "arrow"
+                && !matches!(&text[..], "start" | "end" | "both" | "none"))
                 || (key == "fading" && text.contains(' '));
             if words {
                 Ok(ast::Value::Str(text.to_string()))
@@ -147,26 +139,6 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
             } else {
                 Ok(ast::Value::Ident(text.to_string()))
             }
-        }
-        Value::List(items) if annotation(key) => {
-            let [position, Value::Text(label)] = items.as_slice() else {
-                return Err(format!("`{key}` requires [position,text]"));
-            };
-            let seat = match position {
-                Value::Text(word) => ast::Value::Ident(word.to_string()),
-                value if value.as_f64().is_some() => {
-                    ast::Value::Num(eval::number(value)?)
-                }
-                _ => {
-                    return Err(format!(
-                        "`{key}` requires an angle or anchor name as its first item"
-                    ));
-                }
-            };
-            Ok(ast::Value::Beside(
-                Box::new(seat),
-                Box::new(ast::Value::Str(label.to_string())),
-            ))
         }
         Value::List(ref items) if key == "fill" && items.len() == 2 => {
             let stop = |v: &Value| match v {
@@ -183,13 +155,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
         Value::List(_)
             if matches!(
                 key,
-                "color"
-                    | "stroke"
-                    | "fill"
-                    | "bg"
-                    | "lowercolor"
-                    | "patterncolor"
-                    | "double"
+                "color" | "stroke" | "fill" | "bg" | "patterncolor" | "double"
             ) =>
         {
             eval::ink(&value).map(ast::Value::Color)

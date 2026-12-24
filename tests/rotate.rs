@@ -292,7 +292,7 @@ fn text_block_centers_rotate_with_the_group() {
         "draw rect([0,0]) | textwidth(60) | align('left') | text(\"A node grows from words\")",
         "draw rect([0,0]) | textwidth(60) | align('right') | text(\"A node grows from words\")",
         "draw rect([0,0]) | textwidth(60) | align('justify') | text(\"A node grows from words\")",
-        "draw circle([0,0]) | split_node() | text(\"upper\") | lower_text(\"lower\")",
+        "draw circle([0,0]) | text(\"upper\") | split_node(\"lower\")",
         r#"draw text([0,0],"first\nsecond") | anchor('center')"#,
         r#"draw text([0,0],"[first]{color=warm} second") | anchor('center')"#,
         r#"draw text([0,0],"[first]{cut=bold} [second]{cut=italic}\nthird") | anchor('center')"#,

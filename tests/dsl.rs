@@ -606,24 +606,18 @@ fn every_accepted_key_is_a_real_key_not_a_typo() {
     // so they are real in the language. They drifted out of `KEY_NAMES`: on a
     // statement that does not take them they were reported as unknown keys,
     // some with a bogus neighbour (`shape`→`scale`, `align`→`valign`,
-    // `cut`→`out`, `face`→`name`). Every one must get the "real key, wrong
+    // `face`→`name`). Every one must get the "real key, wrong
     // statement" message with no suggestion.
     for call in [
         "shape('diamond')",
         "borderrotate(30)",
-        "split_node()",
+        "split_node('B')",
         "textwidth(10)",
         "textheight(10)",
         "textdepth(1)",
         "align('left')",
         "cut('bold')",
         "face('serif')",
-        "lower_text('x')",
-        "lowermath('x')",
-        "lowerfont(12)",
-        "lowercut('bold')",
-        "lowerface('serif')",
-        "lowercolor('warm')",
         "phase('corner')",
     ] {
         let src = format!("draw line([0,0],[10,10]) | {call};");

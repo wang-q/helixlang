@@ -1,7 +1,7 @@
 // 出处：docs/topics/nodes.md:177（图 circle-split）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[256, 112]) | fill("bg");
-draw circle([60, 56]) | split_node() | stroke("text") | text("state") | lower_text("output")
-    | cut("italic") | lowerfont(9) | lowercut("plain");
-draw circle([180, 56]) | split_node() | stroke("text") | math("q_1") | lowermath("00")
-    | lowercolor("accent");
+draw circle([60, 56]) | stroke("text") | text("state") | cut("italic")
+    | split_node(text("output") | size(9) | cut("plain"));
+draw circle([180, 56]) | stroke("text") | math("q_1")
+    | split_node(math("00") | color("accent"));

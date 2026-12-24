@@ -621,12 +621,12 @@ fn expression_keys_use_the_same_drawing_types_as_constant_keys() {
             "draw circle([0,0],3) | fill('#0000ff') | stroke('warm');",
         ),
         (
-            r#"draw circle([0,0],3) | label(options() | text(q(A)) | color('warm')) | labelmath(q(\alpha));"#,
-            r#"draw circle([0,0],3) | label(options() | text("A") | color('warm')) | labelmath("\alpha");"#,
+            r#"draw circle([0,0],3) | label(text(q(A)) | color('warm')) | label(math(q(\alpha)));"#,
+            r#"draw circle([0,0],3) | label(text("A") | color('warm')) | label(math("\alpha"));"#,
         ),
         (
-            r#""A" as @s; draw circle([0,0],3) | label(options() | text(@s) | color('warm'));"#,
-            r#"draw circle([0,0],3) | label(options() | text("A") | color('warm'));"#,
+            r#""A" as @s; draw circle([0,0],3) | label(text(@s) | color('warm'));"#,
+            r#"draw circle([0,0],3) | label(text("A") | color('warm'));"#,
         ),
         (
             r#"'-Stealth' as @tip; draw line([0,0],[40,0]) | arrow(@tip);"#,

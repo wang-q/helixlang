@@ -15,7 +15,8 @@ const SEEDS: &[&str] = &[
     "draw math([0,0],\"x^2\") | size(12); draw row([0,20],[\"a\", math(\"b^2\")]);",
     "draw circle([0,0],3) | label(['north','caption']); draw grid([0,0],[20,20],10);",
     "draw line([0,0],hv(advance([5,6])),relative(polar(90,3))) | name('p'); draw text(on_path('p',0.3),'A');",
-    "draw rect([0,0]) | size([8,4]) | fill([alpha('warm',0.4),'accent']) | pin(options() | position(30) | text('x'));",
+    "draw circle([0,0]) | text('a') | split_node(math('b') | size(9)) | label(['east',math('c')]);",
+    "draw rect([0,0]) | size([8,4]) | fill([alpha('warm',0.4),'accent']) | pin([30,text('x')]);",
     "draw { [1,2] as @p; group() | at(@p) } { draw text([4,5],'字') | bg(); }",
     "draw point([5,6],'a'); draw line([0,0],lerp('a',xy('a',[1,2]),0.5));",
 ];
@@ -61,7 +62,7 @@ fn bounded_source_mutations_return_results_without_panicking() {
         }
     }
 
-    assert_eq!(checked, 4980, "the systematic mutation corpus changed");
+    assert_eq!(checked, 5382, "the systematic mutation corpus changed");
 }
 
 #[test]

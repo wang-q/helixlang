@@ -1,11 +1,6 @@
-//! Split circles with `split_node()` and `lower_text` (see `docs/DESIGN.md`).
-//!
-//! TikZ's `circle split` uses a horizontal diameter and `\nodepart{lower}`
-//! (`pgflibraryshapes.multipart.code.tex:23-179`). Use `text` or `math` for
-//! the upper part and `lower_text` or `lowermath` for the lower part.
-//!
-//! 守的是五件事：弦在正中、两段各在自己那半的正中、框是「两倍高的那半」、下半段能各写
-//! 字号切面与颜色、弦跟着描边走而不跟着 `double` 走。
+//! Split circles use `text` or `math` above the chord and `split_node` below.
+//! Check geometry and style inheritance against the `circle split` shape
+//! (pgflibraryshapes.multipart.code.tex:23-179).
 
 use helixlang::{Cut, Item, P, Place, Rgba, ShapeKind, compile};
 
@@ -72,7 +67,7 @@ fn formulas(fig: &helixlang::Figure) -> Vec<(P, f32, f32, f32)> {
 #[test]
 fn the_chord_runs_across_the_middle() {
     let fig = ok(
-        "draw circle([0, 0]) | split_node() | stroke('text') | math(\"q_1\") | lowermath(\"00\");",
+        "draw circle([0, 0]) | stroke('text') | math(\"q_1\") | split_node(math(\"00\"));",
     );
     let (c, r) = circle(&fig);
     let pts = chord(&fig);
@@ -92,7 +87,7 @@ fn the_chord_runs_across_the_middle() {
 fn each_half_holds_its_part_midway() {
     // 两段一样高时两条基线关于圆心对称：上段在上一半、下段在下一半。
     let fig = ok(
-        "draw circle([0, 0]) | split_node() | stroke('text') | math(\"q\") | lowermath(\"q\");",
+        "draw circle([0, 0]) | stroke('text') | math(\"q\") | split_node(math(\"q\"));",
     );
     let (c, _) = circle(&fig);
     let parts = formulas(&fig);
@@ -118,7 +113,7 @@ fn each_half_holds_its_part_midway() {
 #[test]
 fn the_frame_is_twice_the_taller_half_plus_insets() {
     let fig = ok(
-        "draw circle([0, 0]) | split_node() | stroke('text') | math(\"g\") | lowermath(\"Wj\");",
+        "draw circle([0, 0]) | stroke('text') | math(\"g\") | split_node(math(\"Wj\"));",
     );
     let (_, r) = circle(&fig);
     let parts = formulas(&fig);
@@ -134,17 +129,16 @@ fn the_frame_is_twice_the_taller_half_plus_insets() {
 #[test]
 fn a_wider_half_makes_a_wider_circle() {
     let small = ok(
-        "draw circle([0, 0]) | split_node() | stroke('text') | math(\"q\") | lowermath(\"q\");",
+        "draw circle([0, 0]) | stroke('text') | math(\"q\") | split_node(math(\"q\"));",
     );
-    let wide =
-        ok("draw circle([0, 0]) | split_node() | math(\"q\") | lowermath(\"WWWW\");");
+    let wide = ok("draw circle([0, 0]) | math(\"q\") | split_node(math(\"WWWW\"));");
     assert!(circle(&wide).1 > circle(&small).1, "下半段更宽，圆更大");
 }
 
 #[test]
 fn the_lower_half_can_have_its_own_colour() {
     let fig = ok(
-        "draw circle([0, 0]) | split_node() | math(\"q\") | lowermath(\"0\") | lowercolor('#ff0000');",
+        "draw circle([0, 0]) | math(\"q\") | split_node(math(\"0\") | color('#ff0000'));",
     );
     let red = Rgba::rgb(1.0, 0.0, 0.0);
     let colors: Vec<Rgba> = fig
@@ -164,7 +158,7 @@ fn the_lower_half_can_have_its_own_colour() {
 fn the_lower_half_can_have_its_own_font_and_cut() {
     // 手册 233 页那一例：上半 `state` 斜体，下半 `output` 小一号正体。
     let fig = ok(
-        "draw circle([0, 0]) | split_node() | text(\"state\") | lower_text(\"output\") | cut('italic') | lowerfont(9) | lowercut('plain');",
+        "draw circle([0, 0]) | text(\"state\") | split_node(text(\"output\") | size(9) | cut('plain')) | cut('italic');",
     );
     let runs: Vec<(String, f32, Cut)> = fig
         .items
@@ -183,9 +177,7 @@ fn the_lower_half_can_have_its_own_font_and_cut() {
 
 #[test]
 fn an_unwritten_lower_look_is_the_upper_one() {
-    let fig = ok(
-        "draw circle([0, 0]) | split_node() | text(\"a\") | lower_text(\"b\") | cut('bold');",
-    );
+    let fig = ok("draw circle([0, 0]) | text(\"a\") | split_node(\"b\") | cut('bold');");
     let cuts: Vec<Cut> = fig
         .items
         .iter()
@@ -200,7 +192,7 @@ fn an_unwritten_lower_look_is_the_upper_one() {
 #[test]
 fn the_chord_is_not_doubled() {
     let fig = ok(
-        "draw circle([0, 0]) | split_node() | stroke('text') | math(\"q\") | lowermath(\"0\") | fill('#ffdddd') | double('#ffffff');",
+        "draw circle([0, 0]) | stroke('text') | math(\"q\") | split_node(math(\"0\")) | fill('#ffdddd') | double('#ffffff');",
     );
     let Some(Item::Circle { style, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Circle { .. }))
@@ -221,7 +213,7 @@ fn the_chord_is_not_doubled() {
 #[test]
 fn the_chord_turns_with_the_shape() {
     let fig = ok(
-        "draw group() | rotate(90) { draw circle([0, 0]) | split_node() | stroke('text') | text(\"a\") | lower_text(\"b\"); }",
+        "draw group() | rotate(90) { draw circle([0, 0]) | stroke('text') | text(\"a\") | split_node(\"b\"); }",
     );
     let pts = chord(&fig);
     assert!(
@@ -234,9 +226,8 @@ fn the_chord_turns_with_the_shape() {
 #[test]
 fn a_written_radius_keeps_the_words_together() {
     // An explicit `r` is exact. The chord remains a diameter and each half stays centered.
-    let fig = ok(
-        "draw circle([0, 0],80) | split_node() | stroke('text') | text(\"a\") | lower_text(\"b\");",
-    );
+    let fig =
+        ok("draw circle([0, 0],80) | stroke('text') | text(\"a\") | split_node(\"b\");");
     let (_, r) = circle(&fig);
     assert!(close(r, 80.0));
     let pts = chord(&fig);
@@ -255,7 +246,7 @@ fn a_written_radius_keeps_the_words_together() {
 #[test]
 fn the_base_anchor_is_the_upper_baseline() {
     let fig = ok(
-        "draw circle([0, 0]) | split_node() | name('s') | stroke('text') | math(\"q\") | lowermath(\"q\");",
+        "draw circle([0, 0]) | name('s') | stroke('text') | math(\"q\") | split_node(math(\"q\"));",
     );
     let (c, _) = circle(&fig);
     let parts = formulas(&fig);
@@ -270,7 +261,7 @@ fn the_base_anchor_is_the_upper_baseline() {
 #[test]
 fn a_split_circle_is_a_named_shape_like_any_other() {
     let fig = ok(
-        "draw circle([60, 0]) | split_node() | name('q') | stroke('text') | text(\"a\") | lower_text(\"b\");",
+        "draw circle([60, 0]) | name('q') | stroke('text') | text(\"a\") | split_node(\"b\");",
     );
     let Some(Place::Shape(shape)) = fig.names.get("q") else {
         panic!("`q` 应该是一个形状");
@@ -283,34 +274,34 @@ fn a_split_circle_is_a_named_shape_like_any_other() {
 
 #[test]
 fn split_wants_two_parts() {
-    let said = err("draw circle([0, 0]) | split_node() | text(\"a\");");
-    assert!(
-        said.contains("`split_node` requires two text parts"),
-        "{said}"
-    );
+    let err = err("draw circle([0,0],20) | split_node('b');");
+    assert!(err.contains("`split_node` requires"), "{err}");
 }
 
 #[test]
-fn a_lower_half_needs_a_split() {
-    let said = err("draw circle([0, 0],40) | text(\"a\") | lower_text(\"b\");");
-    assert!(
-        said.contains("only `circle(...) | split_node()` has two text parts"),
-        "{said}"
-    );
+fn a_lower_half_requires_content_with_only_typographic_options() {
+    for part in [
+        "options()",
+        "text('B') | width(3)",
+        "text('B') | fill('warm')",
+        "text('B') | size(0)",
+        "math('x') | at([10,10])",
+        "text([0,0],'B')",
+    ] {
+        let msg = err(&format!(
+            "draw circle([0,0]) | text('a') | split_node({part});"
+        ));
+        assert!(!msg.is_empty(), "{part}");
+    }
 }
 
 #[test]
 fn one_half_holds_one_thing() {
-    let said = err(
-        "draw circle([0, 0]) | split_node() | text(\"a\") | lower_text(\"b\") | lowermath(\"c\");",
-    );
-    assert!(
-        said.contains("`lower_text` and `lowermath` cannot both be written"),
-        "{said}"
-    );
-    let said = err(
-        "draw circle([0, 0]) | split_node() | text(\"a\") | math(\"b\") | lower_text(\"c\");",
-    );
+    let said =
+        err("draw circle([0, 0]) | text('a') | split_node(text('b') | math('c'));");
+    assert!(said.contains("exactly one"), "{said}");
+    let said =
+        err("draw circle([0, 0]) | text(\"a\") | math(\"b\") | split_node(\"c\");");
     assert!(
         said.contains("`text` and `math` cannot both be written"),
         "{said}"
@@ -319,20 +310,18 @@ fn one_half_holds_one_thing() {
 
 #[test]
 fn a_box_is_not_split() {
-    let said = err(
-        "draw rect([0, 0]) | size([40, 20]) | text(\"a\") | lower_text(\"b\") | split_node();",
-    );
+    let said =
+        err("draw rect([0, 0]) | size([40, 20]) | text(\"a\") | split_node(\"b\");");
     assert!(said.contains("`split_node` is only for `circle`"), "{said}");
-    let said = err(
-        "draw ellipse([0, 0]) | size([40, 20]) | text(\"a\") | lower_text(\"b\") | split_node();",
-    );
+    let said =
+        err("draw ellipse([0, 0]) | size([40, 20]) | text(\"a\") | split_node(\"b\");");
     assert!(said.contains("`split_node` is only for `circle`"), "{said}");
 }
 
 #[test]
 fn a_lower_face_does_not_change_the_upper_half() {
-    let figure = ok("draw circle([0,0]) | split_node() | text('state')
-        | lower_text('output') | lowerface('serif');");
+    let figure = ok("draw circle([0,0]) | text('state')
+        | split_node(text('output') | face('serif'));");
     let faces: Vec<_> = figure
         .items
         .iter()
