@@ -1,4 +1,4 @@
-// 出处：docs/spec/arrows.md:635（图 tips-only）
+// 出处：docs/spec/arrows.md:660（图 tips-only）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[300, 170], fill="bg");
 tip("Latex", fill="none", length=24, mode="bend") as @head;

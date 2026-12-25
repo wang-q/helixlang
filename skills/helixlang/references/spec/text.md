@@ -237,6 +237,16 @@ draw rect([60, 60], textwidth=120, text="A node grows from its words.", inset=6,
 3. `justify` 将剩余宽度平分给自动折行的词间空档。段落末行、显式换行之前的行以及没有词间空档的行都靠左排。
    省去 `textwidth` 时没有自动折行，`justify` 与 `left` 的效果相同。
 
+把列宽改为 85，按两端对齐排同一段文字。
+
+```hxs
+draw rect([0,0], text="A node grows from its words.",
+    textwidth=85, align="justify", inset=6, stroke="accent");
+```
+
+首行的 `A`、`node`、`grows` 之间有两个空档，各分到剩余宽度的一半。
+末行 `from its words.` 左对齐。框宽减到 97，高度仍为 40.8。
+
 ```hxs
 draw rect([60, 60], text="y", textheight=21, textdepth=0, inset=6, stroke="accent");
 ```
@@ -265,6 +275,15 @@ draw circle([210,70], stroke="text", text="state", cut="italic",
 
 水平直径分隔两段。分隔线沿用圆的描边颜色、线宽和虚线设置。没有描边时不画分隔线。
 `double` 加在外圈，分隔线仍只有一条。
+
+```hxs
+draw circle([0,0], math="q", split=text("output", size=9),
+    stroke="text", double="bg", name="q");
+draw bend("q","q", angle=[105,75], looseness=8, mindist=30, arrow="end");
+```
+
+这个状态的上半段是公式 q，下半段是 9 号文字。自环从圆周的 105° 处出发，回到 75° 处。
+两端都以圆的外圈为边界，分隔线保持单线。
 
 ## 标注与引线
 

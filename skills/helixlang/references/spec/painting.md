@@ -8,13 +8,19 @@
 网格、树枝和复合路径也使用默认描边。`paths` 的子路径共用外层样式。
 先确定是否需要补描边，再应用不透明度。
 
-- `draw circle([0,0],20);` 只描边。加 `width=2` 后，默认描边宽度改为 2。
-- `fill="warm"` 只填色。还要描边时显式指定 `stroke`。`fill="none"` 也会阻止补描边。
-- `rect([0,0], text="A")` 只显示字母 A。文字、公式和文字行用 `color` 设置字色。
-- `point` 默认只登记位置。这时允许写 `fill="none"` 和 `stroke="none"`，指定实际颜色或 `opacity` 都报错。
-  `dot=true` 画半径为 2 的圆点，默认填 `"text"`。圆点接受 `fill`、`stroke` 和 `opacity`，
-  不接受 `width`、`dash` 或 `size`。只写 `stroke="none"` 或只写 `fill="none"` 会取消默认填色，
-  若另一项也没有指定颜色就报错。各选项的错误位置见[单行错误](cases.md#单行错误)。
+```hxs
+draw circle([0,0],20);
+draw circle([50,0],20, fill="warm");
+draw rect([100,0], text="A");
+```
+
+左圆只描边。加 `width=2` 后，默认描边宽度改为 2。中间的圆只填色，还要描边时显式指定 `stroke`。
+`fill="none"` 也会阻止补描边。右边只显示字母 A。文字、公式和文字行用 `color` 设置字色。
+
+`point` 默认只登记位置。这时允许写 `fill="none"` 和 `stroke="none"`，指定实际颜色或 `opacity` 都报错。
+`dot=true` 画半径为 2 的圆点，默认填 `"text"`。圆点接受 `fill`、`stroke` 和 `opacity`，
+不接受 `width`、`dash` 或 `size`。只写 `stroke="none"` 或只写 `fill="none"` 会取消默认填色，
+若另一项也没有指定颜色就报错。各选项的错误位置见[单行错误](cases.md#单行错误)。
 
 `stroke="none"` 不取消已经指定的箭头。箭头有自己的轮廓和颜色，见[箭头的笔色与填充](arrows.md#笔色与填充)。
 
@@ -46,12 +52,19 @@ draw tree([100,40],"((A,B)X,C);", depth=80, support=[12,0.5]);
 3. 周期数 `n = max(⌊R / (a+b)⌋, 1)`。
 4. 新空档 `max(R/n − a, b)`。
 
-在长 200 的直线上用 `dash=[20,10], dashexpand=true`，新相位为 20，周期数为 7，空档约为 11.43。
+```hxs
+draw line([0,0],[200,0], dash=[20,10], dashexpand=true);
+```
+
+直线长 200，短划长 20，空档长 10，初相位为 0。新相位为 20，周期数为 7，空档约为 11.43。
 长度改为 190 时空档仍为 10。[虚线测试](https://github.com/wang-q/helixlang/blob/main/tests/dash_expand.rs)还核对初相位、曲线长度和箭头。
 
 ### 端头与折角
 
 `cap` 控制开放路径的两端，`join` 控制同一条路径内的折角。两条独立路径即使共用端点，也分别按各自的端头绘制。
+`cap="butt"` 停在端点。`cap="rect"` 和 `cap="round"` 各伸出半个线宽，分别画方头和半圆。
+
+折角只改变描边的外沿。要让填充也随拐角弯曲，用[圆角](paths.md#圆角)。
 
 - `round` 用半径为半个线宽的圆弧连接两段外沿。`bevel` 直接连接两个外角。
 - `miter` 延长两段外沿到交点。顶点到交点的距离为半个线宽除以半角的正弦。
@@ -81,6 +94,13 @@ draw rect([70,0],[130,30], fill=["warm","accent"],
 - `horizontal-lines-light-blue` 的单元宽 100 pt、高 4 pt，`crosshatch-dots-light-steel-blue` 的单元为 8 pt 见方。
   这两种图案自带底色和墨色，另给颜色时报错。组旋转时图案保持原方向。
   各单元中的位置见[图案与底色](https://github.com/wang-q/helixlang/blob/main/docs/design/04-ink.md#图案与底色)。
+
+```hxs
+draw rect([0,0],[60,40], fill="warm");
+draw rect([0,0],[60,40], pattern=["dots","text"]);
+```
+
+两次绘制使用同一个矩形。第一次铺底色，第二次只画圆点，圆点之间露出暖色。
 
 ### 渐变
 
@@ -117,6 +137,12 @@ draw circle([40,40],30, fill="#ff0000", shading="ball");
 - 径向淡出以框的内接椭圆为界，不能给角度。
 
 ```hxs
+draw rect([0,0],[80,40], fill=["warm","accent"], shading=["axis",45], fading="east");
+```
+
+颜色从左上角向右下角渐变，不透明度从左向右减小。右边缘完全透明。
+
+```hxs
 draw circle([60, 60],40, fill="warm", fading="circle with fuzzy edge 20 percent");
 draw circle([180, 60],40, fill="warm", fading="fuzzy ring 15 percent");
 ```
@@ -134,6 +160,13 @@ draw circle([180, 60],40, fill="warm", fading="fuzzy ring 15 percent");
 副本沿用已经生成的路径轮廓和 `fillrule`。锯齿圆的阴影也有锯齿，开放路径取它围成的面。
 双线、线宽、虚线和图元自身的 `opacity` 不传给副本。要一起调整原图元和阴影的不透明度，可以用[透明组](#透明组合成)。
 副本参与自动画框。
+
+```hxs
+draw paths([rect([0,0],[80,60]),circle([40,30],18)],
+    fill="accent", fillrule="evenodd", shadow=true);
+```
+
+圆在矩形内部。`evenodd` 让矩形的中心留下圆孔，阴影中也有一个随副本放大并移动的圆孔。
 
 ## 自动画框
 
@@ -168,7 +201,13 @@ draw @frame | with(width=12, stroke="#ff0000");
 其余锚点与矩形相同。`fit` 使用四个角。`"ink"` 是保留名，不能给点、形状或路径命名，也不能用 `on_path` 取点。
 
 先写 `anchor("ink","north") as @p;`，再把 `@p` 用在几条语句中，每条都读取自己开始前的画框。
-例如画出半径 20、线宽 1 的圆后，画框的宽高均为 41。以画框的两个对角画线宽为 1 的矩形，宽高变为 42。
+
+```hxs
+draw circle([0,0],20);
+draw rect(anchor("ink","south_west"),anchor("ink","north_east"), stroke="warm");
+```
+
+画出半径 20、线宽 1 的圆后，画框的宽高均为 41。以这两个对角画矩形，描边在四边各伸出 0.5，画框宽高变为 42。
 
 尚无可读取的画框时使用 `"ink"` 报错。依赖当前画框定位置的形状须在画完后才能按名引用。
 [设置 `bbox`](groups.md#纸张设置) 后，读取的画框固定。裁纸用的 `left` 和 `right` 不移动它的锚点。

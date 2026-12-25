@@ -424,6 +424,14 @@ draw arc([176, 66], r=42, angle=[180,0], arrow=tip("Stealth"), stroke="accent", 
 同一端只要有一支指定 `"flex"`、`"flex_full"` 或 `"bend"`，该端其余按切线摆放的箭头都改用
 `mode="flex", factor=1`，沿原曲线裁短。
 
+```hxs
+draw arc([0,0], r=36, angle=[0,90], arrow=tip("Stealth", length=16, mode="flex"));
+draw arc([70,0], r=36, angle=[0,90], arrow=tip("Stealth", length=16, mode="bend"));
+```
+
+两条圆弧的半径都是 36，箭头长都是 16。左边的箭头整体转动，两翼仍是直边。
+右边的箭头随圆弧弯曲，两翼也弯曲。
+
 ### 沿切线退回
 
 显式写 `mode="quick"` 时沿切线移回端点，控制点留在原处。此时可以越过端点所在段。
@@ -506,6 +514,16 @@ draw line([40,40],[260,40], style=@pen,
 <path d="M 60.7 -35.24 C 60.41 -37.02  57.13 -39.7  56.24 -40 C 57.13 -40.3  60.41 -42.98  60.7 -44.76" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 <!-- /fig -->
+
+### 在内侧箭头处停靠
+
+```hxs
+draw line([0,12],[120,12], arrow=[tip("Stealth"), tip("Stealth", stop="tip")]);
+draw line([0,0],[120,0], width=4, arrow=[tip("Fast Round"), tip("Fast Round"), tip("Round Cap", stop="tip")]);
+```
+
+第一行把描边停在内侧的 `Stealth`，描边末端的横坐标约为 105.69。
+第二行把描边停在 `Round Cap`，末端的横坐标为 108，外侧还排着两支 `Fast Round`。
 
 ### 停靠位置的计算
 
@@ -596,6 +614,13 @@ draw line([0, 0],[100, 0], width="thin", double="bg", centers=4.09, arrow=tip("I
 `Implies` 用两段三次曲线连接双线的两条描边。设芯宽为 `c`，单线取 `c = 0`。令 `a = (W + c) / 4`、`b = (W − c) / 2`。
 箭头长 `1.34a`、宽 `5.3a`，笔宽为 `w`。描边从终点退回 `2.06a + 0.5b`，两条曲线的交点比描边末端向前 `2.06a`。
 改变长度时，回退量按长度同比例改变。
+
+```hxs
+draw line([0,0],[100,0], width=2, double="bg", centers=6, arrow=tip("Implies"));
+```
+
+两条边线各宽 2，中心距为 6，芯宽为 4，外线宽为 8。代入 `a = 3`、`b = 2`，
+描边末端的横坐标为 `100 − 2.06 × 3 − 0.5 × 2 = 92.82`，两段曲线交于 `[99,0]`。
 
 下图两条双线的中心距 `centers` 都约为线宽的 4.85 倍。第二行把线宽从 `"thin"` 改为 `"very-thick"`，
 中心距从 4.09 增到 12.28，箭头也按比例增大。要让双线与等号的两横对齐，可把 `0.45ex` 换算成逻辑像素。

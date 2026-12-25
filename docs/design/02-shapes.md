@@ -1,25 +1,9 @@
 # 形状与锚点
 
-形状的外框可以由坐标、尺寸、要围住的对象或文字决定。用形状名连线时，编译器沿连线方向找边界。
-[按文字确定形状尺寸](../spec/text.md#按文字确定形状尺寸)给出各种边框的计算式。字体与字盒见[文字排版](../spec/text.md)，形状与标注的图例见[节点](../topics/nodes.md)。
+形状的尺寸、定框和旋转见[形状规范](../spec/shapes.md)。[文字规范](../spec/text.md#按文字确定形状尺寸)
+给出各类边框容纳字盒的计算式，图例见[节点](../topics/nodes.md)。
 
-## 盒子与形状
-
-### 按已知条件确定矩形
-
-下面三个矩形分别由两个对角顶点、左边中点与尺寸、需要围住的形状确定。
-
-```hxs
-draw rect([0,0],[120,60], name="a");
-draw "a" | anchor("east") | offset([24,0])
-    | rect(size=[160,56], anchor="west", name="b");
-draw rect(["a","b"], fit=true, pad=8, stroke="accent");
-```
-
-第二个矩形的左边在横坐标 144 处，与第一个矩形的右边相距 24。外框左右各多出 8，
-宽度为 `120 + 24 + 160 + 2 × 8 = 320`。这里的尺寸都量到边框的几何线。
-`size` 可以写在[样式](../spec/groups.md)里，收集名字和绘制时要按同一次序合并选项，
-否则提前引用的锚点可能偏离画出的边界。
+## 形状的尺寸
 
 ### 包围盒的取法
 
@@ -29,73 +13,56 @@ TikZ 的 `fit` 取 `east`、`west`、`north`、`south` 四个锚点（`pgfmanual
 矩形按 `center ± u ± v` 四个角取范围，其中 u 和 v 是两根半轴。
 组与内部形状一起转动时，框的边仍与组内的坐标轴平行。
 
-`fit` 接受点与形状。要围住若干条路径，可以把它们放进[命名组](01-coordinates.md#组也是一个形状)，
-再按组的边界定框。矩形、椭圆和圆共用[同一个包围盒](../spec/shapes.md#用点和形状定框)。
-[圆的 `fit`](../../tests/fit.rs) 取四边按 `pad` 调整后的半对角线，保证四个角都在圆上。
+[按形状定框](../spec/shapes.md#用点和形状定框)与[按组定框](01-coordinates.md#组也是一个形状)
+使用同一套范围计算。收集名字和实际绘制时要按同一次序合并 `size` 等选项，否则提前引用的锚点会偏离边界。
+[圆的 `fit`](../../tests/fit.rs) 用调整后的半对角线定半径。
 
 ### 缩放组里的尺寸
 
-组的 `scale` 作用于坐标、形状的几何尺寸和网格步长。线宽、虚线间隔、圆角内缩量、字号、
-`pad` 与 `outersep` 仍按画布上的长度量。`scale=0` 会使局部坐标的逆变换无解。
-缩放倍数的范围见[局部变换](../spec/groups.md#局部变换)。
+`scale=0` 会使局部坐标的逆变换无解。[局部变换](../spec/groups.md#局部变换)的例子把形状和字分开绘制，
+因为几何尺寸随组缩放，字体和[外间距](../../tests/outer_sep.rs)按画布长度量。
+[编译器](../../src/compile/emit/shapes.rs)检查框内文字和公式时用各层缩放倍数的乘积。
+外层 `scale=2`、内层 `scale=0.5` 时两层缩放相抵，内层形状可以带文字，见[节点测试](../../tests/nodes.rs)。
 
-```hxs
-draw group(scale=2) {
-    draw rect([60,60], size=[80,40], outersep=4, name="a");
-    draw text([60,60],"A", anchor="center");
-}
-draw circle(anchor("a","east"),2, fill="accent");
-```
-
-矩形的中心在 `[120,120]`，宽 160，高 80。右边在横坐标 200 处，
-[东锚点](../../tests/outer_sep.rs)再向外移 4，小圆的圆心落在 `[204,120]`。
-独立的 `text` 仍用 12 号字。此时若把 `text="A"` 直接写进 `rect`，即使给出 `size` 也会报错。
-
-[编译器](../../src/compile/emit/shapes.rs)用各层组的合成缩放倍数检查框内文字和公式。
-合成倍数与 1 相差超过 `1e-6` 时，需要像上例一样分开画。外层 `scale=2`、内层 `scale=0.5` 时，
-两层缩放相抵，内层的形状可以带文字。[节点测试](../../tests/nodes.rs)对照这两种情况。
+## 文字与基线
 
 ### 按字盒确定尺寸
 
-把文字或公式的宽、高各加两份 `inset` 后记作 W 和 H。按照 PGF 的矩形、圆和椭圆构造
-（`pgfmoduleshapes.code.tex:1187–1250`、`pgflibraryshapes.geometric.code.tex:12–75`），
-三种边框都要容下字盒的四个角。
+PGF 的矩形、圆和椭圆都要容下含内边距的字盒四角
+（`pgfmoduleshapes.code.tex:1187–1250`、`pgflibraryshapes.geometric.code.tex:12–75`）。
+圆的直径下限取宽高下限中的较大值（`pgfmanual-en-tikz-shapes.tex:588–628`、`pgfmoduleshapes.code.tex:1243–1252`）。
+[语法图](../tutorials/04-diagrams-as-simple-graphs.hxs)用实测的尺寸定框。
 
-- 矩形取宽 W、高 H。
-- 圆取半对角线 `hypot(W/2,H/2)` 作半径。
-- 椭圆的两根半轴分别为 `W/√2` 和 `H/√2`，四角代入椭圆方程恰好等于 1。
+### 基线与中线
 
-`min` 给出宽高下限。`min=[0,44]` 只限定高度，圆的直径取两个下限中的较大值
-（`pgfmanual-en-tikz-shapes.tex:588–628`、`pgfmoduleshapes.code.tex:1243–1252`）。
-`size` 和 `r` 给出精确尺寸，装不下时报告所需尺寸。
-[语法图](../tutorials/04-diagrams-as-simple-graphs.hxs)中按原图量出的尺寸可以直接写在框上。
+两个框高度不同的例子见[按基线对齐](../spec/shapes.md#按基线对齐)。
 
-### 列宽与断行
+PGF 把矩形和圆的基线放在局部纵坐标 0 处
+（`pgfmoduleshapes.code.tex:1026,1049,1064,1265–1273`）。
+HXS 从字盒的上伸和下伸算出基线相对盒心的位移 `(down − up) / 2`。
+框的半高还受 `min` 和形状影响，框高确定后，`BoxKeys::hang_pair` 把位移换算成半高的比例。
+`Shape.base` 保存这个比例，组的旋转与缩放作用在形状的半轴上，基线随半轴一起移动。
+无字的框把 `base`、`base_west`、`base_east` 放在中心和左右两边的中点。
 
-`textwidth` 指定文字列的宽度，`width` 指定描边线宽。图稿写下的换行符保留，
-每段再按列宽折行。没有列宽时，字盒取最宽一行的宽度。公式按排版引擎给出的整体尺寸放置。
+`mid` 在基线上方半个 x 高处，对应 PGF 的 `.5ex`（`pgfmoduleshapes.code.tex:1025`，
+`pgfmanual-en-tikz-shapes.tex:1222`）。[字体度量](../../src/text/font.rs)从 `OS/2` 读 `sxHeight`，
+缺少这项时取上伸的一半，等宽面也按后一种方式算。内置正文的上伸为 1 em，下伸为 0.2 em，
+x 高为 0.543 em。从基线往上量，`center` 在 0.4 em 处，`mid` 在约 0.272 em 处。
+`Shape.mid` 与 `Shape.base` 一样保存半高的比例。公式用外层正文的字体量 x 高，
+见[字盒与基线](../spec/text.md#字盒与基线)。
 
-```hxs
-draw rect([0,0], text="A node grows from its words.",
-    textwidth=85, align="justify", inset=6, stroke="accent");
-```
+### 断行与两端对齐
 
-上例第一行是 `A node grows`，第二行是 `from its words.`。框宽 `85 + 2 × 6 = 97`，
-高 40.8。[断行测试](../../tests/wrap.rs)核对空白、连字符后和中日韩文字旁的断点。
-断点两边的空格不排，开标点不留在行末，收标点不移到行首。一个不可拆的词组宽于整列时报错。
-例如 12 号字的 `demonstration` 需要 78.9 个像素，列宽 20 放不下。
-
-手册第 233 页把四个词排成一个表。该例用一个框和四条独立的 `text` 指定各格位置。
-`textwidth` 负责一列的宽度，不负责 LaTeX `tabular` 的跨行列宽计算，见[逐例记录](09-chapter-account.md)。
-
-### 行距和两端对齐
+[断行测试](../../tests/wrap.rs)核对空白、连字符后和中日韩文字旁的断点。
+内置正文 12 号的 `demonstration` 需要 78.9 个像素，列宽 20 放不下。
+手册第 233 页的表格还要跨行计算列宽，示例用一个框加四条独立的 `text` 指定各格位置，
+见[逐例记录](09-chapter-account.md)。
 
 多行共用一个字盒。行距为字号的 1.2 倍。若有 n 行，上高取首行上伸加 `(n−1) × 行距`，
 下深取末行下伸。相对框心，首行基线的纵坐标为 `(下深 − 上高) / 2 + (n−1) × 行距`。
 [节点测试](../../tests/nodes.rs)检查两行字分居原基线两侧。框旋转时每行的位置也绕框心转。
 
-`align="justify"` 把折行后多出的宽度平分到词间。上例第一行有两个可伸展的空档，
-第二行是段落的末行，保持自然字距。TikZ 的 `justify` 遵循同一规则
+[两端对齐](../spec/text.md#形状内的换行与对齐)的末行和显式换行与 TikZ 采用同一规则
 （`pgfmanual-en-tikz-shapes.tex:1057–1071`）。TeX 在段末用 `\parfillskip`，
 显式换行用 `\hfil` 吸收余量。这两处都不拉开词间距离。
 
@@ -106,9 +73,8 @@ draw rect([0,0], text="A node grows from its words.",
 
 ### 字盒的高与深
 
-`textheight` 和 `textdepth` 覆盖字盒的上高和下深，对应 TikZ 的 `text height` 和 `text depth`
-（`pgfmanual-en-tikz-shapes.tex:1143–1165`）。写下的值用于整块文字，多行的行距不再另加。
-两个值都可以是零。形状的尺寸和 `base` 锚点都读取这个盒子。
+`textheight` 和 `textdepth` 对应 TikZ 的 `text height` 和 `text depth`
+（`pgfmanual-en-tikz-shapes.tex:1143–1165`）。
 
 [字盒高度测试](../../tests/text_height.rs)分别观察框高和基线位置。增大 `min` 的高度下限，
 上下留白一起变大，基线相对框心的位置不变。只增大 `textheight`，字盒在基线上方变高，
@@ -117,14 +83,7 @@ draw rect([0,0], text="A node grows from its words.",
 ### 拆开的圆
 
 手册第 231–232 页的 `circle split` 用 `\nodepart{lower}` 开始下半段
-（`pgfmanual-en-tikz-shapes.tex:737–746`）。HXS 把下半段交给
-[`split`](../spec/text.md#拆分圆)。下面的状态图还在同一个圆上画了自环。
-
-```hxs
-draw circle([0,0], math="q", split=text("output", size=9),
-    stroke="text", double="bg", name="q");
-draw bend("q","q", angle=[105,75], looseness=8, mindist=30, arrow="end");
-```
+（`pgfmanual-en-tikz-shapes.tex:737–746`）。[拆分圆](../spec/text.md#拆分圆)把下半段交给 `split`。
 
 [上下两段](../../tests/split.rs)各自量字，共用 `inset`。设较宽一段的宽为 w，较高一段的高为 h，
 则圆的半径取 `hypot(w/2 + inset, h + 2 × inset)`，与 PGF 相同
@@ -132,14 +91,16 @@ draw bend("q","q", angle=[105,75], looseness=8, mindist=30, arrow="end");
 HXS 把两段分别放在各自半格的中央。`base` 和 `mid` 取上半段的基线和中线。
 
 圆周有双线，分隔线只有一条。PGF 在 `\beforebackgroundpath` 中单独描这条弦
-（同文件第 157–179 行）。HXS 取圆的描边，去掉双线和填充。没有描边就没有分隔线。
+（`pgflibraryshapes.multipart.code.tex:157–179`）。HXS 取圆的描边，去掉双线和填充。没有描边就没有分隔线。
 手册第 13–17 章的三个分区节点例子都是对半分的圆，多段不等高的 `rectangle split` 另需逐格布局。
+
+## 形状的边界
 
 ### 路径裁到形状边界
 
-`draw line("a","b");` 从 a 的边界连到 b 的边界。只有端点的形状名触发裁边，
-`anchor("a","west")`、圆心和路径中间的点保持给出的位置。
+HXS 只对[开放路径的端点](../spec/paths.md#参考点和端点)裁边。
 TikZ 对中间形状也算进出两个边界点，在它们之间另起一段（`pgfmanual-en-tikz-coordinates.tex:437`）。
+矩形射线求交对应 PGF 的 `\pgfpointborderrectangle`（`pgfcorepoints.code.tex:972`）。
 
 `curve` 的端点朝相邻控制点裁边。`bend` 先从弦的方向算两条射线，
 再取它们与边框的交点。`angle=45` 等价于 `angle=[45,135]`。
@@ -153,28 +114,17 @@ PGF 的计算顺序见 `tikzlibrarytopaths.code.tex:204–220`，四分之一圆
 `pgfmanual-en-library-edges.tex:170,186`。
 
 [自环](../../tests/loop.rs)的起点和终点属于同一个形状，两个角都从横轴量。
-上例的 105° 和 75° 对应 TikZ 的 `loop above`，PGF 还预置了松紧系数 8 和最短距离 5 mm
+[拆分圆自环](../spec/text.md#拆分圆)的 105° 和 75° 对应 TikZ 的 `loop above`，PGF 还预置了松紧系数 8 和最短距离 5 mm
 （`tikzlibrarytopaths.code.tex:142–146,225–230,364–373`）。
 若两个角使两端落在同一点，编译器报错。
 
 ### 椭圆的方位与角度
 
-TikZ 的路径算子 `ellipse` 和 CeTZ 的 `circle` 用两条半径给出椭圆（`src/draw/shapes.typ:56`）。
-HXS 的 `ellipse` 与 TikZ 的椭圆节点一样，用完整的宽高表示所占尺寸。
-它可以按字定框，也可以用 `size` 或 `fit`，没有矩形的两个对角顶点写法。
-
-```hxs
-draw ellipse([0,0], size=[120,60], name="e");
-draw circle(anchor("e","north_east"),2, fill="accent");
-draw circle(anchor("e",45),2, fill="warm");
-```
-
-`north_east` 取椭圆中心朝外接框右上角的射线与椭圆的交点。
-相对中心的位移是 `[rx/√2,ry/√2]`（`pgflibraryshapes.geometric.code.tex:148`）。
-圆的两个半轴相等，PGF 使用同一系数（`pgfmoduleshapes.code.tex:1286–1291`）。
-指定 45° 时，射线在形状自己的坐标系里与横轴成 45°，横、纵分量同为 `rx·ry/√(rx²+ry²)`。
-上例两个点约为 `[42.43,21.21]` 和 `[26.83,26.83]`。在圆上它们重合。
-CeTZ 的 `north-east` 取 45° 射线，[HXS 的方位锚点](../../tests/ellipse.rs)采用 PGF 的取法。
+TikZ 的路径算子 `ellipse` 和 CeTZ 的 `circle` 用两条半径表示椭圆（`src/draw/shapes.typ:56`）。
+HXS 按 TikZ 的椭圆节点取完整宽高。`north_east` 指向外接框的右上角
+（`pgflibraryshapes.geometric.code.tex:148`），圆也用同一系数（`pgfmoduleshapes.code.tex:1286–1291`）。
+CeTZ 的 `north-east` 取 45° 射线。[HXS 的方位锚点](../../tests/ellipse.rs)采用 PGF 的取法，
+两点的坐标见[椭圆的方位和角度](../spec/shapes.md#椭圆的方位和角度)。
 
 ### 盒子里的多边形
 
@@ -193,12 +143,8 @@ CeTZ 的 `north-east` 取 45° 射线，[HXS 的方位锚点](../../tests/ellips
 因此梯形的 `size` 给出上边宽度和高度，下边比上边长 `2e`。
 `fit` 除了盒子的四角还计入多边形轮廓，包含梯形的底角和转到盒外的顶点。
 
-[按字盒定框](../../src/compile/mod.rs)时，仍用 W、H 表示含内边距的宽与高。
-
-- 菱形两条半对角线都取 `(W+H)/2`，对应 PGF 的 `aspect=1`（第 236–276 行）。
-- 三角形取 60° 顶角（第 1994 行），半高 `b = (W/tan(30°) + H)/2`，半底 `a = 2b·tan(30°)`。
-- 飞镖取 45° 尖角。令 `k = cot(22.5°)/2`，半高 `b = max((W/2 + H)/k,H/2)`，半长 `a = k·b`。
-- 梯形上边宽 W，高 H。底边按两侧的角度外扩。
+[按字盒定框](../spec/text.md#按文字确定形状尺寸)时，菱形对应 PGF 的 `aspect=1`（第 236–276 行），
+三角形取 60° 顶角（第 1994 行），飞镖取 45° 尖角。
 
 [多边形的锚点](../../tests/shape.rs)取中心射线与边框的交点。菱形的 `north_east` 在右上边的中点，
 三角形的 `east` 在右斜边上，飞镖的 `west` 在凹口的尖上
@@ -210,16 +156,11 @@ CeTZ 的 `north-east` 取 45° 射线，[HXS 的方位锚点](../../tests/ellips
 ### 边框自己的角
 
 手册第 230 页的四个飞镖分别比较整体旋转与边框旋转（`pgfmanual-en-tikz-shapes.tex:690–700`）。
-[旋转整个形状](../../tests/rotate.rs)用 `rotate`，旋转多边形边框用 `borderrotate`。
 
-- `draw rect([50,50], size=[100,40], anchor="west", rotate=30);` 绕左边中点 `[50,50]`
-  逆时针转 30°。文字、边框和方位锚点一起转。由两个对角顶点或 `fit` 定框时绕框心转。
-  这对应 TikZ 的节点旋转（`pgfmanual-en-tikz-shapes.tex:1776–1806`）。
-  `circle` 不接受 `rotate`，圆心处的文字可以独立旋转。
-- `borderrotate=45` 只使多边形绕中心转 45°，文字留在原位。先把顶点换算到实际宽高，
-  旋转后再除回两根半轴的长度。直接转归一化的坐标会扭曲非正方形边框。
-  [尺寸检查](../../src/compile/layout/corners.rs)用未旋转的边框检查字盒的四角，
-  旋转后不再扩大盒子。边框可能穿过文字。
+[整体旋转](../../tests/rotate.rs)对应 TikZ 的节点旋转（`pgfmanual-en-tikz-shapes.tex:1776–1806`）。
+只转边框时先把顶点换算到实际宽高，旋转后再除回两根半轴的长度。
+直接转归一化的坐标会扭曲非正方形边框。[尺寸检查](../../src/compile/layout/corners.rs)
+在旋转前进行，边框旋转后可能穿过文字。
 
 PGF 的飞镖在未启用 `shape border uses incircle` 时把旋转角取整到 90° 的倍数
 （`pgflibraryshapes.geometric.code.tex:3077–3082`）。HXS 按给定角度转动。
@@ -237,27 +178,17 @@ HXS 的 `outersep` 默认是 0。`outersep="auto"` 取最终描边宽度的一�
 在局部坐标中先除以组缩放倍数的绝对值，变换后距离保持不变
 （`pgfcoretransformations.code.tex:654–676`）。
 
+## 路径的拐角
+
 ### 圆角的内缩量
 
-`corner` 指定沿相邻两段各切去的距离 d。TikZ 的 `rounded corners` 也取这个距离
+[圆角](../spec/paths.md#圆角)的内缩量对应 TikZ 的 `rounded corners`
 （`pgfmanual-en-tikz-paths.tex:385`、`pgfcorepathconstruct.code.tex:64`）。
-从顶点 V 沿来路退 d 到 P₀，沿去路进 d 到 P₃，取两个控制点
-`C₁ = P₀ + κ(V − P₀)`、`C₂ = P₃ + κ(V − P₃)`，其中 `κ ≈ 0.5522847`
-（`pgfcorepathprocessing.code.tex:396–416`）。
-
-直角处这条三次曲线近似半径 d 的四分之一圆。其他角度下仍与两边相切，通常偏离圆弧。
+三次曲线的系数 `κ ≈ 0.5522847` 取自 `pgfcorepathprocessing.code.tex:396–416`。
+直角处近似四分之一圆，其他角度下仍与两边相切，通常偏离圆弧。
 轴对齐矩形在 SVG 中直接用 `<rect rx>`，旋转过的矩形走三次曲线。
-同一段两头的内缩量之和不能超过段长，超出时诊断列出顶点、段长和两个内缩量。
 
 ### 一个角一个数
-
-```hxs
-draw line([0,0],[20,0],[20,20],[40,20],[40,0], corner=[6,0,4]);
-```
-
-开口折线的两端不计入角数，上例三个数依次对应中间三个顶点。`[20,20]` 保留尖角。
-闭合折线连第一个顶点也计算，写成四点闭合折线就可以分别安排四个角。
-`rect` 的四角共用一个数。
 
 手册第 153 页的路径选项在经过顶点之前生效（`pgfmanual-en-tikz-paths.tex:406–411`）。`\pgfpathlineto` 把圆角标记放在新线段之前
 （`pgfcorepathconstruct.code.tex:181`、`pgfcorepathprocessing.code.tex:396–405`）。

@@ -170,13 +170,13 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/HELIXLANG.md"), 11),
         (include_str!("../docs/spec/trees.md"), 5),
         (include_str!("../docs/spec/charts.md"), 5),
-        (include_str!("../docs/spec/arrows.md"), 22),
+        (include_str!("../docs/spec/arrows.md"), 25),
         (include_str!("../docs/spec/output.md"), 2),
-        (include_str!("../docs/spec/text.md"), 18),
-        (include_str!("../docs/spec/paths.md"), 10),
+        (include_str!("../docs/spec/text.md"), 20),
+        (include_str!("../docs/spec/paths.md"), 15),
         (include_str!("../docs/spec/projection.md"), 4),
-        (include_str!("../docs/spec/shapes.md"), 7),
-        (include_str!("../docs/spec/painting.md"), 6),
+        (include_str!("../docs/spec/shapes.md"), 10),
+        (include_str!("../docs/spec/painting.md"), 12),
     ] {
         let examples = fenced_examples(manual, "hxs");
         assert_eq!(examples.len(), count, "{}", manual.lines().next().unwrap());
@@ -369,12 +369,16 @@ fn documented_shape_sizes_anchors_and_borders_survive_layout() {
 
     let spec = include_str!("../docs/spec/shapes.md");
     let section = |heading| section_drawings(spec, heading);
-    let frames = section("### 用点和形状定框");
-    let fit = compile(&frames[0]).unwrap();
+    let [frames, pair]: [String; 2] = section("### 用点和形状定框").try_into().unwrap();
+    let fit = compile(&frames).unwrap();
     assert!(matches!(&fit.items[3], Item::Rect { min, max, .. }
         if (max.x - min.x, max.y - min.y) == (258., 78.)));
     assert!(matches!(&fit.items[4], Item::Circle { center, r, .. }
         if *center == P::new(105., 15.) && (r - 113_f32.hypot(23.)).abs() < 1e-4));
+
+    let padded = compile(&pair).unwrap();
+    assert!(matches!(&padded.items[2], Item::Rect { min, max, .. }
+        if *min == P::new(-8., -8.) && *max == P::new(312., 68.)));
 
     let [edges, centers]: [String; 2] = section("## 按间距定位").try_into().unwrap();
     let a = compile(&edges).unwrap();
@@ -393,11 +397,46 @@ fn documented_shape_sizes_anchors_and_borders_survive_layout() {
 }
 
 #[test]
+fn documented_transforms_place_anchors_in_canvas_coordinates() {
+    use helixlang::{Item, P};
+
+    let local = section_drawing(
+        include_str!("../docs/spec/coordinates.md"),
+        "### 路径锚点与局部坐标",
+    );
+    assert_eq!(local.names["p"].at(), P::new(30., 0.));
+    assert!(matches!(&local.items[1], Item::Circle { center, .. }
+        if *center == local.names["p"].at()));
+
+    let scaled = section_drawing(include_str!("../docs/spec/groups.md"), "### 局部变换");
+    assert!(matches!(&scaled.items[..], [
+        Item::Rect { min, max, .. }, Item::Text { size: 12., .. }, Item::Circle { center, .. }
+    ] if *min == P::new(40., 80.) && *max == P::new(200., 160.)
+        && *center == P::new(204., 120.)));
+}
+
+#[test]
+fn documented_continuations_use_the_previous_endpoint() {
+    use helixlang::Item;
+
+    let spec = include_str!("../docs/spec/paths.md");
+    let arcs = section_drawing(spec, "## 接续上一笔");
+    assert!(matches!(&arcs.items[2], Item::Arc { center, .. }
+        if (center.x + 30.).abs() < 0.001 && center.y.abs() < 0.001));
+    let [chain, _]: [String; 2] = section_drawings(spec, "### 控制点和过点")
+        .try_into()
+        .unwrap();
+    let curve = compile(&chain).unwrap();
+    assert!(matches!(&curve.items[..], [Item::Path { subpaths, .. }]
+        if subpaths.len() == 1 && subpaths[0].segs.len() == 2));
+}
+
+#[test]
 fn documented_intersections_select_points_on_the_drawn_segments() {
     use helixlang::P;
 
     let spec = include_str!("../docs/spec/paths.md");
-    let [circles, ray, medians, curves]: [String; 4] =
+    let [circles, pair, ray, medians, curves]: [String; 5] =
         section_drawings(spec, "## 求交与选点").try_into().unwrap();
     let crossing = |source: &str, name: &str| compile(source).unwrap().names[name].at();
     let top = crossing(&circles, "C");
@@ -405,6 +444,7 @@ fn documented_intersections_select_points_on_the_drawn_segments() {
     for (x, y) in [(148., 118.), (226., 133.)] {
         assert!(((top.x - x).hypot(top.y - y) - 78_f32.hypot(15.)).abs() < 1e-4);
     }
+    assert_eq!(crossing(&pair, "c"), P::new(12., 16.));
     assert_eq!(crossing(&ray, "G"), P::new(90., 50.));
     let center = crossing(&medians, "g");
     assert!((center.x - 380. / 3.).abs() < 1e-4 && (center.y - 205. / 3.).abs() < 1e-4);
@@ -427,6 +467,13 @@ fn documented_arrowheads_and_stops_match_the_drawn_lines() {
         assert!((tips[0].length - length).abs() < 0.01);
         assert!((tips[0].width - width).abs() < 0.01);
         assert!((geom::length(&geom::resolve(item).unwrap()) - stop).abs() < 0.01);
+    }
+
+    let fig = section_drawing(spec, "### 在内侧箭头处停靠");
+    assert_eq!(fig.items.len(), 2);
+    for (item, end) in fig.items.iter().zip([105.69, 108.]) {
+        let path = geom::resolve(item).unwrap();
+        assert!((geom::at(&path, 1.).unwrap().p.x - end).abs() < 0.01);
     }
 
     let fig = section_drawing(spec, "### 停靠位置的计算");
@@ -473,7 +520,7 @@ fn documented_line_options_and_branch_labels_use_distinct_measurements() {
     use helixlang::Item;
 
     let spec = include_str!("../docs/spec/painting.md");
-    let [source]: [String; 1] =
+    let [source, expanded]: [String; 2] =
         section_drawings(spec, "## 线型与双线").try_into().unwrap();
     let fig = compile(&source).unwrap();
     let [
@@ -490,6 +537,12 @@ fn documented_line_options_and_branch_labels_use_distinct_measurements() {
     assert!(tree.iter().any(|item| matches!(item,
         Item::Text { text, pos, size: 12., .. } if text == "X" && pos.x == 120. && pos.y > 60.
     )));
+
+    let fig = compile(&expanded).unwrap();
+    let style = fig.items[0].style().unwrap();
+    let dash = style.dash.unwrap();
+    assert_eq!((dash.parts()[0], style.dashphase), (20., 20.));
+    assert!((dash.parts()[1] - 11.43).abs() < 0.01);
 }
 
 #[test]
@@ -547,10 +600,15 @@ fn documented_runs_and_inline_formulas_preserve_their_spacing() {
 }
 
 #[test]
-fn documented_frame_includes_the_wider_of_two_strokes() {
+fn documented_frames_measure_prior_ink_and_overlapping_strokes() {
     use helixlang::Item;
 
     let painting = include_str!("../docs/spec/painting.md");
+    let frame = section_drawing(painting, "### 读取当前画框");
+    assert!(matches!(&frame.items[1], Item::Rect { min, max, .. }
+        if (max.x - min.x, max.y - min.y) == (41., 41.)));
+    assert_eq!(frame.bounds.size(), (42., 42.));
+
     let frame = section_drawing(painting, "### 同一路径的多次绘制");
     assert_eq!(frame.bounds.size(), (144., 144.));
     assert!(matches!(&frame.items[..], [
@@ -609,13 +667,14 @@ fn documented_text_boxes_use_the_column_and_the_given_vertical_metrics() {
     use helixlang::Item;
 
     let spec = include_str!("../docs/spec/text.md");
-    let [lines, wrapped, fixed]: [String; 3] =
+    let [lines, wrapped, justified, fixed]: [String; 4] =
         section_drawings(spec, "## 形状内的换行与对齐")
             .try_into()
             .unwrap();
     for (example, w, h, n) in [
         (lines, 48., 40.8, 2),
         (wrapped, 132., 40.8, 2),
+        (justified, 97., 40.8, 4),
         (fixed, 17.616, 33., 1),
     ] {
         let fig = compile(&example).unwrap();
@@ -704,15 +763,11 @@ fn design_and_spec_examples_run_in_the_documented_host() {
         helixlang::table::read(include_str!("../figures/coverage.tsv")).unwrap();
     let inputs = Vars::from([("coverage".into(), coverage.rows)]);
     for (document, count) in [
-        (include_str!("../docs/design/01-coordinates.md"), 5),
-        (include_str!("../docs/design/02-shapes.md"), 6),
-        (include_str!("../docs/design/03-lines-and-tips.md"), 4),
-        (include_str!("../docs/design/04-ink.md"), 6),
         (integration, 2),
         (guide, 12),
-        (coordinates, 3),
+        (coordinates, 4),
         (drawings, 8),
-        (include_str!("../docs/spec/groups.md"), 9),
+        (include_str!("../docs/spec/groups.md"), 10),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
