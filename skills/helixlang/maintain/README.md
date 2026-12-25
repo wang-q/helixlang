@@ -28,8 +28,8 @@ $ python tools/package_wasm.py                          # 核对模板和金样�
 图表专题和同名 TSV 位于 `references/spec/topics/`。总规范和函数索引中指向其他专题或教程的链接按
 `SPEC_REDIRECTS` 转到随包资料。分册中未打包的设计依据、专题和测试链接指向上游仓库。
 
-编号模板按 `extract.py` 的 `TARGETS` 排列。专题例子用文件名和 `<!-- fig 名字 -->` 定位，
-规范例子用能唯一匹配代码块的片段定位。改写示例后若匹配不到或匹配到多处，脚本会报错。
+编号模板按 `extract.py` 的 `TARGETS` 排列。专题页和规范分册里的带图示例用文件名和 `<!-- fig 名字 -->` 定位，
+没有配图的示例用能唯一匹配代码块的片段定位。改写示例后若匹配不到或匹配到多处，脚本会报错。
 新增模板放在表尾即可保留原编号。`templates/index.json` 的 `statements` 与画廊共用
 `docs/gallery/tools/gallery.py` 的 `statements_of`，记录指令、绑定与图形构造函数。
 `tools/selftest.mjs` 还会检查索引，并按行号核对选项表与规范中的内容。

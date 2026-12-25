@@ -5,7 +5,7 @@ Maintainer tool: the skill itself never needs the repo at run time. This is
 what makes it self-contained — everything the skill reads is copied in here:
 
 - `templates/NN-*.hxs` + `.svg`: selected short drawings from
-  `docs/topics/*.md`, with the golden SVG `tests/topics.rs` locks byte for
+  `docs/topics/` and `docs/spec/`, with the golden SVG `tests/topics.rs` locks byte for
   byte (`tools/selftest.mjs` compares against it);
 - `templates/full-*.hxs`: the whole `docs/tutorials/*.hxs` figures;
 - `templates/ex-*.hxs`: the local example figures (`--examples`), by category;
@@ -44,9 +44,6 @@ SPEC_REDIRECTS = {
     "tutorials/01-a-unit-circle.md": "../syntax.md",
     "tutorials/README.md": "../syntax.md",
 }
-
-FENCE = re.compile(r"```hxs\r?\n(.*?)```", re.S)
-FIG = re.compile(r"<!-- fig ([\w.-]+) -->\r?\n(.*?)<!-- /fig -->", re.S)
 
 # Keep published template numbers stable across line wrapping and new examples.
 # Each entry names a topic and figure, or a unique snippet in the spec.
@@ -128,48 +125,28 @@ def bundle_chapter(markdown):
     return re.sub(r"\]\(\.\./([^\s)]+)\)", link, markdown)
 
 
-def collect(src, chapters):
-    """Every `hxs` block, with its source file, 1-based line and lock status.
-
-    `tests/topics.rs` checks the SVG for each `docs/topics` block.
-    The language manual and its chapters have executable examples in
-    `tests/parse.rs`. These do not all have golden SVGs.
-    """
+def collect(src, chapters, example_blocks):
+    """Read each block once, including chapters with and without figures."""
     blocks, problems = [], []
-    for md in sorted((src / "docs/topics").glob("*.md")):
-        if md.name == "README.md":
-            continue
-        text = md.read_text(encoding="utf-8")
-        codes = [(m.start(), m.group(1)) for m in FENCE.finditer(text)]
-        figs = list(FIG.finditer(text))
-        if len(codes) != len(figs):
-            problems.append(
-                "%s: %d hxs blocks != %d figures" % (md.name, len(codes), len(figs))
-            )
-            continue
-        for (pos, code), fig in zip(codes, figs):
-            line = text.count("\n", 0, pos) + 2  # first body line
-            blocks.append(
-                {
-                    "source": "docs/topics/%s" % md.name,
-                    "line": line,
-                    "fig": fig.group(1),
-                    "lock": "golden",
-                    "code": code.rstrip("\n"),
-                    "svg": fig.group(2).strip() + "\n",
-                }
-            )
-
-    for page in [src / "docs/HELIXLANG.md", *chapters]:
+    topics = src / "docs/topics"
+    pages = [md for md in sorted(topics.glob("*.md")) if md.name != "README.md"]
+    for page in [*pages, src / "docs/HELIXLANG.md", *chapters]:
         text = page.read_text(encoding="utf-8")
-        for m in FENCE.finditer(text):
+        try:
+            matches = example_blocks(text, require_figures=page.parent == topics)
+        except ValueError as error:
+            problems.append(f"{page.name}: {error}")
+            continue
+        for m in matches:
+            code, name, svg = m.groups()
             blocks.append(
                 {
                     "source": page.relative_to(src).as_posix(),
                     "line": text.count("\n", 0, m.start()) + 2,
-                    "fig": "—",
-                    "lock": "spec",
-                    "code": m.group(1).rstrip("\n"),
+                    "fig": name or "—",
+                    "lock": "golden" if name else "spec",
+                    "code": code.rstrip("\n"),
+                    "svg": svg.strip() + "\n" if name else None,
                 }
             )
     return blocks, problems
@@ -275,7 +252,7 @@ def build_templates(blocks, spec_text):
         if topic is None:
             matches = [b for b in blocks if b["lock"] == "spec" and needle in b["code"]]
         else:
-            matches = [b for b in blocks if b["source"] == f"docs/topics/{topic}.md"
+            matches = [b for b in blocks if Path(b["source"]).stem == topic
                        and b["fig"] == needle]
         if len(matches) != 1:
             raise SystemExit(f"Expected one template for {label}, found {len(matches)}.")
@@ -372,14 +349,18 @@ def main():
     examples = find_examples(args.examples, src)
     print("仓库：%s" % src)
 
+    # Read the same examples and constructor tags as the gallery.
+    sys.path.insert(0, str(src / "docs/gallery/tools"))
+    from gallery import example_blocks, statements_of
+
     chapters = spec_chapters(src)
-    blocks, problems = collect(src, chapters)
+    blocks, problems = collect(src, chapters, example_blocks)
     if problems:
         for p in problems:
             print("  x", p)
         raise SystemExit("代码块与图对不上，拒绝生成（宁可失败，不要错配）")
     golden = sum(1 for b in blocks if b["lock"] == "golden")
-    print("docs/topics: %d 组「代码 + 图」；规范里另有 %d 段例子"
+    print("%d illustrated examples and %d standalone examples"
           % (golden, len(blocks) - golden))
 
     spec = (src / "docs/HELIXLANG.md").read_text(encoding="utf-8")
@@ -387,10 +368,6 @@ def main():
     keys_text, nrows = keys_md(spec, nkeys)
     palette_text, ncols = palette_md((src / "src/palette.rs").read_text(encoding="utf-8"))
     print("键表 %d 行（KEY_NAMES %d 个），调色板 %d 个名字" % (nrows, nkeys, ncols))
-
-    # The gallery and the offline index use the same constructor tags.
-    sys.path.insert(0, str(src / "docs/gallery/tools"))
-    from gallery import statements_of
 
     picked, seealso = build_templates(blocks, spec)
     index, drift = [], []

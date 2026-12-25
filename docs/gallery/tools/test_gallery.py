@@ -1,6 +1,39 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from gallery import statements_of
+from gallery import build, statements_of
+
+
+class GalleryPages(unittest.TestCase):
+    def test_arrow_links_keep_their_figures(self):
+        pages, _, problems = build(Path(__file__).resolve().parents[2] / "topics")
+        self.assertEqual(problems, [])
+        arrows, = [page for page in pages if page["slug"] == "arrows"]
+        labels = ("ten-kinds two-paint two-ends sizes open-line tip-fill stacked turned "
+                  "on-curve quick-cut line-end caps implies tips-only").split()
+        self.assertEqual([(f["id"], f["label"]) for f in arrows["figs"][:len(labels)]],
+                         [(f"arrows-{i:02d}", label) for i, label in enumerate(labels, 1)])
+
+    def test_only_paired_spec_examples_enter_the_gallery(self):
+        with TemporaryDirectory() as tmp:
+            topics, spec = Path(tmp) / "topics", Path(tmp) / "spec"
+            topics.mkdir()
+            spec.mkdir()
+            plain = "```hxs\ndraw circle([0,0],2);\n```\n"
+            pair = ("```hxs\ndraw line([0,0],[1,1]);\n```\n\n"
+                    "<!-- fig edge -->\n<svg/>\n<!-- /fig -->\n")
+            (spec / "example.md").write_text(plain + pair + plain, encoding="utf-8")
+            (spec / "other.md").write_text(plain, encoding="utf-8")
+            pages, total, problems = build(topics)
+            self.assertEqual(problems, [])
+            self.assertEqual(total, 1)
+            page, = pages
+            self.assertEqual(page["figs"][0]["code"], "draw line([0,0],[1,1]);")
+
+            (topics / "incomplete.md").write_text(plain, encoding="utf-8")
+            (spec / "example.md").write_text(pair.replace("<!-- /fig -->", ""), encoding="utf-8")
+            self.assertEqual(len(build(topics)[2]), 2)
 
 
 class DrawingTags(unittest.TestCase):

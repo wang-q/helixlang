@@ -174,9 +174,9 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 ## 这份 skill 从哪儿来
 
 - 上游是 helixlang 仓库（版本见 `templates/index.json` 的 `source_repo`）。
-- 模板：`docs/topics/*.md` 的「代码 + 图」与 `docs/tutorials/*.hxs`，逐字复制，只加出处注释；
+- 模板取自 `docs/topics/` 和 `docs/spec/` 的示例以及 `docs/tutorials/*.hxs`，逐字复制，只加出处注释。
   `ex-*` 是本地画的示例图。`references/keys.md`、`palette.md`、`spec/` 由 `maintain/extract.py`
   从仓库文档和源码生成。用 `--check` 核对来源与副本。
 - `references/syntax.md`、`diagnostics.md`、`pitfalls.md`：人工蒸馏 + 实测，每条结论后跟规范行号、
   源码出处或「实测」。
-- 编译器：`maintain/wasm/` 这个 crate 构建出的 wasm，对上游 `docs/topics` 的金样逐字节一致。
+- `maintain/wasm/` 构建的编译器逐字节核对上游专题页和规范分册的 SVG 金样。

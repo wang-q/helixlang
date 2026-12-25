@@ -1262,14 +1262,14 @@ draw line([140, 75],[224, 75], width=5, double="track", centers=12, stroke="text
 
 ### 箭头
 
-`arrow` 取 `start` / `end` / `both`，不写不画。箭头落在端点处那条切线上：`bend` 的两端
-各离弦一个 `angle`，末端的箭头因此斜着落，不跟弦平行。尖长是 `6 + 2 × 线宽`，粗线配大尖。
+`arrow="start"`、`arrow="end"` 和 `arrow="both"` 分别在起点、终点和两端画[默认三角形](../spec/arrows.md#默认箭头与具名箭头)。
+箭头默认沿端点处的切线。`bend` 的两端切线各与弦成 `angle` 指定的角度。
 
-尖是一块单独的填色，`dash` 管不到它：虚线配箭头，尖仍是实心的。TikZ 的箭头归另一章
-（§16）；这里十八种形与 `length=` / `open` / `bend` 那一套选项在 `arrows.md`。
+`dash` 只改变路径描边，虚线两端的三角形仍是实心的。其他[箭头形状](../spec/arrows.md#形状与简写)可以分别设置
+[尺寸](../spec/arrows.md#尺寸计算)、[填充](../spec/arrows.md#笔色与填充)和[曲线上的方向](../spec/arrows.md#曲线上的方向)。
 
-`\path[tips]`（`pgfmanual-en-tikz-actions.tex:636`）只画尖、不画线：这里写 `stroke="none"` 再
-写 `arrow`，线不画、尖照画（`arrows.md` 的「只有尖」）。
+要[只画箭头](../spec/arrows.md#只画箭头)，给路径加上 `stroke="none"`。
+这对应 TikZ 的 `\path[tips]`（`pgfmanual-en-tikz-actions.tex:636`）。
 
 ```hxs
 draw rect([0, 0],[240, 90], fill="bg");

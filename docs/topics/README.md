@@ -5,7 +5,7 @@
 | 作图任务 | 专题 |
 | --- | --- |
 | 确定位置与方向 | [坐标与路径取点](coordinates.md) · [三维投影](projection.md) |
-| 画线和连接节点 | [路径、填充与裁切](paths.md) · [箭头](arrows.md) · [节点与锚点](nodes.md) |
+| 画线和连接节点 | [路径、填充与裁切](paths.md) · [箭头与路径记号](../spec/arrows.md) · [节点与锚点](nodes.md) |
 | 从表格画曲线 | [数据与折线](data.md) · [预测值、实测值与误差](chart.md) · [缺行窗口](gaps.md) |
 | 比较分布与组成 | [箱线图](boxes.md) · [直方图与累计计数](histogram.md) · [分组统计与共用图例](groups.md) · [堆叠图与热图](composition.md) |
 | 对齐基因组坐标 | [基因区间与长度](intervals.md) · [共线区块](synt.md) · [窗口与 GC 含量](windows.md) |
@@ -18,6 +18,7 @@
 
 ```console
 $ python tools/preview.py --page coordinates
+$ python tools/preview.py --page arrows
 $ python tools/preview.py --only foot,turned --cols 2
 $ python tools/svg2png.py docs/topics/coordinates.md -o out/cards/
 $ python tools/svg2pdf.py figures/tree.hxs
@@ -50,7 +51,9 @@ draw point([60, 60],"p", dot=true);
 
 ## 更新页面和画廊
 
-新增专题时在上表登记。修改图稿后按顺序运行以下命令。
+新增专题时在上表登记。专题页中的每段 `hxs` 都要配图。规范分册可以同时包含带图和不带图的示例，
+例如[箭头与路径记号](../spec/arrows.md)。其中带图的示例也进入预览和画廊，按文件名和图的顺序编号。
+修改图稿后按顺序运行以下命令。
 
 ```console
 $ HXS_FILL=1 cargo test --test topics -- --nocapture

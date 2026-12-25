@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Extract each code block and its figure from docs/topics/*.md into data.js.
+"""Extract illustrated examples from docs/topics and docs/spec into data.js.
 
-The Markdown stays the source of truth: topic page figures are byte-locked by
-tests/topics.rs. README.md is a rule page whose example SVG is a placeholder;
-the Rust test compiles it separately. Nothing is compiled here, so
-this script runs on a machine with no Rust toolchain.
+Every topic example has a figure. Specification chapters may also have
+standalone examples. Only code followed by a named figure enters the gallery.
+tests/topics.rs checks the SVGs and compiles the placeholder in topics/README.md
+separately. This script needs no Rust toolchain.
 
     $ python docs/gallery/tools/gallery.py --src docs/topics
     $ python docs/gallery/tools/gallery.py --src /path/to/helixlang-main/docs/topics --check
@@ -17,8 +17,9 @@ import re
 import sys
 from pathlib import Path
 
-FENCE = re.compile(r"```hxs\r?\n(.*?)```", re.S)
-FIG = re.compile(r"<!-- fig ([\w.-]+) -->\r?\n(.*?)<!-- /fig -->", re.S)
+EXAMPLE = re.compile(
+    r"```hxs\r?\n(.*?)```(?:\s*<!-- fig ([\w.-]+) -->\r?\n(.*?)<!-- /fig -->)?", re.S
+)
 H1 = re.compile(r"^#\s+(.+?)\s*$", re.M)
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
@@ -81,28 +82,41 @@ def slug_order(slug):
     return (ORDER.index(slug) if slug in ORDER else len(ORDER), slug)
 
 
+def example_blocks(text, *, require_figures):
+    """Match each block with its own optional figure, keeping the source offset."""
+    blocks = list(EXAMPLE.finditer(text))
+    count = sum(m[2] is not None for m in blocks)
+    if (require_figures and count != len(blocks)) or not (
+        text.count("<!-- fig ") == count == text.count("<!-- /fig -->")
+    ):
+        raise ValueError(f"check figure markers, {len(blocks)} hxs blocks and {count} paired figures")
+    return blocks
+
+
 def build(src):
+    topics = Path(src).resolve()
+    files = [*topics.glob("*.md"), *(topics.parent / "spec").glob("*.md")]
     pages, problems = [], []
     total = 0
-    for md in sorted(Path(src).glob("*.md"), key=lambda p: slug_order(p.stem.lower())):
+    for md in sorted(files, key=lambda p: slug_order(p.stem.lower())):
         if md.name == "README.md":
             continue
         text = md.read_text(encoding="utf-8")
-        codes = FENCE.findall(text)
-        figs = FIG.findall(text)
-        if len(codes) != len(figs) or not (
-            text.count("<!-- fig ") == len(figs) == text.count("<!-- /fig -->")
-        ):
-            problems.append(
-                f"{md.name}: check figure markers, {len(codes)} hxs blocks vs {len(figs)} figures"
-            )
+        try:
+            blocks = example_blocks(text, require_figures=md.parent == topics)
+        except ValueError as error:
+            problems.append(f"{md.name}: {error}")
+            continue
+        figs = [m for m in blocks if m[2] is not None]
+        if not figs:
             continue
         page_data = None
         sidecar = md.with_suffix(".tsv")
         if sidecar.is_file():
             page_data = {"tables": {md.stem: sidecar.read_text(encoding="utf-8")}}
         items = []
-        for i, ((name, svg), code) in enumerate(zip(figs, codes), 1):
+        for i, match in enumerate(figs, 1):
+            code, name, svg = match.groups()
             svg = SCRIPT.sub("", svg).strip()
             body = code.rstrip("\n")
             item = {
@@ -129,7 +143,7 @@ def build(src):
 
 def data_js(pages, total):
     data = {
-        "generated": "from docs/topics/*.md",
+        "generated": "from docs/topics and docs/spec",
         "total": total,
         "pages": pages,
     }
@@ -177,7 +191,7 @@ def main():
             return 1
         if target.read_bytes() != data_js(pages, total).encode("utf-8"):
             print(
-                f"{target} 与 docs/topics 不同步：重跑 tools/gallery.py 写回",
+                f"{target} is out of date. Regenerate it with docs/gallery/tools/gallery.py.",
                 file=sys.stderr,
             )
             return 1

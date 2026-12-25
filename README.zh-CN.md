@@ -207,7 +207,7 @@ skill 与 `hxs` 共用 SVG 写出端。运行 `node ~/.claude/skills/helixlang/t
 <summary>skill 里有什么，以及怎样与 crate 保持同步</summary>
 
 - `SKILL.md`：工作流程。挑模板、写、编译、读 SVG 里的数、看截图、如实报告。
-- `templates/`：索引按构造函数与指令指向短例子、整图或规范段落。标为 `golden` 的例子带有来自 `docs/topics` 的同名 `.svg`，规范例子只检查能否编译。目录里还有教程，以及按门类整理的整图示例：柱状图、热图、流程图、状态机、甘特图、表格、通路图、树。
+- `templates/` 的索引按构造函数与指令指向短例子、整图或规范段落。标为 `golden` 的例子带有来自专题或规范分册的同名 `.svg`，标为 `spec` 的例子只检查能否编译。目录里还有教程，以及按门类整理的整图示例，包括柱状图、热图、流程图、状态机、甘特图、表格、通路图和树。
 - `references/` 收录语法、诊断、作图时遇到的问题、键表、调色板和[规范分册](docs/spec/README.md)。键表中的行号对应包内的 `HELIXLANG.md`。
 - `tools/`：`render.mjs`、`shot.mjs`、`lint.mjs`、`selftest.mjs`。
 - `maintain/`：从本仓库重新生成 skill，以及构建 wasm 的 crate。助手作图时用不到。

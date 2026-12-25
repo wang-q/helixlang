@@ -1,5 +1,5 @@
-//! `docs/topics/` holds one page per subject: a handful of small examples, each
-//! a few lines of code and the picture those lines draw.
+//! Every example in `docs/topics/` has a figure. Chapters in `docs/spec/`
+//! can mix such figures with standalone examples checked by `tests/parse.rs`.
 //!
 //! The picture is **not** pasted. It is written by this file from the code above
 //! it, so the two cannot disagree: the code block is the only copy, the SVG is a
@@ -41,39 +41,40 @@ struct Fig {
     region: Range<usize>,
 }
 
-fn dir() -> PathBuf {
+fn dir(section: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("docs")
-        .join("topics")
+        .join(section)
 }
 
-/// Every page, in the order the directory lists them. `README.md` is the rule,
-/// not a page.
+/// Topic pages and illustrated specification chapters, excluding the indexes.
 fn pages() -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = std::fs::read_dir(dir())
-        .expect("读不了 docs/topics/")
-        .filter_map(|entry| {
-            let path = entry.ok()?.path();
-            if path.extension()? != "md" {
-                return None;
+    let mut out = Vec::new();
+    for section in ["topics", "spec"] {
+        for entry in std::fs::read_dir(dir(section)).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|ext| ext != "md")
+                || path.ends_with("README.md")
+            {
+                continue;
             }
-            if path.file_name()? == "README.md" {
-                return None;
+            if section == "spec" {
+                let text = read(&path);
+                if !text.contains(OPEN) && !text.contains(CLOSE) {
+                    continue;
+                }
             }
-            Some(path)
-        })
-        .collect();
+            out.push(path);
+        }
+    }
     out.sort();
     out
 }
 
-/// Walks a page and pairs each `hxs` block with the figure under it.
-///
-/// Deliberately strict about the shape: a block with no marker, a marker with no
-/// closing line, two figures with one name, or a marker no block claims are all
-/// errors. A page whose structure is half-right is a page whose next edit will
-/// put a picture in the wrong place.
-fn scan(page: &str) -> Result<Vec<Fig>, String> {
+/// Pair a figure only with the code block immediately above it. A missing
+/// figure is allowed only for standalone examples in a specification chapter.
+fn scan(path: &Path, page: &str) -> Result<Vec<Fig>, String> {
+    let spec = path.parent().is_some_and(|p| p.ends_with("spec"));
     // (offset, text without the newline, width including it)
     let mut lines = Vec::new();
     let mut at = 0;
@@ -102,21 +103,25 @@ fn scan(page: &str) -> Result<Vec<Fig>, String> {
         while k < lines.len() && lines[k].1.trim().is_empty() {
             k += 1;
         }
-        let Some((_, marker, _)) = lines.get(k) else {
+        let marker = lines.get(k).map_or("", |line| line.1.trim());
+        if spec && !marker.starts_with(OPEN) {
+            i = k;
+            continue;
+        }
+        if marker.is_empty() {
             return Err(format!(
                 "第 {} 行的 `hxs` 块下面没有图，要先写一行 `<!-- fig 名字 -->`",
                 i + 1
             ));
-        };
+        }
         let Some(slug) = marker
-            .trim()
             .strip_prefix(OPEN)
             .and_then(|rest| rest.trim_end().strip_suffix("-->"))
         else {
             return Err(format!(
                 "第 {} 行的 `hxs` 块下面应该是 `<!-- fig 名字 -->`，实际是 `{}`",
                 i + 1,
-                marker.trim()
+                marker
             ));
         };
         let slug = slug.trim();
@@ -149,10 +154,10 @@ fn scan(page: &str) -> Result<Vec<Fig>, String> {
         .iter()
         .filter(|(_, text, _)| text.trim_start().starts_with(OPEN))
         .count();
-    if markers > out.len() {
+    let closers = lines.iter().filter(|line| line.1.trim() == CLOSE).count();
+    if markers != out.len() || closers != out.len() {
         return Err(format!(
-            "有 {} 个 `<!-- fig … -->`，却只有 {} 个 `hxs` 块：多出来的那个上面没有代码",
-            markers,
+            "Found {markers} figure starts, {closers} ends and {} paired examples",
             out.len()
         ));
     }
@@ -180,14 +185,30 @@ fn page_vars(path: &Path) -> Vars {
     vars
 }
 
-/// A page of examples with no examples is a title. Every `hxs` block must be
-/// followed by a named figure, and every figure must be the one its code draws.
 #[test]
-fn every_code_block_has_a_figure_under_it() {
+fn only_standalone_spec_examples_can_omit_a_figure() {
+    let spec = Path::new("docs/spec/example.md");
+    let topic = Path::new("docs/topics/example.md");
+    let plain = "```hxs\ndraw circle([0,0],2);\n```\n";
+    let paired =
+        "```hxs\ndraw line([0,0],[1,1]);\n```\n\n<!-- fig edge -->\n<!-- /fig -->\n";
+    let page = format!("{plain}{paired}{plain}");
+    let figures = scan(spec, &page).unwrap();
+    assert_eq!(figures.len(), 1);
+    assert_eq!(figures[0].code, "draw line([0,0],[1,1]);\n");
+    assert!(scan(topic, &page).is_err());
+    assert!(scan(spec, &format!("{plain}{OPEN}edge -->\n")).is_err());
+    assert!(scan(spec, &format!("{plain}{CLOSE}\n")).is_err());
+}
+
+/// Each illustrated page needs at least one complete example.
+#[test]
+fn every_illustrated_page_has_paired_figures() {
     let mut seen = 0;
     for path in pages() {
         let page = read(&path);
-        let figs = scan(&page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
+        let figs =
+            scan(&path, &page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
         assert!(
             !figs.is_empty(),
             "{} 一个例子都没有：这一页要么还没写，要么应该删掉",
@@ -202,9 +223,9 @@ fn every_code_block_has_a_figure_under_it() {
 /// is compiled; the actual topic pages have byte-for-byte figure checks above.
 #[test]
 fn readme_example_compiles_without_a_golden() {
-    let path = dir().join("README.md");
+    let path = dir("topics").join("README.md");
     let page = read(&path);
-    let figs = scan(&page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
+    let figs = scan(&path, &page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
     assert_eq!(figs.len(), 1, "README 应该只有一段结构示例");
     let fig = &figs[0];
     compile(&fig.code).unwrap_or_else(|diags| {
@@ -231,7 +252,8 @@ fn every_figure_is_the_one_its_code_draws() {
     for path in pages() {
         let page = read(&path);
         let vars = page_vars(&path);
-        let figs = scan(&page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
+        let figs =
+            scan(&path, &page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
         // Collected, then applied from the end: a rewrite changes the length of
         // the page, and every offset after it would be off by that much.
         let mut rewrites: Vec<(Range<usize>, String)> = Vec::new();
@@ -286,7 +308,8 @@ fn parses_every_topic_figure() {
     for path in pages() {
         let page = read(&path);
         let vars = page_vars(&path);
-        let figs = scan(&page).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let figs =
+            scan(&path, &page).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         for fig in figs {
             helixlang::parse::parse_with(&fig.code, &vars, helixlang::Font::builtin())
                 .unwrap_or_else(|errors| {

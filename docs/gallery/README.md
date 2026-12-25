@@ -5,7 +5,7 @@
 | 视图 | 内容 |
 | --- | --- |
 | 在线编译 | 左边写 `.hxs`，右边出图；编译器是 wasm，代码不出本机 |
-| 画廊 | `docs/topics/` 里的「代码 + 图」的对照 |
+| 画廊 | 对照[专题](../topics/README.md)和[规范分册](../spec/README.md)中的图与代码 |
 | 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
 | 代码量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
 
@@ -29,14 +29,16 @@ $ python -m http.server 8000 --directory target/wasm-dist/pages
 
 ## 重新生成数据（从仓库根目录运行）
 
-打包时自动从站点副本的 `topics/` 提取代码与图。本地直接打开源码目录的 `index.html` 前，可单独生成画廊数据。
+打包时从站点副本的 `topics/` 和同级的 `spec/` 提取[带图示例](../topics/README.md#更新页面和画廊)。
+例如 `arrows-01` 来自[箭头与路径记号](../spec/arrows.md#形状与简写)的第一张图。没有配图的代码块不参与编号。
+本地直接打开源码目录的 `index.html` 前，可单独生成画廊数据。
 
 ```console
 $ python docs/gallery/tools/gallery.py --src docs/topics
 $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验，不写文件
 ```
 
-`--check` 逐字节核对本地生成文件与专题内容。生成和核对都会检查图标记及代码块数量。
+`--check` 逐字节核对本地生成文件与带图示例。生成和核对都会检查图标记与代码块是否配对。
 `docs/gallery/data.js` 只供本地预览，无需提交。
 
 ## 站点怎么来的

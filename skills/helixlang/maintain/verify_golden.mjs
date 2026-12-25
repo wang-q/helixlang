@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Maintainer check, run after rebuilding the wasm or updating helixlang-main:
- * compile every `hxs` block in `docs/topics/*.md` with the wasm build and
+ * compile the illustrated examples in `docs/topics` and `docs/spec` with wasm and
  * compare the output byte for byte against the SVG that `tests/topics.rs`
  * locks. Full agreement means this build is the compiler, not an
  * approximation of it.
@@ -10,7 +10,7 @@
  * writing. Inside the skill, `tools/selftest.mjs` is the portable version
  * (it checks the golden templates bundled with the skill).
  *
- *   $ node maintain/verify_golden.mjs                       # all of docs/topics
+ *   $ node maintain/verify_golden.mjs                       # all illustrated examples
  *   $ node maintain/verify_golden.mjs --src /path/to/helixlang-main
  *   $ node maintain/verify_golden.mjs --wasm path/to/hxswasm.wasm --limit 5
  *
@@ -27,8 +27,7 @@ import { loadCompiler } from '../tools/render.mjs';
 
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const FENCE = /```hxs\r?\n([\s\S]*?)```/g;
-const FIG = /<!-- fig ([\w.-]+) -->\r?\n([\s\S]*?)<!-- \/fig -->/g;
+const EXAMPLE = /```hxs\r?\n([\s\S]*?)```(?:\s*<!-- fig ([\w.-]+) -->\r?\n([\s\S]*?)<!-- \/fig -->)?/g;
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -44,22 +43,28 @@ if (!repo) {
   console.error(`找不到 docs/topics（找过 ${candidates.join('、')}）；用 --src 或 $HELIXLANG_SRC 指到 helixlang 仓库`);
   process.exit(2);
 }
-const topics = join(repo, 'docs/topics');
+const docs = join(repo, 'docs');
 const limit = Number(arg('--limit', '0'));
 
 const cases = [];
-for (const file of readdirSync(topics).filter((f) => f.endsWith('.md') && f !== 'README.md').sort()) {
-  const text = readFileSync(join(topics, file), 'utf8');
-  const stem = file.slice(0, -3);
-  const table = join(topics, stem + '.tsv');
-  const data = existsSync(table) ? { tables: { [stem]: readFileSync(table, 'utf8') } } : undefined;
-  const codes = [...text.matchAll(FENCE)].map((m) => m[1]);
-  const figs = [...text.matchAll(FIG)].map((m) => ({ name: m[1], svg: m[2] }));
-  if (codes.length !== figs.length) {
-    console.error(`x ${file}: ${codes.length} 个代码块，${figs.length} 张图`);
-    process.exit(2);
+for (const section of ['topics', 'spec']) {
+  const dir = join(docs, section);
+  for (const file of readdirSync(dir).sort()) {
+    if (!file.endsWith('.md') || file === 'README.md') continue;
+    const text = readFileSync(join(dir, file), 'utf8');
+    const blocks = [...text.matchAll(EXAMPLE)];
+    const figs = blocks.filter((m) => m[2] !== undefined);
+    if ((section === 'topics' && blocks.length !== figs.length)
+        || text.split('<!-- fig ').length - 1 !== figs.length
+        || text.split('<!-- /fig -->').length - 1 !== figs.length) {
+      console.error(`Invalid figure markers in ${section}/${file}`);
+      process.exit(2);
+    }
+    const stem = file.slice(0, -3);
+    const table = join(dir, stem + '.tsv');
+    const data = existsSync(table) ? { tables: { [stem]: readFileSync(table, 'utf8') } } : undefined;
+    for (const [, code, name, golden] of figs) cases.push({ file, data, name, code, golden });
   }
-  codes.forEach((code, i) => cases.push({ file, data, name: figs[i].name, code, golden: figs[i].svg }));
 }
 
 const todo = limit ? cases.slice(0, limit) : cases;
@@ -89,7 +94,7 @@ for (const c of todo) {
 }
 
 console.log(`wasm: ${compiler.path}`);
-console.log(`金样比对：${ok}/${todo.length} 组一致（${topics}，不含 README.md）`);
+console.log(`Matched ${ok}/${todo.length} golden figures in docs/topics and docs/spec`);
 for (const b of bad.slice(0, 8)) console.log(`  x ${b.file}「${b.name}」：${b.why}`);
 if (bad.length > 8) console.log(`  … 另有 ${bad.length - 8} 组不一致`);
 process.exit(bad.length ? 1 : 0);

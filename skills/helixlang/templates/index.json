@@ -25,8 +25,8 @@
   {
    "file": "templates/02-line.hxs",
    "covers": "line",
-   "source": "docs/topics/arrows.md",
-   "line": 252,
+   "source": "docs/spec/arrows.md",
+   "line": 299,
    "lock": "golden",
    "statements": [
     "draw",
@@ -75,8 +75,8 @@
   {
    "file": "templates/06-arc.hxs",
    "covers": "arc",
-   "source": "docs/topics/arrows.md",
-   "line": 349,
+   "source": "docs/spec/arrows.md",
+   "line": 390,
    "lock": "golden",
    "statements": [
     "draw",
@@ -116,8 +116,8 @@
   {
    "file": "templates/09-bend.hxs",
    "covers": "bend",
-   "source": "docs/topics/arrows.md",
-   "line": 557,
+   "source": "docs/spec/arrows.md",
+   "line": 606,
    "lock": "golden",
    "statements": [
     "draw",

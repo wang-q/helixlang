@@ -170,7 +170,7 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/HELIXLANG.md"), 11),
         (include_str!("../docs/spec/trees.md"), 5),
         (include_str!("../docs/spec/charts.md"), 5),
-        (include_str!("../docs/spec/arrows.md"), 7),
+        (include_str!("../docs/spec/arrows.md"), 21),
         (include_str!("../docs/spec/output.md"), 2),
         (include_str!("../docs/spec/text.md"), 15),
         (include_str!("../docs/spec/paths.md"), 10),
@@ -429,7 +429,7 @@ fn documented_arrowheads_and_stops_match_the_drawn_lines() {
         assert!((geom::length(&geom::resolve(item).unwrap()) - stop).abs() < 0.01);
     }
 
-    let fig = section_drawing(spec, "## 叠放与停靠");
+    let fig = section_drawing(spec, "### 停靠位置的计算");
     let ends = [(1.07, 98.93), (6.96, 87.14), (1.07, 98.93), (1.07, 82.32)];
     assert_eq!(fig.items.len(), ends.len());
     for (item, (start, end)) in fig.items.iter().zip(ends) {

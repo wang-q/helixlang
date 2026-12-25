@@ -52,13 +52,16 @@ def collect(args: argparse.Namespace) -> list[tuple[str, str]]:
             for slug, svg in figures.as_figure(Path(raw)):
                 cards.append((f"{Path(raw).stem}/{slug}", svg))
     else:
-        pages = sorted((figures.ROOT / "docs" / "topics").glob("*.md"))
+        docs = figures.ROOT / "docs"
+        pages = [*(docs / "topics").glob("*.md"), *(docs / "spec").glob("*.md")]
         if args.page:
             wanted = {args.page.removesuffix(".md")}
             pages = [p for p in pages if p.stem in wanted]
             if not pages:
                 raise SystemExit(f"没有叫 {args.page} 的题目页")
-        for path in pages:
+        for path in sorted(pages, key=lambda p: p.stem):
+            if path.name == "README.md":
+                continue
             for slug, svg in figures.from_markdown(path):
                 cards.append((f"{path.stem}/{slug}", svg))
     if args.only:
@@ -88,7 +91,7 @@ def main() -> int:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("inputs", nargs="*", help=".md / .hxs / .svg; default: docs/topics/*.md")
+    parser.add_argument("inputs", nargs="*", help=".md / .hxs / .svg; default: figures in docs/topics and docs/spec")
     parser.add_argument("--page", help="with no inputs, one topic page by stem")
     parser.add_argument("--only", help="comma-separated slugs to keep")
     parser.add_argument("--cols", type=int, default=3, help="columns (default 3)")

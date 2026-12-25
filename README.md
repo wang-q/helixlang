@@ -269,8 +269,8 @@ and the [Newick tutorial](docs/tutorials/nwr-common.md).
   in the SVG, look at a screenshot, report honestly.
 - `templates/` — examples of constructors and directives, with index pointers to a
   larger example or specification passage when there is no standalone one.
-  Examples marked `golden` have a matching `.svg` from `docs/topics`; the
-  specification examples are compile-checked only. The directory also holds
+  Examples marked `golden` have a matching `.svg` from an illustrated topic
+  or specification chapter. Examples marked `spec` are compile-checked only. The directory also holds
   the tutorials and whole example figures by kind: charts, heatmaps, flowcharts,
   state machines, Gantt charts, tables, pathways, trees.
 - `references/` — syntax, diagnostics and their fixes, pitfalls found by
