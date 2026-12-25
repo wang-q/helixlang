@@ -125,6 +125,10 @@ struct Cli {
     /// error.
     #[arg(long, value_name = "PATH")]
     data: Vec<PathBuf>,
+
+    /// Read a numeric TSV for scatter. @name evaluates to the file stem.
+    #[arg(long, value_name = "PATH")]
+    columns: Vec<PathBuf>,
 }
 
 fn main() -> ExitCode {
@@ -254,7 +258,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
         fs::read_to_string(input).map_err(|e| format!("{}: {e}", input.display()))?;
     let font = faces(cli)?;
     let mut sources = vec![input.to_owned()];
-    sources.extend(cli.data.iter().cloned());
+    sources.extend(cli.data.iter().chain(&cli.columns).cloned());
     sources.extend(
         [&cli.font, &cli.bold_font, &cli.italic_font]
             .into_iter()
@@ -562,13 +566,13 @@ fn read_face(path: &Path) -> Result<Font, String> {
 /// not go through a file at all.
 fn tables(cli: &Cli) -> Result<Vars, String> {
     let mut vars = Vars::new();
-    let names = cli
-        .data
-        .iter()
+    let paths = cli.data.iter().chain(&cli.columns);
+    let names = paths
+        .clone()
         .map(|path| table_name(path))
         .collect::<Result<Vec<_>, _>>()?;
     let mut seen = BTreeSet::new();
-    for (path, name) in cli.data.iter().zip(&names) {
+    for (path, name) in paths.clone().zip(&names) {
         if !seen.insert(name) {
             return Err(format!(
                 "{}: table name `{name}` is already in use (one figure can have only one table per name)",
@@ -576,12 +580,17 @@ fn tables(cli: &Cli) -> Result<Vars, String> {
             ));
         }
     }
-    for (path, name) in cli.data.iter().zip(names) {
+    for (i, (path, name)) in paths.zip(names).enumerate() {
         let text =
             fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let table = helixlang::table::read_value(&text)
-            .map_err(|e| format!("{}:{e}", path.display()))?;
-        vars.insert(name, table.into());
+        let table = if i < cli.data.len() {
+            helixlang::table::read_value(&text).map(helixlang::Var::from)
+        } else {
+            helixlang::table::read_columns(&text)
+                .map(|cols| helixlang::Var::Columns(name.clone(), cols))
+        }
+        .map_err(|e| format!("{}:{e}", path.display()))?;
+        vars.insert(name, table);
     }
     Ok(vars)
 }

@@ -510,6 +510,71 @@ impl Compiler<'_> {
         Ok(axis)
     }
 
+    fn numeric_samples(
+        &mut self,
+        keys: &mut Keys,
+        data: &Key,
+        name: &str,
+    ) -> Result<Vec<Sample>, Diag> {
+        let Some(crate::Var::Columns(id, columns)) =
+            self.inputs.and_then(|vars| vars.get(name))
+        else {
+            return Err(err(
+                data,
+                format!(
+                    "Unknown numeric table `{name}`. Use --columns or pass an array with `data=@name`."
+                ),
+            ));
+        };
+        if id != name {
+            return Err(err(data, "Numeric table name must match its input key"));
+        }
+        let has_error = keys.items.iter().any(|k| k.name == "error");
+        let mut select = |field: &str| {
+            let k = keys
+                .take(field)
+                .ok_or_else(|| err(data, format!("Missing chart column `{field}`")))?;
+            let column = word(&k)?;
+            let values = columns
+                .0
+                .get(column)
+                .ok_or_else(|| err(&k, format!("Missing numeric column `{column}`")))?;
+            Ok::<_, Diag>((k, values))
+        };
+        let (_, xs) = select("x")?;
+        let (_, ys) = select("y")?;
+        if xs.len() > 1_000_000 - self.column_rows {
+            return Err(err(
+                data,
+                "Numeric scatter tables exceed 1000000 rows per figure",
+            ));
+        }
+        self.column_rows += xs.len();
+        let errors = if has_error {
+            Some(select("error")?)
+        } else {
+            None
+        };
+        let mut points = Vec::with_capacity(xs.len());
+        for (i, (&x, &y)) in xs.iter().zip(ys).enumerate() {
+            let mut delta = 0.;
+            if let Some((key, values)) = &errors {
+                delta = values[i];
+                if delta < 0. || !(y.abs() + delta).is_finite() {
+                    return Err(err(
+                        key,
+                        format!(
+                            "Expected a nonnegative error with finite endpoints at data row {}",
+                            i + 1
+                        ),
+                    ));
+                }
+            }
+            points.push((x, y, delta));
+        }
+        Ok(points)
+    }
+
     fn chart_series(
         &mut self,
         k: &Key,
@@ -519,7 +584,25 @@ impl Compiler<'_> {
         let mut keys = self.keys(block(k)?);
         let has_error = keys.items.iter().any(|k| k.name == "error");
         let categorical = categories.is_some();
-        let points = samples(categories, &mut keys, k)?;
+        let points = if k.name == "scatter"
+            && let Some(data) = keys.items.iter().find(|key| {
+                key.name == "data" && matches!(key.value, Some(Value::Str(_)))
+            }) {
+            if categorical
+                || keys.items.iter().any(|key| {
+                    key.name == "mark" && matches!(key.value, Some(Value::Array(_)))
+                })
+            {
+                return Err(err(
+                    data,
+                    "Numeric tables require scatter with numeric axes and a built-in mark",
+                ));
+            }
+            let data = keys.take("data").unwrap();
+            self.numeric_samples(&mut keys, &data, word(&data)?)?
+        } else {
+            samples(categories, &mut keys, k)?
+        };
         if k.name != "scatter"
             && let Some(key) = keys.items.iter().find(|key| {
                 key.name == "mark" && matches!(key.value, Some(Value::Array(_)))

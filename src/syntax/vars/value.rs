@@ -12,6 +12,9 @@ pub type Record = BTreeMap<String, Var>;
 pub enum Var {
     /// A HelixExpr value, including exact integers, nulls and nested arrays.
     Value(crate::expr::Value),
+    /// A numeric scatter table. Use its top-level input key as the name.
+    /// Expressions receive the name as text.
+    Columns(String, crate::table::Columns),
     /// A double-precision number.
     Num(f64),
     /// A point, available as `[x,y]`.
@@ -93,7 +96,7 @@ impl From<&Var> for crate::expr::Value {
         match var {
             Var::Value(value) => value.clone(),
             Var::Num(n) => Float(*n),
-            Var::Text(s) | Var::Word(s) => Text(s.as_str().into()),
+            Var::Columns(s, _) | Var::Text(s) | Var::Word(s) => Text(s.as_str().into()),
             Var::Point(x, y) => point(&(*x, *y)),
             Var::Record(fields) => row(fields),
             Var::Nums(values) => List(values.iter().map(|&n| Float(n.into())).collect()),

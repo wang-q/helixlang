@@ -119,7 +119,7 @@ pub fn execute_with_row(
         values: row,
     };
     let program = parse::prepare(src, vars, font, None, Some(row))?;
-    compile_stmts(program, font, false).map(|(execution, _)| execution)
+    compile_stmts(program, vars, font, false).map(|(execution, _)| execution)
 }
 
 /// Run a program with typed inputs and a caller-supplied UI font.
@@ -188,6 +188,7 @@ pub fn compile_with_source_map(
 
 fn compile_stmts(
     program: parse::Program,
+    vars: &vars::Vars,
     font: &Font,
     trace_sources: bool,
 ) -> Result<(Execution, Vec<SourceOrigin>), Vec<Diag>> {
@@ -200,6 +201,7 @@ fn compile_stmts(
     } = program;
     let sources = SourceTables(lines);
     let mut compiler = Compiler {
+        inputs: Some(vars),
         source_tables: Some(&sources),
         item_sources: trace_sources.then(Vec::new),
         ..Compiler::default()
@@ -371,6 +373,8 @@ struct NamedPath {
 
 #[derive(Default)]
 struct Compiler<'a> {
+    inputs: Option<&'a vars::Vars>,
+    column_rows: usize,
     repeating: bool,
     /// Actual placements, including repetitions on subpaths and in groups.
     placed_marks: usize,

@@ -84,7 +84,7 @@ impl Library {
         font: &Font,
     ) -> Result<Execution, Vec<Diag>> {
         let program = self.prepare(src, vars, font)?;
-        compile_stmts(program, font, false).map(|(execution, _)| execution)
+        compile_stmts(program, vars, font, false).map(|(execution, _)| execution)
     }
 
     /// Compile with the library and trace every item to its drawing statement.
@@ -110,7 +110,7 @@ impl Library {
         font: &Font,
     ) -> Result<SourceMappedFigure, Vec<Diag>> {
         let program = self.prepare(src, vars, font)?;
-        let (execution, origins) = compile_stmts(program, font, true)?;
+        let (execution, origins) = compile_stmts(program, vars, font, true)?;
         Ok(SourceMappedFigure { execution, origins })
     }
 

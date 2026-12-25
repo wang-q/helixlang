@@ -154,6 +154,33 @@ pub fn read_points(text: &str, x: &str, y: &str) -> Result<Vec<(f64, f64)>, Tabl
         .collect())
 }
 
+/// Equal-length, finite numeric columns shared by chart series.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Columns(
+    pub(crate) std::sync::Arc<std::collections::BTreeMap<String, Vec<f64>>>,
+);
+
+/// Read a numeric TSV for use with [Var::Columns].
+pub fn read_columns(text: &str) -> Result<Columns, TableError> {
+    let text = normalize(text);
+    let table = validated(&text)?;
+    let mut columns = std::collections::BTreeMap::new();
+    for (i, name) in table.columns.iter().enumerate() {
+        if table.kinds[i] != Kind::Number {
+            return Err(TableError::at(
+                table.first,
+                cell_col(&table.cells, i),
+                format!("Column `{name}` must be numeric"),
+            ));
+        }
+        columns.insert(
+            name.clone(),
+            table.rows().map(|row| number(row[i]).unwrap()).collect(),
+        );
+    }
+    Ok(Columns(columns.into()))
+}
+
 // A single row-major buffer avoids one allocation per input line.
 struct Validated<'a> {
     header: u32,

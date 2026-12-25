@@ -121,6 +121,6 @@ pub fn compile_with_loader(
         return super::compile_with_source_map(text, vars, font).map_err(wrap);
     }
     let program = imports::prepare(&graph, vars, font)?;
-    let (execution, origins) = compile_stmts(program, font, true).map_err(wrap)?;
+    let (execution, origins) = compile_stmts(program, vars, font, true).map_err(wrap)?;
     Ok(SourceMappedFigure { execution, origins })
 }

@@ -152,6 +152,7 @@ impl Compiler<'_> {
             names.remove(name);
         }
         let mut probe = Compiler {
+            inputs: self.inputs,
             names,
             paths: self.paths.clone(),
             ..Compiler::default()
