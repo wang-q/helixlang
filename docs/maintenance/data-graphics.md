@@ -7,11 +7,11 @@
 | 阶段 | 已复现 | 完成这一阶段还要交付什么 |
 | --- | --- | --- |
 | P0 自定义散点 | 内置散点坐标、普通组外观、组传入选项的失败位置 | 已实现并验收：见 `tests/chart_symbols.rs`，[分组案例](../topics/groups.md)已改用自定义标记，图例按可见范围排版 |
-| P1 分类映射 | 两组长表按键筛选排序，倒序输入得到相同 SVG | 验证缺组和未知组。比较显式系列与共用映射表 |
+| P1 分类映射 | 两组长表按键筛选排序，倒序输入得到相同 SVG | 已复核：现有函数足够；长表筛选、按组样式表和两面板见[复核结果](#p1-复核结果)与[分组案例](../topics/groups.md#长表与样式表) |
 | P2 共享范围 | 各缺一端的面板共用横轴，带误差的折线对齐 | 验证纵轴自动范围、对数轴和刻度。判断是否要共享排版 |
 | P3 跨系列标注 | 改宽后手写连接线偏离样本 50 个逻辑像素 | 与使用共用绑定的公式比较，验证数据键和映射后位置的关系 |
 
-P0 已实现。下文的实施顺序保留开发时的取舍，基线错误仅用于对照旧版本。P1 到 P3 各自可以用现有版本独立复核。每阶段先记录对照结果，再决定是否增加语言能力。以下复现文件只放在 `out/`，运行新实验时换用空目录，避免把上次的图当作本次结果。
+P0 已实现，P1 已用现有函数复核。下文的实施顺序保留开发时的取舍，基线错误仅用于对照旧版本。P2 和 P3 各自可以用现有版本独立复核。每阶段先记录对照结果，再决定是否增加语言能力。以下复现文件只放在 `out/`，运行新实验时换用空目录，避免把上次的图当作本次结果。
 
 ## P0 从可运行对照开始
 
@@ -256,6 +256,80 @@ target/debug/hxs out/plan16/long.hxs --data out/plan16/rows.tsv -o out/plan16/lo
 下一项实验保留上图的 A、B 两组，下图只保留 B。把颜色、标记和图例名称定义在同一份按组键读取的表里。检查 B 是否沿用原来的外观，上图图例是否仍有两项。当前空系列会报错，缺组时应在构造系列之前处理。加入新键 C 时另测未知组诊断，不能用枚举次序给已有组重新分色。若输入中同组同横坐标有两行，先规定次序或聚合方法，不能把倒序相同当成通用保证。
 
 交付两份图稿和一张对应表。分别记录增加 C 组时需要改动的绑定、系列、面板和图例。若现有函数能使每项外观只定义一次，在分组案例补写该方法。若仍要逐面板维护组别，先比较图表接收系列数组与专用分类映射两种方案。
+
+### P1 复核结果
+
+把样式对应表保存为 `out/plan16/styles.tsv`：
+
+```tsv
+key	ink	mark	legend
+A	accent	Circle	A
+B	warm	Diamond	B
+```
+
+图稿一 `out/plan16/explicit.hxs` 在两个面板写出显式系列：
+
+```hxs
+(g => sort_by(filter(@rows, r => @r:g == @g), r => [@r:x, @r:y])) as @pick;
+draw chart([0,0],[200,100])
+    | line(data=@pick("A"), x="x", y="y", stroke="accent", legend="A")
+    | scatter(data=@pick("A"), x="x", y="y", stroke="accent", mark="Circle")
+    | line(data=@pick("B"), x="x", y="y", stroke="warm", legend="B")
+    | scatter(data=@pick("B"), x="x", y="y", stroke="warm", mark="Diamond");
+draw chart([0,120],[200,220])
+    | line(data=@pick("B"), x="x", y="y", stroke="warm")
+    | scatter(data=@pick("B"), x="x", y="y", stroke="warm", mark="Diamond");
+```
+
+图稿二 `out/plan16/mapped.hxs` 按组名读取同一张表：
+
+```hxs
+(g => sort_by(filter(@rows, r => @r:g == @g), r => [@r:x, @r:y])) as @pick;
+(g => row_by_key(@styles, @g)) as @style;
+map(unique(map(@rows, r => @r:g)), g => row_by_key(@styles, @g)) as @known;
+map(@styles, r => @r:key) as @order;
+filter(@order, g => count(@pick(@g)) > 0) as @present;
+reduce(@present, chart([0,0],[200,100]), (c,k) =>
+    @c
+    | line(data=@pick(@k), x="x", y="y",
+        stroke=@style(@k):ink, legend=@style(@k):legend)
+    | scatter(data=@pick(@k), x="x", y="y",
+        stroke=@style(@k):ink, mark=@style(@k):mark)) as @top;
+each if(count(@present) > 0, [0], []) as @i {
+    draw @top;
+}
+filter(["B"], g => count(@pick(@g)) > 0) as @lower;
+reduce(@lower, chart([0,120],[200,220]), (c,k) =>
+    @c
+    | line(data=@pick(@k), x="x", y="y", stroke=@style(@k):ink)
+    | scatter(data=@pick(@k), x="x", y="y",
+        stroke=@style(@k):ink, mark=@style(@k):mark)) as @bottom;
+each if(count(@lower) > 0, [0], []) as @i {
+    draw @bottom;
+}
+```
+
+```sh
+target/debug/hxs out/plan16/explicit.hxs --data out/plan16/rows.tsv -o out/plan16/explicit.svg
+target/debug/hxs out/plan16/mapped.hxs --data out/plan16/rows.tsv --data out/plan16/styles.tsv -o out/plan16/mapped.svg
+cmp out/plan16/explicit.svg out/plan16/mapped.svg
+```
+
+两份图稿均为 59 项、272×249，SVG 逐字节相同。上图图例依次为 A、B，B 在两个面板都使用 `warm` 和 `Diamond`。
+
+| 试验 | 结果 |
+| --- | --- |
+| 缺组 | 直接把 `@pick("A")` 交给 `line` 时，空列报 `Chart data is empty`。`filter(@order, g => count(@pick(@g)) > 0)` 在构造系列之前去掉空组后，只含 A 或只含 B 的数据都能出图；下方面板没有剩余组时由 `each` 跳过，不构造空 `chart` |
+| 未知组 | 数据有 C 而 `styles.tsv` 只有 A、B 时，在第 3 行第 41 列报 ``Table has no row `C` (available: A, B)``，并注明调用来自 `map` 第 3 项 |
+| 插入 C | 在 `styles.tsv` 顶部插入未使用的 C 行，数据仍为 A、B 时 SVG 不变；同时给数据加 C 行后，上方面板增加 C 的折线和散点及图例，共 63 项，下方面板仍只有 B，A、B 仍用原配色 |
+| 同组同一横坐标 | 排序键为 `[x,y]` 时两行按纵坐标决定先后，倒转输入后 SVG 仍逐字节相同；只按 `x` 排序时相同键保留输入顺序，倒转后折线顶点次序改变，SVG 不同 |
+
+| 图稿 | 增加 C 组时要改哪里 |
+| --- | --- |
+| 显式 `explicit.hxs` | 绑定 `@pick` 不变；数据加 C 行，每个需要 C 的面板追加一组 `line`、`scatter` 系列，并在这两处重写颜色、标记和图例文字 |
+| 查表 `mapped.hxs` | 绑定不变；`styles.tsv` 加 C 行、数据加 C 行；上方面板由 `@order` 和 `reduce` 自动增加折线、散点及图例，下方面板只在需要 C 时修改组列表 `["B"]` |
+
+现有绑定和 `filter`、`sort_by`、`map`、`reduce`、`row_by_key` 已能让每个外观只在样式表定义一次，不需要新增图表接收系列数组或专用分类映射。写法已补入[分组统计](../topics/groups.md#长表与样式表)，回归断言见 [chart_mapping.rs](../../tests/chart_mapping.rs)。
 
 ## P2 共享范围与刻度
 

@@ -30,35 +30,50 @@ diff docs/topics/groups.tsv out/groups.tsv
 
 ## 同一列位置画两项统计
 
-两幅图的左边界都是 62，右边界都是 420。两次 `chart` 用 [`@xscale`](../spec/groups.md#样式提供默认选项) 共用横轴范围与刻度。上图在两条折线后各追加一个散点系列，用同一对列并写出图例；下图只追加不带图例的散点系列。两组信号共用圆加短直线的自定义标记。
+两幅图的左边界都是 62，右边界都是 420。两次 `chart` 用 [`@xscale`](../spec/groups.md#样式提供默认选项) 共用横轴范围与刻度。上图按信号画出折线、散点和图例；下图画出同样的折线和散点，不写图例。两组信号共用圆加短直线的自定义标记。
 横坐标 4150 kb 对应起点 4100001 到 4200000 的窗口。橙色系列有 875 条记录，平均 GC 为 52.5566%。
 制表命令检查每个区间的两组记录，缺组或同组重复都会中止。表里的平均值保留 tva 输出的精度。
+
+### 长表与样式表
+
+先把宽表展开为长表 `@rows`，每行记录横坐标、组名和两个面板各自的纵坐标。`@styles` 按组名保存颜色、标记和图例文字，`@symbol` 在构造这张表时调用一次。`@order` 按样式表的顺序列出组名，两个面板用 `reduce` 按这个顺序向各自的 `chart` 追加折线和散点系列。增加一个信号时，在 `@styles` 里加一行并给数据补上该组，上方面板的系列和图例随之增加。
+
+`@pick` 先筛选当前组再排序，排序键为 `[x,y]`，同一组同一横坐标的两行由纵坐标决定先后；只按 `x` 排序时相同键保留输入顺序。`@known` 在绘制前检查数据表中的每个组都能在 `@styles` 中找到，未知组会在 `row_by_key` 处报出缺少的键名。`@present` 在构造系列之前去掉当前没有数据的组。
 
 ```hxs
 (c => group([
     circle([0,0],3, fill=@c),
     line([-2,0],[2,0], stroke="text")
 ])) as @symbol;
-@symbol("accent") as @negative;
-@symbol("warm") as @positive;
+[
+    [["key","neg"],["ink","accent"],["mark",@symbol("accent")],["legend","Signal -1"]],
+    [["key","pos"],["ink","warm"],["mark",@symbol("warm")],["legend","Signal +1"]]
+] as @styles;
+@groups | flat_map(r => [
+    [["x",@r:kb],["g","neg"],["gc",@r:neg],["n",@r:nneg]],
+    [["x",@r:kb],["g","pos"],["gc",@r:pos],["n",@r:npos]]
+]) as @rows;
+(g => sort_by(filter(@rows, r => @r:g == @g), r => [@r:x, @r:y])) as @pick;
+(g => row_by_key(@styles, @g)) as @style;
+map(unique(map(@rows, r => @r:g)), g => row_by_key(@styles, @g)) as @known;
+map(@styles, r => @r:key) as @order;
+filter(@order, g => count(@pick(@g)) > 0) as @present;
 draw rect([0,0],[542,358], fill="bg");
 options(x_axis=options(min=3700, max=4300, grid=true)) as @xscale;
 draw text([16,334],"A    Mean GC", anchor="west", size=14);
-draw chart([62,207],[420,312], style=@xscale,
-    y_axis=options(min=10, max=60, ticks=options(step=10, suffix="%")))
-    | line(data=@groups, x="kb", y="neg", stroke="accent", width=2)
-    | scatter(data=@groups, x="kb", y="neg", stroke="accent", width=2,
-        mark=@negative, legend="Signal -1")
-    | line(data=@groups, x="kb", y="pos", stroke="warm", width=2)
-    | scatter(data=@groups, x="kb", y="pos", stroke="warm", width=2,
-        mark=@positive, legend="Signal +1");
+draw reduce(@present, chart([62,207],[420,312], style=@xscale,
+    y_axis=options(min=10, max=60, ticks=options(step=10, suffix="%"))), (c,k) =>
+    @c
+    | line(data=@pick(@k), x="x", y="gc", stroke=@style(@k):ink, width=2)
+    | scatter(data=@pick(@k), x="x", y="gc", stroke=@style(@k):ink, width=2,
+        mark=@style(@k):mark, legend=@style(@k):legend));
 draw text([16,157],"B    Windows", anchor="west", size=14);
-draw chart([62,46],[420,138], style=@xscale,
-    y_axis=options(min=400, max=900, ticks=options(step=100)))
-    | line(data=@groups, x="kb", y="nneg", stroke="accent", width=2)
-    | scatter(data=@groups, x="kb", y="nneg", stroke="accent", width=2, mark=@negative)
-    | line(data=@groups, x="kb", y="npos", stroke="warm", width=2)
-    | scatter(data=@groups, x="kb", y="npos", stroke="warm", width=2, mark=@positive);
+draw reduce(@present, chart([62,46],[420,138], style=@xscale,
+    y_axis=options(min=400, max=900, ticks=options(step=100))), (c,k) =>
+    @c
+    | line(data=@pick(@k), x="x", y="n", stroke=@style(@k):ink, width=2)
+    | scatter(data=@pick(@k), x="x", y="n", stroke=@style(@k):ink, width=2,
+        mark=@style(@k):mark));
 draw text([242,10],"Bin center (kb)", size=11);
 ```
 
