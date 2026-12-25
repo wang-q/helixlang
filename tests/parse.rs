@@ -173,7 +173,8 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/spec/arrows.md"), 7),
         (include_str!("../docs/spec/output.md"), 2),
         (include_str!("../docs/spec/text.md"), 15),
-        (include_str!("../docs/spec/paths.md"), 8),
+        (include_str!("../docs/spec/paths.md"), 10),
+        (include_str!("../docs/spec/projection.md"), 4),
         (include_str!("../docs/spec/shapes.md"), 7),
         (include_str!("../docs/spec/painting.md"), 5),
     ] {
@@ -299,6 +300,67 @@ fn documented_chart_series_share_axes_and_keep_separate_runs() {
             .collect::<Vec<_>>();
         assert_eq!(areas, diagonals, "{heading}");
     }
+}
+
+#[test]
+fn documented_regions_use_closed_contours_and_keep_the_hole() {
+    use helixlang::Item;
+
+    let spec = include_str!("../docs/spec/paths.md");
+    let pair = section_drawing(spec, "### 同一对正方形");
+    assert!(matches!(&pair.items[0], Item::Path { subpaths, .. }
+        if subpaths.len() == 2 && subpaths.iter().all(|part| part.closed)));
+    let ring = section_drawing(spec, "### 用结果裁切");
+    let Some(Item::Clip { region, items }) = ring.items.last() else {
+        panic!("expected a strip clipped to the ring");
+    };
+    assert!(matches!(region.as_ref(), Item::Path {subpaths,..} if subpaths.len() == 2));
+    assert!(matches!(&items[..], [Item::Rect { .. }]));
+}
+
+#[test]
+fn documented_projections_keep_positions_and_source_lines() {
+    use helixlang::{Font, Item, P, compile_with_source_map};
+
+    let spec = include_str!("../docs/spec/projection.md");
+    let rotated = section_drawing(spec, "## 对象与视角");
+    assert!(matches!(&rotated.items[..],
+        [Item::Line { .. }, Item::Circle { center, .. }, Item::Text {pos,..}]
+        if center.x.abs() < 1e-5 && center.y == 40. && *pos == P::new(8.,36.)
+    ));
+
+    let mapped = |heading: &str, origins: &[u32]| {
+        let [src]: [String; 1] = section_drawings(spec, heading).try_into().unwrap();
+        let figure =
+            compile_with_source_map(&src, &Vars::new(), Font::builtin()).unwrap();
+        let lines: Vec<_> = figure.origins().iter().map(|o| o.line).collect();
+        assert_eq!(lines, origins, "{src}");
+        figure
+    };
+    let clipped = mapped("## 透视与近平面", &[6, 4, 4, 3]);
+    assert!(matches!(&clipped.figure().items[..],
+        [Item::Text { pos, .. }, Item::Line { pts: a, .. }, Item::Line { pts: b, .. },
+         Item::Circle { center, r: 3., .. }]
+        if *pos == P::new(5.,-20.) && *center == P::new(20.,24.)
+            && a.as_slice() == [P::new(10.,0.),P::new(50.,0.)]
+            && b.as_slice() == [P::new(50.,12.),P::new(10.,12.)]
+    ));
+    let faces = mapped("## 相交面的绘制次序", &[2, 5, 2]);
+    for (item, (lo, hi)) in
+        faces
+            .figure()
+            .items
+            .iter()
+            .zip([(-60., 0.), (-40., 40.), (0., 60.)])
+    {
+        assert!(matches!(item, Item::Line {pts, closed:true, ..}
+            if pts.len() == 4 && pts.iter().filter(|p| p.x == lo).count() == 2
+                && pts.iter().filter(|p| p.x == hi).count() == 2));
+    }
+
+    let plane = section_drawing(spec, "## 坐标平面与路径锚点");
+    assert_eq!(plane.names["A"].at(), P::new(10., 20.));
+    assert_eq!(plane.names["B"].at(), P::new(130., 60.));
 }
 
 #[test]

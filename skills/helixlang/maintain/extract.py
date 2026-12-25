@@ -39,7 +39,6 @@ HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 SPEC = "references/spec/HELIXLANG.md"
 SPEC_REDIRECTS = {
-    "topics/projection.md#在坐标平面上画路径": "https://github.com/wang-q/helixlang/blob/main/docs/topics/projection.md#在坐标平面上画路径",
     "topics/data.md": "../syntax.md#6-表达式与数组",
     "topics/tree.md": "../syntax.md#6-表达式与数组",
     "topics/nodes.md#用管道复用文字图元": "../../templates/35-draw.hxs",

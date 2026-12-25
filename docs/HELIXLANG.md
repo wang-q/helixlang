@@ -200,22 +200,27 @@ HelixLang 在 HelixExpr 上加四条绘图指令。构造图元、设置选项�
 
 #### 区域布尔
 
-`draw boolean("difference","outer","inner", name="ring", fill="accent");` 从 outer 中扣除 inner。还可写
-`union`（并集）、`intersection`（交集）与 `xor`（只属于一边的部分）。
-运算名用文本，两个区域名各取一个非空文本表达式。例如 `["outer","inner"] as [@a,@b];` 之后，
-`draw boolean("difference",@a,@b, name="ring", fill="accent");` 画出相同的环。交换两个名字会改变差集。
-操作数沿用裁切的名字表，先画出命名形状、闭合路径或复合路径。隐藏输入可写 `stroke="none", fill="none"`。
-输入各按自己的 `fillrule` 计数，坐标已含所在组变换。结果沿用 `paths` 的样式和命名，可继续裁切或参加运算。
-开放子路径、自交轮廓、零面积与空结果报错。相切处没有交集面积，求交时报空结果。
+`draw boolean("difference","outer","inner", name="ring", fill="accent");` 从 outer 中扣除 inner。
+也可以取并集 `"union"`、交集 `"intersection"` 或异或 `"xor"`。运算名和两个区域名都用文本。
+输入限于命名形状、闭合路径和各子路径都闭合的复合区域。
+结果沿用 `paths` 的样式，可用 `name` 命名。可引用的时机、填充规则和空结果见[区域布尔](spec/paths.md#区域布尔)。
 
 #### 三维投影与图块
 
 `draw project(mode="ortho", view=[20,30,0]) | line(options(stroke="warm") | p([0,0,0]) | p([80,0,0]));`
-将三项数组投到当前组的二维坐标。默认正交，`view` 给出绕横轴、纵轴、纵深轴的角度，按纵深、纵、横的次序旋转。
-`mode="perspective"` 可指定正的相机距离 `distance` 与小于距离的正数 `near`。原点所在的零纵深平面保持原尺寸。
-`point(p=[@x,@y,@z], r=3)`、`text(p=[@x,@y,@z], text="A")` 各取一个点，`line` 至少两个，凸多边形 `face` 至少三个，按顺序重复写 `p`。
-其余键按圆、正文、折线或闭合路径解释。文字与点半径保持二维尺寸。相机近平面外的部分裁去，`cull` 只保留逆时针的面。
-近平面裁剪后只剩两个凸面，且双方都显式写了 `stroke="none"` 时，若两个面沿一段交线相互穿过，投影器把第一个面拆成远近两片，第二个面画在中间。其他情况按平均纵深从远到近画，交错面需自行拆分。多面体逐面写，平移整个投影用 `draw group(at=[20,10]) { … }`。
+将三维折线投到当前组的二维坐标系里。投影对象按管道次序追加，至少给一个。
+单点用 `p=[x,y,z]`，多个顶点按次序调用 `p([x,y,z])`。
+
+| 对象 | 顶点数 | 其他参数 |
+| --- | --- | --- |
+| `point` | 1 | `r` 必填，正半径。其余按圆处理 |
+| `text` | 1 | `text` 必填，给出正文字符串。其余按正文处理 |
+| `line` | 至少 2 | 按折线处理 |
+| `face` | 至少 3 | 顶点按凸多边形的边界次序排列。按闭合折线处理 |
+
+投影对象不接受 `name`。`view` 按横轴、纵轴、纵深轴给出三个角度，[旋转](spec/projection.md#对象与视角)按相反次序进行。
+`mode` 默认为 `"ortho"`。只有 `"perspective"` 允许 `distance` 与 `near`，须满足 `0 < near < distance`。
+`cull=true` 只保留投影后逆时针的面。详见[近平面裁剪](spec/projection.md#透视与近平面)和[相交面的绘制次序](spec/projection.md#相交面的绘制次序)。
 
 图稿内的图块用 `group([circle([0,0],3, fill="warm")]) as @dot;` 绑定，用 `draw @dot | with(at=[20,30], name="a");` 放置。
 需要改变半径时可写 `(r => group([circle([0,0],@r)])) as @mark;`，再调用 `draw @mark(4) | with(at=[20,30]);`。组内的图形名在全图生效，重复放置时宜在每条 `draw` 上分别命名。
@@ -522,15 +527,12 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 
 #### 坐标平面与路径锚点
 
-`draw paths(plane="xy", view=[30,40,50], offset=5) { … }` 把局部路径放到三维平面上，再按 `project` 的角度约定正交投影。
-设局部坐标为 (u,v)，偏移量为 h。三个平面 `xy`、`xz`、`zy` 分别对应 (u,v,h)、(u,h,v)、(h,v,−u)。
-最后一种沿用 CeTZ 绕纵轴旋转 90 度的方向。`view` 默认三个角均为零，`offset` 默认为零，两者都要求写出 `plane`。
-先应用 `viewport` 或 `affine`，再投影，最后应用外层组变换。侧对观察者的面可投影为一条直线。
-各路径按绘制顺序叠放。透视和面遮挡处理见 `project`。
+`draw paths(plane="xy", view=[30,40,50], offset=5) { … }` 把局部路径放到三维平面上作正交投影。
+`plane` 可取 `"xy"`、`"xz"` 或 `"zy"`。`view` 默认三个角均为零，`offset` 默认为零，两者都要求写出 `plane`。
 
-`draw paths(anchors=[["A",[0,0]],["B",[1,1]]]) { … }` 将两个局部点按路径的变换映射到页面，可独立于 `plane` 使用。
-在该语句之后用 `"A"` 或 `"B"` 放置文字或连线。锚点共用图中的点名，不能重名或使用 `ink`，本身不占画框。
-见[坐标平面示例](topics/projection.md#在坐标平面上画路径)。
+`anchors=[["A",[0,0]],["B",[1,1]]]` 登记局部点，省略 `plane` 时也可用。
+在该图元之后用 `"A"` 或 `"B"` 放置文字或连线。锚点共用图中的点名，不能重名或使用 `"ink"`，本身不占画框。
+坐标映射、平面方向和变换次序见[坐标平面与路径锚点](spec/projection.md#坐标平面与路径锚点)。
 
 ### 2.4 作用域与命名
 
@@ -548,7 +550,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
   `rect`、`circle` 和 `ellipse` 使用[形状锚点](spec/shapes.md#锚点)。`wedge` 不接受名字。
 - `line`、`curve`、`spline`、`bend`、`parabola`、`brace`、`arc` 使用路径名。
   `on_path("a",0.5)` 按弧长取路径中点，开放和闭合路径均可取点。一条路径与一个位置可以同名。
-- `paths` 登记区域，与路径共用名字。该名字不能用于沿弧长取点。
+- `paths`、`svg` 和 `boolean` 登记区域，与路径共用名字。该名字不能用于沿弧长取点。
   `meet`、`clip` 和 `boolean` 同时查找位置名与路径名，遇到同名对象时报告歧义。适用对象见[求交](spec/paths.md#求交与选点)、[裁切](spec/groups.md#裁切的范围)和[区域布尔](#区域布尔)。
 
 位置与路径可以向前引用。例如先写 `draw point("b","a");`，再写 `draw point("c","b");`，

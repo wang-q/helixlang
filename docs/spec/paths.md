@@ -1,4 +1,4 @@
-# 路径、端点与交点
+# 路径、端点、交点与区域
 
 [规范目录](README.md) · [坐标与步进](coordinates.md) · [路径函数](../FUNCTIONS.md#画路径与连线) · [箭头与路径记号](arrows.md)
 
@@ -204,10 +204,66 @@ draw paths(fill="accent", shadow=true) { draw rect([0, 0],[60, 120]); draw circl
 - `close` 只关闭它所在的子路径。`fillrule` 对所有子路径一起计算。按书写顺序拼接开放子路径用 [`merge=true`](../HELIXLANG.md#插值和路径拼接)。
 - `paths` 可以按比例[放置记号](arrows.md#路径上的记号)，不能启用端点箭头或 `zigzag`。`dashexpand` 要求只有一支连续的子路径。
 - `name` 登记区域，必须在使用它之前绘制。可以用作[裁切窗口](groups.md#裁切的范围)，不能交给 `on_path` 或 `meet`。
-  路径顶点和 [`anchors`](../HELIXLANG.md#坐标平面与路径锚点) 中的局部点使用同一套坐标变换。
+  路径顶点和 [`anchors`](projection.md#坐标平面与路径锚点) 中的局部点使用同一套坐标变换。
+
+## 区域布尔
+
+`boolean(运算名, 第一个区域名, 第二个区域名, …)` 用两个区域的内部决定结果。
+运算名和区域名均为非空文本，可以由表达式给出。绑定先于使用，区域名按[绘图名](../HELIXLANG.md#位置路径与区域)查找。
+
+- 命名形状和闭合路径的几何位置可以预先确定时，允许前向引用。
+  依赖 `ink` 的形状、`paths`、`svg` 和其他 `boolean` 生成的区域要先绘制。
+  裸点不围成区域。位置名和路径名相同时无法确定用哪一个，报错。
+- 两个输入取各自在画面上的轮廓，已经计入所在组的变换。描边宽度不参与运算。
+  每条子路径都要闭合。只把末点写成起点，或只给开放路径指定填色，都不能代替 `close=true`。
+- 两个输入各按自己的 `fillrule` 判断内外。`nonzero` 取绕数非零的部分，
+  `evenodd` 取绕数为奇数的部分。例如两层同向的嵌套矩形，内层在前一种规则下仍属内部，在后一种规则下形成孔。
+- 零长度边、自交轮廓和零面积轮廓报错。结果必须有面积。
+  相切或只共用一段边的区域求交、同一区域和自身求差时都报[空结果](diagnostics.md#区域与投影)。
+
+### 同一对正方形
+
+```hxs
+draw boolean("xor","a","b", fill="accent");
+options(stroke="none", fill="none") as @hidden;
+draw rect([0,0],[10,10], name="a", style=@hidden);
+draw rect([5,0],[15,10], name="b", style=@hidden);
+```
+
+两个正方形边长均为 10，第二个向右移了 5。第一行可以直接使用两个名字，
+因为后面两个 `rect` 的位置和尺寸都能预先确定。它们只提供轮廓，不另画边框或底色。
+
+| 运算名 | 保留的部分 | 本例的横坐标范围 | 面积 |
+| --- | --- | --- | --- |
+| `"union"` | 至少在一个区域内 | 0 到 15 | 150 |
+| `"intersection"` | 同时在两个区域内 | 5 到 10 | 50 |
+| `"difference"` | 在第一个区域内且在第二个区域外 | 0 到 5 | 50 |
+| `"xor"` | 只在一个区域内 | 0 到 5 和 10 到 15 | 100 |
+
+上例画出两个分开的矩形。将 `"xor"` 换成 `"difference"` 只留下左边的矩形。
+再交换 `"a"` 和 `"b"` 就只留下右边的矩形。
+
+### 用结果裁切
+
+```hxs
+options(stroke="none", fill="none") as @hidden;
+draw circle([60,60],50, name="outer", style=@hidden);
+draw circle([60,60],24, name="inner", style=@hidden);
+["outer","inner"] as [@a,@b];
+draw boolean("difference",@a,@b, name="ring", stroke="warm", width=2);
+draw group(clip="ring") {
+    draw rect([0,36],[120,84], fill="accent");
+}
+```
+
+结果是一条或多条闭合子路径，按本次 `boolean` 的选项描边和填充。
+写上 `name` 可以供后续运算使用，也可用作[裁切窗口](groups.md#裁切的范围)。
+上例先从半径 50 的圆中扣去半径 24 的圆，再用这个环裁切矩形。
+在纵坐标 60 处，矩形只在横坐标 10 到 36 和 84 到 110 的两段内可见。
 
 ## 核对方法
 
 [步进与切向](../../tests/turn.rs)、[省略圆心](../../tests/arc_from.rs)和[圆角](../../tests/corner.rs)核对端点与路径段。
 [三次曲线](../../tests/curve_chain.rs)、[过点曲线](../../tests/spline.rs)、[抛物线](../../tests/parabola.rs)和[正弦与余弦](../../tests/sine.rs)核对控制点。
 [求交](../../tests/meet.rs)和[复合路径](../../tests/paths_stmt.rs)另查交点合并、收口边和不支持的组合。
+[区域测试](../../tests/boolean.rs)检查四种运算、填充规则、空结果和区域名的求值。几何容差见[区域布尔的实现](../DESIGN.md#区域布尔)。

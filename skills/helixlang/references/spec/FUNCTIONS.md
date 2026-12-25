@@ -620,7 +620,7 @@ draw svg("M0 0 H40 V20 Z", fill="warm");
 
 #### `boolean`
 
-对两个命名的闭合区域取并集、交集、差集或异或。
+对两个命名的闭合区域取[并集、交集、差集或异或](paths.md#区域布尔)。
 
 ```hxs
 draw circle([0,0],10, name="a");
@@ -729,7 +729,7 @@ draw tree([0,0],"(A,B);", depth=60)
 
 #### `project`
 
-把三维点、折线、面和文字投影到当前坐标系。
+把三维点、折线、面和文字[投影到当前坐标系](projection.md)。
 
 ```hxs
 draw project(view=[20,30,0])

@@ -89,6 +89,45 @@ options(arrow="end") as @f;
 
 第二行开头有两个空格，`draw` 从第 3 列开始。在 `style=@f` 后加上 `arrow="none"` 可以[取消继承的箭头](arrows.md#端点和可见性)。
 
+## 区域与投影
+
+能预先确定位置的形状允许前向引用。[复合区域](paths.md#区域布尔)要等绘制完成后才能引用。
+下例把第 3 行移到第 2 行之前即可求并集。
+
+```hxs-error
+draw rect([0,0],[10,10], name="a");
+draw boolean("union","a","b");
+draw paths([circle([10,5],4)], name="b");
+```
+
+```text
+2:1  No shape or path named `b`
+```
+
+两个区域都可用时，仍须检查结果。下例两个矩形只有一条公共边，交集没有面积。
+
+```hxs-error
+draw rect([0,0],[10,10], name="a");
+draw rect([10,0],[20,10], name="b");
+draw boolean("intersection","a","b");
+```
+
+```text
+3:1  Boolean result is empty
+```
+
+[透视投影](projection.md#透视与近平面)的 `near` 必须小于 `distance`。
+这个条件约束整个投影，错误指向 `draw`。下例将 `near` 改为 2 后就能画出点。
+
+```hxs-error
+draw project(mode="perspective", distance=10, near=10)
+    | point(p=[1,2,0], r=2);
+```
+
+```text
+1:1  Near plane must be closer than camera distance
+```
+
 ## 图表系列
 
 [图表](charts.md)得到数组后才检查列长。下例中 `x` 有两项，`y` 只有一项，错误指向 `y`。
