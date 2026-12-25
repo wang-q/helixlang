@@ -17,6 +17,37 @@ draw line("load","save", arrow="end", style=@edge);
 两个圆的半径、底色和轮廓相同，文字和名字不同。`with` 返回一个新值，`@node` 的位置和字段保持原样。
 `as @node` 只绑定图元。绘制时才登记 `load` 和 `save`，路径的两端裁到圆周。
 
+## 文字的位置与正文
+
+`text([0,0],"abc" | upper())` 把字符串交给 `upper`，正文为 `ABC`。
+将位置交给 `text` 时，管道可以从形状的名字开始，一直写到文字的基线位置。
+
+```hxs
+draw rect([40,48], size=[64,32], name="load", text="读入", fill="track", stroke="border");
+draw point([184,48],"elbow1");
+draw line("load","elbow1",[184,8], stroke="accent", arrow="end");
+draw "load"
+    | anchor("east")
+    | lerp("elbow1",0.5)
+    | offset([0,8])
+    | text("解析", anchor="base", bg=true, inset=4, color="warm");
+```
+
+`anchor("east")` 取矩形的右边中点 `[72,48]`，`lerp` 取它与折点的中点 `[128,48]`。
+`offset` 将中点上移 8，`text` 把“解析”的基线中点放在 `[128,56]`。
+在 `text` 之后调用 `offset`，移动的是整个文字图元。
+
+```hxs
+text([40,20],"A", anchor="center", bg=true, inset=4, color="accent") as @a;
+draw @a | offset([80,0]) | with(color="warm");
+draw @a;
+@a:color
+```
+
+先画出的 A 在 `[120,20]`，颜色为 `warm`。第二个 A 仍在 `[40,20]`，程序返回 `"accent"`。
+`@a` 是[文字图元记录](../HELIXLANG.md#文字图元的管道)。`draw` 把记录转成 `Stmt::Text`，
+按使用处的坐标系和图层排版，图元的来源指向这条 `draw`。
+
 ## 位置、选项与次序
 
 - `circle(@p,12,fill="warm")` 的前两项给出圆心和半径。`fill` 只在这次调用中指明参数，
@@ -83,6 +114,8 @@ draw circle([24,24],12)
 ## 验收
 
 [文档测试](../../tests/parse.rs)编译规范与本页示例。解析器单元测试按函数注册表核对构造函数、指令和选项表。
+[文字测试](../../tests/text_values.rs)将本页两段文字示例与直接给出位置和字色的 SVG 逐字节对照，
+另查返回值、来源和宿主传入的错误字段。
 [语法测试](../../tests/drawing_syntax.rs)比较直接绘制和用 `as` 绑定后绘制的 SVG 与命名位置，
 并核对纸张和样式使用绑定选项时的结果。
 

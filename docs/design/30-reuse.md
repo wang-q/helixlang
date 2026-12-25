@@ -50,6 +50,15 @@ draw @mark | with(at=[50,10], scale=2, name="b");
 `draw usepic("tick");` 在当前 Rust 库里查找 `tick`。图稿里的 `@tick` 由变量作用域解析。
 `Library::compile_with_source_map` 分别记录注册正文和调用处的行号与循环序号。
 
+### 沿路径放置
+
+[沿切向排列的记号](../topics/nodes.md#让记号沿切向排列)由 `on_path` 按弧长取点，`sloped=true` 让图块的横轴沿切向。
+切向朝左时默认转 180°，加 `upsidedown=true` 保留原方向。这个选择对应
+PGF `pgfcoretransformations.code.tex` 第 479–482 行的 `pgfslopedattime` 和 `pgfallowupsidedownattime`。
+[放置图块](../../src/compile/resolve/mod.rs)时，采样点和切向已经在全图坐标系中。
+嵌套时只把图块的缩放倍数乘以外层缩放的绝对值，避免重复旋转或翻转。
+[图块测试](../../tests/pic.rs)核对外层旋转、曲线上的等距放置与每个记号的朝向。
+
 ## 一列图形与一组语句
 
 ```hxs

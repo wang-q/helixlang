@@ -241,7 +241,7 @@ fn design_examples_run_in_the_documented_host() {
         (integration, 2),
         (guide, 6),
         (coordinates, 3),
-        (drawings, 3),
+        (drawings, 5),
         (include_str!("../docs/design/30-reuse.md"), 5),
         (include_str!("../docs/design/31-directives.md"), 4),
         (include_str!("../docs/design/32-functions.md"), 8),
@@ -272,6 +272,8 @@ fn design_examples_run_in_the_documented_host() {
             List([Int(12), Int(6)].into()),
             Int(11),
             List([List([Int(100), Int(80), Int(60)].into()), Int(3), Int(60)].into()),
+            List(["002", "001", "003"].map(|id| Text(id.into())).into()),
+            List([Int(0), Int(3), Int(10)].into()),
             Text("Depth: 1.250".into())
         ]
     );

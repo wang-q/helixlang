@@ -4,22 +4,11 @@
 
 ## 公共表达式库
 
-0.4.0 开发版从[同级仓库](design/23-hxs-expressions.md#依赖与发行)读取带命名参数接口的 HelixExpr。图稿用 `as` 绑定变量，`each` 显式遍历数组。
-[接入记录](design/23-hxs-expressions.md)列出依赖版本、联测与构建方法。
-[完整程序兼容](design/25-programs.md)记录返回值、混合作图和原文对照测试的实施步骤。
-[绘图扩展](design/26-expression-extensions.md)记录嵌入接口的用法和联调结果。
-[变量、数组和数据表](design/24-hxs-data.md)说明逐行取点和多列等长检查。
-[数组坐标](design/27-array-coordinates.md)说明点、路径步进和标注的位置。
-[图形表达式](design/29-drawing-values.md)用带命名参数的构造函数和管道生成图元，`draw` 读取一个图元值。
-[样式和图块](design/30-reuse.md)用 `as` 绑定选项值和组。生成一列图元可用 `map` 与 `group`，逐项执行语句块用 `each`。
-[绘图指令](design/31-directives.md)只有 `draw`、`each`、`layer`、`page`。组上的 `clip` 限定裁切范围，`spacing` 设置默认间距。
-[更新依赖](design/23-hxs-expressions.md#更新依赖)时同步原生和 WASM 两份锁文件。
-发布前按[接入记录](design/23-hxs-expressions.md#实施与验收顺序)复查图稿、宿主接口和输出。
+0.4.0 开发版从[同级仓库](design/23-hxs-expressions.md#依赖与发行)读取带命名参数接口的 HelixExpr。
+现有的语言设计和示例见[表达式与绘图](design/README.md#表达式与绘图)。
 
-## 终端字符绘图原型
-
-- [ ] 按[终端后端设计](design/21-terminal.md)对照 tva 实际输出复核点线图、箱线图和二维分箱，记录十万和百万散点的绘制耗时与峰值内存。
-
+- [ ] 带命名参数接口的 HelixExpr 发布后，[更新依赖](design/23-hxs-expressions.md#更新依赖)，同步原生和 WASM 锁文件。
+- [ ] 按[发布前核对](design/23-hxs-expressions.md#发布前核对)复查图稿、宿主接口和输出，在没有同级源码的目录里验证发布包。
 
 ## 大规模系统发育树
 
@@ -44,11 +33,9 @@
 HelixLang 负责通用绘图与文件输出，调用入口见 [Rust 接口核对](design/17-library.md)。
 保留 tva 的终端绘图和 necom 的现有输出。暂不实现 R 图形设备，出图无需安装 R、TeX 或 Cairo。
 
-[tikzDevice](https://github.com/daqana/tikzDevice) 的 `src/tikzDevice.c` 将绘制路径、裁切、文字度量、
-位图和换页分成独立操作。以这些操作核对覆盖范围。HelixLang 已有路径、填充规则、裁切组、文字、公式与
-SVG、HTML、PDF 和 PNG 输出。保留现有 `chart` 语义，Rust 调用示例见 `examples/grouped.rs` 和 `examples/hybrid.rs`。
-
-混合位图与多页文档的调用方式见 [Rust 接口核对](design/17-library.md#位图与分页)。
+终端的[六点对照](design/21-terminal.md#与-tva-核对六个点)和[大批量散点实测](design/21-terminal.md#十万与百万个点)分别核对布局与资源用量。
+混合位图和多页文档见[位图与分页](design/17-library.md#位图与分页)。
+插值、翻转和裁切的核对方法见[与 tikzDevice 核对位图](design/17-library.md#与-tikzdevice-核对位图)。
 
 ## 现有边界
 

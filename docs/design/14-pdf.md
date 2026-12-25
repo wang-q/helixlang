@@ -1,274 +1,142 @@
-# 14 · PDF 写出端
+# 从 Figure 写出 PDF
 
-`tools/svg2pdf.py` 把 `hxs` 写出的 SVG 交给浏览器印成一页，`--engine krilla` 换 `tools/svg-pdf`；
-两条都读 SVG，分别由浏览器与 krilla 排版写出。`helixplay` 的
-`docs/SPLIT.md` 要的是另一条：`hxs` 直接读 IR 写 PDF，字仍是字，书里能选中、能搜索（S4）。
-这页记录这条路的设计与当前实现，代码在 `src/render/pdf/`。语法与语义以
-[`HELIXLANG.md`](../HELIXLANG.md) 为准；本页只解释 PDF 写出端的实现选择。
-
-## 依赖
-
-`pdf-writer` 写 PDF 对象、流与交叉引用表。`src/render/pdf/` 负责字体、着色、图案和遮罩，
-并安排对象之间的引用。将已有 SVG 转为 PDF 的 `krilla` 在独立的 `tools/svg-pdf` 中使用。
-
-PDF 与 SVG 共用[根包清单](../../Cargo.toml)中的 `subsetter`。PDF 调用 `subsetter::subset`
-裁出用到的字形。SVG 写出端在 `src/render/svg/subset.rs` 调用 `subset_with_variations`，
-按 `wght` 轴取指定字重的静态实例，因此清单启用了 `variable-fonts`。
-布局使用 `src/text/font.rs` 通过 `ttf-parser` 量得的原字体字宽，嵌入子集不改变字的位置。
-
-## 接口
-
-`src/render/pdf/mod.rs` 提供三个单页矢量图入口。
-
-```rust
-pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String>
-pub fn to_pdf_with_metadata(figure: &Figure, metadata: PdfMetadata<'_>) -> Result<Vec<u8>, String>
-pub fn to_pdf_with_alt(figure: &Figure, metadata: PdfMetadata<'_>, alt: &str) -> Result<Vec<u8>, String>
-```
-
-标题、作者、主题属于输出文件。同一张图可以在写出时指定不同的文档信息，IR 保持不变。
-`PdfMetadata` 的 `title`、`author`、`subject` 均为 `Option<&str>`。
-写出端用 `pdf-writer` 的 `TextStr` 编码提供的字段。三项都为 `None` 时省略 `/Info`，
-输出与 `to_pdf` 逐字节相同。
-
-`to_pdf_pages` 按传入顺序写多页图稿。`to_pdf_document` 接收非空的 `PdfPage` 切片和文档信息，
-每页可单独设置替代文字。启用 `png` 特性后，`PdfPage::images` 可插入位图，单页也可用
-`to_pdf_with_rasters` 或 `to_pdf_with_rasters_and_metadata`。调用示例见[位图与分页](17-library.md#位图与分页)。
-
-`hxs --pdf` 与 `-o` 的 `.pdf` 后缀都调用同一个 PDF 写出端。文件名与目录的判定见
-[命令行](../HELIXLANG.md#71-命令行-hxs)。
+[PDF 写出端](../../src/render/pdf/mod.rs)直接读取图元。`pdf-writer` 写对象、内容流和交叉引用表，
+HelixLang 负责页面变换、字体、图案、着色与蒙版。文字保留字符映射，供阅读器选择和搜索。
+已有 SVG 另可用 `tools/svg2pdf.py` 交给浏览器或 krilla 转换。
 
 ## 页面与坐标
 
-- 一逻辑像素是 1/60 cm（`src/units.rs` 的 `MM = 6`），换成点是 `72 / 2.54 / 60 = 0.472441`。
-- `MediaBox [0 0 w h]`，`w`、`h` 是 `bounds` 的宽高乘 0.472441。
-- 内容流开头 `q` 加一条 `cm`：`[0.472441 0 0 0.472441 -x0*0.472441 -y0*0.472441]`。之后的路径
-  照 IR 的坐标写，纵坐标不取负，PDF 与 IR 都是 y 向上。
-- 线宽、虚线、字号在同一条 `cm` 下，不再逐个换算。
+`pdf::to_pdf` 接收一张 `Figure`，返回 `Result<Vec<u8>, String>`。单页和多页都先按页检查
+边界、坐标、样式、颜色和公式部件。数值须有限，页面宽高须为正。
+写出失败返回英文错误，编译图稿时的诊断仍用 `Diag`。
+[命令行](../HELIXLANG.md#71-命令行-hxs)的 `--pdf` 与 `-o` 指定的 `.pdf` 后缀使用同一写出端。
+多页和插图接口见[位图与分页](17-library.md#位图与分页)。
 
-## 文件骨架
+每毫米 6 个逻辑像素，一个逻辑像素对应 `s = 72 / (2.54 × 60)` 点，约为 0.472441 点。
+设画框左下角为 `[x0,y0]`，宽高为 `w`、`h`。`MediaBox` 为 `[0 0 w×s h×s]`，
+内容流开头的 `cm` 使用矩阵 `[s 0 0 s −x0×s −y0×s]`。
+IR 和 PDF 的纵坐标都向上。路径、线宽、虚线和字号共用这次换算。
 
-`Pdf::new()` 建文档，catalog 与 pages 两棵对象树相互引用，每页一个 `Page`，MediaBox 是
-`[0 0 w h]` 的矩形，页面内容写进 `Chunk::stream`，`Pdf::finish()` 收 xref 与 trailer。
+写出端先收集所有页面用到的字形，写入字体子集，再按页生成内容流。
+每页的 `Resources` 登记字体、着色、图形状态、平铺图案和外部对象，位图与透明组都通过外部对象引用。
+页面内容流按原字节写入，[位图](#位图压缩)单独决定是否压缩。最后由 `Pdf::finish` 写交叉引用表和文件尾。
 
-`pdf-writer` 给每种对象一个 writer：`type0_font`、`cid_font`、`font_descriptor`、`cmap`、
-`function_shading`、`exponential_function`、`stitching_function`、`tiling_pattern`、
-`form_xobject`、`ext_graphics`、`page` 与 `pages`。内容流是 `Chunk::stream` 写的一串字节，
-挂到 `Page::contents`。
+## 文档信息与整图替代文字
 
-页面内容流按原字节写入。位图的颜色和透明度分别用 `flate2` 试压缩。
-当压缩节省的空间足以抵消过滤器条目时，图像流使用 `FlateDecode`。
+`to_pdf_with_metadata` 将 `PdfMetadata` 中给出的标题、作者和主题用 `TextStr` 写进 `/Info`。
+三项都省略时不写这个对象，结果与 `to_pdf` 逐字节相同。文档信息随输出文件指定，
+同一份 IR 可以用不同标题导出。
 
-Resources 只写用得上的：`/Font`（每个用到的 face 与 cut 一份）、`/ExtGState`（每个透明度与蒙版的组合一份）、
-`/Shading`（每种渐变一份）、`/Pattern`（每种瓦片与墨色一份）、`/XObject`（SMask 的 Form 与位图）。
+`to_pdf_with_alt` 为单页指定替代文字。多页时各自设置 `PdfPage::alt`。
+有替代文字的页面把内容包在 `MCID` 为 0 的 `Figure` 中，页面的 `StructParents` 取该页从零开始的序号。
+父树用这个序号查到本页的结构元素。结构树中的 `Document` 按页序列出这些 `Figure`，
+每项的 `Pg` 指向页面，`Alt` 保存替代文字。未提供描述的页面照常写出。
+整份文件都省略描述时不写结构树，空描述或纯空白报错。
+[文档信息测试](../../tests/pdf_metadata.rs)和[分页测试](../../tests/pdf_pages.rs)核对这两层信息。
 
-内容算子由 `Content` 生成：`m`/`l`/`c`/`h` 建路径，`f`/`f*`/`S`/`B` 落墨，`q`/`Q` 存栈，
-`w`/`J`/`j`/`M`/`d` 写描边，`rg`/`RG` 给颜色，`gs` 取 ExtGState，`W`/`n` 裁剪，`sh` 填渐变，
-`/Pattern cs` 与 `scn` 填图案，`BT`/`ET`/`Tf`/`Tm`/`Tj`/`Tc` 写字。
+## 字体与文字
 
-复合路径落笔保留 IR 的子路径边界：每支从自己的 `m` 起笔，只有 `closed` 为真的那支写 `h`，
-最后整条路径只落墨一次。弧长与范围仍用展平几何计算，不能拿它代替落笔路径，否则子路径之间
-会连出直线，单支收口也会丢失。渐变、图案、蒙版和裁切使用同一套边界读取。
+[选字规则](../../src/text/font.rs)和排版时相同。正文字体取 `Figure.font`，
+粗体和斜体分别取调用方给出的 `--bold-font` 和 `--italic-font`。
+粗斜体先找调用方的斜体，再找粗体。缺少对应文件时，内置正体和粗体用 Noto Sans SC，
+斜体和粗斜体用 Arimo。衬线始终用内置的 Noto Serif SC 和 Tinos。
+等宽文字只接收 ASCII，使用 PDF 的 Courier 系列。字宽为字号的 0.6 倍，与排版网格相同。
 
-## 字体
+[字体收集](../../src/render/pdf/font.rs)在写页面之前进行。正文、粗体和斜体配置相同的页面
+共用一份字体表，按字面和字形样式收集这些页用到的字符。
+空文字和字号不大于零的文字、公式不参与收集。公式内部也跳过字号不大于零的单个字形。
+其余字符缺字时报错，不能依赖查看器补字。
 
-| run | 字 |
-| --- | --- |
-| Ui，`Cut::Plain` | 调用方的 `Figure.font`（`--font`），没给就是 `NotoSansSC-ascii.ttf` |
-| Ui，`Cut::Bold` | 同族的 `--bold-font`；没给就用 `NotoSansSC-ascii-bold.ttf` |
-| Ui，`Cut::Italic` | 同族的 `--italic-font`；没给就用 `Arimo-ascii-italic.ttf` |
-| Ui，`Cut::BoldItalic` | 先 `--italic-font`，没有就 `--bold-font`，都没有才用 `Arimo-ascii-bold-italic.ttf` |
+### 字体子集与字符映射
 
-粗体、斜体、粗斜体不再一律是内置：CJK 字族一个文件一个权重，哪一份算“粗”只有调用方知道
-（`Font::with_bold` / `with_italic`，命令行是 `--bold-font` / `--italic-font`）。粗斜体没有
-第四份文件，回退次序如上；把一份斜体再加粗要另画一套轮廓。
+`GlyphRemapper` 按原字形编号建立映射，`subsetter::subset` 将字形从 1 起重新编号。
+TTC 取第 0 个字面。PDF 的 Type 0 字体使用 `/Identity-H`，字符编号 CID 取子集的新字形编号。
+[SVG 子集](../../src/render/svg/subset.rs)还要按 `wght` 轴生成静态实例并补回字符映射表。
 
-衬线四种仍是 crate 内置：正 `NotoSerifSC-ascii.ttf`，粗 `NotoSerifSC-ascii-bold.ttf`，
-斜 `Tinos-ascii-italic.ttf`，粗斜 `Tinos-ascii-bold-italic.ttf`。
+- TrueType 轮廓写成 `CIDFontType2`，在 `FontFile2` 中嵌入子集，`CIDToGIDMap` 取 `Identity`。
+- CFF 轮廓写成 `CIDFontType0`。子集器返回 OpenType 容器，写出端从表目录取出裸 `CFF ` 表，
+  以 `CIDFontType0C` 写入 `FontFile3`，省略 `CIDToGIDMap`。CFF2 等其他轮廓格式报错。
+- `/W` 和 `/ToUnicode` 按新编号写，`Tj` 用同一编号。字宽按原字体的前进量乘 1,000 后取整，
+  `/DW` 为 1,000。计算布局和文字起点时仍量原字体。
+- 不同字符可以共用同一个字形。`/ToUnicode` 只能为该编号选一个字符，
+  有歧义的文字段或公式字形另用 `ActualText` 保存对应的原文。
 
-Mono 四种不嵌字体，用 PDF 的 base-14 `Courier`。`src/text/font.rs` 中 `Face::MONO_ADVANCE = 0.600`
-与 Courier 的 600/1000 相同，换过去宽度不变。
+### 字距与旋转
 
-嵌入的三件事：
+[文字写出](../../src/render/pdf/text.rs)按锚点从横坐标减去零、半个字宽或整个字宽，
+再用 `Tm` 围绕文字盒中心旋转。旋转角与 IR 同向。公式按排版结果逐项写入字形、矩形和路径。
 
-- 字体对象 `Type0`，`/Encoding /Identity-H`，`/DescendantFonts` 指向 CID 字体。
-  TrueType 走 `CIDFontType2` + `FontFile2` + `/CIDToGIDMap /Identity`，CID 就是 GID；
-  CFF 走 `CIDFontType0` + `FontFile3`，流里是裸 `CFF ` 表（`/Subtype /CIDFontType0C`），
-  不写 `/CIDToGIDMap`，CID 仍是 GID。`FontDescriptor` 写 `Ascent`、`Descent`、`FontBBox`
-  与 `Flags`。
-- `/W` 列出用到的字的宽度，`adv = Font::advance(ch) * 1000` 四舍五入；`/DW 1000` 兜底。
-- `/ToUnicode` 给 `bfchar` 表（`UnicodeCmap`），GID 映回字符，字才能选中与搜索。
+指定 `text_length` 时，`Tc` 取 `(目标宽 − 自然宽) / (字数 − 1)`。
+字间空档比字数少一，与 SVG 的 `lengthAdjust="spacing"` 相同。
+单字没有可调的间距。多字调整后用目标宽度确定锚点和旋转中心，写完 `Tj` 把 `Tc` 归零。
 
-使用同一组字体的页面共用字体表。写文件前，每个 face 按 `entry.chars` 的旧 GID 建 `GlyphRemapper`，调
-`subsetter::subset(font.bytes(), 0, &remapper)`。子集删掉 `cmap`，新 GID 从 1 连续编号；
-`Identity-H` 与 `/CIDToGIDMap /Identity` 正好把新 GID 当 CID，`/W` 与 `/ToUnicode` 都按新 GID
-写，内容里的 `Tj` 也从 `Entry.cids` 取新 GID。布局、`font_width` 仍用原字体的 advance，不随
-子集变。
+## 路径与填充
 
-`subsetter` 能吃 TrueType 与 CFF，按输入决定返回什么：TrueType 回一份子集字体，CFF 回一份
-OpenType 容器，里面是要嵌的 `CFF ` 表；写出端从表目录里取出 `CFF ` 再写 `/FontFile3`。
-只有带 `glyf` 的 TrueType 与带 `CFF ` 表的 OpenType 能嵌入；CFF2 与其他轮廓格式在 PDF 写出时
-报错。它们仍可能通过 `Font::from_bytes` 并用于量字或 SVG。该构造函数仍只取 TTC 的 index 0，
-其他 face 不选。
+[路径写出](../../src/render/pdf/path.rs)用 `geom::resolve` 取得几何，直段写 `l`，三次段写 `c`，
+圆弧由 `geom::arc_cubics` 转成三次段。复合路径每个子路径单独写 `m`，只有闭合的子路径写 `h`。
+合起来按 `fillrule` 填充。若改用测量弧长的展平点列，两个子路径之间就会多出一条直线。
+图案、渐变、蒙版与裁切都要保留这些边界。裁切组按填充规则选 `W` 或 `W*`，组末恢复外层状态。
 
-`src/text/font.rs` 已有 `pub(crate) bytes()` 与 `face()`：前者给子集器，后者取轮廓表、`FontBBox`
-与字宽。
+双线先用 `2 × width + core` 的宽度画外层，再以 `core` 的宽度画内层。
+箭头和 SVG 共用端点、缩短量和轮廓。实心头填充，空心头按 `tips::pen` 的宽度描边。
 
-画字：
+[着色与图案](../../src/render/pdf/paint.rs)按图元的范围安排渐变，按全图原点平铺图案。
 
-```text
-BT /F1 <size> Tf 1 0 0 1 <x> <y> Tm <gid…> Tj ET
-```
+- 线性渐变用轴向着色，轴线由边界框和角度确定。两色插值函数的 `/Domain` 为 `[0 1]`。
+  省略该字段时，早期 MuPDF 实测只显示起始颜色。
+- 径向渐变从半径 0 到单位框的半径 0.5。在 `sh` 前用 `cm` 按框的宽高缩放，得到椭圆。
+  早期核对的阅读器会忽略着色对象上的 `/Matrix`。
+- 球面着色沿用 `tikz.code.tex` 第 639–645 行。半径的 0、18%、36%、50%、100% 处各设一个色标。
+  前两处混入 85%、25% 白色，后三处混入 30%、50%、100% 黑色。
+  光源在左上方，SVG 的纵坐标 0.3 对应 PDF 的 0.7。
+- 平铺图案的 `/BBox`、`/XStep`、`/YStep` 使用逻辑像素。图案空间直接映到默认用户空间，
+  所以页面上图案的 `/Matrix` 也要包含页面变换。省略后，间隔 6.326277 个逻辑像素的圆点
+  会按 6.326277 点排列。图案与 SVG 的 `userSpaceOnUse` 一样，不随图形旋转。
 
-- 锚点：`Anchor::West` 的 `x` 就是 `pos.x`，`Center` 减半个宽，`East` 减整个宽
-  （`src/render/svg/mod.rs` 的 `span()`）。
-- 颜色用 `rg` 加 `ExtGState` 的 `/ca`；`Text.color` 与 `Rgba.a` 都走这条。
-- 旋转绕文字盒子中心，与 `src/render/svg/mod.rs` 的文字 `rotate=` 分支同一个轴。`Tm` 写成
-  `T(轴) R(θ) T(-轴) T(x, y)`，
-  θ 用 IR 的 `rotate`，PDF 与 IR 同向，不取负。
-- `text_length`：PDF 没有 `textLength`，用 `Tc` 补差。`Tc` 对每个字都加一次，摊的是字与字之间的
-  空档，所以写 `(目标宽 - 自然宽) / (字数 - 1)`，与 SVG `lengthAdjust="spacing"` 的除数相同；单字
-  没有空档，忽略。写完 `Tj` 把 `Tc` 归零。图里排版给出的 `text_length` 就是自然宽，这一项通常是 0；
-  它管的是外部 IR 把 `text_length` 设成别的数。多个字符调整字距后，锚点定位与旋转中心都按目标宽度计算。
-- 空文字不收集字体；`size <= 0` 的文字与公式也不画、不收集字体或检查缺字（`src/render/svg/mod.rs` 与
-  `src/render/pdf/text.rs` 的写出分支）。
-- 公式字形的 `size <= 0` 时，PDF 绘制与字体收集都会跳过该字形；收集条件与 `Ctx::math` 的绘制
-  条件相同。公式其余部件仍照常写出。
+## 蒙版与透明组
 
-缺字在写流之前查完，`Font::measured(ch)` 为假就报错。Mono 只认 ASCII。
-不同字符可以共用一个字形，字符到字形的映射全部保留；`ToUnicode` 为每个字形选一个字符，
-有歧义的文字段或数学字形另写 `ActualText`，供复制与搜索使用。
+填充和描边的不透明度分别写入 `/ca` 和 `/CA`。随位置变化的不透明度用亮度软蒙版
+`/SMask`，由灰度着色和 `DeviceGray` 透明组组成。蒙版的边界框与内容都用逻辑像素。
+按 [ISO 32000-2 11.6.5.1](https://ia601607.us.archive.org/2/items/iso-32000-2-2020-sponsored/ISO_32000-2-2020_sponsored.pdf#71#163#71)，
+设置蒙版时页面的 `cm` 已生效，蒙版本身无需再乘同一矩阵。
 
-## 填充
+- `Paint::Fade` 的颜色按不透明的 RGB 写入，中心到半径 85% 处保持原不透明度，再降到零。
+- 线性或径向渐变的两端不透明度相差超过 `1e-6` 时，灰度蒙版与颜色渐变共用轴或椭圆。
+  差值在容差内时只写 `/ca`。
+- `Style.fading` 按墨迹框计算，作用于填充、描边和箭头。`side` 沿指定角度线性变化。
+  `circle` 到 `solid` 处保持不透明，再降至零。`ring` 在 `solid` 和外缘处为零，
+  在两者中间为 1。蒙版区域向外扩展较长边的一半，至少 2 个逻辑像素。
 
-每条路径先过 `geom::resolve(item)`：`Seg::Line` 写 `l`，`Seg::Cubic` 写 `c`，`Seg::Arc` 用
-`geom::arc_cubics(center, r, from, sweep)` 折成 `c`，`closed` 写 `h`。圆、椭圆、圆角矩形与扇形
-都在这条路上，`src/render/pdf/path.rs` 不另写几何。
+同一图形状态只能指定一张软蒙版。填充和整个图元都要渐隐时，先在隔离的 RGB 透明组里画带蒙版的填充，
+页面调用该组时再用整项的蒙版，两层不透明度相乘。
+[组透明度](04-ink.md#透明组的交叠处)也先合成组内图元，最后对整组设置一次不透明度。
 
-- `Solid`：`rg` 或 `RG`；alpha 写 `ExtGState` 的 `/ca`、`/CA`。
-- `Shade`：轴向着色（Type 2），轴由 box 与 `angle` 定，函数 Type 2（`C0`、`C1`、`N=1`、`/Domain [0 1]`）。
-  缺 `/Domain` 时 MuPDF 只给 `C0`，纯色。两端 alpha 不同时颜色仍写 RGB，透明度另做一张灰度
-  SMask（见「蒙版」）；两端相同就只写 `/ca`。
-- `Radial`：径向着色（Type 3），内圆半径 0，外圆由 `edge` 定。`svg` 的 `r=0.5` 是 box 的一半，
-  所以是椭圆：`/Matrix` 试过的几个读者不吃，改用 `sh` 前面多一条 `cm` 把椭圆缩出来。
-- `Ball`：同是 Type 3，五个停 0、0.18、0.36、0.5、1，前两站往白里调 85% 与 25%，后三站往黑里
-  调 30%、50%、100%（`tikz.code.tex:639-645`）。`svg` 的光在 y 向下的 30% 处，PDF 的 `fy` 写
-  0.7。
-- `Fade`：平色加一张径向灰 mask。颜色照 `rgba` 的 RGB 写成不透明，mask 在 0 与 0.85 两站取
-  `Rgba.a`，到 1 处归零；单位圆用 form 的 `cm` 拉成 box 的椭圆。`shadow` 的影子就是这一种。
-- `Pattern`：Tiling Pattern。`/BBox` 与 `/XStep`、`/YStep` 是瓦片的 IR 尺寸，`/Matrix` 写页面那条
-  `cm`。pattern space 先经 `/Matrix` 映到默认用户空间，不再乘页面 CTM，所以这一条不能省，也不能
-  写成 identity：identity 会让 6.33 IR 的格子变成 6.33pt，正好大一倍。瓦片内容按 `Tile` 的几何
-  在 y 向上写，五种各自画：`dots` 四角各一颗 0.5pt 的点，`fivepointed-stars` 按五个角，`bricks`
-  五段 0.8pt 的线，`horizontal-lines-light-blue` 的两条带连底色，`crosshatch-dots-light-steel-blue`
-  的底色与两对点；后两种自带颜色，`pattern` 的颜色参数只给前三种。图案挂在图的原点，不随 `rotate=`
-  转，与 SVG 的 `userSpaceOnUse` 同口径。
-- `Clip`：`q`、区域路径 `W n`、子项、`Q`。区域是任意 `Item`，按 `Item::Clip` 的顺序递归。
-- 其余：`d` 写虚线（数组与 `dashphase`），`J`/`j`/`M` 写端头、折角与 miter，`w` 写线宽，
-  `fillrule` 决定 `f` 还是 `f*`。`double` 画两遍：先宽 `2*width + core` 的 border 色，再宽
-  `core` 的 `double` 色（`src/render/svg/mod.rs` 的 `put()`）。
-- `Style.fading` 是整项外面的遮罩：先 `q`，给这一项戴上 mask，再画，最后 `Q`。刷子（描边与
-  箭头）也在里面，才与 `svg` 的 `write_item` 同口径。填充自己带坡（`Fade`、或两端 alpha 不同
-  的渐变）时，这一项先画进一张隔离的组：组里戴填充的坡，页面上给组戴 `fading=`，两层透明度
-  相乘，见「蒙版」。
-- `Item::Math` 的 `parts` 是路径，照 `PathCmd` 画。
+`gs` 只修改指定的参数。从有蒙版回到无蒙版时要显式写 `/SMask /None`，否则下一项会沿用前一项的蒙版。
+写出端缓存当前填充、描边不透明度和蒙版，连续相同时省去重复设置。退出裁切组或蒙版后，
+图形状态随 `Q` 恢复，缓存同时清空。
 
-箭头不在 IR 里。`src/render/svg/mod.rs` 的 `arrows()` 用 `geom::arrow_ends`、`tips::shortening`、
-`tips::seats`、`tips::placed` 取轮廓，PDF 走同一条路：实心头填充，空心头按 `tips::pen` 的
-宽度描边。
+## 位图压缩
 
-## 蒙版
+`pdf::to_pdf_with_rasters` 用 flate2 的快速模式分别压缩 RGB 图像和灰度软蒙版。
+计入 `/FlateDecode` 字段后文件能缩小时才采用压缩流。完全不透明的图像省略软蒙版。
+[混合输出测试](../../tests/hybrid.rs)用半透明色块检查两个压缩流，用随机颜色矩阵检查原始流。
 
-`Paint::Fade`、两端 alpha 不同的渐变、`Style.fading` 都落成 Luminosity 的 SMask。一张 mask
-是一个 Form XObject：Resources 里放一条 DeviceGray 的 Function shading，Group 的 `/CS` 也是
-DeviceGray，form 的内容就是 `sh`（径向的再先 `cm`）。
+下表是 `ba3395f` 收录的压缩实验。用 Poppler 的 `pdftoppm` 将长边渲染为 1,000 像素，
+每次启动一个进程，取 11 次的中位数。
+两组压缩前后的 PPM 均逐字节相同。表中耗时包含解压与渲染，不含 PDF 写出。
 
-form 的 `BBox` 与 form 里的坐标都写 IR 的逻辑像素。`gs` 是在页面开头那条 `cm` 生效之后发出
-的，[ISO 32000-2 11.6.5.1](https://ia601607.us.archive.org/2/items/iso-32000-2-2020-sponsored/ISO_32000-2-2020_sponsored.pdf#71#163#71)
-把这条 `cm` 算进蒙版的坐标，所以 form 不再加 `/Matrix`。
+| 图稿 | 原始字节 | 压缩后字节 | 原始耗时 | 压缩后耗时 |
+| --- | ---: | ---: | ---: | ---: |
+| 36 格碱基组成 | 560,292 | 16,523 | 17.16 毫秒 | 18.36 毫秒 |
+| 1000 × 1000 合成热图 | 4,001,050 | 236,464 | 41.74 毫秒 | 52.80 毫秒 |
 
-三种来源的灰度坡：
+合成图的颜色每 10 个像素变化，透明度按横坐标对 256 取余，底色为橙色。
+两张图压缩后的文件较小，读取时的解压增加了渲染时间。
+与纯矢量图对照的结果见[局部栅格化与印刷尺寸](16-png.md#局部栅格化与印刷尺寸)。
 
-- `Paint::Fade`：Radial，`coords=[0.5 0.5 0 0.5 0.5 0.5]`，坡是 0 处 `a`、0.85 处 `a`、1 处 0；
-  `cm` 用 box 的宽高，把单位圆拉成椭圆。
-- 渐变端点 alpha：Shade 复制颜色渐变的轴（`reach = 0.5*(|sin|+|cos|)`），Radial 复制同一
-  条单位圆 `cm`。两端的 alpha 差小于 1e-6 就不做 mask，只写 `/ca`。
-- `Style.fading`：框取 `item_bounds(item, 图自身的字体)`，与 `src/render/svg/mod.rs` 的 `masked` 同一
-  组坡：`side` 沿角度线性；`circle` 到 `solid` 保持 1，再落到 0；`ring` 在 `solid` 处为 0，
-  中点 `mid=(solid+1)/2` 处为 1，到 1 又回 0。mask 区域在墨迹框外放
-  `m = max(0.5*max(w,h), 2)`。
+## 复核
 
-`Ctx::alpha` 记着当前流里的 `(ca, CA, mask)`，与要写的一样就不重写。`gs` 只改它点名的参数，
-所以从有 mask 的状态回到没有时必须显式写 `/SMask /None`。裁切组或遮罩作用域结束后清空缓存，
-因为栈里的状态已经回退；只为渐变填充建立的局部裁剪栈不改透明度状态，也不清缓存。
-
-`Style.fading` 与 `Paint::Fade`、或与两端 alpha 不同的渐变同时出现时是两张 mask。一个图形
-状态只认一张 `/SMask`，所以这一项画进一张 `/Group << /S /Transparency /I true /CS /DeviceRGB >>`
-的 Form：组的内容照常写，填充的坡是组自己的 SMask；页面在 `Do` 之前给组戴 `fading=` 的
-SMask。两张坡的灰度相乘，与 SVG 里 `<g mask>` 套一个自带 alpha 的形状同口径。`Fade` 的颜色
-本身写成不透明，透明度只由 mask 给。
-
-## 数值与错误
-
-- 写出前检查页面边界、图元几何、样式参数、颜色通道与公式部件里的数值，都必须通过
-  `is_finite`；页面宽高为 0 或负也报错。库调用方直接构造的 IR 同样执行这项检查。
-- 错误是 `String`，英文，与 `compile` 的 `Diag` 分开；CLI 印到 stderr 后退出。
-
-## 测试
-
-`tests/pdf.rs`：
-
-- 一条线、一个矩形、一段文字，出 PDF 后以 `%PDF-` 开头；同一 `Figure` 连出两次，字节相同。
-- `figures/tree.hxs` 出的文件里有 `/FontFile2`、`/ToUnicode`、`/Identity-H`；抽取文字用
-  PyMuPDF 手工核过，字能选中。
-- Mono 里的汉字、Ui 字体里没有的字，都是英文错误。
-- `Fade`、两端 alpha 不同的渐变、`Style.fading` 的文件里有 `/SMask`、`/Luminosity` 与
-  `/DeviceGray`；`ball` 有 `/FunctionType 3` 与四条 Type 2（五站四段）；蒙版之后回到无蒙版的
-  状态里有 `/SMask /None`。
-- 渐变端点 alpha 与 `fading=` 同在一项时写两条 `/SMask`，组带 `/I true`，填充的坡在组里、
-  `fading=` 在组外。
-- 五种图案各写一条 `/PatternType 1`、`/PaintType 1` 与 `/TilingType 1`，`dots` 的 `BBox` 是
-  6.326277；图案仍能戴 `fading` 的 SMask。
-- 字体子集：用 `NotoSansSC-ascii.ttf`（112 KB）出一份带字的 PDF，`/Length1` 小于原字体的一半，
-  `/ToUnicode` 与 `/Identity-H` 仍在；`minimal.pdf` 随之缩小。
-- CFF 字体（`tests/fixtures/cff-subset.otf`，Source Han Sans 的四个字母的子集）出
-  `/CIDFontType0`、`/CIDFontType0C` 与 `/FontFile3`，没有 `/CIDFontType2`。
-- 金样放 `tests/golden/pdf/`，逐字节比；升 `pdf-writer` 时说明字节变化。
-
-## 与文档的同步
-
-已同批改：
-
-- `docs/HELIXLANG.md` 的 §3「IR」与 §8 的代码位置；
-- `README.md` 的 PDF 一节与库示例；
-- `CHANGELOG.md` 的 Unreleased。
-
-## 已经落地的
-
-1. `Cargo.toml` 加 `pdf-writer = "0.15"`，`src/lib.rs` 导出 `pdf` 模块。
-2. `src/render/pdf/` 写页面、坐标、路径、`Solid`、`Clip`；`tests/pdf.rs` 覆盖写出结构、字体、遮罩、图案与金样。
-3. 字体表、`ToUnicode`、文字与 `text_length`、缺字错误。
-4. `Shade`、`Radial`、虚线、`double`。
-5. `hxs --pdf` 与 `-o *.pdf`；金样 `tests/golden/pdf/minimal.pdf`、`shades.pdf` 与 `patterns.pdf`。
-6. `Fade`（含 `shadow` 的副本）、渐变两端 alpha、`Style.fading` 走 Luminosity 的 SMask，
-   `Ball` 写成五停点的径向坡；五种 `Pattern` 写成 Tiling Pattern。
-7. 字体按实际用到的字形裁成子集，`minimal.pdf` 从 114 KB 降到几 KB。TTC 仍只取 index 0。
-8. `fading=` 与填充自带的坡同用时，用一张隔离的组把两张 SMask 相乘；
-   `tests/pdf.rs` 的 `a_fading_mask_multiplies_with_a_gradient_alpha` 钉住这一结构。
-9. CFF 轮廓出 `CIDFontType0`，`/FontFile3` 里是子集容器中取出的裸 `CFF ` 表；
-   `tests/fixtures/cff-subset.otf` 是测试字体，`tests/pdf.rs` 钉住字体对象的写法。
-   `subsetter` 对 CFF 输入返回 OpenType 容器，所以写出端要读表目录。PDF 写出端不支持 `CFF2` 轮廓。
-10. 每个 cut 一份调用方给的脸：`Font` 带同族的粗体与斜体文件，`Cut::face` 按 cut 取；
-   命令行 `--bold-font` / `--italic-font`，`tests/faces.rs` 钉住量宽、回退、PDF 嵌入与 SVG
-   预览的 family。
-
-## 还没定
-
-- 中文的衬线：正体、粗体、斜体已能由调用方指定，`face=serif` 仍是内置的 ASCII 衬线；
-  要换得给 `face=serif` 也开一条“调用方给文件”的路。
-- 要不要给 `pdf-writer` 标版本上限。
-
-## 整图替代文字
-
-`pdf::to_pdf_with_alt` 将页面内容包在 MCID 为 0 的 Figure 中，结构树中的 Figure 指向该页与内容编号。
-页面的 `StructParents` 为 0，父树的第零项指回该结构元素。替代文字写入 `Alt`。不传替代文字时仍按原样写出。
+[PDF 测试](../../tests/pdf.rs)逐字节比较[三份金样](../../tests/golden/pdf/)，
+并检查子路径、蒙版、字距、字符映射、缺字和非有限数值。
+[字形样式测试](../../tests/faces.rs)核对调用方指定的粗体和斜体。
+同一份图稿在 PNG、轮廓 SVG 和 PDF 中的颜色与文字范围见[跨格式像素检查](16-png.md#跨格式像素检查)。

@@ -66,7 +66,13 @@ fn equivalent_labels_are_equal_as_records() {
 
 #[test]
 fn the_design_examples_match_explicit_labels() {
-    let mut examples = include_str!("../docs/design/28-text-values.md")
+    let (_, section) = include_str!("../docs/design/29-drawing-values.md")
+        .split_once("## 文字的位置与正文")
+        .unwrap();
+    let mut examples = section
+        .split("\n## ")
+        .next()
+        .unwrap()
         .split("```hxs\n")
         .skip(1)
         .map(|s| s.split_once("```").unwrap().0);

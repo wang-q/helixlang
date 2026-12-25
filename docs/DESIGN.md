@@ -36,7 +36,7 @@ HXS 是 HelixExpr 的超集。验收时把完整程序原样交给两个入口�
 跨语句绑定、作用域与单位圆示例见[接入记录](design/23-hxs-expressions.md)。
 
 Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。将整行交给公共求值器时，
-宿主把字段转成[关联列表](design/22-expressions.md#数组关联列表与公共函数)。`@行:数` 读取当前记录的 `数` 字段。
+宿主把字段转成[关联列表](design/24-hxs-data.md#按字段取值)。`@行:数` 读取当前记录的 `数` 字段。
 
 例如，给定数值 `@x`，可写 `draw line([0,0],advance([max(10,@x),sqrt(36)]));`。
 数组里的两个分量在同一表达式中求值，`advance` 更新相对坐标的参考点。
@@ -164,12 +164,45 @@ PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一
 第 253 行记载标记尺寸与画布缩放分开。组缩放改变数据框的宽高，散点与图例共用
 `src/path/mark.rs` 的轮廓，按输出像素画。
 
-### 图块、投影与区域
+### 图块与坐标
 
-图块按 TikZ pics 的局部变换展开。图稿用 `as` 保存组或返回组的函数。Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接收 `ast::Coord`。
+图块按 TikZ pics 的局部变换展开。图稿用 `as` 保存[组或返回组的函数](design/30-reuse.md#图块是可以重复放置的组)。
+Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接收 `ast::Coord`。
 每次调用 `Library::compile` 时，库里的坐标与图内的点一起解析，重名报错。
 同一个 `Library` 可以供多份图稿使用。`usepic` 放置注册图块，`mark` 沿路径放置记号。
-投影沿用 CeTZ 的相机次序，区域运算沿用它的双绕数判定，见[设计记录](design/15-projection.md)。
+
+### 三维投影与遮挡
+
+`project` 接收三维点列。[投影器](../src/syntax/parse/project.rs)先旋转、裁剪和投影，
+再把点、折线、凸面和文字展开为二维图元，沿用已有的样式、分组和文字排版。
+输入点和二维结果用单精度，旋转与裁剪用双精度。裁剪产生的各段保留原对象的行号。
+
+视图矩阵沿用 CeTZ `src/draw/projection.typ` 第 11–19 行的 `Rx Ry Rz`。
+对列向量先绕纵深轴转，再绕纵轴、横轴转。正交投影舍去纵深。
+透视相机在纵深轴正向，距原点 `d`，纵深为 `z` 的点按 `d / (d − z)` 缩放。
+设旋转后最大纵深为 `hi`，最大与最小纵深之差为 `span`。近平面距相机默认
+`near = 0.01 × max(span, 1)`。自动距离取 `max(hi + max(2 × span, 3 × near), 2 × near)`，
+纵深相同或全为负时相机仍在原点前方。显式给出的距离保持原值，可用近平面剖开模型。
+
+通常按裁剪后各顶点的平均纵深从远到近绘制，同深保留输入次序。
+[相交面](topics/projection.md#相交面与坐标轴)在交线两侧的前后关系相反。
+裁剪后只剩两个凸面，且都显式指定 `stroke="none"` 时，分别求每个面与对方所在平面的交段。
+沿两面法向量的叉积方向比较区间，重合长度超过数值容差才拆分第一个面。
+用裁剪近平面的同一套半空间求交算法取得远近两片，把第二个面画在中间。
+透视按相机所在侧判定远近，正交按纵深轴正向判定。带描边的面若拆开会沿交线多画一道边。
+[投影测试](../tests/projection.rs)核对交段错开、反转顶点次序、裁剪和拆分后的绘制次序与来源。
+
+### 区域布尔
+
+`boolean` 读取图内两个已经变换过的命名区域。外部预处理只能取得传给它的轮廓，
+图内的子路径边界和各自的填充规则要到编译时才能一并取得。
+[区域运算](../src/compile/path/boolean.rs)沿用 CeTZ `cetz-core/src/path/boolean/engine.rs`
+的做法，用 kurbo 0.13 表示路径，linesweeper 0.3 建立拓扑。先按两个区域各自的
+`nonzero` 或 `evenodd` 规则判断内外，再对两个判断结果求并、交、差或异或。
+
+原型用两个边长为 10、横向错开 5 的正方形核对，四种结果的面积依次为 150、50、50、100，
+并通过 wasm32 构建检查。[区域测试](../tests/boolean.rs)用同一对正方形核对闭合轮廓数，
+另查带孔区域、相切产生的空交集和两种填充规则混用的情形。
 
 ### SVG 与 PDF
 

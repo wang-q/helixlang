@@ -107,19 +107,19 @@ fn density_throughput() {
     }
 }
 
+// The six observations in docs/design/21-terminal.md.
+const TVA_POINTS: [(f64, f64); 6] =
+    [(1., 1.), (2., 4.), (3., 2.), (4., 6.), (5., 3.), (6., 5.)];
+
 #[test]
 fn tva_sample_bins() {
-    let points = [1., 4., 2., 6., 3., 5.]
-        .into_iter()
-        .enumerate()
-        .map(|(i, y)| ((i + 1) as f64, y));
     let opts = Options {
         cols: 6,
         rows: 6,
         ..Default::default()
     };
     let plot =
-        helixlang::terminal::density(points, [0.5, 6.5], [0.5, 6.5], &opts).unwrap();
+        helixlang::terminal::density(TVA_POINTS, [0.5, 6.5], [0.5, 6.5], &opts).unwrap();
     assert_eq!(plot, "   █  \n     █\n █    \n    █ \n  █   \n█     \n");
 }
 
@@ -131,16 +131,17 @@ fn density_axes() {
         rows: 10,
         ..Default::default()
     };
-    let pts = [1., 4., 2., 6., 3., 5.]
-        .into_iter()
-        .enumerate()
-        .map(|(i, y)| ((i + 1) as f64, y));
-    let s = density_chart(pts, [1., 6.], [1., 6.], &opt).unwrap();
-    println!("{s}");
-    assert_eq!(s.lines().count(), 10);
-    assert!(s.lines().all(|l| l.chars().count() == 40));
-    assert!(s.contains("Max:1"));
-    assert_eq!(s.matches('█').count(), 7);
+    for size in [opt, Options::default()] {
+        let s = density_chart(TVA_POINTS, [1., 6.], [1., 6.], &size).unwrap();
+        println!("{s}");
+        assert_eq!(s.lines().count(), usize::from(size.rows));
+        assert!(
+            s.lines()
+                .all(|l| l.chars().count() == usize::from(size.cols))
+        );
+        assert!(s.contains("Max:1"));
+        assert_eq!(s.matches('█').count(), TVA_POINTS.len() + 1); // Include the legend.
+    }
     opt.ascii = true;
     let empty = density_chart([], [-1., 1.], [-0.5, 0.5], &opt).unwrap();
     assert!(empty.is_ascii() && empty.contains("Max:0") && empty.contains("-0.5"));
@@ -156,24 +157,32 @@ fn tva_series() {
         rows: 10,
         ..Default::default()
     };
-    let pts = [(1., 1.), (2., 4.), (3., 2.), (4., 6.), (5., 3.), (6., 5.)];
     let range = [1., 6.];
-    let dots = scatter_chart(pts, range, range, &opt).unwrap();
     let bits = |s: &str| {
         s.chars()
             .filter(|c| ('⠁'..='⣿').contains(c))
             .map(|c| (c as u8).count_ones())
             .sum::<u32>()
     };
-    assert_eq!(bits(&dots), 6);
-    let line = line_chart(pts, range, range, &opt).unwrap();
-    assert!(bits(&line) > bits(&dots));
-    let boxes = box_chart([(3., [1., 2., 3.5, 5., 6.])], range, range, &opt).unwrap();
-    assert!(boxes.lines().nth(3).unwrap().contains("├─┤"));
-    for plot in [dots, line, boxes] {
-        println!("{plot}");
-        assert_eq!(plot.lines().count(), 10);
-        assert!(plot.lines().all(|l| l.chars().count() == 40));
+    let stats = [(3., [1., 2.25, 3.5, 4.75, 6.])];
+    for (size, rows) in [(opt, [2, 4, 6]), (Options::default(), [6, 11, 17])] {
+        let dots = scatter_chart(TVA_POINTS, range, range, &size).unwrap();
+        assert_eq!(bits(&dots), TVA_POINTS.len() as u32);
+        let line = line_chart(TVA_POINTS, range, range, &size).unwrap();
+        assert!(bits(&line) > bits(&dots));
+        let boxes = box_chart(stats, range, range, &size).unwrap();
+        for (row, glyph) in rows.into_iter().zip(["┌┴┐", "├─┤", "└┬┘"])
+        {
+            assert!(boxes.lines().nth(row - 1).unwrap().contains(glyph));
+        }
+        for plot in [dots, line, boxes] {
+            println!("{plot}");
+            assert_eq!(plot.lines().count(), usize::from(size.rows));
+            assert!(
+                plot.lines()
+                    .all(|l| l.chars().count() == usize::from(size.cols))
+            );
+        }
     }
     assert!(box_chart([(2., [1., 4., 3., 5., 6.])], range, range, &opt).is_err());
     assert!(line_chart([(1., 7.)], range, range, &opt).is_err());

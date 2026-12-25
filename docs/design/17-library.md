@@ -16,7 +16,7 @@
 ## 集成核对
 
 - `cargo test --example grouped` 比较同一张分组图的语言输入和 Rust 输入。SVG 和 PNG 逐字节比较，PDF 检查能否写出。
-- `cargo run --example hybrid` 用同一份碱基组成数据生成纯矢量图和混合图。[印刷尺寸与图层](16-png.md)记录采样规则。
+- `cargo run --example hybrid` 用同一份碱基组成数据生成纯矢量图和混合图。[印刷尺寸与图层](16-png.md#局部栅格化与印刷尺寸)记录采样规则。
 - 外部项目优先使用构造函数，避免复制整份 `Figure` 字段表。解析器、AST、源码映射与语法键表适合编辑器和语言工具，绘图数据结构无需依赖这些接口。
 - `Figure.items` 和 `Figure.bounds` 可分别修改。修改图元后应重新计算自动边界，或保留调用方指定的固定画框。
 
@@ -82,6 +82,47 @@ let bytes = to_pdf_document(&pages, metadata)?;
 设置了 `alt` 的页面在文档结构树中各占一个 Figure，按页序排列。省略 `alt` 时该页仍会输出，空字符串或纯空白会报错。
 可运行 `cargo test --test pdf_pages` 核对跨页字体、位图和替代文字。
 
+### 与 tikzDevice 核对位图
+
+核对 R 图形设备时，参考 [tikzDevice](https://github.com/daqana/tikzDevice) 0.12.6（`c7a370e`）
+的 `src/tikzDevice.c` 第 412–420、481–519 行。按回调检查路径、裁切、度量、位图和换页。
+R 的设备管理、TeX 编译和交互回调留在参考实现中。
+
+- 路径保留各子路径的边界与填充规则。传入 R 的线型和 `lwdUnit` 时，由调用方换算为线型和逻辑像素。
+- `clip` 替换矩形窗口。HXS 的嵌套裁切取交集，改用另一个窗口时写两个并列裁切组。
+- `metricInfo` 和 `strWidth` 对应字体度量，HelixLang 直接读取字体文件。
+- `newPage` 换页后，`onefile` 决定各页是否共用一个 TeX 文件。HelixLang 用 `PdfPage` 逐页组织图稿。
+
+只查回调名容易误判。第 1734–1750 行的图案、裁切路径和蒙版回调返回空值或执行空操作。
+第 500 行的注释把位图也列作空实现，但 `TikZ_Raster` 第 1590–1667 行按宽高的符号翻转行列，
+调用 R 写出 PNG，再把旋转角和插值选项传给 PGF。
+
+在临时目录运行以下 R 脚本。第二次调用交换左右边界，再旋转 12°。
+
+```r
+options(tikzLatex=Sys.which("tectonic"))
+library(tikzDevice)
+tikz("probe.tex", width=3, height=2, bareBones=TRUE)
+par(mar=rep(0,4))
+plot.new()
+plot.window(c(0,1),c(0,1))
+rect(.1,.1,.9,.9,col="#ff000080")
+img=as.raster(matrix(c("red","green","blue","black"),2))
+rasterImage(img,.1,.2,.4,.7,interpolate=FALSE)
+rasterImage(img,.9,.2,.6,.7,angle=12,interpolate=TRUE)
+dev.off()
+```
+
+用 `article` 文档加载 `tikz`，在 `tikzpicture[x=1pt,y=1pt]` 中写 `\input{probe.tex}`。
+片段中的角度分别为 0° 和 12°，插值分别为 `false` 和 `true`。用 Tectonic 0.16.9 编译后，
+`pdfimages -list` 列出两张 2 × 2 彩图及各自的灰度软蒙版，两张彩图的 `interp` 都为 `no`。
+
+同样检查 `tests/testthat/standard_graphs/` 下的样图，只统计彩图。
+`base_raster.pdf` 的 6 × 4 图像有 `yes` 也有 `no`，`base_raster_noresample.pdf` 的 3 × 3 图像为 `yes`。
+两份 87 × 61 的样例中，`raster_reflection.pdf` 为 `no`，`grid_raster.pdf` 为 `yes`。
+复核插值时应分别查看源选项、PDF 图像对象和实际显示。
+这个实验没有调用 TeX 文字度量。运行 HelixLang 的[位图测试](../../tests/raster_output.rs)无需 R 或 TeX。
+
 ## 直接绘制外部树
 
 `tree::draw_indexed` 从根 ID 开始，按调用方给出的子节点顺序遍历。回调借出标签和子节点切片，入枝长度用 `f64`。以 necom 的 `Tree` 为例，已有根节点 `root` 和绘图选项 `options` 时可这样调用。
@@ -131,3 +172,10 @@ let preview = chart.terminal(&Default::default()).unwrap();
 宽和高以逻辑像素计，只包含绘图区。刻度标签、标题和图例会扩大成图边界。同一份 Figure 可交给 PDF 和 PNG 写出端。终端直接读取点列，标记须占一列。终端和 PNG 入口需要默认启用的 `png` 特性。
 
 两种布局都保留范围端点，内部刻度沿用 HXS 的 1、2、5 步长选择规则。标签按字体宽度或终端列宽分别避让。HXS 仍可单独指定步长和次刻度。跨后端核对见 `tests/chart_api.rs`。
+
+借用点列省去了复制输入的开销。`Chart::figure` 仍为每个标记建立文字图元。
+[计时程序](../../examples/expr_cost.rs)在 320 × 180 的绘图区画一百万个点，关闭连线，
+生成 1,000,026 个图元。按[闭包计时的环境](23-hxs-expressions.md#解析求值和出图)运行
+`/usr/bin/time -f '%M' target/release/examples/expr_cost` 五次，取中位数。
+构造图元用时 554.83 毫秒，未计 SVG 写出。整个进程的峰值常驻内存为 998,164 KiB。
+只需位图时，还可对照[批量绘制散点](16-png.md#密集数据图层)的测量。
