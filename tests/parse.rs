@@ -183,7 +183,7 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/spec/text.md"), 13),
         (include_str!("../docs/spec/paths.md"), 72),
         (include_str!("../docs/spec/projection.md"), 7),
-        (include_str!("../docs/spec/nodes.md"), 59),
+        (include_str!("../docs/spec/nodes.md"), 57),
         (include_str!("../docs/spec/painting.md"), 9),
     ] {
         let examples = fenced_examples(manual, "hxs");
@@ -404,8 +404,9 @@ fn documented_shape_sizes_anchors_and_borders_survive_layout() {
     use helixlang::{Item, P};
 
     let spec = include_str!("../docs/spec/nodes.md");
-    let section = |heading| section_drawings(spec, heading);
-    let [frames, pair]: [String; 2] = section("### 用点和形状定框").try_into().unwrap();
+    let [frames, pair]: [String; 2] = section_drawings(spec, "### 用点和形状定框")
+        .try_into()
+        .unwrap();
     let fit = compile(&frames).unwrap();
     assert!(matches!(&fit.items[3], Item::Rect { min, max, .. }
         if (max.x - min.x, max.y - min.y) == (258., 78.)));
@@ -415,12 +416,6 @@ fn documented_shape_sizes_anchors_and_borders_survive_layout() {
     let padded = compile(&pair).unwrap();
     assert!(matches!(&padded.items[2], Item::Rect { min, max, .. }
         if *min == P::new(-8., -8.) && *max == P::new(312., 68.)));
-
-    let [edges, centers]: [String; 2] = section("## 按间距定位").try_into().unwrap();
-    let a = compile(&edges).unwrap();
-    let b = compile(&centers).unwrap();
-    assert_eq!(a.names["w1"].at().y - a.names["c1"].at().y, 78.);
-    assert_eq!(b.names["p"].at().y - b.names["q"].at().y, 60.);
 
     for (heading, rotations) in [
         ("### 菱形、三角形与飞镖", &[0., 0., 0., 45.][..]),
@@ -438,6 +433,18 @@ fn documented_shape_sizes_anchors_and_borders_survive_layout() {
         });
         assert!(angles.eq(rotations.iter().copied()), "{heading}");
     }
+}
+
+#[test]
+fn documented_spacing_starts_at_the_rim_or_the_explicit_anchor() {
+    let net = section_drawing(
+        include_str!("../docs/tutorials/02-a-petri-net.md"),
+        "## 独立示例",
+    );
+    let boxes =
+        section_drawing(include_str!("../docs/spec/coordinates.md"), "### 量中心");
+    assert_eq!(net.names["w1"].at().y - net.names["c1"].at().y, 78.);
+    assert_eq!(boxes.names["a"].at().y - boxes.names["b"].at().y, 60.);
 }
 
 #[test]

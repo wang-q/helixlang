@@ -12,7 +12,7 @@
    "file": "templates/01-point.hxs",
    "covers": "point",
    "source": "docs/spec/coordinates.md",
-   "line": 119,
+   "line": 122,
    "lock": "golden",
    "statements": [
     "draw",
@@ -52,7 +52,7 @@
    "file": "templates/04-grid.hxs",
    "covers": "grid",
    "source": "docs/spec/paths.md",
-   "line": 463,
+   "line": 467,
    "lock": "golden",
    "statements": [
     "draw",
@@ -130,7 +130,7 @@
    "file": "templates/10-brace.hxs",
    "covers": "brace",
    "source": "docs/spec/paths.md",
-   "line": 760,
+   "line": 767,
    "lock": "golden",
    "statements": [
     "draw",
@@ -143,7 +143,7 @@
    "file": "templates/11-parabola.hxs",
    "covers": "parabola",
    "source": "docs/spec/paths.md",
-   "line": 614,
+   "line": 621,
    "lock": "golden",
    "statements": [
     "draw",
@@ -156,7 +156,7 @@
    "file": "templates/12-text.hxs",
    "covers": "text",
    "source": "docs/spec/nodes.md",
-   "line": 1167,
+   "line": 1139,
    "lock": "golden",
    "statements": [
     "draw",
@@ -181,7 +181,7 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/spec/paths.md",
-   "line": 2045,
+   "line": 2052,
    "lock": "golden",
    "statements": [
     "draw",
@@ -244,7 +244,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/spec/paths.md",
-   "line": 1477,
+   "line": 1484,
    "lock": "golden",
    "statements": [
     "draw",
@@ -259,7 +259,7 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/spec/coordinates.md",
-   "line": 1413,
+   "line": 1425,
    "lock": "golden",
    "statements": [
     "draw",
@@ -288,7 +288,7 @@
    "file": "templates/22-as.hxs",
    "covers": "as",
    "source": "docs/spec/nodes.md",
-   "line": 1000,
+   "line": 972,
    "lock": "golden",
    "statements": [
     "draw",
@@ -301,7 +301,7 @@
    "file": "templates/23-bbox.hxs",
    "covers": "bbox",
    "source": "docs/spec/paths.md",
-   "line": 1599,
+   "line": 1606,
    "lock": "golden",
    "statements": [
     "page",
@@ -317,7 +317,7 @@
    "file": "templates/24-each.hxs",
    "covers": "each",
    "source": "docs/spec/nodes.md",
-   "line": 1490,
+   "line": 1462,
    "lock": "golden",
    "statements": [
     "group",
@@ -332,7 +332,7 @@
    "file": "templates/25-math.hxs",
    "covers": "math",
    "source": "docs/spec/nodes.md",
-   "line": 1389,
+   "line": 1361,
    "lock": "golden",
    "statements": [
     "draw",
@@ -344,7 +344,7 @@
    "file": "templates/26-row.hxs",
    "covers": "row",
    "source": "docs/spec/nodes.md",
-   "line": 1408,
+   "line": 1380,
    "lock": "golden",
    "statements": [
     "draw",
@@ -359,7 +359,7 @@
    "file": "templates/27-svg.hxs",
    "covers": "svg",
    "source": "docs/spec/paths.md",
-   "line": 1909,
+   "line": 1916,
    "lock": "golden",
    "statements": [
     "draw",
@@ -371,7 +371,7 @@
    "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/spec/paths.md",
-   "line": 2026,
+   "line": 2033,
    "lock": "golden",
    "statements": [
     "draw",
@@ -395,7 +395,7 @@
    "file": "templates/30-pic.hxs",
    "covers": "pic",
    "source": "docs/spec/nodes.md",
-   "line": 1469,
+   "line": 1441,
    "lock": "golden",
    "statements": [
     "group",
@@ -448,7 +448,7 @@
    "file": "templates/34-pipe.hxs",
    "covers": "pipe",
    "source": "docs/spec/coordinates.md",
-   "line": 1569,
+   "line": 1581,
    "lock": "golden",
    "statements": [
     "draw",
@@ -462,7 +462,7 @@
    "file": "templates/35-draw.hxs",
    "covers": "draw",
    "source": "docs/spec/nodes.md",
-   "line": 1559,
+   "line": 1531,
    "lock": "golden",
    "statements": [
     "draw",

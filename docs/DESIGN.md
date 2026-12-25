@@ -345,7 +345,7 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 | 重复一组语句 | `\foreach` | 用 `each` 按数组的顺序执行语句块 |
 
 TikZ 的 calc 库按比例、按距离取点和求垂足，分别对应 `lerp`、`toward` 和 `foot`。
-positioning 对应 [`beside`](spec/nodes.md#按间距定位)，在新形状上另用 `anchor` 指定落点。
+positioning 对应 [`beside`](spec/coordinates.md#从边界量起的距离)，在新形状上另用 `anchor` 指定落点。
 `circle through=(B)` 对应 [`through="B"`](spec/nodes.md#用圆心和经过的点定圆)。
 intersections 可直接对照[求交与选点](spec/paths.md#求交与选点)。
 

@@ -5,7 +5,7 @@
 矩形、圆和椭圆都能在框内排文字或公式。给形状取名后，可以从边界取点，在旁边排标注，或用另一个框围住它。
 
 - 画一个节点时，先选[边框](#边框与旋转)，再按[内文](#按文字定框)或[已有形状](#用点和形状定框)确定大小。
-- 排列多个节点时，用[锚点](#锚点)对齐，或从[边界量间距](#按间距定位)。
+- 排列多个节点时，用[锚点](#锚点)对齐，或从[边界量间距](coordinates.md#从边界量起的距离)。
 - 框内的字可以[换行与对齐](#框里的字)。框外的字可以[附在形状上](#标注与引线)，也可以[沿路径排列](#沿路径放置文字)。
 
 ## 确定位置与尺寸
@@ -937,34 +937,6 @@ draw circle(anchor("e",45),2, fill="warm");
 两个半轴分别为 60 和 30。蓝点取 `north_east`，约在 `[42.43,21.21]`。
 橙点取 45°，约在 `[26.83,26.83]`，横坐标和纵坐标相等。
 
-## 按间距定位
-
-`beside` 从形状上指定方向的边界起步。给出点名时从该点起步，给出显式锚点时从那个锚点起步。
-直接传入 `[x,y]` 会报错。要把坐标平移给定距离，可用 [`offset`](FUNCTIONS.md#offset)。
-方向在当前组的坐标系中读取。下例从第一个圆的下边界向下量 60，得到第二个圆的圆心。
-
-```hxs
-draw circle([180, 420],18, name="w1");
-draw "w1" | beside("below",60) | circle(18, name="c1");
-draw "c1" | beside("left",60) | rect(size=[24, 24], name="e1");
-```
-
-两个圆的半径都是 18，圆心相距 78，圆周之间的距离为 42。
-改为[从中心量](coordinates.md#量中心)后，两个圆心相距 60。
-
-```hxs
-draw circle([180, 60],18, name="p");
-draw "p" | anchor("center") | beside("below",60) | circle(18, name="q");
-```
-
-方向取 `above`、`below`、`left`、`right` 之一，或从两个轴各取一个词。
-`"above left"` 与 `"left above"` 等价，`"above below"` 报错。斜向从相应的角锚点起步，
-`beside("r","right above",0)` 与 `anchor("r","north_east")` 取同一点。
-
-距离不能为负。单轴方向接受一个数。斜向给一个数时沿对角线量，例如 `beside("p","below left",30)` 在两轴上各量 `30/√2`。
-[给两个数](coordinates.md#从边界量起的距离)时分别沿两轴量，`beside("p","below left",[30,20])` 向左量 30、向下量 20。
-省略距离时读取组的[局部间距](groups.md#局部间距)，初值为 `[60,60]`。
-
 ## 标注与引线
 
 `label` 把正文或公式附在形状上，`pin` 再画一条引线。位置、锚点和间隙的计算见[文字规范](text.md#标注与引线)。
@@ -1586,20 +1558,8 @@ draw @label
 上方的蓝色路径在字盒两侧各留出 5。下方的字盒向下移了 48，底色换成橙色，字改用深色。
 两处的字号和边距相同。把第二条 `draw` 移到第一条之前，上方的文字仍是蓝色。
 
-## 网格
-
-`grid` 用本组坐标系中的两角定框。横、纵跨度均须为正。给一个步长时两轴相同，给 `[dx,dy]` 时分别指定竖线和横线的间距。
-负步长报错，零步长省略对应的一组线。两项不能同时为零，每个启用的方向都要能排下 2 至 2048 条线。
-
-默认 `phase="origin"` 使坐标落在步长的整数倍上。`phase="corner"` 从两角中较小的横坐标和较小的纵坐标起算。
-[两种相位](paths.md#网格的起点与步长)都在本组坐标系中计算，包括与框边相差不超过 0.001 的格点，最后才对整张网格应用组变换。
-
-`draw grid([70,40],[510,420],40);` 的竖线从 80 排到 480，横线从 40 排到 400。边框需另画。
-每条线单独计算虚线相位。网格不能指定 `name`、`fill`、`pattern`、`shading`、`fillrule` 或启用箭头。
-`arrow="none"` 可取消继承的箭头。
-
 ## 核对方法
 
 [定框](https://github.com/wang-q/helixlang/blob/main/tests/fit.rs)、[边框](https://github.com/wang-q/helixlang/blob/main/tests/shape.rs)和[外间距](https://github.com/wang-q/helixlang/blob/main/tests/outer_sep.rs)核对尺寸、旋转和裁边。
-[椭圆](https://github.com/wang-q/helixlang/blob/main/tests/ellipse.rs)、[位置与间距](https://github.com/wang-q/helixlang/blob/main/tests/aside.rs)和[网格](https://github.com/wang-q/helixlang/blob/main/tests/grid.rs)核对局部坐标到画布的映射。
+[椭圆](https://github.com/wang-q/helixlang/blob/main/tests/ellipse.rs)和[位置与间距](https://github.com/wang-q/helixlang/blob/main/tests/aside.rs)核对局部坐标到画布的映射。
 [图例测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)检查多边形的数量、文字转角、折行后的框宽与框高。

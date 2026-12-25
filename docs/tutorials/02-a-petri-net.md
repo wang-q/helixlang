@@ -41,7 +41,7 @@ draw "w1" | beside("below",60) | circle(18, style=@place, name="c1");
 draw "c1" | beside("left",60) | rect(size=[24, 24], style=@transition, name="e1");
 ```
 
-[`beside`](../spec/nodes.md#按间距定位) 也接受显式锚点。若把第一个圆的半径增至 30，
+[`beside`](../spec/coordinates.md#从边界量起的距离) 也接受显式锚点。若把第一个圆的半径增至 30，
 第二个圆就下移 12。要保持圆心相距 78，改用 `"w1" | anchor("center") | beside("below",78)`。
 
 ## 从同一变迁连出三条边

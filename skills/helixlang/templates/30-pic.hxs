@@ -1,4 +1,4 @@
-// 出处：docs/spec/nodes.md:1469（图 pic-sample）
+// 出处：docs/spec/nodes.md:1441（图 pic-sample）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 group([circle([0,0],4, fill="warm", stroke="none")]) as @sample;
 draw curve([10,10],[55,100],[140,10],[180,65], name="trace", stroke="accent");

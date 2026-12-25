@@ -88,7 +88,7 @@ HelixLang 在 HelixExpr 上增加图元值、绘图函数和少量指令。`.hxs
 | `polar(30,60)` | 从原点沿 30° 方向取半径 60 的点。角度从横轴正向逆时针量，半径不能为负 |
 | `anchor("frame","west")`、`anchor("frame",30)` | 取指定锚点，或取 30° 射线与形状边界的交点 |
 | `on_path("s",0.5)` | 路径 s 的弧长中点。比例在 0 到 1 之间，两端都可取，越界报错 |
-| `beside("a","below",42)` | 从形状 a 的下边向下 42。起点、方向与默认间距见[按间距定位](spec/nodes.md#按间距定位) |
+| `beside("a","below",42)` | 从形状 a 的下边向下 42。起点、方向与默认间距见[按间距定位](spec/coordinates.md#从边界量起的距离) |
 | `offset("a",[10,0])` | 把 a 平移，横坐标加 10，纵坐标不变。位移也可以写成 `polar(45,10)` |
 | `xy("a","b")` | 取 a 的横坐标、b 的纵坐标 |
 | `lerp("a","b",0.5)` | 直线 ab 上的中点。比例 t 给出 a + t·(b−a)，可以小于 0 或大于 1 |
@@ -223,8 +223,8 @@ HelixLang 在 HelixExpr 上加四条绘图指令。构造图元、设置选项�
 
 - [路径](spec/paths.md)规定相对步进和端点裁切、[圆角](spec/paths.md#圆角)、[过点曲线](spec/paths.md#过点曲线)、[接续上一笔](spec/paths.md#接续上一笔)与[一组边](spec/paths.md#一组边)的画法。
   `meet` 的交点选择、精度和计算限制见[求交与选点](spec/paths.md#求交与选点)。`paths` 接受的子路径与样式见[复合路径](spec/paths.md#复合路径)。
-- [确定位置与尺寸](spec/nodes.md#确定位置与尺寸)规定 `size`、`fit` 和 `through` 的用法。
-  另见[锚点](spec/nodes.md#锚点)、[边框与旋转](spec/nodes.md#边框与旋转)、[间距](spec/nodes.md#按间距定位)与[网格](spec/nodes.md#网格)。
+- 形状可用 [`size` 指定宽高](spec/nodes.md#确定位置与尺寸)，用 [`fit` 定框](spec/nodes.md#用点和形状定框)，或用 [`through` 定圆](spec/nodes.md#用圆心和经过的点定圆)。
+  另见[锚点](spec/nodes.md#锚点)、[边框与旋转](spec/nodes.md#边框与旋转)、[间距](spec/coordinates.md#从边界量起的距离)与[网格](spec/paths.md#网格的起点与步长)。
 - `wedge` 用内外半径和起止角确定扇区。`r=20` 与 `r=[0,20]` 都画半径为 20 的实心扇形。
   `r=[6,20]` 画环形扇区，内弧以内留空。内半径非负且小于外半径。起止角与跨度见[圆弧与扇区](spec/paths.md#圆弧与扇区)。
 - 组的局部设置见[裁切与间距](spec/groups.md#组的范围与纸张设置)。按[绘制范围](spec/painting.md#自动画框)确定图的尺寸，

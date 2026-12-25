@@ -57,7 +57,7 @@ if(abs(@c) < 1e-6, null, @cy + @r * tan(@theta)) as @ty;
 ## 用半径的一半定网格
 
 一格宽 `@h = 65`。横坐标从 55 到 445，纵坐标从 75 到 465，两边各跨六格。
-[`phase="corner"`](../spec/nodes.md#网格) 从左下角起算，第三格的右上角正好是圆心。
+[`phase="corner"`](../spec/paths.md#网格的起点与步长) 从左下角起算，第三格的右上角正好是圆心。
 
 ```hxs
 options(stroke="border", width=0.8) as @grid;

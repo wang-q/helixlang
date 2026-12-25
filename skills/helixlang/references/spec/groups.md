@@ -174,8 +174,8 @@ draw group(spacing=[90,30]) {
 draw "a" | beside("left",20) | circle(5);
 ```
 
-右侧圆心距点 a 为 90，上方为 30，左侧为 20。斜向的 `spacing=60` 沿指定方向量 60，
-`spacing=[60,60]` 在两个轴上各量 60。单个图形可以直接给 `beside` 传距离。
+右侧圆心距点 a 为 90，上方为 30。组外的圆单独给出距离，圆心在 a 左侧 20 处。
+一个数和两个数在斜向上的区别见[省略距离时的间距](coordinates.md#省略距离时的间距)。
 
 绑定的组和 Rust 注册的图块在放置时读取间距。沿用上例的点 a，绑定
 `group([circle(beside("a","right"),2)]) as @marker;` 后，分别用 `draw @marker | with(spacing=12);`

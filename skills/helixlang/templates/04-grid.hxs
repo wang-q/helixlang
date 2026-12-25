@@ -1,4 +1,4 @@
-// 出处：docs/spec/paths.md:463（图 grid-origin）
+// 出处：docs/spec/paths.md:467（图 grid-origin）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[240, 90], fill="bg");
 draw grid([15, 15],[225, 75],30, stroke="text_dim");
