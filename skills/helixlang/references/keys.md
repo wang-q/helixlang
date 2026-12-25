@@ -8,10 +8,10 @@
 | --- | --- | --- | --- |
 | `stroke` | 颜色或 `none` | `none`。是否补 `stroke="text"` 见本节「默认墨」 | 272 |
 | `fill` | 颜色、`[上色,下色]`（两色渐变，用 `shading=["axis",角度]` 转向）或 `none` | `none` | 273 |
-| `shading` | `"axis"` 线性渐变、`"radial"` 径向渐变或 `"ball"` 球面渐变。只有 `shading=["axis",90]` 这类线性渐变可给角度，逆时针为正。前两种接收两色 `fill`，球面接收单色。见下文「`shading` 说这层坡怎么铺」 | 按 `fill` 决定 | 274 |
-| `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule`。树枝是开放线段，没有面可填，写了报错 | `nonzero` | 275 |
+| `shading` | `"axis"` 线性渐变、`"radial"` 径向渐变或 `"ball"` 球面渐变。只有 `shading=["axis",90]` 这类线性渐变可给角度，逆时针为正。前两种接收两色 `fill`，球面接收单色。见下文「线型与填充」 | 按 `fill` 决定 | 274 |
+| `fillrule` | `nonzero` 按绕数判断内部，`evenodd` 按奇偶判断。用于树枝时报错。见下文「线型与填充」 | `nonzero` | 275 |
 | `pattern` | `"dots"`、`"fivepointed-stars"`、`"bricks"` 可用两项数组指定图案和颜色。`"horizontal-lines-light-blue"` 和 `"crosshatch-dots-light-steel-blue"` 自带颜色。与 `fill` 同时出现时，最后写的生效 | 不画图案，启用时默认用 `text` 色 | 276 |
-| `shadow` | 在形状下方画阴影。`shadow=true` 用默认缩放倍数，`shadow=1.3` 指定倍数，须为正数。见下文「影子」 | 不画阴影，启用时默认放大 1.1 倍 | 277 |
+| `shadow` | 在形状下方画阴影。`shadow=true` 用默认缩放倍数，`shadow=1.3` 指定倍数，须为正数。见下文「线型与填充」 | 不画阴影，启用时默认放大 1.1 倍 | 277 |
 | `fading` | `"south"`、`"north"`、`"east"`、`"west"` 指定淡出方向，可用两项数组指定方向和逆时针角度。径向淡出和 `"none"` 不接收角度，见下文 | 不淡出 | 278 |
 | `width` | 非负数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` | 279 |
 | `dash` | 非负长度，偶数个、最多四对，交替画与不画（如 `[4,2]` 或 `[4,2,1,2]`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案。除 `solid` 外可给 `[图案,相位]`，相位的单位为逻辑像素，与 SVG 的 `stroke-dashoffset` 同号 | `solid`，虚线相位为 0 | 280 |

@@ -10,7 +10,7 @@ HelixLang 在 HelixExpr 上增加图元值、绘图函数和少量指令。`.hxs
 ## 目录
 
 初次作图可从[单位圆](../syntax.md)开始，其他完整图稿见[教程索引](../syntax.md)。
-组合命名参数与管道的例子见[图形函数的组合](design/32-functions.md)。
+组合命名参数与管道的例子见[图元与命名参数](graphics.md)。
 
 | 要做的事 | 相关章节 |
 | --- | --- |
@@ -271,10 +271,10 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | --- | --- | --- |
 | `stroke` | 颜色或 `none` | `none`。是否补 `stroke="text"` 见本节「默认墨」 |
 | `fill` | 颜色、`[上色,下色]`（两色渐变，用 `shading=["axis",角度]` 转向）或 `none` | `none` |
-| `shading` | `"axis"` 线性渐变、`"radial"` 径向渐变或 `"ball"` 球面渐变。只有 `shading=["axis",90]` 这类线性渐变可给角度，逆时针为正。前两种接收两色 `fill`，球面接收单色。见下文「`shading` 说这层坡怎么铺」 | 按 `fill` 决定 |
-| `fillrule` | `nonzero` / `evenodd`：一条自己穿过自己的闭合路径，面怎么数圈（见下「数圈」）；TikZ 是两个不带值的开关 `nonzero rule` / `even odd rule`。树枝是开放线段，没有面可填，写了报错 | `nonzero` |
+| `shading` | `"axis"` 线性渐变、`"radial"` 径向渐变或 `"ball"` 球面渐变。只有 `shading=["axis",90]` 这类线性渐变可给角度，逆时针为正。前两种接收两色 `fill`，球面接收单色。见下文「线型与填充」 | 按 `fill` 决定 |
+| `fillrule` | `nonzero` 按绕数判断内部，`evenodd` 按奇偶判断。用于树枝时报错。见下文「线型与填充」 | `nonzero` |
 | `pattern` | `"dots"`、`"fivepointed-stars"`、`"bricks"` 可用两项数组指定图案和颜色。`"horizontal-lines-light-blue"` 和 `"crosshatch-dots-light-steel-blue"` 自带颜色。与 `fill` 同时出现时，最后写的生效 | 不画图案，启用时默认用 `text` 色 |
-| `shadow` | 在形状下方画阴影。`shadow=true` 用默认缩放倍数，`shadow=1.3` 指定倍数，须为正数。见下文「影子」 | 不画阴影，启用时默认放大 1.1 倍 |
+| `shadow` | 在形状下方画阴影。`shadow=true` 用默认缩放倍数，`shadow=1.3` 指定倍数，须为正数。见下文「线型与填充」 | 不画阴影，启用时默认放大 1.1 倍 |
 | `fading` | `"south"`、`"north"`、`"east"`、`"west"` 指定淡出方向，可用两项数组指定方向和逆时针角度。径向淡出和 `"none"` 不接收角度，见下文 | 不淡出 |
 | `width` | 非负数（逻辑像素），或一个名字：`ultra-thin` `very-thin` `thin` `semithick` `thick` `very-thick` `ultra-thick`，依次是 0.1 到 1.6pt，TikZ 的七个命名线宽 | `1.0` |
 | `dash` | 非负长度，偶数个、最多四对，交替画与不画（如 `[4,2]` 或 `[4,2,1,2]`）；画段长度至少有一个大于 0。也可写名字：`solid` `dotted` `densely-dotted` `loosely-dotted` `dashed` `densely-dashed` `loosely-dashed` `dash-dot` `densely-dash-dot` `loosely-dash-dot` `dash-dot-dot` `densely-dash-dot-dot` `loosely-dash-dot-dot`，TikZ 的十三个命名图案。除 `solid` 外可给 `[图案,相位]`，相位的单位为逻辑像素，与 SVG 的 `stroke-dashoffset` 同号 | `solid`，虚线相位为 0 |
@@ -384,56 +384,17 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `x` / `y` / `upper` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 |
 | `error` / `legend` | 系列的误差列或数组、图例文字 | 无 |
 
-`width="thick"` 与 `width=1.6870072` 是同一条线，`dash="dashed"` 与
-`dash=[6.32626,6.32626]` 产生相同的 SVG。TikZ 把命名线宽与虚线放在方括号里，
-例如 `\draw[thick,dashed]`。这里两者分别是 `width` 和 `dash` 的文本参数，复合名称用连字符。
-`dotted` 一族按线宽确定点长，修改线宽也会改变点的大小。
+#### 线型与填充
 
-`fill=["warm","accent"]` 从上沿的 `warm` 过渡到下沿的 `accent`，中间由渲染器插值，
-对应 TikZ 的 `top color` 与 `bottom color`。数组两项都必须是颜色，写 `none` 报错。
-两端可以分别计算，例如 `fill=[alpha("warm",0.3),"accent"]`。`opacity` 同时作用于两端。
+[线型与双线](painting.md#线型与双线)规定命名线宽、初相位和双线的总宽度。
+短划保持原长时按[自动调整虚线空档](painting.md#自动调整虚线空档)计算周期。
+`cap` 与 `join` 分别作用于[路径端头与折角](painting.md#端头与折角)。
 
-`shading` 指定渐变方式，`fill` 指定颜色。只写 `fill=["warm","accent"]` 时采用 `axis`。
+[填充与图案](painting.md#填充与图案)规定填充规则、图案重复单位和选项次序。
+`shading` 指定[渐变](painting.md#渐变)的颜色分布，`fading` 控制[淡出](painting.md#淡出)。
+[阴影](painting.md#阴影)使用同一轮廓的副本，单独计算填色与不透明度。
 
-| 渐变方式 | 颜色与位置 | 省略 `fill` 时 |
-| --- | --- | --- |
-| `axis` | 默认从上边的 `a` 过渡到下边的 `b` | 灰到白 |
-| `radial` | 从框中心的 `a` 过渡到边缘的 `b`，等色线随框的宽高比拉伸成椭圆 | 灰到白 |
-| `ball` | 以一种颜色生成五个色标，亮部在框中心左上方 | 蓝色球面 |
-
-`ball` 的亮部相对框中心向左、向上各偏移相应边长的五分之一。五个色标依次为混入 85% 白色的基色、
-基色、混入 70% 黑色的基色、混入 50% 黑色的基色和纯黑色（`tikz.code.tex:639–645`）。
-例如 `draw circle([0, 0],30, shading="ball");` 使用默认蓝色。
-
-同一条语句中，`shading` 与 `fill="none"` 冲突。显式指定颜色时，`axis` 和 `radial` 需要两个颜色，
-`ball` 需要一个颜色，数量不符时报错。
-
-`shading=["axis",角度]` 设置线性渐变的方向。零度从上沿走到下沿，`90` 从左沿走到右沿，`45` 从
-左上角走到右下角；角度是按形状自己的框算的，所以宽高不等的框上斜着的渐变会被拉伸，
-TikZ 的 `shading angle` 也把渐变铺满外接矩形，两边的变形一样（`pgfmanual-en-tikz-actions.tex:988`）。
-省略 `fill` 时使用默认的灰白渐变。平涂、径向渐变和球面渐变都不能指定方向。
-
-**`fading` 淡的是这一句自己的墨。** 写 `fading="south"` 之后，这句画的填充与描边一起往下淡：
-上沿全在，下沿全无，正中一半。四个方向 `south` / `north` / `east` / `west` 取自 fadings 库的
-四支坡（`libraries/pgflibraryfadings.code.tex:18-38`），名字指的是**淡掉的那一边**；`none` 是
-这一句不淡。坡铺在这句里所有墨合起来的框上，写了描边就往外各算半个线宽；`tree` 是复合语句，
-枝条各自铺坡，标签不在坡下（§2.6）；`fading=["south",45]` 把
-淡出方向绕框心逆时针旋转 45°，斜着写在宽高不等的框上会被拉歪。它管的是
-一整句的墨，所以"渐变铺面、再淡一层白"要两句同坐标的语句，手册第 189 页那个形状就是三层
-这样叠出来的。`text` / `math` / `row` / `point` 没有可罩的形状，写了报错。
-
-径向的四支照库里的名字写，名字里有空格、末尾是数，所以放在引号里：
-
-```hxs
-draw circle([60, 60],40, fill="warm", fading="circle with fuzzy edge 20 percent");
-draw circle([180, 60],40, fill="warm", fading="fuzzy ring 15 percent");
-```
-
-`circle with fuzzy edge …` 是中间实、到框的边上淡成没有，`fuzzy ring …` 只在边上留一道窄环。
-径向淡出的范围是包围盒的内接椭圆。百分数表示淡出区域占半径的比例。
-`20 percent`、`15 percent` 和 `10 percent` 分别从半径的 80%、85% 和 90% 处开始淡出。
-
-径向淡出指定角度时报错。
+#### 箭头样式
 
 **一点上的尖。** 一条开路径的坐标全落在一处时（两端重合的 `line`、起角与终角相同的
 `arc`、两点重合的 `bend`、四点重合的 `curve`），它没有长度，也就没有切向。TikZ 在这里仍把尖
@@ -623,64 +584,6 @@ draw line([0, 0],[100, 0], arrow="<<<->.");
 闭合路径和带箭头的路径不能用记号裁短。启用 `arrow="end"` 时，在记号里省略 `shorten` 或写 `shorten=none`。记号展开成普通
 `Item::Path`，画在宿主路径之上，边界自动把它们的轮廓算进去。`paths` 上的 `mark` 对多个子路径
 按比例位置各放一份，绝对位置与裁短在多个子路径上会报错。位置量的是写下的路径，裁短不改记号的位置。
-
-**折角。** 一条语句里的拐角按 `join` 画：`miter` 把两条边的外沿延长到相交，`round` 在顶点放
-一个半径半个线宽的圆，`bevel` 在两个外角之间切一刀。TikZ 的 `line join` 是同一个键，初始值
-也是 miter。`cap` 只管两端；两条语句只是共用一个点时没有拐角可连，那个缺口与这两个键都无关。
-
-尖角顶着 miter 会伸出顶点之外：顶点到尖是半个线宽除以半角的正弦。这个倍数超过上限就改画
-bevel。`join=["miter",25]` 把上限改成 25。它对应 TikZ 的 `miter limit`，默认 10，至少为 1。
-`"round"` 和 `"bevel"` 不接收上限。SVG 自己的默认上限是 4，所以每条 miter 描边都把这个数写出来，
-浏览器才画得出与 TikZ 一样长的尖。
-
-**双线。** `width=2, double=["bg",4]` 把路径描两遍。第一遍用 `stroke` 的颜色，宽度为
-`2 × 线宽 + 芯宽`，这里是 8。第二遍在中间用 `bg` 色描出宽 4 的芯，两边各留宽 2 的边框。
-芯宽对应 TikZ 的 `double distance`（`:552`）。TikZ 初值是 0.6pt，HelixLang 省略芯宽时取线宽。
-
-`double="bg", centers=6` 指定两条描边的中心间距，对应 TikZ 的 `double distance between line centers`
-（`:563`）。芯宽是中心间距减线宽，第一遍的总宽度是中心间距加线宽。
-中心间距必须大于线宽。同时指定芯宽和中心间距时报错。
-
-**数圈。** `fillrule` 说面怎么数边界，两个值。`nonzero` 数方向，顺逆相消，抵消不掉的地方
-算里面；`evenodd` 只数穿过几次，奇数次在里面、偶数次在外面。一条自己穿过自己的闭合路径
-（五角星）是唯一分得清两者的图：前者正中是实的，后者正中空着。TikZ 把这两个写成两个开关
-`nonzero rule` / `even odd rule`（`pgfmanual-en-tikz-actions.tex:762`、`:804`），这里收成
-一个带值的键，默认是前者，也就是 SVG 的默认。
-
-**图案。** `pattern` 让一个面由一块瓦片铺满。五块瓦片，尺寸照 `pgflibrarypatterns.code.tex`：
-`dots` 是 3pt 见方一颗点，`fivepointed-stars` 是 3mm 见方一颗半径 1mm 的五角星，
-`bricks` 是 4mm 见方两排砖，`horizontal-lines-light-blue` 是 100pt 宽、4pt 高的两条淡蓝横带，
-`crosshatch-dots-light-steel-blue` 是 8pt 见方一块钢青底上两对凹点。前三条瓦片本身不带底色，
-画的只有它自己的墨，颜色由 `pattern` 数组的第二项给出（TikZ 的 `pattern color`，`:735`），不写就是
-默认墨；后两条是库里 `inherently colored` 的那一族，底色与几道墨都写在瓦片自己里，
-给出颜色时报错。图案库另有十五种，这五章的例子里没有一例用到，没有收；写别的
-名字报错并列出这五种。
-
-`fill="warm", pattern="dots"` 只铺圆点，调换顺序只填暖色。需要两层时对同一图元
-调用两次 `draw`，先画底色，再画图案。手册 180 页的 `\fill[red]` 与
-`\pattern[pattern color=white,pattern=bricks]` 也是这样。图案之间能透出下面的底色。
-要去掉填充可写 `fill="none"`，`pattern="none"` 会报错。
-
-**影子。** `shadow` 在形状底下垫一份副本，TikZ 的 `circular drop shadow`。副本是**这条路径**
-的第二次走法：绕自己包围盒的中心放大 1.1 倍、往右下各挪 0.3 个 x 高、填半灰，再让它在盒子的
-边上淡掉。
-
-阴影沿用原图元的 `fillrule`，孔洞的填充规则不变。按路径来，不按形状来。绕的是路径包围盒的中心；锯齿的圆因此投出一圈锯齿的影子，开口的
-`line` 投的是它围出来的那块面。TikZ 里它是 preaction，走的正是同一条路径。
-
-淡掉的那一段是半径的最后 15%：八成五以内是实色，到边上线性降到零。这是
-`circle with fuzzy edge 15 percent` 的两个停点；印出来的第 189 页那张量下来是 0.86 与 0.96，
-差的这一点是那一页的分辨率。影子看得见的那一圈，就是它比原形多出来的那一圈，加上往右下
-挪的那一点。
-
-`shadow=1.05` 把缩放倍数改成 1.05。默认值 1.1 是 TikZ 的 `circular drop shadow` 预置的倍数（`shadow scale` 自己的
-初值是 1，这里只收这一种影子，所以默认给了 1.1），手册那一张写 1.05。影子是**填**，不是描边：
-`double`、`width`、`dash` 落在形状自己身上，副本只带着几何。`opacity` 也只管形状自己，
-副本不跟着淡；TikZ 的影子同样不跟这一句自己的 `opacity`（那一个键记成路径选项，影子那一遍
-先画完），外层组的不透明度作用于合成后的整组。
-
-TikZ 另有 `drop shadow`（硬边、只挪不放）、`copy shadow`、`circular glow` 与
-`shadow xshift=` / `yshift=`，这五章的例子里一例都没有，没有收。
 
 #### 默认墨
 

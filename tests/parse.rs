@@ -162,11 +162,11 @@ fn parses_grammar_manual_examples() {
     let chart = Vars::from([("chart".into(), table.rows)]);
     let empty = Vars::new();
     for (manual, count) in [
-        (include_str!("../docs/HELIXLANG.md"), 26),
-        (include_str!("../docs/spec/text.md"), 13),
-        (include_str!("../docs/spec/paths.md"), 7),
+        (include_str!("../docs/HELIXLANG.md"), 25),
+        (include_str!("../docs/spec/text.md"), 15),
+        (include_str!("../docs/spec/paths.md"), 8),
         (include_str!("../docs/spec/shapes.md"), 7),
-        (include_str!("../docs/spec/painting.md"), 1),
+        (include_str!("../docs/spec/painting.md"), 5),
     ] {
         let examples = fenced_examples(manual, "hxs");
         assert_eq!(examples.len(), count, "{}", manual.lines().next().unwrap());
@@ -236,6 +236,59 @@ fn documented_intersections_select_points_on_the_drawn_segments() {
     assert!((center.x - 380. / 3.).abs() < 1e-4 && (center.y - 205. / 3.).abs() < 1e-4);
     let left = crossing(&curves, "l");
     assert!((left.x - 65.15).abs() < 0.01 && (left.y - 75.).abs() < 0.01);
+}
+
+#[test]
+fn documented_line_options_and_branch_labels_use_distinct_measurements() {
+    use helixlang::Item;
+
+    let spec = include_str!("../docs/spec/painting.md");
+    let [source]: [String; 1] =
+        section_drawings(spec, "## 线型与双线").try_into().unwrap();
+    let fig = compile(&source).unwrap();
+    let [
+        Item::Line { style: dashed, .. },
+        Item::Line { style: double, .. },
+        tree @ ..,
+    ] = &fig.items[..]
+    else {
+        panic!("expected two lines and a tree");
+    };
+    assert_eq!(dashed.dash.unwrap().parts(), [6., 3.]);
+    assert_eq!(dashed.dashphase, 2.);
+    assert_eq!((double.width, double.core), (2., Some(4.)));
+    assert!(tree.iter().any(|item| matches!(item,
+        Item::Text { text, pos, size: 12., .. } if text == "X" && pos.x == 120. && pos.y > 60.
+    )));
+}
+
+#[test]
+fn the_ball_shading_table_matches_the_emitted_colour_stops() {
+    let spec = include_str!("../docs/spec/painting.md");
+    let chapter = spec
+        .split_once("### 渐变")
+        .unwrap()
+        .1
+        .split("\n### ")
+        .next()
+        .unwrap();
+    let [ball]: [String; 1] = fenced_examples(chapter, "hxs").try_into().unwrap();
+    let page = svg::to_svg(&compile(&ball).unwrap());
+    let mut stops = page.split("<stop ").skip(1);
+    let mut count = 0;
+    for line in chapter.lines().filter(|s| s.starts_with('|')).skip(2) {
+        let mut fields = line.trim_matches('|').split('|').map(str::trim);
+        let offset = fields.next().unwrap();
+        let color = fields.nth(1).unwrap().trim_matches('`');
+        let expected = format!(r#"offset="{offset}" stop-color="{color}""#);
+        assert!(
+            stops.next().unwrap().starts_with(&expected),
+            "{line}: {page}"
+        );
+        count += 1;
+    }
+    assert_eq!(count, 5);
+    assert!(stops.next().is_none());
 }
 
 #[test]
@@ -379,9 +432,8 @@ fn design_and_spec_examples_run_in_the_documented_host() {
         (integration, 2),
         (guide, 6),
         (coordinates, 3),
-        (drawings, 5),
+        (drawings, 8),
         (include_str!("../docs/spec/groups.md"), 9),
-        (include_str!("../docs/design/32-functions.md"), 8),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);

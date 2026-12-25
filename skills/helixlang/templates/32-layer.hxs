@@ -1,4 +1,4 @@
-// 出处：docs/HELIXLANG.md:1484（规范里的例子）
+// 出处：docs/HELIXLANG.md:1387（规范里的例子）
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
 layer 0;
 draw grid([0,0],[80,60],20);

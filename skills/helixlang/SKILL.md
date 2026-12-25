@@ -148,7 +148,8 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | `references/syntax.md` | 写任何语句之前先查 §3 的构造函数与指令表 |
 | `references/spec/README.md` | 按主题查程序求值、输入、坐标、图元与布局规则 |
 | `references/spec/FUNCTIONS.md` | 按作图任务查函数、管道示例和同名函数的不同写法 |
-| `references/spec/design/32-functions.md` | 查位置、样式和标注等选项的组合示例 |
+| `references/spec/graphics.md` | 查位置、样式和标注等选项的组合示例 |
+| `references/spec/cases.md` | 核对返回值、图元数和报错位置 |
 | `references/keys.md` | 用不确定的键；按规范 §2.3 查取值、默认值和行号 |
 | `references/palette.md` | 选颜色；28 个名字 + hex + alpha |
 | `references/diagnostics.md` | 编译报错时；按消息查原因与改法 |

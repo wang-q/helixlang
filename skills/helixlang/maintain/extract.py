@@ -465,22 +465,18 @@ def main():
 
     write(SKILL / "references/keys.md", keys_text, args.check, drift)
     write(SKILL / "references/palette.md", palette_text, args.check, drift)
-    bundled_spec = spec.replace("](spec/", "](")
-    for source, target in SPEC_REDIRECTS.items():
-        bundled_spec = bundled_spec.replace(
-            "(" + source + ")", "(" + target + ")"
-        )
-    write(SKILL / SPEC, bundled_spec, args.check, drift)
+    # Both indexes sit next to the chapters in the offline bundle.
+    functions = (src / "docs/FUNCTIONS.md").read_text(encoding="utf-8")
+    for name, text in (("HELIXLANG.md", spec), ("FUNCTIONS.md", functions)):
+        bundled = text.replace("](spec/", "](")
+        for source, target in SPEC_REDIRECTS.items():
+            bundled = bundled.replace("(" + source + ")", "(" + target + ")")
+        write((SKILL / SPEC).parent / name, bundled, args.check, drift)
     for chapter in sorted((src / "docs/spec").glob("*.md")):
         write((SKILL / SPEC).parent / chapter.name,
               bundle_chapter(chapter.read_text(encoding="utf-8")), args.check, drift)
     # Preserve the spec's relative links in the offline bundle.
-    for path in (
-        "FUNCTIONS.md",
-        "design/32-functions.md",
-        "topics/chart.md",
-        "topics/chart.tsv",
-    ):
+    for path in ("topics/chart.md", "topics/chart.tsv"):
         write((SKILL / SPEC).parent / path,
               (src / "docs" / path).read_text(encoding="utf-8"), args.check, drift)
 

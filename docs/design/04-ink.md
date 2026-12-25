@@ -147,6 +147,8 @@ CeTZ 的 `anchor` 只接收名字与位置（`src/draw/grouping.typ:392`）。
 
 ## 描边的宽度与虚线
 
+[线型与双线](../spec/painting.md#线型与双线)规定初相位、描边宽度和中心间距。
+
 七种[线宽](../topics/paths.md#线宽)从 0.1 pt 到 1.6 pt，
 十三种[线型](../topics/paths.md#虚线)包括实线和十二种虚线
 （`tikz.code.tex:1577–1601`）。`width="thick"` 对应 0.8 pt，约为 1.687 个像素。
@@ -162,18 +164,14 @@ CeTZ 的 `anchor` 只接收名字与位置（`src/draw/grouping.typ:392`）。
 draw line([0,0],[200,0], dash=[20,10], dashexpand=true);
 ```
 
-记路径全长为 L，短划长 a，空档长 b，初相位为 p。PGF 的 `dash expand off` 依次计算以下各量
+[虚线空档的计算](../spec/painting.md#自动调整虚线空档)按 PGF 的 `dash expand off` 取整
 （`tikz.code.tex:154–186`、`pgfmanual-en-tikz-actions.tex:364–378`）。
-
-1. 新相位 `q = max(a − p, 0)`。
-2. 分配给完整周期的长度 `R = L − a + 2q`。
-3. 周期数 `n = max(⌊R / (a+b)⌋, 1)`。
-4. 新空档 `max(R/n − a, b)`。
-
-上例 q 为 20，R 为 220，n 为 7，空档约为 11.43。路径长度改为 190 时，R 为 210，
+上例的新相位为 20，参与计算的长度为 220，完整周期数为 7，空档约为 11.43。路径长度改为 190 时，参与计算的长度为 210，
 空档仍为 10。此算法只接受一对短划与空档。[虚线测试](../../tests/dash_expand.rs)还核对
 手册中长 26、24、22、20 pt 的四条线，端点处各缩短 0.3 pt 不改变空档。
 ## 填充、淡出与阴影
+
+各选项的优先级、渐变色标和适用范围见[填充与图案](../spec/painting.md#填充与图案)。
 
 ### 三种渐变
 

@@ -151,7 +151,7 @@ midpoint of the path, moves up 12 pixels, creates a label and centers its
 baseline on that point.
 
 Bind [reusable styles and groups](docs/spec/groups.md) with `as`.
-The [drawing examples](docs/design/32-functions.md) show how to combine
+The [drawing examples](docs/spec/graphics.md) show how to combine
 position, style and label options in a pipeline.
 
 The compiler resolves styles, names and anchors before the writers read the IR.

@@ -111,10 +111,29 @@ draw row([60,240],["半径 ",math("r")," 的圆面积是 ",math(q(\pi r^2))], si
   `gap=[16,8]` 指定水平间距 16、两行字盒之间留白 8。行间留白不能为负。
 - `matrix=true` 时各行段数必须相等。先取每列最宽一段的宽度，再按列左对齐。排完各列后，段起点的横坐标取整。
 
+下面把第一行的公式先绑定给 `@term`。两行共用列宽，`color` 只作用于第一行的公式，`cut` 只作用于第二行的“根”。
+
+```hxs
+math("x^2", color="warm") as @term;
+draw row([0,60],["平方",@term,"\n",text("根", cut="bold"),math("x")], matrix=true);
+```
+
 ## 旋转、路径与底色
 
 `rotate` 绕整块字盒的中心逆时针旋转。多行、多段和公式一起排时，各段盒心围绕整块中心转，段内方向转相同的角度。
 外层组的旋转改变普通正文的位置和朝向，对独立公式与 `row` 只改变位置。
+
+### 沿路径放置文字
+
+```hxs
+draw parabola([0,0],[100,0], aspect=0.4, height=25, name="s");
+draw on_path("s",0.5) | text("A", sloped=true, offset=-12);
+draw circle([100,0],4, gap=40)
+    | pin(["east",text("B", pinedge=options(snake=8))]);
+```
+
+`on_path("s",0.5)` 取抛物线的弧长中点。字母 A 沿切向排列，沿右法向移 12。
+终点圆的引线从圆周向右走 8 个逻辑像素的直段，余下部分画成波浪线。
 
 文字位置为 `on_path("p",t)` 时，用画布坐标系中的位置和切向，外层组的转角只计一次。
 
@@ -123,7 +142,8 @@ draw row([60,240],["半径 ",math("r")," 的圆面积是 ",math(q(\pi r^2))], si
 - 数值 `offset` 沿所用切向的左法向移动。路径向左时，单用 `offset=5` 向下移动 5，加 `sloped=true` 后向上移动 5。
 - `along=true` 把单行正文逐字放在路径上。横向锚点决定文字在路径上占哪一段弧长。逐字按步进的中点取位置和方向，空白也占长度。
   字行超出路径两端、给出多行、另设 `sloped`、`upsidedown`、`rotate` 或加底色都报错。
-  例子见[沿路径放置文字](https://github.com/wang-q/helixlang/blob/main/docs/design/32-functions.md#沿路径放置文字)。
+
+### 文字底色
 
 ```hxs
 [40,240,120] as [@x2,@lab,@px];
