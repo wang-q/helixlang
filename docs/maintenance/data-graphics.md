@@ -267,45 +267,43 @@ A	accent	Circle	A
 B	warm	Diamond	B
 ```
 
-图稿一 `out/plan16/explicit.hxs` 在两个面板写出显式系列：
+图稿一 `out/plan16/explicit.hxs` 在两个面板写出显式系列。基线数据中每组都有两个样本。
 
 ```hxs
 (g => sort_by(filter(@rows, r => @r:g == @g), r => [@r:x, @r:y])) as @pick;
-draw chart([0,0],[200,100])
-    | line(data=@pick("A"), x="x", y="y", stroke="accent", legend="A")
-    | scatter(data=@pick("A"), x="x", y="y", stroke="accent", mark="Circle")
-    | line(data=@pick("B"), x="x", y="y", stroke="warm", legend="B")
-    | scatter(data=@pick("B"), x="x", y="y", stroke="warm", mark="Diamond");
 draw chart([0,120],[200,220])
+    | line(data=@pick("A"), x="x", y="y", stroke="accent")
+    | scatter(data=@pick("A"), x="x", y="y", stroke="accent", mark="Circle", legend="A")
+    | line(data=@pick("B"), x="x", y="y", stroke="warm")
+    | scatter(data=@pick("B"), x="x", y="y", stroke="warm", mark="Diamond", legend="B");
+draw chart([0,0],[200,100])
     | line(data=@pick("B"), x="x", y="y", stroke="warm")
     | scatter(data=@pick("B"), x="x", y="y", stroke="warm", mark="Diamond");
 ```
 
-图稿二 `out/plan16/mapped.hxs` 按组名读取同一张表：
+图稿二 `out/plan16/mapped.hxs` 按组名读取样式表。每个面板只给有两个及以上样本的组添加折线。图例由上图的散点系列生成。
 
 ```hxs
 (g => sort_by(filter(@rows, r => @r:g == @g), r => [@r:x, @r:y])) as @pick;
-(g => row_by_key(@styles, @g)) as @style;
-map(unique(map(@rows, r => @r:g)), g => row_by_key(@styles, @g)) as @known;
 map(@styles, r => @r:key) as @order;
-filter(@order, g => count(@pick(@g)) > 0) as @present;
-reduce(@present, chart([0,0],[200,100]), (c,k) =>
-    @c
-    | line(data=@pick(@k), x="x", y="y",
-        stroke=@style(@k):ink, legend=@style(@k):legend)
-    | scatter(data=@pick(@k), x="x", y="y",
-        stroke=@style(@k):ink, mark=@style(@k):mark)) as @top;
+zip_strict(@order, unique(@order)) as @checked;
+unique(map(@rows, r => @r:g)) as @groups;
+map(@groups, g => row_by_key(@styles, @g)) as @known;
+filter(@order, g => contains(@groups, @g)) as @present;
+((c,k,show) => {
+    @pick(@k) as @data;
+    row_by_key(@styles,@k) as @s;
+    if(count(@data) > 1,
+        @c | line(data=@data, x="x", y="y", stroke=@s:ink), @c) as @base;
+    options(data=@data, x="x", y="y", stroke=@s:ink, mark=@s:mark) as @points;
+    @base | scatter(if(@show, @points | with(legend=@s:legend), @points))
+}) as @add;
 each if(count(@present) > 0, [0], []) as @i {
-    draw @top;
+    draw reduce(@present, chart([0,120],[200,220]), (c,k) => @add(@c,@k,true));
 }
-filter(["B"], g => count(@pick(@g)) > 0) as @lower;
-reduce(@lower, chart([0,120],[200,220]), (c,k) =>
-    @c
-    | line(data=@pick(@k), x="x", y="y", stroke=@style(@k):ink)
-    | scatter(data=@pick(@k), x="x", y="y",
-        stroke=@style(@k):ink, mark=@style(@k):mark)) as @bottom;
+filter(@present, g => @g == "B") as @lower;
 each if(count(@lower) > 0, [0], []) as @i {
-    draw @bottom;
+    draw reduce(@lower, chart([0,0],[200,100]), (c,k) => @add(@c,@k,false));
 }
 ```
 
@@ -315,21 +313,22 @@ target/debug/hxs out/plan16/mapped.hxs --data out/plan16/rows.tsv --data out/pla
 cmp out/plan16/explicit.svg out/plan16/mapped.svg
 ```
 
-两份图稿均为 59 项、272×249，SVG 逐字节相同。上图图例依次为 A、B，B 在两个面板都使用 `warm` 和 `Diamond`。
+两份图稿均为 59 项、272×249，SVG 逐字节相同。纵坐标 120 到 220 的上图包含 A、B 两组和对应图例，纵坐标 0 到 100 的下图只画 B。B 在两个面板都使用 `warm` 和 `Diamond`。
 
 | 试验 | 结果 |
 | --- | --- |
-| 缺组 | 直接把 `@pick("A")` 交给 `line` 时，空列报 `Chart data is empty`。`filter(@order, g => count(@pick(@g)) > 0)` 在构造系列之前去掉空组后，只含 A 或只含 B 的数据都能出图；下方面板没有剩余组时由 `each` 跳过，不构造空 `chart` |
-| 未知组 | 数据有 C 而 `styles.tsv` 只有 A、B 时，在第 3 行第 41 列报 ``Table has no row `C` (available: A, B)``，并注明调用来自 `map` 第 3 项 |
-| 插入 C | 在 `styles.tsv` 顶部插入未使用的 C 行，数据仍为 A、B 时 SVG 不变；同时给数据加 C 行后，上方面板增加 C 的折线和散点及图例，共 63 项，下方面板仍只有 B，A、B 仍用原配色 |
+| 缺组 | 直接把 `@pick("A")` 交给 `line` 时，空列报 `Chart data is empty`。`filter(@order, g => contains(@groups, @g))` 在构造系列之前去掉空组后，只含 A 或只含 B 的数据都能出图；下方面板没有剩余组时由 `each` 跳过，不构造空 `chart` |
+| 重复样式键 | 追加第二条 A 样式时，第 3 行的 `zip_strict` 报出长度 3 和 2。未使用的样式键也须唯一。`row_by_key` 仍按第一条匹配记录取值 |
+| 未知组 | 数据有 C 而 `styles.tsv` 只有 A、B 时，在第 5 行第 19 列报 ``Table has no row `C` (available: A, B)``，并注明调用来自 `map` 第 3 项 |
+| 插入 C | 在 `styles.tsv` 顶部插入未使用的 C 行，数据仍为 A、B 时 SVG 不变；在数据末尾追加一行 `2 C 9` 并指定 C 的形状为 `Square` 后，上图增加一个方形散点、一个方形图例标记和一条图例文字，共 62 项，下方面板仍只有 B，A、B 仍用原配色 |
 | 同组同一横坐标 | 排序键为 `[x,y]` 时两行按纵坐标决定先后，倒转输入后 SVG 仍逐字节相同；只按 `x` 排序时相同键保留输入顺序，倒转后折线顶点次序改变，SVG 不同 |
 
 | 图稿 | 增加 C 组时要改哪里 |
 | --- | --- |
-| 显式 `explicit.hxs` | 绑定 `@pick` 不变；数据加 C 行，每个需要 C 的面板追加一组 `line`、`scatter` 系列，并在这两处重写颜色、标记和图例文字 |
-| 查表 `mapped.hxs` | 绑定不变；`styles.tsv` 加 C 行、数据加 C 行；上方面板由 `@order` 和 `reduce` 自动增加折线、散点及图例，下方面板只在需要 C 时修改组列表 `["B"]` |
+| 显式 `explicit.hxs` | 绑定 `@pick` 不变；数据加 C 行，每个需要 C 的面板追加散点系列，指定颜色和标记，上图另写图例。两个及以上样本时再加折线 |
+| 查表 `mapped.hxs` | 绑定不变；`styles.tsv` 加 C 行、数据加 C 行；上方面板由 `@order` 和 `reduce` 自动添加系列和图例，下图需要 C 时再调整 `@lower` 的筛选条件 |
 
-现有绑定和 `filter`、`sort_by`、`map`、`reduce`、`row_by_key` 已能让每个外观只在样式表定义一次，不需要新增图表接收系列数组或专用分类映射。写法已补入[分组统计](../topics/groups.md#长表与样式表)，回归断言见 [chart_mapping.rs](../../tests/chart_mapping.rs)。
+现有绑定和 `filter`、`sort_by`、`map`、`reduce`、`zip_strict`、`row_by_key` 已能让每个外观只在样式表定义一次，不需要新增图表接收系列数组或专用分类映射。写法已补入[分组统计](../topics/groups.md#长表与样式表)，回归断言见 [chart_mapping.rs](../../tests/chart_mapping.rs)。
 
 ## P2 共享范围与刻度
 

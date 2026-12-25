@@ -1,6 +1,6 @@
 //! Long-format chart rows with a keyed group style table.
 
-use helixlang::{Item, Style, Vars, compile_with, palette, svg, table};
+use helixlang::{Item, P, Seg, Style, Vars, compile_with, palette, svg, table};
 
 fn vars(rows: &str, styles: &str) -> Vars {
     Vars::from([
@@ -21,47 +21,32 @@ const PICK_XY: &str =
 const PICK_X: &str =
     "(g => sort_by(filter(@rows, r => @r:g == @g), r => @r:x)) as @pick;";
 
-fn mapped(pick: &str) -> String {
-    format!(
-        r#"{pick}
-(g => row_by_key(@styles, @g)) as @style;
-map(unique(map(@rows, r => @r:g)), g => row_by_key(@styles, @g)) as @known;
-map(@styles, r => @r:key) as @order;
-reduce(filter(@order, g => count(@pick(@g)) > 0), chart([0,0],[200,100]), (c,k) =>
-    @c
-    | line(data=@pick(@k), x="x", y="y",
-        stroke=@style(@k):ink, legend=@style(@k):legend)
-    | scatter(data=@pick(@k), x="x", y="y",
-        stroke=@style(@k):ink, mark=@style(@k):mark)) as @top;
-each if(count(filter(@order, g => count(@pick(@g)) > 0)) > 0, [0], []) as @i {{
-    draw @top;
-}}
-filter(["B"], g => count(@pick(@g)) > 0) as @lower;
-reduce(@lower, chart([0,120],[200,220]), (c,k) =>
-    @c
-    | line(data=@pick(@k), x="x", y="y", stroke=@style(@k):ink)
-    | scatter(data=@pick(@k), x="x", y="y",
-        stroke=@style(@k):ink, mark=@style(@k):mark)) as @bottom;
-each if(count(@lower) > 0, [0], []) as @i {{
-    draw @bottom;
-}}"#,
-        pick = pick
-    )
+// Exercise the published programs, including their panel coordinates.
+fn programs() -> (&'static str, &'static str) {
+    let section = include_str!("../docs/maintenance/data-graphics.md")
+        .split_once("### P1 复核结果")
+        .unwrap()
+        .1;
+    let mut blocks = section
+        .split("```hxs\n")
+        .skip(1)
+        .map(|s| s.split_once("\n```").unwrap().0);
+    (blocks.next().unwrap(), blocks.next().unwrap())
 }
 
-fn explicit(pick: &str) -> String {
-    format!(
-        r#"{pick}
-draw chart([0,0],[200,100])
-    | line(data=@pick("A"), x="x", y="y", stroke="accent", legend="A")
-    | scatter(data=@pick("A"), x="x", y="y", stroke="accent", mark="Circle")
-    | line(data=@pick("B"), x="x", y="y", stroke="warm", legend="B")
-    | scatter(data=@pick("B"), x="x", y="y", stroke="warm", mark="Diamond");
-draw chart([0,120],[200,220])
-    | line(data=@pick("B"), x="x", y="y", stroke="warm")
-    | scatter(data=@pick("B"), x="x", y="y", stroke="warm", mark="Diamond");"#,
-        pick = pick
-    )
+fn mapped(pick: &str) -> String {
+    assert!(programs().1.contains(PICK_XY));
+    programs().1.replace(PICK_XY, pick)
+}
+
+fn topic() -> &'static str {
+    include_str!("../docs/topics/groups.md")
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0
 }
 
 fn labels(fig: &helixlang::Figure) -> Vec<&str> {
@@ -79,11 +64,16 @@ fn labels(fig: &helixlang::Figure) -> Vec<&str> {
 #[test]
 fn keyed_style_table_matches_explicit_series() {
     let data = vars(ROWS, STYLES);
-    let expected = svg::to_svg(&compile_with(&explicit(PICK_XY), &data).unwrap());
+    let expected = svg::to_svg(&compile_with(programs().0, &data).unwrap());
     let source = mapped(PICK_XY);
     let fig = compile_with(&source, &data).unwrap_or_else(|d| panic!("{source}: {d:?}"));
     assert_eq!(svg::to_svg(&fig), expected);
     assert_eq!(labels(&fig), ["A", "B"]);
+    let reversed = "x\tg\ty\n3\tA\t4\n1\tB\t5\n1\tA\t2\n3\tB\t7\n";
+    assert_eq!(
+        svg::to_svg(&compile_with(&source, &vars(reversed, STYLES)).unwrap()),
+        expected
+    );
     let warm = palette::get("warm").unwrap();
     let styles: Vec<Style> = fig
         .items
@@ -125,7 +115,7 @@ draw chart([0,0],[200,100])
 fn group_keys_are_validated_and_inserting_a_key_keeps_existing_styles() {
     let with_c = "x\tg\ty\n3\tB\t7\n1\tA\t2\n1\tB\t5\n3\tA\t4\n2\tC\t9\n";
     let errs = compile_with(&mapped(PICK_XY), &vars(with_c, STYLES)).unwrap_err();
-    assert_eq!(errs[0].line, 3, "{errs:?}");
+    assert_eq!((errs[0].line, errs[0].col), (5, 19), "{errs:?}");
     assert!(
         errs[0].msg.contains("Table has no row") && errs[0].msg.contains("C"),
         "{errs:?}"
@@ -143,6 +133,35 @@ fn group_keys_are_validated_and_inserting_a_key_keeps_existing_styles() {
     let styles_with_c = "key\tink\tmark\tlegend\nC\t#00ff00\tSquare\tC\nA\taccent\tCircle\tA\nB\twarm\tDiamond\tB\n";
     let fig = compile_with(&mapped(PICK_XY), &vars(with_c, styles_with_c)).unwrap();
     assert_eq!(labels(&fig), ["C", "A", "B"]);
+    let green = helixlang::Rgba::rgb(0., 1., 0.);
+    let symbols: Vec<_> = fig
+        .items
+        .iter()
+        .filter(|item| {
+            item.style()
+                .is_some_and(|s| s.fill == Some(helixlang::Paint::Solid(green)))
+        })
+        .collect();
+    assert_eq!(symbols.len(), 2, "one sample and one legend symbol");
+    for (item, x) in symbols.into_iter().zip([100., 226.]) {
+        let Item::Path { subpaths, .. } = item else {
+            panic!("expected a square")
+        };
+        let [square] = subpaths.as_slice() else {
+            panic!("expected one subpath")
+        };
+        let y = square.start.y;
+        assert!(square.closed && y > 120.);
+        assert_eq!(square.start.x, x - 4.);
+        assert_eq!(
+            square.segs,
+            [
+                Seg::Line(P::new(x + 4., y)),
+                Seg::Line(P::new(x + 4., y + 8.)),
+                Seg::Line(P::new(x - 4., y + 8.)),
+            ]
+        );
+    }
     let accent = palette::get("accent").unwrap();
     let warm = palette::get("warm").unwrap();
     let a_line = fig
@@ -159,7 +178,10 @@ fn group_keys_are_validated_and_inserting_a_key_keeps_existing_styles() {
             _ => None,
         })
         .expect("A line");
-    assert!(a_line.iter().all(|p| p.y < 40.), "{a_line:?}");
+    assert!(
+        a_line.iter().all(|p| (120. ..160.).contains(&p.y)),
+        "{a_line:?}"
+    );
     let warm_lines: Vec<_> = fig
         .items
         .iter()
@@ -176,7 +198,8 @@ fn group_keys_are_validated_and_inserting_a_key_keeps_existing_styles() {
         .collect();
     assert_eq!(warm_lines.len(), 2);
     assert!(
-        warm_lines.iter().all(|pts| pts.iter().all(|p| p.y > 40.)),
+        warm_lines[0].iter().all(|p| p.y > 160.)
+            && warm_lines[1].iter().all(|p| p.y <= 100.),
         "{warm_lines:?}"
     );
 }
@@ -207,4 +230,56 @@ fn duplicate_group_x_order_follows_the_sort_key() {
     let a = compile_with(&mapped(PICK_X), &vars(first, STYLES)).unwrap();
     let b = compile_with(&mapped(PICK_X), &vars(second, STYLES)).unwrap();
     assert_ne!(svg::to_svg(&a), svg::to_svg(&b));
+}
+
+#[test]
+fn duplicate_style_keys_fail_even_when_unused() {
+    for key in ["A", "C"] {
+        let styles = format!("{STYLES}C\ttext\tSquare\tC\n{key}\twarm\tDiamond\tX\n");
+        let err = compile_with(programs().1, &vars(ROWS, &styles)).unwrap_err();
+        assert!(err[0].msg.contains("4, 3"), "{err:?}");
+    }
+    let bad = topic().replace("[\"key\",\"pos\"]", "[\"key\",\"neg\"]");
+    let data = table::read(include_str!("../docs/topics/groups.tsv")).unwrap();
+    let err =
+        compile_with(&bad, &Vars::from([("groups".into(), data.rows)])).unwrap_err();
+    assert!(err[0].msg.contains("2, 1"), "{err:?}");
+}
+
+#[test]
+fn one_b_sample_uses_only_diamonds_in_both_panels_and_legend() {
+    let data = vars("x\tg\ty\n1\tB\t5\n", STYLES);
+    let expected = r#"draw chart([0,120],[200,220])
+        | scatter(x=[1],y=[5],stroke="warm",mark="Diamond",legend="B");
+        draw chart([0,0],[200,100])
+        | scatter(x=[1],y=[5],stroke="warm",mark="Diamond");"#;
+    let fig = compile_with(programs().1, &data).unwrap();
+    let expected = svg::to_svg(&compile_with(expected, &data).unwrap());
+    assert_eq!(svg::to_svg(&fig), expected);
+}
+
+#[test]
+fn topic_breaks_ties_using_each_panels_own_value() {
+    let draw = |rows: &str| {
+        let table = table::read(rows).unwrap();
+        compile_with(topic(), &Vars::from([("groups".into(), table.rows)])).unwrap()
+    };
+    let a = "3850\t27\t52\t723\t688";
+    let b = "3850\t15\t55\t840\t550";
+    let rows =
+        |a, b| format!("kb\tneg\tpos\tnneg\tnpos\n3750\t22\t51\t600\t700\n{a}\n{b}\n");
+    let fig = draw(&rows(a, b));
+    let reversed = draw(&rows(b, a));
+    let mut lines = 0;
+    for item in &fig.items {
+        if let Item::Line { pts, .. } = item
+            && pts.len() == 3
+            && close(pts[1].x, pts[2].x)
+        {
+            assert!(pts[1].y < pts[2].y, "{pts:?}");
+            lines += 1;
+        }
+    }
+    assert_eq!(lines, 4);
+    assert_eq!(svg::to_svg(&fig), svg::to_svg(&reversed));
 }
