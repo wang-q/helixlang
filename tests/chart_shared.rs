@@ -295,15 +295,21 @@ fn row_by_key_prototype_has_missing_and_duplicate_limits() {
     assert!(err[0].msg.contains("B"), "{err:?}");
 }
 
-#[test]
-fn shared_topic_annotation_matches_sample_centers() {
+const SHARED: &str = include_str!("../docs/topics/shared.tsv");
+
+fn topic(rows: &str) -> Result<helixlang::Figure, Vec<helixlang::Diag>> {
     let page: &'static str = include_str!("../docs/topics/shared.md");
     let start = page.find("```hxs\n").unwrap() + "```hxs\n".len();
     let rest = &page[start..];
     let code = &rest[..rest.find("\n```").unwrap()];
-    let data = table::read(include_str!("../docs/topics/shared.tsv")).unwrap();
+    let data = table::read(rows).unwrap();
     let vars = Vars::from([("shared".into(), data.rows)]);
-    let fig = compile_with(code, &vars).unwrap_or_else(|d| panic!("{d:?}"));
+    compile_with(code, &vars)
+}
+
+#[test]
+fn shared_topic_annotation_matches_sample_centers() {
+    let fig = topic(SHARED).unwrap();
     let accent = palette::get("accent").unwrap();
     let warm = palette::get("warm").unwrap();
     let top = data_line(&fig, accent, 3);
@@ -313,4 +319,58 @@ fn shared_topic_annotation_matches_sample_centers() {
     assert!(point_close(line[1], bottom[0]), "{line:?} vs {bottom:?}");
     assert!(point_close(line[0], P::new(120., 180. + 4. / 9. * 100.)));
     assert!(point_close(line[1], P::new(120., 20. + 3. / 9. * 100.)));
+}
+
+#[test]
+fn constant_y_with_zero_errors_uses_linear_padding_even_on_log_x() {
+    let rows = "panel\tx\ty\terr\ntop\t1\t5\t0\ntop\t2\t5\t0\nbottom\t2\t5\t0\nbottom\t3\t5\t0\n";
+    let fig = topic(rows).unwrap();
+    assert_eq!(annotation(&fig), [P::new(170., 230.), P::new(170., 70.)]);
+    for source in [p2(), p3()] {
+        let prefix = source.split_once("[1,2,3] as @a;").unwrap().0;
+        let prefix = prefix.replace("false as @log;", "true as @log;");
+        for y in [5, -20] {
+            let series = format!(" | line(x=[1,2],y=[{y},{y}],error=[0,0]);");
+            let auto = format!(
+                "draw chart([0,0],[200,100],x_axis=options(logarithmic=true)){series}"
+            );
+            let shared = format!(
+                "{prefix}@extent([{y},{y}],[0,0]) as @yr;
+                draw chart([0,0],[200,100],x_axis=options(logarithmic=@log),y_axis=options(min=first(@yr),max=last(@yr))){series}"
+            );
+            assert_eq!(
+                svg::to_svg(&compile(&shared).unwrap()),
+                svg::to_svg(&compile(&auto).unwrap())
+            );
+        }
+    }
+}
+
+#[test]
+fn other_panels_do_not_change_ranges_or_annotation() {
+    let extra = format!("{SHARED}\nother\t100\t100\t1\n");
+    assert_eq!(
+        svg::to_svg(&topic(SHARED).unwrap()),
+        svg::to_svg(&topic(&extra).unwrap())
+    );
+}
+
+#[test]
+fn annotation_requires_one_target_in_each_panel() {
+    for (panel, y) in [("top", 5), ("bottom", 4)] {
+        let row = format!("{panel}\t2\t{y}\t1");
+        let duplicate = format!("{panel}\t2\t7\t1");
+        for (replacement, n) in [
+            (String::new(), 0),
+            (format!("{row}\n{duplicate}"), 2),
+            (format!("{duplicate}\n{row}"), 2),
+        ] {
+            let errors = topic(&SHARED.replace(&row, &replacement)).unwrap_err();
+            let msg = &errors[0].msg;
+            assert!(
+                msg.contains(&format!("{panel} x=2 matches={n}")),
+                "{errors:?}"
+            );
+        }
+    }
 }

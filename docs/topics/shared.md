@@ -4,7 +4,11 @@
 
 ## 同一组范围画出两个面板
 
-把两面板的全部横坐标和纵坐标误差端点交给绑定函数，`@range` 给出数值或对数轴的完整范围，`@extent` 把误差端点计入上下限。
+先筛出 `top` 和 `bottom` 两个面板的行，再合并为 `@shown`。其他面板的行不参与定轴。
+`@range` 按线性或对数规则计算横轴范围，`@extent` 用误差端点计算纵轴范围。纵轴始终按线性规则扩展单值。所有纵坐标都是 5 且误差为 0 时，纵轴从 4 到 6。
+
+`@sample` 在每个面板内按 `@target` 筛选样本。它把面板名、横坐标和匹配行数写进查找键，用 `row_by_key` 核对行数为 1 后才取样。上图缺少横坐标 2 时，诊断列出 `top x=2 matches=0`，有两行时列出 `top x=2 matches=2`。
+
 `@axes` 是两个面板共用的轴选项，`@px`、`@top_y`、`@bottom_y` 按同一组边界和范围把数据值换成面板坐标。
 标注也使用这几个函数：横坐标 2 在上图对应纵坐标 5，在下图对应纵坐标 4，虚线连接两个样本中心。
 把右边界 `320 as @right;` 改成 470，两个面板的样本和虚线一起移动；把 `false as @log;` 改成 `true as @log;`，横轴换成对数轴，范围与标注位置一起重算。
@@ -12,12 +16,15 @@
 
 ```hxs
 false as @log;
+((lo,hi) => {
+    if(@lo == @hi, max(abs(@lo) * 0.1, 1), 0) as @pad;
+    [@lo - @pad, @hi + @pad]
+}) as @linear;
 ((y,e) => {
-    @y as @values;
-    @e as @errors;
-    map(zip_strict(@values,@errors), p => first(@p) - last(@p)) as @low;
-    map(zip_strict(@values,@errors), p => first(@p) + last(@p)) as @high;
-    [min(concat(@low,@values)), max(concat(@high,@values))]
+    zip_strict(@y,@e) as @pairs;
+    map(@pairs, p => first(@p) - last(@p)) as @low;
+    map(@pairs, p => first(@p) + last(@p)) as @high;
+    @linear(min(@low),max(@high))
 }) as @extent;
 (xs => {
     min(@xs) as @lo;
@@ -26,12 +33,23 @@ false as @log;
         if(log10(@lo) == log10(@hi),
             [pow(10, floor(log10(@lo)) - 1), pow(10, ceil(log10(@hi)) + 1)],
             [pow(10, floor(log10(@lo))), pow(10, ceil(log10(@hi)))]),
-        if(@lo == @hi,
-            [@lo - max(abs(@lo) * 0.1, 1), @hi + max(abs(@lo) * 0.1, 1)],
-            [@lo, @hi]))
+        @linear(@lo,@hi))
 }) as @range;
-@range(map(@shared, r => @r:x)) as @xrange;
-@extent(map(@shared, r => @r:y), map(@shared, r => @r:err)) as @yrange;
+filter(@shared, r => @r:panel == "top") as @top;
+filter(@shared, r => @r:panel == "bottom") as @bottom;
+((rows,panel,x) => {
+    filter(@rows, r => @r:x == @x) as @hits;
+    count(@hits) as @n;
+    [["key",fmt("%(@panel) x=%(@x) matches=%(@n)")],["rows",@hits]] as @entry;
+    row_by_key([@entry],fmt("%(@panel) x=%(@x) matches=1")) as @one;
+    first(@one:rows)
+}) as @sample;
+2 as @target;
+@sample(@top,"top",@target) as @t2;
+@sample(@bottom,"bottom",@target) as @b2;
+concat(@top,@bottom) as @shown;
+@range(map(@shown, r => @r:x)) as @xrange;
+@extent(map(@shown, r => @r:y), map(@shown, r => @r:err)) as @yrange;
 20 as @left;
 320 as @right;
 180 as @t0;
@@ -49,10 +67,6 @@ options(x_axis=options(min=@xmin,max=@xmax,logarithmic=@log),
         (@x - @xmin) / (@xmax - @xmin)) * (@right - @left)) as @px;
 (y => @t0 + (@y - @ymin) / (@ymax - @ymin) * (@t1 - @t0)) as @top_y;
 (y => @b0 + (@y - @ymin) / (@ymax - @ymin) * (@b1 - @b0)) as @bottom_y;
-filter(@shared, r => @r:panel == "top") as @top;
-filter(@shared, r => @r:panel == "bottom") as @bottom;
-filter(@top, r => @r:x == 2) | first() as @t2;
-filter(@bottom, r => @r:x == 2) | first() as @b2;
 draw rect([0,0],[342,310], fill="bg");
 draw text([20,298],"Upper panel", anchor="west", size=13);
 draw chart([@left,@t0],[@right,@t1],style=@axes)
@@ -60,7 +74,7 @@ draw chart([@left,@t0],[@right,@t1],style=@axes)
 draw text([20,138],"Lower panel", anchor="west", size=13);
 draw chart([@left,@b0],[@right,@b1],style=@axes)
     | line(data=@bottom, x="x", y="y", error="err", stroke="warm", width=2);
-draw line([@px(2),@top_y(@t2:y)],[@px(2),@bottom_y(@b2:y)],
+draw line([@px(@target),@top_y(@t2:y)],[@px(@target),@bottom_y(@b2:y)],
     stroke="text", dash="dotted");
 ```
 

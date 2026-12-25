@@ -358,12 +358,15 @@ draw chart([20,20],[320,120],style=@axes)
 
 ```hxs
 false as @log;
+((lo,hi) => {
+    if(@lo == @hi, max(abs(@lo) * 0.1, 1), 0) as @pad;
+    [@lo - @pad, @hi + @pad]
+}) as @linear;
 ((y,e) => {
-    @y as @values;
-    @e as @errors;
-    map(zip_strict(@values,@errors), p => first(@p) - last(@p)) as @low;
-    map(zip_strict(@values,@errors), p => first(@p) + last(@p)) as @high;
-    [min(concat(@low,@values)), max(concat(@high,@values))]
+    zip_strict(@y,@e) as @pairs;
+    map(@pairs, p => first(@p) - last(@p)) as @low;
+    map(@pairs, p => first(@p) + last(@p)) as @high;
+    @linear(min(@low),max(@high))
 }) as @extent;
 (xs => {
     min(@xs) as @lo;
@@ -372,9 +375,7 @@ false as @log;
         if(log10(@lo) == log10(@hi),
             [pow(10, floor(log10(@lo)) - 1), pow(10, ceil(log10(@hi)) + 1)],
             [pow(10, floor(log10(@lo))), pow(10, ceil(log10(@hi)))]),
-        if(@lo == @hi,
-            [@lo - max(abs(@lo) * 0.1, 1), @hi + max(abs(@lo) * 0.1, 1)],
-            [@lo, @hi]))
+        @linear(@lo,@hi))
 }) as @range;
 [1,2,3] as @a;
 [2,3,4] as @b;
@@ -403,7 +404,11 @@ target/debug/hxs out/plan16/shared_axes.hxs -o out/plan16/shared_axes.svg
 | 下方面板右边界改成 80（宽 60） | x=2、3 落在 40、60，占宽 1/3、2/3，与上图 120、220 的比例一致；下图只显示 1.0、2.0、3.0、4.0，上图仍显示 0.5 间隔 | 上图仍宽 300；下图 [20,20]-[80,120] |
 | 显式纵轴上限改成 9 | 第一个 `draw chart` 处报 `Axis limits must increase and include all data and error bars` | 退出码 1；误差端点 10 越界 |
 
-`@range` 的单值分支给出 `[6,8]`（线性 7）和 `[10.0,1000.0]`（对数 100），与 `chart` 的自动定轴一致；`@extent` 把误差端点计入上下限。刻度仍由 `chart` 从共享的 `min`、`max` 和默认 `about` 生成；绘图区宽度相同时文本和位置相同，宽度变化时只改变标签避让。公共数组已能给出完整范围，两个面板复用同一组绑定，不需要另加只保存范围和刻度的共享值，也不引入分面。写法已放入[共享范围与标注](../topics/shared.md)，对照断言见 [chart_shared.rs](../../tests/chart_shared.rs)。
+`@range` 的单值分支给出 `[6,8]`（线性 7）和 `[10.0,1000.0]`（对数 100），与 `chart` 的自动定轴一致；`@extent` 把误差端点计入上下限。刻度仍由 `chart` 从共享的 `min`、`max` 和默认 `about` 生成；绘图区宽度相同时文本和位置相同，宽度变化时只改变标签避让。
+
+单值扩展和对数轴取整在图稿里各写一次，仍需与编译器的 `chart_axis` 保持一致。线性横轴和纵轴共用 `@linear`。纵坐标全为 5 或 −20、误差全为 0 时，纵轴分别取 [4,6] 和 [−22,−18]，与原生自动定轴的 SVG 逐字节相同。切换横轴的对数选项不改变纵轴。数据案例只合并参与绘制的行，追加 `other` 面板的 (100,100) 后 SVG 不变。
+
+共享尺度若只保存算好的上下限和刻度，图稿仍要计算误差端点和单值范围。要消除这部分重复，需由编译器从各系列的数据和误差量统一计算范围，再由各面板按宽度安排标签。本例可直接取得两列数据，暂用绑定和自动定轴的对照测试维护这两处规则。写法已放入[共享范围与标注](../topics/shared.md)，对照断言见 [chart_shared.rs](../../tests/chart_shared.rs)。
 
 ## P3 跨系列标注
 
@@ -427,12 +432,15 @@ draw line([120,210],[120,60],stroke="text",dash="dotted");
 
 ```hxs
 false as @log;
+((lo,hi) => {
+    if(@lo == @hi, max(abs(@lo) * 0.1, 1), 0) as @pad;
+    [@lo - @pad, @hi + @pad]
+}) as @linear;
 ((y,e) => {
-    @y as @values;
-    @e as @errors;
-    map(zip_strict(@values,@errors), p => first(@p) - last(@p)) as @low;
-    map(zip_strict(@values,@errors), p => first(@p) + last(@p)) as @high;
-    [min(concat(@low,@values)), max(concat(@high,@values))]
+    zip_strict(@y,@e) as @pairs;
+    map(@pairs, p => first(@p) - last(@p)) as @low;
+    map(@pairs, p => first(@p) + last(@p)) as @high;
+    @linear(min(@low),max(@high))
 }) as @extent;
 (xs => {
     min(@xs) as @lo;
@@ -441,9 +449,7 @@ false as @log;
         if(log10(@lo) == log10(@hi),
             [pow(10, floor(log10(@lo)) - 1), pow(10, ceil(log10(@hi)) + 1)],
             [pow(10, floor(log10(@lo))), pow(10, ceil(log10(@hi)))]),
-        if(@lo == @hi,
-            [@lo - max(abs(@lo) * 0.1, 1), @hi + max(abs(@lo) * 0.1, 1)],
-            [@lo, @hi]))
+        @linear(@lo,@hi))
 }) as @range;
 [1,2,3] as @a;
 [2,3,4] as @b;
@@ -485,6 +491,8 @@ target/debug/hxs out/plan16/shared_annotation.hxs -o out/plan16/shared_annotatio
 | 把 `false as @log;` 改成 `true as @log;` | 横轴范围变为 1 到 10，横坐标 2 在两图都落在 110.31，标注 x 也变成 110.31；画框 326×269 |
 | 把整段放进 `draw group(at=[30,10], scale=1.5) { … }` | 局部标注端点仍是 (120,204.44) 和 (120,53.33)，样本和标注只应用一次外层变换，全局端点变为 (210,316.67) 和 (210,90) |
 | 把标注移到两个 `draw chart` 之前 | 图表数据线上的顶点和刻度文字位置不变；标注不进入系列跨度，不会改变定轴 |
+
+[共享范围与标注](../topics/shared.md)从表里取标注端点。上下两个面板分别核对横坐标 2 的匹配行数。查找键要求 `matches=1`，诊断中的可用键列出实际行数。任一面板缺行或有两行都在取样时报错，交换重复行的顺序也得到相同的诊断。这个检查只约束标注目标，其他横坐标仍可有多个样本。
 
 按键查询的原型用现有 `row_by_key` 试了五行场景：
 
