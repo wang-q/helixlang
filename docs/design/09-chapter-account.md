@@ -204,11 +204,10 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
 
 ### 尖、坡、图案与双线
 
-- `Adding Arrow Tips to a Path` 2 例（179 页 §15.4，`:626-641`）全画得出：只有尖没有线的
-  一例写 `stroke=none`；写到这边是一句 `bend (0, 0) (60, 0) angle=30 arrow="-{Latex[open,
-  length=13.33, bend]}"`。两处拦路都在这一个能力里：`arrow` 原先要求有一条描边（那条检查删了），
-  尖的墨原先不算进图的框——旧版画布只有 49.41 宽而尖画到 59.93，右边一截被切掉；同一句在
-  两版上的路径数据逐字节相同，差的只是 `viewBox`（见[箭头的画框](04-ink.md#尖是独一份的墨)）。
+- `Adding Arrow Tips to a Path` 2 例（179 页 §15.4，`:626-641`）都能绘制。只画箭头时写
+  `draw bend([0,0],[60,0], angle=30, stroke="none", arrow=tip("Latex", fill="none", length=13.33, mode="bend"));`
+  早期版本仅按路径计算画框，画布只有 49.41 宽，尖画到 59.93，右端被切掉。
+  [箭头的画框](04-ink.md#尖是独一份的墨)计入轮廓后，路径数据保持不变，`viewBox` 覆盖整支尖。
 - `shading=` 3 例（第 183 页，`:966-970`）画得出：`axis`、`radial`、`ball` 各一条坡，逐点
   对过面板（`tests/shading.rs` 的 `the_three_panels_on_page_183_are_one_figure` 钉着三条
   定义，量法见[三种渐变](04-ink.md#三种渐变)与 [PGF 核对记录](12-pgf-check.md#填充与阴影)）。
@@ -280,16 +279,15 @@ path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大�
 
 ### 判据的细节
 
-- 写法糖算能画。`->` 在这里是 `arrow="-to"`，`-{Stealth[length=5mm, open]}` 是
-  `arrow="-{Stealth[length=30, open]}"`（没有单位，1pt = 2.11、1mm = 6 由调用方算）。
+- 写法糖算能画。`->` 在这里是 `arrow=tip("to")`，`-{Stealth[length=5mm, open]}` 是
+  `arrow=tip("Stealth", length=30, fill="none")`（没有单位，1pt = 2.11、1mm = 6 由调用方算）。
   尺寸写在一个数上，所以手册的 `5mm` / `10pt` 都换成了像素，图一样。
-- `foo /.tip` 与 `>=`（Defining Shorthands 那 8 例）本身不在语言里，但每一例的图都是
-  「一条线，端上有某个尖」：把尖直接写进 `arrow=`，画出来是同一张图。判成缺口的是「定义简
-  写」这件事，不是那些图。
+- `Defining Shorthands` 的 8 例可以用 `tip("Stealth") as @head;` 一类绑定复用箭头。
+  TikZ 的 `foo /.tip` 与 `>=` 属于定义简写的语法，HXS 在使用处写 `arrow=@head`。
 - `slant` 那两例的图都能画；第二例（`graph` 里三个数学节点）要手摆三个 `math` 与两条
   `line`，是同一张图。
 - `fill=red!50` 那两例（#50、#54）都画得出：混色照旧写 `#ff8080`，两例的差别在尖自己的
-  填充（#50 不写 `fill=`，填笔色；#54 写 `pgffillcolor`，填路径的填充色）。实心尖的裁法：
+  填充（#50 不写 `fill=`，填笔色；#54 用 `fill="path"`，填路径的填充色）。实心尖的裁法：
   TikZ 连它也裁（线端记在 `inset` 往里一点，`pgflibraryarrows.meta.code.tex:975`），这里按尖
   自己的轮廓裁到刚好把线宽包住那一处，比库里浅；裁掉的那一截缩在轮廓以内，两头画出来是同一
   张图（[尖填什么色](03-lines-and-tips.md#尖填什么色)）。
@@ -300,10 +298,10 @@ path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大�
 
 ### 按小节判过的几处
 
-`Specifying the Line End` 5 例全画得出：`<<<->>>` 的线穿到最外那一支的后沿（TikZ 的默认，
-`pgfmanual-en-tikz-arrows.tex:1537-1539`），`<.<<->.>>` 两端的线各停在第二支，
-`<<.<-.>>>` 的线停在整叠后面，`-{Stealth[] . Stealth[] Stealth[]}` 的 `.` 夹在实心尖之间、
-线因此停在里头的尖里，画面与不写 `.` 一样。
+`Specifying the Line End` 5 例都能绘制。TikZ 的 `<<<->>>` 默认把描边画到最外一支
+（`pgfmanual-en-tikz-arrows.tex:1537-1539`）。`<.<<->.>>` 的起点停在中间一支，终点停在最内一支。
+`<<.<-.>>>` 的终点停在整叠后面。`-{Stealth[] . Stealth[] Stealth[]}` 在实心箭头内部改变停靠位置，
+外观不变。对应的 `stop` 设置和描边端点见[停靠位置的计算](../spec/arrows.md#停靠位置的计算)。
 
 `Specifying Paddings` 5 例全画得出：`-{>>[sep=2pt]}` 与 `to [bend left]` 上那几条由
 「`bend` 两端落在同一个形状上」与尖的线端补上。
@@ -321,8 +319,8 @@ Triangle[]}`，另两例是同样两条链画在 `to [bend left]` 上。
 那一例的图本来就没有尖，两条语句照样画得出。`tips` 的五个值里 `on draw` / `on proper draw`
 不收：它们与 `true` / `proper` 同义（尖本来就画在描边上）。
 
-`Coloring` 10 例全画得出：#54 要的 `fill=pgffillcolor` 收了，#50 本来画得出（尖不写
-`fill=` 时填笔色）。
+`Coloring` 10 例都能绘制。#54 的 `fill=pgffillcolor` 对应 `tip("Stealth", fill="path")`。
+#50 省略 `fill` 时取箭头笔色。
 
 `Line Styling` 14 例全画得出。
 
@@ -334,7 +332,7 @@ Triangle[]}`，另两例是同样两条链画在 `to [bend left]` 上。
 `pgflibraryarrows.meta.code.tex:975` 逐字对上；剩下的差别只在默认宽度上（[每支尖自己的线端](03-lines-and-tips.md#每支尖自己的线端)）。
 
 `Defining Shorthands` 8 例都画得出：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都
-要 `.` 或 `<`，把尖直接写进 `arrow=` 就是同一张图。
+用到 `.` 或 `<`。HXS 用 `stop` 选停靠位置，用 `reversed=true` 反转箭头。
 
 `Scoping of Arrow Keys` 1 例已判过不做。
 
@@ -461,7 +459,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 - `Placing Nodes on a Line or Curve Explicitly` 13 / 13：`sloped` 按 PGF 改了口径，切向的横
   分量为负时先把方向反过来，再拿它定角度（`pgfcoretransformations.code.tex:481-487`），字
   因此总是从左往右读；`upsidedown` 关掉这一下，法向也跟着那个方向走。自环那一例写
-  `bend (q1) (q1) out=105 in=75 looseness=8 arrow=end`
+  `draw bend("q1","q1", angle=[105,75], looseness=8, arrow="end");`
   （`tikzlibrarytopaths.code.tex:364-373`），其余是 `circle` 加 `line`、`edges` 与手摆的标注。
 - `The Label Option` 7 / 7、`The Pin Option` 5 / 5：`label distance=5mm` 那三个、第 251 页
   那个七段字的圆（`[below]` 写成 `anchor=north`）、`[red]center:R`（R 是正的：第 251 页
@@ -471,8 +469,8 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   子的中心起笔）、第 250 页那两张 `absolute`（红框是那段字加一圈 `inset`，第一张的框在边框
   点的西北角上，第二张在西边中点上）、`pin edge={blue,thick}`（写成
   `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`）、`pin edge={<-,shorten <=1pt}`
-  （`pinedge={arrow="<-" shorten=2.11}`）。第 252 页那三条引脚印出来是正弦波，不是直线：
-  `pinedge=options(snake=8.44, arrow="<-")`，`snake` 走 PGF 的波形，参数是起头留
+  （`pinedge=options(arrow=tip("to", at="start"), shorten=2.11)`）。第 252 页那三条引脚印出来是正弦波，不是直线：
+  `pinedge=options(snake=8.44, arrow=tip("to", at="start"))`，`snake` 走 PGF 的波形，参数是起头留
   直的像素数（手册 4pt 按 `PT` 折成 8.44），做法见[引脚上的蛇形](06-reference-and-open.md#引脚上的蛇形)。
 - `The Quotes Syntax` 10 / 10、`Nodes on Edges: Quotes Syntax` 5 / 5：引号在 TikZ 里是
   `label={[选项]文字}` 的另一种拼法（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），这门

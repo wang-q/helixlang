@@ -28,7 +28,7 @@
 | `wave` | 在装饰选项组里用 `wave=true` 选正弦波。直接用于折线时给两个有限正数 `[振幅,波长]`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 | 296 |
 | `decorate` | 沿单条路径按弧长重复图案，可选 `zigzag`、`wave`、`square`、`coil`（见下文） | 不装饰 | 297 |
 | `zigzag` | 标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 | 298 |
-| `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或下文的箭头样式。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` | 299 |
+| `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或 `tip("Stealth")` 等箭头规格，多支用数组。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` | 299 |
 | `tips` | `true` 照常绘制，`"proper"` 只在路径长度为正时绘制，`"never"` 或 `false` 隐藏箭头 | `true` | 300 |
 | `mark` | 散点和折线中的孤立样本用 `mark="Diamond"` 等选择形状。`line`、`curve`、`spline`、`bend`、`parabola`、`arc` 和 `paths` 可多次调用 `mark`，见下文「路径上的记号」 | 散点和孤立样本用 `Circle`，路径无 | 301 |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` | 302 |
@@ -121,4 +121,4 @@
 | `x` / `y` / `upper` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 | 389 |
 | `error` / `legend` | 系列的误差列或数组、图例文字 | 无 | 390 |
 
-`arrow="-{Stealth[length=8, open]}"` 的引号内使用箭头样式语法，详见 §2.3。
+`arrow=tip("Stealth", length=8, fill="none")` 在终点画空心箭头，见[箭头规格](spec/arrows.md)。

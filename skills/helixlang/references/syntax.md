@@ -115,6 +115,8 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
   渐变写 `fill=["warm","accent"]`，透明色写 `fill=alpha("warm",0.5)`。颜色名见[调色板](palette.md)。
 - `line`、`curve` 和开口 `spline` 的两端可用 `startborder="a", endborder="b"`
   裁到命名闭合路径。曲线沿相邻控制点或插值点的方向求交。
+- `arrow="end"` 在终点画默认三角形。`arrow=tip("Stealth", angle=60, side=10)` 指定形状和尺寸。
+  两端分别设置时写 `arrow=[tip("to", at="start"), tip("Latex")]`，见[箭头规格](spec/arrows.md)。
 - 文字、公式和文字行使用 `color` 和 `size`。淡色文字写 `color=alpha("text_dim",0.4)`。
   这三类图元没有描边、填充面和箭头。`arrow="none"` 可以取消继承的箭头。
 - 标注用 `label(["east","A"])`、`pin([60,"A"])`，带选项写

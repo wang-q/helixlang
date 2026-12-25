@@ -1,20 +1,11 @@
-//! TikZ's arrow-tip specifications, read into heads.
-//!
-//! `docs/HELIXLANG.md` §2.3「箭头样式」 has the grammar; this module is the reader. A
-//! specification is TikZ's own text — `->`, `-{Stealth[length=8, open]}`,
-//! `>->`, `<<<->>>` — because the manual's whole chapter on arrows is written
-//! in it, and the alternative (a flat key per parameter) is thirteen keys that
-//! nothing but an arrow tip would ever use.
-//!
-//! The drawing language passes a quoted string such as `arrow="-Stealth"`.
-//! This module interprets the punctuation inside it. Outside the string,
-//! brackets delimit arrays and comparison operators belong to HelixExpr.
+//! Resolve arrowhead dimensions against the path, then shorten the stroke,
+//! place the heads and trace their outlines. The drawing host reads `tip()`
+//! records before the path's final line width is known.
 
 use crate::geom;
 use crate::ir::{
     Arrow, Heads, MAX_TIPS, P, Rgba, Style, Tip, TipFill, TipKind, TipMode,
 };
-use crate::palette;
 use crate::units::PT;
 
 /// The path a spec is read against: how wide its stroke is, and how wide a
@@ -27,147 +18,148 @@ struct Frame {
     total: f32,
 }
 
-/// A length written in an arrow key: a dimension plus factors of the line
-/// width and of the outer line width.
-///
-/// TikZ's `length=0pt 3 .5` is dimension 0, three line widths, and an outer
-/// factor of one half; the factor decides which of the two widths a doubled
-/// line contributes (`pgfmanual-en-tikz-arrows.tex:317-356`).
-#[derive(Clone, Copy)]
-struct Size {
-    dim: f32,
-    lwf: f32,
-    outer: f32,
+/// A dimension can depend on the path widths or the unscaled tip length.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Size {
+    Stroke { dim: f32, lwf: f32, outer: f32 },
+    Length { dim: f32, lf: f32, lwf: f32 },
 }
 
 impl Size {
-    fn at(self, f: Frame) -> f32 {
-        let w = self.outer * f.width + (1.0 - self.outer) * f.total;
-        self.dim + self.lwf * w
-    }
-}
-
-/// A length written as a multiple of the tip's own length: `width'`.
-#[derive(Clone, Copy)]
-struct OfLength {
-    dim: f32,
-    lf: f32,
-    lwf: f32,
-}
-
-impl OfLength {
     fn at(self, f: Frame, length: f32) -> f32 {
-        self.dim + self.lf * length + self.lwf * f.total
-    }
-}
-
-#[derive(Clone, Copy)]
-enum LineWidth {
-    Stroke(Size),
-    Length(OfLength),
-}
-
-/// The options written after one tip, before they are resolved.
-///
-/// Collected rather than applied in place because two of them look at the
-/// length: `width'` is a multiple of it, and TikZ promises that a later
-/// `length=` still counts (`pgfmanual-en-tikz-arrows.tex:450-458`).
-#[derive(Clone, Copy, Default)]
-struct Opts {
-    length: Option<Size>,
-    width: Option<Size>,
-    width_of: Option<OfLength>,
-    inset: Option<Size>,
-    inset_of: Option<OfLength>,
-    angle: Option<(f32, Size)>,
-    angle_of: Option<f32>,
-    line: Option<LineWidth>,
-    sep: Option<Size>,
-    fill: Option<TipFill>,
-    ink: Option<Option<Rgba>>,
-    scale_l: Option<f32>,
-    scale_w: Option<f32>,
-    slant: Option<f32>,
-    arc: Option<f32>,
-    reversed: bool,
-    harpoon: bool,
-    swap: bool,
-    cap: Option<bool>,
-    join: Option<bool>,
-    mode: Option<TipMode>,
-}
-
-/// Reads `arrow`'s quoted value.
-///
-/// Returns the ends the spec asks for together with the tips themselves: an
-/// empty side means "no head there", which is what `-Stealth` says.
-pub(crate) fn read(
-    spec: &str,
-    width: f32,
-    core: Option<f32>,
-) -> Result<(Arrow, Heads), String> {
-    let chars: Vec<char> = spec.chars().collect();
-    let mut at = 0;
-    let mut depth = 0i32;
-    let mut dash = None;
-    while at < chars.len() {
-        match chars[at] {
-            '[' | '{' => depth += 1,
-            ']' | '}' => depth -= 1,
-            '-' if depth == 0 => {
-                dash = Some(at);
-                break;
+        match self {
+            Self::Stroke { dim, lwf, outer } => {
+                let w = outer * f.width + (1.0 - outer) * f.total;
+                dim + lwf * w
             }
-            _ => {}
+            Self::Length { dim, lf, lwf } => dim + lf * length + lwf * f.total,
         }
-        at += 1;
     }
-    let Some(dash) = dash else {
-        return Err(format!(
-            "`{spec}` is not an arrow style: write it as `start-end`, with either half possibly empty (`->`, `-Stealth`, `>->`)"
-        ));
-    };
-    let frame = Frame {
-        width,
-        total: match core {
-            Some(c) => 2.0 * width + c,
-            None => width,
-        },
-    };
-    let start = side(&chars[..dash], frame, false)?;
-    let mut end = side(&chars[dash + 1..], frame, true)?;
-    // TikZ lists an end specification from the path outwards — the last tip
-    // written is the one at the very end (`pgfmanual-en-tikz-arrows.tex:1380-1383`)
-    // — while a start specification is listed the other way round. Flipping the
-    // end here means one order everywhere: `[0]` is the outermost tip.
-    end.tips.reverse();
-    if start.tips.len() > MAX_TIPS || end.tips.len() > MAX_TIPS {
-        return Err(format!("An end can stack at most {MAX_TIPS} arrows"));
+}
+
+/// The options of a single head, before applying the path's stroke widths.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct TipSpec {
+    pub kind: TipKind,
+    pub length: Option<Size>,
+    pub width: Option<Size>,
+    pub inset: Option<Size>,
+    pub angle: Option<f32>,
+    pub side: Option<Size>,
+    pub line: Option<Size>,
+    pub sep: Option<Size>,
+    pub fill: TipFill,
+    pub ink: Option<Rgba>,
+    pub scale: (f32, f32),
+    pub slant: f32,
+    pub arc: Option<f32>,
+    pub reversed: bool,
+    pub harpoon: bool,
+    pub swap: bool,
+    pub cap: Option<bool>,
+    pub join: Option<bool>,
+    pub mode: Option<TipMode>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Stop {
+    Tip,
+    Base,
+}
+
+/// A validated `arrow` value. Each end lists its outermost tip first.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ArrowSpec {
+    start: Stack,
+    end: Stack,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Stack {
+    tips: Vec<TipSpec>,
+    stop: Option<u8>,
+}
+
+impl Stack {
+    fn push(&mut self, spec: TipSpec, stop: Option<Stop>) -> Result<(), String> {
+        let n = self.tips.len();
+        if n == MAX_TIPS {
+            return Err(format!("An end can stack at most {MAX_TIPS} arrows"));
+        }
+        if self.stop == Some(n as u8) {
+            return Err(
+                "Only the innermost tip at each end can use `stop='base'`".into()
+            );
+        }
+        if let Some(stop) = stop {
+            if self.stop.is_some() {
+                return Err("Specify only one `stop` per end".into());
+            }
+            self.stop = Some(n as u8 + u8::from(stop == Stop::Base));
+        }
+        self.tips.push(spec);
+        Ok(())
     }
-    let arrow = match (start.tips.is_empty(), end.tips.is_empty()) {
-        (true, true) => Arrow::No,
-        (false, true) => Arrow::Start,
-        (true, false) => Arrow::End,
-        (false, false) => Arrow::Both,
-    };
-    // The dot names the tip on the path's own side of it: the first one written
-    // after it at the start, the last one written before it at the end. In this
-    // one order those are `k` and `n - k` (`pgfmanual-en-tikz-arrows.tex:1537-1560`).
-    let nend = end.tips.len();
-    let mut heads = Heads::NONE;
-    for (slot, tip) in heads.start.iter_mut().zip(&start.tips) {
-        *slot = *tip;
+
+    // An explicit quick cut is independent of the default tangent placement.
+    // A single curved tip moves its whole end onto the curve
+    // (pgfmanual-en-tikz-arrows.tex:1453-1460).
+    fn resolve(&self, frame: Frame, out: &mut [Tip; MAX_TIPS]) -> Result<bool, String> {
+        let curved = self
+            .tips
+            .iter()
+            .any(|t| t.mode.is_some_and(TipMode::on_the_curve));
+        let mut quick = false;
+        for (spec, slot) in self.tips.iter().zip(out) {
+            let mut tip = apply(defaults(spec.kind, frame), *spec, frame)?;
+            if curved && tip.mode == TipMode::Quick {
+                tip.mode = TipMode::Flex(1.);
+            }
+            quick |= spec.mode == Some(TipMode::Quick);
+            *slot = tip;
+        }
+        Ok(quick && !curved)
     }
-    for (slot, tip) in heads.end.iter_mut().zip(&end.tips) {
-        *slot = *tip;
+}
+
+impl ArrowSpec {
+    pub(crate) fn push(
+        &mut self,
+        at: Arrow,
+        spec: TipSpec,
+        stop: Option<Stop>,
+    ) -> Result<(), String> {
+        if matches!(at, Arrow::Start | Arrow::Both) {
+            self.start.push(spec, stop)?;
+        }
+        if matches!(at, Arrow::End | Arrow::Both) {
+            self.end.push(spec, stop)?;
+        }
+        Ok(())
     }
-    heads.nstart = start.tips.len();
-    heads.nend = nend;
-    heads.stop_start = start.dot.map_or(0, |k| k as u8);
-    heads.stop_end = end.dot.map_or(0, |k| (nend - k) as u8);
-    heads.quick_start = start.quick;
-    heads.quick_end = end.quick;
-    Ok((arrow, heads))
+
+    pub(crate) fn resolve(&self, style: &Style) -> Result<(Arrow, Heads), String> {
+        let frame = Frame {
+            width: style.width,
+            total: style.outer_width(),
+        };
+        let arrow = match (self.start.tips.is_empty(), self.end.tips.is_empty()) {
+            (true, true) => Arrow::No,
+            (false, true) => Arrow::Start,
+            (true, false) => Arrow::End,
+            (false, false) => Arrow::Both,
+        };
+        let mut heads = Heads {
+            nstart: self.start.tips.len(),
+            nend: self.end.tips.len(),
+            stop_start: self.start.stop.unwrap_or(0),
+            stop_end: self.end.stop.unwrap_or(0),
+            ..Heads::NONE
+        };
+        heads.quick_start = self.start.resolve(frame, &mut heads.start)?;
+        heads.quick_end = self.end.resolve(frame, &mut heads.end)?;
+        Ok((arrow, heads))
+    }
 }
 
 /// How much of the path each end gives up to its tips.
@@ -178,10 +170,9 @@ pub(crate) fn read(
 /// wide at its point and the stroke's square end would stand in that notch; see
 /// [`Tip::shorten`].
 ///
-/// The line reaches the outermost tip unless a `.` says otherwise — TikZ's rule
-/// — so the tips further in are threaded by it. The dot's count is the tip the
-/// line stops at; a count of `n` means no tip at all, and the line stops behind
-/// the whole stack.
+/// The line reaches the outermost tip unless `stop` says otherwise.
+/// The stop index counts from the outside in. An index equal to the number
+/// of tips stops the line behind the whole stack.
 ///
 /// Public because it is a contract, not a helper: a renderer that draws the IR
 /// itself puts each tip back where the path *used to* end, and the sum it needs
@@ -223,260 +214,13 @@ pub fn shortening(heads: &Heads, arrow: Arrow, width: f32) -> (f32, f32) {
     )
 }
 
-/// One side of a specification: its tips, and how many of them come before a `.`.
-struct Side {
-    tips: Vec<Tip>,
-    dot: Option<usize>,
-    /// A `quick` was written anywhere in this side.
-    quick: bool,
-}
-
-/// Reads one side of the specification.
-///
-/// `tail` says this is the end specification: `<` there is the barb turned
-/// round, since a tip's frame already points out of the path
-/// (`pgfmanual-en-tikz-arrows.tex:103-109`).
-fn side(cs: &[char], f: Frame, tail: bool) -> Result<Side, String> {
-    let mut out: Vec<Tip> = Vec::new();
-    let mut dot: Option<usize> = None;
-    let mut all = Opts::default();
-    // A `quick` written anywhere on this side, before or after a name. Every
-    // tip's mode starts as `Quick`, so the mode alone cannot tell "written"
-    // from "not written", and the cut the line takes hangs on that.
-    let mut asked = false;
-    let mut at = 0;
-    while at < cs.len() {
-        match cs[at] {
-            c if c.is_whitespace() => at += 1,
-            '[' => {
-                let (body, next) = bracket(cs, at)?;
-                let opts = options(&body)?;
-                if opts.mode == Some(TipMode::Quick) {
-                    asked = true;
-                }
-                if let Some(last) = out.last_mut() {
-                    *last = apply(*last, opts, f);
-                } else {
-                    all = merge(all, opts);
-                }
-                at = next;
-            }
-            '{' => {
-                let (body, next) = brace(cs, at)?;
-                let inner = side(&body, f, tail)?;
-                let base = out.len();
-                for tip in inner.tips {
-                    push(&mut out, tip)?;
-                }
-                if let Some(k) = inner.dot {
-                    dot = Some(one_dot(dot, base + k)?);
-                }
-                asked |= inner.quick;
-                at = next;
-            }
-            _ => {
-                let stop = cs[at..]
-                    .iter()
-                    .position(|c| *c == '[' || *c == '{')
-                    .map_or(cs.len(), |p| at + p);
-                let name: String = cs[at..stop].iter().collect();
-                let name = name.trim();
-                let first = cs[at];
-                // The longest run up to the next bracket first, then a single
-                // character (`pgfmanual-en-tikz-arrows.tex:1420-1429`). That is
-                // what makes `>.` and `.>>>` readable: neither run is a name,
-                // and the letter the parser peels off is the barb or the dot.
-                let (kind, used, next) = match kind_of(name) {
-                    Some(kind) => (kind, name.chars().count(), stop),
-                    None => match single(first) {
-                        Some(kind) => (kind, 1, at + 1),
-                        // A dot is not an arrow: it says where the line stops,
-                        // and options written after it have no effect
-                        // (`pgfmanual-en-tikz-arrows.tex:1569`).
-                        None if first == '.' => {
-                            dot = Some(one_dot(dot, out.len())?);
-                            let mut peek = at + 1;
-                            while peek < cs.len() && cs[peek].is_whitespace() {
-                                peek += 1;
-                            }
-                            at = if peek < cs.len() && cs[peek] == '[' {
-                                bracket(cs, peek)?.1
-                            } else {
-                                at + 1
-                            };
-                            continue;
-                        }
-                        None => {
-                            let help = if name.ends_with('.') {
-                                ": a `.` immediately after a name is treated as part of the name; separate it (`Stealth[] . Stealth[]`)"
-                            } else {
-                                "; see `docs/HELIXLANG.md` §2.3 (arrow styles) for the known names"
-                            };
-                            return Err(format!(
-                                "Unknown arrow style name `{name}`{help}"
-                            ));
-                        }
-                    },
-                };
-                let mut tip = apply(defaults(kind, f), all, f);
-                // `<` at the end of a line is the barb turned round — TikZ's
-                // start-side letter, which this one tip serves with its frame.
-                if tail && used == 1 && first == '<' {
-                    tip.reversed = !tip.reversed;
-                }
-                at = next;
-                // Options that follow the name belong to this tip only.
-                let mut peek = at;
-                while peek < cs.len() && cs[peek].is_whitespace() {
-                    peek += 1;
-                }
-                if peek < cs.len() && cs[peek] == '[' {
-                    let (body, next) = bracket(cs, peek)?;
-                    let opts = options(&body)?;
-                    if opts.mode == Some(TipMode::Quick) {
-                        asked = true;
-                    }
-                    tip = apply(tip, opts, f);
-                    at = next;
-                }
-                push(&mut out, tip)?;
-            }
-        }
-    }
-    // One tip asking to be put on the curve decides for its whole side: TikZ
-    // reads a `quick` beside a `flex` as `flex` too, because the shortening
-    // of the two cannot be mixed (`pgfmanual-en-tikz-arrows.tex:1453-1460`).
-    if out.iter().any(|t| t.mode.on_the_curve()) {
-        asked = false;
-        for t in &mut out {
-            if t.mode == TipMode::Quick {
-                t.mode = TipMode::Flex(1.0);
-            }
-        }
-    }
-    Ok(Side {
-        tips: out,
-        dot,
-        quick: asked,
-    })
-}
-
-/// A side carries at most one `.`: two would name two ends for one line.
-fn one_dot(seen: Option<usize>, at: usize) -> Result<usize, String> {
-    match seen {
-        Some(_) => {
-            Err("Write only one `.` per end: a line stops at only one tip".into())
-        }
-        None => Ok(at),
-    }
-}
-
-fn push(out: &mut Vec<Tip>, tip: Tip) -> Result<(), String> {
-    if out.len() == MAX_TIPS {
-        return Err(format!("An end can stack at most {MAX_TIPS} arrows"));
-    }
-    out.push(tip);
-    Ok(())
-}
-
-/// The text between `[` and its `]`, and where reading resumes.
-fn bracket(cs: &[char], at: usize) -> Result<(Vec<char>, usize), String> {
-    let mut depth = 0;
-    for i in at..cs.len() {
-        match cs[i] {
-            '[' => depth += 1,
-            ']' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Ok((cs[at + 1..i].to_vec(), i + 1));
-                }
-            }
-            _ => {}
-        }
-    }
-    Err("A `[` in an arrow style has no closing `]`".into())
-}
-
-/// The text between `{` and its `}`, and where reading resumes.
-fn brace(cs: &[char], at: usize) -> Result<(Vec<char>, usize), String> {
-    let mut depth = 0;
-    for i in at..cs.len() {
-        match cs[i] {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Ok((cs[at + 1..i].to_vec(), i + 1));
-                }
-            }
-            _ => {}
-        }
-    }
-    Err("A `{` in an arrow style has no closing `}`".into())
-}
-
-/// The tip a name selects, if it is a name.
-///
-/// TikZ's rule (`pgfmanual-en-tikz-arrows.tex:1420-1429`) is the longest run up
-/// to the next bracket first, then a single character; the table here is that
-/// same rule with a shorter list. Case is part of the name: `to` is the old
-/// barb of the basic layer, while `To` is `arrows.meta`'s shorthand for the
-/// modern `\rightarrow` (`pgflibraryarrows.meta.code.tex:1598`, and the manual
-/// says so on page 217). Names the library defines but this language draws no
-/// shape for are not listed at all, so writing one reports it rather than
-/// drawing something else under that name.
-fn kind_of(name: &str) -> Option<TipKind> {
-    let name = name.trim();
-    Some(match name {
-        ">" | "to" => TipKind::To,
-        "To" | "Computer Modern Rightarrow" | "computer modern rightarrow" => {
-            TipKind::CmRight
-        }
-        "Stealth" | "stealth" => TipKind::Stealth,
-        "Latex" | "latex" => TipKind::Latex,
-        "Triangle" | "triangle" => TipKind::Triangle,
-        "Kite" => TipKind::Kite,
-        "|" | "Bar" | "bar" => TipKind::Bar,
-        "o" | "Circle" => TipKind::Circle,
-        "Bracket" => TipKind::Bracket,
-        "Hooks" | "Hook" => TipKind::Hook,
-        "_" => TipKind::Space,
-        "Implies" => TipKind::Implies,
-        "Classical TikZ Rightarrow" | "classical tikz rightarrow" => {
-            TipKind::ClassicalRight
-        }
-        "Butt Cap" | "butt cap" => TipKind::ButtCap,
-        "Round Cap" | "round cap" => TipKind::RoundCap,
-        "Triangle Cap" | "triangle cap" => TipKind::TriangleCap,
-        "Fast Round" | "fast round" => TipKind::FastRound,
-        "Fast Triangle" | "fast triangle" => TipKind::FastTriangle,
-        _ => return None,
-    })
-}
-
-/// The single-character shorthands, minus the ones that are ordinary names.
-///
-/// `<` is the barb seen from the other side: a tip's frame already points out
-/// of the path, so the same `to` that comes to a point at the end of a line
-/// leaves the start of one pointing the other way
-/// (`pgfmanual-en-tikz-arrows.tex:103-109`).
-fn single(c: char) -> Option<TipKind> {
-    match c {
-        '>' | '<' => Some(TipKind::To),
-        '|' => Some(TipKind::Bar),
-        'o' => Some(TipKind::Circle),
-        '_' => Some(TipKind::Space),
-        _ => None,
-    }
-}
-
 /// What the table in [`defaults`] was fitted at, as a factor: a TikZ point
 /// counted as `4/3` pixels, which is what a 96 dpi screen makes of it. The
 /// paper here is 152.4 dpi, so those dimensions are 1.5875 short of `PT` and
 /// are multiplied by this on the way into a [`Tip`].
 const FROM_96: f32 = PT / (4.0 / 3.0);
 
-/// The gap between two tips written at one end (`>>`), in pixels: 1.173 at the
+/// The gap between two tips at the same end, in pixels: 1.173 at the
 /// table's 96 dpi plus three tenths of the path's width. Caps sit edge to edge
 /// and take none.
 const SEP: f32 = 1.173 * FROM_96;
@@ -606,7 +350,7 @@ fn defaults(kind: TipKind, f: Frame) -> Tip {
     };
     // Caps sit edge to edge: their bodies are exactly the line's width, so a
     // stack of them reads as one end. Every other tip keeps the padding TikZ
-    // gives it, which is where the gap in `>>` comes from.
+    // gives it, which is where the gap between stacked tips comes from.
     let sep = if kind.is_cap() { 0.0 } else { SEP + 0.3 * w };
     Tip {
         kind,
@@ -774,9 +518,8 @@ fn implies(f: Frame) -> Tip {
 /// `:663-671`) — and both default to a round cap and a round join, which is
 /// what `round` in their defaults asks for.
 ///
-/// `length` here counts the whole painted length, the pen's half width at both
-/// ends included, while a [`Tip`] keeps what reaches back from the drawn point;
-/// the constructor takes the pen off and [`apply`] puts it back.
+/// The declared length includes half a pen at both ends. Keep that length
+/// until [`apply`] has resolved the actual pen width.
 fn stroked(kind: TipKind, f: Frame) -> Tip {
     let w = f.width.max(0.0);
     let (dim, lwf, ratio, pen) = match kind {
@@ -786,7 +529,7 @@ fn stroked(kind: TipKind, f: Frame) -> Tip {
     let painted = dim + lwf * w;
     Tip {
         kind,
-        length: (painted - pen).max(0.0),
+        length: painted,
         tipend: 0.0,
         width: ratio * painted,
         // `width'` in their defaults is this multiple of the painted length
@@ -808,73 +551,27 @@ fn stroked(kind: TipKind, f: Frame) -> Tip {
     }
 }
 
-fn merge(mut a: Opts, b: Opts) -> Opts {
-    a.length = b.length.or(a.length);
-    a.width = b.width.or(a.width);
-    a.width_of = b.width_of.or(a.width_of);
-    a.inset = b.inset.or(a.inset);
-    a.inset_of = b.inset_of.or(a.inset_of);
-    a.angle = b.angle.or(a.angle);
-    a.angle_of = b.angle_of.or(a.angle_of);
-    a.line = b.line.or(a.line);
-    a.sep = b.sep.or(a.sep);
-    a.fill = b.fill.or(a.fill);
-    a.ink = b.ink.or(a.ink);
-    a.scale_l = b.scale_l.or(a.scale_l);
-    a.scale_w = b.scale_w.or(a.scale_w);
-    a.slant = b.slant.or(a.slant);
-    a.arc = b.arc.or(a.arc);
-    a.reversed ^= b.reversed;
-    a.harpoon |= b.harpoon;
-    a.swap |= b.swap;
-    a.cap = b.cap.or(a.cap);
-    a.join = b.join.or(a.join);
-    a.mode = b.mode.or(a.mode);
-    a
-}
-
-/// Applies one `[…]` list to a tip.
-fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
-    // The two stroked heads count their pen twice: `length` is the whole
-    // painted length and `width'` a multiple of it, while a tip keeps what is
-    // drawn behind the point. The arithmetic below is done in the painted
-    // units and converted back on the way out.
-    let pen = if tip.kind.painted_length() {
-        tip.pen(f.width).max(0.0)
-    } else {
-        0.0
-    };
-    let mut length = tip.length + pen;
+/// Resolve one specification after all named options have been collected.
+fn apply(mut tip: Tip, o: TipSpec, f: Frame) -> Result<Tip, String> {
+    let mut length = tip.length;
     let mut width = tip.width;
-    // `width'` is a late option in TikZ: a length written later moves the width
-    // with it unless the width was named itself (`pgfmanual-en-tikz-arrows.tex:450-458`).
-    let mut wide = false;
     if let Some(s) = o.length {
-        length = s.at(f);
+        length = s.at(f, 0.);
     }
-    if let Some((deg, s)) = o.angle {
-        // Half the angle is the one the polar walk takes: its cosine lands on
-        // the axis as the length and twice its sine spans the width
-        // (`basiclayer/pgfcorearrows.code.tex:568-577`).
-        let d = s.at(f);
+    if let Some(deg) = o.angle {
         let half = deg.to_radians() / 2.0;
-        length = half.cos() * d;
-        width = 2.0 * half.sin() * d;
-        wide = true;
-    }
-    if let Some(deg) = o.angle_of {
-        width = 2.0 * (deg.to_radians() / 2.0).tan() * length;
-        wide = true;
-    }
-    if let Some(s) = o.width {
-        width = s.at(f);
-        wide = true;
-    }
-    if let Some(s) = o.width_of {
+        if let Some(side) = o.side {
+            // The side runs half the apex angle off the axis
+            // (basiclayer/pgfcorearrows.code.tex:568-577).
+            let d = side.at(f, 0.);
+            length = half.cos() * d;
+            width = 2.0 * half.sin() * d;
+        } else {
+            width = 2.0 * half.tan() * length;
+        }
+    } else if let Some(s) = o.width {
         width = s.at(f, length);
-        wide = true;
-    }
-    if !wide && tip.width_of > 0.0 {
+    } else if tip.width_of > 0.0 {
         // `width'` is a multiple of the length (`Stealth`'s is `+0pt .75`,
         // `pgflibraryarrows.meta.code.tex:59-62`), so a `length=` written in
         // this list moves the width with it unless a width was written too.
@@ -897,275 +594,49 @@ fn apply(mut tip: Tip, o: Opts, f: Frame) -> Tip {
         tip.inset
     };
     if let Some(s) = o.inset {
-        inset = s.at(f);
-    }
-    if let Some(s) = o.inset_of {
         inset = s.at(f, length);
     }
     if let Some(s) = o.sep {
-        tip.sep = s.at(f);
+        tip.sep = s.at(f, 0.);
     }
-    let sl = o.scale_l.unwrap_or(1.0);
-    let sw = o.scale_w.unwrap_or(1.0);
+    let (sl, sw) = o.scale;
     // `Implies` has no size of its own; writing `length=` scales the head
     // drawn from the stroke, so the tip end TikZ records scales with it.
     if tip.kind == TipKind::Implies && tip.length > 0.0 {
         tip.tipend *= (length * sl) / tip.length;
     }
-    // `scale` moves the painted length, not the pen, so the drawn part loses
-    // the pen again after the scaling.
-    tip.length = if pen > 0.0 {
-        (length * sl - pen).max(0.0)
+    if let Some(line) = o.line {
+        tip.line = line.at(f, length);
+    }
+    // The two Rightarrow shapes include their pen in the painted length.
+    // Subtract the resolved pen after scaling the length (PGF arrows.meta,
+    // lines 539-542 and 673-676).
+    tip.length = if tip.kind.painted_length() {
+        (length * sl - tip.pen(f.width)).max(0.0)
     } else {
         length * sl
     };
     tip.inset = inset * sl;
     tip.width = width * sw;
-    if let Some(line) = o.line {
-        tip.line = match line {
-            LineWidth::Stroke(size) => size.at(f),
-            LineWidth::Length(size) => size.at(f, length),
-        };
+    tip.fill = o.fill;
+    tip.ink = o.ink;
+    tip.reversed = o.reversed;
+    tip.cap_round = o.cap.unwrap_or(tip.cap_round);
+    tip.join_round = o.join.unwrap_or(tip.join_round);
+    tip.harpoon = o.harpoon;
+    tip.swap = o.swap;
+    tip.slant = o.slant;
+    tip.arc = o.arc.unwrap_or(tip.arc);
+    tip.mode = o.mode.unwrap_or(tip.mode);
+    // A stroked head clamps the length behind its pen to zero. Check the
+    // requested painted length too, so that clamp cannot hide an invalid size.
+    if !length.is_finite() || !tip.geometry_is_finite() {
+        return Err("Arrow dimensions must resolve to finite numbers".into());
     }
-    if let Some(fill) = o.fill {
-        tip.fill = fill;
+    if length < 0. || tip.width < 0. || tip.line < 0. {
+        return Err("Arrow length, width and line width cannot be negative".into());
     }
-    if let Some(ink) = o.ink {
-        tip.ink = ink;
-    }
-    if o.reversed {
-        tip.reversed = !tip.reversed;
-    }
-    if let Some(round) = o.cap {
-        tip.cap_round = round;
-    }
-    if let Some(round) = o.join {
-        tip.join_round = round;
-    }
-    tip.harpoon |= o.harpoon;
-    tip.swap |= o.swap;
-    if let Some(s) = o.slant {
-        tip.slant = s;
-    }
-    if let Some(a) = o.arc {
-        tip.arc = a;
-    }
-    if let Some(mode) = o.mode {
-        tip.mode = mode;
-    }
-    tip
-}
-
-/// Reads `key=value, key, colour, …`.
-fn options(cs: &[char]) -> Result<Opts, String> {
-    let mut o = Opts::default();
-    for raw in split_commas(cs) {
-        let text: String = raw.iter().collect();
-        let text = text.trim();
-        if text.is_empty() {
-            continue;
-        }
-        let (key, value) = match text.split_once('=') {
-            Some((k, v)) => (k.trim(), Some(v.trim())),
-            None => (text, None),
-        };
-        if value.is_some()
-            && matches!(
-                key,
-                "open"
-                    | "reversed"
-                    | "harpoon"
-                    | "left"
-                    | "right"
-                    | "swap"
-                    | "round"
-                    | "sharp"
-                    | "quick"
-                    | "bend"
-            )
-        {
-            return Err(format!(
-                "`{key}` in an arrow style is a bare flag and takes no value"
-            ));
-        }
-        let nums = |v: Option<&str>| -> Result<Vec<f32>, String> {
-            let v = v.unwrap_or("");
-            let mut out = Vec::new();
-            for word in v.split_whitespace() {
-                match word.parse::<f32>() {
-                    Ok(n) => out.push(n),
-                    Err(_) => {
-                        return Err(format!("`{word}` in `{key}={v}` is not a number"));
-                    }
-                }
-            }
-            Ok(out)
-        };
-        let size = |v: Option<&str>| -> Result<Size, String> {
-            let n = nums(v)?;
-            Ok(Size {
-                dim: n.first().copied().unwrap_or(0.0),
-                lwf: n.get(1).copied().unwrap_or(0.0),
-                outer: n.get(2).copied().unwrap_or(0.0),
-            })
-        };
-        let of = |v: Option<&str>| -> Result<OfLength, String> {
-            let n = nums(v)?;
-            Ok(OfLength {
-                dim: n.first().copied().unwrap_or(0.0),
-                lf: n.get(1).copied().unwrap_or(0.0),
-                lwf: n.get(2).copied().unwrap_or(0.0),
-            })
-        };
-        match key {
-            "length" => o.length = Some(size(value)?),
-            "width" => o.width = Some(size(value)?),
-            "width'" => o.width_of = Some(of(value)?),
-            "inset" => o.inset = Some(size(value)?),
-            "inset'" => o.inset_of = Some(of(value)?),
-            "line width" => o.line = Some(LineWidth::Stroke(size(value)?)),
-            "line width'" => o.line = Some(LineWidth::Length(of(value)?)),
-            "sep" => o.sep = Some(size(value)?),
-            "angle" => {
-                let Some((deg, rest)) = value.and_then(|v| v.split_once(':')) else {
-                    return Err("`angle=` must be written `angle:length`".into());
-                };
-                let deg: f32 = deg
-                    .trim()
-                    .parse()
-                    .map_err(|_| format!("`{deg}` in `angle={deg}` is not an angle"))?;
-                o.angle = Some((deg, size(Some(rest))?));
-            }
-            "angle'" => {
-                let deg: f32 = value
-                    .unwrap_or("")
-                    .trim()
-                    .parse()
-                    .map_err(|_| "`angle'=` requires an angle".to_string())?;
-                o.angle_of = Some(deg);
-            }
-            "scale" => {
-                let v = nums(value)?;
-                let s = v.first().copied().unwrap_or(1.0);
-                o.scale_l = Some(s);
-                o.scale_w = Some(s);
-            }
-            "scale length" => {
-                o.scale_l = Some(nums(value)?.first().copied().unwrap_or(1.0))
-            }
-            "scale width" => {
-                o.scale_w = Some(nums(value)?.first().copied().unwrap_or(1.0))
-            }
-            "slant" => o.slant = Some(nums(value)?.first().copied().unwrap_or(0.0)),
-            "arc" => o.arc = Some(nums(value)?.first().copied().unwrap_or(180.0)),
-            "fill" => {
-                o.fill = Some(match value {
-                    Some("none") => TipFill::Open,
-                    // The one colour that is not in the palette: it stands for
-                    // whatever this path is filled with.
-                    Some("pgffillcolor") => TipFill::Path,
-                    Some(name) => TipFill::Colour(colour(name)?),
-                    None => TipFill::Ink,
-                })
-            }
-            "color" => {
-                let Some(name) = value else {
-                    return Err("`color=` in an arrow style requires a color".into());
-                };
-                o.ink = Some(Some(colour(name)?));
-            }
-            "opacity" => {
-                return Err(
-                    "Arrow tips do not take `opacity` themselves: the statement's `opacity` already applies to them".into()
-                );
-            }
-            "open" => o.fill = Some(TipFill::Open),
-            "reversed" => o.reversed = !o.reversed,
-            "harpoon" | "left" => o.harpoon = true,
-            "right" => {
-                o.harpoon = true;
-                o.swap = true;
-            }
-            "swap" => o.swap = true,
-            "round" => {
-                o.cap = Some(true);
-                o.join = Some(true);
-            }
-            "sharp" => {
-                o.cap = Some(false);
-                o.join = Some(false);
-            }
-            "line cap" => {
-                o.cap = Some(match value {
-                    Some("butt") => false,
-                    Some("round") => true,
-                    _ => return Err("`line cap=` requires `butt` or `round`".into()),
-                });
-            }
-            "line join" => {
-                o.join = Some(match value {
-                    Some("miter") => false,
-                    Some("round") => true,
-                    _ => return Err("`line join=` requires `miter` or `round`".into()),
-                });
-            }
-            "quick" => o.mode = Some(TipMode::Quick),
-            "bend" => o.mode = Some(TipMode::Bend),
-            "flex" => o.mode = Some(TipMode::Flex(factor(value)?)),
-            "flex'" => o.mode = Some(TipMode::FlexPrime(factor(value)?)),
-            other => match colour(other) {
-                Ok(c) => {
-                    o.ink = Some(Some(c));
-                    o.fill = Some(TipFill::Colour(c));
-                }
-                Err(_) => {
-                    return Err(format!("Unknown name `{other}` in an arrow style"));
-                }
-            },
-        }
-    }
-    Ok(o)
-}
-
-/// The rigidity of `flex` / `flex'`: `0` stands the tip on the tangent, `1` on
-/// the chord to its own back end, and a value between the two turns it part of
-/// the way (`pgfmanual-en-tikz-arrows.tex:1186-1198`).
-fn factor(value: Option<&str>) -> Result<f32, String> {
-    match value.map(str::trim) {
-        None => Ok(1.0),
-        Some(v) => v
-            .parse()
-            .map_err(|_| format!("The `flex` factor `{v}` is not a number")),
-    }
-}
-
-fn colour(name: &str) -> Result<Rgba, String> {
-    if let Some(hex) = name.strip_prefix('#')
-        && let Some(c) = crate::ast::parse_hex(hex)
-    {
-        return Ok(c);
-    }
-    palette::get(name).ok_or_else(|| format!("No color named `{name}`"))
-}
-
-fn split_commas(cs: &[char]) -> Vec<Vec<char>> {
-    let mut out = Vec::new();
-    let mut cur = Vec::new();
-    let mut depth = 0;
-    for c in cs {
-        match c {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth -= 1,
-            ',' if depth == 0 => {
-                out.push(std::mem::take(&mut cur));
-                continue;
-            }
-            _ => {}
-        }
-        cur.push(*c);
-    }
-    out.push(cur);
-    out
+    Ok(tip)
 }
 
 /// One command of a tip's outline, in the tip's own frame.
@@ -1552,7 +1023,7 @@ pub fn outline(t: &Tip) -> Vec<Cmd> {
                 // A half triangle closes along the middle of the back edge. The
                 // full one does not need that point: its back is one segment,
                 // and closing back to the apex would leave two points and no
-                // area (`Triangle[harpoon]` draws nothing).
+                // area (a halved triangle would draw nothing).
                 _ if half => cmds.push(Cmd::Line(P::new(-l, 0.0))),
                 _ => {}
             }
@@ -1628,7 +1099,7 @@ pub enum Placed {
 /// Whether a tip is a filled shape rather than an outline drawn with the pen.
 ///
 /// Seven kinds are nothing but an outline (`to`, `Bar`, `Bracket`, `Hooks`,
-/// `Implies`, and the two Computer Modern `\rightarrow`s), and `open` asks for
+/// `Implies`, and the two Computer Modern `\rightarrow`s), and `fill="none"` asks for
 /// the same of any other kind.
 pub fn solid(t: &Tip) -> bool {
     !matches!(
@@ -1644,7 +1115,7 @@ pub fn solid(t: &Tip) -> bool {
 }
 
 /// The pen a tip's outline is drawn with, or `None` when it is filled and no
-/// `line width=` asked for one.
+/// `line_width` or `line_ratio` asked for one.
 ///
 /// An open shape has to be drawn by its outline, so it takes the path's own
 /// width when it was given none; that is why the ink reaches half a width

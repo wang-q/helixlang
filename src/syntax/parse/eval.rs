@@ -36,12 +36,12 @@ impl Fault {
         let source = drawing.source;
         let at = source.get(e.span.clone()).unwrap_or("");
         // The shared token stream skips comments and distinguishes =, == and =>.
+        let equals = drawing
+            .tokens
+            .get(drawing.tokens.partition_point(|t| t.start < e.span.end));
         let named = matches!(e.kind, Kind::UnknownName | Kind::Duplicate)
             && super::tokens::name(at)
-            && drawing
-                .tokens
-                .get(drawing.tokens.partition_point(|t| t.start < e.span.end))
-                .is_some_and(|t| t.word == "=");
+            && equals.is_some_and(|t| t.word == "=");
         let hint = match e.kind {
             Kind::UnknownName if named => "Unknown named argument",
             Kind::Duplicate if named => "Duplicate named argument",
@@ -62,7 +62,10 @@ impl Fault {
         let mut message = format!("{hint}{token} ({:?})", e.kind);
         if e.kind == Kind::UnknownName
             && named
-            && let Some(name) = ast::nearest(at, &graphic::NAMED_OPTIONS)
+            && let Some(open) = equals.and_then(|t| t.parent)
+            && let Some(call) = open.checked_sub(1)
+            && let Some(names) = graphic::named_arguments(drawing.tokens[call].word)
+            && let Some(name) = ast::nearest(at, names)
         {
             message.push_str(&format!(", did you mean `{name}`?"));
         }

@@ -46,6 +46,11 @@ each @xs as @x {
   Supplying an argument twice in one call is an error. Use
   `@node | with(fill="accent", shadow=false)` to change a copy.
   Direct settings override style defaults. The last of `fill` and `pattern` wins.
+- Construct arrowheads with `tip("Stealth", angle=60, side=10)`. Pass one
+  value or an array to `arrow`. Use `at="start"` or `at="both"` to change
+  placement. Each end lists the outermost head first. The four default
+  placements still accept strings. Quoted TikZ specifications are rejected.
+  [Arrowhead examples](docs/spec/arrows.md) show sizing, stacks and stroke stops.
 - Pass pairs as arrays, including `angle=[a,b]`, `pattern=["dots","warm"]`
   and `support=[12,0.5]`. A replacement updates the whole pair.
   In Rust, `ast::Value::Args` stores paired options and

@@ -5,9 +5,10 @@ use super::{
 use crate::ast::{Coord, Diag, Value};
 use crate::compile::fmt_num;
 use crate::ir::{
-    Arrow, Cap, Dash, Fading, FillRule, Join, Paint, Rgba, Side, Style, TipFill, Tips,
+    Arrow, Cap, Dash, Fading, FillRule, Join, Paint, Rgba, Side, Style, Tip, TipFill,
+    Tips,
 };
-use crate::{palette, tips};
+use crate::palette;
 
 fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(k) = keys.take("stroke")
@@ -222,51 +223,32 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
 fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some(k) = keys.take("arrow") {
         match k.value {
-            Some(Value::Str(ref spec)) => {
-                match tips::read(spec, style.width, style.core) {
-                    Ok((arrow, heads)) => {
-                        style.arrow = arrow;
-                        style.heads = heads;
-                    }
-                    Err(msg) => {
-                        diags.push(Diag {
-                            line: k.line,
-                            col: k.col,
-                            msg,
-                        });
-                        style.arrow = Arrow::No;
-                    }
+            Some(Value::Tips(ref spec)) => match spec.resolve(style) {
+                Ok((arrow, heads)) => {
+                    style.arrow = arrow;
+                    style.heads = heads;
                 }
-            }
+                Err(msg) => {
+                    diags.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg,
+                    });
+                    style.arrow = Arrow::No;
+                }
+            },
             Some(Value::Ident(ref s)) => {
                 style.arrow = match s.as_str() {
                     "start" => Arrow::Start,
                     "end" => Arrow::End,
                     "both" => Arrow::Both,
                     "none" => Arrow::No,
-                    _ => {
-                        diags.push(Diag {
-                            line: k.line,
-                            col: k.col,
-                            msg: format!(
-                                "Unknown `arrow='{s}'`: use `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow='-Stealth'`)"
-                            ),
-                        });
-                        Arrow::No
-                    }
+                    _ => unreachable!("validated arrow placement"),
                 }
             }
-            _ => {
-                diags.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`arrow` requires `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow='-Stealth'`)"
-                        .to_string(),
-                });
-                style.arrow = Arrow::No;
-            }
+            _ => unreachable!("validated arrow value"),
         };
-        // `fill=pgffillcolor` hands the tips the path's own fill, so a fill that
+        // `fill='path'` hands the tips the path's own fill, so a fill that
         // is a ramp has to be refused here: a ramp shows a different colour at
         // every place on the shape, and a tip is one colour.
         if matches!(
@@ -283,7 +265,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 line: k.line,
                 col: k.col,
                 msg:
-                    "`fill=pgffillcolor` requires a solid path `fill`: a gradient has a different color everywhere and cannot give a tip one color"
+                    "`fill='path'` requires a solid path `fill`: a gradient has a different color everywhere and cannot give a tip one color"
                         .to_string(),
             });
         }
@@ -393,7 +375,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             }
             // The circular names of the fadings library hold spaces and end in
             // a number, so they are written the way the library spells them,
-            // inside quotes — the same treatment an arrow style gets.
+            // inside quotes.
             Some(Value::Str(ref name)) => match radial_fading(name) {
                 Some(fade) => {
                     // A circular ramp is fitted to the box's two half-axes; a
@@ -427,14 +409,33 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
         }
     }
     if let Some(a) = keys.num("opacity", diags) {
-        if let Some(c) = style.stroke {
-            style.stroke = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
+        let fade = |c: Rgba| Rgba { a: c.a * a, ..c };
+        style.stroke = style.stroke.map(fade);
+        style.double = style.double.map(fade);
+        style.fill = style.fill.map(|p| p.fade(a));
+
+        // Inherited ink and path fills already carry opacity. Without a
+        // stroke, even the default triangle needs a place to keep its ink.
+        let heads = &mut style.heads;
+        let fallback = (style.stroke.is_none() && a != 1.).then(palette::text);
+        if fallback.is_some() && heads.is_none() {
+            if matches!(style.arrow, Arrow::Start | Arrow::Both) {
+                heads.start[0] = Tip::head(style.width);
+                heads.nstart = 1;
+            }
+            if matches!(style.arrow, Arrow::End | Arrow::Both) {
+                heads.end[0] = Tip::head(style.width);
+                heads.nend = 1;
+            }
         }
-        if let Some(c) = style.double {
-            style.double = Some(Rgba::with_alpha(c.r, c.g, c.b, c.a * a));
-        }
-        if let Some(p) = style.fill {
-            style.fill = Some(p.fade(a));
+        for tip in heads.start[..heads.nstart]
+            .iter_mut()
+            .chain(&mut heads.end[..heads.nend])
+        {
+            tip.ink = tip.ink.or(fallback).map(fade);
+            if let TipFill::Colour(c) = &mut tip.fill {
+                *c = fade(*c);
+            }
         }
     }
 }

@@ -333,7 +333,7 @@ const CASES = [
   ['style definition', 'style line-edge = options(width=2);', 'E'],
   ['style binding', 'options(width=2) as @edge; draw @g | with(style=@edge);', null],
   ['multiline style definition', 'style frame\n = options(fill="warm");', 'E'],
-  ['arrow payload', 'draw line([0,0],[10,0], arrow="-{Stealth[length=3]}");', null],
+  ['arrow payload', 'draw line([0,0],[10,0], arrow=tip("Stealth", length=3));', null],
 ];
 
 function selfTest() {

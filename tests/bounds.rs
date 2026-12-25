@@ -99,7 +99,7 @@ fn a_written_bbox_does_not_hide_overflowing_double_strokes() {
 #[test]
 fn a_written_bbox_does_not_hide_overflowing_arrow_tips() {
     let source = "page options(bbox=[[0, 0],[100, 100]]);
- draw line([3e38, 0],[3.1e38, 0], arrow=\"{Stealth[length=300000000000000000000000000000000000000]}-\");";
+ draw line([3e38, 0],[3.1e38, 0], arrow=tip('Stealth', at='start', length=3e38));";
     let message = match compile(source) {
         Ok(_) => panic!("箭头轮廓溢出时应该报错"),
         Err(diags) => diags

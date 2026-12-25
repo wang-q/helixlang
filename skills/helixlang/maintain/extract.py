@@ -197,7 +197,7 @@ def keys_md(spec_text, nkeys):
         "| --- | --- | --- | --- |",
     ] + rows + [
         "",
-        '`arrow="-{Stealth[length=8, open]}"` 的引号内使用箭头样式语法，详见 §2.3。',
+        '`arrow=tip("Stealth", length=8, fill="none")` 在终点画空心箭头，见[箭头规格](spec/arrows.md)。',
         "",
     ]
     return "\n".join(out), len(rows)

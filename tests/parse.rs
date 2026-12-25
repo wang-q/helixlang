@@ -1077,10 +1077,10 @@ fn parse_matches_key_precedence_and_annotation_options() {
         svg::to_svg(&compile(annotations).unwrap())
     );
 
-    let pin_single = "draw circle([0,0],30) | pin(['east',text(\"X\", pinedge=options(shorten=4, arrow=\"<-\"), gap=30)]);";
-    let pin_nested_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\", pinedge=options(shorten=20) | with(shorten=4, arrow=\"<-\"), gap=30)]);";
+    let pin_single = "draw circle([0,0],30) | pin(['east',text(\"X\", pinedge=options(shorten=4, arrow=tip('to', at='start')), gap=30)]);";
+    let pin_nested_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\", pinedge=options(shorten=20) | with(shorten=4, arrow=tip('to', at='start')), gap=30)]);";
     let pin_outer_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\", pinedge=options(shorten=20)) | with(pinedge=options(shorten=4), gap=30)]);";
-    let pin_distance_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\", pinedge=options(shorten=4, arrow=\"<-\"), gap=50) | with(gap=30)]);";
+    let pin_distance_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\", pinedge=options(shorten=4, arrow=tip('to', at='start')), gap=50) | with(gap=30)]);";
     let pin_anchor_duplicate = "draw circle([0,0],30) | pin(['east',text(\"X\", anchor='south') | with(anchor='north')]);";
     let pin_anchor_single =
         "draw circle([0,0],30) | pin(['east',text(\"X\", anchor='north')]);";

@@ -70,6 +70,10 @@ const mixed = compiler.compile('draw circle([0,0],2); null');
 say(pure.ok && !pure.has_drawing && pure.result?.type === 'int' && pure.result.text === '11'
   && mixed.ok && mixed.has_drawing && mixed.result?.type === 'null' && mixed.svg.includes('<circle')
   && compiler.compile('null;').result === null, 'Program results and drawings');
+const heads = compiler.compile('tip("Stealth", angle=60, side=@n) as @head; draw line([0,0],[80,0], arrow=@head | with(at="both"));',
+  { vars: { n: 10 } });
+const both = compiler.compile('draw line([0,0],[80,0], arrow=tip("Stealth", at="both", angle=60, side=10));');
+say(heads.ok && both.ok && heads.svg === both.svg, 'Reuse a tip with a computed side length');
 const guide = readFileSync(join(SKILL, 'references/syntax.md'), 'utf8');
 const intro = readFileSync(join(SKILL, 'SKILL.md'), 'utf8');
 for (const [path, text] of [['SKILL.md', intro], ['references/syntax.md', guide]]) {
@@ -188,6 +192,7 @@ for (const keys of ['x=@xs, y=@ys', 'x=[0,1,2], y=[-1,0,3]', 'data=@rows, x="x",
 }
 for (const code of [
   'bbox [[0,0],[120,80]];', 'trim options(left=0);',
+  'draw line([0,0],[80,0], arrow="-{Stealth[angle=60:10]}");',
   'clip "w";', 'spacing [60,60];', 'style edge = options();', 'draw circle([0,0],1, style="edge");',
   'pic dot { draw circle([0,0],1); }', 'circle [0,0] r=1;', 'draw circle((0,0),1);', 'draw line([0,0] ++[1,2]);', 'draw circle([0,0],1, fill=warm@0.4);']) {
   say(!compiler.compile(code).ok, 'Reject retired drawing syntax in ' + code);

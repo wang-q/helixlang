@@ -976,7 +976,7 @@ fn put(out: &mut String, tag: &str, geom: &str, style: &Style, defs: &mut String
     };
     let core_w = style.core.unwrap_or(style.width);
     let border = Style {
-        width: style.width * 2.0 + core_w,
+        width: style.outer_width(),
         ..*style
     };
     out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&border, defs)));

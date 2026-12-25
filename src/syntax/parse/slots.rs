@@ -129,9 +129,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
                     | "mark"
                     | "prefix"
                     | "suffix"
-            ) || (key == "arrow"
-                && !matches!(&text[..], "start" | "end" | "both" | "none"))
-                || (key == "fading" && text.contains(' '));
+            ) || (key == "fading" && text.contains(' '));
             if words {
                 Ok(ast::Value::Str(text.to_string()))
             } else if let Some(digits) = text.strip_prefix('#') {

@@ -251,9 +251,9 @@ fn the_manual_picture_of_the_outer_separation() {
  draw rect([60, 170], text=\"filled\", fill='#e8e070', outersep=2.5, name='f');
  draw rect([215, 170], text=\"drawn\", width=5, stroke='text', outersep=2.5, name='d');
  draw rect([120, 45], size=[140, 62], text=\"scaled\", font=22, width=5, stroke='text', outersep=5, name='s');
- draw line([120, 110],'f', arrow=\"-to\", width=5);
- draw line([120, 110],'d', arrow=\"-to\", width=5);
- draw line([120, 110],'s', arrow=\"-to\", width=5);";
+ draw line([120, 110],'f', arrow=tip('to'), width=5);
+ draw line([120, 110],'d', arrow=tip('to'), width=5);
+ draw line([120, 110],'s', arrow=tip('to'), width=5);";
     let fig = ok(src);
     // 三个框画出来的大小与写下的相同，只有锚点在外头。
     let boxes: Vec<(P, P)> = fig

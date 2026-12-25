@@ -6,7 +6,7 @@ description: Write, compile and review HelixLang figure sources (`.hxs`) — the
 # HelixLang 作图
 
 HelixLang 在 HelixExpr 上增加图形构造函数、命名参数和绘图指令。`draw` 把一个图形值画在当前坐标系中。
-坐标用两项数组，正文放在字符串里，公式由 ratex 排版。字符串里的箭头样式和公式各有自己的写法。
+坐标用两项数组，正文放在字符串里，公式由 ratex 排版。默认箭头用 `arrow="end"`，指定形状用 `arrow=tip("Stealth", angle=60, side=10)`。
 
 ```hxs
 circle([20,20],14, fill="track", stroke="accent") as @node;

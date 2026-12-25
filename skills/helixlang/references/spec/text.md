@@ -271,7 +271,7 @@ draw circle([100, 80],40, stroke="accent", text="q", name="c")
     | label([180,text("贴", anchor="north", gap=10)]);
 draw circle([300, 80],40, stroke="accent", text="q")
     | label(["north_west",math("a,b", name="la")])
-    | pin(["east",text("X", pinedge=options(arrow="<-", shorten=4), gap=30)]);
+    | pin(["east",text("X", pinedge=options(arrow=tip("to", at="start"), shorten=4), gap=30)]);
 ```
 
 标注继承形状的文字选项。示例左圆的北侧文字改用 `warm`。西侧文字改用 `north` 锚点，字盒上沿的中点在圆边以西 10 的位置。

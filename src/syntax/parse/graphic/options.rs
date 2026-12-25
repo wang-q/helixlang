@@ -140,6 +140,9 @@ impl<'a> Graphic<'a> {
                 "Drawing options nested more than {MAX_NESTING_DEPTH} levels deep"
             ));
         }
+        if self.kind == "tip" {
+            return Err("A `tip` belongs in a path's `arrow` option.".into());
+        }
         let skip = super::required(self.kind)?;
         let mut keys = vec![];
         for (&key, value) in &self.fields {
@@ -348,6 +351,7 @@ fn option(
         "label" | "pin" | "split" => {
             Some(placed_content(key, value, line, col, depth + 1)?)
         }
+        "arrow" => Some(super::tip::arrow(value)?),
         "angle" if matches!(owner, "arc" | "wedge") => {
             let (start, end) = coordinates::pair(value).map_err(|_| {
                 format!("`{owner}` requires `angle=[start,end]` with two numbers.")

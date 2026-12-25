@@ -6,6 +6,7 @@ mod options;
 mod paths;
 mod shapes;
 mod source;
+mod tip;
 
 pub(super) use source::Site;
 
@@ -85,6 +86,7 @@ fn required(kind: &str) -> Result<&'static [&'static str], String> {
         "row" => &["at", "pieces"],
         "edges" => &["at", "arms"],
         "arm" => &["at"],
+        "tip" => &["shape"],
         "group" | "paths" => &["children"],
         "usepic" => &["pic"],
         _ => return Err(format!("Unknown drawing kind `{kind}`")),
@@ -224,7 +226,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "bend" | "parabola" | "brace" | "meet" | "chart" | "tree" | "row" | "edges" => {
             2..=2
         }
-        "arm" | "usepic" => 1..=1,
+        "tip" | "arm" | "usepic" => 1..=1,
         "boolean" => 3..=3,
         "grid" => 2..=3,
         "arc" | "wedge" | "group" | "paths" => 0..=1,
@@ -257,12 +259,26 @@ pub(super) static NAMED_OPTIONS: LazyLock<Vec<&str>> = LazyLock::new(|| {
         .collect()
 });
 
+// The receiver of `with` determines which set of fields is legal.
+static WITH_OPTIONS: LazyLock<Vec<&str>> = LazyLock::new(|| {
+    let mut names = NAMED_OPTIONS.clone();
+    names.extend(
+        tip::FIELDS
+            .iter()
+            .copied()
+            .filter(|s| !NAMED_OPTIONS.contains(s)),
+    );
+    names
+});
+
 /// HelixExpr appends an ordered association list to the positional
 /// arguments of precisely these functions, even when that list is empty.
 pub(super) fn named_arguments(name: &str) -> Option<&'static [&'static str]> {
     match name {
         "label" | "pin" | "mark" | "p" | "collapse" | "hv" | "vh" | "sine"
         | "cosine" => None,
+        "tip" => Some(tip::FIELDS),
+        "with" => Some(&WITH_OPTIONS),
         _ => arity(name).map(|_| NAMED_OPTIONS.as_slice()),
     }
 }
@@ -296,8 +312,15 @@ pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
         (args, &[][..])
     };
     let mut graphic = match (name, args) {
+        ("tip", [shape]) => {
+            return tip::call(Graphic::new("tip", &[("shape", shape)]), named);
+        }
         ("with", [base]) => {
             let mut graphic = Graphic::read(base)?;
+            if graphic.kind == "tip" {
+                tip::specification(&graphic)?;
+                return tip::call(graphic, named);
+            }
             graphic.check_position()?;
             graphic.keys(0, 0)?;
             graphic.apply(named, true)?;

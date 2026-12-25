@@ -216,7 +216,7 @@ fn the_box_is_a_shape_other_statements_can_use() {
  draw rect([0, 0],[40, 20], stroke='text');
  }
  draw rect('panel', fit=true, pad=6, stroke='accent');
- draw line(anchor('panel','north'),advance([0, 40]), arrow=\"-{Stealth}\", stroke='text');");
+ draw line(anchor('panel','north'),advance([0, 40]), arrow=tip('Stealth'), stroke='text');");
     // `fit` 的框：盒子的边各外移 6，盒子的边是描边的外沿（99.5 … 140.5）。
     let Some(Item::Rect { min, max, .. }) = fig
         .items

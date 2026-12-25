@@ -169,7 +169,7 @@ fn a_run_on_the_path_sits_on_the_curve() {
 #[test]
 fn an_open_tip_stops_the_spline_short() {
     let fig = ok(
-        "draw spline([0, 0],[100, 0],[200, 0], stroke='text', width=2, arrow=\"-{Stealth[open]}\");",
+        "draw spline([0, 0],[100, 0],[200, 0], stroke='text', width=2, arrow=tip('Stealth', fill='none'));",
     );
     let (_, segs) = path(&fig);
     let (_, _, to) = cubic(segs.last().expect("一段"));
@@ -258,7 +258,7 @@ fn the_seam_takes_its_neighbours_across_the_ring() {
 /// Closed splines have no endpoints, so they reject arrowheads like closed lines and circles.
 #[test]
 fn a_closed_spline_has_no_ends_to_hang_an_arrow_on() {
-    let d = err("draw spline([0, 0],[60, 40],[140, 20], close=true, arrow=\"-to\");");
+    let d = err("draw spline([0, 0],[60, 40],[140, 20], close=true, arrow=tip('to'));");
     assert!(
         d[0].msg.contains("A closed `spline` has no endpoints"),
         "{}",

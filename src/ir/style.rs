@@ -258,7 +258,7 @@ impl Paint {
             Paint::Ball(c) => c,
             // A pattern is no one colour either; the ink its lines are drawn in
             // is the closest answer, and the one a tip taking the path's fill
-            // needs (`fill=pgffillcolor`). A tile that brings its own colours
+            // needs (`fill="path"`). A tile that brings its own colours
             // answers with the backdrop it lays down.
             Paint::Pattern { tile, color } => tile.backdrop().unwrap_or(color),
             // A fade is one colour thinning out, so the colour is the whole
@@ -584,11 +584,16 @@ impl Style {
         if self.stroke.is_none() {
             return 0.0;
         }
-        let outer = match self.double {
+        self.outer_width() * 0.5
+    }
+
+    /// Width of the outer pass. Arrow dimensions still use this width when
+    /// the path has no stroke ink.
+    pub(crate) fn outer_width(&self) -> f32 {
+        match self.double {
             None => self.width,
             Some(_) => 2.0 * self.width + self.core.unwrap_or(self.width),
-        };
-        outer * 0.5
+        }
     }
 
     pub(super) fn geometry_is_finite(&self) -> bool {

@@ -204,13 +204,13 @@ fn a_shading_refuses_to_undo_what_was_written() {
     assert!(ball.contains("Only `shading=\"axis\"`"), "{ball}");
 }
 
-/// 尖要一个颜色，所以坡不能当 `pgffillcolor` 的来源。
+/// A gradient cannot supply the single color a tip needs.
 #[test]
 fn a_tip_cannot_take_a_ramp() {
     let radial = err("draw circle([0, 0],10, shading='radial', arrow='end');");
     assert!(!radial.is_empty(), "应当报错");
     let tip = err(
-        "draw circle([0, 0],10, fill=['bg','accent'], arrow=\"-{Stealth[fill=pgffillcolor]}\", shading='radial');",
+        "draw circle([0, 0],10, fill=['bg','accent'], arrow=tip('Stealth', fill='path'), shading='radial');",
     );
     assert!(tip.contains("requires a solid path `fill`"), "{tip}");
 }

@@ -87,7 +87,9 @@ fn stroke(svg: &str) -> Vec<(f32, f32)> {
 fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
     // `\tikz [<->] \draw (0,0);` — both ends of a degenerate subpath are that
     // one point, so the two barbs land on top of each other.
-    let svg = svg("draw line([100, 100],[100, 100], arrow=\"<->\", stroke='text');");
+    let svg = svg(
+        "draw line([100, 100],[100, 100], arrow=tip('to', at='both'), stroke='text');",
+    );
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "one barb for each end:\n{svg}");
     // A barb hangs by the ink in front of its point, so the point sits half a
@@ -115,7 +117,7 @@ fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
 #[test]
 fn proper_leaves_them_off_a_path_with_no_length() {
     let svg = svg(
-        "draw line([100, 100],[100, 100], arrow=\"<->\", tips='proper', stroke='text');",
+        "draw line([100, 100],[100, 100], arrow=tip('to', at='both'), tips='proper', stroke='text');",
     );
     assert!(
         heads(&svg).is_empty(),
@@ -128,7 +130,7 @@ fn proper_leaves_them_off_a_path_with_no_length() {
 #[test]
 fn proper_keeps_them_on_a_path_with_a_length() {
     let svg = svg(
-        "draw line([20, 100],[120, 100], arrow=\"->\", tips='proper', stroke='text');",
+        "draw line([20, 100],[120, 100], arrow=tip('to'), tips='proper', stroke='text');",
     );
     assert_eq!(heads(&svg).len(), 1, "{svg}");
 }
@@ -136,7 +138,7 @@ fn proper_keeps_them_on_a_path_with_a_length() {
 #[test]
 fn never_draws_the_line_and_leaves_the_heads_off() {
     let svg = svg(
-        "draw line([20, 100],[120, 100], arrow=\"->\", tips='never', stroke='text');",
+        "draw line([20, 100],[120, 100], arrow=tip('to'), tips='never', stroke='text');",
     );
     assert!(heads(&svg).is_empty(), "{svg}");
     let ends = stroke(&svg);
@@ -173,7 +175,7 @@ fn a_value_that_is_not_one_of_the_four_is_named() {
 #[test]
 fn a_line_then_a_spot_reads_as_two_subpaths() {
     let svg = svg(
-        "draw line([40, 100],[140, 100], stroke='text'); draw line([180, 100],[180, 100], arrow=\"<->\", stroke='text');",
+        "draw line([40, 100],[140, 100], stroke='text'); draw line([180, 100],[180, 100], arrow=tip('to', at='both'), stroke='text');",
     );
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "the line wears none, the spot both:\n{svg}");

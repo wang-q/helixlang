@@ -139,7 +139,7 @@ fn a_snake_lead_longer_than_the_pin_keeps_the_line_straight() {
 #[test]
 fn a_snake_pin_carries_an_arrow_and_shortens_its_near_end() {
     let fig = ok(
-        "draw circle([0, 0],20, gap=40) | pin(['east',text(\"X\", pinedge=options(arrow=\"<-\", shorten=6, snake=16))]) | with(stroke='none');",
+        "draw circle([0, 0],20, gap=40) | pin(['east',text(\"X\", pinedge=options(arrow=tip('to', at='start'), shorten=6, snake=16))]) | with(stroke='none');",
     );
     let (pts, style) = &lines(&fig)[0];
     assert_eq!(style.heads.nstart, 1, "起端一支尖");

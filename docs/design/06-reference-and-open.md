@@ -141,7 +141,7 @@ TikZ 给标注另建节点（`pgfmanual-en-tikz-shapes.tex:2170`）。
 HXS 把字体、边框和引线选项交给标注自己的 `text` 或 `math`。下例给 B 加框，给 C 加引线。
 
 ```hxs
-options(snake=8.44, arrow="<-") as @lead;
+options(snake=8.44, arrow=tip("to", at="start")) as @lead;
 draw rect([60,40], size=[64,30], rotate=30, text="A", stroke="accent")
     | label(["north",text("B", outline=true, color="warm")])
     | pin(["east",text("C", absolute=true, gap=48, pinedge=@lead)]);

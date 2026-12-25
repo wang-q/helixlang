@@ -144,7 +144,7 @@ impl Ctx<'_> {
         if let Some(core) = style.double {
             let core_width = style.core.unwrap_or(style.width);
             let border = Style {
-                width: style.width * 2.0 + core_width,
+                width: style.outer_width(),
                 ..*style
             };
             self.paint(

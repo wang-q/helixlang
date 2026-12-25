@@ -135,7 +135,7 @@ pub enum TipMode {
     /// Turn the axis off the tangent so the tip's own back sits on the curve,
     /// the number being how far of the way to go: `flex`, TikZ's `flex=f`.
     Flex(f32),
-    /// The same, measured to the tip's backmost point: `flex'`.
+    /// Measure to the backmost point with `mode="flex_full"` (TikZ's `flex'`).
     FlexPrime(f32),
     /// Leave the axis alone and bend the drawing itself along the curve:
     /// TikZ's `bend`.
@@ -153,29 +153,22 @@ impl TipMode {
 }
 
 /// What fills one arrow tip.
-///
-/// Four answers, because "no colour given" is not the same as "no fill": TikZ
-/// fills a closed tip with the colour it strokes it in unless `fill=none` says
-/// otherwise, `fill=white` is a third thing again, and `fill=pgffillcolor` is
-/// the one that follows the shape the tip sits on.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum TipFill {
-    /// Not filled at all: `open`, or `fill=none`.
+    /// Draw only the outline with `fill="none"`.
     Open,
-    /// Filled with the tip's own ink, which is the path's stroke colour unless
-    /// the tip names one.
+    /// Use the tip's ink, the default `fill="stroke"`.
     Ink,
     /// Filled with a colour of its own.
     Colour(Rgba),
-    /// Filled with the colour the path itself is filled in — TikZ's
-    /// `fill=pgffillcolor`. A path with no fill of its own is filled with its
-    /// stroke colour there too, which is what `Ink` already does.
+    /// Use the path fill with `fill="path"` (TikZ's `fill=pgffillcolor`).
+    /// A path with no fill supplies the tip's ink instead.
     Path,
 }
 
 /// One arrow tip, with every size already in pixels.
 ///
-/// TikZ's arrow keys are read at compile time, where the stroke width is known,
+/// Arrow dimensions are resolved at compile time, where the stroke width is known,
 /// so the writer only places a shape it is handed. `length` runs from the tip
 /// back along the line; `width` is the full span across it; `inset` is how far
 /// the back is cut in, along the axis.
@@ -237,7 +230,7 @@ impl Tip {
     ///
     /// It stays the default so that a figure written before tips existed still
     /// draws the same picture. TikZ's `->` is [`TipKind::To`], which is written
-    /// `arrow="-to"` here.
+    /// `arrow=tip("to")` here.
     ///
     /// It shares [`TipKind::Triangle`]'s outline and nothing else: its apex is
     /// `2·atan(0.42)`, about 45.6°, where the tip the library names is 60°, and
@@ -270,7 +263,7 @@ impl Tip {
         }
     }
 
-    pub(super) fn geometry_is_finite(&self) -> bool {
+    pub(crate) fn geometry_is_finite(&self) -> bool {
         [
             self.length,
             self.tipend,
@@ -290,7 +283,7 @@ impl Tip {
             }
     }
 
-    /// A tip with nothing drawn: the `_` of `>_>`.
+    /// An invisible spacer in a stack of tips.
     pub const SPACE: Self = Self {
         kind: TipKind::Space,
         length: 0.0,
@@ -358,7 +351,7 @@ impl Tip {
 
     /// The pen this tip is drawn with.
     ///
-    /// A tip may bring its own (`line width=`), and an open one that brings
+    /// A tip may bring its own (`line_width` or `line_ratio`), and an open one that brings
     /// none is drawn with the path's — that is what the writer hands it
     /// (`svg::tip_at`). A closed tip with no pen of its own is filled and not
     /// stroked, so it has none.
@@ -404,7 +397,7 @@ impl Tip {
         match self.kind {
             // A round join has no miter to reach out with; TikZ's barb asks for
             // half a pen there (`basiclayer/pgfcorearrows.code.tex:1157-1158`),
-            // and this language's `sharp` would turn the cusp into a miter.
+            // and `join="miter"` turns the cusp into a miter.
             TipKind::To if self.join_round => 0.5 * pen,
             TipKind::To => miter(self.length, h, pen),
             TipKind::Bar | TipKind::Bracket | TipKind::Hook => 0.5 * pen,
@@ -577,15 +570,10 @@ pub struct Heads {
     pub end: [Tip; MAX_TIPS],
     /// How many of `end` are used.
     pub nend: usize,
-    /// The tip the stroke stops at, counted from the start and outwards.
-    ///
-    /// `0` is the outermost tip, which is where a line ends when the
-    /// specification writes no `.`; the count is the tip the dot names
-    /// (`pgfmanual-en-tikz-arrows.tex:1537-1560`). A count of `n` says the dot
-    /// left the line no tip to reach, so it stops behind all of them.
+    /// Zero-based index from the outside in. The default is the outermost
+    /// tip. A count of `nstart` stops the stroke behind the whole stack.
     pub stop_start: u8,
-    /// The same for the end. The tips there are listed inwards, so the count
-    /// runs from the path's own end.
+    /// The same index at the end, also counted from the outside in.
     pub stop_end: u8,
     /// Whether the start gave its length up along the tangent: a `quick` was
     /// written on that side of the specification.
@@ -618,7 +606,7 @@ impl Heads {
     ///
     /// False for an end that wrote no `quick`, and false as well where a tip
     /// asked for the curve: `quick` beside `flex` is read as `flex` there
-    /// (`pgfmanual-en-tikz-arrows.tex:1453-1460`), which `tips::read` does
+    /// (`pgfmanual-en-tikz-arrows.tex:1453-1460`), which `ArrowSpec::resolve` does
     /// before this is ever asked.
     pub fn cuts_quickly(&self, end: Arrow) -> bool {
         match end {

@@ -59,6 +59,7 @@ const slots = [
   [v => `draw circle(${v},1);`],
   [v => `each ${v} as @j { draw circle([0,0],1); }`],
   [v => `draw line([0,0],${v});`],
+  [v => `draw line([0,0],[60,0], arrow=tip("Stealth", angle=60, side=${v}));`, ' | if(8,10)'],
   [v => `draw group(at=${v}) { draw circle([0,0],1); }`],
   [v => `draw edges(${v},[[0,2]]);`],
   [v => `draw circle([0,0],9, name=${v});`],
@@ -311,6 +312,9 @@ const calls = window.HelixHL.highlight('options(stroke="warm") as @s; draw @edge
 assert.doesNotMatch(calls, /class="t-w">style</);
 assert.equal(calls.match(/class="t-v">@s</g)?.length, 2);
 assert.match(calls, /class="t-k">style</);
+const head = window.HelixHL.highlight('tip("Stealth", side=10, angle=60) as @head;');
+assert.match(head, /class="t-w">tip</);
+assert.match(head, /class="t-k">side</);
 const scope = window.HelixHL.highlight('page options(bbox=[[0,0],[8,5]]); draw @g | with(clip="w", spacing=2); trim(" x ")');
 assert.match(scope, /class="t-w">page</);
 for (const name of ['bbox', 'clip', 'spacing', 'trim']) {

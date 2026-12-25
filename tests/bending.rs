@@ -1,4 +1,4 @@
-//! Tips on a curved end: `flex`, `flex'` and `bend`.
+//! Tips on a curved end: `flex`, `flex_full` and `bend`.
 //!
 //! TikZ's three answers to "the line is not straight" (`docs/HELIXLANG.md`
 //! §2.3「箭头样式」, `pgfmanual-en-tikz-arrows.tex:995-1312`). A `flex` tip is
@@ -70,9 +70,8 @@ fn last_points(svg: &str) -> Vec<(f32, f32)> {
 /// A quarter arc from below to the east point, so the end tangent is straight
 /// up: radius `r`, centre at the origin, tip end at `(r, 0)`.
 fn quarter(r: f32, tip: &str) -> String {
-    let head = format!("-{{Stealth[scale=3{tip}]}}");
     format!(
-        "draw arc([0, 0], r={r}, angle=[-90,0], stroke='text', width=2, arrow=\"{head}\");"
+        "draw arc([0, 0], r={r}, angle=[-90,0], stroke='text', width=2, arrow=tip('Stealth', scale=3{tip}));"
     )
 }
 
@@ -99,14 +98,14 @@ fn head(r: f32, tip: &str) -> helixlang::Tip {
 
 #[test]
 fn flex_turns_the_head_by_half_the_turn_under_it() {
-    // The path turns 1/120 of a radian per unit of arc; the `Stealth[scale=3]`
+    // The path turns 1/120 of a radian per unit of arc; the `tip("Stealth", scale=3)`
     // is a table-sized head, and its visual end is `length − inset` back. The
     // chord from there to the tip is half that turn off the tangent.
     let r = 120.0;
     let t = head(r, "");
     let want = -((t.length - t.inset) / (2.0 * r)).to_degrees();
     let plain = axis(&last_points(&svg_of(&quarter(r, ""))));
-    let flexed = axis(&last_points(&svg_of(&quarter(r, ", flex"))));
+    let flexed = axis(&last_points(&svg_of(&quarter(r, ", mode='flex'"))));
     assert!(
         (flexed - want).abs() < 0.1,
         "the head should lean {want}°, it leans {flexed}°"
@@ -120,7 +119,7 @@ fn flex_turns_the_head_by_half_the_turn_under_it() {
 #[test]
 fn flex_zero_is_the_tangent_again() {
     let plain = svg_of(&quarter(120.0, ""));
-    let zero = svg_of(&quarter(120.0, ", flex=0"));
+    let zero = svg_of(&quarter(120.0, ", mode='flex', factor=0"));
     assert_eq!(
         plain, zero,
         "flex=0 points along the tangent, like no mode at all"
@@ -129,8 +128,11 @@ fn flex_zero_is_the_tangent_again() {
 
 #[test]
 fn a_factor_turns_the_head_part_of_the_way() {
-    let half = axis(&last_points(&svg_of(&quarter(120.0, ", flex=.5"))));
-    let full = axis(&last_points(&svg_of(&quarter(120.0, ", flex"))));
+    let half = axis(&last_points(&svg_of(&quarter(
+        120.0,
+        ", mode='flex', factor=0.5",
+    ))));
+    let full = axis(&last_points(&svg_of(&quarter(120.0, ", mode='flex'"))));
     assert!(
         (half - full * 0.5).abs() < 0.05,
         "flex=.5 should be half of {full}°, it is {half}°"
@@ -139,8 +141,11 @@ fn a_factor_turns_the_head_part_of_the_way() {
 
 #[test]
 fn a_factor_outside_zero_to_one_extrapolates() {
-    let beyond = axis(&last_points(&svg_of(&quarter(120.0, ", flex=1.5"))));
-    let full = axis(&last_points(&svg_of(&quarter(120.0, ", flex"))));
+    let beyond = axis(&last_points(&svg_of(&quarter(
+        120.0,
+        ", mode='flex', factor=1.5",
+    ))));
+    let full = axis(&last_points(&svg_of(&quarter(120.0, ", mode='flex'"))));
     assert!(
         (beyond - full * 1.5).abs() < 0.1,
         "flex=1.5 should extrapolate to {expected}°, it leans {beyond}°",
@@ -155,7 +160,7 @@ fn flex_prime_measures_to_the_back_of_the_tip() {
     let r = 120.0;
     let t = head(r, "");
     let want = -(t.length / (2.0 * r)).to_degrees();
-    let leaned = axis(&last_points(&svg_of(&quarter(r, ", flex'"))));
+    let leaned = axis(&last_points(&svg_of(&quarter(r, ", mode='flex_full'"))));
     assert!(
         (leaned - want).abs() < 0.1,
         "flex' should lean {want}°, it leans {leaned}°"
@@ -168,8 +173,8 @@ fn bend_lays_the_whole_head_on_the_curve() {
     // `r - h` for the one at `+y`, `r + h` for the one at `-y`, where `h` is
     // half the tip's width.
     let r = 120.0;
-    let h = head(r, ", bend").width / 2.0;
-    let points = last_points(&svg_of(&quarter(r, ", bend")));
+    let h = head(r, ", mode='bend'").width / 2.0;
+    let points = last_points(&svg_of(&quarter(r, ", mode='bend'")));
     let back: Vec<(f32, f32)> = points[1..points.len() - 1].to_vec();
     let far = back.iter().map(|p| p.0.hypot(p.1)).fold(0.0f32, f32::max);
     let near = back.iter().map(|p| p.0.hypot(p.1)).fold(f32::MAX, f32::min);
@@ -192,17 +197,16 @@ fn one_tip_asking_for_the_curve_brings_the_others_along() {
     // TikZ reads a `quick` beside a `flex` as `flex` too: the two ways of
     // shortening a curve cannot be mixed on one end
     // (`pgfmanual-en-tikz-arrows.tex:1453-1460`).
-    // An end specification is listed from the path outwards, so the last tip
-    // written is the first one in the list.
+    // The outermost tip comes first at either end.
     let s = mode(
-        "draw line([0, 0],[100, 0], stroke='text', arrow=\"-{Stealth[] Stealth[flex]}\");",
+        "draw line([0, 0],[100, 0], stroke='text', arrow=[tip('Stealth', mode='flex'), tip('Stealth')]);",
     );
     assert_eq!(
         s,
         TipMode::Flex(1.0),
-        "the tip written last is the outer one"
+        "the tip written first is the outer one"
     );
-    let d = "draw line([0, 0],[100, 0], stroke='text', arrow=\"-{Stealth[quick] Stealth[flex]}\");";
+    let d = "draw line([0, 0],[100, 0], stroke='text', arrow=[tip('Stealth', mode='flex'), tip('Stealth', mode='quick')]);";
     let figure = compile(d).expect("读得进来");
     let Item::Line { style, .. } = &figure.items[0] else {
         panic!("expected a line");
@@ -214,8 +218,7 @@ fn one_tip_asking_for_the_curve_brings_the_others_along() {
     );
 
     // The other end is a side of its own.
-    let both =
-        "draw line([0, 0],[100, 0], stroke='text', arrow=\"Stealth[]-Stealth[flex]\");";
+    let both = "draw line([0, 0],[100, 0], stroke='text', arrow=[tip('Stealth', at='start'), tip('Stealth', mode='flex')]);";
     let figure = compile(both).expect("读得进来");
     let Item::Line { style, .. } = &figure.items[0] else {
         panic!("expected a line");
@@ -226,11 +229,16 @@ fn one_tip_asking_for_the_curve_brings_the_others_along() {
 #[test]
 fn a_straight_line_is_the_same_picture_in_every_mode() {
     let same = svg_of(
-        "draw line([0, 0],[100, 0], stroke='text', width=2, arrow=\"-{Stealth[scale=3]}\");",
+        "draw line([0, 0],[100, 0], stroke='text', width=2, arrow=tip('Stealth', scale=3));",
     );
-    for want in [", flex", ", flex=0", ", flex'", ", bend"] {
+    for want in [
+        ", mode='flex'",
+        ", mode='flex', factor=0",
+        ", mode='flex_full'",
+        ", mode='bend'",
+    ] {
         let src = format!(
-            "draw line([0, 0],[100, 0], stroke='text', width=2, arrow=\"-{{Stealth[scale=3{want}]}}\");"
+            "draw line([0, 0],[100, 0], stroke='text', width=2, arrow=tip('Stealth', scale=3{want}));"
         );
         assert_eq!(
             svg_of(&src),
@@ -242,14 +250,17 @@ fn a_straight_line_is_the_same_picture_in_every_mode() {
 
 #[test]
 fn a_factor_that_is_not_a_number_says_so() {
-    for src in ["flex=x", "flex'=x"] {
-        let head = format!("-{{Stealth[{src}]}}");
+    for src in ["flex", "flex_full"] {
         let doc = format!(
-            "draw arc([0, 0], r=80, angle=[-90,0], stroke='text', arrow=\"{head}\");"
+            "draw arc([0, 0], r=80, angle=[-90,0], stroke='text', arrow=tip('Stealth', mode='{src}', factor='x'));"
         );
         let d = diags(&doc);
         assert_eq!(d.len(), 1, "{src} → {d:?}");
-        assert!(d[0].msg.contains("is not a number"), "{src} → {}", d[0].msg);
+        assert!(
+            d[0].msg.contains("Expected a number"),
+            "{src} → {}",
+            d[0].msg
+        );
     }
 }
 
@@ -257,7 +268,7 @@ fn a_factor_that_is_not_a_number_says_so() {
 fn the_manual_picture_of_a_flexed_open_head() {
     // `pgfmanual-en-tikz-arrows.tex:1163-1170`: a red line ending in a blue open
     // `Stealth[length=1cm]`. In pixels: 30 back, 8 across, 3/4 across the wall.
-    let doc = "draw curve([-60, -30],[0, -30],[0, 0],[60, 0], stroke='text', width=2, arrow=\"-{Stealth[length=30, width=12, open, flex]}\");";
+    let doc = "draw curve([-60, -30],[0, -30],[0, 0],[60, 0], stroke='text', width=2, arrow=tip('Stealth', length=30, width=12, fill='none', mode='flex'));";
     let svg = svg_of(doc);
     let points = last_points(&svg);
     // The tip still touches the end of the path; the stroke stops under the

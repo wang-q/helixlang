@@ -64,6 +64,12 @@ Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。�
 `PT` 计算，两套比例相差约 1.58 倍。旧表的数值乘以 `PT ÷ (4/3)` 后，所有箭头共用同一比例。
 箭头尺寸与字号分别指定，改变字号不会缩放箭头。
 
+[箭头规格](spec/arrows.md)用 `tip` 构造。形状、角度和颜色等参数随表达式求值，
+`length=[0,3]` 一类相对尺寸还要等路径的线宽与双线芯宽确定后才能计算。
+[表达式宿主](../src/syntax/parse/graphic/tip.rs)检查规格和数组，
+[路径模块](../src/path/tips.rs)按每条路径的样式计算 `Tip`，各写出端共用这份结果。
+同一个规格可以交给多条路径，箭头专用的参数只在 `tip` 和修改它的 `with` 中有效。
+
 PGF 用 `\newdimen` 声明箭头尺寸，默认值写作 `3pt 4.5`
 （`pgflibraryarrows.meta.code.tex:130-135`、`:905-912`），TeX 排版时统一换算到输出设备。
 CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `length: 1cm`
@@ -99,7 +105,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 按路径取点，后一轮按绘制顺序输出。两轮的相对坐标起点和诊断处理各由调用处管理。
 组的斜放同样由两处共用 `resolve::sloped_group`。
 
-`src/geometry/` 放路径几何与形状锚点。`src/path/` 读箭头和记号的写法，`Tip` 与
+`src/geometry/` 放路径几何与形状锚点。`src/path/` 计算箭头尺寸与位置，读取路径记号。`Tip` 与
 `Place` 等供调用方读取的数据留在 `src/ir/`。`src/text/` 负责字体、富文本与公式，
 `src/data/` 读 TSV 和 Newick，树布局在 `src/tree/`，数据图表在 `src/chart.rs`。
 

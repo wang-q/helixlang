@@ -72,7 +72,7 @@ fn close(a: f32, b: f32) -> bool {
 fn a_path_with_no_stroke_draws_its_tips_and_nothing_else() {
     // 手册 179 页第一张：`\tikz \path[tips, -{Latex[open,length=10pt,bend]}]
     // (0,0) to[bend left] (1,0);` —— 只有尖，没有线。
-    let src = "draw bend([0, 0],[60, 0], angle=30, stroke='none', arrow=\"-{Latex[open, length=21, bend]}\");";
+    let src = "draw bend([0, 0],[60, 0], angle=30, stroke='none', arrow=tip('Latex', fill='none', length=21, mode='bend'));";
     let figure = ok(src);
     assert_eq!(figure.items.len(), 1, "一条语句、一个图元");
     let style = figure.items[0].style().expect("该有一条路径");
@@ -86,7 +86,7 @@ fn a_path_with_no_stroke_draws_its_tips_and_nothing_else() {
 #[test]
 fn a_path_with_a_stroke_draws_both() {
     // 同一页第二张：`\draw[tips, …]` 把线也画出来，两条 path 都落墨。
-    let src = "draw bend([0, 0],[60, 0], angle=30, stroke='text', arrow=\"-{Latex[open, length=21, bend]}\");";
+    let src = "draw bend([0, 0],[60, 0], angle=30, stroke='text', arrow=tip('Latex', fill='none', length=21, mode='bend'));";
     let file = out(src);
     assert_eq!(paths(&file).len(), 2, "线一条、尖一条：\n{file}");
     assert_eq!(stroked(&file), 2, "两条都描：\n{file}");
@@ -96,7 +96,7 @@ fn a_path_with_a_stroke_draws_both() {
 fn the_paper_of_a_tip_only_path_is_the_tip() {
     // Only the tip contributes to the ink bounds of an unpainted path.
     // See `docs/design/04-ink.md`.
-    let src = "draw bend([0, 0],[60, 0], angle=30, stroke='none', arrow=\"-{Latex[open, length=21, bend]}\");";
+    let src = "draw bend([0, 0],[60, 0], angle=30, stroke='none', arrow=tip('Latex', fill='none', length=21, mode='bend'));";
     let figure = ok(src);
     let (w, h) = figure.bounds.size();
     // 尖自己的长宽各是二十来个像素，弧的弦是 60：纸比弦窄得多。
@@ -112,7 +112,7 @@ fn the_paper_of_a_tip_only_path_is_the_tip() {
 fn an_open_tip_leaves_the_line_short_and_the_paper_reaches_the_end() {
     // 空心的尖让线在端点前就停（`shorten`），尖自己长到写下的那个端点上：
     // 纸要跟到那里，不然尖端被画布切掉。
-    let src = "draw line([0, 0],[100, 0], arrow=\"-{Latex[open]}\");";
+    let src = "draw line([0, 0],[100, 0], arrow=tip('Latex', fill='none'));";
     let tipped = ok(src);
     assert!(
         tipped.bounds.max.x > 99.0,
@@ -167,7 +167,9 @@ fn a_filled_tip_is_inside_the_path_and_still_widens_the_paper() {
 fn the_start_end_wears_tips_too() {
     // 起点那一端也画：`{Latex[open]}-` 是止段空着、起段一支尖。它的尖落在
     // x=0 上、身子往路径里长，把纸往上下撑开的正是它的倒钩。
-    let fig = ok("draw line([0, 0],[100, 0], stroke='none', arrow=\"{Latex[open]}-\");");
+    let fig = ok(
+        "draw line([0, 0],[100, 0], stroke='none', arrow=tip('Latex', at='start', fill='none'));",
+    );
     assert!(
         fig.bounds.max.y > 1.0 && fig.bounds.min.y < -1.0,
         "起点的尖也落墨：{:?}",

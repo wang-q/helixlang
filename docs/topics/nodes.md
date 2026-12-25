@@ -373,8 +373,8 @@ draw rect([0, 0],[280, 200], fill="bg");
 draw rect([80, 158], size=[44, 30], text="10", fill="warm", outersep=10, name="a");
 draw rect([200, 158], size=[44, 30], text="3", width=6, stroke="text", outersep=3,
     name="b");
-draw line([80, 45],"a", arrow="-to", width=4);
-draw line([200, 45],"b", arrow="-to", width=4);
+draw line([80, 45],"a", arrow=tip("to"), width=4);
+draw line([200, 45],"b", arrow=tip("to"), width=4);
 ```
 
 <!-- fig outer-sep -->
@@ -1109,16 +1109,16 @@ draw circle([255, 92],30, text="q", fill="neutral", stroke="text_dim")
 条时贴的是它的东边，整段字挂在圆外），45° 那份起了名字，线从那个盒子起笔。右边的圆上，东边
 那支引脚的线是 `warm`、四个像素宽，北边那支仍是默认的灰细线：`pinedge` 只管写它的那一支。
 
-引脚那条细线还能写成波浪：`pinedge=options(snake=8)` 把直线换成正弦，周期 10pt、振幅
-2.5pt（PGF 的 `snake` 初值），`snake` 的参数是起头留直的非负像素数；超过引脚长度时整条保持直线
-（手册第 252 页写 `pre length=4pt`，约 8.44）。三条引脚各写一遍，尖仍落在边框那一头：
+三条引脚共用 `@lead`，箭头都落在圆的边框上。`snake=8` 让起头 8 个逻辑像素保持笔直，余下部分按周期 10pt、振幅 2.5pt 画正弦波。
+留直长度须为非负数，超过引脚长度时整条保持笔直。手册第 252 页的 `pre length=4pt` 约为 8.44 个逻辑像素。
 
 ```hxs
 draw rect([0, 0],[210, 155], fill="bg");
+options(snake=8, arrow=tip("to", at="start")) as @lead;
 draw circle([60, 52],34, text="my circle", fill="neutral", stroke="text_dim", gap=42)
-    | pin(["north",text("Z", pinedge=options(snake=8, arrow="<-"))])
-    | pin(["north_east",text("Y", pinedge=options(snake=8, arrow="<-"))])
-    | pin(["east",text("X", pinedge=options(snake=8, arrow="<-"))]);
+    | pin(["north",text("Z", pinedge=@lead)])
+    | pin(["north_east",text("Y", pinedge=@lead)])
+    | pin(["east",text("X", pinedge=@lead)]);
 ```
 
 <!-- fig snake-pin -->

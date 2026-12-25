@@ -659,8 +659,8 @@ fn expression_keys_use_the_same_drawing_types_as_constant_keys() {
             r#"draw circle([0,0],3) | label(text("A", color='warm'));"#,
         ),
         (
-            r#"'-Stealth' as @tip; draw line([0,0],[40,0], arrow=@tip);"#,
-            r#"draw line([0,0],[40,0], arrow="-Stealth");"#,
+            r#"tip('Stealth') as @tip; draw line([0,0],[40,0], arrow=@tip);"#,
+            r#"draw line([0,0],[40,0], arrow=tip('Stealth'));"#,
         ),
         (
             "[2,1,3,2] as @d; draw line([0,0],[40,0], dash=@d);",

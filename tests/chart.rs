@@ -109,7 +109,7 @@ fn rejects_bad_ranges_errors_and_series_keys() {
         "| with(y_axis=options(max=1))",
         "| scatter(data=@t, x='a', y='b', error='d')",
         "| scatter(data=@t, x='a', y='b', mark='Oops')",
-        "| line(data=@t, x='a', y='b', arrow='Stealth')",
+        "| line(data=@t, x='a', y='b', arrow=tip('Stealth'))",
     ] {
         let src =
             format!("draw chart([0,0],[100,100]) {bad} | line(data=@t, x='a', y='b');");

@@ -88,7 +88,7 @@ fn without_the_key_the_pattern_is_left_as_written() {
 fn the_length_is_the_paths_own_not_what_the_tips_leave() {
     let bare = pattern("draw line([0, 0],[200, 0], dash=[20,10], dashexpand=true);");
     let tipped = pattern(
-        "draw line([0, 0],[200, 0], dash=[20,10], dashexpand=true, arrow=\"-Stealth\");",
+        "draw line([0, 0],[200, 0], dash=[20,10], dashexpand=true, arrow=tip('Stealth'));",
     );
     assert!(
         close(&bare.0, &tipped.0),

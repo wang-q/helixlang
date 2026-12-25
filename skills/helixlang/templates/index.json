@@ -26,7 +26,7 @@
    "file": "templates/02-line.hxs",
    "covers": "line",
    "source": "docs/spec/arrows.md",
-   "line": 299,
+   "line": 311,
    "lock": "golden",
    "statements": [
     "draw",
@@ -76,7 +76,7 @@
    "file": "templates/06-arc.hxs",
    "covers": "arc",
    "source": "docs/spec/arrows.md",
-   "line": 390,
+   "line": 403,
    "lock": "golden",
    "statements": [
     "draw",
@@ -117,11 +117,12 @@
    "file": "templates/09-bend.hxs",
    "covers": "bend",
    "source": "docs/spec/arrows.md",
-   "line": 606,
+   "line": 635,
    "lock": "golden",
    "statements": [
     "draw",
     "rect",
+    "as",
     "bend"
    ]
   },
@@ -421,7 +422,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1052,
+   "line": 1050,
    "lock": "spec",
    "statements": [
     "layer",

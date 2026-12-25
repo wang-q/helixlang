@@ -235,6 +235,8 @@ pub enum Value {
     List(Vec<f32>),
     /// A chart table or column kept at expression precision until axis mapping.
     Array(crate::expr::SharedList),
+    /// Named arrowheads with dimensions relative to the receiving path.
+    Tips(Box<crate::tips::ArrowSpec>),
     /// A coordinate.
     Coord(Coord),
     /// A group default for omitted `beside` distances.

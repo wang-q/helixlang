@@ -155,7 +155,7 @@ fn arrows_on_open_paths_are_accepted() {
 
 #[test]
 fn an_arrow_that_cannot_fit_its_endpoint_segment_is_rejected() {
-    let src = "draw line([0, 0],[10, 0], arrow=\"-{Stealth[length=40, open]}\");";
+    let src = "draw line([0, 0],[10, 0], arrow=tip('Stealth', length=40, fill='none'));";
     let d = diags(src);
     assert_eq!(d.len(), 1, "{src} → {d:?}");
     assert!(
@@ -169,7 +169,7 @@ fn an_arrow_that_cannot_fit_its_endpoint_segment_is_rejected() {
 #[test]
 fn a_polyline_arrow_can_cut_back_across_its_last_segment() {
     let f = compile_ok(
-        "draw line([0, 0],[100, 0],[101, 0], arrow=\"-{Stealth[length=10, open]}\");",
+        "draw line([0, 0],[100, 0],[101, 0], arrow=tip('Stealth', length=10, fill='none'));",
     );
     let helixlang::Item::Line { pts, .. } = &f.items[0] else {
         panic!("expected a polyline");
@@ -180,7 +180,7 @@ fn a_polyline_arrow_can_cut_back_across_its_last_segment() {
 #[test]
 fn two_arrow_stacks_that_overlap_are_rejected() {
     let d = diags(
-        "draw line([0, 0],[10, 0], arrow=\"Stealth[length=10, open]-Stealth[length=10, open]\");",
+        "draw line([0, 0],[10, 0], arrow=tip('Stealth', length=10, fill='none', at='both'));",
     );
     assert_eq!(d.len(), 1, "{d:?}");
     assert!(d[0].msg.contains("path length"), "{}", d[0].msg);

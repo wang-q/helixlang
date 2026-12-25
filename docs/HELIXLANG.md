@@ -296,7 +296,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `wave` | 在装饰选项组里用 `wave=true` 选正弦波。直接用于折线时给两个有限正数 `[振幅,波长]`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 |
 | `decorate` | 沿单条路径按弧长重复图案，可选 `zigzag`、`wave`、`square`、`coil`（见下文） | 不装饰 |
 | `zigzag` | 标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
-| `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或下文的箭头样式。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` |
+| `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或 `tip("Stealth")` 等箭头规格，多支用数组。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` |
 | `tips` | `true` 照常绘制，`"proper"` 只在路径长度为正时绘制，`"never"` 或 `false` 隐藏箭头 | `true` |
 | `mark` | 散点和折线中的孤立样本用 `mark="Diamond"` 等选择形状。`line`、`curve`、`spline`、`bend`、`parabola`、`arc` 和 `paths` 可多次调用 `mark`，见下文「路径上的记号」 | 散点和孤立样本用 `Circle`，路径无 |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
@@ -402,44 +402,42 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 #### 箭头样式
 
 `arrow="start"`、`arrow="end"` 和 `arrow="both"` 用默认三角形。`arrow="none"` 取消箭头。
-指定形状时传入 `"起点样式-终点样式"`，例如 `arrow="-Stealth"`、`arrow=">-Stealth"` 或
-`arrow="-{Stealth[length=8, open]}"`。表达式先求得字符串，再按下面的规则读取其中的内容。
+指定形状时写 `arrow=tip("Stealth", angle=60, side=10)`。`tip` 返回一支箭头的规格，
+可用 `as` 绑定、用 `with` 修改副本，不能单独 `draw`。形状名是位置参数，记录中的字段名为 `shape`。
+箭头的尺寸在路径的线宽与双线芯宽确定后计算。
 
-- 两侧可以留空，分隔用的 `-` 不能省。每侧最多四支箭头，可以用花括号括起一组。
-- 名称后的方括号只修改这一支，多个选项用逗号分隔。开头的方括号给同一组后面的箭头设初值。
-  多个名称相邻时用 `[]` 标出边界，如 `"-{Stealth[] Latex[]}"`。单字符可以连写，如 `"<<<->>>"`。
-- 每侧最多一个 `.`，指定[描边停靠位置](spec/arrows.md#叠放与停靠)。名称后用 `[]` 隔开点号。
-  点号后可写方括号，其中的选项不参与绘制。
-- 长度用逻辑像素，角度用度。样式内写 `5mm` 或 `10pt` 会报错，换算后分别写 30 或约 21.09。
+`arrow` 接收单支规格或非空的 `tip` 数组。两端分别指定形状时写
+`arrow=[tip("Stealth", at="start"), tip("Latex")]`。
+同一端按数组次序从外向内排，最多四支。`at="both"` 在两端各占一支。
+描边默认停在最外一支，每端最多指定一次 `stop`，见[叠放与停靠](spec/arrows.md#叠放与停靠)。
 
 可用的形状共十八种，括号内为同义写法。
 
 - 三角形和带尾翼的箭头有 `Triangle`（`triangle`）、`Stealth`（`stealth`）、`Latex`（`latex`）和 `Kite`。
-- 倒钩、横杠与圆形有 `to`（`>`、`<`）、`Hooks`（`Hook`）、`Bar`（`bar`、`|`）、`Bracket` 和 `Circle`（`o`）。
+- 倒钩、横杠与圆形有 `to`、`Hooks`（`Hook`）、`Bar`（`bar`）、`Bracket` 和 `Circle`。
 - 数学箭头有 `Implies`、`Computer Modern Rightarrow`（`To`）和 `Classical TikZ Rightarrow`。
 - 链尾有 `Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round` 和 `Fast Triangle`。
-- `_` 只占位置，不画轮廓。
+- `Space` 只占位置，不画轮廓。
 
 含空格的名称也接受全小写形式。`to` 和 `To` 对应不同形状。未知名称如 `Straight Barb` 报错。
 
-| 样式内的选项 | 取值或作用 |
+| `tip` 的命名参数 | 取值或作用 |
 | --- | --- |
+| `at` | `"start"` 放在起点，`"end"`（默认）放在终点，`"both"` 放在两端 |
+| `stop` | `"tip"` 让描边停在这一支。`"base"` 只用于最内一支，让描边停在整组内侧 |
 | `length`、`width`、`inset` | 沿轴的长度、横向宽度、后沿内缩量 |
-| `width'`、`inset'` | 按箭头长度计算宽度和内缩量 |
-| `angle=θ:d`、`angle'=θ` | 前者按顶角和侧边长求长宽，后者只改宽。`angle=60` 缺少侧边长 |
-| `scale`、`scale length`、`scale width` | 缩放两个方向、只沿长度或只沿宽度缩放 |
-| `line width`、`line width'` | 箭头的笔宽，后者可按箭头长度计算 |
-| `sep` | 到相邻内侧箭头的间距 |
-| `open`、`fill`、`fill=颜色` | 空心、用笔色填充或指定填充色。另收 `fill=none` 和 `fill=pgffillcolor`，同组以后写的为准 |
-| `color=颜色`、单独的颜色 | 前者设笔色，后者同时设笔色和填充色。收调色板名或十六进制颜色 |
-| `reversed`、`swap`、`harpoon` | 反转方向、交换左右、只画左半边。`left` 同 `harpoon`，`right` 同 `harpoon, swap` |
-| `round`、`sharp` | 同时设圆端帽和圆折角，或平端帽和斜接 |
-| `line cap`、`line join` | 端帽收 `butt` 或 `round`，折角收 `miter` 或 `round` |
-| `slant`、`arc` | 倾斜系数、`Hooks` 每支钩的弧角（默认 180°） |
-| `quick`、`flex`、`flex'`、`bend` | 沿切线退回、按视觉长度转向、按全长转向或弯曲轮廓。`flex` 与 `flex'` 可带系数 |
+| `angle`、`side` | 顶角（度）和侧边长。只给顶角时按轴向长度求宽度 |
+| `line_width`、`sep` | 箭头的笔宽、到相邻内侧箭头的间距 |
+| `width_ratio`、`inset_ratio`、`line_ratio` | 分别按轴向长度计算宽度、内缩量和笔宽 |
+| `scale` | 数或 `[长度倍数,宽度倍数]`。笔宽和间距不变 |
+| `stroke`、`fill` | 笔色和填充色。`fill` 还收 `"none"`（空心）、`"stroke"`（笔色，默认）和 `"path"`（路径填色） |
+| `reversed`、`swap`、`harpoon` | 布尔值。反转方向、交换左右、只画左半边。`harpoon=true, swap=true` 只画右半边 |
+| `cap`、`join` | 端帽收 `"butt"` 或 `"round"`，折角收 `"miter"` 或 `"round"` |
+| `slant`、`arc` | 倾斜系数、`Hooks` 每支钩的弧角（大于 0° 且不超过 360°，默认 180°） |
+| `mode`、`factor` | `"quick"` 沿切线退回，`"flex"` 按视觉长度转向，`"flex_full"` 按全长转向，`"bend"` 弯曲轮廓。两种转向方式可给系数，默认 1 |
 
-`open`、`reversed`、`swap`、`harpoon`、`left`、`right`、`round`、`sharp`、`quick` 和 `bend` 在样式内不带值。
-尺寸的初值与计算次序见[尺寸计算](spec/arrows.md#尺寸计算)，画法见[端点和可见性](spec/arrows.md#端点和可见性)与[曲线上的方向](spec/arrows.md#曲线上的方向)。
+长度可用数值或含线宽系数的数组，写法和互斥条件见[尺寸计算](spec/arrows.md#尺寸计算)。
+画法见[端点和可见性](spec/arrows.md#端点和可见性)与[曲线上的方向](spec/arrows.md#曲线上的方向)。
 
 #### 路径上的记号
 

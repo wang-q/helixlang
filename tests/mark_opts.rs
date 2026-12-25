@@ -216,7 +216,7 @@ fn a_pin_edge_carries_an_arrow_and_shortens_its_near_end() {
         "draw circle([0, 0],20) | pin(['east',\"X\"]) | with(gap=40, stroke='none');",
     );
     let armed = ok(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=options(arrow=\"<-\", shorten=6), gap=40)]) | with(stroke='none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=options(arrow=tip('to', at='start'), shorten=6), gap=40)]) | with(stroke='none');",
     );
     assert_eq!(
         lines(&plain)[0].0,

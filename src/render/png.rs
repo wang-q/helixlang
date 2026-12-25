@@ -334,7 +334,7 @@ impl Canvas<'_> {
         }
         if let Some(c) = s.stroke {
             let mut pen = sk::Stroke {
-                width: s.edge() * 2.,
+                width: s.outer_width(),
                 line_cap: match s.cap {
                     Cap::Butt => sk::LineCap::Butt,
                     Cap::Round => sk::LineCap::Round,

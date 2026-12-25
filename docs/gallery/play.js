@@ -78,7 +78,7 @@
   var HL_KEYWORD = new Set((
     "line hv vh sine cosine curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
     "text draw math point meet tree chart group layer page edges paths svg " +
-    "boolean project usepic each options with arm as and or not true false null if"
+    "boolean project usepic each options with arm tip as and or not true false null if"
   ).split(" "));
 
   // The closing delimiter can be absent while editing. Opaque strings keep

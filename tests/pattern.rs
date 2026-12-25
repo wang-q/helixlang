@@ -186,7 +186,7 @@ fn opacity_fades_the_tiles_ink() {
 #[test]
 fn a_tip_taking_the_paths_fill_gets_the_patterns_ink() {
     let out = svg(
-        "draw line([0, 0],[100, 0], pattern='dots', stroke='text', arrow=\"-{Stealth[fill=pgffillcolor]}\");",
+        "draw line([0, 0],[100, 0], pattern='dots', stroke='text', arrow=tip('Stealth', fill='path'));",
     );
     assert!(out.contains("fill=\"#f2f7ff\""), "{out}");
 }
