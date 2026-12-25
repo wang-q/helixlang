@@ -163,8 +163,11 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 
 内置无衬线与衬线的正体、粗体分别来自 Noto Sans SC 和 Noto Serif SC。
 拉丁斜体用 Arimo 和 Tinos，95 个可打印 ASCII 字符的步进分别与 Arial 和 Times New Roman 的斜体相同。
-[语法图](tutorials/04-diagrams-as-simple-graphs.hxs)中 `unsigned integer` 用 12 号衬线字。
-[切面测试](../tests/cut.rs)把正体换成斜体，字宽从 97.25 变为 80.32，含两侧留白的框宽从 103.25 变为 86.32。
+[切面测试](../tests/cut.rs)用 12 号衬线字排 `unsigned integer`。把正体换成斜体时，字宽从 97.25 变为 80.32，
+按文字定宽的框从 103.25 变为 86.32。[语法图](tutorials/04-diagrams-as-simple-graphs.md#用两个样式区分节点)
+用 26 号衬线斜体，框的尺寸固定为 231 × 51。
+等宽字的内置轮廓取自 Liberation Mono。三个字族各有正体、粗体、斜体和粗斜体四份子集，
+由[字体脚本](../tools/make_font_subset.py)生成，许可随[字体文件](../assets/fonts/)保存。
 
 [公式引擎](../src/text/math.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
 外部字号、颜色和诊断仍由宿主处理。嵌入 SVG 时优先读 `viewBox` 的四个数，

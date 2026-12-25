@@ -694,19 +694,19 @@ fn documented_text_boxes_use_the_column_and_the_given_vertical_metrics() {
 fn both_readmes_have_standalone_drawings() {
     use helixlang::{Item, execute, expr::Value};
 
-    for doc in [
-        include_str!("../README.md"),
-        include_str!("../README.zh-CN.md"),
-    ] {
-        let examples = fenced_examples(doc, "hxs");
-        assert_eq!(examples.len(), 2);
-        for example in examples {
-            assert_parses_and_compiles(&example, &Vars::new());
-        }
+    let en = include_str!("../README.md");
+    let zh = include_str!("../README.zh-CN.md");
+    let examples = fenced_examples(en, "hxs");
+    assert_eq!(examples, fenced_examples(zh, "hxs"));
+    let [first, pipeline]: [String; 2] = examples.try_into().unwrap();
+    assert_parses_and_compiles(&pipeline, &Vars::new());
 
-        // The Rust example embeds a program outside the hxs fences.
+    // The Rust snippets also embed programs outside the hxs fences.
+    let embedded = [en, zh].map(|doc| {
         let (_, rest) = doc.split_once("helixlang::execute(\"").unwrap();
-        let (program, _) = rest.split_once("\")").unwrap();
+        rest.split_once("\")").unwrap().0
+    });
+    for program in [first.as_str(), embedded[0], embedded[1]] {
         let run = execute(program).unwrap();
         assert_eq!(run.result, Some(Value::Int(20)));
         assert!(matches!(

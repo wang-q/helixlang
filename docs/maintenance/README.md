@@ -44,13 +44,15 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 ## 发布前核对
 
 先按[依赖树](#更新依赖)确认原生和 WASM 使用同一份公共库。以下检查需要 Rust 的
-`wasm32-unknown-unknown` 目标、Python 3 和 Node.js 22 或更新版本。检查只生成本地文件。
+`wasm32-unknown-unknown` 目标、Python 3 和 Node.js 22 或更新版本。Python 工具测试中，
+[字体裁剪](../../tools/test_subset_svg.py)需要 fontTools，WOFF2 用例还需要 Brotli，缺少时跳过相应测试。检查只生成本地文件。
 
 ```console
 $ cargo fmt --check
 $ cargo clippy --locked --all-targets -- -D warnings
 $ cargo test --locked
 $ cargo test --locked --example grouped
+$ python3 -m unittest discover -s tools -p "test_*.py"
 $ python3 tools/check_features.py
 $ python3 skills/helixlang/maintain/extract.py --check
 $ python3 tools/package_wasm.py

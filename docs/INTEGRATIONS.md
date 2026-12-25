@@ -3,6 +3,7 @@
 Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成图元](#rust-调用方直接生成图元)。
 已有数据时可直接传入[树节点](#直接绘制外部树)、[点列](#多系列点线图)和[位图](#位图与分页)。
 在终端上看数据见[字符图](#按行列排布统计图)，生成 PNG 见[组合数据图层](#组合数据图层)。
+命令行可以[批量导出](#命令行导出)、[从 SVG 生成预览](#从-svg-生成预览)，也可以使用[离线作图工具](#离线作图工具)。
 用命令行生成文档插图见 [Pandoc](#pandoc-html)、[Quarto](#quarto-html) 和 [GitHub Actions](#github-actions-批量生成)。
 
 ## Rust 调用入口
@@ -50,6 +51,10 @@ assert!(!figure.bindings.contains_key("size"));
 `Library::compile_with_source_map` 分别保留图块定义与调用处的行号和循环序号。
 [`SourceOrigin`](../src/compile/source.rs) 的 `usepic: Option<PicCall>` 记录调用位置，
 没有子项的普通图元可用 `SourceOrigin::leaf` 构造来源。
+
+给编辑器提供图稿位置时，调用 `compile_with_source_map(source, &vars, &font)`，
+再把 `mapped.figure()` 和 `mapped.origins()` 传给 `svg::to_svg_with_source_map`。
+普通 `svg::to_svg` 不写来源属性。组内子图元如何定位见[源码位置](HELIXLANG.md#55-源码位置)。
 
 `ast::Value::Array(expr::SharedList)` 保留数组元素的类型，[图表](spec/charts.md#数值精度)读取数值列时转为 `f64`。
 标注的 `Keys` 用 `position` 与 `text` 分别保存位置与文字，直接标注数组仍转成 `Beside`。
@@ -269,6 +274,102 @@ let bytes = to_pdf_document(&pages, metadata)?;
 `images` 字段需要 `png` 特性。两页的替代文字分别为 Cover 和 Heatmap。
 单页带位图的文档也可用 `pdf::to_pdf_with_rasters_and_metadata`。
 [分页测试](../tests/pdf_pages.rs)核对跨页字体、位图和替代文字。
+
+## 命令行导出
+
+下面的命令在仓库根目录使用[开发版 `hxs`](../README.zh-CN.md#从源码运行)。
+多个输入共用一个输出目录。单个输入也可直接给出文件名，由扩展名决定格式。
+
+```console
+$ hxs figures/tree.hxs figures/cube.hxs -o out/svg/
+$ hxs figures/splicing.hxs -o out/splicing.png --scale 2
+$ hxs figures/splicing.hxs -o out/splicing.pdf --pdf-title "Splicing" --pdf-author "Ada" --pdf-subject "RNA" --pdf-alt "Exon skipping"
+```
+
+[剪接图](../figures/splicing.hxs)有深色背景，画框为 520 × 250。两倍 PNG 为 1040 × 500 像素。
+直接写 PDF 时，60 个逻辑像素为一厘米，页面约为 245.67 × 118.11 点。
+`--pdf-alt` 给整幅图加替代文字。若图稿只画了透明背景上的浅色文字，预览可用深色的 HTML 页面，
+例如 `hxs figures/tree.hxs -o out/tree.html`。画框和物理单位见[输出规范](spec/output.md#画框与单位)。
+
+### 选择和嵌入字体
+
+内置正文字体覆盖可打印的 ASCII。导出含中文的图稿时，按所用的字形和字重提供字体文件。
+例如将下面的路径换成本机字体，正体与粗体分别用于对应的文字段。
+
+```console
+$ hxs figures/bars.hxs -o out/bars.pdf --font SourceHanSansSC-Normal.otf --bold-font SourceHanSansSC-Medium.otf
+```
+
+在浏览器中保留可选择的文字时，用 `--svg-embed` 嵌入整份字体或 `--svg-subset` 只嵌入用到的字形。
+分发前核对字体授权和体积。已有嵌入版 SVG 或 HTML 时，
+[裁剪脚本](../tools/subset_svg.py)用 fontTools 按字面取子集。修改正文后要从图稿重新导出。
+
+```console
+$ hxs figures/tree.hxs --svg-embed -o out/embedded.svg
+$ python3 tools/subset_svg.py out/embedded.svg -o out/small.svg
+$ hxs figures/tree.hxs --svg-subset -o out/subset.svg
+```
+
+目标查看器不读取内嵌字体时，可用 `--svg-outline` 把文字转成路径。此时不能逐字复制或搜索。
+各模式的轮廓格式和缺字处理见[字体与缺字](spec/output.md#字体与缺字)。
+
+## 从 SVG 生成预览
+
+已有 SVG 或要逐张导出专题图时，可以用 [PNG 脚本](../tools/svg2png.py)和 [PDF 脚本](../tools/svg2pdf.py)。
+两者也接受 `.hxs`，这时要先 `cargo build --locked`，脚本从 `target/debug` 或 `target/release` 读取本地编译器。
+
+```console
+$ hxs figures/splicing.hxs -o out/splicing.svg
+$ python3 tools/svg2png.py out/splicing.svg -o out/preview.png --scale 2
+$ python3 tools/svg2pdf.py out/splicing.svg -o out/preview.pdf
+$ python3 tools/svg2pdf.py docs/topics/coordinates.md -o out/cards/
+```
+
+默认使用 Chrome、Edge 或 Chromium。找不到浏览器时用 `--browser` 给出可执行文件的路径。
+浏览器要能读取仓库的 `out/scratch/` 并在输出目录里写文件。两个脚本都会预先拒绝重复的输出路径
+和覆盖输入的目标，单个文件渲染成功且非空后才替换旧文件。
+
+- 截图时，脚本先将 SVG 的宽高截为整数 CSS 像素作为窗口尺寸，再应用 `--scale`。
+  手动截图的窗口大于画框时会留白，小于画框时会裁去一部分图形。
+- 打印时，脚本按 CSS 像素设置页面，一个单位为 0.75 点。剪接图的目标页面为 390 × 187.5 点，
+  浏览器可能对页面尺寸取整。需要与图稿中的厘米一致时，直接用 `hxs` 写 PDF。
+
+### 不使用浏览器
+
+PNG 可用 `resvg`，PDF 可用仓库中的 `svgpdf`。前者要在可执行文件搜索路径中，
+后者先用下列命令构建。示例先将字形转为轮廓，使两种引擎都能在没有相应系统字体的机器上绘制。
+
+```console
+$ cargo build --locked --manifest-path tools/svg-pdf/Cargo.toml
+$ hxs figures/splicing.hxs --svg-outline -o out/outlined.svg
+$ python3 tools/svg2png.py out/outlined.svg --engine resvg -o out/preview-resvg.png
+$ python3 tools/svg2pdf.py out/outlined.svg --engine krilla -o out/preview-krilla.pdf
+```
+
+`resvg` 的像素尺寸按画框宽高乘倍率后取最近整数，恰好在中间时取偶数，最小为 1。
+例如宽 319.6、倍率 2 时取 639。`krilla` 按 SVG 尺寸直接设置页面。
+保留文字的 SVG 由各引擎选取字体，字形可能不同。脚本遇到 `No match for` 会报告缺少的字族并终止该图的导出。
+可安装相应字体，或按上例在导出 SVG 时生成轮廓。
+
+## 离线作图工具
+
+[技能包安装](../README.zh-CN.md#让-ai-助手作图)后，用户目录为 `~/.claude/skills/helixlang/`，
+Windows 下为 `%USERPROFILE%\.claude\skills\helixlang\`。也可以解压到项目的 `.claude/skills/`。
+发布包自带编译器，仓库里的源码目录需要[另行构建](maintenance/README.md#发布前核对)。
+使用开发版图稿时，解压本分支生成的 `target/wasm-dist/helixlang-skill.zip`，以免编译器和语法版本不同。
+
+以下命令使用[首页示例](../README.zh-CN.md#画一个圆并返回直径)和[覆盖度图](topics/data.md)。
+
+```console
+$ node ~/.claude/skills/helixlang/tools/lint.mjs first.hxs
+$ node ~/.claude/skills/helixlang/tools/render.mjs first.hxs
+$ node ~/.claude/skills/helixlang/tools/shot.mjs first.hxs
+$ node ~/.claude/skills/helixlang/tools/render.mjs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
+```
+
+`lint.mjs` 做快速检查。`render.mjs` 调用 WebAssembly 编译器，诊断包含行列号。
+`shot.mjs` 先编译再截图，默认每个逻辑像素取两个像素，浏览器可用 `--browser` 或 `HXS_BROWSER` 指定。
+最后一条命令将 TSV 文件作为 `@coverage` 传入图稿。
 
 ## Pandoc HTML
 
