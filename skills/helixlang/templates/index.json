@@ -37,8 +37,8 @@
   {
    "file": "templates/03-circle.hxs",
    "covers": "circle",
-   "source": "docs/topics/nodes.md",
-   "line": 177,
+   "source": "docs/spec/nodes.md",
+   "line": 194,
    "lock": "golden",
    "statements": [
     "draw",
@@ -52,7 +52,7 @@
    "file": "templates/04-grid.hxs",
    "covers": "grid",
    "source": "docs/spec/paths.md",
-   "line": 462,
+   "line": 463,
    "lock": "golden",
    "statements": [
     "draw",
@@ -64,7 +64,7 @@
    "file": "templates/05-rect.hxs",
    "covers": "rect",
    "source": "docs/spec/paths.md",
-   "line": 328,
+   "line": 329,
    "lock": "golden",
    "statements": [
     "draw",
@@ -89,7 +89,7 @@
    "file": "templates/07-curve.hxs",
    "covers": "curve",
    "source": "docs/spec/paths.md",
-   "line": 178,
+   "line": 179,
    "lock": "golden",
    "statements": [
     "draw",
@@ -103,7 +103,7 @@
    "file": "templates/08-spline.hxs",
    "covers": "spline",
    "source": "docs/spec/paths.md",
-   "line": 223,
+   "line": 224,
    "lock": "golden",
    "statements": [
     "draw",
@@ -130,7 +130,7 @@
    "file": "templates/10-brace.hxs",
    "covers": "brace",
    "source": "docs/spec/paths.md",
-   "line": 759,
+   "line": 760,
    "lock": "golden",
    "statements": [
     "draw",
@@ -143,7 +143,7 @@
    "file": "templates/11-parabola.hxs",
    "covers": "parabola",
    "source": "docs/spec/paths.md",
-   "line": 613,
+   "line": 614,
    "lock": "golden",
    "statements": [
     "draw",
@@ -155,8 +155,8 @@
   {
    "file": "templates/12-text.hxs",
    "covers": "text",
-   "source": "docs/topics/nodes.md",
-   "line": 1185,
+   "source": "docs/spec/nodes.md",
+   "line": 1167,
    "lock": "golden",
    "statements": [
     "draw",
@@ -168,20 +168,20 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/spec/text.md",
-   "line": 272,
+   "line": 259,
    "lock": "spec",
    "statements": [
     "draw",
     "circle",
-    "math",
-    "text"
+    "text",
+    "bend"
    ]
   },
   {
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/spec/paths.md",
-   "line": 2044,
+   "line": 2045,
    "lock": "golden",
    "statements": [
     "draw",
@@ -194,7 +194,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/spec/text.md",
-   "line": 199,
+   "line": 200,
    "lock": "spec",
    "statements": [
     "as",
@@ -207,7 +207,7 @@
    "file": "templates/16-arrow.hxs",
    "covers": "arrow",
    "source": "docs/spec/paths.md",
-   "line": 403,
+   "line": 404,
    "lock": "golden",
    "statements": [
     "draw",
@@ -219,7 +219,7 @@
    "file": "templates/17-edges.hxs",
    "covers": "edges",
    "source": "docs/spec/paths.md",
-   "line": 113,
+   "line": 114,
    "lock": "golden",
    "statements": [
     "draw",
@@ -231,7 +231,7 @@
    "file": "templates/18-paths.hxs",
    "covers": "paths",
    "source": "docs/spec/paths.md",
-   "line": 79,
+   "line": 80,
    "lock": "golden",
    "statements": [
     "draw",
@@ -244,7 +244,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/spec/paths.md",
-   "line": 1476,
+   "line": 1477,
    "lock": "golden",
    "statements": [
     "draw",
@@ -275,7 +275,7 @@
    "file": "templates/21-ellipse.hxs",
    "covers": "ellipse",
    "source": "docs/spec/paths.md",
-   "line": 365,
+   "line": 366,
    "lock": "golden",
    "statements": [
     "draw",
@@ -287,7 +287,7 @@
   {
    "file": "templates/22-as.hxs",
    "covers": "as",
-   "source": "docs/topics/nodes.md",
+   "source": "docs/spec/nodes.md",
    "line": 1000,
    "lock": "golden",
    "statements": [
@@ -301,7 +301,7 @@
    "file": "templates/23-bbox.hxs",
    "covers": "bbox",
    "source": "docs/spec/paths.md",
-   "line": 1598,
+   "line": 1599,
    "lock": "golden",
    "statements": [
     "page",
@@ -316,8 +316,8 @@
   {
    "file": "templates/24-each.hxs",
    "covers": "each",
-   "source": "docs/topics/nodes.md",
-   "line": 1526,
+   "source": "docs/spec/nodes.md",
+   "line": 1490,
    "lock": "golden",
    "statements": [
     "group",
@@ -331,8 +331,8 @@
   {
    "file": "templates/25-math.hxs",
    "covers": "math",
-   "source": "docs/topics/nodes.md",
-   "line": 1420,
+   "source": "docs/spec/nodes.md",
+   "line": 1389,
    "lock": "golden",
    "statements": [
     "draw",
@@ -343,8 +343,8 @@
   {
    "file": "templates/26-row.hxs",
    "covers": "row",
-   "source": "docs/topics/nodes.md",
-   "line": 1441,
+   "source": "docs/spec/nodes.md",
+   "line": 1408,
    "lock": "golden",
    "statements": [
     "draw",
@@ -359,7 +359,7 @@
    "file": "templates/27-svg.hxs",
    "covers": "svg",
    "source": "docs/spec/paths.md",
-   "line": 1908,
+   "line": 1909,
    "lock": "golden",
    "statements": [
     "draw",
@@ -371,7 +371,7 @@
    "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/spec/paths.md",
-   "line": 2025,
+   "line": 2026,
    "lock": "golden",
    "statements": [
     "draw",
@@ -394,8 +394,8 @@
   {
    "file": "templates/30-pic.hxs",
    "covers": "pic",
-   "source": "docs/topics/nodes.md",
-   "line": 1504,
+   "source": "docs/spec/nodes.md",
+   "line": 1469,
    "lock": "golden",
    "statements": [
     "group",
@@ -461,8 +461,8 @@
   {
    "file": "templates/35-draw.hxs",
    "covers": "draw",
-   "source": "docs/topics/nodes.md",
-   "line": 1595,
+   "source": "docs/spec/nodes.md",
+   "line": 1559,
    "lock": "golden",
    "statements": [
     "draw",

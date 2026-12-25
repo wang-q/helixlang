@@ -1,5 +1,5 @@
-// 出处：docs/spec/text.md:272（规范里的例子）
+// 出处：docs/spec/text.md:259（规范里的例子）
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
-draw circle([70,70], stroke="text", math="q_1", split=math("00"));
-draw circle([210,70], stroke="text", text="state", cut="italic",
-    split=text("output", size=9, cut="plain"));
+draw circle([0,0], math="q", split=text("output", size=9),
+    stroke="text", double="bg", name="q");
+draw bend("q","q", angle=[105,75], looseness=8, mindist=30, arrow="end");

@@ -180,10 +180,10 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/spec/output.md"), 2),
         (include_str!("../docs/spec/ir.md"), 1),
         (include_str!("../docs/spec/rendering.md"), 1),
-        (include_str!("../docs/spec/text.md"), 20),
+        (include_str!("../docs/spec/text.md"), 13),
         (include_str!("../docs/spec/paths.md"), 72),
         (include_str!("../docs/spec/projection.md"), 7),
-        (include_str!("../docs/spec/shapes.md"), 10),
+        (include_str!("../docs/spec/nodes.md"), 59),
         (include_str!("../docs/spec/painting.md"), 9),
     ] {
         let examples = fenced_examples(manual, "hxs");
@@ -403,7 +403,7 @@ fn documented_projections_keep_positions_and_source_lines() {
 fn documented_shape_sizes_anchors_and_borders_survive_layout() {
     use helixlang::{Item, P};
 
-    let spec = include_str!("../docs/spec/shapes.md");
+    let spec = include_str!("../docs/spec/nodes.md");
     let section = |heading| section_drawings(spec, heading);
     let [frames, pair]: [String; 2] = section("### 用点和形状定框").try_into().unwrap();
     let fit = compile(&frames).unwrap();
@@ -422,13 +422,21 @@ fn documented_shape_sizes_anchors_and_borders_survive_layout() {
     assert_eq!(a.names["w1"].at().y - a.names["c1"].at().y, 78.);
     assert_eq!(b.names["p"].at().y - b.names["q"].at().y, 60.);
 
-    let [shapes, darts]: [String; 2] = section("## 边框与旋转").try_into().unwrap();
-    for (source, count) in [(shapes, 4), (darts, 3)] {
-        let fig = compile(&source).unwrap();
+    for (heading, rotations) in [
+        ("### 菱形、三角形与飞镖", &[0., 0., 0., 45.][..]),
+        ("### 边框与文字的转角", &[0., 0., 45., 45.][..]),
+        ("### 梯形的角与边", &[0., 0.][..]),
+    ] {
+        let fig = section_drawing(spec, heading);
         let borders = fig.items.iter().filter(|item| {
             matches!(item, Item::Line { closed: true, style, .. } if style.stroke.is_some())
         });
-        assert_eq!(borders.count(), count, "{source}");
+        assert_eq!(borders.count(), rotations.len(), "{heading}");
+        let angles = fig.items.iter().filter_map(|item| match item {
+            Item::Text { rotate, .. } => Some(*rotate),
+            _ => None,
+        });
+        assert!(angles.eq(rotations.iter().copied()), "{heading}");
     }
 }
 
@@ -742,27 +750,45 @@ fn documented_math_styles_share_a_baseline_and_change_the_fraction() {
 fn documented_text_boxes_use_the_column_and_the_given_vertical_metrics() {
     use helixlang::Item;
 
-    let spec = include_str!("../docs/spec/text.md");
-    let [lines, wrapped, justified, fixed]: [String; 4] =
-        section_drawings(spec, "## 形状内的换行与对齐")
-            .try_into()
-            .unwrap();
-    for (example, w, h, n) in [
-        (lines, 48., 40.8, 2),
-        (wrapped, 132., 40.8, 2),
-        (justified, 97., 40.8, 4),
-        (fixed, 17.616, 33., 1),
+    let spec = include_str!("../docs/spec/nodes.md");
+    for (heading, expected) in [
+        (
+            "### 内边距",
+            &[(25.94, 19.2, 1), (37.94, 31.2, 1), (61.94, 55.2, 1)][..],
+        ),
+        ("### 显式换行", &[(64., 43.2, 2); 3][..]),
+        (
+            "### 上高与下深",
+            &[(11.62, 20.4, 1), (11.62, 27., 1), (11.62, 27., 1)][..],
+        ),
+        (
+            "### 按列宽折行",
+            &[(202., 26.4, 1), (132., 40.8, 2), (82., 55.2, 3)][..],
+        ),
+        ("### 中文的折点", &[(122., 40.8, 2)][..]),
+        ("### 两端对齐", &[(200., 67.2, 3), (200., 67.2, 11)][..]),
     ] {
-        let fig = compile(&example).unwrap();
-        let Item::Rect {
-            min, max, style, ..
-        } = &fig.items[0]
-        else {
-            panic!("expected a rectangle");
-        };
-        assert!(style.stroke.is_some());
-        assert!((max.x - min.x - w).abs() < 0.001 && (max.y - min.y - h).abs() < 0.001);
-        assert_eq!(fig.items.len(), n + 1);
+        let fig = section_drawing(spec, heading);
+        // Each frame follows the background and precedes its own text runs.
+        let boxes = fig.items[1..]
+            .chunk_by(|_, item| !matches!(item, Item::Rect { .. }))
+            .collect::<Vec<_>>();
+        assert_eq!(boxes.len(), expected.len(), "{heading}");
+        for (items, &(w, h, n)) in boxes.into_iter().zip(expected) {
+            let [
+                Item::Rect {
+                    min, max, style, ..
+                },
+                runs @ ..,
+            ] = items
+            else {
+                panic!("expected a rectangle in {heading}");
+            };
+            assert!(style.stroke.is_some());
+            assert!((max.x - min.x - w).abs() < 0.005, "{heading}");
+            assert!((max.y - min.y - h).abs() < 0.005, "{heading}");
+            assert_eq!(runs.len(), n, "{heading}");
+        }
     }
 }
 

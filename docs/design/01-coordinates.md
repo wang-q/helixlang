@@ -29,7 +29,7 @@ TikZ 允许负半径（`pgfcorepoints.code.tex:646`）。图稿中的 `@r - @pad
 
 TikZ 的 `below=of` 同时确定起点与新形状的锚点，`on grid` 将两端改为中心
 （`pgfmanual-en-tikz-shapes.tex:1467–1488,1498`、`tikzlibrarypositioning.code.tex:98–110`）。
-HXS 将[计算位置与放置形状](../spec/shapes.md#按间距定位)分开，因而同一结果也可以作路径端点。
+HXS 将[计算位置与放置形状](../spec/nodes.md#按间距定位)分开，因而同一结果也可以作路径端点。
 斜向起点随方位锚点取矩形的角（`pgfmoduleshapes.code.tex:1065`）。宽 70、高 50 的矩形上，
 右上角比 45° 射线与上边的交点向右多 10。
 
@@ -116,7 +116,7 @@ TikZ 的 `path picture` 在填充之后、描边之前画裁切的内容
 ### 网格的起点与末边
 
 TikZ 允许省去一组网格线，并以坐标原点为格点（`pgfmanual-en-tikz-paths.tex:656–660,669–674`）。
-[网格规范](../spec/shapes.md#网格)中的例子改用 `phase="corner"` 后，竖线从 70 到 510，横线仍到 400。
+[网格规范](../spec/nodes.md#网格)中的例子改用 `phase="corner"` 后，竖线从 70 到 510，横线仍到 400。
 
 忽略浮点容差时，第一条线的位置为 `ceil(下界 / 步长) × 步长`，对应 PGF 的整数除法
 （`pgfcorepathconstruct.code.tex:1149–1156`）。[网格实现](../../src/compile/emit/grid.rs)

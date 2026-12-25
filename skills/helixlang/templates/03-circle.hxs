@@ -1,4 +1,4 @@
-// 出处：docs/topics/nodes.md:177（图 circle-split）
+// 出处：docs/spec/nodes.md:194（图 circle-split）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[256, 112], fill="bg");
 draw circle([60, 56], stroke="text", text="state", cut="italic",

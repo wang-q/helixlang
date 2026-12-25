@@ -41,7 +41,7 @@ draw "w1" | beside("below",60) | circle(18, style=@place, name="c1");
 draw "c1" | beside("left",60) | rect(size=[24, 24], style=@transition, name="e1");
 ```
 
-[`beside`](../spec/shapes.md#按间距定位) 也接受显式锚点。若把第一个圆的半径增至 30，
+[`beside`](../spec/nodes.md#按间距定位) 也接受显式锚点。若把第一个圆的半径增至 30，
 第二个圆就下移 12。要保持圆心相距 78，改用 `"w1" | anchor("center") | beside("below",78)`。
 
 ## 从同一变迁连出三条边
@@ -98,7 +98,7 @@ draw "s2" | offset([6.8, -4.2]) | circle(5.6, style=@token);
 
 ## 围住两组节点，连接两个背景框
 
-第 1 层的矩形引用第 2 层的六个外侧形状。[`fit=true`](../spec/shapes.md#用点和形状定框)
+第 1 层的矩形引用第 2 层的六个外侧形状。[`fit=true`](../spec/nodes.md#用点和形状定框)
 把它们的外沿都算进来，`pad=6` 再向四边各加 6。中间的红圆已经落在框内。
 
 ```hxs

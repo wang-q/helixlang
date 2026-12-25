@@ -28,6 +28,17 @@ class GalleryPages(unittest.TestCase):
                 "ink-box marks clip-curved-regions repeated-decoration clock-divider "
                 "spring-extension svg-path boolean-crescent isolated-curves viewport-symbols"
             ),
+            "nodes": (
+                "one-box three-shapes polygon-borders border-turn trapezium circle-split "
+                "box-paint grown-by-words floor floor-one-side exact-size inset outer-sep "
+                "shadow fit-boxes fit-circle through two-lines text-height wrap-width "
+                "wrap-cjk justify cuts faces font-size math-in-shape anchor-point anchor-nine "
+                "border-coords baseline-chain mid-chain label-sides label-jump "
+                "label-corner-ray pin-hairline mark-options snake-pin mark-frame text-outside "
+                "four-sides backdrop on-path sloped along sloped-back sloped-block "
+                "absolute-value slope-row matrix-frame pic-sample pic-sloped border-marks "
+                "text-value"
+            ),
             "arrows": ("ten-kinds two-paint two-ends sizes open-line tip-fill stacked turned "
                        "on-curve quick-cut line-end caps implies tips-only"),
             "data": "coverage",

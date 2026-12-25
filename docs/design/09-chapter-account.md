@@ -491,7 +491,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   就是那张图（`tests/nodes.rs` 的 `a_late_label_is_a_label_on_the_shape` 钉着）。
 
 能画的 115 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、路径
-上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处的图例见[节点](../topics/nodes.md)，
+上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处的图例见[节点](../spec/nodes.md)，
 边与路径本身见[路径](../spec/paths.md)。
 
 ## 页号

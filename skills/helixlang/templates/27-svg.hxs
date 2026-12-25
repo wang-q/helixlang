@@ -1,4 +1,4 @@
-// 出处：docs/spec/paths.md:1908（图 svg-path）
+// 出处：docs/spec/paths.md:1909（图 svg-path）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw group(at=[0,256]) {
   draw svg("M200 0 A56 56 0 0 1 256 56 L256 200 A56 56 0 0 1 200 256 L56 256 A56 56 0 0 1 0 200 L0 56

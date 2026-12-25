@@ -1,7 +1,7 @@
 # 形状与锚点
 
-形状的尺寸、定框和旋转见[形状规范](../spec/shapes.md)。[文字规范](../spec/text.md#按文字确定形状尺寸)
-给出各类边框容纳字盒的计算式，图例见[节点](../topics/nodes.md)。
+形状的尺寸、定框和旋转见[形状规范](../spec/nodes.md)。[文字规范](../spec/text.md#按文字确定形状尺寸)
+给出各类边框容纳字盒的计算式，图例见[按文字定框](../spec/nodes.md#按文字定框)。
 
 ## 形状的尺寸
 
@@ -13,7 +13,7 @@ TikZ 的 `fit` 取 `east`、`west`、`north`、`south` 四个锚点（`pgfmanual
 矩形按 `center ± u ± v` 四个角取范围，其中 u 和 v 是两根半轴。
 组与内部形状一起转动时，框的边仍与组内的坐标轴平行。
 
-[按形状定框](../spec/shapes.md#用点和形状定框)与[按组定框](01-coordinates.md#组也是一个形状)
+[按形状定框](../spec/nodes.md#用点和形状定框)与[按组定框](01-coordinates.md#组也是一个形状)
 使用同一套范围计算。收集名字和实际绘制时要按同一次序合并 `size` 等选项，否则提前引用的锚点会偏离边界。
 [圆的 `fit`](../../tests/fit.rs) 用调整后的半对角线定半径。
 
@@ -35,7 +35,7 @@ PGF 的矩形、圆和椭圆都要容下含内边距的字盒四角
 
 ### 基线与中线
 
-两个框高度不同的例子见[按基线对齐](../spec/shapes.md#按基线对齐)。
+不同高度的框见[按基线对齐](../spec/nodes.md#按基线对齐)。
 
 PGF 把矩形和圆的基线放在局部纵坐标 0 处
 （`pgfmoduleshapes.code.tex:1026,1049,1064,1265–1273`）。
@@ -124,11 +124,11 @@ TikZ 的路径算子 `ellipse` 和 CeTZ 的 `circle` 用两条半径表示椭圆
 HXS 按 TikZ 的椭圆节点取完整宽高。`north_east` 指向外接框的右上角
 （`pgflibraryshapes.geometric.code.tex:148`），圆也用同一系数（`pgfmoduleshapes.code.tex:1286–1291`）。
 CeTZ 的 `north-east` 取 45° 射线。[HXS 的方位锚点](../../tests/ellipse.rs)采用 PGF 的取法，
-两点的坐标见[椭圆的方位和角度](../spec/shapes.md#椭圆的方位和角度)。
+两点的坐标见[椭圆的方位和角度](../spec/nodes.md#椭圆的方位和角度)。
 
 ### 盒子里的多边形
 
-`rect` 的 `shape` 参数选择[多边形边框](../spec/shapes.md#边框与旋转)。设矩形中心为原点，半宽为 a，半高为 b。
+`rect` 的 `shape` 参数选择[多边形边框](../spec/nodes.md#边框与旋转)。设矩形中心为原点，半宽为 a，半高为 b。
 [多边形顶点](../../src/geometry/shape.rs)按以下顺序相连。右列行号出自 `pgflibraryshapes.geometric.code.tex`。
 
 | 边框 | 顶点 | PGF 的背景路径 |

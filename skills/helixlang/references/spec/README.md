@@ -35,9 +35,9 @@ count(@xs)
 
 - [路径、交点与区域](paths.md)规定[相对坐标的基准](paths.md#参考点和端点)、[曲线插值](paths.md#曲线)、[笔画接续](paths.md#接续上一笔)、[求交](paths.md#求交与选点)、[复合路径](paths.md#复合路径)与[区域布尔](paths.md#区域布尔)。图例见[圆弧与扇区](paths.md#圆弧与扇区)、[沿弧长重复图案](paths.md#沿弧长重复图案)和 [SVG 路径数据](paths.md#svg-路径数据)。
 - [箭头与路径记号](arrows.md)用图例对照[箭头形状](arrows.md#形状与简写)、[尺寸](arrows.md#尺寸计算)、[叠放与停靠](arrows.md#叠放与停靠)和[曲线上的方向](arrows.md#曲线上的方向)，并规定[记号的裁短位置](arrows.md#裁到记号内侧)。
-- [形状与锚点](shapes.md)规定[按点列定框](shapes.md#用点和形状定框)、[基线与方位锚点](shapes.md#锚点)、[边框旋转](shapes.md#边框与旋转)、[间距](shapes.md#按间距定位)和[网格](shapes.md#网格)。图形名的引用次序见[作用域与命名](HELIXLANG.md#24-作用域与命名)。
+- [节点、形状与锚点](nodes.md)规定[按点列定框](nodes.md#用点和形状定框)、[基线与方位锚点](nodes.md#锚点)、[边框旋转](nodes.md#边框与旋转)、[间距](nodes.md#按间距定位)和[网格](nodes.md#网格)。图例见[按文字定框](nodes.md#按文字定框)、[标注与引线](nodes.md#标注与引线)和[复用图元](nodes.md#复用图元)。图形名的引用次序见[作用域与命名](HELIXLANG.md#24-作用域与命名)。
 - [描边、合成与画框](painting.md)规定[默认用色](painting.md#默认描边和填充)、[线型与双线](painting.md#线型与双线)、[填充与图案](painting.md#填充与图案)、[当前画框](painting.md#读取当前画框)、[组的不透明度](painting.md#透明组合成)和[图层内的次序](painting.md#图层内的次序)。图例见[描边](paths.md#描边)、[填充](paths.md#填充)与[裁切](paths.md#裁切与画框)。
-- [文字、公式与标注](text.md)规定[基线对齐](text.md#字盒与基线)、[混排](text.md#正文与公式混排)、[按文字定框](text.md#按文字确定形状尺寸)和[引线](text.md#标注与引线)。写数字用[数字格式](HELIXLANG.md#数字格式)。
+- [文字、公式与标注](text.md)规定[基线对齐](text.md#字盒与基线)、[混排](text.md#正文与公式混排)、[按文字定框](text.md#按文字确定形状尺寸)和[引线](text.md#标注与引线)。图例比较[框内换行](nodes.md#框里的字)和[沿路径排字](nodes.md#沿路径放置文字)。写数字用[数字格式](HELIXLANG.md#数字格式)。
 - [三维投影与坐标平面](projection.md)规定[视角](projection.md#对象与视角)、[投影与裁剪](projection.md#透视与近平面)、[相交面的次序](projection.md#相交面的绘制次序)和[路径锚点的映射](projection.md#坐标平面与路径锚点)。图中可核对[立方体的可见面](projection.md#透视下的立方体)与[交线两侧的遮挡](projection.md#相交面与坐标轴)。
 - [树与节点位置](tree.md)规定[叶序与枝长](tree.md#叶序与枝长)、[计时](tree.md#时间轴)、[子树折叠](tree.md#折叠与入枝)、[节点框](tree.md#按节点框排树)和[节点命名](tree.md#按名字引用节点)。图例见[分类树与注释列](tree.md#按属名对齐)和[句法树](tree.md#句法树的节点框)。
 - [数据图表](chart.md)规定[表与列](chart.md#表与列)、[坐标轴](chart.md#范围与刻度)、[误差带与分段](chart.md#折线与误差带)、[柱形堆叠](chart.md#分类轴与柱形)和[直方图区间](chart.md#直方图)。图例比较[实测值与误差带](chart.md#对数轴与误差带)和[并排的柱形](chart.md#同一时刻的两次读数)。

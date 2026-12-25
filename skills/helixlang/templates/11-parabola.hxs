@@ -1,4 +1,4 @@
-// 出处：docs/spec/paths.md:613（图 parabola-bend）
+// 出处：docs/spec/paths.md:614（图 parabola-bend）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[240, 90], fill="bg");
 draw line([16, 20],[76, 56], stroke="text_dim", dash=[4,4]);

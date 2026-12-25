@@ -39,7 +39,6 @@ HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 SPEC = "references/spec/HELIXLANG.md"
 SPEC_REDIRECTS = {
-    "topics/nodes.md#用管道复用文字图元": "../../templates/35-draw.hxs",
     "tutorials/01-a-unit-circle.md": "../syntax.md",
     "tutorials/README.md": "../syntax.md",
 }
@@ -59,7 +58,7 @@ TARGETS = [
     ("brace", "paths", "brace"),
     ("parabola", "paths", "parabola-bend"),
     ("text", "nodes", "text-outside"),
-    ("split", None, "split=math("),
+    ("split", None, 'math="q", split=text('),
     ("group", "paths", "isolated-curves"),
     ("style", None, "as @place;"),
     ("arrow", "paths", "arc"),

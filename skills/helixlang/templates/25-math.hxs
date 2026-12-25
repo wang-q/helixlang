@@ -1,4 +1,4 @@
-// 出处：docs/topics/nodes.md:1420（图 absolute-value）
+// 出处：docs/spec/nodes.md:1389（图 absolute-value）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0,0],[260,120], fill="bg");
 draw math([130,60],"|x|=\begin{cases}x & x\ge 0\\\\-x & x<0\end{cases}", size=24, anchor="center",

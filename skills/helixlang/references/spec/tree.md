@@ -1,6 +1,6 @@
 # 树与节点位置
 
-[规范目录](README.md) · [树的选项](HELIXLANG.md#26-树) · [形状与锚点](shapes.md#锚点)
+[规范目录](README.md) · [树的选项](HELIXLANG.md#26-树) · [形状与锚点](nodes.md#锚点)
 
 `tree(位置, Newick 字符串, …)` 构造一棵树。矩形树按枝长、层级或时间确定节点的横坐标，
 按可见叶的顺序确定纵坐标。`mode="tidy"` 先量节点框，再安排各棵子树。
@@ -68,7 +68,7 @@ draw circle("t_X",3, fill="warm");
 给出 `name="t"` 时，每个可见的非空标签都登记一个名字。标签只含字母、数字和下划线。
 同名或与已有名字冲突时报错。省略 `name` 时可画同名叶和带空格的标签。
 
-无框节点登记为点。带框节点有[形状锚点](shapes.md#锚点)，用 `anchor("t_NP","center")` 取框心。
+无框节点登记为点。带框节点有[形状锚点](nodes.md#锚点)，用 `anchor("t_NP","center")` 取框心。
 只写 `"t_NP"` 作连线端点时取边界，`fit=true` 计入整个框。组变换同时作用于登记的位置。
 树的位置能预先确定时可前向引用，位置取自 `ink` 时须等树画完才能引用。
 
@@ -139,7 +139,7 @@ draw circle(anchor("t_NP","east"),2, fill="warm");
 ## 句法树的节点框
 
 下例中 Sentence 的两个子节点分别为主语 NP 和谓语 VP。`name="t"` 登记各框的名字，
-再用 [`fit=true`](shapes.md#用点和形状定框) 围住宾语 Object 和它下面的两个词。
+再用 [`fit=true`](nodes.md#用点和形状定框) 围住宾语 Object 和它下面的两个词。
 
 ```hxs
 draw rect([0,0],[352,262], fill="bg");

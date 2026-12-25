@@ -176,7 +176,7 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 
 ### 文字与矩阵
 
-[逐字沿路径排版](topics/nodes.md#逐字沿路径排版)沿用 PGF 的 `text along path`。
+[逐字沿路径排版](spec/nodes.md#逐字沿路径排版)沿用 PGF 的 `text along path`。
 `pgflibrarydecorations.text.code.tex:114–122` 在放置字盒之前和之后各走半个字宽。
 `along` 按这个顺序用 `geom::at` 取点与切向，逐字写成 `Item::Text`。路径回头时保留行进方向，
 逐字翻正会让相邻的字朝向相反。[`sloped`](spec/text.md#沿路径放置文字) 取一处切向旋转整行。
@@ -192,7 +192,7 @@ PGF 在切向的横分量为负时翻转方向（`pgfcoretransformations.code.te
 写出端绕各段自己的盒心旋转，公式与普通文字仍在同一条基线上。
 
 TikZ 的 `transform shape` 把外层变换也作用在节点上。手册第 244 页第三行的 B 转过
-90° + 60°（`pgfmanual-en-tikz-shapes.tex:1795–1810`）。HXS 的[形状旋转](spec/shapes.md#边框与旋转)
+90° + 60°（`pgfmanual-en-tikz-shapes.tex:1795–1810`）。HXS 的[形状旋转](spec/nodes.md#边框与旋转)
 与[组缩放](spec/groups.md#局部变换)分别处理，字号按画布上的长度计算。
 
 ### 标注的方向
@@ -345,8 +345,8 @@ HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` �
 | 重复一组语句 | `\foreach` | 用 `each` 按数组的顺序执行语句块 |
 
 TikZ 的 calc 库按比例、按距离取点和求垂足，分别对应 `lerp`、`toward` 和 `foot`。
-positioning 对应 [`beside`](spec/shapes.md#按间距定位)，在新形状上另用 `anchor` 指定落点。
-`circle through=(B)` 对应 [`through="B"`](spec/shapes.md#用圆心和经过的点定圆)。
+positioning 对应 [`beside`](spec/nodes.md#按间距定位)，在新形状上另用 `anchor` 指定落点。
+`circle through=(B)` 对应 [`through="B"`](spec/nodes.md#用圆心和经过的点定圆)。
 intersections 可直接对照[求交与选点](spec/paths.md#求交与选点)。
 
 ### 绘图选项的范围

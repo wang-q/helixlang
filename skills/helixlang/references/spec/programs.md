@@ -229,7 +229,7 @@ draw line([0,0],@p);
 
 [符号测试](https://github.com/wang-q/helixlang/blob/main/tests/symbols.rs)对照空白、注释和换行前后的调用范围。
 [极坐标示例](coordinates.md#一个角度)用变量和调用确定终点，再用同一点画圆和投影线。
-[标注示例](https://github.com/wang-q/helixlang/blob/main/docs/topics/nodes.md#两度那一跳)用变量给出第一处标注的角度。
+[标注示例](nodes.md#角度与标注锚点)用变量给出第一处标注的角度。
 
 ### 绘图位置的检查
 

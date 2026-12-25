@@ -63,7 +63,7 @@ draw @mark | with(at=[50,10], scale=2, name="b");
   变换后的坐标和长度须为有限数。
 - 线宽、虚线间隔、圆角内缩量、字号、箭头尺寸、蛇形的振幅和波长、`zigzag` 与 `decorate` 的段长和振幅使用画布上的长度。
   形状内有文字或公式时，合成缩放倍数与 1 的差不能超过 `0.000001`。要在放大的框内写字，可以在同一组中单独绘制 `text` 或 `math`。
-- `rotate` 同时旋转位置和文字，文字自身的转角与组的转角相加。形状的[旋转中心](shapes.md#边框与旋转)取决于定位方式。
+- `rotate` 同时旋转位置和文字，文字自身的转角与组的转角相加。形状的[旋转中心](nodes.md#边框与旋转)取决于定位方式。
 
 ```hxs
 draw group(scale=2) {
@@ -74,7 +74,7 @@ draw circle(anchor("a","east"),2, fill="accent");
 ```
 
 矩形中心在 `[120,120]`，宽 160、高 80，字母 A 仍用 12 号字。
-右边的横坐标是 200，[外间距](shapes.md#锚点)保持 4，组外的圆心在 `[204,120]`。
+右边的横坐标是 200，[外间距](nodes.md#锚点)保持 4，组外的圆心在 `[204,120]`。
 
 ### 命名组
 
@@ -87,7 +87,7 @@ draw circle(anchor("a","east"),2, fill="accent");
 
 ### 沿路径放置
 
-[沿切向排列的记号](https://github.com/wang-q/helixlang/blob/main/docs/topics/nodes.md#让记号沿切向排列)由 `on_path` 按弧长取点，`sloped=true` 让图块的横轴沿切向。
+[沿切向排列的记号](nodes.md#让记号沿切向排列)由 `on_path` 按弧长取点，`sloped=true` 让图块的横轴沿切向。
 切向朝左时默认转 180°，加 `upsidedown=true` 保留原方向。采样点和切向用全图坐标表示。
 `upsidedown` 只与 `sloped` 同写，`sloped` 与 `rotate` 互斥。
 嵌套时图块的缩放倍数乘以外层缩放的绝对值。本组的负缩放仍使图块转 180°。
