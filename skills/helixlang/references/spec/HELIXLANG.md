@@ -2088,39 +2088,24 @@ baseline = ascent + (line_height − ascent − descent) / 2
 
 ## 6. 错误与诊断
 
-```text
-tree.hxs:3:26  Unknown named argument at `widthq` (UnknownName), did you mean `width`?
-tree.hxs:7:1   Unknown statement `node`. Expected a drawing directive or expression.
-tree.hxs:9:6   `line` requires at least two coordinates. Found 1.
-tree.hxs:11:1  `text` is a drawing constructor. Use `draw text(...);` with named options inside the call.
-tree.hxs:12:23  Duplicate named argument at `stroke` (Duplicate)
-tree.hxs:16:1  Formula typesetting failed: `\Huge` is not allowed in a formula; it changes the surrounding box (use `color` for color and `size` for size)
-```
+编译失败时，库返回一组 `Diag`。每条诊断包含从 1 开始的原文行号 `line`、字符列号 `col` 和消息 `msg`。
+`Diag` 不含文件名，命令行工具 `hxs` 在显示时补上。应先检查第一条诊断。
 
-行号和列号从 1 开始。先看最早的诊断，修正后再编译。解析器尝试从下一条语句恢复，
-但缺失的分隔符可能影响后续语句的识别。
-
-| 错误类型 | 诊断指向的位置 |
-| --- | --- |
-| 解析错误 | 出错的符号 |
-| 图稿内定义的函数求值失败 | 函数体中出错的符号。跨语句调用时，消息还给出调用处的行列 |
-| 由 `Vars` 传入的函数求值失败 | 当前图稿内调用该函数的位置。数组回调另报从 1 开始的项号 |
-| 未知命名参数 | 指向未识别的名字。拼写接近时提示可用选项 |
-| 图形或选项的编译错误 | 能定位到直接调用时指向对应的选项或构造函数，其他情况指向绘图语句 |
-| `row`、`edges`、`paths` 等复合图元中的表达式错误 | 出错的表达式或其中的符号 |
-| `svg` 路径数据错误 | 直接写单引号、双引号或 `q(…)` 字符串时指向原文里的出错位置。用变量或计算结果时指向表达式开头 |
-
-把函数名当成指令时，编译器会提示函数的调用形式。拼写有误时，编译器会提示名称相近的指令、构造函数或选项。
-库返回的 `Diag` 不含文件名，命令行工具 `hxs` 在显示时补上。文件读写和 PDF 写出错误见 §7.1。
+- [错误与诊断](diagnostics.md)规定[检查顺序](diagnostics.md#检查顺序)、[函数和回调](diagnostics.md#函数与回调)、
+  [绘图语句与循环](diagnostics.md#绘图语句与循环)以及[字符串内的位置](diagnostics.md#字符串内的位置)。
+- [单行错误](cases.md#单行错误)给出指令、函数、命名参数和图元的错误位置。
+  函数名误作指令时提示调用形式，拼写错误时可能提示相近的名字。
+- [命令行](#71-命令行-hxs)规定文件读写、写出失败和退出状态。图元与循环的来源查询见[源码位置](#55-源码位置)。
 
 ## 7. 测试
 
 每项新增语言能力在 `tests/<能力>.rs` 中测试成功用例、错误诊断和一张真实图稿。
-图稿直接写在测试文件中。跨能力测试集中在 `tests/dsl.rs`。
+测试可以直接读取[规范用例](cases.md)和分册中的示例。跨能力测试集中在 `tests/dsl.rs`。
 字体度量、命令行和写出端的测试各自核对所在层的行为。
 
 | 层 | 测什么 | 在哪 |
 | --- | --- | --- |
+| 规范 | 核对分册中的图稿与核验用例，检查返回值、图元和首错行列 | `tests/spec.rs`、`tests/parse.rs`、`tests/math.rs` |
 | 语法 / 语义 | 文本 → IR：坐标、形状锚点、重名、样式优先级、作用域、键的报错 | `tests/dsl.rs`，以及各能力的 `tests/<能力>.rs` |
 | 表达式 | 对照 HelixExpr 独立求值与图稿内求值，核对绑定、作用域、数组、图表列和错误位置 | `tests/expr_host/main.rs`、`tests/expressions.rs`、`tests/chart.rs` |
 | 几何 | 弧长、切线、端点、零长段（§3.1）与箭头落点 | `tests/geom.rs`、`tests/arrows.rs` |

@@ -1,0 +1,105 @@
+# 错误与诊断
+
+[规范目录](README.md) · [程序与求值](programs.md) · [核验用例](cases.md) · [库与命令行](HELIXLANG.md#6-错误与诊断)
+
+程序失败时，先核对第一条诊断的原因和原文位置。下面每段图稿都应失败，紧接的文本给出第一条诊断的开头。
+[核验测试](https://github.com/wang-q/helixlang/blob/main/tests/spec.rs)将同一份源码交给 `execute`、`compile` 和 `compile_with_source_map`，比较三者的首错。
+
+## 原文行列
+
+诊断给出错误在原始图稿中的起始位置。行号和列号都从 1 开始。
+列按 Unicode 标量值计数。一个汉字、一处制表符各占一列，组合字符中的每个标量分别计数。
+表达式解析器给出的 UTF-8 字节位置须换算到原文行列。管道、块体和数组回调都保留原文中的定位。
+
+```hxs-error
+draw text([0,0],"标注") | with(colorr="warm");
+```
+
+```text
+1:30  Unknown named argument at `colorr` (UnknownName)
+```
+
+`colorr` 的首字母在第 30 列。“标注”占两列。改成 `color` 后图稿可以绘制。
+拼写相近时可以附带建议，建议不参与错误类别的判定。
+
+## 检查顺序
+
+1. 语法错误指向出错的符号。缺失分隔符可能影响后续语句的划分。解析器可以继续收集诊断，已报错的程序仍然失败。
+2. 完整的公共程序在求值前检查自由引用和已知函数的参数个数。未进入的分支也须通过这些检查。
+   `item([],0); @missing` 先在 `@missing` 处报 `UnknownName`，不会先执行越界访问。
+   插入绘图指令时同层计算的判据见[前后两段](cases.md#插入绘图指令)。
+3. 执行时只求当前分支需要的值。数组越界、类型错误、资源耗尽等指向出错的表达式。
+   空的 `each` 仍检查块体结构、表达式语法和静态可知的参数个数，详见[循环次数与检查时机](cases.md#循环次数与检查时机)。
+4. 取到图元和选项的值后，检查其类型、适用位置以及是否满足绘制条件。能定位到具体参数或构造函数时指向该处，
+   其余错误指向绘图语句。若图元由其他程序构造，定位时只使用当前图稿中能够确定的位置。
+
+公共表达式的消息保留 `Syntax`、`UnknownName`、`Arity`、`Type`、`Bounds`、`Limit` 等错误类别。
+绘图错误可以直接说明原因。[单行错误](cases.md#单行错误)列出了两者的例子。
+
+## 函数与回调
+
+图稿内定义的函数在函数体中出错时，诊断指向定义中的出错符号。跨语句调用还要给出调用位置。
+数组回调出错时，项号从 1 开始。
+
+```hxs-error
+(s => int(@s)) as @parse;
+map(["2","坏"],@parse)
+```
+
+```text
+1:7  Wrong operand type at `int` (Type)
+```
+
+第一项可以转换为整数。第二项转换失败时，`int` 在第 1 行第 7 列，
+`map` 在第 2 行第 1 列。消息还包括 `called on line 2, column 1` 和第二项的序号。
+
+由 `Vars` 传入的函数可能在另一份源码中定义。失败时以当前图稿里的调用位置为准。
+直接调用取函数名，作为数组回调时取调用它的函数名，如 `map`。
+带引号的输入名保留原始拼写，见[当前行与函数调用测试](https://github.com/wang-q/helixlang/blob/main/tests/programs.rs)和[外部函数测试](https://github.com/wang-q/helixlang/blob/main/tests/expressions.rs)。
+
+## 绘图语句与循环
+
+未知命名参数指向参数名，重复参数指向第二次出现的名字。
+`row` 的文字段、`edges` 的各条边和 `paths` 的子路径中，表达式自身的错误仍指向内部符号。
+图元是否能绘制还取决于求出的值。
+
+```hxs-error
+each [1,2] as @i {
+  draw circle([0,0],if(@i==2,1/0,1));
+}
+```
+
+```text
+2:8  Number is outside the drawable range. Expected a finite number. in `each` item 2
+```
+
+第一轮半径为 1。第二轮的表达式 `1/0` 返回正无穷，圆的半径必须是有限数。
+诊断指向第 2 行的 `circle`，消息中的 `item 2` 指第二轮。没有执行的轮次不会产生求值错误。
+
+## 字符串内的位置
+
+直接把单引号、双引号或 `q(…)` 字符串交给 `svg` 时，路径数据的错误可以定位到原文中的字符。
+转义产生的换行符不会给原文增加一行。
+
+```hxs-error
+draw svg("M0 0\nL2 X");
+```
+
+```text
+1:20  SVG path: expected a number (byte 8)
+```
+
+这里 `X` 是原文第 20 列的字符，在解码后的路径数据里从字节偏移 8 开始。偏移从 0 开始计数。
+如果路径数据来自变量或计算，诊断指向当前调用中提供数据的表达式开头。
+
+```hxs-error
+"M0 0 L2 X" as @data;
+draw svg(@data);
+```
+
+```text
+2:10  SVG path: expected a number (byte 8)
+```
+
+这次第 2 行第 10 列是 `@data` 的开头。[路径数据测试](https://github.com/wang-q/helixlang/blob/main/tests/svg_path.rs)还核对引号、换行和在循环中读取变量的情况。
+[公式错误](HELIXLANG.md#公式内容与错误)也可能带内容内部的位置。该位置供检查公式时使用，不能代替图稿行列。

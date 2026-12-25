@@ -101,16 +101,9 @@ draw circle([@x,0],2);
 
 两个圆心的横坐标依次是 10 和 30。结果为 `[11,30]`，函数使用定义处的 `x`。
 
-在下面每行的前后两段之间插入 `draw circle([0,0],1);`，按[程序测试](https://github.com/wang-q/helixlang/blob/main/tests/programs.rs)的做法，
-核对插入前后的结果和首错。
-
-| 前段 | 后段 | 验收结果 |
-| --- | --- | --- |
-| `(n => @n) as @f;` | `if(true,1,@f())` | 在 `@f` 处报 `Arity`。此处定义的函数在执行前就能检查参数个数 |
-| `(n => @n) as @__f;` | `if(true,1,@__f())` | 返回 1。以两个下划线开头的名字在调用时检查参数个数 |
-| `item([],0);` | `@missing` | 在绑定阶段报 `UnknownName` |
-| `count(range(520000));` | `count(range(520000))` | 第二个 `range` 报 `Limit`，绘图语句不重置公共计算的工作量 |
-| `10 as @x; (n => @n + @x) as @f;` | `20 as @x; [@f(1),@x]` | 返回 `[11,20]` |
+编译器检查已知函数的形参数量。`(n => @n) as @f; if(true,1,@f())` 即使跳过调用也会在 `@f` 处报 `Arity`。
+把名字换成以两个下划线开头的 `@__f` 时，参数个数留到调用时检查，未进入的分支不调用函数。
+更多例子和首错位置见[插入绘图指令](cases.md#插入绘图指令)。
 
 绘图指令不能清除同层函数已知的形参数量，也不能重新执行已经求过值的语句。
 `each` 的每轮单独执行块体，各轮有各自的额度。
@@ -177,19 +170,8 @@ draw line([0,0],@p);
 
 ## 空循环也要读完块体
 
-`each` 的输入决定执行次数。语法检查发生在执行之前。下表把数组分别换成 `[]` 和 `[1]`，
-每次都以 `@i` 为循环项。
-
-| 块体 | 零次 | 一次 |
-| --- | --- | --- |
-| `draw circle([@i,0],1);` | 无图元 | 一个圆 |
-| `draw circle([1+,0],1);` | `Syntax` | `Syntax` |
-| `draw circle([0,0],abs());` | `Arity` | `Arity` |
-| `draw circle([@i,0],item([],0));` | 无图元 | `Bounds` |
-| `draw line([@i,0],hv());` | `Arity` | `Arity` |
-| `draw line([@i,0]);` | 无图元 | 点数不足 |
-| `draw point([@i,0]);` | 无图元 | 缺名字 |
-| `draw row([@i,0],[]);` | 无图元 | 缺正文或公式段 |
+`each` 的输入决定执行次数。给同一个块体传入 `[]` 和 `[1]` 时，语法错误都应指向块体中的同一位置。
+[循环核验用例](cases.md#循环次数与检查时机)逐项列出零次和一次执行时的图元数与报错列号。
 
 块体没有执行时仍检查语法和已知的参数个数，跳过输入绑定、求值和图形的语义检查。
 嵌套循环、块头和组内的表达式也用原文位置报告错误。
@@ -252,6 +234,7 @@ assert_eq!(output.result, Some(Text("001".into())));
 
 ## 核对方法
 
+[核验用例](cases.md)给出返回值、类型、图元数和首错位置。行号、列号与循环序号的含义见[错误与诊断](diagnostics.md)。
 [公共程序测试](https://github.com/wang-q/helixlang/blob/main/tests/programs.rs)按原文比较独立求值和绘图宿主的返回值、绑定和首错。
 [命令行测试](https://github.com/wang-q/helixlang/blob/main/tests/cli.rs)分别运行纯计算、纯绘图和混合文件，检查末尾求值失败后原有 SVG 保持原样。
 [编辑器测试](https://github.com/wang-q/helixlang/blob/main/tools/test_gallery.mjs)对照普通编译和带来源的编译，核对返回值、点的位置和报错行列。
