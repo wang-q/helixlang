@@ -6,6 +6,8 @@ mod drawing;
 mod eval;
 mod grammar;
 mod graphic;
+#[cfg(test)]
+mod libraries;
 mod pictures;
 pub(crate) mod project;
 mod slots;

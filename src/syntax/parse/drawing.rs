@@ -98,17 +98,12 @@ pub(super) struct Drawing<'s> {
 }
 
 impl<'s> Drawing<'s> {
-    pub fn prepare(
+    pub(super) fn new(
         source: &'s str,
         vars: &Vars,
         font: &'s Font,
-        root: Root<'s>,
-    ) -> Result<Self, Vec<Diag>> {
-        // A registered picture is always placed inside an instance group.
-        let (row, depth) = match root {
-            Root::File(row) => (row, 0),
-            Root::Picture => (None, 1),
-        };
+        row: Option<InputRow<'s>>,
+    ) -> Self {
         let mut inputs: Bindings = vars::font_vars_of(font)
             .iter()
             .map(|(name, v)| (name.clone(), v.into()))
@@ -121,8 +116,7 @@ impl<'s> Drawing<'s> {
                 inputs.remove(name);
             }
         }
-        let scope = Rc::new(Scope::default());
-        let mut drawing = Self {
+        Self {
             stage: Stage::Run,
             source,
             font,
@@ -140,7 +134,22 @@ impl<'s> Drawing<'s> {
             has_drawing: false,
             pending: None,
             copies: 0,
+        }
+    }
+
+    pub fn prepare(
+        source: &'s str,
+        vars: &Vars,
+        font: &'s Font,
+        root: Root<'s>,
+    ) -> Result<Self, Vec<Diag>> {
+        // A registered picture is always placed inside an instance group.
+        let (row, depth) = match root {
+            Root::File(row) => (row, 0),
+            Root::Picture => (None, 1),
         };
+        let scope = Rc::new(Scope::default());
+        let mut drawing = Self::new(source, vars, font, row);
         // A complete expression program is independent of the drawing grammar,
         // including its limit on paired delimiters. Never retry a failed
         // binding or evaluation as a drawing.
