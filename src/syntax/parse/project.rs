@@ -9,7 +9,7 @@ pub(crate) fn triple(k: &Key) -> Result<Point, String> {
     {
         return Ok([v[0] as f64, v[1] as f64, v[2] as f64]);
     }
-    Err(format!("Expected `{}([x,y,z])`", k.name))
+    Err(format!("Expected `{}=[x,y,z]`", k.name))
 }
 
 // Rx Ry Rz, as in CeTZ's ortho-matrix. The homogeneous row is constant.
@@ -183,17 +183,11 @@ pub(crate) fn expand(keys: Vec<Key>) -> Result<Vec<Stmt>, String> {
                         label = Some(s.clone())
                     }
                     ("r" | "text" | "name", _) => {
-                        return Err(format!(
-                            "Invalid projected option `{}`",
-                            crate::ast::modifier_name(&v.name)
-                        ));
+                        return Err(format!("Invalid projected option `{}`", v.name));
                     }
                     _ if crate::KEY_NAMES.contains(&v.name.as_str()) => style.push(v),
                     _ => {
-                        return Err(format!(
-                            "Unknown projected option `{}`",
-                            crate::ast::modifier_name(&v.name)
-                        ));
+                        return Err(format!("Unknown projected option `{}`", v.name));
                     }
                 }
             }
@@ -210,10 +204,7 @@ pub(crate) fn expand(keys: Vec<Key>) -> Result<Vec<Stmt>, String> {
             continue;
         }
         if !seen.insert(k.name.clone()) {
-            return Err(format!(
-                "Repeated project option `{}`",
-                crate::ast::modifier_name(&k.name)
-            ));
+            return Err(format!("Repeated project option `{}`", k.name));
         }
         match (k.name.as_str(), &k.value) {
             ("view", _) => view = triple(&k)?,
@@ -221,13 +212,11 @@ pub(crate) fn expand(keys: Vec<Key>) -> Result<Vec<Stmt>, String> {
                 perspective = m == "perspective"
             }
             ("cull", None) => cull = true,
+            ("cull", Some(Value::Disabled)) => cull = false,
             ("distance", Some(Value::Num(d))) if *d > 0. => distance = Some(*d),
             ("near", Some(Value::Num(d))) if *d > 0. => near = Some(*d),
             _ => {
-                return Err(format!(
-                    "Invalid project option `{}`",
-                    crate::ast::modifier_name(&k.name)
-                ));
+                return Err(format!("Invalid project option `{}`", k.name));
             }
         }
     }

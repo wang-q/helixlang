@@ -70,7 +70,7 @@ TARGETS = [
     ("brace", "paths", "brace"),
     ("parabola", "paths", "parabola-bend"),
     ("text", "nodes", "text-outside"),
-    ("split", None, "split_node("),
+    ("split", None, "split=math("),
     ("group", "paths", "isolated-curves"),
     ("style", None, "as @place;"),
     ("arrow", "paths", "arc"),
@@ -90,7 +90,7 @@ TARGETS = [
     ("pic", "nodes", "pic-sample"),
     ("chart", "chart", "sampled-sine"),
     ("layer", None, "layer 2;"),
-    ("tree", None, 'style(@branch) | depth('),
+    ("tree", None, 'style=@branch, depth='),
     ("pipe", "coordinates", "pipe-label"),
     ("draw", "nodes", "text-value"),
 ]
@@ -184,19 +184,19 @@ def keys_md(spec_text, nkeys):
         elif rows:
             break
     if not rows or not nkeys:
-        raise SystemExit("Cannot find the drawing modifier table or KEY_NAMES.")
+        raise SystemExit("Cannot find the drawing option table or KEY_NAMES.")
     out = [
-        f"# 图形选项表（{len(rows)} 行，{nkeys} 个函数名）",
+        f"# 图形选项表（{len(rows)} 行，{nkeys} 个键）",
         "",
         f"表中各行摘自 `{SPEC}` 的 §2.3。最后一列给出规范行号。",
-        '选项用管道设置，如 `draw circle([0,0],12) | fill("warm") | width(2);`。',
-        '颜色、方位与模式等用文本，标志写成 `close()`。只有适用的图元才接受该选项。',
+        '选项用命名参数设置，如 `draw circle([0,0],12, fill="warm", width=2);`。',
+        '颜色、方位与模式等用文本，标志写成 `close=true`。只有适用的图元才接受该选项。',
         "",
         "| 键 | 取值 | 默认 | 规范行 |",
         "| --- | --- | --- | --- |",
     ] + rows + [
         "",
-        '`arrow("-{Stealth[length=8, open]}")` 的引号内使用箭头样式语法，详见 §2.3。',
+        '`arrow="-{Stealth[length=8, open]}"` 的引号内使用箭头样式语法，详见 §2.3。',
         "",
     ]
     return "\n".join(out), len(rows)
@@ -210,7 +210,7 @@ def palette_md(palette_src):
     ):
         name, kind, rgb, rgba = m.group(1), m.group(2), m.group(3), m.group(4)
         if kind == "return None":
-            rows.append('| `%s` | — | — | 不上色，如 `fill("none")` |' % name)
+            rows.append('| `%s` | — | — | 不上色，如 `fill="none"` |' % name)
             continue
         if kind == "text()":
             vals = [0.95, 0.97, 1.0]
@@ -227,7 +227,7 @@ def palette_md(palette_src):
     out = [
         "# 调色板（%d 个名字）" % len(rows),
         "",
-        '颜色名取自 `src/palette.rs`，传入选项时要加引号，如 `fill("neutral")`。',
+        '颜色名取自 `src/palette.rs`，传入选项时要加引号，如 `fill="neutral"`。',
         "",
         "| 名字 | hex | alpha | 说明 |",
         "| --- | --- | --- | --- |",
@@ -237,8 +237,8 @@ def palette_md(palette_src):
         "## 三条用法",
         "",
         "1. 用 `alpha(\"match\",0.16)`、`alpha(\"miss\",0.09)` 指定颜色的不透明度。",
-        '   `text`、`math`、`row` 用 `color(alpha("accent",0.5))` 调整字色的不透明度。',
-        '2. `bg()` 等价于 `bg("bg")`。`bg("warm")` 给文字换一块暖色底。',
+        '   `text`、`math`、`row` 用 `color=alpha("accent",0.5)` 调整字色的不透明度。',
+        '2. `bg=true` 等价于 `bg="bg"`。`bg="warm"` 给文字换一块暖色底。',
         '3. 十六进制色写成带引号的 `"#rrggbb"` 或 `"#rrggbbaa"`。',
         "",
     ]
@@ -390,7 +390,7 @@ def main():
         index.append(
             {
                 "file": "templates/" + name,
-                "covers": "split_node" if label == "split" else label,
+                "covers": label,
                 "source": b["source"],
                 "line": b["line"],
                 "lock": b["lock"],

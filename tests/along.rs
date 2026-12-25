@@ -4,8 +4,8 @@ use helixlang::{compile, ir::Item, pdf, svg};
 #[test]
 fn spaces_advance_and_the_anchor_centres_the_whole_label() {
     let fig = compile(
-        r#"draw line([0,0],[100,0]) | name('p');
-draw text(on_path('p',0.5),"A B") | along() | face('mono') | size(10) | offset(4) | anchor('base');"#,
+        r#"draw line([0,0],[100,0], name='p');
+draw text(on_path('p',0.5),"A B", along=true, face='mono', size=10, offset=4, anchor='base');"#,
     )
     .unwrap();
     let chars: Vec<_> = fig
@@ -32,8 +32,8 @@ draw text(on_path('p',0.5),"A B") | along() | face('mono') | size(10) | offset(4
 #[test]
 fn river_label_follows_both_slopes() {
     let fig = compile(
-        r#"draw curve([40,30],[90,150],[170,150],[220,30]) | name('c') | stroke('text_dim');
-draw text(on_path('c',0.5),"Blue [River]{color=accent}") | along() | anchor('base') | offset(4) | size(16);"#,
+        r#"draw curve([40,30],[90,150],[170,150],[220,30], name='c', stroke='text_dim');
+draw text(on_path('c',0.5),"Blue [River]{color=accent}", along=true, anchor='base', offset=4, size=16);"#,
     )
     .unwrap();
     let letters: Vec<_> = fig
@@ -56,14 +56,15 @@ fn invalid_placements_fail() {
     for tail in [
         r#"text([0,0],"x")"#,
         r#"text(on_path('p',1),"x")"#,
-        r#"text(on_path('p',0),"x") | anchor('base_east')"#,
+        r#"text(on_path('p',0),"x", anchor='base_east')"#,
         r#"text(on_path('p',0),"a\nb")"#,
-        r#"text(on_path('p',0),"x") | sloped()"#,
-        r#"text(on_path('p',0),"x") | rotate(0)"#,
-        r#"text(on_path('p',0),"x") | bg('bg')"#,
+        r#"text(on_path('p',0),"x", sloped=true)"#,
+        r#"text(on_path('p',0),"x", rotate=0)"#,
+        r#"text(on_path('p',0),"x", bg='bg')"#,
     ] {
-        let source =
-            format!("draw line([0,0],[100,0]) | name('p');\ndraw {tail} | along();");
+        let source = format!(
+            "draw line([0,0],[100,0], name='p');\ndraw {tail} | with(along=true);"
+        );
         let errors = compile(&source).unwrap_err();
         assert!(
             errors
@@ -77,8 +78,8 @@ fn invalid_placements_fail() {
 #[test]
 fn vertical_path_uses_its_left_normal_and_world_coordinates() {
     let fig = compile(
-        r#"draw line([20,0],[20,100]) | name('p');
-draw group() | rotate(30) { draw text(on_path('p',0.5),"X") | along() | anchor('center') | offset(3); }"#,
+        r#"draw line([20,0],[20,100], name='p');
+draw group(rotate=30) { draw text(on_path('p',0.5),"X", along=true, anchor='center', offset=3); }"#,
     )
     .unwrap();
     let Item::Text { pos, rotate, .. } = fig.items.last().unwrap() else {

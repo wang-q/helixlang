@@ -122,18 +122,18 @@ pub enum FillRule {
 /// backdrop as well as its marks. These tiles reject a second argument to `pattern`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tile {
-    /// A dot at every lattice point, three points apart: `pattern("dots")`.
+    /// A dot at every lattice point, three points apart: `pattern="dots"`.
     Dots,
     /// A five-pointed star on a three-millimetre square:
-    /// `pattern("fivepointed-stars")`.
+    /// `pattern="fivepointed-stars"`.
     Stars,
-    /// Two rows of bricks on a four-millimetre square: `pattern("bricks")`.
+    /// Two rows of bricks on a four-millimetre square: `pattern="bricks"`.
     Bricks,
     /// Two pale blue bands across a tile a hundred points wide and four high:
-    /// `pattern("horizontal-lines-light-blue")`.
+    /// `pattern="horizontal-lines-light-blue"`.
     LinesLightBlue,
     /// Light steel blue with a pair of embossed dots on an eight-point square:
-    /// `pattern("crosshatch-dots-light-steel-blue")`.
+    /// `pattern="crosshatch-dots-light-steel-blue"`.
     DotsLightSteelBlue,
 }
 
@@ -182,7 +182,7 @@ pub enum Paint {
         angle: f32,
     },
     /// A ramp that runs outwards from the middle of the shape's box: TikZ's
-    /// `shading("radial")`. `center` sits at the middle of the box and `edge` at
+    /// `shading="radial"`. `center` sits at the middle of the box and `edge` at
     /// its edge, so a box that is not square stretches the circle into an
     /// ellipse — the same stretch PGF's own fit puts on it
     /// (`pgfcoreshade.code.tex:886-900`: the path's box lands on the middle
@@ -200,7 +200,7 @@ pub enum Paint {
     /// rim, at the five radii PGF declares, with the light up and to the left
     /// of the middle (`tikz.code.tex:639-645`).
     Ball(Rgba),
-    /// A tile repeated over the shape with `pattern(name,color)`.
+    /// A tile repeated over the shape with `pattern=[name,color]`.
     /// A form-only tile's own background is
     /// empty, which is what lets a shape be filled with a colour and paved over
     /// in a second statement. The two tiles that bring their own colours ignore

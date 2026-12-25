@@ -1025,7 +1025,7 @@ impl Compiler<'_> {
     /// cubics joined at their ends when more were written. Only the outer ends
     /// are pulled to a named shape's border; the joins stay where they were
     /// written. A chain is one `Item::Path`, so the writer joins the segments
-    /// with the stroke's `line_join` instead of capping each one separately.
+    /// with the stroke's `join` instead of capping each one separately.
     pub(in crate::compile) fn curve_item(
         &self,
         written: &[Coord],
@@ -1105,12 +1105,12 @@ impl Compiler<'_> {
                         Ok(crate::Subpath::new(*a, segs, true))
                     }
                     _ => {
-                        Err("Expected `via('hobby')`, `via('arc')`, `via('bezier')` or `via('circle')`"
+                        Err("Expected `via='hobby'`, `via='arc'`, `via='bezier'` or `via='circle'`"
                             .into())
                     }
                 },
                 _ => Err(
-                    "Only `via('hobby')` supports a closed spline or a point count other than three"
+                    "Only `via='hobby'` supports a closed spline or a point count other than three"
                         .into(),
                 ),
             }
@@ -1305,7 +1305,7 @@ impl Compiler<'_> {
             }
             out.push(p);
         }
-        // The seam is a pair like any other once `close()` is written: the last
+        // The seam is a pair like any other once `close=true` is written: the last
         // point walks back to the first by one more cubic, and two points on one
         // spot leave nothing for it to pass through.
         if closed

@@ -36,7 +36,7 @@ impl Compiler<'_> {
         }
     }
 
-    /// `page options() | bbox([[0,0],[120,80]]);`
+    /// `page options(bbox=[[0,0],[120,80]]);`
     ///
     /// PGF stops counting *after* the path that says so: the flag is cleared at
     /// the end of `\pgfusepath` (`basiclayer/pgfcorepathusage.code.tex:78`) and

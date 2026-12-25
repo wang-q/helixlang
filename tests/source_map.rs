@@ -6,7 +6,7 @@ fn leaf(line: u32, each_copy: Option<usize>) -> SourceOrigin {
 
 #[test]
 fn source_map_tracks_each_copies_and_shadow_items() {
-    let source = "2 as @radius;\neach [10, 20] as @x {\n  draw circle([@x, 0],@radius) | shadow();\n}";
+    let source = "2 as @radius;\neach [10, 20] as @x {\n  draw circle([@x, 0],@radius, shadow=true);\n}";
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
 
@@ -68,19 +68,19 @@ fn source_map_tracks_default_playground_lines() {
         "// Controls\n",
         "layer 0;\n",
         "\n",
-        "options() | stroke('text_secondary') | width(1) | arrow('end') as @axis;\n",
-        "options() | fill(alpha('accent',0.18)) | stroke('accent') | width(1.4) as @slice;\n",
+        "options(stroke='text_secondary', width=1, arrow='end') as @axis;\n",
+        "options(fill=alpha('accent',0.18), stroke='accent', width=1.4) as @slice;\n",
         "\n",
-        "draw line([-132, 0],[132, 0]) | style(@axis);\n",
-        "draw line([0, -118],[0, 118]) | style(@axis);\n",
+        "draw line([-132, 0],[132, 0], style=@axis);\n",
+        "draw line([0, -118],[0, 118], style=@axis);\n",
         "\n",
         "84 as @r;\n",
         "42 as @deg;\n",
         "\n",
-        "draw wedge([0,0]) | r(@r) | angle([0,@deg]) | style(@slice);\n",
-        "draw circle([0, 0],@r) | stroke('accent') | width(1.6);\n",
+        "draw wedge([0,0], r=@r, angle=[0,@deg], style=@slice);\n",
+        "draw circle([0, 0],@r, stroke='accent', width=1.6);\n",
         "\n",
-        "draw math([-64, 46],\"\\sin\\\\theta\") | size(16) | color('accent');",
+        "draw math([-64, 46],\"\\sin\\\\theta\", size=16, color='accent');",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
         .expect("source should compile");
@@ -122,9 +122,9 @@ fn traced_svg_rejects_a_map_with_the_wrong_item_count() {
 #[test]
 fn a_clip_after_an_unclipped_item_keeps_child_origins() {
     let source = concat!(
-        "draw rect([0, 0],[20, 20]) | name('window') | fill('none') | stroke('none');\n",
+        "draw rect([0, 0],[20, 20], name='window', fill='none', stroke='none');\n",
         "draw circle([5, 5],2);\n",
-        "draw group() | clip('window') {\n",
+        "draw group(clip='window') {\n",
         "draw line([0, 0],[10, 10]);\n",
         "draw circle([10, 10],1); }",
     );
@@ -157,10 +157,10 @@ fn a_clip_after_an_unclipped_item_keeps_child_origins() {
 #[test]
 fn group_clip_keeps_child_origins_and_shadow_copies() {
     let source = concat!(
-        "draw rect([0, 0],[20, 20]) | name('window') | fill('none') | stroke('none');\n",
-        "draw group() | clip('window') {\n",
+        "draw rect([0, 0],[20, 20], name='window', fill='none', stroke='none');\n",
+        "draw group(clip='window') {\n",
         "  draw line([0, 0],[10, 10]);\n",
-        "  draw circle([10, 10],1) | shadow();\n",
+        "  draw circle([10, 10],1, shadow=true);\n",
         "}",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
@@ -186,11 +186,11 @@ fn group_clip_keeps_child_origins_and_shadow_copies() {
 #[test]
 fn nested_clips_keep_each_level_origins() {
     let source = concat!(
-        "draw rect([0, 0],[20, 20]) | name('outer') | fill('none') | stroke('none');\n",
-        "draw rect([2, 2],[18, 18]) | name('inner') | fill('none') | stroke('none');\n",
-        "draw group() | clip('outer') {\n",
+        "draw rect([0, 0],[20, 20], name='outer', fill='none', stroke='none');\n",
+        "draw rect([2, 2],[18, 18], name='inner', fill='none', stroke='none');\n",
+        "draw group(clip='outer') {\n",
         "  draw line([0, 0],[5, 5]);\n",
-        "  draw group() | clip('inner') {\n",
+        "  draw group(clip='inner') {\n",
         "    draw circle([10, 10],1);\n",
         "  }\n",
         "}",
@@ -228,8 +228,8 @@ fn nested_clips_keep_each_level_origins() {
 #[test]
 fn clip_children_keep_each_copy_numbers() {
     let source = concat!(
-        "draw rect([0, 0],[20, 20]) | name('window') | fill('none') | stroke('none');\n",
-        "draw group() | clip('window') {\n",
+        "draw rect([0, 0],[20, 20], name='window', fill='none', stroke='none');\n",
+        "draw group(clip='window') {\n",
         "each [2, 8] as @x {\n",
         "  draw circle([@x, 5],1);\n",
         "} }",
@@ -258,8 +258,8 @@ fn clip_children_keep_each_copy_numbers() {
 #[test]
 fn traced_svg_rejects_a_map_with_missing_clip_children() {
     let source = concat!(
-        "draw rect([0, 0],[20, 20]) | name('window') | fill('none') | stroke('none');\n",
-        "draw group() | clip('window') {\n",
+        "draw rect([0, 0],[20, 20], name='window', fill='none', stroke='none');\n",
+        "draw group(clip='window') {\n",
         "draw circle([10, 10],1); }",
     );
     let mapped = compile_with_source_map(source, &Vars::new(), Font::builtin())
@@ -283,8 +283,8 @@ fn traced_svg_rejects_a_map_with_missing_clip_children() {
 #[test]
 fn grouped_copies_keep_their_origins_inside_compound_clips() {
     let source = concat!(
-        "draw paths() | name('p') { draw circle([0,0],20); draw circle([0,0],5); };\n",
-        "draw group() | clip('p') { each [5,10] as @y {\n",
+        "draw paths(name='p') { draw circle([0,0],20); draw circle([0,0],5); };\n",
+        "draw group(clip='p') { each [5,10] as @y {\n",
         "    draw line([0,@y],[20,@y]);\n",
         "} }\n",
         "draw circle([10,20],2);",
@@ -313,9 +313,9 @@ fn traces_distinguish_registered_pictures_calls_and_both_loops() {
         .unwrap();
     let src = concat!(
         "each [20,40] as @x {\n",
-        "  draw usepic('pair') | at([@x,0]);\n",
+        "  draw usepic('pair', at=[@x,0]);\n",
         "}\n",
-        "draw usepic('pair') | at([60,0]);\n",
+        "draw usepic('pair', at=[60,0]);\n",
         "42",
     );
     let mapped = library
@@ -349,8 +349,8 @@ fn traces_distinguish_registered_pictures_calls_and_both_loops() {
 #[test]
 fn map_builds_one_group_while_each_records_individual_iterations() {
     let points = "[[12,12],[36,12],[60,12]] as @points;\n";
-    let map = "draw @points | map(p => circle(@p,8) | fill('warm')) | group();";
-    let each = "each @points as @p {\n    draw circle(@p,8) | fill('warm');\n}";
+    let map = "draw @points | map(p => circle(@p,8, fill='warm')) | group();";
+    let each = "each @points as @p {\n    draw circle(@p,8, fill='warm');\n}";
     let run = |s| {
         compile_with_source_map(&format!("{points}{s}"), &Vars::new(), Font::builtin())
             .unwrap()
@@ -371,7 +371,7 @@ fn map_builds_one_group_while_each_records_individual_iterations() {
 fn duplicate_names_quote_the_original_line_of_the_first_declaration() {
     for statement in [
         "draw point([0,0],'p');",
-        "draw line([0,0],[2,0]) | name('p');",
+        "draw line([0,0],[2,0], name='p');",
     ] {
         let src = format!("// title\n\n1 as @x;\n{statement}\n{statement}");
         let errors = compile(&src).unwrap_err();
@@ -391,13 +391,13 @@ fn picture_diagnostics_relate_body_keys_to_their_instances() {
                 "each [0,8] as @y {\n",
                 "  draw group() {\n",
                 "    draw circle([0,@y],@w)\n",
-                "      | width('wide');\n",
+                "      | with(width='wide');\n",
                 "  }\n",
                 "}",
             ),
         )
         .unwrap();
-    let source = "each [1,2] as @x {\n  draw usepic('bad') | at([@x,0]);\n}";
+    let source = "each [1,2] as @x {\n  draw usepic('bad', at=[@x,0]);\n}";
     let errors = library
         .compile(source, &Vars::new(), Font::builtin())
         .unwrap_err();
@@ -422,7 +422,7 @@ fn picture_diagnostics_relate_body_keys_to_their_instances() {
 #[test]
 fn registered_body_lines_never_alias_lines_in_the_calling_file() {
     let mut lib = helixlang::Library::default();
-    lib.register_pic("bad", "\n\ndraw circle([0,0],2) | width('wide');")
+    lib.register_pic("bad", "\n\ndraw circle([0,0],2, width='wide');")
         .unwrap();
     let src = "1 as @r;\n\n\n   draw usepic('bad');\ndraw line([0,0],[1,1]);\ndraw line([2,2],[3,3]);";
     let errors = lib.compile(src, &Vars::new(), Font::builtin()).unwrap_err();
@@ -436,7 +436,7 @@ fn registered_body_lines_never_alias_lines_in_the_calling_file() {
 #[test]
 fn repeated_internal_names_report_both_placement_sites() {
     let source = "group([point([1,2],'same')]) as @mark;\n\
-                  draw @mark;\n  draw @mark | at([20,0]);";
+                  draw @mark;\n  draw @mark | with(at=[20,0]);";
     let d = &compile(source).unwrap_err()[0];
     assert_eq!((d.line, d.col), (3, 3));
     assert!(d.msg.contains("on line 2"), "{d}");
@@ -445,7 +445,7 @@ fn repeated_internal_names_report_both_placement_sites() {
     lib.register_pic("mark", "\n\n\ndraw point([1,2],'same');")
         .unwrap();
     let source = "usepic('mark') as @mark;\n\
-                  draw @mark;\n  draw @mark | at([20,0]);";
+                  draw @mark;\n  draw @mark | with(at=[20,0]);";
     let d = &lib
         .compile(source, &Vars::new(), Font::builtin())
         .unwrap_err()[0];
@@ -466,17 +466,17 @@ fn a_registered_group_in_an_array_keeps_nested_origins_and_coordinates() {
         .unwrap();
     lib.register_pic(
         "dots",
-        "options() | fill('warm') as @s;\n\
-        draw group() | opacity(0.5) {\n\
+        "options(fill='warm') as @s;\n\
+        draw group(opacity=0.5) {\n\
             each [2,4] as @r {\n\
-                draw circle([0,0],@r) | style(@s);\n\
+                draw circle([0,0],@r, style=@s);\n\
             }\n\
         }",
     )
     .unwrap();
     let src = "group([usepic('dots')]) as @marks;\n\
-        draw @marks | at('home');\n\
-        draw @marks | at([50,10]);";
+        draw @marks | with(at='home');\n\
+        draw @marks | with(at=[50,10]);";
     let mapped = lib
         .compile_with_source_map(src, &Vars::new(), Font::builtin())
         .unwrap();
@@ -497,8 +497,8 @@ fn a_registered_group_in_an_array_keeps_nested_origins_and_coordinates() {
     }
     let direct = compile(
         "each [30,50] as @x {
-        draw group() | opacity(0.5) {
-            each [2,4] as @r { draw circle([@x,10],@r) | fill('warm'); }
+        draw group(opacity=0.5) {
+            each [2,4] as @r { draw circle([@x,10],@r, fill='warm'); }
         }
     }",
     )

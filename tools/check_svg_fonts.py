@@ -100,7 +100,7 @@ def main():
     args = parser.parse_args()
     with TemporaryDirectory(dir=Path.home()) as tmp:
         src = Path(tmp) / "title.hxs"
-        src.write_text(f'draw text([0,0],"{TITLE}") | size(14);', encoding="utf-8")
+        src.write_text(f'draw text([0,0],"{TITLE}", size=14);', encoding="utf-8")
         files = {}
         for mode in ("embed", "subset"):
             files[f"/{mode}.svg"] = subprocess.check_output(

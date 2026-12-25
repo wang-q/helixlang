@@ -18,7 +18,7 @@ use crate::{palette, runs};
 /// Two kinds, one row each, in one place — `docs/HELIXLANG.md` §2.3 keeps the
 /// rule, this keeps the two colours. A statement that outlines something takes
 /// `Stroke`, which is TikZ's `\draw`: the verb itself carries a 0.4pt black.
-/// `point(@p,"a") | dot()` uses `Fill` to paint the dot, like TikZ's `\fill`.
+/// `point(@p,"a", dot=true)` uses `Fill` to paint the dot, like TikZ's `\fill`.
 ///
 /// CeTZ keeps the same pair in a table (`ref/cetz-0.5.3/src/styles.typ:3`:
 /// `fill: none, stroke: (paint: black, …)`), and `docs/DESIGN.md`「墨」says why
@@ -84,7 +84,7 @@ pub(super) fn color_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Option<Rgba>> {
 
 /// One end of a shade: a colour literal or a palette word, never `none`.
 ///
-/// `fill("none")` means "no face at all"; a shade with one end missing is not a
+/// `fill="none"` means "no face at all"; a shade with one end missing is not a
 /// fainter shade, it is a question the figure did not answer, so it is refused
 /// rather than guessed.
 pub(super) fn shade_end(v: &Value, k: &Key, diags: &mut Vec<Diag>) -> Option<Rgba> {
@@ -157,7 +157,7 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "For no pattern, leave the key out; to leave this face empty, write `fill('none')`"
+                msg: "For no pattern, leave the key out; to leave this face empty, write `fill='none'`"
                     .to_string(),
             });
             return None;
@@ -173,7 +173,7 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
                 "crosshatch-dots-light-steel-blue",
             ];
             let hint = nearest(name, &names)
-                .map(|n| format!(" (did you mean `{}`?)", crate::ast::modifier_name(n)))
+                .map(|n| format!(" (did you mean `{n}`?)"))
                 .unwrap_or_default();
             diags.push(Diag {
                 line: k.line,
@@ -189,7 +189,7 @@ pub(super) fn tile_of(k: &Key, diags: &mut Vec<Diag>) -> Option<Tile> {
 }
 
 /// `shading` picks how the fill's colours sweep: `axis` is the straight ramp
-/// `fill(['a','b'])` already draws, `radial` runs the same two colours from the middle
+/// `fill=['a','b']` already draws, `radial` runs the same two colours from the middle
 /// of the box outwards, and `ball` lights one colour from one corner.
 ///
 /// The colours stay `fill`'s business — one face, one answer — so this key
@@ -221,20 +221,20 @@ pub(super) fn shading_of(
         diags.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`shading` requires a face: `fill('none')` in the same statement removed it".to_string(),
+            msg: "`shading` requires a face: `fill='none'` in the same statement removed it".to_string(),
         });
         return;
     }
     let two_colours = |what: &str| {
         format!(
-            "`shading('{what}')` requires a two-color `fill(['warm','accent'])`: {what} takes one color at each end"
+            "`shading='{what}'` requires a two-color `fill=['warm','accent']`: {what} takes one color at each end"
         )
     };
     match name {
         "radial" | "ball" if angle.is_some() => diags.push(Diag {
             line: k.line,
             col: k.col,
-            msg: r#"Only `shading("axis")` takes an angle."#.into(),
+            msg: r#"Only `shading="axis"` takes an angle."#.into(),
         }),
         "axis" => match &mut style.fill {
             None => {
@@ -276,14 +276,14 @@ pub(super) fn shading_of(
             Some(_) => diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`shading('ball')` requires a single-color `fill`: all five stops are derived from it"
+                msg: "`shading='ball'` requires a single-color `fill`: all five stops are derived from it"
                     .to_string(),
             }),
         },
         _ => {
             let names = ["axis", "radial", "ball"];
             let hint = nearest(name, &names)
-                .map(|n| format!(" (did you mean `{}`?)", crate::ast::modifier_name(n)))
+                .map(|n| format!(" (did you mean `{n}`?)"))
                 .unwrap_or_default();
             diags.push(Diag {
                 line: k.line,
@@ -339,7 +339,7 @@ fn ink_named(name: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
 fn palette_color(base: &str, line: u32, diags: &mut Vec<Diag>) -> Option<Rgba> {
     let Some(c) = palette::get(base) else {
         let hint = nearest(base, &palette::NAMES)
-            .map(|n| format!(" (did you mean `{}`?)", crate::ast::modifier_name(n)))
+            .map(|n| format!(" (did you mean `{n}`?)"))
             .unwrap_or_default();
         diags.push(Diag {
             line,
@@ -434,7 +434,7 @@ pub(super) const SHADE_BLUE: Rgba = Rgba::rgb(0.0, 0.0, 1.0);
 
 /// TikZ's seven named line widths (`tikz.code.tex:1577-1583`), in points.
 ///
-/// A name here is a width, not a style, so it is written `width("thin")` instead
+/// A name here is a width, not a style, so it is written `width="thin"` instead
 /// of `thin`: every option in this language says what it sets. A name that TikZ
 /// spells with a space is spelled with a hyphen here, because a space is what
 /// separates one key from the next.
@@ -517,8 +517,8 @@ pub(super) fn dash_names() -> String {
 
 /// `width`: a number of pixels, or one of TikZ's seven names.
 ///
-/// Named widths use TeX points. For example, `width("thick")` is 0.8 pt,
-/// which equals `width(1.6870072)` in logical pixels.
+/// Named widths use TeX points. For example, `width="thick"` is 0.8 pt,
+/// which equals `width=1.6870072` in logical pixels.
 pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
     match k.value {
         Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
@@ -537,7 +537,7 @@ pub(super) fn width_of(k: &Key, diags: &mut Vec<Diag>) -> Option<f32> {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "Unknown `width('{s}')`: write a number or one of {}",
+                        "Unknown `width='{s}'`: write a number or one of {}",
                         width_names()
                     ),
                 });
@@ -662,10 +662,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!(
-                    "{subject} {why}: `{}` has nowhere to apply",
-                    crate::ast::modifier_name(name)
-                ),
+                msg: format!("{subject} {why}: `{}` has nowhere to apply", name),
             });
         }
     }
@@ -726,7 +723,7 @@ impl Compiler<'_> {
                         msg: "`name` cannot be written inside `style`: a name belongs to the statement that uses the style".into(),
                     }),
                     "fit" | "text" | "math" | "split" => {
-                        let name = crate::ast::modifier_name(&k.name);
+                        let name = &k.name;
                         self.diags.push(Diag {
                             line: k.line,
                             col: k.col,
@@ -742,18 +739,13 @@ impl Compiler<'_> {
 
     pub(super) fn report_leftovers(&mut self, keys: &Keys) {
         for k in &keys.items {
-            // Only suggest a spelling for unknown keys. A known modifier
+            // Only suggest a spelling for unknown keys. A known option
             // on the wrong drawing would suggest its own name.
             let msg = if KEY_NAMES.contains(&k.name.as_str()) {
-                format!(
-                    "Key `{}` cannot be used on this statement",
-                    crate::ast::modifier_name(&k.name)
-                )
+                format!("Key `{}` cannot be used on this statement", k.name)
             } else {
                 let hint = nearest(&k.name, &KEY_NAMES)
-                    .map(|n| {
-                        format!(" (did you mean `{}`?)", crate::ast::modifier_name(n))
-                    })
+                    .map(|n| format!(" (did you mean `{n}`?)"))
                     .unwrap_or_default();
                 format!("Unknown key `{}`{}", k.name, hint)
             };
@@ -790,7 +782,7 @@ impl Compiler<'_> {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "{subject} has no `opacity`: fade with `color(alpha('warm',0.4))`, or pass an empty string to omit it"
+                    "{subject} has no `opacity`: fade with `color=alpha('warm',0.4)`, or pass an empty string to omit it"
                 ),
             });
         }
@@ -897,7 +889,7 @@ impl Compiler<'_> {
                 col: k.col,
                 msg: format!(
                     "{subject} only takes the ink of a dot: `{}` has nowhere to apply",
-                    crate::ast::modifier_name(&k.name)
+                    k.name
                 ),
             });
         }
@@ -918,7 +910,7 @@ impl Compiler<'_> {
     ///
     /// Here the key is real — it is the dot's key — so the third way is open and
     /// it is the one this compiler takes: `fill` without `dot` is how a
-    /// dot gets lost, and `fill("none")` is the honest way to say a point has no
+    /// dot gets lost, and `fill="none"` is the honest way to say a point has no
     /// ink.
     pub(super) fn no_dot_ink(&mut self, written: &[Key], left: &Keys, subject: &str) {
         for k in written {

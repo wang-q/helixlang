@@ -20,27 +20,27 @@ diff docs/topics/windows.tsv out/windows.tsv
 ## 折线与色条对齐
 
 A 的横轴从 0 到 88，长度为 440 像素。B 的每个格子中心按同一比例放置，每 bp 占 5 像素。颜色从 15% 到 35% 线性插值。最左边窗口的 GC 含量是 31%，起点偏移 44 bp 的窗口为 18%。
-这里已核对这一段起点连续。换成缺行的区间时可用 [`gap` 分段](gaps.md)，这里每四个起点采样一次，可写 `gap(4)`。
+这里已核对这一段起点连续。换成缺行的区间时可用 [`gap` 分段](gaps.md)，这里每四个起点采样一次，可写 `gap=4`。
 
 ```hxs
-draw rect([0,0],[540,244]) | fill("bg");
-draw text([20,219],"A    GC per 100 bp window") | anchor("west") | size(14);
-draw chart([70,105],[510,196])
-    | x_axis(options() | minimum(0) | maximum(88) | ticks(options() | step(8)))
-    | y_axis(options() | minimum(15) | maximum(35) | ticks(options() | step(5) | suffix("%")) | grid())
-    | line(options() | data(@windows) | x("pos") | y("gc") | stroke("accent") | width(2));
-draw text([20,59],"B") | size(14);
+draw rect([0,0],[540,244], fill="bg");
+draw text([20,219],"A    GC per 100 bp window", anchor="west", size=14);
+draw chart([70,105],[510,196],
+    x_axis=options(min=0, max=88, ticks=options(step=8)),
+    y_axis=options(min=15, max=35, ticks=options(step=5, suffix="%"), grid=true))
+    | line(data=@windows, x="pos", y="gc", stroke="accent", width=2);
+draw text([20,59],"B", size=14);
 each @windows as @row {
   70 + @row:pos * 5 as @x;
-  draw rect([@x - 9,51],[@x + 9,67]) | fill(mix("border","accent",(@row:gc - 15)/20)) | stroke("none");
+  draw rect([@x - 9,51],[@x + 9,67], fill=mix("border","accent",(@row:gc - 15)/20), stroke="none");
 }
-draw text([70,21],"Window start relative to 3626461 (bp)") | anchor("west") | size(11);
+draw text([70,21],"Window start relative to 3626461 (bp)", anchor="west", size=11);
 each [15,20,25,30,35] as @v {
-  draw rect([@v * 8 + 168,16],[@v * 8 + 208,26]) | fill(mix("border", "accent", (@v - 15)/20))
-      | stroke("none");
-  draw text([@v * 8 + 188,35],@v) | size(9) | decimals(0);
+  draw rect([@v * 8 + 168,16],[@v * 8 + 208,26], fill=mix("border", "accent", (@v - 15)/20),
+      stroke="none");
+  draw text([@v * 8 + 188,35],@v, size=9, decimals=0);
 }
-draw text([504,21],"%") | size(10);
+draw text([504,21],"%", size=10);
 ```
 
 <!-- fig gc-windows -->

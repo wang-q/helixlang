@@ -5,41 +5,41 @@
 340 as @H;
 
 layer 0;
-draw rect([0, 0],[@W, @H]) | fill("bg");
-draw rect([84, 72],[540, 264]) | fill(["neutral","bg"]) | stroke("border") | width(1) | corner(10);
+draw rect([0, 0],[@W, @H], fill="bg");
+draw rect([84, 72],[540, 264], fill=["neutral","bg"], stroke="border", width=1, corner=10);
 
 each [[96, 0.10], [152, 0.62], [208, 0.85], [264, 0.35], [320, 0.05], [376, 0.48]] as [@x, @v] {
-	draw rect([@x, 210],[@x + 54, 252]) | fill(mix("neutral", "positive", @v )) | stroke("border")
-     | width(1);
+	draw rect([@x, 210],[@x + 54, 252], fill=mix("neutral", "positive", @v ), stroke="border",
+     width=1);
 }
 each [[96, 0.30], [152, 0.48], [208, 0.72], [264, 0.20], [320, 0.05], [376, 0.62]] as [@x, @v] {
-	draw rect([@x, 168],[@x + 54, 210]) | fill(mix("neutral", "positive", @v )) | stroke("border")
-     | width(1);
+	draw rect([@x, 168],[@x + 54, 210], fill=mix("neutral", "positive", @v ), stroke="border",
+     width=1);
 }
 each [[96, 0.05], [152, 0.18], [208, 0.44], [264, 0.66], [320, 0.28], [376, 0.12]] as [@x, @v] {
-	draw rect([@x, 126],[@x + 54, 168]) | fill(mix("neutral", "positive", @v )) | stroke("border")
-     | width(1);
+	draw rect([@x, 126],[@x + 54, 168], fill=mix("neutral", "positive", @v ), stroke="border",
+     width=1);
 }
 each [[96, 0.52], [152, 0.36], [208, 0.08], [264, 0.24], [320, 0.58], [376, 0.30]] as [@x, @v] {
-	draw rect([@x, 84],[@x + 54, 126]) | fill(mix("neutral", "positive", @v )) | stroke("border")
-     | width(1);
+	draw rect([@x, 84],[@x + 54, 126], fill=mix("neutral", "positive", @v ), stroke="border",
+     width=1);
 }
 
 // 图例：一段竖向渐变 + 三个刻度
-draw rect([452, 120],[470, 246]) | fill(["positive","bg"]) | stroke("border") | width(1);
+draw rect([452, 120],[470, 246], fill=["positive","bg"], stroke="border", width=1);
 each [246, 183, 120] as @y {
-	draw line([470, @y],[476, @y]) | stroke("text_dim") | width(1);
+	draw line([470, @y],[476, @y], stroke="text_dim", width=1);
 }
 
 layer 1;
-draw text([24, 316],"四行六列，颜色是算出来的") | size(18) | color("text");
-draw text([24, 294],"mix( neutral, positive, v )：一格一个值，不是一格一个手写颜色") | size(10) | color("text_dim");
-draw text([88, 60],"六个位点（按位置从左到右）") | size(9) | color("text_dim");
-draw text([244, 58],"") | size(9) | color("text_dim");
-draw text([484, 248],"0.9") | size(9) | color("text_dim");
-draw text([484, 118],"0.0") | size(9) | color("text_dim");
-draw text([484, 186],"0.45") | size(9) | color("text_dim");
-draw text([24, 252],"行 1") | size(9) | color("text_dim");
-draw text([24, 210],"行 2") | size(9) | color("text_dim");
-draw text([24, 168],"行 3") | size(9) | color("text_dim");
-draw text([24, 126],"行 4") | size(9) | color("text_dim");
+draw text([24, 316],"四行六列，颜色是算出来的", size=18, color="text");
+draw text([24, 294],"mix( neutral, positive, v )：一格一个值，不是一格一个手写颜色", size=10, color="text_dim");
+draw text([88, 60],"六个位点（按位置从左到右）", size=9, color="text_dim");
+draw text([244, 58],"", size=9, color="text_dim");
+draw text([484, 248],"0.9", size=9, color="text_dim");
+draw text([484, 118],"0.0", size=9, color="text_dim");
+draw text([484, 186],"0.45", size=9, color="text_dim");
+draw text([24, 252],"行 1", size=9, color="text_dim");
+draw text([24, 210],"行 2", size=9, color="text_dim");
+draw text([24, 168],"行 3", size=9, color="text_dim");
+draw text([24, 126],"行 4", size=9, color="text_dim");

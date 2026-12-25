@@ -212,7 +212,7 @@ fn a_projection_needs_a_line() {
 #[test]
 fn an_angle_anchor_leaves_the_border() {
     let fig = ok(
-        "draw rect([0, 0]) | size([80, 60]) | name('b'); draw point(anchor('b',30),'p');",
+        "draw rect([0, 0], size=[80, 60], name='b'); draw point(anchor('b',30),'p');",
     );
     // The box is centred on (0, 0) with half-axes 40 and 30.
     close(named(&fig, "p"), P::new(40.0, 23.094));
@@ -223,7 +223,7 @@ fn an_angle_anchor_leaves_the_border() {
 #[test]
 fn an_angle_anchor_on_a_corner_is_the_corner() {
     let fig = ok(
-        "draw rect([0, 0]) | size([80, 80]) | name('b'); draw point(anchor('b',45),'p');",
+        "draw rect([0, 0], size=[80, 80], name='b'); draw point(anchor('b',45),'p');",
     );
     close(named(&fig, "p"), P::new(40.0, 40.0));
 }
@@ -234,7 +234,7 @@ fn an_angle_anchor_on_a_corner_is_the_corner() {
 #[test]
 fn an_angle_anchor_stops_at_the_side_it_meets_first() {
     let fig = ok(
-        "draw rect([0, 0]) | size([80, 60]) | name('b'); draw point(anchor('b',45),'p');",
+        "draw rect([0, 0], size=[80, 60], name='b'); draw point(anchor('b',45),'p');",
     );
     close(named(&fig, "p"), P::new(30.0, 30.0));
 }
@@ -243,7 +243,7 @@ fn an_angle_anchor_stops_at_the_side_it_meets_first() {
 /// `anchor("b","east")` follows.
 #[test]
 fn an_angle_anchor_on_a_circle_is_on_the_rim() {
-    let fig = ok("draw circle([0, 0],50) | name('c'); draw point(anchor('c',90),'p');");
+    let fig = ok("draw circle([0, 0],50, name='c'); draw point(anchor('c',90),'p');");
     close(named(&fig, "p"), P::new(0.0, 50.0));
 }
 
@@ -252,7 +252,7 @@ fn an_angle_anchor_on_a_circle_is_on_the_rim() {
 #[test]
 fn a_turned_shape_turns_its_angle_anchors() {
     let fig = ok(
-        "draw group() | rotate(90) { draw rect([0, 0]) | size([80, 60]) | name('b'); }
+        "draw group(rotate=90) { draw rect([0, 0], size=[80, 60], name='b'); }
                   draw point(anchor('b',0),'p');",
     );
     close(named(&fig, "p"), P::new(0.0, 40.0));
@@ -275,7 +275,7 @@ fn an_angle_anchor_on_a_bare_point_is_refused() {
 #[test]
 fn an_angle_anchor_on_a_path_names_the_path() {
     let message =
-        err("draw line([0, 0],[60, 60]) | name('l'); draw circle(anchor('l',30),3);");
+        err("draw line([0, 0],[60, 60], name='l'); draw circle(anchor('l',30),3);");
     assert!(
         message.contains("is a path, which only supports")
             && message.contains("on_path('l', t)"),

@@ -44,7 +44,7 @@ fn close(a: P, x: f32, y: f32) -> bool {
 /// Six segments connect the given endpoints with a centered tip.
 #[test]
 fn a_brace_rises_at_its_middle() {
-    let fig = ok("draw brace([0, 0],[100, 0]) | amplitude(20) | stroke('text');");
+    let fig = ok("draw brace([0, 0],[100, 0], amplitude=20, stroke='text');");
     let (start, segs) = path(&fig);
     assert!(close(start, 0.0, 0.0), "{start:?}");
     assert_eq!(segs.len(), 6, "四条曲线、两段直线：{segs:?}");
@@ -61,7 +61,7 @@ fn a_brace_rises_at_its_middle() {
 /// The shoulders rise to half the amplitude, then run parallel to the chord.
 #[test]
 fn the_shoulders_are_one_amplitude_wide() {
-    let fig = ok("draw brace([0, 0],[100, 0]) | amplitude(20) | stroke('text');");
+    let fig = ok("draw brace([0, 0],[100, 0], amplitude=20, stroke='text');");
     let (_, segs) = path(&fig);
     let Seg::Curve { to: shoulder, .. } = segs[0] else {
         panic!("第一段是四分之一弯：{:?}", segs[0]);
@@ -76,7 +76,7 @@ fn the_shoulders_are_one_amplitude_wide() {
 /// A negative amplitude changes the side without moving either endpoint.
 #[test]
 fn mirror_only_turns_the_tip_over() {
-    let fig = ok("draw brace([0, 0],[100, 0]) | amplitude(-20) | stroke('text');");
+    let fig = ok("draw brace([0, 0],[100, 0], amplitude=-20, stroke='text');");
     let (_, segs) = path(&fig);
     let Seg::Curve { to: tip, .. } = segs[2] else {
         panic!("第三段是折进尖的曲线");
@@ -87,7 +87,7 @@ fn mirror_only_turns_the_tip_over() {
 /// 尖朝行进方向的左边：弦朝上走时它落在左边，与 `bend` 的正角同一侧。
 #[test]
 fn the_tip_is_left_of_the_direction_of_travel() {
-    let fig = ok("draw brace([0, 0],[0, 100]) | amplitude(20) | stroke('text');");
+    let fig = ok("draw brace([0, 0],[0, 100], amplitude=20, stroke='text');");
     let (_, segs) = path(&fig);
     let Seg::Curve { to: tip, .. } = segs[2] else {
         panic!("第三段是折进尖的曲线");
@@ -98,15 +98,14 @@ fn the_tip_is_left_of_the_direction_of_travel() {
 /// `aspect` locates the tip along the chord and defaults to one half.
 #[test]
 fn aspect_moves_the_tip_along_the_chord() {
-    let fig = ok(
-        "draw brace([0, 0],[100, 0]) | amplitude(20) | aspect(0.25) | stroke('text');",
-    );
+    let fig =
+        ok("draw brace([0, 0],[100, 0], amplitude=20, aspect=0.25, stroke='text');");
     let (_, segs) = path(&fig);
     let Seg::Curve { to: tip, .. } = segs[2] else {
         panic!("第三段是折进尖的曲线");
     };
     assert!(close(tip, 25.0, 20.0), "{tip:?}");
-    // The 25-unit side caps `amplitude(20)` at 12.5. The 75-unit side keeps 20,
+    // The 25-unit side caps `amplitude=20` at 12.5. The 75-unit side keeps 20,
     // leaving a straight segment from 45 to 80.
     let Seg::Line(left) = segs[1] else {
         panic!("第二段是平的");
@@ -123,7 +122,7 @@ fn aspect_moves_the_tip_along_the_chord() {
 fn aspect_accepts_both_endpoints() {
     for (aspect, x) in [(0, 0.0), (1, 100.0)] {
         let fig = ok(&format!(
-            "draw brace([0, 0],[100, 0]) | amplitude(20) | aspect({aspect}) | stroke('text');"
+            "draw brace([0, 0],[100, 0], amplitude=20, aspect={aspect}, stroke='text');"
         ));
         let (_, segs) = path(&fig);
         let Seg::Curve { to: tip, .. } = segs[2] else {
@@ -136,7 +135,7 @@ fn aspect_accepts_both_endpoints() {
 /// 弦短到放不下两个肩：两个肩各缩到所占长度的一半，括号变扁而不是对折。
 #[test]
 fn a_short_chord_flattens_the_shoulders() {
-    let fig = ok("draw brace([0, 0],[10, 0]) | amplitude(20) | stroke('text');");
+    let fig = ok("draw brace([0, 0],[10, 0], amplitude=20, stroke='text');");
     let (_, segs) = path(&fig);
     let Seg::Curve { to: left, .. } = segs[0] else {
         panic!("第一段是四分之一弯");
@@ -156,8 +155,8 @@ fn a_short_chord_flattens_the_shoulders() {
 #[test]
 fn a_brace_can_be_named() {
     let fig = ok(
-        "draw brace([0, 0],[100, 0]) | amplitude(20) | stroke('text') | name('b');
- draw point(on_path('b',0.5),'m') | dot() | fill('text');",
+        "draw brace([0, 0],[100, 0], amplitude=20, stroke='text', name='b');
+ draw point(on_path('b',0.5),'m', dot=true, fill='text');",
     );
     let Some(helixlang::Place::Point(m)) = fig.names.get("m") else {
         panic!("`m` 应该是一个点：{:?}", fig.names.get("m"));
@@ -168,16 +167,15 @@ fn a_brace_can_be_named() {
 /// Reject zero amplitude, invalid tip positions and missing endpoints.
 #[test]
 fn a_brace_refuses_numbers_it_cannot_draw() {
-    let message = err("draw brace([0, 0],[10, 0]) | amplitude(0) | stroke('text');");
+    let message = err("draw brace([0, 0],[10, 0], amplitude=0, stroke='text');");
     assert!(message.contains("nonzero"), "{message}");
-    let message = err("draw brace([0, 0],[10, 0]) | aspect(1.5) | stroke('text');");
+    let message = err("draw brace([0, 0],[10, 0], aspect=1.5, stroke='text');");
     assert!(message.contains("0..=1"), "{message}");
-    let message = err("draw brace([0, 0]) | amplitude(10) | stroke('text');");
+    let message = err("draw brace([0, 0], amplitude=10, stroke='text');");
     assert!(
         message.contains("Arity") && message.contains("brace"),
         "{message}"
     );
-    let message =
-        err("draw brace([0, 0],[10, 0]) | amplitude('wide') | stroke('text');");
+    let message = err("draw brace([0, 0],[10, 0], amplitude='wide', stroke='text');");
     assert!(message.contains("requires a number"), "{message}");
 }

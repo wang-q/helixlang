@@ -58,12 +58,12 @@ try {
   process.exit(1);
 }
 
-// A pipe inside an example must survive extraction as part of its cell.
+// Every option row must retain its source line in the packaged manual.
 const spec = readFileSync(join(SKILL, 'references/spec/HELIXLANG.md'), 'utf8').split('\n');
 const keys = readFileSync(join(SKILL, 'references/keys.md'), 'utf8');
 const rows = [...keys.matchAll(/^(\| `.*\|) (\d+) \|$/gm)];
-say(rows.some(([, row]) => row.includes('\\|')) && rows.every(([, row, n]) => row === spec[n - 1]),
-  'Modifier rows match the packaged specification, including pipes');
+say(rows.some(([, row]) => row.includes('`support`')) && rows.every(([, row, n]) => row === spec[n - 1]),
+  'Named options match the packaged specification');
 
 const pure = compiler.compile('10 as @x; @x + 1');
 const mixed = compiler.compile('draw circle([0,0],2); null');
@@ -83,8 +83,8 @@ for (const [path, text] of [['SKILL.md', intro], ['references/syntax.md', guide]
 // the cross-references that depend on previously drawn objects.
 const setup = {
   group: '[circle([0,0],5)] as @items;',
-  meet: 'draw circle([0,0],4) | name("a"); draw circle([5,0],4) | name("b");',
-  boolean: 'draw rect([0,0],[6,6]) | name("a"); draw rect([3,2],[9,8]) | name("b");',
+  meet: 'draw circle([0,0],4, name="a"); draw circle([5,0],4, name="b");',
+  boolean: 'draw rect([0,0],[6,6], name="a"); draw rect([3,2],[9,8], name="b");',
 };
 const constructors = new Set();
 for (const [, name, expr] of guide.matchAll(/^\| `(\w+)` \| `([a-z]+\([^`]*)` \|/gm)) {
@@ -153,7 +153,7 @@ const exact = compiler.compile(
 );
 const atOne = compiler.compile('draw circle([1,0],3);');
 say(exact.ok && atOne.ok && exact.svg === atOne.svg, 'Preserve exact integer offsets in records');
-const exactLabel = compiler.compile('draw text([0,0],@n) | decimals(0);', '{"vars":{"n":9007199254740993}}');
+const exactLabel = compiler.compile('draw text([0,0],@n, decimals=0);', '{"vars":{"n":9007199254740993}}');
 say(exactLabel.ok && exactLabel.svg.includes('>9007199254740993</text>'),
   'Preserve integer labels beyond JavaScript safe integers');
 const nested = compiler.compile(
@@ -178,18 +178,18 @@ const skipped = compiler.compile('(x => @x) as @f;\neach [] as @i { draw circle(
 say(!skipped.ok && skipped.diagnostics[0].line === 2 && skipped.diagnostics[0].msg.includes('Arity'),
   'Check calls to enclosing functions in empty loops');
 const series = (keys, data) =>
-  compiler.compile(`draw chart([0,0],[200,100]) | line(options() | ${keys});`, data);
+  compiler.compile(`draw chart([0,0],[200,100]) | line(${keys});`, data);
 const inputs = { vars: { xs: [0, 1, 2], ys: [-1, 0, 3],
   rows: [{x:0, y:-1}, {x:1, y:0}, {x:2, y:3}] } };
-const baseline = series('data(@t) | x("x") | y("y")', { tables: { t: 'x\ty\n0\t-1\n1\t0\n2\t3' } });
-for (const keys of ['x(@xs) | y(@ys)', 'x([0,1,2]) | y([-1,0,3])', 'data(@rows) | x("x") | y("y")']) {
+const baseline = series('data=@t, x="x", y="y"', { tables: { t: 'x\ty\n0\t-1\n1\t0\n2\t3' } });
+for (const keys of ['x=@xs, y=@ys', 'x=[0,1,2], y=[-1,0,3]', 'data=@rows, x="x", y="y"']) {
   const actual = series(keys, inputs);
   say(baseline.ok && actual.ok && actual.svg === baseline.svg, `Match TSV chart with ${keys}`);
 }
 for (const code of [
-  'bbox [[0,0],[120,80]];', 'trim options() | left(0);',
-  'clip "w";', 'spacing [60,60];', 'style edge = options();', 'draw circle([0,0],1) | style("edge");',
-  'pic dot { draw circle([0,0],1); }', 'circle [0,0] r=1;', 'draw circle((0,0),1);', 'draw line([0,0] ++[1,2]);', 'draw circle([0,0],1) | fill(warm@0.4);']) {
+  'bbox [[0,0],[120,80]];', 'trim options(left=0);',
+  'clip "w";', 'spacing [60,60];', 'style edge = options();', 'draw circle([0,0],1, style="edge");',
+  'pic dot { draw circle([0,0],1); }', 'circle [0,0] r=1;', 'draw circle((0,0),1);', 'draw line([0,0] ++[1,2]);', 'draw circle([0,0],1, fill=warm@0.4);']) {
   say(!compiler.compile(code).ok, 'Reject retired drawing syntax in ' + code);
 }
 const unknown = compiler.compile('1 as @宽;\ndraw circle([@宽 + @缺失,0],2);');

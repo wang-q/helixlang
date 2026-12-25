@@ -41,7 +41,7 @@ fn lines(fig: &helixlang::Figure) -> Vec<Vec<helixlang::P>> {
 #[test]
 fn a_loop_copies_its_body() {
     let fig = ok(
-        "each [10, 50, 90] as @x {\n  draw line([@x, 0],[@x, 20]) | stroke('text');\n}",
+        "each [10, 50, 90] as @x {\n  draw line([@x, 0],[@x, 20], stroke='text');\n}",
     );
     let drawn = lines(&fig);
     assert_eq!(drawn.len(), 3);
@@ -59,8 +59,8 @@ fn a_loop_copies_its_body() {
 #[test]
 fn every_statement_in_the_body_repeats() {
     let fig = ok("each [10, 20] as @x {
- draw line([@x, 0],[@x, 20]) | stroke('text');
- draw circle([@x, 40],3) | stroke('text');
+ draw line([@x, 0],[@x, 20], stroke='text');
+ draw circle([@x, 40],3, stroke='text');
  }");
     assert_eq!(lines(&fig).len(), 2, "两条线");
     let circles = fig
@@ -75,7 +75,7 @@ fn every_statement_in_the_body_repeats() {
 #[test]
 fn a_row_carries_a_number_and_a_word() {
     let fig = ok("each [[10,\"-\"],[90,\"+\\frac{1}{2}\"]] as [@x,@t] {
- draw math([@x, 0],@t) | size(12);
+ draw math([@x, 0],@t, size=12);
  }");
     let latex: Vec<&str> = fig
         .items
@@ -91,13 +91,12 @@ fn a_row_carries_a_number_and_a_word() {
 /// An array of rows can be destructured item by item.
 #[test]
 fn brackets_around_the_list_are_a_list_not_a_row() {
-    let fig = ok(
-        "each [10, 20, 30] as @x {\n  draw line([@x, 0],[@x, 5]) | stroke('text');\n}",
-    );
+    let fig =
+        ok("each [10, 20, 30] as @x {\n  draw line([@x, 0],[@x, 5], stroke='text');\n}");
     assert_eq!(lines(&fig).len(), 3, "三个值，不是一组三个");
 
     let fig = ok(
-        "each [[10,20],[30,40]] as [@x,@y] {\n  draw text([@x, @y],\"a\") | size(8);\n}",
+        "each [[10,20],[30,40]] as [@x,@y] {\n  draw text([@x, @y],\"a\", size=8);\n}",
     );
     let spots: Vec<helixlang::P> = fig
         .items
@@ -118,7 +117,7 @@ fn brackets_around_the_list_are_a_list_not_a_row() {
 /// the statement after the loop is still on the line the author wrote it on.
 #[test]
 fn the_line_after_a_loop_is_the_line_of_the_file() {
-    let source = "layer 0;\neach [10, 20, 30] as @x {\n  draw line([@x, 0],[@x, 5]) | stroke('text');\n}\nbogus [1, 2];\n";
+    let source = "layer 0;\neach [10, 20, 30] as @x {\n  draw line([@x, 0],[@x, 5], stroke='text');\n}\nbogus [1, 2];\n";
     let message = err(source);
     assert!(
         message.starts_with("5:"),
@@ -131,7 +130,7 @@ fn the_line_after_a_loop_is_the_line_of_the_file() {
 #[test]
 fn a_longer_name_is_another_name() {
     let message =
-        err("each [1, 2] as @k {\n  draw line([@kk, 0],[@kk, 5]) | stroke('text');\n}");
+        err("each [1, 2] as @k {\n  draw line([@kk, 0],[@kk, 5], stroke='text');\n}");
     assert!(message.contains("kk"), "{message}");
 }
 
@@ -146,7 +145,7 @@ fn a_shorter_hole_is_not_the_loop_variable() {
 #[test]
 fn a_row_of_the_wrong_length_says_so() {
     let message = err(
-        "each [[1,2,3]] as [@x,@y] {\n  draw line([@x, 0],[@y, 5]) | stroke('text');\n}",
+        "each [[1,2,3]] as [@x,@y] {\n  draw line([@x, 0],[@y, 5], stroke='text');\n}",
     );
     assert!(message.contains("exactly 2 elements"), "{message}");
     assert!(
@@ -160,7 +159,7 @@ fn a_row_of_the_wrong_length_says_so() {
 #[test]
 fn the_statement_after_the_brace_is_still_read() {
     let fig = ok(
-        "each [10] as @x {\n  draw line([@x, 0],[@x, 5]) | stroke('text');\n}\ndraw line([0, 0],[5, 5]) | stroke('text');",
+        "each [10] as @x {\n  draw line([@x, 0],[@x, 5], stroke='text');\n}\ndraw line([0, 0],[5, 5], stroke='text');",
     );
     assert_eq!(lines(&fig).len(), 2, "循环一条，后面还有一条");
 }
@@ -168,7 +167,7 @@ fn the_statement_after_the_brace_is_still_read() {
 #[test]
 fn grouped_loops_preserve_transform_scope_and_source_lines() {
     let fig = ok(
-        "draw group() | rotate(90) { // first\n each [10,20] as @x { draw line([@x,0],[@x,5]); } draw group() {each [30,40] as @x {draw line([@x,0],[@x,5]);} } } draw line([0,0],[5,0]);",
+        "draw group(rotate=90) { // first\n each [10,20] as @x { draw line([@x,0],[@x,5]); } draw group() {each [30,40] as @x {draw line([@x,0],[@x,5]);} } } draw line([0,0],[5,0]);",
     );
     assert_eq!(fig.items.len(), 5);
     for (i, item) in fig.items.iter().take(4).enumerate() {
@@ -185,17 +184,16 @@ fn grouped_loops_preserve_transform_scope_and_source_lines() {
 /// A loop with no `as` says what it wants, and so does one with no braces.
 #[test]
 fn the_shape_of_the_statement_is_checked() {
-    let message =
-        err("each @x (10, 20) {\n  draw line([0,0],[1,1]) | stroke('text');\n}");
+    let message = err("each @x (10, 20) {\n  draw line([0,0],[1,1], stroke='text');\n}");
     assert!(message.contains("as @item"), "{message}");
-    let message = err("each [10,20] as @x\n  draw line([0,0],[1,1]) | stroke('text');");
+    let message = err("each [10,20] as @x\n  draw line([0,0],[1,1], stroke='text');");
     assert!(message.contains("{ ... }"), "{message}");
 }
 
 #[test]
 fn a_list_value_can_be_a_defined_variable() {
     let fig = ok(
-        "10 as @n; each [@n, 2] as @x {\n  draw line([@x, 0],[@x, 5]) | stroke('text');\n}",
+        "10 as @n; each [@n, 2] as @x {\n  draw line([@x, 0],[@x, 5], stroke='text');\n}",
     );
     let drawn = lines(&fig);
     assert_eq!(drawn.len(), 2);
@@ -203,12 +201,12 @@ fn a_list_value_can_be_a_defined_variable() {
     assert!((drawn[1][0].x - 2.0).abs() < 1e-3, "{drawn:?}");
 
     let missing = err(
-        "each [@missing, 2] as @x {\n  draw line([@x, 0],[@x, 5]) | stroke('text');\n}",
+        "each [@missing, 2] as @x {\n  draw line([@x, 0],[@x, 5], stroke='text');\n}",
     );
     assert!(missing.contains("@missing"), "{missing}");
 
     let run = err(
-        "[3,3] as @n; each [@n, 2] as @x {\n  draw line([@x, 0],[@x, 5]) | stroke('text');\n}",
+        "[3,3] as @n; each [@n, 2] as @x {\n  draw line([@x, 0],[@x, 5], stroke='text');\n}",
     );
     assert!(run.contains("Point 2: Expected a point"), "{run}");
 }
@@ -281,7 +279,7 @@ fn errors_in_each_copies_keep_source_lines_and_expansion_order() {
 
 #[test]
 fn commas_and_braces_in_each_list_comments_do_not_change_the_values() {
-    let source = "each [1, // } and , are comment text\n2] as @x {\n  draw line([@x,0],[@x,5]) | stroke('text');\n}";
+    let source = "each [1, // } and , are comment text\n2] as @x {\n  draw line([@x,0],[@x,5], stroke='text');\n}";
     let figure = ok(source);
     assert_eq!(lines(&figure).len(), 2);
 
@@ -302,7 +300,7 @@ fn commas_and_braces_in_each_list_comments_do_not_change_the_values() {
 
 #[test]
 fn each_header_diagnostics_point_at_the_keyword_or_bad_value_group() {
-    let header = "\n  each @x (1,2) {\n  draw line([0,0],[1,1]) | stroke('text');\n}";
+    let header = "\n  each @x (1,2) {\n  draw line([0,0],[1,1], stroke='text');\n}";
     let diagnostics = helixlang::compile(header).unwrap_err();
     assert_eq!((diagnostics[0].line, diagnostics[0].col), (2, 3));
 
@@ -316,11 +314,11 @@ fn each_header_diagnostics_point_at_the_keyword_or_bad_value_group() {
 #[test]
 fn a_tail_after_the_closing_brace_keeps_its_original_line_and_column() {
     for source in [
-        "each [1] as @x { draw line([@x,0],[@x,1]) | stroke('text'); } @missing as @bad;"
+        "each [1] as @x { draw line([@x,0],[@x,1], stroke='text'); } @missing as @bad;"
             .to_string(),
-        "each [1] as @x { draw line([@x,0],[@x,1]) | stroke('text'); }\n    @missing as @bad;"
+        "each [1] as @x { draw line([@x,0],[@x,1], stroke='text'); }\n    @missing as @bad;"
             .to_string(),
-        "each [1] as @x { draw line([@x,0],[@x,1]) | stroke('text'); }\r\n    @missing as @bad;"
+        "each [1] as @x { draw line([@x,0],[@x,1], stroke='text'); }\r\n    @missing as @bad;"
             .to_string(),
     ] {
         let diagnostics = helixlang::compile(&source).unwrap_err();
@@ -340,8 +338,9 @@ fn a_tail_after_the_closing_brace_keeps_its_original_line_and_column() {
 #[test]
 fn parser_columns_after_long_loop_values_map_back_to_the_reference() {
     for value in ["a", "longer Unicode 中文"] {
-        let source =
-            format!("each [\"{value}\"] as @x {{\n  draw text([0,0],@x) | size();\n}}");
+        let source = format!(
+            "each [\"{value}\"] as @x {{\n  draw text([0,0],@x, size=true);\n}}"
+        );
         let diagnostics = helixlang::compile(&source).unwrap_err();
         let diagnostic = diagnostics.first().unwrap();
         let line = source.lines().nth(1).unwrap();
@@ -351,13 +350,13 @@ fn parser_columns_after_long_loop_values_map_back_to_the_reference() {
             (2, expected),
             "{source}: {diagnostic}"
         );
-        assert!(diagnostic.msg.contains("Arity"), "{diagnostic}");
+        assert!(diagnostic.msg.contains("number"), "{diagnostic}");
     }
 }
 
 #[test]
 fn expansion_diagnostics_after_long_loop_values_map_to_original_columns() {
-    let source = "each [\"longer Unicode 中文\"] as @x {\n  draw text([0,0],@x) | size(@missing);\n}";
+    let source = "each [\"longer Unicode 中文\"] as @x {\n  draw text([0,0],@x, size=@missing);\n}";
     let diagnostics = helixlang::compile(source).unwrap_err();
     let diagnostic = diagnostics.first().unwrap();
     let line = source.lines().nth(1).unwrap();
@@ -371,7 +370,7 @@ fn expansion_diagnostics_after_long_loop_values_map_to_original_columns() {
 
 #[test]
 fn lines_after_multiline_loop_values_map_to_the_original_source() {
-    let source = "each [\"first\nsecond\"] as @x {\n  draw text([0,0],@x);\n  draw text([0,0],\"later\") | size();\n}";
+    let source = "each [\"first\nsecond\"] as @x {\n  draw text([0,0],@x);\n  draw text([0,0],\"later\", size=true);\n}";
     let diagnostics = helixlang::compile(source).unwrap_err();
     let diagnostic = diagnostics.first().unwrap();
     let original = source.lines().nth(3).unwrap();
@@ -385,7 +384,7 @@ fn lines_after_multiline_loop_values_map_to_the_original_source() {
 
 #[test]
 fn multiline_loop_values_keep_source_lines_even_when_their_width_matches() {
-    let source = "each [\"\na\"] as @x {\n  draw text([0,0],@x);\n  draw text([0,0],\"later\") | size();\n}";
+    let source = "each [\"\na\"] as @x {\n  draw text([0,0],@x);\n  draw text([0,0],\"later\", size=true);\n}";
     let diagnostics = helixlang::compile(source).unwrap_err();
     let diagnostic = diagnostics.first().unwrap();
     let original = source.lines().nth(3).unwrap();

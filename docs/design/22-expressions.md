@@ -9,7 +9,7 @@ HelixExpr 从 TVA 的表达式引擎迁出。表格脚本由 `hxe` 执行。HXS 
 | 入口 | 当前状态 |
 | --- | --- |
 | HXS | 0.4.0 开发版用公共库求值，图稿变量只用 `as` 绑定。[绘图联测](../../tests/expr_host/drawing.rs)对照图稿、独立程序和优化程序 |
-| HelixExpr | 原生与 WASM 构建使用同一份[发布包](23-hxs-expressions.md#依赖与发行)。`helixlang::expr` 重新导出公共库 |
+| HelixExpr | 原生与 WASM 构建使用同一份[源码](23-hxs-expressions.md#依赖与发行)。`helixlang::expr` 重新导出公共库 |
 | 表格脚本 | [命令行联测](../../tools/check_tva_expr.py)用 TVA `5cd509f` 的手册示例和数据对照 hxe。TVA 的 `expr`、`extend`、`mutate` 和 Rust 接口保持原样 |
 
 从[验证命令](#验证命令与交接记录)复测。生产入口的进度见 [P5](#p5-图稿接入与表格联测)。公共规则见 [HelixExpr 规范](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/README.md)，现有图稿仍按 [HXS 手册](../HELIXLANG.md)书写。
@@ -649,7 +649,7 @@ P5 优先核对 HelixLang 旧图稿的角度、诊断和金样。表格侧从 TV
 
 ### 公共库发布
 
-HXS 使用 crates.io 上 HelixExpr 的库接口，`hxe` 由同一个包提供。更新步骤见[依赖与发行](23-hxs-expressions.md#依赖与发行)。
+HXS 使用 HelixExpr 的库接口，`hxe` 由同一个包提供。更新步骤见[依赖与发行](23-hxs-expressions.md#依赖与发行)。
 
 ### 验证命令与交接记录
 
@@ -663,7 +663,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-同级目录有 `tva` 时，从 HelixLang 根目录运行以下命令。脚本通过 `cargo metadata --locked` 找到当前构建锁定的 HelixExpr 发布包，核对公共用例，在关闭默认特性的 HelixLang 上复跑宿主测试，再运行 HelixExpr 包内测试。
+同级目录有 `tva` 时，从 HelixLang 根目录运行以下命令。脚本通过 `cargo metadata --locked` 找到当前构建使用的 HelixExpr 源码，核对公共用例，在关闭默认特性的 HelixLang 上复跑宿主测试，再运行 HelixExpr 包内测试。
 命令行对照把公共用例交给 `hxs` 和 `hxe`，另在每条程序前加一条绘图语句复查 `hxs`。两种命令的环境差异见[输入与宿主](25-programs.md#输入与宿主)。
 脚本在临时目录解包 TVA `5cd509f`，用同一版 HelixExpr 运行双引擎联测，再编译原版命令和 `hxe`，调用 `check_tva_expr.py` 比较输出字节、表头、退出状态与首个错误。TVA 的工作区和当前分支不影响对照。
 

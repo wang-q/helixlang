@@ -106,7 +106,7 @@ fn array_objects_keep_their_fields_when_an_unrelated_item_is_null() {
 fn tagged_inputs_stay_compatible_and_invalid_tags_are_diagnosed() {
     let vars=vars_from_json(r#"{"vars":{"ink":{"word":"accent"},"a":{"point":[1,2]},"b":{"polyline":[[1,2],[3,4]]}}}"#).unwrap();
     assert!(matches!(vars["a"], Var::Point(1., 2.)));
-    let fig = compile_with("draw circle(@a,3) | fill(@ink); draw line(@b);", &vars).unwrap();
+    let fig = compile_with("draw circle(@a,3, fill=@ink); draw line(@b);", &vars).unwrap();
     assert_eq!(fig.items.len(), 2);
     for value in [
         r#"{"word":false}"#,

@@ -1,19 +1,13 @@
 // 出处：docs/topics/nodes.md:1595（图 text-value）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-draw rect([0,0],[240,120]) | fill("bg");
-draw line([24,84],[216,84]) | name("top") | stroke("accent") | width(1.5) | arrow("end");
-draw line([24,36],[216,36]) | stroke("warm") | width(1.5) | arrow("end");
+draw rect([0,0],[240,120], fill="bg");
+draw line([24,84],[216,84], name="top", stroke="accent", width=1.5, arrow="end");
+draw line([24,36],[216,36], stroke="warm", width=1.5, arrow="end");
 
 on_path("top",0.5)
-    | text("解析")
-    | anchor("center")
-    | size(15)
-    | color("accent")
-    | bg()
-    | inset(5) as @label;
+    | text("解析", anchor="center", size=15, color="accent", bg=true, inset=5) as @label;
 
 draw @label;
 draw @label
     | offset([0,-48])
-    | bg("warm")
-    | color("bg");
+    | with(bg="warm", color="bg");

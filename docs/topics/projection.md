@@ -5,15 +5,15 @@
 六个面按向外的绕向列出顶点。旋转后只保留朝向读者的三个面。A 在三个面相交的顶点上方。
 
 ```hxs
-draw group() | at([80,80]) {
-  draw project() | mode("perspective") | view([24,-30,0]) | cull()
-      | face(options() | p([-40,-40,40]) | p([40,-40,40]) | p([40,40,40]) | p([-40,40,40]) | fill("#92c5de"))
-      | face(options() | p([40,-40,-40]) | p([-40,-40,-40]) | p([-40,40,-40]) | p([40,40,-40]) | fill("#32628b"))
-      | face(options() | p([40,-40,40]) | p([40,-40,-40]) | p([40,40,-40]) | p([40,40,40]) | fill("#397ca6"))
-      | face(options() | p([-40,-40,-40]) | p([-40,-40,40]) | p([-40,40,40]) | p([-40,40,-40]) | fill("#32628b"))
-      | face(options() | p([-40,40,40]) | p([40,40,40]) | p([40,40,-40]) | p([-40,40,-40]) | fill("#c7e9ef"))
-      | face(options() | p([-40,-40,-40]) | p([40,-40,-40]) | p([40,-40,40]) | p([-40,-40,40]) | fill("#32628b"))
-      | text(options() | p([40,46,40]) | text("A") | color("#163653"));
+draw group(at=[80,80]) {
+  draw project(mode="perspective", view=[24,-30,0], cull=true)
+      | face(options(fill="#92c5de") | p([-40,-40,40]) | p([40,-40,40]) | p([40,40,40]) | p([-40,40,40]))
+      | face(options(fill="#32628b") | p([40,-40,-40]) | p([-40,-40,-40]) | p([-40,40,-40]) | p([40,40,-40]))
+      | face(options(fill="#397ca6") | p([40,-40,40]) | p([40,-40,-40]) | p([40,40,-40]) | p([40,40,40]))
+      | face(options(fill="#32628b") | p([-40,-40,-40]) | p([-40,-40,40]) | p([-40,40,40]) | p([-40,40,-40]))
+      | face(options(fill="#c7e9ef") | p([-40,40,40]) | p([40,40,40]) | p([40,40,-40]) | p([-40,40,-40]))
+      | face(options(fill="#32628b") | p([-40,-40,-40]) | p([40,-40,-40]) | p([40,-40,40]) | p([-40,-40,40]))
+      | text(p=[40,46,40], text="A", color="#163653");
 }
 ```
 
@@ -28,25 +28,25 @@ draw group() | at([80,80]) {
 
 ## 相交面与坐标轴
 
-左图蓝色面位于纵深为零的平面，橙色面上每个点的纵深等于横坐标。两个面都写 `stroke("none")`，投影时沿横坐标为零的交线自动拆开第一个面，
+左图蓝色面位于纵深为零的平面，橙色面上每个点的纵深等于横坐标。两个面都写 `stroke="none"`，投影时沿横坐标为零的交线自动拆开第一个面，
 远片在蓝色面后，近片在前。交线上没有额外的描边。
 右图三根轴从同一个原点出发，与左图使用相同视角。纵深增加的方向在纸上指向左下。
 
 ```hxs
-draw rect([0,0],[350,176]) | fill("bg");
-draw group() | at([94,88]) {
- draw project() | view([22,-16,0])
-     | face(options() | p([-67,-22,-67]) | p([67,-22,67]) | p([67,22,67]) | p([-67,22,-67]) | fill("warm") | stroke("none"))
-     | face(options() | p([-42,-42,0]) | p([42,-42,0]) | p([42,42,0]) | p([-42,42,0]) | fill("accent") | stroke("none"));
+draw rect([0,0],[350,176], fill="bg");
+draw group(at=[94,88]) {
+ draw project(view=[22,-16,0])
+     | face(options(fill="warm", stroke="none") | p([-67,-22,-67]) | p([67,-22,67]) | p([67,22,67]) | p([-67,22,-67]))
+     | face(options(fill="accent", stroke="none") | p([-42,-42,0]) | p([42,-42,0]) | p([42,42,0]) | p([-42,42,0]));
 }
-draw group() | at([247,82]) {
- draw project() | view([22,-16,0])
-     | line(options() | p([0,0,0]) | p([76,0,0]) | stroke("accent") | arrow("end"))
-     | line(options() | p([0,0,0]) | p([0,70,0]) | stroke("text") | arrow("end"))
-     | line(options() | p([0,0,0]) | p([0,0,90]) | stroke("warm") | arrow("end"))
-     | text(options() | p([88,0,0]) | text("x") | color("accent"))
-     | text(options() | p([0,79,0]) | text("y"))
-     | text(options() | p([0,0,105]) | text("z") | color("warm"));
+draw group(at=[247,82]) {
+ draw project(view=[22,-16,0])
+     | line(options(stroke="accent", arrow="end") | p([0,0,0]) | p([76,0,0]))
+     | line(options(stroke="text", arrow="end") | p([0,0,0]) | p([0,70,0]))
+     | line(options(stroke="warm", arrow="end") | p([0,0,0]) | p([0,0,90]))
+     | text(p=[88,0,0], text="x", color="accent")
+     | text(p=[0,79,0], text="y")
+     | text(p=[0,0,105], text="z", color="warm");
 }
 ```
 
@@ -73,12 +73,12 @@ draw group() | at([247,82]) {
 圆和矩形位于同一张斜放的平面上。圆心与右上角分别命名为 C 和 B。连线使用投影后的两个点，文字保持水平。
 
 ```hxs
-draw paths() | plane("xy") | view([45,20,20]) | fill(alpha("accent",0.2)) | stroke("accent")
-    | anchors([["C",[60,40]],["B",[120,80]]]) {
+draw paths(plane="xy", view=[45,20,20], fill=alpha("accent",0.2), stroke="accent",
+    anchors=[["C",[60,40]],["B",[120,80]]]) {
   draw rect([0,0],[120,80]);
   draw circle([60,40],24);
 }
-draw line("C","B") | stroke("warm");
+draw line("C","B", stroke="warm");
 draw text("C","C");
 draw text("B","B");
 ```

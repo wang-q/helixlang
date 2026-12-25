@@ -6,39 +6,39 @@
 520 as @x1;
 
 layer 0;
-draw rect([0, 0],[@W, @H]) | fill("bg");
+draw rect([0, 0],[@W, @H], fill="bg");
 
 // 月份刻度：六格，线从底到顶
 each [0, 1, 2, 3, 4, 5, 6] as @i {
-	draw line([@x0 + @i * 66.7, 72],[@x0 + @i * 66.7, 256]) | stroke("border") | width(1);
+	draw line([@x0 + @i * 66.7, 72],[@x0 + @i * 66.7, 256], stroke="border", width=1);
 }
 
 // 五条任务：起点、长度、颜色写在值里
 each [[232, 8, 190, "accent"], [196, 60, 250, "warm"], [160, 132, 120, "match"], [124, 178, 260, "miss"], [88, 240, 200, "text_dim"]] as [@y, @l, @w, @c] {
-	draw rect([@x0 + @l, @y - 9],[@x0 + @l + @w, @y + 9]) | fill(alpha(@c,0.75)) | stroke(@c) | width(1)
-     | corner(6);
+	draw rect([@x0 + @l, @y - 9],[@x0 + @l + @w, @y + 9], fill=alpha(@c,0.75), stroke=@c, width=1,
+     corner=6);
 }
 
 // 今日线：虚线 + 顶部箭头
-draw line([352, 64],[352, 268]) | stroke("text") | width(1.2) | dash("densely-dashed");
-draw line([352, 268],[352, 276]) | stroke("text") | width(1.2) | arrow("end");
+draw line([352, 64],[352, 268], stroke="text", width=1.2, dash="densely-dashed");
+draw line([352, 268],[352, 276], stroke="text", width=1.2, arrow="end");
 
 // 里程碑：一颗点
-draw circle([468, 160],5) | fill("text");
-draw circle([468, 160],11) | stroke("text") | width(1);
+draw circle([468, 160],5, fill="text");
+draw circle([468, 160],11, stroke="text", width=1);
 
 layer 1;
-draw text([24, 312],"五条任务，一条今天") | size(18) | color("text");
-draw text([24, 290],"横条的长度就是工期；六格刻度均分，间距 66.7 = (520−120)/6") | size(10) | color("text_dim");
+draw text([24, 312],"五条任务，一条今天", size=18, color="text");
+draw text([24, 290],"横条的长度就是工期；六格刻度均分，间距 66.7 = (520−120)/6", size=10, color="text_dim");
 
-draw text([24, 228],"取数") | size(10) | color("text_secondary");
-draw text([24, 192],"清洗") | size(10) | color("text_secondary");
-draw text([24, 156],"建模") | size(10) | color("text_secondary");
-draw text([24, 120],"评审") | size(10) | color("text_secondary");
-draw text([24, 84],"交付") | size(10) | color("text_secondary");
+draw text([24, 228],"取数", size=10, color="text_secondary");
+draw text([24, 192],"清洗", size=10, color="text_secondary");
+draw text([24, 156],"建模", size=10, color="text_secondary");
+draw text([24, 120],"评审", size=10, color="text_secondary");
+draw text([24, 84],"交付", size=10, color="text_secondary");
 
-draw text([356, 284],"今天") | size(9) | color("text");
+draw text([356, 284],"今天", size=9, color="text");
 each [["M1", 120], ["M2", 187], ["M3", 254], ["M4", 320], ["M5", 387], ["M6", 454]] as [@m, @x] {
-	draw text([@x, 54],@m) | size(9) | color("text_dim");
+	draw text([@x, 54],@m, size=9, color="text_dim");
 }
-draw text([492, 156],"里程碑") | size(9) | color("text_dim");
+draw text([492, 156],"里程碑", size=9, color="text_dim");

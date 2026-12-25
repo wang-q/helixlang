@@ -1,18 +1,11 @@
-//! Drawing modifiers use ordinary host calls. A flag has just the implicit
-//! receiver. A modifier with two arguments stores them together in an array.
+//! Named drawing options and ordered annotations, series and projected objects.
 
 use super::{
-    Graphic, Key, RangeInclusive, Text, Value, ast, coordinates, entry, eval, kind,
-    pairs, slots,
+    Graphic, Key, Text, Value, ast, coordinates, entry, eval, kind, pairs, slots,
 };
 use crate::syntax::parse::diagnostic::MAX_NESTING_DEPTH;
 
-pub(super) fn key_name(name: &str) -> &str {
-    ast::MODIFIER_NAMES
-        .iter()
-        .find_map(|&(word, key)| (word == name).then_some(key))
-        .unwrap_or(name)
-}
+const EXPECTED_OPTIONS: &str = "Expected an array of drawing options";
 
 fn flag(key: &str) -> bool {
     matches!(
@@ -26,7 +19,7 @@ fn flag(key: &str) -> bool {
             | "cull"
             | "dashexpand"
             | "dot"
-            | "draw"
+            | "outline"
             | "fit"
             | "floating"
             | "grid"
@@ -56,64 +49,61 @@ fn optional_second(key: &str) -> bool {
     )
 }
 
-pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
-    if name == "draw" {
-        return None;
-    }
-    let key = key_name(name);
-    Some(match key {
-        "bg" | "wave" | "tips" | "shadow" | "snake" => 1..=2,
-        _ if optional_second(key) => 2..=3,
-        _ if flag(key) => 1..=1,
-        _ if crate::KEY_NAMES.contains(&key) => 2..=2,
-        _ => return None,
-    })
-}
-
 // Singleton keys can be replaced in place. Preserve cross-key order for
 // annotations, series and projected objects, including interleaved kinds.
-fn repeated(owner: &str, key: &str) -> bool {
+pub(super) fn repeated(owner: &str, key: &str) -> bool {
     matches!(key, "label" | "pin" | "mark" | "collapse" | "branch" | "p")
         || (owner == "chart" && matches!(key, "line" | "scatter" | "bar" | "histogram"))
         || (owner == "project" && matches!(key, "line" | "point" | "face" | "text"))
 }
 
+// Projected points and scatter markers can be single fields on options.
+// Calls to p() and mark() still append entries to the ordered items.
+fn ordered_only(owner: &str, key: &str) -> bool {
+    repeated(owner, key) && !(owner == "options" && matches!(key, "p" | "mark"))
+}
+
+pub(super) fn normalize(key: &str, value: &Value) -> Value {
+    match (key, value) {
+        // TikZ's circular drop shadow (tikzlibraryshadows.code.tex:73).
+        ("shadow", Value::Bool(true)) => Value::Float(1.1),
+        ("snake", Value::Bool(true)) => Value::Float(0.),
+        ("bg", Value::Bool(true)) => Text("bg".into()),
+        _ => value.clone(),
+    }
+}
+
 impl<'a> Graphic<'a> {
-    pub(super) fn set(&mut self, name: &'a str, args: &[Value]) -> Result<(), String> {
-        let key = key_name(name);
-        let value = match args {
-            // TikZ's circular drop shadow (tikzlibraryshadows.code.tex:73).
-            [] if key == "shadow" => Value::Float(1.1),
-            [] if key == "snake" => Value::Float(0.),
-            [] if key == "bg" => Text("bg".into()),
-            [] if flag(key) || matches!(key, "wave" | "tips") => Value::Bool(true),
-            [v] if !flag(key) => v.clone(),
-            [first, _]
-                if key == "dash" && !matches!(first, Text(_) | Value::List(_)) =>
-            {
-                return Err(
-                    "`dash` requires a pattern such as `[4,2]` before its phase.".into(),
-                );
-            }
-            [first, second] if optional_second(key) => {
-                Value::List([first.clone(), second.clone()].into())
-            }
-            _ => return Err(format!("Invalid arguments for `{name}`")),
-        };
+    pub(super) fn apply(
+        &mut self,
+        named: &'a [Value],
+        replace: bool,
+    ) -> Result<(), super::CallError> {
+        for item in named {
+            let (key, value) = super::pair(item)?;
+            self.set(key, value, replace)
+                .map_err(|msg| super::CallError {
+                    key: Some(key.to_owned()),
+                    msg,
+                })?;
+        }
+        Ok(())
+    }
+
+    fn set(&mut self, key: &'a str, v: &Value, replace: bool) -> Result<(), String> {
+        if !replace && self.fields.contains_key(key) {
+            return Err(format!(
+                "Duplicate argument `{key}`. It was already supplied by position."
+            ));
+        }
+        let value = normalize(key, v);
         if super::required(self.kind)?.contains(&key) {
             self.fields.insert(key, value);
-            return self.check_position();
-        }
-        option(self.kind, key, &value, 0, 0, 0)?;
-        if repeated(self.kind, key) {
-            let mut items = match self.fields.remove("items") {
-                Some(Value::List(list)) => list.to_vec(),
-                None => vec![],
-                _ => return Err("Expected an array of drawing options".into()),
-            };
-            items.push(entry(key, value));
-            self.fields.insert("items", Value::List(items.into()));
+            self.check_position()?;
+        } else if ordered_only(self.kind, key) {
+            return Err(format!("Append `{key}` with a call in the pipeline."));
         } else {
+            option(self.kind, key, &value, 0, 0, 0)?;
             match key {
                 "fill" => {
                     self.fields.remove("pattern");
@@ -125,6 +115,18 @@ impl<'a> Graphic<'a> {
             }
             self.fields.insert(key, value);
         }
+        Ok(())
+    }
+
+    pub(super) fn append(&mut self, key: &str, value: Value) -> Result<(), String> {
+        option(self.kind, key, &value, 0, 0, 0)?;
+        let mut items = match self.fields.remove("items") {
+            Some(Value::List(list)) => list.to_vec(),
+            None => vec![],
+            _ => return Err(EXPECTED_OPTIONS.into()),
+        };
+        items.push(entry(key, value));
+        self.fields.insert("items", Value::List(items.into()));
         Ok(())
     }
 
@@ -141,28 +143,28 @@ impl<'a> Graphic<'a> {
         let skip = super::required(self.kind)?;
         let mut keys = vec![];
         for (&key, value) in &self.fields {
-            if skip.contains(&key) {
+            if skip.contains(&key) || key == "items" {
                 continue;
             }
-            if key == "items" {
-                for pair in pairs(value)? {
-                    let (name, v) = pair?;
-                    if !repeated(self.kind, name) {
-                        return Err(format!(
-                            "Unexpected repeated option `{name}` on `{}`",
-                            self.kind
-                        ));
-                    }
-                    keys.push(option(self.kind, name, v, line, col, depth)?);
-                }
-            } else if repeated(self.kind, key) {
-                // Sorting singleton fields would reorder these relative to `items`.
+            if ordered_only(self.kind, key) {
                 return Err(format!(
                     "Store `{key}` on `{}` in `items` as a [name,value] pair.",
                     self.kind
                 ));
-            } else {
-                keys.push(option(self.kind, key, value, line, col, depth)?);
+            }
+            keys.push(option(self.kind, key, value, line, col, depth)?);
+        }
+        // A named p= is the first vertex, followed by any piped p() calls.
+        if let Some(items) = self.fields.get("items") {
+            for pair in pairs(items)? {
+                let (name, v) = pair?;
+                if !repeated(self.kind, name) {
+                    return Err(format!(
+                        "Unexpected repeated option `{name}` on `{}`",
+                        self.kind
+                    ));
+                }
+                keys.push(option(self.kind, name, v, line, col, depth)?);
             }
         }
         Ok(keys)
@@ -235,7 +237,7 @@ fn placed_content(
     };
     let (body, mut opts) = content(value, line, col, depth).map_err(|why| {
         if key == "split" {
-            format!("Invalid `split_node` content. {why}")
+            format!("Invalid `split` content. {why}")
         } else {
             format!("`{key}` requires text, math or [position,text] such as `[\"north\",\"A\"]`. {why}")
         }
@@ -246,8 +248,8 @@ fn placed_content(
             .find(|k| !matches!(k.name.as_str(), "size" | "cut" | "face" | "color"))
     {
         return Err(format!(
-            "`split_node` does not accept `{}` on its lower part.",
-            ast::modifier_name(&k.name)
+            "`split` does not accept `{}` on its lower part.",
+            k.name
         ));
     }
     opts.insert(0, body);
@@ -280,9 +282,8 @@ fn arguments(key: &str, value: &Value) -> Result<ast::Value, String> {
     {
         return slots::option_value(key, value.clone());
     }
-    let name = ast::modifier_name(key);
     let [first, second] = items.as_slice() else {
-        return Err(format!("`{name}` requires a value or a pair of arguments."));
+        return Err(format!("`{key}` requires a value or a two-element array."));
     };
     let first = slots::option_value(key, first.clone())?;
     let second = match key {
@@ -292,20 +293,20 @@ fn arguments(key: &str, value: &Value) -> Result<ast::Value, String> {
         ),
         "shading" | "fading" => {
             let angle = eval::number(second).map_err(|why| {
-                format!("`{name}` requires a numeric angle in degrees. {why}")
+                format!("`{key}` requires a numeric angle in degrees. {why}")
             })?;
             ast::Value::Num(angle)
         }
         _ => {
             let n = eval::number(second).map_err(|why| {
-                format!("`{name}` requires a numeric second argument. {why}")
+                format!("`{key}` requires a numeric second element. {why}")
             })?;
             match key {
                 "double" if n < 0. => {
                     return Err("`double` width cannot be negative.".into());
                 }
                 "join" if n < 1. => {
-                    return Err("The `line_join` miter limit must be at least 1.".into());
+                    return Err("The `join` miter limit must be at least 1.".into());
                 }
                 "gap" if n < 0. => {
                     return Err("The vertical `gap` cannot be negative.".into());
@@ -329,24 +330,27 @@ fn option(
     col: u32,
     depth: usize,
 ) -> Result<Key, String> {
-    if !crate::KEY_NAMES.contains(&key) {
+    if !super::NAMED_OPTIONS.contains(&key) && !repeated(owner, key) {
         return Err(format!("Unknown drawing field `{key}`"));
     }
     let label = matches!(owner, "text" | "math");
     let val = match key {
-        _ if flag(key) || (key == "wave" && matches!(value, Value::Bool(true))) => {
-            if !matches!(value, Value::Bool(true)) {
-                return Err(format!("`{key}` is a flag and takes no argument"));
-            }
-            None
+        _ if flag(key) => match value {
+            Value::Bool(true) => None,
+            Value::Bool(false) => Some(ast::Value::Disabled),
+            _ => return Err(format!("`{key}` requires a boolean")),
+        },
+        "wave" | "bg" | "shadow" | "snake" if matches!(value, Value::Bool(false)) => {
+            Some(ast::Value::Disabled)
         }
+        "wave" if matches!(value, Value::Bool(true)) => None,
         _ if optional_second(key) => Some(arguments(key, value)?),
         "label" | "pin" | "split" => {
             Some(placed_content(key, value, line, col, depth + 1)?)
         }
         "angle" if matches!(owner, "arc" | "wedge") => {
             let (start, end) = coordinates::pair(value).map_err(|_| {
-                format!("`{owner}` requires `angle([start,end])` with two numbers.")
+                format!("`{owner}` requires `angle=[start,end]` with two numbers.")
             })?;
             Some(ast::Value::Coord(ast::Coord::Abs(start, end)))
         }
@@ -380,7 +384,7 @@ fn option(
             Some(ast::Value::Num(n))
         }
         "opacity" if label => {
-            return Err("Text and math do not accept `opacity`. Set transparency with `color(alpha('warm',0.4))`.".into());
+            return Err("Text and math do not accept `opacity`. Set transparency with `color=alpha('warm',0.4)`.".into());
         }
         "size" | "inset" if label => {
             let n = eval::number(value)?;
@@ -390,14 +394,12 @@ fn option(
             Some(ast::Value::Num(n))
         }
         "take" if !matches!(value,Text(s) if ast::dir_of(s).is_some()) => {
-            return Err(
-                "`take_side` requires `above`, `below`, `left`, or `right`.".into()
-            );
+            return Err("`take` requires `above`, `below`, `left`, or `right`.".into());
         }
         "bbox" => {
             if owner != "options" {
                 return Err(
-                    "Use `bbox` in `page options() | bbox([[0,0],[120,80]]);`.".into()
+                    "Use `bbox` in `page options(bbox=[[0,0],[120,80]]);`.".into()
                 );
             }
             let message = "`bbox` requires two corner coordinates.";
@@ -437,7 +439,7 @@ fn option(
             Some(step)
         }
         "style" if kind(value) != Some("options") => {
-            return Err(r#"`style` requires an options value. Use `style(@edge)` for a bound value or `style(options() | stroke("accent"))`."#.into());
+            return Err(r#"`style` requires an options value. Use `style=@edge` for a bound value or `style=options(stroke="accent")`."#.into());
         }
         "pinedge" if kind(value) != Some("options") => {
             return Err("`pinedge` requires an options value.".into());
@@ -486,7 +488,7 @@ fn option(
         }
         "bg" | "color" | "stroke" | "fill" => Some(ast::Value::Color(eval::ink(value)?)),
         "line" | "point" | "face" | "text" | "scatter" | "bar" | "histogram"
-        | "x-axis" | "y-axis" | "ticks" | "pinedge" | "decorate" | "branch"
+        | "x_axis" | "y_axis" | "ticks" | "pinedge" | "decorate" | "branch"
         | "collapse" | "style"
             if kind(value) == Some("options") =>
         {

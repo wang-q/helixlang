@@ -62,7 +62,7 @@ fn union(mut a: Bounds, b: Bounds) -> Bounds {
 ///
 /// Two parts: the shape itself, and the arrow tips that hang on its ends. A tip
 /// is a shape of its own — it is drawn beyond the end the path gave up, and a
-/// path with `stroke("none")` draws nothing but its tips — so the box has to take
+/// path with `stroke="none"` draws nothing but its tips — so the box has to take
 /// it in as well.
 pub(crate) fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     let shape = shape_bounds(item, font);
@@ -359,7 +359,7 @@ pub(in crate::compile) fn geometry_bounds(item: &Item, font: &Font) -> Option<Bo
 
 /// The box a run or a formula occupies, before any turn.
 ///
-/// A mark's `outline()` strokes this box grown by `inset`, and `name` hands the same
+/// A mark's `outline=true` strokes this box grown by `inset`, and `name` hands the same
 /// box out, so the two readers measure the words in one place.
 pub(in crate::compile) fn words_box(item: &Item, font: &Font) -> Option<Bounds> {
     let (pos, anchor, m) = match item {
@@ -491,7 +491,7 @@ pub(in crate::compile) fn region_of_shape(shape: &Shape) -> Item {
 
 /// A named path as a clip region.
 ///
-/// The path is closed whether or not the statement said `close()`: a region is a
+/// The path is closed whether or not the statement said `close=true`: a region is a
 /// face. Its segments go into the item as they are, so a clip keeps whatever
 /// shape the path has, at the precision the path has.
 pub(in crate::compile) fn region_of_path(path: &geom::Path) -> Result<Item, String> {

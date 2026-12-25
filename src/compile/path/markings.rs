@@ -223,7 +223,7 @@ impl Compiler<'_> {
     ) {
         let item = if let Some(key) = decoration {
             let result = if item.style().is_some_and(|s| s.zigzag) {
-                Err("cannot be combined with `zigzag()`".into())
+                Err("cannot be combined with `zigzag=true`".into())
             } else {
                 decorated(&item, &key)
             };

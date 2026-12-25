@@ -79,7 +79,7 @@ impl Compiler<'_> {
         self.names.get(name).copied()
     }
 
-    /// `group() | name("panel")`: the box the group's ink covers, as one more entry in
+    /// `group(name="panel")`: the box the group's ink covers, as one more entry in
     /// the shape table.
     ///
     /// Measured once the body is written, from the items it left behind, and the
@@ -113,7 +113,7 @@ impl Compiler<'_> {
     /// Registers a shape's name when the collect pass could not.
     ///
     /// A box using `"ink"` is measurable only during emission. As for
-    /// `group() | name("panel")`, its name is available after its statement. Preserve
+    /// `group(name="panel")`, its name is available after its statement. Preserve
     /// any earlier registration made by `collect_pass`.
     pub(in crate::compile) fn name_late(&mut self, name: Option<&str>, shape: Shape) {
         let Some(name) = name else {

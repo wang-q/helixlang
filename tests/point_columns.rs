@@ -20,21 +20,21 @@ fn curves_consume_point_arrays_in_written_order() {
     for (src, spelled) in [
         (
             "8 as @dy; (p => offset(@p,[0,@dy])) as @raise;
-             draw line([[0,0],[15,3],[30,1]] | map(@raise)) | stroke('accent');
+             draw line([[0,0],[15,3],[30,1]] | map(@raise), stroke='accent');
              draw [15,3] | @raise() | offset([0,4]) | text('A');",
-            "draw line([0,8],[15,11],[30,9]) | stroke('accent'); draw text([15,15],'A');",
+            "draw line([0,8],[15,11],[30,9], stroke='accent'); draw text([15,15],'A');",
         ),
         (
-            "draw spline(map(range(4), n => [@n*20,@n**2])) | width(2);",
-            "draw spline([0,0],[20,1],[40,4],[60,9]) | width(2);",
+            "draw spline(map(range(4), n => [@n*20,@n**2]), width=2);",
+            "draw spline([0,0],[20,1],[40,4],[60,9], width=2);",
         ),
         (
-            "[[20,40],[40,40]] as @middle; draw spline([0,0],@middle,[60,0]) | close();",
-            "draw spline([0,0],[20,40],[40,40],[60,0]) | close();",
+            "[[20,40],[40,40]] as @middle; draw spline([0,0],@middle,[60,0], close=true);",
+            "draw spline([0,0],[20,40],[40,40],[60,0], close=true);",
         ),
         (
-            "draw spline([[0,0],[20,40]],advance([20,0]),relative([20,-40])) | via('hobby');",
-            "draw spline([0,0],[20,40],[40,40],[60,0]) | via('hobby');",
+            "draw spline([[0,0],[20,40]],advance([20,0]),relative([20,-40]), via='hobby');",
+            "draw spline([0,0],[20,40],[40,40],[60,0], via='hobby');",
         ),
         (
             "draw curve([0,0],[[10,20],[20,20],[30,0]],[[40,-20],[50,-20],[60,0]]);",
@@ -179,7 +179,7 @@ fn coverage_selects_the_last_tie_and_rejects_an_empty_peak() {
 #[test]
 fn independently_supplied_bar_endpoints_and_colours_stay_together() {
     let src = "each zip_strict(@starts,@ends,@fills) as [@a,@b,@color] {
-        draw rect(@a,@b) | fill(@color);
+        draw rect(@a,@b, fill=@color);
     }";
     let mut vars = Vars::from([
         ("starts".into(), Var::Points(vec![(40., 0.), (5., 0.)])),

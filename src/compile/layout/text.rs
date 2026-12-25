@@ -176,7 +176,7 @@ pub(in crate::compile) struct BoxKeys {
 /// The nine compass words are multiples of the two half-sides, so they are
 /// known the moment the word is read. A baseline word is not: how far above the
 /// middle the baseline sits depends on the words, and how much of the frame
-/// that is depends on the frame's final height, which `minimum` and the ellipse's
+/// that is depends on the frame's final height, which `min` and the ellipse's
 /// `√2` both move. So the word is kept, and the height is filled in when the
 /// box is known.
 #[derive(Clone, Copy)]
@@ -191,7 +191,7 @@ pub(in crate::compile) enum Hang {
 }
 
 /// The words a box may hang by: the nine compass words, and the three that name
-/// a baseline. One table for both, so `anchor("base_west")` and `anchor("a","base_west")`
+/// a baseline. One table for both, so `anchor="base_west"` and `anchor("a","base_west")`
 /// cannot drift apart.
 pub(in crate::compile) fn hang_word(word: &str) -> Option<Hang> {
     if let Some(sx) = Shape::base_sign(word) {
@@ -239,7 +239,7 @@ impl BoxKeys {
 /// taken, so that `anchor` reads the same on a label and on a box.
 /// The words `anchor` on a line of type takes, and the two axes each names.
 ///
-/// The compass words are `Shape::sign`'s table, so `anchor("north_east")` and
+/// The compass words are `Shape::sign`'s table, so `anchor="north_east"` and
 /// `anchor("a","north_east")` name one point; `base`, `base_west` and `base_east` are the
 /// baseline spellings, which only a line of type has. TikZ spells them with a
 /// space (`anchor=base west`); here the two halves are joined with `_`, as they
@@ -282,7 +282,7 @@ pub(in crate::compile) struct Node {
     /// The words every node has: TikZ's `text` part, which sits in the upper
     /// half when the shape is split.
     pub(in crate::compile) upper: Part,
-    /// The other half of a split shape — `circle(@p) | text("A") | split_node("B")` — where TikZ's
+    /// The other half of a split shape — `circle(@p, text="A", split="B")` — where TikZ's
     /// `\nodepart{lower}` puts its words. `None` for a node of one part.
     pub(in crate::compile) lower: Option<Part>,
     /// `inner sep`, on every side. One number for the whole node: TikZ has one
@@ -344,7 +344,7 @@ pub(in crate::compile) struct Part {
     /// `up` and `down` are the words' own box until `textheight` or
     /// `textdepth` writes one; a written number replaces the measured one
     /// whole, line gaps included, because it is the author's claim about the
-    /// box and not a floor under it (`minimum` sets the floor).
+    /// box and not a floor under it (`min` sets the floor).
     pub(in crate::compile) w: f32,
     pub(in crate::compile) up: f32,
     pub(in crate::compile) down: f32,
@@ -493,7 +493,7 @@ pub(in crate::compile) fn node_in(
         note.push(Diag {
             line: k.line,
             col: k.col,
-            msg: "`split_node` requires `text` or `math` for the upper half.".into(),
+            msg: "`split` requires `text` or `math` for the upper half.".into(),
         });
         return None;
     }
@@ -683,7 +683,7 @@ fn part_in(
         // author asked for that break, not for a paragraph.
         //
         // Every piece of a paragraph but its last ends where the column ran
-        // out; that is the break `align("justify")` stretches, and the reason a
+        // out; that is the break `align="justify"` stretches, and the reason a
         // last line and a written break are not stretched (see `LabelLine`).
         let mut lines: Vec<LabelLine> = Vec::new();
         match textwidth {
@@ -893,7 +893,7 @@ pub(in crate::compile) fn edge(align: Align, w: f32) -> (f32, Anchor) {
     }
 }
 
-/// Whether a line has a gap for `align("justify")` to widen.
+/// Whether a line has a gap for `align="justify"` to widen.
 ///
 /// The gaps are the spaces between words, so a line of one word offers none —
 /// and neither does a line of Chinese, which this language breaks between
@@ -1072,7 +1072,7 @@ impl Keys {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `anchor('{name}')`{hint}; anchors are {}",
+                            "Unknown `anchor='{name}'`{hint}; anchors are {}",
                             ANCHORS_TEXT.join(" ")
                         ),
                     });
@@ -1113,7 +1113,7 @@ impl Keys {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "Unknown `anchor('{word}')`{hint}; anchors are {}",
+                        "Unknown `anchor='{word}'`{hint}; anchors are {}",
                         ANCHORS.join(" ")
                     ),
                 });

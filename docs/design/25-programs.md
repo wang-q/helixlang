@@ -71,7 +71,7 @@ HelixExpr 解析，值为 3。`Library::register_pic` 和 `register_pic_with` �
 其中 `2 as @r;` 必须写分号。调用 `Library::execute` 的文件仍可以有结果表达式。
 
 指令名和构造函数名都可用作函数形参，例如 `draw => @draw + 1` 与 `circle => @circle + 1`。
-`trim(" x ")` 调用公共函数，`page options() | left(0);` 调整绘图的左边界。
+`trim(" x ")` 调用公共函数，`page options(left=0);` 调整绘图的左边界。
 单独执行 `circle([0,0],10)` 返回一个图形值。`draw circle([0,0],10);` 绘制一个圆。
 跨语句函数、错误顺序和工作量的对照见[混合程序的作用域](26-expression-extensions.md#混合程序的作用域)。
 

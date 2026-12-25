@@ -3,9 +3,9 @@ use helixlang::{Item, P, compile};
 #[test]
 fn concave_border_uses_crossing_nearest_the_other_endpoint() {
     let fig = compile(
-        "draw line([1,3],[12,3]) | startborder('wall') | name('link');
+        "draw line([1,3],[12,3], startborder='wall', name='link');
  draw circle(on_path('link',0),1);
- draw line([0,0],[8,0],[8,6],[6,6],[6,1],[2,1],[2,6],[0,6]) | close() | name('wall');",
+ draw line([0,0],[8,0],[8,6],[6,6],[6,1],[2,1],[2,6],[0,6], close=true, name='wall');",
     )
     .unwrap();
     assert!(matches!(&fig.items[0],Item::Line{pts,..} if pts[0]==P::new(8.,3.)));
@@ -15,10 +15,10 @@ fn concave_border_uses_crossing_nearest_the_other_endpoint() {
 #[test]
 fn transformed_borders_trim_both_ends() {
     let fig = compile(
-        "draw group() | rotate(90) | scale(2) {
- draw line([-2,-2],[2,-2],[2,2],[-2,2]) | close() | name('a');
- draw line([8,-2],[12,-2],[12,2],[8,2]) | close() | name('b');
- draw line([0,0],[10,0]) | startborder('a') | endborder('b');
+        "draw group(rotate=90, scale=2) {
+ draw line([-2,-2],[2,-2],[2,2],[-2,2], close=true, name='a');
+ draw line([8,-2],[12,-2],[12,2],[8,2], close=true, name='b');
+ draw line([0,0],[10,0], startborder='a', endborder='b');
  }",
     )
     .unwrap();
@@ -30,13 +30,13 @@ fn transformed_borders_trim_both_ends() {
 #[test]
 fn reject_missing_open_and_missed_borders() {
     for key in [
-        "| startborder('nope')",
-        "| endborder('p')",
-        "| startborder('q')",
-        "| startborder(1)",
+        "| with(startborder='nope')",
+        "| with(endborder='p')",
+        "| with(startborder='q')",
+        "| with(startborder=1)",
     ] {
         let src = format!(
-            "draw line([0,0],[2,0]) | name('p'); draw line([0,0],[2,0],[1,1]) | close() | name('q'); draw line([0,4],[5,4]) {key};"
+            "draw line([0,0],[2,0], name='p'); draw line([0,0],[2,0],[1,1], close=true, name='q'); draw line([0,4],[5,4]) {key};"
         );
         assert!(compile(&src).is_err(), "{key}");
     }
@@ -46,8 +46,8 @@ fn reject_missing_open_and_missed_borders() {
 fn marks_use_pixel_spacing_and_left_normal() {
     let fig = compile(
         "group([circle([0,0],1)]) as @dot;
- draw line([100,0],[0,0]) | name('track');
- draw @dot | at(on_path('track',0.1)) | sloped() | upsidedown() | offset(3) | step(20) | stop(0.7);",
+ draw line([100,0],[0,0], name='track');
+ draw @dot | with(at=on_path('track',0.1), sloped=true, upsidedown=true, offset=3, step=20, stop=0.7);",
     )
     .unwrap();
     assert_eq!(fig.items.len(), 5);
@@ -61,14 +61,14 @@ fn marks_use_pixel_spacing_and_left_normal() {
 #[test]
 fn repeated_groups_reject_ambiguous_names_and_invalid_steps() {
     for keys in [
-        "| step(0)",
-        "| step(0.00001)",
-        "| step(2) | stop(0.1)",
-        "| stop(0.9)",
+        "| with(step=0)",
+        "| with(step=0.00001)",
+        "| with(step=2, stop=0.1)",
+        "| with(stop=0.9)",
         "| offset([1,2,3])",
-        "| step(10) | name('a')",
+        "| with(step=10, name='a')",
     ] {
-        assert!(compile(&format!("draw line([0,0],[100,0]) | name('p'); draw group() | at(on_path('p',0.2)) | sloped() {keys} {{draw circle([0,0],1);}}")).is_err(),"{keys}");
+        assert!(compile(&format!("draw line([0,0],[100,0], name='p'); draw group(at=on_path('p',0.2), sloped=true) {keys} {{draw circle([0,0],1);}}")).is_err(),"{keys}");
     }
 }
 
@@ -76,9 +76,9 @@ fn repeated_groups_reject_ambiguous_names_and_invalid_steps() {
 fn rotated_mark_offset_agrees_with_forward_anchors() {
     let fig = compile(
         "draw circle('dot',2);
-    options() | at(on_path('p',0.5)) | sloped() | offset(-4) as @follow;
-    draw group() | style(@follow) { draw point([2,0],'dot'); }
-    draw line([0,0],[0,80]) | name('p');",
+    options(at=on_path('p',0.5), sloped=true, offset=-4) as @follow;
+    draw group(style=@follow) { draw point([2,0],'dot'); }
+    draw line([0,0],[0,80], name='p');",
     )
     .unwrap();
     assert!(matches!(&fig.items[0],Item::Circle{center,..} if *center==P::new(4.,42.)));
@@ -88,11 +88,11 @@ fn rotated_mark_offset_agrees_with_forward_anchors() {
 fn nested_repeats_and_names_in_bodies_are_diagnosed() {
     for body in [
         "draw point([1,1],'n');",
-        "draw group() | at(on_path('p',0)) | sloped() | step(1) { draw circle([0,0],1); }",
-        "draw line([0,0],[1,1]) | name('b');",
+        "draw group(at=on_path('p',0), sloped=true, step=1) { draw circle([0,0],1); }",
+        "draw line([0,0],[1,1], name='b');",
     ] {
         let src = format!(
-            "draw line([0,0],[20,0]) | name('p'); draw group() | at(on_path('p',0)) | sloped() | step(5) {{ {body} }}"
+            "draw line([0,0],[20,0], name='p'); draw group(at=on_path('p',0), sloped=true, step=5) {{ {body} }}"
         );
         assert!(
             compile(&src)
@@ -105,9 +105,9 @@ fn nested_repeats_and_names_in_bodies_are_diagnosed() {
 
 #[test]
 fn overlapping_borders_must_not_reverse_a_connector() {
-    let source = "draw line([-1,-1],[7,-1],[7,1],[-1,1]) | close() | name('a');
-    draw line([5,-1],[12,-1],[12,1],[5,1]) | close() | name('b');
-    draw line([0,0],[10,0]) | startborder('a') | endborder('b');";
+    let source = "draw line([-1,-1],[7,-1],[7,1],[-1,1], close=true, name='a');
+    draw line([5,-1],[12,-1],[12,1],[5,1], close=true, name='b');
+    draw line([0,0],[10,0], startborder='a', endborder='b');";
     assert!(
         compile(source)
             .unwrap_err()
@@ -118,9 +118,9 @@ fn overlapping_borders_must_not_reverse_a_connector() {
 
 #[test]
 fn repeat_on_a_curve_preserves_clip_and_source_mapping() {
-    let source = "draw circle([0,0],100) | name('mask');
- draw curve([0,0],[0,30],[30,30],[30,0]) | name('p');
- draw group() | at(on_path('p',0)) | sloped() | step(18) | clip('mask') {
+    let source = "draw circle([0,0],100, name='mask');
+ draw curve([0,0],[0,30],[30,30],[30,0], name='p');
+ draw group(at=on_path('p',0), sloped=true, step=18, clip='mask') {
  draw circle([0,0],1);
  }";
     let f = helixlang::compile_with_source_map(
@@ -142,9 +142,9 @@ fn custom_borders_follow_controls_knots_and_corners() {
         "draw line([0,0],hv([10,10]))",
     ] {
         let f = compile(&format!(
-            "draw line([-2,-2],[2,-2],[2,2],[-2,2]) | close() | name('a');
-        draw line([8,8],[12,8],[12,12],[8,12]) | close() | name('b');
-        {path} | startborder('a') | endborder('b') | name('link');
+            "draw line([-2,-2],[2,-2],[2,2],[-2,2], close=true, name='a');
+        draw line([8,8],[12,8],[12,12],[8,12], close=true, name='b');
+        {path} | with(startborder='a', endborder='b', name='link');
         draw circle(on_path('link',0),1); draw circle(on_path('link',1),1);"
         ))
         .unwrap();
@@ -156,11 +156,11 @@ fn custom_borders_follow_controls_knots_and_corners() {
     }
     for path in [
         "draw curve([0,0],[1,0],[10,5],[10,10])",
-        "draw spline([0,0],[5,0],[10,5]) | close()",
+        "draw spline([0,0],[5,0],[10,5], close=true)",
     ] {
         assert!(
             compile(&format!(
-                "draw line([-2,-2],[2,-2],[2,2],[-2,2]) | close() | name('a'); {path} | startborder('a');"
+                "draw line([-2,-2],[2,-2],[2,2],[-2,2], close=true, name='a'); {path} | with(startborder='a');"
             ))
             .is_err()
         );
@@ -170,12 +170,12 @@ fn custom_borders_follow_controls_knots_and_corners() {
 #[test]
 fn transformed_connector_samples_agree_with_emitted_endpoints() {
     let fig = compile(
-        "draw group() | rotate(90) | scale(2) {
+        "draw group(rotate=90, scale=2) {
         draw circle(on_path('link',0),1);
         draw circle(on_path('link',1),1);
-        draw line([0,0],[10,0]) | startborder('a') | endborder('b') | name('link');
-        draw line([-2,-2],[2,-2],[2,2],[-2,2]) | close() | name('a');
-        draw line([8,-2],[12,-2],[12,2],[8,2]) | close() | name('b');
+        draw line([0,0],[10,0], startborder='a', endborder='b', name='link');
+        draw line([-2,-2],[2,-2],[2,2],[-2,2], close=true, name='a');
+        draw line([8,-2],[12,-2],[12,2],[8,2], close=true, name='b');
     }",
     )
     .unwrap();

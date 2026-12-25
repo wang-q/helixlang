@@ -8,40 +8,40 @@
 520 as @right;
 
 layer 0;
-draw rect([0, 0],[@W, @H]) | fill("bg");
-draw grid([@ox, @oy],[@right, @top],32) | phase("corner") | stroke("border") | width(0.8);
+draw rect([0, 0],[@W, @H], fill="bg");
+draw grid([@ox, @oy],[@right, @top],32, phase="corner", stroke="border", width=0.8);
 
 // 八根柱：左边缘 x、高度 h、颜色名都写在那组值里
 each [[80, 96, "accent"], [132, 132, "accent"], [184, 74, "accent"], [236, 158, "accent"], [288, 118, "accent"], [340, 46, "warm"], [392, 88, "accent"], [444, 62, "accent"]] as [@x, @h, @c] {
-	draw rect([@x, @oy],[@x + 34, @oy + @h]) | fill(alpha(@c,0.85)) | stroke(@c) | width(1);
+	draw rect([@x, @oy],[@x + 34, @oy + @h], fill=alpha(@c,0.85), stroke=@c, width=1);
 }
 
 // 误差棒：只画后四根
 each [[236, 158, 14], [288, 118, 10], [340, 46, 8], [392, 88, 12]] as [@x, @h, @e] {
-	draw line([@x + 17, @oy + @h - @e],[@x + 17, @oy + @h + @e]) | stroke("text") | width(1.2);
-	draw line([@x + 12, @oy + @h + @e],[@x + 22, @oy + @h + @e]) | stroke("text") | width(1.2);
+	draw line([@x + 17, @oy + @h - @e],[@x + 17, @oy + @h + @e], stroke="text", width=1.2);
+	draw line([@x + 12, @oy + @h + @e],[@x + 22, @oy + @h + @e], stroke="text", width=1.2);
 }
 
 // 均值线与两条轴
-draw line([@ox, 140],[@right, 140]) | stroke("miss") | width(1.4) | dash("dashed");
-draw line([@ox, @oy],[@right, @oy]) | stroke("text_secondary") | width(1.4) | arrow("end");
-draw line([@ox, @oy],[@ox, @top]) | stroke("text_secondary") | width(1.4) | arrow("end");
+draw line([@ox, 140],[@right, 140], stroke="miss", width=1.4, dash="dashed");
+draw line([@ox, @oy],[@right, @oy], stroke="text_secondary", width=1.4, arrow="end");
+draw line([@ox, @oy],[@ox, @top], stroke="text_secondary", width=1.4, arrow="end");
 
 // 刻度：x 轴八格、y 轴四条
 each [0, 1, 2, 3, 4, 5, 6, 7] as @i {
-	draw line([@ox + 16 + @i * 52, @oy - 6],[@ox + 16 + @i * 52, @oy]) | stroke("border") | width(1);
+	draw line([@ox + 16 + @i * 52, @oy - 6],[@ox + 16 + @i * 52, @oy], stroke="border", width=1);
 }
 each [[0, 72], [50, 136], [100, 200], [150, 264]] as [@v, @y] {
-	draw line([@ox, @y],[@ox - 6, @y]) | stroke("border") | width(1);
+	draw line([@ox, @y],[@ox - 6, @y], stroke="border", width=1);
 }
 
 layer 1;
-draw text([24, 316],"八个条件，两处离群") | size(18) | color("text");
-draw text([24, 294],"橙色两根越过均值线；后四根带误差棒") | size(10) | color("text_dim");
-draw text([536, 148],"均值 83") | size(9) | color("miss") | anchor("base_east");
+draw text([24, 316],"八个条件，两处离群", size=18, color="text");
+draw text([24, 294],"橙色两根越过均值线；后四根带误差棒", size=10, color="text_dim");
+draw text([536, 148],"均值 83", size=9, color="miss", anchor="base_east");
 each [["1", 97], ["2", 149], ["3", 201], ["4", 253], ["5", 305], ["6", 357], ["7", 409], ["8", 461]] as [@n, @x] {
-	draw text([@x, 58],@n) | size(9) | color("text_dim") | anchor("base");
+	draw text([@x, 58],@n, size=9, color="text_dim", anchor="base");
 }
-draw text([536, 40],"条件编号（从左到右）") | size(9) | color("text_dim") | anchor("base_east");
-draw text([@ox - 12, 100],"0") | size(9) | color("text_dim") | anchor("base_east");
-draw text([@ox - 12, 264],"150") | size(9) | color("text_dim") | anchor("base_east");
+draw text([536, 40],"条件编号（从左到右）", size=9, color="text_dim", anchor="base_east");
+draw text([@ox - 12, 100],"0", size=9, color="text_dim", anchor="base_east");
+draw text([@ox - 12, 264],"150", size=9, color="text_dim", anchor="base_east");

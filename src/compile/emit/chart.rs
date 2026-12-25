@@ -7,7 +7,7 @@ use crate::compile::{
     style::{Ink, Keys},
 };
 use crate::{
-    ast::{Diag, Key, Stmt, Value, modifier_name},
+    ast::{Diag, Key, Stmt, Value},
     expr::Value as Input,
     font::{Cut, Face, Font},
     geom,
@@ -30,7 +30,7 @@ fn block(k: &Key) -> Result<Vec<Key>, Diag> {
     } else {
         Err(err(
             k,
-            format!("Expected an options value for `{}`", modifier_name(&k.name)),
+            format!("Expected an options value for `{}`", k.name),
         ))
     }
 }
@@ -38,10 +38,7 @@ fn block(k: &Key) -> Result<Vec<Key>, Diag> {
 fn word(k: &Key) -> Result<&str, Diag> {
     match &k.value {
         Some(Value::Ident(s) | Value::Str(s)) => Ok(s),
-        _ => Err(err(
-            k,
-            format!("Expected text for `{}`", modifier_name(&k.name)),
-        )),
+        _ => Err(err(k, format!("Expected text for `{}`", k.name))),
     }
 }
 
@@ -55,10 +52,7 @@ fn number(keys: &mut Keys, name: &str) -> Result<Option<f64>, Diag> {
     keys.take(name)
         .map(|k| match k.value {
             Some(Value::Num(v)) if v.is_finite() => Ok(v),
-            _ => Err(err(
-                &k,
-                format!("Expected a finite number for `{}`", modifier_name(name)),
-            )),
+            _ => Err(err(&k, format!("Expected a finite number for `{name}`"))),
         })
         .transpose()
 }
@@ -141,12 +135,12 @@ fn column(
             format!(
                 "Chart columns must have equal length: table has {}, `{}` has {}",
                 rows.len(),
-                modifier_name(&k.name),
+                k.name,
                 values.len()
             ),
         ));
     }
-    let name = field.unwrap_or_else(|| modifier_name(&k.name));
+    let name = field.unwrap_or(&k.name);
     let detail = if k.name == "error" {
         " (expected a finite nonnegative error)"
     } else {
@@ -270,7 +264,7 @@ impl Compiler<'_> {
             return;
         }
         let key = Key {
-            name: "x-axis".into(),
+            name: "x_axis".into(),
             line,
             col: 1,
             value: Some(Value::Keys(vec![])),
@@ -395,7 +389,7 @@ impl Compiler<'_> {
         let sci = match string(&mut ticks, "format")?.as_deref() {
             None => false,
             Some("sci") => true,
-            _ => return Err(err(at, "Expected `format('sci')`")),
+            _ => return Err(err(at, "Expected `format='sci'`")),
         };
         self.report_leftovers(&ticks);
         let mut axis = Axis {
@@ -542,10 +536,7 @@ impl Compiler<'_> {
         }) {
             return Err(err(
                 bad,
-                format!(
-                    "Unsupported chart series key `{}`",
-                    modifier_name(&bad.name)
-                ),
+                format!("Unsupported chart series key `{}`", bad.name),
             ));
         }
         // The fill belongs to the band. Only the remaining keys style the center line.
@@ -578,7 +569,7 @@ impl Compiler<'_> {
             unreachable!()
         };
         let mut keys = self.keys(keys.clone());
-        let mut xkey = keys.take("x-axis");
+        let mut xkey = keys.take("x_axis");
         let stacked = keys.flag("stacked", &mut self.diags);
         let mut auto = false;
         let mut categories = None;
@@ -587,8 +578,8 @@ impl Compiler<'_> {
             if opts.flag("categorical", &mut self.diags) {
                 auto = opts.flag("autorotate", &mut self.diags);
                 categories = Some(Categories::new());
-                key.value = Some(Value::Keys(opts.items));
             }
+            key.value = Some(Value::Keys(opts.items));
         }
         let mut series = vec![];
         for k in keys.marks(&["line", "scatter", "bar", "histogram"]) {
@@ -656,7 +647,7 @@ impl Compiler<'_> {
             col: 1,
             value: Some(Value::Keys(vec![])),
         };
-        let xkey = xkey.unwrap_or_else(|| default_axis("x-axis"));
+        let xkey = xkey.unwrap_or_else(|| default_axis("x_axis"));
         let categorical = categories.is_some();
         let x = if let Some(labels) = categories {
             let mut opts = Keys::new(block(&xkey)?);
@@ -680,8 +671,8 @@ impl Compiler<'_> {
         };
         let y = self.chart_axis(
             &keys
-                .take("y-axis")
-                .unwrap_or_else(|| default_axis("y-axis")),
+                .take("y_axis")
+                .unwrap_or_else(|| default_axis("y_axis")),
             bottom,
             top,
             h,

@@ -44,12 +44,12 @@ fn every_statement_that_draws_takes_the_body_ink() {
         "draw line([0, 0],[10, 0]);",
         "draw curve([0, 0],[3, 3],[7, 3],[10, 0]);",
         "draw bend([0, 0],[10, 0]);",
-        "draw arc([0, 0]) | r(10) | angle([0,90]);",
-        "draw wedge([0, 0]) | r([4,8]) | angle([0,90]);",
+        "draw arc([0, 0], r=10, angle=[0,90]);",
+        "draw wedge([0, 0], r=[4,8], angle=[0,90]);",
         "draw rect([0, 0],[10, 10]);",
         "draw circle([5, 5],5);",
         "draw grid([0, 0],[10, 10],5);",
-        "draw tree([0, 0],\"(A,B);\") | depth(40);",
+        "draw tree([0, 0],\"(A,B);\", depth=40);",
     ] {
         let figure = ok(src);
         assert!(!figure.items.is_empty(), "{src} 要画出东西");
@@ -66,16 +66,16 @@ fn every_statement_that_draws_takes_the_body_ink() {
 /// 点是它自己那一片墨，不是一圈线。
 #[test]
 fn a_dot_takes_a_fill_rather_than_an_outline() {
-    let figure = ok("draw point([1, 1],'a') | dot();");
+    let figure = ok("draw point([1, 1],'a', dot=true);");
     let style = style_of(&figure.items[0]).unwrap();
     assert_eq!(style.fill, Some(Paint::Solid(palette::text())));
     assert!(style.stroke.is_none());
 }
 
-/// `fill("bg")` or a solid dot needs no outline. These are TikZ's filled shapes.
+/// `fill="bg"` or a solid dot needs no outline. These are TikZ's filled shapes.
 #[test]
 fn a_written_fill_is_not_an_outline() {
-    let figure = ok("draw rect([0, 0],[10, 10]) | fill('warm');");
+    let figure = ok("draw rect([0, 0],[10, 10], fill='warm');");
     let style = style_of(&figure.items[0]).unwrap();
     assert!(style.stroke.is_none());
     assert_eq!(
@@ -85,47 +85,46 @@ fn a_written_fill_is_not_an_outline() {
 }
 
 /// An explicit `style` suppresses default ink even when it sets no paint.
-/// A style with `stroke("none")` also keeps the geometry invisible.
+/// A style with `stroke="none"` also keeps the geometry invisible.
 #[test]
 fn a_style_counts_as_saying_what_the_ink_is() {
-    let figure = ok(
-        "options() | stroke('none') as @bare;\ndraw rect([0, 0],[10, 10]) | style(@bare);",
-    );
+    let figure =
+        ok("options(stroke='none') as @bare;\ndraw rect([0, 0],[10, 10], style=@bare);");
     assert!(style_of(&figure.items[0]).unwrap().stroke.is_none());
 
     let figure =
-        ok("options() | width(4) as @wide;\ndraw line([0, 0],[10, 0]) | style(@wide);");
+        ok("options(width=4) as @wide;\ndraw line([0, 0],[10, 0], style=@wide);");
     let style = style_of(&figure.items[0]).unwrap();
     assert!(style.stroke.is_none(), "写了 style 就不再补");
 }
 
-/// `rect([0,0]) | text("x")` is like TikZ's `\node {x}`. The words supply the ink.
+/// `rect([0,0], text="x")` is like TikZ's `\node {x}`. The words supply the ink.
 #[test]
 fn words_are_ink_enough() {
-    let figure = ok("draw rect([0, 0]) | text(\"x\");");
+    let figure = ok("draw rect([0, 0], text=\"x\");");
     let style = style_of(&figure.items[0]).unwrap();
     assert!(style.stroke.is_none(), "有字的盒子不补边框");
     assert!(style.fill.is_none());
 }
 
-/// `stroke("none")` can intentionally hide the geometry.
+/// `stroke="none"` can intentionally hide the geometry.
 #[test]
 fn an_explicit_none_is_still_a_legal_statement() {
-    let figure = ok("draw line([0, 0],[10, 0]) | stroke('none');");
+    let figure = ok("draw line([0, 0],[10, 0], stroke='none');");
     assert!(style_of(&figure.items[0]).unwrap().stroke.is_none());
 }
 
 /// 默认墨给了描边，箭头也就有了落脚的地方；同 TikZ 的 `\draw[->]`。
 #[test]
 fn an_arrow_alone_rides_on_the_default_stroke() {
-    let figure = ok("draw line([0, 0],[10, 0]) | arrow('end');");
+    let figure = ok("draw line([0, 0],[10, 0], arrow='end');");
     let style = style_of(&figure.items[0]).unwrap();
     assert_eq!(style.stroke, Some(palette::text()));
     assert_eq!(style.arrow, helixlang::Arrow::End);
 
     // 关掉描边不是关掉箭头的落脚处：尖画在纸上是它自己的一份墨，与描边无关
     // （`docs/DESIGN.md` 的「尖是独一份的墨」）。
-    let figure = ok("draw line([0, 0],[10, 0]) | arrow('end') | stroke('none');");
+    let figure = ok("draw line([0, 0],[10, 0], arrow='end', stroke='none');");
     let style = style_of(&figure.items[0]).unwrap();
     assert_eq!(style.stroke, None);
     assert_eq!(style.arrow, helixlang::Arrow::End);
@@ -135,12 +134,12 @@ fn an_arrow_alone_rides_on_the_default_stroke() {
 /// 查完也就这一句。
 #[test]
 fn a_figure_written_without_ink_leaves_nothing_invisible() {
-    let figure = ok("draw rect([0, 0],[160, 100]) | fill('bg');
- draw grid([20, 20],[140, 80],20) | stroke('border');
+    let figure = ok("draw rect([0, 0],[160, 100], fill='bg');
+ draw grid([20, 20],[140, 80],20, stroke='border');
  draw line([20, 20],[140, 80]);
  draw circle([80, 50],16);
  draw rect([100, 20],[140, 40]);
- draw point([80, 50],'mid') | dot();
+ draw point([80, 50],'mid', dot=true);
 ");
     for item in &figure.items {
         let Some(style) = style_of(item) else {
@@ -153,14 +152,14 @@ fn a_figure_written_without_ink_leaves_nothing_invisible() {
     }
 }
 
-/// Apply the default ink before `opacity(0.5)` so a plain line fades too.
+/// Apply the default ink before `opacity=0.5` so a plain line fades too.
 #[test]
 fn opacity_fades_the_default_ink() {
-    let figure = ok("draw line([0, 0],[10, 0]) | opacity(0.5);");
+    let figure = ok("draw line([0, 0],[10, 0], opacity=0.5);");
     let stroke = style_of(&figure.items[0]).unwrap().stroke.unwrap();
     assert!((stroke.a - 0.5).abs() < 1e-6, "{stroke:?}");
 
-    let figure = ok("draw point([1, 1],'a') | dot() | opacity(0.25);");
+    let figure = ok("draw point([1, 1],'a', dot=true, opacity=0.25);");
     let Some(Paint::Solid(fill)) = style_of(&figure.items[0]).unwrap().fill else {
         panic!("点是一个面");
     };

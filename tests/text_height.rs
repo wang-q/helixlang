@@ -2,9 +2,9 @@
 //!
 //! In TikZ the height and depth replace the metrics of the text box before adding
 //! the inner separation (`pgfmanual-en-tikz-shapes.tex:1143-1165`). The text sits
-//! on the lower edge of that box, while `minimum([0,h])` keeps it centered inside a taller frame.
+//! on the lower edge of that box, while `min=[0,h]` keeps it centered inside a taller frame.
 //!
-//! Check independent dimensions, baseline placement, `minimum([0,h])` and missing text.
+//! Check independent dimensions, baseline placement, `min=[0,h]` and missing text.
 
 use helixlang::{Anchor, Item, P, Place, compile};
 
@@ -71,7 +71,7 @@ fn close(a: f32, b: f32) -> bool {
 #[test]
 fn a_written_height_and_depth_are_the_whole_box() {
     // The default `inset` of three on each side gives 21 + 0 + 2 × 3.
-    let fig = ok("draw rect([0,0]) | text(\"y\") | textheight(21) | textdepth(0);");
+    let fig = ok("draw rect([0,0], text=\"y\", textheight=21, textdepth=0);");
     let (min, max) = rect(&fig);
     assert!(close(max.y - min.y, 27.0), "框高应是 27：{min:?} {max:?}");
     assert!(
@@ -82,8 +82,8 @@ fn a_written_height_and_depth_are_the_whole_box() {
 
 #[test]
 fn the_width_is_still_the_words() {
-    let plain = ok("draw rect([0,0]) | text(\"y\");");
-    let tall = ok("draw rect([0,0]) | text(\"y\") | textheight(40);");
+    let plain = ok("draw rect([0,0], text=\"y\");");
+    let tall = ok("draw rect([0,0], text=\"y\", textheight=40);");
     let (a, b) = rect(&plain);
     let (c, d) = rect(&tall);
     assert!(close(b.x - a.x, d.x - c.x), "高只管上下，宽一个数都不动");
@@ -93,8 +93,8 @@ fn the_width_is_still_the_words() {
 #[test]
 fn a_written_height_grows_the_box_both_ways() {
     // 框挂在它的中点上，字盒长高，框上下各长一半；字相对盒子往下坐一半。
-    let plain = ok("draw rect([0,0]) | text(\"y\");");
-    let tall = ok("draw rect([0,0]) | text(\"y\") | textheight(21);");
+    let plain = ok("draw rect([0,0], text=\"y\");");
+    let tall = ok("draw rect([0,0], text=\"y\", textheight=21);");
     let (min0, max0) = rect(&plain);
     let (min1, max1) = rect(&tall);
     let grew = (max1.y - min1.y) - (max0.y - min0.y);
@@ -106,8 +106,8 @@ fn a_written_height_grows_the_box_both_ways() {
 
 #[test]
 fn a_written_depth_grows_the_box_both_ways() {
-    let plain = ok("draw rect([0,0]) | text(\"y\");");
-    let deep = ok("draw rect([0,0]) | text(\"y\") | textdepth(12);");
+    let plain = ok("draw rect([0,0], text=\"y\");");
+    let deep = ok("draw rect([0,0], text=\"y\", textdepth=12);");
     let (min0, max0) = rect(&plain);
     let (min1, max1) = rect(&deep);
     let grew = (max1.y - min1.y) - (max0.y - min0.y);
@@ -119,7 +119,7 @@ fn a_written_depth_grows_the_box_both_ways() {
 
 #[test]
 fn a_zero_box_is_a_line() {
-    let fig = ok("draw rect([0,0]) | text(\"y\") | textheight(0) | textdepth(0);");
+    let fig = ok("draw rect([0,0], text=\"y\", textheight=0, textdepth=0);");
     let (min, max) = rect(&fig);
     assert!(close(max.y - min.y, 6.0), "只剩四边的 inset");
     assert!(close(baseline(&fig).y, 0.0), "字坐在中线上");
@@ -127,32 +127,31 @@ fn a_zero_box_is_a_line() {
 
 #[test]
 fn a_negative_length_is_refused() {
-    let said = err("draw rect([0,0]) | text(\"y\") | textheight(-4);");
+    let said = err("draw rect([0,0], text=\"y\", textheight=-4);");
     assert!(said.contains("`textheight` cannot be negative"), "{said}");
-    let said = err("draw rect([0,0]) | text(\"y\") | textdepth(-1);");
+    let said = err("draw rect([0,0], text=\"y\", textdepth=-1);");
     assert!(said.contains("`textdepth` cannot be negative"), "{said}");
 }
 
 #[test]
 fn a_word_is_not_a_length() {
-    let said = err("draw rect([0,0]) | text(\"y\") | textheight('thick');");
+    let said = err("draw rect([0,0], text=\"y\", textheight='thick');");
     assert!(said.contains("`textheight` requires a number"), "{said}");
 }
 
 #[test]
 fn a_shape_with_no_words_has_no_text_box() {
-    let said = err("draw rect([0,0]) | size([20,10]) | textheight(21);");
+    let said = err("draw rect([0,0], size=[20,10], textheight=21);");
     assert!(said.contains("this shape contains no text"), "{said}");
-    let said = err("draw circle([0,0],10) | textdepth(4);");
+    let said = err("draw circle([0,0],10, textdepth=4);");
     assert!(said.contains("this shape contains no text"), "{said}");
 }
 
 #[test]
 fn a_floor_still_wins_when_it_is_taller() {
-    // `minimum([0,h])` sets a lower bound on the frame. Take the greater of the two heights.
-    let fig = ok(
-        "draw rect([0,0]) | text(\"y\") | textheight(21) | textdepth(0) | minimum([0,40]);",
-    );
+    // `min=[0,h]` sets a lower bound on the frame. Take the greater of the two heights.
+    let fig =
+        ok("draw rect([0,0], text=\"y\", textheight=21, textdepth=0, min=[0,40]);");
     let (min, max) = rect(&fig);
     assert!(close(max.y - min.y, 40.0), "框是 40");
     assert!(close(baseline(&fig).y, -10.5), "字盒仍是 21 深 0");
@@ -161,9 +160,7 @@ fn a_floor_still_wins_when_it_is_taller() {
 #[test]
 fn the_base_anchor_follows_the_written_box() {
     // `base` 是 `(深 − 高) / 2` 除以半高：−10.5 / 13.5。
-    let fig = ok(
-        "draw rect([0,0]) | name('b') | text(\"y\") | textheight(21) | textdepth(0);",
-    );
+    let fig = ok("draw rect([0,0], name='b', text=\"y\", textheight=21, textdepth=0);");
     let Some(Place::Shape(s)) = fig.names.get("b") else {
         panic!("`b` 应该是一个形状");
     };
@@ -173,7 +170,7 @@ fn the_base_anchor_follows_the_written_box() {
 
 #[test]
 fn a_formula_takes_the_written_box_too() {
-    let fig = ok("draw rect([0,0]) | math(\"x^2\") | textheight(21) | textdepth(0);");
+    let fig = ok("draw rect([0,0], math=\"x^2\", textheight=21, textdepth=0);");
     let (min, max) = rect(&fig);
     assert!(close(max.y - min.y, 27.0), "公式的盒子也是写下的那个");
     assert!(close(formula_baseline(&fig).y, -10.5));
@@ -182,8 +179,8 @@ fn a_formula_takes_the_written_box_too() {
 #[test]
 fn a_circle_grows_by_the_same_box() {
     // 圆的半径取字盒的对角：高写大，半径跟着大。
-    let plain = ok("draw circle([0,0]) | text(\"y\");");
-    let tall = ok("draw circle([0,0]) | text(\"y\") | textheight(21) | textdepth(0);");
+    let plain = ok("draw circle([0,0], text=\"y\");");
+    let tall = ok("draw circle([0,0], text=\"y\", textheight=21, textdepth=0);");
     let r = |fig: &helixlang::Figure| {
         let Some(Item::Circle { r, .. }) =
             fig.items.iter().find(|i| matches!(i, Item::Circle { .. }))

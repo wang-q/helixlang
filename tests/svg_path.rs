@@ -89,9 +89,9 @@ fn bad_data_points_inside_the_string() {
 #[test]
 fn transformed_path_is_a_clip_region() {
     let fig = compile(
-        r#"draw group() | at([10,20]) | scale(2) {
-            draw svg("M1 2h10v4z") | name('logo') | fill('accent');
-            draw group() | clip('logo') {draw circle([0,0],10);}
+        r#"draw group(at=[10,20], scale=2) {
+            draw svg("M1 2h10v4z", name='logo', fill='accent');
+            draw group(clip='logo') {draw circle([0,0],10);}
         }"#,
     )
     .unwrap();
@@ -162,7 +162,7 @@ fn project_icon_layers() {
 #[test]
 fn compound_styles_and_diagnostics_follow_paths() {
     let fig = compile(
-        r#"draw paths() | fillrule('evenodd') | fill('accent') {
+        r#"draw paths(fillrule='evenodd', fill='accent') {
         draw svg("M0 0 L20 0 20 20 Z M3 2 H5 V3 Z");
         draw circle([30,0],4);
     };"#,
@@ -173,7 +173,7 @@ fn compound_styles_and_diagnostics_follow_paths() {
     };
     assert_eq!(subpaths.len(), 3);
     assert!(svg::to_svg(&fig).contains("fill-rule=\"evenodd\""));
-    for key in ["| arrow('end')", "| zigzag()"] {
+    for key in ["| with(arrow='end')", "| with(zigzag=true)"] {
         let errors = compile(&format!(r#"draw svg("M0 0 L2 4") {key};"#)).unwrap_err();
         assert!(
             errors[0].msg.contains("`svg` does not support"),

@@ -120,14 +120,14 @@ impl Compiler<'_> {
         // its fifteen common anchors and nothing else. Taking the key here keeps
         // it from being reported as one this statement cannot use.
         let _ = keys.take("name");
-        // `split_node` is a circle's word: a box cut in two is TikZ's
+        // `split` is a circle's word: a box cut in two is TikZ's
         // `rectangle split`, which stacks parts of their own heights
         // (`docs/DESIGN.md`), not a chord across the middle.
         if let Some(k) = keys.take("split") {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`split_node` is only for `circle`: splitting a box in two is TikZ's `rectangle split`, which is not supported here"
+                msg: "`split` is only for `circle`: splitting a box in two is TikZ's `rectangle split`, which is not supported here"
                     .into(),
             });
             return;
@@ -142,7 +142,7 @@ impl Compiler<'_> {
             return;
         }
         // The label and its marks share the expanded typography settings.
-        // Leave `minimum` for the box after removing the label keys.
+        // Leave `min` for the box after removing the label keys.
         let (look, marks) = self.shape_marks(&mut keys, node.is_some());
         for name in [
             "text",
@@ -183,7 +183,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`borderrotate` only turns polygons (`shape('diamond')` / `triangle` / `dart` / `trapezium`): use `rotate` to turn a box"
+                msg: "`borderrotate` only turns polygons (`shape='diamond'` / `triangle` / `dart` / `trapezium`): use `rotate` to turn a box"
                     .into(),
             });
             return;
@@ -336,8 +336,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`split_node` is only for `circle`: an ellipse has no split form"
-                    .into(),
+                msg: "`split` is only for `circle`: an ellipse has no split form".into(),
             });
             return;
         }
@@ -416,7 +415,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "`minimum` is a floor for a text-sized ellipse: with no text, give the size with `size`".into(),
+                msg: "`min` is a floor for a text-sized ellipse: with no text, give the size with `size`".into(),
             });
             return;
         }
@@ -478,7 +477,7 @@ impl Compiler<'_> {
             ),
             (
                 "rotate",
-                "A rotated circle is the same circle. Rotate the label separately with `draw text([0,0],'A') | rotate(30);`. Anchors keep their compass directions.",
+                "A rotated circle is the same circle. Rotate the label separately with `draw text([0,0],'A', rotate=30);`. Anchors keep their compass directions.",
             ),
             (
                 "borderrotate",
@@ -494,7 +493,7 @@ impl Compiler<'_> {
             }
         }
         let (look, marks) = self.shape_marks(&mut keys, node.is_some());
-        // `minimum` stays: it is read into the box below, and only the
+        // `min` stays: it is read into the box below, and only the
         // label's own keys are `node_in`'s.
         for name in [
             "text",
@@ -511,7 +510,7 @@ impl Compiler<'_> {
         ] {
             let _ = keys.take(name);
         }
-        // Read before the leftover report, not after it: `minimum` is not a
+        // Read before the leftover report, not after it: `min` is not a
         // label key, so asking for it later would both report it unused
         // and read it too late to hold the radius up.
         let k = BoxKeys {

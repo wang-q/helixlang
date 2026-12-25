@@ -2,8 +2,8 @@
 //! length (`docs/HELIXLANG.md` §2.3「箭头样式」，`DESIGN.md`「一点上的尖」).
 //!
 //! The rule is the third of the manual's four conditions
-//! (`pgfmanual-en-tikz-arrows.tex:145`): `tips("never")` drops the heads
-//! everywhere, `tips("proper")` drops them on a subpath whose points all sit on one
+//! (`pgfmanual-en-tikz-arrows.tex:145`): `tips="never"` drops the heads
+//! everywhere, `tips="proper"` drops them on a subpath whose points all sit on one
 //! spot, and such a subpath, with the heads left on, points them upward
 //! (`:188-193`).
 
@@ -87,7 +87,7 @@ fn stroke(svg: &str) -> Vec<(f32, f32)> {
 fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
     // `\tikz [<->] \draw (0,0);` — both ends of a degenerate subpath are that
     // one point, so the two barbs land on top of each other.
-    let svg = svg("draw line([100, 100],[100, 100]) | arrow(\"<->\") | stroke('text');");
+    let svg = svg("draw line([100, 100],[100, 100], arrow=\"<->\", stroke='text');");
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "one barb for each end:\n{svg}");
     // A barb hangs by the ink in front of its point, so the point sits half a
@@ -115,7 +115,7 @@ fn a_path_with_no_length_puts_its_heads_on_the_spot_pointing_up() {
 #[test]
 fn proper_leaves_them_off_a_path_with_no_length() {
     let svg = svg(
-        "draw line([100, 100],[100, 100]) | arrow(\"<->\") | tips('proper') | stroke('text');",
+        "draw line([100, 100],[100, 100], arrow=\"<->\", tips='proper', stroke='text');",
     );
     assert!(
         heads(&svg).is_empty(),
@@ -128,7 +128,7 @@ fn proper_leaves_them_off_a_path_with_no_length() {
 #[test]
 fn proper_keeps_them_on_a_path_with_a_length() {
     let svg = svg(
-        "draw line([20, 100],[120, 100]) | arrow(\"->\") | tips('proper') | stroke('text');",
+        "draw line([20, 100],[120, 100], arrow=\"->\", tips='proper', stroke='text');",
     );
     assert_eq!(heads(&svg).len(), 1, "{svg}");
 }
@@ -136,7 +136,7 @@ fn proper_keeps_them_on_a_path_with_a_length() {
 #[test]
 fn never_draws_the_line_and_leaves_the_heads_off() {
     let svg = svg(
-        "draw line([20, 100],[120, 100]) | arrow(\"->\") | tips('never') | stroke('text');",
+        "draw line([20, 100],[120, 100], arrow=\"->\", tips='never', stroke='text');",
     );
     assert!(heads(&svg).is_empty(), "{svg}");
     let ends = stroke(&svg);
@@ -148,21 +148,21 @@ fn never_draws_the_line_and_leaves_the_heads_off() {
 
 #[test]
 fn the_four_values_are_read_and_tips_defaults_to_true() {
-    assert_eq!(style("| tips()").tips, Tips::Always);
-    assert_eq!(style("| tips(true)").tips, Tips::Always);
-    assert_eq!(style("| tips('proper')").tips, Tips::Proper);
-    assert_eq!(style("| tips('never')").tips, Tips::Never);
-    assert_eq!(style("| tips(false)").tips, Tips::Never);
+    assert_eq!(style("| with(tips=true)").tips, Tips::Always);
+    assert_eq!(style("| with(tips=true)").tips, Tips::Always);
+    assert_eq!(style("| with(tips='proper')").tips, Tips::Proper);
+    assert_eq!(style("| with(tips='never')").tips, Tips::Never);
+    assert_eq!(style("| with(tips=false)").tips, Tips::Never);
 }
 
 #[test]
 fn a_value_that_is_not_one_of_the_four_is_named() {
     for word in ["on", "on draw", "on proper draw"] {
-        let src = format!("draw line([0,0],[100,0]) | tips('{word}');");
+        let src = format!("draw line([0,0],[100,0], tips='{word}');");
         let d = diags(&src);
         assert_eq!(d.len(), 1, "{src}: {d:?}");
         assert!(
-            d[0].msg.contains(&format!("Unknown `tips('{word}')`")),
+            d[0].msg.contains(&format!("Unknown `tips='{word}'`")),
             "{src}: {d:?}"
         );
     }
@@ -173,7 +173,7 @@ fn a_value_that_is_not_one_of_the_four_is_named() {
 #[test]
 fn a_line_then_a_spot_reads_as_two_subpaths() {
     let svg = svg(
-        "draw line([40, 100],[140, 100]) | stroke('text'); draw line([180, 100],[180, 100]) | arrow(\"<->\") | stroke('text');",
+        "draw line([40, 100],[140, 100], stroke='text'); draw line([180, 100],[180, 100], arrow=\"<->\", stroke='text');",
     );
     let heads = heads(&svg);
     assert_eq!(heads.len(), 2, "the line wears none, the spot both:\n{svg}");

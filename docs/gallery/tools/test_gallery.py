@@ -8,33 +8,33 @@ class DrawingTags(unittest.TestCase):
         code = """
         [1,2] | circle(3) as @c;
         draw group() {
-            draw @c | fill('accent'); draw [4,5] | text("line()");
+            draw @c | with(fill='accent'); draw [4,5] | text("line()");
             each [1] as @i { draw point([@i,0],"p"); }
         }
         """
         self.assertEqual(statements_of(code), ["circle", "as", "draw", "group", "text", "each", "point"])
 
-    def test_series_and_node_text_are_modifiers(self):
-        code = """options() | x_axis(options() | grid()) as @axis;
-        draw chart([1,2],[3,4]) | style(@axis)
-            | x_axis(options() | grid()) | line(options() | x([1,2]));
-        draw project() | point(options() | p([1,2,3]));
-        draw rect([1,2],[3,4]) | text("label");"""
+    def test_named_options_and_series_are_not_constructors(self):
+        code = """options(grid=true) as @axis;
+        draw chart([1,2],[30,40], x_axis=@axis)
+            | line(x=[1,2], y=[2,4]) | scatter(x=[3], y=[4]);
+        draw project() | point(p=[1,2,3]) | text(p=[2,3,4], text="A");
+        draw rect([1,2],[3,4], text="label");"""
         self.assertEqual(statements_of(code), ["as", "draw", "chart", "project", "rect"])
 
     def test_bound_marks_are_groups_and_pic_can_be_a_parameter(self):
         code = "group([circle([0,0],3)]) as @dot; draw @dot; pic => @pic"
         self.assertEqual(statements_of(code), ["group", "circle", "as", "draw"])
 
-    def test_clipping_is_a_group_modifier(self):
-        code = "clip(group([circle([0,0],5)]),'w') as @g; draw @g;"
+    def test_clipping_is_a_group_option(self):
+        code = "group([circle([0,0],5)], clip='w') as @g; draw @g;"
         self.assertEqual(statements_of(code), ["group", "circle", "as", "draw"])
 
     def test_page_options_and_trim_are_not_directives(self):
-        code = """options() | bbox([[0,0],[8,3]]) as @paper;
-        page @paper | left(1);
+        code = """options(bbox=[[0,0],[8,3]]) as @paper;
+        page @paper | with(left=1);
         trim(" x ") as @label;
-        draw group() | spacing(5) { draw text([1,2],@label); }
+        draw group(spacing=5) { draw text([1,2],@label); }
         page => @page"""
         self.assertEqual(statements_of(code), ["as", "page", "draw", "group", "text"])
 

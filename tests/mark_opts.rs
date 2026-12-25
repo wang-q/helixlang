@@ -1,5 +1,5 @@
 //! A mark can have its own options. TikZ's `label={[red]above:X}` corresponds
-//! to `label(["north",text("X") | color("#ff0000")])`.
+//! to `label(["north",text("X", color="#ff0000")])`.
 //!
 //! 标注在 TikZ 里是又一个 node，所以它的选项是一个 node 的选项：一层墨、自己的锚、
 //! 一个名字；`pin` 还多一条线，那条线自己也有样子。这门语言里 node 没有选项表
@@ -52,11 +52,11 @@ fn texts(fig: &helixlang::Figure) -> Vec<(P, Anchor, String, Rgba)> {
 #[test]
 fn a_mark_name_cannot_overwrite_an_existing_name() {
     let message = err("draw point([0, 0],'x');
- draw circle([50, 50],10) | label(['north',text(\"A\") | name('x')]);");
+ draw circle([50, 50],10) | label(['north',text(\"A\", name='x')]);");
     assert!(message.contains("is already taken"), "{message}");
 
     let message =
-        err("draw circle([50, 50],10) | label(['north',text(\"A\") | name('ink')]);");
+        err("draw circle([50, 50],10) | label(['north',text(\"A\", name='ink')]);");
     assert!(
         message.contains("is reserved for the box up to here"),
         "{message}"
@@ -81,23 +81,23 @@ fn red() -> Rgba {
     Rgba::rgb(1.0, 0.0, 0.0)
 }
 
-/// A label takes a palette name through its own `color` modifier.
+/// A label takes a palette name through its own `color` option.
 #[test]
 fn a_palette_name_sets_the_ink() {
     let fig = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | color('accent')]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", color='accent')]) | with(stroke='none');",
     );
     assert_eq!(texts(&fig)[0].3, colour("accent"));
 }
 
-/// The same modifier accepts a hexadecimal color string.
+/// The same option accepts a hexadecimal color string.
 #[test]
 fn a_colour_literal_stands_where_the_word_does() {
     let word = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | color('accent')]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", color='accent')]) | with(stroke='none');",
     );
     let hex = ok(&format!(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | color('{}')]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", color='{}')]) | with(stroke='none');",
         colour("accent").hex()
     ));
     assert_eq!(
@@ -106,38 +106,38 @@ fn a_colour_literal_stands_where_the_word_does() {
         "accent 就是那个十六进制"
     );
     let lit = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | color('#ff0000')]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", color='#ff0000')]) | with(stroke='none');",
     );
     assert_eq!(texts(&lit)[0].3, red());
 }
 
-/// Direct calls and piped calls create the same label options.
+/// Setting color on text or on a copy produces the same label.
 #[test]
 fn label_color_accepts_both_call_forms() {
-    let piped = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | color('accent')]) | stroke('none');",
+    let direct = ok(
+        "draw circle([0, 0],20) | label(['east',text(\"X\", color='accent')]) | with(stroke='none');",
     );
     let full = ok(
-        "draw circle([0, 0],20) | label(['east',color(text(\"X\"),'accent')]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',with(text(\"X\"), color='accent')]) | with(stroke='none');",
     );
-    assert_eq!(texts(&piped)[0], texts(&full)[0]);
+    assert_eq!(texts(&direct)[0], texts(&full)[0]);
 }
 
 #[test]
 fn a_shape_colour_for_marks_cannot_be_none() {
     let message = err(
-        "draw circle([0, 0],20) | color('none') | label(['east',\"X\"]) | stroke('none');",
+        "draw circle([0, 0],20, color='none') | label(['east',\"X\"]) | with(stroke='none');",
     );
     assert!(message.contains("Text needs a color"), "{message}");
 }
 
-/// Override the side facing the node with `anchor("north")`, as in
+/// Override the side facing the node with `anchor="north"`, as in
 /// the manual's `label={[below]180:…}`.
 #[test]
 fn anchor_overrides_the_facing_side() {
-    let plain = ok("draw circle([0, 0],20) | label([180,\"x\"]) | stroke('none');");
+    let plain = ok("draw circle([0, 0],20) | label([180,\"x\"]) | with(stroke='none');");
     let hung = ok(
-        "draw circle([0, 0],20) | label([180,text(\"x\") | anchor('north')]) | stroke('none');",
+        "draw circle([0, 0],20) | label([180,text(\"x\", anchor='north')]) | with(stroke='none');",
     );
     let (p0, a0, _, _) = &texts(&plain)[0];
     let (p1, a1, _, _) = &texts(&hung)[0];
@@ -154,7 +154,7 @@ fn anchor_overrides_the_facing_side() {
 #[test]
 fn name_makes_the_label_a_shape() {
     let fig = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | name('la')]) | stroke('none'); draw line(anchor('la','west'),anchor('la','east')) | stroke('accent');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", name='la')]) | with(stroke='none'); draw line(anchor('la','west'),anchor('la','east'), stroke='accent');",
     );
     let (pts, _) = lines(&fig)
         .into_iter()
@@ -177,8 +177,8 @@ fn name_makes_the_label_a_shape() {
 #[test]
 fn a_pin_edge_takes_a_lines_look() {
     let fig = ok(
-        "options() | stroke('accent') | width(4) as @edge;
-        draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(@edge)]) | stroke('none');",
+        "options(stroke='accent', width=4) as @edge;
+        draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=@edge)]) | with(stroke='none');",
     );
     let (pts, style) = &lines(&fig)[0];
     assert_eq!(pts.len(), 2, "一条细线");
@@ -190,7 +190,7 @@ fn a_pin_edge_takes_a_lines_look() {
 #[test]
 fn a_pin_edge_takes_dash_and_cap_style_keys() {
     let fig = ok(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | dash([2,3]) | cap('round'))]) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=options(dash=[2,3], cap='round'))]) | with(stroke='none');",
     );
     let (_, style) = &lines(&fig)[0];
     assert_eq!(style.dash.unwrap().parts(), &[2.0, 3.0]);
@@ -199,9 +199,9 @@ fn a_pin_edge_takes_dash_and_cap_style_keys() {
 
 /// Pin edges take their line options directly.
 #[test]
-fn a_pin_edge_refuses_a_nested_style_modifier() {
+fn a_pin_edge_refuses_a_nested_style_option() {
     let message = err(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | style(options() | width(2)))]) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=options(style=options(width=2)))]) | with(stroke='none');",
     );
     assert!(
         message.contains("Key `style` cannot be used on this statement"),
@@ -212,10 +212,11 @@ fn a_pin_edge_refuses_a_nested_style_modifier() {
 /// The leader has an arrow. `shorten` cuts back the end near the shape.
 #[test]
 fn a_pin_edge_carries_an_arrow_and_shortens_its_near_end() {
-    let plain =
-        ok("draw circle([0, 0],20) | pin(['east',\"X\"]) | gap(40) | stroke('none');");
+    let plain = ok(
+        "draw circle([0, 0],20) | pin(['east',\"X\"]) | with(gap=40, stroke='none');",
+    );
     let armed = ok(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | arrow(\"<-\") | shorten(6)) | gap(40)]) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=options(arrow=\"<-\", shorten=6), gap=40)]) | with(stroke='none');",
     );
     assert_eq!(
         lines(&plain)[0].0,
@@ -236,7 +237,7 @@ fn a_pin_edge_carries_an_arrow_and_shortens_its_near_end() {
 #[test]
 fn a_pin_distance_inside_the_bracket_is_that_pins_own() {
     let fig = ok(
-        "draw circle([0, 0],20) | gap(30) | pin(['east',\"a\"]) | pin(['west',text(\"b\") | gap(50)]) | stroke('none');",
+        "draw circle([0, 0],20, gap=30) | pin(['east',\"a\"]) | pin(['west',text(\"b\", gap=50)]) | with(stroke='none');",
     );
     let xs: Vec<f32> = lines(&fig).into_iter().map(|(pts, _)| pts[1].x).collect();
     assert_eq!(xs, [50.0, -70.0], "东边 20+30，西边 -20-50");
@@ -245,8 +246,9 @@ fn a_pin_distance_inside_the_bracket_is_that_pins_own() {
 /// A negative pin distance places its word and line endpoint inside the shape.
 #[test]
 fn a_negative_pin_distance_moves_the_pin_inward() {
-    let fig =
-        ok("draw circle([0, 0],20) | pin(['east',\"X\"]) | gap(-5) | stroke('none');");
+    let fig = ok(
+        "draw circle([0, 0],20) | pin(['east',\"X\"]) | with(gap=-5, stroke='none');",
+    );
     let (pts, _) = &lines(&fig)[0];
     assert_eq!(pts, &[P::new(20.0, 0.0), P::new(15.0, 0.0)]);
     assert_eq!(texts(&fig)[0].0.x, 15.0);
@@ -256,7 +258,7 @@ fn a_negative_pin_distance_moves_the_pin_inward() {
 #[test]
 fn a_negative_pin_shorten_extends_the_edge_into_the_shape() {
     let fig = ok(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | shorten(-6))]) | gap(40) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=options(shorten=-6))]) | with(gap=40, stroke='none');",
     );
     let (pts, _) = &lines(&fig)[0];
     assert_eq!(pts, &[P::new(14.0, 0.0), P::new(60.0, 0.0)]);
@@ -266,7 +268,7 @@ fn a_negative_pin_shorten_extends_the_edge_into_the_shape() {
 #[test]
 fn pin_shorten_past_its_distance_reverses_the_edge() {
     let fig = ok(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | shorten(60))]) | gap(40) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=options(shorten=60))]) | with(gap=40, stroke='none');",
     );
     let (pts, _) = &lines(&fig)[0];
     assert_eq!(pts, &[P::new(80.0, 0.0), P::new(60.0, 0.0)]);
@@ -277,7 +279,7 @@ fn pin_shorten_past_its_distance_reverses_the_edge() {
 #[test]
 fn a_label_on_a_turned_box_stands_up() {
     let fig = ok(
-        "draw rect([0, 0]) | size([80, 40]) | text(\"main node\") | rotate(90) | label(['center',text(\"R\") | color('accent')]) | stroke('none');",
+        "draw rect([0, 0], size=[80, 40], text=\"main node\", rotate=90) | label(['center',text(\"R\", color='accent')]) | with(stroke='none');",
     );
     let Item::Text { rotate, pos, .. } = fig
         .items
@@ -295,7 +297,7 @@ fn a_label_on_a_turned_box_stands_up() {
 #[test]
 fn a_label_in_a_turned_group_turns_with_the_picture() {
     let fig = ok(
-        "draw group() | rotate(30) { draw rect([0, 0]) | size([80, 40]) | text(\"main node\") | label(['center',text(\"R\") | color('accent')]) | stroke('none'); }",
+        "draw group(rotate=30) { draw rect([0, 0], size=[80, 40], text=\"main node\") | label(['center',text(\"R\", color='accent')]) | with(stroke='none'); }",
     );
     let Item::Text { rotate, .. } = fig
         .items
@@ -308,11 +310,11 @@ fn a_label_in_a_turned_group_turns_with_the_picture() {
     assert!((rotate - 30.0).abs() < 1e-3, "{rotate}");
 }
 
-/// On manual page 251 the circle has seven labels. Use `anchor("north")` for `[below]`.
+/// On manual page 251 the circle has seven labels. Use `anchor="north"` for `[below]`.
 #[test]
 fn the_seven_labels_of_the_manual_fit_one_shape() {
     let fig = ok(
-        "draw circle([0, 0],40) | text(\"my circle\") | label(\"default\") | label([60,\"60\"]) | label(['south',\"-90\"]) | label([3,\"3\"]) | label([2,\"2\"]) | label([180,text(\"180\") | anchor('north')]) | label([135,\"135\"]) | stroke('none');",
+        "draw circle([0, 0],40, text=\"my circle\") | label(\"default\") | label([60,\"60\"]) | label(['south',\"-90\"]) | label([3,\"3\"]) | label([2,\"2\"]) | label([180,text(\"180\", anchor='north')]) | label([135,\"135\"]) | with(stroke='none');",
     );
     let got = texts(&fig);
     let order: Vec<&str> = got.iter().map(|t| t.2.as_str()).collect();
@@ -331,20 +333,21 @@ fn the_seven_labels_of_the_manual_fit_one_shape() {
 /// 错了就说在哪儿：括号里的键不属于标注，`pinedge` 不属于 `label`。
 #[test]
 fn a_key_outside_the_table_is_reported() {
-    let unknown =
-        err("draw circle([0, 0],20) | label(text(\"X\") | east()) | stroke('none');");
+    let unknown = err(
+        "draw circle([0, 0],20) | label(text(\"X\") | east()) | with(stroke='none');",
+    );
     assert!(
         unknown.contains("UnknownName") && unknown.contains("east"),
         "{unknown}"
     );
     let edge_on_a_label = err(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | pinedge(options() | width(2))]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", pinedge=options(width=2))]) | with(stroke='none');",
     );
     assert!(
         edge_on_a_label.contains("`pinedge` is only for `pin`"),
         "{edge_on_a_label}"
     );
-    let bad_gap = err("draw circle([0,0],20) | label(['east',text('X') | gap(2,3)]);");
+    let bad_gap = err("draw circle([0,0],20) | label(['east',text('X', gap=[2,3])]);");
     assert!(bad_gap.contains("`gap`"), "{bad_gap}");
 }
 
@@ -352,18 +355,18 @@ fn a_key_outside_the_table_is_reported() {
 #[test]
 fn a_value_of_the_wrong_shape_is_reported() {
     let name = err(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | name(3)]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", name=3)]) | with(stroke='none');",
     );
     assert!(name.contains("`name` requires nonempty text"), "{name}");
     let edge = err(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(3)]) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=3)]) | with(stroke='none');",
     );
     assert!(
         edge.contains("`pinedge` requires an options value"),
         "{edge}"
     );
     let inner = err(
-        "draw circle([0, 0],20) | pin(['east',text(\"X\") | pinedge(options() | colour('accent'))]) | stroke('none');",
+        "draw circle([0, 0],20) | pin(['east',text(\"X\", pinedge=options() | colour('accent'))]) | with(stroke='none');",
     );
     assert!(inner.contains("colour"), "{inner}");
 }
@@ -373,11 +376,11 @@ fn a_value_of_the_wrong_shape_is_reported() {
 #[test]
 fn a_label_text_may_hold_a_comma_and_a_colon() {
     let comma = ok(
-        "draw rect([0, 0]) | size([40, 20]) | label(\"yes, we can\") | stroke('none');",
+        "draw rect([0, 0], size=[40, 20]) | label(\"yes, we can\") | with(stroke='none');",
     );
     assert_eq!(texts(&comma)[0].2, "yes, we can");
     let colon = ok(
-        "draw rect([0, 0]) | size([40, 20]) | label(\"yes: we can\") | stroke('none');",
+        "draw rect([0, 0], size=[40, 20]) | label(\"yes: we can\") | with(stroke='none');",
     );
     assert_eq!(texts(&colon)[0].2, "yes: we can");
 }
@@ -386,7 +389,7 @@ fn a_label_text_may_hold_a_comma_and_a_colon() {
 #[test]
 fn reject_tikz_option_lists_inside_a_group() {
     let braces =
-        err("draw circle([0, 0],20) | label({[red]north:\"X\"}) | stroke('none');");
+        err("draw circle([0, 0],20) | label({[red]north:\"X\"}) | with(stroke='none');");
     assert!(braces.contains("at `red` (Syntax)"), "{braces}");
 }
 
@@ -407,7 +410,7 @@ fn rects(fig: &helixlang::Figure) -> Vec<(P, P, Style)> {
 #[test]
 fn a_draw_on_a_label_frames_its_words() {
     let fig = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | outline()]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", outline=true)]) | with(stroke='none');",
     );
     let (min, max, style) = rects(&fig)[0];
     let (pos, _, _, _) = &texts(&fig)[0];
@@ -436,10 +439,10 @@ fn a_draw_on_a_label_frames_its_words() {
 #[test]
 fn inset_and_width_are_the_frames_own() {
     let tight = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | outline() | inset(1)]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", outline=true, inset=1)]) | with(stroke='none');",
     );
     let wide = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | outline() | inset(1) | width('thick')]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", outline=true, inset=1, width='thick')]) | with(stroke='none');",
     );
     let a = rects(&tight)[0];
     let b = rects(&wide)[0];
@@ -460,9 +463,10 @@ fn inset_and_width_are_the_frames_own() {
     );
     // frame 的字往里让了一个 `inset`；不写 `draw` 时字边就贴着边框点。
     let pad = 12.0 / 3.0;
-    let bare = ok("draw circle([0, 0],20) | label(['east',\"X\"]) | stroke('none');");
+    let bare =
+        ok("draw circle([0, 0],20) | label(['east',\"X\"]) | with(stroke='none');");
     let framed = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | outline()]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", outline=true)]) | with(stroke='none');",
     );
     assert!((texts(&framed)[0].0.x - (texts(&bare)[0].0.x + pad)).abs() < 1e-3);
 }
@@ -471,7 +475,7 @@ fn inset_and_width_are_the_frames_own() {
 #[test]
 fn a_framed_label_is_named_by_its_frame() {
     let framed = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | outline() | name('la')]) | stroke('none'); draw line(anchor('la','west'),[0, 40]) | stroke('accent');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", outline=true, name='la')]) | with(stroke='none'); draw line(anchor('la','west'),[0, 40], stroke='accent');",
     );
     let (pts, _) = lines(&framed)
         .into_iter()
@@ -488,12 +492,12 @@ fn a_framed_label_is_named_by_its_frame() {
 /// `absolute` 时标注去它自己的 east（纸上朝下偏右），有了就去纸上的正东。
 #[test]
 fn the_manuals_absolute_pair_moves_the_place_not_the_words() {
-    let body = "draw rect([0, 0]) | size([80, 26]) | text(\"main node\") | stroke('none') | rotate(-80)";
+    let body = "draw rect([0, 0], size=[80, 26], text=\"main node\", stroke='none', rotate=-80)";
     let local = ok(&format!(
-        "{body} | label(['east',text(\"label\") | color('#ff0000') | outline()]);"
+        "{body} | label(['east',text(\"label\", color='#ff0000', outline=true)]);"
     ));
     let paper = ok(&format!(
-        "{body} | label(['east',text(\"label\") | color('#ff0000') | outline() | absolute()]);"
+        "{body} | label(['east',text(\"label\", color='#ff0000', outline=true, absolute=true)]);"
     ));
     let find = |fig: &helixlang::Figure| {
         let item = fig
@@ -537,7 +541,7 @@ fn the_manuals_absolute_pair_moves_the_place_not_the_words() {
 #[test]
 fn a_frame_turns_with_the_picture() {
     let fig = ok(
-        "draw group() | rotate(30) { draw circle([0, 0],20) | label(['east',text(\"X\") | outline()]) | stroke('none'); }",
+        "draw group(rotate=30) { draw circle([0, 0],20) | label(['east',text(\"X\", outline=true)]) | with(stroke='none'); }",
     );
     let frame = fig
         .items
@@ -552,7 +556,7 @@ fn a_frame_turns_with_the_picture() {
     // 四条边的长与不转时一样，只是转了 30°；离形状最近的那一只角落在
     // 转过的边框点上——纸上它是东南角，字的锚也从东南来。
     let plain = ok(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | outline()]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", outline=true)]) | with(stroke='none');",
     );
     let (min, max, _) = rects(&plain)[0];
     let (w, h) = (max.x - min.x, max.y - min.y);
@@ -577,22 +581,22 @@ fn a_frame_turns_with_the_picture() {
     );
 }
 
-/// Frame options require `outline()`, which takes no extra arguments.
+/// Frame options require `outline=true`, which takes no extra arguments.
 #[test]
 fn a_frame_key_without_a_frame_is_reported() {
     let inset = err(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | inset(3)]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", inset=3)]) | with(stroke='none');",
     );
     assert!(inset.contains("has no `outline`"), "{inset}");
     let width = err(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | width(2)]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", width=2)]) | with(stroke='none');",
     );
     assert!(width.contains("has no `outline`"), "{width}");
     let valued = err(
-        "draw circle([0, 0],20) | label(['east',text(\"X\") | outline('red')]) | stroke('none');",
+        "draw circle([0, 0],20) | label(['east',text(\"X\", outline='red')]) | with(stroke='none');",
     );
     assert!(
-        valued.contains("Arity") && valued.contains("outline"),
+        valued.contains("boolean") && valued.contains("outline"),
         "{valued}"
     );
 }

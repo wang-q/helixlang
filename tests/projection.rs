@@ -2,7 +2,7 @@ use helixlang::{Item, compile, pdf, svg};
 #[test]
 fn rotated_axes_and_cube() {
     let f = compile(
-        "draw project() | view([0,0,90]) | line(options() | p([0,0,0]) | p([30,0,0]));",
+        "draw project(view=[0,0,90]) | line(options() | p([0,0,0]) | p([30,0,0]));",
     )
     .unwrap();
     assert!(
@@ -16,11 +16,11 @@ fn rotated_axes_and_cube() {
 #[test]
 fn perspective_clips_and_sorts() {
     let f = compile(
-        r#"draw project() | mode('perspective') | distance(100) | near(10)
- | point(options() | p([5,0,50]) | r(2))
- | point(options() | p([1,0,99]) | r(2))
+        r#"draw project(mode='perspective', distance=100, near=10)
+ | point(p=[5,0,50], r=2)
+ | point(p=[1,0,99], r=2)
  | line(options() | p([1,0,0]) | p([1,0,100]))
- | text(options() | p([2,0,-100]) | text("far"));"#,
+ | text(p=[2,0,-100], text="far");"#,
     )
     .unwrap();
     assert_eq!(f.items.len(), 3);
@@ -31,15 +31,15 @@ fn perspective_clips_and_sorts() {
 #[test]
 fn malformed_scenes_fail() {
     for s in [
-        "| distance(2)",
-        "| view([1,2])",
-        "| mode('unknown')",
-        "| point(options() | p([1,2]))",
-        "| line(options() | p([1,2,3]))",
-        "| face(options() | p([1,2,3]))",
-        "| mode('perspective') | near(10) | distance(1)",
-        "| cull('bad')",
-        "| point(options() | p([1,2,3]) | r(1) | bogus())",
+        "| with(distance=2)",
+        "| with(view=[1,2])",
+        "| with(mode='unknown')",
+        "| point(p=[1,2])",
+        "| line(p=[1,2,3])",
+        "| face(p=[1,2,3])",
+        "| with(mode='perspective', near=10, distance=1)",
+        "| with(cull='bad')",
+        "| point(options(p=[1,2,3], r=1) | bogus())",
     ] {
         assert!(compile(&format!("draw project() {s};")).is_err(), "{s}");
     }
@@ -47,8 +47,8 @@ fn malformed_scenes_fail() {
 
 #[test]
 fn clipped_faces_and_split_polylines_keep_their_sources() {
-    let src = "draw project() | mode('perspective') | distance(10) | near(2)
-    | face(options() | p([-1,0,0]) | p([1,0,0]) | p([0,1,10]) | fill('accent'))
+    let src = "draw project(mode='perspective', distance=10, near=2)
+    | face(options(fill='accent') | p([-1,0,0]) | p([1,0,0]) | p([0,1,10]))
     | line(options() | p([-2,0,0]) | p([0,0,10]) | p([2,0,0]));";
     let f = helixlang::compile_with_source_map(
         src,
@@ -64,7 +64,7 @@ fn clipped_faces_and_split_polylines_keep_their_sources() {
         matches!(&f.figure().items[0],Item::Line{pts,closed:true,..} if pts.len()==4)
     );
     assert!(
-        compile("draw project() | cull() | face(options() | p([0,0,0]) | p([0,1,0]) | p([1,0,0]) | unknown());").is_err()
+        compile("draw project(cull=true) | face(options() | p([0,0,0]) | p([0,1,0]) | p([1,0,0]) | unknown());").is_err()
     );
 }
 
@@ -73,7 +73,7 @@ fn ortho_cube_and_perspective_vanishing_point() {
     let cube = include_str!("../figures/cube.hxs").replace("perspective", "ortho");
     assert_eq!(compile(&cube).unwrap().items.len(), 4);
     let f = compile(
-        "draw project() | mode('perspective') | distance(100) | line(options() | p([50,0,0]) | p([50,0,-9900]));",
+        "draw project(mode='perspective', distance=100) | line(options() | p([50,0,0]) | p([50,0,-9900]));",
     )
     .unwrap();
     assert!(matches!(&f.items[0],Item::Line{pts,..} if pts[1].x==0.5));
@@ -83,9 +83,9 @@ fn ortho_cube_and_perspective_vanishing_point() {
 fn crossing_faces_split_at_the_depth_change_sort_around_the_plane() {
     let f = compile(
         "draw project()
-    | face(options() | p([0,-5,0]) | p([10,-5,10]) | p([10,5,10]) | p([0,5,0]) | fill('warm'))
-    | face(options() | p([-10,-5,-10]) | p([0,-5,0]) | p([0,5,0]) | p([-10,5,-10]) | fill('warm'))
-    | face(options() | p([-8,-8,0]) | p([8,-8,0]) | p([8,8,0]) | p([-8,8,0]) | fill('accent'));",
+    | face(options(fill='warm') | p([0,-5,0]) | p([10,-5,10]) | p([10,5,10]) | p([0,5,0]))
+    | face(options(fill='warm') | p([-10,-5,-10]) | p([0,-5,0]) | p([0,5,0]) | p([-10,5,-10]))
+    | face(options(fill='accent') | p([-8,-8,0]) | p([8,-8,0]) | p([8,8,0]) | p([-8,8,0]));",
     )
     .unwrap();
     assert_eq!(f.items.len(), 3);
@@ -96,10 +96,10 @@ fn crossing_faces_split_at_the_depth_change_sort_around_the_plane() {
 
 #[test]
 fn crossing_unstroked_faces_split_only_where_their_intervals_overlap() {
-    for camera in ["", "| mode('perspective') | distance(100)"] {
+    for camera in ["", "| with(mode='perspective', distance=100)"] {
         let src = format!("draw project() {camera}
-        | face(options() | p([-10,-5,-10]) | p([10,-5,10]) | p([10,5,10]) | p([-10,5,-10]) | fill('warm') | stroke('none'))
-        | face(options() | p([-8,-8,0]) | p([8,-8,0]) | p([8,8,0]) | p([-8,8,0]) | fill('accent') | stroke('none'));");
+        | face(options(fill='warm', stroke='none') | p([-10,-5,-10]) | p([10,-5,10]) | p([10,5,10]) | p([-10,5,-10]))
+        | face(options(fill='accent', stroke='none') | p([-8,-8,0]) | p([8,-8,0]) | p([8,8,0]) | p([-8,8,0]));");
         let f = compile(&src).unwrap();
         assert_eq!(f.items.len(), 3);
         for (item, sign) in [(&f.items[0], -1.), (&f.items[2], 1.)] {
@@ -112,7 +112,7 @@ fn crossing_unstroked_faces_split_only_where_their_intervals_overlap() {
             2
         );
         assert_eq!(
-            compile(&src.replace("| stroke('none')", "| stroke('text')"))
+            compile(&src.replace("stroke='none'", "stroke='text'"))
                 .unwrap()
                 .items
                 .len(),
@@ -123,9 +123,9 @@ fn crossing_unstroked_faces_split_only_where_their_intervals_overlap() {
 
 #[test]
 fn near_clipped_faces_keep_sources_with_reversed_plane_winding() {
-    let src = "draw project() | mode('perspective') | distance(10) | near(5)
-        | face(options() | p([-8,-4,-8]) | p([8,-4,8]) | p([8,4,8]) | p([-8,4,-8]) | fill('warm') | stroke('none'))
-        | face(options() | p([-6,6,0]) | p([6,6,0]) | p([6,-6,0]) | p([-6,-6,0]) | fill('accent') | stroke('none'));";
+    let src = "draw project(mode='perspective', distance=10, near=5)
+        | face(options(fill='warm', stroke='none') | p([-8,-4,-8]) | p([8,-4,8]) | p([8,4,8]) | p([-8,4,-8]))
+        | face(options(fill='accent', stroke='none') | p([-6,6,0]) | p([6,6,0]) | p([6,-6,0]) | p([-6,-6,0]));";
     let f = helixlang::compile_with_source_map(
         src,
         &Default::default(),
@@ -145,11 +145,11 @@ fn near_clipped_faces_keep_sources_with_reversed_plane_winding() {
 
 #[test]
 fn clipped_container_preserves_split_face_order_in_svg() {
-    let source = "draw rect([-20,-20],[20,20]) | name('window') | stroke('none') | fill('none');
-draw group() | clip('window') {
-draw project() | mode('perspective') | distance(10) | near(5)
- | face(options() | p([-8,-4,-8]) | p([8,-4,8]) | p([8,4,8]) | p([-8,4,-8]) | fill('warm') | stroke('none'))
- | face(options() | p([-6,6,0]) | p([6,6,0]) | p([6,-6,0]) | p([-6,-6,0]) | fill('accent') | stroke('none'));
+    let source = "draw rect([-20,-20],[20,20], name='window', stroke='none', fill='none');
+draw group(clip='window') {
+draw project(mode='perspective', distance=10, near=5)
+ | face(options(fill='warm', stroke='none') | p([-8,-4,-8]) | p([8,-4,8]) | p([8,4,8]) | p([-8,4,-8]))
+ | face(options(fill='accent', stroke='none') | p([-6,6,0]) | p([6,6,0]) | p([6,-6,0]) | p([-6,-6,0]));
 }";
     let mapped = helixlang::compile_with_source_map(
         source,

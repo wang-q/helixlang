@@ -41,7 +41,7 @@ HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐�
   </tr>
   <tr>
     <td><b>单位圆</b> · <code>as</code>、网格、扇形、公式</td>
-    <td><b>Petri 网</b> · 节点、弯边、令牌、<code>wave([2.4,12])</code></td>
+    <td><b>Petri 网</b> · 节点、弯边、令牌、<code>wave=[2.4,12]</code></td>
   </tr>
   <tr>
     <td><a href="docs/tutorials/03-euclids-elements.md"><img src="docs/tutorials/03-euclids-elements.png" alt="欧几里得命题 I：两个相交的圆上作等边三角形，旁边是命题原文"></a></td>
@@ -74,18 +74,19 @@ HelixLang 是一门小的声明式作图语言。一份 `.hxs` 文件列出坐�
 draw point([@cx, @cy],"o");
 draw point([@px, @py],"p");
 draw point([@px, @cy],"f");
-draw circle("o",@r) | stroke("text_secondary") | width(1.2);
-draw line("o","f") | stroke("accent") | width(3) | cap("round");      // 余弦
-draw line("f","p") | stroke("miss") | width(3) | cap("round");        // 正弦
-draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
-    | size(18) | color("miss") | anchor("base_west");
+draw circle("o",@r, stroke="text_secondary", width=1.2);
+draw line("o","f", stroke="accent", width=3, cap="round");      // 余弦
+draw line("f","p", stroke="miss", width=3, cap="round");        // 正弦
+draw math([526,386],q(\sin 30^\circ = \frac{1}{2}),
+    size=18, color="miss", anchor="base_west");
 ```
 
 `circle`、`line` 和 `math` 构造图元，`draw` 把图元画在当前页。
-管道把图元传给下一个函数，`| width(3)` 设置线宽，`| cap("round")` 让路径两端呈圆形。
+位置参数在前，命名参数在后。`width=3` 设置线宽，`cap="round"` 让路径两端呈圆形。
+用 `with` 调整已有值的副本，用管道连接连续的操作。
 
 绘图指令有四条。`draw` 绘制图元，`each` 重复执行语句块，`layer` 开始一层，`page` 应用纸张设置。
-例如绘图前写 `page options() | bbox([[0,0],[240,140]]);`，就把纸张定为宽 240、高 140。
+例如绘图前写 `page options(bbox=[[0,0],[240,140]]);`，就把纸张定为宽 240、高 140。
 裁切、间距和纸张边界的例子见[组的范围与纸张设置](docs/design/31-directives.md)。
 
 坐标是逻辑像素，纵坐标向上。`accent`、`miss`、`text_secondary` 是内置调色板里的颜色名。
@@ -96,26 +97,26 @@ draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
 | --- | --- | --- | --- |
 | `.hxs` 与可选数据 | `parse` 与 HelixExpr → 语句 | `compile` → 扁平 IR | SVG、HTML、PDF、PNG 或终端字符 |
 
-原生和 WebAssembly 构建都从 crates.io 引入 [HelixExpr](https://crates.io/crates/helixexpr)，
-并关闭它的 `cli` 特性。
+开发分支使用 [HelixExpr](https://github.com/wang-q/helixexpr) 的命名参数接口，关闭 `cli` 特性。
+原生和 WebAssembly 构建暂时都需要同级目录 `../helixexpr` 包含提交 `2b16f9c`，
+见[依赖与发行](docs/design/23-hxs-expressions.md#依赖与发行)。
 完整的 HelixExpr 程序可以原样运行。文件末尾不带分号的表达式给出返回值，含绘图语句的文件也可以返回值。
 Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 `30 as @angle;` 绑定角度，后面的表达式用 `@angle` 读这个数。
 `sin`、`cos` 和 `tan` 按弧度计算。度数先用 `rad` 换算，例如 `60 | rad() | cos()`。
-`rotate` 和 `polar` 等绘图函数直接用度数。
+`rotate` 选项和 `polar` 函数直接用度数。
 一个点用两项数组表示，如 `[10,20]`。把点列传给 `line` 画一条路径，也可以用 `map` 把每个点变成图元。
 极坐标写作 `polar(30,60)`，路径中点写作 `on_path("s",0.5)`。
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
-draw line(@curve) | name("profile") | stroke("accent");
-circle([0,0],3) | fill("warm") as @dot;
-draw @curve | map(p => @dot | at(@p)) | group();
+draw line(@curve, name="profile", stroke="accent");
+circle([0,0],3, fill="warm") as @dot;
+draw @curve | map(p => @dot | with(at=@p)) | group();
 draw "profile"
     | on_path(0.5)
     | offset([0,12])
-    | text("50%")
-    | anchor("base");
+    | text("50%", anchor="base");
 ```
 
 `map` 在三个位置复用 `@dot`，`group` 将三个圆组合起来一次绘制。
@@ -124,7 +125,7 @@ draw "profile"
 构造文字图元，再把文字的基线中点放在算出的位置。
 
 用 `as` 绑定可以[复用的样式和图块](docs/design/30-reuse.md)。
-在同一条管道中设置位置、样式和标注，见[图形函数的组合](docs/design/32-functions.md)。
+用命名参数和管道设置位置、样式和标注，见[图形函数的组合](docs/design/32-functions.md)。
 
 `compile` 解析样式、名字和锚点，写出端共用同一份 IR。
 编译器从字体文件量取字宽，调用 ratex 排版公式。放置公式时，宽度、上高与下深已经确定。
@@ -138,7 +139,7 @@ $ cargo install helixlang     # `hxs` 命令
 $ cargo add helixlang         # 添加为依赖
 ```
 
-要在克隆目录里改它：
+安装开发版时，先按[依赖与发行](docs/design/23-hxs-expressions.md#依赖与发行)准备同级的 HelixExpr 源码，再从 HelixLang 根目录安装。
 
 ```console
 $ cargo install --path .      # `hxs` 命令
@@ -296,8 +297,8 @@ $ hxs slides.hxs --pdf --font SourceHanSansSC-Normal.otf \
     --bold-font SourceHanSansSC-Medium.otf --italic-font LXGWWenKai-Regular.ttf
 ```
 
-粗斜体使用传入的斜体文件；未传斜体时使用传入的粗体文件。`face("serif")` 与
-`face("mono")` 仍用内置 ASCII 字面。SVG 写出端把传入字体的 family 放在字体栈前面，
+粗斜体使用传入的斜体文件；未传斜体时使用传入的粗体文件。`face="serif"` 与
+`face="mono"` 仍用内置 ASCII 字面。SVG 写出端把传入字体的 family 放在字体栈前面，
 浏览器需要装有对应字体才能按该文件显示；PDF 的字体随文件嵌入。
 
 直接写 PDF 目前支持 TrueType `glyf` 轮廓与 CFF 轮廓。CFF2 或没有这两种轮廓的字体仍可用于量字和

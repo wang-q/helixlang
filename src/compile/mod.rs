@@ -339,7 +339,7 @@ fn shape_word(kind: ShapeKind) -> &'static str {
 /// the bottom, which hangs wider, has room to spare. PGF's
 /// `trapezium stretches` keys exist because a *minimum width* on that shape
 /// widens the top and the bottom together; here a floor is the author's
-/// business (`minimum`), and the shape simply takes what is written.
+/// business (`min`), and the shape simply takes what is written.
 fn poly_grow(kind: ShapeKind, w: f32, h: f32) -> (f32, f32) {
     match kind {
         ShapeKind::Diamond => (w + h, w + h),
@@ -485,7 +485,7 @@ fn path_binding(stmt: &Stmt) -> Option<(&str, &[Key])> {
     keyed_name(keys).map(|name| (name, keys.as_slice()))
 }
 
-/// The object name in a modifier list, if present.
+/// The object name in an option list, if present.
 fn keyed_name(keys: &[Key]) -> Option<&str> {
     keys.iter().find_map(|k| match (k.name.as_str(), &k.value) {
         ("name", Some(Value::Ident(s))) => Some(s.as_str()),

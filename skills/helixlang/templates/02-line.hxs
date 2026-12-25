@@ -1,7 +1,7 @@
 // 出处：docs/topics/arrows.md:252（图 tip-fill）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-draw rect([0, 0],[300, 190]) | fill("bg");
-draw line([40, 140],[140, 180],[240, 140]) | stroke("accent") | fill("warm") | width(2)
-    | arrow("-{Stealth[length=26, width'=0 1.2]}");
-draw line([40, 50],[140, 90],[240, 50]) | stroke("accent") | fill("warm") | width(2)
-    | arrow("-{Stealth[length=26, width'=0 1.2, fill=pgffillcolor]}");
+draw rect([0, 0],[300, 190], fill="bg");
+draw line([40, 140],[140, 180],[240, 140], stroke="accent", fill="warm", width=2,
+    arrow="-{Stealth[length=26, width'=0 1.2]}");
+draw line([40, 50],[140, 90],[240, 50], stroke="accent", fill="warm", width=2,
+    arrow="-{Stealth[length=26, width'=0 1.2, fill=pgffillcolor]}");

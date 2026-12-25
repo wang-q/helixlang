@@ -56,7 +56,7 @@ by `tools/svg2png.py`; `tests/tutorials.rs` keeps every one of them compiling.
   </tr>
   <tr>
     <td><b>Unit circle</b> · <code>as</code>, grid, wedge, formulas</td>
-    <td><b>Petri net</b> · nodes, bent edges, tokens, <code>wave([2.4,12])</code></td>
+    <td><b>Petri net</b> · nodes, bent edges, tokens, <code>wave=[2.4,12]</code></td>
   </tr>
   <tr>
     <td><a href="docs/tutorials/03-euclids-elements.md"><img src="docs/tutorials/03-euclids-elements.png" alt="Euclid's Proposition I: an equilateral triangle built on two intersecting circles, beside the proposition text"></a></td>
@@ -91,20 +91,21 @@ on its circumference. This example is adapted from
 draw point([@cx, @cy],"o");
 draw point([@px, @py],"p");
 draw point([@px, @cy],"f");
-draw circle("o",@r) | stroke("text_secondary") | width(1.2);
-draw line("o","f") | stroke("accent") | width(3) | cap("round");      // cosine
-draw line("f","p") | stroke("miss") | width(3) | cap("round");        // sine
-draw math([526,386],q(\sin 30^\circ = \frac{1}{2}))
-    | size(18) | color("miss") | anchor("base_west");
+draw circle("o",@r, stroke="text_secondary", width=1.2);
+draw line("o","f", stroke="accent", width=3, cap="round");      // cosine
+draw line("f","p", stroke="miss", width=3, cap="round");        // sine
+draw math([526,386],q(\sin 30^\circ = \frac{1}{2}),
+    size=18, color="miss", anchor="base_west");
 ```
 
 `circle`, `line` and `math` construct values. Each `draw` places a value on
-the page. A pipe passes the value to the next function, so `| width(3)`
-sets the stroke width and `| cap("round")` rounds the ends.
+the page. Pass positional arguments first, then name the options.
+For example, `width=3` sets the stroke width and `cap="round"` rounds the ends.
+Use `with` to change a copy of a value and a pipeline to chain operations.
 
 Four directives control a drawing. `draw` places a graphic, `each` repeats a
 block, `layer` starts a layer and `page` applies paper settings. Use
-`page options() | bbox([[0,0],[240,140]]);` before drawing for a fixed canvas.
+`page options(bbox=[[0,0],[240,140]]);` before drawing for a fixed canvas.
 See [page and group settings](docs/design/31-directives.md) for clipping,
 spacing and page bounds.
 
@@ -117,28 +118,29 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 | --- | --- | --- | --- |
 | `.hxs` + optional data | `parse` + HelixExpr → statements | `compile` → flat IR | SVG, HTML, PDF, PNG or terminal text |
 
-Native and WebAssembly builds use [HelixExpr](https://crates.io/crates/helixexpr)
-from crates.io with its `cli` feature disabled.
+This development branch uses the named argument API from
+[HelixExpr](https://github.com/wang-q/helixexpr) with its `cli` feature disabled.
+Native and WebAssembly builds currently require a sibling checkout at
+`../helixexpr` containing commit `2b16f9c`. See the [build notes](docs/design/23-hxs-expressions.md#依赖与发行).
 Complete HelixExpr programs run unchanged. A final expression without a semicolon
 returns a value, including in files that also draw a figure.
 Rust applications can share values and closures through `helixlang::expr`.
 Bind a value with `30 as @angle;` and use `@angle` in later expressions.
 `sin`, `cos` and `tan` take radians. Convert degrees once with `rad`,
-as in `60 | rad() | cos()`. Drawing calls such as `rotate` and `polar` take degrees.
+as in `60 | rad() | cos()`. The `rotate` option and `polar` function take degrees.
 A point is an array such as `[10,20]`. Pass an array of points to `line`
 or use `map` to place a shape at every point. Use `polar(30,60)` for a
 polar offset and `on_path("s",0.5)` for the midpoint of a named path.
 
 ```hxs
 [[10,10],[40,30],[70,20]] as @curve;
-draw line(@curve) | name("profile") | stroke("accent");
-circle([0,0],3) | fill("warm") as @dot;
-draw @curve | map(p => @dot | at(@p)) | group();
+draw line(@curve, name="profile", stroke="accent");
+circle([0,0],3, fill="warm") as @dot;
+draw @curve | map(p => @dot | with(at=@p)) | group();
 draw "profile"
     | on_path(0.5)
     | offset([0,12])
-    | text("50%")
-    | anchor("base");
+    | text("50%", anchor="base");
 ```
 
 `map` places a copy of `@dot` at each of the three positions. `group`
@@ -168,7 +170,7 @@ $ cargo install helixlang     # the `hxs` command
 $ cargo add helixlang         # add it as a dependency
 ```
 
-From a clone, to work on it:
+For the development version, place the two checkouts [side by side](docs/design/23-hxs-expressions.md#依赖与发行) and run this command from HelixLang.
 
 ```console
 $ cargo install --path .      # the `hxs` command
@@ -207,7 +209,7 @@ The guides and reference pages are in Chinese.
 
 - Start with the [unit circle](docs/tutorials/01-a-unit-circle.md). Each [tutorial](docs/tutorials/README.md) pairs a complete `.hxs` file with a PNG preview.
 - Browse [short examples](docs/topics/README.md) to see how a coordinate, style, or data column changes the drawing.
-- Look up [constructors and directives](docs/HELIXLANG.md#22-语句) and [modifiers](docs/HELIXLANG.md#23-键) in the language reference.
+- Look up [constructors and directives](docs/HELIXLANG.md#22-语句) and [options](docs/HELIXLANG.md#23-键) in the language reference.
 - For use in other projects, see [integration examples](docs/INTEGRATIONS.md) and [compatibility notes](docs/COMPATIBILITY.md).
 - Read the [design notes](docs/DESIGN.md) for implementation details and comparisons with TikZ and CeTZ.
 
@@ -387,8 +389,8 @@ figure becomes a 302×189 pt page and `\includegraphics` needs no scaling. One
 figure, one page; several figures, several files, as with the PNG step.
 
 `--font` supplies the regular face. `--bold-font` and `--italic-font` supply
-the faces used to measure and embed runs styled with `cut("bold")` and
-`cut("italic")`. A CJK family may provide one weight per file.
+the faces used to measure and embed runs styled with `cut="bold"` and
+`cut="italic"`. A CJK family may provide one weight per file.
 
 ```console
 $ hxs slides.hxs --pdf --font SourceHanSansSC-Normal.otf \

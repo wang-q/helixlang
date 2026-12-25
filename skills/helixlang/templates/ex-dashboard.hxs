@@ -8,167 +8,167 @@
 //   D  四条剂量-反应曲线（spline 过点，50% 参考线读 IC50）
 //
 // Array entries carry their coordinates and labels together.
-// Use font(12) for text inside a node and size(12) for standalone text.
+// Use font=12 for text inside a node and size=12 for standalone text.
 
 1180 as @W;
 860 as @H;
 
 layer 0;
-draw rect([0, 0],[@W, @H]) | fill("bg");
+draw rect([0, 0],[@W, @H], fill="bg");
 
 // ── 四块面板 ──────────────────────────────────────────────
-draw rect([24, 466],[584, 762]) | fill("neutral") | stroke("border") | width(1) | corner(12);
-draw rect([596, 466],[1156, 762]) | fill("neutral") | stroke("border") | width(1) | corner(12);
-draw rect([24, 40],[584, 442]) | fill("neutral") | stroke("border") | width(1) | corner(12);
-draw rect([596, 40],[1156, 442]) | fill("neutral") | stroke("border") | width(1) | corner(12);
+draw rect([24, 466],[584, 762], fill="neutral", stroke="border", width=1, corner=12);
+draw rect([596, 466],[1156, 762], fill="neutral", stroke="border", width=1, corner=12);
+draw rect([24, 40],[584, 442], fill="neutral", stroke="border", width=1, corner=12);
+draw rect([596, 40],[1156, 442], fill="neutral", stroke="border", width=1, corner=12);
 
 // ── A  UMAP ──────────────────────────────────────────────
-draw grid([56, 490],[420, 722],29) | phase("corner") | stroke("border") | width(0.5);
-draw line([56, 490],[420, 490]) | stroke("text_dim") | width(1) | arrow("end");
-draw line([56, 490],[56, 722]) | stroke("text_dim") | width(1) | arrow("end");
+draw grid([56, 490],[420, 722],29, phase="corner", stroke="border", width=0.5);
+draw line([56, 490],[420, 490], stroke="text_dim", width=1, arrow="end");
+draw line([56, 490],[56, 722], stroke="text_dim", width=1, arrow="end");
 
 // 偏移 A 组：C1 C3 C5 C7
 each [[-14, 9], [-4, 15], [7, 7], [13, -3], [-9, -11], [2, -15], [16, 11], [-15, 2], [5, -4], [-1, 3]] as [@dx, @dy] {
-	draw circle([110 + @dx, 664 + @dy],3.2) | fill("accent") | stroke("none");
+	draw circle([110 + @dx, 664 + @dy],3.2, fill="accent", stroke="none");
 }
 each [[-14, 9], [-4, 15], [7, 7], [13, -3], [-9, -11], [2, -15], [16, 11], [-15, 2], [5, -4], [-1, 3]] as [@dx, @dy] {
-	draw circle([278 + @dx, 656 + @dy],3.2) | fill("warm") | stroke("none");
+	draw circle([278 + @dx, 656 + @dy],3.2, fill="warm", stroke="none");
 }
 each [[-14, 9], [-4, 15], [7, 7], [13, -3], [-9, -11], [2, -15], [16, 11], [-15, 2], [5, -4], [-1, 3]] as [@dx, @dy] {
-	draw circle([248 + @dx, 556 + @dy],3.2) | fill("base_c") | stroke("none");
+	draw circle([248 + @dx, 556 + @dy],3.2, fill="base_c", stroke="none");
 }
 each [[-14, 9], [-4, 15], [7, 7], [13, -3], [-9, -11], [2, -15], [16, 11], [-15, 2], [5, -4], [-1, 3]] as [@dx, @dy] {
-	draw circle([378 + @dx, 564 + @dy],3.2) | fill("base_g") | stroke("none");
+	draw circle([378 + @dx, 564 + @dy],3.2, fill="base_g", stroke="none");
 }
 // 偏移 B 组：C2 C4 C6 C8
 each [[11, 12], [-12, -6], [3, 9], [-6, 14], [14, 0], [-2, -13], [8, -9], [-14, 5], [1, 1], [-8, -2]] as [@dx, @dy] {
-	draw circle([196 + @dx, 686 + @dy],3.2) | fill("match") | stroke("none");
+	draw circle([196 + @dx, 686 + @dy],3.2, fill="match", stroke="none");
 }
 each [[11, 12], [-12, -6], [3, 9], [-6, 14], [14, 0], [-2, -13], [8, -9], [-14, 5], [1, 1], [-8, -2]] as [@dx, @dy] {
-	draw circle([128 + @dx, 570 + @dy],3.2) | fill("base_u") | stroke("none");
+	draw circle([128 + @dx, 570 + @dy],3.2, fill="base_u", stroke="none");
 }
 each [[11, 12], [-12, -6], [3, 9], [-6, 14], [14, 0], [-2, -13], [8, -9], [-14, 5], [1, 1], [-8, -2]] as [@dx, @dy] {
-	draw circle([352 + @dx, 672 + @dy],3.2) | fill("base_a") | stroke("none");
+	draw circle([352 + @dx, 672 + @dy],3.2, fill="base_a", stroke="none");
 }
 each [[11, 12], [-12, -6], [3, 9], [-6, 14], [14, 0], [-2, -13], [8, -9], [-14, 5], [1, 1], [-8, -2]] as [@dx, @dy] {
-	draw circle([300 + @dx, 608 + @dy],3.2) | fill("group_acidic") | stroke("none");
+	draw circle([300 + @dx, 608 + @dy],3.2, fill="group_acidic", stroke="none");
 }
 
 // 每簇中心的编号（点都绕开中心，所以字不会被压）
-draw text([110, 690],"C1") | size(8) | color("text_dim") | anchor("center");
-draw text([196, 712],"C2") | size(8) | color("text_dim") | anchor("center");
-draw text([278, 682],"C3") | size(8) | color("text_dim") | anchor("center");
-draw text([128, 596],"C4") | size(8) | color("text_dim") | anchor("center");
-draw text([248, 582],"C5") | size(8) | color("text_dim") | anchor("center");
-draw text([352, 698],"C6") | size(8) | color("text_dim") | anchor("center");
-draw text([378, 590],"C7") | size(8) | color("text_dim") | anchor("center");
-draw text([332, 600],"C8") | size(8) | color("text_dim") | anchor("base_west");
+draw text([110, 690],"C1", size=8, color="text_dim", anchor="center");
+draw text([196, 712],"C2", size=8, color="text_dim", anchor="center");
+draw text([278, 682],"C3", size=8, color="text_dim", anchor="center");
+draw text([128, 596],"C4", size=8, color="text_dim", anchor="center");
+draw text([248, 582],"C5", size=8, color="text_dim", anchor="center");
+draw text([352, 698],"C6", size=8, color="text_dim", anchor="center");
+draw text([378, 590],"C7", size=8, color="text_dim", anchor="center");
+draw text([332, 600],"C8", size=8, color="text_dim", anchor="base_west");
 
 // 图例：色点 + 簇号 + 细胞数
 each [[700, "accent", "C1 · 3,102"], [676, "match", "C2 · 2,744"], [652, "warm", "C3 · 4,318"], [628, "base_u", "C4 · 1,905"], [604, "base_c", "C5 · 3,660"], [580, "base_a", "C6 · 2,128"], [556, "base_g", "C7 · 3,451"], [532, "group_acidic", "C8 · 2,300"]] as [@y, @c, @n] {
-	draw circle([456, @y],3.2) | fill(@c) | stroke("none");
-	draw text([466, @y - 3],@n) | size(9) | color("text_secondary") | anchor("base_west");
+	draw circle([456, @y],3.2, fill=@c, stroke="none");
+	draw text([466, @y - 3],@n, size=9, color="text_secondary", anchor="base_west");
 }
 
 // ── B  堆叠条 ────────────────────────────────────────────
 each [[700, 193, 139, "3,102", "C1"], [674, 168, 151, "2,744", "C2"], [648, 197, 142, "4,318", "C3"], [622, 152, 148, "1,905", "C4"], [596, 186, 145, "3,660", "C5"], [570, 140, 155, "2,128", "C6"], [544, 202, 138, "3,451", "C7"], [518, 134, 160, "2,300", "C8"]] as [@y, @a, @b, @n, @l] {
-	draw rect([640, @y],[640 + @a, @y + 14]) | fill(alpha("accent",0.85)) | stroke("none");
-	draw rect([640 + @a, @y],[640 + @a + @b, @y + 14]) | fill(alpha("warm",0.85)) | stroke("none");
-	draw rect([640 + @a + @b, @y],[1060, @y + 14]) | fill(alpha("match",0.6)) | stroke("none");
-	draw text([632, @y + 4],@l) | size(9) | color("text_secondary") | anchor("base_east");
-	draw text([1074, @y + 4],@n) | size(9) | color("text_dim") | anchor("base_west");
+	draw rect([640, @y],[640 + @a, @y + 14], fill=alpha("accent",0.85), stroke="none");
+	draw rect([640 + @a, @y],[640 + @a + @b, @y + 14], fill=alpha("warm",0.85), stroke="none");
+	draw rect([640 + @a + @b, @y],[1060, @y + 14], fill=alpha("match",0.6), stroke="none");
+	draw text([632, @y + 4],@l, size=9, color="text_secondary", anchor="base_east");
+	draw text([1074, @y + 4],@n, size=9, color="text_dim", anchor="base_west");
 }
-draw line([640, 500],[1060, 500]) | stroke("text_dim") | width(1);
+draw line([640, 500],[1060, 500], stroke="text_dim", width=1);
 each [["0", 640], ["50", 850], ["100%", 1060]] as [@p, @x] {
-	draw line([@x, 500],[@x, 494]) | stroke("text_dim") | width(1);
-	draw text([@x, 486],@p) | size(8) | color("text_dim") | anchor("base");
+	draw line([@x, 500],[@x, 494], stroke="text_dim", width=1);
+	draw text([@x, 486],@p, size=8, color="text_dim", anchor="base");
 }
 
 // ── C  热图 ──────────────────────────────────────────────
 each [[88, 0.92], [142, 0.80], [196, 0.18], [250, 0.10], [304, 0.04], [358, 0.14], [412, 0.09], [466, 0.06]] as [@x, @v] {
-	draw rect([@x, 318],[@x + 54, 360]) | fill(mix("neutral", "positive", @v )) | stroke("bg")
-     | width(1.5);
+	draw rect([@x, 318],[@x + 54, 360], fill=mix("neutral", "positive", @v ), stroke="bg",
+     width=1.5);
 }
 each [[88, 0.10], [142, 0.16], [196, 0.90], [250, 0.72], [304, 0.05], [358, 0.11], [412, 0.13], [466, 0.07]] as [@x, @v] {
-	draw rect([@x, 276],[@x + 54, 318]) | fill(mix("neutral", "positive", @v )) | stroke("bg")
-     | width(1.5);
+	draw rect([@x, 276],[@x + 54, 318], fill=mix("neutral", "positive", @v ), stroke="bg",
+     width=1.5);
 }
 each [[88, 0.22], [142, 0.11], [196, 0.08], [250, 0.14], [304, 0.91], [358, 0.86], [412, 0.16], [466, 0.10]] as [@x, @v] {
-	draw rect([@x, 234],[@x + 54, 276]) | fill(mix("neutral", "positive", @v )) | stroke("bg")
-     | width(1.5);
+	draw rect([@x, 234],[@x + 54, 276], fill=mix("neutral", "positive", @v ), stroke="bg",
+     width=1.5);
 }
 each [[88, 0.48], [142, 0.62], [196, 0.34], [250, 0.29], [304, 0.19], [358, 0.24], [412, 0.82], [466, 0.71]] as [@x, @v] {
-	draw rect([@x, 192],[@x + 54, 234]) | fill(mix("neutral", "positive", @v )) | stroke("bg")
-     | width(1.5);
+	draw rect([@x, 192],[@x + 54, 234], fill=mix("neutral", "positive", @v ), stroke="bg",
+     width=1.5);
 }
 each [[88, 0.05], [142, 0.08], [196, 0.06], [250, 0.11], [304, 0.16], [358, 0.12], [412, 0.10], [466, 0.88]] as [@x, @v] {
-	draw rect([@x, 150],[@x + 54, 192]) | fill(mix("neutral", "positive", @v )) | stroke("bg")
-     | width(1.5);
+	draw rect([@x, 150],[@x + 54, 192], fill=mix("neutral", "positive", @v ), stroke="bg",
+     width=1.5);
 }
 
 each [[339, "CD3E"], [297, "NKG7"], [255, "LYZ"], [213, "MKI67"], [171, "HBB"]] as [@y, @g] {
-	draw text([80, @y],@g) | size(9) | color("text_secondary") | anchor("base_east");
+	draw text([80, @y],@g, size=9, color="text_secondary", anchor="base_east");
 }
 each [[115, "C1"], [169, "C2"], [223, "C3"], [277, "C4"], [331, "C5"], [385, "C6"], [439, "C7"], [493, "C8"]] as [@x, @n] {
-	draw text([@x, 140],@n) | size(8) | color("text_dim") | anchor("base");
+	draw text([@x, 140],@n, size=8, color="text_dim", anchor="base");
 }
 
 // 色标
-draw rect([528, 150],[544, 360]) | fill(["positive","bg"]) | stroke("border") | width(1);
+draw rect([528, 150],[544, 360], fill=["positive","bg"], stroke="border", width=1);
 each [[360, "2.0"], [255, "0.5"], [150, "-1.0"]] as [@y, @t] {
-	draw line([544, @y],[550, @y]) | stroke("text_dim") | width(1);
-	draw text([554, @y],@t) | size(8) | color("text_dim") | anchor("base_west");
+	draw line([544, @y],[550, @y], stroke="text_dim", width=1);
+	draw text([554, @y],@t, size=8, color="text_dim", anchor="base_west");
 }
 
 // ── D  剂量-反应 ─────────────────────────────────────────
-draw grid([660, 84],[1090, 354],53.75) | phase("corner") | stroke("border") | width(0.5);
-draw line([660, 84],[1090, 84]) | stroke("text_dim") | width(1) | arrow("end");
-draw line([660, 84],[660, 354]) | stroke("text_dim") | width(1) | arrow("end");
-draw line([660, 219],[1090, 219]) | stroke("text_dim") | width(1) | dash("densely-dashed");
+draw grid([660, 84],[1090, 354],53.75, phase="corner", stroke="border", width=0.5);
+draw line([660, 84],[1090, 84], stroke="text_dim", width=1, arrow="end");
+draw line([660, 84],[660, 354], stroke="text_dim", width=1, arrow="end");
+draw line([660, 219],[1090, 219], stroke="text_dim", width=1, dash="densely-dashed");
 
-draw spline([660, 95],[740, 122],[800, 251],[860, 327],[1090, 341]) | stroke("accent") | width(2);
-draw spline([660, 89],[780, 100],[860, 176],[910, 262],[1090, 319]) | stroke("warm") | width(2);
-draw spline([660, 87],[860, 95],[930, 154],[1000, 257],[1090, 308]) | stroke("match") | width(2);
-draw spline([660, 87],[900, 92],[980, 133],[1030, 224],[1090, 280]) | stroke("miss") | width(2);
+draw spline([660, 95],[740, 122],[800, 251],[860, 327],[1090, 341], stroke="accent", width=2);
+draw spline([660, 89],[780, 100],[860, 176],[910, 262],[1090, 319], stroke="warm", width=2);
+draw spline([660, 87],[860, 95],[930, 154],[1000, 257],[1090, 308], stroke="match", width=2);
+draw spline([660, 87],[900, 92],[980, 133],[1030, 224],[1090, 280], stroke="miss", width=2);
 
 each [[660, "-3"], [760, "-2"], [860, "-1"], [960, "0"], [1090, "1"]] as [@x, @t] {
-	draw line([@x, 84],[@x, 78]) | stroke("text_dim") | width(1);
-	draw text([@x, 70],@t) | size(8) | color("text_dim") | anchor("base");
+	draw line([@x, 84],[@x, 78], stroke="text_dim", width=1);
+	draw text([@x, 70],@t, size=8, color="text_dim", anchor="base");
 }
 each [[84, "0"], [219, "50"], [354, "100"]] as [@y, @t] {
-	draw line([660, @y],[654, @y]) | stroke("text_dim") | width(1);
-	draw text([650, @y],@t) | size(8) | color("text_dim") | anchor("base_east");
+	draw line([660, @y],[654, @y], stroke="text_dim", width=1);
+	draw text([650, @y],@t, size=8, color="text_dim", anchor="base_east");
 }
 
 // 图例：四段短线 + 名称
 each [[660, "accent", "C1 · 0.11 μM"], [770, "warm", "C3 · 0.74 μM"], [890, "match", "C5 · 2.1 μM"], [1010, "miss", "C8 · 8.6 μM"]] as [@x, @c, @n] {
-	draw line([@x, 372],[@x + 16, 372]) | stroke(@c) | width(2);
-	draw text([@x + 22, 372],@n) | size(8) | color("text_secondary") | anchor("base_west");
+	draw line([@x, 372],[@x + 16, 372], stroke=@c, width=2);
+	draw text([@x + 22, 372],@n, size=8, color="text_secondary", anchor="base_west");
 }
 
-draw line([36, 772],[1144, 772]) | stroke("border") | width(1);
+draw line([36, 772],[1144, 772], stroke="border", width=1);
 
 layer 1;
 // ── 页眉 ────────────────────────────────────────────────
-draw text([36, 814],"八个簇，四条剂量曲线，一处解释不了的离群") | size(22) | color("text");
-draw text([36, 786],"单细胞 CRISPR 筛选总览 · 24,608 个细胞 · 8 个簇 · 4 个剂量点") | size(10) | color("text_dim");
-draw text([1140, 814],"2026-12-12") | size(9) | color("text_dim") | anchor("base_east");
+draw text([36, 814],"八个簇，四条剂量曲线，一处解释不了的离群", size=22, color="text");
+draw text([36, 786],"单细胞 CRISPR 筛选总览 · 24,608 个细胞 · 8 个簇 · 4 个剂量点", size=10, color="text_dim");
+draw text([1140, 814],"2026-12-12", size=9, color="text_dim", anchor="base_east");
 
 // ── 面板标题 ────────────────────────────────────────────
-draw text([44, 742],"A  UMAP：八个簇") | size(11) | color("text_secondary");
-draw text([450, 742],"簇 / 细胞数") | size(8) | color("text_dim");
-draw text([60, 478],"2,048 点抽样 · 点径 3.2 · 未做旋转对齐") | size(8) | color("text_dim");
+draw text([44, 742],"A  UMAP：八个簇", size=11, color="text_secondary");
+draw text([450, 742],"簇 / 细胞数", size=8, color="text_dim");
+draw text([60, 478],"2,048 点抽样 · 点径 3.2 · 未做旋转对齐", size=8, color="text_dim");
 
-draw text([616, 742],"B  细胞周期占比（G1 / S / G2M）") | size(11) | color("text_secondary");
-draw text([1140, 742],"n = 24,608") | size(8) | color("text_dim") | anchor("base_east");
+draw text([616, 742],"B  细胞周期占比（G1 / S / G2M）", size=11, color="text_secondary");
+draw text([1140, 742],"n = 24,608", size=8, color="text_dim", anchor="base_east");
 
-draw text([44, 418],"C  标志基因 × 簇") | size(11) | color("text_secondary");
-draw text([568, 418],"行内 z 分") | size(8) | color("text_dim") | anchor("base_east");
-draw text([44, 120],"三行是谱系的证据：CD3E 认 T、NKG7 认 NK、LYZ 认髓系；MKI67 是增殖，HBB 是污染。") | size(9)
-    | color("text_secondary");
-draw text([44, 102],"C8 在 HBB 上一格独亮，其余基因都不亮——这是 [红细胞混入]{color=miss}，不是簇的真实身份。") | size(8)
-    | color("text_dim");
-draw text([44, 84],"行内 z 分：每行减均值、除标准差后裁到 \[-1, 2]；颜色只表示相对高低，不是表达量。") | size(8) | color("text_dim");
+draw text([44, 418],"C  标志基因 × 簇", size=11, color="text_secondary");
+draw text([568, 418],"行内 z 分", size=8, color="text_dim", anchor="base_east");
+draw text([44, 120],"三行是谱系的证据：CD3E 认 T、NKG7 认 NK、LYZ 认髓系；MKI67 是增殖，HBB 是污染。", size=9,
+    color="text_secondary");
+draw text([44, 102],"C8 在 HBB 上一格独亮，其余基因都不亮——这是 [红细胞混入]{color=miss}，不是簇的真实身份。", size=8,
+    color="text_dim");
+draw text([44, 84],"行内 z 分：每行减均值、除标准差后裁到 \[-1, 2]；颜色只表示相对高低，不是表达量。", size=8, color="text_dim");
 
-draw text([616, 418],"D  剂量-反应：四条曲线，一个 IC50") | size(11) | color("text_secondary");
-draw text([1140, 424],"12 个复孔 / 剂量 · log10\[μM]") | size(8) | color("text_dim") | anchor("base_east");
+draw text([616, 418],"D  剂量-反应：四条曲线，一个 IC50", size=11, color="text_secondary");
+draw text([1140, 424],"12 个复孔 / 剂量 · log10\[μM]", size=8, color="text_dim", anchor="base_east");

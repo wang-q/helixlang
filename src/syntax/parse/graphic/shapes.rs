@@ -1,4 +1,4 @@
-//! Lower primitive shapes after all modifiers have run.
+//! Lower primitive shapes with their resolved options.
 
 use super::{Graphic, Key, Stmt, ast, coordinates, take_key};
 

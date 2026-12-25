@@ -164,7 +164,7 @@ fn slant_and_flip_reshape_the_mark() {
 #[test]
 fn own_fill_and_stroke_override_the_host_ink() {
     let fig = ok(
-        "draw line([0, 0],[100, 0]) | stroke('accent') | mark(\"0.5:Circle[fill=warm,stroke=text,line=2]\");",
+        "draw line([0, 0],[100, 0], stroke='accent') | mark(\"0.5:Circle[fill=warm,stroke=text,line=2]\");",
     );
     let (_, marks) = host_and_marks(&fig);
     let style = marks[0].style().expect("mark style");
@@ -175,8 +175,7 @@ fn own_fill_and_stroke_override_the_host_ink() {
     assert_eq!(style.stroke, palette::get("text"));
     assert!(close(style.width, 2.0));
 
-    let fig =
-        ok("draw line([0, 0],[100, 0]) | stroke('accent') | mark(\"0.5:Circle\");");
+    let fig = ok("draw line([0, 0],[100, 0], stroke='accent') | mark(\"0.5:Circle\");");
     let (_, marks) = host_and_marks(&fig);
     let style = marks[0].style().expect("mark style");
     assert_eq!(
@@ -204,7 +203,7 @@ fn own_fill_and_stroke_override_the_host_ink() {
 #[test]
 fn marks_follow_a_curve_an_arc_a_spline_and_a_closed_path() {
     let fig = ok(
-        "draw arc([0, 0]) | r(50) | angle([0,90]) | mark(\"0.5:Circle[length=2,width=2]\");",
+        "draw arc([0, 0], r=50, angle=[0,90]) | mark(\"0.5:Circle[length=2,width=2]\");",
     );
     let (_, marks) = host_and_marks(&fig);
     let (minx, miny, maxx, maxy) = bounds(marks[0]);
@@ -234,7 +233,7 @@ fn marks_follow_a_curve_an_arc_a_spline_and_a_closed_path() {
     assert!(close((miny + maxy) / 2.0, 40.0));
 
     let fig = ok(
-        "draw line([0, 0],[100, 0],[100, 100],[0, 100]) | close() | mark(\"0.125:Circle[length=2,width=2]\");",
+        "draw line([0, 0],[100, 0],[100, 100],[0, 100], close=true) | mark(\"0.125:Circle[length=2,width=2]\");",
     );
     let (_, marks) = host_and_marks(&fig);
     let (minx, miny, maxx, maxy) = bounds(marks[0]);
@@ -331,13 +330,12 @@ fn invalid_mark_specs_report_clear_diagnostics() {
     assert!(msg.contains("requires a quoted string"), "{msg}");
     let msg = err("draw line([0,0],[10,0]) | mark(\"0.5:Circle[anchor=left]\");");
     assert!(msg.contains("`anchor=` in a mark must be"), "{msg}");
-    let msg = err(
-        "draw line([0,0],[10,0]) | arrow('end') | mark(\"1:Stealth[shorten=end]\");",
-    );
+    let msg =
+        err("draw line([0,0],[10,0], arrow='end') | mark(\"1:Stealth[shorten=end]\");");
     assert!(msg.contains("cannot be combined with `arrow`"), "{msg}");
     assert!(msg.contains("shorten=none"), "{msg}");
     let msg = err(
-        "draw line([0,0],[10,0],[10,10]) | close() | mark(\"0.5:Circle[shorten=end]\");",
+        "draw line([0,0],[10,0],[10,10], close=true) | mark(\"0.5:Circle[shorten=end]\");",
     );
     assert!(msg.contains("cannot shorten a closed path"), "{msg}");
     let msg = err("draw line([0,0],[0,0]) | mark(\"0.5:Circle\");");
@@ -362,7 +360,7 @@ fn invalid_mark_specs_report_clear_diagnostics() {
 fn arrows_leave_mark_positions_on_the_written_path() {
     for arrow in ["start", "end", "both"] {
         let fig = ok(&format!(
-            r#"draw line([0,0],[100,0]) | arrow('{arrow}') | mark("0.25:Circle") | mark("100px:Circle[shorten=none]");"#
+            r#"draw line([0,0],[100,0], arrow='{arrow}') | mark("0.25:Circle") | mark("100px:Circle[shorten=none]");"#
         ));
         let (host, marks) = host_and_marks(&fig);
         assert!(geom::length(&geom::resolve(host).unwrap()) < 100.0);

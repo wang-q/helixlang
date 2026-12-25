@@ -65,8 +65,8 @@ TikZ 的 `below=of` 同时指定起点和新形状的锚点，这里用 `anchor=
   时，横坐标减 30，纵坐标减 20（`tikzlibrarypositioning.code.tex:59-91`）。
   单轴方向显式给出两个数时报错。
 - 省略距离时使用 `spacing`。初值是 `[60,60]`，角上沿两轴各量 60，对应 TikZ 的
-  `node distance=1cm and 1cm`（`pgfmanual-en-tikz-shapes.tex:1529`）。写 组的 `spacing(60)`
-  时角上沿斜线量 60，各轴约 42.4。写 `spacing([90,20])` 时横向量 90、纵向量 20。
+  `node distance=1cm and 1cm`（`pgfmanual-en-tikz-shapes.tex:1529`）。写 组的 `spacing=60`
+  时角上沿斜线量 60，各轴约 42.4。写 `spacing=[90,20]` 时横向量 90、纵向量 20。
   这条语句影响之后省略距离的坐标，组内的设置到组尾为止。
 
 `beside` 的结果可以直接用于 `rect`、`line`，也可以继续计算。
@@ -339,15 +339,15 @@ name=panel` 让这成为组的第四件事：组照旧只叠一个变换、只�
 ### 裁切组的范围
 
 TikZ 的 `\clip (0,0) rectangle (2,1);` 作用到当前作用域末尾。HelixLang 把需要裁切的图元放进一组，
-写 `draw group(@items) | clip("hole");` 或 `draw group() | clip("hole") { … }`。离开组就结束裁切。
+写 `draw group(@items, clip="hole");` 或 `draw group(clip="hole") { … }`。离开组就结束裁切。
 IR 的 `Item::Clip` 保存一个窗口和一列子图元。
 
-`clip("hole")` 从形状表与路径表中查找窗口。形状给出盒子、圆或椭圆的几何，路径给出自己的段。
+`clip="hole"` 从形状表与路径表中查找窗口。形状给出盒子、圆或椭圆的几何，路径给出自己的段。
 同名的形状和路径会引起歧义。
 
 1. **区域只借几何，不借墨。** 掩膜里那个元素按原样写进 `<clipPath>`——SVG 读裁切子元素的
    裸几何、忽略它的描边与填充，所以写出端一套代码管两处，区域不会与它命名的形状走样。区域
-   自己的墨照常画（不要就把那句写成 `stroke("none") | fill("none")`），这是"名字指向已经画过的东西"
+   自己的墨照常画（不要就把那句写成 `stroke="none", fill="none"`），这是"名字指向已经画过的东西"
    的自然结果。
 2. **纸是窗的大小，不是露出来那块的大小。** PGF 在用掉一条路径当裁切的那一刻就停止计数
    （`pgfcorepathusage.code.tex:172`，`\pgf@relevantforpicturesizefalse` 就在 `\pgfsys@clipnext`
@@ -365,7 +365,7 @@ IR 的 `Item::Clip` 保存一个窗口和一列子图元。
 
 **`path picture` 是两句，不是一个键。** TikZ 的那个键在填完之后把路径临时装成裁剪路径，跑
 一段代码，再描边（`pgfmanual-en-tikz-actions.tex:843-850`）。这里填与描边是形状自己那一句，
-图画在下一句的 `group() | clip("hole")` 里，裁的面就是那个形状的名字：手册 182 页那三例里两例这样画
+图画在下一句的 `group(clip="hole")` 里，裁的面就是那个形状的名字：手册 182 页那三例里两例这样画
 得出（圆里一段字、一个圆与一个三角形上各一个叉），第三例往形状里放的是一张外部图片，这门
 语言没有图片。次序不同：TikZ 的描边在图画完之后，这里的描边在组之前，组里那条线压在描边
 靠里的半道上，同色时看不出来。
@@ -446,7 +446,7 @@ PGF 的 snake 走固定宽度的状态，剩下的弦画直线
 ### 区间括号
 
 TikZ 用 `decorations.pathreplacing` 的 `brace` 装饰直线（`pgfmanual-en-library-decorations.tex:423-434`）。
-HelixLang 用 `brace("a","b") | amplitude(8) | aspect(0.35)` 直接构造路径。
+HelixLang 用 `brace("a","b", amplitude=8, aspect=0.35)` 直接构造路径。
 尖高取负对应 TikZ 的 `mirror`。六段构造与短弦上的肩宽见[区间括号](../topics/paths.md#区间括号)。
 
 `decorations` 一系其余的不做，理由是没有图要，不是没有能力。

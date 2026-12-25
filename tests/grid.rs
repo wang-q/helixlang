@@ -4,7 +4,7 @@
 //! The phase gets the most attention here, because it is the one thing a reader
 //! notices without being told: PGF pins every lattice to the statement's origin,
 //! so a box whose corner is not a multiple of the step has no line along that
-//! edge (`pgfcorepathconstruct.code.tex:1150-1156`). `phase("corner")` is this
+//! edge (`pgfcorepathconstruct.code.tex:1150-1156`). `phase="corner"` is this
 //! dialect's other reading, for a data box.
 
 use helixlang::{Figure, Item, compile};
@@ -56,7 +56,7 @@ fn xs_ys(fig: &Figure) -> (Vec<f32>, Vec<f32>) {
 /// 整数倍就压不上一条。70 与 510 都不是 40 的倍数，那边两条线因此没有。
 #[test]
 fn a_grid_is_phased_on_the_origin() {
-    let fig = ok("draw grid([70, 40],[510, 420],40) | stroke('text');");
+    let fig = ok("draw grid([70, 40],[510, 420],40, stroke='text');");
     let (xs, ys) = xs_ys(&fig);
     assert_eq!(
         xs,
@@ -69,10 +69,10 @@ fn a_grid_is_phased_on_the_origin() {
     assert_eq!(*ys.last().expect("ten"), 400.0);
 }
 
-/// `phase("corner")` starts at the lower coordinate on each axis.
+/// `phase="corner"` starts at the lower coordinate on each axis.
 #[test]
 fn corner_phase_pins_the_near_corner() {
-    let fig = ok("draw grid([70, 40],[510, 420],40) | phase('corner');");
+    let fig = ok("draw grid([70, 40],[510, 420],40, phase='corner');");
     let (xs, ys) = xs_ys(&fig);
     assert_eq!(*xs.first().expect("twelve"), 70.0);
     assert_eq!(xs.len(), 12, "70…510 每 40 一条");
@@ -89,7 +89,7 @@ fn corner_phase_pins_the_near_corner() {
 #[test]
 fn the_two_phases_agree_when_the_box_is_on_the_lattice() {
     let a = xs_ys(&ok("draw grid([0, 0],[120, 80],40);"));
-    let b = xs_ys(&ok("draw grid([0, 0],[120, 80],40) | phase('corner');"));
+    let b = xs_ys(&ok("draw grid([0, 0],[120, 80],40, phase='corner');"));
     assert_eq!(a, b);
     assert_eq!(a.0, vec![0.0, 40.0, 80.0, 120.0]);
     assert_eq!(a.1, vec![0.0, 40.0, 80.0]);
@@ -108,7 +108,7 @@ fn a_box_left_of_the_origin_keeps_counting_from_it() {
 /// 相位随组的平移走：语句自己的原点不是画布的原点，网格跟着它挪。
 #[test]
 fn the_phase_follows_the_statement_origin() {
-    let fig = ok("draw group() | at([30, 30]) { draw grid([0, 0],[60, 60],20); }");
+    let fig = ok("draw group(at=[30, 30]) { draw grid([0, 0],[60, 60],20); }");
     let (xs, ys) = xs_ys(&fig);
     assert_eq!(xs, vec![30.0, 50.0, 70.0, 90.0]);
     assert_eq!(ys, vec![30.0, 50.0, 70.0, 90.0]);
@@ -117,7 +117,7 @@ fn the_phase_follows_the_statement_origin() {
 /// The two entries of `step` control the axes independently.
 #[test]
 fn a_grid_takes_a_step_per_axis() {
-    let fig = ok("draw grid([0, 0],[100, 100],[25, 50]) | stroke('text');");
+    let fig = ok("draw grid([0, 0],[100, 100],[25, 50], stroke='text');");
     let vertical = fig
         .items
         .iter()
@@ -128,14 +128,14 @@ fn a_grid_takes_a_step_per_axis() {
     assert_eq!(
         xs_ys(&fig),
         xs_ys(&ok(
-            "[25,50] as @delta; draw grid([0,0],[100,100],@delta) | stroke('text');"
+            "[25,50] as @delta; draw grid([0,0],[100,100],@delta, stroke='text');"
         ))
     );
 }
 
 #[test]
 fn grid_step_diagnostics_show_a_number_and_an_array() {
-    let wanted = ["| step(40)", "| step([40,60])"];
+    let wanted = ["| with(step=40)", "| with(step=[40,60])"];
     for source in [
         "draw grid([0,0],[100,100]);",
         "draw grid([0,0],[100,100],'wrong');",
@@ -150,14 +150,14 @@ fn grid_step_diagnostics_show_a_number_and_an_array() {
 /// 一项写 0：那一向不画，另一向照旧。TikZ 的 `grid [ystep=0]` 是同一件事。
 #[test]
 fn a_grid_can_leave_one_direction_out() {
-    let fig = ok("draw grid([0, 0],[100, 100],[25, 0]) | stroke('text');");
+    let fig = ok("draw grid([0, 0],[100, 100],[25, 0], stroke='text');");
     assert_eq!(fig.items.len(), 5, "只有竖线：0、25、…、100");
     assert!(
         fig.items
             .iter()
             .all(|i| matches!(i, Item::Line { pts, .. } if pts[0].x == pts[1].x))
     );
-    let fig = ok("draw grid([0, 0],[100, 100],[0, 50]) | stroke('text');");
+    let fig = ok("draw grid([0, 0],[100, 100],[0, 50], stroke='text');");
     assert_eq!(fig.items.len(), 3, "只有横线：0、50、100");
     assert!(
         fig.items
@@ -189,10 +189,10 @@ fn a_grid_refuses_a_step_that_draws_nothing() {
 
 #[test]
 fn a_grid_refuses_a_phase_it_does_not_know() {
-    let message = err("draw grid([0,0],[40,40],10) | phase('half');");
-    assert!(message.contains("Unknown `phase('half')`"), "{message}");
+    let message = err("draw grid([0,0],[40,40],10, phase='half');");
+    assert!(message.contains("Unknown `phase='half'`"), "{message}");
     assert!(message.contains("origin"), "{message}");
-    let message = err("draw grid([0,0],[40,40],10) | phase(20);");
+    let message = err("draw grid([0,0],[40,40],10, phase=20);");
     assert!(message.contains("requires one word"), "{message}");
 }
 
@@ -201,25 +201,24 @@ fn a_grid_refuses_a_phase_it_does_not_know() {
 #[test]
 fn a_grid_has_no_face_and_no_name() {
     assert!(
-        err("draw grid([0,0],[10,10],5) | fill('warm');")
-            .contains("has no face to fill")
+        err("draw grid([0,0],[10,10],5, fill='warm');").contains("has no face to fill")
     );
     assert!(
-        err("draw grid([0,0],[10,10],5) | fillrule('evenodd');")
+        err("draw grid([0,0],[10,10],5, fillrule='evenodd');")
             .contains("no face for `fillrule` to count")
     );
     assert!(
-        err("options() | fillrule('evenodd') as @rule; draw grid([0,0],[10,10],5) | style(@rule);")
+        err("options(fillrule='evenodd') as @rule; draw grid([0,0],[10,10],5, style=@rule);")
             .contains("no face for `fillrule` to count")
     );
     assert!(
-        err("options() | fill('warm') as @face; draw grid([0,0],[10,10],5) | style(@face);")
+        err("options(fill='warm') as @face; draw grid([0,0],[10,10],5, style=@face);")
             .contains("has no face to fill")
     );
     for key in [
-        "| pattern('dots')",
-        "| shading('axis')",
-        "| shading('axis',30)",
+        "| with(pattern='dots')",
+        "| with(shading='axis')",
+        "| with(shading=['axis',30])",
     ] {
         assert!(
             err(&format!("draw grid([0,0],[10,10],5) {key};"))
@@ -228,15 +227,15 @@ fn a_grid_has_no_face_and_no_name() {
         );
         assert!(
             err(&format!(
-                "options() {key} as @face; draw grid([0,0],[10,10],5) | style(@face);"
+                "options() {key} as @face; draw grid([0,0],[10,10],5, style=@face);"
             ))
             .contains("has no face to fill"),
             "style {key}"
         );
     }
-    assert!(err("draw grid([0,0],[10,10],5) | name('g');").contains("single path"));
+    assert!(err("draw grid([0,0],[10,10],5, name='g');").contains("single path"));
     assert!(
-        err("draw grid([0,0],[10,10],5) | arrow('end');")
+        err("draw grid([0,0],[10,10],5, arrow='end');")
             .contains("endpoints to draw an arrow")
     );
 }
@@ -245,7 +244,7 @@ fn a_grid_has_no_face_and_no_name() {
 #[test]
 fn a_grid_in_a_turned_group_turns_with_it() {
     let fig = ok(
-        "draw group() | at([100, 100]) | rotate(90) { draw grid([0, 0],[40, 40],40) | stroke('text'); }",
+        "draw group(at=[100, 100], rotate=90) { draw grid([0, 0],[40, 40],40, stroke='text'); }",
     );
     assert_eq!(fig.items.len(), 4, "2 竖 + 2 横");
     let Item::Line { pts, .. } = &fig.items[0] else {
@@ -268,7 +267,7 @@ fn a_grid_in_a_turned_group_turns_with_it() {
 #[test]
 fn a_grid_in_a_turned_group_takes_named_corners_too() {
     let fig = ok(
-        "draw point([0,0],'o'); draw group() | at([0,0]) | rotate(10) { draw grid('o',[40,40],20); }",
+        "draw point([0,0],'o'); draw group(at=[0,0], rotate=10) { draw grid('o',[40,40],20); }",
     );
     let lines: Vec<_> = fig
         .items

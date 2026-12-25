@@ -6,17 +6,17 @@
 [注释表](tree.tsv)取自 `nwr info --tsv Danio Homo Mus Pan`，用学名作 `key`，保留 `division` 列。
 表里 Danio 排第一，图里 Vertebrates 仍在最下一行。
 
-`name("t")` 给每个带标签的节点登记一个点。`xy("col","t_Danio")` 取列首的横坐标与 Danio 的纵坐标。
+`name="t"` 给每个带标签的节点登记一个点。`xy("col","t_Danio")` 取列首的横坐标与 Danio 的纵坐标。
 `row_by_key(@tree,"Danio"):division` 按名字查表，找不到就报错，重复时取第一行。
 
 ```hxs
-draw rect([0,0],[420,180]) | fill("bg");
-draw tree([20,90],"((((Homo,Pan)Homininae,Mus)Euarchontoglires,Danio)Euteleostomi)root;")
-    | name("t") | depth(220) | gap(40) | size(14) | stroke("accent") | width(1.6);
+draw rect([0,0],[420,180], fill="bg");
+draw tree([20,90],"((((Homo,Pan)Homininae,Mus)Euarchontoglires,Danio)Euteleostomi)root;",
+    name="t", depth=220, gap=40, size=14, stroke="accent", width=1.6);
 draw point([310,0],"col");
 each ["Homo", "Pan", "Mus", "Danio"] as @genus {
-    draw text(xy("col",fmt("t_%(@genus)")),row_by_key(@tree, @genus):division) | size(14)
-        | anchor("base_west") | color("text");
+    draw text(xy("col",fmt("t_%(@genus)")),row_by_key(@tree, @genus):division, size=14,
+        anchor="base_west", color="text");
 }
 ```
 
@@ -47,16 +47,16 @@ each ["Homo", "Pan", "Mus", "Danio"] as @genus {
 ## 句法树的节点框
 
 句子 “The swallows cross the Atlantic” 的主语是 NP，谓语是 VP。
-`mode("tidy")` 把根 Sentence 的中心放在 (45,140)。内部节点用 12 像素的字，叶子用 16 像素的字。
+`mode="tidy"` 把根 Sentence 的中心放在 (45,140)。内部节点用 12 像素的字，叶子用 16 像素的字。
 从 VP 框的东边到 cross 框的西边相距 40，The 和 swallows 两框之间留 16。
 橙框用 `fit` 包住 Object 和它下面两个词的框，宽度随 Atlantic 的字宽变化。
 
 ```hxs
-draw rect([0,0],[352,262]) | fill("bg");
-draw tree([45,140],"((The,swallows)NP,(cross,(the,Atlantic)Object)VP)Sentence;")
-    | mode("tidy") | depth(40) | gap(16) | size(16) | support(12) | name("t") | stroke("accent")
-    | color("text");
-draw rect(["t_Object","t_the","t_Atlantic"]) | fit() | pad(6) | stroke("warm");
+draw rect([0,0],[352,262], fill="bg");
+draw tree([45,140],"((The,swallows)NP,(cross,(the,Atlantic)Object)VP)Sentence;",
+    mode="tidy", depth=40, gap=16, size=16, support=12, name="t", stroke="accent",
+    color="text");
+draw rect(["t_Object","t_the","t_Atlantic"], fit=true, pad=6, stroke="warm");
 ```
 
 <!-- fig tidy-syntax -->
@@ -102,13 +102,13 @@ draw rect(["t_Object","t_the","t_Atlantic"]) | fit() | pad(6) | stroke("warm");
 
 ## 从根开始计时
 
-横轴从根的零时刻起算。X 的入枝用暖色，`support(12,0.5)` 把字号为 12 的标签放在入枝中点。Y 以下的两个叶子折叠成一个标签，保留 Y 的时间。
+横轴从根的零时刻起算。X 的入枝用暖色，`support=[12,0.5]` 把字号为 12 的标签放在入枝中点。Y 以下的两个叶子折叠成一个标签，保留 Y 的时间。
 
 ```hxs
-draw rect([0,32],[274,222]) | fill("bg");
-draw tree([20,140],"((A:2,B:2)X:2,(C:1,D:1)Y:3,E:4);")
-    | mode("chronogram") | depth(220) | gap(34) | size(14) | support(12,0.5)
-    | collapse("Y") | branch(options() | name("X") | stroke("warm") | width(3));
+draw rect([0,32],[274,222], fill="bg");
+draw tree([20,140],"((A:2,B:2)X:2,(C:1,D:1)Y:3,E:4);",
+    mode="chronogram", depth=220, gap=34, size=14, support=[12,0.5])
+    | collapse("Y") | branch(name="X", stroke="warm", width=3);
 ```
 
 <!-- fig tree-time -->

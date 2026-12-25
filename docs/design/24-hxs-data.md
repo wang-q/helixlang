@@ -87,7 +87,7 @@ each @labels as [@x,@label] {
 [[20,35],[50,20]] as @ends;
 ["accent","warm"] as @colors;
 each zip_strict(@starts,@ends,@colors) as [@a,@b,@ink] {
-    draw rect(@a,@b) | fill(@ink);
+    draw rect(@a,@b, fill=@ink);
 }
 ```
 
@@ -105,13 +105,13 @@ each zip_strict(@starts,@ends,@colors) as [@a,@b,@ink] {
 240 / 300 as @sy;
 (r => [80 + @r:pos * @sx, 60 + @r:depth * @sy]) as @toPoint;
 @coverage | map(@toPoint) as @curve;
-draw line(@curve) | stroke("accent") | width(2) | cap("round");
+draw line(@curve, stroke="accent", width=2, cap="round");
 
 @coverage | sort_by(r => @r:depth) | item(-1) as @peak;
 @peak | @toPoint() as [@px,@py];
-draw point([@px,@py],"peak") | dot() | fill("warm");
-draw "peak" | offset([0,14]) | text(@peak:depth) | decimals(1) | anchor("base") | size(11)
-    | color("warm");
+draw point([@px,@py],"peak", dot=true, fill="warm");
+draw "peak" | offset([0,14]) | text(@peak:depth, decimals=1, anchor="base", size=11,
+    color="warm");
 ```
 
 `@toPoint` 按图稿里的两个比例把一行换算成一个点。`map(@toPoint)` 接收整个表，
@@ -119,7 +119,7 @@ draw "peak" | offset([0,14]) | text(@peak:depth) | decimals(1) | anchor("base") 
 `draw line(@curve);` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `draw spline(@curve);`。
 `curve` 的点列包含控制点，见[点数组](../HELIXLANG.md#2101-序列长度索引与点列)。
 要给每个采样点加圆标，在上例末尾加
-`draw @curve | map(p => circle(@p,2) | fill("accent")) | group();`。
+`draw @curve | map(p => circle(@p,2, fill="accent")) | group();`。
 
 用 v0.1.3 对原表的数值行独立求值，得到 53 个点，首尾分别为 `[80,80.8]` 和 `[600,86.3]`。
 峰值深度为 235，位置为 2.538461538 kb，映射后横坐标约为 300，纵坐标为 248。
@@ -129,13 +129,13 @@ draw "peak" | offset([0,14]) | text(@peak:depth) | decimals(1) | anchor("base") 
 ### 数据图表
 
 图表可以直接接收列数组。下面的 `x` 和 `y` 各给三个数，绘图前检查两列等长。
-已有表格时，给折线系列传 `options() | data(@rows) | x("pos") | y("depth")`。
+已有表格时，给折线系列传 `options(data=@rows, x="pos", y="depth")`。
 `"pos"` 和 `"depth"` 是字段名。完整写法见[数据图表](../topics/chart.md)。
 
 ```hxs
 [0,1,2] as @xs;
 draw chart([0,0],[200,120])
-    | line(options() | x(@xs) | y(map(@xs, n => @n * @n)) | stroke("accent"));
+    | line(x=@xs, y=map(@xs, n => @n * @n), stroke="accent");
 ```
 
 ## 条件与数值
@@ -160,8 +160,8 @@ draw chart([0,0],[200,120])
 fmt("Depth: %(@value:.3)")
 ```
 
-数值标签 `draw text([0,0],@value) | decimals(3);` 显示 `1.25`。
-要保留三位小数，用 `fixed(3)`，显示 `1.250`。`fmt` 的 `%(@名字)` 引用变量，
+数值标签 `draw text([0,0],@value, decimals=3);` 显示 `1.25`。
+要保留三位小数，用 `fixed=3`，显示 `1.250`。`fmt` 的 `%(@名字)` 引用变量，
 算式先用 `as` 命名。普通文本里的花括号、`$` 和 `@` 按原样排出。
 `text` 会把实际换行分成多行，仍解释富文本标记。
 
@@ -169,8 +169,8 @@ fmt("Depth: %(@value:.3)")
 `"\\tan\\theta"`，避免把两个命令开头的 `\t` 当成制表符。
 矩阵换行要交给公式引擎两个反斜杠，普通引号内写 `\\\\`。
 
-颜色名与方位名都按文本传递，例如 `fill("accent")` 和 `anchor("north")`。
-按分数选择不同颜色时，用 `fill(if(@score > 0,"warm","cold"))`。
+颜色名与方位名都按文本传递，例如 `fill="accent"` 和 `anchor="north"`。
+按分数选择不同颜色时，用 `fill=if(@score > 0,"warm","cold")`。
 `width` 依赖实际字体，`mix` 依赖调色板和透明度，
 两者均由绘图宿主提供。
 
@@ -181,9 +181,9 @@ fmt("Depth: %(@value:.3)")
 
 ```hxs
 1.25 as @value;
-draw rect([40,30]) | size([40,20]) | name("a") | fill(alpha("accent",0.5));
+draw rect([40,30], size=[40,20], name="a", fill=alpha("accent",0.5));
 draw line(anchor("a","east"),polar(30,60) | advance());
-draw "a" | anchor("north") | offset([0,6]) | text(@value) | decimals(3) | anchor("base");
+draw "a" | anchor("north") | offset([0,6]) | text(@value, decimals=3, anchor="base");
 ```
 
 直线从框的右边中点 `[60,30]`

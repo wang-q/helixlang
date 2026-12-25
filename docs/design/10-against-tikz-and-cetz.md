@@ -43,7 +43,7 @@
 | 函数曲线 | `plot`（`pgfmanual-en-tikz-paths.tex:866`）、`parabola`（`:691`）、`sin`/`cos`（`:788`） | 没有 plot 库，0.3.0 移除，改为包外（`ref/cetz-0.5.3/CHANGES.md:149-150`、`:184-185`） | `parabola`、`sin`/`cos`、`wave`、`spline`（`DESIGN.md` 各节） |
 | SVG 路径语法 | 有库解析 SVG path 的 `d`（`frontendlayer/tikz/libraries/tikzlibrarysvg.path.code.tex:21`） | `svg-path` 命令（`ref/cetz-0.5.3/src/draw/shapes.typ:2252`） | `svg "M…";` 读取路径数据，见 `HELIXLANG.md` §4.3 |
 | 路径布尔运算 | 没有通用布尔 | `boolean` 从两个 body 收集路径后做四种运算（`ref/cetz-0.5.3/src/draw/boolean.typ:10-16`、`:40-138`） | 没有 |
-| 裁剪 | `\clip` 与 `scope`（`frontendlayer/tikz/tikz.code.tex:1957`） | `clip`，fill 与 stroke 分开处理（`ref/cetz-0.5.3/src/draw/clip.typ:9-120`） | `group() \| clip("窗")`（见[裁切组的范围](01-coordinates.md#裁切组的范围)） |
+| 裁剪 | `\clip` 与 `scope`（`frontendlayer/tikz/tikz.code.tex:1957`） | `clip`，fill 与 stroke 分开处理（`ref/cetz-0.5.3/src/draw/clip.typ:9-120`） | `group(clip="窗")`（见[裁切组的范围](01-coordinates.md#裁切组的范围)） |
 | 沿路径取点 | 装饰的 markings 能取 | `point-at`、`length`、`shorten-to`（`ref/cetz-0.5.3/src/path-util.typ:190-308`） | `geom` 的任意比例点与切线（`HELIXLANG.md` §3.1） |
 
 ### 1.3 形状与文字
@@ -78,7 +78,7 @@
 | 能力 | TikZ | CeTZ | 这里 |
 | --- | --- | --- | --- |
 | 键值 | `\pgfkeys`，默认路径 `/tikz`（`utilities/pgfkeys.code.tex:11`、`:340`） | 样式字典与函数参数 | 键表，未知键报错并给最近邻居（`HELIXLANG.md` §2.3） |
-| 命名样式 | `.style` 给一组键起名（`pgfmanual-en-tikz-scopes.tex:198`） | 没有命名样式，只有 `set-style`（`ref/cetz-0.5.3/src/draw/styling.typ:7`） | `style(@edge)` 接收选项值（`HELIXLANG.md` §2.3） |
+| 命名样式 | `.style` 给一组键起名（`pgfmanual-en-tikz-scopes.tex:198`） | 没有命名样式，只有 `set-style`（`ref/cetz-0.5.3/src/draw/styling.typ:7`） | `style=@edge` 接收选项值（`HELIXLANG.md` §2.3） |
 | 作用域 | TeX group 与 `\pgfscope`，组内改色结束就恢复（`basiclayer/pgfcorescopes.code.tex:48-65`） | `scope` 开一层字典，退出时只交回 nodes 与 shared-state（`ref/cetz-0.5.3/src/draw/grouping.typ:85-100`） | 表达式变量作用域（`HELIXLANG.md` §2.4） |
 | 分层覆盖 | `every …` 钩子与 `\tikzset` | 三层字典，`function > element type > global`（`ref/cetz-0.5.3/docs/basics/styling.mdx:68`） | 图元、`style`、默认三层，次序固定（`06-reference-and-open.md` 的「样式」） |
 | 颜色名 | `colorlet` / xcolor | palette 库（`ref/cetz-0.5.3/src/lib/palette.typ:24`） | `src/palette.rs`，单一来源 |

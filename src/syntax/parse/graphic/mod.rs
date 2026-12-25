@@ -1,4 +1,4 @@
-//! Immutable drawing values. A constructor or modifier returns a HelixExpr
+//! Immutable drawing values. A constructor or transformation returns a HelixExpr
 //! association list. Only `draw` turns that list into drawing statements.
 
 mod composite;
@@ -15,11 +15,11 @@ use crate::{
     expr::Value::{self, List, Text},
     vars,
 };
-use std::{collections::BTreeMap, ops::RangeInclusive};
+use std::{collections::BTreeMap, ops::RangeInclusive, sync::LazyLock};
 
 fn take_key(keys: &mut Vec<Key>, name: &str) -> Option<Key> {
     let i = keys.iter().position(|k| k.name == name)?;
-    Some(keys.remove(i))
+    Some(keys.remove(i)).filter(Key::enabled)
 }
 
 fn check_body(value: &Value) -> Result<(), String> {
@@ -54,18 +54,22 @@ fn pairs(
     let List(items) = value else {
         return Err(EXPECTED.into());
     };
-    Ok(items.iter().map(|item| match item {
+    Ok(items.iter().map(pair))
+}
+
+fn pair(item: &Value) -> Result<(&str, &Value), String> {
+    match item {
         List(pair) => match pair.as_slice() {
             [Text(key), value] => Ok((key.as_str(), value)),
             _ => Err(EXPECTED.into()),
         },
         _ => Err(EXPECTED.into()),
-    }))
+    }
 }
 
 const EXPECTED: &str = "Expected a drawing value such as `text(position,body)` or `circle(position,radius)`";
 
-// Positional arguments are fields too. A modifier can replace one only
+// Positional arguments are fields too. `with` can replace one only
 // when it also names a legal option, e.g. the body of a text label.
 fn required(kind: &str) -> Result<&'static [&'static str], String> {
     Ok(match kind {
@@ -109,7 +113,7 @@ impl<'a> Graphic<'a> {
             let repeated = if key == "kind" {
                 tag.replace(string(value)?).is_some()
             } else {
-                fields.insert(key, value.clone()).is_some()
+                fields.insert(key, options::normalize(key, value)).is_some()
             };
             if repeated {
                 return Err(format!("Duplicate field `{key}` in drawing value"));
@@ -222,14 +226,106 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         }
         "arm" | "usepic" => 1..=1,
         "boolean" => 3..=3,
-        "grid" => 1..=3,
+        "grid" => 2..=3,
         "arc" | "wedge" | "group" | "paths" => 0..=1,
-        _ => options::arity(name)?,
+        "with" => 1..=1,
+        "label" | "pin" | "mark" | "p" | "collapse" => 2..=2,
+        "bar" | "histogram" | "scatter" | "branch" | "face" => 1..=2,
+        _ => return None,
     })
 }
 
-pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String> {
-    let graphic = match (name, args) {
+// Operations that only append items are calls, never named arguments.
+// Other names may have both roles, e.g. a scatter marker and a path mark.
+pub(super) static NAMED_OPTIONS: LazyLock<Vec<&str>> = LazyLock::new(|| {
+    crate::KEY_NAMES
+        .into_iter()
+        .filter(|name| {
+            !matches!(
+                *name,
+                "label"
+                    | "pin"
+                    | "branch"
+                    | "collapse"
+                    | "line"
+                    | "bar"
+                    | "scatter"
+                    | "histogram"
+                    | "point"
+            )
+        })
+        .collect()
+});
+
+/// HelixExpr appends an ordered association list to the positional
+/// arguments of precisely these functions, even when that list is empty.
+pub(super) fn named_arguments(name: &str) -> Option<&'static [&'static str]> {
+    match name {
+        "label" | "pin" | "mark" | "p" | "collapse" | "hv" | "vh" | "sine"
+        | "cosine" => None,
+        _ => arity(name).map(|_| NAMED_OPTIONS.as_slice()),
+    }
+}
+
+pub(super) fn offset(base: &Value, by: &Value) -> Result<Value, String> {
+    let mut graphic = Graphic::read(base)?;
+    graphic.check_position()?;
+    graphic.keys(0, 0)?;
+    graphic.shift(by)?;
+    Ok(graphic.value())
+}
+
+pub(super) struct CallError {
+    pub key: Option<String>,
+    pub msg: String,
+}
+
+impl From<String> for CallError {
+    fn from(msg: String) -> Self {
+        Self { key: None, msg }
+    }
+}
+
+pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
+    let (args, named) = if named_arguments(name).is_some() {
+        let Some((List(named), args)) = args.split_last() else {
+            return Err(format!("Expected drawing options for `{name}`").into());
+        };
+        (args, named.as_slice())
+    } else {
+        (args, &[][..])
+    };
+    let mut graphic = match (name, args) {
+        ("with", [base]) => {
+            let mut graphic = Graphic::read(base)?;
+            graphic.check_position()?;
+            graphic.keys(0, 0)?;
+            graphic.apply(named, true)?;
+            return Ok(graphic.value());
+        }
+        (_, [base, rest @ ..])
+            if kind(base).is_some_and(|owner| options::repeated(owner, name)) =>
+        {
+            let mut graphic = Graphic::read(base)?;
+            graphic.check_position()?;
+            graphic.keys(0, 0)?;
+            let item = match rest {
+                [value] if named.is_empty() => value.clone(),
+                [] if !named.is_empty() => {
+                    let mut opts = Graphic::new("options", &[]);
+                    opts.apply(named, false)?;
+                    opts.value()
+                }
+                _ => {
+                    return Err(format!(
+                        "Expected one value or named arguments for `{name}`"
+                    )
+                    .into());
+                }
+            };
+            graphic.append(name, item)?;
+            return Ok(graphic.value());
+        }
         ("options" | "arc" | "wedge" | "project", []) => Graphic::new(name, &[]),
         ("group" | "paths", []) => Graphic::new(name, &[("children", &Value::Null)]),
         ("group" | "paths", [children @ List(_)]) => {
@@ -245,9 +341,7 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
         }
         ("arm", [at]) => Graphic::new(name, &[("at", at)]),
         ("arc" | "wedge", [center]) => Graphic::new(name, &[("at", center)]),
-        ("line" | "curve" | "spline", [first, ..])
-            if !matches!(kind(first), Some("project" | "chart" | "options")) =>
-        {
+        ("line" | "curve" | "spline", [_, ..]) => {
             Graphic::new(name, &[("points", &paths::points(args)?)])
         }
         ("hv" | "vh" | "sine" | "cosine", [at]) => Graphic::new(name, &[("at", at)]),
@@ -272,27 +366,16 @@ pub(super) fn call<'a>(name: &'a str, args: &'a [Value]) -> Result<Value, String
         ("text" | "math", [at, body]) if kind(at).is_none() => {
             Graphic::new(name, &[("at", at), ("text", body)])
         }
-        (_, [base, rest @ ..]) if options::arity(name).is_some() => {
-            let mut graphic = Graphic::read(base)?;
-            graphic.check_position()?;
-            graphic.keys(0, 0)?;
-            // A vector changes the position. A signed distance needs a
-            // path tangent or a projection plane at layout time.
-            if name == "offset"
-                && !matches!(graphic.kind, "options" | "paths")
-                && !(matches!(graphic.kind, "text" | "group" | "usepic")
-                    && rest[0].as_f64().is_some())
-            {
-                graphic.shift(&rest[0])?;
-            } else {
-                graphic.set(name, rest)?;
-            }
-            return Ok(graphic.value());
+        _ => {
+            return Err(
+                format!("Invalid arguments for drawing function `{name}`").into()
+            );
         }
-        _ => return Err(format!("Invalid arguments for drawing function `{name}`")),
     };
     graphic.check_position()?;
+    // Positional shorthand can supply options such as radius or grid step.
     graphic.keys(0, 0)?;
+    graphic.apply(named, false)?;
     Ok(graphic.value())
 }
 
@@ -371,7 +454,7 @@ pub(super) fn draw(
     }
     let mut keys = graphic.keys(line, col)?;
     if let Some(site) = site {
-        site.keys(index, &mut keys);
+        site.keys(graphic.kind, index, &mut keys);
     }
     let statement = match graphic.kind {
         "options" => return Err("An options record cannot be drawn by itself".into()),

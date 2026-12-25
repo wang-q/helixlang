@@ -1,6 +1,6 @@
 # 调色板（28 个名字）
 
-颜色名取自 `src/palette.rs`，传入选项时要加引号，如 `fill("neutral")`。
+颜色名取自 `src/palette.rs`，传入选项时要加引号，如 `fill="neutral"`。
 
 | 名字 | hex | alpha | 说明 |
 | --- | --- | --- | --- |
@@ -31,11 +31,11 @@
 | `group_acidic` | `#eb7a6b` | 1.00 | sRGB |
 | `group_basic` | `#8f8ff5` | 1.00 | sRGB |
 | `lift` | `#fafcff` | 1.00 | sRGB |
-| `none` | — | — | 不上色，如 `fill("none")` |
+| `none` | — | — | 不上色，如 `fill="none"` |
 
 ## 三条用法
 
 1. 用 `alpha("match",0.16)`、`alpha("miss",0.09)` 指定颜色的不透明度。
-   `text`、`math`、`row` 用 `color(alpha("accent",0.5))` 调整字色的不透明度。
-2. `bg()` 等价于 `bg("bg")`。`bg("warm")` 给文字换一块暖色底。
+   `text`、`math`、`row` 用 `color=alpha("accent",0.5)` 调整字色的不透明度。
+2. `bg=true` 等价于 `bg="bg"`。`bg="warm"` 给文字换一块暖色底。
 3. 十六进制色写成带引号的 `"#rrggbb"` 或 `"#rrggbbaa"`。

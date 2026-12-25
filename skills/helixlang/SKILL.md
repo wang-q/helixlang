@@ -5,17 +5,19 @@ description: Write, compile and review HelixLang figure sources (`.hxs`) — the
 
 # HelixLang 作图
 
-HelixLang 在 HelixExpr 上增加图形构造函数、选项函数和绘图指令。`draw` 把一个图形值画在当前坐标系中。
+HelixLang 在 HelixExpr 上增加图形构造函数、命名参数和绘图指令。`draw` 把一个图形值画在当前坐标系中。
 坐标用两项数组，正文放在字符串里，公式由 ratex 排版。字符串里的箭头样式和公式各有自己的写法。
 
 ```hxs
-circle([20,20],14) | fill("track") | stroke("accent") as @node;
-draw @node | name("a") | text("A");
-draw @node | at([120,20]) | name("b") | text("B");
-draw line("a","b") | arrow("end") | width(2);
-draw "a" | lerp("b",0.5) | offset([0,8]) | text("解析") | anchor("south") | bg();
+circle([20,20],14, fill="track", stroke="accent") as @node;
+draw @node | with(name="a", text="A");
+draw @node | with(at=[120,20], name="b", text="B");
+draw line("a","b", arrow="end", width=2);
+draw "a" | lerp("b",0.5) | offset([0,8]) | text("解析", anchor="south", bg=true);
 ```
 
+位置参数在前，命名参数在后。同一个名字在一次调用中只写一次。
+`with` 替换已有值中的选项，返回副本。`label`、`pin`、`mark` 等通过管道逐个追加。
 `@node` 保存一个圆。两次使用它时分别设置名字与文字，第二个圆还换了圆心。
 最后一条语句取两圆中心的中点，上移 8 像素，再放上带底色的文字。
 
@@ -81,9 +83,9 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 ### 3 写文件
 
 - 先读 `references/pitfalls.md`：都是实测出来的坑，大部分编译器不报。
-- 图形选项接在 `|` 后面，写成函数调用。构造函数单独求值不会画图，绘制时写 `draw`。
+- 图形选项写在调用内，放在位置参数之后，例如 `draw circle([0,0],12, fill="warm");`。构造函数单独求值不会画图。
 - 一次取点直接调用函数。连续取点用 `|` 按计算顺序写，见[用管道放置标注](templates/34-pipe.hxs)。几处共用的点用 `as` 绑定。
-- 把带选项的图元绑定给变量即可复用。普通选项重复调用以后一次为准，`label`、`pin`、`mark` 等按顺序追加。见[复用文字图元](templates/35-draw.hxs)。
+- 把带选项的图元绑定给变量即可复用。同一次调用中每个选项只写一次。用 `@node | with(fill="warm")` 改副本的填色。`label`、`pin`、`mark` 等按顺序追加。见[复用文字图元](templates/35-draw.hxs)。
 - 先骨架（`page` / 底色 `rect` / 坐标系），再主体，最后标注与信息卡。
 - 层次用 `layer`，不要靠语句先后硬压（后者能用，但读者猜不到意图）。层号从 0 连续加。
 - 用 `250 as @cx;` 绑定圆心的横坐标，后续写 `[@cx,0]` 或 `[@cx + 5,0]`。也可以直接绑定一个点，如 `[250,0] as @p;`。组内的绑定只在组内生效。
@@ -116,27 +118,27 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 3. **y 向上**。图的上方 y 更大；写出 SVG 时才翻一次。
 4. 坐标分量直接写 HelixExpr 表达式，如 `[2 * @n,0]`。数组用 `each` 逐项绘图。`line`、`spline`、`curve` 能直接读取点数组。
 5. `"a"` 引用图形，`@a` 读变量。`xy("a","b") | offset([10,0])` 取 a 的横坐标和 b 的纵坐标，再右移 10。路径先横后竖写 `draw line("a",hv("b"));`，先竖后横写 `draw line("a",vh("b"));`。
-6. 后画的图元覆盖前面的图元。`layer` 控制分层。裁切组写 `draw group() | clip("窗") { … }`。
-7. `line` 连接一串点。`close()` 把末点接回起点。多条子路径共用一个填充面时可用 `paths`。
+6. 后画的图元覆盖前面的图元。`layer` 控制分层。裁切组写 `draw group(clip="窗") { … }`。
+7. `line` 连接一串点。`close=true` 把末点接回起点。多条子路径共用一个填充面时可用 `paths`。
 8. `text`、`math`、`row` 用 `color`、`size`、`anchor` 设置字色、字号和位置，不能用 `stroke` 或 `fill`。
-   `text` 和 `math` 可用 `bg()` 垫底色，形状内的字号用 `font`。
-9. `color(alpha("text_dim",0.4))` 把文字不透明度设为 0.4。`math` 只收 LaTeX 子集，拒绝 `\text{}`、`\color{}` 和字号命令。
+   `text` 和 `math` 可用 `bg=true` 垫底色，形状内的字号用 `font`。
+9. `color=alpha("text_dim",0.4)` 把文字不透明度设为 0.4。`math` 只收 LaTeX 子集，拒绝 `\text{}`、`\color{}` 和字号命令。
    矩阵、`cases` 与 `aligned` 里用 `&` 分列、`\\` 分行，不收 `\cr`。
-10. 纸张默认按图元范围确定。固定尺寸时先写 `page options() | bbox([[0,0],[800,540]]);`。
-    一份图稿最多执行一次带 `bbox` 的 `page`，裁边可以另写 `page options() | left(10) | right(790);`。
+10. 纸张默认按图元范围确定。固定尺寸时先写 `page options(bbox=[[0,0],[800,540]]);`。
+    一份图稿最多执行一次带 `bbox` 的 `page`，裁边可以另写 `page options(left=10, right=790);`。
 
 ## 常用写法对照（TikZ 迁移者最容易错的地方）
 
 | 直觉（TikZ） | HelixLang |
 | --- | --- |
 | `\draw (0,0) -- (1,0);` | `draw line([0,0],[60,0]);` —— 坐标是像素，y 向上 |
-| `\node at (0,0) {字};` | `draw text([0,0],"字") \| anchor("base_west");`（默认锚就是 `base_west`） |
-| `\node[draw,fill=white]` | `draw rect([0,0]) \| size([40,24]) \| fill("paper") \| stroke("border") \| text("字");` |
+| `\node at (0,0) {字};` | `draw text([0,0],"字", anchor="base_west");`（默认锚就是 `base_west`） |
+| `\node[draw,fill=white]` | `draw rect([0,0], size=[40,24], fill="paper", stroke="border", text="字");` |
 | `\foreach \x in {1,2}` | `each [1,2] as @x { … }`，可嵌套，每轮独立绑定 |
-| `\clip` 当状态用 | `draw group(@items) \| clip("名字");` 裁切组内图元 |
-| `[thick]` | `width("thick")` 使用命名线宽，`width(1.6)` 直接指定像素数 |
-| `fill=red!20` | `fill(alpha("miss",0.2))` 在白底上叠一层 20% 不透明的红色，底色变化时效果也会变 |
-| `node distance=1cm` | `draw group() \| spacing(60) { … }`，横纵间距分别给定时写 `spacing([90,20])` |
+| `\clip` 当状态用 | `draw group(@items, clip="名字");` 裁切组内图元 |
+| `[thick]` | `width="thick"` 使用命名线宽，`width=1.6` 直接指定像素数 |
+| `fill=red!20` | `fill=alpha("miss",0.2)` 在白底上叠一层 20% 不透明的红色，底色变化时效果也会变 |
+| `node distance=1cm` | `draw group(spacing=60) { … }`，横纵间距分别给定时写 `spacing=[90,20]` |
 
 ## 文件导航
 
@@ -163,7 +165,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
   `compiler.compile(src, {vars: {x: 10, labels: ["A", "B"]}})`。图稿中用 `@x`、`@labels` 读取。
   数组里的对象按记录读取。例如 `rows: [{word: "A"}, null]` 中，`first(@rows):word` 得到 `"A"`。
   超过 JavaScript 安全整数范围的数要直接传原始 JSON 文本，例如 `compiler.compile(src, '{"vars":{"n":9007199254740993}}')`。
-- **中文按 1 em 估宽**：中文标签的 `bg()` 底框可能差一两个字，只有截图看得出来。
+- **中文按 1 em 估宽**：中文标签的 `bg=true` 底框可能差一两个字，只有截图看得出来。
 - **`spec` / `tutorial` / `example` 模板只保证编得过**，出图没有逐字节锁定；照抄数值前先看一眼它的截图。
 - 截图依赖本机浏览器；`shot.mjs` 找不到时用 `--browser` 或 `$HXS_BROWSER` 指路。
 

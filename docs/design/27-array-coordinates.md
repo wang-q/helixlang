@@ -8,8 +8,8 @@ HelixLang 使用 HelixExpr 的数组表示点。写在图稿里的一个点、�
 ```hxs
 [100,80] as @center;
 @center | offset(polar(30,60)) as @end;
-draw line(@center,@end) | dash([4,2]);
-draw circle(@end,3) | fill("warm");
+draw line(@center,@end, dash=[4,2]);
+draw circle(@end,3, fill="warm");
 ```
 
 `[x,y]` 是一个两项数组，第一项给出横坐标，第二项给出纵坐标。
@@ -95,7 +95,7 @@ HelixExpr 的记录是有序的键值对数组。解构只检查数组的项数�
 draw point([20,10],"a");
 "a" | offset([5,0]) as @p;
 draw circle(@p,1);
-draw group() | rotate(90) { draw circle(@p,1); }
+draw group(rotate=90) { draw circle(@p,1); }
 ```
 
 第一处使用 `@p` 时，圆心是 `[25,10]`。第二处的横轴指向图的上方，
@@ -113,7 +113,7 @@ draw group() | rotate(90) { draw circle(@p,1); }
 
 - `draw line("a","b");` 以形状名作端点，自动裁边。`"a" | offset([0,0])` 从 a 的中心取点，
   显式写法是 `anchor("a","center")`。位移为零，得到的仍是指定的位置。
-- `on_path("s",0.5) as @p;` 之后，`draw @p | text("A") | sloped() | offset(5);` 使用切向和法向。
+- `on_path("s",0.5) as @p;` 之后，`draw @p | text("A", sloped=true, offset=5);` 使用切向和法向。
   `@p | offset([0,5])` 在当前坐标系中沿纵轴平移。结果只给位置，不能再用于 `sloped` 或 `along`。
   即使位移为零也按同一条规则处理。见[两种移动方向](../topics/coordinates.md#沿法向和沿纵轴移动)。
 - `advance`、`relative` 和 `turn` 读入的是位移。先用 `polar`、`offset` 等算好两个分量，
@@ -121,21 +121,21 @@ draw group() | rotate(90) { draw circle(@p,1); }
 
 ## 键值与标点
 
-数对和点都用数组表示，例如 `size([10,20])` 和 `spacing([60,20])`。
-`label(["east",text("A") | color("warm")])` 把方位和文字配成一对，`pin([60,"A"])` 用角度指定方向。
-不透明度可以和颜色一起计算，例如 `fill(alpha("warm",0.5))`。渐变用两个颜色组成的数组，如 `fill(["warm","accent"])`。
+数对和点都用数组表示，例如 `size=[10,20]` 和 `spacing=[60,20]`。
+`label(["east",text("A", color="warm")])` 把方位和文字配成一对，`pin([60,"A"])` 用角度指定方向。
+不透明度可以和颜色一起计算，例如 `fill=alpha("warm",0.5)`。渐变用两个颜色组成的数组，如 `fill=["warm","accent"]`。
 
-`data` 接受记录数组。只给列数组时写 `line(options() | x(@xs) | y(@ys))`。有表时，`x("time")` 读取
-表中一列，`x(@column)` 按 `@column` 的值取列名或整列数组。`@table` 和 `@"table"`
+`data` 接受记录数组。只给列数组时写 `line(options(x=@xs, y=@ys))`。有表时，`x="time"` 读取
+表中一列，`x=@column` 按 `@column` 的值取列名或整列数组。`@table` 和 `@"table"`
 都读使用处可见的普通绑定。若后面要用同名绑定覆盖外部表，先写 `@table as @original;`，
-需要原表时用 `data(@original)`。
+需要原表时用 `data=@original`。
 
 普通绘图指令以分号结束，包括 `layer`。块语句的右花括号后可以加一个分号。
 图稿开头或语句之间单独出现的分号会报错。函数实参用逗号分隔，`draw text([0,0],-1);`
 把负数作为第二个参数。圆括号用于调用和表达式分组。
 
-绘图名与变量分开查找。`name("a")` 给图形命名，`as @a` 绑定表达式的值。
-标志写成 `close()`，枚举值、颜色名和图形名用引号。选项组用 `options()` 构造。
+绘图名与变量分开查找。`name="a"` 给图形命名，`as @a` 绑定表达式的值。
+标志写成 `close=true`，枚举值、颜色名和图形名用引号。选项组用 `options()` 构造。
 箭头、正文、公式、SVG 路径等字符串内部有各自的格式，字符串定界与转义仍归 HelixExpr。
 
 ## 复核结果

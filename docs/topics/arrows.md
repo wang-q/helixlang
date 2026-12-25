@@ -17,25 +17,25 @@
 第十支 `_` 什么都不画，只留它那一份间隔，见「叠起来」。
 
 ```hxs
-draw rect([0, 0],[300, 240]) | fill("bg");
-draw text([14, 219],"to") | anchor("west") | color("text_dim");
-draw line([120, 218],[282, 218]) | arrow("-to") | stroke("accent");
-draw text([14, 195],"Stealth") | anchor("west") | color("text_dim");
-draw line([120, 194],[282, 194]) | arrow("-Stealth") | stroke("accent");
-draw text([14, 171],"Latex") | anchor("west") | color("text_dim");
-draw line([120, 170],[282, 170]) | arrow("-Latex") | stroke("accent");
-draw text([14, 147],"Triangle") | anchor("west") | color("text_dim");
-draw line([120, 146],[282, 146]) | arrow("-Triangle") | stroke("accent");
-draw text([14, 123],"Kite") | anchor("west") | color("text_dim");
-draw line([120, 122],[282, 122]) | arrow("-Kite") | stroke("accent");
-draw text([14, 99],"Bar") | anchor("west") | color("text_dim");
-draw line([120, 98],[282, 98]) | arrow("-Bar") | stroke("accent");
-draw text([14, 75],"Circle") | anchor("west") | color("text_dim");
-draw line([120, 74],[282, 74]) | arrow("-Circle") | stroke("accent");
-draw text([14, 51],"Bracket") | anchor("west") | color("text_dim");
-draw line([120, 50],[282, 50]) | arrow("-Bracket") | stroke("accent");
-draw text([14, 27],"Hooks") | anchor("west") | color("text_dim");
-draw line([120, 26],[282, 26]) | arrow("-Hooks") | stroke("accent");
+draw rect([0, 0],[300, 240], fill="bg");
+draw text([14, 219],"to", anchor="west", color="text_dim");
+draw line([120, 218],[282, 218], arrow="-to", stroke="accent");
+draw text([14, 195],"Stealth", anchor="west", color="text_dim");
+draw line([120, 194],[282, 194], arrow="-Stealth", stroke="accent");
+draw text([14, 171],"Latex", anchor="west", color="text_dim");
+draw line([120, 170],[282, 170], arrow="-Latex", stroke="accent");
+draw text([14, 147],"Triangle", anchor="west", color="text_dim");
+draw line([120, 146],[282, 146], arrow="-Triangle", stroke="accent");
+draw text([14, 123],"Kite", anchor="west", color="text_dim");
+draw line([120, 122],[282, 122], arrow="-Kite", stroke="accent");
+draw text([14, 99],"Bar", anchor="west", color="text_dim");
+draw line([120, 98],[282, 98], arrow="-Bar", stroke="accent");
+draw text([14, 75],"Circle", anchor="west", color="text_dim");
+draw line([120, 74],[282, 74], arrow="-Circle", stroke="accent");
+draw text([14, 51],"Bracket", anchor="west", color="text_dim");
+draw line([120, 50],[282, 50], arrow="-Bracket", stroke="accent");
+draw text([14, 27],"Hooks", anchor="west", color="text_dim");
+draw line([120, 26],[282, 26], arrow="-Hooks", stroke="accent");
 ```
 
 <!-- fig ten-kinds -->
@@ -86,17 +86,17 @@ draw line([120, 26],[282, 26]) | arrow("-Hooks") | stroke("accent");
 的控制点：前两行里旧的那支贴着线走一段才张开翼，新的那支一离开线就张开。
 
 ```hxs
-draw rect([0, 0],[320, 290]) | fill("bg");
-draw text([14, 265],"Classical") | anchor("west") | color("text_dim");
-draw line([132, 264],[268, 264]) | width(6) | arrow("-{Classical TikZ Rightarrow}") | stroke("accent");
-draw text([14, 220],"Computer Modern") | anchor("west") | color("text_dim");
-draw line([132, 219],[268, 219]) | width(6) | arrow("-{Computer Modern Rightarrow}") | stroke("accent");
-draw text([14, 155],"a thick line") | anchor("west") | color("text_dim");
-draw line([132, 154],[268, 154]) | width(10) | arrow("-{Computer Modern Rightarrow}")
-    | stroke("accent");
-draw text([14, 75],"sharp") | anchor("west") | color("text_dim");
-draw line([132, 74],[268, 74]) | width(10) | arrow("-{Computer Modern Rightarrow[sharp]}")
-    | stroke("accent");
+draw rect([0, 0],[320, 290], fill="bg");
+draw text([14, 265],"Classical", anchor="west", color="text_dim");
+draw line([132, 264],[268, 264], width=6, arrow="-{Classical TikZ Rightarrow}", stroke="accent");
+draw text([14, 220],"Computer Modern", anchor="west", color="text_dim");
+draw line([132, 219],[268, 219], width=6, arrow="-{Computer Modern Rightarrow}", stroke="accent");
+draw text([14, 155],"a thick line", anchor="west", color="text_dim");
+draw line([132, 154],[268, 154], width=10, arrow="-{Computer Modern Rightarrow}",
+    stroke="accent");
+draw text([14, 75],"sharp", anchor="west", color="text_dim");
+draw line([132, 74],[268, 74], width=10, arrow="-{Computer Modern Rightarrow[sharp]}",
+    stroke="accent");
 ```
 
 <!-- fig two-paint -->
@@ -133,18 +133,18 @@ draw line([132, 74],[268, 74]) | width(10) | arrow("-{Computer Modern Rightarrow
 ## 哪一端
 
 `-` 左边那段管起点，右边那段管终点；只写一段时，那一段管哪一端由 `-` 在哪边决定，空的那一边
-没有尖。四个词是同一件事的简写，用的却是默认那一支头：`arrow("end")` 是终点一支三角，
-`arrow("start")` 只挂起点，`arrow("both")` 两端都挂，`arrow("none")` 两端都不挂。写成样式时，`>` 画的
+没有尖。四个词是同一件事的简写，用的却是默认那一支头：`arrow="end"` 是终点一支三角，
+`arrow="start"` 只挂起点，`arrow="both"` 两端都挂，`arrow="none"` 两端都不挂。写成样式时，`>` 画的
 另一支形（两支弧线合成的倒钩 `to`），与 `end` 的那支不是同一支。
 
 下面四行自上而下是 `->`、`-Stealth`、`Stealth-` 与 `Stealth-Latex`。
 
 ```hxs
-draw rect([0, 0],[240, 140]) | fill("bg");
-draw line([30, 108],[210, 108]) | arrow("->") | stroke("text") | width(2);
-draw line([30, 76],[210, 76]) | arrow("-Stealth") | stroke("text") | width(2);
-draw line([30, 44],[210, 44]) | arrow("Stealth-") | stroke("text") | width(2);
-draw line([30, 12],[210, 12]) | arrow("Stealth-Latex") | stroke("text") | width(2);
+draw rect([0, 0],[240, 140], fill="bg");
+draw line([30, 108],[210, 108], arrow="->", stroke="text", width=2);
+draw line([30, 76],[210, 76], arrow="-Stealth", stroke="text", width=2);
+draw line([30, 44],[210, 44], arrow="Stealth-", stroke="text", width=2);
+draw line([30, 12],[210, 12], arrow="Stealth-Latex", stroke="text", width=2);
 ```
 
 <!-- fig two-ends -->
@@ -176,11 +176,11 @@ draw line([30, 12],[210, 12]) | arrow("Stealth-Latex") | stroke("text") | width(
 `Stealth[scale=2]`。
 
 ```hxs
-draw rect([0, 0],[300, 160]) | fill("bg");
-draw line([150, 132],[282, 132]) | arrow("-Stealth") | stroke("accent") | width(2);
-draw line([150, 100],[282, 100]) | arrow("-{Stealth[length=16]}") | stroke("accent") | width(2);
-draw line([150, 68],[282, 68]) | arrow("-{Stealth[width'=0 1.2]}") | stroke("accent") | width(2);
-draw line([150, 36],[282, 36]) | arrow("-{Stealth[scale=2]}") | stroke("accent") | width(2);
+draw rect([0, 0],[300, 160], fill="bg");
+draw line([150, 132],[282, 132], arrow="-Stealth", stroke="accent", width=2);
+draw line([150, 100],[282, 100], arrow="-{Stealth[length=16]}", stroke="accent", width=2);
+draw line([150, 68],[282, 68], arrow="-{Stealth[width'=0 1.2]}", stroke="accent", width=2);
+draw line([150, 36],[282, 36], arrow="-{Stealth[scale=2]}", stroke="accent", width=2);
 ```
 
 <!-- fig sizes -->
@@ -217,11 +217,11 @@ draw line([150, 36],[282, 36]) | arrow("-{Stealth[scale=2]}") | stroke("accent")
 断口看得出来。
 
 ```hxs
-draw rect([0, 0],[240, 150]) | fill("bg");
-draw line([30, 112],[210, 112]) | dash([4,3]) | arrow("-Stealth") | stroke("warm") | width(2);
-draw line([30, 76],[210, 76]) | dash([4,3]) | arrow("-{Stealth[open]}") | stroke("warm") | width(2);
-draw line([30, 40],[210, 40]) | dash([4,3]) | arrow("-{Stealth[open, length=24]}") | stroke("warm")
-    | width(2);
+draw rect([0, 0],[240, 150], fill="bg");
+draw line([30, 112],[210, 112], dash=[4,3], arrow="-Stealth", stroke="warm", width=2);
+draw line([30, 76],[210, 76], dash=[4,3], arrow="-{Stealth[open]}", stroke="warm", width=2);
+draw line([30, 40],[210, 40], dash=[4,3], arrow="-{Stealth[open, length=24]}", stroke="warm",
+    width=2);
 ```
 
 <!-- fig open-line -->
@@ -244,16 +244,16 @@ draw line([30, 40],[210, 40]) | dash([4,3]) | arrow("-{Stealth[open, length=24]}
 实心的尖先描一圈轮廓，再把轮廓填满；填的颜色有三处来源。不写 `fill=` 时是笔色，也就是这条
 路径的 `stroke`；`open` 不填；`fill=pgffillcolor` 取路径自己的填充色。
 
-下面两行是同一条路径，`stroke("accent") | fill("warm")`。上一行的尖没写 `fill=`，填的是笔色；下一
+下面两行是同一条路径，`stroke="accent", fill="warm"`。上一行的尖没写 `fill=`，填的是笔色；下一
 行写了 `fill=pgffillcolor`，尖里是路径的橙色，只剩描边那一圈蓝。两支尖都比默认宽
 （`width'=0 1.2`），不然填的那一小块在这个尺寸下看不出来。
 
 ```hxs
-draw rect([0, 0],[300, 190]) | fill("bg");
-draw line([40, 140],[140, 180],[240, 140]) | stroke("accent") | fill("warm") | width(2)
-    | arrow("-{Stealth[length=26, width'=0 1.2]}");
-draw line([40, 50],[140, 90],[240, 50]) | stroke("accent") | fill("warm") | width(2)
-    | arrow("-{Stealth[length=26, width'=0 1.2, fill=pgffillcolor]}");
+draw rect([0, 0],[300, 190], fill="bg");
+draw line([40, 140],[140, 180],[240, 140], stroke="accent", fill="warm", width=2,
+    arrow="-{Stealth[length=26, width'=0 1.2]}");
+draw line([40, 50],[140, 90],[240, 50], stroke="accent", fill="warm", width=2,
+    arrow="-{Stealth[length=26, width'=0 1.2, fill=pgffillcolor]}");
 ```
 
 <!-- fig tip-fill -->
@@ -275,11 +275,11 @@ draw line([40, 50],[140, 90],[240, 50]) | stroke("accent") | fill("warm") | widt
 撑开。
 
 ```hxs
-draw rect([0, 0],[300, 160]) | fill("bg");
-draw line([150, 132],[282, 132]) | arrow("->>") | stroke("accent") | width(2);
-draw line([150, 100],[282, 100]) | arrow("->>>") | stroke("accent") | width(2);
-draw line([150, 68],[282, 68]) | arrow("-{Stealth[] Latex[]}") | stroke("accent") | width(2);
-draw line([150, 36],[282, 36]) | arrow("-{Bar[] Stealth[]}") | stroke("accent") | width(2);
+draw rect([0, 0],[300, 160], fill="bg");
+draw line([150, 132],[282, 132], arrow="->>", stroke="accent", width=2);
+draw line([150, 100],[282, 100], arrow="->>>", stroke="accent", width=2);
+draw line([150, 68],[282, 68], arrow="-{Stealth[] Latex[]}", stroke="accent", width=2);
+draw line([150, 36],[282, 36], arrow="-{Bar[] Stealth[]}", stroke="accent", width=2);
 ```
 
 <!-- fig stacked -->
@@ -315,12 +315,12 @@ draw line([150, 36],[282, 36]) | arrow("-{Bar[] Stealth[]}") | stroke("accent") 
 `Stealth[slant=0.4]`；半支的三角比整支窄，两行把 `width=` 写宽了一点。
 
 ```hxs
-draw rect([0, 0],[240, 160]) | fill("bg");
-draw line([30, 132],[210, 132]) | arrow("-{Stealth[reversed]}") | stroke("accent") | width(2);
-draw line([30, 100],[210, 100]) | arrow("-{Triangle[harpoon, width=14]}") | stroke("accent") | width(2);
-draw line([30, 68],[210, 68]) | arrow("-{Triangle[harpoon, swap, width=14]}") | stroke("accent")
-    | width(2);
-draw line([30, 36],[210, 36]) | arrow("-{Stealth[slant=0.4]}") | stroke("accent") | width(2);
+draw rect([0, 0],[240, 160], fill="bg");
+draw line([30, 132],[210, 132], arrow="-{Stealth[reversed]}", stroke="accent", width=2);
+draw line([30, 100],[210, 100], arrow="-{Triangle[harpoon, width=14]}", stroke="accent", width=2);
+draw line([30, 68],[210, 68], arrow="-{Triangle[harpoon, swap, width=14]}", stroke="accent",
+    width=2);
+draw line([30, 36],[210, 36], arrow="-{Stealth[slant=0.4]}", stroke="accent", width=2);
 ```
 
 <!-- fig turned -->
@@ -337,7 +337,7 @@ draw line([30, 36],[210, 36]) | arrow("-{Stealth[slant=0.4]}") | stroke("accent"
 </svg>
 <!-- /fig -->
 
-圆弧有起点与终点，可以启用箭头。启用箭头时同一句写 `fill` 会报错，圆弧的填充边界由弧和两端之间的弦组成，收口后没有箭头端点。`arrow("none")` 只是关闭箭头，可与填充同写。填充弓形用 `arc(@p) | r(30) | angle([0,90]) | fill("warm")`，填充扇形用 `wedge`。两个方向的扇形都按[跨度的绝对值](../HELIXLANG.md#101-跨度不足一圈arc--wedge)检查。
+圆弧有起点与终点，可以启用箭头。启用箭头时同一句写 `fill` 会报错，圆弧的填充边界由弧和两端之间的弦组成，收口后没有箭头端点。`arrow="none"` 只是关闭箭头，可与填充同写。填充弓形用 `arc(@p, r=30, angle=[0,90], fill="warm")`，填充扇形用 `wedge`。两个方向的扇形都按[跨度的绝对值](../HELIXLANG.md#101-跨度不足一圈arc--wedge)检查。
 
 ## 曲线上的尖
 
@@ -346,9 +346,9 @@ draw line([30, 36],[210, 36]) | arrow("-{Stealth[slant=0.4]}") | stroke("accent"
 半圆的两个端点同样竖直，弦也是水平的。
 
 ```hxs
-draw rect([0, 0],[240, 150]) | fill("bg");
-draw curve([16, 24],[16, 130],[104, 130],[104, 24]) | arrow("-Stealth") | stroke("text") | width(2);
-draw arc([176, 66]) | r(42) | angle([180,0]) | arrow("-Stealth") | stroke("accent") | width(2);
+draw rect([0, 0],[240, 150], fill="bg");
+draw curve([16, 24],[16, 130],[104, 130],[104, 24], arrow="-Stealth", stroke="text", width=2);
+draw arc([176, 66], r=42, angle=[180,0], arrow="-Stealth", stroke="accent", width=2);
 ```
 
 <!-- fig on-curve -->
@@ -380,13 +380,13 @@ draw arc([176, 66]) | r(42) | angle([180,0]) | arrow("-Stealth") | stroke("accen
 重合，开口里看不到灰。
 
 ```hxs
-draw rect([0, 0],[300, 200]) | fill("bg");
-draw curve([28, 132],[128, 132],[128, 172],[228, 172]) | stroke("text_dim") | width(6);
-draw curve([28, 132],[128, 132],[128, 172],[228, 172]) | stroke("accent") | width(6)
-    | arrow("-{Stealth[length=48,open,quick]}");
-draw curve([28, 20],[128, 20],[128, 60],[228, 60]) | stroke("text_dim") | width(6);
-draw curve([28, 20],[128, 20],[128, 60],[228, 60]) | stroke("accent") | width(6)
-    | arrow("-{Stealth[length=48,open]}");
+draw rect([0, 0],[300, 200], fill="bg");
+draw curve([28, 132],[128, 132],[128, 172],[228, 172], stroke="text_dim", width=6);
+draw curve([28, 132],[128, 132],[128, 172],[228, 172], stroke="accent", width=6,
+    arrow="-{Stealth[length=48,open,quick]}");
+draw curve([28, 20],[128, 20],[128, 60],[228, 60], stroke="text_dim", width=6);
+draw curve([28, 20],[128, 20],[128, 60],[228, 60], stroke="accent", width=6,
+    arrow="-{Stealth[length=48,open]}");
 ```
 
 <!-- fig quick-cut -->
@@ -411,10 +411,10 @@ draw curve([28, 20],[128, 20],[128, 60],[228, 60]) | stroke("accent") | width(6)
 所有尖的后面。
 
 ```hxs
-draw rect([0, 0],[300, 132]) | fill("bg");
-draw line([40, 104],[260, 104]) | arrow("<<<->>>") | stroke("accent") | width(2);
-draw line([40, 72],[260, 72]) | arrow("<.<<->.>>") | stroke("accent") | width(2);
-draw line([40, 40],[260, 40]) | arrow("<<<-.>>>") | stroke("accent") | width(2);
+draw rect([0, 0],[300, 132], fill="bg");
+draw line([40, 104],[260, 104], arrow="<<<->>>", stroke="accent", width=2);
+draw line([40, 72],[260, 72], arrow="<.<<->.>>", stroke="accent", width=2);
+draw line([40, 40],[260, 40], arrow="<<<-.>>>", stroke="accent", width=2);
 ```
 
 <!-- fig line-end -->
@@ -456,23 +456,23 @@ draw line([40, 40],[260, 40]) | arrow("<<<-.>>>") | stroke("accent") | width(2);
 `Fast Round` 与 `Fast Triangle` 的后沿凹进 `inset`，写在别的链尾后面：`-{Round Cap[] . Fast
 Round[] Fast Round[]}` 是一个圆头后面接两个圆凸，与该链尾相接（`sep` 是 0）。
 
-图里五行自上而下是 `-Butt Cap`（线端取 `cap("round")`）、`-Round Cap`、`-Triangle Cap`，与
+图里五行自上而下是 `-Butt Cap`（线端取 `cap="round"`）、`-Round Cap`、`-Triangle Cap`，与
 手册第 220 页那两条 `Fast` 链。
 
 ```hxs
-draw rect([0, 0],[300, 210]) | fill("bg");
-draw text([14, 193],"Butt Cap") | anchor("west") | color("text_dim");
-draw line([120, 192],[250, 192]) | width(10) | cap("round") | arrow("-Butt Cap") | stroke("accent");
-draw text([14, 158],"Round Cap") | anchor("west") | color("text_dim");
-draw line([120, 157],[250, 157]) | width(10) | arrow("-Round Cap") | stroke("accent");
-draw text([14, 123],"Triangle Cap") | anchor("west") | color("text_dim");
-draw line([120, 122],[250, 122]) | width(10) | arrow("-Triangle Cap") | stroke("accent");
-draw text([14, 88],"Fast Round") | anchor("west") | color("text_dim");
-draw line([120, 87],[250, 87]) | width(10) | arrow("-{Round Cap[] . Fast Round[] Fast Round[]}")
-    | stroke("accent");
-draw text([14, 53],"Fast Triangle") | anchor("west") | color("text_dim");
-draw line([120, 52],[250, 52]) | width(10)
-    | arrow("-{Triangle Cap[] . Fast Triangle[] Fast Triangle[]}") | stroke("accent");
+draw rect([0, 0],[300, 210], fill="bg");
+draw text([14, 193],"Butt Cap", anchor="west", color="text_dim");
+draw line([120, 192],[250, 192], width=10, cap="round", arrow="-Butt Cap", stroke="accent");
+draw text([14, 158],"Round Cap", anchor="west", color="text_dim");
+draw line([120, 157],[250, 157], width=10, arrow="-Round Cap", stroke="accent");
+draw text([14, 123],"Triangle Cap", anchor="west", color="text_dim");
+draw line([120, 122],[250, 122], width=10, arrow="-Triangle Cap", stroke="accent");
+draw text([14, 88],"Fast Round", anchor="west", color="text_dim");
+draw line([120, 87],[250, 87], width=10, arrow="-{Round Cap[] . Fast Round[] Fast Round[]}",
+    stroke="accent");
+draw text([14, 53],"Fast Triangle", anchor="west", color="text_dim");
+draw line([120, 52],[250, 52], width=10,
+    arrow="-{Triangle Cap[] . Fast Triangle[] Fast Triangle[]}", stroke="accent");
 ```
 
 <!-- fig caps -->
@@ -512,7 +512,7 @@ TikZ 把这支尖的尖端记在写下的端点之前 `2.06a + .5b`，其中 `b 
 
 手册第 178 页那三行用它模仿等号：一个 `=` 与一个 `\implies` 排成公式，右边接一条 `3ex` 长的
 双线。等号两条横线的距离是 `0.45ex`，写成 `centers` 时要按这一句的字号换成数——这里 `ex` 是
-字号的 0.543 倍，字号 21 时 `centers(5.13)`。
+字号的 0.543 倍，字号 21 时 `centers=5.13`。
 
 单线上也画得出来，只是少了一次内描边，`a` 落到线宽的四分之一，比双线上小一半。手册因此说这支
 尖只在双线上讲得通（`pgfmanual-en-tikz-arrows.tex:2155`）。
@@ -521,13 +521,13 @@ TikZ 把这支尖的尖端记在写下的端点之前 `2.06a + .5b`，其中 `b 
 width`）。
 
 ```hxs
-draw rect([0, 0],[300, 104]) | fill("bg");
-draw text([14, 84],"thin") | anchor("west") | color("text_dim");
-draw line([80, 80],[232, 80]) | width("thin") | double("bg") | centers(4.09) | arrow("-{Implies[]}")
-    | stroke("accent");
-draw text([14, 38],"very thick") | anchor("west") | color("text_dim");
-draw line([80, 34],[232, 34]) | width("very-thick") | double("bg") | centers(12.28)
-    | arrow("-{Implies[]}") | stroke("accent");
+draw rect([0, 0],[300, 104], fill="bg");
+draw text([14, 84],"thin", anchor="west", color="text_dim");
+draw line([80, 80],[232, 80], width="thin", double="bg", centers=4.09, arrow="-{Implies[]}",
+    stroke="accent");
+draw text([14, 38],"very thick", anchor="west", color="text_dim");
+draw line([80, 34],[232, 34], width="very-thick", double="bg", centers=12.28,
+    arrow="-{Implies[]}", stroke="accent");
 ```
 
 <!-- fig implies -->
@@ -546,7 +546,7 @@ draw line([80, 34],[232, 34]) | width("very-thick") | double("bg") | centers(12.
 
 ## 只有尖
 
-尖是它自己的一份墨，不是描边上的一层皮：`stroke("none")` 拿走的是线，尖照画。手册第 179 页那
+尖是它自己的一份墨，不是描边上的一层皮：`stroke="none"` 拿走的是线，尖照画。手册第 179 页那
 两张就是这件事——同一段弯，一张写了 `\draw`，一张只写 `\path[tips, …]`，后一张的图上只剩
 一枚空心三角。
 
@@ -554,10 +554,10 @@ draw line([80, 34],[232, 34]) | width("very-thick") | double("bg") | centers(12.
 那一份，下一张的纸就是那枚尖。
 
 ```hxs
-draw rect([0, 0],[300, 170]) | fill("bg");
-draw bend([40, 120],[240, 120]) | angle(30) | stroke("accent") | width(2)
-    | arrow("-{Latex[open, length=24, bend]}");
-draw bend([40, 50],[240, 50]) | angle(30) | stroke("none") | arrow("-{Latex[open, length=24, bend]}");
+draw rect([0, 0],[300, 170], fill="bg");
+draw bend([40, 120],[240, 120], angle=30, stroke="accent", width=2,
+    arrow="-{Latex[open, length=24, bend]}");
+draw bend([40, 50],[240, 50], angle=30, stroke="none", arrow="-{Latex[open, length=24, bend]}");
 ```
 
 <!-- fig tips-only -->

@@ -1,47 +1,50 @@
 # 用表达式构造图形
 
-图形构造函数把位置、大小和内容组成一个值。选项函数接收这个值，返回设置后的图元。
-`draw` 在当前坐标系中画出图元。26 个构造函数的用法见[语言规范](../HELIXLANG.md#22-语句)。
+图形构造函数的位置参数给出要画的对象，命名参数在同一次调用里设置选项。
+在已有图形上做运算、追加标注或系列时，用管道按顺序连接调用。
+`draw` 在当前坐标系中绘制结果。各函数的签名见[函数索引](../FUNCTIONS.md)。
 
 ## 从点到图形
 
 ```hxs
-(g => @g | stroke("accent") | width(2)) as @outline;
-[32,32] | circle(22) | @outline() | fill("track") as @node;
-draw @node | name("load") | text("读入");
-draw @node | offset([112,0]) | name("save") | text("保存");
-draw line("load","save") | arrow("end") | @outline();
+options(stroke="accent", width=2) as @edge;
+[32,32] | circle(22, style=@edge, fill="track") as @node;
+draw @node | with(name="load", text="读入");
+draw @node | offset([112,0]) | with(name="save", text="保存");
+draw line("load","save", arrow="end", style=@edge);
 ```
 
-两个圆的半径、底色和轮廓相同，文字和名字不同。路径的两端裁到圆周。`as @node` 只绑定值，
-`name("load")` 随图形在 `draw` 处登记。直接调用、管道、函数返回、数组元素和外部传值
-都经过同一个绘图入口。文件末尾可以返回图元，带分号的表达式语句丢弃结果。
+两个圆的半径、底色和轮廓相同，文字和名字不同。`with` 返回一个新值，`@node` 的位置和字段保持原样。
+`as @node` 只绑定图元。绘制时才登记 `load` 和 `save`，路径的两端裁到圆周。
 
 ## 位置、选项与次序
 
-- 构造函数接收位置、点列、正文或对象名。路径各点可以分开给，也可以给点数组。
-  `line([0,0],hv([12,8]),[24,8])` 的第一段先横后竖，第二段直达终点。
-  形状的两个角与中心加尺寸分别写 `rect(@a,@b)` 和 `rect(@p) | size([@w,@h])`。
-- 选项把图元作为首参。`stroke(@g,"warm")` 与 `@g | stroke("warm")` 相同。
-  标志用无显式实参的调用，如 `close()`。数、布尔、数组与文本按 HelixExpr 的规则书写，
-  调色板名、方位词、图形名和十六进制颜色均写成文本。
-- 同一项设置两次保留第二次的值。标注、路径记号、图表系列、投影对象等可以有多项，
-  按调用次序保留。填色和图案决定同一片区域的覆盖方式，后设置的生效。
-- `options()` 构造一组选项，供标注、轴、系列、投影、装饰等接收键组的位置使用。
-  自定义锚点用名字和点组成的关联列表。样式也可写成函数，函数里只需列出要修改的几项。
-- 公共函数保留原意。`join`、`split`、`take`、`min`、`max` 和 `upper` 等
-  已有用途，绘图函数的对应名称列在规范中。`width("abc",12)` 量字宽，
-  `line(@a,@b) | width(2)` 设置线宽，按首参类型分开。
-- 单一选项的类型在能够确定时就地检查。所需选项、相互排斥的选项、命名对象的存在性、
-  路径步进、组变换和外层样式等在绘制时检查。宿主的记录也按相同规则检查。
-  不把图元、正文或选项值拼回源码。绘制结果沿用同一份语法树和写出端。
+- `circle(@p,12,fill="warm")` 的前两项给出圆心和半径。`fill` 只在这次调用中指明参数，
+  同名的变量仍要写 `@fill`。`join`、`split`、`take`、`min`、`max`、`upper`
+  在等号前是选项名，在左括号前沿用 HelixExpr 函数的含义。
+- 位置参数在前，命名参数在后。名字须完整匹配，同一次调用中不能重复。
+  已用位置参数给出的半径不能再写 `r=`。另一次调用可用 `with(r=16)` 替换半径。
+  填色和图案决定同一片区域的覆盖方式，按书写次序取最后一项。
+- 等号右侧是一条完整表达式。按从左到右的次序求值，一项中的 `as` 对后面的项可见。
+  `[8,12] | rect([0,0], size=_)` 显式指定大小，矩形中心在原点。
+  不写 `_` 时，管道把左值放在第一个位置参数上。
+- 一项的两个数值可以用数组给出，例如 `support=[12,0.5]`。开关可以写成布尔表达式，
+  例如 `close=@n > 2`。`false` 可以关闭样式中开启的选项。
+  `options(stroke="accent", width=2)` 构造一组选项，`style=@edge` 给出默认值，
+  同次调用中单独写出的选项优先。嵌套选项和图元都可以用 `with` 修改副本。
+- 标注、路径记号、树枝、图表系列和投影对象可重复出现，按调用顺序保留。
+  `label(["north","A"])` 给图元追加一项。`line(x=@xs, y=@ys)` 给图表追加一条曲线，
+  同一组参数也可以先存成 `options` 值再传入。
+- HelixExpr 负责识别调用、管道和绑定，核对位置参数数量、命名参数的拼写和重复项。
+  未选分支也做这些检查。HelixLang 检查选项的值和适用对象。
+  命名对象、路径步进、组变换和外层样式在绘制时解析。宿主传入的记录也按相同规则检查。
 
 ## 组合与作用域
 
 ```hxs
-map([0,1,2], i => circle([@i * 24,0],8) | fill("warm")) as @dots;
-draw group(@dots) | at([12,16]);
-draw group(@dots) | at([12,48]) | opacity(0.5);
+map([0,1,2], i => circle([@i * 24,0],8, fill="warm")) as @dots;
+draw group(@dots, at=[12,16]);
+draw group(@dots, at=[12,48], opacity=0.5);
 ```
 
 `group` 和 `paths` 可接收图元数组。逐条绘制还可以写 `each @dots as @dot { draw @dot; }`。
@@ -49,20 +52,20 @@ draw group(@dots) | at([12,48]) | opacity(0.5);
 构造，用 `as` 绑定。`usepic` 读取 Rust 调用方注册的图块。文字行与一组边用数组保留各段、各臂的顺序。
 
 `layer` 和 `page` 设置图层和纸张，`each` 控制执行。
-样式写 `options() | stroke("accent") | width(2) as @edge;`。
-纸张选项可以合写，例如 `page options() | bbox([[0,0],[96,64]]) | left(8) | right(88);`。
+样式写 `options(stroke="accent", width=2) as @edge;`。
+纸张选项可以合写，例如 `page options(bbox=[[0,0],[96,64]], left=8, right=88);`。
 纯表达式不改变画面或绘图环境。
 
 ## 共用标注样式
 
 标注、引线、装饰、图表轴与系列、投影对象使用嵌套的选项组。下面的图将相同的标注样式
-用于不同位置。第二次调用 `text` 只改变新值，先画出的标注仍在圆的北侧。
+用于不同位置。调用 `with` 只改变新值，先画出的标注仍在圆的北侧。
 
 ```hxs
-text("起点") | color("accent") as @note;
+text("起点", color="accent") as @note;
 draw circle([24,24],12)
     | label(@note)
-    | label(["south",@note | text("终点") | outline()]);
+    | label(["south",@note | with(text="终点", outline=true)]);
 ```
 
 `label` 按调用顺序保留两个标注。`@note` 的正文仍是“起点”，两处的文字颜色都为 `accent`。
@@ -70,12 +73,12 @@ draw circle([24,24],12)
 
 ## 表达式的范围
 
-- 构造函数和后面的选项共用一条表达式内的绑定。需要限制作用域时，在实参里用 `{ … }`。
+- 位置参数和命名参数共用一条表达式内的绑定。需要限制作用域时，在实参里用 `{ … }`。
 - 字符串内部的行内标记 `[字]{cut=bold}`、箭头规格 `"-{Stealth[length=8]}"` 和路径记号
   `"50%:circle[width=4]"` 由各自的规则解释。
-  `draw line([0,0],[60,0]) | width(2) | mark("50%:circle[width=4]");` 把路径线宽设为 2，把记号宽度设为 4。
-- 列表、文本和数学函数仍使用 HelixExpr 的名字。绘图选项如 `line_join`、`split_node`、
-  `minimum`、`maximum` 的对应关系见[键表](../HELIXLANG.md#23-键)。
+  `draw line([0,0],[60,0], width=2) | mark("50%:circle[width=4]");` 把路径线宽设为 2，把记号宽度设为 4。
+- 列表、文本和数学函数仍使用 HelixExpr 的名字。`min=min(12,@width)` 把右侧计算出的较小值用作最小尺寸。
+  各选项的取值与默认值见[键表](../HELIXLANG.md#23-键)。
 
 ## 验收
 

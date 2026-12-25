@@ -27,20 +27,20 @@ fn constructor_arity_is_checked_in_skipped_and_live_statements() {
         same_error(&format!("draw {stmt}(@p,@q,@r);"), "Arity");
     }
     for statement in [
-        "draw line() | width(2) | close();",
+        "draw line(width=2, close=true);",
         "draw text();",
         "draw text(@p,@q,@s);",
         "draw math();",
         "draw math(@p,@q,@s);",
         "draw group() { each [1] as @k { draw line([@k,0],hv()); } }",
-        "draw point(@p) | name();",
-        "draw circle(@p) | r();",
-        "draw rect(@p) | shadow(2,3);",
-        "draw group() { draw point([0,0]) | name(); }",
-        "draw text([0,0],'x') | size();",
+        "draw point(@p,'P',@q);",
+        "draw circle(@p,1,@q);",
+        "draw rect(@p,@q,1,shadow=true);",
+        "draw group() { draw point(name='A'); }",
+        "draw text([0,0],'x',2,size=10);",
         "draw edges([0,0],[arm()]);",
         "draw row([0,0],[math()]);",
-        "options() | width() as @edge;",
+        "options(2,width=1) as @edge;",
     ] {
         same_error(statement, "Arity");
     }
@@ -50,13 +50,18 @@ fn constructor_arity_is_checked_in_skipped_and_live_statements() {
 fn expression_syntax_is_checked_before_inputs_are_read() {
     for body in [
         "draw circle([0,0],);",
+        "draw circle(@p, r=);",
+        "draw rect(@p, shadow=2,3);",
+        "draw group() { draw point([0,0], name=); }",
+        "draw text([0,0],'x', size=);",
+        "options(width=) as @edge;",
         "draw line([0,0],hv([1,2]),, [1,2]);",
-        "draw group() | at([1,2]) { draw circle(@p) | fill(warm); }",
-        "draw row(@p,['text',math(@x) | size(1+)]);",
-        "draw text([0,0],'hi') | color(accent);",
+        "draw group(at=[1,2]) { draw circle(@p, fill=warm); }",
+        "draw row(@p,['text',math(@x, size=1+)]);",
+        "draw text([0,0],'hi', color=accent);",
         "draw circle(@p,@r)",
-        "page options() | left(1+);",
-        "page options() | bbox([[1,2],]);",
+        "page options(left=1+);",
+        "page options(bbox=[[1,2],]);",
     ] {
         same_error(body, "Syntax");
     }
@@ -122,10 +127,10 @@ fn an_empty_path_still_reports_its_own_error() {
 #[test]
 fn point_lists_and_valid_blocks_are_checked_without_reading_inputs() {
     let body = "draw line(@points);
-        draw line(@points,hv(@more)) | width(2) | close();
+        draw line(@points,hv(@more), width=2, close=true);
         draw line([0,0], // a leg before a call
             cosine(cos(0) | if([10,20],[30,40])));
-        draw paths() | sides(@n) | r(5) {}
+        draw paths(sides=@n, r=5) {}
         draw paths() { draw line(@points); }
         draw edges([0,0],[@tip]);
         draw row([0,0],[@label]);";
@@ -146,21 +151,21 @@ fn point_lists_and_valid_blocks_are_checked_without_reading_inputs() {
 fn a_skipped_expression_does_not_construct_or_validate_a_drawing() {
     for body in [
         "draw circle([0,0]);",
-        "draw circle([0,0],3) | through('a');",
+        "draw circle([0,0],3, through='a');",
         "draw rect([0,0]);",
         "draw ellipse([0,0]);",
         "draw grid([0,0],[2,2]);",
-        "draw arc() | r(2);",
-        "draw wedge([0,0]) | r(10);",
-        "draw bend([0,0],[1,1]) | angle([5]);",
-        "draw parabola([0,0],[1,2]) | apex([0,1]) | height(5);",
+        "draw arc(r=2);",
+        "draw wedge([0,0], r=10);",
+        "draw bend([0,0],[1,1], angle=[5]);",
+        "draw parabola([0,0],[1,2], apex=[0,1], height=5);",
         "draw line([0,0]);",
         "draw curve([0,0],[1,2]);",
         "draw spline([0,0]);",
         "draw line(hv([0,0]),[1,1]);",
         "draw line([0,0],sine(vh([1,2])));",
         "draw text([1,2],item([],0));",
-        "draw text([1,2],'x') | color('unknown');",
+        "draw text([1,2],'x', color='unknown');",
         "draw paths() { }",
         "draw group() { draw paths() { } }",
         "draw usepic('missing');",
@@ -178,8 +183,8 @@ fn a_skipped_expression_does_not_construct_or_validate_a_drawing() {
 fn skipped_directives_do_not_require_a_runtime_value() {
     for body in [
         "page options();",
-        "page options() | width(10);",
-        "page options() | bbox([[0,0]]);",
+        "page options(width=10);",
+        "page options(bbox=[[0,0]]);",
     ] {
         parse_subset(&format!("each [] as @i {{ {body} }}")).unwrap();
         assert!(parse_subset(&format!("each [1] as @i {{ {body} }}")).is_err());

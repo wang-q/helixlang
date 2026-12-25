@@ -6,15 +6,15 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageChops
 
-SOURCE = """page options() | bbox([[0,0],[240,160]]);
-draw rect([0,0],[240,160]) | stroke("none") | fill("#ffffff");
-draw rect([10,10],[90,90]) | stroke("none") | fill(["#ff0000","#0000ff"]);
-draw rect([110,10],[190,90]) | stroke("none") | name("window");
-draw group() | clip("window") {
-    draw rect([100,0],[220,100]) | fill("#ff0000") | stroke("none");
-    draw rect([150,0],[220,100]) | fill("#0000ff") | opacity(0.5) | stroke("none");
+SOURCE = """page options(bbox=[[0,0],[240,160]]);
+draw rect([0,0],[240,160], stroke="none", fill="#ffffff");
+draw rect([10,10],[90,90], stroke="none", fill=["#ff0000","#0000ff"]);
+draw rect([110,10],[190,90], stroke="none", name="window");
+draw group(clip="window") {
+    draw rect([100,0],[220,100], fill="#ff0000", stroke="none");
+    draw rect([150,0],[220,100], fill="#0000ff", opacity=0.5, stroke="none");
 }
-draw text([20,120],"Helix") | size(24) | color("#000000");
+draw text([20,120],"Helix", size=24, color="#000000");
 """
 
 

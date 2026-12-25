@@ -31,19 +31,19 @@
     '// 改 r 和 deg 这两个数，图形会跟着变',
     'layer 0;',
     '',
-    'options() | stroke("text_secondary") | width(1) | arrow("end") as @axis;',
-    'options() | fill(alpha("accent",0.18)) | stroke("accent") | width(1.4) as @slice;',
+    'options(stroke="text_secondary", width=1, arrow="end") as @axis;',
+    'options(fill=alpha("accent",0.18), stroke="accent", width=1.4) as @slice;',
     '',
-    'draw line([-132,0],[132,0]) | style(@axis);',
-    'draw line([0,-118],[0,118]) | style(@axis);',
+    'draw line([-132,0],[132,0], style=@axis);',
+    'draw line([0,-118],[0,118], style=@axis);',
     '',
     '84 as @r;      // 圆和扇形的半径',
     '42 as @deg;    // 扇形张开到多少度',
     '',
-    'draw wedge([0,0]) | r(@r) | angle([0,@deg]) | style(@slice);',
-    'draw circle([0,0],@r) | stroke("accent") | width(1.6);',
+    'draw wedge([0,0], r=@r, angle=[0,@deg], style=@slice);',
+    'draw circle([0,0],@r, stroke="accent", width=1.6);',
     '',
-    'draw math([-64,46],q(\\sin\\theta)) | size(16) | color("accent");'
+    'draw math([-64,46],q(\\sin\\theta), size=16, color="accent");'
   ].join("\n");
 
   var wasmModule = null;
@@ -78,7 +78,7 @@
   var HL_KEYWORD = new Set((
     "line hv vh sine cosine curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
     "text draw math point meet tree chart group layer page edges paths svg " +
-    "boolean project usepic each options span formula arm newline as and or not true false null if"
+    "boolean project usepic each options with arm as and or not true false null if"
   ).split(" "));
 
   // The closing delimiter can be absent while editing. Opaque strings keep
@@ -98,6 +98,7 @@
     if (c === '"' || c === "'" || tok.startsWith("q(")) return "t-s";
     if (c === "@") return "t-v";
     if (c === "-" || (c >= "0" && c <= "9")) return "t-n";
+    if (/^\s*=(?![=>])/.test(src.slice(end))) return "t-k";
     if (HL_KEYWORD.has(tok)) return "t-w";
     if (/^\s*\(/.test(src.slice(end))) return "t-k";
     return "";

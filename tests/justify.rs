@@ -1,4 +1,4 @@
-//! `align("justify")` sets a paragraph against both edges of its column.
+//! `align="justify"` sets a paragraph against both edges of its column.
 //!
 //! 撑开的是词与词之间的空档，不是字母之间的距离：TeX 拉的是词间胶，字母的间距
 //! 由字体给。所以一条对齐全的行在这里写成若干个词，每个词一个位置，空档平分多出
@@ -37,7 +37,7 @@ fn err(src: &str) -> String {
 
 /// 图中的每一个文字图元，按写出的次序：(墨的左沿, 基线高度, 宽度, 内容)。
 ///
-/// With `anchor("east")` the baseline origin is the right edge.
+/// With `anchor="east"` the baseline origin is the right edge.
 fn runs(fig: &Figure) -> Vec<(f32, f32, f32, String)> {
     fig.items
         .iter()
@@ -89,7 +89,7 @@ const SENTENCE: &str =
 fn every_broken_line_reaches_both_edges() {
     // 框在 150，列宽 110：左右沿是 95 与 205。
     let fig = ok(&format!(
-        "draw rect([150, 0]) | textwidth(110) | align('justify') | text(\"{SENTENCE}\");"
+        "draw rect([150, 0], textwidth=110, align='justify', text=\"{SENTENCE}\");"
     ));
     let lines = lines(&fig);
     assert!(
@@ -113,7 +113,7 @@ fn every_broken_line_reaches_both_edges() {
 #[test]
 fn the_words_keep_their_order_and_the_left_edge() {
     let fig = ok(&format!(
-        "draw rect([150, 0]) | textwidth(110) | align('justify') | text(\"{SENTENCE}\");"
+        "draw rect([150, 0], textwidth=110, align='justify', text=\"{SENTENCE}\");"
     ));
     let lines = lines(&fig);
     let joined: String = lines
@@ -138,7 +138,7 @@ fn the_words_keep_their_order_and_the_left_edge() {
 #[test]
 fn the_gaps_between_words_share_the_extra() {
     let fig = ok(&format!(
-        "draw rect([150, 0]) | textwidth(110) | align('justify') | text(\"{SENTENCE}\");"
+        "draw rect([150, 0], textwidth=110, align='justify', text=\"{SENTENCE}\");"
     ));
     let lines = lines(&fig);
     let width = |word: &str| text_width(word, 12.0);
@@ -164,7 +164,7 @@ fn the_gaps_between_words_share_the_extra() {
 fn a_written_break_ends_the_stretching() {
     // 框在 150，列宽 90：左右沿是 105 与 195。
     let fig = ok(
-        "draw rect([150, 0]) | textwidth(90) | align('justify') | text(\"This is a demonstration text for  showing how line breaking works.\\nA short second paragraph that also runs  past one line here.\");",
+        "draw rect([150, 0], textwidth=90, align='justify', text=\"This is a demonstration text for  showing how line breaking works.\\nA short second paragraph that also runs  past one line here.\");",
     );
     let lines = lines(&fig);
     assert!(lines.len() >= 4, "{}", lines.len());
@@ -198,9 +198,8 @@ fn a_written_break_ends_the_stretching() {
 #[test]
 fn a_line_of_one_word_has_no_gap_to_widen() {
     // 列宽 40 放得下 `word`（26）与 `letter`（30），放不下两个一起。
-    let fig = ok(
-        "draw rect([150, 0]) | textwidth(40) | align('justify') | text(\"word letter\");",
-    );
+    let fig =
+        ok("draw rect([150, 0], textwidth=40, align='justify', text=\"word letter\");");
     let lines = lines(&fig);
     assert_eq!(lines.len(), 2, "{lines:?}");
     let (left, right) = span(&lines[0]);
@@ -216,7 +215,7 @@ fn a_line_of_one_word_has_no_gap_to_widen() {
 fn chinese_has_no_gaps_and_stays_ragged() {
     // 一列放下七个汉字（84），列宽写 86：剩下的两像素谁也别想伸进去。
     let fig = ok(
-        "draw rect([150, 0]) | textwidth(86) | align('justify') | text(\"一个节点是一个形状加一段字。\");",
+        "draw rect([150, 0], textwidth=86, align='justify', text=\"一个节点是一个形状加一段字。\");",
     );
     let lines = lines(&fig);
     assert!(lines.len() > 1, "{lines:?}");
@@ -227,10 +226,10 @@ fn chinese_has_no_gaps_and_stays_ragged() {
     }
 }
 
-/// With no column width, `align("justify")` behaves like left alignment.
+/// With no column width, `align="justify"` behaves like left alignment.
 #[test]
 fn without_a_column_it_is_left_alignment() {
-    let fig = ok("draw rect([150, 0]) | align('justify') | text(\"a\\nb\");");
+    let fig = ok("draw rect([150, 0], align='justify', text=\"a\\nb\");");
     let lines = lines(&fig);
     assert_eq!(lines.len(), 2);
     let xs: Vec<f32> = lines.iter().map(|line| span(line).0).collect();
@@ -244,7 +243,7 @@ fn without_a_column_it_is_left_alignment() {
 #[test]
 fn a_turned_shape_carries_the_gaps_round() {
     let fig = ok(
-        "draw rect([0, 0]) | size([100, 80]) | rotate(90) | textwidth(90) | align('justify') | text(\"This is a demonstration text for showing how line breaking works.\");",
+        "draw rect([0, 0], size=[100, 80], rotate=90, textwidth=90, align='justify', text=\"This is a demonstration text for showing how line breaking works.\");",
     );
     // Group by the rendered box centers, then measure the lower edge along
     // the rotated axis. IR baselines retain each run's unrotated box offset.
@@ -285,7 +284,7 @@ fn a_turned_shape_carries_the_gaps_round() {
 /// Unknown `align` values should list all four choices.
 #[test]
 fn the_word_list_names_justify() {
-    let msg = err("draw rect([0, 0]) | align('middle') | text(\"x\");");
+    let msg = err("draw rect([0, 0], align='middle', text=\"x\");");
     assert!(msg.contains("`align` accepts"), "{msg}");
     assert!(msg.contains("justify"), "{msg}");
 }
@@ -296,7 +295,7 @@ fn one_line_sits_against_the_edge_it_is_given() {
     // 框在 150，列宽 160：左右沿是 70 与 230。
     let at = |align: &str| {
         let fig = ok(&format!(
-            "draw rect([150, 0]) | textwidth(160) | align('{align}') | text(\"short\");"
+            "draw rect([150, 0], textwidth=160, align='{align}', text=\"short\");"
         ));
         let run = runs(&fig);
         assert_eq!(run.len(), 1, "{run:?}");
@@ -321,7 +320,7 @@ fn one_line_sits_against_the_edge_it_is_given() {
 fn without_a_column_the_three_edges_are_one_point() {
     let x = |align: &str| {
         let fig = ok(&format!(
-            "draw rect([150, 0]) | align('{align}') | text(\"short\");"
+            "draw rect([150, 0], align='{align}', text=\"short\");"
         ));
         runs(&fig)[0].0
     };
@@ -334,7 +333,7 @@ fn without_a_column_the_three_edges_are_one_point() {
 fn the_manual_box_is_the_column_wide() {
     // Three centimeters span 180 pixels. `inset` is PGF's `inner sep`.
     let fig = ok(
-        "draw rect([150, 0]) | textwidth(180) | align('justify') | text(\"This is a demonstration text for showing how line breaking works.\");",
+        "draw rect([150, 0], textwidth=180, align='justify', text=\"This is a demonstration text for showing how line breaking works.\");",
     );
     let Some(Item::Rect { min, max, .. }) = fig
         .items

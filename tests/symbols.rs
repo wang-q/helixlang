@@ -15,14 +15,14 @@ fn legacy_coordinates_and_numeric_tuples_are_not_values() {
         "90 as @a; draw circle((@a:abs(-4)),2);",
         "draw circle(([shift=(1,2)] 3,4),1);",
         "draw line([0,0],(3,4));",
-        "draw circle([1,1],2) | name('a'); draw line((a.east),[4,4]);",
-        "draw line([0,0],[10,0]) | name('s'); draw circle((s,0.5),1);",
-        "draw rect([0,0]) | size((4,5));",
-        "draw grid([0,0],[10,10]) | step(2,3);",
+        "draw circle([1,1],2, name='a'); draw line((a.east),[4,4]);",
+        "draw line([0,0],[10,0], name='s'); draw circle((s,0.5),1);",
+        "draw rect([0,0], size=(4,5));",
+        "draw grid([0,0],[10,10], step=2,3);",
         "spacing 4,5;",
-        "draw line([1,2],[3,4]) | dash(2,3);",
-        "draw line([1,2],[3,4]) | dash((1,2,3,4));",
-        "draw project() | view((0,0,0)) | point(options() | p([1,2,3]) | r(2));",
+        "draw line([1,2],[3,4], dash=2,3);",
+        "draw line([1,2],[3,4], dash=(1,2,3,4));",
+        "draw project(view=(0,0,0)) | point(p=[1,2,3], r=2);",
         "each [] as @p { draw circle((1,2),3); }",
     ] {
         assert!(compile(src).is_err(), "{src}");
@@ -65,9 +65,9 @@ fn label_and_color_punctuation_is_not_an_alternate_grammar() {
         "draw circle([0,0],1) | label(north:'hi');",
         "draw circle([0,0],1) | label([color=warm]'hi');",
         "draw circle([0,0],1) | pin(45:'hi');",
-        "draw circle([0,0],1) | fill(warm@0.5);",
-        "draw circle([0,0],1) | fill('warm@0.5');",
-        "draw circle([0,0],1) | fill(warm..accent);",
+        "draw circle([0,0],1, fill=warm@0.5);",
+        "draw circle([0,0],1, fill='warm@0.5');",
+        "draw circle([0,0],1, fill=warm..accent);",
         "mix('warm@0.4','accent',0.5)",
     ] {
         assert!(execute(src).is_err(), "{src}");
@@ -96,9 +96,9 @@ fn a_bound_value_and_a_literal_have_the_same_expression_boundaries() {
         ("anchor('a','east')", "anchor('a','east') as @p;"),
     ] {
         let direct =
-            format!("draw circle([0,0],1) | name('a'); draw line({raw},[10,10]);");
+            format!("draw circle([0,0],1, name='a'); draw line({raw},[10,10]);");
         let via =
-            format!("{bound} draw circle([0,0],1) | name('a'); draw line(@p,[10,10]);");
+            format!("{bound} draw circle([0,0],1, name='a'); draw line(@p,[10,10]);");
         assert_eq!(svg(&direct), svg(&via), "{raw}");
     }
 }
@@ -129,8 +129,8 @@ fn a_call_never_becomes_a_flag_when_the_body_is_skipped() {
     for gap in ["", " ", " // a comment\n "] {
         for body in [
             "draw line([0,0],[1,2]) | missing%();",
-            "draw rect([0,0],[1,1]) | fill(missing%(1));",
-            "draw circle([0,0],3) | name(missing%(1));",
+            "draw rect([0,0],[1,1], fill=missing%(1));",
+            "draw circle([0,0],3, name=missing%(1));",
             "draw text([0,0],missing%(1));",
         ] {
             let src = format!("each [] as @p {{ {} }}", body.replace('%', gap));
@@ -141,8 +141,8 @@ fn a_call_never_becomes_a_flag_when_the_body_is_skipped() {
         }
     }
     assert_eq!(
-        svg("draw rect([[1,2],[3,4]]) | fit() | fill('warm');"),
-        svg("draw rect([{([1,2])},[3,4]]) | fit() | fill('warm');"),
+        svg("draw rect([[1,2],[3,4]], fit=true, fill='warm');"),
+        svg("draw rect([{([1,2])},[3,4]], fit=true, fill='warm');"),
     );
 }
 

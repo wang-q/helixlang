@@ -17,7 +17,7 @@ const HXS: &str = env!("CARGO_BIN_EXE_hxs");
 
 /// A figure that compiles, and a broken one that must not take the batch down
 /// with it.
-const GOOD: &str = "draw line([0, 0],[10, 10]) | stroke('text');\n";
+const GOOD: &str = "draw line([0, 0],[10, 10], stroke='text');\n";
 const BROKEN: &str = "draw line([0, 0]);\n";
 
 fn scratch(name: &str) -> PathBuf {
@@ -819,7 +819,7 @@ fn png_extension_and_batch_scale() {
     for name in ["a.hxs", "b.hxs"] {
         fs::write(
             dir.join(name),
-            "page options() | bbox([[0,0],[10,20]]); draw circle([5,5],2) | fill('accent');",
+            "page options(bbox=[[0,0],[10,20]]); draw circle([5,5],2, fill='accent');",
         )
         .unwrap();
     }

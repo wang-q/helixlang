@@ -1,22 +1,22 @@
 # 数据图表
 
-横坐标表示类别时可写 `x_axis(options() | categorical())`。例如三次测量分别标作甲、乙、丙，三者等距。下图使用连续时间轴，保留测量间隔。
+横坐标表示类别时可写 `x_axis=options(categorical=true)`。例如三次测量分别标作甲、乙、丙，三者等距。下图使用连续时间轴，保留测量间隔。
 
 ## 折线、散点与误差线
 
 [采样表](chart.tsv) 里第一、二次测量相隔一秒，最后两次相隔四秒。
 横轴按 `time` 排点，最右边两个菱形的间距是最左边两个的四倍。
 
-`data(@chart)` 把同一张采样表传给两个系列。`line` 依次连接 `model` 列的预测值。`scatter` 把菱形放在 `value` 列的实测值上，
-`error("sd")` 给出误差线的半长。第三秒的读数是 58%，误差线从 50% 到 66%。
+`data=@chart` 把同一张采样表传给两个系列。`line` 依次连接 `model` 列的预测值。`scatter` 把菱形放在 `value` 列的实测值上，
+`error="sd"` 给出误差线的半长。第三秒的读数是 58%，误差线从 50% 到 66%。
 
 ```hxs
-draw rect([-10,-10],[460,230]) | fill("bg");
-draw chart([40,30],[360,210])
-    | x_axis(options() | ticks(options() | about(5) | minor(1) | suffix(" s")) | grid())
-    | y_axis(options() | minimum(0) | maximum(100) | ticks(options() | step(20) | suffix("%")) | grid())
-    | line(options() | data(@chart) | x("time") | y("model") | stroke("accent") | width(2) | legend("Model"))
-    | scatter(options() | data(@chart) | x("time") | y("value") | error("sd") | mark("Diamond") | stroke("warm") | width(1.5) | legend("Observed"));
+draw rect([-10,-10],[460,230], fill="bg");
+draw chart([40,30],[360,210],
+    x_axis=options(ticks=options(about=5, minor=1, suffix=" s"), grid=true),
+    y_axis=options(min=0, max=100, ticks=options(step=20, suffix="%"), grid=true))
+    | line(data=@chart, x="time", y="model", stroke="accent", width=2, legend="Model")
+    | scatter(data=@chart, x="time", y="value", error="sd", mark="Diamond", stroke="warm", width=1.5, legend="Observed");
 ```
 
 <!-- fig linear-chart -->
@@ -97,12 +97,12 @@ draw chart([40,30],[360,210])
 上下两段在图中长度不同。误差带按横坐标递增排列，先画上沿，再按相反顺序画下沿。
 
 ```hxs
-draw rect([0,0],[470,220]) | fill("bg");
-draw chart([50,32],[365,196])
-    | x_axis(options() | ticks(options() | step(2) | suffix(" s")))
-    | y_axis(options() | logarithmic() | minimum(1) | maximum(100) | grid() | ticks(options() | step(1) | suffix("%")))
-    | line(options() | data(@chart) | x("time") | y("value") | error("sd") | fill(alpha("accent",0.25)) | stroke("accent") | width(2) | legend("Observed"))
-    | line(options() | data(@chart) | x("time") | y("model") | stroke("warm") | dash([5,3]) | legend("Model"));
+draw rect([0,0],[470,220], fill="bg");
+draw chart([50,32],[365,196],
+    x_axis=options(ticks=options(step=2, suffix=" s")),
+    y_axis=options(logarithmic=true, min=1, max=100, grid=true, ticks=options(step=1, suffix="%")))
+    | line(data=@chart, x="time", y="value", error="sd", fill=alpha("accent",0.25), stroke="accent", width=2, legend="Observed")
+    | line(data=@chart, x="time", y="model", stroke="warm", dash=[5,3], legend="Model");
 ```
 
 <!-- fig log-error-band -->
@@ -142,14 +142,14 @@ draw chart([50,32],[365,196])
 
 ## 同一时刻的两次读数
 
-下图将两组读数并排比较。各列表示总量的组成部分时，可在 `chart` 上加 `stacked`。类别名较长时可写 `x_axis(options() | categorical() | autorotate())`。
+下图将两组读数并排比较。各列表示总量的组成部分时，可在 `chart` 上加 `stacked`。类别名较长时可写 `x_axis=options(categorical=true, autorotate=true)`。
 
 把采样时刻当作类别，每对柱子的中心对准一个时刻。第三秒处左柱是预测值 52，右柱是实测值 58。此处比较同一时刻的两列数据，横向间距不表示时长。
 
 ```hxs
-draw chart([30,30],[330,170]) | x_axis(options() | categorical())
-    | bar(options() | data(@chart) | x("time") | y("model") | fill("warm") | legend("Model"))
-    | bar(options() | data(@chart) | x("time") | y("value") | fill("accent") | legend("Observed"));
+draw chart([30,30],[330,170], x_axis=options(categorical=true))
+    | bar(data=@chart, x="time", y="model", fill="warm", legend="Model")
+    | bar(data=@chart, x="time", y="value", fill="accent", legend="Observed");
 ```
 
 <!-- fig grouped-bars -->
@@ -203,12 +203,12 @@ draw chart([30,30],[330,170]) | x_axis(options() | categorical())
 range(0,361,10) as @angles;
 [90,270] as @peaks;
 (a => @a | rad() | sin()) as @sine;
-draw rect([-10,-10],[400,220]) | fill("bg");
-draw chart([40,30],[360,190])
-    | x_axis(options() | ticks(options() | step(90) | suffix(" deg")) | grid())
-    | y_axis(options() | minimum(-1) | maximum(1) | ticks(options() | step(0.5)) | grid())
-    | line(options() | x(@angles) | y(@angles | map(@sine)) | stroke("accent") | width(2))
-    | scatter(options() | x(@peaks) | y(@peaks | map(@sine)) | mark("Diamond") | stroke("warm") | width(2));
+draw rect([-10,-10],[400,220], fill="bg");
+draw chart([40,30],[360,190],
+    x_axis=options(ticks=options(step=90, suffix=" deg"), grid=true),
+    y_axis=options(min=-1, max=1, ticks=options(step=0.5), grid=true))
+    | line(x=@angles, y=@angles | map(@sine), stroke="accent", width=2)
+    | scatter(x=@peaks, y=@peaks | map(@sine), mark="Diamond", stroke="warm", width=2);
 ```
 
 <!-- fig sampled-sine -->

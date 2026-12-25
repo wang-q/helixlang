@@ -54,9 +54,9 @@
 | `circle([0,0],3);` | 构造图元并丢弃结果 |
 | `draw circle([0,0],3);` | 绘制一个圆 |
 | `trim(" a ")`、`" a " \| trim()` | 都调用 HelixExpr 的字符串函数 |
-| `options() \| left(10) as @paper;`、`page @paper;` | 先绑定选项，执行 `page` 时再设置纸张左边界 |
-| `options() \| width(2) as @edge;`、`style(@g,@edge)` | 绑定选项值，调用函数给图元设置默认选项 |
-| `clip(@g,"a")`、`@g \| clip("a")` | 两种调用都把组裁到名为 `a` 的区域内 |
+| `options(left=10) as @paper;`、`page @paper;` | 先绑定选项，执行 `page` 时再设置纸张左边界 |
+| `options(width=2) as @edge;`、`with(@g, style=@edge)` | 绑定选项值，调用函数给图元设置默认选项 |
+| `with(@g, clip="a")`、`@g \| with(clip="a")` | 两种调用都把组裁到名为 `a` 的区域内 |
 
 `Drawing::split` 为每个作用域建立一个 `Block`。相邻的表达式语句由 `expression_run`
 记为一段。同层各段的原文范围一起交给 `Source::sequence_in`，按一个程序检查调用、绑定输入和计算工作量。
@@ -67,7 +67,7 @@
 传入的文字、路径点和数组都以值传递，文字中的分号不会生成新的绘图语句。
 
 `tokens::expects_operand` 用前面的记号区分表达式块与绘图块。
-`draw { [2,3] as @p; group() | at(@p) } { draw circle([0,0],3); }`
+`draw { [2,3] as @p; group(at=@p) } { draw circle([0,0],3); }`
 中的第一对花括号给出图元，第二对包围一组绘图语句。
 `Drawing::split` 标出绘图块，`grammar::Parser` 按相同边界读取展开后的片段。
 
@@ -81,7 +81,7 @@
 前者读取普通变量，后者查找 `Library` 注册的图块。
 
 块头可以是任意图元表达式。`group(@items)` 和 `paths(@items)` 已经接收子图元数组，
-不能再带语句块。`paths() | sides(6) | r(12)` 用边数生成多边形，无需子路径。
+不能再带语句块。`paths(sides=6, r=12)` 用边数生成多边形，无需子路径。
 
 `Stage::Syntax` 用于空循环体，保留名字和已知的函数参数个数，不绑定输入。
 语法和调用方式在此阶段检查。`each [] as @p { draw line(@p,hv()); }` 中的 `hv()`
@@ -91,8 +91,8 @@
 
 ## 坐标、步进与键值
 
-`draw on_path("s",0.5) | offset([0,8]) | text("A") | bg();` 只有一个表达式。
-前两次调用得到坐标，后两次调用得到图元。HelixExpr 处理管道、参数分隔与局部绑定。
+`draw on_path("s",0.5) | offset([0,8]) | text("A", bg=true);` 只有一个表达式。
+前两次调用得到坐标，`text` 构造带底色的文字图元。HelixExpr 处理管道、参数分隔与局部绑定。
 
 | 表达式值 | 读取位置 | 生成的坐标 |
 | --- | --- | --- |
@@ -114,10 +114,15 @@
 
 ### 构造与修改
 
-`graphic::call` 调用构造函数或选项函数。构造函数把位置参数存入记录。
-`graphic/options.rs` 按接收图元和实参个数区分标志、普通选项与重复项，调用
-`slots::option_value` 等函数检查类型。单项重新设置时覆盖旧值，重复项按次序写入 `items`。
-`options()` 与图元共用选项处理代码。`pin(options() | text("A") | color("warm"))`
+`Drawing` 用 `Source::with_named_arguments` 登记接受命名参数的宿主函数及可用名字。
+HelixExpr 检查位置参数的个数、顺序、命名参数的拼写与重复，处理管道传值、占位符和绑定。
+这些调用在位置参数之后收到一份按源码次序排列的关联列表。未提供命名参数时列表为空。
+公共函数和通过变量调用的函数仍然只收位置参数。
+
+`graphic::call` 把位置参数存入图元记录，再由 `graphic/options.rs` 检查每个命名参数。
+构造时不能用同名选项覆盖位置参数。`with` 校验输入记录，替换指定项并返回新值。
+追加的标注、系列、树枝和投影对象按次序写入 `items`。
+`options()` 与图元共用选项处理代码。`pin(options(text="A", color="warm"))`
 转换成一组嵌套的 `ast::Key`。记录结构和对外函数名见[图元记录](HELIXLANG.md#图元记录与外部输入)。
 
 `graphic::draw` 在使用处重新校验记录，包括从 `Vars` 传入的值。
@@ -137,7 +142,7 @@
 `eval::Plan` 按自由引用绑定输入。循环副本按原文起点复用绑定计划，
 各轮重新读取当前作用域中的值和闭包。内层循环多次遇到空数组时，块体的语法只检查一次。
 `eval::number` 在绘图边界检查数值与有限性。语法树中的图表列保留公共数组。
-`chart` 的系列用 `data(@t)` 取表，列名写作 `x("time")`，独立列写作 `x(@xs)`。
+`chart` 的系列用 `data=@t` 取表，列名写作 `x="time"`，独立列写作 `x=@xs`。
 读取数值列时转换为 `f64`，精度限制见[图表数据](HELIXLANG.md#213-数据图表)。
 
 字符串先按[公共转义规则](HELIXLANG.md#292-字符串插值与数字格式)解码。
@@ -148,13 +153,13 @@
 
 诊断使用英文。`diagnostic::unknown_statement` 区分旧图形语句与未知词。
 例如 `circle [0,0] r=3;` 会提示改为 `draw circle(...);`。表达式保留公共库的错误类别。
-`eval::Fault` 为管道中的未知函数建议可用的选项名。
+`eval::Fault` 根据 HelixExpr 给出的出错记号识别命名参数，提示相近的选项名。`Drawing::argument_span` 定位求值时出错的选项。
 
 `grammar::Parser::block` 按已划分的片段读取指令。某一条失败后可以继续检查其他片段。
 若块头有错，仍消耗对应块体，不把其中的语句当成外层语句。表达式内部的错误交给
 HelixExpr 定位。只要出现错误，入口就不返回部分语法树。
 
-`graphic/source.rs` 将可见的选项调用对应到语法树中的键。遇到 `svg` 的字符串实参时，
+`graphic/source.rs` 将可见的命名参数与追加调用对应到语法树中的键。遇到 `svg` 的字符串实参时，
 路径数据的错误位置还要映射回字符串原文。通过变量传入的值只保留使用处的位置。
 诊断使用原文行号与字符列。每个保留的语句片段记下原文起点和循环序号。
 同一条语句展开多次时，解析器按不同的内部行号区分各份。`pictures.rs` 为注册图块的每个实例补记

@@ -1,8 +1,8 @@
 //! Names on paths, and the text that hangs off them.
 //!
 //! `on_path("p",@t)` uses a fraction of the path's arc length. Check the
-//! tangent for `sloped()`, offsets for `above` and `below`, missing names,
-//! out-of-range fractions and modifiers applied away from a path.
+//! tangent for `sloped=true`, offsets for `above` and `below`, missing names,
+//! out-of-range fractions and options applied away from a path.
 
 use helixlang::{Diag, Item, P, compile};
 
@@ -43,10 +43,10 @@ fn close(a: f32, b: f32, tol: f32) -> bool {
 #[test]
 fn an_edges_bend_with_negative_angle_bows_to_the_right_of_its_chord() {
     let figure = compile_ok(
-        "draw rect([0, 0],[240, 170]) | fill('bg');
- draw rect([120, 85]) | text(\"b\") | name('b') | stroke('text_dim');
- draw rect([196, 142]) | text(\"d\") | name('d') | stroke('text_dim');
- draw edges('b',[arm('d') | angle(-30)]);",
+        "draw rect([0, 0],[240, 170], fill='bg');
+ draw rect([120, 85], text=\"b\", name='b', stroke='text_dim');
+ draw rect([196, 142], text=\"d\", name='d', stroke='text_dim');
+ draw edges('b',[arm('d', angle=-30)]);",
     );
     let curve = figure
         .items
@@ -83,7 +83,7 @@ fn an_edges_bend_with_negative_angle_bows_to_the_right_of_its_chord() {
 #[test]
 fn a_point_half_way_along_a_bend_is_its_crown() {
     let fig = compile_ok(
-        "draw bend([0, 0],[100, 0]) | angle(45) | name('hb'); draw text(on_path('hb',0.5),\"A\");",
+        "draw bend([0, 0],[100, 0], angle=45, name='hb'); draw text(on_path('hb',0.5),\"A\");",
     );
     let (pos, rotate) = text(&fig);
     assert!(close(pos.x, 50.0, 0.5), "{pos:?}");
@@ -96,7 +96,7 @@ fn a_point_half_way_along_a_bend_is_its_crown() {
 #[test]
 fn t_is_the_arc_length_not_the_point_index() {
     let fig = compile_ok(
-        "draw line([0, 0],[10, 0],[10, 10]) | name('elbow');\ndraw text(on_path('elbow',0.5),\"x\");",
+        "draw line([0, 0],[10, 0],[10, 10], name='elbow');\ndraw text(on_path('elbow',0.5),\"x\");",
     );
     let (pos, _) = text(&fig);
     assert!(close(pos.x, 10.0, 0.01), "{pos:?}");
@@ -108,7 +108,7 @@ fn t_is_the_arc_length_not_the_point_index() {
 #[test]
 fn sloped_takes_its_angle_from_the_tangent() {
     let fig = compile_ok(
-        "draw line([0, 0],[100, 100]) | name('up');\ndraw text(on_path('up',0.5),\"x\") | sloped();",
+        "draw line([0, 0],[100, 100], name='up');\ndraw text(on_path('up',0.5),\"x\", sloped=true);",
     );
     let (_, rotate) = text(&fig);
     assert!(close(rotate, 45.0, 0.01), "{rotate}");
@@ -118,13 +118,13 @@ fn sloped_takes_its_angle_from_the_tangent() {
 #[test]
 fn signed_offsets_move_along_the_normal() {
     let up = compile_ok(
-        "draw line([0, 0],[100, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | offset(10);",
+        "draw line([0, 0],[100, 0], name='l');\ndraw text(on_path('l',0.5),\"x\", offset=10);",
     );
     let (pos, _) = text(&up);
     assert!(close(pos.y, 10.0, 0.01), "{pos:?}");
 
     let down = compile_ok(
-        "draw line([0, 0],[100, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | offset(-10);",
+        "draw line([0, 0],[100, 0], name='l');\ndraw text(on_path('l',0.5),\"x\", offset=-10);",
     );
     let (pos, _) = text(&down);
     assert!(close(pos.y, -10.0, 0.01), "{pos:?}");
@@ -135,7 +135,7 @@ fn signed_offsets_move_along_the_normal() {
 #[test]
 fn a_run_may_name_a_path_written_below_it() {
     let fig = compile_ok(
-        "draw text(on_path('hb',0.5),\"A\");\ndraw bend([0, 0],[100, 0]) | angle(45) | name('hb');",
+        "draw text(on_path('hb',0.5),\"A\");\ndraw bend([0, 0],[100, 0], angle=45, name='hb');",
     );
     let (pos, _) = text(&fig);
     assert!(close(pos.x, 50.0, 0.5), "{pos:?}");
@@ -146,9 +146,9 @@ fn a_run_may_name_a_path_written_below_it() {
 #[test]
 fn a_path_after_a_named_group_is_walkable() {
     let fig = compile_ok(
-        "draw group() | name('g') { draw rect([0, 0],[100, 100]) | stroke('text'); }
+        "draw group(name='g') { draw rect([0, 0],[100, 100], stroke='text'); }
  draw point(on_path('p',0.5),'m');
- draw line(anchor('g','east'),[200, 50]) | name('p');
+ draw line(anchor('g','east'),[200, 50], name='p');
  draw text('m',\"x\");",
     );
     let (pos, _) = text(&fig);
@@ -162,7 +162,7 @@ fn a_path_after_a_named_group_is_walkable() {
 fn a_t_outside_the_path_is_refused() {
     for bad in ["1.5", "-0.2"] {
         let src = format!(
-            "draw line([0, 0],[10, 0]) | name('l');\ndraw text(on_path('l',{bad}),\"x\");"
+            "draw line([0, 0],[10, 0], name='l');\ndraw text(on_path('l',{bad}),\"x\");"
         );
         let d = diags(&src);
         assert!(d[0].msg.contains("between 0 and 1"), "{}", d[0]);
@@ -179,7 +179,7 @@ fn a_path_that_is_not_there_is_refused() {
 #[test]
 fn a_path_name_cannot_be_reused() {
     let d = diags(
-        "draw line([0, 0],[10, 0]) | name('l');\ndraw line([0, 0],[0, 10]) | name('l');",
+        "draw line([0, 0],[10, 0], name='l');\ndraw line([0, 0],[0, 10], name='l');",
     );
     assert!(
         d[0].msg.contains("Path name `l` is already taken"),
@@ -191,7 +191,7 @@ fn a_path_name_cannot_be_reused() {
 
 #[test]
 fn a_path_cannot_take_the_reserved_ink_name() {
-    let d = diags("draw line([0, 0],[10, 0]) | name('ink');");
+    let d = diags("draw line([0, 0],[10, 0], name='ink');");
     assert!(
         d[0].msg
             .contains("`ink` is reserved for the box up to here"),
@@ -203,7 +203,7 @@ fn a_path_cannot_take_the_reserved_ink_name() {
 #[test]
 fn a_point_and_a_path_can_share_a_name() {
     let fig = compile_ok(
-        "draw point([0, 0],'x'); draw line([0, 0],[10, 0]) | name('x');  draw text('x',\"point\"); draw text(on_path('x',0.5),\"path\");",
+        "draw point([0, 0],'x'); draw line([0, 0],[10, 0], name='x');  draw text('x',\"point\"); draw text(on_path('x',0.5),\"path\");",
     );
     assert_eq!(fig.names["x"].at(), P::new(0.0, 0.0));
 }
@@ -211,8 +211,8 @@ fn a_point_and_a_path_can_share_a_name() {
 #[test]
 fn a_shape_and_a_path_can_share_a_name() {
     let fig = compile_ok(
-        "draw rect([0, 0],[10, 10]) | name('x');
- draw line(anchor('x','east'),[20, 5]) | name('x');
+        "draw rect([0, 0],[10, 10], name='x');
+ draw line(anchor('x','east'),[20, 5], name='x');
  draw text(anchor('x','north'),\"shape\"); draw text(on_path('x',0.5),\"path\");",
     );
     assert_eq!(fig.names["x"].at(), P::new(5.0, 5.0));
@@ -227,7 +227,7 @@ fn a_shape_and_a_path_can_share_a_name() {
 
 #[test]
 fn sloped_off_a_path_is_refused() {
-    let d = diags("draw text([10, 20],\"x\") | sloped();");
+    let d = diags("draw text([10, 20],\"x\", sloped=true);");
     assert!(
         d[0].msg
             .contains("require an `on_path('path', t)` coordinate"),
@@ -239,7 +239,7 @@ fn sloped_off_a_path_is_refused() {
 #[test]
 fn sloped_and_rotate_are_one_angle_and_not_two() {
     let d = diags(
-        "draw line([0, 0],[10, 0]) | name('l');\ndraw text(on_path('l',0.5),\"x\") | sloped() | rotate(30);",
+        "draw line([0, 0],[10, 0], name='l');\ndraw text(on_path('l',0.5),\"x\", sloped=true, rotate=30);",
     );
     assert!(d[0].msg.contains("cannot both be written"), "{}", d[0]);
 }
@@ -247,17 +247,17 @@ fn sloped_and_rotate_are_one_angle_and_not_two() {
 #[test]
 fn the_last_normal_offset_replaces_the_first() {
     let fig = compile_ok(
-        "draw line([0,0],[10,0]) | name('s');
-        draw text(on_path('s',0.5),'x') | offset(4) | offset(-2);",
+        "draw line([0,0],[10,0], name='s');
+        draw text(on_path('s',0.5),'x', offset=4) | with(offset=-2);",
     );
     assert_eq!(text(&fig).0, P::new(5., -2.));
     for stmt in [
-        "draw text([0,0],'x') | offset(0);",
-        "draw group() | at(on_path('s',0.5)) | offset(2) {draw circle([0,0],1);}",
-        "draw circle([0,0],1) | offset(3);",
-        "draw text(on_path('s',0.5),'x') | offset('up');",
+        "draw text([0,0],'x', offset=0);",
+        "draw group(at=on_path('s',0.5), offset=2) {draw circle([0,0],1);}",
+        "draw circle([0,0],1, offset=3);",
+        "draw text(on_path('s',0.5),'x', offset='up');",
     ] {
-        let src = format!("draw line([0,0],[10,0]) | name('s'); {stmt}");
+        let src = format!("draw line([0,0],[10,0], name='s'); {stmt}");
         assert!(!diags(&src).is_empty(), "{src}");
     }
 }
@@ -269,14 +269,14 @@ fn the_last_normal_offset_replaces_the_first() {
 fn a_closed_line_walks_its_perimeter() {
     // A named shape is a place with eight more around it; `"r"` is its middle.
     let fig = compile_ok(
-        "draw rect([0, 0],[10, 10]) | name('r');\ndraw text(anchor('r','north'),\"x\");",
+        "draw rect([0, 0],[10, 10], name='r');\ndraw text(anchor('r','north'),\"x\");",
     );
     assert_eq!(fig.names["r"].at(), P::new(5.0, 5.0));
 
     // A 10×10 square is 40 long: half way round is the corner opposite the
     // start, which only the closing edge could reach.
     let fig = compile_ok(
-        "draw line([0, 0],[10, 0],[10, 10],[0, 10]) | close() | name('l');\ndraw text(on_path('l',0.5),\"x\");",
+        "draw line([0, 0],[10, 0],[10, 10],[0, 10], close=true, name='l');\ndraw text(on_path('l',0.5),\"x\");",
     );
     let (pos, _) = text(&fig);
     assert!(
@@ -286,7 +286,7 @@ fn a_closed_line_walks_its_perimeter() {
 
     // One full turn is the start again — the far end of a loop is its start.
     let fig = compile_ok(
-        "draw line([0, 0],[10, 0],[10, 10],[0, 10]) | close() | name('l');\ndraw text(on_path('l',1),\"x\");",
+        "draw line([0, 0],[10, 0],[10, 10],[0, 10], close=true, name='l');\ndraw text(on_path('l',1),\"x\");",
     );
     let (pos, _) = text(&fig);
     assert!(
@@ -298,9 +298,8 @@ fn a_closed_line_walks_its_perimeter() {
 /// A path with no length has no `t`: `0.5` of nothing is nowhere.
 #[test]
 fn a_zero_length_path_has_no_t() {
-    let d = diags(
-        "draw line([5, 5],[5, 5]) | name('z');\ndraw text(on_path('z',0.5),\"x\");",
-    );
+    let d =
+        diags("draw line([5, 5],[5, 5], name='z');\ndraw text(on_path('z',0.5),\"x\");");
     assert!(d[0].msg.contains("has no length"), "{}", d[0]);
 }
 
@@ -313,7 +312,7 @@ fn a_point_may_sit_on_a_path_written_below_it() {
     // A half turn, not a full one: a full turn has no single `A` and is refused
     // (`docs/HELIXLANG.md` §10.1); a ring is a `circle`, which takes no name.
     let fig = compile_ok(
-        "draw point(on_path('arc',0.5),'middle');\ndraw text('middle',\"q\");\ndraw arc([0, 0]) | r(20) | angle([0,180]) | name('arc');",
+        "draw point(on_path('arc',0.5),'middle');\ndraw text('middle',\"q\");\ndraw arc([0, 0], r=20, angle=[0,180], name='arc');",
     );
     let (pos, _) = text(&fig);
     // Halfway along a half turn is the top of the circle.
@@ -326,23 +325,23 @@ fn points_and_paths_are_two_tables() {
     let d = diags("draw point([1, 1],'p');\ndraw text(on_path('p',0.5),\"x\");");
     assert!(d[0].msg.contains("No path named `p`"), "{}", d[0]);
 
-    let d = diags("draw line([0, 0],[10, 0]) | name('l');\ndraw text('l',\"x\");");
+    let d = diags("draw line([0, 0],[10, 0], name='l');\ndraw text('l',\"x\");");
     assert!(d[0].msg.contains("No point named `l`"), "{}", d[0]);
 }
 
 #[test]
 fn runtime_named_paths_match_collected_paths_before_postprocessing() {
     for decoration in [
-        "| arrow('end')",
-        "| zigzag()",
-        "| wave([3,10]) | arrow('end')",
+        "| with(arrow='end')",
+        "| with(zigzag=true)",
+        "| with(wave=[3,10], arrow='end')",
     ] {
         for parameter in [0.25, 0.5, 0.75, 1.0] {
             let runtime = compile_ok(&format!(
-                "page options() | bbox([[0,0],[100,100]]); draw line(anchor('ink','center'),[200,50]) | name('edge') {decoration}; draw point(on_path('edge',{parameter}),'mark');"
+                "page options(bbox=[[0,0],[100,100]]); draw line(anchor('ink','center'),[200,50], name='edge') {decoration}; draw point(on_path('edge',{parameter}),'mark');"
             ));
             let collected = compile_ok(&format!(
-                "page options() | bbox([[0,0],[100,100]]); draw line([50,50],[200,50]) | name('edge') {decoration}; draw point(on_path('edge',{parameter}),'mark');"
+                "page options(bbox=[[0,0],[100,100]]); draw line([50,50],[200,50], name='edge') {decoration}; draw point(on_path('edge',{parameter}),'mark');"
             ));
             assert_eq!(
                 runtime.names.get("mark"),

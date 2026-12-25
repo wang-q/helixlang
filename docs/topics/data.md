@@ -11,16 +11,16 @@
 另一条管道按深度从小到大排序，取末行作为 `@peak`。用同一个函数计算峰值标记的位置。
 
 ```hxs
-draw rect([0,0],[360,170]) | fill("bg");
-draw grid([30,20],[330,140],[50,40]) | phase("corner") | stroke("border");
+draw rect([0,0],[360,170], fill="bg");
+draw grid([30,20],[330,140],[50,40], phase="corner", stroke="border");
 (r => [30 + @r:pos * 50, 20 + @r:depth * 0.4]) as @toPoint;
-draw @data | map(@toPoint) | line() | stroke("accent") | width(2);
+draw @data | map(@toPoint) | line(stroke="accent", width=2);
 @data | sort_by(r => @r:depth) | item(-1) as @peak;
-draw point(@toPoint(@peak),"peak") | dot() | fill("warm");
-draw "peak" | offset([0,10]) | text(@peak:depth) | decimals(0) | anchor("base") | size(12)
-    | color("warm");
-draw text([30,5],"0") | anchor("base") | size(11);
-draw text([330,5],"6 kb") | anchor("base_east") | size(11);
+draw point(@toPoint(@peak),"peak", dot=true, fill="warm");
+draw "peak" | offset([0,10]) | text(@peak:depth, decimals=0, anchor="base", size=12,
+    color="warm");
+draw text([30,5],"0", anchor="base", size=11);
+draw text([330,5],"6 kb", anchor="base_east", size=11);
 ```
 
 <!-- fig coverage -->

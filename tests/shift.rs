@@ -118,14 +118,14 @@ fn a_shift_can_be_a_polar_step() {
 
 #[test]
 fn a_turned_group_turns_the_shift() {
-    let fig = ok("draw group() | rotate(90) { draw point(offset([0, 0],[10,0]),'a'); }");
+    let fig = ok("draw group(rotate=90) { draw point(offset([0, 0],[10,0]),'a'); }");
     let a = named(&fig, "a");
     assert!(close(a, 0.0, 10.0), "x 方向的位移跟着组转到 y：{a:?}");
 }
 
 #[test]
 fn an_offset_only_moves_its_own_point() {
-    let fig = ok("draw line(offset([0, 0],[10, 0]),[0, 0]) | stroke('text');");
+    let fig = ok("draw line(offset([0, 0],[10, 0]),[0, 0], stroke='text');");
     let Some(Item::Line { pts, .. }) = fig.items.first() else {
         panic!("两点一线是 Line：{:?}", fig.items.first());
     };
@@ -143,7 +143,7 @@ fn nested_offsets_accumulate() {
 #[test]
 fn a_path_step_accepts_a_computed_displacement() {
     let fig =
-        ok("draw line([0, 0],advance(offset([10, 0],polar(30,10)))) | stroke('text');");
+        ok("draw line([0, 0],advance(offset([10, 0],polar(30,10))), stroke='text');");
     let Some(Item::Line { pts, .. }) = fig.items.first() else {
         panic!("两点一线是 Line：{:?}", fig.items.first());
     };

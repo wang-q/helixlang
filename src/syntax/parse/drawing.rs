@@ -128,7 +128,8 @@ impl<'s> Drawing<'s> {
             font,
             row,
             source_id: Arc::from("hxs"),
-            expressions: expr::embed::Source::new(source),
+            expressions: expr::embed::Source::new(source)
+                .with_named_arguments(super::graphic::named_arguments),
             tokens: Vec::new(),
             index: SourceIndex::new(source),
             text: String::new(),
@@ -405,12 +406,12 @@ impl<'s> Drawing<'s> {
         let (target, end) = self
             .expressions
             .binding_target(self.tokens[bind].end())
-            .map_err(|e| Fault::expression(self.source, e))?;
+            .map_err(|e| Fault::expression(self, e))?;
         if end != self.tokens[i - 1].end() {
             let extra = self.tokens.partition_point(|t| t.start < end);
             let t = self.tokens[extra];
             return Err(Fault::expression(
-                self.source,
+                self,
                 expr::Error {
                     kind: expr::Kind::Syntax,
                     span: t.start..t.end(),
@@ -432,7 +433,7 @@ impl<'s> Drawing<'s> {
                 let tree = self
                     .expressions
                     .sequence_in(ranges, |n| scope.arity(n), eval::arity)
-                    .map_err(|e| Fault::expression(self.source, e))?;
+                    .map_err(|e| Fault::expression(self, e))?;
                 cached.insert(Box::new(Calculation { tree, plan: None }))
             }
         };

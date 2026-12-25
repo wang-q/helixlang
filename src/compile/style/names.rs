@@ -1,6 +1,4 @@
-/// All drawing fields, including geometry and nested options. The host
-/// exposes each through `ast::modifier_name`. Diagnostics use this list
-/// to distinguish a misplaced option from a misspelling.
+/// Names shared by drawing records, named arguments and diagnostics.
 pub const KEY_NAMES: [&str; 134] = [
     "plane",
     "offset",
@@ -14,8 +12,8 @@ pub const KEY_NAMES: [&str; 134] = [
     "cull",
     "p",
     "point",
-    "x-axis",
-    "y-axis",
+    "x_axis",
+    "y_axis",
     "line",
     "scatter",
     "bar",
@@ -121,7 +119,7 @@ pub const KEY_NAMES: [&str; 134] = [
     "shorten",
     "shadow",
     "fading",
-    "draw",
+    "outline",
     "absolute",
     "amplitude",
     "close",

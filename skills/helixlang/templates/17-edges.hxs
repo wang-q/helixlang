@@ -1,9 +1,9 @@
 // 出处：docs/topics/paths.md:96（图 edges）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-draw rect([0, 0],[240, 170]) | fill("bg");
-draw rect([120, 85]) | text("b") | name("b") | stroke("text_dim");
-draw rect([40, 42]) | text("a") | name("a") | stroke("text_dim");
-draw rect([200, 42]) | text("c") | name("c") | stroke("text_dim");
-draw rect([196, 142]) | text("d") | name("d") | stroke("text_dim");
-draw edges("b",[arm("a") | arrow("end"),arm("c") | arrow("end"),arm("d") | angle(-30) | arrow("start")])
-    | width(1.6);
+draw rect([0, 0],[240, 170], fill="bg");
+draw rect([120, 85], text="b", name="b", stroke="text_dim");
+draw rect([40, 42], text="a", name="a", stroke="text_dim");
+draw rect([200, 42], text="c", name="c", stroke="text_dim");
+draw rect([196, 142], text="d", name="d", stroke="text_dim");
+draw edges("b",[arm("a", arrow="end"),arm("c", arrow="end"),arm("d", angle=-30, arrow="start")],
+    width=1.6);

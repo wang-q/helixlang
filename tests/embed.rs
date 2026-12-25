@@ -4,9 +4,9 @@ use helixlang::{compile, svg};
 #[test]
 fn embeds_only_used_files_once_across_clips() {
     let fig = compile(
-        r#"draw rect([0,0],[80,80]) | name('box');
+        r#"draw rect([0,0],[80,80], name='box');
  draw text([0,0],"A & B");
- draw group() | clip('box') { draw text([20,20],"[A]{cut=bold}B") | rotate(20); }"#,
+ draw group(clip='box') { draw text([20,20],"[A]{cut=bold}B", rotate=20); }"#,
     )
     .unwrap();
     let out = svg::to_svg_with_fonts(&fig).unwrap();
@@ -24,7 +24,7 @@ fn every_cut_has_a_matching_family() {
     for face in ["sans", "serif", "mono"] {
         let run = "A[B]{cut=bold}[C]{cut=italic}[D]{cut=bold-italic}";
         let fig =
-            compile(&format!(r#"draw text([0,0],"{run}") | face('{face}');"#)).unwrap();
+            compile(&format!(r#"draw text([0,0],"{run}", face='{face}');"#)).unwrap();
         let out = svg::to_svg_with_fonts(&fig).unwrap();
         assert_eq!(out.matches("@font-face").count(), 4);
         assert_eq!(out.matches("font-style:italic").count(), 2);

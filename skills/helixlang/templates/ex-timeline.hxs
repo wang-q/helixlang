@@ -12,102 +12,102 @@
 900 as @H;
 
 layer 0;
-draw rect([0, 0],[@W, @H]) | fill("bg");
+draw rect([0, 0],[@W, @H], fill="bg");
 
 // ── 页眉 ────────────────────────────────────────────────
-draw line([40, 790],[1400, 790]) | stroke("border") | width(1);
+draw line([40, 790],[1400, 790], stroke="border", width=1);
 
 // 图例：三种线各自的意思
-draw line([1020, 856],[1052, 856]) | stroke("text_dim") | width(1.4);
-draw text([1058, 853],"流程") | size(8) | color("text_dim");
-draw line([1160, 856],[1192, 856]) | stroke("gap") | width(1) | dash("dashed");
-draw text([1198, 853],"取样→测序") | size(8) | color("text_dim");
-draw line([1300, 856],[1332, 856]) | stroke("gap") | width(1) | dash("dotted");
-draw text([1338, 853],"引用") | size(8) | color("text_dim");
+draw line([1020, 856],[1052, 856], stroke="text_dim", width=1.4);
+draw text([1058, 853],"流程", size=8, color="text_dim");
+draw line([1160, 856],[1192, 856], stroke="gap", width=1, dash="dashed");
+draw text([1198, 853],"取样→测序", size=8, color="text_dim");
+draw line([1300, 856],[1332, 856], stroke="gap", width=1, dash="dotted");
+draw text([1338, 853],"引用", size=8, color="text_dim");
 
 // ── 轴 ──────────────────────────────────────────────────
-draw line([80, 550],[1390, 550]) | stroke("text_dim") | width(1.4) | arrow("end");
+draw line([80, 550],[1390, 550], stroke="text_dim", width=1.4, arrow="end");
 each [[180, "D0"], [400, "D1"], [620, "D3"], [840, "D7"], [1060, "D14"], [1280, "D21"]] as [@x, @d] {
-	draw line([@x, 543],[@x, 557]) | stroke("text_dim") | width(1);
-	draw circle([@x, 550],5) | fill("bg") | stroke("accent") | width(1.6);
-	draw text([@x, 531],@d) | size(8) | color("text_dim") | anchor("base");
+	draw line([@x, 543],[@x, 557], stroke="text_dim", width=1);
+	draw circle([@x, 550],5, fill="bg", stroke="accent", width=1.6);
+	draw text([@x, 531],@d, size=8, color="text_dim", anchor="base");
 }
 
 // ── 六条引线：轴点 → 卡边 ──────────────────────────────
-draw line([180, 550],[180, 620]) | stroke(alpha("accent",0.45)) | width(1) | dash("dashed");
-draw line([620, 550],[620, 620]) | stroke(alpha("accent",0.45)) | width(1) | dash("dashed");
-draw line([1060, 550],[1060, 620]) | stroke(alpha("accent",0.45)) | width(1) | dash("dashed");
-draw line([400, 550],[400, 460]) | stroke(alpha("accent",0.45)) | width(1) | dash("dashed");
-draw line([840, 550],[840, 460]) | stroke(alpha("accent",0.45)) | width(1) | dash("dashed");
-draw line([1280, 550],[1280, 460]) | stroke(alpha("accent",0.45)) | width(1) | dash("dashed");
+draw line([180, 550],[180, 620], stroke=alpha("accent",0.45), width=1, dash="dashed");
+draw line([620, 550],[620, 620], stroke=alpha("accent",0.45), width=1, dash="dashed");
+draw line([1060, 550],[1060, 620], stroke=alpha("accent",0.45), width=1, dash="dashed");
+draw line([400, 550],[400, 460], stroke=alpha("accent",0.45), width=1, dash="dashed");
+draw line([840, 550],[840, 460], stroke=alpha("accent",0.45), width=1, dash="dashed");
+draw line([1280, 550],[1280, 460], stroke=alpha("accent",0.45), width=1, dash="dashed");
 
 // ── 跨段引用：解离后的同一批细胞一直用到测序 ────────────
-draw line([400, 310],[400, 250],[1060, 250],[1060, 620]) | stroke("gap") | width(1) | dash("dotted");
+draw line([400, 310],[400, 250],[1060, 250],[1060, 620], stroke="gap", width=1, dash="dotted");
 
 // ── 上排：段 1 / 3 / 5 ─────────────────────────────────
-draw rect([80, 620],[280, 770]) | fill("neutral") | stroke("border") | width(1) | corner(10);
-draw circle([94, 752],3) | fill("accent");
-draw text([104, 748],"01 取样") | size(11) | color("text_secondary");
-draw text([266, 750],"1.2×10⁶") | size(15) | color("accent") | anchor("base_east");
+draw rect([80, 620],[280, 770], fill="neutral", stroke="border", width=1, corner=10);
+draw circle([94, 752],3, fill="accent");
+draw text([104, 748],"01 取样", size=11, color="text_secondary");
+draw text([266, 750],"1.2×10⁶", size=15, color="accent", anchor="base_east");
 each [[100, 668], [114, 682], [126, 662], [140, 676], [154, 690], [168, 664], [182, 678], [196, 688], [210, 666], [224, 680]] as [@cx, @cy] {
-	draw circle([@cx, @cy],5) | fill(alpha("accent",0.35)) | stroke("accent") | width(1);
+	draw circle([@cx, @cy],5, fill=alpha("accent",0.35), stroke="accent", width=1);
 }
-draw text([94, 638],"8 例，冷缺血 < 30 min") | size(8) | color("text_dim");
+draw text([94, 638],"8 例，冷缺血 < 30 min", size=8, color="text_dim");
 
-draw rect([520, 620],[720, 770]) | fill("neutral") | stroke("border") | width(1) | corner(10);
-draw circle([534, 752],3) | fill("warm");
-draw text([544, 748],"03 转导") | size(11) | color("text_secondary");
-draw text([706, 750],"MOI 0.3") | size(15) | color("warm") | anchor("base_east");
-draw line([536, 652],[704, 652]) | stroke("border") | width(1);
-draw spline([616, 656],[650, 660],[690, 690],[704, 706]) | stroke("warm") | width(2);
-draw text([534, 638],"低 MOI，单拷贝偏好") | size(8) | color("text_dim");
+draw rect([520, 620],[720, 770], fill="neutral", stroke="border", width=1, corner=10);
+draw circle([534, 752],3, fill="warm");
+draw text([544, 748],"03 转导", size=11, color="text_secondary");
+draw text([706, 750],"MOI 0.3", size=15, color="warm", anchor="base_east");
+draw line([536, 652],[704, 652], stroke="border", width=1);
+draw spline([616, 656],[650, 660],[690, 690],[704, 706], stroke="warm", width=2);
+draw text([534, 638],"低 MOI，单拷贝偏好", size=8, color="text_dim");
 
-draw rect([960, 620],[1160, 770]) | fill("neutral") | stroke("border") | width(1) | corner(10);
-draw circle([974, 752],3) | fill("match");
-draw text([984, 748],"05 测序") | size(11) | color("text_secondary");
-draw text([1146, 750],"4.1 亿") | size(15) | color("match") | anchor("base_east");
+draw rect([960, 620],[1160, 770], fill="neutral", stroke="border", width=1, corner=10);
+draw circle([974, 752],3, fill="match");
+draw text([984, 748],"05 测序", size=11, color="text_secondary");
+draw text([1146, 750],"4.1 亿", size=15, color="match", anchor="base_east");
 each [[980, 38], [1002, 52], [1024, 30], [1046, 56], [1068, 44], [1090, 48], [1112, 34], [1134, 58]] as [@x, @h] {
-	draw line([@x, 660],[@x, 660 + @h]) | stroke("match") | width(7);
+	draw line([@x, 660],[@x, 660 + @h], stroke="match", width=7);
 }
-draw text([974, 638],"每簇 4.1 亿 reads") | size(8) | color("text_dim");
+draw text([974, 638],"每簇 4.1 亿 reads", size=8, color="text_dim");
 
 // ── 下排：段 2 / 4 / 6 ─────────────────────────────────
-draw rect([300, 310],[500, 460]) | fill("neutral") | stroke("border") | width(1) | corner(10);
-draw circle([314, 442],3) | fill("warm");
-draw text([324, 438],"02 解离") | size(11) | color("text_secondary");
-draw text([486, 440],"92%") | size(15) | color("warm") | anchor("base_east");
+draw rect([300, 310],[500, 460], fill="neutral", stroke="border", width=1, corner=10);
+draw circle([314, 442],3, fill="warm");
+draw text([324, 438],"02 解离", size=11, color="text_secondary");
+draw text([486, 440],"92%", size=15, color="warm", anchor="base_east");
 each [[366, 28], [406, 36], [446, 18], [486, 24]] as [@x, @h] {
-	draw rect([@x, 348],[@x + 30, 348 + @h]) | fill(alpha("warm",0.6)) | stroke("none");
+	draw rect([@x, 348],[@x + 30, 348 + @h], fill=alpha("warm",0.6), stroke="none");
 }
-draw text([314, 328],"活率逐级下降：92 → 78") | size(8) | color("text_dim");
+draw text([314, 328],"活率逐级下降：92 → 78", size=8, color="text_dim");
 
-draw rect([740, 310],[940, 460]) | fill("neutral") | stroke("border") | width(1) | corner(10);
-draw circle([754, 442],3) | fill("miss");
-draw text([764, 438],"04 筛选") | size(11) | color("text_secondary");
-draw text([926, 440],"8.4×") | size(15) | color("miss") | anchor("base_east");
-draw line([756, 344],[926, 344]) | stroke("border") | width(1);
-draw spline([756, 346],[810, 352],[870, 376],[924, 398]) | stroke("miss") | width(2);
-draw text([754, 328],"富集倍数含深度偏差") | size(8) | color("text_dim");
+draw rect([740, 310],[940, 460], fill="neutral", stroke="border", width=1, corner=10);
+draw circle([754, 442],3, fill="miss");
+draw text([764, 438],"04 筛选", size=11, color="text_secondary");
+draw text([926, 440],"8.4×", size=15, color="miss", anchor="base_east");
+draw line([756, 344],[926, 344], stroke="border", width=1);
+draw spline([756, 346],[810, 352],[870, 376],[924, 398], stroke="miss", width=2);
+draw text([754, 328],"富集倍数含深度偏差", size=8, color="text_dim");
 
-draw rect([1180, 310],[1380, 460]) | fill("neutral") | stroke("border") | width(1) | corner(10);
-draw circle([1194, 442],3) | fill("base_c");
-draw text([1204, 438],"06 分析") | size(11) | color("text_secondary");
-draw text([1366, 440],"8 簇") | size(15) | color("base_c") | anchor("base_east");
+draw rect([1180, 310],[1380, 460], fill="neutral", stroke="border", width=1, corner=10);
+draw circle([1194, 442],3, fill="base_c");
+draw text([1204, 438],"06 分析", size=11, color="text_secondary");
+draw text([1366, 440],"8 簇", size=15, color="base_c", anchor="base_east");
 each [[1200, 368], [1212, 382], [1226, 360], [1240, 374], [1252, 388], [1266, 362], [1280, 376], [1294, 386], [1308, 364], [1320, 378]] as [@cx, @cy] {
-	draw circle([@cx, @cy],5) | fill(alpha("base_c",0.35)) | stroke("base_c") | width(1);
+	draw circle([@cx, @cy],5, fill=alpha("base_c",0.35), stroke="base_c", width=1);
 }
-draw text([1194, 328],"两处混入，见底部读法") | size(8) | color("text_dim");
+draw text([1194, 328],"两处混入，见底部读法", size=8, color="text_dim");
 
 layer 1;
-draw text([40, 856],"同一批细胞，六个阶段，一处算不干净的富集") | size(22) | color("text");
-draw text([40, 832],"单细胞 CRISPR 筛选 · 8 例患者 · D0 到 D21 · 24,608 个细胞进分析") | size(10) | color("text_dim");
-draw text([730, 262],"同一批细胞，从解离一直用到测序") | size(8) | color("gap") | bg();
+draw text([40, 856],"同一批细胞，六个阶段，一处算不干净的富集", size=22, color="text");
+draw text([40, 832],"单细胞 CRISPR 筛选 · 8 例患者 · D0 到 D21 · 24,608 个细胞进分析", size=10, color="text_dim");
+draw text([730, 262],"同一批细胞，从解离一直用到测序", size=8, color="gap", bg=true);
 
 // ── 读法层：三条回指上面的卡片 ──────────────────────────
-draw text([40, 186],"读法") | size(10) | color("text_secondary");
-draw text([40, 158],"① 前四步决定细胞质量，后两步只决定能读出什么——顺序错了，后面补不回来。") | size(10) | color("text_secondary");
-draw text([40, 132],"② 活率从 [92% 掉到 78%]{color=warm}，全流程唯一一次明显的损失，发生在解离。") | size(10)
-    | color("text_secondary");
-draw text([40, 106],"③ 富集 [8.4×]{color=miss} 里有 1.9× 来自测序深度，不是生物学——所以第 5 步的数字要打折看。") | size(10)
-    | color("text_secondary");
-draw text([40, 78],"数据：示例，非真实测量；四舍五入到两位有效数字。") | size(8) | color("text_dim");
+draw text([40, 186],"读法", size=10, color="text_secondary");
+draw text([40, 158],"① 前四步决定细胞质量，后两步只决定能读出什么——顺序错了，后面补不回来。", size=10, color="text_secondary");
+draw text([40, 132],"② 活率从 [92% 掉到 78%]{color=warm}，全流程唯一一次明显的损失，发生在解离。", size=10,
+    color="text_secondary");
+draw text([40, 106],"③ 富集 [8.4×]{color=miss} 里有 1.9× 来自测序深度，不是生物学——所以第 5 步的数字要打折看。", size=10,
+    color="text_secondary");
+draw text([40, 78],"数据：示例，非真实测量；四舍五入到两位有效数字。", size=8, color="text_dim");

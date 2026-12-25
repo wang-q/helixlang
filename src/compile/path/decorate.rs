@@ -544,7 +544,7 @@ impl Compiler<'_> {
 fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
     let Some(Value::Keys(options)) = value else {
         return Err(
-            "expected options such as `options() | wave() | amplitude(3) | segments(6)`"
+            "expected options such as `options(wave=true, amplitude=3, segments=6)`"
                 .into(),
         );
     };
@@ -564,9 +564,12 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
         };
         match name {
             "wave" | "zigzag" | "square" | "coil" => {
+                if !key.enabled() {
+                    continue;
+                }
                 if kind.is_some() || value.is_some() {
                     return Err(
-                        "choose one of `wave()`, `zigzag()`, `square()` or `coil()`"
+                        "choose one of `wave=true`, `zigzag=true`, `square=true` or `coil=true`"
                             .into(),
                     );
                 }

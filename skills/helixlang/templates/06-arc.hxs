@@ -1,5 +1,5 @@
 // 出处：docs/topics/arrows.md:349（图 on-curve）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-draw rect([0, 0],[240, 150]) | fill("bg");
-draw curve([16, 24],[16, 130],[104, 130],[104, 24]) | arrow("-Stealth") | stroke("text") | width(2);
-draw arc([176, 66]) | r(42) | angle([180,0]) | arrow("-Stealth") | stroke("accent") | width(2);
+draw rect([0, 0],[240, 150], fill="bg");
+draw curve([16, 24],[16, 130],[104, 130],[104, 24], arrow="-Stealth", stroke="text", width=2);
+draw arc([176, 66], r=42, angle=[180,0], arrow="-Stealth", stroke="accent", width=2);

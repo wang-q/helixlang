@@ -9,9 +9,9 @@ use helixlang::{
 fn instances_are_groups() {
     let f = compile(
         "
-        group([circle([0,0],3) | fill('warm')]) as @dot;
-        draw @dot | at([10,0]) | name('a');
-        draw group() { draw @dot | at([30,0]) | name('b'); }
+        group([circle([0,0],3, fill='warm')]) as @dot;
+        draw @dot | with(at=[10,0], name='a');
+        draw group() { draw @dot | with(at=[30,0], name='b'); }
         draw line('a','b');",
     )
     .unwrap();
@@ -44,19 +44,21 @@ fn pic_can_name_a_parameter_but_cannot_start_a_statement() {
 fn a_picture_function_can_return_a_group_to_another_host() {
     let build = execute(
         "
-        options() | fill('warm') as @paint;
-        (r => group([circle([0,0],@r) | style(@paint), line([-2,0],[2,0])])) as @mark;
+        options(fill='warm') as @paint;
+        (r => group([circle([0,0],@r, style=@paint), line([-2,0],[2,0])])) as @mark;
         @mark(4)",
     )
     .unwrap();
     assert!(!build.has_drawing());
     let vars = Vars::from([("dot".into(), Var::from(build.result.unwrap()))]);
-    let f =
-        helixlang::compile_with("draw @dot | at([12,8]); draw @dot | scale(2);", &vars)
-            .unwrap();
+    let f = helixlang::compile_with(
+        "draw @dot | with(at=[12,8]); draw @dot | with(scale=2);",
+        &vars,
+    )
+    .unwrap();
     let direct = compile(
-        "draw circle([12,8],4) | fill('warm');
-        draw line([10,8],[14,8]); draw circle([0,0],8) | fill('warm');
+        "draw circle([12,8],4, fill='warm');
+        draw line([10,8],[14,8]); draw circle([0,0],8, fill='warm');
         draw line([-4,0],[4,0]);",
     )
     .unwrap();
@@ -70,7 +72,7 @@ fn a_picture_name_in_the_library_is_independent_of_the_binding() {
         .register_pic("dot", "draw circle([0,0],4);")
         .unwrap();
     let source = "group([circle([0,0],2)]) as @dot;
-        draw @dot; draw usepic('dot') | at([10,0]);";
+        draw @dot; draw usepic('dot', at=[10,0]);";
     let registered = library
         .compile(source, &Vars::new(), Font::builtin())
         .unwrap();
@@ -86,13 +88,13 @@ fn a_picture_name_in_the_library_is_independent_of_the_binding() {
 #[test]
 fn registered_picture_names_can_have_hyphenated_segments() {
     let mut library = Library::default();
-    let body = "draw circle([0,0],3) | fill('warm');";
+    let body = "draw circle([0,0],3, fill='warm');";
     let bound = compile(
-        "group([circle([0,0],3) | fill('warm')]) as @dot; draw @dot | at([4,8]);",
+        "group([circle([0,0],3, fill='warm')]) as @dot; draw @dot | with(at=[4,8]);",
     )
     .unwrap();
     for name in ["左侧-node", "p2-_a", "_标记", "null"] {
-        let use_pic = format!("draw usepic('{name}') | at([4,8]);");
+        let use_pic = format!("draw usepic('{name}', at=[4,8]);");
         library.register_pic(name, body).unwrap();
         let registered = library
             .compile(&use_pic, &Vars::new(), Font::builtin())
@@ -108,7 +110,7 @@ fn registered_picture_names_can_have_hyphenated_segments() {
 #[test]
 fn library_marks_resolve_coordinates_without_global_state() {
     let mut lib = Library::default();
-    lib.register_pic("dot", "draw circle([0,0],4) | fill('accent');")
+    lib.register_pic("dot", "draw circle([0,0],4, fill='accent');")
         .unwrap();
     lib.register_coordinate(
         "middle",
@@ -118,7 +120,7 @@ fn library_marks_resolve_coordinates_without_global_state() {
         },
     )
     .unwrap();
-    let src = "draw line([0,0],[80,0]) | name('track'); draw usepic('dot') | at('middle') | name('m');";
+    let src = "draw line([0,0],[80,0], name='track'); draw usepic('dot', at='middle', name='m');";
     let f = lib.compile(src, &Vars::new(), Font::builtin()).unwrap();
     assert!(matches!(f.items[1],Item::Circle{center,..} if center.x==40.));
     assert!(compile(src).is_err());
@@ -142,12 +144,12 @@ fn library_marks_resolve_coordinates_without_global_state() {
 fn sloped_marks_follow_the_world_tangent_once() {
     let f = compile(
         "group([circle([4,0],1)]) as @tip;
-draw line([80,0],[0,0]) | name('track');
-draw @tip | at(on_path('track',0.5)) | sloped();
-draw group() | rotate(90) | scale(-2) {
-  draw @tip | at(on_path('track',0.5)) | sloped() | upsidedown();
+draw line([80,0],[0,0], name='track');
+draw @tip | with(at=on_path('track',0.5), sloped=true);
+draw group(rotate=90, scale=-2) {
+  draw @tip | with(at=on_path('track',0.5), sloped=true, upsidedown=true);
 }
-draw group() | at(on_path('track',0.5)) | sloped() | upsidedown() { draw circle([4,0],1); }",
+draw group(at=on_path('track',0.5), sloped=true, upsidedown=true) { draw circle([4,0],1); }",
     )
     .unwrap();
     assert_eq!(f.items.len(), 4);
@@ -160,9 +162,9 @@ draw group() | at(on_path('track',0.5)) | sloped() | upsidedown() { draw circle(
 fn repeated_marks_turn_on_a_curve() {
     let f = compile(
         "group([circle([4,0],1)]) as @tip;
-draw curve([0,0],[0,80],[80,80],[80,0]) | name('track');
+draw curve([0,0],[0,80],[80,80],[80,0], name='track');
 each [0,0.5,1] as @t {
-  draw @tip | at(on_path('track',@t)) | sloped() | upsidedown();
+  draw @tip | with(at=on_path('track',@t), sloped=true, upsidedown=true);
 }",
     )
     .unwrap();
@@ -170,9 +172,9 @@ each [0,0.5,1] as @t {
     let mapped = compile(
         "
         group([circle([4,0],1)]) as @tip;
-        draw curve([0,0],[0,80],[80,80],[80,0]) | name('track');
+        draw curve([0,0],[0,80],[80,80],[80,0], name='track');
         draw [0,0.5,1]
-            | map(t => @tip | at(on_path('track',@t)) | sloped() | upsidedown())
+            | map(t => @tip | with(at=on_path('track',@t), sloped=true, upsidedown=true))
             | group();",
     )
     .unwrap();
@@ -188,16 +190,19 @@ each [0,0.5,1] as @t {
 #[test]
 fn sloped_marks_require_a_path_and_one_rotation() {
     for (keys, expected) in [
-        ("| sloped()", "`sloped` requires `at(on_path"),
-        ("| at([1,2]) | sloped()", "`sloped` requires `at(on_path"),
-        ("| upsidedown()", "`upsidedown` requires `sloped`"),
+        ("| with(sloped=true)", "`sloped` requires `at=on_path"),
         (
-            "| at(on_path('track',0.5)) | sloped() | rotate(20)",
+            "| with(at=[1,2], sloped=true)",
+            "`sloped` requires `at=on_path",
+        ),
+        ("| with(upsidedown=true)", "`upsidedown` requires `sloped`"),
+        (
+            "| with(at=on_path('track',0.5), sloped=true, rotate=20)",
             "`sloped` and `rotate`",
         ),
     ] {
         let src = format!(
-            "group([circle([4,0],1)]) as @tip; draw line([0,0],[10,0]) | name('track'); draw @tip {keys};"
+            "group([circle([4,0],1)]) as @tip; draw line([0,0],[10,0], name='track'); draw @tip {keys};"
         );
         let ds = compile(&src).expect_err(&src);
         assert!(ds[0].msg.contains(expected), "{src}: {ds:?}");
@@ -207,10 +212,10 @@ fn sloped_marks_require_a_path_and_one_rotation() {
 #[test]
 fn forward_reference_uses_the_styled_tangent() {
     let f = compile(
-        "options() | at(on_path('track',0.5)) | sloped() | upsidedown() as @follow;
+        "options(at=on_path('track',0.5), sloped=true, upsidedown=true) as @follow;
 draw circle('tip',1);
-draw group() | style(@follow) { draw point([4,0],'tip'); }
-draw line([0,0],[0,80]) | name('track');",
+draw group(style=@follow) { draw point([4,0],'tip'); }
+draw line([0,0],[0,80], name='track');",
     )
     .unwrap();
     assert!(
@@ -229,8 +234,8 @@ fn picture_bindings_capture_the_definition_and_do_not_leak_between_calls() {
     for (a, b) in [(10, 30), (30, 10)] {
         let source = format!(
             "{definitions}
-             draw @dot | at([{a},0]) | name('a');
-             draw @dot | at([{b},0]) | name('b');
+             draw @dot | with(at=[{a},0], name='a');
+             draw @dot | with(at=[{b},0], name='b');
              draw circle([@x,0],@radius);"
         );
         for _ in 0..2 {
@@ -268,7 +273,7 @@ fn a_registered_picture_owns_its_inputs() {
     for x in [10., 22.] {
         vars.insert("size".into(), Var::Num(x));
         let fig = lib
-            .compile("draw usepic('dot') | at([@size,0]);", &vars, font)
+            .compile("draw usepic('dot', at=[@size,0]);", &vars, font)
             .unwrap();
         assert!(fig.bindings.is_empty());
         assert!(
@@ -285,9 +290,9 @@ fn registered_pictures_inherit_spacing_at_each_call_site() {
     let fig = lib
         .compile(
             "draw point([0,0],'p');
-         draw group() | spacing(12) {
+         draw group(spacing=12) {
              draw usepic('mark');
-             draw usepic('mark') | spacing([5,8]);
+             draw usepic('mark', spacing=[5,8]);
          }
          draw usepic('mark');",
             &Vars::new(),

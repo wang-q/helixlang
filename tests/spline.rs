@@ -56,7 +56,7 @@ fn close(a: P, x: f32, y: f32) -> bool {
 /// 两个点连成一条直线：两个控制点都在弦上，各在六分之一与六分之五处。
 #[test]
 fn two_points_are_one_straight_cubic() {
-    let fig = ok("draw spline([0, 0],[120, 60]) | stroke('text');");
+    let fig = ok("draw spline([0, 0],[120, 60], stroke='text');");
     let (start, segs) = path(&fig);
     assert!(close(start, 0.0, 0.0), "{start:?}");
     assert_eq!(segs.len(), 1, "两个点一段：{segs:?}");
@@ -69,9 +69,8 @@ fn two_points_are_one_straight_cubic() {
 /// 五个点四段，每一段的终点就是写下的那个点：曲线经过它们，不是被它们拽着。
 #[test]
 fn every_pair_gets_its_own_cubic() {
-    let fig = ok(
-        "draw spline([0, 0],[60, 40],[140, 20],[200, 90],[240, 40]) | stroke('text');",
-    );
+    let fig =
+        ok("draw spline([0, 0],[60, 40],[140, 20],[200, 90],[240, 40], stroke='text');");
     let (_, segs) = path(&fig);
     assert_eq!(segs.len(), 4, "五个点四段：{segs:?}");
     for (seg, want) in segs.iter().zip([
@@ -89,7 +88,7 @@ fn every_pair_gets_its_own_cubic() {
 /// 方向都是"后一个邻点减前一个邻点"。
 #[test]
 fn the_join_carries_one_tangent() {
-    let fig = ok("draw spline([0, 0],[60, 40],[140, 20]) | stroke('text');");
+    let fig = ok("draw spline([0, 0],[60, 40],[140, 20], stroke='text');");
     let (_, segs) = path(&fig);
     let (_, c2, mid) = cubic(&segs[0]);
     let (c1, _, _) = cubic(&segs[1]);
@@ -104,7 +103,7 @@ fn the_join_carries_one_tangent() {
 /// 控制点落在六分之一处，四个点的那条曲线因此有手册那一串数。
 #[test]
 fn the_controls_sit_a_sixth_of_the_way_to_the_neighbours() {
-    let fig = ok("draw spline([0, 0],[60, 40],[140, 20],[200, 90]) | stroke('text');");
+    let fig = ok("draw spline([0, 0],[60, 40],[140, 20],[200, 90], stroke='text');");
     let (_, segs) = path(&fig);
     // 首段的"前一个邻点"是它自己，末项仍是下一个点。
     let (c1, c2, _) = cubic(&segs[0]);
@@ -120,7 +119,7 @@ fn the_controls_sit_a_sixth_of_the_way_to_the_neighbours() {
 #[test]
 fn a_shape_name_pulls_the_end_to_its_border() {
     let fig = ok(
-        "draw rect([40, 40]) | size([80, 40]) | name('a');\ndraw spline('a',[120, 40],[200, 100]) | stroke('text');",
+        "draw rect([40, 40], size=[80, 40], name='a');\ndraw spline('a',[120, 40],[200, 100], stroke='text');",
     );
     let (start, _) = path(&fig);
     assert!(close(start, 80.0, 40.0), "从盒子的东边出去：{start:?}");
@@ -130,7 +129,7 @@ fn a_shape_name_pulls_the_end_to_its_border() {
 #[test]
 fn the_far_end_arrives_on_the_border_facing_the_point_before_it() {
     let fig = ok(
-        "draw circle([180, 40],30) | name('b');\ndraw spline([40, 100],[120, 100],'b') | stroke('text');",
+        "draw circle([180, 40],30, name='b');\ndraw spline([40, 100],[120, 100],'b', stroke='text');",
     );
     let (_, segs) = path(&fig);
     let (c1, c2, to) = cubic(segs.last().expect("一段"));
@@ -152,7 +151,7 @@ fn the_far_end_arrives_on_the_border_facing_the_point_before_it() {
 #[test]
 fn a_run_on_the_path_sits_on_the_curve() {
     let fig = ok(
-        "draw spline([0, 0],[100, 80],[200, 40]) | stroke('text') | name('w');\ndraw text(on_path('w',0.5),\"x\") | sloped();",
+        "draw spline([0, 0],[100, 80],[200, 40], stroke='text', name='w');\ndraw text(on_path('w',0.5),\"x\", sloped=true);",
     );
     let Some(Item::Text { pos, rotate, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Text { .. }))
@@ -170,7 +169,7 @@ fn a_run_on_the_path_sits_on_the_curve() {
 #[test]
 fn an_open_tip_stops_the_spline_short() {
     let fig = ok(
-        "draw spline([0, 0],[100, 0],[200, 0]) | stroke('text') | width(2) | arrow(\"-{Stealth[open]}\");",
+        "draw spline([0, 0],[100, 0],[200, 0], stroke='text', width=2, arrow=\"-{Stealth[open]}\");",
     );
     let (_, segs) = path(&fig);
     let (_, _, to) = cubic(segs.last().expect("一段"));
@@ -204,11 +203,11 @@ fn the_same_point_twice_is_refused() {
 fn the_keys_that_need_a_straight_edge_are_refused() {
     for (src, want) in [
         (
-            "draw spline([0, 0],[30, 30]) | corner(4);",
+            "draw spline([0, 0],[30, 30], corner=4);",
             "has no straight corner to round",
         ),
         (
-            "draw spline([0, 0],[30, 30]) | wave(4);",
+            "draw spline([0, 0],[30, 30], wave=4);",
             "has no straight chord for `wave`",
         ),
     ] {
@@ -226,7 +225,7 @@ fn the_keys_that_need_a_straight_edge_are_refused() {
 #[test]
 fn a_closed_spline_returns_to_its_first_point() {
     let fig = ok(
-        "draw spline([0, 0],[60, 40],[140, 20],[60, -40]) | close() | stroke('text');",
+        "draw spline([0, 0],[60, 40],[140, 20],[60, -40], close=true, stroke='text');",
     );
     let (start, segs) = path(&fig);
     assert_eq!(segs.len(), 4, "四点多一段：{segs:?}");
@@ -240,7 +239,7 @@ fn a_closed_spline_returns_to_its_first_point() {
 #[test]
 fn the_seam_takes_its_neighbours_across_the_ring() {
     let fig = ok(
-        "draw spline([0, 0],[60, 40],[140, 20],[60, -40]) | close() | stroke('text');",
+        "draw spline([0, 0],[60, 40],[140, 20],[60, -40], close=true, stroke='text');",
     );
     let (start, segs) = path(&fig);
     let (c1, _, _) = cubic(segs.first().expect("一段"));
@@ -259,7 +258,7 @@ fn the_seam_takes_its_neighbours_across_the_ring() {
 /// Closed splines have no endpoints, so they reject arrowheads like closed lines and circles.
 #[test]
 fn a_closed_spline_has_no_ends_to_hang_an_arrow_on() {
-    let d = err("draw spline([0, 0],[60, 40],[140, 20]) | close() | arrow(\"-to\");");
+    let d = err("draw spline([0, 0],[60, 40],[140, 20], close=true, arrow=\"-to\");");
     assert!(
         d[0].msg.contains("A closed `spline` has no endpoints"),
         "{}",
@@ -272,7 +271,7 @@ fn a_closed_spline_has_no_ends_to_hang_an_arrow_on() {
 #[test]
 fn a_closed_spline_wrapped_in_double_lines() {
     let fig = ok(
-        "draw spline([0, 0],[60, 60],[60, 0],[0, 60]) | close() | stroke('text') | width(4) | double('bg');",
+        "draw spline([0, 0],[60, 60],[60, 0],[0, 60], close=true, stroke='text', width=4, double='bg');",
     );
     let Some(Item::Path { subpaths, style }) =
         fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
@@ -290,9 +289,9 @@ fn a_closed_spline_wrapped_in_double_lines() {
 #[test]
 fn a_closed_spline_can_be_walked_by_its_name() {
     let fig = ok(
-        "draw spline([100, 0],[0, 100],[-100, 0],[0, -100]) | close() | stroke('text') | name('ring');
- draw point(on_path('ring',0.5),'half') | dot();
- draw point(on_path('ring',1),'back') | dot();",
+        "draw spline([100, 0],[0, 100],[-100, 0],[0, -100], close=true, stroke='text', name='ring');
+ draw point(on_path('ring',0.5),'half', dot=true);
+ draw point(on_path('ring',1),'back', dot=true);",
     );
     let dots: Vec<P> = fig
         .items
@@ -311,7 +310,7 @@ fn a_closed_spline_can_be_walked_by_its_name() {
 /// 首尾写同一个点再 `close`：缝上没有东西可画，报出来。
 #[test]
 fn the_seam_written_twice_is_refused() {
-    let d = err("draw spline([0, 0],[60, 40],[0, 0]) | close();");
+    let d = err("draw spline([0, 0],[60, 40],[0, 0], close=true);");
     assert!(
         d[0].msg
             .contains("has both first and last points at (0, 0)"),
@@ -334,14 +333,14 @@ fn a_step_cannot_open_a_spline() {
 /// 一张真图：一条五点的轮廓，点落在曲线上，标注挂在曲线上。
 #[test]
 fn a_profile_through_five_points() {
-    let fig = ok("draw rect([0, 0],[240, 100]) | fill('bg');
- draw spline([16, 18],[60, 82],[120, 20],[180, 78],[224, 30]) | width(3) | stroke('text') | name('profile');
- draw point([16, 18],'p0') | dot();
- draw point([60, 82],'p1') | dot();
- draw point([120, 20],'p2') | dot();
- draw point([180, 78],'p3') | dot();
- draw point([224, 30],'p4') | dot();
- draw text(on_path('profile',0.5),\"half\") | offset(6);");
+    let fig = ok("draw rect([0, 0],[240, 100], fill='bg');
+ draw spline([16, 18],[60, 82],[120, 20],[180, 78],[224, 30], width=3, stroke='text', name='profile');
+ draw point([16, 18],'p0', dot=true);
+ draw point([60, 82],'p1', dot=true);
+ draw point([120, 20],'p2', dot=true);
+ draw point([180, 78],'p3', dot=true);
+ draw point([224, 30],'p4', dot=true);
+ draw text(on_path('profile',0.5),\"half\", offset=6);");
     let mut paths = 0;
     for item in &fig.items {
         if let Item::Path { subpaths, .. } = item {

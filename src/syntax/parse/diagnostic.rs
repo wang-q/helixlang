@@ -96,7 +96,7 @@ pub(super) fn unknown_statement(word: &str) -> String {
     use crate::ast::{CONSTRUCTORS, STATEMENTS, nearest_within};
     if CONSTRUCTORS.contains(&word) {
         return format!(
-            "`{word}` is a drawing constructor. Use `draw {word}(...);` with function calls for options."
+            "`{word}` is a drawing constructor. Use `draw {word}(...);` with named options inside the call."
         );
     }
     if crate::expr::builtin_arity(word).is_some() || super::eval::arity(word).is_some() {

@@ -627,7 +627,7 @@ fn write_ink(
             rotate,
             text_length,
         } => {
-            // A label that fails a width check can use `size(0)` to hide
+            // A label that fails a width check can use `size=0` to hide
             // itself. Omit the invisible element entirely.
             if *size <= 0.0 {
                 return Ok(());
@@ -896,7 +896,7 @@ fn tip_at(out: &mut String, tip: &Tip, seat: tips::Seat, style: &Style) {
     let d = d.trim_start();
     // A tip's own ink is the stroke's colour. With the stroke taken away it is
     // still ink, so it falls back to the colour a stroke gets by default
-    // (`docs/HELIXLANG.md` §2.3): `stroke("none")` takes the line away, not the
+    // (`docs/HELIXLANG.md` §2.3): `stroke="none"` takes the line away, not the
     // pen the picture is drawn with. TikZ reads it the same way — `\path` sets
     // a stroke colour whether or not it draws with it.
     let ink = Some(tip.ink.or(style.stroke).unwrap_or_else(palette::text));
@@ -1305,7 +1305,7 @@ fn shade_line(angle: f32) -> (String, String, String, String) {
 /// to the centimetre), a TeX point the same `60 × 2.54 ÷ 72.27` a line width
 /// uses. The numbers below are the ones in `pgflibrarypatterns.code.tex`, with
 /// `y` turned over by `down`: SVG's y grows downwards, and the flip is done in
-/// the numbers rather than with a `scale(1 -1)` group because a `<pattern>`
+/// the numbers rather than with a `scale=1 -1` group because a `<pattern>`
 /// whose tile starts at a negative `y` comes out empty in the browser this
 /// project renders with. Starting the tile at `0` instead moves it a whole tile,
 /// and a pavement cannot tell one tile from the next.

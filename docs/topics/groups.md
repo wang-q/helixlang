@@ -37,20 +37,20 @@ diff docs/topics/groups.tsv out/groups.tsv
 换表时每个区间都要有两组记录。缺组时报错，表里的平均值保留 tva 输出的精度。
 
 ```hxs
-draw rect([0,0],[542,358]) | fill("bg");
-options()
-    | x_axis(options() | minimum(3700) | maximum(4200) | ticks(options() | step(100)) | grid()) as @xscale;
-draw text([16,334],"A    Mean GC") | anchor("west") | size(14);
-draw chart([62,207],[420,312]) | style(@xscale)
-    | y_axis(options() | minimum(10) | maximum(60) | ticks(options() | step(10) | suffix("%")))
-    | line(options() | data(@groups) | x("kb") | y("neg") | stroke("accent") | width(2) | legend("Signal -1"))
-    | line(options() | data(@groups) | x("kb") | y("pos") | stroke("warm") | width(2) | legend("Signal +1"));
-draw text([16,157],"B    Windows") | anchor("west") | size(14);
-draw chart([62,46],[420,138]) | style(@xscale)
-    | y_axis(options() | minimum(400) | maximum(900) | ticks(options() | step(100)))
-    | line(options() | data(@groups) | x("kb") | y("nneg") | stroke("accent") | width(2))
-    | line(options() | data(@groups) | x("kb") | y("npos") | stroke("warm") | width(2));
-draw text([242,10],"Bin center (kb)") | size(11);
+draw rect([0,0],[542,358], fill="bg");
+options(
+    x_axis=options(min=3700, max=4200, ticks=options(step=100), grid=true)) as @xscale;
+draw text([16,334],"A    Mean GC", anchor="west", size=14);
+draw chart([62,207],[420,312], style=@xscale,
+    y_axis=options(min=10, max=60, ticks=options(step=10, suffix="%")))
+    | line(data=@groups, x="kb", y="neg", stroke="accent", width=2, legend="Signal -1")
+    | line(data=@groups, x="kb", y="pos", stroke="warm", width=2, legend="Signal +1");
+draw text([16,157],"B    Windows", anchor="west", size=14);
+draw chart([62,46],[420,138], style=@xscale,
+    y_axis=options(min=400, max=900, ticks=options(step=100)))
+    | line(data=@groups, x="kb", y="nneg", stroke="accent", width=2)
+    | line(data=@groups, x="kb", y="npos", stroke="warm", width=2);
+draw text([242,10],"Bin center (kb)", size=11);
 ```
 
 <!-- fig grouped-panels -->

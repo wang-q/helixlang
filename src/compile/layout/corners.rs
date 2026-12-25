@@ -56,7 +56,7 @@ impl Compiler<'_> {
             if k.has_floor() {
                 self.note(
                     at,
-                    "A `fit` box derives its size and does not take a `minimum` floor"
+                    "A `fit` box derives its size and does not take a `min` floor"
                         .into(),
                 );
                 return None;
@@ -68,7 +68,7 @@ impl Compiler<'_> {
                 if k.has_floor() {
                     self.note(
                         at,
-                        "`minimum` is a floor for a text-sized box, while `size` already gives the size: writing both makes no sense".into(),
+                        "`min` is a floor for a text-sized box, while `size` already gives the size: writing both makes no sense".into(),
                     );
                     return None;
                 }
@@ -86,7 +86,7 @@ impl Compiler<'_> {
                     self.note(
                         at,
                         format!(
-                            "Negative values in `size([{},{}])` are not dimensions: width and height must both be ≥ 0",
+                            "Negative values in `size=[{},{}]` are not dimensions: width and height must both be ≥ 0",
                             fmt_num(w),
                             fmt_num(h)
                         ),
@@ -128,7 +128,7 @@ impl Compiler<'_> {
                 if k.has_floor() && k.node.is_none() {
                     self.note(
                         at,
-                        "`minimum` is a floor for a text-sized box: with no text, give the size with `size` (or two corners)"
+                        "`min` is a floor for a text-sized box: with no text, give the size with `size` (or two corners)"
                             .into(),
                     );
                     return None;
@@ -147,7 +147,7 @@ impl Compiler<'_> {
                         );
                         return None;
                     }
-                    // `minimum` is TikZ's `minimum size`: the box never comes out
+                    // `min` is TikZ's `minimum size`: the box never comes out
                     // smaller than this, which is how a Petri place stays a
                     // readable circle when its label is three characters long.
                     let (tw, th) = (tw.max(k.floor_w()), th.max(k.floor_h()));
@@ -184,7 +184,7 @@ impl Compiler<'_> {
     ///   written `size` is exact, and then the question is whether those corners
     ///   are inside the curve — not whether they are inside the box.
     /// - **A hang word names a point on the border, not a corner of the box.**
-    ///   `anchor("north_east")` puts the curve's north-east point on the coordinate,
+    ///   `anchor="north_east"` puts the curve's north-east point on the coordinate,
     ///   the same point `anchor("e","north_east")` reads back (`Shape::anchor`), so the two
     ///   readers of that word still agree.
     pub(in crate::compile) fn oval_corners(
@@ -251,7 +251,7 @@ impl Compiler<'_> {
     ///   are inside the polygon, not whether they are inside the box around it.
     /// - **A compass word hangs the box by the border, not by the corner.** The
     ///   corner of the box is outside a diamond and a triangle, so
-    ///   `anchor("east")` puts where the horizontal ray leaves the slant on the
+    ///   `anchor="east"` puts where the horizontal ray leaves the slant on the
     ///   coordinate. The baseline and midline words hang by the line they name,
     ///   which is inside the shape and unchanged.
     pub(in crate::compile) fn poly_corners(
@@ -369,7 +369,7 @@ impl Compiler<'_> {
             self.note(
                 at,
                 format!(
-                    "`pad({})` shrinks the box inside out: what it surrounds is only {}×{}",
+                    "`pad={}` shrinks the box inside out: what it surrounds is only {}×{}",
                     fmt_num(pad),
                     fmt_num(w),
                     fmt_num(h)

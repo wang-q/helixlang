@@ -28,7 +28,7 @@ $ python tools/package_wasm.py                          # 核对模板和金样�
 规范例子用能唯一匹配代码块的片段定位。改写示例后若匹配不到或匹配到多处，脚本会报错。
 新增模板放在表尾即可保留原编号。`templates/index.json` 的 `statements` 与画廊共用
 `docs/gallery/tools/gallery.py` 的 `statements_of`，记录指令、绑定与图形构造函数。
-`tools/selftest.mjs` 还会检查索引、选项表里的管道和规范行号。
+`tools/selftest.mjs` 还会检查索引，并按行号核对选项表与规范中的内容。
 
 ## 2 构建和分发
 

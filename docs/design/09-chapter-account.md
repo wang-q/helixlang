@@ -187,7 +187,7 @@ corners=10pt` / `sharp corners` / `rounded corners=5pt`，写成 `corner=(10.54,
 
 ### `Establishing a Bounding Box`
 
-6 例都可绘制。第一例用 `page options() | bbox([[120,0],[180,60]]);` 定画框，
+6 例都可绘制。第一例用 `page options(bbox=[[120,0],[180,60]]);` 定画框，
 再用相同的两个角画 `rect`。第二例只设画框。第四至六例的 `trim left` 和 `trim right`
 对应 `page` 的 `left` 和 `right`。网格从 −1 画到 3，左边裁到零之后纸张变窄，
 四个三角形那一例中的两张图由此对齐在零点上。最后一例在两个红圆之后画
@@ -201,7 +201,7 @@ corners=10pt` / `sharp corners` / `rounded corners=5pt`，写成 `corner=(10.54,
 的阴影与渐变、第 189 页第二个的三层叠在同一组坐标上、第 188 页第四个那颗按钮。前两例写成
 一句 `paths`（一条语句、整条填一次，相交的那一弯只有一层）：影子是同一组坐标挪 1mm 的一份、
 填 `#000000@0.5`，渐变与星纹各按并集的盒子铺一遍。第二个是渐变加 2mm 白描边的一句、白面
-`path fading=south` 的第二句、半透明蓝转 45° 的第三句（`fill(["warm","accent"]) | shading("axis",90)`、
+`path fading=south` 的第二句、半透明蓝转 45° 的第三句（`fill=["warm","accent"], shading=["axis",90]`、
 `opacity=.5` 是 `#0000ff80`、`postaction` 就是「后一句、同坐标」）。按钮是一条路径叠四遍：
 影子（黑、半透明、挪 1mm、`circle with fuzzy edge 20 percent`）、图案（自带颜色的瓦片 +
 `circle with fuzzy edge 15 percent`）、亮面（白到灰、45°、两成透明）、边环（`fuzzy ring 15
@@ -229,7 +229,7 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
   对过面板（`tests/shading.rs` 的 `the_three_panels_on_page_183_are_one_figure` 钉着三条
   定义，量法在 `04-ink.md` 的「三种坡」与 `12-pgf-check.md`）。
 - `Fill Pattern` 3 例（第 180 页）画得出：前两例是同一个圆铺点子、同一个矩形铺五角星，第二
-  例用 `pattern` 的第二个参数指定两种颜色。第三例的路径是「左壁、半圆顶、右壁」再加一条底边，
+  例用 `pattern` 数组的第二项指定两种颜色。第三例的路径是「左壁、半圆顶、右壁」再加一条底边，
   一条语句装不下（`arc` 是独立的一句，不在 `line` 的步子表里），但那张画的面本来就是「矩形
   加半圆」两块，写成 `rect` 与 `wedge` 各一句、再按同一个相位各铺一遍砖，接缝看不出来；
   一句只有一种面。三个名字按这一层的规矩写成横线（`fivepointed-stars`）。
@@ -248,20 +248,20 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
 
 `Clipping and Fading (Soft Clipping)` 那节三例全画得出（186–187 页，`:1208-1248`）：第 186 页
 是 `\draw[clip]` 画出来的圆当窗、红圆只留一弯；第 187 页是 `\clip` 的同一个圆、自己不画；
-第三例是作用域里的 `\fill[clip]`。三例都用 `group() | clip("窗")`，组内图元和区域一起写入
+第三例是作用域里的 `\fill[clip]`。三例都用 `group(clip="窗")`，组内图元和区域一起写入
 `Item::Clip`（见[裁切组的范围](01-coordinates.md#裁切组的范围)）。
 面板 63.07 与 62.67pt、边框都是 5.77pt，纸是 2cm+0.4pt 与 2cm；`Item::Clip` 的边界取窗自己
 的几何（PGF 在 `pgfcorepathusage.code.tex:172` 停止计数），`tests/clip_bounds.rs` 核对两张图和窗口的边界。
 
 `path picture` 那两例判成假缺口：手册 182 页那一节的例子要「把形状当裁剪面，在里面画东西」，
-`group() | clip("形状")` 就是这件事——形状自己那一句管填与描边，叉画在下一句的组里，超出形状的那
+`group(clip="形状")` 就是这件事——形状自己那一句管填与描边，叉画在下一句的组里，超出形状的那
 截裁掉；TikZ 的描边在那张画之后，这里的描边与填充同在一句，同色时看不出来。
 `tests/clip.rs` 的 `a_shape_is_a_window_for_a_picture` 钉着这张图。第三例往形状里放的是一张
 外部图片，已判过不做。
 
 `current path bounding box` 0 例：13–17 章没有一张 `codeexample` 用它（`actions.tex:1063-1076`
 那张框住红圆的图写的是 `current bounding box`，这里是 `(ink.方位)`）；它只在两处定义段与
-path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大）与 `group() | clip("形状")` 覆盖，理由与
+path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大）与 `group(clip="形状")` 覆盖，理由与
 源码行号在 `04-ink.md` 的「此刻的框」。
 
 ### 不在语言里的
@@ -422,7 +422,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 - 标注的两层样式：`every label` 与 `every pin edge` 这两层整幅图的默认样式本身（0 例要
   它：第 252 页那三条蛇形引脚每条各写一遍 `pinedge={snake …}`）、`centered`（只有两行才有
   分别）。某一处标注的样子全都收了（`[red]` `[name=…]` `[anchor=…]` `[draw]` `[absolute]`
-  `gap` `pinedge(options() | snake(8))`），引号写法判成同一张图。
+  `gap` `pinedge=options(snake=8)`），引号写法判成同一张图。
 - 别的：`foreach` 自己（2），判过不做。
 
 ### 各节判过的几处
@@ -488,7 +488,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   点的西北角上，第二张在西边中点上）、`pin edge={blue,thick}`（写成
   `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`）、`pin edge={<-,shorten <=1pt}`
   （`pinedge={arrow="<-" shorten=2.11}`）。第 252 页那三条引脚印出来是正弦波，不是直线：
-  `pinedge(options() | snake(8.44) | arrow("<-"))`，`snake` 走 PGF 的波形，参数是起头留
+  `pinedge=options(snake=8.44, arrow="<-")`，`snake` 走 PGF 的波形，参数是起头留
   直的像素数（手册 4pt 按 `PT` 折成 8.44），做法在 `06-reference-and-open.md` 的「引脚上的蛇形」。
 - `The Quotes Syntax` 10 / 10、`Nodes on Edges: Quotes Syntax` 5 / 5：引号在 TikZ 里是
   `label={[选项]文字}` 的另一种拼法（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），这门
@@ -496,7 +496,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   above` 是 `labelmath=north:"90^\circ"`，`"left:$180^\circ$"` 是
   `labelmath=west:"180^\circ"`。字里的逗号与冒号直接写在引号里：`"{yes, we can}"` 是
   `label="yes, we can"`，`"yes{:} we can"` 是 `label="yes: we can"`，两条都在
-  `tests/mark_opts.rs` 里。边上的五例是路径上的几段字，写成 `draw on_path("s",t) | text("A") | offset(d);`。
+  `tests/mark_opts.rs` 里。边上的五例是路径上的几段字，写成 `draw on_path("s",t) | text("A", offset=d);`。
   `near start` 与 `near end` 是 0.25 与 0.75，白底那个写 `bg=`，小一号写
   `size=`；矩阵那张的第五行 `"label" {red,draw,thick}` 是
   `label=[#ff0000 draw width=thick]"label"`。

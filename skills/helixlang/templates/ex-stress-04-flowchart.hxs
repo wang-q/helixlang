@@ -4,31 +4,31 @@
 400 as @H;
 
 layer 0;
-draw rect([0, 0],[@W, @H]) | fill("bg");
+draw rect([0, 0],[@W, @H], fill="bg");
 
 // 三个框与一个菱形
-draw rect([172, 322]) | size([152, 44]) | corner(22) | fill(alpha("accent",0.16)) | stroke("accent")
-    | width(1.4) | text("读入数据") | font(12);
-draw rect([172, 230]) | size([152, 44]) | corner(8) | fill("neutral") | stroke("border") | width(1.2)
-    | text("清洗与对齐") | font(12);
-draw rect([172, 140]) | size([176, 64]) | shape("diamond") | fill(alpha("warm",0.14)) | stroke("warm")
-    | width(1.4) | text("通过检查？") | font(12);
-draw rect([172, 56]) | size([152, 44]) | corner(22) | fill(alpha("match",0.16)) | stroke("match")
-    | width(1.4) | text("出图") | font(12);
+draw rect([172, 322], size=[152, 44], corner=22, fill=alpha("accent",0.16), stroke="accent",
+    width=1.4, text="读入数据", font=12);
+draw rect([172, 230], size=[152, 44], corner=8, fill="neutral", stroke="border", width=1.2,
+    text="清洗与对齐", font=12);
+draw rect([172, 140], size=[176, 64], shape="diamond", fill=alpha("warm",0.14), stroke="warm",
+    width=1.4, text="通过检查？", font=12);
+draw rect([172, 56], size=[152, 44], corner=22, fill=alpha("match",0.16), stroke="match",
+    width=1.4, text="出图", font=12);
 
 // 主干箭头
-draw line([172, 300],[172, 252]) | stroke("text_secondary") | width(1.4) | arrow("end");
-draw line([172, 208],[172, 172]) | stroke("text_secondary") | width(1.4) | arrow("end");
-draw line([172, 108],[172, 78]) | stroke("text_secondary") | width(1.4) | arrow("end");
+draw line([172, 300],[172, 252], stroke="text_secondary", width=1.4, arrow="end");
+draw line([172, 208],[172, 172], stroke="text_secondary", width=1.4, arrow="end");
+draw line([172, 108],[172, 78], stroke="text_secondary", width=1.4, arrow="end");
 
 // 否：右边绕一圈回到清洗
-draw line([260, 140],[340, 140]) | stroke("miss") | width(1.4);
-draw bend([340, 140],[340, 230]) | angle(0) | arrow("end") | stroke("miss") | width(1.4);
-draw line([340, 230],[248, 230]) | stroke("miss") | width(1.4) | arrow("end");
+draw line([260, 140],[340, 140], stroke="miss", width=1.4);
+draw bend([340, 140],[340, 230], angle=0, arrow="end", stroke="miss", width=1.4);
+draw line([340, 230],[248, 230], stroke="miss", width=1.4, arrow="end");
 
 layer 1;
-draw text([24, 372],"一条有回退的流程") | size(18) | color("text");
-draw text([24, 350],"菱形是 rect 的 shape=diamond；回退那一段由 line 与 bend 接起来") | size(10) | color("text_dim");
-draw text([182, 88],"是") | size(10) | color("match");
-draw text([272, 152],"否") | size(10) | color("miss");
-draw text([300, 244],"重来一次") | size(9) | color("miss") | anchor("base_west");
+draw text([24, 372],"一条有回退的流程", size=18, color="text");
+draw text([24, 350],"菱形是 rect 的 shape=diamond；回退那一段由 line 与 bend 接起来", size=10, color="text_dim");
+draw text([182, 88],"是", size=10, color="match");
+draw text([272, 152],"否", size=10, color="miss");
+draw text([300, 244],"重来一次", size=9, color="miss", anchor="base_west");

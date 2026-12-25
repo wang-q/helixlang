@@ -11,86 +11,86 @@
 460 as @H;
 
 layer 0;
-draw rect([0, 0],[@W, @H]) | fill("bg");
-draw line([40, 62],[600, 62]) | stroke("border") | width(1);
-draw ellipse([320, 64]) | size([300, 12]) | fill(alpha("gap",0.18)) | stroke("none");
+draw rect([0, 0],[@W, @H], fill="bg");
+draw line([40, 62],[600, 62], stroke="border", width=1);
+draw ellipse([320, 64], size=[300, 12], fill=alpha("gap",0.18), stroke="none");
 
 // ── 后轮 ────────────────────────────────────────────────
-draw circle([185, 130],68) | stroke("text_secondary") | width(3);
-draw circle([185, 130],59) | stroke("border") | width(1);
-draw circle([185, 130],6) | fill("text_secondary");
+draw circle([185, 130],68, stroke="text_secondary", width=3);
+draw circle([185, 130],59, stroke="border", width=1);
+draw circle([185, 130],6, fill="text_secondary");
 each [0, 45, 90, 135] as @a {
 	polar(@a,59) as [@dx,@dy];
-	draw line([185 + @dx,130 + @dy],[185 - @dx,130 - @dy]) | stroke("border")
-     | width(1);
+	draw line([185 + @dx,130 + @dy],[185 - @dx,130 - @dy], stroke="border",
+     width=1);
 }
 
 // ── 前轮 ────────────────────────────────────────────────
-draw circle([455, 130],68) | stroke("text_secondary") | width(3);
-draw circle([455, 130],59) | stroke("border") | width(1);
-draw circle([455, 130],6) | fill("text_secondary");
+draw circle([455, 130],68, stroke="text_secondary", width=3);
+draw circle([455, 130],59, stroke="border", width=1);
+draw circle([455, 130],6, fill="text_secondary");
 each [0, 45, 90, 135] as @a {
 	polar(@a,59) as [@dx,@dy];
-	draw line([455 + @dx,130 + @dy],[455 - @dx,130 - @dy]) | stroke("border")
-     | width(1);
+	draw line([455 + @dx,130 + @dy],[455 - @dx,130 - @dy], stroke="border",
+     width=1);
 }
 
 // ── 车架：钻石结构的七根管 ──────────────────────────────
-draw line([185, 130],[300, 118]) | stroke("accent") | width(4);
-draw line([300, 118],[250, 268]) | stroke("accent") | width(4);
-draw line([250, 268],[420, 250]) | stroke("accent") | width(4);
-draw line([300, 118],[432, 188]) | stroke("accent") | width(4);
-draw line([420, 250],[432, 188]) | stroke("accent") | width(5);
-draw line([432, 188],[455, 130]) | stroke("accent") | width(4);
-draw line([185, 130],[250, 268]) | stroke("accent") | width(3);
+draw line([185, 130],[300, 118], stroke="accent", width=4);
+draw line([300, 118],[250, 268], stroke="accent", width=4);
+draw line([250, 268],[420, 250], stroke="accent", width=4);
+draw line([300, 118],[432, 188], stroke="accent", width=4);
+draw line([420, 250],[432, 188], stroke="accent", width=5);
+draw line([432, 188],[455, 130], stroke="accent", width=4);
+draw line([185, 130],[250, 268], stroke="accent", width=3);
 
 // 车把：一段曲线 + 一个握把
-draw curve([420, 250],[432, 274],[448, 282],[462, 272]) | stroke("accent") | width(4);
-draw line([455, 276],[470, 264]) | stroke("text_secondary") | width(5);
+draw curve([420, 250],[432, 274],[448, 282],[462, 272], stroke="accent", width=4);
+draw line([455, 276],[470, 264], stroke="text_secondary", width=5);
 
 // 坐垫
-draw ellipse([262, 274]) | size([56, 13]) | fill("accent") | stroke("none");
+draw ellipse([262, 274], size=[56, 13], fill="accent", stroke="none");
 
 // 曲柄、牙盘与脚踏
-draw circle([300, 118],9) | fill("text_secondary");
-draw line([300, 118],[336, 96]) | stroke("text_secondary") | width(3);
-draw line([328, 92],[346, 100]) | stroke("text_secondary") | width(5);
+draw circle([300, 118],9, fill="text_secondary");
+draw line([300, 118],[336, 96], stroke="text_secondary", width=3);
+draw line([328, 92],[346, 100], stroke="text_secondary", width=5);
 
 // ── 鹈鹕：身体 ──────────────────────────────────────────
-draw ellipse([288, 308]) | size([94, 58]) | fill("paper") | stroke("lift") | width(1.5);
+draw ellipse([288, 308], size=[94, 58], fill="paper", stroke="lift", width=1.5);
 
 // 翅膀：闭合曲线，从肩到翼尖再收回来
-draw curve([296, 330],[254, 338],[232, 312],[246, 288],[270, 282],[292, 292],[300, 320]) | fill(alpha("gap",0.30))
-    | stroke("text_dim") | width(1.2);
+draw curve([296, 330],[254, 338],[232, 312],[246, 288],[270, 282],[292, 292],[300, 320], fill=alpha("gap",0.30),
+    stroke="text_dim", width=1.2);
 
-draw line([244, 306],[206, 312],[208, 300],[210, 288],[246, 282]) | close() | fill("paper")
-    | stroke("lift") | width(1.2);
+draw line([244, 306],[206, 312],[208, 300],[210, 288],[246, 282], close=true, fill="paper",
+    stroke="lift", width=1.2);
 
 // ── 颈与头 ──────────────────────────────────────────────
-draw spline([322, 318],[350, 356],[356, 388],[350, 404]) | stroke("paper") | width(20);
-draw circle([348, 414],23) | fill("paper") | stroke("lift") | width(1.5);
+draw spline([322, 318],[350, 356],[356, 388],[350, 404], stroke="paper", width=20);
+draw circle([348, 414],23, fill="paper", stroke="lift", width=1.5);
 
 // ── 喙、喉囊 ────────────────────────────────────────────
-draw line([360, 408],[444, 398],[362, 392]) | close() | fill("warm") | stroke("hot") | width(1.4);
-draw curve([362, 392],[382, 370],[422, 366],[442, 390]) | fill(alpha("warm",0.35)) | stroke("hot")
-    | width(1.4);
-draw line([362, 392],[442, 390]) | stroke("hot") | width(1.4);
+draw line([360, 408],[444, 398],[362, 392], close=true, fill="warm", stroke="hot", width=1.4);
+draw curve([362, 392],[382, 370],[422, 366],[442, 390], fill=alpha("warm",0.35), stroke="hot",
+    width=1.4);
+draw line([362, 392],[442, 390], stroke="hot", width=1.4);
 
 // 眼
-draw circle([354, 422],4.5) | fill("bg");
-draw circle([354, 422],1.5) | fill("lift");
+draw circle([354, 422],4.5, fill="bg");
+draw circle([354, 422],1.5, fill="lift");
 
 // ── 腿：两段，带膝弯 ────────────────────────────────────
-draw line([290, 282],[330, 196],[334, 100]) | stroke("warm") | width(6);
-draw line([334, 100],[352, 96]) | stroke("warm") | width(5);
-draw circle([330, 196],5) | fill("warm");
+draw line([290, 282],[330, 196],[334, 100], stroke="warm", width=6);
+draw line([334, 100],[352, 96], stroke="warm", width=5);
+draw circle([330, 196],5, fill="warm");
 
 // ── 动感 ────────────────────────────────────────────────
-draw line([86, 160],[130, 160]) | stroke(alpha("accent",0.5)) | width(2);
-draw line([72, 130],[126, 130]) | stroke(alpha("accent",0.4)) | width(2);
-draw line([86, 100],[130, 100]) | stroke(alpha("accent",0.3)) | width(2);
+draw line([86, 160],[130, 160], stroke=alpha("accent",0.5), width=2);
+draw line([72, 130],[126, 130], stroke=alpha("accent",0.4), width=2);
+draw line([86, 100],[130, 100], stroke=alpha("accent",0.3), width=2);
 
 layer 1;
-draw text([40, 432],"鹈鹕，骑自行车") | size(20) | color("text");
-draw text([40, 408],"640×460 · 全部由 circle / ellipse / curve / spline / line 拼出，没有一个位图") | size(9)
-    | color("text_dim");
+draw text([40, 432],"鹈鹕，骑自行车", size=20, color="text");
+draw text([40, 408],"640×460 · 全部由 circle / ellipse / curve / spline / line 拼出，没有一个位图", size=9,
+    color="text_dim");

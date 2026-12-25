@@ -1,6 +1,6 @@
 # 把文字图元作为表达式的值
 
-`text` 把位置和正文组成一个文字图元。把它交给 `bg` 可以给文字垫底色，交给 `color` 可以设置字色。
+`text` 把位置和正文组成一个文字图元。`bg` 给文字垫底色，`color` 设置字色。
 其他图形也采用[同一套构造与绘制规则](29-drawing-values.md)。
 
 ## 管道接收什么
@@ -10,22 +10,18 @@
 把两项组成一个值。
 
 ```hxs
-draw rect([40,48]) | size([64,32]) | name("load") | text("读入") | fill("track") | stroke("border");
+draw rect([40,48], size=[64,32], name="load", text="读入", fill="track", stroke="border");
 draw point([184,48],"elbow1");
-draw line("load","elbow1",[184,8]) | stroke("accent") | arrow("end");
+draw line("load","elbow1",[184,8], stroke="accent", arrow="end");
 draw "load"
     | anchor("east")
     | lerp("elbow1",0.5)
     | offset([0,8])
-    | text("解析")
-    | anchor("base")
-    | bg()
-    | inset(4)
-    | color("warm");
+    | text("解析", anchor="base", bg=true, inset=4, color="warm");
 ```
 
-第一个 `anchor` 从形状名取出右边中点。第二个 `anchor` 收到一个文字图元，把基线中点
-放在算得的位置。两次调用的首参类型不同。管道和嵌套调用都按 HelixExpr 的规则传参。
+`anchor("east")` 取出矩形的右边中点。`lerp` 取它与折点之间的中点，`offset` 再将它上移 8。
+`text` 的命名参数 `anchor="base"` 把基线中点放在算得的位置。
 
 ## 构造与绘制
 
@@ -34,15 +30,14 @@ draw "load"
 单独返回图元、把它绑定给名字或把它放进数组都不作图。
 
 ```hxs
-(g => @g | anchor("center") | bg() | inset(4)) as @tag;
-text([40,20],"A") | @tag() | color("accent") as @a;
-draw @a | offset([80,0]) | color("warm");
+text([40,20],"A", anchor="center", bg=true, inset=4, color="accent") as @a;
+draw @a | offset([80,0]) | with(color="warm");
 draw @a;
 @a:color
 ```
 
-先画的 A 向右移了 80，后画的 A 仍在原位。文件返回 `"accent"`。每次调用只更改返回值上的一项。
-同名选项连续调用时，第二次收到的是第一次的结果，可以替换已有的值。
+先画的 A 向右移了 80，后画的 A 仍在原位。文件返回 `"accent"`。`offset` 返回移过位置的副本，
+`with` 在这个副本上换字色。两次调用都保留 `@a` 的原值。
 
 ## 实现与复核
 

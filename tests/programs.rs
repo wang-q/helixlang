@@ -205,7 +205,7 @@ fn library_execution_shares_the_regular_program_boundary() {
         .unwrap();
     let run = library
         .execute(
-            "10 as @x; draw usepic('mark') | at([@x,0]); @x * 2",
+            "10 as @x; draw usepic('mark', at=[@x,0]); @x * 2",
             &Vars::new(),
             Font::builtin(),
         )
@@ -551,7 +551,7 @@ fn a_late_static_error_does_not_run_an_earlier_calculation_or_hide_an_earlier_mi
         ("draw circle([@missing,0],1);", "@missing"),
         ("draw group() { draw circle([@x,@missing],1); }", "@missing"),
         (
-            "draw group() | scale(@missing) { draw circle([0,0],1); }",
+            "draw group(scale=@missing) { draw circle([0,0],1); }",
             "@missing",
         ),
         ("draw group() { @missing as @value; }", "@missing"),

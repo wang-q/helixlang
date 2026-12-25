@@ -268,7 +268,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`circle(...) | fit()` derives its radius and does not take `r({})`; to set a radius, surround nothing",
+                        "`circle(..., fit=true)` derives its radius and does not take `r={}`; to set a radius, surround nothing",
                         fmt_num(r)
                     ),
                 );
@@ -278,7 +278,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`circle(...) | fit()` derives its radius and does not take `through('{name}')`; to pass through a point, omit `fit`"
+                        "`circle(..., fit=true)` derives its radius and does not take `through='{name}'`; to pass through a point, omit `fit`"
                     ),
                 );
                 return None;
@@ -286,14 +286,14 @@ impl Compiler<'_> {
             if k.size.is_some() || k.hang.is_some() {
                 self.note(
                     at,
-                    "`circle(...) | fit()` accepts only `pad`: both center and radius are derived".into(),
+                    "`circle(..., fit=true)` accepts only `pad`: both center and radius are derived".into(),
                 );
                 return None;
             }
             if k.node.is_some() {
                 self.note(
                     at,
-                    "`circle(...) | fit()` derives its radius and cannot hold text: write the text as a separate `text`"
+                    "`circle(..., fit=true)` derives its radius and cannot hold text: write the text as a separate `text`"
                         .into(),
                 );
                 return None;
@@ -301,7 +301,7 @@ impl Compiler<'_> {
             if k.has_floor() {
                 self.note(
                     at,
-                    "`circle(...) | fit()` derives its radius and does not take a `minimum` floor"
+                    "`circle(..., fit=true)` derives its radius and does not take a `min` floor"
                         .into(),
                 );
                 return None;
@@ -313,7 +313,7 @@ impl Compiler<'_> {
             if !radius.is_finite() || radius <= 0.0 {
                 self.note(
                     at,
-                    "The derived radius of `circle(...) | fit()` must be positive"
+                    "The derived radius of `circle(..., fit=true)` must be positive"
                         .into(),
                 );
                 return None;
@@ -335,7 +335,7 @@ impl Compiler<'_> {
             return None;
         }
         let c = self.local_maybe(&pts[0], at)?;
-        // `through("B")`: the radius is the distance to `B`, read in this frame —
+        // `through="B"`: the radius is the distance to `B`, read in this frame —
         // a circle drawn inside a turned, scaled group goes through `B` there,
         // and `r * xf.s` on the way out carries it to the page.
         if let Some(name) = through {
@@ -350,7 +350,7 @@ impl Compiler<'_> {
             if k.has_floor() {
                 self.note(
                     at,
-                    "`minimum` only sets a floor for a text-sized circle; `through` already fixes the radius, so they cannot be combined"
+                    "`min` only sets a floor for a text-sized circle; `through` already fixes the radius, so they cannot be combined"
                         .into(),
                 );
                 return None;
@@ -369,7 +369,7 @@ impl Compiler<'_> {
         }
         let Some((tw, th)) = k.node else {
             if k.has_floor() {
-                self.note(at, "`minimum` is a floor for a text-sized circle: with no text, write the radius with `r`".into());
+                self.note(at, "`min` is a floor for a text-sized circle: with no text, write the radius with `r`".into());
                 return None;
             }
             let radius = r?;
@@ -383,12 +383,12 @@ impl Compiler<'_> {
             return Some((c, radius));
         };
         // The radius a node's circle needs is the half diagonal of the frame its
-        // words need, the same rule `circle(@pts) | fit()` uses. A written `r` that is
+        // words need, the same rule `circle(@pts, fit=true)` uses. A written `r` that is
         // smaller is reported with both numbers rather than rounded up.
         if k.has_floor() && r.is_some() {
             self.note(
                 at,
-                "`minimum` is a floor when sized by text, while `r` already gives the radius: writing both makes no sense".into(),
+                "`min` is a floor when sized by text, while `r` already gives the radius: writing both makes no sense".into(),
             );
             return None;
         }
@@ -423,12 +423,12 @@ impl Compiler<'_> {
         }
     }
 
-    /// Where two named things cross, the one further along `take_side`.
+    /// Where two named things cross, the one further along `take`.
     ///
     /// Circle pairs and circle-line pairs have closed forms. Stroke pairs
     /// use the written segments, including any closing edge.
     ///
-    /// `take_side` is the four direction words `beside` reads, not a count:
+    /// `take` is the four direction words `beside` reads, not a count:
     /// which crossing to keep is what the *picture* wants ("the upper one"), not
     /// what the path happens to list first.
     pub(in crate::compile) fn meet_at(
@@ -511,7 +511,7 @@ impl Compiler<'_> {
         let base = P::new(ca.x + along * ux, ca.y + along * uy);
         let p = P::new(base.x - h * uy, base.y + h * ux);
         if h < 1e-4 {
-            // Rims that touch: one place, whatever `take_side` says.
+            // Rims that touch: one place, whatever `take` says.
             return Some(vec![p]);
         }
         Some(vec![p, P::new(base.x + h * uy, base.y - h * ux)])
@@ -522,7 +522,7 @@ impl Compiler<'_> {
     ///
     /// Counting the segment and not the whole line through it is what TikZ does
     /// too — `(B) -- (F)` is the piece that was written — and it is what makes a
-    /// circle crossed once need no `take_side`.
+    /// circle crossed once need no `take`.
     ///
     /// A closed stroke brings its closing edge: it is a segment like the rest,
     /// the one TikZ adds when it reads `cycle` as a `--` back to the start.
@@ -675,7 +675,7 @@ impl Compiler<'_> {
         Some(spots)
     }
 
-    /// Which of the crossings `take_side` names, or the message that says why the
+    /// Which of the crossings `take` names, or the message that says why the
     /// statement cannot tell them apart.
     pub(in crate::compile) fn pick(
         &mut self,
@@ -695,7 +695,7 @@ impl Compiler<'_> {
             };
             self.note(
                 at,
-                format!("{what} meet at {count} points: `take_side('above')` (or below / left / right) says which one"),
+                format!("{what} meet at {count} points: `take='above'` (or below / left / right) says which one"),
             );
             return None;
         };
@@ -714,7 +714,7 @@ impl Compiler<'_> {
         if (scored[0].0 - scored[1].0).abs() < 1e-4 {
             self.note(
                 at,
-                "Some intersection points tie in this direction: choose another `take_side` direction".into(),
+                "Some intersection points tie in this direction: choose another `take` direction".into(),
             );
             return None;
         }
@@ -798,7 +798,7 @@ impl Compiler<'_> {
     ///
     /// The number is **not** multiplied by `scale`: TikZ keeps the inset out of
     /// the transformation ("the inset is *not* scaled if you use a scaling
-    /// option like `scale(2)`", `pgfmanual-en-tikz-paths.tex:393`), so it belongs
+    /// option like `scale=2`", `pgfmanual-en-tikz-paths.tex:393`), so it belongs
     /// with `width` and `size`, not with the coordinates.
     ///
     /// One number rounds every corner; a list rounds them one by one, in the
@@ -816,7 +816,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`corner` requires a number or a list with one number per corner, such as `corner([10,10,0,5])`"
+                msg: "`corner` requires a number or a list with one number per corner, such as `corner=[10,10,0,5]`"
                     .into(),
             });
             return Corners::All(0.0);
@@ -868,7 +868,7 @@ impl Compiler<'_> {
 
     /// One stroke, rounded or not.
     ///
-    /// `corner(0)` — and every path too short to round — keeps `Item::Line`, so
+    /// `corner=0` — and every path too short to round — keeps `Item::Line`, so
     /// a figure that never asks for a corner is byte-for-byte what it was
     /// before the key existed. Otherwise the polyline becomes one
     /// `Item::Path`: each vertex replaced by a single cubic, one `cap` at each

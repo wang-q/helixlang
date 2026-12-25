@@ -4,20 +4,22 @@ use std::{fs, path::Path};
 use helixlang::{Var, Vars, compile_with, record, table};
 
 const SEEDS: &[&str] = &[
+    "options(width=3) as @s; draw [1,2] | circle(4,style=@s) | with(shadow=false);",
+    "draw chart([0,0],[120,80],x_axis=options(grid=true)) | line(x=[0,1],y=[2,3]);",
     "map([1,2], x => [@x, @x**2]) as @pts; draw line(@pts);",
     "each [[1,'a'], [2,'文']] as [@x,@s] { draw text([@x,0],@s); }",
     "1 as @x; draw circle([{2 as @n; @n+@x},0],len(q(a,b)));",
-    "draw rect([0,0],[80,40]) | fill('paper'); draw line([0,0],[80,40]) | stroke('accent');",
-    "draw group() | rotate(15) { draw circle([0,0],3) | name('a'); draw edges(anchor('a','east'),[[20,0],arm(advance([10,0])) | angle(35)]); }",
+    "draw rect([0,0],[80,40], fill='paper'); draw line([0,0],[80,40], stroke='accent');",
+    "draw group(rotate=15) { draw circle([0,0],3, name='a'); draw edges(anchor('a','east'),[[20,0],arm(advance([10,0]), angle=35)]); }",
     "each [10,20,30] as @x { draw circle([@x,0],4); }",
-    "draw paths() | fill('paper') { draw rect([0,0],[40,20]); draw circle([20,10],5); }",
-    "draw point([1+2,0],'p'); draw text([0,10],\"label\") | size(12);",
-    "draw math([0,0],\"x^2\") | size(12); draw row([0,20],[\"a\", math(\"b^2\")]);",
+    "draw paths(fill='paper') { draw rect([0,0],[40,20]); draw circle([20,10],5); }",
+    "draw point([1+2,0],'p'); draw text([0,10],\"label\", size=12);",
+    "draw math([0,0],\"x^2\", size=12); draw row([0,20],[\"a\", math(\"b^2\")]);",
     "draw circle([0,0],3) | label(['north','caption']); draw grid([0,0],[20,20],10);",
-    "draw line([0,0],hv(advance([5,6])),relative(polar(90,3))) | name('p'); draw text(on_path('p',0.3),'A');",
-    "draw circle([0,0]) | text('a') | split_node(math('b') | size(9)) | label(['east',math('c')]);",
-    "draw rect([0,0]) | size([8,4]) | fill([alpha('warm',0.4),'accent']) | pin([30,text('x')]);",
-    "draw { [1,2] as @p; group() | at(@p) } { draw text([4,5],'字') | bg(); }",
+    "draw line([0,0],hv(advance([5,6])),relative(polar(90,3)), name='p'); draw text(on_path('p',0.3),'A');",
+    "draw circle([0,0], text='a', split=math('b', size=9)) | label(['east',math('c')]);",
+    "draw rect([0,0], size=[8,4], fill=[alpha('warm',0.4),'accent']) | pin([30,text('x')]);",
+    "draw { [1,2] as @p; group(at=@p) } { draw text([4,5],'字', bg=true); }",
     "draw point([5,6],'a'); draw line([0,0],lerp('a',xy('a',[1,2]),0.5));",
 ];
 
@@ -62,7 +64,7 @@ fn bounded_source_mutations_return_results_without_panicking() {
         }
     }
 
-    assert_eq!(checked, 5382, "the systematic mutation corpus changed");
+    assert_eq!(checked, 5856, "the systematic mutation corpus changed");
 }
 
 #[test]
@@ -198,8 +200,9 @@ fn large_zigzag_path_compiles_all_teeth() {
         .map(|x| format!("[{x},0]"))
         .collect::<Vec<_>>()
         .join(",");
-    let figure = compile_with(&format!("draw line({points}) | zigzag();"), &Vars::new())
-        .expect("large zigzag path should compile");
+    let figure =
+        compile_with(&format!("draw line({points}, zigzag=true);"), &Vars::new())
+            .expect("large zigzag path should compile");
     let helixlang::Item::Line { pts, .. } = &figure.items[0] else {
         panic!("zigzag should compile to a line");
     };

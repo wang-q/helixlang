@@ -7,44 +7,44 @@
 268 as @yh;
 
 layer 0;
-draw rect([0, 0],[@W, @H]) | fill("bg");
+draw rect([0, 0],[@W, @H], fill="bg");
 
 // 表头与斑马行：行高 34
-draw rect([@x0, @yh],[@x1, @yh + 26]) | fill("neutral") | stroke("border") | width(1);
+draw rect([@x0, @yh],[@x1, @yh + 26], fill="neutral", stroke="border", width=1);
 each [226, 158, 90] as @y {
-	draw rect([@x0, @y],[@x1, @y + 34]) | fill(alpha("text",0.03)) | stroke("none");
+	draw rect([@x0, @y],[@x1, @y + 34], fill=alpha("text",0.03), stroke="none");
 }
 
 // 横线与竖线
 each [268, 234, 200, 166, 132, 98, 64] as @y {
-	draw line([@x0, @y],[@x1, @y]) | stroke("border") | width(1);
+	draw line([@x0, @y],[@x1, @y], stroke="border", width=1);
 }
 each [40, 236, 380, 452, 520] as @x {
-	draw line([@x, 64],[@x, 294]) | stroke("border") | width(1);
+	draw line([@x, 64],[@x, 294], stroke="border", width=1);
 }
 
 // 合计行底
-draw rect([@x0, 64],[@x1, 98]) | fill(alpha("accent",0.10)) | stroke("border") | width(1);
+draw rect([@x0, 64],[@x1, 98], fill=alpha("accent",0.10), stroke="border", width=1);
 
 layer 1;
-draw text([24, 314],"一张表：三种对齐与一列右对齐的数") | size(18) | color("text");
-draw text([24, 299],'隔行用 fill=alpha("text",0.03) 填色，横线和竖线分别用 each 绘制') | size(10) | color("text_dim");
+draw text([24, 314],"一张表：三种对齐与一列右对齐的数", size=18, color="text");
+draw text([24, 299],'隔行用 fill=alpha("text",0.03) 填色，横线和竖线分别用 each 绘制', size=10, color="text_dim");
 
 // 表头
-draw text([52, 276],"位点") | size(10) | color("text_secondary");
-draw text([248, 276],"类型") | size(10) | color("text_secondary");
-draw text([392, 276],"深度") | size(10) | color("text_secondary");
-draw text([508, 276],"读数") | size(10) | color("text_secondary") | anchor("base_east");
+draw text([52, 276],"位点", size=10, color="text_secondary");
+draw text([248, 276],"类型", size=10, color="text_secondary");
+draw text([392, 276],"深度", size=10, color="text_secondary");
+draw text([508, 276],"读数", size=10, color="text_secondary", anchor="base_east");
 
 // 四行数据：文本左对齐，数字右对齐
 each [[246, "S-0142", "外显子", "38", "0.94"], [212, "S-0217", "内含子", "24", "0.71"], [178, "S-0331", "UTR", "61", "0.58"], [144, "S-0402", "外显子", "12", "0.88"]] as [@y, @site, @kind, @depth, @val] {
-	draw text([52, @y],@site) | size(10) | color("text");
-	draw text([248, @y],@kind) | size(10) | color("text_secondary");
-	draw text([392, @y],@depth) | size(10) | color("text_secondary");
-	draw text([508, @y],@val) | size(10) | color("text") | anchor("base_east");
+	draw text([52, @y],@site, size=10, color="text");
+	draw text([248, @y],@kind, size=10, color="text_secondary");
+	draw text([392, @y],@depth, size=10, color="text_secondary");
+	draw text([508, @y],@val, size=10, color="text", anchor="base_east");
 }
 
 // 合计行
-draw text([52, 76],"合计（4 个位点）") | size(10) | color("text");
-draw text([392, 76],"135") | size(10) | color("accent");
-draw text([508, 76],"3.11") | size(10) | color("accent") | anchor("base_east");
+draw text([52, 76],"合计（4 个位点）", size=10, color="text");
+draw text([392, 76],"135", size=10, color="accent");
+draw text([508, 76],"3.11", size=10, color="accent", anchor="base_east");

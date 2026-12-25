@@ -51,9 +51,9 @@ PGF 的 `pgflibrarydecorations.markings.code.tex` 用 `between positions … and
 
 上限也可以改。尖的倍数 `1 / sin(半角)` 超过它就从 miter 改画 bevel；TikZ 的 `miter limit`
 初始 10，SVG 的默认是 4，同一个尖在两处一个留着、一个切平。SVG 量的是同一个比值，所以数
-可以照抄，它是 `line_join("miter",上限)` 的第二个参数。SVG 自己的下限是 1，更小的数那边夹到 1，这里报错而不装作
+可以照抄，它是 `join=["miter",上限]` 数组的第二项。SVG 自己的下限是 1，更小的数那边夹到 1，这里报错而不装作
 一样。默认取 10，每条 miter 描边都把这个数写出来（`systemlayer/pgfsys-dvisvgm.def:30` 也
-这么写）；手册那半张图要 25，写 `line_join("miter",25)`。`line_join("round")` 与 `line_join("bevel")` 上没有尖可切，
+这么写）；手册那半张图要 25，写 `join=["miter",25]`。`join="round"` 与 `join="bevel"` 上没有尖可切，
 在那两种接头上写它报错。
 
 ### 线停在叠起来的哪一支
@@ -410,7 +410,7 @@ TikZ 的 `on draw` 与 `on proper draw` 只在描边时画尖；这里没有这�
 
 - **填充只跟第一遍**。`double` 说的是描边，第二遍是一笔描，没有面。`fill=` 与 `stroke=`
   同时写时，面跟着第一遍下；第二遍写 `fill="none"`。
-- 芯宽写在 `double` 的第二个参数里。TikZ 的 `double distance` 数的不是两条线之间的空，而是画第二遍
+- 芯宽写在 `double` 数组的第二项里。TikZ 的 `double distance` 数的不是两条线之间的空，而是画第二遍
   时那条芯的厚度：第一遍是 `2 × width + 这个数`，边框因此永远是各一个线宽
   （`pgfmanual-en-tikz-actions.tex:552`）。
   TikZ 的初值是 0.6pt；这里不写时取 `width`，整条三倍宽，与上一版每一张图都一样。

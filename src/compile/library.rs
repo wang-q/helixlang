@@ -97,7 +97,7 @@ impl Library {
     /// let mut library = Library::default();
     /// library.register_pic("dot", "3 as @r;\ndraw circle([0,0],@r);").unwrap();
     /// let mapped = library.compile_with_source_map(
-    ///     "draw usepic('dot') | at([12,8]);", &Vars::new(), Font::builtin()
+    ///     "draw usepic('dot', at=[12,8]);", &Vars::new(), Font::builtin()
     /// ).unwrap();
     /// let origin = &mapped.origins()[0];
     /// assert_eq!(origin.line, 2);

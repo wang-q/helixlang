@@ -18,7 +18,7 @@ PGF 在计算包围盒时为描边预留 `0.5\pgflinewidth`（`basiclayer/pgfcor
 组的包围盒也包含这部分宽度。
 
 - 仅填充的形状按路径边界计算。既无描边也无填充的普通形状不占画框。
-- `minimum` 给出尺寸下限，`fit` 用已知边界确定尺寸。`fit` 围住具名形状的边界，边界与路径的间隔由
+- `min` 给出尺寸下限，`fit` 用已知边界确定尺寸。`fit` 围住具名形状的边界，边界与路径的间隔由
   `outersep=` 指定。外框自身的描边另计。
 - `point … dot` 的圆点按半径 2 计算，无需另加半个线宽。
 
@@ -66,7 +66,7 @@ PGF 为此专门留了一个分支：既不描也不填、但 `tips` 要尖时�
 
 `fading=` 是 TikZ 的 `path fading`：这一句自己的墨沿一个方向淡掉，填充与描边一起。四个方向
 `north` / `south` / `east` / `west` 读的是 fadings 库那四支坡
-（`libraries/pgflibraryfadings.code.tex:18-38`）；`fading` 的第二个参数对应 `fading angle`。
+（`libraries/pgflibraryfadings.code.tex:18-38`）；`fading` 数组的第二项对应 `fading angle`。
 
 **坡铺在这句的墨的框上，不是涂在某个颜色上。** 所以写出端给这一句罩一层 `<mask>`：图元照常
 画，白留黑走。不能改成"把 alpha 乘进填充"：描边没有透明度的渐变，图案也没有，一句描边加填充
@@ -107,7 +107,7 @@ scale(半宽, 半高)`。
 ### 图的框由作者定
 
 图的尺寸默认由墨决定。几张图要沿同一条竖线对齐时，可以用 `page` 指定画框和纸张的左右边界。
-`page options() | bbox([[0,0],[120,80]]) | left(5) | right(115);` 同时应用这三项设置。
+`page options(bbox=[[0,0],[120,80]], left=5, right=115);` 同时应用这三项设置。
 它们分别对应 TikZ 的 `use as bounding box`、`trim left` 和 `trim right`。
 读取当前画框用 `anchor("ink","north_east")` 等坐标表达式，对应 TikZ 的 `current bounding box`。
 
@@ -307,7 +307,7 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 
 **后两块自带颜色。** 库里它们是用 `\pgfdeclarepatterninherentlycolored` 声明的：小图里画的
 不只是几道墨，还有一整块底（`blue!10` 与 `blue!15` 的两条带、`light steel blue` 的一片）。
-因此这两种图案不接受第二个参数。`Paint::Pattern` 因此仍带一个颜色：只给前三种用，后两种只用它的 alpha，
+因此这两种图案不接受额外的颜色。`Paint::Pattern` 因此仍带一个颜色：只给前三种用，后两种只用它的 alpha，
 `opacity=` 淡的是瓦片里所有的墨，自带的底色一起淡。要问"这块瓦片是什么颜色"的地方（尖取
 `pgffillcolor`、一个点的圆点）答的是那片底色，`Tile::backdrop` 一处给。
 
@@ -323,7 +323,7 @@ PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phas
 - 组里写 `rotate=` 时，TikZ 连图案一起转（图案是 CTM 的一部分），这里不比。这一层的组在
   写出前就把坐标摊成纸面坐标，图案挂在纸面的原点上。没有图需要它，先记着。
 - SVG 的 y 向下，PGF 的 y 向上。翻转做在数上（纵坐标取"瓦片高减它"），不做在
-  `scale(1 -1)` 上：瓦片的 `y` 写成负数或内容外面套一个翻转的组，这个仓库用来核对 PNG 的
+  `scale=1 -1` 上：瓦片的 `y` 写成负数或内容外面套一个翻转的组，这个仓库用来核对 PNG 的
   那个浏览器都把整块面画成空白。把瓦片从 0 铺起只是挪了一整块，格子本身看不出差别。
 
 **一句只有一种面。** `fill=` 与 `pattern=` 回答同一个问题，两个都写时前面那个算，与这一层

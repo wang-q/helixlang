@@ -26,7 +26,7 @@ const SHAPES = new Set((
   'text math point meet tree group paths edges row svg usepic project boolean'
 ).split(' '));
 const NO_INK = new Set((
-  'stroke fill width dash dashexpand pattern cap line_join ' +
+  'stroke fill width dash dashexpand pattern cap join ' +
   'tips shading shadow fading double centers'
 ).split(' '));
 const MATH_NOT_ALLOWED = /\\(text|textbf|color|huge|Huge|LARGE|Large|large|small|footnotesize|scriptsize|tiny)(?!\p{L})/u;
@@ -71,35 +71,36 @@ function checkLabels(masked, strings, report) {
   for (const m of masked.matchAll(/(?:^|[;{}])\s*draw\s+([^;{}]+)/g)) {
     const body = m[1];
     const base = m.index + m[0].length - body.length;
-    let depth = 0, receiver, lastArg;
+    let depth = 0, receiver, start, lastPositional;
     for (const token of body.matchAll(/@?\w+|"[^"]*"|[^\s]/g)) {
       const word = token[0], i = token.index;
       if (depth === 0 && SHAPES.has(word) && /^\s*\(/.test(body.slice(i + word.length))) {
-        if (receiver) break;
-        // On a bound shape, text() can be a caption modifier.
-        if (i > 0 && !body.startsWith('[') && !body.startsWith('"')) break;
+        if (receiver || !['text', 'math', 'row'].includes(word)) break;
         receiver = word;
-        if (!['text', 'math', 'row'].includes(receiver)) break;
-        lastArg = 0;
+        lastPositional = null;
       }
       if (!depth && receiver && word.startsWith('@')) break;
-      if (!depth && receiver && i > 0) {
-        if (NO_INK.has(word) && /^\s*\(/.test(body.slice(i + word.length)))
-          report(base + i, `\`${word}\` does not apply to \`${receiver}\``);
-        if (word === 'opacity')
-          report(base + i, 'Set text opacity with `color(alpha("text_dim",0.4))`');
-      }
-      if (word === ',' && depth === 1 && lastArg !== undefined) lastArg = i + 1;
       if ('(['.includes(word)) {
-        if (!depth && receiver && lastArg === 0) lastArg = i + 1;
+        if (!depth && receiver) start = i + 1;
         depth++;
+        continue;
+      }
+      if (depth === 1 && receiver && (word === ',' || word === ')')) {
+        const arg = body.slice(start, i);
+        const key = arg.match(/^\s*(\w+)\s*=(?![=>])/);
+        if (key) {
+          const pos = base + start + key[0].indexOf(key[1]);
+          if (NO_INK.has(key[1])) report(pos, `\`${key[1]}\` does not apply to \`${receiver}\``);
+          if (key[1] === 'opacity') report(pos, 'Set text opacity with `color=alpha("text_dim",0.4)`');
+        } else if (lastPositional !== undefined) {
+          lastPositional = /^\s*"[^"]*"\s*$/.test(arg) ? base + start + arg.indexOf('"') : null;
+        }
+        start = i + 1;
       }
       if (')]'.includes(word)) {
-        if (--depth !== 0 || !receiver || lastArg === undefined) continue;
-        const arg = body.slice(lastArg, i);
-        lastArg = undefined;
-        if (!/^\s*"[^"]*"\s*$/.test(arg)) continue;
-        const offset = base + i - arg.length + arg.indexOf('"');
+        if (--depth !== 0 || !receiver || lastPositional === undefined) continue;
+        const offset = lastPositional;
+        lastPositional = undefined;
         const label = strings.get(offset);
         if (!label) continue;
         const pos = offset + (label.raw ? 2 : 1);
@@ -164,12 +165,13 @@ export function lintText(text) {
     // A block expression can be followed by an infix operator.
     if (m[0].startsWith('}') && /^(?:as|and|or|eq|ne|lt|le|gt|ge)$/.test(word)) continue;
     const message = SHAPES.has(word)
-      ? 'Use `draw ' + word + '(...);` and pipe options into the drawing'
+      ? 'Use `draw ' + word + '(...);` with named options inside the call'
       : 'Unknown statement `' + word + '`. Expected a drawing directive or expression.';
     report(m.index + m[0].indexOf(word), message);
   }
-  for (const m of masked.matchAll(/(?<![=!<>])=(?![=>])/g)) {
-    report(m.index, 'Unexpected `=`. Use `as @name` to bind a value or call an option function.');
+  // A named argument starts a call's argument list or follows a comma.
+  for (const m of masked.matchAll(/[(,]\s*[\p{L}_][\p{L}\p{N}_]*\s*=(?![=>])|(?<![=!<>])=(?![=>])/gu)) {
+    if (m[0] === '=') report(m.index, 'Use `as @name` to bind a value. Write named options inside a call.');
   }
 
   checkLabels(masked, strings, report);
@@ -218,13 +220,13 @@ export function lintText(text) {
 }
 
 const CASES = [
-  ['SVG path', 'draw svg("M0 0\nH15 V5 Z") | fill("accent");\n', null],
+  ['SVG path', 'draw svg("M0 0\nH15 V5 Z", fill="accent");\n', null],
   ['# comment', 'draw circle([0,0],10);\n# comment\n', 'E'],
   ['unit', 'draw line([0,0],[5mm,0]);\n', 'E'],
   ['TikZ', '\\draw (0,0) -- (1,0);\n', 'E'],
-  ['fill on text', 'draw text([0,0],"a") | fill("bg");\n', 'E'],
-  ['text opacity', 'draw text([0,0],"a") | opacity(0.5);\n', 'E'],
-  ['piped text opacity', 'draw [0,0]\n | text("a")\n | opacity(0.5);', 'E'],
+  ['fill on text', 'draw text([0,0],"a", fill="bg");\n', 'E'],
+  ['text opacity', 'draw text([0,0],"a", opacity=0.5);\n', 'E'],
+  ['piped text opacity', 'draw [0,0]\n | text("a",\n    opacity=0.5);', 'E'],
   ['formula command', String.raw`draw math([0,0],"\\text{hi}");`, 'E'],
   ['raw formula command', String.raw`draw math([0,0],q(\text{hi}));`, 'E'],
   ['quoted tab', String.raw`draw math([0,0],"\text{hi}");`, null],
@@ -248,31 +250,37 @@ const CASES = [
   ['method calls', 'range(3)\n | map(i => @i + 1) as @radii;', null],
   ['remainder after a block', 'draw circle([0,0],{10}\n% 3);', null],
   ['text pipeline', 'draw text([0,0],"[a]" | len());', null],
-  ['returned label', 'text([0,0],"abc") | bg()', null],
+  ['named field', 'draw text([0,0],"A", size=width("a",12), bg=true);', null],
+  ['named literal brackets', 'draw text([0,0],"[foo]", size=12);', 'E'],
+  ['raw named formula', String.raw`draw math([0,0],q(\text{x}), size=12);`, 'E'],
+  ['named options with a comment', 'draw line([1,2],[3,4], width // computed\n = 1);', null],
+  ['with text opacity', 'draw text([0,0],"x") | with(opacity=0.2);', 'E'],
+  ['named comparison', 'draw line([0,0],[1,0], close=@width == 2);', null],
+  ['returned label', 'text([0,0],"abc", bg=true)', null],
   ['name with constructor prefix', 'group_by(["a","b"],x=>@x)', null],
-  ['lambda returns a different shape', 'draw text([0,0],"A") | @box() | fill("warm");', null],
-  ['caption on a bound shape', 'draw @node | text("label") | fill("warm");', null],
-  ['returned shape', 'circle([0,0],4) | fill("warm")', null],
+  ['lambda returns a different shape', 'draw text([0,0],"A") | @box() | with(fill="warm");', null],
+  ['caption on a bound shape', 'draw @node | with(text="label", fill="warm");', null],
+  ['returned shape', 'circle([0,0],4, fill="warm")', null],
   ['returned group', 'group([rect([0,0],[1,2])])', null],
-  ['returned style', 'style(@g,@edge)', null],
+  ['returned style', 'with(@g, style=@edge)', null],
   ['old bbox', 'bbox [[0,0],[20,10]];', 'E'],
   ['old trim', 'each [] as @v { trim @v; }', 'E'],
   ['page parameter', 'page => @page', null],
   ['trim parameter', 'trim => @trim', null],
-  ['bound page', 'bbox(options(),[[0,0],[8,4]]) as @paper; page @paper;', null],
-  ['unterminated page', 'page (options() | left(2))', 'E'],
+  ['bound page', 'options(bbox=[[0,0],[8,4]]) as @paper; page @paper;', null],
+  ['unterminated page', 'page (options(left=2))', 'E'],
   ['old spacing', 'each [] as @v { spacing @v; }', 'E'],
   ['spacing parameter', 'spacing => @spacing', null],
-  ['returned spacing', 'spacing(@g,[2,3])', null],
+  ['returned spacing', 'with(@g, spacing=[2,3])', null],
   ['old clip', 'clip "w";', 'E'],
   ['clip parameter', 'clip => @clip', null],
-  ['returned clip', 'clip(@g,"window")', null],
-  ['label in a drawing', 'text ([0,0],"x") as @t; draw @t | bg();', null],
-  ['unterminated draw', 'draw [0,0] | text("x") | bg()', 'E'],
+  ['returned clip', 'with(@g, clip="window")', null],
+  ['label in a drawing', 'text ([0,0],"x") as @t; draw @t | with(bg=true);', null],
+  ['unterminated draw', 'draw [0,0] | text("x", bg=true)', 'E'],
   ['draw parameter', 'draw => @draw', null],
   ['multiline text pipeline', 'draw text([0,0],q([a])\n | len());', null],
   ['formula pipeline', String.raw`draw math([0,0],q(\text{x}) | len());`, null],
-  ['multiline figure', 'draw circle([0,0],1)\n  | fill(\n  "#ff0080");', null],
+  ['multiline figure', 'draw circle([0,0],1,\n  fill=\n  "#ff0080");', null],
   ['unsupported length', 'draw point(toward("a","b",2mm),"d");', 'E'],
   ['unsupported compact length', 'draw point((a!2mm!b),"d");', 'E'],
   ['standalone length', 'draw circle([0,0],1cm);', 'E'],
@@ -282,7 +290,7 @@ const CASES = [
   ['computed length', 'draw point(toward("a","b",2*0.5*60),"d");', null],
   ['continued length', 'draw point(toward("a","b",2*0.5\n *60),"d");', null],
   ['named place', 'draw text("a","[foo]");', 'E'],
-  ['legacy alpha', 'draw circle([0,0],2) | fill(warm@0.4);', 'E'],
+  ['legacy alpha', 'draw circle([0,0],2, fill=warm@0.4);', 'E'],
   ['old point', 'draw circle((1,2),3);', 'E'],
   ['grouped call', 'draw circle((polar(30,4)),2);', null],
   ['quoted punctuation', 'draw text([0,0],"color=warm@0.4");', null],
@@ -306,10 +314,10 @@ const CASES = [
   ['inline style', 'draw text([0,0],"前 [关键]{color=warm} 后");\n', null],
   ['math brackets', String.raw`draw math([0,0],q(\left[ x \right]));`, null],
   ['literal LaTeX', 'draw text([0,0],"\\Huge");\n', null],
-  ['no arrow', 'draw text([0,0],"a") | arrow("none");\n', null],
-  ['second path', 'draw text([0,0],"a"); draw line([0,0],[10,0]) | stroke("warm");\n', null],
-  ['binding', '10 as @r;\ndraw circle([0,0],@r) | fill(alpha("warm",0.2));\n', null],
-  ['loop', 'each [[1,2],[3,4]] as [@x,@y] { draw point([@x,@y],"p") | dot(); }', null],
+  ['no arrow', 'draw text([0,0],"a", arrow="none");\n', null],
+  ['second path', 'draw text([0,0],"a"); draw line([0,0],[10,0], stroke="warm");\n', null],
+  ['binding', '10 as @r;\ndraw circle([0,0],@r, fill=alpha("warm",0.2));\n', null],
+  ['loop', 'each [[1,2],[3,4]] as [@x,@y] { draw point([@x,@y],"p", dot=true); }', null],
   ['CRLF', '10 as @r;\r\ndraw circle([0,0],@r);\r\n', null],
   ['old shape', 'rect [1,2] [3,4];', 'E'],
   ['old block', 'group { draw circle([0,0],2); }', 'E'],
@@ -319,13 +327,13 @@ const CASES = [
   ['picture binding', 'group([circle([0,0],3)]) as @dot; draw @dot;', null],
   ['pic parameter', 'pic => @pic', null],
   ['old style keys', 'style edge = stroke=warm;', 'E'],
-  ['label on a shape', 'draw circle([0,0],2) | text("A") | fill("warm");', null],
-  ['nested width', 'draw text([0,0],width("abc",12)) | size(width("x",10));', null],
-  ['nested options', 'draw text([0,0],"abc") | label(options() | fill("warm"));', null],
-  ['style definition', 'style line-edge = options() | width(2);', 'E'],
-  ['style binding', 'options() | width(2) as @edge; draw @g | style(@edge);', null],
-  ['multiline style definition', 'style frame\n = options() | fill("warm");', 'E'],
-  ['arrow payload', 'draw line([0,0],[10,0]) | arrow("-{Stealth[length=3]}");', null],
+  ['label on a shape', 'draw circle([0,0],2, text="A", fill="warm");', null],
+  ['nested width', 'draw text([0,0],width("abc",12), size=width("x",10));', null],
+  ['nested options', 'draw text([0,0],"abc", style=options(color="warm"));', null],
+  ['style definition', 'style line-edge = options(width=2);', 'E'],
+  ['style binding', 'options(width=2) as @edge; draw @g | with(style=@edge);', null],
+  ['multiline style definition', 'style frame\n = options(fill="warm");', 'E'],
+  ['arrow payload', 'draw line([0,0],[10,0], arrow="-{Stealth[length=3]}");', null],
 ];
 
 function selfTest() {

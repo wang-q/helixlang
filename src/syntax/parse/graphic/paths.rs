@@ -6,7 +6,7 @@ use super::{
 };
 use crate::ast::{Coord, Leg, Value as OptionValue};
 
-pub(super) const GRID_STEP: &str = "`grid` requires a number or a pair for its step. Use `| step(40)` or `| step([40,60])`.";
+pub(super) const GRID_STEP: &str = "`grid` requires a number or a pair for its step. Use `| with(step=40)` or `| with(step=[40,60])`.";
 
 // The expression engine charges the returned record against a million
 // work units. Repeated references to a shared list can exceed that budget
@@ -284,7 +284,7 @@ impl Graphic<'_> {
                 let center = coord(&mut keys, "at")?;
                 let Some(Coord::Abs(from, to)) = coord(&mut keys, "angle")? else {
                     return Err(format!(
-                        "`{}` requires `angle([start,end])`.",
+                        "`{}` requires `angle=[start,end]`.",
                         self.kind
                     ));
                 };
@@ -310,7 +310,7 @@ impl Graphic<'_> {
                             Some(OptionValue::Coord(Coord::Abs(a, b))) => (a, b),
                             _ => {
                                 return Err(
-                                    "`wedge` requires `r(outer)` or `r([inner,outer])`."
+                                    "`wedge` requires `r=outer` or `r=[inner,outer]`."
                                         .into(),
                                 );
                             }
@@ -356,12 +356,12 @@ impl Graphic<'_> {
                         {
                             return Ok(direction);
                         }
-                        Err("`take_side` requires `above`, `below`, `left`, or `right`.")
+                        Err("`take` requires `above`, `below`, `left`, or `right`.")
                     })
                     .transpose()?;
                 if let Some(key) = keys.first() {
                     return Err(format!(
-                        "`meet` accepts only `take_side` and `name`. Unexpected option `{}`.",
+                        "`meet` accepts only `take` and `name`. Unexpected option `{}`.",
                         key.name
                     ));
                 }

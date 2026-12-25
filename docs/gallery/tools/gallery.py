@@ -45,8 +45,6 @@ def statements_of(code):
         if name in (";", "{", "}"):
             receiver = None
             loop = False
-        if name == "options" and after == "(" and receiver is None:
-            receiver = name
         if name == "as":
             if loop:
                 loop = False
@@ -56,11 +54,11 @@ def statements_of(code):
                 continue
             loop = name == "each"
         elif name in CONSTRUCTORS and after == "(":
-            # A chart series, projected object or node label can share
-            # a name with a constructor in a pipeline.
+            # Only chart series and projected items share a constructor's
+            # name in a pipeline. Named options are followed by an equals sign.
             if previous == "|" and (
-                (receiver in ("chart", "project", "options") and name in ("grid", "line", "point", "text"))
-                or (receiver in ("rect", "circle", "ellipse") and name in ("text", "math"))
+                (receiver == "chart" and name == "line")
+                or (receiver == "project" and name in ("line", "point", "text"))
             ):
                 continue
             receiver = name

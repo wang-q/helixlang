@@ -1,4 +1,4 @@
-//! `bg()` puts a solid patch behind a label, like TikZ's `node[fill=white]`.
+//! `bg=true` puts a solid patch behind a label, like TikZ's `node[fill=white]`.
 //!
 //! The unit circle tutorial puts ticks and line names over a grid.
 //! The compiler emits a rectangle in the requested color just before the text.
@@ -49,7 +49,7 @@ fn rect(fig: &helixlang::Figure) -> (P, P) {
 
 #[test]
 fn a_patch_sits_behind_its_run() {
-    let fig = ok("draw text([40, 20],\"Hi\") | bg('bg');\n");
+    let fig = ok("draw text([40, 20],\"Hi\", bg='bg');\n");
     // 文字先垫底、后落字：读图的人看到的是字压在自己的底色上。
     assert!(matches!(fig.items[0], Item::Rect { .. }));
     assert!(matches!(fig.items[1], Item::Text { .. }));
@@ -62,8 +62,8 @@ fn a_patch_sits_behind_its_run() {
 
 #[test]
 fn inset_is_how_far_the_patch_reaches() {
-    let tight = ok("draw text([40, 20],\"Hi\") | bg('bg') | inset(0);\n");
-    let loose = ok("draw text([40, 20],\"Hi\") | bg('bg') | inset(8);\n");
+    let tight = ok("draw text([40, 20],\"Hi\", bg='bg', inset=0);\n");
+    let loose = ok("draw text([40, 20],\"Hi\", bg='bg', inset=8);\n");
     let (a, b) = rect(&tight);
     let (c, d) = rect(&loose);
     assert!((a.x - c.x - 8.0).abs() < 1e-3, "左边多出 8");
@@ -73,9 +73,9 @@ fn inset_is_how_far_the_patch_reaches() {
 
 #[test]
 fn the_patch_follows_the_anchor() {
-    let west = ok("draw text([100, 0],\"abcdef\") | size(10) | bg('bg') | inset(0);\n");
+    let west = ok("draw text([100, 0],\"abcdef\", size=10, bg='bg', inset=0);\n");
     let east = ok(
-        "draw text([100, 0],\"abcdef\") | size(10) | bg('bg') | inset(0) | anchor('base_east');\n",
+        "draw text([100, 0],\"abcdef\", size=10, bg='bg', inset=0, anchor='base_east');\n",
     );
     let (a, b) = rect(&west);
     let (c, d) = rect(&east);
@@ -95,7 +95,7 @@ fn the_patch_follows_the_anchor() {
 
 #[test]
 fn a_formula_wears_one_too() {
-    let fig = ok("draw math([0, 0],\"\\alpha\") | size(20) | bg('bg');\n");
+    let fig = ok("draw math([0, 0],\"\\alpha\", size=20, bg='bg');\n");
     let (min, max) = rect(&fig);
     assert!(max.y - min.y > 10.0, "公式的盒高由排版引擎量，不是字号");
     assert!(max.x - min.x > 0.0);
@@ -103,7 +103,7 @@ fn a_formula_wears_one_too() {
 
 #[test]
 fn a_turned_run_cannot_wear_one() {
-    let message = err("draw text([0, 0],\"Hi\") | bg('bg') | rotate(30);\n");
+    let message = err("draw text([0, 0],\"Hi\", bg='bg', rotate=30);\n");
     assert!(
         message.contains("`bg` only works on unturned text"),
         "实际报的是：{message}"
@@ -113,7 +113,7 @@ fn a_turned_run_cannot_wear_one() {
 #[test]
 fn a_group_turn_counts_as_a_turn() {
     let message =
-        err("draw group() | rotate(15) {\n  draw text([0, 0],\"Hi\") | bg('bg');\n}\n");
+        err("draw group(rotate=15) {\n  draw text([0, 0],\"Hi\", bg='bg');\n}\n");
     assert!(
         message.contains("`bg` only works on unturned text"),
         "{message}"
@@ -122,7 +122,7 @@ fn a_group_turn_counts_as_a_turn() {
 
 #[test]
 fn a_patch_without_a_run_is_refused() {
-    let message = err("draw line([0, 0],[10, 10]) | bg('bg');\n");
+    let message = err("draw line([0, 0],[10, 10], bg='bg');\n");
     assert!(
         message.contains("Key `bg` cannot be used on this statement"),
         "`line` 收不了底色，键要说出来：{message}"

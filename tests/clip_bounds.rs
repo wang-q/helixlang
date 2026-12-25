@@ -45,9 +45,9 @@ fn size(b: Bounds) -> (f32, f32) {
 /// PGF manual p. 186. The circle's stroke extends beyond the mask.
 #[test]
 fn the_clipped_group_shows_only_inside_the_window() {
-    let fig = ok("draw circle([0, 0],50) | width(4) | name('c');
-         draw group() | clip('c') {
-             draw circle([50, 0],50) | fill('#ff0000');
+    let fig = ok("draw circle([0, 0],50, width=4, name='c');
+         draw group(clip='c') {
+             draw circle([50, 0],50, fill='#ff0000');
          }");
     assert_eq!(fig.items.len(), 2, "圆与那个窗：{:?}", fig.items);
     let Item::Circle { center, r, .. } = windows(&fig)[0] else {
@@ -66,9 +66,9 @@ fn the_clipped_group_shows_only_inside_the_window() {
 /// PGF manual p. 187. The invisible circle contributes its geometry to the page.
 #[test]
 fn the_paper_is_the_window_not_what_shows_through_it() {
-    let fig = ok("draw circle([0, 0],56.9) | name('c') | stroke('none');
-         draw group() | clip('c') {
-             draw circle([56.9, 0],56.9) | fill('#ff0000');
+    let fig = ok("draw circle([0, 0],56.9, name='c', stroke='none');
+         draw group(clip='c') {
+             draw circle([56.9, 0],56.9, fill='#ff0000');
          }");
     let (w, h) = size(fig.bounds);
     assert!(
@@ -88,10 +88,10 @@ fn the_paper_is_the_window_not_what_shows_through_it() {
 
 #[test]
 fn prior_ink_is_outside_the_window() {
-    let fig = ok("draw line([100, 0],[200, 0]) | width(1);
-         draw rect([0, 0],[40, 40]) | name('w') | stroke('none');
-         draw group() | clip('w') {
-             draw line([0, 40],[40, 80]) | width(1);
+    let fig = ok("draw line([100, 0],[200, 0], width=1);
+         draw rect([0, 0],[40, 40], name='w', stroke='none');
+         draw group(clip='w') {
+             draw line([0, 40],[40, 80], width=1);
          }");
     let (w, h) = size(fig.bounds);
     assert!((fig.bounds.min.x).abs() < 1e-3, "{:?}", fig.bounds);
@@ -109,10 +109,10 @@ fn prior_ink_is_outside_the_window() {
 
 #[test]
 fn two_windows_intersect() {
-    let fig = ok("draw rect([0, 0],[100, 100]) | name('a') | stroke('none');
-         draw rect([20, 20],[60, 60]) | name('b') | stroke('none');
-         draw group() | clip('a') {
-             draw group([line([0, 0],[100, 100]) | width(2)]) | clip('b');
+    let fig = ok("draw rect([0, 0],[100, 100], name='a', stroke='none');
+         draw rect([20, 20],[60, 60], name='b', stroke='none');
+         draw group(clip='a') {
+             draw group([line([0, 0],[100, 100], width=2)], clip='b');
          }");
     let Item::Clip { region, items } = &fig.items[2] else {
         panic!("第三件该是外面那个窗：{:?}", fig.items[2]);
@@ -150,9 +150,9 @@ fn two_windows_intersect() {
 #[test]
 fn a_named_path_is_a_window_too() {
     let fig = ok(
-        "draw line([0, 0],[100, 0],[100, 60]) | stroke('none') | name('w');
-         draw group() | clip('w') {
-             draw circle([50, 30],40) | fill('#ff0000');
+        "draw line([0, 0],[100, 0],[100, 60], stroke='none', name='w');
+         draw group(clip='w') {
+             draw circle([50, 30],40, fill='#ff0000');
          }",
     );
     let Item::Line { pts, closed, .. } = windows(&fig)[0] else {
@@ -171,7 +171,7 @@ fn windows_require_a_shape_or_path_name() {
         ("''", "requires a name"),
     ] {
         let source = format!(
-            "draw point([10,10],'p'); draw group([circle([0,0],2)]) | clip({value});"
+            "draw point([10,10],'p'); draw group([circle([0,0],2)], clip={value});"
         );
         let message = err(&source);
         assert!(message.contains(msg), "{message}");
@@ -180,10 +180,10 @@ fn windows_require_a_shape_or_path_name() {
 
 #[test]
 fn windows_can_be_reused_in_separate_layers() {
-    let fig = ok("draw rect([0,0],[10,10]) | name('a') | stroke('none');
-        draw group([line([0,0],[20,20])]) | clip('a');
+    let fig = ok("draw rect([0,0],[10,10], name='a', stroke='none');
+        draw group([line([0,0],[20,20])], clip='a');
         layer 1;
-        draw group() | clip('a') { draw circle([5,5],10); }
+        draw group(clip='a') { draw circle([5,5],10); }
         draw circle([40,5],3);");
     let layers = fig.layers();
     assert_eq!(layers.len(), 2);
@@ -193,8 +193,8 @@ fn windows_can_be_reused_in_separate_layers() {
         [Item::Clip { .. }, Item::Circle { .. }]
     ));
     assert!((fig.bounds.max.x - 43.5).abs() < 1e-3);
-    let message = err("draw circle([0,0],4) | name('a');
-        draw group() | clip('a') { layer 1; draw circle([0,0],1); }");
+    let message = err("draw circle([0,0],4, name='a');
+        draw group(clip='a') { layer 1; draw circle([0,0],1); }");
     assert!(
         message.contains("`layer` is only allowed at top level"),
         "{message}"
@@ -203,22 +203,20 @@ fn windows_can_be_reused_in_separate_layers() {
 
 #[test]
 fn a_second_clip_on_one_value_replaces_the_first() {
-    let fig = ok("draw circle([0,0],1) | name('a') | stroke('none');
-        draw circle([0,0],3) | name('b') | stroke('none');
-        draw group([line([0,0],[10,10])]) | clip('a') | clip('b');");
+    let fig = ok("draw circle([0,0],1, name='a', stroke='none');
+        draw circle([0,0],3, name='b', stroke='none');
+        draw group([line([0,0],[10,10])], clip='a') | with(clip='b');");
     assert!(matches!(windows(&fig).as_slice(), [Item::Circle { r, .. }] if *r==3.0));
     assert_eq!(size(fig.bounds), (6., 6.));
 }
 
 #[test]
 fn the_window_is_one_mask_and_one_wrapper() {
-    let out = svg::to_svg(&ok(
-        "draw rect([0, 0],[80, 40]) | name('w') | stroke('none');
-         draw group() | clip('w') {
-             draw line([0, 0],[80, 40]) | width(2);
-             draw circle([40, 20],10) | fill('#ff0000');
-         }",
-    ));
+    let out = svg::to_svg(&ok("draw rect([0, 0],[80, 40], name='w', stroke='none');
+         draw group(clip='w') {
+             draw line([0, 0],[80, 40], width=2);
+             draw circle([40, 20],10, fill='#ff0000');
+         }"));
     assert_eq!(out.matches("<clipPath").count(), 1, "{out}");
     assert_eq!(out.matches("<g ").count(), 1, "只该包一层：{out}");
     let after = out.split("<g clip-path").nth(1).expect("有一层");
@@ -230,16 +228,16 @@ fn ink_during_clipping_uses_the_outer_region() {
     for (prefix, center) in [
         ("", 50.0),
         (
-            "draw circle([-100,50],10) | stroke('none') | fill('accent');",
+            "draw circle([-100,50],10, stroke='none', fill='accent');",
             -5.0,
         ),
     ] {
-        for extra in ["", " | clip('inner')"] {
+        for extra in ["", " | with(clip='inner')"] {
             let fig = ok(&format!(
                 "{prefix}
-             draw rect([0,0],[100,100]) | name('window') | stroke('none') | fill('none');
-             draw rect([20,20],[40,40]) | name('inner') | stroke('none') | fill('none');
-             draw group() | clip('window') {{
+             draw rect([0,0],[100,100], name='window', stroke='none', fill='none');
+             draw rect([20,20],[40,40], name='inner', stroke='none', fill='none');
+             draw group(clip='window') {{
                  draw group(){extra} {{
                      draw circle([1000,0],10);
                      draw point(anchor('ink','center'),'seen');

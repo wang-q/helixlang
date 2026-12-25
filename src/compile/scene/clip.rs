@@ -6,7 +6,7 @@ use crate::compile::{Compiler, SourceOrigin};
 use crate::ir::Item;
 
 impl Compiler<'_> {
-    /// `group() | clip("window")`: the region a group is shown through.
+    /// `group(clip="window")`: the region a group is shown through.
     ///
     /// The name is read from the same two tables coordinates read from — a named
     /// shape, or a named path — because a region is something the figure already
@@ -23,7 +23,7 @@ impl Compiler<'_> {
                 self.diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: "`clip` requires a name: `draw group() | clip('hole') { … }`, where `hole` is a named shape or path"
+                    msg: "`clip` requires a name: `draw group(clip='hole') { … }`, where `hole` is a named shape or path"
                         .to_string(),
                 });
                 return None;

@@ -19,7 +19,7 @@
 例如，`rect anchor("a","east") | offset([24,0]) size=[160,56] anchor=west;` 将新矩形的左边中点放在
 `anchor("a","east")` 右侧 24 像素处。间距写在坐标中，因此无需另设 `right=24 of a`。
 
-`size` 可以由 `style(@frame)` 提供。收集命名形状时，`key_in` 读取图元持有的选项值，
+`size` 可以由 `style=@frame` 提供。收集命名形状时，`key_in` 读取图元持有的选项值，
 按绘制时的次序查找尺寸。折线的 `corner` 也按同样的次序查找，`on_path("s",@t)`
 取到的点才落在磨圆后的路径上。选项的绑定和遮蔽见[复用样式和图块](30-reuse.md)。
 
@@ -60,8 +60,8 @@ TikZ 的 `fit` 取 `east`/`west`/`north`/`south` 四个锚点（`pgfmanual-en-li
 ### 下限是两轴各一个数
 
 TikZ 的 `minimum size` 同时限定宽高，`minimum width` 与 `minimum height` 分别限定一边
-（`pgfmanual-en-tikz-shapes.tex:588-628`）。HelixLang 的 `minimum` 接收一个数或一对数。
-例如 `minimum([0,44])` 只限制高度。圆的直径取两个下限中的较大值
+（`pgfmanual-en-tikz-shapes.tex:588-628`）。HelixLang 的 `min` 接收一个数或一对数。
+例如 `min=[0,44]` 只限制高度。圆的直径取两个下限中的较大值
 （`pgfmoduleshapes.code.tex:1243-1252`）。
 
 ### 多行的框：与一条 `text` 同一块
@@ -143,7 +143,7 @@ TikZ 的 `justify` 有两条路，写在手册的同一个条目里（`pgfmanual
 的 `inset`。`Node` 的 `up` / `down` 本来就是"形状要装的那个盒子"，写下的数落进这两个字段，
 `node_box`、`base` 锚点、收集那一遍因此一起改，没有第二处要跟着动。
 
-`minimum([0,44])` 给框高设下限，字仍在框里居中。
+`min=[0,44]` 给框高设下限，字仍在框里居中。
 `textheight` 指定字盒高度，字坐在盒子的下沿，框按字盒加 `inset` 长。手册那张图
 （一个 `y` 的框，第二个多写 `text height=10pt`）要的正是后者——框高了一截，字相对往下走。
 手册自己说"除特殊情况外推荐 `minimum size`"，这里两个都留着，因为它们画出来的不是同一张图。
@@ -155,7 +155,7 @@ TikZ 的 `justify` 有两条路，写在手册的同一个条目里（`pgfmanual
 ### 拆开的圆：一道弦，两段字
 
 TikZ 的 `circle split` 是一个形状、两个 part（`pgflibraryshapes.multipart.code.tex:28`；手册
-232 页）。HelixLang 用 `circle([0,0]) | text("A") | split_node("B")` 在直径两侧排字。
+232 页）。HelixLang 用 `circle([0,0], text="A", split="B")` 在直径两侧排字。
 TikZ 的 `\nodepart{lower}` 标出下半段的开头（`pgfmanual-en-tikz-shapes.tex:737-746`）。
 这里下半段直接作为参数传入，写法见[拆开的圆](../HELIXLANG.md#拆开的圆)。
 
@@ -192,7 +192,7 @@ TikZ 的 `\nodepart{lower}` 标出下半段的开头（`pgfmanual-en-tikz-shapes
   意义的键，等于把一句话拆成三句。IR 里 `Style.fill` 因此是 `Option<Paint>`（平涂 / 渐变），
   不是 `Option<Rgba>`——平涂成了特例，而不是另一种东西。两端都得是颜色：一头 `none` 的渐变不是
   "更淡"，是没答完，报错。方向是同一层漆的第三个事实，所以 `angle` 在 `Paint::Shade` 里，
-  `shading("axis",角度)` 的第二个参数写入这个字段。TikZ 的 `shading angle` 也是"转渐变不转形状"
+  `shading=["axis",角度]` 数组的第二项写入这个字段。TikZ 的 `shading angle` 也是"转渐变不转形状"
   （`pgfmanual-en-tikz-actions.tex:988`）。数按 SVG 的框算：方向是 `(sin θ, cos θ)`，梯度轴穿过
   框心、长度取单位方框在这个方向的跨度 `|sin θ| + |cos θ|`，所以零度是 `(0.5, 0)→(0.5, 1)`、
   90° 是 `(0, 0.5)→(1, 0.5)`、45° 从一个角到对角。SVG 的 `objectBoundingBox` 会把渐变拉成框的

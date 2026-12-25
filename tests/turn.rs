@@ -79,7 +79,7 @@ fn a_turn_reads_its_angle_from_the_end_heading() {
 #[test]
 fn a_turn_reads_the_heading_a_bend_arrives_with() {
     let fig = ok(
-        "draw bend([0, 0],[100, 0]) | angle(45);\ndraw line(turn(polar(0,40)),[0, 0]);",
+        "draw bend([0, 0],[100, 0], angle=45);\ndraw line(turn(polar(0,40)),[0, 0]);",
     );
     let start = last_line(&fig)[1];
     let want = 100.0 + 40.0 * std::f32::consts::FRAC_1_SQRT_2;
@@ -100,7 +100,7 @@ fn a_turn_reads_the_heading_a_curve_arrives_with() {
 #[test]
 fn a_turn_reads_the_tangent_of_an_arc() {
     let fig = ok(
-        "draw arc([0, 0]) | r(50) | angle([0,90]);\ndraw line(turn(polar(0,20)),[0, 0]);",
+        "draw arc([0, 0], r=50, angle=[0,90]);\ndraw line(turn(polar(0,20)),[0, 0]);",
     );
     near(last_line(&fig)[1], -20.0, 50.0);
 }
@@ -109,7 +109,7 @@ fn a_turn_reads_the_tangent_of_an_arc() {
 #[test]
 fn a_turn_starts_where_the_stroke_stopped() {
     let fig = ok(
-        "draw rect([200, 60],[280, 100]) | name('b');\ndraw line([0, 80],'b');\ndraw line(turn(polar(0,20)),[0, 0]);",
+        "draw rect([200, 60],[280, 100], name='b');\ndraw line([0, 80],'b');\ndraw line(turn(polar(0,20)),[0, 0]);",
     );
     let pts = last_line(&fig);
     near(pts[0], 200.0, 80.0);
@@ -121,7 +121,7 @@ fn a_turn_starts_where_the_stroke_stopped() {
 #[test]
 fn a_turn_in_a_turned_group_follows_the_group() {
     let fig = ok(
-        "draw group() | rotate(90) {\n  draw line([0, 0],[10, 0]);\n  draw line(turn(polar(0,20)),[0, 0]);\n}",
+        "draw group(rotate=90) {\n  draw line([0, 0],[10, 0]);\n  draw line(turn(polar(0,20)),[0, 0]);\n}",
     );
     near(last_line(&fig)[1], 0.0, 30.0);
 }
@@ -130,7 +130,7 @@ fn a_turn_in_a_turned_group_follows_the_group() {
 #[test]
 fn a_turn_after_a_wave_stays_on_the_chord() {
     let fig = ok(
-        "draw line([0, 0],[100, 0]) | wave([6, 20]);\ndraw line(turn(polar(0,20)),[0, 0]);",
+        "draw line([0, 0],[100, 0], wave=[6, 20]);\ndraw line(turn(polar(0,20)),[0, 0]);",
     );
     near(last_line(&fig)[1], 120.0, 0.0);
 }
@@ -146,7 +146,7 @@ fn a_turn_step_may_be_a_pair() {
 #[test]
 fn a_named_line_opening_with_turn_is_walkable() {
     let fig = ok(
-        "draw line([0, 0],[100, 0]);\ndraw line(turn(polar(0,20)),[100, 40]) | name('l');\ndraw point(on_path('l',0.5),'m');",
+        "draw line([0, 0],[100, 0]);\ndraw line(turn(polar(0,20)),[100, 40], name='l');\ndraw point(on_path('l',0.5),'m');",
     );
     let Some(place) = fig.names.get("m") else {
         panic!("点了名就该在名字表里：{:?}", fig.names.keys());
@@ -159,11 +159,11 @@ fn a_named_line_opening_with_turn_is_walkable() {
 #[test]
 fn a_statement_without_an_end_cuts_the_chain() {
     for src in [
-        "draw line([0, 0],[100, 0]);\ndraw line([0, 0],[40, 40]) | close();\ndraw line(turn(polar(0,20)),[0, 0]);",
+        "draw line([0, 0],[100, 0]);\ndraw line([0, 0],[40, 40], close=true);\ndraw line(turn(polar(0,20)),[0, 0]);",
         "draw line([0, 0],[100, 0]);\ndraw rect([0, 0],[40, 40]);\ndraw line(turn(polar(0,20)),[0, 0]);",
         "draw line([0, 0],[100, 0]);\ndraw grid([0, 0],[40, 40],20);\ndraw line(turn(polar(0,20)),[0, 0]);",
         "draw line([0, 0],[100, 0]);\ndraw text([10, 10],\"x\");\ndraw line(turn(polar(0,20)),[0, 0]);",
-        "draw line([0, 0],[100, 0]);\ndraw point([40, 40],'d') | dot();\ndraw line(turn(polar(0,20)),[0, 0]);",
+        "draw line([0, 0],[100, 0]);\ndraw point([40, 40],'d', dot=true);\ndraw line(turn(polar(0,20)),[0, 0]);",
     ] {
         let message = err(src);
         assert!(message.contains("reads the heading from the end of the previous statement, but there is none"), "{src}\n{message}");
@@ -185,7 +185,7 @@ fn a_statement_that_draws_nothing_keeps_the_end() {
 #[test]
 fn a_clip_group_cuts_the_chain_on_both_sides() {
     let message = err(
-        "draw rect([0, 0],[100, 100]) | name('hole');\ndraw line([0, 0],[50, 50]);\ndraw group() | clip('hole') { draw line(turn(polar(0,20)),[0, 0]); }",
+        "draw rect([0, 0],[100, 100], name='hole');\ndraw line([0, 0],[50, 50]);\ndraw group(clip='hole') { draw line(turn(polar(0,20)),[0, 0]); }",
     );
     assert!(
         message.contains(
@@ -195,7 +195,7 @@ fn a_clip_group_cuts_the_chain_on_both_sides() {
     );
 
     let message = err(
-        "draw rect([0, 0],[100, 100]) | name('hole');\ndraw line([0, 0],[50, 50]);\ndraw group() | clip('hole') { draw line([0, 0],[10, 10]); }\ndraw line(turn(polar(0,20)),[0, 0]);",
+        "draw rect([0, 0],[100, 100], name='hole');\ndraw line([0, 0],[50, 50]);\ndraw group(clip='hole') { draw line([0, 0],[10, 10]); }\ndraw line(turn(polar(0,20)),[0, 0]);",
     );
     assert!(
         message.contains(
@@ -210,7 +210,7 @@ fn a_clip_group_cuts_the_chain_on_both_sides() {
 #[test]
 fn a_style_clipped_group_cuts_the_chain_on_both_sides() {
     let message = err(
-        "draw rect([0, 0],[100, 100]) | name('hole');\noptions() | clip('hole') as @window;\ndraw line([0, 0],[50, 50]);\ndraw group() | style(@window) { draw line(turn(polar(0,20)),[0, 0]); }",
+        "draw rect([0, 0],[100, 100], name='hole');\noptions() | with(clip='hole') as @window;\ndraw line([0, 0],[50, 50]);\ndraw group(style=@window) { draw line(turn(polar(0,20)),[0, 0]); }",
     );
     assert!(
         message.contains(
@@ -220,7 +220,7 @@ fn a_style_clipped_group_cuts_the_chain_on_both_sides() {
     );
 
     let message = err(
-        "draw rect([0, 0],[100, 100]) | name('hole');\noptions() | clip('hole') as @window;\ndraw line([0, 0],[50, 50]);\ndraw group() | style(@window) { draw line([0, 0],[10, 10]); }\ndraw line(turn(polar(0,20)),[0, 0]);",
+        "draw rect([0, 0],[100, 100], name='hole');\noptions() | with(clip='hole') as @window;\ndraw line([0, 0],[50, 50]);\ndraw group(style=@window) { draw line([0, 0],[10, 10]); }\ndraw line(turn(polar(0,20)),[0, 0]);",
     );
     assert!(
         message.contains(
@@ -253,7 +253,7 @@ fn one_point_inside_the_line_is_not_a_segment() {
 #[test]
 fn a_corner_cannot_count_the_joined_segment() {
     let message = err(
-        "draw line([0, 0],[100, 0]);\ndraw line(turn(polar(0,20)),[0, 0]) | corner(6);",
+        "draw line([0, 0],[100, 0]);\ndraw line(turn(polar(0,20)),[0, 0], corner=6);",
     );
     assert!(
         message.contains("assigns one number to each written vertex"),
@@ -351,7 +351,7 @@ fn a_later_cubic_turns_against_the_chord_of_the_one_before() {
 /// 组里的转向照旧只加一遍：组转过 90°，上一笔在纸上朝北，控制点也朝北。
 #[test]
 fn a_curve_turn_in_a_turned_group_is_not_doubled() {
-    let fig = ok("draw group() | rotate(90) {
+    let fig = ok("draw group(rotate=90) {
   draw line([0, 0],[100, 0]);
  draw curve([100, 0],turn(polar(0,20)),turn(polar(0,20)),turn(polar(90,20)));
 }");
@@ -385,7 +385,7 @@ fn a_bend_takes_no_turn() {
 #[test]
 fn a_named_curve_with_turns_is_walkable() {
     let fig = ok("draw line([0, 0],[100, 0]);
- draw curve([100, 0],turn(polar(0,20)),turn(polar(0,20)),turn(polar(90,20))) | name('c');
+ draw curve([100, 0],turn(polar(0,20)),turn(polar(0,20)),turn(polar(90,20)), name='c');
  draw point(on_path('c',0.5),'m');");
     let Some(place) = fig.names.get("m") else {
         panic!("点了名就该在名字表里：{:?}", fig.names.keys());
@@ -399,10 +399,10 @@ fn a_named_curve_with_turns_is_walkable() {
 fn a_turn_uses_the_path_before_teeth_arrow_cuts_and_shadows() {
     let plain = ok("draw line([0,0],[100,20]); draw line(turn(polar(0,20)),[0,0]);");
     for options in [
-        "| arrow('end')",
-        "| zigzag()",
-        "| shadow()",
-        "| zigzag() | arrow('end') | shadow()",
+        "| with(arrow='end')",
+        "| with(zigzag=true)",
+        "| with(shadow=true)",
+        "| with(zigzag=true, arrow='end', shadow=true)",
     ] {
         let decorated = ok(&format!(
             "draw line([0,0],[100,20]) {options}; draw line(turn(polar(0,20)),[0,0]);"
@@ -425,10 +425,10 @@ fn a_turn_refuses_a_negative_radius_like_any_polar() {
 fn implicit_arc_centers_match_explicit_centers_in_transformed_groups() {
     for scale in [2, -2] {
         let implicit = ok(&format!(
-            "draw group() | at([100,40]) | rotate(90) | scale({scale}) {{ draw line([0,0],[100,0]); draw arc() | r(20) | angle([0,90]) | name('edge'); }}"
+            "draw group(at=[100,40], rotate=90, scale={scale}) {{ draw line([0,0],[100,0]); draw arc(r=20, angle=[0,90], name='edge'); }}"
         ));
         let explicit = ok(&format!(
-            "draw group() | at([100,40]) | rotate(90) | scale({scale}) {{ draw line([0,0],[100,0]); draw arc([80,0]) | r(20) | angle([0,90]) | name('edge'); }}"
+            "draw group(at=[100,40], rotate=90, scale={scale}) {{ draw line([0,0],[100,0]); draw arc([80,0], r=20, angle=[0,90], name='edge'); }}"
         ));
         assert_eq!(
             helixlang::svg::to_svg(&implicit),
@@ -436,6 +436,6 @@ fn implicit_arc_centers_match_explicit_centers_in_transformed_groups() {
         );
     }
     for previous in ["draw spline([0,0],[100,0]);", "draw brace([0,0],[100,0]);"] {
-        ok(&format!("{previous} draw arc() | r(20) | angle([0,90]);"));
+        ok(&format!("{previous} draw arc(r=20, angle=[0,90]);"));
     }
 }

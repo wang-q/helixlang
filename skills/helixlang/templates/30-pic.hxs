@@ -1,6 +1,6 @@
 // 出处：docs/topics/nodes.md:1504（图 pic-sample）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-group([circle([0,0],4) | fill("warm") | stroke("none")]) as @sample;
-draw curve([10,10],[55,100],[140,10],[180,65]) | name("trace") | stroke("accent");
-draw @sample | at(on_path("trace",0.25));
-draw @sample | at(on_path("trace",0.75)) | scale(2);
+group([circle([0,0],4, fill="warm", stroke="none")]) as @sample;
+draw curve([10,10],[55,100],[140,10],[180,65], name="trace", stroke="accent");
+draw @sample | with(at=on_path("trace",0.25));
+draw @sample | with(at=on_path("trace",0.75), scale=2);

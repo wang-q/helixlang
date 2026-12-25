@@ -30,7 +30,7 @@ impl std::fmt::Display for Diag {
 
 /// Default distance per axis for `beside("a","below")` in logical pixels.
 /// The initial `[60,60]` matches TikZ's `node distance=1cm and 1cm`.
-/// Writing `spacing(60)` measures a single distance along the diagonal.
+/// Writing `spacing=60` measures a single distance along the diagonal.
 pub const ASIDE: f32 = 60.0;
 
 /// The four words a relative placement is spelled with, and the sign pair each
@@ -214,9 +214,11 @@ pub enum Step {
     Length(f32),
 }
 
-/// A modifier argument lowered from a HelixExpr value.
+/// A drawing option lowered from a HelixExpr value.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
+    /// An explicit false that suppresses inherited defaults.
+    Disabled,
     /// A numeric argument before geometry is narrowed to `f32`.
     ///
     /// `f64`, because a number is not only a length: `text` prints one, and a
@@ -241,23 +243,23 @@ pub enum Value {
     Corners(Box<[Coord; 2]>),
     /// An evaluated color, e.g. `"#rrggbb"` or `"#rrggbbaa"`.
     Color(Rgba),
-    /// Two arguments of a modifier such as `pattern("dots","warm")`.
+    /// Two components of an option such as `pattern=["dots","warm"]`.
     /// They travel together when a local key overrides an inherited one.
     Args(Box<Value>, Box<Value>),
     /// The two color stops of a gradient.
     Range(Box<Value>, Box<Value>),
     /// The two components of a positional label or pin.
     Beside(Box<Value>, Box<Value>),
-    /// Nested options, e.g. `pinedge(options() | stroke("warm") | width(2))`.
+    /// Nested options, e.g. `pinedge=options(stroke="warm", width=2)`.
     Keys(Vec<Key>),
 }
 
-/// One modifier, e.g. `width(2)` or `close()`.
+/// One drawing option, e.g. `width=2` or `close=true`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Key {
-    /// Internal key name, e.g. `"join"` for the `line_join` modifier.
+    /// Option name as written in the drawing.
     pub name: String,
-    /// Modifier argument, or `None` for a flag.
+    /// Option value, or `None` for an enabled flag.
     pub value: Option<Value>,
     /// 1-based line of the key.
     pub line: u32,
@@ -266,11 +268,15 @@ pub struct Key {
 }
 
 impl Key {
-    /// Local modifiers precede the defaults captured by `style`, as in `Keys::take`.
+    pub(crate) fn enabled(&self) -> bool {
+        !matches!(self.value, Some(Value::Disabled))
+    }
+
+    /// Local options precede the defaults captured by `style`, as in `Keys::take`.
     pub(crate) fn find<'a>(mut keys: &'a [Key], name: &str) -> Option<&'a Key> {
         loop {
             if let Some(k) = keys.iter().find(|k| k.name == name) {
-                return Some(k);
+                return k.enabled().then_some(k);
             }
             let style = keys.iter().find(|key| key.name == "style")?;
             let Some(Value::Keys(defaults)) = &style.value else {
@@ -279,26 +285,6 @@ impl Key {
             keys = defaults;
         }
     }
-}
-
-// Modifier names keep expression built-ins and non-identifier keys distinct.
-pub(crate) const MODIFIER_NAMES: &[(&str, &str)] = &[
-    ("line_join", "join"),
-    ("split_node", "split"),
-    ("minimum", "min"),
-    ("maximum", "max"),
-    ("upper_data", "upper"),
-    ("take_side", "take"),
-    ("outline", "draw"),
-    ("x_axis", "x-axis"),
-    ("y_axis", "y-axis"),
-];
-
-pub(crate) fn modifier_name(key: &str) -> &str {
-    MODIFIER_NAMES
-        .iter()
-        .find_map(|&(name, k)| (key == k).then_some(name))
-        .unwrap_or(key)
 }
 
 /// One piece of a mixed text block.
@@ -344,7 +330,7 @@ pub enum Stmt {
         /// How each vertex is reached from the one before it; one shorter than
         /// `pts`, and empty for a single point.
         steps: Vec<Leg>,
-        /// `close()` flag.
+        /// `close=true` flag.
         closed: bool,
         /// Remaining options.
         keys: Vec<Key>,
@@ -365,14 +351,14 @@ pub enum Stmt {
     Spline {
         /// The points it passes through, at least two.
         pts: Vec<Coord>,
-        /// `close()` flag: the last point joins the first by one more cubic.
+        /// `close=true` flag: the last point joins the first by one more cubic.
         closed: bool,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw bend("a","b") | angle(30);`
+    /// `draw bend("a","b", angle=30);`
     Bend {
         /// Endpoints.
         from: Coord,
@@ -397,7 +383,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw parabola([0,0],[10,0]) | apex([5,3]);`
+    /// `draw parabola([0,0],[10,0], apex=[5,3]);`
     ///
     /// TikZ's `parabola`: a shifted and scaled `y = x²`. The bend — the point
     /// where the curve turns and its tangent is horizontal — sits at the start
@@ -432,7 +418,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw brace("a","b") | amplitude(8);`
+    /// `draw brace("a","b", amplitude=8);`
     Brace {
         /// Endpoints.
         from: Coord,
@@ -449,7 +435,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw arc(@p) | r(10) | angle([0,60]);`. With `arc()` the arc
+    /// `draw arc(@p, r=10, angle=[0,60]);`. With `arc()` the arc
     /// starts at the end of the previous stroke.
     Arc {
         /// Centre, or `None` to take it from where the last stroke stopped.
@@ -465,7 +451,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw wedge(@p) | r([5,10]) | angle([0,60]);`
+    /// `draw wedge(@p, r=[5,10], angle=[0,60]);`
     Wedge {
         /// Centre of both arcs.
         center: Coord,
@@ -482,8 +468,8 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw rect([0,0],[10,5]);`, `draw rect("p") | size([10,5]);`
-    /// or `draw rect(["a","b"]) | fit();`
+    /// `draw rect([0,0],[10,5]);`, `draw rect("p", size=[10,5]);`
+    /// or `draw rect(["a","b"], fit=true);`
     ///
     /// The compiler checks which form applies after merging the defaults
     /// from `style`, which can supply `size`.
@@ -491,14 +477,14 @@ pub enum Stmt {
         /// Two corners, the one point a sized box hangs by, or the things a
         /// fitted box wraps.
         pts: Vec<Coord>,
-        /// `fit()`: the coordinates name things to wrap, not corners.
+        /// `fit=true`: the coordinates name things to wrap, not corners.
         fit: bool,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw ellipse("center") | size([40,20]);`
+    /// `draw ellipse("center", size=[40,20]);`
     ///
     /// One centre, and the box it is inscribed in: `size` plus `anchor`, the
     /// words inside (`text` / `math`) to grow around, or a list of things to
@@ -507,14 +493,14 @@ pub enum Stmt {
     Ellipse {
         /// The centre, or the things a fitted ellipse wraps.
         pts: Vec<Coord>,
-        /// `fit()`: the coordinates name things to wrap, not a centre.
+        /// `fit=true`: the coordinates name things to wrap, not a centre.
         fit: bool,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw chart(@a,@b) | line(options() | x(@xs) | y(@ys));`
+    /// `draw chart(@a,@b) | line(x=@xs, y=@ys);`
     Chart {
         /// First corner.
         a: Coord,
@@ -542,8 +528,8 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw circle("a",10);`, `draw circle("a") | through("b");`
-    /// or `draw circle(["a","b"]) | fit();`
+    /// `draw circle("a",10);`, `draw circle("a", through="b");`
+    /// or `draw circle(["a","b"], fit=true);`
     Circle {
         /// The centre, or the things a fitted circle wraps.
         pts: Vec<Coord>,
@@ -554,7 +540,7 @@ pub enum Stmt {
         /// written as a number here because it is not one yet: the two points
         /// are named, and the distance between them is the circle.
         through: Option<String>,
-        /// `fit()`: the coordinates name things to wrap, and the radius comes
+        /// `fit=true`: the coordinates name things to wrap, and the radius comes
         /// from their bounding box.
         fit: bool,
         /// Options.
@@ -584,7 +570,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw point(@p,"a") | dot();`
+    /// `draw point(@p,"a", dot=true);`
     Point {
         /// Location.
         at: Coord,
@@ -597,9 +583,9 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw meet("D","E") | take_side("above") | name("C");`
+    /// `draw meet("D","E", take="above", name="C");`
     ///
-    /// Intersect two named objects. The `take_side` selector uses the four
+    /// Intersect two named objects. The `take` selector uses the four
     /// directions of `beside` to distinguish multiple intersections.
     Meet {
         /// The first named object.
@@ -613,7 +599,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw tree(@p,"(A,B);") | depth(40);`
+    /// `draw tree(@p,"(A,B);", depth=40);`
     Tree {
         /// Where the root sits, vertically at the middle of the tips.
         at: Coord,
@@ -624,7 +610,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw group() | at([10,20]) | rotate(30) { draw @shape; }`
+    /// `draw group(at=[10,20], rotate=30) { draw @shape; }`
     Group {
         /// Options.
         keys: Vec<Key>,
@@ -646,7 +632,7 @@ pub enum Stmt {
         /// Line the `layer` word is on, for diagnostics about it.
         line: u32,
     },
-    /// `page options() | bbox([[0,0],[120,80]]) | left(5);`
+    /// `page options(bbox=[[0,0],[120,80]], left=5);`
     ///
     /// With `bbox` the frame is the union of two corners and all prior ink.
     /// Horizontal limits apply to the final page and leave the ink unchanged.
@@ -861,7 +847,7 @@ pub(crate) fn printed_label(
             Some((whole, tail)) => (whole.to_owned(), format!(".{tail}")),
             None => (text.clone(), String::new()),
         };
-        // The zeros go inside the sign: `-1` at `pad(3)` is `-001`, not `00-1`.
+        // The zeros go inside the sign: `-1` at `pad=3` is `-001`, not `00-1`.
         let (sign, body) = match whole.strip_prefix(['-', '+']) {
             Some(body) => (&whole[..1], body),
             None => ("", whole.as_str()),

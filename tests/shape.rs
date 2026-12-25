@@ -2,7 +2,7 @@
 //!
 //! TikZ sizes diamonds and isosceles triangles using text and an angle
 //! (`pgflibraryshapes.geometric.code.tex:234` and `:1992`). In a specified
-//! box, `shape("diamond")` connects side midpoints and `shape("triangle")`
+//! box, `shape="diamond"` connects side midpoints and `shape="triangle"`
 //! connects the top midpoint with the lower corners. Test the vertices, border
 //! anchors and the sizing rules for text.
 
@@ -62,11 +62,10 @@ fn near(a: P, b: P) -> bool {
     (a.x - b.x).abs() < 1e-3 && (a.y - b.y).abs() < 1e-3
 }
 
-/// `size([160,90])` puts the four vertices at the side midpoints.
+/// `size=[160,90]` puts the four vertices at the side midpoints.
 #[test]
 fn diamond_through_the_four_side_middles() {
-    let fig =
-        ok("draw rect([100, 50]) | shape('diamond') | size([160, 90]) | name('d');");
+    let fig = ok("draw rect([100, 50], shape='diamond', size=[160, 90], name='d');");
     let pts = polygon(&fig);
     let want = [
         P::new(100.0, 95.0),
@@ -81,10 +80,10 @@ fn diamond_through_the_four_side_middles() {
     assert_eq!(shape(&fig, "d").kind, ShapeKind::Diamond);
 }
 
-/// For `size([200,100])` the apex is 50 above the center and the base 50 below.
+/// For `size=[200,100]` the apex is 50 above the center and the base 50 below.
 #[test]
 fn triangle_apex_on_the_top_side() {
-    let fig = ok("draw rect([0, 0]) | shape('triangle') | size([200, 100]);");
+    let fig = ok("draw rect([0, 0], shape='triangle', size=[200, 100]);");
     let pts = polygon(&fig);
     assert_eq!(pts.len(), 3);
     assert!(near(pts[0], P::new(0.0, 50.0)), "{:?}", pts[0]);
@@ -96,7 +95,7 @@ fn triangle_apex_on_the_top_side() {
 /// `north east` 锚点就在那儿，`pgflibraryshapes.geometric.code.tex:298-302`）。
 #[test]
 fn a_diamonds_corner_word_is_a_side_middle() {
-    let fig = ok("draw rect([0, 0]) | shape('diamond') | size([200, 100]) | name('d');");
+    let fig = ok("draw rect([0, 0], shape='diamond', size=[200, 100], name='d');");
     let d = shape(&fig, "d");
     assert!(near(d.anchor("north").unwrap(), P::new(0.0, 50.0)));
     assert!(near(d.anchor("east").unwrap(), P::new(100.0, 0.0)));
@@ -107,8 +106,7 @@ fn a_diamonds_corner_word_is_a_side_middle() {
 /// 三角形的 `east` 是横射线与斜边的交点，盒子的右沿在斜边外面，所以那两个点不在一处。
 #[test]
 fn a_triangles_east_is_on_the_slant() {
-    let fig =
-        ok("draw rect([0, 0]) | shape('triangle') | size([200, 100]) | name('t');");
+    let fig = ok("draw rect([0, 0], shape='triangle', size=[200, 100], name='t');");
     let t = shape(&fig, "t");
     assert!(near(t.anchor("east").unwrap(), P::new(50.0, 0.0)));
     assert!(near(t.anchor("west").unwrap(), P::new(-50.0, 0.0)));
@@ -121,7 +119,7 @@ fn a_triangles_east_is_on_the_slant() {
 /// Both `anchor("d",45)` and `anchor("d",30)` hit the north-east edge.
 #[test]
 fn an_angle_leaves_through_the_polygon() {
-    let fig = ok("draw rect([0, 0]) | shape('diamond') | size([200, 100]) | name('d');");
+    let fig = ok("draw rect([0, 0], shape='diamond', size=[200, 100], name='d');");
     let d = shape(&fig, "d");
     let p = d.border_at(30.0);
     // 边 `x/100 + y/50 = 1` 与射线 `t·(cos30, sin30)`。
@@ -134,7 +132,7 @@ fn an_angle_leaves_through_the_polygon() {
 #[test]
 fn a_line_stops_on_the_polygon() {
     let fig = ok(
-        "draw line([0, 300],anchor('t','north')) | width(2);\ndraw rect([0, 0]) | shape('triangle') | size([200, 100]) | name('t');",
+        "draw line([0, 300],anchor('t','north'), width=2);\ndraw rect([0, 0], shape='triangle', size=[200, 100], name='t');",
     );
     let Some(Item::Line { pts, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
@@ -149,7 +147,7 @@ fn a_line_stops_on_the_polygon() {
 #[test]
 fn words_grow_a_diamond_to_a_square() {
     let fig = ok(
-        "draw rect([40, 40]) | text(\"An ellipse\");\ndraw rect([40, 40]) | shape('diamond') | text(\"An ellipse\") | name('d');",
+        "draw rect([40, 40], text=\"An ellipse\");\ndraw rect([40, 40], shape='diamond', text=\"An ellipse\", name='d');",
     );
     let Some(Item::Rect { min, max, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
@@ -167,7 +165,7 @@ fn words_grow_a_diamond_to_a_square() {
 #[test]
 fn words_grow_a_triangle_to_sixty_degrees() {
     let fig = ok(
-        "draw rect([0, 0]) | text(\"An ellipse\");\ndraw rect([0, 0]) | shape('triangle') | text(\"An ellipse\") | name('t');",
+        "draw rect([0, 0], text=\"An ellipse\");\ndraw rect([0, 0], shape='triangle', text=\"An ellipse\", name='t');",
     );
     let Some(Item::Rect { min, max, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
@@ -190,18 +188,18 @@ fn words_grow_a_triangle_to_sixty_degrees() {
 #[test]
 fn words_must_fit_a_written_size() {
     let msg = err(
-        "draw rect([0, 0]) | shape('diamond') | size([40, 40]) | text(\"a very long line of words\");",
+        "draw rect([0, 0], shape='diamond', size=[40, 40], text=\"a very long line of words\");",
     );
     assert!(msg.contains("The text does not fit"), "{msg}");
     assert!(msg.contains("four corners"), "{msg}");
 }
 
-/// `anchor("west")` puts the horizontal ray's intersection with the sloping
+/// `anchor="west"` puts the horizontal ray's intersection with the sloping
 /// border at the specified position.
 #[test]
 fn a_hang_word_is_a_border_point() {
     let fig = ok(
-        "draw rect([100, 100]) | shape('triangle') | size([200, 100]) | anchor('west') | name('t');",
+        "draw rect([100, 100], shape='triangle', size=[200, 100], anchor='west', name='t');",
     );
     let t = shape(&fig, "t");
     assert!(near(t.anchor("west").unwrap(), P::new(100.0, 100.0)));
@@ -212,7 +210,7 @@ fn a_hang_word_is_a_border_point() {
 #[test]
 fn outersep_moves_the_anchors_not_the_ink() {
     let fig = ok(
-        "draw rect([0, 0]) | shape('diamond') | size([200, 100]) | outersep(10) | name('d');",
+        "draw rect([0, 0], shape='diamond', size=[200, 100], outersep=10, name='d');",
     );
     let d = shape(&fig, "d");
     assert!(near(d.anchor("north").unwrap(), P::new(0.0, 60.0)));
@@ -224,9 +222,8 @@ fn outersep_moves_the_anchors_not_the_ink() {
 /// 形状自己转：多边形跟着转，方位词也转。
 #[test]
 fn rotate_turns_the_polygon() {
-    let fig = ok(
-        "draw rect([0, 0]) | shape('diamond') | size([200, 100]) | rotate(90) | name('d');",
-    );
+    let fig =
+        ok("draw rect([0, 0], shape='diamond', size=[200, 100], rotate=90, name='d');");
     let pts = polygon(&fig);
     assert!(near(pts[0], P::new(-50.0, 0.0)), "{:?}", pts[0]);
     let d = shape(&fig, "d");
@@ -237,7 +234,7 @@ fn rotate_turns_the_polygon() {
 #[test]
 fn a_turned_group_turns_the_polygon() {
     let fig = ok(
-        "draw group() | rotate(20) { draw rect([100, 100]) | shape('diamond') | size([200, 100]) | stroke('text') | name('d'); }",
+        "draw group(rotate=20) { draw rect([100, 100], shape='diamond', size=[200, 100], stroke='text', name='d'); }",
     );
     let d = shape(&fig, "d");
     let (sin, cos) = 20.0_f32.to_radians().sin_cos();
@@ -252,8 +249,7 @@ fn a_turned_group_turns_the_polygon() {
 /// A diamond cannot use `corner`, which rounds the four right angles of a box.
 #[test]
 fn corner_is_refused_on_a_polygon() {
-    let msg =
-        err("draw rect([0, 0]) | shape('diamond') | size([100, 100]) | corner(8);");
+    let msg = err("draw rect([0, 0], shape='diamond', size=[100, 100], corner=8);");
     assert!(msg.contains("corner"), "{msg}");
     assert!(msg.contains("a diamond has 4 corners"), "{msg}");
 }
@@ -261,7 +257,7 @@ fn corner_is_refused_on_a_polygon() {
 /// 别的词报错，并列出收的那五个。
 #[test]
 fn an_unknown_shape_word_is_refused() {
-    let msg = err("draw rect([0, 0]) | shape('hexagon') | size([100, 100]);");
+    let msg = err("draw rect([0, 0], shape='hexagon', size=[100, 100]);");
     assert!(msg.contains("hexagon"), "{msg}");
     assert!(msg.contains("diamond"), "{msg}");
 }
@@ -270,7 +266,7 @@ fn an_unknown_shape_word_is_refused() {
 /// ——PGF 的 `dart tail angle` 是 135°（`pgflibraryshapes.geometric.code.tex:3016`）。
 #[test]
 fn a_dart_points_east_with_a_notch_between_its_tails() {
-    let fig = ok("draw rect([0, 0]) | shape('dart') | size([200, 100]);");
+    let fig = ok("draw rect([0, 0], shape='dart', size=[200, 100]);");
     let pts = polygon(&fig);
     assert_eq!(pts.len(), 4);
     assert!(near(pts[0], P::new(100.0, 0.0)), "{:?}", pts[0]);
@@ -288,7 +284,7 @@ fn a_dart_points_east_with_a_notch_between_its_tails() {
 /// 凹口是一个**长度**，不是宽高的比例：盒子越高，它进去得越深。
 #[test]
 fn a_taller_dart_has_a_deeper_notch() {
-    let fig = ok("draw rect([0, 0]) | shape('dart') | size([200, 200]);");
+    let fig = ok("draw rect([0, 0], shape='dart', size=[200, 200]);");
     let pts = polygon(&fig);
     let notch = -100.0 + 100.0 / 67.5_f32.to_radians().tan();
     assert!(
@@ -302,7 +298,7 @@ fn a_taller_dart_has_a_deeper_notch() {
 /// 走的是两条尾之间的开口，落在凹口那个尖上——它是边框，只是朝里。
 #[test]
 fn a_darts_compass_word_is_on_an_edge() {
-    let fig = ok("draw rect([0, 0]) | shape('dart') | size([200, 100]) | name('d');");
+    let fig = ok("draw rect([0, 0], shape='dart', size=[200, 100], name='d');");
     let d = shape(&fig, "d");
     assert!(near(d.anchor("north").unwrap(), P::new(0.0, 25.0)));
     assert!(near(d.anchor("east").unwrap(), P::new(100.0, 0.0)));
@@ -315,7 +311,7 @@ fn a_darts_compass_word_is_on_an_edge() {
 #[test]
 fn words_grow_a_dart_to_a_forty_five_degree_point() {
     let fig = ok(
-        "draw rect([0, 0]) | text(\"An ellipse\");\ndraw rect([0, 0]) | shape('dart') | text(\"An ellipse\") | name('d');",
+        "draw rect([0, 0], text=\"An ellipse\");\ndraw rect([0, 0], shape='dart', text=\"An ellipse\", name='d');",
     );
     let Some(Item::Rect { min, max, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
@@ -338,7 +334,7 @@ fn words_grow_a_dart_to_a_forty_five_degree_point() {
 #[test]
 fn a_turned_border_leaves_the_words_alone() {
     let fig = ok(
-        "draw rect([0, 0]) | shape('dart') | size([200, 100]) | borderrotate(45) | text(\"a\") | name('d');",
+        "draw rect([0, 0], shape='dart', size=[200, 100], borderrotate=45, text=\"a\", name='d');",
     );
     let pts = polygon(&fig);
     let c = shape(&fig, "d").center;
@@ -358,7 +354,7 @@ fn a_turned_border_leaves_the_words_alone() {
 #[test]
 fn a_turned_border_and_a_turned_shape_add_up() {
     let fig = ok(
-        "draw rect([0, 0]) | shape('dart') | size([200, 100]) | rotate(45) | borderrotate(45) | name('d');",
+        "draw rect([0, 0], shape='dart', size=[200, 100], rotate=45, borderrotate=45, name='d');",
     );
     let pts = polygon(&fig);
     let c = shape(&fig, "d").center;
@@ -370,33 +366,32 @@ fn a_turned_border_and_a_turned_shape_add_up() {
 #[test]
 fn border_rotate_is_refused_off_the_polygons() {
     for src in [
-        "draw rect([0, 0]) | size([80, 40]) | borderrotate(30);",
-        "draw rect([0, 0]) | shape('box') | size([80, 40]) | borderrotate(30);",
+        "draw rect([0, 0], size=[80, 40], borderrotate=30);",
+        "draw rect([0, 0], shape='box', size=[80, 40], borderrotate=30);",
     ] {
         let msg = err(src);
         assert!(msg.contains("borderrotate"), "{msg}");
         assert!(msg.contains("`rotate`"), "{msg}");
     }
     assert!(
-        err("draw ellipse([0, 0]) | size([40, 20]) | borderrotate(30);")
-            .contains("border")
+        err("draw ellipse([0, 0], size=[40, 20], borderrotate=30);").contains("border")
     );
-    assert!(err("draw circle([0, 0],10) | borderrotate(30);").contains("border"));
+    assert!(err("draw circle([0, 0],10, borderrotate=30);").contains("border"));
 }
 
 /// The `corner` error identifies the dart.
 #[test]
 fn corner_is_refused_on_a_dart() {
-    let msg = err("draw rect([0, 0]) | shape('dart') | size([100, 100]) | corner(8);");
+    let msg = err("draw rect([0, 0], shape='dart', size=[100, 100], corner=8);");
     assert!(msg.contains("corner"), "{msg}");
     assert!(msg.contains("a dart has 4 corners"), "{msg}");
 }
 
-/// `shape("box")` draws the default rectangle.
+/// `shape="box"` draws the default rectangle.
 #[test]
 fn shape_box_is_the_default() {
-    let plain = svg::to_svg(&ok("draw rect([0, 0]) | size([80, 40]);"));
-    let said = svg::to_svg(&ok("draw rect([0, 0]) | shape('box') | size([80, 40]);"));
+    let plain = svg::to_svg(&ok("draw rect([0, 0], size=[80, 40]);"));
+    let said = svg::to_svg(&ok("draw rect([0, 0], shape='box', size=[80, 40]);"));
     assert_eq!(plain, said);
 }
 
@@ -404,7 +399,7 @@ fn shape_box_is_the_default() {
 #[test]
 fn a_clip_region_is_the_polygon() {
     let fig = ok(
-        "draw rect([0, 0]) | shape('diamond') | size([200, 100]) | name('d');\ndraw group() | clip('d') { draw line([-100, -50],[100, 50]) | width(4); }",
+        "draw rect([0, 0], shape='diamond', size=[200, 100], name='d');\ndraw group(clip='d') { draw line([-100, -50],[100, 50], width=4); }",
     );
     let Some(Item::Clip { region, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Clip { .. }))
@@ -423,7 +418,7 @@ fn a_clip_region_is_the_polygon() {
 #[test]
 fn a_label_hangs_on_the_polygon() {
     let fig = ok(
-        "draw rect([0, 0]) | shape('triangle') | size([200, 100]) | text(\"t\") | label(['north',\"top\"]);",
+        "draw rect([0, 0], shape='triangle', size=[200, 100], text=\"t\") | label(['north',\"top\"]);",
     );
     let Some(Item::Text { pos, .. }) = fig
         .items
@@ -436,12 +431,12 @@ fn a_label_hangs_on_the_polygon() {
     assert!(pos.y > 50.0, "标注的基线在 {pos:?}");
 }
 
-/// `size([200,100])` sets the trapezium's top width and height.
+/// `size=[200,100]` sets the trapezium's top width and height.
 /// The sides at 60 degrees widen the base
 /// (`pgflibraryshapes.geometric.code.tex:1000-1017`).
 #[test]
 fn a_trapezium_widens_its_base() {
-    let fig = ok("draw rect([0, 0]) | shape('trapezium') | size([200, 100]);");
+    let fig = ok("draw rect([0, 0], shape='trapezium', size=[200, 100]);");
     let pts = polygon(&fig);
     assert_eq!(pts.len(), 4);
     let ext = 2.0 * 50.0 / 60.0_f32.to_radians().tan();
@@ -454,7 +449,7 @@ fn a_trapezium_widens_its_base() {
 /// 下边伸出去的那个长度按**高度**算：同样的上边，盒子越高，底越宽。
 #[test]
 fn a_taller_trapezium_has_a_wider_base() {
-    let fig = ok("draw rect([0, 0]) | shape('trapezium') | size([200, 200]);");
+    let fig = ok("draw rect([0, 0], shape='trapezium', size=[200, 200]);");
     let pts = polygon(&fig);
     let ext = 2.0 * 100.0 / 60.0_f32.to_radians().tan();
     assert!(near(pts[2], P::new(100.0 + ext, -100.0)), "{:?}", pts[2]);
@@ -464,8 +459,7 @@ fn a_taller_trapezium_has_a_wider_base() {
 /// `pgflibraryshapes.geometric.code.tex:1390-1420`）。
 #[test]
 fn a_trapeziums_eight_words_name_its_corners_and_sides() {
-    let fig =
-        ok("draw rect([0, 0]) | shape('trapezium') | size([200, 100]) | name('t');");
+    let fig = ok("draw rect([0, 0], shape='trapezium', size=[200, 100], name='t');");
     let t = shape(&fig, "t");
     let ext = 2.0 * 50.0 / 60.0_f32.to_radians().tan();
     let (l, r) = (-100.0 - ext, 100.0 + ext);
@@ -502,7 +496,7 @@ fn a_trapeziums_eight_words_name_its_corners_and_sides() {
 #[test]
 fn a_trapeziums_base_east_is_on_the_slant() {
     let fig = ok(
-        "draw rect([0, 0]) | shape('trapezium') | size([200, 100]) | text(\"A\") | name('t');",
+        "draw rect([0, 0], shape='trapezium', size=[200, 100], text=\"A\", name='t');",
     );
     let t = shape(&fig, "t");
     let east = t.anchor("base_east").unwrap();
@@ -519,7 +513,7 @@ fn a_trapeziums_base_east_is_on_the_slant() {
 #[test]
 fn words_grow_a_trapezium_by_nothing() {
     let fig = ok(
-        "draw rect([0, 0]) | text(\"An ellipse\");\ndraw rect([0, 0]) | shape('trapezium') | text(\"An ellipse\") | name('t');",
+        "draw rect([0, 0], text=\"An ellipse\");\ndraw rect([0, 0], shape='trapezium', text=\"An ellipse\", name='t');",
     );
     let Some(Item::Rect { min, max, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Rect { .. }))
@@ -536,7 +530,7 @@ fn words_grow_a_trapezium_by_nothing() {
 #[test]
 fn words_must_fit_a_written_trapezium() {
     let msg = err(
-        "draw rect([0, 0]) | shape('trapezium') | size([40, 20]) | text(\"a very long line of words\");",
+        "draw rect([0, 0], shape='trapezium', size=[40, 20], text=\"a very long line of words\");",
     );
     assert!(msg.contains("The text does not fit"), "{msg}");
     assert!(msg.contains("trapezium"), "{msg}");
@@ -546,7 +540,7 @@ fn words_must_fit_a_written_trapezium() {
 #[test]
 fn a_turned_trapezium_border_leaves_the_words_alone() {
     let fig = ok(
-        "draw rect([0, 0]) | shape('trapezium') | size([200, 100]) | borderrotate(30) | text(\"a\") | name('t');",
+        "draw rect([0, 0], shape='trapezium', size=[200, 100], borderrotate=30, text=\"a\", name='t');",
     );
     let pts = polygon(&fig);
     let (sin, cos) = 30.0_f32.to_radians().sin_cos();
@@ -570,7 +564,7 @@ fn a_turned_trapezium_border_leaves_the_words_alone() {
 #[test]
 fn a_fit_around_a_trapezium_reaches_its_base() {
     let fig = ok(
-        "draw rect([0, 0]) | shape('trapezium') | size([200, 100]) | name('t');\ndraw rect('t') | fit() | pad(0) | name('f');",
+        "draw rect([0, 0], shape='trapezium', size=[200, 100], name='t');\ndraw rect('t', fit=true, pad=0, name='f');",
     );
     let f = shape(&fig, "f");
     let ext = 2.0 * 50.0 / 60.0_f32.to_radians().tan();

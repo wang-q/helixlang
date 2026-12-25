@@ -213,31 +213,31 @@ fn integer_labels_preserve_digits_through_formatting_and_layout() {
     let vars = Vars::from([("n".into(), Value::Int(9_007_199_254_740_993).into())]);
     for (expr, format, want) in [
         ("@n", "", "9007199254740993.0"),
-        ("9007199254740993", "| decimals(0)", "9007199254740993"),
-        ("@n+2", "| fixed(3)", "9007199254740995.000"),
+        ("9007199254740993", "| with(decimals=0)", "9007199254740993"),
+        ("@n+2", "| with(fixed=3)", "9007199254740995.000"),
         (
             "-@n",
-            "| fixed(0) | pad(17) | prefix('N')",
+            "| with(fixed=0, pad=17, prefix='N')",
             "N-09007199254740993",
         ),
-        ("@n", "| format('plain')", "9007199254740993"),
-        ("@n", "| format('num')", "9007199254740993"),
-        ("@n", "| format('p')", "9007199254740993"),
-        ("@n", "| format('bits')", "+9007199254740993.00"),
-        ("@n", "| format('signed')", "+9007199254740993.000"),
-        ("-@n", "| format('score')", "-9007199254740993.0"),
-        ("@n", "| format('tally')", "+9007199254740993"),
+        ("@n", "| with(format='plain')", "9007199254740993"),
+        ("@n", "| with(format='num')", "9007199254740993"),
+        ("@n", "| with(format='p')", "9007199254740993"),
+        ("@n", "| with(format='bits')", "+9007199254740993.00"),
+        ("@n", "| with(format='signed')", "+9007199254740993.000"),
+        ("-@n", "| with(format='score')", "-9007199254740993.0"),
+        ("@n", "| with(format='tally')", "+9007199254740993"),
         (
             "9223372036854775807",
-            "| decimals(0)",
+            "| with(decimals=0)",
             "9223372036854775807",
         ),
         (
             "-9223372036854775808",
-            "| decimals(0)",
+            "| with(decimals=0)",
             "-9223372036854775808",
         ),
-        ("1e100", "| format('sci')", "1.0e100"),
+        ("1e100", "| with(format='sci')", "1.0e100"),
     ] {
         let src = format!("draw text([0,0],{{{expr}}}) {format};");
         let fig = compile_with(&src, &vars).unwrap();
@@ -246,7 +246,7 @@ fn integer_labels_preserve_digits_through_formatting_and_layout() {
         };
         assert_eq!(text, want, "{src}");
     }
-    let fig = compile_with("draw math([0,0],@n) | decimals(0);", &vars).unwrap();
+    let fig = compile_with("draw math([0,0],@n, decimals=0);", &vars).unwrap();
     assert!(matches!(&fig.items[0],Item::Math{latex,..} if latex=="9007199254740993"));
 }
 

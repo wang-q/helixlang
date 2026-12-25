@@ -63,8 +63,8 @@ A、B 来。源码的基准是 `(0,0)` 与 `(1.25, 0.25)`。按 1cm 折 60，横
 ## 3. 圆：半径是两点之间的距离
 
 ```hxs
-draw circle("A") | through("B") | name("D") | style(@help);
-draw circle("B") | through("A") | name("E") | style(@help);
+draw circle("A", through="B", name="D", style=@help);
+draw circle("B", through="A", name="E", style=@help);
 ```
 
 `through` 就是 `circle through=(B)`：**半径是圆心到这个点的距离**，在这条语句自己的坐标系里量。
@@ -75,13 +75,13 @@ draw circle("B") | through("A") | name("E") | style(@help);
 
 
 
-`name("D")` 让这个圆有了名字，于是它也有了九个方位：`anchor("D","west")` 是它最左边那一点。这一篇后面
+`name="D"` 让这个圆有了名字，于是它也有了九个方位：`anchor("D","west")` 是它最左边那一点。这一篇后面
 两处要用。
 
 ## 4. 交点：两个圆给出两个点，取哪个是图的事
 
 ```hxs
-draw meet("D","E") | take_side("above") | name("C");
+draw meet("D","E", take="above", name="C");
 ```
 
 TikZ 的 `intersections` 是通用的：两条任意路径，走一遍，把每个交点按顺序编号
@@ -89,23 +89,23 @@ TikZ 的 `intersections` 是通用的：两条任意路径，走一遍，把每�
 步长。两个圆不需要那一套：联立两个圆的方程有闭式解，弦长 `a` 与弓高 `h` 都是一次开方，答案
 是精确的。
 
-**`take_side` 不是一个序号，是一个方向。** 两个圆交于两点，图要的是"上面那个"；写 `take_side("above")`
+**`take` 不是一个序号，是一个方向。** 两个圆交于两点，图要的是"上面那个"；写 `take="above"`
 就是这个意思，用的是 `beside` 的四个方向词。为什么不按索引挑？因为索引是**算出来的顺序**，
 而作者眼里只有"上面那个"——把顺序写进文件，等于把一道与图无关的算术题抄进源码。方向词在语句
 自己的坐标系里读，所以转过 90° 的组里，"上面"也跟着转过去。
 
-`name("C")` 之后，`C` 就是一个普通的点：可以算 `offset("C",[0,10])`，也可以当路径端点。
+`name="C"` 之后，`C` 就是一个普通的点：可以算 `offset("C",[0,10])`，也可以当路径端点。
 
 ## 5. 三角形：压在底下
 
 ```hxs
 layer 0;
-draw meet("D","E") | take_side("above") | name("C");
-draw line("A","C","B") | close() | fill(alpha("warm",0.34)) | stroke("none");
+draw meet("D","E", take="above", name="C");
+draw line("A","C","B", close=true, fill=alpha("warm",0.34), stroke="none");
 
 layer 1;
-draw line("A","B") | style(@input);
-draw line("A","C","B") | style(@output);
+draw line("A","B", style=@input);
+draw line("A","C","B", style=@output);
 ```
 
 源码把这块填色写在最后，却放在 `background` 层：
@@ -116,7 +116,7 @@ draw line("A","C","B") | style(@output);
 \end{pgfonlayer}
 ```
 
-`layer 0;` 是同一个意思：**这一段的图元排在别的下面**。填色没有描边（`stroke("none")`），所以三角形
+`layer 0;` 是同一个意思：**这一段的图元排在别的下面**。填色没有描边（`stroke="none"`），所以三角形
 的边是后面那两条 `line` 画的——一条 `input` 色的 `AB`，一条 `output` 色的折线 `A → C → B`。
 原图用的是 `triangle!80`（八成橙），在白纸上几乎盖住底下的东西；深底上 34% 才压得住又不抢
 红线蓝线——同一块面，两边说的都是"这个三角形是作出来的结果"。
@@ -127,22 +127,22 @@ draw line("A","C","B") | style(@output);
 ## 6. 五个字母：`anchor("D","west")` 是圆的边缘
 
 ```hxs
-draw "D" | anchor("west") | offset([-8, -5]) | math("$D$") | size(17) | style(@plain_word) | anchor("base_east");
-draw "E" | anchor("east") | offset([8, -5]) | math("$E$") | size(17) | style(@plain_word)
-    | anchor("base_west");
+draw "D" | anchor("west") | offset([-8, -5]) | math("$D$", size=17, style=@plain_word, anchor="base_east");
+draw "E" | anchor("east") | offset([8, -5]) | math("$E$", size=17, style=@plain_word,
+    anchor="base_west");
 ```
 
 TikZ 的 `label=left:$D$` 把 D 放在圆的左侧。`anchor("D","west")` 取圆周最左边的点，
-`| offset([-8,-5])` 从这里向左移 8、向下移 5。`anchor("base_east")` 把字母基线的右端放在所得的位置。
+`| offset([-8,-5])` 从这里向左移 8、向下移 5。`anchor="base_east"` 把字母基线的右端放在所得的位置。
 字号为 17 时，字母中心约在基线上方 5 像素，向下移 5 就对准了圆心的高度。
 
 A、B、C 三个字母用同样的办法贴在各自的点旁边，只是没有"边缘"可言（它们是点，不是形状），
 所以偏移量直接写：
 
 ```hxs
-draw "A" | offset([-9, -5]) | math("$A$") | size(17) | style(@in_word) | anchor("base_east");
-draw "B" | offset([9, -5]) | math("$B$") | size(17) | style(@in_word) | anchor("base_west");
-draw "C" | offset([0, 10]) | math("$C$") | size(17) | style(@out_word) | anchor("base");
+draw "A" | offset([-9, -5]) | math("$A$", size=17, style=@in_word, anchor="base_east");
+draw "B" | offset([9, -5]) | math("$B$", size=17, style=@in_word, anchor="base_west");
+draw "C" | offset([0, 10]) | math("$C$", size=17, style=@out_word, anchor="base");
 ```
 
 三个字色分别由 `@in_word`（已知点）、`@out_word`（作出的点）和 `@plain_word`（圆的代号）给出。
@@ -153,11 +153,11 @@ draw "C" | offset([0, 10]) | math("$C$") | size(17) | style(@out_word) | anchor(
 ## 7. 右边那段话：三行，两种墨，两种字面
 
 ```hxs
-draw text([400, 310],"[Proposition I]{cut=bold}") | size(16) | color("text");
-draw text([400, 284],"[To construct an [equilateral triangle]{color=warm} on a given [finite straight line]{color=accent}.]{cut=italic}") | size(16)
-    | color("text_secondary");
-draw text([400, 244],"Let [AB]{color=accent} be the given [finite straight line]{color=accent}. ...") | size(16)
-    | color("text_secondary");
+draw text([400, 310],"[Proposition I]{cut=bold}", size=16, color="text");
+draw text([400, 284],"[To construct an [equilateral triangle]{color=warm} on a given [finite straight line]{color=accent}.]{cut=italic}", size=16,
+    color="text_secondary");
+draw text([400, 244],"Let [AB]{color=accent} be the given [finite straight line]{color=accent}. ...", size=16,
+    color="text_secondary");
 ```
 
 源码是一整块 `text width=10cm, align=justify` 的 node，里面有 `\textbf`、`\emph`、
@@ -192,29 +192,29 @@ draw text([400, 244],"Let [AB]{color=accent} be the given [finite straight line]
 
 ```hxs
 layer 0;
-draw rect([0, 0],[940, 360]) | fill("bg");
+draw rect([0, 0],[940, 360], fill="bg");
 
 draw point([148, 118],"A");
 draw point([226, 133],"B");
 
-draw meet("D","E") | take_side("above") | name("C");
-draw line("A","C","B") | close() | fill(alpha("warm",0.34)) | stroke("none");
+draw meet("D","E", take="above", name="C");
+draw line("A","C","B", close=true, fill=alpha("warm",0.34), stroke="none");
 
 layer 1;
-options() | stroke("accent") | width(1.7) as @input;
-options() | stroke("miss") | width(1.7) as @output;
-options() | stroke(alpha("text_dim",0.5)) | width(0.9) as @help;
-options() | fill(alpha("text",0.55)) | stroke("none") as @dot;
+options(stroke="accent", width=1.7) as @input;
+options(stroke="miss", width=1.7) as @output;
+options(stroke=alpha("text_dim",0.5), width=0.9) as @help;
+options(fill=alpha("text",0.55), stroke="none") as @dot;
 
-draw circle("A") | through("B") | name("D") | style(@help);
-draw circle("B") | through("A") | name("E") | style(@help);
+draw circle("A", through="B", name="D", style=@help);
+draw circle("B", through="A", name="E", style=@help);
 
-draw line("A","B") | style(@input);
-draw line("A","C","B") | style(@output);
+draw line("A","B", style=@input);
+draw line("A","C","B", style=@output);
 
-draw circle("A",4.2) | style(@dot);
-draw circle("B",4.2) | style(@dot);
-draw circle("C",4.2) | style(@dot);
+draw circle("A",4.2, style=@dot);
+draw circle("B",4.2, style=@dot);
+draw circle("C",4.2, style=@dot);
 ```
 
 ## 9. 跑起来、改它
@@ -231,14 +231,14 @@ draw point([250, 90],"B");
 ```
 
 两个圆跟着换半径，`C` 自己跑到新的交点上，三角形仍然是等边的。**没有一个数需要改。** 把
-`take_side("above")` 改成 `take_side("below")`，三角形翻到线段下面——同样不用改别的。
+`take="above"` 改成 `take="below"`，三角形翻到线段下面——同样不用改别的。
 
 ## 10. 和 TikZ 的关系
 
 照抄的：
 
-- **`circle through=(B)`** → `circle("A") | through("B")`。半径都是"到那个点的距离"，不是数。
-- **`name path` + `name intersections`** → 圆本来就有名字，`meet("D","E") | take_side("above") | name("C")` 直接取交点。
+- **`circle through=(B)`** → `circle("A", through="B")`。半径都是"到那个点的距离"，不是数。
+- **`name path` + `name intersections`** → 圆本来就有名字，`meet("D","E", take="above", name="C")` 直接取交点。
 - **`background` 层** → `layer 0;`。
 - **`label=left:$D$`** → `anchor("D","west")` 加一小段偏移。位置都是从形状的边框量的，半径变了字跟着走。
 - **`\textbf` / `\emph`** → `{cut=bold}` / `{cut=italic}`，写在方括号后面，和 `{color=…}` 是同一套
@@ -246,13 +246,13 @@ draw point([250, 90],"B");
 
 换写法的：
 
-- **`take_side("above")` 代替 `intersection-1`。** TikZ 按路径走一遍的顺序编号；我们按方向挑。理由是
+- **`take="above"` 代替 `intersection-1`。** TikZ 按路径走一遍的顺序编号；我们按方向挑。理由是
   前者把一道算术题写进了源码，后者写的是图。
 - **抖动量写下来，不用 `rand`。** 见 §2。
 
 图中另外两处按原稿手工排版。
 
-- 原稿按 `text width` 折行并两端对齐。图稿的三行说明分别用 `text` 放置。形状里的文字可以用 `textwidth` 指定列宽，再用 `align("justify")` 两端对齐，见[两端对齐](../topics/nodes.md#两端对齐)。
+- 原稿按 `text width` 折行并两端对齐。图稿的三行说明分别用 `text` 放置。形状里的文字可以用 `textwidth` 指定列宽，再用 `align="justify"` 两端对齐，见[两端对齐](../topics/nodes.md#两端对齐)。
 - **`\A` 这样的宏。** 源码用 `\def\A{\textcolor{input}{$A$}}` 把一个"蓝 A"包起来，整张图连同右边
   那段话用了二十七次。我们这边没有宏：图上的 A 只有一处 `"A" | offset([-9,-5]) | math("$A$")`，正文里是
   `[AB]{color=accent}` 这样的一段。要换它的色，改这两处就是。
@@ -266,7 +266,7 @@ draw point([250, 90],"B");
 `tests/meet.rs` 覆盖两圆求交（圆与一段线、两条线在下一篇）：两圆相交于两点的两个解都是等边三角形
 的顶（`AC = BC = AB`）、`below` 取的是镜像、方向词说的是"哪一侧"不是"第几个"、转过 90° 的
 组把"上面"一起转、两个交点时必须说一个、两圆分开/一个套一个都报 "do not intersect" 并给出圆心距与
-两个半径、相切只要一个点不用说、盒子不是圆、名字表达式、重名、`take_side` 的四个词。
+两个半径、相切只要一个点不用说、盒子不是圆、名字表达式、重名、`take` 的四个词。
 
 `tests/cut.rs` 覆盖：正体一个属性都不多写（`figures/` 的金样因此没动）、加粗真的更宽、斜体
 一点不宽、斜体里嵌的三处换色仍然是斜的、下一个颜色落在粗体那段量出来的宽之后、等宽的粗体还是
@@ -277,6 +277,6 @@ draw point([250, 90],"B");
 是 `warm`、`finite straight line` 是 `accent`、`Proposition I` 是粗体、斜体那句里五段都斜、
 正文那行不斜。
 
-参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.2（`meet` 语句）、§2.3（`through` / `take_side`）、
+参考：[`docs/HELIXLANG.md`](../HELIXLANG.md) §2.2（`meet` 语句）、§2.3（`through` / `take`）、
 §2.5（多行、换色与字面）、[`docs/DESIGN.md`](../DESIGN.md)（`meet` 的闭式与"取哪一侧"、
 粗体为什么是另一份字面、多段字的宽度为什么写进 SVG）。

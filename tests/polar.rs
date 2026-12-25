@@ -102,25 +102,25 @@ fn a_negative_radius_is_refused_with_the_angle_that_replaces_it() {
 /// `xy(polar(30,60),[0,0])` projects the endpoint onto the x axis.
 #[test]
 fn a_polar_coordinate_is_an_operand_like_any_other() {
-    let fig = ok("draw line([0, 0],xy(polar(30,60),[0, 0])) | name('l');");
+    let fig = ok("draw line([0, 0],xy(polar(30,60),[0, 0]), name='l');");
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!("应该是一条线，实际是 {:?}", fig.items[0]);
     };
     close(pts[1], P::new(51.9615, 0.0));
 }
 
-/// `group() | rotate(90)` rotates `polar(0,60)` to `[0,60]`.
+/// `group(rotate=90)` rotates `polar(0,60)` to `[0,60]`.
 #[test]
 fn a_turned_group_turns_the_ray() {
-    let fig = ok("draw group() | rotate(90) { draw point(polar(0,60),'p'); }");
+    let fig = ok("draw group(rotate=90) { draw point(polar(0,60),'p'); }");
     close(named(&fig, "p"), P::new(0.0, 60.0));
 }
 
-/// The origin is the group's own: `at([100,100])` moves the ray's start, not
+/// The origin is the group's own: `at=[100,100]` moves the ray's start, not
 /// just its end.
 #[test]
 fn the_ray_starts_at_the_statements_origin() {
-    let fig = ok("draw group() | at([100, 100]) { draw point(polar(0,60),'p'); }");
+    let fig = ok("draw group(at=[100, 100]) { draw point(polar(0,60),'p'); }");
     close(named(&fig, "p"), P::new(160.0, 100.0));
 }
 
@@ -135,7 +135,7 @@ fn the_ray_starts_at_the_statements_origin() {
 /// basis would buy, so the two spellings have to agree to the last digit.
 #[test]
 fn a_turned_basis_is_a_turned_group() {
-    let turned = ok("draw group() | rotate(90) { draw point(polar(30,60),'p'); }");
+    let turned = ok("draw group(rotate=90) { draw point(polar(30,60),'p'); }");
     close(named(&turned, "p"), P::new(-30.0, 51.9615));
     let written = ok("draw point([-30, 51.9615],'p');");
     close(named(&written, "p"), P::new(-30.0, 51.9615));
@@ -214,7 +214,7 @@ fn a_barycentric_diagram_is_ten_weighted_averages() {
          draw point([@cx, @cy],'content');
          draw point([@sx, @sy],'structure');
          draw point([@fx, @fy],'form');
-         draw line('content','structure','form') | close() | stroke('text_dim') | width(2);
+         draw line('content','structure','form', close=true, stroke='text_dim', width=2);
          draw point([(0.5*@cx + 0.1*@sx + 1*@fx)/1.6, (0.5*@cy + 0.1*@sy + 1*@fy)/1.6],'postscript');
          draw point([(1*@cx + 0*@sx + 0.4*@fx)/1.4, (1*@cy + 0*@sy + 0.4*@fy)/1.4],'dvi');
          draw point([(0.5*@cx + 0.5*@sx + 1*@fx)/2, (0.5*@cy + 0.5*@sy + 1*@fy)/2],'pdf');

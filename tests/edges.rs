@@ -40,13 +40,13 @@ fn err(src: &str) -> String {
 /// draw.
 #[test]
 fn an_array_of_arms_draws_one_path_each() {
-    let fig = ok("draw circle([0, 0],20) | name('a');
- draw circle([100, 0],20) | name('b');
- draw circle([0, 100],20) | name('c');
+    let fig = ok("draw circle([0, 0],20, name='a');
+ draw circle([100, 0],20, name='b');
+ draw circle([0, 100],20, name='c');
  draw edges('a',[
- arm('b') | arrow('end') | stroke('text'),
- arm('c') | arrow('end') | stroke('text'),
- arm('b') | angle(45) | stroke('text')
+ arm('b', arrow='end', stroke='text'),
+ arm('c', arrow='end', stroke='text'),
+ arm('b', angle=45, stroke='text')
  ]);");
     let paths = fig
         .items
@@ -59,26 +59,26 @@ fn an_array_of_arms_draws_one_path_each() {
 /// An arm with `angle` draws a bend. Other arms draw straight lines.
 #[test]
 fn an_arm_is_the_statement_it_spells() {
-    let block = "draw circle([0, 0],20) | name('a');
- draw circle([100, 0],20) | name('b');
+    let block = "draw circle([0, 0],20, name='a');
+ draw circle([100, 0],20, name='b');
  draw edges('a',[
- arm('b') | angle(45) | arrow('end') | stroke('text') | width(2) | name('e')
+ arm('b', angle=45, arrow='end', stroke='text', width=2, name='e')
  ]);";
-    let spelled = "draw circle([0, 0],20) | name('a');
- draw circle([100, 0],20) | name('b');
- draw bend('a','b') | angle(45) | arrow('end') | stroke('text') | width(2) | name('e');";
+    let spelled = "draw circle([0, 0],20, name='a');
+ draw circle([100, 0],20, name='b');
+ draw bend('a','b', angle=45, arrow='end', stroke='text', width=2, name='e');";
     assert_eq!(
         format!("{:?}", ok(block).items),
         format!("{:?}", ok(spelled).items),
         "块里的一条弧应当就是手写的那条弧"
     );
 
-    let block = "draw circle([0, 0],20) | name('a');
- draw circle([100, 0],20) | name('b');
- draw edges('a',[arm('b') | arrow('end') | stroke('text')]);";
-    let spelled = "draw circle([0, 0],20) | name('a');
- draw circle([100, 0],20) | name('b');
- draw line('a','b') | arrow('end') | stroke('text');";
+    let block = "draw circle([0, 0],20, name='a');
+ draw circle([100, 0],20, name='b');
+ draw edges('a',[arm('b', arrow='end', stroke='text')]);";
+    let spelled = "draw circle([0, 0],20, name='a');
+ draw circle([100, 0],20, name='b');
+ draw line('a','b', arrow='end', stroke='text');";
     assert_eq!(
         format!("{:?}", ok(block).items),
         format!("{:?}", ok(spelled).items)
@@ -89,9 +89,9 @@ fn an_arm_is_the_statement_it_spells() {
 /// including from an anchor when the block names one.
 #[test]
 fn every_arm_leaves_from_the_one_start() {
-    let fig = ok("draw rect([0, 0],[40, 40]) | name('e');
- draw circle([100, 100],10) | name('w');
- draw edges(anchor('e','north'),[arm('w') | arrow('end') | stroke('text')]);");
+    let fig = ok("draw rect([0, 0],[40, 40], name='e');
+ draw circle([100, 100],10, name='w');
+ draw edges(anchor('e','north'),[arm('w', arrow='end', stroke='text')]);");
     let Some(Item::Line { pts, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
@@ -101,10 +101,10 @@ fn every_arm_leaves_from_the_one_start() {
     assert!((pts[0].y - 40.0).abs() < 1e-3, "{pts:?}");
 }
 
-/// An arm requires a destination before its modifiers.
+/// An arm requires a destination before its options.
 #[test]
 fn an_arm_starts_with_a_coordinate() {
-    let message = err("draw point([0,0],'a');\ndraw edges('a',[arm() | arrow('end')]);");
+    let message = err("draw point([0,0],'a');\ndraw edges('a',[arm(arrow='end')]);");
     assert!(
         message.contains("2:17") && message.contains("Arity") && message.contains("arm"),
         "{message}"
@@ -132,9 +132,9 @@ fn the_destinations_need_an_array() {
 /// `line` is — the start included.
 #[test]
 fn the_start_is_trimmed_too() {
-    let fig = ok("draw circle([0, 0],20) | name('a');
- draw circle([200, 0],20) | name('b');
- draw edges('a',[arm('b') | stroke('text')]);");
+    let fig = ok("draw circle([0, 0],20, name='a');
+ draw circle([200, 0],20, name='b');
+ draw edges('a',[arm('b', stroke='text')]);");
     let Some(Item::Line { pts, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
@@ -144,15 +144,15 @@ fn the_start_is_trimmed_too() {
     assert!((pts[1].x - 180.0).abs() < 1e-3, "停在 b 的西边：{pts:?}");
 }
 
-/// The common `style(@edge)` on each `edges` value reaches every arm of
+/// The common `style=@edge` on each `edges` value reaches every arm of
 /// the four Petri net transitions.
 #[test]
 fn a_key_on_the_header_reaches_every_arm() {
-    let fig = ok("options() | stroke('text') | width(3) as @e;
- draw circle([0, 0],20) | name('a');
- draw circle([100, 0],20) | name('b');
- draw circle([0, 100],20) | name('c');
- draw edges('a',['b','c']) | style(@e);");
+    let fig = ok("options(stroke='text', width=3) as @e;
+ draw circle([0, 0],20, name='a');
+ draw circle([100, 0],20, name='b');
+ draw circle([0, 100],20, name='c');
+ draw edges('a',['b','c'], style=@e);");
     let lines: Vec<&Item> = fig
         .items
         .iter()
@@ -172,9 +172,9 @@ fn a_key_on_the_header_reaches_every_arm() {
 /// straitjacket.
 #[test]
 fn an_arm_overrides_a_key_from_the_header() {
-    let fig = ok("draw circle([0, 0],20) | name('a');
- draw circle([100, 0],20) | name('b');
- draw edges('a',[arm('b') | width(6)]) | width(3);");
+    let fig = ok("draw circle([0, 0],20, name='a');
+ draw circle([100, 0],20, name='b');
+ draw edges('a',[arm('b', width=6)], width=3);");
     let Some(Item::Line { style, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Line { .. }))
     else {
@@ -195,10 +195,10 @@ fn the_header_refuses_a_destination() {
 
 #[test]
 fn the_header_cannot_give_every_arm_the_same_path_name() {
-    let message = err("draw edges([0, 0],[[10, 0],[0, 10]]) | name('e');");
+    let message = err("draw edges([0, 0],[[10, 0],[0, 10]], name='e');");
     assert!(message.contains("`edges` cannot share a name"), "{message}");
     let message = err(
-        "options() | name('e') as @named; draw edges([0, 0],[[10, 0],[0, 10]]) | style(@named);",
+        "options(name='e') as @named; draw edges([0, 0],[[10, 0],[0, 10]], style=@named);",
     );
     assert!(
         message.contains("`name` cannot be written inside `style`"),

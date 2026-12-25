@@ -163,7 +163,7 @@ impl Compiler<'_> {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `phase('{word}')`; there are two: `origin` (tied to the origin, as in TikZ) and `corner` (tied to the minimum corner)"
+                            "Unknown `phase='{word}'`; there are two: `origin` (tied to the origin, as in TikZ) and `corner` (tied to the minimum corner)"
                         ),
                     });
                     Phase::Origin
@@ -196,7 +196,7 @@ impl Compiler<'_> {
         // PGF's first line: the integer part of `lo / step`, then one step up
         // if that landed below the corner — `\divide` truncates toward zero,
         // which for a negative quotient is already a rounding up
-        // (`pgfcorepathconstruct.code.tex:1150-1156`). `phase("corner")` simply
+        // (`pgfcorepathconstruct.code.tex:1150-1156`). `phase="corner"` simply
         // starts at the corner.
         let start = match phase {
             Phase::Origin => {

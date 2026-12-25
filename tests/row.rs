@@ -62,7 +62,7 @@ fn math(fig: &helixlang::Figure, i: usize) -> (f32, f32) {
 /// 第二段起在第一段的右边缘，第三段起在第二段的右边缘：位移是量出来的。
 #[test]
 fn a_row_lays_its_pieces_one_after_the_other() {
-    let fig = ok(r#"draw row([10, 50],["半径",math("r"),"是 5"]) | gap(8);"#);
+    let fig = ok(r#"draw row([10, 50],["半径",math("r"),"是 5"], gap=8);"#);
     let (x0, w0) = text(&fig, 0);
     let (x1, w1) = math(&fig, 1);
     let (x2, _) = text(&fig, 2);
@@ -85,8 +85,8 @@ fn a_row_lays_its_pieces_one_after_the_other() {
 /// 段末的空格不是字，是一段空白：字还是那么宽，下一段却被推远。
 #[test]
 fn a_space_at_the_end_of_a_piece_is_a_gap_too() {
-    let tight = ok(r#"draw row([10, 50],["半径",math("r")]) | gap(8);"#);
-    let spaced = ok(r#"draw row([10, 50],["半径 ",math("r")]) | gap(8);"#);
+    let tight = ok(r#"draw row([10, 50],["半径",math("r")], gap=8);"#);
+    let spaced = ok(r#"draw row([10, 50],["半径 ",math("r")], gap=8);"#);
     let (t0, tw) = text(&tight, 0);
     let (s0, sw) = text(&spaced, 0);
     let (t1, _) = math(&tight, 1);
@@ -104,8 +104,8 @@ fn a_space_at_the_end_of_a_piece_is_a_gap_too() {
 /// Increasing `gap` moves every later piece in the row.
 #[test]
 fn the_gap_is_the_same_between_every_pair() {
-    let tight = ok(r#"draw row([10, 50],["甲","乙","丙"]) | gap(0);"#);
-    let loose = ok(r#"draw row([10, 50],["甲","乙","丙"]) | gap(24);"#);
+    let tight = ok(r#"draw row([10, 50],["甲","乙","丙"], gap=0);"#);
+    let loose = ok(r#"draw row([10, 50],["甲","乙","丙"], gap=24);"#);
     let (t0, tw) = text(&tight, 0);
     let (l0, _) = text(&loose, 0);
     let (t1, _) = text(&tight, 1);
@@ -127,7 +127,7 @@ fn the_gap_is_the_same_between_every_pair() {
 /// 字号与颜色写在整行上，正文与公式都照办。
 #[test]
 fn one_size_and_one_colour_run_through_the_whole_line() {
-    let fig = ok(r#"draw row([10, 50],["面积",math("S")]) | size(20) | color('warm');"#);
+    let fig = ok(r#"draw row([10, 50],["面积",math("S")], size=20, color='warm');"#);
     let warm = helixlang::palette::get("warm").expect("调色板里有 warm");
     for item in &fig.items {
         match item {
@@ -147,7 +147,7 @@ fn one_size_and_one_colour_run_through_the_whole_line() {
 /// 一段里可以有两种颜色：拆成两个 run，位置照样接着量。
 #[test]
 fn a_piece_may_hold_more_than_one_ink() {
-    let fig = ok(r#"draw row([10, 50],["[半径]{color=warm}r"," 是 5"]) | gap(6);"#);
+    let fig = ok(r#"draw row([10, 50],["[半径]{color=warm}r"," 是 5"], gap=6);"#);
     let (x0, w0) = text(&fig, 0);
     let (x1, _) = text(&fig, 1);
     let warm = helixlang::palette::get("warm").expect("调色板里有 warm");
@@ -179,7 +179,7 @@ fn a_row_says_what_it_cannot_hold() {
         ("draw row([10,50],['甲\\n乙']);", "is a single line"),
         ("draw row([10,50],[math()]);", "Arity"),
         ("draw row([0,0],['first',3]);", "Row piece 2 requires text"),
-        ("draw row(['甲']) | size(12);", "Arity"),
+        ("draw row(['甲'], size=12);", "Arity"),
         ("draw row([10,50],[20,50],['甲']);", "Arity"),
     ] {
         let error = err(source);
@@ -190,7 +190,7 @@ fn a_row_says_what_it_cannot_hold() {
 #[test]
 fn local_keys_measure_pieces_and_restore_defaults() {
     let fig = ok(
-        r#"draw row([0,0],[text("A") | size(24) | face('serif') | cut('bold'),math("x") | size(18) | color('warm'),"B"]) | size(12) | gap(3);"#,
+        r#"draw row([0,0],[text("A", size=24, face='serif', cut='bold'),math("x", size=18, color='warm'),"B"], size=12, gap=3);"#,
     );
     let Item::Text {
         size,
@@ -235,23 +235,22 @@ fn local_keys_measure_pieces_and_restore_defaults() {
 #[test]
 fn reject_invalid_piece_options() {
     for (piece, expected) in [
-        ("text('a') | size(-1)", "negative"),
-        ("math('x') | face('mono')", "face"),
-        ("text('a') | gap(2)", "gap"),
-        ("math('x') | color('none')", "color"),
-        ("text('a') | rotate(1)", "rotate"),
+        ("text('a', size=-1)", "negative"),
+        ("math('x', face='mono')", "face"),
+        ("text('a', gap=2)", "gap"),
+        ("math('x', color='none')", "color"),
+        ("text('a', rotate=1)", "rotate"),
     ] {
         let message = err(&format!("draw row([0,0],[{piece}]);"));
         assert!(message.contains(expected), "{piece}: {message}");
     }
-    err(r#"draw math([0,0],"x") | rotate(20) | bg('warm');"#);
+    err(r#"draw math([0,0],"x", rotate=20, bg='warm');"#);
 }
 
 #[test]
 fn rotated_formula_swaps_bounds_and_uses_both_writers() {
-    let a = ok(r#"draw math([30,40],"x+y") | size(20) | anchor('center');"#);
-    let b =
-        ok(r#"draw math([30,40],"x+y") | size(20) | anchor('center') | rotate(90);"#);
+    let a = ok(r#"draw math([30,40],"x+y", size=20, anchor='center');"#);
+    let b = ok(r#"draw math([30,40],"x+y", size=20, anchor='center', rotate=90);"#);
     assert!(
         (a.bounds.max.x - a.bounds.min.x - b.bounds.max.y + b.bounds.min.y).abs()
             < 0.001
@@ -276,9 +275,8 @@ fn rotated_formula_swaps_bounds_and_uses_both_writers() {
 
 #[test]
 fn turned_row_shares_one_pivot() {
-    let fig = ok(
-        r#"draw row([10,30],[math("x") | size(24),math("x") | size(24)]) | rotate(90);"#,
-    );
+    let fig =
+        ok(r#"draw row([10,30],[math("x", size=24),math("x", size=24)], rotate=90);"#);
     let Item::Math {
         pos: a,
         rotate,
@@ -298,13 +296,13 @@ fn turned_row_shares_one_pivot() {
 
 #[test]
 fn a_row_gap_takes_horizontal_then_vertical_spacing() {
-    let src = r#"draw row([0,50],["A","B",'\n',"C","D"]) | matrix() | gap(16,8);"#;
+    let src = r#"draw row([0,50],["A","B",'\n',"C","D"], matrix=true, gap=[16,8]);"#;
     let fig = ok(src);
     assert_eq!(
         helixlang::svg::to_svg(&fig),
-        helixlang::svg::to_svg(&ok(&src.replace("gap(16,8)", "gap([16,8])")))
+        helixlang::svg::to_svg(&ok(&src.replace("gap=[16,8]", "gap=[8+8,4*2]")))
     );
-    let wider = ok(&src.replace("gap(16,8)", "gap(20,11)"));
+    let wider = ok(&src.replace("gap=[16,8]", "gap=[20,11]"));
     let get = |item: &Item| match item {
         Item::Text { pos, .. } => *pos,
         _ => panic!("expected text"),
@@ -318,7 +316,7 @@ fn a_row_gap_takes_horizontal_then_vertical_spacing() {
 #[test]
 fn stacked_mixed_rows_share_baselines_and_reserve_tall_formulas() {
     let fig = ok(
-        r#"draw row([10,100],["Slope",math("m"),'\n',"Ratio",math("\frac{a}{b}") | size(36)]) | size(12) | gap(6,5);"#,
+        r#"draw row([10,100],["Slope",math("m"),'\n',"Ratio",math("\frac{a}{b}", size=36)], size=12, gap=[6,5]);"#,
     );
     let [
         Item::Text { pos: a, .. },
@@ -348,7 +346,7 @@ fn stacked_mixed_rows_share_baselines_and_reserve_tall_formulas() {
 fn a_matrix_shares_column_origins_and_one_rotation() {
     for angle in [0, 90] {
         let fig = ok(&format!(
-            r#"draw row([12,100],["V",math("V"),'\n',"Resistance",math("V")]) | matrix() | rotate({angle});"#
+            r#"draw row([12,100],["V",math("V"),'\n',"Resistance",math("V")], matrix=true, rotate={angle});"#
         ));
         let [
             Item::Text { .. },
@@ -375,8 +373,8 @@ fn broken_rows_are_diagnosed() {
         r#"draw row([0,0],['\n',"x"]);"#,
         r#"draw row([0,0],["x",'\n']);"#,
         r#"draw row([0,0],["x",'\n','\n',"y"]);"#,
-        r#"draw row([0,0],["a","b",'\n',"x"]) | matrix();"#,
-        r#"draw row([0,0],["x",'\n',"y"]) | gap(6,-1);"#,
+        r#"draw row([0,0],["a","b",'\n',"x"], matrix=true);"#,
+        r#"draw row([0,0],["x",'\n',"y"], gap=[6,-1]);"#,
     ] {
         err(src);
     }
@@ -385,7 +383,7 @@ fn broken_rows_are_diagnosed() {
 #[test]
 fn named_matrix_fits_a_frame() {
     let f = ok(
-        r#"draw group() | name('panel') { draw row([0,50],["R",math("U/I"),'\n',"Power",math("UI")]) | matrix(); } draw rect('panel') | fit() | pad(6);"#,
+        r#"draw group(name='panel') { draw row([0,50],["R",math("U/I"),'\n',"Power",math("UI")], matrix=true); } draw rect('panel', fit=true, pad=6);"#,
     );
     assert_eq!(f.items.len(), 5);
 }

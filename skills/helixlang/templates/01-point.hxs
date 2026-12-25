@@ -1,6 +1,6 @@
 // 出处：docs/topics/coordinates.md:107（图 named）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw point([60, 60],"a") | dot() | fill("warm");
-draw line("a",[180, 120]) | stroke("accent") | width(1.6);
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw point([60, 60],"a", dot=true, fill="warm");
+draw line("a",[180, 120], stroke="accent", width=1.6);

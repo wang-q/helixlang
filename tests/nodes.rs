@@ -64,19 +64,17 @@ fn circle(fig: &helixlang::Figure) -> (P, f32) {
 
 #[test]
 fn a_box_grows_with_its_words() {
-    let one = size(&ok("draw rect([0, 0]) | text(\"a\") | inset(0);\n"));
-    let many = size(&ok("draw rect([0, 0]) | text(\"aaaaaaaa\") | inset(0);\n"));
+    let one = size(&ok("draw rect([0, 0], text=\"a\", inset=0);\n"));
+    let many = size(&ok("draw rect([0, 0], text=\"aaaaaaaa\", inset=0);\n"));
     assert!(many.0 > one.0, "八个字母要比一个宽：{many:?} vs {one:?}");
-    let big = size(&ok(
-        "draw rect([0, 0]) | text(\"a\") | font(24) | inset(0);\n",
-    ));
+    let big = size(&ok("draw rect([0, 0], text=\"a\", font=24, inset=0);\n"));
     assert!(big.1 > one.1, "字大了盒子要高：{big:?} vs {one:?}");
 }
 
 #[test]
 fn inset_reaches_all_four_sides() {
-    let tight = size(&ok("draw rect([0, 0]) | text(\"ab\") | inset(0);\n"));
-    let loose = size(&ok("draw rect([0, 0]) | text(\"ab\") | inset(10);\n"));
+    let tight = size(&ok("draw rect([0, 0], text=\"ab\", inset=0);\n"));
+    let loose = size(&ok("draw rect([0, 0], text=\"ab\", inset=10);\n"));
     assert!((loose.0 - tight.0 - 20.0).abs() < 1e-3, "左右各 10");
     assert!((loose.1 - tight.1 - 20.0).abs() < 1e-3, "上下各 10");
 }
@@ -87,7 +85,7 @@ fn inset_reaches_all_four_sides() {
 #[test]
 fn a_circle_takes_the_half_diagonal() {
     let fig = ok(
-        "draw rect([0, 0]) | math(\"p_2\") | inset(0);\ndraw circle([100, 0]) | math(\"p_2\") | inset(0);\n",
+        "draw rect([0, 0], math=\"p_2\", inset=0);\ndraw circle([100, 0], math=\"p_2\", inset=0);\n",
     );
     let (w, h) = size(&fig);
     let (center, r) = circle(&fig);
@@ -98,7 +96,7 @@ fn a_circle_takes_the_half_diagonal() {
 
 #[test]
 fn the_label_sits_in_the_middle_of_the_box() {
-    let fig = ok("draw rect([100, 100]) | text(\"hi\") | inset(6);\n");
+    let fig = ok("draw rect([100, 100], text=\"hi\", inset=6);\n");
     let (min, max) = rect(&fig);
     let Some(Item::Text { pos, anchor, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Text { .. }))
@@ -118,13 +116,13 @@ fn the_label_sits_in_the_middle_of_the_box() {
 
 #[test]
 fn a_written_size_stays_exact_and_says_what_does_not_fit() {
-    let fig = ok("draw rect([0, 0]) | size([200, 60]) | text(\"hi\");\n");
+    let fig = ok("draw rect([0, 0], size=[200, 60], text=\"hi\");\n");
     let (w, h) = size(&fig);
     assert!(
         (w - 200.0).abs() < 1e-3 && (h - 60.0).abs() < 1e-3,
         "{w}×{h}"
     );
-    let message = err("draw rect([0, 0]) | size([10, 10]) | text(\"much too wide\");\n");
+    let message = err("draw rect([0, 0], size=[10, 10], text=\"much too wide\");\n");
     assert!(
         message.contains("The text does not fit in a 10×10 box")
             && message.contains("`size`"),
@@ -134,10 +132,10 @@ fn a_written_size_stays_exact_and_says_what_does_not_fit() {
 
 #[test]
 fn a_written_radius_stays_exact_and_says_what_does_not_fit() {
-    let fig = ok("draw circle([0, 0],40) | math(\"p_1\");\n");
+    let fig = ok("draw circle([0, 0],40, math=\"p_1\");\n");
     let (_, r) = circle(&fig);
     assert!((r - 40.0).abs() < 1e-3, "写死的半径就是半径：{r}");
-    let message = err("draw circle([0, 0],3) | math(\"p_1\");\n");
+    let message = err("draw circle([0, 0],3, math=\"p_1\");\n");
     assert!(
         message.contains("The text does not fit in a circle of radius 3")
             && message.contains("`r`"),
@@ -147,7 +145,7 @@ fn a_written_radius_stays_exact_and_says_what_does_not_fit() {
 
 #[test]
 fn a_circle_does_not_take_an_anchor_key() {
-    let message = err("draw circle([0, 0],40) | anchor('north');\n");
+    let message = err("draw circle([0, 0],40, anchor='north');\n");
     assert!(
         message.contains("`circle` hangs by its center"),
         "圆的坐标就是圆心：{message}"
@@ -157,7 +155,7 @@ fn a_circle_does_not_take_an_anchor_key() {
 #[test]
 fn a_fitted_box_cannot_hold_words() {
     let message = err(
-        "draw rect([0, 0],[40, 40]) | name('a');\ndraw rect('a') | fit() | text(\"no\");\n",
+        "draw rect([0, 0],[40, 40], name='a');\ndraw rect('a', fit=true, text=\"no\");\n",
     );
     assert!(
         message.contains("A `fit` box derives its size"),
@@ -167,7 +165,7 @@ fn a_fitted_box_cannot_hold_words() {
 
 #[test]
 fn words_come_in_one_kind() {
-    let message = err("draw rect([0, 0]) | text(\"a\") | math(\"b\");\n");
+    let message = err("draw rect([0, 0], text=\"a\", math=\"b\");\n");
     assert!(
         message.contains("cannot both be written"),
         "一个形状只装一段字：{message}"
@@ -176,12 +174,11 @@ fn words_come_in_one_kind() {
 
 #[test]
 fn shape_words_require_a_colour() {
-    let message = err("draw rect([0, 0]) | text(\"x\") | color('none');\n");
+    let message = err("draw rect([0, 0], text=\"x\", color='none');\n");
     assert!(message.contains("Text needs a color"), "{message}");
 
-    let message = err(
-        "draw circle([0, 0]) | text(\"x\") | split_node(text(\"y\") | color('none'));\n",
-    );
+    let message =
+        err("draw circle([0, 0], text=\"x\", split=text(\"y\", color='none'));\n");
     assert!(message.contains("Text needs a color"), "{message}");
 }
 
@@ -191,8 +188,8 @@ fn shape_words_require_a_colour() {
 /// baselines — so the box and the words keep agreeing about how tall they are.
 #[test]
 fn a_box_grows_by_one_line_gap_for_each_break() {
-    let one = size(&ok("draw rect([0, 0]) | text(\"ab\") | inset(0);\n"));
-    let two = size(&ok("draw rect([0, 0]) | text(\"ab\\ncd\") | inset(0);\n"));
+    let one = size(&ok("draw rect([0, 0], text=\"ab\", inset=0);\n"));
+    let two = size(&ok("draw rect([0, 0], text=\"ab\\ncd\", inset=0);\n"));
     assert!(
         (two.1 - one.1 - 14.4).abs() < 1e-3,
         "12 号字的行距是 14.4：{} + 14.4 应当等于 {}",
@@ -209,8 +206,8 @@ fn a_box_grows_by_one_line_gap_for_each_break() {
 /// block hung out of the bottom of the box.)
 #[test]
 fn a_block_straddles_the_line_a_lone_label_sat_on() {
-    let one = ok("draw rect([100, 100]) | text(\"ab\") | inset(4);\n");
-    let two = ok("draw rect([100, 100]) | text(\"ab\\ncd\") | inset(4);\n");
+    let one = ok("draw rect([100, 100], text=\"ab\", inset=4);\n");
+    let two = ok("draw rect([100, 100], text=\"ab\\ncd\", inset=4);\n");
     let (lone_min, lone_max) = rect(&one);
     let (block_min, block_max) = rect(&two);
     let baselines = |fig: &helixlang::Figure| -> Vec<f32> {
@@ -264,24 +261,22 @@ fn align_puts_the_short_line_on_the_edge_it_names() {
         out.push((max.x - 4.0, helixlang::Anchor::Center));
         out
     };
-    let centred = lines("draw rect([100, 100]) | text(\"wide\\ns\") | inset(4);\n");
+    let centred = lines("draw rect([100, 100], text=\"wide\\ns\", inset=4);\n");
     assert!(
         centred[0].0 == centred[1].0 && centred[0].1 == helixlang::Anchor::Center,
         "默认中正：{:?}",
         &centred[..2]
     );
-    let left = lines(
-        "draw rect([100, 100]) | text(\"wide\\ns\") | align('left') | inset(4);\n",
-    );
+    let left =
+        lines("draw rect([100, 100], text=\"wide\\ns\", align='left', inset=4);\n");
     assert!(
         left[0].0 == left[2].0 && left[1].0 == left[2].0,
         "两条都贴框的左内边：{:?}",
         &left[..3]
     );
     assert_eq!(left[0].1, helixlang::Anchor::West);
-    let right = lines(
-        "draw rect([100, 100]) | text(\"wide\\ns\") | align('right') | inset(4);\n",
-    );
+    let right =
+        lines("draw rect([100, 100], text=\"wide\\ns\", align='right', inset=4);\n");
     assert!(
         right[0].0 == right[3].0 && right[1].0 == right[3].0,
         "两条都贴框的右内边：{:?}",
@@ -295,8 +290,7 @@ fn align_puts_the_short_line_on_the_edge_it_names() {
 /// a reader of a turned node expects is the block as a whole, rotated.
 #[test]
 fn a_turned_block_turns_as_one_piece() {
-    let fig =
-        ok("draw rect([100, 100]) | size([90, 50]) | text(\"ab\\ncd\") | rotate(90);\n");
+    let fig = ok("draw rect([100, 100], size=[90, 50], text=\"ab\\ncd\", rotate=90);\n");
     let baselines: Vec<P> = fig
         .items
         .iter()
@@ -318,9 +312,9 @@ fn a_turned_block_turns_as_one_piece() {
 
 #[test]
 fn align_takes_three_words_and_says_so() {
-    let message = err("draw rect([0, 0]) | text(\"a\") | align('middle');\n");
+    let message = err("draw rect([0, 0], text=\"a\", align='middle');\n");
     assert!(message.contains("`align` accepts"), "{message}");
-    let message = err("draw circle([0, 0]) | math(\"p\") | align('left');\n");
+    let message = err("draw circle([0, 0], math=\"p\", align='left');\n");
     assert!(
         message.contains("a formula is one line"),
         "对齐是给分行的字：{message}"
@@ -329,7 +323,7 @@ fn align_takes_three_words_and_says_so() {
 
 #[test]
 fn inset_without_words_is_a_typo() {
-    let message = err("draw rect([0, 0],[40, 40]) | inset(4);\n");
+    let message = err("draw rect([0, 0],[40, 40], inset=4);\n");
     assert!(
         message.contains("contains no text"),
         "`inset` 是字到边框的距离：{message}"
@@ -341,8 +335,7 @@ fn inset_without_words_is_a_typo() {
 /// drawn with its words hanging out of the box.
 #[test]
 fn a_node_is_not_something_scale_may_stretch() {
-    let message =
-        err("draw group() | scale(2) {\n  draw rect([0, 0]) | text(\"hi\");\n}\n");
+    let message = err("draw group(scale=2) {\n  draw rect([0, 0], text=\"hi\");\n}\n");
     assert!(
         message.contains("cannot be inside `scale`"),
         "字不缩，框也不该缩：{message}"
@@ -354,7 +347,7 @@ fn a_node_is_not_something_scale_may_stretch() {
 /// is not.
 #[test]
 fn a_named_node_puts_its_anchors_where_it_is_drawn() {
-    let fig = ok("draw circle([100, 100]) | math(\"p_1\") | name('p');\n");
+    let fig = ok("draw circle([100, 100], math=\"p_1\", name='p');\n");
     let (_, r) = circle(&fig);
     let Some(Place::Shape(shape)) = fig.names.get("p") else {
         panic!("`p` 应当是一个形状");
@@ -373,7 +366,7 @@ fn a_named_node_puts_its_anchors_where_it_is_drawn() {
 #[test]
 fn a_diagonal_anchor_of_a_circle_is_on_the_rim() {
     let fig = ok(
-        "draw circle([0, 0],30) | name('c');\ndraw point(anchor('c','north_east'),'q');",
+        "draw circle([0, 0],30, name='c');\ndraw point(anchor('c','north_east'),'q');",
     );
     let Some(Place::Point(q)) = fig.names.get("q") else {
         panic!("`q` 应当是一个点");
@@ -396,7 +389,7 @@ fn a_diagonal_anchor_of_a_circle_is_on_the_rim() {
 #[test]
 fn a_bent_edge_lands_on_the_horizontal_diameter() {
     let fig = ok(
-        "draw circle([0, 0],20) | name('b');\ndraw circle([70, 70],20) | name('a');\ndraw bend('b','a') | angle(45) | stroke('text');\n",
+        "draw circle([0, 0],20, name='b');\ndraw circle([70, 70],20, name='a');\ndraw bend('b','a', angle=45, stroke='text');\n",
     );
     let Some(Item::Curve { p0, p3, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Curve { .. }))
@@ -413,20 +406,18 @@ fn a_bent_edge_lands_on_the_horizontal_diameter() {
     );
 }
 
-/// `minimum` is TikZ's `minimum size`. It sets a floor under a short label,
+/// `min` is TikZ's `minimum size`. It sets a floor under a short label,
 /// while a longer label can still determine the width.
 ///
-/// Check that processing label options leaves `minimum` available for the box.
+/// Check that processing label options leaves `min` available for the box.
 #[test]
 fn a_floor_holds_the_box_up_to_a_size() {
-    let small = size(&ok("draw rect([0, 0]) | text(\"a\") | inset(9);\n"));
-    let floored = size(&ok(
-        "draw rect([0, 0]) | text(\"a\") | inset(9) | minimum(52);\n",
-    ));
+    let small = size(&ok("draw rect([0, 0], text=\"a\", inset=9);\n"));
+    let floored = size(&ok("draw rect([0, 0], text=\"a\", inset=9, min=52);\n"));
     assert!(small.0 < 52.0 && small.1 < 52.0, "{small:?}");
     assert_eq!(floored, (52.0, 52.0));
     let long = size(&ok(
-        "draw rect([0, 0]) | text(\"abcdefghij\") | inset(9) | minimum(52);\n",
+        "draw rect([0, 0], text=\"abcdefghij\", inset=9, min=52);\n",
     ));
     assert!(long.0 > 52.0, "字比下限宽，宽由字定：{long:?}");
     assert_eq!(long.1, 52.0);
@@ -436,25 +427,20 @@ fn a_floor_holds_the_box_up_to_a_size() {
 /// at least half of it, the way PGF reads a node's minimum size.
 #[test]
 fn a_floor_sets_the_circle_diameter() {
-    let (_, bare) = circle(&ok("draw circle([0, 0]) | text(\"a\") | inset(9);\n"));
-    let (_, floored) = circle(&ok(
-        "draw circle([0, 0]) | text(\"a\") | inset(9) | minimum(52);\n",
-    ));
+    let (_, bare) = circle(&ok("draw circle([0, 0], text=\"a\", inset=9);\n"));
+    let (_, floored) =
+        circle(&ok("draw circle([0, 0], text=\"a\", inset=9, min=52);\n"));
     assert!(bare < 26.0, "{bare}");
     assert!((floored - 26.0).abs() < 1e-3, "r = {floored}");
 }
 
 #[test]
 fn circle_width_and_height_floors_both_set_its_diameter() {
-    let (_, width_floor) = circle(&ok(
-        "draw circle([0, 0]) | text(\"a\") | minimum([52,0]);\n",
-    ));
-    let (_, height_floor) = circle(&ok(
-        "draw circle([0, 0]) | text(\"a\") | minimum([0,60]);\n",
-    ));
-    let (_, both_floors) = circle(&ok(
-        "draw circle([0, 0]) | text(\"a\") | minimum([52,60]);\n",
-    ));
+    let (_, width_floor) = circle(&ok("draw circle([0, 0], text=\"a\", min=[52,0]);\n"));
+    let (_, height_floor) =
+        circle(&ok("draw circle([0, 0], text=\"a\", min=[0,60]);\n"));
+    let (_, both_floors) =
+        circle(&ok("draw circle([0, 0], text=\"a\", min=[52,60]);\n"));
     assert!((width_floor - 26.0).abs() < 1e-3, "r = {width_floor}");
     assert!((height_floor - 30.0).abs() < 1e-3, "r = {height_floor}");
     assert!((both_floors - 30.0).abs() < 1e-3, "r = {both_floors}");
@@ -465,19 +451,19 @@ fn circle_width_and_height_floors_both_set_its_diameter() {
 #[test]
 fn a_floor_needs_words_to_hold() {
     for source in [
-        "draw rect([0, 0]) | size([20, 20]) | minimum(52);",
-        "draw circle([0, 0],20) | text(\"x\") | minimum(52);",
-        "draw rect([[0, 0],[20, 20]]) | fit() | minimum(52);",
+        "draw rect([0, 0], size=[20, 20], min=52);",
+        "draw circle([0, 0],20, text=\"x\", min=52);",
+        "draw rect([[0, 0],[20, 20]], fit=true, min=52);",
     ] {
         let message = err(source);
-        assert!(message.contains("`minimum`"), "{source}: {message}");
+        assert!(message.contains("`min`"), "{source}: {message}");
     }
 }
 
-/// `point([0,0],"p") | dot()` uses the default fill, as covered by `tests/ink.rs`.
+/// `point([0,0],"p", dot=true)` uses the default fill, as covered by `tests/ink.rs`.
 #[test]
 fn a_dot_with_no_colour_is_filled_with_the_body_ink() {
-    let figure = ok("draw point([10, 10],'a') | dot();\n");
+    let figure = ok("draw point([10, 10],'a', dot=true);\n");
     let [Item::Point { style, .. }] = &figure.items[..] else {
         panic!("应该只有一个点：{:?}", figure.items);
     };
@@ -486,8 +472,8 @@ fn a_dot_with_no_colour_is_filled_with_the_body_ink() {
         Some(helixlang::Paint::Solid(helixlang::palette::text()))
     );
     assert!(style.stroke.is_none(), "点是一条面，不是一圈线");
-    for ink in ["| fill('warm')", "| stroke('accent')"] {
-        let drawn = ok(&format!("draw point([10, 10],'a') | dot() {ink};\n"))
+    for ink in ["| with(fill='warm')", "| with(stroke='accent')"] {
+        let drawn = ok(&format!("draw point([10, 10],'a', dot=true) {ink};\n"))
             .items
             .len();
         assert_eq!(drawn, 1, "{ink} 是一支墨：点要画出来");
@@ -508,11 +494,11 @@ fn a_point_without_dot_is_a_place_and_draws_nothing() {
 #[test]
 fn a_tabular_is_a_box_and_four_runs() {
     let fig = ok(
-        "draw rect([150, 80]) | size([258, 64]) | stroke('text') | width(0.8);
- draw text([86, 95],\"upper left\") | size(20) | color('text') | anchor('center');
- draw text([208, 95],\"upper right\") | size(20) | color('text') | anchor('center');
- draw text([86, 66],\"lower left\") | size(20) | color('text') | anchor('center');
- draw text([208, 66],\"lower right\") | size(20) | color('text') | anchor('center');
+        "draw rect([150, 80], size=[258, 64], stroke='text', width=0.8);
+ draw text([86, 95],\"upper left\", size=20, color='text', anchor='center');
+ draw text([208, 95],\"upper right\", size=20, color='text', anchor='center');
+ draw text([86, 66],\"lower left\", size=20, color='text', anchor='center');
+ draw text([208, 66],\"lower right\", size=20, color='text', anchor='center');
 ",
     );
     assert_eq!(fig.items.len(), 5, "一个框加四个词");
@@ -555,7 +541,7 @@ fn a_tabular_is_a_box_and_four_runs() {
 /// 的口径把它记成能画（`09-chapter-account.md`）。
 #[test]
 fn an_execute_at_begin_node_is_one_run_of_text() {
-    let fig = ok("draw text([150, 80],\"ABCD\") | size(40);\n");
+    let fig = ok("draw text([150, 80],\"ABCD\", size=40);\n");
     assert_eq!(fig.items.len(), 1, "一段字，没有框也没有别的图元");
     let words: Vec<_> = fig
         .items
@@ -576,7 +562,7 @@ fn an_execute_at_begin_node_is_one_run_of_text() {
 #[test]
 fn a_late_label_is_a_label_on_the_shape() {
     let fig =
-        ok("draw circle([0, 0],20) | text(\"Hello\") | label(['north',\"world\"]);\n");
+        ok("draw circle([0, 0],20, text=\"Hello\") | label(['north',\"world\"]);\n");
     let (_, r) = circle(&fig);
     assert!((r - 20.0).abs() < 1e-3, "圆还是那个圆：{r}");
     let words: Vec<_> = fig
@@ -602,30 +588,20 @@ fn a_late_label_is_a_label_on_the_shape() {
 #[test]
 fn negative_size_floors_are_rejected() {
     for value in ["-1", "-1e-100", "[-1,0]", "[0,-1]"] {
-        let message = err(&format!(
-            "draw rect([0,0]) | text(\"x\") | minimum({value});"
-        ));
-        assert!(
-            message.contains("`minimum` cannot be negative"),
-            "{message}"
-        );
-        let message = err(&format!(
-            "draw circle([0,0]) | text(\"x\") | minimum({value});"
-        ));
-        assert!(
-            message.contains("`minimum` cannot be negative"),
-            "{message}"
-        );
+        let message = err(&format!("draw rect([0,0], text=\"x\", min={value});"));
+        assert!(message.contains("`min` cannot be negative"), "{message}");
+        let message = err(&format!("draw circle([0,0], text=\"x\", min={value});"));
+        assert!(message.contains("`min` cannot be negative"), "{message}");
     }
 }
 
 #[test]
 fn negative_written_box_dimensions_are_rejected_for_rect_and_ellipse() {
     for source in [
-        "draw rect([0,0]) | size([-1, 10]);",
-        "draw rect([0,0]) | size([10, -1]);",
-        "draw ellipse([0,0]) | size([-1, 10]);",
-        "draw ellipse([0,0]) | size([10, -1]);",
+        "draw rect([0,0], size=[-1, 10]);",
+        "draw rect([0,0], size=[10, -1]);",
+        "draw ellipse([0,0], size=[-1, 10]);",
+        "draw ellipse([0,0], size=[10, -1]);",
     ] {
         let message = err(source);
         assert!(

@@ -133,7 +133,7 @@ fn every_preview_matches_its_compiled_canvas() {
 
 /// The first one is the entry point of the documentation, so it has to keep
 /// using what the text tells a reader to look at: a grid whose step is half the
-/// radius, one circle, one solid wedge, tick labels wearing `bg()`, and formulas
+/// radius, one circle, one solid wedge, tick labels wearing `bg=true`, and formulas
 /// in the colour of the line each one names.
 #[test]
 fn the_first_tutorial_teaches_what_it_says() {
@@ -191,7 +191,7 @@ fn the_first_tutorial_teaches_what_it_says() {
     assert_eq!(circles, 1);
     assert_eq!(wedges, 1, "角度扇形是这张图的重点");
 
-    // An axis-aligned `bg()` patch only covers earlier items. In the tutorial
+    // An axis-aligned `bg=true` patch only covers earlier items. In the tutorial
     // the circle precedes the two `\foreach` loops so the arc cannot cross the
     // digit 1. Check drawing order directly.
     assert!(
@@ -300,12 +300,12 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
         .join("\n");
     assert!(
         source.contains(r#"draw edges("e1",["#)
-            && source.matches(r#"]) | style(@edge);"#).count() == 8,
+            && source.matches(r#"], style=@edge);"#).count() == 8,
         "正文 §4 讲 `edges`，源文件里得真用它挂边"
     );
     assert!(
-        source.contains(r#"draw "w1" | beside("below",60) | circle(18)"#)
-            && source.contains(r#"draw "c1" | beside("left",60) | rect()"#),
+        source.contains(r#"draw "w1" | beside("below",60) | circle(18,"#)
+            && source.contains(r#"draw "c1" | beside("left",60) | rect(size="#),
         "正文 §3 讲 `beside`，源文件里得真用它定位"
     );
 
@@ -406,13 +406,12 @@ fn the_third_tutorial_constructs_its_point() {
     assert!(
         source
             .lines()
-            .any(|s| s.starts_with("draw circle(") && s.contains(" | through(")),
-        "正文 §3 讲 `through(…)`，源文件里得真用它画圆"
+            .any(|s| s.starts_with("draw circle(") && s.contains("through=")),
+        "正文 §3 讲 `through=…`，源文件里得真用它画圆"
     );
     assert!(
-        source.contains(r#"draw meet("D","E")"#)
-            && source.contains(r#"| take_side("above")"#),
-        "正文 §4 讲 `meet` 与 `take_side(…)`，源文件里得真用它求交点"
+        source.contains(r#"draw meet("D","E","#) && source.contains(r#"take="above""#),
+        "正文 §4 讲 `meet` 与 `take=…`，源文件里得真用它求交点"
     );
 
     let (a, b, c) = (
@@ -429,10 +428,7 @@ fn the_third_tutorial_constructs_its_point() {
             "等边三角形：边长 {side}，这里 {got}"
         );
     }
-    assert!(
-        c.y > a.y && c.y > b.y,
-        "`take_side('above')` 取上面那个：{c:?}"
-    );
+    assert!(c.y > a.y && c.y > b.y, "`take='above'` 取上面那个：{c:?}");
 
     let mut rims = Vec::new();
     let mut dots = 0;
@@ -536,20 +532,20 @@ fn the_second_euclid_tutorial_places_the_length() {
 
     // Both named rays must be extended and intersected in the source.
     assert!(
-        source.contains(r#"draw line("D",lerp("D","A",3.75))"#)
-            && source.contains(r#"draw line("D",lerp("D","B",3.75))"#),
+        source.contains(r#"draw line("D",lerp("D","A",3.75),"#)
+            && source.contains(r#"draw line("D",lerp("D","B",3.75),"#),
         "正文 §4 讲 `lerp`，源文件里得真把 DA、DB 延长出去"
     );
     assert!(
-        source.contains(r#"draw meet("H","ray_b")"#)
-            && source.contains(r#"draw meet("K","ray_a")"#),
+        source.contains(r#"draw meet("H","ray_b","#)
+            && source.contains(r#"draw meet("K","ray_a","#),
         "正文 §5 讲圆与线相交，源文件里得真这么算 G 与 L"
     );
     assert!(
         source
             .lines()
-            .any(|s| s.starts_with("draw circle(") && s.contains(" | through(")),
-        "两个圆都是 `through(…)`：半径是到那个点的距离"
+            .any(|s| s.starts_with("draw circle(") && s.contains("through=")),
+        "两个圆都是 `through=…`：半径是到那个点的距离"
     );
 
     let (a, b, c) = (
@@ -582,7 +578,7 @@ fn the_second_euclid_tutorial_places_the_length() {
     }
     assert!(
         d.y > a.y && d.y > b.y,
-        "`take_side('above')` 取 AB 上面那个：{d:?}"
+        "`take='above'` 取 AB 上面那个：{d:?}"
     );
 
     // G 在圆 H 上（半径 BC），L 在圆 K 上（半径 DG）。
@@ -597,7 +593,7 @@ fn the_second_euclid_tutorial_places_the_length() {
     let mut texts = Vec::new();
     for item in &figure.items {
         match item {
-            // Two of the four circles use `stroke("none")` and serve only to locate D.
+            // Two of the four circles use `stroke="none"` and serve only to locate D.
             Item::Circle { r, style, .. } => {
                 if style.fill.is_some() {
                     dots += 1;
@@ -626,7 +622,7 @@ fn the_second_euclid_tutorial_places_the_length() {
     assert_eq!(
         rims.len(),
         2,
-        "画出来的是两个圆：半径 BC 与 DG（另两个只用来算 D，`stroke('none')`）"
+        "画出来的是两个圆：半径 BC 与 DG（另两个只用来算 D，`stroke='none'`）"
     );
     for (got, want) in rims.iter().zip(want) {
         assert!((got - want).abs() < 1e-2, "圆的半径：{got} 对 {want}");
@@ -716,7 +712,7 @@ fn point(figure: &helixlang::Figure, name: &str) -> P {
 /// 端子圆 r=25.5、两个分叉圆关于中线对称、三条绕行线各两个折角、十三个箭头。
 ///
 /// Check serif italic and monospaced labels, a vertical two-stop
-/// gradient such as `fill(["text","miss"])` and rounded rectangles.
+/// gradient such as `fill=["text","miss"]` and rounded rectangles.
 #[test]
 fn the_graph_tutorial_draws_the_pascal_syntax() {
     let source = include_str!("../docs/tutorials/04-diagrams-as-simple-graphs.hxs");

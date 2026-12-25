@@ -18,7 +18,7 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     // The last `fill` or `pattern` call survives in each value. After style
     // expansion the local paint comes first, ahead of inherited defaults.
     let mut paint = keys.marks(&["fill", "pattern"]).into_iter();
-    // `fill("none")` written out loud, so that a `shading` in the same sentence
+    // `fill="none"` written out loud, so that a `shading` in the same sentence
     // is refused instead of quietly filling a face that was just taken away.
     let mut bare = false;
     if let Some(k) = paint.next() {
@@ -163,7 +163,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 Some(None) if phase.is_some() => diags.push(Diag {
                     line,
                     col,
-                    msg: "A solid stroke has no dash phase. Use `dash('solid')`.".into(),
+                    msg: "A solid stroke has no dash phase. Use `dash='solid'`.".into(),
                 }),
                 Some(p) => style.dash = p,
                 None => {
@@ -171,7 +171,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         line,
                         col,
                         msg: format!(
-                            "Unknown `dash('{s}')`: write a list of lengths or one of {}",
+                            "Unknown `dash='{s}'`: write a list of lengths or one of {}",
                             dash_names()
                         ),
                     });
@@ -206,7 +206,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 line: k.line,
                 col: k.col,
                 msg:
-                    "`dashexpand` only works for a pattern with one drawn and one blank segment: it rewrites the pattern as those two segments, and the second drawn segment of `dash([20,10,4,10])` would be swallowed"
+                    "`dashexpand` only works for a pattern with one drawn and one blank segment: it rewrites the pattern as those two segments, and the second drawn segment of `dash=[20,10,4,10]` would be swallowed"
                         .to_string(),
             }),
             None => diags.push(Diag {
@@ -249,7 +249,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                             line: k.line,
                             col: k.col,
                             msg: format!(
-                                "Unknown `arrow('{s}')`: use `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow('-Stealth')`)"
+                                "Unknown `arrow='{s}'`: use `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow='-Stealth'`)"
                             ),
                         });
                         Arrow::No
@@ -260,7 +260,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`arrow` requires `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow('-Stealth')`)"
+                    msg: "`arrow` requires `start`, `end`, `both`, `none`, or a quoted arrow style (`arrow='-Stealth'`)"
                         .to_string(),
                 });
                 style.arrow = Arrow::No;
@@ -300,7 +300,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `tips('{s}')`: use `true`, `proper`, `never`, or `false`. TikZ's `on draw` and `on proper draw` are the first two; tips here are already drawn on strokes"
+                            "Unknown `tips='{s}'`: use `true`, `proper`, `never`, or `false`. TikZ's `on draw` and `on proper draw` are the first two; tips here are already drawn on strokes"
                         ),
                     });
                     Tips::Always
@@ -342,7 +342,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 diags.push(Diag {
                     line: k.line,
                     col: k.col,
-                    msg: "`line_join` requires `miter`, `round`, or `bevel`".to_string(),
+                    msg: "`join` requires `miter`, `round`, or `bevel`".to_string(),
                 });
                 Join::Miter
             }
@@ -351,7 +351,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "Only a miter join takes a limit. Use `line_join('miter',limit)`."
+                msg: "Only a miter join takes a limit. Use `join=['miter',limit]`."
                     .into(),
             });
         }
@@ -373,7 +373,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     diags.push(Diag {
                         line: k.line,
                         col: k.col,
-                        msg: "`fading('none')` has no fade to rotate.".into(),
+                        msg: "`fading='none'` has no fade to rotate.".into(),
                     });
                 }
             }
@@ -385,7 +385,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `fading('{word}')`; the four directions are `south`, `north`, `east`, `west` (that side fades), and the four radial names must be quoted and match the library name: {}; `none` means no fade",
+                            "Unknown `fading='{word}'`; the four directions are `south`, `north`, `east`, `west` (that side fades), and the four radial names must be quoted and match the library name: {}; `none` means no fade",
                             RADIAL_NAMES.join("、")
                         ),
                     });
@@ -413,7 +413,7 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "Unknown `fading('{name}')`; the four radial names are {}",
+                        "Unknown `fading='{name}'`; the four radial names are {}",
                         RADIAL_NAMES.join("、")
                     ),
                 }),

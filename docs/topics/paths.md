@@ -20,9 +20,9 @@
 同一条路径。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([30, 25],[190, 25]) | width(2) | stroke("text");
-draw line([30, 60],[190, 60]) | width(2) | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([30, 25],[190, 25], width=2, stroke="text");
+draw line([30, 60],[190, 60], width=2, stroke="text");
 ```
 
 <!-- fig one-statement -->
@@ -40,10 +40,10 @@ draw line([30, 60],[190, 60]) | width(2) | stroke("text");
 线宽。手册 155 页用 10pt 画这件事，这里同样 10。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([18, 18],[70, 70]) | width(10) | stroke("text");
-draw line([70, 70],[122, 18]) | width(10) | stroke("text");
-draw line([148, 18],[192, 70],[236, 18]) | width(10) | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([18, 18],[70, 70], width=10, stroke="text");
+draw line([70, 70],[122, 18], width=10, stroke="text");
+draw line([148, 18],[192, 70],[236, 18], width=10, stroke="text");
 ```
 
 <!-- fig join -->
@@ -64,10 +64,10 @@ draw line([148, 18],[192, 70],[236, 18]) | width(10) | stroke("text");
 矩形加一个圆，填一次之后两支子路径相交的那一片只有一层墨。
 
 ```hxs
-draw rect([0, 0],[270, 100]) | fill("bg");
-draw paths() | fill(alpha("text",0.3)) { draw rect([20, 20],[100, 80]); draw circle([100, 50],30); };
-draw rect([150, 20],[230, 80]) | fill(alpha("text",0.3));
-draw circle([230, 50],30) | fill(alpha("text",0.3));
+draw rect([0, 0],[270, 100], fill="bg");
+draw paths(fill=alpha("text",0.3)) { draw rect([20, 20],[100, 80]); draw circle([100, 50],30); };
+draw rect([150, 20],[230, 80], fill=alpha("text",0.3));
+draw circle([230, 50],30, fill=alpha("text",0.3));
 ```
 
 <!-- fig one-face -->
@@ -87,19 +87,19 @@ draw circle([230, 50],30) | fill(alpha("text",0.3));
 
 ### 挂几条
 
-`edges` 的第一个参数是起点，第二个参数是一组终点。`draw edges("b",["a","c",arm("d") | angle(-30)]) | width(1.6);` 从 b 出发画三条臂。
-`width(1.6)` 用于所有臂。用 `arm` 给某一臂单独设置 `arrow`、`angle` 或 `name`，同名选项以臂上的为准。
+`edges` 的第一个参数是起点，第二个参数是一组终点。`draw edges("b",["a","c",arm("d", angle=-30)], width=1.6);` 从 b 出发画三条臂。
+`width=1.6` 用于所有臂。用 `arm` 给某一臂单独设置 `arrow`、`angle` 或 `name`，同名选项以臂上的为准。
 带 `angle` 的臂画成 `bend`，其余臂画成 `line`。各臂都裁到形状边界，命名后可以用 `on_path("名字",@t)` 取点。
 手册把这件事写成挂在主路径末尾的 `edge`（257 页），起点是主路径的最后一个坐标。
 
 ```hxs
-draw rect([0, 0],[240, 170]) | fill("bg");
-draw rect([120, 85]) | text("b") | name("b") | stroke("text_dim");
-draw rect([40, 42]) | text("a") | name("a") | stroke("text_dim");
-draw rect([200, 42]) | text("c") | name("c") | stroke("text_dim");
-draw rect([196, 142]) | text("d") | name("d") | stroke("text_dim");
-draw edges("b",[arm("a") | arrow("end"),arm("c") | arrow("end"),arm("d") | angle(-30) | arrow("start")])
-    | width(1.6);
+draw rect([0, 0],[240, 170], fill="bg");
+draw rect([120, 85], text="b", name="b", stroke="text_dim");
+draw rect([40, 42], text="a", name="a", stroke="text_dim");
+draw rect([200, 42], text="c", name="c", stroke="text_dim");
+draw rect([196, 142], text="d", name="d", stroke="text_dim");
+draw edges("b",[arm("a", arrow="end"),arm("c", arrow="end"),arm("d", angle=-30, arrow="start")],
+    width=1.6);
 ```
 
 <!-- fig edges -->
@@ -133,9 +133,9 @@ draw edges("b",[arm("a") | arrow("end"),arm("c") | arrow("end"),arm("d") | angle
 起点起了一个名字，这里不写名字：起点就是语句里第一个坐标。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([34, 14],[96, 14],[96, 76],[34, 76],[34, 14]) | width(10) | stroke("text");
-draw line([144, 14],[206, 14],[206, 76],[144, 76]) | width(10) | stroke("text") | close();
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([34, 14],[96, 14],[96, 76],[34, 76],[34, 14], width=10, stroke="text");
+draw line([144, 14],[206, 14],[206, 76],[144, 76], width=10, stroke="text", close=true);
 ```
 
 <!-- fig close -->
@@ -146,7 +146,7 @@ draw line([144, 14],[206, 14],[206, 76],[144, 76]) | width(10) | stroke("text") 
 </svg>
 <!-- /fig -->
 
-`close()` 把 `line` 中最后一个点接回起点。要给闭合路径换线宽，可以接着写 `| width(2)`。
+`close=true` 把 `line` 中最后一个点接回起点。要给闭合路径换线宽，可以接着写 `width=2`。
 
 ### 四个点
 
@@ -154,10 +154,10 @@ draw line([144, 14],[206, 14],[206, 76],[144, 76]) | width(10) | stroke("text") 
 手册写作 `.. controls (c) and (d) ..`，`and` 后面那一点不写时 `d` 与 `c` 相同。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
+draw rect([0, 0],[240, 90], fill="bg");
 [[20,16],[80,80],[160,80],[220,16]] as @points;
-draw line(@points) | stroke("text_dim") | dash([4,4]);
-draw curve(@points) | width(6) | stroke("text");
+draw line(@points, stroke="text_dim", dash=[4,4]);
+draw curve(@points, width=6, stroke="text");
 ```
 
 <!-- fig controls -->
@@ -173,14 +173,14 @@ draw curve(@points) | width(6) | stroke("text");
 ### 接成一条
 
 `curve` 写完一段的起点、两个控制点和终点后，每多写两个控制点和一个终点就多一段三次。
-每段从上一段的终点起笔，整条是一条路径：接缝按 `line_join` 补角，不按平头收口。相对坐标按
+每段从上一段的终点起笔，整条是一条路径：接缝按 `join` 补角，不按平头收口。相对坐标按
 TikZ 的三条基准，各从本段的起点与终点量。
 
 ```hxs
-draw rect([0, 0],[300, 90]) | fill("bg");
-draw line([16, 18],[76, 78],[240, 18],[300, 18],[300, 78],[240, 78]) | stroke("text_dim") | width(1);
-draw curve([16, 18],[76, 78],[76, 78],[240, 18],[300, 18],[300, 78],[240, 78]) | width(21.09)
-    | stroke("text");
+draw rect([0, 0],[300, 90], fill="bg");
+draw line([16, 18],[76, 78],[240, 18],[300, 18],[300, 78],[240, 78], stroke="text_dim", width=1);
+draw curve([16, 18],[76, 78],[76, 78],[240, 18],[300, 18],[300, 78],[240, 78], width=21.09,
+    stroke="text");
 ```
 
 <!-- fig curve-chain -->
@@ -201,10 +201,10 @@ draw curve([16, 18],[76, 78],[76, 78],[240, 18],[300, 18],[300, 78],[240, 78]) |
 这里用同一组点画折线和过点曲线。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
+draw rect([0, 0],[240, 90], fill="bg");
 [[24,16],[76,74],[132,22],[200,66]] as @points;
-draw line(@points) | stroke("text_dim") | dash([4,4]);
-draw spline(@points) | width(5) | stroke("text");
+draw line(@points, stroke="text_dim", dash=[4,4]);
+draw spline(@points, width=5, stroke="text");
 ```
 
 <!-- fig spline -->
@@ -230,17 +230,17 @@ draw spline(@points) | width(5) | stroke("text");
 `close`，末点停在第四点上，缝里那一段空着；右边多写一个词，四点围成一圈。
 
 ```hxs
-draw rect([0, 0],[240, 140]) | fill("bg");
-draw spline([62, 104],[96, 70],[62, 36],[28, 70]) | width(5) | stroke("text_dim") | dash([4,4]);
-draw point([62, 104],"a") | dot();
-draw point([96, 70],"b") | dot();
-draw point([62, 36],"c") | dot();
-draw point([28, 70],"d") | dot();
-draw spline([178, 104],[212, 70],[178, 36],[144, 70]) | close() | width(5) | stroke("text");
-draw point([178, 104],"e") | dot();
-draw point([212, 70],"f") | dot();
-draw point([178, 36],"g") | dot();
-draw point([144, 70],"h") | dot();
+draw rect([0, 0],[240, 140], fill="bg");
+draw spline([62, 104],[96, 70],[62, 36],[28, 70], width=5, stroke="text_dim", dash=[4,4]);
+draw point([62, 104],"a", dot=true);
+draw point([96, 70],"b", dot=true);
+draw point([62, 36],"c", dot=true);
+draw point([28, 70],"d", dot=true);
+draw spline([178, 104],[212, 70],[178, 36],[144, 70], close=true, width=5, stroke="text");
+draw point([178, 104],"e", dot=true);
+draw point([212, 70],"f", dot=true);
+draw point([178, 36],"g", dot=true);
+draw point([144, 70],"h", dot=true);
 ```
 
 <!-- fig spline-ring -->
@@ -259,7 +259,7 @@ draw point([144, 70],"h") | dot();
 </svg>
 <!-- /fig -->
 
-闭合的曲线没有端点，启用箭头时报 "has no endpoints to draw an arrow"，与闭合的 `line`、`circle` 同一条；`arrow("none")` 仍可取消继承值。首尾两点
+闭合的曲线没有端点，启用箭头时报 "has no endpoints to draw an arrow"，与闭合的 `line`、`circle` 同一条；`arrow="none"` 仍可取消继承值。首尾两点
 写在一处再 `close` 也报错，缝上没有东西可画。名字照旧能走一圈，`t = 1` 落在起点上。
 
 ### 矩形
@@ -269,9 +269,9 @@ draw point([144, 70],"h") | dot();
 `anchor` 是它的另一种写法；语句自带墨（§2.3），写完就结束。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw rect([14, 14],[104, 76]) | fill("track") | stroke("text_dim");
-draw rect([177, 45]) | size([90, 62]) | fill("track") | stroke("text_dim");
+draw rect([0, 0],[240, 90], fill="bg");
+draw rect([14, 14],[104, 76], fill="track", stroke="text_dim");
+draw rect([177, 45], size=[90, 62], fill="track", stroke="text_dim");
 ```
 
 <!-- fig rect -->
@@ -296,9 +296,9 @@ draw rect([177, 45]) | size([90, 62]) | fill("track") | stroke("text_dim");
 的是两端切于线段、控制点朝顶点的贝塞尔，不是圆弧（`pgfcorepathprocessing.code.tex:396-416`）。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([24, 20],[72, 68],[120, 20]) | width(6) | stroke("text");
-draw line([136, 20],[184, 68],[232, 20]) | corner(16) | width(6) | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([24, 20],[72, 68],[120, 20], width=6, stroke="text");
+draw line([136, 20],[184, 68],[232, 20], corner=16, width=6, stroke="text");
 ```
 
 <!-- fig rounded -->
@@ -309,18 +309,18 @@ draw line([136, 20],[184, 68],[232, 20]) | corner(16) | width(6) | stroke("text"
 </svg>
 <!-- /fig -->
 
-两边是同一个 90° 顶角。右边写了 `corner(16)`：顶点沿两条边各退 16，两个切点之间补一段
+两边是同一个 90° 顶角。右边写了 `corner=16`：顶点沿两条边各退 16，两个切点之间补一段
 四分之一圆，半径也是 16。
 
 一个角一个数：手册 386 页那条 `[rounded corners=10pt] -- (1,1) -- (2,1) [sharp corners]
 -- (2,0) [rounded corners=5pt] -- cycle` 把开关挪了两次，四个角依次是 5、10、10 尖。这里把
-这三个数按线宽放大成 10、20、20，末尾添一个 0 给那个尖角。也可用数组写成 `corner([10,20,20,0])`。
+这三个数按线宽放大成 10、20、20，末尾添一个 0 给那个尖角。也可用数组写成 `corner=[10,20,20,0]`。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([15, 10],[60, 70],[105, 70],[105, 10]) | close() | corner(20) | width(6) | stroke("text");
-draw line([135, 10],[180, 70],[225, 70],[225, 10]) | close() | corner([10, 20, 20, 0]) | width(6)
-    | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([15, 10],[60, 70],[105, 70],[105, 10], close=true, corner=20, width=6, stroke="text");
+draw line([135, 10],[180, 70],[225, 70],[225, 10], close=true, corner=[10, 20, 20, 0], width=6,
+    stroke="text");
 ```
 
 <!-- fig corners -->
@@ -331,7 +331,7 @@ draw line([135, 10],[180, 70],[225, 70],[225, 10]) | close() | corner([10, 20, 2
 </svg>
 <!-- /fig -->
 
-两个形状是同一组四个点，左边 `corner(20)` 四角一样，右边连着 10、20、20、0。最后一个角是
+两个形状是同一组四个点，左边 `corner=20` 四角一样，右边连着 10、20、20、0。最后一个角是
 尖的：底边与右边在 `[225, 10]` 直接相交，没有补那一段曲线。开口的折线两端不是角，四个点只要
 两个数；个数对不上是错误，不按前几个数画。
 
@@ -339,13 +339,13 @@ draw line([135, 10],[180, 70],[225, 70],[225, 10]) | close() | corner([10, 20, 2
 
 手册的 `circle` 把圆心放在当前点，半径从括号里的一个数或 `radius=` 读：旧写法 `circle
 (1cm)` 与新写法 `circle[radius=1cm]` 说同一个半径，`at=` 能把圆心挪到别处。这里
-`draw circle([40,40],30);` 以 `[40,40]` 为圆心，半径是 30，也可以写成 `draw circle([40,40]) | r(30);`。
-`ellipse(@p) | size([@w,@h])` 的两支半轴是宽与高的一半（§2.5）。
+`draw circle([40,40],30);` 以 `[40,40]` 为圆心，半径是 30，也可以写成 `draw circle([40,40], r=30);`。
+`ellipse(@p, size=[@w,@h])` 的两支半轴是宽与高的一半（§2.5）。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw circle([60, 45],32) | fill("track") | stroke("text_dim");
-draw ellipse([172, 45]) | size([104, 58]) | fill("track") | stroke("text_dim");
+draw rect([0, 0],[240, 90], fill="bg");
+draw circle([60, 45],32, fill="track", stroke="text_dim");
+draw ellipse([172, 45], size=[104, 58], fill="track", stroke="text_dim");
 ```
 
 <!-- fig round -->
@@ -356,11 +356,11 @@ draw ellipse([172, 45]) | size([104, 58]) | fill("track") | stroke("text_dim");
 </svg>
 <!-- /fig -->
 
-两个形状都从中心量起：`r(32)` 的圆宽高各 64，`size([104, 58])` 的椭圆两支半轴是 52 与 29。
+两个形状都从中心量起：`r=32` 的圆宽高各 64，`size=[104, 58]` 的椭圆两支半轴是 52 与 29。
 
 ### 弧
 
-`arc([40,40]) | r(30) | angle([0,90])` 依次给出圆心、半径、起角和终角。
+`arc([40,40], r=30, angle=[0,90])` 依次给出圆心、半径、起角和终角。
 终角比起角大就走逆时针，小就走顺时针，差是多少就走多少，不往一圈上折。手册写作
 `arc (0:90:2cm)` 或 `arc[start angle=0, end angle=90]`，方向由同一条规则定
 （`pgfcorepathconstruct.code.tex:276`）；手册的起点是当前点，圆心由起点与起角反推，这里把
@@ -368,9 +368,9 @@ draw ellipse([172, 45]) | size([104, 58]) | fill("track") | stroke("text_dim");
 页的两条弧都写 `delta angle=-90`。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw arc([72, 45]) | r(34) | angle([0,90]) | width(5) | stroke("accent") | arrow("end");
-draw arc([176, 45]) | r(34) | angle([0,-90]) | width(5) | stroke("hot") | arrow("end");
+draw rect([0, 0],[240, 90], fill="bg");
+draw arc([72, 45], r=34, angle=[0,90], width=5, stroke="accent", arrow="end");
+draw arc([176, 45], r=34, angle=[0,-90], width=5, stroke="hot", arrow="end");
 ```
 
 <!-- fig arc -->
@@ -389,15 +389,15 @@ draw arc([176, 45]) | r(34) | angle([0,-90]) | width(5) | stroke("hot") | arrow(
 
 ### 网格
 
-`grid` 的两个角定框，`step` 定格子的边长，一个数或一对数。横向步长 40、纵向步长 60 写成 `step([40,60])`。线落在步长的整数倍处：
+`grid` 的两个角定框，`step` 定格子的边长，一个数或一对数。横向步长 40、纵向步长 60 写成 `step=[40,60]`。线落在步长的整数倍处：
 相位挂在语句自己的原点上，和 TikZ 的 `\pgfpathgrid` 一样
 （`pgfmanual-en-tikz-paths.tex:669`）。框的角不是步长的整数倍时，那一边就没有线。
 网格只画开放线段，不接受 `fill`、`pattern`、`shading` 或 `fillrule`；要底色另画一个形状。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw grid([15, 15],[225, 75],30) | stroke("text_dim");
-draw rect([15, 15],[225, 75]) | stroke("accent");
+draw rect([0, 0],[240, 90], fill="bg");
+draw grid([15, 15],[225, 75],30, stroke="text_dim");
+draw rect([15, 15],[225, 75], stroke="accent");
 ```
 
 <!-- fig grid-origin -->
@@ -419,11 +419,11 @@ draw rect([15, 15],[225, 75]) | stroke("accent");
 竖线落在 30、60、…、210，横线落在 30 与 60，框却在 15、225 与 15、75：四条边上都
 没有线。青色的 `rect` 把框描出来，缺口是这条规则的样子。
 
-`phase("corner")` 从两角的最小值起量，同一个框就有边线：
+`phase="corner"` 从两角的最小值起量，同一个框就有边线：
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw grid([15, 15],[225, 75],30) | phase("corner") | stroke("text_dim");
+draw rect([0, 0],[240, 90], fill="bg");
+draw grid([15, 15],[225, 75],30, phase="corner", stroke="text_dim");
 ```
 
 <!-- fig grid -->
@@ -453,9 +453,9 @@ draw grid([15, 15],[225, 75],30) | phase("corner") | stroke("text_dim");
 后一种（`pgfmanual-en-tikz-paths.tex:656`）；两向都为 0 就没有线可画，负数的步长也报错。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw grid([15, 15],[110, 75],[40, 0]) | phase("corner") | stroke("text_dim");
-draw grid([130, 15],[225, 75],[0, 30]) | phase("corner") | stroke("text_dim");
+draw rect([0, 0],[240, 90], fill="bg");
+draw grid([15, 15],[110, 75],[40, 0], phase="corner", stroke="text_dim");
+draw grid([130, 15],[225, 75],[0, 30], phase="corner", stroke="text_dim");
 ```
 
 <!-- fig grid-one-way -->
@@ -474,18 +474,18 @@ draw grid([130, 15],[225, 75],[0, 30]) | phase("corner") | stroke("text_dim");
 
 ### 转弯
 
-`angle([45,-135])` 的两个角分别指定起点和终点的控制点方向。两个角都从弦量，正数朝
-行进方向的左边。只写 `angle(45)` 时，第二个角取 180° 减去 45°，得到对称的弓形。
+`angle=[45,-135]` 的两个角分别指定起点和终点的控制点方向。两个角都从弦量，正数朝
+行进方向的左边。只写 `angle=45` 时，第二个角取 180° 减去 45°，得到对称的弓形。
 TikZ 的 `out` 与 `in` 加上 `relative` 后也从弦量（`tikzlibrarytopaths.code.tex:55`）。
 
 `looseness` 调整控制点离端点的距离。取 1 且两端角度相差 90° 时，`0.3915` 的系数给出
 四分之一圆的控制点（`pgfmanual-en-library-edges.tex:186`）。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([20, 45],[220, 45]) | stroke("text_dim") | width(1) | dash([4,4]);
-draw bend([20, 45],[220, 45]) | angle(45) | stroke("text") | width(2);
-draw bend([20, 45],[220, 45]) | angle([45,-135]) | stroke("accent") | width(2);
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([20, 45],[220, 45], stroke="text_dim", width=1, dash=[4,4]);
+draw bend([20, 45],[220, 45], angle=45, stroke="text", width=2);
+draw bend([20, 45],[220, 45], angle=[45,-135], stroke="accent", width=2);
 ```
 
 <!-- fig bend -->
@@ -497,19 +497,19 @@ draw bend([20, 45],[220, 45]) | angle([45,-135]) | stroke("accent") | width(2);
 </svg>
 <!-- /fig -->
 
-两条曲线共用一条 200 长的弦。上面那条 `angle(45)` 两端各偏 45°，是对称的弓形；下面那条只把
+两条曲线共用一条 200 长的弦。上面那条 `angle=45` 两端各偏 45°，是对称的弓形；下面那条只把
 第二个角换成 `−135`，控制点落到弦的下方，曲线先抬、再落、到最后又抬起来收在端点上。
 
-`looseness([2.2,0.2])` 把起点的控制距离乘 2.2，终点的乘 0.2。只给一个数时两端用同一个倍数。
+`looseness=[2.2,0.2]` 把起点的控制距离乘 2.2，终点的乘 0.2。只给一个数时两端用同一个倍数。
 `mindist` 指定距离下限，先乘倍数，再取下限（`tikzlibrarytopaths.code.tex:204-221`）。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([16, 32],[90, 32]) | stroke("text_dim") | dash([4,4]);
-draw bend([16, 32],[90, 32]) | angle(45) | looseness([2.2,0.2]) | stroke("accent") | width(2);
-draw line([130, 32],[224, 32]) | stroke("text_dim") | dash([4,4]);
-draw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | stroke("text_dim") | width(2);
-draw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | mindist(22) | stroke("warm") | width(2);
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([16, 32],[90, 32], stroke="text_dim", dash=[4,4]);
+draw bend([16, 32],[90, 32], angle=45, looseness=[2.2,0.2], stroke="accent", width=2);
+draw line([130, 32],[224, 32], stroke="text_dim", dash=[4,4]);
+draw bend([130, 32],[224, 32], angle=45, looseness=0.12, stroke="text_dim", width=2);
+draw bend([130, 32],[224, 32], angle=45, looseness=0.12, mindist=22, stroke="warm", width=2);
 ```
 
 <!-- fig bend-loose -->
@@ -524,8 +524,8 @@ draw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | mindist(22) | str
 <!-- /fig -->
 
 左边那条两臂不一样长：起点那臂 2.2 倍，沿 45° 走出去很远才转弯，左半段因此舒展；终点那臂
-只有 0.2 倍，一出门就收进来，右半段陡得多，顶点也就不在正中间。右边两条都是 `looseness(0.12)`，
-弦 94 长，臂只有 4.4，灰那条几乎就是直线；`mindist(22)` 把两臂抬到 22，同样两个角度就画出
+只有 0.2 倍，一出门就收进来，右半段陡得多，顶点也就不在正中间。右边两条都是 `looseness=0.12`，
+弦 94 长，臂只有 4.4，灰那条几乎就是直线；`mindist=22` 把两臂抬到 22，同样两个角度就画出
 一段弧。
 
 ### 绕回自己
@@ -537,10 +537,10 @@ draw bend([130, 32],[224, 32]) | angle(45) | looseness(0.12) | mindist(22) | str
 到端点的距离因此是两点之间那条弦的 8 × 0.3915 倍。
 
 ```hxs
-draw rect([0, 0],[240, 150]) | fill("bg");
-draw circle([120, 75],26) | width(1.6) | name("q");
-draw bend("q","q") | angle([105,75]) | looseness(8) | arrow("end") | width(2);
-draw bend("q","q") | angle([285,255]) | looseness(8) | arrow("end") | width(2);
+draw rect([0, 0],[240, 150], fill="bg");
+draw circle([120, 75],26, width=1.6, name="q");
+draw bend("q","q", angle=[105,75], looseness=8, arrow="end", width=2);
+draw bend("q","q", angle=[285,255], looseness=8, arrow="end", width=2);
 ```
 
 <!-- fig loop -->
@@ -568,20 +568,20 @@ draw bend("q","q") | angle([285,255]) | looseness(8) | arrow("end") | width(2);
 
 - 不写：顶点就是起点。曲线从起点水平出发，一路弯到终点。
 - `height`：顶点在弦上方这么高。只写它时落点是弦的中点，这就是 TikZ 的
-  `parabola height`（`:762`），它等于 `aspect(0.5)` 再加一个向上的偏移。
+  `parabola height`（`:762`），它等于 `aspect=0.5` 再加一个向上的偏移。
 - `apex`：直接给顶点坐标。
 
 `aspect` 改那个落点：0 在起点，1 在终点（TikZ 的 `bend pos`，`:739`）。它与 `height`
 一起用，`apex` 与它们两个只能写一种：前一个说的是一个点，后两个说的是弦上的一个比例。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([16, 20],[76, 56]) | stroke("text_dim") | dash([4,4]);
-draw parabola([16, 20],[76, 56]) | stroke("text") | width(2);
-draw line([96, 20],[156, 20]) | stroke("text_dim") | dash([4,4]);
-draw parabola([96, 20],[156, 20]) | height(42) | stroke("accent") | width(2);
-draw line([176, 20],[236, 56]) | stroke("text_dim") | dash([4,4]);
-draw parabola([176, 20],[236, 56]) | apex([200, 70]) | stroke("warm") | width(2);
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([16, 20],[76, 56], stroke="text_dim", dash=[4,4]);
+draw parabola([16, 20],[76, 56], stroke="text", width=2);
+draw line([96, 20],[156, 20], stroke="text_dim", dash=[4,4]);
+draw parabola([96, 20],[156, 20], height=42, stroke="accent", width=2);
+draw line([176, 20],[236, 56], stroke="text_dim", dash=[4,4]);
+draw parabola([176, 20],[236, 56], apex=[200, 70], stroke="warm", width=2);
 ```
 
 <!-- fig parabola-bend -->
@@ -596,7 +596,7 @@ draw parabola([176, 20],[236, 56]) | apex([200, 70]) | stroke("warm") | width(2)
 </svg>
 <!-- /fig -->
 
-虚线是弦。左边那条没写顶点，顶点因此落在起点，曲线从那里水平地出去；中间一条 `height(42)`，
+虚线是弦。左边那条没写顶点，顶点因此落在起点，曲线从那里水平地出去；中间一条 `height=42`，
 顶点在弦中点上方，两边一样长短；右边一条 `apex` 把顶点放到 (200, 70)，偏在左边，两半因此
 一陡一缓。
 
@@ -604,13 +604,13 @@ draw parabola([176, 20],[236, 56]) | apex([200, 70]) | stroke("warm") | width(2)
 `parabola cycle` 那一格（终点绕回起点）画出来的也是这个形状。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([20, 24],[90, 24]) | stroke("text_dim") | dash([4,4]);
-draw parabola([20, 24],[90, 24]) | height(40) | stroke("text") | width(2);
-draw line([100, 24],[170, 24]) | stroke("text_dim") | dash([4,4]);
-draw parabola([100, 24],[170, 24]) | aspect(0.25) | height(40) | stroke("accent") | width(2);
-draw line([176, 24],[230, 24]) | stroke("text_dim") | dash([4,4]);
-draw parabola([176, 24],[230, 24]) | aspect(1) | height(40) | stroke("warm") | width(2);
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([20, 24],[90, 24], stroke="text_dim", dash=[4,4]);
+draw parabola([20, 24],[90, 24], height=40, stroke="text", width=2);
+draw line([100, 24],[170, 24], stroke="text_dim", dash=[4,4]);
+draw parabola([100, 24],[170, 24], aspect=0.25, height=40, stroke="accent", width=2);
+draw line([176, 24],[230, 24], stroke="text_dim", dash=[4,4]);
+draw parabola([176, 24],[230, 24], aspect=1, height=40, stroke="warm", width=2);
 ```
 
 <!-- fig parabola-place -->
@@ -625,8 +625,8 @@ draw parabola([176, 24],[230, 24]) | aspect(1) | height(40) | stroke("warm") | w
 </svg>
 <!-- /fig -->
 
-三条弦一样高，`height` 都是 40。左边 `aspect` 默认中点，顶点在正中；中间 `aspect(0.25)`
-把顶点挪到四分之一处；右边 `aspect(1)`，顶点在终点正上方，曲线从终点竖直落回来。
+三条弦一样高，`height` 都是 40。左边 `aspect` 默认中点，顶点在正中；中间 `aspect=0.25`
+把顶点挪到四分之一处；右边 `aspect=1`，顶点在终点正上方，曲线从终点竖直落回来。
 
 两半各是一段二次弧。这里把它写成三阶的形状交给渲染器，曲线过的是抛物线上的点，不是一串
 折线凑出来的；`on_path("名字",t)` 取点、`arrow` 挂箭头都照常能用，因为一条 `parabola` 就是一条
@@ -651,11 +651,11 @@ TikZ 对同一个情形只说“结果不是一条抛物线”（`:728`），没
 虚线是弦。左边一条 `sine`，起头比弦陡；右边一条 `cosine`，平着出去，越走越陡。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([16, 20],[96, 70]) | stroke("text_dim") | dash([4,4]);
-draw line([16, 20],sine([96, 70])) | stroke("text") | width(2);
-draw line([136, 20],[216, 70]) | stroke("text_dim") | dash([4,4]);
-draw line([136, 20],cosine([216, 70])) | stroke("accent") | width(2);
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([16, 20],[96, 70], stroke="text_dim", dash=[4,4]);
+draw line([16, 20],sine([96, 70]), stroke="text", width=2);
+draw line([136, 20],[216, 70], stroke="text_dim", dash=[4,4]);
+draw line([136, 20],cosine([216, 70]), stroke="accent", width=2);
 ```
 
 <!-- fig sine-steps -->
@@ -673,10 +673,10 @@ draw line([136, 20],cosine([216, 70])) | stroke("accent") | width(2);
 是一条路径，不是几条各自起笔的线，所以 `dash` 一路排下去、`name` 与 `arrow` 也照常。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([1, 45],[239, 45]) | stroke("text_dim") | width(1);
-draw line([10, 45],sine([65, 70]),cosine([120, 45]),sine([175, 20]),cosine([230, 45])) | stroke("warm")
-    | width(2);
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([1, 45],[239, 45], stroke="text_dim", width=1);
+draw line([10, 45],sine([65, 70]),cosine([120, 45]),sine([175, 20]),cosine([230, 45]), stroke="warm",
+    width=2);
 ```
 
 <!-- fig sine-wave -->
@@ -697,7 +697,7 @@ draw line([10, 45],sine([65, 70]),cosine([120, 45]),sine([175, 20]),cosine([230,
 
 一段只能指定一种走法。写 `sine(cosine([1,1]))` 或 `sine(hv([1,1]))` 都会报错。
 `wave` 沿直线撒、`corner` 磨两条直边的夹角，都与 `sine` / `cosine` 说不到一起，写在同一句里
-会报错。`corner(0)` 或全零列表不磨角，可以与 `sine` / `cosine` 同写。
+会报错。`corner=0` 或全零列表不磨角，可以与 `sine` / `cosine` 同写。
 
 ### 直角拐弯
 
@@ -708,11 +708,11 @@ draw line([10, 45],sine([65, 70]),cosine([120, 45]),sine([175, 20]),cosine([230,
 虚线是两点之间的弦。左边先竖后横，右边先横后竖。
 
 ```hxs
-draw rect([0, 0],[240, 100]) | fill("bg");
-draw line([16, 20],[96, 76]) | stroke("text_dim") | dash([4,4]);
-draw line([16, 20],vh([96, 76])) | stroke("text") | width(2);
-draw line([144, 20],[224, 76]) | stroke("text_dim") | dash([4,4]);
-draw line([144, 20],hv([224, 76])) | stroke("accent") | width(2);
+draw rect([0, 0],[240, 100], fill="bg");
+draw line([16, 20],[96, 76], stroke="text_dim", dash=[4,4]);
+draw line([16, 20],vh([96, 76]), stroke="text", width=2);
+draw line([144, 20],[224, 76], stroke="text_dim", dash=[4,4]);
+draw line([144, 20],hv([224, 76]), stroke="accent", width=2);
 ```
 
 <!-- fig turn-directions -->
@@ -729,8 +729,8 @@ draw line([144, 20],hv([224, 76])) | stroke("accent") | width(2);
 路径，`dash`、`name`、`arrow` 照常。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([16, 16],hv([66, 70]),hv([116, 16]),hv([166, 70]),hv([216, 16])) | stroke("warm") | width(2);
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([16, 16],hv([66, 70]),hv([116, 16]),hv([166, 70]),hv([216, 16]), stroke="warm", width=2);
 ```
 
 <!-- fig turn-stair -->
@@ -755,11 +755,11 @@ draw line([16, 16],hv([66, 70]),hv([116, 16]),hv([166, 70]),hv([216, 16])) | str
 两个肩各有一个尖高那么宽。弦短时，每个肩最多占所在半段长度的一半。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([20, 32],[110, 32]) | stroke("text_dim") | dash([4,4]);
-draw brace([20, 32],[110, 32]) | amplitude(18) | stroke("accent") | width(1.6);
-draw line([130, 32],[220, 32]) | stroke("text_dim") | dash([4,4]);
-draw brace([130, 32],[220, 32]) | amplitude(18) | aspect(0.35) | stroke("warm") | width(1.6);
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([20, 32],[110, 32], stroke="text_dim", dash=[4,4]);
+draw brace([20, 32],[110, 32], amplitude=18, stroke="accent", width=1.6);
+draw line([130, 32],[220, 32], stroke="text_dim", dash=[4,4]);
+draw brace([130, 32],[220, 32], amplitude=18, aspect=0.35, stroke="warm", width=1.6);
 ```
 
 <!-- fig brace -->
@@ -772,22 +772,22 @@ draw brace([130, 32],[220, 32]) | amplitude(18) | aspect(0.35) | stroke("warm") 
 </svg>
 <!-- /fig -->
 
-两条虚线是弦，两个括号的 `amplitude` 都是 18。左边尖在正中，对应默认的 `aspect(0.5)`。
-右边用 `aspect(0.35)`，尖靠近起点。把尖高改成 `amplitude(-18)`，尖就落在虚线下方。
+两条虚线是弦，两个括号的 `amplitude` 都是 18。左边尖在正中，对应默认的 `aspect=0.5`。
+右边用 `aspect=0.35`，尖靠近起点。把尖高改成 `amplitude=-18`，尖就落在虚线下方。
 
 ### 锯齿
 
 `zigzag` 把一条路径换成沿它走的一圈锯齿。齿距 10pt、齿尖离路径上下各 2.5pt，这两个数是
 PGF 给一切装饰的初值（`pgfmoduledecorations.code.tex:41-42`）。TikZ 那边要写三样：`decorate`、
 `decoration=zigzag`，还要加载 `decorations.pathmorphing`（`pgfmanual-en-tikz-actions.tex:1432-1440`）；
-这里在路径后接 `| zigzag()`。
+这里在路径后接 `zigzag=true`。
 
 换的是路径本身，不是另画一层，所以描边、填充与箭头都落在齿上。下面两个矩形同角同尺寸，第二
 个多写一个 `zigzag`。手册第 189 页那张画的也是这样两遍。
 
 ```hxs
-draw rect([0, 0],[180, 120]) | stroke("text_dim") | width(1);
-draw rect([0, 0],[180, 120]) | zigzag() | stroke("warm") | width(1.6);
+draw rect([0, 0],[180, 120], stroke="text_dim", width=1);
+draw rect([0, 0],[180, 120], zigzag=true, stroke="warm", width=1.6);
 ```
 
 <!-- fig zigzag -->
@@ -813,16 +813,16 @@ draw rect([0, 0],[180, 120]) | zigzag() | stroke("warm") | width(1.6);
 `stroke` 和 `fill` 可用调色板名、`"#rrggbb"`、`"#rrggbbaa"` 或四项颜色数组（§2.3）。
 `alpha("accent",0.5)` 把 `accent` 的不透明度设为一半，底下的颜色透出来。
 `opacity` 同时作用于描边和填充。图元、组和 `alpha` 的不透明度都取 0 到 1，含两端。
-若 `@a` 可能越界，写 `opacity(@a | clamp(0,1))`。直接传入越界值会报错。
+若 `@a` 可能越界，写 `opacity=@a | clamp(0,1)`。直接传入越界值会报错。
 手册的 `red!50` 把红色与等量的白色混合，
 对应 `mix("#ff0000","#ffffff",0.5)`（§2.9.3）。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw rect([14, 20],[62, 70]) | fill("accent");
-draw rect([70, 20],[118, 70]) | fill(alpha("accent",0.5));
-draw rect([126, 20],[174, 70]) | fill("accent") | stroke("text") | width(2);
-draw rect([182, 20],[230, 70]) | fill("accent") | stroke("text") | width(2) | opacity(0.5);
+draw rect([0, 0],[240, 90], fill="bg");
+draw rect([14, 20],[62, 70], fill="accent");
+draw rect([70, 20],[118, 70], fill=alpha("accent",0.5));
+draw rect([126, 20],[174, 70], fill="accent", stroke="text", width=2);
+draw rect([182, 20],[230, 70], fill="accent", stroke="text", width=2, opacity=0.5);
 ```
 
 <!-- fig ink -->
@@ -835,8 +835,8 @@ draw rect([182, 20],[230, 70]) | fill("accent") | stroke("text") | width(2) | op
 </svg>
 <!-- /fig -->
 
-前两个只有填充：第一个是满的，第二个压到一半。后两个都带描边，第四个的 `opacity(0.5)`
-让白边与青面一起淡，边框跟着变成灰的；只写 `stroke(alpha("text",0.5))` 则只淡边框，面仍是满的。
+前两个只有填充：第一个是满的，第二个压到一半。后两个都带描边，第四个的 `opacity=0.5`
+让白边与青面一起淡，边框跟着变成灰的；只写 `stroke=alpha("text",0.5)` 则只淡边框，面仍是满的。
 
 ### 线宽
 
@@ -845,17 +845,17 @@ draw rect([182, 20],[230, 70]) | fill("accent") | stroke("text") | width(2) | op
 （`pgfmanual-en-tikz-actions.tex:200`）。
 
 它另有七个名字，从 `ultra-thin` 到 `ultra-thick`，每个是一个固定的数（`tikz.code.tex:1577`
-起）：0.1、0.2、0.4、0.6、0.8、1.2、1.6pt。`width("thick")` 用 0.8pt，换算成逻辑像素为
-`width(1.6870072)`。两种写法输出相同的 SVG。TikZ 把这些名字写成裸词（`\draw[thick]`），
-这里把名字作为字符串交给 `width`，多词的名字用连字符分隔，如 `width("ultra-thick")`。
+起）：0.1、0.2、0.4、0.6、0.8、1.2、1.6pt。`width="thick"` 用 0.8pt，换算成逻辑像素为
+`width=1.6870072`。两种写法输出相同的 SVG。TikZ 把这些名字写成裸词（`\draw[thick]`），
+这里把名字作为字符串交给 `width`，多词的名字用连字符分隔，如 `width="ultra-thick"`。
 
 线宽是绝对长度，`scale` 只乘坐标与几何，不乘墨，所以同一个 8 宽的边套在多大的盒子上都
 一样粗。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw rect([40, 18],[200, 72]) | fill("track") | stroke("text") | width(8);
-draw rect([40, 18],[200, 72]) | stroke("text_dim") | width(1) | dash([4,4]);
+draw rect([0, 0],[240, 90], fill="bg");
+draw rect([40, 18],[200, 72], fill="track", stroke="text", width=8);
+draw rect([40, 18],[200, 72], stroke="text_dim", width=1, dash=[4,4]);
 ```
 
 <!-- fig width -->
@@ -871,21 +871,21 @@ draw rect([40, 18],[200, 72]) | stroke("text_dim") | width(1) | dash([4,4]);
 七个名字排在一起，最细的 0.1pt 与最粗的 1.6pt 相差十六倍。
 
 ```hxs
-draw rect([0, 0],[240, 96]) | fill("bg");
-draw line([14, 88],[110, 88]) | width("ultra-thin") | stroke("text");
-draw line([14, 76],[110, 76]) | width("very-thin") | stroke("text");
-draw line([14, 64],[110, 64]) | width("thin") | stroke("text");
-draw line([14, 52],[110, 52]) | width("semithick") | stroke("text");
-draw line([14, 40],[110, 40]) | width("thick") | stroke("text");
-draw line([14, 28],[110, 28]) | width("very-thick") | stroke("text");
-draw line([14, 16],[110, 16]) | width("ultra-thick") | stroke("text");
-draw text([118, 91],"ultra-thin") | size(8);
-draw text([118, 79],"very-thin") | size(8);
-draw text([118, 67],"thin") | size(8);
-draw text([118, 55],"semithick") | size(8);
-draw text([118, 43],"thick") | size(8);
-draw text([118, 31],"very-thick") | size(8);
-draw text([118, 19],"ultra-thick") | size(8);
+draw rect([0, 0],[240, 96], fill="bg");
+draw line([14, 88],[110, 88], width="ultra-thin", stroke="text");
+draw line([14, 76],[110, 76], width="very-thin", stroke="text");
+draw line([14, 64],[110, 64], width="thin", stroke="text");
+draw line([14, 52],[110, 52], width="semithick", stroke="text");
+draw line([14, 40],[110, 40], width="thick", stroke="text");
+draw line([14, 28],[110, 28], width="very-thick", stroke="text");
+draw line([14, 16],[110, 16], width="ultra-thick", stroke="text");
+draw text([118, 91],"ultra-thin", size=8);
+draw text([118, 79],"very-thin", size=8);
+draw text([118, 67],"thin", size=8);
+draw text([118, 55],"semithick", size=8);
+draw text([118, 43],"thick", size=8);
+draw text([118, 31],"very-thick", size=8);
+draw text([118, 19],"ultra-thick", size=8);
 ```
 
 <!-- fig widths -->
@@ -914,16 +914,16 @@ draw text([118, 19],"ultra-thick") | size(8);
 
 `cap` 管一条描边的两个端点，三个值。`butt` 停在端点上；`rect` 与 `round` 各探出半个
 线宽，一个切方角，一个收半圆。TikZ 的三个词一样（`pgfmanual-en-tikz-actions.tex:276`），
-不写是 `butt`。闭合的路径没有端点，`line(@points) | close()`、`rect`、`circle`、`ellipse` 上写它
+不写是 `butt`。闭合的路径没有端点，`line(@points, close=true)`、`rect`、`circle`、`ellipse` 上写它
 也不变样。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([80, 4],[80, 78]) | stroke("text_dim");
-draw line([160, 4],[160, 78]) | stroke("text_dim");
-draw line([80, 66],[160, 66]) | width(18) | cap("round") | stroke("text");
-draw line([80, 40],[160, 40]) | width(18) | stroke("text");
-draw line([80, 14],[160, 14]) | width(18) | cap("rect") | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([80, 4],[80, 78], stroke="text_dim");
+draw line([160, 4],[160, 78], stroke="text_dim");
+draw line([80, 66],[160, 66], width=18, cap="round", stroke="text");
+draw line([80, 40],[160, 40], width=18, stroke="text");
+draw line([80, 14],[160, 14], width=18, cap="rect", stroke="text");
 ```
 
 <!-- fig caps -->
@@ -944,15 +944,15 @@ draw line([80, 14],[160, 14]) | width(18) | cap("rect") | stroke("text");
 
 ### 接头
 
-一条语句里的拐角由 `line_join` 定，三个值。`miter` 把两条边的外沿延长到相交，尖角因此伸到
+一条语句里的拐角由 `join` 定，三个值。`miter` 把两条边的外沿延长到相交，尖角因此伸到
 顶点之外；`round` 在顶点放一个半径半个线宽的圆；`bevel` 在两个外角之间切一刀。不写是
 `miter`，与 TikZ 的 `line join` 的初始值相同（`pgfmanual-en-tikz-actions.tex:294`）。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([15, 13],[45, 66],[75, 13]) | width(16) | line_join("round") | stroke("text");
-draw line([90, 13],[120, 66],[150, 13]) | width(16) | line_join("bevel") | stroke("text");
-draw line([165, 13],[195, 66],[225, 13]) | width(16) | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([15, 13],[45, 66],[75, 13], width=16, join="round", stroke="text");
+draw line([90, 13],[120, 66],[150, 13], width=16, join="bevel", stroke="text");
+draw line([165, 13],[195, 66],[225, 13], width=16, stroke="text");
 ```
 
 <!-- fig joints -->
@@ -968,22 +968,22 @@ draw line([165, 13],[195, 66],[225, 13]) | width(16) | stroke("text");
 形状：`(0,0) -- ++(.5,1) -- ++(.5,-1)` 配 `line width=10pt`，三条底端挤在一起；这里的线宽取
 到刚好让它们相接。右边 miter 那条在顶点比另两条多伸出 8 像素。
 
-`corner` 与 `line_join` 都落在拐角上，改的不是同一处。`corner` 把顶点沿两条边各退一段，换掉
-的是路径本身，填色与描边都走那条新路径；`line_join` 不动路径，只改描边的外沿。两个键也能落在
-`rect` 上：`corner(8)` 是盒子的角变成弧，`line_join("round")` 是方盒子描边时外侧的角磨圆。
+`corner` 与 `join` 都落在拐角上，改的不是同一处。`corner` 把顶点沿两条边各退一段，换掉
+的是路径本身，填色与描边都走那条新路径；`join` 不动路径，只改描边的外沿。两个键也能落在
+`rect` 上：`corner=8` 是盒子的角变成弧，`join="round"` 是方盒子描边时外侧的角磨圆。
 
 ### 尖角
 
 `miter` 的尖伸多远只看角度，不看线宽：顶点到尖的距离是半个线宽除以半角的正弦，倍数就是
-`1 / sin(半角)`。倍数越过了上限就退成 `bevel`，尖被一条直线切掉。`line_join("miter",25)` 把上限改为 25。
+`1 / sin(半角)`。倍数越过了上限就退成 `bevel`，尖被一条直线切掉。`join=["miter",25]` 把上限改为 25。
 这对应 TikZ 的 `miter limit`，初始值 10（`pgfmanual-en-tikz-actions.tex:307`）；SVG 的默认是 4，
 所以每条 miter 描边都把这个数写出来。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([50, 5.2],[150, 16.6],[50, 28]) | width(4) | stroke("text");
-draw line([50, 40],[150, 47.2],[50, 54.4]) | width(4) | stroke("text");
-draw line([50, 66.4],[150, 73.6],[50, 80.8]) | width(4) | stroke("text") | line_join("miter",25);
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([50, 5.2],[150, 16.6],[50, 28], width=4, stroke="text");
+draw line([50, 40],[150, 47.2],[50, 54.4], width=4, stroke="text");
+draw line([50, 66.4],[150, 73.6],[50, 80.8], width=4, stroke="text", join=["miter",25]);
 ```
 
 <!-- fig miter -->
@@ -1007,24 +1007,24 @@ draw line([50, 66.4],[150, 73.6],[50, 80.8]) | width(4) | stroke("text") | line_
 
 `dash` 取一串长度，画一段、空一段，交替着沿整条路径重复到尽头。TikZ 写成
 `dash pattern=on 20pt off 10pt`（`pgfmanual-en-tikz-actions.tex:326`）；"on" 与 "off" 说的
-是位置——第一个、第三个是画的，第二个、第四个是不画的——所以这里只写数，`dash([20,10])` 就是
-那一条。多于一对也行，`dash([20,10,4,10,6,10])` 是三段画、三段空。`dash("solid")` 关掉。
+是位置——第一个、第三个是画的，第二个、第四个是不画的——所以这里只写数，`dash=[20,10]` 就是
+那一条。多于一对也行，`dash=[20,10,4,10,6,10]` 是三段画、三段空。`dash="solid"` 关掉。
 
 它另有十二个名字（`tikz.code.tex:1584` 起）：`dotted` 与 `dashed` 各三档疏密，`dash-dot` 是
-一划一点，`dash-dot-dot` 是一划两点。名字给出的是长度：`dash("dashed")` 与
-`dash([6.32626,6.32626])` 是同一条虚线。
+一划一点，`dash-dot-dot` 是一划两点。名字给出的是长度：`dash="dashed"` 与
+`dash=[6.32626,6.32626]` 是同一条虚线。
 
 那几个带点的图案拿线宽当点长——`dotted` 是 `on \pgflinewidth off 2pt`——所以 `width` 先读，
 `dash` 后读，同一条语句里换个线宽，点就跟着变大。
 
-`dash` 的第二个参数指定图案的起始偏移量，对应 TikZ 的 `dash phase`（`:340`）。挪 10 之后，开头那段
+`dash` 数组的第二项指定图案的起始偏移量，对应 TikZ 的 `dash phase`（`:340`）。挪 10 之后，开头那段
 短划只剩 10；挪 20 正好挪进空档，线从一段空开始。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([20, 66],[220, 66]) | dash([20,10]) | width(3) | stroke("text");
-draw line([20, 45],[220, 45]) | dash([20,10],10) | width(3) | stroke("text");
-draw line([20, 24],[220, 24]) | dash([20,10],20) | width(3) | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([20, 66],[220, 66], dash=[20,10], width=3, stroke="text");
+draw line([20, 45],[220, 45], dash=[[20,10],10], width=3, stroke="text");
+draw line([20, 24],[220, 24], dash=[[20,10],20], width=3, stroke="text");
 ```
 
 <!-- fig phase -->
@@ -1044,14 +1044,14 @@ draw line([20, 24],[220, 24]) | dash([20,10],20) | width(3) | stroke("text");
 （`pgfmanual-en-tikz-actions.tex:364`）。
 
 图案同时挪了一段画：省略相位时，路径从一段空档起，末尾也落在一段空档里。它只对
-一段画、一段空的图案有效，`dash([20,10,4,10])` 报错。
+一段画、一段空的图案有效，`dash=[20,10,4,10]` 报错。
 
 ```hxs
-draw rect([0, 0],[240, 96]) | fill("bg");
-draw line([20, 76],[215, 76]) | dash([20,10]) | width(3) | stroke("text_dim");
-draw line([20, 58],[215, 58]) | dash([20,10]) | dashexpand() | width(3) | stroke("text");
-draw line([20, 34],[205, 34]) | dash([20,10]) | width(3) | stroke("text_dim");
-draw line([20, 16],[205, 16]) | dash([20,10]) | dashexpand() | width(3) | stroke("text");
+draw rect([0, 0],[240, 96], fill="bg");
+draw line([20, 76],[215, 76], dash=[20,10], width=3, stroke="text_dim");
+draw line([20, 58],[215, 58], dash=[20,10], dashexpand=true, width=3, stroke="text");
+draw line([20, 34],[205, 34], dash=[20,10], width=3, stroke="text_dim");
+draw line([20, 16],[205, 16], dash=[20,10], dashexpand=true, width=3, stroke="text");
 ```
 
 <!-- fig expand -->
@@ -1070,13 +1070,13 @@ draw line([20, 16],[205, 16]) | dash([20,10]) | dashexpand() | width(3) | stroke
 一条语句是一条路径，图案沿整条走。折线在拐角处不停表，转角落在哪一段就画哪一段，那一段
 跟着弯过去。要让图案在角上正好接上，只能挑一个与路径长相配的图案，或者把角写成两句。
 
-端头取圆时短划变成点：`dash([0.5,8])` 配 `cap("round")`，线宽 4 就是直径 4 的点，隔 8 一个。
+端头取圆时短划变成点：`dash=[0.5,8]` 配 `cap="round"`，线宽 4 就是直径 4 的点，隔 8 一个。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([20, 78],[220, 78]) | dash([20,10]) | width(3) | stroke("text");
-draw line([20, 48],[116, 20],[212, 48]) | dash([20,10]) | width(3) | stroke("text");
-draw line([20, 10],[220, 10]) | dash([0.5,8]) | width(4) | cap("round") | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([20, 78],[220, 78], dash=[20,10], width=3, stroke="text");
+draw line([20, 48],[116, 20],[212, 48], dash=[20,10], width=3, stroke="text");
+draw line([20, 10],[220, 10], dash=[0.5,8], width=4, cap="round", stroke="text");
 ```
 
 <!-- fig dash -->
@@ -1092,33 +1092,33 @@ draw line([20, 10],[220, 10]) | dash([0.5,8]) | width(4) | cap("round") | stroke
 相同。
 
 ```hxs
-draw rect([0, 0],[240, 196]) | fill("bg");
-draw line([10, 186],[120, 186]) | dash("solid") | width(2) | stroke("text");
-draw line([10, 171],[120, 171]) | dash("dotted") | width(2) | stroke("text");
-draw line([10, 156],[120, 156]) | dash("densely-dotted") | width(2) | stroke("text");
-draw line([10, 141],[120, 141]) | dash("loosely-dotted") | width(2) | stroke("text");
-draw line([10, 126],[120, 126]) | dash("dashed") | width(2) | stroke("text");
-draw line([10, 111],[120, 111]) | dash("densely-dashed") | width(2) | stroke("text");
-draw line([10, 96],[120, 96]) | dash("loosely-dashed") | width(2) | stroke("text");
-draw line([10, 81],[120, 81]) | dash("dash-dot") | width(2) | stroke("text");
-draw line([10, 66],[120, 66]) | dash("densely-dash-dot") | width(2) | stroke("text");
-draw line([10, 51],[120, 51]) | dash("loosely-dash-dot") | width(2) | stroke("text");
-draw line([10, 36],[120, 36]) | dash("dash-dot-dot") | width(2) | stroke("text");
-draw line([10, 21],[120, 21]) | dash("densely-dash-dot-dot") | width(2) | stroke("text");
-draw line([10, 6],[120, 6]) | dash("loosely-dash-dot-dot") | width(2) | stroke("text");
-draw text([128, 189],"solid") | size(8);
-draw text([128, 174],"dotted") | size(8);
-draw text([128, 159],"densely-dotted") | size(8);
-draw text([128, 144],"loosely-dotted") | size(8);
-draw text([128, 129],"dashed") | size(8);
-draw text([128, 114],"densely-dashed") | size(8);
-draw text([128, 99],"loosely-dashed") | size(8);
-draw text([128, 84],"dash-dot") | size(8);
-draw text([128, 69],"densely-dash-dot") | size(8);
-draw text([128, 54],"loosely-dash-dot") | size(8);
-draw text([128, 39],"dash-dot-dot") | size(8);
-draw text([128, 24],"densely-dash-dot-dot") | size(8);
-draw text([128, 9],"loosely-dash-dot-dot") | size(8);
+draw rect([0, 0],[240, 196], fill="bg");
+draw line([10, 186],[120, 186], dash="solid", width=2, stroke="text");
+draw line([10, 171],[120, 171], dash="dotted", width=2, stroke="text");
+draw line([10, 156],[120, 156], dash="densely-dotted", width=2, stroke="text");
+draw line([10, 141],[120, 141], dash="loosely-dotted", width=2, stroke="text");
+draw line([10, 126],[120, 126], dash="dashed", width=2, stroke="text");
+draw line([10, 111],[120, 111], dash="densely-dashed", width=2, stroke="text");
+draw line([10, 96],[120, 96], dash="loosely-dashed", width=2, stroke="text");
+draw line([10, 81],[120, 81], dash="dash-dot", width=2, stroke="text");
+draw line([10, 66],[120, 66], dash="densely-dash-dot", width=2, stroke="text");
+draw line([10, 51],[120, 51], dash="loosely-dash-dot", width=2, stroke="text");
+draw line([10, 36],[120, 36], dash="dash-dot-dot", width=2, stroke="text");
+draw line([10, 21],[120, 21], dash="densely-dash-dot-dot", width=2, stroke="text");
+draw line([10, 6],[120, 6], dash="loosely-dash-dot-dot", width=2, stroke="text");
+draw text([128, 189],"solid", size=8);
+draw text([128, 174],"dotted", size=8);
+draw text([128, 159],"densely-dotted", size=8);
+draw text([128, 144],"loosely-dotted", size=8);
+draw text([128, 129],"dashed", size=8);
+draw text([128, 114],"densely-dashed", size=8);
+draw text([128, 99],"loosely-dashed", size=8);
+draw text([128, 84],"dash-dot", size=8);
+draw text([128, 69],"densely-dash-dot", size=8);
+draw text([128, 54],"loosely-dash-dot", size=8);
+draw text([128, 39],"dash-dot-dot", size=8);
+draw text([128, 24],"densely-dash-dot-dot", size=8);
+draw text([128, 9],"loosely-dash-dot-dot", size=8);
 ```
 
 <!-- fig dashes -->
@@ -1164,13 +1164,13 @@ draw text([128, 9],"loosely-dash-dot-dot") | size(8);
 是两条平行线；边框取背景色、芯取字色是一条带边的线，它压在别的线上时，别的线会在它两侧
 断开一段。
 
-写 `double("none")` 会关闭双线，保留单道 `stroke`。
+写 `double="none"` 会关闭双线，保留单道 `stroke`。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw circle([57, 45],32) | width(3) | double("bg") | stroke("text");
-draw line([120, 78],[230, 18]) | width(2) | stroke("text_dim");
-draw line([120, 18],[230, 78]) | width(3) | double("text") | stroke("bg");
+draw rect([0, 0],[240, 90], fill="bg");
+draw circle([57, 45],32, width=3, double="bg", stroke="text");
+draw line([120, 78],[230, 18], width=2, stroke="text_dim");
+draw line([120, 18],[230, 78], width=3, double="text", stroke="bg");
 ```
 
 <!-- fig doubled -->
@@ -1185,13 +1185,13 @@ draw line([120, 18],[230, 78]) | width(3) | double("text") | stroke("bg");
 <!-- /fig -->
 
 左边那个圆是一句：外圈与内圈之间那道空就是芯。右边两条对角线在中间相交，亮的从暗的
-上面过去，暗的那条在它两侧断开，那是 `stroke("bg")` 的边框。手册 178 页用两幅图讲同一件事：
+上面过去，暗的那条在它两侧断开，那是 `stroke="bg"` 的边框。手册 178 页用两幅图讲同一件事：
 一个闭合的平滑路径（两层轮廓）与一对交叉线（红芯白边）。那里的芯宽归 `double distance`，
-TikZ 初值是 0.6pt；这里用 `double` 的第二个参数指定芯宽，省略时取 `width`，见下一节。
+TikZ 初值是 0.6pt；这里用 `double` 数组的第二项指定芯宽，省略时取 `width`，见下一节。
 
 ### 芯宽
 
-`double("bg",4)` 把芯宽设为 4。第一遍按 `2 × 线宽 + 芯宽` 描，两边各留一个
+`double=["bg",4]` 把芯宽设为 4。第一遍按 `2 × 线宽 + 芯宽` 描，两边各留一个
 `width` 作边框。省略芯宽时取 `width`，芯与边框各占一个线宽，整条三倍宽。芯比线宽
 细时边框显得厚；芯比线宽粗时，中间是一条宽带，两旁只剩两道细线。TikZ 把这个数叫 `double
 distance`（`pgfmanual-en-tikz-actions.tex:552`），它数的也是第二遍的厚度，不是两条线之间的
@@ -1200,10 +1200,10 @@ distance`（`pgfmanual-en-tikz-actions.tex:552`），它数的也是第二遍的
 下面三条是同一条四分之一弧，线宽与芯宽依次是 4 与 4、4 与 1、1 与 12。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw arc([46, 30]) | r(32) | angle([180,90]) | width(4) | double("bg") | stroke("text");
-draw arc([120, 30]) | r(32) | angle([180,90]) | width(4) | double("bg",1) | stroke("text");
-draw arc([194, 30]) | r(32) | angle([180,90]) | width(1) | double("bg",12) | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw arc([46, 30], r=32, angle=[180,90], width=4, double="bg", stroke="text");
+draw arc([120, 30], r=32, angle=[180,90], width=4, double=["bg",1], stroke="text");
+draw arc([194, 30], r=32, angle=[180,90], width=1, double=["bg",12], stroke="text");
 ```
 
 <!-- fig core -->
@@ -1228,13 +1228,13 @@ draw arc([194, 30]) | r(32) | angle([180,90]) | width(1) | double("bg",12) | str
 1 到 3，中心距跟着从 11 变到 13；右列中心距固定 12，芯跟着从 11 细到 9。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([16, 15],[100, 15]) | width(1) | double("track",10) | stroke("text");
-draw line([16, 45],[100, 45]) | width(3) | double("track",10) | stroke("text");
-draw line([16, 75],[100, 75]) | width(5) | double("track",10) | stroke("text");
-draw line([140, 15],[224, 15]) | width(1) | double("track") | centers(12) | stroke("text");
-draw line([140, 45],[224, 45]) | width(3) | double("track") | centers(12) | stroke("text");
-draw line([140, 75],[224, 75]) | width(5) | double("track") | centers(12) | stroke("text");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([16, 15],[100, 15], width=1, double=["track",10], stroke="text");
+draw line([16, 45],[100, 45], width=3, double=["track",10], stroke="text");
+draw line([16, 75],[100, 75], width=5, double=["track",10], stroke="text");
+draw line([140, 15],[224, 15], width=1, double="track", centers=12, stroke="text");
+draw line([140, 45],[224, 45], width=3, double="track", centers=12, stroke="text");
+draw line([140, 75],[224, 75], width=5, double="track", centers=12, stroke="text");
 ```
 
 <!-- fig core-centers -->
@@ -1257,7 +1257,7 @@ draw line([140, 75],[224, 75]) | width(5) | double("track") | centers(12) | stro
 
 两列都是同一支墨：白边框，浅青色的芯。左列那道青带一样宽——芯是 10；白边越来越粗，整条
 越来越宽，两道白边的中心也越离越远，从 11 到 15。右列两道白边的中心始终隔 12，白边一粗，
-芯就只剩 `12 − 线宽`，青带从 11 窄到 7。用 `double` 的第二个参数定芯宽，写 `centers` 定两道白边的
+芯就只剩 `12 − 线宽`，青带从 11 窄到 7。用 `double` 数组的第二项定芯宽，写 `centers` 定两道白边的
 中心之间多宽；两个一起写是矛盾，报错。
 
 ### 箭头
@@ -1268,13 +1268,13 @@ draw line([140, 75],[224, 75]) | width(5) | double("track") | centers(12) | stro
 尖是一块单独的填色，`dash` 管不到它：虚线配箭头，尖仍是实心的。TikZ 的箭头归另一章
 （§16）；这里十八种形与 `length=` / `open` / `bend` 那一套选项在 `arrows.md`。
 
-`\path[tips]`（`pgfmanual-en-tikz-actions.tex:636`）只画尖、不画线：这里写 `stroke("none")` 再
+`\path[tips]`（`pgfmanual-en-tikz-actions.tex:636`）只画尖、不画线：这里写 `stroke="none"` 再
 写 `arrow`，线不画、尖照画（`arrows.md` 的「只有尖」）。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw bend([30, 52],[200, 52]) | angle(34) | arrow("end") | stroke("text") | width(2);
-draw line([30, 18],[200, 18]) | dash([8,6]) | arrow("both") | stroke("text") | width(2);
+draw rect([0, 0],[240, 90], fill="bg");
+draw bend([30, 52],[200, 52], angle=34, arrow="end", stroke="text", width=2);
+draw line([30, 18],[200, 18], dash=[8,6], arrow="both", stroke="text", width=2);
 ```
 
 <!-- fig arrow -->
@@ -1298,14 +1298,14 @@ draw line([30, 18],[200, 18]) | dash([8,6]) | arrow("both") | stroke("text") | w
 
 ### 渐变
 
-`fill(["warm","accent"])` 让颜色从上沿的 `warm` 过渡到下沿的 `accent`。`shading("axis",角度)` 指定
+`fill=["warm","accent"]` 让颜色从上沿的 `warm` 过渡到下沿的 `accent`。`shading=["axis",角度]` 指定
 渐变方向，对应 TikZ 的 `shading angle`（`pgfmanual-en-tikz-actions.tex:988`）。
 零度是上到下，`90` 是左到右，`45` 从左上角走到右下角。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw rect([16, 15],[116, 75]) | fill(["accent","track"]) | stroke("text_dim");
-draw rect([136, 15],[236, 75]) | fill(["accent","track"]) | shading("axis",90) | stroke("text_dim");
+draw rect([0, 0],[240, 90], fill="bg");
+draw rect([16, 15],[116, 75], fill=["accent","track"], stroke="text_dim");
+draw rect([136, 15],[236, 75], fill=["accent","track"], shading=["axis",90], stroke="text_dim");
 ```
 
 <!-- fig shade-angle -->
@@ -1328,14 +1328,14 @@ TikZ 也把渐变铺满外接矩形，两边的变形一样。
 
 `shading` 说这层坡怎么铺。`axis` 从上沿走到下沿，就是上面那条两色渐变，这个名只是把它说
 出来；`radial` 从框心走到框边，第一个色在框心、第二个在框边；`ball` 拿一个颜色调出五个停
-点，灯在框心偏左上那一处，往外经过它自己、七成黑、半黑，到最外是纯黑。前两个要 `fill(["warm","accent"])`
-的两端，球只要一个色。不写 `fill` 时三个名字各用 PGF 的起手色（灰到白、灰到白、蓝）。显式写 `fill("none")` 会与 `shading` 冲突并报错；要让面空着，就去掉 `shading`。
+点，灯在框心偏左上那一处，往外经过它自己、七成黑、半黑，到最外是纯黑。前两个要 `fill=["warm","accent"]`
+的两端，球只要一个色。不写 `fill` 时三个名字各用 PGF 的起手色（灰到白、灰到白、蓝）。显式写 `fill="none"` 会与 `shading` 冲突并报错；要让面空着，就去掉 `shading`。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw rect([16, 15],[86, 75]) | shading("axis") | fill(["text_dim","neutral"]) | stroke("text_dim");
-draw rect([96, 15],[166, 75]) | shading("radial") | fill(["accent","bg"]) | stroke("text_dim");
-draw circle([206, 45],30) | shading("ball") | fill("accent") | stroke("text_dim");
+draw rect([0, 0],[240, 90], fill="bg");
+draw rect([16, 15],[86, 75], shading="axis", fill=["text_dim","neutral"], stroke="text_dim");
+draw rect([96, 15],[166, 75], shading="radial", fill=["accent","bg"], stroke="text_dim");
+draw circle([206, 45],30, shading="ball", fill="accent", stroke="text_dim");
 ```
 
 <!-- fig shading -->
@@ -1360,14 +1360,14 @@ draw circle([206, 45],30) | shading("ball") | fill("accent") | stroke("text_dim"
 一个面也可以是一块瓦片铺满。`pattern` 写瓦片的名字，这里收了五种：`dots`（3pt 见方一颗
 点）、`fivepointed-stars`（3mm 见方一颗五角星）、`bricks`（4mm 见方两排砖），以及自带底色的
 `horizontal-lines-light-blue` 与 `crosshatch-dots-light-steel-blue`。前三种瓦片本身不带底色，
-画的只有它自己的墨，墨色由 `pattern` 的第二个参数给出。省略时使用默认墨。手册里对应的是
+画的只有它自己的墨，墨色由 `pattern` 数组的第二项给出。省略时使用默认墨。手册里对应的是
 `pattern color`（`pgfmanual-en-tikz-actions.tex:735`）。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw circle([56, 45],32) | pattern("dots","warm") | stroke("text_dim");
-draw rect([112, 15],[236, 75]) | fill("track") | stroke("none");
-draw rect([112, 15],[236, 75]) | pattern("bricks") | stroke("text_dim");
+draw rect([0, 0],[240, 90], fill="bg");
+draw circle([56, 45],32, pattern=["dots","warm"], stroke="text_dim");
+draw rect([112, 15],[236, 75], fill="track", stroke="none");
+draw rect([112, 15],[236, 75], pattern="bricks", stroke="text_dim");
 ```
 
 <!-- fig pattern -->
@@ -1393,17 +1393,17 @@ draw rect([112, 15],[236, 75]) | pattern("bricks") | stroke("text_dim");
 
 ### 数圈
 
-一条闭合的路径可以自己穿过自己。`fillrule("nonzero")` 数方向：顺时针一圈与逆时针一圈互相
-抵消，抵消不掉的地方算里面，五角星的正中于是也填上。`fillrule("evenodd")` 只数穿过几次：
+一条闭合的路径可以自己穿过自己。`fillrule="nonzero"` 数方向：顺时针一圈与逆时针一圈互相
+抵消，抵消不掉的地方算里面，五角星的正中于是也填上。`fillrule="evenodd"` 只数穿过几次：
 奇数次在里面，偶数次在外面，第 2、4…层一律空着，五角星的正中就露出来。不写是 `nonzero`，
 SVG 与 TikZ 的默认都是它；TikZ 切到另一个的键叫 `even odd rule`
 （`pgfmanual-en-tikz-actions.tex:804`）。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw line([58, 79],[38, 17.5],[90.3, 55.5],[25.7, 55.5],[78, 17.5]) | fill("accent");
-draw line([182, 79],[162, 17.5],[214.3, 55.5],[149.7, 55.5],[202, 17.5]) | fill("accent")
-    | fillrule("evenodd");
+draw rect([0, 0],[240, 90], fill="bg");
+draw line([58, 79],[38, 17.5],[90.3, 55.5],[25.7, 55.5],[78, 17.5], fill="accent");
+draw line([182, 79],[162, 17.5],[214.3, 55.5],[149.7, 55.5],[202, 17.5], fill="accent",
+    fillrule="evenodd");
 ```
 
 <!-- fig winding -->
@@ -1417,14 +1417,14 @@ draw line([182, 79],[162, 17.5],[214.3, 55.5],[149.7, 55.5],[202, 17.5]) | fill(
 两个星都从顶点起笔、隔一个顶点连下去，一笔画完五条边。左边中心是实的，右边空了一个小
 五边形。填充自己把路径收口，`close` 只管描边的拐角，所以这两句都没写它。手册 179 页用
 这个规则钻洞：一条路径里一个矩形套一个圆，奇偶规则让圆里空出来——那句现在写得出，
-`draw paths([rect(@a,@b),circle(@p,20)]) | fillrule("evenodd");`（「一个面」）。这里的卡拿自穿的五角星演示
+`draw paths([rect(@a,@b),circle(@p,20)], fillrule="evenodd");`（「一个面」）。这里的卡拿自穿的五角星演示
 同一个规则，两种数法在一根闭合的路径上就分得开。
 
 ### 淡出
 
-`fading` 让这一句自己的墨沿着一个方向淡掉，TikZ 的 `path fading`：`fading("south")` 是往下
+`fading` 让这一句自己的墨沿着一个方向淡掉，TikZ 的 `path fading`：`fading="south"` 是往下
 淡，上沿全实、下沿全无、正中一半。方向有四个：`south`、`north`、`east`、`west`，读的是
-fadings 库那四支坡（`libraries/pgflibraryfadings.code.tex:18-38`）。`fading("south",45)` 把向下的
+fadings 库那四支坡（`libraries/pgflibraryfadings.code.tex:18-38`）。`fading=["south",45]` 把向下的
 淡出方向绕框心逆时针旋转 45°。
 
 坡铺在这一句的框上，框量的是**墨**：写了描边就往外各算半个线宽，与 PGF 给描过的路径铺
@@ -1433,9 +1433,9 @@ fadings 库那四支坡（`libraries/pgflibraryfadings.code.tex:18-38`）。`fad
 那个形状就是三层，渐变加白描边、白面淡出、半透明的蓝淡出，同一组坐标写三句 `paths`。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw rect([16, 15],[116, 75]) | fill("warm") | fading("south") | stroke("text_dim");
-draw rect([136, 15],[236, 75]) | fill("warm") | fading("south",45) | stroke("text_dim");
+draw rect([0, 0],[240, 90], fill="bg");
+draw rect([16, 15],[116, 75], fill="warm", fading="south", stroke="text_dim");
+draw rect([136, 15],[236, 75], fill="warm", fading=["south",45], stroke="text_dim");
 ```
 
 <!-- fig fading -->
@@ -1465,9 +1465,9 @@ edge 20 percent` 是中间实、到边上淡成没有，`fuzzy ring 15 percent` 
 上一张图中旋转 45° 的线性渐变也随框的宽高比拉伸。手册第 188 页的按钮叠用了四层渐变。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw rect([16, 20],[156, 70]) | fill("warm") | fading("circle with fuzzy edge 20 percent");
-draw circle([200, 45],30) | fill("warm") | fading("fuzzy ring 15 percent");
+draw rect([0, 0],[240, 90], fill="bg");
+draw rect([16, 20],[156, 70], fill="warm", fading="circle with fuzzy edge 20 percent");
+draw circle([200, 45],30, fill="warm", fading="fuzzy ring 15 percent");
 ```
 
 <!-- fig fading-radial -->
@@ -1490,9 +1490,9 @@ draw circle([200, 45],30) | fill("warm") | fading("fuzzy ring 15 percent");
 
 ### 裁掉溢出的部分
 
-`draw group() | clip("窗") { … }` 里的东西只显示在 `窗` 围出的面里，面外那部分不显示；写出文件仍保留图元与裁切区域。`窗` 是一个起
+`draw group(clip="窗") { … }` 里的东西只显示在 `窗` 围出的面里，面外那部分不显示；写出文件仍保留图元与裁切区域。`窗` 是一个起
 了名字的形状或路径，名字指向画面上已有的东西，所以那句形状自己的墨照常画——不想要就写
-`stroke("none") | fill("none")`。TikZ 的 `\clip` 作用到同一作用域末尾。这里 `clip` 只裁切所在组的图元。
+`stroke="none", fill="none"`。TikZ 的 `\clip` 作用到同一作用域末尾。这里 `clip` 只裁切所在组的图元。
 组可以接收语句块，也可以接收图元数组，见「裁切图元数组」。两种写法都生成含区域与子图元的
 `Item::Clip`，设计依据见[裁切组的范围](../design/01-coordinates.md#裁切组的范围)。
 
@@ -1508,15 +1508,15 @@ draw circle([200, 45],30) | fill("warm") | fading("fuzzy ring 15 percent");
 只剩窗口里那一块，圆的四分之一落在角上。
 
 ```hxs
-draw rect([0, 0],[240, 160]) | fill("bg");
-draw grid([0, 0],[240, 160],20) | stroke("border");
-draw rect([24, 24],[216, 136]) | stroke("none") | fill("none") | name("window");
-draw group() | clip("window") {
-  draw line([-40, 200],[280, -40]) | stroke("accent") | width(10);
-  draw line([-40, 120],[280, -120]) | stroke("accent") | width(4);
-  draw circle([216, 136],80) | fill("warm");
+draw rect([0, 0],[240, 160], fill="bg");
+draw grid([0, 0],[240, 160],20, stroke="border");
+draw rect([24, 24],[216, 136], stroke="none", fill="none", name="window");
+draw group(clip="window") {
+  draw line([-40, 200],[280, -40], stroke="accent", width=10);
+  draw line([-40, 120],[280, -120], stroke="accent", width=4);
+  draw circle([216, 136],80, fill="warm");
 }
-draw rect([24, 24],[216, 136]) | stroke("text_dim");
+draw rect([24, 24],[216, 136], stroke="text_dim");
 ```
 
 <!-- fig clip -->
@@ -1564,18 +1564,18 @@ draw rect([24, 24],[216, 136]) | stroke("text_dim");
 
 ### 裁切图元数组
 
-把粗线和矩形放进同一个数组，交给 `group`，再用 `clip("hole")` 裁到圆内。
+把粗线和矩形放进同一个数组，交给 `group`，再用 `clip="hole"` 裁到圆内。
 背景、网格、上方的细线和圆本身在组外，保持原样。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],20) | stroke("border");
-draw line([0, 164],[240, 164]) | stroke("text") | width(3);
-draw circle([120, 84],58) | stroke("accent") | width(1.7) | name("hole");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],20, stroke="border");
+draw line([0, 164],[240, 164], stroke="text", width=3);
+draw circle([120, 84],58, stroke="accent", width=1.7, name="hole");
 draw group([
-    line([-20, 84],[260, 84]) | stroke("accent") | width(10),
-    rect([-20, 16],[260, 52]) | fill("warm")
-]) | clip("hole");
+    line([-20, 84],[260, 84], stroke="accent", width=10),
+    rect([-20, 16],[260, 52], fill="warm")
+], clip="hole");
 ```
 
 <!-- fig page-clip -->
@@ -1627,21 +1627,21 @@ draw group([
 
 TikZ 用 `path picture` 说"拿一条路径当裁剪面，在里面画一张画"：先填，再把路径临时装成裁剪
 路径，画完那段代码，最后描边（182 页）。这里拆成两句：形状自己那一句管填与描边，要画的东西
-放进 `draw group() | clip("形状") { … }`。
+放进 `draw group(clip="形状") { … }`。
 
 ```hxs
-draw rect([0, 0],[240, 150]) | fill("bg");
-draw grid([0, 0],[240, 150],30) | stroke("border");
-draw circle([70, 75],54) | fill(alpha("accent",0.14)) | stroke("accent") | width(1.7) | name("c");
-draw group() | clip("c") {
-  draw line([16, 21],[124, 129]) | stroke("text") | width(1.6);
-  draw line([124, 21],[16, 129]) | stroke("text") | width(1.6);
+draw rect([0, 0],[240, 150], fill="bg");
+draw grid([0, 0],[240, 150],30, stroke="border");
+draw circle([70, 75],54, fill=alpha("accent",0.14), stroke="accent", width=1.7, name="c");
+draw group(clip="c") {
+  draw line([16, 21],[124, 129], stroke="text", width=1.6);
+  draw line([124, 21],[16, 129], stroke="text", width=1.6);
 }
-draw line([150, 21],[226, 129],[226, 21]) | fill(["warm","bg"]) | stroke("warm") | width(1.7)
-    | name("t");
-draw group() | clip("t") {
-  draw line([150, 21],[226, 129]) | stroke("text") | width(1.6);
-  draw line([226, 21],[150, 129]) | stroke("text") | width(1.6);
+draw line([150, 21],[226, 129],[226, 21], fill=["warm","bg"], stroke="warm", width=1.7,
+    name="t");
+draw group(clip="t") {
+  draw line([150, 21],[226, 129], stroke="text", width=1.6);
+  draw line([226, 21],[150, 129], stroke="text", width=1.6);
 }
 ```
 
@@ -1695,21 +1695,21 @@ draw group() | clip("t") {
 
 ### 纸比墨小
 
-图的大小默认由墨决定（§5.2）。`page options() | bbox([[0,0],[240,140]]);`
+图的大小默认由墨决定（§5.2）。`page options(bbox=[[0,0],[240,140]]);`
 把两个角和先前画过的内容合成画框。写在图稿开头时，纸张宽 240、高 140，后面画出的图元不再扩大画框。
-还可以用 `page options() | left(10) | right(230);` 把纸裁到横坐标 10 至 230 的范围。
+还可以用 `page options(left=10, right=230);` 把纸裁到横坐标 10 至 230 的范围。
 
 图里的直线从横坐标 −40 画到 280。纸上只看得见横坐标 0 到 240 之间的一段。
 右下角的「纸外的字」从横坐标 216 开始，只露出前两个字。
 如果把带 `bbox` 的 `page` 移到直线之后，直线的两端和描边也会计入尺寸（见[图的框由作者定](../design/04-ink.md#图的框由作者定)）。
 
 ```hxs
-page options() | bbox([[0, 0],[240, 140]]);
-draw rect([0, 0],[240, 140]) | fill("bg") | stroke("none");
-draw grid([0, 0],[240, 140],20) | stroke("border");
-draw line([-40, 30],[280, 110]) | stroke("accent") | width(8);
-draw circle([120, 70],30) | fill("warm");
-draw text([216, 20],"纸外的字") | anchor("west") | color("text");
+page options(bbox=[[0, 0],[240, 140]]);
+draw rect([0, 0],[240, 140], fill="bg", stroke="none");
+draw grid([0, 0],[240, 140],20, stroke="border");
+draw line([-40, 30],[280, 110], stroke="accent", width=8);
+draw circle([120, 70],30, fill="warm");
+draw text([216, 20],"纸外的字", anchor="west", color="text");
 ```
 
 <!-- fig page -->
@@ -1757,12 +1757,12 @@ draw text([216, 20],"纸外的字") | anchor("west") | color("text");
 也是一条图元，画在框前面，`ink` 量到的会是整张卡。
 
 ```hxs
-draw circle([60, 100],16) | stroke("miss");
-draw circle([128, 108],22) | stroke("miss");
-draw "ink" | anchor("south_west") | rect(anchor("ink","north_east")) | stroke("text_secondary");
-draw circle([34, 34],14) | stroke("miss");
-draw circle([176, 156],14) | stroke("miss");
-draw "ink" | anchor("south_west") | rect(anchor("ink","north_east")) | width(3) | stroke("warm");
+draw circle([60, 100],16, stroke="miss");
+draw circle([128, 108],22, stroke="miss");
+draw "ink" | anchor("south_west") | rect(anchor("ink","north_east"), stroke="text_secondary");
+draw circle([34, 34],14, stroke="miss");
+draw circle([176, 156],14, stroke="miss");
+draw "ink" | anchor("south_west") | rect(anchor("ink","north_east"), width=3, stroke="warm");
 ```
 
 <!-- fig ink-box -->
@@ -1788,11 +1788,11 @@ draw "ink" | anchor("south_west") | rect(anchor("ink","north_east")) | width(3) 
 路径在 `Stealth` 的底边截止。下面那条 `bend` 的中点挂一个反向的三角，尖朝着来处。
 
 ```hxs
-draw line([0, 0],[90, 0]) | stroke("text_secondary") | width(2)
+draw line([0, 0],[90, 0], stroke="text_secondary", width=2)
     | mark("0.25:Circle[fill=accent,stroke=text,line=1.5]")
     | mark("0.5:Bar[width=14]")
     | mark("1:Stealth[length=14,width=10,anchor=tip,shorten=end]");
-draw bend([0, 40],[90, 40]) | angle(35) | stroke("text") | width(2)
+draw bend([0, 40],[90, 40], angle=35, stroke="text", width=2)
     | mark("0.5:Triangle[length=12,width=9,anchor=tip,reversed]");
 ```
 
@@ -1807,35 +1807,35 @@ draw bend([0, 40],[90, 40]) | angle(35) | stroke("text") | width(2)
 </svg>
 <!-- /fig -->
 
-记号画在路径之上，图框包含它们的轮廓。若给上面的直线路径加 `arrow("end")`，要删去字符串内的
+记号画在路径之上，图框包含它们的轮廓。若给上面的直线路径加 `arrow="end"`，要删去字符串内的
 `shorten=end` 或改用 `shorten=none`。详见[记号选项](../HELIXLANG.md#23-键)。
 
 ## 三种裁切区域
 
 左边的半圆用弦封口，中间的椭圆转过 30°。右边的两个圆放在同一个 `paths` 里，
-`fillrule("evenodd")` 让圆心附近空出来。每组里的 `each` 画同一组斜线。
+`fillrule="evenodd"` 让圆心附近空出来。每组里的 `each` 画同一组斜线。
 
 ```hxs
-draw rect([0,0],[360,130]) | fill("bg");
-draw arc([60,44]) | r(50) | angle([0,180]) | name("a") | stroke("none");
-draw ellipse([180,65]) | size([110,58]) | rotate(30) | name("b") | stroke("none");
-draw paths() | name("c") | fillrule("evenodd") | stroke("none") {
+draw rect([0,0],[360,130], fill="bg");
+draw arc([60,44], r=50, angle=[0,180], name="a", stroke="none");
+draw ellipse([180,65], size=[110,58], rotate=30, name="b", stroke="none");
+draw paths(name="c", fillrule="evenodd", stroke="none") {
     draw circle([300,65],48);
     draw circle([300,65],22);
 };
-draw group() | clip("a") {
+draw group(clip="a") {
     each [0,12,24,36,48,60,72,84,96,108,120] as @x {
-        draw line([@x,0],advance([60,130])) | stroke("accent") | width(5);
+        draw line([@x,0],advance([60,130]), stroke="accent", width=5);
     }
 }
-draw group() | clip("b") {
+draw group(clip="b") {
     each [84,96,108,120,132,144,156,168,180,192,204,216,228] as @x {
-        draw line([@x,0],advance([60,130])) | stroke("warm") | width(5);
+        draw line([@x,0],advance([60,130]), stroke="warm", width=5);
     }
 }
-draw group() | clip("c") {
+draw group(clip="c") {
     each [204,216,228,240,252,264,276,288,300,312,324,336,348] as @x {
-        draw line([@x,0],advance([60,130])) | stroke("accent") | width(5);
+        draw line([@x,0],advance([60,130]), stroke="accent", width=5);
     }
 }
 ```
@@ -1906,18 +1906,18 @@ draw group() | clip("c") {
 ## 沿弧长重复图案
 
 上方曲线从弧长的十分之一到十分之九排十个周期，左侧波峰高 3，右侧波峰高 6。
-下方直线在同一比例范围内长 256。`step(30)` 指定每个周期长 30，能排下八个完整周期。
-`rest("none")` 留空两端和剩下的 16，所以锯齿从横坐标 52 画到 292。
+下方直线在同一比例范围内长 256。`step=30` 指定每个周期长 30，能排下八个完整周期。
+`rest="none"` 留空两端和剩下的 16，所以锯齿从横坐标 52 画到 292。
 [外显子跳跃图](../../figures/splicing.hxs)把波形用在两段内含子上，弯箭头用锯齿。
 
 ```hxs
-draw rect([0,0],[360,160]) | fill("bg");
-draw curve([20,90],[100,165],[260,165],[340,90])
-    | decorate(options() | wave() | amplitude([3,6]) | segments(10) | start(0.1) | stop(0.9))
-    | stroke("accent") | width(2) | arrow("end");
-draw line([20,38],[340,38])
-    | decorate(options() | zigzag() | amplitude(7) | step(30) | start(0.1) | stop(0.9) | rest("none"))
-    | stroke("warm") | width(2);
+draw rect([0,0],[360,160], fill="bg");
+draw curve([20,90],[100,165],[260,165],[340,90],
+    decorate=options(wave=true, amplitude=[3,6], segments=10, start=0.1, stop=0.9),
+    stroke="accent", width=2, arrow="end");
+draw line([20,38],[340,38],
+    decorate=options(zigzag=true, amplitude=7, step=30, start=0.1, stop=0.9, rest="none"),
+    stroke="warm", width=2);
 ```
 
 <!-- fig repeated-decoration -->
@@ -1931,17 +1931,17 @@ draw line([20,38],[340,38])
 
 ### 时钟二分频
 
-`decorate(options() | square() | segments(8) | amplitude(12))` 在路径上排八个周期的方波。
+`decorate=options(square=true, segments=8, amplitude=12)` 在路径上排八个周期的方波。
 每个周期的前半段向左侧偏 12 像素，后半段向右侧偏 12 像素，两段相差 24 像素。
 
 ```hxs
-draw rect([0,0],[400,120]) | fill("bg");
-draw text([58,85],"CLK") | anchor("east");
-draw text([58,35],"CLK / 2") | anchor("east");
-draw line([68,85],[388,85]) | decorate(options() | square() | segments(8) | amplitude(12))
-    | stroke("accent") | width(2);
-draw line([68,35],[388,35]) | decorate(options() | square() | segments(4) | amplitude(12))
-    | stroke("warm") | width(2);
+draw rect([0,0],[400,120], fill="bg");
+draw text([58,85],"CLK", anchor="east");
+draw text([58,35],"CLK / 2", anchor="east");
+draw line([68,85],[388,85], decorate=options(square=true, segments=8, amplitude=12),
+    stroke="accent", width=2);
+draw line([68,35],[388,35], decorate=options(square=true, segments=4, amplitude=12),
+    stroke="warm", width=2);
 ```
 
 <!-- fig clock-divider -->
@@ -1959,24 +1959,24 @@ draw line([68,35],[388,35]) | decorate(options() | square() | segments(4) | ampl
 
 ### 弹簧的伸长量
 
-`decorate(options() | coil() | segments(8) | amplitude(12) | start(0.1) | stop(0.9))` 在路径中间的八成排八个上弧。
+`decorate=options(coil=true, segments=8, amplitude=12, start=0.1, stop=0.9)` 在路径中间的八成排八个上弧。
 相邻的上弧用向下的回弯相连。两端各留一成直线，左端接固定支座，右端接滑块。
 
 ```hxs
-draw rect([0,0],[360,155]) | fill("bg");
-draw line([24,20],[24,135]) | stroke("text_dim") | width(4);
-draw line([24,110],[224,110])
-    | decorate(options() | coil() | segments(8) | amplitude(12) | start(0.1) | stop(0.9))
-    | stroke("accent") | width(2);
-draw line([24,48],[324,48])
-    | decorate(options() | coil() | segments(8) | amplitude(12) | start(0.1) | stop(0.9))
-    | stroke("warm") | width(2);
-draw rect([236,110]) | size([24,32]) | fill("accent");
-draw rect([336,48]) | size([24,32]) | fill("warm");
-draw line([236,89],[236,72]) | stroke("text_dim");
-draw line([336,89],[336,72]) | stroke("text_dim");
-draw line([236,80],[336,80]) | stroke("text_dim") | arrow("both");
-draw text([286,86],"100 px") | anchor("base");
+draw rect([0,0],[360,155], fill="bg");
+draw line([24,20],[24,135], stroke="text_dim", width=4);
+draw line([24,110],[224,110],
+    decorate=options(coil=true, segments=8, amplitude=12, start=0.1, stop=0.9),
+    stroke="accent", width=2);
+draw line([24,48],[324,48],
+    decorate=options(coil=true, segments=8, amplitude=12, start=0.1, stop=0.9),
+    stroke="warm", width=2);
+draw rect([236,110], size=[24,32], fill="accent");
+draw rect([336,48], size=[24,32], fill="warm");
+draw line([236,89],[236,72], stroke="text_dim");
+draw line([336,89],[336,72], stroke="text_dim");
+draw line([236,80],[336,80], stroke="text_dim", arrow="both");
+draw text([286,86],"100 px", anchor="base");
 ```
 
 <!-- fig spring-extension -->
@@ -2004,14 +2004,14 @@ draw text([286,86],"100 px") | anchor("base");
 `svg` 读一条路径的 `d` 数据。图中三层取自项目的 `assets/logo/web/favicon.svg`，依次画底色、左边的字母和右边的曲线。纵坐标从上往下量，组的原点放在左上角 `[0,256]`。底色的第一段弧从 `[200,256]` 转到 `[256,200]`，画出右上角。
 
 ```hxs
-draw group() | at([0,256]) {
+draw group(at=[0,256]) {
   draw svg("M200 0 A56 56 0 0 1 256 56 L256 200 A56 56 0 0 1 200 256 L56 256 A56 56 0 0 1 0 200 L0 56
-       A56 56 0 0 1 56 0 L200 0 Z") | fill("#04060A") | stroke("none");
+       A56 56 0 0 1 56 0 L200 0 Z", fill="#04060A", stroke="none");
   draw svg("M62.36 63.85 L62.36 184.07 L30.72 184.07 L30.72 63.85 L62.36 63.85 Z M30.72 152.44 L30.72
        146.11 L62.36 146.11 L62.36 152.44 L30.72 152.44 Z M30.72 146.11 A39.54 39.54 0 0 1
        109.81 146.11 L78.17 146.11 A7.91 7.91 0 0 0 62.36 146.11 L30.72 146.11 Z M109.81
-       146.11 L109.81 184.07 L78.17 184.07 L78.17 146.11 L109.81 146.11 Z") | fill("#F2F7FF")
-      | stroke("none");
+       146.11 L109.81 184.07 L78.17 184.07 L78.17 146.11 L109.81 146.11 Z", fill="#F2F7FF",
+      stroke="none");
   draw svg("M149.35 108.14 C149.35 108.53 149.23 107.77 149.41 108.33 C149.6 108.95 149.54 108.82
        150.08 109.69 C150.67 110.63 151.06 111.13 152.07 112.26 C153.13 113.44 154.07
        114.36 155.53 115.65 C157.01 116.96 158.45 118.13 160.29 119.52 C162.14 120.92
@@ -2047,8 +2047,8 @@ draw group() | at([0,256]) {
        C118.53 176.77 119.13 174.58 119.67 173.07 C120.21 171.59 121.08 169.64 121.81
        168.27 C122.52 166.92 123.57 165.22 124.43 163.97 C125.29 162.74 126.44 161.26
        127.41 160.11 C128.37 158.97 129.59 157.65 130.64 156.57 C131.69 155.51 132.96
-       154.31 134.09 153.29 C135.21 152.28 136.52 151.17 137.72 150.19 L157.7 174.72 Z") | fill("#73D9FF")
-      | stroke("none");
+       154.31 134.09 153.29 C135.21 152.28 136.52 151.17 137.72 150.19 L157.7 174.72 Z", fill="#73D9FF",
+      stroke="none");
 }
 ```
 <!-- fig svg-path -->
@@ -2059,7 +2059,7 @@ draw group() | at([0,256]) {
 </svg>
 <!-- /fig -->
 
-字母的几个部分由 `M` 分开，合起来填一次。把路径数据绑定到 `@d` 后也可以写 `draw svg(@d) | fill("accent");`。命令、相对坐标与椭圆弧的标志见[路径数据](../HELIXLANG.md#43-svg-路径数据)。
+字母的几个部分由 `M` 分开，合起来填一次。把路径数据绑定到 `@d` 后也可以写 `draw svg(@d, fill="accent");`。命令、相对坐标与椭圆弧的标志见[路径数据](../HELIXLANG.md#43-svg-路径数据)。
 
 ## 两个圆的差集
 
@@ -2067,9 +2067,9 @@ draw group() | at([0,256]) {
 图中月牙的内弧沿右圆的边界。两个圆的轮廓用细笔保留。
 
 ```hxs
-draw circle([60,60],48) | name("a") | stroke("text_dim");
-draw circle([94,70],42) | name("b") | stroke("text_dim");
-draw boolean("difference","a","b") | fill("accent") | stroke("none");
+draw circle([60,60],48, name="a", stroke="text_dim");
+draw circle([94,70],42, name="b", stroke="text_dim");
+draw boolean("difference","a","b", fill="accent", stroke="none");
 ```
 
 <!-- fig boolean-crescent -->
@@ -2100,12 +2100,12 @@ draw boolean("difference","a","b") | fill("accent") | stroke("none");
 两个圆先画在同一组里，交叠处与两侧一样淡。上方圆弧经过中间点，下方的 Hobby 曲线经过四个点。
 
 ```hxs
-draw group() | opacity(0.5) {
-  draw circle([50,50],32) | fill("accent") | stroke("none");
-  draw circle([90,50],32) | fill("accent") | stroke("none");
+draw group(opacity=0.5) {
+  draw circle([50,50],32, fill="accent", stroke="none");
+  draw circle([90,50],32, fill="accent", stroke="none");
 }
-draw spline([10,60],[70,95],[130,60]) | via("arc") | stroke("text");
-draw spline([10,15],[50,30],[90,5],[130,15]) | via("hobby") | stroke("warm");
+draw spline([10,60],[70,95],[130,60], via="arc", stroke="text");
+draw spline([10,15],[50,30],[90,5],[130,15], via="hobby", stroke="warm");
 ```
 
 <!-- fig isolated-curves -->
@@ -2124,10 +2124,10 @@ draw spline([10,15],[50,30],[90,5],[130,15]) | via("hobby") | stroke("warm");
 折线的数据范围是 0 到 1。映射后，两个端点分别落在六边形和五角星的中心。折线写在最后，所在组的深度为负，因此两个标记盖住线端。
 
 ```hxs
-draw paths() | sides(6) | r(12) | at([20,20]) | fill("accent") {}
-draw paths() | sides(5) | r([6,14]) | angle(90) | at([120,70]) | fill("warm") {}
-draw group() | depth(-1) {
-  draw paths() | viewport([0,0,1,1,20,20,120,70]) | stroke("text") | width(2) {
+draw paths(sides=6, r=12, at=[20,20], fill="accent") {}
+draw paths(sides=5, r=[6,14], angle=90, at=[120,70], fill="warm") {}
+draw group(depth=-1) {
+  draw paths(viewport=[0,0,1,1,20,20,120,70], stroke="text", width=2) {
     draw line([0,0],[0.5,0.8],[1,1]);
   }
 }

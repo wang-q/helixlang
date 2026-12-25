@@ -106,7 +106,7 @@ impl<'a> Compiler<'a> {
                     col: 1,
                     msg: super::path_requirement(
                         at.as_ref(),
-                        "`sloped` requires `at(on_path('path', t))`",
+                        "`sloped` requires `at=on_path('path', t)`",
                     ),
                 });
                 return;

@@ -71,21 +71,22 @@ fn a_named_position_resolves_in_its_drawing_frame() {
     }
     assert_eq!(
         svg(
-            "anchor('box','east') as @p; draw line(@p,[50,0]); draw rect([-10,-5],[10,5]) | name('box');"
+            "anchor('box','east') as @p; draw line(@p,[50,0]); draw rect([-10,-5],[10,5], name='box');"
         ),
-        svg("draw line([10,0],[50,0]); draw rect([-10,-5],[10,5]) | name('box');")
+        svg("draw line([10,0],[50,0]); draw rect([-10,-5],[10,5], name='box');")
     );
     assert_eq!(
         svg(
-            "anchor('box',0) as @p; draw group() | at(@p) { draw circle([0,0],1); } draw rect([-10,-5],[10,5]) | name('box');"
+            "anchor('box',0) as @p; draw group(at=@p) { draw circle([0,0],1); } draw rect([-10,-5],[10,5], name='box');"
         ),
-        svg("draw circle([10,0],1); draw rect([-10,-5],[10,5]) | name('box');")
+        svg("draw circle([10,0],1); draw rect([-10,-5],[10,5], name='box');")
     );
 }
 
 #[test]
 fn positions_keep_path_tangents_spacing_and_reference_points() {
-    let start = "draw rect([-10,-5],[10,5]) | name('box'); draw line([0,0],[30,40]) | name('s');";
+    let start =
+        "draw rect([-10,-5],[10,5], name='box'); draw line([0,0],[30,40], name='s');";
     for (direct, expected) in [
         ("on_path('s',0.5)", "[15,20]"),
         ("beside('box','above',8)", "[0,13]"),
@@ -102,7 +103,7 @@ fn positions_keep_path_tangents_spacing_and_reference_points() {
     }
     assert_eq!(
         svg(&format!(
-            "{start} beside('box','above') as @p; draw group([circle(@p,1)]) | spacing(8);"
+            "{start} beside('box','above') as @p; draw group([circle(@p,1)], spacing=8);"
         )),
         svg(&format!("{start} draw circle([0,13],1);"))
     );
@@ -117,12 +118,12 @@ fn positions_keep_path_tangents_spacing_and_reference_points() {
 #[test]
 fn a_piped_callout_reads_one_point_before_the_label() {
     let shapes = r#"
-        draw rect([0,0],[20,10]) | name('load');
+        draw rect([0,0],[20,10], name='load');
         draw point([60,5],'elbow');
         draw line(anchor("load","east"),"elbow",[60,30]);
     "#;
     let expected = svg(&format!(
-        r#"{shapes} draw text([40,13],"解析") | anchor('base');"#
+        r#"{shapes} draw text([40,13],"解析", anchor='base');"#
     ));
     for position in [
         r#"offset(lerp(anchor("load","east"),"elbow",0.5),[0,8])"#,
@@ -132,10 +133,9 @@ fn a_piped_callout_reads_one_point_before_the_label() {
             | lerp("elbow",0.5)
             | offset([0,8])"#,
     ] {
-        let direct =
-            format!(r#"{shapes} draw text({position},"解析") | anchor('base');"#);
+        let direct = format!(r#"{shapes} draw text({position},"解析", anchor='base');"#);
         let bound = format!(
-            r#"{position} as @p; {shapes} draw text(@p,"解析") | anchor('base');"#
+            r#"{position} as @p; {shapes} draw text(@p,"解析", anchor='base');"#
         );
         assert_eq!(svg(&direct), expected, "{direct}");
         assert_eq!(svg(&bound), expected, "{bound}");
@@ -153,17 +153,17 @@ fn pipes_pass_the_point_to_the_selected_argument() {
         assert_eq!(result(piped), result(expected), "{piped}");
     }
     let source = r#"
-        draw rect([0,0],[20,10]) | name('box');
-        draw line([0,0],[20,0],[20,60]) | name('s');
+        draw rect([0,0],[20,10], name='box');
+        draw line([0,0],[20,0],[20,60], name='s');
         "box" | anchor("center") | beside("above") as @p;
-        draw group() | spacing(8) {
-            draw group() | at(@p | offset([4,0])) { draw circle([0,0],2); }
+        draw group(spacing=8) {
+            draw group(at=@p | offset([4,0])) { draw circle([0,0],2); }
         }
         draw circle("s" | on_path(0.5) | offset([0,8]),2);
     "#;
     let expected = r#"
-        draw rect([0,0],[20,10]) | name('box');
-        draw line([0,0],[20,0],[20,60]) | name('s');
+        draw rect([0,0],[20,10], name='box');
+        draw line([0,0],[20,0],[20,60], name='s');
         draw circle([14,13],2);
         draw circle([20,28],2);
     "#;
@@ -203,14 +203,14 @@ fn a_bad_pipe_reports_the_failing_call() {
 #[test]
 fn mapped_path_uses_point_values_and_deferred_geometry() {
     let calls = r#"
-        draw rect([0,0],[20,10]) | name('box');
+        draw rect([0,0],[20,10], name='box');
         map(["west","north","east"],a => anchor("box",@a)) as @ends;
-        draw line(@ends) | stroke('accent');
+        draw line(@ends, stroke='accent');
         each @ends as @p { draw circle(@p,1); }
     "#;
     let points = r#"
-        draw rect([0,0],[20,10]) | name('box');
-        draw line([0,5],[10,10],[20,5]) | stroke('accent');
+        draw rect([0,0],[20,10], name='box');
+        draw line([0,5],[10,10],[20,5], stroke='accent');
         draw circle([0,5],1); draw circle([10,10],1); draw circle([20,5],1);
     "#;
     assert_eq!(svg(calls), svg(points));
@@ -261,7 +261,7 @@ fn nested_geometry_stays_in_the_local_frame_until_the_final_transform() {
         "xy('o',offset(offset('o',[0,-1]),[0,-1]))",
     ] {
         let source = format!(
-            "draw group() | at([16777216,0]) | rotate(90) {{
+            "draw group(at=[16777216,0], rotate=90) {{
             draw point([0,0],'o');
             draw line([0,0],{at});
         }}"
@@ -377,7 +377,7 @@ fn coordinate_inputs_cannot_lose_a_nonzero_value_when_narrowed() {
         "polar(0,-1e-60)",
         "on_path('axis',1e-60)",
         "beside('a','left',-1e-60)",
-        "group() | spacing([1,-1e-60])",
+        "group(spacing=[1,-1e-60])",
         "offset([0,0],[0,1e-60])",
     ] {
         let errors = execute(call).unwrap_err();
@@ -430,7 +430,8 @@ fn deferred_positions_obey_ordinary_record_and_destructuring_rules() {
 
 #[test]
 fn names_keep_border_clipping_until_a_position_is_computed() {
-    let scene = "draw rect([-10,-5],[10,5]) | name('a'); draw rect([90,-5],[110,5]) | name('b');";
+    let scene =
+        "draw rect([-10,-5],[10,5], name='a'); draw rect([90,-5],[110,5], name='b');";
     let expected = |line| svg(&format!("{scene} {line}"));
     let clipped = expected("draw line([10,0],[90,0]);");
     let center = expected("draw line([0,0],[90,0]);");
@@ -450,7 +451,7 @@ fn one_deferred_position_can_be_used_in_two_frames() {
     let scene = "draw point([20,10],'a');";
     let src = format!(
         "'a' | offset([5,0]) as @p; {scene}
-        draw circle(@p,1); draw group() | rotate(90) {{ draw circle(@p,1); }}"
+        draw circle(@p,1); draw group(rotate=90) {{ draw circle(@p,1); }}"
     );
     assert_eq!(
         svg(&src),
@@ -463,12 +464,17 @@ fn one_deferred_position_can_be_used_in_two_frames() {
 #[test]
 fn a_path_position_keeps_its_tangent_through_bindings_and_functions() {
     use helixlang::{Item, P};
-    let scene = "draw line([0,0],[30,40]) | name('s'); on_path('s',0.5) as @p;";
+    let scene = "draw line([0,0],[30,40], name='s'); on_path('s',0.5) as @p;";
     for (position, options, point, angle) in [
-        ("@p", "| sloped() | offset(5)", P::new(11., 23.), 53.1301),
+        (
+            "@p",
+            "| with(sloped=true, offset=5)",
+            P::new(11., 23.),
+            53.1301,
+        ),
         (
             "@p | @id()",
-            "| sloped() | offset(-5)",
+            "| with(sloped=true, offset=-5)",
             P::new(19., 17.),
             53.1301,
         ),
@@ -486,7 +492,7 @@ fn a_path_position_keeps_its_tangent_through_bindings_and_functions() {
     }
     assert_eq!(
         svg(&format!(
-            "{scene} draw group() | at(@p) | sloped() | offset(5) {{draw circle([0,0],1);}}"
+            "{scene} draw group(at=@p, sloped=true, offset=5) {{draw circle([0,0],1);}}"
         )),
         svg(&format!("{scene} draw circle([11,23],1);"))
     );
@@ -497,7 +503,7 @@ fn a_deferred_point_cannot_supply_two_numeric_displacements() {
     for src in [
         "anchor('a','east') as @p; offset([0,0],@p)",
         "on_path('s',0.5) as @p; draw line([0,0],advance(@p));",
-        "offset('a',[1,2]) as @p; group() | spacing(@p)",
+        "offset('a',[1,2]) as @p; group(spacing=@p)",
         "advance([3,4]) as @p; draw line([0,0],relative(@p));",
     ] {
         let d = &execute(src).expect_err(src)[0];
@@ -511,15 +517,15 @@ fn a_deferred_point_cannot_supply_two_numeric_displacements() {
 #[test]
 fn a_translated_path_point_explains_how_to_retain_the_normal() {
     for stmt in [
-        "draw text(@p,'X') | sloped();",
-        "draw text(@p,'X') | along();",
-        "draw text(@p,'X') | offset(3);",
-        "draw @p | offset([1,2]) | text('X') | along() | offset(4);",
-        "draw group() | at(@p) | sloped() { draw circle([0,0],1); }",
+        "draw text(@p,'X', sloped=true);",
+        "draw text(@p,'X', along=true);",
+        "draw text(@p,'X', offset=3);",
+        "draw @p | offset([1,2]) | text('X', along=true, offset=4);",
+        "draw group(at=@p, sloped=true) { draw circle([0,0],1); }",
     ] {
         for delta in ["[0,0]", "[0,5]"] {
             let src = format!(
-                "draw line([0,0],[30,40]) | name('s');
+                "draw line([0,0],[30,40], name='s');
                 's' | on_path(0.5) | offset({delta}) as @p;
                 {stmt}"
             );
@@ -527,15 +533,15 @@ fn a_translated_path_point_explains_how_to_retain_the_normal() {
             assert_eq!(diagnostics.len(), 1, "{src}: {diagnostics:?}");
             let d = &diagnostics[0];
             assert_eq!(d.line, 3, "{src}: {d}");
-            for hint in ["on_path", "offset([dx,dy])", "offset(d)"] {
+            for hint in ["on_path", "offset([dx,dy])", "offset=d"] {
                 assert!(d.msg.contains(hint), "{src}: {d}");
             }
         }
     }
     let missing =
-        compile("draw text(on_path('missing',0.5),'X') | sloped();").unwrap_err();
+        compile("draw text(on_path('missing',0.5),'X', sloped=true);").unwrap_err();
     assert_eq!(missing.len(), 1, "{missing:?}");
     assert!(missing[0].msg.contains("missing"), "{missing:?}");
-    let d = &compile("draw text([1,2],'X') | sloped();").unwrap_err()[0];
+    let d = &compile("draw text([1,2],'X', sloped=true);").unwrap_err()[0];
     assert!(!d.msg.contains("offset([dx,dy])"), "{d}");
 }

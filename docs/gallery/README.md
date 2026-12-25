@@ -118,8 +118,8 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 ## 代码高亮
 
 `play.js` 里的 `highlightHelix()` 标出注释、字符串、数字、指令、函数和 `@变量`。
-例如 `draw [10,20] | circle(8) | fill("warm");` 中，`draw` 是指令，`circle` 构造圆，
-`fill` 设置填色。函数实参的类型和用途由编译器判断。
+例如 `draw [10,20] | circle(8, fill="warm");` 中，`draw` 是指令，`circle` 构造圆，
+命名参数 `fill` 设置填色。函数实参的类型和用途由编译器判断。
 
 实现是两层叠在一起：`<pre class="hl">` 在下画颜色，`<textarea>` 在上只留光标与选区
 （`color: transparent` + `caret-color`）。所以**两层的字体、行高、内边距、制表位、换行规则
@@ -129,8 +129,8 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 两个已知的坑，都已在代码里处理：
 
 - 源码以换行结尾时 `<pre>` 不会多出一行，`textarea` 会——`highlight()` 补一个换行对齐。
-- `clip(@g,"window")`、管道里的 `clip("window")` 和 `style(@axis)`
-  按选项函数着色，`@axis` 按变量着色。
+- `with(clip="window", style=@axis)` 中的 `clip` 和 `style` 按命名参数着色。
+  `@axis` 按变量着色。`==` 与 `=>` 前面的词按普通表达式处理。
 
 颜色全部是 CSS 变量（`--tok-w/k/n/s/v/c`），深浅主题各一套，切换时不需要重画。
 

@@ -34,7 +34,8 @@ unicode-width = { version = "0.2", optional = true }
 terminal_size = { version = "0.4", optional = true }
 clap = { version = "4.6", features = ["derive"], optional = true }
 # HXS parses drawing statements and delegates expressions to HelixExpr.
-helixexpr = { version = "0.1.3", default-features = false }
+# Named host arguments are in the sibling checkout until its next release.
+helixexpr = { path = "../helixexpr", default-features = false }
 # A face's own tables (`head`, `hhea`, `cmap`, `hmtx`) so text can be measured
 # from the font bytes a caller hands in, instead of a generated table per face.
 ttf-parser = "0.25"

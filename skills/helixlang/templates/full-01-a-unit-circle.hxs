@@ -9,7 +9,7 @@
 // 正好是 r/2，所以 1/2 的刻度落在网格线上，读图和读数对得上。
 
 layer 0;
-draw rect([0, 0],[800, 540]) | fill("bg");
+draw rect([0, 0],[800, 540], fill="bg");
 
 250 as @cx;
 270 as @cy;
@@ -42,8 +42,8 @@ if(abs(@c) < 1e-6, null, @cy + @r * tan(@theta)) as @ty;
 @cy - 20 as @lab;                 // x 刻度的落点：按最高的那个盒留位
 
 // 网格：±1.5 圈住整圆，每 0.5 一格。0 那两条与轴重合，轴画在后面盖住。
-options() | stroke("border") | width(0.8) as @grid;
-draw grid([@gl, @gb],[@gr, @gt],@h) | phase("corner") | style(@grid);
+options(stroke="border", width=0.8) as @grid;
+draw grid([@gl, @gb],[@gr, @gt],@h, phase="corner", style=@grid);
 
 // 圆先于轴、也先于刻度：源码里的次序是网格、圆、轴、刻度（`\draw (0,0) circle`
 // 写在两条 `\draw[->]` 前面）。刻度数字的白底要压住圆周，就得画在圆的后头 ——
@@ -53,68 +53,68 @@ draw point([@px, @py],"p");
 draw point(xy("p","o"),"f");
 draw point([@tx, @ty],"t");
 [@tx,@cy] as @tanBase;
-draw circle("o",@r) | stroke("text_secondary") | width(1.2);
+draw circle("o",@r, stroke="text_secondary", width=1.2);
 
 // 两条轴，各长出去半格，箭头只挂在有端点的 path 上。
-options() | stroke("text_secondary") | width(1.4) | cap("round") | arrow("end") as @axis;
-draw line([50, @cy],[470, @cy]) | style(@axis);
-draw line([@cx, 55],[@cx, 490]) | style(@axis);
+options(stroke="text_secondary", width=1.4, cap="round", arrow="end") as @axis;
+draw line([50, @cy],[470, @cy], style=@axis);
+draw line([@cx, 55],[@cx, 490], style=@axis);
 
-// 刻度：短线在轴上，数字在轴外。`bg()` 给这一行字垫一块底色，
+// 刻度：短线在轴上，数字在轴外。`bg=true` 给这一行字垫一块底色，
 // 让穿过刻度点的网格线停在字的边上，而不是从数字中间划过去。
-options() | stroke("text_secondary") | width(1.2) as @tick;
+options(stroke="text_secondary", width=1.2) as @tick;
 
 // 刻度与刻度上的字是同一个东西的两个部分，所以它们一起重复：`each` 的值是
 // 一对（位置、写法），块体里的两句各取一个。源码在这里是两个 `\foreach`。
 each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
-  draw line([@x, @dn],[@x, @up]) | style(@tick);
-  draw math([@x, @lab],@t) | size(13) | color("text_secondary") | anchor("base") | bg();
+  draw line([@x, @dn],[@x, @up], style=@tick);
+  draw math([@x, @lab],@t, size=13, color="text_secondary", anchor="base", bg=true);
 }
 each [[@y1, "-1"], [@ym, "-\frac{1}{2}"], [@yn, "\frac{1}{2}"], [@y2, "1"]] as [@y, @t] {
-  draw line([@lf, @y],[@rt, @y]) | style(@tick);
-  draw math([@nx, @y - 5],@t) | size(13) | color("text_secondary") | anchor("base_east") | bg();
+  draw line([@lf, @y],[@rt, @y], style=@tick);
+  draw math([@nx, @y - 5],@t, size=13, color="text_secondary", anchor="base_east", bg=true);
 }
 
 // 轴名。`x` 落在箭头右侧、与轴同高；`y` 在箭头顶上。
-draw math([480, @cy - 8],"x") | size(14) | color("text_secondary") | anchor("base_west");
-draw math([@cx, 500],"y") | size(14) | color("text_secondary") | anchor("base");
+draw math([480, @cy - 8],"x", size=14, color="text_secondary", anchor="base_west");
+draw math([@cx, 500],"y", size=14, color="text_secondary", anchor="base");
 
 layer 1;
 // A single radius gives a solid sector from the center.
 // 原图的角是绿的（`anglecolor` = green!50!black），橙留给了正切线 —— 两条
 // 都暖的话，读者分不清哪块是角、哪条是线。
-draw wedge("o") | r(@r / 2.6) | angle([0,@deg]) | fill(alpha("match",0.16))
-    | stroke("match") | width(1);
+draw wedge("o", r=@r / 2.6, angle=[0,@deg], fill=alpha("match",0.16),
+    stroke="match", width=1);
 
 // 先射线、后三条彩色线：射线是辅助线，压在下面。
-draw line("o","t") | stroke("text_dim") | width(1);
-draw line("o","f") | stroke("accent") | width(3) | cap("round");    // cosine
-draw line("f","p") | stroke("miss") | width(3) | cap("round");      // sine
-draw line("t",@tanBase) | stroke("warm") | width(3) | cap("round"); // tangent
+draw line("o","t", stroke="text_dim", width=1);
+draw line("o","f", stroke="accent", width=3, cap="round");    // cosine
+draw line("f","p", stroke="miss", width=3, cap="round");      // sine
+draw line("t",@tanBase, stroke="warm", width=3, cap="round"); // tangent
 
 layer 2;
 // Measure the label offsets from the two midpoints and the point of tangency.
-draw "f" | lerp("p",0.5) | offset([-8,-4]) | math("\sin\alpha") | size(14) | color("miss")
-    | anchor("base_east") | bg();
-draw "o" | lerp("f",0.5) | offset([0,-18]) | math("\cos\alpha") | size(14) | color("accent")
-    | anchor("base") | bg();
-draw @tanBase | offset([8,24]) | math(q(\tan\alpha)) | size(14) | color("warm") | anchor("base_west")
-    | bg();
-draw "o" | offset([30,7]) | math("\alpha") | size(14) | color("match") | anchor("base");
+draw "f" | lerp("p",0.5) | offset([-8,-4]) | math("\sin\alpha", size=14, color="miss",
+    anchor="base_east", bg=true);
+draw "o" | lerp("f",0.5) | offset([0,-18]) | math("\cos\alpha", size=14, color="accent",
+    anchor="base", bg=true);
+draw @tanBase | offset([8,24]) | math(q(\tan\alpha), size=14, color="warm", anchor="base_west",
+    bg=true);
+draw "o" | offset([30,7]) | math("\alpha", size=14, color="match", anchor="base");
 
 // 右侧的信息卡：一块淡红底，三行公式各用自己的线色。
-draw rect([500, 175],[760, 485]) | corner(14) | fill(alpha("miss",0.09)) | stroke(alpha("miss",0.28))
-    | width(1);
-draw text([526, 452],"单位圆上的 30°") | size(18) | color("text");
-draw text([526, 426],"同一个角，三条线各量一次") | size(12) | color("text_secondary");
+draw rect([500, 175],[760, 485], corner=14, fill=alpha("miss",0.09), stroke=alpha("miss",0.28),
+    width=1);
+draw text([526, 452],"单位圆上的 30°", size=18, color="text");
+draw text([526, 426],"同一个角，三条线各量一次", size=12, color="text_secondary");
 
-draw math([526, 386],"\sin 30^\circ = \frac{1}{2}") | size(18) | color("miss") | anchor("base_west");
-draw text([526, 366],"红线的长度") | size(11) | color("text_dim");
-draw math([526, 320],"\cos 30^\circ = \frac{\sqrt{3}}{2}") | size(18) | color("accent")
-    | anchor("base_west");
-draw text([526, 300],"蓝线的长度") | size(11) | color("text_dim");
-draw math([526, 254],q(\tan 30^\circ = \frac{1}{\sqrt{3}})) | size(18) | color("warm")
-    | anchor("base_west");
-draw text([526, 234],"橙线的长度") | size(11) | color("text_dim");
+draw math([526, 386],"\sin 30^\circ = \frac{1}{2}", size=18, color="miss", anchor="base_west");
+draw text([526, 366],"红线的长度", size=11, color="text_dim");
+draw math([526, 320],"\cos 30^\circ = \frac{\sqrt{3}}{2}", size=18, color="accent",
+    anchor="base_west");
+draw text([526, 300],"蓝线的长度", size=11, color="text_dim");
+draw math([526, 254],q(\tan 30^\circ = \frac{1}{\sqrt{3}}), size=18, color="warm",
+    anchor="base_west");
+draw text([526, 234],"橙线的长度", size=11, color="text_dim");
 
-draw text([526, 200],"所有长度都按 r = 130 px 量") | size(11) | color("text_dim");
+draw text([526, 200],"所有长度都按 r = 130 px 量", size=11, color="text_dim");

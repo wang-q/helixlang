@@ -178,14 +178,14 @@ pub(in crate::compile) struct MarkOpts {
     pub(in crate::compile) anchor: Option<(Anchor, VAlign)>,
     /// A name for the words' box, so `anchor("name","north")` reads where they sit.
     pub(in crate::compile) name: Option<String>,
-    /// `pinedge(@edge)`: the look of the line the pin hangs by, and how much of
+    /// `pinedge=@edge`: the look of the line the pin hangs by, and how much of
     /// its near end `shorten` leaves out.
     pub(in crate::compile) edge: Option<(Style, f32)>,
-    /// `pinedge(options() | snake(8))`: replace the hairline with PGF's sinusoidal
+    /// `pinedge=options(snake=8)`: replace the hairline with PGF's sinusoidal
     /// `snake` decoration. The number is the straight lead before the first
     /// wave; `None` leaves the line straight.
     pub(in crate::compile) snake: Option<f32>,
-    /// `outline()`: the width of the frame round the words. A mark is a node in
+    /// `outline=true`: the width of the frame round the words. A mark is a node in
     /// TikZ, and a node's `draw` strokes its own border — the words plus
     /// `inner sep` on every side (`pgfmoduleshapes.code.tex:888-889`).
     pub(in crate::compile) frame: Option<f32>,
@@ -733,7 +733,7 @@ impl Compiler<'_> {
                     text_length: None,
                 }
             };
-            // `outline()`: the words stand in a frame of their own. TikZ's node
+            // `outline=true`: the words stand in a frame of their own. TikZ's node
             // border is the words plus `inner sep` on every side, a third of the
             // type size unless written (`pgfmoduleshapes.code.tex:888-889`), and
             // the node is hung by that border — so the frame's near side sits on
@@ -829,7 +829,7 @@ impl Compiler<'_> {
         }
     }
 
-    /// Read a mark's own options, as in `label(text("A") | color("warm"))`.
+    /// Read a mark's own options, as in `label(text("A", color="warm"))`.
     /// TikZ labels and pins are nodes. Each can have its own ink, anchor,
     /// name and frame. Only a pin has an edge to style.
     pub(in crate::compile) fn mark_opts(
@@ -896,17 +896,17 @@ impl Compiler<'_> {
                     _ => self.diags.push(Diag {
                         line: key.line,
                         col: key.col,
-                        msg: "`pinedge` requires options such as `pinedge(options() | stroke('warm') | width(2))`"
+                        msg: "`pinedge` requires options such as `pinedge=options(stroke='warm', width=2)`"
                             .to_string(),
                     }),
                 }
             }
         }
-        // `outline()` gives a mark a border of its own: the words'
+        // `outline=true` gives a mark a border of its own: the words'
         // box stroked, with `inset` of air around them. `width` is that
         // stroke's thickness — `{red,draw,thick}` in TikZ, whose bare `thick`
-        // is this language's `width("thick")`.
-        let frame = keys.flag("draw", &mut self.diags);
+        // is this language's `width="thick"`.
+        let frame = keys.flag("outline", &mut self.diags);
         if frame {
             out.frame = Some(match keys.take("width") {
                 Some(k) => width_of(&k, &mut self.diags).unwrap_or(1.0),

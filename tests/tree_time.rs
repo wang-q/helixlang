@@ -2,7 +2,7 @@ use helixlang::{Item, compile, pdf, svg};
 
 #[test]
 fn elapsed_time_axis_and_branch_annotations() {
-    let f=compile(r#"draw tree([20,100],"((A:2,B:2)X:2,C:4);") | mode('chronogram') | depth(200) | gap(40) | size(12) | support(10,0.5) | branch(options() | name('X') | stroke('warm') | width(3)) | name('t');
+    let f=compile(r#"draw tree([20,100],"((A:2,B:2)X:2,C:4);", mode='chronogram', depth=200, gap=40, size=12, support=[10,0.5]) | branch(name='X', stroke='warm', width=3) | with(name='t');
 draw circle('t_X',2);"#).unwrap();
     assert!(
         f.items
@@ -24,7 +24,7 @@ draw circle('t_X',2);"#).unwrap();
 #[test]
 fn collapsing_a_clade_removes_only_its_descendants() {
     let src = r#"draw circle('t_X',2);
- draw tree([10,60],"((A:2,B:2)X:2,C:4);") | depth(200) | gap(40) | name('t') | collapse('X');"#;
+ draw tree([10,60],"((A:2,B:2)X:2,C:4);", depth=200, gap=40, name='t') | collapse('X');"#;
     let f = compile(src).unwrap();
     assert!(matches!(f.items[0], Item::Circle{center,..} if center.x==110.));
     assert!(
@@ -40,21 +40,21 @@ fn invalid_tree_annotations_fail() {
     for opts in [
         "| collapse('A')",
         "| collapse('unknown')",
-        "| support(10,2)",
-        "| support(10,1.00000000001)",
-        "| support(-1,0.5)",
-        "| support(10,'north')",
-        "| branch(options() | name('Q') | stroke('warm'))",
-        "| branch(options() | name('A') | fill('warm'))",
-        "| branch(options() | name('A') | width(3)) | branch(options() | name('A') | width(1))",
-        "| mode('tidy') | support(10,0.5)",
-        "| mode('chronogram')",
+        "| with(support=[10,2])",
+        "| with(support=[10,1.00000000001])",
+        "| with(support=[-1,0.5])",
+        "| with(support=[10,'north'])",
+        "| branch(name='Q', stroke='warm')",
+        "| branch(name='A', fill='warm')",
+        "| branch(name='A', width=3) | branch(name='A', width=1)",
+        "| with(mode='tidy', support=[10,0.5])",
+        "| with(mode='chronogram')",
     ] {
-        let src = format!(r#"draw tree([0,0],"(A,B);") | depth(120) {opts};"#);
+        let src = format!(r#"draw tree([0,0],"(A,B);", depth=120) {opts};"#);
         assert!(compile(&src).is_err(), "{src}");
     }
     assert!(
-        compile(r#"draw tree([0,0],"(A:0,B:0);") | mode('chronogram') | depth(100);"#)
+        compile(r#"draw tree([0,0],"(A:0,B:0);", mode='chronogram', depth=100);"#)
             .is_err()
     );
 }

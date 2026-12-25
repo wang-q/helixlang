@@ -83,7 +83,8 @@ $ quarto render report.qmd
 ## GitHub Actions 批量生成
 
 工作流要使用能读懂图稿语法的编译器。0.3.x 的发布包无法编译使用 `as` 绑定的图稿。
-下面的 `.github/workflows/render-figures.yml` 适用于包含 HelixLang 源码和图稿的检出目录。
+下面的 `.github/workflows/render-figures.yml` 适用于包含 HelixLang 源码和图稿、通过 crates.io 引入 HelixExpr 的检出目录。
+当前开发分支使用[同级仓库](design/23-hxs-expressions.md#依赖与发行)，构建前还需在运行器上提供 `../helixexpr`。
 它按当前提交的锁文件编译 `hxs`，再分别处理普通图稿和带 TSV 的图稿。
 
 ```yaml

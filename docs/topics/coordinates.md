@@ -17,11 +17,11 @@
 `60` 表示 60，而不是两格。第二个数是负的，点落在原点下面。第二个圆心由第一个圆心向右移 120、向下移 84 得到。
 
 ```hxs
-draw rect([0, -40],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
+draw rect([0, -40],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
 [60, 60] as @p;
-draw circle(@p,4) | fill("warm");
-draw @p | offset([120,-84]) | circle(4) | fill("warm");
+draw circle(@p,4, fill="warm");
+draw @p | offset([120,-84]) | circle(4, fill="warm");
 ```
 
 <!-- fig absolute -->
@@ -61,12 +61,12 @@ draw @p | offset([120,-84]) | circle(4) | fill("warm");
 只在文字里。这里不闭合，两条路径因此不同。
 
 ```hxs
-draw rect([0, 0],[240, 90]) | fill("bg");
-draw grid([0, 0],[240, 90],20) | stroke("border");
-draw line([20, 10],advance([60, 0]),advance([0, 60]),advance([-60, 0])) | stroke("accent") | width(2);
-draw circle([20, 10],3) | fill("accent");
-draw line([160, 10],relative([60, 0]),relative([0, 60]),relative([-60, 0])) | stroke("warm") | width(2);
-draw circle([160, 10],3) | fill("warm");
+draw rect([0, 0],[240, 90], fill="bg");
+draw grid([0, 0],[240, 90],20, stroke="border");
+draw line([20, 10],advance([60, 0]),advance([0, 60]),advance([-60, 0]), stroke="accent", width=2);
+draw circle([20, 10],3, fill="accent");
+draw line([160, 10],relative([60, 0]),relative([0, 60]),relative([-60, 0]), stroke="warm", width=2);
+draw circle([160, 10],3, fill="warm");
 ```
 
 <!-- fig one-step -->
@@ -99,15 +99,15 @@ draw circle([160, 10],3) | fill("warm");
 
 ### 一个名字
 
-`draw point([60,60],"a");` 给这个点起名 `a`，此后 `"a"` 指的就是它。也可以先写 `"a" as @id;`，再写 `name(@id)`。
-名字须是非空文本。给点取名 `"123"` 时写 `name("123")`，去掉引号是数，会在命名处报错。
+`draw point([60,60],"a");` 给这个点起名 `a`，此后 `"a"` 指的就是它。也可以先写 `"a" as @id;`，再写 `name=@id`。
+名字须是非空文本。给点取名 `"123"` 时写 `name="123"`，去掉引号是数，会在命名处报错。
 名字在点与形状表、路径表内都不能重复；两张表分开，所以一个点和一条路径可以同名。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw point([60, 60],"a") | dot() | fill("warm");
-draw line("a",[180, 120]) | stroke("accent") | width(1.6);
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw point([60, 60],"a", dot=true, fill="warm");
+draw line("a",[180, 120], stroke="accent", width=1.6);
 ```
 
 <!-- fig named -->
@@ -141,12 +141,12 @@ draw line("a",[180, 120]) | stroke("accent") | width(1.6);
 把起点改成 `anchor("a","center")` 就从椭圆中心画起。`"a" | offset([0,0])` 也从中心起笔。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw ellipse([80, 112]) | rotate(10) | name("a") | inset(12) | text("一个椭圆") | stroke("text_dim")
-    | fill("track");
-draw circle([190, 50],34) | name("b") | text("一个圆") | stroke("text_dim") | fill("track");
-draw line("a","b") | width(2) | stroke("accent");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw ellipse([80, 112], rotate=10, name="a", inset=12, text="一个椭圆", stroke="text_dim",
+    fill="track");
+draw circle([190, 50],34, name="b", text="一个圆", stroke="text_dim", fill="track");
+draw line("a","b", width=2, stroke="accent");
 ```
 
 <!-- fig to-shapes -->
@@ -187,14 +187,14 @@ draw line("a","b") | width(2) | stroke("accent");
 字一起转，TikZ 的 `\node[rotate=20]` 是同一件事（`pgfmanual-en-tikz-shapes.tex:1802`）。
 
 ```hxs
-draw rect([0, 0],[300, 200]) | fill("bg");
-draw grid([0, 0],[300, 200],30) | stroke("border");
-draw rect([80, 120]) | size([120, 48]) | rotate(20) | name("r") | text("A rectangle") | fill("track")
-    | stroke("text_dim");
-draw ellipse([210, 65]) | size([130, 56]) | rotate(-30) | name("e") | text("An ellipse")
-    | fill("track") | stroke("text_dim");
-draw line("r","e") | width(2) | stroke("accent") | arrow("end");
-draw "r" | anchor("north") | circle(3) | fill("warm");
+draw rect([0, 0],[300, 200], fill="bg");
+draw grid([0, 0],[300, 200],30, stroke="border");
+draw rect([80, 120], size=[120, 48], rotate=20, name="r", text="A rectangle", fill="track",
+    stroke="text_dim");
+draw ellipse([210, 65], size=[130, 56], rotate=-30, name="e", text="An ellipse",
+    fill="track", stroke="text_dim");
+draw line("r","e", width=2, stroke="accent", arrow="end");
+draw "r" | anchor("north") | circle(3, fill="warm");
 ```
 
 <!-- fig rotate -->
@@ -234,29 +234,29 @@ draw "r" | anchor("north") | circle(3) | fill("warm");
 
 画出来是四个角的一条闭合路径，椭圆是四段三次曲线：SVG 的 `<rect>` 与 `<ellipse>` 都没有
 rotation。`circle` 不收这个键，圆的边转过去还是同一个圆，方位词也仍是东南西北，要转的是
-字，字另写一条 `text(@p,@s) | rotate(30)`。
+字，字另写一条 `text(@p,@s, rotate=30)`。
 
 ### 四个形状一张图
 
 手册 142 页的最后一张图：四个形状，三种线。图里每个形状的位置与尺寸都写死，这里也一样。
 
 ```hxs
-draw rect([0, 0],[420, 300]) | fill("bg");
-draw grid([0, 0],[420, 300],30) | stroke("border");
-draw ellipse([70, 90]) | rotate(10) | name("a") | text("An ellipse") | fill("track")
-    | stroke("text_dim");
-draw circle([210, 30],30) | name("b") | text("A circle") | fill("track") | stroke("text_dim");
-draw rect([150, 210]) | size([120, 32]) | rotate(20) | name("c") | text("A rectangle") | fill("track")
-    | stroke("text_dim");
-draw rect([330, 210]) | size([160, 32]) | rotate(-30) | name("d") | text("Another rectangle")
-    | fill("track") | stroke("text_dim");
-draw line(anchor("a","south"),"b") | width(3) | stroke("text");
-draw line("b","c") | width(3) | stroke("text");
-draw line("c","d") | width(3) | stroke("text");
-draw line("a",vh([150, 260]),"c") | width(3) | stroke("warm");
-draw line("c",vh("b")) | width(3) | stroke("warm") | arrow("end");
-draw curve("b",offset("b",[130, 0]),offset("d",[0, -70]),"d") | width(3) | stroke("accent")
-    | arrow("both");
+draw rect([0, 0],[420, 300], fill="bg");
+draw grid([0, 0],[420, 300],30, stroke="border");
+draw ellipse([70, 90], rotate=10, name="a", text="An ellipse", fill="track",
+    stroke="text_dim");
+draw circle([210, 30],30, name="b", text="A circle", fill="track", stroke="text_dim");
+draw rect([150, 210], size=[120, 32], rotate=20, name="c", text="A rectangle", fill="track",
+    stroke="text_dim");
+draw rect([330, 210], size=[160, 32], rotate=-30, name="d", text="Another rectangle",
+    fill="track", stroke="text_dim");
+draw line(anchor("a","south"),"b", width=3, stroke="text");
+draw line("b","c", width=3, stroke="text");
+draw line("c","d", width=3, stroke="text");
+draw line("a",vh([150, 260]),"c", width=3, stroke="warm");
+draw line("c",vh("b"), width=3, stroke="warm", arrow="end");
+draw curve("b",offset("b",[130, 0]),offset("d",[0, -70]),"d", width=3, stroke="accent",
+    arrow="both");
 ```
 
 <!-- fig four-shapes -->
@@ -321,17 +321,17 @@ draw curve("b",offset("b",[130, 0]),offset("d",[0, -70]),"d") | width(3) | strok
 
 ### 名字上的方位
 
-`rect(@a,@b) | name("b")` 之后，`anchor("b","north")`、`anchor("b","east")`、`anchor("b","center")` 都是坐标：前两个指向形状边界上的
+`rect(@a,@b, name="b")` 之后，`anchor("b","north")`、`anchor("b","east")`、`anchor("b","center")` 都是坐标：前两个指向形状边界上的
 对应位置，`center` 是中心。九个方位词可以出现在任何收坐标的地方，所以一条线的两端可以直接写成
 `anchor("b","north")` 与 `anchor("b","east")`。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw rect([90, 80]) | size([90, 60]) | name("b") | corner(8) | fill("track") | stroke("text_dim")
-    | width(1);
-draw line(anchor("b","north"),anchor("b","east")) | stroke("accent") | width(1.6);
-draw "b" | anchor("west") | circle(4) | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw rect([90, 80], size=[90, 60], name="b", corner=8, fill="track", stroke="text_dim",
+    width=1);
+draw line(anchor("b","north"),anchor("b","east"), stroke="accent", width=1.6);
+draw "b" | anchor("west") | circle(4, fill="warm");
 ```
 
 <!-- fig anchors -->
@@ -372,13 +372,13 @@ draw "b" | anchor("west") | circle(4) | fill("warm");
 哪条边"看得出来。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw rect([120, 90]) | size([120, 80]) | name("b") | corner(8) | fill("track") | stroke("text_dim")
-    | width(1);
-draw line(anchor("b","center"),anchor("b",30)) | stroke("text_dim") | dash([3,3]);
-draw "b" | anchor(30) | circle(5) | fill("accent");
-draw "b" | anchor(135) | circle(5) | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw rect([120, 90], size=[120, 80], name="b", corner=8, fill="track", stroke="text_dim",
+    width=1);
+draw line(anchor("b","center"),anchor("b",30), stroke="text_dim", dash=[3,3]);
+draw "b" | anchor(30) | circle(5, fill="accent");
+draw "b" | anchor(135) | circle(5, fill="warm");
 ```
 
 <!-- fig angle-on-box -->
@@ -411,20 +411,20 @@ draw "b" | anchor(135) | circle(5) | fill("warm");
 
 `polar(30,120)` 从原点沿 30° 方向量出 120 像素。角度和半径都可以计算。
 写过 `30 as @a;` 后，`polar(@a,abs(-120))` 给出同一个点。要绕别的点摆放，可以用
-`group() | at(@p)` 移动原点。角度逆时针为正，纵坐标向上，所以 30° 指向右上方。
+`group(at=@p)` 移动原点。角度逆时针为正，纵坐标向上，所以 30° 指向右上方。
 图中斜线的终点与圆心重合。沿两条虚线读出横坐标 103.92、纵坐标 60。
 
 ```hxs
-draw rect([-20, -20],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
+draw rect([-20, -20],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
 30 as @a;
-draw line([0, 0],polar(@a,abs(-120))) | stroke("accent") | width(1.6);
-draw circle([0, 0],4) | fill("warm");
+draw line([0, 0],polar(@a,abs(-120)), stroke="accent", width=1.6);
+draw circle([0, 0],4, fill="warm");
 polar(30,120) as @p;
 @p | xy([0,0]) as @foot;
-draw line(@p,@foot) | stroke("text_dim") | dash([3,3]);
-draw line([0, 0],@foot) | stroke("text_dim") | dash([3,3]);
-draw circle(@p,4) | fill("warm");
+draw line(@p,@foot, stroke="text_dim", dash=[3,3]);
+draw line([0, 0],@foot, stroke="text_dim", dash=[3,3]);
+draw circle(@p,4, fill="warm");
 ```
 
 <!-- fig polar -->
@@ -461,14 +461,14 @@ draw circle(@p,4) | fill("warm");
 图中虚线是其中一条半径，六个顶点离中心都是 70。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw group() | at([120, 90]) {
-  draw line(polar(0,70),polar(60,70),polar(120,70),polar(180,70),polar(240,70),polar(300,70)) | close()
-      | stroke("accent") | width(1.6);
-  draw line([0, 0],polar(0,70)) | stroke("text_dim") | dash([3,3]);
-  draw circle([0, 0],3) | fill("warm");
-  draw circle(polar(0,70),3) | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw group(at=[120, 90]) {
+  draw line(polar(0,70),polar(60,70),polar(120,70),polar(180,70),polar(240,70),polar(300,70), close=true,
+      stroke="accent", width=1.6);
+  draw line([0, 0],polar(0,70), stroke="text_dim", dash=[3,3]);
+  draw circle([0, 0],3, fill="warm");
+  draw circle(polar(0,70),3, fill="warm");
 }
 ```
 
@@ -506,13 +506,13 @@ draw group() | at([120, 90]) {
 `[120, 100]` 到后面的 `[143.1, 123.1]`。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw line([60, 40],[120, 40],[120, 100],[60, 100]) | close() | stroke("accent") | width(1.6);
-draw line([60, 100],[83.1, 123.1],[143.1, 123.1],[143.1, 63.1],[120, 40]) | stroke("accent")
-    | width(1.6);
-draw line([120, 100],[143.1, 123.1]) | stroke("accent") | width(1.6);
-draw circle([120, 100],3) | fill("warm");
-draw circle([143.1, 123.1],3) | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw line([60, 40],[120, 40],[120, 100],[60, 100], close=true, stroke="accent", width=1.6);
+draw line([60, 100],[83.1, 123.1],[143.1, 123.1],[143.1, 63.1],[120, 40], stroke="accent",
+    width=1.6);
+draw line([120, 100],[143.1, 123.1], stroke="accent", width=1.6);
+draw circle([120, 100],3, fill="warm");
+draw circle([143.1, 123.1],3, fill="warm");
 ```
 
 <!-- fig third-axis -->
@@ -536,12 +536,12 @@ draw circle([143.1, 123.1],3) | fill("warm");
 而不是两端连线的中点。`t` 的范围包括 0 和 1。超出范围或转成单精度时从非零数变成零，都会报错。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw line([30, 120],[120, 120],[120, 30]) | name("s") | stroke("text_dim") | width(1.6);
-draw "s" | on_path(0.25) | circle(4) | fill("warm");
-draw "s" | on_path(0.5) | circle(4) | fill("match");
-draw "s" | on_path(0.75) | circle(4) | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw line([30, 120],[120, 120],[120, 30], name="s", stroke="text_dim", width=1.6);
+draw "s" | on_path(0.25) | circle(4, fill="warm");
+draw "s" | on_path(0.5) | circle(4, fill="match");
+draw "s" | on_path(0.75) | circle(4, fill="warm");
 ```
 
 <!-- fig onpath -->
@@ -577,12 +577,12 @@ draw "s" | on_path(0.75) | circle(4) | fill("warm");
 只画折线可以写 `draw line("a",hv("b"));` 或 `draw line("a",vh("b"));`，见[直角拐弯](paths.md#直角拐弯)。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw point([60, 60],"a") | dot() | fill("warm");
-draw point([180, 120],"b") | dot() | fill("warm");
-draw line("a",xy("b","a"),"b") | stroke("text_dim") | dash([3,3]);
-draw line("a",xy("a","b"),"b") | stroke("accent") | width(1.6);
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw point([60, 60],"a", dot=true, fill="warm");
+draw point([180, 120],"b", dot=true, fill="warm");
+draw line("a",xy("b","a"),"b", stroke="text_dim", dash=[3,3]);
+draw line("a",xy("a","b"),"b", stroke="accent", width=1.6);
 ```
 
 <!-- fig cross -->
@@ -622,17 +622,17 @@ draw line("a",xy("a","b"),"b") | stroke("accent") | width(1.6);
 
 ```hxs
 30 as @step;
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],@step) | stroke("border");
-draw point([60, 45],"a") | dot() | fill("warm");
-draw point([180, 150],"b") | dot() | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],@step, stroke="border");
+draw point([60, 45],"a", dot=true, fill="warm");
+draw point([180, 150],"b", dot=true, fill="warm");
 "a" | xy("b",_) as @cross;
 @cross | offset([0, 1.5 * @step]) as @top;
-draw line("a",@cross) | stroke("text_dim") | dash([3,3]);
-draw line("b",@cross) | stroke("text_dim") | dash([3,3]);
-draw circle(@cross,4) | fill("match");
-draw line(@cross,@top) | stroke("accent") | width(1.6);
-draw circle(@top,5) | fill("accent");
+draw line("a",@cross, stroke="text_dim", dash=[3,3]);
+draw line("b",@cross, stroke="text_dim", dash=[3,3]);
+draw circle(@cross,4, fill="match");
+draw line(@cross,@top, stroke="accent", width=1.6);
+draw circle(@top,5, fill="accent");
 ```
 
 <!-- fig offset -->
@@ -670,11 +670,11 @@ draw circle(@top,5) | fill("accent");
 点就只沿纵轴移动。位移在语句自己的坐标系里量，随组的 `rotate` 一起转。
 
 ```hxs
-draw rect([0, 0],[240, 150]) | fill("bg");
-draw grid([0, 0],[240, 150],30) | stroke("border");
-draw line([30, 30],[150, 150]) | stroke("text") | width(2);
-draw line([30, 30],offset([150, 150],[60,0])) | stroke("warm") | width(2);
-draw [150, 150] | offset(polar(-30,50)) | circle(4) | fill("accent");
+draw rect([0, 0],[240, 150], fill="bg");
+draw grid([0, 0],[240, 150],30, stroke="border");
+draw line([30, 30],[150, 150], stroke="text", width=2);
+draw line([30, 30],offset([150, 150],[60,0]), stroke="warm", width=2);
+draw [150, 150] | offset(polar(-30,50)) | circle(4, fill="accent");
 ```
 
 <!-- fig shift -->
@@ -717,17 +717,17 @@ draw [150, 150] | offset(polar(-30,50)) | circle(4) | fill("accent");
 根轴各自走一个数，写一对 `[60,20]`，前面是横、后面是纵；一对数按轴读，不除 √2。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw rect([60, 60]) | size([60, 60]) | name("r") | corner(6) | fill("track") | stroke("text_dim")
-    | width(1);
-draw line(anchor("r","east"),beside("r","right",90)) | stroke("text_dim") | dash([3,3]);
-draw "r" | beside("right",90) | circle(4) | fill("accent");
-draw line(beside("r","right above",0),beside("r","right above",60)) | stroke("match") | dash([3,3]);
-draw "r" | beside("right above",60) | circle(4) | fill("match");
-draw line(beside("r","right above",0),beside("r","right above",[60, 20])) | stroke("warm")
-    | dash([3,3]);
-draw "r" | beside("right above",[60, 20]) | circle(4) | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw rect([60, 60], size=[60, 60], name="r", corner=6, fill="track", stroke="text_dim",
+    width=1);
+draw line(anchor("r","east"),beside("r","right",90), stroke="text_dim", dash=[3,3]);
+draw "r" | beside("right",90) | circle(4, fill="accent");
+draw line(beside("r","right above",0),beside("r","right above",60), stroke="match", dash=[3,3]);
+draw "r" | beside("right above",60) | circle(4, fill="match");
+draw line(beside("r","right above",0),beside("r","right above",[60, 20]), stroke="warm",
+    dash=[3,3]);
+draw "r" | beside("right above",[60, 20]) | circle(4, fill="warm");
 ```
 
 
@@ -772,15 +772,15 @@ draw "r" | beside("right above",[60, 20]) | circle(4) | fill("warm");
 （`tikzlibrarypositioning.code.tex:98-110`）。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw rect([55, 105],[125, 135]) | name("a") | corner(6) | fill("track") | stroke("text_dim") | width(1);
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw rect([55, 105],[125, 135], name="a", corner=6, fill="track", stroke="text_dim", width=1);
 anchor("a","center") as @center;
-draw @center | beside("below",60) | rect() | size([50, 40]) | name("b") | corner(6) | fill("track")
-    | stroke("text_dim") | width(1);
-draw line(@center,anchor("b","center")) | stroke("text_dim") | dash([3,3]);
-draw circle(@center,4) | fill("accent");
-draw circle("b",4) | fill("match");
+draw @center | beside("below",60) | rect(size=[50, 40], name="b", corner=6, fill="track",
+    stroke="text_dim", width=1);
+draw line(@center,anchor("b","center"), stroke="text_dim", dash=[3,3]);
+draw circle(@center,4, fill="accent");
+draw circle("b",4, fill="match");
 ```
 
 <!-- fig centres -->
@@ -813,27 +813,27 @@ draw circle("b",4) | fill("match");
 ### 不写距离时走多远
 
 `beside("r","right")` 省略距离时用 `spacing` 的值。初值为 `[60,60]`，两根轴各 60。
-`spacing(60)` 把斜向距离设为 60，每根轴各走约 42.4。`spacing([60,60])` 在角上沿两根轴各走 60。
+`spacing=60` 把斜向距离设为 60，每根轴各走约 42.4。`spacing=[60,60]` 在角上沿两根轴各走 60。
 TikZ 把同一个设置叫 `node distance`，初值 `1cm and 1cm` 也是一对（`pgfmanual-en-tikz-shapes.tex:1529`）。
 
 ```hxs
-draw rect([0, 0],[300, 420]) | fill("bg");
-draw grid([0, 0],[300, 420],30) | stroke("border");
-draw text([14, 404],"spacing(60)") | anchor("west");
-draw text([14, 204],"spacing(\\[60,60])") | anchor("west");
+draw rect([0, 0],[300, 420], fill="bg");
+draw grid([0, 0],[300, 420],30, stroke="border");
+draw text([14, 404],"spacing=60", anchor="west");
+draw text([14, 204],"spacing=\\[60,60]", anchor="west");
 ["left","right","above","below"] as @axes;
 ["above left","above right","below left","below right"] as @corners;
-draw group() | at([150, 330]) | spacing(60) {
-  draw circle([0, 0],9) | name("u") | fill("track");
+draw group(at=[150, 330], spacing=60) {
+  draw circle([0, 0],9, name="u", fill="track");
   anchor("u","center") as @center;
-  each @axes as @dir { draw @center | beside(@dir) | circle(6) | fill("accent"); }
-  each @corners as @dir { draw @center | beside(@dir) | circle(6) | fill("warm"); }
+  each @axes as @dir { draw @center | beside(@dir) | circle(6, fill="accent"); }
+  each @corners as @dir { draw @center | beside(@dir) | circle(6, fill="warm"); }
 }
-draw group() | at([150, 110]) | spacing([60,60]) {
-  draw circle([0, 0],9) | name("v") | fill("track");
+draw group(at=[150, 110], spacing=[60,60]) {
+  draw circle([0, 0],9, name="v", fill="track");
   anchor("v","center") as @center;
-  each @axes as @dir { draw @center | beside(@dir) | circle(6) | fill("accent"); }
-  each @corners as @dir { draw @center | beside(@dir) | circle(6) | fill("warm"); }
+  each @axes as @dir { draw @center | beside(@dir) | circle(6, fill="accent"); }
+  each @corners as @dir { draw @center | beside(@dir) | circle(6, fill="warm"); }
 }
 ```
 
@@ -866,8 +866,8 @@ draw group() | at([150, 110]) | spacing([60,60]) {
 <path d="M 0 -360 L 300 -360" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -390 L 300 -390" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -420 L 300 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<text x="14" y="-399.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing(60)</text>
-<text x="14" y="-199.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing([60,60])</text>
+<text x="14" y="-399.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing=60</text>
+<text x="14" y="-199.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing=[60,60]</text>
 <circle cx="150" cy="-330" r="9" fill="#73d9ff29"/>
 <circle cx="90" cy="-330" r="6" fill="#73d9ff"/>
 <circle cx="210" cy="-330" r="6" fill="#73d9ff"/>
@@ -892,20 +892,20 @@ draw group() | at([150, 110]) | spacing([60,60]) {
 两组只差这一处：上面那组四个角上的点挤在里面，下面那组的正对格点。四个正方向的点两组
 一样，因为一个数在单根轴上也走 60。
 
-`spacing([90,20])` 把横向间距设为 90，纵向间距设为 20。斜向同时使用两个数。TikZ 的 `A and B` 在源码里把 `and` 之后那个数给 x
+`spacing=[90,20]` 把横向间距设为 90，纵向间距设为 20。斜向同时使用两个数。TikZ 的 `A and B` 在源码里把 `and` 之后那个数给 x
 （`tikzlibrarypositioning.code.tex:76`），这里按先横后纵，与 `spacing` 在别处的一对数
 是同一次序。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw rect([60, 90],[130, 130]) | name("r") | corner(6) | fill("track") | stroke("text_dim") | width(1);
-draw group() | spacing([90,20]) {
-  draw line(anchor("r","east"),beside("r","right")) | stroke("text_dim") | dash([3,3]);
-  draw line(anchor("r","south"),beside("r","below")) | stroke("text_dim") | dash([3,3]);
-  draw "r" | beside("right") | circle(4) | fill("accent");
-  draw "r" | beside("below") | circle(4) | fill("match");
-  draw "r" | beside("right below") | circle(4) | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw rect([60, 90],[130, 130], name="r", corner=6, fill="track", stroke="text_dim", width=1);
+draw group(spacing=[90,20]) {
+  draw line(anchor("r","east"),beside("r","right"), stroke="text_dim", dash=[3,3]);
+  draw line(anchor("r","south"),beside("r","below"), stroke="text_dim", dash=[3,3]);
+  draw "r" | beside("right") | circle(4, fill="accent");
+  draw "r" | beside("below") | circle(4, fill="match");
+  draw "r" | beside("right below") | circle(4, fill="warm");
 }
 ```
 
@@ -950,13 +950,13 @@ draw group() | spacing([90,20]) {
 取中点后再平移的例子见[用管道放置标注](#用管道放置标注)。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw point([30, 30],"a") | dot() | fill("warm");
-draw point([210, 150],"b") | dot() | fill("warm");
-draw line("a","b") | stroke("text_dim");
-draw "a" | lerp("b",0.25) | circle(4) | fill("accent");
-draw "a" | lerp("b",0.75) | circle(4) | fill("accent");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw point([30, 30],"a", dot=true, fill="warm");
+draw point([210, 150],"b", dot=true, fill="warm");
+draw line("a","b", stroke="text_dim");
+draw "a" | lerp("b",0.25) | circle(4, fill="accent");
+draw "a" | lerp("b",0.75) | circle(4, fill="accent");
 ```
 
 <!-- fig partway -->
@@ -993,13 +993,13 @@ draw "a" | lerp("b",0.75) | circle(4) | fill("accent");
 蓝点保持原位，绿点随 b 移动。一厘米折合 60 个逻辑像素，写长度时给换算后的数值。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw point([30, 60],"a") | dot() | fill("warm");
-draw point([210, 60],"b") | dot() | fill("warm");
-draw line("a","b") | stroke("text_dim");
-draw "a" | toward("b",60) | circle(5) | fill("accent");
-draw "a" | lerp("b",0.5) | circle(5) | fill("match");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw point([30, 60],"a", dot=true, fill="warm");
+draw point([210, 60],"b", dot=true, fill="warm");
+draw line("a","b", stroke="text_dim");
+draw "a" | toward("b",60) | circle(5, fill="accent");
+draw "a" | lerp("b",0.5) | circle(5, fill="match");
 ```
 
 <!-- fig distance -->
@@ -1035,15 +1035,15 @@ draw "a" | lerp("b",0.5) | circle(5) | fill("match");
 逆时针转 90°，再走 60。图中 b 在 a 的右边，所以这个点落在 a 的上方。角度改成 −90° 时落在下方。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw point([60, 90],"a") | dot() | fill("warm");
-draw point([200, 90],"b") | dot() | fill("warm");
-draw line("a","b") | stroke("text_dim");
-draw line("a",toward("a","b",60,90)) | stroke("accent") | width(1.2);
-draw line("a",toward("a","b",60,-90)) | stroke("warm") | width(1.2);
-draw "a" | toward("b",60,90) | circle(5) | fill("accent");
-draw "a" | toward("b",60,-90) | circle(5) | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw point([60, 90],"a", dot=true, fill="warm");
+draw point([200, 90],"b", dot=true, fill="warm");
+draw line("a","b", stroke="text_dim");
+draw line("a",toward("a","b",60,90), stroke="accent", width=1.2);
+draw line("a",toward("a","b",60,-90), stroke="warm", width=1.2);
+draw "a" | toward("b",60,90) | circle(5, fill="accent");
+draw "a" | toward("b",60,-90) | circle(5, fill="warm");
 ```
 
 <!-- fig turned-length -->
@@ -1086,21 +1086,21 @@ draw "a" | toward("b",60,-90) | circle(5) | fill("warm");
 下去。后两段各 60 像素，等于手册的 1cm。折线的最后一点因此不必先算出来。
 
 ```hxs
-draw rect([0, 0],[260, 200]) | fill("bg");
-draw grid([0, 0],[260, 200],20) | stroke("border");
+draw rect([0, 0],[260, 200], fill="bg");
+draw grid([0, 0],[260, 200],20, stroke="border");
 draw line([30, 30],[110, 110],
     polar(-45,60) | turn(),
-    polar(-30,60) | turn())
-    | stroke("accent") | width(1.6);
-draw arc([110, 110]) | r(34) | angle([0,45]) | stroke("warm") | width(1);
-draw arc([170, 110]) | r(34) | angle([-30,0]) | stroke("warm") | width(1);
-draw circle([30, 30],4) | fill("text_dim");
-draw circle([110, 110],4) | fill("accent");
-draw circle([170, 110],4) | fill("accent");
-draw circle([221.96, 80],4) | fill("accent");
-draw text([108, 148],"-45°") | size(11) | color("warm");
-draw text([194, 52],"-30°") | size(11) | color("warm");
-draw text([36, 18],"起点") | size(10) | color("text_dim");
+    polar(-30,60) | turn(),
+    stroke="accent", width=1.6);
+draw arc([110, 110], r=34, angle=[0,45], stroke="warm", width=1);
+draw arc([170, 110], r=34, angle=[-30,0], stroke="warm", width=1);
+draw circle([30, 30],4, fill="text_dim");
+draw circle([110, 110],4, fill="accent");
+draw circle([170, 110],4, fill="accent");
+draw circle([221.96, 80],4, fill="accent");
+draw text([108, 148],"-45°", size=11, color="warm");
+draw text([194, 52],"-30°", size=11, color="warm");
+draw text([36, 18],"起点", size=10, color="text_dim");
 ```
 
 <!-- fig turn-step -->
@@ -1152,14 +1152,14 @@ draw text([36, 18],"起点") | size(10) | color("text_dim");
 折线；虚线是那一点的半径，切线与它垂直。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],20) | stroke("border");
-draw line([80, 60],[80, 120]) | stroke("warm") | width(1) | dash([3,3]);
-draw arc([80, 60]) | r(60) | angle([0,90]) | stroke("accent") | width(1.6);
-draw line(turn([40,0]),[20, 120]) | stroke("accent") | width(1.6);
-draw circle([80, 120],4) | fill("text_dim");
-draw text([86, 96],"半径") | size(10) | color("warm");
-draw text([44, 132],"切向") | size(10) | color("accent");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],20, stroke="border");
+draw line([80, 60],[80, 120], stroke="warm", width=1, dash=[3,3]);
+draw arc([80, 60], r=60, angle=[0,90], stroke="accent", width=1.6);
+draw line(turn([40,0]),[20, 120], stroke="accent", width=1.6);
+draw circle([80, 120],4, fill="text_dim");
+draw text([86, 96],"半径", size=10, color="warm");
+draw text([44, 132],"切向", size=10, color="accent");
 ```
 
 <!-- fig turn-after-arc -->
@@ -1205,16 +1205,16 @@ draw text([44, 132],"切向") | size(10) | color("accent");
 第一段的三个控制点读上一条语句的收尾方向，接成几段的 `curve` 从第二段起读上一段末两点连的弦。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],20) | stroke("border");
-draw line([50, 30],[140, 30],[140, 60],turn([50, 50])) | stroke("accent") | width(1.6);
-draw curve([90, 110],turn([50,0]),turn([50,0]),polar(-90,50) | turn()) | stroke("accent") | width(1.6);
-draw circle([90, 110],4) | fill("text_dim");
-draw circle([54.64, 145.36],4) | fill("warm");
-draw circle([125.36, 145.36],4) | fill("warm");
-draw text([40, 92],"起笔") | size(10) | color("text_dim");
-draw text([8, 156],"控制点") | size(10) | color("warm");
-draw text([128, 156],"终点") | size(10) | color("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],20, stroke="border");
+draw line([50, 30],[140, 30],[140, 60],turn([50, 50]), stroke="accent", width=1.6);
+draw curve([90, 110],turn([50,0]),turn([50,0]),polar(-90,50) | turn(), stroke="accent", width=1.6);
+draw circle([90, 110],4, fill="text_dim");
+draw circle([54.64, 145.36],4, fill="warm");
+draw circle([125.36, 145.36],4, fill="warm");
+draw text([40, 92],"起笔", size=10, color="text_dim");
+draw text([8, 156],"控制点", size=10, color="warm");
+draw text([128, 156],"终点", size=10, color="warm");
 ```
 
 <!-- fig turn-curve -->
@@ -1262,25 +1262,25 @@ draw text([128, 156],"终点") | size(10) | color("warm");
 那条弧的起笔处。
 
 ```hxs
-draw rect([0, 0],[320, 250]) | fill("bg");
-draw group() | at([290, 70]) {
-  draw line([-60, 0],[0, 0]) | stroke("warm") | width(1) | dash([3,3]);
-  draw line([-90, 51.96],[-38.04, 81.96]) | stroke("warm") | width(1) | dash([3,3]);
-  draw line([-141.96, 81.96],[-60, 103.92]) | stroke("warm") | width(1) | dash([3,3]);
-  draw arc([-60, 0]) | r(60) | angle([0,30]) | stroke("accent") | width(1.6);
-  draw line(turn([60,0])) | stroke("accent") | width(1.6);
-  draw arc() | r(60) | angle([30,60]) | stroke("accent") | width(1.6);
-  draw line(turn([60,0])) | stroke("accent") | width(1.6);
-  draw arc() | r(60) | angle([60,90]) | stroke("accent") | width(1.6);
-  draw line(polar(30,60) | turn()) | stroke("accent") | width(1.6);
-  draw circle([-60, 0],3) | fill("warm");
-  draw circle([-90, 51.96],3) | fill("warm");
-  draw circle([-141.96, 81.96],3) | fill("warm");
+draw rect([0, 0],[320, 250], fill="bg");
+draw group(at=[290, 70]) {
+  draw line([-60, 0],[0, 0], stroke="warm", width=1, dash=[3,3]);
+  draw line([-90, 51.96],[-38.04, 81.96], stroke="warm", width=1, dash=[3,3]);
+  draw line([-141.96, 81.96],[-60, 103.92], stroke="warm", width=1, dash=[3,3]);
+  draw arc([-60, 0], r=60, angle=[0,30], stroke="accent", width=1.6);
+  draw line(turn([60,0]), stroke="accent", width=1.6);
+  draw arc(r=60, angle=[30,60], stroke="accent", width=1.6);
+  draw line(turn([60,0]), stroke="accent", width=1.6);
+  draw arc(r=60, angle=[60,90], stroke="accent", width=1.6);
+  draw line(polar(30,60) | turn(), stroke="accent", width=1.6);
+  draw circle([-60, 0],3, fill="warm");
+  draw circle([-90, 51.96],3, fill="warm");
+  draw circle([-141.96, 81.96],3, fill="warm");
 }
-draw circle([290, 70],4) | fill("text_dim");
-draw text([296, 58],"起点") | size(10) | color("text_dim");
-draw text([296, 88],"30°") | size(10) | color("accent");
-draw text([206, 102],"圆心") | size(10) | color("warm");
+draw circle([290, 70],4, fill="text_dim");
+draw text([296, 58],"起点", size=10, color="text_dim");
+draw text([296, 88],"30°", size=10, color="accent");
+draw text([206, 102],"圆心", size=10, color="warm");
 ```
 
 <!-- fig arc-from -->
@@ -1318,17 +1318,17 @@ draw text([206, 102],"圆心") | size(10) | color("warm");
 蓝色和橙色的实线分别画出两条高，细虚线从 `a` 画到 `b` 的垂足，标出延长的那一段。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw point([71, 105],"b") | dot() | fill("text_dim");
-draw point([230, 110],"c") | dot() | fill("text_dim");
-draw point([150, 75],"a") | dot() | fill("text_dim");
-draw line("a","b","c") | close() | stroke("text_dim");
-draw line("a",foot("a","b","c")) | stroke("accent") | width(1.6);
-draw line("b",foot("b","a","c")) | stroke("warm") | width(1.6);
-draw line("a",foot("b","a","c")) | stroke("text_dim") | dash([3,3]);
-draw "a" | foot("b","c") | circle(4) | fill("accent");
-draw "b" | foot("a","c") | circle(4) | fill("warm");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw point([71, 105],"b", dot=true, fill="text_dim");
+draw point([230, 110],"c", dot=true, fill="text_dim");
+draw point([150, 75],"a", dot=true, fill="text_dim");
+draw line("a","b","c", close=true, stroke="text_dim");
+draw line("a",foot("a","b","c"), stroke="accent", width=1.6);
+draw line("b",foot("b","a","c"), stroke="warm", width=1.6);
+draw line("a",foot("b","a","c"), stroke="text_dim", dash=[3,3]);
+draw "a" | foot("b","c") | circle(4, fill="accent");
+draw "b" | foot("a","c") | circle(4, fill="warm");
 ```
 
 <!-- fig foot -->
@@ -1372,17 +1372,17 @@ draw "b" | foot("a","c") | circle(4) | fill("warm");
 的那个点：交点不是摆出来的辅助点。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw point([30, 25],"a") | dot() | fill("text_dim");
-draw point([210, 25],"b") | dot() | fill("text_dim");
-draw point([140, 155],"c") | dot() | fill("text_dim");
-draw line("a","b","c") | close() | name("tri") | stroke("text_dim");
-draw line("c",[120, 25]) | name("cm") | stroke("accent") | width(1.6);
-draw line("b",[85, 90]) | name("bn") | stroke("warm") | width(1.6);
-draw meet("cm","bn") | name("g");   // 两条中线，交于重心
-draw line("a",[175, 90]) | stroke("text_dim") | dash([3,3]);
-draw circle("g",4) | fill("text");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw point([30, 25],"a", dot=true, fill="text_dim");
+draw point([210, 25],"b", dot=true, fill="text_dim");
+draw point([140, 155],"c", dot=true, fill="text_dim");
+draw line("a","b","c", close=true, name="tri", stroke="text_dim");
+draw line("c",[120, 25], name="cm", stroke="accent", width=1.6);
+draw line("b",[85, 90], name="bn", stroke="warm", width=1.6);
+draw meet("cm","bn", name="g");   // 两条中线，交于重心
+draw line("a",[175, 90], stroke="text_dim", dash=[3,3]);
+draw circle("g",4, fill="text");
 ```
 
 <!-- fig line-meet -->
@@ -1425,22 +1425,22 @@ draw circle("g",4) | fill("text");
 
 ### 两条曲线之间的区间
 
-两条三次贝塞尔曲线相交两次。`take_side("left")` 取横坐标较小的交点，`take_side("right")` 取另一个。
+两条三次贝塞尔曲线相交两次。`take="left"` 取横坐标较小的交点，`take="right"` 取另一个。
 从这两点向下画虚线，就能标出蓝色曲线高于橙色曲线的区间。
 
 ```hxs
-draw rect([0,0],[300,160]) | fill("bg");
-draw curve([30,30],[110,150],[190,150],[270,30]) | name("a") | stroke("accent") | width(2);
-draw curve([30,120],[110,0],[190,0],[270,120]) | name("b") | stroke("warm") | width(2);
-draw meet("a","b") | take_side("left") | name("l");
-draw meet("a","b") | take_side("right") | name("r");
+draw rect([0,0],[300,160], fill="bg");
+draw curve([30,30],[110,150],[190,150],[270,30], name="a", stroke="accent", width=2);
+draw curve([30,120],[110,0],[190,0],[270,120], name="b", stroke="warm", width=2);
+draw meet("a","b", take="left", name="l");
+draw meet("a","b", take="right", name="r");
 draw point([30,20],"base");
-draw line("base",[270,20]) | stroke("text_dim");
-draw line("l",xy("l","base")) | stroke("text_dim") | dash([3,3]);
-draw line("r",xy("r","base")) | stroke("text_dim") | dash([3,3]);
-draw line(xy("l","base"),xy("r","base")) | stroke("accent") | width(3);
-draw circle("l",4) | fill("text");
-draw circle("r",4) | fill("text");
+draw line("base",[270,20], stroke="text_dim");
+draw line("l",xy("l","base"), stroke="text_dim", dash=[3,3]);
+draw line("r",xy("r","base"), stroke="text_dim", dash=[3,3]);
+draw line(xy("l","base"),xy("r","base"), stroke="accent", width=3);
+draw circle("l",4, fill="text");
+draw circle("r",4, fill="text");
 ```
 
 <!-- fig cubic-meet -->
@@ -1457,8 +1457,8 @@ draw circle("r",4) | fill("text");
 </svg>
 <!-- /fig -->
 
-两个白点的纵坐标都是 75，不能用 `take_side("above")` 区分。把其中一条曲线换成一条直段时，
-仍按同样的方向选交点。两条路径只相切一次时省略 `take_side`。
+两个白点的纵坐标都是 75，不能用 `take="above"` 区分。把其中一条曲线换成一条直段时，
+仍按同样的方向选交点。两条路径只相切一次时省略 `take`。
 
 ## 整个坐标系
 
@@ -1471,13 +1471,13 @@ draw circle("r",4) | fill("text");
 坐标算好再转一次。
 
 ```hxs
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw line([60, 60],xy([180, 120],[60, 60]),[180, 120]) | stroke("text_dim") | dash([3,3]);
-draw circle(xy([180, 120],[60, 60]),5) | fill("text_dim");
-draw group() | at([60, 60]) | rotate(20) {
-  draw line([0, 0],xy([120, 60],[0, 0]),[120, 60]) | stroke("accent") | width(1.6);
-  draw circle(xy([120, 60],[0, 0]),5) | fill("accent");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw line([60, 60],xy([180, 120],[60, 60]),[180, 120], stroke="text_dim", dash=[3,3]);
+draw circle(xy([180, 120],[60, 60]),5, fill="text_dim");
+draw group(at=[60, 60], rotate=20) {
+  draw line([0, 0],xy([120, 60],[0, 0]),[120, 60], stroke="accent", width=1.6);
+  draw circle(xy([120, 60],[0, 0]),5, fill="accent");
 }
 ```
 
@@ -1509,23 +1509,22 @@ draw group() | at([60, 60]) | rotate(20) {
 
 ## 用管道放置标注
 
-管道 `|` 把上一步的结果传给下一个函数。下面的 `text` 从形状名 `"load"` 开始，
+管道 `|` 把上一步的结果传给下一个函数。下面的管道从形状名 `"load"` 开始，
 `anchor` 取右边中点，`lerp` 取它与拐角之间的中点，`offset` 再把这个点向上移 8。
-这三步合起来给出一个坐标，后面的 `"解析"` 是文字。
+最后的 `text` 把“解析”的基线中点放在这个坐标上。
 
 ```hxs
-draw rect([0, 0],[240, 120]) | fill("bg");
-draw rect([48, 76]) | size([64, 32]) | name("load") | text("读入")
-    | corner(5) | fill("track") | stroke("border");
+draw rect([0, 0],[240, 120], fill="bg");
+draw rect([48, 76], size=[64, 32], name="load", text="读入",
+    corner=5, fill="track", stroke="border");
 draw point([200, 76],"elbow1");
-draw line("load","elbow1",[200, 20])
-    | stroke("accent") | width(1.6) | arrow("end");
+draw line("load","elbow1",[200, 20],
+    stroke="accent", width=1.6, arrow="end");
 draw "load"
     | anchor("east")
     | lerp("elbow1",0.5)
     | offset([0,8])
-    | text("解析")
-    | anchor("base");
+    | text("解析", anchor="base");
 ```
 
 <!-- fig pipe-label -->
@@ -1544,19 +1543,19 @@ draw "load"
 
 ## 沿法向和沿纵轴移动
 
-两条斜线方向相同。左图在中点取切向，`sloped` 使文字与路径平行，`offset(30)` 沿法向移动 30。
+两条斜线方向相同。左图在中点取切向，`sloped` 使文字与路径平行，`offset=30` 沿法向移动 30。
 右图的 `offset([0,30])` 沿纵轴向上移 30，文字保持水平。两支箭头各画到离文字基线 3 像素处。
 
 ```hxs
-draw rect([0,0],[240,132]) | fill("bg");
-draw line([22,18],[94,114]) | name("s") | stroke("text_dim") | width(1.6);
-draw line([146,18],[218,114]) | name("t") | stroke("text_dim") | width(1.6);
+draw rect([0,0],[240,132], fill="bg");
+draw line([22,18],[94,114], name="s", stroke="text_dim", width=1.6);
+draw line([146,18],[218,114], name="t", stroke="text_dim", width=1.6);
 "s" | on_path(0.5) as @p;
-draw group() | at(@p) | sloped() { draw line([0,0],[0,27]) | arrow("end") | stroke("accent"); }
-draw text(@p,"above") | sloped() | offset(30) | anchor("base") | color("accent");
+draw group(at=@p, sloped=true) { draw line([0,0],[0,27], arrow="end", stroke="accent"); }
+draw text(@p,"above", sloped=true, offset=30, anchor="base", color="accent");
 "t" | on_path(0.5) as @q;
-draw line(@q,@q | offset([0,27])) | arrow("end") | stroke("warm");
-draw @q | offset([0,30]) | text("offset") | anchor("base") | color("warm");
+draw line(@q,@q | offset([0,27]), arrow="end", stroke="warm");
+draw @q | offset([0,30]) | text("offset", anchor="base", color="warm");
 ```
 
 <!-- fig path-normal -->
@@ -1594,7 +1593,7 @@ draw @q | offset([0,30]) | text("offset") | anchor("base") | color("warm");
   坐标轴固定，`scale` 只管等比，`rotate` 只管整组转过去。
 - `tangent cs:`：过圆外一点作圆的切线。语法不收，它是按形状名取点再解方程的一套坐标写法；
   手册第 143 页那张图的两个切点都是闭式，`C + (r²/d)·u ± (r·√(d²−r²)/d)·u⊥`，把圆心、
-  半径和外部点分别用 `as` 绑定，算出两个切点后加上一条 `line(@points) | close()` 就是那张图
+  半径和外部点分别用 `as` 绑定，算出两个切点后加上一条 `line(@points, close=true)` 就是那张图
   （两个点与 PDF 的矢量相差 0.013px，`tests/polar.rs` 钉着）。切线取在半径加半个线宽的圆上，
   那是 TikZ 的 `east` 锚点带着 `outer sep`。
 - 显式坐标系 `(canvas polar cs:angle=30,radius=1cm)`：与 `polar(30,60)` 同义。它和

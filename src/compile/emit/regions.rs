@@ -107,8 +107,7 @@ impl<'a> Compiler<'a> {
                         crate::geom::polygon(center, n as usize, r as f32, angle)
                     }
                     _ => {
-                        Err("A polygon requires `r(radius)` or `r([inner,outer])`."
-                            .into())
+                        Err("A polygon requires `r=radius` or `r=[inner,outer]`.".into())
                     }
                 };
                 match shape {
@@ -259,7 +258,7 @@ impl<'a> Compiler<'a> {
                 self.diags.push(Diag {
                     line,
                     col: k.col,
-                    msg: "Expected `anchors([['name',[x,y]], ...])`".into(),
+                    msg: "Expected `anchors=[['name',[x,y]], ...]`".into(),
                 });
                 return;
             };
@@ -365,7 +364,7 @@ fn plane_matrix(
         "xy" => (x, y, z),
         "xz" => (x, z, y),
         "zy" => ([0., 0., -1.], y, x),
-        _ => return Err("Expected `plane('xy')`, `plane('xz')` or `plane('zy')`".into()),
+        _ => return Err("Expected `plane='xy'`, `plane='xz'` or `plane='zy'`".into()),
     };
     let (u, v, o) = (rotate(u), rotate(v), rotate(n.map(|a| a * offset as f64)));
     Ok([u[0], u[1], v[0], v[1], o[0], o[1]].map(|a| a as f32))

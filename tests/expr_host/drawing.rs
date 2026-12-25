@@ -125,7 +125,7 @@ fn separate_marker_instances() {
         ("small", "small", [4., 4.]),
     ] {
         let source = format!(
-            "draw usepic('{first}') | at([10,0]) | name('a'); draw usepic('{second}') | at([40,0]) | name('b');"
+            "draw usepic('{first}', at=[10,0], name='a'); draw usepic('{second}', at=[40,0], name='b');"
         );
         let fig = library
             .compile(&source, &Vars::new(), Font::builtin())
@@ -300,7 +300,7 @@ fn unit_circle_bindings() {
             drawing.push('\n');
             continue;
         };
-        let value = if expr.starts_with("options()") {
+        let value = if expr.starts_with("options(") {
             helixlang::execute_with(expr, &vars)
                 .unwrap()
                 .result
@@ -411,8 +411,8 @@ fn table_inference_precedes_expression_binding() {
 #[test]
 fn expression_boundary_preserves_opacity_and_math() {
     let vars: Vars = [("x".into(), Var::Num(3.))].into();
-    let source = r#"draw line([0,0],[@x * 2,0]) | stroke(alpha('gap',0.55));
-draw math([@x,10],"y=2x") | size(12);"#;
+    let source = r#"draw line([0,0],[@x * 2,0], stroke=alpha('gap',0.55));
+draw math([@x,10],"y=2x", size=12);"#;
     let old = compile_with(source, &vars).unwrap();
     let p = helixexpr::parse("@x * 2").unwrap().bind(&["x"]).unwrap();
     let Some(Float(end)) = p.eval(&[input(&vars["x"])]).unwrap() else {

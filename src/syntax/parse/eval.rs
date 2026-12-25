@@ -32,10 +32,21 @@ impl Fault {
         }
     }
 
-    pub fn expression(source: &str, e: expr::Error) -> Self {
+    pub fn expression(drawing: &Drawing, e: expr::Error) -> Self {
+        let source = drawing.source;
         let at = source.get(e.span.clone()).unwrap_or("");
+        // The shared token stream skips comments and distinguishes =, == and =>.
+        let named = matches!(e.kind, Kind::UnknownName | Kind::Duplicate)
+            && super::tokens::name(at)
+            && drawing
+                .tokens
+                .get(drawing.tokens.partition_point(|t| t.start < e.span.end))
+                .is_some_and(|t| t.word == "=");
         let hint = match e.kind {
+            Kind::UnknownName if named => "Unknown named argument",
+            Kind::Duplicate if named => "Duplicate named argument",
             Kind::UnknownName => "Unknown name or function",
+            Kind::Duplicate => "Duplicate name",
             Kind::Bounds => "Index, field or destructuring pattern out of bounds",
             Kind::Syntax => "Invalid expression syntax",
             Kind::Type => "Wrong operand type",
@@ -50,11 +61,8 @@ impl Fault {
         };
         let mut message = format!("{hint}{token} ({:?})", e.kind);
         if e.kind == Kind::UnknownName
-            && !at.is_empty()
-            && !at.starts_with('@')
-            && source[..e.span.start].trim_end().ends_with('|')
-            && let Some(name) =
-                ast::nearest(at, &crate::KEY_NAMES.map(ast::modifier_name))
+            && named
+            && let Some(name) = ast::nearest(at, &graphic::NAMED_OPTIONS)
         {
             message.push_str(&format!(", did you mean `{name}`?"));
         }
@@ -122,7 +130,7 @@ impl<'s> Drawing<'s> {
         }
         let program = tree
             .bind_scoped(self.row.map(|r| r.headers), &inputs, &locals)
-            .map_err(|e| Fault::expression(self.source, e))?;
+            .map_err(|e| Fault::expression(self, e))?;
         Ok(Plan {
             program,
             inputs: inputs.into_iter().map(str::to_owned).collect(),
@@ -135,7 +143,7 @@ impl<'s> Drawing<'s> {
         &self,
         offset: usize,
         error: expr::DetailedError,
-        message: Option<String>,
+        message: Option<graphic::CallError>,
     ) -> Fault {
         // A foreign closure may use the same label. Only this drawing's
         // allocation identifies a frame whose spans address our source.
@@ -149,9 +157,14 @@ impl<'s> Drawing<'s> {
             .filter(|frame| local(&frame.source_id))
             .map(|frame| frame.span.clone());
         let mut fault = if local(&error.source_id) {
-            let mut fault = Fault::expression(self.source, error.error);
-            if let Some(msg) = message {
-                fault.msg = msg;
+            let mut fault = Fault::expression(self, error.error);
+            if let Some(reason) = message {
+                if let Some(key) = reason.key
+                    && let Some(span) = self.argument_span(fault.span.start, &key)
+                {
+                    fault.span = span;
+                }
+                fault.msg = reason.msg;
             }
             fault
         } else {
@@ -159,7 +172,7 @@ impl<'s> Drawing<'s> {
             // even if the old byte offset would fit this source.
             let mut msg = format!("Error in external function ({:?})", error.error.kind);
             if let Some(reason) = message {
-                msg.push_str(&format!(". {reason}"));
+                msg.push_str(&format!(". {}", reason.msg));
             }
             Fault {
                 span: callers.next().unwrap_or(offset..offset),
@@ -238,8 +251,13 @@ impl Plan<'_> {
         }
         let mut message = None;
         eval(&self.program, &values, &mut |name, args| {
-            call(drawing.font, name, args).map_err(|msg| {
-                message = Some(msg);
+            let value = if graphic::arity(name).is_some() {
+                graphic::call(name, args)
+            } else {
+                call(drawing.font, name, args).map_err(Into::into)
+            };
+            value.map_err(|reason| {
+                message = Some(reason);
                 Kind::Domain
             })
         })
@@ -331,13 +349,14 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
             ));
         }
         ("row_by_key", [List(rows), Text(key)]) => return row_by_key(rows, key),
-        ("anchor" | "offset", [v, _]) if graphic::kind(v).is_some() => {
-            return graphic::call(name, args);
+        ("offset", [v, by]) if graphic::kind(v).is_some() => {
+            return graphic::offset(v, by);
         }
+        ("width", _) => return Err("`width` requires text and a font size.".into()),
         _ if super::coordinates::arity(name).is_some() => {
             return super::coordinates::call(name, args);
         }
-        _ => return graphic::call(name, args),
+        _ => return Err(format!("Invalid arguments for `{name}`")),
     };
     Ok(Float(result))
 }

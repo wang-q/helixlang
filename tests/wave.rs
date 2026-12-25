@@ -1,7 +1,7 @@
 //! `wave` turns a straight segment into a sinusoid, like PGF's `snake` decoration.
 //!
 //! The Petri net in chapter 2 uses TikZ's `decoration=snake` for its replacement
-//! arrow. Pass the amplitude and wavelength together in `wave([4,20])`.
+//! arrow. Pass the amplitude and wavelength together in `wave=[4,20]`.
 //!
 //! 守在这道门上的几条：波形用整段波长，剩下的弦画直线（装饰走完固定宽度就
 //! 落到 `final`）；两端各用四分之一个波长的正弦收拢，箭头才顺着弦而不是顺着
@@ -47,7 +47,7 @@ fn pts(fig: &helixlang::Figure) -> &[P] {
 
 #[test]
 fn a_wave_is_many_points_between_its_two_ends() {
-    let fig = ok("draw line([0, 0],[140, 0]) | wave([4,14]);\n");
+    let fig = ok("draw line([0, 0],[140, 0], wave=[4,14]);\n");
     let pts = pts(&fig);
     assert!(pts.len() > 10 * 32, "十个波长，每个至少三十二个采样");
     assert_eq!(pts[0], P::new(0.0, 0.0), "起点就是写的那个点");
@@ -56,7 +56,7 @@ fn a_wave_is_many_points_between_its_two_ends() {
 
 #[test]
 fn the_crest_stays_inside_the_amplitude() {
-    let fig = ok("draw line([0, 0],[100, 0]) | wave([6,10]);\n");
+    let fig = ok("draw line([0, 0],[100, 0], wave=[6,10]);\n");
     for p in pts(&fig) {
         assert!(p.y.abs() <= 6.0 + 1e-3, "起伏不超过振幅：{p:?}");
     }
@@ -68,7 +68,7 @@ fn the_crest_stays_inside_the_amplitude() {
 #[test]
 fn a_slanted_chord_keeps_its_direction() {
     // 45° 的弦：波峰在法向上，两个端点还在写的点上。
-    let fig = ok("draw line([0, 0],[100, 100]) | wave([5,20]);\n");
+    let fig = ok("draw line([0, 0],[100, 100], wave=[5,20]);\n");
     let pts = pts(&fig);
     assert_eq!(pts[0], P::new(0.0, 0.0));
     assert_eq!(*pts.last().unwrap(), P::new(100.0, 100.0));
@@ -82,9 +82,8 @@ fn a_slanted_chord_keeps_its_direction() {
 #[test]
 fn the_head_points_along_the_chord() {
     // 两端收拢之后，最后一个采样点和终点之间只剩弦的方向：箭头因此水平。
-    let fig = ok(
-        "draw line([0, 0],[120, 0]) | wave([4,12]) | stroke('text') | arrow('end');\n",
-    );
+    let fig =
+        ok("draw line([0, 0],[120, 0], wave=[4,12], stroke='text', arrow='end');\n");
     let pts = pts(&fig);
     // 弦长整好是十个波长时没有直尾巴，最后一步是采样的最后一段：`sin²` 收拢
     // 让它只剩不到一度的斜率，箭头看起来仍旧顺着弦。
@@ -96,7 +95,7 @@ fn the_head_points_along_the_chord() {
 #[test]
 fn a_short_line_has_no_whole_wave_to_draw() {
     // 弦比一个波长还短：没有完整的波长，剩下的整条弦画直线，不能越过终点再折返。
-    let fig = ok("draw line([0, 0],[6, 0]) | wave([2,10]);\n");
+    let fig = ok("draw line([0, 0],[6, 0], wave=[2,10]);\n");
     let pts = pts(&fig);
     assert_eq!(pts.len(), 2, "短于一个波长只有弦的两个端点");
     assert_eq!(pts[0], P::new(0.0, 0.0));
@@ -105,7 +104,7 @@ fn a_short_line_has_no_whole_wave_to_draw() {
 
 #[test]
 fn a_wave_with_no_height_is_refused() {
-    let message = err("draw line([0, 0],[100, 0]) | wave([0,10]);\n");
+    let message = err("draw line([0, 0],[100, 0], wave=[0,10]);\n");
     assert!(
         message.contains("requires two positive numbers"),
         "{message}"
@@ -114,7 +113,7 @@ fn a_wave_with_no_height_is_refused() {
 
 #[test]
 fn a_wave_with_no_wavelength_is_refused() {
-    let message = err("draw line([0, 0],[100, 0]) | wave([3,0]);\n");
+    let message = err("draw line([0, 0],[100, 0], wave=[3,0]);\n");
     assert!(
         message.contains("requires two positive numbers"),
         "{message}"
@@ -123,7 +122,7 @@ fn a_wave_with_no_wavelength_is_refused() {
 
 #[test]
 fn a_polyline_is_refused_instead_of_approximated() {
-    let message = err("draw line([0, 0],[50, 0],[100, 0]) | wave([3,10]);\n");
+    let message = err("draw line([0, 0],[50, 0],[100, 0], wave=[3,10]);\n");
     assert!(
         message.contains("decorates a single straight segment"),
         "{message}"
@@ -133,13 +132,13 @@ fn a_polyline_is_refused_instead_of_approximated() {
 #[test]
 fn a_closed_line_has_no_ends_to_wave_between() {
     let message =
-        err("draw line([0, 0],[100, 0],[100, 100]) | close() | wave([3,10]);\n");
+        err("draw line([0, 0],[100, 0],[100, 100], close=true, wave=[3,10]);\n");
     assert!(message.contains("has no ends for `wave`"), "{message}");
 }
 
 #[test]
 fn a_corner_and_a_wave_are_two_answers_to_one_question() {
-    let message = err("draw line([0, 0],[100, 0]) | wave([3,10]) | corner(6);\n");
+    let message = err("draw line([0, 0],[100, 0], wave=[3,10], corner=6);\n");
     assert!(
         message.contains("a wavy line bends everywhere"),
         "{message}"
@@ -148,7 +147,7 @@ fn a_corner_and_a_wave_are_two_answers_to_one_question() {
 
 #[test]
 fn a_bend_cannot_take_one_yet() {
-    let message = err("draw bend([0, 0],[100, 0]) | angle(45) | wave([3,10]);\n");
+    let message = err("draw bend([0, 0],[100, 0], angle=45, wave=[3,10]);\n");
     assert!(
         message.contains("Key `wave` cannot be used on this statement"),
         "曲线上的蛇形还没做，键要说出来：{message}"
@@ -157,7 +156,7 @@ fn a_bend_cannot_take_one_yet() {
 
 #[test]
 fn a_wavelength_much_shorter_than_the_chord_is_refused() {
-    let message = err("draw line([0, 0],[100, 0]) | wave([3,0.000001]);\n");
+    let message = err("draw line([0, 0],[100, 0], wave=[3,0.000001]);\n");
     assert!(message.contains("wavelength is too fine"), "{message}");
 }
 

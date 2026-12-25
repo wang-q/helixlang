@@ -29,7 +29,7 @@ impl<'s> Drawing<'s> {
         let (tree, end) = self
             .expressions
             .prefix_in(offset, |n| scope.arity(n), eval::arity, |_| false)
-            .map_err(|e| Fault::expression(self.source, e))?;
+            .map_err(|e| Fault::expression(self, e))?;
         if end != self.tokens[range.end - 1].end() {
             let at = self.tokens[range.clone()].partition_point(|t| t.start < end);
             let extra = self.tokens[range.start + at];

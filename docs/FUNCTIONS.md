@@ -1,47 +1,39 @@
 # HelixLang 函数索引
 
-用 10 个函数画两个节点和一条连线。
+用 3 个函数画两个节点和一条连线。
 
 ```hxs
-draw rect([0,0]) | size([64,32]) | text("Parse")
-    | fill("cold") | stroke("accent") | name("parse");
-draw circle([108,0],18) | text("IR")
-    | fill("cold") | stroke("accent") | name("ir");
-draw line("parse","ir") | stroke("hot") | width(2) | arrow("end");
+draw rect([0,0], size=[64,32], text="Parse", name="parse", fill="cold", stroke="accent");
+draw circle([108,0],18, text="IR", name="ir", fill="cold", stroke="accent");
+draw line("parse","ir", stroke="hot", width=2, arrow="end");
 ```
 
-- `rect` 画矩形，`size` 定宽高。`circle` 画圆，第二个参数是半径。`text` 在图形里放字。
-- `fill` 填色，`stroke` 设描边色。`width` 设线宽，这里只把连线加粗。
-- `name` 给两个节点命名。`line` 用名字连接它们，`arrow("end")` 在终点画箭头。
-  调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
+`rect` 画矩形，`circle` 画圆，`line` 用名字连接它们。`size` 给出矩形的宽和高，
+`width` 指定连线的粗细，`arrow` 把箭头放在终点。调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
-本页按作图任务列出 HelixLang 提供的 178 个函数名，同名用法放在一起。
-多个函数配合使用的例子见[图形函数的组合](design/32-functions.md)。
-`draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
+本页按作图任务列出 HelixLang 的 63 个函数名。每个代码块都可单独运行，
+`usepic` 的示例需要 Rust 调用方先注册图块 `dot`。末尾没有分号的表达式返回值。
 HelixExpr 的公共函数见该项目的文档。
 
-各代码块可单独运行。`usepic` 的示例需要 Rust 调用方先注册图块 `dot`。
-末尾没有分号的表达式返回值。管道把左边的值传给右边的函数，
-例如 `@g | width(2)` 等价于 `width(@g,2)`。
+- 位置参数在前，命名参数在后。各选项的取值与默认值见[键表](HELIXLANG.md#23-键)。
+- 已有图元可以用 `@g | with(width=2)` 修改副本。`@g | label("A") | label(["south","B"])` 依次添加两个标注。
+  复用样式、组合选项和追加标注的例子见[图形函数的组合](design/32-functions.md)。
+- `draw`、`each`、`layer` 和 `page` 见[绘图指令](HELIXLANG.md#绘图指令)。
 
-| 作图任务 | 函数分类 | 语言规范 |
-| --- | --- | --- |
-| [确定位置](#确定位置) | [点与锚点](#点与锚点) · [求交点](#求交点) · [坐标运算](#坐标运算) · [角度与数值](#角度与数值) | [坐标](HELIXLANG.md#点与坐标运算) · [算术](HELIXLANG.md#291-算术) |
-| [画基本图形](#画基本图形) | [圆与椭圆](#圆与椭圆) · [矩形与边框](#矩形与边框) · [尺寸与边距](#尺寸与边距) · [圆弧与扇区](#圆弧与扇区) · [网格](#网格) | [图形构造函数](HELIXLANG.md#图形构造函数) |
-| [画路径与连线](#画路径与连线) | [折线与步进](#折线与步进) · [曲线与抛物线](#曲线与抛物线) · [弯边与分支](#弯边与分支) · [箭头与路径记号](#箭头与路径记号) · [区间括号](#区间括号) | [路径](HELIXLANG.md#22-语句) · [插值](HELIXLANG.md#插值和路径拼接) |
-| [设置线条与填色](#设置线条与填色) | [样式与颜色](#样式与颜色) · [描边与线型](#描边与线型) · [渐变与图案](#渐变与图案) · [路径装饰](#路径装饰) | [选项与默认值](HELIXLANG.md#23-键) · [装饰](HELIXLANG.md#按弧长重复图案) |
-| [排文字与公式](#排文字与公式) | [正文与公式](#正文与公式) · [混排与换行](#混排与换行) · [形状内的文字](#形状内的文字) · [数字格式](#数字格式) | [文本与数学](HELIXLANG.md#25-文本与数学) |
-| [放置标注](#放置标注) | [边框旁的标注](#边框旁的标注) · [带引线的标注](#带引线的标注) · [沿路径排字与放置图块](#沿路径排字与放置图块) | [标注样式](HELIXLANG.md#标注自己的样子) |
-| [组合图形与设置纸张](#组合图形与设置纸张) | [组与图块](#组与图块) · [复合路径与正多边形](#复合路径与正多边形) · [区域运算与裁切](#区域运算与裁切) · [路径变换与锚点](#路径变换与锚点) · [画框与裁纸](#画框与裁纸) | [作用域与命名](HELIXLANG.md#24-作用域与命名) · [纸张](HELIXLANG.md#绘图指令) |
-| [绘制数据图表](#绘制数据图表) | [图表与系列](#图表与系列) · [数据与字段](#数据与字段) · [坐标轴与刻度](#坐标轴与刻度) | [图表](HELIXLANG.md#213-数据图表) · [序列](HELIXLANG.md#210-序列) |
-| [画树](#画树) | [树的布局与分枝](#树的布局与分枝) | [树](HELIXLANG.md#26-树) |
-| [画三维图形](#画三维图形) | [投影与坐标平面](#投影与坐标平面) | [三维投影](HELIXLANG.md#三维投影与图块) · [平面](HELIXLANG.md#坐标平面与路径锚点) |
+- [确定位置](#确定位置)　[命名点与锚点](#命名点与锚点) · [坐标运算](#坐标运算) · [角度与数值](#角度与数值)
+- [画基本图形](#画基本图形)　[圆与矩形](#圆与矩形) · [圆弧与扇区](#圆弧与扇区) · [网格](#网格)
+- [画路径与连线](#画路径与连线)　[折线与步进](#折线与步进) · [曲线与抛物线](#曲线与抛物线) · [弯边与分支](#弯边与分支) · [路径记号与区间括号](#路径记号与区间括号)
+- [设置样式](#设置样式)　[复用和修改选项](#复用和修改选项) · [调色](#调色)
+- [排文字与公式](#排文字与公式)　[正文与公式](#正文与公式) · [混排与字宽](#混排与字宽)
+- [放置标注](#放置标注)
+- [组合图形](#组合图形)　[组与图块](#组与图块) · [复合路径与区域运算](#复合路径与区域运算)
+- [绘制数据图表](#绘制数据图表)　[图表与系列](#图表与系列) · [数据与字段](#数据与字段)
+- [画树](#画树)
+- [画三维图形](#画三维图形)
 
 ## 确定位置
 
-### 点与锚点
-
-取形状上的点用 `anchor`，按弧长取点用 [`on_path`](#on_path)。
+### 命名点与锚点
 
 #### `point`
 
@@ -56,24 +48,7 @@ draw line("p",[40,20]);
 
 ```hxs
 draw project()
-    | point(options() | p([10,20,0]) | r(3));
-```
-
-#### `dot`
-
-在命名点的位置画圆点。
-
-```hxs
-draw point([0,0],"a") | dot();
-```
-
-#### `name`
-
-给图元命名，供后续取点、连线或裁切。用于树时提供节点名的前缀。
-
-```hxs
-draw circle([0,0],8) | name("a");
-draw line("a",[40,0]);
+    | point(p=[10,20,0], r=3);
 ```
 
 #### `anchor`
@@ -81,57 +56,29 @@ draw line("a",[40,0]);
 按形状名和方位取锚点。下例把小圆画在大圆的最右端。
 
 ```hxs
-draw circle([0,0],10) | name("a");
+draw circle([0,0],10, name="a");
 draw anchor("a","east") | circle(2);
 ```
 
-接在文字、矩形或椭圆后面时，指定哪个锚点落在给定位置。
-
-```hxs
-draw text([0,0],"A") | anchor("center");
-```
+给文字指定基线位置时用命名参数，例如 `text([0,0],"A", anchor="base")`。
 
 #### `beside`
 
 从形状边界或锚点向指定方向取点。省略距离时用组的间距。
 
 ```hxs
-draw circle([0,0],8) | name("a");
+draw circle([0,0],8, name="a");
 draw "a" | beside("right",20) | circle(4);
 ```
-
-#### `spacing`
-
-给组或图块内的 `beside` 指定默认距离，可以分别给出横向和纵向的间距。
-
-```hxs
-draw point([0,0],"p") | dot();
-draw group() | spacing([40,20]) {
-    draw "p" | beside("above right") | circle(3);
-}
-```
-
-### 求交点
 
 #### `meet`
 
 求两个命名对象的交点，用 `name` 登记结果。
 
 ```hxs
-draw line([0,0],[40,20]) | name("a");
-draw line([0,20],[40,0]) | name("b");
-draw meet("a","b") | name("p");
-draw circle("p",2);
-```
-
-#### `take_side`
-
-求交得到多个点时，按上、下、左、右选取其中一个。
-
-```hxs
-draw circle([0,0],10) | name("a");
-draw circle([12,0],10) | name("b");
-draw meet("a","b") | take_side("above") | name("p");
+draw line([0,0],[40,20], name="a");
+draw line([0,20],[40,0], name="b");
+draw meet("a","b", name="p");
 draw circle("p",2);
 ```
 
@@ -167,23 +114,7 @@ xy([12,3],[4,20])
 draw circle([0,0],8) | offset([10,5]);
 ```
 
-路径上的文字和带 `sloped` 的组或图块用单个数沿法向移动。
-正数向左，负数向右。文字转正时，左右也跟着转。
-
-```hxs
-draw line([0,0],[100,0]) | name("s");
-draw on_path("s",0.5) | text("A") | offset(10);
-draw on_path("s",0.5) | text("B") | offset(-10);
-```
-
-在指定了坐标平面的复合路径上，单个数值表示沿平面法向的偏移量。
-
-```hxs
-draw paths([circle([0,0],8)])
-    | plane("xy")
-    | view([30,0,0])
-    | offset(5);
-```
+沿路径法向移动文字时，在 `text` 里指定 `offset=10` 或 `offset=-10`，见[沿路径放置文字](design/32-functions.md#沿路径放置文字)。
 
 #### `lerp`
 
@@ -259,9 +190,7 @@ clamp(12,0,10)
 
 ## 画基本图形
 
-### 圆与椭圆
-
-椭圆的宽和高用 [`size`](#size) 指定。让圆或椭圆包住一组点用 [`fit`](#fit)。
+### 圆与矩形
 
 #### `circle`
 
@@ -274,36 +203,7 @@ draw circle([0,0],12);
 圆心也可以从管道传入，半径用 `r` 指定。
 
 ```hxs
-draw [0,0] | circle() | r(12);
-```
-
-#### `r`
-
-给圆、圆弧、实心扇形、正多边形或投影点设置半径。
-
-```hxs
-draw circle([0,0]) | r(12);
-```
-
-用一对数指定内外半径。扇区的内半径可以为零。
-
-```hxs
-draw wedge([0,0]) | r([8,20]) | angle([0,90]);
-```
-
-正多边形用一对半径画星形。内半径须大于零，并小于外半径。
-
-```hxs
-draw paths() | sides(5) | r([8,20]) | angle(90);
-```
-
-#### `through`
-
-按圆心到命名点的距离确定半径。
-
-```hxs
-draw point([20,0],"p");
-draw circle([0,0]) | through("p");
+draw [0,0] | circle(r=12);
 ```
 
 #### `ellipse`
@@ -311,10 +211,8 @@ draw circle([0,0]) | through("p");
 按外接框、内文或一组点构造椭圆。
 
 ```hxs
-draw ellipse([0,0]) | size([60,30]);
+draw ellipse([0,0], size=[60,30]);
 ```
-
-### 矩形与边框
 
 #### `rect`
 
@@ -324,130 +222,28 @@ draw ellipse([0,0]) | size([60,30]);
 draw rect([0,0],[60,30]);
 ```
 
-也可以给出中心点，再用 [`size`](#size) 指定宽和高。
-省略尺寸时，可以让[形状内的文字](#形状内的文字)撑开边框。
+也可以给出中心点，再用 `size` 指定宽和高。
+省略尺寸时，可以让`text` 或 `math` 给出的内文撑开边框。
 
 ```hxs
-draw rect([30,15]) | size([60,30]);
-```
-
-#### `shape`
-
-选择矩形的边框形状，如菱形、三角形或梯形。
-
-```hxs
-draw rect([0,0]) | size([60,40]) | shape("diamond");
-```
-
-#### `corner`
-
-给矩形或折线磨圆角。折线可按顺序给出每个角的内缩量。
-
-```hxs
-draw rect([0,0],[60,30]) | corner(4);
-```
-
-#### `borderrotate`
-
-单独旋转多边形边框，里面的字保持原方向。
-
-```hxs
-draw rect([0,0])
-    | shape("triangle")
-    | text("A")
-    | borderrotate(30);
-```
-
-### 尺寸与边距
-
-#### `size`
-
-接在文字后面时设置字号。
-
-```hxs
-draw text([0,0],"A") | size(16);
-```
-
-接在矩形或椭圆后面时，用数组指定宽和高。
-
-```hxs
-draw ellipse([0,0]) | size([50,30]);
-```
-
-#### `fit`
-
-让矩形、圆或椭圆包住给定的点和形状。
-
-```hxs
-draw rect([[0,0],[20,10],[10,30]]) | fit();
-```
-
-#### `pad`
-
-调整 `fit` 算出的包围框四周的余量。
-
-```hxs
-draw rect([[0,0],[40,20]]) | fit() | pad(6);
-```
-
-给数值标签的整数部分补前导零。下例把 `7` 排成 `007`。
-
-```hxs
-draw text([0,0],7) | decimals(0) | pad(3);
-```
-
-#### `minimum`
-
-给由内文撑开的形状指定宽和高的共同下限。
-
-```hxs
-draw rect([0,0]) | text("A") | minimum(24);
-```
-
-用一对数分别指定宽和高的下限。下例只限制宽度。
-
-```hxs
-draw rect([0,0]) | text("A") | minimum([64,0]);
-```
-
-在图表的数值轴上指定下限。
-
-```hxs
-draw chart([0,0],[120,80])
-    | y_axis(options() | minimum(0))
-    | line(options() | x([0,1]) | y([2,5]));
-```
-
-#### `outersep`
-
-把锚点向形状边界外推，保留原来的边框。
-
-```hxs
-draw circle([0,0],10) | outersep(4) | name("a");
-draw line("a",[40,0]);
+draw rect([30,15], size=[60,30]);
 ```
 
 ### 圆弧与扇区
-
-圆弧和扇区用 [`r`](#r) 给出半径，用 [`angle`](#angle) 给出起角和终角。
 
 #### `arc`
 
 给出圆心、半径和起止角画圆弧。
 
 ```hxs
-draw arc([0,0])
-    | r(20)
-    | angle([0,90]);
+draw arc([0,0], r=20, angle=[0,90]);
 ```
 
 省略圆心时，圆弧从上一笔的末端起笔。
 
 ```hxs
 draw line([0,0],[30,0]);
-draw arc()
-    | r(10)
-    | angle([0,90]);
+draw arc(r=10, angle=[0,90]);
 ```
 
 #### `wedge`
@@ -455,10 +251,7 @@ draw arc()
 按圆心、内外半径和起止角构造扇区。内半径为零时两条直边在圆心相交。
 
 ```hxs
-draw wedge([0,0])
-    | r([6,24])
-    | angle([0,90])
-    | fill("warm");
+draw wedge([0,0], r=[6,24], angle=[0,90], fill="warm");
 ```
 
 ### 网格
@@ -471,54 +264,7 @@ draw wedge([0,0])
 draw grid([0,0],[80,40],[20,10]);
 ```
 
-给图表的[坐标轴](#坐标轴与刻度)加上 `grid()`，在主刻度处画网格线。
-
-```hxs
-draw chart([0,0],[120,80])
-    | x_axis(options() | grid())
-    | line(options() | x([1,2]) | y([3,5]));
-```
-
-#### `step`
-
-指定网格的横向和纵向步长。
-
-```hxs
-draw grid([0,0],[80,40]) | step([20,10]);
-```
-
-沿路径重复放置组或图块时，指定相邻两次放置的距离。
-
-```hxs
-draw line([0,0],[80,0]) | name("s");
-draw group([circle([0,0],2)])
-    | at(on_path("s",0))
-    | sloped()
-    | step(20);
-```
-
-在路径装饰中，步长是一个完整周期的长度。下例的 80 像素能排下四个周期。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options() | wave() | amplitude(3) | step(20));
-```
-
-在图表的刻度选项中指定主刻度步长。
-
-```hxs
-draw chart([0,0],[120,80])
-    | y_axis(options() | ticks(options() | step(1)))
-    | line(options() | x([0,1]) | y([2,5]));
-```
-
-#### `phase`
-
-选择从原点或框角开始排网格线。
-
-```hxs
-draw grid([5,5],[65,35],10) | phase("corner");
-```
+图表轴上的网格线由 `x_axis=options(grid=true)` 或 `y_axis=options(grid=true)` 控制。
 
 ## 画路径与连线
 
@@ -536,7 +282,7 @@ draw line([0,0],[20,15],[50,0]);
 
 ```hxs
 draw chart([0,0],[120,80])
-    | line(options() | x([0,1]) | y([2,3]));
+    | line(x=[0,1], y=[2,3]);
 ```
 
 接在 [`project`](#project) 后面时，用一组 [`p`](#p) 给出三维折线的各个顶点。
@@ -602,14 +348,6 @@ draw line([0,0],sine([40,20]));
 draw line([0,0],cosine([40,20]));
 ```
 
-#### `close`
-
-把折线或插值曲线的末点连回首点。
-
-```hxs
-draw line([0,0],[40,0],[20,20]) | close();
-```
-
 ### 曲线与抛物线
 
 #### `curve`
@@ -628,42 +366,12 @@ draw curve([0,0],[0,30],[40,30],[40,0]);
 draw spline([[0,0],[20,30],[60,10]]);
 ```
 
-#### `via`
-
-用 Hobby 算法根据整列点计算插值曲线的切向。闭合时加 `close()`。
-
-```hxs
-draw spline([0,0],[20,30],[60,10],[80,20]) | via("hobby");
-```
-
-给出三个点时，可用 `"arc"`、`"circle"` 或 `"bezier"` 构造圆弧、整圆或贝塞尔曲线。
-
-```hxs
-draw spline([0,0],[20,20],[40,0]) | via("arc");
-```
-
 #### `parabola`
 
 从起点到终点画抛物线。
 
 ```hxs
-draw parabola([0,0],[60,0]) | apex([30,20]);
-```
-
-#### `apex`
-
-指定抛物线的顶点。
-
-```hxs
-draw parabola([0,0],[60,0]) | apex([30,20]);
-```
-
-#### `height`
-
-指定抛物线顶点相对弦上基准点的纵向位移。基准点默认在中点，用 [`aspect`](#aspect) 移动。
-
-```hxs
-draw parabola([0,0],[60,0]) | height(20);
+draw parabola([0,0],[60,0], apex=[30,20]);
 ```
 
 ### 弯边与分支
@@ -673,52 +381,7 @@ draw parabola([0,0],[60,0]) | height(20);
 在两点间画一条弯边。
 
 ```hxs
-draw bend([0,0],[60,0]) | angle(45);
-```
-
-#### `angle`
-
-设定弯边两端对称的弯角，正数向左弯，负数向右弯。
-
-```hxs
-draw bend([0,0],[60,0]) | angle(-30);
-```
-
-弯边和 `arm` 也可以按起点、终点的次序分别给出控制点的方向。两个角都从弦量。
-
-```hxs
-draw bend([0,0],[60,0]) | angle([45,-135]);
-```
-
-圆弧和扇区按起角、终角的次序给出一对度数。终角小于起角时顺时针画。
-
-```hxs
-draw arc([0,0]) | r(20) | angle([90,0]);
-```
-
-画正多边形时，指定首个顶点的角度。
-
-```hxs
-draw paths()
-    | sides(5)
-    | r(20)
-    | angle(90);
-```
-
-#### `looseness`
-
-一个非负数同时调整弯边两端到控制点的距离。一对数分别调整起点和终点。
-
-```hxs
-draw bend([0,0],[60,0]) | looseness([1.5,0.5]);
-```
-
-#### `mindist`
-
-指定弯边两端到控制点的最小距离。
-
-```hxs
-draw bend([0,0],[30,0]) | mindist(20);
+draw bend([0,0],[60,0], angle=45);
 ```
 
 #### `edges`
@@ -734,50 +397,10 @@ draw edges([0,0],[[30,0],[30,20],[30,-20]]);
 给同一起点发出的一条边单独设置终点和选项。
 
 ```hxs
-draw edges([0,0],[[30,0],arm([30,20]) | angle(25)]);
+draw edges([0,0],[[30,0],arm([30,20], angle=25)]);
 ```
 
-#### `startborder`
-
-把路径起点裁到命名的闭合路径上。
-
-```hxs
-draw line([10,-10],[-10,0],[10,10]) | close() | name("a");
-draw line([0,0],[60,0]) | startborder("a");
-```
-
-#### `endborder`
-
-把路径终点裁到命名的闭合路径上。
-
-```hxs
-draw line([50,-10],[70,0],[50,10]) | close() | name("b");
-draw line([0,0],[60,0]) | endborder("b");
-```
-
-### 箭头与路径记号
-
-#### `arrow`
-
-指定路径哪一端带箭头，也可指定箭头样式。
-
-```hxs
-draw line([0,0],[60,0]) | arrow("end");
-```
-
-#### `tips`
-
-控制路径是否画箭头。`tips("proper")` 在路径长度为零时跳过箭头。
-
-```hxs
-draw line([0,0],[60,0]) | arrow("end") | tips("proper");
-```
-
-`tips()` 启用箭头，箭头的位置和样式由 `arrow` 指定。
-
-```hxs
-draw line([0,0],[60,0]) | arrow("end") | tips();
-```
+### 路径记号与区间括号
 
 #### `mark`
 
@@ -787,92 +410,49 @@ draw line([0,0],[60,0]) | arrow("end") | tips();
 draw line([0,0],[80,0]) | mark("0.5:Circle");
 ```
 
-在图表的散点系列中选择记号的形状。
-
-```hxs
-draw chart([0,0],[120,80])
-    | scatter(options() | x([0,1]) | y([1,3]) | mark("Diamond"));
-```
-
-### 区间括号
+图表中的散点形状用 `scatter` 的 `mark="Diamond"` 选项指定。
 
 #### `brace`
 
-在两点之间画区间括号。用 [`amplitude`](#amplitude) 指定尖高和朝向。
+在两点之间画区间括号。用 `amplitude` 指定尖高和朝向。
 
 ```hxs
 draw brace([0,0],[80,0]);
 ```
 
-#### `aspect`
+## 设置样式
 
-用弦上的比例指定括号尖的位置。`0` 在起点，`1` 在终点。
-
-```hxs
-draw brace([0,0],[80,0]) | aspect(0.25);
-```
-
-抛物线在弦上取同样的比例，再按 `height` 移动顶点。
-
-```hxs
-draw parabola([0,0],[60,0]) | aspect(0.4) | height(15);
-```
-
-## 设置线条与填色
-
-### 样式与颜色
+### 复用和修改选项
 
 #### `options`
 
 构造可绑定、复用或嵌套的选项组。
 
 ```hxs
-options() | stroke("warm") | width(2) as @pen;
-draw line([0,0],[50,0]) | style(@pen);
+options(stroke="warm", width=2) as @pen;
+draw line([0,0],[50,0], style=@pen);
 ```
 
-#### `style`
-
-用一组选项提供默认样式。图元上直接指定的选项优先。
+`style` 提供默认值，图元上写明的选项优先。下例中两个圆共用描边色，只有第一个圆有阴影。
 
 ```hxs
-options() | stroke("warm") | width(3) as @pen;
-draw line([0,0],[40,0]) | style(@pen) | width(2);
+options(stroke="accent", shadow=true) as @node;
+draw circle([0,0],8, style=@node);
+draw circle([32,0],8, style=@node, shadow=false);
 ```
 
-#### `stroke`
+#### `with`
 
-指定描边颜色，`"none"` 关闭描边。
+替换已有图元或选项组中的一项或几项，返回新值。下例把第二个圆右移 32，半径从 8 改为 12。
+第一个圆的位置、半径和填色都保留在 `@dot` 中。
 
 ```hxs
-draw line([0,0],[40,0]) | stroke("accent");
+circle([0,0],8, fill="accent") as @dot;
+draw @dot;
+draw @dot | offset([32,0]) | with(r=12, fill="warm");
 ```
 
-#### `fill`
-
-用单色或两端的渐变色填充区域，`"none"` 关闭填充。
-
-```hxs
-draw rect([0,0],[60,30]) | fill(["warm","accent"]);
-```
-
-#### `fillrule`
-
-给闭合路径选择非零环绕规则或奇偶规则。
-
-```hxs
-draw paths([circle([0,0],18),circle([0,0],8)])
-    | fillrule("evenodd")
-    | fill("warm");
-```
-
-#### `opacity`
-
-设置图元的不透明度。文字的不透明度写在颜色里。
-
-```hxs
-draw circle([0,0],12) | fill("accent") | opacity(0.5);
-```
+### 调色
 
 #### `alpha`
 
@@ -890,248 +470,9 @@ alpha("warm",0.4)
 mix("#ffffff","#ff0000",0.2)
 ```
 
-### 描边与线型
-
-#### `width`
-
-第一个参数是单行文字时，按给定字号量出字宽。
-
-```hxs
-width("ABC",12)
-```
-
-接在图元或选项组后面时，设置线宽。
-
-```hxs
-draw line([0,0],[60,0]) | width(2);
-```
-
-#### `cap`
-
-指定描边端点的形状。
-
-```hxs
-draw line([0,0],[40,0]) | width(6) | cap("round");
-```
-
-#### `line_join`
-
-选择描边在拐角处的连接方式。斜接可给出尖长倍数的上限，超出时改用斜切。
-
-```hxs
-draw line([0,0],[30,20],[60,0])
-    | width(6)
-    | line_join("round");
-```
-
-```hxs
-draw line([0,0],[30,20],[5,16])
-    | width(4)
-    | line_join("miter",2);
-```
-
-#### `dash`
-
-用线型名或交替的实段、空段长度设置虚线。第二个参数指定从图案的哪一处起笔。
-
-```hxs
-draw line([0,0],[60,0]) | dash([6,3],2);
-```
-
-#### `dashexpand`
-
-调整单对虚线的空段，让图案恰好铺满路径。
-
-```hxs
-draw line([0,0],[80,0]) | dash([6,4]) | dashexpand();
-```
-
-#### `double`
-
-画双线并指定中间色带的颜色和宽度。省略色带宽度时取线宽。
-
-```hxs
-draw line([0,0],[60,0]) | width(2) | double("track",4);
-```
-
-#### `centers`
-
-指定双线两条描边的中心间距。此时省略 `double` 的第二个参数。
-
-```hxs
-draw line([0,0],[60,0]) | double("track") | centers(6);
-```
-
-### 渐变与图案
-
-#### `shading`
-
-选择线性、径向或球面渐变。线性渐变可给出角度，默认从上到下，90° 时从左到右。
-
-```hxs
-draw rect([0,0],[60,30])
-    | fill(["warm","accent"])
-    | shading("axis",90);
-```
-
-```hxs
-draw circle([0,0],20) | fill("accent") | shading("ball");
-```
-
-#### `pattern`
-
-用指定图案填充区域。点、星和砖纹可给出颜色，省略时使用正文色。
-
-```hxs
-draw rect([0,0],[60,30]) | pattern("dots","accent");
-```
-
-#### `fading`
-
-让图元的不透明度沿指定方向或径向变化。方向名后可以给出逆时针旋转的角度。
-
-```hxs
-draw circle([0,0],18) | fill("warm") | fading("east",30);
-```
-
-#### `shadow`
-
-在形状下方画一层向右下偏移的阴影。默认放大 1.1 倍，也可以指定正的倍数。
-
-```hxs
-draw circle([0,0],20) | fill("warm") | shadow(1.3);
-```
-
-### 路径装饰
-
-#### `decorate`
-
-沿路径按弧长重复一组装饰。
-
-```hxs
-draw line([0,0],[90,0])
-    | decorate(options() | zigzag() | segments(6) | amplitude(4));
-```
-
-#### `zigzag`
-
-把路径画成锯齿状。
-
-```hxs
-draw line([0,0],[80,0]) | zigzag();
-```
-
-在 `decorate` 的选项中选择锯齿，可另设振幅和周期数。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options() | zigzag() | amplitude(4) | segments(5));
-```
-
-#### `wave`
-
-把两点间的直线画成正弦波。数组里依次给出振幅和波长。
-
-```hxs
-draw line([0,0],[80,0]) | wave([4,20]);
-```
-
-在 `decorate` 的选项中选择正弦波，可另设振幅和周期数。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options() | wave() | amplitude(4) | segments(4));
-```
-
-#### `square`
-
-让路径装饰按方波的形状重复。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options() | square() | amplitude(4) | segments(4));
-```
-
-#### `coil`
-
-让路径装饰按弹簧的形状重复。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options() | coil() | amplitude(6) | segments(5));
-```
-
-#### `amplitude`
-
-给区间括号设定尖高。沿起点到终点的方向看，正数朝左，负数朝右。默认取 10，不能为 0。
-
-```hxs
-draw brace([0,0],[80,0]) | amplitude(-8);
-```
-
-给装饰图案设定振幅。数组中的值每半个周期轮换一次。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options() | wave() | amplitude([2,5]) | segments(4));
-```
-
-#### `segments`
-
-指定路径装饰的完整周期数。要固定每个周期的长度，用 [`step`](#step)。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options() | wave() | amplitude(3) | segments(4));
-```
-
-#### `start`
-
-用弧长比例指定装饰区间的起点。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options()
-        | wave()
-        | amplitude(4)
-        | segments(3)
-        | start(0.25));
-```
-
-#### `stop`
-
-用弧长比例指定路径装饰或重复放置的终点。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options()
-        | wave()
-        | amplitude(4)
-        | segments(3)
-        | stop(0.75));
-```
-
-#### `rest`
-
-指定路径装饰区间以外的部分画直线还是留空。
-
-```hxs
-draw line([0,0],[80,0])
-    | decorate(options()
-        | wave()
-        | amplitude(4)
-        | segments(3)
-        | start(0.2)
-        | rest("none"));
-```
-
 ## 排文字与公式
 
 ### 正文与公式
-
-正文用 [`size(16)`](#size) 设置字号。
-用 [`anchor("center")`](#anchor) 把字盒的中心放在给定点上。
-[`width("ABC",12)`](#width) 返回字号为 12 时这三个字母的总宽度。
 
 #### `text`
 
@@ -1141,29 +482,23 @@ draw line([0,0],[80,0])
 draw text([0,0],"A");
 ```
 
-接在形状后面时，设置形状的内文。
-
-```hxs
-draw rect([0,0]) | text("A");
-```
-
 只给正文时返回一段可以带样式的文字，例如混排中的第二段。
 
 ```hxs
-draw row([0,0],["A",text("B") | color("warm")]);
+draw row([0,0],["A",text("B", color="warm")]);
 ```
 
 给一段文字设置选项后用作标注。
 
 ```hxs
-draw circle([0,0],10) | label(text("A") | cut("bold"));
+draw circle([0,0],10) | label(text("A", cut="bold"));
 ```
 
-给三维投影添加文字。用 `p` 给出位置，内层的 `text` 给出内容。
+给三维投影添加文字。用 `p` 给出位置，`text` 参数给出内容。
 
 ```hxs
 draw project()
-    | text(options() | p([10,20,5]) | text("A"));
+    | text(p=[10,20,5], text="A");
 ```
 
 #### `math`
@@ -1180,78 +515,7 @@ draw math([0,0],"x^2");
 draw row([0,0],["面积",math("πr^2")]);
 ```
 
-接在形状后面时，把公式排在形状内。
-
-```hxs
-draw rect([0,0]) | math("x^2");
-```
-
-#### `inline`
-
-把公式改排行内样式。单独的 `math` 默认按行间样式排版。
-
-```hxs
-draw math([0,0],q(\frac{1}{2})) | inline();
-```
-
-#### `color`
-
-设定文字、公式、树标签或图表文字的颜色。
-
-```hxs
-draw text([0,0],"A") | color("warm");
-```
-
-#### `face`
-
-选择正文的字体族。`face("mono")` 用等宽字体，`face("serif")` 用衬线字体。
-
-```hxs
-draw text([0,0],"ABC") | face("serif");
-```
-
-在三维投影中用一组顶点构造一个凸多边形面。
-
-```hxs
-draw project()
-    | face(options()
-        | p([0,0,0])
-        | p([40,0,0])
-        | p([0,20,0])
-        | fill("warm"));
-```
-
-#### `cut`
-
-选择形状或 `row` 内正文的字形，如粗体或斜体。
-
-```hxs
-draw rect([0,0]) | text("abc") | cut("bold");
-```
-
-#### `bg`
-
-给正文或公式设置底色。省略颜色时用默认底色。
-
-```hxs
-draw text([0,0],"A") | bg();
-```
-
-传入颜色名可指定底色，`bg("none")` 取消底色。
-
-```hxs
-draw math([0,0],"x") | bg("track");
-```
-
-#### `inset`
-
-指定文字到形状边框或底色边缘的距离。
-
-```hxs
-draw text([0,0],"A") | bg("track") | inset(5);
-```
-
-### 混排与换行
+### 混排与字宽
 
 #### `row`
 
@@ -1261,153 +525,15 @@ draw text([0,0],"A") | bg("track") | inset(5);
 draw row([0,0],["半径",math("r"),"\n","直径",math("2r")]);
 ```
 
-#### `gap`
+#### `width`
 
-设置同一行内相邻两段的间距。
-
-```hxs
-draw row([0,0],["A","B"]) | gap(12);
-```
-
-给两项时，先写段间距，再写行间距。
+按给定字号量出一行文字的宽度。图形的线宽由 `width=2` 这样的选项指定。
 
 ```hxs
-draw row([0,0],["A","1","\n","B","2"]) | matrix() | gap(16,8);
-```
-
-给形状上的标注留出间距。单条标注可以覆盖形状的设置，负数向内移。
-
-```hxs
-draw circle([0,0],16) | gap(24)
-    | pin(["east","B"])
-    | label(text("A") | gap(4));
-```
-
-在树中设置纵向间距。
-
-```hxs
-draw tree([0,0],"(A,B);") | depth(60) | gap(24);
-```
-
-在图表的折线系列中，相邻两点的横坐标相差超过给定值时断开折线。
-下例在横坐标 1 和 5 之间断开。
-
-```hxs
-draw chart([0,0],[160,90])
-    | line(options() | x([0,1,5,6]) | y([1,2,3,4]) | gap(2));
-```
-
-#### `matrix`
-
-让 `row` 中同一列的各段左端对齐。
-
-```hxs
-draw row([0,0],["A","1","\n","ABC","2"]) | matrix();
-```
-
-### 形状内的文字
-
-在形状后接 [`text`](#text) 或 [`math`](#math) 排内文，
-用 [`inset`](#inset) 设内边距。形状的宽高下限见[尺寸与边距](#尺寸与边距)。
-
-#### `font`
-
-设置形状内文字或公式的字号。
-
-```hxs
-draw rect([0,0]) | text("A") | font(16);
-```
-
-#### `textwidth`
-
-限定形状内正文的排版宽度，超出时换行。
-
-```hxs
-draw rect([0,0]) | text("one two three") | textwidth(48);
-```
-
-#### `align`
-
-指定形状内多行文字的对齐方式。
-
-```hxs
-draw rect([0,0]) | text("A\nBCD") | align("left");
-```
-
-#### `textheight`
-
-指定形状内字盒在基线以上的高度。
-
-```hxs
-draw rect([0,0]) | text("A") | textheight(16);
-```
-
-#### `textdepth`
-
-指定形状内字盒在基线以下的深度。
-
-```hxs
-draw rect([0,0]) | text("g") | textdepth(5);
-```
-
-#### `split_node`
-
-用水平直径把圆分成两半。圆本身的内容排在上半段，`split_node` 的参数排在下半段。
-
-```hxs
-draw circle([0,0]) | text("A") | split_node("B");
-```
-
-下半段可单独设置样式。省略的属性沿用上半段。
-
-```hxs
-draw circle([0,0])
-    | math("q_1")
-    | split_node(math("00") | size(9) | color("warm"));
-```
-
-### 数字格式
-
-整数部分补前导零用 [`pad`](#pad)。
-给[图表刻度](#坐标轴与刻度)加后缀用 [`suffix`](#suffix)。
-
-#### `format`
-
-按指定格式排数值标签或刻度，例如科学计数法。
-
-```hxs
-draw text([0,0],12000) | format("sci");
-```
-
-#### `decimals`
-
-指定数值标签的最大小数位数，或设置刻度的小数位数。
-
-```hxs
-draw text([0,0],3.125) | decimals(2);
-```
-
-#### `fixed`
-
-按指定的小数位数显示数字，保留尾零。
-
-```hxs
-draw text([0,0],3.5) | fixed(2);
-```
-
-#### `prefix`
-
-在数值标签或图表刻度前添加文字。
-
-```hxs
-draw text([0,0],7) | decimals(0) | prefix("L");
+width("ABC",12)
 ```
 
 ## 放置标注
-
-### 边框旁的标注
-
-标注与边框的距离用 [`gap`](#gap) 指定。
 
 #### `label`
 
@@ -1420,30 +546,8 @@ draw circle([0,0],10) | label(["east","A"]);
 位置也可以是角度。内容可以单独设置字号和颜色。
 
 ```hxs
-draw circle([0,0],10) | label([45,math("r^2") | color("warm")]);
+draw circle([0,0],10) | label([45,math("r^2", color="warm")]);
 ```
-
-#### `absolute`
-
-让标注方位按画面方向计算，不随形状旋转。
-
-```hxs
-draw rect([0,0])
-    | size([40,20])
-    | rotate(30)
-    | label(text("A") | absolute());
-```
-
-#### `outline`
-
-给标注加边框。
-
-```hxs
-draw circle([0,0],10)
-    | label(text("A") | outline());
-```
-
-### 带引线的标注
 
 #### `pin`
 
@@ -1453,99 +557,31 @@ draw circle([0,0],10)
 draw circle([0,0],10) | pin(["east",math("x_1")]);
 ```
 
-#### `pinedge`
-
-给一条标注的引线单独设置样式。
-
-```hxs
-draw circle([0,0],10)
-    | pin(text("A")
-        | pinedge(options() | stroke("warm")));
-```
-
-#### `shorten`
-
-从形状一端缩短标注引线。
-
-```hxs
-draw circle([0,0],10)
-    | pin(text("A")
-        | pinedge(options() | shorten(4)));
-```
-
-#### `snake`
-
-把标注的引线画成波浪线。参数指定开头保留的直段长度，`snake()` 从起点开始起波。
-
-```hxs
-draw circle([0,0],10)
-    | gap(40)
-    | pin(text("A")
-        | pinedge(options() | snake(8)));
-```
-
-### 沿路径排字与放置图块
-
-沿路径重复放置[组或图块](#组与图块)时，用 [`step`](#step) 设置间距，
-用 [`stop`](#stop) 指定结束比例。沿法向移动用 [`offset`](#offset)。
-
 #### `on_path`
 
 按弧长比例取命名路径上的点，比例从 0 到 1。
 
 ```hxs
-draw bend([0,0],[60,0]) | name("s");
+draw bend([0,0],[60,0], name="s");
 draw on_path("s",0.5) | circle(3);
 ```
 
-#### `sloped`
-
-使整行文字、组或图块按所在位置的路径切向旋转。
-
-```hxs
-draw line([0,0],[60,20]) | name("s");
-draw on_path("s",0.5) | text("A") | sloped();
-```
-
-#### `upsidedown`
-
-让 `sloped` 保留路径的原始方向，即使文字会倒置。
-
-```hxs
-draw line([60,20],[0,0]) | name("s");
-draw on_path("s",0.5)
-    | text("A")
-    | sloped()
-    | upsidedown();
-```
-
-#### `along`
-
-按每个字所在位置的路径切向排字。
-
-```hxs
-draw bend([0,0],[100,0]) | name("s");
-draw on_path("s",0.5) | text("ABC") | along();
-```
-
-## 组合图形与设置纸张
+## 组合图形
 
 ### 组与图块
-
-组内的默认间距用 [`spacing`](#spacing)，可见范围用 [`clip`](#clip)。
 
 #### `group`
 
 把图元数组放进同一局部坐标系。
 
 ```hxs
-draw group([circle([0,0],8),circle([24,0],8)]) | scale(2);
+draw group([circle([0,0],8),circle([24,0],8)], scale=2);
 ```
 
 也可以在花括号内写一组绘图语句。下例把组的原点放在 `[40,20]`。
 
 ```hxs
-draw group() | at([40,20]) {
+draw group(at=[40,20]) {
     draw circle([0,0],8);
 }
 ```
@@ -1555,75 +591,23 @@ draw group() | at([40,20]) {
 放置调用方用 `Library::register_pic` 注册的图块。
 
 ```hxs
-draw usepic("dot") | at([20,10]);
+draw usepic("dot", at=[20,10]);
 ```
 
-#### `at`
-
-设置组或图块的原点、正多边形的中心、圆弧或扇区的圆心。
-
-```hxs
-draw group([circle([0,0],5)]) | at([20,10]);
-```
-
-接在带位置的图元后面时，替换原来的位置。
-
-```hxs
-draw text([0,0],"A") | at([30,10]);
-```
-
-#### `rotate`
-
-按度数逆时针旋转文字、矩形、椭圆或组。
-
-```hxs
-draw text([0,0],"A") | rotate(30);
-```
-
-#### `scale`
-
-按给定倍数缩放组或图块的坐标系。
-
-```hxs
-draw group([circle([0,0],8)]) | scale(1.5);
-```
-
-#### `floating`
-
-绘制组内图元时保持外层自动画框的范围。
-
-```hxs
-draw circle([0,0],10);
-draw group([line([-20,0],[20,0])]) | floating();
-```
-
-### 复合路径与正多边形
-
-正多边形用 `sides` 指定边数，用 [`r`](#r) 指定半径。
-[`angle`](#angle) 决定首个顶点的方向，把 [`r`](#r) 写成一对数可画星形。
+### 复合路径与区域运算
 
 #### `paths`
 
 把子路径合成一条复合路径，统一描边和填充。
 
 ```hxs
-draw paths([circle([0,0],10),circle([24,0],10)])
-    | fill("warm");
+draw paths([circle([0,0],10),circle([24,0],10)], fill="warm");
 ```
 
 不传入子路径时，可用 `sides` 和 `r` 指定边数和半径，画出正多边形。
 
 ```hxs
-draw paths() | sides(6) | r(16);
-```
-
-#### `merge`
-
-依次拼接开放子路径，端点之间的空隙用直线连接。
-
-```hxs
-draw paths([line([0,0],[20,0]),line([30,10],[50,10])])
-    | merge();
+draw paths(sides=6, r=16);
 ```
 
 #### `svg`
@@ -1631,105 +615,22 @@ draw paths([line([0,0],[20,0]),line([30,10],[50,10])])
 从 SVG 路径的 `d` 文本构造路径，输入的纵坐标向下。
 
 ```hxs
-draw svg("M0 0 H40 V20 Z") | fill("warm");
+draw svg("M0 0 H40 V20 Z", fill="warm");
 ```
-
-#### `sides`
-
-指定正多边形的边数。
-
-```hxs
-draw paths() | sides(6) | r(20);
-```
-
-### 区域运算与裁切
 
 #### `boolean`
 
 对两个命名的闭合区域取并集、交集、差集或异或。
 
 ```hxs
-draw circle([0,0],10) | name("a");
-draw circle([8,0],10) | name("b");
-draw boolean("difference","a","b") | fill("warm");
-```
-
-#### `clip`
-
-让组内的图元只在命名区域内可见。
-
-```hxs
-draw circle([0,0],10) | name("w");
-draw group([line([-20,0],[20,0])]) | clip("w");
-```
-
-### 路径变换与锚点
-
-把路径放到三维平面时还可设置 [`plane`](#plane) 和 [`view`](#view)，
-用 [`offset`](#offset) 指定沿法向的偏移量。
-
-#### `affine`
-
-用六个系数对复合路径做仿射变换。
-
-```hxs
-draw paths([circle([0,0],10)]) | affine([2,0,0,1,30,0]);
-```
-
-#### `viewport`
-
-把前四个数指定的源矩形映射到后四个数指定的目标矩形。
-
-```hxs
-draw paths([rect([0,0],[1,1])])
-    | viewport([0,0,1,1,10,20,90,60]);
-```
-
-#### `anchors`
-
-给复合路径的局部点命名，变换后可按名字引用。
-
-```hxs
-draw paths([rect([0,0],[40,20])]) | anchors([["A",[20,10]]]);
-draw circle("A",2);
-```
-
-### 画框与裁纸
-
-#### `bbox`
-
-用两个角和此前画出的内容定下画框。
-
-```hxs
-page options() | bbox([[0,0],[80,40]]);
-draw circle([40,20],10);
-```
-
-#### `left`
-
-用横坐标限定输出纸张的左边界。
-
-```hxs
-page options() | left(10);
-draw rect([0,0],[80,30]);
-```
-
-#### `right`
-
-用横坐标限定输出纸张的右边界。
-
-```hxs
-page options() | right(70);
-draw rect([0,0],[80,30]);
+draw circle([0,0],10, name="a");
+draw circle([8,0],10, name="b");
+draw boolean("difference","a","b", fill="warm");
 ```
 
 ## 绘制数据图表
 
 ### 图表与系列
-
-折线系列用 [`line`](#line)。在系列选项里加 [`gap(2)`](#gap)，
-相邻两点的横坐标相差超过 2 时就断开折线。
-散点系列用 [`mark("Diamond")`](#mark) 画菱形记号。
 
 #### `chart`
 
@@ -1737,7 +638,17 @@ draw rect([0,0],[80,30]);
 
 ```hxs
 draw chart([0,0],[160,90])
-    | line(options() | x([0,1,2]) | y([2,4,3]));
+    | line(x=[0,1,2], y=[2,4,3]);
+```
+
+同一类系列可以出现多次。先把共用的横坐标和线宽写在 `options` 里，
+用 `with` 分别填入纵坐标和颜色。两条折线按追加次序绘制。
+
+```hxs
+options(x=[0,1,2], width=2) as @series;
+draw chart([0,0],[160,100], y_axis=options(grid=true))
+    | line(@series | with(y=[1,3,2], stroke="warm"))
+    | line(@series | with(y=[2,1,3], stroke="accent"));
 ```
 
 #### `scatter`
@@ -1746,7 +657,7 @@ draw chart([0,0],[160,90])
 
 ```hxs
 draw chart([0,0],[120,80])
-    | scatter(options() | x([1,2,3]) | y([3,5,2]));
+    | scatter(x=[1,2,3], y=[3,5,2]);
 ```
 
 #### `bar`
@@ -1754,21 +665,8 @@ draw chart([0,0],[120,80])
 用分类横轴和数值纵轴画柱形系列。
 
 ```hxs
-draw chart([0,0],[120,80])
-    | x_axis(options() | categorical())
-    | bar(options() | x(["A","B"]) | y([2,5]));
-```
-
-#### `stacked`
-
-将同一类别的多组柱形按正负分别堆叠。
-
-```hxs
-draw chart([0,0],[120,80])
-    | x_axis(options() | categorical())
-    | stacked()
-    | bar(options() | x(["A"]) | y([2]))
-    | bar(options() | x(["A"]) | y([3]) | fill("warm"));
+draw chart([0,0],[120,80], x_axis=options(categorical=true))
+    | bar(x=["A","B"], y=[2,5]);
 ```
 
 #### `histogram`
@@ -1777,64 +675,10 @@ draw chart([0,0],[120,80])
 
 ```hxs
 draw chart([0,0],[120,80])
-    | histogram(options() | x([0,1]) | upper_data([1,3]) | y([3,2]));
-```
-
-#### `legend`
-
-给图表系列指定图例文字。
-
-```hxs
-draw chart([0,0],[120,80])
-    | line(options() | x([0,1]) | y([2,3]) | legend("A"));
+    | histogram(x=[0,1], upper=[1,3], y=[3,2]);
 ```
 
 ### 数据与字段
-
-#### `data`
-
-给图表系列传入记录数组，按列名取值。
-
-```hxs
-draw chart([0,0],[120,80])
-    | scatter(options() | data([[["t",1],["v",3]]]) | x("t") | y("v"));
-```
-
-#### `x`
-
-指定系列的横坐标列名或数组，直方图用它指定区间左端点。
-
-```hxs
-draw chart([0,0],[120,80])
-    | line(options() | x([0,1,2]) | y([2,5,3]));
-```
-
-#### `y`
-
-指定系列的纵坐标列名或数组，柱形和直方图用它指定高度。
-
-```hxs
-draw chart([0,0],[120,80])
-    | scatter(options() | x([1,2]) | y([3,4]));
-```
-
-#### `upper_data`
-
-给出直方图各区间的右端点，左端点由 `x` 给出。
-
-```hxs
-draw chart([0,0],[120,80])
-    | histogram(options() | x([0,2]) | upper_data([2,3]) | y([3,5]));
-```
-
-#### `error`
-
-给图表系列指定纵向误差列或误差数组。
-
-```hxs
-draw chart([0,0],[120,80])
-    | scatter(options() | x([1,2]) | y([3,5]) | error([0.2,0.5]));
-```
 
 #### `row_by_key`
 
@@ -1852,157 +696,15 @@ row_by_key([[["key","A"],["v",3]]],"A")
 zip_strict([0,20,40],[10,30,5])
 ```
 
-### 坐标轴与刻度
-
-下限用 [`minimum`](#minimum)，上限用 [`maximum`](#maximum)。
-主刻度步长和网格线见 [`step`](#step) 与 [`grid`](#grid)。
-刻度文字见[数字格式](#数字格式)。
-
-#### `x_axis`
-
-给图表的横轴设置范围、刻度或类别。
-
-```hxs
-draw chart([0,0],[120,80])
-    | x_axis(options() | minimum(0))
-    | line(options() | x([1,2]) | y([2,5]));
-```
-
-#### `y_axis`
-
-给图表的纵轴设置范围、刻度或网格。
-
-```hxs
-draw chart([0,0],[120,80])
-    | y_axis(options() | grid())
-    | line(options() | x([1,2]) | y([2,5]));
-```
-
-#### `maximum`
-
-指定图表数值轴的上限。
-
-```hxs
-draw chart([0,0],[120,80])
-    | y_axis(options() | maximum(10))
-    | line(options() | x([0,1]) | y([2,5]));
-```
-
-#### `logarithmic`
-
-将数值轴设为以 10 为底的对数轴。
-
-```hxs
-draw chart([0,0],[140,80])
-    | y_axis(options() | logarithmic())
-    | line(options() | x([1,2]) | y([1,100]));
-```
-
-#### `categorical`
-
-将横轴按类别首次出现的顺序等分。
-
-```hxs
-draw chart([0,0],[120,80])
-    | x_axis(options() | categorical())
-    | scatter(options() | x(["A","B"]) | y([2,3]));
-```
-
-#### `autorotate`
-
-分类横轴的标签排不下时，整组逆时针旋转 90°。
-
-```hxs
-draw chart([0,0],[120,80])
-    | x_axis(options() | categorical() | autorotate())
-    | bar(options() | x(["First group","Second group"]) | y([3,4]));
-```
-
-#### `ticks`
-
-设置图表轴的刻度间距、标签格式等选项。
-
-```hxs
-draw chart([0,0],[140,80])
-    | x_axis(options() | ticks(options() | step(2)))
-    | line(options() | x([0,8]) | y([3,5]));
-```
-
-#### `about`
-
-指定图表轴上期望的主刻度间隔数。
-
-```hxs
-draw chart([0,0],[160,90])
-    | x_axis(options() | ticks(options() | about(4)))
-    | line(options() | x([0,8]) | y([1,3]));
-```
-
-#### `minor`
-
-设置相邻主刻度之间的小刻度数。
-
-```hxs
-draw chart([0,0],[160,90])
-    | x_axis(options() | ticks(options() | minor(2)))
-    | line(options() | x([0,4]) | y([2,3]));
-```
-
-#### `suffix`
-
-在图表刻度值后加文字。
-
-```hxs
-draw chart([0,0],[120,80])
-    | y_axis(options() | ticks(options() | suffix("%")))
-    | line(options() | x([0,1]) | y([20,60]));
-```
-
 ## 画树
-
-### 树的布局与分枝
-
-树的纵向间距用 [`gap`](#gap)，叶名字号用 [`size`](#size)。
-节点名的前缀用 [`name`](#name)。
 
 #### `tree`
 
-按给定根位置和 Newick 文本构造树。
+按根位置和 Newick 文本构造树。`depth` 指定树的深度，`support=[12,0.5]` 将内部标签 X
+以字号 12 排在入枝中点上方。只设置字号时写 `support=12`。
 
 ```hxs
-draw tree([0,0],"(A:1,B:2);") | depth(80);
-```
-
-#### `mode`
-
-选择树的布局算法。下例按节点框排列父子节点。
-
-```hxs
-draw tree([0,0],"(A,B);") | mode("tidy") | depth(24);
-```
-
-选择三维投影方式。`"ortho"` 表示正交投影，`"perspective"` 表示透视投影。
-
-```hxs
-draw project()
-    | mode("ortho")
-    | point(options() | p([10,5,2]) | r(3));
-```
-
-#### `depth`
-
-给出树从根到最深叶的横向距离。带框树用它指定父子框的横向间隔。
-
-```hxs
-draw tree([0,0],"(A,B);") | depth(80);
-```
-
-#### `support`
-
-指定树的内部节点标签的字号，零表示隐藏。矩形树可用第二个参数指定沿入枝的位置比例。
-
-```hxs
-draw tree([0,0],"((A,B)X,C);") | depth(80) | support(12,0.5);
+draw tree([0,40],"((A,B)X,C);", depth=80, support=[12,0.5]);
 ```
 
 #### `collapse`
@@ -2010,7 +712,7 @@ draw tree([0,0],"((A,B)X,C);") | depth(80) | support(12,0.5);
 把具名的内部节点折叠成一片叶子。
 
 ```hxs
-draw tree([0,0],"((A,B)X,C);") | depth(60) | collapse("X");
+draw tree([0,0],"((A,B)X,C);", depth=60) | collapse("X");
 ```
 
 #### `branch`
@@ -2018,26 +720,18 @@ draw tree([0,0],"((A,B)X,C);") | depth(60) | collapse("X");
 按节点名设置通往它的入枝样式。
 
 ```hxs
-draw tree([0,0],"(A,B);")
-    | depth(60)
-    | branch(options() | name("A") | stroke("warm"));
+draw tree([0,0],"(A,B);", depth=60)
+    | branch(name="A", stroke="warm");
 ```
 
 ## 画三维图形
-
-### 投影与坐标平面
-
-用 [`mode`](#mode) 选择正交投影或透视投影。
-给 `project()` 添加 [`point`](#point)、[`line`](#line)、
-[`face`](#face) 和 [`text`](#text) 时，每个三维顶点用一个 `p` 给出。
 
 #### `project`
 
 把三维点、折线、面和文字投影到当前坐标系。
 
 ```hxs
-draw project()
-    | view([20,30,0])
+draw project(view=[20,30,0])
     | line(options() | p([0,0,0]) | p([40,20,10]));
 ```
 
@@ -2050,55 +744,14 @@ draw project()
     | line(options() | p([0,0,0]) | p([40,30,20]));
 ```
 
-#### `view`
+#### `face`
 
-给三维投影或平面上的复合路径指定绕三个轴旋转的度数。
-
-```hxs
-draw project()
-    | view([30,20,0])
-    | line(options() | p([0,0,0]) | p([40,0,20]));
-```
-
-#### `distance`
-
-设定透视投影的相机距离。
+在三维投影中用一组顶点构造一个凸多边形面。
 
 ```hxs
 draw project()
-    | mode("perspective")
-    | distance(100)
-    | point(options() | p([20,0,10]) | r(3));
-```
-
-#### `near`
-
-指定透视投影的近平面距离，应小于相机距离。
-
-```hxs
-draw project()
-    | mode("perspective")
-    | distance(100)
-    | near(5)
-    | point(options() | p([20,0,10]) | r(3));
-```
-
-#### `cull`
-
-三维投影只画投影后顶点按逆时针排列的面。
-
-```hxs
-draw project()
-    | cull()
-    | face(options() | p([0,0,0]) | p([40,0,0]) | p([20,30,0]));
-```
-
-#### `plane`
-
-选择复合路径所在的三维坐标平面。
-
-```hxs
-draw paths([rect([0,0],[40,20])])
-    | plane("xz")
-    | view([45,0,0]);
+    | face(options(fill="warm")
+        | p([0,0,0])
+        | p([40,0,0])
+        | p([0,20,0]));
 ```

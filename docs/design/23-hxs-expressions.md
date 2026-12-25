@@ -12,7 +12,7 @@
 `@名字` 读取绑定，`@行:字段` 读取关联列表的键。变量和字段的拼写遵循
 [公共文法](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/syntax.md)。
 
-`name("a")` 为形状或路径命名。`options() | width(2) as @edge;` 绑定一组选项，`style(@edge)` 给图元提供默认值。
+`name="a"` 为形状或路径命名。`options(width=2) as @edge;` 绑定一组选项，`style=@edge` 给图元提供默认值。
 调用方传入的变量、TSV 表和内置字体度量是输入，图稿可以直接读取它们。
 Lambda 形参在调用时取得实参，`each` 在每轮开始时给当前项绑定名字。
 数组按值传递，绘图重复用[显式遍历](24-hxs-data.md#一个数组画几次)。
@@ -29,7 +29,7 @@ Lambda 形参在调用时取得实参，`each` 在每轮开始时给当前项绑
 30 | rad() as @theta;
 [@cx + @r * cos(@theta), @cy + @r * sin(@theta)] as [@px,@py];
 draw circle([@cx, @cy],@r);
-draw circle([@px, @py],3) | fill("accent");
+draw circle([@px, @py],3, fill="accent");
 ```
 
 绘图宿主提供 `rad`，正弦、余弦和正切由 HelixExpr 计算。
@@ -71,7 +71,7 @@ draw circle([@px, @py],3) | fill("accent");
 | 位置 | 名字可见到哪里 | 验收输入或结果 |
 | --- | --- | --- |
 | 图稿顶层 | 从绑定处到本次编译结束 | 两条绘图语句之间重新绑定，前一图元的位置保持不变 |
-| 指令接收的表达式 | 同一条表达式里后面的实参和选项都能读取前面引入的绑定。指令结束时退出 | `draw circle([2 as @t,@t+1]) \| r(@t);` 的圆心为 `[2,3]`，半径为 2，下一条语句读不到这里的 `@t` |
+| 指令接收的表达式 | 同一条表达式里后面的实参和选项都能读取前面引入的绑定。指令结束时退出 | `draw circle([2 as @t,@t+1], r=@t);` 的圆心为 `[2,3]`，半径为 2，下一条语句读不到这里的 `@t` |
 | 绘图组 | 可读外层，组内新增名字到组末结束 | 组内遮蔽半径，出组后仍读外层半径 |
 | `each` | 每轮读取同一个外层环境，轮内名字只对本轮有效 | 第二项的闭包捕获第二项的值 |
 | 图块 | 图稿用 `as` 绑定组，`usepic` 放置 Rust 注册的图块 | 调换两个实例的顺序，再连续编译两次，局部值不串用 |
@@ -160,17 +160,16 @@ TSV 文件沿用[按列推断](../HELIXLANG.md#294-从-tsv-读表)，
 
 ## 依赖与发行
 
-[HelixExpr v0.1.3](https://crates.io/crates/helixexpr/0.1.3) 的发布包对应上游提交
-[`3d3293f`](https://github.com/wang-q/helixexpr/commit/3d3293f4d029fb53837451922d7de6371557ab3d)。
-[根包清单](../../Cargo.toml)的 `[dependencies]` 中写
-`helixexpr = { version = "0.1.3", default-features = false }`。
-绘图编译器和[宿主测试](../../tests/expr_host/main.rs)共用这一项。原生与 WASM 两份锁文件记录了相同的版本与校验和。
+命名参数使用同级 [HelixExpr](https://github.com/wang-q/helixexpr) 仓库的提交 `2b16f9c`。
+它在 v0.1.3 的 `embed::Source` 上增加 `with_named_arguments`，由宿主登记接受命名参数的函数。
+[根包清单](../../Cargo.toml)暂用 `helixexpr = { path = "../helixexpr", default-features = false }`。
+原生、WASM 和宿主联测都使用这一份源码。路径依赖的锁文件不固定 Git 提交，复现时需核对同级仓库。
 `hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
 
 [库入口](../../src/lib.rs)用 `pub use helixexpr as expr;` 保留 `helixlang::expr` 路径。
 两个路径指向同一个 `Value` 类型。[闭包联测](../../tests/expr_host/drawing.rs)
 把独立程序定义的函数传入图稿，在图稿中调用并捕获它，再将新函数交回独立程序求值。
-发布包已包含[嵌入接口](26-expression-extensions.md#联调记录)。构建、测试和安装 HelixLang 无需检出 HelixExpr 源码。
+包含命名参数接口的 HelixExpr 发布后，将路径依赖换成对应的 crates.io 版本，再打包 HelixLang。
 
 ### 更新依赖
 
@@ -276,7 +275,7 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 
 | 范围 | 复查入口 | 结果 |
 | --- | --- | --- |
-| 公共库 | `cargo tree --locked -i helixexpr` | 核对绘图入口与宿主测试使用同一版发布包 |
+| 公共库 | `cargo tree --locked -i helixexpr` | 核对绘图入口与宿主测试使用同一份源码 |
 | 表达式 | `cargo test --locked --test expr_host` 和[嵌入位置测试](../../src/syntax/parse/slots.rs) | 对照独立与嵌入解析、原程序与优化程序，保留类型、数值及首错范围 |
 | 图稿 | [作用域](../../tests/expressions.rs)、[图块](../../tests/pic.rs)、[数据图](../../tests/point_columns.rs) | 覆盖同名遮蔽、捕获、解构、空数组、等长约束、重复调用和错误位置 |
 | 文档 | [示例](../../tests/parse.rs)、[教程](../../tests/tutorials.rs)、[专题](../../tests/topics.rs) | 直接编译原文，专题图逐字节比 SVG |

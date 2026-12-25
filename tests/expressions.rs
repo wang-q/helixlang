@@ -152,7 +152,7 @@ fn blocks_and_argument_lists_obey_helixexpr_scopes() {
         [(3., 3., 3.)]
     );
     assert_eq!(
-        circles(&drawing("draw circle([1 as @x,@x+1]) | r(@x+4);")),
+        circles(&drawing("draw circle([1 as @x,@x+1], r=@x+4);")),
         [(1., 2., 5.)]
     );
     invalid("draw circle([1 as @x,0],3); draw circle([@x,0],3);");
@@ -183,7 +183,7 @@ fn embedded_arithmetic_and_complex_values_match_independent_execution() {
         assert_eq!(result, program.optimized().eval(&[]).unwrap());
         let n = result.unwrap().as_f64().unwrap() as f32;
         let source = format!(
-            "draw circle([{expression}, {expression}],{expression}) | fill('warm');"
+            "draw circle([{expression}, {expression}],{expression}, fill='warm');"
         );
         assert_eq!(circles(&drawing(&source)), [(n, n, n)], "{expression}");
     }
@@ -247,7 +247,7 @@ fn host_calls_are_typed_and_do_not_override_builtins() {
         r##"
         draw circle([60 | rad() | cos(), 45 | rad() | tan()],atan2_deg(2,0));
         draw circle([sin(90), clamp(4,1,2)],width("ab", 12));
-        draw circle([0,0],if(1,2,rad(null))) | fill(mix("#00000000", "#ffffff", 0.5));
+        draw circle([0,0],if(1,2,rad(null)), fill=mix("#00000000", "#ffffff", 0.5));
     "##,
     );
     let values = circles(&result);
@@ -315,7 +315,7 @@ fn point_arrays_are_one_path_and_iteration_preserves_rows() {
     let result = drawing(
         r##"
         [[1,2],[3,4],[5,6]] as @curve;
-        draw line(@curve) | stroke('warm');
+        draw line(@curve, stroke='warm');
         draw line([1,2],advance([2,2]),[5,6]);
         each zip_strict(@curve, [2,3,4]) as [@p, @r] {
             draw circle(@p,@r);
@@ -513,7 +513,7 @@ fn loop_targets_are_separate_from_the_array_expressions_final_binding() {
     assert_eq!((diag.line, diag.col), (1, 19), "{diag}");
     invalid("each [] as [@x,@x] {}");
     invalid("each [] as @x { let r = 4; }");
-    invalid("each [] as @x { draw circle([0,0],$) | r(); }");
+    invalid("each [] as @x { draw circle([0,0],$) | with(r=true); }");
     invalid("each [] as @x { broken [0,0]; }");
     assert!(drawing("each [] as @x { draw circle([@x,0],item([],0)); }").is_empty());
 }
@@ -647,52 +647,52 @@ fn expression_blocks_and_arrays_keep_the_inner_error() {
 fn expression_keys_use_the_same_drawing_types_as_constant_keys() {
     for (written, constant) in [
         (
-            r##"draw circle([0,0],3) | fill("#0000ff") | stroke(('warm'));"##,
-            "draw circle([0,0],3) | fill('#0000ff') | stroke('warm');",
+            r##"draw circle([0,0],3, fill="#0000ff", stroke=('warm'));"##,
+            "draw circle([0,0],3, fill='#0000ff', stroke='warm');",
         ),
         (
-            r#"draw circle([0,0],3) | label(text(q(A)) | color('warm')) | label(math(q(\alpha)));"#,
-            r#"draw circle([0,0],3) | label(text("A") | color('warm')) | label(math("\alpha"));"#,
+            r#"draw circle([0,0],3) | label(text(q(A), color='warm')) | label(math(q(\alpha)));"#,
+            r#"draw circle([0,0],3) | label(text("A", color='warm')) | label(math("\alpha"));"#,
         ),
         (
-            r#""A" as @s; draw circle([0,0],3) | label(text(@s) | color('warm'));"#,
-            r#"draw circle([0,0],3) | label(text("A") | color('warm'));"#,
+            r#""A" as @s; draw circle([0,0],3) | label(text(@s, color='warm'));"#,
+            r#"draw circle([0,0],3) | label(text("A", color='warm'));"#,
         ),
         (
-            r#"'-Stealth' as @tip; draw line([0,0],[40,0]) | arrow(@tip);"#,
-            r#"draw line([0,0],[40,0]) | arrow("-Stealth");"#,
+            r#"'-Stealth' as @tip; draw line([0,0],[40,0], arrow=@tip);"#,
+            r#"draw line([0,0],[40,0], arrow="-Stealth");"#,
         ),
         (
-            "[2,1,3,2] as @d; draw line([0,0],[40,0]) | dash(@d);",
-            "draw line([0,0],[40,0]) | dash([2,1,3,2]);",
+            "[2,1,3,2] as @d; draw line([0,0],[40,0], dash=@d);",
+            "draw line([0,0],[40,0], dash=[2,1,3,2]);",
         ),
         (
             r#"'north' as @pos; 'hi' as @label; draw circle([0,0],3) | label([@pos,@label]);"#,
             r#"draw circle([0,0],3) | label(['north',"hi"]);"#,
         ),
         (
-            "draw project() | view([20,30,0]) | line(options() | p([0,0,0]) | p([1,2,3]));",
-            "[20,30,0] as @v; [1,2,3] as @end; draw project() | view(@v) | line(options() | p([0,0,0]) | p(@end));",
+            "draw project(view=[20,30,0]) | line(options() | p([0,0,0]) | p([1,2,3]));",
+            "[20,30,0] as @v; [1,2,3] as @end; draw project(view=@v) | line(options() | p([0,0,0]) | p(@end));",
         ),
         (
-            "[1,2] as @right; draw paths() | anchors([['p',[1,0]],['r',@right]]) { draw line([0,0],[10,10]); } draw circle('p',1);",
-            "draw paths() | anchors([['p',[1,0]],['r',[1,2]]]) { draw line([0,0],[10,10]); } draw circle('p',1);",
+            "[1,2] as @right; draw paths(anchors=[['p',[1,0]],['r',@right]]) { draw line([0,0],[10,10]); } draw circle('p',1);",
+            "draw paths(anchors=[['p',[1,0]],['r',[1,2]]]) { draw line([0,0],[10,10]); } draw circle('p',1);",
         ),
         (
-            "[1,2,2,0] as @cs; draw line([0,0],[10,0],[10,10],[0,10]) | close() | corner(@cs);",
-            "draw line([0,0],[10,0],[10,10],[0,10]) | close() | corner([1,2,2,0]);",
+            "[1,2,2,0] as @cs; draw line([0,0],[10,0],[10,10],[0,10], close=true, corner=@cs);",
+            "draw line([0,0],[10,0],[10,10],[0,10], close=true, corner=[1,2,2,0]);",
         ),
         (
-            "[10,20] as @s; draw rect([0,0]) | size(@s);",
-            "draw rect([0,0]) | size([10,20]);",
+            "[10,20] as @s; draw rect([0,0], size=@s);",
+            "draw rect([0,0], size=[10,20]);",
         ),
         (
-            "[10,20] as @p; draw group() | at(@p) { draw circle([0,0],1); }",
-            "draw group() | at([10,20]) { draw circle([0,0],1); }",
+            "[10,20] as @p; draw group(at=@p) { draw circle([0,0],1); }",
+            "draw group(at=[10,20]) { draw circle([0,0],1); }",
         ),
         (
-            "[1,0,0,1,10,20] as @m; draw paths() | affine(@m) { draw rect([0,0],[2,3]); }",
-            "draw paths() | affine([1,0,0,1,10,20]) { draw rect([0,0],[2,3]); }",
+            "[1,0,0,1,10,20] as @m; draw paths(affine=@m) { draw rect([0,0],[2,3]); }",
+            "draw paths(affine=[1,0,0,1,10,20]) { draw rect([0,0],[2,3]); }",
         ),
     ] {
         assert_eq!(svg(written), svg(constant), "{written}");
@@ -1007,7 +1007,7 @@ fn list_valued_calls_and_fields_end_before_the_following_point() {
         );
     }
     let figure = helixlang::compile(
-        "draw point([3,4],'end'); draw rect(item([[1,2]],0), // keep the name\n 'end') | fill('warm');",
+        "draw point([3,4],'end'); draw rect(item([[1,2]],0), // keep the name\n 'end', fill='warm');",
     )
     .unwrap();
     assert!(
@@ -1032,7 +1032,7 @@ fn whitespace_does_not_cancel_a_postfix_call_or_turn_not_into_a_flag() {
     assert_eq!(d.col, 19, "{d}");
     assert!(d.msg.contains("missing"), "{d}");
     drawing(
-        "draw rect([0,0],[2,2]) | fill('warm'); draw rect(['a','b']) | fit(); draw circle([2,3],1);",
+        "draw rect([0,0],[2,2], fill='warm'); draw rect(['a','b'], fit=true); draw circle([2,3],1);",
     );
 }
 
@@ -1137,12 +1137,12 @@ fn a_required_header_point_can_start_with_a_block() {
             "draw edges([1,2],[[3,4]]);",
         ),
         (
-            "draw row( // point\n {[1,2]} | offset([2,3]),[{'ok'}]) | size(8);",
-            "draw row([3,5],['ok']) | size(8);",
+            "draw row( // point\n {[1,2]} | offset([2,3]),[{'ok'}], size=8);",
+            "draw row([3,5],['ok'], size=8);",
         ),
         (
-            "draw edges(not {false} | if([1,2],[3,4]),[{[5,6]}]) | width(1);",
-            "draw edges([1,2],[[5,6]]) | width(1);",
+            "draw edges(not {false} | if([1,2],[3,4]),[{[5,6]}], width=1);",
+            "draw edges([1,2],[[5,6]], width=1);",
         ),
         (
             "each [1,2] as @i { draw group() { draw row({[@i,2]},['a']); } }",
@@ -1162,42 +1162,42 @@ fn a_required_header_point_can_start_with_a_block() {
 fn expression_blocks_in_headers_end_before_the_drawing_body() {
     for (source, expanded) in [
         (
-            "draw group() | scale(1 + {2 as @n; @n}) { draw circle([0,0],2); }",
-            "draw group() | scale(3) { draw circle([0,0],2); }",
+            "draw group(scale=1 + {2 as @n; @n}) { draw circle([0,0],2); }",
+            "draw group(scale=3) { draw circle([0,0],2); }",
         ),
         (
-            "draw group() | rotate(-{30}) { draw circle([8,0],3); }",
-            "draw group() | rotate(-30) { draw circle([8,0],3); }",
+            "draw group(rotate=-{30}) { draw circle([8,0],3); }",
+            "draw group(rotate=-30) { draw circle([8,0],3); }",
         ),
         (
-            "draw row([0,0],['ok']) | size(2 ** {3});",
-            "draw row([0,0],['ok']) | size(8);",
+            "draw row([0,0],['ok'], size=2 ** {3});",
+            "draw row([0,0],['ok'], size=8);",
         ),
         (
-            "draw edges([0,0],[[5,6]]) | width(6 / {3});",
-            "draw edges([0,0],[[5,6]]) | width(2);",
+            "draw edges([0,0],[[5,6]], width=6 / {3});",
+            "draw edges([0,0],[[5,6]], width=2);",
         ),
         (
-            "draw paths() | width(1+{2}) { draw circle([0,0],1); }",
-            "draw paths() | width(3) { draw circle([0,0],1); }",
+            "draw paths(width=1+{2}) { draw circle([0,0],1); }",
+            "draw paths(width=3) { draw circle([0,0],1); }",
         ),
         (
-            "draw group() | scale(1+{2}) | rotate(4*{5}) { 7 as @n; draw circle([@n,0],2); }",
-            "draw group() | scale(3) | rotate(20) { draw circle([7,0],2); }",
+            "draw group(scale=1+{2}, rotate=4*{5}) { 7 as @n; draw circle([@n,0],2); }",
+            "draw group(scale=3, rotate=20) { draw circle([7,0],2); }",
         ),
     ] {
         assert_eq!(svg(source), svg(expanded), "{source}");
     }
     for name in ["and", "eq", "not", "as"] {
         drawing(&format!(
-            "draw group() | name('{name}') {{ 2 as @r; draw circle([0,0],@r); }}"
+            "draw group(name='{name}') {{ 2 as @r; draw circle([0,0],@r); }}"
         ));
         drawing(&format!(
-            "group([circle([0,0],2)]) as @{name}; draw @{name} | at([0,0]);"
+            "group([circle([0,0],2)]) as @{name}; draw @{name} | with(at=[0,0]);"
         ));
     }
     let err =
-        invalid("draw group() | scale(2 + {\n  @missing\n}) { draw circle([0,0],1); }");
+        invalid("draw group(scale=2 + {\n  @missing\n}) { draw circle([0,0],1); }");
     assert_eq!((err.line, err.col), (2, 3), "{err}");
 }
 
@@ -1205,50 +1205,50 @@ fn expression_blocks_in_headers_end_before_the_drawing_body() {
 fn not_can_take_a_block_operand_in_a_drawing_header() {
     for (source, expanded) in [
         (
-            "draw group() | scale(not {false} | if(2,3)) { draw circle([8,0],2); }",
-            "draw group() | scale(2) { draw circle([8,0],2); }",
+            "draw group(scale=not {false} | if(2,3)) { draw circle([8,0],2); }",
+            "draw group(scale=2) { draw circle([8,0],2); }",
         ),
         (
-            "each [0,1] as @i { draw row([0,0],['A']) | size(not {@i} | if(12,14)); }",
-            "draw row([0,0],['A']) | size(12); draw row([0,0],['A']) | size(14);",
+            "each [0,1] as @i { draw row([0,0],['A'], size=not {@i} | if(12,14)); }",
+            "draw row([0,0],['A'], size=12); draw row([0,0],['A'], size=14);",
         ),
         (
-            "draw edges([0,0],[[5,6]]) | tips(not {false}) | width(2);",
-            "draw edges([0,0],[[5,6]]) | tips(true) | width(2);",
+            "draw edges([0,0],[[5,6]], tips=not {false}, width=2);",
+            "draw edges([0,0],[[5,6]], tips=true, width=2);",
         ),
         (
-            "draw edges([0,0],[[5,6]]) | tips(not {false});",
-            "draw edges([0,0],[[5,6]]) | tips(true);",
+            "draw edges([0,0],[[5,6]], tips=not {false});",
+            "draw edges([0,0],[[5,6]], tips=true);",
         ),
         (
-            "draw edges([0,0],[[5,6]]) | tips(not {false}) | shadow();",
-            "draw edges([0,0],[[5,6]]) | tips(true) | shadow();",
+            "draw edges([0,0],[[5,6]], tips=not {false}, shadow=true);",
+            "draw edges([0,0],[[5,6]], tips=true, shadow=true);",
         ),
         (
-            "draw edges([0,0],[[5,6]]) | tips(not {{false}}) | dashexpand() | dash([2,3]);",
-            "draw edges([0,0],[[5,6]]) | tips(true) | dashexpand() | dash([2,3]);",
+            "draw edges([0,0],[[5,6]], tips=not {{false}}, dashexpand=true, dash=[2,3]);",
+            "draw edges([0,0],[[5,6]], tips=true, dashexpand=true, dash=[2,3]);",
         ),
         (
-            "draw group() | scale(not {{1}} - 1 | if(2,3)) { draw circle([8,0],2); }",
-            "draw group() | scale(2) { draw circle([8,0],2); }",
+            "draw group(scale=not {{1}} - 1 | if(2,3)) { draw circle([8,0],2); }",
+            "draw group(scale=2) { draw circle([8,0],2); }",
         ),
         (
-            "draw group() | scale(not {x => @x}(false) | if(2,3)) { draw circle([8,0],2); }",
-            "draw group() | scale(2) { draw circle([8,0],2); }",
+            "draw group(scale=not {x => @x}(false) | if(2,3)) { draw circle([8,0],2); }",
+            "draw group(scale=2) { draw circle([8,0],2); }",
         ),
         (
-            "draw edges([0,0],[[5,6]]) | tips(not {{false}});",
-            "draw edges([0,0],[[5,6]]) | tips(true);",
+            "draw edges([0,0],[[5,6]], tips=not {{false}});",
+            "draw edges([0,0],[[5,6]], tips=true);",
         ),
         (
-            "draw paths() | width(not // test\n{true} or true | if(2,3)) { draw circle([0,0],2); }",
-            "draw paths() | width(2) { draw circle([0,0],2); }",
+            "draw paths(width=not // test\n{true} or true | if(2,3)) { draw circle([0,0],2); }",
+            "draw paths(width=2) { draw circle([0,0],2); }",
         ),
     ] {
         assert_eq!(svg(source), svg(expanded), "{source}");
     }
     let error = invalid(
-        "draw group() | scale(not {\n @missing\n} | int()) { draw circle([0,0],1); }",
+        "draw group(scale=not {\n @missing\n} | int()) { draw circle([0,0],1); }",
     );
     assert_eq!((error.line, error.col), (2, 2), "{error}");
 }
@@ -1256,22 +1256,22 @@ fn not_can_take_a_block_operand_in_a_drawing_header() {
 #[test]
 fn bare_not_before_a_drawing_body_keeps_its_name_across_line_breaks() {
     for source in [
-        "draw group() | name('not') {\ndraw circle([0,0],1);\n} draw line('not',[3,4]);",
-        "draw group() | name('not') { draw circle([0,0],1); } -1 as @x; draw circle([@x,0],1);",
-        "draw group() | name('not') { draw circle([0,0],1); } {1};",
-        "draw group() | name('not') { draw circle([0,0],1); } {x => @x}(2);",
-        "draw group() | name('not') { draw circle([0,0],1); } options() | stroke('warm') as @x;",
-        "draw group() | name('not') { draw circle([0,0],1); } min(1,3);",
-        "draw group() | name('not') { draw circle([0,0],1); } shadow => @shadow;",
-        "draw group() | name('not') { draw circle([0,0],1); } eq => @eq+1;",
-        "draw circle([0,0],5) | name('not'); draw group() | clip('not') { draw circle([0,0],1); } +1;",
-        "draw point([1,2],'not') | dot(); draw line('not',[4,5]);",
-        "options() | color('warm') as @not; draw row([0,0],['A']) | style(@not);",
-        "options() | color('warm') as @not; draw row([0,0],['A']) | style(@not); {2};",
-        "options() | color('warm') as @not; draw row([0,0],['A']) | style(@not); -1;",
-        "options() | opacity(0.5) as @not; draw group() | style(@not) { draw circle([0,0],1); } {1};",
-        "options() | stroke('warm') as @not; draw edges([0,0],[[1,2]]) | style(@not);",
-        "group([circle([0,0],1)]) as @not; draw @not | at([1,2]);",
+        "draw group(name='not') {\ndraw circle([0,0],1);\n} draw line('not',[3,4]);",
+        "draw group(name='not') { draw circle([0,0],1); } -1 as @x; draw circle([@x,0],1);",
+        "draw group(name='not') { draw circle([0,0],1); } {1};",
+        "draw group(name='not') { draw circle([0,0],1); } {x => @x}(2);",
+        "draw group(name='not') { draw circle([0,0],1); } options(stroke='warm') as @x;",
+        "draw group(name='not') { draw circle([0,0],1); } min(1,3);",
+        "draw group(name='not') { draw circle([0,0],1); } shadow => @shadow;",
+        "draw group(name='not') { draw circle([0,0],1); } eq => @eq+1;",
+        "draw circle([0,0],5, name='not'); draw group(clip='not') { draw circle([0,0],1); } +1;",
+        "draw point([1,2],'not', dot=true); draw line('not',[4,5]);",
+        "options(color='warm') as @not; draw row([0,0],['A'], style=@not);",
+        "options(color='warm') as @not; draw row([0,0],['A'], style=@not); {2};",
+        "options(color='warm') as @not; draw row([0,0],['A'], style=@not); -1;",
+        "options(opacity=0.5) as @not; draw group(style=@not) { draw circle([0,0],1); } {1};",
+        "options(stroke='warm') as @not; draw edges([0,0],[[1,2]], style=@not);",
+        "group([circle([0,0],1)]) as @not; draw @not | with(at=[1,2]);",
     ] {
         assert_eq!(svg(source), svg(&source.replace("not", "near")), "{source}");
     }
@@ -1528,7 +1528,7 @@ fn skipped_arguments_still_check_expression_syntax_and_calls() {
         ("draw text([0,0],concat('文', 1+));", "))", "Syntax"),
         ("draw line([0,0],[1,abs()]);", "abs", "Arity"),
         (
-            "draw group() | scale(abs()) { draw circle([0,0],1); }",
+            "draw group(scale=abs()) { draw circle([0,0],1); }",
             "abs",
             "Arity",
         ),
@@ -1565,7 +1565,7 @@ fn skipped_arguments_do_not_read_inputs_or_execute_their_expressions() {
     let body = "each [] as @i {
         draw circle([@i,@missing],item([],0));
         draw text([0,0],q(,; // not a comment));
-        draw group() | scale(item([],0)) { draw circle([0,0],width(10,'x')); }
+        draw group(scale=item([],0)) { draw circle([0,0],width(10,'x')); }
         each @missing as @x { draw row([0,0],[fmt('%s',@x)]); }
         draw line([0,0],cosine([20,10]),advance([2,3]));
         draw line(@p,[3,4],relative([5,6]));
@@ -1588,12 +1588,12 @@ fn skipped_arguments_do_not_read_inputs_or_execute_their_expressions() {
 #[test]
 fn skipped_drawings_keep_path_and_style_punctuation() {
     for body in [
-        "draw circle(polar(0,2),3) | fill(alpha('warm',0.25)) | stroke(alpha('text',0.6));",
-        "draw line([0,0],advance(offset([10,0],polar(90,10)))) | dash('densely-dashed');",
+        "draw circle(polar(0,2),3, fill=alpha('warm',0.25), stroke=alpha('text',0.6));",
+        "draw line([0,0],advance(offset([10,0],polar(90,10))), dash='densely-dashed');",
         "draw point([1,2],'not'); draw line('not',[3,4]);",
-        "options() | color('warm') as @not; draw row([0,0],['A']) | style(@not);",
-        "draw line([0,0],[1,1]) | width('very-thick') | decorate(options() | zigzag() | step(1));",
-        "draw circle([0,0],abs (-2)) | fill('#aabbcc');",
+        "options(color='warm') as @not; draw row([0,0],['A'], style=@not);",
+        "draw line([0,0],[1,1], width='very-thick', decorate=options(zigzag=true, step=1));",
+        "draw circle([0,0],abs (-2), fill='#aabbcc');",
         "[1,2] as @p; draw line(@p,polar(90,5),relative(polar(90,3)));",
         "[1,2] as @p; draw line(@p,relative(polar(90,3)),advance(@p));",
         "[1,2] as @p; draw line(@p,relative([2,1]),advance(@p));",

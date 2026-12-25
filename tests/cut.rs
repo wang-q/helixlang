@@ -67,21 +67,21 @@ fn runs(fig: &Figure) -> Vec<Run> {
 /// 靠它），所以让这句话后面跟一段别的颜色，就把它量出来的数读出来了。
 fn measured(words: &str, keys: &str) -> f32 {
     let fig = ok(&format!(
-        "draw text([0, 0],\"{words} [x]{{color=miss}}\") | size(16) {keys};"
+        "draw text([0, 0],\"{words} [x]{{color=miss}}\", size=16) {keys};"
     ));
     runs(&fig)[0].1.expect("多色的行要带上量出来的宽")
 }
 
 #[test]
 fn a_plain_run_writes_nothing_it_did_not_before() {
-    let out = drawn(r#"draw text([10, 20],"hello") | size(12);"#);
+    let out = drawn(r#"draw text([10, 20],"hello", size=12);"#);
     assert!(!out.contains("font-weight"), "正体不该多写属性：\n{out}");
     assert!(!out.contains("font-style"), "正体不该多写属性：\n{out}");
 }
 
 #[test]
 fn the_heavy_cut_asks_for_a_weight() {
-    let out = drawn(r#"draw text([10, 20],"[Proposition I]{cut=bold}") | size(16);"#);
+    let out = drawn(r#"draw text([10, 20],"[Proposition I]{cut=bold}", size=16);"#);
     assert!(out.contains("font-weight=\"700\""), "{out}");
     assert!(!out.contains("font-style"), "{out}");
 }
@@ -89,7 +89,7 @@ fn the_heavy_cut_asks_for_a_weight() {
 #[test]
 fn the_leaning_cut_asks_for_a_face_that_leans() {
     let out = drawn(
-        r#"draw text([10, 20],"[an equilateral triangle]{cut=italic}") | size(16);"#,
+        r#"draw text([10, 20],"[an equilateral triangle]{cut=italic}", size=16);"#,
     );
     assert!(out.contains("font-style=\"italic\""), "{out}");
     assert!(!out.contains("font-weight"), "{out}");
@@ -100,17 +100,17 @@ fn the_leaning_cut_asks_for_a_face_that_leans() {
 
 #[test]
 fn a_run_can_be_both_at_once() {
-    let out = drawn(r#"draw text([10, 20],"[Notice]{cut=bold-italic}") | size(16);"#);
+    let out = drawn(r#"draw text([10, 20],"[Notice]{cut=bold-italic}", size=16);"#);
     assert!(out.contains("font-weight=\"700\""), "{out}");
     assert!(out.contains("font-style=\"italic\""), "{out}");
 }
 
-/// A shape takes the hyphenated cut as a single string in `cut("bold-italic")`.
+/// A shape takes the hyphenated cut as a single string in `cut="bold-italic"`.
 ///
 /// Inline markup already treats `{cut=bold-italic}` as a single attribute.
 #[test]
 fn a_label_can_be_both_at_once() {
-    let page = drawn(r#"draw rect([0, 0]) | text("Notice") | cut('bold-italic');"#);
+    let page = drawn(r#"draw rect([0, 0], text="Notice", cut='bold-italic');"#);
     assert!(page.contains("font-weight=\"700\""), "{page}");
     assert!(page.contains("font-style=\"italic\""), "{page}");
     assert!(page.contains("font-family=\"Arial,"), "{page}");
@@ -120,8 +120,8 @@ fn a_label_can_be_both_at_once() {
         Item::Rect { min, max, .. } => max.x - min.x,
         other => panic!("第一件东西应当是框：{other:?}"),
     };
-    let lean = width(r#"draw rect([0, 0]) | text("Notice") | cut('italic');"#);
-    let heavy = width(r#"draw rect([0, 0]) | text("Notice") | cut('bold-italic');"#);
+    let lean = width(r#"draw rect([0, 0], text="Notice", cut='italic');"#);
+    let heavy = width(r#"draw rect([0, 0], text="Notice", cut='bold-italic');"#);
     assert!(heavy > lean + 2.0, "粗斜体要真的更宽：{heavy} 对 {lean}");
 }
 
@@ -160,7 +160,7 @@ fn the_leaning_cut_is_measured_in_the_leaning_face() {
 #[test]
 fn a_colour_inside_a_leaning_line_stays_leaning() {
     let fig = ok(
-        r#"draw text([10, 20],"[To construct an [equilateral triangle]{color=warm} on]{cut=italic}") | size(16);"#,
+        r#"draw text([10, 20],"[To construct an [equilateral triangle]{color=warm} on]{cut=italic}", size=16);"#,
     );
     let runs = runs(&fig);
     assert_eq!(runs.len(), 3, "三段：斜的普通字、斜的暖色字、斜的普通字");
@@ -174,10 +174,10 @@ fn a_colour_inside_a_leaning_line_stays_leaning() {
 #[test]
 fn the_next_colour_starts_after_the_heavy_word() {
     let plain = runs(&ok(
-        r#"draw text([0, 100],"MMMM [after]{color=miss}") | size(16);"#,
+        r#"draw text([0, 100],"MMMM [after]{color=miss}", size=16);"#,
     ));
     let bold = runs(&ok(
-        r#"draw text([0, 100],"[MMMM]{cut=bold} [after]{color=miss}") | size(16);"#,
+        r#"draw text([0, 100],"[MMMM]{cut=bold} [after]{color=miss}", size=16);"#,
     ));
     // 两行里第二段的起点都要落在第一段量出来的宽之后：加粗的宽是另一个数，
     // 起点也就要跟着走。
@@ -199,8 +199,8 @@ fn the_next_colour_starts_after_the_heavy_word() {
 
 #[test]
 fn a_monospaced_heavy_run_keeps_its_grid() {
-    let plain = measured("0123", "| face('mono')");
-    let bold = measured("[0123]{cut=bold}", "| face('mono')");
+    let plain = measured("0123", "| with(face='mono')");
+    let bold = measured("[0123]{cut=bold}", "| with(face='mono')");
     assert!(
         (bold - plain).abs() < 1e-4,
         "等宽的粗体是同一套进格：{bold} 对 {plain}"
@@ -221,7 +221,7 @@ fn bold_is_a_cut_not_a_colour() {
 #[test]
 fn a_plain_span_inside_a_leaning_one_stands_up() {
     let fig = ok(
-        r#"draw text([0, 0],"[the [sin]{cut=plain} function]{cut=italic}") | size(16);"#,
+        r#"draw text([0, 0],"[the [sin]{cut=plain} function]{cut=italic}", size=16);"#,
     );
     let cuts: Vec<Cut> = runs(&fig).iter().map(|run| run.3).collect();
     assert_eq!(cuts, vec![Cut::Italic, Cut::Plain, Cut::Italic]);
@@ -238,9 +238,9 @@ fn a_label_carries_its_own_cut() {
             other => panic!("第一件东西应当是框：{other:?}"),
         }
     };
-    let plain = width(r#"draw rect([0, 0]) | text("Hi");"#);
-    let lean = width(r#"draw rect([0, 0]) | text("Hi") | cut('italic');"#);
-    let heavy = width(r#"draw rect([0, 0]) | text("Hi") | cut('bold');"#);
+    let plain = width(r#"draw rect([0, 0], text="Hi");"#);
+    let lean = width(r#"draw rect([0, 0], text="Hi", cut='italic');"#);
+    let heavy = width(r#"draw rect([0, 0], text="Hi", cut='bold');"#);
     // 两个字只差 0.016 px（17.316 对 17.332），但那是两个数：一个正体、一个 Arial
     // 斜体。框量的是它自己那一份字，不是"差不多"。
     assert!(
@@ -253,7 +253,7 @@ fn a_label_carries_its_own_cut() {
     );
     assert!(heavy > plain + 0.5, "加粗要真的更宽：{heavy} 对 {plain}");
 
-    let cuts: Vec<Cut> = runs(&ok(r#"draw rect([0, 0]) | text("Hi") | cut('italic');"#))
+    let cuts: Vec<Cut> = runs(&ok(r#"draw rect([0, 0], text="Hi", cut='italic');"#))
         .iter()
         .map(|run| run.3)
         .collect();
@@ -269,18 +269,16 @@ fn a_serif_label_leaning_is_another_face() {
         Item::Rect { min, max, .. } => max.x - min.x,
         other => panic!("第一件东西应当是框：{other:?}"),
     };
-    let plain =
-        width(r#"draw rect([0, 0]) | text("unsigned integer") | face('serif');"#);
+    let plain = width(r#"draw rect([0, 0], text="unsigned integer", face='serif');"#);
     let lean = width(
-        r#"draw rect([0, 0]) | text("unsigned integer") | face('serif') | cut('italic');"#,
+        r#"draw rect([0, 0], text="unsigned integer", face='serif', cut='italic');"#,
     );
     assert!(
         lean < plain * 0.9,
         "Times 斜体比宋体窄得多：{lean} 对 {plain}"
     );
 
-    let page =
-        drawn(r#"draw rect([0, 0]) | text("x") | face('serif') | cut('italic');"#);
+    let page = drawn(r#"draw rect([0, 0], text="x", face='serif', cut='italic');"#);
     assert!(
         page.contains("font-family=\"Times New Roman,"),
         "衬线斜体的栈要以 Times 打头：{page}"
@@ -295,21 +293,19 @@ fn a_label_can_change_its_face() {
         Item::Rect { min, max, .. } => max.x - min.x,
         other => panic!("第一件东西应当是框：{other:?}"),
     };
-    let sans = width(r#"draw rect([0, 0]) | text("unsigned") | font(20);"#);
-    let serif =
-        width(r#"draw rect([0, 0]) | text("unsigned") | font(20) | face('serif');"#);
-    let mono =
-        width(r#"draw rect([0, 0]) | text("unsigned") | font(20) | face('mono');"#);
+    let sans = width(r#"draw rect([0, 0], text="unsigned", font=20);"#);
+    let serif = width(r#"draw rect([0, 0], text="unsigned", font=20, face='serif');"#);
+    let mono = width(r#"draw rect([0, 0], text="unsigned", font=20, face='mono');"#);
     assert!(serif > sans + 1.0, "衬线更宽：{serif} 对 {sans}");
     assert!(mono > sans + 1.0, "八个字母的等宽是八格：{mono} 对 {sans}");
 
-    let page = drawn(r#"draw rect([0, 0]) | text("x") | face('serif');"#);
+    let page = drawn(r#"draw rect([0, 0], text="x", face='serif');"#);
     assert!(
         page.contains("font-family=\"Noto Serif SC"),
         "衬线要真的写进 SVG：{page}"
     );
 
-    let text = ok(r#"draw text([0, 0],"0123") | face('mono');"#);
+    let text = ok(r#"draw text([0, 0],"0123", face='mono');"#);
     assert!(matches!(
         text.items[0],
         Item::Text {
@@ -317,12 +313,12 @@ fn a_label_can_change_its_face() {
             ..
         }
     ));
-    ok(r#"draw row([0, 0],["unsigned"]) | face('mono');"#);
+    ok(r#"draw row([0, 0],["unsigned"], face='mono');"#);
 }
 
 /// 三个词之外的写法要说清是哪三个。
 #[test]
 fn an_unknown_face_names_the_three() {
-    let message = err(r#"draw rect([0, 0]) | text("x") | face('oblique');"#);
+    let message = err(r#"draw rect([0, 0], text="x", face='oblique');"#);
     assert!(message.contains("`face` accepts"), "{message}");
 }

@@ -7,9 +7,9 @@
 //
 // 逐处的对照（这里写的 → 源码里的那一处）：
 //
-//   `circle("A") | through("B")` uses the distance from A to B for its radius,
+//   `circle("A", through="B")` uses the distance from A to B for its radius,
 //   as in `\node [circle through=(B)] at (A) {}` in the TikZ through library.
-//   `meet("D","E") | take_side("above")` selects the upper intersection.
+//   `meet("D","E", take="above")` selects the upper intersection.
 //   TikZ spells the intersection `\path [name intersections={of=D and E,by=C}]`.
 //
 //   `anchor("D","west")` and `anchor("E","east")` follow the circle borders
@@ -17,7 +17,7 @@
 //   `layer 0;` puts the triangle behind the construction.
 //   `line("A","C","B")` joins the two sides at C in one path.
 //
-//   `circle(@p,4.2) | style(@dot)`
+//   `circle(@p,4.2, style=@dot)`
 //                            `\fill [black,opacity=.5] (\point) circle [radius=2pt]`
 //   三行 `text`              那个 `text width=10cm,align=justify` 的 node
 //
@@ -26,7 +26,7 @@
 // 手册那张图是可复现的；我们没有那套伪随机序列，抖动量写成数，位置照样不在格子上。
 
 layer 0;
-draw rect([0, 0],[940, 360]) | fill("bg");
+draw rect([0, 0],[940, 360], fill="bg");
 
 // 画布上只有这四个数。A 与 B 是 1.25cm 与 0.25cm 那两点各挪一点点，挪的方向
 // 与多少都写在这儿，读的人知道这两个点是"随便的"，不是量出来的。
@@ -35,52 +35,52 @@ draw point([226, 133],"B");
 
 // 命题 I 的三个顶点压在最底层：源码把它写在最后，却放在 background 层。
 // 先算交点再填色 —— 名字在写之前就能用（§2.4），所以 C 可以先出现在这里。
-draw meet("D","E") | take_side("above") | name("C");
-draw line("A","C","B") | close() | fill(alpha("warm",0.34)) | stroke("none");
+draw meet("D","E", take="above", name="C");
+draw line("A","C","B", close=true, fill=alpha("warm",0.34), stroke="none");
 
 layer 1;
 // input 是源码的 `blue!80!black`（两条已知的线），output 是 `red!70!black`
 // （两条作出来的线），help lines 是 `thin,draw=black!50`（两个圆）。
-options() | stroke("accent") | width(1.7) as @input;
-options() | stroke("miss") | width(1.7) as @output;
-options() | stroke(alpha("text_dim",0.5)) | width(0.9) as @help;
-options() | fill(alpha("text",0.55)) | stroke("none") as @dot;
-options() | color("accent") as @in_word;
-options() | color("miss") as @out_word;
-options() | color("text_secondary") as @plain_word;
+options(stroke="accent", width=1.7) as @input;
+options(stroke="miss", width=1.7) as @output;
+options(stroke=alpha("text_dim",0.5), width=0.9) as @help;
+options(fill=alpha("text",0.55), stroke="none") as @dot;
+options(color="accent") as @in_word;
+options(color="miss") as @out_word;
+options(color="text_secondary") as @plain_word;
 
 // 两个圆：半径是 A 到 B 的距离。源码先教 `veclen` 与 let，再给出 `through` ——
 // 这里只有后一种，因为前一种算完还得把半径交给下一条语句，而这是两条语句之间
 // 的约定，不是图的一部分。
-draw circle("A") | through("B") | name("D") | style(@help);
-draw circle("B") | through("A") | name("E") | style(@help);
+draw circle("A", through="B", name="D", style=@help);
+draw circle("B", through="A", name="E", style=@help);
 
-draw line("A","B") | style(@input);      // 那条"已给的有限直线"
-draw line("A","C","B") | style(@output); // 两条"作出来的直线"，一条折线过 C
+draw line("A","B", style=@input);      // 那条"已给的有限直线"
+draw line("A","C","B", style=@output); // 两条"作出来的直线"，一条折线过 C
 
 // 三个顶点的小圆点：`opacity=.5` 的黑点。压在半透明的橙色三角形上也看得见。
-draw circle("A",4.2) | style(@dot);
-draw circle("B",4.2) | style(@dot);
-draw circle("C",4.2) | style(@dot);
+draw circle("A",4.2, style=@dot);
+draw circle("B",4.2, style=@dot);
+draw circle("C",4.2, style=@dot);
 
 // A and B are inputs, C is the constructed point, D and E name the circles.
 // Place the last two labels relative to the west and east anchors so they
 // follow the rims when the radii change.
-draw "A" | offset([-9, -5]) | math("$A$") | size(17) | style(@in_word) | anchor("base_east");
-draw "B" | offset([9, -5]) | math("$B$") | size(17) | style(@in_word) | anchor("base_west");
-draw "C" | offset([0, 10]) | math("$C$") | size(17) | style(@out_word) | anchor("base");
-draw "D" | anchor("west") | offset([-8, -5]) | math("$D$") | size(17) | style(@plain_word)
-    | anchor("base_east");
-draw "E" | anchor("east") | offset([8, -5]) | math("$E$") | size(17) | style(@plain_word)
-    | anchor("base_west");
+draw "A" | offset([-9, -5]) | math("$A$", size=17, style=@in_word, anchor="base_east");
+draw "B" | offset([9, -5]) | math("$B$", size=17, style=@in_word, anchor="base_west");
+draw "C" | offset([0, 10]) | math("$C$", size=17, style=@out_word, anchor="base");
+draw "D" | anchor("west") | offset([-8, -5]) | math("$D$", size=17, style=@plain_word,
+    anchor="base_east");
+draw "E" | anchor("east") | offset([8, -5]) | math("$E$", size=17, style=@plain_word,
+    anchor="base_west");
 
 // 右边那段话。源码是一整块 `align=justify` 的 node，这里是三行 —— 行距、段距
 // 都写出来，因为它们不是同一个行距：段与段之间空 `\vskip1em`。
 // 换色用 `[字]{color=墨}`，就是源码的 `\textcolor`；换行用 `\n`，是作者写的断点。
 // 第一行是 `\textbf`（标题加粗），第二行是 `\emph`（说明排成斜体）—— 属性写在
 // 方括号后面，所以两个方括号是套着的：外面那层在句尾管斜体，里面三处各管各的颜色。
-draw text([400, 310],"[Proposition I]{cut=bold}") | size(16) | color("text");
-draw text([400, 284],"[To construct an [equilateral triangle]{color=warm} on a given [finite straight line]{color=accent}.]{cut=italic}") | size(16)
-    | color("text_secondary");
-draw text([400, 244],"Let [AB]{color=accent} be the given [finite straight line]{color=accent}. ...") | size(16)
-    | color("text_secondary");
+draw text([400, 310],"[Proposition I]{cut=bold}", size=16, color="text");
+draw text([400, 284],"[To construct an [equilateral triangle]{color=warm} on a given [finite straight line]{color=accent}.]{cut=italic}", size=16,
+    color="text_secondary");
+draw text([400, 244],"Let [AB]{color=accent} be the given [finite straight line]{color=accent}. ...", size=16,
+    color="text_secondary");

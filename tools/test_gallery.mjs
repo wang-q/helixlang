@@ -44,43 +44,43 @@ function draw(text, data, traced = false) {
 
 // Compare the same value inline and through a binding. Commas delimit
 // arguments. Pipes adapt corpus values to particular drawing types.
-const regions = "draw rect([0,0],[5,5]) | name('a'); draw rect([1,1],[8,8]) | name('b'); ";
-const circles = "draw circle([10,10],3) | name('a'); draw circle([14,10],3) | name('b'); ";
+const regions = "draw rect([0,0],[5,5], name='a'); draw rect([1,1],[8,8], name='b'); ";
+const circles = "draw circle([10,10],3, name='a'); draw circle([14,10],3, name='b'); ";
 const slots = [
   [v => `draw text([0,0],${v});`],
   [v => `draw ${v};`, ' | text([0,0],_)'],
-  [v => `draw ${v};`, ' | if([0,0],[1,1]) | text("A") | bg()'],
-  [v => `draw ${v};`, ' | if("warm","accent") | color(text([0,0],"A"),_)'],
+  [v => `draw ${v};`, ' | if([0,0],[1,1]) | text("A", bg=true)'],
+  [v => `draw ${v};`, ' | if("warm","accent") | text([0,0],"A", color=_)'],
   [v => `draw circle([0,0],${v});`],
-  [v => `draw circle([0,0],9) | fill(${v});`],
-  [v => `draw group() | name(${v}) { draw circle([0,0],3); }`],
+  [v => `draw circle([0,0],9, fill=${v});`],
+  [v => `draw group(name=${v}) { draw circle([0,0],3); }`],
   [v => `draw circle([0,0],3) | label(${v});`],
   [v => `draw row([0,0],[${v}]);`],
   [v => `draw circle(${v},1);`],
   [v => `each ${v} as @j { draw circle([0,0],1); }`],
   [v => `draw line([0,0],${v});`],
-  [v => `draw group() | at(${v}) { draw circle([0,0],1); }`],
+  [v => `draw group(at=${v}) { draw circle([0,0],1); }`],
   [v => `draw edges(${v},[[0,2]]);`],
-  [v => `draw circle([0,0],9) | name(${v});`],
-  [v => `draw rect([0,0]) | size(${v});`],
+  [v => `draw circle([0,0],9, name=${v});`],
+  [v => `draw rect([0,0], size=${v});`],
   [v => `draw text(${v},"A");`],
   [v => regions + `draw boolean("difference",${v},"b");`, ' | if("a","b")'],
   [v => regions + `draw boolean("union","a",${v});`, ' | if("a","b")'],
-  [v => circles + `draw line([0,10],[20,10]) | name("s"); draw meet(${v},"s") | name("p") | take_side("left"); draw circle("p",1);`, ' | if("a","b")'],
-  [v => `page options() | bbox(${v});`, ' | if([[0,0],[12,8]],[[0,0],[24,16]])'],
-  [v => `page ${v};`, ' | if(1,2) | left(options() | bbox([[0,0],[8,6]]),_)'],
-  [v => `draw point([0,0],"p"); draw group([circle(beside("p","right"),1)]) | spacing(${v});`, ' | if(10,20)'],
-  [v => regions + `draw group([rect([0,0],[8,8])]) | clip(${v});`, ' | if("a","b")'],
-  [v => `draw circle([0,0],3) | opacity(${v});`, ' | if(0,1)'],
-  [v => `draw group() | opacity(${v}) { draw circle([0,0],3); }`, ' | if(0,1)'],
-  [v => `options() | opacity(${v}) as @s; draw circle([0,0],3) | style(@s);`, ' | if(0.25,0.5)'],
-  [v => `draw text([0,0],${v}) | color("warm");`, ' | if("a","b")'],
+  [v => circles + `draw line([0,10],[20,10], name="s"); draw meet(${v},"s", name="p", take="left"); draw circle("p",1);`, ' | if("a","b")'],
+  [v => `page options(bbox=${v});`, ' | if([[0,0],[12,8]],[[0,0],[24,16]])'],
+  [v => `page ${v};`, ' | if(1,2) | options(bbox=[[0,0],[8,6]], left=_)'],
+  [v => `draw point([0,0],"p"); draw group([circle(beside("p","right"),1)], spacing=${v});`, ' | if(10,20)'],
+  [v => regions + `draw group([rect([0,0],[8,8])], clip=${v});`, ' | if("a","b")'],
+  [v => `draw circle([0,0],3, opacity=${v});`, ' | if(0,1)'],
+  [v => `draw group(opacity=${v}) { draw circle([0,0],3); }`, ' | if(0,1)'],
+  [v => `options(opacity=${v}) as @s; draw circle([0,0],3, style=@s);`, ' | if(0.25,0.5)'],
+  [v => `draw text([0,0],${v}, color="warm");`, ' | if("a","b")'],
   [v => `draw edges([0,0],[${v}]);`, ' | if([3,4],[4,5])'],
-  [v => `draw group() | scale(${v}) { draw circle([0,0],1); }`, ' | if(1,2)'],
+  [v => `draw group(scale=${v}) { draw circle([0,0],1); }`, ' | if(1,2)'],
   [v => `draw line([0,0],hv(${v}));`, ' | if([3,4],[4,5])'],
   [v => `each ${v} as @j { draw circle([@j,0],1); }`, ' | if([1],[2])'],
   [v => `draw group([${v}]);`, ' | if(2,4) | circle([10,12],_)'],
-  [v => `draw line([0,0],[5,5]) | stroke(${v});`, ' | if("warm","accent")'],
+  [v => `draw line([0,0],[5,5], stroke=${v});`, ' | if("warm","accent")'],
 ];
 const untested = new Set(slots.map(([drawing]) => drawing));
 let drawn = 0, rejected = 0;
@@ -214,7 +214,7 @@ for (const traced of [false, true]) {
     assert.equal(pure.result.text, text, src);
     assert.equal(draw(src + ';', undefined, traced).result, null, src);
   }
-  const page = draw('options() | bbox([[0,0],[20,10]]) as @paper; page @paper | left(1); trim(" a ")', undefined, traced);
+  const page = draw('options(bbox=[[0,0],[20,10]]) as @paper; page @paper | with(left=1); trim(" a ")', undefined, traced);
   assert.equal(page.has_drawing, true);
   assert.match(page.svg, /viewBox="1 -10 19 10"/);
   assert.equal(page.result.text, 'a');
@@ -233,18 +233,18 @@ for (const traced of [false, true]) {
   assert.equal(path.svg, draw('draw line([0,0],[1,2]);', undefined, traced).svg);
   const polar = draw("90 as @a; draw circle(polar(@a,abs(-4)),true or 1:key | if(2,4)) | label([@a,'x']);", undefined, traced);
   assert.equal(polar.svg, draw("draw circle(polar(90,4),2) | label([90,'x']);", undefined, traced).svg);
-  const label = 'draw [10,20]\n    | xy([30,40],_)\n    | offset([0,8]) | text("A") | anchor("base");';
+  const label = 'draw [10,20]\n    | xy([30,40],_)\n    | offset([0,8]) | text("A", anchor="base");';
   assert.deepEqual(lintText(label), []);
   const piped = draw(label, undefined, traced);
-  assert.equal(piped.svg, draw('draw text([30,28],"A") | anchor("base");', undefined, traced).svg);
+  assert.equal(piped.svg, draw('draw text([30,28],"A", anchor="base");', undefined, traced).svg);
   if (traced) assert.match(piped.svg, /data-hxs-line="1"/);
-  const value = 'text([30,28],"A") | anchor("base") | bg()';
+  const value = 'text([30,28],"A", anchor="base", bg=true)';
   assert.deepEqual(lintText(value), []);
   assert.equal(draw(value, undefined, traced).has_drawing, false);
-  const placed = draw(value + ' as @a;\ndraw @a | color("warm");\n@a:bg', undefined, traced);
+  const placed = draw(value + ' as @a;\ndraw @a | with(color="warm");\n@a:bg', undefined, traced);
   assert.equal(placed.result.text, 'bg');
   assert.equal(traced ? placed.plain_svg : placed.svg,
-    draw('draw text([30,28],"A") | anchor("base") | bg("bg") | color("warm");').svg);
+    draw('draw text([30,28],"A", anchor="base", bg="bg", color="warm");').svg);
   if (traced) assert.equal(placed.svg.match(/data-hxs-line="2"/g)?.length, 2);
   const empty = draw('each [] as @项 { draw circle([@项,0],item([],0)); } 7', undefined, traced);
   assert.equal(empty.result.text, '7');
@@ -255,10 +255,10 @@ for (const traced of [false, true]) {
     ['each [] as @项 {\n  draw circle([@项,0],abs());\n}', /Arity/, 2, 22],
     ['each [] as @项 {\n  draw circle(polar(90,abs()),1);\n}', /Arity/, 2, 24],
     ['draw [0,0]\n    | lerp([1,2])\n    | offset([0,8]) | text("A");', /Arity/, 2, 7],
-    ['draw text([0,0],"甲")\n  | size(-2);', /negative/, 2, 5],
+    ['draw text([0,0],"甲",\n    size=-2);', /negative/, 2, 5],
     ['each [] as @项 {\n  draw circle([@项+,0],1);\n}', /Syntax/, 2, 19],
     ['draw line([0,0],cosinee(0) | if([10,20],[30,40]));', /UnknownName/, 1, 17],
-    ['draw circle([0,0],3) | name(123);', /nonempty text/, 1, 24],
+    ['draw circle([0,0],3, name=123);', /nonempty text/, 1, 22],
     ['each [] as @项 {\n  draw line([0,0],hv());\n}', /Arity/, 2, 19],
     ['draw paths() { each [1] as @项 { draw circle([@项,0],1); } }\n@缺失', /UnknownName/, 2, 1],
     ['draw row([0,0],["甲",\n  text(mean([1,2]))]);', /Expected text, got float/, 2, 3],
@@ -268,15 +268,18 @@ for (const traced of [false, true]) {
     ['circle [0,0] r=3;', /draw circle\(/, 1, 1],
     ['each [] as @v { bbox @v; }', /Unknown statement `bbox`/, 1, 17],
     ['each [] as @v { trim @v; }', /Unknown statement `trim`/, 1, 17],
+    ['draw circle([0,0],2, storke="warm");', /stroke/, 1, 22],
+    ['draw circle([0,0],2, r=3);', /Duplicate/, 1, 22],
+    ['draw circle([0,0],2, fill="bg", fill="warm");', /Duplicate/, 1, 33],
     ['page options();', /requires `bbox`/, 1, 6],
-    ['page options() | bbox([[0,0]]);', /two corner coordinates/, 1, 18],
+    ['page options(bbox=[[0,0]]);', /two corner coordinates/, 1, 14],
     ['each [] as @s { spacing @s; }', /Unknown statement `spacing`/, 1, 17],
     ['each [] as @w { clip @w; }', /Unknown statement `clip`/, 1, 17],
     ['pic dot { draw circle([0,0],3); }', /Unknown statement `pic`/, 1, 1],
     ['each [] as @p {\n  style edge = options();\n}', /Unknown statement `style`/, 2, 3],
     ['draw usepic("dot");', /registered/, 1, 1],
-    ['draw circle([0,0],3) | opacity(1.00000001);', /between 0 and 1/, 1, 24],
-    ['draw line([0,0],[1,1]) | name("p");\ndraw on_path("p",0.5) | offset([0,0]) | text("A") | sloped();', /offset\(\[dx,dy\]\).*path tangent.*offset\(d\)/, 2, 1],
+    ['draw circle([0,0],3, opacity=1.00000001);', /between 0 and 1/, 1, 22],
+    ['draw line([0,0],[1,1], name="p");\ndraw on_path("p",0.5) | offset([0,0]) | text("A", sloped=true);', /offset\(\[dx,dy\]\).*path tangent.*offset=d/, 2, 1],
     ['count(range(520000));\ndraw circle([0,0],1);\ncount(range(520000))', /Limit/, 3, 7],
   ]) {
     const error = compile(src, undefined, traced);
@@ -288,13 +291,13 @@ for (const traced of [false, true]) {
 }
 assert.match(first.svg, /data-hxs-line="14"/);
 assert.notEqual(first.plain_svg, draw(initial.replace('84 as @r', '60 as @r')).svg);
-const mark = draw('group([circle([0,0],3)]) as @dot;\neach [5,20] as @x {\n  draw @dot | at([@x,0]);\n}', undefined, true);
+const mark = draw('group([circle([0,0],3)]) as @dot;\neach [5,20] as @x {\n  draw @dot | with(at=[@x,0]);\n}', undefined, true);
 assert.equal(mark.svg.match(/data-hxs-line="3"/g)?.length, 2);
 assert.match(mark.svg, /data-hxs-each-copy="2"/);
 assert.doesNotMatch(mark.svg, /data-hxs-usepic/);
 assert.doesNotMatch(mark.plain_svg, /data-hxs-/);
 assert.doesNotMatch(window.HelixHL.highlight('pic => @pic'), /class="t-w">pic</);
-const color = window.HelixHL.highlight("10 as @宽; draw text([0,0],'a // <b>'); draw circle([@宽,0],1) | fill(alpha('warm',0.5));");
+const color = window.HelixHL.highlight("10 as @宽; draw text([0,0],'a // <b>'); draw circle([@宽,0],1, fill=alpha('warm',0.5));");
 assert.match(color, /class="t-w">as</);
 assert.match(color, /class="t-k">fill</);
 assert.equal(color.match(/class="t-v">@宽</g)?.length, 2);
@@ -304,20 +307,23 @@ const multiline = window.HelixHL.highlight('draw text([0,0],"first\n@line | fill
 const continued = multiline.split('\n')[1];
 assert.match(continued, /^<span class="t-s">@line \| fill\(\)"<\/span>/);
 assert.doesNotMatch(continued, /class="t-[vk]"/);
-const calls = window.HelixHL.highlight('options() | stroke("warm") as @s; draw @edge | style(@s);');
+const calls = window.HelixHL.highlight('options(stroke="warm") as @s; draw @edge | with(style=@s);');
 assert.doesNotMatch(calls, /class="t-w">style</);
 assert.equal(calls.match(/class="t-v">@s</g)?.length, 2);
 assert.match(calls, /class="t-k">style</);
-const scope = window.HelixHL.highlight('page options() | bbox([[0,0],[8,5]]); draw @g | clip("w") | spacing(2); trim(" x ")');
+const scope = window.HelixHL.highlight('page options(bbox=[[0,0],[8,5]]); draw @g | with(clip="w", spacing=2); trim(" x ")');
 assert.match(scope, /class="t-w">page</);
 for (const name of ['bbox', 'clip', 'spacing', 'trim']) {
   assert.ok(scope.includes('class="t-k">' + name + '<'), name);
 }
+const named = window.HelixHL.highlight('draw rect([0,0], text="x", size=[8,6]); a => @a == 2');
+assert.match(named, /class="t-k">text<\/span>=/);
+assert.doesNotMatch(named, /class="t-k">a</);
 const columns = window.HelixHL.highlight('draw line([@1,@2],hv([3,4]),sine([5,6]));');
 assert.equal(columns.match(/class="t-v">@\d</g)?.length, 2);
 assert.match(columns, /class="t-w">hv</);
 assert.match(columns, /class="t-w">sine</);
-assert.match(window.HelixHL.highlight('draw @a | bg();'), /class="t-w">draw</);
+assert.match(window.HelixHL.highlight('draw @a | with(bg=true);'), /class="t-w">draw</);
 assert.match(window.HelixHL.highlight('q(a // b)'),/class="t-s">q\(a \/\/ b\)</);
 const bad = compile("draw text([0,0],'🧬'); draw circle([@缺失,0],1);");
 assert.equal(bad.diagnostics[0].col, [..."draw text([0,0],'🧬'); draw circle(["].length + 1);
@@ -365,7 +371,7 @@ assert.equal(count, window.HELIX_DATA.total);
 
 const pipeLabel = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'pipe-label');
 assert.ok(file('index.html').includes(`<option value="${pipeLabel.id}">`));
-const wider = draw(pipeLabel.code.replace('size([64, 32])', 'size([80, 32])'));
+const wider = draw(pipeLabel.code.replace('size=[64, 32]', 'size=[80, 32]'));
 assert.match(wider.svg, /<text x="144" y="-84"[^>]*>解析<\/text>/);
 
 const textValue = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'text-value');
@@ -373,7 +379,7 @@ assert.ok(file('index.html').includes(`<option value="${textValue.id}">`));
 assert.ok(textValue.stmts.includes('draw'));
 assert.ok(textValue.stmts.includes('text'));
 assert.ok(pipeLabel.stmts.includes('rect') && pipeLabel.stmts.includes('line'));
-const recolored = draw(textValue.code.replace('bg("warm")', 'bg("accent")'));
+const recolored = draw(textValue.code.replace('bg="warm"', 'bg="accent"'));
 assert.match(recolored.svg, /<rect [^>]*fill="#73d9ff"/);
 
 // Rebuild each comparison from the same source and downloadable TSV as the page.

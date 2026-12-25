@@ -1,22 +1,22 @@
 // Exon skipping. Wave lines denote intervening sequence, not genomic scale.
-draw rect([0,0],[520,250]) | fill("bg");
-draw text([24,220],"Exon skipping") | size(19) | color("text");
-draw text([24,195],"Pre-mRNA") | size(12) | color("text_dim");
-options() | stroke("text_secondary") | width(1.6)
-    | decorate(options() | wave() | amplitude(4) | segments(6)) as @intron;
-draw line([108,150],[222,150]) | style(@intron);
-draw line([298,150],[412,150]) | style(@intron);
-draw curve([108,138],[160,70],[360,70],[412,138])
-    | decorate(options() | zigzag() | amplitude(3) | segments(15) | start(0.12) | stop(0.88))
-    | stroke("warm") | width(1.6) | arrow("end");
-draw rect([24,136],[108,164]) | fill("accent");
-draw rect([222,136],[298,164]) | fill("warm");
-draw rect([412,136],[496,164]) | fill("accent");
+draw rect([0,0],[520,250], fill="bg");
+draw text([24,220],"Exon skipping", size=19, color="text");
+draw text([24,195],"Pre-mRNA", size=12, color="text_dim");
+options(stroke="text_secondary", width=1.6,
+    decorate=options(wave=true, amplitude=4, segments=6)) as @intron;
+draw line([108,150],[222,150], style=@intron);
+draw line([298,150],[412,150], style=@intron);
+draw curve([108,138],[160,70],[360,70],[412,138],
+    decorate=options(zigzag=true, amplitude=3, segments=15, start=0.12, stop=0.88),
+    stroke="warm", width=1.6, arrow="end");
+draw rect([24,136],[108,164], fill="accent");
+draw rect([222,136],[298,164], fill="warm");
+draw rect([412,136],[496,164], fill="accent");
 each [[66,"1"], [260,"2"], [454,"3"]] as [@x, @label] {
-    draw text([@x,150],fmt("Exon %(@label)")) | size(13) | color("bg") | anchor("center");
+    draw text([@x,150],fmt("Exon %(@label)"), size=13, color="bg", anchor="center");
 }
-draw text([24,36],"Spliced RNA") | size(12) | color("text_dim") | anchor("west");
-draw rect([175,22],[259,50]) | fill("accent");
-draw rect([261,22],[345,50]) | fill("accent");
-draw text([217,36],"Exon 1") | size(13) | color("bg") | anchor("center");
-draw text([303,36],"Exon 3") | size(13) | color("bg") | anchor("center");
+draw text([24,36],"Spliced RNA", size=12, color="text_dim", anchor="west");
+draw rect([175,22],[259,50], fill="accent");
+draw rect([261,22],[345,50], fill="accent");
+draw text([217,36],"Exon 1", size=13, color="bg", anchor="center");
+draw text([303,36],"Exon 3", size=13, color="bg", anchor="center");

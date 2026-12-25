@@ -197,7 +197,7 @@ pub enum Item {
         /// Stroke and fill, used only when `dot` is set.
         style: Style,
     },
-    /// Items in a `group() | clip("window")`. Only the geometry of the
+    /// Items in a `group(clip="window")`. Only the geometry of the
     /// named shape or path contributes to the mask and the page bounds.
     Clip {
         /// The region. Only its geometry is used.

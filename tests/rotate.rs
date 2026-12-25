@@ -74,7 +74,7 @@ fn close(a: P, b: P) -> bool {
 /// 一个盒子转过去还是那个盒子：四条边、中点不动、角各转了那个角。
 #[test]
 fn a_turned_box_keeps_its_middle() {
-    let fig = ok("draw rect([100, 100]) | size([120, 60]) | rotate(20);");
+    let fig = ok("draw rect([100, 100], size=[120, 60], rotate=20);");
     let pts = box_corners(&fig);
     let mid = P::new(
         pts.iter().map(|p| p.x).sum::<f32>() / 4.0,
@@ -98,14 +98,12 @@ fn a_turned_box_keeps_its_middle() {
 /// 字跟着形状转：位置绕轴转，字本身也转过去。
 #[test]
 fn the_words_turn_with_the_shape() {
-    let fig = ok(
-        "draw rect([100, 100]) | size([160, 60]) | rotate(20) | text(\"A rectangle\");",
-    );
+    let fig =
+        ok("draw rect([100, 100], size=[160, 60], rotate=20, text=\"A rectangle\");");
     assert!((words_turn(&fig) - 20.0).abs() < 1e-3, "字要跟着转 20°");
 
-    let fig = ok(
-        "draw ellipse([100, 100]) | size([160, 60]) | rotate(-30) | text(\"An ellipse\");",
-    );
+    let fig =
+        ok("draw ellipse([100, 100], size=[160, 60], rotate=-30, text=\"An ellipse\");");
     assert!(
         (words_turn(&fig) + 30.0).abs() < 1e-3,
         "负的角也照写：{}",
@@ -116,7 +114,7 @@ fn the_words_turn_with_the_shape() {
 /// 方位词跟着形状转：转了 90° 的盒子，`north` 落在西边。
 #[test]
 fn the_anchors_turn_with_the_shape() {
-    let fig = ok("draw rect([100, 100]) | size([120, 60]) | rotate(90) | name('r');");
+    let fig = ok("draw rect([100, 100], size=[120, 60], rotate=90, name='r');");
     let s = shape(&fig, "r");
     assert!(close(s.center, P::new(100.0, 100.0)));
     let north = s.anchor("north").expect("有 north");
@@ -137,7 +135,7 @@ fn the_anchors_turn_with_the_shape() {
 #[test]
 fn a_line_stops_on_the_turned_edge() {
     let fig = ok(
-        "draw rect([0, 0]) | size([100, 50]) | rotate(45) | name('r');\ndraw line('r',[200, 0]);",
+        "draw rect([0, 0], size=[100, 50], rotate=45, name='r');\ndraw line('r',[200, 0]);",
     );
     let s = shape(&fig, "r");
     let hit = s.border(P::new(200.0, 0.0));
@@ -151,7 +149,7 @@ fn a_line_stops_on_the_turned_edge() {
 #[test]
 fn a_group_turn_composes_with_the_shapes_own() {
     let fig = ok(
-        "draw group() | rotate(90) { draw rect([0, 0]) | size([120, 60]) | rotate(20) | text(\"A\"); }",
+        "draw group(rotate=90) { draw rect([0, 0], size=[120, 60], rotate=20, text=\"A\"); }",
     );
     assert!(
         (words_turn(&fig) - 110.0).abs() < 1e-3,
@@ -160,12 +158,11 @@ fn a_group_turn_composes_with_the_shapes_own() {
     );
 }
 
-/// With `anchor("west")` the west anchor is fixed, and the east anchor turns through 30°.
+/// With `anchor="west"` the west anchor is fixed, and the east anchor turns through 30°.
 #[test]
 fn the_written_point_is_the_pivot() {
-    let fig = ok(
-        "draw rect([50, 50]) | size([100, 40]) | anchor('west') | rotate(30) | name('r');",
-    );
+    let fig =
+        ok("draw rect([50, 50], size=[100, 40], anchor='west', rotate=30, name='r');");
     let s = shape(&fig, "r");
     assert!(
         close(s.anchor("west").expect("有 west"), P::new(50.0, 50.0)),
@@ -184,8 +181,8 @@ fn the_written_point_is_the_pivot() {
 /// Two opposite corners use the same center of rotation as a centered `size`.
 #[test]
 fn two_corners_turn_about_their_middle() {
-    let sized = ok("draw rect([100, 100]) | size([120, 60]) | rotate(20);");
-    let corners = ok("draw rect([40, 70],[160, 130]) | rotate(20);");
+    let sized = ok("draw rect([100, 100], size=[120, 60], rotate=20);");
+    let corners = ok("draw rect([40, 70],[160, 130], rotate=20);");
     assert_eq!(
         svg::to_svg(&sized),
         svg::to_svg(&corners),
@@ -197,7 +194,7 @@ fn two_corners_turn_about_their_middle() {
 #[test]
 fn a_fitted_box_turns_about_its_middle() {
     let fig = ok(
-        "draw rect([0, 0],[100, 50]) | name('a');\ndraw rect('a') | fit() | pad(10) | rotate(90);",
+        "draw rect([0, 0],[100, 50], name='a');\ndraw rect('a', fit=true, pad=10, rotate=90);",
     );
     let pts = box_corners(&fig);
     // 围出来的框是 (-10,-10)–(110,60)，中心 (50, 25)；第一个角 (-60,-35)
@@ -217,7 +214,7 @@ fn a_fitted_box_turns_about_its_middle() {
 /// 椭圆转过是四条三次曲线（SVG 的椭圆没有 rotation），起点仍在转过的曲线上。
 #[test]
 fn a_turned_ellipse_is_four_curves() {
-    let fig = ok("draw ellipse([100, 100]) | size([120, 60]) | rotate(30) | name('e');");
+    let fig = ok("draw ellipse([100, 100], size=[120, 60], rotate=30, name='e');");
     let Some(Item::Path { subpaths, .. }) =
         fig.items.iter().find(|i| matches!(i, Item::Path { .. }))
     else {
@@ -240,7 +237,7 @@ fn a_turned_ellipse_is_four_curves() {
 /// 圆没有可转的边：转过去还是同一个圆，方位词也仍是东南西北。
 #[test]
 fn a_circle_has_nothing_to_turn() {
-    let message = err("draw circle([0, 0],20) | rotate(30);");
+    let message = err("draw circle([0, 0],20, rotate=30);");
     assert!(
         message.contains("A rotated circle is the same circle"),
         "{message}"
@@ -251,8 +248,8 @@ fn a_circle_has_nothing_to_turn() {
 /// 零度与不写是一个字节。
 #[test]
 fn zero_is_the_same_bytes() {
-    let plain = ok("draw rect([0, 0]) | size([100, 50]) | text(\"A\");");
-    let zero = ok("draw rect([0, 0]) | size([100, 50]) | rotate(0) | text(\"A\");");
+    let plain = ok("draw rect([0, 0], size=[100, 50], text=\"A\");");
+    let zero = ok("draw rect([0, 0], size=[100, 50], rotate=0, text=\"A\");");
     assert_eq!(svg::to_svg(&plain), svg::to_svg(&zero));
 }
 
@@ -260,7 +257,7 @@ fn zero_is_the_same_bytes() {
 /// 线宽）。
 #[test]
 fn the_bounds_follow_the_turn() {
-    let fig = ok("draw rect([0, 0]) | size([100, 20]) | rotate(45);");
+    let fig = ok("draw rect([0, 0], size=[100, 20], rotate=45);");
     let (w, h) = fig.bounds.size();
     assert!((w - 85.853).abs() < 1e-1, "宽：{w}");
     assert!((h - 85.853).abs() < 1e-1, "高：{h}");
@@ -269,9 +266,9 @@ fn the_bounds_follow_the_turn() {
 /// A style can supply `rotate` with the same effect as a local setting.
 #[test]
 fn a_style_can_carry_the_turn() {
-    let inline = ok("draw rect([0, 0]) | size([120, 60]) | rotate(20) | text(\"A\");");
+    let inline = ok("draw rect([0, 0], size=[120, 60], rotate=20, text=\"A\");");
     let styled = ok(
-        "options() | rotate(20) as @spin;\ndraw rect([0, 0]) | size([120, 60]) | style(@spin) | text(\"A\");",
+        "options(rotate=20) as @spin;\ndraw rect([0, 0], size=[120, 60], style=@spin, text=\"A\");",
     );
     assert_eq!(svg::to_svg(&inline), svg::to_svg(&styled));
 }
@@ -279,26 +276,26 @@ fn a_style_can_carry_the_turn() {
 /// `rotate` needs a number. Check separate diagnostics for an array and a string.
 #[test]
 fn only_one_number_turns() {
-    let message = err("draw rect([0, 0]) | size([100, 50]) | rotate([10, 20]);");
+    let message = err("draw rect([0, 0], size=[100, 50], rotate=[10, 20]);");
     assert!(message.contains("rotate"), "{message}");
 }
 
 #[test]
 fn text_block_centers_rotate_with_the_group() {
     for body in [
-        "draw rect([0,0]) | textwidth(90) | align('left') | text(\"short\")",
-        "draw rect([0,0]) | textwidth(90) | align('right') | text(\"short\")",
-        "draw rect([0,0]) | textwidth(60) | align('center') | text(\"A node grows from words\")",
-        "draw rect([0,0]) | textwidth(60) | align('left') | text(\"A node grows from words\")",
-        "draw rect([0,0]) | textwidth(60) | align('right') | text(\"A node grows from words\")",
-        "draw rect([0,0]) | textwidth(60) | align('justify') | text(\"A node grows from words\")",
-        "draw circle([0,0]) | text(\"upper\") | split_node(\"lower\")",
-        r#"draw text([0,0],"first\nsecond") | anchor('center')"#,
-        r#"draw text([0,0],"[first]{color=warm} second") | anchor('center')"#,
-        r#"draw text([0,0],"[first]{cut=bold} [second]{cut=italic}\nthird") | anchor('center')"#,
+        "draw rect([0,0], textwidth=90, align='left', text=\"short\")",
+        "draw rect([0,0], textwidth=90, align='right', text=\"short\")",
+        "draw rect([0,0], textwidth=60, align='center', text=\"A node grows from words\")",
+        "draw rect([0,0], textwidth=60, align='left', text=\"A node grows from words\")",
+        "draw rect([0,0], textwidth=60, align='right', text=\"A node grows from words\")",
+        "draw rect([0,0], textwidth=60, align='justify', text=\"A node grows from words\")",
+        "draw circle([0,0], text=\"upper\", split=\"lower\")",
+        r#"draw text([0,0],"first\nsecond", anchor='center')"#,
+        r#"draw text([0,0],"[first]{color=warm} second", anchor='center')"#,
+        r#"draw text([0,0],"[first]{cut=bold} [second]{cut=italic}\nthird", anchor='center')"#,
     ] {
         let plain = ok(&format!("{body};"));
-        let rotated = ok(&format!("draw group() | rotate(90) {{ {body}; }}"));
+        let rotated = ok(&format!("draw group(rotate=90) {{ {body}; }}"));
         let centers = |fig: &helixlang::Figure| {
             fig.items
                 .iter()

@@ -5,7 +5,7 @@
 ### Breaking changes for 0.4
 
 HXS accepts complete HelixExpr programs. Native and WebAssembly builds
-use the embedding API released in HelixExpr 0.1.3 on crates.io.
+use the named argument API in the sibling HelixExpr checkout.
 The public `helixlang::expr` path re-exports the crate so Rust hosts can
 pass values and closures directly.
 
@@ -23,7 +23,7 @@ at horizontal positions 10, 20 and 30.
 ```hxs
 range(3) | map(i => 10 * (@i + 1)) as @xs;
 each @xs as @x {
-    draw circle([@x,0],2) | fill("accent");
+    draw circle([@x,0],2, fill="accent");
 }
 ```
 
@@ -41,45 +41,48 @@ each @xs as @x {
   expression to emit a figure item. Old shape statements, bare flags and
   trailing `key=value` options are rejected. See the
   [drawing expressions](docs/design/29-drawing-values.md).
-- Call modifiers directly or pipe a value through them. An ordinary setter
-  replaces the previous setting. The last of `fill` and `pattern` wins.
-  Labels, pins, path marks, chart series, projected objects and tree
-  annotations keep their order. A drawing's own settings override its style.
-  Existing HelixExpr calls keep their meanings. Use `line_join`, `split_node`,
-  `take_side`, `minimum`, `maximum` and `upper_data` on drawings.
-- Pair related settings in a single call. Use `angle([a,b])` for angles
-  and `pattern("dots","warm")` for a colored pattern. A later modifier
-  replaces both arguments. The Rust AST stores these settings in
-  `ast::Value::Args`.
+- Pass options by name after positional arguments, as in
+  `circle([0,0],8, fill="warm", shadow=true)`. Names must match exactly.
+  Supplying an argument twice in one call is an error. Use
+  `@node | with(fill="accent", shadow=false)` to change a copy.
+  Direct settings override style defaults. The last of `fill` and `pattern` wins.
+- Pass pairs as arrays, including `angle=[a,b]`, `pattern=["dots","warm"]`
+  and `support=[12,0.5]`. A replacement updates the whole pair.
+  In Rust, `ast::Value::Args` stores paired options and
+  `ast::Value::Disabled` records an explicit switch set to false.
+- Append labels, pins, path marks, chart series, projected objects and tree
+  annotations in order. For example, `chart([0,0],[160,80]) | line(x=[0,1], y=[2,3])`
+  adds a series. Option names such as `join` and `min` are local to the call.
+  HelixExpr functions keep their meanings.
 - Use `options()` to start a style or nested option list. For example,
-  `options() | stroke("warm") as @edge;` binds a value.
-  Apply it with `draw line([0,0],hv([20,30])) | style(@edge);`.
+  `options(stroke="warm") as @edge;` binds a value.
+  Apply it with `draw line([0,0],hv([20,30]), style=@edge);`.
   Nested defaults capture the value at binding time. The `style name = ...`
   declaration, string lookup and `ast::Stmt::Style` have been removed.
 - Pass arrays to `edges` and `row`. Use `arm` for a styled edge. In a row,
   use `text("A")` for styled text, `math("x")` for a formula and `"\n"` for
-  a line break. Labels, pins and `split_node` accept the same fragments.
+  a line break. Labels, pins and `split` accept the same fragments.
   `group` and `paths` also accept arrays or a block of drawing statements.
 - Replace inline `pic` declarations with bound groups or functions. For
-  example, `group([circle([0,0],3)]) as @dot; draw @dot | at([20,30]);`
+  example, `group([circle([0,0],3)]) as @dot; draw @dot | with(at=[20,30]);`
   places a reusable mark. Use `map` and `group` to draw an array, or `each`
   for per-iteration statements. See the [style and group examples](docs/design/30-reuse.md).
   `usepic` now looks up pictures registered by a Rust `Library`.
 - Supply arrays for pairs, lists, gradients and positioned labels. Examples
-  include `size([20,40])`, `fill(["warm","accent"])` and `label(["north","A"])`.
+  include `size=[20,40]`, `fill=["warm","accent"]` and `label(["north","A"])`.
   Use `alpha("warm",0.5)` for opacity and
-  `label(text("A") | color("warm"))` for label options.
+  `label(text("A", color="warm"))` for label options.
   In Rust, replace `ast::Value::Pair` with `ast::Value::Coord(Coord::Abs(x,y))`
   and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` lists the four
   drawing directives `draw`, `each`, `layer` and `page`.
-- Clip a group with `draw group(@items) | clip("window");`. The old
+- Clip a group with `draw group(@items, clip="window");`. The old
   top-level `clip` directive and `Stmt::Clip` are removed. Nest clipped
   groups to intersect windows, or reuse a window in different layers.
-- Set the default `beside` distance with `draw group() | spacing([90,30]) { … }`.
+- Set the default `beside` distance with `draw group(spacing=[90,30]) { … }`.
   A group origin uses its parent's spacing. Bound groups and registered
   pictures inherit distances at each placement. Replace `Stmt::Spacing`
   with the group option `ast::Value::Walk`.
-- Apply paper settings with `page options() | bbox([[0,0],[120,80]]) | left(5);`
+- Apply paper settings with `page options(bbox=[[0,0],[120,80]], left=5);`
   or bind options and write `page @paper;`. The frame includes prior ink.
   Later `page` statements can update each side independently. The old
   `bbox` and `trim` directives are removed. `trim(text)` keeps its HelixExpr
@@ -88,10 +91,10 @@ each @xs as @x {
 - Supply nonempty text for `name`, `through` and `clip`. Pass the operation
   and both region names as text in `draw boolean("difference","a","b");`.
 - Opacity outside the inclusive range 0 to 1 is an error, including in
-  styles and inline colors. Use `opacity(@a | clamp(0,1))` to cap values
+  styles and inline colors. Use `opacity=@a | clamp(0,1)` to cap values
   explicitly.
-- Chart inputs follow lexical scope. Use `data(@rows) | x("time")` for a
-  table, or `x(@xs) | y(@ys)` for separate columns. Bind an input to
+- Chart inputs follow lexical scope. Use `data=@rows, x="time"` for a
+  table, or `x=@xs, y=@ys` for separate columns. Bind an input to
   another name before shadowing it if the original table is still needed.
 - End ordinary statements, including `layer` and `page`, with a semicolon.
   A drawing block accepts one optional trailing semicolon. Remove empty
@@ -119,7 +122,7 @@ each @xs as @x {
   zero at drawing precision. Ordinary HelixExpr calculations retain their
   original precision.
 - Block operands such as `not {false} | if(2,3)` work in drawing headers.
-  Use `name("not")` to name a drawing with the same word.
+  Use `name="not"` to name a drawing with the same word.
 - In Rust, replace `calc` and `calc_syntax` with `helixlang::expr`. The
   `substitute*` functions are removed. Pass typed inputs to `parse::parse_with`,
   `compile_with`, `compile_with_font` or `Library::register_pic_with`.
@@ -141,7 +144,7 @@ each @xs as @x {
 
 - Bind a drawing with `as`, pass it to a function, return it from a program
   or reuse it with `draw`. Constructing a value alone emits no items.
-  A single expression covers the constructor and all modifiers. Bindings
+  A single expression covers the constructor, named options and pipeline. Bindings
   introduced within a `draw` expression stay local to that expression.
 - HXS accepts complete HelixExpr programs with an optional final expression.
   Expression statements in one scope share binding checks and an evaluation

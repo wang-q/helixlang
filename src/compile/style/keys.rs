@@ -5,7 +5,7 @@
 //! The type itself is in `style/mod.rs` with the struct's fields; inherent methods
 //! need no import, so this module depends on `style`.
 
-use crate::ast::{Coord, Diag, Key, Value, modifier_name};
+use crate::ast::{Coord, Diag, Key, Value};
 use crate::compile::style::{Keys, color_of};
 use crate::font::{Cut, Face};
 use crate::ir::Rgba;
@@ -22,7 +22,7 @@ impl Key {
     }
 
     pub(in crate::compile) fn number(&self, diags: &mut Vec<Diag>) -> Option<f32> {
-        let name = modifier_name(&self.name);
+        let name = &self.name;
         match self.value {
             Some(Value::Num(n)) => Some(n as f32),
             _ => {
@@ -37,7 +37,7 @@ impl Key {
     }
 
     pub(in crate::compile) fn nonnegative(&self, diags: &mut Vec<Diag>) -> Option<f32> {
-        let name = modifier_name(&self.name);
+        let name = &self.name;
         match self.value {
             Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
             Some(Value::Num(_)) => {
@@ -70,7 +70,7 @@ impl Keys {
         });
         Self { items, wrote_ink }
     }
-    /// Read a flag such as `inline()`. Its only argument is the receiver.
+    /// Read a boolean option such as `inline=true`.
     pub(in crate::compile) fn flag(
         &mut self,
         name: &str,
@@ -80,11 +80,10 @@ impl Keys {
             return false;
         };
         if k.value.is_some() {
-            let name = modifier_name(name);
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: format!("`{name}` takes no argument after the receiver"),
+                msg: format!("`{name}` requires a boolean"),
             });
         }
         true
@@ -102,7 +101,7 @@ impl Keys {
             }
             false
         });
-        found
+        found.filter(Key::enabled)
     }
     pub(in crate::compile) fn with_number(
         &mut self,
@@ -117,10 +116,7 @@ impl Keys {
                 diags.push(Diag {
                     line: key.line,
                     col: key.col,
-                    msg: format!(
-                        "`{}` requires a numeric second argument",
-                        modifier_name(name)
-                    ),
+                    msg: format!("`{}` requires a numeric second argument", name),
                 });
                 None
             }
@@ -215,7 +211,6 @@ impl Keys {
         diags: &mut Vec<Diag>,
     ) -> Option<(f32, f32)> {
         let k = self.take(name)?;
-        let name = modifier_name(name);
         let pair = match k.value {
             Some(Value::Num(n)) => (n, n),
             Some(Value::Coord(Coord::Abs(a, b))) => (f64::from(a), f64::from(b)),
@@ -230,11 +225,11 @@ impl Keys {
                 return None;
             }
         };
-        if name == "minimum" && (pair.0 < 0. || pair.1 < 0.) {
+        if name == "min" && (pair.0 < 0. || pair.1 < 0.) {
             diags.push(Diag {
                 line: k.line,
                 col: k.col,
-                msg: "`minimum` cannot be negative".into(),
+                msg: "`min` cannot be negative".into(),
             });
             return None;
         }
@@ -262,7 +257,7 @@ impl Keys {
                 line: k.line,
                 col: k.col,
                 msg:
-                    "`inset` requires a background. Set one with `bg()` or `bg(color)`."
+                    "`inset` requires a background. Set one with `bg=true` or `bg=color`."
                         .into(),
             });
         }
@@ -284,7 +279,7 @@ impl Keys {
                     line: k.line,
                     col: k.col,
                     msg: format!(
-                        "`{name}('none')` makes no sense: text always needs a color"
+                        "`{name}='none'` makes no sense: text always needs a color"
                     ),
                 });
                 default
@@ -336,7 +331,7 @@ impl Keys {
     }
     /// `cut` on a shape's words: which of the four faces of the family sets
     /// them. One reader for the shape's own text and for the labels hung on it,
-    /// so `cut("italic")` reaches both or neither.
+    /// so `cut="italic"` reaches both or neither.
     pub(in crate::compile) fn cut(&mut self, diags: &mut Vec<Diag>) -> Cut {
         self.cut_named("cut", diags).unwrap_or(Cut::Plain)
     }
@@ -385,7 +380,7 @@ impl Keys {
                         line: k.line,
                         col: k.col,
                         msg: format!(
-                            "Unknown `mode('{name}')`; only `phylogram`, `chronogram`, `cladogram` and `tidy` are supported"
+                            "Unknown `mode='{name}'`; only `phylogram`, `chronogram`, `cladogram` and `tidy` are supported"
                         ),
                     });
                     Mode::Phylogram

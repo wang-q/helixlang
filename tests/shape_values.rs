@@ -27,48 +27,48 @@ fn same(expr: &str, direct: &str) {
 fn shape_values_replay_across_bindings_and_host_inputs() {
     for (expr, direct) in [
         (
-            "[12,8] | circle(5) | stroke('warm') | width(2) | fill('track')",
-            "draw circle([12,8],5) | stroke('warm') | width(2) | fill('track');",
+            "[12,8] | circle(5, stroke='warm', width=2, fill='track')",
+            "draw circle([12,8],5, stroke='warm', width=2, fill='track');",
         ),
         (
-            "[12,8] | circle() | r(5) | fill(['accent','warm']) | opacity(0.5)",
-            "draw circle([12,8],5) | fill(['accent','warm']) | opacity(0.5);",
+            "[12,8] | circle(r=5, fill=['accent','warm'], opacity=0.5)",
+            "draw circle([12,8],5, fill=['accent','warm'], opacity=0.5);",
         ),
         (
-            "[0,0] | rect([60,30]) | corner(4) | fill('#00abff') | stroke('none')",
-            "draw rect([0,0],[60,30]) | corner(4) | fill('#00abff') | stroke('none');",
+            "[0,0] | rect([60,30], corner=4, fill='#00abff', stroke='none')",
+            "draw rect([0,0],[60,30], corner=4, fill='#00abff', stroke='none');",
         ),
         (
-            "[30,20] | rect() | size([80,44]) | text('abc') | font(15) | color('accent') | anchor('west')",
-            "draw rect([30,20]) | size([80,44]) | text('abc') | font(15) | color('accent') | anchor('west');",
+            "[30,20] | rect(size=[80,44], text='abc', font=15, color='accent', anchor='west')",
+            "draw rect([30,20], size=[80,44], text='abc', font=15, color='accent', anchor='west');",
         ),
         (
-            "[20,10] | ellipse() | size([60,36]) | math('x') | stroke('warm')",
-            "draw ellipse([20,10]) | size([60,36]) | math('x') | stroke('warm');",
+            "[20,10] | ellipse(size=[60,36], math='x', stroke='warm')",
+            "draw ellipse([20,10], size=[60,36], math='x', stroke='warm');",
         ),
         (
-            "[20,10] | circle() | text('A') | inset(4) | minimum(32) | shadow()",
-            "draw circle([20,10]) | text('A') | inset(4) | minimum(32) | shadow();",
+            "[20,10] | circle(text='A', inset=4, min=32, shadow=true)",
+            "draw circle([20,10], text='A', inset=4, min=32, shadow=true);",
         ),
         (
-            "[20,10] | circle(32) | text('A') | split_node(text('B') | color('warm'))",
-            "draw circle([20,10],32) | text('A') | split_node(text('B') | color('warm'));",
+            "[20,10] | circle(32, text='A', split=text('B', color='warm'))",
+            "draw circle([20,10],32, text='A', split=text('B', color='warm'));",
         ),
         (
-            "point([5,6]) | name('p') | dot() | fill('warm')",
-            "draw point([5,6],'p') | dot() | fill('warm');",
+            "point([5,6], name='p', dot=true, fill='warm')",
+            "draw point([5,6],'p', dot=true, fill='warm');",
         ),
         (
-            "[[1,2],[20,40],[40,6]] | rect() | fit() | pad(3)",
-            "draw rect([[1,2],[20,40],[40,6]]) | fit() | pad(3);",
+            "[[1,2],[20,40],[40,6]] | rect(fit=true, pad=3)",
+            "draw rect([[1,2],[20,40],[40,6]], fit=true, pad=3);",
         ),
         (
-            "[[1,2],[20,40]] | ellipse() | fit() | pad(3)",
-            "draw ellipse([[1,2],[20,40]]) | fit() | pad(3);",
+            "[[1,2],[20,40]] | ellipse(fit=true, pad=3)",
+            "draw ellipse([[1,2],[20,40]], fit=true, pad=3);",
         ),
         (
-            "[[1,2],[20,40]] | circle() | fit() | pad(3)",
-            "draw circle([[1,2],[20,40]]) | fit() | pad(3);",
+            "[[1,2],[20,40]] | circle(fit=true, pad=3)",
+            "draw circle([[1,2],[20,40]], fit=true, pad=3);",
         ),
     ] {
         same(expr, direct);
@@ -80,28 +80,22 @@ fn inherited_node_options_reach_the_label_and_its_forward_anchors() {
     for kind in ["rect", "ellipse", "circle"] {
         let scene = format!(
             "draw line([0,0],anchor('badge','west'));
-             draw {kind}([80,10]) | name('badge')"
+             draw {kind}([80,10], name='badge')"
         );
-        let style = "options() | font(23) | inset(8) | color('warm') as @base;
-                     options() | style(@base) | font(18) as @badge;";
+        let style = "options(font=23, inset=8, color='warm') as @base;
+                     options(style=@base, font=18) as @badge;";
         for (options, expected) in [
+            ("text='node', style=@badge", "text='node', font=18, inset=8"),
             (
-                "text('node') | style(@badge)",
-                "text('node') | font(18) | inset(8)",
+                "text='X', style=@badge, inset=3",
+                "text='X', font=18, inset=3",
             ),
-            (
-                "text('X') | style(@badge) | inset(3)",
-                "text('X') | font(18) | inset(3)",
-            ),
-            (
-                "style(@base) | math('y')",
-                "math('y') | font(23) | inset(8)",
-            ),
+            ("style=@base, math='y'", "math='y', font=23, inset=8"),
         ] {
-            let source = format!("{style}\n{scene} | {options};");
+            let source = format!("{style}\n{scene} | with({options});");
             assert_eq!(
                 svg(&source),
-                svg(&format!("{scene} | {expected} | color('warm');")),
+                svg(&format!("{scene} | with({expected}, color='warm');")),
                 "{source}"
             );
         }
@@ -110,14 +104,13 @@ fn inherited_node_options_reach_the_label_and_its_forward_anchors() {
 
 #[test]
 fn the_shape_supplies_its_own_content() {
-    for (modifier, name) in [
-        ("text('A')", "text"),
-        ("math('x')", "math"),
-        ("split_node('A')", "split_node"),
+    for (option, name) in [
+        ("text='A'", "text"),
+        ("math='x'", "math"),
+        ("split='A'", "split"),
     ] {
-        let src = format!(
-            "draw circle([0,0]) | text('B') | style(options()\n  | {modifier});"
-        );
+        let src =
+            format!("draw circle([0,0], text='B', style=options(\n    {option}));");
         let ds = execute(&src).expect_err(&src);
         assert!(
             ds[0]
@@ -134,9 +127,10 @@ fn fit_belongs_to_the_shape_that_supplies_its_points() {
     for expr in [
         "rect([0,0],[10,20])",
         "circle([0,0],12)",
-        "ellipse([0,0]) | size([10,20])",
+        "ellipse([0,0], size=[10,20])",
     ] {
-        let src = format!("options() | fit() as @wrap;\ndraw {expr} | style(@wrap);");
+        let src =
+            format!("options(fit=true) as @wrap;\ndraw {expr} | with(style=@wrap);");
         let ds = execute(&src).expect_err(&src);
         assert!(
             ds[0].msg.contains("`fit` cannot be used inside `style`"),
@@ -149,85 +143,85 @@ fn fit_belongs_to_the_shape_that_supplies_its_points() {
 fn text_and_math_use_the_existing_label_formatter_and_path_options() {
     for (expr, direct) in [
         (
-            "text([0,0],-1.25) | fixed(2) | prefix('v') | pad(4) | face('mono')",
-            "draw text([0,0],{-1.25}) | fixed(2) | prefix('v') | pad(4) | face('mono');",
+            "text([0,0],-1.25, fixed=2, prefix='v', pad=4, face='mono')",
+            "draw text([0,0],{-1.25}, fixed=2, prefix='v', pad=4, face='mono');",
         ),
         (
-            "[10,10] | text(15.4) | decimals(0) | face('serif') | color('warm')",
-            "draw text([10,10],15.4) | decimals(0) | face('serif') | color('warm');",
+            "[10,10] | text(15.4, decimals=0, face='serif', color='warm')",
+            "draw text([10,10],15.4, decimals=0, face='serif', color='warm');",
         ),
         (
-            "math([10,10],'x^2') | bg() | inset(3) | anchor('center')",
-            "draw math([10,10],'x^2') | bg('bg') | inset(3) | anchor('center');",
+            "math([10,10],'x^2', bg=true, inset=3, anchor='center')",
+            "draw math([10,10],'x^2', bg='bg', inset=3, anchor='center');",
         ),
         (
-            "[10,10] | math(1.5) | fixed(3) | size(14) | color('accent')",
-            "draw math([10,10],1.5) | fixed(3) | size(14) | color('accent');",
+            "[10,10] | math(1.5, fixed=3, size=14, color='accent')",
+            "draw math([10,10],1.5, fixed=3, size=14, color='accent');",
         ),
     ] {
         same(expr, direct);
     }
-    let route = "draw line([0,0],[90,30]) | name('s'); ";
+    let route = "draw line([0,0],[90,30], name='s'); ";
     assert_eq!(
         svg(&format!(
-            "{route}draw on_path('s',0.5) | text('hi') | sloped() | offset(3);"
+            "{route}draw on_path('s',0.5) | text('hi', sloped=true, offset=3);"
         )),
         svg(&format!(
-            "{route}draw text(on_path('s',0.5),'hi') | sloped() | offset(3);"
+            "{route}draw text(on_path('s',0.5),'hi', sloped=true, offset=3);"
         ))
     );
 }
 
 #[test]
 fn options_and_repeatable_annotations_keep_their_order() {
-    let code = "['east',text('R') | color('accent')] as @label;
+    let code = "['east',text('R', color='accent')] as @label;
         draw circle([0,0],18)
             | pin(['west','L'])
             | label(@label)
             | label([90,'T'])
-            | pin(['south',text('B') | pinedge(options() | stroke('warm'))]);";
+            | pin(['south',text('B', pinedge=options(stroke='warm'))]);";
     assert_eq!(
         svg(code),
         svg(
-            "draw circle([0,0],18) | pin(['west','L']) | label(['east',text('R') | color('accent')]) | label([90,'T']) | pin(['south',text('B') | pinedge(options() | stroke('warm'))]);"
+            "draw circle([0,0],18) | pin(['west','L']) | label(['east',text('R', color='accent')]) | label([90,'T']) | pin(['south',text('B', pinedge=options(stroke='warm'))]);"
         )
     );
     same(
-        "circle([0,0],5) | pattern('dots') | fill('warm') | fill('accent')",
-        "draw circle([0,0],5) | fill('accent');",
+        "circle([0,0],5, pattern='dots', fill='warm') | with(fill='accent')",
+        "draw circle([0,0],5, fill='accent');",
     );
     same(
-        "circle([0,0],5) | fill('warm') | pattern('dots')",
-        "draw circle([0,0],5) | pattern('dots');",
+        "circle([0,0],5, fill='warm', pattern='dots')",
+        "draw circle([0,0],5, pattern='dots');",
     );
 }
 
 #[test]
 fn array_valued_options_keep_their_argument_boundaries_in_host_records() {
-    for (call, field, value) in [
-        ("dash([4,2])", "dash", "[4,2]"),
-        ("dash([4,2],1)", "dash", "[[4,2],1]"),
-        ("dash('dashed',1)", "dash", "['dashed',1]"),
-        ("double([1,0,0,1])", "double", "[1,0,0,1]"),
-        ("double([1,0,0,1],2)", "double", "[[1,0,0,1],2]"),
-        ("line_join('miter',2)", "join", "['miter',2]"),
-        ("pattern('dots','warm')", "pattern", "['dots','warm']"),
-        ("shading('axis',90)", "shading", "['axis',90]"),
-        ("fading('east',30)", "fading", "['east',30]"),
-        ("gap(16,8)", "gap", "[16,8]"),
-        ("support(12,0.5)", "support", "[12,0.5]"),
+    for (field, value) in [
+        ("dash", "[4,2]"),
+        ("dash", "[[4,2],1]"),
+        ("dash", "['dashed',1]"),
+        ("double", "[1,0,0,1]"),
+        ("double", "[[1,0,0,1],2]"),
+        ("join", "['miter',2]"),
+        ("pattern", "['dots','warm']"),
+        ("shading", "['axis',90]"),
+        ("fading", "['east',30]"),
+        ("gap", "[16,8]"),
+        ("support", "[12,0.5]"),
     ] {
-        let source = format!("options() | {call} as @s; @s:{field}");
+        let source = format!("options({field}={value}) as @s; @s:{field}");
         assert_eq!(
             execute(&source).unwrap().result,
             execute(value).unwrap().result,
-            "{call}"
+            "{source}"
         );
     }
     let line = "['kind','line'],['points',[[0,0],[80,0]]]";
     same(
         &format!("[{line},['dash',[[4,2],1]],['double',[[1,0,0,1],2]]]"),
-        "draw line([0,0],[80,0]) | dash([4,2],1) | double([1,0,0,1],2);",
+        "draw line([0,0],[80,0], dash=[[4,2],1], double=[[1,0,0,1],2]);",
     );
     for bad in ["['dash',[[4,2],'x']]", "['double',[[1,0,0,1],-1]]"] {
         let src = format!("draw [{line},{bad}];");
@@ -251,9 +245,9 @@ fn repeated_fields_use_one_order_in_external_records_and_pipelines() {
         format!("draw {mixed};"),
         format!("{mixed} | label('C')"),
         format!("draw [{circle},['pin','B']];"),
-        "draw [['kind','project'],['point',options() | p([0,0,0]) | r(2)]];".into(),
-        "draw project() | point([['kind','options'],['p',[0,0,0]],['r',2]]);".into(),
-        "draw [['kind','chart'],['a',[0,0]],['b',[100,50]],['line',options() | x([0,1]) | y([0,1])]];".into(),
+        "draw [['kind','project'],['point',options(p=[0,0,0], r=2)]];".into(),
+        "draw [['kind','line'],['points',[[0,0],[40,0]]],['mark','50%:Circle']];".into(),
+        "draw [['kind','chart'],['a',[0,0]],['b',[100,50]],['line',options(x=[0,1], y=[0,1])]];".into(),
     ] {
         let ds = execute(&source).expect_err(&source);
         assert!(ds[0].msg.contains("`items`"), "{source}: {ds:?}");
@@ -262,27 +256,27 @@ fn repeated_fields_use_one_order_in_external_records_and_pipelines() {
 
 #[test]
 fn reusable_shapes_have_no_identity_until_drawn() {
-    let source = "(g => @g | fill('track') | width(2)) as @theme;
+    let source = "(g => @g | with(fill='track', width=2)) as @theme;
         circle([0,0],14) | @theme() as @node;
-        draw @node | name('a') | text('A');
-        draw @node | offset([45,0]) | name('b') | text('B') | r(15);
-        draw anchor('a','east') | point() | name('edge') | dot();
+        draw @node | with(name='a', text='A');
+        draw @node | offset([45,0]) | with(name='b', text='B', r=15);
+        draw anchor('a','east') | point(name='edge', dot=true);
         [@node:kind,@node:at,@node:r,@node:width]";
     let run = execute(source).unwrap();
     assert_eq!(run.result, execute("['circle',[0,0],14,2]").unwrap().result);
     assert_eq!(
         to_svg(&run.figure),
         svg(
-            "draw circle([0,0],14) | text('A') | fill('track') | width(2) | name('a');
-        draw circle([45,0],15) | text('B') | fill('track') | width(2) | name('b');
-        draw point(anchor('a','east'),'edge') | dot();"
+            "draw circle([0,0],14, text='A', fill='track', width=2, name='a');
+        draw circle([45,0],15, text='B', fill='track', width=2, name='b');
+        draw point(anchor('a','east'),'edge', dot=true);"
         )
     );
     assert_eq!(
-        svg("draw point([4,0],'p'); draw circle([0,0]) | through('p');"),
+        svg("draw point([4,0],'p'); draw circle([0,0], through='p');"),
         svg("draw circle([0,0],4);")
     );
-    let host = execute("rect([0,0]) | text('A') | size([40,20])").unwrap();
+    let host = execute("rect([0,0], text='A', size=[40,20])").unwrap();
     assert!(host.figure.items.is_empty());
     assert!(matches!(host.result, Some(Value::List(_))));
 }
@@ -295,12 +289,12 @@ fn grouped_coordinates_and_host_calls_keep_their_meaning() {
     assert_eq!(
         svg(
             "draw circle(([0,0]) | offset([1,2]),5); draw rect(([0,0]),[12,12]);
-          circle([2,3]) | r(4) as @c; draw @c; ellipse([0,0]) | size([30,20]);"
+          circle([2,3], r=4) as @c; draw @c; ellipse([0,0], size=[30,20]);"
         ),
         svg("draw circle([1,2],5); draw rect([0,0],[12,12]); draw circle([2,3],4);")
     );
     let run = execute(
-        "draw circle([0,0],2) | width(width('abc',12));
+        "draw circle([0,0],2, width=width('abc',12));
         [min(5,4),max(3,7),lower('A'),upper('b'),split('a,b',','),take([1,2],1)]",
     )
     .unwrap();
@@ -316,15 +310,15 @@ fn bad_records_options_and_missing_geometry_are_diagnosed() {
     for (src, reason) in [
         ("draw circle([0,0]);", "requires"),
         ("draw circle([0,0],options());", "number"),
-        ("draw circle([0,0]) | through(options());", "name"),
-        ("draw circle([0,0],2) | through('a');", "both"),
+        ("draw circle([0,0], through=options());", "name"),
+        ("draw circle([0,0],2, through='a');", "both"),
         ("draw point([0,0]);", "name"),
         ("draw rect([1]);", "[x,y]"),
-        ("draw circle([0,0],2) | fill('wram');", "warm"),
-        ("draw circle([0,0],1) | name('');", "nonempty"),
-        ("draw rect([0,0],[3,4]) | opacity(1.2);", "between"),
-        ("draw text([1,1],'A') | opacity(0.2);", "opacity"),
-        ("draw options() | stroke('warm');", "options"),
+        ("draw circle([0,0],2, fill='wram');", "warm"),
+        ("draw circle([0,0],1, name='');", "nonempty"),
+        ("draw rect([0,0],[3,4], opacity=1.2);", "between"),
+        ("draw text([1,1],'A', opacity=0.2);", "opacity"),
+        ("draw options(stroke='warm');", "options"),
         (
             "draw [['kind','circle'],['at',[0,0]],['r',1],['r',2]];",
             "Duplicate",
@@ -333,19 +327,16 @@ fn bad_records_options_and_missing_geometry_are_diagnosed() {
             "draw [['kind','rect'],['at',[0,0]],['no_such_key',1]];",
             "no_such_key",
         ),
+        ("each [] as @i { draw circle([0,0],1, stroke=); }", "Syntax"),
         (
-            "each [] as @i { draw circle([0,0],1) | stroke(); }",
-            "Arity",
-        ),
-        (
-            "each [] as @i { draw rect(@i) | fillx('warm'); }",
+            "each [] as @i { draw rect(@i, fillx='warm'); }",
             "UnknownName",
         ),
     ] {
         let ds = execute(src).expect_err(src);
         assert!(ds[0].msg.contains(reason), "{src}: {ds:?}");
     }
-    let ds = execute("draw circle([0,0],2)\n    | fill('wram');").unwrap_err();
+    let ds = execute("draw circle([0,0],2,\n      fill='wram');").unwrap_err();
     assert_eq!((ds[0].line, ds[0].col), (2, 7), "{ds:?}");
 }
 
@@ -355,7 +346,7 @@ fn host_records_with_conflicting_singletons_have_no_order_to_resolve_them() {
         "[['kind','circle'],['at',[0,0]],['r',8],['pattern','dots'],['fill','warm']]";
     for src in [
         format!("draw {record};"),
-        format!("{record} | fill('accent')"),
+        format!("{record} | with(fill='accent')"),
     ] {
         let failure = &execute(&src).expect_err(&src)[0];
         assert!(
@@ -368,10 +359,10 @@ fn host_records_with_conflicting_singletons_have_no_order_to_resolve_them() {
 #[test]
 fn a_fragment_can_be_reused_as_a_row_piece_lower_half_and_annotation() {
     let code = r#"
-        text("B") | size(9) | face("serif") | cut("bold") as @word;
-        math("x") | size(15) | color("warm") as @term;
+        text("B", size=9, face="serif", cut="bold") as @word;
+        math("x", size=15, color="warm") as @term;
         draw row([0,60],[@word,@term]);
-        draw circle([0,0]) | text("A") | split_node(@word)
+        draw circle([0,0], text="A", split=@word)
             | label(["east",@word]) | pin(@term) | label("C");
     "#;
     let fig = compile(code).unwrap();
@@ -402,14 +393,14 @@ fn a_fragment_can_be_reused_as_a_row_piece_lower_half_and_annotation() {
     );
     assert_eq!(formulas, 2);
     for bad in [
-        "label(math('x') | cut('bold'))",
+        "label(math('x', cut='bold'))",
         "label(text([0,0],'A'))",
-        "pin(['east',text('A') | math('x')])",
-        "pin(options() | color('warm'))",
-        "label(['east',math('x') | size(-1)])",
-        "split_node(['east','A'])",
+        "pin(['east',text('A', math='x')])",
+        "pin(options(color='warm'))",
+        "label(['east',math('x', size=-1)])",
+        "with(split=['east','A'])",
     ] {
-        let src = format!("draw circle([0,0]) | text('x') | {bad};");
+        let src = format!("draw circle([0,0], text='x') | {bad};");
         assert!(compile(&src).is_err(), "{src}");
     }
 }

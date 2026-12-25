@@ -1,12 +1,45 @@
-//! Recover locations of written modifiers without adding source information
+//! Recover locations of written options without adding source information
 //! to expression values. Bound and computed values use the drawing site.
 
-use super::{Key, SourceIndex, ast, options};
+use super::{Key, SourceIndex, ast};
 use crate::parse::{
     drawing::{Drawing, Fragment},
     tokens,
 };
 use std::ops::Range;
+
+impl Drawing<'_> {
+    // A host error points to the callee. Locate the named argument in that
+    // call, skipping nested calls and using the original UTF-8 byte offsets.
+    pub(in crate::syntax::parse) fn argument_span(
+        &self,
+        call: usize,
+        key: &str,
+    ) -> Option<Range<usize>> {
+        let mut tokens = self
+            .expressions
+            .tokens()
+            .skip_while(|(at, _)| *at < call)
+            .skip(2)
+            .peekable();
+        let mut depth = 0;
+        while let Some((at, word)) = tokens.next() {
+            match word {
+                "(" | "[" | "{" => depth += 1,
+                ")" | "]" | "}" if depth == 0 => break,
+                ")" | "]" | "}" => depth -= 1,
+                _ if depth == 0
+                    && word == key
+                    && matches!(tokens.peek(), Some((_, "="))) =>
+                {
+                    return Some(at..at + word.len());
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+}
 
 pub(in crate::syntax::parse) struct Site<'a> {
     drawing: &'a Drawing<'a>,
@@ -33,30 +66,33 @@ impl<'a> Site<'a> {
         self.byte + (self.drawing.tokens[token].start - self.original)
     }
 
-    pub(in crate::syntax::parse) fn keys(&self, index: &SourceIndex, keys: &mut [Key]) {
-        self.locate(self.tokens.clone(), index, keys);
+    pub(in crate::syntax::parse) fn keys(
+        &self,
+        owner: &str,
+        index: &SourceIndex,
+        keys: &mut [Key],
+    ) {
+        self.locate(self.tokens.clone(), owner, index, keys);
     }
 
-    fn locate(&self, range: Range<usize>, index: &SourceIndex, keys: &mut [Key]) {
+    fn locate(
+        &self,
+        range: Range<usize>,
+        owner: &str,
+        index: &SourceIndex,
+        keys: &mut [Key],
+    ) {
         if keys.is_empty() {
             return;
         }
         let tokens = &self.drawing.tokens;
-        // Walk just the outer pipeline. A call used to compute a value
-        // (width of a string, for example) never names a style option.
         let mut calls = vec![];
-        let mut i = range.start;
-        while i < range.end {
-            if tokens[i].word == "|" && i + 2 < range.end && tokens[i + 2].word == "(" {
-                calls.push(i + 1);
-            }
-            i = tokens[i].after;
-        }
+        self.collect(range, owner, &mut calls);
         // The final occurrence owns a singleton key. Repeated keys are
         // stored in order, including any inherited from the input value.
         let mut assigned = vec![false; keys.len()];
-        for call in calls.into_iter().rev() {
-            let name = options::key_name(tokens[call].word);
+        for (call, mut inner) in calls.into_iter().rev() {
+            let name = tokens[call].word;
             let Some(i) = keys
                 .iter()
                 .enumerate()
@@ -67,14 +103,97 @@ impl<'a> Site<'a> {
             assigned[i] = true;
             let k = &mut keys[i];
             (k.line, k.col) = index.position(self.offset(call));
-            if let Some(ast::Value::Keys(nested)) = &mut k.value {
+            let mut value = k.value.as_mut();
+            if let Some(ast::Value::Beside(_, body)) = value {
+                // In [position, text(...)] the options belong to the second item.
+                if !inner.is_empty()
+                    && tokens[inner.start].word == "["
+                    && tokens[inner.start].after == inner.end
+                {
+                    inner = inner.start + 1..inner.end - 1;
+                    inner.start = self.comma(inner.clone()) + 1;
+                }
+                value = Some(body.as_mut());
+            }
+            if let Some(ast::Value::Keys(nested)) = value {
                 // Bound defaults carry no source. Prefer the applying call
                 // unless the option itself was written inside that call.
                 if k.name == "style" {
                     set_default_site(nested, k.line, k.col);
                 }
-                self.locate(call + 2..tokens[call + 1].after - 1, index, nested);
+                self.locate(inner, "options", index, nested);
             }
+        }
+    }
+
+    // Follow the receiver of a direct call as well as the left side of a
+    // pipe. An appended item owns its arguments. Nested option expressions
+    // must never claim a field on the enclosing drawing.
+    fn collect(
+        &self,
+        mut range: Range<usize>,
+        owner: &str,
+        calls: &mut Vec<(usize, Range<usize>)>,
+    ) {
+        let t = &self.drawing.tokens;
+        while !range.is_empty()
+            && t[range.start].word == "("
+            && t[range.start].after == range.end
+        {
+            range = range.start + 1..range.end - 1;
+        }
+        if range.len() >= 2 && t[range.start + 1].word == "=" {
+            self.arguments(range, calls);
+            return;
+        }
+        let mut i = range.start;
+        while i + 1 < range.end {
+            let name = t[i].word;
+            if name == "(" {
+                self.collect(i + 1..t[i].after - 1, owner, calls);
+            } else if t[i + 1].word == "(" {
+                let mut inner = i + 2..t[i + 1].after - 1;
+                let append = super::options::repeated(owner, name);
+                // A pipe can supply the receiver or an explicit placeholder
+                // elsewhere. Only a written positional receiver owns fields.
+                if append || matches!(name, "with" | "offset") {
+                    let end = self.comma(inner.clone());
+                    let named = inner.start + 1 < end && t[inner.start + 1].word == "=";
+                    if !named && (end < inner.end || name == "with") {
+                        self.collect(inner.start..end, owner, calls);
+                        inner.start = (end + 1).min(inner.end);
+                    }
+                }
+                if append {
+                    calls.push((i, inner));
+                } else if super::arity(name).is_some() {
+                    self.arguments(inner, calls);
+                }
+                i += 1;
+            }
+            i = t[i].after;
+        }
+    }
+
+    fn comma(&self, range: Range<usize>) -> usize {
+        let t = &self.drawing.tokens;
+        let mut i = range.start;
+        while i < range.end && t[i].word != "," {
+            i = t[i].after;
+        }
+        i
+    }
+
+    fn arguments(&self, range: Range<usize>, calls: &mut Vec<(usize, Range<usize>)>) {
+        let t = &self.drawing.tokens;
+        let mut i = range.start;
+        while i < range.end {
+            let arg = i;
+            i = self.comma(i..range.end);
+            if arg + 1 < i && t[arg + 1].word == "=" {
+                calls.push((arg, arg + 2..i));
+            }
+            i += 1;
         }
     }
 
@@ -90,19 +209,23 @@ impl<'a> Site<'a> {
             return self.byte;
         }
         // A function in the pipeline can replace the entire path. Only
-        // built-in modifiers preserve the original data argument.
+        // known drawing operations preserve the original data argument.
         let mut next = end + 1;
         while next < self.tokens.end {
             if next + 2 >= self.tokens.end
                 || t[next].word != "|"
-                || options::arity(t[next + 1].word).is_none()
+                || !matches!(t[next + 1].word, "with" | "label" | "pin" | "mark")
                 || t[next + 2].word != "("
             {
                 return self.byte;
             }
             next = t[next + 2].after;
         }
-        let raw = &self.drawing.source[t[data].start..t[end - 1].end()];
+        let mut stop = data;
+        while stop < end && t[stop].word != "," {
+            stop = t[stop].after;
+        }
+        let raw = &self.drawing.source[t[data].start..t[stop - 1].end()];
         self.offset(data) + tokens::svg_offset(raw, offset)
     }
 }

@@ -1,22 +1,22 @@
 // Three boxes, two right-angle leaders and two labels.
-// The middle frame uses `rect("clean") | fit() | pad(12)`. The outer frame fits all
-// three boxes. Each leader uses `xy` for its elbow and `corner(8)` to
+// The middle frame uses `rect("clean", fit=true, pad=12)`. The outer frame fits all
+// three boxes. Each leader uses `xy` for its elbow and `corner=8` to
 // round it. The label sits above the midpoint of the horizontal leg.
 
 layer 0;
-draw rect([0, 0],[640, 300]) | fill("bg");
+draw rect([0, 0],[640, 300], fill="bg");
 
-options() | fill("track") | stroke("border") | width(1.2) as @box;
-draw rect([140, 208]) | size([160, 56]) | style(@box) | name("load");
-draw rect([340, 178]) | size([160, 116]) | style(@box) | name("clean");
-draw rect([530, 208]) | size([140, 56]) | style(@box) | name("write");
+options(fill="track", stroke="border", width=1.2) as @box;
+draw rect([140, 208], size=[160, 56], style=@box, name="load");
+draw rect([340, 178], size=[160, 116], style=@box, name="clean");
+draw rect([530, 208], size=[140, 56], style=@box, name="write");
 
 // Allow 12 pixels around the middle box.
 // Fit the dashed frame to all three boxes with 24 pixels of padding.
 layer 1;
-draw rect("clean") | fit() | pad(12) | fill("bg") | stroke("accent") | width(1);
-draw rect(["load","clean","write"]) | fit() | pad(24) | corner(12) | stroke("text_dim") | width(1)
-    | dash([6,4]);
+draw rect("clean", fit=true, pad=12, fill="bg", stroke="accent", width=1);
+draw rect(["load","clean","write"], fit=true, pad=24, corner=12, stroke="text_dim", width=1,
+    dash=[6,4]);
 
 layer 2;
 // Each elbow uses the end's x and the start's y.
@@ -26,20 +26,20 @@ anchor("clean","east") as @start2;
 anchor("write","west") as @end2;
 draw point(xy(@end1,@start1),"elbow1");
 draw point(xy(@end2,@start2),"elbow2");
-draw line(@start1,"elbow1",@end1) | corner(8) | stroke("accent") | width(1.6);
-draw line(@start2,"elbow2",@end2) | corner(8) | stroke("accent") | width(1.6);
+draw line(@start1,"elbow1",@end1, corner=8, stroke="accent", width=1.6);
+draw line(@start2,"elbow2",@end2, corner=8, stroke="accent", width=1.6);
 
 // Raise each label by 8 pixels.
-draw @start1 | lerp("elbow1",0.5) | offset([0,8]) | text("解析") | size(12) | color("text")
-    | anchor("base");
-draw @start2 | lerp("elbow2",0.5) | offset([0,8]) | text("写出") | size(12) | color("text")
-    | anchor("base");
+draw @start1 | lerp("elbow1",0.5) | offset([0,8]) | text("解析", size=12, color="text",
+    anchor="base");
+draw @start2 | lerp("elbow2",0.5) | offset([0,8]) | text("写出", size=12, color="text",
+    anchor="base");
 
 // A name used as a text position selects the center.
-draw text("load","读入") | size(13) | color("text") | anchor("center");
-draw text("clean","清洗") | size(13) | color("text") | anchor("center");
-draw text("write","落盘") | size(13) | color("text") | anchor("center");
+draw text("load","读入", size=13, color="text", anchor="center");
+draw text("clean","清洗", size=13, color="text", anchor="center");
+draw text("write","落盘", size=13, color="text", anchor="center");
 
 // Place the caption 34 pixels below the lower left anchor.
-draw "load" | anchor("south_west") | offset([0,-34]) | text("拐角用 xy，横段中点用 lerp") | size(11)
-    | color("text_dim");
+draw "load" | anchor("south_west") | offset([0,-34]) | text("拐角用 xy，横段中点用 lerp", size=11,
+    color="text_dim");

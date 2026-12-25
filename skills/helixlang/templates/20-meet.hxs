@@ -1,13 +1,13 @@
 // 出处：docs/topics/coordinates.md:1375（图 line-meet）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
-draw rect([0, 0],[240, 180]) | fill("bg");
-draw grid([0, 0],[240, 180],30) | stroke("border");
-draw point([30, 25],"a") | dot() | fill("text_dim");
-draw point([210, 25],"b") | dot() | fill("text_dim");
-draw point([140, 155],"c") | dot() | fill("text_dim");
-draw line("a","b","c") | close() | name("tri") | stroke("text_dim");
-draw line("c",[120, 25]) | name("cm") | stroke("accent") | width(1.6);
-draw line("b",[85, 90]) | name("bn") | stroke("warm") | width(1.6);
-draw meet("cm","bn") | name("g");   // 两条中线，交于重心
-draw line("a",[175, 90]) | stroke("text_dim") | dash([3,3]);
-draw circle("g",4) | fill("text");
+draw rect([0, 0],[240, 180], fill="bg");
+draw grid([0, 0],[240, 180],30, stroke="border");
+draw point([30, 25],"a", dot=true, fill="text_dim");
+draw point([210, 25],"b", dot=true, fill="text_dim");
+draw point([140, 155],"c", dot=true, fill="text_dim");
+draw line("a","b","c", close=true, name="tri", stroke="text_dim");
+draw line("c",[120, 25], name="cm", stroke="accent", width=1.6);
+draw line("b",[85, 90], name="bn", stroke="warm", width=1.6);
+draw meet("cm","bn", name="g");   // 两条中线，交于重心
+draw line("a",[175, 90], stroke="text_dim", dash=[3,3]);
+draw circle("g",4, fill="text");

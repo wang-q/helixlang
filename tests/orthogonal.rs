@@ -96,9 +96,8 @@ fn three_turns_make_a_stair() {
 /// The first horizontal leg leaves the rectangle from the east.
 #[test]
 fn a_step_from_a_box_leaves_through_the_first_side() {
-    let fig = ok(
-        "draw rect([40, 60],[120, 100]) | name('r');\ndraw line('r',hv([200, 140]));",
-    );
+    let fig =
+        ok("draw rect([40, 60],[120, 100], name='r');\ndraw line('r',hv([200, 140]));");
     let (start, segs) = path(&fig);
     assert!(close(start, 120.0, 80.0), "起点在东边中点上：{start:?}");
     assert!(close(line_to(&segs[0]), 200.0, 80.0), "横到拐点");
@@ -109,7 +108,7 @@ fn a_step_from_a_box_leaves_through_the_first_side() {
 #[test]
 fn a_step_into_a_box_enters_on_the_side_it_comes_from() {
     let fig =
-        ok("draw rect([200, 60],[280, 100]) | name('b');\ndraw line([0, 0],hv('b'));");
+        ok("draw rect([200, 60],[280, 100], name='b');\ndraw line([0, 0],hv('b'));");
     let (_, segs) = path(&fig);
     assert_eq!(segs.len(), 2, "{segs:?}");
     assert!(close(line_to(&segs[0]), 240.0, 0.0), "拐点在中心正下方");
@@ -138,7 +137,7 @@ fn a_relative_step_turns_from_where_it_stands() {
 /// `hv` follows the canvas axes even inside a rotated group.
 #[test]
 fn a_turned_group_keeps_the_corner_on_the_page() {
-    let fig = ok("draw group() | rotate(90) { draw line([0, 0],hv([100, 60])); }");
+    let fig = ok("draw group(rotate=90) { draw line([0, 0],hv([100, 60])); }");
     let (_, segs) = path(&fig);
     assert_eq!(segs.len(), 2, "{segs:?}");
     // (100, 60) 转过 90° 落在 (-60, 100)；拐点取它的横坐标与原点的纵坐标。
@@ -150,7 +149,7 @@ fn a_turned_group_keeps_the_corner_on_the_page() {
 #[test]
 fn a_label_at_halfway_sits_on_the_turned_path() {
     let fig = ok(
-        "draw line([0, 0],hv([100, 60])) | name('l'); draw point(on_path('l',0.5),'m');",
+        "draw line([0, 0],hv([100, 60]), name='l'); draw point(on_path('l',0.5),'m');",
     );
     let Some(place) = fig.names.get("m") else {
         panic!("点了名就该在名字表里：{:?}", fig.names.keys());
@@ -176,7 +175,7 @@ fn a_turn_and_a_sine_share_one_line() {
 /// `close` 收口时最后一段是直的，从终点回到起点。
 #[test]
 fn a_closed_turn_comes_back_straight() {
-    let fig = ok("draw line([0, 0],hv([100, 60])) | close();");
+    let fig = ok("draw line([0, 0],hv([100, 60]), close=true);");
     let (start, segs) = path(&fig);
     assert_eq!(segs.len(), 3, "{segs:?}");
     assert!(close(line_to(&segs[2]), start.x, start.y), "回到起点");
@@ -243,7 +242,7 @@ fn only_a_line_has_turns() {
 /// `wave` requires a straight chord. An orthogonal step bends along the way.
 #[test]
 fn a_wave_and_a_turn_are_one_too_many() {
-    let message = err("draw line([0, 0],hv([100, 60])) | wave([6, 20]);");
+    let message = err("draw line([0, 0],hv([100, 60]), wave=[6, 20]);");
     assert!(message.contains("wave"), "{message}");
     assert!(message.contains("hv"), "{message}");
 }
@@ -251,7 +250,7 @@ fn a_wave_and_a_turn_are_one_too_many() {
 /// `corner` indexes written vertices. The elbow of an orthogonal step is implicit.
 #[test]
 fn a_corner_and_a_turn_are_one_too_many() {
-    let message = err("draw line([0, 0],hv([100, 60])) | corner(12);");
+    let message = err("draw line([0, 0],hv([100, 60]), corner=12);");
     assert!(message.contains("corner"), "{message}");
     assert!(
         message.contains("cannot be in the same `line`"),

@@ -75,7 +75,7 @@ impl Compiler<'_> {
             };
             let Some(Value::Keys(local)) = key.value else {
                 self.diags.push(bad(
-                    "Expected `branch(options() | name('A') | stroke('warm'))`".into(),
+                    "Expected `branch(options(name='A', stroke='warm'))`".into(),
                 ));
                 continue;
             };
@@ -172,7 +172,7 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line,
                 col: 1,
-                msg: "A position in `support(size,position)` and `branch` require a rectangular tree".into(),
+                msg: "A position in `support=[size,position]` and `branch` require a rectangular tree".into(),
             });
         }
         self.report_leftovers(&keys);

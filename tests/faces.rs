@@ -68,7 +68,7 @@ fn a_figure_lays_a_bold_run_out_in_that_file() {
     let family = read("assets/fonts/NotoSansSC-ascii.ttf")
         .with_bold(read("assets/fonts/Arimo-ascii-italic.ttf"));
     let figure = match compile_with_font(
-        "draw text([0, 0],\"[abc]{cut=bold}\") | size(10);",
+        "draw text([0, 0],\"[abc]{cut=bold}\", size=10);",
         &Vars::new(),
         &family,
     ) {
@@ -96,7 +96,7 @@ fn the_pdf_writer_embeds_the_bold_file() {
     let family = read("assets/fonts/NotoSansSC-ascii.ttf")
         .with_bold(read("tests/fixtures/cff-subset.otf"));
     let figure = match compile_with_font(
-        "draw text([0, 0],\"[x]{cut=bold}\") | size(10);",
+        "draw text([0, 0],\"[x]{cut=bold}\", size=10);",
         &Vars::new(),
         &family,
     ) {
@@ -175,7 +175,7 @@ fn a_mono_run_keeps_the_mono_stack() {
     let family = read("assets/fonts/NotoSansSC-ascii.ttf")
         .with_bold(read("assets/fonts/Arimo-ascii-italic.ttf"));
     let figure = match compile_with_font(
-        "draw text([0, 0],\"[abc]{cut=bold}\") | face('mono') | size(10);",
+        "draw text([0, 0],\"[abc]{cut=bold}\", face='mono', size=10);",
         &Vars::new(),
         &family,
     ) {
@@ -206,7 +206,7 @@ fn the_cli_takes_a_face_per_cut() {
     fs::create_dir_all(&dir).expect("建不了临时目录");
     fs::write(
         dir.join("f.hxs"),
-        "draw text([0, 0],\"[abc]{cut=bold}\") | size(10);",
+        "draw text([0, 0],\"[abc]{cut=bold}\", size=10);",
     )
     .expect("写不了测试文件");
     let base = env!("CARGO_MANIFEST_DIR");

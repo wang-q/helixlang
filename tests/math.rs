@@ -287,9 +287,9 @@ fn a_sum_stacks_its_limits_only_when_it_stands_alone() {
     // Display style puts the limits over and under the operator; text style
     // pushes them to its right. So the standing formula is taller and the
     // inline one is wider — the same formula, two shapes.
-    let display = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}") | size(20);"#);
+    let display = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}", size=20);"#);
     let inline =
-        boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}") | inline() | size(20);"#);
+        boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}", inline=true, size=20);"#);
     assert!(
         display.ascent > inline.ascent + 2.0,
         "display {} vs inline {}",
@@ -306,8 +306,8 @@ fn a_sum_stacks_its_limits_only_when_it_stands_alone() {
 
 #[test]
 fn a_fraction_is_full_size_when_display_and_cramped_when_inline() {
-    let display = boxed(r#"draw math([0, 0],"\frac{a}{b}") | size(20);"#);
-    let inline = boxed(r#"draw math([0, 0],"\frac{a}{b}") | inline() | size(20);"#);
+    let display = boxed(r#"draw math([0, 0],"\frac{a}{b}", size=20);"#);
+    let inline = boxed(r#"draw math([0, 0],"\frac{a}{b}", inline=true, size=20);"#);
     assert!(
         display.ascent > inline.ascent + 1.0,
         "display {} vs inline {}",
@@ -327,15 +327,15 @@ fn a_formula_stands_alone_unless_it_asks_for_inline() {
     // The default is display, which is the opposite of TeX's own default: a
     // figure has no prose line to sit inside.
     let plain = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}");"#);
-    let inline = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}") | inline();"#);
+    let inline = boxed(r#"draw math([0, 0],"\sum_{i=1}^{n} x_{i}", inline=true);"#);
     assert!(plain.ascent > inline.ascent + 2.0);
 }
 
 #[test]
-fn a_flag_with_a_value_is_not_a_key() {
-    let diags = helixlang::compile(r#"draw math([0, 0],"x") | inline(true);"#)
-        .expect_err("value");
-    assert!(diags.iter().any(|d| d.msg.contains("Arity")), "{diags:?}");
+fn a_flag_requires_a_boolean() {
+    let diags =
+        helixlang::compile(r#"draw math([0, 0],"x", inline=1);"#).expect_err("value");
+    assert!(diags.iter().any(|d| d.msg.contains("boolean")), "{diags:?}");
 }
 
 #[test]

@@ -6,18 +6,18 @@
 ## 裁切的范围
 
 把从裁切位置起需要裁切的图元放入一个组。组结束后继续正常绘制，多个窗口取交集时逐层嵌套。
-同一个组的管道上多次写 `clip` 只保留最后一个窗口。窗口的几何计入画框，内部图元超出窗口的部分不扩大画框。
+要给已有的组换窗口，用 `with(clip="window")`。窗口的几何计入画框，内部图元超出窗口的部分不扩大画框。
 
 ```hxs
-draw circle([0,0],16) | name("w");
-draw group() | clip("w") {
-    draw line([-24,0],[24,0]) | width(2);
+draw circle([0,0],16, name="w");
+draw group(clip="w") {
+    draw line([-24,0],[24,0], width=2);
 }
 draw text([24,0],"A");
 ```
 
 横穿圆的直线保留中间 32 个单位，右侧的 A 在组外。只有图元值时也可以写
-`draw group([line([-24,0],[24,0]) | width(2)]) | clip("w");`。
+`draw group([line([-24,0],[24,0], width=2)], clip="w");`。
 组内绑定只在组内有效。组外还要读取的值提前绑定，文件末尾返回结果的表达式留在组外。
 `layer` 与纸张设置写在顶层。要裁切不同层的内容，在各层分别放置裁切组。
 
@@ -27,26 +27,26 @@ draw text([24,0],"A");
 离开子组恢复父组的设置。同一组内要换间距时，分成两个子组或把距离传给 `beside`。
 
 ```hxs
-draw point([0,0],"a") | dot();
-draw group() | spacing([90,30]) {
+draw point([0,0],"a", dot=true);
+draw group(spacing=[90,30]) {
     draw "a" | beside("right") | circle(5);
     draw "a" | beside("above") | circle(5);
 }
 draw "a" | beside("left",20) | circle(5);
 ```
 
-右侧圆心距点 a 为 90，上方为 30，左侧为 20。斜向的 `spacing(60)` 沿指定方向量 60，
-`spacing([60,60])` 在两个轴上各量 60。单个图形可以直接给 `beside` 传距离。
-绑定的组和 Rust 注册的图块都在放置时读取间距。同一个 `@mark` 可以写 `draw @mark | spacing(12);`，
-再次放置时写 `draw @mark | spacing(20);`。
+右侧圆心距点 a 为 90，上方为 30，左侧为 20。斜向的 `spacing=60` 沿指定方向量 60，
+`spacing=[60,60]` 在两个轴上各量 60。单个图形可以直接给 `beside` 传距离。
+绑定的组和 Rust 注册的图块都在放置时读取间距。同一个 `@mark` 可以写 `draw @mark | with(spacing=12);`，
+再次放置时写 `draw @mark | with(spacing=20);`。
 
 ## 纸张设置
 
 `page` 接受一个选项值，至少指定 `bbox`、`left` 和 `right` 中的一项。只构造或绑定选项不会改变纸张。
 
 ```hxs
-options() | bbox([[0,0],[240,140]]) | left(10) as @paper;
-page @paper | right(230);
+options(bbox=[[0,0],[240,140]], left=10) as @paper;
+page @paper | with(right=230);
 draw line([-20,70],[260,70]);
 ```
 
@@ -54,11 +54,11 @@ draw line([-20,70],[260,70]);
 一起定下画框。后续图元照常绘制，画框保持不变。
 `left` 和 `right` 只在输出时收窄纸张，不改变 `anchor("ink",…)` 读到的范围。
 
-换一张图，只设 `page options() | bbox([[0,0],[30,20]]);`，画一个 `draw circle([50,10],5);`。
+换一张图，只设 `page options(bbox=[[0,0],[30,20]]);`，画一个 `draw circle([50,10],5);`。
 先执行 `page`，纸宽为 30。先画圆再执行 `page`，圆的右边缘连同半个单位的描边计入画框，纸宽为 55.5。
 
-一份图稿可以多次执行 `page`，后一次只覆盖它指定的边。画框只可定一次。单个选项值按普通管道规则
-保留同名选项的最后一次设置。两边重合或交错时报错。`trim(" A ")` 继续返回文本 `"A"`。
+一份图稿可以多次执行 `page`，后一次只覆盖它指定的边。画框只可定一次。要在已有选项上改动裁切位置，
+可以写 `page @paper | with(left=8);`。两边重合或交错时报错。`trim(" A ")` 继续返回文本 `"A"`。
 
 ## 同一张图中的四条指令
 
@@ -66,27 +66,27 @@ draw line([-20,70],[260,70]);
 `layer 0` 画矩形，`layer 1` 画圆。`each` 依次取四个方向，每次用 `draw` 画一个圆。
 
 ```hxs
-options() | bbox([[0,0],[160,96]]) as @paper;
-page @paper | left(8) | right(152);
+options(bbox=[[0,0],[160,96]]) as @paper;
+page @paper | with(left=8, right=152);
 
 layer 0;
-draw rect([24,16],[136,80]) | name("window") | fill("track");
+draw rect([24,16],[136,80], name="window", fill="track");
 draw point([80,48],"p");
 
 layer 1;
 ["left","right","above","below"] as @dirs;
-(d => "p" | beside(@d) | circle(10) | fill("warm")) as @mark;
-draw group() | spacing([56,32]) | clip("window") {
+(d => "p" | beside(@d) | circle(10, fill="warm")) as @mark;
+draw group(spacing=[56,32], clip="window") {
     each @dirs as @d { draw @mark(@d); }
 }
 count(@dirs)
 ```
 
-矩形的宽高为 112 和 64。`spacing([56,32])` 让圆心从中心点 p 沿横向移动 56 或沿纵向移动 32，
-正好落在各边中点。`clip("window")` 保留每个圆在矩形里面的一半。输出纸张宽 144、高 96，文件返回 4。
+矩形的宽高为 112 和 64。`spacing=[56,32]` 让圆心从中心点 p 沿横向移动 56 或沿纵向移动 32，
+正好落在各边中点。`clip="window"` 保留每个圆在矩形里面的一半。输出纸张宽 144、高 96，文件返回 4。
 
-也可以把整个 `draw group() { … }` 换成
-`draw @dirs | map(@mark) | group() | spacing([56,32]) | clip("window");`。
+也可以把整个 `draw group(spacing=[56,32], clip="window") { … }` 换成
+`draw @dirs | map(@mark) | group(spacing=[56,32], clip="window");`。
 两种写法的 SVG 相同。要在编辑器中定位到某一轮，保留 `each`，四个圆分别带有第 1 到第 4 轮的来源记录。
 
 ## 验收记录

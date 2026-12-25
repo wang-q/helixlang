@@ -27,7 +27,7 @@ fn drawn(src: &str) -> String {
 #[test]
 fn a_formula_is_not_a_document_inside_the_document() {
     let out = drawn(
-        r#"draw math([40, 60],"x^2") | size(16); draw math([40, 20],"\frac{1}{2}") | size(16);"#,
+        r#"draw math([40, 60],"x^2", size=16); draw math([40, 20],"\frac{1}{2}", size=16);"#,
     );
     assert_eq!(
         out.matches("<svg").count(),
@@ -43,7 +43,7 @@ fn a_formula_is_not_a_document_inside_the_document() {
 
 #[test]
 fn a_formula_sits_at_the_corner_the_caller_asked_for() {
-    let out = drawn(r#"draw math([200, 100],"x") | size(20);"#);
+    let out = drawn(r#"draw math([200, 100],"x", size=20);"#);
     let start =
         out.find("translate(").expect("公式应当写成一条平移的 g") + "translate(".len();
     let rest = &out[start..];
@@ -52,7 +52,7 @@ fn a_formula_sits_at_the_corner_the_caller_asked_for() {
         .split_whitespace()
         .map(|v| v.parse().expect("translate 只有两个数"))
         .collect();
-    assert_eq!(at[0], 200.0, "`anchor('base_west')` 的左边就是给的 x");
+    assert_eq!(at[0], 200.0, "`anchor='base_west'` 的左边就是给的 x");
     assert!(
         at[1] < -100.0 && at[1] > -140.0,
         "y 是基线上移一个 ascent，落在 -100 与 -140 之间，实际 {}",
@@ -65,7 +65,7 @@ fn a_nonpositive_size_ir_formula_is_not_written() {
     use helixlang::ir::Item;
 
     let mut figure =
-        compile(r#"draw math([40, 60],"x") | size(16);"#).expect("公式应当编译");
+        compile(r#"draw math([40, 60],"x", size=16);"#).expect("公式应当编译");
     let Item::Math { size, .. } = &mut figure.items[0] else {
         panic!("没有公式");
     };
@@ -82,7 +82,7 @@ fn a_formula_that_fails_svg_retypesetting_is_skipped_without_a_diagnostic() {
     use helixlang::ir::Item;
 
     let mut figure =
-        compile(r#"draw math([40, 60],"x") | size(16);"#).expect("公式应当编译");
+        compile(r#"draw math([40, 60],"x", size=16);"#).expect("公式应当编译");
     let Item::Math { latex, .. } = &mut figure.items[0] else {
         panic!("没有公式");
     };
@@ -98,7 +98,7 @@ fn a_formula_that_fails_svg_retypesetting_is_skipped_without_a_diagnostic() {
 #[test]
 fn nothing_carries_an_id() {
     let out = drawn(
-        r#"draw math([0, 0],"\sqrt{2}") | size(14); draw math([0, 40],"\alpha + \beta") | size(14);"#,
+        r#"draw math([0, 0],"\sqrt{2}", size=14); draw math([0, 40],"\alpha + \beta", size=14);"#,
     );
     assert!(
         !out.contains("id=\""),
@@ -108,7 +108,7 @@ fn nothing_carries_an_id() {
 
 #[test]
 fn svg_retypesets_math_from_item_color_while_pdf_uses_part_colors() {
-    let mut figure = compile(r#"draw math([0, 0],"x") | size(16) | color('warm');"#)
+    let mut figure = compile(r#"draw math([0, 0],"x", size=16, color='warm');"#)
         .expect("公式应当编译");
     let Item::Math { color, parts, .. } = &mut figure.items[0] else {
         panic!("没有公式");
@@ -144,8 +144,8 @@ fn svg_retypesets_math_from_item_color_while_pdf_uses_part_colors() {
 
 #[test]
 fn math_outline_stroke_width_scales_with_formula_size() {
-    let small = drawn(r#"draw math([0, 0],"\angl{ABC}") | size(10);"#);
-    let large = drawn(r#"draw math([0, 0],"\angl{ABC}") | size(30);"#);
+    let small = drawn(r#"draw math([0, 0],"\angl{ABC}", size=10);"#);
+    let large = drawn(r#"draw math([0, 0],"\angl{ABC}", size=30);"#);
     assert!(
         small.contains("stroke-width=\"0.4\""),
         "10px 公式的轮廓线宽应为 0.4：{small}"
@@ -159,7 +159,7 @@ fn math_outline_stroke_width_scales_with_formula_size() {
 #[test]
 fn svg_and_pdf_clamp_finite_ir_colour_channels() {
     let mut figure =
-        compile("draw line([0, 0],[10, 0]) | stroke('text');").expect("图应当编译");
+        compile("draw line([0, 0],[10, 0], stroke='text');").expect("图应当编译");
     let Item::Line { style, .. } = &mut figure.items[0] else {
         panic!("没有路径");
     };
@@ -182,7 +182,7 @@ fn svg_and_pdf_clamp_finite_ir_colour_channels() {
 /// 作者决定了一个颜色；现在没墨的点在编译期就报错，它自己也不画了。
 #[test]
 fn a_dot_is_written_in_the_colour_it_was_given() {
-    let out = drawn("draw point([5, 5],'a') | dot() | fill('warm');");
+    let out = drawn("draw point([5, 5],'a', dot=true, fill='warm');");
     assert!(
         out.contains(r##"<circle cx="5" cy="-5" r="2" fill="#ffb861"/>"##),
         "圆点用的是 warm：\n{out}"
@@ -205,27 +205,25 @@ fn a_dot_with_no_colour_is_not_drawn_in_some_other_one() {
     assert!(!out.contains("<circle"), "没墨的点不该出现：\n{out}");
 }
 
-/// `line_join` and `cap` are independent. SVG defaults to miter with a limit of
+/// `join` and `cap` are independent. SVG defaults to miter with a limit of
 /// four line widths, so write TikZ's limit of ten explicitly.
 #[test]
 fn a_join_writes_its_type_and_keeps_the_ceiling() {
-    let out = drawn("draw line([0, 0],[20, 30],[40, 0]) | width(10);");
+    let out = drawn("draw line([0, 0],[20, 30],[40, 0], width=10);");
     assert!(
         out.contains(r#"stroke-miterlimit="10""#),
         "默认的 miter 要把上限写出来：\n{out}"
     );
     assert!(!out.contains("stroke-linejoin"), "默认值不写：\n{out}");
 
-    let out =
-        drawn("draw line([0, 0],[20, 30],[40, 0]) | width(10) | line_join('round');");
+    let out = drawn("draw line([0, 0],[20, 30],[40, 0], width=10, join='round');");
     assert!(out.contains(r#"stroke-linejoin="round""#), "圆角：\n{out}");
     assert!(
         !out.contains("stroke-miterlimit"),
         "圆角用不上上限：\n{out}"
     );
 
-    let out =
-        drawn("draw line([0, 0],[20, 30],[40, 0]) | width(10) | line_join('bevel');");
+    let out = drawn("draw line([0, 0],[20, 30],[40, 0], width=10, join='bevel');");
     assert!(out.contains(r#"stroke-linejoin="bevel""#), "斜切：\n{out}");
 }
 
@@ -233,13 +231,13 @@ fn a_join_writes_its_type_and_keeps_the_ceiling() {
 /// 默认的 `butt` 两处相同，写出来只会让文件多一个默认值。
 #[test]
 fn a_cap_names_the_end_svg_knows_it_by() {
-    let out = drawn("draw line([0, 0],[20, 0]) | width(10);");
+    let out = drawn("draw line([0, 0],[20, 0], width=10);");
     assert!(!out.contains("stroke-linecap"), "默认的 butt 不写：\n{out}");
 
-    let out = drawn("draw line([0, 0],[20, 0]) | width(10) | cap('rect');");
+    let out = drawn("draw line([0, 0],[20, 0], width=10, cap='rect');");
     assert!(out.contains(r#"stroke-linecap="square""#), "方角：\n{out}");
 
-    let out = drawn("draw line([0, 0],[20, 0]) | width(10) | cap('round');");
+    let out = drawn("draw line([0, 0],[20, 0], width=10, cap='round');");
     assert!(out.contains(r#"stroke-linecap="round""#), "半圆：\n{out}");
 }
 
@@ -248,7 +246,7 @@ fn a_cap_names_the_end_svg_knows_it_by() {
 #[test]
 fn a_doubled_stroke_is_one_path_drawn_twice() {
     let out = drawn(
-        "draw line([0, 0],[20, 0]) | width(2) | double('bg') | stroke('text') | fill('text');",
+        "draw line([0, 0],[20, 0], width=2, double='bg', stroke='text', fill='text');",
     );
     assert_eq!(
         out.matches("<path").count(),
@@ -271,7 +269,7 @@ fn a_doubled_stroke_is_one_path_drawn_twice() {
 #[test]
 fn a_core_of_its_own_widens_the_doubled_pile() {
     let out =
-        drawn("draw line([0, 0],[20, 0]) | width(2) | double('bg',7) | stroke('text');");
+        drawn("draw line([0, 0],[20, 0], width=2, double=['bg',7], stroke='text');");
     assert!(
         out.contains("stroke-width=\"11\""),
         "外圈是两倍线宽加芯宽：\n{out}"
@@ -279,12 +277,12 @@ fn a_core_of_its_own_widens_the_doubled_pile() {
     assert!(out.contains("stroke-width=\"7\""), "芯是 `core`：\n{out}");
 }
 
-/// With `centers(6)` and a stroke width of two, the core is four and the outer
+/// With `centers=6` and a stroke width of two, the core is four and the outer
 /// width is eight (`pgfmanual-en-tikz-actions.tex:563`).
 #[test]
 fn a_centre_distance_is_the_core_plus_one_border() {
     let out = drawn(
-        "draw line([0, 0],[20, 0]) | width(2) | double('bg') | centers(6) | stroke('text');",
+        "draw line([0, 0],[20, 0], width=2, double='bg', centers=6, stroke='text');",
     );
     assert!(
         out.contains("stroke-width=\"8\""),
@@ -299,8 +297,7 @@ fn a_centre_distance_is_the_core_plus_one_border() {
 /// Without `centers` the core matches the line width, spacing the strokes two widths apart.
 #[test]
 fn without_a_centre_distance_the_core_is_the_line_width() {
-    let out =
-        drawn("draw line([0, 0],[20, 0]) | width(2) | double('bg') | stroke('text');");
+    let out = drawn("draw line([0, 0],[20, 0], width=2, double='bg', stroke='text');");
     assert!(out.contains("stroke-width=\"6\""), "外圈三个线宽：\n{out}");
     assert!(out.contains("stroke-width=\"2\""), "芯一个线宽：\n{out}");
 }
@@ -308,13 +305,12 @@ fn without_a_centre_distance_the_core_is_the_line_width() {
 /// miter 的上限总要写出来：SVG 的默认是 4，不是 TikZ 的 10。
 #[test]
 fn the_miter_ceiling_is_written_and_can_be_moved() {
-    let out = drawn("draw line([0, 0],[20, 0],[0, 5]) | width(4);");
+    let out = drawn("draw line([0, 0],[20, 0],[0, 5], width=4);");
     assert!(
         out.contains(r#"stroke-miterlimit="10""#),
         "默认是十倍线宽：\n{out}"
     );
-    let out =
-        drawn("draw line([0, 0],[20, 0],[0, 5]) | width(4) | line_join('miter',25);");
+    let out = drawn("draw line([0, 0],[20, 0],[0, 5], width=4, join=['miter',25]);");
     assert!(
         out.contains(r#"stroke-miterlimit="25""#),
         "写了的数照抄：\n{out}"
@@ -324,20 +320,18 @@ fn the_miter_ceiling_is_written_and_can_be_moved() {
 /// 数圈规则只跟面走：没有面的路径写不写它都一样，所以不写出来。
 #[test]
 fn the_fill_rule_is_only_written_where_there_is_a_fill() {
-    let out = drawn(
-        "draw line([0, 0],[20, 30],[40, 0]) | fill('text') | fillrule('evenodd');",
-    );
+    let out =
+        drawn("draw line([0, 0],[20, 30],[40, 0], fill='text', fillrule='evenodd');");
     assert!(
         out.contains(r#"fill-rule="evenodd""#),
         "有面才写规则：\n{out}"
     );
 
-    let out = drawn(
-        "draw line([0, 0],[20, 30],[40, 0]) | stroke('text') | fillrule('evenodd');",
-    );
+    let out =
+        drawn("draw line([0, 0],[20, 30],[40, 0], stroke='text', fillrule='evenodd');");
     assert!(!out.contains("fill-rule"), "没有面，规则无从谈起：\n{out}");
 
-    let out = drawn("draw line([0, 0],[20, 30],[40, 0]) | fill('text');");
+    let out = drawn("draw line([0, 0],[20, 30],[40, 0], fill='text');");
     assert!(!out.contains("fill-rule"), "默认的 nonzero 不写：\n{out}");
 }
 
@@ -345,40 +339,41 @@ fn the_fill_rule_is_only_written_where_there_is_a_fill() {
 /// 折成正角、flag 一律写 0"，`0 → −90` 因此画成错方向的四分之一。
 #[test]
 fn an_arc_writes_its_direction_in_the_sweep_flag() {
-    let out = drawn("draw arc([0, 0]) | r(10) | angle([0,90]);");
+    let out = drawn("draw arc([0, 0], r=10, angle=[0,90]);");
     assert!(out.contains("A 10 10 0 0 0"), "逆时针是 0：\n{out}");
-    let out = drawn("draw arc([0, 0]) | r(10) | angle([0,-90]);");
+    let out = drawn("draw arc([0, 0], r=10, angle=[0,-90]);");
     assert!(out.contains("A 10 10 0 0 1"), "顺时针是 1：\n{out}");
-    let out = drawn("draw arc([0, 0]) | r(10) | angle([0,-270]);");
+    let out = drawn("draw arc([0, 0], r=10, angle=[0,-270]);");
     assert!(out.contains("A 10 10 0 1 1"), "过半圈、顺时针：\n{out}");
-    let out = drawn("draw arc([0, 0]) | r(10) | angle([0,270]);");
+    let out = drawn("draw arc([0, 0], r=10, angle=[0,270]);");
     assert!(out.contains("A 10 10 0 1 0"), "过半圈、逆时针：\n{out}");
 }
 
-/// The phase in `dash(pattern,phase)` has the sign used by SVG's `stroke-dashoffset`.
+/// The phase in `dash=[pattern,phase]` has the sign used by SVG's `stroke-dashoffset`.
 #[test]
 fn a_dash_phase_is_the_offset_into_the_pattern() {
-    let out = drawn("draw line([0, 0],[100, 0]) | dash([20,10],10);");
+    let out = drawn("draw line([0, 0],[100, 0], dash=[[20,10],10]);");
     assert!(out.contains(r#"stroke-dasharray="20 10""#), "{out}");
     assert!(
         out.contains(r#"stroke-dashoffset="10""#),
         "相位写进偏移：\n{out}"
     );
 
-    let out = drawn("draw line([0, 0],[100, 0]) | dash([20,10]);");
+    let out = drawn("draw line([0, 0],[100, 0], dash=[20,10]);");
     assert!(!out.contains("dashoffset"), "零相位不写：\n{out}");
 
-    let out = drawn("draw line([0, 0],[100, 0]) | dash([20,10],5) | dash('solid');");
+    let out =
+        drawn("draw line([0, 0],[100, 0], dash=[[20,10],5]) | with(dash='solid');");
     assert!(!out.contains("dashoffset"), "没有虚线就没有相位：\n{out}");
 }
 
 #[test]
 fn text_preserves_measured_edge_and_repeated_spaces() {
     for source in [
-        r#"draw text([0,0],"  a b  ") | anchor('base_east');"#,
+        r#"draw text([0,0],"  a b  ", anchor='base_east');"#,
         r#"draw text([0,0],"a  b");"#,
         r#"draw text([0,0],"[a  b]{color=warm} c");"#,
-        r#"draw rect([0,0]) | text("a  b");"#,
+        r#"draw rect([0,0], text="a  b");"#,
         r#"draw row([0,0],["a  b"]);"#,
     ] {
         let output = drawn(source);
