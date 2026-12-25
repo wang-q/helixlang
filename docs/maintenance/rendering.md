@@ -21,6 +21,23 @@
 [位图测试](../../tests/raster_output.rs)另查翻转、插值和裁切。
 `svg::to_print_svg_with_subsets` 同时嵌入 PNG 和文字所需字形。Firefox 实测两种采样下的 Heatmap 标签均可选中，宽度与完整嵌入字体相差不到 0.00001 像素。Poppler 检查两份 PDF，原图均保留 2 列 1 行，插值标志分别为 yes 和 no。
 
+### 0.4 写出与精度复核
+
+以下为 HelixLang `ad9da19`、HelixExpr 0.1.5 和 Linux 上的审查基线。文件数和图元数按当时的工作树统计。
+
+用 `git ls-files '*.hxs'` 取 6 份教程、7 份图稿、58 份技能模板和 1 份宿主测试输入。模板含教程副本，按文件计数。同名 TSV 经 `table::read` 传入，`tests/expr_host/marker.hxs` 另传 `radius=5`。每份分别交给 `compile_with`、`execute_with`、`compile_with_source_map`，统一使用内置字体。
+
+- 三个入口的 SVG 在每份文件上逐字节一致。后两个入口的 `result_text()` 相同。带来源的入口中，来源条数逐图等于图元数，合计 2,533 项。来源条数相同不能证明每条来源的位置正确，具体行号另见[来源测试](../../tests/path_maps.rs)。
+- `compile` 只返回图形，仍会执行末尾表达式。`execute` 还区分没有返回值和显式 `null`。保留这两个入口。调用方已经排好图元时可用 `figure_of`，它无法替代语言层的名字解析和布局。
+- 13 份教程和图稿都生成了可用 XML 解析器读取的 SVG 和含 SVG 的 HTML。默认字体下各有 10 份生成 PDF 和 PNG。`bars`、`callout` 和单位圆缺中文字形，显式传入本机 Noto Sans CJK 中文正体和粗体子集后，三份均成功导出。这里检查文件生成与格式标识，未逐像素比对。
+- [输出样例](../spec/output.md#同一份图稿的输出)的四种文件输出均另行返回 48。SVG 和 HTML 的视口为 `-12 -42.5 72.25 36.5`，PNG 为 145 × 73，PDF 页面约为 34.134 × 17.244 点，12 列 3 行的终端输出包含连续八个短横线。
+
+修订时核对了以下三项。
+
+- [文字与数值](../spec/rendering.md#文字与数值)规定绘制文字和 HTML 标题的字符范围。[写出测试](../../tests/svg_fidelity.rs)核对宿主输入、嵌套语句行号、回车和非法码位，[命令行测试](../../tests/cli.rs)核对失败时不生成 SVG。
+- 所有坐标都改用能还原单精度值的数字时，7 份 SVG 金样中有 6 份变化，181 组文档图中有 3 组在原生与 WASM 间不一致。改为只提高小尺寸和相邻点接近的路径的精度后，7 份金样保持原样。路径与投影分册中有闭合曲线的端点相差很小，重出插图后 181 组均一致。
+- [图表测试](../../tests/chart.rs)比较线性轴和对数轴的自动与显式范围。两组各自的 SVG 相同，绘图坐标仍拒绝 `1e50`。
+
 ## 跨格式像素检查
 
 先运行 `cargo build --bin hxs`，再运行 `python3 tools/check_render.py`。

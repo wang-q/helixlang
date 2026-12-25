@@ -18,7 +18,7 @@
 
 ## 数据图与图元复用
 
-[数据坐标与可复用图元](design/16-data-graphics.md)已完成。散点标记、长表与样式表、共享范围和跨系列标注见[数据图 P0 至 P3 验收](maintenance/data-graphics.md#最终验收)。
+[数据坐标与可复用图元](DESIGN.md#散点标记与图例)已完成。散点标记、长表与样式表、共享范围和跨系列标注见[数据图 P0 至 P3 验收](maintenance/data-graphics.md#最终验收)。
 
 ## 大规模系统发育树
 

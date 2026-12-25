@@ -67,6 +67,21 @@ Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。�
 
 变量和数组的写法见[语言规范](HELIXLANG.md#29-变量)，逐行取点的例子见[变量、数组和数据表](spec/data.md)。
 
+### 库文件与静态导入
+
+两份图稿可以从同一文件取得构造标记的函数。库用末表达式决定公开哪些值，辅助函数和局部绑定留在文件内。
+直接拼接源码会让同名绑定互相影响，宿主逐项注入函数则要求每个调用方自行组织依赖。
+[静态导入](spec/programs.md#静态导入)把依赖写在文件开头，执行前就能发现闭环和未使用的错误库。
+
+[文件加载](../src/compile/files.rs)由宿主提供项目内的文件身份和源码。HelixExpr 检查依赖图并保存闭包的定义环境，
+[绘图宿主](../src/syntax/parse/imports.rs)先绑定入口，再用同一份求值额度初始化库和运行图稿。每次编译只初始化一次同一文件。
+入口的表格按参数传入，标记的位置由使用者决定。加载失败沿导入链定位，函数调用失败按实际调用帧报告。
+一个库转交另一个库的函数时，转交文件可能只出现在导入链中。
+
+函数值还保留定义位置。普通图元记录传给 `draw` 后，绘图来源指向消费位置。把多轮 `each` 改成一次 `draw group(…)`
+会合并绘图来源。Rust 注册的图块在注册时计算正文，仍用 `usepic` 放置。两者与库函数的求值时机和来源不同。
+[双实例与散点图例](maintenance/hxs-libraries.md#双实例与散点图例)比较了函数返回记录和内联写法。
+
 ## 长度单位与箭头尺寸
 
 每厘米对应 60 个逻辑像素，每英寸对应 152.4 个逻辑像素。因此 1 毫米为 6 像素，
@@ -255,6 +270,17 @@ PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一
 第 253 行记载标记尺寸与画布缩放分开。组缩放改变数据框的宽高，散点与图例共用
 `src/path/mark.rs` 的轮廓，按输出像素画。
 
+### 散点标记与图例
+
+[双面板对照](maintenance/data-graphics.md#分组图实测)中，手工换算只在共用线性轴上下限时与系列一致。
+改用自动范围或对数轴后，20 个标记中分别只有 4 个和 0 个对准折线顶点。
+因此让系列按轴映射确定样本位置，图例按文字和可见画框确定位置，两处复用同一份[匿名图元组](spec/chart.md#自定义散点标记)。
+组的原点对准放置点。改变标记半径可以扩大画框，不改变数据范围。变换与图例列宽的计算见[位置与长度](maintenance/data-graphics.md#位置与长度)和[图例布局](maintenance/data-graphics.md#图例布局)。
+
+[分组统计](topics/groups.md)用一张样式表同时指定系列和图例的顺序与外观。
+[共享范围与标注](topics/shared.md)用绑定共用上下限和刻度，各面板分别排标签。标注按面板与横坐标找到唯一一行，再换算位置。
+若多个系列需要自动汇总样本与误差端点，再考虑共享尺度。若标注依赖系列排布后的偏移，再考虑查询绘制位置。
+
 ### 图块与坐标
 
 图块按 TikZ pics 的局部变换展开。图稿用 `as` 保存[组或返回组的函数](spec/groups.md#图块是可以重复放置的组)。
@@ -430,6 +456,28 @@ CeTZ 0.5.3 的 `src/draw.typ` 从八个文件导入 51 个名字。同一项绘�
 - `boolean.typ` 和 `clip.typ` 各 1 项，分别对应[区域运算](#区域布尔)和[裁切组](spec/groups.md#裁切的范围)。
   `projection.typ` 的 5 项对应[场景与坐标平面](spec/projection.md)。
 - `util.typ` 的 2 项是版本断言与注册坐标解析器。HXS 使用构建时选定的库版本和固定的坐标运算。
+
+### 数据图的参考实现
+
+以下路径相对于本地 `ref/`。按问题查源码，避免把某个库的调用形式直接定为 HXS 语法。
+
+| 参考 | 观察位置 | 在 HXS 中怎样验证 |
+| --- | --- | --- |
+| Wickham，《A Layered Grammar of Graphics》 | `layered-grammar.pdf` §3.1、§3.2、图 7，区分图层、尺度和图例 | 同一面板的折线和散点共享映射。换标记时图例同步变化。保留已有柱形并排和堆叠规则 |
+| ggplot2 4.0.5 | `R/geom-point.R` 的 `draw_panel` 与 `draw_key`，`R/guide-legend.R` 的 `override.aes` | 样本位置和图例位置分别计算。先共用标记外观，暂不提供独立图例覆盖参数 |
+| gnuplot 6.0.6 | `src/graphics.c` 的 `plot_points`、`do_key_sample_point` 调用处与 `map_position_double` | 分清数据单位、绘图区比例和输出长度。保留 HXS 对超范围数据的报错 |
+| PGF/TikZ 3.1.12 | `tex/generic/pgf/libraries/pgflibraryplothandlers.code.tex` 的 `pgf@plot@mark@handler` 在每个位置平移标记 | 样本决定平移量。标记内部短直线的长度不随轴跨度改变 |
+| CeTZ 0.5.3 | `src/draw/grouping.typ` 的 `group` 对匿名组与需要锚点的组分别处理 | 先复用匿名组，沿用已有组变换。避免每个样本都登记相同的名字 |
+
+### 文件返回值的参考实现
+
+| 原始材料 | 实际写法 | 对 HXS 的影响 |
+| --- | --- | --- |
+| [Nix 的函数](https://nix.dev/tutorials/nix-language.html)与 [import](https://nix.dev/manual/nix/2.28/language/builtins.html#builtins-import) | 函数本身匿名。导入文件独立求值，调用方局部名字不会进入文件。需要的值可通过函数参数传入 | 分开考虑文件求值与函数调用。相同的库值可接收两套参数 |
+| [Nixpkgs 的库入口](https://github.com/NixOS/nixpkgs/blob/master/lib/default.nix) | `lists` 和 `strings` 分别由 `callLibs` 加载，库入口再组织各组接口 | 一个入口可以组合多个文件。首轮只试无环依赖，暂不采用可递归扩展的库 |
+| Dhall 的 [List/map.dhall](https://github.com/dhall-lang/dhall-lang/blob/master/Prelude/List/map.dhall) 与 [List/package.dhall](https://github.com/dhall-lang/dhall-lang/blob/master/Prelude/List/package.dhall) | 前者用多层匿名函数定义 `map`，文件最后返回它。后者在记录的 `map` 字段中引用该文件 | 单函数文件和入口记录可以并存。类型参数和内容校验机制不随例子引入 |
+| [Jsonnet 规范](https://jsonnet.org/ref/spec.html)与[函数简写](https://jsonnet.org/ref/language.html) | 有具名函数简写，底层可化为函数值。导入文件隔离检查，按文件名缓存，支持惰性加载 | 借用一次求值期间文件内容稳定的约定。首轮静态检查所有依赖，不照搬惰性递归导入 |
+| Grafonnet [v13.0.0 入口](https://github.com/grafana/grafonnet/blob/main/gen/grafonnet-v13.0.0/main.libsonnet) | 生成的入口对象把 `panel`、`dashboard` 等字段分别指向其他文件 | 可用字段把不同领域的组件分开。这个例子构造仪表板配置，不能据此推断 HXS 的图形布局成本 |
 
 ## 核对记录
 
