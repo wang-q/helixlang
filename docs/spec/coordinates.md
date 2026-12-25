@@ -1309,7 +1309,7 @@ draw rect([0, 0],[320, 250], fill="bg");
 draw group(at=[290, 70]) {
   draw line([-60, 0],[0, 0], stroke="warm", width=1, dash=[3,3]);
   draw line([-90, 51.96],[-38.04, 81.96], stroke="warm", width=1, dash=[3,3]);
-  draw line([-141.96, 81.96],[-60, 103.92], stroke="warm", width=1, dash=[3,3]);
+  draw line([-141.96, 81.96],[-111.96, 133.92], stroke="warm", width=1, dash=[3,3]);
   draw arc([-60, 0], r=60, angle=[0,30], stroke="accent", width=1.6);
   draw line(turn([60,0]), stroke="accent", width=1.6);
   draw arc(r=60, angle=[30,60], stroke="accent", width=1.6);
@@ -1331,7 +1331,7 @@ draw text([206, 102],"圆心", size=10, color="warm");
 <rect x="0" y="-250" width="320" height="250" rx="0" fill="#04060a"/>
 <path d="M 230 -70 L 290 -70" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <path d="M 200 -121.96 L 251.96 -151.96" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
-<path d="M 148.04 -151.96 L 230 -173.92" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
+<path d="M 148.04 -151.96 L 178.04 -203.92" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
 <path d="M 290 -70 A 60 60 0 0 0 281.96 -100" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 281.96 -100 L 251.96 -151.96" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 251.96 -151.96 A 60 60 0 0 0 230 -173.92" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
@@ -1348,7 +1348,8 @@ draw text([206, 102],"圆心", size=10, color="warm");
 </svg>
 <!-- /fig -->
 
-三个橙点标出圆心。两段 `line(turn([60,0]))` 都沿圆弧末端的切向接出，长度为 60。
+三条橙色虚线从各自的圆心连到圆弧起点。第三段的起角为 60°，从圆心向右量 30、向上量约 51.96 就到起点。
+两段 `line(turn([60,0]))` 都沿圆弧末端的切向接出，长度为 60。
 最后一段直线从第三段圆弧的切向再逆时针转 30°。由起点和起角求圆心的算法见[接续上一笔](paths.md#接续上一笔)。
 
 ## 垂足与交点

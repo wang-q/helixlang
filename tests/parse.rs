@@ -488,6 +488,45 @@ fn documented_bends_distinguish_local_points_from_canvas_steps() {
 }
 
 #[test]
+fn documented_radii_connect_each_center_to_its_arc_start() {
+    use helixlang::{Item, P, geom};
+
+    let fig = section_drawing(include_str!("../docs/spec/coordinates.md"), "### 三瓣");
+    let guides: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line { pts, style, .. } if style.dash.is_some() => {
+                Some(pts.as_slice())
+            }
+            _ => None,
+        })
+        .collect();
+    let arcs: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Arc { center, .. } => Some((*center, geom::resolve(item).unwrap())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!((guides.len(), arcs.len()), (3, 3));
+    // The drawing rounds the construction points to two decimal places.
+    let close = |a: P, b: P| (a.x - b.x).hypot(a.y - b.y) < 0.01;
+    for (guide, (center, arc)) in guides.into_iter().zip(arcs) {
+        let start = geom::at(&arc, 0.).unwrap().p;
+        let &[a, b] = guide else {
+            panic!("expected a straight radius")
+        };
+        assert!(
+            close(a, center),
+            "guide starts at {a:?}, expected {center:?}"
+        );
+        assert!(close(b, start), "guide ends at {b:?}, expected {start:?}");
+    }
+}
+
+#[test]
 fn documented_continuations_use_the_previous_endpoint() {
     use helixlang::Item;
 

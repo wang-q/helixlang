@@ -259,7 +259,7 @@
    "file": "templates/20-meet.hxs",
    "covers": "meet",
    "source": "docs/spec/coordinates.md",
-   "line": 1412,
+   "line": 1413,
    "lock": "golden",
    "statements": [
     "draw",
@@ -448,7 +448,7 @@
    "file": "templates/34-pipe.hxs",
    "covers": "pipe",
    "source": "docs/spec/coordinates.md",
-   "line": 1568,
+   "line": 1569,
    "lock": "golden",
    "statements": [
     "draw",
