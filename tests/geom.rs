@@ -122,7 +122,7 @@ fn zigzag_by_repeated_lookup(path: &Path, seg: f32, amp: f32) -> Vec<P> {
 }
 
 #[test]
-fn forward_zigzag_sampling_matches_repeated_path_lookup() {
+fn zigzag_sampling_matches_repeated_path_lookup() {
     let items = [
         line(&[(0.0, 0.0), (30.0, 0.0), (30.0, 20.0)], false),
         line(&[(0.0, 0.0), (0.0, 0.0), (40.0, 0.0), (40.0, 0.0)], false),
@@ -141,6 +141,21 @@ fn forward_zigzag_sampling_matches_repeated_path_lookup() {
             assert!(close_p(got, want, 1e-2), "got {got:?}, wanted {want:?}");
         }
     }
+}
+
+#[test]
+fn a_long_polyline_has_the_same_midpoint_for_lookups_and_slices() {
+    // Every segment has length sqrt(2). Rounding the running sum to f32
+    // after each segment would shift the midpoint away from its vertex.
+    let points: Vec<_> = (0..=16384).map(|i| (i as f32, (i % 2) as f32)).collect();
+    let path = path(&line(&points, false));
+    let half = 8192. * std::f32::consts::SQRT_2;
+    let midpoint = P::new(8192., 0.);
+    assert_eq!(geom::length(&path), half * 2.);
+    assert_eq!(hit(&path, 0.5).p, midpoint);
+    assert_eq!(geom::at_distance(&path, half).unwrap().p, midpoint);
+    let first_half = geom::slice(&path, 0., half).unwrap();
+    assert_eq!(hit(&first_half, 1.).p, midpoint);
 }
 
 /// The point and tangent halfway along a cubic, by a 256-step walk. This is the

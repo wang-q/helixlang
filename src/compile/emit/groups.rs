@@ -133,7 +133,7 @@ impl<'a> Compiler<'a> {
                     return;
                 }
                 let path = &self.paths[&name].geometry;
-                let mut sampler = geom::ForwardPathSampler::new(path);
+                let sampler = geom::PathSampler::new(path);
                 let count = (stop - t) * sampler.total / step;
                 // Allow for roundoff in decimal start and stop fractions.
                 let count = (count + 4. * f32::EPSILON * count).floor();

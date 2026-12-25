@@ -122,113 +122,72 @@ pub struct Ends {
     pub end: End,
 }
 
-pub(crate) struct ForwardPathSampler<'a> {
-    path: &'a Path,
-    lengths: Vec<f32>,
-    pub(crate) total: f32,
-    segment: usize,
-    within: f32,
-    distance: f32,
-    first: Option<Hit>,
-    last: Option<Hit>,
-    closing: f32,
+fn closing_edge(path: &Path) -> Option<Seg> {
+    if !path.closed {
+        return None;
+    }
+    Some(Seg::Line {
+        a: eval(path.segs.last()?, 1.0).0,
+        b: eval(path.segs.first()?, 0.0).0,
+    })
 }
 
-impl<'a> ForwardPathSampler<'a> {
+/// Cumulative arc lengths allow repeated samples in any order. Accumulate
+/// in f64 so a long decorated path does not drift by whole pixels.
+pub(crate) struct PathSampler<'a> {
+    path: &'a Path,
+    lengths: Vec<f64>,
+    closing: Option<Seg>,
+    pub(crate) total: f32,
+}
+
+impl<'a> PathSampler<'a> {
     pub(crate) fn new(path: &'a Path) -> Self {
-        let lengths: Vec<_> = path.segs.iter().map(seg_length).collect();
-        let segment_total: f32 = lengths.iter().sum();
-        let first = path
-            .segs
-            .iter()
-            .zip(&lengths)
-            .find(|(_, len)| **len > 0.0)
-            .map(|(seg, _)| {
-                let (p, tangent) = eval(seg, 0.0);
-                Hit { p, tangent }
-            });
-        let last = path
-            .segs
-            .iter()
-            .zip(&lengths)
-            .rev()
-            .find(|(_, len)| **len > 0.0)
-            .map(|(seg, _)| {
-                let (p, tangent) = eval(seg, 1.0);
-                Hit { p, tangent }
-            });
-        let closing = if path.closed {
-            match (first, last) {
-                (Some(first), Some(last)) => dist(last.p, first.p),
-                _ => 0.0,
-            }
-        } else {
-            0.0
-        };
+        let closing = closing_edge(path);
+        let mut lengths = Vec::with_capacity(path.segs.len() + 2);
+        let mut total = 0.;
+        lengths.push(total);
+        for seg in path.segs.iter().chain(&closing) {
+            total += f64::from(seg_length(seg));
+            lengths.push(total);
+        }
         Self {
             path,
             lengths,
-            total: segment_total + closing,
-            segment: 0,
-            within: 0.0,
-            distance: 0.0,
-            first,
-            last,
             closing,
+            total: total as f32,
         }
     }
 
-    pub(crate) fn at_fraction(&mut self, t: f32) -> Option<Hit> {
-        if !t.is_finite() || !self.total.is_finite() || self.total <= 0.0 {
+    pub(crate) fn at_fraction(&self, t: f32) -> Option<Hit> {
+        if !t.is_finite() {
             return None;
         }
-        let t = t.clamp(0.0, 1.0);
-        if self.path.closed && t >= 1.0 {
-            return self.first;
-        }
-        let target = t * self.total;
-        if target < self.distance {
+        self.at_distance(t.clamp(0.0, 1.0) * self.total)
+    }
+
+    pub(crate) fn at_distance(&self, distance: f32) -> Option<Hit> {
+        if !distance.is_finite() || !self.total.is_finite() || self.total <= 0.0 {
             return None;
         }
-        let mut remaining = target - self.distance;
-        while self.segment < self.path.segs.len() {
-            let len = self.lengths[self.segment];
-            if len <= 0.0 {
-                self.segment += 1;
-                self.within = 0.0;
-                continue;
-            }
-            let available = len - self.within;
-            if remaining <= available {
-                self.within += remaining;
-                self.distance = target;
-                let seg = &self.path.segs[self.segment];
-                let (p, tangent) = eval(seg, param_at(seg, self.within / len));
-                return Some(Hit { p, tangent });
-            }
-            remaining -= available;
-            self.distance += available;
-            self.segment += 1;
-            self.within = 0.0;
-        }
-        self.distance = target;
-        if self.path.closed {
-            let first = self.first?;
-            let last = self.last?;
-            if self.closing <= 0.0 {
-                return Some(first);
-            }
-            let segment_total = self.total - self.closing;
-            let u = ((target - segment_total) / self.closing).clamp(0.0, 1.0);
-            return Some(Hit {
-                p: P::new(
-                    last.p.x + (first.p.x - last.p.x) * u,
-                    last.p.y + (first.p.y - last.p.y) * u,
-                ),
-                tangent: unit(first.p.x - last.p.x, first.p.y - last.p.y),
-            });
-        }
-        self.last
+        let target = if distance <= 0.0 || (self.path.closed && distance >= self.total) {
+            0.0
+        } else if distance >= self.total {
+            *self.lengths.last()?
+        } else {
+            f64::from(distance)
+        };
+        // Skip leading zero-length segments. At a joint the incoming segment
+        // supplies the tangent, even if zero-length segments follow it.
+        let i = self
+            .lengths
+            .partition_point(|&end| end == 0.0 || end < target)
+            - 1;
+        let seg = self.path.segs.get(i).or(self.closing.as_ref())?;
+        let start = self.lengths[i];
+        let fraction = (target - start) / (self.lengths[i + 1] - start);
+        let (p, tangent) = eval(seg, param_at(seg, fraction as f32));
+        Some(Hit { p, tangent })
     }
 }
 
@@ -480,13 +439,11 @@ pub fn resolve(item: &Item) -> Option<Path> {
 
 /// Total arc length, including the closing edge of a closed path.
 pub fn length(path: &Path) -> f32 {
-    let mut total: f32 = path.segs.iter().map(seg_length).sum();
-    if path.closed
-        && let (Some(last), Some(first)) = (path.segs.last(), path.segs.first())
-    {
-        total += dist(eval(last, 1.0).0, eval(first, 0.0).0);
-    }
-    total
+    path.segs
+        .iter()
+        .chain(&closing_edge(path))
+        .map(|seg| f64::from(seg_length(seg)))
+        .sum::<f64>() as f32
 }
 
 /// How far an arrow can cut before the current shortening pass reaches an
@@ -522,66 +479,14 @@ pub(crate) fn arrow_cut_limits(
 /// length is not finite or has no length, or every segment is degenerate. A
 /// zero-length segment in the middle is skipped, not fatal.
 pub fn at(path: &Path, t: f32) -> Option<Hit> {
-    if !t.is_finite() {
-        return None;
-    }
-    let total = length(path);
-    if !total.is_finite() || total <= 0.0 {
-        return None;
-    }
-    let t = t.clamp(0.0, 1.0);
-    // The far end of a closed path is its start by definition; answer it
-    // directly instead of letting the closing edge's float length decide.
-    if path.closed && t >= 1.0 {
-        return start_of(path);
-    }
-    let mut walked = t * total;
-    for seg in &path.segs {
-        let len = seg_length(seg);
-        if len <= 0.0 {
-            continue;
-        }
-        if walked <= len {
-            let (p, tangent) = eval(seg, param_at(seg, walked / len));
-            return Some(Hit { p, tangent });
-        }
-        walked -= len;
-    }
-    if path.closed {
-        // What is left belongs to the closing edge.
-        let Some(last) = path.segs.iter().rev().find(|s| seg_length(s) > 0.0) else {
-            return start_of(path);
-        };
-        let first = start_of(path)?;
-        let a = eval(last, 1.0).0;
-        let chord = dist(a, first.p);
-        if chord <= 0.0 {
-            return Some(first);
-        }
-        let u = (walked / chord).clamp(0.0, 1.0);
-        return Some(Hit {
-            p: P::new(a.x + (first.p.x - a.x) * u, a.y + (first.p.y - a.y) * u),
-            tangent: unit(first.p.x - a.x, first.p.y - a.y),
-        });
-    }
-    // An open path ends at the far point of its last segment.
-    let last = path.segs.iter().rev().find(|s| seg_length(s) > 0.0)?;
-    let (p, tangent) = eval(last, 1.0);
-    Some(Hit { p, tangent })
+    PathSampler::new(path).at_fraction(t)
 }
 
 /// Point and unit tangent at an absolute distance along the path, in pixels.
 ///
 /// The distance is clamped to the ends. `None` for the same reasons as [`at`].
 pub fn at_distance(path: &Path, distance: f32) -> Option<Hit> {
-    if !distance.is_finite() {
-        return None;
-    }
-    let total = length(path);
-    if !total.is_finite() || total <= 0.0 {
-        return None;
-    }
-    at(path, (distance / total).clamp(0.0, 1.0))
+    PathSampler::new(path).at_distance(distance)
 }
 
 /// The unit normal to a hit, to the left of its direction of travel.
@@ -620,7 +525,7 @@ impl Pattern {
         path: &Path,
         style: crate::ir::Style,
     ) -> Result<Item, &'static str> {
-        let mut sampler = ForwardPathSampler::new(path);
+        let sampler = PathSampler::new(path);
         let total = sampler.total;
         if !total.is_finite() || total <= 0.0 {
             return Err("the path must have a positive finite length");
@@ -727,7 +632,7 @@ impl Pattern {
     /// Centre the return on the shared tangent so adjacent turns meet on bends.
     fn coil(
         &self,
-        mut sampler: ForwardPathSampler<'_>,
+        sampler: PathSampler<'_>,
         cycles: usize,
         stop: f32,
         closed: bool,
@@ -737,7 +642,7 @@ impl Pattern {
             return Err("a closed coil needs at least two turns");
         }
         let quarter = (stop - self.start) * sampler.total / cycles as f32 / 4.0;
-        let mut hit = |t| sampler.at_fraction(t).ok_or("cannot sample the path");
+        let hit = |t| sampler.at_fraction(t).ok_or("cannot sample the path");
         let mut segs = Vec::with_capacity(cycles * 2 + 2);
         let lead = if self.connect && self.start > 0.0 {
             Some(hit(0.0)?.p)
@@ -809,7 +714,8 @@ fn coil_arch(from: P, to: P, amplitude: f32) -> Result<IrSeg, &'static str> {
 /// part of it is kept. `None` when the path has no positive length, `stop` is
 /// not after `start`, or every kept piece is degenerate.
 pub fn slice(path: &Path, start: f32, stop: f32) -> Option<Path> {
-    let total = length(path);
+    let sampler = PathSampler::new(path);
+    let total = sampler.total;
     if !total.is_finite() || total <= 0.0 || !start.is_finite() || !stop.is_finite() {
         return None;
     }
@@ -822,32 +728,23 @@ pub fn slice(path: &Path, start: f32, stop: f32) -> Option<Path> {
     if full && path.closed {
         return Some(path.clone());
     }
-    let mut all = path.segs.clone();
-    if path.closed
-        && let (Some(last), Some(first)) = (path.segs.last(), path.segs.first())
-    {
-        let a = eval(last, 1.0).0;
-        let b = eval(first, 0.0).0;
-        if dist(a, b) > 0.0 {
-            all.push(Seg::Line { a, b });
-        }
-    }
+    let start = f64::from(start);
+    let stop = if stop == total {
+        *sampler.lengths.last()?
+    } else {
+        f64::from(stop)
+    };
     let mut out = Vec::new();
-    let mut walked = 0.0f32;
-    for seg in &all {
-        let len = seg_length(seg);
-        if len <= 0.0 {
-            continue;
-        }
-        let lo = start.max(walked);
-        let hi = stop.min(walked + len);
-        let seg_start = walked;
-        walked += len;
+    let segments = path.segs.iter().chain(&sampler.closing);
+    for (seg, span) in segments.zip(sampler.lengths.windows(2)) {
+        let lo = start.max(span[0]);
+        let hi = stop.min(span[1]);
         if hi <= lo {
             continue;
         }
-        let u0 = (lo - seg_start) / len;
-        let u1 = (hi - seg_start) / len;
+        let len = span[1] - span[0];
+        let u0 = ((lo - span[0]) / len) as f32;
+        let u1 = ((hi - span[0]) / len) as f32;
         if u0 <= 0.0 && u1 >= 1.0 {
             out.push(*seg);
         } else if let Some(piece) = slice_seg(seg, u0, u1) {
@@ -937,7 +834,7 @@ fn cubic_part(p0: P, c1: P, c2: P, p3: P, t0: f32, t1: f32) -> Option<Seg> {
 /// positive length, either parameter is not finite, or a generated point
 /// overflows.
 pub fn zigzag(path: &Path, seg: f32, amp: f32) -> Option<Vec<P>> {
-    let mut sampler = ForwardPathSampler::new(path);
+    let sampler = PathSampler::new(path);
     let total = sampler.total;
     if !total.is_finite()
         || total <= 0.0
@@ -1189,12 +1086,6 @@ fn unit(dx: f32, dy: f32) -> (f32, f32) {
     } else {
         (dx / len, dy / len)
     }
-}
-
-fn start_of(path: &Path) -> Option<Hit> {
-    let first = path.segs.iter().find(|s| seg_length(s) > 0.0)?;
-    let (p, tangent) = eval(first, 0.0);
-    Some(Hit { p, tangent })
 }
 
 fn seg_length(seg: &Seg) -> f32 {
