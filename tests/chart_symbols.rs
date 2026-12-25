@@ -816,3 +816,68 @@ draw group(clip="window") {{
     let traced = svg::to_svg_with_source_map(mapped.figure(), mapped.origins()).unwrap();
     assert!(traced.contains("data-hxs-line=\"4\""));
 }
+
+#[test]
+fn invisible_paint_cannot_create_or_enlarge_a_symbol() {
+    let chart = |items: &str| {
+        format!(
+            "draw chart([0,0],[200,100]) | scatter(x=[1,2],y=[1,2],legend='A',mark=group([{items}]));"
+        )
+    };
+    let visible = "circle([0,0],3,fill='warm')";
+    let reference = svg::to_svg(&compile(&chart(visible)).unwrap());
+    for blank in [
+        "circle([500,0],3,fill=alpha('warm',0))",
+        "line([0,0],[500,0],stroke=alpha('warm',0))",
+        "circle([500,0],3,width=0)",
+        "line([0,0],[500,0],width=0)",
+    ] {
+        assert!(
+            error_text(&chart(blank)).contains("no visible drawing"),
+            "{blank}"
+        );
+        let fig = compile(&chart(&format!("{visible},{blank}"))).unwrap();
+        assert_eq!(svg::to_svg(&fig), reference, "{blank}");
+    }
+    let mixed = chart("circle([0,0],3,fill='warm',stroke=alpha('accent',0),width=100)");
+    assert_eq!(svg::to_svg(&compile(&mixed).unwrap()), reference);
+}
+
+#[test]
+fn scatter_group_children_share_the_drawing_array_budget() {
+    use helixlang::parse::parse_subset;
+    let src = "group(map(range(4096),i => circle([0,0],1))) as @g;
+        options(mark=@g) as @s;
+        each range(16) as @i {
+            draw chart([0,0],[100,100]) | scatter(x=[1,2],y=[1,2],style=@s,legend='A');
+        }";
+    parse_subset(src).unwrap();
+    for extra in [
+        "draw group([circle([0,0],1)]);",
+        "draw chart([0,0],[100,100]) | scatter(x=[1],y=[1],mark=@g);",
+    ] {
+        let err = parse_subset(&format!("{src}\n{extra}")).unwrap_err();
+        assert!(err[0].msg.contains("65536"), "{err:?}");
+    }
+    parse_subset(&format!("{src}\ndraw chart([0,0],[100,100]) | scatter(x=[1],y=[1],style=@s,mark='Circle');")).unwrap();
+}
+
+#[test]
+fn bound_mark_errors_use_the_consuming_series_location() {
+    let src = "group([circle([0,0],3,name='X')]) as @dot;
+options(x=[1],y=[2],mark=@dot) as @s;
+draw chart([0,0],[100,100])
+  | scatter(@s);";
+    let d = &errors(src)[0];
+    assert_eq!((d.line, d.col), (4, 5), "{d}");
+    assert!(d.msg.contains("item 1") && d.msg.contains("name"));
+}
+
+#[test]
+fn inherited_group_marks_on_paths_report_the_actual_type() {
+    let d = error_text(
+        "options(mark=group([circle([0,0],3)])) as @s;
+        draw line([0,0],[10,0],style=@s);",
+    );
+    assert!(d.contains("group") && d.contains("scatter"), "{d}");
+}

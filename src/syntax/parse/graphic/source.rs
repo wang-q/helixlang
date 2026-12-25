@@ -118,7 +118,7 @@ impl<'a> Site<'a> {
             if let Some(ast::Value::Keys(nested)) = value {
                 // Bound defaults carry no source. Prefer the applying call
                 // unless the option itself was written inside that call.
-                if k.name == "style" {
+                if k.name == "style" || (owner == "chart" && k.name == "scatter") {
                     set_default_site(nested, k.line, k.col);
                 }
                 self.locate(inner, "options", index, nested);

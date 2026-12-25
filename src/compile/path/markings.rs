@@ -49,7 +49,11 @@ impl Compiler<'_> {
             self.diags.push(Diag {
                 line: key.line,
                 col: key.col,
-                msg: "A chart shape name cannot mark a path. Use `mark('circle', at=0.5)` or an array of marks.".into(),
+                msg: if matches!(key.value, Some(Value::Array(_))) {
+                    "A `group` drawing value is not a path mark; use it only as a scatter series `mark` option."
+                } else {
+                    "A chart shape name cannot mark a path. Use `mark('circle', at=0.5)` or an array of marks."
+                }.into(),
             });
             return None;
         };

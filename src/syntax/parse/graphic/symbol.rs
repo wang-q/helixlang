@@ -5,9 +5,31 @@
 //! different absolute numeric endpoints. Options are limited to ordinary
 //! fill, stroke and width on each primitive.
 
-use super::{Graphic, Key, Stmt, Value, kind, options};
-use crate::ast::Coord;
-use crate::syntax::parse::diagnostic::MAX_ITEMS;
+use super::{Graphic, Key, SourceIndex, Stmt, Value, kind, options};
+use crate::{
+    ast::{self, Coord},
+    vars,
+};
+
+// Count the selected array once per series, independent of rows and legend.
+pub(super) fn count(keys: &[Key], index: &mut SourceIndex) -> Result<(), String> {
+    for key in keys {
+        let Some(ast::Value::Keys(nested)) = &key.value else {
+            continue;
+        };
+        if key.name == "style" {
+            count(nested, index)?;
+        } else if key.name == "scatter"
+            && let Some(ast::Value::Array(group)) =
+                Key::find(nested, "mark").and_then(|k| k.value.as_ref())
+            && let Some(Value::List(children)) =
+                vars::field(&Value::List(group.clone()), "children")
+        {
+            index.count_children(children.len())?;
+        }
+    }
+    Ok(())
+}
 
 fn point_number(value: &Value) -> Option<f64> {
     match value {
@@ -85,11 +107,6 @@ pub(super) fn lower(value: &Value, line: u32, col: u32) -> Result<Vec<Stmt>, Str
         return Err(
             "A scatter mark group must contain at least one circle or line.".into(),
         );
-    }
-    if children.len() > MAX_ITEMS {
-        return Err(format!(
-            "A scatter mark group accepts at most {MAX_ITEMS} items."
-        ));
     }
     let mut stmts = Vec::with_capacity(children.len());
     for (i, child) in children.iter().enumerate() {

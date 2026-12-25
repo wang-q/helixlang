@@ -178,7 +178,7 @@ HelixLang 在 HelixExpr 上加四条绘图指令。构造图元、设置选项�
 绘图语句块。可写 `draw group(@items);`，也可写 `draw group() { draw @a; draw @b; }`。
 同一次绘制只能选择其中一种。`paths` 的正多边形写法见[正多边形与路径变换](#正多边形与路径变换)。
 `row` 的段、`edges` 的臂、路径的 `mark` 和 `group`、`paths` 的子图元，每个数组最多 4096 项，
-一幅图中展开这些数组合计最多 65536 项。循环另按 §2.10.2 计数。
+一幅图中展开这些数组合计最多 65536 项。散点系列实际采用的标记组按子项数计一次，样本和图例不重复计入。循环另按 §2.10.2 计数。
 
 `point` 默认只登记名字。加 `dot=true` 后可用 `fill`、`stroke`、`opacity` 控制圆点，默认填色是
 `"text"`。可见性要求见[默认描边和填充](spec/painting.md#默认描边和填充)。`arrow="none"` 取消继承的箭头。
@@ -472,7 +472,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 只改长度时，除了 `bar`，其余形状的宽度按表中比例变化。`stealth` 和 `kite` 的凹口默认深度
 分别为长度的 0.325 和 0.25 倍，最多取形状长度。
 位置、用色和裁短范围见[路径上的记号](spec/arrows.md#路径上的记号)。
-[图表](spec/chart.md)中散点和孤立样本的位置由数据给出，`mark` 只接收形状名。
+[图表](spec/chart.md)中散点和孤立样本的位置由数据给出。`mark` 接收形状名，散点还接受[匿名图元组](spec/chart.md#自定义散点标记)。
 
 #### 默认墨
 
@@ -1079,7 +1079,7 @@ draw line([0,40],[80,40], stroke="warm");
 [数值列](spec/chart.md#数值精度)以 `f64` 计算。`legend` 给出图例文字。
 
 - [`line`](spec/chart.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
-  `mark` 用于散点，折线仅在有孤立样本时接受此项。`scatter` 的 `mark` 还可以是一个已求值的匿名`group([...])`，作为自定义标记：组内只收绝对数值圆心和正半径的 `circle`，以及两个不同绝对数值端点的 `line`，选项限 `fill`、`stroke`、`width`；按数组次序绘制，局部原点对准样本，半径和线宽不随外层缩放改变。组自身的变换、名字、裁切和样式以及路径记号数组都不收；`line`、`bar` 和 `histogram` 不接受组标记。图例按同一局部几何放置，详见[自定义散点标记](spec/chart.md#自定义散点标记)。
+  `mark` 用于散点，折线仅在有孤立样本时接受此项。`scatter` 的 `mark` 还可以是一个已求值的匿名 `group([...])`，作为自定义标记：组内只收绝对数值圆心和正半径的 `circle`，以及两个不同绝对数值端点的 `line`，选项限 `fill`、`stroke`、`width`；按数组次序绘制，局部原点对准样本，半径和线宽不随外层缩放改变。组自身的变换、名字、裁切和样式以及路径记号数组都不收；`line`、`bar` 和 `histogram` 不接受组标记。图例按同一局部几何放置，详见[自定义散点标记](spec/chart.md#自定义散点标记)。
   折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。
 - [`bar`](spec/chart.md#分类轴与柱形) 要求分类横轴。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。
 - [`histogram`](spec/chart.md#直方图) 要求数值横轴及右端点列 `upper`。两种柱形都要求纵轴包含零，

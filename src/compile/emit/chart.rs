@@ -133,6 +133,17 @@ fn prepare_symbol(
                 msg: format!("in `mark` item {}: {}", index + 1, diag.msg),
             });
         }
+        // Only visible paint contributes to a symbol's ink and legend slot.
+        scratch.items.retain_mut(|item| {
+            let Some(style) = item.style_mut() else {
+                return true;
+            };
+            style.stroke = style.stroke.filter(|c| c.a > 0. && style.width > 0.);
+            if matches!(style.fill, Some(Paint::Solid(c)) if c.a == 0.) {
+                style.fill = None;
+            }
+            style.stroke.is_some() || style.fill.is_some()
+        });
         for item in &scratch.items {
             if !item.geometry_is_finite()
                 || item_bounds(item, font).is_some_and(|bounds| !bounds.is_finite())

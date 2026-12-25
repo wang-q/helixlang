@@ -516,6 +516,7 @@ pub(super) fn draw(
         },
         "chart" => {
             let (a, b) = graphic.pair()?;
+            symbol::count(&keys, index)?;
             Stmt::Chart { a, b, keys, line }
         }
         "group" | "paths" => graphic.group(keys, block, index, at, depth)?,

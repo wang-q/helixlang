@@ -10,7 +10,9 @@ different absolute numeric endpoints; options are limited to solid
 `fill`, `stroke` and `width`. Group transforms, names, clips, styles,
 text, labels, anchors, shadows, gradients and path marks are rejected.
 Legend columns measure visible marker bounds including strokes when a
-custom mark has a legend; built-in-only legends keep the old layout.
+custom mark has a legend. Built-in-only legends keep the old layout.
+Fully transparent paint and zero-width strokes do not enlarge custom marks.
+Each selected group counts once per series toward the drawing array limit.
 
 Drawing text containing invalid XML 1.0 characters now fails compilation.
 For unvalidated IR or HTML titles, use `to_svg_with_options` or
