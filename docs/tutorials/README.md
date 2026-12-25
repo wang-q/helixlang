@@ -1,23 +1,33 @@
-# Tutorials
+# 教程
 
-每篇教程讲解一张完整的图。打开同名的 `.hxs` 文件可以修改图稿，`.png` 是原图预览。
-分节讲解的代码片段会用到图稿中其他位置定义的变量、样式和图形名。要单独运行一段示例，
-可用各篇“完整文件”一节中的图稿。
-初次作图可按下表顺序阅读。各篇末尾单独说明与 TikZ 的对应关系。
+每篇先展示成图，标题下方的“完整图稿”链接指向同名 `.hxs` 文件。
+五篇作图教程各有一段可以单独运行的[独立示例](01-a-unit-circle.md#独立示例)。
+后面的代码摘自完整图稿，沿用文件里的变量、样式和图形名。
+
+## 运行图稿
+
+将独立示例保存为 `demo.hxs`。已安装当前开发版的 `hxs` 时，在同一目录运行第一条命令。
+在仓库根目录可直接用第二条命令画出完整的单位圆。构建条件见[源码安装](../../README.zh-CN.md)。
+
+```console
+$ hxs demo.hxs -o demo.svg
+$ cargo run --locked --bin hxs -- docs/tutorials/01-a-unit-circle.hxs -o circle.svg
+```
+
+用浏览器打开生成的 SVG。要试各篇“改动图稿”中的写法，复制完整图稿，每次只改一处，
+再同页首的预览对照。独立示例省去了部分标注和背景，坐标也可能不同。
 
 ## 从几何图形到节点连接
 
-| 教程 | 图中要解决的问题 | TikZ 手册源文件 |
-| --- | --- | --- |
-| [01 单位圆](01-a-unit-circle.md) | 用 `rad`、`sin` 和 `cos` 计算圆上 30° 处的坐标，用 `each` 添加刻度 | `pgfmanual-en-tutorial.tex` |
-| [02 Petri 网](02-a-petri-net.md) | 按节点大小确定连线端点，用弯边区分往返方向 | `pgfmanual-en-tutorial-nodes.tex` |
-| [03 《原本》命题 I](03-euclids-elements.md) | 用已知线段作半径，从两圆交点中选出三角形的顶点 | `pgfmanual-en-tutorial-Euclid.tex` |
-| [03b 《原本》命题 II](03b-euclids-second.md) | 在延长线上取点，用圆与线段的交点确定长度 | `pgfmanual-en-tutorial-Euclid.tex` |
-| [04 简单图](04-diagrams-as-simple-graphs.md) | 排列一组节点，让折线绕过中间节点并在目标边界处结束 | `pgfmanual-en-tutorial-chains.tex` |
+1. [单位圆](01-a-unit-circle.md)用 `as` 绑定半径和角度，用 `rad`、`sin`、`cos` 和 `tan`
+   确定三条线段，再用 `each` 添加刻度。
+2. [Petri 网](02-a-petri-net.md)从形状的边界定位下一个节点，从同一方块连出多条边，在弯边旁标出数字。
+3. [《原本》命题 I](03-euclids-elements.md)用两点间的距离定半径，从两个交点中选出等边三角形的顶点。
+4. [《原本》命题 II](03b-euclids-second.md)延长三角形的两条边，用圆与线段的交点作一条等长线段。
+5. [语法图](04-diagrams-as-simple-graphs.md)用两种样式区分节点，给分支和回路指定折点与箭头。
 
-表中五篇对应 TikZ 手册第一部分的前四篇教程。《原本》的两个命题分别成篇。
-第五篇（`pgfmanual-en-tutorial-map.tex`）的课程表需要思维导图的自动布局、日历库和圆之间的渐变连接
-（`circle connection bar`）。这些功能超出当前范围，因此未收录该图。
+五篇对应 TikZ 手册第一部分的前四篇教程。《原本》的两个命题分别成篇。
+各篇末尾列出原稿与 HelixLang 的写法。手册第五篇的课程表涉及思维导图自动布局、日历和圆间渐变连接，此处未收录。
 
 ## 从数据生成图稿
 
@@ -32,5 +42,6 @@
    独立的数据教程按数据来源命名。
 3. 写好图稿后，用 `python tools/svg2png.py docs/tutorials/01-a-unit-circle.hxs` 生成两倍尺寸的预览，
    将参数换成对应的图稿路径。默认使用浏览器。无桌面环境可选 `--engine resvg`，两种引擎的字体可能不同，同一批预览使用同一引擎。
-4. 在正文中解释每一步确定了图中的哪个位置或关系。手册教程末尾说明哪些 TikZ 写法可以直接对应，哪些需要改写。
-5. 把文章加入本页，运行 `cargo test --test tutorials --test parse` 检查文件配对、图稿编译与正文片段的语法。
+4. 手册教程先给成图和完整图稿链接，在“独立示例”一节给一段可运行的 `hxs`。
+   其余 `hxs` 代码块逐段摘自图稿。说明每步对应图中哪一处、改动参数会发生什么，最后列出 TikZ 写法。
+5. 把文章加入本页，运行 `cargo test --test tutorials --test parse` 检查文件配对、图稿和独立示例的编译结果、摘录与原稿的一致性。

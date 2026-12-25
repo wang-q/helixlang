@@ -152,11 +152,9 @@ fn the_first_tutorial_teaches_what_it_says() {
     assert!((height - 540.0).abs() < 1e-3, "高是 {height}");
     assert_eq!(figure.splits.len(), 2, "应当有 0/1/2 三层");
 
-    // §5 讲的就是这一句：七个刻度是两条 `each`，不是十四条手写语句。正文引了它，
-    // 源文件里要是没有了，那一节就成了讲一个不存在的例子。
     assert!(
         source.contains("as [@x, @t] {") && source.contains("as [@y, @t] {"),
-        "正文 §5 讲 `each`，源文件里得真用它画刻度"
+        "Both sets of ticks use `each` to pair positions with labels"
     );
 
     for name in ["o", "p", "f", "t"] {
@@ -301,12 +299,12 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
     assert!(
         source.contains(r#"draw edges("e1",["#)
             && source.matches(r#"], style=@edge);"#).count() == 8,
-        "正文 §4 讲 `edges`，源文件里得真用它挂边"
+        "The eight transitions use `edges`"
     );
     assert!(
         source.contains(r#"draw "w1" | beside("below",60) | circle(18,"#)
             && source.contains(r#"draw "c1" | beside("left",60) | rect(size="#),
-        "正文 §3 讲 `beside`，源文件里得真用它定位"
+        "The tutorial locates circles and rectangles with `beside`"
     );
 
     let mut circles = Vec::new();
@@ -402,16 +400,15 @@ fn the_third_tutorial_constructs_its_point() {
         panic!("03-euclids-elements.hxs 编不过：\n{message}");
     });
 
-    // §3 与 §4 讲的是这两样：半径是两点之间的距离，交点是算出来的。
     assert!(
         source
             .lines()
             .any(|s| s.starts_with("draw circle(") && s.contains("through=")),
-        "正文 §3 讲 `through=…`，源文件里得真用它画圆"
+        "The circles use the opposite vertex as their `through` point"
     );
     assert!(
         source.contains(r#"draw meet("D","E","#) && source.contains(r#"take="above""#),
-        "正文 §4 讲 `meet` 与 `take=…`，源文件里得真用它求交点"
+        "The third vertex is the upper intersection"
     );
 
     let (a, b, c) = (
@@ -543,12 +540,12 @@ fn the_second_euclid_tutorial_places_the_length() {
     assert!(
         source.contains(r#"draw line("D",lerp("D","A",3.75),"#)
             && source.contains(r#"draw line("D",lerp("D","B",3.75),"#),
-        "正文 §4 讲 `lerp`，源文件里得真把 DA、DB 延长出去"
+        "Both paths extend past A and B using `lerp`"
     );
     assert!(
         source.contains(r#"draw meet("H","ray_b","#)
             && source.contains(r#"draw meet("K","ray_a","#),
-        "正文 §5 讲圆与线相交，源文件里得真这么算 G 与 L"
+        "G and L are intersections of a circle and a segment"
     );
     assert!(
         source

@@ -1599,7 +1599,7 @@ baseline = ascent + (line_height − ascent − descent) / 2
 | 写出端 | IR → SVG：公式无嵌套视口或 `id`、公式定位、线帽与连接、填充规则、弧方向、空格保留 | `tests/svg.rs` |
 | 金样 | SVG 与 PDF 都与入库文件**逐字节**比对；`figures/` 与 `golden/` 的 SVG 集合必须相等，`.tsv` 不算样张 | `tests/golden.rs` + `tests/golden/*.svg`；`tests/pdf.rs` + `tests/golden/pdf/*.pdf` |
 | 专题页与规范插图 | 专题页每段代码都要配图，规范分册可含无图示例。逐字节核对插图与编译出的 SVG，标记不配对或图名重复时报错。专题首页只检查编译。用 `HXS_FILL=1` 更新插图 | `tests/topics.rs` |
-| 教程 | 核对 `.hxs`、`.png` 和 `.md` 的配对、图稿编译和画布尺寸。正文片段用同名图稿的变量解析，“完整文件”中的示例单独编译 | `tests/tutorials.rs`、`tests/parse.rs` |
+| 教程 | 核对 `.hxs`、`.png` 和 `.md` 的配对、图稿编译和画布尺寸。逐篇编译独立示例，核对其余 `hxs` 摘录与同名图稿一致 | `tests/tutorials.rs`、`tests/parse.rs` |
 | 表与命令行 | TSV → `Var::Records` 的类型、字段数、BOM、注释行；`-o` 是文件还是目录、批量里一个失败不影响其余、`-s` 只配一个输入 | `tests/data.rs`、`tests/cli.rs` 与 `src/bin/hxs.rs` 的 `tests` |
 | 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
 
