@@ -1,6 +1,6 @@
 # 描边、填充与画框
 
-默认用色和测量范围见[描边、合成与画框](../spec/painting.md)。[路径示例](../topics/paths.md)展示描边、渐变、图案与阴影对画面的影响。
+默认用色和测量范围见[描边、合成与画框](../spec/painting.md)。[路径示例](../spec/paths.md#描边)展示描边、渐变、图案与裁切对画面的影响。
 
 ## 图元与画框
 
@@ -20,7 +20,7 @@ HXS 合并图元的[绘制范围](../spec/painting.md#自动画框)。`Style::ed
 ### 透明组的交叠处
 
 TikZ 的描边、填充和透明组分别由 `tikz.code.tex:189`、`:243`、`:594` 处理。
-[透明组合成](../spec/painting.md#透明组合成)说明交叠区的不透明度，图见[透明组中的过点曲线](../topics/paths.md#透明组中的过点曲线)。
+[透明组合成](../spec/painting.md#透明组合成)说明交叠区的不透明度，图见[透明组中的过点曲线](../spec/paths.md#透明组中的过点曲线)。
 [写出测试](../../tests/opacity.rs)用两个相交的矩形核对各格式。
 SVG 保留带 `opacity` 的组，PDF 使用透明组并保留矢量路径，PNG 比较交叠区与单个矩形内的像素。
 
@@ -29,7 +29,7 @@ SVG 保留带 `opacity` 的组，PDF 使用透明组并保留矢量路径，PNG 
 PGF 的 `pgfonlayer` 把内容放入指定图层（`pgfcorelayers.code.tex:77–79`）。
 CeTZ 的 `on-layer` 设置排序用的深度（`src/draw/grouping.typ:560`）。
 这里用 `layer` 分层，顶层组的 `depth` 只在所在层内生效。
-[将数据点映射到画框](../topics/paths.md#将数据点映射到画框)中，最后写的折线因深度为 −1 而画在标记下方。
+[将数据点映射到画框](../spec/paths.md#将数据点映射到画框)中，最后写的折线因深度为 −1 而画在标记下方。
 
 编译器按源码顺序解析名字、测量画框，再由 `sort_depths` 逐层排序，图元和来源位置一起移动。
 同深度保留原顺序。浮点全序会把负零排在正零前面，`src/compile/emit/groups.rs` 登记深度时统一两种零。
@@ -54,14 +54,14 @@ CeTZ 的 `on-layer` 设置排序用的深度（`src/draw/grouping.typ:560`）。
 PGF 在 `\pgfusepath` 中先量路径，再停止计数（`pgfcorepathusage.code.tex:78,116–127`）。
 因此 `bbox` 把给定的两个角与先前的图元合在一起量。PGF 在离开作用域或执行 `\pgfresetboundingbox` 后可重新计数，
 HXS 只允许在顶层设置一次 `bbox`。
-[纸比墨小](../topics/paths.md#纸比墨小)中，直线两端都延伸到纸外，IR 仍保留整条直线。
+[固定纸张大小](../spec/paths.md#固定纸张大小)中，直线两端都延伸到纸外，IR 仍保留整条直线。
 
 ### 此刻的框
 
 TikZ 的 `current bounding box` 从 `\pgf@picminx` 等变量读取画框
 （`pgfmoduleshapes.code.tex:1116–1123`）。HXS 的 `"ink"` 取当前画框的中心，
 锚点与矩形共用一张表。[画框示例](../spec/painting.md#读取当前画框)的两个角读取同一份范围。
-[框住画过的东西](../topics/paths.md#框住画过的东西)又画一个圆和第二道框，能同时看见两道框的四条边。
+[两次读取画框](../spec/paths.md#读取当前画框)的例子在第一道框之外又画两个圆，第二道框的四边都在第一道框之外。
 
 [当前画框](../../tests/current_box.rs)按实际读到的名字触发测量，名字可以由表达式算出，也可来自调用方。
 两次读取之间只量新增的图元，下列两种情况需要单独处理。
@@ -96,8 +96,8 @@ CeTZ 的 `anchor` 只接收名字与位置（`src/draw/grouping.typ:392`）。
 
 [线型与双线](../spec/painting.md#线型与双线)规定初相位、描边宽度和中心间距。
 
-七种[线宽](../topics/paths.md#线宽)从 0.1 pt 到 1.6 pt，
-十三种[线型](../topics/paths.md#虚线)包括实线和十二种虚线
+七种[线宽](../spec/paths.md#线宽)从 0.1 pt 到 1.6 pt，
+十三种[线型](../spec/paths.md#命名线型)包括实线和十二种虚线
 （`tikz.code.tex:1577–1601`）。`width="thick"` 对应 0.8 pt，约为 1.687 个像素。
 `dash="dashed"` 的短划与空档各长 3 pt，约为 6.326 个像素。
 `dash="dotted"` 用线宽作点长，因此要先确定线宽。双线的[中心距](03-lines-and-tips.md#双线和等号的尖)也依赖线宽。
@@ -113,7 +113,7 @@ CeTZ 的 `anchor` 只接收名字与位置（`src/draw/grouping.typ:392`）。
 
 ### 三种渐变
 
-[渐变色标](../spec/painting.md#渐变)、[渐变图例](../topics/paths.md#渐变)与[写出测试](../../tests/shading.rs)使用以下换算。
+[渐变色标](../spec/painting.md#渐变)、[渐变图例](../spec/paths.md#渐变)与[写出测试](../../tests/shading.rs)使用以下换算。
 
 - `axis` 在 SVG 的单位方框内沿 `(sin θ, cos θ)` 方向取轴线，经过框心。
   轴长为 `|sin θ| + |cos θ|`。0° 从上到下，90° 从左到右，45° 从一个角到对角。
@@ -173,7 +173,7 @@ SVG 纵轴向下，单元内的纵坐标用单元高度减去原值。早期浏�
 ### 影子
 
 PGF 默认用非零绕数填充（`pgfmanual-en-tikz-actions.tex:762,804,818–822`）。
-[自交的五角星](../topics/paths.md#数圈)用一条子路径就可以比较两种规则。
+[自交的五角星](../spec/paths.md#自交路径的填充)用一条子路径就可以比较两种规则。
 [阴影示例](../spec/painting.md#阴影)用[复合路径](01-coordinates.md#一条路径几段子路径)检查副本的填充规则。
 
 PGF 的 `circular drop shadow` 在画原路径前先画一份放大、平移、边缘逐渐透明的副本

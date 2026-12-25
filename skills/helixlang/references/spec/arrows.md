@@ -179,7 +179,7 @@ draw line([0,0],[100,0], arrow=@head | with(length=8, fill="none"));
 `tips` 控制绘制，不能解除这些限制。
 
 - 开路径长度为正时，即使首尾坐标相同，也分别取两端的方向。
-  `bend` 连接同一个具名形状时按[自环](paths.md#抛物线和弯边)计算。
+  `bend` 连接同一个具名形状时按[自环](paths.md#自环)计算。
 - 长度为零时，两端的默认方向都是 `(0,1)`。`arrow=tip("to", at="both")` 的两个箭头重合，朝上。描边无须裁短。
 - `tips=true` 按指定样式绘制。`tips="proper"` 只在路径长度为正时绘制。
   `tips="never"` 或 `tips=false` 隐藏全部箭头。隐藏时不为箭头裁短路径。
@@ -707,7 +707,7 @@ draw line([0,0],[100,0], mark=@ticks);
 
 每次 `with` 都返回一枚新记号。`@tick:at` 仍为 0.5。各记号按数组次序叠放，位置相同时后面的覆盖前面的。
 路径上的 `with(mark=@ticks)` 替换整组记号，`with(mark=[])` 清空记号。
-[路径图例](https://github.com/wang-q/helixlang/blob/main/docs/topics/paths.md#路径上的记号)中，圆、短杠和 `Stealth` 共用一条路径。
+[路径图例](paths.md#路径上的记号)中，圆、短杠和 `Stealth` 共用一条路径。
 
 ### 裁到记号内侧
 

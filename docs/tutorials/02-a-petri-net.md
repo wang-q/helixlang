@@ -123,7 +123,7 @@ draw "r1" | lerp("r2",0.5) | offset([0,8])
   同时在左图的 `"s"` 中心加一颗。两张网都表示已用一个、剩余两个。
 - 把 `wave=[2.4,12]` 改为 `wave=[6,24]`。两个框之间能排下的完整周期变少，波峰变高。
   `wave` 只用于两点间的直线路径。折线和曲线可用 `decorate=options(wave=true, amplitude=3, segments=10)`
-  [沿弧长重复图案](../topics/paths.md#沿弧长重复图案)。
+  [沿弧长重复图案](../spec/paths.md#沿弧长重复图案)。
 
 ## 与 TikZ 的对应关系
 

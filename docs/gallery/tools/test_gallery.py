@@ -18,6 +18,16 @@ class GalleryPages(unittest.TestCase):
                 "turn-after-arc turn-curve arc-from foot line-meet cubic-meet turned "
                 "pipe-label path-normal"
             ),
+            "paths": (
+                "one-statement join one-face edges close controls curve-chain spline "
+                "spline-ring rect rounded corners round arc grid-origin grid grid-one-way "
+                "bend bend-loose loop parabola-bend parabola-place sine-steps sine-wave "
+                "turn-directions turn-stair brace zigzag ink width widths caps joints miter "
+                "phase expand dash dashes doubled core core-centers arrow shade-angle shading "
+                "pattern winding fading fading-radial clip page-clip picture-window page "
+                "ink-box marks clip-curved-regions repeated-decoration clock-divider "
+                "spring-extension svg-path boolean-crescent isolated-curves viewport-symbols"
+            ),
             "arrows": ("ten-kinds two-paint two-ends sizes open-line tip-fill stacked turned "
                        "on-curve quick-cut line-end caps implies tips-only"),
             "data": "coverage",

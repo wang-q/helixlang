@@ -151,7 +151,7 @@ fn path_errors_use_source_columns_even_when_the_data_is_computed() {
 
 #[test]
 fn project_icon_layers() {
-    let page = include_str!("../docs/topics/paths.md");
+    let page = include_str!("../docs/spec/paths.md");
     let (before, _) = page.split_once("<!-- fig svg-path -->").unwrap();
     let (_, block) = before.rsplit_once("```hxs").unwrap();
     let fig = compile(block.split_once("```").unwrap().0).unwrap();

@@ -1,7 +1,7 @@
 # 路径连接与箭头
 
 端点的位置由路径决定，描边的末端还要给箭头留出距离。先算路径怎样接到边界，
-再按每支箭头的轮廓计算描边的回退量。画法和图例见[路径](../topics/paths.md)和[箭头与路径记号](../spec/arrows.md)。
+再按每支箭头的轮廓计算描边的回退量。画法和图例见[路径](../spec/paths.md)和[箭头与路径记号](../spec/arrows.md)。
 PGF 的声明与手册页号见[箭头与链尾](12-pgf-check.md#箭头与链尾)。
 
 ## 连接线与边界
@@ -20,7 +20,7 @@ CeTZ 的 `element-line-intersection` 在全图坐标系求交，取最靠近线�
 
 ### 三次曲线的接缝
 
-[两段三次曲线](../spec/paths.md#控制点和过点)在共用的顶点按 `join` 接合。
+[两段三次曲线](../spec/paths.md#接成一条曲线)在共用的顶点按 `join` 接合。
 [曲线链](../../tests/curve_chain.rs)把两段保存在 `Item::Path` 的同一条子路径里，
 SVG 在同一条 `d` 中连续写两个 `C`。单段曲线可以直接用 `Item::Curve`。
 手册第 156 页的 10 pt 粗线在接缝处连续（`pgfmanual-en-tikz-paths.tex:331–332`）。

@@ -36,9 +36,9 @@ draw tree([100,40],"((A,B)X,C);", depth=80, support=[12,0.5]);
 上方的双线先用描边色画宽 8 的线，再用 `track` 色在中间画宽 4 的线。
 右边的[树](tree.md#叶名与内部标签)用 `support=[12,0.5]` 指定内部标签的字号和位置。X 在横坐标 100 到 140 的入枝中点上方。
 
-- `width` 指定描边宽度。`width="thick"` 约为 1.687 个像素。`dash="dashed"` 的短划与空档各约长 6.326 个像素。
-  `dotted` 一组线型用线宽作点长。命名线宽与线型的换算见[设计依据](https://github.com/wang-q/helixlang/blob/main/docs/design/04-ink.md#描边的宽度与虚线)。
-- `double` 的外层总宽度等于两倍线宽加内层宽度。内层省略宽度时与线宽相同。
+- `width` 指定[描边宽度](paths.md#线宽)。`width="thick"` 约为 1.687 个像素。`dash="dashed"` 的短划与空档各约长 6.326 个像素。
+  `dotted` 一组线型用线宽作点长。命名线宽与[线型](paths.md#命名线型)的换算见[设计依据](https://github.com/wang-q/helixlang/blob/main/docs/design/04-ink.md#描边的宽度与虚线)。
+- [双线](paths.md#芯宽和中心距)的外层总宽度等于两倍线宽加内层宽度。内层省略宽度时与线宽相同。
   `double="track", centers=6` 改用两条边线的中心间距。内层宽度等于中心间距减线宽，外层宽度等于中心间距加线宽。
   中心间距必须大于线宽，不能同时指定内层宽度。
 
@@ -52,16 +52,12 @@ draw tree([100,40],"((A,B)X,C);", depth=80, support=[12,0.5]);
 3. 周期数 `n = max(⌊R / (a+b)⌋, 1)`。
 4. 新空档 `max(R/n − a, b)`。
 
-```hxs
-draw line([0,0],[200,0], dash=[20,10], dashexpand=true);
-```
-
-直线长 200，短划长 20，空档长 10，初相位为 0。新相位为 20，周期数为 7，空档约为 11.43。
-长度改为 190 时空档仍为 10。[虚线测试](https://github.com/wang-q/helixlang/blob/main/tests/dash_expand.rs)还核对初相位、曲线长度和箭头。
+[短划与空档](paths.md#短划与空档)用长 195 和 185 的两条直线对照周期数变化时的空档。
+[虚线测试](https://github.com/wang-q/helixlang/blob/main/tests/dash_expand.rs)还核对初相位、曲线长度和箭头。
 
 ### 端头与折角
 
-`cap` 控制开放路径的两端，`join` 控制同一条路径内的折角。两条独立路径即使共用端点，也分别按各自的端头绘制。
+`cap` 控制开放路径的[两端](paths.md#端头)，`join` 控制同一条路径内的[折角](paths.md#折角与斜接上限)。两条独立路径即使共用端点，也分别按各自的端头绘制。
 `cap="butt"` 停在端点。`cap="rect"` 和 `cap="round"` 各伸出半个线宽，分别画方头和半圆。
 
 折角只改变描边的外沿。要让填充也随拐角弯曲，用[圆角](paths.md#圆角)。
@@ -76,7 +72,7 @@ draw line([0,0],[200,0], dash=[20,10], dashexpand=true);
 `fillrule` 决定路径围住哪些区域。`nonzero` 按方向累计绕数，结果非零的区域在内部。
 `evenodd` 从待测点向外作射线，穿过边界的次数为奇数时点在内部。
 例如两个同向的同心圆组成一条[复合路径](paths.md#复合路径)，前者填满中心，后者留下孔洞。
-五角星交叉处的两种填法见[专题](https://github.com/wang-q/helixlang/blob/main/docs/topics/paths.md#数圈)。
+两种规则在[自交的五角星](paths.md#自交路径的填充)上也会给出不同的结果。
 
 ```hxs
 draw rect([0,0],[60,30], pattern=["dots","warm"]);
@@ -95,16 +91,11 @@ draw rect([70,0],[130,30], fill=["warm","accent"],
   这两种图案自带底色和墨色，另给颜色时报错。组旋转时图案保持原方向。
   各单元中的位置见[图案与底色](https://github.com/wang-q/helixlang/blob/main/docs/design/04-ink.md#图案与底色)。
 
-```hxs
-draw rect([0,0],[60,40], fill="warm");
-draw rect([0,0],[60,40], pattern=["dots","text"]);
-```
-
-两次绘制使用同一个矩形。第一次铺底色，第二次只画圆点，圆点之间露出暖色。
+[图案与底色](paths.md#图案与底色)把两次绘制的矩形放在同一位置，砖缝之间露出第一次的填色。
 
 ### 渐变
 
-`fill` 指定颜色，`shading` 指定其分布。两色均可用表达式计算，如 `fill=[alpha("warm",0.3),"accent"]`。
+`fill` 指定颜色，`shading` 指定[颜色的分布](paths.md#渐变)。两色均可用表达式计算，如 `fill=[alpha("warm",0.3),"accent"]`。
 颜色数组的两项都不能是 `"none"`。显式写 `fill="none"` 与 `shading` 冲突。
 
 - `axis` 是两色填充的默认方式。角度为 0° 时从上边过渡到下边，90° 从左到右，45° 从左上到右下。
@@ -142,14 +133,9 @@ draw rect([0,0],[80,40], fill=["warm","accent"], shading=["axis",45], fading="ea
 
 颜色从左上角向右下角渐变，不透明度从左向右减小。右边缘完全透明。
 
-```hxs
-draw circle([60, 60],40, fill="warm", fading="circle with fuzzy edge 20 percent");
-draw circle([180, 60],40, fill="warm", fading="fuzzy ring 15 percent");
-```
-
-左圆从半径的 80% 处开始线性淡出，到边缘完全透明。
-把 `20 percent` 改成 `15 percent` 或 `10 percent`，起点分别变成半径的 85% 或 90%。
-右圆只留下窄环，半径的 85% 处与外沿都透明，在 92.5% 处最浓。
+[径向淡出示例](paths.md#淡出)中，`fading="circle with fuzzy edge 20 percent"` 从半径的 80% 处开始线性淡出，
+到边缘完全透明。把 `20 percent` 改成 `15 percent` 或 `10 percent`，起点分别变成半径的 85% 或 90%。
+`fading="fuzzy ring 15 percent"` 只留下窄环，半径的 85% 处与外沿都透明，在 92.5% 处最浓。
 
 ### 阴影
 
@@ -214,7 +200,7 @@ draw rect(anchor("ink","south_west"),anchor("ink","north_east"), stroke="warm");
 
 ### 裁切窗口
 
-裁切组按窗口的几何范围参与测量。窗口只露出少量内容、甚至窗口自身没有填充或描边时，仍计入整个窗口。
+裁切组按[窗口的几何范围](paths.md#三种裁切区域)参与测量。窗口只露出少量内容、甚至窗口自身没有填充或描边时，仍计入整个窗口。
 以下两圆等大，圆心距离等于半径。第二个圆仅在第一个圆内的部分可见。
 
 ```hxs
@@ -234,7 +220,7 @@ draw group([circle([56.9, 0],56.9, fill="accent")], clip="c");
 透明组可以嵌套。SVG 和 PDF 保留组内矢量图元，PNG 将组内容先画到单独的透明画布上。
 
 在透明背景上画两个同色圆。两个圆分别用 0.5 的不透明度，交叠处为 `0.5 + (1 − 0.5) × 0.5 = 0.75`。
-把两个不透明的圆画进不透明度为 0.5 的组，交叠处与两侧的不透明度都是 0.5。
+把两个不透明的圆画进[不透明度为 0.5 的组](paths.md#透明组中的过点曲线)，交叠处与两侧的不透明度都是 0.5。
 
 ## 图层内的次序
 

@@ -137,14 +137,14 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 ### 路径与装饰
 
-[弹簧的伸长量](topics/paths.md#弹簧的伸长量)沿用 CeTZ 的上弧和回弯，见
+[弹簧的伸长量](spec/paths.md#弹簧的伸长量)沿用 CeTZ 的上弧和回弯，见
 `ref/cetz-0.5.3/src/lib/decorations/path.typ:290–365`。PGF 在
 `pgflibrarydecorations.pathmorphing.code.tex:214–264` 用四段三次曲线画一圈，末尾另排半圈。
 这里按 CeTZ 默认的 150% 取半圈长的回弯。为使弯曲路径上的相邻圈共用端点，
 回弯以弧长分界点为中心，沿该点切向两侧对称展开。每段的两个控制点从各自端点沿弦的左法向移出
 振幅的 4/3，三次曲线在参数 1/2 处恰好达到指定振幅。回弯的弦方向相反，弧顶随之换边。
 
-[时钟二分频](topics/paths.md#时钟二分频)的方波采用 CeTZ 的 `square` 默认分点，
+[时钟二分频](spec/paths.md#时钟二分频)的方波采用 CeTZ 的 `square` 默认分点，
 见 `ref/cetz-0.5.3/src/lib/decorations/path.typ:455–499`。每个周期在中点换边。
 CeTZ 把振幅除以二作为偏移量。这里的 `amplitude` 和锯齿、正弦波一样，直接给出到原路径的距离。
 曲线上的折点按弧长取样，各自沿当地法向偏移。
@@ -303,7 +303,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 [返回值与图形输出](spec/output.md)规定各格式的尺寸、字体要求和失败条件。
 
-[`svg` 构造函数](topics/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
+[`svg` 构造函数](spec/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
 
 [PDF 文档信息](design/14-pdf.md#文档信息与整图替代文字)由写出端接收。同一份 IR 可以用不同的标题、作者和主题导出。
 
@@ -399,7 +399,7 @@ HXS 先收集名字和路径，再用同一份几何计算取点、裁边和装�
 TikZ 的 `current point is local` 在退出作用域时恢复参考点，`current subpath start` 取本段起点
 （`pgfmanual-en-tikz-coordinates.tex:1033–1061`、`pgfmanual-en-tikz-paths.tex:200–211`）。
 HXS 可以先绑定起点再回到它。首尾重合时两端仍各自封口，`close=true` 才在接缝处按折角相接，
-见[收口](topics/paths.md#收口)。CeTZ 的 `compound-path` 与 `merge-path` 分别对应
+见[收口](spec/paths.md#收口)。CeTZ 的 `compound-path` 与 `merge-path` 分别对应
 [分开起笔和拼接](spec/paths.md#复合路径)（`src/draw/shapes.typ:1982,2056`）。
 TikZ 可在已有路径后接 SVG 数据（`pgfmanual-en-tikz-paths.tex:832–846`），
 HXS 的 [SVG 路径数据](spec/paths.md#svg-路径数据)从 `M` 或 `m` 起笔。

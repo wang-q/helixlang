@@ -12,7 +12,7 @@
 - 坐标可以换一种写法。`canvas cs:`、`xyz` 与单位运算换算成相同的位置后，算能画。
 - 节点可以另写 `text` 放置标注。每处标注的颜色、名字、间距、引线、边框与[方向](../DESIGN.md#标注的方向)
   都计入。整图的 `every label`、`every pin edge` 和多行标注的 `centered` 未计入。
-- `edge` 按[多条分支](../topics/paths.md#挂几条)核对。引号写法的 15 例分别按
+- `edge` 按[多条分支](../spec/paths.md#一组边)核对。引号写法的 15 例分别按
   [节点标注](../spec/text.md#旋转形状上的标注)和路径上的文字核对。
 - `foreach` 用来重复放置图元时，逐项画出同一张图也算能画。
   以循环本身为内容的两个 `node foreach` 示例归入“不在语言里”。
@@ -117,7 +117,7 @@ coordinates.tex:1037-1042`、`:1051-1057`，`tests/dsl.rs` 的
 第二例（`:200-211`，第 155 页）判成假缺口：那句 `(current subpath start)` 就是这一段的
 move-to 那个点，而这里每一段的起点都写在语句里。手册那张是一条 2mm 宽的方框，走回 `(0,0)`
 却不是一个闭合路径，起点那里是两个平头端点，缺一个角；写成 `line (0, 0) (60, 0) (60, 60)
-(0, 60) (0, 0) width=12` 画出来就是那张图（[收口](../topics/paths.md#收口)把这一张与写 `close`
+(0, 60) (0, 0) width=12` 画出来就是那张图（[收口](../spec/paths.md#收口)把这一张与写 `close`
 的那一张并排放，`tests/paths_stmt.rs` 的 `a_path_that_returns_to_its_start_is_not_closed`
 钉着）。起点可直接复用，闭合需要单独指定，见[起点、接缝和闭合](../DESIGN.md#起点接缝和闭合)。
 
@@ -492,7 +492,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 
 能画的 115 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、路径
 上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处的图例见[节点](../topics/nodes.md)，
-边与路径本身见[路径](../topics/paths.md)。
+边与路径本身见[路径](../spec/paths.md)。
 
 ## 页号
 

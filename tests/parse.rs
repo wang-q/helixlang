@@ -181,10 +181,10 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/spec/ir.md"), 1),
         (include_str!("../docs/spec/rendering.md"), 1),
         (include_str!("../docs/spec/text.md"), 20),
-        (include_str!("../docs/spec/paths.md"), 13),
+        (include_str!("../docs/spec/paths.md"), 72),
         (include_str!("../docs/spec/projection.md"), 7),
         (include_str!("../docs/spec/shapes.md"), 10),
-        (include_str!("../docs/spec/painting.md"), 12),
+        (include_str!("../docs/spec/painting.md"), 9),
     ] {
         let examples = fenced_examples(manual, "hxs");
         assert_eq!(examples.len(), count, "{}", manual.lines().next().unwrap());
@@ -487,12 +487,11 @@ fn documented_continuations_use_the_previous_endpoint() {
     let arcs = section_drawing(spec, "## 接续上一笔");
     assert!(matches!(&arcs.items[2], Item::Arc { center, .. }
         if (center.x + 30.).abs() < 0.001 && center.y.abs() < 0.001));
-    let [chain, _]: [String; 2] = section_drawings(spec, "### 控制点和过点")
-        .try_into()
-        .unwrap();
-    let curve = compile(&chain).unwrap();
-    assert!(matches!(&curve.items[..], [Item::Path { subpaths, .. }]
-        if subpaths.len() == 1 && subpaths[0].segs.len() == 2));
+    let chain = section_drawing(spec, "### 接成一条曲线");
+    assert!(
+        matches!(chain.items.last(), Some(Item::Path { subpaths, .. })
+        if subpaths.len() == 1 && subpaths[0].segs.len() == 2)
+    );
 }
 
 #[test]
@@ -589,9 +588,7 @@ fn documented_line_options_and_branch_labels_use_distinct_measurements() {
     use helixlang::Item;
 
     let spec = include_str!("../docs/spec/painting.md");
-    let [source, expanded]: [String; 2] =
-        section_drawings(spec, "## 线型与双线").try_into().unwrap();
-    let fig = compile(&source).unwrap();
+    let fig = section_drawing(spec, "## 线型与双线");
     let [
         Item::Line { style: dashed, .. },
         Item::Line { style: double, .. },
@@ -607,11 +604,21 @@ fn documented_line_options_and_branch_labels_use_distinct_measurements() {
         Item::Text { text, pos, size: 12., .. } if text == "X" && pos.x == 120. && pos.y > 60.
     )));
 
-    let fig = compile(&expanded).unwrap();
-    let style = fig.items[0].style().unwrap();
-    let dash = style.dash.unwrap();
-    assert_eq!((dash.parts()[0], style.dashphase), (20., 20.));
-    assert!((dash.parts()[1] - 11.43).abs() < 0.01);
+    let paths = include_str!("../docs/spec/paths.md");
+    let expanded = section_drawing(paths, "### 短划与空档");
+    let [_, original, longer, _, shorter] = &expanded.items[..] else {
+        panic!("expected two pairs of dashed lines on a background");
+    };
+    for (line, phase, gap) in [
+        (original, 0., 10.),
+        (longer, 20., 10.71),
+        (shorter, 20., 14.17),
+    ] {
+        let style = line.style().unwrap();
+        let dash = style.dash.unwrap();
+        assert_eq!((dash.parts()[0], style.dashphase), (20., phase));
+        assert!((dash.parts()[1] - gap).abs() < 0.01);
+    }
 }
 
 #[test]

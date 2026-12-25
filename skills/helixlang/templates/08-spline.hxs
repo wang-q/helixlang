@@ -1,4 +1,4 @@
-// 出处：docs/topics/paths.md:204（图 spline）
+// 出处：docs/spec/paths.md:223（图 spline）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw rect([0, 0],[240, 90], fill="bg");
 [[24,16],[76,74],[132,22],[200,66]] as @points;

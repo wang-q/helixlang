@@ -221,7 +221,7 @@ HelixLang 在 HelixExpr 上加四条绘图指令。构造图元、设置选项�
 
 #### 几何与绘制规则
 
-- [路径](spec/paths.md)规定相对步进和端点裁切、[圆角](spec/paths.md#圆角)、[过点曲线](spec/paths.md#控制点和过点)、[接续上一笔](spec/paths.md#接续上一笔)与[一组边](spec/paths.md#一组边)的画法。
+- [路径](spec/paths.md)规定相对步进和端点裁切、[圆角](spec/paths.md#圆角)、[过点曲线](spec/paths.md#过点曲线)、[接续上一笔](spec/paths.md#接续上一笔)与[一组边](spec/paths.md#一组边)的画法。
   `meet` 的交点选择、精度和计算限制见[求交与选点](spec/paths.md#求交与选点)。`paths` 接受的子路径与样式见[复合路径](spec/paths.md#复合路径)。
 - [确定位置与尺寸](spec/shapes.md#确定位置与尺寸)规定 `size`、`fit` 和 `through` 的用法。
   另见[锚点](spec/shapes.md#锚点)、[边框与旋转](spec/shapes.md#边框与旋转)、[间距](spec/shapes.md#按间距定位)与[网格](spec/shapes.md#网格)。

@@ -172,7 +172,7 @@ PGF 的 `snake` 按固定段长画，剩下的弦画直线（`pgflibrarydecorati
 
 TikZ 用 `decorations.pathreplacing` 的 `brace` 装饰直线（`pgfmanual-en-library-decorations.tex:423-434`）。
 HelixLang 用 `brace("a","b", amplitude=8, aspect=0.35)` 直接构造路径。
-尖高取负对应 TikZ 的 `mirror`。六段构造与短弦上的肩宽见[区间括号](../topics/paths.md#区间括号)。
+尖高取负对应 TikZ 的 `mirror`。六段构造与短弦上的肩宽见[区间括号](../spec/paths.md#括号的方向)。
 
 ### 锯齿与按弧长重复的图案
 
@@ -196,7 +196,7 @@ PGF 的 `\pgfpathparabola` 把抛物线分成两半，每一半用一条三次�
 [升阶](../../tests/parabola.rs)为三次后精确保留原曲线，写出端只需处理三次曲线。
 
 TikZ 的 `parabola height` 等于 `bend pos=.5` 加纵向位移（`frontendlayer/tikz/tikz.code.tex:1215–1217`），
-对应[只给高度的抛物线](../spec/paths.md#抛物线和弯边)。
+对应[只给高度的抛物线](../spec/paths.md#抛物线)。
 
 顶点的横坐标与端点相同时，相应的一半退化成竖直段。
 三个点不在同一条以指定点为顶点的抛物线上时，两半分别计算，在顶点处水平相接
