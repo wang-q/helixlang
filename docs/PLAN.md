@@ -29,7 +29,7 @@
 - [x] P0 用现有 Rust 接口在两份程序间传递函数，比较单文件图稿，复现位置与工作量差异。
 - [x] P1 用[内存加载原型](maintenance/hxs-libraries.md#p1-内存中的库文件)验证独立文件的作用域、返回值和绘图指令限制。
 - [x] P2a 验证[跨文件诊断](maintenance/hxs-libraries.md#p2-跨文件诊断)的定义位置、调用链和回调序号。
-- [ ] P2b 按[独立复现](maintenance/hxs-libraries.md#p2-联合预算复现)接入 HelixExpr 共享额度，验证整次编译的工作量上限。
+- [ ] P2b HelixExpr 共享额度已通过[本地联调](maintenance/hxs-libraries.md#p2-联合预算复现)，待新版发布后接入，验证整次编译的工作量上限。
 - [ ] P3 试静态导入，核对文件来源、依赖顺序和重复求值。
 - [ ] P4 用普通图元和散点图例试用同一个库。
 - [ ] P5 对照 CLI、Rust 与 WASM 的输出和诊断。
