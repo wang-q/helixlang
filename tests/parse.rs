@@ -692,6 +692,8 @@ fn documented_text_boxes_use_the_column_and_the_given_vertical_metrics() {
 
 #[test]
 fn both_readmes_have_standalone_drawings() {
+    use helixlang::{Item, execute, expr::Value};
+
     for doc in [
         include_str!("../README.md"),
         include_str!("../README.zh-CN.md"),
@@ -701,6 +703,16 @@ fn both_readmes_have_standalone_drawings() {
         for example in examples {
             assert_parses_and_compiles(&example, &Vars::new());
         }
+
+        // The Rust example embeds a program outside the hxs fences.
+        let (_, rest) = doc.split_once("helixlang::execute(\"").unwrap();
+        let (program, _) = rest.split_once("\")").unwrap();
+        let run = execute(program).unwrap();
+        assert_eq!(run.result, Some(Value::Int(20)));
+        assert!(matches!(
+            &run.figure.items[..],
+            [Item::Circle { r: 10., .. }]
+        ));
     }
 }
 

@@ -1807,8 +1807,8 @@ draw bend([0,40],[90,40], angle=35, stroke="text", width=2, mark=@back);
 </svg>
 <!-- /fig -->
 
-记号画在路径之上，图框包含它们的轮廓。若给上面的直线路径加 `arrow="end"`，要删去字符串内的
-`shorten=end` 或改用 `shorten=none`。详见[记号选项](../HELIXLANG.md#23-键)。
+记号画在路径之上，图框包含它们的轮廓。若给上方直线路径加 `arrow="end"`，要从最后一个 `mark` 调用中
+去掉 `shorten="end"` 或改用 `shorten="none"`，见[裁到记号内侧](../spec/arrows.md#裁到记号内侧)。
 
 ## 三种裁切区域
 

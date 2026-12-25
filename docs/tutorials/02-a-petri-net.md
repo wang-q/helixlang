@@ -145,8 +145,7 @@ draw "post1" | on_path(0.5) | offset([9, 9]) | math("2", size=17, style=@note, a
 
 ## 6. 令牌：库所是空的，点就放得进去
 
-第 1 篇的库所里写着 `p_1`，所以令牌只能放在图例里。这张图的库所是空的，令牌就回到它该在的
-地方——中心的黑点（这里是白点，深色底上黑点看不见）。
+库所的名称标在圆外。一个令牌画成圆心处的白点。
 
 ```hxs
 draw circle("w1",5.6, style=@token);      // tokens=1
@@ -348,8 +347,9 @@ $ hxs docs/tutorials/02-a-petri-net.hxs -o out/petri.svg
   `draw group(spacing=60) { … }` 里，`beside("w1","below")` 等调用就可以省略距离。
 - `on_path("名字",0.5)` 给出路径中点。TikZ 的 `auto` 和 `swap` 决定文字在弧的哪一侧，
   这里用 `offset` 和位移 `[9,9]`。
-- **`text width` 自己断行。** 断点手写。
-- **`wave` 只画一条两点的直线。** 折线与曲线上要按弧长走，还没做。
+- 这段独立文字用 `\n` 手动断行。形状里的文字可以用 `textwidth` [按列宽折行](../spec/text.md#形状内的换行与对齐)。
+- `wave=[2.4,12]` 用于两点间的直线路径。折线或曲线可用
+  `decorate=options(wave=true, amplitude=3, segments=10)` [沿弧长重复图案](../topics/paths.md#沿弧长重复图案)。
 
 ## 13. 这一篇验证了什么
 

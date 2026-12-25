@@ -510,6 +510,15 @@ fn the_third_tutorial_constructs_its_point() {
     assert_eq!(cut("Let"), Cut::Plain, "换色不换字面：正文那一行不该跟着斜");
 }
 
+#[test]
+fn the_second_euclid_tutorial_needs_segments_long_enough_to_reach_the_circles() {
+    let source = include_str!("../docs/tutorials/03b-euclids-second.hxs");
+    // The limiting factor is 1 + BC / AB, between these two hundredths.
+    let errors = compile(&source.replace("3.75", "2.76")).unwrap_err();
+    assert!(errors[0].to_string().contains("do not intersect"));
+    compile(&source.replace("3.75", "2.77")).unwrap();
+}
+
 /// The third chapter's second figure: one proposition further. `D` is
 /// Proposition I reused, `E` and `F` are the two lines *produced* by `lerp` with a factor of 3.75,
 /// and `G` and `L` are a rim crossed with a straight piece — the case that

@@ -488,7 +488,7 @@ let svg = to_svg(&figure);
 let page = to_pdf(&figure).expect("the figure has a PDF");
 ```
 
-Use `helixlang::execute("10 as @r; circle [0,0] r=@r; @r * 2")` to get both
+Use `helixlang::execute("10 as @r; draw circle([0,0],@r); @r * 2")` to get both
 the figure and a result of `Some(Value::Int(20))`. The returned `Execution`
 exposes `figure`, `result` and `bindings()`. A trailing semicolon yields `None`.
 For a [current row](docs/spec/programs.md#输入与宿主), pass the column names

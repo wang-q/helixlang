@@ -53,8 +53,8 @@ $ cargo test --locked
 $ cargo test --locked --example grouped
 $ python3 tools/check_features.py
 $ python3 skills/helixlang/maintain/extract.py --check
-$ python3 docs/gallery/tools/gallery.py --check
 $ python3 tools/package_wasm.py
+$ python3 docs/gallery/tools/gallery.py --check --out target/wasm-dist/pages/gallery/data.js
 ```
 
 - [绘图参数](../../src/syntax/parse/slots.rs)、[作用域](../../tests/expressions.rs)、[图块](../../tests/pic.rs)
@@ -65,6 +65,7 @@ $ python3 tools/package_wasm.py
   比较两个版本时使用相同的数据、字体与输出尺寸，核对文件内容、诊断和退出状态。
 - [特性检查](../../tools/check_features.py)构建命令行、最小库、带 PNG 的库和 WASM，核对各自的依赖。
   [打包脚本](../../tools/package_wasm.py)按 Git 跟踪的文件生成站点和技能包，新增的文档和模板须已纳入版本控制。
+  画廊数据不随源码提交。打包时从站点副本生成 `data.js`，最后一条命令再用工作目录里的文档核对它。
   [网页工作线程](../../tools/test_gallery.mjs)编译每张专题图，技能包解压后再自检。
 
 切换到发布包后，在没有同级 HelixExpr 源码的检出目录中运行以下命令。

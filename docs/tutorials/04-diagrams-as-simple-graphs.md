@@ -151,9 +151,9 @@ draw line("p6",[709, 37],[1257, 37],"p9", style=@wire, arrow="end");           /
 中间那条与底下那条的落点写的是 79 与 37：这两个数是从 PDF 上量的（§2 那张表），写成
 `offset("p4",[0,-51])` 是同一处（51 是框高），这里留量到的数。
 
-箭头是 `arrow="end"`，尺寸由线宽定：`6 + 2·width`，2.4 的线给 10.8px，正好是源码里
-`Stealth` 的 3.6pt。**但形状不一样**：我们画的是三角形，`Stealth` 的背是凹进去的燕尾。
-这一点没补——它要的是"箭头有几种头"，不是"箭头大一点"。
+`arrow="end"` 画三角形箭头，长度为 `6 + 2 × width`。图中线宽为 2.4，箭头长 10.8，
+按这张图的比例相当于 3.6 pt。要画出原图的凹口，写
+[`arrow=tip("Stealth", length=10.8)`](../spec/arrows.md)。
 
 ## 5. 三处没照抄
 
@@ -285,7 +285,7 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 几处可以试的改动：
 
 - 把 `fill=[alpha("text",0.30),alpha("miss",0.45)]` 换成 `fill=alpha("miss",0.45)`，整块就都用渐变下沿的颜色。
-- `face="serif"` → `face="sans"`：非终结符的框会窄一点（衬线更宽），字也换了骨头。
+- 将 `face="serif"` 改为 `face="sans"`，两处 `unsigned integer` 换成无衬线体。`size=[231,51]` 固定了框的宽高。
 - `corner=12` → `corner=0`：十个折角全变尖（四条绕行线各一个、三个环各两个），`every join`
   那条就没了。
 - `width=3.6` → `width=2.4`：`very thick` 变 `thick`，边框与连线一样粗——源码里这两处本来
@@ -310,5 +310,5 @@ cargo run --bin hxs -- docs/tutorials/04-diagrams-as-simple-graphs.hxs -o out/04
 ## 10. 这一篇验证了什么
 
 - `fill=["text","miss"]` 画出两色渐变，`shading=["axis",90]` 只转动渐变，形状保持原方向（`tests/shade.rs`）。
-- `face="serif"` / `face="mono"` 真的换字面，框的宽跟着变（`tests/cut.rs`）。
+- `face="serif"` 和 `face="mono"` 分别指定衬线体和等宽体（`tests/cut.rs`）。
 - 这张图的十三个箭头、四个圆、两个框、一个胶囊、三条环的高度（`tests/tutorials.rs`）。

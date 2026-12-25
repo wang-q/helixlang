@@ -102,6 +102,19 @@ fn a_formula_wears_one_too() {
 }
 
 #[test]
+fn a_backdrop_depends_on_the_final_angle() {
+    let flat = "draw line([0,0],[100,0], name='p');
+                draw on_path('p',0.5) | text('A', sloped=true, bg=true);";
+    rect(&ok(flat));
+    rect(&ok("draw text([0,0],'A', rotate=0, bg=true);"));
+    let message = err(&flat.replace("[100,0]", "[100,50]"));
+    assert!(
+        message.contains("`bg` only works on unturned text"),
+        "{message}"
+    );
+}
+
+#[test]
 fn a_turned_run_cannot_wear_one() {
     let message = err("draw text([0, 0],\"Hi\", bg='bg', rotate=30);\n");
     assert!(
