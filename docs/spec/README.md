@@ -20,7 +20,7 @@ count(@xs)
 
 ### 程序与输入
 
-- [程序与求值](programs.md)规定[文件文法](programs.md#文件与表达式)、[混合程序的作用域](programs.md#混合程序的作用域)、[重新绑定与解构](programs.md#重新绑定与解构)、[绘图参数](programs.md#绘图参数)和[空循环的检查](programs.md#空循环也要读完块体)。
+- [程序与求值](programs.md)规定[文件文法](programs.md#文件与表达式)、[绑定与闭包](programs.md#绑定与闭包)、[混合程序的作用域](programs.md#混合程序的作用域)、[重新绑定与解构](programs.md#重新绑定与解构)、[绘图参数](programs.md#绘图参数)和[空循环的检查](programs.md#空循环也要读完块体)。
 - [数组和数据表](data.md)说明[数组如何生成图形](data.md#一个数组画几次)、[如何传入点列](data.md#点数组与路径)、[读表时的类型](data.md#从表格读入的类型)、[逐行作图](data.md#用覆盖度图核对点数组)和[多列等长检查](data.md#多列等长检查)。给定一行数据时用[当前行](programs.md#输入与宿主)。
 - [条件与数值](data.md#条件与数值)规定[绘图精度](data.md#转成绘图数值)、[角度换算](data.md#角度和弧度)和[按条件选色](data.md#按条件选色)。
 - [指令与构造函数](../HELIXLANG.md#22-语句)列出支持的图形和四条指令。按数组执行语句块的次数上限见 [each](../HELIXLANG.md#2102-用-each-展开语句块)。
@@ -52,10 +52,11 @@ count(@xs)
 ## 适用范围
 
 [总规范](../HELIXLANG.md)与本目录各分册共同规定 HelixLang 的行为。总规范列出语法、选项、默认值和限制，分册规定这些写法组合时如何求值和绘制。两处有出入时以总规范为准。
-[设计笔记](../design/README.md)保存取舍、历史测量和参考实现的对照。[语法结构图](../GRAMMAR.md)说明当前编译器如何执行这些规则。
+[设计笔记](../design/README.md)保存算法与参考实现的对照。[语法结构图](../GRAMMAR.md)说明当前编译器如何执行这些规则。
+构建、发行和各次测量见[维护目录](../maintenance/README.md)。
 
 公用的词法、表达式、值和函数遵循 [HelixExpr 规范](https://github.com/wang-q/helixexpr/tree/v0.1.3/docs/spec)。
-HelixLang 在此基础上提供绘图函数、命名参数、绘图指令和输入环境。构建所用的公共库见[依赖与发行](../design/23-hxs-expressions.md#依赖与发行)。
+HelixLang 在此基础上提供绘图函数、命名参数、绘图指令和输入环境。构建所用的公共库见[依赖与发行](../maintenance/README.md#依赖与发行)。
 比较不同宿主前，先核对各自提供的输入和函数。例如 `hxs --data` 提供整张表，`hxe` 可以逐行提供字段。
 
 ## 如何判定一致
@@ -68,4 +69,4 @@ HelixLang 在此基础上提供绘图函数、命名参数、绘图指令和输�
 4. 失败时核对原因和原文行列。命令行的显示文字、图形摘要和输出文件的排版遵循各自的[接口约定](../COMPATIBILITY.md)。
 
 [规范测试](../../tests/spec.rs)直接读取核验用例与诊断示例。[文档测试](../../tests/parse.rs)执行本页和分册中的图稿，[命令行测试](../../tests/cli.rs)核对写出结果。[专题测试](../../tests/topics.rs)逐字节核对示例的 SVG。
-[跨宿主联测](../design/23-hxs-expressions.md#跨宿主联测)核对公共程序的计算结果。
+[跨宿主联测](../maintenance/helixexpr.md#跨宿主联测)核对公共程序的计算结果。

@@ -50,7 +50,7 @@ draw @mark | with(at=[50,10], scale=2, name="b");
 需要一起缩放或沿路径转向的记号用组。组内用 `name` 或 `point` 登记的名字在全图有效，
 多次放置时要给每次使用的内部图形传入不同的名字。
 
-`draw usepic("tick");` 在 Rust 调用方[注册的图块](https://github.com/wang-q/helixlang/blob/main/docs/design/23-hxs-expressions.md#图块和语法树)里查找 `tick`。
+`draw usepic("tick");` 在 Rust 调用方[注册的图块](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#图块和语法树)里查找 `tick`。
 注册时计算图块正文，正文中不能再放置注册图块。图稿里的 `@tick` 由变量作用域解析。
 
 ### 局部变换

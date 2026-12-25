@@ -752,10 +752,10 @@ fn specification_walkthrough_returns_the_count_and_draws_each_position() {
 }
 
 #[test]
-fn design_and_spec_examples_run_in_the_documented_host() {
+fn spec_examples_run_in_the_documented_host() {
     use helixlang::expr::{self, Value::*};
 
-    let integration = include_str!("../docs/design/23-hxs-expressions.md");
+    let programs = include_str!("../docs/spec/programs.md");
     let guide = include_str!("../docs/spec/data.md");
     let coordinates = include_str!("../docs/spec/coordinates.md");
     let drawings = include_str!("../docs/spec/graphics.md");
@@ -763,9 +763,8 @@ fn design_and_spec_examples_run_in_the_documented_host() {
         helixlang::table::read(include_str!("../figures/coverage.tsv")).unwrap();
     let inputs = Vars::from([("coverage".into(), coverage.rows)]);
     for (document, count) in [
-        (integration, 2),
         (guide, 12),
-        (coordinates, 4),
+        (coordinates, 5),
         (drawings, 8),
         (include_str!("../docs/spec/groups.md"), 10),
     ] {
@@ -777,7 +776,7 @@ fn design_and_spec_examples_run_in_the_documented_host() {
     }
 
     let mut results = Vec::new();
-    for document in [integration, guide] {
+    for document in [programs, guide] {
         for source in fenced_examples(document, "helixexpr") {
             let program = expr::parse(&source).unwrap().bind(&[]).unwrap();
             let value = program.eval(&[]).unwrap().unwrap();
@@ -792,6 +791,7 @@ fn design_and_spec_examples_run_in_the_documented_host() {
     assert_eq!(
         results,
         [
+            Int(60),
             List([Int(12), Int(6)].into()),
             Int(11),
             List([List([Int(100), Int(80), Int(60)].into()), Int(3), Int(60)].into()),
@@ -800,6 +800,25 @@ fn design_and_spec_examples_run_in_the_documented_host() {
             Text("Depth: 1.250".into())
         ]
     );
+}
+
+#[test]
+fn documented_unit_circle_agrees_with_and_without_destructuring() {
+    use helixlang::{Item, P};
+
+    for (doc, heading) in [
+        (
+            include_str!("../docs/spec/coordinates.md"),
+            "### 用单位圆核对角度",
+        ),
+        (include_str!("../docs/spec/data.md"), "### 角度和弧度"),
+    ] {
+        let fig = section_drawing(doc, heading);
+        assert!(matches!(&fig.items[..], [
+            Item::Circle { center: origin, r: 130., .. }, Item::Circle { center: point, r: 3., .. }
+        ] if *origin == P::new(250., 270.) && (point.x - 362.5833).abs() < 0.0001
+            && point.y == 335.));
+    }
 }
 
 #[test]
@@ -917,7 +936,8 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
     let (doc, _) = include_str!("../docs/spec/programs.md")
         .split_once("## 绘图参数")
         .unwrap();
-    let [plain]: [String; 1] = fenced_examples(doc, "helixexpr").try_into().unwrap();
+    let (intro, _) = doc.split_once("## 取得结果").unwrap();
+    let [plain]: [String; 1] = fenced_examples(intro, "helixexpr").try_into().unwrap();
     let expected = expr::parse(&plain)
         .unwrap()
         .bind(&[])
@@ -929,16 +949,16 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
     assert_eq!(run.result, expected.result);
     assert!(!run.has_drawing());
 
-    let drawings = fenced_examples(doc, "hxs");
-    assert_eq!(drawings.len(), 4);
-    let circles = execute(&drawings[0]).unwrap();
+    let [radii, rebound, captured, destructured, scoped]: [String; 5] =
+        fenced_examples(doc, "hxs").try_into().unwrap();
+    let circles = execute(&radii).unwrap();
     assert_eq!(circles.result, expected.result);
     assert_eq!(circles.bindings(), &expected.bindings);
     assert_eq!(circles.figure.items.len(), 3);
     for (item, radius) in circles.figure.items.iter().zip([10., 20., 30.]) {
         assert!(matches!(item, Item::Circle {r,..} if *r == radius));
     }
-    let saved = execute(&drawings[1]).unwrap();
+    let saved = execute(&captured).unwrap();
     assert_eq!(saved.result, Some(List([Int(11), Int(30)].into())));
     assert_eq!(saved.figure.items.len(), 2);
     for (item, x) in saved.figure.items.iter().zip([10., 30.]) {
@@ -946,8 +966,9 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
     }
 
     for (source, xs, last) in [
-        (&drawings[2], &[10., 40.][..], 40),
-        (&drawings[3], &[30., 11., 20.][..], 20),
+        (&rebound, &[10., 30.][..], 30),
+        (&destructured, &[10., 40.][..], 40),
+        (&scoped, &[30., 11., 20.][..], 20),
     ] {
         let run = execute(source).unwrap();
         assert_eq!(run.result, None);
@@ -968,9 +989,6 @@ fn documented_data_drawings_keep_their_units_and_formatting() {
         let examples = section_drawings(doc, heading);
         compile(&examples[0]).unwrap()
     };
-    let orbit = example("### 角度和弧度");
-    assert!(matches!(&orbit.items[1], Item::Circle { center, r: 3., .. }
-        if (center.x - 362.5833).abs() < 0.001 && center.y == 335.));
 
     let lookup = example("### 按字段取值");
     assert!(matches!(&lookup.items[..], [Item::Text { text, .. }] if text == "25"));

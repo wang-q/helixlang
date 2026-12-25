@@ -25,6 +25,7 @@
 | `10 as @x; @x + 1;` | — | — | 无 | 0 | `x=10` |
 | `10 as @x` | `int` | `10` | 无 | 0 | `x=10` |
 | `10 as @x; @x + 30 as @x; @x` | `int` | `40` | 无 | 0 | `x=40` |
+| `{ [["x",2]] as @row; @row:x } as @v;` | — | — | 无 | 0 | `v=2` |
 | `10 as @x; { 20 as @x; @x }` | `int` | `20` | 无 | 0 | `x=10` |
 | `10 as @x; draw circle([1 as @x,@x+1],@x+4); @x` | `int` | `10` | 有 | 1 | `x=10` |
 | `circle([0,0],2);` | — | — | 无 | 0 | — |
@@ -85,9 +86,14 @@
 | --- | --- | --- |
 | `1;;2` | 3 | `Syntax` |
 | `draw circle([0,0],3);;` | 22 | `Syntax` |
+| `let r = 10;` | 1 | `Unknown statement` |
+| `10 as r;` | 7 | `Syntax` |
+| `[1] as [@x,@y];` | 8 | `Type` |
 | `node [0,0];` | 1 | `Unknown statement` |
 | `text [0,0] "A";` | 1 | `is a drawing constructor` |
 | `draw circle([0,0],2, width=1, width=2);` | 31 | `Duplicate` |
+| `draw circle([[1,2],0],1);` | 6 | `Point 2` |
+| `draw circle([0,0],@missing);` | 19 | `UnknownName` |
 | `draw circle([1+,0],3);` | 16 | `Syntax` |
 | `draw circle([0,0],if(true,1,@missing));` | 29 | `UnknownName` |
 | `draw circle([1e-60,0],1);` | 6 | `round to zero` |

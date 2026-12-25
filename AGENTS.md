@@ -111,7 +111,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 数据流：`.hxs` → `vars`（带类型的输入）→ `parse`（含 HelixExpr 求值） → `compile` → `ir` → `svg` / `pdf` / `png` / `terminal`（HTML 是 SVG 的页面外壳）。
 
 - `src/lib.rs`：公开模块与类型的导出，目录分组不改变公开路径。
-- `src/syntax/`：AST、宿主输入、指令解析与图元值。公共表达式由 `helixexpr` 解析和求值，按 `docs/design/23-hxs-expressions.md` 核对版本和宿主行为。
+- `src/syntax/`：AST、宿主输入、指令解析与图元值。公共表达式由 `helixexpr` 解析和求值，按 `docs/maintenance/README.md` 核对版本，宿主联测见 `docs/maintenance/helixexpr.md`。
 - `src/compile/`：AST → IR。入口与共享状态在 `mod.rs`，分工见 `docs/DESIGN.md`「源码的分工」。
 - `src/geometry/`：路径几何、形状与锚点。`src/path/`：箭头尖与路径记号。
 - `src/ir/`：扁平图元、样式与几何数据，纵坐标向上，单位为逻辑像素。
@@ -196,6 +196,8 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 | --- | --- |
 | 语法、语义、报错口径 | `docs/HELIXLANG.md`（冲突时以它为准） |
 | 为什么这样定、TikZ 里怎么做 | `docs/DESIGN.md` |
+| Rust 调用和文档工具接入 | `docs/INTEGRATIONS.md` |
+| 构建、发行、跨宿主与跨格式核对 | `docs/maintenance/README.md` |
 | 读 TikZ 与 CeTZ 时记的几处对照 | `docs/design/`（笔记，不改规范） |
 | 手册第 13–17 章逐例的账 | `docs/design/09-chapter-account.md` |
 | 一篇文章配一张图 | `docs/tutorials/` |

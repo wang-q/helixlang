@@ -121,8 +121,21 @@ Rust 的 `pdf::to_pdf_pages` 和 `pdf::to_pdf_document` 按输入次序写多页
 [印刷 SVG 与 PDF](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#位图与分页)按顶层图元下标插入位图。下标 0 在第一个图元之前，
 `items.len()` 在末尾。相同下标按传入次序绘制，越界报错。
 
+只需整张 PNG 时，命令行直接指定 `.png` 后缀。Rust 调用方可[组合像素矩阵、点列和图元](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#组合数据图层)。
+
+```console
+$ cargo run --release --bin hxs -- figures/tree.hxs -o tree.png
+```
+
 ## 终端预览
 
+```console
+$ hxs figures/cube.hxs --terminal --cols 80 --rows 24
+$ hxs figures/cube.hxs --ascii -o cube.txt
+$ hxs figures/cube.hxs -o cube.ansi
+```
+
+第一条命令把[立方体](https://github.com/wang-q/helixlang/blob/main/figures/cube.hxs)画在 80 列、24 行的终端上，后两条分别写出纯文本和带颜色的文件。
 `--terminal` 和 `.txt` 输出纯文本，`.ansi` 使用真彩色前景，着色行的末尾恢复默认样式。
 `--ascii` 选择 ASCII 字符。行列数都须为正，总格数最多 1,048,576。
 

@@ -4,11 +4,11 @@
 
 ## 公共表达式库
 
-0.4.0 开发版从[同级仓库](design/23-hxs-expressions.md#依赖与发行)读取带命名参数接口的 HelixExpr。
-现行语法和示例见[规范目录](spec/README.md)，接入过程见[表达式与绘图](design/README.md#表达式与绘图)。
+0.4.0 开发版从[同级仓库](maintenance/README.md#依赖与发行)读取带命名参数接口的 HelixExpr。
+现行语法和示例见[规范目录](spec/README.md)，接入过程见[跨宿主联测与测量](maintenance/helixexpr.md)。
 
-- [ ] 带命名参数接口的 HelixExpr 发布后，[更新依赖](design/23-hxs-expressions.md#更新依赖)，同步原生和 WASM 锁文件。
-- [ ] 按[发布前核对](design/23-hxs-expressions.md#发布前核对)复查图稿、宿主接口和输出，在没有同级源码的目录里验证发布包。
+- [ ] 带命名参数接口的 HelixExpr 发布后，[更新依赖](maintenance/README.md#更新依赖)，同步原生和 WASM 锁文件。
+- [ ] 按[发布前核对](maintenance/README.md#发布前核对)复查图稿、宿主接口和输出，在没有同级源码的目录里验证发布包。
 
 ## 大规模系统发育树
 
@@ -33,7 +33,7 @@
 HelixLang 负责通用绘图与文件输出，调用入口见 [Rust 调用入口](INTEGRATIONS.md#rust-调用入口)。
 保留 tva 的终端绘图和 necom 的现有输出。暂不实现 R 图形设备，出图无需安装 R、TeX 或 Cairo。
 
-终端的[六点对照](design/21-terminal.md#与-tva-核对六个点)和[大批量散点实测](design/21-terminal.md#十万与百万个点)分别核对布局与资源用量。
+终端的[六点对照](maintenance/hosts.md#与-tva-核对六个点)和[大批量散点实测](maintenance/hosts.md#十万与百万个点)分别核对布局与资源用量。
 混合位图和多页文档见[位图与分页](INTEGRATIONS.md#位图与分页)。
 插值、翻转和裁切的核对方法见[与 tikzDevice 核对位图](maintenance/rendering.md#与-tikzdevice-核对位图)。
 

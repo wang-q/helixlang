@@ -35,7 +35,7 @@ HelixLang 还在 0.x。已有语法、公开类型和模块边界都可以调整
 
 HXS 按[超集设计](DESIGN.md#hxs-与-helixexpr-的关系)接入 HelixExpr。
 HXS 与 hxe 共用表达式文法和求值器，各自提供输入和宿主函数。
-共享求值器的依据、[跨宿主联测](design/23-hxs-expressions.md#跨宿主联测)和[构建测量](design/23-hxs-expressions.md#接入前后的测量)见接入记录。
+[跨宿主联测](maintenance/helixexpr.md#跨宿主联测)核对公共程序的结果与诊断，[接入记录](maintenance/helixexpr.md#接入前后的测量)保留构建和运行测量。
 `map` 可以生成图元数组，交给 `group` 一起绘制，或用 `each` 逐项执行语句块。
 图元值与绘图环境的边界见[图元与命名参数](spec/graphics.md)。
 
@@ -83,8 +83,8 @@ TikZ 的库可以调用 TeX 宏，CeTZ 的组件可以调用 Typst 函数。CeTZ
 
 ## tva 从终端探索到出版制图
 
-[终端后端设计](design/21-terminal.md)区分已有图稿的预览和按字符行列排版的统计图。
-点线图、箱线图和二维分箱已用 tva 的 Ratatui 输出做过[六点对照](design/21-terminal.md#与-tva-核对六个点)。
+[终端字符绘图](DESIGN.md#终端字符绘图)区分已有图稿的预览和按字符行列排版的统计图。
+点线图、箱线图和二维分箱已用 tva 的 Ratatui 输出做过[六点对照](maintenance/hosts.md#与-tva-核对六个点)。
 
 目前 `tva plot point`、`plot box` 和 `plot bin2d` 都在终端显示结果。已有的[分组统计示例](topics/groups.md)通过 TSV 把 tva 算出的均值传给 HXS。直接从 tva 输出 SVG、PDF、PNG 和可编辑的 HXS 仍是设想。
 

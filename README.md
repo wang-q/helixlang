@@ -121,7 +121,7 @@ Coordinates are logical pixels with y pointing up. `accent`, `miss` and
 This development branch uses the named argument API from
 [HelixExpr](https://github.com/wang-q/helixexpr) with its `cli` feature disabled.
 Native and WebAssembly builds currently require a sibling checkout at
-`../helixexpr` containing commit `2b16f9c`. See the [build notes](docs/design/23-hxs-expressions.md#依赖与发行).
+`../helixexpr` containing commit `2b16f9c`. See the [build notes](docs/maintenance/README.md#依赖与发行).
 Complete HelixExpr programs run unchanged. A final expression without a semicolon
 returns a value, including in files that also draw a figure.
 Rust applications can share values and closures through `helixlang::expr`.
@@ -170,7 +170,7 @@ $ cargo install helixlang     # the `hxs` command
 $ cargo add helixlang         # add it as a dependency
 ```
 
-For the development version, place the two checkouts [side by side](docs/design/23-hxs-expressions.md#依赖与发行) and run this command from HelixLang.
+For the development version, place the two checkouts [side by side](docs/maintenance/README.md#依赖与发行) and run this command from HelixLang.
 
 ```console
 $ cargo install --path .      # the `hxs` command
@@ -313,7 +313,9 @@ $ hxs figures/tree.hxs figures/cube.hxs --png -o out
 
 The scale defaults to 2. Use `--font` for a font that covers your labels.
 The renderer supports patterns, shading, fades and shadows. Missing glyphs produce an error.
-Rust callers can combine RGBA grids, point batches and ordinary items with `png::render`. See [image size limits](docs/spec/output.md#画框与单位) and [PNG benchmarks](docs/design/16-png.md).
+Rust callers can [combine RGBA grids, point batches and ordinary items](docs/INTEGRATIONS.md#组合数据图层)
+with `png::render`. See [image size limits](docs/spec/output.md#画框与单位)
+and [PNG benchmarks](docs/maintenance/rendering.md#直接绘制与-svg-中转).
 
 For an existing SVG or a browser preview, `tools/svg2png.py` runs headless Edge,
 Chrome or Chromium at 2× by default.

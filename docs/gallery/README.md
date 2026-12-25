@@ -156,7 +156,7 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
 用同一份已编译 wasm 模块启动新 worker。返回后的 SVG 仍在页面线程处理和显示。没有后端，代码不出本机。ABI 提供
 `hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_compile_with_data` /
 `hxs_compile_traced_with_data` / `hxs_free`，返回值是 `[u32 长度][UTF-8 JSON]`，
-约定写在 `skills/helixlang/maintain/wasm/src/lib.rs` 里。
+带 `_with_data` 的两个入口都使用独立的图稿缓冲区和数据缓冲区。约定见 [WASM 入口](../../skills/helixlang/maintain/wasm/src/lib.rs)。
 
 编译成功时 `has_drawing` 表明源码是否使用了绘图语法。`result` 是带类型和显示文本的对象，
 如 `{"type":"int","text":"9007199254740993"}`，大整数无需转成 JavaScript 浮点数。
@@ -180,6 +180,8 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
   （如 `chart.tsv`），`gallery.py` 会把这张表挂在该页每张卡片的 `data` 上；画廊与在线编译器
   按是否追踪源码选择 `hxs_compile_with_data` 或 `hxs_compile_traced_with_data`。没有数据包时
   使用 `hxs_compile` 或 `hxs_compile_traced`。
+  技能包的 [`render.mjs`](../../skills/helixlang/tools/render.mjs) 将 `--data` 指定的表打包给同一入口。
+  [自测](../../skills/helixlang/tools/selftest.mjs)逐字节核对带表格的 SVG，字段类型见[读表规则](../spec/data.md#从表格读入的类型)。
 - 工具条上的「实时」开关：开着时每敲一次键重编译（防抖 200 ms）；关掉后只在点「编译」或
   按 `Ctrl+Enter` 时编译，改动未编译期间底部状态条会亮一个 `未编译的改动`，编译按钮转为实心。
   偏好存在 `localStorage`，关一次就记住。

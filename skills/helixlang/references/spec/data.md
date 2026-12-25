@@ -62,7 +62,7 @@ Rust 的 `Var::Record` 用 `BTreeMap` 保存字段，转为关联列表时按键
 ### 网页和命令行共用一张表
 
 网页与命令行对同一份 TSV 使用相同的类型判定。传入已经分列的[当前行](programs.md#输入与宿主)时由调用方确定各列的类型。
-原文与变量的传递方式见[表格输入接口](https://github.com/wang-q/helixlang/blob/main/docs/design/23-hxs-expressions.md#网页画廊和技能包的表格输入)。
+原文与变量的传递方式见[网页的数据接口](https://github.com/wang-q/helixlang/blob/main/docs/gallery/README.md#在线编译)。
 
 ## 一个数组画几次
 

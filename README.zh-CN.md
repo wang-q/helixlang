@@ -99,7 +99,7 @@ draw math([526,386],q(\sin 30^\circ = \frac{1}{2}),
 
 开发分支使用 [HelixExpr](https://github.com/wang-q/helixexpr) 的命名参数接口，关闭 `cli` 特性。
 原生和 WebAssembly 构建暂时都需要同级目录 `../helixexpr` 包含提交 `2b16f9c`，
-见[依赖与发行](docs/design/23-hxs-expressions.md#依赖与发行)。
+见[依赖与发行](docs/maintenance/README.md#依赖与发行)。
 完整的 HelixExpr 程序可以原样运行。文件末尾不带分号的表达式给出返回值，含绘图语句的文件也可以返回值。
 Rust 程序可以通过 `helixlang::expr` 与图稿传递值和闭包。
 `30 as @angle;` 绑定角度，后面的表达式用 `@angle` 读这个数。
@@ -139,7 +139,7 @@ $ cargo install helixlang     # `hxs` 命令
 $ cargo add helixlang         # 添加为依赖
 ```
 
-安装开发版时，先按[依赖与发行](docs/design/23-hxs-expressions.md#依赖与发行)准备同级的 HelixExpr 源码，再从 HelixLang 根目录安装。
+安装开发版时，先按[依赖与发行](docs/maintenance/README.md#依赖与发行)准备同级的 HelixExpr 源码，再从 HelixLang 根目录安装。
 
 ```console
 $ cargo install --path .      # `hxs` 命令

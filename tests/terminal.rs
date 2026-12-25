@@ -107,7 +107,7 @@ fn density_throughput() {
     }
 }
 
-// The six observations in docs/design/21-terminal.md.
+// The six observations in docs/maintenance/hosts.md.
 const TVA_POINTS: [(f64, f64); 6] =
     [(1., 1.), (2., 4.), (3., 2.), (4., 6.), (5., 3.), (6., 5.)];
 

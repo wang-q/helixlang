@@ -67,8 +67,7 @@ draw line([0,0],relative([12,0]),advance([0,8]),advance([12,0]));
 
 给定数值点时，`polar`、`offset`、`xy`、`lerp`、`toward` 和 `foot` 直接给出两项数组。
 这些几何运算使用单精度。`offset(@center,polar(@a,@r))` 在加上圆心坐标之前就把位移舍入到单精度。
-需要保留中间计算的双精度时，先用 `@a | rad() as @theta;` 换算角度，再把
-`[@cx + @r * cos(@theta), @cy + @r * sin(@theta)]` 交给绘图函数，见[单位圆](../design/23-hxs-expressions.md#用单位圆核对角度)。
+要保留中间计算的双精度，可以用公共表达式计算两个分量，见[单位圆](#用单位圆核对角度)。
 
 遇到图形名、路径或前一步方向时，表达式求值阶段还没有布局结果。宿主函数把操作名与实参存为
 HelixExpr 记录，例如 `anchor("a","east")` 给出 `[["op","anchor"],["args",["a","east"]]]`。
@@ -102,6 +101,25 @@ draw group(rotate=90) { draw circle(@p,1); }
 
 第一处使用 `@p` 时，圆心是 `[25,10]`。第二处的横轴指向图的上方，
 同一个位移把圆心放到 `[20,15]`。因此可以先绑定带名字的位置，在绘制图形时再确定所引用的锚点。
+
+### 用单位圆核对角度
+
+[单位圆图稿](../tutorials/01-a-unit-circle.hxs)按半径、圆心和角度计算圆上的点。
+`rad` 把 30° 换成弧度，`cos` 和 `sin` 共用这个角度。用数组解构分别保留两个分量，
+后面可以直接用 `@px` 或 `@py` 确定辅助线的位置。
+
+```hxs
+250 as @cx;
+270 as @cy;
+130 as @r;
+30 | rad() as @theta;
+[@cx + @r * cos(@theta), @cy + @r * sin(@theta)] as [@px,@py];
+draw circle([@cx, @cy],@r);
+draw circle([@px, @py],3, fill="accent");
+```
+
+小圆的圆心约为 `[362.5833,335]`，比大圆圆心高 65 个逻辑像素。
+不用单独取出分量时，也可以[直接传入数组](data.md#角度和弧度)。
 
 ### 位置与使用方式
 

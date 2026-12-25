@@ -1,200 +1,7 @@
-# HXS 接入 HelixExpr
+# HelixExpr 与绘图宿主的核对
 
-HelixLang 0.4.0 开发版的命令行、Rust 库和网页编辑器共用一份表达式实现。
-构建前先核对[依赖与发行](#依赖与发行)。写图稿见[变量、数组和数据表](../spec/data.md)，
-核对计算结果、作用域和绘图参数见[完整的 HelixExpr 程序与绘图扩展](../spec/programs.md)。
-
-## 公共库与宿主的分工
-
-HelixExpr 的原型来自 tva 的表达式引擎。早期 HXS 先替换源码中的变量，再读取绘图语句。
-这种做法要额外记录替换前的行列，同名绑定和闭包还要区分每次引用所处的作用域。
-现在公共库直接读取原文，负责解析、绑定、求值和错误范围。将它单独建库后，
-绘图端可以复用求值器，也给 tva 调用绘图库留下了空间，两个宿主不必互相依赖。
-
-例如 `mean(@xs)` 只用数组里的值，归公共库。表格程序决定哪些记录属于同一组，
-绘图程序决定把均值画在哪里。`width` 要读图稿使用的字体，由绘图宿主提供。
-[宿主测试](../../tests/expr_host/drawing.rs)检查普通程序和优化程序，选中调用 `width` 的分支时
-只量一次字宽，跳过该分支时不量。表头、跨行状态和输出方式见[输入与宿主](../spec/programs.md#输入与宿主)。
-
-## 依赖与发行
-
-命名参数使用同级 [HelixExpr](https://github.com/wang-q/helixexpr) 仓库的提交 `2b16f9c`。
-它在 v0.1.3 的 `embed::Source` 上增加 `with_named_arguments`，由宿主登记接受命名参数的函数。
-[根包清单](../../Cargo.toml)暂用 `helixexpr = { path = "../helixexpr", default-features = false }`。
-原生、WASM 和宿主联测都使用这一份源码。路径依赖的锁文件不固定 Git 提交，复现时需核对同级仓库。
-`hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
-
-[库入口](../../src/lib.rs)用 `pub use helixexpr as expr;` 保留 `helixlang::expr` 路径。
-两个路径指向同一个 `Value` 类型。[闭包联测](../../tests/expr_host/drawing.rs)
-把独立程序定义的函数传入图稿，在图稿中调用并捕获它，再将新函数交回独立程序求值。
-
-表达式中的函数和图形构造函数共用名字。更新时先核对新增函数和参数签名，
-再用[跨宿主联测](#跨宿主联测)检查原生程序、命令行和表格输入。
-带命名参数接口的版本发布后，才能把路径依赖改为 crates.io 版本并打包 HelixLang。
-
-### 更新依赖
-
-使用同级源码时，在 HelixLang 根目录核对提交和两份依赖树。
-
-```console
-$ git -C ../helixexpr rev-parse --short HEAD
-$ cargo tree --locked -i helixexpr
-$ cargo tree --locked --manifest-path skills/helixlang/maintain/wasm/Cargo.toml --target wasm32-unknown-unknown -i helixexpr
-```
-
-改用发布包时，先核对新版本的库接口和最低 Rust 版本。在根包清单中把路径改成版本要求，
-保留 `default-features = false`。将 `VERSION` 设为目标版本号，分别更新原生和 WASM 锁文件。
-
-```bash
-cargo update -p helixexpr --precise "$VERSION"
-cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixexpr --precise "$VERSION"
-```
-
-再次核对两份依赖树和锁文件的版本、来源及校验和。公共规范增删用例时，
-同步[图稿用例](../../tests/expr_host/cases.tsv)的源码和阶段，再做[发布前核对](#发布前核对)。
-
-## 用单位圆核对角度
-
-[单位圆图稿](../tutorials/01-a-unit-circle.hxs)用半径、圆心和角度计算圆上的点。
-角度换成弧度后绑定到 `@theta`，求横坐标和纵坐标时共用这个值。数组解构把两个分量分别绑定给 `@px` 和 `@py`。
-
-```hxs
-250 as @cx;
-270 as @cy;
-130 as @r;
-30 | rad() as @theta;
-[@cx + @r * cos(@theta), @cy + @r * sin(@theta)] as [@px,@py];
-draw circle([@cx, @cy],@r);
-draw circle([@px, @py],3, fill="accent");
-```
-
-绘图宿主提供 `rad`，正弦、余弦和正切由 HelixExpr 计算。
-用 v0.1.3 的 `hxe -E` 单独核对时，将 `30 | rad()` 换成 `30 * (3.141592653589793 / 180)`，
-将两条 `draw` 换成末尾不带分号的 `[@px,@py]`。结果约为 `[362.5833,335]`，
-第二个圆的圆心在大圆右上方，比大圆圆心高 65 个逻辑像素。切线端点的横坐标为 380，
-纵坐标约为 345.0555。[单位圆测试](../../tests/expr_baseline.rs)用弧度单独计算两处坐标。
-
-[宿主对照测试](../../tests/expr_host/drawing.rs)按图稿顺序用 HelixExpr 求出 28 个数值和切点数组
-`[@tx,@cy]`，逐项核对类型和值。独立求值器同样注册 `rad`，切点为 `[380,270]`。
-把这些结果作为外部输入传给去掉绑定语句的图稿，得到的 SVG 与原稿逐字节相同。
-
-## 绑定、结果和可见范围
-
-按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/evaluation.md)，
-先在旧环境计算左侧，再引入新名字。`as` 返回左侧的值，分号丢弃本条结果，已引入的名字仍可供后文使用。
-
-```helixexpr
-10 as @x;
-@x + 2 as @x;
-{ 3 as @x; @x * 2 } as @y;
-[@x,@y]
-```
-
-结果为 `[12,6]`。第二条读取第一个 `x`，块内的 `x` 只在花括号内可见。
-若第一条就写 `@x + 2 as @x;` 且没有输入 `x`，应在左侧引用处报未知名字。
-
-```helixexpr
-10 as @x;
-(n => @n + @x) as @f;
-20 as @x;
-@f(1)
-```
-
-结果为 11。闭包保留定义时的绑定。把每次引用替换成最后一次出现的同名文本会得到错误结果 21。
-
-下面两次绘制读取各自位置上的绑定，两个圆的横坐标依次为 10、30。
-
-```hxs
-10 as @x;
-draw circle([@x, 0],2);
-@x + 20 as @x;
-draw circle([@x, 0],2);
-```
-
-[语句处理](../../src/syntax/parse/drawing.rs)把同层各段计算的原文范围一起交给公共解析器。
-[求值入口](../../src/syntax/parse/eval.rs)对混合程序调用 `Program::eval_segments_with`，
-每段结束时取得该段新增和替换的绑定。纯计算文件直接调用 `Program::eval_bindings_with`。
-顶层的最终绑定写入 `Figure::bindings`。循环的每轮复用已绑定的程序，重新传入当前项。
-同一条指令内的实参共用局部绑定，指令结束后退出，见[混合程序的作用域](../spec/programs.md#混合程序的作用域)。
-
-例如 `len(fmt("%(:999974)中中",0)) as @n;` 在公共库的工作量上限内，`@n` 为 999976。
-取回 `@n` 时若再求值 `[@n]`，就会越过上限。深度达到 96 的数组也不能再套一层。
-[边界测试](../../tests/expressions.rs)分别在图稿顶层和 `each` 中核对这两种情况。
-
-## 解析与诊断
-
-[指令参数](../../src/syntax/parse/slots.rs)由公共解析器从表达式的起点读取，
-数组、调用、引号和注释中的分隔符按公共文法解释。
-绘图层再检查类型、单位、有限性和范围。表达式中的错误范围按 UTF-8 字节记录，
-映射回图稿中从 1 开始的行号和字符列。函数和图块的定位见[错误与诊断](../HELIXLANG.md#6-错误与诊断)。
-
-| 输入 | 应检查的行为 |
-| --- | --- |
-| `let r = 10;` | 在 `let` 处报未知语句。绑定半径写成 `10 as @r;` |
-| `10 as r;` | 公共解析器报告缺少合法绑定目标 |
-| `[1] as [@x,@y];` | 解构长度不符，不能给缺项补零 |
-| `{ [["x",2]] as @row; @row:x } as @v;` | 内层分号留在块内，外层绑定得到 2 |
-| `draw circle([[1,2],0],1);` | 数组按点列读取，第二项 `0` 不是点 |
-| `draw circle([0,0],@missing);` | 指向未绑定的引用，保留原图稿位置 |
-
-## 旧图稿与宿主接口
-
-从 0.3.x 图稿迁移时，变量改用 `表达式 as @名字;` 绑定。不要全局替换 `$`，
-文字和公式里也可能有这个字符。旧图稿的三角函数用度数，现在可写 `90 | rad() | sin()`。
-比较返回布尔值，逻辑运算按短路规则执行。大坐标先算差值，见[条件与数值](../spec/data.md#条件与数值)。
-
-### 从 Rust 传入图稿
-
-独立求值用 `helixlang::expr::parse`、`bind`、`eval`，替代 `calc` 和 `calc_syntax`。
-绘图函数在图稿入口注册。原来调用 `vars::substitute` 或 `substitute_lets` 一类函数的地方，
-现在直接把原文、`&Vars` 和 `&Font` 交给 [`parse::parse_with`](../../src/syntax/parse/mod.rs)。
-无外部变量且使用内置字体时可用 `parse_subset`。两者都在解析时计算绑定与参数，返回带行号的 `Vec<Stmt>`。
-
-取图形用 `compile`、`compile_with` 或 `compile_with_font`。还要取[程序结果](../spec/programs.md#取得结果)时，
-用相同的参数调用 `execute`、`execute_with` 或 `execute_with_font`。传入表头和当前行时用
-[`execute_with_row`](../spec/programs.md#输入与宿主)。已有图块库用 `Library::execute`，
-带来源的编译结果用 `SourceMappedFigure::execution()`。
-
-原有 `Var` 变体仍可作输入。`Var::Value` 直接传入[公共值](../HELIXLANG.md#29-变量)。
-`Figure::lets` 改为 `Figure::bindings`。以整数半径为例，`bindings` 保留原类型，
-`Figure::number` 则将数值转成 `f64`。读取大整数时用前者。
-
-```rust
-use helixlang::{Var, Vars, compile_with, expr::Value};
-
-let vars = Vars::from([("size".into(), Var::Value(Value::Int(10)))]);
-let figure = compile_with("@size + 2 as @r; draw circle([0,0],@r);", &vars).unwrap();
-assert_eq!(figure.bindings["r"], Value::Int(12));
-assert_eq!(figure.number("r"), Some(12.0));
-assert!(!figure.bindings.contains_key("size"));
-```
-
-网页端的整数、浮点数、文本、布尔值、空值、数组和对象经过 WASM 数据入口传入。
-数组中的对象转为键值对数组。变量值与记录字段还可用[绘图类型标签](../gallery/README.md#在线编译)。
-TSV 的列类型和原始编号的处理见[从表格读入的类型](../spec/data.md#从表格读入的类型)。
-
-### 图块和语法树
-
-`Library::register_pic` 在注册时求值。指定输入和字体用 `register_pic_with`。
-`Library::compile_with_source_map` 分别保留图块定义与调用处的行号和循环序号。
-[`SourceOrigin`](../../src/compile/source.rs) 的 `usepic: Option<PicCall>` 记录调用位置，
-没有子项的普通图元可用 `SourceOrigin::leaf` 构造来源。
-
-穷举匹配 `Var` 和 [`ast::Value`](../../src/syntax/ast.rs) 时，分别补上 `Value(expr::Value)`
-和 `Array(expr::SharedList)`。数组保留元素类型，[图表](../spec/charts.md#数值精度)读取数值列时转为 `f64`。
-原来的 `Pair` 改用 `Coord(Coord::Abs(x,y))`，带选项的标注由 `Opts` 改用 `Keys`，
-位置与文字分别放入 `position` 与 `text` 键。直接标注数组仍转成 `Beside`。
-独立模板用 `vars::interpolate` 显式格式化。`runs::parse` 接收已解码的文字，换行传实际换行符。
-
-### 网页、画廊和技能包的表格输入
-
-[WASM 入口](../../skills/helixlang/maintain/wasm/src/lib.rs) `hxs_compile_with_data` 和
-`hxs_compile_traced_with_data` 都使用两个缓冲区，分别传入图稿和数据。数据用 JSON 表示，
-`tables` 中每项是一张 TSV 的原文，`vars` 中每项是变量值。表格同样由 `table::read` 读取。
-普通对象转成关联列表。点和点列等专用输入见[在线编译](../gallery/README.md#在线编译)。
-
-[画廊](../gallery/tools/gallery.py)为专题图读取同名 TSV。技能包的 [`render.mjs`](../../skills/helixlang/tools/render.mjs)
-将 `--data` 指定的表打包给同一个入口。[自测](../../skills/helixlang/tools/selftest.mjs)对照带表格的 SVG 字节。
+构建版本与发行步骤见[维护目录](README.md#依赖与发行)。公共程序的[一致性判据](../spec/programs.md#完整程序的判据)
+适用于输入和函数环境相同的两个入口。下面先列联测方法，再按版本记录各次测量的结果。
 
 ## 跨宿主联测
 
@@ -213,6 +20,22 @@ TSV 的列类型和原始编号的处理见[从表格读入的类型](../spec/da
 
 命令行逐条运行 `hxe -F`、纯计算的 `hxs` 和插入一个圆的 `hxs`，核对退出状态、报错和出图条件。
 `hxe` 额外提供标准环境和会话，[四条用例](../spec/programs.md#输入与宿主)因此可以单独在 `hxe` 中执行。
+
+### 函数和坐标
+
+[库入口](../../src/lib.rs)用 `pub use helixexpr as expr;` 保留 `helixlang::expr` 路径。
+两个路径指向同一个 `Value` 类型。[闭包联测](../../tests/expr_host/drawing.rs)
+把独立程序定义的函数传入图稿，在图稿中调用并捕获它，再将新函数交回独立程序求值。
+
+[单位圆](../spec/coordinates.md#用单位圆核对角度)用 HXS 的 `rad` 换算角度，再用公共库里的正弦和余弦求坐标。
+用 v0.1.3 的 `hxe -E` 单独核对时，将 `30 | rad()` 换成 `30 * (3.141592653589793 / 180)`，
+将两条 `draw` 换成末尾不带分号的 `[@px,@py]`。结果约为 `[362.5833,335]`。
+[完整图稿](../tutorials/01-a-unit-circle.hxs)的切线端点横坐标为 380，纵坐标约为 345.0555。
+[单位圆测试](../../tests/expr_baseline.rs)用弧度单独计算两处坐标。
+
+[宿主对照测试](../../tests/expr_host/drawing.rs)按图稿顺序用 HelixExpr 求出 28 个数值和切点数组
+`[@tx,@cy]`，逐项核对类型和值。独立求值器同样注册 `rad`，切点为 `[380,270]`。
+把这些结果作为外部输入传给去掉绑定语句的图稿，得到的 SVG 与原稿逐字节相同。
 
 ### 与 tva 核对表格运算
 
@@ -236,27 +59,21 @@ TSV 的列类型和原始编号的处理见[从表格读入的类型](../spec/da
 逐字节比较 5 种输出模式及 `extend`、`mutate` 两个别名。换文件时交换列序，
 核对按名读取、同名遮蔽、按列号读取、跨行累计和首错前已写出的行。
 
-## 发布前核对
+## 从 0.3.x 迁移
 
-```console
-$ cargo fmt --check
-$ cargo clippy --locked --all-targets -- -D warnings
-$ cargo test --locked
-$ python3 tools/check_features.py
-$ python3 tools/package_wasm.py
-```
+[变更记录](../../CHANGELOG.md#breaking-changes-for-04)列出图稿改写前后的差别。
+变量改用 `表达式 as @名字;` 绑定。公式和文字也可能含有 `$`，逐处区分后再改。
+旧图稿的三角函数用度数，现在可写 `90 | rad() | sin()`。比较返回布尔值，逻辑运算按短路规则执行。
+大坐标先算差值，见[条件与数值](../spec/data.md#条件与数值)。
 
-| 范围 | 复查入口 | 结果 |
-| --- | --- | --- |
-| 公共库 | `cargo tree --locked -i helixexpr` | 核对绘图入口与宿主测试使用同一份源码 |
-| 表达式 | `cargo test --locked --test expr_host` 和[嵌入位置测试](../../src/syntax/parse/slots.rs) | 对照独立与嵌入解析、原程序与优化程序，保留类型、数值及首错范围 |
-| 图稿 | [作用域](../../tests/expressions.rs)、[图块](../../tests/pic.rs)、[数据图](../../tests/point_columns.rs) | 覆盖同名遮蔽、捕获、解构、空数组、等长约束、重复调用和错误位置 |
-| 文档 | [示例](../../tests/parse.rs)、[教程](../../tests/tutorials.rs)、[专题](../../tests/topics.rs) | 直接编译原文，专题图逐字节比 SVG |
-| 写出 | [SVG 金样](../../tests/golden.rs)、[PDF](../../tests/pdf.rs)、[网页编辑器](../../tools/test_gallery.mjs) | 核对普通 SVG 与来源标记、字体和文件结构，网页工作线程编译每张专题图 |
-| 构建 | [特性组合](../../tools/check_features.py)与 [WASM 打包](../../tools/package_wasm.py) | 检查命令行、库、PNG 和 WASM 依赖，验证站点和技能包 |
+Rust 调用方按[图稿输入与顶层绑定](../INTEGRATIONS.md#图稿输入与顶层绑定)改用公共表达式值和原文接口。
 
-切换到发布包后再运行 `cargo package --locked`，在没有同级源码的目录中解包编译。
-切换前后的图稿使用同一份输入数据、字体和输出尺寸，分别核对内容、诊断和退出状态。
+- 独立求值时将 `calc` 和 `calc_syntax` 换成 `helixlang::expr`。使用 `vars::substitute` 或
+  `substitute_lets` 的地方把原文和输入交给 `parse::parse_with`。
+- 读取 `Figure::bindings` 代替 `Figure::lets`。穷举匹配 `Var` 和 `ast::Value` 时，
+  分别补上 `Value(expr::Value)` 与 `Array(expr::SharedList)`。
+- 原来的 `Pair` 改为 `Coord(Coord::Abs(x,y))`，带选项的标注由 `Opts` 改为
+  [`Keys`](../INTEGRATIONS.md#图块和语法树)。
 
 ## 接入前后的测量
 
@@ -342,7 +159,7 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 在 HelixLang `2ef6c99`、HelixExpr `2b16f9c`、Linux x86_64、rustc 1.100.1 上，
 运行 `cargo build --locked --release --example expr_cost`，再单独启动生成的程序五次，取中位数。
 `@data` 是十万个整数。创建 `x => item(@data,@x)` 的闭包耗时 0.401 微秒，
-随后调用 100 次共用 7.394 微秒。该程序还单独测量[百万点的图元构造](../maintenance/hosts.md#百万点的图元构造)。
+随后调用 100 次共用 7.394 微秒。该程序还单独测量[百万点的图元构造](hosts.md#百万点的图元构造)。
 
 ### 原型的逐行求值
 
@@ -444,7 +261,7 @@ Linux 上的 Firefox 161 用[工作线程测试](../../tools/check_worker_memory
 在 `7d38ef1` 上，插入绘图指令把同层计算拆成几个独立的程序。分段传值丢失了函数的参数个数，
 改变了报错顺序，还重置了工作量。对照[作用域用例](../spec/programs.md#混合程序的作用域)，
 应报 `Arity` 的调用返回了 1，应报 `UnknownName` 的程序先报 `Bounds`，第二个 `range` 也没有触发 `Limit`。
-[分段求值接口](#绑定结果和可见范围)按整个程序绑定，逐段交出当时的值，不重放宿主调用。
+[分段求值接口](../GRAMMAR.md#词法与语句)按整个程序绑定，逐段交出当时的值，不重放宿主调用。
 
 同一版还把[直接写进路径的 `cos(0)`](../spec/programs.md#表达式的结尾)误读为路径操作。
 剩下的 `(0)` 让 `if` 选择了另一分支，画出到 `[30,40]` 的余弦曲线。`sin` 也有相同冲突。
@@ -478,7 +295,7 @@ Linux 上的 Firefox 161 用[工作线程测试](../../tools/check_worker_memory
 
 这次对照的两个提交都通过 `../helixexpr` 读取嵌入接口。按[离线打包办法](#数据字体与打包环境)
 在临时归档中改用本地生成的包，核对依赖树、测试解包后的代码，再分别安装 `hxe` 和 `hxs`。
-当前使用的 HelixExpr 源码见[依赖与发行](#依赖与发行)。
+当前使用的 HelixExpr 源码见[依赖与发行](README.md#依赖与发行)。
 
 #### 图元与绘图指令
 

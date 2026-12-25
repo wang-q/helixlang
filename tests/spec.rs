@@ -70,7 +70,7 @@ fn check_result(
 
 #[test]
 fn values_bindings_and_drawings_are_independent() {
-    for [src, kind, text, drawing, count, bindings] in cases("## 返回值与图元", 24)
+    for [src, kind, text, drawing, count, bindings] in cases("## 返回值与图元", 25)
     {
         let run = check_result(src, kind, text, drawing, count);
         // The table lists only integer bindings.
@@ -119,7 +119,7 @@ fn empty_and_single_iteration_loops_keep_the_original_position() {
 
 #[test]
 fn single_line_failures_report_the_documented_column_and_reason() {
-    for [src, column, reason] in cases("## 单行错误", 33) {
+    for [src, column, reason] in cases("## 单行错误", 38) {
         first_error(src, 1, column, reason);
     }
 }

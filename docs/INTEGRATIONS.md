@@ -2,6 +2,7 @@
 
 Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成图元](#rust-调用方直接生成图元)。
 已有数据时可直接传入[树节点](#直接绘制外部树)、[点列](#多系列点线图)和[位图](#位图与分页)。
+在终端上看数据见[字符图](#按行列排布统计图)，生成 PNG 见[组合数据图层](#组合数据图层)。
 用命令行生成文档插图见 [Pandoc](#pandoc-html)、[Quarto](#quarto-html) 和 [GitHub Actions](#github-actions-批量生成)。
 
 ## Rust 调用入口
@@ -17,6 +18,43 @@ Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成�
 
 优先用构造函数创建图元。改变 `Figure.items` 后，需重新计算 `Figure.bounds` 或保留调用方指定的固定画框。
 公开接口与版本规则见[接口约定](COMPATIBILITY.md)。
+
+### 图稿输入与顶层绑定
+
+把原文、`&Vars` 和 `&Font` 交给 [`parse::parse_with`](../src/syntax/parse/mod.rs) 可以取得带行号的 `Vec<Stmt>`。
+没有外部变量且使用内置字体时可用 `parse::parse_subset`。两者都在解析时计算绑定与参数。
+只对公共表达式求值时，依次使用 `helixlang::expr::parse`、`bind` 和 `eval`。绘图函数由图稿入口注册。
+
+取图形和结果时，用 `execute`、`execute_with` 或 `execute_with_font`。传入表头和当前行时用
+[`execute_with_row`](spec/programs.md#输入与宿主)。已有图块库用 `Library::execute`，
+带来源的编译结果用 `SourceMappedFigure::execution()`。
+
+`Var::Value` 可以直接传入[公共值](HELIXLANG.md#29-变量)。下例把整数 10 作为外部输入，
+在图稿里将计算结果 12 绑定给 `r`。`bindings` 保留整数类型，`number` 把数值转成 `f64`。
+
+```rust
+use helixlang::{Var, Vars, compile_with, expr::Value};
+
+let vars = Vars::from([("size".into(), Var::Value(Value::Int(10)))]);
+let figure = compile_with("@size + 2 as @r; draw circle([0,0],@r);", &vars).unwrap();
+assert_eq!(figure.bindings["r"], Value::Int(12));
+assert_eq!(figure.number("r"), Some(12.0));
+assert!(!figure.bindings.contains_key("size"));
+```
+
+绑定表只列出图稿引入的名字。读取大整数时直接用 `bindings`，避免转换成浮点数时丢失低位。
+
+### 图块和语法树
+
+`Library::register_pic` 在注册时求值。指定输入和字体用 `register_pic_with`。
+`Library::compile_with_source_map` 分别保留图块定义与调用处的行号和循环序号。
+[`SourceOrigin`](../src/compile/source.rs) 的 `usepic: Option<PicCall>` 记录调用位置，
+没有子项的普通图元可用 `SourceOrigin::leaf` 构造来源。
+
+`ast::Value::Array(expr::SharedList)` 保留数组元素的类型，[图表](spec/charts.md#数值精度)读取数值列时转为 `f64`。
+标注的 `Keys` 用 `position` 与 `text` 分别保存位置与文字，直接标注数组仍转成 `Beside`。
+独立模板用 `vars::interpolate` 显式格式化。`runs::parse` 接收已解码的文字，换行传实际换行符。
+从 0.3.x 更新的调用方可对照[接口变更](maintenance/helixexpr.md#从-03x-迁移)。
 
 ## Rust 调用方直接生成图元
 
@@ -37,6 +75,9 @@ $ cargo test --no-default-features --example grouped
 542 × 358 个逻辑像素。测试比较两种方式的画框尺寸和完整 SVG 字节，并检查直接生成的图元能否写出 PDF。
 
 ### 绘制前测量标签与面板
+
+排版前可用 `Face::width` 测量一段文字。`Face::Ui.width(&font, Cut::Plain, "GC", 12.0)`
+用绘图时的字体量出标签 GC 的宽度，单位为逻辑像素。这里用常规体，字号为 12。
 
 `bounds_of(&items, &font)` 接受已排版的图元切片，返回逻辑像素坐标下的轴对齐包围盒。
 例如先用 `compile_with_font` 排好一个两行图例，再把 `&legend.items` 和 `&legend.font` 传给
@@ -109,6 +150,91 @@ let preview = chart.terminal(&Default::default()).unwrap();
 [点线图测试](../tests/chart_api.rs)核对两种布局。
 `figure` 为每个标记建立文字图元，内存用量见[百万点实测](maintenance/hosts.md#百万点的图元构造)。
 
+## 按行列排布统计图
+
+`terminal::render` 把已有的 `Figure` 放入字符网格，保留图中各元素的位置，见[终端预览](spec/output.md#终端预览)。
+下面的 `helixlang::terminal` 接口直接从数据生成字符串。调用方给出统计结果、系列次序和显示范围。
+数值轴按范围定位，内部刻度取 1、2、5 的十进制倍数，优先保留两端标签。字符格只在绘制时取整。
+
+### 散点和折线
+
+`scatter_chart` 和 `line_chart` 接收点迭代器、横纵坐标范围和 `Options`。
+同一格中的不同点位可以叠加，ASCII 模式每格至多一个 `*`。
+折线按输入顺序连接，非有限或越界的点报错。
+
+[多系列图](#多系列点线图)用 `series_chart` 依次叠加各系列。
+每组分别指定单列宽的标记、图例和是否连线。采样点所在格优先显示标记。
+回归线由调用方提供采样点，方程可写入图例。标题和图例各占独立行。
+
+### 箱线图和柱状图
+
+`box_chart` 接收横坐标和五数摘要，依次为下须、下四分位数、中位数、上四分位数、上须。
+箱体宽三列。多个分位数落在同一行时优先显示中位数。`category_boxes` 按输入顺序
+为类别等分横轴，`grouped_boxes` 另接收离群点。离群点与箱体同格时保留箱体。
+
+`category_bars` 从零线分别向上、向下画正负柱，纵轴范围须包含零。
+`grouped_bars` 每类接收一至四个数，可以并排，也可以按正负分别堆叠。
+高度不足一格的分段可能不可见。分类标签与柱子、箱体共用类别中心。
+
+### 密度和分箱
+
+`density(points, x, y, &options)` 逐个读取 `(f64, f64)`，每格一个分箱。
+区间左闭右开，最后一格含上限。跳过范围外的点，非有限输入和无效范围报错。
+80 列、24 行的 `u64` 计数数组占 15,360 字节，另需字符串和调用方输入的空间。
+
+计数达到最密格的 5%、20%、40%、60%、80% 时，分别显示 `·░▒▓█` 或 ASCII 的 `.:+*#`。
+低于 5% 的格显示为空白。要看稀少的点，可改用散点图。
+
+`density_chart` 先给轴、刻度、密度图例和最高计数留位，再用剩余的格分箱。
+改变行列数会改变分箱边界。已有固定计数时，[`binned_chart`](../src/render/terminal/charts.rs)
+接收从左下角起逐行排列的计数和横向箱数。每个箱占一格或多格，格数不足时报错。
+
+同一组点在两种终端尺寸中的布局见[六点对照](maintenance/hosts.md#与-tva-核对六个点)，
+大批量输入的时间与内存见[十万与百万个点](maintenance/hosts.md#十万与百万个点)。
+
+## 组合数据图层
+
+用 `png::to_png(&fig, 2)?` 按两倍大小绘制全部图元，取得 PNG 字节。
+倍率、像素上限和缺字时的处理见[输出规范](spec/output.md#画框与单位)。
+
+`png::render` 从图稿读取画框和字体，只绘制给出的图层。下面先铺一幅两行两列的热图，
+再画两个半透明散点，最后叠加原图的标签和坐标轴。
+
+```rust
+use helixlang::{Figure, P, Rgba, png::{Layer, render}};
+
+fn plot(fig: &Figure) -> Result<Vec<u8>, String> {
+    let cells = [20, 40, 90, 255, 40, 60, 120, 255,
+                 80, 90, 150, 255, 120, 140, 180, 255];
+    let points = [P::new(10.5, 15.), P::new(20., 25.)];
+    render(fig, 2, &[
+        Layer::Raster { bounds: fig.bounds, width: 2, height: 2, rgba: &cells },
+        Layer::Points { centers: &points, radius: 2.,
+            color: Rgba::with_alpha(1., 1., 1., 0.6), clip: Some(fig.bounds) },
+        Layer::Items(&fig.items),
+    ])
+}
+```
+
+像素按从上到下、从左到右的顺序排列，每个像素占四字节，颜色通道未预乘透明度。
+输入像素总数上限与输出相同。缩放使用最近邻采样。点坐标沿用纵坐标向上的逻辑像素，
+每批共享半径和颜色，按输入顺序叠加。`clip` 只裁切这一批点。
+
+[图层接口](../src/render/png/layers.rs)还可用 `png::Layer::Image` 放置已有位图，
+用 `png::Layer::Group` 先合成一组图层再统一设置不透明度。
+每嵌套一层透明组，多分配一幅同尺寸画布。图像的插值、翻转和裁切见[位图与分页](#位图与分页)。
+
+### 局部栅格化与印刷尺寸
+
+用 `png::rasterize` 把一组图层按指定区域和正整数倍率转成位图。
+区域宽高乘以倍率后向上取整，位图按原区域放回。附加图层不参与自动画框，调用方须先确定画框。
+例如把色块、像素矩阵或点集转成位图，保留背景、标签和坐标轴的矢量图元。
+背景是第一个图元时，在位置 1 插入位图，标签和坐标轴会画在它上面。
+
+运行 `cargo run --example hybrid`，在 `out/hybrid` 下比较碱基组成表的矢量版和混合版。
+画框为 360 × 240 个逻辑像素，印刷 SVG 宽 60 毫米、高 40 毫米，PDF 页面为 170.079 × 113.386 点。
+改变倍率只改变局部采样密度，见[尺寸与文件核对](maintenance/rendering.md#矢量图与局部位图)。
+
 ## 位图与分页
 
 `png::Raster::from_rgba(bounds, width, height, rgba)` 接收从上到下排列的 RGBA8 行，保留原始行列数。
@@ -120,6 +246,9 @@ SVG 从 `pixelated` 改为 `auto`，PDF 为图像和透明蒙版设置 `Interpol
 再绕图像中心逆时针旋转，最后按页面坐标的矩形裁切。PNG 用 `png::Layer::Image(&image)` 放置位图。
 `svg::to_print_svg` 和 `pdf::to_pdf_with_rasters` 按[顶层图元下标](spec/output.md#页面与局部位图)插入位图。
 把轴和标签放在图像之后，裁切不影响它们。`svg::to_print_svg_with_subsets` 可同时嵌入 PNG 和文字所需字形。
+
+单页 PDF 用 `pdf::to_pdf`，返回 `Result<Vec<u8>, String>`。图稿编译时的诊断另用 `Diag`。
+`pdf::to_pdf_with_metadata` 指定标题、作者和主题，`pdf::to_pdf_with_alt` 指定整图的替代文字。
 
 用 `pdf::to_pdf_pages(&[&first, &second])` 按输入顺序合并两份 `Figure`。逐页插入位图或指定替代文字时，
 用 `pdf::to_pdf_document`。下例把 `png::Raster` 类型的 `heatmap` 放在第二页的第一个图元之前，
@@ -192,7 +321,7 @@ $ quarto render report.qmd
 
 工作流要使用能读懂图稿语法的编译器。0.3.x 的发布包无法编译使用 `as` 绑定的图稿。
 下面的 `.github/workflows/render-figures.yml` 适用于包含 HelixLang 源码和图稿、通过 crates.io 引入 HelixExpr 的检出目录。
-当前开发分支使用[同级仓库](design/23-hxs-expressions.md#依赖与发行)，构建前还需在运行器上提供 `../helixexpr`。
+当前开发分支使用[同级仓库](maintenance/README.md#依赖与发行)，构建前还需在运行器上提供 `../helixexpr`。
 它按当前提交的锁文件编译 `hxs`，再分别处理普通图稿和带 TSV 的图稿。
 
 ```yaml
