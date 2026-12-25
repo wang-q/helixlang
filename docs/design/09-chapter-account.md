@@ -77,8 +77,8 @@ coordinates.tex:1037-1042`、`:1051-1057`，`tests/dsl.rs` 的
 - 同一条 `line` 里的那一例：`turn` 读前两点的方向，`(0,0) -- (1,1) -- ([turn]-45:1cm) --
   ([turn]-30:1cm)` 是一句。
 - 跨语句的两例（`bend` 与 `plot`）：`line` 的第一个点写 `turn`，编译器从上一笔的末端与切向
-  起笔，那一段也画出来。做法与边界在 `01-coordinates.md` 的「`turn` 跨语句」，图在
-  `topics/coordinates.md` 的「拐过来的下一步」。
+  起笔，那一段也画出来。做法与边界见[切向的接续](01-coordinates.md#接续上一笔的切向和圆弧)，图见
+  [拐过来的下一步](../topics/coordinates.md#拐过来的下一步)。
 - `controls` 那一例（第 148 页，`:1000-1010`）：折线之后一条曲线，两个 `turn` 都在控制点
   上；这里写两句，折线走到 `(60, 120)`，`curve` 从那里起笔，`(turn 0: 60)` 当两个控制点、
   `(turn -90: 60)` 当端点，读的都是折线收尾的 135°。`-|` 的拐点不是写下的点，所以折线那句
@@ -87,8 +87,8 @@ coordinates.tex:1037-1042`、`:1051-1057`，`tests/dsl.rs` 的
   一个也没写——`arc center=(-60, 0) r=60 from=0 to=30;`、`line (turn 0: 60);`、
   `arc r=60 from=30 to=60;`，依此到 `line (turn 30: 60);`。面板六段按 1cm = 60 折过来相差
   不到 0.5 像素（弧在 PDF 里是三次近似），`tests/arc_from.rs` 钉着。这一例手算三个圆心写在
-  `center=` 上也画得出，所以账不涨；收的是 TikZ 的默认形式（`01-coordinates.md` 的「`arc` 的圆心由
-  上一笔的末端倒推」，图在 `topics/coordinates.md` 的「三瓣」）。
+  `center=` 上也画得出，所以账不涨；收的是 TikZ 的默认形式（见[由末端倒推圆心](01-coordinates.md#接续上一笔的切向和圆弧)，
+  图见[三瓣](../topics/coordinates.md#三瓣)）。
 
 ### 不在语言里的
 
@@ -108,8 +108,7 @@ coordinates.tex:1037-1042`、`:1051-1057`，`tests/dsl.rs` 的
 `line … corner=(0, 8.44, 8.44, 0)`；第 153 页量得两个切点各距顶点 4pt（= 8.44px）、控制点
 0.5523·4pt，与 `geom::rounded` 逐点相同。第三例（`:61-65`）两个 `color=` 只有后一个算数，
 整条是蓝的，就是一句 `stroke=#0000ff`。第四例（`:70-74`）是手册自己说的「拆成几条 `\path`」，
-三句 `line`、黑红蓝各一段。四张钉进 `tests/path_options.rs`，做法在 `02-shapes.md` 的「一个角
-一个数」。
+三句 `line`、黑红蓝各一段。四张钉进 `tests/path_options.rs`，做法见[一个角一个数](02-shapes.md#一个角一个数)。
 
 ### Move-To
 
@@ -120,7 +119,7 @@ coordinates.tex:1037-1042`、`:1051-1057`，`tests/dsl.rs` 的
 第二例（`:200-211`，第 155 页）判成假缺口：那句 `(current subpath start)` 就是这一段的
 move-to 那个点，而这里每一段的起点都写在语句里。手册那张是一条 2mm 宽的方框，走回 `(0,0)`
 却不是一个闭合路径，起点那里是两个平头端点，缺一个角；写成 `line (0, 0) (60, 0) (60, 60)
-(0, 60) (0, 0) width=12` 画出来就是那张图（`topics/paths.md` 的「收口」把这一张与写 `close`
+(0, 60) (0, 0) width=12` 画出来就是那张图（[收口](../topics/paths.md#收口)把这一张与写 `close`
 的那一张并排放，`tests/paths_stmt.rs` 的 `a_path_that_returns_to_its_start_is_not_closed`
 钉着）。起点可直接复用，闭合需要单独指定，见[起点、接缝和闭合](06-reference-and-open.md#起点接缝和闭合)。
 
@@ -199,9 +198,9 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
 
 2 例全画得出。第一例是第 189 页那个 3×2 的矩形——先按默认线宽描一遍，再写一句同角的
 `rect zigzag` 描成红的；齿距 10pt、上下各 2.5pt，与印出来那张的齿数、齿高都对上
-（`tests/zigzag.rs`，走法与数在 `01-coordinates.md` 的「锯齿」）。第二例给一个圆形的节点套
+（`tests/zigzag.rs`，走法与数见[锯齿](01-coordinates.md#锯齿与按弧长重复的图案)）。第二例给一个圆形的节点套
 `circular drop shadow` 之后再加锯齿：`shadow` 是那条路径的第二份，绕自己的框放大 1.1 倍、
-往右下挪 0.3 个 x 高、填半灰、向盒子的边淡掉（`tests/shadow.rs`，做法在 `04-ink.md` 的「影子」）。
+往右下挪 0.3 个 x 高、填半灰、向盒子的边淡掉（`tests/shadow.rs`，做法见[影子](04-ink.md#影子)）。
 
 ### 尖、坡、图案与双线
 
@@ -209,10 +208,10 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
   一例写 `stroke=none`；写到这边是一句 `bend (0, 0) (60, 0) angle=30 arrow="-{Latex[open,
   length=13.33, bend]}"`。两处拦路都在这一个能力里：`arrow` 原先要求有一条描边（那条检查删了），
   尖的墨原先不算进图的框——旧版画布只有 49.41 宽而尖画到 59.93，右边一截被切掉；同一句在
-  两版上的路径数据逐字节相同，差的只是 `viewBox`（`04-ink.md` 的「尖是独一份的墨」）。
+  两版上的路径数据逐字节相同，差的只是 `viewBox`（见[箭头的画框](04-ink.md#尖是独一份的墨)）。
 - `shading=` 3 例（第 183 页，`:966-970`）画得出：`axis`、`radial`、`ball` 各一条坡，逐点
   对过面板（`tests/shading.rs` 的 `the_three_panels_on_page_183_are_one_figure` 钉着三条
-  定义，量法在 `04-ink.md` 的「三种坡」与 `12-pgf-check.md`）。
+  定义，量法见[三种渐变](04-ink.md#三种渐变)与 [PGF 核对记录](12-pgf-check.md#填充与阴影)）。
 - `Fill Pattern` 3 例（第 180 页）画得出：前两例是同一个圆铺点子、同一个矩形铺五角星，第二
   例用 `pattern` 数组的第二项指定两种颜色。第三例的路径是「左壁、半圆顶、右壁」再加一条底边，
   一条语句装不下（`arc` 是独立的一句，不在 `line` 的步子表里），但那张画的面本来就是「矩形
@@ -247,7 +246,7 @@ percent` 加黑到更黑的坡），再加一条 `text`；两个按钮各四句�
 `current path bounding box` 0 例：13–17 章没有一张 `codeexample` 用它（`actions.tex:1063-1076`
 那张框住红圆的图写的是 `current bounding box`，这里是 `(ink.方位)`）；它只在两处定义段与
 path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大）与 `group(clip="形状")` 覆盖，理由与
-源码行号在 `04-ink.md` 的「此刻的框」。
+源码行号见[此刻的框](04-ink.md#此刻的框)。
 
 ### 不在语言里的
 
@@ -293,7 +292,7 @@ path picture 正文里出现，两处用途分别由 `shadow`（绕框心放大�
   填充（#50 不写 `fill=`，填笔色；#54 写 `pgffillcolor`，填路径的填充色）。实心尖的裁法：
   TikZ 连它也裁（线端记在 `inset` 往里一点，`pgflibraryarrows.meta.code.tex:975`），这里按尖
   自己的轮廓裁到刚好把线宽包住那一处，比库里浅；裁掉的那一截缩在轮廓以内，两头画出来是同一
-  张图（`03-lines-and-tips.md` 的「尖填什么色」）。
+  张图（[尖填什么色](03-lines-and-tips.md#尖填什么色)）。
 
 ### 不在语言里的
 
@@ -330,9 +329,9 @@ Triangle[]}`，另两例是同样两条链画在 `to [bend left]` 上。
 `Bending and Flexing` 17 例全画得出：一条直线挂尖、一条曲线不带尖、`flex` 三档（`flex`、
 `flex=0`、`flex=.5`）、`flex'`、`bend` 的两张单尖图、铺着砖的那面墙、`{[flex,sep]}>>>` 与
 `{[bend,sep]}>>>` 两张多尖图，以及这一轮收的两例 `quick`（单尖与 `{[quick,sep]}>>>`）。墙
-按别处的口径不算（`pattern` 已经有）。`quick` 的端沿切线退、两个支持点不动（`03-lines-and-tips.md` 的「曲线端上的尖」）：手册第 203 页那两张图量过，支持点确实还在 `(0, -0.5)` 与 `(0, 0)`，
+按别处的口径不算（`pattern` 已经有）。`quick` 的端沿切线退、两个支持点不动（[曲线端上的尖](03-lines-and-tips.md#曲线端上的尖)）：手册第 203 页那两张图量过，支持点确实还在 `(0, -0.5)` 与 `(0, 0)`，
 端点落在 `0.366`。`Stealth` 一族的线端是 `length − inset − yc + 0.25·线宽`，与
-`pgflibraryarrows.meta.code.tex:975` 逐字对上；剩下的差别只在默认宽度上（`03-lines-and-tips.md` 的「每支尖自己的线端」）。
+`pgflibraryarrows.meta.code.tex:975` 逐字对上；剩下的差别只在默认宽度上（[每支尖自己的线端](03-lines-and-tips.md#每支尖自己的线端)）。
 
 `Defining Shorthands` 8 例都画得出：`-{Stealth[sep] . >>}`、`-{foo[red] . bar}` 与 `>-<` 都
 要 `.` 或 `<`，把尖直接写进 `arrow=` 就是同一张图。
@@ -348,7 +347,7 @@ Triangle[]}`，另两例是同样两条链画在 `to [bend left]` 上。
 路：两段三次在端点上合成尖、翼比 `to` 更长、末端一个斜接，轮廓在
 `libraries/pgflibraryarrows.meta.code.tex:529-610`（Classical）与 `:663-750`（Computer
 Modern）。`length` 含两端各半个笔宽，`width'` 乘的是这个 painted length，笔宽是路径线宽的
-`0.8` 与 `1`，线端让出 `0.6` 与 `0.5` 个笔宽；做法在 `03-lines-and-tips.md` 的「两支画出来的箭头」。
+`0.8` 与 `1`，线端让出 `0.6` 与 `0.5` 个笔宽；做法见[两支画出来的箭头](03-lines-and-tips.md#两支画出来的箭头)。
 
 十例因此能画：概览（第 190 页）那两张是两条 `bend`——`(A) edge [bend left=45] (B)` 与
 `(B) edge [in=-110, out=-70, looseness=8] (B)`（两端同名的环）——加两个圆框，尖的
@@ -428,7 +427,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `\beforebackgroundpath` 只有一道，不跟着 `double` 翻倍
   （`pgflibraryshapes.multipart.code.tex:157-179`）。`\nodepart` 这个命令本身不收（字在这里
   是键），`rectangle split` 也不收：它按段各自的高度排字，这五章没有一例用到，理由在
-  `02-shapes.md` 的「拆开的圆」与 `HELIXLANG.md` §2.7。
+  [拆开的圆](02-shapes.md#拆开的圆)与[语言规范 §2.7](../HELIXLANG.md#27-明确不做)。
 - `Text Parameters: Font` 5 / 5：第 233 页那一例（`every text node part` 斜体、
   `every lower node part` 小一号）要的是「每半各自的字体」，写成 `lowerfont=` / `lowercut=`
   / `lowerface=`。
@@ -496,8 +495,8 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   就是那张图（`tests/nodes.rs` 的 `a_late_label_is_a_label_on_the_shape` 钉着）。
 
 能画的 115 例几乎都在四处：框与它装着的字和尺寸（含按宽度折行与挂出去的标注）、摆位、路径
-上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处正是 `docs/topics/nodes.md`
-的三节；边与路径本身在 `paths.md` 里。
+上的字，以及 `edges` 挂出来的边（概览 2、基本语法 3）。前三处的图例见[节点](../topics/nodes.md)，
+边与路径本身见[路径](../topics/paths.md)。
 
 ## 页号
 

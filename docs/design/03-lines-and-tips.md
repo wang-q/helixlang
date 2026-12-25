@@ -1,488 +1,281 @@
 # 路径连接与箭头
 
-[路径示例](../topics/paths.md)展示曲线的连接方式，[箭头示例](../topics/arrows.md)展示端点定位与尺寸。
+端点的位置由路径决定，描边的末端还要给箭头留出距离。先算路径怎样接到边界，
+再按每支箭头的轮廓计算描边的回退量。图例见[路径](../topics/paths.md)和[箭头](../topics/arrows.md)，
+PGF 的声明与手册页号见[箭头与链尾](12-pgf-check.md#箭头与链尾)。
 
-## 连接线与等距图块
+## 连接线与边界
 
-CeTZ 的 `src/draw/shapes.typ` 中，`element-line-intersection` 在全图坐标系里求交，取最靠近线段另一端的点。
-`startborder` 与 `endborder` 显式选择闭合路径，用 `meet` 的段求交。直角折线用端点到折角的线段。`curve` 与 `spline` 沿用形状边界的方向，分别取相邻控制点与插值点。两个端点都从原来的线段计算，路径收集与写出共用结果的计算方法。
-`on_path("link",0)` 与 `on_path("link",1)` 就是两个交点，可以用 `point` 给它们命名。
+连接两个形状时，端点写形状名，见[裁到形状边界](02-shapes.md#路径裁到形状边界)。
+要把端点移到一条指定的闭合路径上，用 `startborder` 和 `endborder`。
+CeTZ 的 `element-line-intersection` 在全图坐标系求交，取最靠近线段另一端的交点
+（`src/draw/shapes.typ`）。HXS 也用这个判据，求交与 [`meet`](01-coordinates.md#圆直线段和曲线求交)共用算法。
 
-PGF 的 `pgflibrarydecorations.markings.code.tex` 用 `between positions … and … step …` 给出记号范围。
-这里复用 `at=` 的起点与已有的 `stop` 比例，步长按全图弧长计算。图例见[连接线](../topics/nodes.md#闭合路径之间的连接线)。
+两端都从原始线段出发求交。直角折线取端点到拐点的一段，`curve` 取端点到相邻控制点的一段，
+`spline` 取端点到相邻插值点的一段。端点定下来以后再生成曲线。
+[闭合路径之间的连接线](../topics/nodes.md#闭合路径之间的连接线)两端可以用
+`on_path("link",0)` 和 `on_path("link",1)` 取回。
 
 ## 线与尖
 
-描边的端头与折角、箭头的尺寸与尖的形状。在 TikZ 里它们分属 `line cap`、`line join`
-与 `arrows.meta` 两个库，这里按“一条线画完以后”的次序排。
+### 三次曲线的接缝
 
-### 一条 `curve` 里的几段三次
+`curve` 的前四个坐标依次为起点、两个控制点和终点。之后每增加两个控制点和一个终点，
+就从上一段的终点接出一段三次曲线。
 
-`curve` 的前四个坐标依次为起点、两个控制点和终点。之后每增加三个坐标就增加一段三次贝塞尔曲线，
-新增的两个控制点和终点与上一段的终点共同确定这一段。TikZ 连写多个 `.. controls ..` 时采用相同的连接方式。
-描边时，段与段的接缝使用 `line join`，整条开口路径的两端使用 `line cap`。
+```hxs
+draw curve([0,0],[10,20],[20,20],[30,0],[40,20],[50,20],[60,0],
+    width=5, cap="butt", join=["miter",10]);
+```
 
-相对坐标按 `curve` 的三条基准：每段的第一个控制点从本段起点
-量，第二个从本段终点量，终点从本段起点量（`pgfmanual-en-tikz-coordinates.tex:945`）。所以
-`+` 在第二段里是从第一段的终点走，不是从整句的起点。只有最外两端裁到形状边界，中间的接缝
-按写下的数留在原处；接缝若也裁，曲线会离开它本该经过的点。
+`[30,0]` 是两段共用的顶点。描边在这里按 `join` 接合，只有两端按 `cap` 收尾。
+[曲线链](../../tests/curve_chain.rs)把两段保存在 `Item::Path` 的同一条子路径里，
+SVG 在同一条 `d` 中连续写两个 `C`。单段曲线可以直接用 `Item::Curve`。
+手册第 156 页的 10 pt 粗线在接缝处连续（`pgfmanual-en-tikz-paths.tex:331–332`）。
+分两次绘制或拆成两条子路径时，共点处会各封一次，外侧留下缺口。
 
-`n` 段是一条 `Item::Path` 的一个子路径，不是 `n` 条 `Item::Curve`：写出端因此只发一个 `d`，
-段与段之间是 `C` 接着 `C`，SVG 按 `stroke-linejoin` 在接缝补角。四段坐标仍落成单段的
-`Item::Curve`，旧图与旧金样一字不变。手册 156 页那幅 10pt 的两段曲线（`paths.tex:331-332`）
-中间是连续的接角、两端是平头，两句 `curve` 在共点处各封一次就豁出一道口子，接成一条才画
-得出；`paths` 的两句之间抬笔，同样有这道口子，而 `spline` 的控制点由邻点算出，落不到手册
-写下的那两个位置。
+每段的第一个相对控制点从本段起点量，第二个从本段终点量，终点从本段起点量
+（`pgfmanual-en-tikz-coordinates.tex:945`）。只有整条路径最外面的两端参与裁边。
 
-### 端头与折角：各三个值，折角还有一个写死的上限
+### 端头与折角
 
-`cap=` 照 TikZ 的 `line cap`：`butt` 停在端点上，`rect` 与 `round` 各探出半个线宽，一个
-方角一个半圆，初始 `butt`（`pgfmanual-en-tikz-actions.tex:276`）。词用 TikZ 的，落笔时才
-换成 SVG 的 `square`：两个名字说的是同一件事，而 `rect` 在这门语言里已经是一个语句。
+`cap="butt"` 停在端点。`"rect"` 和 `"round"` 各伸出半个线宽，分别画方头和半圆。
+PGF 的 `rect` 写成 SVG 的 `square`，默认都是 `butt`（`pgfmanual-en-tikz-actions.tex:276`）。
 
-`join=` 照 TikZ 的 `line join`，三个值 `miter` / `round` / `bevel`，初始 miter
-（`pgfmanual-en-tikz-actions.tex:294-296`）。TikZ 把它当路径中间的一次状态切换，这里当语句
-上的键：一条语句一个值，与 `corner=` 同一种挂法。
+`join` 控制描边外沿，初值 `"miter"`，还可以选 `"round"` 或 `"bevel"`（同文件第 294–296 行）。
+`draw rect([0,0], size=40, join="round");` 只把描边外角画圆。
+`draw rect([0,0], size=40, corner=8);` 改变了[路径本身](02-shapes.md#圆角的内缩量)，填充也随之改变。
 
-两个键都在拐角上，动的地方不同。`corner=` 换路径：顶点沿两条边各退一段，填色与描边都走
-新路径，几何真的变了。`join=` 不碰路径，只决定描边的外沿怎么连，所以 `rect [0,0] size=40 join=round;`
-是方盒子、圆外角，`rect [0,0] size=40 corner=8;` 是圆盒子。TikZ 那边也是一样：`rounded corners` 进
-路径构造，`line join` 进图形状态。
+斜接尖端到顶点的距离是半线宽的 `1/sin(半角)` 倍。倍数超过上限时改用削平的折角。
+TikZ 的上限初值是 10，SVG 初值是 4，所以 SVG 写出端明确指定 `stroke-miterlimit`
+（`systemlayer/pgfsys-dvisvgm.def:30`）。`join=["miter",25]` 可以把上限改到 25，
+最小为 1。另两种折角不接受上限。
 
-上限也可以改。尖的倍数 `1 / sin(半角)` 超过它就从 miter 改画 bevel；TikZ 的 `miter limit`
-初始 10，SVG 的默认是 4，同一个尖在两处一个留着、一个切平。SVG 量的是同一个比值，所以数
-可以照抄，它是 `join=["miter",上限]` 数组的第二项。SVG 自己的下限是 1，更小的数那边夹到 1，这里报错而不装作
-一样。默认取 10，每条 miter 描边都把这个数写出来（`systemlayer/pgfsys-dvisvgm.def:30` 也
-这么写）；手册那半张图要 25，写 `join=["miter",25]`。`join="round"` 与 `join="bevel"` 上没有尖可切，
-在那两种接头上写它报错。
+### 默认那一支
 
-### 线停在叠起来的哪一支
+`arrow="end"` 和 `arrow="-{Triangle}"` 都画三角形，尺寸的来源不同。
+下面三条直线的线宽都是 1，箭头说明写在 `arrow` 的字符串里。
 
-一条描边的两端各可以叠四支尖。线端停在哪里由 `tips::shortening` 一次算出：`Heads` 里除了
-每一端的尖，另存一个数 `stop_start` / `stop_end`，是 `.` 点名的那一支从外向里的序号，不写
-`.` 时为 0。回退量从路径末端量起：前 `b + 1` 支的长度与它们之间的 `sep` 累加，减去第 `b`
-支的 `inset`；`b` 等于尖的支数时不减，线停在整叠后面。
+```hxs
+draw line([0,24],[80,24], arrow="end");
+draw line([0,12],[80,12], arrow="-{Triangle}");
+draw line([0,0],[80,0], arrow="-{Stealth[angle=60:10]}");
+```
 
-PGF 一支尖记四列，其中有 tip end、back end 与 line end（`basiclayer/pgfcorearrows.code.tex:64-84`），
-回退量是 `tip end + sep − line end`，`.` 之后写的尖只贡献 `tip end − back end + sep`
-（`:806-824`，开关在 `:792` 与 `:811` 翻）。这一层的尖原先只记 `length` 与 `inset`，那条算式就
-落成"长度与 `sep` 累加、减去停靠那一支的 `inset`"；现在两支端点逐支不同（下一节），停靠那一支
-贡献的是它自己的 `shorten`，线穿过去的那几支贡献 `length + lead + sep`。不写 `.` 时线穿到最
-外那一支的后沿，写了才停在某一支之前（`pgfmanual-en-tikz-arrows.tex:1537-1545`）。
+- 默认箭头用 [`head_len`](../../src/geometry/geom/mod.rs) 算长 `6 + 2w`，w 为路径线宽。
+  宽为长度的 0.84 倍，顶角 `2·atan(0.42)` 约 45.6°。第一支长 8，宽 6.72。
+- `Triangle` 取 PGF 的 `angle=60:2.7pt 3.6`（`pgflibraryarrows.meta.code.tex:1593`），
+  第二支长约 8.05，宽约 9.29。单改 `length` 时，它的宽仍由原来的角度参数决定。
+- `angle=60:10` 给出顶角和侧边长。第三支长约 8.66，宽 10。
 
-三处边界是按手册定的：
+[角度与尺寸测试](../../tests/tips.rs)按半角计算。侧边长为 d、顶角为 θ 时，
+`长 = d·cos(θ/2)`，`宽 = 2d·sin(θ/2)`。`angle'=θ` 保持长度，取 `宽 = 2·长·tan(θ/2)`
+（`pgfcorearrows.code.tex:568–585`）。
 
-- 名字后面的 `.` 并进名字那一段（切分规则在 `pgfmanual-en-tikz-arrows.tex:1420-1429`），所以
-  `Stealth[] . Stealth[]` 要隔开；`>.` 与 `.>>>` 不用，那里第一个字符不是名字，单字符一读就
-  把 `.` 让出来。
-- 一端写两个 `.` 报错。TikZ 让第一个赢（`:1559`），这里的线端只有一个数，两个点名说不清。
-- `.` 后面写的选项无效（`:1569`），读到时跳过。
+### 宽度怎样随长度变化
 
-`stop_*` 是 `u8`，`Heads` 因此仍是 `Copy` 的值；停在第几支、`sep` 加不加，都在 `shortening`
-里一次算完，写出端不知道 `.` 存在。
+PGF 的 `width` 给出宽度，`width'` 可以含长度的倍数（`pgfmanual-en-tikz-arrows.tex:418–458`）。
+[默认尺寸](../../src/path/tips.rs)用 `width_of` 保存这个倍数。改 `length` 时按倍数重算，
+同一次又给了 `width` 或 `width'` 则用指定值。以下 pt 都按[项目的长度单位](../DESIGN.md#长度单位与箭头尺寸)换算。
 
-### 宽是长度的几倍
-
-宽有两种写法：`width=` 是一个长度，`width'=` 是长度的几倍（`pgfmanual-en-tikz-arrows.tex:418-458`）。
-库里给了 `width'` 的尖都按后一种写，写作 `width' = +0pt .75` 这样的三个数，依次是绝对项、
-长度的倍数与外线宽所占的比例。倍数记在 `ir::Tip::width_of` 里，`tips::apply` 读到 `length=` 时用它算宽，同一次里写下的
-`width=` 或 `width'=` 会盖掉它（`wide` 那个开关）。各支的倍数：`Stealth` 与 `Latex` 是 `.75`（库里的
-原数），`Kite` 是 `.5`，`Circle` 是 `1`，`Hooks` 是 `4`，两支画出来的箭头是 `2.096774` 与
-`1.9237`，默认那一支是 `.84`（见「默认那一支」，它没有声明，是自己定的）。
-
-`Hooks` 那个 `4` 是减出来的：库里写 `width' = +0pt 4 -1`，四个长度再减一个线宽，而声明里的
-`setup code` 又把长与宽各减掉半个与一整个线宽（`:249-250`），两个减数合起来正好是 `1` 个长度
-的倍数，剩下 `width = 4 · length`，写下的 `length=` 因此照样带走宽。
-
-`Triangle`、`Bar`、`Bracket`、`to` 与五支链尾的 `width_of` 是零，因为它们的宽不是长度
-的倍数，而是另一条声明：`Triangle` 的宽与长都从 `angle=60:2.7pt 3.6` 那一次走里出来
-（`libraries/pgflibraryarrows.meta.code.tex:1593`），宽就是走的那一整段；`Bar` 与 `Bracket` 是同一支
-`Tee Barb`，宽都是 `width = +3pt 4`（`:443`、`:1596-1597`）；`to` 的宽是 `2.24pt` 加 `2.4` 个线宽
-（见「老式的那支倒钩」）；链尾的宽就是那一个线宽。
-`length=` 对这些只动长——TikZ 那边老式 `to` 根本不读 `length`
-（`basiclayer/pgfcorearrows.code.tex:1143-1169`），这里收，改的是后角到尖的那一段。
-
-在这一条补上之前，只有两支画出来的箭头的宽跟着长度走（倍数写在 `stroked` 里），其余十一支的
-宽停在默认那一份上，`Stealth[length=20]` 因此比 TikZ 窄了近一半。
-
-三支照图拟合的数这一轮换回库里：`Latex` 的 `width'` `.66` → `.75`，长也从 `4.8 + 5.4` 回到
-`3pt + 4.5`——那一行原先是照 `Kite` 抄的，`3.6pt + 5.4` 是 `Kite` 的数（`:1034`），`Latex` 的
-在 `:812`；`Triangle` 从 `6 + 2`、宽 `.84` 换成上面那次走，线宽 1 时 8.05 长、9.29 宽；
-`Bracket` 从 `2 + 4`、宽 `.6` 换成 `Tee Barb[inset'=0 1, length=0.75pt 1]`，长 2.58、宽 10.33，
-`inset` 等于长，所以那道竖杠立在笔画的最前端、两条短臂从它往回伸。`Bar` 与它同是 `Tee Barb`，
-宽跟着成了同一副 10.33，两种尖这才一样高（此前 `Bar` 是四个线宽、`Bracket` 是 `.6` 个长，
-两个挨在一起不一样高，而库里它们是同一支）。
-
-### 一次给两个数：`angle`
-
-`angle=60:2.7pt 3.6` 一次说长与宽。库里把角减半（`\pgf@yc.5\pgf@yc`），沿那一方向走这个长度
-（`\pgfpointpolar`），走出来的两个坐标就是长与半宽（`basiclayer/pgfcorearrows.code.tex:568-577`）：
-长是半角的余弦乘段长，宽是两倍半角的正弦乘它。所以 `angle=60` 是一支两支侧边在 60° 上会合的
-尖，`Triangle` 就是它（`:1593`）。
-
-这一段原先按**整角**取余弦，两个数因此不是同一支形：`Stealth[angle=60:10]` 量出长 5、宽 10，
-张角是 90° 而不是 60°。现在长 8.66、宽 10。`angle'=` 那一支同样按半角，宽是
-`2·tan(半角) × 长`（`:579-585`）；两个键一起改，因为它们是同一次走的两个坐标。
-
-### 默认那一支：`end` 不是 `Triangle`
-
-不写名字的 `arrow=end` 与 `Triangle` 走同一段轮廓（`TipKind::Triangle`），比例是两套：默认那
-一支 `6 + 2·线宽` 长、`0.84` 倍宽，顶角 `2·atan(0.42)` 约 45.6°；库里命名的 `Triangle` 顶角
-60°，宽比长还大。默认头的两个数在 `geom::head_len` 与 `geom::ARROW_HEAD_HALF`，`Tip::head`
-照它们造一支；命名的那些在 `tips::defaults` 里各查各的声明。
-
-判过不合并。`arrow=end` 说的是"这一端有默认那支头"，`end` 不是一支尖的名字：TikZ 没有它，那
-边的 `->` 是倒钩，这门语言写作 `to`，也没有拿它当默认。所以默认头长什么样由这门语言自己定，
-库里没有一行声明可查——借 `Triangle` 的数，等于给两个没有出处的数换一对同样没有出处的数，顺
-带换掉每一张画了它的图：线宽 1 时 9.29 对 6.72，宽四成，`figures/primer.hxs` 的弯头与教程 04
-那一页都跟着变。反过来，`Tip::head` 留着旧数有一条用处：尖出现之前写的图，画出来一字不差。
-
-区别也不只在两个数，在数的来路：默认头的宽跟着长走（`width_of = 0.84`），与 `Stealth` 的
-`.75` 同一种写法；`Triangle` 的宽由 `angle` 那一次走定下，`width_of` 是零，写 `length=` 也带
-不动它。同一段轮廓配两套数不算重复，`Bar` 与 `Bracket` 就是这样共用一支 `Tee Barb` 的。`HELIXLANG.md`
-§2.3 有一句说明，`tests/tips.rs` 把两套数都钉住。
+- `Stealth` 和 `Latex` 的长度为 `3 pt + 4.5w`，宽为长度的 0.75 倍。
+  `Kite` 的长度为 `3.6 pt + 5.4w`，宽为长度的一半（`pgflibraryarrows.meta.code.tex:812,1034`）。
+- `Circle` 的宽等于长度。`Hooks` 的声明是 `width' = +0pt 4 -1`，
+  再扣除构造弧线时的半个线宽和一个线宽（同文件第 249–250 行），轮廓宽为长度的 4 倍。
+- `Bar` 与 `Bracket` 都取自 `Tee Barb`，宽为 `3 pt + 4w`（第 443、1596–1597 行）。
+  线宽 1 时两支都宽约 10.33。`Bracket` 长 `0.75 pt + w`，约 2.58，内缩量等于长度。
+- `Triangle`、`Bar`、`Bracket`、`to` 和五支链尾的 `width_of` 为零。改变长度时宽度保持原值。
 
 ### 每支尖自己的线端
 
-一支尖在 TikZ 里记两个位置：**视觉尖端**（`\pgfarrowssettipend`，墨的最前沿）与**线端**
-（`\pgfarrowssetlineend`，线必须停的地方），都相对尖自己的原点
-（`basiclayer/pgfcorearrows.code.tex:62-84`）。这两个数逐支各写各的，没有一条公式套得住。
-这一层原先把它们压成一个"`length − inset`"，开口的尖因此比 TikZ 少裁一截：`Stealth` 的线端记
-在 `inset + yc − 0.25·线宽`（`libraries/pgflibraryarrows.meta.code.tex:975`），`yc` 是凹口那道
-内折角的斜接量，少算它，线就停得比该停的地方更靠后。
+PGF 分别登记 `tip end`、`back end` 和 `line end`（`pgfcorearrows.code.tex:62–85`）。
+[`Tip::lead` 与 `Tip::shorten`](../../src/ir/tips.rs)分别计算箭头笔画在轮廓顶点前伸出多远，
+以及路径从原端点总共退回多少。上例前两支箭头都指到横坐标 80，描边分别停在 78.81 和 79.13。
+CeTZ 也把轮廓放置与路径裁短分开，
+用 `distance + mark.length − offset` 定位，再用 `shorten-to` 切开路径（`src/mark.typ:321–322`）。
 
-现在 `ir::Tip` 上多了两个数，把那张表逐支抄下来：
+设箭头长 L、宽 B、内缩量 i、自身笔宽 p，路径线宽 w。凹口的斜接量记作
+`y = p·√(1 + 4(i/B)²) / 2`。总回退量是前伸量加上下面各项，负的附加量按零计。
+行号出自 `pgflibraryarrows.meta.code.tex`。
 
-- `Tip::lead(width)` 是墨在点前面伸出多远，即视觉尖端减 `length`。只有这些不是零：老式 `to` 的
-  两笔在点上以圆折角相接，伸出半个笔宽，写成 `sharp` 则换成同一个尖角的斜接
-  `0.5·线宽·√(1 + 4·(length/width)²)`；`Bar` `Bracket` 是横着画过点的一道笔画，伸出
-  半个线宽（`:265-283`）；`Hooks` 的两只弧鼓在点前面，前缘同样多出半个线宽（`:267`、`:279`）；
-  两支画出来的箭头同样是圆折角半个笔宽、`sharp` 时换成末段控制点给出
-  的斜接。写出端把点按这个数退到路径端点里面，墨的外沿因此落在端点上。
-- `Tip::shorten(width)` 是从路径端点到线停处的整段：`lead` 加这一支自己的一截。老式 `to` 的线
-  停在钩的坐标系原点上，即尖前面 `0.75t` 处，加上 `lead` 正好是库里记的
-  `0.21pt + 0.625·线宽`（`:1143-1169`）；`Bar` `Bracket` 四分之一线宽（落在笔画后面，`:462`），
-  `Stealth` 一族停在凹口前面 `yc` 处、再让回四分之一线宽（`:975`），`Kite` 停在尾点、尾点被
-  后两角的斜接顶前了同样的 `yc`（`:1112-1114`），`Latex` 停在后沿，比 `length` 少半个线宽
-  （`:842-847`），`Circle` 停在圆的后缘、往里半个线宽（`:1230-1232`），`Hooks` 停在两只弧相交
-  的那一点前面四分之一线宽，只剩一只弧时一点不让（`:285-289`），`Implies` 把 `2.06a + .5b`
-  记在 `lead` 里、那一截之后不再另裁（`:769`）。
-  实心的尖也有这一截，只是库里的那张表对它们也成立、深得多；这里按各自的轮廓量（本节末）。
+- 实心三角形等填充箭头要盖住描边的端头。轮廓从尖端向后逐渐变宽，
+  取 `min(w·L/B, L)`，使方头尽早藏入轮廓。回退过深时，弯曲路径上重建尖端位置的误差会变大。
+- 空心 `Stealth` 和 `Triangle` 取 `L − i − y + p/4`（第 975 行），`Kite` 取 `L − y`
+  （第 1112–1114 行），`Latex` 和 `Circle` 取 `L − p/2`（第 842–847、1230–1232 行）。
+- `Bar` 和 `Bracket` 的前伸量为 `p/2`，再退 `p/4`（第 462 行）。
+  `Hooks` 的前伸量也是 `p/2`，另取圆钩沿轴线伸出的距离，双钩再减 `p/4`
+  （第 265–289 行）。小于 90° 的圆钩只伸出 `L·sin(弧角)`。
+- `to` 和两种 `Rightarrow` 的圆折角伸出 `p/2`。改成斜接后，前伸量由端点附近的斜率决定。
+  `Implies` 直接取自己的 `tipend`，无需再加一段。
 
-CeTZ 的 mark 沿路径摆：先算 `distance + mark.length − offset`，再让 `shorten-to` 把路径切到
-那里（`ref/cetz-0.5.3/src/mark.typ:322`、`:321`），尖用 tip 与 base 两个锚点。"尖占的一段"与
-"线停在哪"在那边也分开，分开的办法是切路径。切只挪端点，挪多少由 mark 的长度加作者给的
-offset 定，`Stealth` 的凹口与 `Bar` 的四分之一线宽记不进去。
+### 叠放与停靠
+
+一端最多叠四支尖。数组按从外到内的顺序保存。`.` 选择描边停靠位置，
+起点和终点各自记录一次。不写时停在最外一支。
+
+```hxs
+draw line([0,12],[120,12], arrow="-{Stealth[] . Stealth[]}");
+draw line([0,0],[120,0], width=4, arrow="-{Round Cap[] . Fast Round[] Fast Round[]}");
+```
+
+终点一侧最后写的尖在最外面。第一行让线停在靠内的 `Stealth`。
+[`shortening`](../../src/path/tips.rs)累加外侧各支的 `length + lead + sep`，
+再加停靠那支的 `shorten`。若停在整叠后面，只累加前一项。
+PGF 的计算见 `pgfcorearrows.code.tex:792–824`。
+
+名称后的点可能被读成名字的一部分。`Stealth[] . Stealth[]` 用方括号分隔，
+单字符的 `>` 则可以紧接 `.`。一端出现两个停靠点时报错，点本身的选项不参与绘制
+（`pgfmanual-en-tikz-arrows.tex:1420–1429,1537–1569`）。
+
+### 链尾
+
+`Butt Cap`、`Round Cap` 和 `Triangle Cap` 默认宽 w，主体长 `w/2`。
+`Fast Round` 与 `Fast Triangle` 默认宽 w，长 w，其中包含半个线宽的凹口。
+五支的初值见 `pgflibraryarrows.meta.code.tex:1286,1335,1377,1423,1453`。
+
+普通三支在主体后面另留 `0.75 × 链尾宽度`，盖住描边的端帽（第 1308、1348、1399 行）。
+摆放时 [`footprint`](../../src/path/tips.rs) 计入这段，线端回退量则为 `L + w/2`。
+两种 `Fast` 的回退量就是 L，凹口由两个半椭圆构成（第 1466–1488 行）。
+`sep` 默认都为零。手册第 220 页的[三支链尾](../topics/arrows.md#链尾)对应上例第二行，
+在默认尺寸下分别占 1.25、1 和 1 个线宽。
+
+PGF 的 `cap angle` 从顶角 θ 反算长度 `w / (2·tan(θ/2))`（第 1361–1373 行）。
+线宽 4、顶角 90° 时，箭头说明里可写 `Triangle Cap[length=2]`。
+
+### 老式倒钩与两个名称
+
+小写 `to` 是 PGF 基础层的 `\pgfarrowsdeclare{to}{to}`（`pgfcorearrows.code.tex:1143–1169`）。
+大写 `To` 指 `Computer Modern Rightarrow`（`pgflibraryarrows.meta.code.tex:1598`，手册第 217 页）。
+`Straight Barb` 在库里是另一支由两条直线组成的尖（第 129–135 行），HXS 不接受这个名称。
+
+`to` 用两段三次曲线，笔宽 `p = 0.8w`，默认端帽和折角均为圆形。
+记 `t = 0.28 pt + 0.3w`，一侧从 `(−3.75t,4t)` 出发，经过控制点
+`(−3.5t,2.5t)` 和 `(−0.75t,0.25t)` 到 `(0,0)`。另一侧关于横轴对称。
+
+PGF 给出的两端位置为 `−0.84 pt − 1.3w` 和 `0.21 pt + 0.625w`。
+两端距离 `1.05 pt + 1.925w` 减去两端各半个笔宽，得到轮廓长 `3.75t`。
+轮廓宽为 `8t`，墨迹还要加一个笔宽。线宽为 1 时，墨迹约长 4.14、宽 7.92。
+默认线端相对轮廓顶点再退 `0.75t`，加上前伸的半个笔宽，合计 `0.21 pt + 0.625w`。
+HXS 还允许用 `length` 和 `width` 单独缩放轮廓。
 
 ### 两支画出来的箭头
 
-`Classical TikZ Rightarrow` 与 `Computer Modern Rightarrow` 在 `arrows.meta` 的最后
-（`libraries/pgflibraryarrows.meta.code.tex:529-610`、`:663-750`）。它们与前面十几支不是一类：
-`Stealth` 那一族是一块面，填出来；这两支是两条三次曲线，用一笔自己的线描出来。骨架一样：从
-一个后角起笔，两段三次到端点合成尖，再回另一个后角。差别在两段的控制点——旧的那支（1992 年
-以前 `\rightarrow` 的形）后段陡，新的那支平缓。
+`Classical TikZ Rightarrow` 与 `Computer Modern Rightarrow` 各用两段三次曲线描出轮廓。
+两者的长度参数都计入端帽。下面的数取自 `pgflibraryarrows.meta.code.tex:529–610,663–750`。
 
-`defaults` 里的几个数与别的尖同一个写法，只是 `length` 记的是 painted length：
+| 箭头 | 含端帽长 D | 宽 | 笔宽 p | 前伸量以外再退 |
+| --- | --- | --- | --- | --- |
+| `Classical TikZ Rightarrow` | `1.05 pt + 1.925w` | `1.9237D` | `0.8w` | `0.6p` |
+| `Computer Modern Rightarrow` | `1.6 pt + 2.2w` | `2.096774D` | `w` | `0.5p` |
 
-```
-Classical TikZ Rightarrow    length = +1.05pt 1.925    width' = +0pt 1.9237     line width = +0pt 0.8 1
-Computer Modern Rightarrow   length = +1.6pt  2.2      width' = +0pt 2.096774   line width = +0pt 1   1
-```
+[轮廓坐标](../../src/path/tips.rs)使用减去一个笔宽的长度。按 `length` 修改尺寸时先加回笔宽，
+在 D 上计算宽度与缩放，最后减去笔宽。圆折角前伸 `p/2`。改为斜接时，
+设轮廓长为 L，宽度扣除笔宽后为 B，前伸量为 `p·√(1 + (k·L/B)²) / 2`。
+k 取自尖端相邻控制点的偏距比，两支分别为 6.4 和 7.0312。
 
-painted length 是画出来的长度加两端各半个笔宽。drawing code 一进来先减一个笔宽（`:544`、
-`:682`），所以 `ir::Tip::length` 存的是画得出来的那一段：`tips::stroked` 造的时候减，
-`tips::apply` 读到 `length=` 时再加回来，`width'` 乘的也是加回来的那个数。加回来这一步对应
-TikZ 的 late 选项：后写的 `length=` 把宽度一起改（`pgfmanual-en-tikz-arrows.tex:450-458`），
-只有写下的 `width=` 拦得住。
+PGF 把两支的视觉前端与后端记在同一处（第 561、698 行），`flex` 因此不额外转动它们。
+`bend` 仍可弯曲轮廓。手册第 200 页用 2 mm 线宽比较平头、圆头、斜接和圆折角，
+见[六幅图](../topics/arrows.md#两支画出来的箭头)与[尺寸测试](../../tests/right_arrows.rs)。
 
-线端两支都只让出半个笔宽，旧的那支 `.6`（`:552-560`、`:692-700`）。`Tip::lead` 在圆折角时答
-半个笔宽；写了 `line join=miter` 就换成末端那一对控制点给出的斜接
-`0.5·笔·√(1 + (cot·length/inner)²)`，cot 是末段控制点的横向偏距与纵向偏距之比，旧的那支
-6.4、新的 7.0312（`:539-544`、`:676-682`）。`Tip::shorten` 在 `lead` 之后加回线端那一行。
+### 尖填什么色
 
-弯的路径上这两支不转。库给它们的 `visual tip end` 与 `visual back end` 都记成 `length`
-（`:561`、`:698`），`flex` 要量的是这两个之差，差是零，所以 `Tip::visual` 对它们答 0，
-`flex=.75` 与不写是同一张画。手册的正文也这么说（`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
-`bend` 照旧：轮廓贴着端点处的曲率圆弯，与别的尖同一条路。
+可填充的箭头默认取自己的笔色，未另设笔色时取路径的描边色。箭头说明里的 `open` 或
+`fill=none` 只留轮廓，`fill=pgffillcolor` 取路径的填充色
+（`pgfmanual-en-tikz-arrows.tex:775–788,811–832,846–855`）。
 
-三处判据收在 `TipKind::painted_length()`：构造走 `stroked`、`visual` 答零、`apply` 在 painted
-单位里算。轮廓在 `tips::stroked_arrow`，与别的尖一样画在尖自己的坐标系里（尖在原点，`−x` 向
-后）；库里的原点在后角上，写的时候把 `x` 翻过来。
+例如 `draw line([0,0],[80,40], stroke="#ff0000", fill="#ff8080", arrow="-{Stealth[fill=pgffillcolor]}");`
+画出红线和粉色箭头。删掉箭头说明里的 `[fill=pgffillcolor]`，箭头也变红。
+[箭头用色测试](../../tests/tips.rs)检查 `TipFill::Ink`、`Open` 和 `Path`。
+要取路径填充色时，路径未填充就取描边色，渐变填充无法给出单一颜色，编译时报错。
+只画箭头的条件见[零长路径与可见性](#零长路径与可见性)。
 
-第 200 页那六个 Line Styling 的例子（`line width=2mm` 的 `line cap` / `line join` / `round` /
-`sharp`）逐张渲过：`butt` 的平头与 `round` 的圆头、`miter` 探出的斜接与圆折角都对得上，图在
-`topics/arrows.md` 的「两支画出来的箭头」。
+### 曲线端上的尖
 
-实心的尖也裁，与开口的同在这张表上。第十一轮「尖填什么色」时它们一个数也不动，理由是那一截
-藏在尖的轮廓里、画出来一样，金样因此字节不变；代价在尖的点上：那里轮廓宽为零，线一直画到点，
-方的端头就从尖里冒出来，看着是一支平头的尖。现在线停在轮廓刚好把它包住的地方——侧边从点往后
-张开的速度是 `宽 ÷ 长`，`线宽 · 长 ÷ 宽` 之后轮廓就比线宽，线停在那里（`ir::covered`）。
-比线还窄的尖没有这样一处，线停在它的后沿。
+曲线末端要分别决定怎样摆放箭头、怎样裁短描边。箭头的局部横轴指向尖端。
+下面两支箭头的长度相同，第一支整体转向，第二支轮廓也随曲线弯曲。
 
-这一处与 TikZ 的取法不同。库让线停在后沿往后 `inset + yc − .25·线宽`（`:975`），对
-`Triangle` 那是离点 `长 − .25·线宽`，比这里深得多；深的那一截同样看不见，但尖是按"退到线停
-处"摆回来的（`tips::seats` 的 `cut`），走得多，走过的弧与路径就差得多，弯端上的尖会歪几度。
-取刚好被包住的那一点，走的路最短。
-
-`Implies` 不在这条路上：它的线端记在视觉尖端上，那一截露在轮廓之外，标在双线的末端，裁掉之后
-线端与交点之间仍是 `2.06a`。
-
-`yc` 与 `to` 写成 `sharp` 时那个前斜接是同一条式子：`0.5·线宽·√(1 + 4·(那段长/宽)²)`。宽度取
-这支尖自己的 `width`，与 TikZ 的 `\pgfarrowwidth` 同位；`width_of` 接上之后，同一支尖同一个
-`length=` 下两边量出的是同一个比例，`yc` 也相同。`to` 的默认尺寸这一轮换成库里的
-`1.05pt + 1.925` 与 `2.24pt + 2.4`（见「老式的那支倒钩」），它的 `yc` 与别支量的是同一套数；
-此前表里写的是 `5.3`，那一支的 `yc` 与别支对不上，差在默认尺寸，不在算式。
-
-### 老式的那支倒钩
-
-`to` 不在 `arrows.meta` 里，它在基础层，写作 `\pgfarrowsdeclare{to}{to}`
-（`basiclayer/pgfcorearrows.code.tex:1143-1169`）。两支三次曲线从后角起笔，在点上合成一个
-圆折角，整支用一笔 `0.8 × 线宽` 的线描出来，端帽与折角都是圆的。每个数都是
-`t = 0.28pt + 0.3 × 线宽` 的倍数，`ir::Tip` 的坐标原点放在点上：
-
-| 位置 | 在尖自己的坐标里 |
-| --- | --- |
-| 后角 | `(−3.75t, ±4t)` |
-| 两条曲线的控制点 | `(−3.5t, ±2.5t)`、`(−0.75t, ±0.25t)` |
-| 点 | `(0, 0)` |
-| 笔 | `0.8 × 线宽` |
-
-声明里另有两个 extend：`−0.84pt − 1.3 × 线宽` 与 `0.21pt + 0.625 × 线宽`。两数相加是画出来
-的整段 `1.05pt + 1.925 × 线宽`，减掉两端各半个笔就是 `Tip::length`，也就是后角到点的那
-`3.75t`（`tips::barb`）。宽记 `8t`，两侧各多出半个笔，墨因此是 `2.24pt + 2.4 × 线宽`。
-老式声明没有 `width'`，`width_of` 是零，`length=` 只动长。
-
-墨的最前沿落在路径端点上：点上的圆折角向外伸出半个笔宽，整套轮廓按这个数退回来（`Tip::lead`
-在这个场合答半个笔），墨的最前沿就落在端点上。线停在端点后面 `0.21pt + 0.625 × 线宽` 处，比
-点再靠后 `0.75t`（`Tip::shorten` 答的是端点到线停处的那一整段）。
-
-换成这张表之前，这一支是两道直线配一个斜接：`length` 是 `5.3px + 4` 个线宽、宽 `2.4` 个，
-线宽 1 时是 12.4 长、2.4 宽的一根细尖，斜接顶出点外 5.19。库里这一支是 4.1 长、7.9 宽的
-两支宽钩。改过之后 `topics/arrows.md` 的四张图（十支形、哪一端、叠起来、线停在哪一支）与
-`topics/nodes.md` 的「锚点在边框外面」重新出过，别处一个字节没动。
-
-`length=` 与 `width=` 在这一支上也收：轮廓的数写成 `length` 与 `width` 的分数，写了尺寸之后
-形状跟着变。老式声明里没有这两个键，这一条是语言自己的。
-
-名字这一轮也跟着核过。`arrows.meta` 的大小写是两张表：小写的 `to` 是基础层那支老倒钩，
-`To` 是这一层给 `Computer Modern Rightarrow` 起的简写（`libraries/pgflibraryarrows.meta.code.tex:1598`，
-手册 217 页明说）。`Straight Barb` 是另一支：两道直线、`length = 1.5pt 2`、`width' = 2`、笔
-是线宽（`:129-135`），这门语言没有画它，`tips::kind_of` 因此也不收这个名字——宁可报
-"不认识"，不拿形状相近的老倒钩顶上。此前把这两个名字并进 `to`，是在 `to` 还画成两道直线加
-斜接的时候，那时两者确实同形。
-
-### 尖填什么色：笔色、空、路径的填充
-
-实心的尖画两遍：先描轮廓，再把轮廓填满（`pgfmanual-en-tikz-arrows.tex:775-779`）。填的那个
-颜色有三个来源。不写 `fill=` 时是画它的笔色，`color` 空着就取路径的描边色（`:781-788`）。
-`open` 与 `fill=none` 不填，只剩轮廓（`:811-832`）。`fill=pgffillcolor` 取这条路径自己的
-填充色（`:846-855`）。
-
-前两种在 IR 里就是 `TipFill::Ink` 与 `TipFill::Open`，读样式时就定下来。第三种是
-`TipFill::Path`，只有类型没有值：路径填什么，要到同一条语句的 `fill=` 收完才知道，所以写出
-那一遍才解析（`svg::tip_at`）。路径的 `fill=` 是平涂就取那个颜色；没写 `fill=` 就退到描边
-色，TikZ 的填充色本来也跟着笔色走。路径填的是渐变时给不出一种颜色，编译期报错，不拿一个
-中间值顶上。
-
-TikZ 把填充色记成图形状态里的一个寄存器，`pgffillcolor` 永远是它的当前值，所以与 `fill=`
-写在指令的哪一头无关。这里同样：`apply_style_keys` 先收 `fill=` 再读 `arrow=`，与键在源码
-里的先后无关。
-
-第十六章那两例的差别就在这里。同一句 `stroke=#ff0000 fill=#ff8080`，尖的填充不写时是红的
-（笔色），写成 `pgffillcolor` 时是粉的（路径的填充）。两支都画得出：线停在尖里，尖写在这一笔
-之后（`svg::write_ink` 先写路径再写尖），它填的那块把线的端头盖住，两例都看不出方头。
-
-### 链尾：厚度是线宽的那几支
-
-五支链尾（`Butt Cap`、`Round Cap`、`Triangle Cap`、`Fast Round`、`Fast Triangle`）与别的尖
-同一张表，差在尺寸从哪来：`width` 是这条路径的线宽，`length` 是它的半个，`Fast` 两支再各加
-半个当 `inset`（`libraries/pgflibraryarrows.meta.code.tex:1286`、`:1335`、`:1377`、`:1423`、
-`:1453`）。`width=` 与 `length=` 照样管用，只是初始值不取自常数表。
-
-链尾要在身后多留一截。TikZ 的画法从 `-0.75\pgflinewidth` 起笔（`:1308`、`:1348`、`:1399`），
-这一截的作用是盖住描边自己的端帽：线端取 `cap=round` 时描边探出半个线宽，平头链尾把这一截
-盖掉，末端是平的。这里照留，`tips::tail` 给 0.75 个链尾宽度（初始就是 0.75 个线宽）；它不进
-`length`，`length=` 因此仍指主体，只进摆放与裁边。
-
-摆放按 `tips::footprint`（`length` 加尾），链尾之间的 `sep` 是 0，相邻两支因此相接，连成
-一条。手册第 220 页那条 `-{Round Cap[] . Fast Round[] Fast Round[]}` 的矢量坐标量得出来：三段各
-1.25、1.0、1.0 个线宽，相邻两支的前沿相差一个外头那支的 `length`，最后一段的前沿落在路径的
-端点上。留成别的尖那个 `sep`，三段之间会多出可见的缝。
-
-链尾的裁法与别的实心尖是一回事，只是数来得更直接：线停在一个线宽之后，落在尾里
-（`Tip::shorten`），`Fast` 两支停在它们的后沿，也就是 `length` 处。不裁的话，`cap=round`
-的半圆从平头后面探出来，平头链尾盖不住它。
-
-`Fast` 两支的后沿凹进去：`inset` 既是它们相对主体的前移量，也是凹口的深度，画法是两个半椭圆
-（`:1466-1488`）。凹口让它们嵌在前一支后面，末端读成一串凸起。它们的 `length` 在这里记整支，
-TikZ 记主体那一段；写 `length=` 时两边差一个 `inset`。
-
-PGF 的 `cap angle` 按线宽和张角 θ 反算链尾长度（`pgflibraryarrows.meta.code.tex:1361–1373`）。
-由半个线宽与半角构成的直角三角形可得 `length = 线宽 / (2 tan(θ/2))`。
-例如线宽为 4、张角为 90° 时，写 `Triangle Cap[length=2]`。
-
-### 曲线端上的尖：`quick` / `flex` / `bend`
-
-一支尖摆在弯的端点上有三种摆法（`pgfmanual-en-tikz-arrows.tex:995-1312`）。`quick` 把尖
-自己坐标里的轮廓沿端点切线平移到端点上，尖的轴就是切线；`flex` 让尖绕端点转一个角，转到它的
-后沿落在曲线上；`bend` 不转尖，把整支轮廓贴着端点处的曲率弯过去。不写时摆法就是 `quick`，
-所以加这一项之前画出的图一字不动。摆法与裁法是两件事，后者另说（见本节末）。
-
-转多少度是量出来的。PGF 记一支尖的四个位置，其中"视觉的"那一对是 `visual tip end` 与
-`visual back end`（`basiclayer/pgfcorearrows.code.tex:64-85`），`flex` 要做的正是让这两个
-都落在路径上（`:81-83`）。尖落在端点不动，后沿与端点差一段弧长，那段弧转过的角是
-`κ × 弧长`；从端点连到后沿的弦落在切线与弧之间的一半处，所以尖转的是那个角的一半，
-`κ × 弧长 × 系数 ÷ 2`。系数 `0` 照切线（与 `quick` 同一张图），`1` 照弦，`flex=.5` 取中间
-（`:1185-1190`）。弧长取 `visual`，即 `length − inset`：`Stealth` 的 `visual back end` 记的是
-`inset`（`libraries/pgflibraryarrows.meta.code.tex:994`），视觉后沿比后角靠前这一截。
-
-`flex'` 换一个量法，量到整支的后角（`footprint`，链尾含身后那一截），同一个系数下因此转得
-多一点（`:1239-1247`）。两支在系数 `0` 处相同，与 `quick` 也是同一条。
-
-`bend` 换的是映射本身。PGF 把尖的局部坐标 `(x, y)` 送到"沿曲线量 `x`、再沿法向偏 `y`"的那
-一点（`libraries/pgflibrarycurvilinear.code.tex:284-299`），默认的 `bending mode=orthogonal`
-就是这个读法（`basiclayer/pgfcorearrows.code.tex:169-172`）：横向偏距照旧，只有轴线跟着拐。
-这里照这个读法，把那段曲线换成端点处的曲率圆，`(x, y)` 因此落在半径 `1/κ` 的圆上。κ 由端点
-附近三点外接圆算出（`geom::curvature`），是那一处的估计值；PGF 用 Bezier 的 de Casteljau
-分割量，两者的差是二阶的。
-
-尖的端点要按曲率圆摆回原处（`arc_point`）。曲率圆与曲线在端点相切，两者只差二阶，弯得深时
-差得出来：照切线把端点挪过去，尖端会落在路径端点外头，线尖与路径之间留一道孔。摆回来以后
-尖端仍在路径端点上。曲率为 0 时 `arc_point` 退回沿直线，与 `quick` 的算法一字不差，金样里
-的直线一个数也没有动。写了 `quick` 的那一端要的正是这条直线：线是沿切线让的，尖也沿切线回到
-原来的端点上，所以 `tips::seats()` 把那里的曲率当 0 用；SVG 与 PDF 共用这份摆位。
-
-裁边有两种算法，写不写 `quick` 决定用哪一种。不写时沿曲线切（`geom::sub_cubic`，de Casteljau
-分割），留下的那一段切向与曲率都还是原曲线的，这也是 `bending` 库的路子（`:1155-1160`，开关在
-`basiclayer/pgfcorearrows.code.tex:801`）。写了 `quick` 就照 TikZ 的廉价做法：端点沿切线退
-`d`、两个控制点不动（`:1093-1095`；PGF 在 `basiclayer/pgfcorepathusage.code.tex:369-451` 把末段
-读成"端点沿到第二支持点的直线退 `d`"），于是那一段里弯得更急——手册正是拿这个当 `quick` 的
-短处在讲（`:1107-1113`）。
-
-手册正文说 `quick` 还要"把第二支持点也挪同样多"（`:1093-1095`），印出来的图不是这样。第 203
-页那两张（单尖与三支叠放）的两个支持点都还在写下的地方，量得 `(0, -0.5)` 与 `(0, 0)`，与
-源码的读法一致；端点落在 `0.366` cm，正文说的 6.25mm 也差着一点。正文那句只说方向保住了，
-按印出来的图算。
-
-TikZ 那边 `quick` 是默认，`bending` 库一装就全改成 `flex`。这里反过来：默认的那一种留给曲线，
-`quick` 要写出来。理由有两条。一是画出来的线：沿曲线切在三种摆法下都说得通，而且不改变线的
-形状；二是金样，改默认等于把所有曲线上的箭头重画一遍。两边的差别只在写了 `quick` 的地方
-（`tests/quick.rs` 钉着直线与弧上写不写同图）。
-
-一端几支尖的裁法只有一种，因为一笔只裁一次。写出来的 `quick` 落在 `ir::Heads` 的两个 `bool`
-上，不落在 `Tip` 里：那是"这一端怎么裁"，不是"这一支尖怎么摆"。`arc` 是个例外，它的端点只能
-沿圆走，写 `quick` 与不写同一张图，`shortened` 裁弧的时候因此把这一端的两个 `bool` 清掉，
-写出端才按圆弧把尖摆回原处（`ir::Heads::cuts_quickly` 的读法见 `tips::seats()`）。
-
-一端的几支尖不能一半照切线、一半照弦。规则分开看起止两端：只要有一段里有一支写了 `flex` /
-`flex'` / `bend`，那一段里其余的 `quick` 一并当作 `flex`（`pgfmanual-en-tikz-arrows.tex:1453-1460`），
-写过的那个 `quick` 也一并作废，这一端改按曲线裁。混用的麻烦在摆位与裁边两处：叠起来的几支一半
-落在弧上、一半落在切线上，相邻两支之间就会裂出缝；裁法一头沿曲线、一头沿切线，线又只有一条。
-
-### 一点上的尖：`tips=` 与零长的路径
-
-手册把"尖画在哪儿"列成四条前提（`pgfmanual-en-tikz-arrows.tex:71-82`），其中一条是路径要
-"有两个端点"，另一条是 `tips` 这个键说了算（`:145`）。前者在 TikZ 里不是"没方向就报错"：
-一条子路径的坐标全落在一处时，它把尖放在那一点上、朝上（`:188-193`）。这一项收了那个答案，
-同一条规则也收了 `tips` 的四个写法：`true` / `proper` / `never` / `false`（TikZ 的 `on draw`
-与 `on proper draw` 分别是前两个）。
-
-零长的路径本来在这里报"没有长度，画不了箭头"，理由是"图里写了，要么画出来，要么说清楚"。
-TikZ 的答案让"画出来"这一半成立，于是报错改成画：`geom::arrow_ends` 对零长的开路径给两端
-同一个点、同一个方向 `(0, 1)`，`at` 在那一处给不出切向也不要紧。首尾重合的 `line`、跨度为零
-的 `arc`、弦为零的 `bend`、四点重合的 `curve` 因此走同一条路——判的是"坐标都在一处"，不是
-判哪一种图元。
-
-TikZ 的 `on draw` 与 `on proper draw` 只在描边时画尖；这里没有这两个写法。
-`true` 与 `proper` 都可以配 `stroke=none`，尖的墨独立于描边（`HELIXLANG.md` §2.3）。
-`proper` 要求路径长度不为零。`Style::heads_drawn(len)` 是这一条的唯一出处，
-裁短路径与写出端都先问它，再计算裁剪量，避免 `never` 留下裁短的描边。
-
-闭合的路径仍然报 "has no endpoints to draw an arrow"：TikZ 在 `cycle` 与 `circle` 上静默地不画尖（`:172-175`），这里
-按 §2.7 的口径报出来，写下的那一条不至于被悄悄丢掉。
-
-### 双线是同一路径画两遍
-
-`double=` 的语义照 TikZ：不是两条路径，是同一条画两次——先按 `2 × width + 芯宽` 的全宽描
-`stroke=`，再按芯宽在中间描 `double=` 的颜色（`pgfmanual-en-tikz-actions.tex:515-538`）。
-`put` 在写出端做的正是这件事，所以 `circle`、`rect`、转角、虚线、端头都不必各写一遍。
-
-两处要定的：
-
-- **填充只跟第一遍**。`double` 说的是描边，第二遍是一笔描，没有面。`fill=` 与 `stroke=`
-  同时写时，面跟着第一遍下；第二遍写 `fill="none"`。
-- 芯宽写在 `double` 数组的第二项里。TikZ 的 `double distance` 数的不是两条线之间的空，而是画第二遍
-  时那条芯的厚度：第一遍是 `2 × width + 这个数`，边框因此永远是各一个线宽
-  （`pgfmanual-en-tikz-actions.tex:552`）。
-  TikZ 的初值是 0.6pt；这里不写时取 `width`，整条三倍宽，与上一版每一张图都一样。
-  没有 `double=` 时写它报错：
-  没有芯可调，改了宽度也不会有东西变细。
-- **同一个厚度有第二种数法 `centers=`**。TikZ 的 `double distance between line centers`
-  数的不是芯，是两条线的中心之间（`:563`）：那个距离装着一道边框与整个芯，所以芯厚是它
-  减一个线宽，第一遍 `2 × width + 芯` 正好等于手册写的 `width + distance`。同时给出中心距和芯宽时报错。它量到 `width`，所以
-  读它要排在这句的 `width=` 之后——两个键在 `apply_style_keys` 里的次序因此不是随意的。
-  中心距不比线宽大时芯厚为零或负，报错并说出减剩多少。
-
-### 等号的尖：尺寸从两次描边量
-
-`Implies` 是十八支尖里唯一没有自己的尺寸的一支：TikZ 给它的一段 setup 里，所有长度都由它坐着
-的那一笔的两次描边算出（`libraries/pgflibraryarrows.meta.code.tex:757-790`）。外线宽
-`outer = 2w + c`、内线宽 `inner = c`，取 `a = .25·outer + .25·inner`（`:764-766`），它自己那一
-笔的宽是 `.5·outer − .5·inner`，也就是 `w`。轮廓是两条三次曲线：
-
-```
-(-1.34a, 2.65a) → 控制点 (-0.69a, 1.25a)、(1.06a, 0.05a) → (2.06a, 0)
-(2.06a, 0)      → 控制点 (1.06a, -0.05a)、(-0.69a, -1.25a) → (-1.34a, -2.65a)
+```hxs
+draw arc([0,0], r=36, angle=[0,90], arrow="-{Stealth[length=16,flex]}");
+draw arc([70,0], r=36, angle=[0,90], arrow="-{Stealth[length=16,bend]}");
 ```
 
-源里的数是 `-1.4a`、`2.65a` 那一套，画之前整支往 `x` 方向挪了 `0.06a`，两个数并起来就是上面
-这个。
+[摆放算法](../../src/path/tips.rs)用端点附近三个点的外接圆估计带符号曲率 κ。
+PGF 的定义见 `pgfmanual-en-tikz-arrows.tex:995–1312`。
 
-TikZ 给每支尖记的 `tip end` 是挂在写下的端点上的位置。这一支记在 `2.06a + .5b`
-（`b = .5·outer − .5·inner`，`:766-769`），比轮廓的交点还往前 `.5b`。这里把这段距离存进
-`ir::Tip::tipend`：`svg::stack` 把轮廓的原点退到端点后面那么远，线也在 `src/compile/path/decorate.rs` 的
-`shortened` 里让出同样一段。交点因此落在端点之前 `.5b`、线端之前 `2.06a`，后端落在线端之前
-`1.34a`。手册第 178 页 `\normalsize` 那一行量得外线宽 2.33075pt、内线宽 1.53375pt，线与交点
-分别在 x=177.795 与 x=179.785，相差 `2.06a = 1.9902pt`。
+- 默认让箭头轴沿切线。`flex` 在此基础上转动 `κ × 视觉长度 × 系数 / 2` 弧度，
+  取端点与视觉后沿所成弦的方向。系数 0 保持切线方向，1 取弦方向。
+  `Stealth` 的视觉长度为 `length − inset`（`pgflibraryarrows.meta.code.tex:994`）。
+- `flex'` 改用整支的占用长度，计入前伸量和链尾的后伸部分。
+- `bend` 先沿曲率圆量局部横坐标，再沿法向移过局部纵坐标。PGF 的正交映射沿原曲线量
+  （`pgflibrarycurvilinear.code.tex:284–299`、`pgfcorearrows.code.tex:169–172`）。
+  曲率为零时，三种摆法给出相同的直线箭头，见[弯曲测试](../../tests/bending.rs)。
 
-叠尖与线停在某一支时量的是同一段：`lead` 把 `tipend` 算进去，`length` 仍是交点到后端那一截
-（`ir::Tip::shorten` 在这一截之后留 0）。轮廓没有改，正 `x` 的那半截仍由轮廓自己画出来。
+[裁短三次曲线](../../tests/quick.rs)默认沿曲线截取，用 de Casteljau 分割保留原曲线的一段。
+显式写 `quick` 时，端点沿切线退回，两个控制点留在原处。手册正文提到挪动第二个控制点
+（`pgfmanual-en-tikz-arrows.tex:1093–1095`），第 203 页单尖和叠尖两图量出的控制点都仍在
+`(0,−0.5)` 与 `(0,0)`，端点在 0.366 cm，和 `pgfcorepathusage.code.tex:369–451` 的处理一致。
+直线和圆弧显式写 `quick` 时与省略它的结果相同。
 
-手册那三行把 `0.45ex` 落到一个数上。`double equal sign distance` 只是一个样式名，内容是
-`double distance between line centers=0.45ex`（`frontendlayer/tikz/tikz.code.tex:233`）。这里
-`centers=` 已经能写一个距离，缺的只是 `ex` 这个单位，而它随字号变：内置正文面的 x 高是
-`0.543em`，字号 12 时 `0.45ex` 是 2.93，字号 21 时是 5.13。第 178 页那三行的中心距量出来是
-4.8074 / 1.9323 / 0.9662pt（`\Huge` / `\normalsize` / `\tiny`），各自的 `a` 正好是它的一半，
-两头的数因此与这里算的一致。单位换算是调用方的事，与 `1pt`、`1mm` 一样，所以不再起一个键。
+每一端只裁一次。同端有一支指定 `flex`、`flex'` 或 `bend` 时，其余按切线摆放的尖改用
+`flex`，该端沿曲线裁短（`pgfmanual-en-tikz-arrows.tex:1453–1460`）。起点与终点分别决定。
 
-单线上它也画得出来。没有芯时内线是 0，`a` 落到 `.25w`，比双线上小一半。收下这个答案而不是
-报错，是因为 TikZ 也不报；手册自己说这支尖只在双线上讲得通（`pgfmanual-en-tikz-arrows.tex:
-2155-2158`），图与话一起才是它的用法。
+### 零长路径与可见性
 
-### 路径上的记号：另起一张形状表
+所有点都重合的开口路径没有切向。`geom::arrow_ends` 把起点和终点放在同一处，方向都取向上
+（`pgfmanual-en-tikz-arrows.tex:188–193`）。首尾重合但中途走过一段的路径仍有长度。
+闭合路径没有端点，指定箭头会报错。
 
-`mark=` 是路径中间与任意位置的记号，`arrow=` 与 `tips=` 仍是两端的尖，走 `Style.heads`。两者
-不合并：现有的十八支尖、链尾的偏移与两端叠放已经各自定死，把任意位置的记号塞进 `Heads` 会把
-尺寸、叠放与 `tips=` 的零长特例一起牵动；分开之后旧箭头的金样与 `tests/tips.rs`、`tests/arrows.rs`
-都不动。参考是 CeTZ 的 mark：形状是数据，锚点 `tip`、`base`、`center` 决定哪个点落在路径上
-（`ref/cetz-0.5.3/src/mark.typ:112-170`）。
+[`Style::heads_drawn`](../../src/ir/style.rs)同时用于裁短与写出。`tips=true` 在零长开口路径上也画尖，
+`tips="proper"` 要求长度大于零，`tips=false` 和 `tips="never"` 关闭箭头并保留描边长度。
+`stroke="none"` 单独关掉描边，仍可画尖。PGF 的对应分支为 `\pgf@up@draw@arrows@only`
+（`pgfcorepathusage.code.tex:136–141,186`）。见[可见性测试](../../tests/tips_when.rs)。
 
-形状表放在 `src/path/mark.rs`：每种记号给出局部坐标系里的轮廓命令与三个锚点，局部 `+x`
-指向行进方向，默认在横截面居中的 `center`，`reversed` 翻转方向，`flip` 沿路径轴镜像，
-`slant=` 做剪切。首批收入圆、方块、菱形、短杠、三角、`stealth`、`kite`、`latex`、`to`。位置是
-弧长比例、百分数或绝对像素；`geom::at_distance`、`normal` 与 `slice` 把“沿路径取点/切向/法向”
-和“按弧长截取”放到几何层，闭合路径的接缝与零长路径由这层处理。
+### 双线和等号的尖
 
-编译期把每个记号展开成普通的 `Item::Path`，画在宿主路径之后，样式写在图元自己的 `Style` 上。
-SVG 与 PDF 写出端不用新分支，`bounds` 自动把记号轮廓算进去，源码行沿用宿主语句。`shorten=`
-先把宿主路径裁到记号靠里的那一头再送进 IR，与 `geom::slice` 走同一条裁剪；闭合路径没有端，
-与 `arrow=` 同时裁端会冲突，都在编译期报错。`paths` 的多个子路径按子路径分别放比例位置，
-绝对位置与裁短无法统一时给明确诊断。
+`double` 把同一路径描两次。设两侧各宽 w，中间的芯宽 c。第一遍填充并描出宽 `2w + c`
+的外线，第二遍只用指定颜色描宽 c 的芯。TikZ 的 `double distance` 默认 0.6 pt，
+HXS 省略芯宽时取 w。`centers` 指定两条线的中心距 `w + c`，须大于 w，
+且不能再指定芯宽（`pgfmanual-en-tikz-actions.tex:515–563`）。
 
-`decorate=` 在放记号前把路径改成折线。起止比例与周期长度参考 CeTZ 的
-`decorations/path.typ:73-121`。取样器按弧长向前走，振幅按每个半周期偏离原路径的距离计。
-指定周期长度时只画完整周期，`rest=line` 用直线连回原端点。
+```hxs
+draw line([0,0],[100,0], width=2, double="bg", centers=6, arrow="-{Implies[]}");
+```
 
-`length=` 照写就照缩。PGF 的 `parameters` 只让缓存失效，尺寸仍从线宽算，所以那里
-`Implies[length=…]` 什么也不改。这里十八支尖共用一个轮廓入口，轮廓从 `length` 起算，写下的
-`length=` 因此把整支放大；给一支不能配尺寸的尖破一次例，比给它单开一条通路省事。
+上例外线宽 8，芯宽 4。`Implies` 用两次描边的宽度确定轮廓单位 `a = (外线宽 + 芯宽) / 4`
+和 `b = (外线宽 − 芯宽) / 2`，本例为 3 和 2。PGF 的两段三次曲线先向右平移 `0.06a`
+（`pgflibraryarrows.meta.code.tex:757–790`），以下坐标均以 a 为单位。
+
+- 从 `(−1.34,2.65)` 经控制点 `(−0.69,1.25)`、`(1.06,0.05)` 到 `(2.06,0)`。
+- 从交点经控制点 `(1.06,−0.05)`、`(−0.69,−1.25)` 到 `(−1.34,−2.65)`。
+
+线端从给定端点后退 `2.06a + 0.5b`。上例线端在横坐标 92.82，交点在 99。
+[手册第 178 页的实测](../../tests/implies.rs)中，普通字号那一行的外线宽 2.33075 pt，
+芯宽 1.53375 pt，线端和交点的横坐标为 177.795 和 179.785，差约 `2.06a = 1.9902 pt`。
+
+TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233`）。
+手册三行的中心距分别为 4.8074、1.9323、0.9662 pt。内置正文的 x 高为 0.543 em，
+字号 12 和 21 时换算为 2.93 和 5.13 个像素，可以直接写进 `centers`。
+单线时芯宽为零，`a = w/4`。HXS 还允许用 `Implies[length=…]` 缩放轮廓与 `tipend`，
+PGF 的声明按线宽定尺寸。
+
+## 路径上的记号
+
+端点箭头随描边裁短。`mark` 按弧长选择位置，可以在同一条路径上追加多次。
+
+```hxs
+draw line([0,0],[80,0], arrow="end") | mark("50%:circle");
+```
+
+圆形记号在 `[40,0]`，箭头在原路径的末端。
+[记号轮廓](../../src/path/mark.rs)沿局部横轴前进，`tip`、`base`、`center`
+指定哪个锚点落在路径上，参照 CeTZ 的 `src/mark.typ:112–170`。
+编译器将记号展开为普通的 `Item::Path`，排在宿主路径之后，边界计入画框。
+
+[记号测试](../../tests/marks.rs)分别核对弧长比例、百分数和绝对距离。
+`shorten` 可把开口路径的端点裁到记号内侧，不能与端点箭头同时裁短。
+多个子路径可以按比例各放一个记号，没有统一的绝对距离或裁短端点。
+[按弧长重复图案](../HELIXLANG.md#按弧长重复图案)先改变路径再放记号，
+取样区间参考 CeTZ 的 `src/lib/decorations/path.typ:73–121`。
+
+沿路径重复放置一组图元时，用[图块](30-reuse.md#沿路径放置)指定起点、终点和步长。
+PGF 的对应写法是 `between positions … and … step …`（`pgflibrarydecorations.markings.code.tex`）。

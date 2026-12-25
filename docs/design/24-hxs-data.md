@@ -55,8 +55,17 @@ range(3) | map(i => 100 - @i * 20) as @ys;
 
 ### 从表格读入的类型
 
+文件由调用方读取。`hxs --data a.tsv` 用文件名去掉扩展名得到表名 `a`，
+把记录数组放进 `Vars`，由 [`execute_with_font`](../../src/bin/hxs.rs) 运行图稿。编译器只需图稿、变量和字体，换工作目录不会改变名字的含义。
+同一份图稿可以换用另一张表。多个 `--data` 的表名不能重复，文件名与列名的限制见[从 TSV 读表](../HELIXLANG.md#294-从-tsv-读表)。
+
+[`table::read`](../../src/data/table.rs) 用制表符分列，正文可以包含逗号。每行存成一条记录，
+按行筛选或排序时，各列的值一起移动。数值列与文本列分别保留为 `f64` 与字符串。
+空字段属于文本。数值列里出现空字段时，读表器在首个类型不符的字段处报错，
+避免把缺测误画成零。超出有限范围或非零数下溢到零也在读表时报错。
+
 [同一份 TSV](../../tests/expr_host/inputs.tsv) 的首行数据为 `001`、空字段和 `9007199254740993`。
-HelixLang 的 [`table::read`](../../tests/expr_host/drawing.rs) 按列推断类型，得到浮点数 1、
+[绘图宿主](../../tests/expr_host/drawing.rs)按列推断类型，得到浮点数 1、
 空字符串和浮点数 9007199254740992。[tva 联测](../../tools/tva_expr/tva.rs)按字段转换，
 得到整数 1、`null` 和整数 9007199254740993。
 [共用测试](../../tests/expr_host/shared.rs)在开启和关闭优化时分别核对三个字段。
@@ -64,6 +73,16 @@ HelixLang 的 [`table::read`](../../tests/expr_host/drawing.rs) 按列推断类�
 需要保留前导零或整数低位时，在读表阶段传入 `Text` 或 `Int`。
 Rust 的 `Var::Record` 用 `BTreeMap` 保存字段，转为关联列表时按键排序。
 若要保留原列序和重名列，调用 [`execute_with_row`](25-programs.md#输入与宿主) 时分别提供表头和行值。
+
+### 网页和命令行共用一张表
+
+[WASM 入口](../../skills/helixlang/maintain/wasm/src/lib.rs) `hxs_compile_with_data` 和
+`hxs_compile_traced_with_data` 都使用两个缓冲区，分别传入图稿和数据。数据用 JSON 表示，
+`tables` 中每项是一张 TSV 的原文，`vars` 中每项是变量值。表格同样由 `table::read` 读取。
+普通对象转成关联列表。点和点列等专用输入见[在线编译](../gallery/README.md#在线编译)。
+
+[画廊](../gallery/tools/gallery.py)为专题图读取同名 TSV。技能包的 [`render.mjs`](../../skills/helixlang/tools/render.mjs)
+将 `--data` 指定的表打包给同一个入口。[自测](../../skills/helixlang/tools/selftest.mjs)对照带表格的 SVG 字节。
 
 ## 一个数组画几次
 
@@ -98,6 +117,9 @@ each @labels as [@x,@label] {
 循环可以嵌套，单次和累计次数的上限见[规范 §2.10.2](../HELIXLANG.md#2102-用-each-展开语句块)。
 
 ### 多列等长检查
+
+[正弦曲线](../topics/chart.md#从两个数组画正弦曲线)从 0° 到 360° 每隔 10° 取一点，
+`@angles | map(@sine)` 给 37 个角度各算一个纵坐标。两列独立传入时还需核对长度。
 
 把同一根柱的两个端点和颜色放在一行，逐行解构。这样对行过滤或排序时，端点和颜色仍属于同一根柱。
 
@@ -140,6 +162,7 @@ draw "peak" | offset([0,14]) | text(@peak:depth, decimals=1, anchor="base", size
 `@toPoint` 按图稿里的两个比例把一行换算成一个点。`map(@toPoint)` 接收整个表，
 按行调用这个函数。`@peak | @toPoint()` 只换算峰值那一行，原始深度仍从 `@peak:depth` 读取。
 `draw line(@curve);` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `draw spline(@curve);`。
+[Rust 调用方](../../tests/data.rs)也可以把 `Var::Points` 和 `Var::Polyline` 作为点数组传入。
 `curve` 的点列包含控制点，见[点数组](../HELIXLANG.md#2101-序列长度索引与点列)。
 要给每个采样点加圆标，在上例末尾加
 `draw @curve | map(p => circle(@p,2, fill="accent")) | group();`。

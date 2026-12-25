@@ -19,7 +19,7 @@ PGF 在计算包围盒时为描边预留 `0.5\pgflinewidth`（`basiclayer/pgfcor
 
 - 仅填充的形状按路径边界计算。既无描边也无填充的普通形状不占画框。
 - `min` 给出尺寸下限，`fit` 用已知边界确定尺寸。`fit` 围住具名形状的边界，边界与路径的间隔由
-  `outersep=` 指定。外框自身的描边另计。
+  `outersep` 指定。外框自身的描边另计。
 - `point([0,0],"p", dot=true)` 的圆点按半径 2 计算，无需另加半个线宽。
 
 ### 图元与自动画框
@@ -60,329 +60,227 @@ CeTZ 的 `on-layer` 设置排序用的深度（`src/draw/grouping.typ:560`）。
 
 ### 尖是独一份的墨
 
-尖不画在描边上，它是自己的一份形：`\path[tips, -{Latex[open]}] (0,0) to[bend left] (1,0)`
-是手册 179 页那两张图里的一张，一张只有尖、一张尖加线（`pgfmanual-en-tikz-actions.tex:626-641`）。
-PGF 为此专门留了一个分支：既不描也不填、但 `tips` 要尖时走 `\pgf@up@draw@arrows@only`
-（`basiclayer/pgfcorepathusage.code.tex:136-141`，定义在 `:186`）。
+关掉描边后，箭头仍能单独绘制。手册第 179 页有两条弯曲连线，一条只画尖，
+另一条同时画尖和描边（`pgfmanual-en-tikz-actions.tex:626–641`）。
+`stroke="none"` 时，箭头没有另给颜色就用默认墨，见[箭头的可见性](03-lines-and-tips.md#零长路径与可见性)。
 
-所以 `arrow` 与 `stroke` 分开判：`stroke=none` 拿走的是线，尖照画，纸里只剩那枚尖。尖的颜色
-取描边色，描边被关掉时取整张图的默认墨（§2.3），这也是 TikZ 的读法——`\path` 有没有落笔都
-设着笔色。
-
-**位置与量分开写，但只算一次。** 尖坐在路径末端**之外**：空心的尖让线早停（`shorten`），
-尖自己回到写下的那个端点，所以它的墨比线更远；一条走到图右沿的箭头，尖会被画布切掉一截。
-现在尖的墨进框：`tips::seats` 给出每支尖坐哪、`tips::placed` 给出它在纸上的轮廓，写出端与
-包围盒读的是同一对函数，画出来与量出来因此不会分家。轮廓按控制点取框——一条三次留在它
-控制点的凸包里面，框只大不小。半支笔也加进去：空心的尖是拿笔描出来的，墨在轮廓外半个线宽。
-
-那段摆放原来是 `svg::stack` 里的一段，搬进 `src/path/tips.rs` 是为了让两个读者都能调它（`src/compile/layout/bounds.rs`
-的 `arrow_bounds` 与 `src/render/svg/mod.rs` 的 `stack`）。搬动本身不改一个字节，金样逐字节比过。
-
-### 淡出：一条坡罩在这句的墨上
-
-`fading=` 是 TikZ 的 `path fading`：这一句自己的墨沿一个方向淡掉，填充与描边一起。四个方向
-`north` / `south` / `east` / `west` 读的是 fadings 库那四支坡
-（`libraries/pgflibraryfadings.code.tex:18-38`）；`fading` 数组的第二项对应 `fading angle`。
-
-**坡铺在这句的墨的框上，不是涂在某个颜色上。** 所以写出端给这一句罩一层 `<mask>`：图元照常
-画，白留黑走。不能改成"把 alpha 乘进填充"：描边没有透明度的渐变，图案也没有，一句描边加填充
-的形状要的是同一条坡罩住两种墨。这也是 TikZ 的做法，它的淡出是图状态的一件，装在那条路径的
-选项里（`frontendlayer/tikz/tikz.code.tex:2247-2261`）。
-
-框取的是墨盒，也就是几何往外各半个线宽。这是 PGF 给描过的路径铺淡出时算的那个框
-（`basiclayer/pgfcoretransparency.code.tex:219-252`，`\advance` 了整整一个 `\pgflinewidth`），
-没描边的路径两个数相同。旧金样因此一字未变：只有写了 `fading=` 的图元进这条罩子。
-
-**坡在框里是一条直线，正中一半。** 库里四支坡是 0bp 到 100bp 的一张图，两头各四分之一是平的；
-PGF 把它铺开时让路径的框落在 25bp 与 75bp 上（`basiclayer/pgfcoretransparency.code.tex:176-206`
-的注释写明了这件事），两个平的四分之一落在框外面。所以框里量得到的是：近的一边全无、远的一边
-全有、正中一半，中间是直的。写出端的渐变就取框的两条边当端点，框外由 `pad` 保持端点色，与
-PGF 两头夹住的值一致。
-
-**转角转在铺开之前。** PGF 的变换次序是先转、再按框的两条半轴铺开、再挪到框心，所以宽高不等
-的框上斜着的坡会被拉歪：手册第 189 页那张 PDF 里，`fading angle=45` 的矩阵是
-`0.6037 1.00615 -0.6037 1.00615`，正好是 `diag(w/50, h/50) · R(45)`。这里的式子是
-`alpha = 1/2 + [R(−θ)·u]`，`u` 是以框的两条半轴归一化的坐标，两边对上。
-
-**径向的几支铺的是框的内接椭圆。** `circle with fuzzy edge …` 与 `fuzzy ring …` 是同一张
-100bp 的图里的一条径向坡：中心 0bp，边上是 50bp，于是声明里 25bp 那个圆落在框上正好是框的
-边缘，坡的一条条停点按"占 25bp 的几分之几"折成半径的几分之几（`circle 15 percent` 是
-21.25/25 = 0.85，`20` 是 0.8，`10` 是 0.9）。宽高不等的框上它是一个横着的椭圆，这仍是
-PGF 的做法——图被拉伸，圆跟着拉伸。SVG 的 `<radialGradient>` 只有圆，所以渐变写在自己的
-单位圆里（`r="1"`），`gradientTransform` 把那个圆换成框的两条半轴：`translate(框心)
-scale(半宽, 半高)`。
-
-`fuzzy ring 15 percent` 的三个停点是 21.25bp、23.125bp、25bp：0.85 处还全无，中间那点最实，
-到 1 又是全无——一道贴着边的窄环。手册第 188 页那两个按钮靠它做"边上有光泽"。
-
-径向的淡出没有 `fading angle`：坡铺在椭圆上，转一个角要另一套几何，而手册那两节没有一例
-要它，所以 给径向淡出指定角度时报错。名字照库里的写法带空格、
-末尾是数，裸词写不成一个记号，所以 `fading=` 收引号里的那一串——与 `arrow=` 收 TikZ 样式
-是同一条路（`HELIXLANG.md` §2.3）。
+箭头可以伸到缩短后的描边以外。[`arrow_bounds`](../../src/compile/layout/bounds.rs)
+和 [SVG 写出端](../../src/render/svg/mod.rs)都用 `tips::seats` 定位置、
+`tips::placed` 算轮廓。三次曲线落在控制点的凸包内，量控制点的范围可以包含整个轮廓。
+用笔描出的箭头还需各向外增加半个笔宽。
 
 ### 图的框由作者定
 
-图的尺寸默认由墨决定。几张图要沿同一条竖线对齐时，可以用 `page` 指定画框和纸张的左右边界。
-`page options(bbox=[[0,0],[120,80]], left=5, right=115);` 同时应用这三项设置。
-它们分别对应 TikZ 的 `use as bounding box`、`trim left` 和 `trim right`。
-读取当前画框用 `anchor("ink","north_east")` 等坐标表达式，对应 TikZ 的 `current bounding box`。
+`page` 把[纸张设置](31-directives.md#纸张设置)应用于整份图稿。
+`bbox` 固定画框，`left` 和 `right` 分别指定纸张的左右边界。
+手册的 `use as bounding box`、`trim left` 和 `trim right` 分别对应这三项
+（`tikz.code.tex:1959`、`pgfmanual-en-tikz-actions.tex:1088,1141`）。
 
-执行带 `bbox` 的 `page` 时，两个角与此前已画出的图元共同定下画框。
-后面的语句照常绘制，图元进入 `items`，不再扩大 `bounds`。PGF 的开关在 `\pgfusepath` 的末尾才关
-（`basiclayer/pgfcorepathusage.code.tex:78`），尺寸那一遍在同一个函数里、在它上面（`:116`），
-所以读这一条路径时还在数，之后不再数。`\useasboundingbox` 就是 `\path[use as bounding box]`
-（`frontendlayer/tikz/tikz.code.tex:1959`），不描边，只有两个角进框；这里的 `bbox` 与它是同一
-件事，不画东西，也就没有半个线宽要算。
+PGF 在 `\pgfusepath` 中先量路径，再停止计数（`pgfcorepathusage.code.tex:78,116–127`）。
+因此带 `bbox` 的 `page` 也把给定的两个角与先前的图元合在一起量，不额外增加线宽。
+后续图元照常绘制，不能再扩大画框。PGF 在离开作用域或执行 `\pgfresetboundingbox` 后可重新计数，
+HXS 只允许在顶层设置一次 `bbox`。
 
-带 `bbox` 的 `page` 只能执行一次。PGF 在第一次之后停止计数，再改框需要 `\pgfresetboundingbox`。
-PGF 的 `use as bounding box` 在作用域结束时失效。HXS 的纸张设置用于整个文件，只能写在顶层。
-
-`page` 用 `left` 和 `right` 裁切纸张的左右两侧。TikZ 也只有这两个方向
-（`pgfmanual-en-tikz-actions.tex:1088`、`:1141`）：写一个横坐标，纸的边就从那里开始，外边那一
-截不进图的尺寸。竖直方向在 TikZ 里归 `baseline` 管，那是基线与纸的对齐关系，不是把纸切短，
-所以这里不收 `top` / `bottom`。切掉的部分照画，落在纸外的由画布挡住：SVG 的根元素默认裁到视
-口，与 TikZ 把这一截交给 TeX 裁是同一件事。
-
-两侧分别取最后一次设置的横坐标。裁切只影响 `bounds`，因此改动左右边界后，SVG 沿用原有图元，
-输出的 `viewBox` 和宽度随之改变。左沿与右沿重合或越过右沿时报错。
-
-`docs/topics/paths.md` 的「纸比墨小」有一张：线从纸外穿进来，两端都切在纸边上。
+`left` 和 `right` 各取最后一次给出的横坐标。它们只改变输出页面的范围，原图元保留在 IR 中。
+若左边界到达或超过右边界，[纸张测试](../../tests/frame.rs)要求编译报错。
+[纸比墨小](../topics/paths.md#纸比墨小)中，直线两端都延伸到纸外，画面只显示纸内的部分。
 
 ### 此刻的框
 
-`bbox` 把框写下来，但框也可以读回来：手册最后一例先画两个圆，用一个矩形框住它们，再画第三个
-圆，用第二个矩形框住"第一个矩形加那个圆"。它要的是 TikZ 的 `current bounding box` 节点——
-一个 `rectangle`，`southwest` / `northeast` 直接读 `\pgf@picminx` 那一族
-（`modules/pgfmoduleshapes.code.tex:1116-1123`），所以它没有自己的尺寸，量的是读它那一刻的
-图。
+TikZ 的 `current bounding box` 从 `\pgf@picminx` 等变量读取画框
+（`pgfmoduleshapes.code.tex:1116–1123`）。HXS 的 `"ink"` 取当前画框的中心，
+十五个锚点与矩形共用一张表。每次 `draw` 在绘制前读取这个范围。
 
-`"ink"` 在坐标位置给出到这一句为止的图框中心。`anchor("ink","north")` 取图框上边的
-中点，十五个锚点与具名矩形共用同一张表。图框会随绘图进度改变，由编译器单独维护。
-作者所起的名字记在 `Figure::names` 中。
+```hxs
+draw circle([0,0],20);
+draw rect(anchor("ink","south_west"),anchor("ink","north_east"), stroke="warm");
+```
 
-写出一条语句前，编译器记下当前图元数。遇到名字 `"ink"` 时，`Compiler::ink_bounds` 量到
-这个位置为止。例如 `draw rect(anchor("ink","south_west"),anchor("ink","north_east"));` 两个角
-都取自前面已画好的图元。名字可以由表达式算出，也可以来自调用方或注册的图块。
-编译器按使用处实际取到的名字判断是否需要测量。
+圆的半径为 20，线宽为 1。两个角都取自只画了圆的时刻，矩形宽高各为 41。
+矩形也有 1 像素宽的描边，画完以后图宽和图高都是 42。
+[框住画过的东西](../topics/paths.md#框住画过的东西)又画一个圆和第二道框，
+把后画的圆放在对角处，能同时看见两道框的四条边。
 
-两次读取之间只需量新增的图元。下列操作会改变可见范围。
+编译器按实际取到的名字判断是否要量画框，名字可以由表达式算出，也可来自调用方。
+`"ink"` 是保留名，不能给图形使用。依赖它定尺寸的形状和[组](01-coordinates.md#组也是一个形状)一样，
+画完才能按名字引用。[当前画框测试](../../tests/current_box.rs)检查以下读取次序。
 
-- 写下 `bbox` 后，图框固定，之后画到框外也不会扩大它。PGF 也在建立图框后停止更新
-  `\pgf@picminx`（`:78`）。`left` 和 `right` 只裁切输出页面的左右两边。
-- 在裁切组内，图框取裁切前的墨和最外层裁切区域的几何。后续裁切
-  与图元都不再扩大它。嵌套裁切的例子见 `tests/clip_bounds.rs`。
-- 退出带裁切或不透明度的组后，组内图元合成一项。退出 `floating` 组后，外层图框跳过组内
-  图元。即使图元数没有改变，也要清掉组内读过的缓存，再按当前可见的图元计算。
-  例子见 `tests/current_box.rs`。
+- 两次读取之间只量新增的图元。执行 `bbox` 后返回固定范围，`left` 和 `right` 不移动锚点。
+- 在[裁切组](../../tests/clip_bounds.rs)内，裁切前的图元和最外层窗口共同确定范围。
+  更深的窗口和内部图元不再扩大它。
+- 退出裁切组或透明组时，组内图元合成一项。退出浮动组时，外层测量跳过组内图元。
+  即使图元数没有变，也要清除组内测量的缓存。
 
-一个用 `anchor("ink",…)` 定角的框可以 `name=`：它的尺寸要到写出这一句才量得出，名字因此在那一句末尾
-才进表——与 `group name=` 同一条规矩（`01-coordinates.md` 的「组也是一个形状」），所以它只给写在下面的语句用。
-`ink` 本身是留着的词，`rect … name=ink` 报 "`ink` is reserved for the box up to here"。
-
-`docs/topics/paths.md` 的「框住画过的东西」画的是同一件事：细框套住两个圆，粗框再套住细框与
-后画的圆。那张卡把后画的圆摆在对角的两处，第二道框因此在四边都露在头一道外面——手册那一例的
-三个圆在一条线上，第二道框的上边与左边正压在头一道上。
-
-**`current path bounding box` 不收。** 它量的是正在构造的那一条路径自己的框：PGF 的
-`southwest` / `northeast` 读 `\pgf@pathminx` 那一族，随路径累积，不是整幅图的框
-（`modules/pgfmoduleshapes.code.tex:1126-1133`）。13–17 章没有一张 `codeexample` 用它，唯一那张
-框住红圆的图写的是 `current bounding box`，也就是这里的 `anchor("ink",…)`。它在这几章里只出现在两处
-定义段（`pgfmanual-en-base-nodes.tex:672-675`、`pgfmanual-en-tikz-actions.tex:1060-1061`）与
-path picture 的正文里，两处用途都有等价写法：影子的缩放中心写作 `(current path
-bounding box.center)`（`tikzlibraryshadows.code.tex:28`），这里的 `shadow` 绕自己的框心放大
-（「影子」）；`path picture bounding box` 取它在那段代码执行前的大小
-（`pgfmanual-en-tikz-actions.tex:866-872`），这里的 `path picture` 写成 `group clip=`，形状自己
-当窗。它要的是"路径内部再跑一段代码"的模型，这门语言没有，也没有要靠它画的图。
+PGF 另设 `current path bounding box`，读 `\pgf@pathminx` 等变量，只量正在构造的路径
+（`pgfmoduleshapes.code.tex:1126–1133`）。手册第 13–17 章的绘图例子使用的是整图的框。
+路径自身的范围在[影子](#影子)和[裁切窗口](01-coordinates.md#裁切组的范围)中由编译器计算。
+相关定义见 `pgfmanual-en-base-nodes.tex:672–675`、`pgfmanual-en-tikz-actions.tex:866–872,1060–1061`。
 
 ### 默认墨
 
-`circle [60,45] r=20;` 的作者意思是"画一个圆"。这句话里没有墨，谁来补，两家参照答得不一样。
+TikZ 的 `\draw`、`\fill` 和 `\filldraw` 分别给 `\path` 打开描边、填充或两者
+（`tikz.code.tex:1951–1957,2387`）。`draw=none` 关闭描边，当前颜色仍可供其他操作使用
+（同文件第 519–531 行）。PGF 复位时的线宽是 0.4 pt（`pgfcorelayers.code.tex:108`）。
+CeTZ 从 `styles.default` 取默认值，起始为无填充、黑色 1 pt 描边
+（`src/styles.typ:3`、`src/canvas.typ:51`、`src/draw/shapes.typ:77`）。
 
-TikZ 把答案放在动词上。`\draw` 就是 `\path[draw]`（`frontendlayer/tikz/tikz.code.tex:1951`），
-`\fill`、`\filldraw`、`\clip` 同理（`:1953-1957`）。路径读完选项，Step 10 把开关拼成一条
-`\pgfusepath{fill, draw, clip}`（`:2387`），三个都为假就什么都不做——`\path` 是合法的写法。
-颜色另算：`draw=` 除了开开关还设 `\tikz@strokecolor`，而 `draw=none` 关掉的是开关（`:519-531`），
-所以 TikZ 里没有"用 none 色描边"这种话。不写颜色就用 PGF 当前的描边色，通常是黑；线宽在复位
-时设成 0.4pt（`basiclayer/pgfcorelayers.code.tex:108`）。
+HXS 的 `draw` 可以绘制各种图元，[默认墨](../../src/compile/style/mod.rs)取决于图元的种类
+以及图稿已经指定的选项。
 
-CeTZ 把答案放在表里。`src/styles.typ:3` 的 `default` 写着 `fill: none`、
-`stroke: (paint: black, thickness: 1pt)`；每个形状在 `styles.resolve(ctx.style, merge: style,
-root: "circle")` 这一句上取自己那一格（`src/draw/shapes.typ:77`），格里的 `auto` 表示往上问，
-`src/canvas.typ:51` 把 `styles.default` 放成栈底。只给几何写 `stroke: none`，留在那儿但不画是
-`hide()`（`src/draw/grouping.typ:34`）。
+```hxs
+draw circle([0,0],20);
+draw circle([50,0],20, fill="warm");
+draw rect([100,0], text="A");
+```
 
-我们的语句名字是图元，不是动词，墨挂在键上。TikZ 的办法没有地方可挂，CeTZ 的有：`Style` 就是
-那个槽，缺的是"每个语句的默认是什么"这一格。于是定成一条按语句索引的默认：一个墨键都没写时，
-`line` `curve` `spline` `bend` `parabola` `brace` `arc` `rect` `circle` `ellipse` `grid`
-`wedge` `tree` 描一条 `stroke=text`，`point … dot` 填一片 `fill=text`。
+第一个圆默认用 `"text"` 描边。第二个圆只填色。第三个矩形按文字定框，只显示字母 A。
+[选项检查](../../src/compile/style/keys.rs)先记录是否出现 `stroke`、`fill`、`pattern`、
+`style`、`text` 或 `math`，都没有时才补默认墨。这样 `fill="none"` 也能明确取消默认描边。
+设置不透明度的步骤在补默认墨之后，见[用色测试](../../tests/ink.rs)。
+早期核对的 178 条路径与形状语句里，59 条只指定填充，每条都已有用色或文字设置。
 
-三处后果是定这条时要的：
+`point` 只有指定 `dot=true` 才画圆点，默认填 `"text"`。
+[只登记位置的点](../../tests/point_ink.rs)不能带可见的填充或描边。
+PGF 的 `coordinate` 没有背景路径，`\coordinate[fill=red]` 不会画出红点
+（`pgfmanual-en-tikz-shapes.tex:415–421`、`pgfmoduleshapes.code.tex:80–84,841–875`）。
+CeTZ 的 `anchor` 只接收名字与位置（`src/draw/grouping.typ:392`）。
 
-- 只写 `fill=` 的语句不出边框。语料里 59 条这样写（`fill=bg` 铺底、实心圆点、树里的叶子），
-  无条件补描边等于把 `\fill` 改成 `\filldraw`。
-- `line [0,0] [30,0] arrow=end;` 从此能画。TikZ 的 `\draw[->]` 本来如此：箭头画在 `\draw`
-  开出来的那条描边上。`stroke=none` 拿走的是那条线，尖照画，纸里只剩尖——尖自己是一份墨，
-  见「尖是独一份的墨」。
-- `rect … text="x"` 不补描边。它是 `\node {x}`：字是内容，框是形状，只写字不画框。
+## 描边的宽度与虚线
 
-按语料实测，178 条路径与形状语句里没有一条落在"一个墨键都没写"上，所以这条规则落地时一张
-已有的图都不动，金样逐字节比得出来。
+七种[线宽](../topics/paths.md#线宽)从 0.1 pt 到 1.6 pt，
+十三种[线型](../topics/paths.md#虚线)包括实线和十二种虚线
+（`tikz.code.tex:1577–1601`）。`width="thick"` 对应 0.8 pt，约为 1.687 个像素。
+`dash="dashed"` 的短划与空档各长 3 pt，约为 6.326 个像素。
+`dash="dotted"` 用线宽作点长，因此要先确定线宽。双线的[中心距](03-lines-and-tips.md#双线和等号的尖)也依赖线宽。
 
-### 名字是数
+### 虚线的空档
 
-`width=thick` 与 `width=1.68695` 画出来是同一条线，`dash=dashed` 与
-`dash=[6.32626,6.32626]` 画出来是同一条虚线。名字给出的是数：七个线宽是 0.1 到 1.6pt
-（`tikz.code.tex:1577-1583`），十三个虚线图案是若干段 `on` 与 `off` 的长度（`:1584-1601`）。
-两样都换成本书的像素，靠一个常数：1cm = 60px，TeX 的 1pt 是 1/72.27 inch。
+`dashexpand=true` 保持每条短划的长度，把余量分给空档，避免最后一划只画出一截。
+箭头会缩短描边，[计算空档](../../src/compile/path/decorate.rs)时取裁短前的路径长度。
 
-TikZ 把它们写成裸词，`\draw[thick, dashed]` 一句里三个逗号三种含义。这里一律 `键=值`，名字
-于是落在 `width=` 与 `dash=` 的值上，而不是成为第三种键。名字里本来有空格的地方写成横线，
-因为空格是分键的东西：`densely dash dot dot` 写成 `densely-dash-dot-dot`。
+```hxs
+draw line([0,0],[200,0], dash=[20,10], dashexpand=true);
+```
 
-手册用七条线、十三条线把这两组数讲了一遍，图上的差别在排列里，不在单条线里。名字收进来，
-那两张图在这里也能画（`docs/topics/paths.md` 的「线宽」「虚线」）。
+记路径全长为 L，短划长 a，空档长 b，初相位为 p。PGF 的 `dash expand off` 依次计算以下各量
+（`tikz.code.tex:154–186`、`pgfmanual-en-tikz-actions.tex:364–378`）。
 
-一处次序是 load-bearing：`dotted` 一族拿线宽当点长（`dotted` 是 `on \pgflinewidth off 2pt`），
-所以 `dash=` 读在 `width=` 之后。同一个块里 `centers=` 也依赖 `width=`——两处都是"一个键写在
-另一个键的取值上"，不是优先级。
+1. 新相位 `q = max(a − p, 0)`。
+2. 分配给完整周期的长度 `R = L − a + 2q`。
+3. 周期数 `n = max(⌊R / (a+b)⌋, 1)`。
+4. 新空档 `max(R/n − a, b)`。
 
+上例 q 为 20，R 为 220，n 为 7，空档约为 11.43。路径长度改为 190 时，R 为 210，
+空档仍为 10。此算法只接受一对短划与空档。[虚线测试](../../tests/dash_expand.rs)还核对
+手册中长 26、24、22、20 pt 的四条线，端点处各缩短 0.3 pt 不改变空档。
+## 填充、淡出与阴影
 
-## 填、铺与影子
+### 三种渐变
 
-`shading=`、`dash=`、`fillrule=`、`pattern=` 与影子这几个键原先排在形状那一章里，
-它们管的是墨本身，收在这里。
+`fill` 给出颜色，`shading` 决定颜色在形状内如何分布，`fading` 决定整个图元在各处的不透明度。
 
-### 三种坡：`shading=` 选铺法，颜色归 `fill=`
+```hxs
+draw rect([0,0],[80,40], fill=["warm","accent"], shading=["axis",45], fading="east");
+```
 
-三个名字都是 PGF 声明过的那种铺法：
-`axis` 是竖着的五个停点，最外两个四分之一落在路径的框之外，所以画在框上的只有中间那段
-直线；`radial` 的 0bp 在框心、25bp 在框边（`pgfshadepath` 把路径的框铺在 25bp…75bp 之间，
-见 `12-pgf-check.md`），宽高不等时那个圆被拉成椭圆，与 `fading=` 的径向同一个做法；`ball` 的灯在框心
-往左上各 10bp（半宽的 2/5），五个停点是同一个颜色与白、黑相混，最外一站纯黑。写成 SVG 是
-两条 `<radialGradient>`：`radial` 用 `r="0.5"` 让外圈落在边中点上，`ball` 用 `r="1"` 把
-50bp 的外圈放进去、`fx` / `fy` 留在 0.3 上，于是灯偏左上。前两个的两端仍是 `fill=["warm","accent"]`
-给的那两个色（第一个在框心），球只要一个色，`fill=` 给了两个就报错。
+上例的色带从矩形左上角到右下角，越靠右越透明。删掉 `fading`，两种颜色仍在原位。
+[渐变图例](../topics/paths.md#渐变)与[写出测试](../../tests/shading.rs)分别比较三种铺法。
 
-颜色不另开 `inner color=` / `outer color=` / `ball color=` 那一套键：它们与 `fill=` 说的是
-同一个面，收进来就是给一句话添第二种说法，与 `top color=` 被并进 `fill=["warm","accent"]` 是同一条
-理由。三个名字不写 `fill=` 时用的是 PGF 的起手色（灰到白、灰到白、蓝），所以 `shading=`
-自己也说得完一个面；TikZ 的 `shade` / `shadedraw` 两个动词仍不收——它们是"把填充换成默认
-那条坡"的开关，而这里要坡就写坡的名字（`shading=axis` 就是那条默认的）。
+- `axis` 在 SVG 的单位方框内沿 `(sin θ, cos θ)` 方向取轴线，经过框心。
+  轴长为 `|sin θ| + |cos θ|`。0° 从上到下，90° 从左到右，45° 从一个角到对角。
+  [轴线计算](../../tests/shade.rs)后再按框的宽高拉伸，长方形的对角线与纸面的夹角可以小于 45°。
+  TikZ 的 `shading angle` 也只旋转渐变（`pgfmanual-en-tikz-actions.tex:988`）。
+- `radial` 把第一种颜色放在框心，第二种放在内接椭圆的边上。
+  PGF 将 0 bp 和 25 bp 分别对应到框心和边中点，SVG 用 `r="0.5"`。
+- `ball` 取一种颜色与白、黑混合，生成位于 0、0.18、0.36、0.5 和 1 的五个停点，最外圈为黑色。
+  高光向左上各偏 10 bp，SVG 用 `r="1"`、`fx="0.3"` 和 `fy="0.3"`。
 
-### 虚线的空档可以伸缩
+前两种默认从灰到白，`ball` 默认用蓝色。指定两端颜色时不能用 `"none"` 代替其中一端。
+手册第 183 页三个面板的像素测量见[填充与阴影](12-pgf-check.md#填充与阴影)。
 
-图案按原样重复时，最后一段短划被路径的尽头切掉一截。`dashexpand` 让空档分掉剩下的长度，
-短划保持写下的长度，TikZ 的 `dash expand off`（`pgfmanual-en-tikz-actions.tex:364-378`）。
+### 淡出的范围
 
-PGF 的算法四步（`tikz.code.tex:154-186`）：相位换成 `max(on − phase, 0)`，剩下的长度是
-`全长 − on + 2 × 新相位`，整段数取 `max(⌊剩下 ÷ (on + off)⌋, 1)`，空档取
-`max(剩下 ÷ 整段数 − on, off)`。相位换成 `on − phase` 就是"图案挪一段画"的来源：省略
-`dash` 的相位时图案从空档起，所以开头与末尾各是一段空档，中间的短划都是整段。
+TikZ 的 `path fading` 作用于图元的全部墨迹（`tikz.code.tex:2247–2261`）。
+SVG 给整个图元加 `<mask>`，填充、描边、图案和箭头共用这层蒙版。
+蒙版以墨迹的范围为准，描边会在两侧各增加半个线宽。
+PDF 的处理见[蒙版与透明组](14-pdf.md#蒙版与透明组)。
 
-三处边界：
+`north`、`south`、`east`、`west` 指定逐渐消失的方向。
+PGF 的线性蒙版从 0 bp 到 100 bp，两端各有 25 bp 的平坦区。图元的两边分别落在
+25 bp 与 75 bp 处，所以可见范围内从完全显示到透明呈线性变化，中点保留一半
+（`pgflibraryfadings.code.tex:18–38`、`pgfcoretransparency.code.tex:176–206,219–252`）。
 
-- **量的是路径自己的长**，不是尖吃掉之后剩下的那截。TikZ 也是这样：手册那四条线的虚数组按
-  26/24/22/20pt 算，而画出来的线两端各短 0.3pt（各一支 `|`）。这里 `shortened` 在裁边之前
-  算长度，正是这个次序，所以一条虚线戴不戴尖，空档一样宽。
-- **只收一段画、一段空**。算式要的就是那两个数，多段的图案它重写成两段，其余的画会消失，
-  所以报错而不是照画。
-- **正好整除时只挪不伸**：长度是整段的倍数时，空档仍是写下的那个数，变的只有起点。
+`fading=["south",45]` 先转方向，再按画框的宽高拉伸。
+手册第 189 页的矩阵系数 `0.6037 1.00615 −0.6037 1.00615` 对应
+`diag(宽/50, 高/50) · R(45°)`。[淡出测试](../../tests/fading.rs)分别检查正方形和长方形。
 
-图在 `topics/paths.md` 的「虚线」。
+径向蒙版按内接椭圆计算。SVG 把单位圆平移到框心，沿两轴分别放大到半宽和半高。
+`circle with fuzzy edge 15 percent` 从 `21.25/25 = 0.85` 倍半径处开始淡出。
+10% 和 20% 两种分别从 0.9 和 0.8 处开始。`fuzzy ring 15 percent` 在 0.85 与 1 处透明，
+在 `23.125/25 = 0.925` 处最实。手册第 188 页的按钮用这道窄环表现边缘高光。
+径向蒙版不接受旋转角度。
 
-### 数圈：一个带值的键，不是一个开关
+### 图案与底色
 
-`fillrule=` 的两个值与 TikZ 同义，只是 TikZ 把它写成两个不带值的开关——`nonzero rule`
-（`:762`）与 `even odd rule`（`:804`）。收成一个带值的键，是因为这一层每个键都只占一个词，
-`evenodd` 单写出来什么也不说明，而 `fillrule=evenodd` 说清了它是"面的规则"取哪个值。
+`fill` 和 `pattern` 都指定同一个面的填充方式。同一层后写的生效，图元自己的选项优先于
+[样式](30-reuse.md#样式提供默认选项)。要保留底色，再叠一层图案，可以对相同的几何绘制两次。
 
-规则本身照 SVG 的 `fill-rule`：默认 `nonzero`，与 TikZ 的默认相同，所以不写的时候两边一致。
-能分辨两者的只有一条自己穿过自己的路径。手册演示它用的是"一条路径里一个矩形套一个圆"
-（`pgfmanual-en-tikz-actions.tex:818-822`），`paths` 落地之后那一句写得出（「一条路径，几段
-子路径」）；`paths.md` 那张卡用的是自穿的五角星，两种数法在一根闭合的路径上就分得开。
+```hxs
+draw rect([0,0],[60,40], fill="warm");
+draw rect([0,0],[60,40], pattern=["dots","text"]);
+```
 
-### 图案：五块瓦片，挂在图的原点上
+第二层只有圆点，点间露出第一层的暖色。TikZ 也分两次绘制
+（`pgfmanual-en-tikz-actions.tex:713–751`）。下表列出手册第 13–17 章用到的五种图案，
+行号出自 `pgflibrarypatterns.code.tex`。
 
-一个面可以是"一块小图重复铺满"。TikZ 的那个面是一种 paint server，`pattern=` 报名字、
-`pattern color=` 报颜色（`pgfmanual-en-tikz-actions.tex:713-742`）；SVG 那边是
-`<pattern>` 加 `fill="url(#…)"`，两边说的是同一件事，所以这里也只加这两个键。
-
-五块瓦片，一块一块按 `pgflibrarypatterns.code.tex` 抄：
-
-| 名字 | 步长 | 内容 | 出处 |
+| 图案 | 重复间隔 | 一个单元的内容 | 行号 |
 | --- | --- | --- | --- |
-| `dots` | 3pt | 半点半径的圆，落在每个格点上 | `:72-76` |
-| `fivepointed-stars` | 3mm | 半径 1mm 的五角星，星心在格里 1mm 处，顶点按 18°、162°、306°、90°、234° | `:90-100` |
-| `bricks` | 4mm | 两排砖：横缝在 1mm 与 3mm，竖缝错开半块 | `:121-138` |
-| `horizontal-lines-light-blue` | 100pt × 4pt | 两条淡蓝横带：下带 0–2.5pt、上带 2–4.5pt，上带探出半点 | `:201-217` |
-| `crosshatch-dots-light-steel-blue` | 8pt | 钢青的底，两对点各一半点，浅的在下、深的在上 | `:246-262` |
+| `dots` | 3 pt | 格点上半径 0.5 pt 的圆 | 72–76 |
+| `fivepointed-stars` | 3 mm | 半径 1 mm，星心距左下角两边各 1 mm，依次连接 18°、162°、306°、90°、234° 的顶点 | 90–100 |
+| `bricks` | 4 mm | 两排砖，横缝在 1 mm 与 3 mm，竖缝错开半块 | 121–138 |
+| `horizontal-lines-light-blue` | 100 pt × 4 pt | 淡蓝横带从 0 到 2.5 pt、从 2 到 4.5 pt | 201–217 |
+| `crosshatch-dots-light-steel-blue` | 8 pt | 钢青底上的两对浅色和深色圆点 | 246–262 |
 
-收这五种，不收另外十五种：库里有十二种只给形状的与八种自带底色的，这五章的例子只用得上
-这五块（`09-chapter-account.md`），别的抄进来没有一张图能核对。名字也不照抄 TikZ 的空格，
-按这一层的规矩写成横线（`loosely-dash-dot` 那一族同一个写法）。
+前三种默认用正文颜色，可以在数组第二项给颜色。后两种自带底色，另给颜色时报错。
+`opacity` 作用于整个单元。箭头说明中的 `fill=pgffillcolor` 取图案的墨色，
+自带底色时取 `Tile::backdrop` 给出的颜色，见[图案测试](../../tests/pattern.rs)。
 
-**后两块自带颜色。** 库里它们是用 `\pgfdeclarepatterninherentlycolored` 声明的：小图里画的
-不只是几道墨，还有一整块底（`blue!10` 与 `blue!15` 的两条带、`light steel blue` 的一片）。
-因此这两种图案不接受额外的颜色。`Paint::Pattern` 因此仍带一个颜色：只给前三种用，后两种只用它的 alpha，
-`opacity=` 淡的是瓦片里所有的墨，自带的底色一起淡。要问"这块瓦片是什么颜色"的地方（尖取
-`pgffillcolor`、一个点的圆点）答的是那片底色，`Tile::backdrop` 一处给。
+PGF 的图案边界可以超出重复间隔。圆点从 −1 pt 到 1 pt，砖缝伸到 5 mm。
+[SVG 写出端](../../src/render/svg/mod.rs)要把超出单元的部分补在另一边。
+圆点和砖在四角各写一份，横带只在上下重复，五角星和钢青底的圆点各写一份。
 
-**PGF 的瓦片边框比步长大，SVG 的裁剪比瓦片小。** `dots` 声明的是 `(-1pt,-1pt)` 到
-`(1pt,1pt)`、步长 3pt，所以角落上那颗圆由邻瓦补完整；`bricks` 的边框到 5mm、步长 4mm，
-同理。SVG 把图案的内容裁在瓦片里，补偿的办法是把同一幅小图写在瓦片的四个角上（`translate`
-一份到每个角），整张格子上的并集就是 PGF 画的那一幅。星整颗落在瓦片里，一份就够；淡蓝的
-横带横贯整个宽度，只有上下要补，所以写两份；钢青的点全在瓦片里，也只要一份。
+`patternUnits="userSpaceOnUse"` 把起点固定在画布原点。HXS 在写出前已经把组内几何换算为画布坐标，
+旋转组时图案的方向保持不变。TikZ 的图案可以随坐标变换一起旋转。
+SVG 纵轴向下，单元内的纵坐标用单元高度减去原值。早期浏览器核对中，给整个单元套负缩放会得到空白填充。
 
-**瓦片从哪儿铺起。** PGF 把图案挂在图的原点上（`\pgfsetfillpattern` 之后的 CTM），这里也
-挂在图的 `(0, 0)`：`patternUnits="userSpaceOnUse"`、`x=0`、`y=0`。两处不同：
+### 填充规则
 
-- 组里写 `rotate=` 时，TikZ 连图案一起转（图案是 CTM 的一部分），这里不比。这一层的组在
-  写出前就把坐标摊成纸面坐标，图案挂在纸面的原点上。没有图需要它，先记着。
-- SVG 的 y 向下，PGF 的 y 向上。翻转做在数上（纵坐标取"瓦片高减它"），不做在
-  `scale=1 -1` 上：瓦片的 `y` 写成负数或内容外面套一个翻转的组，这个仓库用来核对 PNG 的
-  那个浏览器都把整块面画成空白。把瓦片从 0 铺起只是挪了一整块，格子本身看不出差别。
+`fillrule="nonzero"` 按方向累加绕数，`fillrule="evenodd"` 只看穿越次数的奇偶。
+同方向的两层边界之间两者都填充，内层以内前者继续填充，后者留下孔洞。
+默认取前者，对应 `pgfmanual-en-tikz-actions.tex:762,804,818–822`。
 
-**一句只有一种面。** `fill=` 与 `pattern=` 回答同一个问题，两个都写时前面那个算，与这一层
-别的重复键相同；样式里的键排在这句自己的后面，所以这句写的总能盖住样式。手册的"先平涂、
-再铺图案"是两句写在同一个形状上的语句（`:746-751`），这里照做，`pattern=` 的瓦片不带底色
-正好让下面那层透出来。
+```hxs
+draw paths([rect([0,0],[80,60]),circle([40,30],18)],
+    fill="accent", fillrule="evenodd", shadow=true);
+```
 
-**颜色从哪来。** `pattern` 省略颜色时用的是默认墨，不是 TikZ 的黑色：黑线在深底上什么
-也看不见。`opacity=` 淡的是瓦片里那道墨；前三种瓦片没有底色，所以淡墨就是淡整块面。
-`fill=pgffillcolor` 的尖取的是这个颜色，与 `Paint::at` 给一个面拣的那一个色相同。
+矩形和圆组成[一条复合路径](01-coordinates.md#一条路径几段子路径)。
+圆内留空，阴影副本也沿用同一个填充规则。
+[自交的五角星](../topics/paths.md#填充)用一条子路径就可以比较两种规则。
 
-### 影子：同一条路径的第二份，淡向盒子的边
+### 影子
 
-`circular drop shadow` 在 PGF 里是一个 preaction：同一条路径再走一遍，`transform canvas`
-把它绕当前路径包围盒的中心放大，再挪 `(shadow xshift, shadow yshift)`，填 `black!50`，
-套一层 `path fading={circle with fuzzy edge 15 percent}` 把边缘淡掉
-（`libraries/tikzlibraryshadows.code.tex:13-24`、`:69-81`）。四个数：放大 1.1、两个位移各
-`.3ex`、灰是黑的一半。
+PGF 的 `circular drop shadow` 在画原路径前先画一份放大、平移、边缘逐渐透明的副本
+（`tikzlibraryshadows.code.tex:13–28,69–81`）。[HXS 的副本](../../src/compile/path/decorate.rs)
+取已经生成的轮廓，所以锯齿圆的影子也有锯齿。开口路径取它围成的面。
+[圆弧测试](../../tests/shadow.rs)用四分之一圆区分弧的包围盒中心和圆心，放大以包围盒中心为准。
 
-这里照这四件事做，落点在 `src/compile/scene/mod.rs` 的 `push`：路径定稿之后（`zigzag` 换过、尖裁过）
-造一份副本，塞在它前面。副本因此跟着**路径**走：锯齿的圆投出锯齿的影子，开口的 `line`
-投出它围出来的那块面，转过的形状投出转过的轮廓。
+默认放大 1.1 倍，也可以直接写 `shadow=1.05`。副本向右和向下各移 0.3 个 x 高，
+按内置正文面和字号 12 计算，约为 1.95 个像素。副本只填灰色，半径 85% 以内保持原色，
+随后线性淡出，到边缘完全透明（`pgflibraryfadings.code.tex:44–47`）。第 189 页星形的实测
+停点约为 0.86 与 0.96，两端的偏差都小于半个像素，计算采用声明值 0.85 和 1。
 
-放大绕的是路径的框，不是形状的圆心：PGF 写的是
-`scale around=…:(current path bounding box.center)`。一条四分之一圆的弧，圆心在原点，框心
-在盒子的正中，绕框心放大之后圆心离开原点。`tests/shadow.rs` 拿弧钉住这一条。
-
-淡出用渐变，不用模糊。PGF 的 fading 是一张径向 shading，中心到 85% 是实色，85% 到 100%
-线性降到零（`libraries/pgflibraryfadings.code.tex:44-47`），贴到路径的框上。SVG 的
-`<radialGradient>` 用 `objectBoundingBox` 的坐标，画的是同一件事：`r="0.5"`、圆心在中点、
-两个停点在 0.85 与 1。`feGaussianBlur` 也能给出软边，但模糊半径没有可查的出处，滤镜还会把
-元素的框撑大，而图的框是从 IR 量的。
-
-第 189 页那张星量下来，实色到框的半宽的 0.86，到 0.96 就归零；声明的两个停点是 0.85 与 1。
-纸上的差不到半个像素，取声明的数。
-
-只收这一种影。`drop shadow` 是硬边、只挪不放，`copy shadow` 与 `double copy shadow` 是同色
-副本，`circular glow` 是四面发光，这五章没有一例用到；`shadow xshift=` / `yshift=` 同理，
-位移写死在 0.3 个 x 高。`opacity=` 落在形状自己的 `Style` 上，副本是另一个 `Style`，所以
-淡形状不淡影子。TikZ 那边也是这个结果，只是原因不同：`opacity=` 记成路径选项
-（`frontendlayer/tikz/tikz.code.tex:248`），影子那一遍 preaction 在 `\tikz@finish` 的第 3 步
-就画完了（`:2230`），选项要到第 5' 步才执行（`:2286`），跟的只有外层作用域当时设下的那一层。
-两边的行为一样，`HELIXLANG.md` 仍把这一句写出来，免得读者以为影子会跟着淡。
-
-影子进图的框。副本比原形大，画布因此比原形宽一圈，`"ink"` 也算它，因为它是画出来的
-东西；TikZ 的 preaction 路径同样进 `\pgfpic` 的框。
+原形状的 `opacity` 不改变副本的颜色。PGF 先执行 `preaction`，之后才应用路径的不透明度
+（`tikz.code.tex:248,2230,2286`）。要让两者一起变淡，可以对[整个组](#透明组的交叠处)设不透明度。
+副本参与自动画框，也会扩大后续读取的 `"ink"`。

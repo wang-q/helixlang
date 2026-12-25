@@ -236,7 +236,11 @@ fn design_examples_run_in_the_documented_host() {
         helixlang::table::read(include_str!("../figures/coverage.tsv")).unwrap();
     let inputs = Vars::from([("coverage".into(), coverage.rows)]);
     for (document, count) in [
-        (include_str!("../docs/design/01-coordinates.md"), 1),
+        (include_str!("../docs/design/01-coordinates.md"), 5),
+        (include_str!("../docs/design/02-shapes.md"), 6),
+        (include_str!("../docs/design/03-lines-and-tips.md"), 6),
+        (include_str!("../docs/design/04-ink.md"), 6),
+        (include_str!("../docs/design/05-text.md"), 2),
         (include_str!("../docs/design/06-reference-and-open.md"), 2),
         (integration, 2),
         (guide, 6),
