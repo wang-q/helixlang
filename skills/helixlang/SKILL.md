@@ -63,7 +63,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | 画一张新图 | 走 2–5 |
 | 改已有的 `.hxs` | 先读它，只改必要的语句；保住原有风格与命名；改完照样编译 |
 | 报错求助 | 先自己用 `render.mjs` 编一遍拿到完整诊断，再走 `references/diagnostics.md`，按 `行:列` 定位，不要重写整份文件 |
-| 讲语法 | 走 `references/syntax.md`，每条结论带规范行号；要引原文就读 `references/spec/HELIXLANG.md` 那一行 |
+| 讲语法 | 从 `references/syntax.md` 查写法，按 `references/spec/README.md` 找到总规范或分册。引用原文时给出文件和行号 |
 
 ### 2 找模板，不要从零写
 
@@ -153,7 +153,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 | `references/keys.md` | 用不确定的键；按规范 §2.3 查取值、默认值和行号 |
 | `references/palette.md` | 选颜色；28 个名字 + hex + alpha |
 | `references/diagnostics.md` | 编译报错时；按消息查原因与改法 |
-| `references/spec/HELIXLANG.md` | 随包规范（与上游正文一致；教程链接改指随包的语法速查）；上面几份里的行号都指这里。很长，按行号读，别整份读 |
+| `references/spec/HELIXLANG.md` | 总规范，查语法、选项、默认值和限制。`references/keys.md` 的行号指向这里 |
 | `templates/index.json` | 起图前找最接近的模板 |
 | `tools/` | 见「工具」 |
 | `bin/hxswasm.wasm` | 编译器本体，`render.mjs` 自动加载；`--wasm` 或 `$HXS_WASM` 可换 |
@@ -176,7 +176,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 - 上游是 helixlang 仓库（版本见 `templates/index.json` 的 `source_repo`）。
 - 模板：`docs/topics/*.md` 的「代码 + 图」与 `docs/tutorials/*.hxs`，逐字复制，只加出处注释；
   `ex-*` 是本地画的示例图。`references/keys.md`、`palette.md`、`spec/` 由 `maintain/extract.py`
-  **机械抽取**，不手写，所以不会与实现漂移。
+  从仓库文档和源码生成。用 `--check` 核对来源与副本。
 - `references/syntax.md`、`diagnostics.md`、`pitfalls.md`：人工蒸馏 + 实测，每条结论后跟规范行号、
   源码出处或「实测」。
 - 编译器：`maintain/wasm/` 这个 crate 构建出的 wasm，对上游 `docs/topics` 的金样逐字节一致。

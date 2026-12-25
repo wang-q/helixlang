@@ -1,7 +1,7 @@
 # 语法核心（对应 `docs/HELIXLANG.md` 的章节）
 
-这份文件用于查一种写法的核心规则，不替代规范。章节号指向随 skill 打包的
-`references/spec/HELIXLANG.md`（提取自上游 `docs/HELIXLANG.md`，链接按包内路径调整）；完整反例和边界见对应章节。
+章节号对应[总规范](spec/HELIXLANG.md)。查求值、布局和绘制规则用[规范目录](spec/README.md)，
+查返回值、图元数和错误位置用[核验用例](spec/cases.md)。
 
 ## 1 文件形态
 
@@ -177,7 +177,7 @@ each @labels as [@x,@label] {
   `draw @t | map(r => [30 + @r:pos * 50,@r:depth]) | line();` 按行序画折线。换成 `spline` 可画过点曲线，
   `curve` 的点列还要包含控制点。若要给每个点再画一个圆，先把点列绑定到 `@curve`，
   再写 `draw line(@curve);` 和 `each @curve as @p { draw circle(@p,2); }`。
-- `chart` 里的 `line(options(data=@t, x="a", y="b"))` 按列名读当前可见的表。也可用 `data=@rows` 读其他行数组，
+- [图表](spec/charts.md#表与列)里的 `line(data=@t, x="a", y="b")` 按列名读当前可见的表。也可用 `data=@rows` 读其他行数组，
   或省去 `data`，直接给 `x=@xs, y=@ys`。列须非空且等长。例见 `templates/31-chart.hxs`。
 - 读取多张表时重复 `--data`，文件主名须互异。其他输入用导入接口
   `const compiler = await loadCompiler()`、`compiler.compile(src, {vars: {v: 1.25}})` 传入。

@@ -39,8 +39,7 @@ HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 SPEC = "references/spec/HELIXLANG.md"
 SPEC_REDIRECTS = {
-    "topics/data.md": "../syntax.md#6-表达式与数组",
-    "topics/tree.md": "../syntax.md#6-表达式与数组",
+    "topics/data.md": "data.md#用覆盖度图核对点数组",
     "topics/nodes.md#用管道复用文字图元": "../../templates/35-draw.hxs",
     "tutorials/01-a-unit-circle.md": "../syntax.md",
     "tutorials/README.md": "../syntax.md",
@@ -97,6 +96,26 @@ SEE_ALSO = {
 }
 
 
+def spec_chapters(src):
+    """Match the source chapters with local Markdown links in their index."""
+    directory = src / "docs/spec"
+    index = directory / "README.md"
+    if not index.is_file():
+        raise SystemExit(f"Missing specification index {index}")
+    chapters = sorted(directory.glob("*.md"))
+    names = {page.name for page in chapters}
+    links = set(re.findall(
+        r"\]\((?:\./)?([^/#()\s]+\.md)(?:#[^)]*)?\)", index.read_text(encoding="utf-8")
+    ))
+    missing = names - links - {index.name}
+    broken = links - names
+    if missing or broken:
+        issues = [f"Unlisted chapter {name}" for name in sorted(missing)]
+        issues += [f"Missing chapter {name}" for name in sorted(broken)]
+        raise SystemExit("\n".join(f"{index}: {issue}" for issue in issues))
+    return chapters
+
+
 def bundle_chapter(markdown):
     """Place chapters next to HELIXLANG.md and link unbundled sources upstream."""
     def link(match):
@@ -109,7 +128,7 @@ def bundle_chapter(markdown):
     return re.sub(r"\]\(\.\./([^\s)]+)\)", link, markdown)
 
 
-def collect(src):
+def collect(src, chapters):
     """Every `hxs` block, with its source file, 1-based line and lock status.
 
     `tests/topics.rs` checks the SVG for each `docs/topics` block.
@@ -141,7 +160,7 @@ def collect(src):
                 }
             )
 
-    for page in [src / "docs/HELIXLANG.md", *sorted((src / "docs/spec").glob("*.md"))]:
+    for page in [src / "docs/HELIXLANG.md", *chapters]:
         text = page.read_text(encoding="utf-8")
         for m in FENCE.finditer(text):
             blocks.append(
@@ -353,7 +372,8 @@ def main():
     examples = find_examples(args.examples, src)
     print("仓库：%s" % src)
 
-    blocks, problems = collect(src)
+    chapters = spec_chapters(src)
+    blocks, problems = collect(src, chapters)
     if problems:
         for p in problems:
             print("  x", p)
@@ -464,17 +484,24 @@ def main():
     write(SKILL / "references/palette.md", palette_text, args.check, drift)
     # Both indexes sit next to the chapters in the offline bundle.
     functions = (src / "docs/FUNCTIONS.md").read_text(encoding="utf-8")
-    for name, text in (("HELIXLANG.md", spec), ("FUNCTIONS.md", functions)):
+    destination = (SKILL / SPEC).parent
+    manuals = {"HELIXLANG.md": spec, "FUNCTIONS.md": functions}
+    if args.check:
+        expected = manuals.keys() | {page.name for page in chapters}
+        for page in sorted(destination.glob("*.md")):
+            if page.name not in expected:
+                drift.append(page.relative_to(SKILL).as_posix())
+    for name, text in manuals.items():
         bundled = text.replace("](spec/", "](")
         for source, target in SPEC_REDIRECTS.items():
             bundled = bundled.replace("(" + source + ")", "(" + target + ")")
-        write((SKILL / SPEC).parent / name, bundled, args.check, drift)
-    for chapter in sorted((src / "docs/spec").glob("*.md")):
-        write((SKILL / SPEC).parent / chapter.name,
+        write(destination / name, bundled, args.check, drift)
+    for chapter in chapters:
+        write(destination / chapter.name,
               bundle_chapter(chapter.read_text(encoding="utf-8")), args.check, drift)
     # Preserve the spec's relative links in the offline bundle.
     for path in ("topics/chart.md", "topics/chart.tsv"):
-        write((SKILL / SPEC).parent / path,
+        write(destination / path,
               (src / "docs" / path).read_text(encoding="utf-8"), args.check, drift)
 
     index.extend(seealso)
