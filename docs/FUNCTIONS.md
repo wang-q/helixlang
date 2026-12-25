@@ -170,7 +170,7 @@ foot([10,6],[0,0],[20,0])
 [sin(@theta), cos(@theta), tan(@theta)]
 ```
 
-`rotate`、`angle` 和 `polar` 直接用度数。用正切计算端点时，可[先检查余弦](HELIXLANG.md#291-算术)。
+`rotate`、`angle` 和 `polar` 直接用度数。用正切计算端点时，可[先检查余弦](spec/data.md#角度和弧度)。
 
 #### `atan2_deg`
 

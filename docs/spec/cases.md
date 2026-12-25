@@ -8,29 +8,38 @@
 ## 返回值与图元
 
 “类型”取返回值本身的类型，“显示文本”取 `Execution::result_text()`。没有返回值时两栏都记作“—”。
-“绘图”取 `has_drawing()`，图元数取 `figure.items` 的长度。
+“绘图”取 `has_drawing()`，图元数取 `figure.items` 的长度。“顶层绑定”按名称列出 `bindings()` 中的值，本表均为整数。
 
-| 源码 | 类型 | 显示文本 | 绘图 | 图元数 |
-| --- | --- | --- | --- | --- |
-| `1` | `int` | `1` | 无 | 0 |
-| `1.0` | `float` | `1` | 无 | 0 |
-| `1;` | — | — | 无 | 0 |
-| `null` | `null` | `null` | 无 | 0 |
-| `false` | `bool` | `false` | 无 | 0 |
-| `9007199254740993` | `int` | `9007199254740993` | 无 | 0 |
-| `trim(" 读入 ")` | `string` | `读入` | 无 | 0 |
-| `[1,2] as [@a,@b]` | `list` | `[1,2]` | 无 | 0 |
-| `10 as @x; @x + 1` | `int` | `11` | 无 | 0 |
-| `circle([0,0],2);` | — | — | 无 | 0 |
-| `draw circle([0,0],2);` | — | — | 有 | 1 |
-| `draw circle([0,0],2); null` | `null` | `null` | 有 | 1 |
-| `draw circle([0,0],2); [1,2]` | `list` | `[1,2]` | 有 | 1 |
-| `draw point([0,0],"p");` | — | — | 有 | 0 |
-| `draw point([0,0],"p",dot=true);` | — | — | 有 | 1 |
-| `each [] as @i {}` | — | — | 有 | 0 |
+| 源码 | 类型 | 显示文本 | 绘图 | 图元数 | 顶层绑定 |
+| --- | --- | --- | --- | --- | --- |
+| `1` | `int` | `1` | 无 | 0 | — |
+| `1.0` | `float` | `1` | 无 | 0 | — |
+| `1;` | — | — | 无 | 0 | — |
+| `null` | `null` | `null` | 无 | 0 | — |
+| `{ 2; }` | `null` | `null` | 无 | 0 | — |
+| `false` | `bool` | `false` | 无 | 0 | — |
+| `9007199254740993` | `int` | `9007199254740993` | 无 | 0 | — |
+| `trim(" 读入 ")` | `string` | `读入` | 无 | 0 | — |
+| `[1,2] as [@a,@b]` | `list` | `[1,2]` | 无 | 0 | `a=1, b=2` |
+| `10 as @x; @x + 1` | `int` | `11` | 无 | 0 | `x=10` |
+| `10 as @x; @x + 1;` | — | — | 无 | 0 | `x=10` |
+| `10 as @x` | `int` | `10` | 无 | 0 | `x=10` |
+| `10 as @x; @x + 30 as @x; @x` | `int` | `40` | 无 | 0 | `x=40` |
+| `10 as @x; { 20 as @x; @x }` | `int` | `20` | 无 | 0 | `x=10` |
+| `10 as @x; draw circle([1 as @x,@x+1],@x+4); @x` | `int` | `10` | 有 | 1 | `x=10` |
+| `circle([0,0],2);` | — | — | 无 | 0 | — |
+| `draw circle([0,0],2);` | — | — | 有 | 1 | — |
+| `draw circle([0,0],2); null` | `null` | `null` | 有 | 1 | — |
+| `draw circle([0,0],2); [1,2]` | `list` | `[1,2]` | 有 | 1 | — |
+| `draw point([0,0],"p");` | — | — | 有 | 0 | — |
+| `draw point([0,0],"p",dot=true);` | — | — | 有 | 1 | — |
+| `each [] as @i {}` | — | — | 有 | 0 | — |
+| `draw wedge([0,0],r=[1,2],angle=[0,90]);` | — | — | 有 | 1 | — |
+| `draw paths(sides=5,r=[1,2]);` | — | — | 有 | 1 | — |
 
 前两行显示相同，类型不同。`draw point` 登记点名，即使没有可见的圆点，图稿也含有绘图指令。
-顶层 `as` 导出的绑定和结果表达式分别核对，见[程序测试](../../tests/programs.rs)。
+表达式块或 `draw` 内的 `x` 可以遮蔽同名[顶层绑定](programs.md#混合程序的作用域)，离开该作用域后仍取外层的值。
+最后两行分别画出环形扇区和星形。圆和圆弧对同一组半径会报错，见[单行错误](#单行错误)。
 
 ## 插入绘图指令
 
@@ -79,7 +88,12 @@
 | `node [0,0];` | 1 | `Unknown statement` |
 | `text [0,0] "A";` | 1 | `is a drawing constructor` |
 | `draw circle([0,0],2, width=1, width=2);` | 31 | `Duplicate` |
+| `draw circle([1+,0],3);` | 16 | `Syntax` |
+| `draw circle([0,0],if(true,1,@missing));` | 29 | `UnknownName` |
+| `draw circle([1e-60,0],1);` | 6 | `round to zero` |
 | `draw circle([0,0],r=[1,2]);` | 19 | `requires a number, got list` |
+| `draw arc([0,0],r=[1,2],angle=[0,90]);` | 16 | `requires a number, got list` |
+| `draw paths(sides=5,r=[0,2]);` | 1 | `positive ordered radii` |
 | `draw circle([0,0],1,name=123);` | 21 | `requires nonempty text` |
 | `draw group(){page options(left=0);}` | 14 | `only allowed at top level` |
 | `draw paths() {}` | 1 | `requires at least one path` |

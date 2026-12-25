@@ -162,7 +162,7 @@ fn parses_grammar_manual_examples() {
     let chart = Vars::from([("chart".into(), table.rows)]);
     let empty = Vars::new();
     for (manual, count) in [
-        (include_str!("../docs/HELIXLANG.md"), 21),
+        (include_str!("../docs/HELIXLANG.md"), 13),
         (include_str!("../docs/spec/arrows.md"), 7),
         (include_str!("../docs/spec/output.md"), 2),
         (include_str!("../docs/spec/text.md"), 15),
@@ -188,7 +188,11 @@ fn section_drawings(doc: &str, heading: &str) -> Vec<String> {
         .split_once(heading)
         .unwrap_or_else(|| panic!("missing {heading}"))
         .1;
-    fenced_examples(rest.split("\n## ").next().unwrap(), "hxs")
+    let mut section = rest.split("\n## ").next().unwrap();
+    if heading.starts_with("### ") {
+        section = section.split("\n### ").next().unwrap();
+    }
+    fenced_examples(section, "hxs")
 }
 
 #[test]
@@ -487,7 +491,7 @@ fn design_and_spec_examples_run_in_the_documented_host() {
         (include_str!("../docs/design/05-text.md"), 2),
         (include_str!("../docs/design/06-reference-and-open.md"), 2),
         (integration, 2),
-        (guide, 6),
+        (guide, 12),
         (coordinates, 3),
         (drawings, 8),
         (include_str!("../docs/spec/groups.md"), 9),
@@ -653,7 +657,7 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
     assert!(!run.has_drawing());
 
     let drawings = fenced_examples(doc, "hxs");
-    assert_eq!(drawings.len(), 2);
+    assert_eq!(drawings.len(), 4);
     let circles = execute(&drawings[0]).unwrap();
     assert_eq!(circles.result, expected.result);
     assert_eq!(circles.bindings(), &expected.bindings);
@@ -666,6 +670,78 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
     assert_eq!(saved.figure.items.len(), 2);
     for (item, x) in saved.figure.items.iter().zip([10., 30.]) {
         assert!(matches!(item, Item::Circle {center,..} if center.x == x));
+    }
+
+    for (source, xs, last) in [
+        (&drawings[2], &[10., 40.][..], 40),
+        (&drawings[3], &[30., 11., 20.][..], 20),
+    ] {
+        let run = execute(source).unwrap();
+        assert_eq!(run.result, None);
+        assert_eq!(run.bindings()["x"], Int(last));
+        assert_eq!(run.figure.items.len(), xs.len());
+        for (item, x) in run.figure.items.iter().zip(xs) {
+            assert!(matches!(item, Item::Circle { center, .. } if center.x == *x));
+        }
+    }
+}
+
+#[test]
+fn documented_data_drawings_keep_their_units_and_formatting() {
+    use helixlang::{Item, P, Paint, Rgba, palette};
+
+    let doc = include_str!("../docs/spec/data.md");
+    let example = |heading| {
+        let examples = section_drawings(doc, heading);
+        compile(&examples[0]).unwrap()
+    };
+    let orbit = example("### 角度和弧度");
+    assert!(matches!(&orbit.items[1], Item::Circle { center, r: 3., .. }
+        if (center.x - 362.5833).abs() < 0.001 && center.y == 335.));
+
+    let lookup = example("### 按字段取值");
+    assert!(matches!(&lookup.items[..], [Item::Text { text, .. }] if text == "25"));
+
+    let bars = example("### 每轮的局部计算");
+    let expected = [(20., "A"), (80., "B"), (140., "C")];
+    assert_eq!(bars.items.len(), 2 * expected.len());
+    for (pair, (h, label)) in bars.items.as_chunks::<2>().0.iter().zip(expected) {
+        assert!(matches!(pair,
+            [Item::Rect { min, max, .. }, Item::Text { pos, text, .. }]
+            if max.y - min.y == h && pos.y == max.y + 10. && text == label
+        ));
+    }
+
+    let path = example("## 点数组与路径");
+    let [Item::Line { pts, .. }, dots @ ..] = &path.items[..] else {
+        panic!("expected a line followed by the vertex markers");
+    };
+    assert_eq!(
+        pts.as_slice(),
+        [P::new(0., 10.), P::new(30., 20.), P::new(60., 5.)]
+    );
+    assert_eq!(pts.len(), dots.len());
+    for (point, dot) in pts.iter().zip(dots) {
+        assert!(matches!(dot, Item::Circle {center, ..} if center == point));
+    }
+
+    let labels = example("## 文字、颜色和绘图参数");
+    assert!(matches!(&labels.items[..],
+        [Item::Text { text: a, .. }, Item::Text { text: b, .. }, Item::Math { .. }]
+        if a == "Depth: 1.250" && b == "1.250"
+    ));
+    let colors = example("### 按条件选色");
+    let fills = [
+        Rgba {
+            a: 0.45,
+            ..palette::get("accent").unwrap()
+        },
+        palette::get("warm").unwrap(),
+        Rgba::rgb(1., 0.8, 0.8),
+    ];
+    assert_eq!(colors.items.len(), fills.len());
+    for (item, color) in colors.items.iter().zip(fills) {
+        assert_eq!(item.style().unwrap().fill, Some(Paint::Solid(color)));
     }
 }
 

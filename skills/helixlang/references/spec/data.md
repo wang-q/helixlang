@@ -38,6 +38,15 @@ range(3) | map(i => 100 - @i * 20) as @ys;
 有多个匹配时取第一行。遇到缺少该字段或字段类型错误的行时报错，查完整张表仍无匹配也报错。
 已有一条记录，按变量给出的字段名取值用 `lookup(@row,@field)`，缺字段返回 `null`。
 
+```hxs
+[[["key","A"],["depth",15]],[["key","B"],["depth",25]]] as @rows;
+row_by_key(@rows,"B") as @row;
+draw text([10,10],@row:depth, decimals=0);
+```
+
+先按键 `"B"` 取出第二行，再从这一行读 `depth`。图中的文字为 `25`。
+[树与注释表](https://github.com/wang-q/helixlang/blob/main/docs/topics/tree.md)用同样的方法在叶名旁标注数值。
+
 ### 从表格读入的类型
 
 `hxs --data a.tsv` 把表格的全部数据行作为数组传给 `@a`。每行是一条记录，按行筛选或排序时各列的值一起移动。
@@ -85,6 +94,19 @@ each @labels as [@x,@label] {
 
 循环头部的绑定见[文件与表达式](programs.md#文件与表达式)。循环可以嵌套，单次和累计次数见[总规范](HELIXLANG.md#2102-用-each-展开语句块)。
 
+### 每轮的局部计算
+
+```hxs
+each zip_strict([10,40,70],["A","B","C"]) as [@x,@label] {
+    2 * @x as @height;
+    draw rect([@x,0],[@x + 16,@height], fill="accent");
+    draw text([@x + 8,@height + 10],@label);
+}
+```
+
+每一轮先把本项解构成 `@x` 和 `@label`，再用 `@x` 计算这一轮的 `@height`。
+三个矩形的高度依次是 20、80 和 140。每个标签都放在矩形上方 10 个单位处。
+
 ### 多列等长检查
 
 [正弦曲线](topics/chart.md#从两个数组画正弦曲线)从 0° 到 360° 每隔 10° 取一点，
@@ -106,6 +128,26 @@ each zip_strict(@starts,@ends,@colors) as [@a,@b,@ink] {
 ```
 
 [柱图](https://github.com/wang-q/helixlang/blob/main/figures/bars.hxs)把下标和值配成一行。按值排序后仍能用同一行的下标确定峰值柱的位置。
+
+## 点数组与路径
+
+一个点可以用两个数表示，一组点可以按顺序传给同一条路径。
+`line`、`spline` 和 `curve` 都可以从一个或多个非空数组中读取点。
+点列中还可以有图形名与[坐标记录](coordinates.md#何时能求出两个数)。
+
+```hxs
+[[0,10],[30,20],[60,5]] as @curve;
+draw line(@curve, stroke="accent", width=2);
+draw @curve | map(p => circle(@p,2, fill="warm")) | group();
+```
+
+第一条 `draw` 按顺序连接三个点。第二条用 `map` 在每个顶点放一个圆，再用 `group` 一起绘制。
+把 `line(@curve)` 改成 `spline(@curve)`，曲线经过三个圆心。
+改成 `curve([0,0],@curve)`，原点是起点，数组前两项是控制点，第三项是终点。
+
+传入位移时，`relative`、`advance` 和 `turn` 的实参每次只收一个位移。
+例如给定 `[1,2] as @p;` 后，`draw line(@p,item([[3,4]],0) | advance());` 的终点为 `[4,6]`。
+`item` 先取出一个位移，`advance` 再按[参考点](paths.md#参考点和端点)走一步。
 
 ## 用覆盖度图核对点数组
 
@@ -132,7 +174,7 @@ draw "peak" | offset([0,14]) | text(@peak:depth, decimals=1, anchor="base", size
 按行调用这个函数。`@peak | @toPoint()` 只换算峰值那一行，原始深度仍从 `@peak:depth` 读取。
 `draw line(@curve);` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `draw spline(@curve);`。
 [Rust 调用方](https://github.com/wang-q/helixlang/blob/main/tests/data.rs)也可以把 `Var::Points` 和 `Var::Polyline` 作为点数组传入。
-`curve` 的点列包含控制点，见[点数组](HELIXLANG.md#2101-序列长度索引与点列)。
+`curve` 的点列包含控制点，见[点数组与路径](#点数组与路径)。
 要给每个采样点加圆标，在上例末尾加
 `draw @curve | map(p => circle(@p,2, fill="accent")) | group();`。
 
@@ -159,10 +201,10 @@ draw chart([0,0],[200,120])
 
 比较返回布尔值。按条件选择高度可写 `if(@x > 0,20,0)`。`if` 只计算选中的分支，
 `and` 与 `or` 按短路规则执行。未执行分支中的名字也要在绑定时检查。
+`if(true,1,item([],0))` 返回 1，`if(true,1,@missing)` 在没有 `missing` 时仍会报错。
 
-小数点前后都要写数字，例如 `0.5`。运算符后接带符号的数时用空格隔开，例如 `1 + +2`、`1 - -2`。
 算式保留公共整数和浮点精度，例如 `16777217 - 16777216` 得到 1。
-把结果交给绘图函数时，按参数要求检查范围并转换精度。`Inf` 或 `NaN` 用作半径、坐标或长度都会报错。
+把结果交给绘图函数时，按参数要求检查范围并转换精度。
 
 基因组位置很大而间距很小时，先在表达式中减去起点，再把差值用作横坐标。
 
@@ -175,9 +217,31 @@ draw chart([0,0],[200,120])
 相减后得到相同间距。若调用方先把三个位置存进单精度的 `Var::Nums`，相减后得到 `[0,0,16]`。
 前两个点已经重合，绘图时放大比例也无法分开。
 
+### 转成绘图数值
+
+在需要数值的绘图位置，`null`、布尔值和数组都不能直接当作数。
+`1/0` 和 `sqrt(-1)` 在表达式中可以产生无穷大和非数值，用作坐标或长度时报错。
+点的分量、坐标函数的数值实参、`spacing` 和纸张左右边界转为单精度时，非零值若会变成零也报错。
+例如 `1e-60` 可以作为结果返回，`draw circle([1e-60,0],1);` 则在圆心处[报错](cases.md#单行错误)。
+嵌套的坐标计算逐点检查。`xy` 即使只取第一个点的横坐标，该点的纵坐标也必须有限。
+
+### 角度和弧度
+
 `sin`、`cos` 和 `tan` 接受弧度。用度数算余弦可写 `60 | rad() | cos()`。
-`rotate` 和 `polar` 直接接受度数。`atan2_deg(y,x)` 给出向量的方向角，零向量报错。
-绘制正切前的检查见[算术](HELIXLANG.md#291-算术)。
+`rotate`、`angle` 和 `polar` 直接接受度数。`atan2_deg(y,x)` 给出向量的方向角，零向量报错。
+
+```hxs
+[250,270] as [@cx,@cy];
+130 as @r;
+30 | rad() as @theta;
+draw circle([@cx,@cy],@r);
+draw circle([@cx + @r * cos(@theta), @cy + @r * sin(@theta)],3, fill="warm");
+```
+
+大圆半径为 130。把 30° 转换为弧度后分别算余弦和正弦，小圆的圆心约为 `[362.5833,335]`。
+`tan` 按浮点数求值，`90 | rad() | tan()` 可能因舍入得到很大的有限数。
+[单位圆](https://github.com/wang-q/helixlang/blob/main/docs/tutorials/01-a-unit-circle.md)在 `abs(cos(@theta)) < 1e-6` 时将正切端点的纵坐标设为 `null`，
+跳过 `tan` 的求值。后面定义点 `t` 时编译器会报告纵坐标缺少数值。
 
 ## 文字、颜色和绘图参数
 
@@ -193,14 +257,34 @@ fmt("Depth: %(@value:.3)")
 算式先用 `as` 命名。普通文本里的花括号、`$` 和 `@` 按原样排出。
 `text` 会把实际换行分成多行，仍解释富文本标记。
 
-单引号和双引号内的 `\n`、`\r`、`\t` 都会被解码。公式可用 `q(\tan\theta)` 或
+[单引号和双引号](HELIXLANG.md#292-字符串插值与数字格式)内的 `\n`、`\r`、`\t` 都会被解码。公式可用 `q(\tan\theta)` 或
 `"\\tan\\theta"`，避免把两个命令开头的 `\t` 当成制表符。
 矩阵换行要交给公式引擎两个反斜杠，普通引号内写 `\\\\`。
 
-颜色名与方位名都按文本传递，例如 `fill="accent"` 和 `anchor="north"`。
-按分数选择不同颜色时，用 `fill=if(@score > 0,"warm","cold")`。
-`width` 依赖实际字体，`mix` 依赖调色板和透明度，
-两者均由绘图宿主提供。
+```hxs
+1.25 as @depth;
+draw text([0,30],fmt("Depth: %(@depth:.3)"), anchor="west");
+draw text([0,10],@depth, fixed=3, anchor="west");
+draw math([0,-10],"\frac{1}{2}", anchor="west");
+```
+
+前两条文字分别是 `Depth: 1.250` 和 `1.250`，第三条用公式排出二分之一。
+`fmt` 的格式由 HelixExpr 定义，[数字格式选项](HELIXLANG.md#数字格式)只处理直接传入的数。
+
+### 按条件选色
+
+颜色名和方位名都按文本传递，例如 `fill="accent"` 和 `anchor="north"`。
+`alpha` 保留颜色的三个色彩通道，替换不透明度。`mix` 在两种颜色之间插值。
+
+```hxs
+each [[0,-1],[30,1]] as [@x,@score] {
+    draw circle([@x,0],10, fill=if(@score > 0,"warm",alpha("accent",0.45)));
+}
+draw circle([60,0],10, fill=mix("#ffffff","#ff0000",0.2));
+```
+
+第一个圆用不透明度为 0.45 的 `accent`，第二个圆用 `warm`，第三个圆用 `"#ffcccc"`。
+`fill=["warm",alpha("accent",0.45)]` 则把两种颜色作为[渐变的两端](painting.md#渐变)。
 
 ### 坐标和颜色
 

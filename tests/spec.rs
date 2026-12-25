@@ -1,6 +1,8 @@
 //! Run the short conformance tables and the multi-line diagnostic examples.
 
-use helixlang::{Font, Vars, compile, compile_with_source_map, execute};
+use helixlang::{
+    Execution, Font, Vars, compile, compile_with_source_map, execute, expr::Value,
+};
 
 fn cases<const N: usize>(heading: &str, count: usize) -> Vec<[&'static str; N]> {
     let section = include_str!("../docs/spec/cases.md")
@@ -38,7 +40,13 @@ fn first_error(source: &str, line: u32, column: &str, reason: &str) {
     assert!(d.msg.contains(reason), "{source}: {d} (expected {reason})");
 }
 
-fn check_result(source: &str, kind: &str, text: &str, drawing: &str, count: &str) {
+fn check_result(
+    source: &str,
+    kind: &str,
+    text: &str,
+    drawing: &str,
+    count: &str,
+) -> Execution {
     let run = execute(source).expect(source);
     let ty = run.result.as_ref().map_or("—", |v| v.type_name());
     let display = run.result_text().unwrap();
@@ -57,12 +65,24 @@ fn check_result(source: &str, kind: &str, text: &str, drawing: &str, count: &str
         count.parse::<usize>().unwrap(),
         "{source}"
     );
+    run
 }
 
 #[test]
-fn values_and_drawings_are_independent() {
-    for [src, kind, text, drawing, count] in cases("## 返回值与图元", 16) {
-        check_result(src, kind, text, drawing, count);
+fn values_bindings_and_drawings_are_independent() {
+    for [src, kind, text, drawing, count, bindings] in cases("## 返回值与图元", 24)
+    {
+        let run = check_result(src, kind, text, drawing, count);
+        // The table lists only integer bindings.
+        let expected = bindings
+            .split(',')
+            .filter(|pair| *pair != "—")
+            .map(|pair| {
+                let (name, value) = pair.trim().split_once('=').unwrap();
+                (name.to_owned(), Value::Int(value.parse().unwrap()))
+            })
+            .collect();
+        assert_eq!(run.bindings(), &expected, "{src}");
     }
 }
 
@@ -88,7 +108,9 @@ fn empty_and_single_iteration_loops_keep_the_original_position() {
         for (input, expected) in [("[]", empty), ("[1]", once)] {
             let source = format!("each {input} as @i {{\n  {body}\n}}");
             match expected {
-                "0" | "1" => check_result(&source, "—", "—", "有", expected),
+                "0" | "1" => {
+                    check_result(&source, "—", "—", "有", expected);
+                }
                 reason => first_error(&source, 2, column, reason),
             }
         }
@@ -97,7 +119,7 @@ fn empty_and_single_iteration_loops_keep_the_original_position() {
 
 #[test]
 fn single_line_failures_report_the_documented_column_and_reason() {
-    for [src, column, reason] in cases("## 单行错误", 19) {
+    for [src, column, reason] in cases("## 单行错误", 24) {
         first_error(src, 1, column, reason);
     }
 }
