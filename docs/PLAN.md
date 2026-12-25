@@ -13,6 +13,7 @@
 ## HXS 绘图库
 
 - [x] [标记库](INTEGRATIONS.md#标记库)提供 `dot` 和 `barred`，核对独立图稿、散点图例和分组统计，见[标记库验收](maintenance/hxs-libraries.md#标记库验收)。
+- [ ] 按[大规模数据绘图](design/20-large-data-graphics.md#实施顺序与判据)分开验证输入、工作额度与输出。
 - [ ] 按[分层图形语法与 HXS 绘图库](design/19-layered-graphics.md#实施与验收)复核两份分组试稿，先决定哪些函数适合公开，再分别验证复合图例、共享范围与统计结果复用。
 
 [静态导入](spec/programs.md#静态导入)已接入 CLI、Rust 和 WASM。作用域、跨文件诊断、共享求值额度与跨宿主输出见[文件导入 P0 至 P5 验收](maintenance/hxs-libraries.md#实施顺序与验收)。

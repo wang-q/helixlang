@@ -34,6 +34,7 @@ draw text([0,0],"标注") | with(colorr="warm");
    其余错误指向绘图语句。若图元由其他程序构造，定位时只使用当前图稿中能够确定的位置。
 
 公共表达式的消息保留 `Syntax`、`UnknownName`、`Arity`、`Type`、`Bounds`、`Limit` 等错误类别。
+表达式求值报告工作额度耗尽时，在 `(Limit)` 后附加 `expression work budget exhausted`。装入输入也会消耗额度，报错位置可能是使用该输入的表达式。
 绘图错误可以直接说明原因。[单行错误](cases.md#单行错误)列出了两者的例子。
 
 ## 函数与回调

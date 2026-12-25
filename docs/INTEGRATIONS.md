@@ -285,6 +285,13 @@ let preview = chart.terminal(&Default::default()).unwrap();
 
 ## 组合数据图层
 
+Rust 调用方可以用 `table::read_points(text, "x", "y")` 按表头选择两列，得到按原行序排列的 `Vec<(f64, f64)>`。
+选中的两列必须是数值列。其余列也按[TSV 规则](HELIXLANG.md#294-从-tsv-读表)校验。重复点按原次数保留。
+[批量散点示例](../examples/scatter_tsv.rs)在双精度下将坐标映射到绘图区，再转成 `P` 交给 `Layer::Points`。
+
+若图稿还要用表达式访问整张表，`table::read_value(text)` 直接返回表达式记录数组，可用 `Var::Value` 传入。
+字段按键排序，与 `table::read(text)` 返回的记录转成表达式值时一致。需要原始表头次序时用后者的 `columns`。
+
 用 `png::to_png(&fig, 2)?` 按两倍大小绘制全部图元，取得 PNG 字节。
 倍率、像素上限和缺字时的处理见[输出规范](spec/output.md#画框与单位)。
 

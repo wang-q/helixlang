@@ -15,7 +15,7 @@
 //!
 //! The `_with_data` entries take a second buffer holding a restricted JSON
 //! envelope: `{"tables":{"name":"tsv…"},"vars":{…}}`. Tables are read with
-//! [`helixlang::table::read`] under their key. Variables preserve nulls,
+//! [`helixlang::table::read_value`] under their key. Variables preserve nulls,
 //! booleans, integers, floats, text, nested arrays and records.
 //! Optional `entry` and `files` supply a virtual project for imports.
 //! Word, point and polyline tags remain available for drawing inputs.
@@ -331,9 +331,9 @@ fn parse_data(text: &str) -> Result<Data, String> {
                             "table `{name}` must be a string holding tab-separated text"
                         ));
                     };
-                    let table = helixlang::table::read(&tsv)
+                    let table = helixlang::table::read_value(&tsv)
                         .map_err(|e| format!("table `{name}`: {e}"))?;
-                    insert(&mut vars, name, table.rows)?;
+                    insert(&mut vars, name, table.into())?;
                 }
             }
             "vars" => {

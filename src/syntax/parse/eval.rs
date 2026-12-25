@@ -189,6 +189,9 @@ impl<'s> Drawing<'s> {
                 msg,
             }
         };
+        if error.limit_reason == Some(expr::LimitReason::Work) {
+            fault.msg.push_str(": expression work budget exhausted");
+        }
         if let Some(call) = callers.next_back()
             && !fault.span.contains(&call.start)
         {

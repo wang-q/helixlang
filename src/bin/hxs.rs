@@ -579,9 +579,9 @@ fn tables(cli: &Cli) -> Result<Vars, String> {
     for (path, name) in cli.data.iter().zip(names) {
         let text =
             fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let table = helixlang::table::read(&text)
+        let table = helixlang::table::read_value(&text)
             .map_err(|e| format!("{}:{e}", path.display()))?;
-        vars.insert(name, table.rows);
+        vars.insert(name, table.into());
     }
     Ok(vars)
 }

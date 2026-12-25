@@ -1124,6 +1124,7 @@ SVG 的纵坐标和元素见[写出规则](rendering.md#svg-坐标)。要从图�
 
 编译失败时，库返回一组 `Diag`。每条诊断包含从 1 开始的原文行号 `line`、字符列号 `col` 和消息 `msg`。
 `Diag` 不含文件名，命令行工具 `hxs` 在显示时补上。应先检查第一条诊断。
+表达式求值耗尽工作额度时，诊断在 `Limit` 后补充[工作额度说明](diagnostics.md#检查顺序)。
 
 - [错误与诊断](diagnostics.md)规定[检查顺序](diagnostics.md#检查顺序)、[函数和回调](diagnostics.md#函数与回调)、
   [绘图语句与循环](diagnostics.md#绘图语句与循环)以及[字符串内的位置](diagnostics.md#字符串内的位置)。

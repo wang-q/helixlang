@@ -1,9 +1,9 @@
 //! One table, read from tab-separated text.
 //!
 //! A figure is a picture of some numbers, and the numbers usually already exist
-//! as a table somewhere. `hxs --data a.tsv` is the shortest path from that table
-//! to a [`Var::Records`]: one row becomes one [`Record`], one column becomes one
-//! field. Use `each @t as @row { ... }` to draw one item per row.
+//! as a table somewhere. [`read`] builds [`Var::Records`], while the CLI uses
+//! [`read_value`] to construct the equivalent expression input directly.
+//! [`read_points`] keeps just two numeric columns for native callers.
 //!
 //! Three decisions are worth stating here, because they are what the reader will
 //! hit first:
@@ -77,42 +77,140 @@ enum Kind {
 /// diagnostic is always the number in the file, so `sed -n '14p'` lands on the
 /// cell the message names.
 pub fn read(text: &str) -> Result<Table, TableError> {
+    let text = normalize(text);
+    let table = validated(&text)?;
+    let rows = table
+        .rows()
+        .map(|cells| {
+            let mut record = Record::new();
+            for (i, name) in table.columns.iter().enumerate() {
+                let value = match table.kinds[i] {
+                    Kind::Number => Var::Num(number(cells[i]).unwrap()),
+                    Kind::Text => Var::Text(cells[i].to_string()),
+                };
+                record.insert(name.clone(), value);
+            }
+            record
+        })
+        .collect();
+    Ok(Table {
+        columns: table.columns,
+        rows: Var::Records(rows),
+    })
+}
+
+/// Read the same expression rows as converting [`read`]'s records, without
+/// allocating an intermediate map per row. Field order follows [`Record`].
+pub fn read_value(text: &str) -> Result<crate::expr::Value, TableError> {
+    use crate::expr::Value::{Float, List, Text};
+    let text = normalize(text);
+    let table = validated(&text)?;
+    let mut order: Vec<_> = (0..table.columns.len()).collect();
+    order.sort_unstable_by_key(|&i| &table.columns[i]);
+    let keys: Vec<_> = table
+        .columns
+        .iter()
+        .map(|name| Text(name.as_str().into()))
+        .collect();
+    let rows = table.rows().map(|cells| {
+        let fields = order.iter().map(|&i| {
+            let value = match table.kinds[i] {
+                Kind::Number => Float(number(cells[i]).unwrap()),
+                Kind::Text => Text(cells[i].into()),
+            };
+            List([keys[i].clone(), value].into())
+        });
+        List(fields.collect())
+    });
+    Ok(List(rows.collect()))
+}
+
+/// Select two numeric TSV columns in row order without building expression
+/// records. All columns still undergo the same validation as [`read`].
+pub fn read_points(text: &str, x: &str, y: &str) -> Result<Vec<(f64, f64)>, TableError> {
+    let text = normalize(text);
+    let table = validated(&text)?;
+    let column = |name: &str| {
+        let i = table
+            .columns
+            .iter()
+            .position(|n| n == name)
+            .ok_or_else(|| {
+                TableError::at(table.header, 1, format!("Missing point column `{name}`"))
+            })?;
+        if table.kinds[i] != Kind::Number {
+            return Err(TableError::at(
+                table.first,
+                cell_col(&table.cells, i),
+                format!("Point column `{name}` must be numeric"),
+            ));
+        }
+        Ok(i)
+    };
+    let (x, y) = (column(x)?, column(y)?);
+    Ok(table
+        .rows()
+        .map(|cells| (number(cells[x]).unwrap(), number(cells[y]).unwrap()))
+        .collect())
+}
+
+// A single row-major buffer avoids one allocation per input line.
+struct Validated<'a> {
+    header: u32,
+    first: u32,
+    columns: Vec<String>,
+    kinds: Vec<Kind>,
+    cells: Vec<&'a str>,
+}
+
+impl<'a> Validated<'a> {
+    fn rows(&self) -> std::slice::ChunksExact<'_, &'a str> {
+        self.cells.chunks_exact(self.columns.len())
+    }
+}
+
+fn normalize(text: &str) -> std::borrow::Cow<'_, str> {
     // Excel writes a byte-order mark; it is a fact about the encoding, not a
     // character in the first column's name.
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     // `str::lines` splits on `\n` only, so a file with bare `\r` endings would
     // read as one row holding every cell.
-    let text = if text.contains('\r') {
+    if text.contains('\r') {
         std::borrow::Cow::Owned(text.replace("\r\n", "\n").replace('\r', "\n"))
     } else {
         std::borrow::Cow::Borrowed(text)
-    };
-    let text = text.as_ref();
+    }
+}
 
+fn validated(text: &str) -> Result<Validated<'_>, TableError> {
     let mut header: Option<(u32, Vec<&str>)> = None;
-    let mut body: Vec<(u32, Vec<&str>)> = Vec::new();
+    let mut lines = Vec::new();
+    let mut body = Vec::new();
     for (index, row) in text.lines().enumerate() {
         let line = index as u32 + 1;
         if row.trim().is_empty() || row.trim_start().starts_with('#') {
             continue;
         }
-        let cells: Vec<&str> = row.split('\t').collect();
+        let cells = row.split('\t');
         match &header {
-            None => header = Some((line, cells)),
+            None => header = Some((line, cells.collect())),
             Some((_, names)) => {
-                if cells.len() != names.len() {
+                let start = body.len();
+                body.extend(cells);
+                let count = body.len() - start;
+                if count != names.len() {
                     return Err(TableError::at(
                         line,
                         1,
                         format!(
                             "This row has {} fields, but the header has {} columns ({})",
-                            cells.len(),
+                            count,
                             names.len(),
                             names.join(", ")
                         ),
                     ));
                 }
-                body.push((line, cells));
+                lines.push(line);
             }
         }
     }
@@ -157,7 +255,7 @@ pub fn read(text: &str) -> Result<Table, TableError> {
     let mut kinds: Vec<Kind> = Vec::with_capacity(columns.len());
     for (i, name) in columns.iter().enumerate() {
         let mut kind: Option<(Kind, u32)> = None;
-        for (line, cells) in &body {
+        for (line, cells) in lines.iter().zip(body.chunks_exact(columns.len())) {
             let cell = cells[i];
             if overflow(cell) {
                 return Err(TableError::at(
@@ -210,24 +308,12 @@ pub fn read(text: &str) -> Result<Table, TableError> {
         kinds.push(kind.map(|(k, _)| k).unwrap_or(Kind::Text));
     }
 
-    let mut rows = Vec::with_capacity(body.len());
-    for (_, cells) in &body {
-        let mut record = Record::new();
-        for (i, name) in columns.iter().enumerate() {
-            let value = match kinds[i] {
-                Kind::Number => {
-                    Var::Num(number(cells[i]).expect("the whole column was validated"))
-                }
-                Kind::Text => Var::Text(cells[i].to_string()),
-            };
-            record.insert(name.clone(), value);
-        }
-        rows.push(record);
-    }
-
-    Ok(Table {
+    Ok(Validated {
+        header: header_line,
+        first: lines[0],
         columns,
-        rows: Var::Records(rows),
+        kinds,
+        cells: body,
     })
 }
 
