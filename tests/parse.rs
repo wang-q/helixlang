@@ -246,8 +246,7 @@ fn design_examples_run_in_the_documented_host() {
         (guide, 6),
         (coordinates, 3),
         (drawings, 5),
-        (include_str!("../docs/design/30-reuse.md"), 5),
-        (include_str!("../docs/design/31-directives.md"), 4),
+        (include_str!("../docs/design/30-reuse.md"), 9),
         (include_str!("../docs/design/32-functions.md"), 8),
     ] {
         let drawings = fenced_examples(document, "hxs");
@@ -307,10 +306,31 @@ fn path_steps_and_bound_drawings_match_their_explicit_geometry() {
 }
 
 #[test]
+fn changing_a_page_edge_keeps_the_frame_and_the_other_edge() {
+    let guide = include_str!("../docs/design/30-reuse.md");
+    let (_, rest) = guide.split_once("### 纸张设置").unwrap();
+    let body = rest.split("\n## ").next().unwrap();
+    let [paper]: [String; 1] = fenced_examples(body, "hxs").try_into().unwrap();
+    let setup = compile(&paper).unwrap();
+    assert_eq!(setup.size(), (220., 140.));
+
+    let change = body
+        .split('`')
+        .find(|s| s.starts_with("page options(left="))
+        .unwrap();
+    let changed = compile(&format!("{paper}{change}")).unwrap();
+    assert_eq!(changed.size(), (222., 140.));
+    assert_eq!(changed.bounds.min.x, 8.);
+    assert_eq!(changed.bounds.max.x, setup.bounds.max.x);
+}
+
+#[test]
 fn the_four_directives_draw_the_same_half_disks_with_each_and_map() {
     use helixlang::{Font, Item, compile_with_source_map, expr::Value};
-    let guide = include_str!("../docs/design/31-directives.md");
-    let example = fenced_examples(guide, "hxs").pop().unwrap();
+    let (_, guide) = include_str!("../docs/design/30-reuse.md")
+        .split_once("## 同一张图中的四条指令")
+        .unwrap();
+    let [example]: [String; 1] = fenced_examples(guide, "hxs").try_into().unwrap();
     let traced =
         compile_with_source_map(&example, &Vars::new(), Font::builtin()).unwrap();
     let figure = traced.figure();
@@ -349,7 +369,9 @@ fn the_four_directives_draw_the_same_half_disks_with_each_and_map() {
 #[test]
 fn documented_point_expressions_match_the_bound_paths() {
     use helixlang::{Item, P, execute, expr::Value};
-    let doc = include_str!("../docs/design/26-expression-extensions.md");
+    let (_, doc) = include_str!("../docs/design/25-programs.md")
+        .split_once("## 绘图参数")
+        .unwrap();
     let [points, lines]: [String; 2] = fenced_examples(doc, "hxs").try_into().unwrap();
     let run = execute(&points).unwrap();
     assert_eq!(run.result, Some(Value::Int(3)));
@@ -372,7 +394,9 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
         Item, execute,
         expr::{self, Value::*},
     };
-    let doc = include_str!("../docs/design/25-programs.md");
+    let (doc, _) = include_str!("../docs/design/25-programs.md")
+        .split_once("## 绘图参数")
+        .unwrap();
     let [plain]: [String; 1] = fenced_examples(doc, "helixexpr").try_into().unwrap();
     let expected = expr::parse(&plain)
         .unwrap()

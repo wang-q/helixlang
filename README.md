@@ -106,7 +106,7 @@ Use `with` to change a copy of a value and a pipeline to chain operations.
 Four directives control a drawing. `draw` places a graphic, `each` repeats a
 block, `layer` starts a layer and `page` applies paper settings. Use
 `page options(bbox=[[0,0],[240,140]]);` before drawing for a fixed canvas.
-See [page and group settings](docs/design/31-directives.md) for clipping,
+See [page and group settings](docs/design/30-reuse.md#组的范围与纸张设置) for clipping,
 spacing and page bounds.
 
 Coordinates are logical pixels with y pointing up. `accent`, `miss` and

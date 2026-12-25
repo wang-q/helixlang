@@ -1,8 +1,10 @@
-# 用表达式复用样式和图块
+# 样式、图块与绘图指令
 
-[图形值](29-drawing-values.md)可以绑定给变量，放进数组，也可以作为函数的参数和结果。
-样式和图块都用 HelixExpr 的 `as` 绑定。构造值时没有绘图副作用，`draw` 在使用处把值放到图上。
-[语言规范](../HELIXLANG.md#22-语句)列出绘图指令和 26 个图形构造函数。
+[图形值](29-drawing-values.md)和选项值都可以用 `as` 绑定。样式保存一组选项，图块保存一组图元。
+同一份样式可以用于不同的图元，同一图块可以放在不同的位置。
+
+`draw` 绘制图形，`each` 逐项执行语句块，`layer` 开始一个图层，`page` 设置纸张。
+四条指令的语法见[语言规范](../HELIXLANG.md#绘图指令)，合用的例子见[矩形四边的半圆](#同一张图中的四条指令)。
 
 ## 样式提供默认选项
 
@@ -46,9 +48,8 @@ draw @mark | with(at=[50,10], scale=2, name="b");
 需要一起缩放或沿路径转向的记号用组。组内用 `name` 或 `point` 登记的名字在全图有效，
 多次放置时要给每次使用的内部图形传入不同的名字。
 
-`Library::register_pic` 和 `register_pic_with` 仍接收宿主提供的绘图语句块。
-`draw usepic("tick");` 在当前 Rust 库里查找 `tick`。图稿里的 `@tick` 由变量作用域解析。
-`Library::compile_with_source_map` 分别记录注册正文和调用处的行号与循环序号。
+`draw usepic("tick");` 在 Rust 调用方[注册的图块](23-hxs-expressions.md#图块和语法树)里查找 `tick`。
+图稿里的 `@tick` 由变量作用域解析。
 
 ### 沿路径放置
 
@@ -57,33 +58,12 @@ draw @mark | with(at=[50,10], scale=2, name="b");
 PGF `pgfcoretransformations.code.tex` 第 479–482 行的 `pgfslopedattime` 和 `pgfallowupsidedownattime`。
 [放置图块](../../src/compile/resolve/mod.rs)时，采样点和切向已经在全图坐标系中。
 嵌套时只把图块的缩放倍数乘以外层缩放的绝对值，避免重复旋转或翻转。
-[图块测试](../../tests/pic.rs)核对外层旋转、曲线上的等距放置与每个记号的朝向。
+[图块测试](../../tests/pic.rs)核对外层旋转和曲线上的记号朝向。
 
-## 一列图形与一组语句
-
-```hxs
-[[12,12],[36,12],[60,12]] as @points;
-draw @points | map(p => circle(@p,8, fill="warm")) | group();
-```
-
-从左到右生成三个圆，一次绘制。`map` 返回数组，整组可以再次绑定、变换或裁切。
-需要逐项执行多条绘图指令或保留每一轮的来源时，写
-`each @points as @p { draw circle(@p,8, fill="warm"); }`。
-`group` 会增加一层组，数组也有[长度限制](../HELIXLANG.md#22-语句)。`each` 直接按顺序执行块内的语句。
-
-每次放置的间距也可以由数组给出。在 `each` 中把 `@gap` 传给 `spacing`。
-
-```hxs
-each [[[10,10],"a",16],[[10,40],"b",32]] as [@origin,@id,@gap] {
-    draw group(at=@origin, spacing=@gap) {
-        draw point([0,0],@id, dot=true);
-        draw @id | beside("right") | circle(4, fill="warm");
-    }
-}
-```
-
-两行的点都在横坐标 10 处。两组各用自己的间距，右侧圆心的横坐标分别为 26 和 42。
-离开组后恢复外层间距。`@id` 是每轮的局部变量，它给出的点名 `"a"` 和 `"b"` 在组外仍然可用。
+在长 100 的路径 `"p"` 上写 `draw @mark | with(at=on_path("p",0.1), sloped=true, step=24, stop=0.9);`，
+四个记号分别在距起点 10、34、58、82 的位置。`stop` 按弧长比例指定终点，`step` 按逻辑像素指定步长。
+下一处在 106，超出了终点 90。步长恰好到达终点时也放一个记号。
+[重复放置测试](../../tests/path_placement.rs)还核对法向偏移，以及给重复的组或组内图形命名、嵌套重复时的报错。
 
 ## 组合样式和图块
 
@@ -101,3 +81,134 @@ draw @dot | with(at=[12,8]);
 
 变量、函数和样式共用一套名字。需要按条件选择样式时，让两个分支各返回一组选项，
 例如 `style=if(@major,@tickmajor,@tickminor)`。
+
+## 一列图形与一组语句
+
+```hxs
+[[12,12],[36,12],[60,12]] as @points;
+draw @points | map(p => circle(@p,8, fill="warm")) | group();
+```
+
+从左到右生成三个圆，一次绘制。`map` 返回数组，整组可以再次绑定、变换或裁切。
+需要逐项执行多条绘图指令或保留每一轮的来源时，写
+`each @points as @p { draw circle(@p,8, fill="warm"); }`。
+`group` 会增加一层组，数组也有[长度限制](../HELIXLANG.md#22-语句)。`each` 直接按顺序执行块内的语句。
+
+## 组的范围与纸张设置
+
+`clip` 和 `spacing` 随组生效，退出组时恢复外层设置。`layer` 与 `page` 写在顶层。
+要在不同[图层](04-ink.md#层内的绘制顺序)中使用同一个窗口，在各层分别放置裁切组。
+
+### 裁切的范围
+
+把需要裁切的图元放入一个组。换窗口用 `with(clip="window")`。多层窗口取交集。
+[窗口的几何](01-coordinates.md#裁切组的范围)计入画框，内部图元超出窗口的部分不扩大画框。
+
+```hxs
+draw circle([0,0],16, name="w");
+draw group(clip="w") {
+    draw line([-24,0],[24,0], width=2);
+}
+draw text([24,0],"A");
+```
+
+横穿圆的直线保留中间 32 个单位，右侧的 A 在组外。只有图元值时也可以写
+`draw group([line([-24,0],[24,0], width=2)], clip="w");`。
+组内绑定只在组内有效。组外还要读取的值提前绑定，文件末尾返回结果的表达式留在组外。
+
+### 局部间距
+
+`spacing` 给组内省略距离的 `beside` 提供默认值。组的 `at` 在外层计算。子组未设间距时继承父组。
+同一组内要换间距时，分成两个子组或把距离传给 `beside`。
+
+```hxs
+draw point([0,0],"a", dot=true);
+draw group(spacing=[90,30]) {
+    draw "a" | beside("right") | circle(5);
+    draw "a" | beside("above") | circle(5);
+}
+draw "a" | beside("left",20) | circle(5);
+```
+
+右侧圆心距点 a 为 90，上方为 30，左侧为 20。斜向的 `spacing=60` 沿指定方向量 60，
+`spacing=[60,60]` 在两个轴上各量 60。单个图形可以直接给 `beside` 传距离。
+
+绑定的组和 Rust 注册的图块在放置时读取间距。沿用上例的点 a，绑定
+`group([circle(beside("a","right"),2)]) as @marker;` 后，分别用 `draw @marker | with(spacing=12);`
+和 `draw @marker | with(spacing=20);` 放置，两个圆心的横坐标依次为 12 和 20。
+
+每次放置的间距也可以由数组给出。在 `each` 中把 `@gap` 传给 `spacing`。
+
+```hxs
+each [[[10,10],"a",16],[[10,40],"b",32]] as [@origin,@id,@gap] {
+    draw group(at=@origin, spacing=@gap) {
+        draw point([0,0],@id, dot=true);
+        draw @id | beside("right") | circle(4, fill="warm");
+    }
+}
+```
+
+两行的点都在横坐标 10 处。两组各用自己的间距，右侧圆心的横坐标分别为 26 和 42。
+`@id` 是每轮的局部变量，它给出的点名 `"a"` 和 `"b"` 在组外仍然可用。
+
+### 纸张设置
+
+`page` 接受一个选项值，至少指定 `bbox`、`left` 和 `right` 中的一项。只构造或绑定选项不会改变纸张。
+
+```hxs
+options(bbox=[[0,0],[240,140]], left=10) as @paper;
+page @paper | with(right=230);
+draw line([-20,70],[260,70]);
+```
+
+直线仍从横坐标 −20 画到 260。纸张宽 220、高 140。`bbox` 只可指定一次，`left` 和 `right` 各取最后一次
+给出的值。接着写 `page options(left=8);`，右边界仍为 230，纸宽变为 222。这里若再用 `@paper`，
+其中的 `bbox` 会重复设置画框，编译时报错。两边界重合或交错也会报错。
+
+`bbox` 的两个角与执行 `page` 前已绘制的内容一起定下[画框](04-ink.md#图的框由作者定)。
+后续图元照常绘制，画框保持不变。`left` 和 `right` 只收窄纸张，不改变 `anchor("ink",…)` 读到的范围。
+
+换一张图，只设 `page options(bbox=[[0,0],[30,20]]);`，画一个 `draw circle([50,10],5);`。
+先执行 `page`，纸宽为 30。先画圆再执行 `page`，圆的右边缘连同半个单位的描边计入画框，纸宽为 55.5。
+
+## 同一张图中的四条指令
+
+在矩形每条边的中点画一个半圆。`page` 给矩形四周各留 16 个单位。
+`layer 0` 画矩形，`layer 1` 画圆。`each` 依次取四个方向，每次用 `draw` 画一个圆。
+
+```hxs
+options(bbox=[[0,0],[160,96]]) as @paper;
+page @paper | with(left=8, right=152);
+
+layer 0;
+draw rect([24,16],[136,80], name="window", fill="track");
+draw point([80,48],"p");
+
+layer 1;
+["left","right","above","below"] as @dirs;
+(d => "p" | beside(@d) | circle(10, fill="warm")) as @mark;
+draw group(spacing=[56,32], clip="window") {
+    each @dirs as @d { draw @mark(@d); }
+}
+count(@dirs)
+```
+
+矩形的宽高为 112 和 64。`spacing=[56,32]` 让圆心从中心点 p 沿横向移动 56 或沿纵向移动 32，
+正好落在各边中点。`clip="window"` 保留每个圆在矩形里面的一半。输出纸张宽 144、高 96，文件返回 4。
+
+也可以把整个 `draw group(spacing=[56,32], clip="window") { … }` 换成
+`draw @dirs | map(@mark) | group(spacing=[56,32], clip="window");`。
+两种写法的 SVG 相同。要在编辑器中定位到某一轮，保留 `each`，四个圆分别带有第 1 到第 4 轮的来源记录。
+
+## 验收记录
+
+[文档测试](../../tests/parse.rs)编译本页九个例子，检查修改左边界前后的纸宽，
+并核对最后一例的纸张、图层、圆心、返回值和循环序号。
+[裁切](../../tests/clip_bounds.rs)、[间距](../../tests/aside.rs)和[纸张](../../tests/frame.rs)的测试分别覆盖作用域、前向引用与错误位置。
+空数组的检查见[空循环](25-programs.md#空循环也要读完块体)。
+
+对照 `05b3bcd` 和 `497b557` 的编译器，用相同的数据和字体分别运行迁移前后的图稿。
+
+- 7 份图稿、6 份教程和 58 份技能模板写出的 SVG、HTML、PDF 和 PNG 共 284 对，全部逐字节相同。
+- 53 段规范示例的 SVG 逐字节相同。181 组专题图中，180 组的 SVG 不变，`spacing-corner` 只改了两段文字。
+- `tools/check_expr_hosts.py` 核对 386 个公共程序在 `hxe`、纯计算的 `hxs` 和含绘图语句的 `hxs` 中的结果或错误。

@@ -19,12 +19,12 @@
 
 HXS 是 HelixExpr 的超集。验收时把完整程序原样交给两个入口，比较返回值和绑定。
 若新增的绘图写法与合法程序冲突，调整绘图写法。分号、无返回值和空值的区别见
-[语言规范](HELIXLANG.md#29-变量)，实现与验收见[程序执行](design/25-programs.md)。
-把公共表达式放进绘图参数或在计算中插入绘图语句时，按[绘图扩展的判据](design/26-expression-extensions.md)核对。
+[语言规范](HELIXLANG.md#29-变量)。插入绘图指令后要保留[混合程序的作用域](design/25-programs.md#混合程序的作用域)，
+把计算直接写进[绘图参数](design/25-programs.md#绘图参数)时还要核对表达式的范围和取值。
 点和路径步进的表示见[数组坐标](design/27-array-coordinates.md)。
 
 构造、设置选项与组合图形都由表达式完成。`draw` 在当前坐标系和图层中绘制结果，
-`each` 重复执行一块语句，`layer` 与 `page` 设置图层和纸张。四条指令的合用示例见[组的范围与纸张设置](design/31-directives.md#同一张图中的四条指令)。
+`each` 重复执行一块语句，`layer` 与 `page` 设置图层和纸张。四条指令合用的例子见[裁切半圆](design/30-reuse.md#同一张图中的四条指令)。
 [样式和图块](design/30-reuse.md)用普通变量或函数复用。
 `circle([10,10],4, fill="warm")` 可以作为程序结果，也可以放进数组。只有 `draw` 会把它交给编译器。
 [图形值设计](design/29-drawing-values.md)记录构造、选项与作用域。

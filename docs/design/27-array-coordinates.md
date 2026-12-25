@@ -152,12 +152,12 @@ draw group(rotate=90) { draw circle(@p,1); }
 | 专题图 | 178 组中 177 组的 SVG 与迁移前逐字节相同。`spacing-corner` 的两段图注随间距语法更新。命令行和 WASM 各自编译的 178 组都与现行页面一致 |
 | 网页与离线技能包 | 网页编辑器逐图检查来源位置。单独解包后 56 份模板都能编译，其中 29 份与金样逐字节相同 |
 
-图稿对照时沿用[上一轮的字体和数据](26-expression-extensions.md#复核结果)。
+图稿对照时沿用[上一轮的字体和数据](23-hxs-expressions.md#数据字体与打包环境)。
 `callout.hxs` 的图注改为 `xy` 与 `lerp`。`ex-stress-08-decor.hxs` 改为渐变数组，
 `ex-stress-10-table.hxs` 改为 `alpha` 调用，并将该行上移 3 像素。
 这三份图稿的 SVG 和 HTML 各只改动一行文字。将 PDF 渲染为与 PNG 同尺寸的位图后，
 两种位图的差异都落在相应的图注范围内。
 
-这次对照的两个提交都通过 `../helixexpr` 读取嵌入接口。按[离线打包办法](26-expression-extensions.md#复核结果)
+这次对照的两个提交都通过 `../helixexpr` 读取嵌入接口。按[离线打包办法](23-hxs-expressions.md#数据字体与打包环境)
 在临时归档中改用本地生成的包，核对依赖树、测试解包后的代码，再分别安装 `hxe` 和 `hxs`。
 当前使用的 HelixExpr 源码见[依赖与发行](23-hxs-expressions.md#依赖与发行)。

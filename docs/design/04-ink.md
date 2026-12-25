@@ -71,7 +71,7 @@ CeTZ 的 `on-layer` 设置排序用的深度（`src/draw/grouping.typ:560`）。
 
 ### 图的框由作者定
 
-`page` 把[纸张设置](31-directives.md#纸张设置)应用于整份图稿。
+`page` 把[纸张设置](30-reuse.md#纸张设置)应用于整份图稿。
 `bbox` 固定画框，`left` 和 `right` 分别指定纸张的左右边界。
 手册的 `use as bounding box`、`trim left` 和 `trim right` 分别对应这三项
 （`tikz.code.tex:1959`、`pgfmanual-en-tikz-actions.tex:1088,1141`）。

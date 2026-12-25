@@ -87,7 +87,7 @@ draw math([526,386],q(\sin 30^\circ = \frac{1}{2}),
 
 绘图指令有四条。`draw` 绘制图元，`each` 重复执行语句块，`layer` 开始一层，`page` 应用纸张设置。
 例如绘图前写 `page options(bbox=[[0,0],[240,140]]);`，就把纸张定为宽 240、高 140。
-裁切、间距和纸张边界的例子见[组的范围与纸张设置](docs/design/31-directives.md)。
+裁切、间距和纸张边界的例子见[组的范围与纸张设置](docs/design/30-reuse.md#组的范围与纸张设置)。
 
 坐标是逻辑像素，纵坐标向上。`accent`、`miss`、`text_secondary` 是内置调色板里的颜色名。
 
