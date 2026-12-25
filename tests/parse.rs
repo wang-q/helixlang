@@ -162,7 +162,8 @@ fn parses_grammar_manual_examples() {
     let chart = Vars::from([("chart".into(), table.rows)]);
     let empty = Vars::new();
     for (manual, count) in [
-        (include_str!("../docs/HELIXLANG.md"), 25),
+        (include_str!("../docs/HELIXLANG.md"), 21),
+        (include_str!("../docs/spec/arrows.md"), 7),
         (include_str!("../docs/spec/text.md"), 15),
         (include_str!("../docs/spec/paths.md"), 8),
         (include_str!("../docs/spec/shapes.md"), 7),
@@ -236,6 +237,61 @@ fn documented_intersections_select_points_on_the_drawn_segments() {
     assert!((center.x - 380. / 3.).abs() < 1e-4 && (center.y - 205. / 3.).abs() < 1e-4);
     let left = crossing(&curves, "l");
     assert!((left.x - 65.15).abs() < 0.01 && (left.y - 75.).abs() < 0.01);
+}
+
+#[test]
+fn documented_arrowheads_and_stops_match_the_drawn_lines() {
+    use helixlang::{Arrow, geom};
+
+    let spec = include_str!("../docs/spec/arrows.md");
+    let drawing = |heading| {
+        let [source]: [String; 1] = section_drawings(spec, heading).try_into().unwrap();
+        compile(&source).unwrap()
+    };
+
+    let fig = drawing("## 默认箭头与具名箭头");
+    let expected = [(8., 6.72, 78.81), (8.05, 9.29, 79.13), (8.66, 10., 79.13)];
+    assert_eq!(fig.items.len(), expected.len());
+    for (item, (length, width, stop)) in fig.items.iter().zip(expected) {
+        let style = item.style().unwrap();
+        let (tips, count) = style.heads.list(Arrow::End, style.width);
+        assert_eq!(count, 1);
+        assert!((tips[0].length - length).abs() < 0.01);
+        assert!((tips[0].width - width).abs() < 0.01);
+        assert!((geom::length(&geom::resolve(item).unwrap()) - stop).abs() < 0.01);
+    }
+
+    let fig = drawing("## 叠放与停靠");
+    let ends = [(1.07, 98.93), (6.96, 87.14), (1.07, 98.93), (1.07, 82.32)];
+    assert_eq!(fig.items.len(), ends.len());
+    for (item, (start, end)) in fig.items.iter().zip(ends) {
+        let path = geom::resolve(item).unwrap();
+        assert!((geom::at(&path, 0.).unwrap().p.x - start).abs() < 0.01);
+        assert!((geom::at(&path, 1.).unwrap().p.x - end).abs() < 0.01);
+    }
+}
+
+#[test]
+fn documented_marks_measure_the_path_before_shortening() {
+    use helixlang::{Item, P, geom};
+
+    let spec = include_str!("../docs/spec/arrows.md");
+    let [arrow, trimmed]: [String; 2] = section_drawings(spec, "## 路径上的记号")
+        .try_into()
+        .unwrap();
+    let marked = compile(&arrow).unwrap();
+    let cut = compile(&trimmed).unwrap();
+    let [host, _, Item::Circle { center, .. }] = &cut.items[..] else {
+        panic!("expected a shortened path, a mark and the original endpoint");
+    };
+    assert_eq!(geom::length(&geom::resolve(host).unwrap()), 76.);
+    assert_eq!(*center, P::new(100., 0.));
+    for (fig, x) in [(&marked, 40.), (&cut, 80.)] {
+        let mark = geom::resolve(&fig.items[1]).unwrap();
+        let a = geom::at(&mark, 0.).unwrap().p;
+        let b = geom::at(&mark, 0.5).unwrap().p;
+        assert!(((a.x + b.x) / 2. - x).abs() < 0.01);
+    }
 }
 
 #[test]
@@ -425,7 +481,7 @@ fn design_and_spec_examples_run_in_the_documented_host() {
     for (document, count) in [
         (include_str!("../docs/design/01-coordinates.md"), 5),
         (include_str!("../docs/design/02-shapes.md"), 6),
-        (include_str!("../docs/design/03-lines-and-tips.md"), 6),
+        (include_str!("../docs/design/03-lines-and-tips.md"), 4),
         (include_str!("../docs/design/04-ink.md"), 6),
         (include_str!("../docs/design/05-text.md"), 2),
         (include_str!("../docs/design/06-reference-and-open.md"), 2),

@@ -33,10 +33,11 @@ count(@xs)
 ### 布局与输出
 
 - [路径与交点](paths.md)规定[相对坐标的基准](paths.md#参考点和端点)、[曲线插值](paths.md#曲线)、[笔画接续](paths.md#接续上一笔)、[求交](paths.md#求交与选点)和[复合路径](paths.md#复合路径)。
+- [箭头与路径记号](arrows.md)规定[箭头尺寸](arrows.md#尺寸计算)、[叠放与停靠](arrows.md#叠放与停靠)、[曲线上的方向](arrows.md#曲线上的方向)和[记号的裁短位置](arrows.md#裁到记号内侧)。
 - [形状与锚点](shapes.md)规定[按点列定框](shapes.md#用点和形状定框)、[边框旋转](shapes.md#边框与旋转)、[间距](shapes.md#按间距定位)和[网格](shapes.md#网格)。图形名的引用次序见[作用域与命名](../HELIXLANG.md#24-作用域与命名)。
 - [描边、合成与画框](painting.md)规定[默认用色](painting.md#默认描边和填充)、[线型与双线](painting.md#线型与双线)、[填充与图案](painting.md#填充与图案)、[当前画框](painting.md#读取当前画框)、[组的不透明度](painting.md#透明组合成)和[图层内的次序](painting.md#图层内的次序)。
 - [文字、公式与标注](text.md)规定[基线对齐](text.md#字盒与基线)、[混排](text.md#正文与公式混排)、[按文字定框](text.md#按文字确定形状尺寸)和[引线](text.md#标注与引线)。写数字用[数字格式](../HELIXLANG.md#数字格式)。
-- 各类图形的选项与限制见[树](../HELIXLANG.md#26-树)、[数据图表](../HELIXLANG.md#213-数据图表)和[弧与箭头](../HELIXLANG.md#10-弧与箭头规则与结构)。
+- 各类图形的选项与限制见[树](../HELIXLANG.md#26-树)、[数据图表](../HELIXLANG.md#213-数据图表)和[圆弧与扇区](../HELIXLANG.md#101-跨度不足一圈arc--wedge)。
 - [图层](../HELIXLANG.md#211-图层)与[中间表示](../HELIXLANG.md#3-ir)规定绘制次序和图形数据。写出时按[渲染规则](../HELIXLANG.md#5-ir-的消费方)解释画框、填充、描边和基线。
 
 ### 诊断与核验

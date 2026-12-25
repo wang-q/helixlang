@@ -2,7 +2,7 @@
 
 端点的位置由路径决定，描边的末端还要给箭头留出距离。先算路径怎样接到边界，
 再按每支箭头的轮廓计算描边的回退量。图例见[路径](../topics/paths.md)和[箭头](../topics/arrows.md)，
-PGF 的声明与手册页号见[箭头与链尾](12-pgf-check.md#箭头与链尾)。
+当前画法见[箭头与路径记号](../spec/arrows.md)，PGF 的声明与手册页号见[箭头与链尾](12-pgf-check.md#箭头与链尾)。
 
 ## 连接线与边界
 
@@ -53,24 +53,13 @@ TikZ 的上限初值是 10，SVG 初值是 4，所以 SVG 写出端明确指定 
 
 ### 默认那一支
 
-`arrow="end"` 和 `arrow="-{Triangle}"` 都画三角形，尺寸的来源不同。
-下面三条直线的线宽都是 1，箭头说明写在 `arrow` 的字符串里。
+[默认箭头与具名箭头](../spec/arrows.md#默认箭头与具名箭头)并排比较了三支箭头。
+早期图稿的默认三角形按 [`head_len`](../../src/geometry/geom/mod.rs) 和半宽系数 0.42 定尺寸，
+顶角 `2·atan(0.42)` 约为 45.6°。PGF 的 `Triangle` 来自 `Stealth[inset=0, angle=60:2.7pt 3.6]`
+（`pgflibraryarrows.meta.code.tex:1593`）。两支共用三角形轮廓，分别保留自己的比例。
 
-```hxs
-draw line([0,24],[80,24], arrow="end");
-draw line([0,12],[80,12], arrow="-{Triangle}");
-draw line([0,0],[80,0], arrow="-{Stealth[angle=60:10]}");
-```
-
-- 默认箭头用 [`head_len`](../../src/geometry/geom/mod.rs) 算长 `6 + 2w`，w 为路径线宽。
-  宽为长度的 0.84 倍，顶角 `2·atan(0.42)` 约 45.6°。第一支长 8，宽 6.72。
-- `Triangle` 取 PGF 的 `angle=60:2.7pt 3.6`（`pgflibraryarrows.meta.code.tex:1593`），
-  第二支长约 8.05，宽约 9.29。单改 `length` 时，它的宽仍由原来的角度参数决定。
-- `angle=60:10` 给出顶角和侧边长。第三支长约 8.66，宽 10。
-
-[角度与尺寸测试](../../tests/tips.rs)按半角计算。侧边长为 d、顶角为 θ 时，
-`长 = d·cos(θ/2)`，`宽 = 2d·sin(θ/2)`。`angle'=θ` 保持长度，取 `宽 = 2·长·tan(θ/2)`
-（`pgfcorearrows.code.tex:568–585`）。
+PGF 用侧边长和半角算出长度和半宽，`angle'` 只按已有长度换算宽度
+（`pgfcorearrows.code.tex:568–585`）。[角度与尺寸测试](../../tests/tips.rs)核对这两条规则。
 
 ### 宽度怎样随长度变化
 
@@ -90,7 +79,7 @@ PGF 的 `width` 给出宽度，`width'` 可以含长度的倍数（`pgfmanual-en
 
 PGF 分别登记 `tip end`、`back end` 和 `line end`（`pgfcorearrows.code.tex:62–85`）。
 [`Tip::lead` 与 `Tip::shorten`](../../src/ir/tips.rs)分别计算箭头笔画在轮廓顶点前伸出多远，
-以及路径从原端点总共退回多少。上例前两支箭头都指到横坐标 80，描边分别停在 78.81 和 79.13。
+以及路径从原端点总共退回多少。[三支箭头示例](../spec/arrows.md#默认箭头与具名箭头)中前两支都指到横坐标 80，描边分别停在 78.81 和 79.13。
 CeTZ 也把轮廓放置与路径裁短分开，
 用 `distance + mark.length − offset` 定位，再用 `shorten-to` 切开路径（`src/mark.typ:321–322`）。
 
@@ -260,20 +249,10 @@ PGF 的声明按线宽定尺寸。
 
 ## 路径上的记号
 
-端点箭头随描边裁短。`mark` 按弧长选择位置，可以在同一条路径上追加多次。
-
-```hxs
-draw line([0,0],[80,0], arrow="end") | mark("50%:circle");
-```
-
-圆形记号在 `[40,0]`，箭头在原路径的末端。
+[路径上的记号](../spec/arrows.md#路径上的记号)分别示范了与箭头并用、单独裁短时的定位。
 [记号轮廓](../../src/path/mark.rs)沿局部横轴前进，`tip`、`base`、`center`
 指定哪个锚点落在路径上，参照 CeTZ 的 `src/mark.typ:112–170`。
-编译器将记号展开为普通的 `Item::Path`，排在宿主路径之后，边界计入画框。
-
-[记号测试](../../tests/marks.rs)分别核对弧长比例、百分数和绝对距离。
-`shorten` 可把开口路径的端点裁到记号内侧，不能与端点箭头同时裁短。
-多个子路径可以按比例各放一个记号，没有统一的绝对距离或裁短端点。
+编译器将记号展开为普通的 `Item::Path`，排在宿主路径之后。
 [按弧长重复图案](../HELIXLANG.md#按弧长重复图案)先改变路径再放记号，
 取样区间参考 CeTZ 的 `src/lib/decorations/path.typ:73–121`。
 

@@ -28,9 +28,9 @@
 | `wave` | 在装饰选项组里用 `wave=true` 选正弦波。直接用于折线时给两个有限正数 `[振幅,波长]`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 | 291 |
 | `decorate` | 沿单条路径按弧长重复图案，可选 `zigzag`、`wave`、`square`、`coil`（见下文） | 不装饰 | 292 |
 | `zigzag` | 标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 | 293 |
-| `arrow` | `start` / `end` / `both` / `none`，或引号里的**箭头样式**（TikZ 那一套：`"-to"`、`"-{Stealth[length=8, open]}"`、`">-Stealth"`，见下「箭头样式」）。启用箭头仅限 `line`（不闭合）/ `curve` / `spline` / `bend` / `parabola` / `brace` / `arc`，其余图元与 `line(@points, close=true)` 都报 "has no endpoints to draw an arrow"。启用箭头的 `arc` 同写 `fill` 也报错，因为填充边界用弦收口。`arrow="none"` 可取消继承的箭头，不触发这两种冲突。尖不挂在描边上：`stroke="none"` 时线不画、尖照画，纸里只留尖 | `none` | 294 |
-| `tips` | `tips=true`、`tips="proper"`、`tips="never"` 或 `tips=false`：这条路径的尖画不画。`proper` 在零长的路径上不画；`stroke="none"` 不影响尖的显示；不写即 `true` | `true` | 295 |
-| `mark` | 散点系列用 `mark="Diamond"` 等选形状。路径上的 `mark` 调用接收引号里的 `位置:形状[选项…]`（仅 `line` / `curve` / `spline` / `bend` / `parabola` / `arc` / `paths`，可重复写，按次序叠在路径上），见下「路径上的记号」 | 无 | 296 |
+| `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或下文的箭头样式。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` | 294 |
+| `tips` | `true` 照常绘制，`"proper"` 只在路径长度为正时绘制，`"never"` 或 `false` 隐藏箭头 | `true` | 295 |
+| `mark` | 散点系列用 `mark="Diamond"` 等选择形状。`line`、`curve`、`spline`、`bend`、`parabola`、`arc` 和 `paths` 可多次调用 `mark`，见下文「路径上的记号」 | 无 | 296 |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` | 297 |
 | `join` | `"miter"` 斜接、`"round"` 圆接或 `"bevel"` 斜切。`join=["miter",上限]` 限制斜接的尖长倍数，上限至少为 1 | `"miter"`，上限 10 | 298 |
 | `double` | 双线的芯色和可选芯宽。芯宽为非负数，默认等于 `width`。`double="none"` 关闭双线，不能指定芯宽 | 单线 | 299 |

@@ -85,6 +85,9 @@
 | `draw paths() {}` | 1 | `requires at least one path` |
 | `draw point([0,0],"p",dot=true,stroke="none");` | 1 | `has no ink` |
 | `draw point([0,0],"p",dot=true,fill="none");` | 1 | `has no ink` |
+| `draw line([0,0],[40,0],arrow=">>>");` | 24 | `is not an arrow style` |
+| `draw line([0,0],[40,0],arrow="-Stealth[angle=60]");` | 24 | `must be written` |
+| `draw line([0,0],[40,0],arrow="-Stealth[join=round]");` | 24 | `Unknown name` |
 | `draw text([0,0],"A",stroke="warm");` | 21 | `has no stroke` |
 | `draw math([0,0],"x",inline);` | 21 | `Syntax` |
 | `draw math([0,0],"x",inline=1);` | 21 | `requires a boolean` |
@@ -92,4 +95,5 @@
 | `draw row([0,0],["X",math(@bad)]);` | 26 | `UnknownName` |
 
 两条 `dot=true` 的反例都取消了默认填色。给出可见的 `fill` 或 `stroke` 后，另一项可以显式设为 `"none"`。
-详见[默认描边和填充](painting.md#默认描边和填充)、[公式样式](text.md#公式样式)与[原文行列](diagnostics.md#原文行列)。
+三个[箭头样式](HELIXLANG.md#箭头样式)分别改为 `"->>>"`、`"-Stealth[angle=60:10]"` 和 `"-Stealth[line join=round]"` 即可。
+相关规则见[默认描边和填充](painting.md#默认描边和填充)、[公式样式](text.md#公式样式)与[原文行列](diagnostics.md#原文行列)。

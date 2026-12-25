@@ -1,6 +1,6 @@
 # 路径、端点与交点
 
-[规范目录](README.md) · [坐标与步进](coordinates.md) · [路径函数](FUNCTIONS.md#画路径与连线) · [弧与箭头](HELIXLANG.md#10-弧与箭头规则与结构)
+[规范目录](README.md) · [坐标与步进](coordinates.md) · [路径函数](FUNCTIONS.md#画路径与连线) · [箭头与路径记号](arrows.md)
 
 一条路径有起点和书写方向。开放路径有两个端点。`close=true` 把末点接回首点，接缝按拐角处理。
 在末尾再写一遍起点只使两端重合，仍然按两个端点处理。分两条 `draw` 绘制时，各自填充、描边和处理端头。
@@ -202,7 +202,7 @@ draw paths(fill="accent", shadow=true) { draw rect([0, 0],[60, 120]); draw circl
 
 - 子路径保留各自的几何选项，如 `size`、`corner`、`rotate` 和 `wave`。颜色、线宽、虚线等样式只写在外层。
 - `close` 只关闭它所在的子路径。`fillrule` 对所有子路径一起计算。按书写顺序拼接开放子路径用 [`merge=true`](HELIXLANG.md#插值和路径拼接)。
-- `paths` 不接受箭头与 `zigzag`。`dashexpand` 要求只有一支连续的子路径。
+- `paths` 可以按比例[放置记号](arrows.md#路径上的记号)，不能启用端点箭头或 `zigzag`。`dashexpand` 要求只有一支连续的子路径。
 - `name` 登记区域，必须在使用它之前绘制。可以用作[裁切窗口](groups.md#裁切的范围)，不能交给 `on_path` 或 `meet`。
   路径顶点和 [`anchors`](HELIXLANG.md#坐标平面与路径锚点) 中的局部点使用同一套坐标变换。
 
