@@ -18,7 +18,7 @@ pub fn to_svg_with_subsets(fig: &Figure) -> Result<String, String> {
 
 /// Wrap an SVG with embedded TrueType subsets in an HTML page.
 pub fn to_html_with_subsets(fig: &Figure, title: &str) -> Result<String, String> {
-    Ok(html(title, to_svg_with_subsets(fig)?))
+    html(title, to_svg_with_subsets(fig)?)
 }
 
 use crate::font::{Cut, Face, Font};
@@ -102,8 +102,11 @@ pub(crate) fn glyph(
 ///
 /// Output width and height are each at least one logical pixel. The caller must
 /// supply valid IR; this writer does not return validation diagnostics.
+///
+/// # Panics
+/// Panics on invalid XML text. Use [`to_svg_with_options`] for unchecked IR.
 pub fn to_svg(fig: &Figure) -> String {
-    write_svg(fig, None, TextMode::System).expect("text output needs no outlines")
+    write_svg(fig, None, TextMode::System).expect("expected XML-compatible drawing text")
 }
 
 /// Writes an SVG with source-line attributes on each IR item.
@@ -121,8 +124,8 @@ pub fn to_svg_with_source_map(
     if !source_map_matches(&fig.items, origins) {
         return Err("source map must match the items inside each clip");
     }
-    Ok(write_svg(fig, Some(origins), TextMode::System)
-        .expect("text output needs no outlines"))
+    write_svg(fig, Some(origins), TextMode::System)
+        .map_err(|_| "invalid XML character in SVG text")
 }
 
 fn source_map_matches(items: &[Item], origins: &[crate::SourceOrigin]) -> bool {
@@ -277,9 +280,13 @@ fn write_document(
 
 /// Writes a figure into a page whose background is the palette's `bg`, so the
 /// browser preview uses the figure's background colour.
+///
+/// # Panics
+/// Panics on invalid XML text in the figure or title. Use [`to_html_with_options`]
+/// to receive a diagnostic.
 pub fn to_html(fig: &Figure, title: &str) -> String {
     to_html_with_options(fig, title, SvgOptions::default())
-        .expect("text output needs no outlines")
+        .expect("expected XML-compatible drawing text")
 }
 
 /// Writes an HTML page using the given SVG options.
@@ -288,24 +295,25 @@ pub fn to_html_with_options(
     title: &str,
     options: SvgOptions,
 ) -> Result<String, String> {
-    Ok(html(title, to_svg_with_options(fig, options)?))
+    html(title, to_svg_with_options(fig, options)?)
 }
 
 /// Writes an HTML page with the same full font files as [`to_svg_with_fonts`].
 pub fn to_html_with_fonts(fig: &Figure, title: &str) -> Result<String, String> {
-    Ok(html(title, to_svg_with_fonts(fig)?))
+    html(title, to_svg_with_fonts(fig)?)
 }
 
-fn html(title: &str, svg: String) -> String {
+fn html(title: &str, svg: String) -> Result<String, String> {
+    crate::ir::check_text(title)?;
     let bg = crate::palette::get("bg")
         .unwrap_or(Rgba::rgb(0.0, 0.0, 0.0))
         .hex();
-    format!(
+    Ok(format!(
         "<!doctype html>\n<meta charset=\"utf-8\">\n<title>{}</title>\n\
          <style>\n  body {{ margin: 0; background: {bg}; display: grid; place-items: center; min-height: 100vh; }}\n  \
          svg {{ max-width: 96vw; max-height: 96vh; }}\n</style>\n{svg}",
         escape(title)
-    )
+    ))
 }
 
 /// Writes one item, behind a mask when its style asked for a fading.
@@ -418,6 +426,7 @@ fn write_ink(
             if pts.len() < 2 {
                 return Ok(());
             }
+            let fmt = path_format(pts.iter().copied().chain(closed.then_some(pts[0])));
             let mut d = format!("M {} {}", fmt(pts[0].x), fmt(-pts[0].y));
             for p in &pts[1..] {
                 d.push_str(&format!(" L {} {}", fmt(p.x), fmt(-p.y)));
@@ -441,6 +450,19 @@ fn write_ink(
                 if sub.segs.is_empty() {
                     continue;
                 }
+                let points = sub
+                    .segs
+                    .iter()
+                    .flat_map(|seg| match *seg {
+                        Seg::Line(p) => [Some(p), None, None],
+                        Seg::Curve { c1, c2, to } => [Some(c1), Some(c2), Some(to)],
+                    })
+                    .flatten();
+                let fmt = path_format(
+                    std::iter::once(sub.start)
+                        .chain(points)
+                        .chain(sub.closed.then_some(sub.start)),
+                );
                 d.push_str(&format!("M {} {}", fmt(sub.start.x), fmt(-sub.start.y)));
                 for seg in &sub.segs {
                     match seg {
@@ -476,6 +498,7 @@ fn write_ink(
             p3,
             style,
         } => {
+            let fmt = path_format([*p0, *c1, *c2, *p3]);
             let d = format!(
                 "M {} {} C {} {}, {} {}, {} {}",
                 fmt(p0.x),
@@ -508,12 +531,13 @@ fn write_ink(
             let a1 = to.to_radians();
             let p0 = P::new(center.x + r * a0.cos(), center.y + r * a0.sin());
             let p1 = P::new(center.x + r * a1.cos(), center.y + r * a1.sin());
+            let fmt = path_format([p0, p1]);
             let d = format!(
                 "M {} {} A {} {} 0 {large} {sweep} {} {}",
                 fmt(p0.x),
                 fmt(-p0.y),
-                fmt(*r),
-                fmt(*r),
+                length(*r),
+                length(*r),
                 fmt(p1.x),
                 fmt(-p1.y)
             );
@@ -542,6 +566,20 @@ fn write_ink(
             let (ox1, oy1) = at(*to, *outer);
             let (ix0, iy0) = at(*from, *inner);
             let (ix1, iy1) = at(*to, *inner);
+            let fmt = path_format([
+                P::new(ox0, oy0),
+                P::new(ox1, oy1),
+                P::new(ix1, iy1),
+                P::new(ix0, iy0),
+                P::new(ox0, oy0),
+            ]);
+            let radius = |r: f32| {
+                if outer - inner <= 0.01 {
+                    r.to_string()
+                } else {
+                    length(r)
+                }
+            };
             // Two arcs of different radii, joined by the two radial edges. The
             // outer one runs with the angle (same sweep flag as `Arc`); the
             // inner one runs back, so its flag flips.
@@ -555,8 +593,8 @@ fn write_ink(
                 fmt(iy1),
                 fmt(ix0),
                 fmt(iy0),
-                r = fmt(*outer),
-                ri = fmt(*inner),
+                r = radius(*outer),
+                ri = radius(*inner),
                 back = 1 - sweep
             );
             put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
@@ -574,9 +612,9 @@ fn write_ink(
                     "x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"{}\"",
                     fmt(min.x),
                     fmt(-max.y),
-                    fmt(max.x - min.x),
-                    fmt(max.y - min.y),
-                    fmt(*radius)
+                    length(max.x - min.x),
+                    length(max.y - min.y),
+                    length(*radius)
                 ),
                 style,
                 defs,
@@ -590,7 +628,7 @@ fn write_ink(
                     "cx=\"{}\" cy=\"{}\" r=\"{}\"",
                     fmt(center.x),
                     fmt(-center.y),
-                    fmt(*r)
+                    length(*r)
                 ),
                 style,
                 defs,
@@ -609,8 +647,8 @@ fn write_ink(
                     "cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\"",
                     fmt(center.x),
                     fmt(-center.y),
-                    fmt(*rx),
-                    fmt(*ry)
+                    length(*rx),
+                    length(*ry)
                 ),
                 style,
                 defs,
@@ -627,6 +665,7 @@ fn write_ink(
             rotate,
             text_length,
         } => {
+            crate::ir::check_text(text)?;
             // A label that fails a width check can use `size=0` to hide
             // itself. Omit the invisible element entirely.
             if *size <= 0.0 {
@@ -674,6 +713,7 @@ fn write_ink(
                     }
                 }
             };
+            crate::ir::check_text(&family)?;
             // A run that another colour follows carries the width it was laid
             // out at. The layout added up advances from a font the viewer may
             // not have, and a viewer without it draws the next colour inside
@@ -682,7 +722,7 @@ fn write_ink(
             // shapes, and only the gaps between them take up the difference.
             let fit = match text_length {
                 Some(w) => {
-                    format!(" textLength=\"{}\" lengthAdjust=\"spacing\"", fmt(*w))
+                    format!(" textLength=\"{}\" lengthAdjust=\"spacing\"", length(*w))
                 }
                 None => String::new(),
             };
@@ -729,7 +769,7 @@ fn write_ink(
                 fmt(pos.x),
                 fmt(-pos.y),
                 escape(&family),
-                fmt(*size),
+                length(*size),
                 color.hex(),
                 anchor_name(*anchor),
                 escape(text)
@@ -877,6 +917,15 @@ fn tip_at(out: &mut String, tip: &Tip, seat: tips::Seat, style: &Style) {
     if cmds.is_empty() {
         return;
     }
+    let fmt = path_format(
+        cmds.iter()
+            .flat_map(|cmd| match *cmd {
+                tips::Placed::Move(p) | tips::Placed::Line(p) => [Some(p), None, None],
+                tips::Placed::Curve(a, b, p) => [Some(a), Some(b), Some(p)],
+                tips::Placed::Close => [None; 3],
+            })
+            .flatten(),
+    );
     let put = |d: &mut String, tag: &str, p: P| {
         d.push_str(&format!(" {tag} {} {}", fmt(p.x), fmt(-p.y)));
     };
@@ -941,7 +990,7 @@ fn tip_at(out: &mut String, tip: &Tip, seat: tips::Seat, style: &Style) {
         attrs.push_str(&format!(
             " stroke=\"{}\" stroke-width=\"{}\"",
             c.hex(),
-            fmt(line)
+            length(line)
         ));
         if tip.cap_round {
             attrs.push_str(" stroke-linecap=\"round\"");
@@ -1072,12 +1121,12 @@ fn masked(fade: Fading, b: Bounds, id: &str, gid: &str) -> (String, String) {
          </mask>\n",
         fmt(rx),
         fmt(ry),
-        fmt(rw),
-        fmt(rh),
+        length(rw),
+        length(rh),
         fmt(rx),
         fmt(ry),
-        fmt(rw),
-        fmt(rh)
+        length(rw),
+        length(rh)
     );
     (mask, gradient)
 }
@@ -1101,8 +1150,8 @@ fn radial_ramp(
          cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate({} {}) scale({} {})\">",
         fmt(cx),
         fmt(cy),
-        fmt(0.5 * w),
-        fmt(0.5 * h)
+        length(0.5 * w),
+        length(0.5 * h)
     );
     for (at, kept) in stops {
         out.push_str(&format!(
@@ -1206,14 +1255,14 @@ fn paint(style: &Style, defs: &mut String) -> String {
         attrs.push_str(&format!(
             " stroke=\"{}\" stroke-width=\"{}\"",
             c.hex(),
-            fmt(style.width)
+            length(style.width)
         ));
         if let Some(dash) = style.dash {
             // `stroke-dasharray` takes the same alternating list, in the same
             // units, so the numbers go across as they are. An odd count means
             // something different to SVG — it repeats the list twice to make it
             // even — which is why `Dash` refuses one.
-            let parts: Vec<String> = dash.parts().iter().map(|p| fmt(*p)).collect();
+            let parts: Vec<String> = dash.parts().iter().map(|p| length(*p)).collect();
             attrs.push_str(&format!(" stroke-dasharray=\"{}\"", parts.join(" ")));
             // `dash phase` says how far into the pattern the path starts, which
             // is what SVG's offset counts from too, so the number is not
@@ -1276,6 +1325,32 @@ pub(crate) fn span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
 pub(crate) fn fmt(v: f32) -> String {
     let s = format!("{v:.2}");
     s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+// Keep the usual two decimals for reproducible output across math libraries.
+// A positive dimension below half a hundredth would disappear altogether.
+fn length(v: f32) -> String {
+    if v.abs() <= 0.005 {
+        v.to_string()
+    } else {
+        fmt(v)
+    }
+}
+
+// Use one precision along the whole path so adjacent segments still join.
+fn path_format(points: impl IntoIterator<Item = P>) -> fn(f32) -> String {
+    let mut points = points.into_iter();
+    let Some(first) = points.next() else {
+        return fmt;
+    };
+    let mut prev = first;
+    for p in points {
+        if p != prev && (p.x - prev.x).abs() <= 0.01 && (p.y - prev.y).abs() <= 0.01 {
+            return |n| n.to_string();
+        }
+        prev = p;
+    }
+    fmt
 }
 
 /// The two ends of a linear gradient inside the shape's unit box, for a sweep
@@ -1526,9 +1601,7 @@ fn escape(text: &str) -> String {
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
-            // XML 1.0 has no character below #x20, so a stray control
-            // character would make the whole file unreadable.
-            c if c.is_control() && !matches!(c, '\t' | '\n' | '\r') => {}
+            '\r' => out.push_str("&#13;"),
             c => out.push(c),
         }
     }

@@ -616,3 +616,33 @@ fn chart_column_names_are_text_even_if_they_look_like_colors() {
             .unwrap();
     assert_eq!(svg::to_svg(&actual), svg::to_svg(&expected));
 }
+
+#[test]
+fn data_limits_and_tick_steps_use_the_range_of_the_samples() {
+    let draw = |axis: &str| {
+        helixlang::compile(&format!(
+            "draw chart([0,0],[400,120],x_axis=options({axis})) | line(x=[1e50,1e51],y=[1,2]);"
+        ))
+    };
+    for mode in ["", "logarithmic=true,"] {
+        let auto = draw(mode.trim_end_matches(',')).unwrap();
+        let fixed = draw(&format!("{mode}min=1e50,max=1e51")).unwrap();
+        assert_eq!(svg::to_svg(&auto), svg::to_svg(&fixed));
+    }
+    draw("ticks=options(step=1e50,format='sci')").unwrap();
+    for bad in [
+        "min=1e51,max=1e50",
+        "min=1/0",
+        "logarithmic=true,min=-1",
+        "ticks=options(step=1/0)",
+    ] {
+        assert!(draw(bad).is_err(), "{bad}");
+    }
+    for bad in [
+        "draw circle([1e50,0],1);",
+        "draw grid([0,0],[10,10],step=1e50);",
+        "draw rect([0,0],style=options(min=1e50));",
+    ] {
+        assert!(helixlang::compile(bad).is_err(), "{bad}");
+    }
+}

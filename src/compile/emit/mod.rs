@@ -56,8 +56,24 @@ impl<'a> Compiler<'a> {
             self.active_source = Some(tables.at_line(stmt.line()));
         }
         // A reference to the running box excludes the statement's own items.
-        let before = self.ink_before.replace((font, self.items.len()));
+        let start = self.items.len();
+        let before = self.ink_before.replace((font, start));
         self.emit_stmt(stmt, xf, font);
+        // Nested statements check their own labels before the group is wrapped.
+        if self.diags.is_empty() {
+            for item in &self.items[start..] {
+                if let Item::Text { text, .. } = item
+                    && let Err(msg) = crate::ir::check_text(text)
+                {
+                    self.diags.push(Diag {
+                        line: stmt.line(),
+                        col: 1,
+                        msg,
+                    });
+                    break;
+                }
+            }
+        }
         self.ink_before = before;
         self.active_source = previous;
     }

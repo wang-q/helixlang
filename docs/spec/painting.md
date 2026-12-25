@@ -7,6 +7,8 @@
 普通路径和形状没有指定 `stroke`、`fill`、`pattern`、`style`、`text` 或 `math` 时，补 `stroke="text"`。
 网格、树枝和复合路径也使用默认描边。`paths` 的子路径共用外层样式。
 先确定是否需要补描边，再应用不透明度。
+例如 `circle([0,0],5,width=2)` 有默认描边。写了 `style=options()` 或 `style=options(width=2)` 就不补描边。
+将线宽移入样式时，若要保留原来的圆周，样式中还需写 `stroke="text"`。
 
 ```hxs
 draw circle([0,0],20);

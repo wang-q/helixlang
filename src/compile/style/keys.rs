@@ -24,7 +24,7 @@ impl Key {
     pub(in crate::compile) fn number(&self, diags: &mut Vec<Diag>) -> Option<f32> {
         let name = &self.name;
         match self.value {
-            Some(Value::Num(n)) => Some(n as f32),
+            Some(Value::Num(n)) if (n as f32).is_finite() => Some(n as f32),
             _ => {
                 diags.push(Diag {
                     line: self.line,
@@ -212,7 +212,7 @@ impl Keys {
     ) -> Option<(f32, f32)> {
         let k = self.take(name)?;
         let pair = match k.value {
-            Some(Value::Num(n)) => (n, n),
+            Some(Value::Num(n)) if (n as f32).is_finite() => (n, n),
             Some(Value::Coord(Coord::Abs(a, b))) => (f64::from(a), f64::from(b)),
             _ => {
                 diags.push(Diag {

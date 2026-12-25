@@ -943,3 +943,14 @@ fn batch_keeps_dots_in_source_stems() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn invalid_drawing_text_does_not_write_svg() {
+    let dir = scratch("xml-text");
+    fs::write(dir.join("bad.hxs"), "draw text([0,0],'A\u{ffff}B');").unwrap();
+    let output = run(&dir, &["bad.hxs", "-o", "bad.svg"]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("U+FFFF"));
+    assert!(!dir.join("bad.svg").exists());
+    fs::remove_dir_all(dir).unwrap();
+}

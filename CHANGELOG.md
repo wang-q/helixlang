@@ -2,6 +2,14 @@
 
 ## Unreleased - ReleaseDate
 
+Drawing text containing invalid XML 1.0 characters now fails compilation.
+For unvalidated IR or HTML titles, use `to_svg_with_options` or
+`to_html_with_options` to receive errors. The string-only wrappers panic
+on invalid characters. SVG preserves small dimensions and nearby path
+points. Numeric axis limits and tick intervals now accept finite data
+values beyond the drawing coordinate range.
+
+
 ### Breaking changes for 0.4
 
 HXS accepts complete HelixExpr programs. Native and WebAssembly builds

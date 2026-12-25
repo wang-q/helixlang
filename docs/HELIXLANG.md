@@ -235,6 +235,7 @@ HelixLang 在 HelixExpr 上加四条绘图指令。构造图元、设置选项�
 图形构造函数先接收位置参数，再接收命名参数。`circle([0,0],8, stroke="warm", width=2)`
 中，`[0,0]` 和 `8` 指定圆心和半径，`stroke` 和 `width` 指定描边色和线宽。
 名字区分大小写，须完整写出。每个名字只可出现一次，用位置参数给了半径就不能再写 `r=`。
+同一调用中写两次 `r=` 在解析时就报错。位置参数与 `r=` 同时指定半径，在调用绘图函数时才报错。
 颜色名、线型、方位和模式都用文本，如 `dash="dotted"` 和 `anchor="east"`。
 
 等号右边可以放表达式，包括管道、占位符和 `as` 绑定。`width=width("abc",12)`
@@ -1086,6 +1087,7 @@ draw line([0,40],[80,40], stroke="warm");
 `x_axis` 和 `y_axis` 各接收一个选项组，如 `x_axis=options(grid=true, ticks=options(about=5, minor=1))`。
 
 - [数值轴](spec/chart.md#范围与刻度)接受 `min`、`max`、`grid`、`logarithmic` 和 `ticks`。
+  显式上下限与刻度间隔使用和样本相同的[数值精度](spec/chart.md#数值精度)。
   [对数轴](spec/chart.md#对数轴)的十进制指数范围为 −323 到 308。
 - `ticks` 用正步长 `step` 或整数 `about`（1 到 2048，默认 5）。对数轴的 `step` 是整数。
   `minor` 是 0 到 2047 的整数，默认 0。每根数值轴的主次刻度合计不超过 2048 个。
@@ -1107,6 +1109,9 @@ draw line([0,40],[80,40], stroke="warm");
 普通文字的显示和缺字处理取决于[字体模式](spec/output.md#字体与缺字)。
 
 ## 5. 渲染与来源
+
+编译时检查 `Item::Text` 中的文字。遇到 XML 1.0 不允许的字符时，报告绘制语句和字符码位。
+纯计算的字符串不受这项限制。详见[文字与数值](spec/rendering.md#文字与数值)。
 
 读取 `Figure` 的渲染器按[绘制次序](spec/rendering.md#绘制一幅图)处理每一层，按[基线](spec/rendering.md#基线换算)放置文字。
 SVG 的纵坐标和元素见[写出规则](spec/rendering.md#svg-坐标)。要从图形定位到原文，

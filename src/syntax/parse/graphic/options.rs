@@ -434,6 +434,14 @@ fn option(
             }
             Some(ast::Value::Walk(walk))
         }
+        // Axis options use data units. Only the mapped position must fit f32.
+        "min" | "max" | "step" if owner == "options" && value.as_f64().is_some() => {
+            let n = value
+                .as_f64()
+                .filter(|n| n.is_finite())
+                .ok_or_else(|| format!("`{key}` requires a finite number"))?;
+            Some(ast::Value::Num(n))
+        }
         "step" if owner == "grid" => {
             let step = slots::option_value(key, value.clone())?;
             if !matches!(

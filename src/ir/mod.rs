@@ -5,6 +5,19 @@
 //! item carries both the source string and its first-pass drawing parts. Writers
 //! may use those parts directly or ask the typesetter for an SVG fragment.
 
+/// Drawing text must be representable in XML 1.0, including host-supplied labels.
+pub(crate) fn check_text(text: &str) -> Result<(), String> {
+    if let Some(ch) = text.chars().find(|&ch| {
+        !matches!(ch, '\t' | '\n' | '\r' | ' '..='\u{fffd}' | '\u{10000}'..='\u{10ffff}')
+    }) {
+        return Err(format!(
+            "Drawing text cannot contain U+{:04X} (invalid XML character)",
+            ch as u32
+        ));
+    }
+    Ok(())
+}
+
 mod geometry;
 mod item;
 mod math;

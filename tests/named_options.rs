@@ -334,3 +334,53 @@ fn disabling_categorical_keeps_other_numeric_axis_options() {
                 | line(x=[1,2], y=[1,2]);")
     );
 }
+
+#[test]
+fn duplicate_names_are_static_but_drawing_fields_need_a_call() {
+    for (expr, static_error) in [
+        ("circle([0,0],r=1,r=2)", true),
+        ("circle([0,0],1,fil='bg')", true),
+        ("window([1,2],1,1,step=1)", true),
+        ("circle([0,0],1,r=2)", false),
+        ("point([0,0],'a',name='b')", false),
+        ("text([0,0],'a',text='b')", false),
+        ("grid([0,0],[1,1],1,step=2)", false),
+    ] {
+        for skipped in [
+            format!("if(false,{expr},1)"),
+            format!("each [] as @i {{ {expr}; }}"),
+        ] {
+            assert_eq!(execute(&skipped).is_err(), static_error, "{skipped}");
+        }
+        assert!(
+            execute(&format!("each [1] as @i {{ {expr}; }}")).is_err(),
+            "{expr}"
+        );
+    }
+}
+
+#[test]
+fn extracting_width_into_a_style_requires_an_explicit_stroke() {
+    let direct = svg("draw circle([0,0],5,width=2);");
+    assert_eq!(
+        direct,
+        svg("draw circle([0,0],5,style=options(width=2),stroke='text');")
+    );
+    for style in ["options()", "options(width=2)"] {
+        let output = svg(&format!("draw circle([0,0],5,style={style});"));
+        assert!(!output.contains("stroke=\"#"), "{output}");
+    }
+}
+
+#[test]
+fn reused_groups_register_names_for_the_whole_figure() {
+    let twice = |child: &str| {
+        format!(
+            "group([{child}]) as @g;
+        draw @g | with(at=[10,10],name='a');
+        draw @g | with(at=[50,10],name='b');"
+        )
+    };
+    assert!(compile(&twice("circle([0,0],6,name='inside')")).is_err());
+    assert_eq!(compile(&twice("circle([0,0],6)")).unwrap().items.len(), 2);
+}
