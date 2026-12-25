@@ -142,7 +142,7 @@ impl<'s> Drawing<'s> {
         })
     }
 
-    fn expression_fault(
+    pub(super) fn expression_fault(
         &self,
         offset: usize,
         error: expr::DetailedError,
@@ -242,6 +242,22 @@ impl Plan<'_> {
             &mut expr::Host<'_>,
         ) -> Result<T, expr::DetailedError>,
     ) -> Result<T, Fault> {
+        self.run_with(vars, drawing, eval, |e, message| {
+            drawing.expression_fault(self.offset, e, message)
+        })
+    }
+
+    pub(super) fn run_with<T, E>(
+        &self,
+        vars: &Bindings,
+        drawing: &Drawing,
+        eval: impl FnOnce(
+            &expr::Program<'_>,
+            &[Value],
+            &mut expr::Host<'_>,
+        ) -> Result<T, expr::DetailedError>,
+        report: impl FnOnce(expr::DetailedError, Option<graphic::CallError>) -> E,
+    ) -> Result<T, E> {
         let row = drawing.row.map_or(&[][..], |r| r.values);
         let mut values = Cow::Borrowed(row);
         if !self.inputs.is_empty() || !self.locals.is_empty() {
@@ -264,7 +280,7 @@ impl Plan<'_> {
                 Kind::Domain
             })
         })
-        .map_err(|e| drawing.expression_fault(self.offset, e, message))
+        .map_err(|e| report(e, message))
     }
 }
 
