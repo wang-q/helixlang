@@ -2,7 +2,7 @@
 
 本文说明 HelixLang 如何选择语言能力，以及实现与 TikZ、CeTZ 的差异。
 查写法与报错规则见[规范目录](spec/README.md)，查实现位置见[源码的分工](#源码的分工)，
-逐项考证见[设计笔记索引](design/README.md)。本文的 PGF 行号对应 3.1.12，CeTZ 行号对应 0.5.3。
+与参考项目的不同取法见[语言边界](#参考实现与语言边界)，逐项考证见[设计笔记索引](design/README.md)。本文的 PGF 行号对应 3.1.12，CeTZ 行号对应 0.5.3。
 
 ## 新增能力的判据
 
@@ -135,16 +135,74 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 CeTZ 把振幅除以二作为偏移量。这里的 `amplitude` 和锯齿、正弦波一样，直接给出到原路径的距离。
 曲线上的折点按弧长取样，各自沿当地法向偏移。
 
+### 字体度量与公式排版
+
+PGF 读取 TeX 字盒的宽、高、深（`pgfmoduleshapes.code.tex:851–854`），
+`text width` 由 `minipage` 断行后再加内边距（`tikz.code.tex:1132,3888`）。
+CeTZ 调用 Typst 的 `std.measure`（`src/canvas.typ:147–204`、`src/draw/shapes.typ:1082`）。
+HelixLang 在编译时量字，写出端共用同一份断行、基线和形状尺寸。
+
+[字体度量](../src/text/font.rs)用 `cmap` 从字符查出字形，累加 `hmtx` 中的步进，
+除以 `head` 中每 em 的单位数，再乘字号。上伸与下伸取自 `hhea`。
+`Font::measured` 区分实际字形与[估宽](spec/text.md#正文行内标记与字宽)。
+`width("ABC",12)` 与普通正文共用这套量法，内置正体量得 21.90。
+等宽字的步进、上伸和下伸固定为 0.600、0.935、0.265 em。
+
+内置无衬线与衬线的正体、粗体分别来自 Noto Sans SC 和 Noto Serif SC。
+拉丁斜体用 Arimo 和 Tinos，95 个可打印 ASCII 字符的步进分别与 Arial 和 Times New Roman 的斜体相同。
+[语法图](tutorials/04-diagrams-as-simple-graphs.hxs)中 `unsigned integer` 用 12 号衬线字。
+[切面测试](../tests/cut.rs)把正体换成斜体，字宽从 97.25 变为 80.32，含两侧留白的框宽从 103.25 变为 86.32。
+
+[公式引擎](../src/text/math.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
+外部字号、颜色和诊断仍由宿主处理。嵌入 SVG 时优先读 `viewBox` 的四个数，
+无法取得有效范围时用布局的宽、高、深。缩放误差与斜体裁切见[公式的 SVG 写出](HELIXLANG.md#41-元素与属性)。
+
 ### 文字与矩阵
 
 [逐字沿路径排版](topics/nodes.md#逐字沿路径排版)沿用 PGF 的 `text along path`。
 `pgflibrarydecorations.text.code.tex:114–122` 在放置字盒之前和之后各走半个字宽。
 `along` 按这个顺序用 `geom::at` 取点与切向，逐字写成 `Item::Text`。路径回头时保留行进方向，
-逐字翻正会让相邻的字朝向相反。`sloped` 仍取一处切向旋转整行。
+逐字翻正会让相邻的字朝向相反。[`sloped`](spec/text.md#沿路径放置文字) 取一处切向旋转整行。
+PGF 在切向的横分量为负时翻转方向（`pgfcoretransformations.code.tex:481–487,576–583`），
+[反向标注测试](../tests/upsidedown.rs)核对这次翻转对文字方向和偏移方向的影响。
 
 多行按各行的上高与下深排版。矩阵参考 PGF 的 `pgfmodulematrix.code.tex`，先量每格再定列宽。
 
+[行内标记](../src/text/runs.rs)沿用 Pandoc 与 djot 在方括号后写属性的做法，
+嵌套时颜色与切面分别继承。[多段正文](spec/text.md#多段文字的起点)按未取整的步进累加，
+每段落到图上时才取整。旋转[混排行](spec/text.md#正文与公式之间的间距)时，
+[排版器](../src/compile/layout/content.rs)先把各段盒心绕整行中心旋转，再按各段的上高和下深还原基线。
+写出端绕各段自己的盒心旋转，公式与普通文字仍在同一条基线上。
+
+TikZ 的 `transform shape` 把外层变换也作用在节点上。手册第 244 页第三行的 B 转过
+90° + 60°（`pgfmanual-en-tikz-shapes.tex:1795–1810`）。HXS 的[形状旋转](spec/shapes.md#边框与旋转)
+与[组缩放](spec/groups.md#局部变换)分别处理，字号按画布上的长度计算。
+
+### 标注的方向
+
+TikZ 的 `quotes` 展开为 `label` 或 `edge node`（`pgfmanual-en-tikz-shapes.tex:2170,2394,2407,2783`）。
+PGF 用 `append after command` 在主节点之后另起标注节点（`tikz.code.tex:890–905`）。
+手册第 251 页的主节点转了 90°，红色的 R 仍直立。HXS 也分开计算形状上的落点和标注的朝向。
+
+第 250 页的两幅图分别沿节点的东方和纸面正东取点。两种情况下，标注自身的锚点都按纸面方向选择
+（`tikz.code.tex:803–816,4486–4522`）。[旋转形状上的标注](spec/text.md#旋转形状上的标注)同时展示两种取法。
+文字框留白沿用 PGF 的 `inner sep=.3333em`（`pgfmoduleshapes.code.tex:888–889`）。
+沿路径的标注直接取点，`near start` 和 `near end` 分别对应 `on_path` 的 0.25 和 0.75。
+
+### 引脚上的蛇形
+
+手册第 252 页的三条引线都从 4 pt 的直段开始（`pgfmanual-en-tikz-shapes.tex:2347–2354`），
+换算后约为 8.44 像素。PGF 的 `snake` 在首尾各画四分之一波，之间交替画半波
+（`pgflibrarydecorations.pathmorphing.code.tex:162–207`）。周期与振幅取自 `pgfmoduledecorations.code.tex:41–42`。
+`geom::snake` 每周期采样十六段，固定两端，箭头也沿这条折线裁边。
+[引线测试](../tests/snake_pin.rs)核对直段和波形。
+
 ### 树布局
+
+独立图稿和 WASM 从 Newick 读入树，已有节点的调用方可以[直接绘制外部树](INTEGRATIONS.md#直接绘制外部树)。
+[万叶树对照](maintenance/hosts.md#外部树与-newick)中，两种入口给出的叶序和坐标一致。
+HelixLang 读取单棵树，跳过方括号注释。NHX 的解释留给调用方。
+若要与 necom 共用解析器，需先对齐注释保留、缺失枝长和多树输入的处理。
 
 [分类树的注释列](topics/tree.md)用枝端坐标对齐。[按枝长或层级排布](spec/trees.md#叶序与枝长)时，
 `name` 把带标签的节点登记为点，文字宽度与字号不改变枝端的位置。
@@ -231,9 +289,82 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 [PDF 文档信息](design/14-pdf.md)由写出端接收。同一份 IR 可以用不同的标题、作者和主题导出。
 
+## 参考实现与语言边界
+
+PGF 文件相对于 `ref/pgf_3.1.12.tds/tex/generic/pgf/`，手册源码在同一发行包的 `pgf/`。
+CeTZ 文件相对于 `ref/cetz-0.5.3/`。下列对照按图稿要表达的关系组织。
+
+### 表达式、样式与作用域
+
+TikZ 用 TeX 宏解释路径，连标注的冒号也在解析时单独处理（`tikz.code.tex:690–695`）。
+作用域结束时 TeX 恢复局部定义，PGF 另存线宽与颜色（`pgfcorescopes.code.tex:48–65`）。
+CeTZ 的 `canvas` 接收 Typst 代码块的结果，退出 `scope` 时只向外传递节点和共享状态
+（`manual.typ:99–105,144–159`、`src/canvas.typ:43–71`、`src/draw/grouping.typ:85–100`）。
+HXS 把[图元作为值](spec/graphics.md)传递，执行 `draw` 才登记图形名。
+[表达式的可见范围](spec/programs.md#混合程序的作用域)与[绘图名字的查找](HELIXLANG.md#24-作用域与命名)分别确定。
+
+TikZ 的 `.style` 给一组键命名，键按次序生效（`pgfmanual-en-tikz-scopes.tex:198`）。
+CeTZ 逐键合并函数、元素类型和全局样式（`docs/basics/styling.mdx:68`、`src/styles.typ:203–220,269–345`）。
+HXS 把[样式作为默认值](spec/groups.md#样式提供默认选项)，分步修改用 `with`。
+固定选项表能区分拼写错误和选错图形。[诊断测试](../tests/dsl.rs)核对 `line` 上的 `widht` 和 `color`，
+前者建议 `width`，后者提示用 `stroke`。[命名参数测试](../tests/named_options.rs)另查重复项和错误位置。
+
+### 基向量是单位阵
+
+TikZ 的 `xyz` 把三个分量分别乘以基向量再相加。`xyz polar` 沿两根基向量确定的椭圆取点
+（`pgfmanual-en-tikz-transformations.tex:59–149`、`pgfmanual-en-tikz-coordinates.tex:127–296`）。
+HXS 的 `[a,b]` 表示 `a·[1,0] + b·[0,1]`。TikZ 默认的第三根轴 `(−3.85mm,−3.85mm)`
+对应 `[-23.1,-23.1]`，见[第三条轴](topics/coordinates.md#第三条轴)。
+成组变换路径时，`affine` 和 `viewport` 同时映射端点和控制点，见[路径锚点与局部坐标](design/01-coordinates.md#路径锚点与局部坐标)。
+
+CeTZ 可注册坐标解析器（`src/coordinate.typ:283`、`src/draw/util.typ:45–57`）。
+HXS 只保存[已有坐标运算与实参](spec/coordinates.md#何时能求出两个数)。名字引用延后到布局时求解，
+便于把同一项运算放进不同的组。相对步进与 CeTZ 的 `rel`、`update` 对照见 `docs/basics/coordinate-systems.mdx:52–66`。
+
+### 起点、接缝和闭合
+
+PGF 用 soft path 暂存路径命令（`pgfsyssoftpath.code.tex:13–36`）。
+CeTZ 在路径上求长度与位置，最后由 `canvas` 排序并生成 Typst 图形
+（`src/path-util.typ:190–308`、`src/canvas.typ:100–206`）。
+HXS 先收集名字和路径，再用同一份几何计算取点、裁边和装饰。
+
+TikZ 的 `current point is local` 在退出作用域时恢复参考点，`current subpath start` 取本段起点
+（`pgfmanual-en-tikz-coordinates.tex:1033–1061`、`pgfmanual-en-tikz-paths.tex:200–211`）。
+HXS 可以先绑定起点再回到它。首尾重合时两端仍各自封口，`close=true` 才在接缝处按折角相接，
+见[收口](topics/paths.md#收口)。CeTZ 的 `compound-path` 与 `merge-path` 分别对应
+[分开起笔和拼接](spec/paths.md#复合路径)（`src/draw/shapes.typ:1982,2056`）。
+TikZ 可在已有路径后接 SVG 数据（`pgfmanual-en-tikz-paths.tex:832–846`），
+HXS 的 [SVG 路径数据](HELIXLANG.md#43-svg-路径数据)从 `M` 或 `m` 起笔。
+
+TikZ 的 `preaction` 和 `postaction` 让同一路径按另一套样式再画一次
+（`pgfmanual-en-tikz-actions.tex:1270–1400`）。手册第 187 页的蓝色外沿可以用
+[两次绘制](spec/painting.md#同一路径的多次绘制)得到。第 188 页的矩形和圆要共用填充，需合并子路径。
+
+### TikZ 与 PGF
+
+按 PGF 3.1.12 的文件名统计，`frontendlayer/tikz/libraries/tikzlibrary*.code.tex` 有 59 个，
+`libraries/pgflibrary*.code.tex` 有 18 个。去掉前缀和后缀后有 13 个重名，合计 64 个库名。
+早期对照排除了 `snakes` 和 `profiler`，因此记作 62 个。
+`remember picture` 和 `current page` 依赖图在宿主页面中的位置（`pgfmanual-en-tikz-shapes.tex:2846–2993`）。
+HXS 的 `page` 只设置[本图的纸张](spec/groups.md#纸张设置)，可用浮动组排除不参与自动画框的图元。
+
+### CeTZ
+
+CeTZ 0.5.3 的 `src/draw.typ` 从八个文件导入 51 个名字。同一项绘图任务可以用多个 HXS 函数表达，
+接口数不能用来计算图稿覆盖率。
+
+- `grouping.typ` 的 11 项和 `transformations.typ` 的 8 项覆盖组、名字和变换。
+  HXS 的[组名](design/01-coordinates.md#组也是一个形状)指向包围盒，组内名字仍在全图查找。
+  组可平移、旋转、统一缩放，六参数仿射变换只用于路径。
+- `styling.typ` 的 4 项涉及样式和记号。CeTZ 可注册记号（`src/mark.typ:243–337`），
+  HXS 的[路径记号](spec/arrows.md#路径上的记号)从固定表选取形状。
+- `shapes.typ` 的 19 项涉及基本形状、文字和曲线。三点构造、Catmull–Rom 和 Hobby 插值见[曲线](spec/paths.md#曲线)。
+- `boolean.typ` 和 `clip.typ` 各 1 项，分别对应[区域运算](#区域布尔)和[裁切组](spec/groups.md#裁切的范围)。
+  `projection.typ` 的 5 项对应[场景与坐标平面](spec/projection.md)。
+- `util.typ` 的 2 项是版本断言与注册坐标解析器。HXS 使用构建时选定的库版本和固定的坐标运算。
+
 ## 核对记录
 
-[与 TikZ 和 CeTZ 的对照](design/06-reference-and-open.md)按绘图任务说明取舍。
 [手册逐例记录](design/09-chapter-account.md#数法)核对同一幅图能否画出，
 [PGF 源码核对表](design/12-pgf-check.md)按问题列出出处。改动规范时，
 用对应的图稿核对诊断、IR 和输出，在[规范目录](spec/README.md)下按主题给出规则，总规范列明可用的写法、选项和默认值。设计笔记保留理由和证据。

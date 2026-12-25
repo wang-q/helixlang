@@ -289,7 +289,7 @@ fn a_turned_group_turns_every_subpath() {
 fn a_path_that_returns_to_its_start_is_not_closed() {
     // PGF manual p. 155, `pgfmanual-en-tikz-paths.tex:200-211`.
     // Returning to the start leaves two caps there. Closing the path
-    // joins them at the corner. See `docs/design/06-reference-and-open.md`.
+    // joins them at the corner. See the path comparison in `docs/DESIGN.md`.
     let open =
         "draw line([0, 0],[60, 0],[60, 60],[0, 60],[0, 0], width=12, stroke='#ffffff');";
     let fig = ok(open);

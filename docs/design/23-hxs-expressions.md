@@ -342,7 +342,7 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 在 HelixLang `2ef6c99`、HelixExpr `2b16f9c`、Linux x86_64、rustc 1.100.1 上，
 运行 `cargo build --locked --release --example expr_cost`，再单独启动生成的程序五次，取中位数。
 `@data` 是十万个整数。创建 `x => item(@data,@x)` 的闭包耗时 0.401 微秒，
-随后调用 100 次共用 7.394 微秒。该程序还单独测量[百万点的图元构造](17-library.md#多系列点线图)。
+随后调用 100 次共用 7.394 微秒。该程序还单独测量[百万点的图元构造](../maintenance/hosts.md#百万点的图元构造)。
 
 ### 原型的逐行求值
 

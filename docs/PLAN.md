@@ -12,7 +12,7 @@
 
 ## 大规模系统发育树
 
-用 necom 的 Forest 和 SVG 输出核对叶序、枝长与注释。通过[外部树接口](design/17-library.md#直接绘制外部树)读取已有节点。NHX 由 necom 解释，保留其 TeX 出口。
+用 necom 的 Forest 和 SVG 输出核对叶序、枝长与注释。通过[外部树接口](INTEGRATIONS.md#直接绘制外部树)读取已有节点。NHX 由 necom 解释，保留其 TeX 出口。
 
 - [ ] 按叶行分页或分块，沿用同一横向比例，核对跨页枝条连续、标签无遗漏或重复。用一万叶平衡树、梳状树与多分叉树验证。
 - [ ] 十万叶概览可省略标签并局部栅格化，百万叶按子树折叠。记录耗时、峰值内存和输出尺寸。
@@ -30,12 +30,12 @@
 ## 供 tva 和 necom 调用的绘图能力
 
 [三个项目的分工](ROADMAP.md#三个项目的分工)列出各自已有的能力和拟验证的方向。
-HelixLang 负责通用绘图与文件输出，调用入口见 [Rust 接口核对](design/17-library.md)。
+HelixLang 负责通用绘图与文件输出，调用入口见 [Rust 调用入口](INTEGRATIONS.md#rust-调用入口)。
 保留 tva 的终端绘图和 necom 的现有输出。暂不实现 R 图形设备，出图无需安装 R、TeX 或 Cairo。
 
 终端的[六点对照](design/21-terminal.md#与-tva-核对六个点)和[大批量散点实测](design/21-terminal.md#十万与百万个点)分别核对布局与资源用量。
-混合位图和多页文档见[位图与分页](design/17-library.md#位图与分页)。
-插值、翻转和裁切的核对方法见[与 tikzDevice 核对位图](design/17-library.md#与-tikzdevice-核对位图)。
+混合位图和多页文档见[位图与分页](INTEGRATIONS.md#位图与分页)。
+插值、翻转和裁切的核对方法见[与 tikzDevice 核对位图](maintenance/rendering.md#与-tikzdevice-核对位图)。
 
 ## 现有边界
 

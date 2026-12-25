@@ -1,6 +1,6 @@
 # 文字、公式与标注
 
-[规范目录](README.md) · [文字选项与数字格式](HELIXLANG.md#25-文本与数学) · [形状与锚点](shapes.md) · [字体度量的依据](https://github.com/wang-q/helixlang/blob/main/docs/design/05-text.md)
+[规范目录](README.md) · [文字选项与数字格式](HELIXLANG.md#25-文本与数学) · [形状与锚点](shapes.md) · [字体度量的依据](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#字体度量与公式排版)
 
 本页的尺寸示例使用内置字体度量。默认 SVG 由查看器选择可用的中文字形。
 直接导出 PNG 或 PDF 时，含中文的示例须用 [`--font`](HELIXLANG.md#71-命令行-hxs) 提供覆盖这些字的字体文件。更换字体会改变量出的尺寸。
@@ -62,6 +62,18 @@ draw text([@bar / 2,10],@label, anchor="center",
 柱宽为 60 时，标签的中心在 `[30,10]`。把宽度改为 20，字号为零，图中只剩矩形。
 独立正文、公式和文字行的 `size=0` 省去绘制，仍检查选项、行内标记和公式。
 
+### 多段文字的起点
+
+下面把标题排成粗体，再接两个正体词。空格占用宽度。
+
+```hxs
+draw text([0,0],"[Proposition I]{cut=bold} at [A]{color=warm}", size=16);
+```
+
+按内置字体量，16 号的 `Proposition I` 用正体宽 89.79，粗体宽 101.57。
+三个可见文字段的横坐标依次为 0、105 和 123。SVG 给每段写入 `textLength`，
+宽度依次为 101.57、13.92 和 9.18。最后一段只有一个字母，也保留所量的宽度。
+
 ## 公式样式
 
 带坐标的 `math` 默认用行间样式，`inline=false` 也取行间样式。`inline=true` 选择行内样式。
@@ -117,6 +129,15 @@ draw row([60,240],["半径 ",math("r")," 的圆面积是 ",math(q(\pi r^2))], si
 math("x^2", color="warm") as @term;
 draw row([0,60],["平方",@term,"\n",text("根", cut="bold"),math("x")], matrix=true);
 ```
+
+### 正文与公式之间的间距
+
+```hxs
+draw row([0,0],["A",math("x"),text("B", color="warm")], size=16, gap=4);
+```
+
+公式两侧各留 4 个逻辑像素。A 和 B 的基线都在纵坐标 0，横坐标分别为 0 和 26。
+`row` 排到 A 时还要定位后面的公式，SVG 为 A 写入 `textLength`。末段 B 使用自然字宽。
 
 ## 旋转、路径与底色
 
@@ -286,3 +307,17 @@ draw circle([300, 80],40, stroke="accent", text="q")
   `shorten` 从形状一端移动引线起点。负数移进形状，正数向字端缩，超过原长度时线段反向。
 - `snake=true` 将引线变为周期 10pt、振幅 2.5pt 的正弦波，两端位置不动。
   `snake=d` 在起点保留 d 个逻辑像素的直段。d 不能为负，达到引线长度时整条保持直线。
+
+### 旋转形状上的标注
+
+```hxs
+options(snake=8.44, arrow=tip("to", at="start")) as @lead;
+draw rect([60,40], size=[64,30], rotate=30, text="A", stroke="accent")
+    | label(["north",text("B", outline=true, color="warm")])
+    | pin(["east",text("C", absolute=true, gap=48, pinedge=@lead)]);
+```
+
+矩形逆时针旋转 30°，北侧的 B 随边框移到左上方，文字保持直立。
+`outline=true` 给 B 加框，默认四边各留三分之一字号。
+C 用 `absolute=true`，从矩形中心向纸面正东取边界点。引线沿水平方向先走 8.44，再开始起伏，
+箭头指向矩形。C 的字盒左边在横坐标 138 处。

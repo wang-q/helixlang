@@ -118,7 +118,7 @@ Rust 的 `pdf::to_pdf_pages` 和 `pdf::to_pdf_document` 按输入次序写多页
 
 印刷 SVG 的宽高按每毫米 6 个逻辑像素换算，`viewBox` 仍使用逻辑像素。
 用 `png::rasterize` 把局部区域栅格化后，位图按原区域放回。倍率只改变采样密度，不扩大画框或页面。
-[印刷 SVG 与 PDF](https://github.com/wang-q/helixlang/blob/main/docs/design/17-library.md#位图与分页)按顶层图元下标插入位图。下标 0 在第一个图元之前，
+[印刷 SVG 与 PDF](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#位图与分页)按顶层图元下标插入位图。下标 0 在第一个图元之前，
 `items.len()` 在末尾。相同下标按传入次序绘制，越界报错。
 
 ## 终端预览

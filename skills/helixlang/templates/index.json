@@ -168,7 +168,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/spec/text.md",
-   "line": 232,
+   "line": 253,
    "lock": "spec",
    "statements": [
     "draw",
@@ -194,7 +194,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/spec/text.md",
-   "line": 169,
+   "line": 190,
    "lock": "spec",
    "statements": [
     "as",
@@ -422,7 +422,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1072,
+   "line": 1071,
    "lock": "spec",
    "statements": [
     "layer",

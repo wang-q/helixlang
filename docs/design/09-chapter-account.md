@@ -2,7 +2,7 @@
 
 核对 PGF 3.1.12 手册第 13–17 章时，417 个示例中有 384 个可以用 HelixLang 画出同一幅图。
 以下保留核对时的语法和判定，后续新增能力未计入表中。
-现行写法见[数组坐标](../spec/coordinates.md)和[专题](../topics/)，取舍见[与参考实现的差异](06-reference-and-open.md)。
+现行写法见[数组坐标](../spec/coordinates.md)和[专题](../topics/)，取舍见[与参考实现的差异](../DESIGN.md#参考实现与语言边界)。
 
 ## 数法
 
@@ -10,10 +10,10 @@
 第 17 章的 129 例中有 1 例被整段注释，这 3 例不计。判定时看能否表达示例要说明的关系。
 
 - 坐标可以换一种写法。`canvas cs:`、`xyz` 与单位运算换算成相同的位置后，算能画。
-- 节点可以另写 `text` 放置标注。每处标注的颜色、名字、间距、引线、边框与[方向](06-reference-and-open.md#标注的方向)
+- 节点可以另写 `text` 放置标注。每处标注的颜色、名字、间距、引线、边框与[方向](../DESIGN.md#标注的方向)
   都计入。整图的 `every label`、`every pin edge` 和多行标注的 `centered` 未计入。
 - `edge` 按[多条分支](../topics/paths.md#挂几条)核对。引号写法的 15 例分别按
-  [节点标注](06-reference-and-open.md#标注自己的选项)和路径上的文字核对。
+  [节点标注](../spec/text.md#旋转形状上的标注)和路径上的文字核对。
 - `foreach` 用来重复放置图元时，逐项画出同一张图也算能画。
   以循环本身为内容的两个 `node foreach` 示例归入“不在语言里”。
 
@@ -40,7 +40,7 @@
 y={(-1cm,0cm)}` 那条 `(30:1) … (180:1)` 是默认的六边形转了 90°（`tests/polar.rs` 的
 `a_turned_basis_is_a_turned_group`）；单位算术 `(2cm, -5mm+2pt)` 写成 `-25.78`。六张图都渲过、
 与 PDF 的矢量对过，第 137 页那两张三根轴的图是同一张（`xyz cs` 与隐式的三个分量）。理由在
-[基向量是单位阵](06-reference-and-open.md#基向量是单位阵)。
+[基向量是单位阵](../DESIGN.md#基向量是单位阵)。
 
 ### `Barycentric Systems`
 
@@ -121,7 +121,7 @@ move-to 那个点，而这里每一段的起点都写在语句里。手册那张
 却不是一个闭合路径，起点那里是两个平头端点，缺一个角；写成 `line (0, 0) (60, 0) (60, 60)
 (0, 60) (0, 0) width=12` 画出来就是那张图（[收口](../topics/paths.md#收口)把这一张与写 `close`
 的那一张并排放，`tests/paths_stmt.rs` 的 `a_path_that_returns_to_its_start_is_not_closed`
-钉着）。起点可直接复用，闭合需要单独指定，见[起点、接缝和闭合](06-reference-and-open.md#起点接缝和闭合)。
+钉着）。起点可直接复用，闭合需要单独指定，见[起点、接缝和闭合](../DESIGN.md#起点接缝和闭合)。
 
 ### `Rounding Corners`
 
@@ -471,7 +471,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`）、`pin edge={<-,shorten <=1pt}`
   （`pinedge=options(arrow=tip("to", at="start"), shorten=2.11)`）。第 252 页那三条引脚印出来是正弦波，不是直线：
   `pinedge=options(snake=8.44, arrow=tip("to", at="start"))`，`snake` 走 PGF 的波形，参数是起头留
-  直的像素数（手册 4pt 按 `PT` 折成 8.44），做法见[引脚上的蛇形](06-reference-and-open.md#引脚上的蛇形)。
+  直的像素数（手册 4pt 按 `PT` 折成 8.44），做法见[引脚上的蛇形](../DESIGN.md#引脚上的蛇形)。
 - `The Quotes Syntax` 10 / 10、`Nodes on Edges: Quotes Syntax` 5 / 5：引号在 TikZ 里是
   `label={[选项]文字}` 的另一种拼法（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），这门
   语言写的就是后一种：`"my label" red` 是 `label=[#ff0000]"my label"`，`"$90^\circ$"
@@ -483,7 +483,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `size=`；矩阵那张的第五行 `"label" {red,draw,thick}` 是
   `label=[#ff0000 draw width=thick]"label"`。
 - `Referencing a Node in a Different Picture` 5 例与 `Referencing the Current Page Node` 3 例
-  都依赖[宿主页面中的位置](06-reference-and-open.md#tikz-与-pgf)。前两例的节点在正文中，
+  都依赖[宿主页面中的位置](../DESIGN.md#tikz-与-pgf)。前两例的节点在正文中，
   `current page` 的三例用到页角与页心。只需实现 `overlay` 对画框的效果时，
   可以用 `bbox` 固定画框，也可以让[浮动组](04-ink.md#图元与自动画框)不扩大画框。
 - `Late Code and Late Options` 2 / 2：第 261 页那两张图逐像素一样，差别只在事后怎么把标注挂

@@ -172,11 +172,11 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/spec/charts.md"), 5),
         (include_str!("../docs/spec/arrows.md"), 22),
         (include_str!("../docs/spec/output.md"), 2),
-        (include_str!("../docs/spec/text.md"), 15),
+        (include_str!("../docs/spec/text.md"), 18),
         (include_str!("../docs/spec/paths.md"), 10),
         (include_str!("../docs/spec/projection.md"), 4),
         (include_str!("../docs/spec/shapes.md"), 7),
-        (include_str!("../docs/spec/painting.md"), 5),
+        (include_str!("../docs/spec/painting.md"), 6),
     ] {
         let examples = fenced_examples(manual, "hxs");
         assert_eq!(examples.len(), count, "{}", manual.lines().next().unwrap());
@@ -522,6 +522,57 @@ fn the_ball_shading_table_matches_the_emitted_colour_stops() {
 }
 
 #[test]
+fn documented_runs_and_inline_formulas_preserve_their_spacing() {
+    use helixlang::Item;
+
+    let text = include_str!("../docs/spec/text.md");
+    let title = section_drawing(text, "### 多段文字的起点");
+    assert_eq!(title.items.len(), 3);
+    for (run, (x, width)) in
+        title
+            .items
+            .iter()
+            .zip([(0., 101.57), (105., 13.92), (123., 9.18)])
+    {
+        assert!(matches!(run, Item::Text { pos, text_length: Some(w), .. }
+            if pos.x == x && (w - width).abs() < 0.005));
+    }
+
+    let row = section_drawing(text, "### 正文与公式之间的间距");
+    assert!(matches!(&row.items[..], [
+        Item::Text { pos: a, text_length: Some(_), .. },
+        Item::Math { pos: x, .. },
+        Item::Text { pos: b, text_length: None, .. },
+    ] if a.x == 0. && b.x == 26. && a.y == x.y && x.y == b.y));
+}
+
+#[test]
+fn documented_frame_includes_the_wider_of_two_strokes() {
+    use helixlang::Item;
+
+    let painting = include_str!("../docs/spec/painting.md");
+    let frame = section_drawing(painting, "### 同一路径的多次绘制");
+    assert_eq!(frame.bounds.size(), (144., 144.));
+    assert!(matches!(&frame.items[..], [
+        Item::Rect { style: outer, .. }, Item::Rect { style: inner, .. },
+    ] if outer.width == 24. && inner.width == 12.));
+}
+
+#[test]
+fn documented_labels_distinguish_shape_and_page_directions() {
+    use helixlang::Item;
+
+    let text = include_str!("../docs/spec/text.md");
+    let labels = section_drawing(text, "### 旋转形状上的标注");
+    assert!(labels.items.iter().any(|item| matches!(item,
+        Item::Text { pos, text, rotate: 0., .. } if text == "B" && pos.x < 60. && pos.y > 40.
+    )));
+    assert!(labels.items.iter().any(|item| matches!(item,
+        Item::Text { pos, text, .. } if text == "C" && pos.x == 138.
+    )));
+}
+
+#[test]
 fn documented_math_styles_share_a_baseline_and_change_the_fraction() {
     use helixlang::{Item, MathStyle};
 
@@ -657,8 +708,6 @@ fn design_and_spec_examples_run_in_the_documented_host() {
         (include_str!("../docs/design/02-shapes.md"), 6),
         (include_str!("../docs/design/03-lines-and-tips.md"), 4),
         (include_str!("../docs/design/04-ink.md"), 6),
-        (include_str!("../docs/design/05-text.md"), 2),
-        (include_str!("../docs/design/06-reference-and-open.md"), 2),
         (integration, 2),
         (guide, 12),
         (coordinates, 3),

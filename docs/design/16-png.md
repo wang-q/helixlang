@@ -40,7 +40,7 @@ fn plot(fig: &Figure) -> Result<Vec<u8>, String> {
 
 [图层接口](../../src/render/png/layers.rs)还可用 `Layer::Image` 放置已有位图，
 用 `Layer::Group` 先合成一组图层再统一设置不透明度。
-每嵌套一层透明组，多分配一幅同尺寸画布。图像的插值、翻转和裁切见[位图与分页](17-library.md#位图与分页)。
+每嵌套一层透明组，多分配一幅同尺寸画布。图像的插值、翻转和裁切见[位图与分页](../INTEGRATIONS.md#位图与分页)。
 
 ## 局部栅格化与印刷尺寸
 

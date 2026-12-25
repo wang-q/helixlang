@@ -1,7 +1,7 @@
 # 形状与锚点
 
 形状的外框可以由坐标、尺寸、要围住的对象或文字决定。用形状名连线时，编译器沿连线方向找边界。
-[按文字确定形状尺寸](../spec/text.md#按文字确定形状尺寸)给出各种边框的计算式。字体与字盒见[文字排版](05-text.md)，形状与标注的图例见[节点](../topics/nodes.md)。
+[按文字确定形状尺寸](../spec/text.md#按文字确定形状尺寸)给出各种边框的计算式。字体与字盒见[文字排版](../spec/text.md)，形状与标注的图例见[节点](../topics/nodes.md)。
 
 ## 盒子与形状
 
@@ -24,7 +24,7 @@ draw rect(["a","b"], fit=true, pad=8, stroke="accent");
 ### 包围盒的取法
 
 TikZ 的 `fit` 取 `east`、`west`、`north`、`south` 四个锚点（`pgfmanual-en-library-fit.tex:57`）。
-矩形转过 30° 后，这四个点的包围盒会切掉矩形的角。
+矩形转过 30° 后，这四个点的包围盒会切掉矩形的角。CeTZ 的 `rect-around` 见 `src/draw/shapes.typ:2168`。
 [HXS 的 `fit`](../../src/compile/layout/corners.rs) 把形状的角点换回本组坐标，
 矩形按 `center ± u ± v` 四个角取范围，其中 u 和 v 是两根半轴。
 组与内部形状一起转动时，框的边仍与组内的坐标轴平行。

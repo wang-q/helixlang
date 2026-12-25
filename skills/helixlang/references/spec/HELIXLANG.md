@@ -768,12 +768,11 @@ PDF 和 PNG 写出端使用保存的 `parts`，通过 `Result` 返回字体等�
 - TikZ 的 calc 库中，直线上按比例取点、按距离取点和垂足分别对应 `lerp`、`toward` 与 `foot`（§2.1）。
   positioning 的相对定位见 [`beside`](shapes.md#按间距定位)。指定新形状上的落点时另写 `anchor`。
   through 的 `circle through=(B)` 对应
-  [`through`](shapes.md#用圆心和经过的点定圆)。intersections 的范围见[求交与选点](paths.md#求交与选点)。shapes 库里拆开的方块 `rectangle split` 没收：它把几段各按自己的
-  高摞起来、段数可以多于两段，语言里只有 `circle split` 那一种一道弦分两半（§2.5）。`row(@p,@pieces, matrix=true)` 按列对齐文字和公式，`project` 把三维点、线、面和标签投影到二维（§2.2）。TikZ 的
-  `x=` / `y=` / `z=` 三根基向量与 `xyz`、`xyz polar` 两套坐标系也没收：这里的数就是像素，
-  `[a,b]` 已经是 `a·(1, 0) + b·(0, 1)`，在二维语句里改基、写第三个分量、写单位算术，都是把数乘过去的
-  同一张图，照算出来的数写就行（`design/06-reference-and-open.md` 的「基向量是单位阵」，`topics/coordinates.md`
-  的「第三条轴」）。
+  [`through`](shapes.md#用圆心和经过的点定圆)。intersections 的范围见[求交与选点](paths.md#求交与选点)。
+- TikZ 的 `rectangle split` 可堆叠多段高度不同的内容。HXS 的[拆分圆](text.md#拆分圆)只用一条弦分上下两段。
+  `row(@p,@pieces, matrix=true)` 可以按列对齐文字和公式。
+- 二维坐标 `[a,b]` 的两个分量按逻辑像素给出，不设 TikZ 的 `x=`、`y=`、`z=` 基向量。
+  变换一条路径可用 `affine`，投影三维点、直线、面和标签用 [`project`](projection.md)。
 
 ### 2.8 例子
 
