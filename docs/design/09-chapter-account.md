@@ -1,33 +1,21 @@
 # 手册 13–17 章：逐例的账
 
-本篇记录核对时各章能用 HelixLang 画出的例数，保留了当时的语法。
+核对 PGF 3.1.12 手册第 13–17 章时，417 个示例中有 384 个可以用 HelixLang 画出同一幅图。
+以下保留核对时的语法和判定，后续新增能力未计入表中。
 现行写法见[数组坐标](27-array-coordinates.md)和[专题](../topics/)，取舍见[与参考实现的差异](06-reference-and-open.md)。
 
 ## 数法
 
-按 `codeexample` 逐个数的：第 13 章 50 个（其中 2 个在手册源码里被整段注释掉，实际 48）、
-第 14 章 55 个、第 15 章 75 个、第 16 章 111 个、第 17 章 129 个（其中 1 个整段注释掉，实际
-128），合计 417。判据是「同一张图能不能画出来」，不是「同一种写法」：`canvas cs:` 的长名、
-`x=` / `y=` 与 `xyz` 那三套坐标系、单位算术，这里用另一种写法，图画得一样，算能画。
+按手册源码中的 `codeexample` 计数。第 13 章的 50 例中有 2 例被整段注释，
+第 17 章的 129 例中有 1 例被整段注释，这 3 例不计。判定时看能否表达示例要说明的关系。
 
-第 17 章另有一条口径，因为那里一半的图里都有字：同一张图另写一条 `text` 算能画。手册把
-位置、距离、字都挂在 node 上，这里是一条形状语句加一条 `text`，设计上的理由在 `06-reference-and-open.md`
-的「`edge` 是一个语句，`label` 与 `pin` 是两个键」。`label=` 与 `pin=` 落地之后这两个键自己也收（它们在编译期展开成同样的
-一条 `text` / `math`，`pin` 再加一条 `line`），所以判的是这张图的标注要不要 TikZ 的选项表：
-不带 `[…]` 的 `label=right:X`、`label distance=5mm`、`pin=60:$q_0$` 与 `pin distance=1cm`
-都算能画。选项表落地之后 `[red]`、`[name=…]`、`[below]`、`[pin edge=…]` 与括号里的
-`pin distance=` 也算（`label=[#ff0000]north:"X"`、`anchor=north`、`pinedge={stroke=…}`，
-见 `06-reference-and-open.md` 的「标注自己的选项」），某一处标注自己的框与位置量在哪一帧也收（`draw` /
-`inset=` / `width=` / `absolute`，见 `06-reference-and-open.md` 的「标注站得直」）。仍不算的是 `every label` /
-`every pin edge` 这两层整幅图的默认样式，与只有两行才有分别的 `centered`。
-
-`edge` 那组按 `edges` 算：一条语句对一条语句，画出来是同一张图（§2.2，图在
-`topics/paths.md` 的「挂几条」）。`pin=` 是一个键，落在 17 章那两小节里。引号那 15 例不按
-这条算，它们是另一种说法，逐例数过：标注那一段字是 `label=[…]`，边上那几段是路径上的
-`text`。
-
-`foreach` 只在它自己就是那一例要教的东西时才算不在语言里（`node foreach` 那两例）；它只是
-把同一句重复几遍的（`pos` 那一串、八个方位那一圈），手写同样几遍是同一张图，算能画。
+- 坐标可以换一种写法。`canvas cs:`、`xyz` 与单位运算换算成相同的位置后，算能画。
+- 节点可以另写 `text` 放置标注。每处标注的颜色、名字、间距、引线、边框与[方向](06-reference-and-open.md#标注的方向)
+  都计入。整图的 `every label`、`every pin edge` 和多行标注的 `centered` 未计入。
+- `edge` 按[多条分支](../topics/paths.md#挂几条)核对。引号写法的 15 例分别按
+  [节点标注](06-reference-and-open.md#标注自己的选项)和路径上的文字核对。
+- `foreach` 用来重复放置图元时，逐项画出同一张图也算能画。
+  以循环本身为内容的两个 `node foreach` 示例归入“不在语言里”。
 
 | 章 | 例 | 同图能画 | 不在语言里 |
 | --- | --- | --- | --- |
@@ -37,10 +25,8 @@
 | 16 Arrows | 111 | 110 | 1 |
 | 17 Nodes and Edges | 128 | 115 | 13 |
 
-2026-12-12：13–17 章全例覆盖不再作为目标，表里的 33 例缺口全部判过不做。13 章两条与 14 章
-十六项早先判过；15 章外部图片、16 章 `arrows={[bend]}` 作用域、17 章动画与 `remember picture` /
-`current page` / `foreach` 自己 / `node halign header` / 非线性变换按同一决定判过不做。下面的数
-仍是能画/不能画的事实，不是待办。
+2026 年 12 月 12 日核对后，项目决定不以覆盖全部示例为目标。表中其余 33 例的理由分章记录。
+当前开发范围见[项目计划](../PLAN.md#不纳入近期计划)。
 
 ## 13 章：坐标
 
@@ -54,7 +40,7 @@
 y={(-1cm,0cm)}` 那条 `(30:1) … (180:1)` 是默认的六边形转了 90°（`tests/polar.rs` 的
 `a_turned_basis_is_a_turned_group`）；单位算术 `(2cm, -5mm+2pt)` 写成 `-25.78`。六张图都渲过、
 与 PDF 的矢量对过，第 137 页那两张三根轴的图是同一张（`xyz cs` 与隐式的三个分量）。理由在
-`06-reference-and-open.md` 的「基向量是单位阵」。
+[基向量是单位阵](06-reference-and-open.md#基向量是单位阵)。
 
 ### `Barycentric Systems`
 
@@ -136,8 +122,7 @@ move-to 那个点，而这里每一段的起点都写在语句里。手册那张
 却不是一个闭合路径，起点那里是两个平头端点，缺一个角；写成 `line (0, 0) (60, 0) (60, 60)
 (0, 60) (0, 0) width=12` 画出来就是那张图（`topics/paths.md` 的「收口」把这一张与写 `close`
 的那一张并排放，`tests/paths_stmt.rs` 的 `a_path_that_returns_to_its_start_is_not_closed`
-钉着）。名字省下的是把那一个坐标再写一遍；`let` 造的是没写过的点，两者不在一族，这一点记进
-`06-reference-and-open.md` 的「刻意不跟」。
+钉着）。起点可直接复用，闭合需要单独指定，见[起点、接缝和闭合](06-reference-and-open.md#起点接缝和闭合)。
 
 ### `Rounding Corners`
 
@@ -415,7 +400,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
 - 形状库里没有的形状：这一节清零——`diamond`、`isosceles triangle`、`dart` 与
   `trapezium` 四个都是 `shape=` 的值，边框自己转是 `borderrotate=`；`shape aspect` 与
   `shape border uses incircle` 判成写法糖（写 `size=` / `inset=`），梯形的两个角度键写死
-  60°（`06-reference-and-open.md` 的「还没有的」）。
+  60°（见[多边形的尺寸](02-shapes.md#盒子里的多边形)）。
 - 字的排版：`node halign header`（1），判过不做。`text width=` 与折行、`text height=` /
   `text depth=`、`align=justify` 都已落地；`flush left` / `flush right` / `flush center` 用
   `align=` 加宽度写出来是同一张图。
@@ -466,8 +451,8 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `ellipse fit (b) (c) (e)`，摆位照 TikZ 的层距与兄弟距手写；第二例只是把两个椭圆画在框
   前面，那是 `on background layer` 的等价写法。`tests/fit.rs` 的
   `frames_wrap_a_tree_drawn_by_hand` 钉着：椭圆是它围的四个框的并集（按边界），root 到 b
-  的枝从东沿到西沿。独立的 `tree` 语句还不把节点交给名字表；相关接口问题记在
-  `06-reference-and-open.md` 的「还没有的」。
+  的枝从东沿到西沿。核对时 `tree` 尚未登记节点名。现行的 `tree` 可用 `name`
+  给带标签的节点命名，见[树布局](../HELIXLANG.md#26-树)。
 - `Transformations` 2 / 1 / 1：第 244 页底下那张三行的 A、B 图写得出。外层的 `rotate=30` 与
   `rotate=60` 只转坐标、节点自己不动，所以第二行的两个框角度是 0、位置是转过的数（`(1,0)`
   在 30° 下是 `(52, 30)`）；`transform shape` 把外层的角加到节点自己的角上，第三行 B 是
@@ -489,7 +474,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `pin=[pinedge={stroke=#0000ff width=thick}]east:"X"`）、`pin edge={<-,shorten <=1pt}`
   （`pinedge={arrow="<-" shorten=2.11}`）。第 252 页那三条引脚印出来是正弦波，不是直线：
   `pinedge=options(snake=8.44, arrow="<-")`，`snake` 走 PGF 的波形，参数是起头留
-  直的像素数（手册 4pt 按 `PT` 折成 8.44），做法在 `06-reference-and-open.md` 的「引脚上的蛇形」。
+  直的像素数（手册 4pt 按 `PT` 折成 8.44），做法见[引脚上的蛇形](06-reference-and-open.md#引脚上的蛇形)。
 - `The Quotes Syntax` 10 / 10、`Nodes on Edges: Quotes Syntax` 5 / 5：引号在 TikZ 里是
   `label={[选项]文字}` 的另一种拼法（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），这门
   语言写的就是后一种：`"my label" red` 是 `label=[#ff0000]"my label"`，`"$90^\circ$"
@@ -501,11 +486,9 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `size=`；矩阵那张的第五行 `"label" {red,draw,thick}` 是
   `label=[#ff0000 draw width=thick]"label"`。
 - `Referencing a Node in a Different Picture` 5 例与 `Referencing the Current Page Node` 3 例
-  判过不做：那两节的图没有一张是独立的一幅——前两张是标着 `code only` 的内联小图，节点
-  就写在正文的句子里；`current page` 那三张把东西钉在页角与页心。画得出它们先要有「一页纸」
-  与正文的排版，而这里的出口是一幅图：纸是墨量出来的，坐标只有图自己那一层。`overlay` 那
-  一半倒是已经有等价写法（`bbox` 把纸写下来，之后画的墨不进尺寸），缺的是另一个坐标系。理
-  由并进 `06-reference-and-open.md` 的「还没有的」。
+  都依赖[宿主页面中的位置](06-reference-and-open.md#tikz-与-pgf)。前两例的节点在正文中，
+  `current page` 的三例用到页角与页心。只需实现 `overlay` 对画框的效果时，
+  可以用 `bbox` 固定画框，也可以让[浮动组](04-ink.md#图元与自动画框)不扩大画框。
 - `Late Code and Late Options` 2 / 2：第 261 页那两张图逐像素一样，差别只在事后怎么把标注挂
   上去（`node also [label=above:world] (a);` 与 `late options`）。TikZ 的 `late options` 不
   能改已建 node 的外观，只能靠 `append after command` 再跑一次标注 node（`tikz.code.tex:4208`

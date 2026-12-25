@@ -317,8 +317,9 @@ TikZ 把填充色记成图形状态里的一个寄存器，`pgffillcolor` 永远
 （`:1466-1488`）。凹口让它们嵌在前一支后面，末端读成一串凸起。它们的 `length` 在这里记整支，
 TikZ 记主体那一段；写 `length=` 时两边差一个 `inset`。
 
-手册的 `cap angle=` 按线宽与张角反算 `length`（`:1361-1373`），这里没做：`length=` 已经能给
-同一个数，那个键等到有人按角度写再收（见 `06-reference-and-open.md` 的「还没有的」）。
+PGF 的 `cap angle` 按线宽和张角 θ 反算链尾长度（`pgflibraryarrows.meta.code.tex:1361–1373`）。
+由半个线宽与半角构成的直角三角形可得 `length = 线宽 / (2 tan(θ/2))`。
+例如线宽为 4、张角为 90° 时，写 `Triangle Cap[length=2]`。
 
 ### 曲线端上的尖：`quick` / `flex` / `bend`
 

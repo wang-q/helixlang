@@ -244,8 +244,8 @@ fn a_shape_without_a_stroke_keeps_its_own_size() {
     let filled = ok("draw rect([0, 0],[40, 20], stroke='none', fill='accent');");
     assert_eq!(box_of(&filled), (0.0, 0.0, 40.0, 20.0));
 
-    // 不描也不填：这条路径只被走过，没有被画过，PGF 也就没把它数进图的框
-    //（`docs/DESIGN.md` 的「纸是墨」）。
+    // An unpainted circle contributes no ink to the automatic frame.
+    // See `docs/design/04-ink.md` for the comparison with PGF.
     let hollow = ok("draw circle([20, 20],20, stroke='none');");
     assert_eq!(box_of(&hollow), (0.0, 0.0, 0.0, 0.0));
 }

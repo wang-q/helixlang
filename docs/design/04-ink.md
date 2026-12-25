@@ -9,7 +9,7 @@
 默认画框包含描边。描边以路径为中线，向两侧各延伸半个线宽。路径端点有箭头时，
 画框还需包含箭头的轮廓。
 
-例如 `rect [0,0] [120,120] width=24;` 的描边在四边各向外延伸 12 像素。
+例如[同一路径的多次绘制](06-reference-and-open.md#同一路径的多次绘制)中，蓝色描边在矩形四边各向外延伸 12 像素。
 画框的宽高均为 144 像素，转换到 SVG 的纵轴方向后，`viewBox` 为 `-12 -132 144 144`。
 
 PGF 在计算包围盒时为描边预留 `0.5\pgflinewidth`（`basiclayer/pgfcorepathusage.code.tex:121–127`）。
@@ -20,27 +20,43 @@ PGF 在计算包围盒时为描边预留 `0.5\pgflinewidth`（`basiclayer/pgfcor
 - 仅填充的形状按路径边界计算。既无描边也无填充的普通形状不占画框。
 - `min` 给出尺寸下限，`fit` 用已知边界确定尺寸。`fit` 围住具名形状的边界，边界与路径的间隔由
   `outersep=` 指定。外框自身的描边另计。
-- `point … dot` 的圆点按半径 2 计算，无需另加半个线宽。
+- `point([0,0],"p", dot=true)` 的圆点按半径 2 计算，无需另加半个线宽。
 
-### 纸是墨
+### 图元与自动画框
 
-没有描边、填充或影子的图元只是被走过：`rect [0,0] [40,40] stroke=none;` 没有描边也没有填充，
-纸里就没有它。判据是 `shape_bounds` 一处：描边、填充、影子三样都是空的，这个图元返回 `None`，
-`item_bounds` 只剩它自己那份尖的墨。边界按描边、填充或文字内容是否存在来量，不按 alpha 裁掉；
-`opacity=0` 或 `color=alpha("accent",0)` 仍保留图元的几何范围。
+PGF 构造路径时用 `\pgf@protocolsizes` 将顶点计入画框，使用路径时再补半个线宽
+（`pgfcorepathconstruct.code.tex:127–144`、`pgfcorepathusage.code.tex:116–127`）。
+TikZ 中一条没有描边的路径也能扩大画框，`overlay` 可以排除它（`tikz.code.tex:1087–1090`）。
 
-这一点与 PGF 不一样，理由要写清楚。PGF 在**路径构造**的时候就把点记进图框：`\pgfpathmoveto`
-走 `\pgf@protocolsizes`，后者在 `\ifpgf@relevantforpicturesize` 打开时更新
-`\pgf@picminx` 那一族（`basiclayer/pgfcorepathconstruct.code.tex:127-144`），而 `\pgfusepath`
-那一步补的只是描边的半个线宽（`basiclayer/pgfcorepathusage.code.tex:116-127`）。所以
-`\path (0,0) -- (10,0);` 在 TikZ 里照样把图撑到一厘米宽，要免掉得写 `overlay`
-（`frontendlayer/tikz/tikz.code.tex:1088`）。这里按「纸是墨」这一条走：没有描边、填充或影子的图元不占纸，
-有这些墨键的图元按几何计入，即使 alpha 为零。要一块写下来的纸就写 `bbox`（「图的框由作者定」）。
-两边画的墨一样，差的只是纸。
+HelixLang 按描边、填充、影子与文字量边界，箭头另计。`draw rect([0,0],[40,40], stroke="none");`
+没有描边和填充，不占画框。若用这个矩形作裁切窗口，整个窗口的几何范围都计入画框，
+即使只画了其中一角，见[裁切组测试](../../tests/clip_bounds.rs)。
 
-**窗是几何，不是墨。** `group clip=` 的区域自己常常不画（`rect … stroke=none fill=none
-name=frame`），但它要当窗用，所以那一条走 `geometry_bounds`：不看墨，只量形状。区域内看得见
-的部分仍按墨算，两者相交才是图的纸。
+`opacity=0` 仍保留图元的几何范围。要画出图元并让它不扩大外层画框，用 `group(floating=true)`。
+组内名字仍可引用。要排除裁切窗口本身，把 `floating` 写在裁切组上。
+CeTZ 分开处理 `hide` 与 `floating`（`src/draw/grouping.typ:34–78`），
+这里用[浮动组测试](../../tests/floating.rs)核对组内外的测量范围。
+
+### 透明组的交叠处
+
+TikZ 的描边、填充和透明组分别由 `tikz.code.tex:189`、`:243`、`:594` 处理。
+在透明背景上画两个同色的圆，每个圆的不透明度取 0.5，交叠处的不透明度为
+`0.5 + (1 − 0.5) × 0.5 = 0.75`。把两个不透明的圆放进 `group(opacity=0.5)`，
+先合成再应用一次不透明度，交叠处和两侧都是 0.5。图见[透明组中的过点曲线](../topics/paths.md#透明组中的过点曲线)。
+
+[写出测试](../../tests/opacity.rs)用两个相交的矩形核对同一条规则。
+SVG 保留带 `opacity` 的组，PDF 使用透明组并保留矢量路径，PNG 比较交叠区与单个矩形内的像素。
+
+### 层内的绘制顺序
+
+PGF 的 `pgfonlayer` 把内容放入指定图层（`pgfcorelayers.code.tex:77–79`）。
+CeTZ 的 `on-layer` 设置排序用的深度（`src/draw/grouping.typ:560`）。
+这里用 `layer` 分层，顶层组的 `depth` 只在所在层内生效。
+[将数据点映射到画框](../topics/paths.md#将数据点映射到画框)中，最后写的折线因深度为 −1 而画在标记下方。
+
+编译器按源码顺序解析名字、测量画框，再由 `sort_depths` 逐层排序，图元和来源位置一起移动。
+同深度保留原顺序。浮点全序会把负零排在正零前面，`src/compile/emit/groups.rs` 登记深度时统一两种零。
+[分层测试](../../tests/path_maps.rs)检查跨层顺序，[负零回归测试](../../tests/audit_regressions.rs)检查第一个图元的来源行号。
 
 ### 尖是独一份的墨
 

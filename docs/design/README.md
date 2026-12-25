@@ -1,52 +1,52 @@
 # 设计笔记
 
-[设计判据](../DESIGN.md)说明如何选择语言能力。这里按主题记录参考实现、取舍与核对结果。
-现行写法以[语言规范](../HELIXLANG.md)为准。核对记录中的数据对应各篇注明的版本。
-旧稿合并后保留原编号，故 06 之后直接接 09。
+[设计决定](../DESIGN.md)说明增加语言能力的判据与源码分工。查现行语法和报错规则请看
+[语言规范](../HELIXLANG.md)，查可运行的图稿请看[函数索引](../FUNCTIONS.md)和[专题](../topics/)。
 
-早期设计笔记和审计记录中的图稿保留核对时的写法。现行示例见[函数索引](../FUNCTIONS.md)与[专题](../topics/)。
+笔记按用途分组，合并后保留原编号。早期笔记保留核对时的写法和数据。
 
-## 主题索引
+## 参考实现与核对方法
 
-| 文件 | 内容 | 类型 |
-| --- | --- | --- |
-| [`01-coordinates.md`](01-coordinates.md) | 坐标与代数、名字与路径、几何计算 | 正文 |
-| [`02-shapes.md`](02-shapes.md) | 形状、边界与锚点 | 正文 |
-| [`03-lines-and-tips.md`](03-lines-and-tips.md) | 曲线分段、描边端点、折角与箭头 | 正文 |
-| [`04-ink.md`](04-ink.md) | 描边、填充、图案、阴影与包围盒 | 正文 |
-| [`05-text-and-data.md`](05-text-and-data.md) | 字与排版、数据与重复 | 正文 |
-| [`06-reference-and-open.md`](06-reference-and-open.md) | 与 TikZ、CeTZ 的差异及尚未解决的问题 | 正文 |
-| [`09-chapter-account.md`](09-chapter-account.md) | TikZ 手册第 13–17 章各示例的支持情况 | 记录 |
-| [`10-against-tikz-and-cetz.md`](10-against-tikz-and-cetz.md) | 0.2.0 时的功能与实现对照 | 快照 |
-| [`11-spec-review.md`](11-spec-review.md) | 已完成的规范对代码审查与验收记录 | 归档 |
-| [`12-pgf-check.md`](12-pgf-check.md) | PGF 3.1.12 的源码行号与核对结果 | 记录 |
-| [`13-code-size.md`](13-code-size.md) | 同一图稿与 TikZ 写法的行数、语句数和字符数对比 | 快照 |
-| [`14-pdf.md`](14-pdf.md) | PDF 的坐标、字体、Paint 映射与写出顺序，依赖 `pdf-writer` | 设计 |
-| [`15-projection.md`](15-projection.md) | 三维投影、图块与区域布尔 | 设计 |
-| [16-png.md](16-png.md) | PNG 导出路径、分阶段计时与验收条件 | 设计 |
-| [17-library.md](17-library.md) | Rust 绘图库的调用入口与限制 | 核对 |
-| [18-feature-audit.md](18-feature-audit.md) | TikZ、CeTZ 功能对照与专题图写出结果 | 审计 |
-| [19-feature-audit.md](19-feature-audit.md) | 平面、图层与输出的功能复审 | 审计 |
-| [20-tikzdevice.md](20-tikzdevice.md) | tikzDevice 回调、R 接口与位图实测 | 审计 |
-| [22-expressions.md](22-expressions.md) | HelixExpr 原型、联测记录与切换判据 | 记录 |
-| [23-hxs-expressions.md](23-hxs-expressions.md) | HXS 接入 HelixExpr 与变量迁移 | 记录 |
-| [24-hxs-data.md](24-hxs-data.md) | 表达式中的变量、数组和数据表 | 指南 |
-| [25-programs.md](25-programs.md) | 完整程序的执行、返回值、绘图扩展与兼容性验收 | 设计 |
-| [26-expression-extensions.md](26-expression-extensions.md) | 绘图参数的表达式边界、混合程序的作用域和空循环检查 | 设计与联调记录 |
-| [27-array-coordinates.md](27-array-coordinates.md) | 用数组和宿主函数表示坐标，统一参数和标点 | 设计与示例 |
-| [28-text-values.md](28-text-values.md) | 用管道构造文字图元，交给 `draw` 语句绘制 | 试点 |
-| [29-drawing-values.md](29-drawing-values.md) | 图形、路径、图表和组合图的构造、选项与绘制 | 设计与示例 |
-| [30-reuse.md](30-reuse.md) | 样式的默认选项、图块的放置与 `as` 绑定 | 设计与示例 |
-| [31-directives.md](31-directives.md) | 组内裁切与间距、纸张设置和四条指令 | 设计与示例 |
-| [32-functions.md](32-functions.md) | 图形函数的组合，包括位置、样式与标注 | 示例 |
+- [06 参考实现与语言边界](06-reference-and-open.md)对照 TikZ 和 CeTZ，说明同一项绘图任务在 HXS 中如何表达。
+- [09 手册逐例记录](09-chapter-account.md)按 TikZ 手册第 13–17 章核对图例，保留当时的计数和判定。
+- [12 PGF 源码核对表](12-pgf-check.md)按问题查 PGF 3.1.12 的源码位置、手册页号和测量结果。
 
-本仓库的源码行号对应各篇写作时的提交。代码变动后可按函数名定位。
-参考实现的路径相对于 `ref/`，省略目录时可按文件名查找。
+## 几何与排版
+
+- [01 坐标、名字与几何](01-coordinates.md)记录取点、路径、局部坐标映射和曲线构造。
+- [02 形状与锚点](02-shapes.md)说明如何按文字定框、求边界和放置锚点。
+- [03 路径连接与箭头](03-lines-and-tips.md)记录接缝、端头、箭头尺寸和路径记号。
+- [04 描边、填充与画框](04-ink.md)说明画框的测量、透明组合成、图层顺序、图案和阴影。
+- [05 文字排版与数据](05-text-and-data.md)记录字宽、混排和逐行绘图的依据。
+- [15 三维投影、图块与区域布尔](15-projection.md)说明相机、遮挡、局部变换与区域运算。
+
+## 表达式与绘图
+
+- [25 完整程序](25-programs.md)说明如何核对 HXS 与 HelixExpr 的返回值和绑定。
+- [26 绘图扩展](26-expression-extensions.md)记录绘图参数、混合程序的作用域和空循环检查。
+- [24 变量、数组和数据表](24-hxs-data.md)用覆盖度图说明取字段、逐行取点与多列等长检查。
+- [27 数组坐标](27-array-coordinates.md)说明坐标、路径步进、管道和标点的选择。
+- [28 文字图元](28-text-values.md)记录用管道构造文字的试验。
+- [29 图形表达式](29-drawing-values.md)说明构造函数、命名参数、追加标注和绘制的次序。
+- [30 样式和图块](30-reuse.md)说明怎样复用选项、组和函数。
+- [31 组的范围与纸张设置](31-directives.md)说明裁切、间距、画框与四条绘图指令。
+- [32 图形函数的组合](32-functions.md)给出位置、样式与标注的组合示例。
+
+## 写出端与调用接口
+
+- [14 PDF](14-pdf.md)记录页面坐标、字体、填充、蒙版和写出顺序。
+- [16 PNG](16-png.md)记录栅格化、混合输出、性能测量与跨格式像素检查。
+- [17 Rust 绘图库](17-library.md)说明调用入口、跨格式核对、混合 PDF、外部树和点线图。
+- [20 tikzDevice](20-tikzdevice.md)对照 R 图形设备的回调、文字度量和位图输出。
+- [21 终端字符绘图](21-terminal.md)记录 tva 的实现、字符画布和验收样例。
+
+## HelixExpr 接入记录
+
+- [22 公共表达式库原型](22-expressions.md)保留语义比较、联测结果和切换判据。
+- [23 HXS 接入与变量迁移](23-hxs-expressions.md)记录依赖选择、构建方法和迁移验收。
 
 ## 补充笔记
 
-先写图稿需要表达的关系，再列出参考实现与对应的源码位置，最后说明适用范围和差异。
-已有主题补在原篇，新增篇目在上表登记。涉及语义变化时同步更新规范和示例。
-本目录主要对照 TikZ 与 CeTZ，近期范围见[计划](../PLAN.md#不纳入近期计划)。
-
-[终端字符绘图后端](21-terminal.md)记录 tva 的现有实现、字符画布方案和验收样例。
+已有主题补在原篇，写明图稿需要表达的关系、参考实现的出处和适用范围。
+参考实现的路径相对于 `ref/`，本仓库的旧行号可按函数名回查。
+语义变化同步更新规范和示例，后续工作记在[计划](../PLAN.md)。

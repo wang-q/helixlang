@@ -805,7 +805,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `style` | 选项值，如 `style=@edge` 或 `style=options(stroke="accent")`。覆盖次序见 §2.4 | 无 |
 | `gap` | `row` 的段间距，也可给 `[段间距,行间距]`。形状或标注上指定字与边框的距离。树上指定纵向间距，折线系列上指定横坐标差的断开阈值 | 段间距 6，行间距按内容算。`label` 为 0，`pin` 为 3ex。树为 40，系列默认不断开 |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` |
-| `depth` | 非负数（仅 `tree`，根到最深叶的横向距离，`tidy` 为父子框的横向间隔） | 必写 |
+| `depth` | `tree` 量根到最远叶的横向距离，`tidy` 量父子框的间隔。树取非负数，计时树取正数（§2.6）。顶层 `group` 指定层内绘制顺序，可为负数（§2.11） | `tree` 必写，`group` 为 `0` |
 | `mode` | 树用 `phylogram` / `cladogram` / `tidy` / `chronogram`，投影用 `ortho` / `perspective` | 树用 `phylogram`，投影用 `ortho` |
 | `view` | `project` 的三轴转角 | `[0,0,0]` |
 | `distance` / `near` | 透视的相机距离与近平面距离 | 按场景纵深算 |
@@ -2738,8 +2738,8 @@ Style {
    一条只挂尖的路径，纸就是那枚尖。不画点的 `point` 不算，
    `point(@p,"p", dot=true)` 的算（半径 2 px）。`page` 可用 `bbox` 固定画框，用 `left` 和 `right` 裁纸。
    这三项只改变 `bounds`（§2.2）。图元几何、实际绘制边界（含描边与箭头）、需要用于箭头或虚线展开的路径弧长，以及包围盒的坐标、宽高都必须是有限数；显式 `bbox` 也不能遮住无效图元。超出范围时报错。`Figure::size()` 从它给出宽高。理由在 `design/04-ink.md` 的「描边算进图的
-   尺寸」「纸是墨」与「尖是独一份的墨」。
-2. `items` 的顺序就是叠放顺序，没有 z 字段；要压在上面就写在后面。
+   尺寸」「图元与自动画框」与「尖是独一份的墨」。
+2. `items` 按叠放顺序排列。编译器已在每层内按 `depth` 排好次序（§2.11），同深度保留源码顺序。
 3. `Text` 与 `Math` 的 `pos` 是**换算到基线的锚点**，不是包围盒中心；`anchor` 只影响横向。
    `anchor` 的纵向一半决定作者给的那个点是盒子的哪条边，编译期把它换算成基线，所以 `pos`
    最后仍是基线。

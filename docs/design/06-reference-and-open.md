@@ -1,332 +1,212 @@
 # 参考实现与语言边界
 
-本文比较 TikZ、CeTZ 和 HelixLang 的实现。现行语法见[语言规范](../HELIXLANG.md)，待办事项见[计划](../PLAN.md)。
+对照 TikZ 和 CeTZ 时，先确定图上要保留的关系，再看它由谁计算、在哪一步计算。
+例如，文字要贴着旋转后的边框，需分别确定边框上的点、文字盒的锚点和文字朝向。
+[手册逐例记录](09-chapter-account.md)按图核对，[PGF 源码表](12-pgf-check.md)按问题查出处。
+现行写法见[语言规范](../HELIXLANG.md)，新增能力的判据见[设计决定](../DESIGN.md#新增能力的判据)。
 
-## 与两家参照的分歧
+以下 PGF 文件来自 `ref/pgf_3.1.12.tds/tex/generic/pgf/`，手册源码来自同一发行包的 `pgf/`。
+CeTZ 文件相对于 `ref/cetz-0.5.3/`。库的统计方法见[核对范围](#核对范围)。
 
-同一张图，TikZ 写成一段路径语法，CeTZ 写成一串函数调用。两边取哪种形状由宿主决定，这里取
-哪种形状由自己的 parser 与 IR 决定。下面按八处逐项对照，每处写完两边，再写这里；末节收尾。
-### 入口：一门语法，一串函数
+## 表达式和绘制
 
-TikZ 的 `--`、`..` 是宏。它跑在 TeX 上，能用 catcode 把字符流重新解释成路径语言，一条语句
-里可以同时有路径、样式与节点。Typst 的包不能新增语法，CeTZ 只能提供函数：`canvas` 收一个
-代码块，Typst 先求值出一组 element 再交给它（`ref/cetz-0.5.3/manual.typ:105`、`:155`）。
-draw 函数在 canvas 内导入，因为 `line` 这类名字会盖住 Typst 自带的函数。
+### 求值与作用域
 
-HXS 自行解析绘图语句。`each` 在编译时展开。条件选择和 Lambda 遵循[表达式规则](../DESIGN.md#hxs-与-helixexpr-的关系)。
+TikZ 用 TeX 宏解释路径，连标注里的冒号也在解析时单独处理（`tikz.code.tex:690–695`）。
+作用域结束时由 TeX 恢复局部定义，PGF 另存线宽和颜色（`pgfcorescopes.code.tex:48–65`）。
+CeTZ 在 Typst 里调用绘图函数，`canvas` 接收代码块的结果（`manual.typ:99–105,144–159`）。
+当前点、样式、变换和节点都在 `ctx` 中。退出 `scope` 时只向外传递节点和共享状态
+（`src/canvas.typ:43–71`、`src/draw/grouping.typ:85–100`）。
 
-### 状态：寄存器、一个字典、`Compiler`
+HXS 的图形是[表达式的值](29-drawing-values.md)。构造圆、给它加标注、将它放进数组都可以先做，
+执行 `draw` 才在图上登记名字。`each` 逐项执行语句块，块内绑定随块结束而失效。
+组自身的位置使用外层间距，组内省略距离的 `beside` 使用[局部间距](31-directives.md#局部间距)。
+跨语句接续时，编译器为 `turn` 保留上一笔的末端和切向。这些计算都在写出 IR 之前完成。
 
-TikZ 的状态在寄存器与全局键表里，scope 结束由 TeX group 恢复。CeTZ 的状态是一个字典，
-`length`、`transform`、`prev`、`nodes`、`groups`、`style` 与 `shared-state` 都在里面
-（`ref/cetz-0.5.3/src/canvas.typ:43-71`）；`scope` 在它上面开一层，退出时只把 nodes 与
-shared-state 交回外层，样式与变换留在里面（`src/draw/grouping.typ:85-100`）。
+### 样式与诊断
 
-`resolve_spacing` 在图块展开后，按组为省略距离的 `beside` 填入默认值。组的 `at` 使用父组的间距。
-`Compiler.carry` 保存上一条笔画语句的末端与切向，供下一条 `turn` 起始的 `line` 接续。编译器还
-收集名字、路径名、样式与图层，再把图元写入 IR。`spacing` 与 `carry` 都不进 IR（「`turn` 跨语句」）。
+TikZ 的 `.style` 给一组键命名，键按出现次序生效（`pgfmanual-en-tikz-scopes.tex:198`）。
+CeTZ 逐键合并函数、元素类型和全局样式（`docs/basics/styling.mdx:68`、
+`src/styles.typ:203–220,269–345`）。HXS 的 `style` 接收一个[选项值](30-reuse.md)，
+同次调用中显式给出的选项优先，其余从样式和默认值取得。要分几步改同一项，用 `with`。
 
-### 坐标：解析期成点，或是值
+`line` 上的 `widht=2` 拼错了，诊断建议 `width`。`color="accent"` 拼写正确，
+但这条路径用 `stroke` 设置描边。固定选项表让解析器和编译器能区分这两种错误。
+[诊断测试](../../tests/dsl.rs)核对两条消息，[命名参数测试](../../tests/named_options.rs)还检查错误位置与重复项。
 
-TikZ 的坐标在解析期算成寄存器里的点，`(a -| b)`、`(a.north)`、`!t!` 都是语法的一部分。CeTZ
-的坐标是字典或数组，`_resolve-system` 按键集判断是哪个系统再分派（`src/coordinate.typ:283`）；
-用户能注册解析器，坐标按注册的逆序先穿过它们（`src/draw/util.typ:45`）。写法反映求值时机：
-TikZ 的 `($(a)!0.5!(b)$)` 解析时已是点，CeTZ 的 `(a, 0.5, b)` 是数组，等 `_resolve-system`
-认出来才成为点。
+### 路径、文字和写出端
 
-HelixLang 的点也是表达式的值。`lerp([0,0],[2,4],0.5)` 直接得到 `[1,2]`。
-`lerp("a","b",0.5)` 先保存操作名和实参，等编译器解析图上的名字后才能确定位置。
-两者的绑定、传参和返回都按 HelixExpr 的规则，见[坐标设计](27-array-coordinates.md#何时能求出两个数)。
+PGF 用 soft path 暂存路径命令，使用路径时才发送给驱动（`pgfsyssoftpath.code.tex:13–36`）。
+CeTZ 在路径上求长度和位置（`src/path-util.typ:190–308`），最后由 `canvas` 排序并生成 Typst 的
+`curve` 与 `content`（`src/canvas.typ:100–206`）。HXS 编译器先收集名字和路径，
+再用同一份几何计算路径取点、裁边和装饰，见[源码的分工](../DESIGN.md#源码的分工)。
 
-### 样式：键表、三层字典、编译期展开
+PGF 读取排好版的 TeX 盒子的宽、高、深（`pgfmoduleshapes.code.tex:851–854`），
+CeTZ 用 `std.measure` 量内容（`src/draw/shapes.typ:1082`）。
+HelixLang 在编译时按字体度量排字，公式交给 ratex。图框和文字位置都已写进 IR。
+普通 SVG、轮廓 SVG、PDF 与 PNG 选择字形的方式见[跨格式核对](17-library.md#同一份图稿的跨格式核对)。
 
-TikZ 的样式是全局键表里的键，scope 内后写的覆盖先写的，`foo/.style` 能给一组键起名。CeTZ
-的样式是三层字典合并，`function > element type > global`
-（`ref/cetz-0.5.3/docs/basics/styling.mdx:68`），`set-style` 与 Typst 的 set rule 同义
-（`:38`）；字典逐键更新，`stroke: (paint: blue)` 只改颜色、不动线宽，但没有命名样式。
+## 坐标与路径
 
-这里按图元自身的选项、`style` 携带的选项值和默认值依次查找。绑定在求值时确定。
-两边相同的是逐键合并。
+### 基向量是单位阵
 
-### 元素与组：写下去就收不回，与先收集后写出
+TikZ 的 `xyz` 把三个分量分别乘以基向量再相加，`xyz polar` 沿两根基向量确定的椭圆取点
+（`pgfmanual-en-tikz-transformations.tex:59–149`、`pgfmanual-en-tikz-coordinates.tex:127–296`）。
+HXS 的二维点 `[a,b]` 表示 `a·[1,0] + b·[0,1]`，长度按[逻辑像素](../DESIGN.md#长度单位与箭头尺寸)计。
+例如 TikZ 默认的第三根轴 `(−3.85mm,−3.85mm)` 在图上对应 `[-23.1,-23.1]`，
+见[第三条轴](../topics/coordinates.md#第三条轴)。
 
-TikZ 的 `\draw` 立刻把路径写进当前 picture，scope 只改键与变换，画下去的东西收不回来；要围住
-一段取盒，得另建一个 `local bounding box` 节点。CeTZ 的 draw 函数返回 element，canvas 统一
-收集、按 `z-index` 排序后写出（`ref/cetz-0.5.3/src/canvas.typ:108`）；`group` 把元素收成一个
-有名元素并算包围盒（`src/draw/grouping.typ:266`）。
+需要连同路径一起换基时，`paths` 的 `affine` 同时变换端点和控制点，描边宽度保持原值。
+矩形数据范围到画框的映射用 `viewport`。变换顺序与精度见[路径锚点与局部坐标](01-coordinates.md#路径锚点与局部坐标)。
+三维场景另由 `project` 处理[相机、近平面和遮挡](15-projection.md)。
 
-这里是 IR，先收集后写出，所以组除了变换还答得出一个盒（`01-coordinates.md` 的「组也是一个形状」）。
+### 何时能确定一个点
 
-### 几何：待解释的 token 与值
+TikZ 在读坐标时计算点。CeTZ 将坐标作为数组或字典传递，再由 `_resolve-system` 分派，
+还可注册新的坐标解析器（`src/coordinate.typ:283`、`src/draw/util.typ:45–57`）。
+HXS 的 `lerp([0,0],[2,4],0.5)` 直接得到 `[1,2]`。`lerp("a","b",0.5)` 留到编译器能解析
+两个名字时再取点，见[数组坐标](27-array-coordinates.md#何时能求出两个数)。
 
-TikZ 的路径是 soft path，一串待解释的 token；装饰是沿路径长度走的状态机；一支尖记四个位置：
-tip end、back end、line end、visual tip end（`basiclayer/pgfcorearrows.code.tex:64-84`），
-`flex` 让视觉的那一对落在路径上。CeTZ 的路径是 `(origin, closed, segments)`，段只有直线与
-三次；mark 是形状数据，可以挂在路径两端，也可以当 draw 函数单独画
-（`ref/cetz-0.5.3/docs/basics/marks.mdx:8`）。
+- TikZ 的 `+` 和 `++` 对应 `relative` 与 `advance`，区别在于是否更新[参考点](01-coordinates.md#相对坐标的参考点)。
+  CeTZ 的 `rel` 和 `update` 见 `docs/basics/coordinate-systems.mdx:52–66`。
+- TikZ 的 calc 库用 `!…!` 表示比例、距离和投影（`pgfmanual-en-tikz-coordinates.tex:1156–1313`）。
+  [直线上取点](01-coordinates.md#比例定距和垂足)分别用 `lerp`、`toward`、`foot`。
+  已知顶点时，重心坐标是加权平均。圆外一点引出的两条切线有两个切点，公式与实测见[手册第 13 章](09-chapter-account.md#13-章坐标)。
+- 形状边界和路径交点按图上已有几何确定。CeTZ 的线段求交见 `src/intersection.typ:16–149`。
+  这里用 `meet` [求交点](../topics/coordinates.md#两条线交在哪)，用 `through` 或 `spline` [定圆](01-coordinates.md#已知圆心与三点定圆)。
 
-这里的 IR 是值，一支尖也是值（`src/ir/tips.rs` 中的 `Tip`），每支形各有自己的参数。"任意形状挂在
-路径上"的表已落在 `src/path/mark.rs`（`mark=`，见 `03-lines-and-tips.md` 末节与 `HELIXLANG.md` §2.3）：
-记号与路径解耦、任意位置、多个记号与各自的样式。沿路径重复的锯齿、正弦波、方波和弹簧由 `decorate=` 生成。
+### 起点、接缝和闭合
 
-### 输出与尺寸
+TikZ 的 `current point is local` 在退出局部作用域时恢复参考点
+（`pgfmanual-en-tikz-coordinates.tex:1033–1061`）。图稿可以把要回到的点绑定一次，下一步直接使用。
+`current subpath start` 取本段起点。末点回到起点，两个端头仍各自封口。
+`close=true` 才让首尾按折角相接，见[收口](../topics/paths.md#收口)。
 
-TikZ 的 system layer 把 dvips、dvipdfm、pdftex 的差别包起来
-（`pgfmanual-en-introduction.tex:61`），图的大小由包围盒或页面给。CeTZ 直接写出 Typst 的
-`curve` 与 `content`（`ref/cetz-0.5.3/src/canvas.typ:191`），导出交给 Typst；canvas 没有宽高
-参数，按内容伸缩（`manual.typ:159`）。
+`curve` 连写多段时共享接点，直线段也可写成控制点落在弦上的退化三次曲线。
+`paths` 默认让各段单独起笔，`merge=true` 才把开放子路径接起来，空隙用直线补齐。
+CeTZ 对应的两个入口是 `compound-path` 与 `merge-path`（`src/draw/shapes.typ:1982,2056`）。
+[SVG 路径数据](../topics/paths.md#从-svg-取一条路径)从 `M` 或 `m` 开始，TikZ 还可接在已有路径后
+（`pgfmanual-en-tikz-paths.tex:832–846`）。
 
-SVG、HTML 与 PDF 从同一份 IR 写出。`Figure.bounds` 决定 SVG 的视框与直接写出的 PDF 页面大小，
-`page` 用 `bbox` 固定画框，`left` 和 `right` 调整输出的左右边界。HTML 把 SVG 放入页面。
+### 同一路径的多次绘制
 
-### 3D 与重活
+TikZ 的 `preaction` 和 `postaction` 把同一路径按另一套样式画在主图元的下方或上方
+（`pgfmanual-en-tikz-actions.tex:1270–1400`）。第 187 页的蓝色外沿来自两次描边。
+把矩形绑定一次，先画宽 24 的蓝色描边，再画宽 12 的红色描边，每侧露出 6 像素蓝色。
 
-TikZ 的 3d 库把立体图投成二维的 soft path，画出来仍是同一种路径。CeTZ 把 4×4 矩阵放在 ctx
-里，`ortho` 与 `perspective` 是普通变换，另有 `cull-face` 与 `sorted`
-（`ref/cetz-0.5.3/src/draw/projection.typ:166`）；路径布尔与树布局在 Rust 编成 WASM 的
-`cetz-core` 里。
+```hxs
+rect([0,0],[120,120]) as @frame;
+draw @frame | with(width=24, stroke="#0000ff");
+draw @frame | with(width=12, stroke="#ff0000");
+```
 
-`project` 在解析期将点、路径与文字投成二维，矩阵与裁剪见[投影设计](15-projection.md)。区域运算沿用 CeTZ 的两个几何库，各操作数独立计算绕数。
+第 188 页的矩形和圆要合在一起填充。分开画时，交叠处会填两次，渐变也会各按自己的框计算。
+把两者放入[同一条复合路径](01-coordinates.md#一条路径几段子路径)，只填充一次。
+要保留各自的颜色再一起调淡，用[透明组](04-ink.md#透明组的交叠处)。
 
-### 两边的目标
+## 节点、连边和标注
 
-TikZ 要的是一套可移植的 TeX 绘图语言：三层结构为驱动可移植
-（`pgfmanual-en-introduction.tex:61`），路径语法为少写命令（`:88-96`），node 用 TeX 盒子为
-直接拿到排版。CeTZ 要的是 Typst 里的一个绘图库：API 受 TikZ 与 Processing 影响
-（`ref/cetz-0.5.3/README.md:3`），画布自动伸缩、纵坐标向上（`docs/overview.md:8`），教程是
-Karl 那篇的平行版（`docs/tutorials/karl.mdx:5`）。
+### 形状与文字的旋转
 
-CeTZ 的文档没有架构说明：`docs/internals/internals.md` 只说打算讲，
-`docs/advanced/context.mdx` 是空的。上面几处"为什么"因此是从 Typst 的结构推出来的，不是原话：
-没有宏与 catcode，包不能新增语法；函数之间不共享隐式状态，跨元素的量只能靠值传；content 可
-测量，画布才能按内容伸缩；自带导出器，包不必碰 PDF 操作符；解释器慢，重活放到 WASM。
+TikZ 的 `transform shape` 把外层变换也作用在节点上。手册第 244 页第三行的 B 转了
+90° + 60°（`pgfmanual-en-tikz-shapes.tex:1795–1810`）。在 HXS 中，形状的 `rotate`
+同时转动边框和框内文字，多边形的 `borderrotate` 只转边框。组缩放改变几何尺寸，字号单独给出。
+[旋转图例](../topics/coordinates.md#形状自己转)可用来核对各方位锚点的位置。
 
-两条路线的分界不在语法，在图是什么：TikZ 的图是排进 TeX 盒子的内容，CeTZ 的图是 Typst 值的
-数组，这里的图是编译出的 IR。
+`fit` 取已有形状的边界来定框。PGF 见 `tikzlibraryfit.code.tex:22`，
+CeTZ 的 `rect-around` 见 `src/draw/shapes.typ:2168`。
+这里的矩形、椭圆和多边形共用[形状与锚点](02-shapes.md)的测量结果。
+TikZ 默认在描边外沿取锚点，HXS 默认在边框的几何线上取点，
+需要外移时给出[锚点间距](../topics/nodes.md#锚点在边框外面)。
 
-逐项的三列对照与按流水线排的实现对照在 `docs/design/10-against-tikz-and-cetz.md`：哪一族有、
-哪一族没有、证据在哪一行，都在那张表里。这一节留的是取舍的理由，不搬表。
+### 连边与标注
 
-## 刻意不跟 TikZ 的地方
+TikZ 的 `edge` 可以挂在路径中间。HXS 用 `edges` 给一组分支指定共同起点，
+每条分支可单独设置形状和箭头。起点在另一条路径上时，用 `on_path` 取点。
+[挂几条](../topics/paths.md#挂几条)用同一起点画出不同的连边。自环用 `bend("q","q")`。
 
-判据是第 3 条与"不静默降级"：要么要求运行期求值，要么要求一个我们不打算拥有的输出模型，
-要么要的是我们不打算有的那层组织（一条语句排几条路径、标注的选项挂在形状上、一层只为一句
-用的作用域）。范围上另有一条：图只由这里的语句画出来，图片与 SVG 文件由调用方带进来。语法上收哪几条见 `HELIXLANG.md` §2.7。
-
-13–17 章逐例的账（`docs/design/09-chapter-account.md`）记的是现在能画多少；全例覆盖不是目标，
-剩下的例判过不做。
-
-| TikZ 能力 | 不做的理由 |
-| --- | --- |
-| 整页的淡出 | 罩住整张图的那一层 `fading`：`fading=` 罩的是一句的墨（`<mask>` 包着那一句），要罩整页得先有"一页纸"这一层，13–17 章没有图要它 |
-| shading 的其余形状 | `radial` 与 `ball` 已收（`shading=`，直线、径向、球三种）；库里的其余铺法（`color wheel`、`bilinear interpolation` 那一族）与 `inner color=` / `outer color=` / `ball color=` 那一套内外两层色的键没有 |
-| `shade` / `shadedraw` 两个动词 | 它们是"把填充换成默认那条坡"的开关；这里要坡就写坡的名字，`shading=axis` 不写 `fill=` 时就是那条默认的灰到白，与 `\shade` 是同一张图 |
-| `red!20` 的混色写法 | 混色只有值位置上那一处：`mix(甲, 乙, 量)`，参数是颜色名或 `#rrggbb`。`!` 是 xcolor 的简写，收它要先把 xcolor 那十几个名字搬进调色板；`red!20` 写成 `mix(#ffffff, #ff0000, 0.2)` 已经是同一个数（`#ffcccc`），两刀是两重 `mix` |
-| pattern 的其余十五种 | 五块瓦片已经收了（「图案」）。另九种只给形状（线、格、棋盘……）、另六种自带底色，这五章的 417 个例子里没有一例用到，抄进来没有图可以核对 |
-| 透明度组、滤镜 | `opacity` 是逐图元属性，组隔离不做 |
-| `<use>`、外部化 | 没有"引用另一段图"的机制；复用由调用方拼数据 |
-| 单位 `cm`/`pt`/`em` | 坐标就是逻辑 px；单位会让每个数都带换算上下文。名字表内部按 pt 换成 px（`width=thin`），但 `width=` 与 `dash=` 的值仍是一个数或一个名字，DSL 里不出现单位 |
-| 三维曲面与光照 | `project` 收点、折线和凸面，曲面由调用方采样并拆面 |
-| `x=` / `y=` / `z=` 与 `xyz` 坐标系 | 数是像素，`(a, b)` 已经是 `a·(1, 0) + b·(0, 1)`，基向量恒为单位阵；改基、三个分量、单位算术都是同一张图的另一种写法（第 137–139 页那六例量过），见下 |
-| `barycentric cs:` | 重心坐标是 `(α₁v₁+…)/(α₁+…)`；手册第 140 页那张图的三个角是定数，十个标签的坐标因此都能用算术表达式算出（十个位置逐个量过，见 `12-pgf-check.md`）。要它收名字当向量、在建形状以后按权重取点，是一条坐标算术的新规则；没有第二张图要它 |
-| `tangent cs:` | 过圆外一点作圆的切线，切点是闭式：`C + (r²/d)·u ± (r·√(d²−r²)/d)·u⊥`，`u = (P−C)/d`，正负各是一个解。手册第 143 页那一例的点、圆心与半径都是定数，两个切点可分别按上式算出，加上一条 `line … close` 就是那张图（量过，见 `12-pgf-check.md`）。收它要在坐标层按形状名取点、解一支二次方程，与 `barycentric` 同一条路，没有第二张图要它 |
-| 正文里的 `$...$`、富文本 | `row` 是一行里并排几段，公式要显式写 `math "…"`；`text` 不偷偷解析 `$` |
-| `tabular` 表格环境 | 列宽由各列最宽的一格定，要 LaTeX 的 `\halign`；这里把每格写在它该在的位置上：手册第 233 页那张四词的表是一个框加四条 `text … anchor=center`，同一张图，见 `02-shapes.md` 的「`textwidth=`：列宽是写下的，断点是算出来的」 |
-| `execute at begin/end node` | 在节点的字前后接一段代码，要 LaTeX 的展开期；手册第 227 页那例把 `A` `B` `C` `D` 接成一行 "ABCD"，一条 `text "ABCD"` 就是同一张图。键本身不进语言，与 `foreach` 同类 |
-| `node also` / `late options` | 事后往一个已经建好的 node 上挂标注的两条路（第 261 页两例画的是同一张图：一个 "Hello" 圆顶上挂 "world"）。这里标注是形状自己的键，写一条 `circle [0,0] r=32 text="Hello" label=["north","world"];` 就是那张图；没有"改一个已存在的形状"这回事，与 `execute at begin node` 同类 |
-| `node halign header` | 给 `align` 在不折行时用 `\halign` 排多行；手册第 236 页那例是 `code only`，没有图，折行与多行对齐由 `textwidth=` 与 `align=` 做 |
-| `plot`（按公式采样） | 坐标槽里放自由变量 = λ；曲线走数据 |
-| `svg` 操作 | 只收独立的 [`svg` 语句](../HELIXLANG.md#43-svg-路径数据)，从 `M` 或 `m` 起笔。TikZ 还能接在已有路径后面，沿用前一点（`pgfmanual-en-tikz-paths.tex:832-846`） |
-| 外部图片（`\includegraphics`） | 一张图只能由这里的语句画出来；读图是另一端的事。15 章那 1 例是在 `path picture` 里放图，`group clip=` 已经有窗，缺的只是图本身 |
-| `intersections` 的通用版 | `meet` 支持直段与三次段组成的路径，圆只与圆或直段求交 |
-| `foreach` | 展开期的边界；重复交给序列与 `each` |
-| 箭头键的作用域（`arrows={[bend]}`） | 16 章那 1 例源码里只有 `...`，没有图；收它要一层作用域，没有第二张图要它 |
-| 重名时静默覆盖 | "改错一个名字只能靠眼睛找" |
-| 超短段静默 | `corner` 在那里只提醒 "inadvertent effects" |
-| `line` 收 `controls`（接续角当路径语法） | TikZ 的一条 `\draw` 里 `(2,0) .. controls …` 把 `line-to` 接成 `curve-to`，`rounded corners` 连这个接续点也磨圆（手册第 157 页那张折线转曲线的谷底是一段弧）。这里不让 `line` 收 `controls`：整条路径写成一条 `curve` 链，直线段是退化三次、接续角是 κ 三次，就是同一张图（见 `02-shapes.md` 的「`corner=` 是内缩量」）。为圆角单开"一条语句里直线段接曲线段"的语法，与 `let` 的路径语法、`insert path` 同一族，不做 |
-| 未知键只报存在性 | TikZ 的 `pgfkeys` 只报 "I do not know the key"（`pgfkeys.code.tex:1150`），键在这条语句上有没有意义另由作用域管；这里分两种报：键存在但不属于这条语句，与键根本不存在（后者给出最近的键名）。作者写错的通常是键站错了语句，只说键不存在，会把人引到别处找。`KEY_NAMES` 因此要收齐语言接受的每个键——包括只在 `node_in` 与形状键的读取循环里消费的那些（`shape=` / `borderrotate=` / `split=` / `textwidth=` / `textheight=` / `textdepth=` / `align=` / `cut=` / `face=` / `lower*` / `phase=`）。漏一个，它落在别的语句上就被当成拼错，还会指到不相干的近邻（`shape`→`scale`、`align`→`valign`、`cut`→`out`、`face`→`name`）；`tests/dsl.rs` 的两个测试钉着这张表 |
-| `outer sep` 的默认值 | TikZ 默认半个线宽，锚点落在描边的外沿；这里默认 `0`，要就写 `outersep=`（见「锚点在边框外面」） |
-| `edge` 算子 | `edges` 是"一个起点挂几条"的那条语句；`edge` 是同一张图的另一种组织，见下 |
-| 标注的选项表 | `label=` 和 `pin=` 的键组可以分别指定颜色、名字、锚点、边框和引脚样式，见「标注自己的选项」。没有 `centered`、`every label` 和 `every pin edge`。 |
-| `preaction` / `postaction` | 同一条路径按另一套样式再用一遍；这里写成同坐标的两条语句，见「一条路径用几遍」 |
-| `current path bounding box` | 量的是当前这一条路径自己的框（`\pgf@pathminx` 那一族），与整幅图的 `ink` 不同。13–17 章没有图用它，两处用途都有等价写法：影子的缩放中心由 `shadow` 绕框心放大，path picture 的定位由 `group clip=` 做。它要的是"路径内部再跑代码"的模型，这里没有（见 `04-ink.md` 的「此刻的框」） |
-| `remember picture` / `current page` | 要第二层坐标：图在页上的位置，以及"一页纸"的四个角。这里的出口是一幅图，纸由墨量出来，只有图自己那一层。手册那两节的八张图没有一张是独立的一幅——两张是正文里的内联小图，另两张的一端在正文的句子里，`current page` 那三张钉在页角与页心（`pgfmanual-en-tikz-shapes.tex:2846-2993`，第 259–261 页）。`overlay` 那一半已有等价写法：`bbox` 写下纸之后画的墨不进尺寸 |
-| `transform shape` | 外层的角加到节点自己的角上；这里把和写进 `rotate=`，`scale=` 写进 `size=` 与 `font=`，见下 |
-| 路径里的作用域 `{ … }` 与 `current point is local` | 作用域在一条路径里只管"下一点从哪儿起"：`{ -- ++(0,1) }` 之后那一步仍从括号里走出来，`current point is local` 让它退回括号前的点（`pgfmanual-en-tikz-coordinates.tex:1033-1061`）。这里的路径是一列写下来的点，跳到哪儿就把那个点写出来，两张图一样（`tests/dsl.rs`） |
-| `current subpath start` | 那个点就是这一段的 move-to，而这里每一段的起点都写在语句里。手册第 155 页那张 2mm 宽的方框走回 `(0,0)` 却没有 `--cycle`，写成 `line [0,0] [60,0] [60,60] [0,60] [0,0];` 是同一张：起点是两个平头端点，缺一个角，`close` 才补上（`topics/paths.md` 的「收口」）。它省下的是把一个坐标再写一遍，TikZ 的 `let` 造的是两条路径的交点那样没写过的点，两者不在一族 |
-### 基向量是单位阵：`xyz` 的三套写法
-
-手册的 `canvas`、`xyz`、`xyz polar` 三套坐标系说的都是"数乘上几根向量"：`(a, b)` 是
-`a·x + b·y`，加第三个分量就是再加上 `c·z`；`xyz polar` 把 `radius` 乘在由 `x`、`y` 两条半轴
-围出的椭圆上（`pgfmanual-en-tikz-transformations.tex:59-149`、
-`pgfmanual-en-tikz-coordinates.tex:127-296`）。这里的数就是像素，默认的 `x`、`y` 是 `[1,0]`
-与 `[0,1]`，基向量是单位阵，改基等于把数乘过去，图一样。
-
-第 137–139 页那六例逐张写过、渲过，与印出来的 PDF 对过：`(xyz cs:x=1)` 是 `[60,0]`；
-`(0, 0, 1)` 是 `[-23.1,-23.1]`，TikZ 的 `z` 默认是 `(-3.85mm, -3.85mm)`；`x=1.5cm`、`y=1cm`
-下 `xyz polar` 的 `radius=2` 从 `[180,0]` 走到 `[0,120]`；`x={(0cm,1cm)}, y={(-1cm,0cm)}` 那
-条 `(30:1) … (180:1)` 是默认的六边形转了 90°，`tests/polar.rs` 钉着这一条。单位算术
-（`(2cm, -5mm+2pt)`）同理，写成 `-25.78`。
-
-一处不跟：基改成斜的以后，TikZ 的 `rect` 与 `circle` 跟着变成平行四边形与椭圆；这里的形状
-只认两个角与一个半径，那种图要拆成四条 `line`。这五章没有这样的例子。
-
-### 一条路径用几遍：`preaction` 与 `postaction`
-
-TikZ 的这两个键说的是同一条路径按另一套样式再用一次：`preaction` 的几遍画在主画之下，
-`postaction` 的几遍画在主画之上，各按写下的次序（第 187–189 页，
-`pgfmanual-en-tikz-actions.tex:1270-1400`）。这里一条语句就是一条路径，一次填充与一次描边，
-同一路径的两遍写成同一组坐标的两条语句，谁写在前面谁在下面。第 187 页那张（4mm 蓝在 2mm
-红背后）与第 189 页那张（2mm 蓝在 4mm 红上面）因此画得出：`rect [0,0] [120,120]
-width=24 stroke=#0000ff;` 后面跟一条 `width=12 stroke=#ff0000`，两条的角与尺寸相同。
-
-另四例缺的不是这个键。第 188 页的阴影与第三例的头一句都是"一个矩形加一个圆"这一条路径，
-拆成两句各填一次，两支子路径相交的那一弯会被填两遍，而手册那页的灰只有一种 `#7a7a66`（50%
-的黑压在 `#f4f4cc` 上）：TikZ 是整条路径填一次。第三例的渐变也按并集的盒子算，拆开各有一段
-坡。这三句现在由 `paths` 画（`01-coordinates.md` 的「一条路径，几段子路径」），账上从缺口里划掉。第 189 页第二个
-要的 `path fading` 也收了（`fading=`，见「淡出」）；第 188 页第四个是那颗按钮，四层叠在同一
-组坐标上，要的径向淡出与两块自带颜色的瓦片后来都收了，那一例因此也画得出。
-
-### `transform shape`：外层的角写进 `rotate=`
-
-外层的 `rotate=` 只转坐标，节点自己不动；`transform shape` 把外层的角加到节点自己的角上
-（`pgfmanual-en-tikz-shapes.tex:1795-1810`，第 244 页底下那三行的图：第一行没有外层角，第二
-行的框正着，第三行的 B 是 90+60）。这里的 `rotate=` 本来就是节点自己的角，转盒子也转字
-（「形状自己转」），所以把两个角加起来写、位置写转过的数就是同一张画；`scale=1.5` 写进
-`size=` 与 `font=`。那张图是六条 `rect … text=`。
-
-### `edge` 是一个语句，`label` 与 `pin` 是两个键
-
-第 17 章缺得最成片的两处是 `edge` 那一组（复议前十一例）与标注那一组，判法不一样。
-
-`edge` 仍不做键，因为它有现成的对应物。手册把它写成挂在主路径末尾的一个算子，从那句再出去
-几条线；这里的 `edges` 就是那条语句（§2.2），起点写一次、一臂一条路径、每臂带自己的键。
-`edge` 那一节（257 页）的基本语法四例，起点都是节点的中心或一条路径的末端，`edges` 直接画
-得出来：重画的第一例（四个字母与六条边），五个箭头的落点与那条虚线都对得上，图在
-`topics/paths.md` 的「挂几条」。标注与摆位那节开头两例（四个圆点串成一条链）要的是
-`circle`、`edges` 与两条 `text`。自动机那一例（两个自环）现在画得出：`loop above` 的环就是
-`bend "q" "q"`，见「两端在一处」；这一组缺的只剩 `edge` 上的引号那五例。唯一对不上的是 TikZ
-可以把 `edge` 挂在主路径中间的任意坐标后面；在"一条路径一条语句"里，那是另写一条 `edges`，
-画的还是同一张图。
-
-`label=` 与 `pin=` 改判为**键**，而且判成写法糖：形状语句在画完自己的框之后，按标注的位置
-算出一个边框点，把一段字推在那里（`pin` 再加一条到字的细线）。IR 里多出来的就是一条 `text`
-或 `math` 与一条 `line`，与作者自己写的那两条一模一样——「画与标注分开」说的是**模型**里
-标注不归形状管，不是说不许有一个键替你算那个点。
-
-这么判的理由是它替作者做的那件事要算：字的锚得**背对**形状。0° 的标注用 `west`、90° 用
-`south`、45° 用 `south_west`，主方向左右两度以内取主方向、出了两度取角（`label=[2,"A"]` 与
-`label=[3,"A"]` 因此落法不同）——这是一张表，写在每条 `text` 里就是每处都抄一遍。边框点也一样：
-它读的是 `anchor("b",60)` 读的那张表（`Shape::border_at`），所以同一个名字在坐标里与在标注上指一处。
-
-键不收的几样，与别的糖一样：`every label` / `every pin edge` 两套样式与 `label position=`
-（后者就是本语言的"不写位置"，默认 `north`）。它们改的是整幅图或整条语句的默认值，不是某一
-处标注的样子；某一处要的样子写在自己的键组里（下一节）。
-
-`pin` 的默认间距是 `3ex`，与手册一致：`ex` 现在能从字体里取（见「`mid` 的半个 x 从
-字体里来」），所以它随字号与字面走，12 号字是 19.5、36 号字是 58.6，不再是一个固定数。
+`label` 与 `pin` 按顺序给形状追加标注。两者都要取边框点，并从方向算出文字盒的锚点。
+例如 0° 取 `west`，90° 取 `south`，45° 取 `south_west`。主方向两度以内用边的中点，
+超过两度用角。`pin` 另画引线，默认间距为形状字体的三个 x 高。
+编译器生成普通文字或公式图元，写出端无需再次查找形状。
 
 ### 标注自己的选项
 
-TikZ 的 `label` 和 `pin` 内部会再建一个节点（`pgfmanual-en-tikz-shapes.tex:2170`）。
-在 HelixLang 中，`label("X")` 使用默认位置 `north`，`label(["east","X"])`
-给出位置和文字。`label(text("X", color="#ff0000"))` 对应 TikZ 的 `label={[red]above:X}`。
+TikZ 给标注另建节点（`pgfmanual-en-tikz-shapes.tex:2170`）。
+`quotes` 库把引号中的内容展开成 `label` 或 `edge node`（同文件第 2394、2407、2783 行）。
+HXS 把字体、边框和引线选项交给标注自己的 `text` 或 `math`。下例给 B 加框，给 C 加引线。
 
-- 位置可以写角度或九个方位中的一个。TikZ 的 `above` 在这里写成 `"north"`。
-- `anchor` 给出文字盒上与该位置对齐的锚点。TikZ 的 `[below]` 对应 `anchor="north"`。
+```hxs
+options(snake=8.44, arrow="<-") as @lead;
+draw rect([60,40], size=[64,30], rotate=30, text="A", stroke="accent")
+    | label(["north",text("B", outline=true, color="warm")])
+    | pin(["east",text("C", absolute=true, gap=48, pinedge=@lead)]);
+```
 
-`name=la` 让那段字的盒子进形状表，用的是墨量出来的同一个盒子（`item_bounds` 的 `Text`
-那一支，与 `group name=` 同一份量法），所以 `anchor("la","north")` 与围住这段字的框是同一条边。
-名字在这一句**写完之后**才进表，与 `group name=` 一样：写在它上面的语句看不见它。
+B 在矩形自身的北侧。`outline=true` 给字盒加框，四边各留三分之一字号，
+取自 PGF 的 `inner sep` 初值 `.3333em`（`pgfmoduleshapes.code.tex:888–889`）。
+`inset` 改变留白，`width` 改变线宽。给标注命名时，后续语句可以引用整个框。
+沿路径标字时可写 `draw on_path("s",0.25) | text("A", offset=4);`，
+手册里的 `near start` 和 `near end` 分别对应 0.25 和 0.75。
 
-`pinedge=` 收一组花括号里的键，那是**线条样式键**（如 `stroke=` `width=` `dash=` `arrow=`），另加一个
-`shorten=`。后者不进样式表，因为它不是线的样子而是几何：从边框那一头留出多远。手册那两例的
-`pin edge={blue,thick}` 与 `pin edge={<-,shorten <=1pt}` 就是这两半。
+### 标注的方向
 
-### 引脚上的蛇形：一处装饰，收在 `pinedge` 里
+第 250 页的两张图只差一个 `absolute`。第一张按主节点转过的东方取点，第二张按纸面正东取点。
+上例 C 用 `absolute=true`，引线水平向右。两种情况下，文字盒的默认锚点都按纸面上的方向选择
+（`tikz.code.tex:803–816,4486–4522`）。
 
-手册第 252 页 `every pin edge` 那一例画三条波形引脚（上、右上、右各一支 `<-` 尖），源码写
-`decorate, decoration={snake,pre length=4pt}`（`pgfmanual-en-tikz-shapes.tex:2347-2354`）。
-波浪引线写成 `pinedge=options(snake=8.44)`。参数是开头的直段长度，
-手册的 `4pt` 按 `PT` 折成 8.44 像素。
+第 251 页的主节点转了 90°，红色的 R 仍直立。PGF 在 `append after command` 中另起标注节点
+（`tikz.code.tex:890–905`）。这里形状自身的旋转只改变标注位置，外层组的旋转还改变文字朝向。
+公式标注保持直立。图例见[标注自己的样子](../topics/nodes.md#标注自己的样子)，
+原图的方向和边框坐标见[文字与标注](12-pgf-check.md#文字与标注)。
 
-波形取自 PGF 的 `snake` 装饰（`pgflibrarydecorations.pathmorphing.code.tex:162-207`）：它把一条
-直线走成一个正弦，起头四分之一段爬上振幅、交替 down / up 两个余弦-正弦半波、收尾四分之一段
-回到直线。这里按每周期十六个点采样成一条折线（`geom::snake`），周期与振幅仍用 PGF 给一切
-装饰的初值 10pt / 2.5pt（`pgfmoduledecorations.code.tex:41-42`），首尾两点钉在边框与字上，
-所以尖和字按各自的老规矩落位，箭头裁边也在同一条折线上量。`snake=true` 从起点开始起波。
-要在三条引线上复用同一组设置，可以先用 `as` 绑定 `options(snake=8.44)`。
+### 引脚上的蛇形
 
-### 标注站得直，可以有自己的框
+第 252 页的三条波形引线都从 `4pt` 的直段开始（`pgfmanual-en-tikz-shapes.tex:2347–2354`）。
+上例的 `snake=8.44` 给出换算后的像素数，`snake=true` 从起点就开始起伏。
+`shorten` 另管起点离开边框的距离。多条引线可以共用 `@lead`。
 
-标注是又一个 node，不是形状的一段字，所以形状自己写 `rotate=` 时，它只换位置、不换方向。
-TikZ 的 `label` 在 `append after command` 里另起一个 node，主 node 的 `transform shape` 到
-不了它（`tikz.code.tex:890-905`），手册 251 页那张的 `main node` 转了 90°、印出来的红 R 是
-正的（第 251 页的 PDF 矢量量过）。图画自己的 `group rotate=` 是另一回事，那是整幅画的角，
-标注跟着它转：本仓库里标注的转角取的是语句那一层（`xf`），不是形状自己转的那一层（`gx`）。
-公式标注不转。这一条改过口径：它原先跟着形状的角转，是照着手册散文里那句 `transform shape`
-推的，量了印出来的图才知道推反了。
+PGF 的 `snake` 在首尾各用四分之一波，之间交替画半波
+（`pgflibrarydecorations.pathmorphing.code.tex:162–207`）。周期 10pt、振幅 2.5pt
+取自 `pgfmoduledecorations.code.tex:41–42`。`geom::snake` 每周期采样十六段，
+两端固定在引线端点，箭头裁边也沿这条折线量。
 
-`draw` 给标注一圈自己的框，就是 TikZ 的 node `draw`。框是字盒子四边各留 `字号 / 3`——TikZ 的
-`inner sep` 初值是 `.3333em`（`pgfmoduleshapes.code.tex:888-889`）；`inset=` 换掉这个数，
-`width=` 换线宽（`thick` 那七个名字照收），墨与字是同一个（`label={text="X" color=#ff0000 draw}` 两样都红，
-与 TikZ 的 `[red,draw]` 一条规矩）。写了 `draw`，字往里让一个 `inset`，框的近边才落在边框
-点上：TikZ 挂的是框，不是字。`name=` 读到的是整个 node，有框时就是框的盒子。
+## 核对范围
 
-`absolute` 把位置的角度量在纸面上。手册 250 页那一对是同一条语句（`rotate=-80` 的框），第二张
-多一个 `absolute`，标注就从"它转过的东边"换到"纸上的正东"，两张的字都是正的。挂上去的那一
-边（`anchor` 的默认值）按**纸上**的方向挑，TikZ 也是这么挑的（`tikz.code.tex:803-816`）：
-转了 30° 的形状上写 `label=["east","X"]`，标注用的是东南角。位置的角度量在哪一帧与框画在哪儿是两件
-事，但在 TikZ 里它们是同一个 node 的两个选项，所以两张都收在同一张小表里。
+### TikZ 与 PGF
 
-TikZ 的 `quotes` 库另给标注一套引号写法：`"文字"` 后面跟选项，node 里展开成
-`label={[选项]文字}`（`pgfmanual-en-tikz-shapes.tex:2394`、`:2407`），`edge` 上展开成
-`edge node=…`（`:2783`）。TikZ 的 `"my label" red` 可写成 `label={text="my label" color=#ff0000}`，
-`"$90^\circ$" above` 可写成 `label(math(q(90^\circ)))`。逗号和冒号在文字中保留原意。
-路径上的文字用 `draw on_path("s",0.25) | text("A", offset=4);`，`near start` 与 `near end` 分别取
-0.25 与 0.75。[手册第 17 章的记录](09-chapter-account.md)包括这两节的十五例。矩阵第五行的
-`"label" {red,draw,thick}` 对应 `label={text="label" color=#ff0000 draw width=thick}`。
+按 PGF 3.1.12 的文件名统计，`frontendlayer/tikz/libraries/tikzlibrary*.code.tex` 有 59 个，
+`libraries/pgflibrary*.code.tex` 有 18 个。去掉前缀和后缀后有 13 个重名，合计 64 个库名。
+早期对照排除了 `snakes` 和 `profiler`，因此记作 62 个。手册的示例数另按
+[可见的 codeexample](09-chapter-account.md#数法)统计。
 
-### TikZ 的 62 个库去向
+- 箭头的端点与裁线取自 `pgfcorearrows.code.tex:64–84` 和 `pgfcorepathusage.code.tex:303–347`。
+  [路径连接与箭头](03-lines-and-tips.md)记录各类尖的尺寸、接法与弯曲方式。
+- 图层、裁切、透明度和图案见[描边、填充与画框](04-ink.md)。图框 `ink` 量到当前语句之前，
+  TikZ 的 `current path bounding box` 则只量正在构造的路径。
+- `remember picture` 和 `current page` 依赖图在宿主页面中的位置
+  （`pgfmanual-en-tikz-shapes.tex:2846–2993`）。HXS 的 `page` 只设置本图的纸张。
+  [浮动组](04-ink.md#图元与自动画框)可以排除自动画框计算中的内容。
+- `row` 可按列对齐文字和公式，`tree` 按显式树数据安排节点。
+  TeX 宏、通用图布局、动画和外部图片的范围见[项目计划](../PLAN.md#不纳入近期计划)。
 
-逐个列不是为了抄，是为了说明**每一个都已经有归属**，不留"以后再说"。
+### CeTZ
 
-| 类 | 库 | 去向 |
-| --- | --- | --- |
-| 坐标计算 | `calc`、`through`、`intersections`、`fixedpointarithmetic` | `lerp` 按比例、`toward` 按距离取点，两者可以给出转角。`foot` 求垂足，`offset` 平移点。`circle … through=` 经过指定点。可求交的组合见 `meet`。 |
-| 布局 | `positioning`、`fit`、`matrix`、`chains`、`trees`、`mindmap`、`graphs`、`automata`、`petri`、`er`、`circuits`、`folding`、`rdf` | 用 `fit` 围住已有形状，用相对坐标安排相邻节点。[矩阵与节点](../topics/nodes.md)和[树布局](../topics/tree.md)由编译器计算位置。 |
-| 路径加工 | `decorations` 一系、`snakes`、`scopes`、`backgrounds`、`spy`、`animations` | `on_path("s",@t)` 按弧长取点，`mark=` 放置记号，`decorate=` 重复锯齿、正弦波、方波或[弹簧](../topics/paths.md#弹簧的伸长量)。`wave=` 单独处理两点间的开口线段。 |
-| 视觉 | `shadings`、`fadings`、`shadows`、`patterns`、`patterns.meta` | 渐变的 paint server 三样：线性两色（`fill=["warm","accent"]`）、径向两色与球面（`shading=radial` / `ball`，见「三种坡」）；`patterns` 里的五块瓦片收了（`pattern=`，见「图案」），其余十五种与带参数的 `patterns.meta` 没有收；`shadows` 只收了 `circular drop shadow` 一支（`shadow=`，见「影子」），`drop shadow` / `copy shadow` / `circular glow` 没有图要；`color wheel`、bilinear 那几支与污点渐变也没有（`shadings` 库的其余声明） |
-| 数据与绘图 | `datavisualization`、`plothandlers`、`plotmarks`、`calendar` | 调用方或图稿提供采样列。`zip_strict` 将两列组成点列，`spline` 生成插值曲线。[数据图表](../topics/chart.md)支持折线、散点与误差带。 |
-| 形状 | `shapes` 及 8 个 `shapes.*` | 这一系是**节点形状**，要名字、九个锚点、`inner sep` / `minimum width` 一整套节点模型。我们的 `rect` / `circle` 是路径不是节点；`shapes.geometric` 里边界只由盒子定的那四条（`diamond`、`isosceles triangle`、`dart`、`trapezium`）成了 `rect` 的 `shape=`，边框自己转成了 `borderrotate=`，理由在 `02-shapes.md` 的「盒子里的多边形」与「边框自己的角」；`trapezium` 的两个角度键还没有，写死 60° |
-| 文本与数学 | `math`、`quotes`、`angles`、`babel`、`svg.path`、`turtle`、`lindenmayersystems` | `math` 已由 ratex 承担；`quotes` 的引号是 `label=` 与路径上 `text` 的另一种拼法，不收（见「标注自己的选项」）；`angles` 要它时按锚点写；`svg.path` 的路径数据写在 `svg` 语句里 |
-| 3D 与系统 | `3d`、`perspective`、`views`、`fpu` | 编译器把[三维坐标](../topics/projection.md)投影到二维，写出端仍读取二维 IR。相机参数和遮挡处理见[投影设计](15-projection.md)。 |
-| 已有对应物 | `arrows`、`bending`、`topaths` | `bend`、`curve`；`arrows.meta` 的十八种尖（十三支箭头与五支链尾）与 `Stealth[length=8, open]` 那一套选项已收（§10.2 与「箭头样式」），`tips=` 的四个写法也收了；老式 `arrows` 的 `>=` 与 `/.tip` 仍不收 |
+CeTZ 0.5.3 的 `src/draw.typ` 从 `src/draw/` 下的八个文件导入 51 个名字。下面按各文件的共同用途核对。
+同一用途可以横跨多个 HXS 函数，接口数量不能用来计算图稿覆盖率。
 
-## 还没有的
-
-以下设计尚需具体图稿确定使用场景和边界。
-
-- 标注的两层样式：`every label` / `every pin edge`，以及只有两行才有分别的 `centered`。
-  某一处的墨、锚、名字、边框与位置量在哪一帧都已收（`color=` `name=` `anchor=` `draw`
-  `absolute` `gap` `pinedge`，见「标注自己的选项」与「标注站得直」），引号写法判成
-  同一张图。第 252 页那三条 `every pin edge` 的蛇形引脚也画得出：每条各写一遍
-  `pinedge={snake …}`（见「引脚上的蛇形」），整幅图的默认样式仍不收。第一张要给整幅图统一改
-  标注样式、或要求两行标注的图。
-- `current path bounding box`：与 `ink` 同页的那个节点，量的是当前这条路而不是整张图。手册
-  只提了一句，没有例子，所以它的形状还要先有一个用途：`ink` 是一个框，而这个要跟着一条还没
-  画完的路径走。第一张要它的图。
-- `text` 这个锚点：它是形状坐标系的原点，而这个语言里的形状没有原点——只有中心与两根半轴。
-- `tokens` 与字共处：node 还没有"内容"这个概念。
-- 弧上的字 `auto` / `swap` / `pos=`、`shorten >=`：现在仍手写偏移。
-- 句内字号、`rand`（要先把随机种子写进文件）。
-- 过三个已有点的圆：`circle through "A" "B" "C" name=o;`。圆心是三个点的外心，由两条中垂线闭式
-  解出，三个点共线时报错并给出这三个点。CeTZ 有 `circle-through(a, b, c)`
-  （`ref/cetz-0.5.3/src/draw/shapes.typ:150`）；TikZ 的核心没有，`through` 库只收一个点，现在
-  要自己解外心，或者用两条 `meet` 拼。
-- `cap angle=角度`：按线宽与张角算链尾的 `length`（`length = 线宽 / (2 tan(角度/2))`，
-  `pgflibraryarrows.meta.code.tex:1361-1373`）。`Triangle Cap[length=…]` 现在能给同一个数；
-  有人按角度写时收它，省掉自己算正切。
-- 梯形的两个角度键：`trapezium left/right angle` 现在都写死 60°。收它们要先答"角度与盒子谁
-  说话"：梯形是上边定宽、角度定斜、下边由两者算出，三角形是盒子定宽高、顶角跟着走，两种口径
-  相反。第一张要直角梯形（90°/45°）的图。
+- `grouping.typ` 的 11 项涉及组、作用域、交点、锚点、层和可见性。
+  HXS 的[组名](01-coordinates.md#组也是一个形状)指向量出的包围盒。组内名字仍在全图查找，
+  不提供复制、枚举锚点的回调，也不读写 Typst 的上下文。
+- `transformations.typ` 的 8 项涉及移动、旋转、缩放、原点和矩形映射。
+  组做平移、旋转与统一缩放。六参数仿射变换用于路径，不把文字一起剪切。
+- `styling.typ` 的 4 项涉及样式和记号。CeTZ 可注册记号，`src/mark.typ:243–337`
+  处理路径端部的放置。HXS 从固定表选取形状，可沿路径[追加多个记号](../topics/paths.md#路径上的记号)。
+- `shapes.typ` 的 19 项涉及基本图形、文本、曲线与路径。
+  三点构造、Catmull–Rom 和单位张力的 Hobby 插值见[构造路径](17-library.md#构造路径和安排图层)。
+  正多边形与星形生成闭合路径。文字与公式用[排版图元](../FUNCTIONS.md#排文字与公式)表示。
+- `boolean.typ` 和 `clip.typ` 各 1 项。前者[计算区域边界](15-projection.md#区域布尔的依赖选择)，
+  后者[限制组内图元的可见范围](01-coordinates.md#裁切组的范围)。不同图层可以引用同一个裁切窗口。
+- `projection.typ` 的 5 项涉及正交、透视与三个坐标平面。
+  [平面路径](../HELIXLANG.md#坐标平面与路径锚点)只作正交投影，场景中的复杂交错面需自行拆分。
+- `util.typ` 的 2 项是版本断言与注册坐标解析器。HXS 使用构建时选定的库版本和固定的坐标运算。

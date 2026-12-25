@@ -20,6 +20,21 @@
 - 外部项目优先使用构造函数，避免复制整份 `Figure` 字段表。解析器、AST、源码映射与语法键表适合编辑器和语言工具，绘图数据结构无需依赖这些接口。
 - `Figure.items` 和 `Figure.bounds` 可分别修改。修改图元后应重新计算自动边界，或保留调用方指定的固定画框。
 
+### 同一份图稿的跨格式核对
+
+沿用[专题测试](../../tests/topics.rs)的图稿与变量，调用 `compile_with` 得到 `Figure`。
+普通 SVG 逐字节比对。另用 `png::to_png`（倍率 1）、`pdf::to_pdf` 和开启文字轮廓的
+`svg::to_svg_with_options` 写出同一份图，按图稿核对三个入口的报错。
+
+默认 SVG 可以由查看器补字。[PNG](../../tests/png.rs)、[PDF](../../tests/pdf.rs) 与
+[轮廓 SVG](../../tests/outline.rs) 都需要字体提供字形。遇到缺字时，用 `Font::from_bytes`
+读入含相应字形的字体，再调用 `compile_with_font` 重新排版。更换字体可能改变字宽和画框。
+图元位置和次序见[几何回归测试](../../tests/audit_regressions.rs)，
+渐变、透明度、裁切和文字范围另做[跨格式像素检查](16-png.md#跨格式像素检查)。
+
+混合 PDF 的[热图测试](../../tests/hybrid.rs)还检查同一份文件能同时保留位图、文档标题、
+整图替代文字与字符映射。调用入口见[位图与分页](#位图与分页)。
+
 ## 构造路径和安排图层
 
 以下接口接收逻辑像素坐标，见 `tests/construction.rs`。返回的 `Subpath` 可直接放入 `Item::Path`，描边与填充由调用方设置。
@@ -35,7 +50,9 @@
 | 排序 | `geom::layered_figure` 按有符号整数深度从小到大排序，同深度保留输入次序并合并为一层。使用内置字体 |
 | 组透明度 | `png::Layer::Group` 在独立透明画布上绘制子层，再统一应用 0 到 1 的不透明度。每层嵌套增加一幅画布。可经 `png::rasterize` 嵌入 SVG 与 PDF，组内内容随之栅格化 |
 
-图稿中的 `spline hobby`、`spline` 的 `via=` 和 `paths merge` 复用这些构造函数。保留矢量内容时使用 `group opacity=` 或 `Item::Opacity`。图稿中的 `layer` 仍按原顺序切层。
+图稿中的 `spline` 用 `via="hobby"` 选择插值，用 `via="circle"` 等选择三点构造。
+`paths(merge=true)` 拼接开放子路径。保留矢量内容时可用 `group(opacity=0.5)` 或 `Item::Opacity`。
+图稿中分层与排序的区别见[层内的绘制顺序](04-ink.md#层内的绘制顺序)。
 
 ## 位图与分页
 

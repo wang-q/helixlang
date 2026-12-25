@@ -94,8 +94,8 @@ fn a_path_with_a_stroke_draws_both() {
 
 #[test]
 fn the_paper_of_a_tip_only_path_is_the_tip() {
-    // 那张图画出来只有一枚尖。线是走过的一段弧，它不进纸：不描不填的路径没有
-    // 墨，框也就停在尖上（`DESIGN.md` 的「纸是墨」）。
+    // Only the tip contributes to the ink bounds of an unpainted path.
+    // See `docs/design/04-ink.md`.
     let src = "draw bend([0, 0],[60, 0], angle=30, stroke='none', arrow=\"-{Latex[open, length=21, bend]}\");";
     let figure = ok(src);
     let (w, h) = figure.bounds.size();

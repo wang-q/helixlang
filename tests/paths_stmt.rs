@@ -287,9 +287,9 @@ fn a_turned_group_turns_every_subpath() {
 
 #[test]
 fn a_path_that_returns_to_its_start_is_not_closed() {
-    // 手册第 155 页 `(current subpath start)` 那一例（`pgfmanual-en-tikz-paths.tex:200-211`）：
-    // 线走回起点，可是没有 `--cycle`，起点那里是两个端点、不是一个拐角——2mm 的线宽下缺
-    // 一个角。这一段起点本来就写在语句里，所以那个名字不收（`DESIGN.md` 的「刻意不跟」）。
+    // PGF manual p. 155, `pgfmanual-en-tikz-paths.tex:200-211`.
+    // Returning to the start leaves two caps there. Closing the path
+    // joins them at the corner. See `docs/design/06-reference-and-open.md`.
     let open =
         "draw line([0, 0],[60, 0],[60, 60],[0, 60],[0, 0], width=12, stroke='#ffffff');";
     let fig = ok(open);

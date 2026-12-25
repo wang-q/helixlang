@@ -181,8 +181,14 @@ PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一
 
 ## 核对记录
 
-[PGF 源码核对表](design/12-pgf-check.md)按问题列出 3.1.12 的源码行号与结论。
+[与 TikZ 和 CeTZ 的对照](design/06-reference-and-open.md)按绘图任务说明取舍。
+[手册逐例记录](design/09-chapter-account.md#数法)核对同一幅图能否画出，
+[PGF 源码核对表](design/12-pgf-check.md)按问题列出出处。改动规范时，
+用对应的图稿核对诊断、IR 和输出，把规则写入[语言规范](HELIXLANG.md)，设计笔记保留理由和证据。
 
-## 代码量与口径
+### 图稿的计数方法
 
-行、语句、字符与 TikZ 的对比是一张快照，在 [`design/13-code-size.md`](design/13-code-size.md)。
+比较两份图稿时，记录版本和输入文件。行数排除空行和纯注释行，字符数在逐行去掉首尾空白后相加。
+早期对照用分号数估算语句数。TikZ 的 `\foreach` 可以用一条语句画多个刻度，
+HXS 的 `draw group(@items);` 也能一次画多个图元。分号数不能说明画了多少个图元，
+手工折行还会改变行数。判断是否需要新写法时，仍看作者要手算哪些位置和关系。
