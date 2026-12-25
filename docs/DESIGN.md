@@ -95,7 +95,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 ## 源码的分工
 
-源码按职责分目录。公开模块由 `src/lib.rs` 导出，调用方仍用 `helixlang::parse`、
+命令行入口在 [`src/bin/hxs.rs`](../src/bin/hxs.rs)。源码按职责分目录。公开模块由 `src/lib.rs` 导出，调用方仍用 `helixlang::parse`、
 `helixlang::geom`、`helixlang::svg` 等路径。目录名只在 crate 内使用。
 
 `src/syntax/vars/` 将宿主输入转换为表达式值。HelixExpr 对整份图稿分词，识别字符串和注释。
@@ -127,7 +127,8 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 `Place` 等供调用方读取的数据留在 `src/ir/`。`src/text/` 负责字体、富文本与公式，
 `src/data/` 读 TSV 和 Newick，树布局在 `src/tree/`，数据图表在 `src/chart.rs`。
 
-各写出端共用 IR。`src/render/png.rs` 直接绘制 PNG，`src/render/terminal.rs` 将图形映射到字符格。
+外部渲染器和仓库中的写出端共用[中间表示](spec/ir.md)与[渲染约定](spec/rendering.md)。
+`src/render/png.rs` 直接绘制 PNG，`src/render/terminal.rs` 将图形映射到字符格。
 `src/render/svg/` 处理 SVG、HTML、字形轮廓与嵌入字体。
 `src/render/pdf/` 的入口管理页面资源和图元分派，`font` 收集并嵌入字体，`text` 写文字
 和公式，`path` 写路径与箭头，`paint` 写图案、渐变和蒙版，`validate` 检查数值。
@@ -171,7 +172,7 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 
 [公式引擎](../src/text/math.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
 外部字号、颜色和诊断仍由宿主处理。嵌入 SVG 时优先读 `viewBox` 的四个数，
-无法取得有效范围时用布局的宽、高、深。缩放误差与斜体裁切见[公式的 SVG 写出](HELIXLANG.md#41-元素与属性)。
+无法取得有效范围时用布局的宽、高、深。缩放误差与斜体裁切见[公式的 SVG 写出](spec/rendering.md#公式和图案)。
 
 ### 文字与矩阵
 
@@ -198,6 +199,8 @@ TikZ 的 `transform shape` 把外层变换也作用在节点上。手册第 244 
 
 TikZ 的 `quotes` 展开为 `label` 或 `edge node`（`pgfmanual-en-tikz-shapes.tex:2170,2394,2407,2783`）。
 PGF 用 `append after command` 在主节点之后另起标注节点（`tikz.code.tex:890–905`）。
+例如 `"文字" red` 对应 `label(text("文字", color="#ff0000"))`。
+标注路径时可写 `draw on_path("p",0.5) | text("文字", offset=4);`。
 手册第 251 页的主节点转了 90°，红色的 R 仍直立。HXS 也分开计算形状上的落点和标注的朝向。
 
 第 250 页的两幅图分别沿节点的东方和纸面正东取点。两种情况下，标注自身的锚点都按纸面方向选择
@@ -330,6 +333,35 @@ SVG 内嵌 Base64 PNG，PDF 写 RGB 图像，按需附上[灰度软蒙版](desig
 PGF 文件相对于 `ref/pgf_3.1.12.tds/tex/generic/pgf/`，手册源码在同一发行包的 `pgf/`。
 CeTZ 文件相对于 `ref/cetz-0.5.3/`。下列对照按图稿要表达的关系组织。
 
+### 与 TikZ 的对应关系
+
+HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` 读取独立的图稿语法，不能直接编译 TeX 源码。
+
+| 作图任务 | TikZ | HelixLang |
+| --- | --- | --- |
+| 画一条水平线段 | `\draw (0,0) -- (1,0);` | `draw line([0,0],[60,0]);` |
+| 在路径中点放文字 | 在路径上写 `node[midway] {x}` | 给路径加 `name="p"`，另写 `draw on_path("p",0.5) \| text("x");` |
+| 指定半径 | `circle (1cm)` | 半径写 `60`，每厘米对应 60 个逻辑像素 |
+| 重复一组语句 | `\foreach` | 用 `each` 按数组的顺序执行语句块 |
+
+TikZ 的 calc 库按比例、按距离取点和求垂足，分别对应 `lerp`、`toward` 和 `foot`。
+positioning 对应 [`beside`](spec/shapes.md#按间距定位)，在新形状上另用 `anchor` 指定落点。
+`circle through=(B)` 对应 [`through="B"`](spec/shapes.md#用圆心和经过的点定圆)。
+intersections 可直接对照[求交与选点](spec/paths.md#求交与选点)。
+
+### 绘图选项的范围
+
+- `path fading` 的四种直线方向和四种径向效果作用于单个图元。径向淡出不取角度。
+  影子的渐隐和 [`shading="radial"`](spec/painting.md#渐变) 分别控制透明度和颜色。
+  当前选项不含整页淡出、色轮、双线性渐变、滤镜或任意 SVG 元素。
+- [图案](design/04-ink.md#图案与底色)使用固定单元。沿路径放置单个或多个记号用 [`mark`](spec/arrows.md#路径上的记号)，
+  重复锯齿、正弦波、方波或弹簧用 [`decorate`](HELIXLANG.md#按弧长重复图案)，
+  引线上的蛇形用 `pinedge=options(snake=true)`。区间括号单独用 `brace`。
+  这些图稿不要求自定义图案、通用装饰状态机或 TikZ 的 `/.tip` 和 `>=` 重定义。
+  可以将 `tip` 结果绑定到变量，或用 `stroke="none"` [只画箭头](spec/arrows.md#只画箭头)。
+- TikZ 的 `rectangle split` 逐段排出不同高度。手册示例只要求[用弦拆分圆](spec/text.md#拆分圆)，
+  上下两部分各排一段。要把文字和公式按列对齐，可用 `row(@p,@pieces, matrix=true)`。
+
 ### 表达式、样式与作用域
 
 TikZ 用 TeX 宏解释路径，连标注的冒号也在解析时单独处理（`tikz.code.tex:690–695`）。
@@ -370,7 +402,7 @@ HXS 可以先绑定起点再回到它。首尾重合时两端仍各自封口，`
 见[收口](topics/paths.md#收口)。CeTZ 的 `compound-path` 与 `merge-path` 分别对应
 [分开起笔和拼接](spec/paths.md#复合路径)（`src/draw/shapes.typ:1982,2056`）。
 TikZ 可在已有路径后接 SVG 数据（`pgfmanual-en-tikz-paths.tex:832–846`），
-HXS 的 [SVG 路径数据](HELIXLANG.md#43-svg-路径数据)从 `M` 或 `m` 起笔。
+HXS 的 [SVG 路径数据](spec/paths.md#svg-路径数据)从 `M` 或 `m` 起笔。
 
 TikZ 的 `preaction` 和 `postaction` 让同一路径按另一套样式再画一次
 （`pgfmanual-en-tikz-actions.tex:1270–1400`）。手册第 187 页的蓝色外沿可以用
@@ -407,10 +439,15 @@ CeTZ 0.5.3 的 `src/draw.typ` 从八个文件导入 51 个名字。同一项绘�
 
 ### 路径几何与 SVG 基准
 
-各写出端使用同一份[路径几何](HELIXLANG.md#31-路径层统一解释路径几何)。早期在 SVG 中按弦确定曲线箭头的方向，
+各写出端使用同一份[路径几何](spec/ir.md#路径几何)。早期在 SVG 中按弦确定曲线箭头的方向，
 [语法样例](../figures/primer.hxs)中 `bend` 的箭头与端点切线相差 40.6°，圆弧的箭头还会漏画。
 另一种按采样折线最后一段定方向的方法，在曲线上测得 2.44° 的偏差，圆弧上不超过 2°。
 现在路径保留 `Seg::Arc`，弧长、切向与端点在转换成各格式之前计算。
+
+[圆弧与扇区](spec/paths.md#圆弧与扇区)沿用 PGF 的有符号跨度（`pgfcorepathconstruct.code.tex:276`）。
+`arc_span` 在[坐标解析](../src/compile/resolve/coords.rs)中检查圆弧跨度，
+`emit_wedge` 在[生成图元](../src/compile/emit/lines.rs)时检查扇区跨度。
+两者都用变换后的起角加原跨度得到终角。填充开口圆弧时，PGF 和 HXS 都用弦封闭区域。
 
 [语法样例的 SVG 基准](../tests/golden/primer.svg)曾因以下四项调整而更新。
 同期的 `tree.svg` 保持不变。

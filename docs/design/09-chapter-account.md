@@ -315,7 +315,7 @@ Triangle[]}`，另两例是同样两条链画在 `to [bend left]` 上。
 例（`\draw (0,0);`、它的 `proper` 变体，与「第二条子路径退化」那例）因此落地，后一例写成
 一条 `line` 加一条零长的 `line`。第 1 例的图是空白，不写语句就是同一张图；第 5 例与第 7 例
 是两条子路径，写成两条 `line`；第 8 例里 `circle` 加一条 `line` 与它一模一样。闭合路径那
-一例 TikZ 静默不画尖，这里对 `line … close` 与 `circle` 报「has no endpoints to draw an arrow」（§2.7 的口径），而
+一例 TikZ 静默不画尖，这里对 `line … close` 与 `circle` 报「has no endpoints to draw an arrow」（见[端点和可见性](../spec/arrows.md#端点和可见性)），而
 那一例的图本来就没有尖，两条语句照样画得出。`tips` 的五个值里 `on draw` / `on proper draw`
 不收：它们与 `true` / `proper` 同义（尖本来就画在描边上）。
 
@@ -425,7 +425,7 @@ the arrow"，`pgfmanual-en-tikz-arrows.tex:1267-1275`）。
   `\beforebackgroundpath` 只有一道，不跟着 `double` 翻倍
   （`pgflibraryshapes.multipart.code.tex:157-179`）。`\nodepart` 这个命令本身不收（字在这里
   是键），`rectangle split` 也不收：它按段各自的高度排字，这五章没有一例用到，理由在
-  [拆开的圆](02-shapes.md#拆开的圆)与[语言规范 §2.7](../HELIXLANG.md#27-明确不做)。
+  [拆开的圆](02-shapes.md#拆开的圆)与[绘图选项的范围](../DESIGN.md#绘图选项的范围)。
 - `Text Parameters: Font` 5 / 5：第 233 页那一例（`every text node part` 斜体、
   `every lower node part` 小一号）要的是「每半各自的字体」，写成 `lowerfont=` / `lowercut=`
   / `lowerface=`。

@@ -14,20 +14,17 @@ HelixLang 在 HelixExpr 上增加图元值、绘图函数和少量指令。`.hxs
 
 | 要做的事 | 相关章节 |
 | --- | --- |
-| 理解图稿如何编译 | [编译流程](#0-编译流程) · [与 TikZ 的对应关系](#1-与-tikz-的对应关系) |
+| 理解图稿如何编译 | [编译流程](#0-编译流程) · [程序与结果](#1-程序与结果) · [文件文法](spec/programs.md#文件与表达式) |
 | 查写法和默认值 | [函数索引](FUNCTIONS.md) · [基本语法与单位](#21-总体形状) · [图形与指令](#22-语句) · [键](#23-键) · [作用域与命名](#24-作用域与命名) |
 | 排文字、公式和树 | [文本与数学](#25-文本与数学) · [字体变量](#212-内置字体变量) · [树](#26-树) |
-| 查看语法边界和用例 | [明确不做](#27-明确不做) · [例子](#28-例子) · [待讨论的问题](#9-待讨论的问题) |
+| 查看语法边界和用例 | [语法边界](#27-语法边界) · [例子](#28-例子) · [核验用例](spec/cases.md) |
 | 根据数据生成标注 | [变量](#29-变量) · [算术](#291-算术) · [字符串插值与数字格式](#292-字符串插值与数字格式) · [比较、选择与混色](#293-比较选择与混色) |
 | 从表格生成图形 | [TSV](#294-从-tsv-读表) · [序列](#210-序列) · [索引与点列](#2101-序列长度索引与点列) · [each](#2102-用-each-展开语句块) · [图层](#211-图层) · [数据图表](#213-数据图表) |
-| 控制路径形状 | [弧与箭头](#10-弧与箭头规则与结构) · [SVG 路径数据](#43-svg-路径数据) |
-| 运行命令与排错 | [命令行](#71-命令行-hxs) · [返回值与图形输出](spec/output.md) · [错误与诊断](#6-错误与诊断) · [测试](#7-测试) |
-| 接入渲染器 | [IR](#3-ir) · [SVG 写出与路径数据读入](#4-svg-写出与路径数据读入) · [IR 的消费方](#5-ir-的消费方) · [代码位置与分工](#8-代码位置与分工) |
+| 控制路径形状 | [路径与求交](spec/paths.md) · [圆弧与扇区](spec/paths.md#圆弧与扇区) · [箭头与记号](spec/arrows.md) · [SVG 路径数据](spec/paths.md#svg-路径数据) |
+| 运行命令与排错 | [命令行](spec/output.md#命令行-hxs) · [图形输出](#4-图形输出) · [错误与诊断](#6-错误与诊断) |
+| 接入渲染器 | [中间表示](#3-中间表示) · [渲染与来源](#5-渲染与来源) · [SVG 元素](spec/rendering.md#元素与属性) |
 
 ## 0. 编译流程
-
-完整的 HelixExpr v0.1.3 程序可以原样作为 HelixLang 程序运行。绘图扩展不能占用已有的合法写法。
-同一程序按[完整程序的判据](spec/programs.md#完整程序的判据)核对。程序的返回值与图形分别取得，渲染端只读图形。
 
 1. `vars` 将调用方的数据和字体度量转成带类型的输入。图稿用 `as` 绑定名字，用 `each` 依次读取数组中的项。
 2. `parse` 将表达式交给 HelixExpr 解析、绑定和求值。`draw` 把图元值转换为 `ast::Stmt`，其他绘图指令按各自的规则读取表达式结果。
@@ -37,18 +34,14 @@ HelixLang 在 HelixExpr 上增加图元值、绘图函数和少量指令。`.hxs
 例如，标注放在路径中点时，图稿只需写明路径名和比例。修改路径后，编译器重新计算标注位置。
 测试可以直接核对 IR 中的坐标，无需打开窗口或使用 GPU。
 
-## 1. 与 TikZ 的对应关系
+## 1. 程序与结果
 
-HelixLang 沿用 TikZ 对坐标、路径、样式和作用域的划分。`hxs` 读取独立的图稿语法，不能直接编译 TeX 源码。
+完整的 HelixExpr v0.1.3 程序可以原样运行，绘图扩展不能占用已有的合法写法。
+相同环境中的两次执行按[完整程序的判据](spec/programs.md#完整程序的判据)核对。
 
-| 作图任务 | TikZ | HelixLang |
-| --- | --- | --- |
-| 画一条水平线段 | `\draw (0,0) -- (1,0);` | `draw line([0,0],[60,0]);` |
-| 在路径中点放文字 | 在路径上写 `node[midway] {x}` | 给路径加 `name="p"`，另写 `draw on_path("p",0.5) \| text("x");` |
-| 指定半径 | `circle (1cm)` | 半径写 `60`，每厘米对应 60 个逻辑像素 |
-| 重复一组语句 | `\foreach` | 用 `each` 按数组的顺序执行语句块 |
-
-坐标与锚点也参考了 CeTZ。图稿可使用变量、算式和序列，渲染端无需执行宏或运行期循环。
+`10 as @r; @r * 2` 返回整数 20。在绑定之后插入 `draw circle([0,0],@r);`，
+图稿还画出一个半径为 10 的圆。给最后一个表达式加分号，图形不变，程序没有返回值。
+[`execute`](spec/programs.md#取得结果) 同时返回图形和值，渲染端只读取图形。
 
 ## 2. 语法
 
@@ -166,7 +159,7 @@ draw line("a","b", arrow="end");
 | `point` | `point([0,0],"p", dot=true)` | 登记命名坐标。省略 `dot=true` 时只登记位置。也可写 `point([0,0], name="p")`。 |
 | `tree` | `tree([0,50],"(A,B);", depth=100, gap=24)` | Newick 树。`mode="chronogram"` 画计时树，`mode="tidy"` 画带框树，布局见 §2.6。 |
 | `group` | `group(@items, at=[16,8], scale=2)` | 图元数组共用坐标系。用 `draw group() { … }` 写局部语句和绑定。 |
-| `svg` | `svg("M0 0 H40 V20 Z", fill="accent")` | 读入 SVG 路径的 `d` 文本。纵坐标向下，数据可跨行，命令见 §4.3。 |
+| `svg` | `svg("M0 0 H40 V20 Z", fill="accent")` | 读入 SVG 路径的 `d` 文本。纵坐标向下，数据可跨行，见[路径命令](spec/paths.md#svg-路径数据)。 |
 | `paths` | `paths([rect([0,0],[30,20]),circle([30,10],10)], fill="warm")` | 把各子路径合成一条路径，统一填充和描边。也可写 `draw paths() { … }`。 |
 
 #### 绘图指令
@@ -233,7 +226,7 @@ HelixLang 在 HelixExpr 上加四条绘图指令。构造图元、设置选项�
 - [确定位置与尺寸](spec/shapes.md#确定位置与尺寸)规定 `size`、`fit` 和 `through` 的用法。
   另见[锚点](spec/shapes.md#锚点)、[边框与旋转](spec/shapes.md#边框与旋转)、[间距](spec/shapes.md#按间距定位)与[网格](spec/shapes.md#网格)。
 - `wedge` 用内外半径和起止角确定扇区。`r=20` 与 `r=[0,20]` 都画半径为 20 的实心扇形。
-  `r=[6,20]` 画环形扇区，内弧以内留空。内半径非负且小于外半径。起止角与跨度见[弧与箭头](#10-弧与箭头规则与结构)。
+  `r=[6,20]` 画环形扇区，内弧以内留空。内半径非负且小于外半径。起止角与跨度见[圆弧与扇区](spec/paths.md#圆弧与扇区)。
 - 组的局部设置见[裁切与间距](spec/groups.md#组的范围与纸张设置)。按[绘制范围](spec/painting.md#自动画框)确定图的尺寸，
   用 `"ink"` 读取当前画框，用 [`page`](spec/groups.md#纸张设置) 固定画框或裁纸。
 
@@ -483,7 +476,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 #### 默认墨
 
 默认用色取决于图形种类与已指定的选项。[默认描边和填充](spec/painting.md#默认描边和填充)规定何时补描边、何时只填色。
-箭头单独计入画框，`stroke="none"` 不取消箭头。手工构造 IR 时需要显式给出描边或填充（§3）。
+箭头单独计入画框，`stroke="none"` 不取消箭头。[手工构造 IR](spec/ir.md#样式的处理阶段) 时要显式给出描边或填充。
 
 颜色可以用调色板名、`"#rrggbb"`、`"#rrggbbaa"` 或 `[r,g,b,a]` 表示。数组的四项都是 0 到 1
 之间的数。例如 `fill="warm"` 取调色板里的暖色，`fill="#ff0000"` 指定红色。
@@ -740,39 +733,14 @@ PDF 和 PNG 写出端使用保存的 `parts`，通过 `Result` 返回字体等�
 - 树枝只描边，`fill`、`pattern`、`shading`、`fillrule` 和箭头都报错。
   斜枝、圆角枝、节点圈、色带、无根布局与按支持度剪枝不在 `tree` 的选项内。
 
-### 2.7 明确不做
+### 2.7 语法边界
 
-下列限制适用于绘图语句。表达式内部按 HelixExpr 的分组、类型、作用域和求值顺序执行。
-
-- 不支持 TeX 宏、任意代码执行和对外部环境的读写。表达式里用 `if` 选择值，
-  需要重复绘图时用 `each`（§2.10.2）。表达式中的数组不会自动生成多条语句。
-- 长度按逻辑像素计算。直线上按距离取点用 `toward`（§2.1）。公共表达式不支持给变量附加单位或混合单位运算。
-- 不接受 `let`、`$名字` 和 `$(…)`。绑定、引用和算术见 §2.9。
-
-- 整页的淡出（罩住整张图的那一层 `fading`）：`fading` 只罩一句（§2.3），页面这一层没有图要。
-  渐变的其余形状
-  （`color wheel`、bilinear 那几支、`inner color=` / `outer color=` 那一套内外两层色的键）、
-  滤镜、直接写入的 SVG `<use>` 标签、图案库其余十五种瓦片也都没有（`pattern` 只收五块，§2.3「图案」；
-  影子里那条淡出是径向的，但它是影子自己的填法，与 `shading="radial"` 是两条路）。
-- 一条路径画两遍：`preaction` / `postaction` 不收，同一条路径要第二种样式时写两条语句，角与
-  尺寸相同，谁写在前面谁在下面。TikZ 的矩形和圆可以用[复合路径](spec/paths.md#复合路径)一起绘制，回头
-  再描一遍仍是两条语句。`path fading` 的八支都收了（`fading`，§2.3）：四支直坡与四个径向
-  的名字；径向淡出不接收角度。
-- 装饰：`mark` 放置记号，`decorate` 重复锯齿、正弦波、方波或弹簧（§2.3）。引脚上的蛇形用
-  `pinedge=options(snake=true)`（§2.5）。不支持 TikZ 的通用装饰状态机、自定义图案、
-  用 `/.tip` 给箭头命名或用 `>=` 重定义默认箭头。可用形状见[箭头样式](#箭头样式)。
-  `stroke="none"` 配合 `arrow` 可以单独画箭头。`brace` 是[绘制区间括号的函数](#图形构造函数)。
-- TikZ 把 `"文字" red` 展开成 `label={[red]文字}`（`pgfmanual-en-tikz-shapes.tex:2407`）。
-  图稿中写 `label(text("文字", color="#ff0000"))`（§2.5）。给路径加标注时写
-  `draw on_path("路径",0.5) | text("文字", offset=4);`。
-- TikZ 的 calc 库中，直线上按比例取点、按距离取点和垂足分别对应 `lerp`、`toward` 与 `foot`（§2.1）。
-  positioning 的相对定位见 [`beside`](spec/shapes.md#按间距定位)。指定新形状上的落点时另写 `anchor`。
-  through 的 `circle through=(B)` 对应
-  [`through`](spec/shapes.md#用圆心和经过的点定圆)。intersections 的范围见[求交与选点](spec/paths.md#求交与选点)。
-- TikZ 的 `rectangle split` 可堆叠多段高度不同的内容。HXS 的[拆分圆](spec/text.md#拆分圆)只用一条弦分上下两段。
-  `row(@p,@pieces, matrix=true)` 可以按列对齐文字和公式。
-- 二维坐标 `[a,b]` 的两个分量按逻辑像素给出，不设 TikZ 的 `x=`、`y=`、`z=` 基向量。
-  变换一条路径可用 `affine`，投影三维点、直线、面和标签用 [`project`](spec/projection.md)。
+- 表达式内部按 HelixExpr 的分组、类型、作用域和求值顺序执行。图稿用 [`as`](#29-变量) 绑定名字，
+  用 `@` 引用变量。`let` 绑定、`$名字` 和 `$(…)` 都是非法写法。
+- 用 `if` 选择表达式的值。数组按值传递，需要逐项执行一组指令时用 [`each`](#2102-用-each-展开语句块)。
+- 长度按[逻辑像素](#21-总体形状)计算。表达式中的变量不附带单位，不支持混合单位运算。
+- 绘图指令只处理图元、层、纸张和循环。图稿不展开 TeX 宏，不执行外部代码，也不直接读写外部环境。
+  表格和当前行由[宿主提供](spec/programs.md#输入与宿主)。
 
 ### 2.8 例子
 
@@ -862,7 +830,7 @@ assert_eq!(figure.number("x"), Some(3.0));
 | `Var::Records` | 由上述记录组成的数组，行序与输入一致 |
 
 输入同名时先读调用方给的值，再读图稿中从该位置起生效的绑定。编译不改写 `Vars`。
-`Figure::bindings` 只保存图稿顶层最后可见的绑定，详见 §3。
+`Figure::bindings` 只保存图稿顶层最后可见的绑定，见[名字与绑定](spec/ir.md#名字与绑定)。
 
 ### 2.9.1 算术
 
@@ -1060,7 +1028,7 @@ draw on_path("route",0.5)
 - 每个循环至多 4096 项，一张图累计至多 65536 次迭代。循环可以嵌套，每轮有局部绑定。
   图形的[命名规则](#24-作用域与命名)不变。数组为空时仍须[读完块体](spec/programs.md#空循环也要读完块体)。
 - [一个数组画几次](spec/data.md#一个数组画几次)比较了 `map` 构造图元数组和 `each` 逐项执行语句。
-  轮内的错误与[源码位置](#55-源码位置)保留迭代序号。
+  轮内的错误与[源码位置](spec/rendering.md#源码位置)保留迭代序号。
 
 ### 2.11 图层
 
@@ -1125,452 +1093,24 @@ draw line([0,40],[80,40], stroke="warm");
 - [分类横轴](spec/charts.md#分类轴与柱形)用 `categorical=true`，还可给 `grid` 和 `autorotate`。
   分类轴不接受数值范围、对数轴和数值刻度选项。
 
-## 3. IR
+## 3. 中间表示
 
-编译产物 `Figure` 按绘制顺序保存图元，使用绝对坐标，纵坐标向上。普通组展开到列表里，
-裁剪和整组透明度分别由 `Item::Clip`、`Item::Opacity` 保存子图元。
-`layer` 在 `splits` 中记录新层的起始下标。`Figure::layers` 据此将顶层图元分成切片，叠放次序保持不变。
+`compile` 返回 [`Figure`](spec/ir.md#图形和图元)。图元记录位置和样式，图层分界保留叠放顺序，
+名字表与顶层绑定可供调用方读取。要沿已编译的直线、曲线或圆弧取点，
+按[路径几何](spec/ir.md#路径几何)取得弧长、位置、切向和端点。
 
-```text
-Figure {
-    items: Vec<Item>,              // 绘制顺序 = 叠放顺序（画家算法）
-    names: BTreeMap<String, Place>, // 命名的“地方”：点，或带十五个通用锚点的形状；路径名是编译期的表，不进这里，见 §2.4
-    bounds: Bounds,                // 图的框：有绘制内容的几何范围，或 `bbox` 写下的那个；alpha 不缩小它
-    splits: Vec<usize>,            // `layer` 切出的层边界；空 = 只有一层
-    bindings: BTreeMap<String, expr::Value>, // 图稿顶层最后可见的绑定（§2.9）
-    font: Arc<Font>,               // 量字与嵌入用的那一份：粗体、斜体是它可选的同族文件（§2.12、§7.1）
-}
+## 4. 图形输出
 
-Item =
-    Line   { pts: Vec<P>, closed: bool, style }
-  | Curve  { p0, c1, c2, p3, style }
-  | Arc    { center, r, from, to, style }
-  | Wedge  { center, inner, outer, from, to, style }
-  | Rect   { min, max, radius, style }
-  | Path   { subpaths: Vec<Subpath>, style }   // 几段拼起来的一条路：圆角折线、转过的 rect、`paths`
-  | Circle { center, r, style }
-  | Ellipse { center, rx, ry, style }          // 两个半轴；圆只有一个半径，所以不是一个变体
-  | Text   { pos, anchor, text, size, color, face, rotate, cut, text_length }
-  | Math   { pos, anchor, rotate, latex, size, color, style: MathStyle, metrics, parts }
-  | Point  { pos, name, dot, style }
-  | Clip   { region: Box<Item>, items: Vec<Item> }   // 只在 `region` 里显示 `items`；框本身不画
-  | Opacity { opacity: f32, items: Vec<Item>, excluded: Vec<usize> }   // 子图元合成后统一应用透明度，excluded 只在量范围时排除对应项
+[命令行](spec/output.md#命令行-hxs)按输入分别求值。
+返回值、图形摘要和文件的去向见[标准输出与文件](spec/output.md#标准输出与文件)。
+同一份画框写为 SVG、HTML、PDF、PNG 或终端预览时，按各自的[单位和尺寸](spec/output.md#画框与单位)换算。
+普通文字的显示和缺字处理取决于[字体模式](spec/output.md#字体与缺字)。
 
-Subpath =
-    { start: P, segs: Vec<Seg>, closed: bool }   // 一段连续的路；`closed` 是从末点回到 start
+## 5. 渲染与来源
 
-Seg =
-    Line(P)                                  // 直线到这一点
-  | Curve { c1, c2, to }                     // 三次贝塞尔；起点是上一段的终点
-
-MathPart =
-  | Glyph  { at, size, face: String, ch: char, color }   // 按自己的基线原点摆
-  | Rule   { at, width, thickness, color }               // 分式线、\bar，at 在中心线上
-  | Rect   { at, size, color }                           // at 是左下角
-  | Path   { cmds, fill, width, color }                  // Move/Line/Quad/Cubic/Close
-
-Place =
-  | Point(P)                                  // `point`，或形状的名字
-  | Shape(Shape)                             // Shape 的字段：center: P, u, v, kind: ShapeKind, base, mid, tilt   // 方位由它算：u/v 是半宽半高（世界向量，含 outersep）；kind 决定边框是盒、圆、椭圆还是多边形；base/mid 是基线、`mid` 各占半高的比例；tilt 是边框自己的角
-
-Style {
-    stroke: Option<Rgba>,
-    fill: Option<Paint>,    // 实色，或渐变、图案那几种 paint server（§5）
-    width: f32,
-    dash: Option<Dash>,     // 一串 on/off，最多四对（§2.3）
-    dashphase: f32,         // 图案从第几段开始，TikZ 的 dash phase
-    dashexpand: bool,       // 空档伸缩，图案正好铺满路径，TikZ 的 dash expand off
-    arrow: Arrow,           // No / Start / End / Both
-    heads: Heads,           // 尖的形状；空 = 默认的三角
-    tips: Tips,             // 尖画不画：Always / Proper / Never（§2.3）
-    cap: Cap,               // Butt / Rect / Round
-    join: Join,             // Miter / Round / Bevel
-    miterlimit: f32,        // 尖最多伸出顶点的倍数，越过改 bevel（§2.3）
-    double: Option<Rgba>,   // 双线的芯；有它就把这条路径画两遍
-    core: Option<f32>,      // 芯的厚度，TikZ 的 double distance；None 即 width
-    fillrule: FillRule,     // NonZero / EvenOdd
-    zigzag: bool,           // 这条路径换成沿它走的一圈锯齿（§2.3）
-    shadow: Option<f32>,    // 下面那层影子的放大倍数，TikZ 的 shadow scale（§5）
-    fading: Option<Fading>, // 沿一条坡淡出：TikZ 的 path fading（§5）
-}                           // `opacity` 在编译期乘进颜色的 alpha，不留在 Style 里
-```
-
-`Style::default()` 的 `stroke` 与 `fill` 都是 `None`，线宽为 1；它不会补源码语句省略墨键时的
-`stroke="text"`。那条默认墨规则在编译器里执行，手工构造 IR 时要显式给描边或填充。
-
-`zigzag`、`shadow` 与 `dashexpand` 是编译阶段使用的字段：编译器把路径改成锯齿、插入影子图元，
-并改写虚线图案与相位。SVG / PDF 写出端不再根据这些标志展开一次；只给手工 IR 设置这些字段
-不会产生相应效果。`double` 与 `fading` 则仍由写出端处理。
-
-**`Path` 是"几段拼起来的一条路"，不是第二个 `Line`。** 三个简单变体各带语义——`Line` 是一列
-顶点，`Curve` 是四点贝塞尔，`Arc` 是圆心与两个角——而 `Path` 是"直线接曲线再接直线"。它用于需要组合直线段与三次贝塞尔段的图元，包括圆角折线、曲线链、样条、抛物线、
-花括号、旋转后的矩形与椭圆，以及 `paths` 的复合路径。能直接用简单变体表示的图元仍保留
-其语义，例如单段三次曲线用 `Curve`，轴对齐的圆角矩形用 `Rect`。
-`Seg` 只有直线与三次两种，没有弧：圆角本来就是贝塞尔，弧在这里没有第二个使用者。
-
-`Path` 保存一列 `Subpath`。[复合路径](spec/paths.md#复合路径)的各段分别起笔，
-每段的 `closed` 决定是否画出该段的收口边。
-在 `paths` 里，圆写成四段三次贝塞尔曲线。非零圆弧按跨度绝对值等分，每段最多 90°。
-
-以下三条是源码编译成功后产物的不变量，测试会盯。库调用方也可以直接构造、修改 `Figure`，
-或用 `figure_of(items)` / `figure_of_with(items, &font)` 计算图元边界；这两个函数不执行源码编译的
-合法性检查与图元变换，名字表、层分界与绑定表均为空。手工构造的 IR 由调用方保证有效，
-`layers()` 要求 `splits` 按升序排列且索引不超出 `items`，否则切片可能 panic。
-
-默认 `svg::to_svg` 不预检手工构造的 IR，也没有诊断通道。调用方要保证几何、颜色与字号等字段有效。
-各格式的画框要求和写出错误见[画框与单位](spec/output.md#画框与单位)、[字体与缺字](spec/output.md#字体与缺字)。
-
-三条不变量：
-
-1. `bounds` 是应用纸张设置后的[画框](spec/painting.md#自动画框)。`Figure::size()` 返回相应宽高。
-   `bbox`、`left` 与 `right` 只改变画框。Rust 调用方重新对全部图元调用 `bounds_of` 时会量到浮动组的内容。
-2. `items` 按叠放顺序排列。编译器已在每层内按 `depth` 排好次序（§2.11），同深度保留源码顺序。
-3. `Text` 与 `Math` 的 `pos` 是**换算到基线的锚点**，不是包围盒中心；`anchor` 只影响横向。
-   `anchor` 的纵向一半决定作者给的那个点是盒子的哪条边，编译期把它换算成基线，所以 `pos`
-   最后仍是基线。
-   `Text` 的 `rotate` 是**绕自己那个盒子的中心**转的度数（逆时针为正），所以转过来的那段
-   字仍落在给它那一点上——`anchor="center"` 时，那一点就是盒子的中心。
-
-`Figure::bindings` 以名字为键，保存图稿顶层的 `helixlang::expr::Value`。
-写 `0.100 * @radius as @ring0_in;` 后，可用 `figure.number("ring0_in")` 读取内径，
-让命中测试与图形使用同一组数。`number` 将整数和浮点数转为 `f64`，其他类型及未绑定的名字返回 `None`。
-输入、字体度量和局部变量只在图稿顶层显式绑定后才会出现在表中。
-
-程序有[结果表达式](#29-变量)时，用 `execute(src)` 同时取得 `result` 和 `figure`。
-`result` 的类型是 `Option<expr::Value>`，没有返回值时为 `None`，显式空值为 `Some(expr::Value::Null)`。
-`bindings()` 借用图形的顶层绑定表。`has_drawing()` 表明源码含绘图语法，空数组上的 `each` 也算。
-只需要图形时用 `compile(src)`，末尾表达式的错误仍会报告。
-
-`execute_with_row(src, &vars, &headers, &row)` 另接收一条[当前行](spec/programs.md#输入与宿主)。
-`@0` 读取原行，`@1` 读取第一列，`@"unit.price"` 读取名为 `unit.price` 的列。
-表头重名时按列名取第一处。未传当前行时，按列号读取会报 `Bounds`。
-`hxs --data` 把整张表交给图稿，不指定当前行。
-
-`Math` 是**复合项**，不是一堆 `Glyph`。`metrics` 在编译期就算好（宽度、基线到顶、基线到底），
-所以下游任何一步都不用再排版就能摆位——包围盒、锚点对齐、`Figure::size()` 全都吃它。
-
-`parts` 是同一次排版的第二份输出：**逐项**的坐标与字号，坐标系是公式自己的（原点在盒子左边的
-基线上，y 向上，逻辑像素）；`Item::Math.pos` 才是 `anchor` 指定的锚点。四条规矩：
-
-- **顺序稳定**。同一条 `math` 编译两次，索引一致，教学高亮才敢说"点亮分母"。
-- **字形带 `face`、`ch` 与 RGBA 颜色**，不是轮廓。消费 `parts` 的渲染端按这些部件的颜色与透明度着色，字形走文本管线（抗锯齿、DPI 都归它），
-  轮廓是 SVG 写出端的事。`face` 是引擎给的名字（`Main-Regular`、`Math-Italic`、`Size3-Regular`），
-  `ch` 已经过数学字母数字的私有码映射——直接拿去喂字体就能拿到同一个字形。
-- **规则不是字形**。分式线、`\bar` 的上线是 `Rule`；`\sqrt` 的根号和伸缩括号却是字形
-  （`Size*` 字面），只有 `\overbrace` 这种才真的落成 `Path`。
-- **`Path` 带有闭合命令与填充标记**。PDF 保留 `Close` 轮廓闭合，闭合后续画从轮廓起点开始；
-  填充轮廓使用非零规则。描边宽度为公式字号的 0.04 倍。SVG 重排公式时也按同一比例设置未填充路径的描边宽度。
-  消费 `parts` 的渲染端须保留这些路径命令、填充规则与宽度；不支持路径时要报明，不能留白。
-
-PDF 与 PNG 根据首次排版的 `parts` 绘制，读取 `Glyph`、`Rule`、`Rect`、`Path` 各自的位置与 RGBA 颜色。
-SVG 根据 `latex`、`size`、`color` 和 `style` 重新生成轮廓，仍用首次排版的 `metrics` 定位。
-手工修改 `Item::Math.parts` 会影响 PDF 和 PNG，SVG 保留原来的轮廓与颜色。有限的越界颜色通道取 0 到 1 中最近的端点。
-
-### 3.1 路径层：统一解释路径几何
-
-`geom::resolve` 从 `Item` 派生 `Path`。SVG、PDF、PNG 与外部渲染器共用这套几何计算取点、切线和长度。
-`Path` 保留直线、三次曲线和圆弧，不包含样式与字体。弧的跨度与方向见[弧与箭头](#10-弧与箭头规则与结构)。
-
-```rust
-pub enum Seg {
-    Line { a: P, b: P },
-    Cubic { p0: P, c1: P, c2: P, p3: P },
-    /// Degrees. Positive `sweep` turns counter-clockwise, negative turns
-    /// clockwise. A source `arc` writes the sign; a `wedge`'s inner arc runs
-    /// back, so it is the negative of its outer arc.
-    Arc { center: P, r: f32, from: f32, sweep: f32 },
-}
-
-pub struct Path { pub segs: Vec<Seg>, pub closed: bool }
-pub struct Hit { pub p: P, pub tangent: (f32, f32) }  // unit, direction of travel
-pub struct End { pub tip: P, pub dir: (f32, f32) }    // source coords, y up
-pub struct Ends { pub start: End, pub end: End }     // both or neither
-
-pub fn resolve(item: &Item) -> Option<Path>;
-pub fn length(path: &Path) -> f32;
-pub fn at(path: &Path, t: f32) -> Option<Hit>;
-pub fn arrow_ends(path: &Path) -> Option<Ends>;
-```
-
-`ir::Seg` 描述子路径上的直线和三次曲线，`geom::Seg` 还保存每段的起点或圆弧参数。
-`ir::PathCmd` 只用于公式的字形轮廓。
-
-`geom::resolve` 接收一个 `Item`。一条图稿语句可以生成多个图元，表中按图元列出结果。
-
-| 图元 | `geom::Path` |
-| --- | --- |
-| `Line` | 每对相邻顶点生成一段 `Seg::Line`，沿用 `closed`。直角折线的拐点已在顶点列中 |
-| `Curve` | 一段 `Seg::Cubic`，保留两个端点和两个控制点 |
-| `Arc` | 一段 `Seg::Arc`，`sweep = to − from`。正值逆时针，负值顺时针，两角相等时长度为零。图稿要求跨度绝对值小于 360°（§10.1）。填充沿弦闭合，路径仍为开路径 |
-| `Wedge` | 从 `from` 走外弧到 `to`，沿半径走向内弧，再反向走内弧。`closed` 补上起始角一侧的端线。`inner = 0` 时保留零长内弧 |
-| `Path` | 各子路径从各自的 `start` 开始，`ir::Seg::Line` 转成 `Seg::Line`，`ir::Seg::Curve` 转成 `Seg::Cubic`。单支沿用 `closed`。多支时把每支的收口边写成直线，整条路径的 `closed` 为 `false`，子路径之间的跳跃不计入长度 |
-| `Rect` | 圆角半径至多为半宽与半高中的较小值。直角矩形从左下角出发，圆角矩形从下边与右下弧的切点出发。两者都逆时针走，最后一边由 `closed` 补上 |
-| `Circle` | 一段 `Seg::Arc`，起点为 `(cx + r, cy)`，从 0° 逆时针走 360°，`closed = true` |
-| `Ellipse` | 四段 `Seg::Cubic`，从右端点起逆时针走一周，`closed = true` |
-| `Point`、`Text`、`Math`、`Clip`、`Opacity` | 返回 `None`。裁剪组和透明组里的子图元可分别传给 `resolve` |
-
-`tree` 编译时已展开为树枝、标签等图元。
-
-**起点就是 `t = 0`**，矩形与圆的起点因此是 `resolve` 的一部分，不是实现细节：改一个起点
-等于改掉所有把标签挂在半途的图。矩形的起点依 `r` 而变
-（`r > 0` 是 `(max.x − r, min.y)`，`r <= 0` 是 `(min.x, min.y)`），两者各以自己的起点为 `t = 0`。
-
-**`closed` 只有两层意思**：① 形状收口，`arrow_ends` 返回 `None`；② 末尾补一条从末点到首点的
-边，长度为 0 就跳过。`circle` 的 `sweep = 360` 让这条边必然为零；`rect` 的下边/左边、`wedge`
-的端线、`line(@points, close=true)` 的收口边通常**不是**零长（`r` 夹到半宽半高、`inner = outer`、首点在末尾
-又写了一遍等退化情形除外），要算进长度。所以“要不要把首点在末尾再写一次”的答案永远是**不写**，
-收口一律交给 `closed`。
-
-**参数化**
-
-- `at(path, t)` 以**弧长**为单位，`t ∈ [0, 1]`；有限的越界值先夹到端点（`at` 自己不算账，
-  报错归用它的那一句：坐标解析见下）。非有限的 `t` 或总长度不是有限正数时返回 `None`。
-- `Line` 精确；`Arc` 精确，长度 `r * |sweep|.to_radians()`，切向是
-  `(−sin θ, cos θ) * sign(sweep)`。
-- `Cubic` 没有闭式长度：每段按 **64** 等分建累计长度表，`at` 在表上反解参数，再代回三次式求点
-  与导数。测试拿 256 段的值做基准，相对误差 `< 1e-3`。长而瘦的曲线误差会变大；路径取点、文字方向与箭头都使用这套参数化，
-  当前不做自适应。
-- 闭合路径：末尾补一条“末点 → 首点”的隐式边（末点已在首点时长度为 0）；`at=1` 直接取首点，
-  不过表。
-- **零长段跳过，不判死整条**：建累计表时长度为 0 的段不占区间（`wedge` 的 `inner = 0`、两段
-  重合的 `line` 都是这种）；只有整条路径长度为 0 才 `None`，`length` 才 `0`。
-
-**路径上的字**：坐标 `on_path("名字",t)` 求一个 `Hit`，要用那一句的行号报三种错——名字不在表里、
-`t` 跑出 `[0, 1]`、路径没有长度（`at` 给 `None`）。`text` 的路径键都从这里取数。
-
-- `sloped`：角度是切向的 `atan2(ty, tx)`，单位与 `rotate` 相同（度，逆时针）。切向朝左
-  时先把方向转过来（`tx < 0` 就两点都取反，TikZ 的 rightening，`pgfcoretransformations.code.tex:481-487`），
-  所以路径回头的那一段，字仍从左往右读；`tx = 0` 的竖线不转。`upsidedown` 关掉这一下，
-  字顺着路径自己的方向倒过去（TikZ 的 `allow upside down`），不写 `sloped` 时它报错。
-- 与 `rotate` 两个都写就报“cannot both be written”——一句话只有一个角度。
-- `offset=d` 沿法向移动 `d` 个逻辑像素。切向为 `(tx,ty)` 时，左法向为 `(−ty,tx)`。
-  路径从左到右时，`offset=8` 向上移 8，`offset=-8` 向下移 8。
-  `sloped` 把文字转正时，法向随切向一同转动。
-- 这些键要求 `on_path("名字",t)`。用 `as @p` 绑定后仍保留切向。`@p | offset([0,0])` 给出的位置只含取点结果，
-  没有路径切向。需要沿法向移动时写 `draw text(@p,"A", sloped=true, offset=5);`。
-
-`draw on_path("c",0.5) | text("Blue River", along=true, anchor="base", offset=5);` 把整行基线的中点放在路径弧长的一半处。
-默认 `base_west` 从该处开始排，`base_east` 在该处排完。每个字符在自己的半字宽处取切向，
-竖向锚点和 `offset=d` 沿该处法向计算。空白占宽，分段颜色与字形保留。
-阅读方向始终沿路径前进，切向向左时也不翻转。文字越过任一端时报错，闭合路径也不绕回。
-只收单行，按 Unicode 标量值拆字，不做连字或组合字符排版。
-
-`on_path("名字",t)` 是**世界坐标**（`group` 的变换在收集时已经算进去，同命名点），所以这一句不再叠加
-组的旋转。`offset=d` 按世界坐标中的逻辑像素计算。
-
-#### 箭头端点
-
-`geom::arrow_ends` 对闭合路径返回 `None`。开路径若有路径段，一次给出 `Ends.start` 和 `Ends.end`。
-前者取弧长比例 0 的位置和反向切线，后者取比例 1 的位置和正向切线。
-零长路径的方向与 `Style::heads_drawn` 的判据见[端点和可见性](spec/arrows.md#端点和可见性)。
-
-三次曲线在某点的一阶导数为零时，从该点向参数增大的方向取相距 0.01 的另一个点。
-若会越过终点，则改向参数减小的方向取点。用两点间沿行进方向的直线确定切向。
-两点仍重合时取整段的弦方向。箭头和沿路径排字共用这个切向。
-
-`arrow_ends` 只给出几何数据。编译器在合并样式后检查图元是否允许启用箭头。
-没有端点的图形继承了箭头时，错误指向使用该样式的[绘图语句](spec/diagnostics.md#绘图语句与循环)。
-
-写出端按[箭头的轮廓与定位](#102-箭头的轮廓与定位)摆放每支箭头。沿用纵坐标向上的渲染器可直接使用 IR 坐标。
-SVG 只在写出时[翻转纵坐标](#42-y-轴)。圆弧与扇区按带符号的跨度取点，采样步长与三角形划分由渲染器决定。
-
-## 4. SVG 写出与路径数据读入
-
-SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给人看（浏览器打开）、给回归测试
-比对（文本 diff）。运行期不经过它。
-
-### 4.1 元素与属性
-
-默认 SVG 把普通文字写成 `<text>`。[字体模式](spec/output.md#svg-与-html)决定查看器从哪里取得字形。
-下列接口均返回 `Result<String, String>`，HTML 入口另收页面标题。
-
-| SVG 接口 | HTML 接口 | 作用 |
-| --- | --- | --- |
-| `to_svg_with_options` | `to_html_with_options` | `SvgOptions { outline_text: true }` 把文字转成轮廓 |
-| `to_svg_with_fonts` | `to_html_with_fonts` | 嵌入用到的完整字体文件 |
-| `to_svg_with_subsets` | `to_html_with_subsets` | 嵌入本图的 TrueType 字形子集 |
-
-轮廓模式按字族、切面与字形编号在 `<defs>` 中保存路径，`<use>` 通过 `xlink:href` 引用字形。
-路径使用 `M L Q C Z`，按基线位置平移，再按字号与每 em 单位数之比缩放。空格只占宽度。
-多字片段的指定宽度均摊到字间，单字保留自然宽度。
-
-两种嵌入模式在 `<defs>` 的 `<style>` 中声明 `@font-face`，用 Base64 写入字体数据。
-字体按首次使用的顺序分配字族名，内容相同的文件只嵌入一次。两种嵌入模式和轮廓模式下的等宽字都使用 Hxs Mono。
-分发前需确认字体的嵌入和裁剪许可。
-
-定稿后可用 `python tools/subset_svg.py out/tree.svg -o out/tree-small.svg` 裁剪字体。输入为 `--svg-embed` 生成的单张 SVG 或 HTML，输出另存。工具用 fontTools 按字族名收集各文字片段的字符，默认保留 TTF 或 OTF 格式。加 `--woff2` 时需安装支持 Brotli 的 fontTools（`python -m pip install "fonttools[woff]"`），每个字面以 `data:font/woff2;base64,` 嵌入。文字仍可选中。缺字、字体禁止裁剪或文字与字体声明不匹配时停止。修改文字后应从源图重新导出。
-
-下面列出写出端使用的主要元素与属性；方括号表示可选属性。完整 SVG 文件不作为输入。
-
-```text
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="minx -maxy w h" width height>
-<path d="M … L … C … A … Z" [transform="translate(x y)"] fill [stroke stroke-width [stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit]] [fill-rule]>
-<rect x y width height rx fill [stroke stroke-width [stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit]] [fill-rule]>
-<circle cx cy r fill [stroke stroke-width [stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit]] [fill-rule]>
-<ellipse cx cy rx ry fill [stroke stroke-width [stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit]] [fill-rule]>
-<text x y [transform="rotate(a cx cy)"] font-family font-size font-weight font-style text-anchor fill [textLength lengthAdjust white-space]>…</text>
-<g transform="translate(x y)">…</g>              <!-- math 片段与图案单元 -->
-<g clip-path="url(#…)">…</g>                     <!-- group clip= -->
-<g mask="url(#…)">…</g>                          <!-- fading= -->
-<defs>…</defs>                                <!-- 资源定义 -->
-<linearGradient id x1 y1 x2 y2 [gradientUnits]>…</linearGradient>
-<radialGradient id cx cy r [fx fy gradientUnits gradientTransform]>…</radialGradient>
-<stop offset stop-color [stop-opacity]/>
-<pattern id patternUnits x y width height>…</pattern>
-<clipPath id>…</clipPath>
-<mask id maskUnits x y width height>…</mask>
-```
-
-裁切区域的偶奇规则写在 `<clipPath>` 内的图形上，用 `clip-rule="evenodd"`，即使区域不填色也保留；
-普通图元的填充仍用 `fill-rule`，两者不互相替代。裁切区域只读路径几何，不把箭头轮廓加入窗口。
-颜色按 `"#rrggbb"` 或带透明度的 `"#rrggbbaa"` 写出；`Fade` 的末端另写 `stop-opacity="0"`。
-
-`<mask>` 里只有一条 `<rect>`，填的是一条灰度渐变（直坡与圆由白到黑，环由黑到白再到黑）：
-淡出是它唯一一处用法，白留黑走（SVG 读 mask 的亮度，除非另说）。坐标系用 `userSpaceOnUse`，
-因为坡要按那句的墨盒铺，而这个盒子在写出端量得出（`item_bounds`）。直的四个方向填 `<linearGradient>`；
-径向的那几支填 `<radialGradient>`，写在自己的单位圆里（`r="1"`），再用 `gradientTransform`
-把那个圆换成框的两条半轴——SVG 的径向渐变只有圆，椭圆只能这样给。
-
-`fill` 除了颜色，还可以是 `url(#…)`：渐变与图案各是一份 paint server，定义在顶上的 `<defs>`
-里；`<pattern>` 的内容是 `<path>`、`<circle>` 与 `<rect>`，单位与画布相同
-（`patternUnits="userSpaceOnUse"`）。
-
-公式不写成嵌套的 `<svg>`：那样每个公式就是一份"文件里的文件"，浏览器会进去，栅格化工具与
-Illustrator 的某些导出路径不认，图上就少一块。片段的单位本来就是逻辑像素（排版时已经按最终
-字号排好，从不缩放），所以把它写成一个平移的 `<g>` 画出来的是同一张图，而读文件的人不必再
-解析第二份文档。这样也避开两处毛病：`width`/`height` 属性会写成两位小数、与 `viewBox` 差出
-4e-5 的缩放；嵌套视口默认 `overflow:hidden`，公式的斜体出挑会被裁掉。
-
-### 4.2 y 轴
-
-IR 是 y 向上，SVG 是 y 向下。**翻转只在写出端发生一次**：坐标写成 `(x, -y)`，
-`viewBox` 取包围盒的 `(min.x, -max.y, w, h)`（`min.x` 不是 0 时左上角就不是 0），
-不用 `transform`。本仓没有读入端（见 §9），目前不做读写往返测试。包围盒量的是墨，贴边的描边
-因此留在纸里：`draw rect([0, 0],[120, 120], width=24);` 的纸是 144 见方，从 −12 起。
-
-文字旋转、公式定位与图案单元的重复仍使用 `transform`，但不用它翻转整幅图的纵坐标。
-
-一处是**转过来的字**：`rotate` 写出端写成 `transform="rotate(a cx cy)"`，角度取反（y 翻过来，
-转向也跟着反），中轴仍取那个盒子的中心、`y` 取负。一条 `<text>` 没有"绕哪个点"的语法，只能
-用 `transform` 说，而 `transform` 里的角度活在 SVG 的坐标系里。
-
-另一处是**公式的 `translate`**：片段自己的原点在盒子左上角，要落到基线与锚点上就得挪一次，
-`<g transform="translate(x y)">` 是唯一不用改它内部坐标的写法。注意这里只有平移、**没有
-scale**：片段的单位就是像素，缩放会说明有人在补一个本来不该存在的比例。
-SVG 写出时会用 IR 保留的 `latex`、字号、颜色与样式再排一次，取得 SVG 片段；编译时的首次
-排版给 `metrics` 与 PDF 使用。两次都经过同一个 `box_of`，使用相同输入，SVG 的锚点仍按首次
-排版的 `metrics` 定位。
-
-图案单元也会平移：`bricks` 用 `<path transform="translate(…)">` 重复边界笔画，
-`horizontal-lines-light-blue` 用 `<g transform="translate(…)">` 重复横带。平移量在 SVG
-坐标系里计算，不改变图元坐标的翻转规则。
-
-**这是第一处翻转，不是唯一一处。** 公式排版引擎自己还有一套：ratex 的 `DisplayList` 用
-em 作单位、**y 向下、基线在布局空间 `y = height` 处**。那套换算必须在 `math` 适配器里
-就地做完（换成逻辑像素、y 翻上来、原点挪到基线左端），和 SVG 写出端这次翻转互不相干。
-两处分别测，别为了"只翻一次"把它们合并——合并的结果是改一处、另一处悄悄错。
-
-### 4.3 SVG 路径数据
-
-`svg` 接收文本表达式，内容是一条路径的 `d` 数据，不含 XML、样式或 `viewBox`。
-`draw svg("M0 0 H40 V20 Z", fill="accent");` 也可写成 `"M0 0 H40 V20 Z" as @d; draw svg(@d, fill="accent");`。
-原点是当前组的原点，一个单位为一个逻辑像素，纵坐标向下。上例右下角在组内的 `[40,-20]`。先转换纵坐标，再应用组变换。
-
-路径以 `M` 或 `m` 开头。大写命令用绝对坐标，小写命令相对当前点。参数可按组重复，`M` 后多出的坐标对按 `L` 处理。`H V` 只改变一个坐标。`Z` 闭合当前子路径并回到起点。`C S` 画三次曲线，`Q T` 画二次曲线。`S` 和 `T` 反射前一段同类曲线的末控制点，前段不同类时取当前点。
-
-`A rx ry angle large sweep x y` 给出两个半径、横轴旋转角（度）、长弧标志、扫向标志和终点。标志各为一位 `0` 或 `1`，`large=1` 取长弧，`sweep=1` 在未镜像的图上顺时针。半径取绝对值，不足时等比放大。起终点相同则省去该段，半径有一个为零则画直段。二次曲线与椭圆弧都转为三次段。
-
-各子路径合在一起填充和描边，`name` 登记裁剪区域。与 `paths` 相同，不接受 `arrow` 或 `zigzag`。命令未知、参数不齐、数值非有限或整条路径没有可画的段时报错。
-
-## 5. IR 的消费方
-
-渲染端读取 `Figure`，按其中的图元顺序绘制。编译器已经完成坐标变换、布局和锚点换算。
-各格式的画框、页面与输出限制见[返回值与图形输出](spec/output.md)。
-
-### 5.1 什么时候编译
-
-| 图形的变化方式 | 调用方式 |
-| --- | --- |
-| 图例、示意图等内容固定 | 编译一次并缓存 `Figure`，重绘时复用 |
-| 树或表格随输入数据变化 | 数据更新时重新编译，由布局函数计算坐标 |
-| 指针、进度等逐帧变化 | 在 Rust 中直接构造 `Figure`，省去逐帧解析文本和查找名字的开销 |
-
-### 5.2 IR 里有什么
-
-`Figure` 提供绘制顺序、画框和图稿中的数值。渲染端可按下表读取。
-
-| 接口 | 用途 |
-| --- | --- |
-| `items` | 按叠放顺序存放图元 |
-| `Figure::layers()` | 按 `layer` 分成若干 `&[Item]`，各层深度由渲染端指定 |
-| `bounds` | 默认取有绘制内容的图元的几何范围，透明度不缩小该范围。`page` 可用 `bbox` 固定画框，`left` 和 `right` 再裁切两侧 |
-| `Figure::size()` | 返回画框的宽高，渲染端直接用它定位 |
-| `Figure::number("名字")` | 读取图稿顶层绑定的数值，可用于命中测试（§3） |
-
-`Text` 和 `Math` 的 `pos` 都是基线锚点。公式的 `metrics` 与 `parts` 来自同一次排版。
-各写出端如何使用公式数据见[中间表示](#3-ir)。
-
-绘制公式字形时读取 `face`、`ch` 和颜色。`Rule`、`Rect`、`Path` 各自指定颜色。
-渲染端若无法绘制 `MathPart::Path`，必须报错。
-
-`Style.heads` 记录路径两端各个 `Tip` 的形状与尺寸。`Tip::shorten()` 给出每个箭头所需的路径缩短量，
-`tips::outline` 给出轮廓。`geom::head_len` 和 `ARROW_HEAD_HALF` 只适用于默认箭头。
-渲染端与 SVG 写出端共用轮廓和尺寸计算。
-
-### 5.3 填充与描边
-
-`Style` 的 `fill` 和 `stroke` 可分别省略。描边时，`Subpath.closed` 决定是否从该子路径的终点连回起点。
-填充时的闭合规则见 §10.3。
-
-| `Paint` 类型 | 填充效果 |
-| --- | --- |
-| `Solid` | 单色 |
-| `Shade`、`Radial` | 两色线性渐变、两色径向渐变 |
-| `Ball` | 五个色标的球面渐变 |
-| `Fade` | 向边缘逐渐透明，用于阴影 |
-| `Pattern` | 重复铺设图案。IR 指定 `Tile` 和颜色，写出端绘制单元图案 |
-
-`Style.fading` 是作用于整个图元的渐变蒙版，同时影响填充、图案和描边。
-渲染端若无法应用蒙版，必须报错（§2.3）。
-
-### 5.4 文字落在基线上
-
-文本接口支持基线定位时，直接传入 `Text.pos`。如果接口按行盒顶边定位，且额外行距平均分配在上下两侧，
-则从顶边向下量到基线的距离为
-
-```text
-baseline = ascent + (line_height − ascent − descent) / 2
-```
-
-其中 `line_height` 是行盒高度，`ascent` 和 `descent` 是字体 `hhea` 表对应的上高和下深。
-按行盒中心定位时，从上式结果减去半个行高即可得到相对中心向下的偏移。
-
-同一行中的斜体变量和正体数字可能使用不同的字体度量。绘制 `MathPart::Glyph` 时，
-按各自的 `face` 查询度量并换算位置，使各字形的基线对齐。
-
-### 5.5 源码位置
-
-需要从图元定位到源语句时，调用 `compile_with_source_map(src, &vars, &font)`。
-返回的 `SourceMappedFigure` 中，`origins()` 与顶层 `items` 一一对应。
-
-| `SourceOrigin` 字段 | 含义 |
-| --- | --- |
-| `line` | 原始图稿的行号，从 1 开始 |
-| `each_copy` | 最内层 `each` 的迭代序号，从 1 开始 |
-| `usepic` | 注册图块的调用位置 `Some(PicCall { line, each_copy })`，普通语句为 `None` |
-| `children` | 裁切或透明度组内各图元的来源，顺序与容器内的图元一致 |
-
-用 `draw @dot;` 绘制绑定的组，组内的图元都指向这条 `draw`。`map` 返回的数组也遵守同一规则。
-用 `draw group() { … }` 写出的子语句各自保留行号。`each` 还会记录每轮的序号。
-
-使用注册图块时，调用 `Library::compile_with_source_map`。图元保留注册正文中的行号和迭代序号，
-`usepic` 另记图稿内的调用行和调用所在循环的序号。图块在绘制时报错，诊断指向调用处，
-消息里给出注册正文行号。正文和调用各有循环时，消息里分别列出两处的迭代序号。
-
-`svg::to_svg_with_source_map(&figure, origins)` 给顶层和容器内的每个图元包一层
-`<g data-hxs-line="…">`。由 `each` 展开的图元另带 `data-hxs-each-copy="…"`。
-注册图块实例另带 `data-hxs-usepic-line`，在循环中调用时还带 `data-hxs-usepic-each-copy`。
-常规的 `compile`、`compile_with_font` 与 `to_svg` 调用不添加来源属性。
+读取 `Figure` 的渲染器按[绘制次序](spec/rendering.md#绘制一幅图)处理每一层，按[基线](spec/rendering.md#基线换算)放置文字。
+SVG 的纵坐标和元素见[写出规则](spec/rendering.md#svg-坐标)。要从图形定位到原文，
+使用[源码位置](spec/rendering.md#源码位置)中的行号、迭代序号和图块调用位置。
 
 ## 6. 错误与诊断
 
@@ -1581,147 +1121,4 @@ baseline = ascent + (line_height − ascent − descent) / 2
   [绘图语句与循环](spec/diagnostics.md#绘图语句与循环)以及[字符串内的位置](spec/diagnostics.md#字符串内的位置)。
 - [单行错误](spec/cases.md#单行错误)给出指令、函数、命名参数和图元的错误位置。
   函数名误作指令时提示调用形式，拼写错误时可能提示相近的名字。
-- [命令行](#71-命令行-hxs)规定文件读写、写出失败和退出状态。图元与循环的来源查询见[源码位置](#55-源码位置)。
-
-## 7. 测试
-
-每项新增语言能力在 `tests/<能力>.rs` 中测试成功用例、错误诊断和一张真实图稿。
-测试可以直接读取[规范用例](spec/cases.md)和分册中的示例。跨能力测试集中在 `tests/dsl.rs`。
-字体度量、命令行和写出端的测试各自核对所在层的行为。
-
-| 层 | 测什么 | 在哪 |
-| --- | --- | --- |
-| 规范 | 核对分册中的图稿与核验用例，检查返回值、图元和首错行列 | `tests/spec.rs`、`tests/parse.rs`、`tests/math.rs` |
-| 语法 / 语义 | 文本 → IR：坐标、形状锚点、重名、样式优先级、作用域、键的报错 | `tests/dsl.rs`，以及各能力的 `tests/<能力>.rs` |
-| 表达式 | 对照 HelixExpr 独立求值与图稿内求值，核对绑定、作用域、数组、图表列和错误位置 | `tests/expr_host/main.rs`、`tests/expressions.rs`、`tests/chart.rs` |
-| 几何 | 弧长、切线、端点、零长段（§3.1）与箭头落点 | `tests/geom.rs`、`tests/arrows.rs` |
-| 字宽与排版 | 字盒与字面、公式的量法、一串尖的尺寸、行宽与折行 | `tests/metrics.rs`、`tests/cut.rs`、`tests/math.rs`、`tests/tips.rs`、`tests/row.rs` |
-| 写出端 | IR → SVG：公式无嵌套视口或 `id`、公式定位、线帽与连接、填充规则、弧方向、空格保留 | `tests/svg.rs` |
-| 金样 | SVG 与 PDF 都与入库文件**逐字节**比对；`figures/` 与 `golden/` 的 SVG 集合必须相等，`.tsv` 不算样张 | `tests/golden.rs` + `tests/golden/*.svg`；`tests/pdf.rs` + `tests/golden/pdf/*.pdf` |
-| 专题页与规范插图 | 专题页每段代码都要配图，规范分册可含无图示例。逐字节核对插图与编译出的 SVG，标记不配对或图名重复时报错。专题首页只检查编译。用 `HXS_FILL=1` 更新插图 | `tests/topics.rs` |
-| 教程 | 核对 `.hxs`、`.png` 和 `.md` 的配对、图稿编译和画布尺寸。逐篇编译独立示例，核对其余 `hxs` 摘录与同名图稿一致 | `tests/tutorials.rs`、`tests/parse.rs` |
-| 表与命令行 | TSV → `Var::Records` 的类型、字段数、BOM、注释行；`-o` 是文件还是目录、批量里一个失败不影响其余、`-s` 只配一个输入 | `tests/data.rs`、`tests/cli.rs` 与 `src/bin/hxs.rs` 的 `tests` |
-| 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
-
-`svg` 构造函数只读路径数据（§4.3）。完整 SVG 文件的往返测试等文件读入端落地后再定（§9）。
-
-`cargo test --locked` 按默认配置测试库和命令行。只测库时用 `cargo test --locked --no-default-features`，
-加 `--features png` 可同时测试 PNG、终端和混合图输出。调用 `hxs` 的测试只在启用 `cli` 时运行。
-这些测试都不需要 GPU。
-
-### 7.1 命令行 `hxs`
-
-`hxs` 接受一份或多份图稿。每个输入分别求值，按需要写出一个文件。
-返回值、图形摘要和错误的去向见[标准输出与文件](spec/output.md#标准输出与文件)。
-同一图稿在不同格式下的尺寸见[输出示例](spec/output.md#同一份图稿的输出)。
-
-```console
-$ hxs figures/tree.hxs
-$ hxs figures/tree.hxs -o out/tree.html
-$ hxs figures/tree.hxs -o out/tree.png --scale 2
-$ hxs figures/tree.hxs -o out/tree.pdf --pdf-title "四叶树" --pdf-author "李明"
-$ hxs figures/tree.hxs -s --svg-embed > out/tree.svg
-$ hxs figures/cube.hxs --terminal --cols 80 --rows 24
-$ hxs figures/tree.hxs figures/cube.hxs --pdf -o out
-$ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
-```
-
-#### 输入与输出目标
-
-| 选项 | 用途 |
-| --- | --- |
-| `--data 路径` | 读入一份 TSV。可重复，按[文件主名](#294-从-tsv-读表)绑定整张表 |
-| `--font 路径`、`--bold-font 路径`、`--italic-font 路径` | 指定正体、粗体、斜体的字体文件 |
-| `-o 路径`、`--out 路径` | 指定输出文件或目录 |
-| `-s`、`--stdout` | 将 SVG 或 HTML 写到标准输出，只收一个输入 |
-| `--terminal` | 将纯文本预览写到标准输出，只收一个输入 |
-
-`-o`、`-s` 和 `--terminal` 互斥。`-o` 后的路径以 `.svg`、`.html`、`.pdf`、`.png`、`.txt` 或 `.ansi` 结尾时，
-按扩展名选文件格式，忽略大小写。其他路径按目录处理。多输入时 `-o` 必须给目录，输出路径不得重合。
-省略 `-o` 时在输入文件所在目录写图。纯计算文件的例外见[纯计算与空画框](spec/output.md#纯计算与空画框)。
-
-#### 格式与选项
-
-未指定文件格式时默认写 SVG。格式选项互斥，须与文件后缀一致，例如 `-H -o tree.pdf` 会报错。
-`--stdout` 可以配合 `-H`，不能写 PDF 或 PNG。
-
-| 选项 | 用途 |
-| --- | --- |
-| `-H`、`--html` | 把 SVG 放入 HTML 页面 |
-| `--pdf` | 直接写 PDF |
-| `--png` | 直接写透明背景的 PNG |
-| `--svg-embed`、`--svg-subset`、`--svg-outline` | 分别为完整嵌入字体、嵌入子集、文字转路径。三者互斥，只用于 SVG 或 HTML |
-| `--pdf-title`、`--pdf-author`、`--pdf-subject` | 设置 PDF 的标题、作者、主题，均取文本 |
-| `--pdf-alt` | 为整页 PDF 指定非空的替代文字 |
-| `--scale` | PNG 的正整数倍率，默认 2 |
-| `--cols`、`--rows` | 终端列数与行数，取正整数或比例 |
-| `--ascii` | 终端预览使用 ASCII 字符，标签也须为 ASCII |
-
-字体选择与各格式的缺字处理见[字体与缺字](spec/output.md#字体与缺字)。终端选项只配合 `--terminal`、`.txt` 或 `.ansi`，
-尺寸的基准值、比例与取整方式见[终端预览](spec/output.md#终端预览)。
-
-## 8. 代码位置与分工
-
-命令行入口在 `src/bin/hxs.rs`。`src/syntax/` 解析绘图语句，调用 HelixExpr（`helixlang::expr`）计算表达式。名字解析、样式计算和图元生成在
-`src/compile/`。外部渲染器按 §5 读取 `src/ir/` 定义的图元，可与 SVG、PDF、PNG 写出端共用
-`geom` 提供的路径几何计算（§3.1）。
-
-源码目录与公开模块的对应关系见 `docs/DESIGN.md` 的「源码的分工」。
-
-## 9. 待讨论的问题
-
-| 需求 | 当前边界 | 有实际图稿需要时再确定的规则 |
-| --- | --- | --- |
-| 从树节点连接到公式 | `math` 不提供具名锚点 | 公式名如何与其他名字共用作用域，提供哪些锚点 |
-| 按周长比例定位 | `rect`、`circle` 和 `ellipse` 支持具名方位锚点，不支持 `on_path("名字",t)` | 从哪一点起算，沿哪个方向取点 |
-| 导入完整 SVG | §4.3 只读路径数据，调用方处理标签、样式和外部资源 | 哪些元素与样式参与转换，如何处理外部资源 |
-
-## 10. 弧与箭头：规则与结构
-
-§10.1 说明如何根据起止角判断弧的方向与跨度，§10.2 说明箭头的轮廓、尺寸与定位，
-§10.3 比较弓形和扇区的填充边界。PGF 3.1.12 的源码依据见 `docs/design/12-pgf-check.md`。
-
-### 10.1 跨度：不足一圈（`arc` / `wedge`）
-
-`arc` 与 `wedge` 都按 `span = to − from` 计算跨度，不对 360° 取余。
-正值表示逆时针，负值表示顺时针（`pgfcorepathconstruct.code.tex:276`）。
-
-| 起止角 | 有符号跨度 | 方向 |
-| --- | --- | --- |
-| `0 → −90` | −90° | 顺时针转四分之一圈 |
-| `350 → 10` | −340° | 顺时针转 340° |
-| `350 → 370` | 20° | 逆时针跨过 0° |
-
-`arc` 的跨度绝对值必须小于 360°。整圆用 `circle`，也可以分成两段 180° 的弧。
-超过一圈时需拆成多条语句。SVG 的 `A` 命令在起终点重合时会省略该段，因此单段无法表示完整的一圈。
-
-`wedge` 的跨度绝对值必须在 0.5° 到 359.5° 之间，包含两个端点。`angle=[30,29.5]` 顺时针画 0.5°，合法。
-画整环时用两个半环拼合。超过一圈时报跨度超限，恰好一圈时提示分成两块。
-
-编译器在 `src/compile/resolve/coords.rs` 的 `arc_span` 和 `src/compile/emit/lines.rs` 的 `emit_wedge`
-中分别检查跨度。IR 中的 `to` 按 `from + span` 写入。SVG 以跨度绝对值是否大于 180° 确定大弧标志，
-以 `span < 0` 确定扫掠标志。`geom::Seg::Arc` 使用同一跨度。`tests/geom.rs` 中从 270° 到 0° 的弧
-长为 `3πr/2`，中点位于 135°，切向沿顺时针方向。
-
-### 10.2 箭头的轮廓与定位
-
-[箭头样式](#箭头样式)确定两端的 `ir::Heads`，每支 `ir::Tip` 记录形状、尺寸、线宽、颜色与放置方式。
-`geom::head_len` 和 `geom::ARROW_HEAD_HALF` 只给[默认三角形](spec/arrows.md#默认箭头与具名箭头)的比例。
-`TipFill::Path` 保留取用路径填充色的要求，写出时按[笔色与填充](spec/arrows.md#笔色与填充)求色。
-
-`tips::outline` 在局部坐标系内给出轮廓，原点在箭头前端，横轴指向路径外，纵轴朝左。
-`Tip::lead` 量出笔画在轮廓顶点前伸出的距离，`Tip::shorten` 给出描边从原端点退回的总距离。
-每端只裁一次，再按[叠放与停靠](spec/arrows.md#叠放与停靠)和[曲线上的方向](spec/arrows.md#曲线上的方向)放置各支箭头。
-SVG、PDF 与 PNG 复用 `tips::seats` 和 `tips::placed` 得到的几何数据。
-
-### 10.3 填充：`arc` 弦闭，扇形归 `wedge`
-
-| 需要的图形 | 写法 | 填充边界 |
-| --- | --- | --- |
-| 弓形 | `arc` 加 `fill` | 弧和连接两个端点的弦 |
-| 实心扇形 | `wedge` 给一个半径，如 `r=20` | 外弧和两条半径 |
-| 环形扇区 | `wedge` 加正的内半径 | 内弧、外弧和两段径向边 |
-
-`arc` 的弦只参与填充。SVG 路径省略 `Z`，描边只沿弧延伸。PGF 填充开口圆弧时也用弦封闭区域。
-在 `arc` 上同时启用填充和箭头会报错。若需在扇形外弧上加箭头，先用 `wedge` 填充，
-再用不带填充的 `arc` 画外弧与箭头。
+- [命令行](spec/output.md#命令行-hxs)规定文件读写、写出失败和退出状态。图元与循环的来源查询见[源码位置](spec/rendering.md#源码位置)。

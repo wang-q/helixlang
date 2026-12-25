@@ -1,4 +1,4 @@
-// 出处：docs/spec/text.md:263（规范里的例子）
+// 出处：docs/spec/text.md:272（规范里的例子）
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
 draw circle([70,70], stroke="text", math="q_1", split=math("00"));
 draw circle([210,70], stroke="text", text="state", cut="italic",

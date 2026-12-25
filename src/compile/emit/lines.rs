@@ -393,9 +393,8 @@ impl Compiler<'_> {
             return;
         };
         if style.fill.is_some() && !matches!(style.arrow, Arrow::No) {
-            // Filling closes the two ends with the chord, and a closed
-            // shape has no ends to aim an arrow at (the same line as
-            // "a closed shape cannot take an arrow", §3.1).
+            // A filled arc closes along its chord and cannot carry arrows
+            // (see `docs/spec/paths.md`).
             self.diags.push(Diag {
                 line,
                 col: 1,

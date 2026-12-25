@@ -41,7 +41,7 @@
 | `` `edges` requires at least one valid arm `` | §2.2 | 终点数组为空 | `draw edges([0,0],[[10,10]]);` |
 | `` `row` requires at least one text or math piece `` | §2.5 | 段落数组为空 | `draw row([0,0],["正文",math(q(\alpha))]);` |
 | `Row piece 1 requires text` | §2.5 | 给 `row` 的段直接传了整数 | `3 as @n; draw row([0,0],[str(@n)]);` |
-| `SVG path: expected a number` | §4.3、§6 | 路径命令缺少数值参数 | 对照 `draw svg("M0 0 L2 3");` 检查坐标对。若位置指向 `@d`，检查该变量保存的路径文本 |
+| `SVG path: expected a number` | [SVG 路径](spec/paths.md#svg-路径数据)、§6 | 路径命令缺少数值参数 | 对照 `draw svg("M0 0 L2 3");` 检查坐标对。若位置指向 `@d`，检查该变量保存的路径文本 |
 | `` `each` requires an array, got int `` | §2.10.2 | 把次数直接交给循环 | `each range(3) as @i { … }` 得到 0、1、2 |
 | `Layer numbers must increase by one: currently on layer 0, cannot jump to layer 2` | `src/compile`（`layer` 连续性） | `layer 2;` 之前没有 `layer 1;` | 层号从 0 逐个加上去；把内容按"墨 / 字"重排成 0、1 两摞最省事 |
 | `Layer 1 has no items` | `src/compile/mod.rs` | 新层开出后没有画图元就结束文件，或后面只有命名点等不画东西的语句 | 给这一层加图元，或删掉多余的 `layer` |

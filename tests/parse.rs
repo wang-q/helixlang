@@ -172,6 +172,8 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/spec/charts.md"), 5),
         (include_str!("../docs/spec/arrows.md"), 25),
         (include_str!("../docs/spec/output.md"), 2),
+        (include_str!("../docs/spec/ir.md"), 1),
+        (include_str!("../docs/spec/rendering.md"), 1),
         (include_str!("../docs/spec/text.md"), 20),
         (include_str!("../docs/spec/paths.md"), 15),
         (include_str!("../docs/spec/projection.md"), 4),
@@ -300,6 +302,28 @@ fn documented_chart_series_share_axes_and_keep_separate_runs() {
             .collect::<Vec<_>>();
         assert_eq!(areas, diagonals, "{heading}");
     }
+}
+
+#[test]
+fn documented_path_midpoint_and_svg_frame_use_the_compiled_geometry() {
+    use helixlang::{Item, P, geom};
+
+    let figure = section_drawing(include_str!("../docs/spec/ir.md"), "## 路径几何");
+    let [line, Item::Circle { center, .. }] = &figure.items[..] else {
+        panic!("expected a path and its midpoint");
+    };
+    let path = geom::resolve(line).unwrap();
+    assert_eq!(geom::length(&path), 70.);
+    let hit = geom::at(&path, 0.5).unwrap();
+    assert_eq!(hit.p, P { x: 30., y: 5. });
+    assert_eq!(hit.tangent, (0., 1.));
+    assert_eq!(hit.p, *center);
+    assert_eq!(geom::at_distance(&path, 35.).unwrap().p, hit.p);
+
+    let frame =
+        section_drawing(include_str!("../docs/spec/rendering.md"), "## SVG 坐标");
+    assert_eq!(frame.bounds.size(), (144., 144.));
+    assert!(svg::to_svg(&frame).contains(r#"viewBox="-12 -132 144 144""#));
 }
 
 #[test]

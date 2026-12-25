@@ -1,6 +1,5 @@
-//! A tip is ink of its own: a path can be drawn as nothing but its tips, and the
-//! paper grows to hold them (`docs/HELIXLANG.md` §2.7 与 §3.1，
-//! `DESIGN.md`「尖是独一份的墨」).
+//! A path can show only its arrowheads. They still contribute to the bounds
+//! (`docs/spec/arrows.md` and `docs/spec/painting.md`).
 //!
 //! TikZ says the same in the section on adding tips to a path
 //! (`pgfmanual-en-tikz-actions.tex:611-641`): `\path[tips, -{Latex[open]}]` is a

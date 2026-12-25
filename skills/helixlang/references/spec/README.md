@@ -31,9 +31,9 @@ count(@xs)
 - [图元与命名参数](graphics.md)规定[实参次序和选项覆盖](graphics.md#位置选项与次序)、[文字定位](graphics.md#文字的位置与正文)与[追加标注](graphics.md#共用标注样式)。输入记录的字段见[图元记录](HELIXLANG.md#图元记录与外部输入)。
 - [样式、组与纸张](groups.md)规定[样式的优先级](groups.md#样式提供默认选项)、[图块放置](groups.md#沿路径放置)、[裁切与间距](groups.md#组的范围与纸张设置)和[纸张边界](groups.md#纸张设置)。
 
-### 布局与输出
+### 布局与绘制
 
-- [路径、交点与区域](paths.md)规定[相对坐标的基准](paths.md#参考点和端点)、[曲线插值](paths.md#曲线)、[笔画接续](paths.md#接续上一笔)、[求交](paths.md#求交与选点)、[复合路径](paths.md#复合路径)与[区域布尔](paths.md#区域布尔)。角度范围见[圆弧与扇区](HELIXLANG.md#101-跨度不足一圈arc--wedge)。
+- [路径、交点与区域](paths.md)规定[相对坐标的基准](paths.md#参考点和端点)、[曲线插值](paths.md#曲线)、[笔画接续](paths.md#接续上一笔)、[求交](paths.md#求交与选点)、[复合路径](paths.md#复合路径)与[区域布尔](paths.md#区域布尔)。另见[圆弧与扇区](paths.md#圆弧与扇区)和 [SVG 路径数据](paths.md#svg-路径数据)。
 - [箭头与路径记号](arrows.md)用图例对照[箭头形状](arrows.md#形状与简写)、[尺寸](arrows.md#尺寸计算)、[叠放与停靠](arrows.md#叠放与停靠)和[曲线上的方向](arrows.md#曲线上的方向)，并规定[记号的裁短位置](arrows.md#裁到记号内侧)。
 - [形状与锚点](shapes.md)规定[按点列定框](shapes.md#用点和形状定框)、[基线与方位锚点](shapes.md#锚点)、[边框旋转](shapes.md#边框与旋转)、[间距](shapes.md#按间距定位)和[网格](shapes.md#网格)。图形名的引用次序见[作用域与命名](HELIXLANG.md#24-作用域与命名)。
 - [描边、合成与画框](painting.md)规定[默认用色](painting.md#默认描边和填充)、[线型与双线](painting.md#线型与双线)、[填充与图案](painting.md#填充与图案)、[当前画框](painting.md#读取当前画框)、[组的不透明度](painting.md#透明组合成)和[图层内的次序](painting.md#图层内的次序)。
@@ -41,12 +41,16 @@ count(@xs)
 - [三维投影与坐标平面](projection.md)规定[视角](projection.md#对象与视角)、[投影与裁剪](projection.md#透视与近平面)、[相交面的次序](projection.md#相交面的绘制次序)和[路径锚点的映射](projection.md#坐标平面与路径锚点)。
 - [树与节点位置](trees.md)规定[叶序与枝长](trees.md#叶序与枝长)、[计时](trees.md#时间轴)、[子树折叠](trees.md#折叠与入枝)、[节点框](trees.md#按节点框排树)和[节点命名](trees.md#按名字引用节点)。
 - [数据图表](charts.md)规定[表与列](charts.md#表与列)、[坐标轴](charts.md#范围与刻度)、[误差带与分段](charts.md#折线与误差带)、[柱形堆叠](charts.md#分类轴与柱形)和[直方图区间](charts.md#直方图)。
-- [图层](HELIXLANG.md#211-图层)与[中间表示](HELIXLANG.md#3-ir)规定绘制次序和图形数据。写出时按[渲染规则](HELIXLANG.md#5-ir-的消费方)解释画框、填充、描边和基线。
+
+### 编译结果与写出
+
+- [中间表示与路径几何](ir.md)规定[图元和画框](ir.md#绘制次序和画框)、[名字与绑定](ir.md#名字与绑定)、[公式部件](ir.md#文字和公式)和[弧长与切向](ir.md#弧长和切向)。
+- [渲染与 SVG 写出](rendering.md)规定[填充与描边](rendering.md#填充与描边)、[基线换算](rendering.md#基线换算)、[SVG 坐标](rendering.md#svg-坐标)和[源码位置](rendering.md#源码位置)。
 - [返回值与图形输出](output.md)规定[标准输出与文件](output.md#标准输出与文件)、[画框与单位](output.md#画框与单位)、[字体与缺字](output.md#字体与缺字)、[页面与局部位图](output.md#页面与局部位图)和[终端预览](output.md#终端预览)。
 
 ### 诊断与核验
 
-- [错误与诊断](diagnostics.md)规定[原文行列](diagnostics.md#原文行列)、[检查顺序](diagnostics.md#检查顺序)、[循环中的位置](diagnostics.md#绘图语句与循环)和[系列中的位置](diagnostics.md#图表系列)。[命令行](HELIXLANG.md#71-命令行-hxs)列出输入与输出选项，批处理失败的规则见[多个输入与失败](output.md#多个输入与失败)。
+- [错误与诊断](diagnostics.md)规定[原文行列](diagnostics.md#原文行列)、[检查顺序](diagnostics.md#检查顺序)、[循环中的位置](diagnostics.md#绘图语句与循环)和[系列中的位置](diagnostics.md#图表系列)。[命令行](output.md#命令行-hxs)列出输入与输出选项，批处理失败的规则见[多个输入与失败](output.md#多个输入与失败)。
 - [核验用例](cases.md)列出[返回值与图元](cases.md#返回值与图元)、[插入绘图指令](cases.md#插入绘图指令)、[空循环与一次循环](cases.md#循环次数与检查时机)和[单行错误](cases.md#单行错误)的预期结果。
 
 ## 适用范围
@@ -65,7 +69,7 @@ HelixLang 在此基础上提供绘图函数、命名参数、绘图指令和输�
 
 1. 完整的公共程序保持原文。按[程序判据](programs.md#完整程序的判据)比较返回值的有无、类型、值、可见绑定和首错位置。
 2. 在计算之间插入绘图指令时，核对各处能读到的绑定和求值次序。将同一位置的表达式改为先绑定再传入时，保持作用域与输入相同。
-3. 作图成功时，分别核对可见图形、命名位置、路径、文字、画框和绘制次序。调用方请求来源时，再核对[语句位置与循环序号](HELIXLANG.md#55-源码位置)。
+3. 作图成功时，分别核对可见图形、命名位置、路径、文字、画框和绘制次序。调用方请求来源时，再核对[语句位置与循环序号](rendering.md#源码位置)。
 4. 失败时核对原因和原文行列。命令行的显示文字、图形摘要和输出文件的排版遵循各自的[接口约定](https://github.com/wang-q/helixlang/blob/main/docs/COMPATIBILITY.md)。
 
 [规范测试](https://github.com/wang-q/helixlang/blob/main/tests/spec.rs)直接读取核验用例与诊断示例。[文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)执行本页和分册中的图稿，[命令行测试](https://github.com/wang-q/helixlang/blob/main/tests/cli.rs)核对写出结果。[专题测试](https://github.com/wang-q/helixlang/blob/main/tests/topics.rs)逐字节核对示例的 SVG。

@@ -1,8 +1,7 @@
 //! The `hxs` binary, run for real.
 //!
-//! `src/bin/hxs.rs`'s own tests decide where a path lands; these run the
-//! executable and check what a *batch* does — which is the promise
-//! `HELIXLANG.md` §7 makes and no unit test over `destination()` can keep.
+//! The unit tests in `src/bin/hxs.rs` cover destination selection. These
+//! tests exercise the batch behavior specified in `docs/spec/output.md`.
 //!
 //! Every case works in its own directory under the system temp dir, so the
 //! tests can run in parallel and leave no files behind.

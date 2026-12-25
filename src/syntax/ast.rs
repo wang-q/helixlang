@@ -109,7 +109,7 @@ pub enum Coord {
     /// `"name"`, resolved after collecting the named objects.
     Named(String),
     /// `on_path("name",t)` takes a point by arc length, with
-    /// `0` at the start and `1` at the end (`docs/HELIXLANG.md` §3.1).
+    /// `0` at the start and `1` at the end (`docs/spec/ir.md`).
     OnPath { name: String, t: f32 },
     /// `anchor("frame","west")` or `anchor("frame",30)` on a named shape.
     Anchor { name: String, anchor: String },

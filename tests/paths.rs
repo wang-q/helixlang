@@ -309,8 +309,8 @@ fn a_zero_length_path_has_no_t() {
 /// any other: the point above, the path below.
 #[test]
 fn a_point_may_sit_on_a_path_written_below_it() {
-    // A half turn, not a full one: a full turn has no single `A` and is refused
-    // (`docs/HELIXLANG.md` §10.1); a ring is a `circle`, which takes no name.
+    // A single arc spans less than one turn (`docs/spec/paths.md`).
+    // A named circle provides shape anchors rather than a path for on_path.
     let fig = compile_ok(
         "draw point(on_path('arc',0.5),'middle');\ndraw text('middle',\"q\");\ndraw arc([0, 0], r=20, angle=[0,180], name='arc');",
     );

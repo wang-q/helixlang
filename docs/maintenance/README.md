@@ -1,7 +1,7 @@
 # 构建、核对与发行
 
 日常构建在 HelixLang 根目录运行 `cargo build --locked`。开发版还需下文所列的同级源码。
-发行前的未完成事项见[下一步计划](../PLAN.md#公共表达式库)。各次测量按输入和核对内容分开保存。
+发行前的未完成事项见[下一步计划](../PLAN.md#公共表达式库)。日常改动按[测试范围](#测试范围)选择用例，发行前按[检查清单](#发布前核对)逐项运行。
 
 - [HelixExpr 与绘图宿主](helixexpr.md)核对公共程序、命令行、表格输入、构建开销和浏览器内存。
 - [外部树与点列](hosts.md)比较 necom 的节点输入、Rust 图表与 tva 的终端布局，记录大批量输入的资源用量。
@@ -41,6 +41,36 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 再次核对两份依赖树和锁文件的版本、来源及校验和。公共规范增删用例时，
 同步[图稿用例](../../tests/expr_host/cases.tsv)的源码和阶段，再做[发布前核对](#发布前核对)。
 
+## 测试范围
+
+新增语言能力时，在 `tests/<能力>.rs` 中覆盖正例、错误诊断和一张真实图稿。
+跨能力的图稿见 [DSL 测试](../../tests/dsl.rs)。以下命令分别核对默认配置、最小库和带位图的库。
+只有启用 `cli` 特性时才测试 `hxs` 命令。
+
+```console
+$ cargo test --locked
+$ cargo test --locked --no-default-features
+$ cargo test --locked --no-default-features --features png
+```
+
+| 要核对的内容 | 测试入口 |
+| --- | --- |
+| 规范用例、图稿示例、返回值与首错行列 | [spec](../../tests/spec.rs)、[parse](../../tests/parse.rs)、[math](../../tests/math.rs) |
+| 绑定、闭包、作用域、数组和图表列 | [跨宿主](../../tests/expr_host/main.rs)、[表达式](../../tests/expressions.rs)、[图表](../../tests/chart.rs) |
+| [路径几何](../spec/ir.md#路径几何)、零长段、切线与箭头落点 | [geom](../../tests/geom.rs)、[arrows](../../tests/arrows.rs)、[tips](../../tests/tips.rs) |
+| 字盒、字面、混排和折行 | [metrics](../../tests/metrics.rs)、[cut](../../tests/cut.rs)、[row](../../tests/row.rs) |
+| SVG 的图元、公式、线型、填充、弧方向、空格与路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs) |
+| SVG 和 PDF 金样逐字节对照，图稿与 SVG 集合一致 | [golden](../../tests/golden.rs)、[pdf](../../tests/pdf.rs)、[金样目录](../../tests/golden/) |
+| 专题与规范的插图标记、名称和 SVG 字节 | [topics](../../tests/topics.rs) |
+| 教程三件套、画布尺寸、独立示例和图稿摘录 | [tutorials](../../tests/tutorials.rs)、[parse](../../tests/parse.rs) |
+| TSV 类型、字段数、BOM、注释、批处理和输出目标 | [data](../../tests/data.rs)、[cli](../../tests/cli.rs)、[命令行入口](../../src/bin/hxs.rs) |
+
+专题图例的每段 `hxs` 都有配图，专题首页只检查编译，规范分册还可含独立示例。
+要更新插图，在代码块后保留成对的 `<!-- fig 名字 -->` 与 `<!-- /fig -->`，
+运行 `HXS_FILL=1 cargo test --locked --test topics`，再检查差异。
+金样在 `tests/golden/` 和 `tests/golden/pdf/`，有意更新时在提交中写明原因。
+浏览器预览和无桌面环境的核对方式见[导出预览](../INTEGRATIONS.md#从-svg-生成预览)。
+
 ## 发布前核对
 
 先按[依赖树](#更新依赖)确认原生和 WASM 使用同一份公共库。以下检查需要 Rust 的
@@ -62,9 +92,7 @@ $ python3 docs/gallery/tools/gallery.py --check --out target/wasm-dist/pages/gal
 - [绘图参数](../../src/syntax/parse/slots.rs)、[作用域](../../tests/expressions.rs)、[图块](../../tests/pic.rs)
   和[数据图](../../tests/point_columns.rs)核对原文位置、重绑、捕获、解构、循环、列长与重复调用。
   更换公共库时还要做[跨宿主联测](helixexpr.md#跨宿主联测)，比较返回值、类型、绑定和首错。
-- [示例](../../tests/parse.rs)、[教程](../../tests/tutorials.rs)和[专题](../../tests/topics.rs)直接读取原稿。
-  对照 [SVG 金样](../../tests/golden.rs)、[PDF](../../tests/pdf.rs)和[跨格式像素](rendering.md#跨格式像素检查)。
-  比较两个版本时使用相同的数据、字体与输出尺寸，核对文件内容、诊断和退出状态。
+- 比较版本时使用相同的数据、字体与输出尺寸。除[上述用例](#测试范围)外，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 - [特性检查](../../tools/check_features.py)构建命令行、最小库、带 PNG 的库和 WASM，核对各自的依赖。
   [打包脚本](../../tools/package_wasm.py)按 Git 跟踪的文件生成站点和技能包，新增的文档和模板须已纳入版本控制。
   画廊数据不随源码提交。打包时从站点副本生成 `data.js`，最后一条命令再用工作目录里的文档核对它。

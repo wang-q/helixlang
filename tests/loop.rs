@@ -114,8 +114,7 @@ fn a_loop_with_one_angle_at_both_ends_is_reported() {
     assert_eq!(d[0].line, 2);
 }
 
-/// Without a shape at both ends there is no border to leave from, so the path
-/// stays the one point it was — the zero-length rule of §3.1, not a loop.
+/// Without a shape boundary, the path has zero length (`docs/spec/ir.md`).
 #[test]
 fn two_points_on_one_spot_stay_the_point_they_were() {
     let fig = ok("draw bend([10, 10],[10, 10], angle=[105,75]);");

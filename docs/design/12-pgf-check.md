@@ -181,7 +181,7 @@
 
 | 项 | 位置 | 事实 |
 | --- | --- | --- |
-| `tips` | `pgfmanual-en-tikz-actions.tex:620-640`、`basiclayer/pgfcorepathusage.code.tex:136-141`、`:186` | 不画路径也能只放箭头尖（`:636`）；PGF 为此留了 `\pgf@up@draw@arrows@only` 一个分支（既不描也不填、但要尖），所以尖与描边是两份墨。这里写 `stroke=none arrow=…`，见 `04-ink.md` 的「尖是独一份的墨」。箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十八种形之一，见 §10.2） |
+| `tips` | `pgfmanual-en-tikz-actions.tex:620-640`、`basiclayer/pgfcorepathusage.code.tex:136-141`、`:186` | 不画路径也能只放箭头尖（`:636`）；PGF 为此留了 `\pgf@up@draw@arrows@only` 一个分支（既不描也不填、但要尖），所以尖与描边是两份墨。这里写 `stroke=none arrow=…`，见 `04-ink.md` 的「尖是独一份的墨」。箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十八种形之一，见[轮廓与定位](../spec/arrows.md#箭头的轮廓与定位)） |
 | `tips` 的取值与零长的路径 | `pgfmanual-en-tikz-arrows.tex:145`、`:150-193` | 五个值 `true` / `proper` / `on draw` / `on proper draw` / `never`（`false` 同 `never`），初始 `on draw`；子路径的坐标全在一处时尖画在那一点上、朝上，只有 `proper` 抑制它们（`:188-193`）；`cycle` 或 `circle` 出现时哪儿都不画（`:172-175`） |
 | `arrows.meta` 的默认尺寸 | `libraries/pgflibraryarrows.meta.code.tex:903-910`、`:1032-1038`、`:1593-1597` | `Stealth` 取 `length = +3pt 4.5 .8`、`width' = +0pt .75` 和 `inset' = +0pt .325`。`Kite` 取 `+3.6pt +5.4`，宽和内缩量分别为长度的 0.5 和 0.25 倍。`Triangle` 由 `Stealth` 设零内缩和 60° 张角得到，`Turned Square` 由 `Kite` 设为等宽等长，内缩为长度的一半。 |
 | `arrows.meta` 的 `sep` | `basiclayer/pgfcorearrows.code.tex:494-498`、`pgfmanual-en-tikz-arrows.tex:1474-1502` | 省略 `sep` 时相邻的箭头首尾相接。写 `sep` 而省略值时取 `0.88pt .3 1`。两个箭头之间的间距取内侧箭头的 `sep`。 |

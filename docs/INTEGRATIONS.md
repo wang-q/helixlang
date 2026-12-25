@@ -17,6 +17,9 @@ Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成�
   用 `Font::from_bytes` 读入含这些字的字体后，须用同一份字体重新排版。
   PNG、终端预览和局部位图需要 `png` 特性，默认构建已启用。
 
+固定图例可缓存 `Figure`，重绘时复用。树或表格变化时重新编译，随输入重新计算位置。
+指针、进度标记等频繁变化的内容可以在 Rust 中[直接生成图元](#rust-调用方直接生成图元)，复用其余布局。
+
 优先用构造函数创建图元。改变 `Figure.items` 后，需重新计算 `Figure.bounds` 或保留调用方指定的固定画框。
 公开接口与版本规则见[接口约定](COMPATIBILITY.md)。
 
@@ -29,6 +32,8 @@ Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成�
 取图形和结果时，用 `execute`、`execute_with` 或 `execute_with_font`。传入表头和当前行时用
 [`execute_with_row`](spec/programs.md#输入与宿主)。已有图块库用 `Library::execute`，
 带来源的编译结果用 `SourceMappedFigure::execution()`。
+`Execution::result` 中 `None` 表示没有返回值，`Some(expr::Value::Null)` 表示显式返回空值。
+`has_drawing()` 判断源码是否含绘图语法，空数组上的 `each` 也算。
 
 `Var::Value` 可以直接传入[公共值](HELIXLANG.md#29-变量)。下例把整数 10 作为外部输入，
 在图稿里将计算结果 12 绑定给 `r`。`bindings` 保留整数类型，`number` 把数值转成 `f64`。
@@ -54,7 +59,7 @@ assert!(!figure.bindings.contains_key("size"));
 
 给编辑器提供图稿位置时，调用 `compile_with_source_map(source, &vars, &font)`，
 再把 `mapped.figure()` 和 `mapped.origins()` 传给 `svg::to_svg_with_source_map`。
-普通 `svg::to_svg` 不写来源属性。组内子图元如何定位见[源码位置](HELIXLANG.md#55-源码位置)。
+普通 `svg::to_svg` 不写来源属性。组内子图元如何定位见[源码位置](spec/rendering.md#源码位置)。
 
 `ast::Value::Array(expr::SharedList)` 保留数组元素的类型，[图表](spec/charts.md#数值精度)读取数值列时转为 `f64`。
 标注的 `Keys` 用 `position` 与 `text` 分别保存位置与文字，直接标注数组仍转成 `Beside`。
@@ -303,6 +308,10 @@ $ hxs figures/bars.hxs -o out/bars.pdf --font SourceHanSansSC-Normal.otf --bold-
 在浏览器中保留可选择的文字时，用 `--svg-embed` 嵌入整份字体或 `--svg-subset` 只嵌入用到的字形。
 分发前核对字体授权和体积。已有嵌入版 SVG 或 HTML 时，
 [裁剪脚本](../tools/subset_svg.py)用 fontTools 按字面取子集。修改正文后要从图稿重新导出。
+
+需要 WOFF2 时给脚本加 `--woff2`，需安装支持 Brotli 的 fontTools。
+默认保留 TTF 或 OTF，改用 WOFF2 时按字面生成 `data:font/woff2;base64,` 资源。
+遇到缺字、字体禁止裁剪或文字与字体声明不匹配，工具停止并报错。
 
 ```console
 $ hxs figures/tree.hxs --svg-embed -o out/embedded.svg

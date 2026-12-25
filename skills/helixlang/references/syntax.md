@@ -83,7 +83,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
 | `point` | `point([0,0],"p", dot=true)` | 登记命名坐标。省略 `dot=true` 时只登记位置。也可写 `point([0,0], name="p")`。 |
 | `tree` | `tree([0,50],"(A,B);", depth=100, gap=24)` | Newick 树。`mode="chronogram"` 画计时树，`mode="tidy"` 画带框树，布局见 §2.6。 |
 | `group` | `group(@items, at=[16,8], scale=2)` | 图元数组共用坐标系。用 `draw group() { … }` 写局部语句和绑定。 |
-| `svg` | `svg("M0 0 H40 V20 Z", fill="accent")` | 读入 SVG 路径的 `d` 文本。纵坐标向下，数据可跨行，命令见 §4.3。 |
+| `svg` | `svg("M0 0 H40 V20 Z", fill="accent")` | 读入 SVG 路径的 `d` 文本。纵坐标向下，数据可跨行，见[路径命令](spec/paths.md#svg-路径数据)。 |
 | `paths` | `paths([rect([0,0],[30,20]),circle([30,10],10)], fill="warm")` | 把各子路径合成一条路径，统一填充和描边。也可写 `draw paths() { … }`。 |
 
 下列指令决定何时绘制、如何展开以及图稿环境。绑定写 `表达式 as @名字;`。
@@ -128,7 +128,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
 
 ## 5 文字与公式
 
-- `text` 不自动折行：换行写 `\n`，行距写死 1.2 倍字号（教程 01 与 §2.5）。
+- 独立 `text` 用 `\n` 换行，行距为字号的 1.2 倍。形状中的段落可[按列宽折行](spec/text.md#形状内的换行与对齐)。
 - 公式可用 `draw math([0,0],q(\tan\theta));`。单双引号里的 `\t`、`\n`、`\r` 会转义，写 `"\\tan\\theta"` 才保留命令。
   矩阵两行之间的 `\\` 在图稿里写成 `\\\\`。`q(…)` 里遇圆括号时用 `\(` 和 `\)`。
 - `math` 收的是 **LaTeX 子集**，`\text{}`、`\color{}`、`\Huge` 会被**拒绝**（§2.5）。

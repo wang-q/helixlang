@@ -5,13 +5,11 @@
 //! $ hxs figures/tree.hxs -o out/tree.html -H
 //! $ hxs figures/tree.hxs -o out/tree.pdf
 //! $ hxs figures/tree.hxs --pdf
-//! $ hxs figures/*.hxs -o out/fig              # one file per input
+//! $ hxs figures/tree.hxs figures/cube.hxs -o out/fig
 //! $ hxs figures/coverage.hxs --data figures/coverage.tsv
 //! ```
 //!
-//! The source extension is the tool's name; `tree.hxs → tree.svg` reads as
-//! "the hxs compiler ate it". It used to be `.fig`, which collided with XFig
-//! for no benefit (`docs/HELIXLANG.md` §9).
+//! See `docs/spec/output.md` for output names, formats and exit status.
 
 use std::collections::BTreeSet;
 use std::fs;

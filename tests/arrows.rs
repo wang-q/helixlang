@@ -1,9 +1,8 @@
 //! Where an arrow may go, and which way it points.
 //!
-//! The diagnostics half is the rule in `docs/HELIXLANG.md` §3.1: an `arrow` on
-//! a shape with no ends is an error instead of
-//! being accepted and silently dropped. A path with no length is not: TikZ puts
-//! its tips on that spot, pointing up (`tests/tips_when.rs`).
+//! As specified in `docs/spec/arrows.md`, a closed shape cannot take an
+//! arrow. An open zero-length path still has two endpoints, both pointing
+//! up (`tests/tips_when.rs`).
 
 use helixlang::{Diag, compile};
 
@@ -245,8 +244,7 @@ fn both_ends_of_a_line_get_a_head() {
     assert_eq!(head_vectors(&svg).len(), 2);
 }
 
-/// Filling closes the ends with the chord, and a closed shape has no ends to
-/// aim a head at — the same line as an arrow on a `rect` (docs, §10.3).
+/// A filled arc closes along its chord (`docs/spec/paths.md`).
 #[test]
 fn an_arc_cannot_be_filled_and_arrowed() {
     let d = diags(

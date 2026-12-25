@@ -1,7 +1,7 @@
 //! The geometry every backend reads: segments, length, arc length, ends.
 //!
-//! The numbers here are the acceptance criteria of `docs/HELIXLANG.md` §3.1:
-//! a quarter arc is `πr/2`, a cubic is measured against a 256-sample walk, a
+//! These checks cover the path geometry specified in `docs/spec/ir.md`.
+//! A quarter arc is `πr/2`, a cubic is measured against a 256-sample walk, a
 //! rounded rectangle loses `8r` and gains `2πr`, and a zero-length segment in
 //! the middle of a path does not kill the path.
 

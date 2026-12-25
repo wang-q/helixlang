@@ -1,4 +1,4 @@
-// 出处：docs/spec/text.md:190（规范里的例子）
+// 出处：docs/spec/text.md:199（规范里的例子）
 // 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
 options(fill="accent") as @place;   // 库所：浅色的圆
 options(fill="hot") as @trans;      // 变迁：深色的方块
