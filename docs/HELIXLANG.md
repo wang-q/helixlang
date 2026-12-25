@@ -471,7 +471,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 只改长度时，除了 `bar`，其余形状的宽度按表中比例变化。`stealth` 和 `kite` 的凹口默认深度
 分别为长度的 0.325 和 0.25 倍，最多取形状长度。
 位置、用色和裁短范围见[路径上的记号](spec/arrows.md#路径上的记号)。
-[图表](spec/charts.md)中散点和孤立样本的位置由数据给出，`mark` 只接收形状名。
+[图表](spec/chart.md)中散点和孤立样本的位置由数据给出，`mark` 只接收形状名。
 
 #### 默认墨
 
@@ -714,22 +714,22 @@ PDF 和 PNG 写出端使用保存的 `parts`，通过 `Result` 返回字体等�
 
 `tree(位置, Newick 字符串, depth=距离, …)` 返回树的图元值。例如
 `draw tree([20,80],"((A,B)X,C);", depth=160, gap=40, name="t");`。
-字符串只含[一棵树](spec/trees.md#读入一棵树)。`depth` 必填，`gap` 默认 40。两项均为非负数，计时树的 `depth` 须大于零。
+字符串只含[一棵树](spec/tree.md#读入一棵树)。`depth` 必填，`gap` 默认 40。两项均为非负数，计时树的 `depth` 须大于零。
 
 | `mode` | 给定位置 | 水平距离 |
 | --- | --- | --- |
-| [`phylogram`](spec/trees.md#叶序与枝长)（默认） | 根的横坐标与叶列的纵向中点 | 按累计枝长分配 `depth` |
-| [`cladogram`](spec/trees.md#叶序与枝长) | 同上 | 按层级均分 `depth` |
-| [`chronogram`](spec/trees.md#时间轴) | 同上 | 按累计时长分配 `depth`，在树下画时间轴 |
-| [`tidy`](spec/trees.md#按节点框排树) | 根的中心 | `depth` 是父子框的水平间隔 |
+| [`phylogram`](spec/tree.md#叶序与枝长)（默认） | 根的横坐标与叶列的纵向中点 | 按累计枝长分配 `depth` |
+| [`cladogram`](spec/tree.md#叶序与枝长) | 同上 | 按层级均分 `depth` |
+| [`chronogram`](spec/tree.md#时间轴) | 同上 | 按累计时长分配 `depth`，在树下画时间轴 |
+| [`tidy`](spec/tree.md#按节点框排树) | 根的中心 | `depth` 是父子框的水平间隔 |
 
 前三种是矩形树。`gap` 在矩形树中量相邻叶的纵向距离，在 `tidy` 中量相邻子树的最小纵向间隔。
 
 - `size` 设置叶名字号。`support` 设置内部标签字号，矩形树还可给 `[字号,比例]`。
-  默认值与范围见[键表](#23-键)，文字位置见[叶名与内部标签](spec/trees.md#叶名与内部标签)。
-- `name="t"` 登记[节点名](spec/trees.md#按名字引用节点)，如 `"t_X"`。省略时不登记。
+  默认值与范围见[键表](#23-键)，文字位置见[叶名与内部标签](spec/tree.md#叶名与内部标签)。
+- `name="t"` 登记[节点名](spec/tree.md#按名字引用节点)，如 `"t_X"`。省略时不登记。
 - 用 `| collapse("X")` 折叠子树。矩形树还可用 `| branch(name="X", stroke="warm")` 改一条入枝，
-  详见[折叠与入枝](spec/trees.md#折叠与入枝)。
+  详见[折叠与入枝](spec/tree.md#折叠与入枝)。
 - 树枝只描边，`fill`、`pattern`、`shading`、`fillrule` 和箭头都报错。
   斜枝、圆角枝、节点圈、色带、无根布局与按支持度剪枝不在 `tree` 的选项内。
 
@@ -986,7 +986,7 @@ draw on_path("route",0.5)
 
 `hxs figures/coverage.hxs --data figures/coverage.tsv` 把表格交给 `@coverage`。换算位置见[逐行取点](spec/data.md#用覆盖度图核对点数组)。
 每行是一条记录。要对每行的深度加倍，写 `map(@coverage,r => @r:depth * 2)`。
-同一图稿可以反复换表编译，见[数据与折线](topics/data.md)。
+同一图稿可以反复换表编译，见[数据与折线](spec/data.md#用覆盖度图核对点数组)。
 
 - 按制表符分列，第一行有效内容是表头，至少要有一行数据。
   跳过空白行和第一个非空白字符为 `#` 的行。接受 LF、CRLF、CR 和文件开头的 BOM，
@@ -1074,23 +1074,23 @@ draw line([0,40],[80,40], stroke="warm");
 `draw chart([0,0],[200,100]) | line(x=[0,1,2], y=[2,4,3]);`。
 `size` 设置刻度和图例字号，须大于零，默认 11。`color` 同时设置文字、轴与刻度的颜色。
 
-每个系列给出 `x` 和 `y`。列用数组，写了 `data` 也可用字段名，详见[表与列](spec/charts.md#表与列)。
-[数值列](spec/charts.md#数值精度)以 `f64` 计算。`legend` 给出图例文字。
+每个系列给出 `x` 和 `y`。列用数组，写了 `data` 也可用字段名，详见[表与列](spec/chart.md#表与列)。
+[数值列](spec/chart.md#数值精度)以 `f64` 计算。`legend` 给出图例文字。
 
-- [`line`](spec/charts.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
+- [`line`](spec/chart.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
   `mark` 用于散点，折线仅在有孤立样本时接受此项。折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。
-- [`bar`](spec/charts.md#分类轴与柱形) 要求分类横轴。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。
-- [`histogram`](spec/charts.md#直方图) 要求数值横轴及右端点列 `upper`。两种柱形都要求纵轴包含零，
+- [`bar`](spec/chart.md#分类轴与柱形) 要求分类横轴。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。
+- [`histogram`](spec/chart.md#直方图) 要求数值横轴及右端点列 `upper`。两种柱形都要求纵轴包含零，
   不接受对数纵轴或误差列。填色默认用正文色，不能写 `fill="none"`。
 
 `x_axis` 和 `y_axis` 各接收一个选项组，如 `x_axis=options(grid=true, ticks=options(about=5, minor=1))`。
 
-- [数值轴](spec/charts.md#范围与刻度)接受 `min`、`max`、`grid`、`logarithmic` 和 `ticks`。
-  [对数轴](spec/charts.md#对数轴)的十进制指数范围为 −323 到 308。
+- [数值轴](spec/chart.md#范围与刻度)接受 `min`、`max`、`grid`、`logarithmic` 和 `ticks`。
+  [对数轴](spec/chart.md#对数轴)的十进制指数范围为 −323 到 308。
 - `ticks` 用正步长 `step` 或整数 `about`（1 到 2048，默认 5）。对数轴的 `step` 是整数。
   `minor` 是 0 到 2047 的整数，默认 0。每根数值轴的主次刻度合计不超过 2048 个。
   刻度文字接受 `prefix`、`suffix`、`format="sci"` 和整数 `decimals`（0 到 15）。
-- [分类横轴](spec/charts.md#分类轴与柱形)用 `categorical=true`，还可给 `grid` 和 `autorotate`。
+- [分类横轴](spec/chart.md#分类轴与柱形)用 `categorical=true`，还可给 `grid` 和 `autorotate`。
   分类轴不接受数值范围、对数轴和数值刻度选项。
 
 ## 3. 中间表示

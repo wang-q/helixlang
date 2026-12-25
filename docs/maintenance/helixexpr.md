@@ -176,7 +176,7 @@ HelixLang `a1db7a2` 记录了与 tva `5cd509f` 的 release 联测。[逐行测�
 `boxes`、`composition-panels`、`gene-spans` 按行展开后只有图元次序变化。
 `histogram` 的一个纵坐标从 96.49 变为 96.50，来自表达式精度和最终舍入。
 这四张图用原生 `--png` 以两倍分辨率重画，PNG 均逐字节相同。另加一张
-[采样正弦图](../topics/chart.md)验证数组表达式直接生成图表列。
+[采样正弦图](../spec/chart.md#从两个数组画正弦曲线)验证数组表达式直接生成图表列。
 
 另用能覆盖图中文字的字体核对原生 PDF。常规文字使用 Noto Sans CJK 的正体和粗体，
 时间轴含上标 ⁶，另用 AR PL UMing。两版本有 29 份 PDF 逐字节相同。

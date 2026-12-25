@@ -1,6 +1,6 @@
 # 三维投影与坐标平面
 
-[规范目录](README.md) · [投影选项](../HELIXLANG.md#三维投影与图块) · [三维图形函数](../FUNCTIONS.md#画三维图形) · [投影示例](../topics/projection.md)
+[规范目录](README.md) · [投影选项](../HELIXLANG.md#三维投影与图块) · [三维图形函数](../FUNCTIONS.md#画三维图形)
 
 `project` 将一组对象放在同一个三维坐标系里，旋转、裁剪并投影到当前组的二维坐标系。
 `paths` 的 `plane` 把一张二维图放到指定的三维平面上，只作正交投影。
@@ -62,10 +62,39 @@ draw project(mode="perspective", distance=100, near=20)
 例如最小纵深为 −20、最大纵深为 30 时，默认 `near` 为 0.5，`distance` 为 130。
 只给 `distance` 时也要检查自动算出的 `near` 是否[小于相机距离](diagnostics.md#区域与投影)。
 
+## 透视下的立方体
+
+`cull=true` 在投影后只保留顶点按逆时针排列的面。顺时针和投影面积为零的面都省去。
+下例从每个面的外侧看，四个顶点按逆时针列出。
+
+```hxs
+draw group(at=[80,80]) {
+  draw project(mode="perspective", view=[24,-30,0], cull=true)
+      | face(options(fill="#92c5de") | p([-40,-40,40]) | p([40,-40,40]) | p([40,40,40]) | p([-40,40,40]))
+      | face(options(fill="#32628b") | p([40,-40,-40]) | p([-40,-40,-40]) | p([-40,40,-40]) | p([40,40,-40]))
+      | face(options(fill="#397ca6") | p([40,-40,40]) | p([40,-40,-40]) | p([40,40,-40]) | p([40,40,40]))
+      | face(options(fill="#32628b") | p([-40,-40,-40]) | p([-40,-40,40]) | p([-40,40,40]) | p([-40,40,-40]))
+      | face(options(fill="#c7e9ef") | p([-40,40,40]) | p([40,40,40]) | p([40,40,-40]) | p([-40,40,-40]))
+      | face(options(fill="#32628b") | p([-40,-40,-40]) | p([40,-40,-40]) | p([40,-40,40]) | p([-40,-40,40]))
+      | text(p=[40,46,40], text="A", color="#163653");
+}
+```
+
+<!-- fig cube -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20.11 -133.45 115 118.71" width="115.00236" height="118.70726">
+<path d="M 20.11 -113.52 L 98.2 -97.8 L 135.11 -122.86 L 66.68 -133.45 Z" fill="#c7e9ef"/>
+<path d="M 96.26 -14.74 L 130.24 -51.88 L 135.11 -122.86 L 98.2 -97.8 Z" fill="#397ca6"/>
+<path d="M 25.82 -37.86 L 96.26 -14.74 L 98.2 -97.8 L 20.11 -113.52 Z" fill="#92c5de"/>
+<text x="98.37" y="-104.84" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#163653" text-anchor="start">A</text>
+</svg>
+<!-- /fig -->
+
+六个面中有三个朝向观察者。字母 A 标在这三个面相交的顶点 `[40,40,40]` 上方。
+
 ## 相交面的绘制次序
 
 通常用裁剪后各片所有顶点的平均纵深排序，先画远处，再画近处。同深保持输入次序。
-上一例中的文字最远，两段折线的平均纵深都是 40，圆心的纵深为 50。
+[近平面示例](#透视与近平面)中的文字最远，两段折线的平均纵深都是 40，圆心的纵深为 50。
 四个图元依次来自第 6、4、4、3 行。
 
 ```hxs
@@ -90,8 +119,51 @@ draw project()
 3. 先画第一面的远片，再画第二面，最后画第一面的近片。
    拆分和裁剪都保留对象的[源码行号](rendering.md#源码位置)。本例三片依次来自第 2、5、2 行。
 
-`cull=true` 在投影后只保留顶点按逆时针排列的面。顺时针和投影面积为零的面都省去。
 裁剪后还有其他对象、面带有描边或交错面更多时，按需要先把面分成几片再传入。
+
+## 相交面与坐标轴
+
+下图用同一视角分别投影两个相交的面和三根坐标轴。
+橙色面上各点的纵深等于横坐标，蓝色面在零纵深平面。
+
+```hxs
+draw rect([0,0],[350,176], fill="bg");
+draw group(at=[94,88]) {
+ draw project(view=[22,-16,0])
+     | face(options(fill="warm", stroke="none") | p([-67,-22,-67]) | p([67,-22,67]) | p([67,22,67]) | p([-67,22,-67]))
+     | face(options(fill="accent", stroke="none") | p([-42,-42,0]) | p([42,-42,0]) | p([42,42,0]) | p([-42,42,0]));
+}
+draw group(at=[247,82]) {
+ draw project(view=[22,-16,0])
+     | line(options(stroke="accent", arrow="end") | p([0,0,0]) | p([76,0,0]))
+     | line(options(stroke="text", arrow="end") | p([0,0,0]) | p([0,70,0]))
+     | line(options(stroke="warm", arrow="end") | p([0,0,0]) | p([0,0,90]))
+     | text(p=[88,0,0], text="x", color="accent")
+     | text(p=[0,79,0], text="y")
+     | text(p=[0,0,105], text="z", color="warm");
+}
+```
+
+<!-- fig split-depth -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -176 350 176" width="350" height="176">
+<rect x="0" y="-176" width="350" height="176" rx="0" fill="#04060a"/>
+<path d="M 48.06 -98.65 L 94 -67.6 L 94 -108.4 L 48.06 -139.44 Z" fill="#ffb861"/>
+<path d="M 53.63 -53.4 L 134.37 -44.72 L 134.37 -122.6 L 53.63 -131.28 Z" fill="#73d9ff"/>
+<path d="M 94 -67.6 L 139.94 -36.56 L 139.94 -77.35 L 94 -108.4 Z" fill="#ffb861"/>
+<path d="M 247 -82 L 318.87 -74.28" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 320.06 -74.15 L 312.46 -78.35 L 311.74 -71.67 Z" fill="#73d9ff"/>
+<path d="M 247 -82 L 247 -145.71" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 247 -146.9 L 243.64 -138.9 L 250.36 -138.9 Z" fill="#f2f7ff"/>
+<text x="331.59" y="-72.91" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#73d9ff" text-anchor="start">x</text>
+<text x="247" y="-155.25" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">y</text>
+<path d="M 247 -82 L 222.92 -50.54" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 222.19 -49.59 L 229.72 -53.9 L 224.39 -57.99 Z" fill="#ffb861"/>
+<text x="218.06" y="-44.19" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">z</text>
+</svg>
+<!-- /fig -->
+
+左图交线两侧各有一片橙色面，远片被蓝色面遮住一部分，近片覆盖蓝色面，交线上没有描边。
+右图的橙色箭头表示纵深增加的方向，投影后指向左下。
 
 ## 坐标平面与路径锚点
 
@@ -121,6 +193,32 @@ draw circle("B",3, fill="accent");
 B 先由 `[2,1]` 映射到 `[120,80]`，放在 `xz` 平面后得到 `[120,0,80]`。
 绕横轴旋转 −30° 后，投影到 `[120,40]`。组再平移 `[10,20]`。
 所以橙色对角线从 `[10,20]` 到 `[130,60]`，圆心在矩形右上角。
+
+## 在坐标平面上画路径
+
+把圆心 C 和矩形右上角 B 登记在 `xy` 平面上，投影后再从 C 向 B 画一条直线。
+
+```hxs
+draw paths(plane="xy", view=[45,20,20], fill=alpha("accent",0.2), stroke="accent",
+    anchors=[["C",[60,40]],["B",[120,80]]]) {
+  draw rect([0,0],[120,80]);
+  draw circle([60,40],24);
+}
+draw line("C","B", stroke="warm");
+draw text("C","C");
+draw text("B","B");
+```
+
+<!-- fig plane-anchors -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26.21 -114.83 132.67 115.33" width="132.67418" height="115.33232">
+<path d="M 0 -0 L 105.96 -56.29 L 80.25 -102.83 L -25.71 -46.54 ZM 61.32 -62.67 C 57.06 -70.39, 44.12 -71.6, 32.41 -65.38 C 20.71 -59.16, 14.67 -47.87, 18.93 -40.16 C 23.19 -32.45, 36.13 -31.24, 47.84 -37.45 C 59.54 -43.67, 65.58 -54.96, 61.32 -62.67 Z" fill="#73d9ff33" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 40.13 -51.42 L 80.25 -102.83" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+<text x="40.13" y="-51.42" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">C</text>
+<text x="80.25" y="-102.83" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">B</text>
+</svg>
+<!-- /fig -->
+
+矩形和圆一起投影。橙色直线从椭圆中心连到矩形右上角，两个字母保持水平。
 
 [投影测试](../../tests/projection.rs)核对近平面、相交面和来源。
 [坐标平面测试](../../tests/planes.rs)核对局部坐标的映射和锚点。

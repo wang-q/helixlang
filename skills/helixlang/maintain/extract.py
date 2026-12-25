@@ -11,8 +11,8 @@ what makes it self-contained — everything the skill reads is copied in here:
 - `templates/ex-*.hxs`: the local example figures (`--examples`), by category;
 - `references/keys.md`, `references/palette.md`: generated from
   `docs/HELIXLANG.md` §2.3 and `src/palette.rs`, so they cannot invent a key;
-- `references/spec/README.md` and the chapters from `docs/spec/`, plus the
-  drawing functions in `FUNCTIONS.md` and their composition examples.
+- `references/spec/README.md`, the chapters and their TSV inputs from
+  `docs/spec/`, plus the drawing functions in `FUNCTIONS.md`.
 - `references/spec/HELIXLANG.md`: the spec with local links, so every "§x.y:line"
   citation in the references resolves inside the skill.
 
@@ -39,7 +39,6 @@ HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 SPEC = "references/spec/HELIXLANG.md"
 SPEC_REDIRECTS = {
-    "topics/data.md": "data.md#用覆盖度图核对点数组",
     "topics/nodes.md#用管道复用文字图元": "../../templates/35-draw.hxs",
     "tutorials/01-a-unit-circle.md": "../syntax.md",
     "tutorials/README.md": "../syntax.md",
@@ -117,7 +116,7 @@ def bundle_chapter(markdown):
     """Place chapters next to HELIXLANG.md and link unbundled sources upstream."""
     def link(match):
         path = match[1]
-        if path.partition("#")[0] in ("HELIXLANG.md", "FUNCTIONS.md", "topics/chart.md", "topics/chart.tsv"):
+        if path.partition("#")[0] in ("HELIXLANG.md", "FUNCTIONS.md"):
             return "](" + path + ")"
         repo_path = path[3:] if path.startswith("../") else "docs/" + path
         return "](https://github.com/wang-q/helixlang/blob/main/" + repo_path + ")"
@@ -463,10 +462,11 @@ def main():
     functions = (src / "docs/FUNCTIONS.md").read_text(encoding="utf-8")
     destination = (SKILL / SPEC).parent
     manuals = {"HELIXLANG.md": spec, "FUNCTIONS.md": functions}
+    tables = sorted((src / "docs/spec").glob("*.tsv"))
     if args.check:
-        expected = manuals.keys() | {page.name for page in chapters}
-        for page in sorted(destination.glob("*.md")):
-            if page.name not in expected:
+        expected = manuals.keys() | {page.name for page in chapters + tables}
+        for page in sorted(destination.iterdir()):
+            if page.suffix in (".md", ".tsv") and page.name not in expected:
                 drift.append(page.relative_to(SKILL).as_posix())
     for name, text in manuals.items():
         bundled = text.replace("](spec/", "](")
@@ -476,10 +476,8 @@ def main():
     for chapter in chapters:
         write(destination / chapter.name,
               bundle_chapter(chapter.read_text(encoding="utf-8")), args.check, drift)
-    # Preserve the spec's relative links in the offline bundle.
-    for path in ("topics/chart.md", "topics/chart.tsv"):
-        write(destination / path,
-              (src / "docs" / path).read_text(encoding="utf-8"), args.check, drift)
+    for table in tables:
+        write(destination / table.name, table.read_text(encoding="utf-8"), args.check, drift)
 
     index.extend(seealso)
     for row in seealso:

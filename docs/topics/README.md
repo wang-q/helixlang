@@ -4,12 +4,12 @@
 
 | 作图任务 | 专题 |
 | --- | --- |
-| 确定位置与方向 | [坐标与路径取点](coordinates.md) · [三维投影](projection.md) |
+| 确定位置与方向 | [坐标与路径取点](coordinates.md) · [三维投影](../spec/projection.md#透视下的立方体) |
 | 画线和连接节点 | [路径、填充与裁切](paths.md) · [箭头与路径记号](../spec/arrows.md) · [节点与锚点](nodes.md) |
-| 从表格画曲线 | [数据与折线](data.md) · [预测值、实测值与误差](chart.md) · [缺行窗口](gaps.md) |
+| 从表格画曲线 | [数据与折线](../spec/data.md#用覆盖度图核对点数组) · [预测值、实测值与误差](../spec/chart.md#表与列) · [缺行窗口](gaps.md) |
 | 比较分布与组成 | [箱线图](boxes.md) · [直方图与累计计数](histogram.md) · [分组统计与共用图例](groups.md) · [堆叠图与热图](composition.md) |
 | 对齐基因组坐标 | [基因区间与长度](intervals.md) · [共线区块](synt.md) · [窗口与 GC 含量](windows.md) |
-| 标注分类关系 | [分类树与注释列](tree.md) |
+| 标注分类关系 | [分类树与注释列](../spec/tree.md#按属名对齐) |
 
 ## 预览与导出
 

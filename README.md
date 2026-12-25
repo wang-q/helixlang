@@ -110,7 +110,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 Use `-s` to write SVG or HTML to standard output. For labels outside printable
 ASCII, supply a suitable `--font` when exporting PNG, PDF or outlined SVG.
 See [output and fonts](docs/spec/output.md), [browser previews](docs/INTEGRATIONS.md#从-svg-生成预览)
-and [table inputs](docs/topics/data.md).
+and [table inputs](docs/spec/data.md#用覆盖度图核对点数组).
 
 ## Gallery
 

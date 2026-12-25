@@ -156,27 +156,33 @@ fn parses_typed_host_inputs() {
 }
 
 fn manual_inputs(source: &str) -> Vars {
-    if !source.contains("@chart") {
-        return Vars::new();
+    let mut vars = Vars::new();
+    for (name, tsv) in [
+        ("chart", include_str!("../docs/spec/chart.tsv")),
+        ("data", include_str!("../docs/spec/data.tsv")),
+        ("tree", include_str!("../docs/spec/tree.tsv")),
+        ("coverage", include_str!("../figures/coverage.tsv")),
+    ] {
+        if source.contains(&format!("@{name}")) {
+            vars.insert(name.into(), helixlang::table::read(tsv).unwrap().rows);
+        }
     }
-    let table =
-        helixlang::table::read(include_str!("../docs/topics/chart.tsv")).unwrap();
-    Vars::from([("chart".into(), table.rows)])
+    vars
 }
 
 #[test]
 fn parses_grammar_manual_examples() {
     for (manual, count) in [
         (include_str!("../docs/HELIXLANG.md"), 11),
-        (include_str!("../docs/spec/trees.md"), 5),
-        (include_str!("../docs/spec/charts.md"), 5),
+        (include_str!("../docs/spec/tree.md"), 8),
+        (include_str!("../docs/spec/chart.md"), 8),
         (include_str!("../docs/spec/arrows.md"), 25),
         (include_str!("../docs/spec/output.md"), 2),
         (include_str!("../docs/spec/ir.md"), 1),
         (include_str!("../docs/spec/rendering.md"), 1),
         (include_str!("../docs/spec/text.md"), 20),
         (include_str!("../docs/spec/paths.md"), 15),
-        (include_str!("../docs/spec/projection.md"), 4),
+        (include_str!("../docs/spec/projection.md"), 7),
         (include_str!("../docs/spec/shapes.md"), 10),
         (include_str!("../docs/spec/painting.md"), 12),
     ] {
@@ -209,7 +215,7 @@ fn section_drawing(doc: &str, heading: &str) -> helixlang::Figure {
 fn documented_tree_layouts_place_nodes_and_labels() {
     use helixlang::{Item, P};
 
-    let spec = include_str!("../docs/spec/trees.md");
+    let spec = include_str!("../docs/spec/tree.md");
     let tree = section_drawing(spec, "## 叶序与枝长");
     for (name, x, y) in [
         ("R", 20., 70.),
@@ -220,6 +226,12 @@ fn documented_tree_layouts_place_nodes_and_labels() {
     ] {
         assert_eq!(tree.names[&format!("t_{name}")].at(), P::new(x, y));
     }
+
+    let annotated = section_drawing(spec, "### 按属名对齐");
+    assert_eq!(annotated.names["t_Danio"].at().y, 30.);
+    assert!(annotated.items.iter().any(|item| matches!(item,
+        Item::Text { text, pos, .. } if text == "Vertebrates" && *pos == P::new(310.,30.)
+    )));
 
     let time = section_drawing(spec, "## 时间轴");
     for (label, x) in [("X", 45.), ("0", 20.), ("4", 220.)] {
@@ -248,13 +260,13 @@ fn documented_tree_layouts_place_nodes_and_labels() {
 fn documented_chart_series_share_axes_and_keep_separate_runs() {
     use helixlang::{Item, P};
 
-    let spec = include_str!("../docs/spec/charts.md");
+    let spec = include_str!("../docs/spec/chart.md");
     let samples = section_drawing(spec, "## 表与列");
     assert!(samples.items.iter().any(|item| matches!(item,
-        Item::Line { pts, .. } if pts.len() == 5 && pts[2] == P::new(130.,113.2)
+        Item::Line { pts, .. } if pts.len() == 5 && pts[2] == P::new(136.,123.6)
     )));
     assert!(samples.items.iter().any(|item| matches!(item,
-        Item::Line { pts, .. } if pts.as_slice() == [P::new(130.,110.), P::new(130.,135.6)]
+        Item::Line { pts, .. } if pts.as_slice() == [P::new(136.,120.), P::new(136.,148.8)]
     )));
     let log = section_drawing(spec, "## 对数轴");
     assert!(log.items.iter().any(|item| matches!(item,
@@ -795,11 +807,8 @@ fn spec_examples_run_in_the_documented_host() {
     let guide = include_str!("../docs/spec/data.md");
     let coordinates = include_str!("../docs/spec/coordinates.md");
     let drawings = include_str!("../docs/spec/graphics.md");
-    let coverage =
-        helixlang::table::read(include_str!("../figures/coverage.tsv")).unwrap();
-    let inputs = Vars::from([("coverage".into(), coverage.rows)]);
     for (document, count) in [
-        (guide, 12),
+        (guide, 13),
         (coordinates, 5),
         (drawings, 8),
         (include_str!("../docs/spec/groups.md"), 10),
@@ -807,7 +816,7 @@ fn spec_examples_run_in_the_documented_host() {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);
         for source in drawings {
-            assert_parses_and_compiles(&source, &inputs);
+            assert_parses_and_compiles(&source, &manual_inputs(&source));
         }
     }
 
@@ -1051,6 +1060,12 @@ fn documented_data_drawings_keep_their_units_and_formatting() {
     for (point, dot) in pts.iter().zip(dots) {
         assert!(matches!(dot, Item::Circle {center, ..} if center == point));
     }
+
+    let peak = section_drawing(doc, "### 从两列数据得到一条路径");
+    assert_eq!(peak.names["peak"].at(), P::new(155., 114.));
+    assert!(peak.items.iter().any(|item| matches!(item,
+        Item::Text { text, pos, .. } if text == "235" && *pos == P::new(155.,124.)
+    )));
 
     let labels = example("## 文字、颜色和绘图参数");
     assert!(matches!(&labels.items[..],

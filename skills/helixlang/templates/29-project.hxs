@@ -1,4 +1,4 @@
-// 出处：docs/topics/projection.md:8（图 cube）
+// 出处：docs/spec/projection.md:71（图 cube）
 // golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
 draw group(at=[80,80]) {
   draw project(mode="perspective", view=[24,-30,0], cull=true)

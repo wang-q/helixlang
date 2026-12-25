@@ -6,14 +6,24 @@ from gallery import build, statements_of
 
 
 class GalleryPages(unittest.TestCase):
-    def test_arrow_links_keep_their_figures(self):
+    def test_gallery_links_keep_their_figures_in_the_spec(self):
         pages, _, problems = build(Path(__file__).resolve().parents[2] / "topics")
         self.assertEqual(problems, [])
-        arrows, = [page for page in pages if page["slug"] == "arrows"]
-        labels = ("ten-kinds two-paint two-ends sizes open-line tip-fill stacked turned "
-                  "on-curve quick-cut line-end caps implies tips-only").split()
-        self.assertEqual([(f["id"], f["label"]) for f in arrows["figs"][:len(labels)]],
-                         [(f"arrows-{i:02d}", label) for i, label in enumerate(labels, 1)])
+        # Published editor links use page and position. New figures can follow these.
+        published = {
+            "arrows": ("ten-kinds two-paint two-ends sizes open-line tip-fill stacked turned "
+                       "on-curve quick-cut line-end caps implies tips-only"),
+            "data": "coverage",
+            "chart": "linear-chart log-error-band grouped-bars sampled-sine",
+            "tree": "tree-division tidy-syntax tree-time",
+            "projection": "cube split-depth plane-anchors",
+        }
+        for slug, names in published.items():
+            with self.subTest(slug=slug):
+                page, = [page for page in pages if page["slug"] == slug]
+                labels = names.split()
+                self.assertEqual([(f["id"], f["label"]) for f in page["figs"][:len(labels)]],
+                                 [(f"{slug}-{i:02d}", label) for i, label in enumerate(labels, 1)])
 
     def test_only_paired_spec_examples_enter_the_gallery(self):
         with TemporaryDirectory() as tmp:

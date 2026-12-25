@@ -31,7 +31,7 @@ $ cargo run --locked --bin hxs -- docs/tutorials/01-a-unit-circle.hxs -o circle.
 
 ## 从数据生成图稿
 
-- [从 TSV 画覆盖度曲线](../topics/data.md)展示两列测量值如何转换为坐标。画廊会载入配套的 TSV。
+- [从 TSV 画覆盖度曲线](../spec/data.md#用覆盖度图核对点数组)展示两列测量值如何转换为坐标。画廊会载入配套的 TSV。
 - [从 nwr 的分类树生成图稿](nwr-common.md)用四个属说明 Newick 的内部节点和枝长。
 
 ## 添加教程

@@ -382,8 +382,8 @@
   {
    "file": "templates/29-project.hxs",
    "covers": "project",
-   "source": "docs/topics/projection.md",
-   "line": 8,
+   "source": "docs/spec/projection.md",
+   "line": 71,
    "lock": "golden",
    "statements": [
     "draw",
@@ -408,8 +408,8 @@
   {
    "file": "templates/31-chart.hxs",
    "covers": "chart",
-   "source": "docs/topics/chart.md",
-   "line": 203,
+   "source": "docs/spec/chart.md",
+   "line": 329,
    "lock": "golden",
    "statements": [
     "as",
@@ -435,7 +435,7 @@
   {
    "file": "templates/33-tree.hxs",
    "covers": "tree",
-   "source": "docs/spec/trees.md",
+   "source": "docs/spec/tree.md",
    "line": 12,
    "lock": "spec",
    "statements": [

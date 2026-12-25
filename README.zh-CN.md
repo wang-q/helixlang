@@ -95,7 +95,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 
 用 `-s` 把 SVG 或 HTML 写到标准输出。标签含中文时，导出 PNG、PDF 或文字转路径的 SVG
 要用 `--font` 指定含相应字形的字体。另见[输出与字体](docs/spec/output.md)、
-[浏览器预览](docs/INTEGRATIONS.md#从-svg-生成预览)和[表格输入](docs/topics/data.md)。
+[浏览器预览](docs/INTEGRATIONS.md#从-svg-生成预览)和[表格输入](docs/spec/data.md#用覆盖度图核对点数组)。
 
 ## 图例
 

@@ -223,24 +223,24 @@ PGF 用 `append after command` 在主节点之后另起标注节点（`tikz.code
 HelixLang 读取单棵树，跳过方括号注释。NHX 的解释留给调用方。
 若要与 necom 共用解析器，需先对齐注释保留、缺失枝长和多树输入的处理。
 
-[分类树的注释列](topics/tree.md)用枝端坐标对齐。[按枝长或层级排布](spec/trees.md#叶序与枝长)时，
+[分类树的注释列](spec/tree.md#按属名对齐)用枝端坐标对齐。[按枝长或层级排布](spec/tree.md#叶序与枝长)时，
 `name` 把带标签的节点登记为点，文字宽度与字号不改变枝端的位置。
 按名读表时，TSV 的文本键和调用方的词键按相同的字符串比较。
 
-[句法树](topics/tree.md#句法树的节点框)的父子框宽度不同。`src/tree/tidy.rs` 按 van der Ploeg
+[句法树](spec/tree.md#句法树的节点框)的父子框宽度不同。`src/tree/tidy.rs` 按 van der Ploeg
 （2014）的非分层树算法排布。先从根向右累加框宽与间隔，再从叶向根合并上下轮廓。
 相邻子树的轮廓按框的右边界向前走，短的走完后接到长的剩余部分。若两棵深子树之间
 还有浅子树，新增的间距按兄弟次序分摊。最后从根向叶累加纵向位移。
 登记锚点和写出框线用同一份测量结果，组缩放改变间距，字号和框内留白保持原尺寸。
 
-[时间轴](spec/trees.md#时间轴)沿用图表的线性刻度，先[折叠子树](spec/trees.md#折叠与入枝)，再从可见节点计算轴的范围。
+[时间轴](spec/tree.md#时间轴)沿用图表的线性刻度，先[折叠子树](spec/tree.md#折叠与入枝)，再从可见节点计算轴的范围。
 
 ### 线性图表的刻度与系列
 
 `chart` 按 TikZ datavisualization 的两根轴组织系列。
 `ref/pgf_3.1.12.tds/tex/generic/pgf/frontendlayer/tikz/libraries/datavisualization/tikzlibrarydatavisualization.code.tex`
 第 1159–1202 行按相位和步长排刻度，第 1254–1302 行给出自动步长的分档。
-[图表刻度](spec/charts.md#范围与刻度)固定相位为零，按 `euro about strategy` 的分档计算自动步长。
+[图表刻度](spec/chart.md#范围与刻度)固定相位为零，按 `euro about strategy` 的分档计算自动步长。
 每个位置单独乘序号，避免反复加步长积累偏差。次刻度默认关闭，`minor` 对应
 `minor steps between steps`。
 
@@ -249,7 +249,7 @@ HelixLang 读取单棵树，跳过方括号注释。NHX 的解释留给调用方
 同一文件的 `logarithmic/.style` 把 1 映到 0、10 映到 1。这里按十进制指数套用原来的步长分档，再把刻度换回原值。
 误差带沿用闭合折线，上下界先按读数加减误差，再分别映射。
 PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一段采样。窗口表缺行时没有分隔符，
-这里由 `gap` 指定最大的横坐标间距，在映射前按原始单位分段。比较相邻采样位置时有[浮点容差](spec/charts.md#折线与误差带)，
+这里由 `gap` 指定最大的横坐标间距，在映射前按原始单位分段。比较相邻采样位置时有[浮点容差](spec/chart.md#折线与误差带)，
 以免 0.8 减 0.7 的舍入误差把一段折线分成两段。
 `ref/cetz-0.5.3/CHANGES.md` 第 149–150、184–185 行记载绘图库已移到包外，
 第 253 行记载标记尺寸与画布缩放分开。组缩放改变数据框的宽高，散点与图例共用
@@ -276,7 +276,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 [相机距离](spec/projection.md#自动距离)按旋转后的纵深范围计算，保证所有顶点纵深相同或全为负时相机仍在原点前方。
 显式给出的相机距离保持原值，可用近平面剖开模型。
 
-[相交面](topics/projection.md#相交面与坐标轴)在交线两侧的前后关系相反，按平均纵深排序会遮错一边。
+[相交面](spec/projection.md#相交面与坐标轴)在交线两侧的前后关系相反，按平均纵深排序会遮错一边。
 [拆分条件](spec/projection.md#相交面的绘制次序)限定在两个无描边凸面。带描边的面若拆开会沿交线多画一道边。
 投影器分别求每个面与对方所在平面的交段，沿两面法向量的叉积方向比较区间。
 距离容差取两面顶点各坐标绝对值的最大值乘以 `64 × f64::EPSILON`。

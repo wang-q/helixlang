@@ -61,7 +61,7 @@ assert!(!figure.bindings.contains_key("size"));
 再把 `mapped.figure()` 和 `mapped.origins()` 传给 `svg::to_svg_with_source_map`。
 普通 `svg::to_svg` 不写来源属性。组内子图元如何定位见[源码位置](spec/rendering.md#源码位置)。
 
-`ast::Value::Array(expr::SharedList)` 保留数组元素的类型，[图表](spec/charts.md#数值精度)读取数值列时转为 `f64`。
+`ast::Value::Array(expr::SharedList)` 保留数组元素的类型，[图表](spec/chart.md#数值精度)读取数值列时转为 `f64`。
 标注的 `Keys` 用 `position` 与 `text` 分别保存位置与文字，直接标注数组仍转成 `Beside`。
 独立模板用 `vars::interpolate` 显式格式化。`runs::parse` 接收已解码的文字，换行传实际换行符。
 从 0.3.x 更新的调用方可对照[接口变更](maintenance/helixexpr.md#从-03x-迁移)。
@@ -118,7 +118,7 @@ $ cargo test --no-default-features --example grouped
 
 ## 直接绘制外部树
 
-[图稿中的树](spec/trees.md)从 Newick 文本读入。已有树的调用方可以使用 `tree::draw_indexed`，
+[图稿中的树](spec/tree.md)从 Newick 文本读入。已有树的调用方可以使用 `tree::draw_indexed`，
 从根 ID 开始，按给定的子节点顺序遍历。回调借出标签和子节点切片，入枝长度用 `f64`。
 下例中 `tree` 是 necom 的 `Tree`，`root` 是根 ID，`options` 是 `helixlang::tree::Options`。
 
@@ -156,7 +156,7 @@ let preview = chart.terminal(&Default::default()).unwrap();
 
 320 和 180 是绘图区的宽高，单位为逻辑像素。刻度标签、标题和图例会扩大画框。
 `terminal` 直接读取点列，标记须占一列。两种布局都保留范围端点，
-内部刻度沿用[图表的步长选择规则](spec/charts.md#范围与刻度)，分别按字体宽度和终端列宽避让。
+内部刻度沿用[图表的步长选择规则](spec/chart.md#范围与刻度)，分别按字体宽度和终端列宽避让。
 [点线图测试](../tests/chart_api.rs)核对两种布局。
 `figure` 为每个标记建立文字图元，内存用量见[百万点实测](maintenance/hosts.md#百万点的图元构造)。
 
@@ -367,7 +367,7 @@ Windows 下为 `%USERPROFILE%\.claude\skills\helixlang\`。也可以解压到项
 发布包自带编译器，仓库里的源码目录需要[另行构建](maintenance/README.md#发布前核对)。
 使用开发版图稿时，解压本分支生成的 `target/wasm-dist/helixlang-skill.zip`，以免编译器和语法版本不同。
 
-以下命令使用[首页示例](../README.zh-CN.md#画一个圆并返回直径)和[覆盖度图](topics/data.md)。
+以下命令使用[首页示例](../README.zh-CN.md#画一个圆并返回直径)和[覆盖度图](spec/data.md#用覆盖度图核对点数组)。
 
 ```console
 $ node ~/.claude/skills/helixlang/tools/lint.mjs first.hxs

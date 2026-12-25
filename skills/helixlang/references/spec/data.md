@@ -1,6 +1,6 @@
 # 数组和数据表
 
-[规范目录](README.md) · [输入变量](HELIXLANG.md#29-变量) · [当前行](programs.md#输入与宿主) · [数据图表](charts.md)
+[规范目录](README.md) · [输入变量](HELIXLANG.md#29-变量) · [当前行](programs.md#输入与宿主) · [数据图表](chart.md)
 
 数组的构造与求值沿用 HelixExpr。`[1,2]` 既可作为一个点，也可以交给 `map` 逐项处理。
 各处如何检查类型见[绘图参数](programs.md#绘图参数)。整张表用 [`--data`](#从表格读入的类型) 读入，
@@ -45,7 +45,7 @@ draw text([10,10],@row:depth, decimals=0);
 ```
 
 先按键 `"B"` 取出第二行，再从这一行读 `depth`。图中的文字为 `25`。
-[树与注释表](https://github.com/wang-q/helixlang/blob/main/docs/topics/tree.md)用同样的方法在叶名旁标注数值。
+[树与注释表](tree.md#按属名对齐)用同样的方法在叶名旁标注分类。
 
 ### 从表格读入的类型
 
@@ -109,8 +109,7 @@ each zip_strict([10,40,70],["A","B","C"]) as [@x,@label] {
 
 ### 多列等长检查
 
-[正弦曲线](topics/chart.md#从两个数组画正弦曲线)从 0° 到 360° 每隔 10° 取一点，
-`@angles | map(@sine)` 给 37 个角度各算一个纵坐标。两列独立传入时还需核对长度。
+[正弦曲线](chart.md#从两个数组画正弦曲线)用 `map` 从一列角度生成等长的纵坐标列。两列独立传入时还需核对长度。
 
 把同一根柱的两个端点和颜色放在一行，逐行解构。这样对行过滤或排序时，端点和颜色仍属于同一根柱。
 
@@ -151,10 +150,59 @@ draw @curve | map(p => circle(@p,2, fill="warm")) | group();
 
 ## 用覆盖度图核对点数组
 
-[覆盖度图](https://github.com/wang-q/helixlang/blob/main/figures/coverage.hxs)从每行的两个字段直接生成一个点。
-[数据表](https://github.com/wang-q/helixlang/blob/main/figures/coverage.tsv)的每行包含 `pos` 和 `depth`。将一行表示成
-`[["pos",0.0],["depth",26.0]]`，整张表作为行数组交给 `@coverage`。
-在仓库根目录用 `hxs figures/coverage.hxs --data figures/coverage.tsv -o coverage.svg` 编译完整图稿。下例只画折线和峰值标记。
+覆盖度表的 `pos` 列给出位置，单位为 kb，`depth` 列给出覆盖倍数。
+`@toPoint` 把一行换算成一个点。`map(@toPoint)` 按表中顺序生成点列，`line` 逐点连接。
+另一条管道按深度升序排列，取末行作为 `@peak`。峰值相同时选最后一条并列记录，空数组取末项时报错。
+
+### 从两列数据得到一条路径
+
+将下例保存为 `depth.hxs`，用 `hxs depth.hxs --data docs/spec/data.tsv -o depth.svg` 读入
+[六行数据](data.tsv)。横坐标每 kb 增加 50，纵坐标每倍增加 0.4。
+
+```hxs
+draw rect([0,0],[360,170], fill="bg");
+draw grid([30,20],[330,140],[50,40], phase="corner", stroke="border");
+(r => [30 + @r:pos * 50, 20 + @r:depth * 0.4]) as @toPoint;
+draw @data | map(@toPoint) | line(stroke="accent", width=2);
+@data | sort_by(r => @r:depth) | item(-1) as @peak;
+draw point(@toPoint(@peak),"peak", dot=true, fill="warm");
+draw "peak" | offset([0,10]) | text(@peak:depth, decimals=0, anchor="base", size=12,
+    color="warm");
+draw text([30,5],"0", anchor="base", size=11);
+draw text([330,5],"6 kb", anchor="base_east", size=11);
+```
+
+<!-- fig coverage -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 360 170" width="360" height="170">
+<rect x="0" y="-170" width="360" height="170" rx="0" fill="#04060a"/>
+<path d="M 30 -20 L 30 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -20 L 80 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 130 -20 L 130 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -20 L 180 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 230 -20 L 230 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 280 -20 L 280 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 330 -20 L 330 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -20 L 330 -20" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -60 L 330 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -100 L 330 -100" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -140 L 330 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 30 -30.4 L 80 -46 L 155 -114 L 180 -68 L 280 -36 L 330 -42" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<circle cx="155" cy="-114" r="2" fill="#ffb861"/>
+<text x="155" y="-124" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="middle">235</text>
+<text x="30" y="-5" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<text x="330" y="-5" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6 kb</text>
+</svg>
+<!-- /fig -->
+
+第三行的位置是 2.5 kb，深度是 235 倍。峰顶与橙点都在 `[155,114]`。
+把 `@toPoint` 里的 0.4 改为 0.2，两者一起降到纵坐标 67。
+数字的基线仍在橙点上方 10 个逻辑像素处，`@peak:depth` 读出的数仍为 235。
+
+### 从完整表格调整比例
+
+[完整图稿](https://github.com/wang-q/helixlang/blob/main/figures/coverage.hxs)将两个方向的比例分别绑定到 `@sx` 和 `@sy`。
+[原始表格](https://github.com/wang-q/helixlang/blob/main/figures/coverage.tsv)共 53 行，首行读作 `[["pos",0.0],["depth",26.0]]`。
+下面只画折线和峰值标记。
 
 ```hxs
 520 / 6 as @sx;
@@ -170,26 +218,28 @@ draw "peak" | offset([0,14]) | text(@peak:depth, decimals=1, anchor="base", size
     color="warm");
 ```
 
-`@toPoint` 按图稿里的两个比例把一行换算成一个点。`map(@toPoint)` 接收整个表，
-按行调用这个函数。`@peak | @toPoint()` 只换算峰值那一行，原始深度仍从 `@peak:depth` 读取。
-`draw line(@curve);` 把点列画成一条折线。要画经过所有采样点的曲线，改用 `draw spline(@curve);`。
-[Rust 调用方](https://github.com/wang-q/helixlang/blob/main/tests/data.rs)也可以把 `Var::Points` 和 `Var::Polyline` 作为点数组传入。
-`curve` 的点列包含控制点，见[点数组与路径](#点数组与路径)。
-要给每个采样点加圆标，在上例末尾加
-`draw @curve | map(p => circle(@p,2, fill="accent")) | group();`。
+在仓库根目录运行以下命令，两种输出共用 `@coverage` 这张表。
 
-用上例的比例换算原表，得到 53 个点，首尾分别为 `[80,80.8]` 和 `[600,86.3]`。
-峰值深度为 235，位置为 2.538461538 kb，映射后横坐标约为 300，纵坐标为 248。
-峰值相同时，稳定升序后取末项会选中最后一条并列记录。空数组取末项时报错。
-[回归测试](https://github.com/wang-q/helixlang/blob/main/tests/point_columns.rs)检查 53 个点的顺序、32 个图元和位于 `[300,262]` 的峰值标签。
+```console
+$ hxs figures/coverage.hxs --data figures/coverage.tsv -o coverage.svg
+$ hxs figures/coverage.hxs --data figures/coverage.tsv -o coverage.pdf
+```
+
+完整图的横坐标从 80 到 600，纵坐标从 60 到 300。首尾两点为 `[80,80.8]` 和 `[600,86.3]`。
+峰值深度 235 出现在 2.538461538 kb 处，对应图中的 `[300,248]`，目标深度 100 对应纵坐标 140 处的虚线。
+换表时需核对两个方向的数据范围。[回归测试](https://github.com/wang-q/helixlang/blob/main/tests/point_columns.rs)检查 53 个点的顺序、32 个图元和位于 `[300,262]` 的峰值标签。
+
+用 `draw spline(@curve);` 可以画出经过所有采样点的曲线。要给每个采样点加圆标，在上例末尾加
+`draw @curve | map(p => circle(@p,2, fill="accent")) | group();`。
+[Rust 调用方](https://github.com/wang-q/helixlang/blob/main/tests/data.rs)也可以把 `Var::Points` 和 `Var::Polyline` 作为点数组传入。
 
 ### 数据图表
 
-[图表系列](charts.md#表与列)可以直接接收列数组。下面的 `x` 和 `y` 各给三个数，绘图前检查两列等长。
+[图表系列](chart.md#表与列)可以直接接收列数组。下面的 `x` 和 `y` 各给三个数，绘图前检查两列等长。
 已有表格时，写 `line(data=@rows, x="pos", y="depth")`。
 `"pos"` 和 `"depth"` 是字段名。`x=@column` 按 `@column` 的值取列名或整列数组。
 `@table` 和 `@"table"` 都读取当前可见的普通绑定。要在重绑定后访问原表，先写 `@table as @original;`，
-再用 `data=@original`。完整写法见[数据图表](topics/chart.md)。
+再用 `data=@original`。
 
 ```hxs
 [0,1,2] as @xs;
@@ -306,4 +356,4 @@ draw "a" | anchor("north") | offset([0,6]) | text(@value, decimals=3, anchor="ba
 长度用逻辑像素表示。`toward("a","b",60)` 从 a 向 b 走 60 像素，在默认比例下为 1 厘米。
 更多写法见[坐标与路径](coordinates.md#坐标与路径)和[键值与标点](coordinates.md#键值与标点)。
 
-[文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)使用覆盖度数据表编译本页图稿，公共表达式分别交给 HelixExpr 和 HelixLang 求值。
+[文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)按示例读入 `data.tsv` 和 `coverage.tsv`，公共表达式分别交给 HelixExpr 和 HelixLang 求值。
