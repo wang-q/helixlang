@@ -986,7 +986,7 @@ draw on_path("route",0.5)
 
 `hxs figures/coverage.hxs --data figures/coverage.tsv` 把表格交给 `@coverage`。换算位置见[逐行取点](data.md#用覆盖度图核对点数组)。
 每行是一条记录。要对每行的深度加倍，写 `map(@coverage,r => @r:depth * 2)`。
-同一图稿可以反复换表编译，见[数据与折线](data.md#用覆盖度图核对点数组)。
+同一图稿可以反复换表编译。
 
 - 按制表符分列，第一行有效内容是表头，至少要有一行数据。
   跳过空白行和第一个非空白字符为 `#` 的行。接受 LF、CRLF、CR 和文件开头的 BOM，

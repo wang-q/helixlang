@@ -18,7 +18,7 @@
 <p align="center">
   <a href="README.md">English</a> ·
   <a href="docs/tutorials">教程</a> ·
-  <a href="docs/topics">专题</a> ·
+  <a href="docs/topics">数据案例</a> ·
   <a href="docs/FUNCTIONS.md">函数索引</a> ·
   <a href="docs/spec/README.md">规范</a> ·
   <a href="docs/DESIGN.md">设计说明</a> ·
@@ -129,7 +129,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 ## 查函数和选项
 
 - [按功能查函数](docs/FUNCTIONS.md)，按名称查[选项和默认值](docs/HELIXLANG.md#23-键)。
-- [专题图例](docs/topics/README.md)、[语言规范](docs/spec/README.md)和[诊断](docs/spec/diagnostics.md)。
+- [语言规范与图例](docs/spec/README.md)、[数据作图案例](docs/topics/README.md)和[诊断](docs/spec/diagnostics.md)。
 - [Rust 接入](docs/INTEGRATIONS.md)、[接口约定](docs/COMPATIBILITY.md)和[变更记录](CHANGELOG.md)。
 - [源码分工](docs/DESIGN.md#源码的分工)和[构建与核对](docs/maintenance/README.md)。
 

@@ -69,7 +69,7 @@ assert!(!figure.bindings.contains_key("size"));
 ## Rust 调用方直接生成图元
 
 [分组图样例](../examples/grouped.rs)只使用公开接口。它读取[同一张表](topics/groups.tsv)，
-在两个绘图区分别绘制平均 GC 含量和窗口数。运行以下命令可以生成 SVG 并与[专题图稿](topics/groups.md)比较。
+在两个绘图区分别绘制平均 GC 含量和窗口数。运行以下命令可以生成 SVG 并与[分组统计图稿](topics/groups.md)比较。
 
 ```console
 $ cargo run --quiet --no-default-features --example grouped > grouped.svg
@@ -324,7 +324,7 @@ $ hxs figures/tree.hxs --svg-subset -o out/subset.svg
 
 ## 从 SVG 生成预览
 
-已有 SVG 或要逐张导出专题图时，可以用 [PNG 脚本](../tools/svg2png.py)和 [PDF 脚本](../tools/svg2pdf.py)。
+已有 SVG 或要从规范和案例中逐张导出插图时，可以用 [PNG 脚本](../tools/svg2png.py)和 [PDF 脚本](../tools/svg2pdf.py)。
 两者也接受 `.hxs`，这时要先 `cargo build --locked`，脚本从 `target/debug` 或 `target/release` 读取本地编译器。
 
 ```console

@@ -5,7 +5,7 @@
 | 视图 | 内容 |
 | --- | --- |
 | 在线编译 | 左边写 `.hxs`，右边出图；编译器是 wasm，代码不出本机 |
-| 画廊 | 对照[专题](../topics/README.md)和[规范分册](../spec/README.md)中的图与代码 |
+| 画廊 | 对照[规范分册](../spec/README.md)和[数据案例](../topics/README.md)中的图与代码 |
 | 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
 | 代码量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
 
@@ -176,8 +176,8 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
   变量或记录字段的值可以用 `{"word":"accent"}`、`{"point":[x,y]}` 和 `{"polyline":[[x,y],…]}` 指定绘图类型。
   作为数组元素的对象一律按记录读取。例如 `{"vars":{"rows":[{"word":"A"},null]}}` 中，
   `first(@rows):word` 得到文本 `"A"`。数组里的点直接写成 `[x,y]`。
-  `docs/topics/` 里某页旁边放同名 `.tsv`
-  （如 `chart.tsv`），`gallery.py` 会把这张表挂在该页每张卡片的 `data` 上；画廊与在线编译器
+  若分册或案例旁有同名 TSV，例如 [`chart.tsv`](../spec/chart.tsv) 或 [`gaps.tsv`](../topics/gaps.tsv)，
+  `gallery.py` 会把这张表放在该页每张卡片的 `data` 中。画廊与在线编译器
   按是否追踪源码选择 `hxs_compile_with_data` 或 `hxs_compile_traced_with_data`。没有数据包时
   使用 `hxs_compile` 或 `hxs_compile_traced`。
   技能包的 [`render.mjs`](../../skills/helixlang/tools/render.mjs) 将 `--data` 指定的表打包给同一入口。
@@ -188,8 +188,8 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
 - 卡片上的「编辑器」把那张图的代码带进在线编译：`#play/<fig id>`。反过来，编辑器里的
   「来自 …」是一个链接，跳回 `#gallery/<slug>/<fig id>`。
 
-专题图由 `tests/topics.rs` 和 `verify_golden.mjs` 分别用原生编译器和 wasm
-逐字节核对 SVG。其中 `docs/topics/README.md` 里的结构示例只检查能否编译。
+`tests/topics.rs` 和 `verify_golden.mjs` 分别用原生编译器和 WASM 逐字节核对全部画廊插图。
+[添加示例](../topics/README.md#添加示例)中的结构示例只检查能否编译。
 
 构建与分发步骤见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
 

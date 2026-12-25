@@ -1,38 +1,57 @@
-# Topics
+# 数据作图案例
 
-每个示例用一段 `hxs` 代码和紧随其后的图说明一条规则。完整图稿的分步讲解见[教程](../tutorials/README.md)。
+每篇案例给出一张可直接使用的 TSV 表、图稿和生成的 SVG。各篇说明数据取自哪里、怎样换算位置，以及图中的读数对应哪些行。
+查绘图规则见[规范分册](../spec/README.md)，从空白文件开始画一张完整的图见[教程](../tutorials/README.md)。
 
-| 作图任务 | 专题 |
-| --- | --- |
-| 确定位置与方向 | [坐标与路径取点](../spec/coordinates.md) · [三维投影](../spec/projection.md#透视下的立方体) |
-| 画线和连接节点 | [路径、填充与裁切](../spec/paths.md) · [箭头与路径记号](../spec/arrows.md) · [节点与锚点](../spec/nodes.md) |
-| 从表格画曲线 | [数据与折线](../spec/data.md#用覆盖度图核对点数组) · [预测值、实测值与误差](../spec/chart.md#表与列) · [缺行窗口](gaps.md) |
-| 比较分布与组成 | [箱线图](boxes.md) · [直方图与累计计数](histogram.md) · [分组统计与共用图例](groups.md) · [堆叠图与热图](composition.md) |
-| 对齐基因组坐标 | [基因区间与长度](intervals.md) · [共线区块](synt.md) · [窗口与 GC 含量](windows.md) |
-| 标注分类关系 | [分类树与注释列](../spec/tree.md#按属名对齐) |
+## 按数据选图
+
+| 手里的数据 | 要比较的量 | 案例 |
+| --- | --- | --- |
+| 连续或缺行的窗口 | 同一位置的折线高度与颜色、两段记录之间的空档 | [窗口与 GC 含量](windows.md) · [缺行窗口](gaps.md) |
+| 同一批窗口的分组结果 | 每组的均值和条数、合并后的中位数与四分位数、各区间的频数与累计数 | [分组统计](groups.md) · [箱线图](boxes.md) · [直方图](histogram.md) |
+| 每个位置的碱基百分比 | 各碱基所占的比例、同一碱基在不同位置的变化 | [堆叠图与热图](composition.md) |
+| 带方向的基因组区间 | 区间长度、包含关系、两条序列上的配对位置 | [基因区间与长度](intervals.md) · [共线区块](synt.md) |
+
+## 运行案例
+
+[画廊](../gallery/README.md)的编辑器随图稿读入同名表格。用命令行重画时，把[缺行窗口](gaps.md)的 `hxs` 代码块保存为 `gaps.hxs`，
+在仓库根目录运行以下命令。文件名 `gaps.tsv` 决定了图稿中的[表名](../spec/data.md#从表格读入的类型) `@gaps`。
+
+```console
+$ hxs gaps.hxs --data docs/topics/gaps.tsv -o out/gaps.svg
+```
+
+复现原始数据的筛选与统计时，按各篇的制表命令运行。命令假定用到的 `intspan`、`anchr` 或 `hnsm` 仓库与 HelixLang 位于同一父目录。
+[分组统计](groups.md#生成数据表)还使用 `tva stats`。命令把结果写到 `out/`，用 `diff` 与本目录的表比较。
+
+## 按画法查规范图例
+
+- 用[坐标和步进](../spec/coordinates.md)放置点，用[节点和锚点](../spec/nodes.md)确定框与文字的位置。
+- 用[路径](../spec/paths.md)连接或围住对象，设置[箭头和路径记号](../spec/arrows.md)。
+- 从表格[逐行取点](../spec/data.md#用覆盖度图核对点数组)，在[共用的坐标轴](../spec/chart.md#表与列)上比较实测值与预测值。
+- 给[分类树加注释列](../spec/tree.md#按属名对齐)，或把[三维坐标投影到纸面](../spec/projection.md#透视下的立方体)。
 
 ## 预览与导出
 
-在仓库根目录运行以下命令。`preview.py` 把示例并排放在同一页，便于检查位置与留白。
-`svg2png.py` 按示例分别生成两倍尺寸的 PNG，`svg2pdf.py` 生成页面与图形等大的 PDF。
+`preview.py` 并排显示规范和案例中的图。`--page` 取文件主名，`--only` 取图名。
 
 ```console
-$ python tools/preview.py --page coordinates
-$ python tools/preview.py --page arrows
-$ python tools/preview.py --only foot,turned --cols 2
-$ python tools/svg2png.py docs/spec/coordinates.md -o out/cards/
-$ python tools/svg2pdf.py figures/tree.hxs
+$ python3 tools/preview.py --page coordinates
+$ python3 tools/preview.py --page intervals
+$ python3 tools/preview.py --page coordinates --only foot,turned --cols 2
 ```
 
-用 `hxs --pdf` 从 IR 直接写出 PDF 时，内置字体只覆盖可打印 ASCII。
-图中有汉字或 `°` 等字符时，用 `--font` 指定覆盖这些字符的字体。
-粗体与斜体分别用 `--bold-font` 和 `--italic-font` 指定。
+从 Markdown 逐张导出 PNG 或 PDF 见[从 SVG 生成预览](../INTEGRATIONS.md#从-svg-生成预览)。
+直接用 `hxs` 写文件时，字体选择见[字体与缺字](../spec/output.md#字体与缺字)。
 
 ## 添加示例
 
-按[写作约定](../WRITING.md)说明一条规则，再用三到六行代码标出可以核对的位置。
-在代码下方成对写入 `fig` 和 `/fig` 注释，首次生成时两行之间留空。
-画廊按各页的示例顺序编号。把新图放在本页已有图例之后，可保留原有的画廊和编辑器链接。
+说明一种写法及其边界时，把示例放在对应的[规范分册](../spec/README.md#规范目录)里。
+说明怎样从特定数据得到图中的读数时，在本目录放入图稿和同名 TSV，并在[案例表](#按数据选图)登记。
+两处引用同一条规则时，案例链接到规范中的相应小节。
+
+按[写作约定](../WRITING.md)指出图里可以核对的位置。案例页的每段 `hxs` 都要配图，规范分册也可以写独立的代码示例。
+带图的代码块后面成对写入 `fig` 和 `/fig` 注释，首次生成时两行之间留空。
 下例中的 SVG 仅表示插入位置，本页只检查代码能否编译。
 
 ````text
@@ -45,20 +64,20 @@ draw point([60, 60],"p", dot=true);
 <!-- /fig -->
 ````
 
-通常先用 `draw rect([0,0],[@w,@h], fill="bg");` 画背景。有负纵坐标时将背景下移并增加高度。
-[路径](../spec/paths.md)中有两处例外。演示 `bbox` 时先指定画框，再画背景。
-演示 `anchor("ink",…)` 时省略背景，否则背景也会计入已绘制的范围。
+画背景时可先画一个填满画面的矩形。演示[固定纸张大小](../spec/paths.md#固定纸张大小)时先指定画框，再画背景。
+[读取当前画框](../spec/paths.md#读取当前画框)的示例省略背景，否则背景也计入已绘制的范围。
 
 ## 更新页面和画廊
 
-新增专题时在上表登记。专题页中的每段 `hxs` 都要配图。规范分册可以同时包含带图和不带图的示例，
-例如[箭头与路径记号](../spec/arrows.md)。其中带图的示例也进入预览和画廊，按文件名和图的顺序编号。
-修改图稿后按顺序运行以下命令。
+画廊按文件主名和带图示例的顺序编号。新图追加在本页已有图例之后，原有的画廊和编辑器链接就能继续使用。
+独立代码块不占编号。两个目录中的带图页面共用这一套编号。
+
+修改图稿后，先生成 SVG，再核对差异。只改说明文字时可跳过第一条命令。
 
 ```console
-$ HXS_FILL=1 cargo test --test topics -- --nocapture
-$ cargo test --test topics
+$ HXS_FILL=1 cargo test --locked --test topics
+$ cargo test --locked --test topics
 ```
 
 第一条命令只写回发生变化的 SVG。第二条命令重新编译每个示例，逐字节核对页面里的 SVG。
-画廊数据在打包时自动生成。只改说明文字时可跳过第一条命令。
+画廊数据在打包时自动生成。单独生成与检查见[画廊维护说明](../gallery/README.md#重新生成数据从仓库根目录运行)。

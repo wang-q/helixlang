@@ -24,11 +24,11 @@ $ python tools/package_wasm.py                          # 核对模板和金样�
 提取前核对分册和目录。`--check` 还会列出 `references/spec/` 里缺少来源的旧分册，脚本保留这些文件。
 确认新分册和引用都已迁移后，删除对应的旧副本，再运行 `--check`。
 
-随包的 `references/spec/` 包含总规范、函数索引、规范目录和各分册。它们之间的链接都在包内解析。
-图表专题和同名 TSV 位于 `references/spec/topics/`。总规范和函数索引中指向其他专题或教程的链接按
-`SPEC_REDIRECTS` 转到随包资料。分册中未打包的设计依据、专题和测试链接指向上游仓库。
+随包的 `references/spec/` 包含总规范、函数索引、规范目录、各分册和 `docs/spec/` 下的 TSV。
+分册与同名表格相邻，例如 `chart.md` 和 `chart.tsv`。总规范和函数索引中需要改指随包资料的教程链接由
+`SPEC_REDIRECTS` 处理。分册中未打包的设计依据、数据案例和测试链接指向上游仓库。
 
-编号模板按 `extract.py` 的 `TARGETS` 排列。专题页和规范分册里的带图示例用文件名和 `<!-- fig 名字 -->` 定位，
+编号模板按 `extract.py` 的 `TARGETS` 排列。规范分册和案例页的带图示例用文件名和 `<!-- fig 名字 -->` 定位，
 没有配图的示例用能唯一匹配代码块的片段定位。改写示例后若匹配不到或匹配到多处，脚本会报错。
 新增模板放在表尾即可保留原编号。`templates/index.json` 的 `statements` 与画廊共用
 `docs/gallery/tools/gallery.py` 的 `statements_of`，记录指令、绑定与图形构造函数。
@@ -45,7 +45,7 @@ $ python tools/package_wasm.py
 ```
 
 输入适配器的本机测试用 `cargo test --locked --manifest-path skills/helixlang/maintain/wasm/Cargo.toml`。
-打包脚本按 `maintain/wasm/Cargo.lock` 构建一次，核对专题图、数据表、嵌套数组和整数精度，再重建 `target/wasm-dist/`。
+打包脚本按 `maintain/wasm/Cargo.lock` 构建一次，核对画廊插图、数据表、嵌套数组和整数精度，再重建 `target/wasm-dist/`。
 
 | 产物 | 用途 |
 | --- | --- |

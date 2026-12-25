@@ -1,4 +1,4 @@
-//! Every example in `docs/topics/` has a figure. Chapters in `docs/spec/`
+//! Data examples in `docs/topics/` have figures. Chapters in `docs/spec/`
 //! can mix such figures with standalone examples checked by `tests/parse.rs`.
 //!
 //! The picture is **not** pasted. It is written by this file from the code above
@@ -168,7 +168,7 @@ fn read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// A page's optional same-stem `.tsv`, read as the `$<stem>` table.
+/// A page's optional same-stem `.tsv`, read as the `@<stem>` table.
 fn page_vars(path: &Path) -> Vars {
     let mut vars = Vars::new();
     let sidecar = path.with_extension("tsv");
@@ -216,11 +216,11 @@ fn every_illustrated_page_has_paired_figures() {
         );
         seen += figs.len();
     }
-    assert!(seen > 0, "docs/topics/ 里一页都没有");
+    assert!(seen > 0, "no figures in docs/spec or docs/topics");
 }
 
 /// The README shows the page format with a placeholder SVG, so only its code
-/// is compiled; the actual topic pages have byte-for-byte figure checks above.
+/// is compiled. The illustrated pages have byte-for-byte checks below.
 #[test]
 fn readme_example_compiles_without_a_golden() {
     let path = dir("topics").join("README.md");

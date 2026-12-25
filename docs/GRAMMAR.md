@@ -180,7 +180,7 @@ HelixExpr 定位。只要出现错误，入口就不返回部分语法树。
 [解析测试](../tests/parse.rs)编译仓库图稿、教程、技能包模板和规范中的示例。
 [完整程序](../tests/programs.rs)覆盖返回值、可见绑定与图形共存的情况。
 [规范用例](../tests/expr_host/corpus.rs)把同一份原文交给公共库和绘图宿主。
-[专题测试](../tests/topics.rs)另外按字节核对 SVG。[表达式测试](../tests/expressions.rs)
+[插图测试](../tests/topics.rs)逐字节核对规范与数据案例中的 SVG。[表达式测试](../tests/expressions.rs)
 覆盖嵌入边界、作用域、类型、原文位置和错误恢复。[绘图语法测试](../tests/drawing_syntax.rs)
 拒绝旧语句和裸选项，检查仅计算图元时没有绘制副作用。
 [符号测试](../tests/symbols.rs)检查数组作用域、实参边界和已移除的写法。

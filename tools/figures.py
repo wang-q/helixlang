@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read a figure from wherever it lives: a topic page, an `.hxs`, or an `.svg`.
+"""Read a figure from wherever it lives: a Markdown page, an `.hxs`, or an `.svg`.
 
 Three inputs, one shape out — a name and the SVG text, plus the canvas size the
 SVG declares for itself. `preview.py` collects many of them onto one page;
@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRATCH = ROOT / "out" / "scratch"
 
-# One figure block, as `docs/topics/*.md` writes it: a slug and one SVG.
+# A figure in docs/spec or docs/topics consists of a slug and one SVG.
 # The `xmlns` is what tells a figure apart from a placeholder shown in prose —
 # a section of the rules writes `<svg …>…</svg>` between the same markers to
 # explain them, and that must not count as a figure.
@@ -92,7 +92,7 @@ def compile_hxs(path: Path) -> str:
 
 
 def from_markdown(path: Path) -> list[tuple[str, str]]:
-    """Every figure on a topic page, in the order it appears.
+    """Every figure on a Markdown page, in the order it appears.
 
     A figure belongs to the `hxs` block above it, so the page is read in those
     blocks: everything from one fence to the next, take the first `fig` block in
@@ -142,7 +142,7 @@ def place(out: str | None, name: str, source: Path, suffix: str, fallback: Path)
     """Where one figure's product goes.
 
     With no `-o`, a figure stays beside its source — the `.hxs` and its `.png`
-    are the same figure in two forms — unless the source is a topic page, which
+    are the same figure in two forms — unless the source is a Markdown page, which
     is one file holding many figures, so those gather in `fallback`.
     """
     if out is None:

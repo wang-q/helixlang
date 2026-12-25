@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="docs/tutorials">Tutorials</a> ·
-  <a href="docs/topics">Topics</a> ·
+  <a href="docs/topics">Data examples</a> ·
   <a href="docs/FUNCTIONS.md">Functions</a> ·
   <a href="docs/spec/README.md">Specification</a> ·
   <a href="docs/DESIGN.md">Design notes</a> ·
@@ -145,7 +145,7 @@ The [online gallery](https://wang-q.github.io/helixlang/gallery/#gallery) also l
 ## Find a function or an option
 
 - [Functions by task](docs/FUNCTIONS.md) and [drawing options and defaults](docs/HELIXLANG.md#23-键).
-- [Illustrated examples](docs/topics/README.md), [language specification](docs/spec/README.md) and [diagnostics](docs/spec/diagnostics.md).
+- [Illustrated specification](docs/spec/README.md), [data examples](docs/topics/README.md) and [diagnostics](docs/spec/diagnostics.md).
 - [Rust integration](docs/INTEGRATIONS.md), [API policy](docs/COMPATIBILITY.md) and [changes](CHANGELOG.md).
 - [Source layout](docs/DESIGN.md#源码的分工) and [build and test instructions](docs/maintenance/README.md).
 

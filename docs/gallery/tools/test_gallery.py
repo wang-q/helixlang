@@ -6,7 +6,7 @@ from gallery import build, statements_of
 
 
 class GalleryPages(unittest.TestCase):
-    def test_gallery_links_keep_their_figures_in_the_spec(self):
+    def test_gallery_links_keep_their_figures_across_manuals(self):
         pages, _, problems = build(Path(__file__).resolve().parents[2] / "topics")
         self.assertEqual(problems, [])
         # Published editor links use page and position. New figures can follow these.
@@ -45,6 +45,14 @@ class GalleryPages(unittest.TestCase):
             "chart": "linear-chart log-error-band grouped-bars sampled-sine",
             "tree": "tree-division tidy-syntax tree-time",
             "projection": "cube split-depth plane-anchors",
+            "windows": "gc-windows",
+            "gaps": "gaps",
+            "groups": "grouped-panels",
+            "boxes": "boxes",
+            "histogram": "histogram",
+            "composition": "composition-panels",
+            "intervals": "gene-spans gene-structure",
+            "synt": "synteny-blocks",
         }
         for slug, names in published.items():
             with self.subTest(slug=slug):

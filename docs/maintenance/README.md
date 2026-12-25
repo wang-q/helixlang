@@ -61,13 +61,12 @@ $ cargo test --locked --no-default-features --features png
 | 字盒、字面、混排和折行 | [metrics](../../tests/metrics.rs)、[cut](../../tests/cut.rs)、[row](../../tests/row.rs) |
 | SVG 的图元、公式、线型、填充、弧方向、空格与路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs) |
 | SVG 和 PDF 金样逐字节对照，图稿与 SVG 集合一致 | [golden](../../tests/golden.rs)、[pdf](../../tests/pdf.rs)、[金样目录](../../tests/golden/) |
-| 专题与规范的插图标记、名称和 SVG 字节 | [topics](../../tests/topics.rs) |
+| 规范与数据案例的插图标记、名称和 SVG 字节 | [topics](../../tests/topics.rs) |
 | 教程三件套、画布尺寸、独立示例和图稿摘录 | [tutorials](../../tests/tutorials.rs)、[parse](../../tests/parse.rs) |
 | TSV 类型、字段数、BOM、注释、批处理和输出目标 | [data](../../tests/data.rs)、[cli](../../tests/cli.rs)、[命令行入口](../../src/bin/hxs.rs) |
 
-专题图例的每段 `hxs` 都有配图，专题首页只检查编译，规范分册还可含独立示例。
-要更新插图，在代码块后保留成对的 `<!-- fig 名字 -->` 与 `<!-- /fig -->`，
-运行 `HXS_FILL=1 cargo test --locked --test topics`，再检查差异。
+图与代码的配对方式见[添加示例](../topics/README.md#添加示例)。修改图稿后按[更新页面和画廊](../topics/README.md#更新页面和画廊)重新生成 SVG 并核对差异。
+
 金样在 `tests/golden/` 和 `tests/golden/pdf/`，有意更新时在提交中写明原因。
 浏览器预览和无桌面环境的核对方式见[导出预览](../INTEGRATIONS.md#从-svg-生成预览)。
 
@@ -96,7 +95,7 @@ $ python3 docs/gallery/tools/gallery.py --check --out target/wasm-dist/pages/gal
 - [特性检查](../../tools/check_features.py)构建命令行、最小库、带 PNG 的库和 WASM，核对各自的依赖。
   [打包脚本](../../tools/package_wasm.py)按 Git 跟踪的文件生成站点和技能包，新增的文档和模板须已纳入版本控制。
   画廊数据不随源码提交。打包时从站点副本生成 `data.js`，最后一条命令再用工作目录里的文档核对它。
-  [网页工作线程](../../tools/test_gallery.mjs)编译每张专题图，技能包解压后再自检。
+  [网页工作线程](../../tools/test_gallery.mjs)编译画廊里的每张图，技能包解压后再自检。
 
 切换到发布包后，在没有同级 HelixExpr 源码的检出目录中运行以下命令。
 [构建工作流](../../.github/workflows/build.yml)还会测试解包后的模板和图稿。

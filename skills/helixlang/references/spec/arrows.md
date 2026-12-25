@@ -744,5 +744,5 @@ SVG、PDF 与 PNG 复用 `tips::seats` 和 `tips::placed` 得到的几何数据�
 [记号规格](https://github.com/wang-q/helixlang/blob/main/tests/mark_values.rs)核对绑定、数组、样式覆盖与参数诊断。
 [记号几何](https://github.com/wang-q/helixlang/blob/main/tests/marks.rs)核对锚点、绝对距离与子路径。
 
-[文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)运行本页图稿，核对宽度和端点。[专题测试](https://github.com/wang-q/helixlang/blob/main/tests/topics.rs)逐字节核对代码下方的 SVG。
-预览和更新图例见[专题说明](https://github.com/wang-q/helixlang/blob/main/docs/topics/README.md#预览与导出)。与 TikZ 手册第 16 章的对照见[箭头与链尾](https://github.com/wang-q/helixlang/blob/main/docs/design/12-pgf-check.md#箭头与链尾)。
+[文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)运行本页图稿，核对宽度和端点。[插图测试](https://github.com/wang-q/helixlang/blob/main/tests/topics.rs)逐字节核对代码下方的 SVG。
+图例的[预览](https://github.com/wang-q/helixlang/blob/main/docs/topics/README.md#预览与导出)和[更新](https://github.com/wang-q/helixlang/blob/main/docs/topics/README.md#更新页面和画廊)与其他分册相同。与 TikZ 手册第 16 章的对照见[箭头与链尾](https://github.com/wang-q/helixlang/blob/main/docs/design/12-pgf-check.md#箭头与链尾)。

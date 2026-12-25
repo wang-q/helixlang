@@ -50,7 +50,7 @@
 ## 必须遵守（硬性）
 
 - 交出去之前三样都干净：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`（全绿）。
-- 动过 `docs/topics/*.md` 的图，再加一条 `HXS_FILL=1 cargo test --test topics`。
+- 动过 `docs/spec/*.md` 或 `docs/topics/*.md` 的图，再加一条 `HXS_FILL=1 cargo test --test topics`。
 - 不引入新依赖。现有直接依赖见 `Cargo.toml` 的 `[dependencies]`；要加，先说明 `std` 或现有的为什么做不到，同意了再动 `Cargo.toml`。
 - 不用 `unsafe`。
 - 不写半成品：`TODO` 与占位要写明下一步做什么，或者这一处不做。
@@ -58,7 +58,7 @@
 
 ## 禁止
 
-- **不手改 `docs/topics/*.md` 里的 SVG**：`tests/topics.rs` 逐字节比，要重出就用 `HXS_FILL=1`。
+- **不手改 `docs/spec/*.md` 或 `docs/topics/*.md` 里的 SVG**。`tests/topics.rs` 逐字节比，要重出就用 `HXS_FILL=1`。
 - **不把临时产物混进提交**：`target/`、`out/`、`shots/`、临时脚本都不进；`ref/` 与 `.workbuddy/` 已忽略，不要 `-f` 加进来。
 - **不重写 Git 历史**，不删用户资产，除非用户明确要求。
 - **不为了"以后"加开关**：只加被要求的那一种能力。
@@ -91,7 +91,7 @@ $ python tools/preview.py --page coordinates    # 一页的图并排看
 $ python tools/svg2png.py figures/tree.hxs      # 2× PNG，调本机无头浏览器
 $ python tools/svg2pdf.py figures/tree.hxs      # PDF，页面就是图的大小
 $ python tools/manual.py 147                    # 渲手册一页，画 ref/ 的图之前先看
-$ HXS_FILL=1 cargo test --test topics           # 改完 topics 的图，写回页面
+$ HXS_FILL=1 cargo test --test topics           # 将规范和数据案例的插图写回页面
 ```
 
 `svg2png.py --engine resvg` 与 `svg2pdf.py --engine krilla` 是给没有桌面环境的机器的；
@@ -127,7 +127,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ### 图与文档绑定
 
-- `docs/topics/*.md` 里的 SVG 不是贴上去的：`tests/topics.rs` 抽出上面的 `hxs` 块编译，与 `<!-- fig … -->` 之间的字节逐一比。要重出跑 `HXS_FILL=1 cargo test --test topics`，不手改 SVG。
+- 规范和数据案例的插图紧跟在对应的 `hxs` 块后。配对和编号规则见[添加示例](docs/topics/README.md#添加示例)。
 - 新加一张卡先写空的一对 `<!-- fig 名字 -->` 与 `<!-- /fig -->`：少写收尾，测试会一路找到下下张图的收尾，把中间的块吞掉。
 - `docs/tutorials/`、`figures/` 的 `.png` 由 `tools/svg2png.py` 从同一 stem 的 `.hxs` 生成，不单独保存别的版本。
 - 一个 PNG 只能有一个来源：默认走浏览器（读者所见）；`--engine resvg` 给没有桌面环境的机器，几何一致、字不一致，不要混着出。
@@ -150,7 +150,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 - 画一张与 `ref/` 对应的图之前，先把手册那一页渲出来看：`python tools/manual.py 147`。`.tex` 只说明写了什么，不说明画出来是什么样。
 - 说"照手册画"要分清是照抄它那幅的构图，还是只按它的语义自己排。自己排的，在提交信息里写明偏离在哪、为什么。
 - 一张图要教的那句话，得能在图里指出一处。指不出就是白画。
-- 说某个语法点"没有图""没有测试""做不到"之前，先 grep `docs/topics/` 与 `tests/`。凭印象的缺口不算缺口。
+- 说某个语法点"没有图""没有测试""做不到"之前，先 grep `docs/spec/`、`docs/topics/` 与 `tests/`。凭印象的缺口不算缺口。
 - 参考实现已经定死的形态不要自己发明：`+` 与 `++` 的差别、`curve` 的三条基准，手册写着（`pgfmanual-en-tikz-coordinates.tex:919`、`:945`），先看 `ref/` 再落笔。
 
 ## 开发工作流
@@ -159,7 +159,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 1. 绘图指令进 `src/syntax/parse/grammar.rs`，图形构造函数和选项进 `src/syntax/parse/graphic/`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`，新的图元进 `src/ir/` 与 `src/render/`，几何进 `src/geometry/geom/mod.rs`。
 2. 新建 `tests/<name>.rs`：正例、错例、一条真实图。
-3. `cargo test` 全绿后同步文档：`docs/HELIXLANG.md` 的语法与键表、`docs/topics/` 里对得上的那一页。
+3. `cargo test` 全绿后同步 `docs/HELIXLANG.md` 的语法与键表、`docs/spec/` 的规则和图例，以及 `docs/topics/` 中受影响的数据案例。
 4. 改动动了画面才重出 PNG / PDF 核对。
 5. 收尾提交一次（见「Git 工作流」）。
 
@@ -175,7 +175,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 ## 测试约定
 
 - 每条能力一个测试文件（`tests/<name>.rs`），含正例、错例和一条真实图。
-- `tests/topics.rs` 管 `docs/topics/*.md` 里的图：抽出 `hxs` 块编译，逐字节比 SVG。
+- `tests/topics.rs` 编译 `docs/spec/*.md` 和 `docs/topics/*.md` 中带图的 `hxs` 块，逐字节比 SVG。
 - `tests/tutorials.rs` 管 `docs/tutorials/` 三件套（`.md` / `.hxs` / `.png`）的配对。
 - 原生写出端的金样在 `tests/golden/*.svg` 和 `tests/golden/pdf/*.pdf`：逐字节比，改基线时说明原因。
 - 行尾一律 LF：`.gitattributes` 写死了 `eol=lf`。改 `docs/` 的 python 脚本用 `newline="\n"`，否则整份文件写成 CRLF，而 `tests/topics.rs` 逐字节比图，报出来的是「两边一样长，却比不相等（行尾的空白？）」。
@@ -190,7 +190,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ## 文档维护
 
-- 同一件事只写一处：改了一句判据，去别处确认没有它的旧版本还在。改语法、报错口径、默认值、键表，`HELIXLANG.md` 与 `docs/topics/` 里对得上的那页同一批改。
+- 同一件事只写一处：改了一句判据，去别处确认没有它的旧版本还在。改语法、报错口径、默认值、键表，`docs/HELIXLANG.md`、对应的 `docs/spec/` 分册与受影响的 `docs/topics/` 案例同一批改。
 
 | 要查的东西 | 文件 |
 | --- | --- |
@@ -201,5 +201,6 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 | 读 TikZ 与 CeTZ 时记的几处对照 | `docs/design/`（笔记，不改规范） |
 | 手册第 13–17 章逐例的账 | `docs/design/09-chapter-account.md` |
 | 一篇文章配一张图 | `docs/tutorials/` |
-| 一个主题配十几张小图 | `docs/topics/` |
+| 分册规则与配套图例 | `docs/spec/README.md` |
+| 数据作图案例、制表命令与图例维护 | `docs/topics/README.md` |
 | 说明文怎么写 | `docs/WRITING.md` |

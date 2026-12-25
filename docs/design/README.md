@@ -2,7 +2,7 @@
 
 [设计决定](../DESIGN.md)说明增加语言能力的判据与源码分工。本目录按问题查算法和参考实现，保留笔记原编号。
 09 和 12 保存核对时的写法与测量值。查现行语法和图稿见[规范分册](../spec/README.md)、
-[函数索引](../FUNCTIONS.md)和[专题](../topics/)。构建、发行与实测记录见[维护目录](../maintenance/README.md)。
+[函数索引](../FUNCTIONS.md)和[数据作图案例](../topics/README.md)。构建、发行与实测记录见[维护目录](../maintenance/README.md)。
 
 ## 参考实现与核对方法
 

@@ -71,8 +71,8 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 
 | `lock` | 文件 | 是什么 |
 | --- | --- | --- |
-| `golden` | `NN-*.hxs` + 同名 `.svg` | 专题里的短例子，上游逐字节核对 `.svg` |
-| `spec` | `NN-*.hxs` | 规范里的例子，编得过，出图没有锁定 |
+| `golden` | `NN-*.hxs` + 同名 `.svg` | 带图示例，上游逐字节核对 `.svg` |
+| `spec` | `NN-*.hxs` | 规范里的独立示例，上游检查编译结果 |
 | `tutorial` | `full-*.hxs` | 上游教程的整份版面：标题 + 图 + 信息卡 + 分层 |
 | `example` | `ex-*.hxs` | 按门类的整图：几何、柱状图、热图、流程图、状态机、甘特、公式、装饰、网络、表格、仪表盘、通路图、谱系树、时间轴…… |
 | `see-also` | — | 没有单独小例子的语句，指到用了它的整图或规范行号 |
@@ -180,4 +180,4 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
   从仓库文档和源码生成。用 `--check` 核对来源与副本。
 - `references/syntax.md`、`diagnostics.md`、`pitfalls.md`：人工蒸馏 + 实测，每条结论后跟规范行号、
   源码出处或「实测」。
-- `maintain/wasm/` 构建的编译器逐字节核对上游专题页和规范分册的 SVG 金样。
+- `maintain/wasm/` 构建的编译器逐字节核对上游规范分册和案例页的 SVG 金样。

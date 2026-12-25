@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
-"""Lay figures out on one page, so a whole topic can be checked at a glance.
+"""Show figures from specification chapters and data examples side by side.
 
-A topic page keeps a dozen small SVGs inline, each under the code that drew it.
-Reading them one by one means scrolling and squinting; reading them together
-means you can see that one diagram is unbalanced, that two of them disagree
-about where a dot goes, or that a card is empty. This puts them side by side.
-
-    python tools/preview.py                        # every figure on every topic page
+    python tools/preview.py                        # all illustrated pages
     python tools/preview.py --page coordinates     # one page
     python tools/preview.py --only foot,distance    # a few figures, by slug
     python tools/preview.py --png                  # also screenshot it
@@ -92,7 +87,7 @@ def main() -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("inputs", nargs="*", help=".md / .hxs / .svg; default: figures in docs/topics and docs/spec")
-    parser.add_argument("--page", help="with no inputs, one topic page by stem")
+    parser.add_argument("--page", help="with no inputs, one illustrated page by file stem")
     parser.add_argument("--only", help="comma-separated slugs to keep")
     parser.add_argument("--cols", type=int, default=3, help="columns (default 3)")
     parser.add_argument("--png", action="store_true", help="screenshot the page")
