@@ -8,10 +8,10 @@
 | --- | --- | --- |
 | P0 自定义散点 | 内置散点坐标、普通组外观、组传入选项的失败位置 | 已实现并验收：见 `tests/chart_symbols.rs`，[分组案例](../topics/groups.md)已改用自定义标记，图例按可见范围排版 |
 | P1 分类映射 | 两组长表按键筛选排序，倒序输入得到相同 SVG | 已复核：现有函数足够；长表筛选、按组样式表和两面板见[复核结果](#p1-复核结果)与[分组案例](../topics/groups.md#长表与样式表) |
-| P2 共享范围 | 各缺一端的面板共用横轴，带误差的折线对齐 | 验证纵轴自动范围、对数轴和刻度。判断是否要共享排版 |
-| P3 跨系列标注 | 改宽后手写连接线偏离样本 50 个逻辑像素 | 与使用共用绑定的公式比较，验证数据键和映射后位置的关系 |
+| P2 共享范围 | 各缺一端的面板共用横轴，带误差的折线对齐 | 已复核：现有绑定和函数足够；极值、误差端点、对数范围、刻度与画框见[复核结果](#p2-复核结果)，写法见[共享范围与标注](../topics/shared.md) |
+| P3 跨系列标注 | 改宽后手写连接线偏离样本 50 个逻辑像素 | 已复核：共用边界、范围和位置换算足够；按键查询原型及限制见[复核结果](#p3-复核结果) |
 
-P0 已实现，P1 已用现有函数复核。下文的实施顺序保留开发时的取舍，基线错误仅用于对照旧版本。P2 和 P3 各自可以用现有版本独立复核。每阶段先记录对照结果，再决定是否增加语言能力。以下复现文件只放在 `out/`，运行新实验时换用空目录，避免把上次的图当作本次结果。
+P0 已实现，P1、P2、P3 已用现有函数复核，没有增加新的语言能力。下文的实施顺序保留开发时的取舍，基线错误仅用于对照旧版本。以下复现文件只放在 `out/`，运行新实验时换用空目录，避免把上次的图当作本次结果。
 
 ## P0 从可运行对照开始
 
@@ -352,6 +352,59 @@ draw chart([20,20],[320,120],style=@axes)
 
 交付两个面板的极值、误差端点、刻度与画框对照。若公共输入能给出完整范围，继续复用绑定。若必须在图稿中重复实现单值扩展、误差边界和对数刻度，先设计只保存范围和刻度的共享值。只有排布行列、面板标题和共用图例仍需逐格调整时，再单独评估分面。
 
+### P2 复核结果
+
+公共横坐标和两面板的纵坐标端点放进同一组绑定，再把算出的范围和位置传给两个面板。保存为 `out/plan16/shared_axes.hxs`：
+
+```hxs
+false as @log;
+((y,e) => {
+    @y as @values;
+    @e as @errors;
+    map(zip_strict(@values,@errors), p => first(@p) - last(@p)) as @low;
+    map(zip_strict(@values,@errors), p => first(@p) + last(@p)) as @high;
+    [min(concat(@low,@values)), max(concat(@high,@values))]
+}) as @extent;
+(xs => {
+    min(@xs) as @lo;
+    max(@xs) as @hi;
+    if(@log,
+        if(log10(@lo) == log10(@hi),
+            [pow(10, floor(log10(@lo)) - 1), pow(10, ceil(log10(@hi)) + 1)],
+            [pow(10, floor(log10(@lo))), pow(10, ceil(log10(@hi)))]),
+        if(@lo == @hi,
+            [@lo - max(abs(@lo) * 0.1, 1), @hi + max(abs(@lo) * 0.1, 1)],
+            [@lo, @hi]))
+}) as @range;
+[1,2,3] as @a;
+[2,3,4] as @b;
+@range(concat(@a,@b)) as @xrange;
+@extent(concat([2,5,8],[4,6,7]),concat([1,1,2],[1,2,1])) as @yrange;
+options(x_axis=options(min=first(@xrange),max=last(@xrange),logarithmic=@log),
+        y_axis=options(min=first(@yrange),max=last(@yrange))) as @axes;
+draw chart([20,160],[320,260],style=@axes)
+    | line(x=@a,y=[2,5,8],error=[1,1,2],stroke="accent");
+draw chart([20,20],[320,120],style=@axes)
+    | line(x=@b,y=[4,6,7],error=[1,2,1],stroke="warm");
+```
+
+```sh
+target/debug/hxs out/plan16/shared_axes.hxs -o out/plan16/shared_axes.svg
+```
+
+输出 72 项、327×269。两个面板共用横轴 1.0 到 4.0、纵轴 1.0 到 10.0：上图数据极值含误差端点为 [1,10]，下图为 [3,8]，绑定取并集。绘图区都是宽 300、高 100，上图纵坐标从 160 到 260，下图从 20 到 120。横轴 0.5 间隔的刻度 1.0 到 4.0 在两图都落在 20、70、120、170、220、270、320；纵轴 2、4、6、8、10 在上图落在 171.11、193.33、215.56、237.78、260，下图按同样的比例加 20 偏移。
+
+| 变动 | 极值、误差端点与刻度 | 画框与诊断 |
+| --- | --- | --- |
+| 保留原图显式纵轴 0 到 10 | 原图 76 项；上图顶点 (20,180)、(120,210)、(220,240)，下图 (120,60)、(220,80)、(320,90)；误差端点分别到 10 和 8 | 327×269；横坐标 2 和 3 在 120、220 对齐 |
+| 去掉纵轴选项只留横轴 | 上图自动纵轴 [1,10]，刻度 2 到 10；下图自动纵轴 [3,8]，刻度 3 到 8；两图纵轴不再共用 | 74 项；两个绘图区仍为 [20,160]-[320,260] 与 [20,20]-[320,120] |
+| 把横轴改成对数，显式范围 1 到 4 | 上图 x=1,2,3 落在 20、170、257.74，下图 x=2,3,4 落在 170、257.74、320；只标出 1 | 52 项、324×269；显示范围与刻度文字分开 |
+| 同上，用 `@range` 算出的自动对数范围 1 到 10 | x=2 和 3 在两图都落在 110.31、163.14，只标 1 和 10；与只写 `logarithmic=true` 的自动输出逐字节相同 | 52 项、326×269；两图共用 [1,10] |
+| 下方面板右边界改成 80（宽 60） | x=2、3 落在 40、60，占宽 1/3、2/3，与上图 120、220 的比例一致；下图只显示 1.0、2.0、3.0、4.0，上图仍显示 0.5 间隔 | 上图仍宽 300；下图 [20,20]-[80,120] |
+| 显式纵轴上限改成 9 | 第一个 `draw chart` 处报 `Axis limits must increase and include all data and error bars` | 退出码 1；误差端点 10 越界 |
+
+`@range` 的单值分支给出 `[6,8]`（线性 7）和 `[10.0,1000.0]`（对数 100），与 `chart` 的自动定轴一致；`@extent` 把误差端点计入上下限。刻度仍由 `chart` 从共享的 `min`、`max` 和默认 `about` 生成；绘图区宽度相同时文本和位置相同，宽度变化时只改变标签避让。公共数组已能给出完整范围，两个面板复用同一组绑定，不需要另加只保存范围和刻度的共享值，也不引入分面。写法已放入[共享范围与标注](../topics/shared.md)，对照断言见 [chart_shared.rs](../../tests/chart_shared.rs)。
+
 ## P3 跨系列标注
 
 复制 P2 图稿，末尾追加下面一行，连接横轴值 2 的两个样本。
@@ -365,6 +418,85 @@ draw line([120,210],[120,60],stroke="text",dash="dotted");
 先让连接线与图表共用左右边界和数据范围绑定，再试对数轴和自动范围。若仍需复制轴算法，比较按数据值换算位置与按样本键查找已映射位置。前一种可以标注没有样本的位置，后一种能沿用分组、偏移和系列实际布局。两种方式都要明确面板归属、返回的坐标系和外组变换次数。
 
 按键查询的原型应覆盖唯一键、重复键、过滤后缺行、同一键跨系列和前向引用。先试只允许引用已经绘制的图表，检查能否避免标注反过来改变定轴结果。缺行或重复键要指出查询对象，不能随意取第一行。只有实际案例需要时才定义公开的查询语法。
+
+### P3 复核结果
+
+固定画布坐标的对照已完成：把 `share.hxs` 的两个右边界改成 470 后，样本横坐标 2 从 120 移到 170，末尾的 [120,210]-[120,60] 不动，两端各向左偏 50。
+
+把图表边界、范围和数据到位置的换算放进同一组绑定。保存为 `out/plan16/shared_annotation.hxs`：
+
+```hxs
+false as @log;
+((y,e) => {
+    @y as @values;
+    @e as @errors;
+    map(zip_strict(@values,@errors), p => first(@p) - last(@p)) as @low;
+    map(zip_strict(@values,@errors), p => first(@p) + last(@p)) as @high;
+    [min(concat(@low,@values)), max(concat(@high,@values))]
+}) as @extent;
+(xs => {
+    min(@xs) as @lo;
+    max(@xs) as @hi;
+    if(@log,
+        if(log10(@lo) == log10(@hi),
+            [pow(10, floor(log10(@lo)) - 1), pow(10, ceil(log10(@hi)) + 1)],
+            [pow(10, floor(log10(@lo))), pow(10, ceil(log10(@hi)))]),
+        if(@lo == @hi,
+            [@lo - max(abs(@lo) * 0.1, 1), @hi + max(abs(@lo) * 0.1, 1)],
+            [@lo, @hi]))
+}) as @range;
+[1,2,3] as @a;
+[2,3,4] as @b;
+@range(concat(@a,@b)) as @xrange;
+@extent(concat([2,5,8],[4,6,7]),concat([1,1,2],[1,2,1])) as @yrange;
+20 as @left;
+320 as @right;
+first(@xrange) as @xmin;
+last(@xrange) as @xmax;
+first(@yrange) as @ymin;
+last(@yrange) as @ymax;
+160 as @t0;
+260 as @t1;
+20 as @b0;
+120 as @b1;
+options(x_axis=options(min=@xmin,max=@xmax,logarithmic=@log),
+        y_axis=options(min=@ymin,max=@ymax)) as @axes;
+(x => @left + if(@log,
+        (log10(@x) - log10(@xmin)) / (log10(@xmax) - log10(@xmin)),
+        (@x - @xmin) / (@xmax - @xmin)) * (@right - @left)) as @px;
+(y => @t0 + (@y - @ymin) / (@ymax - @ymin) * (@t1 - @t0)) as @top_y;
+(y => @b0 + (@y - @ymin) / (@ymax - @ymin) * (@b1 - @b0)) as @bottom_y;
+draw chart([@left,@t0],[@right,@t1],style=@axes)
+    | line(x=@a,y=[2,5,8],error=[1,1,2],stroke="accent");
+draw chart([@left,@b0],[@right,@b1],style=@axes)
+    | line(x=@b,y=[4,6,7],error=[1,2,1],stroke="warm");
+draw line([@px(2),@top_y(5)],[@px(2),@bottom_y(4)],stroke="text",dash="dotted");
+```
+
+```sh
+target/debug/hxs out/plan16/shared_annotation.hxs -o out/plan16/shared_annotation.svg
+```
+
+输出 73 项、327×269。标注从 [120,204.44] 到 [120,53.33]，正好经过上图横坐标 2、纵坐标 5 的样本中心和下图横坐标 2、纵坐标 4 的样本中心。`@px`、`@top_y`、`@bottom_y` 只用共用的边界、范围和位置公式，不依赖已经绘制的图元。
+
+| 变动 | 结果 |
+| --- | --- |
+| 把右边界 `320 as @right;` 改成 `470 as @right;` | 画框变为 477×269，样本和标注端点一起移到横坐标 170，端点仍在两图样本中心；局部纵坐标仍为 204.44 和 53.33 |
+| 把 `false as @log;` 改成 `true as @log;` | 横轴范围变为 1 到 10，横坐标 2 在两图都落在 110.31，标注 x 也变成 110.31；画框 326×269 |
+| 把整段放进 `draw group(at=[30,10], scale=1.5) { … }` | 局部标注端点仍是 (120,204.44) 和 (120,53.33)，样本和标注只应用一次外层变换，全局端点变为 (210,316.67) 和 (210,90) |
+| 把标注移到两个 `draw chart` 之前 | 图表数据线上的顶点和刻度文字位置不变；标注不进入系列跨度，不会改变定轴 |
+
+按键查询的原型用现有 `row_by_key` 试了五行场景：
+
+| 场景 | 现有函数结果 |
+| --- | --- |
+| 唯一键 | `row_by_key(@rows,"B"):x` 得到 3，可再用 `@px`、`@top_y` 换算到面板坐标 |
+| 缺行与过滤后缺行 | 缺 Z 时在查询处报 ``Table has no row `Z` (available: A, B, A)``；过滤掉 B 后报 ``Table has no row `B` (available: A, A)``，指出缺少的键 |
+| 重复键 | 两个 A（x=2 与 x=4）时返回第一行 x=2，不报错；现有表达式函数没有自定义错误出口，无法满足重复键须指出的要求 |
+| 同一键跨系列 | 同一键 A 在两系列各有一行时返回第一行的 `["neg", 2]`，无法区分面板或系列 |
+| 前向引用 | 共享绑定在绘制前求值，标注与 `chart` 无互相依赖；先画或后画都不改变定轴和刻度 |
+
+按数据值换算位置只需边界、范围和公式，可以标注没有样本的位置，本次横坐标 2 的两端已经够用；放在同一个组内时外层变换只作用一次，若把标注放在组外则要另写变换。按样本键查询能沿用分组、偏移和系列实际布局，但现有 `row_by_key` 对重复键取第一行，也缺少面板和系列身份。先不为这两个缺口定义公开查询语法，等实际图稿需要按键连接不同系列时再补查询规则、重复键诊断和只引用已绘制图表的约束。以上共用公式与按键限制的回归断言见 [chart_shared.rs](../../tests/chart_shared.rs)。
 
 ## 合并前核对
 

@@ -1,0 +1,316 @@
+//! Shared axis bindings and cross-panel annotations for data charts.
+
+use helixlang::{
+    Item, P, Rgba, Vars, compile, compile_with, execute, palette, svg, table,
+};
+
+fn close(a: f32, b: f32) -> bool {
+    (a - b).abs() <= 0.02
+}
+
+fn point_close(a: P, b: P) -> bool {
+    close(a.x, b.x) && close(a.y, b.y)
+}
+
+fn published(section: &str) -> &'static str {
+    let text: &'static str = include_str!("../docs/maintenance/data-graphics.md");
+    let tail = text.split_once(section).unwrap().1;
+    let start = tail.find("```hxs\n").unwrap() + "```hxs\n".len();
+    let rest = &tail[start..];
+    let end = rest.find("\n```").unwrap();
+    &rest[..end]
+}
+
+fn p2() -> &'static str {
+    published("### P2 复核结果")
+}
+
+fn p3() -> &'static str {
+    published("### P3 复核结果")
+}
+
+fn data_line(fig: &helixlang::Figure, color: Rgba, points: usize) -> Vec<P> {
+    fig.items
+        .iter()
+        .find_map(|item| match item {
+            Item::Line { pts, style, .. }
+                if pts.len() == points && style.stroke == Some(color) =>
+            {
+                Some(pts.clone())
+            }
+            _ => None,
+        })
+        .expect("expected data line")
+}
+
+fn annotation(fig: &helixlang::Figure) -> Vec<P> {
+    fig.items
+        .iter()
+        .find_map(|item| match item {
+            Item::Line { pts, style, .. }
+                if style.dash.is_some() && style.stroke == Some(palette::text()) =>
+            {
+                Some(pts.clone())
+            }
+            _ => None,
+        })
+        .expect("expected annotation line")
+}
+
+fn count_text(fig: &helixlang::Figure, wanted: &str) -> usize {
+    fig.items
+        .iter()
+        .filter(|item| matches!(item, Item::Text { text, .. } if text == wanted))
+        .count()
+}
+
+#[test]
+fn range_helpers_match_chart_auto_axes() {
+    let source = p2();
+    let prefix = source.split_once("[1,2,3] as @a;").unwrap().0;
+    let auto = format!(
+        "{prefix}draw chart([0,0],[100,100]) | scatter(x=[1],y=[7],stroke=\"accent\");"
+    );
+    let shared = format!(
+        "{prefix}draw chart([0,0],[100,100],style=options(x_axis=options(min=first(@range([1])),max=last(@range([1]))),y_axis=options(min=first(@range([7])),max=last(@range([7]))))) | scatter(x=[1],y=[7],stroke=\"accent\");"
+    );
+    assert_eq!(
+        svg::to_svg(&compile(&shared).unwrap()),
+        svg::to_svg(&compile(&auto).unwrap())
+    );
+
+    let log_prefix = prefix.replace("false as @log;", "true as @log;");
+    let auto = format!(
+        "{log_prefix}draw chart([0,0],[100,100],style=options(x_axis=options(logarithmic=true),y_axis=options(min=0,max=10))) | scatter(x=[100],y=[5],stroke=\"accent\");"
+    );
+    let shared = format!(
+        "{log_prefix}draw chart([0,0],[100,100],style=options(x_axis=options(min=first(@range([100])),max=last(@range([100])),logarithmic=true),y_axis=options(min=0,max=10))) | scatter(x=[100],y=[5],stroke=\"accent\");"
+    );
+    assert_eq!(
+        svg::to_svg(&compile(&shared).unwrap()),
+        svg::to_svg(&compile(&auto).unwrap())
+    );
+
+    let auto = format!(
+        "{prefix}draw chart([0,0],[100,100]) | line(x=[1,2,3],y=[2,5,8],error=[1,1,2],stroke=\"accent\");"
+    );
+    let shared = format!(
+        "{prefix}@extent([2,5,8],[1,1,2]) as @yr;\ndraw chart([0,0],[100,100],style=options(x_axis=options(min=1,max=3),y_axis=options(min=first(@yr),max=last(@yr)))) | line(x=[1,2,3],y=[2,5,8],error=[1,1,2],stroke=\"accent\");"
+    );
+    assert_eq!(
+        svg::to_svg(&compile(&shared).unwrap()),
+        svg::to_svg(&compile(&auto).unwrap())
+    );
+
+    let p2_fig = compile(source).unwrap();
+    let log_source = source.replace("false as @log;", "true as @log;");
+    let log_fig = compile(&log_source).unwrap();
+    let auto_log = log_source.replace(
+        "options(x_axis=options(min=first(@xrange),max=last(@xrange),logarithmic=@log),",
+        "options(x_axis=options(logarithmic=true),",
+    );
+    assert_ne!(auto_log, log_source);
+    assert_eq!(
+        svg::to_svg(&compile(&auto_log).unwrap()),
+        svg::to_svg(&log_fig)
+    );
+    assert_eq!(p2_fig.items.len(), 72);
+}
+
+#[test]
+fn shared_panels_keep_alignment_across_widths() {
+    let source = p2();
+    let fig = compile(source).unwrap();
+    let accent = palette::get("accent").unwrap();
+    let warm = palette::get("warm").unwrap();
+    let top = data_line(&fig, accent, 3);
+    let bottom = data_line(&fig, warm, 3);
+    let expected_top = [
+        (20., 160. + 1. / 9. * 100.),
+        (120., 160. + 4. / 9. * 100.),
+        (220., 160. + 7. / 9. * 100.),
+    ];
+    let expected_bottom = [
+        (120., 20. + 3. / 9. * 100.),
+        (220., 20. + 5. / 9. * 100.),
+        (320., 20. + 6. / 9. * 100.),
+    ];
+    for (got, (x, y)) in top.iter().zip(expected_top) {
+        assert!(point_close(*got, P::new(x, y)), "{got:?} != ({x},{y})");
+    }
+    for (got, (x, y)) in bottom.iter().zip(expected_bottom) {
+        assert!(point_close(*got, P::new(x, y)), "{got:?} != ({x},{y})");
+    }
+    assert!(
+        fig.items.iter().any(|item| matches!(
+            item,
+            Item::Line { pts, style, .. }
+                if style.stroke == Some(accent)
+                    && pts.iter().any(|p| close(p.x, 220.) && close(p.y, 260.))
+        )),
+        "top error endpoint reaches the shared y maximum"
+    );
+    assert_eq!(count_text(&fig, "1.5"), 2);
+    assert_eq!(count_text(&fig, "2"), 2);
+    assert_eq!(count_text(&fig, "10"), 2);
+
+    let narrow_source = source.replace(
+        "draw chart([20,20],[320,120],style=@axes)",
+        "draw chart([20,20],[80,120],style=@axes)",
+    );
+    let narrow = compile(&narrow_source).unwrap();
+    let bottom = data_line(&narrow, warm, 3);
+    let expected = [
+        (40., 20. + 3. / 9. * 100.),
+        (60., 20. + 5. / 9. * 100.),
+        (80., 20. + 6. / 9. * 100.),
+    ];
+    for (got, (x, y)) in bottom.iter().zip(expected) {
+        assert!(point_close(*got, P::new(x, y)), "{got:?} != ({x},{y})");
+    }
+    assert_eq!(count_text(&narrow, "1.5"), 1);
+    assert_eq!(count_text(&narrow, "1.0"), 2);
+
+    let overflow = source.replace(
+        "y_axis=options(min=first(@yrange),max=last(@yrange))",
+        "y_axis=options(min=0,max=9)",
+    );
+    let errs = compile(&overflow).unwrap_err();
+    assert!(
+        errs[0]
+            .msg
+            .contains("Axis limits must increase and include all data and error bars"),
+        "{errs:?}"
+    );
+}
+
+#[test]
+fn annotation_follows_samples_through_layout_changes() {
+    let accent = palette::get("accent").unwrap();
+    let warm = palette::get("warm").unwrap();
+
+    let base = compile(p3()).unwrap();
+    let top = data_line(&base, accent, 3);
+    let bottom = data_line(&base, warm, 3);
+    let line = annotation(&base);
+    assert_eq!(line.len(), 2);
+    assert!(point_close(line[0], top[1]), "{line:?} vs {top:?}");
+    assert!(point_close(line[1], bottom[0]), "{line:?} vs {bottom:?}");
+    assert!(point_close(line[0], P::new(120., 204.444)));
+    assert!(point_close(line[1], P::new(120., 53.333)));
+
+    let wide_source = p3().replace("320 as @right;", "470 as @right;");
+    let wide = compile(&wide_source).unwrap();
+    let top = data_line(&wide, accent, 3);
+    let bottom = data_line(&wide, warm, 3);
+    let line = annotation(&wide);
+    assert!(point_close(line[0], P::new(170., 204.444)), "{line:?}");
+    assert!(point_close(line[1], P::new(170., 53.333)), "{line:?}");
+    assert!(point_close(line[0], top[1]), "{line:?} vs {top:?}");
+    assert!(point_close(line[1], bottom[0]), "{line:?} vs {bottom:?}");
+
+    let log_source = p3().replace("false as @log;", "true as @log;");
+    let log = compile(&log_source).unwrap();
+    let top = data_line(&log, accent, 3);
+    let bottom = data_line(&log, warm, 3);
+    let line = annotation(&log);
+    assert!(point_close(line[0], P::new(110.31, 204.444)), "{line:?}");
+    assert!(point_close(line[1], P::new(110.31, 53.333)), "{line:?}");
+    assert!(point_close(line[0], top[1]), "{line:?} vs {top:?}");
+    assert!(point_close(line[1], bottom[0]), "{line:?} vs {bottom:?}");
+
+    let grouped_source = format!("draw group(at=[30,10], scale=1.5) {{\n{}\n}}", p3());
+    let grouped = compile(&grouped_source).unwrap();
+    let top = data_line(&grouped, accent, 3);
+    let bottom = data_line(&grouped, warm, 3);
+    let line = annotation(&grouped);
+    assert!(point_close(line[0], P::new(210., 10. + 1.5 * 204.444)));
+    assert!(point_close(line[1], P::new(210., 10. + 1.5 * 53.333)));
+    assert!(point_close(line[0], top[1]), "{line:?} vs {top:?}");
+    assert!(point_close(line[1], bottom[0]), "{line:?} vs {bottom:?}");
+}
+
+#[test]
+fn drawing_the_annotation_first_does_not_change_axes_or_ticks() {
+    let source = p3();
+    let line_stmt = "draw line([@px(2),@top_y(5)],[@px(2),@bottom_y(4)],stroke=\"text\",dash=\"dotted\");";
+    assert!(source.contains(line_stmt));
+    let moved = source.replacen(line_stmt, "", 1).replacen(
+        "draw chart([@left,@t0],[@right,@t1],style=@axes)",
+        &format!("{line_stmt}\ndraw chart([@left,@t0],[@right,@t1],style=@axes)"),
+        1,
+    );
+    let base = compile(source).unwrap();
+    let moved = compile(&moved).unwrap();
+    let accent = palette::get("accent").unwrap();
+    let warm = palette::get("warm").unwrap();
+    assert_eq!(data_line(&base, accent, 3), data_line(&moved, accent, 3));
+    assert_eq!(data_line(&base, warm, 3), data_line(&moved, warm, 3));
+    assert_eq!(annotation(&base), annotation(&moved));
+    let texts = |fig: &helixlang::Figure| {
+        let mut out: Vec<(String, P)> = fig
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Text { text, pos, .. } => Some((text.clone(), *pos)),
+                _ => None,
+            })
+            .collect();
+        out.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.x.total_cmp(&b.1.x)));
+        out
+    };
+    let a = texts(&base);
+    let b = texts(&moved);
+    assert_eq!(a.len(), b.len());
+    for ((ta, pa), (tb, pb)) in a.iter().zip(&b) {
+        assert_eq!(ta, tb);
+        assert!(point_close(*pa, *pb), "{pa:?} != {pb:?}");
+    }
+}
+
+#[test]
+fn row_by_key_prototype_has_missing_and_duplicate_limits() {
+    let rows = r#"[[["key","A"],["series","neg"],["x",2]],[["key","B"],["series","pos"],["x",3]],[["key","A"],["series","pos"],["x",4]]]"#;
+    let data = format!("{rows} as @rows;\n");
+    let value = |expr: &str| execute(&format!("{data}{expr}")).unwrap().result;
+    assert_eq!(
+        value("row_by_key(@rows,\"B\"):x"),
+        execute("3").unwrap().result
+    );
+    assert_eq!(
+        value("row_by_key(@rows,\"A\"):x"),
+        execute("2").unwrap().result
+    );
+    assert_eq!(
+        value("row_by_key(@rows,\"A\"):series"),
+        execute("\"neg\"").unwrap().result
+    );
+    let err = execute(&format!("{data}row_by_key(@rows,\"Z\")")).unwrap_err();
+    assert!(err[0].msg.contains("Table has no row"), "{err:?}");
+    let kept = format!(
+        "{data}@rows | filter(r => @r:key != \"B\") as @kept;\nrow_by_key(@kept,\"B\")"
+    );
+    let err = execute(&kept).unwrap_err();
+    assert!(err[0].msg.contains("Table has no row"), "{err:?}");
+    assert!(err[0].msg.contains("B"), "{err:?}");
+}
+
+#[test]
+fn shared_topic_annotation_matches_sample_centers() {
+    let page: &'static str = include_str!("../docs/topics/shared.md");
+    let start = page.find("```hxs\n").unwrap() + "```hxs\n".len();
+    let rest = &page[start..];
+    let code = &rest[..rest.find("\n```").unwrap()];
+    let data = table::read(include_str!("../docs/topics/shared.tsv")).unwrap();
+    let vars = Vars::from([("shared".into(), data.rows)]);
+    let fig = compile_with(code, &vars).unwrap_or_else(|d| panic!("{d:?}"));
+    let accent = palette::get("accent").unwrap();
+    let warm = palette::get("warm").unwrap();
+    let top = data_line(&fig, accent, 3);
+    let bottom = data_line(&fig, warm, 3);
+    let line = annotation(&fig);
+    assert!(point_close(line[0], top[1]), "{line:?} vs {top:?}");
+    assert!(point_close(line[1], bottom[0]), "{line:?} vs {bottom:?}");
+    assert!(point_close(line[0], P::new(120., 180. + 4. / 9. * 100.)));
+    assert!(point_close(line[1], P::new(120., 20. + 3. / 9. * 100.)));
+}
