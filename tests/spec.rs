@@ -119,7 +119,7 @@ fn empty_and_single_iteration_loops_keep_the_original_position() {
 
 #[test]
 fn single_line_failures_report_the_documented_column_and_reason() {
-    for [src, column, reason] in cases("## 单行错误", 30) {
+    for [src, column, reason] in cases("## 单行错误", 33) {
         first_error(src, 1, column, reason);
     }
 }

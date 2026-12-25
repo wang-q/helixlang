@@ -97,6 +97,9 @@
 | `draw circle([0,0],1,name=123);` | 21 | `requires nonempty text` |
 | `draw group(){page options(left=0);}` | 14 | `only allowed at top level` |
 | `draw paths() {}` | 1 | `requires at least one path` |
+| `draw point([0,0],"p",opacity=0.5);` | 22 | `has no dot` |
+| `draw point([0,0],"p",dot=true,width=1);` | 31 | `only takes the ink of a dot` |
+| `draw point([0,0],"p",dot=true,size=10);` | 31 | `cannot be used on this statement` |
 | `draw point([0,0],"p",dot=true,stroke="none");` | 1 | `has no ink` |
 | `draw point([0,0],"p",dot=true,fill="none");` | 1 | `has no ink` |
 | `draw line([0,0],[40,0],arrow=">>>");` | 24 | `is not an arrow style` |
@@ -114,7 +117,9 @@
 | `draw boolean("minus","a","b");` | 6 | `Unknown boolean operation` |
 | `draw project();` | 1 | `A projection needs geometry` |
 
-两条 `dot=true` 的反例都取消了默认填色。给出可见的 `fill` 或 `stroke` 后，另一项可以显式设为 `"none"`。
+第一条 `point` 只登记位置，没有可以调节透明度的圆点。加上 `dot=true` 后能设置 `opacity`，
+仍不能用 `width` 改线宽或用 `size` 改大小。后两条 `has no ink` 的反例都取消了默认填色。
+给出可见的 `fill` 或 `stroke` 后，另一项可以显式设为 `"none"`。
 三个[箭头样式](../HELIXLANG.md#箭头样式)分别改为 `"->>>"`、`"-Stealth[angle=60:10]"` 和 `"-Stealth[line join=round]"` 即可。
 [计时树](trees.md#时间轴)要求每条非根枝写出时长。[节点名](trees.md#按名字引用节点)必须唯一。[图表系列](diagnostics.md#图表系列)的错误可以指向列或整个系列。
 `boolean` 求差用 `"difference"`。运算名合法后才检查[区域名](diagnostics.md#区域与投影)。`project` 至少接收一个[投影对象](projection.md#对象与视角)。

@@ -11,8 +11,10 @@
 - `draw circle([0,0],20);` 只描边。加 `width=2` 后，默认描边宽度改为 2。
 - `fill="warm"` 只填色。还要描边时显式指定 `stroke`。`fill="none"` 也会阻止补描边。
 - `rect([0,0], text="A")` 只显示字母 A。文字、公式和文字行用 `color` 设置字色。
-- `point` 默认只登记位置。`dot=true` 画半径为 2 的圆点，默认填 `"text"`。
-  指定 `dot=true` 后必须有颜色可供绘制。只写 `stroke="none"` 或只写 `fill="none"` 均会取消默认填色，因而报错。
+- `point` 默认只登记位置。这时允许写 `fill="none"` 和 `stroke="none"`，指定实际颜色或 `opacity` 都报错。
+  `dot=true` 画半径为 2 的圆点，默认填 `"text"`。圆点接受 `fill`、`stroke` 和 `opacity`，
+  不接受 `width`、`dash` 或 `size`。只写 `stroke="none"` 或只写 `fill="none"` 会取消默认填色，
+  若另一项也没有指定颜色就报错。各选项的错误位置见[单行错误](cases.md#单行错误)。
 
 `stroke="none"` 不取消已经指定的箭头。箭头有自己的轮廓和颜色，见[箭头的笔色与填充](arrows.md#笔色与填充)。
 

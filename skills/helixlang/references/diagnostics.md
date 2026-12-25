@@ -4,8 +4,8 @@
 解析器会在语句边界尽量恢复并继续解析（规范 §6）。结构错误可能让后续内容无法可靠解析，
 所以先读完当前列出的诊断，再修复后重新运行；新错误可能要到下一轮才会出现。
 
-每一行说明都指到源码文件或规范章节。章节号在随 skill 打包的
-`references/spec/HELIXLANG.md` 里能查；`src/…` 指上游 helixlang 仓库的源码，没有随 skill 打包，只作溯源。
+章节号对应随包的[总规范](spec/HELIXLANG.md)。[错误与诊断](spec/diagnostics.md)说明行列和检查次序，
+[核验用例](spec/cases.md)给出程序和首错位置。`src/…` 指 HelixLang 仓库中的源码，包内没有这些文件。
 
 ## 1 语法和位置
 
@@ -60,8 +60,9 @@
 | `` No color named `lime` `` | `src/compile/style/mod.rs` | 颜色名拼错，接近已知名字时会提示 | 对着 `references/palette.md` 的 28 个名字用 |
 | `has no path`（`tips` 一类） | §2.5 的表 | 在字上写了只属于路径的键 | 删掉，或换一条真的路径语句 |
 
-`point(@p,"p", dot=true)` 允许 `fill` / `stroke` / `opacity`；不带 `dot` 时非空墨色会报错。
-其他描边、填充与文字专用键按点的规则报告“has nowhere to apply”（规范 §2.5「一行字收哪几个键」）。
+[命名点](spec/painting.md#默认描边和填充)没有 `dot=true` 时，给它颜色或 `opacity` 会收到 `has no dot`。
+即使画出圆点，`width` 仍报 `only takes the ink of a dot`，`size` 报 `cannot be used on this statement`。
+要改变圆点半径或线宽，用 `circle`。对应的[反例](spec/cases.md#单行错误)列出了出错的参数位置。
 
 ## 3 表达式与变量
 
