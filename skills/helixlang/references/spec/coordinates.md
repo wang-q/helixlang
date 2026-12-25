@@ -35,11 +35,11 @@ draw line([0,0],relative([12,0]),advance([0,8]),advance([12,0]));
 第一步走到 `[12,0]`，参考点仍在 `[0,0]`。第二步从这个参考点向上量 8，路径从 `[12,0]` 连到 `[0,8]`。
 第三步从新的参考点 `[0,8]` 向右量 12，终点是 `[12,8]`。
 按到达方向转弯时，
-用 `polar(-45,60) | turn()` 给出转角和长度。三种转向基准见[坐标专题](https://github.com/wang-q/helixlang/blob/main/docs/topics/coordinates.md)。
+用 `polar(-45,60) | turn()` 给出转角和长度。各位置的基准见[参考点和端点](paths.md#参考点和端点)与[接续上一笔](paths.md#接续上一笔)。
 
 ### 按位置取点
 
-- `anchor("a","west")` 取形状 a 的西侧锚点，`anchor("a",30)` 取 30° 方向的锚点。
+- `anchor("a","west")` 取形状 a 的[西侧锚点](shapes.md#锚点)，`anchor("a",30)` 取 30° 方向的锚点。
   `beside("a","below left",[10,20])` 从边界向左量 10、向下量 20。省略距离时沿用组的 `spacing`。
 - `lerp("a","b",0.5)` 取直线 ab 的中点。`toward("a","b",60,90)` 把从 a 指向 b 的方向转 90°，
   再从 a 走 60 像素。`foot("a","b","c")` 取 a 在直线 bc 上的垂足。

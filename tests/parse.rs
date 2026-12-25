@@ -157,25 +157,85 @@ fn parses_typed_host_inputs() {
 
 #[test]
 fn parses_grammar_manual_examples() {
-    let manual = include_str!("../docs/HELIXLANG.md");
-    let examples = fenced_examples(manual, "hxs");
-    assert_eq!(
-        examples.len(),
-        53,
-        "the grammar manual's hxs block count changed"
-    );
     let table =
         helixlang::table::read(include_str!("../docs/topics/chart.tsv")).unwrap();
     let chart = Vars::from([("chart".into(), table.rows)]);
     let empty = Vars::new();
-    for source in &examples {
-        let vars = if source.trim_start().starts_with("draw chart(") {
-            &chart
-        } else {
-            &empty
-        };
-        assert_parses_and_compiles(source, vars);
+    for (manual, count) in [
+        (include_str!("../docs/HELIXLANG.md"), 38),
+        (include_str!("../docs/spec/paths.md"), 7),
+        (include_str!("../docs/spec/shapes.md"), 7),
+        (include_str!("../docs/spec/painting.md"), 1),
+    ] {
+        let examples = fenced_examples(manual, "hxs");
+        assert_eq!(examples.len(), count, "{}", manual.lines().next().unwrap());
+        for source in examples {
+            let vars = if source.trim_start().starts_with("draw chart(") {
+                &chart
+            } else {
+                &empty
+            };
+            assert_parses_and_compiles(&source, vars);
+        }
     }
+}
+
+#[test]
+fn documented_shape_sizes_anchors_and_borders_survive_layout() {
+    use helixlang::{Item, P};
+
+    let spec = include_str!("../docs/spec/shapes.md");
+    let section = |heading: &str| {
+        let rest = spec.split_once(heading).unwrap().1;
+        fenced_examples(rest.split("\n## ").next().unwrap(), "hxs")
+    };
+    let frames = section("### 用点和形状定框");
+    let fit = compile(&frames[0]).unwrap();
+    assert!(matches!(&fit.items[3], Item::Rect { min, max, .. }
+        if (max.x - min.x, max.y - min.y) == (258., 78.)));
+    assert!(matches!(&fit.items[4], Item::Circle { center, r, .. }
+        if *center == P::new(105., 15.) && (r - 113_f32.hypot(23.)).abs() < 1e-4));
+
+    let [edges, centers]: [String; 2] = section("## 按间距定位").try_into().unwrap();
+    let a = compile(&edges).unwrap();
+    let b = compile(&centers).unwrap();
+    assert_eq!(a.names["w1"].at().y - a.names["c1"].at().y, 78.);
+    assert_eq!(b.names["p"].at().y - b.names["q"].at().y, 60.);
+
+    let [shapes, darts]: [String; 2] = section("## 边框与旋转").try_into().unwrap();
+    for (source, count) in [(shapes, 4), (darts, 3)] {
+        let fig = compile(&source).unwrap();
+        let borders = fig.items.iter().filter(|item| {
+            matches!(item, Item::Line { closed: true, style, .. } if style.stroke.is_some())
+        });
+        assert_eq!(borders.count(), count, "{source}");
+    }
+}
+
+#[test]
+fn documented_intersections_select_points_on_the_drawn_segments() {
+    use helixlang::P;
+
+    let section = include_str!("../docs/spec/paths.md")
+        .split_once("## 求交与选点")
+        .unwrap()
+        .1
+        .split("\n## ")
+        .next()
+        .unwrap();
+    let [circles, ray, medians, curves]: [String; 4] =
+        fenced_examples(section, "hxs").try_into().unwrap();
+    let crossing = |source: &str, name: &str| compile(source).unwrap().names[name].at();
+    let top = crossing(&circles, "C");
+    assert!(top.y > 133.);
+    for (x, y) in [(148., 118.), (226., 133.)] {
+        assert!(((top.x - x).hypot(top.y - y) - 78_f32.hypot(15.)).abs() < 1e-4);
+    }
+    assert_eq!(crossing(&ray, "G"), P::new(90., 50.));
+    let center = crossing(&medians, "g");
+    assert!((center.x - 380. / 3.).abs() < 1e-4 && (center.y - 205. / 3.).abs() < 1e-4);
+    let left = crossing(&curves, "l");
+    assert!((left.x - 65.15).abs() < 0.01 && (left.y - 75.).abs() < 0.01);
 }
 
 #[test]

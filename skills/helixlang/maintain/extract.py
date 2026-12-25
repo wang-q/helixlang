@@ -116,8 +116,8 @@ def collect(src):
     """Every `hxs` block, with its source file, 1-based line and lock status.
 
     `tests/topics.rs` checks the SVG for each `docs/topics` block.
-    `tests/parse.rs` compiles the `docs/HELIXLANG.md` blocks without
-    comparing their output, so they are marked `spec`.
+    The language manual and its chapters have executable examples in
+    `tests/parse.rs`. These do not all have golden SVGs.
     """
     blocks, problems = [], []
     for md in sorted((src / "docs/topics").glob("*.md")):
@@ -144,19 +144,18 @@ def collect(src):
                 }
             )
 
-    spec_md = src / "docs/HELIXLANG.md"
-    spec_text = spec_md.read_text(encoding="utf-8")
-    for m in FENCE.finditer(spec_text):
-        line = spec_text.count("\n", 0, m.start()) + 2
-        blocks.append(
-            {
-                "source": "docs/HELIXLANG.md",
-                "line": line,
-                "fig": "—",
-                "lock": "spec",
-                "code": m.group(1).rstrip("\n"),
-            }
-        )
+    for page in [src / "docs/HELIXLANG.md", *sorted((src / "docs/spec").glob("*.md"))]:
+        text = page.read_text(encoding="utf-8")
+        for m in FENCE.finditer(text):
+            blocks.append(
+                {
+                    "source": page.relative_to(src).as_posix(),
+                    "line": text.count("\n", 0, m.start()) + 2,
+                    "fig": "—",
+                    "lock": "spec",
+                    "code": m.group(1).rstrip("\n"),
+                }
+            )
     return blocks, problems
 
 

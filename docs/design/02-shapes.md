@@ -30,14 +30,14 @@ TikZ 的 `fit` 取 `east`、`west`、`north`、`south` 四个锚点（`pgfmanual
 组与内部形状一起转动时，框的边仍与组内的坐标轴平行。
 
 `fit` 接受点与形状。要围住若干条路径，可以把它们放进[命名组](01-coordinates.md#组也是一个形状)，
-再按组的边界定框。矩形的 `pad` 从四边向外量，负数向内量，缩到宽或高为负时报错。
-[圆的 `fit`](../../tests/fit.rs) 用包围盒中心作圆心，半径取半对角线加 `pad`。
+再按组的边界定框。矩形、椭圆和圆共用[同一个包围盒](../spec/shapes.md#用点和形状定框)。
+[圆的 `fit`](../../tests/fit.rs) 取四边按 `pad` 调整后的半对角线，保证四个角都在圆上。
 
 ### 缩放组里的尺寸
 
 组的 `scale` 作用于坐标、形状的几何尺寸和网格步长。线宽、虚线间隔、圆角内缩量、字号、
 `pad` 与 `outersep` 仍按画布上的长度量。`scale=0` 会使局部坐标的逆变换无解。
-缩放倍数的范围见[语言规范](../HELIXLANG.md#22-语句)。
+缩放倍数的范围见[局部变换](../spec/groups.md#局部变换)。
 
 ```hxs
 draw group(scale=2) {
@@ -171,13 +171,14 @@ draw circle(anchor("e",45),2, fill="warm");
 
 `north_east` 取椭圆中心朝外接框右上角的射线与椭圆的交点。
 相对中心的位移是 `[rx/√2,ry/√2]`（`pgflibraryshapes.geometric.code.tex:148`）。
+圆的两个半轴相等，PGF 使用同一系数（`pgfmoduleshapes.code.tex:1286–1291`）。
 指定 45° 时，射线在形状自己的坐标系里与横轴成 45°，横、纵分量同为 `rx·ry/√(rx²+ry²)`。
 上例两个点约为 `[42.43,21.21]` 和 `[26.83,26.83]`。在圆上它们重合。
 CeTZ 的 `north-east` 取 45° 射线，[HXS 的方位锚点](../../tests/ellipse.rs)采用 PGF 的取法。
 
 ### 盒子里的多边形
 
-`rect` 的 `shape` 参数选择边框。设矩形中心为原点，半宽为 a，半高为 b。
+`rect` 的 `shape` 参数选择[多边形边框](../spec/shapes.md#边框与旋转)。设矩形中心为原点，半宽为 a，半高为 b。
 [多边形顶点](../../src/geometry/shape.rs)按以下顺序相连。右列行号出自 `pgflibraryshapes.geometric.code.tex`。
 
 | 边框 | 顶点 | PGF 的背景路径 |
@@ -258,7 +259,7 @@ draw line([0,0],[20,0],[20,20],[40,20],[40,0], corner=[6,0,4]);
 闭合折线连第一个顶点也计算，写成四点闭合折线就可以分别安排四个角。
 `rect` 的四角共用一个数。
 
-手册第 153 页的路径选项在经过顶点之前生效。`\pgfpathlineto` 把圆角标记放在新线段之前
+手册第 153 页的路径选项在经过顶点之前生效（`pgfmanual-en-tikz-paths.tex:406–411`）。`\pgfpathlineto` 把圆角标记放在新线段之前
 （`pgfcorepathconstruct.code.tex:181`、`pgfcorepathprocessing.code.tex:396–405`）。
 按当时 1 cm 对应 60 像素的图稿核对，默认 4 pt 约为 8.44 像素。
 [前两例](../../tests/path_options.rs)都得到 `corner=[0,8.44,8.44,0]`。

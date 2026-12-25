@@ -456,7 +456,7 @@ draw rect(["a","b","c"], fit=true, pad=12, stroke="warm");
 
 ### 圆的围法
 
-`circle(@points, fit=true)` 的圆心是包围盒的中心，半径取半对角线加 `pad`（`pgfmoduleshapes.code.tex:1187-1250`）。
+`circle(@points, fit=true)` 的圆心是包围盒的中心。给出 `pad` 时，先调整四条边，再取[新包围盒的半对角线](../spec/shapes.md#用点和形状定框)作半径。
 
 ```hxs
 draw rect([0, 0],[240, 180], fill="bg");

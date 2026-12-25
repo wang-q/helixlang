@@ -44,7 +44,8 @@ TikZ 允许负半径（`pgfcorepoints.code.tex:646`）。若半径来自 `@r - @
 
 `beside("p","below",42)` 从形状 p 的下边向下量 42，结果是一个点。以它为圆心画另一个
 半径为 18 的圆，两圆相邻的边相距 24。若第二个形状在这个点挂上边，边间距才是 42。
-TikZ 的 `below=of` 同时指定起点和新形状的锚点，这里用新形状的 `anchor` 参数指定后者。
+TikZ 的 `below=of` 同时指定起点和新形状的锚点（`pgfmanual-en-tikz-shapes.tex:1467–1488`）。
+HXS 的 [`beside`](../spec/shapes.md#按间距定位) 只计算位置，新形状上的落点由 `anchor` 指定。
 
 - 方向可以是 `above`、`below`、`left`、`right`。例如 `"below left"` 同时指定两个轴，
   `"above below"` 的两个词落在同一轴上，报错。方向随所在组转动。
@@ -135,7 +136,7 @@ HelixLang 由函数名说明第三项的含义。
 若把 `relative` 换成 `advance`，终点是 `[4,3]`。
 
 参考点只在本条路径里有效，编译器在生成 IR 前算出绝对坐标。`curve` 两个控制点分别从
-该段的起点和终点量。各类路径的参考点见[语言规范](../HELIXLANG.md#22-语句)。
+该段的起点和终点量。各类路径的基准见[参考点和端点](../spec/paths.md#参考点和端点)。
 
 ### 沿到达方向步进
 
@@ -172,7 +173,7 @@ draw arc(r=20, angle=[90,180]);
   在转过 90° 的组里，沿本组横轴走一段再接 `turn([30,0])`，两段在纸上都向上。
 - `line` 开头的 `turn` 会补入上一笔的末端。这个顶点没有对应的书面坐标，
   所以这种写法不能同时指定 `corner`。没有可接续的末端时，`turn` 和[省略圆心的弧](../../tests/arc_from.rs)
-  都报错。闭合路径、文字、裁切组等如何影响上一笔见[语言规范](../HELIXLANG.md#22-语句)。
+  都报错。闭合路径、文字、裁切组等如何影响上一笔见[接续上一笔](../spec/paths.md#接续上一笔)。
 
 ### 坐标的位移
 
@@ -273,11 +274,10 @@ TikZ 的 `path picture` 在填充之后、描边之前画裁切的内容
 
 ### 网格的起点与末边
 
-`draw grid([70,40],[510,420],40);` 在每个轴上从步长的第一个整倍数画到最后一个整倍数。
-竖线从 80 到 480，横线从 40 到 400。加 `phase="corner"` 后，竖线从 70 到 510，横线仍到 400。
-需要完整边框时另画一个矩形。
+TikZ 允许省去一组网格线，并以坐标原点为格点（`pgfmanual-en-tikz-paths.tex:656–660,669–674`）。
+[网格规范](../spec/shapes.md#网格)中的例子改用 `phase="corner"` 后，竖线从 70 到 510，横线仍到 400。
 
-默认起点用 `ceil(下界 / 步长) × 步长`，对应 PGF 的整数除法
+忽略浮点容差时，第一条线的位置为 `ceil(下界 / 步长) × 步长`，对应 PGF 的整数除法
 （`pgfcorepathconstruct.code.tex:1149–1156`）。[网格实现](../../src/compile/emit/grid.rs)
 把起点的负零转成正零，避免 SVG 多写一个负号。PGF 在末边补偿 0.01 pt，
 这里用 0.001 像素容差判断是否到达末边。每条线生成一个 `Item::Line`，虚线分别起算相位。
@@ -285,8 +285,8 @@ TikZ 的 `path picture` 在填充之后、描边之前画裁切的内容
 
 ### 圆、直线段和曲线求交
 
-`meet` 在两个命名对象上求交，直线段只取线段内的根，闭合路径还要算收口边。
-有一个交点可以省去 `take`，有多个交点时按本组的方向选取。
+可参与求交的对象和计算限制见[求交与选点](../spec/paths.md#求交与选点)。
+
 TikZ 的 `intersection-1` 等编号依赖求交顺序，`take="above"` 直接取局部纵坐标最大的交点。
 
 ```hxs
@@ -364,6 +364,7 @@ TikZ 的 `decorate, decoration=zigzag` 把原路径换成折线，再对折线�
 
 ### 抛物线的二次曲线升阶
 
+TikZ 的抛物线默认从顶点起步（`pgfmanual-en-tikz-paths.tex:700–705`）。
 PGF 的 `\pgfpathparabola` 把抛物线分成两半，每一半用一条三次贝塞尔曲线近似，
 控制点系数为 0.1125 和 0.225（`basiclayer/pgfcorepathconstruct.code.tex:1261–1310`）。
 每半段可以直接写成二次贝塞尔曲线，控制点在两端切线的交点上。
@@ -380,6 +381,7 @@ TikZ 的三条是 `bend`、`bend pos`、`parabola height`，最后一条
 
 ### 正弦与余弦的三次近似
 
+`sin` 和 `cos` 各取四分之一周期（`pgfmanual-en-tikz-paths.tex:793–819`）。
 正弦曲线不能精确写成三次多项式。PGF 的 `\pgfpathsine` 与 `\pgfpathcosine` 各用一段三次曲线，
 两个控制点的横向位置分别取宽度的 0.326、0.638 和 0.362、0.674
 （`basiclayer/pgfcorepathconstruct.code.tex:1339–1341,1364–1366`）。
