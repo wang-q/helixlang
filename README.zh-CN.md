@@ -80,6 +80,19 @@ draw "profile"
 要生成一组值用 `map`，逐项执行一组指令用 `each`。
 详见[图元与命名参数](docs/spec/graphics.md)、[坐标](docs/spec/coordinates.md)和[样式与组](docs/spec/groups.md)。
 
+## 共用绘图函数
+
+把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
+在同一目录写一份 `main.hxs`，运行 `hxs main.hxs`。
+
+```hxs
+import("dot.hxs") as @dot;
+draw @dot([10,10]);
+draw @dot([30,10]);
+```
+
+导入路径相对于导入者所在的目录，不能越过入口目录。Rust 调用方可以用 `compile_files` 传入虚拟文件。
+
 ## 导出图形
 
 以下命令使用仓库中的图稿和数据。

@@ -954,3 +954,79 @@ fn invalid_drawing_text_does_not_write_svg() {
     assert!(!dir.join("bad.svg").exists());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn project_files_are_isolated_from_output() {
+    let dir = scratch("imports");
+    fs::create_dir(dir.join("lib")).unwrap();
+    fs::write(
+        dir.join("main.hxs"),
+        "import('lib/a.hxs') as @f; draw @f(2);",
+    )
+    .unwrap();
+    fs::write(dir.join("lib/a.hxs"), "import('../dot.hxs') as @dot; @dot").unwrap();
+    let dot = dir.join("dot.hxs");
+    let source = "r=>circle([0,0],@r)";
+    fs::write(&dot, source).unwrap();
+    let out = run(&dir, &["main.hxs"]);
+    assert!(out.status.success(), "{out:?}");
+    let svg = fs::read(dir.join("main.svg")).unwrap();
+    fs::hard_link(&dot, dir.join("alias.svg")).unwrap();
+    for name in ["dot.hxs", "alias.svg", "main.hxs"] {
+        assert!(!run(&dir, &["main.hxs", "-o", name]).status.success());
+        assert_eq!(fs::read_to_string(&dot).unwrap(), source);
+    }
+    fs::write(&dot, "int('bad')").unwrap();
+    assert!(!run(&dir, &["main.hxs"]).status.success());
+    assert_eq!(fs::read(dir.join("main.svg")).unwrap(), svg);
+    #[cfg(unix)]
+    {
+        fs::write(dir.join("lib/main.hxs"), "import('link.hxs') as @x; @x").unwrap();
+        std::os::unix::fs::symlink("../dot.hxs", dir.join("lib/link.hxs")).unwrap();
+        fs::write(dot, "1").unwrap();
+        assert!(!run(&dir, &["lib/main.hxs"]).status.success());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn project_table_matches_virtual_files() {
+    let dir = scratch("library-table");
+    let main = "import('dot.hxs') as @dot;\neach @rows as @row {\ndraw @dot(@row:x);\n}";
+    let tsv = "x\n3\n";
+    fs::write(dir.join("main.hxs"), main).unwrap();
+    fs::write(dir.join("rows.tsv"), tsv).unwrap();
+    let vars = helixlang::Vars::from([(
+        "rows".into(),
+        helixlang::table::read(tsv).unwrap().rows,
+    )]);
+    for radius in [2, 4] {
+        let dot = format!("x => circle([@x,0],{radius})");
+        fs::write(dir.join("dot.hxs"), &dot).unwrap();
+        let out = run(&dir, &["main.hxs", "--data", "rows.tsv"]);
+        assert!(out.status.success(), "{out:?}");
+        let files = [("main.hxs".into(), main.into()), ("dot.hxs".into(), dot)].into();
+        let mapped = helixlang::compile_files(
+            "main.hxs",
+            &files,
+            &vars,
+            helixlang::Font::builtin(),
+        )
+        .unwrap();
+        let actual = fs::read_to_string(dir.join("main.svg")).unwrap();
+        assert_eq!(actual, helixlang::svg::to_svg(mapped.figure()));
+        assert_eq!(
+            actual,
+            helixlang::svg::to_svg(
+                &helixlang::compile(&format!("draw circle([3,0],{radius});")).unwrap()
+            )
+        );
+    }
+    fs::write(dir.join("dot.hxs"), "x =>\n  int('bad')").unwrap();
+    let out = run(&dir, &["main.hxs", "--data", "rows.tsv"]);
+    let err = String::from_utf8(out.stderr).unwrap();
+    for part in ["dot.hxs:2:3", "Type", "main.hxs:3:6"] {
+        assert!(err.contains(part), "{err}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

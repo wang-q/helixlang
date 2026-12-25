@@ -106,7 +106,8 @@ fn array_objects_keep_their_fields_when_an_unrelated_item_is_null() {
 fn tagged_inputs_stay_compatible_and_invalid_tags_are_diagnosed() {
     let vars=vars_from_json(r#"{"vars":{"ink":{"word":"accent"},"a":{"point":[1,2]},"b":{"polyline":[[1,2],[3,4]]}}}"#).unwrap();
     assert!(matches!(vars["a"], Var::Point(1., 2.)));
-    let fig = compile_with("draw circle(@a,3, fill=@ink); draw line(@b);", &vars).unwrap();
+    let fig =
+        compile_with("draw circle(@a,3, fill=@ink); draw line(@b);", &vars).unwrap();
     assert_eq!(fig.items.len(), 2);
     for value in [
         r#"{"word":false}"#,
@@ -177,4 +178,16 @@ fn abi_handles_keep_inputs_alive_and_outputs_independent() {
     assert!(hxs_alloc(0).is_null());
     assert!(hxs_alloc(usize::MAX).is_null());
     assert!(BUFFERS.with_borrow(Vec::is_empty));
+}
+
+#[test]
+fn project_files_require_names_and_text() {
+    for data in [
+        r#"{"files":{}}"#,
+        r#"{"entry":1}"#,
+        r#"{"entry":"a.hxs","files":{"lib.hxs":false}}"#,
+        r#"{"entry":"a.hxs","files":[]}"#,
+    ] {
+        assert!(super::parse_data(data).is_err(), "{data}");
+    }
 }

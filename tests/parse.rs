@@ -846,7 +846,23 @@ fn both_readmes_have_standalone_drawings() {
     let zh = include_str!("../README.zh-CN.md");
     let examples = fenced_examples(en, "hxs");
     assert_eq!(examples, fenced_examples(zh, "hxs"));
-    let [first, pipeline]: [String; 2] = examples.try_into().unwrap();
+    let [first, pipeline, project]: [String; 3] = examples.try_into().unwrap();
+    let files = [
+        ("main.hxs".into(), project),
+        (
+            "dot.hxs".into(),
+            r#"p => circle(@p,3,fill="accent")"#.into(),
+        ),
+    ]
+    .into();
+    let mapped = helixlang::compile_files(
+        "main.hxs",
+        &files,
+        &Vars::new(),
+        helixlang::Font::builtin(),
+    )
+    .unwrap();
+    assert_eq!(mapped.figure().items.len(), 2);
     assert_parses_and_compiles(&pipeline, &Vars::new());
 
     // The Rust snippets also embed programs outside the hxs fences.

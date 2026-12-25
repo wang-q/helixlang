@@ -37,6 +37,35 @@ Rust 的 `execute` 返回 `Execution`。`result` 为 `Option<expr::Value>`，`fi
 [命令行](output.md#命令行-hxs)与网页用 `Execution::result_text()` 显示结果。
 命令行的[返回值与图形摘要](output.md#标准输出与文件)分开写出。网页分开显示返回值和预览，下载的 SVG 只包含图形。
 
+## 静态导入
+
+库文件返回一个值。把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
+同目录的 `main.hxs` 可以在两个位置调用它。
+
+```text
+import("dot.hxs") as @dot;
+draw @dot([10,10]);
+draw @dot([30,10]);
+```
+
+导入声明连续写在文件开头，可以夹空白和注释。路径只能是单个字符串字面量，别名只能是一个变量名。
+别名在本文件中不得重复，也不能与入口的宿主输入重名。后续的普通绑定仍可遮蔽它。
+函数、分支和循环内不能写导入，未选中的分支也要检查。
+
+库可以继续导入其他库。正文只接受表达式程序，最后一个表达式必须返回值，显式 `null` 有效。
+库中可以构造圆和组，绘图指令写在入口。库只看得到自己的绑定、显式导入和内置函数。
+要用入口的表格，把它作为参数传给函数。库的私有绑定和导入别名都不自动成为入口的返回绑定。
+
+文件名用 `/` 分隔，以 `.hxs` 结尾。相对路径从导入者的目录开始，合并 `.` 和目录内的 `..`。
+越过项目根、绝对路径、盘符、反斜杠和网络地址均报错。
+[命令行](output.md#命令行-hxs)和[虚拟文件](../INTEGRATIONS.md#多文件图稿)分别指定项目根。
+
+按声明顺序深度优先检查依赖，闭环在闭合处报错。未使用的库也要检查和初始化。
+每次编译按规范化文件名读取和初始化一次，函数仍按调用次数执行。
+含入口最多 256 个文件、16 MiB 源码、4096 条导入，入口深度为 0，依赖深度最多 96。
+有导入时，库初始化、入口表达式、绘图参数和循环各轮共享求值额度。
+加载错误列出导入链，函数出错时列出定义位置和实际调用位置。图元的来源行指向入口中的 `draw`。
+
 ## 文件与表达式
 
 以下文法沿用 HelixExpr 的 [`Expression` 与 `Target`](https://github.com/wang-q/helixexpr/blob/v0.1.6/docs/spec/syntax.md#程序)。
@@ -44,7 +73,8 @@ Rust 的 `execute` 返回 `Execution`。`result` 为 `Option<expr::Value>`，`fi
 绘图宿主指定的部分函数还接受[命名参数](graphics.md#位置选项与次序)。从 `File` 开始，读完所有记号。
 
 ```ebnf
-File      = { Statement } [ Expression ] ;
+File      = { Import } { Statement } [ Expression ] ;
+Import    = "import" "(" StringLiteral ")" "as" "@" Identifier ";" ;
 Statement = Expression ";"
           | ("draw" | "layer" | "page") Expression ";"
           | "draw" Expression Block [ ";" ]

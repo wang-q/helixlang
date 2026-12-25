@@ -94,6 +94,20 @@ Use `map` to produce an array of values and `each` to repeat a block of
 instructions. See [graphics and named arguments](docs/spec/graphics.md),
 [coordinates](docs/spec/coordinates.md) and [styles and groups](docs/spec/groups.md).
 
+## Share a drawing function
+
+Save `p => circle(@p,3,fill="accent")` in `dot.hxs` without a trailing
+semicolon. Run `hxs main.hxs` with this sibling file as `main.hxs`.
+
+```hxs
+import("dot.hxs") as @dot;
+draw @dot([10,10]);
+draw @dot([30,10]);
+```
+
+Imports are relative to the importing file and must stay inside the entry
+directory. Rust callers can supply a virtual project with `compile_files`.
+
 ## Export a figure
 
 Run these examples from the repository root.

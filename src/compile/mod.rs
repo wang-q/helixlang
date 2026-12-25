@@ -1,6 +1,8 @@
 //! AST to IR entry points, shared compiler state and pass order.
 
 mod emit;
+mod files;
+pub use files::{FileDiag, compile_files, compile_with_loader};
 mod layout;
 mod library;
 mod path;

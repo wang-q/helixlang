@@ -5,6 +5,7 @@ use super::{
     InputRow,
     diagnostic::{MAX_COPIES, MAX_ITEMS, MAX_NESTING_DEPTH, SourceIndex},
     eval::{self, Bindings, Fault},
+    imports::{self, FileDiag},
     tokens::{self, Token},
 };
 use crate::{
@@ -84,7 +85,7 @@ pub(super) struct Drawing<'s> {
     pub font: &'s Font,
     pub row: Option<InputRow<'s>>,
     pub source_id: Arc<str>,
-    #[cfg(test)]
+    pub imports: Option<&'s expr::imports::Plan<'s>>,
     pub work: Option<std::cell::RefCell<expr::WorkBudget>>,
     pub expressions: expr::embed::Source<'s>,
     pub tokens: Vec<Token<'s>>,
@@ -95,7 +96,7 @@ pub(super) struct Drawing<'s> {
     pub bindings: Bindings,
     pub result: Option<Value>,
     pub has_drawing: bool,
-    pub pending: Option<Diag>,
+    pub pending: Option<FileDiag>,
     copies: usize,
 }
 
@@ -124,7 +125,7 @@ impl<'s> Drawing<'s> {
             font,
             row,
             source_id: Arc::from("hxs"),
-            #[cfg(test)]
+            imports: None,
             work: None,
             expressions: expr::embed::Source::new(source)
                 .with_named_arguments(super::graphic::named_arguments),
@@ -153,13 +154,25 @@ impl<'s> Drawing<'s> {
             Root::Picture => (None, 1),
         };
         let drawing = Self::new(source, vars, font, row);
+        let mut words = drawing.expressions.tokens();
+        if let (Some((at, "import")), Some((_, "("))) = (words.next(), words.next()) {
+            let fault = match drawing.expressions.imports() {
+                Err(e) => Fault::expression(&drawing, e),
+                Ok(_) => Fault::new(
+                    at,
+                    "Imports require a file source. Use compile_files or the hxs CLI.",
+                ),
+            };
+            return Err(vec![drawing.diag(fault)]);
+        }
+        drop(words);
         // A complete expression program is independent of the drawing grammar,
         // including its limit on paired delimiters. Never retry a failed
         // binding or evaluation as a drawing.
         let tree = (depth == 0)
             .then(|| drawing.expressions.program_with_registry(eval::arity).ok())
             .flatten();
-        Self::run_body(drawing, depth, 0, tree)
+        Self::run_body(drawing, depth, 0, tree).map_err(imports::plain)
     }
 
     pub(super) fn run_body(
@@ -167,34 +180,46 @@ impl<'s> Drawing<'s> {
         depth: usize,
         start: usize,
         tree: Option<expr::Expression<'s>>,
-    ) -> Result<Self, Vec<Diag>> {
+    ) -> Result<Self, Vec<FileDiag>> {
         let scope = Rc::new(Scope::default());
         if let Some(tree) = tree {
-            let out = drawing
+            let plan = drawing
                 .bind(tree, start, &scope)
-                .and_then(|plan| plan.evaluate(&scope.values, &drawing))
-                .map_err(|fault| vec![drawing.diag(fault)])?;
+                .map_err(|fault| vec![drawing.file_diag(fault)])?;
+            drawing.initialize()?;
+            let out = plan
+                .evaluate(&scope.values, &drawing)
+                .map_err(|fault| vec![drawing.file_diag(fault)])?;
             drawing.bindings = out.bindings;
             drawing.result = out.result;
             return Ok(drawing);
         }
         drawing.tokens = tokens::lex(&drawing.expressions).map_err(|at| {
             let (line, col) = drawing.index.position(at);
-            vec![Diag {
-                line,
-                col,
-                msg: format!(
-                    "Source nesting exceeds the maximum depth of {} delimiters.",
-                    tokens::MAX_DELIMITERS
-                ),
+            vec![FileDiag {
+                file: drawing.source_id.to_string(),
+                diag: Diag {
+                    line,
+                    col,
+                    msg: format!(
+                        "Source nesting exceeds the maximum depth of {} delimiters.",
+                        tokens::MAX_DELIMITERS
+                    ),
+                },
             }]
         })?;
         let first = drawing.tokens.partition_point(|t| t.start < start);
         let mut block = drawing
             .split(first..drawing.tokens.len(), depth)
-            .map_err(|fault| vec![drawing.diag(fault)])?;
+            .map_err(|fault| vec![drawing.file_diag(fault)])?;
+        if drawing.imports.is_some() {
+            drawing
+                .check(Stage::Bind, |d| d.block(&mut block, scope.clone(), None))
+                .map_err(|f| vec![drawing.file_diag(f)])?;
+            drawing.initialize()?;
+        }
         if let Err(fault) = drawing.block(&mut block, scope, None) {
-            drawing.pending = Some(drawing.diag(fault));
+            drawing.pending = Some(drawing.file_diag(fault));
         }
         Ok(drawing)
     }
@@ -610,7 +635,9 @@ impl<'s> Drawing<'s> {
                     local
                         .names
                         .extend(target.names().iter().cloned().map(|n| (n, None)));
-                    if self.stage == Stage::Syntax {
+                    if self.stage == Stage::Syntax
+                        || (self.imports.is_some() && self.stage == Stage::Bind)
+                    {
                         self.block(body, Rc::new(local), None)?;
                     } else {
                         self.check(Stage::Syntax, |this| {

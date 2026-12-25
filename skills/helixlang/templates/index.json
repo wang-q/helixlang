@@ -422,7 +422,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1040,
+   "line": 1042,
    "lock": "spec",
    "statements": [
     "layer",
@@ -893,13 +893,13 @@
    "covers": "wedge",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.2，行 146「wedge」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 148「wedge」"
   },
   {
    "covers": "page",
    "kind": "see-also",
    "file": "templates/23-bbox.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.2，行 175「page」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 177「page」"
   }
  ]
 }

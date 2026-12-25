@@ -16,8 +16,9 @@
 //! The `_with_data` entries take a second buffer holding a restricted JSON
 //! envelope: `{"tables":{"name":"tsv…"},"vars":{…}}`. Tables are read with
 //! [`helixlang::table::read`] under their key. Variables preserve nulls,
-//! booleans, integers, floats, text, nested arrays and records. The existing
-//! word, point and polyline tags remain available for drawing inputs.
+//! booleans, integers, floats, text, nested arrays and records.
+//! Optional `entry` and `files` supply a virtual project for imports.
+//! Word, point and polyline tags remain available for drawing inputs.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -126,13 +127,44 @@ fn compile_data_entry(
 ) -> *mut u8 {
     let result: Result<String, String> = BUFFERS.with_borrow(|list| {
         let src = input(list, ptr, len, "source")?;
-        let vars = if data_len == 0 {
-            Vars::new()
-        } else {
-            let text = input(list, data_ptr, data_len, "data")?;
-            vars_from_json(text).map_err(|e| format!("Data: {e}"))?
+        if data_len == 0 {
+            return Ok(finish(src, &Vars::new(), traced));
+        }
+        let text = input(list, data_ptr, data_len, "data")?;
+        let mut data = parse_data(text).map_err(|e| format!("Data: {e}"))?;
+        let Some(entry) = data.entry else {
+            return Ok(finish(src, &data.vars, traced));
         };
-        Ok(finish(src, &vars, traced))
+        if data.files.insert(entry.clone(), src.into()).is_some() {
+            return Err("Data: duplicate entry file".into());
+        }
+        Ok(
+            match helixlang::compile_files(
+                &entry,
+                &data.files,
+                &data.vars,
+                Font::builtin(),
+            ) {
+                Ok(mapped) => {
+                    success_json(mapped.execution(), traced.then(|| mapped.origins()))
+                }
+                Err(errors) => {
+                    let items = errors
+                        .iter()
+                        .map(|e| {
+                            format!(
+                                r#"{{"file":"{}","line":{},"col":{},"msg":"{}"}}"#,
+                                esc(&e.file),
+                                e.diag.line,
+                                e.diag.col,
+                                esc(&e.diag.msg)
+                            )
+                        })
+                        .collect::<Vec<_>>();
+                    format!(r#"{{"ok":false,"diagnostics":[{}]}}"#, items.join(","))
+                }
+            },
+        )
     });
     out(&result.unwrap_or_else(|e| error_json(&e)))
 }
@@ -245,17 +277,48 @@ enum Json {
     Obj(BTreeMap<String, Json>),
 }
 
+#[cfg(test)]
 fn vars_from_json(text: &str) -> Result<Vars, String> {
+    Ok(parse_data(text)?.vars)
+}
+
+struct Data {
+    vars: Vars,
+    entry: Option<String>,
+    files: BTreeMap<String, String>,
+}
+fn parse_data(text: &str) -> Result<Data, String> {
+    let mut entry = None;
+    let mut files = BTreeMap::new();
     let value = JsonParser::new(text).parse()?;
     let fields = match value {
         Json::Obj(fields) => fields,
-        _ => {
-            return Err("expected a JSON object with optional `tables` and `vars`".into())
-        }
+        _ => return Err(
+            "expected a JSON object with optional `tables`, `vars`, `entry` and `files`"
+                .into(),
+        ),
     };
+    let has_files = fields.contains_key("files");
     let mut vars = Vars::new();
     for (key, value) in fields {
         match key.as_str() {
+            "entry" => {
+                let Json::Str(name) = value else {
+                    return Err("Expected a string for `entry`".into());
+                };
+                entry = Some(name);
+            }
+            "files" => {
+                let Json::Obj(entries) = value else {
+                    return Err("Expected an object for `files`".into());
+                };
+                for (name, text) in entries {
+                    let Json::Str(source) = text else {
+                        return Err(format!("Expected source text for {name}"));
+                    };
+                    files.insert(name, source);
+                }
+            }
             "tables" => {
                 let Json::Obj(tables) = value else {
                     return Err(
@@ -286,12 +349,15 @@ fn vars_from_json(text: &str) -> Result<Vars, String> {
             }
             other => {
                 return Err(format!(
-                    "unknown field `{other}`: expected `tables` or `vars`"
+                    "unknown field `{other}`: expected `tables`, `vars`, `entry` or `files`"
                 ));
             }
         }
     }
-    Ok(vars)
+    if entry.is_none() && has_files {
+        return Err("Missing `entry` for project files".into());
+    }
+    Ok(Data { vars, entry, files })
 }
 
 fn insert(vars: &mut Vars, name: String, value: Var) -> Result<(), String> {

@@ -5,6 +5,8 @@ mod diagnostic;
 mod drawing;
 mod eval;
 mod grammar;
+pub(crate) mod imports;
+use imports::FileDiag;
 mod graphic;
 #[cfg(test)]
 mod libraries;
@@ -107,7 +109,11 @@ pub(crate) fn prepare(
     row: Option<InputRow<'_>>,
 ) -> Result<Program, Vec<Diag>> {
     let drawing = Drawing::prepare(source, vars, font, Root::File(row))?;
-    let (mut stmts, lines) = read(&drawing, pics, true)?;
+    finish(drawing, pics).map_err(imports::plain)
+}
+
+fn finish(drawing: Drawing, pics: Option<&Pictures>) -> Result<Program, Vec<FileDiag>> {
+    let (mut stmts, lines) = read_files(&drawing, pics, true)?;
     spacing::resolve_spacing(&mut stmts, DEFAULT_SPACING);
     Ok(Program {
         stmts,
@@ -123,6 +129,14 @@ fn read(
     pics: Option<&Pictures>,
     virtual_lines: bool,
 ) -> Result<(Vec<Stmt>, Vec<SourceLine>), Vec<Diag>> {
+    read_files(drawing, pics, virtual_lines).map_err(imports::plain)
+}
+
+fn read_files(
+    drawing: &Drawing,
+    pics: Option<&Pictures>,
+    virtual_lines: bool,
+) -> Result<(Vec<Stmt>, Vec<SourceLine>), Vec<FileDiag>> {
     let mut index = SourceIndex::new(&drawing.text);
     index.registered = pics;
     index.origins = index.origins_of(drawing);
@@ -142,7 +156,7 @@ fn read(
     }
     Err(errors
         .into_iter()
-        .map(|fault| drawing.diag(fault))
+        .map(|fault| drawing.file_diag(fault))
         .chain(drawing.pending.clone())
         .collect())
 }

@@ -66,6 +66,34 @@ assert!(!figure.bindings.contains_key("size"));
 独立模板用 `vars::interpolate` 显式格式化。`runs::parse` 接收已解码的文字，换行传实际换行符。
 从 0.3.x 更新的调用方可对照[接口变更](maintenance/helixexpr.md#从-03x-迁移)。
 
+## 多文件图稿
+
+`compile_files` 接收入口名、包含入口的 `BTreeMap<String, String>`、输入和字体。
+文件表的顶层是项目根，两个名字归一到同一路径时建表失败。按需读取可用 `compile_with_loader`，
+由宿主把项目路径解析为项目内的唯一名字，再按名字提供源码。磁盘宿主负责检查符号链接。
+
+```rust
+use helixlang::{Font, Vars, compile_files};
+
+let files = [
+    ("main.hxs".into(), "import('dot.hxs') as @dot; draw @dot([3,0]);".into()),
+    ("dot.hxs".into(), "p => circle(@p,2)".into()),
+].into();
+let mapped = compile_files("main.hxs", &files, &Vars::new(), Font::builtin()).unwrap();
+assert_eq!(mapped.figure().items.len(), 1);
+```
+
+`mapped.execution()` 同时保留返回值和图形，`mapped.origins()` 给出各项在入口中的来源。
+失败时每条 `FileDiag` 的 `file` 是项目文件名，`diag` 保存字符行列和消息。
+
+WASM 的 `hxs_compile_with_data` 和 `hxs_compile_traced_with_data` 仍用第一块缓冲区传入口正文。
+第二块传下面的 JSON，`files` 只列库文件，不能重复入口。`tables` 和 `vars` 可同时传入。
+项目诊断在 `line`、`col`、`msg` 外增加 `file`。调用方负责提供文件，WASM 不读取磁盘或网络。
+
+```json
+{"entry":"main.hxs","files":{"dot.hxs":"p => circle(@p,2)"}}
+```
+
 ## Rust 调用方直接生成图元
 
 [分组图样例](../examples/grouped.rs)只使用公开接口。它读取[同一张表](topics/groups.tsv)，

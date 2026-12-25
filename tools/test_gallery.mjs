@@ -42,6 +42,21 @@ function draw(text, data, traced = false) {
   return result;
 }
 
+const project = {entry: 'main.hxs', files: {}, tables: {rows: 'x\n3\n'}};
+const source = "import('dot.hxs') as @dot;\neach @rows as @row {\ndraw @dot(@row:x);\n}";
+for (const radius of [2, 4]) {
+  project.files['dot.hxs'] = `x => circle([@x,0],${radius})`;
+  const mapped = draw(source, project, true);
+  assert.match(mapped.svg, /data-hxs-line="3"/);
+  assert.equal(mapped.plain_svg, draw(`draw circle([3,0],${radius});`).svg);
+}
+project.files['dot.hxs'] = "x =>\n  int('bad')";
+const failure = compile(source, project).diagnostics[0];
+assert.equal(failure.file, 'dot.hxs');
+assert.equal(failure.line, 2);
+assert.equal(failure.col, 3);
+assert.match(failure.msg, /Type.*main.hxs:3:6/s);
+
 // Compare the same value inline and through a binding. Commas delimit
 // arguments. Pipes adapt corpus values to particular drawing types.
 const regions = "draw rect([0,0],[5,5], name='a'); draw rect([1,1],[8,8], name='b'); ";

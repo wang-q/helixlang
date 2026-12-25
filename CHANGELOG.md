@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+HXS files can import the final value of another local expression program
+with `import("dot.hxs") as @dot;`. The CLI resolves libraries under the
+entry directory. Rust and WASM callers can supply virtual project files.
+Diagnostics identify library definitions and their callers.
+
 Scatter chart series accept an evaluated anonymous `group([...])` as
 `mark`, placing its local circles and lines at each sample and legend
 without re-evaluating the group per row. A custom mark may use `circle`

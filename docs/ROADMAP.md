@@ -64,7 +64,7 @@ HXS 与 hxe 共用表达式文法和求值器，各自提供输入和宿主函�
 
 TikZ 的库可以调用 TeX 宏，CeTZ 的组件可以调用 Typst 函数。CeTZ 也将部分几何和树计算交给 WASM。对照实现可从 PGF 的 `tikz.code.tex` 中的 `usetikzlibrary`、CeTZ 的 `src/lib/tree.typ` 和 `src/draw/boolean.typ` 读起。HXS 需要自行定义跨文件的可见性和求值规则。
 
-[绘图库设计](design/17-hxs-libraries.md)比较宿主传值、源码包含和静态导入。第一轮选普通图元与散点图例，先用同一份匿名函数构造不同的实例。现有接口和候选语法的边界见[实验记录](maintenance/hxs-libraries.md)。
+[绘图库设计](design/17-hxs-libraries.md)比较宿主传值、源码包含和静态导入。第一轮选普通图元与散点图例，先用同一份匿名函数构造不同的实例。静态导入和跨宿主核对结果见[实验记录](maintenance/hxs-libraries.md)。
 
 等树图工作恢复后，再用支持度标记核对内部节点与公开锚点。两个实例可使用同名内部节点，外部仍能引用指定实例的公开锚点。漏传参数、参数拼错或外部误用内部名称时，诊断应指出调用位置和定义位置。用旧图稿核对叶序、锚点和外观，记录有意改变的行为及迁移写法。
 

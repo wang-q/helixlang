@@ -20,6 +20,7 @@ pub(crate) type Bindings = BTreeMap<String, Value>;
 
 #[derive(Clone, Debug)]
 pub(super) struct Fault {
+    pub file: Option<Arc<str>>,
     pub span: Range<usize>,
     pub msg: String,
 }
@@ -27,6 +28,7 @@ pub(super) struct Fault {
 impl Fault {
     pub fn new(byte: usize, msg: impl Into<String>) -> Self {
         Self {
+            file: None,
             span: byte..byte,
             msg: msg.into(),
         }
@@ -79,6 +81,7 @@ impl Fault {
             message.push_str(&format!(" in `{}`", excerpt.trim()));
         }
         Self {
+            file: None,
             span: e.span,
             msg: message,
         }
@@ -148,6 +151,9 @@ impl<'s> Drawing<'s> {
         error: expr::DetailedError,
         message: Option<graphic::CallError>,
     ) -> Fault {
+        if let Some(plan) = self.imports {
+            return self.import_fault(plan.graph(), offset, error, message);
+        }
         // A foreign closure may use the same label. Only this drawing's
         // allocation identifies a frame whose spans address our source.
         let local = |id: &Option<Arc<str>>| {
@@ -178,6 +184,7 @@ impl<'s> Drawing<'s> {
                 msg.push_str(&format!(". {}", reason.msg));
             }
             Fault {
+                file: None,
                 span: callers.next().unwrap_or(offset..offset),
                 msg,
             }
@@ -203,7 +210,6 @@ impl<'s> Drawing<'s> {
 
 impl Drawing<'_> {
     fn with_work<T>(&self, run: impl FnOnce(&mut expr::WorkBudget) -> T) -> T {
-        #[cfg(test)]
         if let Some(work) = &self.work {
             return run(&mut work.borrow_mut());
         }

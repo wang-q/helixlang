@@ -24,15 +24,15 @@
 
 ## HXS 绘图库
 
-[设计第 17 篇](design/17-hxs-libraries.md)先用匿名函数和记录组织库。文件导入仍是候选写法，阶段和判据见[实验与验收](maintenance/hxs-libraries.md#实施顺序与验收)。
+[设计第 17 篇](design/17-hxs-libraries.md)先用匿名函数和记录组织库。[静态导入](spec/programs.md#静态导入)已接入 CLI、Rust 和 WASM，阶段和判据见[实验与验收](maintenance/hxs-libraries.md#实施顺序与验收)。
 
 - [x] P0 用现有 Rust 接口在两份程序间传递函数，比较单文件图稿，复现位置与工作量差异。
 - [x] P1 用[内存加载原型](maintenance/hxs-libraries.md#p1-内存中的库文件)验证独立文件的作用域、返回值和绘图指令限制。
 - [x] P2a 验证[跨文件诊断](maintenance/hxs-libraries.md#p2-跨文件诊断)的定义位置、调用链和回调序号。
 - [x] P2b 用 HelixExpr 0.1.6 在[内存原型](maintenance/hxs-libraries.md#p2-联合预算复现)中验证库初始化、入口分段、循环和绘图参数共享工作量。
-- [ ] P3 试静态导入，核对文件来源、依赖顺序和重复求值。
-- [ ] P4 用普通图元和散点图例试用同一个库。
-- [ ] P5 对照 CLI、Rust 与 WASM 的输出和诊断。
+- [x] P3 试静态导入，核对文件来源、依赖顺序和重复求值。
+- [x] P4 用普通图元和散点图例试用同一个库。
+- [x] P5 对照 CLI、Rust 与 WASM 的输出和诊断。
 
 ## 大规模系统发育树
 

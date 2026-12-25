@@ -186,30 +186,6 @@ fn same_named_fields_capture_only_their_own_private_bindings() {
 }
 
 #[test]
-fn parameterized_symbols_match_inline_drawings_and_legends() {
-    let doc = include_str!("../../../docs/maintenance/hxs-libraries.md");
-    let mut examples = doc
-        .split("## 双实例与散点图例")
-        .nth(1)
-        .unwrap()
-        .split("```hxs\n")
-        .skip(1)
-        .map(|part| part.split_once("\n```").unwrap().0);
-    let lib = examples.next().unwrap();
-    let vars = Vars::from([(
-        "symbols".into(),
-        Var::Value(load("symbols.hxs", lib).unwrap()),
-    )]);
-    for count in [2, 28] {
-        let main = examples.next().unwrap();
-        let actual = compile_with(main, &vars).unwrap();
-        let expected = compile(&format!("{{\n{lib}\n}} as @symbols;\n{main}")).unwrap();
-        assert_eq!(actual.items.len(), count);
-        assert_eq!(svg::to_svg(&actual), svg::to_svg(&expected));
-    }
-}
-
-#[test]
 fn callback_errors_follow_calls_across_files() {
     let core = file_source("core.hxs", "// private\n宽 => int(@宽)");
     let mut wrapper = file_source("wrap.hxs", "x =>\n  @convert(@x)");
@@ -248,85 +224,4 @@ fn host_errors_use_the_definition_argument() {
     let (name, d) = initialize(&main, &[&lib]).unwrap_err();
     assert_eq!((name.as_str(), d.line, d.col), ("mark.hxs", 2, 3), "{d}");
     assert!(d.msg.contains("called at main.hxs:1:1"), "{d}");
-}
-
-#[test]
-fn shared_work_covers_initialization_segments_and_drawing_arguments() {
-    let costly = r#"len(fmt("%(:600000)",0))"#;
-    let draw = format!("draw circle([0,0],{costly});");
-    let loop_body = format!("each [1,2] as @i {{ {draw} }}");
-    for body in [
-        format!("@a + {costly}"),
-        format!("@a as @宽; draw circle([0,0],1); {costly}"),
-        draw.clone(),
-        format!("each [{costly}] as @i {{ draw circle([0,0],1); }}"),
-        format!("each [1] as @i {{ {costly} as @x; draw circle([0,0],1); }}"),
-    ] {
-        let main = format!("import('lib') as @a;\n{body}");
-        let errors = run_imports(&main, costly).unwrap_err();
-        let error = &errors[0];
-        assert!(error.msg.contains("Limit"), "{body}: {error}");
-        let col = body[..body.find("fmt").unwrap()].chars().count() as u32 + 1;
-        assert_eq!((error.line, error.col), (2, col), "{body}: {error}");
-        run_imports(&main, "1").unwrap();
-    }
-    // The single-file language still gives each iteration a separate budget.
-    compile(&loop_body).unwrap();
-    let main = format!("import('lib') as @a;\n{loop_body}");
-    let errors = run_imports(&main, "1").unwrap_err();
-    assert!(errors[0].msg.contains("Limit"), "{errors:?}");
-}
-
-#[test]
-fn imported_graphic_closure_uses_the_drawing_host() {
-    let main = "import('lib') as @a;\ndraw @a:dot([2,3]);";
-    let lib = r#"3 as @r; [["dot", p => circle(@p,@r,fill='warm')]]"#;
-    let actual = run_imports(main, lib).unwrap();
-    let expected =
-        super::parse_subset(&format!("{{ {lib} }} as @a;\ndraw @a:dot([2,3]);"))
-            .unwrap();
-    assert_eq!(actual, expected);
-}
-
-// This fixture supplies one known library. Keep the entry intact so spans
-// include the declaration, even for expressions inside drawing statements.
-fn run_imports(main: &str, lib: &str) -> Result<Vec<crate::ast::Stmt>, Vec<Diag>> {
-    use super::graphic::named_arguments;
-    use crate::expr::{
-        Kind, WorkBudget,
-        imports::{Graph, Limits},
-    };
-    let graph = Graph::load(
-        "main",
-        main,
-        Limits::default(),
-        |_, path| Ok(path.into()),
-        |id| {
-            assert_eq!(id, "lib");
-            Ok(lib.into())
-        },
-    )
-    .unwrap();
-    let plan = graph.check(eval::arity, named_arguments).unwrap();
-    let tree = graph
-        .entry_program(eval::arity, named_arguments)
-        .ok()
-        .map(|(tree, _)| tree);
-    let mut drawing = file_source("main", graph.entry_text());
-    drawing.source_id = graph.source_id(graph.entry_id()).unwrap().clone();
-    let mut work = WorkBudget::default();
-    let values = plan
-        .initialize(
-            &mut |name, args| {
-                eval::host_call(drawing.font, name, args).map_err(|_| Kind::Domain)
-            },
-            &mut work,
-        )
-        .unwrap();
-    for (name, value) in graph.aliases().into_iter().zip(values) {
-        drawing.inputs.insert(name.into(), value);
-    }
-    drawing.work = Some(work.into());
-    let drawing = Drawing::run_body(drawing, 0, graph.entry().body.start, tree)?;
-    super::read(&drawing, None, false).map(|(stmts, _)| stmts)
 }

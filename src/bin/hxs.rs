@@ -202,19 +202,124 @@ struct Report {
     summary: Option<String>,
 }
 
+/// Check the open destination against the sources before truncating it.
+fn write_output(
+    path: &Path,
+    sources: &[PathBuf],
+    bytes: impl AsRef<[u8]>,
+) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = fs::File::options()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(path)?;
+    let target = file.metadata()?;
+    for source in sources {
+        #[cfg(unix)]
+        let same = {
+            use std::os::unix::fs::MetadataExt;
+            let meta = source.metadata()?;
+            (meta.dev(), meta.ino()) == (target.dev(), target.ino())
+        };
+        #[cfg(windows)]
+        let same = {
+            use std::os::windows::fs::OpenOptionsExt;
+            // Deny write sharing while the destination is open for writing.
+            match fs::File::options().read(true).share_mode(1).open(source) {
+                Ok(_) => false,
+                Err(e) if e.raw_os_error() == Some(32) => true,
+                Err(e) => return Err(e),
+            }
+        };
+        #[cfg(not(any(unix, windows)))]
+        let same = source.canonicalize()? == path.canonicalize()?;
+        if same {
+            return Err(std::io::Error::other(format!(
+                "Output conflicts with input {}",
+                source.display()
+            )));
+        }
+    }
+    if target.is_file() {
+        file.set_len(0)?;
+    }
+    file.write_all(bytes.as_ref())
+}
+
 /// Compiles one source. Compiler diagnostics use `file:line:col`; PDF export
 /// errors also name the source so a batch says which figure failed.
 fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
     let src =
         fs::read_to_string(input).map_err(|e| format!("{}: {e}", input.display()))?;
     let font = faces(cli)?;
-    let run = execute_with_font(&src, &tables(cli)?, &font).map_err(|diags| {
-        diags
-            .iter()
-            .map(|d| format!("{}:{}", input.display(), d))
-            .collect::<Vec<_>>()
-            .join("\n")
-    })?;
+    let mut sources = vec![input.to_owned()];
+    sources.extend(cli.data.iter().cloned());
+    sources.extend(
+        [&cli.font, &cli.bold_font, &cli.italic_font]
+            .into_iter()
+            .flatten()
+            .cloned(),
+    );
+    let vars = tables(cli)?;
+    let has_imports = src.contains("import") && {
+        let header = helixlang::expr::embed::Source::new(&src);
+        let mut tokens = header.tokens();
+        matches!(
+            (tokens.next(), tokens.next()),
+            (Some((_, "import")), Some((_, "(")))
+        )
+    };
+    let run = if has_imports {
+        let entry = input.canonicalize().map_err(|e| e.to_string())?;
+        let root = entry.parent().ok_or("Missing project directory")?;
+        let name = entry
+            .file_name()
+            .and_then(|s| s.to_str())
+            .ok_or("Expected a UTF-8 entry name")?;
+        helixlang::compile_with_loader(
+            name,
+            &src,
+            &vars,
+            &font,
+            |id| {
+                let path = root
+                    .join(id)
+                    .canonicalize()
+                    .map_err(|e| format!("{id}: {e}"))?;
+                let relative = path
+                    .strip_prefix(root)
+                    .map_err(|_| format!("Import outside project: {id}"))?;
+                Ok(relative
+                    .to_str()
+                    .ok_or("Expected a UTF-8 library path")?
+                    .replace(std::path::MAIN_SEPARATOR, "/"))
+            },
+            |id| {
+                let path = root.join(id);
+                let source =
+                    fs::read_to_string(&path).map_err(|e| format!("{id}: {e}"))?;
+                sources.push(path);
+                Ok(source)
+            },
+        )
+        .map_err(|errors| {
+            errors
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\n")
+        })?
+        .into_execution()
+    } else {
+        execute_with_font(&src, &vars, &font).map_err(|diags| {
+            diags
+                .iter()
+                .map(|d| format!("{}:{}", input.display(), d))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })?
+    };
     let has_drawing = run.has_drawing();
     let result = if cli.stdout {
         None
@@ -390,12 +495,12 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             .map_err(|e| format!("Cannot create directory {}: {e}", dir.display()))?;
     }
     if term {
-        fs::write(&path, text()?)
+        write_output(&path, &sources, text()?)
             .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     } else if png_out {
         let bytes = helixlang::png::to_png(&figure, cli.scale.unwrap_or(2))
             .map_err(|e| format!("{}: {e}", input.display()))?;
-        fs::write(&path, bytes)
+        write_output(&path, &sources, bytes)
             .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     } else if cli.pdf || pdf_out {
         let bytes = match cli.pdf_alt {
@@ -403,11 +508,11 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             None => pdf::to_pdf_with_metadata(&figure, metadata),
         }
         .map_err(|e| format!("{}: {e}", input.display()))?;
-        fs::write(&path, bytes)
+        write_output(&path, &sources, bytes)
             .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     } else {
         let body = render()?;
-        fs::write(&path, body)
+        write_output(&path, &sources, body)
             .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     }
     let (w, h) = figure.size();

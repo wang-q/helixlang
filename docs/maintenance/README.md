@@ -7,7 +7,7 @@
 - [外部树与点列](hosts.md)比较 necom 的节点输入、Rust 图表与 tva 的终端布局，记录大批量输入的资源用量。
 - [图形输出](rendering.md)说明怎样比较 PNG、SVG 和 PDF，记录字体、像素、混合输出与压缩实验。
 - [数据图与图元复用](data-graphics.md)记录匿名散点标记的实施顺序、性能基线、回归矩阵和双面板实验。
-- [HXS 绘图库](hxs-libraries.md)用 Rust 传递两个程序之间的函数值，记录跨文件诊断、工作量对照和后续验收条件。
+- [HXS 绘图库](hxs-libraries.md)记录文件导入、跨文件诊断、工作量和 CLI、Rust、WASM 的联测。
 
 ## 依赖与发行
 

@@ -11,6 +11,11 @@ pub struct SourceMappedFigure {
 }
 
 impl SourceMappedFigure {
+    /// Discard source origins and take ownership of the execution.
+    pub fn into_execution(self) -> Execution {
+        self.execution
+    }
+
     /// Returns the compiled figure.
     pub fn figure(&self) -> &Figure {
         &self.execution.figure
