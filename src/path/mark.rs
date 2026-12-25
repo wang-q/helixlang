@@ -278,6 +278,28 @@ pub(crate) fn at_point(
     hit: geom::Hit,
     opacity: f32,
 ) -> (Item, f32, f32) {
+    let prepared = prepare(spec, style, hit.tangent, opacity);
+    (prepared.at(hit.p), prepared.lx, prepared.ax)
+}
+
+/// One local outline and frame shared by all centers in a scatter run.
+#[derive(Clone, Debug)]
+pub(crate) struct Prepared {
+    cmds: Vec<Cmd>,
+    style: Style,
+    lx: f32,
+    ax: f32,
+    slant: f32,
+    ex: (f32, f32),
+    ey: (f32, f32),
+}
+
+pub(crate) fn prepare(
+    spec: &Spec,
+    style: &Style,
+    tangent: (f32, f32),
+    opacity: f32,
+) -> Prepared {
     // Only inherited stroke ink already includes the path's opacity.
     let fade = |c: Rgba| Rgba {
         a: c.a * opacity,
@@ -292,56 +314,13 @@ pub(crate) fn at_point(
         Anchor::Base => -lx,
     };
     let ex = if spec.reversed {
-        (-hit.tangent.0, -hit.tangent.1)
+        (-tangent.0, -tangent.1)
     } else {
-        hit.tangent
+        tangent
     };
     let left = (-ex.1, ex.0);
     let ey = if spec.flip { (-left.0, -left.1) } else { left };
-    let map = |p: P| {
-        let (mut x, y) = (p.x, p.y);
-        x += spec.slant * y;
-        P::new(
-            hit.p.x + (x - ax) * ex.0 + y * ey.0,
-            hit.p.y + (x - ax) * ex.1 + y * ey.1,
-        )
-    };
     let cmds = outline(spec.kind, length, width, inset);
-    let mut subpaths: Vec<Subpath> = Vec::new();
-    let mut cur: Option<Subpath> = None;
-    for cmd in cmds {
-        match cmd {
-            Cmd::Move(p) => {
-                if let Some(done) = cur.take() {
-                    subpaths.push(done);
-                }
-                cur = Some(Subpath::new(map(p), Vec::new(), false));
-            }
-            Cmd::Line(p) => {
-                if let Some(path) = cur.as_mut() {
-                    path.segs.push(Seg::Line(map(p)));
-                }
-            }
-            Cmd::Curve(a, b, p) => {
-                if let Some(path) = cur.as_mut() {
-                    path.segs.push(Seg::Curve {
-                        c1: map(a),
-                        c2: map(b),
-                        to: map(p),
-                    });
-                }
-            }
-            Cmd::Close => {
-                if let Some(path) = cur.as_mut() {
-                    path.closed = true;
-                }
-            }
-        }
-    }
-    if let Some(done) = cur {
-        subpaths.push(done);
-    }
-
     let solid = is_solid(spec.kind);
     let fill = match spec.fill {
         Some(None) => None,
@@ -368,14 +347,68 @@ pub(crate) fn at_point(
         width,
         ..Style::default()
     };
-    (
-        Item::Path {
-            subpaths,
-            style: mark_style,
-        },
+    Prepared {
+        cmds,
+        style: mark_style,
         lx,
         ax,
-    )
+        slant: spec.slant,
+        ex,
+        ey,
+    }
+}
+
+impl Prepared {
+    pub(crate) fn at(&self, center: P) -> Item {
+        let (ax, ex, ey) = (self.ax, self.ex, self.ey);
+        let map = |p: P| {
+            let (mut x, y) = (p.x, p.y);
+            x += self.slant * y;
+            P::new(
+                center.x + (x - ax) * ex.0 + y * ey.0,
+                center.y + (x - ax) * ex.1 + y * ey.1,
+            )
+        };
+        let mut subpaths: Vec<Subpath> = Vec::new();
+        let mut cur: Option<Subpath> = None;
+        for &cmd in &self.cmds {
+            match cmd {
+                Cmd::Move(p) => {
+                    if let Some(done) = cur.take() {
+                        subpaths.push(done);
+                    }
+                    cur = Some(Subpath::new(map(p), Vec::new(), false));
+                }
+                Cmd::Line(p) => {
+                    if let Some(path) = cur.as_mut() {
+                        path.segs.push(Seg::Line(map(p)));
+                    }
+                }
+                Cmd::Curve(a, b, p) => {
+                    if let Some(path) = cur.as_mut() {
+                        path.segs.push(Seg::Curve {
+                            c1: map(a),
+                            c2: map(b),
+                            to: map(p),
+                        });
+                    }
+                }
+                Cmd::Close => {
+                    if let Some(path) = cur.as_mut() {
+                        path.closed = true;
+                    }
+                }
+            }
+        }
+        if let Some(done) = cur {
+            subpaths.push(done);
+        }
+
+        Item::Path {
+            subpaths,
+            style: self.style,
+        }
+    }
 }
 
 /// Places `specs` on `path`, returning the drawn items and any path trim.

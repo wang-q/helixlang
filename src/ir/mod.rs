@@ -25,7 +25,7 @@ mod style;
 mod tips;
 
 pub use geometry::{Bounds, P, Place, Seg, Subpath};
-pub use item::Item;
+pub use item::{Item, Markers};
 pub use math::{MathBox, MathPart, MathStyle, PathCmd};
 pub use style::{
     Anchor, Cap, Dash, Fading, FillRule, Join, Paint, Rgba, Side, Style, Tile,

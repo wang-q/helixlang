@@ -429,6 +429,7 @@ pub fn resolve(item: &Item) -> Option<Path> {
         Item::Point { .. }
         | Item::Text { .. }
         | Item::Math { .. }
+        | Item::Markers(_)
         | Item::Opacity { .. }
         | Item::Clip { .. } => {
             return None;

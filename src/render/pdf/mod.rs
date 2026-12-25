@@ -377,6 +377,12 @@ struct Ctx<'a> {
 impl Ctx<'_> {
     fn item(&mut self, item: &Item) -> Result<(), String> {
         match item {
+            Item::Markers(batch) => {
+                for path in batch.paths() {
+                    self.item(&path)?;
+                }
+                Ok(())
+            }
             Item::Text {
                 pos,
                 anchor,

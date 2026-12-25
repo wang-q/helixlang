@@ -93,6 +93,11 @@ impl Canvas<'_> {
         let t = self.transform;
         for item in items {
             match item {
+                Item::Markers(batch) => {
+                    for path in batch.paths() {
+                        self.draw(&[path], font)?;
+                    }
+                }
                 Item::Opacity { items, opacity, .. } => {
                     let mut buffer =
                         sk::Pixmap::new(self.pixels.width(), self.pixels.height())

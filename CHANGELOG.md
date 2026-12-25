@@ -2,6 +2,12 @@
 
 ## Unreleased - ReleaseDate
 
+The CLI accepts numeric scatter tables with `--columns`. Rust callers
+can pass `Var::Columns` from `table::read_columns`. Update exhaustive
+matches on `Var` and `Item` for the new variants. For `Item::Markers(batch)`,
+read `batch.centers()` or iterate over `batch.paths()` in paint order.
+Each batch has one source origin.
+
 The source library `library/marks.hxs` exports `dot` and `barred` for
 standalone drawings, scatter series and their legends. Copy the file
 into the drawing project and import it explicitly.

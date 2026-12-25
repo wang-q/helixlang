@@ -23,6 +23,18 @@ Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成�
 优先用构造函数创建图元。改变 `Figure.items` 后，需重新计算 `Figure.bounds` 或保留调用方指定的固定画框。
 公开接口与版本规则见[接口约定](COMPATIBILITY.md)。
 
+### 数值散点的图元
+
+用 `table::read_columns` 读入[数值表](HELIXLANG.md#294-从-tsv-读表)，把
+`Var::Columns("samples".into(), columns)` 放在顶层输入的 `samples` 键下。
+没有指定 `error` 时，一个内置标记系列生成一个 `Item::Markers(batch)`。
+图例仍单独绘制。整批共用一条来源，`Figure.items.len()` 只计一次。
+
+`batch.centers()` 返回按绘制顺序排列的中心切片，已包含外层变换。
+需要轮廓时遍历 `batch.paths()`，每次得到一个带样式的 `Item::Path`。
+重复坐标要逐次绘制，合并填充会改变半透明标记重叠处的颜色。
+指定误差列时，编译器仍按行交替放置误差线和标记。
+
 ### 图稿输入与顶层绑定
 
 把原文、`&Vars` 和 `&Font` 交给 [`parse::parse_with`](../src/syntax/parse/mod.rs) 可以取得带行号的 `Vec<Stmt>`。

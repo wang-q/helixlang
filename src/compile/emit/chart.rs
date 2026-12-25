@@ -106,6 +106,7 @@ enum SeriesMark {
 }
 
 struct Series {
+    batch: bool,
     bars: Option<Vec<f64>>,
     gap: f64,
     scatter: bool,
@@ -584,6 +585,7 @@ impl Compiler<'_> {
         let mut keys = self.keys(block(k)?);
         let has_error = keys.items.iter().any(|k| k.name == "error");
         let categorical = categories.is_some();
+        let mut batch = false;
         let points = if k.name == "scatter"
             && let Some(data) = keys.items.iter().find(|key| {
                 key.name == "data" && matches!(key.value, Some(Value::Str(_)))
@@ -599,6 +601,7 @@ impl Compiler<'_> {
                 ));
             }
             let data = keys.take("data").unwrap();
+            batch = !has_error;
             self.numeric_samples(&mut keys, &data, word(&data)?)?
         } else {
             samples(categories, &mut keys, k)?
@@ -658,6 +661,7 @@ impl Compiler<'_> {
                 .ok_or_else(|| err(k, "Bars require a fill"))?;
             self.report_leftovers(&keys);
             return Ok(Series {
+                batch: false,
                 bars: Some(upper),
                 gap: f64::INFINITY,
                 scatter: false,
@@ -750,6 +754,7 @@ impl Compiler<'_> {
             return Err(err(k, "A chart series needs a visible stroke"));
         }
         Ok(Series {
+            batch,
             bars: None,
             gap,
             scatter: k.name == "scatter",
@@ -1251,6 +1256,27 @@ impl Plot<'_, '_> {
                 if edges.is_empty() && !stacked {
                     group += 1;
                 }
+            } else if s.batch
+                && let Some(SeriesMark::Builtin(spec)) = &s.mark
+            {
+                let centers = s
+                    .points
+                    .iter()
+                    .map(|&(a, b, _)| self.frame.apply(P::new(x.map(a), y.map(b))))
+                    .collect();
+                self.compiler
+                    .push(Item::Markers(Box::new(crate::ir::Markers {
+                        centers,
+                        mark: mark::prepare(
+                            spec,
+                            &solid,
+                            (
+                                self.frame.cos * self.frame.s,
+                                self.frame.sin * self.frame.s,
+                            ),
+                            1.,
+                        ),
+                    })));
             } else {
                 for run in runs(&s.points, s.gap) {
                     has_line |= !s.scatter && run.len() > 1;

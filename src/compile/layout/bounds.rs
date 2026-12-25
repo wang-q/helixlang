@@ -200,6 +200,7 @@ pub(in crate::compile) fn shape_bounds(item: &Item, font: &Font) -> Option<Bound
 /// window, and the part of the drawing it shows has to be cut at its edge.
 pub(in crate::compile) fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     match item {
+        Item::Markers(batch) => bounds_of(&batch.extremes()?, font),
         // A window is as big as the window, not as big as what shows through it:
         // PGF stops counting the picture's size the moment a path is used as a
         // clip (`basiclayer/pgfcorepathusage.code.tex:172`), so everything inside

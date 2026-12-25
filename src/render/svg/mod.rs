@@ -376,6 +376,11 @@ fn write_ink(
         }
     };
     match item {
+        Item::Markers(batch) => {
+            for path in batch.paths() {
+                write_item(out, &path, None, font, defs, mode)?;
+            }
+        }
         // A clip is a region and what shows through it. The region is written
         // into `<clipPath>` as the ordinary element it is: SVG reads the raw
         // geometry of a clip's children and ignores their ink, so the same

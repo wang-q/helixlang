@@ -3,9 +3,40 @@
 use super::{Anchor, MathBox, MathPart, MathStyle, P, Rgba, Seg, Style, Subpath};
 use crate::font::{Cut, Face};
 
+/// A scatter series with shared marker settings and ordered world-space centers.
+#[derive(Clone, Debug)]
+pub struct Markers {
+    pub(crate) centers: Vec<P>,
+    pub(crate) mark: crate::mark::Prepared,
+}
+
+impl Markers {
+    /// Positions in painting order, including duplicates.
+    pub fn centers(&self) -> &[P] {
+        &self.centers
+    }
+
+    /// Expand one ordinary path at a time, retaining the original rounding order.
+    pub fn paths(&self) -> impl ExactSizeIterator<Item = Item> + '_ {
+        self.centers.iter().map(|&p| self.mark.at(p))
+    }
+
+    // Each coordinate of every path point increases monotonically with the
+    // corresponding center coordinate. Two opposite corners cover both axes.
+    pub(crate) fn extremes(&self) -> Option<[Item; 2]> {
+        let mut bounds = super::Bounds::point(*self.centers.first()?);
+        for &p in &self.centers {
+            bounds.include(p);
+        }
+        Some([self.mark.at(bounds.min), self.mark.at(bounds.max)])
+    }
+}
+
 /// One drawing instruction.
 #[derive(Clone, Debug)]
 pub enum Item {
+    /// Built-in scatter marks painted individually in input order.
+    Markers(Box<Markers>),
     /// Isolated transparency group. Excluded child indices affect only measurement.
     Opacity {
         opacity: f32,
@@ -211,6 +242,12 @@ impl Item {
     /// Whether every geometric number in this item is finite.
     pub(crate) fn geometry_is_finite(&self) -> bool {
         let finite = match self {
+            Item::Markers(batch) => {
+                batch.centers.iter().all(|p| p.is_finite())
+                    && batch
+                        .extremes()
+                        .is_some_and(|items| items.iter().all(Item::geometry_is_finite))
+            }
             Item::Line { pts, .. } => pts.iter().all(|p| p.is_finite()),
             Item::Curve { p0, c1, c2, p3, .. } => {
                 p0.is_finite() && c1.is_finite() && c2.is_finite() && p3.is_finite()

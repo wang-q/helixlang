@@ -81,3 +81,68 @@ fn repeated_series_are_charged_before_emission() {
         "{errors:?}"
     );
 }
+
+#[test]
+fn batch_preserves_order_alpha_limits_and_sources() {
+    use helixlang::{Font, Item, compile_files, pdf};
+    let rows = Vars::from([("t".into(), table::read(DATA).unwrap().rows)]);
+    for shape in ["Circle", "Diamond", "To"] {
+        let src = PLOT.replace(
+            "error='d'",
+            &format!("mark='{shape}',stroke=alpha('accent',0.35),legend='Sample'"),
+        );
+        let original = compile_with(&src, &rows).unwrap();
+        let mapped = compile_files(
+            "main.hxs",
+            &[("main.hxs".into(), src)].into(),
+            &columns(DATA),
+            Font::builtin(),
+        )
+        .unwrap();
+        let fig = mapped.figure();
+        let (index, batch) = fig
+            .items
+            .iter()
+            .enumerate()
+            .find_map(|(i, item)| match item {
+                Item::Markers(batch) => Some((i, batch)),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(batch.centers().len(), 3);
+        assert_eq!(batch.centers()[1], batch.centers()[2]);
+        assert_ne!(batch.centers()[0], batch.centers()[1]);
+        assert_eq!(mapped.origins()[index].line, 1);
+        svg::to_svg_with_source_map(fig, mapped.origins()).unwrap();
+        assert_eq!(svg::to_svg(fig), svg::to_svg(&original));
+        #[cfg(feature = "png")]
+        assert_eq!(
+            helixlang::png::to_png(fig, 1).unwrap(),
+            helixlang::png::to_png(&original, 1).unwrap()
+        );
+        assert_eq!(pdf::to_pdf(fig).unwrap(), pdf::to_pdf(&original).unwrap());
+    }
+}
+
+#[test]
+#[cfg(feature = "png")]
+fn transformed_batches_keep_series_and_group_order() {
+    use helixlang::{png, terminal};
+    let rows = Vars::from([("t".into(), table::read(DATA).unwrap().rows)]);
+    let body = PLOT.replace(
+        "error='d');",
+        "mark='Triangle') | scatter(data=@t,x='x',y='y',stroke='warm');",
+    );
+    for transform in ["scale=1", "rotate=37", "scale=-2", "opacity=0.5"] {
+        let src = format!("draw group({transform}) {{ {body} }}");
+        let a = compile_with(&src, &rows).unwrap();
+        let b = compile_with(&src, &columns(DATA)).unwrap();
+        assert_eq!(svg::to_svg(&a), svg::to_svg(&b));
+        assert_eq!(png::to_png(&a, 1).unwrap(), png::to_png(&b, 1).unwrap());
+        let expected = terminal::render(&a, &Default::default());
+        if transform == "scale=1" {
+            assert!(expected.is_ok());
+        }
+        assert_eq!(expected, terminal::render(&b, &Default::default()));
+    }
+}
