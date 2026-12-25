@@ -110,7 +110,7 @@ draw @frame | with(width=12, stroke="#ff0000");
 
 TikZ 的 `transform shape` 把外层变换也作用在节点上。手册第 244 页第三行的 B 转了
 90° + 60°（`pgfmanual-en-tikz-shapes.tex:1795–1810`）。在 HXS 中，形状的 `rotate`
-同时转动边框和框内文字，多边形的 `borderrotate` 只转边框。组缩放改变几何尺寸，字号单独给出。
+同时转动边框和框内文字，多边形的 `borderrotate` 只转边框。[组的缩放](02-shapes.md#缩放组里的尺寸)改变几何尺寸，字号单独给出。
 [旋转图例](../topics/coordinates.md#形状自己转)可用来核对各方位锚点的位置。
 
 `fit` 取已有形状的边界来定框。PGF 见 `tikzlibraryfit.code.tex:22`，

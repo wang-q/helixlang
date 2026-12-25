@@ -223,9 +223,9 @@ draw rect([185, 60], size=[60, 36], text="abc", corner=12, stroke="text_dim");
 ### 字撑开框
 
 不写尺寸时，框的宽是字的墨盒宽加两边的 `inset`，高是这一行的上伸与下伸加两边的 `inset`。
-`circle` 的半径取这个框的半对角线（`pgfmoduleshapes.code.tex:1198-1250`），`ellipse` 的
-两条半轴取字框的 `√2` 倍（`pgflibraryshapes.geometric.code.tex:39-40`）：两种取法都让字框的
-四个角落在边框里，取半宽会切掉宽字的角。
+`circle` 的半径取这个框的半对角线（`pgfmoduleshapes.code.tex:1198-1250`）。
+`ellipse` 的两条半轴分别取字框半宽和半高的 `√2` 倍（`pgflibraryshapes.geometric.code.tex:39-40`）。
+两种形状的边界都经过字框的四个角。
 
 ```hxs
 draw rect([0, 0],[300, 140], fill="bg");
@@ -246,10 +246,10 @@ draw ellipse([250, 70], text="椭圆", rotate=-20, stroke="warm");
 </svg>
 <!-- /fig -->
 
-圆的半径比字的半宽大，因为要够到字的角。椭圆的 `rotate` 转的是整个形状：边、方位词与字一
-起转（`coordinates.md` 的「形状自己转」）。TikZ 的 `transform shape` 是同一个角，只是它从外层
-来：那里外层的 `rotate` 只转坐标，要它落到节点上才写这个键，落下来就是把两个角加起来，所以
-这里写一个和。缩放同理，`scale` 写进 `size` 与 `font`。
+左、中两个圆分别按文字和公式确定半径。右边的椭圆顺时针转了 20°，框里的字和方位锚点也转过相同角度，
+见[形状自己转](coordinates.md#形状自己转)。TikZ 用 `transform shape` 把外层变换也作用在节点上。
+在 HXS 中，形状和组的 `rotate` 角度相加。要把带字的形状整体放大，可以按相同比例调整
+形状的尺寸、字号 `font` 和内边距 `inset`。
 
 ### 下限
 
@@ -499,8 +499,8 @@ draw line([150, 60],"p", stroke="warm", dash=[4,4]);
 ## 框里的字
 
 形状里的字号由 `font` 给，默认 12。字号变大时，按字定尺寸的框也会变大。
-组的 `scale` 会缩放框的 `size`，字号保持原值。缩放组里要把形状和文字分开画，
-见[缩放组里的尺寸](../design/02-shapes.md#缩放组里的尺寸)。
+`group(scale=2)` 会把框的宽高放大一倍，字号保持原值。在这样的组内，
+要[分开画形状和文字](../design/02-shapes.md#缩放组里的尺寸)，公式也一样。
 
 用 [`--svg-embed`](../HELIXLANG.md#41-元素与属性) 导出时，字体随图保存，框里的字仍可选中。导出后用 `tools/subset_svg.py --woff2` 裁剪并压缩字体，文字仍留在 SVG 中。用 `--svg-outline` 时，字转为路径。两种方式都保留框的大小与锚点位置。
 

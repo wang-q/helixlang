@@ -330,16 +330,34 @@ fn inset_without_words_is_a_typo() {
     );
 }
 
-/// The frame is geometry; the words are type. A group's `scale` moves the point
-/// a node sits on and nothing else, so a node inside one is refused rather than
-/// drawn with its words hanging out of the box.
 #[test]
-fn a_node_is_not_something_scale_may_stretch() {
-    let message = err("draw group(scale=2) {\n  draw rect([0, 0], text=\"hi\");\n}\n");
-    assert!(
-        message.contains("cannot be inside `scale`"),
-        "字不缩，框也不该缩：{message}"
-    );
+fn scaled_shapes_need_separate_content_even_with_fixed_dimensions() {
+    for shape in [
+        "rect([0,0], text='hi')",
+        "rect([0,0], size=[60,40], text='hi')",
+        "ellipse([0,0], size=[60,40], math='x')",
+        "circle([0,0], r=20, text='hi')",
+    ] {
+        let message = err(&format!("draw group(scale=2) {{ draw {shape}; }}"));
+        assert!(message.contains("combined group scale of 1"), "{message}");
+        assert!(message.contains("separately"), "{message}");
+    }
+
+    let separate = ok("draw group(scale=2) {
+        draw rect([0,0], size=[60,40]);
+        draw text([0,0],'hi', anchor='center');
+    }");
+    assert_eq!(size(&separate), (120., 80.));
+    assert!(matches!(separate.items[1], Item::Text { size: 12., .. }));
+}
+
+#[test]
+fn nested_scales_can_cancel_for_a_shape_with_content() {
+    let nested = ok("draw group(scale=2) {
+        draw group(scale=0.5) { draw rect([0,0], size=[60,40], text='hi'); }
+    }");
+    assert_eq!(size(&nested), (60., 40.));
+    assert!(matches!(nested.items[1], Item::Text { size: 12., .. }));
 }
 
 /// The collect pass sizes a named shape before the writer runs, so it has to

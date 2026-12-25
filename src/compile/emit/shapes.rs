@@ -83,6 +83,16 @@ fn poly_ink(
     }
 }
 
+fn scaled_node_error(line: u32, shape: &str) -> Diag {
+    Diag {
+        line,
+        col: 1,
+        msg: format!(
+            "`{shape}` with `text` or `math` requires a combined group scale of 1. Draw the shape and its content separately."
+        ),
+    }
+}
+
 impl Compiler<'_> {
     pub(in crate::compile) fn scaled_radius(
         &mut self,
@@ -133,12 +143,7 @@ impl Compiler<'_> {
             return;
         }
         if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "A text-sized shape cannot be inside `scale`: the box scales with coordinates while the text does not; either write an explicit `size` or make the text a separate `text`"
-                    .into(),
-            });
+            self.diags.push(scaled_node_error(line, "rect"));
             return;
         }
         // The label and its marks share the expanded typography settings.
@@ -386,12 +391,7 @@ impl Compiler<'_> {
         self.report_leftovers(&keys);
         self.no_ends(&style, line, "`ellipse`");
         if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "A text-sized ellipse cannot be inside `scale`: its axes scale with coordinates while the text does not; either write an explicit `size` or make the text a separate `text`"
-                    .into(),
-            });
+            self.diags.push(scaled_node_error(line, "ellipse"));
             return;
         }
         // An ellipse asks for the box it is inscribed in, and a box has
@@ -527,12 +527,7 @@ impl Compiler<'_> {
         self.report_leftovers(&keys);
         self.no_ends(&style, line, "`circle`");
         if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
-            self.diags.push(Diag {
-                line,
-                col: 1,
-                msg: "A text-sized circle cannot be inside `scale`: its radius scales with coordinates while the text does not; either write an explicit `r` or make the text a separate `text`"
-                    .into(),
-            });
+            self.diags.push(scaled_node_error(line, "circle"));
             return;
         }
         let Some((local_center, local_r)) =
