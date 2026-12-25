@@ -47,8 +47,7 @@ draw [0,0] | circle(@r, fill="accent");
 ## 从源码运行
 
 当前版本：0.3.2。可用 `cargo install helixlang` 安装发布版。
-**本页示例使用开发中的 0.4 语法。** 构建本分支需要 Rust 1.97.1 或更新版本，
-同级目录 `../helixexpr` 须含提交 `2b16f9c` 的[命名参数接口](docs/maintenance/README.md#依赖与发行)。
+**本页示例使用开发中的 0.4 语法。** 构建本分支需要 Rust 1.97.1 或更新版本。
 在 HelixLang 仓库根目录运行以下命令。
 
 ```console

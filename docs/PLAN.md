@@ -4,11 +4,11 @@
 
 ## 公共表达式库
 
-0.4.0 开发版从[同级仓库](maintenance/README.md#依赖与发行)读取带命名参数接口的 HelixExpr。
+0.4.0 开发版使用 crates.io 发布的 [HelixExpr 0.1.5](maintenance/README.md#依赖与发行)。
 现行语法和示例见[规范目录](spec/README.md)，接入过程见[跨宿主联测与测量](maintenance/helixexpr.md)。
 
-- [ ] 带命名参数接口的 HelixExpr 发布后，[更新依赖](maintenance/README.md#更新依赖)，同步原生和 WASM 锁文件。
-- [ ] 按[发布前核对](maintenance/README.md#发布前核对)复查图稿、宿主接口和输出，在没有同级源码的目录里验证发布包。
+- [x] 将原生和 WASM 构建切换到 HelixExpr 0.1.5，同步两份锁文件。
+- [x] 按[发布前核对](maintenance/README.md#发布前核对)复查图稿、宿主接口和输出，在没有同级源码的目录里验证发布包。
 
 ## 大规模系统发育树
 

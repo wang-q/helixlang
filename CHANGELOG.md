@@ -5,7 +5,7 @@
 ### Breaking changes for 0.4
 
 HXS accepts complete HelixExpr programs. Native and WebAssembly builds
-use the named argument API in the sibling HelixExpr checkout.
+use the named argument API in HelixExpr 0.1.5 from crates.io.
 The public `helixlang::expr` path re-exports the crate so Rust hosts can
 pass values and closures directly.
 

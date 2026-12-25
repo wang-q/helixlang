@@ -10,10 +10,10 @@
 [联测脚本](../../tools/check_expr_hosts.py)用 `cargo metadata --locked` 找到本次构建的 HelixExpr，
 在临时目录解包指定版本的 tva，无需切换工作目录中的分支。
 
-[公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/cases.md)有 12 组共 386 条用例。
+[公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.5/docs/spec/cases.md)有 12 组共 393 条用例。
 [图稿入口](../../tests/expr_host/corpus.rs)读取每条用例的源码和阶段，
 脚本核对这些输入与本次使用的公共库规范一致。
-全部用例先原样执行。202 条成功用例核对返回值、类型和顶层绑定，184 条错误用例核对首错类别、
+全部用例先原样执行。204 条成功用例核对返回值、类型和顶层绑定，189 条错误用例核对首错类别、
 行列和原文片段。再在每条用例之前插入一个圆，按新行号复查结果和首错。成功用例还在每个
 完整语句之后分别插入同一个圆，核对闭包调用的值或错误范围。嵌入绘图参数时，数值和文本分别
 放进坐标和文字位置，语法错误核对带分号的写法，其他错误放在同一个表达式块中。
@@ -28,7 +28,7 @@
 把独立程序定义的函数传入图稿，在图稿中调用并捕获它，再将新函数交回独立程序求值。
 
 [单位圆](../spec/coordinates.md#用单位圆核对角度)用 HXS 的 `rad` 换算角度，再用公共库里的正弦和余弦求坐标。
-用 v0.1.3 的 `hxe -E` 单独核对时，将 `30 | rad()` 换成 `30 * (3.141592653589793 / 180)`，
+用 v0.1.5 的 `hxe -E` 单独核对时，将 `30 | rad()` 换成 `30 * (3.141592653589793 / 180)`，
 将两条 `draw` 换成末尾不带分号的 `[@px,@py]`。结果约为 `[362.5833,335]`。
 [完整图稿](../tutorials/01-a-unit-circle.hxs)的切线端点横坐标为 380，纵坐标约为 345.0555。
 [单位圆测试](../../tests/expr_baseline.rs)用弧度单独计算两处坐标。
@@ -52,8 +52,8 @@
 其中 1,061 条成功且结果相符，通用表的标量浮点数允许绝对误差小于 `1e-10`。
 两边都报错的 250 条分别核对[通用诊断](../../tools/tva_expr/errors-cases.tsv)和
 [按行诊断](../../tools/tva_expr/errors-rows.tsv)中的类别与可用位置。
-其余 90 条分别断言两边的不同结果，差异见 HelixExpr 的[迁移说明](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/maintenance/migration.md)。
-[测试来源](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
+其余 90 条分别断言两边的不同结果，差异见 HelixExpr 的[迁移说明](https://github.com/wang-q/helixexpr/blob/v0.1.5/docs/maintenance/migration.md)。
+[测试来源](https://github.com/wang-q/helixexpr/blob/v0.1.5/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
 
 [命令行对照](../../tools/check_tva_expr.py)用原手册的 8 条命令处理 `diamonds.tsv` 的 53,940 行，
 逐字节比较 5 种输出模式及 `extend`、`mutate` 两个别名。换文件时交换列序，

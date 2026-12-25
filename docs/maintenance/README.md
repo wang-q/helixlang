@@ -1,7 +1,7 @@
 # 构建、核对与发行
 
-日常构建在 HelixLang 根目录运行 `cargo build --locked`。开发版还需下文所列的同级源码。
-发行前的未完成事项见[下一步计划](../PLAN.md#公共表达式库)。日常改动按[测试范围](#测试范围)选择用例，发行前按[检查清单](#发布前核对)逐项运行。
+日常构建在 HelixLang 根目录运行 `cargo build --locked`。
+日常改动按[测试范围](#测试范围)选择用例，发行前按[检查清单](#发布前核对)逐项运行。
 
 - [HelixExpr 与绘图宿主](helixexpr.md)核对公共程序、命令行、表格输入、构建开销和浏览器内存。
 - [外部树与点列](hosts.md)比较 necom 的节点输入、Rust 图表与 tva 的终端布局，记录大批量输入的资源用量。
@@ -9,28 +9,23 @@
 
 ## 依赖与发行
 
-命名参数使用同级 [HelixExpr](https://github.com/wang-q/helixexpr) 仓库的提交 `2b16f9c`。
-它在 v0.1.3 的 `embed::Source` 上增加 `with_named_arguments`，由宿主登记接受命名参数的函数。
-[根包清单](../../Cargo.toml)暂用 `helixexpr = { path = "../helixexpr", default-features = false }`。
-原生、WASM 和宿主联测都使用这一份源码。两份锁文件对路径依赖只记录包名、版本和依赖关系。
-该提交的包版本仍是 `0.1.3`，核对命名参数接口时还要检查同级仓库的提交号。
+[根包清单](../../Cargo.toml)从 crates.io 引入 [HelixExpr](https://github.com/wang-q/helixexpr) 0.1.5，关闭默认特性。
+绘图宿主通过 `embed::Source::with_named_arguments` 登记接受命名参数的函数。
 `hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
 
 表达式中的函数和图形构造函数共用名字。更新时先核对新增函数和参数签名，
 再用[跨宿主联测](helixexpr.md#跨宿主联测)检查原生程序、命令行和表格输入。
-带命名参数接口的版本发布后，才能把路径依赖改为 crates.io 版本并打包 HelixLang。
 
 ### 更新依赖
 
-使用同级源码时，在 HelixLang 根目录核对提交和两份依赖树。
+在 HelixLang 根目录核对原生和 WASM 两份依赖树。
 
 ```console
-$ git -C ../helixexpr rev-parse --short HEAD
 $ cargo tree --locked -i helixexpr
 $ cargo tree --locked --manifest-path skills/helixlang/maintain/wasm/Cargo.toml --target wasm32-unknown-unknown -i helixexpr
 ```
 
-改用发布包时，先核对新版本的库接口和最低 Rust 版本。在根包清单中把路径改成版本要求，
+更新时先核对新版本的库接口和最低 Rust 版本。在根包清单中更新版本要求，
 保留 `default-features = false`。将 `VERSION` 设为目标版本号，分别更新原生和 WASM 锁文件。
 
 ```bash
@@ -97,7 +92,7 @@ $ python3 docs/gallery/tools/gallery.py --check --out target/wasm-dist/pages/gal
   画廊数据不随源码提交。打包时从站点副本生成 `data.js`，最后一条命令再用工作目录里的文档核对它。
   [网页工作线程](../../tools/test_gallery.mjs)编译画廊里的每张图，技能包解压后再自检。
 
-切换到发布包后，在没有同级 HelixExpr 源码的检出目录中运行以下命令。
+在没有同级 HelixExpr 源码的检出目录中运行以下命令。
 [构建工作流](../../.github/workflows/build.yml)还会测试解包后的模板和图稿。
 
 ```console

@@ -39,7 +39,8 @@ Rust 的 `execute` 返回 `Execution`。`result` 为 `Option<expr::Value>`，`fi
 
 ## 文件与表达式
 
-以下文法沿用 HelixExpr 的 [`Expression` 与 `Target`](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/syntax.md#程序)。
+以下文法沿用 HelixExpr 的 [`Expression` 与 `Target`](https://github.com/wang-q/helixexpr/blob/v0.1.5/docs/spec/syntax.md#程序)。
+内置函数 `window` 接受 `step`，如 `window([1,2,3,4],2,step=2)`。
 绘图宿主指定的部分函数还接受[命名参数](graphics.md#位置选项与次序)。从 `File` 开始，读完所有记号。
 
 ```ebnf
@@ -87,7 +88,7 @@ Block     = "{" { Statement } "}" ;
 
 ## 绑定与闭包
 
-按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.1.3/docs/spec/evaluation.md)，
+按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.1.5/docs/spec/evaluation.md)，
 先在原有环境中计算 `as` 左侧，再引入新名字。
 
 ```helixexpr

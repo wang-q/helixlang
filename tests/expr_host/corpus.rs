@@ -87,7 +87,7 @@ fn original_programs_keep_their_values_types_and_bindings() {
             compare(&format!("{before}{DRAWING}{after}"), Some(at));
         }
     }
-    assert_eq!(count, 202);
+    assert_eq!(count, 204);
 }
 
 #[test]
@@ -191,5 +191,5 @@ fn original_and_embedded_errors_keep_their_kind_and_location() {
         let drawing = format!("// 中文\n{prefix}{src}{suffix}");
         check_error(&src, &drawing, 2, prefix.chars().count());
     }
-    assert_eq!(count, 184);
+    assert_eq!(count, 189);
 }

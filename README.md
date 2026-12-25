@@ -57,8 +57,7 @@ Add a semicolon to that line to keep the drawing and omit the return value.
 
 Current release: 0.3.2, available with `cargo install helixlang`.
 **The examples here use the 0.4 development syntax.** Build this checkout with
-Rust 1.97.1 or later and a sibling `../helixexpr` checkout containing
-[the named argument API](docs/maintenance/README.md#依赖与发行) from `2b16f9c`.
+Rust 1.97.1 or later.
 Run these commands at the root of HelixLang.
 
 ```console

@@ -50,7 +50,7 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 
 站点地址：`https://<owner>.github.io/helixlang/gallery/`。
 
-打包时 `tools/test_gallery.mjs` 加载实际的编辑器脚本和 Web Worker，原样运行 386 条公共规范用例，
+打包时 `tools/test_gallery.mjs` 加载实际的编辑器脚本和 Web Worker，原样运行 393 条公共规范用例，
 比较追踪来源前后的结果和诊断。另核对默认图稿、变量着色、错误位置以及每张卡片的 SVG。
 横评与代码量视图的九份 HXS 也由同一工作线程重画，
 逐字节比对页面上的 SVG。函数图的四条曲线各取 181 个点。双螺旋的四条曲线各取 97 个点，

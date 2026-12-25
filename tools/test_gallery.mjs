@@ -165,7 +165,7 @@ function checkSlotErrors(src, stage, error) {
 // the worker may require a semicolon or a drawing around a returned value.
 const corpus = readFileSync(new URL('../tests/expr_host/cases.tsv', import.meta.url), 'utf8');
 const cases = corpus.trimEnd().split(/\r?\n/);
-assert.equal(cases.length, 386);
+assert.equal(cases.length, 393);
 for (const row of cases) {
   const [src, stage] = row.split('\t');
   const plain = compile(src);

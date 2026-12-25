@@ -235,6 +235,13 @@ window(null,2,0)	求值
 "中"; window([],1,-1)	求值
 window([1],1,1.5)	求值
 window([1],1,null)	求值
+window([1,2,3,4,5],3,step=2)==[[1,2,3],[3,4,5]]	结果
+([1,2,3,4,5] | window(3,step=2))==[[1,2,3],[3,4,5]]	结果
+window([1,2,3],1,step=0)	求值
+window([1,2,3],1,step=null)	求值
+window([1,2],1,1,step=2)	语法
+window([1,2],1,size=2)	语法
+window([1,2],step=2)	检查
 frequency(["b","a","b"])==[["b",2],["a",1]]	结果
 frequency([1.0,1,true,null,null])==[[1.0,2],[true,1],[null,2]]	结果
 is_float(first(first(frequency([1.0,1]))))	结果
