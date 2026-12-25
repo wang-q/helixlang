@@ -62,7 +62,7 @@ count(@xs)
 [设计笔记](https://github.com/wang-q/helixlang/blob/main/docs/design/README.md)保存算法与参考实现的对照。[语法结构图](https://github.com/wang-q/helixlang/blob/main/docs/GRAMMAR.md)说明当前编译器如何执行这些规则。
 构建、发行和各次测量见[维护目录](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/README.md)。
 
-公用的词法、表达式、值和函数遵循 [HelixExpr 规范](https://github.com/wang-q/helixexpr/tree/v0.1.5/docs/spec)。
+公用的词法、表达式、值和函数遵循 [HelixExpr 规范](https://github.com/wang-q/helixexpr/tree/v0.1.6/docs/spec)。
 HelixLang 在此基础上提供绘图函数、命名参数、绘图指令和输入环境。构建所用的公共库见[依赖与发行](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/README.md#依赖与发行)。
 比较不同宿主前，先核对各自提供的输入和函数。例如 `hxs --data` 提供整张表，`hxe` 可以逐行提供字段。
 

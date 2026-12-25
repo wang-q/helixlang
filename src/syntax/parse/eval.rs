@@ -201,10 +201,20 @@ impl<'s> Drawing<'s> {
     }
 }
 
+impl Drawing<'_> {
+    fn with_work<T>(&self, run: impl FnOnce(&mut expr::WorkBudget) -> T) -> T {
+        #[cfg(test)]
+        if let Some(work) = &self.work {
+            return run(&mut work.borrow_mut());
+        }
+        run(&mut expr::WorkBudget::default())
+    }
+}
+
 impl Plan<'_> {
     pub fn value(&self, vars: &Bindings, drawing: &Drawing) -> Result<Value, Fault> {
         self.run(vars, drawing, |program, values, host| {
-            program.eval_detailed_with(values, host)
+            drawing.with_work(|work| program.eval_detailed_in(values, host, work))
         })?
         .ok_or_else(|| {
             Fault::new(self.offset, "A drawing expression must return a value")
@@ -217,7 +227,7 @@ impl Plan<'_> {
         drawing: &Drawing,
     ) -> Result<expr::Evaluation, Fault> {
         self.run(vars, drawing, |program, values, host| {
-            program.eval_bindings_with(values, host)
+            drawing.with_work(|work| program.eval_bindings_in(values, host, work))
         })
     }
 
@@ -228,7 +238,9 @@ impl Plan<'_> {
         outputs: &mut Vec<expr::Evaluation>,
     ) -> Result<(), Fault> {
         self.run(vars, drawing, |program, values, host| {
-            program.eval_segments_with(values, host, |part| outputs.push(part))
+            drawing.with_work(|work| {
+                program.eval_segments_in(values, host, work, |part| outputs.push(part))
+            })
         })
     }
 
@@ -270,17 +282,24 @@ impl Plan<'_> {
         }
         let mut message = None;
         eval(&self.program, &values, &mut |name, args| {
-            let value = if graphic::arity(name).is_some() {
-                graphic::call(name, args)
-            } else {
-                call(drawing.font, name, args).map_err(Into::into)
-            };
-            value.map_err(|reason| {
+            host_call(drawing.font, name, args).map_err(|reason| {
                 message = Some(reason);
                 Kind::Domain
             })
         })
         .map_err(|e| report(e, message))
+    }
+}
+
+pub(super) fn host_call(
+    font: &Font,
+    name: &str,
+    args: &[Value],
+) -> Result<Value, graphic::CallError> {
+    if graphic::arity(name).is_some() {
+        graphic::call(name, args)
+    } else {
+        call(font, name, args).map_err(Into::into)
     }
 }
 

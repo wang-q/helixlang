@@ -24,8 +24,8 @@ values beyond the drawing coordinate range.
 
 ### Breaking changes for 0.4
 
-HXS accepts complete HelixExpr programs. Native and WebAssembly builds
-use the named argument API in HelixExpr 0.1.5 from crates.io.
+HXS accepts complete HelixExpr programs with static imports disabled. Native and WebAssembly builds
+use the named argument API in HelixExpr 0.1.6 from crates.io.
 The public `helixlang::expr` path re-exports the crate so Rust hosts can
 pass values and closures directly.
 

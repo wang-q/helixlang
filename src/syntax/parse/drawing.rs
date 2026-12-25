@@ -84,6 +84,8 @@ pub(super) struct Drawing<'s> {
     pub font: &'s Font,
     pub row: Option<InputRow<'s>>,
     pub source_id: Arc<str>,
+    #[cfg(test)]
+    pub work: Option<std::cell::RefCell<expr::WorkBudget>>,
     pub expressions: expr::embed::Source<'s>,
     pub tokens: Vec<Token<'s>>,
     pub index: SourceIndex<'s>,
@@ -122,6 +124,8 @@ impl<'s> Drawing<'s> {
             font,
             row,
             source_id: Arc::from("hxs"),
+            #[cfg(test)]
+            work: None,
             expressions: expr::embed::Source::new(source)
                 .with_named_arguments(super::graphic::named_arguments),
             tokens: Vec::new(),
@@ -148,16 +152,26 @@ impl<'s> Drawing<'s> {
             Root::File(row) => (row, 0),
             Root::Picture => (None, 1),
         };
-        let scope = Rc::new(Scope::default());
-        let mut drawing = Self::new(source, vars, font, row);
+        let drawing = Self::new(source, vars, font, row);
         // A complete expression program is independent of the drawing grammar,
         // including its limit on paired delimiters. Never retry a failed
         // binding or evaluation as a drawing.
-        if depth == 0
-            && let Ok(tree) = drawing.expressions.program_with_registry(eval::arity)
-        {
+        let tree = (depth == 0)
+            .then(|| drawing.expressions.program_with_registry(eval::arity).ok())
+            .flatten();
+        Self::run_body(drawing, depth, 0, tree)
+    }
+
+    pub(super) fn run_body(
+        mut drawing: Self,
+        depth: usize,
+        start: usize,
+        tree: Option<expr::Expression<'s>>,
+    ) -> Result<Self, Vec<Diag>> {
+        let scope = Rc::new(Scope::default());
+        if let Some(tree) = tree {
             let out = drawing
-                .bind(tree, 0, &scope)
+                .bind(tree, start, &scope)
                 .and_then(|plan| plan.evaluate(&scope.values, &drawing))
                 .map_err(|fault| vec![drawing.diag(fault)])?;
             drawing.bindings = out.bindings;
@@ -175,8 +189,9 @@ impl<'s> Drawing<'s> {
                 ),
             }]
         })?;
+        let first = drawing.tokens.partition_point(|t| t.start < start);
         let mut block = drawing
-            .split(0..drawing.tokens.len(), depth)
+            .split(first..drawing.tokens.len(), depth)
             .map_err(|fault| vec![drawing.diag(fault)])?;
         if let Err(fault) = drawing.block(&mut block, scope, None) {
             drawing.pending = Some(drawing.diag(fault));
