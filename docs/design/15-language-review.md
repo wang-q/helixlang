@@ -38,15 +38,55 @@ Name `dot` is already taken by `circle` on line 5
 
 以上差异可分别从[图元值](../spec/graphics.md)、[图块测试](../../tests/pic.rs)和[公共程序用例](../../tests/expr_host/cases.tsv)核对。保留 `each` 和 `usepic`，不据此增加新的调用语法。
 
-## 下一张验证图
+## 分组图实测
 
-沿用 [groups.tsv](../topics/groups.tsv) 和原图的两套纵轴。先用现有函数把两组信号的标记放到上下两个面板，再把同一个函数用于图例。保留原图，另做一份实验图，记录需要手算的坐标和重复传入的参数。
+用 [groups.tsv](../topics/groups.tsv) 的五行数据画两个面板。上图显示平均 GC，下图显示记录数。每个面板的两条折线各有五个样本，另用同一个函数在样本和图例处放置圆内带短直线的标记。原图用系列的 `legend` 选项生成图例，实验图把图例的标记与文字单独画出。
 
-1. 核对同一行在上下两个面板的横坐标。4150 kb 处正信号组的均值为 52.5566%，记录数为 875。改变面板宽度后再核对一次。
-2. 只改一处标记定义，检查两幅图和图例是否同时更新。若必须重复坐标换算，先查图表比例尺能否供普通图元使用。
-3. 把标记函数直接写入图稿和由 Rust 调用方提供数据的两种结果作对照。固定字体与输入，比较图元顺序、坐标、样式和 SVG。另用重复位置名核对报错位置。
+将下面的图稿保存为 `out/review.hxs`，在仓库根目录运行 `cargo run --bin hxs -- out/review.hxs --data docs/topics/groups.tsv`。下表最后一行对应这份图稿。
 
-若两份独立图稿都要复制同一组定义，再按[跨文件复用](../ROADMAP.md#再试跨文件复用)比较导入定义和按位置引入内容。先记录定义依赖的变量、加载顺序和同名冲突，再决定是否需要模块语法。
+```hxs
+3700 as @lo; 4300 as @hi;
+420 as @right;
+options(x_axis=options(min=@lo,max=@hi,ticks=options(step=100))) as @axis;
+(c => group([circle([0,0],3,fill=@c), line([-2,0],[2,0],stroke="text")])) as @mark;
+draw chart([62,207],[@right,312],style=@axis,y_axis=options(min=10,max=60))
+ | line(data=@groups,x="kb",y="neg",stroke="accent")
+ | line(data=@groups,x="kb",y="pos",stroke="warm");
+draw chart([62,46],[@right,138],style=@axis,y_axis=options(min=400,max=900))
+ | line(data=@groups,x="kb",y="nneg",stroke="accent")
+ | line(data=@groups,x="kb",y="npos",stroke="warm");
+each @groups as @row {
+  62 + (@row:kb - @lo) * (@right - 62) / (@hi - @lo) as @x;
+  draw @mark("accent") | with(at=[@x,207+(@row:neg - 10)*105/50]);
+  draw @mark("warm") | with(at=[@x,207+(@row:pos - 10)*105/50]);
+  draw @mark("accent") | with(at=[@x,46+(@row:nneg - 400)*92/500]);
+  draw @mark("warm") | with(at=[@x,46+(@row:npos - 400)*92/500]);
+}
+draw @mark("accent") | with(at=[100,340]);
+draw @mark("warm") | with(at=[200,340]);
+draw text([120,340],"Signal -1",anchor="west");
+draw text([220,340],"Signal +1",anchor="west");
+```
+
+从 SVG 取四条折线的顶点，按表格行序和系列逐一比较圆心。下表使用纵坐标向上的图稿坐标，重合数按 SVG 写出的精度统计，不含图例中的两个圆。
+
+| 试验 | 4150 kb 处折线的横坐标 | 同处圆心的横坐标 | 重合数 |
+| --- | ---: | ---: | ---: |
+| 横轴范围 3700 到 4200，绘图区右边界为 420，换算式写死跨度 500 | 384.2 | 384.2 | 20/20 |
+| 只把右边界改为 520 | 474.2 | 474.2 | 20/20 |
+| 回到首行，只把函数里的半径从 3 改为 4 | 384.2 | 384.2 | 20/20 |
+| 回到首行，只把横轴上限改为 4300，跨度仍写 500 | 330.5 | 384.2 | 0/20 |
+| 横轴和换算式共用上下限，上限为 4300 | 330.5 | 330.5 | 20/20 |
+
+4150 kb 处正信号组的均值为 52.5566%，记录数为 875。上下两处纵坐标分别为 296.37 和 133.4。改半径时，两个面板和图例共 22 个圆同时变化。五份图稿分别用命令行和 Rust 的 `table::read`、`compile_with`、`svg::to_svg` 运行，各自的 SVG 逐字节相同。两种入口共用编译器，坐标是否正确另由上表核对。
+
+第四行的偏移来自图稿重复写入跨度。[图表的 Axis::map](../../src/compile/emit/chart.rs) 按轴范围换算系列中的样本，单独放置的组只接收已经算好的位置。固定线性轴可以共用绑定。上例的纵坐标仍重复写了两套范围，修改纵轴也需同步换算。只需内置形状时，优先使用[散点系列](../spec/chart.md)的 `mark`。
+
+下一次验证应把固定范围换成自动范围，再试对数轴。先比较两种需求。若只需逐样本放置自定义标记，核对系列能否复用标记函数并生成图例。若标注还需连接不同系列的样本，再考察如何让普通图元引用映射后的位置。这次实验未涉及跨文件共享，暂缓引入模块语法。
+
+## 命名参数诊断
+
+分别在 `circle([0,0],5,fil="warm")`、`circle([0,0],5) | with(fil="warm")` 和 `options(fil="warm")` 中拼错 `fill`。三处都报告 `UnknownName`，指向 `fil` 并建议 `fill`。在 `circle` 或 `with` 的同一次调用中写两次 `fill`，两处都报告 `Duplicate`，指向第二个键。现有诊断可以区分拼写错误与重复赋值。
 
 ## 分组图的对照源码
 
@@ -55,3 +95,5 @@ Name `dot` is already taken by `circle` on line 5
 - 从 `R/aes.R:93` 的 `aes` 和 `R/layer.R:99` 的 `layer` 查信号分组与颜色的对应关系如何传给各层。
 - 从 `R/scale-continuous.R:82` 的 `scale_x_continuous` 查两个面板如何指定相同的横坐标范围与刻度。
 - 从 `R/guide-legend.R:103` 的 `guide_legend` 查图例如何取得系列的标记与颜色，区分图例共用的设置和单独覆盖的设置。
+
+在 ggplot2 的 `R/coord-cartesian-.R:127–133`，`transform` 从面板参数取出两个轴的换算函数，再用 `transform_position` 处理数据。gnuplot 6.0.6 的 `src/graphics.c:4459–4486` 在 `map_position_double` 中按位置所属的坐标系选择轴映射或绘图区比例。前者可用于对照系列如何共享面板范围，后者可用于对照独立标注如何选择坐标系。
