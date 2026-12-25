@@ -157,6 +157,7 @@ draw row([80,15],["A","1","\n","B","2"], matrix=true, gap=[16,8]);
 - `draw line([0,0],[60,0], width=2, mark=mark("bar", at=0.5, width=14));` 中，
   外层 `width` 指定路径线宽，内层 `width` 指定短杠的横向宽度。多个[路径记号](arrows.md#路径上的记号)写成数组。
 - 文字串里的 `[字]{cut=bold}` 按行内标记的规则解释。
+- `group([...])` 构造的匿名组值可作为 `scatter` 系列的自定义 `mark`，只接受其中圆和直线构成的受限子集；见[自定义散点标记](chart.md#自定义散点标记)。
 - 列表、文本和数学函数仍使用 HelixExpr 的名字。`min=min(12,@width)` 把右侧计算出的较小值用作最小尺寸。
   各选项的取值与默认值见[键表](../HELIXLANG.md#23-键)。
 

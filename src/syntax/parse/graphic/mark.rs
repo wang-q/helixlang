@@ -59,11 +59,43 @@ const EXPECTED: &str = "A path's `mark` requires a value such as `mark('circle',
 
 pub(super) fn marks(owner: &str, value: &Value) -> Result<ast::Value, String> {
     // Chart series select a shape by name. Data supplies the positions.
-    if owner == "options"
-        && let Text(name) = value
-    {
-        mark::parse_kind(name)?;
-        return Ok(ast::Value::Str(name.to_string()));
+    if owner == "options" {
+        if let Text(name) = value {
+            mark::parse_kind(name)?;
+            return Ok(ast::Value::Str(name.to_string()));
+        }
+        if kind(value) == Some("group") {
+            Graphic::read(value)
+                .map_err(|msg| format!("Invalid scatter mark group. {msg}"))?;
+            let List(items) = value else {
+                unreachable!("group records are arrays")
+            };
+            return Ok(ast::Value::Array(items.clone()));
+        }
+        if let Some(other) = kind(value) {
+            if other != "mark" {
+                return Err(format!(
+                    "A scatter mark `mark` option needs an anonymous `group([...])` value; got a `{other}` drawing value. Wrap one shape in `group([...])`."
+                ));
+            }
+        } else if let List(items) = value {
+            if !items.is_empty() && items.iter().any(|item| kind(item) != Some("mark")) {
+                return Err(
+                    "A scatter mark needs one anonymous `group([...])` value; wrap bare drawing values in `group([...])`."
+                        .into(),
+                );
+            }
+        } else {
+            return Err(format!(
+                "A scatter mark needs an anonymous `group([...])` value; got {}.",
+                value.type_name()
+            ));
+        }
+    } else if kind(value) == Some("group") {
+        return Err(
+            "A `group` drawing value is not a path mark; use it only as a scatter series `mark` option."
+                .into(),
+        );
     }
     let List(items) = value else {
         return Err(EXPECTED.into());

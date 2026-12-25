@@ -2,7 +2,10 @@
 use crate::compile::{
     Compiler,
     emit::grid::GRID_MAX,
-    layout::content::Measure,
+    layout::{
+        bounds::{bounds_of, item_bounds},
+        content::Measure,
+    },
     resolve::coords::Xf,
     style::{Ink, Keys},
 };
@@ -11,7 +14,7 @@ use crate::{
     expr::Value as Input,
     font::{Cut, Face, Font},
     geom,
-    ir::{Anchor, Item, P, Paint, Rgba, Style},
+    ir::{Anchor, Bounds, Item, P, Paint, Rgba, Style},
     mark, palette, vars,
 };
 
@@ -40,7 +43,7 @@ fn word(k: &Key) -> Result<&str, Diag> {
         Some(Value::Ident(s) | Value::Str(s)) => Ok(s),
         Some(Value::Marks(_)) => Err(err(
             k,
-            "Charts take a shape name such as `mark='Diamond'`. Sample data sets the positions.",
+            "A scatter series does not accept path marks because their positions come from arc length; use a shape name such as `mark='Diamond'` or an anonymous group for a custom mark.",
         )),
         _ => Err(err(k, format!("Expected text for `{}`", k.name))),
     }
@@ -90,6 +93,18 @@ fn runs(points: &[Sample], gap: f64) -> impl Iterator<Item = &[Sample]> {
     })
 }
 
+struct PreparedSymbol {
+    items: Vec<Item>,
+    bounds: Bounds,
+    line: u32,
+    col: u32,
+}
+
+enum SeriesMark {
+    Builtin(mark::Spec),
+    Symbol(PreparedSymbol),
+}
+
 struct Series {
     bars: Option<Vec<f64>>,
     gap: f64,
@@ -97,8 +112,61 @@ struct Series {
     band: Option<Rgba>,
     points: Vec<Sample>,
     style: Style,
-    mark: Option<mark::Spec>,
+    mark: Option<SeriesMark>,
     legend: Option<String>,
+}
+
+// Prepare a custom mark once per series without touching the main drawing state.
+fn prepare_symbol(
+    stmts: &[Stmt],
+    key: &Key,
+    font: &Font,
+) -> Result<PreparedSymbol, Diag> {
+    let mut items = Vec::new();
+    for (index, stmt) in stmts.iter().enumerate() {
+        let mut scratch = Compiler::default();
+        scratch.emit_all(std::slice::from_ref(stmt), Xf::IDENTITY, font);
+        if let Some(diag) = scratch.diags.first() {
+            return Err(Diag {
+                line: key.line,
+                col: key.col,
+                msg: format!("in `mark` item {}: {}", index + 1, diag.msg),
+            });
+        }
+        for item in &scratch.items {
+            if !item.geometry_is_finite()
+                || item_bounds(item, font).is_some_and(|bounds| !bounds.is_finite())
+            {
+                return Err(Diag {
+                    line: key.line,
+                    col: key.col,
+                    msg: format!(
+                        "in `mark` item {}: the mark exceeds the finite numeric range",
+                        index + 1
+                    ),
+                });
+            }
+        }
+        items.extend(scratch.items);
+    }
+    let bounds = bounds_of(&items, font).ok_or_else(|| Diag {
+        line: key.line,
+        col: key.col,
+        msg: "A scatter mark group has no visible drawing".into(),
+    })?;
+    if !bounds.is_finite() {
+        return Err(Diag {
+            line: key.line,
+            col: key.col,
+            msg: "The scatter mark bounds exceed the finite numeric range".into(),
+        });
+    }
+    Ok(PreparedSymbol {
+        items,
+        bounds,
+        line: key.line,
+        col: key.col,
+    })
 }
 
 type Categories = std::collections::BTreeMap<String, usize>;
@@ -435,11 +503,22 @@ impl Compiler<'_> {
         &mut self,
         k: &Key,
         categories: Option<&mut Categories>,
+        font: &Font,
     ) -> Result<Series, Diag> {
         let mut keys = self.keys(block(k)?);
         let has_error = keys.items.iter().any(|k| k.name == "error");
         let categorical = categories.is_some();
         let points = samples(categories, &mut keys, k)?;
+        if k.name != "scatter"
+            && let Some(key) = keys.items.iter().find(|key| {
+                key.name == "mark" && matches!(key.value, Some(Value::Array(_)))
+            })
+        {
+            return Err(err(
+                key,
+                "A custom `group` mark is supported only on `scatter` series; line, bar, and histogram do not accept it",
+            ));
+        }
         if matches!(k.name.as_str(), "bar" | "histogram") {
             if has_error {
                 return Err(err(k, "Bars do not accept error columns"));
@@ -525,14 +604,40 @@ impl Compiler<'_> {
             return Err(err(k, "Each error band segment needs at least two samples"));
         }
         let legend = string(&mut keys, "legend")?;
-        let mark = if k.name == "scatter" || isolated {
-            let shape = string(&mut keys, "mark")?.unwrap_or_else(|| "Circle".into());
-            Some(
-                mark::shape(&shape, mark::Position::Fraction(0.))
-                    .map_err(|m| err(k, m))?,
-            )
-        } else {
-            None
+        let builtin_mark = k.name == "scatter" || isolated;
+        let mark = match keys.take("mark") {
+            None => builtin_mark
+                .then(|| {
+                    mark::shape("Circle", mark::Position::Fraction(0.))
+                        .map(SeriesMark::Builtin)
+                        .map_err(|m| err(k, m))
+                })
+                .transpose()?,
+            Some(key) => {
+                if let Some(Value::Array(items)) = &key.value {
+                    if k.name != "scatter" {
+                        return Err(err(
+                            &key,
+                            "A custom `group` mark is supported only on `scatter` series; line, bar, and histogram do not accept it",
+                        ));
+                    }
+                    let group = crate::expr::Value::List(items.clone());
+                    let stmts = crate::parse::symbol(&group, key.line, key.col)
+                        .map_err(|msg| err(&key, msg))?;
+                    Some(SeriesMark::Symbol(prepare_symbol(&stmts, &key, font)?))
+                } else if builtin_mark {
+                    let shape = word(&key)?;
+                    Some(SeriesMark::Builtin(
+                        mark::shape(shape, mark::Position::Fraction(0.))
+                            .map_err(|m| err(k, m))?,
+                    ))
+                } else {
+                    return Err(err(
+                        &key,
+                        format!("Unsupported chart series key `{}`", key.name),
+                    ));
+                }
+            }
         };
         if let Some(bad) = keys.items.iter().find(|key| {
             !(matches!(key.name.as_str(), "stroke" | "width")
@@ -587,8 +692,30 @@ impl Compiler<'_> {
         }
         let mut series = vec![];
         for k in keys.marks(&["line", "scatter", "bar", "histogram"]) {
-            series.push(self.chart_series(&k, categories.as_mut())?)
+            series.push(self.chart_series(&k, categories.as_mut(), font)?)
         }
+        let mut symbols = 0usize;
+        for s in &series {
+            if let Some(SeriesMark::Symbol(symbol)) = &s.mark {
+                let count = s
+                    .points
+                    .len()
+                    .checked_add(usize::from(s.legend.is_some()))
+                    .and_then(|n| n.checked_mul(symbol.items.len()))
+                    .and_then(|n| symbols.checked_add(n))
+                    .ok_or_else(|| Diag {
+                        line: *line,
+                        col: 1,
+                        msg: "The chart's custom mark placements exceed the supported drawing size".into(),
+                    })?;
+                symbols = count;
+            }
+        }
+        self.symbol_items = self.symbol_items.checked_add(symbols).ok_or_else(|| Diag {
+            line: *line,
+            col: 1,
+            msg: "The chart's custom mark placements exceed the supported drawing size".into(),
+        })?;
         let a = self.local_point(a, xf, *line);
         let b = self.local_point(b, xf, *line);
         let w = (a.x - b.x).abs() * xf.s.abs();
@@ -717,7 +844,7 @@ impl Compiler<'_> {
         }
         plot.axis(&x, h, true, vertical);
         plot.axis(&y, w, false, false);
-        plot.draw(series, &x, &y, stacked);
+        plot.draw(series, &x, &y, stacked)?;
         Ok(())
     }
 }
@@ -831,12 +958,119 @@ impl Plot<'_, '_> {
         self.line(vec![point(0., 0.), point(axis.length, 0.)], &ink);
     }
 
-    fn marker(&mut self, p: P, spec: &mark::Spec, style: &Style) {
-        let hit = geom::Hit {
-            p: self.frame.apply(p),
-            tangent: (self.frame.cos * self.frame.s, self.frame.sin * self.frame.s),
+    fn marker(&mut self, p: P, mark: &SeriesMark, style: &Style) -> Result<(), Diag> {
+        match mark {
+            SeriesMark::Builtin(spec) => {
+                let hit = geom::Hit {
+                    p: self.frame.apply(p),
+                    tangent: (
+                        self.frame.cos * self.frame.s,
+                        self.frame.sin * self.frame.s,
+                    ),
+                };
+                self.compiler.push(mark::at_point(spec, style, hit, 1.).0);
+                Ok(())
+            }
+            SeriesMark::Symbol(symbol) => self.symbol_marker(p, symbol),
+        }
+    }
+
+    fn linear(&self, q: P) -> P {
+        let x = q.x * self.frame.s;
+        let y = q.y * self.frame.s;
+        P::new(
+            x * self.frame.cos - y * self.frame.sin,
+            x * self.frame.sin + y * self.frame.cos,
+        )
+    }
+
+    fn place(&self, center: P, q: P) -> P {
+        let offset = self.linear(q);
+        P::new(center.x + offset.x, center.y + offset.y)
+    }
+
+    fn symbol_marker(&mut self, p: P, symbol: &PreparedSymbol) -> Result<(), Diag> {
+        let center = self.frame.apply(p);
+        let mut placed = Vec::with_capacity(symbol.items.len());
+        for item in &symbol.items {
+            let item = match item {
+                Item::Circle {
+                    center: c,
+                    r,
+                    style,
+                } => Item::Circle {
+                    center: self.place(center, *c),
+                    r: *r,
+                    style: *style,
+                },
+                Item::Line { pts, closed, style } => Item::Line {
+                    pts: pts.iter().map(|q| self.place(center, *q)).collect(),
+                    closed: *closed,
+                    style: *style,
+                },
+                _ => {
+                    return Err(Diag {
+                        line: symbol.line,
+                        col: symbol.col,
+                        msg: "A custom mark produced an unsupported drawing item".into(),
+                    });
+                }
+            };
+            if !item.geometry_is_finite()
+                || item_bounds(&item, self.font).is_some_and(|b| !b.is_finite())
+            {
+                return Err(Diag {
+                    line: symbol.line,
+                    col: symbol.col,
+                    msg: "The placed custom mark geometry exceeds the finite numeric range"
+                        .into(),
+                });
+            }
+            placed.push(item);
+        }
+        for item in placed {
+            let source = self.compiler.active_source.clone();
+            self.compiler.push_final(item, source);
+        }
+        Ok(())
+    }
+
+    fn legend_bounds(&self, s: &Series, solid: &Style) -> Bounds {
+        if let Some(SeriesMark::Symbol(symbol)) = &s.mark {
+            return symbol.bounds;
+        }
+        if s.bars.is_some() {
+            let item = Item::Line {
+                pts: vec![
+                    P::new(-10., -4.),
+                    P::new(10., -4.),
+                    P::new(10., 4.),
+                    P::new(-10., 4.),
+                ],
+                closed: true,
+                style: s.style,
+            };
+            return bounds_of(&[item], self.font)
+                .unwrap_or_else(|| Bounds::point(P::new(0., 0.)));
+        }
+        let has_line = !s.scatter && runs(&s.points, s.gap).any(|run| run.len() > 1);
+        if let Some(SeriesMark::Builtin(spec)) = &s.mark
+            && !has_line
+        {
+            let hit = geom::Hit {
+                p: P::new(0., 0.),
+                tangent: (1., 0.),
+            };
+            let item = mark::at_point(spec, solid, hit, 1.).0;
+            return bounds_of(&[item], self.font)
+                .unwrap_or_else(|| Bounds::point(P::new(0., 0.)));
+        }
+        let item = Item::Line {
+            pts: vec![P::new(-10., 0.), P::new(10., 0.)],
+            closed: false,
+            style: s.style,
         };
-        self.compiler.push(mark::at_point(spec, style, hit, 1.).0)
+        bounds_of(&[item], self.font).unwrap_or_else(|| Bounds::point(P::new(0., 0.)))
     }
 
     fn block(&mut self, x0: f32, x1: f32, y0: f32, y1: f32, style: Style) {
@@ -856,14 +1090,42 @@ impl Plot<'_, '_> {
         });
     }
 
-    fn draw(&mut self, series: Vec<Series>, x: &Axis, y: &Axis, stacked: bool) {
+    fn draw(
+        &mut self,
+        series: Vec<Series>,
+        x: &Axis,
+        y: &Axis,
+        stacked: bool,
+    ) -> Result<(), Diag> {
+        let custom_legend = series.iter().any(|s| {
+            s.legend.is_some() && matches!(s.mark, Some(SeriesMark::Symbol(_)))
+        });
+        let mut extents = Vec::with_capacity(series.len());
+        let (mut max_left, mut max_right) = (10f32, 10f32);
+        if custom_legend {
+            for s in &series {
+                if s.legend.is_none() {
+                    extents.push(None);
+                    continue;
+                }
+                let solid = Style {
+                    dash: None,
+                    ..s.style
+                };
+                let b = self.legend_bounds(s, &solid);
+                max_left = max_left.max(-b.min.x).max(10.);
+                max_right = max_right.max(b.max.x).max(10.);
+                extents.push(Some(b));
+            }
+        }
         let mut legend_y = y.length;
+        let mut legend_top = y.length;
         let groups = series
             .iter()
             .filter(|s| s.bars.as_ref().is_some_and(Vec::is_empty))
             .count();
         let mut group = 0;
-        for s in series {
+        for (index, s) in series.into_iter().enumerate() {
             let solid = Style {
                 dash: None,
                 ..s.style
@@ -931,10 +1193,10 @@ impl Plot<'_, '_> {
                                 )
                             }
                         }
-                        if let Some(spec) = &s.mark
+                        if let Some(mark) = &s.mark
                             && (s.scatter || run.len() == 1)
                         {
-                            self.marker(p, spec, &solid)
+                            self.marker(p, mark, &solid)?
                         } else {
                             pts.push(p)
                         }
@@ -945,25 +1207,60 @@ impl Plot<'_, '_> {
                 }
             }
             if let Some(label) = s.legend {
-                let m = self.measure(&label);
-                let row = (m.up + m.down).max(10.) + 6.;
-                let center = legend_y - row * 0.5;
-                let left = x.length + 16.;
-                if s.bars.is_some() {
-                    self.block(left, left + 20., center - 4., center + 4., s.style)
-                } else if let Some(spec) = &s.mark
-                    && !has_line
-                {
-                    self.marker(P::new(left + 10., center), spec, &solid)
+                if custom_legend {
+                    let m = self.measure(&label);
+                    let b = extents[index].expect("legend row");
+                    let half =
+                        ((m.up + m.down) * 0.5).max(5.).max(b.max.y).max(-b.min.y);
+                    let row = 2. * half + 6.;
+                    let center = legend_top - row * 0.5;
+                    let sample_x = x.length + 16. + max_left;
+                    let label_x = sample_x + max_right + 6.;
+                    if s.bars.is_some() {
+                        self.block(
+                            sample_x - 10.,
+                            sample_x + 10.,
+                            center - 4.,
+                            center + 4.,
+                            s.style,
+                        )
+                    } else if let Some(mark) = &s.mark
+                        && !has_line
+                    {
+                        self.marker(P::new(sample_x, center), mark, &solid)?
+                    } else {
+                        self.line(
+                            vec![
+                                P::new(sample_x - 10., center),
+                                P::new(sample_x + 10., center),
+                            ],
+                            &s.style,
+                        )
+                    }
+                    self.label(P::new(label_x, center), &label, Anchor::West);
+                    legend_top -= row;
                 } else {
-                    self.line(
-                        vec![P::new(left, center), P::new(left + 20., center)],
-                        &s.style,
-                    )
+                    let m = self.measure(&label);
+                    let row = (m.up + m.down).max(10.) + 6.;
+                    let center = legend_y - row * 0.5;
+                    let left = x.length + 16.;
+                    if s.bars.is_some() {
+                        self.block(left, left + 20., center - 4., center + 4., s.style)
+                    } else if let Some(mark) = &s.mark
+                        && !has_line
+                    {
+                        self.marker(P::new(left + 10., center), mark, &solid)?
+                    } else {
+                        self.line(
+                            vec![P::new(left, center), P::new(left + 20., center)],
+                            &s.style,
+                        )
+                    }
+                    self.label(P::new(left + 26., center), &label, Anchor::West);
+                    legend_y -= row;
                 }
-                self.label(P::new(left + 26., center), &label, Anchor::West);
-                legend_y -= row;
             }
         }
+        Ok(())
     }
 }

@@ -409,7 +409,7 @@
    "file": "templates/31-chart.hxs",
    "covers": "chart",
    "source": "docs/spec/chart.md",
-   "line": 332,
+   "line": 365,
    "lock": "golden",
    "statements": [
     "as",

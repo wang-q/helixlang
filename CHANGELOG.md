@@ -2,6 +2,16 @@
 
 ## Unreleased - ReleaseDate
 
+Scatter chart series accept an evaluated anonymous `group([...])` as
+`mark`, placing its local circles and lines at each sample and legend
+without re-evaluating the group per row. A custom mark may use `circle`
+with an absolute numeric center and positive radius, and `line` with two
+different absolute numeric endpoints; options are limited to solid
+`fill`, `stroke` and `width`. Group transforms, names, clips, styles,
+text, labels, anchors, shadows, gradients and path marks are rejected.
+Legend columns measure visible marker bounds including strokes when a
+custom mark has a legend; built-in-only legends keep the old layout.
+
 Drawing text containing invalid XML 1.0 characters now fails compilation.
 For unvalidated IR or HTML titles, use `to_svg_with_options` or
 `to_html_with_options` to receive errors. The string-only wrappers panic

@@ -45,6 +45,15 @@ pub fn parse_with(
     Ok(stmts)
 }
 
+/// Lower one evaluated scatter mark group into its restricted local drawing statements.
+pub(crate) fn symbol(
+    value: &crate::expr::Value,
+    line: u32,
+    col: u32,
+) -> Result<Vec<Stmt>, String> {
+    graphic::symbol(value, line, col)
+}
+
 pub(crate) type Pictures = BTreeMap<String, Picture>;
 
 pub(crate) struct Picture {

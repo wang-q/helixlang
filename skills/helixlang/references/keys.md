@@ -30,7 +30,7 @@
 | `zigzag` | 标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 | 292 |
 | `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或 `tip("Stealth")` 等箭头规格，多支用数组。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` | 293 |
 | `tips` | `true` 照常绘制，`"proper"` 只在路径长度为正时绘制，`"never"` 或 `false` 隐藏箭头 | `true` | 294 |
-| `mark` | 路径接收 `mark("circle", at=0.5)` 等记号规格或规格数组。图表的散点和孤立样本用 `mark="Diamond"` 等形状名 | 路径无记号，图表用 `"Circle"` | 295 |
+| `mark` | 路径接收 `mark("circle", at=0.5)` 等记号规格或规格数组。图表的散点和孤立样本用 `mark="Diamond"` 等形状名；`scatter` 还接收不含变换的匿名 `group([...])` 自定义标记 | 路径无记号，图表用 `"Circle"` | 295 |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` | 296 |
 | `join` | `"miter"` 斜接、`"round"` 圆接或 `"bevel"` 斜切。`join=["miter",上限]` 限制斜接的尖长倍数，上限至少为 1 | `"miter"`，上限 10 | 297 |
 | `double` | 双线的芯色和可选芯宽。芯宽为非负数，默认等于 `width`。`double="none"` 关闭双线，不能指定芯宽 | 单线 | 298 |

@@ -326,9 +326,11 @@ fn grouped_panels_share_plot_edges_with_different_label_widths() {
         })
         .collect();
     assert_eq!(series.len(), 4);
+    let start = 62. + 358. * (3750. - 3700.) / 600.;
+    let step = 358. * 100. / 600.;
     for pts in series {
         for (i, p) in pts.iter().enumerate() {
-            assert!((p.x - (97.8 + 71.6 * i as f32)).abs() < 0.001);
+            assert!((p.x - (start + step * i as f32)).abs() < 0.001);
         }
     }
     assert_eq!(fig.bounds.min.x, 0.);

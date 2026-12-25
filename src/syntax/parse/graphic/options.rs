@@ -326,7 +326,7 @@ fn arguments(key: &str, value: &Value) -> Result<ast::Value, String> {
     Ok(ast::Value::Args(Box::new(first), Box::new(second)))
 }
 
-fn option(
+pub(super) fn option(
     owner: &str,
     key: &str,
     value: &Value,

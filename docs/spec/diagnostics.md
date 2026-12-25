@@ -153,6 +153,20 @@ draw chart([0,0],[120,60])
 2:7  Each error band segment needs at least two samples
 ```
 
+自定义散点标记在系列构造时一次校验全部子项，错误指出从 1 起算的子项序号和字段。样本只有一行或多行时诊断相同，也不会等到重复放置才报告。下面第二项的 `name` 不在自定义标记允许的字段中：
+
+```hxs-error
+group([circle([0,0],2), circle([1,0],2,name="second")]) as @dot;
+draw chart([0,0],[120,60])
+    | scatter(x=[1], y=[2], mark=@dot);
+```
+
+```text
+3:29  `mark` item 2 field `name` is not allowed in a custom mark
+```
+
+选项值本身的类型或用途错误指向 `mark` 使用处，例如把未调用的函数、单个圆、裸图元数组或路径记号交给散点。列错误仍沿用列名和数据行号，不混用子项序号；由绑定传入的组报告 `mark` 使用位置和子项序号。
+
 ## 字符串内的位置
 
 直接把单引号、双引号或 `q(…)` 字符串交给 `svg` 时，路径数据的错误可以定位到原文中的字符。

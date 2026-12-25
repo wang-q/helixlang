@@ -141,5 +141,5 @@ fn errors_in_the_original_source_agree_across_compilation_modes() {
         assert_eq!(&mapped.expect_err(src)[0], d, "{src}");
         count += 1;
     }
-    assert_eq!(count, 11);
+    assert_eq!(count, 12);
 }

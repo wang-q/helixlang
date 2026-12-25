@@ -7,9 +7,14 @@ mod options;
 mod paths;
 mod shapes;
 mod source;
+mod symbol;
 mod tip;
 
 pub(super) use source::Site;
+
+pub(super) fn symbol(value: &Value, line: u32, col: u32) -> Result<Vec<Stmt>, String> {
+    symbol::lower(value, line, col)
+}
 
 use super::{SourceIndex, coordinates, eval, project, slots};
 use crate::{

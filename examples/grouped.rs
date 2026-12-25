@@ -75,7 +75,7 @@ fn panels() -> Figure {
     }];
     let half = Font::builtin().half();
     let ink = palette::text();
-    let x = |kb: f64| 62. + ((kb - 3700.) / 500. * 358.) as f32;
+    let x = |kb: f64| 62. + ((kb - 3700.) / 600. * 358.) as f32;
     for (panel, (title, base, height, min, step, suffix)) in [
         ("A    Mean GC", 207., 105., 10, 10, "%"),
         ("B    Windows", 46., 92., 400, 100, ""),
@@ -90,7 +90,7 @@ fn panels() -> Figure {
             Anchor::West,
             14.,
         ));
-        for kb in (3700..=4200).step_by(100) {
+        for kb in (3700..=4300).step_by(100) {
             let at = x(kb as f64);
             if kb > 3700 {
                 items.push(line(
@@ -128,14 +128,40 @@ fn panels() -> Figure {
             .enumerate()
         {
             let color = palette::get(color).unwrap();
-            let pts = rows
+            let pts: Vec<_> = rows
                 .iter()
                 .map(|row| P::new(x(row[0]), y(row[1 + 2 * panel + i])))
                 .collect();
-            items.push(line(pts, color, 2.));
+            items.push(line(pts.clone(), color, 2.));
+            for center in &pts {
+                items.push(Item::Circle {
+                    center: *center,
+                    r: 3.,
+                    style: Style {
+                        fill: Some(Paint::Solid(color)),
+                        ..Style::default()
+                    },
+                });
+                items.push(line(
+                    vec![
+                        P::new(center.x - 2., center.y),
+                        P::new(center.x + 2., center.y),
+                    ],
+                    ink,
+                    1.,
+                ));
+            }
             if panel == 0 {
                 let at = base + height - (i as f32 + 0.5) * 19.2;
-                items.push(line(vec![P::new(436., at), P::new(456., at)], color, 2.));
+                items.push(Item::Circle {
+                    center: P::new(446., at),
+                    r: 3.,
+                    style: Style {
+                        fill: Some(Paint::Solid(color)),
+                        ..Style::default()
+                    },
+                });
+                items.push(line(vec![P::new(444., at), P::new(448., at)], ink, 1.));
                 items.push(label(462., at - 11. * half, name, Anchor::West, 11.));
             }
         }

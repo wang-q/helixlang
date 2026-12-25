@@ -292,7 +292,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `zigzag` | 标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
 | `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或 `tip("Stealth")` 等箭头规格，多支用数组。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` |
 | `tips` | `true` 照常绘制，`"proper"` 只在路径长度为正时绘制，`"never"` 或 `false` 隐藏箭头 | `true` |
-| `mark` | 路径接收 `mark("circle", at=0.5)` 等记号规格或规格数组。图表的散点和孤立样本用 `mark="Diamond"` 等形状名 | 路径无记号，图表用 `"Circle"` |
+| `mark` | 路径接收 `mark("circle", at=0.5)` 等记号规格或规格数组。图表的散点和孤立样本用 `mark="Diamond"` 等形状名；`scatter` 还接收不含变换的匿名 `group([...])` 自定义标记 | 路径无记号，图表用 `"Circle"` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `"miter"` 斜接、`"round"` 圆接或 `"bevel"` 斜切。`join=["miter",上限]` 限制斜接的尖长倍数，上限至少为 1 | `"miter"`，上限 10 |
 | `double` | 双线的芯色和可选芯宽。芯宽为非负数，默认等于 `width`。`double="none"` 关闭双线，不能指定芯宽 | 单线 |
@@ -1079,7 +1079,8 @@ draw line([0,40],[80,40], stroke="warm");
 [数值列](chart.md#数值精度)以 `f64` 计算。`legend` 给出图例文字。
 
 - [`line`](chart.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
-  `mark` 用于散点，折线仅在有孤立样本时接受此项。折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。
+  `mark` 用于散点，折线仅在有孤立样本时接受此项。`scatter` 的 `mark` 还可以是一个已求值的匿名`group([...])`，作为自定义标记：组内只收绝对数值圆心和正半径的 `circle`，以及两个不同绝对数值端点的 `line`，选项限 `fill`、`stroke`、`width`；按数组次序绘制，局部原点对准样本，半径和线宽不随外层缩放改变。组自身的变换、名字、裁切和样式以及路径记号数组都不收；`line`、`bar` 和 `histogram` 不接受组标记。图例按同一局部几何放置，详见[自定义散点标记](chart.md#自定义散点标记)。
+  折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。
 - [`bar`](chart.md#分类轴与柱形) 要求分类横轴。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。
 - [`histogram`](chart.md#直方图) 要求数值横轴及右端点列 `upper`。两种柱形都要求纵轴包含零，
   不接受对数纵轴或误差列。填色默认用正文色，不能写 `fill="none"`。
