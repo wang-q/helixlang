@@ -10,30 +10,15 @@
 - [x] 将原生和 WASM 构建切换到 HelixExpr 0.1.6，同步两份锁文件。
 - [x] 按[发布前核对](maintenance/README.md#发布前核对)复查图稿、宿主接口和输出，在没有同级源码的目录里验证发布包。
 
-## 数据图与图元复用
-
-[数据坐标与可复用图元](design/16-data-graphics.md)的四项工作已完成，跨格式和跨宿主结果见[最终验收](maintenance/data-graphics.md#最终验收)。
-[执行记录与验收](maintenance/data-graphics.md)列出 P0 到 P3 的输入、基线和测试方法。
-
-- [x] 对照内置标记与手写换算。删去下图首行，验证两幅图可通过同一个绑定共用横轴范围。
-- [x] 复现组值被当作路径记号数组的错误。记录内置标记在四种样本规模下的 IR 项数、SVG 大小和峰值内存。
-- [x] P0 先通过[最小对照](maintenance/data-graphics.md#p0-从可运行对照开始)，再完成[真实图验收](maintenance/data-graphics.md#真实图验收)。检查标记与图例的几何、诊断、来源和展开成本。
-- [x] P1 沿用[长表实验](maintenance/data-graphics.md#p1-长表与分类映射)，验证缺组、未知组与键重复时的配色和图例；现有函数足够，写法见[分组案例](topics/groups.md#长表与样式表)。
-- [x] P2 在[共享范围](maintenance/data-graphics.md#p2-共享范围与刻度)的双面板实验上比较自动定轴、对数轴和显式刻度；现有绑定和函数足够，写法见[共享范围与标注](topics/shared.md)。
-- [x] P3 用[跨系列标注](maintenance/data-graphics.md#p3-跨系列标注)比较共用公式与查询样本位置；按面板和横坐标检查目标样本唯一后换算位置，未增加图元查询接口。
-
 ## HXS 绘图库
 
-[设计第 17 篇](design/17-hxs-libraries.md)先用匿名函数和记录组织库。[静态导入](spec/programs.md#静态导入)已接入 CLI、Rust 和 WASM，阶段和判据见[实验与验收](maintenance/hxs-libraries.md#实施顺序与验收)。
+- [ ] 审核[标准绘图库的待审事项](design/18-standard-library.md#待审事项)，确定源码交付方式、首批公开函数和横线半长的参数约定。通过后按[执行与验收](design/18-standard-library.md#执行与验收)核对独立图稿、散点图例和分组统计。
 
-- [x] P0 用现有 Rust 接口在两份程序间传递函数，比较单文件图稿，复现位置与工作量差异。
-- [x] P1 用[内存加载原型](maintenance/hxs-libraries.md#p1-内存中的库文件)验证独立文件的作用域、返回值和绘图指令限制。
-- [x] P2a 验证[跨文件诊断](maintenance/hxs-libraries.md#p2-跨文件诊断)的定义位置、调用链和回调序号。
-- [x] P2b 用 HelixExpr 0.1.6 在[内存原型](maintenance/hxs-libraries.md#p2-联合预算复现)中验证库初始化、入口分段、循环和绘图参数共享工作量。
-- [x] P3 试静态导入，核对文件来源、依赖顺序和重复求值。
-- [x] P4 用普通图元和散点图例试用同一个库。
-- [x] P5 对照 CLI、Rust 与 WASM 的输出和诊断。
-- [ ] 按[标准绘图库设计稿](design/18-standard-library.md)核对首批标记的公开接口与源码交付方式。
+[静态导入](spec/programs.md#静态导入)已接入 CLI、Rust 和 WASM。作用域、跨文件诊断、共享求值额度与跨宿主输出见[文件导入 P0 至 P5 验收](maintenance/hxs-libraries.md#实施顺序与验收)。
+
+## 数据图与图元复用
+
+[数据坐标与可复用图元](design/16-data-graphics.md)已完成。散点标记、长表与样式表、共享范围和跨系列标注见[数据图 P0 至 P3 验收](maintenance/data-graphics.md#最终验收)。
 
 ## 大规模系统发育树
 
