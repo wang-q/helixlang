@@ -64,7 +64,16 @@ $ cargo test --locked --no-default-features --features png
 图与代码的配对方式见[添加示例](../topics/README.md#添加示例)。修改图稿后按[更新页面和画廊](../topics/README.md#更新页面和画廊)重新生成 SVG 并核对差异。
 
 金样在 `tests/golden/` 和 `tests/golden/pdf/`，有意更新时在提交中写明原因。
-浏览器预览和无桌面环境的核对方式见[导出预览](../INTEGRATIONS.md#从-svg-生成预览)。
+
+### 浏览器预览核对
+
+浏览器检测顺序、Flatpak 权限和无桌面环境的核对方式见[导出预览](../INTEGRATIONS.md#从-svg-生成预览)。
+改过检测或启动逻辑后，用同一张图分别核对仓库工具和独立技能包。自检只报告检测结果，打开两份 PNG 确认图和文字都已加载。下面的命令在仓库根目录运行。
+
+```console
+$ python3 tools/svg2png.py docs/topics/shared.md -o out/browser-check/
+$ node skills/helixlang/tools/shot.mjs out/scratch/shared-panels.svg -o out/browser-check/node.png
+```
 
 ## 发布前核对
 

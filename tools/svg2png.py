@@ -76,7 +76,7 @@ def main() -> int:
     if args.engine == "browser":
         exe = shot.find(args.browser)
         if exe is None:
-            sys.stderr.write("没找到浏览器：用 --browser 指定 chrome / msedge 的路径\n")
+            sys.stderr.write(shot.NO_BROWSER)
             return 1
     else:
         exe = resvg.find(args.resvg)

@@ -36,7 +36,7 @@ def browser_command(profile):
     if not (sys.platform == "linux" and firefox):
         browser = shot.find()
         if browser:
-            return [browser, "--headless=new", "--no-first-run", f"--user-data-dir={profile}"]
+            return [*shot.command(browser, profile), "--headless=new", "--no-first-run", f"--user-data-dir={profile}"]
     if firefox:
         return [firefox, "--headless", "--no-remote", "--profile", str(profile)]
     raise SystemExit("Expected Chrome, Edge, Chromium or Firefox")

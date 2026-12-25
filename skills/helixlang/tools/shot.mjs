@@ -16,11 +16,11 @@
  * captures that rectangle, so what is cropped is never the figure.
  *
  * Needs Node ≥ 22 (global `WebSocket`). The browser is found by `--browser`,
- * then `$HXS_BROWSER`, then the usual names on PATH and install paths.
+ * then `$HXS_BROWSER`, then native installations and finally Flatpak Edge on Linux.
  */
 
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, realpathSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -42,7 +42,8 @@ const KNOWN = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/Applications/Chromium.app/Contents/MacOS/Chromium',
 ];
-const ON_PATH = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome', 'msedge', 'microsoft-edge'];
+const FLATPAK_EDGE = 'com.microsoft.Edge';
+const ON_PATH = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome', 'msedge', 'microsoft-edge', 'microsoft-edge-stable'];
 
 export function findBrowser(explicit) {
   if (explicit) return explicit;
@@ -56,7 +57,13 @@ export function findBrowser(explicit) {
       }
     }
   }
-  return KNOWN.find((p) => existsSync(p)) || null;
+  const native = KNOWN.find((p) => existsSync(p));
+  if (native) return native;
+  if (process.platform === 'linux' &&
+      spawnSync('flatpak', ['info', FLATPAK_EDGE], { stdio: 'ignore' }).status === 0) {
+    return FLATPAK_EDGE;
+  }
+  return null;
 }
 
 /** Width and height in user units, from the root `<svg>`'s attributes or viewBox. */
@@ -141,16 +148,19 @@ function connect(url) {
 export async function capture(svgFile, pngFile, { scale = 2, browser } = {}) {
   const exe = findBrowser(browser);
   if (!exe) {
-    throw new Error('没找到 Chrome / Edge / Chromium：用 --browser 或 $HXS_BROWSER 指定可执行文件');
+    throw new Error('No supported Chrome, Edge or Chromium found. Set --browser or HXS_BROWSER.');
   }
   const { w, h } = svgSize(readFileSync(svgFile, 'utf8'));
   const width = Math.ceil(w);
   const height = Math.ceil(h);
 
+  const flatpak = exe === FLATPAK_EDGE;
+  const source = flatpak ? realpathSync(svgFile) : resolve(svgFile);
   const profile = mkdtempSync(join(tmpdir(), 'hxs-shot-'));
   const child = spawn(
-    exe,
+    flatpak ? 'flatpak' : exe,
     [
+      ...(flatpak ? ['run', `--filesystem=${profile}`, `--filesystem=${source}:ro`, exe] : []),
       '--headless=new',
       '--disable-gpu',
       '--hide-scrollbars',
@@ -184,7 +194,7 @@ export async function capture(svgFile, pngFile, { scale = 2, browser } = {}) {
       mobile: false,
     });
     const loaded = cdp.once('Page.loadEventFired', sessionId);
-    await s('Page.navigate', { url: pathToFileURL(resolve(svgFile)).href });
+    await s('Page.navigate', { url: pathToFileURL(source).href });
     await Promise.race([loaded, sleep(10000)]);
     await s('Runtime.evaluate', {
       expression: 'document.fonts ? document.fonts.ready.then(() => 1) : 1',

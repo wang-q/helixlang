@@ -16,6 +16,8 @@ import sys
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
+NO_BROWSER = "No supported Chrome, Edge or Chromium found. Use --browser to specify an executable.\n"
+FLATPAK_EDGE = "com.microsoft.Edge"
 BROWSERS = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -30,17 +32,34 @@ BROWSERS = [
 
 
 def find(explicit: str | None = None) -> str | None:
-    """An executable that speaks `--headless=new --screenshot`."""
+    """Return a native executable or the Flatpak Edge application ID."""
     if explicit:
         return explicit
-    for name in ("msedge", "chrome", "chromium", "google-chrome"):
+    for name in ("msedge", "microsoft-edge", "microsoft-edge-stable", "chrome", "chromium", "google-chrome"):
         found = shutil.which(name)
         if found:
             return found
     for candidate in BROWSERS:
         if Path(candidate).exists():
             return candidate
+    if sys.platform == "linux" and shutil.which("flatpak"):
+        if subprocess.run(["flatpak", "info", FLATPAK_EDGE], capture_output=True).returncode == 0:
+            return FLATPAK_EDGE
     return None
+
+
+def command(exe: str, directory: Path, source: Path | None = None) -> list[str]:
+    """Expose only the input and the per-run scratch directory to Flatpak."""
+    if exe != FLATPAK_EDGE:
+        return [exe]
+    scratch = Path(directory).resolve()
+    args = ["flatpak", "run", f"--filesystem={scratch}"]
+    if source is not None:
+        args.append(f"--filesystem={source.resolve()}:ro")
+    args.append(FLATPAK_EDGE)
+    if source is not None:
+        args.append(f"--user-data-dir={scratch / 'profile'}")
+    return args
 
 
 def capture(
@@ -54,7 +73,7 @@ def capture(
     """Render `target` (an .svg or .html) into `png`, `scale` pixels per unit."""
     exe = find(exe)
     if exe is None:
-        sys.stderr.write("没找到浏览器：用 --browser 指定 chrome / msedge 的路径\n")
+        sys.stderr.write(NO_BROWSER)
         return False
     png.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="hxs-shot-", dir=png.parent) as directory:
@@ -62,7 +81,7 @@ def capture(
         try:
             done = subprocess.run(
                 [
-                    exe,
+                    *command(exe, rendered.parent, target),
                     "--headless=new",
                     "--disable-gpu",
                     "--hide-scrollbars",

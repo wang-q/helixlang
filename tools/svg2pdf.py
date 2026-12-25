@@ -79,7 +79,7 @@ def main() -> int:
     exe = shot.find(args.browser) if args.engine == "browser" else svgpdf.find(args.krilla)
     if exe is None:
         if args.engine == "browser":
-            sys.stderr.write("没找到浏览器：用 --browser 指定 chrome / msedge 的路径\n")
+            sys.stderr.write(shot.NO_BROWSER)
         else:
             sys.stderr.write(
                 "没找到 svgpdf：cargo build --manifest-path "

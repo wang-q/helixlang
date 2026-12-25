@@ -13,6 +13,39 @@ import svgpdf
 
 
 class RendererTests(unittest.TestCase):
+    @patch('sys.platform', 'linux')
+    @patch('shot.BROWSERS', [])
+    @patch('shot.shutil.which', side_effect=lambda name: '/bin/flatpak' if name == 'flatpak' else None)
+    @patch('shot.subprocess.run')
+    def test_flatpak_edge_is_a_fallback_only_when_installed(self, run, which):
+        self.assertEqual(shot.find('custom'), 'custom')
+        run.assert_not_called()
+        run.return_value.returncode = 1
+        self.assertIsNone(shot.find())
+        run.return_value.returncode = 0
+        self.assertEqual(shot.find(), 'com.microsoft.Edge')
+        which.side_effect = lambda name: '/bin/edge' if name == 'microsoft-edge-stable' else None
+        self.assertEqual(shot.find(), '/bin/edge')
+
+    def test_flatpak_exports_share_only_input_and_scratch(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source = root / 'input file.svg'
+            source.write_text('<svg/>')
+            for render in (lambda: shot.capture(source, root / 'out.png', 10, 10, exe='com.microsoft.Edge'),
+                           lambda: paper.print_page(source, root / 'out.pdf', 'com.microsoft.Edge')):
+                with patch('shot.subprocess.run', return_value=subprocess.CompletedProcess([], 1, '', '')) as run:
+                    self.assertFalse(render())
+                cmd = run.call_args.args[0]
+                self.assertEqual(cmd[:2], ['flatpak', 'run'])
+                grants = cmd[2:cmd.index('com.microsoft.Edge')]
+                self.assertIn(f'--filesystem={source}:ro', grants)
+                self.assertEqual(len(grants), 2)
+                profile = next(a.split('=', 1)[1] for a in cmd if a.startswith('--user-data-dir='))
+                self.assertIn(f'--filesystem={Path(profile).parent}', grants)
+                self.assertNotEqual(Path(profile).parent, root)
+
+
     def test_executable_start_failure_is_reported(self):
         for module in (shot, paper, resvg, svgpdf):
             with self.subTest(engine=module.__name__), TemporaryDirectory() as directory:

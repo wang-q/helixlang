@@ -94,6 +94,8 @@ $ python tools/manual.py 147                    # 渲手册一页，画 ref/ 的
 $ HXS_FILL=1 cargo test --test topics           # 将规范和数据案例的插图写回页面
 ```
 
+自动检测失败时，先按[浏览器核对步骤](docs/maintenance/README.md#浏览器预览核对)检查实际安装方式和启动错误。Linux 上也要检查 Flatpak Edge 和 Firefox。报告具体的检测或启动结果，不据此断言本机没有浏览器。
+
 `svg2png.py --engine resvg` 与 `svg2pdf.py --engine krilla` 是给没有桌面环境的机器的；
 krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 

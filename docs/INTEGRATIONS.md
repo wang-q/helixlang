@@ -334,11 +334,15 @@ $ python3 tools/svg2pdf.py out/splicing.svg -o out/preview.pdf
 $ python3 tools/svg2pdf.py docs/spec/coordinates.md -o out/cards/
 ```
 
-默认使用 Chrome、Edge 或 Chromium。找不到浏览器时用 `--browser` 给出可执行文件的路径。
-浏览器要能读取仓库的 `out/scratch/` 并在输出目录里写文件。两个脚本都会预先拒绝重复的输出路径
+默认使用 Chrome、Edge 或 Chromium。`--browser` 指定的可执行文件优先。Linux 上的 PNG、PDF、整页预览和技能包截图工具先查找原生浏览器，再用 `flatpak info com.microsoft.Edge` 检查 Flatpak 版 Edge。也可以用 `--browser com.microsoft.Edge` 直接选它。
+
+Flatpak 启动时额外获得当前输入文件的只读权限和本次临时目录的读写权限。临时配置随任务清理，无需修改全局权限。引用外部图片或字体的 SVG 仍需确认这些资源在沙箱中可读。
+
+自动检测失败只说明工具没有找到支持的浏览器。Firefox 可以单独用无头模式截图，不能当作 Chrome 传给这些脚本。
+两个脚本都会预先拒绝重复的输出路径
 和覆盖输入的目标，单个文件渲染成功且非空后才替换旧文件。
 
-- 截图时，脚本先将 SVG 的宽高截为整数 CSS 像素作为窗口尺寸，再应用 `--scale`。
+- 截图时，`svg2png.py` 截去 SVG 宽高的小数部分，技能包的 `shot.mjs` 向上取整。两者都先确定窗口尺寸，再应用 `--scale`。
   手动截图的窗口大于画框时会留白，小于画框时会裁去一部分图形。
 - 打印时，脚本按 CSS 像素设置页面，一个单位为 0.75 点。剪接图的目标页面为 390 × 187.5 点，
   浏览器可能对页面尺寸取整。需要与图稿中的厘米一致时，直接用 `hxs` 写 PDF。

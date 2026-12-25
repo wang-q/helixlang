@@ -53,7 +53,7 @@ def print_page(html: Path, pdf: Path, exe: str | None = None) -> bool:
     """Print `html` into `pdf`, one page, no header, no footer."""
     exe = shot.find(exe)
     if exe is None:
-        sys.stderr.write("没找到浏览器：用 --browser 指定 chrome / msedge 的路径\n")
+        sys.stderr.write(shot.NO_BROWSER)
         return False
     pdf.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="hxs-export-", dir=pdf.parent) as directory:
@@ -61,7 +61,7 @@ def print_page(html: Path, pdf: Path, exe: str | None = None) -> bool:
         try:
             done = subprocess.run(
                 [
-                    exe,
+                    *shot.command(exe, rendered.parent, html),
                     "--headless=new",
                     "--disable-gpu",
                     "--no-pdf-header-footer",
