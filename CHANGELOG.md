@@ -36,11 +36,11 @@ each @xs as @x {
   Use `advance([10,0])` to move the reference point or `relative([10,0])`
   to keep it. Wrap a destination in `hv`, `vh`, `sine` or `cosine` to
   specify how a line reaches it. See the
-  [coordinate examples](docs/design/27-array-coordinates.md).
+  [coordinate examples](docs/spec/coordinates.md).
 - All 26 drawing constructors return values. Put `draw` before the
   expression to emit a figure item. Old shape statements, bare flags and
   trailing `key=value` options are rejected. See the
-  [drawing expressions](docs/design/29-drawing-values.md).
+  [drawing expressions](docs/spec/graphics.md).
 - Pass options by name after positional arguments, as in
   `circle([0,0],8, fill="warm", shadow=true)`. Names must match exactly.
   Supplying an argument twice in one call is an error. Use
@@ -66,7 +66,7 @@ each @xs as @x {
 - Replace inline `pic` declarations with bound groups or functions. For
   example, `group([circle([0,0],3)]) as @dot; draw @dot | with(at=[20,30]);`
   places a reusable mark. Use `map` and `group` to draw an array, or `each`
-  for per-iteration statements. See the [style and group examples](docs/design/30-reuse.md).
+  for per-iteration statements. See the [style and group examples](docs/spec/groups.md).
   `usepic` now looks up pictures registered by a Rust `Library`.
 - Supply arrays for pairs, lists, gradients and positioned labels. Examples
   include `size=[20,40]`, `fill=["warm","accent"]` and `label(["north","A"])`.
@@ -137,7 +137,7 @@ each @xs as @x {
   iteration for registered pictures. `SourceOrigin::usepic` records the
   corresponding call and its iteration. Use `SourceOrigin::leaf` or set
   `usepic: None` for ordinary statements.
-- The [data guide](docs/design/24-hxs-data.md) covers table rows, array
+- The [data guide](docs/spec/data.md) covers table rows, array
   lengths, numeric precision and array-to-path conversion.
 
 ### Program execution

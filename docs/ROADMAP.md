@@ -37,7 +37,7 @@ HXS 按[超集设计](DESIGN.md#hxs-与-helixexpr-的关系)接入 HelixExpr。
 HXS 与 hxe 共用表达式文法和求值器，各自提供输入和宿主函数。
 共享求值器的依据、[跨宿主联测](design/23-hxs-expressions.md#跨宿主联测)和[构建测量](design/23-hxs-expressions.md#接入前后的测量)见接入记录。
 `map` 可以生成图元数组，交给 `group` 一起绘制，或用 `each` 逐项执行语句块。
-图元值与绘图环境的边界见[图形设计](design/29-drawing-values.md)。
+图元值与绘图环境的边界见[图元与命名参数](spec/graphics.md)。
 
 ## 希望用户能做什么
 

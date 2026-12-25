@@ -27,7 +27,7 @@
   <a href="docs/tutorials">Tutorials</a> ·
   <a href="docs/topics">Topics</a> ·
   <a href="docs/FUNCTIONS.md">Functions</a> ·
-  <a href="docs/HELIXLANG.md">Specification</a> ·
+  <a href="docs/spec/README.md">Specification</a> ·
   <a href="docs/DESIGN.md">Design notes</a> ·
   <a href="docs/COMPATIBILITY.md">Compatibility</a> ·
   <a href="docs/INTEGRATIONS.md">Integrations</a> ·
@@ -106,7 +106,7 @@ Use `with` to change a copy of a value and a pipeline to chain operations.
 Four directives control a drawing. `draw` places a graphic, `each` repeats a
 block, `layer` starts a layer and `page` applies paper settings. Use
 `page options(bbox=[[0,0],[240,140]]);` before drawing for a fixed canvas.
-See [page and group settings](docs/design/30-reuse.md#组的范围与纸张设置) for clipping,
+See [page and group settings](docs/spec/groups.md#组的范围与纸张设置) for clipping,
 spacing and page bounds.
 
 Coordinates are logical pixels with y pointing up. `accent`, `miss` and
@@ -150,7 +150,7 @@ The last [pipeline](docs/HELIXLANG.md#绘图参数里的管道) finds the
 midpoint of the path, moves up 12 pixels, creates a label and centers its
 baseline on that point.
 
-Bind [reusable styles and groups](docs/design/30-reuse.md) with `as`.
+Bind [reusable styles and groups](docs/spec/groups.md) with `as`.
 The [drawing examples](docs/design/32-functions.md) show how to combine
 position, style and label options in a pipeline.
 
@@ -209,6 +209,7 @@ The guides and reference pages are in Chinese.
 
 - Start with the [unit circle](docs/tutorials/01-a-unit-circle.md). Each [tutorial](docs/tutorials/README.md) pairs a complete `.hxs` file with a PNG preview.
 - Browse [short examples](docs/topics/README.md) to see how a coordinate, style, or data column changes the drawing.
+- Read the [specification by topic](docs/spec/README.md) for evaluation, coordinates, drawing options and layout.
 - Look up [constructors and directives](docs/HELIXLANG.md#22-语句) and [options](docs/HELIXLANG.md#23-键) in the language reference.
 - For use in other projects, see [integration examples](docs/INTEGRATIONS.md) and [compatibility notes](docs/COMPATIBILITY.md).
 - Read the [design notes](docs/DESIGN.md) for implementation details and comparisons with TikZ and CeTZ.
@@ -273,8 +274,8 @@ and the [Newick tutorial](docs/tutorials/nwr-common.md).
   the tutorials and whole example figures by kind: charts, heatmaps, flowcharts,
   state machines, Gantt charts, tables, pathways, trees.
 - `references/` — syntax, diagnostics and their fixes, pitfalls found by
-  drawing, the key table, the palette, and a verbatim copy of
-  `docs/HELIXLANG.md` so every line number cited resolves inside the skill.
+  drawing, the key table, the palette, and an offline copy of the [specification](docs/spec/README.md).
+  Line numbers in the key table refer to the bundled `HELIXLANG.md`.
 - `tools/` — `render.mjs`, `shot.mjs`, `lint.mjs`, `selftest.mjs`.
 - `maintain/` — regenerating the skill from this repository, and the crate that
   builds the wasm. The agent never needs it.
@@ -488,7 +489,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 Use `helixlang::execute("10 as @r; circle [0,0] r=@r; @r * 2")` to get both
 the figure and a result of `Some(Value::Int(20))`. The returned `Execution`
 exposes `figure`, `result` and `bindings()`. A trailing semicolon yields `None`.
-For a [current row](docs/design/25-programs.md#输入与宿主), pass the column names
+For a [current row](docs/spec/programs.md#输入与宿主), pass the column names
 and typed values to `execute_with_row(source, &vars, &headers, &row)`.
 `@0` reads the original row and `@1` reads the first field.
 

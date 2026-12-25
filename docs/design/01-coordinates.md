@@ -9,7 +9,7 @@
 
 坐标运算可以从一对数 `[12,40]`、具名点 `"a"` 或路径上的点 `on_path("s",0.5)` 开始。
 数组、名字与函数返回的值都可以先绑定再使用。路径步进与取点的示例见
-[坐标与路径](27-array-coordinates.md#坐标与路径)。
+[坐标与路径](../spec/coordinates.md#坐标与路径)。
 
 ### 正交组合和位移
 
@@ -59,7 +59,7 @@ TikZ 的 `below=of` 同时指定起点和新形状的锚点，这里用新形状
 - 省略距离时使用 `spacing`。初值是 `[60,60]`，角上沿两轴各量 60，对应 TikZ 的
   `node distance=1cm and 1cm`（`pgfmanual-en-tikz-shapes.tex:1529`）。组的 `spacing=60`
   使角上的间距沿斜线量 60，各轴约 42.4。写 `spacing=[90,20]` 时横向量 90、纵向量 20。
-  组外恢复原值，见[局部间距](30-reuse.md#局部间距)。
+  组外恢复原值，见[局部间距](../spec/groups.md#局部间距)。
 
 `beside` 的结果可以直接用于 `rect`、`line`，也可以继续计算。
 例如 `beside("load","right",40) | offset([0,10])` 从 load 的右边向右 40，再向上 10。

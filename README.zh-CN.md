@@ -20,7 +20,7 @@
   <a href="docs/tutorials">教程</a> ·
   <a href="docs/topics">专题</a> ·
   <a href="docs/FUNCTIONS.md">函数索引</a> ·
-  <a href="docs/HELIXLANG.md">规范</a> ·
+  <a href="docs/spec/README.md">规范</a> ·
   <a href="docs/DESIGN.md">设计说明</a> ·
   <a href="docs/COMPATIBILITY.md">接口兼容</a> ·
   <a href="docs/INTEGRATIONS.md">集成配方</a>
@@ -87,7 +87,7 @@ draw math([526,386],q(\sin 30^\circ = \frac{1}{2}),
 
 绘图指令有四条。`draw` 绘制图元，`each` 重复执行语句块，`layer` 开始一层，`page` 应用纸张设置。
 例如绘图前写 `page options(bbox=[[0,0],[240,140]]);`，就把纸张定为宽 240、高 140。
-裁切、间距和纸张边界的例子见[组的范围与纸张设置](docs/design/30-reuse.md#组的范围与纸张设置)。
+裁切、间距和纸张边界的例子见[组的范围与纸张设置](docs/spec/groups.md#组的范围与纸张设置)。
 
 坐标是逻辑像素，纵坐标向上。`accent`、`miss`、`text_secondary` 是内置调色板里的颜色名。
 
@@ -124,7 +124,7 @@ draw "profile"
 最后一条[管道](docs/HELIXLANG.md#绘图参数里的管道)取路径的弧长中点，向上移动 12 像素，
 构造文字图元，再把文字的基线中点放在算出的位置。
 
-用 `as` 绑定可以[复用的样式和图块](docs/design/30-reuse.md)。
+用 `as` 绑定可以[复用的样式和图块](docs/spec/groups.md)。
 用命名参数和管道设置位置、样式和标注，见[图形函数的组合](docs/design/32-functions.md)。
 
 `compile` 解析样式、名字和锚点，写出端共用同一份 IR。
@@ -168,6 +168,7 @@ $ hxs --help
 
 - 从[单位圆](docs/tutorials/01-a-unit-circle.md)开始画一张完整的图。每篇[教程](docs/tutorials/README.md)都附有 `.hxs` 源文件和 PNG 预览。
 - 在[专题示例](docs/topics/README.md)中对照代码和图形，查看坐标、样式或数据列如何影响画面。
+- 按主题查求值、坐标、绘图选项和布局，见[规范目录](docs/spec/README.md)。
 - 查写法和默认值，见语言规范的[图形与指令](docs/HELIXLANG.md#22-语句)和[键表](docs/HELIXLANG.md#23-键)。
 - 在其他项目中使用 HelixLang，见[接入示例](docs/INTEGRATIONS.md)和[兼容性说明](docs/COMPATIBILITY.md)。
 - 查实现位置以及与 TikZ、CeTZ 的差异，见[设计依据](docs/DESIGN.md)。
@@ -206,7 +207,7 @@ skill 与 `hxs` 共用 SVG 写出端。运行 `node ~/.claude/skills/helixlang/t
 
 - `SKILL.md`：工作流程。挑模板、写、编译、读 SVG 里的数、看截图、如实报告。
 - `templates/`：索引按构造函数与指令指向短例子、整图或规范段落。标为 `golden` 的例子带有来自 `docs/topics` 的同名 `.svg`，规范例子只检查能否编译。目录里还有教程，以及按门类整理的整图示例：柱状图、热图、流程图、状态机、甘特图、表格、通路图、树。
-- `references/`：语法、诊断与改法、作图时实测出的坑、键表、调色板，以及 `docs/HELIXLANG.md` 的逐字副本，引用的行号在 skill 里都查得到。
+- `references/` 收录语法、诊断、作图时遇到的问题、键表、调色板和[规范分册](docs/spec/README.md)。键表中的行号对应包内的 `HELIXLANG.md`。
 - `tools/`：`render.mjs`、`shot.mjs`、`lint.mjs`、`selftest.mjs`。
 - `maintain/`：从本仓库重新生成 skill，以及构建 wasm 的 crate。助手作图时用不到。
 
@@ -345,7 +346,7 @@ let page = to_pdf(&figure).expect("the figure has a PDF");
 
 `helixlang::execute("10 as @r; circle [0,0] r=@r; @r * 2")` 同时返回图形和 `Some(Value::Int(20))`。
 用 `Execution` 的 `figure`、`result` 和 `bindings()` 分别读取图形、返回值和顶层绑定。末尾加分号后返回值为 `None`。
-用 `execute_with_row(source, &vars, &headers, &row)` 传入表头与[当前行](docs/design/25-programs.md#输入与宿主)。
+用 `execute_with_row(source, &vars, &headers, &row)` 传入表头与[当前行](docs/spec/programs.md#输入与宿主)。
 `@0` 读取原行，`@1` 读取第一列。
 
 `compile_with(source, &vars)` 读取调用方传入的变量。要指定字体，调用 `compile_with_font(source, &vars, &font)`。

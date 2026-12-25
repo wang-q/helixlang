@@ -225,13 +225,28 @@ fn current_release_examples_compile() {
 }
 
 #[test]
-fn design_examples_run_in_the_documented_host() {
+fn specification_walkthrough_returns_the_count_and_draws_each_position() {
+    use helixlang::{Item, execute, expr::Value};
+
+    let manual = include_str!("../docs/spec/README.md");
+    let [source]: [String; 1] = fenced_examples(manual, "hxs").try_into().unwrap();
+    let run = execute(&source).unwrap();
+    assert_eq!(run.result, Some(Value::Int(3)));
+    assert_eq!(run.figure.items.len(), 3);
+    for (item, x) in run.figure.items.iter().zip([10., 30., 50.]) {
+        assert!(matches!(item, Item::Circle { center, r: 4., .. }
+            if center.x == x && center.y == 8.));
+    }
+}
+
+#[test]
+fn design_and_spec_examples_run_in_the_documented_host() {
     use helixlang::expr::{self, Value::*};
 
     let integration = include_str!("../docs/design/23-hxs-expressions.md");
-    let guide = include_str!("../docs/design/24-hxs-data.md");
-    let coordinates = include_str!("../docs/design/27-array-coordinates.md");
-    let drawings = include_str!("../docs/design/29-drawing-values.md");
+    let guide = include_str!("../docs/spec/data.md");
+    let coordinates = include_str!("../docs/spec/coordinates.md");
+    let drawings = include_str!("../docs/spec/graphics.md");
     let coverage =
         helixlang::table::read(include_str!("../figures/coverage.tsv")).unwrap();
     let inputs = Vars::from([("coverage".into(), coverage.rows)]);
@@ -246,7 +261,7 @@ fn design_examples_run_in_the_documented_host() {
         (guide, 6),
         (coordinates, 3),
         (drawings, 5),
-        (include_str!("../docs/design/30-reuse.md"), 9),
+        (include_str!("../docs/spec/groups.md"), 9),
         (include_str!("../docs/design/32-functions.md"), 8),
     ] {
         let drawings = fenced_examples(document, "hxs");
@@ -286,12 +301,12 @@ fn design_examples_run_in_the_documented_host() {
 fn path_steps_and_bound_drawings_match_their_explicit_geometry() {
     for (guide, section, direct) in [
         (
-            include_str!("../docs/design/27-array-coordinates.md"),
+            include_str!("../docs/spec/coordinates.md"),
             "## 坐标与路径",
             "draw line([0,0],[12,0],[0,8],[12,8]);",
         ),
         (
-            include_str!("../docs/design/30-reuse.md"),
+            include_str!("../docs/spec/groups.md"),
             "## 组合样式和图块",
             "draw line([0,0],[8,0], stroke='accent'); draw circle([12,8],3);",
         ),
@@ -307,7 +322,7 @@ fn path_steps_and_bound_drawings_match_their_explicit_geometry() {
 
 #[test]
 fn changing_a_page_edge_keeps_the_frame_and_the_other_edge() {
-    let guide = include_str!("../docs/design/30-reuse.md");
+    let guide = include_str!("../docs/spec/groups.md");
     let (_, rest) = guide.split_once("### 纸张设置").unwrap();
     let body = rest.split("\n## ").next().unwrap();
     let [paper]: [String; 1] = fenced_examples(body, "hxs").try_into().unwrap();
@@ -327,7 +342,7 @@ fn changing_a_page_edge_keeps_the_frame_and_the_other_edge() {
 #[test]
 fn the_four_directives_draw_the_same_half_disks_with_each_and_map() {
     use helixlang::{Font, Item, compile_with_source_map, expr::Value};
-    let (_, guide) = include_str!("../docs/design/30-reuse.md")
+    let (_, guide) = include_str!("../docs/spec/groups.md")
         .split_once("## 同一张图中的四条指令")
         .unwrap();
     let [example]: [String; 1] = fenced_examples(guide, "hxs").try_into().unwrap();
@@ -369,7 +384,7 @@ fn the_four_directives_draw_the_same_half_disks_with_each_and_map() {
 #[test]
 fn documented_point_expressions_match_the_bound_paths() {
     use helixlang::{Item, P, execute, expr::Value};
-    let (_, doc) = include_str!("../docs/design/25-programs.md")
+    let (_, doc) = include_str!("../docs/spec/programs.md")
         .split_once("## 绘图参数")
         .unwrap();
     let [points, lines]: [String; 2] = fenced_examples(doc, "hxs").try_into().unwrap();
@@ -394,7 +409,7 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
         Item, execute,
         expr::{self, Value::*},
     };
-    let (doc, _) = include_str!("../docs/design/25-programs.md")
+    let (doc, _) = include_str!("../docs/spec/programs.md")
         .split_once("## 绘图参数")
         .unwrap();
     let [plain]: [String; 1] = fenced_examples(doc, "helixexpr").try_into().unwrap();

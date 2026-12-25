@@ -1,6 +1,8 @@
-# 样式、图块与绘图指令
+# 样式、组与纸张
 
-[图形值](29-drawing-values.md)和选项值都可以用 `as` 绑定。样式保存一组选项，图块保存一组图元。
+[规范目录](README.md) · [图元与命名参数](graphics.md) · [坐标与路径步进](coordinates.md) · [作用域与命名](../HELIXLANG.md#24-作用域与命名)
+
+[图形值](graphics.md)和选项值都可以用 `as` 绑定。样式保存一组选项，图块保存一组图元。
 同一份样式可以用于不同的图元，同一图块可以放在不同的位置。
 
 `draw` 绘制图形，`each` 逐项执行语句块，`layer` 开始一个图层，`page` 设置纸张。
@@ -48,15 +50,13 @@ draw @mark | with(at=[50,10], scale=2, name="b");
 需要一起缩放或沿路径转向的记号用组。组内用 `name` 或 `point` 登记的名字在全图有效，
 多次放置时要给每次使用的内部图形传入不同的名字。
 
-`draw usepic("tick");` 在 Rust 调用方[注册的图块](23-hxs-expressions.md#图块和语法树)里查找 `tick`。
+`draw usepic("tick");` 在 Rust 调用方[注册的图块](../design/23-hxs-expressions.md#图块和语法树)里查找 `tick`。
 图稿里的 `@tick` 由变量作用域解析。
 
 ### 沿路径放置
 
 [沿切向排列的记号](../topics/nodes.md#让记号沿切向排列)由 `on_path` 按弧长取点，`sloped=true` 让图块的横轴沿切向。
-切向朝左时默认转 180°，加 `upsidedown=true` 保留原方向。这个选择对应
-PGF `pgfcoretransformations.code.tex` 第 479–482 行的 `pgfslopedattime` 和 `pgfallowupsidedownattime`。
-[放置图块](../../src/compile/resolve/mod.rs)时，采样点和切向已经在全图坐标系中。
+切向朝左时默认转 180°，加 `upsidedown=true` 保留原方向。采样点和切向用全图坐标表示。
 嵌套时只把图块的缩放倍数乘以外层缩放的绝对值，避免重复旋转或翻转。
 [图块测试](../../tests/pic.rs)核对外层旋转和曲线上的记号朝向。
 
@@ -96,13 +96,14 @@ draw @points | map(p => circle(@p,8, fill="warm")) | group();
 
 ## 组的范围与纸张设置
 
-`clip` 和 `spacing` 随组生效，退出组时恢复外层设置。`layer` 与 `page` 写在顶层。
-要在不同[图层](04-ink.md#层内的绘制顺序)中使用同一个窗口，在各层分别放置裁切组。
+`clip` 和 `spacing` 随组生效，退出组时恢复外层设置。`layer` 与 `page` 只在绘图顶层生效。
+`each` 按所在层级展开。顶层的 `each` 可以生成图层和纸张指令，组内的 `each` 仍受组的限制。
+要在不同[图层](../design/04-ink.md#层内的绘制顺序)中使用同一个窗口，在各层分别放置裁切组。
 
 ### 裁切的范围
 
 把需要裁切的图元放入一个组。换窗口用 `with(clip="window")`。多层窗口取交集。
-[窗口的几何](01-coordinates.md#裁切组的范围)计入画框，内部图元超出窗口的部分不扩大画框。
+[窗口的几何](../design/01-coordinates.md#裁切组的范围)计入画框，内部图元超出窗口的部分不扩大画框。
 
 ```hxs
 draw circle([0,0],16, name="w");
@@ -165,7 +166,7 @@ draw line([-20,70],[260,70]);
 给出的值。接着写 `page options(left=8);`，右边界仍为 230，纸宽变为 222。这里若再用 `@paper`，
 其中的 `bbox` 会重复设置画框，编译时报错。两边界重合或交错也会报错。
 
-`bbox` 的两个角与执行 `page` 前已绘制的内容一起定下[画框](04-ink.md#图的框由作者定)。
+`bbox` 的两个角与执行 `page` 前已绘制的内容一起定下[画框](../design/04-ink.md#图的框由作者定)。
 后续图元照常绘制，画框保持不变。`left` 和 `right` 只收窄纸张，不改变 `anchor("ink",…)` 读到的范围。
 
 换一张图，只设 `page options(bbox=[[0,0],[30,20]]);`，画一个 `draw circle([50,10],5);`。
@@ -200,15 +201,9 @@ count(@dirs)
 `draw @dirs | map(@mark) | group(spacing=[56,32], clip="window");`。
 两种写法的 SVG 相同。要在编辑器中定位到某一轮，保留 `each`，四个圆分别带有第 1 到第 4 轮的来源记录。
 
-## 验收记录
+## 核对方法
 
 [文档测试](../../tests/parse.rs)编译本页九个例子，检查修改左边界前后的纸宽，
 并核对最后一例的纸张、图层、圆心、返回值和循环序号。
 [裁切](../../tests/clip_bounds.rs)、[间距](../../tests/aside.rs)和[纸张](../../tests/frame.rs)的测试分别覆盖作用域、前向引用与错误位置。
-空数组的检查见[空循环](25-programs.md#空循环也要读完块体)。
-
-对照 `05b3bcd` 和 `497b557` 的编译器，用相同的数据和字体分别运行迁移前后的图稿。
-
-- 7 份图稿、6 份教程和 58 份技能模板写出的 SVG、HTML、PDF 和 PNG 共 284 对，全部逐字节相同。
-- 53 段规范示例的 SVG 逐字节相同。181 组专题图中，180 组的 SVG 不变，`spacing-corner` 只改了两段文字。
-- `tools/check_expr_hosts.py` 核对 386 个公共程序在 `hxe`、纯计算的 `hxs` 和含绘图语句的 `hxs` 中的结果或错误。
+空数组的检查见[空循环](programs.md#空循环也要读完块体)。

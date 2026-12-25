@@ -167,7 +167,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/HELIXLANG.md",
-   "line": 1747,
+   "line": 1744,
    "lock": "spec",
    "statements": [
     "draw",
@@ -193,7 +193,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/HELIXLANG.md",
-   "line": 1656,
+   "line": 1653,
    "lock": "spec",
    "statements": [
     "as",
@@ -421,7 +421,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 2525,
+   "line": 2509,
    "lock": "spec",
    "statements": [
     "layer",
@@ -435,7 +435,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1954,
+   "line": 1951,
    "lock": "spec",
    "statements": [
     "as",
@@ -892,13 +892,13 @@
    "covers": "wedge",
    "kind": "see-also",
    "file": "templates/full-01-a-unit-circle.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.2，行 156「wedge」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 153「wedge」"
   },
   {
    "covers": "page",
    "kind": "see-also",
    "file": "templates/23-bbox.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.2，行 185「page」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 182「page」"
   }
  ]
 }

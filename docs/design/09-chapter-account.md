@@ -2,7 +2,7 @@
 
 核对 PGF 3.1.12 手册第 13–17 章时，417 个示例中有 384 个可以用 HelixLang 画出同一幅图。
 以下保留核对时的语法和判定，后续新增能力未计入表中。
-现行写法见[数组坐标](27-array-coordinates.md)和[专题](../topics/)，取舍见[与参考实现的差异](06-reference-and-open.md)。
+现行写法见[数组坐标](../spec/coordinates.md)和[专题](../topics/)，取舍见[与参考实现的差异](06-reference-and-open.md)。
 
 ## 数法
 

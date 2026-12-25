@@ -5,7 +5,7 @@
 ## 公共表达式库
 
 0.4.0 开发版从[同级仓库](design/23-hxs-expressions.md#依赖与发行)读取带命名参数接口的 HelixExpr。
-现有的语言设计和示例见[表达式与绘图](design/README.md#表达式与绘图)。
+现行语法和示例见[规范目录](spec/README.md)，接入过程见[表达式与绘图](design/README.md#表达式与绘图)。
 
 - [ ] 带命名参数接口的 HelixExpr 发布后，[更新依赖](design/23-hxs-expressions.md#更新依赖)，同步原生和 WASM 锁文件。
 - [ ] 按[发布前核对](design/23-hxs-expressions.md#发布前核对)复查图稿、宿主接口和输出，在没有同级源码的目录里验证发布包。

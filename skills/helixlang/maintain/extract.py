@@ -11,7 +11,8 @@ what makes it self-contained — everything the skill reads is copied in here:
 - `templates/ex-*.hxs`: the local example figures (`--examples`), by category;
 - `references/keys.md`, `references/palette.md`: generated from
   `docs/HELIXLANG.md` §2.3 and `src/palette.rs`, so they cannot invent a key;
-- `references/spec/FUNCTIONS.md` and its migration guide: drawing functions;
+- `references/spec/README.md` and the chapters from `docs/spec/`, plus the
+  drawing functions in `FUNCTIONS.md` and their composition examples.
 - `references/spec/HELIXLANG.md`: the spec with local links, so every "§x.y:line"
   citation in the references resolves inside the skill.
 
@@ -42,10 +43,6 @@ SPEC_REDIRECTS = {
     "topics/data.md": "../syntax.md#6-表达式与数组",
     "topics/tree.md": "../syntax.md#6-表达式与数组",
     "topics/nodes.md#用管道复用文字图元": "../../templates/35-draw.hxs",
-    "design/27-array-coordinates.md#何时能求出两个数": "../syntax.md#2-坐标",
-    "design/30-reuse.md": "../syntax.md#4-图形选项",
-    "design/25-programs.md": "../syntax.md#6-表达式与数组",
-    "design/25-programs.md#输入与宿主": "../syntax.md#6-表达式与数组",
     "design/16-png.md": "https://github.com/wang-q/helixlang/blob/main/docs/design/16-png.md",
     "design/21-terminal.md": "https://github.com/wang-q/helixlang/blob/main/docs/design/21-terminal.md",
     "tutorials/01-a-unit-circle.md": "../syntax.md",
@@ -101,6 +98,18 @@ SEE_ALSO = {
     "wedge": "templates/full-01-a-unit-circle.hxs",
     "page": "templates/23-bbox.hxs",
 }
+
+
+def bundle_chapter(markdown):
+    """Place chapters next to HELIXLANG.md and link unbundled sources upstream."""
+    def link(match):
+        path = match[1]
+        if path.partition("#")[0] in ("HELIXLANG.md", "FUNCTIONS.md", "topics/chart.md"):
+            return "](" + path + ")"
+        repo_path = path[3:] if path.startswith("../") else "docs/" + path
+        return "](https://github.com/wang-q/helixlang/blob/main/" + repo_path + ")"
+
+    return re.sub(r"\]\(\.\./([^\s)]+)\)", link, markdown)
 
 
 def collect(src):
@@ -457,12 +466,15 @@ def main():
 
     write(SKILL / "references/keys.md", keys_text, args.check, drift)
     write(SKILL / "references/palette.md", palette_text, args.check, drift)
-    bundled_spec = spec
+    bundled_spec = spec.replace("](spec/", "](")
     for source, target in SPEC_REDIRECTS.items():
         bundled_spec = bundled_spec.replace(
             "(" + source + ")", "(" + target + ")"
         )
     write(SKILL / SPEC, bundled_spec, args.check, drift)
+    for chapter in sorted((src / "docs/spec").glob("*.md")):
+        write((SKILL / SPEC).parent / chapter.name,
+              bundle_chapter(chapter.read_text(encoding="utf-8")), args.check, drift)
     # Preserve the spec's relative links in the offline bundle.
     for path in (
         "FUNCTIONS.md",

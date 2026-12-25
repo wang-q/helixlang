@@ -1,12 +1,10 @@
-# 表达式中的变量、数组和数据表
+# 数组和数据表
 
-用 `as` 给值命名，用 `map` 把表格行换成点。点列可以交给 `line` 画一条路径，也可以逐项构造图形。
-本页的 `hxs` 示例由[文档测试](../../tests/parse.rs)逐段编译，`helixexpr` 示例分别交给公共库和 HelixLang 求值。
-图形和选项的写法见[图形表达式](29-drawing-values.md)和[样式和图块](30-reuse.md)。
+[规范目录](README.md) · [输入变量](../HELIXLANG.md#29-变量) · [当前行](programs.md#输入与宿主) · [数据图表](../HELIXLANG.md#213-数据图表)
 
 数组的构造与求值沿用 HelixExpr。`[1,2]` 既可作为一个点，也可以交给 `map` 逐项处理。
-各处如何检查类型见[绘图参数](25-programs.md#绘图参数)。整张表用 [`--data`](#从表格读入的类型) 读入，
-已有一行记录的 Rust 调用方也可以传入[表头与当前行](25-programs.md#输入与宿主)。
+各处如何检查类型见[绘图参数](programs.md#绘图参数)。整张表用 [`--data`](#从表格读入的类型) 读入，
+已有一行记录的 Rust 调用方也可以传入[表头与当前行](programs.md#输入与宿主)。
 
 ## 变量和数组
 
@@ -42,34 +40,20 @@ range(3) | map(i => 100 - @i * 20) as @ys;
 
 ### 从表格读入的类型
 
-文件由调用方读取。`hxs --data a.tsv` 用文件名去掉扩展名得到表名 `a`，
-把记录数组放进 `Vars`，由 [`execute_with_font`](../../src/bin/hxs.rs) 运行图稿。编译器只需图稿、变量和字体，换工作目录不会改变名字的含义。
-同一份图稿可以换用另一张表。多个 `--data` 的表名不能重复，文件名与列名的限制见[从 TSV 读表](../HELIXLANG.md#294-从-tsv-读表)。
+`hxs --data a.tsv` 把表格的全部数据行作为数组传给 `@a`。每行是一条记录，按行筛选或排序时各列的值一起移动。
+文件名、表头、空行和字段格式遵循 [TSV 读表规则](../HELIXLANG.md#294-从-tsv-读表)。
 
-[`table::read`](../../src/data/table.rs) 用制表符分列，正文可以包含逗号。每行存成一条记录，
-按行筛选或排序时，各列的值一起移动。数值列与文本列分别保留为 `f64` 与字符串。
-空字段属于文本。数值列里出现空字段时，读表器在首个类型不符的字段处报错，
-避免把缺测误画成零。超出有限范围或非零数下溢到零也在读表时报错。
+[读表样例](../../tests/expr_host/inputs.tsv)首行的三个字段分别是 `001`、空字段和 `9007199254740993`。
+第一列是数值列，得到浮点数 1。第二列是文本列，得到空字符串。第三列转为双精度时舍入到 9007199254740992。
+在数值列中遇到空字段会报错。需要保留前导零或整数低位时，由调用方传入 `Text` 或 `Int`。
 
-[同一份 TSV](../../tests/expr_host/inputs.tsv) 的首行数据为 `001`、空字段和 `9007199254740993`。
-[绘图宿主](../../tests/expr_host/drawing.rs)按列推断类型，得到浮点数 1、
-空字符串和浮点数 9007199254740992。[tva 联测](../../tools/tva_expr/tva.rs)按字段转换，
-得到整数 1、`null` 和整数 9007199254740993。
-[共用测试](../../tests/expr_host/shared.rs)在开启和关闭优化时分别核对三个字段。
-
-需要保留前导零或整数低位时，在读表阶段传入 `Text` 或 `Int`。
 Rust 的 `Var::Record` 用 `BTreeMap` 保存字段，转为关联列表时按键排序。
-若要保留原列序和重名列，调用 [`execute_with_row`](25-programs.md#输入与宿主) 时分别提供表头和行值。
+若要保留原列序和重名列，调用 [`execute_with_row`](programs.md#输入与宿主) 时分别提供表头和行值。
 
 ### 网页和命令行共用一张表
 
-[WASM 入口](../../skills/helixlang/maintain/wasm/src/lib.rs) `hxs_compile_with_data` 和
-`hxs_compile_traced_with_data` 都使用两个缓冲区，分别传入图稿和数据。数据用 JSON 表示，
-`tables` 中每项是一张 TSV 的原文，`vars` 中每项是变量值。表格同样由 `table::read` 读取。
-普通对象转成关联列表。点和点列等专用输入见[在线编译](../gallery/README.md#在线编译)。
-
-[画廊](../gallery/tools/gallery.py)为专题图读取同名 TSV。技能包的 [`render.mjs`](../../skills/helixlang/tools/render.mjs)
-将 `--data` 指定的表打包给同一个入口。[自测](../../skills/helixlang/tools/selftest.mjs)对照带表格的 SVG 字节。
+网页与命令行对同一份 TSV 使用相同的类型判定。传入已经分列的[当前行](programs.md#输入与宿主)时由调用方确定各列的类型。
+原文与变量的传递方式见[表格输入接口](../design/23-hxs-expressions.md#网页画廊和技能包的表格输入)。
 
 ## 一个数组画几次
 
@@ -99,9 +83,7 @@ each @labels as [@x,@label] {
 第二个标签的横坐标是 20。若第二项只有一个元素，诊断会指出第二项无法按两个目标解构。
 标签按文本值传入，文字中的引号或分号不会生成新语句。
 
-`each` 头部最后一个外层 `as 目标` 逐项绑定。`each (@labels as @copy) as @row { … }`
-中的 `@copy` 绑定整个数组，作用域到头部的数组表达式为止。块体通过 `@row` 读当前项。
-循环可以嵌套，单次和累计次数的上限见[规范 §2.10.2](../HELIXLANG.md#2102-用-each-展开语句块)。
+循环头部的绑定见[文件与表达式](programs.md#文件与表达式)。循环可以嵌套，单次和累计次数见[总规范](../HELIXLANG.md#2102-用-each-展开语句块)。
 
 ### 多列等长检查
 
@@ -154,7 +136,7 @@ draw "peak" | offset([0,14]) | text(@peak:depth, decimals=1, anchor="base", size
 要给每个采样点加圆标，在上例末尾加
 `draw @curve | map(p => circle(@p,2, fill="accent")) | group();`。
 
-用 v0.1.3 对原表的数值行独立求值，得到 53 个点，首尾分别为 `[80,80.8]` 和 `[600,86.3]`。
+用上例的比例换算原表，得到 53 个点，首尾分别为 `[80,80.8]` 和 `[600,86.3]`。
 峰值深度为 235，位置为 2.538461538 kb，映射后横坐标约为 300，纵坐标为 248。
 峰值相同时，稳定升序后取末项会选中最后一条并列记录。空数组取末项时报错。
 [回归测试](../../tests/point_columns.rs)检查 53 个点的顺序、32 个图元和位于 `[300,262]` 的峰值标签。
@@ -163,7 +145,9 @@ draw "peak" | offset([0,14]) | text(@peak:depth, decimals=1, anchor="base", size
 
 图表可以直接接收列数组。下面的 `x` 和 `y` 各给三个数，绘图前检查两列等长。
 已有表格时，给折线系列传 `options(data=@rows, x="pos", y="depth")`。
-`"pos"` 和 `"depth"` 是字段名。完整写法见[数据图表](../topics/chart.md)。
+`"pos"` 和 `"depth"` 是字段名。`x=@column` 按 `@column` 的值取列名或整列数组。
+`@table` 和 `@"table"` 都读取当前可见的普通绑定。要在重绑定后访问原表，先写 `@table as @original;`，
+再用 `data=@original`。完整写法见[数据图表](../topics/chart.md)。
 
 ```hxs
 [0,1,2] as @xs;
@@ -236,4 +220,6 @@ draw "a" | anchor("north") | offset([0,6]) | text(@value, decimals=3, anchor="ba
 最后一条语句用管道依次取点、平移、构造文字、设置显示精度与锚点。
 
 长度用逻辑像素表示。`toward("a","b",60)` 从 a 向 b 走 60 像素，在默认比例下为 1 厘米。
-更多写法见[坐标与路径](27-array-coordinates.md#坐标与路径)和[键值与标点](27-array-coordinates.md#键值与标点)。
+更多写法见[坐标与路径](coordinates.md#坐标与路径)和[键值与标点](coordinates.md#键值与标点)。
+
+[文档测试](../../tests/parse.rs)使用覆盖度数据表编译本页图稿，公共表达式分别交给 HelixExpr 和 HelixLang 求值。

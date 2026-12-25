@@ -71,7 +71,7 @@ CeTZ 的 `on-layer` 设置排序用的深度（`src/draw/grouping.typ:560`）。
 
 ### 图的框由作者定
 
-`page` 把[纸张设置](30-reuse.md#纸张设置)应用于整份图稿。
+`page` 把[纸张设置](../spec/groups.md#纸张设置)应用于整份图稿。
 `bbox` 固定画框，`left` 和 `right` 分别指定纸张的左右边界。
 手册的 `use as bounding box`、`trim left` 和 `trim right` 分别对应这三项
 （`tikz.code.tex:1959`、`pgfmanual-en-tikz-actions.tex:1088,1141`）。
@@ -223,7 +223,7 @@ PGF 的线性蒙版从 0 bp 到 100 bp，两端各有 25 bp 的平坦区。图�
 ### 图案与底色
 
 `fill` 和 `pattern` 都指定同一个面的填充方式。同一层后写的生效，图元自己的选项优先于
-[样式](30-reuse.md#样式提供默认选项)。要保留底色，再叠一层图案，可以对相同的几何绘制两次。
+[样式](../spec/groups.md#样式提供默认选项)。要保留底色，再叠一层图案，可以对相同的几何绘制两次。
 
 ```hxs
 draw rect([0,0],[60,40], fill="warm");

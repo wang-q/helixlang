@@ -18,16 +18,16 @@ CeTZ 在 Typst 里调用绘图函数，`canvas` 接收代码块的结果（`manu
 当前点、样式、变换和节点都在 `ctx` 中。退出 `scope` 时只向外传递节点和共享状态
 （`src/canvas.typ:43–71`、`src/draw/grouping.typ:85–100`）。
 
-HXS 的图形是[表达式的值](29-drawing-values.md)。构造圆、给它加标注、将它放进数组都可以先做，
+HXS 的图形是[表达式的值](../spec/graphics.md)。构造圆、给它加标注、将它放进数组都可以先做，
 执行 `draw` 才在图上登记名字。`each` 逐项执行语句块，块内绑定随块结束而失效。
-组自身的位置使用外层间距，组内省略距离的 `beside` 使用[局部间距](30-reuse.md#局部间距)。
+组自身的位置使用外层间距，组内省略距离的 `beside` 使用[局部间距](../spec/groups.md#局部间距)。
 跨语句接续时，编译器为 `turn` 保留上一笔的末端和切向。这些计算都在写出 IR 之前完成。
 
 ### 样式与诊断
 
 TikZ 的 `.style` 给一组键命名，键按出现次序生效（`pgfmanual-en-tikz-scopes.tex:198`）。
 CeTZ 逐键合并函数、元素类型和全局样式（`docs/basics/styling.mdx:68`、
-`src/styles.typ:203–220,269–345`）。HXS 的 `style` 接收一个[选项值](30-reuse.md)，
+`src/styles.typ:203–220,269–345`）。HXS 的 `style` 接收一个[选项值](../spec/groups.md)，
 同次调用中显式给出的选项优先，其余从样式和默认值取得。要分几步改同一项，用 `with`。
 
 `line` 上的 `widht=2` 拼错了，诊断建议 `width`。`color="accent"` 拼写正确，
@@ -65,7 +65,7 @@ HXS 的二维点 `[a,b]` 表示 `a·[1,0] + b·[0,1]`，长度按[逻辑像素](
 TikZ 在读坐标时计算点。CeTZ 将坐标作为数组或字典传递，再由 `_resolve-system` 分派，
 还可注册新的坐标解析器（`src/coordinate.typ:283`、`src/draw/util.typ:45–57`）。
 HXS 的 `lerp([0,0],[2,4],0.5)` 直接得到 `[1,2]`。`lerp("a","b",0.5)` 留到编译器能解析
-两个名字时再取点，见[数组坐标](27-array-coordinates.md#何时能求出两个数)。
+两个名字时再取点，见[数组坐标](../spec/coordinates.md#何时能求出两个数)。
 
 - TikZ 的 `+` 和 `++` 对应 `relative` 与 `advance`，区别在于是否更新[参考点](01-coordinates.md#相对坐标的参考点)。
   CeTZ 的 `rel` 和 `update` 见 `docs/basics/coordinate-systems.mdx:52–66`。

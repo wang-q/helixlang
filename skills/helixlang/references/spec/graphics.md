@@ -1,0 +1,121 @@
+# 图元与命名参数
+
+[规范目录](README.md) · [绘图参数](programs.md#绘图参数) · [样式、组与纸张](groups.md) · [选项与默认值](HELIXLANG.md#23-键)
+
+图形构造函数的位置参数给出要画的对象，命名参数在同一次调用里设置选项。
+在已有图形上做运算、追加标注或系列时，用管道按顺序连接调用。
+`draw` 在当前坐标系中绘制结果。各函数的签名见[函数索引](FUNCTIONS.md)。
+
+## 从点到图形
+
+```hxs
+options(stroke="accent", width=2) as @edge;
+[32,32] | circle(22, style=@edge, fill="track") as @node;
+draw @node | with(name="load", text="读入");
+draw @node | offset([112,0]) | with(name="save", text="保存");
+draw line("load","save", arrow="end", style=@edge);
+```
+
+两个圆的半径、底色和轮廓相同，文字和名字不同。`with` 返回一个新值，`@node` 的位置和字段保持原样。
+`as @node` 只绑定图元。绘制时才登记 `load` 和 `save`，路径的两端裁到圆周。
+
+## 文字的位置与正文
+
+`text([0,0],"abc" | upper())` 把字符串交给 `upper`，正文为 `ABC`。
+将位置交给 `text` 时，管道可以从形状的名字开始，一直写到文字的基线位置。
+
+```hxs
+draw rect([40,48], size=[64,32], name="load", text="读入", fill="track", stroke="border");
+draw point([184,48],"elbow1");
+draw line("load","elbow1",[184,8], stroke="accent", arrow="end");
+draw "load"
+    | anchor("east")
+    | lerp("elbow1",0.5)
+    | offset([0,8])
+    | text("解析", anchor="base", bg=true, inset=4, color="warm");
+```
+
+`anchor("east")` 取矩形的右边中点 `[72,48]`，`lerp` 取它与折点的中点 `[128,48]`。
+`offset` 将中点上移 8，`text` 把“解析”的基线中点放在 `[128,56]`。
+在 `text` 之后调用 `offset`，移动的是整个文字图元。
+
+```hxs
+text([40,20],"A", anchor="center", bg=true, inset=4, color="accent") as @a;
+draw @a | offset([80,0]) | with(color="warm");
+draw @a;
+@a:color
+```
+
+先画出的 A 在 `[120,20]`，颜色为 `warm`。第二个 A 仍在 `[40,20]`，程序返回 `"accent"`。
+`@a` 是[文字图元记录](HELIXLANG.md#文字图元的管道)。`draw` 按使用处的坐标系和图层排版，图元的来源指向这条 `draw`。
+
+## 位置、选项与次序
+
+- `circle(@p,12,fill="warm")` 的前两项给出圆心和半径。`fill` 只在这次调用中指明参数，
+  同名的变量仍要写 `@fill`。`join`、`split`、`take`、`min`、`max`、`upper`
+  在等号前是选项名，在左括号前沿用 HelixExpr 函数的含义。
+- 位置参数在前，命名参数在后。名字须完整匹配，同一次调用中不能重复。
+  已用位置参数给出的半径不能再写 `r=`。另一次调用可用 `with(r=16)` 替换半径。
+  填色和图案决定同一片区域的覆盖方式，按书写次序取最后一项。
+- 等号右侧是一条完整表达式。按从左到右的次序求值，一项中的 `as` 对后面的项可见。
+  `[8,12] | rect([0,0], size=_)` 显式指定大小，矩形中心在原点。
+  不写 `_` 时，管道把左值放在第一个位置参数上。
+- 一项的两个数值可以用数组给出，例如 `support=[12,0.5]`。开关可以写成布尔表达式，
+  例如 `close=@n > 2`。`false` 可以关闭样式中开启的选项。
+  `options(stroke="accent", width=2)` 构造一组选项，`style=@edge` 给出默认值，
+  同次调用中单独写出的选项优先。嵌套选项和图元都可以用 `with` 修改副本。
+- 标注、路径记号、树枝、图表系列和投影对象可重复出现，按调用顺序保留。
+  `label(["north","A"])` 给图元追加一项。`line(x=@xs, y=@ys)` 给图表追加一条曲线，
+  同一组参数也可以先存成 `options` 值再传入。
+- HelixExpr 负责识别调用、管道和绑定，核对位置参数数量、命名参数的拼写和重复项。
+  未选分支也做这些检查。HelixLang 检查选项的值和适用对象。
+  命名对象、路径步进、组变换和外层样式在绘制时解析。宿主传入的记录也按相同规则检查。
+
+## 组合与作用域
+
+```hxs
+map([0,1,2], i => circle([@i * 24,0],8, fill="warm")) as @dots;
+draw group(@dots, at=[12,16]);
+draw group(@dots, at=[12,48], opacity=0.5);
+```
+
+`group` 和 `paths` 可接收图元数组。逐条绘制还可以写 `each @dots as @dot { draw @dot; }`。
+块内有绑定、循环或局部设置时保留语句块，块头使用图元表达式。图块通过 `group`
+构造，用 `as` 绑定。`usepic` 读取 Rust 调用方注册的图块。文字行与一组边用数组保留各段、各臂的顺序。
+
+`layer` 和 `page` 设置图层和纸张，`each` 控制执行。
+样式写 `options(stroke="accent", width=2) as @edge;`。
+纸张选项可以合写，例如 `page options(bbox=[[0,0],[96,64]], left=8, right=88);`。
+纯表达式不改变画面或绘图环境。
+
+## 共用标注样式
+
+标注、引线、装饰、图表轴与系列、投影对象使用嵌套的选项组。下面的图将相同的标注样式
+用于不同位置。调用 `with` 只改变新值，先画出的标注仍在圆的北侧。
+
+```hxs
+text("起点", color="accent") as @note;
+draw circle([24,24],12)
+    | label(@note)
+    | label(["south",@note | with(text="终点", outline=true)]);
+```
+
+`label` 按调用顺序保留两个标注。`@note` 的正文仍是“起点”，两处的文字颜色都为 `accent`。
+还可以把一组选项或一组图元放到别处使用，见[样式和图块](groups.md)。
+
+## 表达式的范围
+
+- 位置参数和命名参数共用一条表达式内的绑定。需要限制作用域时，在实参里用 `{ … }`。
+- 字符串内部的行内标记 `[字]{cut=bold}`、箭头规格 `"-{Stealth[length=8]}"` 和路径记号
+  `"50%:circle[width=4]"` 由各自的规则解释。
+  `draw line([0,0],[60,0], width=2) | mark("50%:circle[width=4]");` 把路径线宽设为 2，把记号宽度设为 4。
+- 列表、文本和数学函数仍使用 HelixExpr 的名字。`min=min(12,@width)` 把右侧计算出的较小值用作最小尺寸。
+  各选项的取值与默认值见[键表](HELIXLANG.md#23-键)。
+
+## 核对方法
+
+[文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)编译规范与本页示例。解析器单元测试按函数注册表核对构造函数、指令和选项表。
+[文字测试](https://github.com/wang-q/helixlang/blob/main/tests/text_values.rs)将本页两段文字示例与直接给出位置和字色的 SVG 逐字节对照，
+另查返回值、来源和宿主传入的错误字段。
+[语法测试](https://github.com/wang-q/helixlang/blob/main/tests/drawing_syntax.rs)比较直接绘制和用 `as` 绑定后绘制的 SVG 与命名位置，
+并核对纸张和样式使用绑定选项时的结果。

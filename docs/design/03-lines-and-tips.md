@@ -277,5 +277,5 @@ draw line([0,0],[80,0], arrow="end") | mark("50%:circle");
 [按弧长重复图案](../HELIXLANG.md#按弧长重复图案)先改变路径再放记号，
 取样区间参考 CeTZ 的 `src/lib/decorations/path.typ:73–121`。
 
-沿路径重复放置一组图元时，用[图块](30-reuse.md#沿路径放置)指定起点、终点和步长。
+沿路径重复放置一组图元时，用[图块](../spec/groups.md#沿路径放置)指定起点、终点和步长。
 PGF 的对应写法是 `between positions … and … step …`（`pgflibrarydecorations.markings.code.tex`）。

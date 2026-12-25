@@ -1,7 +1,7 @@
 # 设计决定与依据
 
 本文说明 HelixLang 如何选择语言能力，以及实现与 TikZ、CeTZ 的差异。
-查写法与报错规则见[语言规范](HELIXLANG.md)，查实现位置见[源码的分工](#源码的分工)，
+查写法与报错规则见[规范目录](spec/README.md)，查实现位置见[源码的分工](#源码的分工)，
 逐项考证见[设计笔记索引](design/README.md)。本文的 PGF 行号对应 3.1.12，CeTZ 行号对应 0.5.3。
 
 ## 新增能力的判据
@@ -19,15 +19,15 @@
 
 HXS 是 HelixExpr 的超集。验收时把完整程序原样交给两个入口，比较返回值和绑定。
 若新增的绘图写法与合法程序冲突，调整绘图写法。分号、无返回值和空值的区别见
-[语言规范](HELIXLANG.md#29-变量)。插入绘图指令后要保留[混合程序的作用域](design/25-programs.md#混合程序的作用域)，
-把计算直接写进[绘图参数](design/25-programs.md#绘图参数)时还要核对表达式的范围和取值。
-点和路径步进的表示见[数组坐标](design/27-array-coordinates.md)。
+[语言规范](HELIXLANG.md#29-变量)。插入绘图指令后要保留[混合程序的作用域](spec/programs.md#混合程序的作用域)，
+把计算直接写进[绘图参数](spec/programs.md#绘图参数)时还要核对表达式的范围和取值。
+点和路径步进的表示见[数组坐标](spec/coordinates.md)。
 
 构造、设置选项与组合图形都由表达式完成。`draw` 在当前坐标系和图层中绘制结果，
-`each` 重复执行一块语句，`layer` 与 `page` 设置图层和纸张。四条指令合用的例子见[裁切半圆](design/30-reuse.md#同一张图中的四条指令)。
-[样式和图块](design/30-reuse.md)用普通变量或函数复用。
+`each` 重复执行一块语句，`layer` 与 `page` 设置图层和纸张。四条指令合用的例子见[裁切半圆](spec/groups.md#同一张图中的四条指令)。
+[样式和图块](spec/groups.md)用普通变量或函数复用。
 `circle([10,10],4, fill="warm")` 可以作为程序结果，也可以放进数组。只有 `draw` 会把它交给编译器。
-[图形值设计](design/29-drawing-values.md)记录构造、选项与作用域。
+[图元与命名参数](spec/graphics.md)规定构造、选项与作用域。
 
 连续运算使用 HelixExpr 的[管道](HELIXLANG.md#绘图参数里的管道)。绘图函数把要处理的值放在第一项，
 例如 `anchor("a","east") | offset([0,8])`。公共解析器处理传参、占位符和 `as` 绑定。
@@ -36,19 +36,23 @@ HXS 是 HelixExpr 的超集。验收时把完整程序原样交给两个入口�
 跨语句绑定、作用域与单位圆示例见[接入记录](design/23-hxs-expressions.md)。
 
 Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。将整行交给公共求值器时，
-宿主把字段转成[关联列表](design/24-hxs-data.md#按字段取值)。`@行:数` 读取当前记录的 `数` 字段。
+宿主把字段转成[关联列表](spec/data.md#按字段取值)。`@行:数` 读取当前记录的 `数` 字段。
 
 例如，给定数值 `@x`，可写 `draw line([0,0],advance([max(10,@x),sqrt(36)]));`。
 数组里的两个分量在同一表达式中求值，`advance` 更新相对坐标的参考点。
 `draw line(@p,[3,4]);` 的两个实参由逗号分开。`@p (3,4)` 始终是函数调用。
 命名锚点和路径位置由宿主函数返回记录，布局时再按使用处的坐标系取点。
 
+[延后定位的坐标](spec/coordinates.md#何时能求出两个数)保留 `op` 和 `args` 两个字段。
+普通记录与坐标记录在公共求值器中都按数组解构。改变记录长度会同时改变相等比较、`count`、
+按下标取值与宿主输入。绘图端在需要两个数表示位移时检查类型，两个宿主可以沿用相同的解构规则。
+
 绘图语法扩充坐标、路径、样式和布局。扩充前要检查已有表达式的解析结构和运算优先级。
 输入和函数环境相同时，求值顺序、结果、类型和错误应与独立求值一致。绘图位置另行检查结果是否适用。
 例如数组可传给 `map`，直接用作横坐标则应报告类型错误。
 `1;` 执行后没有返回值，`null` 有返回值，两者都不能用作坐标。
 
-变量和数组的写法见[语言规范](HELIXLANG.md#29-变量)，逐行取点的例子见[变量、数组和数据表](design/24-hxs-data.md)。
+变量和数组的写法见[语言规范](HELIXLANG.md#29-变量)，逐行取点的例子见[变量、数组和数据表](spec/data.md)。
 
 ## 长度单位与箭头尺寸
 
@@ -166,10 +170,12 @@ PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一
 
 ### 图块与坐标
 
-图块按 TikZ pics 的局部变换展开。图稿用 `as` 保存[组或返回组的函数](design/30-reuse.md#图块是可以重复放置的组)。
+图块按 TikZ pics 的局部变换展开。图稿用 `as` 保存[组或返回组的函数](spec/groups.md#图块是可以重复放置的组)。
 Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接收 `ast::Coord`。
 每次调用 `Library::compile` 时，库里的坐标与图内的点一起解析，重名报错。
 同一个 `Library` 可以供多份图稿使用。`usepic` 放置注册图块，`mark` 沿路径放置记号。
+[图块沿路径放置](spec/groups.md#沿路径放置)时的朝向沿用 PGF `pgfcoretransformations.code.tex` 第 479–482 行的
+`pgfslopedattime` 和 `pgfallowupsidedownattime`。
 
 ### 三维投影与遮挡
 
@@ -217,7 +223,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 [与 TikZ 和 CeTZ 的对照](design/06-reference-and-open.md)按绘图任务说明取舍。
 [手册逐例记录](design/09-chapter-account.md#数法)核对同一幅图能否画出，
 [PGF 源码核对表](design/12-pgf-check.md)按问题列出出处。改动规范时，
-用对应的图稿核对诊断、IR 和输出，把规则写入[语言规范](HELIXLANG.md)，设计笔记保留理由和证据。
+用对应的图稿核对诊断、IR 和输出，在[规范目录](spec/README.md)下按主题给出规则，总规范列明可用的写法、选项和默认值。设计笔记保留理由和证据。
 
 ### 图稿的计数方法
 
