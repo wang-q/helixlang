@@ -93,6 +93,10 @@ draw @dot([30,10]);
 
 导入路径相对于导入者所在的目录，不能越过入口目录。Rust 调用方可以用 `compile_files` 传入虚拟文件。
 
+将[标记库](library/marks.hxs)复制到入口目录的 `lib/marks.hxs`。
+用 `import("lib/marks.hxs") as @marks;` 导入后，`@marks:dot("accent",3)` 返回实心圆，
+`@marks:barred("warm",3,2)` 返回带横线的圆。两者都可用于[普通放置、散点和图例](docs/INTEGRATIONS.md#标记库)。
+
 ## 导出图形
 
 以下命令使用仓库中的图稿和数据。

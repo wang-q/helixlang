@@ -1,0 +1,7 @@
+((ink,r) => circle([0,0],@r,fill=@ink)) as @disk;
+((ink,r) => group([@disk(@ink,@r)])) as @dot;
+((ink,r,half) => group([
+    @disk(@ink,@r),
+    line([-@half,0],[@half,0],stroke="text")
+])) as @barred;
+[["dot",@dot],["barred",@barred]]

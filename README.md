@@ -108,6 +108,11 @@ draw @dot([30,10]);
 Imports are relative to the importing file and must stay inside the entry
 directory. Rust callers can supply a virtual project with `compile_files`.
 
+For reusable scatter and legend symbols, copy [marks.hxs](library/marks.hxs)
+to `lib/marks.hxs` under the entry directory. After
+`import("lib/marks.hxs") as @marks;`, use `@marks:dot("accent",3)` for a
+filled circle or `@marks:barred("warm",3,2)` for a circle with a horizontal bar.
+
 ## Export a figure
 
 Run these examples from the repository root.

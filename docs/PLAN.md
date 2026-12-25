@@ -12,7 +12,8 @@
 
 ## HXS 绘图库
 
-- [ ] 审核[标准绘图库的待审事项](design/18-standard-library.md#待审事项)，确定源码交付方式、首批公开函数和横线半长的参数约定。通过后按[执行与验收](design/18-standard-library.md#执行与验收)核对独立图稿、散点图例和分组统计。
+- [x] [标记库](INTEGRATIONS.md#标记库)提供 `dot` 和 `barred`，核对独立图稿、散点图例和分组统计，见[标记库验收](maintenance/hxs-libraries.md#标记库验收)。
+- [ ] 比较[共享范围](topics/shared.md)和[分组统计](topics/groups.md)的轴选项。只在两者共用一组外观规则时提取组件，数据范围由图稿决定。
 
 [静态导入](spec/programs.md#静态导入)已接入 CLI、Rust 和 WASM。作用域、跨文件诊断、共享求值额度与跨宿主输出见[文件导入 P0 至 P5 验收](maintenance/hxs-libraries.md#实施顺序与验收)。
 

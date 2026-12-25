@@ -57,6 +57,25 @@ assert.equal(failure.line, 2);
 assert.equal(failure.col, 3);
 assert.match(failure.msg, /Type.*main.hxs:3:6/s);
 
+// Use the shipped library and the same grouped panels checked by native Rust.
+const marks = file('../library/marks.hxs').toString();
+const panels = file('../topics/groups.md').toString();
+const grouped = panels.split('```hxs\n')[1].split('\n```')[0];
+const [pair, chart, symbols] = file('../INTEGRATIONS.md').toString()
+  .split('### 标记库\n')[1].split('```hxs\n').slice(1, 4).map(block => block.split('\n```')[0]);
+const withMarks = symbols + grouped.split(' as @symbol;')[1];
+const panelData = {
+  entry: 'groups.hxs', files: {'lib/marks.hxs': marks},
+  tables: {groups: file('../topics/groups.tsv').toString()},
+};
+const panelSvg = panels.split('<!-- fig grouped-panels -->\n')[1].split('<!-- /fig -->')[0];
+assert.equal(draw(withMarks, panelData, true).plain_svg.trim(), panelSvg.trim());
+assert.equal(draw(chart, panelData).svg, draw('draw chart([0,0],[200,100]) | ' +
+  'scatter(x=[1,2],y=[3,5],mark=group([circle([0,0],3,fill="accent"),' +
+  'line([-2,0],[2,0],stroke="text")]),legend="A");').svg);
+assert.equal(draw(pair, panelData).svg, draw('draw circle([10,10],3,fill="accent");' +
+  'draw circle([30,10],6,fill="warm"); draw line([28,10],[32,10],stroke="text");').svg);
+
 // Compare the same value inline and through a binding. Commas delimit
 // arguments. Pipes adapt corpus values to particular drawing types.
 const regions = "draw rect([0,0],[5,5], name='a'); draw rect([1,1],[8,8], name='b'); ";

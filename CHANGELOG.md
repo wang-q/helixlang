@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+The source library `library/marks.hxs` exports `dot` and `barred` for
+standalone drawings, scatter series and their legends. Copy the file
+into the drawing project and import it explicitly.
+
 HXS files can import the final value of another local expression program
 with `import("dot.hxs") as @dot;`. The CLI resolves libraries under the
 entry directory. Rust and WASM callers can supply virtual project files.

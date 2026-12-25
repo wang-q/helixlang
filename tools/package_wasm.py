@@ -28,7 +28,7 @@ def main():
                    env={**os.environ, "HXS_WASM": str(wasm)})
 
     # Only ship tracked files, even when building in a developer's checkout.
-    files = subprocess.check_output(["git", "ls-files", "-z", "docs", "skills/helixlang"])
+    files = subprocess.check_output(["git", "ls-files", "-z", "docs", "skills/helixlang", "library"])
     if DIST.exists():
         shutil.rmtree(DIST)
     DIST.mkdir(parents=True)
@@ -42,10 +42,14 @@ def main():
                 raise ValueError(f"Remove tracked compiler binary: {path}")
             if path.is_relative_to(SKILL):
                 bundle.write(path, path.relative_to(SKILL.parent))
+                continue
+            if path.is_relative_to(ROOT / "library"):
+                dest = pages / path.relative_to(ROOT)
+                bundle.write(path, Path("helixlang") / path.relative_to(ROOT))
             else:
                 dest = pages / path.relative_to(ROOT / "docs")
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(path, dest)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, dest)
         bundle.write(wasm, "helixlang/bin/hxswasm.wasm")
     subprocess.run([
         sys.executable, "docs/gallery/tools/gallery.py",
@@ -61,6 +65,8 @@ def main():
 
     subprocess.run(["node", "tools/test_gallery.mjs", pages / "gallery"], check=True)
     with tempfile.TemporaryDirectory() as tmp, ZipFile(archive) as bundle:
+        if bundle.read("helixlang/library/marks.hxs") != (ROOT / "library/marks.hxs").read_bytes():
+            raise SystemExit("Unexpected marks library in skill archive")
         bundle.extractall(tmp)
         env = os.environ.copy()
         env.pop("HXS_WASM", None)

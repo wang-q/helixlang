@@ -82,6 +82,22 @@ Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。�
 会合并绘图来源。Rust 注册的图块在注册时计算正文，仍用 `usepic` 放置。两者与库函数的求值时机和来源不同。
 [双实例与散点图例](maintenance/hxs-libraries.md#双实例与散点图例)比较了函数返回记录和内联写法。
 
+### 标记库的边界
+
+[标记库](INTEGRATIONS.md#标记库)通过普通静态导入提供。随图稿保存一份源码，便于三个宿主使用同一版本，也无需约定编译器保留路径或安装目录。
+TikZ 的 `tikzlibraryplotmarks.code.tex` 加载整组 `plotmarks`。CeTZ 的 `src/lib.typ` 按用途引入模块，
+`src/lib/decorations.typ` 从两个实现文件选出公开名字。HXS 按用途组织文件，用末表达式选出公开函数。
+
+PGF 的 `pgflibraryplotmarks.code.tex:91–110` 用同一尺寸绘制 `oplus` 的圆和两条直径。
+`pgflibraryplothandlers.code.tex:990–992` 在每个样本处平移标记。
+CeTZ 的 `src/mark-shapes.typ:195–237` 按样式构造局部几何，路径记号还要提供端部锚点。
+HXS 的散点只需局部原点。分组统计的圆半径为 3，横线半长为 2，另一份图稿的圆半径为 6，半长仍为 2。
+因此 `barred` 分别接收两个尺寸。`dot` 使用相同的填色和半径参数，便于普通放置和散点共用指定半径的圆。
+
+项目自己的样式表决定组名、配色和图例文字。库构造图元，图表计算放置位置和图例画框。
+gnuplot 6.0.6 的 `src/graphics.c:2950–2954` 允许逐行设置点大小，`src/boundary.c:1457–1458` 在图例处恢复统一大小。
+HXS 每个系列共用一个标记。若以后需要逐行映射半径，先确定图例代表哪个值。
+
 ## 长度单位与箭头尺寸
 
 每厘米对应 60 个逻辑像素，每英寸对应 152.4 个逻辑像素。因此 1 毫米为 6 像素，

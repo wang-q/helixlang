@@ -94,6 +94,59 @@ WASM 的 `hxs_compile_with_data` 和 `hxs_compile_traced_with_data` 仍用第一
 {"entry":"main.hxs","files":{"dot.hxs":"p => circle(@p,2)"}}
 ```
 
+### 标记库
+
+[标记库源码](../library/marks.hxs)随仓库和源码包提供。把它复制到入口目录的 `lib/marks.hxs`，与图稿一起保存。
+`lib` 是示例目录名。CLI 以入口所在目录为根，按[静态导入](spec/programs.md#静态导入)查找文件。
+Rust 和 WASM 在文件表中使用相同的相对路径，值为库的完整源码。
+
+`marks.hxs` 返回一组函数。两个函数都返回以局部原点为圆心的匿名组，长度用逻辑像素。
+
+| 调用 | 参数 | 画出的内容 |
+| --- | --- | --- |
+| `@marks:dot(ink,r)` | 填色、正半径 | 实心圆 |
+| `@marks:barred(ink,r,half)` | 填色、正半径、横线半长 | 实心圆上覆盖一条颜色为 `text` 的水平线段 |
+
+横线端点的横坐标为 `-half` 和 `half`，纵坐标均为 0。通常传正数，负数会交换端点。
+半长为零时，普通绘图按重合端点处理，[散点标记](spec/chart.md#自定义散点标记)在 `mark` 的第 2 项报错。
+横线可以伸出圆外，图例会为描边留出空间。
+填色无效时，诊断指向库中构造圆的填色参数，随后列出调用位置。
+
+把下面两份入口保存到同一目录，运行 `hxs pair.hxs chart.hxs`。
+
+`pair.hxs` 在两个位置使用不同的函数。
+
+```hxs
+import("lib/marks.hxs") as @marks;
+@marks:dot("accent",3) as @a;
+@marks:barred("warm",6,2) as @b;
+draw @a | with(at=[10,10]);
+draw @b | with(at=[30,10]);
+```
+
+左圆半径为 3，右圆半径为 6。右圆中的横线从 (28,10) 到 (32,10)。这张图同时检查两个实例的颜色、尺寸和局部原点。
+
+`chart.hxs` 在系列外构造一次标记。
+
+```hxs
+import("lib/marks.hxs") as @marks;
+@marks:barred("accent",3,2) as @mark;
+draw chart([0,0],[200,100])
+    | scatter(x=[1,2],y=[3,5],mark=@mark,legend="A");
+```
+
+两个样本和图例共用同一份标记。普通放置用 `with(at=…)`，传给 `scatter` 的组保留局部原点。
+把 `chart.hxs` 中的半长从 2 改为 14，横线变长，图例文字向右移，两个样本的圆心保持原位。
+
+从[分组统计](topics/groups.md)取出图稿，将开头到 `as @symbol;` 为止的局部函数替换为下面两行，后面的样式表和图层保持原样。
+
+```hxs
+import("lib/marks.hxs") as @marks;
+(c => @marks:barred(@c,3,2)) as @symbol;
+```
+
+这里的 3 和 2 是这组图选用的尺寸。把颜色传给局部函数后，每组得到自己的标记。若同一项目还有别的图使用这张样式表，可把上面两行和样式数组放进 `lib/styles.hxs`，在该文件中改用 `import("marks.hxs") as @marks;`，以数组为末表达式。主图只需导入 `lib/styles.hxs` 并绑定为 `@styles`。
+
 ## Rust 调用方直接生成图元
 
 [分组图样例](../examples/grouped.rs)只使用公开接口。它读取[同一张表](topics/groups.tsv)，
