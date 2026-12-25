@@ -1,7 +1,7 @@
 # 形状与锚点
 
 形状的外框可以由坐标、尺寸、要围住的对象或文字决定。用形状名连线时，编译器沿连线方向找边界。
-字体与字盒见[文字排版](05-text.md)，形状与标注的图例见[节点](../topics/nodes.md)。
+[按文字确定形状尺寸](../spec/text.md#按文字确定形状尺寸)给出各种边框的计算式。字体与字盒见[文字排版](05-text.md)，形状与标注的图例见[节点](../topics/nodes.md)。
 
 ## 盒子与形状
 
@@ -118,7 +118,7 @@ draw rect([0,0], text="A node grows from its words.",
 
 手册第 231–232 页的 `circle split` 用 `\nodepart{lower}` 开始下半段
 （`pgfmanual-en-tikz-shapes.tex:737–746`）。HXS 把下半段交给
-[`split`](../HELIXLANG.md#拆开的圆)。下面的状态图还在同一个圆上画了自环。
+[`split`](../spec/text.md#拆分圆)。下面的状态图还在同一个圆上画了自环。
 
 ```hxs
 draw circle([0,0], math="q", split=text("output", size=9),

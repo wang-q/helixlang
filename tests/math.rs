@@ -255,6 +255,28 @@ fn a_stretchy_delimiter_picks_a_bigger_face() {
 }
 
 #[test]
+fn documented_formula_commands_are_rejected_before_layout() {
+    let list = include_str!("../docs/spec/text.md")
+        .split_once("### 公式禁用命令")
+        .unwrap()
+        .1
+        .split("\n## ")
+        .next()
+        .unwrap();
+    let commands: std::collections::BTreeSet<_> =
+        list.split('`').skip(1).step_by(2).collect();
+    assert_eq!(commands.len(), 65);
+    for command in commands {
+        let err =
+            math::typeset(command, 12.0, INK, MathStyle::Display).expect_err(command);
+        assert!(
+            err.contains(&format!("`{command}` is not allowed in a formula")),
+            "{err}"
+        );
+    }
+}
+
+#[test]
 fn the_box_outside_is_still_the_figures_business() {
     for bad in [
         r"\color{red} x",

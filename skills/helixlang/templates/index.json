@@ -166,8 +166,8 @@
   {
    "file": "templates/13-split.hxs",
    "covers": "split",
-   "source": "docs/HELIXLANG.md",
-   "line": 1145,
+   "source": "docs/spec/text.md",
+   "line": 212,
    "lock": "spec",
    "statements": [
     "draw",
@@ -192,8 +192,8 @@
   {
    "file": "templates/15-style.hxs",
    "covers": "style",
-   "source": "docs/HELIXLANG.md",
-   "line": 1054,
+   "source": "docs/spec/text.md",
+   "line": 149,
    "lock": "spec",
    "statements": [
     "as",
@@ -421,7 +421,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1906,
+   "line": 1484,
    "lock": "spec",
    "statements": [
     "layer",
@@ -435,7 +435,7 @@
    "file": "templates/33-tree.hxs",
    "covers": "tree",
    "source": "docs/HELIXLANG.md",
-   "line": 1352,
+   "line": 930,
    "lock": "spec",
    "statements": [
     "as",

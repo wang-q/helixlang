@@ -162,7 +162,8 @@ fn parses_grammar_manual_examples() {
     let chart = Vars::from([("chart".into(), table.rows)]);
     let empty = Vars::new();
     for (manual, count) in [
-        (include_str!("../docs/HELIXLANG.md"), 38),
+        (include_str!("../docs/HELIXLANG.md"), 26),
+        (include_str!("../docs/spec/text.md"), 13),
         (include_str!("../docs/spec/paths.md"), 7),
         (include_str!("../docs/spec/shapes.md"), 7),
         (include_str!("../docs/spec/painting.md"), 1),
@@ -180,15 +181,20 @@ fn parses_grammar_manual_examples() {
     }
 }
 
+fn section_drawings(doc: &str, heading: &str) -> Vec<String> {
+    let rest = doc
+        .split_once(heading)
+        .unwrap_or_else(|| panic!("missing {heading}"))
+        .1;
+    fenced_examples(rest.split("\n## ").next().unwrap(), "hxs")
+}
+
 #[test]
 fn documented_shape_sizes_anchors_and_borders_survive_layout() {
     use helixlang::{Item, P};
 
     let spec = include_str!("../docs/spec/shapes.md");
-    let section = |heading: &str| {
-        let rest = spec.split_once(heading).unwrap().1;
-        fenced_examples(rest.split("\n## ").next().unwrap(), "hxs")
-    };
+    let section = |heading| section_drawings(spec, heading);
     let frames = section("### 用点和形状定框");
     let fit = compile(&frames[0]).unwrap();
     assert!(matches!(&fit.items[3], Item::Rect { min, max, .. }
@@ -216,15 +222,9 @@ fn documented_shape_sizes_anchors_and_borders_survive_layout() {
 fn documented_intersections_select_points_on_the_drawn_segments() {
     use helixlang::P;
 
-    let section = include_str!("../docs/spec/paths.md")
-        .split_once("## 求交与选点")
-        .unwrap()
-        .1
-        .split("\n## ")
-        .next()
-        .unwrap();
+    let spec = include_str!("../docs/spec/paths.md");
     let [circles, ray, medians, curves]: [String; 4] =
-        fenced_examples(section, "hxs").try_into().unwrap();
+        section_drawings(spec, "## 求交与选点").try_into().unwrap();
     let crossing = |source: &str, name: &str| compile(source).unwrap().names[name].at();
     let top = crossing(&circles, "C");
     assert!(top.y > 133.);
@@ -236,6 +236,65 @@ fn documented_intersections_select_points_on_the_drawn_segments() {
     assert!((center.x - 380. / 3.).abs() < 1e-4 && (center.y - 205. / 3.).abs() < 1e-4);
     let left = crossing(&curves, "l");
     assert!((left.x - 65.15).abs() < 0.01 && (left.y - 75.).abs() < 0.01);
+}
+
+#[test]
+fn documented_math_styles_share_a_baseline_and_change_the_fraction() {
+    use helixlang::{Item, MathStyle};
+
+    let spec = include_str!("../docs/spec/text.md");
+    let [example]: [String; 1] =
+        section_drawings(spec, "## 公式样式").try_into().unwrap();
+    let fig = compile(&example).unwrap();
+    let [
+        Item::Math {
+            pos: a,
+            metrics: display,
+            style: MathStyle::Display,
+            ..
+        },
+        Item::Math {
+            pos: b,
+            metrics: inline,
+            style: MathStyle::Inline,
+            ..
+        },
+    ] = &fig.items[..]
+    else {
+        panic!("expected the same fraction in both styles");
+    };
+    assert_eq!(a.y, b.y);
+    assert!(display.ascent > inline.ascent && display.descent > inline.descent);
+    for invalid in ["inline", "inline=1"] {
+        assert!(compile(&example.replace("inline=true", invalid)).is_err());
+    }
+}
+
+#[test]
+fn documented_text_boxes_use_the_column_and_the_given_vertical_metrics() {
+    use helixlang::Item;
+
+    let spec = include_str!("../docs/spec/text.md");
+    let [lines, wrapped, fixed]: [String; 3] =
+        section_drawings(spec, "## 形状内的换行与对齐")
+            .try_into()
+            .unwrap();
+    for (example, w, h, n) in [
+        (lines, 48., 40.8, 2),
+        (wrapped, 132., 40.8, 2),
+        (fixed, 17.616, 33., 1),
+    ] {
+        let fig = compile(&example).unwrap();
+        let Item::Rect {
+            min, max, style, ..
+        } = &fig.items[0]
+        else {
+            panic!("expected a rectangle");
+        };
+        assert!(style.stroke.is_some());
+        assert!((max.x - min.x - w).abs() < 0.001 && (max.y - min.y - h).abs() < 0.001);
+        assert_eq!(fig.items.len(), n + 1);
+    }
 }
 
 #[test]
