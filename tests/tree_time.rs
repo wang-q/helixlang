@@ -45,6 +45,7 @@ fn invalid_tree_annotations_fail() {
         "| with(support=[-1,0.5])",
         "| with(support=[10,'north'])",
         "| branch(name='Q', stroke='warm')",
+        "| branch(name='A')",
         "| branch(name='A', fill='warm')",
         "| branch(name='A', width=3) | branch(name='A', width=1)",
         "| with(mode='tidy', support=[10,0.5])",

@@ -782,6 +782,39 @@ fn option_tables_match_the_drawing_tip_and_mark_keys() {
     }
 }
 
+fn check_index_signature(name: &str, signature: &str) {
+    let (call, result) = signature.split_once(") → ").expect(signature);
+    let (function, args) = call.split_once('(').expect(signature);
+    assert_eq!(function, name, "{signature}");
+    assert!(!result.trim().is_empty(), "{signature}");
+
+    let arity = eval::arity(name).unwrap();
+    let allowed = graphic::named_arguments(name);
+    let mut positional = 0;
+    let mut named = false;
+    for arg in args.split_terminator(',').map(str::trim) {
+        if arg == "选项…" {
+            assert!(allowed.is_some(), "{signature}");
+            named = true;
+        } else if let Some((key, value)) = arg.split_once('=') {
+            assert!(
+                allowed.is_some_and(|keys| keys.contains(&key)),
+                "{signature}"
+            );
+            assert!(!value.is_empty(), "{signature}");
+            named = true;
+        } else {
+            assert!(!named && !arg.is_empty(), "{signature}");
+            if arg.ends_with('…') {
+                assert!(arity.contains(&positional), "{signature}");
+                assert_eq!(*arity.end(), usize::MAX, "{signature}");
+            }
+            positional += 1;
+        }
+    }
+    assert!(arity.contains(&positional), "{signature}");
+}
+
 #[test]
 fn function_index_covers_the_host_and_runs_each_example() {
     use std::collections::BTreeSet;
@@ -848,6 +881,15 @@ fn function_index_covers_the_host_and_runs_each_example() {
             missing.remove(name),
             "unexpected or repeated function {name}"
         );
+        let (signatures, body) = body
+            .trim_start()
+            .strip_prefix("```text\n")
+            .and_then(|body| body.split_once("\n```\n"))
+            .unwrap_or_else(|| panic!("missing signature for {name}"));
+        assert!(!signatures.is_empty(), "empty signature for {name}");
+        for signature in signatures.lines() {
+            check_index_signature(name, signature);
+        }
         let (description, examples) = body
             .split_once("```hxs\n")
             .unwrap_or_else(|| panic!("missing example for {name}"));

@@ -182,8 +182,8 @@ draw line("a","b", width=2, stroke="accent");
 
 ### 形状自己转
 
-`rect` 与 `ellipse` 收 `rotate`，度，逆时针为正。转轴是形状写下的那个坐标，两个角的盒子与
-`fit` 的框绕自己的中心转；键与报错见 [`HELIXLANG.md`](../HELIXLANG.md) §2.2。几何、方位词与
+`rect` 与 `ellipse` 收 `rotate`，度，逆时针为正。单点定位的形状绕给定的点转，两角确定的矩形与
+`fit` 的框绕自己的中心转，见[边框与旋转](../spec/shapes.md#边框与旋转)。几何、方位词与
 字一起转，TikZ 的 `\node[rotate=20]` 是同一件事（`pgfmanual-en-tikz-shapes.tex:1802`）。
 
 ```hxs
