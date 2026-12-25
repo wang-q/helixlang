@@ -155,14 +155,21 @@ fn parses_typed_host_inputs() {
     assert_parses_and_compiles("draw text([0, 0],@caption, size=12);", &labels);
 }
 
-#[test]
-fn parses_grammar_manual_examples() {
+fn manual_inputs(source: &str) -> Vars {
+    if !source.contains("@chart") {
+        return Vars::new();
+    }
     let table =
         helixlang::table::read(include_str!("../docs/topics/chart.tsv")).unwrap();
-    let chart = Vars::from([("chart".into(), table.rows)]);
-    let empty = Vars::new();
+    Vars::from([("chart".into(), table.rows)])
+}
+
+#[test]
+fn parses_grammar_manual_examples() {
     for (manual, count) in [
-        (include_str!("../docs/HELIXLANG.md"), 13),
+        (include_str!("../docs/HELIXLANG.md"), 11),
+        (include_str!("../docs/spec/trees.md"), 5),
+        (include_str!("../docs/spec/charts.md"), 5),
         (include_str!("../docs/spec/arrows.md"), 7),
         (include_str!("../docs/spec/output.md"), 2),
         (include_str!("../docs/spec/text.md"), 15),
@@ -173,12 +180,7 @@ fn parses_grammar_manual_examples() {
         let examples = fenced_examples(manual, "hxs");
         assert_eq!(examples.len(), count, "{}", manual.lines().next().unwrap());
         for source in examples {
-            let vars = if source.trim_start().starts_with("draw chart(") {
-                &chart
-            } else {
-                &empty
-            };
-            assert_parses_and_compiles(&source, vars);
+            assert_parses_and_compiles(&source, &manual_inputs(&source));
         }
     }
 }
@@ -193,6 +195,110 @@ fn section_drawings(doc: &str, heading: &str) -> Vec<String> {
         section = section.split("\n### ").next().unwrap();
     }
     fenced_examples(section, "hxs")
+}
+
+fn section_drawing(doc: &str, heading: &str) -> helixlang::Figure {
+    let [source]: [String; 1] = section_drawings(doc, heading).try_into().unwrap();
+    compile_with(&source, &manual_inputs(&source)).unwrap()
+}
+
+#[test]
+fn documented_tree_layouts_place_nodes_and_labels() {
+    use helixlang::{Item, P};
+
+    let spec = include_str!("../docs/spec/trees.md");
+    let tree = section_drawing(spec, "## 叶序与枝长");
+    for (name, x, y) in [
+        ("R", 20., 70.),
+        ("X", 60., 100.),
+        ("A", 100., 120.),
+        ("B", 180., 80.),
+        ("C", 100., 40.),
+    ] {
+        assert_eq!(tree.names[&format!("t_{name}")].at(), P::new(x, y));
+    }
+
+    let time = section_drawing(spec, "## 时间轴");
+    for (label, x) in [("X", 45.), ("0", 20.), ("4", 220.)] {
+        assert!(
+            time.items
+                .iter()
+                .any(|item| matches!(item, Item::Text { text, pos, .. }
+            if text == label && pos.x == x))
+        );
+    }
+    let pruned = section_drawing(spec, "## 折叠与入枝");
+    assert_eq!(pruned.names["t_X"].at(), P::new(100., 100.));
+    assert_eq!(pruned.names["t_C"].at(), P::new(180., 60.));
+    assert!(!pruned.names.contains_key("t_A") && !pruned.names.contains_key("t_B"));
+
+    let tidy = section_drawing(spec, "## 按节点框排树");
+    assert_eq!(tidy.names["t_S"].at(), P::new(40., 90.));
+    let Item::Circle { center, .. } = tidy.items.last().unwrap() else {
+        panic!("expected a marker at the east anchor");
+    };
+    assert!(center.x > tidy.names["t_NP"].at().x);
+    assert_eq!(center.y, tidy.names["t_NP"].at().y);
+}
+
+#[test]
+fn documented_chart_series_share_axes_and_keep_separate_runs() {
+    use helixlang::{Item, P};
+
+    let spec = include_str!("../docs/spec/charts.md");
+    let samples = section_drawing(spec, "## 表与列");
+    assert!(samples.items.iter().any(|item| matches!(item,
+        Item::Line { pts, .. } if pts.len() == 5 && pts[2] == P::new(130.,113.2)
+    )));
+    assert!(samples.items.iter().any(|item| matches!(item,
+        Item::Line { pts, .. } if pts.as_slice() == [P::new(130.,110.), P::new(130.,135.6)]
+    )));
+    let log = section_drawing(spec, "## 对数轴");
+    assert!(log.items.iter().any(|item| matches!(item,
+        Item::Line { pts, .. } if pts.as_slice() == [P::new(0.,24.), P::new(120.,96.), P::new(240.,60.)]
+    )));
+
+    for (heading, diagonals) in [
+        (
+            "## 折线与误差带",
+            &[(0., 60., 48., 40.), (192., 100., 240., 40.)][..],
+        ),
+        (
+            "## 分类轴与柱形",
+            &[
+                (12., 40., 108., 100.),
+                (132., 40., 228., 20.),
+                (12., 100., 108., 140.),
+                (132., 20., 228., 0.),
+            ][..],
+        ),
+        (
+            "## 直方图",
+            &[
+                (0., 0., 40., 120.),
+                (40., 0., 120., 80.),
+                (160., 0., 240., 40.),
+            ][..],
+        ),
+    ] {
+        let fig = section_drawing(spec, heading);
+        let areas = fig
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Line {
+                    pts,
+                    closed: true,
+                    style,
+                    ..
+                } if style.fill.is_some() => {
+                    Some((pts[0].x, pts[0].y, pts[2].x, pts[2].y))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(areas, diagonals, "{heading}");
+    }
 }
 
 #[test]
@@ -249,12 +355,7 @@ fn documented_arrowheads_and_stops_match_the_drawn_lines() {
     use helixlang::{Arrow, geom};
 
     let spec = include_str!("../docs/spec/arrows.md");
-    let drawing = |heading| {
-        let [source]: [String; 1] = section_drawings(spec, heading).try_into().unwrap();
-        compile(&source).unwrap()
-    };
-
-    let fig = drawing("## 默认箭头与具名箭头");
+    let fig = section_drawing(spec, "## 默认箭头与具名箭头");
     let expected = [(8., 6.72, 78.81), (8.05, 9.29, 79.13), (8.66, 10., 79.13)];
     assert_eq!(fig.items.len(), expected.len());
     for (item, (length, width, stop)) in fig.items.iter().zip(expected) {
@@ -266,7 +367,7 @@ fn documented_arrowheads_and_stops_match_the_drawn_lines() {
         assert!((geom::length(&geom::resolve(item).unwrap()) - stop).abs() < 0.01);
     }
 
-    let fig = drawing("## 叠放与停靠");
+    let fig = section_drawing(spec, "## 叠放与停靠");
     let ends = [(1.07, 98.93), (6.96, 87.14), (1.07, 98.93), (1.07, 82.32)];
     assert_eq!(fig.items.len(), ends.len());
     for (item, (start, end)) in fig.items.iter().zip(ends) {

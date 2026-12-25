@@ -421,7 +421,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1097,
+   "line": 1050,
    "lock": "spec",
    "statements": [
     "layer",
@@ -434,8 +434,8 @@
   {
    "file": "templates/33-tree.hxs",
    "covers": "tree",
-   "source": "docs/HELIXLANG.md",
-   "line": 705,
+   "source": "docs/spec/trees.md",
+   "line": 12,
    "lock": "spec",
    "statements": [
     "as",

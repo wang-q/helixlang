@@ -102,7 +102,7 @@ def bundle_chapter(markdown):
     """Place chapters next to HELIXLANG.md and link unbundled sources upstream."""
     def link(match):
         path = match[1]
-        if path.partition("#")[0] in ("HELIXLANG.md", "FUNCTIONS.md", "topics/chart.md"):
+        if path.partition("#")[0] in ("HELIXLANG.md", "FUNCTIONS.md", "topics/chart.md", "topics/chart.tsv"):
             return "](" + path + ")"
         repo_path = path[3:] if path.startswith("../") else "docs/" + path
         return "](https://github.com/wang-q/helixlang/blob/main/" + repo_path + ")"

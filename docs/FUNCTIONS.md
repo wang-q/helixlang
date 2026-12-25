@@ -634,7 +634,7 @@ draw boolean("difference","a","b", fill="warm");
 
 #### `chart`
 
-用两个对角点确定图表的绘图区，再添加系列。
+用两个对角点确定[图表的绘图区](spec/charts.md)，再添加系列。
 
 ```hxs
 draw chart([0,0],[160,90])
@@ -700,8 +700,9 @@ zip_strict([0,20,40],[10,30,5])
 
 #### `tree`
 
-按根位置和 Newick 文本构造树。`depth` 指定树的深度，`support=[12,0.5]` 将内部标签 X
-以字号 12 排在入枝中点上方。只设置字号时写 `support=12`。
+用一个位置和 Newick 文本构造树。[矩形树](spec/trees.md#叶序与枝长)的这个位置给出根的横坐标和叶列的纵向中点，
+[按节点框排树](spec/trees.md#按节点框排树)时给出根的中心。下例的 `depth=80` 是根到最远叶的水平距离。
+`support=[12,0.5]` 将内部标签 X 以字号 12 排在入枝中点上方。只设置字号时写 `support=12`。
 
 ```hxs
 draw tree([0,40],"((A,B)X,C);", depth=80, support=[12,0.5]);
@@ -709,7 +710,7 @@ draw tree([0,40],"((A,B)X,C);", depth=80, support=[12,0.5]);
 
 #### `collapse`
 
-把具名的内部节点折叠成一片叶子。
+把具名的非根内部节点[折叠成一片叶子](spec/trees.md#折叠与入枝)。
 
 ```hxs
 draw tree([0,0],"((A,B)X,C);", depth=60) | collapse("X");

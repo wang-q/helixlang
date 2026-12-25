@@ -181,7 +181,7 @@ TSV 的列类型和原始编号的处理见[从表格读入的类型](../spec/da
 没有子项的普通图元可用 `SourceOrigin::leaf` 构造来源。
 
 穷举匹配 `Var` 和 [`ast::Value`](../../src/syntax/ast.rs) 时，分别补上 `Value(expr::Value)`
-和 `Array(expr::SharedList)`。数组保留元素类型，[图表](../HELIXLANG.md#213-数据图表)读取数值列时转为 `f64`。
+和 `Array(expr::SharedList)`。数组保留元素类型，[图表](../spec/charts.md#数值精度)读取数值列时转为 `f64`。
 原来的 `Pair` 改用 `Coord(Coord::Abs(x,y))`，带选项的标注由 `Opts` 改用 `Keys`，
 位置与文字分别放入 `position` 与 `text` 键。直接标注数组仍转成 `Beside`。
 独立模板用 `vars::interpolate` 显式格式化。`runs::parse` 接收已解码的文字，换行传实际换行符。

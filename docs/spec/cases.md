@@ -107,7 +107,12 @@
 | `draw math([0,0],"x",inline=1);` | 21 | `requires a boolean` |
 | `draw math([0,0],q(\Huge{x}));` | 1 | `is not allowed in a formula` |
 | `draw row([0,0],["X",math(@bad)]);` | 26 | `UnknownName` |
+| `draw tree([0,0],"(A,B);",depth=60,mode="chronogram");` | 1 | `needs a duration` |
+| `draw tree([0,0],"(A,A);",name="t",depth=60);` | 1 | `is already taken` |
+| `draw tree([0,0],"(A,B);",depth=60,support=[10,2]);` | 35 | `position must be between 0 and 1` |
+| `draw chart([0,0],[120,60]);` | 1 | `at least one series` |
 
 两条 `dot=true` 的反例都取消了默认填色。给出可见的 `fill` 或 `stroke` 后，另一项可以显式设为 `"none"`。
 三个[箭头样式](../HELIXLANG.md#箭头样式)分别改为 `"->>>"`、`"-Stealth[angle=60:10]"` 和 `"-Stealth[line join=round]"` 即可。
+[计时树](trees.md#时间轴)要求每条非根枝写出时长。[节点名](trees.md#按名字引用节点)必须唯一。[图表系列](diagnostics.md#图表系列)的错误可以指向列或整个系列。
 相关规则见[默认描边和填充](painting.md#默认描边和填充)、[公式样式](text.md#公式样式)与[原文行列](diagnostics.md#原文行列)。

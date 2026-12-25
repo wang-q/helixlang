@@ -1,6 +1,6 @@
 # 数组和数据表
 
-[规范目录](README.md) · [输入变量](HELIXLANG.md#29-变量) · [当前行](programs.md#输入与宿主) · [数据图表](HELIXLANG.md#213-数据图表)
+[规范目录](README.md) · [输入变量](HELIXLANG.md#29-变量) · [当前行](programs.md#输入与宿主) · [数据图表](charts.md)
 
 数组的构造与求值沿用 HelixExpr。`[1,2]` 既可作为一个点，也可以交给 `map` 逐项处理。
 各处如何检查类型见[绘图参数](programs.md#绘图参数)。整张表用 [`--data`](#从表格读入的类型) 读入，
@@ -185,8 +185,8 @@ draw "peak" | offset([0,14]) | text(@peak:depth, decimals=1, anchor="base", size
 
 ### 数据图表
 
-图表可以直接接收列数组。下面的 `x` 和 `y` 各给三个数，绘图前检查两列等长。
-已有表格时，给折线系列传 `options(data=@rows, x="pos", y="depth")`。
+[图表系列](charts.md#表与列)可以直接接收列数组。下面的 `x` 和 `y` 各给三个数，绘图前检查两列等长。
+已有表格时，写 `line(data=@rows, x="pos", y="depth")`。
 `"pos"` 和 `"depth"` 是字段名。`x=@column` 按 `@column` 的值取列名或整列数组。
 `@table` 和 `@"table"` 都读取当前可见的普通绑定。要在重绑定后访问原表，先写 `@table as @original;`，
 再用 `data=@original`。完整写法见[数据图表](topics/chart.md)。

@@ -125,7 +125,7 @@ dev.off()
 
 ## 直接绘制外部树
 
-`tree::draw_indexed` 从根 ID 开始，按调用方给出的子节点顺序遍历。回调借出标签和子节点切片，入枝长度用 `f64`。以 necom 的 `Tree` 为例，已有根节点 `root` 和绘图选项 `options` 时可这样调用。
+[图稿中的树](../spec/trees.md)从 Newick 文本读入。`tree::draw_indexed` 从根 ID 开始，按调用方给出的子节点顺序遍历。回调借出标签和子节点切片，入枝长度用 `f64`。以 necom 的 `Tree` 为例，已有根节点 `root` 和绘图选项 `options` 时可这样调用。
 
 ```rust
 let items = helixlang::tree::draw_indexed(root, |id| {
@@ -171,7 +171,7 @@ let preview = chart.terminal(&Default::default()).unwrap();
 
 宽和高以逻辑像素计，只包含绘图区。刻度标签、标题和图例会扩大成图边界。同一份 Figure 可交给 PDF 和 PNG 写出端。终端直接读取点列，标记须占一列。终端和 PNG 入口需要默认启用的 `png` 特性。
 
-两种布局都保留范围端点，内部刻度沿用 HXS 的 1、2、5 步长选择规则。标签按字体宽度或终端列宽分别避让。HXS 仍可单独指定步长和次刻度。跨后端核对见 `tests/chart_api.rs`。
+两种布局都保留范围端点，内部刻度沿用 [HXS 的步长选择规则](../spec/charts.md#范围与刻度)。标签按字体宽度或终端列宽分别避让。HXS 仍可单独指定步长和次刻度。跨后端核对见 `tests/chart_api.rs`。
 
 借用点列省去了复制输入的开销。`Chart::figure` 仍为每个标记建立文字图元。
 [计时程序](../../examples/expr_cost.rs)在 320 × 180 的绘图区画一百万个点，关闭连线，

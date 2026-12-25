@@ -293,7 +293,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `zigzag` | 标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
 | `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或下文的箭头样式。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` |
 | `tips` | `true` 照常绘制，`"proper"` 只在路径长度为正时绘制，`"never"` 或 `false` 隐藏箭头 | `true` |
-| `mark` | 散点系列用 `mark="Diamond"` 等选择形状。`line`、`curve`、`spline`、`bend`、`parabola`、`arc` 和 `paths` 可多次调用 `mark`，见下文「路径上的记号」 | 无 |
+| `mark` | 散点和折线中的孤立样本用 `mark="Diamond"` 等选择形状。`line`、`curve`、`spline`、`bend`、`parabola`、`arc` 和 `paths` 可多次调用 `mark`，见下文「路径上的记号」 | 散点和孤立样本用 `Circle`，路径无 |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `"miter"` 斜接、`"round"` 圆接或 `"bevel"` 斜切。`join=["miter",上限]` 限制斜接的尖长倍数，上限至少为 1 | `"miter"`，上限 10 |
 | `double` | 双线的芯色和可选芯宽。芯宽为非负数，默认等于 `width`。`double="none"` 关闭双线，不能指定芯宽 | 单线 |
@@ -301,12 +301,12 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `corner` | 非负数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写数值数组，每个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | 不透明度。取 0 到 1，含两端，越界报错。`text`、`math`、`row` 不收这个键，可写 `color=alpha("text_dim",0.4)` | `1` |
 | `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text`、`math` 收这十五个；`rect`、`ellipse` 在 `size` 或字确定盒子时收这十五个，`fit` 不收。`circle` 的坐标固定指圆心，不收 `anchor`；圆周上的点写 `anchor("名字","方位")`（§2.4） | `base_west`（形状是 `center`） |
-| `size` | 非负数（仅 `text` `math` `row` 与 `tree`，字号；`text` / `math` / `row` 的 `0` 不输出，`tree` 的 `0` 不画叶名）；一个数或非负的 `[宽,高]`（仅 `rect` `ellipse`，盒子的尺寸，`rect(@p, size=[@w,@h])` 那一种写法） | `12`；`rect` `ellipse` 无 |
+| `size` | 非负数（`text` `math` `row` 与 `tree` 的字号；`text` / `math` / `row` 的 `0` 不输出，`tree` 的 `0` 不画叶名）；`chart` 的字号须为正数；一个数或非负的 `[宽,高]`（仅 `rect` `ellipse`，盒子的尺寸，`rect(@p, size=[@w,@h])` 那一种写法） | `12`，`chart` 为 `11`；`rect` `ellipse` 无 |
 | `shape` | `box` / `diamond` / `triangle` / `dart` / `trapezium`（仅 `rect`）：这个盒子的边框是哪一条。`box` 是四条边，四个多边形都按射线求方位、方位词落在边上；前三条内接在盒子里，梯形的上下边不同宽、下边伸到盒子外面（`size` 给的是上边），它另有八个边角词；只收 `corner=0` | `box` |
 | `borderrotate` | 度（仅 `shape` 是多边形的 `rect`）：边框自己转一个角，字留在原处，TikZ 的 `shape border rotate`。角在形状自己的框里量、绕中心转，与 `rotate` 叠着走；盒子不变，转出去的边框可以越出盒子。盒子、圆与椭圆不收 | `0` |
 | `fit` | 标志（仅 `rect`、`ellipse` 与 `circle`）：构造函数接收要围住的点和形状，`fit=true` 直接写在图元上 | 不写即不围 |
 | `pad` | 用于 `fit` 时，从包围盒四边向外量，可为负，单位为逻辑像素，不随 `scale` 改变。数字排版的同名键见 §2.5 | `0` |
-| `color` | 颜色（仅 `text` `math` `row` `tree`，以及形状里的字）：字要有颜色，不能写 `none` | `text` |
+| `color` | `text`、`math`、`row`、`tree`、`chart` 和形状内文字的颜色，不能写 `none` | `text` |
 | `bg` | `bg=true` 取默认底色，`bg="warm"` 指定颜色，`bg="none"` 取消底色（仅 `text` `math`）：这一行字垫一块底色，压住它穿过的线；转过的字不收 | 不写即不垫 |
 | `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` 上要配 `bg`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 |
 | `align` | `left` / `center` / `right` / `justify`（形状里的 `text`）：几行字靠墨盒的哪一边；只有一行、又没写 `textwidth` 时没有分别（三种边是同一个点）。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档；一行字时它与 `left` 相同 | `center` |
@@ -699,73 +699,26 @@ PDF 和 PNG 写出端使用保存的 `parts`，通过 `Result` 返回字体等�
 
 ### 2.6 树
 
-一棵树是**布局**，不是一堆枝。所以它是一条语句，吃一个 Newick 字符串：
+`tree(位置, Newick 字符串, depth=距离, …)` 返回树的图元值。例如
+`draw tree([20,80],"((A,B)X,C);", depth=160, gap=40, name="t");`。
+字符串只含[一棵树](trees.md#读入一棵树)。`depth` 必填，`gap` 默认 40。两项均为非负数，计时树的 `depth` 须大于零。
 
-```hxs
-options(stroke="accent", width=1.4, cap="round") as @branch;
-draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
-                 ('Mus musculus':0.09,'Danio rerio':0.13)72:0.04);",
-    style=@branch, depth=170, gap=60, size=13, support=10);
-```
+| `mode` | 给定位置 | 水平距离 |
+| --- | --- | --- |
+| [`phylogram`](trees.md#叶序与枝长)（默认） | 根的横坐标与叶列的纵向中点 | 按累计枝长分配 `depth` |
+| [`cladogram`](trees.md#叶序与枝长) | 同上 | 按层级均分 `depth` |
+| [`chronogram`](trees.md#时间轴) | 同上 | 按累计时长分配 `depth`，在树下画时间轴 |
+| [`tidy`](trees.md#按节点框排树) | 根的中心 | `depth` 是父子框的水平间隔 |
 
-叶名含空格或分隔符时用单引号包住，两个连续单引号表示一个字面单引号；叶名不能为空。
-方括号注释放在记号之间，可以嵌套，解析后丢弃；引号里的方括号保留在叶名中。
-根自身的枝长会读入，但不计入根到叶的累计距离。
+前三种是矩形树。`gap` 在矩形树中量相邻叶的纵向距离，在 `tidy` 中量相邻子树的最小纵向间隔。
 
-写 `name="t"` 时，每个有标签的节点都登记一个名字。没有框的节点登记为点。`"t_Homo"` 是叶子 Homo 的枝端，
-`"t_root"` 是标签为 root 的根。名字随组变换。树的位置可预先求出时，名字可前向引用；位置取自 `ink` 时只能在树后引用。标签限字母、数字与下划线，
-空标签跳过。生成的名字与已有名字冲突或重复时报错。不写 `name` 时仍可画同名叶与带空格的标签。
-
-#### 计时、折叠与入枝
-
-`mode="chronogram"` 从根的零时刻起沿枝长累加，所有非根枝都要写出时长。最大可见累计时长与 `depth` 必须大于零。
-横轴按可见叶子的最大累计时长定标。不同时间采样的叶子可落在不同的横坐标。
-
-`collapse("X")` 把唯一的非根内部节点 X 作为叶子，保留它的入枝，后代不再登记名字。多处折叠按书写顺序执行。
-矩形树用 `support=[12,0.5]` 将内部标签中心放在入枝中点上方。
-`branch(options(name="X", stroke="warm", width=3))` 只改通往 X 的水平枝，还可改 `dash`、`opacity`。
-每条可见入枝最多指定一次，纯数字标签加引号。两键都不用于 `tidy`。
-
-#### 按节点框排树
-
-`draw tree([40,90],"((Birds)NP,(fly)VP)S;", mode="tidy", depth=30, gap=12, size=16, support=12, name="t");`
-把根 S 的中心放在 (40,90)。叶名用 `size`，内部标签连同根用 `support`，省略时沿用叶名字号。
-字盒四周各加 4 个逻辑像素，框和枝共用描边。空标签或字号为零时只留枝端，不画框与字。
-
-从左向右排，忽略枝长。`depth` 是父框东边到子框西边的距离，`gap` 是横向范围重叠的相邻子树
-之间至少留出的纵向距离。距离都从边框路径量起。父节点纵坐标取首个子框上沿与末个子框下沿的中点。
-枝在父子间隔的中线处分叉。组缩放只改变间隔，框随字盒保持原尺寸。
-
-带框名字可用形状的十五个锚点，如 `anchor("t_NP","east")`、`anchor("t_NP","base")`。只用名字作连线端点时取边界，
-`anchor("t_NP","center")` 取框心，`fit` 计入整个框。无框的点仍用名字引用。
-
-#### 按枝长或层级排树
-
-`phylogram` 和 `cladogram` 按下面六条计算。
-
-1. **位置给出根的横坐标与叶子的纵向中点**。叶子按纵坐标一字排开，整体以这个点的纵坐标居中，相邻两叶相距 `gap`。
-   叶序就是文件里的书写顺序——截图能跟源串逐行对读，这是排查布局问题时唯一好用的锚。
-2. **`x` 由 `mode` 决定**。`phylogram` 按枝长从根累计，最深的那条正好落在 `depth`；
-   `cladogram` 不看枝长，按层级把 `depth` 均分。
-3. 除 `chronogram` 外，**没有枝长的枝按 1 算**（`newick::DEFAULT_LENGTH`），负枝长报错。根到叶的累计枝长全为 0 时退回 cladogram。
-   只要最长累计枝长大于 0 就按比例排，枝长很小时也不退回 cladogram。枝长按 `f32` 保存；
-   超出有限范围或非零枝长小到只能存成零时报错，真正的零（含 `-0`）仍有效。累计距离用 `f64`，
-   先归一到比例再转为 `f32` 坐标，因此有效枝长的和可以超过单条枝长的存储范围。
-4. **内部节点的 `y` 是首尾两个子节点的中点**，不是子节点的均值。三叉以上时均值会把
-   节点拉向子孙多的那一侧，画出来像斜的。不对称树的根节点纵坐标因此未必等于语句给定的纵向中点。
-5. **叶名基线落在叶上**，向右 0.6 em；`size=0` 不画叶名。
-6. **支持度只画在非根的内部节点上**：父节点竖线右侧 4 px、枝上方 0.45 em。
-   根的名字不画——根没有入枝，把 `84` 挂在半空里比不画更误导。
-
-`size` 与 `color` 管叶名和支持度。透明度与 `fading` 分别作用于每条枝条，`shadow` 也逐枝生成；
-叶名和支持度是独立文本，不受这些枝条样式影响。
-树枝是开放线段，没有可填的面，写 `fill`、`pattern`、`shading` 或 `fillrule` 都报错。
-叶名与支持度共用一个颜色，所以支持度靠字号区分轻重，不靠颜色。
-
-三种布局都只产出 `line` 与 `text` 两种图元。按枝长或层级排树时，组缩放改变枝的 `depth` 与叶间距 `gap`，不改变字号、
-叶名的 0.6 em 间隔或支持度的 4 px / 0.45 em 偏移。**不做**：斜枝、圆角枝、
-节点圈、色带、无根树摆平、按支持度剪枝。要这些自己用 `line` 画——这条语句省的是
-"算坐标"，不是"画得花"。
+- `size` 设置叶名字号。`support` 设置内部标签字号，矩形树还可给 `[字号,比例]`。
+  默认值与范围见[键表](#23-键)，文字位置见[叶名与内部标签](trees.md#叶名与内部标签)。
+- `name="t"` 登记[节点名](trees.md#按名字引用节点)，如 `"t_X"`。省略时不登记。
+- 用 `| collapse("X")` 折叠子树。矩形树还可用 `| branch(name="X", stroke="warm")` 改一条入枝，
+  详见[折叠与入枝](trees.md#折叠与入枝)。
+- 树枝只描边，`fill`、`pattern`、`shading`、`fillrule` 和箭头都报错。
+  斜枝、圆角枝、节点圈、色带、无根布局与按支持度剪枝不在 `tree` 的选项内。
 
 ### 2.7 明确不做
 
@@ -1128,73 +1081,28 @@ draw line([0,40],[80,40], stroke="warm");
 
 ### 2.13 数据图表
 
-`chart` 的两个对角点定出绘图区。横轴在下，纵轴在左，所有系列共用这两根轴。
-将下例保存为 `chart.hxs`，在仓库根目录运行 `hxs chart.hxs --data docs/topics/chart.tsv`。
+`chart(对角点, 对角点, …)` 给出宽高均为正的绘图区，后接一个或多个系列。例如
+`draw chart([0,0],[200,100]) | line(x=[0,1,2], y=[2,4,3]);`。
+`size` 设置刻度和图例字号，须大于零，默认 11。`color` 同时设置文字、轴与刻度的颜色。
 
-```hxs
-draw chart([40,30],[340,190],
-    x_axis=options(ticks=options(about=5, minor=1), grid=true),
-    y_axis=options(min=0, max=100, ticks=options(step=20, decimals=0, suffix="%")))
-    | line(data=@chart, x="time", y="model", stroke="accent", legend="Model")
-    | scatter(data=@chart, x="time", y="value", error="sd", mark="Diamond", stroke="warm", legend="Observed");
-```
+每个系列给出 `x` 和 `y`。列用数组，写了 `data` 也可用字段名，详见[表与列](charts.md#表与列)。
+[数值列](charts.md#数值精度)以 `f64` 计算。`legend` 给出图例文字。
 
-`data=@chart` 读取当前作用域里的记录数组。命令行用 `--data chart.tsv` 传入 `@chart`。
-`x="time"` 和 `y="value"` 指定两列。`error="sd"` 让误差沿纵轴向上、向下各取 `sd` 列的值。
-列名用文本传入。写成 `x=@field` 时，`@field` 给出的文本是列名，数组是整列数据。
+- [`line`](charts.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
+  `mark` 用于散点，折线仅在有孤立样本时接受此项。折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。
+- [`bar`](charts.md#分类轴与柱形) 要求分类横轴。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。
+- [`histogram`](charts.md#直方图) 要求数值横轴及右端点列 `upper`。两种柱形都要求纵轴包含零，
+  不接受对数纵轴或误差列。填色默认用正文色，不能写 `fill="none"`。
 
-先写 `filter(@chart,r => @r:time > 0) as @later;`，再写 `line(options(data=@later, x="time", y="model"))`，
-折线依次连接第 1、3、6、10 秒的四个测量点。若后面要重新绑定 `@chart`，可先写
-`@chart as @original;` 保留原表。此后 `data=@original` 取原表，`data=@chart` 取新表。
+`x_axis` 和 `y_axis` 各接收一个选项组，如 `x_axis=options(grid=true, ticks=options(about=5, minor=1))`。
 
-省略 `data` 时直接给出列数组，例如 `x=@xs, y=@ys`。此时不能用列名代替数组。
-[正弦曲线](topics/chart.md#从两个数组画正弦曲线)用 `range(0,361,10)` 每隔 10° 取一个横坐标，
-用 `@a | rad() | sin()` 求对应的纵坐标。折线按数组顺序连点。`legend` 在框右侧按系列顺序列出图例。
-
-数值轴读取各列时把整数转为双精度浮点数（`f64`），再计算范围、刻度和点的位置。
-例如 `9007199254740992` 和 `9007199254740993` 转换后相等。要画相隔一个单位的时刻，
-可先用 `first(@times) as @start;` 取起点，再写 `x=map(@times,t => @t - @start)`。
-这样在整数相减后才转换，横轴表示相对起点的时间。TSV 数值列在读表时已转为 `f64`（§2.9.4），
-需在制表时先求差值。分类轴直接按整数原值生成标签。
-
-`x`、`y`、`error` 和直方图的 `upper` 都可给数组。系列的各列必须非空且等长，
-同写 `data` 时还须与表的行数一致。数值列只接受有限的数，
-误差不能为负，上下端点须为有限数。系列沿用 `style`、`stroke` 与 `width`，折线还可写 `dash`。
-`line` 同写 `error="列名", fill="warm"` 时，沿各点的上界正向、下界反向围出误差带，中心折线保留，省去逐点误差线。
-误差带的填色不影响中心线的默认描边。误差带至少要有两个样本，横坐标必须严格递增。`fill="none"` 保留误差线。
-散点用 `mark` 选形状（见 §2.3），默认 `Circle`。只有一个样本的折线也用记号画出这个点。
-
-`line(@series | with(gap=4))` 在相邻两行横坐标之差的绝对值大于 4 时断开。阈值为正的有限数，按取对数前的原始单位计算，省略时连续绘制。
-各段共用图例，孤立样本画成记号。误差带与折线在同一处断开，每段至少两个样本。数值列的空单元格仍报错。例如横坐标依次为 0、4、16、20 时，`gap=4` 画出 0 到 4 与 16 到 20 两段。
-
-写 `x_axis=options(categorical=true, grid=true)` 时，横坐标取自表格的文本列、数值列或直接给出的数组。按类别首次出现的顺序等分画框，各类的点、标签和网格线位于各段中心。同名类别共用位置。单个类别位于画框中央。可省略 `grid`，不能同时指定数值范围、对数轴或数值刻度。
-分类标签之间至少留 4 像素，放不下时报错。 在分类横轴中加 `autorotate`，横排放不下时会将整组标签逆时针旋转 90 度。旋转后仍放不下时报错。
-
-`bar(options(data=@t, x="group", y="value", fill="accent"))` 使用分类横轴。同一系列每类至多一行。多个系列按书写顺序并排，等分每类中心的 80% 宽度。缺组时保留该系列的位置。
-在 `chart` 顶层加 `stacked`，同一类别的各系列共用柱宽，正值从零向上累加，负值从零向下累加。纵轴范围计入累计高度。至少需要一个 `bar` 系列。
-
-`histogram(options(data=@t, x="lo", upper="hi", y="height", fill="warm"))` 使用数值横轴，按左右端点绘制。区间按横坐标递增排列，宽度必须为正，允许留空，不能重叠。高度由调用方提供，须非负。若用面积表示频数，调用方先把频数除以区间宽度。
-
-两种柱形都从零画到给定高度，纵轴范围必须包含零，不能使用对数纵轴。可用 `legend` 指定图例，省略 `fill` 时用正文色。
-
-轴的 `min`、`max` 默认取所有系列的极值，纵轴计入误差。只有一个值时，
-上下限各向外扩展该值绝对值的十分之一，至少扩展 1。手写的范围要递增，且容得下所有数据和误差线。
-`grid` 在这根轴的主刻度处画网格线。
-
-`x_axis` 或 `y_axis` 加 `logarithmic` 后，每十倍占相同长度。上下限、数据和误差端点必须大于零。
-先按原单位计算误差端点，再取常用对数。未给定的范围向外取到十的整数次幂，单值时两端各再扩一个数量级。
-对数坐标范围限于 −323 到 308。主刻度的 `step` 为正整数，表示相邻主刻度间相隔的数量级，自动步长最小为 1。
-小刻度在对数坐标上等分，标签按原单位输出。显式范围若不含十的整数次幂，轴内没有主刻度。
-
-`ticks` 里用 `step` 定步长，或用 `about` 给出期望的间隔数（默认 5，范围 1 到 2048）。
-自动步长取 1、2、5 乘十的整数次幂，主刻度在步长的整数倍上。
-`minor` 指定每两个主刻度之间的小刻度数，默认 0。每根轴合计最多 2048 个刻度。
-`decimals` 指定小数位数（0 到 15），`format="sci"` 用 §2.5 的科学计数格式，
-与 `decimals` 合写时固定尾数的小数位并显示指数。`prefix` 与 `suffix` 在数字前后加字。
-
-图表上的 `size`（默认 11）与 `color` 控制刻度字和图例，轴与刻度也用这个颜色。
-同一根轴上的字放不下时保留刻度，略去与前一个标签相碰的字。
-[采样图](topics/chart.md)横轴的小刻度每秒一个，每两秒写一次读数。
+- [数值轴](charts.md#范围与刻度)接受 `min`、`max`、`grid`、`logarithmic` 和 `ticks`。
+  [对数轴](charts.md#对数轴)的十进制指数范围为 −323 到 308。
+- `ticks` 用正步长 `step` 或整数 `about`（1 到 2048，默认 5）。对数轴的 `step` 是整数。
+  `minor` 是 0 到 2047 的整数，默认 0。每根数值轴的主次刻度合计不超过 2048 个。
+  刻度文字接受 `prefix`、`suffix`、`format="sci"` 和整数 `decimals`（0 到 15）。
+- [分类横轴](charts.md#分类轴与柱形)用 `categorical=true`，还可给 `grid` 和 `autorotate`。
+  分类轴不接受数值范围、对数轴和数值刻度选项。
 
 ## 3. IR
 
@@ -1674,7 +1582,7 @@ baseline = ascent + (line_height − ascent − descent) / 2
 | 表与命令行 | TSV → `Var::Records` 的类型、字段数、BOM、注释行；`-o` 是文件还是目录、批量里一个失败不影响其余、`-s` 只配一个输入 | `tests/data.rs`、`tests/cli.rs` 与 `src/bin/hxs.rs` 的 `tests` |
 | 视觉 | 画出来像不像 | `hxs` 出 HTML，浏览器里人工看 |
 
-`svg` 语句只读路径数据（§4.3）。完整 SVG 文件的往返测试等文件读入端落地后再定（§9）。
+`svg` 构造函数只读路径数据（§4.3）。完整 SVG 文件的往返测试等文件读入端落地后再定（§9）。
 
 `cargo test --locked` 按默认配置测试库和命令行。只测库时用 `cargo test --locked --no-default-features`，
 加 `--features png` 可同时测试 PNG、终端和混合图输出。调用 `hxs` 的测试只在启用 `cli` 时运行。

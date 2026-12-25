@@ -89,6 +89,31 @@ options(arrow="end") as @f;
 
 第二行开头有两个空格，`draw` 从第 3 列开始。在 `style=@f` 后加上 `arrow="none"` 可以[取消继承的箭头](arrows.md#端点和可见性)。
 
+## 图表系列
+
+[图表](charts.md)得到数组后才检查列长。下例中 `x` 有两项，`y` 只有一项，错误指向 `y`。
+
+```hxs-error
+draw chart([0,0],[120,60])
+    | line(x=[1,2], y=[2]);
+```
+
+```text
+2:21  Chart columns must have equal length: x has 2, y has 1
+```
+
+若各列都合法，组合后却无法绘制，错误可以指向系列名。下例把两点分成两段，每段只有一个样本，
+无法围出[误差带](charts.md#折线与误差带)。删去 `gap=0.5` 后两点属于同一段。
+
+```hxs-error
+draw chart([0,0],[120,60])
+    | line(x=[1,2], y=[2,3], error=[1,1], gap=0.5, fill="warm");
+```
+
+```text
+2:7  Each error band segment needs at least two samples
+```
+
 ## 字符串内的位置
 
 直接把单引号、双引号或 `q(…)` 字符串交给 `svg` 时，路径数据的错误可以定位到原文中的字符。
