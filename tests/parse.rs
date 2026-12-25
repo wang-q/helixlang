@@ -181,7 +181,7 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/spec/ir.md"), 1),
         (include_str!("../docs/spec/rendering.md"), 1),
         (include_str!("../docs/spec/text.md"), 20),
-        (include_str!("../docs/spec/paths.md"), 15),
+        (include_str!("../docs/spec/paths.md"), 13),
         (include_str!("../docs/spec/projection.md"), 7),
         (include_str!("../docs/spec/shapes.md"), 10),
         (include_str!("../docs/spec/painting.md"), 12),
@@ -452,6 +452,34 @@ fn documented_transforms_place_anchors_in_canvas_coordinates() {
 }
 
 #[test]
+fn documented_bends_distinguish_local_points_from_canvas_steps() {
+    use helixlang::{Item, Seg};
+
+    let spec = include_str!("../docs/spec/coordinates.md");
+    let [src]: [String; 1] = section_drawings(spec, "### 旋转组中的拐点")
+        .try_into()
+        .unwrap();
+    let local = compile(&src).unwrap();
+    let [.., Item::Line { pts, .. }, Item::Circle { center, .. }] = &local.items[..]
+    else {
+        panic!("expected a local corner and its marker");
+    };
+    assert_eq!(pts[1], *center);
+    assert!((center.x - 172.76).abs() < 0.01 && (center.y - 101.04).abs() < 0.01);
+
+    let src = src.replace("xy([120, 60],[0, 0]),[120, 60]", "hv([120, 60])");
+    let canvas = compile(&src).unwrap();
+    let [.., Item::Path { subpaths, .. }, _] = &canvas.items[..] else {
+        panic!("expected a horizontal step followed by a vertical one");
+    };
+    let [Seg::Line(corner), Seg::Line(end)] = &subpaths[0].segs[..] else {
+        panic!("expected two straight segments");
+    };
+    assert_eq!(*end, pts[2]);
+    assert!((corner.x - 152.24).abs() < 0.01 && corner.y == 60.);
+}
+
+#[test]
 fn documented_continuations_use_the_previous_endpoint() {
     use helixlang::Item;
 
@@ -472,8 +500,9 @@ fn documented_intersections_select_points_on_the_drawn_segments() {
     use helixlang::P;
 
     let spec = include_str!("../docs/spec/paths.md");
-    let [circles, pair, ray, medians, curves]: [String; 5] =
+    let [circles, pair, ray]: [String; 3] =
         section_drawings(spec, "## 求交与选点").try_into().unwrap();
+    let coordinates = include_str!("../docs/spec/coordinates.md");
     let crossing = |source: &str, name: &str| compile(source).unwrap().names[name].at();
     let top = crossing(&circles, "C");
     assert!(top.y > 133.);
@@ -482,9 +511,13 @@ fn documented_intersections_select_points_on_the_drawn_segments() {
     }
     assert_eq!(crossing(&pair, "c"), P::new(12., 16.));
     assert_eq!(crossing(&ray, "G"), P::new(90., 50.));
-    let center = crossing(&medians, "g");
+    let triangle = section_drawing(coordinates, "### 两条中线的交点");
+    let center = triangle.names["g"].at();
     assert!((center.x - 380. / 3.).abs() < 1e-4 && (center.y - 205. / 3.).abs() < 1e-4);
-    let left = crossing(&curves, "l");
+    let curves = section_drawing(coordinates, "### 两条曲线之间的区间");
+    let left = curves.names["l"].at();
+    let right = curves.names["r"].at();
+    assert!((right.x - 234.85).abs() < 0.01 && (right.y - 75.).abs() < 0.01);
     assert!((left.x - 65.15).abs() < 0.01 && (left.y - 75.).abs() < 0.01);
 }
 
@@ -809,7 +842,7 @@ fn spec_examples_run_in_the_documented_host() {
     let drawings = include_str!("../docs/spec/graphics.md");
     for (document, count) in [
         (guide, 13),
-        (coordinates, 5),
+        (coordinates, 37),
         (drawings, 8),
         (include_str!("../docs/spec/groups.md"), 10),
     ] {

@@ -2,7 +2,7 @@
 
 一个节点是一个形状加一段字。这一页对着手册第 17 章 Nodes and Edges（223–261 页）看，按小节
 顺序收语言里有的那部分：框的尺寸从哪来、框里的字怎么排、一列字排到多宽才折行、一个字落在
-形状的哪一个方位上、标注怎么放在框外。形状的位置、方位与转法在 [`coordinates.md`](coordinates.md)。
+形状的哪一个方位上、标注怎么放在框外。形状的位置、方位与转法在 [`coordinates.md`](../spec/coordinates.md)。
 
 每张 SVG 图都由它上面的那段代码生成，`tests/topics.rs` 核对两者是否一致。规则见
 [`README.md`](README.md)。
@@ -247,7 +247,7 @@ draw ellipse([250, 70], text="椭圆", rotate=-20, stroke="warm");
 <!-- /fig -->
 
 左、中两个圆分别按文字和公式确定半径。右边的椭圆顺时针转了 20°，框里的字和方位锚点也转过相同角度，
-见[形状自己转](coordinates.md#形状自己转)。TikZ 用 `transform shape` 把外层变换也作用在节点上。
+见[形状自己转](../spec/coordinates.md#形状自己转)。TikZ 用 `transform shape` 把外层变换也作用在节点上。
 在 HXS 中，形状和组的 `rotate` 角度相加。要把带字的形状整体放大，可以按相同比例调整
 形状的尺寸、字号 `font` 和内边距 `inset`。
 
@@ -1635,5 +1635,5 @@ draw @label
   `size` / `inset` 就是同一张图；梯形的两个角度键写死 60°；飞镖自己那几个锚点（`tip`、
   两条尾）还没有。四条边框与 `borderrotate` 本身都有了。
 - 摆放的其余几样：`text` 那个锚点（形状的原点，这里没有原点这个东西）。量中心写
-  `anchor("名字","center") | beside("below",60)`，见[量中心](coordinates.md#量中心)；
+  `anchor("名字","center") | beside("below",60)`，见[量中心](../spec/coordinates.md#量中心)；
   角上一个数沿斜边、一对数按轴，见那一页的「从边界量起的距离」。

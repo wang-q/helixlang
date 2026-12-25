@@ -11,6 +11,13 @@ class GalleryPages(unittest.TestCase):
         self.assertEqual(problems, [])
         # Published editor links use page and position. New figures can follow these.
         published = {
+            "coordinates": (
+                "absolute one-step named to-shapes rotate four-shapes anchors angle-on-box "
+                "polar polygon third-axis onpath cross offset shift aside centres "
+                "spacing-corner spacing partway distance turned-length turn-step "
+                "turn-after-arc turn-curve arc-from foot line-meet cubic-meet turned "
+                "pipe-label path-normal"
+            ),
             "arrows": ("ten-kinds two-paint two-ends sizes open-line tip-fill stacked turned "
                        "on-curve quick-cut line-end caps implies tips-only"),
             "data": "coverage",

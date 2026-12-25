@@ -331,7 +331,7 @@ $ hxs figures/tree.hxs --svg-subset -o out/subset.svg
 $ hxs figures/splicing.hxs -o out/splicing.svg
 $ python3 tools/svg2png.py out/splicing.svg -o out/preview.png --scale 2
 $ python3 tools/svg2pdf.py out/splicing.svg -o out/preview.pdf
-$ python3 tools/svg2pdf.py docs/topics/coordinates.md -o out/cards/
+$ python3 tools/svg2pdf.py docs/spec/coordinates.md -o out/cards/
 ```
 
 默认使用 Chrome、Edge 或 Chromium。找不到浏览器时用 `--browser` 给出可执行文件的路径。

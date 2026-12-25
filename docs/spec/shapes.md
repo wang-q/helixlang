@@ -158,7 +158,7 @@ draw "c1" | beside("left",60) | rect(size=[24, 24], name="e1");
 ```
 
 两个圆的半径都是 18，圆心相距 78，圆周之间的距离为 42。
-把起点改为 `anchor("p","center")` 后，两个圆心相距 60。
+改为[从中心量](coordinates.md#量中心)后，两个圆心相距 60。
 
 ```hxs
 draw circle([180, 60],18, name="p");
@@ -170,7 +170,7 @@ draw "p" | anchor("center") | beside("below",60) | circle(18, name="q");
 `beside("r","right above",0)` 与 `anchor("r","north_east")` 取同一点。
 
 距离不能为负。单轴方向接受一个数。斜向给一个数时沿对角线量，例如 `beside("p","below left",30)` 在两轴上各量 `30/√2`。
-给两个数时分别沿两轴量，`beside("p","below left",[30,20])` 向左量 30、向下量 20。
+[给两个数](coordinates.md#从边界量起的距离)时分别沿两轴量，`beside("p","below left",[30,20])` 向左量 30、向下量 20。
 省略距离时读取组的[局部间距](groups.md#局部间距)，初值为 `[60,60]`。
 
 ## 网格

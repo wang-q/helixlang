@@ -4,7 +4,7 @@
 
 | 作图任务 | 专题 |
 | --- | --- |
-| 确定位置与方向 | [坐标与路径取点](coordinates.md) · [三维投影](../spec/projection.md#透视下的立方体) |
+| 确定位置与方向 | [坐标与路径取点](../spec/coordinates.md) · [三维投影](../spec/projection.md#透视下的立方体) |
 | 画线和连接节点 | [路径、填充与裁切](paths.md) · [箭头与路径记号](../spec/arrows.md) · [节点与锚点](nodes.md) |
 | 从表格画曲线 | [数据与折线](../spec/data.md#用覆盖度图核对点数组) · [预测值、实测值与误差](../spec/chart.md#表与列) · [缺行窗口](gaps.md) |
 | 比较分布与组成 | [箱线图](boxes.md) · [直方图与累计计数](histogram.md) · [分组统计与共用图例](groups.md) · [堆叠图与热图](composition.md) |
@@ -20,7 +20,7 @@
 $ python tools/preview.py --page coordinates
 $ python tools/preview.py --page arrows
 $ python tools/preview.py --only foot,turned --cols 2
-$ python tools/svg2png.py docs/topics/coordinates.md -o out/cards/
+$ python tools/svg2png.py docs/spec/coordinates.md -o out/cards/
 $ python tools/svg2pdf.py figures/tree.hxs
 ```
 

@@ -8,7 +8,7 @@ to PDF and a browser is already here, so that is the default route.
     python tools/svg2pdf.py figures/tree.hxs             # → figures/tree.pdf
     python tools/svg2pdf.py figures/tree.svg -o out.pdf
     python tools/svg2pdf.py a.hxs b.svg -o out/          # → out/a.pdf, out/b.pdf
-    python tools/svg2pdf.py docs/topics/coordinates.md -o out/cards/
+    python tools/svg2pdf.py docs/spec/coordinates.md -o out/cards/
 
 `--engine krilla` writes the page without a browser, which is the route for a
 CI runner or a container. It also keeps the page size exact and the Chinese

@@ -7,7 +7,7 @@ For direct PNG output from source, use `hxs input.hxs -o output.png`.
     python tools/svg2png.py figures/tree.hxs             # → figures/tree.png
     python tools/svg2png.py figures/tree.svg -o out.png
     python tools/svg2png.py a.hxs b.svg -o out/          # → out/a.png, out/b.png
-    python tools/svg2png.py docs/topics/coordinates.md -o out/cards/
+    python tools/svg2png.py docs/spec/coordinates.md -o out/cards/
 
 `--engine resvg` swaps the browser for resvg, for places without one. It is not
 the better picture: see `resvg.py` for what changes, and for why a rendering

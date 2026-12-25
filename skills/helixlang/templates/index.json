@@ -11,8 +11,8 @@
   {
    "file": "templates/01-point.hxs",
    "covers": "point",
-   "source": "docs/topics/coordinates.md",
-   "line": 107,
+   "source": "docs/spec/coordinates.md",
+   "line": 119,
    "lock": "golden",
    "statements": [
     "draw",
@@ -258,8 +258,8 @@
   {
    "file": "templates/20-meet.hxs",
    "covers": "meet",
-   "source": "docs/topics/coordinates.md",
-   "line": 1375,
+   "source": "docs/spec/coordinates.md",
+   "line": 1412,
    "lock": "golden",
    "statements": [
     "draw",
@@ -447,8 +447,8 @@
   {
    "file": "templates/34-pipe.hxs",
    "covers": "pipe",
-   "source": "docs/topics/coordinates.md",
-   "line": 1517,
+   "source": "docs/spec/coordinates.md",
+   "line": 1568,
    "lock": "golden",
    "statements": [
     "draw",

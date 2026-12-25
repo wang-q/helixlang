@@ -382,7 +382,7 @@ HXS 把[样式作为默认值](spec/groups.md#样式提供默认选项)，分步
 TikZ 的 `xyz` 把三个分量分别乘以基向量再相加。`xyz polar` 沿两根基向量确定的椭圆取点
 （`pgfmanual-en-tikz-transformations.tex:59–149`、`pgfmanual-en-tikz-coordinates.tex:127–296`）。
 HXS 的 `[a,b]` 表示 `a·[1,0] + b·[0,1]`。TikZ 默认的第三根轴 `(−3.85mm,−3.85mm)`
-对应 `[-23.1,-23.1]`，见[第三条轴](topics/coordinates.md#第三条轴)。
+对应 `[-23.1,-23.1]`。[第三条轴](spec/coordinates.md#第三条轴)取反方向 `[23.1,23.1]`，将后面画在右上方。
 成组变换路径时，`affine` 和 `viewport` 同时映射端点和控制点，见[路径锚点与局部坐标](design/01-coordinates.md#路径锚点与局部坐标)。
 
 CeTZ 可注册坐标解析器（`src/coordinate.typ:283`、`src/draw/util.typ:45–57`）。

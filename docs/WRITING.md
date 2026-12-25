@@ -3,7 +3,7 @@
 > 这份只管字，不管图。参照两处：`ref/pgf_3.1.12.tds/pgf/pgfmanual.pdf` 的说明文（§13 是最短的
 > 一份样张），以及本项目 `HELIXLANG.md`、`DESIGN.md` 已经有的语气。
 >
-> 起因：`docs/topics/coordinates.md` 的第一稿被读成"不像人写的"，逐句改过一遍，改法留在下面。
+> 下面的改写示例取自[坐标与路径步进](spec/coordinates.md)的早期稿。
 
 ## 一句话的次序
 
@@ -71,7 +71,7 @@
 
 一次取点直接写 `anchor("a","east")`。对同一个点接连做几步运算时，按读图的顺序写管道，
 例如 `anchor("a","east") | lerp("b",0.5) | offset([0,8])`。分行时把 `|` 放在下一行的开头。
-同一个点要交给几条语句时，用 `as` 绑定一次。图例见[用管道放置标注](topics/coordinates.md#用管道放置标注)。
+同一个点要交给几条语句时，用 `as` 绑定一次。图例见[用管道放置标注](spec/coordinates.md#用管道放置标注)。
 
 ## 交稿前
 
