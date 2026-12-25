@@ -1,0 +1,184 @@
+# HXS 绘图库的实验与验收
+
+[设计第 17 篇](../design/17-hxs-libraries.md)讨论文件返回值。下面的基线在 HelixLang `0739274`、锁定的 HelixExpr 0.1.5 和 Linux 上复核。Rust 示例只调用公开接口，库和调用方的文件由示例程序读取。现行语言没有 `import`。后半部分列出候选接口必须通过的检查。
+
+## 单文件对照
+
+将下面的程序保存为 `out/pure.hxs`。在仓库根目录构建 `cargo build --locked --bin hxs`，分别用 `target/debug/hxs out/pure.hxs` 和 HelixExpr 0.1.5 的 `hxe out/pure.hxs` 运行。
+
+```hxs
+{
+    3 as @r;
+    (x => @x * @r) as @scale;
+    (x => @scale(@x) + 1) as @next;
+    [["scale",@scale],["next",@next]]
+} as @lib;
+10 as @r;
+[@lib:scale(4), @lib:next(4)]
+```
+
+HXS 显示 `[12,13]`，hxe 按制表符分隔输出 12 和 13。外层重新绑定的 10 没有改变 `@scale` 捕获的 3。把第一项调用改写成 `(@lib:scale)(4)`，或先用 `@lib:scale as @f;` 取出函数再调用 `@f(4)`。三种写法均得到 12 和 13。
+
+## 双实例与散点图例
+
+在仓库的 `out/` 下新建一个空目录，以下文件都放在该目录，命令也在该目录运行。相对路径 `../..` 指向仓库根目录。这个临时 Rust 程序用于分开观察求值和传值，不随仓库发布。
+
+`Cargo.toml` 使用本地 HelixLang。
+
+```toml
+[package]
+name = "lambda-probe"
+version = "0.0.0"
+edition = "2024"
+
+[dependencies]
+helixlang = { path = "../.." }
+
+[[bin]]
+name = "lambda-probe"
+path = "probe.rs"
+```
+
+`symbols.hxs` 返回一个接收两个参数的匿名函数。它创建局部函数并返回记录。第二个字段里的函数会再调用第一个函数。
+
+```hxs
+(color,radius) => {
+    (p => circle(@p,@radius,fill=@color)) as @dot;
+    (p => group([@dot(@p)])) as @badge;
+    [["dot",@dot],["badge",@badge]]
+}
+```
+
+`main.hxs` 在创建两个实例后重新绑定半径，先画第一个实例。
+
+```hxs
+@symbols("accent",3) as @small;
+@symbols("warm",6) as @large;
+99 as @radius;
+draw @small:badge([10,10]);
+draw @large:dot([30,10]);
+```
+
+`chart.hxs` 把同一份库的组值交给散点系列。这里需要一个已经构造好的匿名组。
+
+```hxs
+@symbols("accent",3) as @small;
+@small:badge([0,0]) as @mark;
+draw chart([0,0],[200,100])
+    | scatter(x=[1,2],y=[3,5],mark=@mark,legend="A");
+```
+
+`probe.rs` 取出库的返回值后释放原始字符串，再编译两份图稿。每次都把同一份库源码包进局部块作为对照。实际导入实现不能用文本拼接代替独立作用域。
+
+```rust
+use helixlang::{Var, Vars, compile, compile_with, execute, svg};
+use std::fs;
+
+fn main() {
+    let source = fs::read_to_string("symbols.hxs").unwrap();
+    let result = execute(&source).unwrap();
+    assert!(!result.has_drawing());
+    let value = result.result.unwrap();
+    drop(source);
+    let vars = Vars::from([("symbols".into(), Var::Value(value))]);
+    for name in ["main", "chart"] {
+        let main = fs::read_to_string(format!("{name}.hxs")).unwrap();
+        let fig = compile_with(&main, &vars).unwrap();
+        let actual = svg::to_svg(&fig);
+        let lib = fs::read_to_string("symbols.hxs").unwrap();
+        let inline = format!("{{\n{lib}\n}} as @symbols;\n{main}");
+        assert_eq!(actual, svg::to_svg(&compile(&inline).unwrap()));
+        fs::write(format!("{name}.svg"), actual).unwrap();
+        println!("{name}: {} items", fig.items.len());
+    }
+}
+```
+
+```sh
+cp ../../Cargo.lock .
+cargo run --offline --quiet
+```
+
+离线运行前先在仓库根目录完成构建。首次运行时 Cargo 在临时目录的锁文件中登记示例包。两份图稿与各自的单文件对照均逐字节相同。
+
+| 图稿 | IR 项 | 独立核对的位置和外观 |
+| --- | ---: | --- |
+| `main.hxs` | 2 | 逻辑坐标 (10,10) 处是半径 3 的 `accent` 圆，(30,10) 处是半径 6 的 `warm` 圆。SVG 画框 29 × 12 |
+| `chart.hxs` | 28 | 两个样本中心为 (0,0)、(200,100)，图例圆心为 (226,90.4)，三个圆的半径都是 3。图例纵坐标使用内置字体 |
+
+对照时再把两份图稿的构造参数 3 保持不变，只把库里的圆半径改成 `@radius + 1`。复测时首图得到 4 和 7，次图的两个样本及图例都是 4。
+
+## 现有接口的边界
+
+[执行结果](../../src/compile/mod.rs)的 `result` 保存完整的表达式值。`bindings()` 还会暴露没有放进返回值的顶层名字，不能直接充当导出表。用 [Var::Value](../../src/syntax/vars/value.rs) 把结果放入另一份程序的输入，避免显示文本和表格转换丢失函数。下表各行独立运行，库结果以 `lib` 为名传入。
+
+| 库源码 | 调用方 | 在 0.1.5 上的结果 |
+| --- | --- | --- |
+| `1 as @x;` | 取 `result` | `None`，没有返回值 |
+| `null` | `@lib` | `Some(Null)` |
+| `[["f",x => @x]]` | `@lib:g(1)` | 1:7 报 `Type`，缺字段后尝试调用空值 |
+| `[["f",x => @x],["f",x => @x+1]]` | `@lib:f(1)` | 取第一个字段，结果为 1 |
+| `x => @x` | `@lib(x=1)` | 1:6 报 `Syntax`，函数值不接受这种命名参数 |
+| `x => int(@x)` | 第一行留空，第二行写 `@lib("bad")` | 2:1 报 `Error in external function (Type)`，没有库文件位置 |
+
+HelixExpr 0.1.5 的 `src/function.rs` 中，`Function::capture` 保存定义程序和捕获帧。`Function::invoke` 接受当前求值状态和宿主回调。HelixLang 的 [Plan::run](../../src/syntax/parse/eval.rs) 在调用时提供图元函数和字体环境。`Drawing::expression_fault` 用源码身份区分本地帧和外部帧。即使两个文件长度相同，也不能用库的字节偏移去截取主文件。现有[外部函数回归](../../tests/expressions.rs)仍适用于没有提供源码的宿主函数。
+
+## 来源与工作量
+
+这一组实验先把同一个数值表达式执行两次，再比较三种调用边界。把下列代码保存为同一临时目录的 `work.rs`，在上面的 `Cargo.toml` 末尾另加一个 `[[bin]]`，设 `name = "work"`、`path = "work.rs"`。运行 `cargo run --offline --quiet --bin work`。
+
+```rust
+use helixlang::{Var, Vars, execute, execute_with};
+
+fn main() {
+    let body = r#"len(fmt("%(:600000)",0))"#;
+    let combined = format!("{body} as @a; @a + {body}");
+    let error = execute(&combined).unwrap_err();
+    assert!(error[0].msg.contains("Limit"));
+    let a = execute(body).unwrap().result.unwrap();
+    let vars = Vars::from([("a".into(), Var::Value(a))]);
+    let split = execute_with(&format!("@a + {body}"), &vars).unwrap();
+    assert_eq!(split.result, execute("1200000").unwrap().result);
+    let f = execute(&format!("x => {body}")).unwrap().result.unwrap();
+    let vars = Vars::from([("f".into(), Var::Value(f))]);
+    let once = execute_with("@f(0)", &vars).unwrap();
+    assert_eq!(once.result, execute("600000").unwrap().result);
+    let error = execute_with("@f(0)+@f(1)", &vars).unwrap_err();
+    assert!(error[0].msg.contains("Limit"));
+}
+```
+
+| 求值方式 | 实测结果 |
+| --- | --- |
+| 在同一个程序里计算两次 | 第二处 `fmt` 在 1:42 报 `Limit` |
+| 先独立求值一次，把整数结果传给另一个程序再算一次 | 返回 1200000 |
+| 把函数传入另一个程序，在该程序中调用两次 | 一次返回 600000，第二次在 1:7 报外部函数 `Limit` |
+
+因此，直接对每个库调用一次 `execute` 会给每次库初始化重新分配工作量。已经返回的函数在同一个表达式中调用时共用调用方的工作量。按文件数设上限只能限制文件数量。还要检查能否让依赖初始化和入口共用求值状态，或由公共接口返回准确消耗。该问题和多文件位置报告都要在开放导入前解决。
+
+## 实施顺序与验收
+
+| 阶段 | 要做的事 | 通过条件 |
+| --- | --- | --- |
+| P0 现有接口 | 单文件、两个独立程序、参数化库、错例和工作量对照 | 已完成上述原生基线。仅证明 Rust 可以传值 |
+| P1 库边界 | 用内存中的具名源码试加载器。先测试只返回函数、返回记录和显式空值，再测试无结果和绘图指令 | 不改现有单文件行为。两个库都有 `dot` 时可分别调用，调用方同名变量不影响捕获值，私有绑定不可见 |
+| P2 来源与工作量 | 重跑上一节，记录库文件位置、调用链和共享预算。必要时先给 HelixExpr 提交独立用例 | 分文件初始化不能多得到一次预算。含中文和多行调用的错误能指出定义与调用位置，未提供源码的外部函数保留原诊断 |
+| P3 静态导入 | 按[候选规则](../design/17-hxs-libraries.md#候选导入规则)接入 HXS，先传虚拟文件，再接 CLI | 下表正例、错例都通过。库中不能悄悄执行绘图，失败时已有输出不变 |
+| P4 绘图库试用 | 用两份独立图稿调用同一份符号库，再将[分组统计](../topics/groups.md)的标记和样式分开 | 改符号只改一处，样本和图例同步变化。比较参数列表和选项记录的写法，再决定是否扩充函数机制 |
+| P5 跨宿主 | CLI 读目录，Rust 与 WASM 传同名源码集合。主图另传数据表 | 三端的 SVG 逐字节相同，诊断核对文件、行列与错误类别。改库重编不复用旧值 |
+
+### 依赖与错误矩阵
+
+| 输入 | 预期 |
+| --- | --- |
+| 主文件分别导入 A、B，两者都导入 C | C 在一次编译中只初始化一次，用加载计数和求值计数分别核对。调用 C 返回的函数两次应执行两次 |
+| 以 `./lib/a.hxs`、`lib/../lib/a.hxs` 两个名字导入 | 同一份文件，同一份结果。相同导入别名报重复绑定 |
+| A 导入自身，或 A、B、C 首尾相接 | 在闭环的导入处失败，列出从入口到重复文件的路径 |
+| 缺文件、路径越界、符号链接指向根目录外、虚拟文件重名 | 指出引用文件和目标。虚拟文件集合自身冲突时指出两个输入名 |
+| 路径来自变量，导入写在未选分支中，普通语句后才导入 | 在导入位置拒绝，不能等分支运行时再读文件 |
+| 库直接读取主文件的 `@rows`，或入口直接读取库内的 `@make` | 拒绝未绑定的名字。把 `@rows` 传给库返回的函数后可用 |
+| 库只构造 `circle`，或在空循环中写 `draw` | 前者可以返回图元值，后者按指令拒绝，不能只检查最终 IR 项数 |
+| 入口经 A 取得 B 的函数，再由 `map` 第 2 项触发错误 | 报 B 的定义位置、入口调用处和回调序号。导入关系与实际调用分别记录 |
+| 文件数、源码总量、依赖深度或图元展开超限 | 每项分别测边界及多一项。不得靠重新进入求值器重置计数 |
+
+每阶段先写对应回归。通过后再把实际语法写入语言手册，更新 CLI、Rust 和浏览器接入说明。当前只保留实验目录里的临时程序，仓库测试仍按[维护指南](README.md#发布前核对)运行。
