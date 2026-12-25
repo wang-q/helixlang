@@ -374,3 +374,26 @@ fn annotation_requires_one_target_in_each_panel() {
         }
     }
 }
+
+#[test]
+fn explicit_shared_tick_step_places_both_panels_at_the_same_x() {
+    let source =
+        p2().replace("logarithmic=@log", "logarithmic=@log,ticks=options(step=1)");
+    let fig = compile(&source).unwrap();
+    for (i, label) in ["1", "2", "3", "4"].iter().enumerate() {
+        let x = 20. + 100. * i as f32;
+        let positions: Vec<_> = fig
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Text { text, pos, .. } if text == label && close(pos.x, x) => {
+                    Some(pos.y)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(positions.len(), 2, "{label} at {x}");
+        assert!(close(positions[0] - positions[1], 140.));
+    }
+    assert_eq!(count_text(&fig, "1.5"), 0);
+}

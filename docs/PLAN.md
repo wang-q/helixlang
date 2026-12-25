@@ -12,15 +12,15 @@
 
 ## 数据图与图元复用
 
-本轮先做[散点标记原型](design/16-data-graphics.md#第一项提案散点接受匿名图元组)。后续按实际图稿决定是否扩充语言。
+[数据坐标与可复用图元](design/16-data-graphics.md)的四项工作已完成，跨格式和跨宿主结果见[最终验收](maintenance/data-graphics.md#最终验收)。
 [执行记录与验收](maintenance/data-graphics.md)列出 P0 到 P3 的输入、基线和测试方法。
 
 - [x] 对照内置标记与手写换算。删去下图首行，验证两幅图可通过同一个绑定共用横轴范围。
 - [x] 复现组值被当作路径记号数组的错误。记录内置标记在四种样本规模下的 IR 项数、SVG 大小和峰值内存。
 - [x] P0 先通过[最小对照](maintenance/data-graphics.md#p0-从可运行对照开始)，再完成[真实图验收](maintenance/data-graphics.md#真实图验收)。检查标记与图例的几何、诊断、来源和展开成本。
 - [x] P1 沿用[长表实验](maintenance/data-graphics.md#p1-长表与分类映射)，验证缺组、未知组与键重复时的配色和图例；现有函数足够，写法见[分组案例](topics/groups.md#长表与样式表)。
-- [x] P2 在[共享范围](maintenance/data-graphics.md#p2-共享范围与刻度)的双面板实验上比较自动定轴、对数轴和刻度；现有绑定和函数足够，写法见[共享范围与标注](topics/shared.md)。
-- [x] P3 用[跨系列标注](maintenance/data-graphics.md#p3-跨系列标注)比较共用公式与查询样本位置；共用绑定与数据值换算足够，重复键查询留待实际图稿。
+- [x] P2 在[共享范围](maintenance/data-graphics.md#p2-共享范围与刻度)的双面板实验上比较自动定轴、对数轴和显式刻度；现有绑定和函数足够，写法见[共享范围与标注](topics/shared.md)。
+- [x] P3 用[跨系列标注](maintenance/data-graphics.md#p3-跨系列标注)比较共用公式与查询样本位置；按面板和横坐标检查目标样本唯一后换算位置，未增加图元查询接口。
 
 ## 大规模系统发育树
 

@@ -716,8 +716,7 @@ draw chart([0,0],[100,100])
     );
 }
 
-#[test]
-fn grouped_panels_align_markers_with_lines_and_legend() {
+fn grouped_source() -> (&'static str, Vars) {
     let doc = include_str!("../docs/topics/groups.md");
     let source = doc
         .split_once("```hxs\n")
@@ -730,6 +729,12 @@ fn grouped_panels_align_markers_with_lines_and_legend() {
         .unwrap()
         .rows;
     let vars = Vars::from([("groups".into(), rows)]);
+    (source, vars)
+}
+
+#[test]
+fn grouped_panels_align_markers_with_lines_and_legend() {
+    let (source, vars) = grouped_source();
     let fig = compile_with(source, &vars).unwrap_or_else(|d| panic!("{source}: {d:?}"));
     let found = circles(&fig);
     assert_eq!(found.len(), 22, "20 sample markers and 2 legend markers");
@@ -880,4 +885,70 @@ fn inherited_group_marks_on_paths_report_the_actual_type() {
         draw line([0,0],[10,0],style=@s);",
     );
     assert!(d.contains("group") && d.contains("scatter"), "{d}");
+}
+
+#[test]
+fn grouped_symbols_follow_each_vertex_across_axis_changes() {
+    let (source, vars) = grouped_source();
+    let fixed = "min=3700, max=4300, grid=true";
+    for (axis, right, last_x, omit_first) in [
+        (fixed, 420, 330.5, false),
+        (fixed, 520, 405.5, false),
+        ("grid=true", 420, 420., false),
+        (
+            "min=3700, max=4300, logarithmic=true, grid=true",
+            420,
+            335.42,
+            false,
+        ),
+        (fixed, 420, 330.5, true),
+    ] {
+        let mut code = source
+            .replace(fixed, axis)
+            .replace("],[420,", &format!("],[{right},"));
+        if omit_first {
+            code = code.replace(
+                "filter(@rows, r => @r:g == @k)",
+                "filter(@rows, r => if(@r:g == @k, if(@show, true, @r:x > 3750), false))",
+            );
+        }
+        let fig = compile_with(&code, &vars).unwrap();
+        let lines = line_items(&fig);
+        let series: Vec<_> = lines.iter().filter(|(pts, _)| pts.len() >= 4).collect();
+        assert_eq!(series.len(), 4);
+        let marks = circles(&fig);
+        let bars: Vec<_> = lines
+            .iter()
+            .filter(|(p, _)| {
+                p.len() == 2 && close(p[1].x - p[0].x, 4.) && close(p[0].y, p[1].y)
+            })
+            .collect();
+        assert_eq!(marks.len(), if omit_first { 20 } else { 22 });
+        assert_eq!(bars.len(), marks.len());
+        let mut index = 0;
+        for (i, (pts, _)) in series.iter().enumerate() {
+            assert!(close(pts.last().unwrap().x, last_x));
+            assert_eq!(pts.len(), if omit_first && i >= 2 { 4 } else { 5 });
+            for (j, p) in pts.iter().enumerate() {
+                if i >= 2 {
+                    assert!(close(p.x, series[i - 2].0[j + usize::from(omit_first)].x));
+                }
+                let (center, r, _) = marks[index];
+                let (bar, style) = bars[index];
+                assert!(close(center.x, p.x) && close(center.y, p.y));
+                assert!(close(r, 3.) && close(style.width, 1.));
+                assert!(
+                    close(bar[0].x, p.x - 2.)
+                        && close(bar[1].x, p.x + 2.)
+                        && close(bar[0].y, p.y)
+                );
+                index += 1;
+            }
+            if i < 2 {
+                assert!(close(marks[index].0.x, right as f32 + 26.));
+                index += 1;
+            }
+        }
+        assert_eq!(index, marks.len());
+    }
 }
