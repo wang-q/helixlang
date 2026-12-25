@@ -186,7 +186,7 @@ $ hxs figures/tree.hxs                 # writes figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # its points are a table
 $ hxs figures/tree.hxs -o out/tree.html
 $ hxs figures/tree.hxs -o out/tree.png --scale 2
-$ hxs figures/*.hxs -o out/           # one file per input in this directory
+$ hxs figures/tree.hxs figures/cube.hxs -o out/   # one file per input
 $ hxs figures/tree.hxs --svg-embed           # keep selectable text and embed fonts
 $ hxs figures/tree.hxs --svg-outline         # portable SVG with text drawn as paths
 $ hxs figures/tree.hxs --font face.ttf       # measure text with another face
@@ -200,7 +200,7 @@ input's result.
 
 For a file containing `[10,20,30] as @radii; sum(@radii)`, `hxs` prints `60`
 and creates no SVG by default. A program can also draw a figure and return a
-value. In a batch with results, figure summaries go to stderr.
+value. In a batch with results, [figure summaries](docs/spec/output.md#标准输出与文件) go to stderr.
 Use `-s` to write only the SVG or HTML to stdout for a single input. It conflicts with `-o`.
 
 ## Learn the language
@@ -300,7 +300,7 @@ The archive is written to `target/wasm-dist/helixlang-skill.zip`.
 $ hxs figures/cube.hxs --terminal --cols 80 --rows 24
 ```
 
-Use `-o cube.txt` for plain text or `-o cube.ansi` for color. The [terminal renderer](docs/design/21-terminal.md) rejects formulas and overlapping labels.
+Use `-o cube.txt` for plain text or `-o cube.ansi` for color. The [terminal renderer](docs/spec/output.md#终端预览) rejects formulas and overlapping labels.
 
 ## PNG
 
@@ -313,7 +313,7 @@ $ hxs figures/tree.hxs figures/cube.hxs --png -o out
 
 The scale defaults to 2. Use `--font` for a font that covers your labels.
 The renderer supports patterns, shading, fades and shadows. Missing glyphs produce an error.
-Rust callers can combine RGBA grids, point batches and ordinary items with `png::render`. See [PNG export](docs/design/16-png.md) for limits and benchmarks.
+Rust callers can combine RGBA grids, point batches and ordinary items with `png::render`. See [image size limits](docs/spec/output.md#画框与单位) and [PNG benchmarks](docs/design/16-png.md).
 
 For an existing SVG or a browser preview, `tools/svg2png.py` runs headless Edge,
 Chrome or Chromium at 2× by default.

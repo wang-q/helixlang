@@ -105,6 +105,79 @@ fn mixed_programs_send_only_the_requested_payload_to_stdout() {
 }
 
 #[test]
+fn documented_exports_keep_the_result_separate_from_the_drawing() {
+    let dir = scratch("spec-output");
+    let mut sources = include_str!("../docs/spec/output.md")
+        .split("```hxs\n")
+        .skip(1)
+        .map(|block| block.split_once("\n```").unwrap().0);
+    for name in ["span.hxs", "sum.hxs"] {
+        fs::write(dir.join(name), sources.next().unwrap()).unwrap();
+    }
+    assert!(sources.next().is_none());
+
+    let out = run(&dir, &["span.hxs", "sum.hxs"]);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, b"48\n60\n");
+    assert!(String::from_utf8(out.stderr).unwrap().contains("span.svg"));
+    assert!(!dir.join("sum.svg").exists());
+    let svg = fs::read_to_string(dir.join("span.svg")).unwrap();
+    assert!(svg.contains(r#"viewBox="-12 -42.5 72.25 36.5""#));
+    let out = run(&dir, &["span.hxs", "-s", "-H"]);
+    assert!(out.status.success(), "{out:?}");
+    let html = String::from_utf8(out.stdout).unwrap();
+    assert!(html.starts_with("<!doctype html>") && html.contains(&svg));
+
+    for name in ["span.png", "span.pdf"] {
+        let out = run(&dir, &["span.hxs", "-o", name]);
+        assert!(out.status.success(), "{out:?}");
+        assert_eq!(out.stdout, b"48\n");
+    }
+    let png = tiny_skia::Pixmap::load_png(dir.join("span.png")).unwrap();
+    assert_eq!((png.width(), png.height()), (145, 73));
+    let pdf = fs::read(dir.join("span.pdf")).unwrap();
+    let pdf = String::from_utf8_lossy(&pdf);
+    let (_, page) = pdf.split_once("/MediaBox [").unwrap();
+    let bounds: Vec<f32> = page
+        .split_once(']')
+        .unwrap()
+        .0
+        .split_whitespace()
+        .map(|n| n.parse().unwrap())
+        .collect();
+    assert_eq!(&bounds[..2], &[0., 0.]);
+    assert!((bounds[2] - 34.134).abs() < 0.001);
+    assert!((bounds[3] - 17.244).abs() < 0.001);
+
+    let out = run(
+        &dir,
+        &[
+            "span.hxs",
+            "--terminal",
+            "--ascii",
+            "--cols",
+            "12",
+            "--rows",
+            "3",
+        ],
+    );
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, b"            \n  --------  \n            \n");
+
+    let out = run(&dir, &["sum.hxs", "-o", "sum.svg"]);
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, b"60\n");
+    let blank = fs::read_to_string(dir.join("sum.svg")).unwrap();
+    assert!(blank.contains(r#"width="1" height="1""#));
+    for name in ["sum.png", "sum.pdf", "sum.txt", "sum.ansi"] {
+        let out = run(&dir, &["sum.hxs", "-o", name]);
+        assert!(!out.status.success(), "{out:?}");
+        assert!(out.stdout.is_empty() && !dir.join(name).exists());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn drawings_between_expressions_keep_results_and_diagnostics_separate() {
     let dir = scratch("expression-ranges");
     let path = dir.join("mixed.hxs");

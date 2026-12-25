@@ -1,6 +1,6 @@
 # 接口兼容约定
 
-本文说明 `helixlang` 0.x 的接口状态，以及进入 1.0 后维护者采用的版本规则。语法和语义以 [`HELIXLANG.md`](HELIXLANG.md) 为准。
+本文说明 `helixlang` 0.x 的接口状态，以及进入 1.0 后维护者采用的版本规则。语法和语义见[总规范](HELIXLANG.md)与[规范分册](spec/README.md)。
 
 ## 当前状态
 
@@ -13,11 +13,8 @@
 
 `hxs` 的文档选项是命令行接口。帮助文字、诊断措辞和 SVG / PDF 的确切字节不是机器接口；脚本应依赖退出状态、明确文档化的选项和生成文件，而不要解析人类可读的诊断句子或依赖未承诺的 XML 排版。
 
-默认 SVG 与 HTML 保留 `<text>`，查看端可用系统字体补字。显式选择 `--svg-outline` 或 `SvgOptions { outline_text: true }` 后，普通文字转成路径，查看端无需安装字体。缺字或无法提取轮廓时写出失败。文字无法再按字符选中、复制或搜索。
-
-`--svg-embed` 在 SVG 与 HTML 中保留文字，嵌入实际用到的完整字体文件。查看器需支持 CSS `@font-face` 和 `data:` 字体资源。若查看器忽略内嵌字体，显示字形可能不同。缺字和字体集合在导出时报错。
-
-`--svg-subset` 保留文字，只嵌入当前图用到的 TrueType 字形。它不保留复杂整形表，修改文字后需重新导出。三种显式字体模式互斥，均可用于 SVG 和 HTML。
+[SVG 与 HTML](spec/output.md#svg-与-html)区分系统字体、嵌入字体、字体子集和文字轮廓。
+默认输出允许查看器补字。查看器忽略内嵌字体时，显示字形可能不同。轮廓模式无需安装字体，但文字无法再按字符选中、复制或搜索。
 
 `skills/helixlang/maintain/wasm/` 是画廊和随包 skill 使用的内部适配器。C 函数、缓冲区协议及 JSON 字段没有独立版本或第三方兼容承诺；CI 从同一份源码构建 wasm，核对金样并自检解压后的 skill。外部调用方应使用 Rust 库或 `hxs` CLI。画廊使用 `hxs_compile_traced` 和 `hxs_compile_traced_with_data` 追踪图元来源。
 

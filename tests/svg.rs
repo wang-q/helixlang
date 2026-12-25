@@ -107,7 +107,7 @@ fn nothing_carries_an_id() {
 }
 
 #[test]
-fn svg_retypesets_math_from_item_color_while_pdf_uses_part_colors() {
+fn svg_retypesets_math_from_item_color_while_pdf_and_png_use_part_colors() {
     let mut figure = compile(r#"draw math([0, 0],"x", size=16, color='warm');"#)
         .expect("公式应当编译");
     let Item::Math { color, parts, .. } = &mut figure.items[0] else {
@@ -140,6 +140,15 @@ fn svg_retypesets_math_from_item_color_while_pdf_uses_part_colors() {
         pdf.contains("0 1 0 rg") && pdf.contains("/ca 0.5"),
         "PDF uses MathPart color including alpha: {pdf}"
     );
+    #[cfg(feature = "png")]
+    {
+        let bytes = helixlang::png::to_png(&figure, 2).unwrap();
+        let png = tiny_skia::Pixmap::decode_png(&bytes).unwrap();
+        let ink = png.pixels().iter().max_by_key(|p| p.alpha()).unwrap();
+        assert_eq!((ink.red(), ink.blue()), (0, 0));
+        assert!(ink.green() > 0 && ink.green() == ink.alpha());
+        assert!(ink.alpha() <= 128);
+    }
 }
 
 #[test]

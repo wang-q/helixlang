@@ -62,7 +62,7 @@
 
 `svg::to_print_svg_with_subsets` 同时嵌入 PNG 和文字所需字形。Firefox 实测两种采样下的 Heatmap 标签均可选中，宽度与完整嵌入字体相差不到 0.00001 像素。Poppler 检查两份 PDF，原图均保留 2 列 1 行，插值标志分别为 yes 和 no。
 
-用 `pdf::to_pdf_pages(&[&first, &second])` 按输入顺序合并图稿。每页的纸张尺寸取自该页画框，空列表报错。字体文件及粗体、斜体配置相同的页面共用字体子集，子集包含这些页面用到的全部字形。CLI 批处理仍按输入文件分别输出。
+用 `pdf::to_pdf_pages(&[&first, &second])` 按输入顺序合并图稿。页面尺寸与共享字形见[页面与局部位图](../spec/output.md#页面与局部位图)。
 
 逐页插入位图或设置替代文字时，用 `pdf::to_pdf_document`。下面的例子在第二页的第一个图元之前插入位图，标题用于整份文档。
 

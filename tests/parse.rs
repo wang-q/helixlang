@@ -164,6 +164,7 @@ fn parses_grammar_manual_examples() {
     for (manual, count) in [
         (include_str!("../docs/HELIXLANG.md"), 21),
         (include_str!("../docs/spec/arrows.md"), 7),
+        (include_str!("../docs/spec/output.md"), 2),
         (include_str!("../docs/spec/text.md"), 15),
         (include_str!("../docs/spec/paths.md"), 8),
         (include_str!("../docs/spec/shapes.md"), 7),

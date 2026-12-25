@@ -39,10 +39,11 @@ count(@xs)
 - [文字、公式与标注](text.md)规定[基线对齐](text.md#字盒与基线)、[混排](text.md#正文与公式混排)、[按文字定框](text.md#按文字确定形状尺寸)和[引线](text.md#标注与引线)。写数字用[数字格式](../HELIXLANG.md#数字格式)。
 - 各类图形的选项与限制见[树](../HELIXLANG.md#26-树)、[数据图表](../HELIXLANG.md#213-数据图表)和[圆弧与扇区](../HELIXLANG.md#101-跨度不足一圈arc--wedge)。
 - [图层](../HELIXLANG.md#211-图层)与[中间表示](../HELIXLANG.md#3-ir)规定绘制次序和图形数据。写出时按[渲染规则](../HELIXLANG.md#5-ir-的消费方)解释画框、填充、描边和基线。
+- [返回值与图形输出](output.md)规定[标准输出与文件](output.md#标准输出与文件)、[画框与单位](output.md#画框与单位)、[字体与缺字](output.md#字体与缺字)、[页面与局部位图](output.md#页面与局部位图)和[终端预览](output.md#终端预览)。
 
 ### 诊断与核验
 
-- [错误与诊断](diagnostics.md)规定[原文行列](diagnostics.md#原文行列)、[检查顺序](diagnostics.md#检查顺序)和[循环中的位置](diagnostics.md#绘图语句与循环)。[命令行](../HELIXLANG.md#71-命令行-hxs)规定如何提供输入、选择输出和处理失败。
+- [错误与诊断](diagnostics.md)规定[原文行列](diagnostics.md#原文行列)、[检查顺序](diagnostics.md#检查顺序)和[循环中的位置](diagnostics.md#绘图语句与循环)。[命令行](../HELIXLANG.md#71-命令行-hxs)列出输入与输出选项，批处理失败的规则见[多个输入与失败](output.md#多个输入与失败)。
 - [核验用例](cases.md)列出[返回值与图元](cases.md#返回值与图元)、[插入绘图指令](cases.md#插入绘图指令)、[空循环与一次循环](cases.md#循环次数与检查时机)和[单行错误](cases.md#单行错误)的预期结果。
 
 ## 适用范围
@@ -63,5 +64,5 @@ HelixLang 在此基础上提供绘图函数、命名参数、绘图指令和输�
 3. 作图成功时，分别核对可见图形、命名位置、路径、文字、画框和绘制次序。调用方请求来源时，再核对[语句位置与循环序号](../HELIXLANG.md#55-源码位置)。
 4. 失败时核对原因和原文行列。命令行的显示文字、图形摘要和输出文件的排版遵循各自的[接口约定](../COMPATIBILITY.md)。
 
-[规范测试](../../tests/spec.rs)直接读取核验用例与诊断示例。[文档测试](../../tests/parse.rs)执行本页和分册中的图稿。[专题测试](../../tests/topics.rs)逐字节核对示例的 SVG。
+[规范测试](../../tests/spec.rs)直接读取核验用例与诊断示例。[文档测试](../../tests/parse.rs)执行本页和分册中的图稿，[命令行测试](../../tests/cli.rs)核对写出结果。[专题测试](../../tests/topics.rs)逐字节核对示例的 SVG。
 [跨宿主联测](../design/23-hxs-expressions.md#跨宿主联测)核对公共程序的计算结果。

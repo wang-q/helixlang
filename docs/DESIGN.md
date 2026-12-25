@@ -212,6 +212,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 ### SVG 与 PDF
 
+[返回值与图形输出](spec/output.md)规定各格式的尺寸、字体要求和失败条件。
 [PNG 与混合输出](design/16-png.md)说明如何复用图元、按区域栅格化并保留矢量标签。
 
 [`svg` 构造函数](topics/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
@@ -224,6 +225,21 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 [手册逐例记录](design/09-chapter-account.md#数法)核对同一幅图能否画出，
 [PGF 源码核对表](design/12-pgf-check.md)按问题列出出处。改动规范时，
 用对应的图稿核对诊断、IR 和输出，在[规范目录](spec/README.md)下按主题给出规则，总规范列明可用的写法、选项和默认值。设计笔记保留理由和证据。
+
+### 路径几何与 SVG 基准
+
+各写出端使用同一份[路径几何](HELIXLANG.md#31-路径层统一解释路径几何)。早期在 SVG 中按弦确定曲线箭头的方向，
+[语法样例](../figures/primer.hxs)中 `bend` 的箭头与端点切线相差 40.6°，圆弧的箭头还会漏画。
+另一种按采样折线最后一段定方向的方法，在曲线上测得 2.44° 的偏差，圆弧上不超过 2°。
+现在路径保留 `Seg::Arc`，弧长、切向与端点在转换成各格式之前计算。
+
+[语法样例的 SVG 基准](../tests/golden/primer.svg)曾因以下四项调整而更新。
+同期的 `tree.svg` 保持不变。
+
+1. `bend` 的箭头改按切线摆放。
+2. 增加沿路径标注的字母 A，取点比例为 0.75。
+3. `bend` 按 PGF 的角度和系数 0.3915 计算后，弧顶高度从 24 变为 23.3，箭头转过 2°。
+4. 矩形的画框计入半个线宽后，`viewBox` 左边界从 20 变为 19.5，宽度从 319.62 变为 320.12。
 
 ### 图稿的计数方法
 

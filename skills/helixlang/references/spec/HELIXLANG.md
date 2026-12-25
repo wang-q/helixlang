@@ -21,7 +21,7 @@ HelixLang 在 HelixExpr 上增加图元值、绘图函数和少量指令。`.hxs
 | 根据数据生成标注 | [变量](#29-变量) · [算术](#291-算术) · [字符串插值与数字格式](#292-字符串插值与数字格式) · [比较、选择与混色](#293-比较选择与混色) |
 | 从表格生成图形 | [TSV](#294-从-tsv-读表) · [序列](#210-序列) · [索引与点列](#2101-序列长度索引与点列) · [each](#2102-用-each-展开语句块) · [图层](#211-图层) · [数据图表](#213-数据图表) |
 | 控制路径形状 | [弧与箭头](#10-弧与箭头规则与结构) · [SVG 路径数据](#43-svg-路径数据) |
-| 运行命令与排错 | [命令行](#71-命令行-hxs) · [错误与诊断](#6-错误与诊断) · [测试](#7-测试) |
+| 运行命令与排错 | [命令行](#71-命令行-hxs) · [返回值与图形输出](output.md) · [错误与诊断](#6-错误与诊断) · [测试](#7-测试) |
 | 接入渲染器 | [IR](#3-ir) · [SVG 写出与路径数据读入](#4-svg-写出与路径数据读入) · [IR 的消费方](#5-ir-的消费方) · [代码位置与分工](#8-代码位置与分工) |
 
 ## 0. 编译流程
@@ -695,7 +695,7 @@ each @items as @row {
 
 SVG 写出端从 `Item::Math.latex` 重新生成公式片段。正常编译产物已经通过校验。
 如果调用方随后改写 `latex` 或片段生成失败，`to_svg` 跳过该公式。它只返回 `String`，没有诊断通道。
-PDF 写出端使用保存的 `parts`，以 `Result` 返回字体等写出错误。
+PDF 和 PNG 写出端使用保存的 `parts`，通过 `Result` 返回字体等写出错误。
 
 ### 2.6 树
 
@@ -1449,9 +1449,8 @@ Style {
 合法性检查与图元变换，名字表、层分界与绑定表均为空。手工构造的 IR 由调用方保证有效，
 `layers()` 要求 `splits` 按升序排列且索引不超出 `items`，否则切片可能 panic。
 
-写出端也有各自的边界：SVG 不预检 IR，调用方须保证图元几何、颜色、字号等字段都是有限且有效的；
-宽高各自至少为 1 个逻辑像素。无效数值可能直接写进 SVG，`to_svg` 不提供诊断接口。PDF 会预检
-图元、样式、颜色与包围盒的非有限数，要求页面宽高为有限正数；缺字等写出失败也通过 `Result` 返回。
+默认 `svg::to_svg` 不预检手工构造的 IR，也没有诊断通道。调用方要保证几何、颜色与字号等字段有效。
+各格式的画框要求和写出错误见[画框与单位](output.md#画框与单位)、[字体与缺字](output.md#字体与缺字)。
 
 三条不变量：
 
@@ -1495,23 +1494,14 @@ Style {
   填充轮廓使用非零规则。描边宽度为公式字号的 0.04 倍。SVG 重排公式时也按同一比例设置未填充路径的描边宽度。
   消费 `parts` 的渲染端须保留这些路径命令、填充规则与宽度；不支持路径时要报明，不能留白。
 
-PDF 写出端消费首次排版的 `parts`，使用每个部件自己的颜色与位置。SVG 写出端按 `latex`、`size`、
-`color` 与 `style` 再调用 ratex，取其 SVG 文档中的轮廓；锚点位置仍按首次排版的 `metrics`。
-两种写出结果都从同一源码重排，但手工修改 `Item::Math.parts` 后，SVG 不会读取修改过的部件，
-而 PDF 会。需要逐字控制部件时，消费 `parts` 的渲染器也须逐项读取 `Glyph`、`Rule`、`Rect`、`Path`
-各自的 RGBA 颜色。SVG 与 PDF 均将颜色通道限制在 0 到 1；有限的越界值会钳制到最近端点。
+PDF 与 PNG 根据首次排版的 `parts` 绘制，读取 `Glyph`、`Rule`、`Rect`、`Path` 各自的位置与 RGBA 颜色。
+SVG 根据 `latex`、`size`、`color` 和 `style` 重新生成轮廓，仍用首次排版的 `metrics` 定位。
+手工修改 `Item::Math.parts` 会影响 PDF 和 PNG，SVG 保留原来的轮廓与颜色。有限的越界颜色通道取 0 到 1 中最近的端点。
 
 ### 3.1 路径层：统一解释路径几何
 
-`src/geometry/geom/mod.rs` 把“一条路径”解析成一份与后端无关的几何：`Item` 仍是唯一的数据，
-`Path` 只是从它派生的视图。SVG、PDF 写出端与不在这个 crate 里的渲染端都从这一层取点、切线与
-长度，不再各自解释弧与曲线。各写出步骤按需从 `Item` 派生几何；这份视图不另存进 IR，
-也不看样式与字体。修改 `geom` 仍可能改变曲线、箭头等输出，需要核对相应金样。
-
-这层是被两处不一致逼出来的（现已修）：`src/render/svg/mod.rs` 的 `curve` 曾按弦 `p0 → p3` 定箭头，而 `primer`
-的 `bend` 在端点与真切线差 **40.6°**；`arc` 曾在 SVG 里干脆没有箭头，渲染端却有。渲染端的 `heads`
-曾按采样折线的最后一段推方向，与切线的实测差 **2.44°（曲线）/ ≤ 2°（弧）**。把弧提前转成
-Bézier 只写在某一个消费方里，就有了第三种几何，所以 `Seg` 留着弧，怎么画是消费方的事。
+`geom::resolve` 从 `Item` 派生 `Path`。SVG、PDF、PNG 与外部渲染器共用这套几何计算取点、切线和长度。
+`Path` 保留直线、三次曲线和圆弧，不包含样式与字体。弧的跨度与方向见[弧与箭头](#10-弧与箭头规则与结构)。
 
 ```rust
 pub enum Seg {
@@ -1613,36 +1603,8 @@ pub fn arrow_ends(path: &Path) -> Option<Ends>;
 `arrow_ends` 只给出几何数据。编译器在合并样式后检查图元是否允许启用箭头。
 没有端点的图形继承了箭头时，错误指向使用该样式的[绘图语句](diagnostics.md#绘图语句与循环)。
 
-SVG、外部渲染端与 PDF 共用箭头和路径的几何数据。另两种输出的绘制规则见
-[PNG 导出](https://github.com/wang-q/helixlang/blob/main/docs/design/16-png.md)和[终端字符绘图](https://github.com/wang-q/helixlang/blob/main/docs/design/21-terminal.md)。
-
-- **SVG**：`line`/`curve`/`arc` 的箭头都从 `arrow_ends` 取 tip 与方向，一串尖沿 `−dir` 往后退着摆；
-  每支形的轮廓由 `tips::outline` 给（尖在原点、线沿 `−x`），`svg::tip_at` 把它放到端点上并写
-  `fmt(-y)`——那是箭头这条路上唯一的翻转点。预翻一次会被它再翻一次，箭头落到图的另一侧
-  （`primer` 那支会偏 40 px）。`d` 字符串一字不改（`line` 仍是 `M … L …`，`curve` 仍是
-  `M … C …`，`arc` 仍是 `M … A …`）：golden 的逐字节比较靠它。
-- **渲染端**（不在这个 crate）：`line`/`curve`/`arc` 先把 `Path` 解析成采样点或 Bézier，箭头头
-  同样从 `arrow_ends` 取 tip 与方向，形照 `tips::outline` 画。IR 与渲染端都 y 向上，源坐标可以
-  直接用，不必再翻。
-  `rect`/`circle` 的填充与描边按 §10.3；`wedge` 的两条弧走同一个 `span`，`to < from` 时不反向
-  画大弧。`arc` 的负差统一按 `sweep` 采样，不与 SVG 的 `large-arc` 各算各的。采样步长、三角形
-  怎么拼是消费方的事，IR 不规定。
-- **PDF**（`src/render/pdf/mod.rs`）：与 SVG 读同一份 IR，页面就是图的包围盒。一逻辑像素是 1/60 cm，
-  换成点乘 `72 / 2.54 / 60`；纵坐标不取负，PDF 与 IR 都是 y 向上。弧、曲线、虚线、箭头都从
-  `geom` 与 `tips` 取。字体按用到的字形裁成子集嵌入，多页文档中使用同一组字体的页面共用子集。字形按子集里的 ID
-  命名并附 `ToUnicode`；不同字符共用字形时，保留各自的字符映射，并用 `ActualText` 保存有歧义段的原文，
-  所以书里的字仍能选中、搜索；`Fade`、`Style.fading` 与两端 alpha 不同的渐变都写成
-  Luminosity 的 SMask，`shadow` 的影子走 `Fade` 这一条；`Ball` 是五停点的彩色径向坡，透明度
-  走 `/ca`，不戴 SMask；填充自带坡又带 `fading` 时，两张 SMask 借一张隔离的组相乘。
-  `Pattern` 写成 Tiling Pattern：五种瓦片
-  直接用 `Tile` 的尺寸，自带底色的两种连底色一起画，瓦片挂在图的原点上，不随 `rotate` 转。
-  `tools/svg2pdf.py` 仍是把 SVG 印成页的那条路，也可直接传入已有的 SVG 文件。
-
-**golden**：`primer.svg` 变过四次，都是有意——`bend(@a,@b, arrow="end")` 那一支从弦方向转到切线
-（40.6°，一删一增两行）、`on_path("hb",0.75) | text("A")` 那一句（多一行 `A`）、`bend` 换成 PGF 的
-`angle` 与 `0.3915` 之后（弧顶 24 → 23.3，箭头跟着转 2°，三行），以及描边的半个线宽算进
-包围盒之后（`viewBox` 的左沿 20 → 19.5，宽 319.62 → 320.12，那一处是一条描边的 `rect`）。
-`tree.svg` 逐字节不变。
+写出端按[箭头的轮廓与定位](#102-箭头的轮廓与定位)摆放每支箭头。沿用纵坐标向上的渲染器可直接使用 IR 坐标。
+SVG 只在写出时[翻转纵坐标](#42-y-轴)。圆弧与扇区按带符号的跨度取点，采样步长与三角形划分由渲染器决定。
 
 ## 4. SVG 写出与路径数据读入
 
@@ -1651,17 +1613,22 @@ SVG 在这套体系里不是渲染通道，是**两种用途的序列化**：给
 
 ### 4.1 元素与属性
 
-默认 SVG 用 `<text>` 写普通文字。`svg::to_svg_with_options` 与 `svg::to_html_with_options` 的最后一个参数为 `svg::SvgOptions`。传入 `SvgOptions { outline_text: true }` 时，写出端将字形存入 `<defs>`，按字族、字面与字形编号复用同一条路径。`<use>` 通过 `xlink:href` 引用字形，按基线位置平移，再按字号与字体每 em 单位数之比缩放。字形路径用 `M L Q C Z`，空格只占宽度。多字片段的指定宽度均摊到字间，单字保留自然宽度。公式沿用原来的路径。
+默认 SVG 把普通文字写成 `<text>`。[字体模式](output.md#svg-与-html)决定查看器从哪里取得字形。
+下列接口均返回 `Result<String, String>`，HTML 入口另收页面标题。
 
-两个函数都返回 `Result<String, String>`。缺字或无法取得轮廓时返回错误。内置字体仅覆盖可打印 ASCII，等宽字使用 Hxs Mono，与 PDF 的 Courier 同为每字 0.6 em，字形不同。
+| SVG 接口 | HTML 接口 | 作用 |
+| --- | --- | --- |
+| `to_svg_with_options` | `to_html_with_options` | `SvgOptions { outline_text: true }` 把文字转成轮廓 |
+| `to_svg_with_fonts` | `to_html_with_fonts` | 嵌入用到的完整字体文件 |
+| `to_svg_with_subsets` | `to_html_with_subsets` | 嵌入本图的 TrueType 字形子集 |
 
-`svg::to_svg_with_fonts(&figure)` 与 `svg::to_html_with_fonts(&figure, title)` 保留 `<text>`，在 `<defs>` 的 `<style>` 中用 `@font-face` 声明字体。每份用到的字体文件按首次出现的顺序分配字族名，内容相同的文件只写一次。字体数据以 Base64 写入 `data:font/ttf` 或 `data:font/otf` URL。等宽字使用 Hxs Mono，公式仍为路径。
+轮廓模式按字族、切面与字形编号在 `<defs>` 中保存路径，`<use>` 通过 `xlink:href` 引用字形。
+路径使用 `M L Q C Z`，按基线位置平移，再按字号与每 em 单位数之比缩放。空格只占宽度。
+多字片段的指定宽度均摊到字间，单字保留自然宽度。
 
-这两个入口返回 `Result<String, String>`。缺字或使用 TTC、OTC 字体集合时返回错误。自定义字体会整份写入，分发前需确认字体授权。查看器需支持内嵌 Web 字体。
-
-`svg::to_svg_with_subsets(&figure)` 与 `svg::to_html_with_subsets(&figure, title)` 对应 `--svg-subset`。
-它们按实际字重裁剪 TrueType 字体，重建字符到字形的映射，保留可选中的文字。字体缺少 TrueType 轮廓或禁止裁剪时返回错误。
-子集只包含图中用到的字形，修改文字后需重新导出。
+两种嵌入模式在 `<defs>` 的 `<style>` 中声明 `@font-face`，用 Base64 写入字体数据。
+字体按首次使用的顺序分配字族名，内容相同的文件只嵌入一次。两种嵌入模式和轮廓模式下的等宽字都使用 Hxs Mono。
+分发前需确认字体的嵌入和裁剪许可。
 
 定稿后可用 `python tools/subset_svg.py out/tree.svg -o out/tree-small.svg` 裁剪字体。输入为 `--svg-embed` 生成的单张 SVG 或 HTML，输出另存。工具用 fontTools 按字族名收集各文字片段的字符，默认保留 TTF 或 OTF 格式。加 `--woff2` 时需安装支持 Brotli 的 fontTools（`python -m pip install "fonttools[woff]"`），每个字面以 `data:font/woff2;base64,` 嵌入。文字仍可选中。缺字、字体禁止裁剪或文字与字体声明不匹配时停止。修改文字后应从源图重新导出。
 
@@ -1750,6 +1717,7 @@ em 作单位、**y 向下、基线在布局空间 `y = height` 处**。那套换
 ## 5. IR 的消费方
 
 渲染端读取 `Figure`，按其中的图元顺序绘制。编译器已经完成坐标变换、布局和锚点换算。
+各格式的画框、页面与输出限制见[返回值与图形输出](output.md)。
 
 ### 5.1 什么时候编译
 
@@ -1772,8 +1740,7 @@ em 作单位、**y 向下、基线在布局空间 `y = height` 处**。那套换
 | `Figure::number("名字")` | 读取图稿顶层绑定的数值，可用于命中测试（§3） |
 
 `Text` 和 `Math` 的 `pos` 都是基线锚点。公式的 `metrics` 与 `parts` 来自同一次排版。
-PDF 按 `parts` 中的位置和颜色绘制。SVG 根据 `latex`、整体颜色与样式重新排版，
-仍按首次排版的 `metrics` 定位。因此，单独修改 `parts` 只会改变 PDF 输出。
+各写出端如何使用公式数据见[中间表示](#3-ir)。
 
 绘制公式字形时读取 `face`、`ch` 和颜色。`Rule`、`Rect`、`Path` 各自指定颜色。
 渲染端若无法绘制 `MathPart::Path`，必须报错。
@@ -1876,84 +1843,59 @@ baseline = ascent + (line_height − ascent − descent) / 2
 
 ### 7.1 命令行 `hxs`
 
-```text
-hxs figures/tree.hxs                  # 就地写 figures/tree.svg
-hxs figures/tree.hxs -o out/tree.html
-hxs figures/tree.hxs -o out/tree.png --scale 2
-hxs figures/tree.hxs -o out/tree.pdf  # 直接写 PDF，字可选中
-hxs figures/tree.hxs --svg-embed      # 嵌入字体，保留可选中的文字
-hxs figures/tree.hxs --svg-outline    # 文字转路径，查看时无需安装字体
-hxs figures/tree.hxs --pdf            # 直接写 PDF，文件名跟输入走
-hxs figures/*.hxs -o out              # 每个输入一个文件，目录自动建
-hxs figures/cube.hxs --terminal --cols 80 --rows 24
-hxs figures/tree.hxs -s > tree.svg    # 写到标准输出，只配一个输入
-hxs figures/tree.hxs --font faces/noto.ttf   # 量字改用它，不再用内置的 ASCII 面
-hxs figures/tree.hxs --font normal.otf --bold-font medium.otf   # 粗体用同族的另一份
-hxs figures/coverage.hxs --data figures/coverage.tsv   # 表读成 @coverage（§2.9.4）
+`hxs` 接受一份或多份图稿。每个输入分别求值，按需要写出一个文件。
+返回值、图形摘要和错误的去向见[标准输出与文件](output.md#标准输出与文件)。
+同一图稿在不同格式下的尺寸见[输出示例](output.md#同一份图稿的输出)。
+
+```console
+$ hxs figures/tree.hxs
+$ hxs figures/tree.hxs -o out/tree.html
+$ hxs figures/tree.hxs -o out/tree.png --scale 2
+$ hxs figures/tree.hxs -o out/tree.pdf --pdf-title "四叶树" --pdf-author "李明"
+$ hxs figures/tree.hxs -s --svg-embed > out/tree.svg
+$ hxs figures/cube.hxs --terminal --cols 80 --rows 24
+$ hxs figures/tree.hxs figures/cube.hxs --pdf -o out
+$ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 ```
 
-若 `sum.hxs` 的内容是 `[10,20,30] as @radii; sum(@radii)`，运行 `hxs sum.hxs` 会在标准输出写
-`60` 和一个换行。末尾加分号后没有输出。纯计算默认不写图。指定 `-o`、图形格式或 SVG 字体选项时，
-即使没有图元也按要求写图。
+#### 输入与输出目标
 
-含绘图语句的文件可以同时返回值和写图。一个批次中有返回值时，标准输出按输入次序给出各返回值，
-图形的路径、尺寸和图元数写到标准错误。整个批次都没有返回值时，图形摘要沿用标准输出。
-`-s`、`--stdout` 和 `--terminal` 只把图形送到标准输出，程序仍计算末尾表达式。
+| 选项 | 用途 |
+| --- | --- |
+| `--data 路径` | 读入一份 TSV。可重复，按[文件主名](#294-从-tsv-读表)绑定整张表 |
+| `--font 路径`、`--bold-font 路径`、`--italic-font 路径` | 指定正体、粗体、斜体的字体文件 |
+| `-o 路径`、`--out 路径` | 指定输出文件或目录 |
+| `-s`、`--stdout` | 将 SVG 或 HTML 写到标准输出，只收一个输入 |
+| `--terminal` | 将纯文本预览写到标准输出，只收一个输入 |
 
-返回的文本按原文写出，空文本写一个换行，空值写 `null`，数组写成 `[10,20,30]`，函数写成 `<lambda>`。
-一次显示沿用 HelixExpr 的 `Value::expression_text` 上限（1,000,000 个 UTF-8 字节）。
-超限时报告 `Limit`，不写该文件的图形和结果。Rust 的 `Execution::result` 直接提供原值。
+`-o`、`-s` 和 `--terminal` 互斥。`-o` 后的路径以 `.svg`、`.html`、`.pdf`、`.png`、`.txt` 或 `.ansi` 结尾时，
+按扩展名选文件格式，忽略大小写。其他路径按目录处理。多输入时 `-o` 必须给目录，输出路径不得重合。
+省略 `-o` 时在输入文件所在目录写图。纯计算文件的例外见[纯计算与空画框](output.md#纯计算与空画框)。
 
-- **量字的脸默认是 crate 内置的 ASCII 子集**（Noto Sans SC，95 个可打印字符）。`--font` 换正体，
-  `--bold-font` 换 `cut="bold"`，`--italic-font` 换 `cut="italic"`（库端是 `Font::with_bold` /
-  `with_italic`）；`face="ui"` 的宽度按对应字重、斜体的文件算，上高、下深、x 高与行心仍取正体文件，
-  所以文字包围盒的宽与高可能来自不同文件。CJK 字族一个文件一个权重，哪一份算
-  “粗”只有调用方知道，所以由命令行点名；粗斜体没有第四份文件，先落到斜体，没有斜体再落到
-  粗体。写 SVG / HTML 时，给的这份的 family（name 16，没有就用 name 1）写在固定栈前面，字重
-  取 `OS/2`；`OS/2` 标为 Italic 或 `post` 的倾斜角非零时，写 `font-style="italic"`。
-  浏览器装着就按这份画；没有对应文件时仍写内置栈与 700 / italic。
-  写 PDF 时每份按页用到的字子集嵌入，查看端不用装——交 Source Han Sans 的 Normal 与 Medium，
-  中文正体与粗体都进 PDF。`face="serif"` 仍是内置的 ASCII 衬线面。内置面也是 `compile` /
-  `compile_with` 的默认：不交字体的库调用方量到的就是它。
+#### 格式与选项
 
-- `-o` 指定的路径以 `.svg`、`.html`、`.pdf`、`.png`、`.txt` 或 `.ansi` 结尾时，按扩展名选择文件格式，忽略大小写。
-  其他路径按目录处理。目录输出默认生成 SVG，可用 `-H`、`--pdf` 或 `--png` 指定格式。
-  例如 `sample.v1.hxs` 配合 `--png -o out` 得到 `out/sample.v1.png`。格式与扩展名冲突时会报错，例如 `-H -o tree.pdf`。
-- PNG 的 `--scale` 取正整数，默认 2。像素尺寸与字体要求见 [PNG 导出](https://github.com/wang-q/helixlang/blob/main/docs/design/16-png.md)。
-- `--terminal` 将单幅图以纯文本写到标准输出，不能与 `-s` 或 `-o` 同用。保存到文件时用 `-o cube.txt` 输出纯文本，
-  或用 `-o cube.ansi` 保留颜色。默认用 Unicode 字符绘图，`--ascii` 要求标签也只含 ASCII 字符。
-  终端无法排版公式，标签重叠或超宽时会报错。绘制规则见[终端字符绘图](https://github.com/wang-q/helixlang/blob/main/docs/design/21-terminal.md)。
-- 终端输出的 `--cols` 和 `--rows` 分别指定列数和行数。正整数表示格数，带小数点且大于 0、不超过 1 的数表示比例。
-  例如 `--cols 1` 指一列，`--cols 1.0` 指全部列。比例乘以基准尺寸后四舍五入，至少取一格。
-  预览时分别从 `COLUMNS` 和 `LINES` 取基准值，缺省时使用检测到的终端尺寸，无法检测时用 80 列、24 行。
-  文件输出的基准固定为 80 列、24 行。
-- 批量输入时若指定 `-o`，它要给目录；若多个输入会落到同一输出路径，命令在写出前报错，避免
-  后一张覆盖前一张。冲突检查会跟随已有目录或文件符号链接，并解析符号链接后的 `..`；失效链接的
-  目标也参与比较。
-- `-s` 与 `-o` 是两种输出目标，不能同时写；`-s` 可配 `-H` 输出 HTML，但只接受一个输入。
-- 批量里某个输入源、字体或数据表读取、编译或写出失败时，其余照常处理，退出码非零。编译诊断使用 `输入名:行:列`，
-  PDF 写出错误带输入名，文件读写错误给出相关路径。这条与 `-s` 只配一个输入、`-o *.html -H` 出一页，
-  都由 `tests/cli.rs` 跑真二进制验证；`src/bin/hxs.rs` 的单测检查输出路径推导与规范化。输出冲突
-  在读取输入前预检；每张图先检查所有数据文件名是否重名，再读取表内容。
-- 用 `hxs figures/tree.hxs -o tests/golden/tree.svg` 重生成这幅图的 SVG 基准，再运行 `cargo test --test golden` 比对。
-  各样例的测试范围见 `tests/golden.rs`。
-- `--data` 只做一件事：把一张 TSV 读成 `@文件名`（§2.9.4）。表坏了就
-  停在表上——文件名、行号、列号都带上，图的输出文件一个字节都不写。库不读文件，所以
-  `compile_with` 仍是纯函数；`--data` 是调用方那一侧的事，`hxs` 只是其中之一的调用方。
-- `--html` 的页面底色取自调色板的 `bg`，不写死十六进制——换调色板时预览跟着换。
-- `--pdf-alt` 接受非空替代文字，把整页标为一个 Figure。Rust 用 `pdf::to_pdf_with_alt`。此选项不保证 PDF/UA 合规。
-- `--svg-subset` 按实际字重嵌入用到的 TrueType 字形并保留字符映射。Rust 用 `svg::to_svg_with_subsets` 或 `svg::to_html_with_subsets`。缺字、禁止裁剪或非 TrueType 轮廓时报错。复杂文字整形与可变轴不保留。
-- `--svg-embed`、`--svg-subset` 与 `--svg-outline` 互斥。三者都适用于 SVG 与 `-H`，也可配合 `--stdout`。不能与 PDF 或 PNG 输出合用。
-- `--pdf` 与 `-o *.pdf` 是同一个出口：页面就是图的包围盒，字体嵌在文件里，字能选中。
-- PDF 输出可用 `--pdf-title`、`--pdf-author`、`--pdf-subject` 分别指定标题、作者和主题。
-  例如 `hxs figures/tree.hxs --pdf --pdf-title "四叶树" --pdf-author "李明"` 只写标题和作者。
-  批量输出的每份 PDF 使用同一组字段。省略全部字段时不写文档信息字典。
-  输出 SVG、HTML 或使用 `--stdout` 时指定这些字段会报错。
+未指定文件格式时默认写 SVG。格式选项互斥，须与文件后缀一致，例如 `-H -o tree.pdf` 会报错。
+`--stdout` 可以配合 `-H`，不能写 PDF 或 PNG。
+
+| 选项 | 用途 |
+| --- | --- |
+| `-H`、`--html` | 把 SVG 放入 HTML 页面 |
+| `--pdf` | 直接写 PDF |
+| `--png` | 直接写透明背景的 PNG |
+| `--svg-embed`、`--svg-subset`、`--svg-outline` | 分别为完整嵌入字体、嵌入子集、文字转路径。三者互斥，只用于 SVG 或 HTML |
+| `--pdf-title`、`--pdf-author`、`--pdf-subject` | 设置 PDF 的标题、作者、主题，均取文本 |
+| `--pdf-alt` | 为整页 PDF 指定非空的替代文字 |
+| `--scale` | PNG 的正整数倍率，默认 2 |
+| `--cols`、`--rows` | 终端列数与行数，取正整数或比例 |
+| `--ascii` | 终端预览使用 ASCII 字符，标签也须为 ASCII |
+
+字体选择与各格式的缺字处理见[字体与缺字](output.md#字体与缺字)。终端选项只配合 `--terminal`、`.txt` 或 `.ansi`，
+尺寸的基准值、比例与取整方式见[终端预览](output.md#终端预览)。
 
 ## 8. 代码位置与分工
 
 命令行入口在 `src/bin/hxs.rs`。`src/syntax/` 解析绘图语句，调用 HelixExpr（`helixlang::expr`）计算表达式。名字解析、样式计算和图元生成在
-`src/compile/`。外部渲染器按 §5 读取 `src/ir/` 定义的图元，可与 SVG、PDF 写出端共用
+`src/compile/`。外部渲染器按 §5 读取 `src/ir/` 定义的图元，可与 SVG、PDF、PNG 写出端共用
 `geom` 提供的路径几何计算（§3.1）。
 
 源码目录与公开模块的对应关系见 `docs/DESIGN.md` 的「源码的分工」。

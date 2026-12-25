@@ -154,6 +154,7 @@ $ hxs figures/tree.hxs                 # 写出 figures/tree.svg
 $ hxs figures/coverage.hxs --data figures/coverage.tsv   # 点来自一张表
 $ hxs figures/tree.hxs -o out/tree.html
 $ hxs figures/tree.hxs -o out/tree.png --scale 2
+$ hxs figures/tree.hxs figures/cube.hxs -o out/   # 每个输入写一个文件
 $ hxs figures/tree.hxs --svg-embed   # 嵌入字体并保留可选中的文字
 $ hxs figures/tree.hxs --svg-outline # SVG 或 -H 的文字转路径，缺字时报错
 $ hxs figures/tree.hxs --font face.ttf # 用另一种字体量字宽
@@ -161,7 +162,7 @@ $ hxs --help
 ```
 
 若文件只写 `[10,20,30] as @radii; sum(@radii)`，`hxs` 输出 `60`，默认不生成 SVG。
-同一程序可以同时写图和返回值。批次中有返回值时，图形摘要写到标准错误。
+同一程序可以同时写图和返回值。批次中有返回值时，[图形摘要](docs/spec/output.md#标准输出与文件)写到标准错误。
 用 `-s` 将单个输入的 SVG 或 HTML 单独写到标准输出。
 
 ## 学这门语言
@@ -230,12 +231,12 @@ $ python tools/package_wasm.py                         # 构建、核对并打�
 $ hxs figures/cube.hxs --terminal --cols 80 --rows 24
 ```
 
-用 `-o cube.txt` 保存纯文本，或用 `-o cube.ansi` 保留颜色。[终端后端](docs/design/21-terminal.md)遇到公式或标签重叠时会报错。
+用 `-o cube.txt` 保存纯文本，或用 `-o cube.ansi` 保留颜色。[终端预览](docs/spec/output.md#终端预览)遇到公式或标签重叠时会报错。
 
 ## PNG
 
 当前源码默认构建的 `hxs` 可直接绘制透明 PNG。
-运行 `hxs figures/tree.hxs -o tree.png` 默认输出两倍图，`--scale 3` 输出三倍图。
+运行 `hxs figures/tree.hxs -o tree.png` 默认输出两倍图，`--scale 3` 输出三倍图。尺寸上限见[画框与单位](docs/spec/output.md#画框与单位)。
 批量输出可用 `hxs figures/tree.hxs figures/cube.hxs --png -o out`。
 已有 SVG 或需要浏览器预览时，沿用 `tools/svg2png.py`。
 
