@@ -55,7 +55,12 @@ each @xs as @x {
   and `support=[12,0.5]`. A replacement updates the whole pair.
   In Rust, `ast::Value::Args` stores paired options and
   `ast::Value::Disabled` records an explicit switch set to false.
-- Append labels, pins, path marks, chart series, projected objects and tree
+- Construct a path mark with `mark("circle", at=0.5)` or
+  `mark("bar", distance=20)`. Pass one value or an ordered array to the
+  path's `mark` option. `with(mark=[])` clears inherited marks. Quoted mark
+  specifications and piped appends have been removed. Chart series still
+  select shapes by name. See [path marks](docs/spec/arrows.md#路径上的记号).
+- Append labels, pins, chart series, projected objects and tree
   annotations in order. For example, `chart([0,0],[160,80]) | line(x=[0,1], y=[2,3])`
   adds a series. Option names such as `join` and `min` are local to the call.
   HelixExpr functions keep their meanings.

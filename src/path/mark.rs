@@ -1,6 +1,6 @@
 //! Marks placed along a path: a small shape anchored at a point of the path.
 //!
-//! A mark is read from a quoted `mark` spec, placed on the path's arc length
+//! Each evaluated `mark` is placed along the path by arc length
 //! and emitted as ordinary IR items, so neither SVG nor PDF needs a new branch.
 
 use crate::geom::{self, Path};
@@ -51,7 +51,7 @@ pub enum ShapeKind {
     To,
 }
 
-/// One parsed `mark` value.
+/// A validated `mark` value, before the receiving path supplies its geometry and ink.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Spec {
     pub position: Position,
@@ -64,15 +64,18 @@ pub struct Spec {
     pub width: Option<f32>,
     pub scale: f32,
     pub inset: Option<f32>,
-    pub line: Option<f32>,
+    /// Stroke width in logical pixels. Inherits the path's width when omitted.
+    pub line_width: Option<f32>,
+    /// Omitted for the shape default, `Some(None)` to disable filling.
     pub fill: Option<Option<Rgba>>,
+    /// Omitted for the shape default, `Some(None)` to disable stroking.
     pub stroke: Option<Option<Rgba>>,
     pub shorten: Option<Shorten>,
 }
 
 /// The marks placed on one path and how much of the path they cut away.
 #[derive(Clone, Debug)]
-pub struct Placed {
+pub(crate) struct Placed {
     /// Items drawn on top of the path, in written order.
     pub items: Vec<Item>,
     /// Distance to remove from the path's start.
@@ -81,34 +84,8 @@ pub struct Placed {
     pub trim_end: f32,
 }
 
-/// Reads one quoted `mark` value.
-pub fn parse(spec: &str) -> Result<Spec, String> {
-    let text = spec.trim();
-    if text.is_empty() {
-        return Err("`mark` needs a position and a shape, like `\"0.5:Circle\"`".into());
-    }
-    let Some((position, rest)) = text.split_once(':') else {
-        return Err(format!(
-            "`{spec}` is not a mark: write `<position>:<shape>`, like `\"0.5:Circle\"`"
-        ));
-    };
-    let position = parse_position(position.trim())?;
-    let (name, options) = split_options(rest.trim())?;
-    let mut mark = shape(name, position)?;
-    for token in options {
-        parse_option(&mut mark, &token)?;
-    }
-    if !mark.scale.is_finite() || mark.scale <= 0.0 {
-        return Err(format!(
-            "`scale=` in a mark must be a positive number, got `{}`",
-            mark.scale
-        ));
-    }
-    Ok(mark)
-}
-
 pub(crate) fn shape(name: &str, position: Position) -> Result<Spec, String> {
-    let kind = parse_kind(name.trim())?;
+    let kind = parse_kind(name)?;
     Ok(Spec {
         position,
         kind,
@@ -120,73 +97,15 @@ pub(crate) fn shape(name: &str, position: Position) -> Result<Spec, String> {
         width: None,
         scale: 1.0,
         inset: None,
-        line: None,
+        line_width: None,
         fill: None,
         stroke: None,
         shorten: None,
     })
 }
 
-fn parse_position(text: &str) -> Result<Position, String> {
-    let (body, position) = if let Some(body) = text.strip_suffix('%') {
-        let f = number(body.trim(), "position")?;
-        if !(0.0..=100.0).contains(&f) {
-            return Err(format!(
-                "A mark position in percent must be between 0% and 100%, got `{text}`"
-            ));
-        }
-        return Ok(Position::Fraction(f / 100.0));
-    } else if let Some(body) = text.strip_suffix("px") {
-        (body.trim(), true)
-    } else {
-        (text, false)
-    };
-    let f = number(body, "position")?;
-    if position {
-        if f < 0.0 {
-            return Err(format!(
-                "A mark position in pixels cannot be negative, got `{text}`"
-            ));
-        }
-        Ok(Position::Length(f))
-    } else {
-        if !(0.0..=1.0).contains(&f) {
-            return Err(format!(
-                "A mark fraction must be between 0 and 1, got `{text}`; write `{}px` for a distance",
-                f * 100.0
-            ));
-        }
-        Ok(Position::Fraction(f))
-    }
-}
-
-fn split_options(text: &str) -> Result<(&str, Vec<String>), String> {
-    let Some(open) = text.find('[') else {
-        if text.trim().is_empty() {
-            return Err("A mark needs a shape name, like `\"0.5:Circle\"`".into());
-        }
-        return Ok((text, Vec::new()));
-    };
-    if !text.trim_end().ends_with(']') {
-        return Err("A mark option list opens with `[` and must end with `]`".into());
-    }
-    let close = text.rfind(']').unwrap();
-    let name = &text[..open];
-    if name.trim().is_empty() {
-        return Err("A mark needs a shape name before `[`".into());
-    }
-    let inner = &text[open + 1..close];
-    let mut options = Vec::new();
-    for token in inner.split(|c: char| c == ',' || c.is_whitespace()) {
-        let token = token.trim();
-        if !token.is_empty() {
-            options.push(token.to_string());
-        }
-    }
-    Ok((name, options))
-}
-
-fn parse_kind(name: &str) -> Result<ShapeKind, String> {
+pub(crate) fn parse_kind(name: &str) -> Result<ShapeKind, String> {
+    let name = name.trim();
     let lower = name.to_ascii_lowercase();
     Ok(match lower.as_str() {
         "circle" => ShapeKind::Circle,
@@ -206,134 +125,6 @@ fn parse_kind(name: &str) -> Result<ShapeKind, String> {
     })
 }
 
-fn parse_option(mark: &mut Spec, token: &str) -> Result<(), String> {
-    let Some((key, value)) = token.split_once('=') else {
-        match token.to_ascii_lowercase().as_str() {
-            "reversed" => {
-                mark.reversed = !mark.reversed;
-                return Ok(());
-            }
-            "flip" => {
-                mark.flip = !mark.flip;
-                return Ok(());
-            }
-            "shorten" => {
-                set_shorten(mark, Shorten::End)?;
-                return Ok(());
-            }
-            _ => {
-                return Err(format!(
-                    "Unknown mark option `{token}`: expected anchor, reversed, flip, slant, length, width, scale, inset, line, fill, stroke, or shorten"
-                ));
-            }
-        }
-    };
-    let key_lower = key.to_ascii_lowercase();
-    let value = value.trim();
-    match key_lower.as_str() {
-        "anchor" => {
-            mark.anchor = match value.to_ascii_lowercase().as_str() {
-                "tip" => Anchor::Tip,
-                "base" => Anchor::Base,
-                "center" => Anchor::Center,
-                _ => {
-                    return Err(format!(
-                        "`anchor=` in a mark must be `tip`, `base`, or `center`, got `{value}`"
-                    ));
-                }
-            };
-        }
-        "slant" => mark.slant = number(value, "slant")?,
-        "length" => mark.length = Some(nonnegative(value, "length")?),
-        "width" => mark.width = Some(nonnegative(value, "width")?),
-        "scale" => {
-            let s = number(value, "scale")?;
-            if s <= 0.0 {
-                return Err(format!(
-                    "`scale=` in a mark must be positive, got `{value}`"
-                ));
-            }
-            mark.scale = s;
-        }
-        "inset" => mark.inset = Some(nonnegative(value, "inset")?),
-        "line" => mark.line = Some(nonnegative(value, "line")?),
-        "fill" => mark.fill = Some(mark_color(key, value)?),
-        "stroke" => mark.stroke = Some(mark_color(key, value)?),
-        "shorten" => {
-            let which = match value.to_ascii_lowercase().as_str() {
-                "start" => Shorten::Start,
-                "end" => Shorten::End,
-                "none" => {
-                    mark.shorten = None;
-                    return Ok(());
-                }
-                _ => {
-                    return Err(format!(
-                        "`shorten=` in a mark must be `start`, `end`, or `none`, got `{value}`"
-                    ));
-                }
-            };
-            set_shorten(mark, which)?;
-        }
-        _ => {
-            return Err(format!(
-                "Unknown mark option `{key}`: expected anchor, reversed, flip, slant, length, width, scale, inset, line, fill, stroke, or shorten"
-            ));
-        }
-    }
-    Ok(())
-}
-
-fn set_shorten(mark: &mut Spec, which: Shorten) -> Result<(), String> {
-    if mark.shorten.is_some() {
-        return Err("A mark can shorten only one end of its path".into());
-    }
-    mark.shorten = Some(which);
-    Ok(())
-}
-
-fn number(text: &str, key: &str) -> Result<f32, String> {
-    text.parse::<f32>()
-        .ok()
-        .filter(|v| v.is_finite())
-        .ok_or_else(|| format!("`{key}=` in a mark needs a number, got `{text}`"))
-}
-
-fn nonnegative(text: &str, key: &str) -> Result<f32, String> {
-    let v = number(text, key)?;
-    if v < 0.0 {
-        return Err(format!(
-            "`{key}=` in a mark cannot be negative, got `{text}`"
-        ));
-    }
-    Ok(v)
-}
-
-fn mark_color(key: &str, text: &str) -> Result<Option<Rgba>, String> {
-    if text.eq_ignore_ascii_case("none") {
-        return Ok(None);
-    }
-    let (base, alpha) = match text.split_once('@') {
-        Some((base, spec)) => (base, Some(spec)),
-        None => (text, None),
-    };
-    let Some(mut color) = palette::get(base) else {
-        return Err(format!("No color named `{base}` in mark option `{key}=`"));
-    };
-    if let Some(spec) = alpha {
-        let a: f32 = spec
-            .parse()
-            .ok()
-            .filter(|a| (0.0..=1.0).contains(a))
-            .ok_or_else(|| {
-                format!("`@{spec}` in a mark must be an opacity between 0 and 1")
-            })?;
-        color.a = a;
-    }
-    Ok(Some(color))
-}
-
-/// A fresh mark style with the host path's ink as its default paint.
 fn shape_size(spec: &Spec) -> (f32, f32, f32) {
     let (base_len, base_wid, ratio, base_inset) = match spec.kind {
         ShapeKind::Circle => (8.0, 8.0, 1.0, 0.0),
@@ -481,8 +272,18 @@ fn is_solid(kind: ShapeKind) -> bool {
 }
 
 /// Returns the outline, half length and anchor offset for path trimming.
-pub(crate) fn at_point(spec: &Spec, style: &Style, hit: geom::Hit) -> (Item, f32, f32) {
-    let ink = style.stroke.unwrap_or_else(palette::text);
+pub(crate) fn at_point(
+    spec: &Spec,
+    style: &Style,
+    hit: geom::Hit,
+    opacity: f32,
+) -> (Item, f32, f32) {
+    // Only inherited stroke ink already includes the path's opacity.
+    let fade = |c: Rgba| Rgba {
+        a: c.a * opacity,
+        ..c
+    };
+    let ink = style.stroke.unwrap_or_else(|| fade(palette::text()));
     let (length, width, inset) = shape_size(spec);
     let lx = length * 0.5;
     let ax = match spec.anchor {
@@ -544,15 +345,15 @@ pub(crate) fn at_point(spec: &Spec, style: &Style, hit: geom::Hit) -> (Item, f32
     let solid = is_solid(spec.kind);
     let fill = match spec.fill {
         Some(None) => None,
-        Some(Some(c)) => Some(Paint::Solid(c)),
+        Some(Some(c)) => Some(Paint::Solid(fade(c))),
         None if solid => Some(Paint::Solid(ink)),
         None => None,
     };
     let stroke = match spec.stroke {
         Some(None) => None,
-        Some(Some(c)) => Some(c),
+        Some(Some(c)) => Some(fade(c)),
         None if solid => {
-            if spec.line.is_some() {
+            if spec.line_width.is_some() {
                 Some(ink)
             } else {
                 None
@@ -560,7 +361,7 @@ pub(crate) fn at_point(spec: &Spec, style: &Style, hit: geom::Hit) -> (Item, f32
         }
         None => Some(ink),
     };
-    let width = spec.line.unwrap_or(style.width);
+    let width = spec.line_width.unwrap_or(style.width);
     let mark_style = Style {
         stroke,
         fill,
@@ -581,77 +382,73 @@ pub(crate) fn at_point(spec: &Spec, style: &Style, hit: geom::Hit) -> (Item, f32
 ///
 /// Positions are measured on the path as written, before any trim this call
 /// reports; the caller applies the trim to the host item.
-pub fn place(path: &Path, style: &Style, specs: &[Spec]) -> Result<Placed, String> {
-    let total = geom::length(path);
+pub(crate) fn place(
+    path: &Path,
+    style: &Style,
+    specs: &[Spec],
+    opacity: f32,
+) -> Result<Placed, String> {
+    let sampler = geom::PathSampler::new(path);
+    let total = sampler.total;
     if !total.is_finite() || total <= 0.0 {
         return Err("`mark` requires a path with positive length".into());
     }
-    if path.closed && specs.iter().any(|s| s.shorten.is_some()) {
-        return Err(
-            "`shorten=` in a mark cannot shorten a closed path: it has no ends".into(),
-        );
-    }
-
-    let mut items = Vec::new();
-    let mut trim_start: Option<f32> = None;
-    let mut trim_end: Option<f32> = None;
-    for spec in specs {
-        let distance = match spec.position {
-            Position::Fraction(f) => f * total,
-            Position::Length(d) => {
-                if d > total + 1e-4 {
-                    return Err(format!(
-                        "A mark at {d}px is past the path's end ({total:.3}px)"
-                    ));
-                }
-                d
+    let mut items = Vec::with_capacity(specs.len());
+    let mut trim_start = None;
+    let mut trim_end = None;
+    for (i, spec) in specs.iter().enumerate() {
+        let error = |msg: String| {
+            if specs.len() > 1 {
+                format!("{msg} in `mark` item {}", i + 1)
+            } else {
+                msg
             }
         };
-        let hit = geom::at(path, distance / total).ok_or_else(|| {
-            "A mark cannot be placed on a path with no direction".to_string()
+        if path.closed && spec.shorten.is_some() {
+            return Err(error(
+                "A mark cannot shorten a closed path. It has no ends.".into(),
+            ));
+        }
+        let distance = match spec.position {
+            Position::Fraction(f) => f * total,
+            Position::Length(d) if d > total => {
+                return Err(error(format!(
+                    "A mark at {d}px is past the path's end ({total}px)"
+                )));
+            }
+            Position::Length(d) => d,
+        };
+        let hit = sampler.at_distance(distance).ok_or_else(|| {
+            error("A mark cannot be placed on a path with no direction".into())
         })?;
-        let (item, lx, ax) = at_point(spec, style, hit);
+        let (item, lx, ax) = at_point(spec, style, hit, opacity);
         items.push(item);
         if let Some(which) = spec.shorten {
             let direction = if spec.reversed { -1.0 } else { 1.0 };
             let center = distance - ax * direction;
-            match which {
-                Shorten::Start => {
-                    if trim_start.is_some() {
-                        return Err(
-                            "Only one mark may shorten the start of a path".into()
-                        );
-                    }
-                    let cut = center + lx;
-                    if cut < -1e-4 {
-                        return Err(format!(
-                            "A mark at {distance:.3}px cannot shorten the path's start by {:.3}px",
-                            -cut
-                        ));
-                    }
-                    trim_start = Some(cut.max(0.0));
-                }
-                Shorten::End => {
-                    if trim_end.is_some() {
-                        return Err("Only one mark may shorten the end of a path".into());
-                    }
-                    let cut = total - (center - lx);
-                    if cut < -1e-4 {
-                        return Err(format!(
-                            "A mark at {distance:.3}px cannot shorten the path's end by {:.3}px",
-                            -cut
-                        ));
-                    }
-                    trim_end = Some(cut.max(0.0));
-                }
+            let (trim, end, cut) = match which {
+                Shorten::Start => (&mut trim_start, "start", center + lx),
+                Shorten::End => (&mut trim_end, "end", total - (center - lx)),
+            };
+            if trim.is_some() {
+                return Err(error(format!(
+                    "Only one mark may shorten the {end} of a path"
+                )));
             }
+            if cut < -1e-4 {
+                return Err(error(format!(
+                    "A mark at {distance}px cannot shorten the path's {end} by {}px",
+                    -cut
+                )));
+            }
+            *trim = Some(cut.max(0.0));
         }
     }
     let trim_start = trim_start.unwrap_or(0.0);
     let trim_end = trim_end.unwrap_or(0.0);
-    if trim_start + trim_end >= total - 1e-4 {
+    if trim_start + trim_end >= total {
         return Err(format!(
-            "Mark shortening removes {:.3}px from a {:.3}px path, leaving no path to draw",
+            "Mark shortening removes {}px from a {}px path, leaving no path to draw",
             trim_start + trim_end,
             total
         ));

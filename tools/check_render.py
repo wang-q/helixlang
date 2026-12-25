@@ -17,7 +17,9 @@ draw group(clip="window") {
 draw text([20,120],"Helix", size=24, color="#000000");
 tip("Bar", at="start", width=28, line_width=8, stroke=alpha("#ff0000",0.4)) as @bar;
 tip("Triangle", length=30, width=32, fill=alpha("#0000ff",0.6)) as @head;
-draw line([120,125],[215,125], stroke="none", opacity=0.5, arrow=[@bar,@head]);
+mark("circle", distance=28, length=16, fill=alpha("#00ff00",0.8),
+    line_width=4, stroke=alpha("#ff0000",0.6)) as @dot;
+draw line([120,125],[215,125], stroke="none", opacity=0.5, arrow=[@bar,@head], mark=@dot);
 """
 
 
@@ -32,8 +34,10 @@ def check(path):
         ((120, 100), (255, 0, 0)),
         ((170, 100), (128, 0, 128)),
         ((205, 100), (255, 255, 255)),
-        # Tip stroke, hidden path and tip fill, each with path opacity applied once.
+        # Check both ends and a mark on the untrimmed path, with opacity applied once.
         ((124, 35), (255, 204, 204)),
+        ((148, 35), (153, 255, 153)),
+        ((156, 35), (255, 178, 178)),
         ((161, 35), (255, 255, 255)),
         ((200, 35), (178, 178, 255)),
     ]:

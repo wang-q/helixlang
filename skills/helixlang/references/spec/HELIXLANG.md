@@ -184,7 +184,7 @@ HelixLang 在 HelixExpr 上加四条绘图指令。构造图元、设置选项�
 `draw` 可以接函数调用、管道、变量或表达式块。只有 `group` 和 `paths` 能在表达式之后带
 绘图语句块。可写 `draw group(@items);`，也可写 `draw group() { draw @a; draw @b; }`。
 同一次绘制只能选择其中一种。`paths` 的正多边形写法见[正多边形与路径变换](#正多边形与路径变换)。
-`row` 的段、`edges` 的臂以及 `group`、`paths` 的子图元每个数组最多 4096 项，
+`row` 的段、`edges` 的臂、路径的 `mark` 和 `group`、`paths` 的子图元，每个数组最多 4096 项，
 一幅图中展开这些数组合计最多 65536 项。循环另按 §2.10.2 计数。
 
 `point` 默认只登记名字。加 `dot=true` 后可用 `fill`、`stroke`、`opacity` 控制圆点，默认填色是
@@ -266,7 +266,7 @@ draw @base;
 draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 ```
 
-下表还列出可按次序追加的调用。标注和引线用 `label`、`pin`，路径记号用 `mark`，
+下表还列出可按次序追加的调用。标注和引线用 `label`、`pin`，
 树的折叠和入枝用 `collapse`、`branch`，图表系列和投影对象用各自的函数。
 例如 `draw circle([20,20],10) | label("A") | pin(["east","B"]);` 保留两条标注。
 系列和入枝可以直接给命名参数，也可传入一组选项。调用方式见[函数索引](FUNCTIONS.md)，
@@ -298,7 +298,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `zigzag` | 标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
 | `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或 `tip("Stealth")` 等箭头规格，多支用数组。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` |
 | `tips` | `true` 照常绘制，`"proper"` 只在路径长度为正时绘制，`"never"` 或 `false` 隐藏箭头 | `true` |
-| `mark` | 散点和折线中的孤立样本用 `mark="Diamond"` 等选择形状。`line`、`curve`、`spline`、`bend`、`parabola`、`arc` 和 `paths` 可多次调用 `mark`，见下文「路径上的记号」 | 散点和孤立样本用 `Circle`，路径无 |
+| `mark` | 路径接收 `mark("circle", at=0.5)` 等记号规格或规格数组。图表的散点和孤立样本用 `mark="Diamond"` 等形状名 | 路径无记号，图表用 `"Circle"` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `"miter"` 斜接、`"round"` 圆接或 `"bevel"` 斜切。`join=["miter",上限]` 限制斜接的尖长倍数，上限至少为 1 | `"miter"`，上限 10 |
 | `double` | 双线的芯色和可选芯宽。芯宽为非负数，默认等于 `width`。`double="none"` 关闭双线，不能指定芯宽 | 单线 |
@@ -441,8 +441,18 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 
 #### 路径上的记号
 
-`mark("位置:形状[选项]")` 在路径上放一个记号。位置可以是 0 到 1 的弧长比例、0% 到 100% 的百分数
-或不超过全长的非负绝对弧长（如 `80px`）。形状名不区分大小写，选项用逗号分隔，不设选项时可省方括号。
+`mark("circle", at=0.5)` 构造一枚圆形记号的规格。形状名是位置参数，保存在 `shape` 字段中。
+规格可以用 `as` 绑定，交给路径的 `mark` 参数，不能单独 `draw`。
+例如 `draw line([0,0],[80,0], mark=mark("circle", at=0.5));` 在中点画一个直径为 8 的圆。
+
+`line`、`curve`、`spline`、`bend`、`parabola`、`arc`、`paths`、`svg` 和 `boolean`
+都可接收一枚记号或一组记号。`edges` 展开的各条路径也可以带记号。
+多枚按数组次序绘制，`mark=[]` 清除从样式继承的记号。
+多条子路径和重复放置的组会多次使用同一组记号，一幅图中实际放置的路径记号最多 65536 枚。
+
+`at` 与 `distance` 必须且只能给一项。对已有记号用 `with(distance=80)` 时，
+副本中原来的 `at` 由 `distance` 取代。用 `with(at=0.5)` 可以改回按比例定位。
+形状名不区分大小写，括号中为同义写法。
 
 | 形状 | 默认长度 | 默认宽度 |
 | --- | --- | --- |
@@ -452,13 +462,23 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `kite` | 10 | 5 |
 | `bar`（竖线符号） | 0 | 10 |
 
-- `length`、`width`、`inset` 和 `line` 分别为长度、宽度、凹口深度和笔宽，都非负。
-  只改长度时，除了 `bar`，其余形状的宽度按表中比例变化。`stealth` 和 `kite` 的凹口默认深度分别为长度的 0.325 和 0.25 倍。
-  凹口深度最多取形状长度。正数 `scale` 同时乘长、宽和凹口深度。
-- `anchor` 收 `tip`、`base` 或 `center`（默认）。`reversed` 反向，`flip` 镜像，`slant` 按 `x += slant × y` 倾斜。
-- `fill` 和 `stroke` 收 `none` 或调色板名。颜色名后可加 `@不透明度`，取值为 0 到 1。
-- `shorten=start` 或 `shorten=end` 裁短指定端点。单写 `shorten` 等同于 `shorten=end`，默认不裁短。
-  位置、颜色和裁短范围见[路径上的记号](arrows.md#路径上的记号)。
+| `mark` 的命名参数 | 取值或作用 |
+| --- | --- |
+| `at` | 弧长比例，0 为起点，1 为终点，取值范围为 0 到 1 |
+| `distance` | 从起点量取的弧长，单位为逻辑像素，非负且不超过全长 |
+| `anchor` | `"center"`（默认）、`"tip"`、`"base"` 分别让中心、前端、后端落在指定位置 |
+| `length`、`width`、`inset` | 沿轴长度、横向宽度、凹口深度，都非负 |
+| `line_width` | 笔宽，非负，默认沿用路径线宽 |
+| `scale` | 同时乘到长度、宽度和凹口深度上的正数，默认 1 |
+| `reversed`、`flip` | 布尔值。分别控制反向与镜像，默认都为 `false` |
+| `slant` | 按 `x += slant × y` 倾斜，默认 0 |
+| `stroke`、`fill` | 描边与填充可用颜色名、十六进制颜色、RGBA 数组或 `"none"` |
+| `shorten` | `"start"` 或 `"end"` 裁短指定的端点，`"none"`（默认）保留原端点 |
+
+只改长度时，除了 `bar`，其余形状的宽度按表中比例变化。`stealth` 和 `kite` 的凹口默认深度
+分别为长度的 0.325 和 0.25 倍，最多取形状长度。
+位置、用色和裁短范围见[路径上的记号](arrows.md#路径上的记号)。
+[图表](charts.md)中散点和孤立样本的位置由数据给出，`mark` 只接收形状名。
 
 #### 默认墨
 
@@ -942,6 +962,8 @@ draw on_path("route",0.5)
 | `bend`、`parabola`、`brace`、`grid`、`meet`、`chart` | `a`、`b` |
 | `boolean` | `op`、`a`、`b` |
 | `svg` | `d` |
+| `tip` | `shape` |
+| `mark` | `shape`，另给 `at` 或 `distance` 其中一项 |
 | `tree` | `at`、`newick` |
 | `row`、`edges` | `at` 与相应的 `pieces` 或 `arms` |
 | `group`、`paths` | `children`。带语句块或省略多边形子路径时为 `null` |
@@ -956,8 +978,8 @@ draw on_path("route",0.5)
 `dash=[4,2]` 的 `dash` 字段值为 `[4,2]`，加上相位写成 `dash=[[4,2],1]` 时，字段值为 `[[4,2],1]`。
 同样，`double=[[1,0,0,1],2]` 的字段值为 `[[1,0,0,1],2]`。
 
-[按次序追加的调用](#23-键)保存在 `items` 数组里。`options(mark="Diamond")` 的 `mark` 是散点形状，
-`options(p=[0,0,0])` 的 `p` 是投影位置，两者都按普通字段存放。`with` 可以替换它们。
+`arrow` 与 `mark` 都按普通字段存放，数组保留原顺序。`with` 替换整个字段。
+[按次序追加的调用](#23-键)保存在 `items` 数组里。`options(p=[0,0,0])` 的 `p` 是投影位置。
 用 `p([10,0,0])` 追加的顶点排在 `p=` 给出的第一个顶点之后。
 例如 `label("A") | pin("B")` 对应 `["items",[["label","A"],["pin","B"]]]`。在这个图元上继续调用 `label("C")`，C 排在 B 后面。
 其余字段的名字与命名参数一致，包括 `join`、`outline`、`x_axis` 和 `y_axis`。

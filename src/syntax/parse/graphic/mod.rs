@@ -2,6 +2,7 @@
 //! association list. Only `draw` turns that list into drawing statements.
 
 mod composite;
+mod mark;
 mod options;
 mod paths;
 mod shapes;
@@ -86,7 +87,7 @@ fn required(kind: &str) -> Result<&'static [&'static str], String> {
         "row" => &["at", "pieces"],
         "edges" => &["at", "arms"],
         "arm" => &["at"],
-        "tip" => &["shape"],
+        "tip" | "mark" => &["shape"],
         "group" | "paths" => &["children"],
         "usepic" => &["pic"],
         _ => return Err(format!("Unknown drawing kind `{kind}`")),
@@ -226,19 +227,19 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "bend" | "parabola" | "brace" | "meet" | "chart" | "tree" | "row" | "edges" => {
             2..=2
         }
-        "tip" | "arm" | "usepic" => 1..=1,
+        "tip" | "mark" | "arm" | "usepic" => 1..=1,
         "boolean" => 3..=3,
         "grid" => 2..=3,
         "arc" | "wedge" | "group" | "paths" => 0..=1,
         "with" => 1..=1,
-        "label" | "pin" | "mark" | "p" | "collapse" => 2..=2,
+        "label" | "pin" | "p" | "collapse" => 2..=2,
         "bar" | "histogram" | "scatter" | "branch" | "face" => 1..=2,
         _ => return None,
     })
 }
 
 // Operations that only append items are calls, never named arguments.
-// Other names may have both roles, e.g. a scatter marker and a path mark.
+// Some names have both roles, e.g. `p` for a projected point.
 pub(super) static NAMED_OPTIONS: LazyLock<Vec<&str>> = LazyLock::new(|| {
     crate::KEY_NAMES
         .into_iter()
@@ -262,12 +263,11 @@ pub(super) static NAMED_OPTIONS: LazyLock<Vec<&str>> = LazyLock::new(|| {
 // The receiver of `with` determines which set of fields is legal.
 static WITH_OPTIONS: LazyLock<Vec<&str>> = LazyLock::new(|| {
     let mut names = NAMED_OPTIONS.clone();
-    names.extend(
-        tip::FIELDS
-            .iter()
-            .copied()
-            .filter(|s| !NAMED_OPTIONS.contains(s)),
-    );
+    for &field in tip::FIELDS.iter().chain(mark::FIELDS) {
+        if !names.contains(&field) {
+            names.push(field);
+        }
+    }
     names
 });
 
@@ -275,9 +275,9 @@ static WITH_OPTIONS: LazyLock<Vec<&str>> = LazyLock::new(|| {
 /// arguments of precisely these functions, even when that list is empty.
 pub(super) fn named_arguments(name: &str) -> Option<&'static [&'static str]> {
     match name {
-        "label" | "pin" | "mark" | "p" | "collapse" | "hv" | "vh" | "sine"
-        | "cosine" => None,
+        "label" | "pin" | "p" | "collapse" | "hv" | "vh" | "sine" | "cosine" => None,
         "tip" => Some(tip::FIELDS),
+        "mark" => Some(mark::FIELDS),
         "with" => Some(&WITH_OPTIONS),
         _ => arity(name).map(|_| NAMED_OPTIONS.as_slice()),
     }
@@ -315,11 +315,18 @@ pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
         ("tip", [shape]) => {
             return tip::call(Graphic::new("tip", &[("shape", shape)]), named);
         }
+        ("mark", [shape]) => {
+            return mark::call(Graphic::new("mark", &[("shape", shape)]), named);
+        }
         ("with", [base]) => {
             let mut graphic = Graphic::read(base)?;
             if graphic.kind == "tip" {
                 tip::specification(&graphic)?;
                 return tip::call(graphic, named);
+            }
+            if graphic.kind == "mark" {
+                mark::specification(&graphic)?;
+                return mark::call(graphic, named);
             }
             graphic.check_position()?;
             graphic.keys(0, 0)?;
@@ -476,6 +483,9 @@ pub(super) fn draw(
         .into());
     }
     let mut keys = graphic.keys(line, col)?;
+    if graphic.kind != "edges" {
+        mark::count(&keys, index)?;
+    }
     if let Some(site) = site {
         site.keys(graphic.kind, index, &mut keys);
     }

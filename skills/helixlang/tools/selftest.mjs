@@ -74,6 +74,11 @@ const heads = compiler.compile('tip("Stealth", angle=60, side=@n) as @head; draw
   { vars: { n: 10 } });
 const both = compiler.compile('draw line([0,0],[80,0], arrow=tip("Stealth", at="both", angle=60, side=10));');
 say(heads.ok && both.ok && heads.svg === both.svg, 'Reuse a tip with a computed side length');
+const ticks = compiler.compile(`mark("bar", at=0.5) as @tick;
+draw line([0,0],[80,0], mark=map(@xs, x => @tick | with(distance=@x)));`,
+  { vars: { xs: [20, 60] } });
+const marks = compiler.compile('draw line([0,0],[80,0], mark=[mark("bar", at=0.25), mark("bar", at=0.75)]);');
+say(ticks.ok && marks.ok && ticks.svg === marks.svg, 'Place path marks at distances from an input array');
 const guide = readFileSync(join(SKILL, 'references/syntax.md'), 'utf8');
 const intro = readFileSync(join(SKILL, 'SKILL.md'), 'utf8');
 for (const [path, text] of [['SKILL.md', intro], ['references/syntax.md', guide]]) {
@@ -193,6 +198,7 @@ for (const keys of ['x=@xs, y=@ys', 'x=[0,1,2], y=[-1,0,3]', 'data=@rows, x="x",
 for (const code of [
   'bbox [[0,0],[120,80]];', 'trim options(left=0);',
   'draw line([0,0],[80,0], arrow="-{Stealth[angle=60:10]}");',
+  'draw line([0,0],[80,0]) | mark("50%:circle");',
   'clip "w";', 'spacing [60,60];', 'style edge = options();', 'draw circle([0,0],1, style="edge");',
   'pic dot { draw circle([0,0],1); }', 'circle [0,0] r=1;', 'draw circle((0,0),1);', 'draw line([0,0] ++[1,2]);', 'draw circle([0,0],1, fill=warm@0.4);']) {
   say(!compiler.compile(code).ok, 'Reject retired drawing syntax in ' + code);

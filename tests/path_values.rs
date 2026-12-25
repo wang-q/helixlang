@@ -41,8 +41,8 @@ fn point_lists_steps_and_decorations() {
             "draw line([0,0],[100,0], decorate=options(wave=true, amplitude=4, step=10));",
         ),
         (
-            "[0,0] | line([100,0]) | mark('0.5:Circle[length=8,width=8]')",
-            "draw line([0,0],[100,0]) | mark('0.5:Circle[length=8,width=8]');",
+            "[0,0] | line([100,0]) | with(mark=mark('circle', at=0.5, length=8, width=8))",
+            "draw line([0,0],[100,0], mark=mark('circle', at=0.5));",
         ),
         (
             "[0,0] | curve([2,10],[20,15],[40,0], width=2)",

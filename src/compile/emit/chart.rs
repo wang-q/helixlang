@@ -38,6 +38,10 @@ fn block(k: &Key) -> Result<Vec<Key>, Diag> {
 fn word(k: &Key) -> Result<&str, Diag> {
     match &k.value {
         Some(Value::Ident(s) | Value::Str(s)) => Ok(s),
+        Some(Value::Marks(_)) => Err(err(
+            k,
+            "Charts take a shape name such as `mark='Diamond'`. Sample data sets the positions.",
+        )),
         _ => Err(err(k, format!("Expected text for `{}`", k.name))),
     }
 }
@@ -832,7 +836,7 @@ impl Plot<'_, '_> {
             p: self.frame.apply(p),
             tangent: (self.frame.cos * self.frame.s, self.frame.sin * self.frame.s),
         };
-        self.compiler.push(mark::at_point(spec, style, hit).0)
+        self.compiler.push(mark::at_point(spec, style, hit, 1.).0)
     }
 
     fn block(&mut self, x0: f32, x1: f32, y0: f32, y1: f32, style: Style) {

@@ -320,7 +320,7 @@ impl<'a> Compiler<'a> {
         // Several subpaths have no single end to hand on, and a closed
         // one has none either: the chain of `turn` stops here.
         self.carry = None;
-        self.push_marked(item, line, marks);
+        self.push_marked(item, marks);
     }
 }
 

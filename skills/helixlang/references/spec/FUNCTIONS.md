@@ -415,10 +415,13 @@ draw line([0,0],[80,0], arrow=@head | with(at="both", fill="none"));
 
 #### `mark`
 
-在路径的指定位置添加记号。下例在路径中点画圆形记号。
+构造[路径记号](arrows.md#路径上的记号)。`at` 按弧长比例定位，`distance` 从起点量取逻辑像素。
+第一条路径在中点画圆，第二条路径在距起点 20 和 60 的位置各画一个圆。
 
 ```hxs
-draw line([0,0],[80,0]) | mark("0.5:Circle");
+mark("circle", at=0.5, fill="accent") as @dot;
+draw line([0,20],[80,20], mark=@dot);
+draw line([0,0],[80,0], mark=[@dot | with(distance=20), @dot | with(distance=60)]);
 ```
 
 图表中的散点形状用 `scatter` 的 `mark="Diamond"` 选项指定。

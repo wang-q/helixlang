@@ -749,7 +749,7 @@ fn every_documented_drawing_call_and_directive_compiles() {
 }
 
 #[test]
-fn option_tables_match_the_drawing_and_tip_keys() {
+fn option_tables_match_the_drawing_tip_and_mark_keys() {
     use std::collections::BTreeSet;
 
     let manual = include_str!("../../../docs/HELIXLANG.md");
@@ -758,6 +758,10 @@ fn option_tables_match_the_drawing_and_tip_keys() {
         (
             "| `tip` 的命名参数 |",
             super::graphic::named_arguments("tip").unwrap(),
+        ),
+        (
+            "| `mark` 的命名参数 |",
+            super::graphic::named_arguments("mark").unwrap(),
         ),
     ] {
         let (_, table) = manual.split_once(header).expect(header);

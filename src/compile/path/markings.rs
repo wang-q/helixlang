@@ -6,7 +6,7 @@ use crate::compile::layout::bounds;
 use crate::compile::path::decorate::{decorated, shortened, zigzagged};
 use crate::compile::style::Keys;
 use crate::ir::{Arrow, Item};
-use crate::{geom, tips};
+use crate::{geom, mark, parse::MAX_COPIES, tips};
 
 /// Turns a geometry path back into one IR path item with the given style.
 fn item_from_geom(path: &geom::Path, style: crate::ir::Style) -> Option<Item> {
@@ -16,48 +16,65 @@ fn item_from_geom(path: &geom::Path, style: crate::ir::Style) -> Option<Item> {
     })
 }
 
+/// The selected `mark` field after local options override style defaults.
+pub(in crate::compile) struct Marks {
+    specs: std::sync::Arc<[mark::Spec]>,
+    opacity: f32,
+    line: u32,
+    col: u32,
+}
+
+impl Marks {
+    fn place(
+        &self,
+        path: &geom::Path,
+        style: &crate::ir::Style,
+        placed: &mut usize,
+    ) -> Result<mark::Placed, String> {
+        // A single array can be repeated on every subpath of a compound path.
+        if self.specs.len() > MAX_COPIES - *placed {
+            return Err(format!(
+                "A drawing can place at most {MAX_COPIES} path marks."
+            ));
+        }
+        *placed += self.specs.len();
+        mark::place(path, style, &self.specs, self.opacity)
+    }
+}
+
 impl Compiler<'_> {
-    /// Reads the repeated `mark` keys of a path statement.
-    pub(in crate::compile) fn read_marks(
-        &mut self,
-        keys: &mut Keys,
-    ) -> Vec<crate::mark::Spec> {
-        let raw = keys.marks(&["mark"]);
-        if raw.is_empty() {
-            return Vec::new();
+    pub(in crate::compile) fn read_marks(&mut self, keys: &mut Keys) -> Option<Marks> {
+        let key = keys.take("mark")?;
+        let Some(Value::Marks(specs)) = key.value else {
+            self.diags.push(Diag {
+                line: key.line,
+                col: key.col,
+                msg: "A chart shape name cannot mark a path. Use `mark('circle', at=0.5)` or an array of marks.".into(),
+            });
+            return None;
+        };
+        if specs.is_empty() {
+            return None;
         }
-        let mut specs = Vec::new();
-        for key in raw {
-            match key.value {
-                Some(Value::Str(ref text)) => match crate::mark::parse(text) {
-                    Ok(spec) => specs.push(spec),
-                    Err(msg) => self.diags.push(Diag {
-                        line: key.line,
-                        col: key.col,
-                        msg,
-                    }),
-                },
-                _ => self.diags.push(Diag {
-                    line: key.line,
-                    col: key.col,
-                    msg: "`mark` requires a quoted string, like `mark('0.5:Circle')`"
-                        .into(),
-                }),
-            }
-        }
-        specs
+        let opacity =
+            match Key::find(&keys.items, "opacity").and_then(|k| k.value.as_ref()) {
+                Some(Value::Num(n)) => *n as f32,
+                _ => 1.,
+            };
+        Some(Marks {
+            specs,
+            opacity,
+            line: key.line,
+            col: key.col,
+        })
     }
 
     /// Pushes a path statement together with its marks.
-    pub(in crate::compile) fn push_marked(
-        &mut self,
-        item: Item,
-        line: u32,
-        marks: Vec<crate::mark::Spec>,
-    ) {
-        if marks.is_empty() {
+    pub(in crate::compile) fn push_marked(&mut self, item: Item, marks: Option<Marks>) {
+        let Some(marks) = marks else {
             return self.push(item);
-        }
+        };
+        let Marks { line, col, .. } = marks;
         if let Some(held) = self.held.as_mut() {
             held.push(item);
             return;
@@ -75,40 +92,33 @@ impl Compiler<'_> {
             && subpaths.len() > 1
         {
             if marks
+                .specs
                 .iter()
-                .any(|m| matches!(m.position, crate::mark::Position::Length(_)))
+                .any(|m| matches!(m.position, mark::Position::Length(_)))
             {
                 self.diags.push(Diag {
                     line,
-                    col: 1,
-                    msg: "`mark` with a pixel position needs a single subpath: a `paths` block with several subpaths has no shared arc length"
+                    col,
+                    msg: "A mark with `distance` needs a single subpath. Multiple subpaths have no shared arc length."
                         .into(),
                 });
                 self.push_final(item, source);
                 return;
             }
-            if marks.iter().any(|m| m.shorten.is_some()) {
+            if marks.specs.iter().any(|m| m.shorten.is_some()) {
                 self.diags.push(Diag {
                     line,
-                    col: 1,
-                    msg: "`shorten=` in a mark needs a single subpath: a `paths` block with several subpaths has no one end to cut"
-                        .into(),
+                    col,
+                    msg: "`shorten` in a mark needs a single subpath.".into(),
                 });
                 self.push_final(item, source);
                 return;
             }
             let mut placed_items = Vec::new();
-            let Item::Path {
-                subpaths,
-                style: path_style,
-            } = &item
-            else {
-                unreachable!()
-            };
             for sub in subpaths {
                 let single = Item::Path {
                     subpaths: vec![sub.clone()],
-                    style: *path_style,
+                    style,
                 };
                 let Some(path) = geom::resolve(&single) else {
                     continue;
@@ -116,10 +126,10 @@ impl Compiler<'_> {
                 if geom::length(&path) <= 0.0 {
                     continue;
                 }
-                match crate::mark::place(&path, path_style, &marks) {
+                match marks.place(&path, &style, &mut self.placed_marks) {
                     Ok(placed) => placed_items.extend(placed.items),
                     Err(msg) => {
-                        self.diags.push(Diag { line, col: 1, msg });
+                        self.diags.push(Diag { line, col, msg });
                         placed_items.clear();
                         break;
                     }
@@ -135,25 +145,36 @@ impl Compiler<'_> {
             self.push_final(item, source);
             return;
         };
-        if marks.iter().any(|m| m.shorten.is_some())
+        if marks.specs.iter().any(|m| m.shorten.is_some())
             && style.arrow != crate::ir::Arrow::No
         {
             self.diags.push(Diag {
                 line,
-                col: 1,
-                msg: "Mark shortening cannot be combined with `arrow` on the same path. To keep the arrow, use `shorten=none` inside the mark string."
+                col,
+                msg: "Mark shortening cannot be combined with `arrow` on the same path. Omit `shorten` or use `shorten='none'` on the mark."
                     .into(),
             });
             self.push_final(item, source);
             return;
         }
-        match crate::mark::place(&path, &style, &marks) {
+        match marks.place(&path, &style, &mut self.placed_marks) {
             Ok(placed) => {
                 let host = if placed.trim_start > 0.0 || placed.trim_end > 0.0 {
                     let total = geom::length(&path);
-                    geom::slice(&path, placed.trim_start, total - placed.trim_end)
-                        .and_then(|cut| item_from_geom(&cut, style))
-                        .unwrap_or(item)
+                    let Some(cut) =
+                        geom::slice(&path, placed.trim_start, total - placed.trim_end)
+                            .and_then(|cut| item_from_geom(&cut, style))
+                    else {
+                        self.diags.push(Diag {
+                            line,
+                            col,
+                            msg:
+                                "Mark shortening leaves too little of the path to draw."
+                                    .into(),
+                        });
+                        return;
+                    };
+                    cut
                 } else {
                     item
                 };
@@ -163,7 +184,7 @@ impl Compiler<'_> {
                 }
             }
             Err(msg) => {
-                self.diags.push(Diag { line, col: 1, msg });
+                self.diags.push(Diag { line, col, msg });
                 self.push_final(item, source);
             }
         }
@@ -218,7 +239,7 @@ impl Compiler<'_> {
         &mut self,
         item: Item,
         line: u32,
-        marks: Vec<crate::mark::Spec>,
+        marks: Option<Marks>,
         decoration: Option<Key>,
     ) {
         let item = if let Some(key) = decoration {
@@ -242,7 +263,7 @@ impl Compiler<'_> {
             item
         };
         if self.arrows_fit(&item, line) {
-            self.push_marked(item, line, marks);
+            self.push_marked(item, marks);
         }
     }
 }

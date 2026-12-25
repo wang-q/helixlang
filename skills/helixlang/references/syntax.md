@@ -108,7 +108,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
 `close=false` 关闭标志。两项取值用数组，如 `support=[12,0.5]` 和 `dash=[[3,2],1]`。
 `options(stroke="accent", width=2) as @edge;` 保存默认选项。`style=@edge` 应用样式，图元自己的选项优先。
 `with(@dot, fill="warm")` 与 `@dot | with(fill="warm")` 都返回改过填色的副本，原值不变。
-`label`、`pin`、`mark` 和图表系列按管道中的调用次序追加。
+`label`、`pin` 和图表系列按管道中的调用次序追加。
 [选项表](keys.md)按用途列出参数和默认值。
 
 - 描边可用 `stroke="accent", width="thick", dash="dashed"`，填色可用 `fill="#cc8844"`。
@@ -117,6 +117,8 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
   裁到命名闭合路径。曲线沿相邻控制点或插值点的方向求交。
 - `arrow="end"` 在终点画默认三角形。`arrow=tip("Stealth", angle=60, side=10)` 指定形状和尺寸。
   两端分别设置时写 `arrow=[tip("to", at="start"), tip("Latex")]`，见[箭头规格](spec/arrows.md)。
+- `mark("bar", at=0.5) as @tick;` 构造一枚居中的短杠。用 `mark=[@tick, @tick | with(distance=20)]`
+  在中点和距起点 20 个逻辑像素处各放一道，见[路径上的记号](spec/arrows.md#路径上的记号)。
 - 文字、公式和文字行使用 `color` 和 `size`。淡色文字写 `color=alpha("text_dim",0.4)`。
   这三类图元没有描边、填充面和箭头。`arrow="none"` 可以取消继承的箭头。
 - 标注用 `label(["east","A"])`、`pin([60,"A"])`，带选项写

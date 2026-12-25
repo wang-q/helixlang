@@ -122,6 +122,8 @@ HelixExpr 检查位置参数的个数、顺序、命名参数的拼写与重复�
 `graphic::call` 把位置参数存入图元记录，再由 `graphic/options.rs` 检查每个命名参数。
 构造时不能用同名选项覆盖位置参数。`with` 校验输入记录，替换指定项并返回新值。
 追加的标注、系列、树枝和投影对象按次序写入 `items`。
+`graphic/tip.rs` 和 `graphic/mark.rs` 各自检查规格的命名参数。`arrow` 和 `mark` 在图元记录中各占一个字段，
+可保存一枚规格或一个数组。绘制时分别转换为 `ast::Value::Tips` 和 `ast::Value::Marks`。
 `options()` 与图元共用选项处理代码。`pin(options(text="A", color="warm"))`
 转换成一组嵌套的 `ast::Key`。记录结构和对外函数名见[图元记录](HELIXLANG.md#图元记录与外部输入)。
 

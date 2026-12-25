@@ -19,6 +19,7 @@ use crate::{
     Font, Vars,
     ast::{Diag, Stmt, Walk},
 };
+pub(crate) use diagnostic::MAX_COPIES;
 use diagnostic::SourceIndex;
 use drawing::{Drawing, Root};
 use eval::Bindings;

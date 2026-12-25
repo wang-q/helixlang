@@ -126,7 +126,6 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
                     | "error"
                     | "upper"
                     | "math"
-                    | "mark"
                     | "prefix"
                     | "suffix"
             ) || (key == "fading" && text.contains(' '));

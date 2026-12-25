@@ -650,41 +650,63 @@ draw bend([40, 50],[240, 50], angle=30, stroke="none", arrow=@head);
 
 ## 路径上的记号
 
+`mark("circle", at=0.5)` 表示在弧长中点放一枚圆形记号。把规格传给路径的 `mark` 参数。
+形状、尺寸和其他选项见[记号参数](HELIXLANG.md#路径上的记号)。
+
 ```hxs
-draw line([0,0],[80,0], arrow="end") | mark("50%:circle");
+draw line([0,0],[80,0], arrow="end", mark=mark("circle", at=0.5));
 ```
 
-记号按写下的次序画在路径上方，轮廓计入画框。放置时先取得有方向、长度为正的路径。
+记号画在路径上方，轮廓计入画框。放置时先取得有方向、长度为正的路径。
 如有[路径装饰](HELIXLANG.md#按弧长重复图案)，先生成装饰后的路径。按裁短前的弧长测量，所以圆心在 `[40,0]`，
 即使终点的箭头使描边缩短，圆心也不动。
 
-- 每个记号的局部横轴沿路径切向，纵轴朝左。`anchor=center` 把中心放在指定位置，
-  `tip` 和 `base` 分别对齐前端和后端。`reversed` 改变前进方向，`flip` 沿局部横轴镜像。
+- 每个记号的局部横轴沿路径切向，纵轴朝左。`anchor="center"` 把中心放在指定位置，
+  `"tip"` 和 `"base"` 分别对齐前端和后端。`reversed=true` 改变前进方向，`flip=true` 沿局部横轴镜像。
 - `bar` 和 `to` 默认只描边，其余形状默认只填充。默认颜色取路径描边色，路径没有描边时取 `text`。
-  `line` 指定笔宽，也给实心形状增加描边。显式 `stroke=none` 关闭描边。
-- 对多条子路径组成的 `paths`，比例和百分数分别在每条正长度子路径上量一次，跳过零长子路径。绝对距离和裁短都要求只有一条子路径。
+  `line_width` 指定笔宽，也给实心形状增加描边。`stroke="none"` 关闭描边。
+  路径的 `opacity` 同时乘到记号的描边色和填充色上。例如 `fill=alpha("warm",0.6)`
+  的记号放在 `opacity=0.5` 的路径上，填充不透明度为 0.3。
+- 路径有多条子路径时，`at` 在每条正长度子路径上量一次，跳过零长子路径。
+  `distance` 和裁短都要求只有一条子路径。
+
+### 在多个位置放置记号
+
+`mark` 可以接收数组。下例用 `map` 生成三道短杠，在横坐标 25、50、75 处各放一道。
+
+```hxs
+mark("bar", at=0.5, width=12, stroke="accent") as @tick;
+[0.25,0.5,0.75] | map(t => @tick | with(at=@t)) as @ticks;
+draw line([0,0],[100,0], mark=@ticks);
+```
+
+每次 `with` 都返回一枚新记号。`@tick:at` 仍为 0.5。各记号按数组次序叠放，位置相同时后面的覆盖前面的。
+路径上的 `with(mark=@ticks)` 替换整组记号，`with(mark=[])` 清空记号。
+[路径图例](https://github.com/wang-q/helixlang/blob/main/docs/topics/paths.md#路径上的记号)中，圆、短杠和 `Stealth` 共用一条路径。
 
 ### 裁到记号内侧
 
 ```hxs
-draw line([0, 0], [100, 0], name="s") | mark("80px:circle[shorten=end]");
-draw on_path("s", 1) | circle(2, fill="accent");
+mark("circle", distance=80, shorten="end") as @stop;
+draw line([0,0],[100,0], name="s", mark=@stop);
+draw on_path("s",1) | circle(2, fill="accent");
 ```
 
-记号中心位于横坐标 80，直径为 8。`shorten=end` 将描边裁到横坐标 76。第二行用 `on_path` 取得原终点 `[100,0]`，
-在该处画出浅蓝色的圆。
+记号中心位于横坐标 80，直径为 8。`shorten="end"` 将描边裁到横坐标 76。
+`on_path` 仍取得原终点 `[100,0]`，最后一行在该处画出浅蓝色的圆。
 
-以记号沿路径方向的中心位置和半长计算裁短距离。`shorten=start` 保留中心加半长之后的部分，
-`shorten=end` 保留中心减半长之前的部分。空心记号也按这个范围裁短。
+以记号沿路径方向的中心位置和半长计算裁短距离。`shorten="start"` 保留中心加半长之后的部分，
+`shorten="end"` 保留中心减半长之前的部分。空心记号也按这个范围裁短。
 一枚记号只能裁一端，每端只能由一枚记号裁短，裁后必须仍有路径可画。
-闭合路径和启用箭头的路径不能用记号裁短。省略 `shorten` 或写 `shorten=none` 可以保留箭头。
+闭合路径和启用箭头的路径不能用记号裁短。省略 `shorten` 或写 `shorten="none"` 可以保留箭头。
 
 ## 核对方法
 
 [箭头规格](https://github.com/wang-q/helixlang/blob/main/tests/tip_values.rs)核对表达式、复制、叠放和线宽变化。
 [箭头样式](https://github.com/wang-q/helixlang/blob/main/tests/tips.rs)和[两种描线箭头](https://github.com/wang-q/helixlang/blob/main/tests/right_arrows.rs)核对尺寸、用色与停靠位置。
 [可见性](https://github.com/wang-q/helixlang/blob/main/tests/tips_when.rs)和[曲线上的箭头](https://github.com/wang-q/helixlang/blob/main/tests/bending.rs)核对零长路径、方向和裁短。
-[记号](https://github.com/wang-q/helixlang/blob/main/tests/marks.rs)核对锚点、绝对距离与子路径。
+[记号规格](https://github.com/wang-q/helixlang/blob/main/tests/mark_values.rs)核对绑定、数组、样式覆盖与参数诊断。
+[记号几何](https://github.com/wang-q/helixlang/blob/main/tests/marks.rs)核对锚点、绝对距离与子路径。
 
 [文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)运行本页图稿，核对宽度和端点。[专题测试](https://github.com/wang-q/helixlang/blob/main/tests/topics.rs)逐字节核对代码下方的 SVG。
 预览和更新图例见[专题说明](https://github.com/wang-q/helixlang/blob/main/docs/topics/README.md#预览与导出)。与 TikZ 手册第 16 章的对照见[箭头与链尾](https://github.com/wang-q/helixlang/blob/main/docs/design/12-pgf-check.md#箭头与链尾)。

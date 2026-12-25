@@ -60,6 +60,7 @@ const slots = [
   [v => `each ${v} as @j { draw circle([0,0],1); }`],
   [v => `draw line([0,0],${v});`],
   [v => `draw line([0,0],[60,0], arrow=tip("Stealth", angle=60, side=${v}));`, ' | if(8,10)'],
+  [v => `draw line([0,0],[60,0], mark=mark("circle", at=${v}));`, ' | if(0.25,0.75)'],
   [v => `draw group(at=${v}) { draw circle([0,0],1); }`],
   [v => `draw edges(${v},[[0,2]]);`],
   [v => `draw circle([0,0],9, name=${v});`],
@@ -247,6 +248,9 @@ for (const traced of [false, true]) {
   assert.equal(traced ? placed.plain_svg : placed.svg,
     draw('draw text([30,28],"A", anchor="base", bg="bg", color="warm");').svg);
   if (traced) assert.equal(placed.svg.match(/data-hxs-line="2"/g)?.length, 2);
+  const ticks = draw('mark("bar", at=0.25) as @tick;\ndraw line([0,0],[80,0], mark=[@tick,@tick | with(distance=60)]);\n@tick:at', undefined, traced);
+  assert.equal(ticks.result.text, '0.25');
+  if (traced) assert.equal(ticks.svg.match(/data-hxs-line="2"/g)?.length, 3);
   const empty = draw('each [] as @项 { draw circle([@项,0],item([],0)); } 7', undefined, traced);
   assert.equal(empty.result.text, '7');
   assert.doesNotMatch(empty.svg, /<circle /);
@@ -259,6 +263,7 @@ for (const traced of [false, true]) {
     ['draw text([0,0],"甲",\n    size=-2);', /negative/, 2, 5],
     ['each [] as @项 {\n  draw circle([@项+,0],1);\n}', /Syntax/, 2, 19],
     ['draw line([0,0],cosinee(0) | if([10,20],[30,40]));', /UnknownName/, 1, 17],
+    ['draw line([0,0],[40,0],\n  mark=mark("circle", distance=44));', /past the path/, 2, 3],
     ['draw circle([0,0],3, name=123);', /nonempty text/, 1, 22],
     ['each [] as @项 {\n  draw line([0,0],hv());\n}', /Arity/, 2, 19],
     ['draw paths() { each [1] as @项 { draw circle([@项,0],1); } }\n@缺失', /UnknownName/, 2, 1],
@@ -315,6 +320,8 @@ assert.match(calls, /class="t-k">style</);
 const head = window.HelixHL.highlight('tip("Stealth", side=10, angle=60) as @head;');
 assert.match(head, /class="t-w">tip</);
 assert.match(head, /class="t-k">side</);
+const ticks = window.HelixHL.highlight('draw line([0,0],[40,0], mark=mark("bar", at=0.5));');
+assert.match(ticks, /class="t-k">mark<\/span>=<span class="t-w">mark</);
 const scope = window.HelixHL.highlight('page options(bbox=[[0,0],[8,5]]); draw @g | with(clip="w", spacing=2); trim(" x ")');
 assert.match(scope, /class="t-w">page</);
 for (const name of ['bbox', 'clip', 'spacing', 'trim']) {

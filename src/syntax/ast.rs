@@ -237,6 +237,8 @@ pub enum Value {
     Array(crate::expr::SharedList),
     /// Named arrowheads with dimensions relative to the receiving path.
     Tips(Box<crate::tips::ArrowSpec>),
+    /// Ordered, reusable path marks. An empty array cancels inherited marks.
+    Marks(std::sync::Arc<[crate::mark::Spec]>),
     /// A coordinate.
     Coord(Coord),
     /// A group default for omitted `beside` distances.

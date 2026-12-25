@@ -1782,18 +1782,18 @@ draw "ink" | anchor("south_west") | rect(anchor("ink","north_east"), width=3, st
 
 ## 路径上的记号
 
-一条路径的中间可以挂形状，`mark` 写一次挂一个，按写下的次序叠在路径上。位置是 `0..=1` 的
-弧长比例、带 `%` 的百分数，或带 `px` 的绝对距离；形状名后面的方括号里写它自己的选项。这张卡
-在一条直线路径上放一个圆、一道短杠与一支 `Stealth`。最后一个 `mark` 的字符串里写了 `shorten=end`，
-路径在 `Stealth` 的底边截止。下面那条 `bend` 的中点挂一个反向的三角，尖朝着来处。
+`mark` 构造一枚[路径记号](../spec/arrows.md#路径上的记号)。多枚写成数组，按数组次序叠在路径上。
+直线路径上的圆在全长的四分之一处，短杠在中点。`Stealth` 的前端对准终点，
+`shorten="end"` 将描边裁到它的底边。弯边中点的三角形用了 `reversed=true`，尖朝着来处。
 
 ```hxs
-draw line([0, 0],[90, 0], stroke="text_secondary", width=2)
-    | mark("0.25:Circle[fill=accent,stroke=text,line=1.5]")
-    | mark("0.5:Bar[width=14]")
-    | mark("1:Stealth[length=14,width=10,anchor=tip,shorten=end]");
-draw bend([0, 40],[90, 40], angle=35, stroke="text", width=2)
-    | mark("0.5:Triangle[length=12,width=9,anchor=tip,reversed]");
+draw line([0,0],[90,0], stroke="text_secondary", width=2, mark=[
+    mark("circle", at=0.25, fill="accent", stroke="text", line_width=1.5),
+    mark("bar", at=0.5, width=14),
+    mark("stealth", at=1, length=14, width=10, anchor="tip", shorten="end")
+]);
+mark("triangle", at=0.5, length=12, width=9, anchor="tip", reversed=true) as @back;
+draw bend([0,40],[90,40], angle=35, stroke="text", width=2, mark=@back);
 ```
 
 <!-- fig marks -->

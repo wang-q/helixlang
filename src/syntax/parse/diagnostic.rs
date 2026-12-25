@@ -3,7 +3,7 @@ use super::{Pictures, SourceLine, drawing::Drawing};
 
 pub(super) const MAX_NESTING_DEPTH: usize = 16;
 pub(super) const MAX_ITEMS: usize = 4096;
-pub(super) const MAX_COPIES: usize = 65_536;
+pub(crate) const MAX_COPIES: usize = 65_536;
 
 pub(super) fn check_drawing_depth(depth: usize) -> Result<(), String> {
     if depth >= MAX_NESTING_DEPTH {

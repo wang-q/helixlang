@@ -52,15 +52,14 @@ fn optional_second(key: &str) -> bool {
 // Singleton keys can be replaced in place. Preserve cross-key order for
 // annotations, series and projected objects, including interleaved kinds.
 pub(super) fn repeated(owner: &str, key: &str) -> bool {
-    matches!(key, "label" | "pin" | "mark" | "collapse" | "branch" | "p")
+    matches!(key, "label" | "pin" | "collapse" | "branch" | "p")
         || (owner == "chart" && matches!(key, "line" | "scatter" | "bar" | "histogram"))
         || (owner == "project" && matches!(key, "line" | "point" | "face" | "text"))
 }
 
-// Projected points and scatter markers can be single fields on options.
-// Calls to p() and mark() still append entries to the ordered items.
+// A projected point can be a single field on options. Calls to p() append vertices.
 fn ordered_only(owner: &str, key: &str) -> bool {
-    repeated(owner, key) && !(owner == "options" && matches!(key, "p" | "mark"))
+    repeated(owner, key) && !(owner == "options" && key == "p")
 }
 
 pub(super) fn normalize(key: &str, value: &Value) -> Value {
@@ -140,8 +139,10 @@ impl<'a> Graphic<'a> {
                 "Drawing options nested more than {MAX_NESTING_DEPTH} levels deep"
             ));
         }
-        if self.kind == "tip" {
-            return Err("A `tip` belongs in a path's `arrow` option.".into());
+        match self.kind {
+            "tip" => return Err("A `tip` belongs in a path's `arrow` option.".into()),
+            "mark" => return Err("A `mark` belongs in a path's `mark` option.".into()),
+            _ => {}
         }
         let skip = super::required(self.kind)?;
         let mut keys = vec![];
@@ -352,6 +353,7 @@ fn option(
             Some(placed_content(key, value, line, col, depth + 1)?)
         }
         "arrow" => Some(super::tip::arrow(value)?),
+        "mark" => Some(super::mark::marks(owner, value)?),
         "angle" if matches!(owner, "arc" | "wedge") => {
             let (start, end) = coordinates::pair(value).map_err(|_| {
                 format!("`{owner}` requires `angle=[start,end]` with two numbers.")

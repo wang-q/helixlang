@@ -334,6 +334,7 @@ const CASES = [
   ['style binding', 'options(width=2) as @edge; draw @g | with(style=@edge);', null],
   ['multiline style definition', 'style frame\n = options(fill="warm");', 'E'],
   ['arrow payload', 'draw line([0,0],[10,0], arrow=tip("Stealth", length=3));', null],
+  ['path marks', 'draw line([0,0],[80,0], mark=[mark("bar", at=0.5), @tick | with(distance=20)]);', null],
 ];
 
 function selfTest() {

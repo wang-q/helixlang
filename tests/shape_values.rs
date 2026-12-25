@@ -246,7 +246,6 @@ fn repeated_fields_use_one_order_in_external_records_and_pipelines() {
         format!("{mixed} | label('C')"),
         format!("draw [{circle},['pin','B']];"),
         "draw [['kind','project'],['point',options(p=[0,0,0], r=2)]];".into(),
-        "draw [['kind','line'],['points',[[0,0],[40,0]]],['mark','50%:Circle']];".into(),
         "draw [['kind','chart'],['a',[0,0]],['b',[100,50]],['line',options(x=[0,1], y=[0,1])]];".into(),
     ] {
         let ds = execute(&source).expect_err(&source);

@@ -170,7 +170,7 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/HELIXLANG.md"), 11),
         (include_str!("../docs/spec/trees.md"), 5),
         (include_str!("../docs/spec/charts.md"), 5),
-        (include_str!("../docs/spec/arrows.md"), 21),
+        (include_str!("../docs/spec/arrows.md"), 22),
         (include_str!("../docs/spec/output.md"), 2),
         (include_str!("../docs/spec/text.md"), 15),
         (include_str!("../docs/spec/paths.md"), 10),
@@ -444,9 +444,15 @@ fn documented_marks_measure_the_path_before_shortening() {
     use helixlang::{Item, P, geom};
 
     let spec = include_str!("../docs/spec/arrows.md");
-    let [arrow, trimmed]: [String; 2] = section_drawings(spec, "## 路径上的记号")
+    let [arrow, array, trimmed]: [String; 3] = section_drawings(spec, "## 路径上的记号")
         .try_into()
         .unwrap();
+    let ticks = compile(&array).unwrap();
+    assert_eq!(ticks.items.len(), 4);
+    for (item, x) in ticks.items[1..].iter().zip([25., 50., 75.]) {
+        let bar = geom::resolve(item).unwrap();
+        assert_eq!(geom::at(&bar, 0.5).unwrap().p, P::new(x, 0.));
+    }
     let marked = compile(&arrow).unwrap();
     let cut = compile(&trimmed).unwrap();
     let [host, _, Item::Circle { center, .. }] = &cut.items[..] else {

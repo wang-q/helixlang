@@ -256,7 +256,7 @@ fn invalid_stacks_and_untyped_records_are_rejected() {
     for src in [
         "draw tip('Stealth');",
         "tip('to') | offset([1,2])",
-        "tip('to') | mark('50%:circle')",
+        "tip('to') | with(mark=mark('circle', at=0.5))",
         "[['kind','tip'],['shape','Stealth'],['width',-1]] | with(width=10)",
     ] {
         execute(src).expect_err(src);

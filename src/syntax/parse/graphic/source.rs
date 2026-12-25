@@ -214,7 +214,7 @@ impl<'a> Site<'a> {
         while next < self.tokens.end {
             if next + 2 >= self.tokens.end
                 || t[next].word != "|"
-                || !matches!(t[next + 1].word, "with" | "label" | "pin" | "mark")
+                || !matches!(t[next + 1].word, "with" | "label" | "pin")
                 || t[next + 2].word != "("
             {
                 return self.byte;

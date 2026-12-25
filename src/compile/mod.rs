@@ -370,6 +370,8 @@ struct NamedPath {
 #[derive(Default)]
 struct Compiler<'a> {
     repeating: bool,
+    /// Actual placements, including repetitions on subpaths and in groups.
+    placed_marks: usize,
     names: BTreeMap<String, Place>,
     /// Named world-space geometry and region rules. Path and position names
     /// occupy separate namespaces; `on_path(name,t)` selects the path table.

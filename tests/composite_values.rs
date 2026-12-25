@@ -95,7 +95,7 @@ fn charts_trees_and_projection() {
         svg("options(x=[0,1,2]) as @data;
             draw chart([10,20],[210,120], x_axis=options(ticks=options(step=1), grid=true), y_axis=options(min=0, max=10))
                 | line(@data | with(y=[1,5,4], stroke='accent'))
-                | scatter(@data | with(y=[4,6,3]) | mark('Diamond') | with(stroke='warm'));"),
+                | scatter(@data | with(y=[4,6,3], mark='Diamond', stroke='warm'));"),
         svg(
             "draw chart([10,20],[210,120], x_axis=options(ticks=options(step=1), grid=true), y_axis=options(min=0, max=10))
             | line(x=[0,1,2], y=[1,5,4], stroke='accent')

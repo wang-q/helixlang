@@ -127,6 +127,7 @@ impl Graphic<'_> {
             };
             let angle = paths::bend_angles(&mut keys);
             keys.extend(shared.iter().cloned());
+            super::mark::count(&keys, index)?;
             expanded.push(match angle {
                 Some((out_deg, in_deg)) => Stmt::Bend {
                     from: from.clone(),

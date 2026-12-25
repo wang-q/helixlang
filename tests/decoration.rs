@@ -80,7 +80,12 @@ fn closing_edge_participates_and_a_gap_opens_it() {
 
 #[test]
 fn arc_wave_follows_the_radius_and_supports_marks() {
-    let fig=compile(r#"draw arc([0,0], r=50, angle=[0,180], decorate=options(wave=true, segments=2, amplitude=5)) | mark("0.5:Circle");"#).unwrap();
+    let fig = compile(
+        "draw arc([0,0], r=50, angle=[0,180],
+            decorate=options(wave=true, segments=2, amplitude=5),
+            mark=mark('circle', at=0.5));",
+    )
+    .unwrap();
     let Item::Line { pts, .. } = &fig.items[0] else {
         panic!()
     };
@@ -317,8 +322,13 @@ fn coils_reject_an_unsplittable_ring_and_nonfinite_handles() {
 
 #[test]
 fn spring_marks_and_arrows_do_not_change_the_named_axis() {
-    let fig = compile(r#"draw line([0,0],[160,0], name='p', decorate=options(coil=true, segments=6, amplitude=8), arrow='end') | mark("0.5:Circle");
-draw circle(on_path('p',0.5),2);"#).unwrap();
+    let fig = compile(
+        "draw line([0,0],[160,0], name='p',
+            decorate=options(coil=true, segments=6, amplitude=8),
+            arrow='end', mark=mark('circle', at=0.5));
+         draw circle(on_path('p',0.5),2);",
+    )
+    .unwrap();
     assert!(fig.items.len() > 2);
     assert!(
         matches!(fig.items.last(),Some(Item::Circle{center,..}) if *center == P::new(80.,0.))
