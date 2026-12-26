@@ -952,3 +952,174 @@ fn grouped_symbols_follow_each_vertex_across_axis_changes() {
         assert_eq!(index, marks.len());
     }
 }
+
+fn legend_example(heading: &str) -> &'static str {
+    include_str!("../docs/design/19-layered-graphics.md")
+        .split_once(heading)
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0
+}
+
+#[test]
+fn manual_key_shares_the_series_pen_and_marks() {
+    let source = legend_example("### 固定位置的线点同格");
+    for (dash, radius, size) in [
+        ([5, 3], 3, 12),
+        ([2, 2], 3, 12),
+        ([5, 3], 6, 12),
+        ([5, 3], 3, 16),
+    ] {
+        let src = source
+            .replace("[5,3] as", &format!("{dash:?} as"))
+            .replace("3 as @radius", &format!("{radius} as @radius"))
+            .replace("12 as @size", &format!("{size} as @size"));
+        let src = if size == 16 {
+            src.replace("\"A\"", "\"[A]{cut=bold}\"")
+                .replace("\"B\"", "\"[B]{cut=bold}\"")
+        } else {
+            src
+        };
+        let mapped =
+            compile_with_source_map(&src, &Vars::new(), Font::builtin()).unwrap();
+        let fig = mapped.figure();
+        let dashed: Vec<_> = line_items(fig)
+            .into_iter()
+            .filter(|(_, s)| s.dash.is_some())
+            .collect();
+        assert_eq!(dashed.len(), 2);
+        for (_, style) in &dashed {
+            assert_eq!(style.dash.unwrap().parts(), dash.map(|v| v as f32));
+            assert_eq!(style.stroke, palette::get("accent"));
+            assert_eq!(style.width, 2.);
+        }
+        assert_eq!(dashed[1].0, [P::new(216., 86.), P::new(248., 86.)]);
+        let dots = circles(fig);
+        assert_eq!(dots.len(), 5);
+        assert!(dots.iter().all(|(_, r, _)| *r == radius as f32));
+        assert_eq!(dots[3].0, P::new(232., 86.));
+        assert_eq!(dots[4].0, P::new(232., 60.));
+        assert_eq!(dots[3].2.fill, dots[0].2.fill);
+        assert_eq!(dots[4].2.fill, dots[2].2.fill);
+        let cut = if size == 16 {
+            helixlang::Cut::Bold
+        } else {
+            helixlang::Cut::Plain
+        };
+        let labels: Vec<_> = fig
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Text {
+                    text,
+                    size,
+                    pos,
+                    cut,
+                    ..
+                } if text == "A" || text == "B" => {
+                    Some((text.as_str(), *size, pos.x, *cut))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            labels,
+            ["A", "B"].map(|name| (name, size as f32, 256., cut))
+        );
+        let origin = src
+            .lines()
+            .position(|l| l.starts_with("draw group"))
+            .unwrap()
+            + 1;
+        assert!(
+            mapped
+                .origins()
+                .iter()
+                .rev()
+                .take(5)
+                .all(|o| o.line as usize == origin)
+        );
+    }
+}
+
+#[test]
+fn manual_panel_keys_add_only_two_line_samples() {
+    let (source, vars) = grouped_source();
+    let mut original = compile_with(source, &vars).unwrap();
+    let bare = source.replace("\"gc\",true", "\"gc\",false");
+    let extra = legend_example("### 分组统计的手排对照");
+    let mut manual = compile_with(&format!("{bare}\n{extra}"), &vars).unwrap();
+    let keys = manual.items.split_off(manual.items.len() - 8);
+    assert_eq!(
+        svg::to_svg(&manual),
+        svg::to_svg(&compile_with(&bare, &vars).unwrap())
+    );
+    for (i, chunk) in keys.as_chunks::<4>().0.iter().enumerate() {
+        let y = [302.4, 283.2][i];
+        let Item::Line { pts, style, .. } = &chunk[0] else {
+            panic!("missing key line")
+        };
+        assert_eq!(pts, &[P::new(436., y), P::new(456., y)]);
+        assert_eq!(style.stroke, palette::get(["accent", "warm"][i]));
+        assert_eq!(style.width, 2.);
+        assert!(style.dash.is_none());
+        let end = original
+            .items
+            .iter()
+            .position(
+                |item| matches!(item, Item::Text { text, .. } if text.starts_with("Signal")),
+            )
+            .unwrap();
+        manual.items.extend_from_slice(&chunk[1..]);
+        // Move the original circle, crossbar and label after the data layers.
+        original.items[end - 2..].rotate_left(3);
+    }
+    assert_eq!(svg::to_svg(&manual), svg::to_svg(&original));
+}
+
+#[test]
+fn wide_key_moves_both_labels_but_keeps_data_centers() {
+    for (r, x) in [(3., 243.), (14.5, 251.)] {
+        let source = format!(
+            r#"group([circle([0,0],{r},fill="warm",stroke="none")]) as @dot;
+draw chart([0,0],[200,100])
+    | line(x=[1,2],y=[3,5],stroke="accent",dash=[5,3],legend="A")
+    | scatter(x=[1,2],y=[3,5],mark=@dot,legend="A");"#
+        );
+        let mapped =
+            compile_with_source_map(&source, &Vars::new(), Font::builtin()).unwrap();
+        let fig = mapped.figure();
+        let dots = circles(fig);
+        assert_eq!(dots[0].0, P::new(0., 0.));
+        assert_eq!(dots[1].0, P::new(200., 100.));
+        let labels: Vec<_> = fig
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Text { text, pos, .. } if text == "A" => Some(*pos),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(labels.len(), 2);
+        assert!(labels[0].y > labels[1].y);
+        assert!(labels.iter().all(|p| close(p.x, x)));
+        assert!(mapped.origins().iter().all(|o| o.line == 2));
+
+        // A larger, unlabelled mark stays out of both legend rows.
+        let extra = format!(
+            "{} | scatter(x=[1.5],y=[4],mark=group([circle([0,0],30,fill='warm')]));",
+            source.trim_end_matches(';')
+        );
+        let mut with_extra = compile(&extra).unwrap();
+        assert!(matches!(
+            with_extra.items.pop(),
+            Some(Item::Circle { r: 30., .. })
+        ));
+        assert_eq!(svg::to_svg(&with_extra), svg::to_svg(fig));
+    }
+}
