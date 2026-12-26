@@ -13,7 +13,7 @@
 ## HXS 绘图库
 
 - [x] [标记库](INTEGRATIONS.md#标记库)提供 `dot` 和 `barred`，核对独立图稿、散点图例和分组统计，见[标记库验收](maintenance/hxs-libraries.md#标记库验收)。
-- [x] 按[大规模数据绘图](design/20-large-data-graphics.md#实施顺序与判据)分开验证输入、工作额度与输出。
+- [x] 按[大规模数据绘图](maintenance/large-data-graphics.md#分阶段验收)分开验证输入、工作额度与输出。
 - [x] 完成[编写规则](HXS-STYLE.md)与[规模回归](maintenance/hxs-libraries.md#数据图规模回归)，用共享范围案例核对取组。
 - [x] 接入 HelixExpr 的计量接口，[按源码位置核对扣费](maintenance/hxs-libraries.md#按源码位置核对扣费)，核对独立额度、跨文件共享额度和初始化失败时的报告。
 - [x] 用第二份真实数据复核[取组范围](design/19-layered-graphics.md#b-确定可复用的分组操作)。[单面板试稿](maintenance/hxs-libraries.md#单面板的系列选项)完成 8192 行、32 组的绘制，沿用 HXS。

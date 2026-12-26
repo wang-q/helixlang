@@ -95,7 +95,7 @@ map([[1,3],[3,2]],y => ["line",options(x=@x,y=@y)]) as @items;
 draw concat(chart([0,0],[200,120]),[["items",@items]]);
 ```
 
-若每组还要用 `with` 设置标记和图例，先改完样式，最后附上这组记录。这样每次修改样式返回的值都只含配置。见[最后附上数据行](design/20-large-data-graphics.md#最后附上数据行)。
+若每组还要用 `with` 设置标记和图例，先改完样式，最后附上这组记录。这样每次修改样式返回的值都只含配置。见[最后附上数据行](maintenance/large-data-graphics.md#最后附上数据行)。
 
 ## H06 按需要的操作选择输入形式
 

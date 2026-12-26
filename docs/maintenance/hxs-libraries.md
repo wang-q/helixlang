@@ -318,7 +318,7 @@ $ cargo test --locked --release --test columns numeric_grid -- --ignored
 $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 ```
 
-[分组测试](../../tests/grouped_series.rs)提取 H01–H08 的全部程序和 H06 的输入，逐对比较返回值和 SVG。H08 另将轨迹按横坐标重排，检查比较能发现最后一段的方向变化。现有试稿仍从第 19、20 篇提取，归档前须先迁移这些测试输入。
+[分组测试](../../tests/grouped_series.rs)提取 H01–H08 的全部程序和 H06 的输入，逐对比较返回值和 SVG。H08 另将轨迹按横坐标重排，检查比较能发现最后一段的方向变化。分组对照直接读取[分层图形设计](../design/19-layered-graphics.md#分组系列试稿)和[大规模数据绘图实测](large-data-graphics.md#阶段-e-的结果)中的试稿。修改标题或移动代码块时同步检查测试的提取位置。
 
 ### 修改绘图库时的验收方法
 
@@ -326,7 +326,7 @@ $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 
 小样逐字节比较 SVG。大样核对全部顶点或圆心、系列和图例次序以及错误来源。图像相同时用[工作量报告](#按源码位置核对扣费)检查重复计算。探索时遇到的超限位置可能随实现改变。只有明确规定的上限才要求越界时始终报错。
 
-复测[独立进程基线](../design/20-large-data-graphics.md#可重复的基线)时，记录提交、工具链、HelixExpr 版本、构建模式、输入生成命令、像素尺寸和输出字节数。同机重复运行，分别报告耗时和峰值常驻内存的中位数及运行次数。更新基线时列出原值、新值和原因，区分计量规则变化与图稿变化。
+复测[独立进程基线](large-data-graphics.md#可重复的基线)时，记录提交、工具链、HelixExpr 版本、构建模式、输入生成命令、像素尺寸和输出字节数。同机重复运行，分别报告耗时和峰值常驻内存的中位数及运行次数。更新基线时列出原值、新值和原因，区分计量规则变化与图稿变化。
 
 ### 何时增加 Rust 批量操作
 
@@ -348,14 +348,14 @@ $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 | 输入和变化量 | 常规回归 | 探索结果 |
 | --- | --- | --- |
 | H01 每系列 8 点，单面板 | 一次组装 2、8、32、128、256 个系列，逐顶点检查。前四档与逐个追加的 SVG 相同 | 逐个追加 256 个系列在第 209 次进入 `line` 时超限 |
-| 1024 行长表，每组两个系列 | 2、8、32、128 组，按组和按层分别核对顶点、标记和图例 | 原来的逐组筛选在 64 组时只返回组数也会超限，见[分组实验](../design/20-large-data-graphics.md#隔离追加分组与写出) |
+| 1024 行长表，每组两个系列 | 2、8、32、128 组，按组和按层分别核对顶点、标记和图例 | 原来的逐组筛选在 64 组时只返回组数也会超限，见[分组实验](large-data-graphics.md#隔离追加分组与写出) |
 | 32 组，每组两个系列 | 1024、2048、4096 行，两种覆盖次序均完成 | 8192 行仍得到 32 组，构造系列选项时在第 23 组的 `with` 超限 |
 | 1024 行、8 组，每面板 16 个系列 | 1、2、4 个面板，复用与重算的 SVG 相同，逐点检查面板偏移 | 两种写法均完成，扣费差见[位置统计](#按源码位置核对扣费) |
 | 1024 行、32 组，单面板 | 31 个单点组和一个 993 行组，保留全部散点和 32 项图例，只有一条数据折线 | 单点组不补线 |
 
 复核组装边界时，把 H01 两段程序分别保存成图稿，只将生成组数的 `range(2)` 换成 `range(256)`。逐个追加会反复带回之前的系列，一次组装只在最后返回完整图表。常规测试要求一次组装成功，不要求旧程序永久失败。
 
-复核行数边界时，沿用[两种覆盖次序](../design/20-large-data-graphics.md#两种覆盖次序)的文件。第 i 行从 0 开始，三列依次为 i、文本 K 后接 i 除以 32 的余数、i 除以 7 的余数。按 K0 至 K31 排列样式，依次使用 `accent`、`Circle` 和带编号的图例。依次截断图稿，返回 `count(@parts)`、`count(@sets)` 和组装后图表的 `count(@c:items)`。前三档分别得到 32、32、64。最后一档在绘制前就已失败。
+复核行数边界时，沿用[两种覆盖次序](large-data-graphics.md#两种覆盖次序)的文件。第 i 行从 0 开始，三列依次为 i、文本 K 后接 i 除以 32 的余数、i 除以 7 的余数。按 K0 至 K31 排列样式，依次使用 `accent`、`Circle` 和带编号的图例。依次截断图稿，返回 `count(@parts)`、`count(@sets)` 和组装后图表的 `count(@c:items)`。前三档分别得到 32、32、64。最后一档在绘制前就已失败。
 
 ### 两份图稿的复用范围
 
@@ -369,7 +369,7 @@ $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 
 [数值表测试](../../tests/columns.rs)固定两轴范围为 0 到 999，在 1000×1000 的绘图区逐点核对网格顺序和圆心，并将 1 倍 PNG 的宽高与整幅图外框向上取整后的尺寸比较。靠近边缘的标记可能扩大外框，固定绘图区不能保证文件像素尺寸相同。
 
-另用 Linux、Rust 1.100.1、上述同版绘图实现和 release CLI 独立测量。将[基线图稿](../design/20-large-data-graphics.md#可重复的基线)保存为 `out/scale/single.hxs`。这里沿用自动轴范围和 CLI 默认 2 倍输出。每档启动三次独立进程，耗时和峰值常驻内存各取中位数，包含读表、编译和 PNG 写出。数值用于同机复测，不作 CI 阈值。
+另用 Linux、Rust 1.100.1、上述同版绘图实现和 release CLI 独立测量。将[基线图稿](large-data-graphics.md#可重复的基线)保存为 `out/scale/single.hxs`。这里沿用自动轴范围和 CLI 默认 2 倍输出。每档启动三次独立进程，耗时和峰值常驻内存各取中位数，包含读表、编译和 PNG 写出。数值用于同机复测，不作 CI 阈值。
 
 ```sh
 cargo build --locked --release --bin hxs
@@ -429,14 +429,14 @@ done
 
 ### 单面板的系列选项
 
-HelixExpr 0.1.7。按[行数边界实验](#分组与组装)生成 32 组，图例为 Item0 至 Item31。保存[阶段 F 的文件](../design/20-large-data-graphics.md#阶段-f-单面板的记录数组)，在文件所在目录执行以下命令。按层绘制时把 `by_group` 换成 `by_layer`。峰值内存取不带报告的三个独立 release 进程的中位数。
+HelixExpr 0.1.7。按[行数边界实验](#分组与组装)生成 32 组，图例为 Item0 至 Item31。保存[阶段 F 的文件](large-data-graphics.md#阶段-f-单面板的记录数组)，在文件所在目录执行以下命令。按层绘制时把 `by_group` 换成 `by_layer`。峰值内存取不带报告的三个独立 release 进程的中位数。
 
 ```console
 $ hxs single.hxs --data rows.tsv --data styles.tsv -o single.svg --profile
 $ /usr/bin/time -f %M hxs single.hxs --data rows.tsv --data styles.tsv -o single.svg
 ```
 
-从[阶段 E 入口](../design/20-large-data-graphics.md#两种覆盖次序)逐步改写。先导入 `series_rows` 替换 `@batch:series`，保留两个绑定。再将构造 `@sets` 的表达式直接传给绘图函数。最后将 `@batch:split` 的结果直接传给 `@series_rows`。
+从[阶段 E 入口](large-data-graphics.md#两种覆盖次序)逐步改写。先导入 `series_rows` 替换 `@batch:series`，保留两个绑定。再将构造 `@sets` 的表达式直接传给绘图函数。最后将 `@batch:split` 的结果直接传给 `@series_rows`。
 
 | 写法 | 4096 行按组扣费 | 8192 行按组扣费 | 8192 行按层扣费 | 8192 行峰值 KiB（按组 / 按层） |
 | --- | ---: | ---: | ---: | ---: |
@@ -447,7 +447,7 @@ $ /usr/bin/time -f %M hxs single.hxs --data rows.tsv --data styles.tsv -o single
 
 固定覆盖次序，4096 行的四份 SVG 逐字节相同。8192 行的两份成功输出也逐字节相同，各有 8314 个图元、1,707,567 字节。最后一步减少了扣费，峰值内存接近。装入系列失败前已扣 791,418，尚未计入被拒绝的那次请求，不能拿它当完整绘制的费用。
 
-[分组统计](../design/20-large-data-graphics.md#共用一次分组)保留双面板共用的分组，只替换系列构造函数，扣费从 8724 降至 7700。[碱基组成](../design/20-large-data-graphics.md#各位置占比最高的碱基)保留逐行取最大值的步骤，同样替换后从 6185 降至 5413。两份输入各自正读、倒读，均与各自独立对照的 SVG 逐字节相同。前者对照原案例，后者对照直接列出各组坐标的图稿。
+[分组统计](large-data-graphics.md#共用一次分组)保留双面板共用的分组，只替换系列构造函数，扣费从 8724 降至 7700。[碱基组成](large-data-graphics.md#各位置占比最高的碱基)保留逐行取最大值的步骤，同样替换后从 6185 降至 5413。两份输入各自正读、倒读，均与各自独立对照的 SVG 逐字节相同。前者对照原案例，后者对照直接列出各组坐标的图稿。
 
 [分组测试](../../tests/grouped_series.rs)还单独检查轨迹保序和错误列名。常规回归检查新写法在指定规模完成、较小样本的输出等价和扣费下降，不固定扣费绝对值。该结果限于上述记录结构和图稿。
 
@@ -477,7 +477,7 @@ done
 | 循环体内直接调用 `sort_by` 或 `sort` | 0 | 2 | 0 | 第 20 篇第 363、478 行各排当前组的 `@p:rows`。原样本中未发现可以直接共用的循环内排序 |
 | 循环体内直接调用 `range` 或 `options` | 5 | 5 | 0 | H01 第 10、11、17、18 行和 H05 第 86 行的内层 `range` 可共用。H01 第 18 行、H05 第 86、94 行及第 20 篇第 364、479 行的 `options` 依赖当前组 |
 
-行号对应上述版本的[编写规范](../HXS-STYLE.md)、[第 19 篇](../design/19-layered-graphics.md)、[第 20 篇](../design/20-large-data-graphics.md)和[分组统计](../topics/groups.md)。例如 H05 第 86 行有两次调用，横坐标可共用，纵坐标仍随组变化。教程中顶层的样式和 `each range(...)` 中生成循环输入的调用都不计。此表只覆盖列出的函数名和人工核对过的调用路径。
+行号对应上述版本的[编写规范](../HXS-STYLE.md)、[第 19 篇](../design/19-layered-graphics.md)、[原第 20 篇](large-data-graphics.md)和[分组统计](../topics/groups.md)。例如 H05 第 86 行有两次调用，横坐标可共用，纵坐标仍随组变化。教程中顶层的样式和 `each range(...)` 中生成循环输入的调用都不计。此表只覆盖列出的函数名和人工核对过的调用路径。
 
 H01、H02、H05 各有一对原程序和改写。下面补充排序对照及四种容易误判的程序。执行 `cargo test --test grouped_series` 验证返回值、绘制结果和排序扣费。要查看次数，把各段单独保存为 `check.hxs`，运行 `hxs check.hxs --profile`。
 

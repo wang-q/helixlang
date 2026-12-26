@@ -4,7 +4,7 @@ use helixlang::{
 };
 
 const OLD: &str = include_str!("../docs/design/19-layered-graphics.md");
-const NEW: &str = include_str!("../docs/design/20-large-data-graphics.md");
+const NEW: &str = include_str!("../docs/maintenance/large-data-graphics.md");
 
 fn block<'a>(doc: &'a str, heading: &str) -> &'a str {
     doc.split_once(heading)
