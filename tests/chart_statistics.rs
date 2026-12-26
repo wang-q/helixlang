@@ -1,0 +1,177 @@
+//! Check the statistical examples against independent counts and coordinates.
+use helixlang::{Figure, Item, P, Vars, bounds_of, compile, compile_with, svg, table};
+
+fn example(heading: &str) -> &'static str {
+    block(
+        include_str!("../docs/design/19-layered-graphics.md"),
+        heading,
+    )
+}
+
+fn block(doc: &'static str, heading: &str) -> &'static str {
+    doc.split_once(heading)
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0
+}
+
+fn bars(fig: &Figure) -> Vec<(P, P)> {
+    fig.items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line {
+                pts, closed: true, ..
+            } => Some((pts[0], pts[2])),
+            _ => None,
+        })
+        .collect()
+}
+
+fn dots(fig: &Figure) -> Vec<P> {
+    fig.items
+        .iter()
+        .filter(|i| matches!(i, Item::Path { .. }))
+        .map(|i| {
+            let b = bounds_of(std::slice::from_ref(i), &fig.font).unwrap();
+            P::new((b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5)
+        })
+        .collect()
+}
+
+fn check(p: P, x: f32, y: f32) {
+    assert!(
+        (p.x - x).abs() < 0.001 && (p.y - y).abs() < 0.001,
+        "{p:?} vs ({x},{y})"
+    );
+}
+
+#[test]
+fn one_table_keeps_zero_bins_and_cumulative_totals() {
+    let rows = table::read(include_str!("../docs/topics/histogram.tsv"))
+        .unwrap()
+        .rows;
+    let vars = Vars::from([("histogram".into(), rows)]);
+    let fig = compile_with(example("### 对照二 同一张箱表换三种画法"), &vars).unwrap();
+    let counts = [
+        0, 32, 345, 282, 679, 843, 735, 317, 272, 808, 1114, 722, 423, 90, 13,
+    ];
+    let bins = bars(&fig);
+    let centers = dots(&fig);
+    assert_eq!(bins.len(), 14);
+    assert_eq!(centers.len(), 15);
+    let steps = fig
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Line { pts, .. } if pts.len() == 31 => Some(pts),
+            _ => None,
+        })
+        .expect("15 pairs of endpoints and the origin");
+    check(steps[0], 0., -180.);
+    let mut visible = bins.iter();
+    let mut sum = 0;
+    for (i, count) in counts.into_iter().enumerate() {
+        let right = (i + 1) as f32 * 30.;
+        let height = count as f32 / 10.;
+        check(centers[i], right - 15., height);
+        if count > 0 {
+            let (a, b) = visible.next().unwrap();
+            check(*a, right - 30., 0.);
+            check(*b, right, height);
+        }
+        check(steps[2 * i + 1], right, -180. + sum as f32 * 0.015);
+        sum += count;
+        check(steps[2 * i + 2], right, -180. + sum as f32 * 0.015);
+    }
+    assert_eq!(sum, 6675);
+}
+
+#[test]
+fn unequal_widths_encode_count_by_area_and_leave_a_gap() {
+    let src = example("### 对照三 箱宽不等时按高度还是按面积读数");
+    let rects = bars(&compile(src).unwrap());
+    assert_eq!(rects.len(), 3);
+    for ((a, b), (left, right, height)) in
+        rects
+            .into_iter()
+            .zip([(0., 40., 120.), (40., 120., 40.), (160., 240., 20.)])
+    {
+        check(a, left, 0.);
+        check(b, right, height);
+    }
+    assert!(compile(&src.replace("[1,3,6]", "[1,5,6]")).is_err());
+}
+
+#[test]
+fn means_use_original_units_on_the_log_axis() {
+    let src = example("### 对照一 相同的样本，不同的计算顺序");
+    let fig = compile(src).unwrap();
+    for (name, value) in [("raw", 50.5), ("logged", 1.), ("geometric", 10.)] {
+        assert_eq!(fig.number(name), Some(value));
+    }
+    let points = dots(&fig);
+    assert_eq!(points.len(), 4);
+    check(points[0], 100., 60. * 50.5_f32.log10());
+    check(points[2], 100., 60.);
+    let labels: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Text { text, pos, .. } if pos.x > 200. => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(labels, ["Arithmetic", "Geometric"]);
+    let wrong = compile(&src.replace("y=[@geometric]", "y=[@logged]")).unwrap();
+    check(dots(&wrong)[2], 100., 0.);
+}
+
+#[test]
+fn asymmetric_limits_are_transformed_separately() {
+    let fig = compile(example("### 单独保留上下界")).unwrap();
+    let (lo, hi) = fig
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Line { pts, style, .. }
+                if style.stroke == helixlang::palette::get("accent") =>
+            {
+                Some((pts[0], pts[1]))
+            }
+            _ => None,
+        })
+        .unwrap();
+    check(lo, 100., 30.);
+    check(hi, 100., 90.);
+    check(dots(&fig)[0], 100., 60.);
+}
+
+#[test]
+fn missing_category_reserves_a_slot_and_stacks_use_totals() {
+    let src = example("### 并排和堆叠的范围");
+    let fig = compile(src).unwrap();
+    let rects = bars(&fig);
+    assert_eq!(rects.len(), 3);
+    for ((a, b), left) in rects.into_iter().zip([10., 110., 150.]) {
+        assert_eq!((a.x, b.x), (left, left + 40.));
+    }
+    let stacked = block(include_str!("../docs/spec/chart.md"), "## 分类轴与柱形");
+    let fixed =
+        stacked.replace("stacked=true", "stacked=true,y_axis=options(min=-2,max=5)");
+    assert_eq!(
+        svg::to_svg(&compile(stacked).unwrap()),
+        svg::to_svg(&compile(&fixed).unwrap())
+    );
+    assert!(
+        compile(
+            &stacked
+                .replace("stacked=true", "stacked=true,y_axis=options(min=-1,max=3)")
+        )
+        .is_err()
+    );
+}

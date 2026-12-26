@@ -214,6 +214,15 @@ fn window_gaps_split_the_line_and_keep_one_legend() {
         })
         .collect();
     assert_eq!(spans, [(0., 30.), (310., 340.)]);
+    // A gap changes connectivity, but contributes no zero-valued sample.
+    let fixed = src.replace(
+        "chart([0,0],[340,100])",
+        "chart([0,0],[340,100],x_axis=options(min=0,max=34),y_axis=options(min=29,max=30))",
+    );
+    assert_eq!(
+        svg::to_svg(&f),
+        svg::to_svg(&compile_with(&fixed, &data).unwrap())
+    );
     assert_eq!(svg::to_svg(&f).matches(">GC<").count(), 1);
     assert!(pdf::to_pdf(&f).is_ok());
     let continuous = compile_with(&src.replace(", gap=1", ""), &data).unwrap();
