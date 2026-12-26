@@ -160,3 +160,78 @@ fn standalone_example_needs_only_the_declared_files() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+fn grid(rows: usize) -> Result<helixlang::SourceMappedFigure, Vec<helixlang::FileDiag>> {
+    use std::fmt::Write;
+    let entry = include_str!("../docs/INTEGRATIONS.md")
+        .split_once("### 分组绘制数值表\n")
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0;
+    let files = [
+        ("main.hxs".into(), entry.into()),
+        ("lib/groups.hxs".into(), LIB.into()),
+    ]
+    .into();
+    let mut vars = Vars::new();
+    for (offset, name) in ["left", "middle", "right"].iter().copied().enumerate() {
+        let mut data = String::from("x\ty\n");
+        for i in (offset..rows).step_by(3) {
+            writeln!(data, "{}\t{}", i % 1000, i / 1000).unwrap();
+        }
+        vars.insert(
+            name.into(),
+            helixlang::Var::Columns(name.into(), table::read_columns(&data).unwrap()),
+        );
+    }
+    compile_files("main.hxs", &files, &vars, Font::builtin())
+}
+
+#[test]
+fn grouped_tables_follow_style_then_table_order() {
+    let expected = helixlang::compile("draw chart([0,0],[1000,1000],x_axis=options(min=0,max=999),y_axis=options(min=0,max=999))
+        | scatter(x=[1,4],y=[0,0],stroke='warm')
+        | scatter(x=[0,3],y=[0,0],stroke='accent')
+        | scatter(x=[2,5],y=[0,0],stroke='accent');").unwrap();
+    assert_eq!(
+        svg::to_svg(grid(6).unwrap().figure()),
+        svg::to_svg(&expected)
+    );
+}
+
+#[test]
+#[ignore = "checks a million numeric points across three tables"]
+fn grouped_grid_checks_every_center_and_the_combined_limit() {
+    let fig = grid(1_000_000).unwrap();
+    let batches: Vec<_> = fig
+        .figure()
+        .items
+        .iter()
+        .filter_map(|it| match it {
+            helixlang::Item::Markers(m) => Some(m.centers()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(batches.len(), 3);
+    for (points, offset) in batches.iter().zip([1, 0, 2]) {
+        let indices = (offset..1_000_000).step_by(3);
+        assert_eq!(points.len(), indices.len());
+        for (p, i) in points.iter().zip(indices) {
+            assert!((p.x - 1000. * (i % 1000) as f32 / 999.).abs() < 0.001);
+            assert!((p.y - 1000. * (i / 1000) as f32 / 999.).abs() < 0.001);
+        }
+    }
+    let errors = grid(1_000_001).unwrap_err();
+    assert!(
+        errors[0]
+            .diag
+            .msg
+            .contains("exceed 1000000 rows per figure"),
+        "{errors:?}"
+    );
+}

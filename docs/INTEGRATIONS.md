@@ -204,6 +204,34 @@ draw concat(chart([0,0],[300,120]),[["items",@items]]);
 
 多面板共用同一批行时可复用 `@parts`。数据量大时，分组结果和各系列选项都计入求值工作量。实测规模见[分组库验收](maintenance/hxs-libraries.md#分组库验收)。
 
+### 分组绘制数值表
+
+多张[数值表](HELIXLANG.md#294-从-tsv-读表)共用样式时，可以让 `split` 只处理表名和组键。每张表对应一个散点系列。若每组只有一张表且已按绘制次序排列，直接对表名和样式做 `map` 即可。
+
+沿用上节的 `lib/groups.hxs`，将下面的入口保存为 `main.hxs`。三张 TSV 都有数值列 `x` 和 `y`。运行 `hxs main.hxs --columns left.tsv --columns middle.tsv --columns right.tsv --profile -o grid.png`。
+
+```hxs
+import("lib/groups.hxs") as @groups;
+[
+    [["k","a"],["table",@left]],
+    [["k","b"],["table",@middle]],
+    [["k","a"],["table",@right]]
+] as @parts;
+[[["key","b"],["ink","warm"]],[["key","a"],["ink","accent"]]] as @styles;
+@groups:split(@parts,@styles,"k") as @shown;
+reduce(@shown,[],(items,p) => concat(@items,map(@p:rows,r =>
+    ["scatter",options(data=@r:table,x="x",y="y",stroke=@p:style:ink)]
+))) as @series;
+draw concat(chart([0,0],[1000,1000],x_axis=options(min=0,max=999),
+    y_axis=options(min=0,max=999)),[["items",@series]]);
+```
+
+样式表先列 b 组，图中先画 middle，再按 a 组内的输入次序画 left 和 right。同组的两张表共用颜色，重叠的点按系列次序覆盖。这里的 `@left` 等值是表名，HXS 不会逐行读取坐标。若原表用文本列区分组，需在制表时拆分，保留各表内的行序。
+
+复核百万点时，令 i 从 0 到 999999，横坐标取 i 除以 1000 的余数，纵坐标取整数商。按 i 除以 3 的余数 0、1、2 分别写入 left、middle、right。运行 `cargo test --test groups_library grouped_grid -- --ignored` 可逐点核对中心，并检查总行数增加到 1000001 时的报错。
+
+本机发行构建按上述命令生成 PNG，一次耗时 3.68 秒，峰值常驻内存 87728 KiB。`--profile` 显示表达式求值消耗 1237 个单位，读入数值列和绘制散点的成本另计。该结果只适用于已拆表的输入，不能用来估算对百万条记录直接调用 `split` 的开销。
+
 ## Rust 调用方直接生成图元
 
 [分组图样例](../examples/grouped.rs)只使用公开接口。它读取[同一张表](topics/groups.tsv)，
