@@ -119,6 +119,12 @@ and use `import("lib/groups.hxs") as @groups;`. The function
 each style's unique `key`. It returns nonempty groups in style order,
 with the original rows in input order. See the [example](docs/INTEGRATIONS.md#分组库).
 
+For dense scatter plots, pass each numeric table with `--columns` and
+[group the table names](docs/INTEGRATIONS.md#分组绘制数值表). Each use of a
+table counts toward the limit of one million rows per figure. The
+[mixed TSV example](docs/INTEGRATIONS.md#从一张混合长表绘制分组散点) streams
+three named partitions to temporary files before calling `hxs`.
+
 ## Export a figure
 
 Run these examples from the repository root.

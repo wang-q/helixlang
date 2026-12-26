@@ -8,7 +8,7 @@
 
 | 项目 | 已有能力 | 下一步验证 |
 | --- | --- | --- |
-| HelixLang | HXS 编译、几何、文字排版和文件输出 | 系列与图例复用图元、跨面板对齐和跨图稿排版 |
+| HelixLang | HXS 编译、几何、文字排版和文件输出 | 跨面板对齐和跨图稿排版 |
 | tva | 表格处理、表达式、统计计算和终端绘图 | 复用统计结果生成出版用图稿，逐步验证图层、分面与主题 |
 | necom | 系统发育分析、树操作、SVG 和 Forest 输出 | 复用已有节点和注释，验证专业树布局、大树浏览与导出 |
 
@@ -16,7 +16,7 @@
 
 HelixLang 还在 0.x。已有语法、公开类型和模块边界都可以调整。若两套接口做同一件事，优先保留能同时服务独立图稿和 Rust 调用方的那套，迁移仓库里的示例和下游原型。涉及破坏性变化时按[兼容约定](COMPATIBILITY.md)说明迁移方法。以下顺序用于安排实验，尚未决定移除任何现有入口。
 
-1. [双面板分组图](topics/groups.md)已验证系列与图例共用标记。[两份独立图稿](maintenance/hxs-libraries.md#双实例与散点图例)已验证跨文件复用。[标记库](INTEGRATIONS.md#标记库)随项目提供源码，后续组件也要用独立图稿和数据案例核对。
+1. [双面板分组图](topics/groups.md)已验证系列与图例共用标记。[两份独立图稿](maintenance/hxs-libraries.md#双实例与散点图例)已验证跨文件复用。[标记库](INTEGRATIONS.md#标记库)和[分组库](INTEGRATIONS.md#分组库)随项目提供源码，后续组件也要用独立图稿和数据案例核对。
 2. 等树图工作恢复后，再用 necom 的有序节点、枝长和注释做第二张基准图。两张图都要记录从原始数据到图元的解析、复制和计算。
 3. 把两张图放在同一页，检查样本对齐、共享样式和独立导出。核对组件实例之间的局部名称和公开锚点。
 
@@ -62,7 +62,7 @@ HXS 与 hxe 共用表达式文法和求值器，各自提供输入和宿主函�
 
 ## 从单文件到可复用的绘图库
 
-TikZ 的库可以调用 TeX 宏，CeTZ 的组件可以调用 Typst 函数。CeTZ 也将部分几何和树计算交给 WASM。对照实现可从 PGF 的 `tikz.code.tex` 中的 `usetikzlibrary`、CeTZ 的 `src/lib/tree.typ` 和 `src/draw/boolean.typ` 读起。HXS 需要自行定义跨文件的可见性和求值规则。
+TikZ 的库可以调用 TeX 宏，CeTZ 的组件可以调用 Typst 函数。CeTZ 也将部分几何和树计算交给 WASM。对照实现可从 PGF 的 `tikz.code.tex` 中的 `usetikzlibrary`、CeTZ 的 `src/lib/tree.typ` 和 `src/draw/boolean.typ` 读起。HXS 通过静态导入取得库文件末尾的值，入口与库共享求值额度。
 
 [库文件与静态导入](DESIGN.md#库文件与静态导入)说明如何复用匿名函数。跨宿主核对结果见[实验记录](maintenance/hxs-libraries.md#p3-到-p5-实测)。
 

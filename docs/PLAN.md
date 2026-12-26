@@ -22,6 +22,8 @@
 - [x] [面板与共享尺度](design/19-layered-graphics.md#d-验证面板与共享尺度)核对三种共享关系，保留显式轴选项和按显示行求范围的试稿。
 - [x] [统计与几何对照](design/19-layered-graphics.md#e-验证统计和几何能否替换)核对箱计数、累计数、均值和位置范围。保留外部制表。
 - [x] [分组库](INTEGRATIONS.md#分组库)提供 `split`，已按[交付判据](design/19-layered-graphics.md#f-交付已经证明的部分)核对文件、图稿和[跨宿主输出](maintenance/hxs-libraries.md#分组库验收)。
+- [x] [按键合并](maintenance/hxs-libraries.md#分组库验收)通过 1024 行、1024 组的逆序样式测试。整图另用 8192 行、32 组核对两种覆盖次序。
+- [x] [分组数值散点](INTEGRATIONS.md#分组绘制数值表)逐点核对百万个中心。[混合长表示例](INTEGRATIONS.md#从一张混合长表绘制分组散点)在制表阶段拆分输入，核对 PNG、超限行号和临时文件清理。
 
 [静态导入](spec/programs.md#静态导入)已接入 CLI、Rust 和 WASM。作用域、跨文件诊断、共享求值额度与跨宿主输出见[文件导入 P0 至 P5 验收](maintenance/hxs-libraries.md#实施顺序与验收)。
 
