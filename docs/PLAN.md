@@ -14,8 +14,8 @@
 
 - [x] [标记库](INTEGRATIONS.md#标记库)提供 `dot` 和 `barred`，核对独立图稿、散点图例和分组统计，见[标记库验收](maintenance/hxs-libraries.md#标记库验收)。
 - [x] 按[大规模数据绘图](design/20-large-data-graphics.md#实施顺序与判据)分开验证输入、工作额度与输出。
-- [x] 按[资源约束与回归计划](design/21-hxs-resource-safety.md)完成[编写规则](HXS-STYLE.md)与[规模回归](maintenance/hxs-libraries.md#数据图规模回归)，用共享范围案例核对取组。
-- [x] 按[资源诊断计划](design/21-hxs-resource-safety.md#p2-资源诊断与-helixexpr-协作)接入正式发布的计量接口，核对独立额度、跨文件共享额度和初始化失败时的报告。
+- [x] 完成[编写规则](HXS-STYLE.md)与[规模回归](maintenance/hxs-libraries.md#数据图规模回归)，用共享范围案例核对取组。
+- [x] 接入 HelixExpr 的计量接口，[按源码位置核对扣费](maintenance/hxs-libraries.md#按源码位置核对扣费)，核对独立额度、跨文件共享额度和初始化失败时的报告。
 - [x] 用第二份真实数据复核[取组范围](design/19-layered-graphics.md#b-确定可复用的分组操作)。[单面板试稿](maintenance/hxs-libraries.md#单面板的系列选项)完成 8192 行、32 组的绘制，沿用 HXS。
 - [x] [离线核对四条静态检查规则](maintenance/hxs-libraries.md#静态检查的离线核对)，保留人工审核和 `--profile`，暂不提供 `--lint`。
 - [x] [复合图例对照](design/19-layered-graphics.md#c-验证复合图例的最小需求)完成。分组统计保留散点图例，线点同格用手排试稿，暂不增加编译时关联。
