@@ -19,7 +19,8 @@
 - [x] 用第二份真实数据复核[取组范围](design/19-layered-graphics.md#b-确定可复用的分组操作)。[单面板试稿](maintenance/hxs-libraries.md#单面板的系列选项)完成 8192 行、32 组的绘制，沿用 HXS。
 - [x] [离线核对四条静态检查规则](maintenance/hxs-libraries.md#静态检查的离线核对)，保留人工审核和 `--profile`，暂不提供 `--lint`。
 - [x] [复合图例对照](design/19-layered-graphics.md#c-验证复合图例的最小需求)完成。分组统计保留散点图例，线点同格用手排试稿，暂不增加编译时关联。
-- [ ] 按[分层图形语法与 HXS 绘图库](design/19-layered-graphics.md#实施与验收)验证共享范围与统计结果复用。
+- [x] [面板与共享尺度](design/19-layered-graphics.md#d-验证面板与共享尺度)核对三种共享关系，保留显式轴选项和按显示行求范围的试稿。
+- [ ] 按[统计与几何对照](design/19-layered-graphics.md#e-验证统计和几何能否替换)验证统计结果复用。
 
 [静态导入](spec/programs.md#静态导入)已接入 CLI、Rust 和 WASM。作用域、跨文件诊断、共享求值额度与跨宿主输出见[文件导入 P0 至 P5 验收](maintenance/hxs-libraries.md#实施顺序与验收)。
 

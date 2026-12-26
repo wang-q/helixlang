@@ -164,6 +164,19 @@ fn panels_match_the_independent_topic() {
         body.replace("@batch:series", "@series_rows")
     );
     let expected = compile_with(old, &vars(data)).unwrap();
+    // The same bin uses percentages above and window counts below.
+    let starts: Vec<_> = expected
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            helixlang::Item::Line { pts, .. } if pts.len() == 5 => Some(pts[0]),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(starts.len(), 4);
+    assert_eq!(starts[0].x, starts[2].x);
+    assert!((starts[0].y - (207. + 105. * (23.5918 - 10.) / 50.)).abs() < 0.001);
+    assert!((starts[2].y - (46. + 92. * (659. - 400.) / 500.)).abs() < 0.001);
     for text in [data, &reversed] {
         for program in [body, &revised] {
             assert_eq!(

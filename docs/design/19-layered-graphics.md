@@ -548,7 +548,107 @@ each [0,1] as @i {
 - 若改用自动对数横轴，合并后的原值范围是 1 至 4，取整后显示范围为 1 至 10。目标横坐标变成 `20 + 300 × log10(2)`，约 110.309。标注仍穿过两处样本中心。
 - 若某一面板中目标横坐标出现零次或两次，入口必须指出面板、目标值和匹配数量。仅在全表查第一次出现会把两个端点连到同一面板。
 
-[现有共享范围验收](../maintenance/data-graphics.md#p2-共享范围与刻度)已经检查过部分问题。下一步先考虑抽取“合并显示行的原值范围”。当两个面板都依赖自动范围、刻度筛选或最终宽度时，另行评估是否需要由图表公开其位置映射。禁止在库中复制一份近似刻度算法再假定与编译器一致。
+### 按显示行取原值范围
+
+把下面的函数保存为 `lib/bounds.hxs`。输入为一个面板显示的非空记录数组，列名为 `x`、`y`、`err`，误差为非负半长。横轴取样本中心的最小值和最大值，纵轴取误差线下端的最小值和上端的最大值。函数不扩展常量列，也不决定轴的单位。
+
+```hxs
+rows => {
+    map(@rows,r => @r:x) as @xs;
+    [
+        ["x",[min(@xs),max(@xs)]],
+        ["y",[min(map(@rows,r => @r:y-@r:err)),max(map(@rows,r => @r:y+@r:err))]]
+    ]
+}
+```
+
+### 三种共享关系
+
+保存为 `panels.hxs`。两面板只取各自的行，按横坐标排好再连线。每个面板先核对目标样本，再求范围。两组原值范围各算一次。入口选择四项范围，依次供上图横轴、上图纵轴、下图横轴和下图纵轴使用。
+
+```hxs
+import("lib/bounds.hxs") as @bounds;
+false as @log;
+filter(@shared,r => @r:panel=="top") | sort_by(r => @r:x) as @top;
+filter(@shared,r => @r:panel=="bottom") | sort_by(r => @r:x) as @bottom;
+((rows,panel,x) => {
+    filter(@rows,r => @r:x==@x) as @hits;
+    count(@hits) as @n;
+    [["key",fmt("%(@panel) x=%(@x) matches=%(@n)")],["rows",@hits]] as @entry;
+    row_by_key([@entry],fmt("%(@panel) x=%(@x) matches=1")) as @one;
+    first(@one:rows)
+}) as @sample;
+2 as @target;
+@sample(@top,"top",@target) as @t2;
+@sample(@bottom,"bottom",@target) as @b2;
+@bounds(@top) as @t;
+@bounds(@bottom) as @b;
+((a,b) => [min(first(@a),first(@b)),max(last(@a),last(@b))]) as @merge;
+@merge(@t:x,@b:x) as @x;
+@merge(@t:y,@b:y) as @y;
+[@x,@y,@x,@y] as [@tx,@ty,@bx,@by];
+(r => {
+    first(@r) as @lo;
+    last(@r) as @hi;
+    if(@lo==@hi,max(abs(@lo)*0.1,1),0) as @pad;
+    [@lo-@pad,@hi+@pad]
+}) as @linear;
+((x,y) => {
+    if(@log,[1,10],@linear(@x)) as @xr;
+    @linear(@y) as @yr;
+    options(x_axis=options(min=first(@xr),max=last(@xr),logarithmic=@log),
+            y_axis=options(min=first(@yr),max=last(@yr)))
+}) as @axes;
+@axes(@tx,@ty) as @upper;
+@axes(@bx,@by) as @lower;
+20 as @left;
+320 as @right;
+((v,axis,log) => {
+    (n => if(@log,log10(@n),@n)) as @scale;
+    (@scale(@v)-@scale(@axis:min))/(@scale(@axis:max)-@scale(@axis:min))
+}) as @fraction;
+((row,axes,base) => [
+    @left+(@right-@left)*@fraction(@row:x,@axes:x_axis,@log),
+    @base+100*@fraction(@row:y,@axes:y_axis,false)
+]) as @point;
+draw rect([0,0],[342,310],fill="bg");
+draw text([20,298],"Upper panel",anchor="west",size=13);
+draw chart([@left,180],[@right,280],style=@upper)
+    | line(data=@top,x="x",y="y",error="err",stroke="accent",width=2);
+draw text([20,138],"Lower panel",anchor="west",size=13);
+draw chart([@left,20],[@right,120],style=@lower)
+    | line(data=@bottom,x="x",y="y",error="err",stroke="warm",width=2);
+draw line(@point(@t2,@upper,180),@point(@b2,@lower,20),stroke="text",dash="dotted");
+```
+
+在仓库根目录将入口和库分别放入 `out/layers/d/` 和 `out/layers/d/lib/`。运行下列命令。将解构绑定左侧的四项数组替换为表中的值，保留右侧的变量名。
+
+```console
+$ target/debug/hxs out/layers/d/panels.hxs --data docs/topics/shared.tsv -o out/layers/d/panels.svg
+```
+
+| 四项数组 | 对应的分面 | 上面板目标位置 | 下面板目标位置 |
+| --- | --- | --- | --- |
+| `[@x,@y,@x,@y]` | 双轴共享 `fixed` | (120, 224.4444) | (120, 53.3333) |
+| `[@x,@t:y,@x,@b:y]` | 只共享横轴 `free_y` | (120, 224.4444) | (120, 40) |
+| `[@t:x,@t:y,@b:x,@b:y]` | 双轴独立 `free` | (170, 224.4444) | (20, 40) |
+
+表中使用线性轴。第二行下面板的纵轴为 3 至 8，样本 4 距下边界的高度为 100 × (4 − 3) / (8 − 3) = 20。第三行的横轴各自覆盖两个数据单位，两个面板中横坐标 2 所在的位置相差 150 个绘图单位。若需要竖直连接同一横坐标，两个面板必须共用横轴范围、变换和绘图区左右边界。
+
+把 `false as @log` 改为 `true as @log` 时，这个试稿显式指定两个面板的横轴均为 1 至 10。该范围来自上面的六行对照，只用来验证对数换算。若换表后横坐标超出范围，图表会报错。标注从同一份轴选项读取上下界。刻度由图表生成，库中没有第二套刻度计算。
+
+### 两张表画在同一个面板
+
+把六行表按 `panel` 拆成 `top.tsv`、`bottom.tsv`，各保留表头。传入 `--data top.tsv --data bottom.tsv`。这两层使用相同的单位，横轴最小值来自第一层，最大值来自第二层。纵轴两端都来自第一层的误差端点。
+
+```hxs
+draw chart([0,0],[300,90])
+    | line(data=@top,x="x",y="y",error="err",stroke="accent")
+    | line(data=@bottom,x="x",y="y",error="err",stroke="warm");
+draw line([-10,100],[310,100],stroke="text",dash="dotted");
+```
+
+第一层起点为 (0,10)，第二层终点为 (300,60)。上方虚线超出绘图区，会扩大外框，不参与定轴。与显式指定横轴 1 至 4、纵轴 1 至 10 的图稿比较，两份 SVG 逐字节相同。若两层原来是[分组统计](../topics/groups.md)里的百分比和窗口数，仍需按单位分开纵轴。列类型同为数值不足以决定能否合并。
 
 ## 统计和几何的组合
 
@@ -762,12 +862,18 @@ $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out
 
 ### D 验证面板与共享尺度
 
-- [ ] 分别跑固定双轴、只共享横轴、双轴独立。用上文六行表手算范围，核对 R 的零宽端帽对照。保留默认端帽作为单位不同的反例。
-- [ ] 改误差、绘图区宽度、对数开关和输入行序。检查目标标注、样本中心和共同刻度。增加一个不展示的面板，其极值不能影响已选面板。
-- [ ] 零误差常量列、非正对数端点、越界显式范围、缺少目标、目标重复分别写测试。对比 [chart_shared.rs](../../tests/chart_shared.rs) 的现有覆盖，新增部分只测跨文件和新关系。
-- [ ] 在一张图里混用独立表，验证多层共同影响范围，标注不参加数据范围。百分比和条数不能自动共用纵轴。
+- [x] 分别跑固定双轴、只共享横轴、双轴独立。用上文六行表手算范围，核对 R 的零宽端帽对照。保留默认端帽作为单位不同的反例。
+- [x] 改误差、绘图区宽度、对数开关和输入行序。检查目标标注、样本中心和共同刻度。增加一个不展示的面板，其极值不能影响已选面板。
+- [x] 零误差常量列、非正对数端点、越界显式范围、缺少目标、目标重复分别写测试。对比 [chart_shared.rs](../../tests/chart_shared.rs) 的现有覆盖，新增部分只测跨文件和新关系。
+- [x] 在一张图里混用独立表，验证多层共同影响范围，标注不参加数据范围。百分比和条数不能自动共用纵轴。
 
 通过条件是范围由显示的层和单位决定。若只有网格开关相同，保留原选项写法。若重复部分只涉及数值上下界，先试单独返回上下界的纯函数。
+
+[三种共享关系](#三种共享关系)的 SVG 与手算范围逐一相符。双轴共享版还与[原案例](../topics/shared.md)逐字节相同。输入倒序或加入未显示的 `hidden` 行（横坐标 1000、纵坐标 −1000、误差 20），三种输出均保持原样。改变误差、宽度或对数开关后，标注仍连接两处样本中心，两个面板对应横轴刻度的文字和横坐标一致。六行非零误差共有十二个端帽，每个长 6。
+
+[跨文件回归](../../tests/chart_shared.rs)还检查纵坐标全为 5、误差为 0 的情形。此时不画端帽，标注两端分别在面板高度的中点。把纵轴上界限制为 9 会排除误差端点 10，纵轴取对数时下端点为 0 也会报错。目标缺失或重复时，错误指向入口并含面板名、目标和匹配数量。
+
+[分组统计回归](../../tests/grouped_series.rs)用同一横坐标 3750 核对两个纵轴。上图的 23.5918 按百分比范围 10 至 60 映射，下图的 659 按窗口数范围 400 至 900 映射。本轮保留显式轴选项。`bounds.hxs` 固定了列名和对称误差的含义，仍是试稿。没有新增自动分面、刻度计算或查询图元位置的接口。
 
 ### E 验证统计和几何能否替换
 
@@ -789,7 +895,7 @@ $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out
 | 公开说明 | 标清列、单位、空表、排序、重复值和资源边界。把能运行的入口纳入测试 | 对应试稿 |
 | 后续计划 | 逐项写明交付、保留为案例或停止的原因。未解决的问题保留独立复现 | 对应实验 |
 
-A、B 是当前优先项。C、D、E 可分别得出结论，无需为了完成一个阶段而实现其他阶段的全部候选功能。树图、自动加载远程包和新的函数声明语法不属于这轮工作。
+下一步按 E 核对统计列与几何的关系。C 和 D 的对照保留为试稿。树图、自动加载远程包和新的函数声明语法不属于这轮工作。
 
 ## 复核参考实现
 

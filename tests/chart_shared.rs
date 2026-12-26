@@ -397,3 +397,232 @@ fn explicit_shared_tick_step_places_both_panels_at_the_same_x() {
     }
     assert_eq!(count_text(&fig, "1.5"), 0);
 }
+
+fn trial(heading: &str) -> &'static str {
+    include_str!("../docs/design/19-layered-graphics.md")
+        .split_once(heading)
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0
+}
+
+fn panels(
+    source: &str,
+    rows: &str,
+) -> Result<helixlang::SourceMappedFigure, Vec<helixlang::FileDiag>> {
+    helixlang::compile_with_loader(
+        "panels.hxs",
+        source,
+        &Vars::from([("shared".into(), table::read(rows).unwrap().rows)]),
+        helixlang::Font::builtin(),
+        |id| Ok(id.into()),
+        |id| {
+            assert_eq!(id, "lib/bounds.hxs");
+            Ok(trial("### 按显示行取原值范围").into())
+        },
+    )
+}
+
+#[test]
+fn imported_bounds_follow_the_selected_axes() {
+    let source = trial("### 三种共享关系");
+    let fixed = panels(source, SHARED).unwrap();
+    assert_eq!(
+        svg::to_svg(fixed.figure()),
+        svg::to_svg(&topic(SHARED).unwrap())
+    );
+    let extra = format!("{SHARED}\nhidden\t1000\t-1000\t20\n");
+    let (header, rows) = SHARED.split_once('\n').unwrap();
+    let reversed = format!(
+        "{header}\n{}",
+        rows.lines().rev().collect::<Vec<_>>().join("\n")
+    );
+    for (choice, ranges, x, y) in [
+        (
+            "[@x,@y,@x,@y]",
+            "[[1,4],[1,10],[1,4],[1,10]]",
+            [120., 120.],
+            53.33333,
+        ),
+        (
+            "[@x,@t:y,@x,@b:y]",
+            "[[1,4],[1,10],[1,4],[3,8]]",
+            [120., 120.],
+            40.,
+        ),
+        (
+            "[@t:x,@t:y,@b:x,@b:y]",
+            "[[1,3],[1,10],[2,4],[3,8]]",
+            [170., 20.],
+            40.,
+        ),
+    ] {
+        let program = source.replace("[@x,@y,@x,@y]", choice);
+        let mapped = panels(&program, SHARED).unwrap();
+        let fig = mapped.figure();
+        let expected = panels(&program.replace(choice, ranges), SHARED).unwrap();
+        assert_eq!(svg::to_svg(fig), svg::to_svg(expected.figure()));
+        let target = annotation(fig);
+        assert!(point_close(target[0], P::new(x[0], 224.44444)));
+        assert!(point_close(target[1], P::new(x[1], y)));
+        assert!(point_close(
+            target[0],
+            data_line(fig, palette::get("accent").unwrap(), 3)[1]
+        ));
+        assert!(point_close(
+            target[1],
+            data_line(fig, palette::get("warm").unwrap(), 3)[0]
+        ));
+        for input in [&extra, &reversed] {
+            assert_eq!(
+                svg::to_svg(fig),
+                svg::to_svg(panels(&program, input).unwrap().figure())
+            );
+        }
+    }
+}
+
+#[test]
+fn imported_bounds_keep_the_annotation_on_both_samples() {
+    let source = trial("### 三种共享关系");
+    let changed = SHARED.replace("bottom\t4\t7\t1", "bottom\t4\t7\t5");
+    let constant = "panel\tx\ty\terr\ntop\t1\t5\t0\ntop\t2\t5\t0\nbottom\t2\t5\t0\nbottom\t4\t5\t0\n";
+    for (program, rows, x, upper, lower) in [
+        (
+            source.to_string(),
+            changed.as_str(),
+            120.,
+            216.3636,
+            47.2727,
+        ),
+        (
+            source.replace("320 as @right", "470 as @right"),
+            SHARED,
+            170.,
+            224.4444,
+            53.3333,
+        ),
+        (
+            source.replace("false as @log", "true as @log"),
+            SHARED,
+            110.309,
+            224.4444,
+            53.3333,
+        ),
+        (source.to_string(), constant, 120., 230., 70.),
+    ] {
+        let mapped = panels(&program, rows).unwrap();
+        let fig = mapped.figure();
+        let target = annotation(fig);
+        for (i, ink, y) in [(0, "accent", upper), (1, "warm", lower)] {
+            assert!(point_close(target[i], P::new(x, y)));
+            let samples = data_line(
+                fig,
+                palette::get(ink).unwrap(),
+                if rows == constant { 2 } else { 3 },
+            );
+            assert!(point_close(target[i], samples[1 - i]));
+        }
+        let caps = fig.items.iter().filter(|item| matches!(
+            item, Item::Line { pts, style, .. } if pts.len() == 2 && style.width == 2.
+                && close(pts[0].y, pts[1].y) && close(pts[1].x - pts[0].x, 6.)
+        )).count();
+        assert_eq!(caps, if rows == constant { 0 } else { 12 });
+        let ticks = |baseline: f32| {
+            fig.items
+                .iter()
+                .filter_map(|item| match item {
+                    Item::Text { text, pos, .. } if close(pos.y, baseline) => {
+                        Some((text.as_str(), pos.x))
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let top = ticks(160.);
+        assert!(top.len() >= 2);
+        assert_eq!(top, ticks(0.));
+    }
+}
+
+#[test]
+fn imported_bounds_reject_invalid_limits_and_ambiguous_targets() {
+    let source = trial("### 三种共享关系");
+    for (program, rows, message) in [
+        (
+            source.replace("@linear(@y) as @yr", "[1,9] as @yr"),
+            SHARED.to_string(),
+            "include all data and error bars",
+        ),
+        (
+            source.replace("y_axis=options(", "y_axis=options(logarithmic=true,"),
+            SHARED.replace("top\t1\t2\t1", "top\t1\t2\t2"),
+            "positive limits",
+        ),
+        (
+            source.to_string(),
+            SHARED.replace("top\t2\t5\t1", ""),
+            "top x=2 matches=0",
+        ),
+        (
+            source.to_string(),
+            format!("{SHARED}\nbottom\t2\t9\t1"),
+            "bottom x=2 matches=2",
+        ),
+    ] {
+        let errors = panels(&program, &rows).unwrap_err();
+        assert!(
+            errors
+                .iter()
+                .any(|e| e.file == "panels.hxs" && e.diag.msg.contains(message)),
+            "{errors:?}"
+        );
+    }
+}
+
+#[test]
+fn independent_tables_train_one_axis_pair_without_the_annotation() {
+    let mut vars = Vars::new();
+    let (header, rows) = SHARED.split_once('\n').unwrap();
+    for panel in ["top", "bottom"] {
+        let selected = rows
+            .lines()
+            .filter(|line| line.starts_with(panel))
+            .collect::<Vec<_>>()
+            .join("\n");
+        vars.insert(
+            panel.into(),
+            table::read(&format!("{header}\n{selected}")).unwrap().rows,
+        );
+    }
+    let source = trial("### 两张表画在同一个面板");
+    let expected = source.replace(
+        "chart([0,0],[300,90])",
+        "chart([0,0],[300,90],x_axis=options(min=1,max=4),y_axis=options(min=1,max=10))",
+    );
+    let marked = compile_with(source, &vars).unwrap();
+    assert_eq!(
+        svg::to_svg(&marked),
+        svg::to_svg(&compile_with(&expected, &vars).unwrap())
+    );
+    let mut unmarked = marked;
+    assert!(matches!(unmarked.items.pop(), Some(Item::Line { .. })));
+    let chart = source.split_once("draw line(").unwrap().0;
+    let plain = compile_with(chart, &vars).unwrap();
+    // Remove the outer ink bounds of the annotation as well as its item.
+    unmarked.bounds = plain.bounds;
+    assert_eq!(svg::to_svg(&unmarked), svg::to_svg(&plain));
+    assert_eq!(
+        data_line(&unmarked, palette::get("accent").unwrap(), 3)[0],
+        P::new(0., 10.)
+    );
+    assert_eq!(
+        data_line(&unmarked, palette::get("warm").unwrap(), 3)[2],
+        P::new(300., 60.)
+    );
+}
