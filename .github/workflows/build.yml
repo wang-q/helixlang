@@ -60,6 +60,8 @@ jobs:
         run: cargo test --locked
       - name: Check grouped panel parity
         run: cargo test --locked --example grouped
+      - name: Check grouped scatter input and PNG output
+        run: python3 tools/test_grouped_grid.py
       - name: Check selectable SVG fonts in a headless browser
         run: python3 tools/check_svg_fonts.py
 

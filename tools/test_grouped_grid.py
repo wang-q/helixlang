@@ -1,12 +1,16 @@
 """Check the streaming input for the grouped numeric scatter example."""
 
 import io
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "examples"))
 from grouped_grid import split_grid
 
 
@@ -38,6 +42,62 @@ class GridTests(unittest.TestCase):
             with self.subTest(text=text), tempfile.TemporaryDirectory() as directory:
                 with self.assertRaisesRegex(ValueError, reason):
                     split_grid(io.StringIO(text), Path(directory))
+
+
+class GridCliTests(unittest.TestCase):
+    data = (b"part\tx\ty\r\nleft\t30\t40\r\nmiddle\t50\t60\r\n"
+            b"right\t70\t80\r\nleft\t10\t20\r\n")
+
+    @classmethod
+    def setUpClass(cls):
+        subprocess.run(["cargo", "build", "--locked", "--bin", "hxs"], cwd=ROOT, check=True)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="grid test ")
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.scratch = self.root / "scratch"
+        self.scratch.mkdir()
+        self.env = dict(os.environ, PYTHONIOENCODING="ascii",
+                        PATH=str(ROOT / "target/debug") + os.pathsep + os.environ["PATH"],
+                        TMPDIR=str(self.scratch), TEMP=str(self.scratch), TMP=str(self.scratch))
+        doc = (ROOT / "docs/INTEGRATIONS.md").read_text(encoding="utf-8")
+        entry = doc.split("### 分组绘制数值表\n")[1].split("```hxs\n")[1].split("\n```")[0]
+        (self.root / "main.hxs").write_text(entry, encoding="utf-8")
+        (self.root / "lib").mkdir()
+        shutil.copy(ROOT / "library/groups.hxs", self.root / "lib")
+
+    def render(self, data):
+        result = subprocess.run(
+            [sys.executable, ROOT / "examples/grouped_grid.py", "main.hxs", "grid.png"],
+            cwd=self.root, env=self.env, input=data, capture_output=True,
+        )
+        self.assertEqual(list(self.scratch.iterdir()), [])
+        return result
+
+    def test_utf8_pipe_matches_explicit_series(self):
+        result = self.render(b"\xef\xbb\xbf" + self.data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (self.root / "direct.hxs").write_text(
+            """draw chart([0,0],[1000,1000],x_axis=options(min=0,max=999),
+                y_axis=options(min=0,max=999))
+                | scatter(x=[50],y=[60],stroke="warm")
+                | scatter(x=[30,10],y=[40,20],stroke="accent")
+                | scatter(x=[70],y=[80],stroke="accent");""", encoding="utf-8")
+        subprocess.run([ROOT / "target/debug/hxs", "direct.hxs", "-o", "direct.png"],
+                       cwd=self.root, env=self.env, check=True)
+        self.assertEqual((self.root / "grid.png").read_bytes(),
+                         (self.root / "direct.png").read_bytes())
+
+    def test_input_and_compiler_failures(self):
+        result = self.render(self.data + b"left\tbad\t1\n")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b"line 6: invalid x", result.stderr)
+        (self.root / "lib/groups.hxs").unlink()
+        result = self.render(self.data)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"groups.hxs", result.stderr)
+        self.assertFalse((self.root / "grid.png").exists())
 
 
 if __name__ == "__main__":

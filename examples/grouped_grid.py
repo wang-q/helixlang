@@ -56,6 +56,7 @@ def main():
     parser.add_argument("entry")
     parser.add_argument("output")
     args = parser.parse_args()
+    sys.stdin.reconfigure(encoding="utf-8", errors="strict")
     with tempfile.TemporaryDirectory() as directory:
         try:
             paths = split_grid(sys.stdin, Path(directory))

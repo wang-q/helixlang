@@ -234,7 +234,7 @@ draw concat(chart([0,0],[1000,1000],x_axis=options(min=0,max=999),
 
 ### 从一张混合长表绘制分组散点
 
-[制表示例](../examples/grouped_grid.py)从标准输入逐行读取 TSV，按分表名写入临时目录，再调用上节的图稿。第一行依次为 `part`、`x`、`y`，各字段用制表符分隔。`part` 指定 left、middle 或 right，图稿再把这三张表分到 a、b 两组。每张表内保留输入次序和重复行，跨表覆盖次序由图稿决定。
+[制表示例](../examples/grouped_grid.py)从标准输入逐行读取 UTF-8 TSV，首行可带 BOM。脚本按分表名写入临时目录，再调用上节的图稿。第一行依次为 `part`、`x`、`y`，各字段用制表符分隔。`part` 指定 left、middle 或 right，图稿再把这三张表分到 a、b 两组。每张表内保留输入次序和重复行，跨表覆盖次序由图稿决定。
 
 在仓库根目录准备好上节的 `main.hxs` 和 `lib/groups.hxs`，确认能从 PATH 调用 `hxs`。已有长表时只需运行第二条命令。
 
