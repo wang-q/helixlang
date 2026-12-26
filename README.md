@@ -113,6 +113,12 @@ to `lib/marks.hxs` under the entry directory. After
 `import("lib/marks.hxs") as @marks;`, use `@marks:dot("accent",3)` for a
 filled circle or `@marks:barred("warm",3,2)` for a circle with a horizontal bar.
 
+For grouped series, copy [groups.hxs](library/groups.hxs) to `lib/groups.hxs`
+and use `import("lib/groups.hxs") as @groups;`. The function
+`@groups:split(@rows,@styles,"panel")` matches the text column `panel` to
+each style's unique `key`. It returns nonempty groups in style order,
+with the original rows in input order. See the [example](docs/INTEGRATIONS.md#分组库).
+
 ## Export a figure
 
 Run these examples from the repository root.

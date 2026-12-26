@@ -63,13 +63,15 @@ def main():
         page = pages / "gallery" / filename
         page.write_bytes(page.read_bytes().replace(b"__WASM_VERSION__", version.encode()))
 
-    subprocess.run(["node", "tools/test_gallery.mjs", pages / "gallery"], check=True)
     with tempfile.TemporaryDirectory() as tmp, ZipFile(archive) as bundle:
-        if bundle.read("helixlang/library/marks.hxs") != (ROOT / "library/marks.hxs").read_bytes():
-            raise SystemExit("Unexpected marks library in skill archive")
+        for lib in ("marks.hxs", "groups.hxs"):
+            if bundle.read(f"helixlang/library/{lib}") != (ROOT / "library" / lib).read_bytes():
+                raise SystemExit(f"Unexpected {lib} in skill archive")
         bundle.extractall(tmp)
         env = os.environ.copy()
         env.pop("HXS_WASM", None)
+        subprocess.run(["node", "tools/test_gallery.mjs", pages / "gallery",
+                        Path(tmp) / "helixlang"], env=env, check=True)
         subprocess.run(["node", "helixlang/tools/selftest.mjs"], cwd=tmp, env=env, check=True)
 
 

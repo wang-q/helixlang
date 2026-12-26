@@ -18,6 +18,13 @@ fn block<'a>(doc: &'a str, heading: &str) -> &'a str {
         .0
 }
 
+fn public_split(program: &str) -> String {
+    format!(
+        "import('lib/groups.hxs') as @by;\n{}",
+        program.replace("@batch:split", "@by:split")
+    )
+}
+
 fn run(
     body: &str,
     vars: &Vars,
@@ -31,6 +38,10 @@ fn run_profiled(
     profile: Option<&mut WorkProfile>,
 ) -> Result<helixlang::SourceMappedFigure, Vec<helixlang::FileDiag>> {
     let files: std::collections::BTreeMap<String, String> = [
+        (
+            "lib/groups.hxs".into(),
+            include_str!("../library/groups.hxs").into(),
+        ),
         (
             "lib/series.hxs".into(),
             block(OLD, "### 方案一 按组追加系列").into(),
@@ -107,6 +118,14 @@ fn both_orders_match_their_original_series_and_scale_to_128_groups() {
             let mapped = run_profiled(&single, &vars, Some(&mut profile)).unwrap();
             check_charges(&profile);
             let actual = svg::to_svg(mapped.figure());
+            if n >= 1024 {
+                let mut charges = WorkProfile::default();
+                let public =
+                    run_profiled(&public_split(&single), &vars, Some(&mut charges))
+                        .unwrap();
+                assert_eq!(actual, svg::to_svg(public.figure()));
+                assert!(charges.charged < profile.charged);
+            }
             if n <= 4096 {
                 let mut baseline = WorkProfile::default();
                 let original = run_profiled(&new, &vars, Some(&mut baseline)).unwrap();
@@ -178,7 +197,7 @@ fn panels_match_the_independent_topic() {
     assert!((starts[0].y - (207. + 105. * (23.5918 - 10.) / 50.)).abs() < 0.001);
     assert!((starts[2].y - (46. + 92. * (659. - 400.) / 500.)).abs() < 0.001);
     for text in [data, &reversed] {
-        for program in [body, &revised] {
+        for program in [body, &revised, &public_split(&revised)] {
             assert_eq!(
                 svg::to_svg(run(program, &vars(text)).unwrap().figure()),
                 svg::to_svg(&expected)
@@ -514,7 +533,7 @@ fn dominant_bases_keep_style_order_and_a_single_c_point() {
     for input in [data, &reversed] {
         let vars =
             Vars::from([("composition".into(), table::read(input).unwrap().rows)]);
-        for program in [current, &original] {
+        for program in [current, &original, &public_split(current)] {
             let fig = run(program, &vars).unwrap();
             assert_eq!(svg::to_svg(fig.figure()), svg::to_svg(&expected));
         }

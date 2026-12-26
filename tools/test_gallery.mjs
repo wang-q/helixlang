@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { lintText } from '../skills/helixlang/tools/lint.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
 const root = process.argv[2] ?? 'target/wasm-dist/pages/gallery';
@@ -75,6 +76,32 @@ assert.equal(draw(chart, panelData).svg, draw('draw chart([0,0],[200,100]) | ' +
   'line([-2,0],[2,0],stroke="text")]),legend="A");').svg);
 assert.equal(draw(pair, panelData).svg, draw('draw circle([10,10],3,fill="accent");' +
   'draw circle([30,10],6,fill="warm"); draw line([28,10],[32,10],stroke="text");').svg);
+
+// Run the published entry through the worker and the unpacked skill.
+const splitSource = file('../INTEGRATIONS.md').toString().split('### 分组库\n')[1]
+  .split('```hxs\n')[1].split('\n```')[0];
+const splitInput = {
+  entry: 'main.hxs', files: {'lib/groups.hxs': file('../library/groups.hxs').toString()},
+  tables: {shared: file('../topics/shared.tsv').toString()},
+};
+const splitSvg = draw(splitSource, splitInput, true);
+assert.match(splitSvg.svg, /data-hxs-line="11"/);
+assert.equal(splitSvg.plain_svg, draw(`draw chart([0,0],[300,120])
+  | line(x=[2,3,4],y=[4,6,7],error=[1,2,1],stroke="warm",legend="bottom")
+  | line(x=[1,2,3],y=[2,5,8],error=[1,1,2],stroke="accent",legend="top");`).svg);
+const badSplit = splitSource.replace('"bottom"', '"absent"');
+const splitError = compile(badSplit, splitInput).diagnostics[0];
+assert.equal(splitError.file, 'lib/groups.hxs');
+assert.match(splitError.msg, /no row .bottom.*main.hxs:6:/s);
+if (process.argv[3]) {
+  const skill = process.argv[3];
+  const {loadCompiler} = await import(pathToFileURL(join(skill, 'tools/render.mjs')));
+  const host = await loadCompiler();
+  const files = {'lib/groups.hxs': readFileSync(join(skill, 'library/groups.hxs'), 'utf8')};
+  const data = {...splitInput, files};
+  assert.equal(host.compile(splitSource, data).svg, splitSvg.plain_svg);
+  assert.equal(host.compile(badSplit, data).diagnostics[0].msg, splitError.msg);
+}
 
 // Compare the same value inline and through a binding. Commas delimit
 // arguments. Pipes adapt corpus values to particular drawing types.

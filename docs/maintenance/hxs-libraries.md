@@ -245,6 +245,21 @@ CLI 另测根目录外的符号链接、输出的硬链接和旧图保留。
 
 另把标记换成 `@marks:dot("accent",3)`，再与 `mark="Circle",stroke="accent"` 对照。两图均为 28 项，样本和图例中心相同。前者写出半径 3 的圆，后者在本例中写出从圆心向右伸出 4 的路径。两者不能只按图元数量判定等价。把 `dot` 调用换成 `group([circle([0,0],3,fill="accent")])` 后，SVG 逐字节相同。
 
+## 分组库验收
+
+[入口示例](../INTEGRATIONS.md#分组库)用 `shared.tsv` 画两组带误差的折线。`cargo test --test groups_library --test grouped_series` 从文档读取入口，用 Rust 文件表和空目录中的 CLI 编译，与分别指定两组数据的图稿对照。再用 `groups.tsv` 和 `composition.tsv` 核对样式顺序及其反序。缺键、键类型混用和未使用的重复样式键在库内检查。未知颜色和非法标记指向入口的选项，缺列、负误差和对数轴上的非正端点指向入口的 `draw`。
+
+用下文单面板试稿的 8192 行、32 组输入，保留 `batch.hxs` 和 `series_rows.hxs`，在入口首行加 `import("lib/groups.hxs") as @groups;`，将 `@batch:split` 换成 `@groups:split`。用发行构建的 `hxs --profile` 读取求值工作量，分别与同一绘制次序的试稿比对 SVG。
+
+| 绘制次序 | 试稿 | 分组库 | SVG 对照 |
+| --- | ---: | ---: | --- |
+| 按组 | 792244 | 454899 | 逐字节相同 |
+| 按层 | 792191 | 454846 | 逐字节相同 |
+
+两种次序各生成 8314 个图元。`group_by` 分别对样式和数据分组，省去按键排序和切片。每个数据组仍需查找样式，筛选样式时也要查找用过的键。组数和样式数同时增加时，查找次数可能随两者的乘积增长。分组后的行仍占内存，表中数值不能推算百万行的峰值内存。
+
+`python3 tools/package_wasm.py` 核对站点 Worker 和解包后的技能，比较入口输出和缺少样式键的诊断。`python3 tools/check_release.py <archive>` 逐字节核对两个库，再用分组结果中的半径调用标记库。
+
 ## 实施顺序与验收
 
 | 阶段 | 要做的事 | 通过条件 |

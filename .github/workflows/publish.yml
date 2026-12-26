@@ -71,7 +71,7 @@ jobs:
         run: cargo zigbuild --locked --release --target x86_64-unknown-linux-gnu.2.17
       - name: Package
         run: |
-          tar -czf hxs-x86_64-unknown-linux-gnu.tar.gz library/marks.hxs \
+          tar -czf hxs-x86_64-unknown-linux-gnu.tar.gz library/marks.hxs library/groups.hxs \
             -C target/x86_64-unknown-linux-gnu/release hxs
       - name: Verify the packaged CLI
         run: python3 tools/check_release.py hxs-x86_64-unknown-linux-gnu.tar.gz
@@ -107,7 +107,7 @@ jobs:
         run: cargo build --locked --release --target aarch64-apple-darwin
       - name: Package
         run: |
-          tar -czf hxs-aarch64-apple-darwin.tar.gz library/marks.hxs \
+          tar -czf hxs-aarch64-apple-darwin.tar.gz library/marks.hxs library/groups.hxs \
             -C target/aarch64-apple-darwin/release hxs
       - name: Verify the packaged CLI
         run: python3 tools/check_release.py hxs-aarch64-apple-darwin.tar.gz

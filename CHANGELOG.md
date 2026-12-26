@@ -12,6 +12,10 @@ matches on `Var` and `Item` for the new variants. For `Item::Markers(batch)`,
 read `batch.centers()` or iterate over `batch.paths()` in paint order.
 Each batch has one source origin.
 
+The new `library/groups.hxs` exports `split(rows,styles,g)` to validate
+text keys and group records in style order while retaining input order
+within each group.
+
 The source library `library/marks.hxs` exports `dot` and `barred` for
 standalone drawings, scatter series and their legends. Copy the file
 into the drawing project and import it explicitly.

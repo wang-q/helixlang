@@ -14,23 +14,29 @@ def check(archive):
         windows = archive.suffix == ".zip"
         name = "hxs.exe" if windows else "hxs"
         exe = root / name
-        marks = root / "library/marks.hxs"
-        marks.parent.mkdir()
+        libraries = ["library/marks.hxs", "library/groups.hxs"]
+        (root / "library").mkdir()
         if windows:
             with zipfile.ZipFile(archive) as package:
                 exe.write_bytes(package.read(name))
                 names = {n.replace("\\", "/"): n for n in package.namelist()}
-                marks.write_bytes(package.read(names["library/marks.hxs"]))
+                for lib in libraries:
+                    (root / lib).write_bytes(package.read(names[lib]))
         else:
             with tarfile.open(archive) as package:
                 exe.write_bytes(package.extractfile(name).read())
-                marks.write_bytes(package.extractfile("library/marks.hxs").read())
+                for lib in libraries:
+                    (root / lib).write_bytes(package.extractfile(lib).read())
             exe.chmod(0o755)
-        if marks.read_bytes() != Path("library/marks.hxs").read_bytes():
-            raise SystemExit("Packaged marks library differs from source")
+        for lib in libraries:
+            if (root / lib).read_bytes() != Path(lib).read_bytes():
+                raise SystemExit(f"Packaged {lib} differs from source")
         (root / "main.hxs").write_text(
             'import("library/marks.hxs") as @marks;\n'
-            'draw @marks:dot("accent",3);\n'
+            'import("library/groups.hxs") as @groups;\n'
+            '[[["key","A"],["r",3]]] as @rows;\n'
+            'first(@groups:split(@rows,@rows,"key")) as @part;\n'
+            'draw @marks:dot("accent",@part:style:r);\n'
             'draw @marks:barred("warm",6,2) | with(at=[30,10]);\n',
             encoding="utf-8",
         )

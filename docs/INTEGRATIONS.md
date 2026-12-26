@@ -178,6 +178,32 @@ import("lib/marks.hxs") as @marks;
 
 这里的 3 和 2 是这组图选用的尺寸。把颜色传给局部函数后，每组得到自己的标记。若同一项目还有别的图使用这张样式表，可把上面两行和样式数组放进 `lib/styles.hxs`，在该文件中改用 `import("marks.hxs") as @marks;`，以数组为末表达式。主图只需导入 `lib/styles.hxs` 并绑定为 `@styles`。
 
+### 分组库
+
+把[分组库源码](../library/groups.hxs)复制到入口目录下的 `lib/groups.hxs`。它只导出 `split(rows,styles,g)`。前两项是记录数组，`g` 是数据表中分组列的名称。分组列和样式表的 `key` 都用文本，区分大小写，不把数字转换成文本。
+
+将下面的入口保存为 `main.hxs`，把[六行样本](topics/shared.tsv)放在同一目录，运行 `hxs main.hxs --data shared.tsv`。
+
+```hxs
+import("lib/groups.hxs") as @groups;
+[
+    [["key","bottom"],["ink","warm"]],
+    [["key","top"],["ink","accent"]]
+] as @styles;
+@groups:split(@shared,@styles,"panel") as @parts;
+map(@parts,p => {
+    @p:style as @s;
+    ["line",options(data=@p:rows,x="x",y="y",error="err",stroke=@s:ink,legend=@s:key)]
+}) as @items;
+draw concat(chart([0,0],[300,120]),[["items",@items]]);
+```
+
+结果按样式表次序排列，每项有两个字段。`style` 是完整的样式记录，`rows` 是该组全部原始记录，保留输入次序和重复行。样本表以 top 开头，图中仍先画 bottom，图例也按 bottom、top 排列。颜色和误差列在入口里指定。分组函数不换算单位，也不按横坐标重排。
+
+样式表里没有观测的组跳过。即使没有观测，样式键也必须唯一，重复时 `zip_strict` 报告预期长度 1 和实际条数。数据里有未知组时，`row_by_key` 报告缺少的键。缺少分组字段或键值类型不符时，`group_by` 在取键处报错。空数据数组与合法样式表得到 `[]`，此时入口应先决定是否绘图。任一数组为 `null` 时返回 `null`。只有一行的组仍返回数组，是否连线由图稿决定。
+
+多面板共用同一批行时可复用 `@parts`。数据量大时，分组结果和各系列选项都计入求值工作量。实测规模见[分组库验收](maintenance/hxs-libraries.md#分组库验收)。
+
 ## Rust 调用方直接生成图元
 
 [分组图样例](../examples/grouped.rs)只使用公开接口。它读取[同一张表](topics/groups.tsv)，
