@@ -462,4 +462,65 @@ draw text([242,10],"Bin center (kb)", size=11);
 
 [回归测试](../../tests/grouped_series.rs)直接读取两篇设计中的程序。小表按各自的绘制顺序与旧入口逐字节比较。大表检查各组折线的全部顶点、圆形路径数、图例数和总图元数。另用样式逆序、同名图例、重复横坐标、空表、未使用的重复键和未知组检查输出与报错来源。真实双面板分别读入原表和倒序表，两次都与分组统计案例的 SVG 逐字节相同。
 
-目前保留为试稿。下一步按[分组操作的验收条件](19-layered-graphics.md#b-确定可复用的分组操作)选取第二份真实长表。先核对取组、样式顺序和缺组行为，再决定公共库的范围。线宽、排序与图例归属仍由图稿决定。
+阶段 F 用[第二份真实数据](#各位置占比最高的碱基)复核[分组操作的验收条件](19-layered-graphics.md#b-确定可复用的分组操作)。
+
+## 阶段 F 单面板的记录数组
+
+在[阶段 E](#阶段-e-的结果)的 8192 行输入上，先用 [`--profile` 定位扣费](../maintenance/hxs-libraries.md#按源码位置核对扣费)。原来的 `options` 把整组数据放进选项，随后设置标记与图例时，两次 `with` 返回的值都带有这些行。只合并这两次修改，仍会在第 29 组超限。
+
+### 最后附上数据行
+
+保存为 `lib/series_rows.hxs`，与原来的 `lib/batch.hxs`、`lib/series.hxs` 放在一起。该函数只替换 `batch` 中的 `series`。先完成样式修改，再给折线和点各追加一个 `data` 字段。这里的 `@base` 只含列名、颜色和宽度等选项，不能预先包含同名字段。
+
+```hxs
+(parts,x,y,show) => map(@parts,p => {
+    @p:style as @s;
+    sort_by(@p:rows,r => [lookup(@r,@x),lookup(@r,@y)]) as @data;
+    options(x=@x,y=@y,stroke=@s:ink,width=2) as @base;
+    @base | with(mark=@s:mark) as @dots;
+    if(@show,@dots | with(legend=@s:legend),@dots) as @style;
+    [["data",@data]] as @rows;
+    [
+        ["lines",if(count(@data)>1,[["line",concat(@base,@rows)]],[])],
+        ["dot",["scatter",concat(@style,@rows)]]
+    ]
+})
+```
+
+排序仍按横坐标、纵坐标依次比较。单点组只画散点，图例仍由散点提供。若列名为 `t`、`z`，纵坐标缺失时，诊断仍指向列 `z` 和排序后的组内行号。改用两个数值数组也能画完整幅图，缺失列的诊断却会写成 `y`。
+
+### 单面板一次求值
+
+保存为 `single.hxs`，使用[原来的长表和样式表](#两种覆盖次序)。将 `by_group` 换成 `by_layer` 即可先画全部折线再画散点。
+
+```hxs
+import("lib/batch.hxs") as @batch;
+import("lib/series_rows.hxs") as @series_rows;
+draw @batch:by_group(chart([0,0],[200,120]),
+    @series_rows(@batch:split(@rows,@styles,"k"),"t","z",true));
+```
+
+同一面板只用一次的分组和系列直接传给下一层。若把系列绑定到顶层的 `@sets` 再交给 `draw`，绘图表达式重新装入这个值时，折线和散点所带的数据都计入输入。即使已经构造完 32 组，仍可能在装入时超限。多个面板共用分组时，保留[共用一次分组](#共用一次分组)的 `@parts`，以免各面板重新按组键排序。各面板仍各自按坐标排序。不同写法的扣费和内存见[单面板验收](../maintenance/hxs-libraries.md#单面板的系列选项)。
+
+### 各位置占比最高的碱基
+
+把[碱基组成表](../topics/composition.tsv)作为 `@composition` 读入。每个位置只取占比最高的一项，并列时按 G、A、T、C 取第一项。图例按样式表的 T、C、A、G 排列。折线连接同一种碱基占比最高的各个位置，例如 G 从第 2 位连到第 6 位。C 只在第 1 位出现，图中只有一个圆点。
+
+```hxs
+import("lib/batch.hxs") as @batch;
+import("lib/series_rows.hxs") as @series_rows;
+map(@composition,r => {
+    [@r:g,@r:a,@r:t,@r:c] as @values;
+    max(@values) as @peak;
+    first(filter_index(@values,v => @v==@peak)) as @i;
+    [["position",@r:pos],["base",item(["G","A","T","C"],@i)],["percent",@peak]]
+}) as @rows;
+[
+    [["key","T"],["ink","warm"],["mark","Diamond"],["legend","T"]],
+    [["key","C"],["ink","base_c"],["mark","Circle"],["legend","C"]],
+    [["key","A"],["ink","accent"],["mark","Triangle"],["legend","A"]],
+    [["key","G"],["ink","text"],["mark","Circle"],["legend","G"]]
+] as @styles;
+draw @batch:by_group(chart([0,0],[200,120]),
+    @series_rows(@batch:split(@rows,@styles,"base"),"position","percent",true));
+```

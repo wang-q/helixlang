@@ -40,6 +40,10 @@ fn run_profiled(
             block(OLD, "### 方案二 先取组，再分别绘制整层").into(),
         ),
         (
+            "lib/series_rows.hxs".into(),
+            block(NEW, "### 最后附上数据行").into(),
+        ),
+        (
             "lib/batch.hxs".into(),
             block(NEW, "### 一次组装系列").into(),
         ),
@@ -95,10 +99,22 @@ fn both_orders_match_their_original_series_and_scale_to_128_groups() {
             (1024, 128),
             (2048, 32),
             (4096, 32),
+            (8192, 32),
         ] {
             let vars = inputs(n, g);
-            let mapped = run(&new, &vars).unwrap();
+            let single = block(NEW, "### 单面板一次求值").replace("by_group", mode);
+            let mut profile = WorkProfile::default();
+            let mapped = run_profiled(&single, &vars, Some(&mut profile)).unwrap();
+            check_charges(&profile);
             let actual = svg::to_svg(mapped.figure());
+            if n <= 4096 {
+                let mut baseline = WorkProfile::default();
+                let original = run_profiled(&new, &vars, Some(&mut baseline)).unwrap();
+                assert_eq!(actual, svg::to_svg(original.figure()));
+                if n >= 1024 {
+                    assert!(profile.charged < baseline.charged);
+                }
+            }
             if n >= 1024 {
                 if n == 1024 {
                     assert_eq!(mapped.figure().items.len(), n + 28 + 3 * g);
@@ -143,12 +159,18 @@ fn panels_match_the_independent_topic() {
     let vars = |text| Vars::from([("groups".into(), table::read(text).unwrap().rows)]);
     let old = block(include_str!("../docs/topics/groups.md"), "### 长表与样式表");
     let body = block(NEW, "### 共用一次分组");
+    let revised = format!(
+        "import('lib/series_rows.hxs') as @series_rows;\n{}",
+        body.replace("@batch:series", "@series_rows")
+    );
     let expected = compile_with(old, &vars(data)).unwrap();
     for text in [data, &reversed] {
-        assert_eq!(
-            svg::to_svg(run(body, &vars(text)).unwrap().figure()),
-            svg::to_svg(&expected)
-        );
+        for program in [body, &revised] {
+            assert_eq!(
+                svg::to_svg(run(program, &vars(text)).unwrap().figure()),
+                svg::to_svg(&expected)
+            );
+        }
     }
 }
 
@@ -167,7 +189,7 @@ fn unknown_groups_keep_the_library_diagnostic() {
 
 #[test]
 fn style_order_ties_and_unused_styles() {
-    let body = block(NEW, "### 两种覆盖次序");
+    let body = block(NEW, "### 单面板一次求值");
     let mut vars = inputs(3, 2);
     let data = "t\tk\tz\n2\tK0\t4\n1\tK1\t3\n2\tK0\t2";
     let styles = "key\tink\tmark\tlegend\nunused\taccent\tCircle\tHidden\nK1\twarm\tDiamond\tSame\nK0\taccent\tCircle\tSame";
@@ -427,4 +449,80 @@ fn check_charges(report: &WorkProfile) {
         report.charged
     );
     assert!(report.sites.values().all(|s| s.inclusive >= s.exclusive));
+}
+
+#[test]
+fn late_data_preserves_column_names_and_row_numbers() {
+    for (row, value) in [(0, None), (1, Some(helixlang::Var::Text("bad".into())))] {
+        let mut vars = inputs(2, 1);
+        let helixlang::Var::Records(rows) = vars.get_mut("rows").unwrap() else {
+            unreachable!()
+        };
+        rows[row].remove("z");
+        if let Some(value) = value {
+            rows[row].insert("z".into(), value);
+        }
+        let error = |heading| {
+            let errors = run(block(NEW, heading), &vars).unwrap_err();
+            assert_eq!(errors[0].file, "main.hxs");
+            errors[0].diag.msg.clone()
+        };
+        let msg = error("### 单面板一次求值");
+        assert!(
+            msg.contains(&format!("column `z` at data row {}", row + 1)),
+            "{msg}"
+        );
+        assert_eq!(msg, error("### 两种覆盖次序"));
+    }
+}
+
+#[test]
+fn dominant_bases_keep_style_order_and_a_single_c_point() {
+    let data = include_str!("../docs/topics/composition.tsv");
+    let (header, rows) = data.split_once('\n').unwrap();
+    let reversed = format!(
+        "{header}\n{}",
+        rows.lines().rev().collect::<Vec<_>>().join("\n")
+    );
+    let expected = helixlang::compile(r#"
+        draw chart([0,0],[200,120])
+            | line(x=[3,4,5],y=[28,28.5,27.54641244355243],stroke="warm",width=2)
+            | scatter(x=[3,4,5],y=[28,28.5,27.54641244355243],stroke="warm",width=2,mark="Diamond",legend="T")
+            | scatter(x=[1],y=[27.2],stroke="base_c",width=2,mark="Circle",legend="C")
+            | line(x=[7,8,9],y=[26.7,26.55,27.05],stroke="accent",width=2)
+            | scatter(x=[7,8,9],y=[26.7,26.55,27.05],stroke="accent",width=2,mark="Triangle",legend="A")
+            | line(x=[2,6],y=[27.963981990995496,27.05],stroke="text",width=2)
+            | scatter(x=[2,6],y=[27.963981990995496,27.05],stroke="text",width=2,mark="Circle",legend="G");
+    "#).unwrap();
+    let current = block(NEW, "### 各位置占比最高的碱基");
+    let original = current
+        .replace("import(\"lib/series_rows.hxs\") as @series_rows;\n", "")
+        .replace("@series_rows(", "@batch:series(");
+    for input in [data, &reversed] {
+        let vars =
+            Vars::from([("composition".into(), table::read(input).unwrap().rows)]);
+        for program in [current, &original] {
+            let fig = run(program, &vars).unwrap();
+            assert_eq!(svg::to_svg(fig.figure()), svg::to_svg(&expected));
+        }
+    }
+}
+
+#[test]
+fn split_keeps_input_order_within_a_trajectory() {
+    let mut vars = inputs(4, 2);
+    let data = "t\tk\tz\n3\tK0\t4\n1\tK1\t3\n1\tK0\t2\n2\tK0\t5";
+    vars.insert("rows".into(), table::read(data).unwrap().rows);
+    let program = r#"
+        import("lib/batch.hxs") as @batch;
+        first(@batch:split(@rows,@styles,"k")) as @part;
+        draw chart([0,0],[200,120]) | line(data=@part:rows,x="t",y="z");
+    "#;
+    let expected =
+        helixlang::compile("draw chart([0,0],[200,120]) | line(x=[3,1,2],y=[4,2,5]);")
+            .unwrap();
+    assert_eq!(
+        svg::to_svg(run(program, &vars).unwrap().figure()),
+        svg::to_svg(&expected)
+    );
 }
