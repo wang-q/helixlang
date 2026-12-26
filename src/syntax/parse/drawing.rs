@@ -86,7 +86,8 @@ pub(super) struct Drawing<'s> {
     pub row: Option<InputRow<'s>>,
     pub source_id: Arc<str>,
     pub imports: Option<&'s expr::imports::Plan<'s>>,
-    pub work: Option<std::cell::RefCell<expr::WorkBudget>>,
+    pub work: Option<&'s std::cell::RefCell<expr::WorkBudget>>,
+    pub profile: Option<&'s std::cell::RefCell<super::WorkProfile>>,
     pub expressions: expr::embed::Source<'s>,
     pub tokens: Vec<Token<'s>>,
     pub index: SourceIndex<'s>,
@@ -127,6 +128,7 @@ impl<'s> Drawing<'s> {
             source_id: Arc::from("hxs"),
             imports: None,
             work: None,
+            profile: None,
             expressions: expr::embed::Source::new(source)
                 .with_named_arguments(super::graphic::named_arguments),
             tokens: Vec::new(),
@@ -148,12 +150,23 @@ impl<'s> Drawing<'s> {
         font: &'s Font,
         root: Root<'s>,
     ) -> Result<Self, Vec<Diag>> {
+        Self::prepare_inner(source, vars, font, root, None)
+    }
+
+    pub(super) fn prepare_inner(
+        source: &'s str,
+        vars: &Vars,
+        font: &'s Font,
+        root: Root<'s>,
+        profile: Option<&'s std::cell::RefCell<super::WorkProfile>>,
+    ) -> Result<Self, Vec<Diag>> {
         // A registered picture is always placed inside an instance group.
         let (row, depth) = match root {
             Root::File(row) => (row, 0),
             Root::Picture => (None, 1),
         };
-        let drawing = Self::new(source, vars, font, row);
+        let mut drawing = Self::new(source, vars, font, row);
+        drawing.profile = profile;
         let mut words = drawing.expressions.tokens();
         if let (Some((at, "import")), Some((_, "("))) = (words.next(), words.next()) {
             let fault = match drawing.expressions.imports() {

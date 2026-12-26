@@ -84,9 +84,25 @@ pub fn compile_with_loader(
     text: &str,
     vars: &Vars,
     font: &Font,
+    resolve: impl FnMut(&str) -> Result<String, String>,
+    read: impl FnMut(&str) -> Result<String, String>,
+) -> Result<SourceMappedFigure, Vec<FileDiag>> {
+    compile_with_loader_and_profile(entry, text, vars, font, resolve, read, None)
+}
+
+/// Like [compile_with_loader], optionally collecting work even on evaluation errors.
+pub fn compile_with_loader_and_profile(
+    entry: &str,
+    text: &str,
+    vars: &Vars,
+    font: &Font,
     mut resolve: impl FnMut(&str) -> Result<String, String>,
     mut read: impl FnMut(&str) -> Result<String, String>,
+    mut profile: Option<&mut crate::WorkProfile>,
 ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
+    if let Some(p) = profile.as_deref_mut() {
+        *p = crate::WorkProfile::default();
+    }
     let entry = normalize("", entry).map_err(|msg| invalid(entry, msg))?;
     let wrap = |errors: Vec<Diag>| {
         errors
@@ -117,10 +133,14 @@ pub fn compile_with_loader(
         imports::failure(e, source)
     })?;
     drop(loaded);
-    if graph.entry().declarations.is_empty() {
-        return super::compile_with_source_map(text, vars, font).map_err(wrap);
-    }
-    let program = imports::prepare(&graph, vars, font)?;
+    let program = if graph.entry().declarations.is_empty() {
+        let Some(profile) = profile else {
+            return super::compile_with_source_map(text, vars, font).map_err(wrap);
+        };
+        crate::parse::profiled(text, vars, font, profile).map_err(wrap)?
+    } else {
+        imports::prepare(&graph, vars, font, profile)?
+    };
     let (execution, origins) = compile_stmts(program, vars, font, true).map_err(wrap)?;
     Ok(SourceMappedFigure { execution, origins })
 }

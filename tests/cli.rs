@@ -1030,3 +1030,87 @@ fn project_table_matches_virtual_files() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn profile_keeps_payloads_and_combines_loop_visits() {
+    let dir = scratch("profile-loop");
+    fs::write(
+        dir.join("loop.hxs"),
+        "each [1,2,3] as @x {\n  draw circle([@x,0],1);\n}",
+    )
+    .unwrap();
+    let plain = run(&dir, &["loop.hxs", "--stdout"]);
+    let out = run(&dir, &["loop.hxs", "--stdout", "--profile"]);
+    let report = String::from_utf8(out.stderr).unwrap();
+    assert!(out.status.success(), "{report}");
+    assert_eq!(plain.stdout, out.stdout);
+    assert!(report.contains("loop.hxs:2:8  visits=3"), "{report}");
+    assert!(report.contains("budgets=4"), "{report}");
+    fs::write(dir.join("calc.hxs"), "'private-value' as @名; len(@名)").unwrap();
+    let out = run(&dir, &["calc.hxs", "--profile"]);
+    let report = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.stdout, b"13\n");
+    assert!(report.contains("calc.hxs:1:24"), "{report}");
+    assert!(!report.contains("private-value"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn profile_includes_library_initialization_and_failed_calls() {
+    let dir = scratch("profile-lib");
+    let file = dir.join("lib.hxs");
+    fs::write(
+        dir.join("main.hxs"),
+        "import('lib.hxs') as @f; map([2,3],x => @f(@x))",
+    )
+    .unwrap();
+    fs::write(&file, "x => len(range(@x))").unwrap();
+    let out = run(&dir, &["main.hxs", "--profile"]);
+    let report = String::from_utf8(out.stderr).unwrap();
+    assert!(out.status.success(), "{report}");
+    assert!(report.contains("lib.hxs:1:6  visits=2"), "{report}");
+    assert!(report.contains("budgets=1"), "{report}");
+    for body in ["int('secret')", "x => int('secret')", "range(1000001)"] {
+        fs::write(&file, body).unwrap();
+        let plain = run(&dir, &["main.hxs"]);
+        let out = run(&dir, &["main.hxs", "--profile"]);
+        assert!(!plain.status.success());
+        assert_eq!(plain.status, out.status);
+        assert_eq!(plain.stdout, out.stdout);
+        assert!(out.stderr.ends_with(&plain.stderr));
+        let report = String::from_utf8(out.stderr).unwrap();
+        assert!(
+            report.contains("lib.hxs:1:") && report.contains("visits=1"),
+            "{report}"
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn profiling_preserves_independent_and_shared_limits() {
+    let dir = scratch("profile-limits");
+    let circles = "draw circle([0,0],len(range(600000))/600000);\n".repeat(2);
+    fs::write(dir.join("plain.hxs"), &circles).unwrap();
+    fs::write(
+        dir.join("imported.hxs"),
+        format!("import('lib.hxs') as @lib;\n{circles}"),
+    )
+    .unwrap();
+    fs::write(dir.join("lib.hxs"), "1").unwrap();
+    for (input, success, budgets) in [("plain.hxs", true, 2), ("imported.hxs", false, 1)]
+    {
+        let plain = run(&dir, &[input, "--stdout"]);
+        let profiled = run(&dir, &[input, "--stdout", "--profile"]);
+        assert_eq!(plain.status.success(), success);
+        assert_eq!(profiled.status, plain.status);
+        assert_eq!(profiled.stdout, plain.stdout);
+        assert!(profiled.stderr.ends_with(&plain.stderr));
+        let report = String::from_utf8(profiled.stderr).unwrap();
+        assert!(report.contains(&format!("budgets={budgets}")), "{report}");
+        if !success {
+            assert!(report.contains("work budget exhausted"), "{report}");
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

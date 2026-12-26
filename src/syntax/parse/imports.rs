@@ -89,6 +89,7 @@ pub(crate) fn prepare(
     graph: &Graph,
     vars: &Vars,
     font: &Font,
+    profile: Option<&mut super::WorkProfile>,
 ) -> Result<Program, Vec<FileDiag>> {
     let report = |e| graph_failure(graph, e, font);
     let mut drawing = Drawing::new(graph.entry_text(), vars, font, None);
@@ -113,8 +114,18 @@ pub(crate) fn prepare(
     for name in graph.aliases() {
         drawing.inputs.insert(name.into(), expr::Value::Null);
     }
-    let drawing = Drawing::run_body(drawing, 0, graph.entry().body.start, tree)?;
-    super::finish(drawing, None)
+    let work = std::cell::RefCell::new(if profile.is_some() {
+        expr::WorkBudget::profiled()
+    } else {
+        expr::WorkBudget::default()
+    });
+    drawing.work = Some(&work);
+    let result = Drawing::run_body(drawing, 0, graph.entry().body.start, tree)
+        .and_then(|drawing| super::finish(drawing, None));
+    if let Some(profile) = profile {
+        profile.project(&work.into_inner(), graph);
+    }
+    result
 }
 
 impl Drawing<'_> {
@@ -123,7 +134,7 @@ impl Drawing<'_> {
             return Ok(());
         };
         let graph = plan.graph();
-        let mut work = expr::WorkBudget::default();
+        let mut work = self.work.unwrap().borrow_mut();
         let mut message = None;
         let values = plan
             .initialize(
@@ -149,7 +160,6 @@ impl Drawing<'_> {
         for (name, value) in graph.aliases().into_iter().zip(values) {
             self.inputs.insert(name.into(), value);
         }
-        self.work = Some(work.into());
         Ok(())
     }
 

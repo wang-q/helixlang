@@ -10,7 +10,7 @@
 [联测脚本](../../tools/check_expr_hosts.py)用 `cargo metadata --locked` 找到本次构建的 HelixExpr，
 在临时目录解包指定版本的 tva，无需切换工作目录中的分支。
 
-[公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.6/docs/spec/cases.md)有 12 组共 393 条用例。
+[公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.7/docs/spec/cases.md)有 12 组共 393 条用例。
 [图稿入口](../../tests/expr_host/corpus.rs)读取每条用例的源码和阶段，
 脚本核对这些输入与本次使用的公共库规范一致。
 全部用例先原样执行。204 条成功用例核对返回值、类型和顶层绑定，189 条错误用例核对首错类别、
@@ -52,8 +52,8 @@
 其中 1,061 条成功且结果相符，通用表的标量浮点数允许绝对误差小于 `1e-10`。
 两边都报错的 250 条分别核对[通用诊断](../../tools/tva_expr/errors-cases.tsv)和
 [按行诊断](../../tools/tva_expr/errors-rows.tsv)中的类别与可用位置。
-其余 90 条分别断言两边的不同结果，差异见 HelixExpr 的[迁移说明](https://github.com/wang-q/helixexpr/blob/v0.1.6/docs/maintenance/migration.md)。
-[测试来源](https://github.com/wang-q/helixexpr/blob/v0.1.6/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
+其余 90 条分别断言两边的不同结果，差异见 HelixExpr 的[迁移说明](https://github.com/wang-q/helixexpr/blob/v0.1.7/docs/maintenance/migration.md)。
+[测试来源](https://github.com/wang-q/helixexpr/blob/v0.1.7/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
 
 [命令行对照](../../tools/check_tva_expr.py)用原手册的 8 条命令处理 `diamonds.tsv` 的 53,940 行，
 逐字节比较 5 种输出模式及 `extend`、`mutate` 两个别名。换文件时交换列序，

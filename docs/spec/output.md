@@ -64,6 +64,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 
 | 选项 | 用途 |
 | --- | --- |
+| `--profile` | 将[求值工作量](#求值工作量)写到标准错误 |
 | `--columns 路径` | 读入[数值散点表](../HELIXLANG.md#294-从-tsv-读表)，文件主名绑定为文本 |
 | `--data 路径` | 读入一份 TSV。可重复，按[文件主名](../HELIXLANG.md#294-从-tsv-读表)绑定整张表 |
 | `--font 路径`、`--bold-font 路径`、`--italic-font 路径` | 指定正体、粗体、斜体的字体文件 |
@@ -74,6 +75,38 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 `-o`、`-s` 和 `--terminal` 互斥。`-o` 后的路径以 `.svg`、`.html`、`.pdf`、`.png`、`.txt` 或 `.ansi` 结尾时，
 按扩展名选文件格式，忽略大小写。其他路径按目录处理。[多个输入](#多个输入与失败)共用输出目录时，路径不得重合。
 省略 `-o` 时在输入文件所在目录写图。纯计算文件的例外见[纯计算与空画框](#纯计算与空画框)。
+
+### 求值工作量
+
+`hxs main.hxs --profile` 为每份进入编译的输入单独列出表达式扣费。报告写到标准错误。原有返回值、图形输出、错误位置和退出状态保持不变。求值中途失败时，先列出已扣的工作量，再显示原诊断。文件、字体或表格读取失败时尚未进入求值。
+
+例如把下面两行保存为 `main.hxs`。
+
+```text
+draw circle([0,0],len(range(600000))/600000);
+draw circle([1,1],len(range(600000))/600000);
+```
+
+在 HelixExpr 0.1.7 下，报告开头为
+
+```text
+Expression work for main.hxs: budgets=2 charged=1200072 unattributed=0
+  main.hxs:1:19  visits=1 exclusive=600003 inclusive=600003
+  main.hxs:2:19  visits=1 exclusive=600003 inclusive=600003
+```
+
+两次绘图参数求值各有一份额度，所以累计扣费可以超过一份额度。含静态导入的项目从库初始化到入口求值共用一份额度。
+
+| 字段 | 含义 |
+| --- | --- |
+| `budgets` | 本次使用的独立求值额度份数 |
+| `charged` | 所有额度实际扣除的工作量，超限时未能扣除的那笔申请不计 |
+| `unattributed` | 未归入已知源码位置的扣费，包括装入外部输入等开销 |
+| `visits` | 进入该位置的次数，包括求值失败的尝试 |
+| `exclusive` | 该位置自身的扣费，报告按此项从大到小排列 |
+| `inclusive` | 包含嵌套表达式的扣费，同一笔工作可出现在多层中 |
+
+行列从 1 开始，列按字符计。同一文件同一行列的多次执行合并为一行。所有 `exclusive` 之和加上 `unattributed` 等于 `charged`。常量折叠和合并执行的工作归入实际执行的位置。报告不打印输入行或绑定值。分段导出中间函数的独立额度、数值表引用行数、进程内存和渲染时间不计入这些字段。
 
 ### 格式与选项
 

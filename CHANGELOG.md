@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+Use `hxs --profile` to report expression work by source location on stderr,
+including charges before a failure. Rust hosts can use `execute_with_profile`
+and `compile_with_loader_and_profile` with a `WorkProfile`.
+
 The CLI accepts numeric scatter tables with `--columns`. Rust callers
 can pass `Var::Columns` from `table::read_columns`. Update exhaustive
 matches on `Var` and `Item` for the new variants. For `Item::Markers(batch)`,
@@ -40,7 +44,7 @@ values beyond the drawing coordinate range.
 ### Breaking changes for 0.4
 
 HXS accepts complete HelixExpr programs with static imports disabled. Native and WebAssembly builds
-use the named argument API in HelixExpr 0.1.6 from crates.io.
+use the named argument API in HelixExpr 0.1.7 from crates.io.
 The public `helixlang::expr` path re-exports the crate so Rust hosts can
 pass values and closures directly.
 

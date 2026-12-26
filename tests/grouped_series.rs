@@ -1,5 +1,7 @@
 //! Execute the large-data design examples against the original chart programs.
-use helixlang::{Font, Vars, compile_files, compile_with, svg, table};
+use helixlang::{
+    Font, Vars, WorkProfile, compile_with, compile_with_loader_and_profile, svg, table,
+};
 
 const OLD: &str = include_str!("../docs/design/19-layered-graphics.md");
 const NEW: &str = include_str!("../docs/design/20-large-data-graphics.md");
@@ -20,8 +22,15 @@ fn run(
     body: &str,
     vars: &Vars,
 ) -> Result<helixlang::SourceMappedFigure, Vec<helixlang::FileDiag>> {
-    let files = [
-        ("main.hxs".into(), body.into()),
+    run_profiled(body, vars, None)
+}
+
+fn run_profiled(
+    body: &str,
+    vars: &Vars,
+    profile: Option<&mut WorkProfile>,
+) -> Result<helixlang::SourceMappedFigure, Vec<helixlang::FileDiag>> {
+    let files: std::collections::BTreeMap<String, String> = [
         (
             "lib/series.hxs".into(),
             block(OLD, "### 方案一 按组追加系列").into(),
@@ -36,7 +45,15 @@ fn run(
         ),
     ]
     .into();
-    compile_files("main.hxs", &files, vars, Font::builtin())
+    compile_with_loader_and_profile(
+        "main.hxs",
+        body,
+        vars,
+        Font::builtin(),
+        |id| Ok(id.into()),
+        |id| Ok(files[id].clone()),
+        profile,
+    )
 }
 
 fn inputs(n: usize, g: usize) -> Vars {
@@ -251,12 +268,26 @@ fn pre_split_series_keep_every_vertex() {
     let doc = include_str!("../docs/HXS-STYLE.md");
     let src = block(doc, "## H01");
     let batch = block(doc.split_once(src).unwrap().1, "\n```\n");
+    let mut previous = None;
     for k in [2, 8, 32, 128, 256] {
         let build = |body: &str| {
-            helixlang::compile(&body.replace("range(2)", &format!("range({k})")))
-                .unwrap()
+            let mut profile = WorkProfile::default();
+            let out = helixlang::execute_with_profile(
+                &body.replace("range(2)", &format!("range({k})")),
+                &Vars::new(),
+                Font::builtin(),
+                &mut profile,
+            )
+            .unwrap();
+            check_charges(&profile);
+            (out.figure, profile)
         };
-        let fig = build(batch);
+        let (fig, assembled) = build(batch);
+        if let Some((count, cost)) = previous {
+            assert_eq!(assembled.sites.len(), count);
+            assert!(assembled.charged <= cost * k as u64);
+        }
+        previous = Some((assembled.sites.len(), assembled.charged.div_ceil(k as u64)));
         let lines: Vec<_> = fig
             .items
             .iter()
@@ -273,7 +304,11 @@ fn pre_split_series_keep_every_vertex() {
             }
         }
         if k <= 128 {
-            assert_eq!(svg::to_svg(&fig), svg::to_svg(&build(src)));
+            let (original, appended) = build(src);
+            assert_eq!(svg::to_svg(&fig), svg::to_svg(&original));
+            if k >= 32 {
+                assert!(assembled.charged < appended.charged);
+            }
         }
     }
 }
@@ -350,11 +385,18 @@ fn panels_reuse_the_same_series() {
         if p == 2 {
             continue;
         }
-        let out = run(&body, &vars).unwrap();
-        assert_eq!(
-            svg::to_svg(out.figure()),
-            svg::to_svg(run(&repeated, &vars).unwrap().figure())
-        );
+        let mut shared = WorkProfile::default();
+        let mut separate = WorkProfile::default();
+        let out = run_profiled(&body, &vars, Some(&mut shared)).unwrap();
+        let other = run_profiled(&repeated, &vars, Some(&mut separate)).unwrap();
+        assert_eq!(svg::to_svg(out.figure()), svg::to_svg(other.figure()));
+        for report in [&shared, &separate] {
+            check_charges(report);
+            assert_eq!(report.budgets, 1);
+        }
+        if p > 0 {
+            assert!(shared.charged < separate.charged);
+        }
         let lines: Vec<_> = out
             .figure()
             .items
@@ -376,4 +418,13 @@ fn panels_reuse_the_same_series() {
             }
         }
     }
+}
+
+fn check_charges(report: &WorkProfile) {
+    assert!(report.charged > 0);
+    assert_eq!(
+        report.unattributed + report.sites.values().map(|s| s.exclusive).sum::<u64>(),
+        report.charged
+    );
+    assert!(report.sites.values().all(|s| s.inclusive >= s.exclusive));
 }

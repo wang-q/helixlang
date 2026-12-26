@@ -2,7 +2,9 @@
 
 mod emit;
 mod files;
-pub use files::{FileDiag, compile_files, compile_with_loader};
+pub use files::{
+    FileDiag, compile_files, compile_with_loader, compile_with_loader_and_profile,
+};
 mod layout;
 mod library;
 mod path;
@@ -129,6 +131,17 @@ pub fn execute_with_font(
     font: &Font,
 ) -> Result<Execution, Vec<Diag>> {
     Library::default().execute(src, vars, font)
+}
+
+/// Like [execute_with_font], collecting work even if evaluation fails.
+pub fn execute_with_profile(
+    src: &str,
+    vars: &vars::Vars,
+    font: &Font,
+    profile: &mut parse::WorkProfile,
+) -> Result<Execution, Vec<Diag>> {
+    let program = parse::profiled(src, vars, font, profile)?;
+    compile_stmts(program, vars, font, false).map(|(execution, _)| execution)
 }
 
 /// Compiles a figure source into the IR. Reports every error it finds.

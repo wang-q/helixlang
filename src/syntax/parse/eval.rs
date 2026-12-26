@@ -216,7 +216,15 @@ impl Drawing<'_> {
         if let Some(work) = &self.work {
             return run(&mut work.borrow_mut());
         }
-        run(&mut expr::WorkBudget::default())
+        let Some(profile) = self.profile else {
+            return run(&mut expr::WorkBudget::default());
+        };
+        let mut work = expr::WorkBudget::profiled();
+        let result = run(&mut work);
+        profile.borrow_mut().record(&work, |id, start| {
+            Arc::ptr_eq(id, &self.source_id).then(|| self.index.position(start))
+        });
+        result
     }
 }
 

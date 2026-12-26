@@ -12,7 +12,7 @@
 
 ## 依赖与发行
 
-[根包清单](../../Cargo.toml)从 crates.io 引入 [HelixExpr](https://github.com/wang-q/helixexpr) 0.1.6，关闭默认特性。
+[根包清单](../../Cargo.toml)从 crates.io 引入 [HelixExpr](https://github.com/wang-q/helixexpr) 0.1.7，关闭默认特性。
 绘图宿主通过 `embed::Source::with_named_arguments` 登记接受命名参数的函数。
 `hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
 

@@ -122,7 +122,7 @@ $ hxs figures/tree.hxs -o out/tree.html
 $ hxs figures/splicing.hxs -o out/splicing.png --scale 2
 $ hxs figures/splicing.hxs -o out/splicing.pdf
 $ hxs figures/cube.hxs --terminal --cols 80 --rows 24
-$ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
+$ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg --profile
 ```
 
 Use `-s` to write SVG or HTML to standard output. For labels outside printable

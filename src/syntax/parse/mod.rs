@@ -11,6 +11,8 @@ mod graphic;
 #[cfg(test)]
 mod libraries;
 mod pictures;
+mod profile;
+pub use profile::{SiteWork, WorkProfile};
 pub(crate) mod project;
 mod slots;
 mod spacing;
@@ -110,6 +112,20 @@ pub(crate) fn prepare(
 ) -> Result<Program, Vec<Diag>> {
     let drawing = Drawing::prepare(source, vars, font, Root::File(row))?;
     finish(drawing, pics).map_err(imports::plain)
+}
+
+pub(crate) fn profiled(
+    source: &str,
+    vars: &Vars,
+    font: &Font,
+    profile: &mut WorkProfile,
+) -> Result<Program, Vec<Diag>> {
+    let report = std::cell::RefCell::default();
+    let result =
+        Drawing::prepare_inner(source, vars, font, Root::File(None), Some(&report))
+            .and_then(|drawing| finish(drawing, None).map_err(imports::plain));
+    *profile = report.into_inner();
+    result
 }
 
 fn finish(drawing: Drawing, pics: Option<&Pictures>) -> Result<Program, Vec<FileDiag>> {

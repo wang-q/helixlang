@@ -596,3 +596,45 @@ fn grouped_chinese_coordinate_reports_the_original_call() {
     let col = prefix.chars().count() + expr[..at].chars().count() + 1;
     assert_eq!((diagnostics[0].line, diagnostics[0].col), (2, col as u32));
 }
+
+#[test]
+fn profile_does_not_assign_external_work_to_a_same_named_file() {
+    use helixlang::{
+        WorkProfile, compile_with_loader_and_profile, execute_with_profile,
+    };
+    let external = |name: &str| {
+        let f = helixexpr::parse("x => len(range(@x))")
+            .unwrap()
+            .with_source_id(name)
+            .bind(&[])
+            .unwrap()
+            .eval(&[])
+            .unwrap()
+            .unwrap();
+        Vars::from([("f".into(), Var::from(f))])
+    };
+    let mut profile = WorkProfile::default();
+    let font = Font::builtin();
+    let result =
+        execute_with_profile("@f(1000)", &external("hxs"), font, &mut profile).unwrap();
+    assert_eq!(result.result, Some(Int(1000)));
+    assert!(profile.unattributed >= 1000);
+    assert_eq!(profile.sites.len(), 1);
+    let result = compile_with_loader_and_profile(
+        "main.hxs",
+        "import('lib.hxs') as @local; @local(2) + @f(1000)",
+        &external("lib.hxs"),
+        font,
+        |name| Ok(name.into()),
+        |_| Ok("x => len(range(@x))".into()),
+        Some(&mut profile),
+    )
+    .unwrap();
+    assert_eq!(result.execution().result, Some(Int(1002)));
+    assert_eq!(profile.budgets, 1);
+    assert!(profile.unattributed >= 1000);
+    assert_eq!(profile.sites[&("lib.hxs".into(), 1, 6)].visits, 1);
+    assert!(execute_with_profile("(", &Vars::new(), font, &mut profile).is_err());
+    assert_eq!(profile.charged, 0);
+    assert!(profile.sites.is_empty());
+}

@@ -32,6 +32,10 @@ struct Cli {
     #[arg(short, long, value_name = "PATH")]
     out: Option<PathBuf>,
 
+    /// Report expression work by source location on stderr.
+    #[arg(long)]
+    profile: bool,
+
     /// Write an HTML page instead of bare SVG.
     #[arg(short = 'H', long)]
     html: bool,
@@ -274,6 +278,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             (Some((_, "import")), Some((_, "(")))
         )
     };
+    let mut profile = cli.profile.then(helixlang::WorkProfile::default);
     let run = if has_imports {
         let entry = input.canonicalize().map_err(|e| e.to_string())?;
         let root = entry.parent().ok_or("Missing project directory")?;
@@ -281,7 +286,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             .file_name()
             .and_then(|s| s.to_str())
             .ok_or("Expected a UTF-8 entry name")?;
-        helixlang::compile_with_loader(
+        helixlang::compile_with_loader_and_profile(
             name,
             &src,
             &vars,
@@ -306,6 +311,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
                 sources.push(path);
                 Ok(source)
             },
+            profile.as_mut(),
         )
         .map_err(|errors| {
             errors
@@ -313,17 +319,47 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
                 .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join("\n")
-        })?
-        .into_execution()
+        })
+        .map(|mapped| mapped.into_execution())
     } else {
-        execute_with_font(&src, &vars, &font).map_err(|diags| {
+        let execution = match &mut profile {
+            Some(p) => helixlang::execute_with_profile(&src, &vars, &font, p),
+            None => execute_with_font(&src, &vars, &font),
+        };
+        execution.map_err(|diags| {
             diags
                 .iter()
                 .map(|d| format!("{}:{}", input.display(), d))
                 .collect::<Vec<_>>()
                 .join("\n")
-        })?
+        })
     };
+    if let Some(profile) = profile {
+        eprintln!(
+            "Expression work for {}: budgets={} charged={} unattributed={}",
+            input.display(),
+            profile.budgets,
+            profile.charged,
+            profile.unattributed
+        );
+        let mut sites: Vec<_> = profile.sites.into_iter().collect();
+        sites.sort_by_key(|(_, s)| std::cmp::Reverse(s.exclusive));
+        for ((file, line, col), s) in sites {
+            let name = if has_imports {
+                Path::new(file.as_ref())
+            } else {
+                input
+            };
+            eprintln!(
+                "  {}:{line}:{col}  visits={} exclusive={} inclusive={}",
+                name.display(),
+                s.visits,
+                s.exclusive,
+                s.inclusive
+            );
+        }
+    }
+    let run = run?;
     let has_drawing = run.has_drawing();
     let result = if cli.stdout {
         None

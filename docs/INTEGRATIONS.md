@@ -24,6 +24,24 @@ Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成�
 优先用构造函数创建图元。改变 `Figure.items` 后，需重新计算 `Figure.bounds` 或保留调用方指定的固定画框。
 公开接口与版本规则见[接口约定](COMPATIBILITY.md)。
 
+### 读取求值工作量
+
+单份图稿调用 `execute_with_profile`，文件项目向 `compile_with_loader_and_profile` 的最后一个参数传入 `Some(&mut profile)`。两者每次调用都清空旧记录。先读取统计，再处理执行结果，就能保留出错前的扣费。
+
+```rust
+use helixlang::{Font, Vars, WorkProfile, execute_with_profile};
+
+let mut profile = WorkProfile::default();
+let result = execute_with_profile(
+    "map([1,2,3], x => @x * 2)", &Vars::new(), Font::builtin(), &mut profile,
+);
+let assigned: u64 = profile.sites.values().map(|s| s.exclusive).sum();
+assert_eq!(assigned + profile.unattributed, profile.charged);
+assert!(result.is_ok());
+```
+
+`sites` 的键依次是源码名、行和列。单份图稿使用 `hxs`，有静态导入的项目使用项目文件名。外部闭包即使与项目文件同名，也不能将其扣费归给该文件。字段含义见[求值工作量](spec/output.md#求值工作量)。
+
 ### 数值散点的图元
 
 用 `table::read_columns` 读入[数值表](HELIXLANG.md#294-从-tsv-读表)，把
