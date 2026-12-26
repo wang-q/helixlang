@@ -303,17 +303,19 @@ pub fn to_html_with_fonts(fig: &Figure, title: &str) -> Result<String, String> {
     html(title, to_svg_with_fonts(fig)?)
 }
 
-fn html(title: &str, svg: String) -> Result<String, String> {
+fn html(title: &str, mut svg: String) -> Result<String, String> {
     crate::ir::check_text(title)?;
     let bg = crate::palette::get("bg")
         .unwrap_or(Rgba::rgb(0.0, 0.0, 0.0))
         .hex();
-    Ok(format!(
+    let header = format!(
         "<!doctype html>\n<meta charset=\"utf-8\">\n<title>{}</title>\n\
          <style>\n  body {{ margin: 0; background: {bg}; display: grid; place-items: center; min-height: 100vh; }}\n  \
-         svg {{ max-width: 96vw; max-height: 96vh; }}\n</style>\n{svg}",
+         svg {{ max-width: 96vw; max-height: 96vh; }}\n</style>\n",
         escape(title)
-    ))
+    );
+    svg.insert_str(0, &header);
+    Ok(svg)
 }
 
 /// Writes one item, behind a mask when its style asked for a fading.
@@ -1611,4 +1613,16 @@ fn escape(text: &str) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+#[test]
+fn html_reuses_svg_storage_when_the_header_fits() {
+    let mut svg = String::with_capacity(4096);
+    svg.push_str("<svg>图</svg>\n");
+    let storage = svg.as_ptr();
+    let page = html("A&B", svg).unwrap();
+    assert!(page.contains("<title>A&amp;B</title>"));
+    assert!(page.ends_with("</style>\n<svg>图</svg>\n"));
+    assert_eq!(page.as_ptr(), storage);
 }
