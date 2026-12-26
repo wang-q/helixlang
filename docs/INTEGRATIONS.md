@@ -232,6 +232,21 @@ draw concat(chart([0,0],[1000,1000],x_axis=options(min=0,max=999),
 
 本机发行构建按上述命令生成 PNG，一次耗时 3.68 秒，峰值常驻内存 87728 KiB。`--profile` 显示表达式求值消耗 1237 个单位，读入数值列和绘制散点的成本另计。该结果只适用于已拆表的输入，不能用来估算对百万条记录直接调用 `split` 的开销。
 
+### 从一张混合长表绘制分组散点
+
+[制表示例](../examples/grouped_grid.py)从标准输入逐行读取 TSV，按分表名写入临时目录，再调用上节的图稿。第一行依次为 `part`、`x`、`y`，各字段用制表符分隔。`part` 指定 left、middle 或 right，图稿再把这三张表分到 a、b 两组。每张表内保留输入次序和重复行，跨表覆盖次序由图稿决定。
+
+在仓库根目录准备好上节的 `main.hxs` 和 `lib/groups.hxs`，确认能从 PATH 调用 `hxs`。已有长表时只需运行第二条命令。
+
+```console
+$ awk 'BEGIN {split("left middle right",a); print "part\tx\ty"; for(i=0;i<1000000;i++) print a[i%3+1] "\t" i%1000 "\t" int(i/1000)}' > long.tsv
+$ python3 examples/grouped_grid.py main.hxs long.png < long.tsv
+```
+
+三种分表名都须出现。脚本要求每行恰有三个非空字段，坐标为有限十进制数，可带指数。未知分表名、非法坐标和非零数下溢为零时报告原表行号。三张表合计仍受一幅图的百万行上限约束。脚本退出时清理临时表。
+
+本机用发行构建从读取 `long.tsv` 到写完 PNG 一次用时 4.81 秒，GNU time 报告的最大常驻内存为 88448 KiB。这个数取脚本和子进程各自峰值中的较大值。三张临时表共占 7780012 字节，PNG 与上节预先拆表的结果逐字节相同。
+
 ## Rust 调用方直接生成图元
 
 [分组图样例](../examples/grouped.rs)只使用公开接口。它读取[同一张表](topics/groups.tsv)，
