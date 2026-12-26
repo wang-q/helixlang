@@ -89,6 +89,14 @@ class GridCliTests(unittest.TestCase):
         self.assertEqual((self.root / "grid.png").read_bytes(),
                          (self.root / "direct.png").read_bytes())
 
+    def test_combined_limit_stops_before_later_bad_rows(self):
+        # The fixture starts with four rows spread across all three tables.
+        data = self.data + b"left\t1\t2\n" * 999_997 + b"bad row\n"
+        result = self.render(data)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b"line 1000002: numeric scatter tables exceed 1000000 rows", result.stderr)
+        self.assertFalse((self.root / "grid.png").exists())
+
     def test_input_and_compiler_failures(self):
         result = self.render(self.data + b"left\tbad\t1\n")
         self.assertEqual(result.returncode, 2)

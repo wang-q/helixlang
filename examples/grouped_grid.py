@@ -10,6 +10,8 @@ from contextlib import ExitStack
 from pathlib import Path
 
 
+# The documented chart uses each numeric table exactly once.
+MAX_ROWS = 1_000_000
 NUMBER = re.compile(r"([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))(?:[eE][+-]?[0-9]+)?")
 
 
@@ -35,6 +37,10 @@ def split_grid(source, directory):
             output.write("x\ty\n")
             outputs[name] = output
         for line, row in enumerate(source, 2):
+            if line - 1 > MAX_ROWS:
+                raise ValueError(
+                    f"line {line}: numeric scatter tables exceed {MAX_ROWS} rows"
+                )
             fields = row.rstrip("\r\n").split("\t")
             if len(fields) != 3 or not all(fields):
                 raise ValueError(f"line {line}: expected three nonempty fields")
