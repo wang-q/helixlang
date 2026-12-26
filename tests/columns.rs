@@ -146,3 +146,38 @@ fn transformed_batches_keep_series_and_group_order() {
         assert_eq!(expected, terminal::render(&b, &Default::default()));
     }
 }
+
+#[test]
+#[cfg(feature = "png")]
+#[ignore = "renders up to a million points in release mode"]
+fn numeric_grid_keeps_every_center_and_png_dimensions() {
+    use std::fmt::Write;
+    for n in [10_000, 100_000, 1_000_000] {
+        let mut data = String::from("x\ty\n");
+        for i in 0..n {
+            writeln!(data, "{}\t{}", i % 1000, i / 1000).unwrap();
+        }
+        let plot = "draw chart([0,0],[1000,1000],
+            x_axis=options(min=0,max=999),y_axis=options(min=0,max=999))
+            | scatter(data=@t,x='x',y='y');";
+        let fig = compile_with(plot, &columns(&data)).unwrap();
+        let centers: Vec<_> = fig
+            .items
+            .iter()
+            .filter_map(|it| match it {
+                helixlang::Item::Markers(m) => Some(m.centers()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(centers.len(), 1);
+        assert_eq!(centers[0].len(), n);
+        for (i, p) in centers[0].iter().enumerate() {
+            assert!((p.x - 1000. * (i % 1000) as f32 / 999.).abs() < 0.001);
+            assert!((p.y - 1000. * (i / 1000) as f32 / 999.).abs() < 0.001);
+        }
+        let png = helixlang::png::to_png(&fig, 1).unwrap();
+        let (w, h) = fig.size();
+        assert_eq!(png[16..20], (w.ceil() as u32).to_be_bytes());
+        assert_eq!(png[20..24], (h.ceil() as u32).to_be_bytes());
+    }
+}

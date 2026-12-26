@@ -67,12 +67,25 @@ fn both_orders_match_their_original_series_and_scale_to_128_groups() {
             &old[old.find(start).unwrap()..]
         );
         let new = block(NEW, "### 两种覆盖次序").replace("by_group", mode);
-        for (n, g) in [(3, 2), (8, 2), (64, 32), (256, 8), (1024, 32), (1024, 128)] {
+        for (n, g) in [
+            (3, 2),
+            (8, 2),
+            (64, 32),
+            (256, 8),
+            (1024, 2),
+            (1024, 8),
+            (1024, 32),
+            (1024, 128),
+            (2048, 32),
+            (4096, 32),
+        ] {
             let vars = inputs(n, g);
             let mapped = run(&new, &vars).unwrap();
             let actual = svg::to_svg(mapped.figure());
-            if n == 1024 {
-                assert_eq!(mapped.figure().items.len(), n + 28 + 3 * g);
+            if n >= 1024 {
+                if n == 1024 {
+                    assert_eq!(mapped.figure().items.len(), n + 28 + 3 * g);
+                }
                 assert_eq!(actual.matches(" C ").count(), 4 * (n + g));
                 assert_eq!(actual.matches(">Item").count(), g);
                 let lines: Vec<_> = mapped
@@ -182,4 +195,185 @@ fn empty_input_preserves_empty_groups_and_rejects_empty_chart() {
             .any(|e| e.file == "main.hxs" && e.diag.msg.contains("series")),
         "{errors:?}"
     );
+}
+
+#[test]
+fn style_examples_preserve_results_and_drawing_order() {
+    let doc = include_str!("../docs/HXS-STYLE.md");
+    let data = doc
+        .split_once("```tsv\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0;
+    let mut checked = 0;
+    for section in doc.split("\n## H").skip(1) {
+        let examples: Vec<_> = section
+            .split("```hxs\n")
+            .skip(1)
+            .map(|s| s.split_once("\n```").unwrap().0)
+            .collect();
+        assert_eq!(examples.len(), 2);
+        let render = |i: usize| {
+            let mut vars = Vars::new();
+            if section.starts_with("06") {
+                let table = if i == 0 {
+                    table::read(data).unwrap().rows
+                } else {
+                    helixlang::Var::Columns(
+                        "samples".into(),
+                        table::read_columns(data).unwrap(),
+                    )
+                };
+                vars.insert("samples".into(), table);
+            }
+            let out = helixlang::execute_with(examples[i], &vars).unwrap();
+            (out.result, svg::to_svg(&out.figure))
+        };
+        assert_eq!(render(0), render(1), "{}", section.lines().next().unwrap());
+        if section.starts_with("08") {
+            let sorted = examples[1]
+                .replace("[0,2,1]", "[0,1,2]")
+                .replace("[1,3,2]", "[1,2,3]");
+            assert_ne!(
+                render(0).1,
+                svg::to_svg(&helixlang::compile(&sorted).unwrap())
+            );
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 8);
+}
+
+#[test]
+fn pre_split_series_keep_every_vertex() {
+    let doc = include_str!("../docs/HXS-STYLE.md");
+    let src = block(doc, "## H01");
+    let batch = block(doc.split_once(src).unwrap().1, "\n```\n");
+    for k in [2, 8, 32, 128, 256] {
+        let build = |body: &str| {
+            helixlang::compile(&body.replace("range(2)", &format!("range({k})")))
+                .unwrap()
+        };
+        let fig = build(batch);
+        let lines: Vec<_> = fig
+            .items
+            .iter()
+            .filter_map(|it| match it {
+                helixlang::Item::Line { pts, .. } if pts.len() == 8 => Some(pts),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(lines.len(), k);
+        for (j, pts) in lines.iter().enumerate() {
+            for (i, p) in pts.iter().enumerate() {
+                assert!((p.x - 200. * i as f32 / 7.).abs() < 0.001);
+                assert!((p.y - 120. * (i + j) as f32 / (k + 6) as f32).abs() < 0.001);
+            }
+        }
+        if k <= 128 {
+            assert_eq!(svg::to_svg(&fig), svg::to_svg(&build(src)));
+        }
+    }
+}
+
+#[test]
+fn shared_groups_keep_panel_order_and_uncertainties() {
+    let data = include_str!("../docs/topics/shared.tsv");
+    let vars = Vars::from([("shared".into(), table::read(data).unwrap().rows)]);
+    let prefix = r#"import("lib/batch.hxs") as @batch;
+    [[["key","top"]],[["key","absent"]],[["key","bottom"]]] as @styles;
+    @batch:split(@shared,@styles,"panel") as @parts;
+    "#;
+    let original = block(
+        include_str!("../docs/topics/shared.md"),
+        "## 同一组范围画出两个面板",
+    );
+    let start = original.find("filter(@shared").unwrap();
+    let end = original.find("((rows,panel,x)").unwrap();
+    let body = format!(
+        "{prefix}{}item(@parts,0):rows as @top; item(@parts,1):rows as @bottom;{}",
+        &original[..start],
+        &original[end..]
+    );
+    assert_eq!(
+        svg::to_svg(run(&body, &vars).unwrap().figure()),
+        svg::to_svg(&compile_with(original, &vars).unwrap())
+    );
+}
+
+#[test]
+fn skewed_groups_keep_singletons_and_the_long_path() {
+    let mut vars = inputs(1, 32);
+    let mut rows = String::from("t\tk\tz\n");
+    for i in 0..1024 {
+        rows.push_str(&format!(
+            "{i}\tK{}\t{}\n",
+            if i < 32 { i } else { 0 },
+            i % 7
+        ));
+    }
+    vars.insert("rows".into(), table::read(&rows).unwrap().rows);
+    let out = run(block(NEW, "### 两种覆盖次序"), &vars).unwrap();
+    let svg = svg::to_svg(out.figure());
+    assert_eq!(svg.matches(">Item").count(), 32);
+    assert_eq!(svg.matches(" C ").count(), 4 * (1024 + 32));
+    let paths: Vec<_> = out
+        .figure()
+        .items
+        .iter()
+        .filter_map(|it| match it {
+            helixlang::Item::Line { pts, .. } if pts.len() > 2 => Some(pts.len()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(paths, [993]);
+}
+
+#[test]
+fn panels_reuse_the_same_series() {
+    let vars = inputs(1024, 8);
+    let (setup, draw) = block(NEW, "### 两种覆盖次序").split_once("draw ").unwrap();
+    let (import, prepare) = setup.split_once('\n').unwrap();
+    let mut repeated = format!("{import}\n");
+    let mut body = setup.to_owned();
+    for p in 0..4 {
+        let y = 150 * p;
+        let panel = format!(
+            "draw {}\n",
+            draw.replace("[0,0],[200,120]", &format!("[0,{y}],[200,{}]", y + 120))
+        );
+        body.push_str(&panel);
+        repeated.push_str(prepare);
+        repeated.push_str(&panel);
+        if p == 2 {
+            continue;
+        }
+        let out = run(&body, &vars).unwrap();
+        assert_eq!(
+            svg::to_svg(out.figure()),
+            svg::to_svg(run(&repeated, &vars).unwrap().figure())
+        );
+        let lines: Vec<_> = out
+            .figure()
+            .items
+            .iter()
+            .filter_map(|it| match it {
+                helixlang::Item::Line { pts, .. } if pts.len() == 128 => Some(pts),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(lines.len(), 8 * (p + 1));
+        for (j, line) in lines.iter().enumerate() {
+            for (i, pt) in line.iter().enumerate() {
+                let row = i * 8 + j % 8;
+                assert!((pt.x - 200. * row as f32 / 1023.).abs() < 0.001);
+                assert!(
+                    (pt.y - 150. * (j / 8) as f32 - 20. * (row % 7) as f32).abs()
+                        < 0.001
+                );
+            }
+        }
+    }
 }

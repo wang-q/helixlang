@@ -14,7 +14,8 @@
 
 - [x] [标记库](INTEGRATIONS.md#标记库)提供 `dot` 和 `barred`，核对独立图稿、散点图例和分组统计，见[标记库验收](maintenance/hxs-libraries.md#标记库验收)。
 - [x] 按[大规模数据绘图](design/20-large-data-graphics.md#实施顺序与判据)分开验证输入、工作额度与输出。
-- [ ] 按[HXS 绘图库的资源约束与回归计划](design/21-hxs-resource-safety.md)先完成编写规则与规模回归，用第二份长表核对。
+- [x] 按[资源约束与回归计划](design/21-hxs-resource-safety.md)完成[编写规则](HXS-STYLE.md)与[规模回归](maintenance/hxs-libraries.md#数据图规模回归)，用共享范围案例核对取组。
+- [ ] 按[资源诊断计划](design/21-hxs-resource-safety.md#p2-资源诊断与-helixexpr-协作)接入正式发布的计量接口，核对独立额度、跨文件共享额度和初始化失败时的报告。
 - [ ] 按[分层图形语法与 HXS 绘图库](design/19-layered-graphics.md#实施与验收)用第二份真实长表复核[分组试稿](design/20-large-data-graphics.md#阶段-e-的结果)，先决定哪些函数适合公开，再分别验证复合图例、共享范围与统计结果复用。
 
 [静态导入](spec/programs.md#静态导入)已接入 CLI、Rust 和 WASM。作用域、跨文件诊断、共享求值额度与跨宿主输出见[文件导入 P0 至 P5 验收](maintenance/hxs-libraries.md#实施顺序与验收)。
