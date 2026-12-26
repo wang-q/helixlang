@@ -17,7 +17,7 @@
 - [x] 按[资源约束与回归计划](design/21-hxs-resource-safety.md)完成[编写规则](HXS-STYLE.md)与[规模回归](maintenance/hxs-libraries.md#数据图规模回归)，用共享范围案例核对取组。
 - [x] 按[资源诊断计划](design/21-hxs-resource-safety.md#p2-资源诊断与-helixexpr-协作)接入正式发布的计量接口，核对独立额度、跨文件共享额度和初始化失败时的报告。
 - [x] 用第二份真实数据复核[取组范围](design/19-layered-graphics.md#b-确定可复用的分组操作)。[单面板试稿](maintenance/hxs-libraries.md#单面板的系列选项)完成 8192 行、32 组的绘制，沿用 HXS。
-- [ ] 按[静态检查计划](design/21-hxs-resource-safety.md#p4-评估静态检查)离线核对候选规则。
+- [x] [离线核对四条静态检查规则](maintenance/hxs-libraries.md#静态检查的离线核对)，保留人工审核和 `--profile`，暂不提供 `--lint`。
 - [ ] 按[分层图形语法与 HXS 绘图库](design/19-layered-graphics.md#实施与验收)验证复合图例、共享范围与统计结果复用。
 
 [静态导入](spec/programs.md#静态导入)已接入 CLI、Rust 和 WASM。作用域、跨文件诊断、共享求值额度与跨宿主输出见[文件导入 P0 至 P5 验收](maintenance/hxs-libraries.md#实施顺序与验收)。

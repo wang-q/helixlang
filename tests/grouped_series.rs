@@ -526,3 +526,30 @@ fn split_keeps_input_order_within_a_trajectory() {
         svg::to_svg(&expected)
     );
 }
+
+#[test]
+fn review_examples_distinguish_repeated_work_from_panel_inputs() {
+    let doc = include_str!("../docs/maintenance/hxs-libraries.md");
+    let evaluate = |source| {
+        let mut profile = WorkProfile::default();
+        let out = helixlang::execute_with_profile(
+            source,
+            &Vars::new(),
+            Font::builtin(),
+            &mut profile,
+        )
+        .unwrap();
+        (out.result, profile.charged)
+    };
+    let repeated = block(doc, "### 重复排序");
+    let shared = block(doc, "### 共用排序结果");
+    let (before, cost) = evaluate(repeated);
+    let (after, reduced) = evaluate(shared);
+    assert_eq!(before, evaluate("[[1,2,3],[1,2,3]]").0);
+    assert_eq!(before, after);
+    assert!(reduced < cost);
+
+    let controls = block(doc, "### 不能直接移出的计算");
+    let expected = "[6,[[2],[3]],[[1,2,3],[3,2,1]],[[0],[0,1,2]]]";
+    assert_eq!(evaluate(controls).0, evaluate(expected).0);
+}
