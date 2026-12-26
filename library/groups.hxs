@@ -1,9 +1,13 @@
 ((rows,styles,g) => if(is_null(@rows) or is_null(@styles),null,{
     group_by(@styles,s => @s:key) as @indexed;
-    map(@indexed,([key,items]) => zip_strict([@key],@items)) as @checked;
+    map(@indexed,([key,items]) => first(zip_strict([@key],@items))) as @unique;
     group_by(@rows,r => lookup(@r,@g)) as @groups;
-    map(@groups,([key,items]) => row_by_key(@styles,@key):key) as @used;
-    filter(@styles,s => contains(@used,@s:key)) as @shown;
-    map(@shown,s => [["style",@s],["rows",lookup(@groups,@s:key)]])
+    group_by(concat(@unique,@groups),p => first(@p)) as @pairs;
+    if(count(@pairs) > count(@unique),
+        row_by_key(@styles,first(item(@pairs,count(@unique)))),
+        map(filter(@pairs,([key,items]) => count(@items) == 2),([key,items]) => {
+            @items as [@style,@data];
+            [["style",last(@style)],["rows",last(@data)]]
+        }))
 })) as @split;
 [["split",@split]]

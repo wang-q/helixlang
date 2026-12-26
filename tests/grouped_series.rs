@@ -87,6 +87,17 @@ fn inputs(n: usize, g: usize) -> Vars {
 }
 
 #[test]
+fn split_pairs_a_thousand_groups_in_reverse_style_order() {
+    let vars = inputs(1024, 1024);
+    let src = r#"import("lib/groups.hxs") as @by;
+        map(@by:split(@rows,reverse(@styles),"k"),
+            p => [@p:style:key,first(@p:rows):k])"#;
+    let output = run(src, &vars).unwrap();
+    let expected = run("map(reverse(@styles),s => [@s:key,@s:key])", &vars).unwrap();
+    assert_eq!(output.execution().result, expected.execution().result);
+}
+
+#[test]
 fn both_orders_match_their_original_series_and_scale_to_128_groups() {
     for (heading, start, mode) in [
         ("### 入口一 乱序", "@series:present", "by_group"),

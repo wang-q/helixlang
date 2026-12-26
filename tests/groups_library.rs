@@ -62,6 +62,10 @@ fn invalid_keys_report_the_library_and_caller() {
         ("[],[[['ink','A']]]", "group_by"),
         ("[[['k','A']],[['k',1]]],[[['key','A']]]", "group_by"),
         ("[[['other','A']]],[]", "group_by"),
+        (
+            "[[['k','B']],[['k','C']]],[[['key','A']],[['key','Z']]]",
+            "no row `B`",
+        ),
         ("[[['k','B']]],[[['key','A']]]", "no row `B`"),
     ] {
         let errors = project(&call(&format!("@groups:split({args},'k')"))).unwrap_err();
