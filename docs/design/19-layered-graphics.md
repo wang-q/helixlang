@@ -2,21 +2,28 @@
 
 本文讨论一份 HXS 图稿怎样复用另一份图稿的数据处理和绘图规则。首个问题是把[分组统计](../topics/groups.md)里的局部函数移到独立文件后，能否用另一张表、另一套列名和另一组标记画出同类图。第二个问题是哪些决定需要在所有系列准备好之后才能做。
 
-[现行图表规范](../spec/chart.md)和[标记库](../INTEGRATIONS.md#标记库)已在仓库中提供。本文的 `lib/series.hxs` 和 `lib/prepared.hxs` 是可在当前 CLI 运行的试稿，需按下文保存文件。[分组库](../INTEGRATIONS.md#分组库)提供键检查和取组。复合图例和自动分面没有新增语法。文中给出的 R 程序只用于复核参考实现。
+[现行图表规范](../spec/chart.md)规定一个 `chart` 内的所有系列共用两根轴，按给出次序绘制。[标记库](../INTEGRATIONS.md#标记库)提供局部形状，[分组库](../INTEGRATIONS.md#分组库)提供键检查和取组。下文的 `lib/series.hxs` 和 `lib/prepared.hxs` 保留了公开 `split` 之前的两种写法，可保存后在当前 CLI 对照。复合图例和自动分面没有新增语法。
+
+本文用同一批小表核对分层图的读数。两组换成同色，折线仍要分开。折线只画 A，散点中的 B 仍要参与定轴。两个面板分别画纵轴时，纵坐标 5 所在的相对高度由各自的尺度决定。论文给出分层的概念，ggplot2 用来查统计和尺度的先后，Altair 用来查一份描述怎样组成多层，G2 用来查每层的数据怎样成为点和图例。文末的 R、Python 和 JavaScript 程序只用于复核这些实现。
 
 | 审阅内容 | 位置 |
 | --- | --- |
 | 为什么从分组图入手，什么留在 Rust | [设计问题](#设计问题) |
 | 论文中的图分别约束哪些决定 | [逐图读论文](#逐图读论文) |
 | 图层、统计、尺度与图例怎样衔接 | [跟踪 ggplot2 的一次构建](#跟踪-ggplot2-的一次构建) |
+| 数据共用、内容相等与分面能否互相推出 | [Altair 怎样组合图层](#altair-怎样组合图层) |
+| 编码、变换、尺度和折线顶点的关系 | [G2 怎样从通道得到图形](#g2-怎样从通道得到图形) |
 | 函数接收什么、谁决定绘制次序 | [HXS 的数据约定](#hxs-的数据约定) |
 | 保存文件后可以直接运行的两个入口 | [分组系列试稿](#分组系列试稿) |
+| 同一张表怎样按位置连线、按信号着色 | [同一位置的两种信号](#同一位置的两种信号) |
 | 同一组如何在一格里画点和线 | [复合图例](#复合图例) |
 | 多个面板共享哪些范围，端帽是否改变范围 | [分面和位置尺度](#分面和位置尺度) |
+| 着色怎样影响均值，两个文本键怎样保留 | [统计分组与外观](#统计分组与外观) |
 | 分箱、变换次序、堆叠与缺行 | [统计和几何的组合](#统计和几何的组合) |
 | 错误、开销、宿主和兼容性 | [交付边界](#交付边界) |
 | 每一步怎样判定通过或停止 | [实施与验收](#实施与验收) |
-| R 实测的完整输入 | [复核参考实现](#复核参考实现) |
+| 对照之后哪些关系由入口明确指定 | [参考实现复核后的判据](#参考实现复核后的判据) |
+| 复现实验并检查中间值 | [ggplot2](#ggplot2-的层和尺度)、[Altair](#altair-的描述和输出)、[G2](#g2-的系列和范围) |
 
 ## 设计问题
 
@@ -45,6 +52,21 @@
 | 给 Rust 图表增加语义 | 在已有系列上给出不可由局部计算推出的关系 | 一次读取所有系列，直接量字、求范围和排版 | 需要同步语法、宿主、错误、来源和跨格式测试 |
 
 首轮采用第二条，保留第一条作为独立对照。先把同一份长表交给两个入口，核对结果和调用负担。只有在现有图表值无法表达需要的关系时，才单独讨论第四条。暂不引入新的图形描述语言、全局主题状态、包搜索路径或自动导入。
+
+### 从读数决定复用范围
+
+给[分组统计](../topics/groups.md)的两组都换成灰色，每个面板仍有两条折线。两个面板的横坐标 3750 能否对齐，取决于范围、变换和绘图区左右边界。下表按结果列出复用条件。改动一个参数时，只需重算依赖它的部分。
+
+| 准备复用的结果 | 必须相同的输入 | 改动一项的反例 |
+| --- | --- | --- |
+| 选出的记录 | 数据来源、筛选条件和行序 | 只给折线筛掉 B，散点仍读取三行 |
+| 样式和分组后的行 | 所选记录、组列、样式键及样式表次序和内容 | 数据有 B、A，样式按 A、B 给出。换成同色后仍要分两组 |
+| 统计结果 | 参与统计的行、分组列、单位、变换和统计方法 | 按观测求均值与先按组求均值再取平均，组大小不等时结果可以不同 |
+| 折线顶点序列 | 取值列、排序规则、重复值和断线规则 | 横坐标相同的两行换了纵坐标列，原来的次序未必适用 |
+| 位置范围 | 参与定轴的全部系列、单位、误差端点、箱界和堆叠结果 | 删掉一个地点可能只改变横轴。只改标记大小不重定轴 |
+| 图例项 | 所解释的变量、实际出现的键、样本来源和次序 | 上面板只有 A，下面板还有 B。只取上面板的图例会漏掉 B |
+
+调用方可以直接绑定其中一项，例如用 `as @parts` 让两个面板共用分组结果。这些条件用于审核一次复用是否成立。库不用比较两张表的全部内容，也不用维护全局缓存。
 
 ## 逐图读论文
 
@@ -121,6 +143,75 @@ HXS 中 `chart | line(...) | scatter(...)` 生成两个系列。在论文的术�
 
 这些测试用来选择反例。两边的缺值策略、自动配色、位置留白和图元表示不同，比较时要先说明比较的是数据、位置还是像素。
 
+## Altair 怎样组合图层
+
+以下路径相对于 `ref/altair-6.4.0/`，标签 `v6.4.0`，提交 `6ca4172`。Altair 的 Python 对象可以导出 Vega-Lite 描述。用默认数据转换器时，`to_dict()` 可以检查数据、层和编码，均值、分箱和折线顶点还要到下一步查。`to_dict(format="vega")` 调用编译器生成 Vega 描述，再执行这份描述才能看到实际读数。[复核程序](#altair-的描述和输出)分别检查这三步。
+
+### 共用一份表和导出一份表
+
+从[入口一](#入口一-乱序不同列名和单点组)取三行，依次为 A(3,4)、B(1,5)、A(1,2)。用 `b.mark_line() + b.mark_point()` 画折线和点，两层都用 `t` 作横坐标、`z` 作纵坐标，颜色读 `k`。逐次只替换点层的输入。
+
+| 给两层的输入 | Vega-Lite 顶层的 `data` | 两个子层的 `data` | 顶层 `datasets` 条数 | 直接在组合结果上调用 `.facet(row="k:N")` |
+| --- | --- | --- | ---: | --- |
+| 共用一个 `InlineData` 对象 | 有 | 都省略 | 1 | 成功 |
+| 各建一个对象，值和行序相同 | 无 | 引用同一个名字 | 1 | 缺顶层数据，报 `ValueError` |
+| 各建一个对象，点层行序相反 | 无 | 引用不同名字 | 2 | 同样报错 |
+
+这里有两次判断，发生在不同位置。
+
+1. `altair/vegalite/v6/api.py` 的 `LayerChart.__init__` 和 `_combine_subchart_data`（5153–5194 行）处理子图。未给父图数据时，只有各个子图都持有同一个已定义的数据对象，Altair 才把数据移到父图。`facet`（3984–3994 行）在构造分面时就要取得顶层数据，可以在调用时明确传入。
+2. 同文件的 `_prepare_data`、`_consolidate_data` 和 `_dataset_name`（212–298 行）在导出时处理未命名的内联值。默认开启数据集合并，序列化时对记录的字段名排序，保留数组的行序。第二行的两层得到同一个名字，组合对象仍未声明公共数据。`TopLevelMixin.to_dict`（2101–2162 行）把收集到的表写入顶层，`compiler.py` 的 `vl_convert_compiler` 处理到 Vega 的转换。
+
+HXS 中，两层可以引用同一份 `@rows`，也可以给一层传 `filter(@rows,…)`。这两种写法不改变另一层的输入。若两份表恰好相等，用内容合并来决定面板归属，会在换掉其中一份表后改变图的结构。组内行序还决定路线方向，不能为了共用数据先把整表排序。
+
+### 同一绘图区、并排图和分面
+
+`api.py` 的 `__add__`、`__or__`、`__and__` 分别进入叠层、横排、竖排。`facet` 按字段取子集，`repeat` 可以替换字段重复一份描述。对照[分面案例](#面板尺度和数据行各有自己的身份)，`shared.tsv` 的 `panel` 决定行的归属，`groups.tsv` 的百分比和窗口数由两次选列得到。把整图改成按组键分面，会把负组和正组分到不同面板，原图中要比较的两条折线也就分开了。
+
+| 输入改动 | Altair 6.4.0 的检查位置和结果 | HXS 中决定这件事的位置 |
+| --- | --- | --- |
+| 两个子层都给出宽 200，或分别给出 200 和 240 | `_remove_layer_props` 将一致的宽度提到父图，冲突时报 `ValueError`。见 `tests/vegalite/v6/test_layer_props.py` | 绘图区的两个对角点只在 `chart` 上给一次。系列构造函数无需另收画布宽度 |
+| 两层的 `row` 编码相同，且共用一份表 | `layer` 先在 `_hoist_facet_encodings` 比较各层的分面编码，把相同的编码移到外层，内部保留两层 | 先为当前面板选行，交给该面板的多个系列 |
+| 只有一层给出 `row`，或两层分面字段不同 | 无法提取共同编码，`_check_if_can_be_layered` 拒绝含分面编码的子层。已建成的两个 `FacetChart` 也不能直接相加 | 要在各面板重复同一批背景点，入口应明确引用全表。不能由缺少分面列推断 |
+| 每个面板单独画轴，或每个面板独立定范围 | `resolve_axis` 和 `resolve_scale` 分别设置 `resolve.axis` 和 `resolve.scale`。`resolve_legend` 另管图例 | 先选择两组范围，再决定刻度、文字和提供图例的系列 |
+
+`tests/vegalite/v6/test_api.py` 的 `test_subcharts_with_same_data`、`test_subcharts_different_data` 和 `test_consolidate_InlineData` 分别检查组合和导出。1762–1915 行还比较自动提取分面编码和先叠层再分面的结果，检查原图不受改动，三层中有一层条件不同也会报错。HXS 复用选项时保留同样的检查。给第一个面板的点加 `legend` 后，第二个面板复用原选项，不能多出图例。
+
+### 同一字段的几种用途
+
+`examples/methods_syntax/ranged_dot_plot.py` 的折线统一用一种颜色，以 `detail="country:N"` 决定连接哪些点，散点用年份着色。`line_custom_order.py` 把年份放在 `order` 上，横坐标换成行驶里程。`layered_chart_with_dual_axis.py` 的两层沿用月份，分别对气温和降水量定纵轴。三个例子可以用来检查一列在图中的用途。
+
+在三行输入上，默认折线编译后的 Vega 排序字段是 `x`，A 从 (1,2) 连到 (3,4)。按输入行号增加一列 `i`，给出 `order="i:Q"`，A 改从 (3,4) 连到 (1,2)。这两个端点画出的直线重合，须查顶点次序。HXS 的[路线和地点](#不同表共用位置尺度)再加一个向左返回的顶点，可以在画面中看出差别。不同单位的纵坐标仍放在两个 `chart` 中。
+
+## G2 怎样从通道得到图形
+
+以下路径相对于 `ref/g2-5.4.9/`，标签 `v5.4.9`，提交 `ab3d874`。G2 中 `encode` 把字段或常量交给位置、颜色、形状等通道。一个 `line` 标记可以产生多条折线。这里的标记指 G2 的 `mark`，HXS 的 `scatter(mark=…)` 指一个样本处的局部形状。
+
+| 在哪里检查 | 读到的输入和结果 | 对应的 HXS 决定 |
+| --- | --- | --- |
+| `src/composition/view.ts:17–48`、`utils.ts` 的 `mergeData` | `view` 给出公共数据和编码。子层可以换表，或在数据描述中省略 `value` 沿用父表。视图的 `transform` 排在子层变换之前，子层的编码可以覆盖公共编码 | 入口共享表和选项，给特定系列单独选列。换表时也核对列名 |
+| `src/runtime/mark.ts` 的 `applyMarkTransform` 与 `src/runtime/transform.ts` | 先执行数据源及 `data.transform`，再展开编码、取列。标记的预处理、指定的通道变换、后处理依次执行 | 在取列和计算统计量之前确定哪些行参加。用排好序的行画趋势图，用原序画轨迹 |
+| `src/runtime/mark.ts:50–120`、`src/runtime/plot.ts:649–684` | 位置的起止列可以同属一个通道。各层的通道再按 `scaleKey` 汇集，收集变换后的值推算尺度。独立通道可取得单独的键 | 误差端点和柱的上下界要参加定轴。同一绘图区的各系列不必有相同的列名或行数 |
+| `src/runtime/plot.ts:735–744,811–857`、`src/mark/line.ts:34–58` | 准备图例和轴，把通道值经尺度映射，再由标记求点。普通折线按 `series` 把索引分组，沿各组索引次序取点 | 保留系列顺序和每组顶点次序。断线和图例另行判断 |
+
+### 只改折线的输入
+
+仍用 A(3,4)、B(1,5)、A(1,2)。在一个 `view` 中先给 `line`，后给 `point`。两层沿用 `x: "t"`、`y: "z"` 和 `color: "k"`。下表读取[浏览器程序](#g2-的系列和范围)中折线的 `seriesIndex` 和变换后的列。索引从 0 开始，对应各层已经筛选、排序的表。
+
+| 折线层的改动 | 折线的索引数组 | A 的横坐标次序 | 散点的横坐标次序 |
+| --- | --- | --- | --- |
+| 沿用整表 | `[0,2]`、`[1]` | 3、1 | 3、1、1 |
+| 只取 A | `[0,1]` | 3、1 | 3、1、1 |
+| 只取 A，再按 `t`、`z` 升序 | `[0,1]` | 1、3 | 3、1、1 |
+
+第一行中 B 有一个索引，不能据此认定有一段可见的折线。后两行折线的颜色列只含 A，两层共用的颜色范围仍有 A、B，纵坐标上界仍为 5。若将筛选移到整图输入处，B 的点和读数 5 会一起消失。横坐标排序也只对趋势层成立。
+
+`src/mark/line.ts` 在预处理中调用 `src/transform/maybeSeries.ts`。未指定 `series` 而给了 `color` 时，后者的列会用作分组列。删去颜色编码，改用固定灰色描边，实测折线只有 `[0,1,2]` 一组。补上 `series: "k"` 后恢复 `[0,2]` 和 `[1]`。在 HXS 的入口一中把两组的 `ink` 都改为 `"#808080"`，仍按原来的两个键取组，单点组照旧只画点。
+
+### 列名与常量
+
+`src/runtime/transform.ts:346–355` 用数据中是否存在同名字段来解释未标类型的字符串。将上例的颜色编码拼成 `"junk"`，三行都没有这个字段，实测颜色列变成三个常量 `"junk"`，折线只得到一组。HXS 在 `data=…` 下把 `x`、`y` 指定的列当列名，描边在 `stroke` 中给出。写错列名应报告缺列，写错组键应报告缺少样式。把两种参数混在一个按字符串猜含义的入口，会使一次拼写错误改变连接关系。
+
 ## HXS 的数据约定
 
 ### 谁持有哪些值
@@ -148,9 +239,11 @@ HXS 中 `chart | line(...) | scatter(...)` 生成两个系列。在论文的术�
 | `c` | 已有图表值 | 调用前可以已有系列和轴选项，调用后还可继续添加 |
 | `show` | 是否在当前面板由散点提供图例 | 第二个面板可以复用同一份样式，省去重复图例 |
 
-调用约定与实际校验范围要分开。下文的函数沿用 `lookup`、`row_by_key`、`sort_by` 和系列自身的检查。没有在所有分支预查每个字段。例如 `show=false` 时不需要读取标签，未出现的组不构造标记。接口定稿前需列出这些差别。
+下文的函数沿用 `lookup`、`row_by_key`、`sort_by` 和系列自身的检查。`show=false` 时不读取标签，未出现的组不构造标记。公开的 `split` 只读取分组列和样式键，不要求样式里有 `ink`、`mark` 或 `legend`。这些字段由实际使用它们的图稿检查。
 
 ### 分组的操作次序
+
+下面六步描述[方案一](#方案一-按组追加系列)的试稿，便于复核原来的错误和开销。新图稿使用[公开的 `split`](../INTEGRATIONS.md#分组库)。它只负责取组，不替调用方执行排序、连线和选择图例。
 
 1. 从 `styles` 取有序的键列。用 `unique` 后的长度与原长度比较。先做这一步，未被当前数据用到的重复键也能查出。
 2. 从准备绘制的行取实际出现的键。对每个键执行 `row_by_key`。直接筛选样式表会让未知组静默消失。
@@ -159,7 +252,7 @@ HXS 中 `chart | line(...) | scatter(...)` 生成两个系列。在论文的术�
 5. 每组至少有两个样本时追加折线，至少有一个样本时追加散点。零样本组在第 3 步已经排除。
 6. 仅在本面板负责图例时给散点传 `legend`。若所有组都没有样本，入口决定是否改画一段无数据说明。不能给空图表添加虚构样本。
 
-`row_by_key` 取第一个匹配项，因此不能代替第 1 步。当前借用 `zip_strict` 检查长度不等，报错只列出两个长度。这个错误对发现问题有用，对定位哪一个键重复还不够。公开接口前应先复核这个问题。
+`row_by_key` 取第一个匹配项，因此不能代替第 1 步。试稿只检查原键列和去重列的长度。[现行实现](../../library/groups.hxs)先按键对样式分组，用 `zip_strict` 检查每个键恰有一行样式，再按键对数据分组，最后把样式组放在数据组之前按键配对。这样既保留样式表次序，也保留组内原行序。重复样式的诊断给出预期长度 1 和实际条数，仍未列出重复的键名。未知组的诊断由 `row_by_key` 给出。空数组和 `null` 的处理见[分组库验收](../maintenance/hxs-libraries.md#分组库验收)。
 
 ### 默认值和覆盖顺序
 
@@ -350,7 +443,30 @@ $ cmp out/layers/demo.svg out/layers/alt.svg
 | 图稿中的领域含义 | 包含线宽和单点策略 | 调用方可看到各系列的具体设置 |
 | 额外开销 | 重复筛选 | 同时保存分组结果和排好序的行，需要实测峰值 |
 
-建议先把“按样式次序取出各组及其行”作为候选公共能力。`add` 留在应用图稿中，直到有第二个应用也选择相同的排序、线宽和图例策略。若最终只公开取组函数，可以把 `present` 合入该文件的私有实现。试稿的两个文件用于比较，交付时无需保留两套入口。
+[阶段 B](#b-确定可复用的分组操作)验证后，公共库只提供按样式次序取出各组及其行的 `split`。`add` 的排序、线宽和图例策略留在应用图稿中。以上两份旧入口重复返回不断增长的图表值。系列较多时按[一次组装](../HXS-STYLE.md#h01-先构造系列再放入新图表)准备 `items`，仍可按组或按层排列。
+
+### 同一位置的两种信号
+
+[分组统计](../topics/groups.md)的上面板沿横坐标连接同一种信号的五个读数。若要比较每个位置两种信号的差距，可以沿用 Altair 的 `ranged_dot_plot.py` 中连接和着色分开的写法。每个位置画一条竖直线段，两个端点分别标出负组和正组的平均 GC 百分比。原表每行已有一对读数，直接取 `neg`、`pos`，不必先转成长表再按位置找回这一对。
+
+保存为 `out/layers/pairs.hxs`。前五个系列各连同一行的两个端点，后两个系列分别画一列的五个点。颜色和图例都由散点给出。
+
+```hxs
+chart([0,0],[300,100],
+    x_axis=options(min=3700,max=4300),
+    y_axis=options(min=10,max=60,ticks=options(step=10,suffix="%"))) as @c;
+map(@groups,r => ["line",options(x=[@r:kb,@r:kb],y=[@r:neg,@r:pos],
+    stroke="#808080")]) as @links;
+[
+    ["scatter",options(data=@groups,x="kb",y="neg",stroke="accent",legend="Signal -1")],
+    ["scatter",options(data=@groups,x="kb",y="pos",stroke="warm",mark="Diamond",legend="Signal +1")]
+] as @ends;
+draw concat(@c,[["items",concat(@links,@ends)]]);
+```
+
+运行 `target/debug/hxs out/layers/pairs.hxs --data docs/topics/groups.tsv`。五条线段的横坐标依次为 25、75、125、175、225。第一行的 `23.5918` 和 `54.7143` 依次映射到 `2 × (23.5918 − 10) = 27.1836` 和 `89.4286`，圆心落在下端，菱形中心落在上端。图例只有两项。交换第一行的两个百分比，第一条线段的顶点次序反转，圆移到上端，菱形移到下端，图例和其余四对样本不变。
+
+这里有五个配对位置、两个颜色键和七个系列。用颜色键决定连线会得到原案例的两条趋势线。若换成长表，还要检查每个位置两种信号是否各出现一次。只核对一组有两行，不能排除出现两次负组而缺少正组的情形。此例每行生成一个折线系列，适合核对五个位置，不能据此推算百万行的绘制开销。
 
 ### 不同表共用位置尺度
 
@@ -375,6 +491,8 @@ draw chart([0,0],[250,150])
 
 这张图可直接用两个系列完成。若某个候选库要求整张图只能有一张表、所有层必须等长或所有线都按横坐标排序，该接口不能作为通用入口。
 
+用 G2 的 `view` 复核，给 `line` 和 `point` 分别传两张表和两对列名。默认两层横轴均为 0 至 5，纵轴均为 1 至 6。只在点层给 `scale.y.independent: true`，横轴不变，路线的纵轴变为 2 至 6，地点的纵轴变为 1 至 4。此时读数 4 在前者的中点、后者的上端。`__tests__/plots/static/indices-line-point-scale-key.ts` 还用两个 `key` 让两条原值折线共用一个尺度，两组归一化点共用另一个。HXS 的一张 `chart` 只有一对位置尺度。要把原值和归一化值分开读，先用独立面板。
+
 ## 复合图例
 
 ### 先查明谁决定每个样本
@@ -392,6 +510,22 @@ draw chart([0,0],[250,150])
 | 把三行全部传入，B 只有一点 | 是 | 是 | 是 | 是 |
 
 第二行中 B 没有第二个顶点，图上连不成线，但图例仍可收到线样。图例看到该层含有这个键。第一行由调用方明确选出了折线层的数据。若 HXS 要给单点组只画点，应采用第一种构造方式。不能把“是否有这个键”“是否有足够的行”和“实际是否有连续的线段”当作同一个条件。
+
+### 两个颜色键和两种图例样本
+
+固定第一行的输入。折线只画 A，虚线间隔为 5、3，散点画 A 和 B。先查两层合计有哪些颜色键，再查每个键所画的形状。下表记录各程序实际检查的位置。
+
+| 程序 | 检查的位置 | A | B |
+| --- | --- | --- | --- |
+| ggplot2 | 图例各层的 `.draw` | 折线和点都参加 | 只有点参加 |
+| Altair 编译到 Vega 后绘制 | `legends` 和 SVG 中的 `role-legend-symbol` | 圆 | 圆 |
+| G2，先给折线再给散点 | `legendCategory` 的尺度和两个标记的路径命令 | 直线段 | 直线段 |
+| G2，交换两个子层 | 同上 | 圆 | 圆 |
+| [HXS 手排试稿](#固定位置的线点同格) | SVG 中各项的线段和圆心 | 先画虚线再画圆 | 只画圆 |
+
+Altair 的例子只有一份颜色图例，Vega 的 `symbolType` 是 `circle`。G2 的 `src/runtime/component.ts` 在 `inferLegendComponentType` 中按字段组合可用的尺度。`src/runtime/plot.ts` 的 `inferComponentScales` 在有多层时不补单层的默认形状尺度。此时 `src/component/legendCategory.ts` 的 `inferShape` 在没有形状尺度时取第一层的形状，`inferItemMarker` 再生成样本。实验中两个颜色键共用这个选择，虚线的间隔没有出现在图例路径上。`__tests__/plots/legend/weather-line-legend-mark.ts` 另有显式指定样本的例子。
+
+gnuplot 的 `LINESPOINTS` 已由一种绘图样式指明两种几何。`src/graphics.c:913–916` 对同一个系列先画折线再画点，`src/boundary.c` 的 `do_key_sample` 和 `do_key_sample_point` 共用一项，点的位置在样本宽度的中间。HXS 的两个独立系列没有这一层关系。若要求 A 的图例能读出虚线，验收时还要改一次线型，再确认 B 仍只有点。只数两行标签无法检出表中的差别。
 
 ### 当前 HXS 的对照
 
@@ -507,6 +641,8 @@ each [0,1] as @i {
 
 第一种适合研究按数据值分面。后两种是有共同横轴的组合图。若简单按某一列分组，无法自动推断均值和条数应采用不同单位，也无法得知哪一面板应显示标题。
 
+若只画一份公共图例，先按样式表次序取各个已显示面板中实际出现的键的并集。再检查提供图例的面板是否覆盖这些键，样本是否能解释其他面板的画法。[分组统计](../topics/groups.md)中上下两组相同，可以只给上面的散点加标签。若上图只含 A、下图只含 B，任选一个面板都会漏项。可以分别标注，或按两组样式另排一份图例。未显示的面板和只在样式表中的 C 都不参加。这里描述入口图稿的检查方法，两个 `chart` 之间没有自动收集图例的步骤。
+
 ### 案例中的六行数据
 
 [原表](../topics/shared.tsv)的上面板横坐标为 1、2、3，纵坐标为 2、5、8，误差为 1、1、2。下面板横坐标为 2、3、4，纵坐标为 4、6、7，误差为 1、2、1。先按每行求上下界，再汇集极值。
@@ -524,6 +660,24 @@ each [0,1] as @i {
 | `fixed` | 1、1 | 1、1 | 共用 1 至 4 | 共用 1 至 10 |
 | `free_y` | 1、1 | 1、2 | 共用 1 至 4 | bottom 为 3 至 8，top 为 1 至 10 |
 | `free` | 1、1 | 2、2 | bottom 为 2 至 4，top 为 1 至 3 | bottom 为 3 至 8，top 为 1 至 10 |
+
+### 单独画轴与独立定范围
+
+在同一张六行表上先算 `lo = y − err`、`hi = y + err`。Altair 用 `mark_rule` 的 `y`、`y2` 表示两端，两个定量尺度都关掉补零和边界取整。G2 用 `link` 的 `y: ["lo","hi"]`，两个端点共用横坐标。两者都没有横向端帽。Altair 查编译后的尺度位置和导出 SVG 的轴读数，G2 查各子视图的通道范围。以下三种结果与上表一致。
+
+| 目标 | Altair 在 `facet(row="panel:N")` 后的选择 | G2 在 `facetRect` 子层的选择 | HXS 入口给两个面板的范围 |
+| --- | --- | --- | --- |
+| 双轴共享 | 沿用此例默认设置 | 两个位置尺度的 `facet` 都为 `true` | 两个方向都取并集 |
+| 只共享横轴 | `resolve_scale(y="independent")` | `scale.y.facet` 为 `false` | 横向取并集，纵向各用本面板的端点 |
+| 双轴独立 | `resolve_scale(x="independent",y="independent")` | `scale.x.facet`、`scale.y.facet` 都为 `false` | 分别取各面板两个方向的范围 |
+
+各改一个位置，可以复核三种容易混淆的写法。
+
+1. Altair 只给 `resolve_axis(y="independent")` 时，两根纵轴仍显示 1 至 10。检查 Vega 描述，纵坐标尺度还在外层。改用 `resolve_scale` 后，纵坐标尺度移入 `cell`，按本面板的 `lo`、`hi` 定范围。`examples/methods_syntax/line_chart_with_cumsum_faceted.py` 里单独设置的是轴。
+2. G2 只给 `scale.y.independent: true` 时，本例两个面板的纵轴仍为 1 至 10。它改变的是[视图内的尺度分组](#不同表共用位置尺度)。`src/runtime/plot.ts:187–198` 还会对各子视图调用 `syncFacetsScales`。`src/runtime/scale.ts:233–268` 按方向取参加同步的尺度，本例取它们数值范围的并集。`__tests__/plots/static/indices-line-chart-facet-axis.ts` 把 `facet: false` 放在纵坐标尺度上。
+3. G2 若把 `facet: false` 直接放在 `link` 上，两个非空面板各收到六行。即使两个方向的尺度都退出同步，各自仍会算出 1 至 4 和 1 至 10。`src/composition/facetRect.ts:199–247` 先按面板筛行，再为这样的子层选择全表，空面板仍取空表。`__tests__/plots/static/penguins-point-facet-rect.ts` 用这个办法在各面板重复灰色背景点。HXS 中可以分开传入 `@shared` 和当前子集。背景点作为数据系列参与定轴，图表外的标注不参与。
+
+因此只核对两根轴的端值还无法确认面板筛选是否正确。双轴共享时每个面板应有三条区间。若两个面板都出现六条，范围仍对，观测已经重复。
 
 ### 为什么要把误差线端帽设为零
 
@@ -650,6 +804,75 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 第一层起点为 (0,10)，第二层终点为 (300,60)。上方虚线超出绘图区，会扩大外框，不参与定轴。与显式指定横轴 1 至 4、纵轴 1 至 10 的图稿比较，两份 SVG 逐字节相同。若两层原来是[分组统计](../topics/groups.md)里的百分比和窗口数，仍需按单位分开纵轴。列类型同为数值不足以决定能否合并。
 
+## 统计分组与外观
+
+### 改变均值的分组列
+
+横坐标都为 1。A 有两个读数 1、100，B 有一个读数 4。按观测求均值是 `(1 + 100 + 4) / 3 = 35`。按组求均值得到 50.5 和 4。若再把两个组均值等权平均，得到 27.25。要从组均值恢复 35，还要保留各组的样本数 2 和 1。
+
+| 输入给统计步骤的分组条件 | ggplot2 的 `stat_summary` | Altair 编译到 Vega 的 `aggregate.groupby` | G2 的 `groupX` | 读到的原值均值 |
+| --- | --- | --- | --- | --- |
+| 只按横坐标 | 不映射组或颜色 | `["t"]` | 只有横坐标参与分组 | 35 |
+| 用文本列 `k` 着色 | `aes(colour=k)` | `["t","k"]` | 横坐标和颜色 | 50.5、4 |
+| 全部同色，另给组列 | `aes(group=k)` | 用 `detail="k:N"`，仍为 `["t","k"]` | 横坐标和 `series: "k"` | 50.5、4 |
+
+这三行只比较表中指定的统计。ggplot2 的 `R/grouping.R` 先取组，`R/stat-summary.R:217–222` 的 `summarise_by_x` 再按组和横坐标求值。Altair 的例子在纵坐标编码里写 `mean(z)`，编译后的分组列随其余编码改变。若另用 `transform_aggregate` 明确列出 `groupby`，应检查那次变换的输出列。G2 的 `src/transform/groupX.ts` 固定检查 `x`、`color`、`series` 三个通道，`utils/order.ts` 的 `createGroups` 只取其中已存在的列。
+
+G2 的 `src/transform/groupN.ts` 对每组分别归约指定通道，组的代表记录取第一行。第二行实验中，检查 `mark.data` 的原始 `z` 得到 1、4，读取 `state.channels` 中的纵坐标列得到 50.5、4。若把第一行的原记录当成统计结果，A 的均值会读错。HXS 中保留样式键和原始行，另给统计结果命名。用于误差区间、标签和图例的列要逐一说明来自原行还是统计结果。
+
+### 同一位置的总体和分组均值
+
+把 `library/groups.hxs` 复制到 `out/layers/lib/`，将下文保存为 `out/layers/means.hxs`。输入限定为一处横坐标的非空表。菱形用全表计算，圆点按 `k` 计算。给每个系列准备好选项后再组装一次图表。
+
+```hxs
+import("lib/groups.hxs") as @by;
+[
+    [["t",1],["z",1],["k","A"]],
+    [["t",1],["z",100],["k","A"]],
+    [["t",1],["z",4],["k","B"]]
+] as @rows;
+[
+    [["key","A"],["ink","accent"]],
+    [["key","B"],["ink","warm"]]
+] as @styles;
+@by:split(@rows,@styles,"k") as @parts;
+(rs => sum(map(@rs,r => @r:z)) / count(@rs)) as @mean;
+unique(map(@rows,r => @r:t)) as @xs;
+["scatter",options(x=@xs,y=[@mean(@rows)],stroke="text",mark="Diamond",legend="All")] as @all;
+map(@parts,p => ["scatter",options(x=@xs,y=[@mean(@p:rows)],
+    stroke=@p:style:ink,legend=@p:style:key)]) as @dots;
+chart([0,0],[200,200],x_axis=options(min=0,max=2),y_axis=options(min=0,max=100)) as @c;
+draw concat(@c,[["items",concat([@all],@dots)]]);
+```
+
+运行 `target/debug/hxs out/layers/means.hxs`。三个样本的横坐标都是 100，菱形中心在纵坐标 70，两个圆心在 101 和 8。用三个直接传 `y=[35]`、`y=[50.5]`、`y=[4]` 的系列作对照，SVG 逐字节相同。改变一处输入即可检查统计和样式的关系。
+
+| 改动 | 应检查的结果 |
+| --- | --- |
+| 将 B 的 `warm` 换成 `accent` | 两个圆同色，仍有三个中心和三项图例 |
+| 对调样式表两行 | 菱形仍在原位，两个圆和对应的图例按 B、A 的次序绘制 |
+| 删除 B 的观测，保留样式 | 总体与 A 的均值都为 50.5，两个样本重合，图例仍显示 All、A。不能按中心位置去重 |
+| 将 B 的横坐标改为 2 | `@xs` 有两项，均值只有一项，报列长不等。多位置的表须先按位置划分参与统计的行 |
+
+### 两列文本不能直接用分隔符拼接
+
+面板和组分别为 `("A-B","C")`、`("A","B-C")`，读数为 2、8。G2 5.4.9 的 `src/transform/utils/order.ts` 在 `createGroups` 中用短横线连接通道值。用面板名作分类横坐标、组名作颜色，交给 `groupX` 求均值，两行都得到 `"A-B-C"`，实测只剩一组，均值为 5。相同输入在 ggplot2 和 Altair 的上述均值实验中保留两个读数。这个反例只涉及这一版的这条分组路径。
+
+HXS 可以先按面板取行，再在面板内按组取行。下面两列都是文本。保存为 `out/layers/keys.hxs`。
+
+```hxs
+[
+    [["panel","A-B"],["k","C"],["z",2]],
+    [["panel","A"],["k","B-C"],["z",8]]
+] as @rows;
+group_by(@rows,r => @r:panel) as @panels;
+flat_map(@panels,([panel,rows]) =>
+    map(group_by(@rows,r => @r:k),([k,rs]) =>
+        [@panel,@k,sum(map(@rs,r => @r:z))/count(@rs)]))
+```
+
+`target/debug/hxs out/layers/keys.hxs` 返回 `[["A-B","C",2.0],["A","B-C",8.0]]`。反转输入，两个结果只交换次序。这处按键第一次出现的次序输出，若要求固定的绘制次序，再按各面板的样式表调用 `split`。图例若需同时记录映射身份和数据键，也应分别保留两个值。
+
 ## 统计和几何的组合
 
 ### 对照一 相同的样本，不同的计算顺序
@@ -676,6 +899,8 @@ draw chart([0,0],[200,120],x_axis=options(min=0,max=2),
 ```
 
 运行 `target/debug/hxs out/layers/summary.hxs`。两个圆心的横坐标都是 100。算术平均数位于纵坐标约 102.20，几何平均数位于 60。把 `@logged` 直接传给对数轴会把 1 解释成原值，落在下边界。这个反例可查出重复变换。
+
+回到[按组求均值](#改变均值的分组列)的 A 组。在 ggplot2 中加入 `scale_y_log10()` 后，`get_layer_data` 中该组的纵坐标为 1，对应原值 10。Altair 在 `mean(z)` 的纵坐标尺度上给 `type="log"`，Vega 先按原列聚合，导出 SVG 的 A 点读数为 50.5。G2 在 `groupX` 后用对数尺度，传给尺度的 A 组纵坐标也是 50.5。三份程序都有对数纵轴，统计接收的数却有两种。HXS 入口若交给系列的是 50.5，切换轴选项只改变它的位置和刻度，不会重新求均值。
 
 同样的区分也适用于误差。中心为 10、误差为 9 时，HXS 按原单位得到 1 和 19，再取常用对数。若数据表示对数域中以 1 为中心、半宽 0.5 的区间，原单位端点约为 3.162 和 31.623。它们到 10 的距离不相等。当前单个 `error` 不能精确表达这个区间。遇到这类数据应保留上下界，先用独立几何验证，不能把两段误差取平均后冒充原区间。
 
@@ -772,6 +997,18 @@ draw chart([0,0],[240,120])
 
 `R/bin.R` 的 `bins` 先按有限箱界间距的中位数乘以 10⁻⁸ 得到默认容差，再按闭合方向移动用于判定归属的边界。`bin_cut` 调用 `cut` 时包含最外端点。这里 6 落在末箱，6.1 没有进入任何箱。小数对照的容差为 10⁻⁹，足以让前一对近似相等的数落入同一个箱。输出的箱界和宽度仍由原边界计算。这些是参考实现的规则，HXS 的 `histogram` 只接收已给定的箱和高度。
 
+同样的五个样本，在 Altair 里给出步长和范围，在 G2 里给出阈值个数。第二次各添一行 6。表中只列实际观察到的结果。
+
+| 检查位置 | 原五样本 | 加入 6 后 |
+| --- | --- | --- |
+| ggplot2 `get_layer_data`，`breaks=0:6, closed="left"` | 六行，含 [2,3)、[4,5) 两个零频箱 | 仍为六行，末箱 [5,6] 的计数变为 2 |
+| Altair 的 `mark_bar`，`bin(step=1,extent=[0,6])`，读取 SVG 中柱的标签 | 四根柱，左端为 0、1、3、5，计数为 1、2、1、1 | 仍为四根，5 至 6 的计数变为 2 |
+| G2 的 `rect`，`binX` 给 `thresholds: 6`，读取变换后的起止列 | 四行，左右端点分别为 0、1、3、5 和 1、2、4、6 | 五行，增加 6 至 7 的箱，计数 1。5 至 6 的计数仍为 1 |
+
+G2 的 `src/transform/binX.ts` 把阈值传给 `bin.ts`。后者将各行索引映射到箱，再按有索引的组合归约。这里给的是数值参数，未固定末边界。Altair 这一栏只观察到四根柱，单靠柱数无法判断统计表是否有零频行。HXS 上文的十五行表同样只有十四根可见柱。验收时分别列出原始箱界、统计行、可见矩形和总频数。只比总数会漏掉末端样本的归属，只比矩形会漏掉中间的零频行。
+
+`examples/methods_syntax/histogram_with_a_global_mean_overlay.py` 用同一份原始数据画分箱柱和标记总体均值的直线。五个样本的原值均值为 2.1，用非空箱的中心按频数加权为 `(0.5 + 2 × 1.5 + 3.5 + 5.5) / 5 = 2.5`。若一份 HXS 图稿只收到箱界和计数，不能把后者标注成原始均值。需要制表端另传总和与条数，或给出已经算好的均值。
+
 | 需要决定的问题 | 对照 | 在解决之前的处理 |
 | --- | --- | --- |
 | 最右边界是否包含 | 在样本中加入 6，再加一个 6.1 | 明确区间闭合和越界策略后才提供分箱函数 |
@@ -796,6 +1033,7 @@ draw chart([0,0],[200,100],x_axis=options(categorical=true))
 ### 位置调整和断线
 
 - [分类柱形](../spec/chart.md#分类轴与柱形)的 A 类有 3 和 2，B 类有 −1 和 −1。同类正负分开累计后纵轴须覆盖 −2 至 5。只取原始列极值会得到 −1 至 3。若先在 HXS 表中累计，再传 `stacked=true`，会重复累计。
+- 同一份数按 A 的第一组、第二组，B 的第一组、第二组输入 G2 的 `stackY`。`src/transform/stackY.ts:74–87` 在本例中对负值反序累计。B 的第一组从 −1 到 −2，第二组从 0 到 −1。HXS 按系列次序累计，B 的第一组从 0 到 −1，第二组从 −1 到 −2。两者都有相同的总高和轴范围，须再检查靠近零点的是哪种颜色。
 - 并排柱按系列次序占槽。某一组只缺一个类别时保留该位置。所有类别都没有这个组时，试稿会在生成系列之前去掉该组。两个面板若要保持并排位置严格一致，还需约定全局类别次序和槽位。不能为缺失观测填入虚假的零值。
 - [缺行窗口](../topics/gaps.md)里没有观测的位置与频数表里的空箱含义不同。按组过滤之后，相邻行可能来自相距很远的窗口。需要断线时按原单位传 `gap`。若先把缺行补零，图中会多出并不存在的下降和上升。
 - [误差带](../spec/chart.md#折线与误差带)要求横坐标严格递增，每段至少两个样本。按两列排序只能固定重复横坐标的次序，不能使两个相等的横坐标变成不同位置。不得通过微移坐标绕过校验。
@@ -821,6 +1059,15 @@ draw chart([0,0],[200,100],x_axis=options(categorical=true))
 
 ### 实测的规模边界
 
+下面先保留原试稿的失败输入。现在的组装方法与这些写法分开核对。
+
+| 所问的问题 | 检查位置 | 可以据此判断什么 |
+| --- | --- | --- |
+| 两层引用同一份表，会导出几份内联值 | Altair 的 `datasets` 和各层的 `data` | [导出结果](#共用一份表和导出一份表)能核对序列化重复，不能推出运行时只执行一次变换。`altair/vegalite/data.py` 的默认转换器对送入它的表先用 `limit_rows` 检查 5000 行。显式 `InlineData` 的例子不经过这一步 |
+| 一个视图共用输入，每层还会产生什么 | G2 的 `src/runtime/mark.ts` 和 `src/runtime/plot.ts:811–857` | 通道、分组索引和映射后的点分属各层。`facetRect.ts` 还按每个面板筛行。共享表名不能用作内存估算 |
+| HXS 的瓶颈在取组还是追加系列 | [隔离追加、分组与写出](../maintenance/large-data-graphics.md#隔离追加分组与写出)与[按键合并](../maintenance/hxs-libraries.md#分组库验收) | 先求组数，再求系列数，最后绘制。1024 行、1024 组只检验取组。8192 行、32 组另有整图对照 |
+| 百万个点是否全数画出 | [分组绘制数值表](../INTEGRATIONS.md#分组绘制数值表)和[规模回归](../maintenance/hxs-libraries.md#数据图规模回归) | 按表名和组键取组，数值坐标由 `--columns` 传入，逐点核对中心和覆盖次序。这个输入没有把一百万行混合记录交给 `split` |
+
 设展示行数为 N、出现组数为 G、面板数为 P。方案一的筛选部分每个面板每组扫一遍行，约 P × G × N 次条件判断。方案二若各面板使用完全相同的行子集，取组只需 G × N 次。两者还要查样式、排序、构造图表值和展开图元。仅从筛选次数无法判断总耗时或求值额度消耗。
 
 在本机使用 `cargo build --locked --bin hxs` 的调试版 CLI，按下述办法替换两个入口的内联表。保留第一次导入，删除后面的两份数据定义，从 `@series:present` 或 `@prepared:split` 开始保留其余内容。把替换后的入口分别保存为 `demo-data.hxs` 和 `alt-data.hxs`。所有样式行共用同一颜色和圆形，用不同键和图例文字区分。
@@ -845,13 +1092,21 @@ $ target/debug/hxs out/layers/demo-data.hxs --data out/layers/rows.tsv --data ou
 $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out/layers/styles.tsv
 ```
 
-下表为每次独立执行的结果。数字是成功时 CLI 报告的图元数。两种方案成功时数量相同，绘制次序可以不同。
+另做一份内联版。把 `lib/series.hxs` 中 `@present`、`@add` 的两项定义复制到 `demo-data.hxs` 的导入位置，删去导入，后两处调用改成 `@present`、`@add`。在 HelixLang `011f000`、HelixExpr 0.2.1 上复测，三种写法各独立执行三次。下表的内存为 Linux 上 `/usr/bin/time -f '%M'` 记录的进程峰值中位数，单位 KiB。成功时内联版和按组追加版 SVG 逐字节相同，按层追加版图元数相同，绘制次序可以不同。
 
-| 行数 | 2 组 | 8 组 | 32 组 |
-| ---: | ---: | ---: | --- |
-| 64 | 100 | 118 | 190 |
-| 256 | 290 | 308 | 380 |
-| 1024 | 1058 | 1076 | 两种写法均达到表达式资源上限 |
+| 行数 | 组数 | 图元数 | 内联 | 按组追加 | 按层追加 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 2 | 100 | 18872 | 19060 | 19004 |
+| 64 | 8 | 118 | 19284 | 18940 | 19240 |
+| 64 | 32 | 190 | 19376 | 19712 | 19312 |
+| 256 | 2 | 290 | 19220 | 19968 | 19568 |
+| 256 | 8 | 308 | 19804 | 19540 | 19532 |
+| 256 | 32 | 380 | 19404 | 19664 | 19764 |
+| 1024 | 2 | 1058 | 20888 | 21012 | 21280 |
+| 1024 | 8 | 1076 | 20984 | 20968 | 21052 |
+| 1024 | 32 | 求值超限 | 18444 | 18524 | 18156 |
+
+最后一行只测到失败位置。内联版在 `reduce` 第 20 项调用 `scatter` 时失败，两个导入版的失败位置见下表。三种写法都没有完成写出，不能拿这一行的峰值估算完成绘制所需的内存。
 
 对 1024 行、32 组的失败输入逐步缩短程序，得到以下结果。
 
@@ -879,12 +1134,16 @@ $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out
 
 ### A 冻结对照和查清开销
 
-- [ ] 从本文提取两份库和两个小入口。分别保留三行同图、四行不同序的对照。用 [chart_mapping.rs](../../tests/chart_mapping.rs) 中原有长表测试核对顺序和重复横坐标。
-- [ ] 用上文的 9 组规模输入分别运行原始内联版、按组追加、按层追加。记录版本、构建方式、输入大小、运行次数和错误位置。成功输入记录输出图元数和峰值内存，失败输入不记作零耗时。
-- [ ] 固定行数改变组数，再固定组数改变行数。用已经分好的输入排除筛选，用已排好序的输入排除排序。比较直接给数组与传完整记录表的代价。
-- [ ] 若问题出在图表值的增长，先构造只有一组反复追加系列的最小例子。若问题出在表处理，先给出只返回分组记录、不调用任何图形函数的最小例子。
+- [x] 从本文提取两份库和两个小入口。分别保留三行同图、四行不同序的对照。用 [chart_mapping.rs](../../tests/chart_mapping.rs) 中原有长表测试核对顺序和重复横坐标。
+- [x] 用[九组输入](#实测的规模边界)分别运行内联版、按组追加、按层追加。记录版本、构建方式、输入大小、运行次数、图元数、峰值内存和错误位置。
+- [x] 固定行数改变组数，再固定组数改变行数。用已经分好的输入排除筛选，用已排好序的输入排除排序。比较直接给数组与传完整记录表的代价。
+- [x] 只返回分组记录，不调用图形函数。另用同一组点反复追加系列，不执行分组。
 
 通过条件是能区分“仅处理行”“构造图表值”“编译和写出图元”三处的成本。未定位前，不因资源错误决定新增表函数、编译语法或提高限额。
+
+在上述 1024 行、32 组的按层追加版中，以 `@parts` 结束，完整返回 32 组共 1024 行。原输入的组内横坐标已经递增，将 `@prepared:ordered(@p,"t","z")` 换成 `@p:rows`，从第 24 条折线改为第 26 条折线超限。提前按组将原表拆成 32 份，按样式次序将每组与对应的表配对，保留排序时在第 24 个散点系列超限，省去排序时在第 25 个超限。换成 8 组，预拆的两版和直接用原组内行序的长表版 SVG 相同。
+
+只测追加时，按 [H01](../HXS-STYLE.md#h01-先构造系列再放入新图表) 的两种写法，将横纵坐标都换成同一个 `range(0,32)` 绑定值，重复绘制 128 条相同的折线。调试版 `--profile` 的 `charged` 分别为 774316 和 25816，SVG 相同。改成 160 条，逐条追加在第 146 次调用 `line` 时超限，一次组装仍完成。这里没有表、分组或排序。写出端另用[批量标记对照](../maintenance/large-data-graphics.md#阶段-c-的结果)检查。
 
 ### B 确定可复用的分组操作
 
@@ -948,13 +1207,28 @@ $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out
 | 公开说明 | 标清列、单位、空表、排序、重复值和资源边界。把能运行的入口纳入测试 | 对应试稿 |
 | 后续计划 | 逐项写明交付、保留为案例或停止的原因。未解决的问题保留独立复现 | 对应实验 |
 
-本轮只新增[分组库](../INTEGRATIONS.md#分组库)的 `split`。[验收记录](../maintenance/hxs-libraries.md#分组库验收)列出真实表、规模、错误来源和交付文件。HelixExpr 0.1.7 的 `group_by` 已能按文本键分组，省去试稿中稳定排序后再寻找切片起点的步骤。库再按样式表键检查缺组和重键，保留组内输入顺序。
+本轮只新增[分组库](../INTEGRATIONS.md#分组库)的 `split`。[验收记录](../maintenance/hxs-libraries.md#分组库验收)列出真实表、规模、错误来源和交付文件。库用 `group_by` 按文本键分组，省去试稿中稳定排序后再寻找切片起点的步骤。当前使用的 HelixExpr 版本见[依赖与发行](../maintenance/README.md#依赖与发行)。
 
 折线连接次序、是否绘制单点组的折线和图例由入口决定，`series_rows` 与两种覆盖次序保留为案例。复合图例仍用手排对照，面板按单位选择范围，原始样本分箱继续由制表端处理。没有改动图表编译和各格式写出端。
 
 树图、自动加载远程包和新的函数声明语法不属于这轮工作。
 
+### 参考实现复核后的判据
+
+[分组回归](../../tests/grouped_series.rs)直接执行[同一位置的两种信号](#同一位置的两种信号)、[总体和分组均值](#同一位置的总体和分组均值)与[两列文本](#两列文本不能直接用分隔符拼接)三份程序。前两份用独立指定数据的系列检查 SVG，后一份检查返回的两组键和读数。其余参考程序用来复核设计，日常测试不安装 R、Altair 或 G2。
+
+| 如果下一份实际图稿需要 | 先做的对照 | 何时再讨论接口 |
+| --- | --- | --- |
+| 多层复用数据又有各自的筛选和排序 | 只筛折线，保留散点的三行。另测两条同色路线和一条返回的路线 | 两份应用都需要相同的列、分组、排序和空组约定时，才考虑把它们从入口移入 HXS 库 |
+| 一份图例同时解释线型和点形 | 区分 A 有虚线、B 只有点，以及同名但互不相关的两组。调换数据层次序再查样本 | 有第二份图需要同样的关联，手排无法按字宽、画框和来源定位时，再做 C 中的编译试验 |
+| 共享范围又各自显示不同的行 | 分别核对面板行数、范围、变换及同一读数的位置。背景层是否用全表由入口指定 | 多个案例只共享求极值时，先复用数值函数。需要定位到编译后才确定的坐标时再查图表编译 |
+| 从原始行求统计量 | 在同色、分色、换对数轴和加入末端样本后分别列出键、行数、单位和上下界 | 先约定原值或变换值、区间闭合和缺值处理。先验证制表或 HXS 能否给出所需结果 |
+
 ## 复核参考实现
+
+三段程序互相独立，从 HelixLang 仓库根目录执行。参考源码放在 `ref/`，临时库和程序放在 `out/layers/`。只运行 HXS 回归时无需这些参考项目。
+
+### ggplot2 的层和尺度
 
 实测使用 R 4.4.2，在仓库根目录把本地 `ref/ggplot2-4.0.5` 安装到单独的临时库。机器默认库中的 ggplot2 为 4.0.3，脚本显式检查实际加载版本。以下命令假定 R 与该版本 ggplot2 所需的 R 依赖已经安装。它们不属于 HXS 的构建依赖。
 
@@ -1011,17 +1285,193 @@ for (side in c("left","right")) {
   print(counts(c(0.3,0.1+0.2), c(0.2,0.3,0.4), side))
   print(counts(c(0.3-2e-9,0.3+2e-9), c(0.2,0.3,0.4), side))
 }
+d <- data.frame(t=1, z=c(1,100,4), k=c("A","A","B"))
+for (mode in list(aes(), aes(colour=k), aes(group=k))) {
+  q <- ggplot(d, aes(t,z)) + stat_summary(mode, fun=mean, geom="point")
+  print(get_layer_data(q)[c("x","y","group")])
+  print(get_layer_data(q + scale_y_log10())[c("x","y","group")])
+}
+keys <- data.frame(t=c("A-B","A"), k=c("C","B-C"), z=c(2,8))
+q <- ggplot(keys, aes(t,z,colour=k)) + stat_summary(fun=mean, geom="point")
+print(get_layer_data(q)[c("x","y","group")])
 ```
 
 做第二次对照时，把 `geom_line` 的 `data = subset(d, k == "A"),` 删去，再把 `geom_errorbar` 的 `width=0,` 删去。两项改动分属不同图，结果分别见[复合图例](#复合图例)和[分面和位置尺度](#分面和位置尺度)。
+
+### Altair 的描述和输出
+
+下面用 Python 3.11、Altair 6.4.0 和 `vl-convert-python` 1.9.0.post1。`altair/vegalite/v6/schema/__init__.py` 的 `SCHEMA_VERSION` 为 `v6.4.1`，编译器按主、次版本选 Vega-Lite 6.4。保存为 `out/layers/altair_probe.py`，文件名避开 `altair.py`，以免导入脚本自身。
+
+```console
+$ uv venv --python 3.11 out/layers/py
+$ uv pip install --python out/layers/py/bin/python ./ref/altair-6.4.0 vl-convert-python==1.9.0.post1
+$ out/layers/py/bin/python out/layers/altair_probe.py
+```
+
+```python
+import csv
+import xml.etree.ElementTree as ET
+import altair as alt
+import vl_convert as vlc
+
+assert alt.__version__ == "6.4.0"
+def chart(rows):
+    return alt.Chart(alt.InlineData(values=rows))
+
+def inspect(p):
+    v = p.to_dict(format="vega")
+    svg = ET.fromstring(vlc.vega_to_svg(v))
+    for d in v.get("data", []):
+        for t in d.get("transform", []):
+            if t["type"] == "aggregate":
+                print(t.get("groupby"), t.get("fields"))
+    for node in svg.iter():
+        if node.get("aria-roledescription") in ("point", "bar", "axis", "line mark"):
+            print(node.get("aria-label"), node.get("d", "")[:32])
+        if "role-legend-symbol" in node.get("class", ""):
+            print("symbol", node[0].get("d"))
+    return v
+
+rows = [dict(t=3,z=4,k="A"), dict(t=1,z=5,k="B"), dict(t=1,z=2,k="A")]
+def base(r):
+    return chart(r).encode(x="t:Q", y="z:Q", color="k:N")
+
+b = base(rows)
+for other in (b, base(rows.copy()), base(rows[::-1])):
+    p = b.mark_line() + other.mark_point()
+    d = p.to_dict()
+    print("data" in d, [c.get("data") for c in d["layer"]], len(d["datasets"]))
+    try:
+        print(p.facet(row="k:N").to_dict()["facet"])
+    except ValueError as e:
+        print(e)
+p = b.transform_filter(alt.datum.k == "A").mark_line(strokeDash=[5,3]) + b.mark_point()
+print(inspect(p)["legends"])
+ordered = base([dict(r, i=i) for i,r in enumerate(rows)]).mark_line()
+for p in (ordered, ordered.encode(order="i:Q")):
+    print(inspect(p)["marks"][0]["marks"][0]["sort"])
+
+m = [dict(t=1,z=1,k="A"), dict(t=1,z=100,k="A"), dict(t=1,z=4,k="B")]
+for extra in ({}, {"color":"k:N"}, {"detail":"k:N"}):
+    inspect(chart(m).mark_point().encode(x="t:Q", **extra,
+        y=alt.Y("mean(z):Q").scale(type="log", domain=[1,100])))
+keys = [dict(t="A-B",k="C",z=2), dict(t="A",k="B-C",z=8)]
+inspect(chart(keys).mark_point().encode(x="t:N", color="k:N", y="mean(z):Q"))
+
+s = []
+with open("docs/topics/shared.tsv", encoding="utf-8-sig") as f:
+    for r in csv.DictReader(f, delimiter="\t"):
+        y, e = int(r["y"]), int(r["err"])
+        s.append(dict(x=int(r["x"]), lo=y-e, hi=y+e, panel=r["panel"]))
+p = chart(s).mark_rule().encode(x=alt.X("x:Q").scale(zero=False, nice=False),
+    y=alt.Y("lo:Q").scale(zero=False, nice=False), y2="hi:Q").facet(row="panel:N")
+for q in (p, p.resolve_axis(y="independent"), p.resolve_scale(y="independent"),
+          p.resolve_scale(x="independent", y="independent")):
+    v = inspect(q)
+    print([s["name"] for s in v.get("scales", [])])
+    print([s["name"] for g in v["marks"] for s in g.get("scales", [])])
+for extra in ([], [6]):
+    samples = [dict(x=x) for x in [0,1,1,3,5.5] + extra]
+    inspect(chart(samples).mark_bar().encode(
+        x=alt.X("x:Q").bin(step=1, extent=[0,6]), y="count()"))
+```
+
+第一段依次输出公共数据是否存在、各层引用、数据集个数和分面结果。后两次分面应报告缺少顶层数据。后面的 `inspect` 打印聚合列、轴与图元的读数、路径开头和图例样本。分面时分别列出外层与子图的尺度名。数据集的具体名字和 SVG 路径字符串只用来在本次输出内查找。
+
+### G2 的系列和范围
+
+使用 `@antv/g2` 5.4.9 发布包里的浏览器脚本。先比较包中 `src/` 和本地仓库的 `src/`。下列命令在子目录中解包，未安装到 HelixLang。
+
+```console
+$ mkdir -p out/layers/g2
+$ (cd out/layers/g2 && npm pack --ignore-scripts --silent @antv/g2@5.4.9 && tar -xzf antv-g2-5.4.9.tgz package/dist/g2.min.js package/src)
+$ diff -qr ref/g2-5.4.9/src out/layers/g2/package/src
+```
+
+把下面的页面保存为 `out/layers/g2/index.html`，用浏览器打开。逐次等到 `render()` 完成，再读取各个视图的 `markState`。每一行是一组结果。`columns` 每项依次列出通道名、尺度范围、该通道的一列或多列数据。`raw` 取代表行的原读数或面板名，`series` 取折线的组内索引，`keys` 取图例标记的路径和虚线设置。分面时跳过负责排布的 `cell`，查两个 `link` 的行数和范围。
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<pre id="report"></pre>
+<script src="package/dist/g2.min.js"></script>
+<script type="module">
+async function inspect(name, spec) {
+  const box = document.body.appendChild(document.createElement('div'));
+  const chart = new G2.Chart({container: box, width: 460, height: 360});
+  chart.options({animate: false, ...spec});
+  await chart.render();
+  const {views, canvas} = chart.getContext();
+  const marks = views.flatMap(v => Array.from(v.markState, ([m, s]) => {
+    const channels = s.channels.filter(c => ['x','y','color','series'].includes(c.name));
+    return {mark: m.type, raw: m.data.map(r => r.z ?? r.panel),
+      series: s.data.map(d => d.seriesIndex),
+      columns: channels.map(c => [c.name, c.scale.domain, ...c.values.map(a => a.value)])};
+  }));
+  const nodes = canvas.document.getElementsByClassName('legend-category-item-marker');
+  const keys = nodes.map(n => [n.style.d, n.style.lineDash]);
+  document.querySelector('#report').textContent += JSON.stringify({name, marks, keys}) + '\n';
+  chart.destroy();
+  box.remove();
+}
+
+const data = [{t:3,z:4,k:'A'}, {t:1,z:5,k:'B'}, {t:1,z:2,k:'A'}];
+const encode = {x:'t', y:'z', color:'k'};
+const line = {type:'line', style:{lineDash:[5,3]}}, point = {type:'point'};
+const filter = {type:'filter', callback:d => d.k === 'A'};
+const sort = {type:'sort', callback:(a,b) => a.t-b.t || a.z-b.z};
+for (const [name, transform] of [['all',[]], ['A',[filter]], ['sorted',[filter,sort]]]) {
+  const children = [{...line, data:{transform}}, point];
+  await inspect(name, {type:'view', data, encode, children});
+  if (name === 'A') await inspect('reversed', {type:'view', data, encode, children:[...children].reverse()});
+}
+for (const extra of [{}, {series:'k'}, {color:'junk'}]) {
+  await inspect(extra, {type:'line', data, encode:{x:'t', y:'z', ...extra}, style:{stroke:'gray'}});
+}
+const route = [{east:1,north:2}, {east:4,north:5}, {east:2,north:6}];
+const towns = [{lon:0,lat:1}, {lon:5,lat:4}];
+for (const independent of [false,true]) {
+  await inspect({independent}, {type:'view', children:[
+    {type:'line', data:route, encode:{x:'east',y:'north'}},
+    {type:'point', data:towns, encode:{x:'lon',y:'lat'}, scale:{y:{independent}}}
+  ]});
+}
+const means = [{t:1,z:1,k:'A'}, {t:1,z:100,k:'A'}, {t:1,z:4,k:'B'}];
+const transform = [{type:'groupX', y:'mean'}];
+for (const extra of [{}, {color:'k'}, {series:'k'}]) {
+  await inspect(['mean',extra], {type:'point', data:means, transform,
+    encode:{x:'t',y:'z',...extra}, scale:{y:{type:'log',domain:[1,100]}}});
+}
+await inspect('keys', {type:'point', encode, transform,
+  data:[{t:'A-B',k:'C',z:2}, {t:'A',k:'B-C',z:8}]});
+await inspect('stack', {type:'interval', encode, transform:[{type:'stackY'}],
+  data:[{t:'A',k:'I',z:3},{t:'A',k:'II',z:2},{t:'B',k:'I',z:-1},{t:'B',k:'II',z:-1}]});
+for (const extra of [[],[6]]) {
+  await inspect(['bin',extra], {type:'rect', data:[0,1,1,3,5.5,...extra].map(x => ({x})),
+    encode:{x:'x'}, transform:[{type:'binX', thresholds:6, y:'count'}]});
+}
+const rows = [[1,2,1],[2,5,1],[3,8,2],[2,4,1],[3,6,2],[4,7,1]];
+const shared = rows.map(([x,y,e],i) => ({x,lo:y-e,hi:y+e,panel:i<3?'top':'bottom'}));
+for (const [x,y,facet] of [[{},{},true], [{},{facet:false},true],
+    [{facet:false},{facet:false},true], [{},{independent:true},true],
+    [{facet:false},{facet:false},false]]) {
+  await inspect({x,y,facet}, {type:'facetRect', data:shared, encode:{y:'panel'},
+    children:[{type:'link', facet, encode:{x:'x',y:['lo','hi']}, scale:{x,y}}]});
+}
+</script>
+```
+
+在 Firefox 中得到 21 行。`A` 和 `reversed` 的图例路径分别含直线命令 `L` 和圆弧命令 `A`。两组分箱结果的横坐标范围分别为 0 至 6 和 0 至 7。最后五行中，前四行每个 `link` 各含三条记录，最后一行各含六条。上述内部字段随版本可能变化，换版时先查 `src/runtime/plot.ts`、`src/component/legendCategory.ts` 和 `src/interaction/legendFilter.ts` 的定义。
 
 ### 与其他参考实现的分工
 
 | 本地材料 | 这次用来回答的问题 | 对验收的限制 |
 | --- | --- | --- |
 | `layered-grammar.pdf` 与 `ggplot2-4.0.5/` | 哪些是数据映射、统计、位置、尺度、图例和分面的问题 | 先检查数据和计算次序，再比较最终几何 |
+| `altair-6.4.0/altair/vegalite/v6/` | 如何组合子图，哪些字段属于外层，哪些属于各层 | 分别查构造时的数据对象、导出的数据引用、编译后的统计和最终读数 |
+| `g2-5.4.9/src/` 下的 `composition/`、`runtime/`、`transform/`、`mark/` | 数据列、通道、系列、尺度与图例样本如何对应 | 分开核对组内索引、变换后的列、视图内共用的尺度和面板间同步的范围 |
 | `gnuplot-6.0.6/src/graphics.c` 的 `plot_points` 和 `boundary.c` 的图例处理 | 逐点大小和图例代表值是否一致 | 若以后开放逐行半径，必须先说明图例对应哪个值 |
 | `pgf_3.1.12.tds/tex/generic/pgf/` 下的 `pgflibraryplothandlers.code.tex`、`pgflibraryplotmarks.code.tex` | 标记的局部形状和样本位置怎样分离 | 改轴范围时标记的局部尺寸保持不变 |
 | `cetz-0.5.3/src/mark-shapes.typ`、`src/lib.typ` | 局部形状的构造和库的公开入口 | 只导出调用方需要的函数，保持文件可独立导入 |
 
-PGF、CeTZ 和 gnuplot 的标记比较见[标记库的边界](../DESIGN.md#标记库的边界)。本文的分组和图例试验以 Wickham 的论文与 ggplot2 的图层构建为主要依据。
+PGF 的 `pgflibraryplothandlers.code.tex:972–992` 在样本处平移后执行标记，CeTZ 的 `get-mark` 查名字与默认选项。它们和 gnuplot 的标记比较见[标记库的边界](../DESIGN.md#标记库的边界)。决定样本画在哪一组、哪一层和哪一项图例时，回到上文的数据和绘制次序核对。

@@ -87,6 +87,51 @@ fn inputs(n: usize, g: usize) -> Vars {
 }
 
 #[test]
+fn connections_pair_rows_while_colors_follow_signal_columns() {
+    let source = block(OLD, "### 同一位置的两种信号");
+    let rows = table::read(include_str!("../docs/topics/groups.tsv"))
+        .unwrap()
+        .rows;
+    let actual = compile_with(source, &Vars::from([("groups".into(), rows)])).unwrap();
+    let expected = helixlang::compile(r##"
+        draw chart([0,0],[300,100],x_axis=options(min=3700,max=4300),
+            y_axis=options(min=10,max=60,ticks=options(step=10,suffix="%")))
+            | line(x=[3750,3750],y=[23.5918,54.7143],stroke="#808080")
+            | line(x=[3850,3850],y=[27.4647,52.7922],stroke="#808080")
+            | line(x=[3950,3950],y=[28.5939,54.5483],stroke="#808080")
+            | line(x=[4050,4050],y=[20.839,46.924],stroke="#808080")
+            | line(x=[4150,4150],y=[23.8185,52.5566],stroke="#808080")
+            | scatter(x=[3750,3850,3950,4050,4150],y=[23.5918,27.4647,28.5939,20.839,23.8185],
+                      stroke="accent",legend="Signal -1")
+            | scatter(x=[3750,3850,3950,4050,4150],y=[54.7143,52.7922,54.5483,46.924,52.5566],
+                      stroke="warm",mark="Diamond",legend="Signal +1");"##).unwrap();
+    assert_eq!(svg::to_svg(&actual), svg::to_svg(&expected));
+}
+
+#[test]
+fn pooled_and_group_means_are_independent_of_color() {
+    let source = block(OLD, "### 同一位置的总体和分组均值");
+    let expected = r#"draw chart([0,0],[200,200],
+        x_axis=options(min=0,max=2),y_axis=options(min=0,max=100))
+        | scatter(x=[1],y=[35],stroke="text",mark="Diamond",legend="All")
+        | scatter(x=[1],y=[50.5],stroke="accent",legend="A")
+        | scatter(x=[1],y=[4],stroke="warm",legend="B");"#;
+    for ink in ["warm", "accent"] {
+        let actual = run(&source.replace("warm", ink), &Vars::new()).unwrap();
+        let fixed = helixlang::compile(&expected.replace("warm", ink)).unwrap();
+        assert_eq!(svg::to_svg(actual.figure()), svg::to_svg(&fixed));
+    }
+}
+
+#[test]
+fn panel_and_group_keys_keep_their_boundaries() {
+    let source = block(OLD, "### 两列文本不能直接用分隔符拼接");
+    let actual = run(source, &Vars::new()).unwrap();
+    let expected = run(r#"[["A-B","C",2.0],["A","B-C",8.0]]"#, &Vars::new()).unwrap();
+    assert_eq!(actual.execution().result, expected.execution().result);
+}
+
+#[test]
 fn split_pairs_a_thousand_groups_in_reverse_style_order() {
     let vars = inputs(1024, 1024);
     let src = r#"import("lib/groups.hxs") as @by;
