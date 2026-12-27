@@ -35,10 +35,8 @@ fn data(name: &str, tsv: &str) -> Vars {
     Vars::from([(name.into(), table::read(tsv).unwrap().rows)])
 }
 
-fn topic(name: &str, slug: &str) -> Figure {
-    let source = example(&format!("topics/{name}"), slug);
-    let vars = data(name, &doc(&format!("topics/{name}.tsv")));
-    compile_with(&source, &vars).unwrap_or_else(|e| panic!("{slug}: {e:?}"))
+fn topic(input: &str, slug: &str) -> Figure {
+    redraw(input, slug, &doc(&format!("topics/{input}.tsv")))
 }
 
 // Legend swatches are also closed paths, but start outside the plot.
@@ -84,7 +82,7 @@ fn corners((a, b): (P, P), x0: f32, y0: f32, x1: f32, y1: f32) {
 
 fn population(by_total: bool) -> Vec<(String, Vec<u32>)> {
     let mut states = Vec::<(String, Vec<u32>)>::new();
-    for row in doc("topics/population.tsv").lines().skip(1) {
+    for row in doc("topics/bar/population.tsv").lines().skip(1) {
         let fields: Vec<_> = row.split('\t').collect();
         let state = fields[0];
         let n = fields[2].parse::<u32>().unwrap();
@@ -118,14 +116,21 @@ fn rects(fig: &Figure) -> Vec<(P, P)> {
         .collect()
 }
 
-fn redraw(name: &str, slug: &str, tsv: &str) -> Figure {
-    compile_with(&example(&format!("topics/{name}"), slug), &data(name, tsv))
-        .unwrap_or_else(|ds| panic!("{slug}: {ds:?}"))
+fn render_topic(
+    input: &str,
+    slug: &str,
+    tsv: &str,
+) -> Result<Figure, Vec<helixlang::Diag>> {
+    let (page, name) = input.split_once('/').unwrap_or((input, input));
+    compile_with(&example(&format!("topics/{page}"), slug), &data(name, tsv))
 }
 
-fn reject(name: &str, slug: &str, tsv: &str, part: &str) {
-    let ds = compile_with(&example(&format!("topics/{name}"), slug), &data(name, tsv))
-        .unwrap_err();
+fn redraw(input: &str, slug: &str, tsv: &str) -> Figure {
+    render_topic(input, slug, tsv).unwrap_or_else(|ds| panic!("{slug}: {ds:?}"))
+}
+
+fn reject(input: &str, slug: &str, tsv: &str, part: &str) {
+    let ds = render_topic(input, slug, tsv).unwrap_err();
     assert!(
         ds.iter().any(|d| d.msg.contains(part)),
         "{slug}: {part} missing from {ds:?}"

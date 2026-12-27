@@ -383,7 +383,7 @@ G2 的 `src/transform/binX.ts` 把阈值传给 `bin.ts`。后者将各行索引�
 
 编号按 G2 的 [示例目录](https://g2.antv.antgroup.com/zh/examples/)中 `general/interval` 的次序排列。
 示例名加 `.ts` 即 `ref/g2-5.4.9/site/examples/general/interval/demo/` 下的文件名。
-HXS 的用法见[按画法选柱状图](../topics/README.md#按画法选柱状图)，输入、输出和计量见[柱状图验收](../maintenance/data-graphics.md#柱状图验收)。
+HXS 的用法见[按画法选柱状图](../topics/bar.md)，输入、输出和计量见[柱状图验收](../maintenance/data-graphics.md#柱状图验收)。
 
 2026 年 12 月 27 日对照时，线上 25 页的 `@antv/g2` 为 5.4.8。解码后的示例与本地 5.4.9 对应的 TypeScript 逐字节相同。
 两版各用 Edge 运行一次，容器为 840 × 560，保留例中给定的宽高和自适应设置，七份外部数据共用同一批下载结果。
@@ -392,31 +392,31 @@ HXS 的用法见[按画法选柱状图](../topics/README.md#按画法选柱状�
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 | 测试 |
 | --- | --- | --- | --- |
-| [01 `bar-basic`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic/) | [字母频率](../topics/letters.md#保留最短的柱) | 26 个字母共用零线。E 为 0.12702，Z 为 0.00074，最短柱仍占 1.48 | [`vertical`](../../tests/bars/vertical.rs) |
+| [01 `bar-basic`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic/) | [字母频率](../topics/bar.md#保留最短的柱) | 26 个字母共用零线。E 为 0.12702，Z 为 0.00074，最短柱仍占 1.48 | [`vertical`](../../tests/bars/vertical.rs) |
 | [02 `bar-basic-transposed`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-transposed/) | [横向条形](../spec/chart.md#分类纵轴与条形) | 1951 年为 38，1957 年为 145。1952 和 1956 两行相邻，间距不按年份差计算 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [03 `bar-basic-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-stacked/) | [逐月堆叠](../topics/rain.md#比较接缝和顶端) | 四月从 81.4 接着加 99.7，合计 181.1 | [`vertical`](../../tests/bars/vertical.rs) |
-| [04 `bar-basic-grouped`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-grouped/) | [逐月并排](../topics/rain.md#比较同一个月的两项读数) | 与 03 使用相同的 16 条记录，四月两根柱各从零起 | [`vertical`](../../tests/bars/vertical.rs) |
-| [05 `column-interactive`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-interactive/) | [单项选中](../topics/letters.md#给选中的字母加描边) | 对照 01 选中 E，或换成 Z。灰柱保留原来的类别次序与宽度，选中项另加描边 | [`style`](../../tests/bars/style.rs) |
+| [03 `bar-basic-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-stacked/) | [逐月堆叠](../topics/bar.md#比较接缝和顶端) | 四月从 81.4 接着加 99.7，合计 181.1 | [`vertical`](../../tests/bars/vertical.rs) |
+| [04 `bar-basic-grouped`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-grouped/) | [逐月并排](../topics/bar.md#比较同一个月的两项读数) | 与 03 使用相同的 16 条记录，四月两根柱各从零起 | [`vertical`](../../tests/bars/vertical.rs) |
+| [05 `column-interactive`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-interactive/) | [单项选中](../topics/bar.md#给选中的字母加描边) | 对照 01 选中 E，或换成 Z。灰柱保留原来的类别次序与宽度，选中项另加描边 | [`style`](../../tests/bars/style.rs) |
 | [06 `column-maxwidth`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-maxwidth/) | [柱宽上限](../spec/chart.md#限制单根柱的宽度) | 一类 A，值 120。画幅宽 400 和 160 时，居中的柱分别宽 200 和 128 | [`style`](../../tests/bars/style.rs) |
-| [07 `column-min-height`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-min-height/) | [显示高度下限](../topics/sales.md#把显示高度限制在至少-50) | Sports 的读数为零，最小显示高度使它占 50 像素。附原值图和高度表 | [`scales`](../../tests/bars/scales.rs) |
-| [08 `interval-style`](https://g2.antv.antgroup.com/zh/examples/general/interval/interval-style/) | [堆叠轮廓](../topics/rain.md#堆叠段的内缩和外轮廓) | 顶端两角半径 20，段底内缩 5，虚线、透明度和阴影单独核对。灰影未做模糊 | [`style`](../../tests/bars/style.rs) |
-| [09 `column-log`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-log/) | [对数起点](../topics/letters.md#从正数起量的对数区间) | 原例把 10⁻⁶ 标成零。这里标真实起点，长度表示频率与起点之比的对数 | [`scales`](../../tests/bars/scales.rs) |
-| [10 `bar`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar/) | [条内与条外标签](../topics/letters.md#按字母倒序标频率) | 字母从上到下 Z 到 A。E 的 12.7% 在条内，Z 的 0.1% 在外，按最终文字宽度放置 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [11 `bar-diverging`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-diverging/) | [年龄金字塔](../topics/pyramid.md#在同一零线两侧比较人数) | 2000 年的 19 组年龄，首行 90 岁，末行从零向左量 9,735,380 人，向右量 9,310,714 人 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [12 `bar-range`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range/) | [瀑布图](../topics/waterfall.md#由本月增减量求两个端点) | 四月从 1,797,435 降到 1,586,049。合计从零到 3,164,946 | [`intervals`](../../tests/bars/intervals.rs) |
-| [13 `bar-range-micro`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range-micro/) | [微秒时段](../topics/tasks.md#同一行保留多个时段) | 同一行两段长 555 和 1555 微秒，间隔 445 微秒。先转换成相对时间 | [`intervals`](../../tests/bars/intervals.rs) |
-| [14 `bar-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked/) | [按总量排序](../topics/population.md#按总人口排地区) | 52 个地区，九个年龄组。CA 为 38,654,206，FL 先于 NY | [`vertical`](../../tests/bars/vertical.rs) |
-| [15 `bar-stacked-horizontal`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked-horizontal/) | [横向堆叠](../topics/population.md#从上往下读总人口) | 14 的 468 段改为横向，CA 位于顶行，颜色与接缝次序不变 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [16 `bar-normalized-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-normalized-stacked/) | [百分比堆叠](../topics/population.md#按各地区原总量换算占比) | 按归一化前的总人口排序。每行右端都是 100%，保留 14 的地区次序 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [17 `bar-dodged`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-dodged/) | [按单组峰值排序](../topics/population.md#按人数最多的年龄组取前六名) | 取单一年龄组人数最多的六个地区，每个地区九柱。NY 先于 FL | [`vertical`](../../tests/bars/vertical.rs) |
-| [18 `bar-flex`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-flex/) | [按权重分配位置](../topics/gdp.md#把整段宽度分给各国) | 十八项 GDP 分配全部宽度，刻度随柱心移动。取消类别间隙 | [`widths`](../../tests/bars/widths.rs) |
-| [19 `bar-var-width`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-var-width/) | [等距变宽柱](../topics/gdp.md#让类别中心等距) | 中心等距，宽度映到 10 至 60，挪威约 12.79 | [`widths`](../../tests/bars/widths.rs) |
-| [20 `bar-marimekko`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-marimekko/) | [面积与计数](../topics/markets.md#用面积表示计数) | 首个市场占宽 44.5%，首格计数 3840，占全部 16000 的 24%。无列间隙 | [`widths`](../../tests/bars/widths.rs) |
-| [21 `bar-dual-axes`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-dual-axes/) | [上下时间轴](../topics/history.md#让上下刻度对齐) | 51 个区间共用范围 [−3500,2018]，上轴加密后相同年份仍上下对齐。正年份的后缀从 `AC` 改为 `AD`，标签按两端余宽放置 | [`intervals`](../../tests/bars/intervals.rs) |
+| [07 `column-min-height`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-min-height/) | [显示高度下限](../topics/bar.md#把显示高度限制在至少-50) | Sports 的读数为零，最小显示高度使它占 50 像素。附原值图和高度表 | [`scales`](../../tests/bars/scales.rs) |
+| [08 `interval-style`](https://g2.antv.antgroup.com/zh/examples/general/interval/interval-style/) | [堆叠轮廓](../topics/bar.md#堆叠段的内缩和外轮廓) | 顶端两角半径 20，段底内缩 5，虚线、透明度和阴影单独核对。灰影未做模糊 | [`style`](../../tests/bars/style.rs) |
+| [09 `column-log`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-log/) | [对数起点](../topics/bar.md#从正数起量的对数区间) | 原例把 10⁻⁶ 标成零。这里标真实起点，长度表示频率与起点之比的对数 | [`scales`](../../tests/bars/scales.rs) |
+| [10 `bar`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar/) | [条内与条外标签](../topics/bar.md#按字母倒序标频率) | 字母从上到下 Z 到 A。E 的 12.7% 在条内，Z 的 0.1% 在外，按最终文字宽度放置 | [`horizontal`](../../tests/bars/horizontal.rs) |
+| [11 `bar-diverging`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-diverging/) | [年龄金字塔](../topics/bar.md#在同一零线两侧比较人数) | 2000 年的 19 组年龄，首行 90 岁，末行从零向左量 9,735,380 人，向右量 9,310,714 人 | [`horizontal`](../../tests/bars/horizontal.rs) |
+| [12 `bar-range`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range/) | [瀑布图](../topics/bar.md#由本月增减量求两个端点) | 四月从 1,797,435 降到 1,586,049。合计从零到 3,164,946 | [`intervals`](../../tests/bars/intervals.rs) |
+| [13 `bar-range-micro`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range-micro/) | [微秒时段](../topics/bar.md#同一行保留多个时段) | 同一行两段长 555 和 1555 微秒，间隔 445 微秒。先转换成相对时间 | [`intervals`](../../tests/bars/intervals.rs) |
+| [14 `bar-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked/) | [按总量排序](../topics/bar.md#按总人口排地区) | 52 个地区，九个年龄组。CA 为 38,654,206，FL 先于 NY | [`vertical`](../../tests/bars/vertical.rs) |
+| [15 `bar-stacked-horizontal`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked-horizontal/) | [横向堆叠](../topics/bar.md#从上往下读总人口) | 14 的 468 段改为横向，CA 位于顶行，颜色与接缝次序不变 | [`horizontal`](../../tests/bars/horizontal.rs) |
+| [16 `bar-normalized-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-normalized-stacked/) | [百分比堆叠](../topics/bar.md#按各地区原总量换算占比) | 按归一化前的总人口排序。每行右端都是 100%，保留 14 的地区次序 | [`horizontal`](../../tests/bars/horizontal.rs) |
+| [17 `bar-dodged`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-dodged/) | [按单组峰值排序](../topics/bar.md#按人数最多的年龄组取前六名) | 取单一年龄组人数最多的六个地区，每个地区九柱。NY 先于 FL | [`vertical`](../../tests/bars/vertical.rs) |
+| [18 `bar-flex`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-flex/) | [按权重分配位置](../topics/bar.md#把整段宽度分给各国) | 十八项 GDP 分配全部宽度，刻度随柱心移动。取消类别间隙 | [`widths`](../../tests/bars/widths.rs) |
+| [19 `bar-var-width`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-var-width/) | [等距变宽柱](../topics/bar.md#让类别中心等距) | 中心等距，宽度映到 10 至 60，挪威约 12.79 | [`widths`](../../tests/bars/widths.rs) |
+| [20 `bar-marimekko`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-marimekko/) | [面积与计数](../topics/bar.md#用面积表示计数) | 首个市场占宽 44.5%，首格计数 3840，占全部 16000 的 24%。无列间隙 | [`widths`](../../tests/bars/widths.rs) |
+| [21 `bar-dual-axes`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-dual-axes/) | [上下时间轴](../topics/bar.md#让上下刻度对齐) | 51 个区间共用范围 [−3500,2018]，上轴加密后相同年份仍上下对齐。正年份的后缀从 `AC` 改为 `AD`，标签按两端余宽放置 | [`intervals`](../../tests/bars/intervals.rs) |
 | [22 `bar-fixed-cornered`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-fixed-cornered/) | [四角分别倒圆](../spec/paths.md#给柱形的四个角分别取圆角) | 三柱宽 80。从左上顺时针各退 10、20、30、40，短柱按同一比例收小 | [`style`](../../tests/bars/style.rs) |
-| [23 `bar-stacked-diverging-rounded`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked-diverging-rounded/) | [正负外端圆角](../topics/balance.md#只给最外端倒圆) | John 从零先到 −59%，再到 −72%。另一侧到 21% 和 28%。只有最外端倒圆 | [`style`](../../tests/bars/style.rs) |
-| [24 `bar-basic-grouped-focus`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-grouped-focus/) | [突出整个系列](../topics/rain.md#只突出一个城市) | 突出 Berlin 后仍有两根并排柱和两行图例。[删去一组](../topics/rain.md#只保留一个城市)后剩余柱变宽 | [`style`](../../tests/bars/style.rs) |
-| [25 `bar-axis-breaks`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-axis-breaks/) | [两处断轴](../topics/week.md#在两处省去没有端点的范围) | 两段留白各占 3%，星期一画 1、1、2、3 段。28 个值共 49 个矩形，越过断口处标双斜线 | [`scales`](../../tests/bars/scales.rs) |
+| [23 `bar-stacked-diverging-rounded`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked-diverging-rounded/) | [正负外端圆角](../topics/bar.md#只给最外端倒圆) | John 从零先到 −59%，再到 −72%。另一侧到 21% 和 28%。只有最外端倒圆 | [`style`](../../tests/bars/style.rs) |
+| [24 `bar-basic-grouped-focus`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-grouped-focus/) | [突出整个系列](../topics/bar.md#只突出一个城市) | 突出 Berlin 后仍有两根并排柱和两行图例。[删去一组](../topics/bar.md#只保留一个城市)后剩余柱变宽 | [`style`](../../tests/bars/style.rs) |
+| [25 `bar-axis-breaks`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-axis-breaks/) | [两处断轴](../topics/bar.md#在两处省去没有端点的范围) | 两段留白各占 3%，星期一画 1、1、2、3 段。28 个值共 49 个矩形，越过断口处标双斜线 | [`scales`](../../tests/bars/scales.rs) |
 
 ### 怎样从原例核对位置
 

@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn waterfall_uses_the_previous_end_and_starts_the_total_at_zero() {
-    let fig = topic("waterfall", "monthly-profit");
+    let fig = topic("bar/waterfall", "monthly-profit");
     let v = rects(&fig);
     let ends: [i32; 13] = [
         0, 387264, 1159360, 1797435, 1586049, 1447914, 1180676, 1612082, 1975100,
@@ -25,7 +25,7 @@ fn waterfall_uses_the_previous_end_and_starts_the_total_at_zero() {
     }
     corners(v[12], 778., 0., 822., 316.4946);
     let fig = redraw(
-        "waterfall",
+        "bar/waterfall",
         "monthly-profit",
         "month\tprofit\nJan\t-250000\nFeb\t250000\nMar\t0\n",
     );
@@ -47,7 +47,7 @@ fn waterfall_uses_the_previous_end_and_starts_the_total_at_zero() {
 
 #[test]
 fn microsecond_intervals_share_a_task_without_losing_gaps_or_overlaps() {
-    let fig = topic("tasks", "task-spans");
+    let fig = topic("bar/tasks", "task-spans");
     let v = rects(&fig);
     assert_eq!(v.len(), 2);
     corners(v[0], 12.3, 6., 67.8, 26.);
@@ -57,7 +57,7 @@ fn microsecond_intervals_share_a_task_without_losing_gaps_or_overlaps() {
         format!("task\tstart\tend\tstatus\nA\t50\t600\t0\nA\t{s}\t1\nB\t250\t250\t0\n")
     };
     for start in [500, 600] {
-        let fig = redraw("tasks", "task-spans", &rows(&format!("{start}\t1100")));
+        let fig = redraw("bar/tasks", "task-spans", &rows(&format!("{start}\t1100")));
         let v = rects(&fig);
         assert_eq!(v.len(), 2);
         assert!(texts(&fig).contains(&"B"));
@@ -65,13 +65,13 @@ fn microsecond_intervals_share_a_task_without_losing_gaps_or_overlaps() {
         corners(v[1], start as f32 / 10., 38., 110., 58.);
     }
     for bad in ["301\t300", "-1\t100", "100\t3001"] {
-        reject("tasks", "task-spans", &rows(bad), "A");
+        reject("bar/tasks", "task-spans", &rows(bad), "A");
     }
 }
 
 #[test]
 fn both_date_axes_use_the_same_mapping() {
-    let fig = topic("history", "eras");
+    let fig = topic("bar/history", "eras");
     let v = rects(&fig);
     assert_eq!(v.len(), 51);
     assert_eq!(
@@ -86,7 +86,7 @@ fn both_date_axes_use_the_same_mapping() {
             "the Steppe",
         ]
     );
-    let tsv = doc("topics/history.tsv");
+    let tsv = doc("topics/bar/history.tsv");
     let mut rows: Vec<_> = tsv
         .lines()
         .skip(1)
@@ -113,9 +113,9 @@ fn both_date_axes_use_the_same_mapping() {
     for p in zeros {
         close(p.x, x(0));
     }
-    let src = example("topics/history", "eras")
+    let src = example("topics/bar", "eras")
         .replace("range(-3500,2001,step=500)", "range(-3000,2001,step=1000)");
-    assert_ne!(src, example("topics/history", "eras"));
+    assert_ne!(src, example("topics/bar", "eras"));
     let sparser = compile_with(&src, &data("history", &tsv)).unwrap();
     assert_eq!(rects(&sparser), v);
     assert!(texts(&sparser).len() < texts(&fig).len());
@@ -124,10 +124,10 @@ fn both_date_axes_use_the_same_mapping() {
             "civilization\tstart\tend\tregion\nShort\t-300\t{end}\tEast Asia\nNext\t-100\t500\tSouth Asia\n"
         )
     };
-    let fig = redraw("history", "eras", &test(-300));
+    let fig = redraw("bar/history", "eras", &test(-300));
     assert_eq!(rects(&fig).len(), 1);
     assert!(texts(&fig).contains(&"Short"));
     corners(rects(&fig)[0], x(-100), 3., x(500), 17.);
-    reject("history", "eras", &test(2019), "Short");
-    reject("history", "eras", &test(-301), "Short");
+    reject("bar/history", "eras", &test(2019), "Short");
+    reject("bar/history", "eras", &test(-301), "Short");
 }

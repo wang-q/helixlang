@@ -177,7 +177,9 @@ wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；
   作为数组元素的对象一律按记录读取。例如 `{"vars":{"rows":[{"word":"A"},null]}}` 中，
   `first(@rows):word` 得到文本 `"A"`。数组里的点直接写成 `[x,y]`。
   若分册或案例旁有同名 TSV，例如 [`chart.tsv`](../spec/chart.tsv) 或 [`gaps.tsv`](../topics/gaps.tsv)，
-  `gallery.py` 会把这张表放在该页每张卡片的 `data` 中。画廊与在线编译器
+  `gallery.py` 默认把这张表放在该页每张卡片的 `data` 中。
+  [按图指定表格](../topics/README.md#添加示例)时，卡片只带指定的表。例如[柱状图](../topics/bar.md)中的双城降雨图只带 `rain`。
+  画廊与在线编译器
   按是否追踪源码选择 `hxs_compile_with_data` 或 `hxs_compile_traced_with_data`。没有数据包时
   使用 `hxs_compile` 或 `hxs_compile_traced`。
   技能包的 [`render.mjs`](../../skills/helixlang/tools/render.mjs) 将 `--data` 指定的表打包给同一入口。

@@ -99,7 +99,7 @@ draw chart([0,0],[1000,1000]) | scatter(data=@samples,x="x",y="y");
 
 ## 表中人数是整数却没有通过检查
 
-把这两行保存为 `counts.hxs`，运行 `hxs counts.hxs --data docs/topics/population.tsv`。
+把这两行保存为 `counts.hxs`，运行 `hxs counts.hxs --data docs/topics/bar/population.tsv`。
 第一行数据中 `population` 写的是 `598478`，下列两个判断分别返回 `false` 和 `true`。
 
 ```hxs
@@ -108,7 +108,7 @@ first(@population):population as @n;
 ```
 
 `is_int` 检查值的类型。[TSV 数值列](spec/data.md#从表格读入的类型)读成浮点数，即使单元格只有十进制数字。
-核对[每组人口](topics/population.md#按各地区原总量换算占比)时，要查值是否非负且没有小数部分。把首项改成 `1.5` 或 `-1` 都应拒绝。
+核对[每组人口](topics/bar.md#按各地区原总量换算占比)时，要查值是否非负且没有小数部分。把首项改成 `1.5` 或 `-1` 都应拒绝。
 这个检查只适用于读入时仍能准确表示的计数。若要逐位保留长整数，应在制表阶段处理或由宿主传入整数。
 
 ## 百分比堆叠在上限 100 处报错

@@ -24,7 +24,7 @@ H1 = re.compile(r"^#\s+(.+?)\s*$", re.M)
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
 # Learning order first; the rest alphabetical. A page not listed goes last.
-ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "composition", "chart", "tree", "projection"]
+ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "bar", "composition", "chart", "tree", "projection"]
 
 DIRECTIVES = set("import draw each layer page".split())
 CONSTRUCTORS = set(
@@ -93,6 +93,23 @@ def example_blocks(text, *, require_figures):
     return blocks
 
 
+def figure_data(md, match):
+    """Use the table named directly above this block, or the optional page TSV."""
+    text, end = match.string, match.start()
+    start = text.rfind("\n", 0, max(0, end - 1)) + 1
+    marker = text[start:end].strip()
+    if marker.startswith("<!-- data"):
+        table = re.fullmatch(r"<!-- data ([A-Za-z_][A-Za-z_0-9]*) -->", marker)
+        if not table:
+            raise ValueError(f"invalid table marker: {marker}")
+        sidecar = md.with_suffix("") / f"{table[1]}.tsv"
+    else:
+        sidecar = md.with_suffix(".tsv")
+        if not sidecar.is_file():
+            return None
+    return {"tables": {sidecar.stem: sidecar.read_text(encoding="utf-8")}}
+
+
 def build(src):
     topics = Path(src).resolve()
     files = [*topics.glob("*.md"), *(topics.parent / "spec").glob("*.md")]
@@ -110,10 +127,6 @@ def build(src):
         figs = [m for m in blocks if m[2] is not None]
         if not figs:
             continue
-        page_data = None
-        sidecar = md.with_suffix(".tsv")
-        if sidecar.is_file():
-            page_data = {"tables": {md.stem: sidecar.read_text(encoding="utf-8")}}
         items = []
         for i, match in enumerate(figs, 1):
             code, name, svg = match.groups()
@@ -127,8 +140,13 @@ def build(src):
                 "stmts": statements_of(body),
                 "lines": len(body.splitlines()),
             }
-            if page_data is not None:
-                item["data"] = page_data
+            try:
+                data = figure_data(md, match)
+            except (OSError, ValueError) as error:
+                problems.append(f"{md.name} ({name}): {error}")
+                continue
+            if data is not None:
+                item["data"] = data
             items.append(item)
         pages.append(
             {

@@ -32,7 +32,7 @@
 
 [数据坐标与可复用图元](DESIGN.md#散点标记与图例)已完成。散点标记、长表与样式表、共享范围和跨系列标注见[数据图 P0 至 P3 验收](maintenance/data-graphics.md#最终验收)。后续实验见[分层图形验收](maintenance/data-graphics.md#分层图形验收)，扩展条件见[绘图库接口](ROADMAP.md#绘图库接口的复核条件)。
 
-[柱状图](topics/README.md#按画法选柱状图)已核对 25 个参考例。横向条形用[分类纵轴](spec/chart.md#分类纵轴与条形)。图稿、换表和各格式输出见[柱状图验收](maintenance/data-graphics.md#柱状图验收)。
+[柱状图](topics/bar.md)已核对 25 个参考例。横向条形用[分类纵轴](spec/chart.md#分类纵轴与条形)。图稿、换表和各格式输出见[柱状图验收](maintenance/data-graphics.md#柱状图验收)。
 
 ## 大规模系统发育树
 

@@ -211,7 +211,7 @@ fn first_year_is_at_the_top_and_short_text_moves_outside() {
         let y = 180. - i as f32 * 24.;
         corners(years[i], 0., y - 9.6, (2 * n) as f32, y + 9.6);
     }
-    let fig = topic("letters", "rank-letters");
+    let fig = topic("bar/letters", "rank-letters");
     let v = bars(&fig, 560.);
     assert_eq!(v.len(), 26);
     corners(v[0], 0., 502., 2.96, 518.);
@@ -230,7 +230,7 @@ fn first_year_is_at_the_top_and_short_text_moves_outside() {
     }
     let tsv = "letter\tfrequency\nA\t0.052\nZ\t0.002\n";
     let changed = compile_with(
-        &example("topics/letters", "rank-letters"),
+        &example("topics/bar", "rank-letters"),
         &data("letters", tsv),
     )
     .unwrap();
@@ -243,7 +243,7 @@ fn first_year_is_at_the_top_and_short_text_moves_outside() {
 fn each_population_boundary_uses_the_original_count_and_rank() {
     let states = population(true);
     for (slug, share) in [("state-rows", false), ("state-shares", true)] {
-        let fig = topic("population", slug);
+        let fig = topic("bar/population", slug);
         let v = bars(&fig, 640.);
         assert_eq!(v.len(), 468);
         for (i, (name, ages)) in states.iter().enumerate() {
@@ -268,20 +268,18 @@ fn each_population_boundary_uses_the_original_count_and_rank() {
             }
         }
         let changed =
-            doc("topics/population.tsv").replace("TX\t<10\t3983091", "TX\t<10\t0");
-        let fig2 = compile_with(
-            &example("topics/population", slug),
-            &data("population", &changed),
-        )
-        .unwrap();
+            doc("topics/bar/population.tsv").replace("TX\t<10\t3983091", "TX\t<10\t0");
+        let fig2 =
+            compile_with(&example("topics/bar", slug), &data("population", &changed))
+                .unwrap();
         assert_eq!(bars(&fig2, 640.).len(), 467);
     }
 }
 
 #[test]
 fn missing_age_groups_are_never_filled_from_a_remainder() {
-    let src = example("topics/population", "state-shares");
-    let tsv = doc("topics/population.tsv");
+    let src = example("topics/bar", "state-shares");
+    let tsv = doc("topics/bar/population.tsv");
     for bad in [
         tsv.replace("AL\t<10\t598478\n", ""),
         tsv.replace("AL\t<10\t598478", "AL\t10-19\t598478"),
@@ -307,7 +305,7 @@ fn missing_age_groups_are_never_filled_from_a_remainder() {
 
 #[test]
 fn zero_divides_the_two_populations_and_proportions_use_the_source_values() {
-    let fig = topic("pyramid", "age-pyramid");
+    let fig = topic("bar/pyramid", "age-pyramid");
     let v = bars(&fig, 600.);
     assert_eq!(v.len(), 38);
     corners(v[18], 300., 2., 300. - 9_735_380. / 40_000., 18.);

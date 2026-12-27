@@ -61,9 +61,21 @@ for (const section of ['topics', 'spec']) {
       process.exit(2);
     }
     const stem = file.slice(0, -3);
-    const table = join(dir, stem + '.tsv');
-    const data = existsSync(table) ? { tables: { [stem]: readFileSync(table, 'utf8') } } : undefined;
-    for (const [, code, name, golden] of figs) cases.push({ file, data, name, code, golden });
+    for (const fig of figs) {
+      const [, code, name, golden] = fig;
+      const start = text.lastIndexOf('\n', fig.index - 2) + 1;
+      const marker = text.slice(start, fig.index).trim();
+      const explicit = /^<!-- data ([A-Za-z_][A-Za-z_0-9]*) -->$/.exec(marker);
+      if (marker.startsWith('<!-- data') && !explicit) {
+        console.error(`Invalid table marker in ${section}/${file} (${name}): ${marker}`);
+        process.exit(2);
+      }
+      const key = explicit ? explicit[1] : stem;
+      const table = join(dir, explicit ? stem : '', key + '.tsv');
+      const data = explicit || existsSync(table)
+        ? { tables: { [key]: readFileSync(table, 'utf8') } } : undefined;
+      cases.push({ file, data, name, code, golden });
+    }
   }
 }
 

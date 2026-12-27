@@ -17,16 +17,16 @@ fn block_fills(fig: &Figure) -> Vec<Paint> {
 
 #[test]
 fn a_selected_letter_keeps_the_alphabet_and_original_geometry() {
-    let normal = topic("letters", "letter-frequency");
+    let normal = topic("bar/letters", "letter-frequency");
     let expected = bars(&normal, 960.);
-    let selected = topic("letters", "selected-letter");
+    let selected = topic("bar/letters", "selected-letter");
     assert_eq!(expected, bars(&selected, 960.));
     assert_ne!(block_fills(&normal), block_fills(&selected));
-    let src = example("topics/letters", "selected-letter");
+    let src = example("topics/bar", "selected-letter");
     for (name, i) in [("E", 4), ("Z", 25)] {
         let fig = compile_with(
             &src.replace("\"E\" as", &format!("\"{name}\" as")),
-            &data("letters", &doc("topics/letters.tsv")),
+            &data("letters", &doc("topics/bar/letters.tsv")),
         )
         .unwrap();
         let overlay = rects(&fig);
@@ -39,7 +39,7 @@ fn a_selected_letter_keeps_the_alphabet_and_original_geometry() {
         }));
     }
     reject(
-        "letters",
+        "bar/letters",
         "selected-letter",
         "letter\tfrequency\nA\t0.03\nB\t0.01\n",
         "E",
@@ -48,8 +48,8 @@ fn a_selected_letter_keeps_the_alphabet_and_original_geometry() {
 
 #[test]
 fn muting_a_series_retains_the_slot_and_deleting_it_reclaims_the_space() {
-    let base = topic("rain", "monthly-pairs");
-    let focused = topic("rain", "monthly-focus");
+    let base = topic("bar/rain", "monthly-pairs");
+    let focused = topic("bar/rain", "monthly-focus");
     assert_eq!(bars(&focused, 560.), bars(&base, 560.));
     assert_eq!(texts(&focused), texts(&base));
     let a = block_fills(&base);
@@ -60,13 +60,13 @@ fn muting_a_series_retains_the_slot_and_deleting_it_reclaims_the_space() {
     }
     assert_eq!(b[0], b[8]);
     assert_eq!(b[9], b[17]);
-    let only = topic("rain", "monthly-only");
+    let only = topic("bar/rain", "monthly-only");
     let v = bars(&only, 560.);
     assert_eq!(v.len(), 8);
     assert!(!texts(&only).contains(&"London"));
     corners(v[3], 217., 0., 273., 99.7);
-    let tsv = doc("topics/rain.tsv").replace("London\tApr\t81.4\n", "");
-    let fig = redraw("rain", "monthly-focus", &tsv);
+    let tsv = doc("topics/bar/rain.tsv").replace("London\tApr\t81.4\n", "");
+    let fig = redraw("bar/rain", "monthly-focus", &tsv);
     assert_eq!(bars(&fig, 560.).len(), 15);
     // When the first series lacks April, it is first seen in the second.
     corners(bars(&fig, 560.)[10], 525., 0., 553., 99.7);
@@ -146,7 +146,7 @@ fn the_width_cap_is_centered_and_corner_distances_shrink_together() {
 
 #[test]
 fn rain_insets_leave_the_data_tops_intact_and_the_shadow_has_its_own_offset() {
-    let fig = topic("rain", "rain-outline");
+    let fig = topic("bar/rain", "rain-outline");
     let shapes = outlines(&fig);
     assert_eq!(shapes.len(), 32);
     let mut fronts = vec![];
@@ -177,8 +177,8 @@ fn rain_insets_leave_the_data_tops_intact_and_the_shadow_has_its_own_offset() {
     }
     corners(fronts[6].0, 260., 5., 300., 203.5);
     corners(fronts[7].0, 260., 208.5, 300., 452.75);
-    let tsv = doc("topics/rain.tsv").replace("12.4", "1");
-    let small = outlines(&redraw("rain", "rain-outline", &tsv));
+    let tsv = doc("topics/bar/rain.tsv").replace("12.4", "1");
+    let small = outlines(&redraw("bar/rain", "rain-outline", &tsv));
     assert!(small.iter().any(|((a, b), _, _)| a.x == 20.
         && (a.y - 52.25).abs() < 0.001
         && b.y == 72.25));
@@ -186,9 +186,9 @@ fn rain_insets_leave_the_data_tops_intact_and_the_shadow_has_its_own_offset() {
 
 #[test]
 fn round_only_the_last_nonzero_segment_on_each_side() {
-    let fig = topic("balance", "rounded-balance");
+    let fig = topic("bar/balance", "rounded-balance");
     let v = outlines(&fig);
-    let input = doc("topics/balance.tsv");
+    let input = doc("topics/bar/balance.tsv");
     let mut cursor = 0;
     for (i, line) in input.lines().skip(1).enumerate() {
         let values = line
@@ -225,18 +225,18 @@ fn round_only_the_last_nonzero_segment_on_each_side() {
         assert!(texts(&fig).contains(&s), "{s}");
     }
     assert_eq!(texts(&fig).into_iter().filter(|t| *t == "0%").count(), 1);
-    let plain = topic("balance", "signed-stacks");
+    let plain = topic("bar/balance", "signed-stacks");
     let boxes = bars(&plain, 810.);
     assert_eq!(boxes.len(), cursor);
     corners(boxes[0], 9., 0., 81., -236.);
     let no_outer = input.replace("John\t-13\t-59\t21\t7", "John\t0\t-72\t28\t0");
-    let changed = redraw("balance", "rounded-balance", &no_outer);
+    let changed = redraw("bar/balance", "rounded-balance", &no_outer);
     let v = outlines(&changed);
     corners(v[0].0, 9., -288., 81., 0.);
     corners(v[1].0, 9., 0., 81., 112.);
     assert_eq!((v[0].1.len(), v[1].1.len()), (2, 2));
     reject(
-        "balance",
+        "bar/balance",
         "rounded-balance",
         &input.replace("-59", "59"),
         "John",

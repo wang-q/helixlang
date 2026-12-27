@@ -61,6 +61,29 @@ class GalleryPages(unittest.TestCase):
                 self.assertEqual([(f["id"], f["label"]) for f in page["figs"][:len(labels)]],
                                  [(f"{slug}-{i:02d}", label) for i, label in enumerate(labels, 1)])
 
+    def test_one_table_per_figure_and_the_page_default(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tables = root / "example"
+            tables.mkdir()
+            (root / "example.tsv").write_text("x\n1\n", encoding="utf-8")
+            (tables / "rain.tsv").write_text("x\n2\n", encoding="utf-8")
+            (tables / "week.tsv").write_text("x\n3\n", encoding="utf-8")
+            page = root / "example.md"
+            pair = "```hxs\nx\n```\n<!-- fig {} -->\n<svg/>\n<!-- /fig -->\n"
+            page.write_text("<!-- data rain -->\n" + pair.format("a") +
+                            "<!-- data week -->\n" + pair.format("b") + pair.format("c"),
+                            encoding="utf-8")
+            pages, total, problems = build(root)
+            self.assertEqual(problems, [])
+            self.assertEqual(total, 3)
+            self.assertEqual([f["data"]["tables"] for f in pages[0]["figs"]],
+                             [{"rain": "x\n2\n"}, {"week": "x\n3\n"}, {"example": "x\n1\n"}])
+            for name in ["missing", "", "../rain", "rain.tsv", "2rain"]:
+                with self.subTest(name=name):
+                    page.write_text(f"<!-- data {name} -->\n" + pair.format("a"), encoding="utf-8")
+                    self.assertEqual(len(build(root)[2]), 1)
+
     def test_only_paired_spec_examples_enter_the_gallery(self):
         with TemporaryDirectory() as tmp:
             topics, spec = Path(tmp) / "topics", Path(tmp) / "spec"

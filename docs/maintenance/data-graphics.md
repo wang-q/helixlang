@@ -974,7 +974,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 ## 柱状图验收
 
 [25 个原例](../design/19-layered-graphics.md#柱状图逐例对照)对应 38 个带图代码块，含换表、原值和样式对照。
-按画法查[数据案例](../topics/README.md#按画法选柱状图)。本节记 HelixLang 0.4.0 开发版、HelixExpr 0.2.1、Linux x86_64 的核对结果。
+按画法查[数据案例](../topics/bar.md)。本节记 HelixLang 0.4.0 开发版、HelixExpr 0.2.1、Linux x86_64 的核对结果。
 [位置测试](../../tests/bars/main.rs)从带图段落读取图稿，独立计算预期值。图例色块在绘图区外，手排图的第一个矩形是背景，两者都不能计入柱段。
 
 | 核对范围 | 关键输入与结果 | 回归 |
@@ -993,9 +993,9 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 [窗口宽表](../topics/groups.md#两列计数共用一条分类轴)和[转换后的长表](../INTEGRATIONS.md#按样式表组装柱形系列)共用五行输入。
 原序和倒序分别比较，横向、纵向各查并排和堆叠。每组对照都得到逐字节相同的 SVG。
-[双城表](../topics/rain.md)把两种颜色改成同色时仍有两组，交换样式次序会交换柱位和图例。只删 London 四月一行时，四月在 Berlin 才首次出现，会排到最后。
+[双城表](../topics/bar.md#并排与堆叠)把两种颜色改成同色时仍有两组，交换样式次序会交换柱位和图例。只删 London 四月一行时，四月在 Berlin 才首次出现，会排到最后。
 
-[人口表](../topics/population.md)有 52 个地区和九个年龄组，原表各项均非零。
+[人口表](../topics/bar.md#排序与组内占比)有 52 个地区和九个年龄组，原表各项均非零。
 对人数图分别删去 TX 的 20–29 岁一项、TX 全部九项、全部地区的 20–29 岁组，柱段数从 468 分别变为 467、459、416。
 最后一次要同步去掉那一组的颜色，否则 `zip_strict` 会拒绝八组配九色。百分比图另查年龄组次序、缺项、重复、负值和总数为零。末项为零时仍有九组，只画其余非零段。
 
@@ -1016,13 +1016,13 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 | 样式键 `neg` 改为 `oops` | `std:groups.hxs` 指出缺 `neg` 和可用的键 | 同一诊断，调用位置随新增导入下移一行 |
 | `kb=4050` 的 `nneg` 在展开时改为文本 | `n` 列的组内第 4 行，展开后原为第 7 行 | 同样指向组内第 4 行 |
 
-这个函数只组装两列、固定填色和图例。实际入口还要处理[只突出一组](../topics/rain.md#只突出一个城市)、交换数值与类别列、使用组内统计量等不同要求。
+这个函数只组装两列、固定填色和图例。实际入口还要处理[只突出一组](../topics/bar.md#只突出一个城市)、交换数值与类别列、使用组内统计量等不同要求。
 当前保留 `groups.hxs` 的取组接口。再提取函数的条件见[绘图库接口](../ROADMAP.md#柱状图的复核条件)。
 
 ### 取组、构造系列与绘制
 
 用 `cargo build --locked --release --bin hxs`，把图稿保存为 `main.hxs`。例如运行
-`/usr/bin/time -f '%M' target/release/hxs main.hxs --data docs/topics/population.tsv --profile -o out.svg`。
+`/usr/bin/time -f '%M' target/release/hxs main.hxs --data docs/topics/bar/population.tsv --profile -o out.svg`。
 求值单位读标准错误的 `charged`，峰值取五次完整 CLI 进程的最大常驻内存中位数。表中的前三列计量均从入口开始，不能相加。
 测到取组时只保留到 `@parts` 或 `@ages` 的绑定，末行返回 `count(@parts)` 或 `count(@ages)`。
 测到系列时保留到 `@items`，返回 `count(@items)`。这两步省去 `-o`。完整绘制用文档原图。
@@ -1058,7 +1058,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 ### 编译入口与导出
 
-- `cargo test --locked --test bars --test topics` 分别核对位置和 SVG。将可执行程序、单份图稿和同名 TSV 复制到空目录，无需外部标准库文件。
+- `cargo test --locked --test bars --test topics` 分别核对位置和 SVG。将可执行程序、单份图稿和该图使用的 TSV 复制到空目录，无需外部标准库文件。
 - [画廊回归](../../tools/test_gallery.mjs)核对工作线程的源码和文件表入口、带来源的 SVG、缺列和非法分类轴选项。打包流程见[维护目录](README.md#发布前核对)。
 - 新增图稿逐一输出 SVG、HTML、两倍 PNG 和原生单页 PDF。按 152.4 dpi 比页面尺寸，`pdftotext -raw` 提取的非空白字符与 SVG 文字核对。用 Edge 和 Firefox 按原尺寸检查每张图的文字边界，复查相邻标签和图例。
-- [终端](../spec/output.md#终端预览)要求文字正向。用 `--cols 240 --rows 150` 复核时，在[纵向人口图](../topics/population.md#按总人口排地区)的 `chart` 加 `size=10` 避免旋转，在[外端圆角图](../topics/balance.md#只给最外端倒圆)去掉两处 `rotate=90`。原图保留排版，直接送给终端时明确拒绝旋转文字。
+- [终端](../spec/output.md#终端预览)要求文字正向。用 `--cols 240 --rows 150` 复核时，在[纵向人口图](../topics/bar.md#按总人口排地区)的 `chart` 加 `size=10` 避免旋转，在[外端圆角图](../topics/bar.md#只给最外端倒圆)去掉两处 `rotate=90`。原图保留排版，直接送给终端时明确拒绝旋转文字。

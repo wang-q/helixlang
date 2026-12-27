@@ -37,6 +37,8 @@ struct Fig {
     /// 1-based line of the code block, for the same reason.
     line: usize,
     code: String,
+    /// An explicit table in the page's directory, for this example only.
+    table: Option<String>,
     /// The bytes between the two marker lines: what the tool rewrites.
     region: Range<usize>,
 }
@@ -142,10 +144,31 @@ fn scan(path: &Path, page: &str) -> Result<Vec<Fig>, String> {
                 i + 1
             ));
         }
+        let previous = i.checked_sub(1).map_or("", |n| lines[n].1.trim());
+        let table = if previous.starts_with("<!-- data") {
+            let name = previous
+                .strip_prefix("<!-- data ")
+                .and_then(|s| s.strip_suffix(" -->"))
+                .filter(|s| {
+                    !s.is_empty()
+                        && s.bytes().enumerate().all(|(i, c)| {
+                            c == b'_'
+                                || c.is_ascii_alphabetic()
+                                || (i > 0 && c.is_ascii_digit())
+                        })
+                })
+                .ok_or_else(|| {
+                    format!("Invalid table marker on line {i}: {previous}")
+                })?;
+            Some(name.to_string())
+        } else {
+            None
+        };
         out.push(Fig {
             slug: slug.to_string(),
             line: i + 1,
             code,
+            table,
             region: lines[k].0 + lines[k].2..lines[end].0,
         });
         i = end + 1;
@@ -168,21 +191,19 @@ fn read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// A page's optional same-stem `.tsv`, read as the `@<stem>` table.
-fn page_vars(path: &Path) -> Vars {
-    let mut vars = Vars::new();
-    let sidecar = path.with_extension("tsv");
-    if sidecar.is_file() {
-        let name = path
-            .file_stem()
-            .expect("a page has a name")
-            .to_string_lossy()
-            .into_owned();
-        let table = helixlang::table::read(&read(&sidecar))
-            .unwrap_or_else(|e| panic!("{}: {e}", sidecar.display()));
-        vars.insert(name, table.rows);
+/// An explicit table is required. The default same-stem TSV is optional.
+fn figure_vars(path: &Path, fig: &Fig) -> Vars {
+    let sidecar = match &fig.table {
+        Some(name) => path.with_extension("").join(format!("{name}.tsv")),
+        None => path.with_extension("tsv"),
+    };
+    if fig.table.is_none() && !sidecar.is_file() {
+        return Vars::new();
     }
-    vars
+    let name = sidecar.file_stem().unwrap().to_string_lossy().into_owned();
+    let table = helixlang::table::read(&read(&sidecar))
+        .unwrap_or_else(|e| panic!("{}: {e}", sidecar.display()));
+    Vars::from([(name, table.rows)])
 }
 
 #[test]
@@ -199,6 +220,22 @@ fn only_standalone_spec_examples_can_omit_a_figure() {
     assert!(scan(topic, &page).is_err());
     assert!(scan(spec, &format!("{plain}{OPEN}edge -->\n")).is_err());
     assert!(scan(spec, &format!("{plain}{CLOSE}\n")).is_err());
+}
+
+#[test]
+fn a_table_marker_only_applies_to_the_next_figure() {
+    let path = Path::new("docs/topics/example.md");
+    let pair = "```hxs\nx\n```\n<!-- fig first -->\n<!-- /fig -->\n";
+    let page = format!(
+        "<!-- data rain -->\n{pair}{}",
+        pair.replace("first", "second")
+    );
+    let figs = scan(path, &page).unwrap();
+    assert_eq!(figs[0].table.as_deref(), Some("rain"));
+    assert_eq!(figs[1].table, None);
+    for bad in ["", "../rain", "rain.tsv", "2rain"] {
+        assert!(scan(path, &format!("<!-- data {bad} -->\n{pair}")).is_err());
+    }
 }
 
 /// Each illustrated page needs at least one complete example.
@@ -251,13 +288,13 @@ fn every_figure_is_the_one_its_code_draws() {
     let fill = std::env::var_os("HXS_FILL").is_some();
     for path in pages() {
         let page = read(&path);
-        let vars = page_vars(&path);
         let figs =
             scan(&path, &page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
         // Collected, then applied from the end: a rewrite changes the length of
         // the page, and every offset after it would be off by that much.
         let mut rewrites: Vec<(Range<usize>, String)> = Vec::new();
         for fig in &figs {
+            let vars = figure_vars(&path, fig);
             let figure = match compile_with(&fig.code, &vars) {
                 Ok(figure) => figure,
                 Err(diags) => panic!(
@@ -307,10 +344,10 @@ fn every_figure_is_the_one_its_code_draws() {
 fn parses_every_topic_figure() {
     for path in pages() {
         let page = read(&path);
-        let vars = page_vars(&path);
         let figs =
             scan(&path, &page).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         for fig in figs {
+            let vars = figure_vars(&path, &fig);
             helixlang::parse::parse_with(&fig.code, &vars, helixlang::Font::builtin())
                 .unwrap_or_else(|errors| {
                     panic!(

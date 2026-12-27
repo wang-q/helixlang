@@ -16,7 +16,7 @@ fn one_series_keeps_the_centers_when_the_value_column_changes() {
             corners(rects[i], left, 0., left + 64., n as f32 / 10.);
         }
     }
-    let fig = topic("letters", "letter-frequency");
+    let fig = topic("bar/letters", "letter-frequency");
     let rects = bars(&fig, 960.);
     assert_eq!(rects.len(), 26);
     for (i, r) in rects.iter().enumerate() {
@@ -54,10 +54,10 @@ fn only_zero_height_is_omitted() {
 
 #[test]
 fn two_cities_share_an_axis_but_only_stacks_share_a_slot() {
-    let side = example("topics/rain", "monthly-pairs");
-    let stack = example("topics/rain", "monthly-stack");
+    let side = example("topics/bar", "monthly-pairs");
+    let stack = example("topics/bar", "monthly-stack");
     assert_eq!(side.replace("stacked=false", "stacked=true"), stack);
-    let tsv = doc("topics/rain.tsv");
+    let tsv = doc("topics/bar/rain.tsv");
     let vars = data("rain", &tsv);
     let fig = compile_with(&side, &vars).unwrap();
     let pairs = bars(&fig, 560.);
@@ -151,7 +151,7 @@ fn population_orders_complete_states_before_selecting_the_top_six() {
         ),
     ] {
         let states = population(stacked);
-        let fig = topic("population", slug);
+        let fig = topic("bar/population", slug);
         let labels = texts(&fig);
         assert_eq!(&labels[..6], &expected);
         let rects = bars(&fig, w);
@@ -180,9 +180,9 @@ fn population_orders_complete_states_before_selecting_the_top_six() {
                 assert_eq!(total, 38654206);
             }
         }
-        let changed =
-            doc("topics/population.tsv").replace("AL\t<10\t598478", "AL\t<10\t5900000");
-        let src = example("topics/population", slug);
+        let changed = doc("topics/bar/population.tsv")
+            .replace("AL\t<10\t598478", "AL\t<10\t5900000");
+        let src = example("topics/bar", slug);
         let fig = compile_with(&src, &data("population", &changed)).unwrap();
         assert_eq!(texts(&fig)[0], if stacked { "CA" } else { "AL" });
     }
@@ -247,13 +247,13 @@ fn long_and_wide_tables_have_identical_bars_in_both_orientations() {
 
 #[test]
 fn complete_styles_and_incomplete_groups_keep_distinct_meanings() {
-    let tsv = doc("topics/rain.tsv");
-    let side = example("topics/rain", "monthly-pairs");
+    let tsv = doc("topics/bar/rain.tsv");
+    let side = example("topics/bar", "monthly-pairs");
     let vars = data("rain", &tsv);
     let same = compile_with(&side.replace("\"warm\"", "\"accent\""), &vars).unwrap();
     assert_eq!(
         bars(&same, 560.),
-        bars(&topic("rain", "monthly-pairs"), 560.)
+        bars(&topic("bar/rain", "monthly-pairs"), 560.)
     );
     assert!(texts(&same).ends_with(&["London", "Berlin"]));
     let swapped = compile_with(
@@ -268,17 +268,20 @@ fn complete_styles_and_incomplete_groups_keep_distinct_meanings() {
         .filter(|s| !s.starts_with("London"))
         .collect::<Vec<_>>()
         .join("\n");
-    let fig = redraw("rain", "monthly-pairs", &none);
-    assert_eq!(bars(&fig, 560.), bars(&topic("rain", "monthly-only"), 560.));
+    let fig = redraw("bar/rain", "monthly-pairs", &none);
+    assert_eq!(
+        bars(&fig, 560.),
+        bars(&topic("bar/rain", "monthly-only"), 560.)
+    );
     assert!(!texts(&fig).contains(&"London"));
     reject(
-        "rain",
+        "bar/rain",
         "monthly-pairs",
         &tsv.replace("London", "Cairo"),
         "Cairo",
     );
     reject(
-        "rain",
+        "bar/rain",
         "monthly-pairs",
         &tsv.replace("London\tApr", "London\tMar"),
         "Duplicate category",
@@ -292,7 +295,7 @@ fn complete_styles_and_incomplete_groups_keep_distinct_meanings() {
 
 #[test]
 fn missing_population_cells_states_and_series_are_independent() {
-    let tsv = doc("topics/population.tsv");
+    let tsv = doc("topics/bar/population.tsv");
     for (absent, count) in [("TX\t20-29\t", 467), ("TX\t", 459), ("\t20-29\t", 416)] {
         let partial = tsv
             .lines()
@@ -304,17 +307,17 @@ fn missing_population_cells_states_and_series_are_independent() {
                 // The worked example explicitly pairs nine colors with nine groups.
                 assert!(
                     compile_with(
-                        &example("topics/population", slug),
+                        &example("topics/bar", slug),
                         &data("population", &partial)
                     )
                     .is_err()
                 );
-                let src = example("topics/population", slug).replace("\"#93d394\",", "");
+                let src = example("topics/bar", slug).replace("\"#93d394\",", "");
                 let fig = compile_with(&src, &data("population", &partial)).unwrap();
                 assert_eq!(bars(&fig, w).len(), count);
                 assert!(!texts(&fig).contains(&"20-29"));
             } else {
-                let fig = redraw("population", slug, &partial);
+                let fig = redraw("bar/population", slug, &partial);
                 assert_eq!(bars(&fig, w).len(), count);
                 assert_eq!(texts(&fig).contains(&"TX"), count == 467);
             }

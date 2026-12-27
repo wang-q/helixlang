@@ -419,4 +419,4 @@ draw chart([0,0],[400,180],stacked=true,y_axis=options(categorical=true),
 <!-- /fig -->
 
 首行 G 占 19.55%，第一条接缝在横坐标 78.2。第二行 G 的右端超过 25% 刻度。
-如果输入的是计数，先按[每行总量](population.md#按各地区原总量换算占比)换算。
+如果输入的是计数，先按[每行总量](bar.md#按各地区原总量换算占比)换算。

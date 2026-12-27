@@ -10,8 +10,8 @@ fn weighting_slots_and_weighting_marks_are_different_layouts() {
         50.2, 42., 39.2, 38., 35.6, 34.3, 33.2, 33., 32.7, 30.4, 27.8, 26.7, 21.3, 14.2,
         13.7, 10.2, 8.6, 5.5,
     ];
-    let slots = rects(&topic("gdp", "weighted-slots"));
-    let marks = rects(&topic("gdp", "weighted-bars"));
+    let slots = rects(&topic("bar/gdp", "weighted-slots"));
+    let marks = rects(&topic("bar/gdp", "weighted-bars"));
     assert_eq!((slots.len(), marks.len()), (18, 18));
     let mut sum = 0;
     for (i, w) in weights.iter().enumerate() {
@@ -28,8 +28,8 @@ fn weighting_slots_and_weighting_marks_are_different_layouts() {
         }
     }
     let sample = "code\tvalue\tgdp\nA\t10\t1\nB\t20\t2\nC\t30\t3\n";
-    let slots = rects(&redraw("gdp", "weighted-slots", sample));
-    let marks = rects(&redraw("gdp", "weighted-bars", sample));
+    let slots = rects(&redraw("bar/gdp", "weighted-slots", sample));
+    let marks = rects(&redraw("bar/gdp", "weighted-bars", sample));
     for (i, (a, b)) in [(0., 50.), (50., 150.), (150., 300.)]
         .into_iter()
         .enumerate()
@@ -39,7 +39,7 @@ fn weighting_slots_and_weighting_marks_are_different_layouts() {
         close(marks[i].1.x - marks[i].0.x, 10. + 25. * i as f32);
     }
     let equal = redraw(
-        "gdp",
+        "bar/gdp",
         "weighted-bars",
         "code\tvalue\tgdp\nA\t10\t1\nB\t20\t1\n",
     );
@@ -48,14 +48,14 @@ fn weighting_slots_and_weighting_marks_are_different_layouts() {
     }
     for slug in ["weighted-slots", "weighted-bars"] {
         for bad in ["B\t20\t0", "B\t20\t-3", "B\t61\t2"] {
-            reject("gdp", slug, &sample.replace("B\t20\t2", bad), "B");
+            reject("bar/gdp", slug, &sample.replace("B\t20\t2", bad), "B");
         }
     }
 }
 
 #[test]
 fn each_cell_area_measures_its_fraction_of_all_four_markets() {
-    let fig = topic("markets", "market-area");
+    let fig = topic("bar/markets", "market-area");
     let v = rects(&fig);
     assert_eq!(v.len(), 16);
     let counts = [
@@ -93,8 +93,8 @@ fn each_cell_area_measures_its_fraction_of_all_four_markets() {
     }
     close(left, 800.);
     close(area, 1.);
-    let tsv = doc("topics/markets.tsv");
-    let fig = redraw("markets", "market-area", &tsv.replace("3840", "0"));
+    let tsv = doc("topics/bar/markets.tsv");
+    let fig = redraw("bar/markets", "market-area", &tsv.replace("3840", "0"));
     assert_eq!(rects(&fig).len(), 15);
     let empty = tsv
         .lines()
@@ -112,7 +112,7 @@ fn each_cell_area_measures_its_fraction_of_all_four_markets() {
         tsv.replace("3840", "-1"),
         tsv.replacen("Almond lovers", "Berry buyers", 1),
     ] {
-        reject("markets", "market-area", &bad, "Auburn");
+        reject("bar/markets", "market-area", &bad, "Auburn");
     }
 }
 
