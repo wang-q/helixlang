@@ -124,6 +124,8 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
                     | "x"
                     | "y"
                     | "error"
+                    | "magnitude"
+                    | "tone"
                     | "upper"
                     | "low"
                     | "high"
@@ -162,7 +164,17 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
         Value::List(items)
             if matches!(
                 key,
-                "data" | "x" | "y" | "error" | "upper" | "low" | "high"
+                "data"
+                    | "x"
+                    | "y"
+                    | "error"
+                    | "upper"
+                    | "low"
+                    | "high"
+                    | "magnitude"
+                    | "tone"
+                    | "domain"
+                    | "palette"
             ) =>
         {
             Ok(ast::Value::Array(items))

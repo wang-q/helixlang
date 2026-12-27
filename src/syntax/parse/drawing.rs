@@ -76,6 +76,7 @@ pub(super) enum Stage {
 
 pub(super) struct Drawing<'s> {
     pub stage: Stage,
+    pub statistics: super::statistics::Statistics,
     pub source: &'s str,
     pub font: &'s Font,
     pub row: Option<InputRow<'s>>,
@@ -117,6 +118,7 @@ impl<'s> Drawing<'s> {
         }
         Self {
             stage: Stage::Run,
+            statistics: Default::default(),
             source,
             font,
             row,

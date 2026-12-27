@@ -1,0 +1,44 @@
+// Type 7 quantiles use positions in a single sorted sample.
+(xs=>{
+    filter([@xs],a=>count(@a)>0 and all(@a,x=>is_finite(@x))) as [@finite];
+    sort(@finite)
+}) as @ordered;
+((a,p)=>{
+    filter([@p],v=>is_finite(@v) and @v>=0 and @v<=1) as [@fraction];
+    (count(@a)-1)*@fraction as @pos;
+    int(floor(@pos)) as @i;
+    @pos-@i as @t;
+    if(@t==0,item(@a,@i),item(@a,@i)*(1-@t)+item(@a,@i+1)*@t)
+}) as @at;
+(a=>map([0,0.25,0.5,0.75,1],p=>@at(@a,@p))) as @summary;
+(xs=>{
+    @ordered(@xs) as @a;
+    @summary(@a) as [@min,@q,@m,@u,@max];
+    1.5*(float(@u)-@q) as @span;
+    (x=>@x>=@q-@span and @x<=@u+@span) as @inside;
+    filter(@a,x=>@inside(@x)) as @keep;
+    [["five",[first(@keep),@q,@m,@u,last(@keep)]],
+     ["outliers",filter(@a,x=>not @inside(@x))]]
+}) as @boxplot;
+
+((x,width,ys,ink)=>{
+    filter([@width],w=>is_finite(@w) and @w>0 and is_finite(@x)) as [@w];
+    filter([@ys],a=>all(@a,v=>is_finite(@v)) and all(window(@a,2),([l,r])=>@l<=@r))
+        as [@ordered_values];
+    @ordered_values as [@lo,@q,@m,@u,@hi];
+    ((y,r)=>line([@x-@r,@y],[@x+@r,@y],stroke="text",width=1.3)) as @cap;
+    ((a,b)=>if(@a==@b,[],[line([@x,@a],[@x,@b],stroke="text"),@cap(@a,@w/4)])) as @stem;
+    group(concat(@stem(@lo,@q),@stem(@hi,@u),
+        if(@q==@u,[],[rect([@x-@w/2,@q],[@x+@w/2,@u],fill=@ink,stroke="text")]),
+        [@cap(@m,@w/2)]))
+}) as @box;
+((x,ys,widths,ink)=>{
+    filter([@ys],a=>count(@a)>=2 and all(@a,y=>is_finite(@y))
+        and all(window(@a,2),([l,r])=>@l<@r)) as [@positions];
+    filter([@widths],a=>all(@a,w=>is_finite(@w) and @w>=0) and max(@a)>0) as [@half];
+    zip_strict(@positions,@half) as @samples;
+    line(concat(map(@samples,([y,w])=>[@x+@w,@y]),
+        map(reverse(@samples),([y,w])=>[@x-@w,@y])),close=true,fill=@ink,stroke="none")
+}) as @violin;
+[["kde",(xs,grid,h)=>gaussian_kde(@xs,@grid,@h)],["five",xs=>@summary(@ordered(@xs))],
+ ["quantile",(xs,p)=>@at(@ordered(@xs),@p)],["boxplot",@boxplot],["box",@box],["violin",@violin]]

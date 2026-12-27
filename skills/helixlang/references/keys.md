@@ -1,4 +1,4 @@
-# 图形选项表（117 行，139 个键）
+# 图形选项表（119 行，144 个键）
 
 表中各行摘自 `references/spec/HELIXLANG.md` 的 §2.3。最后一列给出规范行号。
 选项用命名参数设置，如 `draw circle([0,0],12, fill="warm", width=2);`。
@@ -115,13 +115,15 @@
 | `about` / `minor` | 期望的主刻度间隔数与每段的小刻度数 | `5`、`0` | 379 |
 | `logarithmic` / `grid` | 数值轴取对数或在主刻度画网格的标志。分类轴也收 `grid` | 关 | 380 |
 | `categorical` / `autorotate` | 指定分类轴 / 分类横轴标签自动旋转 | 关 | 381 |
-| `line` / `area` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 | 382 |
-| `stacked` | 标志。堆叠柱形系列 | 并排 | 383 |
+| `line` / `area` / `scatter` / `bar` / `histogram` / `tile` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 | 382 |
+| `stacked` | 标志。堆叠分类柱或同界直方图 | 分类柱并排，直方图重叠 | 383 |
 | `data` | 系列引用的表 | 无 | 384 |
-| `x` / `y` / `upper` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 | 385 |
-| `low` / `high` | 面积系列下界与上界的列名或数组 | 同时给出时替代 `y` | 386 |
-| `error` / `legend` | 系列的误差列或数组、图例文字 | 无 | 387 |
-| `interpolate` | 图表折线与面积边界的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` | 388 |
-| `legend_key` | 折线、面积或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 | 389 |
+| `x` / `y` / `upper` | 横坐标、纵坐标、直方图或矩形的右端点的列名或数组 | 见 §2.13 | 385 |
+| `low` / `high` | 面积系列或矩形的下界与上界的列名或数组 | 同时给出时替代 `y` | 386 |
+| `magnitude` | 散点的非负面积读数列，配合 `r` 与 `max` | 固定大小 | 387 |
+| `tone` / `domain` / `palette` | 圆点或矩形的颜色读数列、两端数值与颜色数组 | 无，三项同给 | 388 |
+| `error` / `legend` | 系列的误差列或数组、图例文字 | 无 | 389 |
+| `interpolate` | 图表折线与面积边界的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` | 390 |
+| `legend_key` | 折线、面积或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 | 391 |
 
 `arrow=tip("Stealth", length=8, fill="none")` 在终点画空心箭头，见[箭头规格](spec/arrows.md)。

@@ -379,11 +379,13 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `about` / `minor` | 期望的主刻度间隔数与每段的小刻度数 | `5`、`0` |
 | `logarithmic` / `grid` | 数值轴取对数或在主刻度画网格的标志。分类轴也收 `grid` | 关 |
 | `categorical` / `autorotate` | 指定分类轴 / 分类横轴标签自动旋转 | 关 |
-| `line` / `area` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 |
-| `stacked` | 标志。堆叠柱形系列 | 并排 |
+| `line` / `area` / `scatter` / `bar` / `histogram` / `tile` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 |
+| `stacked` | 标志。堆叠分类柱或同界直方图 | 分类柱并排，直方图重叠 |
 | `data` | 系列引用的表 | 无 |
-| `x` / `y` / `upper` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 |
-| `low` / `high` | 面积系列下界与上界的列名或数组 | 同时给出时替代 `y` |
+| `x` / `y` / `upper` | 横坐标、纵坐标、直方图或矩形的右端点的列名或数组 | 见 §2.13 |
+| `low` / `high` | 面积系列或矩形的下界与上界的列名或数组 | 同时给出时替代 `y` |
+| `magnitude` | 散点的非负面积读数列，配合 `r` 与 `max` | 固定大小 |
+| `tone` / `domain` / `palette` | 圆点或矩形的颜色读数列、两端数值与颜色数组 | 无，三项同给 |
 | `error` / `legend` | 系列的误差列或数组、图例文字 | 无 |
 | `interpolate` | 图表折线与面积边界的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` |
 | `legend_key` | 折线、面积或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 |
@@ -1012,7 +1014,7 @@ draw on_path("route",0.5)
 需要逐行执行 `map` 或 `filter` 时使用 `--data`。
 
 数值表要求两轴均为数值轴。散点使用内置标记，面积系列使用 `y` 或成对的 `low`、`high`。
-包括 `x` 和散点可选的 `error` 在内，所有数据列都须写列名。
+包括 `x` 和散点可选的 `error`、`magnitude`、`tone` 在内，所有数据列都须写列名。
 一幅图的数值表系列合计最多 1,000,000 行，同表每用一次都要计入。
 此限额与表达式求值额度分别计算。
 
@@ -1092,24 +1094,28 @@ draw line([0,40],[80,40], stroke="warm");
 `draw chart([0,0],[200,100]) | line(x=[0,1,2], y=[2,4,3]);`。
 `size` 设置刻度和图例字号，须大于零，默认 11。`color` 同时设置文字、轴与刻度的颜色。
 
-每个系列给出 `x` 和 `y`，面积系列也可用 `low` 和 `high` 替代 `y`。列用数组，写了 `data` 也可用字段名，详见[表与列](spec/chart.md#表与列)。
+除矩形外各系列给出 `x` 和 `y`，面积系列也可用 `low` 和 `high` 替代 `y`。列用数组，写了 `data` 也可用字段名，详见[表与列](spec/chart.md#表与列)。
 [数值列](spec/chart.md#数值精度)以 `f64` 计算。`legend` 给出图例文字。
 在同一张 `chart` 中，`line`、`area` 和 `scatter` 可以用相同的 `legend_key=["group","A"]` 共用一行[复合图例](spec/chart.md#复合图例)。
 每个键恰有一个系列给 `legend`。图例行按给出文字的系列次序排列，行内样本按所有参与系列的次序叠画。省略键时同名标签也各占一行。
 
-- [`line`](spec/chart.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
+- [`line`](spec/chart.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`。折线、误差棒和普通标记须有可见描边。
   `mark` 用于散点，折线仅在有孤立样本时接受此项。`scatter` 的 `mark` 还可以是一个已求值的匿名 `group([...])`，作为自定义标记：组内只收绝对数值圆心和正半径的 `circle`，以及两个不同绝对数值端点的 `line`，选项限 `fill`、`stroke`、`width`；按数组次序绘制，局部原点对准样本，半径和线宽不随外层缩放改变。组自身的变换、名字、裁切和样式以及路径记号数组都不收；`line`、`area`、`bar` 和 `histogram` 不接受组标记。图例按同一局部几何放置，详见[自定义散点标记](spec/chart.md#自定义散点标记)。
   折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。[`fading`](spec/painting.md#淡出) 分别作用于各段的连线，误差带、误差棒、孤立点和图例不随之淡出。
   [`interpolate`](spec/chart.md#折线的插值) 适用于 `line` 和 `area` 系列。按行序和 `gap` 分段，定轴后在各段内连接。
   默认用直线，三种阶梯分别在后一项、前一项或两者的显示位置中间切换读数。`"monotone"` 用过点三次曲线，各段内映射后的横坐标须严格递增。
   误差棒只标实测点，误差带只接受 `"linear"`。
+- [圆点](spec/chart.md#面积与连续颜色)的 `r` 是固定半径或最大半径，默认 4。非负列 `magnitude` 按面积换算，正上限 `max` 默认取该列最大值。零值不画圆。
+  固定填色用 `fill`，连续填色用 `tone`、`domain` 和 `palette`。逐行变化时另排尺度图例。
+- [`tile`](spec/chart.md#热图矩形) 用 `x`、`upper`、`low`、`high` 确定两个方向的区间。须给固定或连续填色。
 - [`area`](spec/chart.md#面积与区间带) 用 `y` 填到零线，或填在 `low` 与 `high` 之间。每行下界不能超过上界。两端参与定轴。
   横坐标不能倒退，不同位置映射后须能分开。按正的有限数 `gap` 分段后，每段至少跨两个不同位置，分别闭合。
   `interpolate` 同时用于两侧。独立上下界在平滑后交叉时报错。用 `fill` 和 `shading` 填色，省略时用正文色。描边另用折线。
   堆叠时用[内置库](spec/programs.md#静态导入) `areas.hxs` 计算每层的上下界。
 - [`bar`](spec/chart.md#分类轴与柱形) 要求恰有一根分类轴。分类横轴画纵向柱形，[分类纵轴](spec/chart.md#分类纵轴与条形)画横向条形。
-  读数所在的数值轴必须包含零及所有端点。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。正负值从零分开累计。
+  读数所在的数值轴必须包含零及所有端点。`stacked=true` 写在 `chart` 上，在分类轴上至少需要一个 `bar` 系列。正负值从零分开累计。
 - [`histogram`](spec/chart.md#直方图) 要求数值横轴、右端点列 `upper` 和包含零的数值纵轴。
+  两轴均为数值时，`stacked=true` 至少需要一个直方图系列，各组左右端点须逐项相等，按系列次序累计高度。
   两种柱形的读数都不接受对数刻度或误差列。填色默认用正文色，不能写 `fill="none"`。
 
 `x_axis` 和 `y_axis` 各接收一个选项组，如 `x_axis=options(grid=true, ticks=options(about=5, minor=1))`。

@@ -40,7 +40,7 @@ Rust 的 `execute` 返回 `Execution`。`result` 为 `Option<expr::Value>`，`fi
 ## 静态导入
 
 库文件返回一个值。文件开头的 `import` 将这个值绑定到本文件的别名。文件名不含 `/` 时只查内置标准库，区分大小写。
-[`table.hxs`](data.md#在图稿中写表) 提供 `rows`，[`groups.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分组库) 提供 `split`，[`marks.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#标记库) 提供 `dot` 和 `barred`。[`lines.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#折线库) 提供 `runs`、`trail` 和 `spread`。[`areas.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#面积库) 提供 `stack` 和 `normalize`。CLI、Rust 和 WASM 都能直接编译下面这份源码。
+[`table.hxs`](data.md#在图稿中写表) 提供 `rows`，[`groups.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分组库) 提供 `split`，[`marks.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#标记库) 提供 `dot` 和 `barred`。[`lines.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#折线库) 提供 `runs`、`trail` 和 `spread`。[`areas.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#面积库) 提供 `stack` 和 `normalize`。[散点与尺度](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点与尺度库)、[分箱与分布](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布库)、[扇形与径向](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向库)各有两份内置库。CLI、Rust 和 WASM 都能直接编译下面这份源码。
 
 ```hxs
 import("marks.hxs") as @marks;

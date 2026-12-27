@@ -25,6 +25,7 @@ mod style;
 mod tips;
 
 pub use geometry::{Bounds, P, Place, Seg, Subpath};
+pub(crate) use item::{Disks, MarkerKind};
 pub use item::{Item, Markers};
 pub use math::{MathBox, MathPart, MathStyle, PathCmd};
 pub use style::{

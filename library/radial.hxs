@@ -1,0 +1,37 @@
+(n=>{
+    filter([@n],k=>@k>=3) as [@count];
+    map(range(0,@count),i=>90-360*@i/@count)
+}) as @angles;
+((values,domains,r)=>{
+    filter([@r],v=>is_finite(@v) and @v>0) as [@radius];
+    map(zip_strict(@angles(count(@values)),@values,@domains),([angle,v,d])=>{
+        @d as [@lo,@hi];
+        filter([@v],x=>is_finite(@x) and is_finite(@lo) and is_finite(@hi)
+            and @hi>@lo and @x>=@lo and @x<=@hi) as [@value];
+        float(@hi)-@lo as @span;
+        if(is_finite(@span),(float(@value)-@lo)/@span,
+            (@value/2-@lo/2)/(@hi/2-@lo/2)) as @t;
+        polar(@angle,@radius*@t)
+    })
+}) as @radar;
+// Traverse the inner ring backwards, closing each edge at the same spoke.
+((low,high)=>{
+    map(zip_strict(@angles(count(@low)),@low,@high),([angle,l,h])=>{
+        filter([@l],v=>is_finite(@v) and @v>=0 and is_finite(@h) and @v<=@h) as [@bottom];
+        [polar(@angle,@bottom),polar(@angle,@h)]
+    }) as @pairs;
+    concat(@pairs,[first(@pairs)]) as @closed;
+    concat(map(@closed,p=>last(@p)),map(reverse(@closed),p=>first(@p)))
+}) as @band;
+((values,limit,r,span)=>{
+    @r as [@a,@b];
+    filter([count(@values)],n=>@n>0 and is_finite(@limit) and @limit>0
+        and is_finite(@a) and is_finite(@b) and @a>=0 and @a<@b
+        and is_finite(@span) and @span>0 and @span<=360) as [@n];
+    (@b-@a)/@n as @step;
+    map(zip_strict(range(0,@n),@values),([i,v])=>{
+        filter([@v],x=>is_finite(@x) and @x>=0 and @x<=@limit) as [@height];
+        [@a+@i*@step,@a+(@i+1)*@step,90,90-@span*(@height/@limit)]
+    })
+}) as @tracks;
+[["radar",@radar],["band",@band],["tracks",@tracks]]

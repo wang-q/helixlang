@@ -19,6 +19,20 @@ pub struct Rgba {
 }
 
 impl Rgba {
+    /// Straight-channel interpolation for drawing expressions and chart scales.
+    pub(crate) fn mix(self, other: Self, t: f32) -> Self {
+        if t == 1. {
+            return other;
+        }
+        let at = |a: f32, b: f32| a + (b - a) * t;
+        Self::with_alpha(
+            at(self.r, other.r),
+            at(self.g, other.g),
+            at(self.b, other.b),
+            at(self.a, other.a),
+        )
+    }
+
     /// Opaque colour from three channels.
     pub const fn rgb(r: f32, g: f32, b: f32) -> Self {
         Self { r, g, b, a: 1.0 }

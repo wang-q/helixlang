@@ -54,7 +54,10 @@ fn optional_second(key: &str) -> bool {
 pub(super) fn repeated(owner: &str, key: &str) -> bool {
     matches!(key, "label" | "pin" | "collapse" | "branch" | "p")
         || (owner == "chart"
-            && matches!(key, "line" | "scatter" | "bar" | "histogram" | "area"))
+            && matches!(
+                key,
+                "line" | "scatter" | "bar" | "histogram" | "tile" | "area"
+            ))
         || (owner == "project" && matches!(key, "line" | "point" | "face" | "text"))
 }
 
@@ -513,8 +516,8 @@ pub(super) fn option(
         }
         "bg" | "color" | "stroke" | "fill" => Some(ast::Value::Color(eval::ink(value)?)),
         "line" | "point" | "face" | "text" | "scatter" | "bar" | "histogram"
-        | "area" | "x_axis" | "y_axis" | "ticks" | "pinedge" | "decorate" | "branch"
-        | "collapse" | "style"
+        | "tile" | "area" | "x_axis" | "y_axis" | "ticks" | "pinedge" | "decorate"
+        | "branch" | "collapse" | "style"
             if kind(value) == Some("options") =>
         {
             Some(ast::Value::Keys(Graphic::read(value)?.options(

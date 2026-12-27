@@ -3,32 +3,90 @@
 use super::{Anchor, MathBox, MathPart, MathStyle, P, Rgba, Seg, Style, Subpath};
 use crate::font::{Cut, Face};
 
-/// A scatter series with shared marker settings and ordered world-space centers.
+/// A scatter series with ordered world-space centers.
 #[derive(Clone, Debug)]
 pub struct Markers {
     pub(crate) centers: Vec<P>,
-    pub(crate) mark: crate::mark::Prepared,
+    pub(crate) mark: MarkerKind,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum MarkerKind {
+    Outline(Box<crate::mark::Prepared>),
+    Circles(Box<Disks>),
+}
+
+/// Only varying channels allocate storage per painted point.
+#[derive(Clone, Debug)]
+pub(crate) struct Disks {
+    pub radius: f32,
+    pub radii: Option<Vec<f32>>,
+    pub colors: Option<Vec<Rgba>>,
+    pub style: Style,
+}
+
+impl Disks {
+    pub fn radius_at(&self, i: usize) -> f32 {
+        self.radii.as_ref().map_or(self.radius, |rs| rs[i])
+    }
+    pub fn at(&self, center: P, i: usize) -> Item {
+        let mut style = self.style;
+        if let Some(colors) = &self.colors {
+            style.fill = Some(super::Paint::Solid(colors[i]));
+        }
+        Item::Circle {
+            center,
+            r: self.radius_at(i),
+            style,
+        }
+    }
 }
 
 impl Markers {
-    /// Positions in painting order, including duplicates.
+    /// Painted positions in input order, including duplicates.
     pub fn centers(&self) -> &[P] {
         &self.centers
     }
 
-    /// Expand one ordinary path at a time, retaining the original rounding order.
+    /// Expand one path or circle at a time, retaining the original rounding order.
     pub fn paths(&self) -> impl ExactSizeIterator<Item = Item> + '_ {
-        self.centers.iter().map(|&p| self.mark.at(p))
+        self.centers
+            .iter()
+            .enumerate()
+            .map(|(i, &p)| match &self.mark {
+                MarkerKind::Outline(mark) => mark.at(p),
+                MarkerKind::Circles(disks) => disks.at(p, i),
+            })
     }
 
-    // Each coordinate of every path point increases monotonically with the
-    // corresponding center coordinate. Two opposite corners cover both axes.
+    // Shared outlines reach their extrema at the extreme centers.
+    // Variable radii instead require the edges of every circle.
     pub(crate) fn extremes(&self) -> Option<[Item; 2]> {
         let mut bounds = super::Bounds::point(*self.centers.first()?);
-        for &p in &self.centers {
-            bounds.include(p);
+        match &self.mark {
+            MarkerKind::Outline(mark) => {
+                for &p in &self.centers {
+                    bounds.include(p);
+                }
+                Some([mark.at(bounds.min), mark.at(bounds.max)])
+            }
+            MarkerKind::Circles(disks) => {
+                for (i, &p) in self.centers.iter().enumerate() {
+                    let r = disks.radius_at(i);
+                    bounds.include(P::new(p.x - r, p.y - r));
+                    bounds.include(P::new(p.x + r, p.y + r));
+                }
+                let mut style = disks.style;
+                if let Some(colors) = &disks.colors {
+                    style.fill = Some(super::Paint::Solid(colors[0]));
+                }
+                Some([bounds.min, bounds.max].map(|center| Item::Circle {
+                    center,
+                    r: 0.,
+                    style,
+                }))
+            }
         }
-        Some([self.mark.at(bounds.min), self.mark.at(bounds.max)])
     }
 }
 

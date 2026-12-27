@@ -190,6 +190,104 @@ draw chart([0,0],[240,120], y_axis=options(min=0, max=6))
 每段沿上界正向、下界反向围出误差带，中心折线保留，省去逐点误差线。误差带的颜色不改变中心线的默认描边。
 省略填色或写 `fill="none"` 时，给出误差列仍画逐点误差线。
 
+## 面积与连续颜色
+
+内置圆点可用 `r` 指定正半径，单位为图稿的逻辑像素。只给半径时用 `stroke` 的颜色画实心圆。给了 `fill` 或连续颜色时，另写 `stroke` 和 `width` 可画轮廓。空心圆用 `fill="none"` 并给可见描边。其他形状和自定义组不接受圆点专用键。
+
+```hxs
+draw rect([-34,-30],[240,140],fill="bg",stroke="none");
+draw chart([0,0],[220,120],x_axis=options(min=0,max=4),y_axis=options(min=0,max=4))
+    | scatter(x=[1,2,3],y=[1,3,2],magnitude=[1,4,9],max=9,r=12,
+        tone=[-2,0,2],domain=[-2,2],palette=["#2867a5","#e8e5d7","#be4e36"]);
+```
+
+<!-- fig bubble-scale -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -140 274 170" width="274" height="170">
+<rect x="-34" y="-140" width="274" height="170" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 55 -0 L 55 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="55" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<path d="M 110 -0 L 110 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="110" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2</text>
+<path d="M 165 -0 L 165 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="165" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3</text>
+<path d="M 220 -0 L 220 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="220" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4</text>
+<path d="M 0 -0 L 220 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
+<path d="M 0 -30 L -5 -30" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-25.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1</text>
+<path d="M 0 -60 L -5 -60" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-55.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">2</text>
+<path d="M 0 -90 L -5 -90" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-85.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">3</text>
+<path d="M 0 -120 L -5 -120" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-115.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">4</text>
+<path d="M 0 -0 L 0 -120" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="55" cy="-30" r="4" fill="#2867a5"/>
+<circle cx="110" cy="-90" r="8" fill="#e8e5d7"/>
+<circle cx="165" cy="-60" r="12" fill="#be4e36"/>
+</svg>
+<!-- /fig -->
+
+三个圆的半径依次为 4、8、12。给了 `magnitude`，半径为 `r × sqrt(读数 / max)`。省略 `r` 时用 4，省略 `max` 时取列最大值。显式上限须为正，读数须在 0 到上限之间。零值仍参与定轴、绘制误差棒，全零列不画圆。未给面积列时不能单写上限。
+
+`tone` 是数值列，`domain` 为两个严格递增的有限端点，`palette` 至少有两个颜色。各色等距排列，相邻两色按 RGBA 分量线性插值。越界、缺列或另写 `fill` 均报错。上图温差为零的圆正好用第二个颜色。两个映射各自独立，与横纵坐标等长。记录表可写列名或数组，数值表用列名。随行变化时不能用 `legend` 或 `legend_key`，用[尺度库](../INTEGRATIONS.md#散点与尺度库)单独画样本。
+
+## 热图矩形
+
+`tile` 用两个数值轴。四列须非空且等长，每行的左右端点、上下端点分别严格递增，投影后也须能分开。每个端点都参与定轴。允许空隙和重叠，按输入次序覆盖。对数轴的两个端点都须为正。固定 `fill` 可配 `legend`，连续填色用[与散点相同的三项](#面积与连续颜色)。矩形不接收误差列、标记或复合图例键。
+
+```hxs
+draw rect([-34,-30],[230,180],fill="bg",stroke="none");
+draw chart([0,0],[210,160])
+    | tile(x=[0,1,0,1],upper=[1,3,1,3],low=[0,0,2,2],high=[2,2,4,4],
+        tone=[1,1,0,3],domain=[0,3],palette=["#edf4fc","#184d83"])
+    | scatter(x=[1,3],y=[2,4],r=3,stroke="warm");
+```
+
+<!-- fig tile-edges -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -180 264 210" width="264" height="210">
+<rect x="-34" y="-180" width="264" height="210" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0.0</text>
+<path d="M 35 -0 L 35 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="35" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0.5</text>
+<path d="M 70 -0 L 70 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="70" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.0</text>
+<path d="M 105 -0 L 105 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="105" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.5</text>
+<path d="M 140 -0 L 140 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="140" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2.0</text>
+<path d="M 175 -0 L 175 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="175" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2.5</text>
+<path d="M 210 -0 L 210 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="210" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3.0</text>
+<path d="M 0 -0 L 210 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
+<path d="M 0 -40 L -5 -40" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-35.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1</text>
+<path d="M 0 -80 L -5 -80" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-75.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">2</text>
+<path d="M 0 -120 L -5 -120" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-115.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">3</text>
+<path d="M 0 -160 L -5 -160" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-155.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">4</text>
+<path d="M 0 -0 L 0 -160" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 70 -0 L 70 -80 L 0 -80 Z" fill="#a6bcd4"/>
+<path d="M 70 -0 L 210 -0 L 210 -80 L 70 -80 Z" fill="#a6bcd4"/>
+<path d="M 0 -80 L 70 -80 L 70 -160 L 0 -160 Z" fill="#edf4fc"/>
+<path d="M 70 -80 L 210 -80 L 210 -160 L 70 -160 Z" fill="#184d83"/>
+<circle cx="70" cy="-80" r="3" fill="#ffb861"/>
+<circle cx="210" cy="-160" r="3" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+右列宽度为左列的两倍。第一个点落在四格的公共顶点，第二个点落在最右上角。未报告的格子可以略去，读数为零的左上格仍有颜色。
+
 ## 自定义散点标记
 
 `scatter` 的 `mark` 除形状名外，还接收一个已经求值的匿名 [`group`](graphics.md#组合与作用域) 值。例如先把圆和短直线构造成函数，再把返回值交给两个散点系列：
@@ -363,6 +461,14 @@ draw chart([0,0],[240,120])
 
 两种柱形都从零或堆叠起点画到给定的终点，高度为零时省去该矩形。柱形选项和轴的限制见[总规范](../HELIXLANG.md#213-数据图表)。
 
+`stacked=true` 让同一图中的直方图逐箱累计。所有组的左右端点分别逐项相等，空箱给零高度。叠加折线、散点和矩形不改变累计量。纵轴包含所有累计端点。
+
+## 分箱与核密度
+
+`bin_counts(xs,edges)` 对有限数组计数，箱界至少两项，有限且严格递增。每箱包含左端点，末箱还包含右端点。按双精度原值比较，不加容差。越界报错，空样本返回全零。二维形式 `bin_counts(xs,xe,ys,ye)` 要求样本列等长，先按纵向区间从低到高排行，每行再按横向区间从左到右排列。[热图矩形](#热图矩形)中的 (1,2) 和 (3,4) 都落在右上格。
+
+`gaussian_kde(xs,grid,h)` 要求非空有限样本、非空严格递增的有限位置和正有限带宽。位置 t 的密度为各样本 x 对应的 `exp(-0.5 × ((t-x)/h)²)` 的均值除以 `h × sqrt(2π)`。取样范围之外的尾部仍计入总概率。两种操作每份图稿共用 100,000 个输出数和 10,000,000 次计算的限额。分箱每个样本每维计一次，核密度每个样本每个位置计一次。表达式求值仍受原有预算约束。
+
 ## 从两个数组画正弦曲线
 
 `range(0,361,step=10)` 从 0° 到 360° 每隔 10° 取一点，共 37 项。
@@ -472,7 +578,7 @@ draw chart([38,34],[238,144],x_axis=options(ticks=options(step=1)),
 B 只有一个暖色圆点，第二行的 A 先画虚线再画蓝点。把折线移到两个散点系列之后，第二行就先画点再画线，行序仍为 B、A。
 
 - 同一键可以有一个或多个系列。未给标签时报出该键和第一个参与系列，给了两次则指出两个系列，即使文字相同也报错。
-  未写 `legend_key` 的系列保持独立，即使文字、颜色或数据相同也不会合并。`bar` 和 `histogram` 只接受独立图例。
+  未写 `legend_key` 的系列保持独立，即使文字、颜色或数据相同也不会合并。`bar`、`histogram` 和固定填色的 `tile` 只接受独立图例。
 - 每个系列用自己的画笔和标记。`line` 至少有一段含两个样本时画线样，只有孤立样本时画实心或描边标记，虚线间隔不用于标记。
   `area` 用填充的矩形表示。误差线和误差带不进入图例。参与关联的样本必须有可见内容，全透明的线样和没有可见子项的标记都会报错。
 - 格内叠画次序与系列绘制次序相同。按[样本画框](#自定义散点标记)确定共同原点和文字起点，每行只写一次文字。

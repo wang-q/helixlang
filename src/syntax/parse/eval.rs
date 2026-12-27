@@ -101,7 +101,8 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     let range = match name {
         "rad" => 1..=1,
         "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
-        "mix" | "clamp" => 3..=3,
+        "bin_counts" => 2..=4,
+        "mix" | "clamp" | "gaussian_kde" => 3..=3,
         "zip_strict" => 2..=usize::MAX,
         _ => super::coordinates::arity(name).or_else(|| graphic::arity(name))?,
     };
@@ -308,7 +309,7 @@ impl Plan<'_> {
         }
         let mut message = None;
         eval(&self.program, &values, &mut |name, args| {
-            host_call(drawing.font, name, args).map_err(|reason| {
+            host_call(drawing, name, args).map_err(|reason| {
                 message = Some(reason);
                 Kind::Domain
             })
@@ -318,14 +319,19 @@ impl Plan<'_> {
 }
 
 pub(super) fn host_call(
-    font: &Font,
+    drawing: &Drawing,
     name: &str,
     args: &[Value],
 ) -> Result<Value, graphic::CallError> {
     if graphic::arity(name).is_some() {
         graphic::call(name, args)
     } else {
-        call(font, name, args).map_err(Into::into)
+        match name {
+            "bin_counts" => drawing.statistics.counts(args),
+            "gaussian_kde" => drawing.statistics.kde(args),
+            _ => call(drawing.font, name, args),
+        }
+        .map_err(Into::into)
     }
 }
 
@@ -386,9 +392,7 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
             let a = ink(a).map_err(|e| format!("Invalid first color in `mix`. {e}"))?;
             let b = ink(b).map_err(|e| format!("Invalid second color in `mix`. {e}"))?;
             let t = numeric(amount)?.clamp(0., 1.) as f32;
-            let at = |a: f32, b: f32| a + (b - a) * t;
-            let rgba =
-                Rgba::with_alpha(at(a.r, b.r), at(a.g, b.g), at(a.b, b.b), at(a.a, b.a));
+            let rgba = a.mix(b, t);
             return Ok(Text(rgba.hex().into()));
         }
         ("zip_strict", [List(first), _, ..]) => {
@@ -455,7 +459,7 @@ fn channel(v: &Value) -> Result<f32, String> {
     channel_value(v).map(|x| x as f32)
 }
 
-pub(super) fn ink(value: &Value) -> Result<Rgba, String> {
+pub(crate) fn ink(value: &Value) -> Result<Rgba, String> {
     if let List(channels) = value
         && let [r, g, b, a] = channels.as_slice()
     {

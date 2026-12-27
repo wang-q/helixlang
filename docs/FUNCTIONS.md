@@ -11,7 +11,7 @@ draw line("parse","ir", stroke="hot", width=2, arrow="end");
 `rect` 画矩形，`circle` 画圆，`line` 用名字连接它们。`size` 给出矩形的宽和高，
 `width` 指定连线的粗细，`arrow` 把箭头放在终点。调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
-本页按作图任务列出 HelixLang 的 65 个函数名。HelixExpr 的公共函数见该项目的文档。
+本页按作图任务列出 HelixLang 的 68 个函数名。HelixExpr 的公共函数见该项目的文档。
 每个 `hxs` 示例都可单独运行，`usepic` 需要 Rust 调用方先注册图块 `dot`。末尾没有分号的表达式返回值。
 
 签名中的 `→` 指向调用结果。中文说明参数的含义，`r=半径` 中的 `r` 是要写进图稿的参数名。
@@ -914,7 +914,7 @@ chart(一角, 对角, 选项…) → 图表
 ```
 
 用两个对角点确定[图表的绘图区](spec/chart.md)，绘制前至少添加一个系列。
-[折线](#line)、[面积](#area)、[散点](#scatter)、[柱形](#bar)和[直方图](#histogram)都可以直接给命名参数，或传入一个系列选项组。
+[折线](#line)、[面积](#area)、[散点](#scatter)、[柱形](#bar)、[直方图](#histogram)和[热图矩形](#tile)都可以直接给命名参数，或传入一个系列选项组。
 
 ```hxs
 draw chart([0,0],[160,90])
@@ -976,6 +976,20 @@ draw chart([0,0],[120,80], x_axis=options(categorical=true))
     | bar(x=["A","B"], y=[2,5]);
 ```
 
+#### `tile`
+
+```text
+tile(图表, x=左列, upper=右列, low=下列, high=上列, 选项…) → 图表
+tile(图表, 系列选项组) → 图表
+```
+
+按两对端点绘制[热图矩形](spec/chart.md#热图矩形)。
+
+```hxs
+draw chart([0,0],[180,80])
+    | tile(x=[0,1],upper=[1,3],low=[0,0],high=[1,1],fill="accent");
+```
+
 #### `histogram`
 
 ```text
@@ -1002,6 +1016,31 @@ row_by_key(记录数组, 键值) → 记录
 
 ```hxs
 row_by_key([[["key","A"],["v",3]]],"A")
+```
+
+#### `bin_counts`
+
+```text
+bin_counts(样本, 箱界) → 频数数组
+bin_counts(横坐标, 横向箱界, 纵坐标, 纵向箱界) → 频数矩阵
+```
+
+按[分箱规则](spec/chart.md#分箱与核密度)计数。二维矩阵的每行对应一个纵向区间。
+
+```hxs
+bin_counts([0,1,1,3],[0,1,3],[0,0,2,4],[0,2,4])
+```
+
+#### `gaussian_kde`
+
+```text
+gaussian_kde(样本, 取值位置, 带宽) → 密度数组
+```
+
+在递增的位置求[高斯核密度](spec/chart.md#分箱与核密度)，带宽与样本同单位。
+
+```hxs
+gaussian_kde([0],[-1,0,1],1)
 ```
 
 #### `zip_strict`

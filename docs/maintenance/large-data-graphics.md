@@ -769,3 +769,54 @@ map(@composition,r => {
 draw @batch:by_group(chart([0,0],[200,120]),
     @series_rows(@batch:split(@rows,@styles,"base"),"position","percent",true));
 ```
+
+## 逐点面积与颜色
+
+[散点图](../topics/scatter.md)的数值表系列按输入顺序保存圆心。每个要画的圆占两个 `f32`，映射面积时另存一个 `f32` 半径，映射颜色时另存四个 `f32` 分量。两项都给出时一百万个圆的三列共 28,000,000 字节。输入表、临时坐标、数组容量和输出文件另计。只画固定半径和固定颜色时不分配两列。图例另画，带误差棒的系列按行绘制。
+
+用下面的程序生成四列，另将图稿保存为 `out/full.hxs`。用 `--columns` 读数，按行追加图形记录不会得到同样的存储方式。SVG 和 PDF 仍分别写出每个圆。
+
+```sh
+mkdir -p out
+python3 - <<'PYTHON'
+with open("out/full.tsv","w",newline="\n") as f:
+    print("x","y","n","t",sep="\t",file=f)
+    for i in range(1_000_000):
+        print(i%1000,i//1000,(i%4+1)**2,i%3,sep="\t",file=f)
+PYTHON
+```
+
+```hxs
+draw chart([0,0],[999,999])
+    | scatter(data=@full,x="x",y="y",magnitude="n",max=16,r=0.48,
+        tone="t",domain=[0,2],palette=["#59baff","#79e7bb","#ff8d60"]);
+```
+
+```sh
+cargo build --release --bin hxs
+for ext in svg png pdf
+do
+    /usr/bin/time -f '%e %M' target/release/hxs out/full.hxs --columns out/full.tsv -o "out/full.$ext"
+done
+cargo test --release --test bubbles -- --ignored
+```
+
+2026 年 12 月 28 日在本机 Linux 用 0.4.0 开发版单次运行，时间含读表、编译和写盘，PNG 用默认两倍分辨率。以 `time` 报告的最大驻留集计。PDF 的写出缓冲使进程占用高于另两个格式，不能把批量图元所占空间当作整个导出的内存需求。
+
+| 格式 | 秒 | 最大驻留集 KiB | 输出字节 |
+| --- | ---: | ---: | ---: |
+| SVG | 0.86 | 132,956 | 52,782,937 |
+| PNG | 1.44 | 110,812 | 79,533 |
+| PDF | 1.25 | 533,252 | 228,809,917 |
+
+[回归测试](../../tests/bubbles.rs)把最大半径换成 4，逐点检查整数半径 1、2、3、4 和三个颜色，另加一个系列验证超限诊断。轴上端点之间的大圆也可能决定画框，须逐个计算左右上下沿。
+
+### 分箱与核密度的工作量
+
+同一次开发版测量中，`map(range(0,101),i=>sum(map(range(0,2000),x=>exp(-(@x-@i)*(@x-@i)/2))))` 在第 34 个位置耗尽表达式预算。对 10,858 个值逐箱筛选 400 次也会耗尽预算。保留 HXS 的组装、分组和坐标换算，数值部分采用 [`bin_counts` 和 `gaussian_kde`](../spec/chart.md#分箱与核密度)。分箱每个观测每维用一次二分查找，核密度仍计算所有样本和位置的组合。两种操作先检查本次输出大小与累计计算量，导入初始化和入口共用额度。用 `cargo test --test distributions` 核对边界、随机网格、积分和重复调用。
+
+`hxs 文件名.hxs --data 表名.tsv --profile` 报告的是表达式扣费，数值操作内的每次核求值不在这一列中。对[身高体重热图](../topics/heatmap.md#两组频数分别映射透明度)，先筛好成对的 10,858 行再读表，扣费 949,784。若从 10,879 行中先取体重再在图稿里筛身高、分组并逐列取数，当前写法超过一百万。两个例子分别保留所需的列和行，缺测身高不补零。
+
+### 案例验收
+
+六篇案例共 72 个图稿，另有 [2 个规范图](../spec/chart.md#面积与连续颜色)。本轮在 Edge 149 和 Firefox 161 中分别打开画廊与编辑器，检查文本边界、图层引用、数据回填和 SVG。页面按已生成的 SVG 逐字节比较，运行 `python3 tools/package_wasm.py` 还会验证编辑器的来源标记和解包后的技能。原生 CLI 的 SVG、HTML、两倍 PNG 和单页 PDF 均逐图导出。终端在 80 列 24 行时有 14 份报告文字相撞，改用 `--terminal --cols 240 --rows 150` 后全部通过。终端字符格只用于预览。

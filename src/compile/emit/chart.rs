@@ -1,6 +1,7 @@
 //! Data visualization in a local plot rectangle.
 mod area;
 mod interpolate;
+mod mapping;
 
 use self::{area::Area, interpolate::Interpolation};
 use crate::compile::{
@@ -110,12 +111,19 @@ struct PreparedSymbol {
 enum SeriesMark {
     Builtin(mark::Spec),
     Symbol(PreparedSymbol),
+    Circles(Box<crate::ir::Disks>),
+}
+
+struct Tiles {
+    upper: Vec<f64>,
+    colors: Option<Vec<Rgba>>,
 }
 
 struct Series {
     line: u32,
     batch: bool,
     bars: Option<Vec<f64>>,
+    tiles: Option<Tiles>,
     area: Option<Area>,
     gap: f64,
     interpolation: Interpolation,
@@ -686,7 +694,8 @@ impl Compiler<'_> {
         let area = (k.name == "area")
             .then(|| Area::read(&keys, k))
             .transpose()?;
-        let interval = area.is_some_and(|a| a.interval);
+        let tile = k.name == "tile";
+        let interval = tile || area.is_some_and(|a| a.interval);
         let interpolation = keys.take("interpolate");
         if let Some(key) = &interpolation
             && !matches!(k.name.as_str(), "line" | "area")
@@ -707,10 +716,21 @@ impl Compiler<'_> {
             word(label)?;
         }
         let has_error = keys.items.iter().any(|k| k.name == "error");
+        if tile
+            && (categories.is_some()
+                || has_error
+                || !keys.items.iter().any(|key| key.name == "low"))
+        {
+            return Err(err(
+                k,
+                "Tiles require numeric axes, low and high without error",
+            ));
+        }
         if has_error && matches!(k.name.as_str(), "bar" | "histogram") {
             return Err(err(k, "Bars do not accept error columns"));
         }
         let categorical = categories.is_some();
+        let source = Key::find(&keys.items, "data").cloned();
         let mut batch = false;
         let points = if matches!(k.name.as_str(), "scatter" | "area")
             && let Some(data) = keys.items.iter().find(|key| {
@@ -742,9 +762,39 @@ impl Compiler<'_> {
                 "A custom `group` mark is supported only on `scatter` series",
             ));
         }
-        if matches!(k.name.as_str(), "bar" | "histogram") {
+        if tile || matches!(k.name.as_str(), "bar" | "histogram") {
+            let mut tiles = None;
             let mut upper = Vec::new();
-            if k.name == "bar" {
+            if tile {
+                let cols =
+                    mapping::Columns::new(source.as_ref(), self.inputs, points.len())?;
+                let key = keys
+                    .take("upper")
+                    .ok_or_else(|| err(k, "Missing upper tile edge"))?;
+                let right = cols.values(&key)?.into_owned();
+                for (i, (&(x, hi, lo), &end)) in points.iter().zip(&right).enumerate() {
+                    if x >= end || lo >= hi {
+                        return Err(err(
+                            k,
+                            format!(
+                                "Expected increasing tile edges at data row {}",
+                                i + 1
+                            ),
+                        ));
+                    }
+                }
+                let colors = cols.colors(&mut keys, k)?;
+                if colors.is_some() && legend.is_some() {
+                    return Err(err(k, "Mapped tiles require a separate color legend"));
+                }
+                if colors.is_none() && !keys.items.iter().any(|k| k.name == "fill") {
+                    return Err(err(k, "A tile requires fill or tone"));
+                }
+                tiles = Some(Tiles {
+                    upper: right,
+                    colors,
+                });
+            } else if k.name == "bar" {
                 if !categorical {
                     return Err(err(k, "Bars require a categorical x-axis or y-axis"));
                 }
@@ -785,7 +835,8 @@ impl Compiler<'_> {
             return Ok(Series {
                 line: k.line,
                 batch: false,
-                bars: Some(upper),
+                bars: (!tile).then_some(upper),
+                tiles,
                 area: None,
                 gap: f64::INFINITY,
                 interpolation: Interpolation::Linear,
@@ -827,6 +878,7 @@ impl Compiler<'_> {
                 line: k.line,
                 batch: false,
                 bars: None,
+                tiles: None,
                 area: Some(area),
                 gap,
                 interpolation,
@@ -858,7 +910,7 @@ impl Compiler<'_> {
         let line_sample =
             !scatter && (!isolated || runs(&points, gap).any(|run| run.len() > 1));
         let builtin_mark = scatter || isolated;
-        let mark = match keys.take("mark") {
+        let mut mark = match keys.take("mark") {
             None => builtin_mark
                 .then(|| {
                     mark::shape("Circle", mark::Position::Fraction(0.))
@@ -892,6 +944,31 @@ impl Compiler<'_> {
                 }
             }
         };
+        let circles = scatter
+            && keys.items.iter().any(|key| {
+                matches!(
+                    key.name.as_str(),
+                    "r" | "fill" | "magnitude" | "max" | "tone" | "domain" | "palette"
+                )
+            });
+        if circles {
+            if !matches!(&mark,Some(SeriesMark::Builtin(spec)) if spec.kind==mark::ShapeKind::Circle)
+            {
+                return Err(err(
+                    k,
+                    "Mapped sizes, colors and fills require the built-in Circle mark",
+                ));
+            }
+            let columns =
+                mapping::Columns::new(source.as_ref(), self.inputs, points.len())?;
+            let disks = self.scatter_disks(
+                &mut keys,
+                k,
+                columns,
+                legend.as_ref().or(legend_key.as_ref()),
+            )?;
+            mark = Some(SeriesMark::Circles(Box::new(disks)));
+        }
         if let Some(bad) = keys.items.iter().find(|key| {
             !(matches!(key.name.as_str(), "stroke" | "width")
                 || (k.name == "line" && matches!(key.name.as_str(), "dash" | "fading")))
@@ -905,13 +982,14 @@ impl Compiler<'_> {
         let mut keys = Keys::new(keys.items);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
-        if style.stroke.is_none() {
+        if style.stroke.is_none() && (!circles || has_error) {
             return Err(err(k, "A chart series needs a visible stroke"));
         }
         Ok(Series {
             line: k.line,
             batch,
             bars: None,
+            tiles: None,
             area: None,
             gap,
             interpolation,
@@ -1037,7 +1115,7 @@ impl Compiler<'_> {
             key.value = Some(Value::Keys(opts.items));
         }
         let mut series = vec![];
-        for k in keys.marks(&["line", "scatter", "bar", "histogram", "area"]) {
+        for k in keys.marks(&["line", "scatter", "bar", "histogram", "tile", "area"]) {
             series.push(self.chart_series(&k, categories.as_mut(), font)?)
         }
         let linked = self.linked_samples(&series)?;
@@ -1082,11 +1160,14 @@ impl Compiler<'_> {
             f64::NEG_INFINITY,
         );
         for s in &series {
+            if let Some(tile) = &s.tiles {
+                right = tile.upper.iter().copied().fold(right, f64::max);
+            }
             for &(x, y, e) in &s.points {
                 left = left.min(x);
                 right = right.max(x);
                 // Area samples carry a second endpoint, not an error magnitude.
-                let (lo, hi) = if s.area.is_some() {
+                let (lo, hi) = if s.area.is_some() || s.tiles.is_some() {
                     (y.min(e), y.max(e))
                 } else {
                     (y - e, y + e)
@@ -1104,7 +1185,41 @@ impl Compiler<'_> {
                 right = right.max(*last);
             }
         }
-        if stacked {
+        if stacked && categories.is_none() {
+            let mut histograms = series.iter_mut().filter(|s| s.bars.is_some());
+            let Some(first) = histograms.next() else {
+                return Err(Diag {
+                    line: *line,
+                    col: 1,
+                    msg: "stacked requires categorical bars or histograms".into(),
+                });
+            };
+            let mut totals: Vec<_> = first.points.iter().map(|p| p.1).collect();
+            for s in histograms {
+                if s.bars != first.bars
+                    || s.points.iter().zip(&first.points).any(|(a, b)| a.0 != b.0)
+                {
+                    return Err(Diag {
+                        line: s.line,
+                        col: 1,
+                        msg: "Stacked histograms require identical bin edges".into(),
+                    });
+                }
+                for ((_, height, base), total) in s.points.iter_mut().zip(&mut totals) {
+                    *base = *total;
+                    *total += *height;
+                    if !total.is_finite() {
+                        return Err(Diag {
+                            line: s.line,
+                            col: 1,
+                            msg: "Non-finite stacked histogram height".into(),
+                        });
+                    }
+                    *height = *total;
+                    top = top.max(*total);
+                }
+            }
+        } else if stacked {
             let mut sums =
                 vec![[0f64; 2]; categories.as_ref().map_or(0, |c| c.labels.len())];
             let mut found = false;
@@ -1307,7 +1422,13 @@ impl Plot<'_, '_> {
         self.line(vec![point(0., 0.), point(axis.length, 0.)], &ink);
     }
 
-    fn marker(&mut self, p: P, mark: &SeriesMark, style: &Style) -> Result<(), Diag> {
+    fn marker(
+        &mut self,
+        p: P,
+        mark: &SeriesMark,
+        style: &Style,
+        index: usize,
+    ) -> Result<(), Diag> {
         match mark {
             SeriesMark::Builtin(spec) => {
                 let hit = geom::Hit {
@@ -1318,6 +1439,12 @@ impl Plot<'_, '_> {
                     ),
                 };
                 self.compiler.push(mark::at_point(spec, style, hit, 1.).0);
+                Ok(())
+            }
+            SeriesMark::Circles(disks) => {
+                if disks.radius_at(index) > 0. {
+                    self.compiler.push(disks.at(self.frame.apply(p), index));
+                }
                 Ok(())
             }
             SeriesMark::Symbol(symbol) => self.symbol_marker(p, symbol),
@@ -1387,6 +1514,7 @@ impl Plot<'_, '_> {
     fn legend_bounds(&self, s: &Series) -> Result<Bounds, Diag> {
         let mut item = match s.legend_mark() {
             Some(SeriesMark::Symbol(symbol)) => return Ok(symbol.bounds),
+            Some(SeriesMark::Circles(disks)) => disks.at(P::new(0., 0.), 0),
             Some(SeriesMark::Builtin(spec)) => {
                 let hit = geom::Hit {
                     p: P::new(0., 0.),
@@ -1394,16 +1522,18 @@ impl Plot<'_, '_> {
                 };
                 mark::at_point(spec, &s.solid(), hit, 1.).0
             }
-            None if s.bars.is_some() || s.area.is_some() => Item::Line {
-                pts: vec![
-                    P::new(-10., -4.),
-                    P::new(10., -4.),
-                    P::new(10., 4.),
-                    P::new(-10., 4.),
-                ],
-                closed: true,
-                style: s.style,
-            },
+            None if s.bars.is_some() || s.tiles.is_some() || s.area.is_some() => {
+                Item::Line {
+                    pts: vec![
+                        P::new(-10., -4.),
+                        P::new(10., -4.),
+                        P::new(10., 4.),
+                        P::new(-10., 4.),
+                    ],
+                    closed: true,
+                    style: s.style,
+                }
+            }
             None => Item::Line {
                 pts: vec![P::new(-10., 0.), P::new(10., 0.)],
                 closed: false,
@@ -1449,7 +1579,11 @@ impl Plot<'_, '_> {
     ) -> Result<(), Diag> {
         let measured = !linked.is_empty()
             || series.iter().any(|s| {
-                s.legend.is_some() && matches!(s.mark, Some(SeriesMark::Symbol(_)))
+                s.legend.is_some()
+                    && matches!(
+                        s.mark,
+                        Some(SeriesMark::Symbol(_) | SeriesMark::Circles(_))
+                    )
             });
         let mut half_heights = Vec::new();
         let (mut max_left, mut max_right) = (10f32, 10f32);
@@ -1488,13 +1622,45 @@ impl Plot<'_, '_> {
             // A later row can still need this series' pen and mark, but
             // release the input points as soon as the data layer is drawn.
             let points = std::mem::take(&mut series[index].points);
+            let disk_batch = if series[index].batch
+                && let Some(SeriesMark::Circles(disks)) = &mut series[index].mark
+            {
+                Some(Box::new(crate::ir::Disks {
+                    radius: disks.radius,
+                    radii: disks.radii.take(),
+                    colors: disks.colors.take(),
+                    style: disks.style,
+                }))
+            } else {
+                None
+            };
             let s = &series[index];
             if s.legend_key.is_some() {
                 self.compiler.set_source_line(s.line);
             }
             let solid = s.solid();
             // Like PGF plot stream jumps, a break starts a fresh path, not a new legend.
-            if let Some(edges) = &s.bars {
+            if let Some(tile) = &s.tiles {
+                for (i, &(x0, hi, lo)) in points.iter().enumerate() {
+                    let (l, r, b, t) =
+                        (x.map(x0), x.map(tile.upper[i]), y.map(lo), y.map(hi));
+                    if l >= r || b >= t {
+                        return Err(Diag {
+                            line: s.line,
+                            col: 1,
+                            msg: format!(
+                                "Tile edges coincide after projection at data row {}",
+                                i + 1
+                            ),
+                        });
+                    }
+                    let mut style = s.style;
+                    if let Some(colors) = &tile.colors {
+                        style.fill = Some(Paint::Solid(colors[i]));
+                    }
+                    self.block(l, r, b, t, style);
+                }
+            } else if let Some(edges) = &s.bars {
                 for (i, &(a, b, base)) in points.iter().enumerate() {
                     if b == base {
                         continue;
@@ -1532,6 +1698,34 @@ impl Plot<'_, '_> {
                 }
             } else if let Some(area) = s.area {
                 self.area(area, s, &points, x, y)?;
+            } else if let Some(mut disks) = disk_batch {
+                let mut centers = Vec::with_capacity(points.len());
+                for (i, (a, b, _)) in points.into_iter().enumerate() {
+                    let r = disks.radius_at(i);
+                    if r == 0. {
+                        continue;
+                    }
+                    if let Some(rs) = &mut disks.radii {
+                        rs[centers.len()] = r;
+                    }
+                    if let Some(cs) = &mut disks.colors {
+                        cs[centers.len()] = cs[i];
+                    }
+                    centers.push(self.frame.apply(P::new(x.map(a), y.map(b))));
+                }
+                if let Some(rs) = &mut disks.radii {
+                    rs.truncate(centers.len());
+                }
+                if let Some(cs) = &mut disks.colors {
+                    cs.truncate(centers.len());
+                }
+                if !centers.is_empty() {
+                    self.compiler
+                        .push(Item::Markers(Box::new(crate::ir::Markers {
+                            centers,
+                            mark: crate::ir::MarkerKind::Circles(disks),
+                        })));
+                }
             } else if s.batch
                 && let Some(SeriesMark::Builtin(spec)) = &s.mark
             {
@@ -1542,7 +1736,7 @@ impl Plot<'_, '_> {
                 self.compiler
                     .push(Item::Markers(Box::new(crate::ir::Markers {
                         centers,
-                        mark: mark::prepare(
+                        mark: crate::ir::MarkerKind::Outline(Box::new(mark::prepare(
                             spec,
                             &solid,
                             (
@@ -1550,7 +1744,7 @@ impl Plot<'_, '_> {
                                 self.frame.sin * self.frame.s,
                             ),
                             1.,
-                        ),
+                        ))),
                     })));
             } else {
                 let mut row = 0;
@@ -1592,7 +1786,7 @@ impl Plot<'_, '_> {
                         if let Some(mark) = &s.mark
                             && (s.scatter || run.len() == 1)
                         {
-                            self.marker(p, mark, &solid)?
+                            self.marker(p, mark, &solid, row - 1)?
                         } else {
                             s.interpolation.append(&mut pts, p, row)?;
                         }
@@ -1625,10 +1819,13 @@ impl Plot<'_, '_> {
                     if sample.legend_key.is_some() {
                         self.compiler.set_source_line(sample.line);
                     }
-                    if sample.bars.is_some() || sample.area.is_some() {
+                    if sample.bars.is_some()
+                        || sample.tiles.is_some()
+                        || sample.area.is_some()
+                    {
                         self.block(x0, x1, center - 4., center + 4., sample.style);
                     } else if let Some(mark) = sample.legend_mark() {
-                        self.marker(P::new(sample_x, center), mark, &sample.solid())?;
+                        self.marker(P::new(sample_x, center), mark, &sample.solid(), 0)?;
                     } else {
                         self.line(
                             vec![P::new(x0, center), P::new(x1, center)],

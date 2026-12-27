@@ -1,0 +1,16 @@
+// A reproducible offset from a nonnegative row index.
+((i,half)=>{
+    filter([@i],n=>is_finite(@n) and @n>=0 and @n==floor(@n)
+        and is_finite(@half) and @half>=0) as [@index];
+    @half*(2*(((@index+1)*0.6180339887498949)%1)-1)
+}) as @jitter;
+
+// Number each group, then restore input order.
+((keys,sign)=>{
+    filter([@sign],s=>@s==1 or @s== -1) as [@direction];
+    group_by(zip_strict(range(0,count(@keys)),@keys),([i,k])=>fmt("%(@k)")) as @groups;
+    flat_map(@groups,([key,rows])=>map(zip_strict(@rows,range(1,count(@rows)+1)),
+        ([p,i])=>[first(@p),@i*@direction]))
+        | sort_by(p=>first(@p)) | map(p=>last(@p))
+}) as @stack;
+[["jitter",@jitter],["stack",@stack]]

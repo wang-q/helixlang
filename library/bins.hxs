@@ -1,0 +1,47 @@
+// Preserve the supplied edges, including zero-count intervals.
+((xs,edges) => {
+    bin_counts(@xs,@edges) as @ys;
+    window(@edges,2) as @pairs;
+    options(x=map(@pairs,p=>first(@p)),upper=map(@pairs,p=>last(@p)),y=@ys)
+}) as @histogram;
+((xs,edges) => {
+    @histogram(@xs,@edges) as @h;
+    filter([count(@xs)],n=>@n>0) as [@total];
+    map(zip_strict(@h:x,@h:upper,@h:y),([a,b,y])=>{
+        filter([float(@b)-@a],w=>is_finite(@w) and @w>0) as [@width];
+        filter([@y/@total/@width],v=>is_finite(@v)) as [@density];
+        @density
+    }) as @heights;
+    @h | with(y=@heights)
+}) as @density;
+
+// Rows ascend in y, columns ascend in x. Check both edges even for empty cells.
+((matrix,xedges,yedges)=>{
+    (edges=>{
+        filter([@edges],a=>count(@a)>1 and all(@a,v=>is_finite(@v))
+            and all(window(@a,2),([l,r])=>@l<@r)) as [@checked];
+        window(@checked,2)
+    }) as @pairs;
+    @pairs(@xedges) as @xx;
+    @pairs(@yedges) as @yy;
+    flat_map(zip_strict(@yy,@matrix),([y,row])=>
+        map(zip_strict(@xx,@row),([x,v])=>[first(@x),last(@x),first(@y),last(@y),@v])) as @cells;
+    options(x=map(@cells,c=>first(@c)),upper=map(@cells,c=>item(@c,1)),
+        low=map(@cells,c=>item(@c,2)),high=map(@cells,c=>item(@c,3)),tone=map(@cells,c=>last(@c)))
+}) as @tiles;
+
+// Scatter weights 1:2:1, renormalizing each source at either boundary.
+(row=>{
+    count(@row) as @n;
+    if(@n==1,@row,{
+        map(zip_strict(range(0,@n),@row),([i,v])=>@v/if(@i==0 or @i==@n-1,3,4)) as @w;
+        map(window(concat([0],@w,[0]),3),([a,b,c])=>@a+2*@b+@c)
+    })
+}) as @blur;
+(rows=>{
+    filter([count(first(@rows))],n=>@n>0 and all(@rows,r=>count(@r)==@n and all(@r,v=>is_finite(@v)))) as [@width];
+    ((a,n)=>map(range(0,@n),i=>map(@a,row=>item(@row,@i)))) as @transpose;
+    map(@rows,r=>@blur(@r)) as @ys;
+    @transpose(map(@transpose(@ys,@width),r=>@blur(@r)),count(@rows))
+}) as @smooth;
+[["histogram",@histogram],["density",@density],["tiles",@tiles],["smooth",@smooth]]

@@ -129,6 +129,17 @@ fill to zero or `area(x=@x,low=@min,high=@max)` to fill between two
 observations. To stack aligned series or show their shares, import
 [areas.hxs](library/areas.hxs) and use `stack` or `normalize`.
 
+For [bubbles](docs/topics/scatter.md), map a nonnegative column to
+`magnitude` and set `r` to the largest radius. Points and
+[heatmap cells](docs/topics/heatmap.md) share the same `tone`, `domain`
+and `palette` options. Use [bins.hxs](library/bins.hxs) for
+[histograms](docs/topics/histogram.md) and
+[distributions.hxs](library/distributions.hxs) for
+[box plots and violins](docs/topics/boxes.md).
+[Pie and rose charts](docs/topics/pie.md) and
+[radar and radial charts](docs/topics/radar.md) use the bundled
+`sectors.hxs` and `radial.hxs` libraries.
+
 For a project function, save `p => circle(@p,3,fill="accent")` in `dot.hxs`
 without a trailing semicolon. In the same directory, use this `main.hxs`.
 

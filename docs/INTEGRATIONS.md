@@ -46,11 +46,11 @@ assert!(result.is_ok());
 
 用 `table::read_columns` 读入[数值表](HELIXLANG.md#294-从-tsv-读表)，把
 `Var::Columns("samples".into(), columns)` 放在顶层输入的 `samples` 键下。
-没有指定 `error` 时，一个内置标记系列生成一个 `Item::Markers(batch)`。
+没有指定 `error` 时，一个有可见点的内置标记系列生成一个 `Item::Markers(batch)`。
 图例仍单独绘制。整批共用一条来源，`Figure.items.len()` 只计一次。
 
 `batch.centers()` 返回按绘制顺序排列的中心切片，已包含外层变换。
-需要轮廓时遍历 `batch.paths()`，每次得到一个带样式的 `Item::Path`。
+需要轮廓时遍历 `batch.paths()`，普通轮廓得到 `Item::Path`，指定半径、填色、面积或连续颜色的圆点得到 `Item::Circle`。半径为零的行不在批中。
 重复坐标要逐次绘制，合并填充会改变半透明标记重叠处的颜色。
 指定误差列时，编译器仍按行交替放置误差线和标记。
 
@@ -375,6 +375,32 @@ draw chart([0,0],[180,80])
 - 至少给一组，每组用 `options(x=…,y=…)` 提供等长的数值数组。`x` 至少有两项，严格递增，所有组的横坐标逐项相同。观测时刻不同时，先[对齐月份](topics/area.md#先对齐月份再相加)。
 - 每项读数非负，横坐标、读数和各层累计值都须有限。`stack` 保留合计为零的列，`normalize` 要求每列合计大于零。将第二组改成 `[1,-1,3]`，诊断指向 `std:areas.hxs`，并列出出错的组和组内位置。
 - 组的次序由传入的数组确定。选择颜色、[平移各组的端点](topics/area.md#让总量的中点等高)或[让每月的组序不同](topics/area.md#每个月重新排次序)都在图稿中完成。多个面板使用相同边界时，在绘图前调用一次库函数。
+
+### 散点与尺度库
+
+[`points.hxs`](../library/points.hxs) 的 `jitter(i,half)` 按非负整数序号给出不超过半宽绝对值的偏移。半宽非负，序号相同的结果可重复。用原始序号可让子表保留原图的位置。`stack(keys,sign)` 按键的文字表示分组，在各组内依次编号，再还原输入顺序。`sign` 取 1 或 −1，第一项就从这个数开始。例子见[按同龄人数累计](topics/scatter.md#同龄人数向两侧累计)。
+
+[`scales.hxs`](../library/scales.hxs) 的 `radius(v,limit,r)` 按面积换算单个数，`color(v,domain,colors)` 按等距颜色换算，返回十六进制颜色。量程须与[圆点系列](spec/chart.md#面积与连续颜色)一致，零读数返回零半径。用 `sizes(values,limit,r,ink)` 横排样本和原数，用 `bar(domain,colors,width)` 在局部原点画宽度指定的水平色条和两端数值。两个函数返回组，用外层 `group` 放置。图例的宽度要能放下两端文字。
+
+### 分箱与分布库
+
+[`bins.hxs`](../library/bins.hxs) 的 `histogram(xs,edges)` 和 `density(xs,edges)` 都返回含 `x`、`upper`、`y` 的选项组。前者的高度为[每箱频数](spec/chart.md#分箱与核密度)，后者除以样本数和各自箱宽，要求样本非空且箱宽有限。画多组时把同一份边界传给各组。
+
+`tiles(matrix,xe,ye)` 将矩阵和两列边界按行展开为 `x`、`upper`、`low`、`high`、`tone`。矩阵的列数比横向边界数少一，行数比纵向边界数少一。先用 `smooth(matrix)` 可在规则网格上平滑。横纵各一次，每个源格按 1∶2∶1 分给左邻、本格、右邻，边缘只在存在的格子间按比例分摊。单格不变。例子见[克拉数和价格](topics/heatmap.md#钻石价格与克拉数)。
+
+[`distributions.hxs`](../library/distributions.hxs) 的 `kde(xs,grid,h)` 调用 [`gaussian_kde`](spec/chart.md#分箱与核密度)。`quantile(xs,p)` 在排序后的下标 `(n-1) × p` 处插值，p 从 0 到 1。`five(xs)` 在一次排序后取最小值、两个四分位数、中位数和最大值，按升序返回。`boxplot(xs)` 返回记录，`five` 两端改为 1.5 倍四分位距围栏内最远的两个观测，`outliers` 保留围栏外的全部观测和重复项。样本必须非空且有限。
+
+`box(x,width,ys,ink)` 把五个不下降的位置画在横坐标 x 处，使用正的全宽。箱高为零时只画中位线和非退化的须。`violin(x,ys,half,ink)` 在严格递增的每个纵坐标处向两侧各伸出对应的半宽。至少两个位置，宽度非负且不全为零。两者都用图稿单位。见[共用纵坐标的两层](topics/boxes.md#每条小提琴内叠加一个箱)。
+
+### 扇形与径向库
+
+[`sectors.hxs`](../library/sectors.hxs) 的 `slices(weights)` 从 90° 起按非负权重顺时针分一圈，返回每项的起止角。总量须有限且大于零。零权保留一对相同的角。`pie(weights,colors,[a,b])` 按此顺序填色，半径须满足 0 ≤ a < b。单独画一段可用 `pieces([start,end],[a,b],ink)`，返回图形数组。整圈或超过 359.5° 的区间拆成两个扇形。小于 0.5° 的非零区间以两端之间的短弦近似圆弧，外端点重合时报错。
+
+`radius(v,limit,[a,b])` 返回可见环扇面积正比于 v 的外半径。`rose(layers,colors,[a,b],limit)` 每层给各类别的数值，沿同一角度先累计，再换算内外边沿。首项居正上方，各层必须等长，不能有负值或超过上限。线性半径另用 `wedge` 指定，见[按长度累计](topics/pie.md#三组逐年累计长度)。
+
+[`radial.hxs`](../library/radial.hxs) 的 `radar(values,domains,r)` 返回至少三个顶点。每个数对应一对递增的上下限，数值不能超界。正上方为首轴，沿顺时针排列。调用方写 `close=true` 闭合。`band(low,high)` 在同一组方向上分别连接两列非负半径，每项下界不超过上界。外圈闭合后反向走内圈，填色时保留孔。
+
+`tracks(values,limit,[a,b],span)` 从内向外等分环带。每项返回内半径、外半径、起角和终角。起角为 90°，顺时针转过 `span × value / limit` 度。上限为正，数值从 0 到上限，角跨度大于 0 且不超过 360°。完整的背景圈可用粗描边圆，部分进度用弧或环扇。见[同一圈上的累计](topics/radar.md#在同一个环带上累计年龄组)。
 
 ### 按样式表组装柱形系列
 

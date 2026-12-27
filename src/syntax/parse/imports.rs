@@ -38,6 +38,15 @@ static LIBRARIES: &[(&str, &str)] = &[
     ("groups.hxs", include_str!("../../../library/groups.hxs")),
     ("lines.hxs", include_str!("../../../library/lines.hxs")),
     ("areas.hxs", include_str!("../../../library/areas.hxs")),
+    ("bins.hxs", include_str!("../../../library/bins.hxs")),
+    (
+        "distributions.hxs",
+        include_str!("../../../library/distributions.hxs"),
+    ),
+    ("points.hxs", include_str!("../../../library/points.hxs")),
+    ("scales.hxs", include_str!("../../../library/scales.hxs")),
+    ("sectors.hxs", include_str!("../../../library/sectors.hxs")),
+    ("radial.hxs", include_str!("../../../library/radial.hxs")),
     ("table.hxs", include_str!("../../../library/table.hxs")),
 ];
 
@@ -276,7 +285,7 @@ impl Drawing<'_> {
         let values = plan
             .initialize(
                 &mut |name, args| {
-                    eval::host_call(self.font, name, args).map_err(|reason| {
+                    eval::host_call(self, name, args).map_err(|reason| {
                         message = Some(reason);
                         expr::Kind::Domain
                     })

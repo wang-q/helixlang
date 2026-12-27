@@ -1,0 +1,55 @@
+(pair=>{
+    @pair as [@a,@b];
+    filter([@pair],p=>is_finite(@a) and is_finite(@b) and @a>=0 and @a<@b) as [@r];
+    @r
+}) as @radii;
+(weights=>{
+    filter([@weights],xs=>all(@xs,x=>is_finite(@x) and @x>=0)) as [@values];
+    scan(@values,0.0,(a,v)=>@a+@v) as @sums;
+    filter([last(@sums)],v=>is_finite(@v) and @v>0) as [@total];
+    concat([90],map(@sums,s=>90-360*(@s/@total))) as @ends;
+    map(zip_strict(window(@ends,2),@values),([pair,w])=>{
+        filter([@pair],([a,b])=>@w==0 or @a>@b) as [@angles];
+        @angles
+    })
+}) as @slices;
+
+// Split full turns. For sub-half-degree sectors use the two short chords.
+((pair,rs,ink)=>{
+    @radii(@rs) as @r;
+    @pair as [@a,@b];
+    filter([abs(float(@b)-@a)],v=>is_finite(@v) and @v<=360) as [@span];
+    if(@span==0,[],if(@span<0.5,{
+        polar(@a,last(@r)) as @u;
+        filter([polar(@b,last(@r))],p=>@p!=@u) as [@v];
+        [line([@u,@v,polar(@b,first(@r)),polar(@a,first(@r))],
+            close=true,fill=@ink,stroke="none")]
+    },{
+        if(@span>359.5,window([@a,(@a+@b)/2,@b],2),[@pair]) as @parts;
+        map(@parts,p=>wedge([0,0],angle=@p,r=@r,fill=@ink,stroke="none"))
+    }))
+}) as @pieces;
+((weights,colors,r)=>group(flat_map(zip_strict(@slices(@weights),@colors),
+    ([p,c])=>@pieces(@p,@r,@c)))) as @pie;
+
+((v,limit,rs)=>{
+    @radii(@rs) as [@a,@b];
+    filter([@v],y=>is_finite(@y) and @y>=0 and is_finite(@limit)
+        and @limit>0 and @y<=@limit) as [@x];
+    if(@x==0,@a,if(@x==@limit,@b,sqrt(@a*@a+(@b*@b-@a*@a)*(@x/@limit))))
+}) as @radius;
+((layers,colors,r,limit)=>{
+    filter([count(first(@layers))],k=>@k>0) as [@n];
+    360/@n as @step;
+    map(range(0,@n),i=>[90-(@i-0.5)*@step,90-(@i+0.5)*@step]) as @angles;
+    map(@angles,p=>0.0) as @zero;
+    scan(@layers,@zero,(base,values)=>map(zip_strict(@base,@values),([a,v])=>{
+        filter([@v],x=>is_finite(@x) and @x>=0) as [@height];
+        @a+@height
+    })) as @sums;
+    map(concat([@zero],@sums),row=>map(@row,v=>@radius(@v,@limit,@r))) as @edges;
+    group(flat_map(zip_strict(window(@edges,2),@colors),([pair,c])=>
+        flat_map(zip_strict(@angles,first(@pair),last(@pair)),([p,a,b])=>
+            if(@a==@b,[],@pieces(@p,[@a,@b],@c)))))
+}) as @rose;
+[["slices",@slices],["pie",@pie],["rose",@rose],["radius",@radius],["pieces",@pieces]]

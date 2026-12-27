@@ -16,6 +16,7 @@ pub use profile::{SiteWork, WorkProfile};
 pub(crate) mod project;
 mod slots;
 mod spacing;
+mod statistics;
 mod svg_path;
 #[cfg(test)]
 mod tests;
@@ -29,6 +30,7 @@ pub(crate) use diagnostic::MAX_COPIES;
 use diagnostic::SourceIndex;
 use drawing::Drawing;
 use eval::Bindings;
+pub(crate) use eval::ink;
 use std::collections::BTreeMap;
 
 const DEFAULT_SPACING: Walk = Walk::Axes(crate::ast::ASIDE, crate::ast::ASIDE);
