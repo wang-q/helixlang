@@ -206,3 +206,81 @@ draw text([242,10],"Bin center (kb)", size=11);
 <text x="242" y="-10" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Bin center (kb)</text>
 </svg>
 <!-- /fig -->
+
+## 同一位置的两种信号
+
+上图用折线追踪一种信号在五个位置的变化。要比较同一位置的两种信号，改用一条竖直线段连接同一行的 `neg` 和 `pos`。
+[原表](groups.tsv)每行都有一对读数，可以直接取两列。前五个系列各画一条灰色线段，后两个系列分别给负组画圆、正组画菱形。图例由这两个散点系列提供。
+
+```hxs
+draw rect([-46,-34],[410,118], fill="bg");
+chart([0,0],[300,100],
+    x_axis=options(min=3700,max=4300),
+    y_axis=options(min=10,max=60,ticks=options(step=10,suffix="%"))) as @c;
+map(@groups,r => ["line",options(x=[@r:kb,@r:kb],y=[@r:neg,@r:pos],
+    stroke="#808080")]) as @links;
+[
+    ["scatter",options(data=@groups,x="kb",y="neg",stroke="accent",legend="Signal -1")],
+    ["scatter",options(data=@groups,x="kb",y="pos",stroke="warm",mark="Diamond",legend="Signal +1")]
+] as @ends;
+draw concat(@c,[["items",concat(@links,@ends)]]);
+```
+
+<!-- fig paired-signals -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-46 -118 456 152" width="456" height="152">
+<rect x="-46" y="-118" width="456" height="152" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3700</text>
+<path d="M 50 -0 L 50 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="50" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3800</text>
+<path d="M 100 -0 L 100 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="100" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3900</text>
+<path d="M 150 -0 L 150 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4000</text>
+<path d="M 200 -0 L 200 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="200" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4100</text>
+<path d="M 250 -0 L 250 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="250" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4200</text>
+<path d="M 300 -0 L 300 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="300" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4300</text>
+<path d="M 0 -0 L 300 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10%</text>
+<path d="M 0 -20 L -5 -20" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-15.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">20%</text>
+<path d="M 0 -40 L -5 -40" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-35.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">30%</text>
+<path d="M 0 -60 L -5 -60" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-55.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">40%</text>
+<path d="M 0 -80 L -5 -80" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-75.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">50%</text>
+<path d="M 0 -100 L -5 -100" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-95.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">60%</text>
+<path d="M 0 -0 L 0 -100" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 25 -27.18 L 25 -89.43" fill="none" stroke="#808080" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 75 -34.93 L 75 -85.58" fill="none" stroke="#808080" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 125 -37.19 L 125 -89.1" fill="none" stroke="#808080" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 175 -21.68 L 175 -73.85" fill="none" stroke="#808080" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 225 -27.64 L 225 -85.11" fill="none" stroke="#808080" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 29 -27.18 C 29 -29.39, 27.21 -31.18, 25 -31.18 C 22.79 -31.18, 21 -29.39, 21 -27.18 C 21 -24.97, 22.79 -23.18, 25 -23.18 C 27.21 -23.18, 29 -24.97, 29 -27.18 Z" fill="#73d9ff"/>
+<path d="M 79 -34.93 C 79 -37.14, 77.21 -38.93, 75 -38.93 C 72.79 -38.93, 71 -37.14, 71 -34.93 C 71 -32.72, 72.79 -30.93, 75 -30.93 C 77.21 -30.93, 79 -32.72, 79 -34.93 Z" fill="#73d9ff"/>
+<path d="M 129 -37.19 C 129 -39.4, 127.21 -41.19, 125 -41.19 C 122.79 -41.19, 121 -39.4, 121 -37.19 C 121 -34.98, 122.79 -33.19, 125 -33.19 C 127.21 -33.19, 129 -34.98, 129 -37.19 Z" fill="#73d9ff"/>
+<path d="M 179 -21.68 C 179 -23.89, 177.21 -25.68, 175 -25.68 C 172.79 -25.68, 171 -23.89, 171 -21.68 C 171 -19.47, 172.79 -17.68, 175 -17.68 C 177.21 -17.68, 179 -19.47, 179 -21.68 Z" fill="#73d9ff"/>
+<path d="M 229 -27.64 C 229 -29.85, 227.21 -31.64, 225 -31.64 C 222.79 -31.64, 221 -29.85, 221 -27.64 C 221 -25.43, 222.79 -23.64, 225 -23.64 C 227.21 -23.64, 229 -25.43, 229 -27.64 Z" fill="#73d9ff"/>
+<path d="M 330 -90.4 C 330 -92.61, 328.21 -94.4, 326 -94.4 C 323.79 -94.4, 322 -92.61, 322 -90.4 C 322 -88.19, 323.79 -86.4, 326 -86.4 C 328.21 -86.4, 330 -88.19, 330 -90.4 Z" fill="#73d9ff"/>
+<text x="342" y="-86" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Signal -1</text>
+<path d="M 30 -89.43 L 25 -93.43 L 20 -89.43 L 25 -85.43 Z" fill="#ffb861"/>
+<path d="M 80 -85.58 L 75 -89.58 L 70 -85.58 L 75 -81.58 Z" fill="#ffb861"/>
+<path d="M 130 -89.1 L 125 -93.1 L 120 -89.1 L 125 -85.1 Z" fill="#ffb861"/>
+<path d="M 180 -73.85 L 175 -77.85 L 170 -73.85 L 175 -69.85 Z" fill="#ffb861"/>
+<path d="M 230 -85.11 L 225 -89.11 L 220 -85.11 L 225 -81.11 Z" fill="#ffb861"/>
+<path d="M 331 -71.2 L 326 -75.2 L 321 -71.2 L 326 -67.2 Z" fill="#ffb861"/>
+<text x="342" y="-66.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Signal +1</text>
+</svg>
+<!-- /fig -->
+
+五条线段的横坐标依次为 25、75、125、175、225。在 3750 kb 处，负组的 23.5918% 映射到纵坐标 `2 × (23.5918 − 10) = 27.1836`，正组的 54.7143% 映射到 89.4286。
+交换第一行的两个百分比，圆移到线段上端，菱形移到下端。其余四对样本和图例不变。
+
+若从[长表](#长表与样式表)取这五对读数，每个位置应各有一条负组和一条正组记录。只查行数会漏掉同一组出现两次的情形。
+这里按位置生成五个折线系列。系列很多时，先核对[组装系列的开销](../HXS-STYLE.md#h01-先构造系列再放入新图表)。

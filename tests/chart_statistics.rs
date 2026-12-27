@@ -2,10 +2,7 @@
 use helixlang::{Figure, Item, P, Vars, bounds_of, compile, compile_with, svg, table};
 
 fn example(heading: &str) -> &'static str {
-    block(
-        include_str!("../docs/design/19-layered-graphics.md"),
-        heading,
-    )
+    block(include_str!("../docs/spec/chart.md"), heading)
 }
 
 fn block(doc: &'static str, heading: &str) -> &'static str {
@@ -60,7 +57,14 @@ fn one_table_keeps_zero_bins_and_cumulative_totals() {
         .unwrap()
         .rows;
     let vars = Vars::from([("histogram".into(), rows)]);
-    let fig = compile_with(example("### 对照二 同一张箱表换三种画法"), &vars).unwrap();
+    let fig = compile_with(
+        block(
+            include_str!("../docs/topics/histogram.md"),
+            "## 同一张箱表换三种画法",
+        ),
+        &vars,
+    )
+    .unwrap();
     let counts = [
         0, 32, 345, 282, 679, 843, 735, 317, 272, 808, 1114, 722, 423, 90, 13,
     ];
@@ -97,7 +101,7 @@ fn one_table_keeps_zero_bins_and_cumulative_totals() {
 
 #[test]
 fn unequal_widths_encode_count_by_area_and_leave_a_gap() {
-    let src = example("### 对照三 箱宽不等时按高度还是按面积读数");
+    let src = example("### 用面积表示频数");
     let rects = bars(&compile(src).unwrap());
     assert_eq!(rects.len(), 3);
     for ((a, b), (left, right, height)) in
@@ -113,7 +117,7 @@ fn unequal_widths_encode_count_by_area_and_leave_a_gap() {
 
 #[test]
 fn means_use_original_units_on_the_log_axis() {
-    let src = example("### 对照一 相同的样本，不同的计算顺序");
+    let src = example("### 均值的计算顺序");
     let fig = compile(src).unwrap();
     for (name, value) in [("raw", 50.5), ("logged", 1.), ("geometric", 10.)] {
         assert_eq!(fig.number(name), Some(value));
@@ -180,14 +184,14 @@ fn asymmetric_limits_are_transformed_separately() {
 
 #[test]
 fn missing_category_reserves_a_slot_and_stacks_use_totals() {
-    let src = example("### 并排和堆叠的范围");
+    let src = example("### 缺少类别时的并排位置");
     let fig = compile(src).unwrap();
     let rects = bars(&fig);
     assert_eq!(rects.len(), 3);
     for ((a, b), left) in rects.into_iter().zip([10., 110., 150.]) {
         assert_eq!((a.x, b.x), (left, left + 40.));
     }
-    let stacked = block(include_str!("../docs/spec/chart.md"), "## 分类轴与柱形");
+    let stacked = example("## 分类轴与柱形");
     let fixed =
         stacked.replace("stacked=true", "stacked=true,y_axis=options(min=-2,max=5)");
     assert_eq!(

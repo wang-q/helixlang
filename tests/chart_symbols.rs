@@ -954,7 +954,7 @@ fn grouped_symbols_follow_each_vertex_across_axis_changes() {
 }
 
 fn legend_example(heading: &str) -> &'static str {
-    include_str!("../docs/design/19-layered-graphics.md")
+    include_str!("../docs/maintenance/data-graphics.md")
         .split_once(heading)
         .unwrap()
         .1

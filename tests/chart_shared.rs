@@ -12,8 +12,10 @@ fn point_close(a: P, b: P) -> bool {
     close(a.x, b.x) && close(a.y, b.y)
 }
 
-fn published(section: &str) -> &'static str {
-    let text: &'static str = include_str!("../docs/maintenance/data-graphics.md");
+const CHECKS: &str = include_str!("../docs/maintenance/data-graphics.md");
+const TOPIC: &str = include_str!("../docs/topics/shared.md");
+
+fn block(text: &'static str, section: &str) -> &'static str {
     let tail = text.split_once(section).unwrap().1;
     let start = tail.find("```hxs\n").unwrap() + "```hxs\n".len();
     let rest = &tail[start..];
@@ -22,11 +24,11 @@ fn published(section: &str) -> &'static str {
 }
 
 fn p2() -> &'static str {
-    published("### P2 复核结果")
+    block(CHECKS, "### P2 复核结果")
 }
 
 fn p3() -> &'static str {
-    published("### P3 复核结果")
+    block(CHECKS, "### P3 复核结果")
 }
 
 fn data_line(fig: &helixlang::Figure, color: Rgba, points: usize) -> Vec<P> {
@@ -298,10 +300,7 @@ fn row_by_key_prototype_has_missing_and_duplicate_limits() {
 const SHARED: &str = include_str!("../docs/topics/shared.tsv");
 
 fn topic(rows: &str) -> Result<helixlang::Figure, Vec<helixlang::Diag>> {
-    let page: &'static str = include_str!("../docs/topics/shared.md");
-    let start = page.find("```hxs\n").unwrap() + "```hxs\n".len();
-    let rest = &page[start..];
-    let code = &rest[..rest.find("\n```").unwrap()];
+    let code = block(TOPIC, "## 同一组范围画出两个面板");
     let data = table::read(rows).unwrap();
     let vars = Vars::from([("shared".into(), data.rows)]);
     compile_with(code, &vars)
@@ -398,19 +397,6 @@ fn explicit_shared_tick_step_places_both_panels_at_the_same_x() {
     assert_eq!(count_text(&fig, "1.5"), 0);
 }
 
-fn trial(heading: &str) -> &'static str {
-    include_str!("../docs/design/19-layered-graphics.md")
-        .split_once(heading)
-        .unwrap()
-        .1
-        .split_once("```hxs\n")
-        .unwrap()
-        .1
-        .split_once("\n```")
-        .unwrap()
-        .0
-}
-
 fn panels(
     source: &str,
     rows: &str,
@@ -423,14 +409,14 @@ fn panels(
         |id| Ok(id.into()),
         |id| {
             assert_eq!(id, "lib/bounds.hxs");
-            Ok(trial("### 按显示行取原值范围").into())
+            Ok(block(CHECKS, "### 按显示行取原值范围").into())
         },
     )
 }
 
 #[test]
 fn imported_bounds_follow_the_selected_axes() {
-    let source = trial("### 三种共享关系");
+    let source = block(CHECKS, "### 三种共享关系");
     let fixed = panels(source, SHARED).unwrap();
     assert_eq!(
         svg::to_svg(fixed.figure()),
@@ -489,7 +475,7 @@ fn imported_bounds_follow_the_selected_axes() {
 
 #[test]
 fn imported_bounds_keep_the_annotation_on_both_samples() {
-    let source = trial("### 三种共享关系");
+    let source = block(CHECKS, "### 三种共享关系");
     let changed = SHARED.replace("bottom\t4\t7\t1", "bottom\t4\t7\t5");
     let constant = "panel\tx\ty\terr\ntop\t1\t5\t0\ntop\t2\t5\t0\nbottom\t2\t5\t0\nbottom\t4\t5\t0\n";
     for (program, rows, x, upper, lower) in [
@@ -552,7 +538,7 @@ fn imported_bounds_keep_the_annotation_on_both_samples() {
 
 #[test]
 fn imported_bounds_reject_invalid_limits_and_ambiguous_targets() {
-    let source = trial("### 三种共享关系");
+    let source = block(CHECKS, "### 三种共享关系");
     for (program, rows, message) in [
         (
             source.replace("@linear(@y) as @yr", "[1,9] as @yr"),
@@ -600,7 +586,7 @@ fn independent_tables_train_one_axis_pair_without_the_annotation() {
             table::read(&format!("{header}\n{selected}")).unwrap().rows,
         );
     }
-    let source = trial("### 两张表画在同一个面板");
+    let source = block(CHECKS, "### 两张表画在同一个面板");
     let expected = source.replace(
         "chart([0,0],[300,90])",
         "chart([0,0],[300,90],x_axis=options(min=1,max=4),y_axis=options(min=1,max=10))",
@@ -629,7 +615,7 @@ fn independent_tables_train_one_axis_pair_without_the_annotation() {
 
 #[test]
 fn a_repeated_background_participates_in_both_panels_without_sharing_a_label() {
-    let source = trial("### 在两个面板重复全表的背景点");
+    let source = block(TOPIC, "## 在两个面板重复全表的背景点");
     let vars = Vars::from([("shared".into(), table::read(SHARED).unwrap().rows)]);
     let shared = compile_with(source, &vars).unwrap();
     let circles = |fig: &helixlang::Figure| {

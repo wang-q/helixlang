@@ -21,8 +21,8 @@ fn close(actual: f32, expected: f32) {
 
 #[test]
 fn unrelated_series_with_equal_text_keep_the_pre_link_svg_and_origins() {
-    let source = include_str!("../docs/design/19-layered-graphics.md")
-        .split_once("### 当前 HXS 的对照")
+    let source = include_str!("../docs/maintenance/data-graphics.md")
+        .split_once("### 同名的独立系列")
         .unwrap()
         .1
         .split_once("```hxs\n")

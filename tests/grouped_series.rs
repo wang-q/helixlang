@@ -3,8 +3,9 @@ use helixlang::{
     Font, Vars, WorkProfile, compile_with, compile_with_loader_and_profile, svg, table,
 };
 
-const OLD: &str = include_str!("../docs/design/19-layered-graphics.md");
-const NEW: &str = include_str!("../docs/maintenance/large-data-graphics.md");
+const LIBRARIES: &str = include_str!("../docs/INTEGRATIONS.md");
+const GROUPS: &str = include_str!("../docs/topics/groups.md");
+const SCALE: &str = include_str!("../docs/maintenance/large-data-graphics.md");
 
 fn block<'a>(doc: &'a str, heading: &str) -> &'a str {
     doc.split_once(heading)
@@ -48,19 +49,19 @@ fn run_profiled(
         ),
         (
             "lib/series.hxs".into(),
-            block(OLD, "### 方案一 按组追加系列").into(),
+            block(SCALE, "### 方案一 按组追加系列").into(),
         ),
         (
             "lib/prepared.hxs".into(),
-            block(OLD, "### 方案二 先取组，再分别绘制整层").into(),
+            block(SCALE, "### 方案二 先取组，再分别绘制整层").into(),
         ),
         (
             "lib/series_rows.hxs".into(),
-            block(NEW, "### 最后附上数据行").into(),
+            block(SCALE, "### 最后附上数据行").into(),
         ),
         (
             "lib/batch.hxs".into(),
-            block(NEW, "### 一次组装系列").into(),
+            block(SCALE, "### 一次组装系列").into(),
         ),
     ]
     .into();
@@ -92,12 +93,13 @@ fn inputs(n: usize, g: usize) -> Vars {
 
 #[test]
 fn connections_pair_rows_while_colors_follow_signal_columns() {
-    let source = block(OLD, "### 同一位置的两种信号");
+    let source = block(GROUPS, "## 同一位置的两种信号");
     let rows = table::read(include_str!("../docs/topics/groups.tsv"))
         .unwrap()
         .rows;
     let actual = compile_with(source, &Vars::from([("groups".into(), rows)])).unwrap();
     let expected = helixlang::compile(r##"
+        draw rect([-46,-34],[410,118], fill="bg");
         draw chart([0,0],[300,100],x_axis=options(min=3700,max=4300),
             y_axis=options(min=10,max=60,ticks=options(step=10,suffix="%")))
             | line(x=[3750,3750],y=[23.5918,54.7143],stroke="#808080")
@@ -114,7 +116,7 @@ fn connections_pair_rows_while_colors_follow_signal_columns() {
 
 #[test]
 fn a_singleton_can_lead_the_legend_in_either_layer_order() {
-    let source = block(OLD, "### 单点组排在图例第一行");
+    let source = block(LIBRARIES, "#### 单点组排在图例第一行");
     let line = r#" | line(x=[1,3],y=[2,4],stroke="accent",dash=[5,3])"#;
     let chart = "draw chart([0,0],[200,120])";
     for (input, x, y) in [
@@ -143,7 +145,7 @@ fn a_singleton_can_lead_the_legend_in_either_layer_order() {
 fn linking_computed_items_keeps_the_singleton_first_and_the_unused_key_absent() {
     use helixlang::Item;
 
-    let original = block(OLD, "### 单点组排在图例第一行");
+    let original = block(LIBRARIES, "#### 单点组排在图例第一行");
     let source = original.replace(
         "stroke=@p:style:ink",
         r#"stroke=@p:style:ink,legend_key=["signal",@p:style:key]"#,
@@ -192,7 +194,7 @@ fn linking_computed_items_keeps_the_singleton_first_and_the_unused_key_absent() 
 fn routes_keep_order_and_identity_when_inks_match() {
     use helixlang::{Item, P};
 
-    let src = block(OLD, "### 两条同色路线与返回点");
+    let src = block(LIBRARIES, "#### 两条同色路线与返回点");
     let actual = run(src, &Vars::new()).unwrap();
     let expected = helixlang::compile(
         r#"
@@ -203,7 +205,11 @@ fn routes_keep_order_and_identity_when_inks_match() {
     )
     .unwrap();
     assert_eq!(svg::to_svg(actual.figure()), svg::to_svg(&expected));
-    let original = helixlang::compile(block(OLD, "### 不同表共用位置尺度")).unwrap();
+    let original = helixlang::compile(block(
+        include_str!("../docs/spec/chart.md"),
+        "### 不同表共用位置尺度",
+    ))
+    .unwrap();
     let route = [P::new(50., 30.), P::new(200., 120.), P::new(100., 150.)];
     assert!(
         original
@@ -215,7 +221,7 @@ fn routes_keep_order_and_identity_when_inks_match() {
 
 #[test]
 fn pooled_and_group_means_are_independent_of_color() {
-    let source = block(OLD, "### 同一位置的总体和分组均值");
+    let source = block(LIBRARIES, "#### 同一位置的总体和分组均值");
     let expected = r#"draw chart([0,0],[200,200],
         x_axis=options(min=0,max=2),y_axis=options(min=0,max=100))
         | scatter(x=[1],y=[35],stroke="text",mark="Diamond",legend="All")
@@ -230,7 +236,7 @@ fn pooled_and_group_means_are_independent_of_color() {
 
 #[test]
 fn panel_and_group_keys_keep_their_boundaries() {
-    let source = block(OLD, "### 两列文本不能直接用分隔符拼接");
+    let source = block(LIBRARIES, "#### 两列文本不能直接用分隔符拼接");
     let actual = run(source, &Vars::new()).unwrap();
     let expected = run(r#"[["A-B","C",2.0],["A","B-C",8.0]]"#, &Vars::new()).unwrap();
     assert_eq!(actual.execution().result, expected.execution().result);
@@ -249,8 +255,8 @@ fn split_pairs_a_thousand_groups_in_reverse_style_order() {
 
 #[test]
 fn grouped_and_layered_trials_differ_when_b_gets_a_line() {
-    let grouped = block(OLD, "### 入口一 乱序");
-    let layered = block(OLD, "保存下面的入口为 `alt.hxs`");
+    let grouped = block(SCALE, "### 入口一 乱序");
+    let layered = block(SCALE, "#### 先画全部折线");
     let chart = "draw chart([0,0],[200,120])";
     let line_a = " | line(x=[1,3],y=[2,4],stroke='accent',width=2)";
     let dots_a =
@@ -285,15 +291,15 @@ fn grouped_and_layered_trials_differ_when_b_gets_a_line() {
 fn both_orders_match_their_original_series_and_scale_to_128_groups() {
     for (heading, start, mode) in [
         ("### 入口一 乱序", "@series:present", "by_group"),
-        ("保存下面的入口为 `alt.hxs`", "@prepared:split", "by_layer"),
+        ("#### 先画全部折线", "@prepared:split", "by_layer"),
     ] {
-        let old = block(OLD, heading);
+        let old = block(SCALE, heading);
         let old = format!(
             "{}\n{}",
             old.lines().next().unwrap(),
             &old[old.find(start).unwrap()..]
         );
-        let new = block(NEW, "### 两种覆盖次序").replace("by_group", mode);
+        let new = block(SCALE, "### 两种覆盖次序").replace("by_group", mode);
         for (n, g) in [
             (3, 2),
             (8, 2),
@@ -308,7 +314,7 @@ fn both_orders_match_their_original_series_and_scale_to_128_groups() {
             (8192, 32),
         ] {
             let vars = inputs(n, g);
-            let single = block(NEW, "### 单面板一次求值").replace("by_group", mode);
+            let single = block(SCALE, "### 单面板一次求值").replace("by_group", mode);
             let mut profile = WorkProfile::default();
             let mapped = run_profiled(&single, &vars, Some(&mut profile)).unwrap();
             check_charges(&profile);
@@ -371,9 +377,9 @@ fn panels_match_the_independent_topic() {
         rows.lines().rev().collect::<Vec<_>>().join("\n")
     );
     let vars = |text| Vars::from([("groups".into(), table::read(text).unwrap().rows)]);
-    let old = block(include_str!("../docs/topics/groups.md"), "### 长表与样式表");
-    let trial = block(OLD, "### 入口二 两个面板共用长表");
-    let body = block(NEW, "### 共用一次分组");
+    let old = block(GROUPS, "### 长表与样式表");
+    let trial = block(SCALE, "### 入口二 两个面板共用长表");
+    let body = block(SCALE, "### 共用一次分组");
     let revised = format!(
         "import('lib/series_rows.hxs') as @series_rows;\n{}",
         body.replace("@batch:series", "@series_rows")
@@ -406,7 +412,7 @@ fn panels_match_the_independent_topic() {
 fn unknown_groups_keep_the_library_diagnostic() {
     let mut vars = inputs(8, 2);
     vars.insert("styles".into(), inputs(1, 1).remove("styles").unwrap());
-    let errors = run(block(NEW, "### 两种覆盖次序"), &vars).unwrap_err();
+    let errors = run(block(SCALE, "### 两种覆盖次序"), &vars).unwrap_err();
     assert!(
         errors
             .iter()
@@ -417,7 +423,7 @@ fn unknown_groups_keep_the_library_diagnostic() {
 
 #[test]
 fn style_order_ties_and_unused_styles() {
-    let body = block(NEW, "### 单面板一次求值");
+    let body = block(SCALE, "### 单面板一次求值");
     let mut vars = inputs(3, 2);
     let data = "t\tk\tz\n2\tK0\t4\n1\tK1\t3\n2\tK0\t2";
     let styles = "key\tink\tmark\tlegend\nunused\taccent\tCircle\tHidden\nK1\twarm\tDiamond\tSame\nK0\taccent\tCircle\tSame";
@@ -444,7 +450,7 @@ fn style_order_ties_and_unused_styles() {
 
 #[test]
 fn empty_input_preserves_empty_groups_and_rejects_empty_chart() {
-    let body = block(NEW, "### 两种覆盖次序");
+    let body = block(SCALE, "### 两种覆盖次序");
     let mut vars = inputs(1, 1);
     vars.insert("rows".into(), helixlang::Var::Records(vec![]));
     let count = format!(
@@ -600,7 +606,7 @@ fn skewed_groups_keep_singletons_and_the_long_path() {
         ));
     }
     vars.insert("rows".into(), table::read(&rows).unwrap().rows);
-    let out = run(block(NEW, "### 两种覆盖次序"), &vars).unwrap();
+    let out = run(block(SCALE, "### 两种覆盖次序"), &vars).unwrap();
     let svg = svg::to_svg(out.figure());
     assert_eq!(svg.matches(">Item").count(), 32);
     assert_eq!(svg.matches(" C ").count(), 4 * (1024 + 32));
@@ -619,7 +625,9 @@ fn skewed_groups_keep_singletons_and_the_long_path() {
 #[test]
 fn panels_reuse_the_same_series() {
     let vars = inputs(1024, 8);
-    let (setup, draw) = block(NEW, "### 两种覆盖次序").split_once("draw ").unwrap();
+    let (setup, draw) = block(SCALE, "### 两种覆盖次序")
+        .split_once("draw ")
+        .unwrap();
     let (import, prepare) = setup.split_once('\n').unwrap();
     let mut repeated = format!("{import}\n");
     let mut body = setup.to_owned();
@@ -691,7 +699,7 @@ fn late_data_preserves_column_names_and_row_numbers() {
             rows[row].insert("z".into(), value);
         }
         let error = |heading| {
-            let errors = run(block(NEW, heading), &vars).unwrap_err();
+            let errors = run(block(SCALE, heading), &vars).unwrap_err();
             assert_eq!(errors[0].file, "main.hxs");
             errors[0].diag.msg.clone()
         };
@@ -722,7 +730,7 @@ fn dominant_bases_keep_style_order_and_a_single_c_point() {
             | line(x=[2,6],y=[27.963981990995496,27.05],stroke="text",width=2)
             | scatter(x=[2,6],y=[27.963981990995496,27.05],stroke="text",width=2,mark="Circle",legend="G");
     "#).unwrap();
-    let current = block(NEW, "### 各位置占比最高的碱基");
+    let current = block(SCALE, "### 各位置占比最高的碱基");
     let original = current
         .replace("import(\"lib/series_rows.hxs\") as @series_rows;\n", "")
         .replace("@series_rows(", "@batch:series(");

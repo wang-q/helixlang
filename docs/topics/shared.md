@@ -158,3 +158,154 @@ draw line([@px(@target),@top_y(@t2:y)],[@px(@target),@bottom_y(@b2:y)],
 <path d="M 120 -224.44 L 120 -53.33" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-dasharray="1 4.22" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
+
+## 两个面板的范围怎样合并
+
+[表中](shared.tsv)每行的 `err` 是纵坐标的误差半长。先算 `y − err` 和 `y + err`，再按面板汇集两端的极值。
+
+| 面板 | 横坐标范围 | 中心值范围 | 每行的纵坐标区间 | 含误差的范围 |
+| --- | --- | --- | --- | --- |
+| top | 1 至 3 | 2 至 8 | [1,3]、[4,6]、[6,10] | 1 至 10 |
+| bottom | 2 至 4 | 4 至 7 | [3,5]、[4,8]、[6,8] | 3 至 8 |
+| 共享 | 1 至 4 | 2 至 8 | 取两个面板的并集 | 1 至 10 |
+
+第一幅图的两个面板都用最后一行的范围。横坐标 2 在两处都落在 `20 + 300 × (2 − 1) / (4 − 1) = 120`，虚线竖直。
+上图的 5 映射到纵坐标约 224.44，下图的 4 映射到约 53.33。
+
+- 只共用横轴时，下图纵轴改用 3 至 8，虚线下端移到纵坐标 `20 + 100 × (4 − 3) / (8 − 3) = 40`。
+- 横轴也各自取范围时，横坐标 2 在上图居中，在下图落在左边界。虚线两端的横坐标变为 170 和 20。
+- 要让同一横坐标竖直对齐，两个面板要共用横轴范围、变换和绘图区的左右边界。三种写法见[共享范围的对照](../maintenance/data-graphics.md#三种共享关系)。
+
+## 在两个面板重复全表的背景点
+
+两个面板仍各画一组折线。先把六行样本及其误差线作为背景放进每个面板，再用折线标出当前面板的三行。
+背景点也参加[定轴](../spec/chart.md#范围与刻度)。上图用 `with` 加一项 All，下图沿用不带图例的选项。
+
+```hxs
+draw rect([-36,-34],[376,248], fill="bg");
+filter(@shared,r => @r:panel=="top") as @top;
+filter(@shared,r => @r:panel=="bottom") as @bottom;
+group([circle([0,0],3,fill="text_dim")]) as @dot;
+options(data=@shared,x="x",y="y",error="err",mark=@dot,stroke="text_dim") as @background;
+draw chart([0,140],[300,230])
+    | scatter(@background | with(legend="All"))
+    | line(data=@top,x="x",y="y",stroke="accent");
+draw chart([0,0],[300,90])
+    | scatter(@background)
+    | line(data=@bottom,x="x",y="y",stroke="warm");
+```
+
+<!-- fig shared-background -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -248 412 282" width="412" height="282">
+<rect x="-36" y="-248" width="412" height="282" rx="0" fill="#04060a"/>
+<path d="M 0 -140 L 0 -135" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="-120" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.0</text>
+<path d="M 50 -140 L 50 -135" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="50" y="-120" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.5</text>
+<path d="M 100 -140 L 100 -135" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="100" y="-120" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2.0</text>
+<path d="M 150 -140 L 150 -135" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="-120" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2.5</text>
+<path d="M 200 -140 L 200 -135" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="200" y="-120" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3.0</text>
+<path d="M 250 -140 L 250 -135" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="250" y="-120" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3.5</text>
+<path d="M 300 -140 L 300 -135" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="300" y="-120" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4.0</text>
+<path d="M 0 -140 L 300 -140" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -150 L -5 -150" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-145.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">2</text>
+<path d="M 0 -170 L -5 -170" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-165.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">4</text>
+<path d="M 0 -190 L -5 -190" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-185.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6</text>
+<path d="M 0 -210 L -5 -210" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-205.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
+<path d="M 0 -230 L -5 -230" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-225.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
+<path d="M 0 -140 L 0 -230" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -140 L 0 -160" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M -3 -140 L 3 -140" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M -3 -160 L 3 -160" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="0" cy="-150" r="3" fill="#808ca6"/>
+<path d="M 100 -170 L 100 -190" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 97 -170 L 103 -170" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 97 -190 L 103 -190" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="100" cy="-180" r="3" fill="#808ca6"/>
+<path d="M 200 -190 L 200 -230" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 197 -190 L 203 -190" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 197 -230 L 203 -230" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="200" cy="-210" r="3" fill="#808ca6"/>
+<path d="M 100 -160 L 100 -180" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 97 -160 L 103 -160" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 97 -180 L 103 -180" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="100" cy="-170" r="3" fill="#808ca6"/>
+<path d="M 200 -170 L 200 -210" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 197 -170 L 203 -170" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 197 -210 L 203 -210" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="200" cy="-190" r="3" fill="#808ca6"/>
+<path d="M 300 -190 L 300 -210" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 297 -190 L 303 -190" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 297 -210 L 303 -210" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="300" cy="-200" r="3" fill="#808ca6"/>
+<circle cx="326" cy="-220.4" r="3" fill="#808ca6"/>
+<text x="342" y="-216" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">All</text>
+<path d="M 0 -150 L 100 -180 L 200 -210" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.0</text>
+<path d="M 50 -0 L 50 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="50" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.5</text>
+<path d="M 100 -0 L 100 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="100" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2.0</text>
+<path d="M 150 -0 L 150 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2.5</text>
+<path d="M 200 -0 L 200 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="200" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3.0</text>
+<path d="M 250 -0 L 250 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="250" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3.5</text>
+<path d="M 300 -0 L 300 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="300" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4.0</text>
+<path d="M 0 -0 L 300 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -10 L -5 -10" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-5.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">2</text>
+<path d="M 0 -30 L -5 -30" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-25.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">4</text>
+<path d="M 0 -50 L -5 -50" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-45.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6</text>
+<path d="M 0 -70 L -5 -70" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-65.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
+<path d="M 0 -90 L -5 -90" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-85.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
+<path d="M 0 -0 L 0 -90" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 0 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M -3 -0 L 3 -0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M -3 -20 L 3 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="0" cy="-10" r="3" fill="#808ca6"/>
+<path d="M 100 -30 L 100 -50" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 97 -30 L 103 -30" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 97 -50 L 103 -50" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="100" cy="-40" r="3" fill="#808ca6"/>
+<path d="M 200 -50 L 200 -90" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 197 -50 L 203 -50" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 197 -90 L 203 -90" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="200" cy="-70" r="3" fill="#808ca6"/>
+<path d="M 100 -20 L 100 -40" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 97 -20 L 103 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 97 -40 L 103 -40" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="100" cy="-30" r="3" fill="#808ca6"/>
+<path d="M 200 -30 L 200 -70" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 197 -30 L 203 -30" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 197 -70 L 203 -70" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="200" cy="-50" r="3" fill="#808ca6"/>
+<path d="M 300 -50 L 300 -70" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 297 -50 L 303 -50" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 297 -70 L 303 -70" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="300" cy="-60" r="3" fill="#808ca6"/>
+<path d="M 100 -30 L 200 -50 L 300 -60" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+两图的横轴都从 1 到 4，纵轴都从 1 到 10。同一个背景点的纵坐标相差 140。上图折线在横坐标 3 处结束，右侧仍有下图横坐标为 4 的点。下图折线从横坐标 2 开始，左侧仍有上图横坐标为 1 的点。
+
+把上图散点的选项换成 `@background | with(data=@top,legend="All")`，下图换成 `@background | with(data=@bottom)`。
+每个面板只剩三个背景点，各自按[本面板的端点](#两个面板的范围怎样合并)定轴。上图折线末点的横坐标从 200 移到 300，下图首点从 (100,30) 移到 (0,18)。

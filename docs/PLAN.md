@@ -16,12 +16,12 @@
 - [x] 按[大规模数据绘图](maintenance/large-data-graphics.md#分阶段验收)分开验证输入、工作额度与输出。
 - [x] 完成[编写规则](HXS-STYLE.md)与[规模回归](maintenance/hxs-libraries.md#数据图规模回归)，用共享范围案例核对取组。
 - [x] 接入 HelixExpr 的计量接口，[按源码位置核对扣费](maintenance/hxs-libraries.md#按源码位置核对扣费)，核对独立额度、跨文件共享额度和初始化失败时的报告。
-- [x] 用第二份真实数据复核[取组范围](design/19-layered-graphics.md#b-确定可复用的分组操作)。[单面板试稿](maintenance/hxs-libraries.md#单面板的系列选项)完成 8192 行、32 组的绘制，沿用 HXS。
+- [x] 用第二份真实数据复核[取组范围](maintenance/hxs-libraries.md#两份图稿的复用范围)。[单面板试稿](maintenance/hxs-libraries.md#单面板的系列选项)完成 8192 行、32 组的绘制，沿用 HXS。
 - [x] [离线核对四条静态检查规则](maintenance/hxs-libraries.md#静态检查的离线核对)，保留人工审核和 `--profile`，暂不提供 `--lint`。
-- [x] [复合图例验收](design/19-layered-graphics.md#c-验证复合图例的最小需求)完成。折线和散点用 [`legend_key`](spec/chart.md#复合图例)共用图例行。[四列单色图](topics/composition.md#用线型和点形区分四列)同时显示线型和点形，分组统计保留独立散点图例。
-- [x] [面板与共享尺度](design/19-layered-graphics.md#d-验证面板与共享尺度)核对三种共享关系，保留显式轴选项和按显示行求范围的试稿。
-- [x] [统计与几何对照](design/19-layered-graphics.md#e-验证统计和几何能否替换)核对箱计数、累计数、均值和位置范围。保留外部制表。
-- [x] [分组库](INTEGRATIONS.md#分组库)提供 `split`，已按[交付判据](design/19-layered-graphics.md#f-交付已经证明的部分)核对文件、图稿和[跨宿主输出](maintenance/hxs-libraries.md#分组库验收)。
+- [x] [复合图例验收](maintenance/data-graphics.md#复合图例的验收)完成。折线和散点用 [`legend_key`](spec/chart.md#复合图例)共用图例行。[四列单色图](topics/composition.md#用线型和点形区分四列)同时显示线型和点形，分组统计保留独立散点图例。
+- [x] [面板与共享尺度](maintenance/data-graphics.md#共享范围的验收)核对三种共享关系，保留显式轴选项和按显示行求范围的试稿。
+- [x] [统计与几何对照](maintenance/data-graphics.md#统计与几何的验收)核对箱计数、累计数、均值和位置范围。保留外部制表。
+- [x] [分组库](INTEGRATIONS.md#分组库)提供 `split`，已按[交付判据](maintenance/data-graphics.md#分层图的跨宿主与跨格式验收)核对文件、图稿和[跨宿主输出](maintenance/hxs-libraries.md#分组库验收)。
 - [x] [按键合并](maintenance/hxs-libraries.md#分组库验收)通过 1024 行、1024 组的逆序样式测试。整图另用 8192 行、32 组核对两种覆盖次序。
 - [x] [分组数值散点](INTEGRATIONS.md#分组绘制数值表)逐点核对百万个中心。[混合长表示例](INTEGRATIONS.md#从一张混合长表绘制分组散点)在制表阶段拆分输入，核对 PNG、超限行号和临时文件清理。
 
@@ -29,7 +29,7 @@
 
 ## 数据图与图元复用
 
-[数据坐标与可复用图元](DESIGN.md#散点标记与图例)已完成。散点标记、长表与样式表、共享范围和跨系列标注见[数据图 P0 至 P3 验收](maintenance/data-graphics.md#最终验收)。
+[数据坐标与可复用图元](DESIGN.md#散点标记与图例)已完成。散点标记、长表与样式表、共享范围和跨系列标注见[数据图 P0 至 P3 验收](maintenance/data-graphics.md#最终验收)。后续实验见[分层图形验收](maintenance/data-graphics.md#分层图形验收)，扩展条件见[绘图库接口](ROADMAP.md#绘图库接口的复核条件)。
 
 ## 大规模系统发育树
 

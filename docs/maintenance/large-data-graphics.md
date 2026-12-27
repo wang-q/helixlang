@@ -1,6 +1,6 @@
 # 大规模数据绘图实测
 
-[分层图形语法与 HXS 绘图库](../design/19-layered-graphics.md#实测的规模边界)的两份试稿在 1024 行、32 组时都达到求值上限。本篇分别检查行数、系列数、标记复杂度和输出大小。下文保留原第 20 篇的测量和试稿。各阶段使用当时的实现，日常复测见[数据图规模回归](hxs-libraries.md#数据图规模回归)。
+[按组和按层追加系列](#分组系列试稿)的两份试稿在 1024 行、32 组时都达到求值上限。本篇分别检查行数、系列数、标记复杂度和输出大小。各阶段使用当时的实现，日常复测见[数据图规模回归](hxs-libraries.md#数据图规模回归)。
 
 [阶段 B](#阶段-b-的结果)验证数值表输入，[阶段 C](#阶段-c-的结果)逐点核对百万个散点中心。[阶段 E](#阶段-e-的结果)保留记录数组试稿，用来复现求值超限。当前图稿按输入选择写法。
 
@@ -88,7 +88,7 @@ for groups in (1, 8, 16, 32, 64, 128):
 | 64 | 成功 | 第 96 行 `scatter` 失败 |
 | 128 | 第 96 行 `scatter` 失败 | 第 96 行 `scatter` 失败 |
 
-第 1 行是 `chart`，第 96 行对应第 95 次追加。这不是固定的系列上限。用不同表宽、标记选项或行数会改变消耗。第 19 篇的三列表还要做分组、排序和样式查找，失败更早。两个实验一起说明只优化分组不足以解决问题。
+第 1 行是 `chart`，第 96 行对应第 95 次追加。这不是固定的系列上限。用不同表宽、标记选项或行数会改变消耗。[三列长表](#实测的规模边界)还要做分组、排序和样式查找，失败更早。两个实验一起说明只优化分组不足以解决问题。
 
 ## 从文件到输出逐段检查
 
@@ -118,10 +118,6 @@ K × B + K × U₁ + (K − 1) × U₂ + … + Uₖ
 ### 终端已有的对照
 
 [十万与百万个点](hosts.md#十万与百万个点)使用 Rust 迭代器直接生成终端字符。百万点的 `scatter_chart` 峰值为 3548 KiB，先建百万个圆再走 `render` 为 948520 KiB。前者没有经过 TSV、表达式图表值和逐点 IR，后者预先持有圆。该数据说明按所需输出组织计算有用，不能当作普通 HXS 的吞吐承诺。
-
-### 和第 19 篇的关系
-
-ggplot2 的 `R/plot-build.R` 按层准备数据，再确定位置尺度，`R/geom-point.R` 的 `draw_panel` 对面板数据进行坐标转换。可借鉴的是保留按列计算的机会，以及把图例样本和观测位置分开。当前设计不推断 ggplot2 的百万点内存，也不要求把它的整套对象模型搬进 HXS。
 
 ## 分阶段验收
 
@@ -229,6 +225,19 @@ Rust 调用方把 `table::read_columns(text)` 的结果放进 `Var::Columns("sam
 
 [小表测试](../../tests/columns.rs)用普通记录作对照，检查半透明重复点、图例、来源、旋转、负缩放、透明组和多系列次序。SVG 和 PDF 仍逐点写出路径。不同格式的开销见[阶段 D](#阶段-d-的结果)。
 
+### 四个散点系列共用图例
+
+[图例回归](../../tests/columns.rs)的 `linked_numeric_grid_keeps_the_batches_and_traces_each_sample` 核对四份批量标记、样本和标签的来源。
+用一张 250000 行的数值表复核放置开销。两列 `x`、`y` 按行号 `i` 从 0 起取 `i % 500`、`floor(i/500)`。在 500 × 500 绘图区把同一张表交给四个 `scatter`，共一百万个点。四个系列都写 `legend_key=["g","A"]`，只在最后一个写 `legend="A"`。用 release 版和 `--columns batch.tsv --terminal --cols 90 --rows 28`，按 `/usr/bin/time -f %M` 各跑三次。未关联的对照同时省去标签。
+
+| 实现 | 未关联峰值内存中位数（KiB） | 同格峰值内存中位数（KiB） |
+| --- | ---: | ---: |
+| 引入关联前 | 38164 | 不支持 |
+| 保留四份样本数组到绘制结束 | 43904 | 43768 |
+| 每画完一个系列就释放其样本数组 | 38020 | 37748 |
+
+每个系列绘制后释放数组，两种写法的峰值中位数都约为 37 MiB。三次测量不足以判断关联本身对这几百 KiB 差异的影响。数值表仍受一幅图累计一百万行的限制。图例用一个普通标记表示一批散点，不会逐点展开整批。自定义标记仍需逐个放置，不能把这里的内存读数用于自定义组。
+
 ## 阶段 D 的结果
 
 ### 原生写出
@@ -294,13 +303,291 @@ done
 
 再把系列放进 `lib.hxs` 的单参数函数，入口写 `import('lib.hxs') as @plot; draw @plot(@samples);`。增加 `entry` 和 `files` 后每档 JSON 输入多 106 字节，线性内存容量与上表相同。十万行定位到库的 `scatter`，百万行在入口装入参数时已超限，定位到 `main.hxs` 第 1 行第 34 列的 `@plot`。这两档都没有执行到写出阶段。
 
+## 分组系列试稿
+
+下列两个库用来重现逐条追加系列的开销。先用小表验证画面和次序，再将内联数据换成[九种规模的长表](#实测的规模边界)。
+新图稿用[分组库](../INTEGRATIONS.md#分组库)的 `split`，画法见[一次组装系列](#一次组装系列)。
+
+以下文件均放在 `out/layers/` 下。先在仓库根目录运行准备命令。库文件的末表达式不加分号。入口通过相对路径导入，库只使用传入的值。
+
+```console
+$ cargo build --locked --bin hxs
+$ mkdir -p out/layers/lib
+$ cp library/marks.hxs out/layers/lib/
+```
+
+### 试稿接受的输入
+
+| 参数 | 试稿约定 | 为什么要单独传 |
+| --- | --- | --- |
+| `rows` | 记录数组，每行有文本组键和本面板需要的数值列 | 第二份入口要能直接换表，库不能捕获入口变量 |
+| `g` | 组键所在列的名字 | 它可能叫 `k`、`g` 或项目里的其他名字 |
+| `x`、`y` | 横纵坐标列名 | 同一组可先画均值、后画记录数。排序也依赖当前纵坐标列 |
+| `styles` | 按期望顺序排列的记录数组，每个文本键只出现一次 | 与输入行第一次出现的顺序无关 |
+| `s` | 一行样式，含 `key`、`ink`、`mark`、`legend` | 可使用内置标记名或匿名组。已填色的组不会被 `stroke` 自动重染 |
+| `c` | 已有图表值 | 调用前可以已有系列和轴选项，调用后还可继续添加 |
+| `show` | 是否在当前面板由散点提供图例 | 第二个面板可以复用同一份样式，省去重复图例 |
+
+下文的函数沿用 `lookup`、`row_by_key`、`sort_by` 和系列自身的检查。`show=false` 时不读取标签，未出现的组不构造标记。公开的 `split` 只读取分组列和样式键，不要求样式里有 `ink`、`mark` 或 `legend`。这些字段由实际使用它们的图稿检查。
+
+方案一先检查样式表的全部键，包括未使用的键。`row_by_key` 只取第一个匹配项，要另查键是否唯一。
+再按数据中出现的键检查是否都有对应样式，按样式表顺序取组。每组按横坐标和当前纵坐标排序。单点组只画散点，空组跳过。
+旧试稿把线宽固定为 2，现行库把排序、线宽、单点处理和图例选择留给图稿。
+
+### 方案一 按组追加系列
+
+保存为 `lib/series.hxs`。第一个函数返回样式行，第二个函数返回图表值。两个函数都不执行 `draw`。
+
+```hxs
+((rows,styles,g) => {
+    map(@styles,s => @s:key) as @order;
+    zip_strict(@order,unique(@order)) as @checked;
+    unique(map(@rows,r => lookup(@r,@g))) as @used;
+    map(@used,k => row_by_key(@styles,@k)) as @known;
+    filter(@styles,s => contains(@used,@s:key))
+}) as @present;
+((c,rows,g,x,y,s,show) => {
+    filter(@rows,r => lookup(@r,@g) == @s:key)
+        | sort_by(r => [lookup(@r,@x),lookup(@r,@y)]) as @data;
+    if(count(@data) > 1,
+        @c | line(data=@data,x=@x,y=@y,stroke=@s:ink,width=2), @c) as @base;
+    options(data=@data,x=@x,y=@y,stroke=@s:ink,width=2,mark=@s:mark) as @pts;
+    @base | scatter(if(@show,@pts | with(legend=@s:legend),@pts))
+}) as @add;
+[["present",@present],["add",@add]]
+```
+
+`@checked` 和 `@known` 的右侧在绑定时执行。删去第一项会使重复键通过，删去第二项会使未知组被过滤。两个绑定只验证输入，未作为库的返回字段。公共名字 `present`、`add` 是本次实验用名。
+
+### 入口一 乱序、不同列名和单点组
+
+保存为 `demo.hxs`。原表的第一行在最右边。B 只有一个样本。A 使用圆，B 使用菱形。
+
+```hxs
+import("lib/series.hxs") as @series;
+[
+    [["t",3],["k","A"],["z",4]],
+    [["t",1],["k","B"],["z",5]],
+    [["t",1],["k","A"],["z",2]]
+] as @rows;
+[
+    [["key","A"],["ink","accent"],["mark","Circle"],["legend","A"]],
+    [["key","B"],["ink","warm"],["mark","Diamond"],["legend","B"]]
+] as @styles;
+@series:present(@rows,@styles,"k") as @shown;
+draw reduce(@shown,chart([0,0],[200,120]),
+    (c,s) => @series:add(@c,@rows,"k","t","z",@s,true));
+```
+
+```console
+$ target/debug/hxs out/layers/demo.hxs
+```
+
+绘图区宽 200、高 120，横坐标范围为 1 至 3，纵坐标范围为 2 至 5。A 排序后得到 (1,2)、(3,4)，映射到 (0,0)、(200,80)。B 的 (1,5) 映射到 (0,120)。在 SVG 中纵坐标符号相反。图例从上到下为 A、B。基线为 34 个图元，含刻度和文字。这里检查了三处相互独立的选择。
+
+- A 的折线从左至右，输入第一行不会决定第一个顶点。
+- B 没有额外的折线或由孤立折线产生的第二个标记。
+- 两组都在图例中出现，A 的图例仍只画圆。
+
+### 入口二 两个面板共用长表
+
+保存为 `panels.hxs`。宽表中的 `neg`、`pos` 分别和 `nneg`、`npos` 配对。若把正组条数误接给负组，图仍然能画出，必须按原始行检查。
+
+```hxs
+import("lib/series.hxs") as @series;
+import("lib/marks.hxs") as @marks;
+(c => @marks:barred(@c,3,2)) as @symbol;
+[
+    [["key","neg"],["ink","accent"],["mark",@symbol("accent")],["legend","Signal -1"]],
+    [["key","pos"],["ink","warm"],["mark",@symbol("warm")],["legend","Signal +1"]]
+] as @styles;
+@groups | flat_map(r => [
+    [["x",@r:kb],["g","neg"],["gc",@r:neg],["n",@r:nneg]],
+    [["x",@r:kb],["g","pos"],["gc",@r:pos],["n",@r:npos]]
+]) as @rows;
+@series:present(@rows,@styles,"g") as @present;
+draw rect([0,0],[542,358], fill="bg");
+options(x_axis=options(min=3700, max=4300, grid=true)) as @xscale;
+draw text([16,334],"A    Mean GC", anchor="west", size=14);
+draw reduce(@present, chart([62,207],[420,312], style=@xscale,
+    y_axis=options(min=10, max=60, ticks=options(step=10, suffix="%"))), (c,s) => @series:add(@c,@rows,"g","x","gc",@s,true));
+draw text([16,157],"B    Windows", anchor="west", size=14);
+draw reduce(@present, chart([62,46],[420,138], style=@xscale,
+    y_axis=options(min=400, max=900, ticks=options(step=100))), (c,s) => @series:add(@c,@rows,"g","x","n",@s,false));
+draw text([242,10],"Bin center (kb)", size=11);
+```
+
+```console
+$ target/debug/hxs out/layers/panels.hxs --data docs/topics/groups.tsv
+```
+
+第一行 `kb=3750` 展开为两行。横坐标均为 `62 + (3750 − 3700) × 358 / 600`，约 91.8333。纵坐标用各面板给出的显式范围计算。
+
+| 键 | 上面板读数 | 上面板纵坐标 | 下面板读数 | 下面板纵坐标 |
+| --- | ---: | ---: | ---: | ---: |
+| neg | 23.5918 | 235.54278 | 659 | 93.656 |
+| pos | 54.7143 | 300.90003 | 672 | 96.048 |
+
+两面板各画 2 条数据折线、10 个样本标记，上面板另有 2 个图例标记。每个标记含一个圆和一条短横线。实测图宽 542、高 358，共 122 个图元，与原来局部函数的输出逐字节一致。下面的命令取[分组统计](../topics/groups.md#长表与样式表)的第一个代码块作独立对照。
+
+```sh
+awk '/^```hxs$/ { take=1; next } take && /^```$/ { exit } take' docs/topics/groups.md > out/layers/orig.hxs
+target/debug/hxs out/layers/orig.hxs --data docs/topics/groups.tsv
+cmp out/layers/orig.svg out/layers/panels.svg
+```
+
+### 方案二 先取组，再分别绘制整层
+
+保存为 `lib/prepared.hxs`。这里借用方案一的键检查，嵌套导入从当前库所在目录解析。每一组保留样式和行，排好组后仍可选择不同的排序规则。
+
+```hxs
+import("series.hxs") as @series;
+((rows,styles,g) => {
+    @series:present(@rows,@styles,@g) as @shown;
+    map(@shown,s => [
+        ["style",@s],
+        ["rows",filter(@rows,r => lookup(@r,@g) == @s:key)]
+    ])
+}) as @split;
+((part,x,y) => sort_by(@part:rows,r => [lookup(@r,@x),lookup(@r,@y)])) as @ordered;
+[["split",@split],["ordered",@ordered]]
+```
+
+#### 先画全部折线
+
+保存为 `alt.hxs`。先完成全部折线，再绘制所有散点。把 `@prepared:ordered(...)` 换成 `@p:rows` 就能按原行序连接。这里的 `@sets` 只为当前纵坐标列准备，不能拿另一个面板的排序结果代用。
+
+```hxs
+import("lib/prepared.hxs") as @prepared;
+[
+    [["t",3],["k","A"],["z",4]],
+    [["t",1],["k","B"],["z",5]],
+    [["t",1],["k","A"],["z",2]]
+] as @rows;
+[
+    [["key","A"],["ink","accent"],["mark","Circle"],["legend","A"]],
+    [["key","B"],["ink","warm"],["mark","Diamond"],["legend","B"]]
+] as @styles;
+@prepared:split(@rows,@styles,"k") as @parts;
+map(@parts,p => [
+    ["s",@p:style],
+    ["d",@prepared:ordered(@p,"t","z")]
+]) as @sets;
+reduce(@sets,chart([0,0],[200,120]),(c,u) =>
+    if(count(@u:d) > 1,
+       @c | line(data=@u:d,x="t",y="z",stroke=@u:s:ink,width=2), @c)
+) as @lines;
+draw reduce(@sets,@lines,(c,u) =>
+    @c | scatter(data=@u:d,x="t",y="z",stroke=@u:s:ink,width=2,
+                  mark=@u:s:mark,legend=@u:s:legend));
+```
+
+```console
+$ target/debug/hxs out/layers/alt.hxs
+$ cmp out/layers/demo.svg out/layers/alt.svg
+```
+
+三行数据的两个 SVG 相同，因为 B 只有一个点。用这个正例还无法选择方案。给两个入口同时把 B 的一行换成下面两行，比较两组共享的左端点。
+
+```text
+    [["t",1],["k","B"],["z",2]],
+    [["t",3],["k","B"],["z",5]],
+```
+
+两个变体都得到 36 个图元。略去坐标轴和图例，按 SVG 元素次序检查，方案一在 A 的两个圆后写 B 的折线，方案二在两个圆前写 B 的折线。共享端点最后还会被 B 的菱形覆盖，不能单凭端点颜色判定次序。可再把 B 的两点放在 A 的某个内部样本两侧，让 B 线段穿过该样本而两端远离它。
+
+| 选择标准 | 方案一 | 方案二 |
+| --- | --- | --- |
+| 保留原双面板图的系列次序 | 直接复现 | 按层遍历会改变顺序，须按组遍历才可逐字节比较 |
+| 换成只画点、只画线或画误差带 | 需改 `add` 函数 | 复用分组结果，替换各层表达式 |
+| 两面板共用同一批组内行 | 每个面板重新筛选 | 可取组一次，分别按当前面板的列排序 |
+| 保留原始轨迹 | `add` 内部固定排序 | 可直接取 `rows` |
+| 图稿中的领域含义 | 包含线宽和单点策略 | 调用方可看到各系列的具体设置 |
+| 额外开销 | 重复筛选 | 同时保存分组结果和排好序的行，需要实测峰值 |
+
+[分组回归](../../tests/grouped_series.rs)直接读取 `demo.hxs`、`alt.hxs` 和 `panels.hxs`。三行和四行分别与按对应次序给出系列的图稿比较，双面板另用原表和倒序表核对[分组统计](../topics/groups.md#长表与样式表)的 SVG。
+
+### 错误和来源
+
+以下错误是从 `demo.hxs` 分别修改一处后得到的。文件名按上文目录。表中位置按未改动的行号描述，改动行数后以实际诊断为准。
+
+| 输入变体 | 已观察到的结果 | 对设计的影响 |
+| --- | --- | --- |
+| 把 B 的数据键改为 C，样式仍为 A、B | `lib/series.hxs:5:20` 找不到 C，列出 A、B，并附入口调用位置 | 保留主动校验，不能只遍历样式表 |
+| 把 B 的样式键改为 A | 第 3 行的 `zip_strict` 报长度 2 和 1 | 验证确实执行，仍需改进重复键定位 |
+| 把全体数据改为 B，样式仍有 A、B | 只有 B 的系列和图例，当前变体 32 个图元 | 缺席组不占图例位置 |
+| 把 B 的图例文字改为 A | 两行 A 仍然存在 | 当前图例按系列排，不能按文字消重 |
+| 把纵坐标列名改为 `junk` | 入口 `draw` 报列名和第 1 行 | 此处是交给系列的行号。排序后不一定等于原表行号 |
+| 将输入换成空数组 | `reduce` 返回尚无系列的图表，绘制时报至少需要一个系列 | 入口若要空状态，应在绘制前显式分支 |
+
+正式分组库对缺失字段、不同类型的键、未使用的重复键以及绘图阶段错误的处理见[分组库验收](hxs-libraries.md#分组库验收)。选列失败和系列消费失败可能位于不同文件。若某个应用必须追到原始行，转换时先保留稳定的行标识，避免把排序后的行号写成原表行号。
+
+### 实测的规模边界
+
+设展示行数为 N、出现组数为 G、面板数为 P。方案一的筛选部分每个面板每组扫一遍行，约 P × G × N 次条件判断。方案二若各面板使用完全相同的行子集，取组只需 G × N 次。两者还要查样式、排序、构造图表值和展开图元。仅从筛选次数无法判断总耗时或求值额度消耗。
+
+在本机使用 `cargo build --locked --bin hxs` 的调试版 CLI，按下述办法替换两个入口的内联表。保留第一次导入，删除后面的两份数据定义，从 `@series:present` 或 `@prepared:split` 开始保留其余内容。把替换后的入口分别保存为 `demo-data.hxs` 和 `alt-data.hxs`。所有样式行共用同一颜色和圆形，用不同键和图例文字区分。
+
+```python
+from pathlib import Path
+
+root = Path("out/layers")
+for name, start in [("demo", "@series:present"), ("alt", "@prepared:split")]:
+    source = (root / f"{name}.hxs").read_text()
+    body = source.splitlines()[0] + "\n" + source[source.index(start):]
+    (root / f"{name}-data.hxs").write_text(body, newline="\n")
+n, groups = 1024, 32
+rows = "".join(f"{i}\tK{i % groups}\t{i % 7}\n" for i in range(n))
+styles = "".join(f"K{i}\taccent\tCircle\tItem{i}\n" for i in range(groups))
+(root / "rows.tsv").write_text("t\tk\tz\n" + rows, newline="\n")
+(root / "styles.tsv").write_text("key\tink\tmark\tlegend\n" + styles, newline="\n")
+```
+
+```console
+$ target/debug/hxs out/layers/demo-data.hxs --data out/layers/rows.tsv --data out/layers/styles.tsv
+$ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out/layers/styles.tsv
+```
+
+另做一份内联版。把 `lib/series.hxs` 中 `@present`、`@add` 的两项定义复制到 `demo-data.hxs` 的导入位置，删去导入，后两处调用改成 `@present`、`@add`。在 HelixLang `011f000`、HelixExpr 0.2.1 上复测，三种写法各独立执行三次。下表的内存为 Linux 上 `/usr/bin/time -f '%M'` 记录的进程峰值中位数，单位 KiB。成功时内联版和按组追加版 SVG 逐字节相同，按层追加版图元数相同，绘制次序可以不同。
+
+| 行数 | 组数 | 图元数 | 内联 | 按组追加 | 按层追加 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 2 | 100 | 18872 | 19060 | 19004 |
+| 64 | 8 | 118 | 19284 | 18940 | 19240 |
+| 64 | 32 | 190 | 19376 | 19712 | 19312 |
+| 256 | 2 | 290 | 19220 | 19968 | 19568 |
+| 256 | 8 | 308 | 19804 | 19540 | 19532 |
+| 256 | 32 | 380 | 19404 | 19664 | 19764 |
+| 1024 | 2 | 1058 | 20888 | 21012 | 21280 |
+| 1024 | 8 | 1076 | 20984 | 20968 | 21052 |
+| 1024 | 32 | 求值超限 | 18444 | 18524 | 18156 |
+
+最后一行只测到失败位置。内联版在 `reduce` 第 20 项调用 `scatter` 时失败，两个导入版的失败位置见下表。三种写法都没有完成写出，不能拿这一行的峰值估算完成绘制所需的内存。
+
+对 1024 行、32 组的失败输入逐步缩短程序，得到以下结果。
+
+| 保留到哪一步 | 结果 |
+| --- | --- |
+| 方案二只返回 `count(@parts)` | 32 |
+| 方案二只返回 `count(@sets)` | 32 |
+| 方案二构造各组折线，再 `draw @lines;` | 在 `reduce` 第 24 项调用 `line` 时达到上限 |
+| 方案二把两处 `data=@u:d,x="t",y="z"` 改为分别映射两列数组 | 折线阶段通过，在散点 `reduce` 第 11 项达到上限 |
+| 方案一按组追加点和线 | 第 20 组在 `line` 达到上限 |
+
+在上述 1024 行、32 组的按层追加版中，以 `@parts` 结束，完整返回 32 组共 1024 行。原输入的组内横坐标已经递增，将 `@prepared:ordered(@p,"t","z")` 换成 `@p:rows`，从第 24 条折线改为第 26 条折线超限。提前按组将原表拆成 32 份，按样式次序将每组与对应的表配对，保留排序时在第 24 个散点系列超限，省去排序时在第 25 个超限。换成 8 组，预拆的两版和直接用原组内行序的长表版 SVG 相同。
+
+只测追加时，按 [H01](../HXS-STYLE.md#h01-先构造系列再放入新图表) 的两种写法，将横纵坐标都换成同一个 `range(0,32)` 绑定值，重复绘制 128 条相同的折线。调试版 `--profile` 的 `charged` 分别为 774316 和 25816，SVG 相同。改成 160 条，逐条追加在第 146 次调用 `line` 时超限，一次组装仍完成。这里没有表、分组或排序。写出端另用[批量标记对照](#阶段-c-的结果)检查。
+
+这组输入可以先完成分组和排序，继续逐条构造系列才达到共享额度。失败位置不能说明前面各步分别消耗多少，也不能推出固定的最大组数。
+[静态导入](../spec/programs.md#静态导入)的所有文件共用额度。下节保留相同输入，改用排序切片和一次组装。
+
 ## 阶段 E 的结果
 
 ### 一次组装系列
 
-[第 19 篇的两份试稿](../design/19-layered-graphics.md#分组系列试稿)在每次追加时返回一幅包含先前所有系列的图表。即使行数组共享存储，返回值的计量仍会多次包含这些行。这里先为每组建立独立的选项，再把全部系列按绘制次序放入[图表值](../HELIXLANG.md#图元记录与外部输入)的 `items` 字段。函数调用次数和返回值的形状都变了，求值额度沿用原值。
+[上述两份试稿](#分组系列试稿)在每次追加时返回一幅包含先前所有系列的图表。即使行数组共享存储，返回值的计量仍会多次包含这些行。这里先为每组建立独立的选项，再把全部系列按绘制次序放入[图表值](../HELIXLANG.md#图元记录与外部输入)的 `items` 字段。函数调用次数和返回值的形状都变了，求值额度沿用原值。
 
-沿用第 19 篇的 `lib/series.hxs`，另存下列文件为 `lib/batch.hxs`。这是检验两种绘制顺序的试稿。传入的 `c` 须是还没有 `items` 的新图表，已经追加过系列的图表会产生重复字段。两个入口都按样式表顺序绘制各组，保留同名图例。单点组的 `lines` 为空数组，散点仍有一项。
+沿用[按组追加系列](#方案一-按组追加系列)的 `lib/series.hxs`，另存下列文件为 `lib/batch.hxs`。这是检验两种绘制顺序的试稿。传入的 `c` 须是还没有 `items` 的新图表，已经追加过系列的图表会产生重复字段。两个入口都按样式表顺序绘制各组，保留同名图例。单点组的 `lines` 为空数组，散点仍有一项。
 
 ```hxs
 import("series.hxs") as @original;
@@ -345,7 +632,7 @@ import("series.hxs") as @original;
 
 ### 两种覆盖次序
 
-把入口保存为 `main.hxs`，使用第 19 篇的 `rows.tsv` 和 `styles.tsv`。写 `by_group` 时先完成第一组的折线和散点，再画第二组。将最后一行的 `by_group` 换成 `by_layer` 时，全部折线都位于散点下面。
+把入口保存为 `main.hxs`，按[原来的方法](#实测的规模边界)生成 `rows.tsv` 和 `styles.tsv`。写 `by_group` 时先完成第一组的折线和散点，再画第二组。将最后一行的 `by_group` 换成 `by_layer` 时，全部折线都位于散点下面。
 
 ```hxs
 import("lib/batch.hxs") as @batch;
@@ -393,7 +680,7 @@ draw text([242,10],"Bin center (kb)", size=11);
 在 `fad88c9` 的 release CLI 上，先按[预拆表实验](#可重复的基线)固定 1024 行，取 2、8、16、32、64、128 组。每组先放一个散点系列，再单独测散点后接一条折线的写法。将每个管道调用改成一个 `["scatter",options(data=@s0,x="x",y="y")]` 或相应的折线条目，按相同次序一次性拼入 `items`。
 
 - 原管道在 64 组、每组两系列以及 128 组的两种组合超限。一次组装的 12 种组合都成功。两边都成功的 9 种组合，SVG 逐字节相同。
-- 换回第 19 篇的三列长表。原来的按组追加在第 20 组调用折线时失败，按层追加在第 24 组调用折线时失败，均为 1024 行、32 组。
+- 换回[三列长表](#实测的规模边界)。原来的按组追加在第 20 组调用折线时失败，按层追加在第 24 组调用折线时失败，均为 1024 行、32 组。
 - 先只更换图表组装方式，临时沿用 `prepared:split` 的逐组筛选。32 组成功，64 组只求 `count(@parts)` 就在 `lookup` 超限。换成上面的排序切片后，128 组也能完成绘制。
 
 下表固定 1024 行，使用相同的 `rows.tsv`、`styles.tsv` 生成方法。每项是五次单独启动 CLI 的耗时中位数，单位为毫秒。前两项在相应绑定后结束，以行数或组数的标量结果避免打印整幅图表。后三项写出 SVG。双面板复用相同的 `@sets`，第二幅图的绘图区为 `[0,150]` 至 `[200,270]`。各列都包含进程启动和读表，不能将相邻列相减作为单个函数的计时。
@@ -419,9 +706,9 @@ draw text([242,10],"Bin center (kb)", size=11);
 
 8192 行、32 组可以返回 32 个分组的计数，求 `count(@sets)` 时已在 `lib/batch.hxs` 的 `with(mark=...)` 超限。此时还没有调用 `draw`。这里记录的是这份长表和函数的实测边界。阶段 C 用数值表绘制百万点的结果不适用于这里的记录数组。
 
-[回归测试](../../tests/grouped_series.rs)直接读取两篇设计中的程序。小表按各自的绘制顺序与旧入口逐字节比较。大表检查各组折线的全部顶点、圆形路径数、图例数和总图元数。另用样式逆序、同名图例、重复横坐标、空表、未使用的重复键和未知组检查输出与报错来源。真实双面板分别读入原表和倒序表，两次都与分组统计案例的 SVG 逐字节相同。
+[回归测试](../../tests/grouped_series.rs)直接读取本篇的新旧程序。小表按各自的绘制顺序与旧入口逐字节比较。大表检查各组折线的全部顶点、圆形路径数、图例数和总图元数。另用样式逆序、同名图例、重复横坐标、空表、未使用的重复键和未知组检查输出与报错来源。真实双面板分别读入原表和倒序表，两次都与分组统计案例的 SVG 逐字节相同。
 
-阶段 F 用[第二份真实数据](#各位置占比最高的碱基)复核[分组操作的验收条件](../design/19-layered-graphics.md#b-确定可复用的分组操作)。
+阶段 F 用[第二份真实数据](#各位置占比最高的碱基)复核[分组操作的验收条件](hxs-libraries.md#两份图稿的复用范围)。
 
 ## 阶段 F 单面板的记录数组
 

@@ -201,9 +201,119 @@ draw concat(chart([0,0],[300,120]),[["items",@items]]);
 第 6 行把 `@shared` 传给字段中的函数，等价于 `@groups:split(@shared,@styles,"panel")`。
 结果按样式表次序排列，每项有两个字段。`style` 是完整的样式记录，`rows` 是该组全部原始记录，保留输入次序和重复行。样本表以 top 开头，图中仍先画 bottom，图例也按 bottom、top 排列。颜色和误差列在入口里指定。分组函数不换算单位，也不按横坐标重排。
 
-样式表里没有观测的组跳过。即使没有观测，样式键也必须唯一，重复时 `zip_strict` 报告预期长度 1 和实际条数。数据里有未知组时，`row_by_key` 报告缺少的键。缺少分组字段或键值类型不符时，`group_by` 在取键处报错。空数据数组与合法样式表得到 `[]`，此时入口应先决定是否绘图。任一数组为 `null` 时返回 `null`。只有一行的组仍返回数组，是否连线由图稿决定。
+样式表里没有观测的组跳过。即使没有观测，样式键也必须唯一，重复时 `zip_strict` 报告预期长度 1 和实际条数，诊断不含重复键名。数据里有未知组时，`row_by_key` 报告缺少的键。缺少分组字段或键值类型不符时，`group_by` 在取键处报错。空数据数组与合法样式表得到 `[]`，此时入口应先决定是否绘图。任一数组为 `null` 时返回 `null`。只有一行的组仍返回数组，是否连线由图稿决定。
 
 多面板共用同一批行时可复用 `@parts`。数据量大时，分组结果和各系列选项都计入求值工作量。实测规模见[分组库验收](maintenance/hxs-libraries.md#分组库验收)。
+
+下面三个绘图示例都导入 `lib/groups.hxs`，数据写在图稿中。把每段单独保存为入口文件，例如把第一段保存为 `order.hxs`，在同一目录运行 `hxs order.hxs`。
+样式里的 `key` 用来匹配数据。改颜色、换一种语言显示图例文字，都不改变行的归属。`split` 只要求样式含有 `key`，其余字段由图稿读取。
+
+#### 单点组排在图例第一行
+
+样式表按 B、A、C 排列。B 只有一个点，A 有两个点，C 没有观测。
+要让所有点覆盖折线，先为至少有两个样本的组准备折线，再为每个有观测的组准备散点。趋势线按横坐标、纵坐标排序，散点保留组内输入次序。
+最后把两个数组[一次放入图表](HXS-STYLE.md#h01-先构造系列再放入新图表)。
+
+```hxs
+import("lib/groups.hxs") as @by;
+[
+    [["t",1],["k","B"],["z",5]],
+    [["t",3],["k","A"],["z",4]],
+    [["t",1],["k","A"],["z",2]]
+] as @rows;
+[
+    [["key","B"],["ink","warm"]],
+    [["key","A"],["ink","accent"]],
+    [["key","C"],["ink","text"]]
+] as @styles;
+@rows | @by:split(@styles,"k") as @parts;
+map(filter(@parts,p => count(@p:rows)>1),p =>
+    ["line",options(data=sort_by(@p:rows,r => [@r:t,@r:z]),
+        x="t",y="z",stroke=@p:style:ink,dash=[5,3])]) as @lines;
+map(@parts,p => ["scatter",options(data=@p:rows,x="t",y="z",
+    stroke=@p:style:ink,legend=@p:style:key)]) as @dots;
+draw concat(chart([0,0],[200,120]),[["items",concat(@lines,@dots)]]);
+```
+
+系列依次为 A 线、B 点、A 点。只有散点给出 `legend`，所以图例的第一行是 B 的暖色圆，第二行是 A 的蓝色圆。
+调换 `concat(@lines,@dots)` 的两个参数，虚线会画在散点上方，图例行序不变。反转输入行只会改变两个蓝点的绘制次序。
+
+要让第二行同时解释虚线和圆，在两处 `stroke=@p:style:ink` 后分别加上 `,legend_key=["signal",@p:style:key]`。
+散点仍给出文字和行序。[复合图例](spec/chart.md#复合图例)中，交换系列次序会改变 A 格内虚线和圆的覆盖关系。B 仍只有一个圆，C 不占行。
+
+#### 两条同色路线与返回点
+
+[路线与地点](spec/chart.md#不同表共用位置尺度)中的路线向左返回。若另一条路线的顶点穿插在表中，按 `route` 取组，各组保留原来的行进次序。
+两条折线都用 `text` 色，另一个散点系列给出两个地点。
+
+```hxs
+import("lib/groups.hxs") as @by;
+[
+    [["route","A"],["east",1],["north",2]],
+    [["route","B"],["east",1],["north",4]],
+    [["route","A"],["east",4],["north",5]],
+    [["route","B"],["east",3],["north",3]],
+    [["route","A"],["east",2],["north",6]]
+] as @rows;
+@by:split(@rows,[[["key","A"]],[["key","B"]]],"route") as @parts;
+map(@parts,p => ["line",options(data=@p:rows,x="east",y="north",stroke="text")]) as @routes;
+draw concat(chart([0,0],[250,150]),[["items",@routes]])
+    | scatter(x=[0,5],y=[1,4],stroke="warm");
+```
+
+地点仍在 (0,0) 和 (250,90)。A 的末段从 (200,120) 返回 (100,150)，B 从 (50,90) 画到 (150,60)。按描边分组会把两个起点直接连起来。若给 A 的顶点按横坐标排序，返回的一段就会消失。
+
+#### 同一位置的总体和分组均值
+
+下例要求表非空且只有一个横坐标。菱形用全表均值 `(1 + 100 + 4) / 3 = 35`，两个圆用 A、B 的组均值 50.5 和 4。
+如果从组均值恢复总体均值，要按样本数 2、1 加权。给两个组相同的权重会得到 27.25。
+
+```hxs
+import("lib/groups.hxs") as @by;
+[
+    [["t",1],["z",1],["k","A"]],
+    [["t",1],["z",100],["k","A"]],
+    [["t",1],["z",4],["k","B"]]
+] as @rows;
+[
+    [["key","A"],["ink","accent"]],
+    [["key","B"],["ink","warm"]]
+] as @styles;
+@by:split(@rows,@styles,"k") as @parts;
+(rs => sum(map(@rs,r => @r:z)) / count(@rs)) as @mean;
+unique(map(@rows,r => @r:t)) as @xs;
+["scatter",options(x=@xs,y=[@mean(@rows)],stroke="text",mark="Diamond",legend="All")] as @all;
+map(@parts,p => ["scatter",options(x=@xs,y=[@mean(@p:rows)],
+    stroke=@p:style:ink,legend=@p:style:key)]) as @dots;
+chart([0,0],[200,200],x_axis=options(min=0,max=2),y_axis=options(min=0,max=100)) as @c;
+draw concat(@c,[["items",concat([@all],@dots)]]);
+```
+
+三个样本的横坐标都是 100，菱形中心在纵坐标 70，两个圆心在 101 和 8。
+将 B 的 `warm` 换成 `accent`，两个圆同色，仍有三个中心和三项图例。
+删除 B 的观测后，总体与 A 的均值都是 50.5，两个样本重合，图例仍显示 All、A。
+
+若只把 B 的横坐标改成 2，`@xs` 有两项，均值只有一项，图表会报列长不等。
+多位置的表须先按位置划分参与统计的行。散点和均值各用一组观测的例子见[筛选与均值](spec/chart.md#只画一部分观测时用哪些行求均值)。
+
+#### 两列文本不能直接用分隔符拼接
+
+面板和组分别为 `("A-B","C")`、`("A","B-C")`。用短横线连接两列会得到两个相同的 `"A-B-C"`。
+可以先按面板取行，再按面板内的组取行。以下程序只返回数据，末行不加分号。
+
+```hxs
+[
+    [["panel","A-B"],["k","C"],["z",2]],
+    [["panel","A"],["k","B-C"],["z",8]]
+] as @rows;
+group_by(@rows,r => @r:panel) as @panels;
+flat_map(@panels,([panel,rows]) =>
+    map(group_by(@rows,r => @r:k),([k,rs]) =>
+        [@panel,@k,sum(map(@rs,r => @r:z))/count(@rs)]))
+```
+
+结果为 `[["A-B","C",2.0],["A","B-C",8.0]]`。反转输入后，两项只交换次序。
+`group_by` 按键第一次出现的次序输出。要固定面板内的绘制次序，再按样式表调用 `split`。
 
 ### 分组绘制数值表
 
