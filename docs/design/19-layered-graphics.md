@@ -2,7 +2,9 @@
 
 本文讨论一份 HXS 图稿怎样复用另一份图稿的数据处理和绘图规则。首个问题是把[分组统计](../topics/groups.md)里的局部函数移到独立文件后，能否用另一张表、另一套列名和另一组标记画出同类图。第二个问题是哪些决定需要在所有系列准备好之后才能做。
 
-[现行图表规范](../spec/chart.md)规定一个 `chart` 内的所有系列共用两根轴，按给出次序绘制。[标记库](../INTEGRATIONS.md#标记库)提供局部形状，[分组库](../INTEGRATIONS.md#分组库)提供键检查和取组。下文的 `lib/series.hxs` 和 `lib/prepared.hxs` 保留了公开 `split` 之前的两种写法，可保存后在当前 CLI 对照。复合图例和自动分面没有新增语法。
+[现行图表规范](../spec/chart.md)规定一个 `chart` 内的所有系列共用两根轴，按给出次序绘制。每层用哪些行求统计量、按什么键取样式、哪些系列提供图例，可以在 HXS 入口决定。自动定轴要看共用该轴的全部系列，图例布局要看参加图例的样本和文字。这两步留在图表编译中。复合图例和自动分面没有新增语法。
+
+用长表画分组趋势图可从[单点组排在图例第一行](#单点组排在图例第一行)开始，用[分组库](../INTEGRATIONS.md#分组库)的 `split` 取组，一次组装系列。需要自定义形状时再用[标记库](../INTEGRATIONS.md#标记库)。百万点散点图的数值列输入见[实测的规模边界](#实测的规模边界)。下文的 `lib/series.hxs` 和 `lib/prepared.hxs` 保留了公开 `split` 之前的两种写法，用来比较覆盖次序和求值开销。
 
 本文用同一批小表核对分层图的读数。两组换成同色，折线仍要分开。折线只画 A，散点中的 B 仍要参与定轴。两个面板分别画纵轴时，纵坐标 5 所在的相对高度由各自的尺度决定。论文给出分层的概念，ggplot2 用来查统计和尺度的先后，Altair 用来查一份描述怎样组成多层，G2 用来查每层的数据怎样成为点和图例。文末的 R、Python 和 JavaScript 程序只用于复核这些实现。
 
@@ -19,6 +21,7 @@
 | 同一组如何在一格里画点和线 | [复合图例](#复合图例) |
 | 多个面板共享哪些范围，端帽是否改变范围 | [分面和位置尺度](#分面和位置尺度) |
 | 着色怎样影响均值，两个文本键怎样保留 | [统计分组与外观](#统计分组与外观) |
+| 限制纵轴时，范围外的读数是否仍参与统计 | [只画一部分观测时用哪些行求均值](#只画一部分观测时用哪些行求均值) |
 | 分箱、变换次序、堆叠与缺行 | [统计和几何的组合](#统计和几何的组合) |
 | 错误、开销、宿主和兼容性 | [交付边界](#交付边界) |
 | 每一步怎样判定通过或停止 | [实施与验收](#实施与验收) |
@@ -55,14 +58,14 @@
 
 ### 从读数决定复用范围
 
-给[分组统计](../topics/groups.md)的两组都换成灰色，每个面板仍有两条折线。两个面板的横坐标 3750 能否对齐，取决于范围、变换和绘图区左右边界。下表按结果列出复用条件。改动一个参数时，只需重算依赖它的部分。
+给[分组统计](../topics/groups.md)的两组都换成灰色，每个面板仍有两条折线。两个面板的横坐标 3750 能否对齐，取决于范围、变换和绘图区左右边界。下表列出复用前要核对的输入。
 
-| 准备复用的结果 | 必须相同的输入 | 改动一项的反例 |
+| 准备复用的结果 | 要核对的输入 | 改动一项的反例 |
 | --- | --- | --- |
 | 选出的记录 | 数据来源、筛选条件和行序 | 只给折线筛掉 B，散点仍读取三行 |
 | 样式和分组后的行 | 所选记录、组列、样式键及样式表次序和内容 | 数据有 B、A，样式按 A、B 给出。换成同色后仍要分两组 |
-| 统计结果 | 参与统计的行、分组列、单位、变换和统计方法 | 按观测求均值与先按组求均值再取平均，组大小不等时结果可以不同 |
-| 折线顶点序列 | 取值列、排序规则、重复值和断线规则 | 横坐标相同的两行换了纵坐标列，原来的次序未必适用 |
+| 统计结果 | 参与统计的行、取值列、分组列、单位、变换和统计方法 | 只画范围内的两个点，三行的均值仍可与两行的均值同时出现 |
+| 折线顶点序列 | 组内的行、取值列、排序规则、重复值和断线规则 | 横坐标相同的两行换了纵坐标列，原来的次序未必适用 |
 | 位置范围 | 参与定轴的全部系列、单位、误差端点、箱界和堆叠结果 | 删掉一个地点可能只改变横轴。只改标记大小不重定轴 |
 | 图例项 | 所解释的变量、实际出现的键、样本来源和次序 | 上面板只有 A，下面板还有 B。只取上面板的图例会漏掉 B |
 
@@ -271,7 +274,7 @@ HXS 中，两层可以引用同一份 `@rows`，也可以给一层传 `filter(@r
 ```console
 $ cargo build --locked --bin hxs
 $ mkdir -p out/layers/lib
-$ cp library/marks.hxs out/layers/lib/
+$ cp library/marks.hxs library/groups.hxs out/layers/lib/
 ```
 
 ### 方案一 按组追加系列
@@ -527,6 +530,48 @@ Altair 的例子只有一份颜色图例，Vega 的 `symbolType` 是 `circle`。
 
 gnuplot 的 `LINESPOINTS` 已由一种绘图样式指明两种几何。`src/graphics.c:913–916` 对同一个系列先画折线再画点，`src/boundary.c` 的 `do_key_sample` 和 `do_key_sample_point` 共用一项，点的位置在样本宽度的中间。HXS 的两个独立系列没有这一层关系。若要求 A 的图例能读出虚线，验收时还要改一次线型，再确认 B 仍只有点。只数两行标签无法检出表中的差别。
 
+### 单点组排在图例第一行
+
+将三行数据按 B(1,5)、A(3,4)、A(1,2) 排列。样式表依次给 B、A、C，C 没有观测。每组至少有两个点才连线。先画全部折线时，系列依次为 A 线、B 点、A 点。按键在系列中第一次出现的次序排图例会得到 A、B，按样式表保留有观测的组则得到 B、A。给 B 再加一个点使它也能连线，前一种排法会把 B 移到第一行。
+
+下表用橙、蓝、绿三种颜色。先给折线再给散点，随后对调两层。分别检查点的颜色和图例文字。
+
+| 写法 | 先给折线 | 先给散点 |
+| --- | --- | --- |
+| G2 只给 `scale.color.range` | A 橙、B 蓝，图例 A、B | B 橙、A 蓝，图例 B、A |
+| G2 和 Altair 都把颜色 `domain` 设为 B、A、C | B 橙、A 蓝，图例 B、A、C | 同左 |
+| Altair 在上一步的基础上把图例 `values` 设为 B、A | B 橙、A 蓝，图例 B、A | 同左 |
+| ggplot2 给具名颜色，`limits` 为 B、A、C，`breaks` 为 B、A | B 橙、A 蓝，图例 B、A | 同左 |
+
+G2 的 `src/runtime/plot.ts` 按层收集共用尺度的列，`src/runtime/scale.ts` 的 `inferDomainC` 保留首次出现次序，`src/component/legendCategory.ts` 按尺度的取值列出图例。Altair 指定 `values` 后要看 SVG 的 `role-legend-label`。这次图例外层的 `aria-label` 仍列出三个值，画出的文字只有两项。ggplot2 的 `R/scale-manual.R` 分别说明了具名颜色的匹配和 `breaks` 的选择。
+
+HXS 入口按键取颜色。这里散点覆盖全部有观测的组，按样式表次序生成散点系列，只给它们传 `legend`，标签直接显示组键。折线按横坐标、纵坐标排序，散点保留组内原行序。先运行[准备命令](#分组系列试稿)，再将下文保存为 `out/layers/order.hxs`。
+
+```hxs
+import("lib/groups.hxs") as @by;
+[
+    [["t",1],["k","B"],["z",5]],
+    [["t",3],["k","A"],["z",4]],
+    [["t",1],["k","A"],["z",2]]
+] as @rows;
+[
+    [["key","B"],["ink","warm"]],
+    [["key","A"],["ink","accent"]],
+    [["key","C"],["ink","text"]]
+] as @styles;
+@rows | @by:split(@styles,"k") as @parts;
+map(filter(@parts,p => count(@p:rows)>1),p =>
+    ["line",options(data=sort_by(@p:rows,r => [@r:t,@r:z]),
+        x="t",y="z",stroke=@p:style:ink,dash=[5,3])]) as @lines;
+map(@parts,p => ["scatter",options(data=@p:rows,x="t",y="z",
+    stroke=@p:style:ink,legend=@p:style:key)]) as @dots;
+draw concat(chart([0,0],[200,120]),[["items",concat(@lines,@dots)]]);
+```
+
+运行 `target/debug/hxs out/layers/order.hxs`。图例第一行是 B 的暖色圆，第二行是 A 的蓝色圆。将末行改用 `concat(@dots,@lines)`，SVG 中的虚线路径移到所有散点之后，图例仍为 B、A。把 `@rows` 反转后，变的是两个蓝点的绘制次序。两项图例都没有线样，虚线的含义若也要从图例读出，见[固定位置的线点同格](#固定位置的线点同格)。
+
+[各位置占比最高的碱基](../maintenance/large-data-graphics.md#各位置占比最高的碱基)中只有 C 不能连线。把 `by_group` 换成 `by_layer`，折线按 T、A、G 绘制，散点和图例仍按 T、C、A、G 排列。若按首次出现排图例，C 会从第二行移到末行。
+
 ### 当前 HXS 的对照
 
 保存为 `legend.hxs`，运行 `target/debug/hxs out/layers/legend.hxs`。
@@ -565,7 +610,7 @@ draw group([
 ],at=[232,86]);
 ```
 
-运行 `target/debug/hxs pair.hxs -o pair.svg`。A 的线样从 (216,86) 到 (248,86)，圆心在 (232,86)。B 的圆心在 (232,60)。两项文字都从横坐标 256 开始。逐次从原稿只改一项，结果如下。
+运行 `target/debug/hxs out/layers/pair.hxs`。A 的线样从 (216,86) 到 (248,86)，圆心在 (232,86)。B 的圆心在 (232,60)。两项文字都从横坐标 256 开始。逐次从原稿只改一项，结果如下。
 
 | 改动 | 图内 | 图例 |
 | --- | --- | --- |
@@ -602,23 +647,28 @@ each [0,1] as @i {
 | 入口关闭内置图例，另画一个匿名组 | 可自行控制每一格的线和点，并与面板分开放置 | 先用固定尺寸手排对照，核对用户到底要读出哪几项 |
 | 显式说明多个系列共用一个图例项 | 编译时能取得各系列的真实样式、样本画框和文字度量 | 手排版有第二个独立用例，且重复排版确实成为问题后再考虑 |
 
-不按文字、颜色或相邻关系自动合并。两条独立观测都可能叫 A；同一信号的预测线和观测点也可能使用不同颜色。若以后加入显式关联，先回答下表中的问题。这里给出语义草案，未为 `legend` 增加新写法。
+两条独立观测都可能叫 A，同一信号的预测线和观测点也可能使用不同颜色。文字、颜色和相邻关系都不足以判定是否合并。以下是显式关联的语义草案，未为 `legend` 增加新写法。
+
+在[单点组排第一](#单点组排在图例第一行)的例子里，两个散点系列已经确定了文字和行序。若要在 A 那一格加上线样，只需说明 A 的折线也参加这一格。另传一份键序会重复散点系列已经给出的信息。先按下表检验只补充关联的办法。
 
 | 问题 | 首轮拟议规则 | 反例 |
 | --- | --- | --- |
 | 在哪里查键 | 限于一次 `chart`，以映射身份和数据键共同识别 | 两个面板各有一个 A，不能跨图表吞掉一项 |
-| 谁决定次序 | 按首次声明该项的系列次序，格内按系列绘制次序 | 后来追加一层不能把原来的第三项提到第一项 |
-| 同一身份出现两个标签 | 报冲突，指出首次声明和冲突声明 | 取最后一个会使图例含义随绘制顺序变化 |
+| 谁确定文字和行序 | 每个关联键恰有一个系列给 `legend`。所有带标签的系列仍按原次序排，包括未关联的系列 | 若按最先参加的系列排序，A 的折线会把 A 提到 B 之前 |
+| 同一键缺标签或给了两次 | 缺标签时指出关联的系列。重复时指出两处，即使文字相同 | 未出现的 C 没有系列，既不占行也无需标签 |
+| 一格内谁先画 | 按参与该项的系列的绘制次序叠画 | 交换两个数据层时，A 格内的覆盖关系改变，B 仍排第一行 |
 | 一个系列没给关联信息 | 继续采用现有单项或无图例规则 | 相邻同名系列继续保留两行 |
 | 一组只剩单点 | 试稿的系列构造函数不生成该组折线，图例只收到点 | 不把独立调用的单点 `line` 擅自删掉 |
 | `gap` 把所有点断开 | 复用系列当前的样本选择规则，单独验证孤立标记 | 仅按样本数判断会误画连续线 |
 | 两层使用不同的透明度或虚线 | 保留各自的样式和顺序 | 对全格应用同一描边会抹掉差异 |
 
+若折线只有 A，散点只有 B，两层各自给标签，交换两层也会交换两行。要求图例始终按 B、A 排时，仍用手排。等到有这类实际图稿，再判断是否需要单独指定图例次序。
+
 ### 布局和来源的实现约束
 
 源码位置在 [`src/compile/emit/chart.rs`](../../src/compile/emit/chart.rs)。`chart_series` 读取系列，`chart` 汇集范围和标记放置计数，`Plot::legend_bounds` 求样本画框，`Plot::draw` 目前在每个系列绘制后处理自己的图例。若试做第三种办法，按以下顺序检查。
 
-1. 保留原系列顺序和每个贡献样本的系列索引，单独生成有序图例项。一项可引用几个系列，原数据和样式保留在系列里。
+1. 按原系列次序收集各关联键的系列索引，核对每个键的标签数。再按带标签的系列次序排各项。这样折线可以出现在给出标签的散点之前或之后。原数据和样式保留在系列里。
 2. 每个贡献者沿用现有样本选择逻辑。对线、点、自定义组分别求相对于同一局部原点的含描边画框。取各自最小横纵坐标的最小值和最大横纵坐标的最大值。不能把偏心标记按包围盒重新居中。
 3. 用合并的画框进入[现有列宽和行高公式](../spec/chart.md#自定义散点标记)。文字只测一次。绘图区宽 200，某标记左右各伸出 14.5，其他样本都在此范围内时，样本横坐标为 230.5，文字从 251 开始。
 4. 画完一项的所有贡献样本再写一次文字。图例样本的来源回到各自系列，文字回到确定标签的声明。测试既看普通输出，也看带来源的输出。
@@ -822,7 +872,7 @@ G2 的 `src/transform/groupN.ts` 对每组分别归约指定通道，组的代�
 
 ### 同一位置的总体和分组均值
 
-把 `library/groups.hxs` 复制到 `out/layers/lib/`，将下文保存为 `out/layers/means.hxs`。输入限定为一处横坐标的非空表。菱形用全表计算，圆点按 `k` 计算。给每个系列准备好选项后再组装一次图表。
+运行[准备命令](#分组系列试稿)后，将下文保存为 `out/layers/means.hxs`。输入限定为一处横坐标的非空表。菱形用全表计算，圆点按 `k` 计算。给每个系列准备好选项后再组装一次图表。
 
 ```hxs
 import("lib/groups.hxs") as @by;
@@ -853,6 +903,39 @@ draw concat(@c,[["items",concat([@all],@dots)]]);
 | 对调样式表两行 | 菱形仍在原位，两个圆和对应的图例按 B、A 的次序绘制 |
 | 删除 B 的观测，保留样式 | 总体与 A 的均值都为 50.5，两个样本重合，图例仍显示 All、A。不能按中心位置去重 |
 | 将 B 的横坐标改为 2 | `@xs` 有两项，均值只有一项，报列长不等。多位置的表须先按位置划分参与统计的行 |
+
+### 只画一部分观测时用哪些行求均值
+
+仍用同一位置的 1、100、4，纵轴给 0 至 60。先筛观测再求均值，结果是 `(1 + 4) / 2 = 2.5`。只给原始散点筛行，均值层仍取三行，结果是 35。两个均值都在范围内，可以直接比较。
+
+| 实验 | 均值为 2.5 | 均值为 35 |
+| --- | --- | --- |
+| ggplot2 的 `stat_summary` | `scale_y_continuous(limits=c(0,60))`，默认越界处理，报告移除一行 | `coord_cartesian(ylim=c(0,60))` |
+| Altair 的 `mean(z)` | 聚合前给 `transform_filter`，只留区间内的行 | 只设纵坐标 `domain=[0,60]` 和 `mark_point(clip=True)` |
+| G2 的 `groupX` | 数据变换先用 `filter` 选行，再交给标记变换 | 只设纵坐标 `domain: [0,60]` |
+
+ggplot2 的 `R/plot-build.R` 在统计前已经映射过位置，`R/scale-continuous.R` 中的连续位置尺度默认把越界值置为 `NA`。坐标系的显示范围在统计之后生效。Altair 的 `doc/user_guide/customization.rst` 还区分了裁去越界图形和把越界值移到边缘。本例查 Vega 中筛选与聚合的先后、导出点的读数和 G2 纵坐标通道的值。两个均值都在图内，不能靠这两个点判断原始的 100 会画在哪里。
+
+HXS 的[数值轴](../spec/chart.md#范围与刻度)检查交给图表的样本和误差端点。统计可以使用未交给散点系列的行。下面的试稿要求原数组和筛选结果均非空。保存为 `out/layers/limits.hxs`。
+
+```hxs
+[1,100,4] as @raw;
+60 as @top;
+filter(@raw,z => @z >= 0 and @z <= @top) as @shown;
+(v => sum(@v)/count(@v)) as @mean;
+draw chart([0,0],[180,360],x_axis=options(min=0,max=2),y_axis=options(min=0,max=@top))
+    | scatter(x=map(@shown,z => 1),y=@shown,stroke="text",legend="Shown")
+    | scatter(x=[1],y=[@mean(@raw)],stroke="accent",mark="Diamond",legend="Mean (all)")
+    | scatter(x=[1],y=[@mean(@shown)],stroke="warm",mark="Diamond",legend="Mean (shown)");
+```
+
+运行 `target/debug/hxs out/layers/limits.hxs --svg-outline`。这里用[文字轮廓](../INTEGRATIONS.md#选择和嵌入字体)避免浏览器中的 `Mean (shown)` 超出画框。绘图区高 360，两个圆心的纵坐标为 6、24。全表均值的菱形在 210，区间内均值的菱形在 15。
+
+将第一层的两处 `@shown` 改成 `@raw`，读数 100 越界。恢复原稿，只把 `@top` 改成 30，两个圆仍在范围内，全表均值 35 越界。两次都应报告轴范围错误。
+
+折线还要查相邻点的连接。改用三个位置 (1,1)、(2,100)、(3,4)，只看纵坐标 0 至 60 的部分。删掉中点再连线会从 (1,1) 直接连到 (3,4)。给删行后的折线加 `gap=1` 只留下两个孤立点。若裁切原折线，左右两段分别在横坐标 `1 + 59/99` 和 `2 + 40/96` 处与上边相交。
+
+可以用[组的裁切窗口](../spec/groups.md#裁切的范围)验证最后一种情况。令图表从 (0,0) 到 (200,200)，横轴取 1 至 3，纵轴取 0 至 100，均为线性轴。用 (0,0) 到 (200,120) 的矩形裁切整组，折线在窗口上边的两个交点距左边约 59.60、141.67。窗口也会裁掉轴外的文字。若直接把纵轴上界改为 60，图表会在裁切前报告越界。
 
 ### 两列文本不能直接用分隔符拼接
 
@@ -1159,12 +1242,13 @@ $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out
 ### C 验证复合图例的最小需求
 
 - [x] 先画固定位置的线点同格对照。A 有线有点，B 仅有点。换线型、点大小、标签字体后，分别记录要求联动的部分。
-- [x] 在真实图上比较代表性单样本、单独手排、编译时关联三种选择。若代表性样本已足以解释所有通道，保留当前接口。
-- [ ] 如果进入编译器试验，先为无关联的同名系列保留逐字节对照。再测明确关联、冲突标签、跨组同名、多个贡献者、孤立点、偏心标记、宽描边和透明内容。
+- [x] 让单点组 B 排在 A 前面，另给未出现的 C 一行样式。分别反转输入和交换图层，核对内置图例的行序和配色。
+- [x] 在分组统计图上比较散点图例和手排的线点图例，判断是否需要编译时关联。这张图用散点就能区分两组，保留当前接口。
+- [ ] 如果进入编译器试验，先为无关联的同名系列保留逐字节对照。再测标签在其他样本之前或之后、标签缺失或重复、跨组同名、多个贡献者、孤立点、偏心标记、宽描边和透明内容。
 - [x] 验证未带图例的自定义组不改变其余图例布局。宽标记要移动文字，数据位置不能移动。
 - [ ] 若试做编译时关联，验证每个样本来源指回自己的系列。
 
-通过条件是同一个键在一格中能读出真实线型和点形，独立同名键仍可分成两行。若需要从标签反推身份，回到语义设计。
+手排试稿要能在同一格读出 A 的线型和点形。当前内置图例中，独立同名键仍分成两行。若试做编译时关联，两项都要通过，不能从标签反推身份。
 
 [固定位置的线点同格](#固定位置的线点同格)和[分组统计的手排对照](#分组统计的手排对照)由 [chart_symbols.rs](../../tests/chart_symbols.rs) 直接读取。两项涉及编译时关联的检查保留到有第二份独立需求时再做。当前来源按绘图语句记录，内置样本指向 `draw chart`，手排样本指向 `draw group`，都不能从样本定位到某个系列参数。
 
@@ -1190,6 +1274,7 @@ $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out
 - [x] 先画同一份箱表的柱、点和累计阶梯，核对 15 个箱、首箱零值、最大频数 1114、总数 6675。改为不等宽箱，测面积比和中间空档。
 - [x] 用原始五样本对照明确分箱方向，另测边界恰好相等和浮点误差。没有原始分箱需求时保留外部制表。
 - [x] 基于相同的两行数据比较算术均值和几何均值。检查结果列、标签和最终像素位置，不能只对比其中一项。
+- [x] 用三行求全表均值，另取其中两行画点并求均值。分别让原始点和全表均值越界，检查轴范围诊断。
 - [x] 用正负堆叠、缺类并排、缺行断线和非对称区间检查共享范围逻辑的适用边界。
 
 通过条件是能明确指出哪个步骤生成统计列，切换几何时该列可以保持不变。存在必须重算的情形时，写明触发原因，例如改变分箱宽度或改变统计所在的尺度。
@@ -1215,14 +1300,15 @@ $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out
 
 ### 参考实现复核后的判据
 
-[分组回归](../../tests/grouped_series.rs)直接执行[同一位置的两种信号](#同一位置的两种信号)、[总体和分组均值](#同一位置的总体和分组均值)与[两列文本](#两列文本不能直接用分隔符拼接)三份程序。前两份用独立指定数据的系列检查 SVG，后一份检查返回的两组键和读数。其余参考程序用来复核设计，日常测试不安装 R、Altair 或 G2。
+[分组回归](../../tests/grouped_series.rs)用独立指定数据的系列核对[同一位置的两种信号](#同一位置的两种信号)、[单点组的图例](#单点组排在图例第一行)和[总体与分组均值](#同一位置的总体和分组均值)的 SVG，另查[两列文本](#两列文本不能直接用分隔符拼接)返回的键和读数。[统计回归](../../tests/chart_statistics.rs)检查[部分观测](#只画一部分观测时用哪些行求均值)的四个中心和两处越界。日常测试不安装 R、Altair 或 G2。
 
 | 如果下一份实际图稿需要 | 先做的对照 | 何时再讨论接口 |
 | --- | --- | --- |
 | 多层复用数据又有各自的筛选和排序 | 只筛折线，保留散点的三行。另测两条同色路线和一条返回的路线 | 两份应用都需要相同的列、分组、排序和空组约定时，才考虑把它们从入口移入 HXS 库 |
-| 一份图例同时解释线型和点形 | 区分 A 有虚线、B 只有点，以及同名但互不相关的两组。调换数据层次序再查样本 | 有第二份图需要同样的关联，手排无法按字宽、画框和来源定位时，再做 C 中的编译试验 |
+| 一份图例同时解释线型和点形 | 样式表按 B、A、C 排，B 只有点，A 还有虚线，C 未出现。交换两层后分开查行序与格内叠画次序 | 有第二份图需要同样的关联，手排无法按字宽、画框和来源定位时，再做 C 中的编译试验 |
 | 共享范围又各自显示不同的行 | 分别核对面板行数、范围、变换及同一读数的位置。背景层是否用全表由入口指定 | 多个案例只共享求极值时，先复用数值函数。需要定位到编译后才确定的坐标时再查图表编译 |
 | 从原始行求统计量 | 在同色、分色、换对数轴和加入末端样本后分别列出键、行数、单位和上下界 | 先约定原值或变换值、区间闭合和缺值处理。先验证制表或 HXS 能否给出所需结果 |
+| 只看一个数值区间 | 指明每层参加统计和送给系列的行，另查穿过区间边界的折线 | 筛行和统计用现有表达式。要保留边界处的部分线段时，另验坐标变换、裁剪与各格式输出 |
 
 ## 复核参考实现
 
@@ -1254,6 +1340,15 @@ print(lapply(b$data, function(x) x[c("x","y","group","colour")]))
 g <- b$plot$guides$params[[1]]
 print(g$key)
 print(lapply(g$decor, function(x) x$data[c("colour",".draw")]))
+order_plot <- ggplot(d[c(2,1,3),], aes(t,z,colour=k)) +
+  scale_colour_manual(values=c(B="orange",A="blue",C="green"),
+                      limits=c("B","A","C"), breaks=c("B","A"))
+layers <- list(geom_line(data=subset(d,k=="A"), linetype="dashed"), geom_point())
+for (pair in list(layers, rev(layers))) {
+  b <- ggplot_build(order_plot + pair)
+  print(lapply(b$data, function(x) x[c("x","y","colour")]))
+  print(b$plot$guides$params[[1]]$key)
+}
 s <- read.delim("docs/topics/shared.tsv", fileEncoding = "UTF-8-BOM")
 for (mode in c("fixed","free_y","free")) {
   f <- ggplot(s, aes(x,y)) + geom_point() +
@@ -1286,6 +1381,9 @@ for (side in c("left","right")) {
   print(counts(c(0.3-2e-9,0.3+2e-9), c(0.2,0.3,0.4), side))
 }
 d <- data.frame(t=1, z=c(1,100,4), k=c("A","A","B"))
+q <- ggplot(d, aes(t,z)) + stat_summary(fun=mean, geom="point")
+print(get_layer_data(q + scale_y_continuous(limits=c(0,60), expand=c(0,0)))$y)
+print(get_layer_data(q + coord_cartesian(ylim=c(0,60), expand=FALSE))$y)
 for (mode in list(aes(), aes(colour=k), aes(group=k))) {
   q <- ggplot(d, aes(t,z)) + stat_summary(mode, fun=mean, geom="point")
   print(get_layer_data(q)[c("x","y","group")])
@@ -1296,7 +1394,7 @@ q <- ggplot(keys, aes(t,z,colour=k)) + stat_summary(fun=mean, geom="point")
 print(get_layer_data(q)[c("x","y","group")])
 ```
 
-做第二次对照时，把 `geom_line` 的 `data = subset(d, k == "A"),` 删去，再把 `geom_errorbar` 的 `width=0,` 删去。两项改动分属不同图，结果分别见[复合图例](#复合图例)和[分面和位置尺度](#分面和位置尺度)。
+做第二次对照时，把第一个 `geom_line` 的 `data = subset(d, k == "A"),` 删去，再把 `geom_errorbar` 的 `width=0,` 删去。两项改动分属不同图，结果分别见[复合图例](#复合图例)和[分面和位置尺度](#分面和位置尺度)。两次运行中，限制纵轴尺度的 `stat_summary` 都会报告移除一行。
 
 ### Altair 的描述和输出
 
@@ -1326,8 +1424,10 @@ def inspect(p):
             if t["type"] == "aggregate":
                 print(t.get("groupby"), t.get("fields"))
     for node in svg.iter():
-        if node.get("aria-roledescription") in ("point", "bar", "axis", "line mark"):
-            print(node.get("aria-label"), node.get("d", "")[:32])
+        if node.get("aria-roledescription") in ("point", "bar", "axis", "line mark", "legend"):
+            print(node.get("aria-label"), node.get("stroke"), node.get("d", "")[:32])
+        if "role-legend-label" in node.get("class", ""):
+            print("label", node[0].text)
         if "role-legend-symbol" in node.get("class", ""):
             print("symbol", node[0].get("d"))
     return v
@@ -1347,11 +1447,21 @@ for other in (b, base(rows.copy()), base(rows[::-1])):
         print(e)
 p = b.transform_filter(alt.datum.k == "A").mark_line(strokeDash=[5,3]) + b.mark_point()
 print(inspect(p)["legends"])
+ink = alt.Color("k:N").scale(domain=["B","A","C"], range=["orange","blue","green"])
+for color in (ink, ink.legend(values=["B","A"])):
+    q = base([rows[1],rows[0],rows[2]]).encode(color=color)
+    line = q.transform_filter(alt.datum.k == "A").mark_line(strokeDash=[5,3])
+    inspect(line + q.mark_point())
+    inspect(q.mark_point() + line)
 ordered = base([dict(r, i=i) for i,r in enumerate(rows)]).mark_line()
 for p in (ordered, ordered.encode(order="i:Q")):
     print(inspect(p)["marks"][0]["marks"][0]["sort"])
 
 m = [dict(t=1,z=1,k="A"), dict(t=1,z=100,k="A"), dict(t=1,z=4,k="B")]
+for q in (chart(m), chart(m).transform_filter(alt.FieldRangePredicate(field="z", range=[0,60]))):
+    v = inspect(q.mark_point(clip=True).encode(
+        x="t:Q", y=alt.Y("mean(z):Q").scale(domain=[0,60])))
+    print([t["type"] for d in v["data"] for t in d.get("transform", [])])
 for extra in ({}, {"color":"k:N"}, {"detail":"k:N"}):
     inspect(chart(m).mark_point().encode(x="t:Q", **extra,
         y=alt.Y("mean(z):Q").scale(type="log", domain=[1,100])))
@@ -1388,7 +1498,7 @@ $ (cd out/layers/g2 && npm pack --ignore-scripts --silent @antv/g2@5.4.9 && tar 
 $ diff -qr ref/g2-5.4.9/src out/layers/g2/package/src
 ```
 
-把下面的页面保存为 `out/layers/g2/index.html`，用浏览器打开。逐次等到 `render()` 完成，再读取各个视图的 `markState`。每一行是一组结果。`columns` 每项依次列出通道名、尺度范围、该通道的一列或多列数据。`raw` 取代表行的原读数或面板名，`series` 取折线的组内索引，`keys` 取图例标记的路径和虚线设置。分面时跳过负责排布的 `cell`，查两个 `link` 的行数和范围。
+把下面的页面保存为 `out/layers/g2/index.html`，用浏览器打开。逐次等到 `render()` 完成，再读取各个视图的 `markState`。每一行是一组结果。`columns` 每项依次列出通道名、尺度范围、该通道的一列或多列数据。`raw` 取代表行的原读数或面板名，`series` 取折线的组内索引，`colors` 取映射后的颜色。`keys` 和 `labels` 分别取图例标记的路径与虚线设置、图例文字。分面时跳过负责排布的 `cell`，查两个 `link` 的行数和范围。
 
 ```html
 <!doctype html>
@@ -1405,12 +1515,13 @@ async function inspect(name, spec) {
   const marks = views.flatMap(v => Array.from(v.markState, ([m, s]) => {
     const channels = s.channels.filter(c => ['x','y','color','series'].includes(c.name));
     return {mark: m.type, raw: m.data.map(r => r.z ?? r.panel),
-      series: s.data.map(d => d.seriesIndex),
+      series: s.data.map(d => d.seriesIndex), colors: s.data.map(d => d.color),
       columns: channels.map(c => [c.name, c.scale.domain, ...c.values.map(a => a.value)])};
   }));
   const nodes = canvas.document.getElementsByClassName('legend-category-item-marker');
   const keys = nodes.map(n => [n.style.d, n.style.lineDash]);
-  document.querySelector('#report').textContent += JSON.stringify({name, marks, keys}) + '\n';
+  const labels = canvas.document.getElementsByClassName('legend-category-item-label').map(n => n.textContent);
+  document.querySelector('#report').textContent += JSON.stringify({name, marks, keys, labels}) + '\n';
   chart.destroy();
   box.remove();
 }
@@ -1425,6 +1536,15 @@ for (const [name, transform] of [['all',[]], ['A',[filter]], ['sorted',[filter,s
   await inspect(name, {type:'view', data, encode, children});
   if (name === 'A') await inspect('reversed', {type:'view', data, encode, children:[...children].reverse()});
 }
+const trend = {...line, data:{transform:[filter]}};
+for (const domain of [null,['B','A','C']]) {
+  const scale = {color:{range:['orange','blue','green']}};
+  if (domain) scale.color.domain = domain;
+  for (const children of [[trend,point],[point,trend]]) {
+    await inspect(['order',domain,children[0].type], {type:'view', data:[data[1],data[0],data[2]],
+      encode, scale, children});
+  }
+}
 for (const extra of [{}, {series:'k'}, {color:'junk'}]) {
   await inspect(extra, {type:'line', data, encode:{x:'t', y:'z', ...extra}, style:{stroke:'gray'}});
 }
@@ -1438,6 +1558,11 @@ for (const independent of [false,true]) {
 }
 const means = [{t:1,z:1,k:'A'}, {t:1,z:100,k:'A'}, {t:1,z:4,k:'B'}];
 const transform = [{type:'groupX', y:'mean'}];
+const within = {type:'filter', callback:d => d.z >= 0 && d.z <= 60};
+for (const filters of [[],[within]]) {
+  await inspect(['limits',filters.length], {type:'point', data:{value:means, transform:filters},
+    encode:{x:'t',y:'z'}, transform, scale:{y:{domain:[0,60]}}});
+}
 for (const extra of [{}, {color:'k'}, {series:'k'}]) {
   await inspect(['mean',extra], {type:'point', data:means, transform,
     encode:{x:'t',y:'z',...extra}, scale:{y:{type:'log',domain:[1,100]}}});
@@ -1461,7 +1586,7 @@ for (const [x,y,facet] of [[{},{},true], [{},{facet:false},true],
 </script>
 ```
 
-在 Firefox 中得到 21 行。`A` 和 `reversed` 的图例路径分别含直线命令 `L` 和圆弧命令 `A`。两组分箱结果的横坐标范围分别为 0 至 6 和 0 至 7。最后五行中，前四行每个 `link` 各含三条记录，最后一行各含六条。上述内部字段随版本可能变化，换版时先查 `src/runtime/plot.ts`、`src/component/legendCategory.ts` 和 `src/interaction/legendFilter.ts` 的定义。
+在 Firefox 中得到 27 行。`A` 和 `reversed` 的图例路径分别含直线命令 `L` 和圆弧命令 `A`。四组 `order` 的 `labels` 依次为 `["A","B"]`、`["B","A"]`、`["B","A","C"]`、`["B","A","C"]`。两组 `limits` 的纵坐标依次为 35 和 2.5。两组分箱结果的横坐标范围分别为 0 至 6 和 0 至 7。最后五行中，前四行每个 `link` 各含三条记录，最后一行各含六条。上述内部字段随版本可能变化，换版时先查 `src/runtime/plot.ts`、`src/component/legendCategory.ts` 和 `src/interaction/legendFilter.ts` 的定义。
 
 ### 与其他参考实现的分工
 

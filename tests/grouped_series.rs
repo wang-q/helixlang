@@ -109,6 +109,33 @@ fn connections_pair_rows_while_colors_follow_signal_columns() {
 }
 
 #[test]
+fn a_singleton_can_lead_the_legend_in_either_layer_order() {
+    let source = block(OLD, "### 单点组排在图例第一行");
+    let line = r#" | line(x=[1,3],y=[2,4],stroke="accent",dash=[5,3])"#;
+    let chart = "draw chart([0,0],[200,120])";
+    for (input, x, y) in [
+        ("@rows", "[3,1]", "[4,2]"),
+        ("reverse(@rows)", "[1,3]", "[2,4]"),
+    ] {
+        let source =
+            source.replace("@rows | @by:split", &format!("{input} | @by:split"));
+        let dots = format!(
+            r#" | scatter(x=[1],y=[5],stroke="warm",legend="B")
+                | scatter(x={x},y={y},stroke="accent",legend="A")"#
+        );
+        for (order, expected) in [
+            ("@lines,@dots", format!("{chart}{line}{dots};")),
+            ("@dots,@lines", format!("{chart}{dots}{line};")),
+        ] {
+            let program = source.replace("@lines,@dots", order);
+            let actual = run(&program, &Vars::new()).unwrap();
+            let fixed = helixlang::compile(&expected).unwrap();
+            assert_eq!(svg::to_svg(actual.figure()), svg::to_svg(&fixed));
+        }
+    }
+}
+
+#[test]
 fn pooled_and_group_means_are_independent_of_color() {
     let source = block(OLD, "### 同一位置的总体和分组均值");
     let expected = r#"draw chart([0,0],[200,200],

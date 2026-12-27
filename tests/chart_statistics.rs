@@ -132,6 +132,29 @@ fn means_use_original_units_on_the_log_axis() {
 }
 
 #[test]
+fn filtering_observations_and_limiting_the_axis_have_distinct_effects() {
+    let src = example("### 只画一部分观测时用哪些行求均值");
+    let fig = compile(src).unwrap();
+    let samples: Vec<_> = dots(&fig).into_iter().filter(|p| p.x <= 180.).collect();
+    assert_eq!(samples.len(), 4);
+    for (p, value) in samples.into_iter().zip([1., 4., 35., 2.5]) {
+        check(p, 90., 6. * value);
+    }
+    for invalid in [
+        src.replace("map(@shown,z => 1),y=@shown", "map(@raw,z => 1),y=@raw"),
+        src.replace("60 as @top", "30 as @top"),
+    ] {
+        let errors = compile(&invalid).unwrap_err();
+        assert!(
+            errors
+                .iter()
+                .any(|e| e.msg.contains("include all data and error bars")),
+            "{errors:?}"
+        );
+    }
+}
+
+#[test]
 fn asymmetric_limits_are_transformed_separately() {
     let fig = compile(example("### 单独保留上下界")).unwrap();
     let (lo, hi) = fig
