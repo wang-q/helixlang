@@ -145,6 +145,12 @@ Other bundled libraries cover [parallel coordinates](docs/topics/parallel.md),
 [contour lines and filled bands](docs/topics/contours.md), [set intersections](docs/topics/sets.md)
 and [Sankey and chord diagrams](docs/topics/flows.md).
 
+Scientific examples include [forest plots](docs/topics/forest.md),
+[paired comparisons](docs/topics/paired.md), [beeswarms](docs/topics/swarm.md),
+[ridgelines](docs/topics/ridges.md), [volcano plots](docs/topics/volcano.md),
+[Manhattan plots](docs/topics/manhattan.md), [QQ plots and ECDFs](docs/topics/quantiles.md)
+and [correlation and scatterplot matrices](docs/topics/matrix.md).
+
 For a project function, save `p => circle(@p,3,fill="accent")` in `dot.hxs`
 without a trailing semicolon. In the same directory, use this `main.hxs`.
 

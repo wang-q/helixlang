@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+Bundled HXS libraries now support point intervals on linear and log scales,
+paired markers, beeswarms, ridgelines, volcano and Manhattan plots, QQ plots,
+empirical distribution functions, and correlation and scatterplot matrices.
+The data examples include a separate numeric-column workflow for a million sites.
+
 Use `area(x=…,y=…)` to fill between a signed series and zero, or supply
 `x`, `low` and `high` for a ribbon. Areas share interpolation, gaps and
 legend rows with lines. Monotone interpolation reports any pair of rows

@@ -21,6 +21,7 @@ HXS 的[分层图形验收](../maintenance/data-graphics.md#分层图形验收)�
 | 分箱、变换次序与堆叠 | [统计和几何的组合](#统计和几何的组合) |
 | G2 原例、HXS 图稿与读数 | [柱状图](#柱状图逐例对照)、[折线图](#折线图逐例对照)、[面积图](#面积图逐例对照)、[散点图与气泡图](#散点图逐例对照)、[热图与二维分箱图](#热图逐例对照) |
 | 分布与极坐标的原例 | [直方图与密度图](#直方图逐例对照)、[箱线图与小提琴图](#箱线图逐例对照)、[饼图、环形图与玫瑰图](#饼图逐例对照)、[雷达图与径向图](#雷达图逐例对照) |
+| 区间、分布与成对统计 | [科研图的参考实现](#科研图的参考实现) |
 | 复现实验并检查中间值 | [ggplot2](#ggplot2-的层和尺度)、[Altair](#altair-的描述和输出)、[G2](#g2-的系列和范围) |
 
 ## 逐图读论文
@@ -661,6 +662,22 @@ for (direction in c("hv","vh","mid"))
 | [12 `radial-bar-with-background`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-bar-with-background/) | [有两项刚好满圈](../topics/radar.md#有两项刚好满圈) | 七个停留时段共用 0.2 的上限，两个 0.2 各画满一圈。用中心文字说明单位。 |
 | [13 `radial-stacked`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-stacked/) | [在同一个环带上累计年龄组](../topics/radar.md#在同一个环带上累计年龄组) | 五个地区各有三个年龄段。每一圈内依次累计，以 200,000 为整圈。 |
 | [14 `radial-line`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-line/) | [圆弧终点上的点](../topics/radar.md#圆弧终点上的点) | 每段圆弧的末端标一点。长标题和中心文字不能遮住端点，按角度读回计数。 |
+
+## 科研图的参考实现
+
+以下源码位置相对于 `ref/`。Altair 的例子取自 `altair-6.4.0/examples/arguments_syntax/`，ggplot2 的文件取自 `ggplot2-4.0.5/R/`。
+核对时分开看统计量的单位和移动图元时使用的逻辑像素。每张图的读数和[工作量](../maintenance/large-data-graphics.md#科研图的工作量)按同一组输入复算。
+
+| 参考位置 | 参考实现的做法 | HXS 图稿的取舍 |
+| --- | --- | --- |
+| ggplot2 `geom-pointrange.R` | 先画区间，再叠加点 | [森林图](../topics/forest.md)分别变换区间两端和估计值。三者相等只保留点 |
+| Altair `ranged_dot_plot.py` | 两个端点和连接段共用同一行 | [哑铃图](../topics/paired.md)保留前后次序，换成相对基准的差值后只标出读数端 |
+| `g2-5.4.9/src/transform/jitterX.ts` | 在分类带内取随机横向偏移 | [抖动图](../topics/swarm.md)由行号给出可复现的偏移。需要保证间距时按纵坐标排列蜂群 |
+| Altair `ridgeline_plot.py` | 按月分行，调整纵向范围让分箱计数的面积重叠 | [山脊图](../topics/ridges.md)沿用重叠布局，改画同一带宽的核密度 |
+| ggplot2 `stat-qq.R`、`stat-ecdf.R` | 用 ppoints 取概率，在相同读数处合并权重 | [QQ 图与 ECDF](../topics/quantiles.md)按样本量取概率，经验分布按每行权重为 1 累计 |
+| Altair `scatter_matrix.py` | 用列变量和行变量重复排面板 | [散点矩阵](../topics/matrix.md)每个变量只换算一次坐标，按原行号配对。同一批列另算相关矩阵 |
+
+[火山图](../topics/volcano.md)和[曼哈顿图](../topics/manhattan.md)都把概率换成负的常用对数。前者在原始效应量与给定概率上分类，后者先按声明长度拼接坐标。两图分别核对阈值等号与空组占宽。
 
 ## 复核参考实现
 

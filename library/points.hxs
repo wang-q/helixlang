@@ -13,4 +13,19 @@
         ([p,i])=>[first(@p),@i*@direction]))
         | sort_by(p=>first(@p)) | map(p=>last(@p))
 }) as @stack;
-[["jitter",@jitter],["stack",@stack]]
+
+// Scan by height. A lane can be reused once its last point clears the diameter.
+((ys,diameter,half)=>{
+    filter([@ys],a=>all(@a,y=>is_finite(@y)) and is_finite(@diameter)
+        and @diameter>0 and is_finite(@half) and @half>=0) as [@values];
+    zip_strict(range(0,count(@values)),@values) | sort_by(p=>last(@p)) as @ordered;
+    scan(@ordered,[[],0],([tops,previous],[i,y])=>{
+        count(@tops) as @n;
+        first(concat(filter(range(0,@n),k=>float(@y)-item(@tops,@k)>=@diameter),[@n])) as @j;
+        if(@j%2==1,1,-1)*floor((@j+1)/2)*@diameter as @dx;
+        filter([@dx],x=>abs(@x)<=@half) as [@offset];
+        [map(range(0,max([@n,@j+1])),k=>if(@k==@j,@y,item(@tops,@k))),
+         [@i,@offset]]
+    }) | map(state=>last(@state)) | sort_by(p=>first(@p)) | map(p=>last(@p))
+}) as @swarm;
+[["jitter",@jitter],["stack",@stack],["swarm",@swarm]]

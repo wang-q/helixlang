@@ -1,0 +1,30 @@
+// Transform each endpoint separately, including on ratio axes.
+((row,domain,size,ratio)=>{
+    @row as [@lo,@mid,@hi];
+    @domain as [@a,@b];
+    filter([@row],r=>all(@r,v=>is_finite(@v)) and is_finite(@a) and is_finite(@b)
+        and @a<@b and @a<=@lo and @lo<=@mid and @mid<=@hi and @hi<=@b
+        and is_finite(@size) and @size>0 and (not @ratio or @a>0)) as [@values];
+    (x=>if(@ratio,ln(@x),float(@x))) as @f;
+    @f(@a) as @start;
+    filter([@f(@b)-@start],v=>@v>0) as [@span];
+    map(@values,x=>if(is_finite(@span),(@f(@x)-@start)/@span,
+        (@x/2-@a/2)/(@b/2-@a/2))*@size)
+}) as @positions;
+((a,b,ink)=>{
+    filter([@a],x=>is_finite(@x) and is_finite(@b)) as [@start];
+    if(@start==@b,[],[line([@start,0],[@b,0],stroke=@ink,width=2)])
+}) as @link;
+((xs,ink)=>{
+    @xs as [@a,@x,@b];
+    filter([@x],v=>is_finite(@v) and @a<=@v and @v<=@b) as [@mid];
+    group(concat(@link(@a,@b,@ink),if(@a==@b,[],
+        map([@a,@b],v=>line([@v,-4],[@v,4],stroke=@ink))),
+        [circle([@mid,0],5,fill=@ink,stroke="bg")]))
+}) as @interval;
+((a,b,left,right)=>group(concat(@link(@a,@b,"#7896af"),
+    [circle([@a,0],6,fill=@left,stroke="none"),
+     circle([@b,0],if(@a==@b,3,5),fill=@right,stroke="none")]))) as @pair;
+((a,b,ink)=>group(concat(@link(@a,@b,@ink),
+    [circle([@b,0],5,fill=@ink,stroke="none")]))) as @stem;
+[["positions",@positions],["interval",@interval],["pair",@pair],["stem",@stem]]

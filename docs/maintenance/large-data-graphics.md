@@ -901,3 +901,65 @@ map(range(1,@n),i=>[@i-1,@i,1]) as @e;
 ```
 
 八篇案例的 22 份图稿在临时目录只放可执行文件、入口和所需的汽车表。对照 SVG、HTML 中的图、两倍 PNG 尺寸与单页 PDF 的页面及文字，另查 80 × 24 和 240 × 150 终端。Edge 149 和 Firefox 161 分别打开画廊与编辑器，检查表格内容、图元引用、文字范围及带来源的编译结果。
+
+## 科研图的工作量
+
+将各篇的两段图稿分别存为独立文件，用 `target/release/hxs 文件名.hxs --profile` 读取 charged。下表按文章中出现的次序列出两次结果。每一段都在 WASM 默认额度内。
+
+| 案例 | 第一张 | 第二张 | 核对位置 |
+| --- | ---: | ---: | --- |
+| [森林图与点区间](../topics/forest.md) | 8,416 | 4,195 | 比值翻倍等距，差值为零的参考线 |
+| [哑铃与棒棒糖](../topics/paired.md) | 5,526 | 4,579 | 环线两端重合，西线变化为 −18 |
+| [蜂群与抖动](../topics/swarm.md) | 12,617 | 9,715 | 同高七点，只有蜂群保证最小间距 |
+| [山脊](../topics/ridges.md) | 23,892 | 23,892 | 每组 81 个网格位置，带宽改变后峰高不同 |
+| [火山图](../topics/volcano.md) | 42,397 | 45,087 | 阈值等号及左右各三个标签 |
+| [曼哈顿图](../topics/manhattan.md) | 4,921 | 77,341 | 空组宽度与 390 个位点 |
+| [QQ 与 ECDF](../topics/quantiles.md) | 5,671 | 4,320 | 中位数和并列读数 |
+| [相关与散点矩阵](../topics/matrix.md) | 7,312 | 17,830 | 常量列、零相关与转置点对 |
+
+蜂群逐点检查已占用的列，密集同值点会增加列数。标签只对选出的点排序。散点矩阵有 k 列、每列 n 行时绘制 n×k² 个点。
+密度的样本数乘以网格位置数另计入[统计工作量](#分箱与核密度的工作量)。单看表达式额度不能估算绘制耗时。
+
+16 份图稿在独立目录只放入口文件和发行版可执行程序，核对 SVG、HTML 内嵌图、两倍 PNG 尺寸、单页 PDF 及文字提取，另查 80 × 24 和 240 × 150 终端输出。
+Firefox 161 与 Edge 149 各用打包后的画廊工作线程编译每份图稿两遍，比较原生 SVG，并检查文字范围没有越出画框。
+
+### 百万位点
+
+以下模拟表有十组，每组长度 100000，间隔 1000。局部位置为 0 到 99999。k 从零起算，累计位置为行号 i 加上 k 个间隔。
+第 4 和第 9 组在局部位置 50000 附近降低模拟概率。真实数据应使用各组的声明长度和实际概率，按[位点映射](../INTEGRATIONS.md#显著性与位点)生成同名数值列。
+
+```bash
+mkdir -p out/science
+cargo build --locked --release --bin hxs
+LC_ALL=C awk 'BEGIN {
+    print "pos\tscore\tband"
+    for(i=0;i<1000000;i++) {
+        k=int(i/100000)
+        p=((i*7919)%100003+1)/100003
+        d=(i%100000-50000)/600
+        if(k==3 || k==8) p=p*10^(-5/(1+d*d))
+        printf "%d\t%.8f\t%d\n",i+1000*k,-log(p)/log(10),k%2
+    }
+}' > out/science/sites.tsv
+```
+
+把下面的图稿存为 `out/science/million.hxs`。横坐标每 1000 单位占一个逻辑像素，组名放在各组中点。橙色横线对应 10⁻⁷。
+
+```hxs
+draw rect([-46,-39],[1032,208],fill="bg",stroke="none");
+draw chart([0,0],[1009,160],x_axis=options(min=0,max=1009000),y_axis=options(min=0,max=8))
+    | scatter(data=@sites,x="pos",y="score",r=0.6,tone="band",domain=[0,1],palette=["#62ccbc","#879cfa"]);
+draw line([0,140],[1009,140],stroke="#ffa574");
+each range(0,10) as @k {
+    @k+1 as @id;
+    draw text([101*@k+50,184],fmt("Chr %(@id)"),size=12,anchor="center");
+}
+```
+
+```bash
+/usr/bin/time -f "%e %M" target/release/hxs out/science/million.hxs --columns out/science/sites.tsv --profile --scale 1 -o out/science/million.png
+cargo test --locked --test manhattan million_sites -- --ignored
+```
+
+本机一次发行构建从读取数值表到写完 PNG 用时 1.42 秒，峰值常驻内存 95104 KiB，表达式合计 1611 个单位。制表时间另计。两处峰顶都超过橙线。
+[专项测试](../../tests/manhattan.rs)改用行号除以 9 的余数作为纵轴读数，便于精确复算。它核对唯一的批量标记、全部一百万个圆心与逐组交替的颜色。

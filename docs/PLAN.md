@@ -42,6 +42,8 @@
 
 [散点与气泡](topics/scatter.md)、[热图与二维分箱](topics/heatmap.md)、[直方图与密度](topics/histogram.md#直方图与密度图)、[箱线与小提琴](topics/boxes.md#箱线图与小提琴图)、[饼图与玫瑰图](topics/pie.md)、[雷达与径向图](topics/radar.md)已核对 72 个参考例。见[逐例对照](design/19-layered-graphics.md#g2-原例与图稿)和[跨格式验收](maintenance/large-data-graphics.md#案例验收)。
 
+[科研图案例](topics/README.md#按数据选图)从[区间标记](INTEGRATIONS.md#区间与成对标记)到[成对统计](INTEGRATIONS.md#成对统计与共享尺度)，共八组。见[表达式工作量与百万位点](maintenance/large-data-graphics.md#科研图的工作量)。
+
 ## 大规模系统发育树
 
 本轮暂缓，保留以下核对项目。

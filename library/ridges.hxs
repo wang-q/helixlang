@@ -1,0 +1,14 @@
+((xs,grid,h,scale)=>{
+    filter([@scale],s=>is_finite(@s) and @s>0 and count(@grid)>=2) as [@factor];
+    zip_strict(@grid,gaussian_kde(@xs,@grid,@h)) | map(([x,d])=>{
+        filter([@factor*@d],v=>is_finite(@v)) as [@y];
+        [@x,@y]
+    })
+}) as @curve;
+((points,ink)=>{
+    filter([@points],a=>count(@a)>=2 and all(@a,([x,y])=>is_finite(@x) and is_finite(@y) and @y>=0)
+        and all(window(@a,2),([l,r])=>first(@l)<first(@r))) as [@p];
+    group([line(concat([[first(first(@p)),0]],@p,[[first(last(@p)),0]]),
+        close=true,fill=alpha(@ink,0.72),stroke="none"),line(@p,stroke=@ink,width=1.5)])
+}) as @ridge;
+[["curve",@curve],["ridge",@ridge]]

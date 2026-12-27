@@ -24,7 +24,7 @@ H1 = re.compile(r"^#\s+(.+?)\s*$", re.M)
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
 # Learning order first; the rest alphabetical. A page not listed goes last.
-ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "bar", "line", "area", "scatter", "heatmap", "pie", "radar", "parallel", "stages", "micro", "stocks", "vectors", "contours", "sets", "flows", "composition", "chart", "tree", "projection"]
+ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "bar", "line", "area", "scatter", "heatmap", "pie", "radar", "parallel", "stages", "micro", "stocks", "vectors", "contours", "sets", "flows", "forest", "paired", "swarm", "ridges", "volcano", "manhattan", "quantiles", "matrix", "composition", "chart", "tree", "projection"]
 
 DIRECTIVES = set("import draw each layer page".split())
 CONSTRUCTORS = set(
