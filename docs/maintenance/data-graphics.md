@@ -1065,7 +1065,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 ## 折线图验收
 
-[20 个原例](../design/24-line-charts.md#逐例清单)和[行序对照](../topics/line.md#保留行序或按横坐标排序)在同一篇[折线图](../topics/line.md)中。
+[20 个原例](../design/19-layered-graphics.md#折线图逐例对照)和[行序对照](../topics/line.md#保留行序或按横坐标排序)在同一篇[折线图](../topics/line.md)中。
 [插值图例](../spec/chart.md#折线的插值)另用对数横轴检查三个跳变位置。运行 `cargo test --locked --test lines --test lines_library --test topics`。
 [位置测试](../../tests/lines/main.rs)直接从文章取图稿，按各自的表名传数据。换表时保留相同的程序，分别核对误差位置、图元次序、端点和文字。
 
@@ -1146,7 +1146,10 @@ each [0,345] as @y {
 
 ### 一百万行取峰
 
-沿用[按连续行取峰](../design/24-line-charts.md#06-取哪一行)的组长和并列规则。总行数已知，制表程序每次从迭代器消费 5,000 行。
+[按连续行取峰](../topics/line.md#每组六行保留一次最高价)以 `max(1, floor(n / 200))` 为组长，每组保留第一次达到最高值的原行。末组不足一组也取峰。
+1,280 行日价分为 213 个六行组和最后两行。首组最高价 99.92，末组为倒数第二行的 583.98，不能用收盘末值 582.13 替换。分别取 399、400、401 行可核对组长从一变到二及余数的处理。
+
+总行数已知，制表程序每次从迭代器消费 5,000 行。
 `max` 遇到同值时返回最先出现的项。输入仅生成一次，块中各行不存入列表。把这段程序保存为 `out/peaks.py`。
 
 ```python
@@ -1231,7 +1234,7 @@ for (x, y), (i, value) in zip(points, expected):
 
 ## 面积图验收
 
-[19 个原例](../design/25-area-charts.md#逐例清单)与[月份对齐](../topics/area.md#先对齐月份再相加)共用一篇[面积图](../topics/area.md)，[规范图](../spec/chart.md#面积与区间带)另查两段阶梯的起止位置。原例使用 `ref/g2-5.4.9/site/examples/general/area/demo/` 的代码和数据，在 Edge 内设画幅为 840 × 560，停用动画。逐项比较观测、组序和边界，图幅、文字位置和配色见各图说明。
+[19 个原例](../design/19-layered-graphics.md#面积图逐例对照)与[月份对齐](../topics/area.md#先对齐月份再相加)共用一篇[面积图](../topics/area.md)，[规范图](../spec/chart.md#面积与区间带)另查两段阶梯的起止位置。原例使用 `ref/g2-5.4.9/site/examples/general/area/demo/` 的代码和数据，在 Edge 内设画幅为 840 × 560，停用动画。逐项比较观测、组序和边界，图幅、文字位置和配色见各图说明。
 
 ```console
 $ cargo test --locked --test areas --test areas_library --test spec --test topics
@@ -1246,7 +1249,7 @@ $ cargo test --locked --release --test areas --test columns --test groups_librar
 | P3 | 逐月重排后金融业与运输业在前两个月互换次序，颜色不换。删行、重复第一行或把第一项行业名改成未知值，两种组序都报错。交换两地的表头，两层的闭合轮廓互换，各层填色不变。人口表 51 层，19 个地名在各自范围内 | [排序、换表与标注](../../tests/areas/ordering.rs) |
 | P4 | 同一份源程序单独渲染，查原生与 WASM 的 SVG、PNG 像素、PDF 尺寸与文字、浏览器和终端，另测百万行输入 | [导出与颜色](#面积的导出与颜色) · [百万行区间表](#百万行区间表) |
 
-把[格式收入图](../topics/area.md#按峰值年份排列)的填色层加上 `interpolate="monotone"` 会报错。将 23 层的累计端点分别按[曲线厚度](../design/25-area-charts.md#平滑时上下界能否相交)复算，12 层在两次观测之间有负厚度，其中 8 轨磁带在 1983 至 1984 年间的最小厚度约为 −0.424 个逻辑像素。将上下界改回直线，核对全部 1,081 对端点。三行就能复现的错例见[图表系列](../spec/diagnostics.md#图表系列)。
+把[格式收入图](../topics/area.md#按峰值年份排列)的填色层加上 `interpolate="monotone"` 会报错。将 23 层的累计端点分别按[曲线厚度](../DESIGN.md#折线插值与区间厚度)复算，12 层在两次观测之间有负厚度，其中 8 轨磁带在 1983 至 1984 年间的最小厚度约为 −0.424 个逻辑像素。将上下界改回直线，核对全部 1,081 对端点。三行就能复现的错例见[图表系列](../spec/diagnostics.md#图表系列)。
 
 ### 累计层数和取值个数
 

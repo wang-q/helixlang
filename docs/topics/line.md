@@ -21,7 +21,7 @@
 $ hxs close.hxs --data docs/topics/line/quotes.tsv -o out/close.svg
 ```
 
-原例编号和连接次序的对照见[折线图设计](../design/24-line-charts.md#逐例清单)。
+原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#折线图逐例对照)。
 
 ## 观测与连接次序
 

@@ -34,11 +34,13 @@
 
 [柱状图](topics/bar.md)已核对 25 个参考例。横向条形用[分类纵轴](spec/chart.md#分类纵轴与条形)。图稿、换表和各格式输出见[柱状图验收](maintenance/data-graphics.md#柱状图验收)。
 
-[折线图](topics/line.md)覆盖 [20 个参考例](design/24-line-charts.md#逐例清单)和行序对照。
+[折线图](topics/line.md)覆盖 [20 个参考例](design/19-layered-graphics.md#折线图逐例对照)和行序对照。
 [插值](spec/chart.md#折线的插值)在分段与定轴后执行。有效段、端点宽度和排字见[折线库](INTEGRATIONS.md#折线库)，换表、取峰和导出见[折线图验收](maintenance/data-graphics.md#折线图验收)。
 
-[面积图](topics/area.md)覆盖 [19 个参考例](design/25-area-charts.md#逐例清单)，另有月份对齐的对照。
+[面积图](topics/area.md)覆盖 [19 个参考例](design/19-layered-graphics.md#面积图逐例对照)，另有月份对齐的对照。
 [面积系列](spec/chart.md#面积与区间带)负责填到零线或在两列端点之间填色。[面积库](INTEGRATIONS.md#面积库)计算同序累计与构成比。换表、区间相交和百万行导出见[面积图验收](maintenance/data-graphics.md#面积图验收)。
+
+[散点与气泡](topics/scatter.md)、[热图与二维分箱](topics/heatmap.md)、[直方图与密度](topics/histogram.md#直方图与密度图)、[箱线与小提琴](topics/boxes.md#箱线图与小提琴图)、[饼图与玫瑰图](topics/pie.md)、[雷达与径向图](topics/radar.md)已核对 72 个参考例。见[逐例对照](design/19-layered-graphics.md#g2-原例与图稿)和[跨格式验收](maintenance/large-data-graphics.md#案例验收)。
 
 ## 大规模系统发育树
 

@@ -18,7 +18,7 @@
 $ hxs july.hxs --data docs/topics/area/july.tsv -o out/july.svg
 ```
 
-原例与取舍见[面积图设计](../design/25-area-charts.md#逐例清单)。
+原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#面积图逐例对照)。
 
 ## 一列读数和零线
 

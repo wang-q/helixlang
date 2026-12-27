@@ -221,7 +221,7 @@ draw chart([0,-180],[450,-60],y_axis=options(min=0,max=8000))
 
 已有区间表可直接传给 `histogram`。只有样本时，用[分箱库](../INTEGRATIONS.md#分箱与分布库)先算出每箱高度。用密度作高度时，比较的是柱的面积。若要在同一纵轴叠加核密度曲线，两个图层要用同一横坐标单位。
 
-原例和计算约定见[直方图与密度图设计](../design/28-histogram-charts.md#逐例清单)。
+原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#直方图逐例对照)。
 
 ### 同一列换两种箱宽
 

@@ -4,7 +4,7 @@
 
 例如将第一段保存为 `people.hxs`，运行 `hxs people.hxs --data docs/topics/scatter/people.tsv`。
 
-原例和计算约定见[散点图与气泡图设计](../design/26-scatter-charts.md#逐例清单)。
+原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#散点图逐例对照)。
 
 ## 身高与体重
 
