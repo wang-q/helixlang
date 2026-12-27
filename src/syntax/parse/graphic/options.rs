@@ -354,6 +354,16 @@ pub(super) fn option(
         }
         "arrow" => Some(super::tip::arrow(value)?),
         "mark" => Some(super::mark::marks(owner, value)?),
+        "legend_key" => match value {
+            Value::List(pair) if matches!(pair.as_slice(), [Text(_), Text(_)]) => {
+                Some(ast::Value::Array(pair.clone()))
+            }
+            _ => {
+                return Err(
+                    "`legend_key` requires [mapping, key] with two text values.".into(),
+                );
+            }
+        },
         "angle" if matches!(owner, "arc" | "wedge") => {
             let (start, end) = coordinates::pair(value).map_err(|_| {
                 format!("`{owner}` requires `angle=[start,end]` with two numbers.")

@@ -48,13 +48,17 @@ impl<'a> Compiler<'a> {
         self.depth -= 1;
     }
 
-    fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
-        let previous = self.active_source.clone();
+    fn set_source_line(&mut self, line: u32) {
         if self.item_sources.is_some()
             && let Some(tables) = &self.source_tables
         {
-            self.active_source = Some(tables.at_line(stmt.line()));
+            self.active_source = Some(tables.at_line(line));
         }
+    }
+
+    fn emit(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {
+        let previous = self.active_source.clone();
+        self.set_source_line(stmt.line());
         // A reference to the running box excludes the statement's own items.
         let start = self.items.len();
         let before = self.ink_before.replace((font, start));

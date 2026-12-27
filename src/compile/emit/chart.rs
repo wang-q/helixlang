@@ -11,14 +11,15 @@ use crate::compile::{
 };
 use crate::{
     ast::{Diag, Key, Stmt, Value},
+    chart::nice,
     expr::Value as Input,
     font::{Cut, Face, Font},
     geom,
     ir::{Anchor, Bounds, Item, P, Paint, Rgba, Style},
     mark, palette, vars,
 };
+use std::collections::BTreeMap;
 
-use crate::chart::nice;
 fn err(k: &Key, msg: impl Into<String>) -> Diag {
     Diag {
         line: k.line,
@@ -106,15 +107,48 @@ enum SeriesMark {
 }
 
 struct Series {
+    line: u32,
     batch: bool,
     bars: Option<Vec<f64>>,
     gap: f64,
     scatter: bool,
+    line_sample: bool,
     band: Option<Rgba>,
     points: Vec<Sample>,
     style: Style,
     mark: Option<SeriesMark>,
-    legend: Option<String>,
+    legend: Option<Key>,
+    legend_key: Option<Key>,
+}
+
+impl Series {
+    fn has_legend_sample(&self) -> bool {
+        self.legend.is_some() || self.legend_key.is_some()
+    }
+
+    // A line with only isolated points uses its solid marker in the key.
+    fn legend_mark(&self) -> Option<&SeriesMark> {
+        self.mark.as_ref().filter(|_| !self.line_sample)
+    }
+
+    fn solid(&self) -> Style {
+        Style {
+            dash: None,
+            ..self.style
+        }
+    }
+}
+
+// Only visible paint contributes to a mark's ink and legend slot.
+fn visible_paint(item: &mut Item) -> bool {
+    let Some(style) = item.style_mut() else {
+        return true;
+    };
+    style.stroke = style.stroke.filter(|c| c.a > 0. && style.width > 0.);
+    if matches!(style.fill, Some(Paint::Solid(c)) if c.a == 0.) {
+        style.fill = None;
+    }
+    style.stroke.is_some() || style.fill.is_some()
 }
 
 // Prepare a custom mark once per series without touching the main drawing state.
@@ -134,17 +168,7 @@ fn prepare_symbol(
                 msg: format!("in `mark` item {}: {}", index + 1, diag.msg),
             });
         }
-        // Only visible paint contributes to a symbol's ink and legend slot.
-        scratch.items.retain_mut(|item| {
-            let Some(style) = item.style_mut() else {
-                return true;
-            };
-            style.stroke = style.stroke.filter(|c| c.a > 0. && style.width > 0.);
-            if matches!(style.fill, Some(Paint::Solid(c)) if c.a == 0.) {
-                style.fill = None;
-            }
-            style.stroke.is_some() || style.fill.is_some()
-        });
+        scratch.items.retain_mut(visible_paint);
         for item in &scratch.items {
             if !item.geometry_is_finite()
                 || item_bounds(item, font).is_some_and(|bounds| !bounds.is_finite())
@@ -181,7 +205,7 @@ fn prepare_symbol(
     })
 }
 
-type Categories = std::collections::BTreeMap<String, usize>;
+type Categories = BTreeMap<String, usize>;
 
 // The parser has already evaluated table and column expressions in scope.
 fn array(k: &Key) -> Result<&[Input], Diag> {
@@ -583,6 +607,16 @@ impl Compiler<'_> {
         font: &Font,
     ) -> Result<Series, Diag> {
         let mut keys = self.keys(block(k)?);
+        let legend_key = keys.take("legend_key");
+        if let Some(key) = &legend_key
+            && !matches!(k.name.as_str(), "line" | "scatter")
+        {
+            return Err(err(key, "Only line and scatter series accept `legend_key`"));
+        }
+        let legend = keys.take("legend");
+        if let Some(label) = &legend {
+            word(label)?;
+        }
         let has_error = keys.items.iter().any(|k| k.name == "error");
         let categorical = categories.is_some();
         let mut batch = false;
@@ -654,21 +688,23 @@ impl Compiler<'_> {
                     upper.push(right);
                 }
             }
-            let legend = string(&mut keys, "legend")?;
             let fill = keys
                 .color("fill", &mut self.diags)
                 .unwrap_or(Some(palette::text()))
                 .ok_or_else(|| err(k, "Bars require a fill"))?;
             self.report_leftovers(&keys);
             return Ok(Series {
+                line: k.line,
                 batch: false,
                 bars: Some(upper),
                 gap: f64::INFINITY,
                 scatter: false,
+                line_sample: false,
                 band: None,
                 points,
                 mark: None,
                 legend,
+                legend_key,
                 style: Style {
                     fill: Some(Paint::Solid(fill)),
                     ..Style::default()
@@ -697,12 +733,14 @@ impl Compiler<'_> {
                 "An error band needs an error column and at least two strictly increasing x values",
             ));
         }
-        let isolated = runs(&points, gap).any(|run| run.len() == 1);
+        let scatter = k.name == "scatter";
+        let isolated = !scatter && runs(&points, gap).any(|run| run.len() == 1);
         if band.is_some() && isolated {
             return Err(err(k, "Each error band segment needs at least two samples"));
         }
-        let legend = string(&mut keys, "legend")?;
-        let builtin_mark = k.name == "scatter" || isolated;
+        let line_sample =
+            !scatter && (!isolated || runs(&points, gap).any(|run| run.len() > 1));
+        let builtin_mark = scatter || isolated;
         let mark = match keys.take("mark") {
             None => builtin_mark
                 .then(|| {
@@ -754,16 +792,68 @@ impl Compiler<'_> {
             return Err(err(k, "A chart series needs a visible stroke"));
         }
         Ok(Series {
+            line: k.line,
             batch,
             bars: None,
             gap,
-            scatter: k.name == "scatter",
+            scatter,
+            line_sample,
             band,
             points,
             style,
             mark,
             legend,
+            legend_key,
         })
+    }
+
+    // Index by the series that owns the label. Iterating the series later
+    // preserves row order even if an earlier layer contributed a sample.
+    fn linked_samples(
+        &self,
+        series: &[Series],
+    ) -> Result<BTreeMap<usize, Vec<usize>>, Diag> {
+        let mut groups = BTreeMap::<_, Vec<usize>>::new();
+        for (i, s) in series.iter().enumerate() {
+            if let Some(key) = &s.legend_key {
+                let [Input::Text(mapping), Input::Text(value)] = array(key)? else {
+                    unreachable!("validated legend key")
+                };
+                groups
+                    .entry((mapping.as_str(), value.as_str()))
+                    .or_default()
+                    .push(i);
+            }
+        }
+        let mut linked = BTreeMap::new();
+        for ((mapping, value), members) in groups {
+            let mut labels = members
+                .iter()
+                .filter_map(|&i| series[i].legend.as_ref().map(|k| (i, k)));
+            let Some((owner, first)) = labels.next() else {
+                let i = members[0];
+                return Err(err(
+                    series[i].legend_key.as_ref().unwrap(),
+                    format!(
+                        "Series {} with `legend_key` [{mapping:?}, {value:?}] is missing a `legend` label",
+                        i + 1
+                    ),
+                ));
+            };
+            if let Some((i, second)) = labels.next() {
+                return Err(err(
+                    second,
+                    format!(
+                        "Duplicate `legend` for `legend_key` [{mapping:?}, {value:?}] on series {}. The first label is on line {} (series {})",
+                        i + 1,
+                        self.declaration_line(first.line),
+                        owner + 1
+                    ),
+                ));
+            }
+            linked.insert(owner, members);
+        }
+        Ok(linked)
     }
 
     pub(super) fn emit_chart(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
@@ -793,13 +883,14 @@ impl Compiler<'_> {
         for k in keys.marks(&["line", "scatter", "bar", "histogram"]) {
             series.push(self.chart_series(&k, categories.as_mut(), font)?)
         }
+        let linked = self.linked_samples(&series)?;
         let mut symbols = 0usize;
         for s in &series {
             if let Some(SeriesMark::Symbol(symbol)) = &s.mark {
                 let count = s
                     .points
                     .len()
-                    .checked_add(usize::from(s.legend.is_some()))
+                    .checked_add(usize::from(s.has_legend_sample()))
                     .and_then(|n| n.checked_mul(symbol.items.len()))
                     .and_then(|n| symbols.checked_add(n))
                     .ok_or_else(|| Diag {
@@ -943,7 +1034,7 @@ impl Compiler<'_> {
         }
         plot.axis(&x, h, true, vertical);
         plot.axis(&y, w, false, false);
-        plot.draw(series, &x, &y, stacked)?;
+        plot.draw(series, &linked, &x, &y, stacked)?;
         Ok(())
     }
 }
@@ -976,8 +1067,7 @@ impl Plot<'_, '_> {
         )
     }
 
-    fn label(&mut self, p: P, text: &str, anchor: Anchor) {
-        let m = self.measure(text);
+    fn label(&mut self, p: P, text: &str, anchor: Anchor, m: Measure) {
         let angle = self.frame.radial_degrees();
         let pivot = self.frame.apply(p);
         let pos = crate::compile::layout::content::turned_text(
@@ -1039,16 +1129,21 @@ impl Plot<'_, '_> {
                     let old = self.frame;
                     self.frame =
                         Xf::group(point(at, -9. - m.width * 0.5), 90., 1.).then(old);
-                    self.label(P::new(0., 0.), text, Anchor::Center);
+                    self.label(P::new(0., 0.), text, Anchor::Center, m);
                     self.frame = old;
                     continue;
                 }
                 let half = if horizontal { m.width } else { height } * 0.5;
                 if at - half >= end {
                     if horizontal {
-                        self.label(point(at, -9. - height * 0.5), text, Anchor::Center)
+                        self.label(
+                            point(at, -9. - height * 0.5),
+                            text,
+                            Anchor::Center,
+                            m,
+                        )
                     } else {
-                        self.label(point(at, -9.), text, Anchor::East)
+                        self.label(point(at, -9.), text, Anchor::East, m)
                     }
                     end = at + half + 4.;
                 }
@@ -1134,12 +1229,17 @@ impl Plot<'_, '_> {
         Ok(())
     }
 
-    fn legend_bounds(&self, s: &Series, solid: &Style) -> Bounds {
-        if let Some(SeriesMark::Symbol(symbol)) = &s.mark {
-            return symbol.bounds;
-        }
-        if s.bars.is_some() {
-            let item = Item::Line {
+    fn legend_bounds(&self, s: &Series) -> Result<Bounds, Diag> {
+        let mut item = match s.legend_mark() {
+            Some(SeriesMark::Symbol(symbol)) => return Ok(symbol.bounds),
+            Some(SeriesMark::Builtin(spec)) => {
+                let hit = geom::Hit {
+                    p: P::new(0., 0.),
+                    tangent: (1., 0.),
+                };
+                mark::at_point(spec, &s.solid(), hit, 1.).0
+            }
+            None if s.bars.is_some() => Item::Line {
                 pts: vec![
                     P::new(-10., -4.),
                     P::new(10., -4.),
@@ -1148,28 +1248,22 @@ impl Plot<'_, '_> {
                 ],
                 closed: true,
                 style: s.style,
-            };
-            return bounds_of(&[item], self.font)
-                .unwrap_or_else(|| Bounds::point(P::new(0., 0.)));
-        }
-        let has_line = !s.scatter && runs(&s.points, s.gap).any(|run| run.len() > 1);
-        if let Some(SeriesMark::Builtin(spec)) = &s.mark
-            && !has_line
-        {
-            let hit = geom::Hit {
-                p: P::new(0., 0.),
-                tangent: (1., 0.),
-            };
-            let item = mark::at_point(spec, solid, hit, 1.).0;
-            return bounds_of(&[item], self.font)
-                .unwrap_or_else(|| Bounds::point(P::new(0., 0.)));
-        }
-        let item = Item::Line {
-            pts: vec![P::new(-10., 0.), P::new(10., 0.)],
-            closed: false,
-            style: s.style,
+            },
+            None => Item::Line {
+                pts: vec![P::new(-10., 0.), P::new(10., 0.)],
+                closed: false,
+                style: s.style,
+            },
         };
-        bounds_of(&[item], self.font).unwrap_or_else(|| Bounds::point(P::new(0., 0.)))
+        if let Some(key) = &s.legend_key
+            && !visible_paint(&mut item)
+        {
+            return Err(err(
+                key,
+                "A series with `legend_key` needs a visible legend sample",
+            ));
+        }
+        Ok(item_bounds(&item, self.font).unwrap_or(Bounds::ORIGIN))
     }
 
     fn block(&mut self, x0: f32, x1: f32, y0: f32, y1: f32, style: Style) {
@@ -1191,48 +1285,60 @@ impl Plot<'_, '_> {
 
     fn draw(
         &mut self,
-        series: Vec<Series>,
+        mut series: Vec<Series>,
+        linked: &BTreeMap<usize, Vec<usize>>,
         x: &Axis,
         y: &Axis,
         stacked: bool,
     ) -> Result<(), Diag> {
-        let custom_legend = series.iter().any(|s| {
-            s.legend.is_some() && matches!(s.mark, Some(SeriesMark::Symbol(_)))
-        });
-        let mut extents = Vec::with_capacity(series.len());
+        let measured = !linked.is_empty()
+            || series.iter().any(|s| {
+                s.legend.is_some() && matches!(s.mark, Some(SeriesMark::Symbol(_)))
+            });
+        let mut half_heights = Vec::new();
         let (mut max_left, mut max_right) = (10f32, 10f32);
-        if custom_legend {
+        if measured {
+            half_heights.reserve(series.len());
+            // All samples share an origin. The column uses every contributor's
+            // horizontal reach, but only samples in one row share its height.
             for s in &series {
-                if s.legend.is_none() {
-                    extents.push(None);
+                if !s.has_legend_sample() {
+                    half_heights.push(0.);
                     continue;
                 }
-                let solid = Style {
-                    dash: None,
-                    ..s.style
-                };
-                let b = self.legend_bounds(s, &solid);
-                max_left = max_left.max(-b.min.x).max(10.);
-                max_right = max_right.max(b.max.x).max(10.);
-                extents.push(Some(b));
+                let b = self.legend_bounds(s)?;
+                max_left = max_left.max(-b.min.x);
+                max_right = max_right.max(b.max.x);
+                half_heights.push(b.max.y.max(-b.min.y));
             }
         }
-        let mut legend_y = y.length;
+        let left = x.length + 16.;
+        let sample_x = left + max_left;
+        // Preserve the original floating point addition order for ordinary keys.
+        let (x0, x1, label_x) = if measured {
+            (sample_x - 10., sample_x + 10., sample_x + max_right + 6.)
+        } else {
+            (left, left + 20., left + 26.)
+        };
         let mut legend_top = y.length;
         let groups = series
             .iter()
             .filter(|s| s.bars.as_ref().is_some_and(Vec::is_empty))
             .count();
         let mut group = 0;
-        for (index, s) in series.into_iter().enumerate() {
-            let solid = Style {
-                dash: None,
-                ..s.style
-            };
+        let chart_source = self.compiler.active_source.clone();
+        for index in 0..series.len() {
+            // A later row can still need this series' pen and mark, but
+            // release the input points as soon as the data layer is drawn.
+            let points = std::mem::take(&mut series[index].points);
+            let s = &series[index];
+            if s.legend_key.is_some() {
+                self.compiler.set_source_line(s.line);
+            }
+            let solid = s.solid();
             // Like PGF plot stream jumps, a break starts a fresh path, not a new legend.
-            let mut has_line = false;
             if let Some(edges) = &s.bars {
-                for (i, &(a, b, base)) in s.points.iter().enumerate() {
+                for (i, &(a, b, base)) in points.iter().enumerate() {
                     if b == base {
                         continue;
                     }
@@ -1259,8 +1365,7 @@ impl Plot<'_, '_> {
             } else if s.batch
                 && let Some(SeriesMark::Builtin(spec)) = &s.mark
             {
-                let centers = s
-                    .points
+                let centers = points
                     .iter()
                     .map(|&(a, b, _)| self.frame.apply(P::new(x.map(a), y.map(b))))
                     .collect();
@@ -1278,8 +1383,7 @@ impl Plot<'_, '_> {
                         ),
                     })));
             } else {
-                for run in runs(&s.points, s.gap) {
-                    has_line |= !s.scatter && run.len() > 1;
+                for run in runs(&points, s.gap) {
                     if let Some(color) = s.band {
                         let edge = |&(a, b, e): &Sample, sign: f64| {
                             self.frame.apply(P::new(x.map(a), y.map(b + sign * e)))
@@ -1326,61 +1430,72 @@ impl Plot<'_, '_> {
                     }
                 }
             }
-            if let Some(label) = s.legend {
-                if custom_legend {
-                    let m = self.measure(&label);
-                    let b = extents[index].expect("legend row");
-                    let half =
-                        ((m.up + m.down) * 0.5).max(5.).max(b.max.y).max(-b.min.y);
-                    let row = 2. * half + 6.;
-                    let center = legend_top - row * 0.5;
-                    let sample_x = x.length + 16. + max_left;
-                    let label_x = sample_x + max_right + 6.;
-                    if s.bars.is_some() {
-                        self.block(
-                            sample_x - 10.,
-                            sample_x + 10.,
-                            center - 4.,
-                            center + 4.,
-                            s.style,
-                        )
-                    } else if let Some(mark) = &s.mark
-                        && !has_line
-                    {
-                        self.marker(P::new(sample_x, center), mark, &solid)?
-                    } else {
-                        self.line(
-                            vec![
-                                P::new(sample_x - 10., center),
-                                P::new(sample_x + 10., center),
-                            ],
-                            &s.style,
-                        )
+            if let Some(label) = &s.legend {
+                let members = linked
+                    .get(&index)
+                    .map_or(std::slice::from_ref(&index), Vec::as_slice);
+                let text = word(label)?;
+                let m = self.measure(text);
+                let mut half = ((m.up + m.down) * 0.5).max(5.);
+                if measured {
+                    for &i in members {
+                        half = half.max(half_heights[i]);
                     }
-                    self.label(P::new(label_x, center), &label, Anchor::West);
-                    legend_top -= row;
-                } else {
-                    let m = self.measure(&label);
-                    let row = (m.up + m.down).max(10.) + 6.;
-                    let center = legend_y - row * 0.5;
-                    let left = x.length + 16.;
-                    if s.bars.is_some() {
-                        self.block(left, left + 20., center - 4., center + 4., s.style)
-                    } else if let Some(mark) = &s.mark
-                        && !has_line
-                    {
-                        self.marker(P::new(left + 10., center), mark, &solid)?
-                    } else {
-                        self.line(
-                            vec![P::new(left, center), P::new(left + 20., center)],
-                            &s.style,
-                        )
-                    }
-                    self.label(P::new(left + 26., center), &label, Anchor::West);
-                    legend_y -= row;
                 }
+                let row = 2. * half + 6.;
+                let center = legend_top - row * 0.5;
+                for &i in members {
+                    let sample = &series[i];
+                    if sample.legend_key.is_some() {
+                        self.compiler.set_source_line(sample.line);
+                    }
+                    if sample.bars.is_some() {
+                        self.block(x0, x1, center - 4., center + 4., sample.style);
+                    } else if let Some(mark) = sample.legend_mark() {
+                        self.marker(P::new(sample_x, center), mark, &sample.solid())?;
+                    } else {
+                        self.line(
+                            vec![P::new(x0, center), P::new(x1, center)],
+                            &sample.style,
+                        );
+                    }
+                }
+                if s.legend_key.is_some() {
+                    self.compiler.set_source_line(label.line);
+                }
+                self.label(P::new(label_x, center), text, Anchor::West, m);
+                legend_top -= row;
+            }
+            if s.legend_key.is_some() {
+                self.compiler.active_source = chart_source.clone();
             }
         }
         Ok(())
     }
+}
+
+#[test]
+fn linked_custom_samples_count_even_when_another_series_supplies_the_label() {
+    let program = crate::parse::parse_subset(
+        r#"group([circle([0,0],3),line([-2,0],[2,0]),
+            circle([0,0],9,fill=alpha("warm",0))]) as @mark;
+        draw chart([0,0],[200,100])
+            | scatter(x=[1,2],y=[1,2],mark=@mark,legend_key=["run","a"])
+            | line(x=[1,2],y=[1,2],legend="A",legend_key=["run","a"])
+            | scatter(x=[1],y=[2],mark=@mark);"#,
+    )
+    .unwrap();
+    let mut compiler = Compiler::default();
+    compiler.emit_all(&program, Xf::IDENTITY, Font::builtin());
+    assert!(compiler.diags.is_empty(), "{:?}", compiler.diags);
+    // Two visible items per placement, three points and one sample.
+    assert_eq!(compiler.symbol_items, 8);
+    assert_eq!(
+        compiler
+            .items
+            .iter()
+            .filter(|i| matches!(i, Item::Circle { .. }))
+            .count(),
+        4
+    );
 }

@@ -125,6 +125,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
                     | "y"
                     | "error"
                     | "upper"
+                    | "legend"
                     | "math"
                     | "prefix"
                     | "suffix"

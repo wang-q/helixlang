@@ -40,6 +40,45 @@ fn compare(body: &str, lib: &str, inline: &str, vars: &Vars) -> String {
     actual
 }
 
+fn linked_example() -> String {
+    include_str!("../docs/spec/chart.md")
+        .split_once("## 复合图例\n")
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0
+        .replace(
+            r#"group([circle([0,0],3,fill="accent")])"#,
+            r#"@marks:dot("accent",3)"#,
+        )
+}
+
+#[test]
+fn linked_legend_uses_the_imported_mark_once_per_point_and_row() {
+    let body = linked_example();
+    let mapped = project(&body, MARKS, &Vars::new()).unwrap();
+    let expected = include_str!("../docs/spec/chart.md")
+        .split_once("<!-- fig linked-legend -->\n")
+        .unwrap()
+        .1
+        .split_once("<!-- /fig -->")
+        .unwrap()
+        .0;
+    assert_eq!(svg::to_svg(mapped.figure()), expected);
+    let origins = mapped.origins();
+    assert_eq!(
+        origins[origins.len() - 9..]
+            .iter()
+            .map(|o| o.line)
+            .collect::<Vec<_>>(),
+        [6, 7, 7, 7, 8, 8, 6, 8, 8]
+    );
+}
+
 #[test]
 fn exports_are_exact_and_private_helpers_stay_local() {
     let result = project("map(@marks, ([key,f]) => @key)", MARKS, &Vars::new()).unwrap();
@@ -164,7 +203,8 @@ fn standalone_project_matches_rust_and_reports_a_missing_library() {
             .output()
             .unwrap()
     };
-    for body in [example(1), example(2)] {
+    let linked = linked_example();
+    for body in [example(1), example(2), &linked] {
         fs::write(dir.join("main.hxs"), format!("{IMPORT}\n{body}")).unwrap();
         let output = run();
         assert!(output.status.success(), "{output:?}");
@@ -174,6 +214,21 @@ fn standalone_project_matches_rust_and_reports_a_missing_library() {
             svg::to_svg(expected.figure())
         );
     }
+    let missing = linked.replace(r#",legend="A""#, "");
+    let error = &project(&missing, MARKS, &Vars::new()).unwrap_err()[0];
+    assert_eq!(
+        (error.file.as_str(), error.diag.line, error.diag.col),
+        ("main.hxs", 6, 63)
+    );
+    fs::write(dir.join("main.hxs"), format!("{IMPORT}\n{missing}")).unwrap();
+    let output = run();
+    let diag = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        !output.status.success()
+            && diag.contains("main.hxs:6:63")
+            && diag.contains(&error.diag.msg),
+        "{diag}"
+    );
     fs::remove_file(path).unwrap();
     let failure = run();
     assert!(!failure.status.success());

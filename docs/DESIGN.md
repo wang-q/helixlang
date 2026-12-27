@@ -276,7 +276,7 @@ HelixLang 读取单棵树，跳过方括号注释。NHX 的解释留给调用方
 `minor steps between steps`。
 
 `pgfmanual-en-dv-visualizers.tex` 第 70–117 行分折线与散点。这里系列直接引用表名与列名，
-共用一对轴，图例按声明顺序排在右边。
+共用一对轴，图例按标签所在系列的次序排在右边。[复合图例](spec/chart.md#复合图例)的一行可以包含多个系列的样本。
 同一文件的 `logarithmic/.style` 把 1 映到 0、10 映到 1。这里按十进制指数套用原来的步长分档，再把刻度换回原值。
 误差带沿用闭合折线，上下界先按读数加减误差，再分别映射。
 PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一段采样。窗口表缺行时没有分隔符，

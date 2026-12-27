@@ -77,6 +77,24 @@ assert.equal(draw(chart, panelData).svg, draw('draw chart([0,0],[200,100]) | ' +
 assert.equal(draw(pair, panelData).svg, draw('draw circle([10,10],3,fill="accent");' +
   'draw circle([30,10],6,fill="warm"); draw line([28,10],[32,10],stroke="text");').svg);
 
+// Compare the imported symbol with the native spec figure. Check every
+// sample and label at the end of the chart, including the earlier line.
+const legendPage = file('../spec/chart.md').toString().split('## 复合图例\n')[1];
+const linked = 'import("lib/marks.hxs") as @marks;\n' +
+  legendPage.split('```hxs\n')[1].split('\n```')[0]
+    .replace('group([circle([0,0],3,fill="accent")])', '@marks:dot("accent",3)');
+const legendInput = {entry: 'main.hxs', files: {'lib/marks.hxs': marks}};
+const legendSvg = draw(linked, legendInput, true);
+assert.equal(legendSvg.plain_svg, legendPage.split('<!-- fig linked-legend -->\n')[1].split('<!-- /fig -->')[0]);
+assert.deepEqual(Array.from(legendSvg.svg.matchAll(/data-hxs-line="(\d+)"/g), m => +m[1]).slice(-9),
+  [6, 7, 7, 7, 8, 8, 6, 8, 8]);
+const missingLabel = linked.replace(',legend="A"', '');
+const labelError = compile(missingLabel, legendInput).diagnostics[0];
+assert.equal(labelError.file, 'main.hxs');
+assert.equal(labelError.line, 6);
+assert.equal(labelError.col, 63);
+assert.match(labelError.msg, /legend_key.*missing.*legend/);
+
 // Run the published entry through the worker and the unpacked skill.
 const splitSource = file('../INTEGRATIONS.md').toString().split('### 分组库\n')[1]
   .split('```hxs\n')[1].split('\n```')[0];
@@ -101,6 +119,12 @@ if (process.argv[3]) {
   const data = {...splitInput, files};
   assert.equal(host.compile(splitSource, data).svg, splitSvg.plain_svg);
   assert.equal(host.compile(badSplit, data).diagnostics[0].msg, splitError.msg);
+  const symbolInput = {entry: 'main.hxs', files: {
+    'lib/marks.hxs': readFileSync(join(skill, 'library/marks.hxs'), 'utf8'),
+  }};
+  assert.equal(host.compile(linked, symbolInput).svg, legendSvg.plain_svg);
+  // The worker constructs its diagnostic in a separate VM context.
+  assert.deepEqual(host.compile(missingLabel, symbolInput).diagnostics[0], {...labelError});
 }
 
 // Compare the same value inline and through a binding. Commas delimit

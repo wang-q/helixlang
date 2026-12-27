@@ -136,6 +136,80 @@ fn a_singleton_can_lead_the_legend_in_either_layer_order() {
 }
 
 #[test]
+fn linking_computed_items_keeps_the_singleton_first_and_the_unused_key_absent() {
+    use helixlang::Item;
+
+    let original = block(OLD, "### 单点组排在图例第一行");
+    let source = original.replace(
+        "stroke=@p:style:ink",
+        r#"stroke=@p:style:ink,legend_key=["signal",@p:style:key]"#,
+    );
+    for order in ["@lines,@dots", "@dots,@lines"] {
+        for input in ["@rows", "reverse(@rows)"] {
+            let program = source
+                .replace("@lines,@dots", order)
+                .replace("@rows | @by:split", &format!("{input} | @by:split"));
+            let result = run(&program, &Vars::new()).unwrap();
+            let items = &result.figure().items;
+            let mut labels =
+                items.iter().enumerate().filter_map(|(i, item)| match item {
+                    Item::Text { text, pos, .. } if pos.x > 200. => {
+                        Some((i, text.as_str()))
+                    }
+                    _ => None,
+                });
+            let (b, "B") = labels.next().unwrap() else {
+                panic!("expected B first")
+            };
+            let (a, "A") = labels.next().unwrap() else {
+                panic!("expected A second")
+            };
+            assert_eq!(labels.next(), None);
+            assert!(matches!(items[b - 1], Item::Path { .. }));
+            let (line, dot) = if order.starts_with("@lines") {
+                (&items[a - 2], &items[a - 1])
+            } else {
+                (&items[a - 1], &items[a - 2])
+            };
+            assert!(matches!(dot, Item::Path { .. }));
+            assert!(matches!(line, Item::Line { style, .. }
+                if style.dash.unwrap().parts() == [5., 3.]));
+            let draw = program
+                .lines()
+                .position(|s| s.starts_with("draw concat"))
+                .unwrap()
+                + 1;
+            assert!(result.origins().iter().all(|o| o.line as usize == draw));
+        }
+    }
+}
+
+#[test]
+fn routes_keep_order_and_identity_when_inks_match() {
+    use helixlang::{Item, P};
+
+    let src = block(OLD, "### 两条同色路线与返回点");
+    let actual = run(src, &Vars::new()).unwrap();
+    let expected = helixlang::compile(
+        r#"
+        draw chart([0,0],[250,150])
+            | line(x=[1,4,2],y=[2,5,6],stroke="text")
+            | line(x=[1,3],y=[4,3],stroke="text")
+            | scatter(x=[0,5],y=[1,4],stroke="warm");"#,
+    )
+    .unwrap();
+    assert_eq!(svg::to_svg(actual.figure()), svg::to_svg(&expected));
+    let original = helixlang::compile(block(OLD, "### 不同表共用位置尺度")).unwrap();
+    let route = [P::new(50., 30.), P::new(200., 120.), P::new(100., 150.)];
+    assert!(
+        original
+            .items
+            .iter()
+            .any(|i| matches!(i, Item::Line { pts, .. } if pts == &route))
+    );
+}
+
+#[test]
 fn pooled_and_group_means_are_independent_of_color() {
     let source = block(OLD, "### 同一位置的总体和分组均值");
     let expected = r#"draw chart([0,0],[200,200],

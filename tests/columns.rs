@@ -181,3 +181,36 @@ fn numeric_grid_keeps_every_center_and_png_dimensions() {
         assert_eq!(png[20..24], (h.ceil() as u32).to_be_bytes());
     }
 }
+
+#[test]
+#[ignore = "checks four linked series with one million numeric points"]
+fn linked_numeric_grid_keeps_the_batches_and_traces_each_sample() {
+    use helixlang::{Font, Item, P, compile_with_source_map};
+    use std::fmt::Write;
+    let mut data = String::from("x\ty\n");
+    for i in 0..250_000 {
+        writeln!(data, "{}\t{}", i % 500, i / 500).unwrap();
+    }
+    let source = r#"draw chart([0,0],[500,500])
+        | scatter(data=@t,x="x",y="y",legend_key=["g","A"])
+        | scatter(data=@t,x="x",y="y",legend_key=["g","A"])
+        | scatter(data=@t,x="x",y="y",legend_key=["g","A"])
+        | scatter(data=@t,x="x",y="y",legend_key=["g","A"],legend="A");"#;
+    let mapped =
+        compile_with_source_map(source, &columns(&data), Font::builtin()).unwrap();
+    let items = &mapped.figure().items;
+    let start = items.len() - 9;
+    for (i, item) in items[start..start + 4].iter().enumerate() {
+        let Item::Markers(batch) = item else {
+            panic!("expected a scatter batch")
+        };
+        assert_eq!(batch.centers().len(), 250_000);
+        assert_eq!(batch.centers()[0], P::new(0., 0.));
+        assert_eq!(batch.centers()[249_999], P::new(500., 500.));
+        let sample = start + 4 + i;
+        assert!(matches!(items[sample], Item::Path { .. }));
+        assert_eq!(mapped.origins()[sample], mapped.origins()[start + i]);
+        assert_eq!(mapped.origins()[sample].line, i as u32 + 2);
+    }
+    assert!(matches!(&items[start + 8], Item::Text { text, .. } if text == "A"));
+}

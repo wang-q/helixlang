@@ -4,7 +4,8 @@
 
 `chart(对角点, 对角点, …)` 用两个点的横纵坐标分别取最小值和最大值，确定绘图区。宽和高都须大于零。
 横轴在下，纵轴在左。至少接一个系列。所有系列共用这两根轴，按调用次序绘制。
-`legend` 给系列指定图例文字，图例按系列次序排在右边。刻度文字与图例可以扩大整张图的画框。
+`legend` 给系列指定图例文字，带标签的系列按次序在右边各占一行。以 `#` 开头的组名按原文显示，例如 `legend="#1"`。
+多个系列可用 `legend_key` 共用一行[复合图例](#复合图例)。刻度文字与图例可以扩大整张图的画框。
 两幅图共用横轴范围和一份图例的例子见[分组统计](https://github.com/wang-q/helixlang/blob/main/docs/topics/groups.md#同一列位置画两项统计)。
 
 ## 表与列
@@ -205,9 +206,10 @@ draw chart([0,0],[240,120], y_axis=options(min=0, max=6))
 
 `mark` 支持选项绑定、`with` 替换、直接命名参数和 `scatter(@series)`。`options(mark=@dot)` 可先于图表构造；只有散点系列实际消费时才检查组和子项。同一个组值可以交给多个系列和面板，替换某个系列的选项不修改原值。路径记号值及其数组仍可用于路径，但在散点中报错；`line`（包括孤立样本折线）、`bar` 和 `histogram` 收到组标记也报错。宿主提供的组记录经过与构造函数相同的字段和类型校验，缺字段、重复字段或伪造类型不会导致 panic。
 
-图例也走同一个放置入口。只要有一个带图例的系列使用自定义标记，图例列就按各带图例系列的样本可见范围重新排版：以样本原点为基准，自定义组取含描边的局部画框，内置线段、柱形和形状沿用样本尺寸并计入实际伸出量。若全部带图例系列都是内置系列，或自定义系列没有图例，图例保持原布局。
+图例也按样本的局部原点放置标记。只要图例中有自定义标记，或有系列使用 `legend_key`，整列就按每行样本的可见范围排版。
+自定义组取含描边的局部画框，内置线段、柱形和形状计入实际伸出量。同一行的所有样本共用局部原点，取各自画框的并集。
 
-设绘图区宽高为 `W,H`，各带图例系列的局部可见范围为 `[xmin,xmax]`、`[ymin,ymax]`，标签文字高度为 `up+down`：
+设绘图区宽高为 `W,H`，第 `i` 行的局部可见范围为 `[xmin_i,xmax_i]`、`[ymin_i,ymax_i]`，标签文字高度为 `up_i+down_i`。列宽和行高按下式计算。
 
 ```text
 L = max(10, max_i(-xmin_i))
@@ -220,7 +222,8 @@ sample_y = top - row_i / 2
 next_top = top - row_i
 ```
 
-`top` 从 `H` 起算。不同高度的行各自占用行高，所有图例共用同一列起点和文字起点；同一名称按系列分别列出。不含 `legend` 的系列不占行高。不修改样式的内置图稿继续逐字节保留原布局。
+`top` 从 `H` 起算。各行高度可不同，样本原点和文字起点分别对齐。既没有 `legend` 也没有 `legend_key` 的系列不参与排版。
+图例只有独立的内置样本时，样本原点和文字起点沿用固定的横坐标 `W+26` 和 `W+42`，行高为 `max(10,up_i+down_i)+6`。
 
 ## 对数轴与误差带
 
@@ -419,4 +422,62 @@ draw chart([40,30],[360,190],
 折线在 180° 处穿过纵坐标为 0 的网格线。散点系列只取两个角度，
 两个菱形分别落在 90° 的波峰和 270° 的波谷。
 
-[图表测试](https://github.com/wang-q/helixlang/blob/main/tests/chart.rs)检查数据、刻度和分段。[刻度的设计依据](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#线性图表的刻度与系列)记录与 PGF 的对照。
+## 复合图例
+
+在同一个 `chart` 中，折线和散点可以共用一行图例。给参加这一行的各个 `line`、`scatter` 写相同的 `legend_key=[映射名,数据键]`。
+两项都是文本，分别按原值比较，区分大小写。例如 `["group","A"]` 和 `["panel","A"]` 分属两行。键只用于图例，不参与选列、分组、排序或定轴。
+
+```hxs
+draw rect([0,0],[320,170],fill="bg");
+group([circle([0,0],3,fill="accent")]) as @dot;
+draw chart([38,34],[238,144],x_axis=options(ticks=options(step=1)),
+    y_axis=options(ticks=options(step=1)))
+    | line(x=[1,3],y=[2,4],stroke="accent",width=2,dash=[4,2],legend_key=["group","A"])
+    | scatter(x=[1],y=[5],stroke="warm",legend_key=["group","B"],legend="B")
+    | scatter(x=[1,3],y=[2,4],mark=@dot,legend_key=["group","A"],legend="A");
+```
+
+<!-- fig linked-legend -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 320 170" width="320" height="170">
+<rect x="0" y="-170" width="320" height="170" rx="0" fill="#04060a"/>
+<path d="M 38 -34 L 38 -29" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="38" y="-14" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<path d="M 138 -34 L 138 -29" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="138" y="-14" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2</text>
+<path d="M 238 -34 L 238 -29" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="238" y="-14" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3</text>
+<path d="M 38 -34 L 238 -34" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 38 -34 L 33 -34" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="29" y="-29.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">2</text>
+<path d="M 38 -70.67 L 33 -70.67" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="29" y="-66.27" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">3</text>
+<path d="M 38 -107.33 L 33 -107.33" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="29" y="-102.93" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">4</text>
+<path d="M 38 -144 L 33 -144" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="29" y="-139.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">5</text>
+<path d="M 38 -34 L 38 -144" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 38 -34 L 238 -107.33" fill="none" stroke="#73d9ff" stroke-width="2" stroke-dasharray="4 2" stroke-miterlimit="10"/>
+<path d="M 42 -144 C 42 -146.21, 40.21 -148, 38 -148 C 35.79 -148, 34 -146.21, 34 -144 C 34 -141.79, 35.79 -140, 38 -140 C 40.21 -140, 42 -141.79, 42 -144 Z" fill="#ffb861"/>
+<path d="M 269 -134.4 C 269 -136.61, 267.21 -138.4, 265 -138.4 C 262.79 -138.4, 261 -136.61, 261 -134.4 C 261 -132.19, 262.79 -130.4, 265 -130.4 C 267.21 -130.4, 269 -132.19, 269 -134.4 Z" fill="#ffb861"/>
+<text x="282" y="-130" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">B</text>
+<circle cx="38" cy="-34" r="3" fill="#73d9ff"/>
+<circle cx="238" cy="-107.33" r="3" fill="#73d9ff"/>
+<path d="M 255 -115.2 L 275 -115.2" fill="none" stroke="#73d9ff" stroke-width="2" stroke-dasharray="4 2" stroke-miterlimit="10"/>
+<circle cx="265" cy="-115.2" r="3" fill="#73d9ff"/>
+<text x="282" y="-110.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">A</text>
+</svg>
+<!-- /fig -->
+
+每个键恰有一个系列给出 `legend`。图例行按这些标签出现的次序排列，独立标签也在其中。上图第一条折线属于 A，先写标签的是 B 的散点，所以 B 在第一行。
+B 只有一个暖色圆点，第二行的 A 先画虚线再画蓝点。把折线移到两个散点系列之后，第二行就先画点再画线，行序仍为 B、A。
+
+- 同一键可以有一个或多个系列。未给标签时报出该键和第一个参与系列，给了两次则指出两个系列，即使文字相同也报错。
+  未写 `legend_key` 的系列保持独立，即使文字、颜色或数据相同也不会合并。`bar` 和 `histogram` 只接受独立图例。
+- 每个系列用自己的画笔和标记。`line` 至少有一段含两个样本时画线样，只有孤立样本时画实心或描边标记，虚线间隔不用于标记。
+  误差线和误差带不进入图例。参与关联的样本必须有可见内容，全透明的线样和没有可见子项的标记都会报错。
+- 格内叠画次序与系列绘制次序相同。按[样本画框](#自定义散点标记)确定共同原点和文字起点，每行只写一次文字。
+  标记内每个可见子项在每个数据位置和图例里各放置一次。数值表的散点仍按系列批量存储。
+
+用同一张表画四种组合见[碱基组成](https://github.com/wang-q/helixlang/blob/main/docs/topics/composition.md#用线型和点形区分四列)。图例的行号见[源码位置](rendering.md#源码位置)。
+
+[图表测试](https://github.com/wang-q/helixlang/blob/main/tests/chart.rs)检查数据、刻度和分段。[复合图例测试](https://github.com/wang-q/helixlang/blob/main/tests/chart_legend.rs)检查键、画框和来源。[刻度的设计依据](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#线性图表的刻度与系列)记录与 PGF 的对照。

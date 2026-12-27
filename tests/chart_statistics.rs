@@ -33,11 +33,15 @@ fn bars(fig: &Figure) -> Vec<(P, P)> {
 }
 
 fn dots(fig: &Figure) -> Vec<P> {
-    fig.items
+    marker_centers(&fig.items, &fig.font)
+}
+
+fn marker_centers(items: &[Item], font: &helixlang::Font) -> Vec<P> {
+    items
         .iter()
         .filter(|i| matches!(i, Item::Path { .. }))
         .map(|i| {
-            let b = bounds_of(std::slice::from_ref(i), &fig.font).unwrap();
+            let b = bounds_of(std::slice::from_ref(i), font).unwrap();
             P::new((b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5)
         })
         .collect()
@@ -197,4 +201,69 @@ fn missing_category_reserves_a_slot_and_stacks_use_totals() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn clipping_keeps_the_crossing_segments_and_the_original_scale() {
+    fn clipped(fig: &Figure) -> &[Item] {
+        fig.items
+            .iter()
+            .find_map(|i| match i {
+                Item::Clip { items, .. } => Some(items.as_slice()),
+                _ => None,
+            })
+            .unwrap()
+    }
+    let source = example("### 保留穿过窗口边缘的部分折线");
+    let fig = compile(source).unwrap();
+    let points = clipped(&fig)
+        .iter()
+        .find_map(|i| match i {
+            Item::Line { pts, .. } if pts.len() == 3 => Some(pts),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(
+        points,
+        &[P::new(0., 2.), P::new(100., 200.), P::new(200., 8.)]
+    );
+    for (pair, x) in points.windows(2).zip([59.596, 141.667]) {
+        let [a, b] = [pair[0], pair[1]];
+        let crossing = a.x + (120. - a.y) * (b.x - a.x) / (b.y - a.y);
+        assert!((crossing - x).abs() < 0.001);
+    }
+    let short = source.replace("max=100", "max=60");
+    assert!(
+        compile(&short).unwrap_err()[0]
+            .msg
+            .contains("include all data")
+    );
+    let pair = source.replace("x=[1,2,3],y=[1,100,4]", "x=[1,3],y=[1,4]");
+    let connected = compile(&pair).unwrap();
+    let broken = compile(&pair.replace("y=[1,4]", "y=[1,4],gap=1")).unwrap();
+    let endpoints = [P::new(0., 2.), P::new(200., 8.)];
+    let joins = |i: &Item| matches!(i, Item::Line { pts, .. } if pts == &endpoints);
+    assert!(clipped(&connected).iter().any(joins));
+    assert!(!clipped(&broken).iter().any(joins));
+    let marks = marker_centers(clipped(&broken), &broken.font);
+    assert_eq!(marks.len(), 2);
+    for (mark, expected) in marks.into_iter().zip(endpoints) {
+        check(mark, expected.x, expected.y);
+    }
+    assert!(svg::to_svg(&fig).contains("clip-path="));
+    assert!(helixlang::pdf::to_pdf(&fig).is_ok());
+    #[cfg(feature = "png")]
+    {
+        let raster =
+            tiny_skia::Pixmap::decode_png(&helixlang::png::to_png(&fig, 2).unwrap())
+                .unwrap();
+        // Just inside the clip at y=119, both strokes remain visible.
+        for x in [118, 284] {
+            assert!(raster.pixel(x, 162).unwrap().alpha() > 0);
+        }
+        assert_eq!(raster.pixel(200, 162).unwrap().alpha(), 0);
+        assert!(raster.pixels()[..400 * 160].iter().all(|p| p.alpha() == 0));
+        let error = helixlang::terminal::render(&fig, &Default::default()).unwrap_err();
+        assert!(error.contains("clipped labels"), "{error}");
+    }
 }

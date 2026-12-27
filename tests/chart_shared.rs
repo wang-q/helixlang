@@ -626,3 +626,48 @@ fn independent_tables_train_one_axis_pair_without_the_annotation() {
         P::new(300., 60.)
     );
 }
+
+#[test]
+fn a_repeated_background_participates_in_both_panels_without_sharing_a_label() {
+    let source = trial("### 在两个面板重复全表的背景点");
+    let vars = Vars::from([("shared".into(), table::read(SHARED).unwrap().rows)]);
+    let shared = compile_with(source, &vars).unwrap();
+    let circles = |fig: &helixlang::Figure| {
+        fig.items
+            .iter()
+            .filter_map(|it| match it {
+                Item::Circle { center, .. } if center.x <= 300. => Some(*center),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let points = circles(&shared);
+    assert_eq!(points.len(), 12);
+    assert_eq!(count_text(&shared, "All"), 1);
+    for (a, b) in points[..6].iter().zip(&points[6..]) {
+        assert!(point_close(*a, P::new(b.x, b.y + 140.)));
+    }
+    let top = palette::get("accent").unwrap();
+    let bottom = palette::get("warm").unwrap();
+    assert_eq!(data_line(&shared, top, 3), points[..3]);
+    assert_eq!(data_line(&shared, bottom, 3), points[9..]);
+    let local = source
+        .replace(
+            "@background | with(legend",
+            "@background | with(data=@top,legend",
+        )
+        .replace(
+            "scatter(@background)",
+            "scatter(@background | with(data=@bottom))",
+        );
+    let local = compile_with(&local, &vars).unwrap();
+    assert_eq!(circles(&local).len(), 6);
+    assert!(point_close(
+        data_line(&local, top, 3)[2],
+        P::new(300., 210.)
+    ));
+    assert!(point_close(
+        data_line(&local, bottom, 3)[0],
+        P::new(0., 18.)
+    ));
+}

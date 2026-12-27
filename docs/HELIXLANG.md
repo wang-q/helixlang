@@ -384,6 +384,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `data` | 系列引用的表 | 无 |
 | `x` / `y` / `upper` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 |
 | `error` / `legend` | 系列的误差列或数组、图例文字 | 无 |
+| `legend_key` | 折线或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 |
 
 #### 线型与填充
 
@@ -1090,6 +1091,8 @@ draw line([0,40],[80,40], stroke="warm");
 
 每个系列给出 `x` 和 `y`。列用数组，写了 `data` 也可用字段名，详见[表与列](spec/chart.md#表与列)。
 [数值列](spec/chart.md#数值精度)以 `f64` 计算。`legend` 给出图例文字。
+在同一张 `chart` 中，`line` 和 `scatter` 可以用相同的 `legend_key=["group","A"]` 共用一行[复合图例](spec/chart.md#复合图例)。
+每个键恰有一个系列给 `legend`。图例行按给出文字的系列次序排列，行内样本按所有参与系列的次序叠画。省略键时同名标签也各占一行。
 
 - [`line`](spec/chart.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
   `mark` 用于散点，折线仅在有孤立样本时接受此项。`scatter` 的 `mark` 还可以是一个已求值的匿名 `group([...])`，作为自定义标记：组内只收绝对数值圆心和正半径的 `circle`，以及两个不同绝对数值端点的 `line`，选项限 `fill`、`stroke`、`width`；按数组次序绘制，局部原点对准样本，半径和线宽不随外层缩放改变。组自身的变换、名字、裁切和样式以及路径记号数组都不收；`line`、`bar` 和 `histogram` 不接受组标记。图例按同一局部几何放置，详见[自定义散点标记](spec/chart.md#自定义散点标记)。

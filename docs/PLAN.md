@@ -18,7 +18,7 @@
 - [x] 接入 HelixExpr 的计量接口，[按源码位置核对扣费](maintenance/hxs-libraries.md#按源码位置核对扣费)，核对独立额度、跨文件共享额度和初始化失败时的报告。
 - [x] 用第二份真实数据复核[取组范围](design/19-layered-graphics.md#b-确定可复用的分组操作)。[单面板试稿](maintenance/hxs-libraries.md#单面板的系列选项)完成 8192 行、32 组的绘制，沿用 HXS。
 - [x] [离线核对四条静态检查规则](maintenance/hxs-libraries.md#静态检查的离线核对)，保留人工审核和 `--profile`，暂不提供 `--lint`。
-- [x] [复合图例对照](design/19-layered-graphics.md#c-验证复合图例的最小需求)完成。分组统计保留散点图例，线点同格用手排试稿，暂不增加编译时关联。
+- [x] [复合图例验收](design/19-layered-graphics.md#c-验证复合图例的最小需求)完成。折线和散点用 [`legend_key`](spec/chart.md#复合图例)共用图例行。[四列单色图](topics/composition.md#用线型和点形区分四列)同时显示线型和点形，分组统计保留独立散点图例。
 - [x] [面板与共享尺度](design/19-layered-graphics.md#d-验证面板与共享尺度)核对三种共享关系，保留显式轴选项和按显示行求范围的试稿。
 - [x] [统计与几何对照](design/19-layered-graphics.md#e-验证统计和几何能否替换)核对箱计数、累计数、均值和位置范围。保留外部制表。
 - [x] [分组库](INTEGRATIONS.md#分组库)提供 `split`，已按[交付判据](design/19-layered-graphics.md#f-交付已经证明的部分)核对文件、图稿和[跨宿主输出](maintenance/hxs-libraries.md#分组库验收)。
