@@ -137,6 +137,8 @@ draw chart([0,0],[200,120])
 draw chart([0,0],[200,120]) | scatter(data=@samples,x="x",y="y");
 ```
 
+若输入已给出数值横坐标和每行的下界、上界，`area` 同样可以直接使用[数值表](INTEGRATIONS.md#数值表的面积图元)。需要在图稿中对齐各组或求累计量时，给[面积库](INTEGRATIONS.md#面积库)传数组。两种写法的规模分别见[百万行区间表](maintenance/data-graphics.md#百万行区间表)与[累计层数和取值个数](maintenance/data-graphics.md#累计层数和取值个数)。
+
 ## H07 写明规模和测量终点
 
 只记录最后一个计数，容易遗漏为取得计数而构造的中间数组。下例先生成所有平方值，再求个数。

@@ -1,0 +1,23 @@
+// Keep one cumulative edge per layer. The two neighbors share that exact column.
+((layers,shares) => {
+    filter([first(@layers):x],xs => count(@xs)>=2 and all(@xs,x => is_finite(@x))
+        and all(window(@xs,2),([a,b]) => @a<@b)) as [@x];
+    map(@x,x => 0) as @zero;
+    scan(@layers,@zero,(base,layer) => {
+        filter([@layer],s => @s:x==@x) as [@aligned];
+        map(zip_strict(@base,@aligned:y),([a,y]) => {
+            // A finite total also checks the new height because the base is finite.
+            filter([@a+@y],v => is_finite(@v) and @y>=0) as [@top];
+            @top
+        })
+    }) as @tops;
+    if(@shares,{
+        filter([last(@tops)],ys => all(@ys,y => @y>0)) as [@totals];
+        map(@tops,ys => map(zip_strict(@ys,@totals),([v,t]) => @v/@t))
+    },@tops) as @edges;
+    map(window(concat([@zero],@edges),2),([lo,hi]) =>
+        options(x=@x,low=@lo,high=@hi))
+}) as @bands;
+
+[["stack",layers => @bands(@layers,false)],
+ ["normalize",layers => @bands(@layers,true)]]

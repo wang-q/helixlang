@@ -37,6 +37,7 @@ static LIBRARIES: &[(&str, &str)] = &[
     ("marks.hxs", include_str!("../../../library/marks.hxs")),
     ("groups.hxs", include_str!("../../../library/groups.hxs")),
     ("lines.hxs", include_str!("../../../library/lines.hxs")),
+    ("areas.hxs", include_str!("../../../library/areas.hxs")),
     ("table.hxs", include_str!("../../../library/table.hxs")),
 ];
 

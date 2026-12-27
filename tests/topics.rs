@@ -37,7 +37,7 @@ struct Fig {
     /// 1-based line of the code block, for the same reason.
     line: usize,
     code: String,
-    /// An explicit table in the page's directory, for this example only.
+    /// A page-local table or a sibling page/table, for this example only.
     table: Option<String>,
     /// The bytes between the two marker lines: what the tool rewrites.
     region: Range<usize>,
@@ -150,11 +150,14 @@ fn scan(path: &Path, page: &str) -> Result<Vec<Fig>, String> {
                 .strip_prefix("<!-- data ")
                 .and_then(|s| s.strip_suffix(" -->"))
                 .filter(|s| {
-                    !s.is_empty()
-                        && s.bytes().enumerate().all(|(i, c)| {
-                            c == b'_'
-                                || c.is_ascii_alphabetic()
-                                || (i > 0 && c.is_ascii_digit())
+                    s.split('/').count() <= 2
+                        && s.split('/').all(|part| {
+                            !part.is_empty()
+                                && part.bytes().enumerate().all(|(i, c)| {
+                                    c == b'_'
+                                        || c.is_ascii_alphabetic()
+                                        || (i > 0 && c.is_ascii_digit())
+                                })
                         })
                 })
                 .ok_or_else(|| {
@@ -194,6 +197,7 @@ fn read(path: &Path) -> String {
 /// An explicit table is required. The default same-stem TSV is optional.
 fn figure_vars(path: &Path, fig: &Fig) -> Vars {
     let sidecar = match &fig.table {
+        Some(name) if name.contains('/') => path.with_file_name(format!("{name}.tsv")),
         Some(name) => path.with_extension("").join(format!("{name}.tsv")),
         None => path.with_extension("tsv"),
     };
@@ -233,7 +237,20 @@ fn a_table_marker_only_applies_to_the_next_figure() {
     let figs = scan(path, &page).unwrap();
     assert_eq!(figs[0].table.as_deref(), Some("rain"));
     assert_eq!(figs[1].table, None);
-    for bad in ["", "../rain", "rain.tsv", "2rain"] {
+    let other = scan(path, &format!("<!-- data line/quotes -->\n{pair}")).unwrap();
+    assert_eq!(other[0].table.as_deref(), Some("line/quotes"));
+    assert!(figure_vars(path, &other[0]).contains_key("quotes"));
+    for bad in [
+        "",
+        "../rain",
+        "rain.tsv",
+        "2rain",
+        "/rain",
+        "line/",
+        "line/2rain",
+        "a/b/c",
+        "a/../b",
+    ] {
         assert!(scan(path, &format!("<!-- data {bad} -->\n{pair}")).is_err());
     }
 }

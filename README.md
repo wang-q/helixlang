@@ -124,6 +124,11 @@ to connect increasing x positions with shape-preserving cubics.
 Import [lines.hxs](library/lines.hxs) for runs of valid observations,
 tapered strokes and label placement.
 
+For [area charts](docs/topics/area.md), use `area(x=@x,y=@values)` to
+fill to zero or `area(x=@x,low=@min,high=@max)` to fill between two
+observations. To stack aligned series or show their shares, import
+[areas.hxs](library/areas.hxs) and use `stack` or `normalize`.
+
 For a project function, save `p => circle(@p,3,fill="accent")` in `dot.hxs`
 without a trailing semicolon. In the same directory, use this `main.hxs`.
 
@@ -138,7 +143,8 @@ inside the project. Use `./marks.hxs` for a local version, even if an embedded
 library has that name. Rust and WASM callers can use the standard library
 with a single source string and supply a virtual project for local files.
 
-For dense scatter plots, pass each numeric table with `--columns` and
+For dense scatter plots and area charts, pass numeric tables with `--columns`.
+For grouped scatter plots,
 [group the table names](docs/INTEGRATIONS.md#分组绘制数值表). Each use of a
 table counts toward the limit of one million rows per figure. The
 [mixed TSV example](docs/INTEGRATIONS.md#从一张混合长表绘制分组散点) streams

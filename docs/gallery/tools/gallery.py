@@ -24,7 +24,7 @@ H1 = re.compile(r"^#\s+(.+?)\s*$", re.M)
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
 # Learning order first; the rest alphabetical. A page not listed goes last.
-ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "bar", "line", "composition", "chart", "tree", "projection"]
+ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "bar", "line", "area", "composition", "chart", "tree", "projection"]
 
 DIRECTIVES = set("import draw each layer page".split())
 CONSTRUCTORS = set(
@@ -99,10 +99,11 @@ def figure_data(md, match):
     start = text.rfind("\n", 0, max(0, end - 1)) + 1
     marker = text[start:end].strip()
     if marker.startswith("<!-- data"):
-        table = re.fullmatch(r"<!-- data ([A-Za-z_][A-Za-z_0-9]*) -->", marker)
+        name = r"[A-Za-z_][A-Za-z_0-9]*"
+        table = re.fullmatch(rf"<!-- data (?:({name})/)?({name}) -->", marker)
         if not table:
             raise ValueError(f"invalid table marker: {marker}")
-        sidecar = md.with_suffix("") / f"{table[1]}.tsv"
+        sidecar = md.parent / (table[1] or md.stem) / f"{table[2]}.tsv"
     else:
         sidecar = md.with_suffix(".tsv")
         if not sidecar.is_file():

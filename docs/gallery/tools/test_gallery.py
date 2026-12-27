@@ -79,7 +79,14 @@ class GalleryPages(unittest.TestCase):
             self.assertEqual(total, 3)
             self.assertEqual([f["data"]["tables"] for f in pages[0]["figs"]],
                              [{"rain": "x\n2\n"}, {"week": "x\n3\n"}, {"example": "x\n1\n"}])
-            for name in ["missing", "", "../rain", "rain.tsv", "2rain"]:
+            (root / "other").mkdir()
+            (root / "other" / "week.tsv").write_text("x\n4\n", encoding="utf-8")
+            page.write_text("<!-- data other/week -->\n" + pair.format("a"), encoding="utf-8")
+            pages, total, problems = build(root)
+            self.assertEqual(problems, [])
+            self.assertEqual(pages[0]["figs"][0]["data"]["tables"], {"week": "x\n4\n"})
+            for name in ["missing", "", "../rain", "rain.tsv", "2rain", "/rain",
+                         "line/", "line/2rain", "a/b/c", "a/../b"]:
                 with self.subTest(name=name):
                     page.write_text(f"<!-- data {name} -->\n" + pair.format("a"), encoding="utf-8")
                     self.assertEqual(len(build(root)[2]), 1)

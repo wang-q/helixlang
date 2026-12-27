@@ -120,7 +120,7 @@ impl<'a> Site<'a> {
                 // unless the option itself was written inside that call.
                 if k.name == "style"
                     || (owner == "chart"
-                        && (k.name == "scatter"
+                        && (matches!(k.name.as_str(), "scatter" | "area")
                             || ["legend_key", "interpolate", "fading"]
                                 .into_iter()
                                 .any(|name| Key::find(nested, name).is_some())))

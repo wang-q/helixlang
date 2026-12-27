@@ -37,6 +37,9 @@
 [折线图](topics/line.md)覆盖 [20 个参考例](design/24-line-charts.md#逐例清单)和行序对照。
 [插值](spec/chart.md#折线的插值)在分段与定轴后执行。有效段、端点宽度和排字见[折线库](INTEGRATIONS.md#折线库)，换表、取峰和导出见[折线图验收](maintenance/data-graphics.md#折线图验收)。
 
+[面积图](topics/area.md)覆盖 [19 个参考例](design/25-area-charts.md#逐例清单)，另有月份对齐的对照。
+[面积系列](spec/chart.md#面积与区间带)负责填到零线或在两列端点之间填色。[面积库](INTEGRATIONS.md#面积库)计算同序累计与构成比。换表、区间相交和百万行导出见[面积图验收](maintenance/data-graphics.md#面积图验收)。
+
 ## 大规模系统发育树
 
 本轮暂缓，保留以下核对项目。

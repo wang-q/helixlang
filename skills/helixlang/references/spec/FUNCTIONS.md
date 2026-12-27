@@ -11,7 +11,7 @@ draw line("parse","ir", stroke="hot", width=2, arrow="end");
 `rect` 画矩形，`circle` 画圆，`line` 用名字连接它们。`size` 给出矩形的宽和高，
 `width` 指定连线的粗细，`arrow` 把箭头放在终点。调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
-本页按作图任务列出 HelixLang 的 64 个函数名。HelixExpr 的公共函数见该项目的文档。
+本页按作图任务列出 HelixLang 的 65 个函数名。HelixExpr 的公共函数见该项目的文档。
 每个 `hxs` 示例都可单独运行，`usepic` 需要 Rust 调用方先注册图块 `dot`。末尾没有分号的表达式返回值。
 
 签名中的 `→` 指向调用结果。中文说明参数的含义，`r=半径` 中的 `r` 是要写进图稿的参数名。
@@ -914,7 +914,7 @@ chart(一角, 对角, 选项…) → 图表
 ```
 
 用两个对角点确定[图表的绘图区](chart.md)，绘制前至少添加一个系列。
-[折线](#line)、[散点](#scatter)、[柱形](#bar)和[直方图](#histogram)都可以直接给命名参数，或传入一个系列选项组。
+[折线](#line)、[面积](#area)、[散点](#scatter)、[柱形](#bar)和[直方图](#histogram)都可以直接给命名参数，或传入一个系列选项组。
 
 ```hxs
 draw chart([0,0],[160,90])
@@ -929,6 +929,22 @@ options(x=[0,1,2], width=2) as @series;
 draw chart([0,0],[160,100], y_axis=options(grid=true))
     | line(@series | with(y=[1,3,2], stroke="warm"))
     | line(@series | with(y=[2,1,3], stroke="accent"));
+```
+
+#### `area`
+
+```text
+area(图表, x=横坐标列, y=读数列, 选项…) → 图表
+area(图表, x=横坐标列, low=下界列, high=上界列, 选项…) → 图表
+area(图表, 系列选项组) → 图表
+```
+
+把[面积系列](chart.md#面积与区间带)追加到图表。给出 `y` 时填到零线。给出上下界时，叠加的折线可取独立读数。
+
+```hxs
+draw chart([0,0],[160,90])
+    | area(x=[0,1,2],low=[1,2,1],high=[3,5,4],fill=alpha("accent",0.3))
+    | line(x=[0,1,2],y=[1.5,4,3],stroke="accent");
 ```
 
 #### `scatter`

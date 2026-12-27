@@ -103,7 +103,7 @@ draw chart([40,30],[360,210],
 图上分别相距 32 和 128。第 3 秒的两个点都在横坐标 136 处。
 预测值为 52%，实测值为 58%，误差线从 50% 延伸到 66%，对应纵坐标 120 和 148.8。
 
-每个系列独立读取 `x`、`y` 和可选的列。写 `data=@chart` 时，字符串指定记录字段，数组直接给出该列的值。
+每个系列独立读取横纵坐标列和可选的列。写 `data=@chart` 时，字符串指定记录字段，数组直接给出该列的值。
 同一系列的列都须非空、等长，并与表的行数相符。省略 `data` 时各列都用[数组](data.md#数据图表)。
 数值列只接受有限数。空单元格、字段缺失或列长不一致都会[报错](diagnostics.md#图表系列)。
 
@@ -111,7 +111,7 @@ draw chart([40,30],[360,210],
 再把折线系列的 `data` 改成 `@later`，折线就只连接第 1、3、6、10 秒的四个读数。
 
 若用 `--columns chart.tsv` 传入全数值表，`@chart` 的值为表名。
-上例中散点系列可以单独使用这份输入。折线和散点共用记录时仍用 `--data`。
+上例中的散点系列和[面积系列](#面积与区间带)可以单独使用这份输入。折线和散点共用记录时仍用 `--data`。
 适用的轴、标记与行数上限见[从 TSV 读表](../HELIXLANG.md#294-从-tsv-读表)。
 
 ### 数值精度
@@ -127,7 +127,7 @@ draw chart([40,30],[360,210],
 
 ## 范围与刻度
 
-数值轴默认取所有系列的极值。纵轴包括误差端点。柱形的读数轴还要包括零和堆叠后的端点。
+数值轴默认取所有系列的极值。纵轴包括误差端点和面积的两条边界。柱形的读数轴还要包括零和堆叠后的端点。
 只有一个数值时，线性轴向两端各扩展该值绝对值的十分之一，至少扩展 1。
 显式给出 `min` 或 `max` 时只替换相应的一端。最终范围必须递增并包含全部数据和误差端点。
 在线性轴上，两端分别映射到绘图区的两边，中间值按比例插入。
@@ -204,7 +204,7 @@ draw chart([0,0],[240,120], y_axis=options(min=0, max=6))
 
 标记的局部原点 `[0,0]` 对准样本中心，偏心图形不按包围盒重新居中。样本先经[轴映射](#范围与刻度)得到位置，再放置局部几何；外层组的旋转作用于偏移方向，缩放只取符号，标记的半径、短直线长度和描边宽度保持原值。对数变换只作用于数据值。分类横轴和反序输入保留原行序，同一位置的两个样本都绘制。误差线先于同一样本的标记绘制，零误差不画误差线。标记不影响轴范围；改变半径不会移动样本中心或刻度。
 
-`mark` 支持选项绑定、`with` 替换、直接命名参数和 `scatter(@series)`。`options(mark=@dot)` 可先于图表构造；只有散点系列实际消费时才检查组和子项。同一个组值可以交给多个系列和面板，替换某个系列的选项不修改原值。路径记号值及其数组仍可用于路径，但在散点中报错；`line`（包括孤立样本折线）、`bar` 和 `histogram` 收到组标记也报错。宿主提供的组记录经过与构造函数相同的字段和类型校验，缺字段、重复字段或伪造类型不会导致 panic。
+`mark` 支持选项绑定、`with` 替换、直接命名参数和 `scatter(@series)`。`options(mark=@dot)` 可先于图表构造；只有散点系列实际消费时才检查组和子项。同一个组值可以交给多个系列和面板，替换某个系列的选项不修改原值。路径记号值及其数组仍可用于路径，但在散点中报错；`line`（包括孤立样本折线）、`area`、`bar` 和 `histogram` 收到组标记也报错。宿主提供的组记录经过与构造函数相同的字段和类型校验，缺字段、重复字段或伪造类型不会导致 panic。
 
 图例也按样本的局部原点放置标记。只要图例中有自定义标记，或有系列使用 `legend_key`，整列就按每行样本的可见范围排版。
 自定义组取含描边的局部画框，内置线段、柱形和形状计入实际伸出量。同一行的所有样本共用局部原点，取各自画框的并集。
@@ -424,7 +424,7 @@ draw chart([40,30],[360,190],
 
 ## 复合图例
 
-在同一个 `chart` 中，折线和散点可以共用一行图例。给参加这一行的各个 `line`、`scatter` 写相同的 `legend_key=[映射名,数据键]`。
+在同一个 `chart` 中，折线、面积和散点可以共用一行图例。给参加这一行的各个 `line`、`area`、`scatter` 写相同的 `legend_key=[映射名,数据键]`。
 两项都是文本，分别按原值比较，区分大小写。例如 `["group","A"]` 和 `["panel","A"]` 分属两行。键只用于图例，不参与选列、分组、排序或定轴。
 
 ```hxs
@@ -474,7 +474,7 @@ B 只有一个暖色圆点，第二行的 A 先画虚线再画蓝点。把折线
 - 同一键可以有一个或多个系列。未给标签时报出该键和第一个参与系列，给了两次则指出两个系列，即使文字相同也报错。
   未写 `legend_key` 的系列保持独立，即使文字、颜色或数据相同也不会合并。`bar` 和 `histogram` 只接受独立图例。
 - 每个系列用自己的画笔和标记。`line` 至少有一段含两个样本时画线样，只有孤立样本时画实心或描边标记，虚线间隔不用于标记。
-  误差线和误差带不进入图例。参与关联的样本必须有可见内容，全透明的线样和没有可见子项的标记都会报错。
+  `area` 用填充的矩形表示。误差线和误差带不进入图例。参与关联的样本必须有可见内容，全透明的线样和没有可见子项的标记都会报错。
 - 格内叠画次序与系列绘制次序相同。按[样本画框](#自定义散点标记)确定共同原点和文字起点，每行只写一次文字。
   标记内每个可见子项在每个数据位置和图例里各放置一次。数值表的散点仍按系列批量存储。
 
@@ -1113,4 +1113,75 @@ each [[0,"step-after"],[238,"step-before"],[476,"step-mid"]] as [@x,@mode] {
 需要按观测时刻排序时可先用 `sort_by`，需要[按行程折返](../topics/line.md#保留行序或按横坐标排序)时使用默认连接。
 逐点误差棒只画在原观测处。填色的误差带只接受 `"linear"`，避免独立插值的上下边界相交。
 
-[图表测试](../../tests/chart.rs)检查数据、刻度和分段。[插值测试](../../tests/lines/interpolation.rs)检查拐点、控制点和观测位置。[柱形测试](../../tests/bars/main.rs)检查两个方向的端点、缺组和标签。[复合图例测试](../../tests/chart_legend.rs)检查键、画框和来源。[刻度的设计依据](../DESIGN.md#线性图表的刻度与系列)记录与 PGF 的对照。
+## 面积与区间带
+
+`area` 用同一列横坐标确定两条边界的位置，填满两条边界之间的区域。每个系列选一种写法。
+
+| 列 | 范围与读数 |
+| --- | --- |
+| `x` 和 `y` | 从零量到 `y`，正负读数可以相邻。纵坐标范围须包含零，不能用对数纵轴 |
+| `x`、`low` 和 `high` | 两列端点各自参与定轴，每行须有 `low ≤ high`。两端都为正时可以用对数纵轴 |
+
+列可以是数组或[表中的字段](#表与列)。`y` 与上下界不能混用。`area` 不接收 `error`。有一列中心值和对称误差时，见[折线与误差带](#折线与误差带)。若另有一列实测均值，在同一张图上用 `line` 或 `scatter` 画出[均值和区间](../topics/area.md#在温度区间中画均值)。
+
+```hxs
+[0,1,2,4,5] as @times;
+[4,6,5,6,7] as @high;
+options(x=@times,gap=1,interpolate="step-after",legend_key=["site","A"]) as @series;
+draw rect([-18,-32],[372,138],fill="bg",stroke="none");
+draw chart([8,0],[288,120],x_axis=options(ticks=options(step=1)),
+    y_axis=options(min=0,max=8,ticks=options(step=2),grid=true))
+    | area(@series | with(low=[1,2,0,2,3],high=@high,fill=alpha("accent",0.45),legend="A"))
+    | line(@series | with(y=@high,stroke="accent",width=2));
+```
+
+<!-- fig area-edges -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -138 390 170" width="390" height="170">
+<rect x="-18" y="-138" width="390" height="170" rx="0" fill="#04060a"/>
+<path d="M 8 -0 L 8 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="8" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 64 -0 L 64 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="64" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<path d="M 120 -0 L 120 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2</text>
+<path d="M 176 -0 L 176 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="176" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3</text>
+<path d="M 232 -0 L 232 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="232" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4</text>
+<path d="M 288 -0 L 288 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="288" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">5</text>
+<path d="M 8 -0 L 288 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 8 -0 L 3 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-1" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
+<path d="M 8 -30 L 288 -30" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 8 -30 L 3 -30" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-1" y="-25.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">2</text>
+<path d="M 8 -60 L 288 -60" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 8 -60 L 3 -60" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-1" y="-55.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">4</text>
+<path d="M 8 -90 L 288 -90" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 8 -90 L 3 -90" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-1" y="-85.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6</text>
+<path d="M 8 -120 L 288 -120" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 8 -120 L 3 -120" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-1" y="-115.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
+<path d="M 8 -0 L 8 -120" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 8 -60 L 64 -60 L 64 -90 L 120 -90 L 120 -75 L 120 -0 L 120 -30 L 64 -30 L 64 -15 L 8 -15 Z" fill="#73d9ff73"/>
+<path d="M 232 -90 L 288 -90 L 288 -105 L 288 -45 L 288 -30 L 232 -30 Z" fill="#73d9ff73"/>
+<path d="M 305 -106.4 L 325 -106.4 L 325 -114.4 L 305 -114.4 Z" fill="#73d9ff73"/>
+<path d="M 305 -110.4 L 325 -110.4" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<text x="332" y="-106" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">A</text>
+<path d="M 8 -60 L 64 -60 L 64 -90 L 120 -90 L 120 -75" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+<path d="M 232 -90 L 288 -90 L 288 -105" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+从 0 到 1，两条边界保持在 1 和 4。在 1 处两端同时升到 2 和 6。横坐标 2 与 4 之间的空白宽 112 个逻辑像素。图例中先画色块，再叠画实线。
+
+- 数值横坐标和[分类横轴](#分类轴与柱形)上的类别位置都不能倒退。直线和阶梯允许[同一时刻的相邻读数](../topics/area.md#按日历间距填色)。不同的横坐标须映射到不同的位置。纵轴只接受数值。
+- `gap` 按[折线的间距规则](#折线与误差带)分段。每段至少跨两个不同的横坐标，首尾分别闭合。孤立样本可以[另画散点](../topics/area.md#缺测时段单独填色)。
+- 两条边界共用[插值方式](#折线的插值)。阶梯按同一方向确定跳变位置。`"monotone"` 要求每段的横坐标严格递增。上下界可以相切，若平滑后在相邻两行之间出现下界高于上界的区间，报出这两行的行号。单列读数可以穿过零线。
+- `fill` 默认为正文色，可给单色或两色渐变。`shading` 和渐变范围分别作用于每一段。无填色和全透明填色都报错。只描一侧时另用 `line`，不能给 `area` 指定 `stroke`。色块可以与折线和点共用[一行图例](#复合图例)。
+- 多个面积系列按调用次序叠画。`stacked` 只对分类柱形起作用。用[面积库](../INTEGRATIONS.md#面积库)计算各层的累计端点或构成比。
+
+[图表测试](../../tests/chart.rs)检查数据、刻度和分段。[面积测试](../../tests/areas/main.rs)检查边界、覆盖次序和累计值。[插值测试](../../tests/lines/interpolation.rs)检查拐点、控制点和观测位置。[柱形测试](../../tests/bars/main.rs)检查两个方向的端点、缺组和标签。[复合图例测试](../../tests/chart_legend.rs)检查键、画框和来源。[刻度的设计依据](../DESIGN.md#线性图表的刻度与系列)记录与 PGF 的对照。

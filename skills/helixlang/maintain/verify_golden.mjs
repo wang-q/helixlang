@@ -65,13 +65,13 @@ for (const section of ['topics', 'spec']) {
       const [, code, name, golden] = fig;
       const start = text.lastIndexOf('\n', fig.index - 2) + 1;
       const marker = text.slice(start, fig.index).trim();
-      const explicit = /^<!-- data ([A-Za-z_][A-Za-z_0-9]*) -->$/.exec(marker);
+      const explicit = /^<!-- data (?:([A-Za-z_][A-Za-z_0-9]*)\/)?([A-Za-z_][A-Za-z_0-9]*) -->$/.exec(marker);
       if (marker.startsWith('<!-- data') && !explicit) {
         console.error(`Invalid table marker in ${section}/${file} (${name}): ${marker}`);
         process.exit(2);
       }
-      const key = explicit ? explicit[1] : stem;
-      const table = join(dir, explicit ? stem : '', key + '.tsv');
+      const key = explicit ? explicit[2] : stem;
+      const table = join(dir, explicit ? explicit[1] || stem : '', key + '.tsv');
       const data = explicit || existsSync(table)
         ? { tables: { [key]: readFileSync(table, 'utf8') } } : undefined;
       cases.push({ file, data, name, code, golden });

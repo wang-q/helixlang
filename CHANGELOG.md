@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+Use `area(x=…,y=…)` to fill between a signed series and zero, or supply
+`x`, `low` and `high` for a ribbon. Areas share interpolation, gaps and
+legend rows with lines. Monotone interpolation reports any pair of rows
+where the lower boundary crosses above the upper one.
+
 Line series now support `interpolate="step-after"`, `"step-before"`,
 `"step-mid"` and `"monotone"`. The default `"linear"` keeps input order.
 Interpolation follows gap detection and axis mapping. Error bands require
@@ -21,7 +26,7 @@ Use `hxs --profile` to report expression work by source location on stderr,
 including charges before a failure. Rust hosts can use `execute_with_profile`
 and `compile_with_loader_and_profile` with a `WorkProfile`.
 
-The CLI accepts numeric scatter tables with `--columns`. Rust callers
+The CLI accepts numeric scatter and area tables with `--columns`. Rust callers
 can pass `Var::Columns` from `table::read_columns`. Update exhaustive
 matches on `Var` and `Item` for the new variants. For `Item::Markers(batch)`,
 read `batch.centers()` or iterate over `batch.paths()` in paint order.
@@ -34,12 +39,14 @@ for `dot` and `barred`, and `import("groups.hxs") as @by;` for
 `@table:rows(columns,rows)` to build records from inline arrays, preserving
 column order and cell types. Use
 `import("lines.hxs") as @lines;` for `runs`, `trail` and `spread`.
-All four work without a project file table.
+Use `import("areas.hxs") as @areas;` for `stack` and `normalize` on aligned
+nonnegative series. All five work without a project file table.
 
 HXS files can import the final value of a local expression program with
 `import("./dot.hxs") as @dot;`. When migrating from an earlier 0.4 development
 build, add `./` to sibling imports, including local files named `marks.hxs`,
-`groups.hxs`, `lines.hxs` or `table.hxs`. Bare names select only embedded libraries. Relative
+`groups.hxs`, `lines.hxs`, `areas.hxs` or `table.hxs`. Bare names select only
+embedded libraries. Relative
 paths such as `lib/dot.hxs` still resolve inside the project. Diagnostics and profiles
 use names such as `std:marks.hxs` for embedded sources.
 

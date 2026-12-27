@@ -65,7 +65,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 | 选项 | 用途 |
 | --- | --- |
 | `--profile` | 将[求值工作量](#求值工作量)写到标准错误 |
-| `--columns 路径` | 读入[数值散点表](HELIXLANG.md#294-从-tsv-读表)，文件主名绑定为文本 |
+| `--columns 路径` | 读入[散点或面积系列的数值表](HELIXLANG.md#294-从-tsv-读表)，文件主名绑定为文本 |
 | `--data 路径` | 读入一份 TSV。可重复，按[文件主名](HELIXLANG.md#294-从-tsv-读表)绑定整张表 |
 | `--font 路径`、`--bold-font 路径`、`--italic-font 路径` | 指定正体、粗体、斜体的字体文件 |
 | `-o 路径`、`--out 路径` | 指定输出文件或目录 |

@@ -148,7 +148,7 @@ draw line("a","b", arrow="end");
 | `wedge` | `wedge([0,0], r=[8,30], angle=[0,90])` | 环形扇区。内半径可为零，须小于外半径。 |
 | `rect` | `rect([0,0],[60,30], corner=4)` | 矩形。也可用 `rect([30,15], size=[60,30])`，或用 `rect(@points, fit=true)` 包住一组点。 |
 | `ellipse` | `ellipse([30,15], size=[60,30])` | 椭圆。由外接盒、内文或 `fit=true` 确定大小。 |
-| `chart` | `chart([0,0],[200,100]) \| line(x=[0,1], y=[3,4])` | 两角定坐标框。`x_axis`、`y_axis` 和系列都接收选项组。折线、散点、条形图和直方图见 §2.13。 |
+| `chart` | `chart([0,0],[200,100]) \| line(x=[0,1], y=[3,4])` | 两角定坐标框。`x_axis`、`y_axis` 和系列都接收选项组。折线、面积图、散点、条形图和直方图见 §2.13。 |
 | `grid` | `grid([0,0],[80,60],[20,10])` | 网格。步长可用一个数或 `[dx,dy]`，也可写在 `step` 里。`phase="corner"` 从给定框角起算。 |
 | `circle` | `circle([0,0],12, name="a")` | 圆。半径也可以写成 `r=12`。`through="p"` 让圆经过命名点，`fit=true` 包住一组点。 |
 | `meet` | `meet("a","b", take="above", name="c")` | 求两个命名对象的交点。只有一个交点时可省去 `take`。 |
@@ -331,7 +331,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
 | `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
 | `style` | 选项值，如 `style=@edge` 或 `style=options(stroke="accent")`。覆盖次序见 §2.4 | 无 |
-| `gap` | `row` 的段间距，也可给 `[段间距,行间距]`。形状或标注上指定字与边框的距离。树上指定纵向间距，折线系列上指定横坐标差的断开阈值 | 段间距 6，行间距按内容算。`label` 为 0，`pin` 为 3ex。树为 40，系列默认不断开 |
+| `gap` | `row` 的段间距，也可给 `[段间距,行间距]`。形状或标注上指定字与边框的距离。树上指定纵向间距，折线和面积系列上指定横坐标差的断开阈值 | 段间距 6，行间距按内容算。`label` 为 0，`pin` 为 3ex。树为 40，系列默认不断开 |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` |
 | `depth` | `tree` 量根到最远叶的横向距离，`tidy` 量父子框的间隔。树取非负数，计时树取正数（§2.6）。顶层 `group` 指定层内绘制顺序，可为负数（§2.11） | `tree` 必写，`group` 为 `0` |
 | `mode` | 树用 `phylogram` / `cladogram` / `tidy` / `chronogram`，投影用 `ortho` / `perspective` | 树用 `phylogram`，投影用 `ortho` |
@@ -379,13 +379,14 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `about` / `minor` | 期望的主刻度间隔数与每段的小刻度数 | `5`、`0` |
 | `logarithmic` / `grid` | 数值轴取对数或在主刻度画网格的标志。分类轴也收 `grid` | 关 |
 | `categorical` / `autorotate` | 指定分类轴 / 分类横轴标签自动旋转 | 关 |
-| `line` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 |
+| `line` / `area` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 |
 | `stacked` | 标志。堆叠柱形系列 | 并排 |
 | `data` | 系列引用的表 | 无 |
 | `x` / `y` / `upper` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 |
+| `low` / `high` | 面积系列下界与上界的列名或数组 | 同时给出时替代 `y` |
 | `error` / `legend` | 系列的误差列或数组、图例文字 | 无 |
-| `interpolate` | 图表折线的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` |
-| `legend_key` | 折线或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 |
+| `interpolate` | 图表折线与面积边界的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` |
+| `legend_key` | 折线、面积或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 |
 
 #### 线型与填充
 
@@ -1003,14 +1004,15 @@ draw on_path("route",0.5)
   全是数字的编号列会丢失前导零，需保留时由调用方以文本传入。
 - 表格导入不换算单位。把 kb 映射到逻辑像素的比例由图稿或调用方指定。
 
-数值散点还可以用 `hxs single.hxs --columns samples.tsv`。文件与列名沿用上面的规则，
+数值散点和面积图还可以用 `hxs single.hxs --columns samples.tsv`。文件与列名沿用上面的规则，
 所有列都须为数值列。`--columns` 和 `--data` 共用表名，重复时报错。
 此时 `@samples` 的值是文本 `"samples"`，可传给库函数。
 `scatter(data=@samples,x="x",y="y")` 按该名称选择本次编译传入的数值表。
 图稿或库也可以直接写出表名，无法据此打开文件或读取普通变量。
 需要逐行执行 `map` 或 `filter` 时使用 `--data`。
 
-数值表只用于数值轴和内置标记的散点，`x`、`y` 和可选的 `error` 都须写列名。
+数值表要求两轴均为数值轴。散点使用内置标记，面积系列使用 `y` 或成对的 `low`、`high`。
+包括 `x` 和散点可选的 `error` 在内，所有数据列都须写列名。
 一幅图的数值表系列合计最多 1,000,000 行，同表每用一次都要计入。
 此限额与表达式求值额度分别计算。
 
@@ -1090,17 +1092,21 @@ draw line([0,40],[80,40], stroke="warm");
 `draw chart([0,0],[200,100]) | line(x=[0,1,2], y=[2,4,3]);`。
 `size` 设置刻度和图例字号，须大于零，默认 11。`color` 同时设置文字、轴与刻度的颜色。
 
-每个系列给出 `x` 和 `y`。列用数组，写了 `data` 也可用字段名，详见[表与列](chart.md#表与列)。
+每个系列给出 `x` 和 `y`，面积系列也可用 `low` 和 `high` 替代 `y`。列用数组，写了 `data` 也可用字段名，详见[表与列](chart.md#表与列)。
 [数值列](chart.md#数值精度)以 `f64` 计算。`legend` 给出图例文字。
-在同一张 `chart` 中，`line` 和 `scatter` 可以用相同的 `legend_key=["group","A"]` 共用一行[复合图例](chart.md#复合图例)。
+在同一张 `chart` 中，`line`、`area` 和 `scatter` 可以用相同的 `legend_key=["group","A"]` 共用一行[复合图例](chart.md#复合图例)。
 每个键恰有一个系列给 `legend`。图例行按给出文字的系列次序排列，行内样本按所有参与系列的次序叠画。省略键时同名标签也各占一行。
 
 - [`line`](chart.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
-  `mark` 用于散点，折线仅在有孤立样本时接受此项。`scatter` 的 `mark` 还可以是一个已求值的匿名 `group([...])`，作为自定义标记：组内只收绝对数值圆心和正半径的 `circle`，以及两个不同绝对数值端点的 `line`，选项限 `fill`、`stroke`、`width`；按数组次序绘制，局部原点对准样本，半径和线宽不随外层缩放改变。组自身的变换、名字、裁切和样式以及路径记号数组都不收；`line`、`bar` 和 `histogram` 不接受组标记。图例按同一局部几何放置，详见[自定义散点标记](chart.md#自定义散点标记)。
+  `mark` 用于散点，折线仅在有孤立样本时接受此项。`scatter` 的 `mark` 还可以是一个已求值的匿名 `group([...])`，作为自定义标记：组内只收绝对数值圆心和正半径的 `circle`，以及两个不同绝对数值端点的 `line`，选项限 `fill`、`stroke`、`width`；按数组次序绘制，局部原点对准样本，半径和线宽不随外层缩放改变。组自身的变换、名字、裁切和样式以及路径记号数组都不收；`line`、`area`、`bar` 和 `histogram` 不接受组标记。图例按同一局部几何放置，详见[自定义散点标记](chart.md#自定义散点标记)。
   折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。[`fading`](painting.md#淡出) 分别作用于各段的连线，误差带、误差棒、孤立点和图例不随之淡出。
-  [`interpolate`](chart.md#折线的插值) 只用于图表的 `line` 系列。按行序和 `gap` 分段，定轴后在各段内连接。
+  [`interpolate`](chart.md#折线的插值) 适用于 `line` 和 `area` 系列。按行序和 `gap` 分段，定轴后在各段内连接。
   默认用直线，三种阶梯分别在后一项、前一项或两者的显示位置中间切换读数。`"monotone"` 用过点三次曲线，各段内映射后的横坐标须严格递增。
   误差棒只标实测点，误差带只接受 `"linear"`。
+- [`area`](chart.md#面积与区间带) 用 `y` 填到零线，或填在 `low` 与 `high` 之间。每行下界不能超过上界。两端参与定轴。
+  横坐标不能倒退，不同位置映射后须能分开。按正的有限数 `gap` 分段后，每段至少跨两个不同位置，分别闭合。
+  `interpolate` 同时用于两侧。独立上下界在平滑后交叉时报错。用 `fill` 和 `shading` 填色，省略时用正文色。描边另用折线。
+  堆叠时用[内置库](programs.md#静态导入) `areas.hxs` 计算每层的上下界。
 - [`bar`](chart.md#分类轴与柱形) 要求恰有一根分类轴。分类横轴画纵向柱形，[分类纵轴](chart.md#分类纵轴与条形)画横向条形。
   读数所在的数值轴必须包含零及所有端点。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。正负值从零分开累计。
 - [`histogram`](chart.md#直方图) 要求数值横轴、右端点列 `upper` 和包含零的数值纵轴。

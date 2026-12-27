@@ -77,32 +77,39 @@ fn tangent(a: P, b: P, c: P) -> f64 {
     p.abs().min(2. * s0.abs()).min(2. * s1.abs()).copysign(p)
 }
 
+// The two area edges and any separately drawn line use the same controls.
+// Work in local coordinates until both edges have been checked for crossing.
+pub(super) fn cubics(pts: &[P]) -> impl Iterator<Item = [P; 4]> {
+    debug_assert!(pts.len() >= 3);
+    let mut slope = tangent(pts[0], pts[1], pts[2]);
+    pts.windows(2).enumerate().map(move |(i, pair)| {
+        let (a, b) = (pair[0], pair[1]);
+        let dx = b.x as f64 - a.x as f64;
+        let dy = b.y as f64 - a.y as f64;
+        let endpoint = || (3. * dy / dx - slope) * 0.5;
+        let (left, right) = match (i, pts.get(i + 2)) {
+            (0, _) => (endpoint(), slope),
+            (_, Some(&c)) => (slope, tangent(a, b, c)),
+            (_, None) => (slope, endpoint()),
+        };
+        let control = |p: P, h: f64, t: f64| {
+            P::new((p.x as f64 + h) as f32, (p.y as f64 + h * t) as f32)
+        };
+        slope = right;
+        [a, control(a, dx / 3., left), control(b, -dx / 3., right), b]
+    })
+}
+
 impl Plot<'_, '_> {
     pub(super) fn monotone(&mut self, pts: &[P], style: Style) {
         // A single open subpath keeps the dash phase across all intervals.
-        let mut segs = Vec::with_capacity(pts.len() - 1);
-        let mut slope = tangent(pts[0], pts[1], pts[2]);
-        for (i, pair) in pts.windows(2).enumerate() {
-            let (a, b) = (pair[0], pair[1]);
-            let dx = b.x as f64 - a.x as f64;
-            let dy = b.y as f64 - a.y as f64;
-            let endpoint = || (3. * dy / dx - slope) * 0.5;
-            let (left, right) = match (i, pts.get(i + 2)) {
-                (0, _) => (endpoint(), slope),
-                (_, Some(&c)) => (slope, tangent(a, b, c)),
-                (_, None) => (slope, endpoint()),
-            };
-            let control = |p: P, h: f64, t: f64| {
-                self.frame
-                    .apply(P::new((p.x as f64 + h) as f32, (p.y as f64 + h * t) as f32))
-            };
-            segs.push(Seg::Curve {
-                c1: control(a, dx / 3., left),
-                c2: control(b, -dx / 3., right),
-                to: self.frame.apply(b),
-            });
-            slope = right;
-        }
+        let segs = cubics(pts)
+            .map(|[_, c1, c2, to]| Seg::Curve {
+                c1: self.frame.apply(c1),
+                c2: self.frame.apply(c2),
+                to: self.frame.apply(to),
+            })
+            .collect();
         self.compiler.push(Item::Path {
             subpaths: vec![Subpath {
                 start: self.frame.apply(pts[0]),

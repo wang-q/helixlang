@@ -53,7 +53,8 @@ fn optional_second(key: &str) -> bool {
 // annotations, series and projected objects, including interleaved kinds.
 pub(super) fn repeated(owner: &str, key: &str) -> bool {
     matches!(key, "label" | "pin" | "collapse" | "branch" | "p")
-        || (owner == "chart" && matches!(key, "line" | "scatter" | "bar" | "histogram"))
+        || (owner == "chart"
+            && matches!(key, "line" | "scatter" | "bar" | "histogram" | "area"))
         || (owner == "project" && matches!(key, "line" | "point" | "face" | "text"))
 }
 
@@ -512,7 +513,7 @@ pub(super) fn option(
         }
         "bg" | "color" | "stroke" | "fill" => Some(ast::Value::Color(eval::ink(value)?)),
         "line" | "point" | "face" | "text" | "scatter" | "bar" | "histogram"
-        | "x_axis" | "y_axis" | "ticks" | "pinedge" | "decorate" | "branch"
+        | "area" | "x_axis" | "y_axis" | "ticks" | "pinedge" | "decorate" | "branch"
         | "collapse" | "style"
             if kind(value) == Some("options") =>
         {

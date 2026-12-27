@@ -154,6 +154,18 @@ draw chart([0,0],[120,60])
 2:7  Each error band segment needs at least two samples
 ```
 
+[区间带](chart.md#面积与区间带)在每个位置都要满足下界不高于上界。下面三项分别为 0 到 1、5 到 5、5 到 8。第二项处两条边界相遇，但在第一项和第二项之间，平滑后的下界会越过上界。诊断指向插值选项，并给出发生交叉的区间。将 `"monotone"` 换成 `"linear"` 后可保留这三对原值。
+
+```hxs-error
+draw chart([0,0],[170,110])
+    | area(x=[8,9,10],low=[0,5,5],high=[1,5,8],
+        interpolate="monotone");
+```
+
+```text
+3:9  Monotone area boundaries cross between data rows 1 and 2. Use linear interpolation or revise the endpoints
+```
+
 自定义散点标记在系列构造时一次校验全部子项，错误指出从 1 起算的子项序号和字段。样本只有一行或多行时诊断相同，也不会等到重复放置才报告。下面第二项的 `name` 不在自定义标记允许的字段中：
 
 ```hxs-error

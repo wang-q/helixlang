@@ -92,6 +92,19 @@ const orderError = compile(badOrder, lineInput).diagnostics[0];
 assert.equal(orderError.line, 2);
 assert.match(orderError.msg, /strictly increasing.*row 3/);
 
+// Adjacent bands share the cumulative edge in either worker entry point.
+const areaDemo = file('../INTEGRATIONS.md').toString()
+  .split('### 面积库\n')[1].split('```hxs\n')[1].split('\n```')[0];
+const areaInput = {entry: 'bands.hxs', files: {}};
+const bands = draw('draw chart([0,0],[180,80])' +
+  ' | area(x=[0,1,2],low=[0,0,0],high=[2,3,1],fill="accent")' +
+  ' | area(x=[0,1,2],low=[2,3,1],high=[3,4,4],fill="warm");');
+assert.equal(draw(areaDemo).svg, bands.svg);
+assert.equal(draw(areaDemo, areaInput, true).plain_svg, bands.svg);
+const negative = compile(areaDemo.replace('[1,1,3]', '[1,-1,3]'), areaInput).diagnostics[0];
+assert.equal(negative.file, 'std:areas.hxs');
+assert.match(negative.msg, /`map` item 2.*`scan` item 2.*bands\.hxs:4:/s);
+
 // Horizontal bars still report physical columns and the original axis option.
 const rows = "draw chart([0,0],[200,80],y_axis=options(categorical=true))\n" +
   "    | bar(data=@rows,x='n',y='group');";

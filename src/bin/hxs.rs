@@ -130,7 +130,7 @@ struct Cli {
     #[arg(long, value_name = "PATH")]
     data: Vec<PathBuf>,
 
-    /// Read a numeric TSV for scatter. @name evaluates to the file stem.
+    /// Read a numeric TSV for scatter or area. @name evaluates to the file stem.
     #[arg(long, value_name = "PATH")]
     columns: Vec<PathBuf>,
 }

@@ -1,7 +1,8 @@
 //! Data visualization in a local plot rectangle.
+mod area;
 mod interpolate;
 
-use self::interpolate::Interpolation;
+use self::{area::Area, interpolate::Interpolation};
 use crate::compile::{
     Compiler,
     emit::grid::GRID_MAX,
@@ -87,6 +88,8 @@ impl Axis {
     }
 }
 
+// Position, reading, and error magnitude. For areas the latter two are
+// the forward and return edges, with zero as the implicit return edge.
 type Sample = (f64, f64, f64);
 
 fn runs(points: &[Sample], gap: f64) -> impl Iterator<Item = &[Sample]> {
@@ -113,6 +116,7 @@ struct Series {
     line: u32,
     batch: bool,
     bars: Option<Vec<f64>>,
+    area: Option<Area>,
     gap: f64,
     interpolation: Interpolation,
     scatter: bool,
@@ -324,6 +328,7 @@ fn samples(
     categories: Option<&mut Categories>,
     keys: &mut Keys,
     key: &Key,
+    interval: bool,
 ) -> Result<Vec<Sample>, Diag> {
     let source = keys.take("data");
     let table = source.as_ref().map(array).transpose()?;
@@ -336,9 +341,10 @@ fn samples(
     let x = keys
         .take("x")
         .ok_or_else(|| err(key, "Missing chart column `x`"))?;
+    let value = if interval { "high" } else { "y" };
     let y = keys
-        .take("y")
-        .ok_or_else(|| err(key, "Missing chart column `y`"))?;
+        .take(value)
+        .ok_or_else(|| err(key, format!("Missing chart column `{value}`")))?;
     let horizontal_bars = categories.as_ref().is_some_and(|c| c.on_y);
     let (xs, ys) = match categories {
         Some(c) if c.on_y => (numbers(&x)?, column(&y, table, |v| c.index(v))?),
@@ -349,7 +355,7 @@ fn samples(
         return Err(err(
             &y,
             format!(
-                "Chart columns must have equal length: x has {}, y has {}",
+                "Chart columns must have equal length: x has {}, {value} has {}",
                 xs.len(),
                 ys.len()
             ),
@@ -358,20 +364,23 @@ fn samples(
     // Keep physical column keys for diagnostics. Both bar orientations
     // use (slot, value, base) from here until plot placement.
     let (xs, ys) = if horizontal_bars { (ys, xs) } else { (xs, ys) };
-    let errors = if let Some(k) = keys.take("error") {
+    let third = if interval { "low" } else { "error" };
+    let offsets = if let Some(k) = keys.take(third) {
         let e = numbers(&k)?;
         if e.len() != xs.len() {
             return Err(err(
                 &k,
                 format!(
-                    "Chart columns must have equal length: x has {}, error has {}",
+                    "Chart columns must have equal length: x has {}, {third} has {}",
                     xs.len(),
                     e.len()
                 ),
             ));
         }
-        for (i, (&y, &delta)) in ys.iter().zip(&e).enumerate() {
-            if !(y.abs() + delta).is_finite() {
+        for (i, (&top, &delta)) in ys.iter().zip(&e).enumerate() {
+            if interval {
+                area::check_interval(&y, top, delta, i)?;
+            } else if !(top.abs() + delta).is_finite() {
                 return Err(err(
                     &k,
                     format!("Non-finite error endpoint at data row {}", i + 1),
@@ -385,7 +394,7 @@ fn samples(
     Ok(xs
         .into_iter()
         .zip(ys)
-        .zip(errors)
+        .zip(offsets)
         .map(|((x, y), e)| (x, y, e))
         .collect())
 }
@@ -593,6 +602,7 @@ impl Compiler<'_> {
         keys: &mut Keys,
         data: &Key,
         name: &str,
+        interval: bool,
     ) -> Result<Vec<Sample>, Diag> {
         let Some(crate::Var::Columns(id, columns)) =
             self.inputs.and_then(|vars| vars.get(name))
@@ -620,15 +630,17 @@ impl Compiler<'_> {
             Ok::<_, Diag>((k, values))
         };
         let (_, xs) = select("x")?;
-        let (_, ys) = select("y")?;
+        let (value, ys) = select(if interval { "high" } else { "y" })?;
         if xs.len() > 1_000_000 - self.column_rows {
             return Err(err(
                 data,
-                "Numeric scatter tables exceed 1000000 rows per figure",
+                "Numeric chart tables exceed 1000000 rows per figure",
             ));
         }
         self.column_rows += xs.len();
-        let errors = if has_error {
+        let offsets = if interval {
+            Some(select("low")?)
+        } else if has_error {
             Some(select("error")?)
         } else {
             None
@@ -636,9 +648,11 @@ impl Compiler<'_> {
         let mut points = Vec::with_capacity(xs.len());
         for (i, (&x, &y)) in xs.iter().zip(ys).enumerate() {
             let mut delta = 0.;
-            if let Some((key, values)) = &errors {
+            if let Some((key, values)) = &offsets {
                 delta = values[i];
-                if delta < 0. || !(y.abs() + delta).is_finite() {
+                if interval {
+                    area::check_interval(&value, y, delta, i)?;
+                } else if delta < 0. || !(y.abs() + delta).is_finite() {
                     return Err(err(
                         key,
                         format!(
@@ -669,17 +683,24 @@ impl Compiler<'_> {
             ));
         }
         let mut keys = self.keys(block(k)?);
+        let area = (k.name == "area")
+            .then(|| Area::read(&keys, k))
+            .transpose()?;
+        let interval = area.is_some_and(|a| a.interval);
         let interpolation = keys.take("interpolate");
         if let Some(key) = &interpolation
-            && k.name != "line"
+            && !matches!(k.name.as_str(), "line" | "area")
         {
-            return Err(err(key, "Only line series accept `interpolate`"));
+            return Err(err(key, "Only line and area series accept `interpolate`"));
         }
         let legend_key = keys.take("legend_key");
         if let Some(key) = &legend_key
-            && !matches!(k.name.as_str(), "line" | "scatter")
+            && !matches!(k.name.as_str(), "line" | "scatter" | "area")
         {
-            return Err(err(key, "Only line and scatter series accept `legend_key`"));
+            return Err(err(
+                key,
+                "Only line, scatter and area series accept `legend_key`",
+            ));
         }
         let legend = keys.take("legend");
         if let Some(label) = &legend {
@@ -691,7 +712,7 @@ impl Compiler<'_> {
         }
         let categorical = categories.is_some();
         let mut batch = false;
-        let points = if k.name == "scatter"
+        let points = if matches!(k.name.as_str(), "scatter" | "area")
             && let Some(data) = keys.items.iter().find(|key| {
                 key.name == "data" && matches!(key.value, Some(Value::Str(_)))
             }) {
@@ -702,14 +723,14 @@ impl Compiler<'_> {
             {
                 return Err(err(
                     data,
-                    "Numeric tables require scatter with numeric axes and a built-in mark",
+                    "Numeric tables require numeric axes and either area or scatter with a built-in mark",
                 ));
             }
             let data = keys.take("data").unwrap();
-            batch = !has_error;
-            self.numeric_samples(&mut keys, &data, word(&data)?)?
+            batch = k.name == "scatter" && !has_error;
+            self.numeric_samples(&mut keys, &data, word(&data)?, interval)?
         } else {
-            samples(categories, &mut keys, k)?
+            samples(categories, &mut keys, k, interval)?
         };
         if k.name != "scatter"
             && let Some(key) = keys.items.iter().find(|key| {
@@ -718,7 +739,7 @@ impl Compiler<'_> {
         {
             return Err(err(
                 key,
-                "A custom `group` mark is supported only on `scatter` series; line, bar, and histogram do not accept it",
+                "A custom `group` mark is supported only on `scatter` series",
             ));
         }
         if matches!(k.name.as_str(), "bar" | "histogram") {
@@ -742,7 +763,7 @@ impl Compiler<'_> {
                 end.name = "x".into();
                 inputs.take("x");
                 inputs.items.push(end);
-                let ends = samples(None, &mut inputs, k)?;
+                let ends = samples(None, &mut inputs, k, false)?;
                 for ((left, height, _), (right, _, _)) in points.iter().zip(ends) {
                     if *left >= right
                         || *height < 0.
@@ -765,6 +786,7 @@ impl Compiler<'_> {
                 line: k.line,
                 batch: false,
                 bars: Some(upper),
+                area: None,
                 gap: f64::INFINITY,
                 interpolation: Interpolation::Linear,
                 scatter: false,
@@ -781,13 +803,15 @@ impl Compiler<'_> {
             });
         }
         let mut gap = f64::INFINITY;
-        let band = if k.name == "line" {
-            if let Some(key) = keys.take("gap") {
-                match key.value {
-                    Some(Value::Num(v)) if v.is_finite() && v > 0. => gap = v,
-                    _ => return Err(err(&key, "Expected a positive finite gap")),
-                }
+        if matches!(k.name.as_str(), "line" | "area")
+            && let Some(key) = keys.take("gap")
+        {
+            match key.value {
+                Some(Value::Num(v)) if v.is_finite() && v > 0. => gap = v,
+                _ => return Err(err(&key, "Expected a positive finite gap")),
             }
+        }
+        let band = if k.name == "line" {
             keys.color("fill", &mut self.diags).flatten()
         } else {
             None
@@ -796,6 +820,26 @@ impl Compiler<'_> {
             Some(key) => Interpolation::read(&key, band.is_some())?,
             None => Interpolation::Linear,
         };
+        if let Some(area) = area {
+            area.check_runs(&points, gap)?;
+            let style = self.area_style(keys, k)?;
+            return Ok(Series {
+                line: k.line,
+                batch: false,
+                bars: None,
+                area: Some(area),
+                gap,
+                interpolation,
+                scatter: false,
+                line_sample: false,
+                band: None,
+                points,
+                style,
+                mark: None,
+                legend,
+                legend_key,
+            });
+        }
         if band.is_some()
             && (!has_error
                 || points.len() < 2
@@ -827,7 +871,7 @@ impl Compiler<'_> {
                     if k.name != "scatter" {
                         return Err(err(
                             &key,
-                            "A custom `group` mark is supported only on `scatter` series; line, bar, and histogram do not accept it",
+                            "A custom `group` mark is supported only on `scatter` series",
                         ));
                     }
                     let group = crate::expr::Value::List(items.clone());
@@ -868,6 +912,7 @@ impl Compiler<'_> {
             line: k.line,
             batch,
             bars: None,
+            area: None,
             gap,
             interpolation,
             scatter,
@@ -992,7 +1037,7 @@ impl Compiler<'_> {
             key.value = Some(Value::Keys(opts.items));
         }
         let mut series = vec![];
-        for k in keys.marks(&["line", "scatter", "bar", "histogram"]) {
+        for k in keys.marks(&["line", "scatter", "bar", "histogram", "area"]) {
             series.push(self.chart_series(&k, categories.as_mut(), font)?)
         }
         let linked = self.linked_samples(&series)?;
@@ -1036,11 +1081,19 @@ impl Compiler<'_> {
             f64::INFINITY,
             f64::NEG_INFINITY,
         );
-        for &(x, y, e) in series.iter().flat_map(|s| &s.points) {
-            left = left.min(x);
-            right = right.max(x);
-            bottom = bottom.min(y - e);
-            top = top.max(y + e);
+        for s in &series {
+            for &(x, y, e) in &s.points {
+                left = left.min(x);
+                right = right.max(x);
+                // Area samples carry a second endpoint, not an error magnitude.
+                let (lo, hi) = if s.area.is_some() {
+                    (y.min(e), y.max(e))
+                } else {
+                    (y - e, y + e)
+                };
+                bottom = bottom.min(lo);
+                top = top.max(hi);
+            }
         }
         let mut bars = false;
         for edges in series.iter().filter_map(|s| s.bars.as_ref()) {
@@ -1341,7 +1394,7 @@ impl Plot<'_, '_> {
                 };
                 mark::at_point(spec, &s.solid(), hit, 1.).0
             }
-            None if s.bars.is_some() => Item::Line {
+            None if s.bars.is_some() || s.area.is_some() => Item::Line {
                 pts: vec![
                     P::new(-10., -4.),
                     P::new(10., -4.),
@@ -1477,6 +1530,8 @@ impl Plot<'_, '_> {
                 if edges.is_empty() && !stacked {
                     group += 1;
                 }
+            } else if let Some(area) = s.area {
+                self.area(area, s, &points, x, y)?;
             } else if s.batch
                 && let Some(SeriesMark::Builtin(spec)) = &s.mark
             {
@@ -1570,7 +1625,7 @@ impl Plot<'_, '_> {
                     if sample.legend_key.is_some() {
                         self.compiler.set_source_line(sample.line);
                     }
-                    if sample.bars.is_some() {
+                    if sample.bars.is_some() || sample.area.is_some() {
                         self.block(x0, x1, center - 4., center + 4., sample.style);
                     } else if let Some(mark) = sample.legend_mark() {
                         self.marker(P::new(sample_x, center), mark, &sample.solid())?;

@@ -330,7 +330,7 @@ fn external_options_follow_the_same_single_field_rules_as_calls() {
         svg(&format!("draw project() | line({record} | p([12,20,0]));")),
         svg("draw project() | line(options() | p([0,0,0]) | p([12,20,0]));")
     );
-    for key in ["point", "line", "bar", "scatter", "histogram"] {
+    for key in ["point", "line", "bar", "scatter", "histogram", "area"] {
         let source = format!("with([['kind','options'],['{key}',options()]],width=2)");
         let diag = &execute(&source).expect_err(&source)[0];
         assert!(diag.msg.contains(key), "{source}: {diag}");

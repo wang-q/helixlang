@@ -1,0 +1,1709 @@
+month	industry	count
+0	Wholesale and Retail Trade	1000
+0	Manufacturing	734
+0	Leisure and hospitality	782
+0	Business services	655
+0	Construction	745
+0	Education and Health	353
+0	Government	430
+0	Finance	228
+0	Self-employed	239
+0	Other	274
+0	Transportation and Utilities	236
+0	Information	125
+0	Agriculture	154
+0	Mining and Extraction	19
+1	Wholesale and Retail Trade	1023
+1	Manufacturing	694
+1	Leisure and hospitality	779
+1	Business services	587
+1	Construction	812
+1	Education and Health	349
+1	Government	409
+1	Finance	240
+1	Self-employed	262
+1	Other	232
+1	Transportation and Utilities	223
+1	Information	112
+1	Agriculture	173
+1	Mining and Extraction	25
+2	Wholesale and Retail Trade	983
+2	Manufacturing	739
+2	Leisure and hospitality	789
+2	Business services	623
+2	Construction	669
+2	Education and Health	381
+2	Government	311
+2	Finance	226
+2	Self-employed	213
+2	Other	247
+2	Transportation and Utilities	192
+2	Information	140
+2	Agriculture	152
+2	Mining and Extraction	17
+3	Wholesale and Retail Trade	793
+3	Manufacturing	736
+3	Leisure and hospitality	658
+3	Business services	517
+3	Construction	447
+3	Education and Health	329
+3	Government	269
+3	Finance	197
+3	Self-employed	218
+3	Other	240
+3	Transportation and Utilities	191
+3	Information	95
+3	Agriculture	135
+3	Mining and Extraction	20
+4	Wholesale and Retail Trade	821
+4	Manufacturing	685
+4	Leisure and hospitality	675
+4	Business services	561
+4	Construction	397
+4	Education and Health	423
+4	Government	370
+4	Finance	195
+4	Self-employed	206
+4	Other	254
+4	Transportation and Utilities	190
+4	Information	131
+4	Agriculture	73
+4	Mining and Extraction	27
+5	Wholesale and Retail Trade	837
+5	Manufacturing	621
+5	Leisure and hospitality	833
+5	Business services	545
+5	Construction	389
+5	Education and Health	452
+5	Government	603
+5	Finance	216
+5	Self-employed	188
+5	Other	225
+5	Transportation and Utilities	183
+5	Information	102
+5	Agriculture	109
+5	Mining and Extraction	13
+6	Wholesale and Retail Trade	792
+6	Manufacturing	708
+6	Leisure and hospitality	786
+6	Business services	636
+6	Construction	384
+6	Education and Health	478
+6	Government	545
+6	Finance	190
+6	Self-employed	222
+6	Other	202
+6	Transportation and Utilities	228
+6	Information	144
+6	Agriculture	77
+6	Mining and Extraction	16
+7	Wholesale and Retail Trade	853
+7	Manufacturing	685
+7	Leisure and hospitality	675
+7	Business services	584
+7	Construction	446
+7	Education and Health	450
+7	Government	583
+7	Finance	213
+7	Self-employed	186
+7	Other	187
+7	Transportation and Utilities	198
+7	Information	143
+7	Agriculture	110
+7	Mining and Extraction	23
+8	Wholesale and Retail Trade	791
+8	Manufacturing	667
+8	Leisure and hospitality	636
+8	Business services	559
+8	Construction	386
+8	Education and Health	398
+8	Government	408
+8	Finance	187
+8	Self-employed	213
+8	Other	220
+8	Transportation and Utilities	231
+8	Information	130
+8	Agriculture	124
+8	Mining and Extraction	25
+9	Wholesale and Retail Trade	739
+9	Manufacturing	693
+9	Leisure and hospitality	691
+9	Business services	504
+9	Construction	417
+9	Education and Health	339
+9	Government	391
+9	Finance	224
+9	Self-employed	226
+9	Other	161
+9	Transportation and Utilities	153
+9	Information	96
+9	Agriculture	113
+9	Mining and Extraction	39
+10	Wholesale and Retail Trade	701
+10	Manufacturing	672
+10	Leisure and hospitality	694
+10	Business services	547
+10	Construction	482
+10	Education and Health	351
+10	Government	384
+10	Finance	184
+10	Self-employed	273
+10	Other	217
+10	Transportation and Utilities	129
+10	Information	117
+10	Agriculture	192
+10	Mining and Extraction	11
+11	Wholesale and Retail Trade	715
+11	Manufacturing	653
+11	Leisure and hospitality	639
+11	Business services	564
+11	Construction	580
+11	Education and Health	293
+11	Government	365
+11	Finance	200
+11	Self-employed	178
+11	Other	167
+11	Transportation and Utilities	168
+11	Information	151
+11	Agriculture	196
+11	Mining and Extraction	20
+12	Wholesale and Retail Trade	908
+12	Manufacturing	911
+12	Leisure and hospitality	806
+12	Business services	734
+12	Construction	836
+12	Education and Health	428
+12	Government	463
+12	Finance	232
+12	Self-employed	194
+12	Other	197
+12	Transportation and Utilities	194
+12	Information	161
+12	Agriculture	188
+12	Mining and Extraction	11
+13	Wholesale and Retail Trade	990
+13	Manufacturing	902
+13	Leisure and hospitality	821
+13	Business services	724
+13	Construction	826
+13	Education and Health	423
+13	Government	298
+13	Finance	235
+13	Self-employed	209
+13	Other	243
+13	Transportation and Utilities	189
+13	Information	109
+13	Agriculture	193
+13	Mining and Extraction	27
+14	Wholesale and Retail Trade	1037
+14	Manufacturing	954
+14	Leisure and hospitality	817
+14	Business services	652
+14	Construction	683
+14	Education and Health	456
+14	Government	355
+14	Finance	211
+14	Self-employed	181
+14	Other	200
+14	Transportation and Utilities	193
+14	Information	148
+14	Agriculture	267
+14	Mining and Extraction	14
+15	Wholesale and Retail Trade	820
+15	Manufacturing	855
+15	Leisure and hospitality	744
+15	Business services	655
+15	Construction	596
+15	Education and Health	341
+15	Government	369
+15	Finance	232
+15	Self-employed	216
+15	Other	220
+15	Transportation and Utilities	232
+15	Information	148
+15	Agriculture	140
+15	Mining and Extraction	24
+16	Wholesale and Retail Trade	875
+16	Manufacturing	903
+16	Leisure and hospitality	731
+16	Business services	652
+16	Construction	478
+16	Education and Health	390
+16	Government	361
+16	Finance	191
+16	Self-employed	206
+16	Other	172
+16	Transportation and Utilities	178
+16	Information	164
+16	Agriculture	109
+16	Mining and Extraction	34
+17	Wholesale and Retail Trade	955
+17	Manufacturing	956
+17	Leisure and hospitality	821
+17	Business services	694
+17	Construction	443
+17	Education and Health	476
+17	Government	525
+17	Finance	249
+17	Self-employed	187
+17	Other	246
+17	Transportation and Utilities	242
+17	Information	163
+17	Agriculture	130
+17	Mining and Extraction	26
+18	Wholesale and Retail Trade	833
+18	Manufacturing	1054
+18	Leisure and hospitality	813
+18	Business services	731
+18	Construction	447
+18	Education and Health	513
+18	Government	548
+18	Finance	289
+18	Self-employed	191
+18	Other	228
+18	Transportation and Utilities	236
+18	Information	206
+18	Agriculture	113
+18	Mining and Extraction	17
+19	Wholesale and Retail Trade	928
+19	Manufacturing	1023
+19	Leisure and hospitality	767
+19	Business services	790
+19	Construction	522
+19	Education and Health	595
+19	Government	540
+19	Finance	256
+19	Self-employed	243
+19	Other	241
+19	Transportation and Utilities	226
+19	Information	210
+19	Agriculture	141
+19	Mining and Extraction	18
+20	Wholesale and Retail Trade	936
+20	Manufacturing	996
+20	Leisure and hospitality	900
+20	Business services	810
+20	Construction	489
+20	Education and Health	455
+20	Government	438
+20	Finance	268
+20	Self-employed	256
+20	Other	225
+20	Transportation and Utilities	214
+20	Information	219
+20	Agriculture	101
+20	Mining and Extraction	23
+21	Wholesale and Retail Trade	941
+21	Manufacturing	1065
+21	Leisure and hospitality	903
+21	Business services	910
+21	Construction	535
+21	Education and Health	486
+21	Government	429
+21	Finance	281
+21	Self-employed	247
+21	Other	239
+21	Transportation and Utilities	321
+21	Information	233
+21	Agriculture	118
+21	Mining and Extraction	32
+22	Wholesale and Retail Trade	1046
+22	Manufacturing	1108
+22	Leisure and hospitality	935
+22	Business services	946
+22	Construction	670
+22	Education and Health	516
+22	Government	420
+22	Finance	320
+22	Self-employed	234
+22	Other	256
+22	Transportation and Utilities	302
+22	Information	241
+22	Agriculture	145
+22	Mining and Extraction	20
+23	Wholesale and Retail Trade	1074
+23	Manufacturing	1172
+23	Leisure and hospitality	938
+23	Business services	921
+23	Construction	785
+23	Education and Health	483
+23	Government	419
+23	Finance	258
+23	Self-employed	249
+23	Other	277
+23	Transportation and Utilities	310
+23	Information	275
+23	Agriculture	192
+23	Mining and Extraction	27
+24	Wholesale and Retail Trade	1212
+24	Manufacturing	1377
+24	Leisure and hospitality	947
+24	Business services	1120
+24	Construction	1211
+24	Education and Health	586
+24	Government	486
+24	Finance	267
+24	Self-employed	263
+24	Other	304
+24	Transportation and Utilities	368
+24	Information	263
+24	Agriculture	195
+24	Mining and Extraction	33
+25	Wholesale and Retail Trade	1264
+25	Manufacturing	1296
+25	Leisure and hospitality	973
+25	Business services	973
+25	Construction	1060
+25	Education and Health	590
+25	Government	508
+25	Finance	318
+25	Self-employed	250
+25	Other	339
+25	Transportation and Utilities	331
+25	Information	279
+25	Agriculture	187
+25	Mining and Extraction	35
+26	Wholesale and Retail Trade	1269
+26	Manufacturing	1367
+26	Leisure and hospitality	976
+26	Business services	964
+26	Construction	1009
+26	Education and Health	540
+26	Government	477
+26	Finance	287
+26	Self-employed	217
+26	Other	314
+26	Transportation and Utilities	313
+26	Information	266
+26	Agriculture	269
+26	Mining and Extraction	28
+27	Wholesale and Retail Trade	1222
+27	Manufacturing	1322
+27	Leisure and hospitality	953
+27	Business services	951
+27	Construction	855
+27	Education and Health	493
+27	Government	447
+27	Finance	292
+27	Self-employed	255
+27	Other	268
+27	Transportation and Utilities	280
+27	Information	257
+27	Agriculture	151
+27	Mining and Extraction	33
+28	Wholesale and Retail Trade	1138
+28	Manufacturing	1194
+28	Leisure and hospitality	1022
+28	Business services	983
+28	Construction	626
+28	Education and Health	533
+28	Government	484
+28	Finance	340
+28	Self-employed	264
+28	Other	264
+28	Transportation and Utilities	257
+28	Information	260
+28	Agriculture	89
+28	Mining and Extraction	25
+29	Wholesale and Retail Trade	1240
+29	Manufacturing	1187
+29	Leisure and hospitality	1034
+29	Business services	1079
+29	Construction	593
+29	Education and Health	638
+29	Government	561
+29	Finance	373
+29	Self-employed	246
+29	Other	335
+29	Transportation and Utilities	274
+29	Information	255
+29	Agriculture	89
+29	Mining and Extraction	35
+30	Wholesale and Retail Trade	1132
+30	Manufacturing	1185
+30	Leisure and hospitality	999
+30	Business services	1075
+30	Construction	594
+30	Education and Health	671
+30	Government	645
+30	Finance	345
+30	Self-employed	249
+30	Other	356
+30	Transportation and Utilities	270
+30	Information	264
+30	Agriculture	114
+30	Mining and Extraction	19
+31	Wholesale and Retail Trade	1170
+31	Manufacturing	1108
+31	Leisure and hospitality	884
+31	Business services	926
+31	Construction	654
+31	Education and Health	660
+31	Government	596
+31	Finance	343
+31	Self-employed	271
+31	Other	353
+31	Transportation and Utilities	221
+31	Information	270
+31	Agriculture	125
+31	Mining and Extraction	32
+32	Wholesale and Retail Trade	1171
+32	Manufacturing	1076
+32	Leisure and hospitality	885
+32	Business services	1007
+32	Construction	615
+32	Education and Health	562
+32	Government	530
+32	Finance	299
+32	Self-employed	266
+32	Other	281
+32	Transportation and Utilities	235
+32	Information	231
+32	Agriculture	92
+32	Mining and Extraction	42
+33	Wholesale and Retail Trade	1212
+33	Manufacturing	1046
+33	Leisure and hospitality	956
+33	Business services	962
+33	Construction	680
+33	Education and Health	517
+33	Government	499
+33	Finance	312
+33	Self-employed	275
+33	Other	272
+33	Transportation and Utilities	262
+33	Information	211
+33	Agriculture	97
+33	Mining and Extraction	36
+34	Wholesale and Retail Trade	1242
+34	Manufacturing	1115
+34	Leisure and hospitality	978
+34	Business services	1029
+34	Construction	758
+34	Education and Health	493
+34	Government	468
+34	Finance	337
+34	Self-employed	297
+34	Other	284
+34	Transportation and Utilities	233
+34	Information	220
+34	Agriculture	137
+34	Mining and Extraction	32
+35	Wholesale and Retail Trade	1150
+35	Manufacturing	1188
+35	Leisure and hospitality	922
+35	Business services	1038
+35	Construction	941
+35	Education and Health	558
+35	Government	446
+35	Finance	322
+35	Self-employed	327
+35	Other	241
+35	Transportation and Utilities	243
+35	Information	255
+35	Agriculture	120
+35	Mining and Extraction	45
+36	Wholesale and Retail Trade	1342
+36	Manufacturing	1302
+36	Leisure and hospitality	1049
+36	Business services	1112
+36	Construction	1196
+36	Education and Health	559
+36	Government	571
+36	Finance	327
+36	Self-employed	324
+36	Other	304
+36	Transportation and Utilities	331
+36	Information	243
+36	Agriculture	159
+36	Mining and Extraction	54
+37	Wholesale and Retail Trade	1238
+37	Manufacturing	1229
+37	Leisure and hospitality	1145
+37	Business services	1140
+37	Construction	1173
+37	Education and Health	576
+37	Government	483
+37	Finance	310
+37	Self-employed	304
+37	Other	331
+37	Transportation and Utilities	316
+37	Information	321
+37	Agriculture	172
+37	Mining and Extraction	41
+38	Wholesale and Retail Trade	1179
+38	Manufacturing	1222
+38	Leisure and hospitality	1035
+38	Business services	1190
+38	Construction	987
+38	Education and Health	518
+38	Government	526
+38	Finance	357
+38	Self-employed	279
+38	Other	370
+38	Transportation and Utilities	319
+38	Information	267
+38	Agriculture	161
+38	Mining and Extraction	46
+39	Wholesale and Retail Trade	1201
+39	Manufacturing	1199
+39	Leisure and hospitality	986
+39	Business services	1076
+39	Construction	772
+39	Education and Health	611
+39	Government	440
+39	Finance	323
+39	Self-employed	248
+39	Other	331
+39	Transportation and Utilities	274
+39	Information	268
+39	Agriculture	154
+39	Mining and Extraction	41
+40	Wholesale and Retail Trade	1247
+40	Manufacturing	1150
+40	Leisure and hospitality	955
+40	Business services	1105
+40	Construction	715
+40	Education and Health	618
+40	Government	478
+40	Finance	320
+40	Self-employed	271
+40	Other	339
+40	Transportation and Utilities	260
+40	Information	251
+40	Agriculture	133
+40	Mining and Extraction	40
+41	Wholesale and Retail Trade	1434
+41	Manufacturing	1232
+41	Leisure and hospitality	1048
+41	Business services	1092
+41	Construction	710
+41	Education and Health	769
+41	Government	704
+41	Finance	358
+41	Self-employed	295
+41	Other	359
+41	Transportation and Utilities	300
+41	Information	239
+41	Agriculture	94
+41	Mining and Extraction	36
+42	Wholesale and Retail Trade	1387
+42	Manufacturing	1193
+42	Leisure and hospitality	1020
+42	Business services	1021
+42	Construction	677
+42	Education and Health	697
+42	Government	749
+42	Finance	284
+42	Self-employed	270
+42	Other	405
+42	Transportation and Utilities	289
+42	Information	224
+42	Agriculture	113
+42	Mining and Extraction	43
+43	Wholesale and Retail Trade	1161
+43	Manufacturing	1186
+43	Leisure and hospitality	1050
+43	Business services	881
+43	Construction	650
+43	Education and Health	760
+43	Government	745
+43	Finance	342
+43	Self-employed	302
+43	Other	373
+43	Transportation and Utilities	255
+43	Information	224
+43	Agriculture	173
+43	Mining and Extraction	20
+44	Wholesale and Retail Trade	1229
+44	Manufacturing	1175
+44	Leisure and hospitality	978
+44	Business services	975
+44	Construction	681
+44	Education and Health	649
+44	Government	556
+44	Finance	305
+44	Self-employed	287
+44	Other	338
+44	Transportation and Utilities	255
+44	Information	248
+44	Agriculture	98
+44	Mining and Extraction	25
+45	Wholesale and Retail Trade	1189
+45	Manufacturing	1041
+45	Leisure and hospitality	933
+45	Business services	1014
+45	Construction	651
+45	Education and Health	639
+45	Government	500
+45	Finance	303
+45	Self-employed	338
+45	Other	378
+45	Transportation and Utilities	260
+45	Information	182
+45	Agriculture	136
+45	Mining and Extraction	31
+46	Wholesale and Retail Trade	1156
+46	Manufacturing	1034
+46	Leisure and hospitality	990
+46	Business services	948
+46	Construction	690
+46	Education and Health	662
+46	Government	542
+46	Finance	311
+46	Self-employed	308
+46	Other	357
+46	Transportation and Utilities	275
+46	Information	257
+46	Agriculture	148
+46	Mining and Extraction	34
+47	Wholesale and Retail Trade	1081
+47	Manufacturing	1025
+47	Leisure and hospitality	885
+47	Business services	948
+47	Construction	813
+47	Education and Health	620
+47	Government	516
+47	Finance	283
+47	Self-employed	299
+47	Other	278
+47	Transportation and Utilities	267
+47	Information	224
+47	Agriculture	137
+47	Mining and Extraction	32
+48	Wholesale and Retail Trade	1389
+48	Manufacturing	1110
+48	Leisure and hospitality	1097
+48	Business services	1070
+48	Construction	994
+48	Education and Health	662
+48	Government	511
+48	Finance	403
+48	Self-employed	302
+48	Other	322
+48	Transportation and Utilities	243
+48	Information	236
+48	Agriculture	184
+48	Mining and Extraction	31
+49	Wholesale and Retail Trade	1369
+49	Manufacturing	1094
+49	Leisure and hospitality	987
+49	Business services	964
+49	Construction	1039
+49	Education and Health	608
+49	Government	490
+49	Finance	363
+49	Self-employed	260
+49	Other	366
+49	Transportation and Utilities	291
+49	Information	194
+49	Agriculture	168
+49	Mining and Extraction	24
+50	Wholesale and Retail Trade	1386
+50	Manufacturing	1083
+50	Leisure and hospitality	1039
+50	Business services	999
+50	Construction	1011
+50	Education and Health	584
+50	Government	530
+50	Finance	343
+50	Self-employed	260
+50	Other	366
+50	Transportation and Utilities	284
+50	Information	216
+50	Agriculture	153
+50	Mining and Extraction	22
+51	Wholesale and Retail Trade	1248
+51	Manufacturing	1004
+51	Leisure and hospitality	925
+51	Business services	752
+51	Construction	849
+51	Education and Health	589
+51	Government	433
+51	Finance	312
+51	Self-employed	242
+51	Other	347
+51	Transportation and Utilities	239
+51	Information	168
+51	Agriculture	107
+51	Mining and Extraction	34
+52	Wholesale and Retail Trade	1183
+52	Manufacturing	966
+52	Leisure and hospitality	977
+52	Business services	819
+52	Construction	665
+52	Education and Health	570
+52	Government	468
+52	Finance	302
+52	Self-employed	287
+52	Other	310
+52	Transportation and Utilities	230
+52	Information	190
+52	Agriculture	99
+52	Mining and Extraction	22
+53	Wholesale and Retail Trade	1182
+53	Manufacturing	957
+53	Leisure and hospitality	1189
+53	Business services	814
+53	Construction	668
+53	Education and Health	769
+53	Government	580
+53	Finance	335
+53	Self-employed	306
+53	Other	326
+53	Transportation and Utilities	227
+53	Information	172
+53	Agriculture	106
+53	Mining and Extraction	27
+54	Wholesale and Retail Trade	1163
+54	Manufacturing	1019
+54	Leisure and hospitality	965
+54	Business services	790
+54	Construction	610
+54	Education and Health	725
+54	Government	741
+54	Finance	307
+54	Self-employed	291
+54	Other	346
+54	Transportation and Utilities	231
+54	Information	174
+54	Agriculture	140
+54	Mining and Extraction	28
+55	Wholesale and Retail Trade	1079
+55	Manufacturing	840
+55	Leisure and hospitality	1010
+55	Business services	845
+55	Construction	563
+55	Education and Health	647
+55	Government	676
+55	Finance	312
+55	Self-employed	324
+55	Other	341
+55	Transportation and Utilities	236
+55	Information	191
+55	Agriculture	103
+55	Mining and Extraction	10
+56	Wholesale and Retail Trade	1127
+56	Manufacturing	852
+56	Leisure and hospitality	854
+56	Business services	750
+56	Construction	629
+56	Education and Health	593
+56	Government	568
+56	Finance	374
+56	Self-employed	362
+56	Other	301
+56	Transportation and Utilities	208
+56	Information	178
+56	Agriculture	88
+56	Mining and Extraction	8
+57	Wholesale and Retail Trade	1138
+57	Manufacturing	884
+57	Leisure and hospitality	853
+57	Business services	781
+57	Construction	635
+57	Education and Health	526
+57	Government	561
+57	Finance	358
+57	Self-employed	301
+57	Other	300
+57	Transportation and Utilities	219
+57	Information	185
+57	Agriculture	102
+57	Mining and Extraction	15
+58	Wholesale and Retail Trade	1045
+58	Manufacturing	905
+58	Leisure and hospitality	916
+58	Business services	872
+58	Construction	695
+58	Education and Health	570
+58	Government	514
+58	Finance	290
+58	Self-employed	353
+58	Other	294
+58	Transportation and Utilities	217
+58	Information	187
+58	Agriculture	131
+58	Mining and Extraction	20
+59	Wholesale and Retail Trade	1058
+59	Manufacturing	872
+59	Leisure and hospitality	850
+59	Business services	875
+59	Construction	870
+59	Education and Health	562
+59	Government	499
+59	Finance	290
+59	Self-employed	341
+59	Other	276
+59	Transportation and Utilities	204
+59	Information	173
+59	Agriculture	165
+59	Mining and Extraction	16
+60	Wholesale and Retail Trade	1302
+60	Manufacturing	889
+60	Leisure and hospitality	993
+60	Business services	958
+60	Construction	1079
+60	Education and Health	613
+60	Government	555
+60	Finance	252
+60	Self-employed	346
+60	Other	290
+60	Transportation and Utilities	276
+60	Information	168
+60	Agriculture	153
+60	Mining and Extraction	29
+61	Wholesale and Retail Trade	1301
+61	Manufacturing	889
+61	Leisure and hospitality	1008
+61	Business services	916
+61	Construction	1150
+61	Education and Health	619
+61	Government	472
+61	Finance	301
+61	Self-employed	363
+61	Other	325
+61	Transportation and Utilities	245
+61	Information	204
+61	Agriculture	107
+61	Mining and Extraction	25
+62	Wholesale and Retail Trade	1173
+62	Manufacturing	879
+62	Leisure and hospitality	967
+62	Business services	807
+62	Construction	961
+62	Education and Health	614
+62	Government	468
+62	Finance	261
+62	Self-employed	312
+62	Other	308
+62	Transportation and Utilities	267
+62	Information	177
+62	Agriculture	139
+62	Mining and Extraction	32
+63	Wholesale and Retail Trade	1131
+63	Manufacturing	793
+63	Leisure and hospitality	882
+63	Business services	714
+63	Construction	693
+63	Education and Health	591
+63	Government	478
+63	Finance	255
+63	Self-employed	273
+63	Other	306
+63	Transportation and Utilities	257
+63	Information	178
+63	Agriculture	84
+63	Mining and Extraction	19
+64	Wholesale and Retail Trade	1145
+64	Manufacturing	743
+64	Leisure and hospitality	944
+64	Business services	730
+64	Construction	567
+64	Education and Health	648
+64	Government	453
+64	Finance	288
+64	Self-employed	299
+64	Other	314
+64	Transportation and Utilities	223
+64	Information	145
+64	Agriculture	66
+64	Mining and Extraction	16
+65	Wholesale and Retail Trade	1197
+65	Manufacturing	743
+65	Leisure and hospitality	950
+65	Business services	743
+65	Construction	559
+65	Education and Health	667
+65	Government	681
+65	Finance	307
+65	Self-employed	268
+65	Other	291
+65	Transportation and Utilities	247
+65	Information	160
+65	Agriculture	76
+65	Mining and Extraction	25
+66	Wholesale and Retail Trade	1194
+66	Manufacturing	883
+66	Leisure and hospitality	929
+66	Business services	804
+66	Construction	509
+66	Education and Health	635
+66	Government	683
+66	Finance	309
+66	Self-employed	282
+66	Other	274
+66	Transportation and Utilities	222
+66	Information	142
+66	Agriculture	69
+66	Mining and Extraction	22
+67	Wholesale and Retail Trade	1130
+67	Manufacturing	767
+67	Leisure and hospitality	844
+67	Business services	728
+67	Construction	561
+67	Education and Health	644
+67	Government	664
+67	Finance	300
+67	Self-employed	249
+67	Other	306
+67	Transportation and Utilities	187
+67	Information	156
+67	Agriculture	100
+67	Mining and Extraction	12
+68	Wholesale and Retail Trade	1038
+68	Manufacturing	775
+68	Leisure and hospitality	842
+68	Business services	862
+68	Construction	572
+68	Education and Health	658
+68	Government	568
+68	Finance	260
+68	Self-employed	282
+68	Other	307
+68	Transportation and Utilities	211
+68	Information	168
+68	Agriculture	127
+68	Mining and Extraction	12
+69	Wholesale and Retail Trade	1050
+69	Manufacturing	800
+69	Leisure and hospitality	796
+69	Business services	748
+69	Construction	519
+69	Education and Health	628
+69	Government	502
+69	Finance	255
+69	Self-employed	255
+69	Other	319
+69	Transportation and Utilities	251
+69	Information	162
+69	Agriculture	85
+69	Mining and Extraction	2
+70	Wholesale and Retail Trade	1013
+70	Manufacturing	823
+70	Leisure and hospitality	966
+70	Business services	711
+70	Construction	564
+70	Education and Health	677
+70	Government	494
+70	Finance	268
+70	Self-employed	319
+70	Other	300
+70	Transportation and Utilities	199
+70	Information	172
+70	Agriculture	118
+70	Mining and Extraction	18
+71	Wholesale and Retail Trade	968
+71	Manufacturing	757
+71	Leisure and hospitality	930
+71	Business services	788
+71	Construction	813
+71	Education and Health	529
+71	Government	393
+71	Finance	204
+71	Self-employed	327
+71	Other	269
+71	Transportation and Utilities	202
+71	Information	128
+71	Agriculture	127
+71	Mining and Extraction	23
+72	Wholesale and Retail Trade	1203
+72	Manufacturing	778
+72	Leisure and hospitality	910
+72	Business services	825
+72	Construction	868
+72	Education and Health	593
+72	Government	457
+72	Finance	233
+72	Self-employed	341
+72	Other	308
+72	Transportation and Utilities	287
+72	Information	105
+72	Agriculture	140
+72	Mining and Extraction	26
+73	Wholesale and Retail Trade	1141
+73	Manufacturing	821
+73	Leisure and hospitality	1040
+73	Business services	841
+73	Construction	836
+73	Education and Health	528
+73	Government	472
+73	Finance	268
+73	Self-employed	332
+73	Other	281
+73	Transportation and Utilities	260
+73	Information	119
+73	Agriculture	139
+73	Mining and Extraction	25
+74	Wholesale and Retail Trade	1022
+74	Manufacturing	701
+74	Leisure and hospitality	917
+74	Business services	824
+74	Construction	820
+74	Education and Health	563
+74	Government	461
+74	Finance	298
+74	Self-employed	300
+74	Other	292
+74	Transportation and Utilities	263
+74	Information	116
+74	Agriculture	117
+74	Mining and Extraction	14
+75	Wholesale and Retail Trade	972
+75	Manufacturing	745
+75	Leisure and hospitality	882
+75	Business services	644
+75	Construction	674
+75	Education and Health	558
+75	Government	414
+75	Finance	293
+75	Self-employed	334
+75	Other	266
+75	Transportation and Utilities	272
+75	Information	132
+75	Agriculture	81
+75	Mining and Extraction	17
+76	Wholesale and Retail Trade	1025
+76	Manufacturing	680
+76	Leisure and hospitality	830
+76	Business services	695
+76	Construction	647
+76	Education and Health	543
+76	Government	429
+76	Finance	289
+76	Self-employed	251
+76	Other	265
+76	Transportation and Utilities	226
+76	Information	158
+76	Agriculture	79
+76	Mining and Extraction	20
+77	Wholesale and Retail Trade	1085
+77	Manufacturing	635
+77	Leisure and hospitality	942
+77	Business services	753
+77	Construction	569
+77	Education and Health	617
+77	Government	578
+77	Finance	299
+77	Self-employed	245
+77	Other	265
+77	Transportation and Utilities	225
+77	Information	114
+77	Agriculture	35
+77	Mining and Extraction	31
+78	Wholesale and Retail Trade	1083
+78	Manufacturing	736
+78	Leisure and hospitality	867
+78	Business services	735
+78	Construction	633
+78	Education and Health	659
+78	Government	659
+78	Finance	329
+78	Self-employed	291
+78	Other	305
+78	Transportation and Utilities	237
+78	Information	103
+78	Agriculture	55
+78	Mining and Extraction	25
+79	Wholesale and Retail Trade	977
+79	Manufacturing	680
+79	Leisure and hospitality	855
+79	Business services	681
+79	Construction	618
+79	Education and Health	611
+79	Government	595
+79	Finance	263
+79	Self-employed	306
+79	Other	341
+79	Transportation and Utilities	217
+79	Information	132
+79	Agriculture	76
+79	Mining and Extraction	32
+80	Wholesale and Retail Trade	1008
+80	Manufacturing	632
+80	Leisure and hospitality	810
+80	Business services	736
+80	Construction	586
+80	Education and Health	576
+80	Government	396
+80	Finance	235
+80	Self-employed	299
+80	Other	310
+80	Transportation and Utilities	183
+80	Information	170
+80	Agriculture	78
+80	Mining and Extraction	14
+81	Wholesale and Retail Trade	972
+81	Manufacturing	618
+81	Leisure and hospitality	795
+81	Business services	768
+81	Construction	456
+81	Education and Health	531
+81	Government	424
+81	Finance	211
+81	Self-employed	275
+81	Other	268
+81	Transportation and Utilities	206
+81	Information	116
+81	Agriculture	77
+81	Mining and Extraction	15
+82	Wholesale and Retail Trade	1018
+82	Manufacturing	702
+82	Leisure and hospitality	836
+82	Business services	658
+82	Construction	618
+82	Education and Health	536
+82	Government	400
+82	Finance	229
+82	Self-employed	257
+82	Other	306
+82	Transportation and Utilities	183
+82	Information	137
+82	Agriculture	125
+82	Mining and Extraction	22
+83	Wholesale and Retail Trade	965
+83	Manufacturing	660
+83	Leisure and hospitality	701
+83	Business services	791
+83	Construction	725
+83	Education and Health	502
+83	Government	395
+83	Finance	227
+83	Self-employed	287
+83	Other	306
+83	Transportation and Utilities	190
+83	Information	108
+83	Agriculture	139
+83	Mining and Extraction	25
+84	Wholesale and Retail Trade	1166
+84	Manufacturing	752
+84	Leisure and hospitality	911
+84	Business services	885
+84	Construction	922
+84	Education and Health	563
+84	Government	476
+84	Finance	233
+84	Self-employed	376
+84	Other	275
+84	Transportation and Utilities	248
+84	Information	143
+84	Agriculture	128
+84	Mining and Extraction	35
+85	Wholesale and Retail Trade	1045
+85	Manufacturing	774
+85	Leisure and hospitality	879
+85	Business services	825
+85	Construction	1086
+85	Education and Health	489
+85	Government	405
+85	Finance	295
+85	Self-employed	300
+85	Other	257
+85	Transportation and Utilities	251
+85	Information	139
+85	Agriculture	127
+85	Mining and Extraction	33
+86	Wholesale and Retail Trade	896
+86	Manufacturing	742
+86	Leisure and hospitality	845
+86	Business services	775
+86	Construction	924
+86	Education and Health	495
+86	Government	419
+86	Finance	252
+86	Self-employed	311
+86	Other	222
+86	Transportation and Utilities	249
+86	Information	109
+86	Agriculture	123
+86	Mining and Extraction	24
+87	Wholesale and Retail Trade	872
+87	Manufacturing	749
+87	Leisure and hospitality	822
+87	Business services	689
+87	Construction	853
+87	Education and Health	555
+87	Government	408
+87	Finance	231
+87	Self-employed	240
+87	Other	224
+87	Transportation and Utilities	188
+87	Information	77
+87	Agriculture	67
+87	Mining and Extraction	17
+88	Wholesale and Retail Trade	795
+88	Manufacturing	651
+88	Leisure and hospitality	831
+88	Business services	743
+88	Construction	676
+88	Education and Health	622
+88	Government	428
+88	Finance	281
+88	Self-employed	276
+88	Other	242
+88	Transportation and Utilities	216
+88	Information	110
+88	Agriculture	64
+88	Mining and Extraction	22
+89	Wholesale and Retail Trade	979
+89	Manufacturing	653
+89	Leisure and hospitality	917
+89	Business services	722
+89	Construction	600
+89	Education and Health	653
+89	Government	572
+89	Finance	303
+89	Self-employed	258
+89	Other	256
+89	Transportation and Utilities	242
+89	Information	114
+89	Agriculture	59
+89	Mining and Extraction	33
+90	Wholesale and Retail Trade	1089
+90	Manufacturing	621
+90	Leisure and hospitality	920
+90	Business services	743
+90	Construction	617
+90	Education and Health	665
+90	Government	704
+90	Finance	307
+90	Self-employed	324
+90	Other	243
+90	Transportation and Utilities	309
+90	Information	112
+90	Agriculture	40
+90	Mining and Extraction	33
+91	Wholesale and Retail Trade	1028
+91	Manufacturing	596
+91	Leisure and hospitality	877
+91	Business services	683
+91	Construction	558
+91	Education and Health	648
+91	Government	695
+91	Finance	371
+91	Self-employed	315
+91	Other	239
+91	Transportation and Utilities	205
+91	Information	140
+91	Agriculture	54
+91	Mining and Extraction	33
+92	Wholesale and Retail Trade	1027
+92	Manufacturing	673
+92	Leisure and hospitality	892
+92	Business services	655
+92	Construction	596
+92	Education and Health	630
+92	Government	525
+92	Finance	316
+92	Self-employed	304
+92	Other	257
+92	Transportation and Utilities	224
+92	Information	124
+92	Agriculture	53
+92	Mining and Extraction	25
+93	Wholesale and Retail Trade	907
+93	Manufacturing	729
+93	Leisure and hospitality	911
+93	Business services	675
+93	Construction	641
+93	Education and Health	534
+93	Government	492
+93	Finance	307
+93	Self-employed	338
+93	Other	182
+93	Transportation and Utilities	218
+93	Information	120
+93	Agriculture	47
+93	Mining and Extraction	9
+94	Wholesale and Retail Trade	893
+94	Manufacturing	762
+94	Leisure and hospitality	986
+94	Business services	679
+94	Construction	645
+94	Education and Health	526
+94	Government	482
+94	Finance	261
+94	Self-employed	336
+94	Other	255
+94	Transportation and Utilities	242
+94	Information	132
+94	Agriculture	80
+94	Mining and Extraction	16
+95	Wholesale and Retail Trade	1009
+95	Manufacturing	772
+95	Leisure and hospitality	961
+95	Business services	803
+95	Construction	968
+95	Education and Health	521
+95	Government	451
+95	Finance	315
+95	Self-employed	326
+95	Other	235
+95	Transportation and Utilities	210
+95	Information	125
+95	Agriculture	96
+95	Mining and Extraction	24
+96	Wholesale and Retail Trade	1120
+96	Manufacturing	837
+96	Leisure and hospitality	1176
+96	Business services	893
+96	Construction	1099
+96	Education and Health	576
+96	Government	471
+96	Finance	285
+96	Self-employed	338
+96	Other	264
+96	Transportation and Utilities	271
+96	Information	169
+96	Agriculture	113
+96	Mining and Extraction	28
+97	Wholesale and Retail Trade	1007
+97	Manufacturing	820
+97	Leisure and hospitality	1056
+97	Business services	866
+97	Construction	1118
+97	Education and Health	562
+97	Government	372
+97	Finance	323
+97	Self-employed	340
+97	Other	313
+97	Transportation and Utilities	289
+97	Information	193
+97	Agriculture	135
+97	Mining and Extraction	16
+98	Wholesale and Retail Trade	992
+98	Manufacturing	831
+98	Leisure and hospitality	944
+98	Business services	876
+98	Construction	1170
+98	Education and Health	609
+98	Government	425
+98	Finance	323
+98	Self-employed	346
+98	Other	283
+98	Transportation and Utilities	267
+98	Information	155
+98	Agriculture	175
+98	Mining and Extraction	28
+99	Wholesale and Retail Trade	919
+99	Manufacturing	796
+99	Leisure and hospitality	874
+99	Business services	736
+99	Construction	1057
+99	Education and Health	551
+99	Government	373
+99	Finance	324
+99	Self-employed	338
+99	Other	251
+99	Transportation and Utilities	245
+99	Information	143
+99	Agriculture	108
+99	Mining and Extraction	28
+100	Wholesale and Retail Trade	1049
+100	Manufacturing	879
+100	Leisure and hospitality	1074
+100	Business services	829
+100	Construction	809
+100	Education and Health	619
+100	Government	461
+100	Finance	361
+100	Self-employed	366
+100	Other	275
+100	Transportation and Utilities	269
+100	Information	170
+100	Agriculture	94
+100	Mining and Extraction	28
+101	Wholesale and Retail Trade	1160
+101	Manufacturing	862
+101	Leisure and hospitality	1154
+101	Business services	890
+101	Construction	785
+101	Education and Health	669
+101	Government	654
+101	Finance	337
+101	Self-employed	364
+101	Other	322
+101	Transportation and Utilities	329
+101	Information	157
+101	Agriculture	86
+101	Mining and Extraction	28
+102	Wholesale and Retail Trade	1329
+102	Manufacturing	908
+102	Leisure and hospitality	1172
+102	Business services	866
+102	Construction	783
+102	Education and Health	776
+102	Government	770
+102	Finance	350
+102	Self-employed	345
+102	Other	352
+102	Transportation and Utilities	359
+102	Information	141
+102	Agriculture	125
+102	Mining and Extraction	13
+103	Wholesale and Retail Trade	1366
+103	Manufacturing	960
+103	Leisure and hospitality	1122
+103	Business services	961
+103	Construction	814
+103	Education and Health	844
+103	Government	721
+103	Finance	409
+103	Self-employed	378
+103	Other	412
+103	Transportation and Utilities	309
+103	Information	144
+103	Agriculture	111
+103	Mining and Extraction	17
+104	Wholesale and Retail Trade	1277
+104	Manufacturing	984
+104	Leisure and hospitality	1029
+104	Business services	951
+104	Construction	970
+104	Education and Health	835
+104	Government	573
+104	Finance	380
+104	Self-employed	414
+104	Other	374
+104	Transportation and Utilities	337
+104	Information	166
+104	Agriculture	84
+104	Mining and Extraction	25
+105	Wholesale and Retail Trade	1313
+105	Manufacturing	1007
+105	Leisure and hospitality	1126
+105	Business services	1052
+105	Construction	1078
+105	Education and Health	797
+105	Government	552
+105	Finance	434
+105	Self-employed	396
+105	Other	334
+105	Transportation and Utilities	316
+105	Information	168
+105	Agriculture	97
+105	Mining and Extraction	15
+106	Wholesale and Retail Trade	1397
+106	Manufacturing	1144
+106	Leisure and hospitality	1283
+106	Business services	992
+106	Construction	1237
+106	Education and Health	748
+106	Government	527
+106	Finance	494
+106	Self-employed	411
+106	Other	434
+106	Transportation and Utilities	331
+106	Information	173
+106	Agriculture	119
+106	Mining and Extraction	32
+107	Wholesale and Retail Trade	1535
+107	Manufacturing	1315
+107	Leisure and hospitality	1210
+107	Business services	1147
+107	Construction	1438
+107	Education and Health	791
+107	Government	511
+107	Finance	540
+107	Self-employed	559
+107	Other	367
+107	Transportation and Utilities	421
+107	Information	219
+107	Agriculture	229
+107	Mining and Extraction	46
+108	Wholesale and Retail Trade	1794
+108	Manufacturing	1711
+108	Leisure and hospitality	1487
+108	Business services	1445
+108	Construction	1744
+108	Education and Health	792
+108	Government	652
+108	Finance	571
+108	Self-employed	659
+108	Other	431
+108	Transportation and Utilities	522
+108	Information	232
+108	Agriculture	245
+108	Mining and Extraction	59
+109	Wholesale and Retail Trade	1847
+109	Manufacturing	1822
+109	Leisure and hospitality	1477
+109	Business services	1512
+109	Construction	2025
+109	Education and Health	847
+109	Government	563
+109	Finance	637
+109	Self-employed	586
+109	Other	453
+109	Transportation and Utilities	563
+109	Information	224
+109	Agriculture	251
+109	Mining and Extraction	63
+110	Wholesale and Retail Trade	1852
+110	Manufacturing	1912
+110	Leisure and hospitality	1484
+110	Business services	1597
+110	Construction	1979
+110	Education and Health	931
+110	Government	598
+110	Finance	639
+110	Self-employed	625
+110	Other	377
+110	Transportation and Utilities	558
+110	Information	252
+110	Agriculture	241
+110	Mining and Extraction	105
+111	Wholesale and Retail Trade	1833
+111	Manufacturing	1968
+111	Leisure and hospitality	1322
+111	Business services	1448
+111	Construction	1737
+111	Education and Health	964
+111	Government	575
+111	Finance	561
+111	Self-employed	488
+111	Other	403
+111	Transportation and Utilities	541
+111	Information	320
+111	Agriculture	176
+111	Mining and Extraction	125
+112	Wholesale and Retail Trade	1835
+112	Manufacturing	2010
+112	Leisure and hospitality	1599
+112	Business services	1514
+112	Construction	1768
+112	Education and Health	1005
+112	Government	702
+112	Finance	536
+112	Self-employed	530
+112	Other	476
+112	Transportation and Utilities	506
+112	Information	303
+112	Agriculture	136
+112	Mining and Extraction	98
+113	Wholesale and Retail Trade	1863
+113	Manufacturing	2010
+113	Leisure and hospitality	1688
+113	Business services	1580
+113	Construction	1601
+113	Education and Health	1267
+113	Government	991
+113	Finance	513
+113	Self-employed	472
+113	Other	557
+113	Transportation and Utilities	499
+113	Information	347
+113	Agriculture	182
+113	Mining and Extraction	100
+114	Wholesale and Retail Trade	1854
+114	Manufacturing	1988
+114	Leisure and hospitality	1600
+114	Business services	1531
+114	Construction	1687
+114	Education and Health	1269
+114	Government	1129
+114	Finance	570
+114	Self-employed	552
+114	Other	490
+114	Transportation and Utilities	511
+114	Information	373
+114	Agriculture	180
+114	Mining and Extraction	95
+115	Wholesale and Retail Trade	1794
+115	Manufacturing	1866
+115	Leisure and hospitality	1636
+115	Business services	1560
+115	Construction	1542
+115	Education and Health	1239
+115	Government	1118
+115	Finance	566
+115	Self-employed	569
+115	Other	528
+115	Transportation and Utilities	547
+115	Information	358
+115	Agriculture	195
+115	Mining and Extraction	93
+116	Wholesale and Retail Trade	1809
+116	Manufacturing	1876
+116	Leisure and hospitality	1469
+116	Business services	1596
+116	Construction	1594
+116	Education and Health	1257
+116	Government	928
+116	Finance	657
+116	Self-employed	636
+116	Other	462
+116	Transportation and Utilities	538
+116	Information	362
+116	Agriculture	150
+116	Mining and Extraction	76
+117	Wholesale and Retail Trade	1919
+117	Manufacturing	1884
+117	Leisure and hospitality	1604
+117	Business services	1488
+117	Construction	1744
+117	Education and Health	1280
+117	Government	785
+117	Finance	646
+117	Self-employed	610
+117	Other	541
+117	Transportation and Utilities	480
+117	Information	261
+117	Agriculture	166
+117	Mining and Extraction	84
+118	Wholesale and Retail Trade	1879
+118	Manufacturing	1882
+118	Leisure and hospitality	1524
+118	Business services	1514
+118	Construction	1780
+118	Education and Health	1168
+118	Government	748
+118	Finance	619
+118	Self-employed	592
+118	Other	491
+118	Transportation and Utilities	493
+118	Information	243
+118	Agriculture	180
+118	Mining and Extraction	96
+119	Wholesale and Retail Trade	1851
+119	Manufacturing	1747
+119	Leisure and hospitality	1624
+119	Business services	1486
+119	Construction	2044
+119	Education and Health	1183
+119	Government	797
+119	Finance	665
+119	Self-employed	609
+119	Other	513
+119	Transportation and Utilities	539
+119	Information	256
+119	Agriculture	292
+119	Mining and Extraction	89
+120	Wholesale and Retail Trade	2154
+120	Manufacturing	1918
+120	Leisure and hospitality	1804
+120	Business services	1614
+120	Construction	2194
+120	Education and Health	1175
+120	Government	948
+120	Finance	623
+120	Self-employed	730
+120	Other	609
+120	Transportation and Utilities	657
+120	Information	313
+120	Agriculture	318
+120	Mining and Extraction	68
+121	Wholesale and Retail Trade	2071
+121	Manufacturing	1814
+121	Leisure and hospitality	1597
+121	Business services	1740
+121	Construction	2440
+121	Education and Health	1200
+121	Government	880
+121	Finance	708
+121	Self-employed	680
+121	Other	603
+121	Transportation and Utilities	591
+121	Information	300
+121	Agriculture	285
+121	Mining and Extraction	79

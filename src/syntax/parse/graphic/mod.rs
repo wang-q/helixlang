@@ -238,7 +238,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "arc" | "wedge" | "group" | "paths" => 0..=1,
         "with" => 1..=1,
         "label" | "pin" | "p" | "collapse" => 2..=2,
-        "bar" | "histogram" | "scatter" | "branch" | "face" => 1..=2,
+        "bar" | "histogram" | "area" | "scatter" | "branch" | "face" => 1..=2,
         _ => return None,
     })
 }
@@ -259,6 +259,7 @@ pub(super) static NAMED_OPTIONS: LazyLock<Vec<&str>> = LazyLock::new(|| {
                     | "bar"
                     | "scatter"
                     | "histogram"
+                    | "area"
                     | "point"
             )
         })

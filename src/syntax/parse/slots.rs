@@ -125,6 +125,8 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
                     | "y"
                     | "error"
                     | "upper"
+                    | "low"
+                    | "high"
                     | "legend"
                     | "math"
                     | "prefix"
@@ -157,7 +159,12 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
         {
             eval::ink(&value).map(ast::Value::Color)
         }
-        Value::List(items) if matches!(key, "data" | "x" | "y" | "error" | "upper") => {
+        Value::List(items)
+            if matches!(
+                key,
+                "data" | "x" | "y" | "error" | "upper" | "low" | "high"
+            ) =>
+        {
             Ok(ast::Value::Array(items))
         }
         Value::List(items)

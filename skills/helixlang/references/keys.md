@@ -1,4 +1,4 @@
-# 图形选项表（116 行，136 个键）
+# 图形选项表（117 行，139 个键）
 
 表中各行摘自 `references/spec/HELIXLANG.md` 的 §2.3。最后一列给出规范行号。
 选项用命名参数设置，如 `draw circle([0,0],12, fill="warm", width=2);`。
@@ -67,7 +67,7 @@
 | `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 | 331 |
 | `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` | 332 |
 | `style` | 选项值，如 `style=@edge` 或 `style=options(stroke="accent")`。覆盖次序见 §2.4 | 无 | 333 |
-| `gap` | `row` 的段间距，也可给 `[段间距,行间距]`。形状或标注上指定字与边框的距离。树上指定纵向间距，折线系列上指定横坐标差的断开阈值 | 段间距 6，行间距按内容算。`label` 为 0，`pin` 为 3ex。树为 40，系列默认不断开 | 334 |
+| `gap` | `row` 的段间距，也可给 `[段间距,行间距]`。形状或标注上指定字与边框的距离。树上指定纵向间距，折线和面积系列上指定横坐标差的断开阈值 | 段间距 6，行间距按内容算。`label` 为 0，`pin` 为 3ex。树为 40，系列默认不断开 | 334 |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` | 335 |
 | `depth` | `tree` 量根到最远叶的横向距离，`tidy` 量父子框的间隔。树取非负数，计时树取正数（§2.6）。顶层 `group` 指定层内绘制顺序，可为负数（§2.11） | `tree` 必写，`group` 为 `0` | 336 |
 | `mode` | 树用 `phylogram` / `cladogram` / `tidy` / `chronogram`，投影用 `ortho` / `perspective` | 树用 `phylogram`，投影用 `ortho` | 337 |
@@ -115,12 +115,13 @@
 | `about` / `minor` | 期望的主刻度间隔数与每段的小刻度数 | `5`、`0` | 379 |
 | `logarithmic` / `grid` | 数值轴取对数或在主刻度画网格的标志。分类轴也收 `grid` | 关 | 380 |
 | `categorical` / `autorotate` | 指定分类轴 / 分类横轴标签自动旋转 | 关 | 381 |
-| `line` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 | 382 |
+| `line` / `area` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 | 382 |
 | `stacked` | 标志。堆叠柱形系列 | 并排 | 383 |
 | `data` | 系列引用的表 | 无 | 384 |
 | `x` / `y` / `upper` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 | 385 |
-| `error` / `legend` | 系列的误差列或数组、图例文字 | 无 | 386 |
-| `interpolate` | 图表折线的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` | 387 |
-| `legend_key` | 折线或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 | 388 |
+| `low` / `high` | 面积系列下界与上界的列名或数组 | 同时给出时替代 `y` | 386 |
+| `error` / `legend` | 系列的误差列或数组、图例文字 | 无 | 387 |
+| `interpolate` | 图表折线与面积边界的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` | 388 |
+| `legend_key` | 折线、面积或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 | 389 |
 
 `arrow=tip("Stealth", length=8, fill="none")` 在终点画空心箭头，见[箭头规格](spec/arrows.md)。
