@@ -10,7 +10,7 @@
 [联测脚本](../../tools/check_expr_hosts.py)用 `cargo metadata --locked` 找到本次构建的 HelixExpr，
 在临时目录解包指定版本的 tva，无需切换工作目录中的分支。
 
-[公共规范](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/spec/cases.md)有 15 组共 669 条用例。
+[公共规范](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/spec/cases.md)有 15 组共 669 条用例。
 [图稿入口](../../tests/expr_host/corpus.rs)读取每条用例的源码和阶段，
 脚本核对这些输入与本次使用的公共库规范一致。
 全部用例先原样执行。342 条成功用例核对返回值、类型和顶层绑定，327 条错误用例核对首错类别、
@@ -18,7 +18,7 @@
 完整语句之后分别插入同一个圆，核对闭包调用的值或错误范围。嵌入绘图参数时，数值和文本分别
 放进坐标和文字位置，语法错误核对带分号的写法，其他错误放在同一个表达式块中。
 
-命令行逐条运行 `hxe -F`、纯计算的 `hxs` 和插入一个圆的 `hxs`，核对退出状态、报错和出图条件。
+命令行联测给两个 `hxs` 入口都传入 `--work-limit 1000000`，与 `hxe` 默认额度一致。脚本逐条运行 `hxe -F`、纯计算的 `hxs` 和插入一个圆的 `hxs`，核对退出状态、报错和出图条件。
 `hxe` 额外提供标准环境和会话，[五条用例](../spec/programs.md#输入与宿主)因此可以单独在 `hxe` 中执行。
 
 ### 函数和坐标
@@ -55,7 +55,7 @@
 [按行诊断](../../tools/tva_expr/errors-rows.tsv)中的类别与可用位置。
 其余 174 条分别断言两边的不同结果，包含 127 条通用输入和 47 条按行输入。
 例如 `pow(2,3)` 在 tva 返回浮点数 8，在 HelixExpr 返回整数 8。`default(0,20)` 在 tva 返回 20，在 HelixExpr 保留 0。
-[测试来源](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
+[测试来源](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
 
 [命令行对照](../../tools/check_tva_expr.py)用原手册的 8 条命令处理 `diamonds.tsv` 的 53,940 行，
 按两边的文本比较语法分别构造筛选条件。`skip-null` 的表头包含表达式，分别核对两种写法。

@@ -106,7 +106,13 @@ fn observing_bindings_does_not_change_the_public_work_or_depth_limits() {
             .eval(&[])
             .unwrap_err();
         assert_eq!(err.kind, expr::Kind::Limit);
-        let diag = invalid(src);
+        let diag = helixlang::WorkOptions {
+            limit: 1_000_000,
+            profile: None,
+        }
+        .execute(src, &Vars::new(), Font::builtin())
+        .unwrap_err()
+        .remove(0);
         assert!(diag.msg.contains("(Limit)"), "{diag}");
         assert_eq!(diag.col as usize, 1 + src[..err.span.start].chars().count());
     }

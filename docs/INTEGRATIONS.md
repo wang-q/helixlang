@@ -26,6 +26,20 @@ Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成�
 
 ### 读取求值工作量
 
+`DEFAULT_WORK_LIMIT` 是目标平台的默认额度。原生端每份 1000 万单位，WASM 每份 100 万单位。宿主可以在调用时指定额度。下面的图稿只有一次普通求值，`abs` 和实参各扣一个单位。
+
+```rust
+use helixlang::{Font, Vars, WorkOptions, WorkProfile};
+
+let mut report = WorkProfile::default();
+let work = WorkOptions { limit: 2, profile: Some(&mut report) };
+let result = work.execute("abs(7)", &Vars::new(), Font::builtin()).unwrap();
+assert_eq!(result.result_text().unwrap().as_deref(), Some("7"));
+assert_eq!(report.charged, 2);
+```
+
+文件项目调用 `work.compile_with_loader(entry, text, vars, font, resolve, read)`。不收集统计时给 `profile` 传 `None`。有导入时，库初始化、入口、绘图参数和闭包共用一份额度。没有导入时，独立求值各有一份，循环各轮分别计量。零额度会拒绝第一笔正数扣费。分段导出中间函数的独立额度与求值额度等大。
+
 单份图稿调用 `execute_with_profile`，文件项目向 `compile_with_loader_and_profile` 的最后一个参数传入 `Some(&mut profile)`。两者每次调用都清空旧记录。先读取统计，再处理执行结果，就能保留出错前的扣费。
 
 ```rust

@@ -30,11 +30,12 @@ pub use text::{font, math, runs};
 #[doc(no_inline)]
 pub use ast::{Diag, STATEMENTS};
 pub use compile::{
-    Execution, FileDiag, KEY_NAMES, Library, PicCall, SourceMappedFigure, SourceOrigin,
-    bounds_of, compile, compile_files, compile_with, compile_with_font,
-    compile_with_loader, compile_with_loader_and_profile, compile_with_source_map,
-    execute, execute_with, execute_with_font, execute_with_profile, execute_with_row,
-    figure_of, figure_of_with,
+    DEFAULT_WORK_LIMIT, Execution, FileDiag, KEY_NAMES, Library, PicCall,
+    SourceMappedFigure, SourceOrigin, WorkOptions, bounds_of, compile, compile_files,
+    compile_with, compile_with_font, compile_with_loader,
+    compile_with_loader_and_profile, compile_with_source_map, execute, execute_with,
+    execute_with_font, execute_with_profile, execute_with_row, figure_of,
+    figure_of_with,
 };
 #[doc(no_inline)]
 pub use font::{Cut, Face, Font, text_width};

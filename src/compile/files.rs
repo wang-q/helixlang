@@ -78,30 +78,48 @@ pub fn compile_with_loader_and_profile(
     font: &Font,
     resolve: impl FnMut(&str) -> Result<String, String>,
     read: impl FnMut(&str) -> Result<String, String>,
-    mut profile: Option<&mut crate::WorkProfile>,
+    profile: Option<&mut crate::WorkProfile>,
 ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
-    if let Some(p) = profile.as_deref_mut() {
-        *p = crate::WorkProfile::default();
+    super::WorkOptions {
+        profile,
+        ..Default::default()
     }
-    let entry = normalize("", entry).map_err(|msg| invalid(entry, msg))?;
-    let wrap = |errors: Vec<Diag>| {
-        errors
-            .into_iter()
-            .map(|diag| FileDiag {
-                file: entry.clone(),
-                diag,
-            })
-            .collect::<Vec<_>>()
-    };
-    let graph = imports::load(&entry, text, resolve, read)?;
-    let program = if graph.entry().declarations.is_empty() {
-        let Some(profile) = profile else {
-            return super::compile_with_source_map(text, vars, font).map_err(wrap);
+    .compile_with_loader(entry, text, vars, font, resolve, read)
+}
+
+impl super::WorkOptions<'_> {
+    /// Like [compile_with_loader], with the supplied work limit and optional report.
+    pub fn compile_with_loader(
+        self,
+        entry: &str,
+        text: &str,
+        vars: &Vars,
+        font: &Font,
+        resolve: impl FnMut(&str) -> Result<String, String>,
+        read: impl FnMut(&str) -> Result<String, String>,
+    ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
+        let Self { limit, mut profile } = self;
+        if let Some(p) = profile.as_deref_mut() {
+            *p = crate::WorkProfile::default();
+        }
+        let entry = normalize("", entry).map_err(|msg| invalid(entry, msg))?;
+        let wrap = |errors: Vec<Diag>| {
+            errors
+                .into_iter()
+                .map(|diag| FileDiag {
+                    file: entry.clone(),
+                    diag,
+                })
+                .collect::<Vec<_>>()
         };
-        crate::parse::profiled(text, vars, font, profile).map_err(wrap)?
-    } else {
-        imports::prepare(&graph, vars, font, profile)?
-    };
-    let (execution, origins) = compile_stmts(program, vars, font, true).map_err(wrap)?;
-    Ok(SourceMappedFigure { execution, origins })
+        let graph = imports::load(&entry, text, resolve, read)?;
+        let program = if graph.entry().declarations.is_empty() {
+            crate::parse::with_work(text, vars, font, limit, profile).map_err(wrap)?
+        } else {
+            imports::prepare(&graph, vars, font, limit, profile)?
+        };
+        let (execution, origins) =
+            compile_stmts(program, vars, font, true).map_err(wrap)?;
+        Ok(SourceMappedFigure { execution, origins })
+    }
 }

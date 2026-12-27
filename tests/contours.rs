@@ -69,3 +69,30 @@ all(@l:isolines(@m,0),s=>all(@s,p=>first(@p)==1))"#;
     let result = execute(&format!("{IMPORT}{source}")).unwrap();
     assert_eq!(result.result, execute("true").unwrap().result);
 }
+
+#[test]
+fn contour_work_limit_matches_the_profile() {
+    use helixlang::{Font, Vars, WorkOptions, WorkProfile};
+    let src = r#"import("contours.hxs") as @l;
+65 as @n;
+map(range(0,@n),j=>map(range(0,@n),i=>@i+@j)) as @z;
+@l:grid(@z,1,1) as @m;
+count(@l:isolines(@m,@n-1))+count(@l:band(@m,0,@n-1))"#;
+    let vars = Vars::new();
+    let font = Font::builtin();
+    let expected = Some(helixlang::expr::Value::Int(4288));
+    assert_eq!(execute(src).unwrap().result, expected);
+    let mut profile = WorkProfile::default();
+    let run = |limit, profile| WorkOptions { limit, profile }.execute(src, &vars, font);
+    assert_eq!(run(1_466_975, Some(&mut profile)).unwrap().result, expected);
+    assert_eq!((profile.budgets, profile.charged), (1, 1_466_975));
+    let err = WorkOptions {
+        limit: 1_466_974,
+        profile: Some(&mut profile),
+    }
+    .execute(src, &vars, font)
+    .unwrap_err();
+    assert!(err[0].msg.contains("work budget exhausted"), "{err:?}");
+    assert_eq!(profile.budgets, 1);
+    assert_eq!(profile.charged, 1_466_974);
+}

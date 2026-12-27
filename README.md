@@ -178,6 +178,11 @@ $ hxs figures/cube.hxs --terminal --cols 80 --rows 24
 $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg --profile
 ```
 
+Native builds allow 10,000,000 work units per expression budget. WebAssembly
+allows 1,000,000. Use `--profile` to inspect charges and `--work-limit N`
+to change the allowance for each budget. Imported libraries share the entry
+budget. Raising the limit can increase memory use.
+
 Use `-s` to write SVG or HTML to standard output. For labels outside printable
 ASCII, supply a suitable `--font` when exporting PNG, PDF or outlined SVG.
 See [output and fonts](docs/spec/output.md), [browser previews](docs/INTEGRATIONS.md#从-svg-生成预览)

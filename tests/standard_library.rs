@@ -158,8 +158,12 @@ fn profile_counts_only_reachable_files_and_initializes_each_once() {
     }
     let fail =
         "import('marks.hxs') as @m; each [1,2] as @x { str:len(fmt('%(:600000)',0)); }";
-    let errors = execute_with_profile(fail, &Vars::new(), Font::builtin(), &mut profile)
-        .unwrap_err();
+    let errors = helixlang::WorkOptions {
+        limit: 1_000_000,
+        profile: Some(&mut profile),
+    }
+    .execute(fail, &Vars::new(), Font::builtin())
+    .unwrap_err();
     assert!(errors[0].msg.contains("Limit"), "{errors:?}");
     assert_eq!(profile.budgets, 1);
 }

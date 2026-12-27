@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
-use helixlang::{Font, Vars, execute_with_font, pdf, svg};
+use helixlang::{Font, Vars, WorkOptions, pdf, svg};
 
 /// Run `.hxs` programs, print final values and render drawings.
 #[derive(Parser)]
@@ -35,6 +35,10 @@ struct Cli {
     /// Report expression work by source location on stderr.
     #[arg(long)]
     profile: bool,
+
+    /// Set the expression work limit per budget. Zero rejects positive charges.
+    #[arg(long, allow_negative_numbers = true, default_value_t = helixlang::DEFAULT_WORK_LIMIT)]
+    work_limit: usize,
 
     /// Write an HTML page instead of bare SVG.
     #[arg(short = 'H', long)]
@@ -279,6 +283,10 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
         )
     };
     let mut profile = cli.profile.then(helixlang::WorkProfile::default);
+    let work = WorkOptions {
+        limit: cli.work_limit,
+        profile: profile.as_mut(),
+    };
     let run = if has_imports {
         let entry = input.canonicalize().map_err(|e| e.to_string())?;
         let root = entry.parent().ok_or("Missing project directory")?;
@@ -286,7 +294,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             .file_name()
             .and_then(|s| s.to_str())
             .ok_or("Expected a UTF-8 entry name")?;
-        helixlang::compile_with_loader_and_profile(
+        work.compile_with_loader(
             name,
             &src,
             &vars,
@@ -311,7 +319,6 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
                 sources.push(path);
                 Ok(source)
             },
-            profile.as_mut(),
         )
         .map_err(|errors| {
             errors
@@ -322,11 +329,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
         })
         .map(|mapped| mapped.into_execution())
     } else {
-        let execution = match &mut profile {
-            Some(p) => helixlang::execute_with_profile(&src, &vars, &font, p),
-            None => execute_with_font(&src, &vars, &font),
-        };
-        execution.map_err(|diags| {
+        work.execute(&src, &vars, &font).map_err(|diags| {
             diags
                 .iter()
                 .map(|d| format!("{}:{}", input.display(), d))

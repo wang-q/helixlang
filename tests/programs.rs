@@ -7,6 +7,13 @@ use helixlang::{
     parse::parse_subset,
 };
 
+fn public_work() -> helixlang::WorkOptions<'static> {
+    helixlang::WorkOptions {
+        limit: 1_000_000,
+        profile: None,
+    }
+}
+
 #[test]
 fn semicolons_discard_the_value_but_keep_visible_bindings() {
     for (src, result) in [
@@ -87,7 +94,9 @@ fn the_engine_binds_before_evaluating_and_charges_one_program() {
             .and_then(|tree| tree.bind(&[]))
             .and_then(|plan| plan.eval(&[]))
             .expect_err(src);
-        let d = &compile(src).expect_err(src)[0];
+        let d = &public_work()
+            .execute(src, &Vars::new(), Font::builtin())
+            .expect_err(src)[0];
         let prefix = &src[..expected.span.start];
         let line = prefix.matches('\n').count() as u32 + 1;
         let col = prefix.rsplit('\n').next().unwrap().chars().count() as u32 + 1;
@@ -454,7 +463,9 @@ fn drawings_preserve_the_shared_programs_first_error_and_budget() {
             "each [] as @n {}",
         ] {
             let src = format!("{before}\n{drawing}\n  {after}");
-            let err = execute(&src).expect_err(&src);
+            let err = public_work()
+                .execute(&src, &Vars::new(), Font::builtin())
+                .expect_err(&src);
             let col = 3 + after[..after.find(offending).unwrap()].chars().count() as u32;
             assert_eq!((err[0].line, err[0].col), (3, col), "{src}: {err:?}");
             assert!(err[0].msg.contains(kind), "{src}: {err:?}");
@@ -490,8 +501,10 @@ fn each_iteration_has_a_single_independent_expression_budget() {
         draw circle([@i,0],1);
         @n + @i as @k;
     }";
-    assert_eq!(execute(src).unwrap().figure.items.len(), 2);
-    let err = execute(&src.replace("@n + @i", "count(range(0,520000))")).unwrap_err();
+    let run =
+        |source: &str| public_work().execute(source, &Vars::new(), Font::builtin());
+    assert_eq!(run(src).unwrap().figure.items.len(), 2);
+    let err = run(&src.replace("@n + @i", "count(range(0,520000))")).unwrap_err();
     assert_eq!((err[0].line, err[0].col), (4, 15));
     assert!(
         err[0].msg.contains("Limit") && err[0].msg.contains("item 1"),
@@ -580,11 +593,15 @@ fn inserted_drawings_do_not_force_unused_closures_or_shift_the_last_unit_of_work
         let hidden = format!(
             r#"(n => @n) as @f; {drawn} str:len(fmt("%(:999974)中中",0)) as @f;"#
         );
-        let run = execute_with(&hidden, &vars).unwrap();
+        let run = public_work()
+            .execute(&hidden, &vars, Font::builtin())
+            .unwrap();
         assert_eq!(run.bindings()["f"], Int(999976));
         let visible =
             format!(r#"(n => @n) as @f; {drawn} str:len(fmt("%(:999974)中中",0));"#);
-        let err = execute_with(&visible, &vars).unwrap_err();
+        let err = public_work()
+            .execute(&visible, &vars, Font::builtin())
+            .unwrap_err();
         assert_eq!((err[0].line, err[0].col), (1, 2), "{err:?}");
         assert!(err[0].msg.contains("Limit"), "{err:?}");
     }

@@ -325,9 +325,9 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "helixexpr"
-version = "0.2.1"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96982aa483b17c73ec1cce7a08f710fd1451d86c6481c7cb92555963e03ab0e3"
+checksum = "8b4997ee625cb7dc168bf2be93465f974c1026ea55b7a6d66412b6807b0b54ff"
 dependencies = [
  "base64",
  "chrono",

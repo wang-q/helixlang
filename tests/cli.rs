@@ -1144,8 +1144,12 @@ fn profiling_preserves_independent_and_shared_limits() {
     fs::write(dir.join("lib.hxs"), "1").unwrap();
     for (input, success, budgets) in [("main.hxs", true, 2), ("imported.hxs", false, 1)]
     {
-        let plain = run(&dir, &[input, "--stdout"]);
-        let profiled = run(&dir, &[input, "--stdout", "--profile"]);
+        assert!(run(&dir, &[input, "--stdout"]).status.success());
+        let plain = run(&dir, &[input, "--stdout", "--work-limit", "1000000"]);
+        let profiled = run(
+            &dir,
+            &[input, "--stdout", "--profile", "--work-limit", "1000000"],
+        );
         assert_eq!(plain.status.success(), success);
         assert_eq!(profiled.status, plain.status);
         assert_eq!(profiled.stdout, plain.stdout);
@@ -1158,5 +1162,57 @@ fn profiling_preserves_independent_and_shared_limits() {
             assert!(report.contains("work budget exhausted"), "{report}");
         }
     }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn work_limit_controls_plain_and_profiled_inputs() {
+    let dir = scratch("work-limit");
+    fs::write(dir.join("main.hxs"), "abs(7)").unwrap();
+    for limit in ["0", "1", "-1", "18446744073709551616", "oops"] {
+        let out = run(&dir, &["main.hxs", "--work-limit", limit]);
+        assert!(!out.status.success());
+        assert!(out.stdout.is_empty());
+        let err = String::from_utf8(out.stderr).unwrap();
+        assert!(
+            err.contains(if matches!(limit, "0" | "1") {
+                "work budget exhausted"
+            } else {
+                "--work-limit"
+            }),
+            "{err}"
+        );
+    }
+    let out = run(&dir, &["main.hxs", "--work-limit", "2", "--profile"]);
+    assert!(out.status.success(), "{:?}", out);
+    assert_eq!(out.stdout, b"7\n");
+    assert!(
+        String::from_utf8(out.stderr)
+            .unwrap()
+            .contains("charged=2 ")
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn work_limit_is_per_input_and_can_exceed_the_native_default() {
+    let dir = scratch("work-per-input");
+    for name in ["a.hxs", "b.hxs"] {
+        fs::write(dir.join(name), "len(range(0,10000000))").unwrap();
+    }
+    let out = run(&dir, &["a.hxs"]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("work budget exhausted"));
+    let out = run(
+        &dir,
+        &["a.hxs", "b.hxs", "--work-limit", "10000004", "--profile"],
+    );
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stderr)
+            .matches("charged=10000004 ")
+            .count(),
+        2
+    );
     fs::remove_dir_all(dir).unwrap();
 }

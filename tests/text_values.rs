@@ -178,8 +178,19 @@ fn drawing_a_nested_call_preserves_the_expression_limit_location() {
         r#"str:len(fmt("%(:999974)中中",0))"#,
     ] {
         let expr = format!("text([0,0],{value})");
-        let standalone = error(&expr, "(Limit)");
-        let drawn = error(&format!("draw {expr};"), "(Limit)");
+        let limited = |src: &str| {
+            let diag = helixlang::WorkOptions {
+                limit: 1_000_000,
+                profile: None,
+            }
+            .execute(src, &Vars::new(), Font::builtin())
+            .unwrap_err()
+            .remove(0);
+            assert!(diag.msg.contains("(Limit)"), "{diag}");
+            diag
+        };
+        let standalone = limited(&expr);
+        let drawn = limited(&format!("draw {expr};"));
         assert_eq!(
             (drawn.line, drawn.col),
             (standalone.line, standalone.col + 5)

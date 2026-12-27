@@ -76,8 +76,8 @@ def check_commands(folder, rows):
             raise SystemExit(f"Expected a UTC timestamp, got {text!r}")
         if source in hosted and text != hosted[source] + "\n":
             raise SystemExit(f"hxe environment changed for {source!r}: {text!r}")
-        plain = run([hxs, pure], success, kind)
-        drawn = run([hxs, mixed], success, kind)
+        plain = run([hxs, pure, "--work-limit", "1000000"], success, kind)
+        drawn = run([hxs, mixed, "--work-limit", "1000000"], success, kind)
         if pure.with_suffix(".svg").exists() or mixed.with_suffix(".svg").is_file() != success:
             raise SystemExit(f"Unexpected SVG output for {source!r}")
         if not success:

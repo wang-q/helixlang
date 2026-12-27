@@ -60,9 +60,14 @@ fn large_chart_reports_work_exhaustion_at_the_series() {
     let data = "x\ty\n".to_owned() + &"1\t2\n".repeat(100_000);
     let input =
         Vars::from([("samples".into(), table::read_value(&data).unwrap().into())]);
-    let errors = execute_with(
+    let errors = helixlang::WorkOptions {
+        limit: 1_000_000,
+        profile: None,
+    }
+    .execute(
         "draw chart([0,0],[200,100]) | scatter(data=@samples,x='x',y='y');",
         &input,
+        Font::builtin(),
     )
     .unwrap_err();
     assert!(errors[0].msg.contains("work budget"), "{errors:?}");

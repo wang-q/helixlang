@@ -64,6 +64,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 
 | 选项 | 用途 |
 | --- | --- |
+| `--work-limit N` | 指定每份[求值额度](#求值工作量)，单位为表达式工作量 |
 | `--profile` | 将[求值工作量](#求值工作量)写到标准错误 |
 | `--columns 路径` | 读入[散点或面积系列的数值表](HELIXLANG.md#294-从-tsv-读表)，文件主名绑定为文本 |
 | `--data 路径` | 读入一份 TSV。可重复，按[文件主名](HELIXLANG.md#294-从-tsv-读表)绑定整张表 |
@@ -78,6 +79,10 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 
 ### 求值工作量
 
+原生命令行默认每份 1000 万单位，WASM 默认每份 100 万单位。`hxs main.hxs --work-limit 50000000` 让每份额度增至 5000 万。参数是当前平台 `usize` 范围内的非负整数。零表示第一笔正数扣费即失败。多个输入文件分别计量，前一个文件的余额不带到下一个文件。
+
+分段导出中间函数另有同样大小的额度，两项不能互借。提高额度允许生成更大的数组和字符串。表达式深度、导入缓存、统计计算量和图元限制仍分别检查。工作量与内存的关系见[区间裁剪](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/large-data-graphics.md#区间裁剪)。
+
 `hxs main.hxs --profile` 为每份进入编译的输入单独列出表达式扣费。报告写到标准错误。原有返回值、图形输出、错误位置和退出状态保持不变。求值中途失败时，先列出已扣的工作量，再显示原诊断。文件、字体或表格读取失败时尚未进入求值。
 
 例如把下面两行保存为 `main.hxs`。
@@ -87,7 +92,7 @@ draw circle([0,0],len(range(0,600000))/600000);
 draw circle([1,1],len(range(0,600000))/600000);
 ```
 
-在 HelixExpr 0.2.1 下，报告开头为
+在 HelixExpr 0.2.2 下，报告开头为
 
 ```text
 Expression work for main.hxs: budgets=2 charged=1200074 unattributed=0
@@ -95,7 +100,7 @@ Expression work for main.hxs: budgets=2 charged=1200074 unattributed=0
   main.hxs:2:19  visits=1 exclusive=600004 inclusive=600004
 ```
 
-两次绘图参数求值各有一份额度，所以累计扣费可以超过一份额度。含静态导入的项目从库初始化到入口求值共用一份额度。
+用 `hxs main.hxs --work-limit 1000000 --profile` 复跑，两个圆仍能画出。两次绘图参数求值各有一份额度，所以累计扣费可以超过 100 万。若在开头加上 `import("marks.hxs") as @m;`，库初始化和两次绘图共用一份额度，第二个圆会超限。
 报告用 `std:marks.hxs` 等名字标出内置库，项目文件使用项目内的路径。
 
 | 字段 | 含义 |

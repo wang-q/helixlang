@@ -34,7 +34,7 @@ impl WorkProfile {
         work: &WorkBudget,
         mut locate: impl FnMut(&Arc<str>, usize) -> Option<(u32, u32)>,
     ) {
-        let charged = (WorkBudget::default().remaining() - work.remaining()) as u64;
+        let charged = work.charged() as u64;
         self.charged += charged;
         self.unattributed += charged;
         self.budgets += 1;

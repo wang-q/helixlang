@@ -121,19 +121,16 @@ pub(crate) fn prepare(
     file(Drawing::new(source, vars, font, row), pics, true, None)
 }
 
-pub(crate) fn profiled(
+pub(crate) fn with_work(
     source: &str,
     vars: &Vars,
     font: &Font,
-    profile: &mut WorkProfile,
+    limit: usize,
+    profile: Option<&mut WorkProfile>,
 ) -> Result<Program, Vec<Diag>> {
-    *profile = WorkProfile::default();
-    file(
-        Drawing::new(source, vars, font, None),
-        None,
-        true,
-        Some(profile),
-    )
+    let mut drawing = Drawing::new(source, vars, font, None);
+    drawing.work_limit = limit;
+    file(drawing, None, true, profile)
 }
 
 fn file(

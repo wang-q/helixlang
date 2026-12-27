@@ -13,6 +13,14 @@ fn cases() -> impl Iterator<Item = (&'static str, &'static str)> {
         .map(|row| row.split_once('\t').expect(row))
 }
 
+fn with_public_budget(src: &str) -> Result<helixlang::Execution, Vec<helixlang::Diag>> {
+    helixlang::WorkOptions {
+        limit: 1_000_000,
+        profile: None,
+    }
+    .execute(src, &helixlang::Vars::new(), helixlang::Font::builtin())
+}
+
 const DRAWING: &str = "\ndraw circle([0,0],1);\n";
 
 fn same_value(expected: &Value, actual: &Value, src: &str, inserted: Option<usize>) {
@@ -125,7 +133,12 @@ fn drawing_slots_keep_their_number_and_text_values() {
                 .eval_with(&[], &mut |_, _| Ok(Value::Null));
         if let Err(e) = public {
             assert_eq!(e.kind, helixexpr::Kind::Limit, "{call}");
-            assert!(parsed.unwrap_err()[0].msg.contains("(Limit)"), "{call}");
+            assert!(
+                with_public_budget(&format!("draw {call};")).unwrap_err()[0]
+                    .msg
+                    .contains("(Limit)"),
+                "{call}"
+            );
             // A scalar directive evaluates the original expression on its own.
             if let Some(number) = expected.as_f64() {
                 let scalar = parse_subset(&format!("layer {value};")).expect(&value);
@@ -166,7 +179,7 @@ fn check_error(src: &str, drawing: &str, line: u32, indent: usize) {
         .and_then(|p| p.bind(&[]))
         .and_then(|p| p.eval(&[]))
         .expect_err(src);
-    let diags = compile(drawing).expect_err(src);
+    let diags = with_public_budget(drawing).expect_err(src);
     let col = indent + src[..err.span.start].chars().count() + 1;
     let d = &diags[0];
     assert_eq!((d.line, d.col), (line, col as u32), "{src}: {diags:?}");

@@ -220,6 +220,20 @@ fn parameterized_symbols_match_inline_drawings_and_legends() {
 
 #[test]
 fn shared_work_covers_initialization_segments_and_drawing_arguments() {
+    let options = || helixlang::WorkOptions {
+        limit: 1_000_000,
+        profile: None,
+    };
+    let run = |main: &str, lib: &str| {
+        options().compile_with_loader(
+            "main.hxs",
+            main,
+            &Vars::new(),
+            Font::builtin(),
+            |id| Ok(id.into()),
+            |_| Ok(lib.into()),
+        )
+    };
     let costly = r#"str:len(fmt("%(:600000)",0))"#;
     let draw = format!("draw circle([0,0],{costly});");
     let loop_body = format!("each [1,2] as @i {{ {draw} }}");
@@ -239,7 +253,9 @@ fn shared_work_covers_initialization_segments_and_drawing_arguments() {
         run(&main, "1").unwrap();
     }
     // Without imports each iteration still has a separate budget.
-    helixlang::compile(&loop_body).unwrap();
+    options()
+        .execute(&loop_body, &Vars::new(), Font::builtin())
+        .unwrap();
     let main = format!("import('./lib.hxs') as @a;\n{loop_body}");
     let errors = run(&main, "1").unwrap_err();
     assert!(errors[0].diag.msg.contains("Limit"), "{errors:?}");
@@ -344,4 +360,28 @@ fn library_diagnostics_explain_the_offending_token() {
         assert!(d.diag.msg.contains("imported at main.hxs:1:8"), "{d}");
         assert!(!d.diag.msg.contains("at bytes"), "{d}");
     }
+}
+
+#[test]
+fn loader_honors_the_limit_without_imports_and_clears_early_failures() {
+    let mut profile = helixlang::WorkProfile::default();
+    let run = |src: &str, profile: &mut helixlang::WorkProfile| {
+        helixlang::WorkOptions {
+            limit: 1,
+            profile: Some(profile),
+        }
+        .compile_with_loader(
+            "main.hxs",
+            src,
+            &Vars::new(),
+            Font::builtin(),
+            |_| unreachable!(),
+            |_| unreachable!(),
+        )
+    };
+    let err = run("abs(1)", &mut profile).unwrap_err();
+    assert!(err[0].diag.msg.contains("work budget exhausted"));
+    assert_eq!((profile.budgets, profile.charged), (1, 1));
+    run("import('missing.hxs') as @m; 1", &mut profile).unwrap_err();
+    assert_eq!((profile.budgets, profile.charged), (0, 0));
 }

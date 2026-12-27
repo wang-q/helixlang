@@ -22,6 +22,10 @@ to draw horizontal bars. Categories run from top to bottom in first-seen
 order. Grouped bars keep empty slots, and stacks accumulate positive
 and negative values separately. A categorical y-axis accepts only bars.
 
+Native builds now allow 10,000,000 units per expression budget. WebAssembly
+keeps 1,000,000. Set `hxs --work-limit N` or pass `WorkOptions` in Rust.
+Libraries and the entry file share one budget when imports are present.
+
 Use `hxs --profile` to report expression work by source location on stderr,
 including charges before a failure. Rust hosts can use `execute_with_profile`
 and `compile_with_loader_and_profile` with a `WorkProfile`.
@@ -72,7 +76,7 @@ values beyond the drawing coordinate range.
 
 ### Breaking changes for 0.4
 
-Native and WebAssembly builds use HelixExpr 0.2.1 from crates.io.
+Native and WebAssembly builds use HelixExpr 0.2.2 from crates.io.
 HXS accepts complete expression programs. Only imports of project files
 require a file source. The public `helixlang::expr` path
 re-exports the crate so Rust hosts can pass values and closures directly.

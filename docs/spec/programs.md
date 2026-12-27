@@ -97,7 +97,7 @@ draw @dot([30,10]);
 
 ## 文件与表达式
 
-以下文法沿用 HelixExpr 的 [`Expression` 与 `Target`](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/spec/syntax.md#程序)。
+以下文法沿用 HelixExpr 的 [`Expression` 与 `Target`](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/spec/syntax.md#程序)。
 绘图构造函数的[命名参数](graphics.md#位置选项与次序)由宿主登记。从 `File` 开始，读完所有记号。
 
 ```ebnf
@@ -132,7 +132,7 @@ Block     = "{" { Statement } "}" ;
 ## 完整程序的判据
 
 比较同一份源码时，给两个宿主相同的输入、函数环境、编译目标和资源上限。
-保留首尾空白、换行与注释。以下判据适用于公共程序。
+与 HelixExpr 默认入口对照时，给 `hxs` 指定 [`--work-limit 1000000`](output.md#求值工作量)。保留首尾空白、换行与注释。以下判据适用于公共程序。
 
 | 核对项 | 判据 |
 | --- | --- |
@@ -146,7 +146,7 @@ Block     = "{" { Statement } "}" ;
 
 ## 绑定与闭包
 
-按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/spec/evaluation.md)，
+按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/spec/evaluation.md)，
 先在原有环境中计算 `as` 左侧，再引入新名字。
 
 ```helixexpr
@@ -190,7 +190,7 @@ str:upper("ok")
 其中的外层名字取定义时捕获的值。它还可以使用位置形参和先声明的选项。
 显式传入 `null` 也会跳过默认表达式。库返回相同的关联列表时，调用写法不变。
 
-内置函数的位置参数和命名选项按[公共签名](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/functions/README.md)填写。
+内置函数的位置参数和命名选项按[公共签名](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/functions/README.md)填写。
 
 | 写法 | 结果 |
 | --- | --- |

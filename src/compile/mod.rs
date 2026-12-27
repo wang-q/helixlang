@@ -140,8 +140,53 @@ pub fn execute_with_profile(
     font: &Font,
     profile: &mut parse::WorkProfile,
 ) -> Result<Execution, Vec<Diag>> {
-    let program = parse::profiled(src, vars, font, profile)?;
-    compile_stmts(program, vars, font, false).map(|(execution, _)| execution)
+    WorkOptions {
+        profile: Some(profile),
+        ..Default::default()
+    }
+    .execute(src, vars, font)
+}
+
+/// Work per expression budget. Browser builds retain the smaller allowance.
+pub const DEFAULT_WORK_LIMIT: usize = if cfg!(target_family = "wasm") {
+    1_000_000
+} else {
+    10_000_000
+};
+
+/// Host settings for a single execution. Imported libraries share the entry
+/// budget. Without imports, independent evaluations each get the full limit.
+pub struct WorkOptions<'a> {
+    /// Evaluation units per budget. Zero rejects any positive charge.
+    pub limit: usize,
+    /// Optional report, cleared on entry and populated even on evaluation errors.
+    pub profile: Option<&'a mut parse::WorkProfile>,
+}
+
+impl Default for WorkOptions<'_> {
+    fn default() -> Self {
+        Self {
+            limit: DEFAULT_WORK_LIMIT,
+            profile: None,
+        }
+    }
+}
+
+impl WorkOptions<'_> {
+    /// Run a single source with this host's work limit and optional report.
+    pub fn execute(
+        self,
+        src: &str,
+        vars: &vars::Vars,
+        font: &Font,
+    ) -> Result<Execution, Vec<Diag>> {
+        let Self { limit, mut profile } = self;
+        if let Some(p) = profile.as_deref_mut() {
+            *p = parse::WorkProfile::default();
+        }
+        let program = parse::with_work(src, vars, font, limit, profile)?;
+        compile_stmts(program, vars, font, false).map(|(execution, _)| execution)
+    }
 }
 
 /// Compiles a figure source into the IR. Reports every error it finds.

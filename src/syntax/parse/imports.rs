@@ -193,9 +193,11 @@ pub(crate) fn prepare(
     graph: &Graph,
     vars: &Vars,
     font: &Font,
+    limit: usize,
     profile: Option<&mut super::WorkProfile>,
 ) -> Result<Program, Vec<FileDiag>> {
-    let drawing = Drawing::new(graph.entry_text(), vars, font, None);
+    let mut drawing = Drawing::new(graph.entry_text(), vars, font, None);
+    drawing.work_limit = limit;
     evaluate(graph, drawing, None, true, profile)
 }
 
@@ -274,10 +276,11 @@ fn evaluate(
     for name in graph.aliases() {
         drawing.inputs.insert(name.into(), expr::Value::Null);
     }
+    let work = expr::WorkBudget::new(drawing.work_limit);
     let work = std::cell::RefCell::new(if profile.is_some() {
-        expr::WorkBudget::profiled()
+        work.with_profile()
     } else {
-        expr::WorkBudget::default()
+        work
     });
     drawing.work = Some(&work);
     let result = Drawing::run_body(drawing, 0, graph.entry().body.start, tree)

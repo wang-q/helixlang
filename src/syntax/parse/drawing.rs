@@ -82,6 +82,7 @@ pub(super) struct Drawing<'s> {
     pub row: Option<InputRow<'s>>,
     pub source_id: Arc<str>,
     pub imports: Option<&'s expr::imports::Plan<'s>>,
+    pub work_limit: usize,
     pub work: Option<&'s std::cell::RefCell<expr::WorkBudget>>,
     pub profile: Option<&'s std::cell::RefCell<super::WorkProfile>>,
     pub expressions: expr::embed::Source<'s>,
@@ -124,6 +125,7 @@ impl<'s> Drawing<'s> {
             row,
             source_id: Arc::from("hxs"),
             imports: None,
+            work_limit: crate::DEFAULT_WORK_LIMIT,
             work: None,
             profile: None,
             expressions: expr::embed::Source::new(source)
