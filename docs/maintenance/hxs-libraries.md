@@ -235,9 +235,26 @@ $ python3 tools/check_release.py target/hxs-local.tar.gz
 $ python3 tools/package_wasm.py
 ```
 
-- [导入测试](../../tests/standard_library.rs)给入口和项目文件取与标准库相同的名字，记录宿主实际收到的解析与读取请求。只导入标准库时不需要文件表。删除同名项目文件后，带 `./` 的声明仍应报错。
-- [桌面检查](../../tools/check_release.py)要求归档里只有 `hxs` 或 `hxs.exe`。在临时目录用两个内置库画两个圆和一条横线，再核对树图 PNG。另按[发布前核对](README.md#发布前核对)从 Cargo 源码包解包重建，源码包须保留 `library/*.hxs`。
+- [导入测试](../../tests/standard_library.rs)逐一导入 `library/*.hxs`，再给入口和项目文件取与标准库相同的名字。宿主只应收到项目文件的解析与读取请求。删除同名项目文件后，带 `./` 的声明仍应报错。
+- [桌面检查](../../tools/check_release.py)要求归档里只有 `hxs` 或 `hxs.exe`。脚本在临时目录编译一份图稿。入口从 `groups.hxs` 返回的样式中取出半径 3，交给 `marks.hxs` 画左侧的圆。右侧圆的半径为 6，横线从 (28,10) 到 (32,10)。脚本另查树图 PNG 的格式和尺寸。
+- [Cargo 源码包](README.md#发布前核对)须保留 `library/*.hxs`。解包后重新编译并运行测试。
 - [WASM 检查](../../tools/test_gallery.mjs)在站点和解开的技能包中用同一份图稿核对 SVG、绘图来源与诊断。普通图稿只给正文和数据。项目相对路径另给 `entry` 和 `files`。
+
+最初在加载器的 `match` 分支中直接写 `include_str!`，本机 Linux 优化构建中每份库源码都出现两次。
+改用 `static LIBRARIES` 后，在 `e4b3f71` 的本机优化构建、Linux 发行构建和 WASM 中逐字节查找，每份源码各出现一次。
+复查文件体积时可在构建后运行下面的程序。出现次数随编译和链接方式而变，发行验收以解包后的运行结果为准。
+
+```python
+from pathlib import Path
+
+for target in ("target/release/hxs", "target/wasm-dist/hxswasm.wasm"):
+    binary = Path(target).read_bytes()
+    for source in sorted(Path("library").glob("*.hxs")):
+        print(target, source.name, binary.count(source.read_bytes()))
+```
+
+运行时的初始化次数另查[工作量报告](../spec/output.md#求值工作量)。将 `import("marks.hxs") as @a; import("marks.hxs") as @b; 1` 保存为 `init.hxs`，运行 `hxs init.hxs --profile`。
+两个别名指向同一份库。`std:marks.hxs` 中初始化表达式的 `visits` 均为 1，报告中没有 `std:groups.hxs`。若再调用两次 `dot`，函数体中的表达式会执行两次。
 
 取[分组统计](../topics/groups.md#长表与样式表)的第一份图稿保存为 `panels.hxs`，执行 `hxs panels.hxs --data docs/topics/groups.tsv --profile`。
 再把两份库复制到图稿旁，只给两个导入名加上 `./`。两次都将五行输入展开为十行，取出两组，每个面板各有两条折线和两组散点。
@@ -295,7 +312,7 @@ $ python3 tools/package_wasm.py
 
 这组入口不构造系列。分组后的行仍占内存，表中数值不能推算百万行的峰值内存。
 
-`python3 tools/package_wasm.py` 核对站点 Worker 和解包后的技能，比较入口输出和缺少样式键的诊断。`python3 tools/check_release.py <archive>` 逐字节核对两个库，再用分组结果中的半径调用标记库。
+[单文件发行检查](#内置标准库与单文件发行)用分组结果中的半径调用标记库。站点和技能包另核对缺少样式键的诊断。
 
 ## 实施顺序与验收
 
@@ -358,8 +375,9 @@ $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 | 图表编译 | 已求值的系列、轴选项、字体、绘图区 | 位置范围、刻度、图例与扁平图元 | 业务分类、统计口径 |
 | 写出端 | 已定位的图元 | SVG、PDF、PNG 或终端表示 | 分组、数据位置和图例次序 |
 
-文件通过[静态导入](../spec/programs.md#静态导入)取得末表达式的值。三个宿主共用内置源码。项目文件的路径以导入者所在目录为准，CLI 读取磁盘，Rust 和 WASM 由调用方提供文件。
-增加库文件后要核对命令行发行包、crate、站点和技能包。用同一份入口核对[各宿主的结果和诊断](data-graphics.md#分层图的跨宿主与跨格式验收)。
+新增标准库时，先用独立调用和真实图稿核对参数、返回值、边界与错误位置。把源码存入 [`library/`](../../library/)，用末表达式选择导出的值。库内的依赖只能按名称[导入其他标准库](../spec/programs.md#静态导入)。
+在[嵌入表](../../src/syntax/parse/imports.rs)的 `LIBRARIES` 中登记同名文件和对应的 `include_str!`。各平台共用这张表，无需逐个修改打包清单。
+按[单文件发行检查](#内置标准库与单文件发行)重建源码包、桌面程序和 WASM。用同一份入口在不提供库文件的条件下核对[各宿主的结果和诊断](data-graphics.md#分层图的跨宿主与跨格式验收)。
 
 若函数只处理行和样式，先在 HXS 里验证。通用表运算超限时，单独提取输入、期望值和扣费记录，再查 HelixExpr。
 逐次追加图表值时，先查[系列组装](large-data-graphics.md#隔离追加分组与写出)。图例若依赖所有系列的画框和字宽，由[图表编译](data-graphics.md#布局和来源)统一定位。

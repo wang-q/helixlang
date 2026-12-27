@@ -15,7 +15,13 @@ draw @standard:barred("warm",6,2);
 draw @local:barred("warm",6,2) | with(at=[30,0]);
 ```
 
-把[标记库](../library/marks.hxs)保存为同目录的 `marks.hxs`，只改横线颜色。左侧圆应保留原色横线，右侧圆应使用新颜色。用 `--profile` 区分 `std:marks.hxs` 和 `marks.hxs`。旧图稿若用了同名的本地文件，升级时即使没有报错也要查这一项。
+把[标记库](../library/marks.hxs)保存为同目录的 `marks.hxs`，只改横线颜色。左侧圆应保留原色横线，右侧圆应使用新颜色。用 `--profile` 区分 `std:marks.hxs` 和 `marks.hxs`。
+
+从早期的 0.4.0 开发版迁移时，逐个检查入口和库里不含 `/` 的导入。编译器遇到未知库名会提示加 `./`，但 `marks.hxs` 和 `groups.hxs` 都有内置版本，选错来源也可能正常出图。
+
+- 继续用同目录的 `dot.hxs`，把 `import("dot.hxs")` 改为 `import("./dot.hxs")`。别名和[虚拟文件表](INTEGRATIONS.md#多文件图稿)的键保持原样。已有的 `import("lib/marks.hxs")` 也无需修改。
+- 让库函数随编译器更新，按名称导入内置库即可。部署图稿时无需携带本地副本。
+- 要固定库函数的版本，可以保留对应的编译器，或将用到的库及其依赖一起存入项目，把入口和各库中指向这些副本的导入都改成相对路径。
 
 ## 把图稿放进循环后在导入处报错
 

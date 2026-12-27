@@ -99,7 +99,7 @@ assert!(!figure.bindings.contains_key("size"));
 
 ## 多文件图稿
 
-只用[内置标准库](spec/programs.md#静态导入)时，普通的 `compile`、`execute` 及带输入、字体或来源的入口都能直接接收正文。下面这份图稿不需要文件表。
+只用[内置标准库](spec/programs.md#静态导入)时，`compile`、`execute`、`parse::parse_with` 及带来源或工作量报告的入口都能直接接收正文。下面这份图稿不需要文件表。
 
 ```rust
 let fig = helixlang::compile(
@@ -108,11 +108,16 @@ let fig = helixlang::compile(
 assert_eq!(fig.items.len(), 2);
 ```
 
-同目录的项目文件要写 `./`。例如下面的 `./dot.hxs` 从文件表读取。文件表的键仍写 `dot.hxs`。
+图稿仍可使用调用方传入的变量和字体。`execute_with_row` 保留表头和当前行，导入别名不能与表头重名。
+用 `Library` 编译时，入口可以同时使用标准库和已注册的图块、坐标。`register_pic` 只接收语句序列，不能在图块中写 `import`。
+
+导入项目文件时，Rust 调用方须提供文件表或加载器。例如下面的 `./dot.hxs` 指向同目录文件。文件表的键仍写 `dot.hxs`。
+旧开发版图稿的修改方法见[同名库的排查与迁移](LESSONS.md#改了图稿旁的库出图没有变化)。
 
 `compile_files` 接收入口名、包含入口的 `BTreeMap<String, String>`、输入和字体。
 文件表的顶层是项目根，两个名字归一到同一路径时建表失败。按需读取可用 `compile_with_loader`，
 由宿主把项目路径解析为项目内的唯一名字，再按名字提供源码。磁盘宿主负责检查符号链接。内置库不经过这两个回调。
+入口名、文件表的键和解析回调返回的名字都表示项目文件，即使名字恰好是 `groups.hxs`。这些位置都不能使用 `std:` 前缀。
 
 ```rust
 use helixlang::{Font, Vars, compile_files};

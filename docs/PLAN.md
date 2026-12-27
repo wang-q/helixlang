@@ -12,7 +12,7 @@
 
 ## HXS 绘图库
 
-- [x] 按[单二进制发布与 HXS 标准库](design/23-bundled-libraries.md#执行顺序与验收)嵌入标准库源码。[发行验收](maintenance/hxs-libraries.md#内置标准库与单文件发行)核对项目相对路径、单源码调用、数据案例和发行包。
+- [x] 桌面程序和 WASM [嵌入标准库源码](DESIGN.md#库文件与静态导入)。[单文件发行验收](maintenance/hxs-libraries.md#内置标准库与单文件发行)核对同名项目文件、单源码调用、分组统计与解包运行。
 - [x] [标记库](INTEGRATIONS.md#标记库)提供 `dot` 和 `barred`，核对独立图稿、散点图例和分组统计，见[标记库验收](maintenance/hxs-libraries.md#标记库验收)。
 - [x] 按[大规模数据绘图](maintenance/large-data-graphics.md#分阶段验收)分开验证输入、工作额度与输出。
 - [x] 完成[编写规则](HXS-STYLE.md)与[规模回归](maintenance/hxs-libraries.md#数据图规模回归)，用共享范围案例核对取组。
