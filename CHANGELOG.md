@@ -12,18 +12,17 @@ matches on `Var` and `Item` for the new variants. For `Item::Markers(batch)`,
 read `batch.centers()` or iterate over `batch.paths()` in paint order.
 Each batch has one source origin.
 
-The new `library/groups.hxs` exports `split(rows,styles,g)` to validate
-text keys and group records in style order while retaining input order
-within each group.
+Desktop archives now contain only `hxs` or `hxs.exe`. The CLI, Rust library
+and WASM compiler embed the same HXS sources. Use `import("marks.hxs") as @m;`
+for `dot` and `barred` or `import("groups.hxs") as @by;` for
+`split(rows,styles,g)`. Both work without a project file table.
 
-The source library `library/marks.hxs` exports `dot` and `barred` for
-standalone drawings, scatter series and their legends. Copy the file
-into the drawing project and import it explicitly.
-
-HXS files can import the final value of another local expression program
-with `import("dot.hxs") as @dot;`. The CLI resolves libraries under the
-entry directory. Rust and WASM callers can supply virtual project files.
-Diagnostics identify library definitions and their callers.
+HXS files can import the final value of a local expression program with
+`import("./dot.hxs") as @dot;`. When migrating from an earlier 0.4 development
+build, add `./` to sibling imports, including local files named `marks.hxs` or
+`groups.hxs`. Bare names select only embedded libraries. Relative paths such
+as `lib/dot.hxs` still resolve inside the project. Diagnostics and profiles
+use names such as `std:marks.hxs` for embedded sources.
 
 Scatter chart series accept an evaluated anonymous `group([...])` as
 `mark`, placing its local circles and lines at each sample and legend
@@ -48,8 +47,8 @@ values beyond the drawing coordinate range.
 ### Breaking changes for 0.4
 
 Native and WebAssembly builds use HelixExpr 0.2.1 from crates.io.
-HXS accepts complete expression programs. Static imports require a file
-entry point or a virtual file map. The public `helixlang::expr` path
+HXS accepts complete expression programs. Only imports of project files
+require a file source. The public `helixlang::expr` path
 re-exports the crate so Rust hosts can pass values and closures directly.
 
 - Write `range(0,@n)` with both endpoints and name optional arguments, as

@@ -24,8 +24,8 @@ fn imports_are_local_and_fresh() {
     }
     assert!(
         run(
-            "import('lib.hxs') as @f; @f",
-            "import('main.hxs') as @m; @m"
+            "import('./lib.hxs') as @f; @f",
+            "import('./main.hxs') as @m; @m"
         )
         .is_err()
     );
@@ -42,7 +42,7 @@ fn imports_are_local_and_fresh() {
 #[test]
 fn location_and_budget() {
     let e = run(
-        "import('lib.hxs') as @f;\ndraw @f(42);",
+        "import('./lib.hxs') as @f;\ndraw @f(42);",
         "x => circle([0,0],2,\n  fill=@x)",
     )
     .unwrap_err();
@@ -52,7 +52,7 @@ fn location_and_budget() {
     );
     assert!(e[0].diag.msg.contains("called at main.hxs:2:6"), "{e:?}");
     assert!(
-        run("import('lib.hxs') as @f; @missing", "int('bad')").unwrap_err()[0].file
+        run("import('./lib.hxs') as @f; @missing", "int('bad')").unwrap_err()[0].file
             == "main.hxs"
     );
 }
@@ -62,7 +62,7 @@ fn shared_dependency_is_read_once_and_calls_use_their_own_inputs() {
     let mut reads = Vec::new();
     let output = helixlang::compile_with_loader(
         "main.hxs",
-        "import('a.hxs') as @a; import('dir/b.hxs') as @b; [@a(1),@b(2)]",
+        "import('./a.hxs') as @a; import('dir/b.hxs') as @b; [@a(1),@b(2)]",
         &Vars::new(),
         Font::builtin(),
         |id| Ok(id.into()),
@@ -91,18 +91,18 @@ fn shared_dependency_is_read_once_and_calls_use_their_own_inputs() {
 fn invalid_imports_are_static() {
     for main in [
         "import(@path) as @f; @f",
-        "if(false,import('lib.hxs'),0)",
-        "1; import('lib.hxs') as @f; @f",
-        "import('lib.hxs') as @f; import('lib.hxs') as @f; @f",
-        "import('lib.hxs') as @f; each [] as @i { import('lib.hxs') as @x; }",
+        "if(false,import('./lib.hxs'),0)",
+        "1; import('./lib.hxs') as @f; @f",
+        "import('./lib.hxs') as @f; import('./lib.hxs') as @f; @f",
+        "import('./lib.hxs') as @f; each [] as @i { import('./lib.hxs') as @x; }",
     ] {
         assert!(run(main, "1").is_err(), "{main}");
     }
     for lib in ["", "2 as @x;", "each [] as @x { draw @x; } 1", "@rows"] {
-        let errors = run("import('lib.hxs') as @f; 1", lib).unwrap_err();
+        let errors = run("import('./lib.hxs') as @f; 1", lib).unwrap_err();
         assert_eq!(errors[0].file, "lib.hxs");
     }
-    let main = "import('lib.hxs') as @f; @f";
+    let main = "import('./lib.hxs') as @f; @f";
     assert_eq!(
         run(main, "null").unwrap().execution().result,
         Some(Value::Null)
@@ -127,9 +127,9 @@ fn callback_follows_calls_not_imports() {
     let files = [
         (
             "main.hxs".into(),
-            "import('wrap.hxs') as @f;\n1 as @长; map(['1','bad'],@f)".into(),
+            "import('./wrap.hxs') as @f;\n1 as @长; map(['1','bad'],@f)".into(),
         ),
-        ("wrap.hxs".into(), "import('lib.hxs') as @g; @g".into()),
+        ("wrap.hxs".into(), "import('./lib.hxs') as @g; @g".into()),
         ("lib.hxs".into(), "// test\n宽 => int(@宽)".into()),
     ]
     .into();
@@ -154,16 +154,17 @@ fn group_styles_and_symbols_in_separate_libraries() {
         .split_once("\n```")
         .unwrap()
         .0;
-    let (symbol, rest) = source.split_once(" as @symbol;").unwrap();
+    let (groups, rest) = source.split_once('\n').unwrap();
+    let (symbol, rest) = rest.split_once(" as @symbol;").unwrap();
     let (styles, body) = rest.split_once(" as @styles;").unwrap();
     let files = [
         (
             "main.hxs".into(),
-            format!("import('styles.hxs') as @styles;{body}"),
+            format!("{groups}\nimport('./styles.hxs') as @styles;{body}"),
         ),
         (
             "styles.hxs".into(),
-            format!("import('symbol.hxs') as @symbol;{styles}"),
+            format!("import('./symbol.hxs') as @symbol;{styles}"),
         ),
         ("symbol.hxs".into(), symbol.into()),
     ]
@@ -200,9 +201,11 @@ fn parameterized_symbols_match_inline_drawings_and_legends() {
             lib.to_string(),
             lib.replace("@radius,fill", "@radius+1,fill"),
         ] {
-            let actual =
-                run(&format!("import('lib.hxs') as @symbols;\n{main}"), &source)
-                    .unwrap();
+            let actual = run(
+                &format!("import('./lib.hxs') as @symbols;\n{main}"),
+                &source,
+            )
+            .unwrap();
             let expected =
                 helixlang::compile(&format!("{{\n{source}\n}} as @symbols;\n{main}"))
                     .unwrap();
@@ -227,7 +230,7 @@ fn shared_work_covers_initialization_segments_and_drawing_arguments() {
         format!("each [{costly}] as @i {{ draw circle([0,0],1); }}"),
         format!("each [1] as @i {{ {costly} as @x; draw circle([0,0],1); }}"),
     ] {
-        let main = format!("import('lib.hxs') as @a;\n{body}");
+        let main = format!("import('./lib.hxs') as @a;\n{body}");
         let errors = run(&main, costly).unwrap_err();
         let error = &errors[0].diag;
         assert!(error.msg.contains("Limit"), "{body}: {error}");
@@ -235,16 +238,16 @@ fn shared_work_covers_initialization_segments_and_drawing_arguments() {
         assert_eq!((error.line, error.col), (2, col), "{body}: {error}");
         run(&main, "1").unwrap();
     }
-    // The single-file language still gives each iteration a separate budget.
+    // Without imports each iteration still has a separate budget.
     helixlang::compile(&loop_body).unwrap();
-    let main = format!("import('lib.hxs') as @a;\n{loop_body}");
+    let main = format!("import('./lib.hxs') as @a;\n{loop_body}");
     let errors = run(&main, "1").unwrap_err();
     assert!(errors[0].diag.msg.contains("Limit"), "{errors:?}");
 }
 
 #[test]
 fn imported_graphic_closure_uses_the_drawing_host() {
-    let main = "import('lib.hxs') as @a;\ndraw @a:dot([2,3]);";
+    let main = "import('./lib.hxs') as @a;\ndraw @a:dot([2,3]);";
     let lib = r#"3 as @r; [["dot", p => circle(@p,@r,fill='warm')]]"#;
     let actual = run(main, lib).unwrap();
     let expected =
@@ -259,7 +262,7 @@ fn imported_graphic_closure_uses_the_drawing_host() {
 fn piped_library_functions_keep_defaults_and_named_arguments() {
     let lib = r#"3 as @radius;
         [["dot", (p,r=@radius,ink="warm")=>circle(@p,@r,fill=@ink)]]"#;
-    let main = r#"import("lib.hxs") as @symbols;
+    let main = r#"import("./lib.hxs") as @symbols;
         8 as @radius;
         draw [0,0] | @symbols:dot();
         std:abs as @positive;
@@ -295,7 +298,7 @@ fn graph_boundaries_include_the_entry() {
         for i in 0..depth {
             files.insert(
                 format!("{i}.hxs"),
-                format!("import('{}.hxs') as @next; @next", i + 1),
+                format!("import('./{}.hxs') as @next; @next", i + 1),
             );
         }
         files.insert(format!("{depth}.hxs"), "1".into());
@@ -306,7 +309,7 @@ fn graph_boundaries_include_the_entry() {
         let mut main = String::new();
         files.clear();
         for i in 1..limits.files + extra {
-            main.push_str(&format!("import('{i}.hxs') as @a{i};\n"));
+            main.push_str(&format!("import('./{i}.hxs') as @a{i};\n"));
             files.insert(format!("{i}.hxs"), "1".into());
         }
         files.insert("main.hxs".into(), main + "1");
@@ -314,12 +317,12 @@ fn graph_boundaries_include_the_entry() {
             compile_files("main.hxs", &files, &Vars::new(), Font::builtin()).is_ok(),
             extra == 0
         );
-        let main = "import('lib.hxs') as @f; @f";
+        let main = "import('./lib.hxs') as @f; @f";
         let source =
             "1//".to_owned() + &" ".repeat(limits.bytes - main.len() - 3 + extra);
         assert_eq!(run(main, &source).is_ok(), extra == 0);
         let main = format!(
-            "import('lib.hxs') as @f; each range(0,{}) as @i {{ draw @f; }}",
+            "import('./lib.hxs') as @f; each range(0,{}) as @i {{ draw @f; }}",
             4096 + extra
         );
         assert_eq!(run(&main, "circle([0,0],1)").is_ok(), extra == 0);
@@ -335,7 +338,7 @@ fn library_diagnostics_explain_the_offending_token() {
         ("1 as @x;", "no result"),
         ("int('bad')", "Type"),
     ] {
-        let errors = run("import('lib.hxs') as @lib; 1", lib).unwrap_err();
+        let errors = run("import('./lib.hxs') as @lib; 1", lib).unwrap_err();
         let d = &errors[0];
         assert!(d.diag.msg.contains(reason), "{d}");
         assert!(d.diag.msg.contains("imported at main.hxs:1:8"), "{d}");

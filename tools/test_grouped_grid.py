@@ -2,7 +2,6 @@
 
 import io
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -64,8 +63,6 @@ class GridCliTests(unittest.TestCase):
         doc = (ROOT / "docs/INTEGRATIONS.md").read_text(encoding="utf-8")
         entry = doc.split("### 分组绘制数值表\n")[1].split("```hxs\n")[1].split("\n```")[0]
         (self.root / "main.hxs").write_text(entry, encoding="utf-8")
-        (self.root / "lib").mkdir()
-        shutil.copy(ROOT / "library/groups.hxs", self.root / "lib")
 
     def render(self, data):
         result = subprocess.run(
@@ -101,7 +98,9 @@ class GridCliTests(unittest.TestCase):
         result = self.render(self.data + b"left\tbad\t1\n")
         self.assertEqual(result.returncode, 2)
         self.assertIn(b"line 6: invalid x", result.stderr)
-        (self.root / "lib/groups.hxs").unlink()
+        entry = self.root / "main.hxs"
+        local = entry.read_text(encoding="utf-8").replace('"groups.hxs"', '"./groups.hxs"')
+        entry.write_text(local, encoding="utf-8")
         result = self.render(self.data)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(b"groups.hxs", result.stderr)

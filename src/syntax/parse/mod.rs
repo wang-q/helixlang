@@ -27,7 +27,7 @@ use crate::{
 };
 pub(crate) use diagnostic::MAX_COPIES;
 use diagnostic::SourceIndex;
-use drawing::{Drawing, Root};
+use drawing::Drawing;
 use eval::Bindings;
 use std::collections::BTreeMap;
 
@@ -45,10 +45,8 @@ pub fn parse_with(
     vars: &Vars,
     font: &Font,
 ) -> Result<Vec<Stmt>, Vec<Diag>> {
-    let drawing = Drawing::prepare(source, vars, font, Root::File(None))?;
-    let (mut stmts, _) = read(&drawing, None, false)?;
-    spacing::resolve_spacing(&mut stmts, DEFAULT_SPACING);
-    Ok(stmts)
+    let drawing = Drawing::new(source, vars, font, None);
+    file(drawing, None, false, None).map(|program| program.stmts)
 }
 
 /// Lower one evaluated scatter mark group into its restricted local drawing statements.
@@ -72,9 +70,17 @@ pub(crate) fn picture_body(
     vars: &Vars,
     font: &Font,
 ) -> Result<Picture, Vec<Diag>> {
-    let drawing = Drawing::prepare(source, vars, font, Root::Picture)?;
+    let drawing = Drawing::new(source, vars, font, None);
+    if let Some(at) = drawing.import_start() {
+        return Err(vec![drawing.diag(eval::Fault::new(
+            at,
+            "Imports are only allowed at the start of a file, not in a picture",
+        ))]);
+    }
+    // A registered picture is always placed inside an instance group.
+    let drawing = drawing.run_plain(1)?;
     // An instance inherits spacing at the call site, after expansion.
-    let (stmts, lines) = read(&drawing, None, true)?;
+    let (stmts, lines) = read_files(&drawing, None, true).map_err(imports::plain)?;
     Ok(Picture { stmts, lines })
 }
 
@@ -110,8 +116,7 @@ pub(crate) fn prepare(
     pics: Option<&Pictures>,
     row: Option<InputRow<'_>>,
 ) -> Result<Program, Vec<Diag>> {
-    let drawing = Drawing::prepare(source, vars, font, Root::File(row))?;
-    finish(drawing, pics).map_err(imports::plain)
+    file(Drawing::new(source, vars, font, row), pics, true, None)
 }
 
 pub(crate) fn profiled(
@@ -120,16 +125,42 @@ pub(crate) fn profiled(
     font: &Font,
     profile: &mut WorkProfile,
 ) -> Result<Program, Vec<Diag>> {
+    *profile = WorkProfile::default();
+    file(
+        Drawing::new(source, vars, font, None),
+        None,
+        true,
+        Some(profile),
+    )
+}
+
+fn file(
+    drawing: Drawing<'_>,
+    pics: Option<&Pictures>,
+    virtual_lines: bool,
+    profile: Option<&mut WorkProfile>,
+) -> Result<Program, Vec<Diag>> {
+    if drawing.import_start().is_some() {
+        return imports::standalone(drawing, pics, virtual_lines, profile);
+    }
     let report = std::cell::RefCell::default();
-    let result =
-        Drawing::prepare_inner(source, vars, font, Root::File(None), Some(&report))
-            .and_then(|drawing| finish(drawing, None).map_err(imports::plain));
-    *profile = report.into_inner();
+    let mut drawing = drawing;
+    drawing.profile = profile.as_ref().map(|_| &report);
+    let result = drawing.run_plain(0).and_then(|drawing| {
+        finish(drawing, pics, virtual_lines).map_err(imports::plain)
+    });
+    if let Some(profile) = profile {
+        *profile = report.into_inner();
+    }
     result
 }
 
-fn finish(drawing: Drawing, pics: Option<&Pictures>) -> Result<Program, Vec<FileDiag>> {
-    let (mut stmts, lines) = read_files(&drawing, pics, true)?;
+fn finish(
+    drawing: Drawing,
+    pics: Option<&Pictures>,
+    virtual_lines: bool,
+) -> Result<Program, Vec<FileDiag>> {
+    let (mut stmts, lines) = read_files(&drawing, pics, virtual_lines)?;
     spacing::resolve_spacing(&mut stmts, DEFAULT_SPACING);
     Ok(Program {
         stmts,
@@ -138,14 +169,6 @@ fn finish(drawing: Drawing, pics: Option<&Pictures>) -> Result<Program, Vec<File
         has_drawing: drawing.has_drawing,
         lines,
     })
-}
-
-fn read(
-    drawing: &Drawing,
-    pics: Option<&Pictures>,
-    virtual_lines: bool,
-) -> Result<(Vec<Stmt>, Vec<SourceLine>), Vec<Diag>> {
-    read_files(drawing, pics, virtual_lines).map_err(imports::plain)
 }
 
 fn read_files(

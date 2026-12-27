@@ -243,7 +243,12 @@ fn duplicate_style_keys_fail_even_when_unused() {
     let data = table::read(include_str!("../docs/topics/groups.tsv")).unwrap();
     let err =
         compile_with(&bad, &Vars::from([("groups".into(), data.rows)])).unwrap_err();
-    assert!(err[0].msg.contains("2, 1"), "{err:?}");
+    assert!(
+        err[0].msg.contains("std:groups.hxs")
+            && err[0].msg.contains("zip_strict")
+            && err[0].msg.contains("1, 2"),
+        "{err:?}"
+    );
 }
 
 #[test]

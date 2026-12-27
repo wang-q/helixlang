@@ -57,11 +57,6 @@ enum Part<'s> {
     },
 }
 
-pub(super) enum Root<'s> {
-    File(Option<InputRow<'s>>),
-    Picture,
-}
-
 pub(super) struct Fragment {
     pub start: usize,
     pub original: usize,
@@ -144,48 +139,22 @@ impl<'s> Drawing<'s> {
         }
     }
 
-    pub fn prepare(
-        source: &'s str,
-        vars: &Vars,
-        font: &'s Font,
-        root: Root<'s>,
-    ) -> Result<Self, Vec<Diag>> {
-        Self::prepare_inner(source, vars, font, root, None)
+    pub(super) fn import_start(&self) -> Option<usize> {
+        let mut words = self.expressions.tokens();
+        match (words.next(), words.next()) {
+            (Some((at, "import")), Some((_, "("))) => Some(at),
+            _ => None,
+        }
     }
 
-    pub(super) fn prepare_inner(
-        source: &'s str,
-        vars: &Vars,
-        font: &'s Font,
-        root: Root<'s>,
-        profile: Option<&'s std::cell::RefCell<super::WorkProfile>>,
-    ) -> Result<Self, Vec<Diag>> {
-        // A registered picture is always placed inside an instance group.
-        let (row, depth) = match root {
-            Root::File(row) => (row, 0),
-            Root::Picture => (None, 1),
-        };
-        let mut drawing = Self::new(source, vars, font, row);
-        drawing.profile = profile;
-        let mut words = drawing.expressions.tokens();
-        if let (Some((at, "import")), Some((_, "("))) = (words.next(), words.next()) {
-            let fault = match drawing.expressions.imports() {
-                Err(e) => Fault::expression(&drawing, e),
-                Ok(_) => Fault::new(
-                    at,
-                    "Imports require a file source. Use compile_files or the hxs CLI.",
-                ),
-            };
-            return Err(vec![drawing.diag(fault)]);
-        }
-        drop(words);
+    pub(super) fn run_plain(self, depth: usize) -> Result<Self, Vec<Diag>> {
         // A complete expression program is independent of the drawing grammar,
         // including its limit on paired delimiters. Never retry a failed
         // binding or evaluation as a drawing.
         let tree = (depth == 0)
-            .then(|| drawing.expressions.program_with_registry(eval::arity).ok())
+            .then(|| self.expressions.program_with_registry(eval::arity).ok())
             .flatten();
-        Self::run_body(drawing, depth, 0, tree).map_err(imports::plain)
+        Self::run_body(self, depth, 0, tree).map_err(imports::plain)
     }
 
     pub(super) fn run_body(

@@ -12,7 +12,8 @@ pub struct WorkProfile {
     pub charged: u64,
     /// Input loading and other charges outside known source sites.
     pub unattributed: u64,
-    /// Source, one-based line and character column. Single-source runs use "hxs".
+    /// Source, one-based line and character column. A string entry uses "hxs".
+    /// Embedded libraries use "std:" followed by the filename.
     pub sites: BTreeMap<(Arc<str>, u32, u32), SiteWork>,
 }
 

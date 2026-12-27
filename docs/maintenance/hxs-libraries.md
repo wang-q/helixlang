@@ -196,13 +196,13 @@ HelixExpr 0.1.6 提供 `WorkBudget::default()`。将同一份可变额度传给 
 运行 `cargo test --locked --test imports shared_work`。测试用 `compile_files` 提供一个名为 `lib.hxs` 的库，正文是 `str:len(fmt("%(:600000)",0))`。库初始化后，入口继续使用同一份额度。下例验证两次计算的总量。
 
 ```hxs
-import('lib.hxs') as @a;
+import('./lib.hxs') as @a;
 @a as @宽; draw circle([0,0],1); str:len(fmt("%(:600000)",0))
 ```
 
 入口沿用 HXS 的分段规则，保留声明和中文绑定在原文中的位置。第二段在第 2 行的 `fmt` 处报 `Limit`。把同一计算分别放进纯表达式入口、圆的半径、`each` 的输入和循环体中的绑定，也在该调用处超限。将库正文换成 `1`，这些入口都成功。
 
-单文件的 `each` 仍按[现行规则](../spec/programs.md)逐轮计费。多文件入口在两轮中分别计算一次上述半径，第二轮超限。另一个用例从库中取得带填色参数的圆构造函数，核对调用后得到的绘图语句与内联闭包一致。
+无导入时 `each` 仍按[现行规则](../spec/programs.md)逐轮计费。带导入的入口在两轮中分别计算一次上述半径，第二轮超限。另一个用例从库中取得带填色参数的圆构造函数，核对调用后得到的绘图语句与内联闭包一致。
 
 ## P3 到 P5 实测
 
@@ -211,7 +211,7 @@ import('lib.hxs') as @a;
 两个调用分别返回 600001 和 600002。文件数、深度、源码总字节和单个循环的展开数都核对上限及超出一项。
 CLI 另测根目录外的符号链接、输出的硬链接和旧图保留。
 
-[双实例与散点图例](#双实例与散点图例)的两份入口加上 `import("lib.hxs") as @symbols;` 后，
+[双实例与散点图例](#双实例与散点图例)的两份入口加上 `import("./lib.hxs") as @symbols;` 后，
 原半径和加一后的 SVG 分别与单文件版本逐字节相同。[分组统计](../topics/groups.md)的回归从同一段源码
 取出 `symbol.hxs` 和 `styles.hxs`，由样式库导入标记，主图导入样式并接收 TSV。
 只有颜色和半径时，两个位置参数已经够用。分组样式还要按字段读取键、颜色、标记和图例文字，
@@ -222,16 +222,40 @@ CLI 另测根目录外的符号链接、输出的硬链接和旧图保留。
 库改为第二行调用 `int('bad')` 后，诊断指向 `dot.hxs:2:3`，错误类别为 `Type`，
 调用点为 `main.hxs:3:6`。浏览器由调用方传文件表，画廊没有增加目录选择器。
 
+## 内置标准库与单文件发行
+
+`library/` 中的 HXS 文件是编译输入。桌面程序和 WASM 均从[嵌入表](../../src/syntax/parse/imports.rs)读取标准库。
+在仓库根目录运行以下命令。桌面示例用 Linux 或 macOS 的本机构建，三平台的正式打包命令见[发行流程](../../.github/workflows/publish.yml)。
+
+```console
+$ cargo test --locked --test standard_library --test imports --test marks_library --test groups_library
+$ cargo build --locked --release --bin hxs
+$ tar -czf target/hxs-local.tar.gz -C target/release hxs
+$ python3 tools/check_release.py target/hxs-local.tar.gz
+$ python3 tools/package_wasm.py
+```
+
+- [导入测试](../../tests/standard_library.rs)给入口和项目文件取与标准库相同的名字，记录宿主实际收到的解析与读取请求。只导入标准库时不需要文件表。删除同名项目文件后，带 `./` 的声明仍应报错。
+- [桌面检查](../../tools/check_release.py)要求归档里只有 `hxs` 或 `hxs.exe`。在临时目录用两个内置库画两个圆和一条横线，再核对树图 PNG。另按[发布前核对](README.md#发布前核对)从 Cargo 源码包解包重建，源码包须保留 `library/*.hxs`。
+- [WASM 检查](../../tools/test_gallery.mjs)在站点和解开的技能包中用同一份图稿核对 SVG、绘图来源与诊断。普通图稿只给正文和数据。项目相对路径另给 `entry` 和 `files`。
+
+取[分组统计](../topics/groups.md#长表与样式表)的第一份图稿保存为 `panels.hxs`，执行 `hxs panels.hxs --data docs/topics/groups.tsv --profile`。
+再把两份库复制到图稿旁，只给两个导入名加上 `./`。两次都将五行输入展开为十行，取出两组，每个面板各有两条折线和两组散点。
+
+| 入口 | `budgets` | `charged` | SVG |
+| --- | ---: | ---: | --- |
+| `9f9dfe6` 的内联图稿 | 7 | 12540 | 122 项，14157 字节 |
+| 两个面板共用取组结果，导入项目副本 | 1 | 7259 | 与内联图逐字节相同 |
+| 同一份图稿，导入内置库 | 1 | 7259 | 与内联图逐字节相同 |
+
+后两行的差别只在库的来源。第一行还改变了系列的组装方式和分组次数，不能将工作量减少归因于嵌入源码。
+把样式表倒排后，图例的 `Signal +1` 排到 `Signal -1` 之前。Linux 发行构建在空环境中执行时，文件访问记录里只有入口、表和输出涉及图稿，未查找两个库文件。
+
 ## 标记库验收
 
-运行 `cargo test --locked --test marks_library`。[回归测试](../../tests/marks_library.rs)直接读入[库源码](../../library/marks.hxs)，
+运行 `cargo test --locked --test marks_library`。[回归测试](../../tests/marks_library.rs)导入内置标记库，
 核对公开字段、私有绑定、错误位置和展开上限。两份[入口图稿](../INTEGRATIONS.md#标记库)与独立写出的内联图逐字节比较。
-只改横线颜色再恢复，普通放置、散点和图例须随之变化。分组统计另用原始行序和倒序表格各比一次。
-
-桌面包中的 `library/marks.hxs` 由[发行检查](../../tools/check_release.py)解包后和仓库源码逐字节比较，再在临时目录用包内 CLI 出图。
-`python3 tools/package_wasm.py` 把同一文件放进站点的 `library/` 和技能包的 `helixlang/library/`，
-检查解包内容，用 [Worker 测试](../../tools/test_gallery.mjs)核对两个标记和分组统计的 SVG。
-单独加载 WASM 时，宿主仍须提供文件表。
+将[库源码](../../library/marks.hxs)作为项目副本导入，只改横线颜色再恢复，普通放置、散点和图例须随之变化。分组统计另用原始行序和倒序表格各比一次。
 
 在 `chart.hxs` 中只改 `barred` 的第三个参数。下表读取 SVG 中图例圆心、横线端点和文字起点的横坐标。两个样本中心始终为 (0,0) 和 (200,100)。
 
@@ -249,7 +273,7 @@ CLI 另测根目录外的符号链接、输出的硬链接和旧图保留。
 
 [入口示例](../INTEGRATIONS.md#分组库)用 `shared.tsv` 画两组带误差的折线。`cargo test --test groups_library --test grouped_series` 从文档读取入口，用 Rust 文件表和空目录中的 CLI 编译，与分别指定两组数据的图稿对照。再用 `groups.tsv` 和 `composition.tsv` 核对样式顺序及其反序。缺键、键类型混用和未使用的重复样式键在库内检查。未知颜色和非法标记指向入口的选项，缺列、负误差和对数轴上的非正端点指向入口的 `draw`。
 
-用下文单面板试稿的 8192 行、32 组输入，保留 `batch.hxs` 和 `series_rows.hxs`，在入口首行加 `import("lib/groups.hxs") as @groups;`，将 `@batch:split` 换成 `@groups:split`。用发行构建的 `hxs --profile` 读取求值工作量，分别与同一绘制次序的试稿比对 SVG。
+用下文单面板试稿的 8192 行、32 组输入，保留 `batch.hxs` 和 `series_rows.hxs`，在入口首行加 `import("groups.hxs") as @groups;`，将 `@batch:split` 换成 `@groups:split`。用发行构建的 `hxs --profile` 读取求值工作量，分别与同一绘制次序的试稿比对 SVG。
 
 | 绘制次序 | 试稿 | 分组库 | SVG 对照 |
 | --- | ---: | ---: | --- |
@@ -258,7 +282,7 @@ CLI 另测根目录外的符号链接、输出的硬链接和旧图保留。
 
 两种次序各生成 8314 个图元。`split` 先检查样式键唯一，再把每个键的样式和该键的全部数据行放在一起。第三次 `group_by` 的输入先列样式，再列数据组。它按键首次出现的次序返回结果，因此前面各项沿用样式顺序。若结果比样式多，第一项多出的键就是数据中首个没有样式的键，交给 `row_by_key` 报错。其余情况下，只有样式的项跳过，同时有样式和数据的项按这个次序解包。
 
-单独测取组时，`rows.tsv` 的两列为 k、v。令 i 从 0 到 1023，k 为 K 后接 i 除以组数的余数，v 为 i。`styles.tsv` 只有 key 列，从最大编号倒排到 K0。入口用 `import("lib/groups.hxs") as @by;` 和 `count(@by:split(@rows,@styles,"k"))`，两张表均用 `--data` 传入，读取 `--profile` 的 charged。
+单独测取组时，`rows.tsv` 的两列为 k、v。令 i 从 0 到 1023，k 为 K 后接 i 除以组数的余数，v 为 i。`styles.tsv` 只有 key 列，从最大编号倒排到 K0。入口用 `import("groups.hxs") as @by;` 和 `count(@by:split(@rows,@styles,"k"))`，两张表均用 `--data` 传入，读取 `--profile` 的 charged。
 
 | 组数 | bc15b2b 逐组查找 | 按键合并 |
 | ---: | ---: | ---: |
@@ -334,7 +358,7 @@ $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 | 图表编译 | 已求值的系列、轴选项、字体、绘图区 | 位置范围、刻度、图例与扁平图元 | 业务分类、统计口径 |
 | 写出端 | 已定位的图元 | SVG、PDF、PNG 或终端表示 | 分组、数据位置和图例次序 |
 
-文件通过[静态导入](../spec/programs.md#静态导入)取得末表达式的值。CLI 从入口目录解析路径，Rust 和 WASM 使用调用方提供的文件表。
+文件通过[静态导入](../spec/programs.md#静态导入)取得末表达式的值。三个宿主共用内置源码。项目文件的路径以导入者所在目录为准，CLI 读取磁盘，Rust 和 WASM 由调用方提供文件。
 增加库文件后要核对命令行发行包、crate、站点和技能包。用同一份入口核对[各宿主的结果和诊断](data-graphics.md#分层图的跨宿主与跨格式验收)。
 
 若函数只处理行和样式，先在 HXS 里验证。通用表运算超限时，单独提取输入、期望值和扣费记录，再查 HelixExpr。

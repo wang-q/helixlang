@@ -948,9 +948,9 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 | 交付物 | 复核结果 | 对应检查 |
 | --- | --- | --- |
-| HXS 源文件 | 空目录只放入口、表和所需库即可编译。缺少 `lib/groups.hxs` 或 `lib/marks.hxs` 时，诊断指向导入路径 | [分组库](../../tests/groups_library.rs)、[标记库](../../tests/marks_library.rs) |
+| HXS 源文件 | 空目录只放入口和表即可调用两个内置库。改用 `./marks.hxs` 而缺少项目文件时，诊断指向导入路径 | [标准库](../../tests/standard_library.rs)、[分组库](../../tests/groups_library.rs)、[标记库](../../tests/marks_library.rs) |
 | Rust 与 CLI | 把[规范图](../spec/chart.md#复合图例)中的圆换为导入的 `@marks:dot("accent",3)`。文件表、真实目录和原图 SVG 逐字节相同，删掉 A 的标签都报入口第 6 行第 63 列 | [标记库回归](../../tests/marks_library.rs) |
-| WASM 与技能包 | 工作线程检查同一图稿的普通输出、带来源输出和缺标签的诊断。解包后用归档内的库和编译器核对 SVG 及首错的文件、行、列和消息 | [打包](../../tools/package_wasm.py)、[跨宿主回归](../../tools/test_gallery.mjs) |
+| WASM 与技能包 | 工作线程检查同一图稿的普通输出、带来源输出和缺标签的诊断。解包后只用内置了标准库的 WASM 核对 SVG 及首错的文件、行、列和消息 | [打包](../../tools/package_wasm.py)、[跨宿主回归](../../tools/test_gallery.mjs) |
 | 图表编译 | 独立同名图例保持旧 SVG。关联样本按系列保留样式，普通与带来源编译的 IR 写出相同的普通 SVG | [复合图例回归](../../tests/chart_legend.rs) |
 | 分组试稿 | 直接运行[分组试稿](large-data-graphics.md#分组系列试稿)中的 `demo.hxs` 和 `alt.hxs`，三行时两图相同，四行时分别核对 B 的折线与 A 的圆的先后次序。`panels.hxs` 用原表和倒序表各跑一次，均与[分组统计图](../topics/groups.md#长表与样式表)逐字节比较 SVG | [分组回归](../../tests/grouped_series.rs) |
 | 公开说明 | 取组、排序、空表和重复值见[分组库](../INTEGRATIONS.md#分组库)。图表选项和单位见[规范](../HELIXLANG.md#213-数据图表)。分册与案例中的插图由测试重新编译 | [图例与案例](../../tests/topics.rs)、[规模记录](large-data-graphics.md) |
@@ -958,7 +958,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 复核 `legend_key` 的兼容性时，按原设计稿（`bd7b6cb`）的 25 个 HXS 块在独立目录中准备三份库和 22 个入口。
 将[手排片段](#分组统计的手排对照)接在原图稿末尾，给[共享范围](#三种共享关系)的入口再换两种轴设置。
 这些未使用 `legend_key` 的输出与 `e16c4c9` 逐字节相同。九个示例收入分册和案例时补了背景和留白，复核历史输出用原设计稿。
-另将 Linux 本机的 release 程序和两个公共库打包，解开后复核导入标记的规范图、四列单色图和缺标签的诊断。
+当时的 Linux 包另带两份库源码，解开后复核了导入标记的规范图、四列单色图和缺标签的诊断。现行[桌面包](hxs-libraries.md#内置标准库与单文件发行)只含程序。
 
 [四列单色图](../topics/composition.md#用线型和点形区分四列)有四条各含九个顶点的折线。十八个圆和十八个叉标出原始读数，每个叉由两条短直线组成。图例另有四条线样、两个圆、两个叉和四个字母。含背景、标题和两根轴共 115 个图元。用 `hxs` 读入 `--data docs/topics/composition.tsv`，分别指定以下输出。
 

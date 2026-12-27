@@ -908,8 +908,8 @@ fn grouped_symbols_follow_each_vertex_across_axis_changes() {
             .replace("],[420,", &format!("],[{right},"));
         if omit_first {
             code = code.replace(
-                "filter(@rows, r => @r:g == @k)",
-                "filter(@rows, r => if(@r:g == @k, if(@show, true, @r:x > 3750), false))",
+                "sort_by(@p:rows,",
+                "sort_by(filter(@p:rows,r => if(@show,true,@r:x > 3750)),",
             );
         }
         let fig = compile_with(&code, &vars).unwrap();

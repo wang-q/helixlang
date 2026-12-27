@@ -1,8 +1,8 @@
-//! Exercise the distributed library through its public file boundary.
+//! Compare the embedded marks with project overrides and inline shapes.
 use helixlang::{Font, Vars, compile_files, compile_with, expr::Value, svg, table};
 
 const MARKS: &str = include_str!("../library/marks.hxs");
-const IMPORT: &str = r#"import("lib/marks.hxs") as @marks;"#;
+const IMPORT: &str = r#"import("marks.hxs") as @marks;"#;
 fn example(index: usize) -> &'static str {
     include_str!("../docs/INTEGRATIONS.md")
         .split_once("### 标记库\n")
@@ -22,19 +22,21 @@ fn example(index: usize) -> &'static str {
 
 fn project(
     body: &str,
-    lib: &str,
-    vars: &Vars,
 ) -> Result<helixlang::SourceMappedFigure, Vec<helixlang::FileDiag>> {
-    let files = [
-        ("main.hxs".into(), format!("{IMPORT}\n{body}")),
-        ("lib/marks.hxs".into(), lib.into()),
-    ]
-    .into();
-    compile_files("main.hxs", &files, vars, Font::builtin())
+    let files = [("main.hxs".into(), format!("{IMPORT}\n{body}"))].into();
+    compile_files("main.hxs", &files, &Vars::new(), Font::builtin())
 }
 
 fn compare(body: &str, lib: &str, inline: &str, vars: &Vars) -> String {
-    let mapped = project(body, lib, vars).unwrap();
+    let files = [
+        (
+            "main.hxs".into(),
+            format!("import('./marks.hxs') as @marks;\n{body}"),
+        ),
+        ("marks.hxs".into(), lib.into()),
+    ]
+    .into();
+    let mapped = compile_files("main.hxs", &files, vars, Font::builtin()).unwrap();
     let actual = svg::to_svg(mapped.figure());
     assert_eq!(actual, svg::to_svg(&compile_with(inline, vars).unwrap()));
     actual
@@ -60,7 +62,7 @@ fn linked_example() -> String {
 #[test]
 fn linked_legend_uses_the_imported_mark_once_per_point_and_row() {
     let body = linked_example();
-    let mapped = project(&body, MARKS, &Vars::new()).unwrap();
+    let mapped = project(&body).unwrap();
     let expected = include_str!("../docs/spec/chart.md")
         .split_once("<!-- fig linked-legend -->\n")
         .unwrap()
@@ -81,7 +83,7 @@ fn linked_legend_uses_the_imported_mark_once_per_point_and_row() {
 
 #[test]
 fn exports_are_exact_and_private_helpers_stay_local() {
-    let result = project("map(@marks, ([key,f]) => @key)", MARKS, &Vars::new()).unwrap();
+    let result = project("map(@marks, ([key,f]) => @key)").unwrap();
     assert_eq!(
         result.execution().result,
         Some(Value::List(
@@ -130,15 +132,15 @@ draw line([28,10],[32,10],stroke="{color}");"#
 
 #[test]
 fn grouped_panels_match_the_published_example_in_both_orders() {
-    let inline = include_str!("../docs/topics/groups.md")
+    let bundled = include_str!("../docs/topics/groups.md")
         .split_once("```hxs\n")
         .unwrap()
         .1
         .split_once("\n```")
         .unwrap()
         .0;
-    let (_, rest) = inline.split_once(" as @symbol;").unwrap();
-    let body = format!("{}{rest}", example(3));
+    assert!(bundled.contains(IMPORT));
+    let body = bundled.replace(IMPORT, "");
     let tsv = include_str!("../docs/topics/groups.tsv");
     let (header, rows) = tsv.split_once('\n').unwrap();
     let reversed = format!(
@@ -147,13 +149,13 @@ fn grouped_panels_match_the_published_example_in_both_orders() {
     );
     for data in [tsv, &reversed] {
         let vars = Vars::from([("groups".into(), table::read(data).unwrap().rows)]);
-        compare(&body, MARKS, inline, &vars);
+        compare(&body, MARKS, bundled, &vars);
     }
 }
 
 #[test]
 fn errors_keep_the_definition_or_the_consuming_statement() {
-    project(&example(1).replace(",6,2)", ",6,0)"), MARKS, &Vars::new()).unwrap();
+    project(&example(1).replace(",6,2)", ",6,0)")).unwrap();
     for (body, reason) in [
         (example(2).replace(",3,2)", ",3,0)"), "item 2"),
         (
@@ -170,18 +172,17 @@ fn errors_keep_the_definition_or_the_consuming_statement() {
             "4096",
         ),
     ] {
-        let err = project(&body, MARKS, &Vars::new()).unwrap_err();
+        let err = project(&body).unwrap_err();
         let file = if reason == "No color named" {
-            "lib/marks.hxs"
+            "std:marks.hxs"
         } else {
             "main.hxs"
         };
         assert_eq!(err[0].file, file);
         assert!(err[0].diag.msg.contains(reason), "{err:?}");
     }
-    let err = project("draw @marks:barred('accent',3,'bad');", MARKS, &Vars::new())
-        .unwrap_err();
-    assert_eq!(err[0].file, "lib/marks.hxs");
+    let err = project("draw @marks:barred('accent',3,'bad');").unwrap_err();
+    assert_eq!(err[0].file, "std:marks.hxs");
     assert!(
         err[0].diag.msg.contains("called at main.hxs:2:19"),
         "{err:?}"
@@ -193,9 +194,7 @@ fn errors_keep_the_definition_or_the_consuming_statement() {
 fn standalone_project_matches_rust_and_reports_a_missing_library() {
     use std::{fs, process::Command};
     let dir = std::env::temp_dir().join(format!("hxs-marks-{}", std::process::id()));
-    fs::create_dir_all(dir.join("lib")).unwrap();
-    let path = dir.join("lib/marks.hxs");
-    fs::write(&path, MARKS).unwrap();
+    fs::create_dir(&dir).unwrap();
     let run = || {
         Command::new(env!("CARGO_BIN_EXE_hxs"))
             .current_dir(&dir)
@@ -208,14 +207,14 @@ fn standalone_project_matches_rust_and_reports_a_missing_library() {
         fs::write(dir.join("main.hxs"), format!("{IMPORT}\n{body}")).unwrap();
         let output = run();
         assert!(output.status.success(), "{output:?}");
-        let expected = project(body, MARKS, &Vars::new()).unwrap();
+        let expected = project(body).unwrap();
         assert_eq!(
             fs::read_to_string(dir.join("main.svg")).unwrap(),
             svg::to_svg(expected.figure())
         );
     }
     let missing = linked.replace(r#",legend="A""#, "");
-    let error = &project(&missing, MARKS, &Vars::new()).unwrap_err()[0];
+    let error = &project(&missing).unwrap_err()[0];
     assert_eq!(
         (error.file.as_str(), error.diag.line, error.diag.col),
         ("main.hxs", 6, 63)
@@ -229,12 +228,12 @@ fn standalone_project_matches_rust_and_reports_a_missing_library() {
             && diag.contains(&error.diag.msg),
         "{diag}"
     );
-    fs::remove_file(path).unwrap();
+    fs::write(dir.join("main.hxs"), "import('./marks.hxs') as @marks;").unwrap();
     let failure = run();
     assert!(!failure.status.success());
     let diag = String::from_utf8(failure.stderr).unwrap();
     assert!(
-        diag.contains("main.hxs:1:8") && diag.contains("lib/marks.hxs"),
+        diag.contains("main.hxs:1:8") && diag.contains("marks.hxs"),
         "{diag}"
     );
     fs::remove_dir_all(dir).unwrap();

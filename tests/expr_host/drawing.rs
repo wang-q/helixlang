@@ -623,7 +623,7 @@ fn profile_does_not_assign_external_work_to_a_same_named_file() {
     assert_eq!(profile.sites.len(), 1);
     let result = compile_with_loader_and_profile(
         "main.hxs",
-        "import('lib.hxs') as @local; @local(2) + @f(1000)",
+        "import('./lib.hxs') as @local; @local(2) + @f(1000)",
         &external("lib.hxs"),
         font,
         |name| Ok(name.into()),

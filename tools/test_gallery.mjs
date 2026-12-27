@@ -44,7 +44,7 @@ function draw(text, data, traced = false) {
 }
 
 const project = {entry: 'main.hxs', files: {}, tables: {rows: 'x\n3\n'}};
-const source = "import('dot.hxs') as @dot;\neach @rows as @row {\ndraw @dot(@row:x);\n}";
+const source = "import('./dot.hxs') as @dot;\neach @rows as @row {\ndraw @dot(@row:x);\n}";
 for (const radius of [2, 4]) {
   project.files['dot.hxs'] = `x => circle([@x,0],${radius})`;
   const mapped = draw(source, project, true);
@@ -58,33 +58,37 @@ assert.equal(failure.line, 2);
 assert.equal(failure.col, 3);
 assert.match(failure.msg, /Type.*main.hxs:3:6/s);
 
-// Use the shipped library and the same grouped panels checked by native Rust.
-const marks = file('../library/marks.hxs').toString();
+// Local and embedded files with the same name must remain distinct.
+const both = "import('marks.hxs') as @m; import('./marks.hxs') as @r; draw @m:dot('accent',@r);";
+const local = {entry: 'main.hxs', files: {'marks.hxs': '3'}};
+assert.equal(draw(both, local).svg, draw("draw circle([0,0],3,fill='accent');").svg);
+assert.match(compile(both).diagnostics[0].msg, /file source/);
+assert.match(compile(source.replace('./dot.hxs', 'dot.hxs'), project).diagnostics[0].msg,
+  /Unknown standard library.*\.\/dot\.hxs/);
+
+// Use embedded libraries alone, both with and without an explicit entry.
 const panels = file('../topics/groups.md').toString();
 const grouped = panels.split('```hxs\n')[1].split('\n```')[0];
-const [pair, chart, symbols] = file('../INTEGRATIONS.md').toString()
-  .split('### 标记库\n')[1].split('```hxs\n').slice(1, 4).map(block => block.split('\n```')[0]);
-const withMarks = symbols + grouped.split(' as @symbol;')[1];
-const panelData = {
-  entry: 'groups.hxs', files: {'lib/marks.hxs': marks},
-  tables: {groups: file('../topics/groups.tsv').toString()},
-};
+const [pair, chart] = file('../INTEGRATIONS.md').toString()
+  .split('### 标记库\n')[1].split('```hxs\n').slice(1, 3).map(block => block.split('\n```')[0]);
+const panelData = {tables: {groups: file('../topics/groups.tsv').toString()}};
 const panelSvg = panels.split('<!-- fig grouped-panels -->\n')[1].split('<!-- /fig -->')[0];
-assert.equal(draw(withMarks, panelData, true).plain_svg.trim(), panelSvg.trim());
-assert.equal(draw(chart, panelData).svg, draw('draw chart([0,0],[200,100]) | ' +
+assert.equal(draw(grouped, panelData, true).plain_svg, panelSvg);
+assert.equal(draw(grouped, {...panelData, entry: 'groups.hxs', files: {}}).svg, panelSvg);
+assert.equal(draw(chart).svg, draw('draw chart([0,0],[200,100]) | ' +
   'scatter(x=[1,2],y=[3,5],mark=group([circle([0,0],3,fill="accent"),' +
   'line([-2,0],[2,0],stroke="text")]),legend="A");').svg);
-assert.equal(draw(pair, panelData).svg, draw('draw circle([10,10],3,fill="accent");' +
+assert.equal(draw(pair).svg, draw('draw circle([10,10],3,fill="accent");' +
   'draw circle([30,10],6,fill="warm"); draw line([28,10],[32,10],stroke="text");').svg);
 
 // Compare the imported symbol with the native spec figure. Check every
 // sample and label at the end of the chart, including the earlier line.
 const legendPage = file('../spec/chart.md').toString().split('## 复合图例\n')[1];
-const linked = 'import("lib/marks.hxs") as @marks;\n' +
+const linked = 'import("marks.hxs") as @marks;\n' +
   legendPage.split('```hxs\n')[1].split('\n```')[0]
     .replace('group([circle([0,0],3,fill="accent")])', '@marks:dot("accent",3)');
-const legendInput = {entry: 'main.hxs', files: {'lib/marks.hxs': marks}};
-const legendSvg = draw(linked, legendInput, true);
+const legendInput = {entry: 'main.hxs', files: {}};
+const legendSvg = draw(linked, undefined, true);
 assert.equal(legendSvg.plain_svg, legendPage.split('<!-- fig linked-legend -->\n')[1].split('<!-- /fig -->')[0]);
 assert.deepEqual(Array.from(legendSvg.svg.matchAll(/data-hxs-line="(\d+)"/g), m => +m[1]).slice(-9),
   [6, 7, 7, 7, 8, 8, 6, 8, 8]);
@@ -99,7 +103,6 @@ assert.match(labelError.msg, /legend_key.*missing.*legend/);
 const splitSource = file('../INTEGRATIONS.md').toString().split('### 分组库\n')[1]
   .split('```hxs\n')[1].split('\n```')[0];
 const splitInput = {
-  entry: 'main.hxs', files: {'lib/groups.hxs': file('../library/groups.hxs').toString()},
   tables: {shared: file('../topics/shared.tsv').toString()},
 };
 const splitSvg = draw(splitSource, splitInput, true);
@@ -108,23 +111,22 @@ assert.equal(splitSvg.plain_svg, draw(`draw chart([0,0],[300,120])
   | line(x=[2,3,4],y=[4,6,7],error=[1,2,1],stroke="warm",legend="bottom")
   | line(x=[1,2,3],y=[2,5,8],error=[1,1,2],stroke="accent",legend="top");`).svg);
 const badSplit = splitSource.replace('"bottom"', '"absent"');
-const splitError = compile(badSplit, splitInput).diagnostics[0];
-assert.equal(splitError.file, 'lib/groups.hxs');
+const splitError = compile(badSplit, {...splitInput, entry: 'main.hxs', files: {}}).diagnostics[0];
+assert.equal(splitError.file, 'std:groups.hxs');
 assert.match(splitError.msg, /no row .bottom.*main.hxs:6:/s);
+const plainError = compile(badSplit, splitInput).diagnostics[0];
+assert.match(plainError.msg, /std:groups\.hxs:.*no row .bottom.*hxs:6:/s);
+assert.equal(plainError.line, 1);
 if (process.argv[3]) {
   const skill = process.argv[3];
   const {loadCompiler} = await import(pathToFileURL(join(skill, 'tools/render.mjs')));
   const host = await loadCompiler();
-  const files = {'lib/groups.hxs': readFileSync(join(skill, 'library/groups.hxs'), 'utf8')};
-  const data = {...splitInput, files};
-  assert.equal(host.compile(splitSource, data).svg, splitSvg.plain_svg);
-  assert.equal(host.compile(badSplit, data).diagnostics[0].msg, splitError.msg);
-  const symbolInput = {entry: 'main.hxs', files: {
-    'lib/marks.hxs': readFileSync(join(skill, 'library/marks.hxs'), 'utf8'),
-  }};
-  assert.equal(host.compile(linked, symbolInput).svg, legendSvg.plain_svg);
+  assert.equal(host.compile(splitSource, splitInput).svg, splitSvg.plain_svg);
+  assert.equal(host.compile(badSplit, splitInput).diagnostics[0].msg, plainError.msg);
+  assert.equal(host.compile(linked).svg, legendSvg.plain_svg);
+  assert.equal(host.compile(grouped, panelData).svg, panelSvg);
   // The worker constructs its diagnostic in a separate VM context.
-  assert.deepEqual(host.compile(missingLabel, symbolInput).diagnostics[0], {...labelError});
+  assert.deepEqual(host.compile(missingLabel, legendInput).diagnostics[0], {...labelError});
 }
 
 // Compare the same value inline and through a binding. Commas delimit
@@ -399,6 +401,7 @@ assert.match(mark.svg, /data-hxs-each-copy="2"/);
 assert.doesNotMatch(mark.svg, /data-hxs-usepic/);
 assert.doesNotMatch(mark.plain_svg, /data-hxs-/);
 assert.doesNotMatch(window.HelixHL.highlight('pic => @pic'), /class="t-w">pic</);
+assert.match(window.HelixHL.highlight(grouped), /class="t-w">import</);
 const color = window.HelixHL.highlight("10 as @宽; draw text([0,0],'a // <b>'); draw circle([@宽,0],1, fill=alpha('warm',0.5));");
 assert.match(color, /class="t-w">as</);
 assert.match(color, /class="t-k">fill</);
@@ -468,7 +471,10 @@ for (const page of window.HELIX_DATA.pages) {
     assert.deepEqual(lintText(fig.code), [], fig.id);
     const res = draw(fig.code, fig.data, true);
     assert.equal(res.plain_svg.trim(), fig.svg.trim(), fig.id);
-    const loop = items => `each ${items} as @wrapper {\n${fig.code}\n}`;
+    // Gallery examples put each file-level import on its own leading line.
+    const imports = fig.code.match(/^(?:import\([^\n]+;\n)*/)[0];
+    const body = fig.code.slice(imports.length);
+    const loop = items => `${imports}each ${items} as @wrapper {\n${body}\n}`;
     assert.equal(draw(loop('[]'), fig.data).svg, blank, fig.id);
     assert.equal(draw(loop('[1]'), fig.data).svg, res.plain_svg, fig.id);
     count++;
@@ -477,6 +483,8 @@ for (const page of window.HELIX_DATA.pages) {
 assert.equal(count, window.HELIX_DATA.total);
 
 const pipeLabel = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'pipe-label');
+const symbols = window.HELIX_DATA.pages.flatMap(page => page.figs).find(fig => fig.label === 'standard-marks');
+assert.ok(symbols.stmts.includes('import'));
 assert.ok(file('index.html').includes(`<option value="${pipeLabel.id}">`));
 const wider = draw(pipeLabel.code.replace('size=[64, 32]', 'size=[80, 32]'));
 assert.match(wider.svg, /<text x="144" y="-84"[^>]*>解析<\/text>/);

@@ -40,7 +40,7 @@ assert_eq!(assigned + profile.unattributed, profile.charged);
 assert!(result.is_ok());
 ```
 
-`sites` 的键依次是源码名、行和列。单份图稿使用 `hxs`，有静态导入的项目使用项目文件名。外部闭包即使与项目文件同名，也不能将其扣费归给该文件。字段含义见[求值工作量](spec/output.md#求值工作量)。
+`sites` 的键依次是源码名、行和列。单源码入口名为 `hxs`，项目文件用项目内的名字，标准库用 `std:marks.hxs`、`std:groups.hxs`。外部闭包即使与项目文件同名，也不能将其扣费归给该文件。字段含义见[求值工作量](spec/output.md#求值工作量)。
 
 ### 数值散点的图元
 
@@ -99,15 +99,26 @@ assert!(!figure.bindings.contains_key("size"));
 
 ## 多文件图稿
 
+只用[内置标准库](spec/programs.md#静态导入)时，普通的 `compile`、`execute` 及带输入、字体或来源的入口都能直接接收正文。下面这份图稿不需要文件表。
+
+```rust
+let fig = helixlang::compile(
+    "import('marks.hxs') as @m; draw @m:barred('accent',3,2);"
+).unwrap();
+assert_eq!(fig.items.len(), 2);
+```
+
+同目录的项目文件要写 `./`。例如下面的 `./dot.hxs` 从文件表读取。文件表的键仍写 `dot.hxs`。
+
 `compile_files` 接收入口名、包含入口的 `BTreeMap<String, String>`、输入和字体。
 文件表的顶层是项目根，两个名字归一到同一路径时建表失败。按需读取可用 `compile_with_loader`，
-由宿主把项目路径解析为项目内的唯一名字，再按名字提供源码。磁盘宿主负责检查符号链接。
+由宿主把项目路径解析为项目内的唯一名字，再按名字提供源码。磁盘宿主负责检查符号链接。内置库不经过这两个回调。
 
 ```rust
 use helixlang::{Font, Vars, compile_files};
 
 let files = [
-    ("main.hxs".into(), "import('dot.hxs') as @dot; draw @dot([3,0]);".into()),
+    ("main.hxs".into(), "import('./dot.hxs') as @dot; draw @dot([3,0]);".into()),
     ("dot.hxs".into(), "p => circle(@p,2)".into()),
 ].into();
 let mapped = compile_files("main.hxs", &files, &Vars::new(), Font::builtin()).unwrap();
@@ -115,9 +126,11 @@ assert_eq!(mapped.figure().items.len(), 1);
 ```
 
 `mapped.execution()` 同时保留返回值和图形，`mapped.origins()` 给出各项在入口中的来源。
-失败时每条 `FileDiag` 的 `file` 是项目文件名，`diag` 保存字符行列和消息。
+失败时每条 `FileDiag` 的 `file` 是项目文件名或标准库名，`diag` 保存字符行列和消息。
+单源码入口返回 `Diag`。标准库内部出错时，行列指向入口的导入路径，消息保留库内定义位置与实际调用位置。
 
-WASM 的 `hxs_compile_with_data` 和 `hxs_compile_traced_with_data` 仍用第一块缓冲区传入口正文。
+WASM 的 `hxs_compile` 和 `hxs_compile_traced` 直接接受使用标准库的图稿。只需表格或变量时，数据中可省略 `entry` 和 `files`。
+导入项目文件时，`hxs_compile_with_data` 和 `hxs_compile_traced_with_data` 仍用第一块缓冲区传入口正文。
 第二块传下面的 JSON，`files` 只列库文件，不能重复入口。`tables` 和 `vars` 可同时传入。
 项目诊断在 `line`、`col`、`msg` 外增加 `file`。调用方负责提供文件，WASM 不读取磁盘或网络。
 
@@ -127,9 +140,7 @@ WASM 的 `hxs_compile_with_data` 和 `hxs_compile_traced_with_data` 仍用第一
 
 ### 标记库
 
-[标记库源码](../library/marks.hxs)随仓库和源码包提供。把它复制到入口目录的 `lib/marks.hxs`，与图稿一起保存。
-`lib` 是示例目录名。CLI 以入口所在目录为根，按[静态导入](spec/programs.md#静态导入)查找文件。
-Rust 和 WASM 在文件表中使用相同的相对路径，值为库的完整源码。
+用 `import("marks.hxs") as @marks;` 导入内置的[标记库](../library/marks.hxs)。如需自定样式，把源码复制到图稿目录，改用 `import("./marks.hxs") as @marks;`。两种写法可以共存，别名要分开。
 
 `marks.hxs` 返回一组函数。两个函数都返回以局部原点为圆心的匿名组，长度用逻辑像素。
 
@@ -148,7 +159,7 @@ Rust 和 WASM 在文件表中使用相同的相对路径，值为库的完整源
 `pair.hxs` 在两个位置使用不同的函数。
 
 ```hxs
-import("lib/marks.hxs") as @marks;
+import("marks.hxs") as @marks;
 @marks:dot("accent",3) as @a;
 @marks:barred("warm",6,2) as @b;
 draw @a | with(at=[10,10]);
@@ -160,7 +171,7 @@ draw @b | with(at=[30,10]);
 `chart.hxs` 在系列外构造一次标记。
 
 ```hxs
-import("lib/marks.hxs") as @marks;
+import("marks.hxs") as @marks;
 @marks:barred("accent",3,2) as @mark;
 draw chart([0,0],[200,100])
     | scatter(x=[1,2],y=[3,5],mark=@mark,legend="A");
@@ -169,23 +180,16 @@ draw chart([0,0],[200,100])
 两个样本和图例共用同一份标记。普通放置用 `with(at=…)`，传给 `scatter` 的组保留局部原点。
 把 `chart.hxs` 中的半长从 2 改为 14，横线变长，图例文字向右移，两个样本的圆心保持原位。
 
-从[分组统计](topics/groups.md)取出图稿，将开头到 `as @symbol;` 为止的局部函数替换为下面两行，后面的样式表和图层保持原样。
-
-```hxs
-import("lib/marks.hxs") as @marks;
-(c => @marks:barred(@c,3,2)) as @symbol;
-```
-
-这里的 3 和 2 是这组图选用的尺寸。把颜色传给局部函数后，每组得到自己的标记。若同一项目还有别的图使用这张样式表，可把上面两行和样式数组放进 `lib/styles.hxs`，在该文件中改用 `import("marks.hxs") as @marks;`，以数组为末表达式。主图只需导入 `lib/styles.hxs` 并绑定为 `@styles`。
+[分组统计](topics/groups.md#长表与样式表)把半径和横线半长固定为 3 和 2，用 `@symbol` 分别接收两种填色。若多幅图共用同一份样式表，可以把 `marks.hxs` 的导入、`@symbol` 和样式数组放进 `lib/styles.hxs`，以数组为末表达式。主图写 `import("lib/styles.hxs") as @styles;`。
 
 ### 分组库
 
-把[分组库源码](../library/groups.hxs)复制到入口目录下的 `lib/groups.hxs`。它只导出 `split(rows,styles,g)`。前两项是记录数组，`g` 是数据表中分组列的名称。分组列和样式表的 `key` 都用文本，区分大小写，不把数字转换成文本。
+内置的[分组库](../library/groups.hxs)只导出 `split(rows,styles,g)`。前两项是记录数组，`g` 是数据表中分组列的名称。分组列和样式表的 `key` 都用文本，区分大小写，不把数字转换成文本。
 
 将下面的入口保存为 `main.hxs`，把[六行样本](topics/shared.tsv)放在同一目录，运行 `hxs main.hxs --data shared.tsv`。
 
 ```hxs
-import("lib/groups.hxs") as @groups;
+import("groups.hxs") as @groups;
 [
     [["key","bottom"],["ink","warm"]],
     [["key","top"],["ink","accent"]]
@@ -205,7 +209,7 @@ draw concat(chart([0,0],[300,120]),[["items",@items]]);
 
 多面板共用同一批行时可复用 `@parts`。数据量大时，分组结果和各系列选项都计入求值工作量。实测规模见[分组库验收](maintenance/hxs-libraries.md#分组库验收)。
 
-下面三个绘图示例都导入 `lib/groups.hxs`，数据写在图稿中。把每段单独保存为入口文件，例如把第一段保存为 `order.hxs`，在同一目录运行 `hxs order.hxs`。
+下面三个绘图示例都导入 `groups.hxs`，数据写在图稿中。把每段单独保存为入口文件，例如把第一段保存为 `order.hxs`，在同一目录运行 `hxs order.hxs`。
 样式里的 `key` 用来匹配数据。改颜色、换一种语言显示图例文字，都不改变行的归属。`split` 只要求样式含有 `key`，其余字段由图稿读取。
 
 #### 单点组排在图例第一行
@@ -215,7 +219,7 @@ draw concat(chart([0,0],[300,120]),[["items",@items]]);
 最后把两个数组[一次放入图表](HXS-STYLE.md#h01-先构造系列再放入新图表)。
 
 ```hxs
-import("lib/groups.hxs") as @by;
+import("groups.hxs") as @by;
 [
     [["t",1],["k","B"],["z",5]],
     [["t",3],["k","A"],["z",4]],
@@ -247,7 +251,7 @@ draw concat(chart([0,0],[200,120]),[["items",concat(@lines,@dots)]]);
 两条折线都用 `text` 色，另一个散点系列给出两个地点。
 
 ```hxs
-import("lib/groups.hxs") as @by;
+import("groups.hxs") as @by;
 [
     [["route","A"],["east",1],["north",2]],
     [["route","B"],["east",1],["north",4]],
@@ -269,7 +273,7 @@ draw concat(chart([0,0],[250,150]),[["items",@routes]])
 如果从组均值恢复总体均值，要按样本数 2、1 加权。给两个组相同的权重会得到 27.25。
 
 ```hxs
-import("lib/groups.hxs") as @by;
+import("groups.hxs") as @by;
 [
     [["t",1],["z",1],["k","A"]],
     [["t",1],["z",100],["k","A"]],
@@ -319,10 +323,10 @@ flat_map(@panels,([panel,rows]) =>
 
 多张[数值表](HELIXLANG.md#294-从-tsv-读表)共用样式时，可以让 `split` 只处理表名和组键。每张表对应一个散点系列。若每组只有一张表且已按绘制次序排列，直接对表名和样式做 `map` 即可。
 
-沿用上节的 `lib/groups.hxs`，将下面的入口保存为 `main.hxs`。三张 TSV 都有数值列 `x` 和 `y`。运行 `hxs main.hxs --columns left.tsv --columns middle.tsv --columns right.tsv --profile -o grid.png`。
+将下面的入口保存为 `main.hxs`。三张 TSV 都有数值列 `x` 和 `y`。运行 `hxs main.hxs --columns left.tsv --columns middle.tsv --columns right.tsv --profile -o grid.png`。
 
 ```hxs
-import("lib/groups.hxs") as @groups;
+import("groups.hxs") as @groups;
 [
     [["k","a"],["table",@left]],
     [["k","b"],["table",@middle]],
@@ -347,7 +351,7 @@ draw concat(chart([0,0],[1000,1000],x_axis=options(min=0,max=999),
 
 [制表示例](../examples/grouped_grid.py)从标准输入逐行读取 UTF-8 TSV，首行可带 BOM。脚本按分表名写入临时目录，再调用上节的图稿。第一行依次为 `part`、`x`、`y`，各字段用制表符分隔。`part` 指定 left、middle 或 right，图稿再把这三张表分到 a、b 两组。每张表内保留输入次序和重复行，跨表覆盖次序由图稿决定。
 
-在仓库根目录准备好上节的 `main.hxs` 和 `lib/groups.hxs`，确认能从 PATH 调用 `hxs`。已有长表时只需运行第二条命令。
+在仓库根目录准备好上节的 `main.hxs`，确认能从 PATH 调用 `hxs`。已有长表时只需运行第二条命令。
 
 ```console
 $ awk 'BEGIN {split("left middle right",a); print "part\tx\ty"; for(i=0;i<1000000;i++) print a[i%3+1] "\t" i%1000 "\t" int(i/1000)}' > long.tsv

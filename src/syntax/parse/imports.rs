@@ -1,6 +1,6 @@
 //! Bind the entry before evaluating any imported program.
 use super::{
-    Drawing, Program, SourceIndex,
+    Drawing, Pictures, Program, SourceIndex,
     eval::{self, Fault},
     graphic,
 };
@@ -8,12 +8,12 @@ use crate::{
     Diag, Font, Vars,
     expr::{
         self,
-        imports::{Failure, Graph},
+        imports::{Failure, Graph, Limits},
     },
 };
-use std::sync::Arc;
+use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
 
-/// A diagnostic in a named project source.
+/// A diagnostic in a project file or an embedded library.
 #[derive(Debug, Clone)]
 pub struct FileDiag {
     pub file: String,
@@ -29,7 +29,85 @@ pub(super) fn plain(errors: Vec<FileDiag>) -> Vec<Diag> {
     errors.into_iter().map(|e| e.diag).collect()
 }
 
-pub(crate) fn failure(error: Failure, source: &str) -> Vec<FileDiag> {
+// A colon is never valid in a project identity, including a resolver result.
+const STANDARD: &str = "std:";
+
+// Share the source bytes across all instantiations of the project loader.
+static LIBRARIES: &[(&str, &str)] = &[
+    ("marks.hxs", include_str!("../../../library/marks.hxs")),
+    ("groups.hxs", include_str!("../../../library/groups.hxs")),
+];
+
+pub(crate) fn normalize(from: &str, path: &str) -> Result<String, String> {
+    if path.starts_with('/')
+        || path.contains(['\\', ':', '\0'])
+        || !path.ends_with(".hxs")
+    {
+        return Err(format!("Expected a relative .hxs file, got `{path}`"));
+    }
+    let mut parts: Vec<_> = from.split('/').collect();
+    parts.pop();
+    for part in path.split('/') {
+        match part {
+            "" | "." => (),
+            ".." => {
+                parts
+                    .pop()
+                    .ok_or_else(|| format!("Import outside project: {path}"))?;
+            }
+            name => parts.push(name),
+        }
+    }
+    Ok(parts.join("/"))
+}
+
+pub(crate) fn load(
+    entry: &str,
+    text: &str,
+    mut resolve: impl FnMut(&str) -> Result<String, String>,
+    mut read: impl FnMut(&str) -> Result<String, String>,
+) -> Result<Graph, Vec<FileDiag>> {
+    // Keep sources for invalid nested headers. Embedded bytes are already static.
+    let mut loaded = BTreeMap::new();
+    Graph::load(
+        entry,
+        text,
+        Limits::default(),
+        |from, path| {
+            // Select the source before normalization can discard the leading "./".
+            if !path.contains('/') {
+                let name = normalize("", path)?;
+                return Ok(format!("{STANDARD}{name}"));
+            }
+            if from.starts_with(STANDARD) {
+                return Err("Standard libraries cannot import project files".into());
+            }
+            let id = normalize(from, path)?;
+            normalize("", &resolve(&id)?)
+        },
+        |id| {
+            let source = if let Some(name) = id.strip_prefix(STANDARD) {
+                let Some((_, source)) = LIBRARIES.iter().find(|(key, _)| *key == name)
+                else {
+                    return Err(format!(
+                        "Unknown standard library `{name}`. For a local file use `./{name}`"
+                    ));
+                };
+                Cow::Borrowed(*source)
+            } else {
+                Cow::Owned(read(id)?)
+            };
+            loaded.insert(id.to_owned(), source.clone());
+            Ok(source.into_owned())
+        },
+    )
+    .map_err(|e| {
+        let source = loaded.get(&e.source).map_or(text, AsRef::as_ref);
+        failure(e, source)
+    })
+}
+
+fn failure(error: Failure, source: &str) -> Vec<FileDiag> {
     let (line, col) =
         SourceIndex::new(source).position(error.error.span.start.min(source.len()));
     let msg = format!(
@@ -91,14 +169,70 @@ pub(crate) fn prepare(
     font: &Font,
     profile: Option<&mut super::WorkProfile>,
 ) -> Result<Program, Vec<FileDiag>> {
+    let drawing = Drawing::new(graph.entry_text(), vars, font, None);
+    evaluate(graph, drawing, None, true, profile)
+}
+
+pub(super) fn standalone(
+    drawing: Drawing<'_>,
+    pics: Option<&Pictures>,
+    virtual_lines: bool,
+    profile: Option<&mut super::WorkProfile>,
+) -> Result<Program, Vec<Diag>> {
+    let no_files = |path: &str| {
+        Err(format!(
+            "Local import `{path}` requires a file source. Use compile_files or the hxs CLI."
+        ))
+    };
+    let graph =
+        load(&drawing.source_id, drawing.source, no_files, no_files).map_err(plain)?;
+    evaluate(&graph, drawing, pics, virtual_lines, profile).map_err(|errors| {
+        // A string caller can highlight only the entry. Keep the full definition
+        // location in the message and point to the corresponding import.
+        errors
+            .into_iter()
+            .map(|e| {
+                let mut file = e.file.as_str();
+                while let Some((parent, decl)) = graph.parent(file) {
+                    if parent == graph.entry_id() {
+                        let (line, col) = SourceIndex::new(graph.entry_text())
+                            .position(decl.path_span.start);
+                        return Diag {
+                            line,
+                            col,
+                            msg: e.to_string(),
+                        };
+                    }
+                    file = parent;
+                }
+                e.diag
+            })
+            .collect()
+    })
+}
+
+fn evaluate(
+    graph: &Graph,
+    drawing: Drawing<'_>,
+    pics: Option<&Pictures>,
+    virtual_lines: bool,
+    profile: Option<&mut super::WorkProfile>,
+) -> Result<Program, Vec<FileDiag>> {
+    let font = drawing.font;
     let report = |e| graph_failure(graph, e, font);
-    let mut drawing = Drawing::new(graph.entry_text(), vars, font, None);
+    let mut drawing = drawing;
     graph
         .check_inputs(
             &drawing
                 .inputs
                 .keys()
                 .map(String::as_str)
+                .chain(
+                    drawing
+                        .row
+                        .into_iter()
+                        .flat_map(|row| row.headers.iter().copied()),
+                )
                 .collect::<Vec<_>>(),
         )
         .map_err(report)?;
@@ -121,7 +255,7 @@ pub(crate) fn prepare(
     });
     drawing.work = Some(&work);
     let result = Drawing::run_body(drawing, 0, graph.entry().body.start, tree)
-        .and_then(|drawing| super::finish(drawing, None));
+        .and_then(|drawing| super::finish(drawing, pics, virtual_lines));
     if let Some(profile) = profile {
         profile.project(&work.into_inner(), graph);
     }

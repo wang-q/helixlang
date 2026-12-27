@@ -28,7 +28,7 @@ def main():
                    env={**os.environ, "HXS_WASM": str(wasm)})
 
     # Only ship tracked files, even when building in a developer's checkout.
-    files = subprocess.check_output(["git", "ls-files", "-z", "docs", "skills/helixlang", "library"])
+    files = subprocess.check_output(["git", "ls-files", "-z", "docs", "skills/helixlang"])
     if DIST.exists():
         shutil.rmtree(DIST)
     DIST.mkdir(parents=True)
@@ -43,11 +43,7 @@ def main():
             if path.is_relative_to(SKILL):
                 bundle.write(path, path.relative_to(SKILL.parent))
                 continue
-            if path.is_relative_to(ROOT / "library"):
-                dest = pages / path.relative_to(ROOT)
-                bundle.write(path, Path("helixlang") / path.relative_to(ROOT))
-            else:
-                dest = pages / path.relative_to(ROOT / "docs")
+            dest = pages / path.relative_to(ROOT / "docs")
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, dest)
         bundle.write(wasm, "helixlang/bin/hxswasm.wasm")
@@ -64,9 +60,8 @@ def main():
         page.write_bytes(page.read_bytes().replace(b"__WASM_VERSION__", version.encode()))
 
     with tempfile.TemporaryDirectory() as tmp, ZipFile(archive) as bundle:
-        for lib in ("marks.hxs", "groups.hxs"):
-            if bundle.read(f"helixlang/library/{lib}") != (ROOT / "library" / lib).read_bytes():
-                raise SystemExit(f"Unexpected {lib} in skill archive")
+        if any(name.startswith("helixlang/library/") for name in bundle.namelist()):
+            raise SystemExit("The WASM compiler must work without external standard libraries")
         bundle.extractall(tmp)
         env = os.environ.copy()
         env.pop("HXS_WASM", None)

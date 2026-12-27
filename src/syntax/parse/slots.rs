@@ -188,7 +188,6 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parse::Root;
     use crate::{Font, Vars, expr};
 
     #[test]
@@ -211,9 +210,9 @@ mod tests {
             "str:lt('a','b')",
         ] {
             let text = format!("// 字节\n  draw {source};");
-            let drawing =
-                Drawing::prepare(&text, &Vars::new(), Font::builtin(), Root::File(None))
-                    .unwrap();
+            let drawing = Drawing::new(&text, &Vars::new(), Font::builtin(), None)
+                .run_plain(0)
+                .unwrap();
             let f = &drawing.fragments[0];
             let range = f.tokens.start + 1..f.tokens.end - 1;
             let value = drawing
@@ -246,9 +245,9 @@ mod tests {
             "[1] as [@a,@b]",
         ] {
             let text = format!("// 字节\n  draw {source};");
-            let drawing =
-                Drawing::prepare(&text, &Vars::new(), Font::builtin(), Root::File(None))
-                    .unwrap();
+            let drawing = Drawing::new(&text, &Vars::new(), Font::builtin(), None)
+                .run_plain(0)
+                .unwrap();
             let f = &drawing.fragments[0];
             let range = f.tokens.start + 1..f.tokens.end - 1;
             let start = drawing.tokens[range.start].start;

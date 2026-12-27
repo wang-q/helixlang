@@ -1,7 +1,6 @@
 //! The public grouping library must work without any of the design prototypes.
 use helixlang::{Font, Vars, compile_files, compile_with, execute, svg, table};
 
-const LIB: &str = include_str!("../library/groups.hxs");
 const DATA: &str = include_str!("../docs/topics/shared.tsv");
 
 fn example() -> &'static str {
@@ -20,17 +19,13 @@ fn example() -> &'static str {
 fn project(
     src: &str,
 ) -> Result<helixlang::SourceMappedFigure, Vec<helixlang::FileDiag>> {
-    let files = [
-        ("main.hxs".into(), src.into()),
-        ("lib/groups.hxs".into(), LIB.into()),
-    ]
-    .into();
+    let files = [("main.hxs".into(), src.into())].into();
     let vars = Vars::from([("shared".into(), table::read(DATA).unwrap().rows)]);
     compile_files("main.hxs", &files, &vars, Font::builtin())
 }
 
 fn call(expr: &str) -> String {
-    format!("import('lib/groups.hxs') as @groups;\n{expr}")
+    format!("import('groups.hxs') as @groups;\n{expr}")
 }
 
 #[test]
@@ -70,7 +65,7 @@ fn invalid_keys_report_the_library_and_caller() {
     ] {
         let errors = project(&call(&format!("@groups:split({args},'k')"))).unwrap_err();
         let e = &errors[0];
-        assert_eq!(e.file, "lib/groups.hxs");
+        assert_eq!(e.file, "std:groups.hxs");
         assert!(
             e.diag.msg.contains(reason) && e.diag.msg.contains("main.hxs:2:"),
             "{errors:?}"
@@ -137,7 +132,6 @@ fn standalone_example_needs_only_the_declared_files() {
     use std::{fs, process::Command};
     let dir = std::env::temp_dir().join(format!("hxs-groups-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
-    fs::write(dir.join("main.hxs"), example()).unwrap();
     fs::write(dir.join("shared.tsv"), DATA).unwrap();
     let run = || {
         Command::new(env!("CARGO_BIN_EXE_hxs"))
@@ -146,16 +140,20 @@ fn standalone_example_needs_only_the_declared_files() {
             .output()
             .unwrap()
     };
+    fs::write(
+        dir.join("main.hxs"),
+        example().replace("groups.hxs", "./groups.hxs"),
+    )
+    .unwrap();
     let missing = run();
     let diag = String::from_utf8(missing.stderr).unwrap();
     assert!(
         !missing.status.success()
             && diag.contains("main.hxs:1:8")
-            && diag.contains("lib/groups.hxs"),
+            && diag.contains("groups.hxs"),
         "{diag}"
     );
-    fs::create_dir(dir.join("lib")).unwrap();
-    fs::write(dir.join("lib/groups.hxs"), LIB).unwrap();
+    fs::write(dir.join("main.hxs"), example()).unwrap();
     let output = run();
     assert!(output.status.success(), "{output:?}");
     assert_eq!(
@@ -177,11 +175,7 @@ fn grid(rows: usize) -> Result<helixlang::SourceMappedFigure, Vec<helixlang::Fil
         .split_once("\n```")
         .unwrap()
         .0;
-    let files = [
-        ("main.hxs".into(), entry.into()),
-        ("lib/groups.hxs".into(), LIB.into()),
-    ]
-    .into();
+    let files = [("main.hxs".into(), entry.into())].into();
     let mut vars = Vars::new();
     for (offset, name) in ["left", "middle", "right"].iter().copied().enumerate() {
         let mut data = String::from("x\ty\n");

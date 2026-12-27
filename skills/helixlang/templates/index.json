@@ -473,6 +473,19 @@
    ]
   },
   {
+   "file": "templates/36-import.hxs",
+   "covers": "import",
+   "source": "docs/spec/programs.md",
+   "line": 46,
+   "lock": "golden",
+   "statements": [
+    "import",
+    "as",
+    "draw",
+    "rect"
+   ]
+  },
+  {
    "file": "templates/full-01-a-unit-circle.hxs",
    "covers": "整份版面",
    "source": "docs/tutorials/01-a-unit-circle.hxs",

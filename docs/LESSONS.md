@@ -4,6 +4,23 @@
 
 编写和审核新图稿时可逐项对照[HXS 数据图与库函数的写法](HXS-STYLE.md)。
 
+## 改了图稿旁的库，出图没有变化
+
+先检查[导入声明](spec/programs.md#静态导入)。`import("marks.hxs")` 使用编译器内置的版本。要试同目录里改过的函数，写 `import("./marks.hxs")`。两份库可以用不同别名同时对照。
+
+```hxs
+import("marks.hxs") as @standard;
+import("./marks.hxs") as @local;
+draw @standard:barred("warm",6,2);
+draw @local:barred("warm",6,2) | with(at=[30,0]);
+```
+
+把[标记库](../library/marks.hxs)保存为同目录的 `marks.hxs`，只改横线颜色。左侧圆应保留原色横线，右侧圆应使用新颜色。用 `--profile` 区分 `std:marks.hxs` 和 `marks.hxs`。旧图稿若用了同名的本地文件，升级时即使没有报错也要查这一项。
+
+## 把图稿放进循环后在导入处报错
+
+把已有图稿放进 `each` 比较不同输入时，保留开头的 `import`，只把后面的语句移进循环。用 `each [] as @i { … }` 检查空图、用 `each [1] as @i { … }` 对照原图时，编译器都会先检查导入的库。
+
 ## 数据图在求值时超限
 
 先保留原表和命令行参数，加上 [`--profile`](spec/output.md#求值工作量)。从 `exclusive` 较高的行看起，结合 `visits` 区分单次开销与反复执行。如果 `unattributed` 很大，先核对输入规模。再逐次缩短图稿。诊断位置表示执行到哪里用完了额度。即使报错指向库里的 `with`，之前构造的系列也可能已经用掉了大部分额度。把表达式移进导入的函数不会重新获得一份额度。
@@ -46,7 +63,7 @@ draw concat(chart([0,0],[200,120]),[["items",@items]]);
 
 如果只求 `count(@parts)` 就超限，改动后面的 `line` 无济于事。每组做一次 `filter`，N 行、G 组就要检查 N×G 次行记录。多个面板共用同一分组时，把分组移到面板循环外。有文本组键和样式表时可用[分组库](INTEGRATIONS.md#分组库)一次取组。只要按键首次出现的次序取组时，用 `group_by(@rows,r => @r:k)` 即可。
 
-即使数据只分组一次，逐组查找样式也会重复遍历样式表。固定总行数，增加组数并倒排样式表，单独测 `count(@parts)`。若 `--profile` 显示 `contains` 或 `row_by_key` 的开销随组数快速增加，检查图稿目录里复制的 `groups.hxs`。旧版在 1024 行、512 组时超限，[按键合并的版本](maintenance/hxs-libraries.md#分组库验收)在同一输入下可以完成取组。
+即使数据只分组一次，逐组查找样式也会重复遍历样式表。固定总行数，增加组数并倒排样式表，单独测 `count(@parts)`。若 `--profile` 显示 `contains` 或 `row_by_key` 的开销随组数快速增加，检查实际导入的 `groups.hxs` 是否仍在逐组查找。旧版在 1024 行、512 组时超限，[按键合并的版本](maintenance/hxs-libraries.md#分组库验收)在同一输入下可以完成取组。
 
 核对改写时，至少保留以下几种能看出差异的输入。
 

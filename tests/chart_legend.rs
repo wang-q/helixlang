@@ -291,7 +291,7 @@ fn one_label_is_required_even_when_the_text_matches() {
 
 #[test]
 fn imported_options_retain_their_consumer_and_bad_keys_point_to_the_library() {
-    let main = r#"import("lib.hxs") as @series;
+    let main = r#"import("./lib.hxs") as @series;
 draw chart([0,0],[200,100])
  | line(@series("A"))
  | scatter(@series("A") | with(

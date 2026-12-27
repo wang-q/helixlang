@@ -82,20 +82,28 @@ draw "profile"
 
 ## 共用绘图函数
 
-把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
-在同一目录写一份 `main.hxs`，运行 `hxs main.hxs`。
+开发版 `hxs` 已内置 HXS 标准库。只复制可执行文件就能使用。将下面的图稿保存为 `main.hxs`，运行 `hxs main.hxs`。
 
 ```hxs
-import("dot.hxs") as @dot;
+import("marks.hxs") as @marks;
+draw @marks:dot("accent",3) | with(at=[10,10]);
+draw @marks:barred("warm",6,2) | with(at=[30,10]);
+```
+
+不含 `/` 的文件名只查标准库。[标记库](library/marks.hxs)提供实心圆和带横线的圆，可用于[普通放置、散点和图例](docs/INTEGRATIONS.md#标记库)。
+用 `import("groups.hxs") as @groups;` 导入[分组库](library/groups.hxs)。`@groups:split(@rows,@styles,"panel")` 按 `panel` 列匹配样式表的 `key`，按样式次序返回有数据的组，保留组内行序。见[分组示例](docs/INTEGRATIONS.md#分组库)。
+
+要用项目自己的函数，把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
+在同一目录将 `main.hxs` 改成下面的写法。
+
+```hxs
+import("./dot.hxs") as @dot;
 draw @dot([10,10]);
 draw @dot([30,10]);
 ```
 
-导入路径相对于导入者所在的目录，不能越过入口目录。Rust 调用方可以用 `compile_files` 传入虚拟文件。
-
-将[标记库](library/marks.hxs)复制到入口目录的 `lib/marks.hxs`。
-用 `import("lib/marks.hxs") as @marks;` 导入后，`@marks:dot("accent",3)` 返回实心圆，
-`@marks:barred("warm",3,2)` 返回带横线的圆。两者都可用于[普通放置、散点和图例](docs/INTEGRATIONS.md#标记库)。
+含 `/` 的路径相对于导入者所在的目录，不能越过项目根。项目里自定的标记库可写成 `./marks.hxs`。
+Rust 和 WASM 可直接从一份源码使用标准库，另用虚拟文件表提供项目文件。
 
 ## 导出图形
 

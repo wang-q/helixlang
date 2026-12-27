@@ -2,34 +2,11 @@
 use super::{SourceMappedFigure, compile_stmts};
 use crate::{
     Diag, Font, Vars,
-    expr::imports::{Graph, Limits},
-    parse::imports,
+    parse::imports::{self, normalize},
 };
 pub use imports::FileDiag;
 use std::collections::BTreeMap;
 
-fn normalize(from: &str, path: &str) -> Result<String, String> {
-    if path.starts_with('/')
-        || path.contains(['\\', ':', '\0'])
-        || !path.ends_with(".hxs")
-    {
-        return Err(format!("Expected a relative .hxs file, got `{path}`"));
-    }
-    let mut parts: Vec<_> = from.split('/').collect();
-    parts.pop();
-    for part in path.split('/') {
-        match part {
-            "" | "." => (),
-            ".." => {
-                parts
-                    .pop()
-                    .ok_or_else(|| format!("Import outside project: {path}"))?;
-            }
-            name => parts.push(name),
-        }
-    }
-    Ok(parts.join("/"))
-}
 fn invalid(file: &str, msg: String) -> Vec<FileDiag> {
     vec![FileDiag {
         file: file.into(),
@@ -42,6 +19,8 @@ fn invalid(file: &str, msg: String) -> Vec<FileDiag> {
 }
 
 /// Compile an entry and its libraries from a virtual project.
+/// Bare imports use the embedded standard library. Project files with the
+/// same names remain accessible through relative paths such as `./marks.hxs`.
 pub fn compile_files(
     entry: &str,
     files: &BTreeMap<String, String>,
@@ -79,6 +58,7 @@ pub fn compile_files(
 
 /// Resolve normalized project paths to canonical identities and read each once.
 /// The resolver must enforce the physical project boundary when following links.
+/// Neither callback is invoked for standard libraries.
 pub fn compile_with_loader(
     entry: &str,
     text: &str,
@@ -96,8 +76,8 @@ pub fn compile_with_loader_and_profile(
     text: &str,
     vars: &Vars,
     font: &Font,
-    mut resolve: impl FnMut(&str) -> Result<String, String>,
-    mut read: impl FnMut(&str) -> Result<String, String>,
+    resolve: impl FnMut(&str) -> Result<String, String>,
+    read: impl FnMut(&str) -> Result<String, String>,
     mut profile: Option<&mut crate::WorkProfile>,
 ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
     if let Some(p) = profile.as_deref_mut() {
@@ -113,26 +93,7 @@ pub fn compile_with_loader_and_profile(
             })
             .collect::<Vec<_>>()
     };
-    let mut loaded = BTreeMap::new();
-    let graph = Graph::load(
-        &entry,
-        text,
-        Limits::default(),
-        |from, path| {
-            let id = normalize(from, path)?;
-            normalize("", &resolve(&id)?)
-        },
-        |id| {
-            let source = read(id)?;
-            loaded.insert(id.to_owned(), source.clone());
-            Ok(source)
-        },
-    )
-    .map_err(|e| {
-        let source = loaded.get(&e.source).map_or(text, String::as_str);
-        imports::failure(e, source)
-    })?;
-    drop(loaded);
+    let graph = imports::load(&entry, text, resolve, read)?;
     let program = if graph.entry().declarations.is_empty() {
         let Some(profile) = profile else {
             return super::compile_with_source_map(text, vars, font).map_err(wrap);

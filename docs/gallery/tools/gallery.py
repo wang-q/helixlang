@@ -26,7 +26,7 @@ SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 # Learning order first; the rest alphabetical. A page not listed goes last.
 ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "composition", "chart", "tree", "projection"]
 
-DIRECTIVES = set("draw each layer page".split())
+DIRECTIVES = set("import draw each layer page".split())
 CONSTRUCTORS = set(
     """line curve spline bend parabola brace row arc wedge rect circle ellipse grid
        text math point meet tree chart group edges paths svg boolean project usepic""".split()

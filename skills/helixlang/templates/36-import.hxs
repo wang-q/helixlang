@@ -1,0 +1,7 @@
+// From docs/spec/programs.md:46 (figure standard-marks)
+// Bare names use embedded libraries. Use ./ for a local file in a project.
+import("marks.hxs") as @marks;
+draw rect([0,0],[180,56], fill="bg", stroke="none");
+draw @marks:dot("accent",10) | with(at=[30,28]);
+draw @marks:barred("warm",10,6) | with(at=[90,28]);
+draw @marks:barred("warm",10,18) | with(at=[150,28]);

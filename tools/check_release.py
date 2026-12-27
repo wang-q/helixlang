@@ -14,26 +14,23 @@ def check(archive):
         windows = archive.suffix == ".zip"
         name = "hxs.exe" if windows else "hxs"
         exe = root / name
-        libraries = ["library/marks.hxs", "library/groups.hxs"]
-        (root / "library").mkdir()
         if windows:
             with zipfile.ZipFile(archive) as package:
+                if package.namelist() != [name]:
+                    raise SystemExit(f"Expected only {name} in {archive}")
                 exe.write_bytes(package.read(name))
-                names = {n.replace("\\", "/"): n for n in package.namelist()}
-                for lib in libraries:
-                    (root / lib).write_bytes(package.read(names[lib]))
         else:
             with tarfile.open(archive) as package:
+                if package.getnames() != [name]:
+                    raise SystemExit(f"Expected only {name} in {archive}")
+                member = package.getmember(name)
+                if not member.isfile() or not member.mode & 0o111:
+                    raise SystemExit(f"Expected an executable file in {archive}")
                 exe.write_bytes(package.extractfile(name).read())
-                for lib in libraries:
-                    (root / lib).write_bytes(package.extractfile(lib).read())
             exe.chmod(0o755)
-        for lib in libraries:
-            if (root / lib).read_bytes() != Path(lib).read_bytes():
-                raise SystemExit(f"Packaged {lib} differs from source")
         (root / "main.hxs").write_text(
-            'import("library/marks.hxs") as @marks;\n'
-            'import("library/groups.hxs") as @groups;\n'
+            'import("marks.hxs") as @marks;\n'
+            'import("groups.hxs") as @groups;\n'
             '[[["key","A"],["r",3]]] as @rows;\n'
             'first(@groups:split(@rows,@rows,"key")) as @part;\n'
             'draw @marks:dot("accent",@part:style:r);\n'
@@ -42,9 +39,10 @@ def check(archive):
         )
         subprocess.run([exe, "main.hxs"], cwd=root, check=True)
         svg = (root / "main.svg").read_text(encoding="utf-8")
-        if svg.count("<circle ") != 2 or "M 28 -10 L 32 -10" not in svg:
-            raise SystemExit("Unexpected output from the packaged marks library")
-        source = Path("figures/tree.hxs").resolve()
+        if (svg.count("<circle ") != 2 or ' r="3"' not in svg or ' r="6"' not in svg
+                or "M 28 -10 L 32 -10" not in svg):
+            raise SystemExit("Unexpected output from the embedded standard libraries")
+        source = Path(__file__).resolve().parents[1] / "figures/tree.hxs"
         target = root / "tree.png"
         subprocess.run([exe, source, "-o", target], cwd=root, check=True)
         data = target.read_bytes()

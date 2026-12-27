@@ -36,17 +36,16 @@ diff docs/topics/groups.tsv out/groups.tsv
 
 ### 长表与样式表
 
-先把宽表展开为长表 `@rows`。每行的 `x` 是区间中心，`g` 是信号组名，`gc` 和 `n` 分别给出上图和下图的纵坐标。`@styles` 按组名保存颜色、标记和图例文字，每组调用一次 `@symbol`。新增信号时，在样式表和长表中加入对应的行，两个面板都按样式表次序绘制。
+[标记库](../INTEGRATIONS.md#标记库)的 `barred` 在圆上加一段横线。`@symbol` 固定半径为 3、横线半长为 2，样式表 `@styles` 为两组信号分别选色。散点和图例共用同一个标记。
 
-`@order` 保存样式表的全部键。`zip_strict` 检查键数与去重后的键数是否相等，遇到重复键就报出两个长度。`@known` 用 `row_by_key` 核对数据中的每个组名，未知组会报出缺少的键名。`@present` 只保留有数据的组。
+把宽表展开为十行长表 `@rows`。每行的 `x` 是区间中心，`g` 是信号组名，`gc` 和 `n` 分别给出上图和下图的纵坐标。[分组库](../INTEGRATIONS.md#分组库)的 `split` 按 `g` 匹配样式表的 `key`，检查重复样式和未知组名，再按样式表次序返回有数据的组。两个面板共用 `@parts`。这两份库都已编入 `hxs`。
 
-两个面板分别用 `reduce` 调用 `@add`。每组先按横坐标排序，横坐标相同时再按当前面板的纵坐标排序。上图用 `gc`，下图用 `n`。只有一个样本时只画散点，两个及以上才连成折线。上图把图例交给散点系列，使图例与样本共用标记。
+每个面板调用一次 `@series`。组内先按横坐标排序，横坐标相同时再按当前面板的纵坐标排序。上图用 `gc`，下图用 `n`。`flat_map` 依次收集每组的折线和散点，只有一个样本的组只画散点。上图的图例文字放在散点系列中，下图省去图例。
 
 ```hxs
-(c => group([
-    circle([0,0],3, fill=@c),
-    line([-2,0],[2,0], stroke="text")
-])) as @symbol;
+import("groups.hxs") as @by;
+import("marks.hxs") as @marks;
+(c => @marks:barred(@c,3,2)) as @symbol;
 [
     [["key","neg"],["ink","accent"],["mark",@symbol("accent")],["legend","Signal -1"]],
     [["key","pos"],["ink","warm"],["mark",@symbol("warm")],["legend","Signal +1"]]
@@ -55,28 +54,26 @@ diff docs/topics/groups.tsv out/groups.tsv
     [["x",@r:kb],["g","neg"],["gc",@r:neg],["n",@r:nneg]],
     [["x",@r:kb],["g","pos"],["gc",@r:pos],["n",@r:npos]]
 ]) as @rows;
-map(@styles, r => @r:key) as @order;
-zip_strict(@order, unique(@order)) as @checked;
-unique(map(@rows, r => @r:g)) as @keys;
-map(@keys, g => row_by_key(@styles, @g)) as @known;
-filter(@order, g => contains(@keys, @g)) as @present;
-((c,k,y,show) => {
-    filter(@rows, r => @r:g == @k)
-        | sort_by(r => [@r:x, lookup(@r,@y)]) as @data;
-    row_by_key(@styles,@k) as @s;
-    if(count(@data) > 1,
-        @c | line(data=@data, x="x", y=@y, stroke=@s:ink, width=2), @c) as @base;
-    options(data=@data, x="x", y=@y, stroke=@s:ink, width=2, mark=@s:mark) as @points;
-    @base | scatter(if(@show, @points | with(legend=@s:legend), @points))
-}) as @add;
+@by:split(@rows,@styles,"g") as @parts;
+((y,show) => flat_map(@parts,p => {
+    sort_by(@p:rows,r => [@r:x,lookup(@r,@y)]) as @data;
+    @p:style as @s;
+    options(x="x",y=@y,stroke=@s:ink,width=2) as @base;
+    if(count(@data)>1,[["line",@base | with(data=@data)]],[]) as @lines;
+    @base | with(mark=@s:mark) as @points;
+    if(@show,@points | with(legend=@s:legend),@points) as @style;
+    concat(@lines,[["scatter",@style | with(data=@data)]])
+})) as @series;
 draw rect([0,0],[542,358], fill="bg");
 options(x_axis=options(min=3700, max=4300, grid=true)) as @xscale;
 draw text([16,334],"A    Mean GC", anchor="west", size=14);
-draw reduce(@present, chart([62,207],[420,312], style=@xscale,
-    y_axis=options(min=10, max=60, ticks=options(step=10, suffix="%"))), (c,k) => @add(@c,@k,"gc",true));
+draw concat(chart([62,207],[420,312], style=@xscale,
+    y_axis=options(min=10, max=60, ticks=options(step=10, suffix="%"))),
+    [["items",@series("gc",true)]]);
 draw text([16,157],"B    Windows", anchor="west", size=14);
-draw reduce(@present, chart([62,46],[420,138], style=@xscale,
-    y_axis=options(min=400, max=900, ticks=options(step=100))), (c,k) => @add(@c,@k,"n",false));
+draw concat(chart([62,46],[420,138], style=@xscale,
+    y_axis=options(min=400, max=900, ticks=options(step=100))),
+    [["items",@series("n",false)]]);
 draw text([242,10],"Bin center (kb)", size=11);
 ```
 

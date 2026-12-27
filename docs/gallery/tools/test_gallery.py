@@ -83,6 +83,14 @@ class GalleryPages(unittest.TestCase):
 
 
 class DrawingTags(unittest.TestCase):
+    def test_file_imports_get_one_tag_before_the_drawing(self):
+        code = """// import("ignore.hxs")
+        import("marks.hxs") as @m;
+        import("groups.hxs") as @by;
+        draw @m:dot("accent",3);"""
+        self.assertEqual(statements_of(code), ["import", "as", "draw"])
+        self.assertEqual(statements_of('draw text([0,0],"import");'), ["draw", "text"])
+
     def test_constructors_in_bindings_pipelines_and_blocks(self):
         code = """
         [1,2] | circle(3) as @c;

@@ -41,7 +41,7 @@ fn direct_rows_support_expressions_and_imported_charts() {
     let run = execute_with("count(@samples)", &input).unwrap();
     assert_eq!(run.result, Some(Value::Int(5)));
     let files = [
-        ("main.hxs".into(), "import('plot.hxs') as @plot; draw @plot(@samples);".into()),
+        ("main.hxs".into(), "import('./plot.hxs') as @plot; draw @plot(@samples);".into()),
         ("plot.hxs".into(), "rows => chart([0,0],[200,100]) | scatter(data=@rows,x='time',y='value',error='sd')".into()),
     ].into();
     let old = Vars::from([("samples".into(), table::read(data).unwrap().rows)]);

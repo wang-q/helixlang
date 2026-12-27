@@ -21,7 +21,7 @@ fn block<'a>(doc: &'a str, heading: &str) -> &'a str {
 
 fn public_split(program: &str) -> String {
     format!(
-        "import('lib/groups.hxs') as @by;\n{}",
+        "import('groups.hxs') as @by;\n{}",
         program.replace("@batch:split", "@by:split")
     )
 }
@@ -39,14 +39,6 @@ fn run_profiled(
     profile: Option<&mut WorkProfile>,
 ) -> Result<helixlang::SourceMappedFigure, Vec<helixlang::FileDiag>> {
     let files: std::collections::BTreeMap<String, String> = [
-        (
-            "lib/groups.hxs".into(),
-            include_str!("../library/groups.hxs").into(),
-        ),
-        (
-            "lib/marks.hxs".into(),
-            include_str!("../library/marks.hxs").into(),
-        ),
         (
             "lib/series.hxs".into(),
             block(SCALE, "### 方案一 按组追加系列").into(),
@@ -245,7 +237,7 @@ fn panel_and_group_keys_keep_their_boundaries() {
 #[test]
 fn split_pairs_a_thousand_groups_in_reverse_style_order() {
     let vars = inputs(1024, 1024);
-    let src = r#"import("lib/groups.hxs") as @by;
+    let src = r#"import("groups.hxs") as @by;
         map(@by:split(@rows,reverse(@styles),"k"),
             p => [@p:style:key,first(@p:rows):k])"#;
     let output = run(src, &vars).unwrap();

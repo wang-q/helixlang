@@ -301,19 +301,18 @@ done
 
 一万行返回带来源和普通两份 SVG。十万和百万行都在第 1 行第 33 列的 `scatter` 报求值超限，返回的是诊断。WASM 的 `tables` 仍按记录数组输入，未开放 CLI 的 `--columns`。
 
-再把系列放进 `lib.hxs` 的单参数函数，入口写 `import('lib.hxs') as @plot; draw @plot(@samples);`。增加 `entry` 和 `files` 后每档 JSON 输入多 106 字节，线性内存容量与上表相同。十万行定位到库的 `scatter`，百万行在入口装入参数时已超限，定位到 `main.hxs` 第 1 行第 34 列的 `@plot`。这两档都没有执行到写出阶段。
+再把系列放进 `lib.hxs` 的单参数函数，入口写 `import('./lib.hxs') as @plot; draw @plot(@samples);`。增加 `entry` 和 `files` 后每档 JSON 输入多 106 字节，线性内存容量与上表相同。十万行定位到库的 `scatter`，百万行在入口装入参数时已超限，定位到 `main.hxs` 第 1 行第 34 列的 `@plot`。这两档都没有执行到写出阶段。
 
 ## 分组系列试稿
 
 下列两个库用来重现逐条追加系列的开销。先用小表验证画面和次序，再将内联数据换成[九种规模的长表](#实测的规模边界)。
 新图稿用[分组库](../INTEGRATIONS.md#分组库)的 `split`，画法见[一次组装系列](#一次组装系列)。
 
-以下文件均放在 `out/layers/` 下。先在仓库根目录运行准备命令。库文件的末表达式不加分号。入口通过相对路径导入，库只使用传入的值。
+以下文件均放在 `out/layers/` 下。先在仓库根目录运行准备命令。库文件的末表达式不加分号。自写的库用相对路径导入，标记库用裸文件名导入。库只使用传入的值。
 
 ```console
 $ cargo build --locked --bin hxs
 $ mkdir -p out/layers/lib
-$ cp library/marks.hxs out/layers/lib/
 ```
 
 ### 试稿接受的输入
@@ -395,7 +394,7 @@ $ target/debug/hxs out/layers/demo.hxs
 
 ```hxs
 import("lib/series.hxs") as @series;
-import("lib/marks.hxs") as @marks;
+import("marks.hxs") as @marks;
 (c => @marks:barred(@c,3,2)) as @symbol;
 [
     [["key","neg"],["ink","accent"],["mark",@symbol("accent")],["legend","Signal -1"]],
@@ -441,7 +440,7 @@ cmp out/layers/orig.svg out/layers/panels.svg
 保存为 `lib/prepared.hxs`。这里借用方案一的键检查，嵌套导入从当前库所在目录解析。每一组保留样式和行，排好组后仍可选择不同的排序规则。
 
 ```hxs
-import("series.hxs") as @series;
+import("./series.hxs") as @series;
 ((rows,styles,g) => {
     @series:present(@rows,@styles,@g) as @shown;
     map(@shown,s => [
@@ -590,7 +589,7 @@ $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out
 沿用[按组追加系列](#方案一-按组追加系列)的 `lib/series.hxs`，另存下列文件为 `lib/batch.hxs`。这是检验两种绘制顺序的试稿。传入的 `c` 须是还没有 `items` 的新图表，已经追加过系列的图表会产生重复字段。两个入口都按样式表顺序绘制各组，保留同名图例。单点组的 `lines` 为空数组，散点仍有一项。
 
 ```hxs
-import("series.hxs") as @original;
+import("./series.hxs") as @original;
 ((rows,styles,g) => {
     @original:present(@rows,@styles,@g) as @shown;
     sort_by(@rows,r => lookup(@r,@g)) as @sorted;

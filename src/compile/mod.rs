@@ -146,6 +146,9 @@ pub fn execute_with_profile(
 
 /// Compiles a figure source into the IR. Reports every error it finds.
 ///
+/// Bare imports such as `import("marks.hxs") as @marks;` use embedded HXS
+/// sources. Use [`compile_files`] for project paths such as `./marks.hxs`.
+///
 /// Use [`execute`] to also retrieve the optional final expression.
 /// Top-level bindings are available in [`Figure::bindings`]. To provide
 /// additional values from the caller, use [`compile_with`].

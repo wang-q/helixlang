@@ -2,7 +2,7 @@
 
 [规范目录](README.md) · [绘图指令](HELIXLANG.md#绘图指令) · [图元与命名参数](graphics.md) · [错误与诊断](HELIXLANG.md#6-错误与诊断)
 
-HelixLang 接受 HelixExpr 普通入口的完整程序。[静态导入](#静态导入)需要文件入口。计算结果和图形分别取得。计算遵循公共表达式的规则，
+HelixLang 接受 HelixExpr 普通入口的完整程序。[静态导入](#静态导入)可引用内置标准库和项目文件。计算结果和图形分别取得。计算遵循公共表达式的规则，
 绘图位置另行检查类型、单位和范围。
 
 ## 同一份源码
@@ -39,11 +39,35 @@ Rust 的 `execute` 返回 `Execution`。`result` 为 `Option<expr::Value>`，`fi
 
 ## 静态导入
 
-库文件返回一个值。把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
+库文件返回一个值。文件开头的 `import` 将这个值绑定到本文件的别名。文件名不含 `/` 时只查内置标准库，区分大小写。
+`marks.hxs` 提供[标记](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#标记库)的 `dot` 和 `barred`，`groups.hxs` 提供[按样式取组](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分组库)的 `split`。CLI、Rust 和 WASM 都能直接编译下面这份源码。
+
+```hxs
+import("marks.hxs") as @marks;
+draw rect([0,0],[180,56], fill="bg", stroke="none");
+draw @marks:dot("accent",10) | with(at=[30,28]);
+draw @marks:barred("warm",10,6) | with(at=[90,28]);
+draw @marks:barred("warm",10,18) | with(at=[150,28]);
+```
+
+<!-- fig standard-marks -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -56 180 56" width="180" height="56">
+<rect x="0" y="-56" width="180" height="56" rx="0" fill="#04060a"/>
+<circle cx="30" cy="-28" r="10" fill="#73d9ff"/>
+<circle cx="90" cy="-28" r="10" fill="#ffb861"/>
+<path d="M 84 -28 L 96 -28" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="150" cy="-28" r="10" fill="#ffb861"/>
+<path d="M 132 -28 L 168 -28" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+三个圆的半径都是 10。中间的横线半长为 6，落在圆内。右侧横线半长为 18，两端各伸出圆外 8。
+
+路径含 `/` 时只查项目文件。同目录文件写 `./`。例如把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
 同目录的 `main.hxs` 可以在两个位置调用它。
 
 ```text
-import("dot.hxs") as @dot;
+import("./dot.hxs") as @dot;
 draw @dot([10,10]);
 draw @dot([30,10]);
 ```
@@ -56,15 +80,19 @@ draw @dot([30,10]);
 库中可以构造圆和组，绘图指令写在入口。库只看得到自己的绑定、显式导入和内置函数。
 要用入口的表格，把它作为参数传给函数。库的私有绑定和导入别名都不自动成为入口的返回绑定。
 
-文件名用 `/` 分隔，以 `.hxs` 结尾。相对路径从导入者的目录开始，合并 `.` 和目录内的 `..`。
+项目文件和标准库可以同名。`import("marks.hxs")` 与 `import("./marks.hxs")` 可在同一文件中分别绑定。
+任一来源缺失都报错，不再尝试另一处。标准库内部只能按名称导入其他标准库。
+
+文件名以 `.hxs` 结尾。项目路径从导入者的目录开始，合并 `.` 和目录内的 `..`。`lib/a.hxs` 与 `./lib/a.hxs` 指向同一文件。
 越过项目根、绝对路径、盘符、反斜杠和网络地址均报错。
 [命令行](output.md#命令行-hxs)和[虚拟文件](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#多文件图稿)分别指定项目根。
 
 按声明顺序深度优先检查依赖，闭环在闭合处报错。未使用的库也要检查和初始化。
-每次编译按规范化文件名读取和初始化一次，函数仍按调用次数执行。
+每次编译按文件身份读取和初始化一次，函数仍按调用次数执行。未导入的内置库不参与检查与计量。
 含入口最多 256 个文件、16 MiB 源码、4096 条导入，入口深度为 0，依赖深度最多 96。
 有导入时，库初始化、入口表达式、绘图参数和循环各轮共享求值额度。
-加载错误列出导入链，函数出错时列出定义位置和实际调用位置。图元的来源行指向入口中的 `draw`。
+加载错误列出导入链，函数出错时列出定义位置和实际调用位置。`std:marks.hxs` 等名字只标识内置源码的来源，不能用作导入路径。
+图元的来源行指向入口中的 `draw`。
 
 ## 文件与表达式
 

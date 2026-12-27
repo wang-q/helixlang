@@ -981,7 +981,7 @@ fn project_files_are_isolated_from_output() {
     assert_eq!(fs::read(dir.join("main.svg")).unwrap(), svg);
     #[cfg(unix)]
     {
-        fs::write(dir.join("lib/main.hxs"), "import('link.hxs') as @x; @x").unwrap();
+        fs::write(dir.join("lib/main.hxs"), "import('./link.hxs') as @x; @x").unwrap();
         std::os::unix::fs::symlink("../dot.hxs", dir.join("lib/link.hxs")).unwrap();
         fs::write(dot, "1").unwrap();
         assert!(!run(&dir, &["lib/main.hxs"]).status.success());
@@ -990,9 +990,45 @@ fn project_files_are_isolated_from_output() {
 }
 
 #[test]
+fn project_and_standard_marks_can_be_compared_in_one_drawing() {
+    let dir = scratch("marks-namesake");
+    let lesson = include_str!("../docs/LESSONS.md")
+        .split_once("## 改了图稿旁的库，出图没有变化")
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0;
+    let local = include_str!("../library/marks.hxs")
+        .replace(r#"stroke="text""#, r#"stroke="accent""#);
+    fs::write(dir.join("marks.hxs"), local).unwrap();
+    fs::write(dir.join("main.hxs"), lesson).unwrap();
+    let output = run(&dir, &["main.hxs", "--profile"]);
+    assert!(output.status.success(), "{output:?}");
+    let profile = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        profile.contains(" std:marks.hxs:") && profile.contains(" marks.hxs:"),
+        "{profile}"
+    );
+    let svg = fs::read_to_string(dir.join("main.svg")).unwrap();
+    let bars: Vec<_> = svg
+        .lines()
+        .filter(|line| line.starts_with("<path "))
+        .collect();
+    assert_eq!(bars.len(), 2);
+    assert!(bars[0].contains(r##"stroke="#f2f7ff""##));
+    assert!(bars[1].contains(r##"stroke="#73d9ff""##));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn project_table_matches_virtual_files() {
     let dir = scratch("library-table");
-    let main = "import('dot.hxs') as @dot;\neach @rows as @row {\ndraw @dot(@row:x);\n}";
+    let main =
+        "import('./dot.hxs') as @dot;\neach @rows as @row {\ndraw @dot(@row:x);\n}";
     let tsv = "x\n3\n";
     fs::write(dir.join("main.hxs"), main).unwrap();
     fs::write(dir.join("rows.tsv"), tsv).unwrap();
@@ -1061,7 +1097,7 @@ fn profile_includes_library_initialization_and_failed_calls() {
     let file = dir.join("lib.hxs");
     fs::write(
         dir.join("main.hxs"),
-        "import('lib.hxs') as @f; map([2,3],x => @f(@x))",
+        "import('./lib.hxs') as @f; map([2,3],x => @f(@x))",
     )
     .unwrap();
     fs::write(&file, "x => len(range(0,@x))").unwrap();
@@ -1102,7 +1138,7 @@ fn profiling_preserves_independent_and_shared_limits() {
     fs::write(dir.join("main.hxs"), circles).unwrap();
     fs::write(
         dir.join("imported.hxs"),
-        format!("import('lib.hxs') as @lib;\n{circles}"),
+        format!("import('./lib.hxs') as @lib;\n{circles}"),
     )
     .unwrap();
     fs::write(dir.join("lib.hxs"), "1").unwrap();

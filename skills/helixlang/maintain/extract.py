@@ -81,6 +81,7 @@ TARGETS = [
     ("tree", None, 'style=@branch, depth='),
     ("pipe", "coordinates", "pipe-label"),
     ("draw", "nodes", "text-value"),
+    ("import", "programs", "standard-marks"),
 ]
 
 # These directives and constructors are illustrated in a larger example or
@@ -373,10 +374,16 @@ def main():
     for i, (label, b) in enumerate(picked, 1):
         name = "%02d-%s.hxs" % (i, label)
         if b["lock"] == "golden":
-            head = (
-                "// 出处：%s:%d（图 %s）\n"
-                "// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。\n"
-            ) % (b["source"], b["line"], b["fig"])
+            if label == "import":
+                head = (
+                    "// From %s:%d (figure %s)\n"
+                    "// Bare names use embedded libraries. Use ./ for a local file in a project.\n"
+                ) % (b["source"], b["line"], b["fig"])
+            else:
+                head = (
+                    "// 出处：%s:%d（图 %s）\n"
+                    "// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。\n"
+                ) % (b["source"], b["line"], b["fig"])
             # The header is two comment lines, which the compiler skips; the
             # golden still matches (`tools/selftest.mjs` proves it).
             write(SKILL / "templates" / name.replace(".hxs", ".svg"), b["svg"], args.check, drift)

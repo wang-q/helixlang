@@ -846,7 +846,8 @@ fn both_readmes_have_standalone_drawings() {
     let zh = include_str!("../README.zh-CN.md");
     let examples = fenced_examples(en, "hxs");
     assert_eq!(examples, fenced_examples(zh, "hxs"));
-    let [first, pipeline, project]: [String; 3] = examples.try_into().unwrap();
+    let [first, pipeline, standard, project]: [String; 4] = examples.try_into().unwrap();
+    assert_eq!(execute(&standard).unwrap().figure.items.len(), 3);
     let files = [
         ("main.hxs".into(), project),
         (
@@ -1122,8 +1123,18 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
     assert_eq!(run.result, expected.result);
     assert!(!run.has_drawing());
 
-    let [radii, options, rebound, captured, destructured, scoped]: [String; 6] =
-        fenced_examples(doc, "hxs").try_into().unwrap();
+    let [
+        radii,
+        marks,
+        options,
+        rebound,
+        captured,
+        destructured,
+        scoped,
+    ]: [String; 7] = fenced_examples(doc, "hxs").try_into().unwrap();
+    let symbols = execute(&marks).unwrap();
+    assert_eq!(symbols.figure.items.len(), 6);
+    assert!(symbols.bindings().is_empty());
     let circles = execute(&radii).unwrap();
     assert_eq!(circles.result, expected.result);
     assert_eq!(circles.bindings(), &expected.bindings);

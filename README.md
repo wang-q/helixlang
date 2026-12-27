@@ -96,28 +96,35 @@ instructions. See [graphics and named arguments](docs/spec/graphics.md),
 
 ## Share a drawing function
 
-Save `p => circle(@p,3,fill="accent")` in `dot.hxs` without a trailing
-semicolon. Run `hxs main.hxs` with this sibling file as `main.hxs`.
+The development build embeds the HXS standard library in `hxs`. Copy just
+the executable to another directory and run `hxs main.hxs` with this drawing.
 
 ```hxs
-import("dot.hxs") as @dot;
+import("marks.hxs") as @marks;
+draw @marks:dot("accent",3) | with(at=[10,10]);
+draw @marks:barred("warm",6,2) | with(at=[30,10]);
+```
+
+A bare filename selects an embedded library. [marks.hxs](library/marks.hxs)
+supplies symbols for drawings, scatter points and legends. For grouped series,
+use `import("groups.hxs") as @groups;`. The [grouping function](library/groups.hxs)
+`@groups:split(@rows,@styles,"panel")` matches the text column `panel` to
+each style's unique `key`. It returns nonempty groups in style order and keeps
+the input order within each group. See the [example](docs/INTEGRATIONS.md#分组库).
+
+For a project function, save `p => circle(@p,3,fill="accent")` in `dot.hxs`
+without a trailing semicolon. In the same directory, use this `main.hxs`.
+
+```hxs
+import("./dot.hxs") as @dot;
 draw @dot([10,10]);
 draw @dot([30,10]);
 ```
 
-Imports are relative to the importing file and must stay inside the entry
-directory. Rust callers can supply a virtual project with `compile_files`.
-
-For reusable scatter and legend symbols, copy [marks.hxs](library/marks.hxs)
-to `lib/marks.hxs` under the entry directory. After
-`import("lib/marks.hxs") as @marks;`, use `@marks:dot("accent",3)` for a
-filled circle or `@marks:barred("warm",3,2)` for a circle with a horizontal bar.
-
-For grouped series, copy [groups.hxs](library/groups.hxs) to `lib/groups.hxs`
-and use `import("lib/groups.hxs") as @groups;`. The function
-`@groups:split(@rows,@styles,"panel")` matches the text column `panel` to
-each style's unique `key`. It returns nonempty groups in style order,
-with the original rows in input order. See the [example](docs/INTEGRATIONS.md#分组库).
+Paths containing `/` resolve relative to the importing file and must stay
+inside the project. Use `./marks.hxs` for a local version, even if an embedded
+library has that name. Rust and WASM callers can use the standard library
+with a single source string and supply a virtual project for local files.
 
 For dense scatter plots, pass each numeric table with `--columns` and
 [group the table names](docs/INTEGRATIONS.md#分组绘制数值表). Each use of a

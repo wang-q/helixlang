@@ -47,7 +47,7 @@ fn validates_columns_and_limits_lookup_to_this_call() {
 #[test]
 fn library_returns_chart_and_parameters_shadow_inputs() {
     let render = |arg: &str| {
-        let main = format!("import('lib.hxs') as @plot; draw @plot({arg});");
+        let main = format!("import('./lib.hxs') as @plot; draw @plot({arg});");
         let lib = format!(
             "t => {}",
             PLOT.trim_start_matches("draw ").trim_end_matches(';')
