@@ -1366,6 +1366,7 @@ $ target/debug/hxs out/layers/alt-data.hxs --data out/layers/rows.tsv --data out
 | Rust 与 CLI | 把[规范图](../spec/chart.md#复合图例)中的圆换为导入的 `@marks:dot("accent",3)`。文件表、真实目录和原图 SVG 逐字节相同，删掉 A 的标签都报入口第 6 行第 63 列 | [标记库回归](../../tests/marks_library.rs) |
 | WASM 与技能包 | 工作线程检查同一图稿的普通输出、带来源输出和缺标签的诊断。解包后用归档内的库和编译器核对 SVG 及首错的文件、行、列和消息 | [打包](../../tools/package_wasm.py)、[跨宿主回归](../../tools/test_gallery.mjs) |
 | 图表编译 | 独立同名图例保持旧 SVG。关联样本按系列保留样式，普通与带来源编译的 IR 写出相同的普通 SVG | [复合图例回归](../../tests/chart_legend.rs) |
+| 分组试稿 | 直接运行 `demo.hxs` 和 `alt.hxs`，三行时两图相同，四行时分别核对 B 的折线与 A 的圆的先后次序。`panels.hxs` 用原表和倒序表各跑一次，均与[分组统计图](../topics/groups.md#长表与样式表)逐字节比较 SVG | [分组回归](../../tests/grouped_series.rs) |
 | 公开说明 | 取组、排序、空表和重复值见[分组库](../INTEGRATIONS.md#分组库)。图表选项和单位见[规范](../HELIXLANG.md#213-数据图表)。两张新图随分册和案例测试重编 | [图例与案例](../../tests/topics.rs)、[规模记录](../maintenance/large-data-graphics.md) |
 
 复核时将本文 25 个 HXS 块中的三份库和 22 个入口放在独立目录，按各例补齐数据和导入。分组统计的手排片段接在原图稿末尾。再给共享范围的入口换两种轴设置。这些未使用 `legend_key` 的输出与 `e16c4c9` 逐字节相同。将 Linux 本机的 release 程序和两个公共库打包，解开后复核导入标记的规范图、四列单色图和缺标签的诊断。

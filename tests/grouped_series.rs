@@ -43,6 +43,10 @@ fn run_profiled(
             include_str!("../library/groups.hxs").into(),
         ),
         (
+            "lib/marks.hxs".into(),
+            include_str!("../library/marks.hxs").into(),
+        ),
+        (
             "lib/series.hxs".into(),
             block(OLD, "### 方案一 按组追加系列").into(),
         ),
@@ -244,6 +248,40 @@ fn split_pairs_a_thousand_groups_in_reverse_style_order() {
 }
 
 #[test]
+fn grouped_and_layered_trials_differ_when_b_gets_a_line() {
+    let grouped = block(OLD, "### 入口一 乱序");
+    let layered = block(OLD, "保存下面的入口为 `alt.hxs`");
+    let chart = "draw chart([0,0],[200,120])";
+    let line_a = " | line(x=[1,3],y=[2,4],stroke='accent',width=2)";
+    let dots_a =
+        " | scatter(x=[1,3],y=[2,4],stroke='accent',width=2,mark='Circle',legend='A')";
+    let line_b = " | line(x=[1,3],y=[2,5],stroke='warm',width=2)";
+    let dots_b =
+        " | scatter(x=[1,3],y=[2,5],stroke='warm',width=2,mark='Diamond',legend='B')";
+    let singleton =
+        " | scatter(x=[1],y=[5],stroke='warm',width=2,mark='Diamond',legend='B')";
+    let three =
+        helixlang::compile(&format!("{chart}{line_a}{dots_a}{singleton};")).unwrap();
+    assert_eq!(three.items.len(), 34);
+    for (source, middle) in [
+        (grouped, format!("{dots_a}{line_b}")),
+        (layered, format!("{line_b}{dots_a}")),
+    ] {
+        let original = run(source, &Vars::new()).unwrap();
+        assert_eq!(svg::to_svg(original.figure()), svg::to_svg(&three));
+        let variant = source.replace(
+            r#"[["t",1],["k","B"],["z",5]]"#,
+            r#"[["t",1],["k","B"],["z",2]],[["t",3],["k","B"],["z",5]]"#,
+        );
+        let actual = run(&variant, &Vars::new()).unwrap();
+        let four =
+            helixlang::compile(&format!("{chart}{line_a}{middle}{dots_b};")).unwrap();
+        assert_eq!(actual.figure().items.len(), 36);
+        assert_eq!(svg::to_svg(actual.figure()), svg::to_svg(&four));
+    }
+}
+
+#[test]
 fn both_orders_match_their_original_series_and_scale_to_128_groups() {
     for (heading, start, mode) in [
         ("### 入口一 乱序", "@series:present", "by_group"),
@@ -334,6 +372,7 @@ fn panels_match_the_independent_topic() {
     );
     let vars = |text| Vars::from([("groups".into(), table::read(text).unwrap().rows)]);
     let old = block(include_str!("../docs/topics/groups.md"), "### 长表与样式表");
+    let trial = block(OLD, "### 入口二 两个面板共用长表");
     let body = block(NEW, "### 共用一次分组");
     let revised = format!(
         "import('lib/series_rows.hxs') as @series_rows;\n{}",
@@ -354,7 +393,7 @@ fn panels_match_the_independent_topic() {
     assert!((starts[0].y - (207. + 105. * (23.5918 - 10.) / 50.)).abs() < 0.001);
     assert!((starts[2].y - (46. + 92. * (659. - 400.) / 500.)).abs() < 0.001);
     for text in [data, &reversed] {
-        for program in [body, &revised, &public_split(&revised)] {
+        for program in [trial, body, &revised, &public_split(&revised)] {
             assert_eq!(
                 svg::to_svg(run(program, &vars(text)).unwrap().figure()),
                 svg::to_svg(&expected)
