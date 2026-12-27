@@ -97,6 +97,20 @@ draw chart([0,0],[1000,1000]) | scatter(data=@samples,x="x",y="y");
 
 数值表另按一幅图引用的总行数计量。同一张 60 万行的表在两个面板各画一次，共计 120 万行，超过百万行限额。输入约定见[从 TSV 读表](HELIXLANG.md#294-从-tsv-读表)，两种输入的输出对照见[数值表测试](../tests/columns.rs)。
 
+## 表中人数是整数却没有通过检查
+
+把这两行保存为 `counts.hxs`，运行 `hxs counts.hxs --data docs/topics/population.tsv`。
+第一行数据中 `population` 写的是 `598478`，下列两个判断分别返回 `false` 和 `true`。
+
+```hxs
+first(@population):population as @n;
+[is_int(@n),@n>=0 and @n==floor(@n)]
+```
+
+`is_int` 检查值的类型。[TSV 数值列](spec/data.md#从表格读入的类型)读成浮点数，即使单元格只有十进制数字。
+核对[每组人口](topics/population.md#按各地区原总量换算占比)时，要查值是否非负且没有小数部分。把首项改成 `1.5` 或 `-1` 都应拒绝。
+这个检查只适用于读入时仍能准确表示的计数。若要逐位保留长整数，应在制表阶段处理或由宿主传入整数。
+
 ## 百分比堆叠在上限 100 处报错
 
 把下面的图稿保存为 `shares.hxs`，在仓库根目录运行 `hxs shares.hxs --data docs/topics/composition.tsv -o shares.svg`。

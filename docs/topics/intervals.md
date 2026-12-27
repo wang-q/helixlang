@@ -146,3 +146,71 @@ draw text([485,28],"bp", size=11);
 <text x="485" y="-28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">bp</text>
 </svg>
 <!-- /fig -->
+
+## 从区间转成长度
+
+只比较长度时，把起止位置换成碱基数。两端都计入，故用 `end-start+1`。
+用基因名作[分类纵轴](../spec/chart.md#分类纵轴与条形)，每行高 30。横轴从 0 到 3000，每 10 bp 占一个逻辑像素。
+按[实测字宽](letters.md#按字母倒序标频率)把读数写在条内或条外。
+
+```hxs
+map(@intervals,r => @r:end-@r:start+1) as @lengths;
+30*count(@lengths) as @h;
+draw rect([-85,-32],[327,@h+12],fill="bg",stroke="none");
+draw chart([0,0],[300,@h],y_axis=options(categorical=true),
+    x_axis=options(min=0,max=3000,grid=true,ticks=options(step=1000)))
+    | bar(data=@intervals,x=@lengths,y="gene",fill="accent");
+each zip_strict(range(0,count(@lengths)),@lengths) as [@i,@bp] {
+    @bp/10 as @w;
+    fmt("%(@bp) bp") as @s;
+    @w >= width(@s,11)+12 as @inside;
+    draw text([@w+if(@inside,-6,6),@h-30*@i-15],@s,size=11,
+        anchor=if(@inside,"east","west"),color=if(@inside,"bg","text"));
+}
+```
+
+<!-- fig gene-lengths -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 -192 412 224" width="412" height="224">
+<rect x="-85" y="-192" width="412" height="224" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 100 -0 L 100 -180" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 100 -0 L 100 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="100" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1000</text>
+<path d="M 200 -0 L 200 -180" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 200 -0 L 200 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="200" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2000</text>
+<path d="M 300 -0 L 300 -180" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 300 -0 L 300 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="300" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3000</text>
+<path d="M 0 -0 L 300 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -15 L -5 -15" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-10.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">atpE</text>
+<path d="M 0 -45 L -5 -45" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-40.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">atpB</text>
+<path d="M 0 -75 L -5 -75" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-70.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">rbcL</text>
+<path d="M 0 -105 L -5 -105" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-100.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">matK</text>
+<path d="M 0 -135 L -5 -135" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-130.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">trnK-UUU</text>
+<path d="M 0 -165 L -5 -165" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-160.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">psbA</text>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -153 L 106.2 -153 L 106.2 -177 L 0 -177 Z" fill="#73d9ff"/>
+<path d="M 0 -123 L 264.9 -123 L 264.9 -147 L 0 -147 Z" fill="#73d9ff"/>
+<path d="M 0 -93 L 151.8 -93 L 151.8 -117 L 0 -117 Z" fill="#73d9ff"/>
+<path d="M 0 -63 L 142.8 -63 L 142.8 -87 L 0 -87 Z" fill="#73d9ff"/>
+<path d="M 0 -33 L 149.7 -33 L 149.7 -57 L 0 -57 Z" fill="#73d9ff"/>
+<path d="M 0 -3 L 40.5 -3 L 40.5 -27 L 0 -27 Z" fill="#73d9ff"/>
+<text x="100.2" y="-160.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#04060a" text-anchor="end">1062 bp</text>
+<text x="258.9" y="-130.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#04060a" text-anchor="end">2649 bp</text>
+<text x="145.8" y="-100.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#04060a" text-anchor="end">1518 bp</text>
+<text x="136.8" y="-70.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#04060a" text-anchor="end">1428 bp</text>
+<text x="143.7" y="-40.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#04060a" text-anchor="end">1497 bp</text>
+<text x="46.5" y="-10.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">405 bp</text>
+</svg>
+<!-- /fig -->
+
+psbA 长 1062 bp，标签右端在横坐标 100.2。atpE 长 405 bp，标签左端在 46.5。
+两条都从零起量。要判断 trnK-UUU 和 matK 是否重叠，仍需看[区间图](#让两图共用行号)。

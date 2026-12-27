@@ -2094,6 +2094,51 @@ draw group(depth=-1) {
 两个端点落在六边形和五角星的中心。折线写在最后，所在组的[深度](painting.md#图层内的次序)为 −1，
 因此两个标记盖住线端。
 
+## 给柱形的四个角分别取圆角
+
+从左上角顺时针写四个顶点，`corner` 数组就按左上、右上、右下、左下的次序取值。
+三根柱宽 80，纵轴每单位占两个逻辑像素。上边两端共需 30，底边共需 70，两条竖边各需 50。
+每条边都按边长除以所需长度，和 1 一起取最小值。用这一倍数同时缩小四个角。需要的长度为零时跳过该边。
+
+```hxs
+[["MODIFY",138,"accent"],["PRERELEASE",109,"warm"],
+ ["RELEASING",48,"#94d4ae"]] as @data;
+draw rect([-18,-34],[378,318],fill="bg",stroke="none");
+draw line([0,0],[360,0],stroke="border");
+each zip_strict(range(0,count(@data)),@data) as [@i,@row] {
+    60+120*@i as @x;
+    draw text([@x,-14],first(@row),size=10,anchor="center");
+    each filter([item(@row,1)],v => @v>0) as @v {
+        2*@v as @h;
+        min([1,80/30,80/70,@h/50]) as @k;
+        draw line([@x-40,@h],[@x+40,@h],[@x+40,0],[@x-40,0],
+            close=true,corner=map([10,20,30,40],r => @r*@k),
+            fill=last(@row),stroke="none");
+        draw text([@x,@h+14],@v,decimals=0,size=11,anchor="center");
+    }
+}
+```
+
+<!-- fig corner-bars -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -318 396 352" width="396" height="352">
+<rect x="-18" y="-318" width="396" height="352" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 360 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="60" y="18" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#f2f7ff" text-anchor="middle">MODIFY</text>
+<path d="M 30 -276 L 80 -276 C 91.05 -276, 100 -267.05, 100 -256 L 100 -30 C 100 -13.43, 86.57 -0, 70 -0 L 60 -0 C 37.91 -0, 20 -17.91, 20 -40 L 20 -266 C 20 -271.52, 24.48 -276, 30 -276 Z" fill="#73d9ff"/>
+<text x="60" y="-285.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">138</text>
+<text x="180" y="18" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#f2f7ff" text-anchor="middle">PRERELEASE</text>
+<path d="M 150 -218 L 200 -218 C 211.05 -218, 220 -209.05, 220 -198 L 220 -30 C 220 -13.43, 206.57 -0, 190 -0 L 180 -0 C 157.91 -0, 140 -17.91, 140 -40 L 140 -208 C 140 -213.52, 144.48 -218, 150 -218 Z" fill="#ffb861"/>
+<text x="180" y="-227.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">109</text>
+<text x="300" y="18" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#f2f7ff" text-anchor="middle">RELEASING</text>
+<path d="M 270 -96 L 320 -96 C 331.05 -96, 340 -87.05, 340 -76 L 340 -30 C 340 -13.43, 326.57 -0, 310 -0 L 300 -0 C 277.91 -0, 260 -17.91, 260 -40 L 260 -86 C 260 -91.52, 264.48 -96, 270 -96 Z" fill="#94d4ae"/>
+<text x="300" y="-105.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">48</text>
+</svg>
+<!-- /fig -->
+
+最高一根柱的上边直段长 50，底边直段只有 10。最短一根高 96，仍能按原数值倒圆。
+若每单位改占一个逻辑像素，最短柱只有 48，四个内缩量都乘 0.96。高度为零时保留类别名，省去路径。
+此例只画非负读数。正负堆叠时见[只给最外端倒圆](https://github.com/wang-q/helixlang/blob/main/docs/topics/balance.md#只给最外端倒圆)。
+
 ## 核对方法
 
 [圆弧](https://github.com/wang-q/helixlang/blob/main/tests/paths.rs)和[几何](https://github.com/wang-q/helixlang/blob/main/tests/geom.rs)核对有符号跨度、弧长及切向。
@@ -2104,3 +2149,4 @@ draw group(depth=-1) {
 [三次曲线](https://github.com/wang-q/helixlang/blob/main/tests/curve_chain.rs)、[过点曲线](https://github.com/wang-q/helixlang/blob/main/tests/spline.rs)、[抛物线](https://github.com/wang-q/helixlang/blob/main/tests/parabola.rs)和[正弦与余弦](https://github.com/wang-q/helixlang/blob/main/tests/sine.rs)核对控制点。
 [求交](https://github.com/wang-q/helixlang/blob/main/tests/meet.rs)和[复合路径](https://github.com/wang-q/helixlang/blob/main/tests/paths_stmt.rs)另查交点合并、收口边和不支持的组合。
 [区域测试](https://github.com/wang-q/helixlang/blob/main/tests/boolean.rs)检查四种运算、填充规则、空结果和区域名的求值。几何容差见[区域布尔的实现](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#区域布尔)。
+[柱形轮廓](https://github.com/wang-q/helixlang/blob/main/tests/bars/style.rs)检查四角的切点、短柱的内缩比例和堆叠外端。

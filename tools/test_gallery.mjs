@@ -75,6 +75,22 @@ const panelData = {tables: {groups: file('../topics/groups.tsv').toString()}};
 const panelSvg = panels.split('<!-- fig grouped-panels -->\n')[1].split('<!-- /fig -->')[0];
 assert.equal(draw(grouped, panelData, true).plain_svg, panelSvg);
 assert.equal(draw(grouped, {...panelData, entry: 'groups.hxs', files: {}}).svg, panelSvg);
+
+// Horizontal bars still report physical columns and the original axis option.
+const rows = "draw chart([0,0],[200,80],y_axis=options(categorical=true))\n" +
+  "    | bar(data=@rows,x='n',y='group');";
+const counts = {tables: {rows: "group\tn\nA\t8\nB\t-2\n"}};
+const rowSvg = draw(rows, counts, true).plain_svg;
+for (const data of [counts, {...counts, entry: "bars.hxs", files: {}}]) {
+  assert.equal(draw(rows, data).svg, rowSvg);
+  const bad = compile(rows.replace("x='n'", "x='wrong'"), data).diagnostics[0];
+  assert.equal(bad.line, 2);
+  assert.match(bad.msg, /column `wrong` at data row 1/);
+  const axis = compile(rows.replace("=true", "=true,autorotate=true"), data).diagnostics[0];
+  assert.equal(axis.line, 1);
+  assert.match(axis.msg, /`autorotate`.*`y_axis`/);
+}
+
 assert.equal(draw(chart).svg, draw('draw chart([0,0],[200,100]) | ' +
   'scatter(x=[1,2],y=[3,5],mark=group([circle([0,0],3,fill="accent"),' +
   'line([-2,0],[2,0],stroke="text")]),legend="A");').svg);

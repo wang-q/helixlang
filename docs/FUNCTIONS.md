@@ -949,10 +949,11 @@ draw chart([0,0],[120,80])
 
 ```text
 bar(图表, x=分类列, y=数值列, 选项…) → 图表
+bar(图表, x=数值列, y=分类列, 选项…) → 图表
 bar(图表, 系列选项组) → 图表
 ```
 
-用[分类横轴](spec/chart.md#分类轴与柱形)和数值纵轴画柱形系列。
+用[分类横轴](spec/chart.md#分类轴与柱形)画纵向柱形。换成[分类纵轴](spec/chart.md#分类纵轴与条形)时，`x` 给读数，`y` 给类别。
 
 ```hxs
 draw chart([0,0],[120,80], x_axis=options(categorical=true))

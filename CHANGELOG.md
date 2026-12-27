@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+Use `y_axis=options(categorical=true)` with `bar(x="value",y="category")`
+to draw horizontal bars. Categories run from top to bottom in first-seen
+order. Grouped bars keep empty slots, and stacks accumulate positive
+and negative values separately. A categorical y-axis accepts only bars.
+
 Use `hxs --profile` to report expression work by source location on stderr,
 including charges before a failure. Rust hosts can use `execute_with_profile`
 and `compile_with_loader_and_profile` with a `WorkProfile`.

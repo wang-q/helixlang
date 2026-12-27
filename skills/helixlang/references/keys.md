@@ -114,7 +114,7 @@
 | `ticks` | 刻度选项组 | 自动 | 378 |
 | `about` / `minor` | 期望的主刻度间隔数与每段的小刻度数 | `5`、`0` | 379 |
 | `logarithmic` / `grid` | 数值轴取对数或在主刻度画网格的标志。分类轴也收 `grid` | 关 | 380 |
-| `categorical` / `autorotate` | 分类横轴与标签自动旋转标志 | 关 | 381 |
+| `categorical` / `autorotate` | 指定分类轴 / 分类横轴标签自动旋转 | 关 | 381 |
 | `line` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 | 382 |
 | `stacked` | 标志。堆叠柱形系列 | 并排 | 383 |
 | `data` | 系列引用的表 | 无 | 384 |

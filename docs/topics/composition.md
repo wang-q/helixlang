@@ -321,3 +321,102 @@ draw chart([54,54],[454,224],x_axis=options(ticks=options(step=1)),
 
 `@column("g")` 选择第 `g` 列，同时把它的折线和圆圈归到同一项。沿带圆圈的虚线从左往右看，
 第 1 位的 19.55% 升到第 2 位的约 27.96%。第 4 位最高的是带叉的实线，对应 T 的 28.5%。
+
+## 在同一行比较四种碱基
+
+[横向堆叠](../spec/chart.md#分类纵轴与条形)每个位置一行，按 G、A、T、C 的次序从左到右排列。
+四列已是百分数。保留全部读数，让横轴上限包含[浮点加法得到的实际端点](../LESSONS.md#百分比堆叠在上限-100-处报错)。
+`suffix` 只给刻度加上百分号。
+
+```hxs
+draw rect([-28,-32],[482,194],fill="bg",stroke="none");
+draw chart([0,0],[400,180],stacked=true,y_axis=options(categorical=true),
+    x_axis=options(min=0,ticks=options(step=25,suffix="%")))
+    | bar(data=@composition,x="g",y="pos",fill="accent",legend="G")
+    | bar(data=@composition,x="a",y="pos",fill="warm",legend="A")
+    | bar(data=@composition,x="t",y="pos",fill="#96d3a7",legend="T")
+    | bar(data=@composition,x="c",y="pos",fill="#ab93eb",legend="C");
+```
+
+<!-- fig base-rows -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-28 -194 510 226" width="510" height="226">
+<rect x="-28" y="-194" width="510" height="226" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0%</text>
+<path d="M 100 -0 L 100 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="100" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">25%</text>
+<path d="M 200 -0 L 200 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="200" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">50%</text>
+<path d="M 300 -0 L 300 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="300" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">75%</text>
+<path d="M 400 -0 L 400 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="400" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">100%</text>
+<path d="M 0 -0 L 400 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -10 L -5 -10" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-5.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">9</text>
+<path d="M 0 -30 L -5 -30" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-25.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
+<path d="M 0 -50 L -5 -50" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-45.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">7</text>
+<path d="M 0 -70 L -5 -70" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-65.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6</text>
+<path d="M 0 -90 L -5 -90" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-85.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">5</text>
+<path d="M 0 -110 L -5 -110" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-105.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">4</text>
+<path d="M 0 -130 L -5 -130" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-125.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">3</text>
+<path d="M 0 -150 L -5 -150" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-145.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">2</text>
+<path d="M 0 -170 L -5 -170" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-165.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1</text>
+<path d="M 0 -0 L 0 -180" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -162 L 78.2 -162 L 78.2 -178 L 0 -178 Z" fill="#73d9ff"/>
+<path d="M 0 -142 L 111.86 -142 L 111.86 -158 L 0 -158 Z" fill="#73d9ff"/>
+<path d="M 0 -122 L 84.2 -122 L 84.2 -138 L 0 -138 Z" fill="#73d9ff"/>
+<path d="M 0 -102 L 91.8 -102 L 91.8 -118 L 0 -118 Z" fill="#73d9ff"/>
+<path d="M 0 -82 L 96.34 -82 L 96.34 -98 L 0 -98 Z" fill="#73d9ff"/>
+<path d="M 0 -62 L 108.2 -62 L 108.2 -78 L 0 -78 Z" fill="#73d9ff"/>
+<path d="M 0 -42 L 105.2 -42 L 105.2 -58 L 0 -58 Z" fill="#73d9ff"/>
+<path d="M 0 -22 L 92 -22 L 92 -38 L 0 -38 Z" fill="#73d9ff"/>
+<path d="M 0 -2 L 85.2 -2 L 85.2 -18 L 0 -18 Z" fill="#73d9ff"/>
+<path d="M 416 -166.4 L 436 -166.4 L 436 -174.4 L 416 -174.4 Z" fill="#73d9ff"/>
+<text x="442" y="-166" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">G</text>
+<path d="M 78.2 -162 L 186.6 -162 L 186.6 -178 L 78.2 -178 Z" fill="#ffb861"/>
+<path d="M 111.86 -142 L 217.31 -142 L 217.31 -158 L 111.86 -158 Z" fill="#ffb861"/>
+<path d="M 84.2 -122 L 188.4 -122 L 188.4 -138 L 84.2 -138 Z" fill="#ffb861"/>
+<path d="M 91.8 -102 L 187.8 -102 L 187.8 -118 L 91.8 -118 Z" fill="#ffb861"/>
+<path d="M 96.34 -82 L 192.27 -82 L 192.27 -98 L 96.34 -98 Z" fill="#ffb861"/>
+<path d="M 108.2 -62 L 206.8 -62 L 206.8 -78 L 108.2 -78 Z" fill="#ffb861"/>
+<path d="M 105.2 -42 L 212 -42 L 212 -58 L 105.2 -58 Z" fill="#ffb861"/>
+<path d="M 92 -22 L 198.2 -22 L 198.2 -38 L 92 -38 Z" fill="#ffb861"/>
+<path d="M 85.2 -2 L 193.4 -2 L 193.4 -18 L 85.2 -18 Z" fill="#ffb861"/>
+<path d="M 416 -147.2 L 436 -147.2 L 436 -155.2 L 416 -155.2 Z" fill="#ffb861"/>
+<text x="442" y="-146.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">A</text>
+<path d="M 186.6 -162 L 291.2 -162 L 291.2 -178 L 186.6 -178 Z" fill="#96d3a7"/>
+<path d="M 217.31 -142 L 314.76 -142 L 314.76 -158 L 217.31 -158 Z" fill="#96d3a7"/>
+<path d="M 188.4 -122 L 300.4 -122 L 300.4 -138 L 188.4 -138 Z" fill="#96d3a7"/>
+<path d="M 187.8 -102 L 301.8 -102 L 301.8 -118 L 187.8 -118 Z" fill="#96d3a7"/>
+<path d="M 192.27 -82 L 302.46 -82 L 302.46 -98 L 192.27 -98 Z" fill="#96d3a7"/>
+<path d="M 206.8 -62 L 308.2 -62 L 308.2 -78 L 206.8 -78 Z" fill="#96d3a7"/>
+<path d="M 212 -42 L 312 -42 L 312 -58 L 212 -58 Z" fill="#96d3a7"/>
+<path d="M 198.2 -22 L 302 -22 L 302 -38 L 198.2 -38 Z" fill="#96d3a7"/>
+<path d="M 193.4 -2 L 297.2 -2 L 297.2 -18 L 193.4 -18 Z" fill="#96d3a7"/>
+<path d="M 416 -128 L 436 -128 L 436 -136 L 416 -136 Z" fill="#96d3a7"/>
+<text x="442" y="-127.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">T</text>
+<path d="M 291.2 -162 L 400 -162 L 400 -178 L 291.2 -178 Z" fill="#ab93eb"/>
+<path d="M 314.76 -142 L 400 -142 L 400 -158 L 314.76 -158 Z" fill="#ab93eb"/>
+<path d="M 300.4 -122 L 400 -122 L 400 -138 L 300.4 -138 Z" fill="#ab93eb"/>
+<path d="M 301.8 -102 L 400 -102 L 400 -118 L 301.8 -118 Z" fill="#ab93eb"/>
+<path d="M 302.46 -82 L 400 -82 L 400 -98 L 302.46 -98 Z" fill="#ab93eb"/>
+<path d="M 308.2 -62 L 400 -62 L 400 -78 L 308.2 -78 Z" fill="#ab93eb"/>
+<path d="M 312 -42 L 400 -42 L 400 -58 L 312 -58 Z" fill="#ab93eb"/>
+<path d="M 302 -22 L 400 -22 L 400 -38 L 302 -38 Z" fill="#ab93eb"/>
+<path d="M 297.2 -2 L 400 -2 L 400 -18 L 297.2 -18 Z" fill="#ab93eb"/>
+<path d="M 416 -108.8 L 436 -108.8 L 436 -116.8 L 416 -116.8 Z" fill="#ab93eb"/>
+<text x="442" y="-108.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">C</text>
+</svg>
+<!-- /fig -->
+
+首行 G 占 19.55%，第一条接缝在横坐标 78.2。第二行 G 的右端超过 25% 刻度。
+如果输入的是计数，先按[每行总量](population.md#按各地区原总量换算占比)换算。

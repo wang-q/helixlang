@@ -205,7 +205,43 @@ fn prepare_symbol(
     })
 }
 
-type Categories = BTreeMap<String, usize>;
+struct Categories {
+    on_y: bool,
+    grid: bool,
+    labels: BTreeMap<String, usize>,
+}
+
+impl Categories {
+    fn index(&mut self, v: &Input) -> Option<f64> {
+        let label = match v {
+            Input::Text(s) if !s.trim().is_empty() => s.to_string(),
+            Input::Int(n) => n.to_string(),
+            Input::Float(n) if n.is_finite() => n.to_string(),
+            _ => return None,
+        };
+        let next = self.labels.len();
+        Some(*self.labels.entry(label).or_insert(next) as f64)
+    }
+
+    fn axis(self, length: f32) -> Axis {
+        let mut axis = Axis {
+            min: -0.5,
+            max: self.labels.len() as f64 - 0.5,
+            logarithmic: false,
+            length,
+            grid: self.grid,
+            ticks: Vec::with_capacity(self.labels.len()),
+        };
+        // Axis labels are measured in increasing physical coordinate order.
+        for (text, i) in self.labels {
+            let offset = axis.map(i as f64);
+            let at = if self.on_y { length - offset } else { offset };
+            axis.ticks.push((at, Some(text)));
+        }
+        axis.ticks.sort_by(|a, b| a.0.total_cmp(&b.0));
+        axis
+    }
+}
 
 // The parser has already evaluated table and column expressions in scope.
 fn array(k: &Key) -> Result<&[Input], Diag> {
@@ -291,21 +327,12 @@ fn samples(
     let y = keys
         .take("y")
         .ok_or_else(|| err(key, "Missing chart column `y`"))?;
-    let xs = if let Some(labels) = categories {
-        column(&x, table, |v| {
-            let label = match v {
-                Input::Text(s) if !s.trim().is_empty() => s.to_string(),
-                Input::Int(n) => n.to_string(),
-                Input::Float(n) if n.is_finite() => n.to_string(),
-                _ => return None,
-            };
-            let next = labels.len();
-            Some(*labels.entry(label).or_insert(next) as f64)
-        })?
-    } else {
-        numbers(&x)?
+    let horizontal_bars = categories.as_ref().is_some_and(|c| c.on_y);
+    let (xs, ys) = match categories {
+        Some(c) if c.on_y => (numbers(&x)?, column(&y, table, |v| c.index(v))?),
+        Some(c) => (column(&x, table, |v| c.index(v))?, numbers(&y)?),
+        None => (numbers(&x)?, numbers(&y)?),
     };
-    let ys = numbers(&y)?;
     if xs.len() != ys.len() {
         return Err(err(
             &y,
@@ -316,6 +343,9 @@ fn samples(
             ),
         ));
     }
+    // Keep physical column keys for diagnostics. Both bar orientations
+    // use (slot, value, base) from here until plot placement.
+    let (xs, ys) = if horizontal_bars { (ys, xs) } else { (xs, ys) };
     let errors = if let Some(k) = keys.take("error") {
         let e = numbers(&k)?;
         if e.len() != xs.len() {
@@ -377,7 +407,7 @@ impl Compiler<'_> {
             col: 1,
             value: Some(Value::Keys(vec![])),
         };
-        let axis = match self.chart_axis(&key, 0., duration, options.depth) {
+        let axis = match self.chart_axis(&key, 0., duration, options.depth, false) {
             Ok(axis) => axis,
             Err(err) => {
                 self.diags.push(err);
@@ -402,6 +432,7 @@ impl Compiler<'_> {
         lo: f64,
         hi: f64,
         length: f32,
+        bars: bool,
     ) -> Result<Axis, Diag> {
         let mut keys = Keys::new(block(key)?);
         let pad = if lo == hi {
@@ -412,6 +443,16 @@ impl Compiler<'_> {
         let logarithmic = keys.flag("logarithmic", &mut self.diags);
         let min = number(&mut keys, "min")?;
         let max = number(&mut keys, "max")?;
+        if bars
+            && (logarithmic
+                || min.is_some_and(|v| v > 0.)
+                || max.is_some_and(|v| v < 0.))
+        {
+            return Err(err(
+                key,
+                format!("Bars require a linear `{}` that includes zero", key.name),
+            ));
+        }
         // TikZ logarithmic axes put 1 at zero and 10 at one.
         let (lo, hi, min, max) = if logarithmic {
             if lo <= 0. || min.is_some_and(|n| n <= 0.) || max.is_some_and(|n| n <= 0.) {
@@ -606,6 +647,15 @@ impl Compiler<'_> {
         categories: Option<&mut Categories>,
         font: &Font,
     ) -> Result<Series, Diag> {
+        if categories.as_ref().is_some_and(|c| c.on_y) && k.name != "bar" {
+            return Err(err(
+                k,
+                format!(
+                    "A categorical `y_axis` requires bars and cannot include `{}`",
+                    k.name
+                ),
+            ));
+        }
         let mut keys = self.keys(block(k)?);
         let legend_key = keys.take("legend_key");
         if let Some(key) = &legend_key
@@ -618,6 +668,9 @@ impl Compiler<'_> {
             word(label)?;
         }
         let has_error = keys.items.iter().any(|k| k.name == "error");
+        if has_error && matches!(k.name.as_str(), "bar" | "histogram") {
+            return Err(err(k, "Bars do not accept error columns"));
+        }
         let categorical = categories.is_some();
         let mut batch = false;
         let points = if k.name == "scatter"
@@ -651,13 +704,10 @@ impl Compiler<'_> {
             ));
         }
         if matches!(k.name.as_str(), "bar" | "histogram") {
-            if has_error {
-                return Err(err(k, "Bars do not accept error columns"));
-            }
             let mut upper = Vec::new();
             if k.name == "bar" {
                 if !categorical {
-                    return Err(err(k, "Bars require a categorical x-axis"));
+                    return Err(err(k, "Bars require a categorical x-axis or y-axis"));
                 }
                 let mut seen = std::collections::BTreeSet::new();
                 if points.iter().any(|p| !seen.insert(p.0 as usize)) {
@@ -867,15 +917,53 @@ impl Compiler<'_> {
             unreachable!()
         };
         let mut keys = self.keys(keys.clone());
-        let mut xkey = keys.take("x_axis");
+        let default_axis = |name: &str| Key {
+            name: name.into(),
+            line: *line,
+            col: 1,
+            value: Some(Value::Keys(vec![])),
+        };
+        let mut xkey = keys
+            .take("x_axis")
+            .unwrap_or_else(|| default_axis("x_axis"));
+        let mut ykey = keys
+            .take("y_axis")
+            .unwrap_or_else(|| default_axis("y_axis"));
         let stacked = keys.flag("stacked", &mut self.diags);
         let mut auto = false;
         let mut categories = None;
-        if let Some(key) = &mut xkey {
+        for key in [&mut xkey, &mut ykey] {
             let mut opts = Keys::new(block(key)?);
             if opts.flag("categorical", &mut self.diags) {
-                auto = opts.flag("autorotate", &mut self.diags);
-                categories = Some(Categories::new());
+                if categories.is_some() {
+                    return Err(err(
+                        key,
+                        "Charts cannot have both `x_axis` and `y_axis` categorical",
+                    ));
+                }
+                let on_y = key.name == "y_axis";
+                auto = !on_y && opts.flag("autorotate", &mut self.diags);
+                let grid = opts.flag("grid", &mut self.diags);
+                if let Some(k) = opts.items.iter().find(|k| {
+                    matches!(
+                        k.name.as_str(),
+                        "min" | "max" | "ticks" | "logarithmic" | "autorotate"
+                    )
+                }) {
+                    return Err(err(
+                        k,
+                        format!(
+                            "Key `{}` cannot be used on a categorical `{}`",
+                            k.name, key.name
+                        ),
+                    ));
+                }
+                self.report_leftovers(&opts);
+                categories = Some(Categories {
+                    on_y,
+                    grid,
+                    labels: BTreeMap::new(),
+                });
             }
             key.value = Some(Value::Keys(opts.items));
         }
@@ -917,6 +1005,7 @@ impl Compiler<'_> {
                 msg: "A chart needs a nonempty rectangle and at least one series".into(),
             });
         }
+        // The first range holds category slots for either kind of bar.
         let (mut left, mut right, mut bottom, mut top) = (
             f64::INFINITY,
             f64::NEG_INFINITY,
@@ -929,7 +1018,9 @@ impl Compiler<'_> {
             bottom = bottom.min(y - e);
             top = top.max(y + e);
         }
+        let mut bars = false;
         for edges in series.iter().filter_map(|s| s.bars.as_ref()) {
+            bars = true;
             bottom = bottom.min(0.);
             top = top.max(0.);
             if let Some(last) = edges.last() {
@@ -938,7 +1029,7 @@ impl Compiler<'_> {
         }
         if stacked {
             let mut sums =
-                vec![[0f64; 2]; categories.as_ref().map_or(0, Categories::len)];
+                vec![[0f64; 2]; categories.as_ref().map_or(0, |c| c.labels.len())];
             let mut found = false;
             for s in &mut series {
                 if !s.bars.as_ref().is_some_and(Vec::is_empty) {
@@ -962,42 +1053,19 @@ impl Compiler<'_> {
                 });
             }
         }
-        let default_axis = |name: &str| Key {
-            name: name.into(),
-            line: *line,
-            col: 1,
-            value: Some(Value::Keys(vec![])),
-        };
-        let xkey = xkey.unwrap_or_else(|| default_axis("x_axis"));
-        let categorical = categories.is_some();
-        let x = if let Some(labels) = categories {
-            let mut opts = Keys::new(block(&xkey)?);
-            let grid = opts.flag("grid", &mut self.diags);
-            self.report_leftovers(&opts);
-            let mut axis = Axis {
-                min: -0.5,
-                max: labels.len() as f64 - 0.5,
-                logarithmic: false,
-                length: w,
-                grid,
-                ticks: vec![],
-            };
-            for (text, i) in labels {
-                axis.ticks.push((axis.map(i as f64), Some(text)));
-            }
-            axis.ticks.sort_by(|a, b| a.0.total_cmp(&b.0));
-            axis
+        let horizontal_bars = categories.as_ref().is_some_and(|c| c.on_y);
+        let (domain_key, value_key, span, depth) = if horizontal_bars {
+            (&ykey, &xkey, h, w)
         } else {
-            self.chart_axis(&xkey, left, right, w)?
+            (&xkey, &ykey, w, h)
         };
-        let y = self.chart_axis(
-            &keys
-                .take("y_axis")
-                .unwrap_or_else(|| default_axis("y_axis")),
-            bottom,
-            top,
-            h,
-        )?;
+        let categorical = categories.is_some();
+        let domain = if let Some(categories) = categories {
+            categories.axis(span)
+        } else {
+            self.chart_axis(domain_key, left, right, span, false)?
+        };
+        let values = self.chart_axis(value_key, bottom, top, depth, bars)?;
         let size = keys.size("size", &mut self.diags).unwrap_or(11.);
         let color = keys.ink_color("color", palette::text(), &mut self.diags);
         self.report_leftovers(&keys);
@@ -1012,29 +1080,39 @@ impl Compiler<'_> {
         let mut vertical = false;
         if categorical {
             let mut end = f32::NEG_INFINITY;
-            for (at, label) in &x.ticks {
+            for (at, label) in &domain.ticks {
                 if let Some(name) = label {
-                    let half = plot.measure(name).width * 0.5;
+                    let m = plot.measure(name);
+                    let half = if horizontal_bars {
+                        m.up + m.down
+                    } else {
+                        m.width
+                    } * 0.5;
                     if at - half < end {
-                        if auto
-                            && w / x.ticks.len() as f32
-                                >= plot.measure(name).up + plot.measure(name).down + 4.
-                        {
+                        if auto && w / domain.ticks.len() as f32 >= m.up + m.down + 4. {
                             vertical = true;
                             break;
                         }
+                        let dimension = if horizontal_bars { "height" } else { "width" };
                         return Err(err(
-                            &xkey,
-                            "Category labels overlap; increase chart width or reduce label size",
+                            domain_key,
+                            format!(
+                                "Category labels overlap; increase chart {dimension} or reduce label size"
+                            ),
                         ));
                     }
                     end = at + half + 4.;
                 }
             }
         }
-        plot.axis(&x, h, true, vertical);
-        plot.axis(&y, w, false, false);
-        plot.draw(series, &linked, &x, &y, stacked)?;
+        let (x, y) = if horizontal_bars {
+            (&values, &domain)
+        } else {
+            (&domain, &values)
+        };
+        plot.axis(x, h, true, vertical);
+        plot.axis(y, w, false, false);
+        plot.draw(series, &linked, x, y, stacked, horizontal_bars)?;
         Ok(())
     }
 }
@@ -1290,6 +1368,7 @@ impl Plot<'_, '_> {
         x: &Axis,
         y: &Axis,
         stacked: bool,
+        horizontal_bars: bool,
     ) -> Result<(), Diag> {
         let measured = !linked.is_empty()
             || series.iter().any(|s| {
@@ -1326,6 +1405,7 @@ impl Plot<'_, '_> {
             .filter(|s| s.bars.as_ref().is_some_and(Vec::is_empty))
             .count();
         let mut group = 0;
+        let domain = if horizontal_bars { y } else { x };
         let chart_source = self.compiler.active_source.clone();
         for index in 0..series.len() {
             // A later row can still need this series' pen and mark, but
@@ -1343,8 +1423,9 @@ impl Plot<'_, '_> {
                         continue;
                     }
                     let (l, r) = if edges.is_empty() {
-                        let width = x.length / (x.max - x.min) as f32 * 0.8;
-                        let start = x.map(a) - width / 2.;
+                        let width =
+                            domain.length / (domain.max - domain.min) as f32 * 0.8;
+                        let start = domain.map(a) - width / 2.;
                         let step = if stacked {
                             width
                         } else {
@@ -1357,7 +1438,17 @@ impl Plot<'_, '_> {
                     } else {
                         (x.map(a), x.map(edges[i]))
                     };
-                    self.block(l, r, y.map(base), y.map(b), s.style);
+                    if horizontal_bars {
+                        self.block(
+                            x.map(base),
+                            x.map(b),
+                            y.length - r,
+                            y.length - l,
+                            s.style,
+                        );
+                    } else {
+                        self.block(l, r, y.map(base), y.map(b), s.style);
+                    }
                 }
                 if edges.is_empty() && !stacked {
                     group += 1;

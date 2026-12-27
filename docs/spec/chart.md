@@ -127,7 +127,7 @@ draw chart([40,30],[360,210],
 
 ## 范围与刻度
 
-数值轴默认取所有系列的极值。纵轴包括误差端点，柱形还要包括零和堆叠后的高度。
+数值轴默认取所有系列的极值。纵轴包括误差端点。柱形的读数轴还要包括零和堆叠后的端点。
 只有一个数值时，线性轴向两端各扩展该值绝对值的十分之一，至少扩展 1。
 显式给出 `min` 或 `max` 时只替换相应的一端。最终范围必须递增并包含全部数据和误差端点。
 在线性轴上，两端分别映射到绘图区的两边，中间值按比例插入。
@@ -286,15 +286,15 @@ draw chart([0,0],[240,140], x_axis=options(categorical=true), stacked=true)
 
 `x_axis=options(categorical=true)` 按各系列依次读取横坐标。非空白文本直接用作类别名，有限数值转成文字。
 按类别名第一次出现的顺序等分绘图区。同名类别共用位置，每类的点、标签和网格线都在该段中心。
-仅一类时放在绘图区中央。
+仅一类时放在绘图区中央。将类别改到[纵轴](#分类纵轴与条形)就能画横向条形。
 
 相邻类别标签间至少留 4 个逻辑像素。横排放不下且给出 `autorotate=true` 时，
 将整组标签逆时针旋转 90 度。无法排下所有标签时报错。
 
-`bar` 每个系列每类至多一行，所有柱形占该类正中 80% 的宽度。默认按系列顺序并排等分，缺组保留位置。
+`bar` 每个系列每类至多一行，所有柱形占该类正中 80% 的宽度。默认按柱形系列顺序并排等分，缺组保留位置。
+叠加的点和折线用类别中心，不占柱位。零值参与确定类别次序，省去零高矩形。
 `stacked=true` 让同一类各系列共用柱宽，按系列次序从零起分别向上累加正值、向下累加负值。
-上例 A 和 B 的中心分别在横坐标 60 和 180 处，每根柱宽 96。A 的总高度为 5，B 向下延伸到 −2。
-纵轴从 −2 到 5，零值对应纵坐标 40。
+上例 A 和 B 的中心在横坐标 60 和 180 处，每根柱宽 96。A 向上到 5，B 向下到 −2。纵轴从 −2 到 5，零线在纵坐标 40。
 
 ## 同一时刻的两次读数
 
@@ -731,6 +731,125 @@ draw chart([0,0],[200,120],x_axis=options(min=0,max=2),
 
 ## 柱的位置与面积
 
+### 一列读数画一组柱
+
+在[采样表](chart.tsv)中，五个时刻相距 1、2、3、4 秒。把时刻用作类别，每个时刻占同样宽的一格。
+下图只取实测值。每格宽 60，柱宽 48，中心相距 60。读数 58 的柱在第三格，横坐标从 126 到 174。
+
+```hxs
+draw rect([-36,-32],[316,142],fill="bg",stroke="none");
+draw chart([0,0],[300,120],x_axis=options(categorical=true),
+    y_axis=options(min=0,max=100,grid=true,ticks=options(step=25)))
+    | bar(data=@chart,x="time",y="value",fill="accent");
+```
+
+<!-- fig single-bars -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -142 352 174" width="352" height="174">
+<rect x="-36" y="-142" width="352" height="174" rx="0" fill="#04060a"/>
+<path d="M 30 -0 L 30 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="30" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 90 -0 L 90 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="90" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<path d="M 150 -0 L 150 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="150" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3</text>
+<path d="M 210 -0 L 210 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="210" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">6</text>
+<path d="M 270 -0 L 270 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="270" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
+<path d="M 0 -0 L 300 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
+<path d="M 0 -30 L 300 -30" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 0 -30 L -5 -30" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-25.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">25</text>
+<path d="M 0 -60 L 300 -60" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 0 -60 L -5 -60" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-55.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">50</text>
+<path d="M 0 -90 L 300 -90" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 0 -90 L -5 -90" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-85.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">75</text>
+<path d="M 0 -120 L 300 -120" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 0 -120 L -5 -120" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-115.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">100</text>
+<path d="M 0 -0 L 0 -120" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 6 -0 L 54 -0 L 54 -16.8 L 6 -16.8 Z" fill="#73d9ff"/>
+<path d="M 66 -0 L 114 -0 L 114 -30 L 66 -30 Z" fill="#73d9ff"/>
+<path d="M 126 -0 L 174 -0 L 174 -69.6 L 126 -69.6 Z" fill="#73d9ff"/>
+<path d="M 186 -0 L 234 -0 L 234 -84 L 186 -84 Z" fill="#73d9ff"/>
+<path d="M 246 -0 L 294 -0 L 294 -102 L 246 -102 Z" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+把 `y="value"` 换成 `y="model"`，第三格的高度从 69.6 变为 62.4。要按实际间隔定位，见[数值横轴](#表与列)。
+
+### 分类纵轴与条形
+
+`y_axis=options(categorical=true)` 让 `bar` 沿横轴量读数。`x` 给数值，`y` 给类别。
+按[分类横轴](#分类轴与柱形)的命名和去重规则取类别，从上往下等分绘图区。
+下图把年份当成类别。1952 和 1956 两行的间距与 1951 和 1952 相同。
+
+```hxs
+draw rect([-48,-32],[340,205],fill="bg",stroke="none");
+draw chart([0,0],[320,192],y_axis=options(categorical=true),
+    x_axis=options(min=0,max=160,grid=true,ticks=options(step=40)))
+    | bar(x=[38,52,61,145,48,38,38,38],
+        y=[1951,1952,1956,1957,1958,1959,1960,1962],fill="accent");
+```
+
+<!-- fig year-bars -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -205 388 237" width="388" height="237">
+<rect x="-48" y="-205" width="388" height="237" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 80 -0 L 80 -192" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 80 -0 L 80 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="80" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">40</text>
+<path d="M 160 -0 L 160 -192" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 160 -0 L 160 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="160" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">80</text>
+<path d="M 240 -0 L 240 -192" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="240" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">120</text>
+<path d="M 320 -0 L 320 -192" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 320 -0 L 320 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="320" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">160</text>
+<path d="M 0 -0 L 320 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -12 L -5 -12" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-7.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1962</text>
+<path d="M 0 -36 L -5 -36" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-31.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1960</text>
+<path d="M 0 -60 L -5 -60" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-55.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1959</text>
+<path d="M 0 -84 L -5 -84" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-79.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1958</text>
+<path d="M 0 -108 L -5 -108" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-103.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1957</text>
+<path d="M 0 -132 L -5 -132" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-127.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1956</text>
+<path d="M 0 -156 L -5 -156" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-151.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1952</text>
+<path d="M 0 -180 L -5 -180" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-175.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1951</text>
+<path d="M 0 -0 L 0 -192" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -170.4 L 76 -170.4 L 76 -189.6 L 0 -189.6 Z" fill="#73d9ff"/>
+<path d="M 0 -146.4 L 104 -146.4 L 104 -165.6 L 0 -165.6 Z" fill="#73d9ff"/>
+<path d="M 0 -122.4 L 122 -122.4 L 122 -141.6 L 0 -141.6 Z" fill="#73d9ff"/>
+<path d="M 0 -98.4 L 290 -98.4 L 290 -117.6 L 0 -117.6 Z" fill="#73d9ff"/>
+<path d="M 0 -74.4 L 96 -74.4 L 96 -93.6 L 0 -93.6 Z" fill="#73d9ff"/>
+<path d="M 0 -50.4 L 76 -50.4 L 76 -69.6 L 0 -69.6 Z" fill="#73d9ff"/>
+<path d="M 0 -26.4 L 76 -26.4 L 76 -45.6 L 0 -45.6 Z" fill="#73d9ff"/>
+<path d="M 0 -2.4 L 76 -2.4 L 76 -21.6 L 0 -21.6 Z" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
+
+每行高 24，条形占中间的 19.2。第一行中心的纵坐标是 180，条长 76。第四行最长，145 对应 290 个逻辑像素。
+并排时各系列从上到下等分可用高度，[缺组](#缺少类别时的并排位置)仍留空位。
+`stacked=true` 时正值向右、负值向左分别累计，见[年龄金字塔](../topics/pyramid.md#在同一零线两侧比较人数)。
+
+分类纵轴可给 `grid`，标签横排靠右。相邻标签间至少留 4 个逻辑像素。
+排不下时增大绘图区高度或减小 `size`。给分类纵轴指定 `autorotate`、数值范围或刻度都会报错。
+同图只能画 `bar`，横轴须为包含零及所有条形端点的线性数值轴。
+
 ### 缺少类别时的并排位置
 
 两个系列都画 B，只有第一个系列画 A。按[并排规则](#分类轴与柱形)，每个类别都给第二个系列留出位置。
@@ -770,6 +889,54 @@ draw chart([0,0],[200,100],x_axis=options(categorical=true))
 每类宽 100，两个系列各占 40。A 的蓝柱从横坐标 10 画到 50，50 至 90 留空。
 B 的两根柱分别占 110 至 150、150 至 190。若整张图省去第二个系列，第一个系列就占每类宽度的 80%。
 跨面板比较并排位置时，先核对两图的类别和系列次序。
+
+### 限制单根柱的宽度
+
+只有一个类别时，`bar` 仍占绘图区宽度的 80%。要给出版图指定柱宽上限，可以按已知比例画矩形。
+下面用两幅不同宽度的图画同一个读数，柱宽取可用宽度和 200 的较小值。柱心始终在绘图区正中。
+
+```hxs
+120 as @value;
+draw rect([-40,-34],[668,183],fill="bg",stroke="none");
+each [[0,400],[480,160]] as [@x,@w] {
+    @x+@w/2 as @center;
+    min([0.8*@w,200])/2 as @half;
+    each [0,60,120] as @v {
+        draw line([@x,@v],[@x+@w,@v],stroke="border");
+        draw text([@x-7,@v],@v,size=11,decimals=0,anchor="east");
+    }
+    draw rect([@center-@half,0],[@center+@half,@value],fill="accent",stroke="none");
+    draw text([@center,-15],"A",size=11,anchor="center");
+    draw text([@center,152],fmt("%(@w) px"),size=12,anchor="center");
+}
+```
+
+<!-- fig capped-bars -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -183 708 217" width="708" height="217">
+<rect x="-40" y="-183" width="708" height="217" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 400 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-7" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
+<path d="M 0 -60 L 400 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-7" y="-55.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">60</text>
+<path d="M 0 -120 L 400 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-7" y="-115.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">120</text>
+<rect x="100" y="-120" width="200" height="120" rx="0" fill="#73d9ff"/>
+<text x="200" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">A</text>
+<text x="200" y="-147.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">400 px</text>
+<path d="M 480 -0 L 640 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="473" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
+<path d="M 480 -60 L 640 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="473" y="-55.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">60</text>
+<path d="M 480 -120 L 640 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
+<text x="473" y="-115.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">120</text>
+<rect x="496" y="-120" width="128" height="120" rx="0" fill="#73d9ff"/>
+<text x="560" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">A</text>
+<text x="560" y="-147.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">160 px</text>
+</svg>
+<!-- /fig -->
+
+左图宽 400，柱占 [100,300]。右图宽 160，柱相对右图左缘占 [16,144]。
+两图的高度都从零量到 120。按数据改变宽度的画法见[类别宽度与柱宽](../topics/gdp.md)。
 
 ### 用面积表示频数
 
@@ -830,4 +997,4 @@ draw chart([0,0],[240,120])
 横坐标 120 至 160 之间没有箱。若要求数据单位下的面积之和等于 1，还要把高度除以总频数 6。总频数为零时不能这样归一化。
 同一张箱表的柱、点和阶梯见[直方图与累计计数](../topics/histogram.md#同一张箱表换三种画法)。
 
-[图表测试](../../tests/chart.rs)检查数据、刻度和分段。[复合图例测试](../../tests/chart_legend.rs)检查键、画框和来源。[刻度的设计依据](../DESIGN.md#线性图表的刻度与系列)记录与 PGF 的对照。
+[图表测试](../../tests/chart.rs)检查数据、刻度和分段。[柱形测试](../../tests/bars/main.rs)检查两个方向的端点、缺组和标签。[复合图例测试](../../tests/chart_legend.rs)检查键、画框和来源。[刻度的设计依据](../DESIGN.md#线性图表的刻度与系列)记录与 PGF 的对照。

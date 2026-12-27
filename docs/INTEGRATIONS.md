@@ -324,6 +324,40 @@ flat_map(@panels,([panel,rows]) =>
 结果为 `[["A-B","C",2.0],["A","B-C",8.0]]`。反转输入后，两项只交换次序。
 `group_by` 按键第一次出现的次序输出。要固定面板内的绘制次序，再按样式表调用 `split`。
 
+### 按样式表组装柱形系列
+
+[两列计数](topics/groups.md#两列计数共用一条分类轴)已在同一行时，分别写两条 `bar` 即可。
+下面把五行展开成十行，和宽表逐项对照。输入已经是长表时，直接将长表交给 `split`。
+把入口保存为 `main.hxs` 后运行 `hxs main.hxs --data docs/topics/groups.tsv`。
+
+```hxs
+import("groups.hxs") as @g;
+[
+    [["key","neg"],["ink","accent"],["legend","Signal -1"]],
+    [["key","pos"],["ink","warm"],["legend","Signal +1"]]
+] as @styles;
+flat_map(@groups,r => [
+    [["kb",@r:kb],["k","neg"],["n",@r:nneg]],
+    [["kb",@r:kb],["k","pos"],["n",@r:npos]]
+]) as @rows;
+@g:split(@rows,@styles,"k") as @parts;
+map(@parts,p => ["bar",options(data=@p:rows,x="kb",y="n",
+    fill=@p:style:ink,legend=@p:style:legend)]) as @items;
+chart([0,0],[400,160],x_axis=options(categorical=true),
+    y_axis=options(min=0,max=1600,ticks=options(step=400))) as @c;
+draw rect([-45,-33],[502,177],fill="bg",stroke="none");
+draw concat(@c,[["items",@items]]);
+```
+
+`split` 决定系列的次序，`bar` 依次读取各组第一次出现的类别，`items` 一次接到图表上。
+样式键 `k` 控制分组。即使两项 `ink` 相同，组内记录、并排柱位和图例仍各自保留。
+某组缺一项时，该类别在这条系列的位置空着。整组缺失时 `split` 跳过它，其余系列重新分配宽度。
+[双城降雨](topics/rain.md#只突出一个城市)分别展示了只换填色和删去一组的结果。
+
+两幅图都给 `chart` 加上 `stacked=true`，堆叠结果也相同。
+要画[横向条形](spec/chart.md#分类纵轴与条形)，把系列改成 `x="n",y="kb"`，同时交换 `x_axis` 和 `y_axis` 的选项。
+分组后取列失败时，错误中的行号从当前系列的第一行开始计。需要回查原表时，在展开和排序前另存源行号。
+
 ### 分组绘制数值表
 
 多张[数值表](HELIXLANG.md#294-从-tsv-读表)共用样式时，可以让 `split` 只处理表名和组键。每张表对应一个散点系列。若每组只有一张表且已按绘制次序排列，直接对表名和样式做 `map` 即可。

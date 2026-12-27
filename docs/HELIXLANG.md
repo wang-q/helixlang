@@ -378,7 +378,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `ticks` | 刻度选项组 | 自动 |
 | `about` / `minor` | 期望的主刻度间隔数与每段的小刻度数 | `5`、`0` |
 | `logarithmic` / `grid` | 数值轴取对数或在主刻度画网格的标志。分类轴也收 `grid` | 关 |
-| `categorical` / `autorotate` | 分类横轴与标签自动旋转标志 | 关 |
+| `categorical` / `autorotate` | 指定分类轴 / 分类横轴标签自动旋转 | 关 |
 | `line` / `scatter` / `bar` / `histogram` | 图表系列选项组，按调用顺序绘制 | 至少一个系列 |
 | `stacked` | 标志。堆叠柱形系列 | 并排 |
 | `data` | 系列引用的表 | 无 |
@@ -1097,9 +1097,10 @@ draw line([0,40],[80,40], stroke="warm");
 - [`line`](spec/chart.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
   `mark` 用于散点，折线仅在有孤立样本时接受此项。`scatter` 的 `mark` 还可以是一个已求值的匿名 `group([...])`，作为自定义标记：组内只收绝对数值圆心和正半径的 `circle`，以及两个不同绝对数值端点的 `line`，选项限 `fill`、`stroke`、`width`；按数组次序绘制，局部原点对准样本，半径和线宽不随外层缩放改变。组自身的变换、名字、裁切和样式以及路径记号数组都不收；`line`、`bar` 和 `histogram` 不接受组标记。图例按同一局部几何放置，详见[自定义散点标记](spec/chart.md#自定义散点标记)。
   折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。
-- [`bar`](spec/chart.md#分类轴与柱形) 要求分类横轴。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。
-- [`histogram`](spec/chart.md#直方图) 要求数值横轴及右端点列 `upper`。两种柱形都要求纵轴包含零，
-  不接受对数纵轴或误差列。填色默认用正文色，不能写 `fill="none"`。
+- [`bar`](spec/chart.md#分类轴与柱形) 要求恰有一根分类轴。分类横轴画纵向柱形，[分类纵轴](spec/chart.md#分类纵轴与条形)画横向条形。
+  读数所在的数值轴必须包含零及所有端点。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。正负值从零分开累计。
+- [`histogram`](spec/chart.md#直方图) 要求数值横轴、右端点列 `upper` 和包含零的数值纵轴。
+  两种柱形的读数都不接受对数刻度或误差列。填色默认用正文色，不能写 `fill="none"`。
 
 `x_axis` 和 `y_axis` 各接收一个选项组，如 `x_axis=options(grid=true, ticks=options(about=5, minor=1))`。
 
@@ -1109,8 +1110,8 @@ draw line([0,40],[80,40], stroke="warm");
 - `ticks` 用正步长 `step` 或整数 `about`（1 到 2048，默认 5）。对数轴的 `step` 是整数。
   `minor` 是 0 到 2047 的整数，默认 0。每根数值轴的主次刻度合计不超过 2048 个。
   刻度文字接受 `prefix`、`suffix`、`format="sci"` 和整数 `decimals`（0 到 15）。
-- [分类横轴](spec/chart.md#分类轴与柱形)用 `categorical=true`，还可给 `grid` 和 `autorotate`。
-  分类轴不接受数值范围、对数轴和数值刻度选项。
+- 分类轴用 `categorical=true`，可给 `grid`。类别按首次出现的次序排列，横轴从左到右，纵轴从上到下。
+  只有分类横轴可给 `autorotate`。分类纵轴只接受 `bar` 系列。分类轴不接受数值范围、对数轴和数值刻度选项。
 
 ## 3. 中间表示
 
