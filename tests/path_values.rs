@@ -154,7 +154,7 @@ fn reused_arrays_are_counted_before_collecting_path_points() {
     let many = vec!["@p"; 1000].join(",");
     for points in ["@v", "hv(@v)"] {
         let src = format!(
-            "map(range(1001),x=>[@x,0]) as @v; {points} as @p; line([0,0],{many})"
+            "map(range(0,1001),x=>[@x,0]) as @v; {points} as @p; line([0,0],{many})"
         );
         let error = &execute(&src).unwrap_err()[0];
         assert!(error.msg.contains("point limit"), "{error}");

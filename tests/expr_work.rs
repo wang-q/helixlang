@@ -3,7 +3,7 @@ use helixexpr::{Kind, LimitReason, Value, parse};
 
 #[test]
 fn work_across_programs() {
-    let body = r#"len(fmt("%(:600000)",0))"#;
+    let body = r#"str:len(fmt("%(:600000)",0))"#;
     let init = parse(body).unwrap().bind(&[]).unwrap();
     let a = init.eval_detailed(&[]).unwrap().unwrap();
     let source = format!("@a + {body}");

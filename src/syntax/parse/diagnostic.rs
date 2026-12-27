@@ -104,6 +104,11 @@ pub(super) fn unknown_statement(word: &str) -> String {
             "Unknown statement `{word}`. Call the function as `{word}(...)`."
         );
     }
+    if crate::expr::builtin_arity(&format!("str:{word}")).is_some() {
+        return format!(
+            "Unknown statement `{word}`. Call the function as `str:{word}(...)`."
+        );
+    }
     // Prefer a directive on a tie. Two edits can replace most of a short word.
     let limit = if word.chars().count() < 4 { 1 } else { 2 };
     let names = STATEMENTS.into_iter().chain(CONSTRUCTORS);

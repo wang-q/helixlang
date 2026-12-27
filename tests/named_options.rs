@@ -28,9 +28,22 @@ fn named_expressions_and_pipe_receivers_share_one_scope() {
         svg("draw 3 | circle([0,0], r=_+1, width=_);"),
         svg("draw circle([0,0],4, width=3);")
     );
-    let names = "options(width=width('ab',12), min=min(2,3), max=max(2,3), upper=upper('x')) as @x;
+    let names = "options(width=width('ab',12), min=min(2,3), max=max(2,3), upper=str:upper('x')) as @x;
         @x:min == 2 and @x:max == 3 and @x:upper == 'X' and @x:width > 0";
     assert_eq!(execute(names).unwrap().result, Some(Value::Bool(true)));
+}
+
+#[test]
+fn computed_lambda_options_have_the_same_diagnostic_in_each_host_position() {
+    let call = "first([(a=1)=>@a])(错 // option\n =2)";
+    for program in [call.to_owned(), format!("draw {{{call}}};")] {
+        let diag = &execute(&program).unwrap_err()[0];
+        assert_eq!(diag.msg, "Unknown named argument at `错` (UnknownName)");
+        assert_eq!(
+            diag.col,
+            program.split('错').next().unwrap().chars().count() as u32 + 1
+        );
+    }
 }
 
 #[test]

@@ -526,16 +526,17 @@ fn nested_arguments_stay_inside_their_coordinate() {
     assert_eq!(standalone(x, &vars), Ok(Int(8)));
     assert_eq!(standalone(y, &vars), Ok(Float(5.)));
     let raw = compile_with(
-        "draw circle([len(q(abc,defg)), min(6,max(2,@宽))],1);",
+        "draw circle([str:len(q(abc,defg)), min(6,max(2,@宽))],1);",
         &vars,
     )
     .unwrap();
     assert_eq!(helixlang::svg::to_svg(&raw), helixlang::svg::to_svg(&fig));
-    let p =
-        helixexpr::parse("[['宽',@宽]] as @r; [len(q(abc,defg)), min(6,max(2,@r:宽))]")
-            .unwrap()
-            .bind(&["宽"])
-            .unwrap();
+    let p = helixexpr::parse(
+        "[['宽',@宽]] as @r; [str:len(q(abc,defg)), min(6,max(2,@r:宽))]",
+    )
+    .unwrap()
+    .bind(&["宽"])
+    .unwrap();
     for q in [&p, &p.optimized()] {
         let Some(List(pair)) = q.eval(&[Float(5.)]).unwrap() else {
             panic!("expected coordinates")
@@ -603,7 +604,7 @@ fn profile_does_not_assign_external_work_to_a_same_named_file() {
         WorkProfile, compile_with_loader_and_profile, execute_with_profile,
     };
     let external = |name: &str| {
-        let f = helixexpr::parse("x => len(range(@x))")
+        let f = helixexpr::parse("x => len(range(0,@x))")
             .unwrap()
             .with_source_id(name)
             .bind(&[])
@@ -626,7 +627,7 @@ fn profile_does_not_assign_external_work_to_a_same_named_file() {
         &external("lib.hxs"),
         font,
         |name| Ok(name.into()),
-        |_| Ok("x => len(range(@x))".into()),
+        |_| Ok("x => len(range(0,@x))".into()),
         Some(&mut profile),
     )
     .unwrap();

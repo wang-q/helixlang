@@ -70,8 +70,8 @@ fn all_operations_use_text_expressions_for_both_operands() {
         for operands in [
             "@left,@right",
             "@row:left,@row:right",
-            "fmt('%()', @left),trim(' b ')",
-            "' a ' | trim(),' b ' | trim()",
+            "fmt('%()', @left),str:trim(' b ')",
+            "' a ' | str:trim(),' b ' | str:trim()",
             "{(n => @n)('a')},{if(true,'b','a')}",
             "item(['a','b'],0),q(b)",
         ] {
@@ -95,7 +95,7 @@ fn computed_region_names_can_be_reused_in_a_loop_and_a_clip() {
         each [@names] as [@outer,@inner] {
             draw boolean('difference',@outer,@inner, name='ring', fill='accent');
         }
-        draw group(clip=' ring ' | trim()) { draw rect([0,0],[60,60], fill='warm'); }";
+        draw group(clip=' ring ' | str:trim()) { draw rect([0,0],[60,60], fill='warm'); }";
     let direct = "
         draw circle([30,30],20, name='a', stroke='none');
         draw circle([30,30],8, name='b', stroke='none');
@@ -111,7 +111,7 @@ fn computed_region_names_can_be_reused_in_a_loop_and_a_clip() {
 fn invalid_names_fail_at_the_call_and_preserve_expression_errors() {
     for (expr, message) in [
         ("''", "nonempty"),
-        ("' ' | trim()", "nonempty"),
+        ("' ' | str:trim()", "nonempty"),
         ("1", "nonempty"),
         ("false", "nonempty"),
         ("[1,2]", "nonempty"),
@@ -191,7 +191,7 @@ fn named_operands_accept_expressions_and_reject_invalid_names() {
         ("draw meet('a',", ") | with(name='p');"),
         ("draw boolean('union','a',", ");"),
     ] {
-        for operand in ["' b ' | trim()", "{'b'}", "@row:b"] {
+        for operand in ["' b ' | str:trim()", "{'b'}", "@row:b"] {
             let src = format!("[['b','b']] as @row; {prefix}{operand}{tail}");
             parse_subset(&src).expect(&src);
         }

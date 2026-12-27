@@ -309,11 +309,11 @@ import("series.hxs") as @original;
     sort_by(@rows,r => lookup(@r,@g)) as @sorted;
     map(@sorted,r => lookup(@r,@g)) as @keys;
     count(@keys) as @n;
-    filter(range(@n),i => if(@i==0,true,item(@keys,@i)!=item(@keys,@i-1))) as @starts;
+    filter(range(0,@n),i => if(@i==0,true,item(@keys,@i)!=item(@keys,@i-1))) as @starts;
     concat(@starts,[@n]) as @ends;
-    map(range(count(@starts)),j => {
+    map(range(0,count(@starts)),j => {
         item(@starts,@j) as @lo;
-        [item(@keys,@lo),slice(@sorted,@lo,item(@ends,@j+1))]
+        [item(@keys,@lo),slice(@sorted,@lo,end=item(@ends,@j+1))]
     }) as @groups;
     map(@shown,s => [["style",@s],["rows",lookup(@groups,@s:key)]])
 }) as @split;

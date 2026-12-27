@@ -47,10 +47,21 @@ values beyond the drawing coordinate range.
 
 ### Breaking changes for 0.4
 
-HXS accepts complete HelixExpr programs with static imports disabled. Native and WebAssembly builds
-use the named argument API in HelixExpr 0.1.7 from crates.io.
-The public `helixlang::expr` path re-exports the crate so Rust hosts can
-pass values and closures directly.
+Native and WebAssembly builds use HelixExpr 0.2.1 from crates.io.
+HXS accepts complete expression programs. Static imports require a file
+entry point or a virtual file map. The public `helixlang::expr` path
+re-exports the crate so Rust hosts can pass values and closures directly.
+
+- Write `range(0,@n)` with both endpoints and name optional arguments, as
+  in `range(0,10,step=2)` and `slice(@xs,1,end=3)`.
+- Use `str:upper`, `str:eq` and `str:concat` for text and `date:parse` and
+  `date:format` for UTC dates. `len("上海")` counts one item, `str:len("上海")`
+  counts two Unicode scalars and `str:byte_len("上海")` counts six bytes.
+- Use `pow(@x,2)` for powers. Scalar math requires numbers. `default`
+  evaluates its fallback only for `null`.
+- Pass built-ins by qualified name with `map(@xs,std:abs)`. Lambdas can
+  declare options with defaults, as in `(p,r=3)=>circle(@p,@r)`. A pipe
+  can call a library field directly with `@p | @symbols:dot(r=5)`.
 
 The following 0.3 drawing used a binding, a one-based counter and implicit
 repetition.
@@ -64,7 +75,7 @@ The equivalent 0.4 drawing uses an explicit loop. Both draw three circles
 at horizontal positions 10, 20 and 30.
 
 ```hxs
-range(3) | map(i => 10 * (@i + 1)) as @xs;
+range(0,3) | map(i => 10 * (@i + 1)) as @xs;
 each @xs as @x {
     draw circle([@x,0],2, fill="accent");
 }
@@ -138,8 +149,7 @@ each @xs as @x {
 - Apply paper settings with `page options(bbox=[[0,0],[120,80]], left=5);`
   or bind options and write `page @paper;`. The frame includes prior ink.
   Later `page` statements can update each side independently. The old
-  `bbox` and `trim` directives are removed. `trim(text)` keeps its HelixExpr
-  meaning. In Rust, match `Stmt::Page` in place of `Stmt::Bbox` and
+  `bbox` and `trim` directives are removed. Use `str:trim(@s)` to trim text. In Rust, match `Stmt::Page` in place of `Stmt::Bbox` and
   `Stmt::Trim`. The `bbox` option uses `ast::Value::Corners`.
 - Supply nonempty text for `name`, `through` and `clip`. Pass the operation
   and both region names as text in `draw boolean("difference","a","b");`.

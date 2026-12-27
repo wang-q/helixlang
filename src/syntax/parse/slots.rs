@@ -193,8 +193,8 @@ mod tests {
     #[test]
     fn the_public_parser_receives_the_complete_written_expression() {
         for source in [
-            "max(10, -2**2+7)",
-            "(1 + 2) * -2**-3",
+            "max(10, -pow(2,2)+7)",
+            "(1 + 2) * -pow(2,-3)",
             "not (false or true) and 1 != 0",
             "true or 1:foo",
             "true or 1:\"a b\"",
@@ -206,8 +206,8 @@ mod tests {
             "([x,y] => @x - @y)([5,2])",
             "[[1,4],[5,3]] | map([x,y] => @x + @y)",
             "{ 1 as @n; [@n, 2] as [@a,@b]; @a + @b }",
-            "concat(q(中 // ，;), '文')",
-            "'a' lt 'b'",
+            "str:concat(q(中 // ，;), '文')",
+            "str:lt('a','b')",
         ] {
             let text = format!("// 字节\n  draw {source};");
             let drawing =

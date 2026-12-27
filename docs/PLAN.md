@@ -4,10 +4,10 @@
 
 ## 公共表达式库
 
-0.4.0 开发版使用 crates.io 发布的 [HelixExpr 0.1.7](maintenance/README.md#依赖与发行)。
+0.4.0 开发版使用 crates.io 发布的 [HelixExpr 0.2.1](maintenance/README.md#依赖与发行)。
 现行语法和示例见[规范目录](spec/README.md)，接入过程见[跨宿主联测与测量](maintenance/helixexpr.md)。
 
-- [x] 将原生和 WASM 构建切换到 HelixExpr 0.1.7，同步两份锁文件。
+- [x] 将原生和 WASM 构建切换到 HelixExpr 0.2.1，同步两份锁文件。
 - [x] 按[发布前核对](maintenance/README.md#发布前核对)复查图稿、宿主接口和输出，在没有同级源码的目录里验证发布包。
 
 ## HXS 绘图库

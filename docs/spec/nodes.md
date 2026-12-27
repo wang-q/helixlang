@@ -1454,7 +1454,7 @@ draw @sample | with(at=on_path("trace",0.75), scale=2);
 
 ### 让记号沿切向排列
 
-`@chevron` 的尖端在原点，朝向横坐标增加的方向。`range(5)` 给出从 0 到 4 的序号，`(@i + 0.5) / 5` 计算每段中点的弧长比例。
+`@chevron` 的尖端在原点，朝向横坐标增加的方向。`range(0,5)` 给出从 0 到 4 的序号，`(@i + 0.5) / 5` 计算每段中点的弧长比例。
 五个尖端从右往左依次落在路径弧长的 10%、30%、50%、70% 和 90% 处。
 [沿路径放置图块](groups.md#沿路径放置)时用 `upsidedown=true` 保留向左的切向。
 
@@ -1463,7 +1463,7 @@ group([
   line([-5,-5],[0,0],[-5,5], stroke="warm", width=2)
 ]) as @chevron;
 draw curve([180,15],[130,120],[60,-30],[10,75], name="trace", stroke="accent");
-range(5) | map(i => (@i + 0.5) / 5) as @positions;
+range(0,5) | map(i => (@i + 0.5) / 5) as @positions;
 each @positions as @t {
   draw @chevron | with(at=on_path("trace",@t), sloped=true, upsidedown=true);
 }

@@ -2,7 +2,7 @@
 
 [规范目录](README.md) · [绘图指令](../HELIXLANG.md#绘图指令) · [图元与命名参数](graphics.md) · [错误与诊断](../HELIXLANG.md#6-错误与诊断)
 
-HelixLang 接受 HelixExpr 普通入口的完整程序。当前 HXS 入口未启用静态导入。计算结果和图形分别取得。计算遵循公共表达式的规则，
+HelixLang 接受 HelixExpr 普通入口的完整程序。[静态导入](#静态导入)需要文件入口。计算结果和图形分别取得。计算遵循公共表达式的规则，
 绘图位置另行检查类型、单位和范围。
 
 ## 同一份源码
@@ -68,9 +68,8 @@ draw @dot([30,10]);
 
 ## 文件与表达式
 
-以下文法沿用 HelixExpr 的 [`Expression` 与 `Target`](https://github.com/wang-q/helixexpr/blob/v0.1.7/docs/spec/syntax.md#程序)。
-内置函数 `window` 接受 `step`，如 `window([1,2,3,4],2,step=2)`。
-绘图宿主指定的部分函数还接受[命名参数](graphics.md#位置选项与次序)。从 `File` 开始，读完所有记号。
+以下文法沿用 HelixExpr 的 [`Expression` 与 `Target`](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/spec/syntax.md#程序)。
+绘图构造函数的[命名参数](graphics.md#位置选项与次序)由宿主登记。从 `File` 开始，读完所有记号。
 
 ```ebnf
 File      = { Import } { Statement } [ Expression ] ;
@@ -98,7 +97,7 @@ Block     = "{" { Statement } "}" ;
 最后一个表达式后面只有空白或行尾注释时仍返回该值。给它加上分号只丢弃结果，已引入的名字仍可使用。
 
 指令名和构造函数名都可用作函数形参，例如 `draw => @draw + 1` 与 `circle => @circle + 1`。
-`trim(" x ")` 调用公共函数，`page options(left=0);` 调整绘图的左边界。
+`str:trim(" x ")` 调用公共函数，`page options(left=0);` 调整绘图的左边界。
 单独执行 `circle([0,0],10)` 返回一个图形值。`draw circle([0,0],10);` 绘制一个圆。
 
 ## 完整程序的判据
@@ -118,7 +117,7 @@ Block     = "{" { Statement } "}" ;
 
 ## 绑定与闭包
 
-按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.1.7/docs/spec/evaluation.md)，
+按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/spec/evaluation.md)，
 先在原有环境中计算 `as` 左侧，再引入新名字。
 
 ```helixexpr
@@ -139,6 +138,44 @@ Block     = "{" { Statement } "}" ;
 ```
 
 函数在定义时捕获了值为 10 的 `x`。后面把 `x` 绑定到 20，调用 `@f(1)` 的结果仍是 11。
+
+### 函数全名与命名选项
+
+调用默认名字空间里的函数时，`abs(-2)` 与 `std:abs(-2)` 等价。把函数传给另一个函数时写全名，
+例如 `map([-2,3],std:abs)` 得到 `[2,3]`。文本函数和日期函数保留 `str:`、`date:` 前缀。
+`str:upper` 是函数值，`@row:upper` 读取变量 `row` 的字段。绘图语句前后按同一规则解析。
+
+下面把画圆的函数放进关联列表，再用管道把圆心传给它。`r` 和 `ink` 是带默认值的命名选项。
+
+```hxs
+3 as @radius;
+[["dot", (p,r=@radius,ink="warm") => circle(@p,@r,fill=@ink)]] as @symbols;
+draw [0,0] | @symbols:dot();
+8 as @radius;
+draw [20,0] | @symbols:dot(ink="accent",r=@radius);
+str:upper("ok")
+```
+
+左圆半径为 3，填色为 `warm`。右圆半径为 8，填色为 `accent`。程序返回 `"OK"`。
+把第二次调用中的 `r=@radius` 省去，右圆半径也为 3。默认表达式在调用时求值，
+其中的外层名字取定义时捕获的值。它还可以使用位置形参和先声明的选项。
+显式传入 `null` 也会跳过默认表达式。库返回相同的关联列表时，调用写法不变。
+
+内置函数的位置参数和命名选项按[公共签名](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/functions/README.md)填写。
+
+| 写法 | 结果 |
+| --- | --- |
+| `range(0,5,step=2)` | `[0,2,4]`。起点和终点都要给出，终点不在结果中 |
+| `window([1,2,3,4],2,step=2)` | `[[1,2],[3,4]]` |
+| `slice([10,20,30],1,end=2)` | `[20]` |
+| `[len("上海"),str:len("上海"),str:byte_len("上海")]` | `[1,2,6]`。依次按数组项、Unicode 标量和 UTF-8 字节计数 |
+| `str:substr("上海站",1,length=1)` | `"海"` |
+| `str:lt("10","2")` | `true`，按文本次序比较 |
+| `pow(2,3)` | 整数 8 |
+| `date:format(date:make(2024,2,29),"%F")` | `"2024-02-29"` |
+
+`concat([1],null,[2])` 合并数组，结果为 `[1,2]`。拼接文本写 `str:concat("图",str(2))`。
+`default(0,5)` 保留 0，只有首项为 `null` 时才计算第二项。
 
 ## 混合程序的作用域
 
@@ -208,7 +245,7 @@ draw circle([@x,0],3);
 更多例子和首错位置见[插入绘图指令](cases.md#插入绘图指令)。
 
 绘图指令不能清除同层函数已知的形参数量，也不能重新执行已经求过值的语句。
-`each` 的每轮单独执行块体，各轮有各自的额度。
+无导入时，`each` 的各轮单独计算额度。有[静态导入](#静态导入)时整个项目共享额度。
 
 ## 绘图参数
 
@@ -226,7 +263,7 @@ draw circle([@x,0],3);
 需要把几个圆组成一个图形时，可用 [`map` 和 `group`](groups.md#一列图形与一组语句)。
 
 ```hxs
-map([0,1,2], n => [10 * @n, @n ** 2]) as @points;
+map([0,1,2], n => [10 * @n, pow(@n,2)]) as @points;
 draw line(@points);
 each @points as @p {
     draw circle(@p,1);
@@ -322,17 +359,18 @@ assert_eq!(output.result, Some(Text("001".into())));
 圆心的横坐标为 4。将结果表达式换成 `@0`，可以取回含制表符的原行。
 这次执行结束后，下一次普通的 `execute` 仍然没有当前行。
 
-`print`、`env`、`now` 等属于公共库可选的标准环境。普通的 `helixexpr::parse` 和默认绘图环境
+`print`、`env`、`date:now` 等属于公共库可选的标准环境。普通的 `helixexpr::parse` 和默认绘图环境
 均不注册这些调用。绘图环境另提供 `width`、`mix` 等纯函数。更新公共库时须检查新增函数与绘图语法、
 绘图函数是否重名，公共函数的含义优先。
 
 [命令行联测](../../tools/check_expr_hosts.py)把同一份公共语料分别交给 `hxs` 和 `hxe -F`。
-在不提供表格的情况下，下列四条在公共库和默认的 `hxs` 中都报 `UnknownName`。
-`hxe` 提供标准环境和会话，因而能执行这四条。
+在不提供表格的情况下，下列五条在公共库和默认的 `hxs` 中都报 `UnknownName`。
+`hxe` 提供标准环境和会话，因而能执行这五条。
 
 | 程序 | `hxe` 的结果 | 来源 |
 | --- | --- | --- |
 | `version()` | 版本号 | 标准环境注册了版本查询 |
+| `date:now()` | 当前 UTC 时间 | 标准环境注册了时钟 |
 | `if(true,1,print(2))` | 1 | 检查时已知 `print`，执行时跳过这个分支 |
 | `@__index` | `null`，写出一个空字段 | 没有数据行时会话没有行号 |
 | `default(@__x,0) as @__x` | 0 | 会话为首次写入的顶层累计变量提供初值 `null` |

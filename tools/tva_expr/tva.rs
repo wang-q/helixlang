@@ -110,20 +110,20 @@ fn shared_functions_match_tva_on_common_inputs() {
         "join([1,2],',')",
         "last([1,2])",
         "len([1,2])",
-        "lower('AB')",
+        "str:lower('AB')",
         "map([1,2],x=>@x+1)",
         "max(3,5,1)",
         "min(3,5,1)",
         "range(1,4)",
         "reduce([1,2],0,(s,x)=>@s+@x)",
         "reverse([1,2])",
-        "slice([1,2,3],1,3)",
+        "slice([1,2,3],1,end=3)",
         "sort([3,1,2])",
         "sort_by([3,1,2],x=>@x)",
-        "split('a,b',',')",
+        "str:split('a,b',',')",
         "sqrt(4)",
-        "trim(' x ')",
-        "upper('ab')",
+        "str:trim(' x ')",
+        "str:upper('ab')",
         "int('003')",
         "float('1.25')",
         "ceil(-2.7)",
@@ -132,21 +132,21 @@ fn shared_functions_match_tva_on_common_inputs() {
         "sin(1)",
         "cos(1)",
         "tan(1)",
-        "pow(2,3)",
+        "pow(2.0,3)",
         "exp(1)",
         "ln(2)",
         "log10(100)",
-        "default(0,9)",
+        "default(1,9)",
         "default(null,9)",
-        "base64('中文')",
-        "unbase64('5Lit5paH')",
-        "md5('abc')",
-        "sha256('abc')",
-        "regex_match('a12','[0-9]+')",
-        "regex_extract('a12','a([0-9]+)',1)",
-        "regex_replace('a12','([0-9]+)','<$1>')",
-        "strptime('2024-02-29 01:02:03','%F %T')",
-        "strftime('2024-02-29T01:02:03Z','%F')",
+        "str:base64('中文')",
+        "str:unbase64('5Lit5paH')",
+        "str:md5('abc')",
+        "str:sha256('abc')",
+        "str:regex_match('a12','[0-9]+')",
+        "str:regex_extract('a12','a([0-9]+)',group=1)",
+        "str:regex_replace('a12','([0-9]+)','<$1>')",
+        "date:parse('2024-02-29 01:02:03','%F %T')",
+        "date:format(date:from_rfc3339('2024-02-29T01:02:03Z'),'%F')",
         "type(1)",
         "is_null(null)",
         "is_bool(true)",
@@ -157,14 +157,14 @@ fn shared_functions_match_tva_on_common_inputs() {
         "is_numeric('001')",
         "unique([2,1,2,3])",
         "contains([1,2],2)",
-        "contains('abc','b')",
-        "starts_with('abc','ab')",
-        "ends_with('abc','bc')",
-        "wordcount('one two')",
-        "char_len('中文')",
-        "substr('abc',1,2)",
-        "truncate('hello world',5)",
-        "replace('abc','b','B')",
+        "str:contains('abc','b')",
+        "str:starts_with('abc','ab')",
+        "str:ends_with('abc','bc')",
+        "str:wordcount('one two')",
+        "str:len('上海')",
+        "str:substr('abc',1,length=2)",
+        "str:truncate('hello world',5)",
+        "str:replace('abc','b','B')",
         "take([1,2,3],2)",
         "drop([1,2,3],1)",
         "nth([1],2)",
@@ -180,7 +180,12 @@ fn shared_functions_match_tva_on_common_inputs() {
         "filter_index([1,2,3],x=>@x>1)",
     ] {
         let expected = convert(
-            eval_expr(source.replace("@x", "x").replace("@s", "s"), &[], None).unwrap(),
+            eval_expr(
+                tva_source(source).replace("@x", "x").replace("@s", "s"),
+                &[],
+                None,
+            )
+            .unwrap(),
         );
         let p = helixexpr::parse(source).unwrap().bind(&[]).unwrap();
         for program in [&p, &p.optimized()] {
@@ -191,6 +196,63 @@ fn shared_functions_match_tva_on_common_inputs() {
             );
         }
     }
+}
+
+// Restore the TVA spellings used by these fixtures. The substitutions are
+// limited to the test inputs, never applied to a user's program.
+fn tva_source(source: &str) -> String {
+    let original = match source {
+        "pow(2, 10)" => "2 ** 10",
+        "pow(2, 3)" => "2 ** 3",
+        "3 | first([pow(_,2)])" => "3 | first([_ ** 2])",
+        "2 | first([pow(_,3)])" => "2 | first([_ ** 3])",
+        "pow(2, pow(3, 2))" => "2 ** 3 ** 2",
+        "pow(2, 3 * 3)" => "2 ** (3 ** 2)",
+        "2 * pow(3, 2)" => "2 * 3 ** 2",
+        "pow(@1, @2)" => "@1 ** @2",
+        "pow(0, 3)" => "0 ** 3",
+        "pow(2, 64)" => "2 ** 64",
+        "pow(2, -1)" => "2 ** (-1)",
+        "pow('abc', 2)" => "'abc' ** 2",
+        "3.7 | range(0,_)" => "range(3.7)",
+        "str:len('中文')" => "len('中文')",
+        "date:from_rfc3339('not-a-datetime')" => "strftime('not-a-datetime','%Y-%m-%d')",
+        _ => source,
+    };
+    let mut old = original
+        .replace("str:len(", "char_len(")
+        .replace("str:", "")
+        .replace("date:parse(", "strptime(")
+        .replace("date:format(", "strftime(")
+        .replace(
+            "date:from_rfc3339('2024-03-15T14:30:00Z') | strftime(",
+            "strftime('2024-03-15T14:30:00Z',",
+        )
+        .replace(
+            "date:from_rfc3339('2024-02-29T01:02:03Z')",
+            "'2024-02-29T01:02:03Z'",
+        );
+    for key in ["length=", "group=", "step=", "end=", "suffix="] {
+        old = old.replace(key, "");
+    }
+    if old.contains("str(") {
+        let scalar = regex::Regex::new(r"\bstr\((@?\w+)\)").unwrap();
+        old = scalar.replace_all(&old, "$1").into_owned();
+    }
+    for op in ["eq", "ne", "lt", "le", "gt", "ge"] {
+        if original.contains(&format!("str:{op}(")) {
+            let (start, args) = old.split_once(&format!("{op}(")).unwrap();
+            let (lhs, rest) = args.split_once(',').unwrap();
+            let (rhs, tail) = rest.rsplit_once(')').unwrap();
+            old = if let Some(rhs) = rhs.strip_suffix(")]") {
+                format!("{start}{lhs} {op} {rhs}])")
+            } else {
+                format!("{start}{lhs} {op} {rhs}{tail}")
+            };
+            break;
+        }
+    }
+    old
 }
 
 // The host check stages both fixture modules from the locked HelixExpr crate.
@@ -208,6 +270,58 @@ fn legacy_result(source: &str) -> Option<Result<helixexpr::Value, ()>> {
         }
     }
     Some(match source {
+        // TVA coerced text, Booleans and null in scalar functions, returned
+        // floating powers and used truthiness for default.
+        "abs(null)" | "round(null)" | "ceil(null)" | "floor(null)" | "sqrt(null)"
+        | "pow(null, 2)" | "pow(2, null)" | "sin(null)" | "cos(null)" | "tan(null)"
+        | "ln(null)" | "log10(null)" | "exp(null)" | "trim(null)" | "upper(null)"
+        | "lower(null)" => Ok(Null),
+        "abs(true)" | "round(true)" | "max(true, false)" | "ceil(true)"
+        | "floor(true)" => Ok(Int(1)),
+        "abs(false)" | "round(false)" | "min(true, false)" | "ceil(false)"
+        | "floor(false)" | "abs(\"0\")" | "default(false,0)" | "abs('0')"
+        | "abs('-0')" => Ok(Int(0)),
+        "min(\"10\", \"5\")" => Ok(Int(5)),
+        "min(3, 1.5, \"2\")" => Ok(Float(1.5)),
+        "max(\"10\", \"5\")" | "max('10','5')" => Ok(Int(10)),
+        "sqrt(true)" | "pow(5, 0)" | "pow(true,true)" | "exp('0')" => Ok(Float(1.0)),
+        "sqrt(false)" | "pow(0, 5)" | "ln(true)" | "log10(true)" | "sin('0')"
+        | "tan(false)" => Ok(Float(0.0)),
+        "exp(true)" => Ok(Float(std::f64::consts::E)),
+        "abs(\"-42\")" => Ok(Int(42)),
+        "abs(\"-3.14\")" => Ok(Float(3.14)),
+        "ceil(\"3.2\")" | "round(\"3.7\")" => Ok(Int(4)),
+        "floor(\"3.7\")" | "round(\"3.2\")" => Ok(Int(3)),
+        "sqrt(\"16\")" => Ok(Float(4.0)),
+        "trim(123)" | "upper(123)" | "lower(123)" => Ok(Text("123".into())),
+        "trim(true)" => Ok(Text("true".into())),
+        "default(0,999)" => Ok(Int(999)),
+        "default(0.0,999.0)" => Ok(Float(999.0)),
+        "default('','fallback')" => Ok(Text("fallback".into())),
+        "default([],'empty')" => Ok(Text("empty".into())),
+        "default(0,20)" => Ok(Int(20)),
+        "pow(5,1)" => Ok(Float(5.0)),
+        "pow(-2,4)" => Ok(Float(16.0)),
+        "pow(-2,3)" => Ok(Float(-8.0)),
+        "pow(2,3)" | "pow('2','3')" => Ok(Float(8.0)),
+        "round('1.5e2')" => Ok(Int(150)),
+        "ceil('1.1e2')" => Ok(Int(110)),
+        "floor('1.9e2')" => Ok(Int(190)),
+        "abs('42.0')" => Ok(Float(42.0)),
+        "abs('-1.5e10')" => Ok(Float(15000000000.0)),
+        "sqrt('1e4')" => Ok(Float(100.0)),
+        "pow('1e2',2)" => Ok(Float(10000.0)),
+        "log10('100')" => Ok(Float(2.0)),
+        "partition([1],x=>@x)" => {
+            Ok(List([List([].into()), List([Int(1)].into())].into()))
+        }
+        "partition([true,1,false],x=>@x)" => Ok(List(
+            [
+                List([Bool(true)].into()),
+                List([Int(1), Bool(false)].into()),
+            ]
+            .into(),
+        )),
         "regex_extract('abc','(a)(b)',1.49)" => Ok(Text("a".into())),
         "regex_extract('abc','(a)(b)',1.5)" => Ok(Text("b".into())),
         "nth([10,20,30],1.4)" => Ok(Int(20)),
@@ -335,9 +449,13 @@ fn compare_regressions() {
     let mut differences = 0;
     let mut rejected = 0;
     let mut diagnostics = String::new();
-    tva_cases::run(|source, expected| {
-        let program = helixexpr::parse(source).and_then(|p| p.bind(&[]));
-        let current = program.and_then(|p| p.eval(&[])).map(|v| v.expect(source));
+    tva_cases::run(|expression, expected| {
+        let program = helixexpr::parse(expression).and_then(|p| p.bind(&[]));
+        let current = program
+            .and_then(|p| p.eval(&[]))
+            .map(|v| v.expect(expression));
+        let original = tva_source(expression);
+        let source = original.as_str();
         let legacy = if source.contains("(a,x)=>") {
             source.replace("@a", "a").replace("@x", "x")
         } else if source.contains("x=>") {
@@ -356,7 +474,7 @@ fn compare_regressions() {
             }
         }
         if let (Err(old), Err(e)) = (&result, &current) {
-            record(&mut diagnostics, source, "", old, e.kind, &e.span);
+            record(&mut diagnostics, expression, "", old, e.kind, &e.span);
         }
         let old = result.map(convert).map_err(|_| ());
         if current.is_err() && old.is_err() {
@@ -377,13 +495,14 @@ fn compare_regressions() {
         }
     });
     assert_eq!(diagnostics, include_str!("errors-cases.tsv"));
-    assert_eq!((differences, rejected), (50, 195));
+    assert_eq!((differences, rejected), (127, 195));
 }
 
 #[test]
 fn clock_belongs_to_tva() {
     assert!(matches!(eval_expr("now()", &[], None), Ok(T::DateTime(_))));
     assert!(helixexpr::parse("now()").is_err());
+    assert!(helixexpr::parse("date:now()").is_err());
 }
 
 #[test]
@@ -458,13 +577,14 @@ fn compare_row_expressions() {
         for (src, expected) in cases {
             let source = *src;
             // Only lambda parameters in this fixture lose the prefix in tva.
+            let original = tva_source(source);
             let legacy = if source.contains("=>") {
-                source
+                original
                     .replace("@acc", "acc")
                     .replace("@x", "x")
                     .replace("@s", "s")
             } else {
-                source.to_owned()
+                original.clone()
             };
             let result =
                 eval_expr(&legacy, &fields, (!names.is_empty()).then_some(&names));
@@ -483,10 +603,18 @@ fn compare_row_expressions() {
                 record(&mut diagnostics, source, line, old, *kind, span);
             }
             let current = actual.map_err(|_| ());
-            let different = match (source, line.as_str()) {
+            let different = match (original.as_str(), line.as_str()) {
                 ("5%0" | "5.5%0.0" | "1/0" | "1.0/0.0", "") | ("@1 / @2", "10\t0") => {
                     Some(Err(()))
                 }
+                ("1 | pow(_,2)", "") => Some(Ok(Float(1.0))),
+                ("1 | pow(2,_)", "") => Some(Ok(Float(2.0))),
+                ("1+2 | pow(_,2+1)" | "pow(1+2,2+1)", "") => Some(Ok(Float(27.0))),
+                ("map([1], x => @x | pow(_, 2))", "") => {
+                    Some(Ok(List([Float(1.0)].into())))
+                }
+                ("@price | pow(_,2)", "10\t3") => Some(Ok(Float(100.0))),
+                ("@price | pow(2,_)", "10\t3") => Some(Ok(Float(1024.0))),
                 ("2 ** 3 ** 2", "") => Some(Ok(Float(512.0))),
                 ("2 ** (3 ** 2)", "") => Some(Ok(Float(512.0))),
                 ("2 * 3 ** 2", "") => Some(Ok(Float(18.0))),
@@ -545,7 +673,7 @@ fn compare_row_expressions() {
         }
     });
     assert_eq!(diagnostics, include_str!("errors-rows.tsv"));
-    assert_eq!(counts, [410, 55, 40]);
+    assert_eq!(counts, [403, 55, 47]);
 }
 
 #[test]
@@ -559,7 +687,8 @@ fn tva_host_registry() {
         "now", "cwd", "env", "version", "platform", "print", "eprint",
     ] {
         let f = registry.get(name).unwrap();
-        assert_eq!(arity(name), Some(f.min_arity..=f.max_arity), "{name}");
+        let qualified = if name == "now" { "date:now" } else { name };
+        assert_eq!(arity(qualified), Some(f.min_arity..=f.max_arity), "{name}");
     }
     for source in [
         "print()",
@@ -569,7 +698,7 @@ fn tva_host_registry() {
         "platform(1)",
         "env()",
         "env(1,2)",
-        "now(1)",
+        "date:now(1)",
     ] {
         assert_eq!(
             parse_with_registry(source, arity).unwrap_err().kind,
@@ -613,7 +742,8 @@ fn tva_host_registry() {
         let expected = eval_expr(source, &[], None)
             .map(convert)
             .map_err(|_| Kind::Type);
-        let p = parse_with_registry(source, arity)
+        let expression = source.replace("now()", "date:now()");
+        let p = parse_with_registry(&expression, arity)
             .unwrap()
             .bind(&[])
             .unwrap();

@@ -73,9 +73,9 @@ def cases():
                text="item(@xs,99999) as @x; draw circle([@x,0],1);",
                data=json.dumps({"vars": {"xs": list(range(100000))}}, separators=(",", ":")))
     yield dict(name="captured 100000", circles=1,
-               text="range(100000) as @xs; (i=>item(@xs,@i)) as @at; draw circle([@at(99999),0],1);")
+               text="range(0,100000) as @xs; (i=>item(@xs,@i)) as @at; draw circle([@at(99999),0],1);")
     yield dict(name="depth 96", circles=1,
-               text="reduce(range(96),null,(a,x)=>[@a]) as @a; draw circle([0,0],len(@a));")
+               text="reduce(range(0,96),null,(a,x)=>[@a]) as @a; draw circle([0,0],len(@a));")
 
 
 def run(files):

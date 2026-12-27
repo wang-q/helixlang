@@ -36,7 +36,7 @@ HelixLang 在 HelixExpr 上增加图元值、绘图函数和少量指令。`.hxs
 
 ## 1. 程序与结果
 
-HelixExpr v0.1.7 普通入口接受的完整程序可以原样运行，绘图扩展不能占用已有的合法写法。
+HelixExpr v0.2.1 普通入口接受的完整程序可以原样运行，绘图扩展不能占用已有的合法写法。
 相同环境中的两次执行按[完整程序的判据](spec/programs.md#完整程序的判据)核对。
 
 `10 as @r; @r * 2` 返回整数 20。在绑定之后插入 `draw circle([0,0],@r);`，
@@ -244,7 +244,7 @@ HelixLang 在 HelixExpr 上加四条绘图指令。构造图元、设置选项�
 把这三个字母的字宽用作线宽。等号左边的 `width` 只在这次调用中表示选项，
 `join`、`split`、`take`、`min`、`max`、`upper` 作为函数调用时也保留 HelixExpr 的含义。
 `[20,10] | rect([0,0], size=_)` 用管道传来的数组指定矩形大小。
-命名参数仅用于接受选项的绘图函数。HelixExpr 的公共函数和自定义函数仍按位置传参。
+公共函数按签名接收选项，例如 `range(0,10,step=2)`。自定义函数用默认值[声明选项](spec/programs.md#函数全名与命名选项)。
 
 开关接收布尔值。`close=true` 闭合路径，`close=@n > 2` 在 `@n` 大于 2 时闭合。
 `options` 构造选项组，`style` 提供默认值，图形自己写出的选项优先（§2.4）。
@@ -888,7 +888,7 @@ draw "a"
 
 管道右边的调用要写圆括号。左值是唯一实参时写 `polar(30,60) | advance()`。
 自定义函数也能接收管道传来的值。定义 `((p,dy) => offset(@p,[0,@dy])) as @raise;` 后，
-`@corner | @raise(8)` 把拐角向上移 8。
+`@corner | @raise(8)` 把拐角向上移 8。调用[字段中的函数](spec/programs.md#函数全名与命名选项)时，`@p | @symbols:dot()` 等价于 `@symbols:dot(@p)`。
 检查实参数量时计入管道传来的值，例如 `@p | offset(@p,[0,8])` 给了三项，会报 `Arity`。
 单步调用、嵌套调用和管道都可以用在绘图参数中。
 
@@ -905,7 +905,7 @@ draw on_path("route",0.5)
 ```
 
 `on_path` 算出路径的中点 `[60,20]`，通过管道传给 `text`。`anchor="center"` 把字盒中心放在这个点上。
-管道也能写进实参。`draw text([60,20],"abc" | upper());` 先将正文转成大写，画出 ABC。
+管道也能写进实参。`draw text([60,20],"abc" | str:upper());` 先将正文转成大写，画出 ABC。
 
 已有文字图元 `@g` 可以用 `with(@g, color="warm")` 或 `@g | with(color="warm")` 换字色。
 两种写法都返回新图元，保留 `@g` 的原值。`@g | offset([10,0])` 把位置向右移动 10。

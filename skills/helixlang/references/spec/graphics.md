@@ -21,7 +21,7 @@ draw line("load","save", arrow="end", style=@edge);
 
 ## 文字的位置与正文
 
-`text([0,0],"abc" | upper())` 把字符串交给 `upper`，正文为 `ABC`。
+`text([0,0],"abc" | str:upper())` 把字符串交给 `str:upper`，正文为 `ABC`。
 将位置交给 `text` 时，管道可以从形状的名字开始，一直写到文字的基线位置。
 
 ```hxs
@@ -52,8 +52,8 @@ draw @a;
 ## 位置、选项与次序
 
 - `circle(@p,12,fill="warm")` 的前两项给出圆心和半径。`fill` 只在这次调用中指明参数，
-  同名的变量仍要写 `@fill`。`join`、`split`、`take`、`min`、`max`、`upper`
-  在等号前是选项名，在左括号前沿用 HelixExpr 函数的含义。
+  同名的变量仍要写 `@fill`。`join`、`take`、`min`、`max` 在等号前是选项名，
+  在左括号前是公共函数。`split` 和 `upper` 也可用作选项名，对应的文本函数写 `str:split` 和 `str:upper`。
 - 位置参数在前，命名参数在后。名字须完整匹配，同一次调用中不能重复。
   已用位置参数给出的半径不能再写 `r=`。另一次调用可用 `with(r=16)` 替换半径。
   填色和图案决定同一片区域的覆盖方式，按书写次序取最后一项。

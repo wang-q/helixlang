@@ -70,10 +70,10 @@ fn expressions_and_directives_share_a_program_without_implicit_drawing() {
     let result = execute(
         r#"
         circle([50,50],10);
-        (draw => @draw | trim()) as @tidy;
+        (draw => @draw | str:trim()) as @tidy;
         options(color='warm') as @text_edge_v2;
         draw { ' label ' | @tidy() as @s; text([10,20],@s) } | with(style=@text_edge_v2);
-        trim(" result ")
+        str:trim(" result ")
     "#,
     )
     .unwrap();

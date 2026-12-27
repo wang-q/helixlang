@@ -44,7 +44,7 @@ fn public_functions_and_types_survive_binding() {
         "'001'",
         "''",
         "[null, [1, true], 'abc']",
-        "map([1,2,3], x => @x**2)",
+        "map([1,2,3], x => pow(@x,2))",
         "if(true, 3, (2 as @hidden))",
         "zip([1],[2,3])",
     ] {

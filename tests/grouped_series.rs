@@ -338,7 +338,7 @@ fn pre_split_series_keep_every_vertex() {
         let build = |body: &str| {
             let mut profile = WorkProfile::default();
             let out = helixlang::execute_with_profile(
-                &body.replace("range(2)", &format!("range({k})")),
+                &body.replace("range(0,2)", &format!("range(0,{k})")),
                 &Vars::new(),
                 Font::builtin(),
                 &mut profile,

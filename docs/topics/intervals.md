@@ -36,7 +36,7 @@ each [0,2,4,6,8,10] as @k {
   draw line([82 + 34 * @k,22],[82 + 34 * @k,184], stroke="border");
   draw text([82 + 34 * @k,12],@k, size=11);
 }
-each @intervals | count() | range() | zip_strict(@intervals) as [@i,@row] {
+each @intervals | count() | range(0,_) | zip_strict(@intervals) as [@i,@row] {
   170 - 27 * @i as @y;
   @row:end - @row:start + 1 as @span;
   82 + (@row:start - 1 + @row:end) * 0.017 as @mid;

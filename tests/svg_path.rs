@@ -118,9 +118,9 @@ fn path_errors_use_source_columns_even_when_the_data_is_computed() {
     }
     for expression in [
         "@p",
-        "upper(@p)",
-        "q(M0 0 L2 X) | upper()",
-        "'M0 0 L2 X' | upper()",
+        "str:upper(@p)",
+        "q(M0 0 L2 X) | str:upper()",
+        "'M0 0 L2 X' | str:upper()",
     ] {
         let source = format!(
             "'M0 0 L200 200 L2 X' as @p;\n  draw svg({expression});\ndraw text([1,2],'label');"

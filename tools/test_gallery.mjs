@@ -151,10 +151,11 @@ let drawn = 0, rejected = 0;
 // budget. A constructor shares that budget. Verify the exact failure site
 // and then exercise every slot with their separately evaluated values.
 const boundaries = new Map([
-  ['len(fmt("%(:999974)中中",0))', ['999976', 21]],
-  ['len(fmt("%(:.999985)","a"))', ['1', 21]],
-  ['fmt("%(:999974)",0);regex_replace("a","a","$0")', ['"a"', 38]],
-  ['count(zip(range(199998),range(199998)))', ['199998', 23]],
+  ['str:len(fmt("%(:999974)中中",0))', ['999976', 25]],
+  ['str:len(fmt("%(:.999985)","a"))', ['1', 25]],
+  ['fmt("%(:999974)",0);str:regex_replace("a","a","$0")', ['"a"', 38]],
+  ['count(zip(range(0,199998),range(0,199998)))', ['199998', 23]],
+  ['len(range(0,999987)); date:floor(date:make(2024,1,1),"day")', ['date:make(2024,1,1)', 66]],
 ]);
 function checkSlots(src) {
   const raw = src.includes(';') ? '{' + src + '}' : src;
@@ -166,8 +167,8 @@ function checkSlots(src) {
     assert.deepEqual([err.line, err.col], [1, col], src);
     const setup = `${raw} as @edge; `;
     value = literal;
-    assert.equal(draw(setup + 'draw text([0,0],@edge);').svg,
-      draw(`draw text([0,0],${literal});`).svg);
+    assert.equal(draw(setup + 'draw text([0,0],str(@edge));').svg,
+      draw(`draw text([0,0],str(${literal}));`).svg);
     boundaries.delete(src);
   }
   for (const [drawing, pipe = ''] of slots) {
@@ -208,6 +209,16 @@ function checkSlotErrors(src, stage, error) {
     const prefix = text.slice(0, text.indexOf(value) + 1);
     const [d] = out.diagnostics;
     assert.equal(out.diagnostics.length, 1, text);
+    // This invalid unit is reached only if the constructor leaves enough
+    // work. A valid unit of the same byte length must hit the same limit.
+    if (src === 'len(range(0,999987)); date:floor(date:make(2024,1,1),"天")'
+        && d.msg.includes('(Limit)')) {
+      assert.match(error.msg, /\(Domain\)/);
+      const valid = compile(text.replace('"天"', '"day"'));
+      assert.equal(valid.diagnostics.length, 1, text);
+      assert.deepEqual({...valid.diagnostics[0]}, {...d, msg: d.msg.replace('"天"', '"day"')}, text);
+      continue;
+    }
     // An enclosing constructor consumes depth. Recursion may hit the
     // limit earlier, at another node in the same expression.
     if (cause?.endsWith('(Limit)')) {
@@ -226,7 +237,7 @@ function checkSlotErrors(src, stage, error) {
 // the worker may require a semicolon or a drawing around a returned value.
 const corpus = readFileSync(new URL('../tests/expr_host/cases.tsv', import.meta.url), 'utf8');
 const cases = corpus.trimEnd().split(/\r?\n/);
-assert.equal(cases.length, 393);
+assert.equal(cases.length, 669);
 for (const row of cases) {
   const [src, stage] = row.split('\t');
   const plain = compile(src);
@@ -268,7 +279,7 @@ for (const traced of [false, true]) {
     ['x => @x + 1', 'lambda', '<lambda>'],
     ['1 / 0', 'float', 'Inf'],
     ['fmt("%(:.6)",exp(1.0))', 'string', '2.718282'],
-    ['trim(" a ")', 'string', 'a'],
+    ['str:trim(" a ")', 'string', 'a'],
   ]) {
     assert.deepEqual(lintText(src), [], src);
     const pure = draw(src, undefined, traced);
@@ -277,7 +288,7 @@ for (const traced of [false, true]) {
     assert.equal(pure.result.text, text, src);
     assert.equal(draw(src + ';', undefined, traced).result, null, src);
   }
-  const page = draw('options(bbox=[[0,0],[20,10]]) as @paper; page @paper | with(left=1); trim(" a ")', undefined, traced);
+  const page = draw('options(bbox=[[0,0],[20,10]]) as @paper; page @paper | with(left=1); str:trim(" a ")', undefined, traced);
   assert.equal(page.has_drawing, true);
   assert.match(page.svg, /viewBox="1 -10 19 10"/);
   assert.equal(page.result.text, 'a');
@@ -289,7 +300,7 @@ for (const traced of [false, true]) {
   assert.equal(out.result.text, '8');
   assert.equal(out.svg, draw(mixed + ';', data, traced).svg);
   assert.match(compile('item([],0); @missing', undefined, traced).diagnostics[0].msg, /UnknownName/);
-  assert.match(compile('range(200000)', undefined, traced).diagnostics[0].msg, /Limit/);
+  assert.match(compile('range(0,200000)', undefined, traced).diagnostics[0].msg, /Limit/);
   const lexical = draw('10 as @x; (n=>@x+@n) as @f; draw circle([@x,0],1); 20 as @x; [@f(1),@x]', undefined, traced);
   assert.equal(lexical.result.text, '[11,20]');
   const path = draw("draw line([0,0],{('x') | len() | range(3)});", undefined, traced);
@@ -347,7 +358,7 @@ for (const traced of [false, true]) {
     ['draw usepic("dot");', /registered/, 1, 1],
     ['draw circle([0,0],3, opacity=1.00000001);', /between 0 and 1/, 1, 22],
     ['draw line([0,0],[1,1], name="p");\ndraw on_path("p",0.5) | offset([0,0]) | text("A", sloped=true);', /offset\(\[dx,dy\]\).*path tangent.*offset=d/, 2, 1],
-    ['count(range(520000));\ndraw circle([0,0],1);\ncount(range(520000))', /Limit/, 3, 7],
+    ['count(range(0,520000));\ndraw circle([0,0],1);\ncount(range(0,520000))', /Limit/, 3, 7],
   ]) {
     const error = compile(src, undefined, traced);
     assert.equal(error.ok, false, src);
@@ -383,7 +394,7 @@ assert.match(head, /class="t-w">tip</);
 assert.match(head, /class="t-k">side</);
 const ticks = window.HelixHL.highlight('draw line([0,0],[40,0], mark=mark("bar", at=0.5));');
 assert.match(ticks, /class="t-k">mark<\/span>=<span class="t-w">mark</);
-const scope = window.HelixHL.highlight('page options(bbox=[[0,0],[8,5]]); draw @g | with(clip="w", spacing=2); trim(" x ")');
+const scope = window.HelixHL.highlight('page options(bbox=[[0,0],[8,5]]); draw @g | with(clip="w", spacing=2); str:trim(" x ")');
 assert.match(scope, /class="t-w">page</);
 for (const name of ['bbox', 'clip', 'spacing', 'trim']) {
   assert.ok(scope.includes('class="t-k">' + name + '<'), name);
@@ -408,15 +419,15 @@ const tooDeep = compile('3 as @宽;\n  draw circle([' + '('.repeat(200) + ',0],1
 assert.equal(tooDeep.ok, false);
 assert.equal(tooDeep.diagnostics[0].line, 2);
 assert.equal(tooDeep.diagnostics[0].col, 126);
-const lastGood = draw('len(fmt("%(:999974)中中",0)) as @n; draw circle([@n - 999976,0],1);');
+const lastGood = draw('str:len(fmt("%(:999974)中中",0)) as @n; draw circle([@n - 999976,0],1);');
 assert.equal(lastGood.svg, draw('draw circle([0,0],1);').svg);
 const deepInput = Array.from({length: 96}).reduce((v) => [v], 1);
 assert.equal(draw('draw circle([0,0],len(@xs));', {vars: {xs: deepInput}}).svg, lastGood.svg);
 for (const [source, input, cause] of [
   ['draw circle([0,0],1);', {vars: {xs: [deepInput]}}, /JSON nesting limit/],
-  ['len(fmt("%(:999975)中中",0)) as @n;', undefined, /Limit/],
-  ['reduce(range(97),null,(a,x)=>[@a]) as @xs;', undefined, /Limit/],
-  ['each range(4097) as @i { draw circle([@i,0],1); }', undefined, /4096/],
+  ['str:len(fmt("%(:999975)中中",0)) as @n;', undefined, /Limit/],
+  ['reduce(range(0,97),null,(a,x)=>[@a]) as @xs;', undefined, /Limit/],
+  ['each range(0,4097) as @i { draw circle([@i,0],1); }', undefined, /4096/],
 ]) {
   const result = compile(source, input, true);
   assert.equal(result.ok, false, source);
@@ -480,7 +491,7 @@ for (const { hxs, title, svg: original, rowRatio, charRatio } of window.SIZE_DAT
   const svg = compare(hxs, title);
   assert.equal(hxs.chars, [...hxs.code].length);
   assert.equal(hxs.lines, hxs.code.split('\n').length);
-  if (hxs.code.includes('range(987)')) {
+  if (hxs.code.includes('range(0,987)')) {
     assert.equal(svg.match(/<circle /g)?.length, 987);
   }
 }

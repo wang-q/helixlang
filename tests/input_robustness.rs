@@ -6,9 +6,9 @@ use helixlang::{Var, Vars, compile_with, record, table};
 const SEEDS: &[&str] = &[
     "options(width=3) as @s; draw [1,2] | circle(4,style=@s) | with(shadow=false);",
     "draw chart([0,0],[120,80],x_axis=options(grid=true)) | line(x=[0,1],y=[2,3]);",
-    "map([1,2], x => [@x, @x**2]) as @pts; draw line(@pts);",
+    "map([1,2], x => [@x, pow(@x,2)]) as @pts; draw line(@pts);",
     "each [[1,'a'], [2,'文']] as [@x,@s] { draw text([@x,0],@s); }",
-    "1 as @x; draw circle([{2 as @n; @n+@x},0],len(q(a,b)));",
+    "1 as @x; draw circle([{2 as @n; @n+@x},0],str:len(q(a,b)));",
     "draw rect([0,0],[80,40], fill='paper'); draw line([0,0],[80,40], stroke='accent');",
     "draw group(rotate=15) { draw circle([0,0],3, name='a'); draw edges(anchor('a','east'),[[20,0],arm(advance([10,0]), angle=35)]); }",
     "each [10,20,30] as @x { draw circle([@x,0],4); }",
@@ -64,7 +64,7 @@ fn bounded_source_mutations_return_results_without_panicking() {
         }
     }
 
-    assert_eq!(checked, 5856, "the systematic mutation corpus changed");
+    assert_eq!(checked, 5904, "the systematic mutation corpus changed");
 }
 
 #[test]

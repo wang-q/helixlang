@@ -3,8 +3,8 @@ use helixlang::{Item, P, Paint, Var, Vars, compile_with, palette, pdf, svg};
 
 #[test]
 fn pairs_two_computed_columns_into_one_path() {
-    let src = "map(range(3), i => 10 - 2 * @i) as @x;
-               map(range(3), i => @i * 5) as @y;
+    let src = "map(range(0,3), i => 10 - 2 * @i) as @x;
+               map(range(0,3), i => @i * 5) as @y;
                zip_strict(@x, @y) as @path;
                draw line(@path);";
     let fig = compile_with(src, &Vars::new()).unwrap();
@@ -25,7 +25,7 @@ fn curves_consume_point_arrays_in_written_order() {
             "draw line([0,8],[15,11],[30,9], stroke='accent'); draw text([15,15],'A');",
         ),
         (
-            "draw spline(map(range(4), n => [@n*20,@n**2]), width=2);",
+            "draw spline(map(range(0,4), n => [@n*20,pow(@n,2)]), width=2);",
             "draw spline([0,0],[20,1],[40,4],[60,9], width=2);",
         ),
         (
@@ -71,7 +71,7 @@ fn check_path_arity_after_expanding_arrays() {
         assert!(err[0].msg.contains(cause), "{src}: {err:?}");
     }
     let err = helixlang::compile(
-        "each [2,1] as @n {\n  draw spline(map(range(@n), i => [@i,@i]));\n}",
+        "each [2,1] as @n {\n  draw spline(map(range(0,@n), i => [@i,@i]));\n}",
     )
     .unwrap_err();
     assert_eq!(err[0].line, 2);

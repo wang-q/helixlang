@@ -158,7 +158,7 @@ fn a_path_step_accepts_a_computed_displacement() {
 #[test]
 fn a_shift_cannot_contain_named_drawing_options() {
     let message = err("draw point(offset([20,20],scale=2),'a');");
-    assert!(message.contains("(Syntax)"), "{message}");
+    assert!(message.contains("at `offset` (Arity)"), "{message}");
 }
 
 #[test]

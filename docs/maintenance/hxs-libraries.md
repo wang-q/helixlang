@@ -143,13 +143,13 @@ cargo test --locked --lib parse::libraries
 
 ## 来源与工作量
 
-这一组实验先把同一个数值表达式执行两次，再比较三种调用边界。把下列代码保存为同一临时目录的 `work.rs`，在上面的 `Cargo.toml` 末尾另加一个 `[[bin]]`，设 `name = "work"`、`path = "work.rs"`。运行 `cargo run --offline --quiet --bin work`。
+这一组实验按 HelixExpr 0.2.1 的文本计数规则复测。先把同一个数值表达式执行两次，再比较三种调用边界。把下列代码保存为同一临时目录的 `work.rs`，在上面的 `Cargo.toml` 末尾另加一个 `[[bin]]`，设 `name = "work"`、`path = "work.rs"`。运行 `cargo run --offline --quiet --bin work`。
 
 ```rust
 use helixlang::{Var, Vars, execute, execute_with};
 
 fn main() {
-    let body = r#"len(fmt("%(:600000)",0))"#;
+    let body = r#"str:len(fmt("%(:600000)",0))"#;
     let combined = format!("{body} as @a; @a + {body}");
     let error = execute(&combined).unwrap_err();
     assert!(error[0].msg.contains("Limit"));
@@ -168,7 +168,7 @@ fn main() {
 
 | 求值方式 | 实测结果 |
 | --- | --- |
-| 在同一个程序里计算两次 | 第二处 `fmt` 在 1:42 报 `Limit` |
+| 在同一个程序里计算两次 | 第二处 `fmt` 在 1:50 报 `Limit` |
 | 先独立求值一次，把整数结果传给另一个程序再算一次 | 返回 1200000 |
 | 把函数传入另一个程序，在该程序中调用两次 | 一次返回 600000，第二次在 1:7 报外部函数 `Limit` |
 
@@ -193,11 +193,11 @@ fn main() {
 
 HelixExpr 0.1.6 提供 `WorkBudget::default()`。将同一份可变额度传给 `eval_detailed_in`、`eval_bindings_in` 和 `eval_segments_in`，可以分别取值、取可见绑定和分段执行。局部绑定、来源和调用栈仍按次建立。失败前已消耗的工作量保留，中间闭包的导出另计一份共享额度。在 HelixExpr 运行 `cargo test --locked --test hosts work_budget` 可核对这三种入口。
 
-运行 `cargo test --locked --test imports shared_work`。测试用 `compile_files` 提供一个名为 `lib.hxs` 的库，正文是 `len(fmt("%(:600000)",0))`。库初始化后，入口继续使用同一份额度。下例验证两次计算的总量。
+运行 `cargo test --locked --test imports shared_work`。测试用 `compile_files` 提供一个名为 `lib.hxs` 的库，正文是 `str:len(fmt("%(:600000)",0))`。库初始化后，入口继续使用同一份额度。下例验证两次计算的总量。
 
 ```hxs
 import('lib.hxs') as @a;
-@a as @宽; draw circle([0,0],1); len(fmt("%(:600000)",0))
+@a as @宽; draw circle([0,0],1); str:len(fmt("%(:600000)",0))
 ```
 
 入口沿用 HXS 的分段规则，保留声明和中文绑定在原文中的位置。第二段在第 2 行的 `fmt` 处报 `Limit`。把同一计算分别放进纯表达式入口、圆的半径、`each` 的输入和循环体中的绑定，也在该调用处超限。将库正文换成 `1`，这些入口都成功。
@@ -353,7 +353,7 @@ $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 | 1024 行、8 组，每面板 16 个系列 | 1、2、4 个面板，复用与重算的 SVG 相同，逐点检查面板偏移 | 两种写法均完成，扣费差见[位置统计](#按源码位置核对扣费) |
 | 1024 行、32 组，单面板 | 31 个单点组和一个 993 行组，保留全部散点和 32 项图例，只有一条数据折线 | 单点组不补线 |
 
-复核组装边界时，把 H01 两段程序分别保存成图稿，只将生成组数的 `range(2)` 换成 `range(256)`。逐个追加会反复带回之前的系列，一次组装只在最后返回完整图表。常规测试要求一次组装成功，不要求旧程序永久失败。
+复核组装边界时，把 H01 两段程序分别保存成图稿，只将生成组数的 `range(0,2)` 换成 `range(0,256)`。逐个追加会反复带回之前的系列，一次组装只在最后返回完整图表。常规测试要求一次组装成功，不要求旧程序永久失败。
 
 复核行数边界时，沿用[两种覆盖次序](large-data-graphics.md#两种覆盖次序)的文件。第 i 行从 0 开始，三列依次为 i、文本 K 后接 i 除以 32 的余数、i 除以 7 的余数。按 K0 至 K31 排列样式，依次使用 `accent`、`Circle` 和带编号的图例。依次截断图稿，返回 `count(@parts)`、`count(@sets)` 和组装后图表的 `count(@c:items)`。前三档分别得到 32、32、64。最后一档在绘制前就已失败。
 
@@ -400,14 +400,14 @@ done
 
 [项目入口](../../src/syntax/parse/imports.rs)共享额度，[普通求值](../../src/syntax/parse/eval.rs)逐次汇总独立额度。核对开启和关闭报告时的图形、返回值和退出状态。初始化失败、跨文件调用和超限时都要保留首错和调用链，读取统计时不重复执行输入。
 
-HelixExpr 0.1.7 的 [`--profile` 报告](../spec/output.md#求值工作量)可以比较图形相同的两种写法。将 [H01](../HXS-STYLE.md#h01-先构造系列再放入新图表) 的两段图稿分别保存为 `out/scale/append.hxs` 和 `out/scale/batch.hxs`。只替换第一行的系列数，每条折线仍有八个点。
+HelixExpr 0.2.1 的 [`--profile` 报告](../spec/output.md#求值工作量)可以比较图形相同的两种写法。将 [H01](../HXS-STYLE.md#h01-先构造系列再放入新图表) 的两段图稿分别保存为 `out/scale/append.hxs` 和 `out/scale/batch.hxs`。只替换第一行的系列数，每条折线仍有八个点。
 
 ```sh
 cargo build --locked --bin hxs
 for n in 32 128 256; do
     for mode in append batch; do
         stem="out/scale/$mode-$n"
-        sed "1s/range(2)/range($n)/" "out/scale/$mode.hxs" >"$stem.hxs"
+        sed "1s/range(0,2)/range(0,$n)/" "out/scale/$mode.hxs" >"$stem.hxs"
         target/debug/hxs "$stem.hxs" --profile -o "$stem.svg"
     done
 done
@@ -415,9 +415,9 @@ done
 
 | 系列数 | 逐个追加的总扣费 | 其中 `line` 的自身扣费 | 一次组装的总扣费 |
 | ---: | ---: | ---: | ---: |
-| 32 | 27,674 | 24,880 | 5,398 |
-| 128 | 387,050 | 376,000 | 21,430 |
-| 256 | 1,006,379（失败前） | 985,402 | 42,806 |
+| 32 | 27,739 | 24,880 | 5,463 |
+| 128 | 387,307 | 376,000 | 21,687 |
+| 256 | 1,006,845（失败前） | 985,402 | 43,319 |
 
 逐个追加 256 个系列时，第二行第 54 列的 `line` 进入了 209 次，最后一次超限。第一行和第二行的额度独立计算。表中总扣费含两次求值，不能用它直接推算最后一次求值还剩多少额度。
 
@@ -509,11 +509,11 @@ map([1,2],panel => @ordered)
     reduce(@rows,0,(a,v) => @a+@v),
     map([[1,2],[3]],part => filter(@part,v => @v>1)),
     map([1,-1],direction => sort_by(@rows,v => @direction*@v)),
-    map([1,3],n => range(@n))
+    map([1,3],n => range(0,@n))
 ]
 ```
 
-第一项只累加标量，结果为 6。第二项分别在两个分片中筛出 2 和 3。第三项按升序、降序各排一次。第四项的形参 `n` 遮蔽外层的 2，生成的数组长度分别为 1 和 3。若把 `range(@n)` 移到回调外，两组长度都会变成 2。
+第一项只累加标量，结果为 6。第二项分别在两个分片中筛出 2 和 3。第三项按升序、降序各排一次。第四项的形参 `n` 遮蔽外层的 2，生成的数组长度分别为 1 和 3。若把 `range(0,@n)` 移到回调外，两组长度都会变成 2。
 
 HelixExpr 0.1.7 下，前两段的排序调用从两次减为一次，总扣费从 45 降至 33。第三段的排序也执行两次，但第二次必须保留。仅凭调用次数或输入变量名无法判断是否能共用结果。
 

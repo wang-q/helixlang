@@ -21,7 +21,7 @@ fn error(source: &str, expected: &str) -> helixlang::Diag {
 
 #[test]
 fn constructing_binding_and_returning_a_label_do_not_draw_it() {
-    let source = r#"text([4,8],"abc" | upper(), bg=true, size=16)"#;
+    let source = r#"text([4,8],"abc" | str:upper(), bg=true, size=16)"#;
     let run = execute(source).unwrap();
     assert!(!run.has_drawing());
     assert!(run.figure.items.is_empty());
@@ -127,7 +127,7 @@ fn nested_piped_and_bound_calls_share_the_text_layout() {
 #[test]
 fn constructors_and_grouped_positions_can_share_one_file() {
     let source = r#"
-        draw text((offset([0,0],[2,3])),"a" | upper(), color='warm') | with(color='accent');
+        draw text((offset([0,0],[2,3])),"a" | str:upper(), color='warm') | with(color='accent');
         text // Constructor with two arguments.
             ([10,0], "B") as @b;
         draw (@b);
@@ -147,7 +147,7 @@ fn constructors_and_grouped_positions_can_share_one_file() {
         )
     );
     assert_eq!(
-        svg("draw text([1,2],'a' | upper());"),
+        svg("draw text([1,2],'a' | str:upper());"),
         svg("draw text([1,2],'A');")
     );
     error("draw text([1,2],'a' | with(bg=true));", "text");
@@ -175,7 +175,7 @@ fn a_grouped_position_keeps_its_own_diagnostics() {
 fn drawing_a_nested_call_preserves_the_expression_limit_location() {
     for value in [
         "{((self,n)=>if(@n==0,0,@self(@self,@n-1))) as @down; @down(@down,100)}",
-        r#"len(fmt("%(:999974)中中",0))"#,
+        r#"str:len(fmt("%(:999974)中中",0))"#,
     ] {
         let expr = format!("text([0,0],{value})");
         let standalone = error(&expr, "(Limit)");

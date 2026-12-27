@@ -46,14 +46,15 @@
 
 `src/syntax/ast.rs` 的 `STATEMENTS` 列出绘图指令。`CONSTRUCTORS` 列出可生成图元的函数。
 两类名字与 `Stmt` 变体的对应关系见[规范 §2.2](HELIXLANG.md#22-语句)。
-`Drawing::starts_expression` 先识别形参和表达式起始记号。四条指令后面的圆括号可以给参数分组。
+`Drawing::starts_expression` 先识别形参和表达式起始记号。名字后跟 `:` 时，将全名调用和函数值都交给 HelixExpr。
+四条指令后面的圆括号可以给参数分组。
 
 | 原文 | 解析 |
 | --- | --- |
 | `circle => @circle + 1;` | 定义函数并丢弃结果 |
 | `circle([0,0],3);` | 构造图元并丢弃结果 |
 | `draw circle([0,0],3);` | 绘制一个圆 |
-| `trim(" a ")`、`" a " \| trim()` | 都调用 HelixExpr 的字符串函数 |
+| `str:trim(" a ")`、`" a " \| str:trim()` | 都调用 HelixExpr 的字符串函数 |
 | `options(left=10) as @paper;`、`page @paper;` | 先绑定选项，执行 `page` 时再设置纸张左边界 |
 | `options(width=2) as @edge;`、`with(@g, style=@edge)` | 绑定选项值，调用函数给图元设置默认选项 |
 | `with(@g, clip="a")`、`@g \| with(clip="a")` | 两种调用都把组裁到名为 `a` 的区域内 |
@@ -64,7 +65,7 @@
 `Program::eval_segments_with` 依次给出这些名字的值，最后一段还可给出程序返回值。
 
 纯计算文件用 `Program::eval_bindings_with` 一次取得结果和绑定。两种入口都直接读取绑定，
-避免额外求值或增加数组深度。例如 `len(fmt("%(:999974)中中",0)) as @n;` 得到 999976，
+避免额外求值或增加数组深度。例如 `str:len(fmt("%(:999974)中中",0)) as @n;` 得到 999976，
 再求一次 `[@n]` 就会超过工作量上限。深度为 96 的数组也不能再套一层，
 见[顶层和循环内的边界测试](../tests/expressions.rs)。
 
@@ -123,7 +124,8 @@
 `Drawing` 用 `Source::with_named_arguments` 登记接受命名参数的宿主函数及可用名字。
 HelixExpr 检查位置参数的个数、顺序、命名参数的拼写与重复，处理管道传值、占位符和绑定。
 这些调用在位置参数之后收到一份按源码次序排列的关联列表。未提供命名参数时列表为空。
-公共函数和通过变量调用的函数仍然只收位置参数。
+内置函数和 Lambda 的命名选项由 HelixExpr 绑定。`Source::prefix_in` 只从外层作用域取得位置参数个数，
+外层函数的选项名在实际调用时核对。
 
 `graphic::call` 把位置参数存入图元记录，再由 `graphic/options.rs` 检查每个命名参数。
 构造时不能用同名选项覆盖位置参数。`with` 校验输入记录，替换指定项并返回新值。

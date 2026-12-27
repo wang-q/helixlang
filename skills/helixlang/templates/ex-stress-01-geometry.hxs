@@ -13,7 +13,7 @@ draw circle([@cx, @cy],3, fill="accent");
 
 // 内接六边形：六个点都在圆上，弦由 each 一条一条画
 (t => [@cx + @r * cos(@t), @cy + @r * sin(@t)]) as @rim;
-each range(0,360,60) as @a {
+each range(0,360,step=60) as @a {
 	draw line(@a | rad() | @rim(), (@a + 60) | rad() | @rim(), stroke="text_dim",
      width=1);
 }

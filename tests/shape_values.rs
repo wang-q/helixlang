@@ -294,7 +294,7 @@ fn grouped_coordinates_and_host_calls_keep_their_meaning() {
     );
     let run = execute(
         "draw circle([0,0],2, width=width('abc',12));
-        [min(5,4),max(3,7),lower('A'),upper('b'),split('a,b',','),take([1,2],1)]",
+        [min(5,4),max(3,7),str:lower('A'),str:upper('b'),str:split('a,b',','),take([1,2],1)]",
     )
     .unwrap();
     assert_eq!(

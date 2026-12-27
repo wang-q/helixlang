@@ -32,7 +32,10 @@ fn same_value(expected: &Value, actual: &Value, src: &str, inserted: Option<usiz
                 }
                 error
             });
-            assert_eq!(call, b.call(args), "{src}");
+            match (call, b.call(args)) {
+                (Ok(left), Ok(right)) => same_value(&left, &right, src, inserted),
+                (left, right) => assert_eq!(left, right, "{src}"),
+            }
         }
         (Value::List(a), Value::List(b)) => {
             assert_eq!(a.len(), b.len(), "{src}");
@@ -87,7 +90,7 @@ fn original_programs_keep_their_values_types_and_bindings() {
             compare(&format!("{before}{DRAWING}{after}"), Some(at));
         }
     }
-    assert_eq!(count, 204);
+    assert_eq!(count, 342);
 }
 
 #[test]
@@ -191,5 +194,5 @@ fn original_and_embedded_errors_keep_their_kind_and_location() {
         let drawing = format!("// 中文\n{prefix}{src}{suffix}");
         check_error(&src, &drawing, 2, prefix.chars().count());
     }
-    assert_eq!(count, 189);
+    assert_eq!(count, 327);
 }

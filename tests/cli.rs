@@ -49,7 +49,7 @@ fn calculations_print_values_without_writing_an_implicit_svg() {
             "[9007199254740993,null,[\"x\",true]]\n",
         ),
         ("x => @x", "<lambda>\n"),
-        ("range(3) | map(x=>@x**2)", "[0,1,4]\n"),
+        ("range(0,3) | map(x=>pow(@x,2))", "[0,1,4]\n"),
     ] {
         fs::write(dir.join("program.hxs"), source).unwrap();
         let out = run(&dir, &["program.hxs"]);
@@ -227,7 +227,7 @@ fn drawings_between_expressions_keep_results_and_diagnostics_separate() {
 fn failed_returns_do_not_overwrite_drawings_or_print_a_partial_value() {
     let dir = scratch("failed-result");
     fs::write(dir.join("bad.svg"), "keep").unwrap();
-    for (expr, expected) in [("item([],0)", "Bounds"), ("range(200000)", "Limit")] {
+    for (expr, expected) in [("item([],0)", "Bounds"), ("range(0,200000)", "Limit")] {
         fs::write(dir.join("bad.hxs"), format!("{GOOD}{expr}")).unwrap();
         let out = run(&dir, &["bad.hxs"]);
         assert!(!out.status.success() && out.stdout.is_empty(), "{out:?}");
@@ -1046,7 +1046,7 @@ fn profile_keeps_payloads_and_combines_loop_visits() {
     assert_eq!(plain.stdout, out.stdout);
     assert!(report.contains("loop.hxs:2:8  visits=3"), "{report}");
     assert!(report.contains("budgets=4"), "{report}");
-    fs::write(dir.join("calc.hxs"), "'private-value' as @名; len(@名)").unwrap();
+    fs::write(dir.join("calc.hxs"), "'private-value' as @名; str:len(@名)").unwrap();
     let out = run(&dir, &["calc.hxs", "--profile"]);
     let report = String::from_utf8(out.stderr).unwrap();
     assert_eq!(out.stdout, b"13\n");
@@ -1064,13 +1064,13 @@ fn profile_includes_library_initialization_and_failed_calls() {
         "import('lib.hxs') as @f; map([2,3],x => @f(@x))",
     )
     .unwrap();
-    fs::write(&file, "x => len(range(@x))").unwrap();
+    fs::write(&file, "x => len(range(0,@x))").unwrap();
     let out = run(&dir, &["main.hxs", "--profile"]);
     let report = String::from_utf8(out.stderr).unwrap();
     assert!(out.status.success(), "{report}");
     assert!(report.contains("lib.hxs:1:6  visits=2"), "{report}");
     assert!(report.contains("budgets=1"), "{report}");
-    for body in ["int('secret')", "x => int('secret')", "range(1000001)"] {
+    for body in ["int('secret')", "x => int('secret')", "range(0,1000001)"] {
         fs::write(&file, body).unwrap();
         let plain = run(&dir, &["main.hxs"]);
         let out = run(&dir, &["main.hxs", "--profile"]);
@@ -1090,15 +1090,23 @@ fn profile_includes_library_initialization_and_failed_calls() {
 #[test]
 fn profiling_preserves_independent_and_shared_limits() {
     let dir = scratch("profile-limits");
-    let circles = "draw circle([0,0],len(range(600000))/600000);\n".repeat(2);
-    fs::write(dir.join("plain.hxs"), &circles).unwrap();
+    let mut blocks = include_str!("../docs/spec/output.md")
+        .split_once("### 求值工作量")
+        .unwrap()
+        .1
+        .split("```text\n")
+        .skip(1)
+        .map(|part| part.split_once("```").unwrap().0);
+    let circles = blocks.next().unwrap();
+    let documented = blocks.next().unwrap();
+    fs::write(dir.join("main.hxs"), circles).unwrap();
     fs::write(
         dir.join("imported.hxs"),
         format!("import('lib.hxs') as @lib;\n{circles}"),
     )
     .unwrap();
     fs::write(dir.join("lib.hxs"), "1").unwrap();
-    for (input, success, budgets) in [("plain.hxs", true, 2), ("imported.hxs", false, 1)]
+    for (input, success, budgets) in [("main.hxs", true, 2), ("imported.hxs", false, 1)]
     {
         let plain = run(&dir, &[input, "--stdout"]);
         let profiled = run(&dir, &[input, "--stdout", "--profile"]);
@@ -1108,7 +1116,9 @@ fn profiling_preserves_independent_and_shared_limits() {
         assert!(profiled.stderr.ends_with(&plain.stderr));
         let report = String::from_utf8(profiled.stderr).unwrap();
         assert!(report.contains(&format!("budgets={budgets}")), "{report}");
-        if !success {
+        if success {
+            assert!(report.starts_with(documented), "{report}");
+        } else {
             assert!(report.contains("work budget exhausted"), "{report}");
         }
     }

@@ -200,7 +200,7 @@ Linux x86_64，`rustc 1.100.1`，release 默认特性，未开启来源跟踪。
 10000 as @n;
 draw chart([0,0],[400,200],
     x_axis=options(min=0,max=10000),y_axis=options(min=0,max=100))
-    | scatter(x=range(0,@n,1),y=map(range(0,@n,1),i => @i % 100),mark="Circle");
+    | scatter(x=range(0,@n,step=1),y=map(range(0,@n,step=1),i => @i % 100),mark="Circle");
 ```
 
 | 样本 | 图例 | IR 项 | SVG 字节 | 进程耗时中位数（秒） | 最大峰值（KiB） |

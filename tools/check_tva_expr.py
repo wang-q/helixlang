@@ -94,7 +94,14 @@ def check_migration(tva, hxe, diamonds):
         expected = run(legacy, "-m", mode, *args)
         if expected.count(b"\n") != count + 1:
             raise SystemExit(f"Unexpected row count for {mode} {source}")
-        expect(run(current, "-m", mode, *args), expected, f"{mode} {source}")
+        expression = source.replace("@cut eq q(Premium)", "str:eq(@cut,q(Premium))")
+        if mode == "skip-null":
+            old = b'if(@carat > 1 and @cut eq "Premium" and @price < 3000, @0, null)'
+            header, rows = expected.split(b"\n", 1)
+            expect(header, old, "TVA skip-null header")
+            expected = old.replace(b'@cut eq "Premium"', b'str:eq(@cut, "Premium")') + b"\n" + rows
+        expect(run(current, "-m", mode, "-H", "-E", expression, diamonds),
+               expected, f"{mode} {source}")
         if mode in ("extend", "mutate"):
             expect(run([tva, mode], *args), expected, f"tva {mode} {source}")
 
@@ -137,7 +144,8 @@ def check_migration(tva, hxe, diamonds):
 
     group = ["-r", "100", "-E", "regex_extract('abc','(a)(b)',1.5)"]
     expect(run(legacy, *group), b"b\n", "TVA group")
-    expect(run(current, *group, error=b"hxe: <inline>:1: Domain at bytes 0..13\n"), b"", "hxe group")
+    group[-1] = "str:regex_extract('abc','(a)(b)',group=1.5)"
+    expect(run(current, *group, error=b"hxe: <inline>:1: Domain at bytes 0..17\n"), b"", "hxe group")
 
     # Both conversions fail on the second record. Check the first error and partial output.
     data = b"price\tqty\n1\t2\nB\tC\nD\t1\n"

@@ -70,7 +70,7 @@ fn check_result(
 
 #[test]
 fn values_bindings_and_drawings_are_independent() {
-    for [src, kind, text, drawing, count, bindings] in cases("## 返回值与图元", 25)
+    for [src, kind, text, drawing, count, bindings] in cases("## 返回值与图元", 27)
     {
         let run = check_result(src, kind, text, drawing, count);
         // The table lists only integer bindings.
@@ -88,7 +88,7 @@ fn values_bindings_and_drawings_are_independent() {
 
 #[test]
 fn inserting_a_drawing_preserves_the_computation() {
-    for [before, after, kind, text, column] in cases("## 插入绘图指令", 5) {
+    for [before, after, kind, text, column] in cases("## 插入绘图指令", 8) {
         for (middle, drawing, count) in
             [("", "无", "0"), ("draw circle([0,0],1);", "有", "1")]
         {

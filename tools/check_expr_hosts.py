@@ -70,7 +70,10 @@ def check_commands(folder, rows):
         pure.write_bytes(source.encode("utf-8"))
         mixed.write_bytes(("draw circle([0,0],1);\n" + source).encode("utf-8"))
         success = stage == "结果"
-        text = run([hxe, "-F", pure], success or source in hosted, kind)
+        text = run([hxe, "-F", pure], success or source in hosted or source == "date:now()", kind)
+        if source == "date:now()" and not re.fullmatch(
+                r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?\+00:00\n", text):
+            raise SystemExit(f"Expected a UTC timestamp, got {text!r}")
         if source in hosted and text != hosted[source] + "\n":
             raise SystemExit(f"hxe environment changed for {source!r}: {text!r}")
         plain = run([hxs, pure], success, kind)
@@ -105,15 +108,21 @@ def check_registry(source):
     registered = set(re.findall(r'self\.register\(\s*"([^"]+)"', registry))
     index = (expr / "docs/functions/README.md").read_text(encoding="utf-8")
     builtin, environment = index.split("\n## 内置函数\n")[1].split("\n## 标准环境\n")
-    signature = re.compile(r"^\| \[`(\w+)\(", re.MULTILINE)
-    shared = registered.intersection(signature.findall(builtin))
-    hosts = registered.intersection(signature.findall(environment))
+    signature = re.compile(r"^\| \[`([\w:]+)\(", re.MULTILINE)
+    renamed = {"str:len": "char_len", "date:parse": "strptime",
+               "date:format": "strftime", "date:now": "now"}
+
+    def legacy_names(names):
+        return {renamed.get(name, name.removeprefix("str:")) for name in names}
+
+    shared = registered & legacy_names(signature.findall(builtin))
+    hosts = registered & legacy_names(signature.findall(environment))
     if registered - shared != hosts:
         raise SystemExit(f"Check tva and HelixExpr registries: {sorted((registered - shared) ^ hosts)}")
     fixtures = (tva_tests / "tva.rs").read_text(encoding="utf-8")
     examples = fixtures.split("fn shared_functions_match_tva_on_common_inputs()", 1)[1]
     cases = examples.split("for source in [", 1)[1].split("] {", 1)[0]
-    covered = set(re.findall(r'"(\w+)\(', cases))
+    covered = legacy_names(re.findall(r'"([\w:]+)\(', cases))
     if shared != covered:
         raise SystemExit(f"Check shared function examples: {sorted(shared ^ covered)}")
     registry_test = fixtures.split("fn tva_host_registry()", 1)[1]
@@ -124,7 +133,7 @@ def check_registry(source):
 
 
 def run_tva(folder):
-    staged = shutil.copytree(tva_tests, folder.parent / "host")
+    staged = shutil.copytree(tva_tests, folder / "host")
     for name in ("shared.rs", "inputs.tsv"):
         shutil.copyfile(tests / name, staged / name)
     for name in ("tva_cases.rs", "tva_rows.rs"):
@@ -137,7 +146,7 @@ default-features = false
 
 [[test]]
 name = "helixexpr"
-path = "../host/tva.rs"
+path = "host/tva.rs"
 """)
     subprocess.run(["cargo", "test", "--test", "helixexpr", "--target-dir", target],
                    cwd=folder, check=True)

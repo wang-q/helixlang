@@ -17,7 +17,7 @@ draw grid([90, 60],[550, 340],[46, 56], phase="corner", style=@lattice);
 2.8 as @unit;
 
 [42, 68, 55, 91, 74, 38, 62, 85, 49, 70] as @values;
-@values | count() | range() as @indices;
+@values | count() | range(0,_) as @indices;
 zip_strict(@indices, @values) as @bars;
 // Keep the last sample in a tie and use it for both the outline and the label.
 @bars | sort_by([i,v] => @v) | item(-1) as [@winner,@peak];
@@ -31,7 +31,7 @@ each @bars as [@i,@v] {
 
 layer 2;
 // Tick labels line up with the six horizontal grid lines.
-each range(6) as @i {
+each range(0,6) as @i {
   @i * 20 as @tick;
   draw text([80, @base + @tick * @unit],@tick, decimals=0, anchor="base_east", size=11,
       color="text_dim");

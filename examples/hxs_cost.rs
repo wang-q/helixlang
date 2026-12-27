@@ -6,10 +6,10 @@ use std::{hint::black_box, time::Instant};
 const TSV: &str = include_str!("../figures/coverage.tsv");
 const FIGURE: &str = include_str!("../figures/coverage.hxs");
 const EXPR: &str = "map(@coverage, r => [80 + @r:pos * @sx, 60 + @r:depth * @sy])";
-const LOOP: &str = "each range(1000) as @i {
+const LOOP: &str = "each range(0,1000) as @i {
     draw circle([@i*2, 50 + sin(rad(@i))*25],1, fill=if(@i%2==0,'warm','accent'));
 }";
-const BINDINGS: &str = "each range(1000) as @i {
+const BINDINGS: &str = "each range(0,1000) as @i {
     [@i*2, 50 + sin(rad(@i))*25] as @p;
     if(@i%2==0,'warm','accent') as @ink;
     draw circle(@p,1, fill=@ink);

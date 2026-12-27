@@ -401,14 +401,14 @@ impl<'s> Drawing<'s> {
     fn starts_expression(&self, i: usize) -> bool {
         let head = self.tokens[i].word;
         let next = self.tokens.get(i + 1);
-        // A directive name is legal as a lambda parameter.
-        if next.is_some_and(|t| t.word == "=>")
+        // A name can introduce a lambda or a qualified function reference.
+        if next.is_some_and(|t| matches!(t.word, "=>" | ":"))
             || tokens::literal(head)
             || matches!(head, "+" | "-" | "[" | "(" | "{" | "not")
         {
             return true;
         }
-        // A bare function name cannot start a HelixExpr expression.
+        // An unqualified function name requires a call.
         // Parentheses after a directive can group its argument.
         tokens::name(head)
             && next.is_some_and(|t| t.word == "(")

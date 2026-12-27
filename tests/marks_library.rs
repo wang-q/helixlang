@@ -127,7 +127,7 @@ fn errors_keep_the_definition_or_the_consuming_statement() {
             "mark",
         ),
         (
-            "each range(4097) as @i { draw @marks:dot('accent',3); }".into(),
+            "each range(0,4097) as @i { draw @marks:dot('accent',3); }".into(),
             "4096",
         ),
     ] {

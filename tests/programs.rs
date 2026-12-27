@@ -43,7 +43,7 @@ fn semicolons_discard_the_value_but_keep_visible_bindings() {
 
 #[test]
 fn program_results_keep_the_target_float_and_only_format_on_request() {
-    for source in ["exp(1.0)", "exp(true)"] {
+    for source in ["exp(1.0)", "exp(int(true))"] {
         let Some(Float(expected)) = expr::parse(source)
             .unwrap()
             .bind(&[])
@@ -68,7 +68,7 @@ fn program_results_keep_the_target_float_and_only_format_on_request() {
 
 #[test]
 fn a_display_limit_leaves_the_typed_result_available() {
-    let run = execute("range(200000)").unwrap();
+    let run = execute("range(0,200000)").unwrap();
     assert_eq!(run.result_text(), Err(expr::Kind::Limit));
     assert!(matches!(run.result, Some(List(items)) if items.len() == 200_000));
 }
@@ -78,8 +78,8 @@ fn the_engine_binds_before_evaluating_and_charges_one_program() {
     for src in [
         "item([],0); @missing;",
         "item([],0); abs()",
-        "count(range(520000)); count(range(520000));",
-        "count(range(520000)); count(range(520000))",
+        "count(range(0,520000)); count(range(0,520000));",
+        "count(range(0,520000)); count(range(0,520000))",
         "1 as @宽; @宽 + 'bad'",
         "1 +  // trailing comment\n  ",
     ] {
@@ -169,7 +169,7 @@ fn drawings_keep_their_lexical_inputs_and_return_a_separate_value() {
     );
     assert!(execute("draw point([0,0],'p');").unwrap().has_drawing());
     assert_eq!(
-        execute("trim(' hi ')").unwrap().result,
+        execute("str:trim(' hi ')").unwrap().result,
         Some(Text("hi".into()))
     );
 }
@@ -441,8 +441,8 @@ fn drawings_preserve_the_shared_programs_first_error_and_budget() {
         ("item([],0);", "@missing", "UnknownName", "@missing"),
         ("item([],0);", "abs()", "Arity", "abs"),
         (
-            "count(range(520000));",
-            "count(range(520000))",
+            "count(range(0,520000));",
+            "count(range(0,520000))",
             "Limit",
             "range",
         ),
@@ -486,12 +486,12 @@ fn mixed_programs_keep_dynamic_calls_and_lexical_rebindings() {
 #[test]
 fn each_iteration_has_a_single_independent_expression_budget() {
     let src = "each [1,2] as @i {
-        count(range(520000)) as @n;
+        count(range(0,520000)) as @n;
         draw circle([@i,0],1);
         @n + @i as @k;
     }";
     assert_eq!(execute(src).unwrap().figure.items.len(), 2);
-    let err = execute(&src.replace("@n + @i", "count(range(520000))")).unwrap_err();
+    let err = execute(&src.replace("@n + @i", "count(range(0,520000))")).unwrap_err();
     assert_eq!((err[0].line, err[0].col), (4, 15));
     assert!(
         err[0].msg.contains("Limit") && err[0].msg.contains("item 1"),
@@ -577,12 +577,13 @@ fn a_late_static_error_does_not_run_an_earlier_calculation_or_hide_an_earlier_mi
 fn inserted_drawings_do_not_force_unused_closures_or_shift_the_last_unit_of_work() {
     for drawn in ["draw circle([0,0],1);", "draw circle([@n,0],1);"] {
         let vars = Vars::from([("n".into(), Var::from(Int(2)))]);
-        let hidden =
-            format!(r#"(n => @n) as @f; {drawn} len(fmt("%(:999974)中中",0)) as @f;"#);
+        let hidden = format!(
+            r#"(n => @n) as @f; {drawn} str:len(fmt("%(:999974)中中",0)) as @f;"#
+        );
         let run = execute_with(&hidden, &vars).unwrap();
         assert_eq!(run.bindings()["f"], Int(999976));
         let visible =
-            format!(r#"(n => @n) as @f; {drawn} len(fmt("%(:999974)中中",0));"#);
+            format!(r#"(n => @n) as @f; {drawn} str:len(fmt("%(:999974)中中",0));"#);
         let err = execute_with(&visible, &vars).unwrap_err();
         assert_eq!((err[0].line, err[0].col), (1, 2), "{err:?}");
         assert!(err[0].msg.contains("Limit"), "{err:?}");

@@ -123,7 +123,8 @@ fn unknown_statement_suggests_the_nearest_name() {
         let d = &parse_subset(source).unwrap_err()[0];
         assert!(d.msg.contains(&format!("Did you mean `{hint}`?")), "{d}");
     }
-    for source in ["let x = 1;", "pic mark {}", "trim @s;", "gap 4;"] {
+    assert_parse_error("trim @s;", "Call the function as `str:trim(...)`.");
+    for source in ["let x = 1;", "pic mark {}", "gap 4;"] {
         let d = &parse_subset(source).unwrap_err()[0];
         assert!(d.msg.contains("Unknown statement"), "{d}");
         assert!(!d.msg.contains("Did you mean"), "{d}");
@@ -653,7 +654,7 @@ fn parses_shift_turn_interpolation_and_projection_coordinates() {
     );
     assert_parse_error(
         "draw point(offset([0, 0],[1, 0], xshift=2),'p');",
-        "at `xshift` (Syntax)",
+        "at `xshift` (UnknownName)",
     );
     assert_parse_error("draw point([[scale=2] 0, 0],'p');", "at `scale` (Syntax)");
 }

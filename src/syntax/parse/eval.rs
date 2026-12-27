@@ -43,7 +43,16 @@ impl Fault {
             .get(drawing.tokens.partition_point(|t| t.start < e.span.end));
         let named = matches!(e.kind, Kind::UnknownName | Kind::Duplicate)
             && super::tokens::name(at)
-            && equals.is_some_and(|t| t.word == "=");
+            && if drawing.tokens.is_empty() {
+                // Complete programs and imported libraries skip drawing token annotation.
+                drawing
+                    .expressions
+                    .tokens()
+                    .find(|(start, _)| *start >= e.span.end)
+                    .is_some_and(|(_, word)| word == "=")
+            } else {
+                equals.is_some_and(|t| t.word == "=")
+            };
         let hint = match e.kind {
             Kind::UnknownName if named => "Unknown named argument",
             Kind::Duplicate if named => "Duplicate named argument",

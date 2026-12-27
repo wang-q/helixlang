@@ -151,7 +151,7 @@ fn malformed_composites_and_bounds() {
         ("page options(bbox=[[1,2]]);", "two"),
         ("page options();", "left"),
         (
-            "draw group(map(range(4097), i => circle([@i,0],1)));",
+            "draw group(map(range(0,4097), i => circle([@i,0],1)));",
             "4096",
         ),
     ] {

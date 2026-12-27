@@ -977,7 +977,7 @@ fn a_binding_supplies_the_number_the_statement_writes() {
 /// Each iteration calculates its own row from a zero-based index.
 #[test]
 fn a_loop_binds_one_vertical_position_per_row() {
-    let fig = ok("each range(3) as @i { 100 - @i * 30 as @row;
+    let fig = ok("each range(0,3) as @i { 100 - @i * 30 as @row;
  draw rect([0, @row],[10, @row + 1], fill='gap'); }");
     let tops: Vec<f32> = fig
         .items
@@ -1005,7 +1005,7 @@ fn the_number_of_copies_can_come_from_the_caller() {
         ),
     );
     let fig = compile_with(
-        "each zip_strict(range(@rows),@names) as [@i,@label] { draw text([0,400-@i*20],@label, size=12, anchor='west'); }",
+        "each zip_strict(range(0,@rows),@names) as [@i,@label] { draw text([0,400-@i*20],@label, size=12, anchor='west'); }",
         &vars,
     )
     .expect("应该编译得过");
@@ -1125,7 +1125,7 @@ fn a_compiled_figure_hands_back_the_numbers_it_defined() {
     let fig = compile_with(
         "0.100 * @radius as @inner;
 0.245 * @radius as @outer;
- map(range(4), i => (@i+1)*10) as @rows;
+ map(range(0,4), i => (@i+1)*10) as @rows;
  draw circle([0, 0],@outer, fill='gap');",
         &vars,
     )
@@ -1142,7 +1142,7 @@ fn a_compiled_figure_hands_back_the_numbers_it_defined() {
 #[test]
 fn one_based_row_numbers_use_an_explicit_offset() {
     let fig = ok(
-        "each range(3) as @i { @i+1 as @n; draw rect([0,@n],[1,@n+100], fill='gap'); }",
+        "each range(0,3) as @i { @i+1 as @n; draw rect([0,@n],[1,@n+100], fill='gap'); }",
     );
     let bottoms: Vec<f32> = fig
         .items
@@ -2361,14 +2361,14 @@ fn width_measures_formatted_text_and_keeps_input_text_literal() {
 #[test]
 fn iteration_indices_do_not_supply_record_fields() {
     for source in [
-        "map(range(2), i => @i:field) as @values;",
+        "map(range(0,2), i => @i:field) as @values;",
         "1 as @i; @i:field as @value;",
         "1 as @i; draw point([@i:field,0],'p');",
-        "each range(2) as @i { draw point([@i:field,0],'p'); }",
+        "each range(0,2) as @i { draw point([@i:field,0],'p'); }",
     ] {
         assert!(compile(source).is_err(), "{source}");
     }
-    ok("each range(2) as @i { draw circle([@i,0],1); }");
+    ok("each range(0,2) as @i { draw circle([@i,0],1); }");
     ok("0 as @i; draw point([@i,0],'p');");
 }
 

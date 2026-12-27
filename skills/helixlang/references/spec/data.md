@@ -8,10 +8,10 @@
 
 ## 变量和数组
 
-`range(3)` 给出 `[0,1,2]`。`map` 把每个下标换成纵坐标，`as @ys` 把结果绑定给 `@ys`。
+`range(0,3)` 给出 `[0,1,2]`。`map` 把每个下标换成纵坐标，`as @ys` 把结果绑定给 `@ys`。
 
 ```helixexpr
-range(3) | map(i => 100 - @i * 20) as @ys;
+range(0,3) | map(i => 100 - @i * 20) as @ys;
 [@ys,count(@ys),item(@ys,-1)]
 ```
 

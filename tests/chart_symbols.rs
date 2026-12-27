@@ -851,9 +851,9 @@ fn invisible_paint_cannot_create_or_enlarge_a_symbol() {
 #[test]
 fn scatter_group_children_share_the_drawing_array_budget() {
     use helixlang::parse::parse_subset;
-    let src = "group(map(range(4096),i => circle([0,0],1))) as @g;
+    let src = "group(map(range(0,4096),i => circle([0,0],1))) as @g;
         options(mark=@g) as @s;
-        each range(16) as @i {
+        each range(0,16) as @i {
             draw chart([0,0],[100,100]) | scatter(x=[1,2],y=[1,2],style=@s,legend='A');
         }";
     parse_subset(src).unwrap();

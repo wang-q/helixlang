@@ -492,8 +492,8 @@ fn expressions_and_named_inputs_produce_the_same_chart() {
 
 #[test]
 fn series_can_sample_without_an_external_table_and_keep_double_precision() {
-    let source = "range(3) as @i;
-        draw chart([0,0],[200,100]) | line(x=map(@i,n => @n+16777216), y=map(@i,n => @n**2));";
+    let source = "range(0,3) as @i;
+        draw chart([0,0],[200,100]) | line(x=map(@i,n => @n+16777216), y=map(@i,n => pow(@n,2)));";
     let figure = helixlang::compile(source).unwrap();
     assert!(figure.items.iter().any(|it| matches!(it,Item::Line {pts,..}
         if pts==&[P::new(0.,0.),P::new(100.,25.),P::new(200.,100.)])));

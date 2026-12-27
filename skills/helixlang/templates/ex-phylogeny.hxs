@@ -50,7 +50,7 @@ draw wedge([@cx, @cy], r=[@r - 16,@r], angle=[-90,246], fill=alpha("accent",0.22
 draw wedge([@cx, @cy], r=[@r - 16,@r], angle=[246,270], fill="track",
     stroke="border", width=1);
 
-each range(0,360,30) as @a {
+each range(0,360,step=30) as @a {
 	@a | rad() as @theta;
 	draw [@r + 6,@r + 11]
      | map(d => [@cx + @d * cos(@theta), @cy + @d * sin(@theta)])

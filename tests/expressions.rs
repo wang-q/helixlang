@@ -82,8 +82,8 @@ fn bare_lambda_parameters_can_share_a_drawing_statement_name() {
 #[test]
 fn observing_bindings_does_not_change_the_public_work_or_depth_limits() {
     for (expression, name) in [
-        (r#"len(fmt("%(:999974)中中",0))"#, "count"),
-        ("reduce(range(96),null,(a,x)=>[@a])", "nested"),
+        (r#"str:len(fmt("%(:999974)中中",0))"#, "count"),
+        ("reduce(range(0,96),null,(a,x)=>[@a])", "nested"),
     ] {
         let program = expr::parse(expression).unwrap().bind(&[]).unwrap();
         let expected = program.eval(&[]).unwrap().unwrap();
@@ -96,8 +96,8 @@ fn observing_bindings_does_not_change_the_public_work_or_depth_limits() {
         assert_eq!(circles(&drawing(&repeated)).len(), 2);
     }
     for src in [
-        r#"len(fmt("%(:999975)中中",0)) as @count;"#,
-        "reduce(range(97),null,(a,x)=>[@a]) as @nested;",
+        r#"str:len(fmt("%(:999975)中中",0)) as @count;"#,
+        "reduce(range(0,97),null,(a,x)=>[@a]) as @nested;",
     ] {
         let err = expr::parse(src)
             .unwrap()
@@ -173,7 +173,7 @@ fn embedded_arithmetic_and_complex_values_match_independent_execution() {
         "([x,y] => @x*@y)([2,5])",
         "item([1,2],-1)",
         "{ [[\"x\",2]] as @row; @row:x }",
-        "len(q(a,b;{}))",
+        "str:len(q(a,b;{}))",
         "max(1, // ) ; ,\n 2) + 1",
         "16777217 - 16777216",
         "if(0 and 1/0,1,5)",
@@ -348,7 +348,7 @@ fn each_headers_can_contain_other_bindings_pipes_and_comments() {
         each { @xs as @a; @a | map(n => @n+2) } // as @bad {
              as @v { draw circle([@v,0],1); }
         each [1,2] as @x {
-            each range(@x) as @y { draw circle([@x,@y],2); }
+            each range(0,@x) as @y { draw circle([@x,@y],2); }
         }
     "#,
     );
@@ -365,7 +365,7 @@ fn each_headers_can_contain_other_bindings_pipes_and_comments() {
         ]
     );
     invalid("each [1] as @x { draw circle([@x,0],2);");
-    invalid("each range(4097) as @x {}");
+    invalid("each range(0,4097) as @x {}");
 }
 
 #[test]
@@ -423,7 +423,7 @@ fn a_computed_anchor_is_a_name_within_coordinate_operations() {
 
 #[test]
 fn parsed_statements_retain_original_lines_across_loop_expansion() {
-    let source = "3 as @n;\n\neach range(@n) as @x {\n  draw circle([@x,0],2);\n}\ndraw text([0,2],'end');";
+    let source = "3 as @n;\n\neach range(0,@n) as @x {\n  draw circle([@x,0],2);\n}\ndraw text([0,2],'end');";
     assert_eq!(
         drawing(source).iter().map(Stmt::line).collect::<Vec<_>>(),
         [4, 4, 4, 6]
@@ -596,12 +596,12 @@ fn a_radius_reports_the_expression_type_and_original_column() {
         ("'3'", "string"),
         ("{2;}", "null"),
         ("{[1,2]}", "list"),
-        ("1 eq 1", "bool"),
-        ("1 ne 2", "bool"),
-        ("1 gt 2", "bool"),
-        ("1 lt 2", "bool"),
-        ("1 ge 2", "bool"),
-        ("1 le 2", "bool"),
+        ("str:eq('1','1')", "bool"),
+        ("str:ne('1','2')", "bool"),
+        ("str:gt('1','2')", "bool"),
+        ("str:lt('1','2')", "bool"),
+        ("str:ge('1','2')", "bool"),
+        ("str:le('1','2')", "bool"),
         ("@pair", "list"),
         ("[[3,4],[1,2]]", "list"),
         ("map([1,2], n => @n)", "list"),
@@ -858,7 +858,7 @@ fn repeated_slots_observe_local_functions_quoted_inputs_and_per_item_values() {
     let source = r#"
         each [1,3] as @row {
             (i => @row * 10 + @i) as @offset;
-            each range(@row) as @i {
+            each range(0,@row) as @i {
                 @offset(@i) as @n;
                 draw circle([@n + @"base x", @offset(@row)],if(@i==0, 2, 4));
                 draw text([@n,0],fmt("x=%(@n)"));
@@ -1170,7 +1170,7 @@ fn expression_blocks_in_headers_end_before_the_drawing_body() {
             "draw group(rotate=-30) { draw circle([8,0],3); }",
         ),
         (
-            "draw row([0,0],['ok'], size=2 ** {3});",
+            "draw row([0,0],['ok'], size=pow(2,{3}));",
             "draw row([0,0],['ok'], size=8);",
         ),
         (
@@ -1377,7 +1377,7 @@ fn angles_radii_and_label_positions_can_use_field_calls() {
             "draw circle([0,0],2) | label([90,'x']);",
         ),
         (
-            "draw circle([0,0],2) | pin([@r:angle,concat('x','y')]);",
+            "draw circle([0,0],2) | pin([@r:angle,str:concat('x','y')]);",
             "draw circle([0,0],2) | pin([90,'xy']);",
         ),
         (
@@ -1525,7 +1525,7 @@ fn skipped_arguments_still_check_expression_syntax_and_calls() {
             "UnknownName",
         ),
         ("draw circle([0,0],if(true,1,@f()));", "@f", "Arity"),
-        ("draw text([0,0],concat('文', 1+));", "))", "Syntax"),
+        ("draw text([0,0],str:concat('文', 1+));", "))", "Syntax"),
         ("draw line([0,0],[1,abs()]);", "abs", "Arity"),
         (
             "draw group(scale=abs()) { draw circle([0,0],1); }",

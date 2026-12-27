@@ -24,7 +24,7 @@ fn source_map_tracks_each_copies_and_shadow_items() {
 
 #[test]
 fn path_origins_keep_every_copy_number_at_the_loop_limit() {
-    let source = "each range(4096) as @x {
+    let source = "each range(0,4096) as @x {
         draw paths() { draw circle([@x,0],1); }
     }
     draw circle([0,0],1);";

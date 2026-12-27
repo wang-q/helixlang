@@ -10,16 +10,16 @@
 [联测脚本](../../tools/check_expr_hosts.py)用 `cargo metadata --locked` 找到本次构建的 HelixExpr，
 在临时目录解包指定版本的 tva，无需切换工作目录中的分支。
 
-[公共规范](https://github.com/wang-q/helixexpr/blob/v0.1.7/docs/spec/cases.md)有 12 组共 393 条用例。
+[公共规范](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/spec/cases.md)有 15 组共 669 条用例。
 [图稿入口](../../tests/expr_host/corpus.rs)读取每条用例的源码和阶段，
 脚本核对这些输入与本次使用的公共库规范一致。
-全部用例先原样执行。204 条成功用例核对返回值、类型和顶层绑定，189 条错误用例核对首错类别、
+全部用例先原样执行。342 条成功用例核对返回值、类型和顶层绑定，327 条错误用例核对首错类别、
 行列和原文片段。再在每条用例之前插入一个圆，按新行号复查结果和首错。成功用例还在每个
 完整语句之后分别插入同一个圆，核对闭包调用的值或错误范围。嵌入绘图参数时，数值和文本分别
 放进坐标和文字位置，语法错误核对带分号的写法，其他错误放在同一个表达式块中。
 
 命令行逐条运行 `hxe -F`、纯计算的 `hxs` 和插入一个圆的 `hxs`，核对退出状态、报错和出图条件。
-`hxe` 额外提供标准环境和会话，[四条用例](../spec/programs.md#输入与宿主)因此可以单独在 `hxe` 中执行。
+`hxe` 额外提供标准环境和会话，[五条用例](../spec/programs.md#输入与宿主)因此可以单独在 `hxe` 中执行。
 
 ### 函数和坐标
 
@@ -49,15 +49,50 @@
 加上 388 条参数化用例，运行 tva 原来的 1,323 项表达式测试。名单可用来检查迁移时是否漏掉测试。
 
 另用[两套求值器](../../tools/tva_expr/tva.rs)对照 896 条通用输入和 505 条按行输入。
-其中 1,061 条成功且结果相符，通用表的标量浮点数允许绝对误差小于 `1e-10`。
+用例采用 HelixExpr 的语法，联测在执行 tva 前还原它的函数名、文本比较、乘方和位置参数。
+其中 977 条成功且结果相符，通用表的标量浮点数允许绝对误差小于 `1e-10`。
 两边都报错的 250 条分别核对[通用诊断](../../tools/tva_expr/errors-cases.tsv)和
 [按行诊断](../../tools/tva_expr/errors-rows.tsv)中的类别与可用位置。
-其余 90 条分别断言两边的不同结果，差异见 HelixExpr 的[迁移说明](https://github.com/wang-q/helixexpr/blob/v0.1.7/docs/maintenance/migration.md)。
-[测试来源](https://github.com/wang-q/helixexpr/blob/v0.1.7/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
+其余 174 条分别断言两边的不同结果，包含 127 条通用输入和 47 条按行输入。
+例如 `pow(2,3)` 在 tva 返回浮点数 8，在 HelixExpr 返回整数 8。`default(0,20)` 在 tva 返回 20，在 HelixExpr 保留 0。
+[测试来源](https://github.com/wang-q/helixexpr/blob/v0.2.1/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
 
 [命令行对照](../../tools/check_tva_expr.py)用原手册的 8 条命令处理 `diamonds.tsv` 的 53,940 行，
-逐字节比较 5 种输出模式及 `extend`、`mutate` 两个别名。换文件时交换列序，
+按两边的文本比较语法分别构造筛选条件。`skip-null` 的表头包含表达式，分别核对两种写法。
+其余输出逐字节比较，覆盖 5 种输出模式及 `extend`、`mutate` 两个别名。换文件时交换列序，
 核对按名读取、同名遮蔽、按列号读取、跨行累计和首错前已写出的行。
+
+### 0.2.1 的图稿迁移
+
+更新依赖后，先查旧写法中仍能运行但值会变化的调用。文本交给 `len` 只计一项，
+`concat` 也按数组合并。旧的字符串计数按原来要量的单位选用 `str:len` 或 `str:byte_len`。
+原来依赖自动转换的地方要写明 `str`、`int` 或 `float`。例子见[函数全名与命名选项](../spec/programs.md#函数全名与命名选项)。
+
+| 原图稿 | 现在的写法 | 核对项 |
+| --- | --- | --- |
+| `range(@n)` | `range(0,@n)` | 起点为 0。管道已传入起点时保留 `@x \| range(3)` |
+| `range(0,@n,2)`、`window(@xs,4,2)` | `range(0,@n,step=2)`、`window(@xs,4,step=2)` | 步长 |
+| `slice(@xs,1,3)` | `slice(@xs,1,end=3)` | 取下标 1 和 2 |
+| `substr(@s,1,2)`、`truncate(@s,5,"…")` | `str:substr(@s,1,length=2)`、`str:truncate(@s,5,suffix="…")` | 截短时后缀占用总长度 |
+| `regex_extract(@s,@pat,1)` | `str:regex_extract(@s,@pat,group=1)` | 第一个捕获组 |
+| `@label eq "A"`、`upper(@label)` | `str:eq(@label,"A")`、`str:upper(@label)` | 文本比较和大小写 |
+| `@x ** 2` | `pow(@x,2)` | 整数结果在范围内保留整数类型 |
+| `strptime(@s,"%F")`、`strftime(@t,"%F")` | `date:parse(@s,"%F")`、`date:format(@t,"%F")` | UTC 日期与文本的转换 |
+
+新增的起点表达式也要扣费。用[工作量报告](../spec/output.md#求值工作量)复测接近额度的程序，
+将报告和[系列组装实测](hxs-libraries.md#按源码位置核对扣费)一起更新。
+[导入测试](../../tests/imports.rs)还把带默认选项的库函数放在管道右侧，核对定义处的值、调用处的覆盖和错误来源。
+
+从 HelixLang `9bdaf03` 的 HelixExpr 0.1.7 升到 0.2.1 后，在 Linux 上对照迁移前后的源码。
+两版使用相同的[数据和字体](#数据字体与打包环境)。
+
+- 7 份图稿、6 份教程和 58 份技能包模板写出 SVG、HTML、PDF 和 PNG 共 284 对，逐字节相同。
+  100 列 30 行的 ASCII 预览能显示 33 份，320 列 120 行的 Unicode 预览能显示 52 份。
+  两版在每份图稿上的终端输出、退出状态和诊断一致。
+- 原生与 WASM 均核对 182 组规范和数据案例的 SVG。网页工作线程将 342 条成功程序分别放进 36 个绘图位置。
+  直接写入和先绑定再使用共比较 12,312 组，其中 7,902 组出图，4,410 组报错。
+- Firefox 161 用[工作线程测试](../../tools/check_worker_memory.py)对六种输入各编译 12 次。
+  各组首次和末次编译后的线性内存读数相同，最大的一组绘制 4,096 个圆，占 13.5 MiB。
 
 ### 0.4 语言一致性复核
 

@@ -7,15 +7,15 @@
 每次调用 `line` 都返回已有系列和新系列。每条折线取八个点，系列数从 1 增至 K 时，这些返回值累计包含 K(K+1)/2 条折线。
 
 ```hxs
-map(range(2), j => map(range(8), i => @i+@j)) as @ys;
-draw reduce(@ys,chart([0,0],[200,120]),(c,y) => @c | line(x=range(8),y=@y));
+map(range(0,2), j => map(range(0,8), i => @i+@j)) as @ys;
+draw reduce(@ys,chart([0,0],[200,120]),(c,y) => @c | line(x=range(0,8),y=@y));
 ```
 
 一次组装时按原来的绘制顺序建立系列数组。图表已有 `items` 时要保留原有条目，避免重复字段。累加器只保存一个数时，仍可用 `reduce` 求和。
 
 ```hxs
-map(range(2), j => map(range(8), i => @i+@j)) as @ys;
-map(@ys,y => ["line",options(x=range(8),y=@y)]) as @items;
+map(range(0,2), j => map(range(0,8), i => @i+@j)) as @ys;
+map(@ys,y => ["line",options(x=range(0,8),y=@y)]) as @items;
 draw concat(chart([0,0],[200,120]),[["items",@items]]);
 ```
 
@@ -33,9 +33,9 @@ map([1,2,3],k => filter(@keys,v => @v==@k))
 ```hxs
 sort_by([2,1,2,1,3],v => @v) as @keys;
 count(@keys) as @n;
-filter(range(@n),i => if(@i==0,true,item(@keys,@i)!=item(@keys,@i-1))) as @starts;
+filter(range(0,@n),i => if(@i==0,true,item(@keys,@i)!=item(@keys,@i-1))) as @starts;
 concat(@starts,[@n]) as @ends;
-map(range(count(@starts)),j => slice(@keys,item(@starts,@j),item(@ends,@j+1)))
+map(range(0,count(@starts)),j => slice(@keys,item(@starts,@j),end=item(@ends,@j+1)))
 ```
 
 ## H03 让取相同行的图层共用结果
@@ -83,14 +83,14 @@ draw chart([0,150],[200,270]) | scatter(x=[0,1],y=@y);
 每次构造系列时都生成同一列横坐标。
 
 ```hxs
-map([[1,3],[3,2]],y => ["line",options(x=range(2),y=@y)]) as @items;
+map([[1,3],[3,2]],y => ["line",options(x=range(0,2),y=@y)]) as @items;
 draw concat(chart([0,0],[200,120]),[["items",@items]]);
 ```
 
 先绑定横坐标。若该计算依赖当前组，或提前执行会使空表触发原来不会执行的取值，就保留在循环内。绑定只能省下重复生成的计算，宿主返回整个系列时仍按完整值计量。
 
 ```hxs
-range(2) as @x;
+range(0,2) as @x;
 map([[1,3],[3,2]],y => ["line",options(x=@x,y=@y)]) as @items;
 draw concat(chart([0,0],[200,120]),[["items",@items]]);
 ```

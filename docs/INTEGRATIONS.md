@@ -190,7 +190,7 @@ import("lib/groups.hxs") as @groups;
     [["key","bottom"],["ink","warm"]],
     [["key","top"],["ink","accent"]]
 ] as @styles;
-@groups:split(@shared,@styles,"panel") as @parts;
+@shared | @groups:split(@styles,"panel") as @parts;
 map(@parts,p => {
     @p:style as @s;
     ["line",options(data=@p:rows,x="x",y="y",error="err",stroke=@s:ink,legend=@s:key)]
@@ -198,6 +198,7 @@ map(@parts,p => {
 draw concat(chart([0,0],[300,120]),[["items",@items]]);
 ```
 
+第 6 行把 `@shared` 传给字段中的函数，等价于 `@groups:split(@shared,@styles,"panel")`。
 结果按样式表次序排列，每项有两个字段。`style` 是完整的样式记录，`rows` 是该组全部原始记录，保留输入次序和重复行。样本表以 top 开头，图中仍先画 bottom，图例也按 bottom、top 排列。颜色和误差列在入口里指定。分组函数不换算单位，也不按横坐标重排。
 
 样式表里没有观测的组跳过。即使没有观测，样式键也必须唯一，重复时 `zip_strict` 报告预期长度 1 和实际条数。数据里有未知组时，`row_by_key` 报告缺少的键。缺少分组字段或键值类型不符时，`group_by` 在取键处报错。空数据数组与合法样式表得到 `[]`，此时入口应先决定是否绘图。任一数组为 `null` 时返回 `null`。只有一行的组仍返回数组，是否连线由图稿决定。

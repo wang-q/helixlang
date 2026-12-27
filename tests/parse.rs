@@ -1122,7 +1122,7 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
     assert_eq!(run.result, expected.result);
     assert!(!run.has_drawing());
 
-    let [radii, rebound, captured, destructured, scoped]: [String; 5] =
+    let [radii, options, rebound, captured, destructured, scoped]: [String; 6] =
         fenced_examples(doc, "hxs").try_into().unwrap();
     let circles = execute(&radii).unwrap();
     assert_eq!(circles.result, expected.result);
@@ -1131,6 +1131,16 @@ fn documented_programs_return_their_values_alongside_the_drawing() {
     for (item, radius) in circles.figure.items.iter().zip([10., 20., 30.]) {
         assert!(matches!(item, Item::Circle {r,..} if *r == radius));
     }
+    let marked = execute(&options).unwrap();
+    assert_eq!(marked.result, Some(Text("OK".into())));
+    let direct = compile(
+        r#"draw circle([0,0],3,fill="warm"); draw circle([20,0],8,fill="accent");"#,
+    )
+    .unwrap();
+    assert_eq!(
+        helixlang::svg::to_svg(&marked.figure),
+        helixlang::svg::to_svg(&direct)
+    );
     let saved = execute(&captured).unwrap();
     assert_eq!(saved.result, Some(List([Int(11), Int(30)].into())));
     assert_eq!(saved.figure.items.len(), 2);

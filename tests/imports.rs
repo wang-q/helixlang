@@ -71,7 +71,7 @@ fn shared_dependency_is_read_once_and_calls_use_their_own_inputs() {
             Ok(match id {
                 "a.hxs" => "import('./c.hxs') as @c; @c",
                 "dir/b.hxs" => "import('../c.hxs') as @f; @f",
-                "c.hxs" => r#"len(fmt("%(:600000)",0)) as @n; x=>@x+@n"#,
+                "c.hxs" => r#"str:len(fmt("%(:600000)",0)) as @n; x=>@x+@n"#,
                 _ => panic!("{id}"),
             }
             .into())
@@ -217,7 +217,7 @@ fn parameterized_symbols_match_inline_drawings_and_legends() {
 
 #[test]
 fn shared_work_covers_initialization_segments_and_drawing_arguments() {
-    let costly = r#"len(fmt("%(:600000)",0))"#;
+    let costly = r#"str:len(fmt("%(:600000)",0))"#;
     let draw = format!("draw circle([0,0],{costly});");
     let loop_body = format!("each [1,2] as @i {{ {draw} }}");
     for body in [
@@ -256,6 +256,37 @@ fn imported_graphic_closure_uses_the_drawing_host() {
 }
 
 #[test]
+fn piped_library_functions_keep_defaults_and_named_arguments() {
+    let lib = r#"3 as @radius;
+        [["dot", (p,r=@radius,ink="warm")=>circle(@p,@r,fill=@ink)]]"#;
+    let main = r#"import("lib.hxs") as @symbols;
+        8 as @radius;
+        draw [0,0] | @symbols:dot();
+        std:abs as @positive;
+        each [-10,20] as @x {
+            draw [@positive(@x),0] | @symbols:dot(ink="accent",r=@radius);
+        }
+        str:upper("ok")"#;
+    let actual = run(main, lib).unwrap();
+    assert_eq!(actual.execution().result, Some(Value::Text("OK".into())));
+    let expected = helixlang::compile(
+        r#"draw circle([0,0],3,fill="warm");
+           draw circle([10,0],8,fill="accent");
+           draw circle([20,0],8,fill="accent");"#,
+    )
+    .unwrap();
+    assert_eq!(
+        helixlang::svg::to_svg(actual.figure()),
+        helixlang::svg::to_svg(&expected)
+    );
+
+    let errors = run(&main.replace("r=@radius);", "size=@radius);"), lib).unwrap_err();
+    assert_eq!(errors[0].file, "main.hxs");
+    assert!(errors[0].diag.msg.contains("UnknownName"), "{errors:?}");
+    assert!(errors[0].diag.msg.contains("`size`"), "{errors:?}");
+}
+
+#[test]
 fn graph_boundaries_include_the_entry() {
     let limits = helixlang::expr::imports::Limits::default();
     for extra in [0, 1] {
@@ -288,7 +319,7 @@ fn graph_boundaries_include_the_entry() {
             "1//".to_owned() + &" ".repeat(limits.bytes - main.len() - 3 + extra);
         assert_eq!(run(main, &source).is_ok(), extra == 0);
         let main = format!(
-            "import('lib.hxs') as @f; each range({}) as @i {{ draw @f; }}",
+            "import('lib.hxs') as @f; each range(0,{}) as @i {{ draw @f; }}",
             4096 + extra
         );
         assert_eq!(run(&main, "circle([0,0],1)").is_ok(), extra == 0);
@@ -300,6 +331,7 @@ fn library_diagnostics_explain_the_offending_token() {
     for (lib, reason) in [
         ("draw circle([0,0],1); 1", "drawing statement `draw`"),
         ("@missing", "missing"),
+        ("first([(a=1)=>@a])(错=2)", "Unknown named argument at `错`"),
         ("1 as @x;", "no result"),
         ("int('bad')", "Type"),
     ] {

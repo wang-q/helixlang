@@ -294,19 +294,19 @@ fn the_receiving_path_reports_geometry_errors_at_its_mark_field() {
 #[test]
 fn repeated_mark_arrays_obey_drawing_limits() {
     let src = "mark('bar', at=0.5) as @tick;
-        draw line([0,0],[10,0], mark=map(range(4097), i => @tick));";
+        draw line([0,0],[10,0], mark=map(range(0,4097), i => @tick));";
     let d = &helixlang::parse::parse_subset(src).expect_err("oversized array")[0];
     assert!(d.msg.contains("4096"), "{d}");
 
     let src = "mark('bar', at=0.5) as @tick;
-        options(mark=map(range(1024), i => @tick)) as @s;
-        each range(65) as @y { draw line([0,@y],[10,@y], style=@s); }";
+        options(mark=map(range(0,1024), i => @tick)) as @s;
+        each range(0,65) as @y { draw line([0,@y],[10,@y], style=@s); }";
     let d = &helixlang::parse::parse_subset(src).expect_err("too many marks")[0];
     assert!(d.msg.contains("65536"), "{d}");
 
     let src = "mark('bar', at=0.5) as @tick;
-        draw paths(map(range(65), i => line([0,@i],[10,@i])),
-            mark=map(range(1024), i => @tick));";
+        draw paths(map(range(0,65), i => line([0,@i],[10,@i])),
+            mark=map(range(0,1024), i => @tick));";
     let d = &compile(src).expect_err("too many subpath marks")[0];
     assert!(d.msg.contains("65536"), "{d}");
 }

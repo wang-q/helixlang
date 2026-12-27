@@ -83,16 +83,16 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 例如把下面两行保存为 `main.hxs`。
 
 ```text
-draw circle([0,0],len(range(600000))/600000);
-draw circle([1,1],len(range(600000))/600000);
+draw circle([0,0],len(range(0,600000))/600000);
+draw circle([1,1],len(range(0,600000))/600000);
 ```
 
-在 HelixExpr 0.1.7 下，报告开头为
+在 HelixExpr 0.2.1 下，报告开头为
 
 ```text
-Expression work for main.hxs: budgets=2 charged=1200072 unattributed=0
-  main.hxs:1:19  visits=1 exclusive=600003 inclusive=600003
-  main.hxs:2:19  visits=1 exclusive=600003 inclusive=600003
+Expression work for main.hxs: budgets=2 charged=1200074 unattributed=0
+  main.hxs:1:19  visits=1 exclusive=600004 inclusive=600004
+  main.hxs:2:19  visits=1 exclusive=600004 inclusive=600004
 ```
 
 两次绘图参数求值各有一份额度，所以累计扣费可以超过一份额度。含静态导入的项目从库初始化到入口求值共用一份额度。

@@ -137,7 +137,7 @@ export function lintText(text) {
     const head = tail.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*/u);
     if (head && DIRECTIVES.has(head[1])) {
       const rest = tail.slice(head[0].length);
-      if (!rest.startsWith('=>')) {
+      if (!/^(?:=>|:)/.test(rest)) {
         add(last, scanned[last].code.trimEnd().length, 'Expected `;` at the end of the statement');
       }
     }
@@ -159,11 +159,11 @@ export function lintText(text) {
   };
   for (const m of masked.matchAll(/(?:^|[;{}])\s*([\p{L}_][\p{L}\p{N}_]*)\s*/gu)) {
     const rest = masked.slice(m.index + m[0].length);
-    if (/^(?:\(|=>)/.test(rest)) continue;
+    if (/^(?:\(|=>|:)/.test(rest)) continue;
     const word = m[1];
     if (HEADS.has(word)) continue;
     // A block expression can be followed by an infix operator.
-    if (m[0].startsWith('}') && /^(?:as|and|or|eq|ne|lt|le|gt|ge)$/.test(word)) continue;
+    if (m[0].startsWith('}') && /^(?:as|and|or)$/.test(word)) continue;
     const message = SHAPES.has(word)
       ? 'Use `draw ' + word + '(...);` with named options inside the call'
       : 'Unknown statement `' + word + '`. Expected a drawing directive or expression.';
@@ -240,16 +240,18 @@ const CASES = [
   ['null result', 'null', null],
   ['placeholder in a block', '0 | if(true,{ _+1 },3)', null],
   ['keyword literals', 'true; false; null; Inf; NaN; not false', null],
-  ['string comparison after block', '{"a"} eq "a"', null],
+  ['qualified comparison', 'str:eq({"a"},"a")', null],
+  ['function reference', 'draw circle([0,0],1); std:abs as @f; @f(-2)', null],
+  ['named default', '(x,k=2)=>@x*@k', null],
   ['block operands', '{true} and {false} or {true} as @v; @v', null],
   ['assignment', 'draw group() { let r = 1; }', 'E'],
   ['old loop', 'each $x in 1, 2 { point [$x, 0] name=p$x; }', 'E'],
   ['let as a name', '3 as @let; draw circle([0,0],@let);', null],
   ['quoted strings', 'draw text([0,0],\'$a; " // \\ \'); draw text([0,0],q(\\) // " $x));', null],
   ['multiline string', 'draw text([0,0],"hello\n# $foo [\nworld");', null],
-  ['method calls', 'range(3)\n | map(i => @i + 1) as @radii;', null],
+  ['method calls', 'range(0,3)\n | map(i => @i + 1) as @radii;', null],
   ['remainder after a block', 'draw circle([0,0],{10}\n% 3);', null],
-  ['text pipeline', 'draw text([0,0],"[a]" | len());', null],
+  ['text pipeline', 'draw text([0,0],"[a]" | str:len());', null],
   ['named field', 'draw text([0,0],"A", size=width("a",12), bg=true);', null],
   ['named literal brackets', 'draw text([0,0],"[foo]", size=12);', 'E'],
   ['raw named formula', String.raw`draw math([0,0],q(\text{x}), size=12);`, 'E'],
@@ -278,8 +280,8 @@ const CASES = [
   ['label in a drawing', 'text ([0,0],"x") as @t; draw @t | with(bg=true);', null],
   ['unterminated draw', 'draw [0,0] | text("x", bg=true)', 'E'],
   ['draw parameter', 'draw => @draw', null],
-  ['multiline text pipeline', 'draw text([0,0],q([a])\n | len());', null],
-  ['formula pipeline', String.raw`draw math([0,0],q(\text{x}) | len());`, null],
+  ['multiline text pipeline', 'draw text([0,0],q([a])\n | str:len());', null],
+  ['formula pipeline', String.raw`draw math([0,0],q(\text{x}) | str:len());`, null],
   ['multiline figure', 'draw circle([0,0],1,\n  fill=\n  "#ff0080");', null],
   ['unsupported length', 'draw point(toward("a","b",2mm),"d");', 'E'],
   ['unsupported compact length', 'draw point((a!2mm!b),"d");', 'E'],
@@ -304,10 +306,10 @@ const CASES = [
   ['missing terminator', 'draw circle([0,0],10)\n', 'E'],
   ['missing terminator after block', 'draw group() {} draw line([0,0],[1,1])', 'E'],
   ['result', '10 as @x; @x + 2 // ;', null],
-  ['multi-line result', 'draw circle([0,0],3);\nrange(3)\n| map(x => @x*2)', null],
+  ['multi-line result', 'draw circle([0,0],3);\nrange(0,3)\n| map(x => @x*2)', null],
   ['binding as result', '1 as @x', null],
   ['keyword lambda', 'circle\n=> @circle', null],
-  ['trim call', 'trim (" x ")', null],
+  ['trim call', 'str:trim (" x ")', null],
   ['block before result', 'each [] as @i {} [1,2]', null],
   ['literal brackets', 'draw text([0,0],"区间 [0, 1] 没转义");\n', 'E'],
   ['escaped brackets', 'draw text([0,0],"区间 \\[0, 1] 合法");\n', null],

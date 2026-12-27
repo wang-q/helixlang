@@ -199,11 +199,11 @@ fn only_the_four_directives_are_reserved_in_mixed_programs() {
         }
     }
     let run = helixlang::execute(
-        "trim ('  a ') as @a;
+        "str:trim ('  a ') as @a;
         with(options(), bbox=[[0,0],[5,3]]) as @page;
         page @page;
         (trim => @trim) as @id;
-        fmt('%()%()',@id(@a),' b ' | trim())",
+        fmt('%()%()',@id(@a),' b ' | str:trim())",
     )
     .unwrap();
     assert_eq!(run.result, Some(helixlang::expr::Value::Text("ab".into())));
