@@ -121,7 +121,9 @@ impl<'a> Site<'a> {
                 if k.name == "style"
                     || (owner == "chart"
                         && (k.name == "scatter"
-                            || Key::find(nested, "legend_key").is_some()))
+                            || ["legend_key", "interpolate", "fading"]
+                                .into_iter()
+                                .any(|name| Key::find(nested, name).is_some())))
                 {
                     set_default_site(nested, k.line, k.col);
                 }

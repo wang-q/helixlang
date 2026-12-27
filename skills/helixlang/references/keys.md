@@ -1,4 +1,4 @@
-# 图形选项表（115 行，135 个键）
+# 图形选项表（116 行，136 个键）
 
 表中各行摘自 `references/spec/HELIXLANG.md` 的 §2.3。最后一列给出规范行号。
 选项用命名参数设置，如 `draw circle([0,0],12, fill="warm", width=2);`。
@@ -120,6 +120,7 @@
 | `data` | 系列引用的表 | 无 | 384 |
 | `x` / `y` / `upper` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 | 385 |
 | `error` / `legend` | 系列的误差列或数组、图例文字 | 无 | 386 |
-| `legend_key` | 折线或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 | 387 |
+| `interpolate` | 图表折线的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` | 387 |
+| `legend_key` | 折线或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 | 388 |
 
 `arrow=tip("Stealth", length=8, fill="none")` 在终点画空心箭头，见[箭头规格](spec/arrows.md)。

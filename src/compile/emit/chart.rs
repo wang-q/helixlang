@@ -1,4 +1,7 @@
 //! Data visualization in a local plot rectangle.
+mod interpolate;
+
+use self::interpolate::Interpolation;
 use crate::compile::{
     Compiler,
     emit::grid::GRID_MAX,
@@ -111,6 +114,7 @@ struct Series {
     batch: bool,
     bars: Option<Vec<f64>>,
     gap: f64,
+    interpolation: Interpolation,
     scatter: bool,
     line_sample: bool,
     band: Option<Rgba>,
@@ -131,10 +135,18 @@ impl Series {
         self.mark.as_ref().filter(|_| !self.line_sample)
     }
 
+    // A fade is fitted to a data run. Its legend line retains the dash and ink.
+    fn legend_style(&self) -> Style {
+        Style {
+            fading: None,
+            ..self.style
+        }
+    }
+
     fn solid(&self) -> Style {
         Style {
             dash: None,
-            ..self.style
+            ..self.legend_style()
         }
     }
 }
@@ -657,6 +669,12 @@ impl Compiler<'_> {
             ));
         }
         let mut keys = self.keys(block(k)?);
+        let interpolation = keys.take("interpolate");
+        if let Some(key) = &interpolation
+            && k.name != "line"
+        {
+            return Err(err(key, "Only line series accept `interpolate`"));
+        }
         let legend_key = keys.take("legend_key");
         if let Some(key) = &legend_key
             && !matches!(k.name.as_str(), "line" | "scatter")
@@ -748,6 +766,7 @@ impl Compiler<'_> {
                 batch: false,
                 bars: Some(upper),
                 gap: f64::INFINITY,
+                interpolation: Interpolation::Linear,
                 scatter: false,
                 line_sample: false,
                 band: None,
@@ -772,6 +791,10 @@ impl Compiler<'_> {
             keys.color("fill", &mut self.diags).flatten()
         } else {
             None
+        };
+        let interpolation = match interpolation {
+            Some(key) => Interpolation::read(&key, band.is_some())?,
+            None => Interpolation::Linear,
         };
         if band.is_some()
             && (!has_error
@@ -827,7 +850,7 @@ impl Compiler<'_> {
         };
         if let Some(bad) = keys.items.iter().find(|key| {
             !(matches!(key.name.as_str(), "stroke" | "width")
-                || (k.name == "line" && key.name == "dash"))
+                || (k.name == "line" && matches!(key.name.as_str(), "dash" | "fading")))
         }) {
             return Err(err(
                 bad,
@@ -846,6 +869,7 @@ impl Compiler<'_> {
             batch,
             bars: None,
             gap,
+            interpolation,
             scatter,
             line_sample,
             band,
@@ -1330,7 +1354,7 @@ impl Plot<'_, '_> {
             None => Item::Line {
                 pts: vec![P::new(-10., 0.), P::new(10., 0.)],
                 closed: false,
-                style: s.style,
+                style: s.legend_style(),
             },
         };
         if let Some(key) = &s.legend_key
@@ -1474,6 +1498,7 @@ impl Plot<'_, '_> {
                         ),
                     })));
             } else {
+                let mut row = 0;
                 for run in runs(&points, s.gap) {
                     if let Some(color) = s.band {
                         let edge = |&(a, b, e): &Sample, sign: f64| {
@@ -1496,6 +1521,7 @@ impl Plot<'_, '_> {
                     }
                     let mut pts = Vec::new();
                     for &(a, b, e) in run {
+                        row += 1;
                         let p = P::new(x.map(a), y.map(b));
                         if e > 0. && s.band.is_none() {
                             let lo = y.map(b - e);
@@ -1513,10 +1539,14 @@ impl Plot<'_, '_> {
                         {
                             self.marker(p, mark, &solid)?
                         } else {
-                            pts.push(p)
+                            s.interpolation.append(&mut pts, p, row)?;
                         }
                     }
-                    if !pts.is_empty() {
+                    if matches!(s.interpolation, Interpolation::Monotone { .. })
+                        && pts.len() > 2
+                    {
+                        self.monotone(&pts, s.style);
+                    } else if !pts.is_empty() {
                         self.line(pts, &s.style)
                     }
                 }
@@ -1547,7 +1577,7 @@ impl Plot<'_, '_> {
                     } else {
                         self.line(
                             vec![P::new(x0, center), P::new(x1, center)],
-                            &sample.style,
+                            &sample.legend_style(),
                         );
                     }
                 }

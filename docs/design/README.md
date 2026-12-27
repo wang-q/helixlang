@@ -23,6 +23,7 @@
 
 - [散点标记与图例](../DESIGN.md#散点标记与图例)说明样本和图例如何共用图元。
 - [19 分层图形语法的参考实现对照](19-layered-graphics.md)暂存论文笔记、ggplot2、Altair 和 G2 的源码对照与复核程序。HXS 的[图表写法](../spec/chart.md)和[分层图形验收](../maintenance/data-graphics.md#分层图形验收)分别维护。
+- [24 折线图](24-line-charts.md)按 G2 的 20 个原例核对连点次序、插值、分段、颜色和统计，并列出各阶段的输入和验收方法。
 - [柱状图逐例对照](19-layered-graphics.md#柱状图逐例对照)把 G2 的 25 个原例分别连到 HXS 图稿和测试。另见[按画法选柱状图](../topics/bar.md)。
 - [大规模数据绘图实测](../maintenance/large-data-graphics.md)区分读表、表达式计量、系列构造与批量写出，记录百万点实测和分组试稿的规模边界。
 - [绘图库验收方法](../maintenance/hxs-libraries.md#修改绘图库时的验收方法)说明如何隔离重复计算、复测规模和判断是否需要 Rust 批量操作。

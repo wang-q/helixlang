@@ -34,6 +34,9 @@
 
 [柱状图](topics/bar.md)已核对 25 个参考例。横向条形用[分类纵轴](spec/chart.md#分类纵轴与条形)。图稿、换表和各格式输出见[柱状图验收](maintenance/data-graphics.md#柱状图验收)。
 
+[折线图](topics/line.md)覆盖 [20 个参考例](design/24-line-charts.md#逐例清单)和行序对照。
+[插值](spec/chart.md#折线的插值)在分段与定轴后执行。有效段、端点宽度和排字见[折线库](INTEGRATIONS.md#折线库)，换表、取峰和导出见[折线图验收](maintenance/data-graphics.md#折线图验收)。
+
 ## 大规模系统发育树
 
 本轮暂缓，保留以下核对项目。

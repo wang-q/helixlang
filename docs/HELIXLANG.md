@@ -384,6 +384,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `data` | 系列引用的表 | 无 |
 | `x` / `y` / `upper` | 横坐标、纵坐标、直方图区间右端点的列名或数组 | 见 §2.13 |
 | `error` / `legend` | 系列的误差列或数组、图例文字 | 无 |
+| `interpolate` | 图表折线的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` |
 | `legend_key` | 折线或散点的复合图例键 `[映射名,数据键]`，两项都是文本 | 各系列独立 |
 
 #### 线型与填充
@@ -1096,7 +1097,10 @@ draw line([0,40],[80,40], stroke="warm");
 
 - [`line`](spec/chart.md#折线与误差带) 和 `scatter` 接受 `style`、`stroke`、`width` 和 `error`，描边须可见。
   `mark` 用于散点，折线仅在有孤立样本时接受此项。`scatter` 的 `mark` 还可以是一个已求值的匿名 `group([...])`，作为自定义标记：组内只收绝对数值圆心和正半径的 `circle`，以及两个不同绝对数值端点的 `line`，选项限 `fill`、`stroke`、`width`；按数组次序绘制，局部原点对准样本，半径和线宽不随外层缩放改变。组自身的变换、名字、裁切和样式以及路径记号数组都不收；`line`、`bar` 和 `histogram` 不接受组标记。图例按同一局部几何放置，详见[自定义散点标记](spec/chart.md#自定义散点标记)。
-  折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。
+  折线还接受 `dash`、正的有限数 `gap` 及误差带的 `fill`。[`fading`](spec/painting.md#淡出) 分别作用于各段的连线，误差带、误差棒、孤立点和图例不随之淡出。
+  [`interpolate`](spec/chart.md#折线的插值) 只用于图表的 `line` 系列。按行序和 `gap` 分段，定轴后在各段内连接。
+  默认用直线，三种阶梯分别在后一项、前一项或两者的显示位置中间切换读数。`"monotone"` 用过点三次曲线，各段内映射后的横坐标须严格递增。
+  误差棒只标实测点，误差带只接受 `"linear"`。
 - [`bar`](spec/chart.md#分类轴与柱形) 要求恰有一根分类轴。分类横轴画纵向柱形，[分类纵轴](spec/chart.md#分类纵轴与条形)画横向条形。
   读数所在的数值轴必须包含零及所有端点。`stacked=true` 写在 `chart` 上，至少需要一个 `bar` 系列。正负值从零分开累计。
 - [`histogram`](spec/chart.md#直方图) 要求数值横轴、右端点列 `upper` 和包含零的数值纵轴。

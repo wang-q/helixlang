@@ -1,0 +1,51 @@
+// Keep each decision with its row so the predicate only runs once.
+((rows,valid) => {
+    map(@rows,r => [if(@valid(@r),true,false),@r])
+        | chunk_by(p => first(@p))
+        | filter(run => first(first(@run)))
+        | map(run => map(@run,p => last(@p)))
+}) as @runs;
+
+// Points and full widths share the drawing's local coordinate system.
+((points,widths,ink) => {
+    map(zip_strict(@points,@widths),([p,w]) => {
+        filter([@p],([x,y]) => is_finite(@x) and is_finite(@y)) as [@finite_point];
+        filter([@w],v => is_finite(@v) and @v>=0) as [@nonnegative_width];
+        [@finite_point,@nonnegative_width/2]
+    }) as @samples;
+    flat_map(window(@samples,2),([a,b]) => {
+        @a as [@p,@r];
+        @p as [@x,@y];
+        @b as [@q,@s];
+        @q as [@u,@v];
+        float(@u)-@x as @dx;
+        float(@v)-@y as @dy;
+        sqrt(@dx*@dx+@dy*@dy) as @length;
+        if(@length==0 or (@r==0 and @s==0),[],{
+            -@dy/@length as @nx;
+            @dx/@length as @ny;
+            [line([@x+@nx*@r,@y+@ny*@r],[@u+@nx*@s,@v+@ny*@s],
+                [@u-@nx*@s,@v-@ny*@s],[@x-@nx*@r,@y-@ny*@r],
+                close=true,fill=@ink,stroke="none")]
+        })
+    }) as @pieces;
+    flat_map(@samples,([p,r]) => if(@r==0,[],
+        [circle(@p,@r,fill=@ink,stroke="none")])) as @caps;
+    group(concat(@pieces,@caps))
+}) as @trail;
+
+// Fit one column of labels, then put their centers back in input order.
+((ys,gap,lo,hi) => if(is_null(@ys),null,{
+    count(@ys) as @n;
+    filter([@gap],g => is_finite(@g) and @g>0 and is_finite(@lo) and is_finite(@hi)
+        and @hi-@lo>=max([0,@n-1])*@g) as [@fitting_gap];
+    filter([@ys],items => all(@items,y => is_finite(@y))) as [@finite_positions];
+    sort_by(zip_strict(range(0,@n),@finite_positions),p => last(@p)) as @ordered;
+    scan(@ordered,@lo-@fitting_gap,(a,p) => max([@a+@fitting_gap,last(@p)])) as @up;
+    scan(reverse(@up),@hi+@fitting_gap,(b,y) => min([@b-@fitting_gap,@y])) as @down;
+    zip_strict(@ordered,reverse(@down))
+        | sort_by(p => first(first(@p)))
+        | map(p => last(@p))
+})) as @spread;
+
+[["runs",@runs],["trail",@trail],["spread",@spread]]

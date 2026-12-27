@@ -118,6 +118,12 @@ matches the text column `panel` to
 each style's unique `key`. It returns nonempty groups in style order and keeps
 the input order within each group. See the [example](docs/INTEGRATIONS.md#分组库).
 
+For [line charts](docs/topics/line.md), use `interpolate="step-after"` to
+hold each observation until the next one, or `interpolate="monotone"`
+to connect increasing x positions with shape-preserving cubics.
+Import [lines.hxs](library/lines.hxs) for runs of valid observations,
+tapered strokes and label placement.
+
 For a project function, save `p => circle(@p,3,fill="accent")` in `dot.hxs`
 without a trailing semicolon. In the same directory, use this `main.hxs`.
 

@@ -2,6 +2,16 @@
 
 ## Unreleased - ReleaseDate
 
+Line series now support `interpolate="step-after"`, `"step-before"`,
+`"step-mid"` and `"monotone"`. The default `"linear"` keeps input order.
+Interpolation follows gap detection and axis mapping. Error bands require
+linear interpolation. A line's `fading` applies separately to each run.
+
+Terminal previews leave the initial full-page `bg` rectangle blank when
+it has square corners, no stroke or fade, and other items follow it.
+Faded strokes use dots. Terminal and PNG output skip fully transparent
+text, including tick labels inside a clipped overlay.
+
 Use `y_axis=options(categorical=true)` with `bar(x="value",y="category")`
 to draw horizontal bars. Categories run from top to bottom in first-seen
 order. Grouped bars keep empty slots, and stacks accumulate positive
@@ -22,12 +32,14 @@ and WASM compiler embed the same HXS sources. Use `import("marks.hxs") as @m;`
 for `dot` and `barred`, and `import("groups.hxs") as @by;` for
 `split(rows,styles,g)`. Use `import("table.hxs") as @table;` and
 `@table:rows(columns,rows)` to build records from inline arrays, preserving
-column order and cell types. All three work without a project file table.
+column order and cell types. Use
+`import("lines.hxs") as @lines;` for `runs`, `trail` and `spread`.
+All four work without a project file table.
 
 HXS files can import the final value of a local expression program with
 `import("./dot.hxs") as @dot;`. When migrating from an earlier 0.4 development
 build, add `./` to sibling imports, including local files named `marks.hxs`,
-`groups.hxs` or `table.hxs`. Bare names select only embedded libraries. Relative
+`groups.hxs`, `lines.hxs` or `table.hxs`. Bare names select only embedded libraries. Relative
 paths such as `lib/dot.hxs` still resolve inside the project. Diagnostics and profiles
 use names such as `std:marks.hxs` for embedded sources.
 

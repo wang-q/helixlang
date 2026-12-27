@@ -1,7 +1,8 @@
 //! Static terminal previews. Labels occupy whole cells above the geometry.
 use crate::{
     Figure,
-    ir::{Anchor, Item},
+    ir::{Anchor, Item, Paint},
+    palette,
     png::Layer,
 };
 use std::fmt::Write;
@@ -28,7 +29,7 @@ impl Default for Options {
 fn check(items: &[Item], nested: bool) -> Result<(), String> {
     for item in items {
         match item {
-            Item::Text { .. } if nested => {
+            Item::Text { color, .. } if nested && color.a != 0. => {
                 return Err("Terminal cannot place grouped or clipped labels".into());
             }
             Item::Math { .. } => return Err("Terminal cannot typeset formulas".into()),
@@ -101,6 +102,7 @@ fn wires(fig: &Figure, opt: &Options, t: Transform) -> Option<Vec<(u8, Ink)>> {
         if color.a != 1.
             || style.fill.is_some()
             || style.dash.is_some()
+            || style.fading.is_some()
             || style.double.is_some()
             || !matches!(style.arrow, crate::ir::Arrow::No)
             || style.width <= 0.
@@ -188,7 +190,14 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
     let mut labels = vec![None; cols * rows];
     check(&fig.items, false)?;
     let wires = wires(fig, opt, t);
-    let mut start = 0;
+    // A page painted with the default background would set every terminal dot.
+    let mut start = usize::from(matches!(
+        fig.items.first(),
+        Some(Item::Rect { min, max, radius: 0., style })
+            if fig.items.len() > 1 && *min == fig.bounds.min && *max == fig.bounds.max
+                && style.stroke.is_none() && style.fading.is_none()
+                && style.fill == palette::get("bg").map(Paint::Solid)
+    ));
     for (index, item) in fig.items.iter().enumerate() {
         let Item::Text {
             pos,
@@ -206,6 +215,9 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
             Layer::Items(&fig.items[start..index]).draw(&mut canvas, t, fig)?;
         }
         start = index + 1;
+        if color.a == 0. {
+            continue;
+        }
         if *rotate != 0.
             || !pos.is_finite()
             || (opt.ascii && !text.is_ascii())

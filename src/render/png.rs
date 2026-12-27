@@ -152,6 +152,7 @@ impl Canvas<'_> {
                         self.fill(&p, c, t)
                     }
                 }
+                Item::Text { color, .. } if color.a == 0. => {}
                 Item::Text {
                     pos,
                     anchor,

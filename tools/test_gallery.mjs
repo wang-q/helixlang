@@ -76,6 +76,22 @@ const panelSvg = panels.split('<!-- fig grouped-panels -->\n')[1].split('<!-- /f
 assert.equal(draw(grouped, panelData, true).plain_svg, panelSvg);
 assert.equal(draw(grouped, {...panelData, entry: 'groups.hxs', files: {}}).svg, panelSvg);
 
+// A standalone entry and a project must use the same embedded line operations.
+const lineDemo = file('../INTEGRATIONS.md').toString()
+  .split('### 折线库\n')[1].split('```hxs\n')[1].split('\n```')[0];
+const lineOutput = draw(lineDemo);
+assert.match(lineOutput.svg, /M -0\.8 -0\.6 L 27\.6 -41\.8/);
+assert.equal(lineOutput.result.text, '[44,20,32]');
+const badWidth = lineDemo.replace('[2,6]', '[2,-1]');
+const lineInput = {entry: 'line.hxs', files: {}};
+const widthError = compile(badWidth, lineInput).diagnostics[0];
+assert.equal(widthError.file, 'std:lines.hxs');
+assert.match(widthError.msg, /nonnegative_width.*`map` item 2.*line\.hxs:4:/s);
+const badOrder = "draw chart([0,0],[120,80])\n  | line(x=[0,1,1],y=[0,2,1],interpolate='monotone');";
+const orderError = compile(badOrder, lineInput).diagnostics[0];
+assert.equal(orderError.line, 2);
+assert.match(orderError.msg, /strictly increasing.*row 3/);
+
 // Horizontal bars still report physical columns and the original axis option.
 const rows = "draw chart([0,0],[200,80],y_axis=options(categorical=true))\n" +
   "    | bar(data=@rows,x='n',y='group');";
@@ -149,6 +165,11 @@ if (process.argv[3]) {
   assert.equal(host.compile(linked).svg, legendSvg.plain_svg);
   assert.equal(host.compile(grouped, panelData).svg, panelSvg);
   assert.equal(host.compile(inlineRows).svg, rowSvg);
+  const line = host.compile(lineDemo);
+  assert.equal(line.svg, lineOutput.svg);
+  assert.equal(line.result.text, lineOutput.result.text);
+  assert.deepEqual(host.compile(badWidth, lineInput).diagnostics[0], {...widthError});
+  assert.deepEqual(host.compile(badOrder, lineInput).diagnostics[0], {...orderError});
   // The worker constructs its diagnostic in a separate VM context.
   assert.deepEqual(host.compile(missingLabel, legendInput).diagnostics[0], {...labelError});
 }

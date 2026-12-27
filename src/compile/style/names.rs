@@ -1,5 +1,5 @@
 /// Names shared by drawing records, named arguments and diagnostics.
-pub const KEY_NAMES: [&str; 135] = [
+pub const KEY_NAMES: [&str; 136] = [
     "plane",
     "offset",
     "anchors",
@@ -25,6 +25,7 @@ pub const KEY_NAMES: [&str; 135] = [
     "error",
     "legend",
     "legend_key",
+    "interpolate",
     "ticks",
     "logarithmic",
     "categorical",

@@ -228,7 +228,7 @@ CLI 另测根目录外的符号链接、输出的硬链接和旧图保留。
 在仓库根目录运行以下命令。桌面示例用 Linux 或 macOS 的本机构建，三平台的正式打包命令见[发行流程](../../.github/workflows/publish.yml)。
 
 ```console
-$ cargo test --locked --test standard_library --test imports --test marks_library --test groups_library --test table_library
+$ cargo test --locked --test standard_library --test imports --test marks_library --test groups_library --test table_library --test lines_library
 $ cargo build --locked --release --bin hxs
 $ tar -czf target/hxs-local.tar.gz -C target/release hxs
 $ python3 tools/check_release.py target/hxs-local.tar.gz
@@ -236,7 +236,7 @@ $ python3 tools/package_wasm.py
 ```
 
 - [导入测试](../../tests/standard_library.rs)逐一导入 `library/*.hxs`，再给入口和项目文件取与标准库相同的名字。宿主只应收到项目文件的解析与读取请求。删除同名项目文件后，带 `./` 的声明仍应报错。
-- [桌面检查](../../tools/check_release.py)要求归档里只有 `hxs` 或 `hxs.exe`。脚本在临时目录编译一份图稿。入口用 `table.hxs` 建一行表，从 `groups.hxs` 返回的样式中取出半径 3，交给 `marks.hxs` 画左侧的圆。右侧圆的半径为 6，横线从 (28,10) 到 (32,10)。脚本另查树图 PNG 的格式和尺寸。
+- [桌面检查](../../tools/check_release.py)要求归档里只有 `hxs` 或 `hxs.exe`。脚本在临时目录编译一份图稿。入口用 `table.hxs` 建一行表，从 `groups.hxs` 返回的样式中取出半径 3，交给 `marks.hxs` 画左侧的圆。右侧圆的半径为 6，横线从 (28,10) 到 (32,10)。`lines.hxs` 去掉末尾空项后画变宽线段，检查轮廓的前两个顶点和全图四个圆。脚本另查树图 PNG 的格式和尺寸。
 - [Cargo 源码包](README.md#发布前核对)须保留 `library/*.hxs`。解包后重新编译并运行测试。
 - [WASM 检查](../../tools/test_gallery.mjs)在站点和解开的技能包中用同一份图稿核对 SVG、绘图来源与诊断。普通图稿只给正文和数据。项目相对路径另给 `entry` 和 `files`。
 
@@ -334,6 +334,21 @@ count(@table:rows(["i","v"],map(range(0,4096),i=>[@i,@i*2])))
 
 每次调用只检查一次表头。N 行、C 列时，输入行数组和新记录数组在转换时同时存在，输出共 N×C 个键值对。
 多组或多面板共用同一张表时，把 `rows` 的结果绑定在取组或逐面板绘制之前。内嵌数组和记录都占求值额度，大批数值散点沿用[数值表](large-data-graphics.md#四个散点系列共用图例)。
+
+## 折线库验收
+
+运行 `cargo test --locked --test lines_library --test lines`。函数签名和用法见[折线库](../INTEGRATIONS.md#折线库)。
+[库测试](../../tests/lines_library.rs)把 `import("lines.hxs")` 与 `import("./lines.hxs")` 放在同一份图稿中。
+前一份库从二进制程序取得，后一份只返回一个判定函数。把这个函数传给前一份库，得到两段观测，与直接给出的两段逐字节比较 SVG。
+
+| 调用 | 核对方法 |
+| --- | --- |
+| `runs` | 在 100 行上用 `abs(@r)>49` 判定。`WorkProfile` 中 `abs` 所在位置执行 100 次。改为 `[1,2,"bad",4]` 时诊断保留第 3 行。首尾空值和连续空值都不产生空段 |
+| `trail` | 从 (0,0) 到 (3,4) 的宽度由 2 变到 6，端点圆的半径分别为 1 和 3。交换端点和对应宽度后四个顶点的位置不变。长度不等时 `zip_strict` 拒绝输入。第二个宽度为负时指出 `std:lines.hxs` 的 `nonnegative_width`、第 2 项和入口调用处 |
+| `spread` | 四项高度都是 35，取间距 10 和范围 [0,40]，从上界推回得到 `[10,20,30,40]`。区间不足、间距非正或坐标非有限数时拒绝输入。交换顺序后检查输出仍与原记录配对 |
+
+[画廊回归](../../tools/test_gallery.mjs)从集成说明取出同一份图稿，复核变宽线段的轮廓、排字结果和负宽度的调用位置。
+另查折线插值时遇到重复横坐标的行号。真实输入、分组与组装的工作量见[折线图验收](data-graphics.md#折线图验收)。
 
 ## 实施顺序与验收
 
