@@ -476,7 +476,7 @@
    "file": "templates/36-import.hxs",
    "covers": "import",
    "source": "docs/spec/programs.md",
-   "line": 46,
+   "line": 47,
    "lock": "golden",
    "statements": [
     "import",

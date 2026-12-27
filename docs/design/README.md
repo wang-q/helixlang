@@ -25,6 +25,7 @@
 - [19 分层图形语法的参考实现对照](19-layered-graphics.md)暂存论文笔记、ggplot2、Altair 和 G2 的源码对照与复核程序。HXS 的[图表写法](../spec/chart.md)和[分层图形验收](../maintenance/data-graphics.md#分层图形验收)分别维护。
 - [G2 原例与图稿](19-layered-graphics.md#g2-原例与图稿)按图种列出原例、HXS 图稿和核对位置。查画法见[数据作图案例](../topics/README.md)。
 - [折线插值与区间厚度](../DESIGN.md#折线插值与区间厚度)、[统计量与图形的分工](../DESIGN.md#统计量与图形的分工)和[极坐标中的读数](../DESIGN.md#极坐标中的读数)说明图表、内置库和图稿各自计算哪些量。
+- [32 从平行坐标到流量图](32-parallel-charts.md)记录八组图的输入约定、参考例、位置计算与验收方法。
 - [大规模数据绘图实测](../maintenance/large-data-graphics.md)区分读表、表达式计量、系列构造与批量写出，记录百万点实测和分组试稿的规模边界。
 - [绘图库验收方法](../maintenance/hxs-libraries.md#修改绘图库时的验收方法)说明如何隔离重复计算、复测规模和判断是否需要 Rust 批量操作。
 - [库文件与静态导入](../DESIGN.md#库文件与静态导入)说明文件边界、求值与来源。另见[文件返回值的参考实现](../DESIGN.md#文件返回值的参考实现)和[内置标准库与单文件发行](../maintenance/hxs-libraries.md#内置标准库与单文件发行)。

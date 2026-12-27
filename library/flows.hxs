@@ -1,0 +1,107 @@
+// Ports are allocated in edge order. Each node has a separate cursor.
+((n,edges)=>{
+    filter([@n],k=>is_int(@k) and @k>=2 and @k<=2*count(@edges)) as [@size];
+    map(@edges,([a,b,w])=>{
+        filter([@w],v=>is_finite(@v) and @v>0 and @a!=@b and
+            all([@a,@b],i=>is_int(@i) and @i>=0 and @i<@size)) as [@weight];
+        [@a,@b,float(@weight)]
+    }) as @links;
+    flat_map(@links,([i,j,w])=>[[@i,@j,@w,false],[@j,@i,@w,true]]) as @ends;
+    collect_by(@ends,p=>first(@p)) | sort_by(p=>first(@p)) as @ordered;
+    filter([@ordered],xs=>count(@xs)==@size) as [@connected];
+    map(@connected,p=>{
+        last(@p) as @ports;
+        filter(@ports,e=>last(@e)) as @inbound;
+        filter(@ports,e=>last(@e)==false) as @outbound;
+        (rows=>sum(concat([0.0],map(@rows,e=>item(@e,2))))) as @amount;
+        @amount(@inbound) as @a;
+        @amount(@outbound) as @b;
+        filter([@a+@b],v=>is_finite(@v) and @v>0) as [@total];
+        [map(@inbound,e=>item(@e,1)),max([@a,@b]),@total]
+    }) as @nodes;
+    [@nodes,@links]
+}) as @graph;
+((amounts)=>window(scan(concat([0.0],@amounts),0.0,(s,v)=>@s+@v),2)) as @intervals;
+(ports=>{
+    zip_strict(range(0,count(@ports)),@ports) as @tagged;
+    collect_by(@tagged,p=>first(last(@p))) as @groups;
+    flat_map(@groups,([k,rows])=>{
+        @intervals(map(@rows,p=>last(last(@p)))) as @spans;
+        map(zip_strict(@rows,@spans),([row,span])=>{
+            filter([@span],p=>is_finite(last(@p)) and last(@p)>first(@p)) as [@valid];
+            [first(@row),@valid]
+        })
+    }) | sort_by(p=>first(@p)) | map(p=>last(@p))
+}) as @ports;
+
+((n,edges,width,height,gap)=>{
+    @graph(@n,@edges) as [@nodes,@links];
+    filter([@gap],g=>is_finite(@g) and @g>=0 and is_finite(@width) and @width>0
+        and is_finite(@height) and @height>0) as [@pad];
+    // After n-1 passes every edge must point to a later column.
+    reduce(range(1,@n),map(@nodes,p=>0),(ds,k)=>
+        map(@nodes,p=>max(concat([0],map(first(@p),i=>item(@ds,@i)+1))))) as @depth;
+    filter([max(@depth)],d=>all(@links,([i,j,w])=>item(@depth,@i)<item(@depth,@j))) as [@end];
+    map(@nodes,p=>item(@p,1)) as @sizes;
+    collect_by(range(0,@n),i=>item(@depth,@i)) as @cols;
+    min(map(@cols,([k,ids])=>(@height-(count(@ids)-1)*@pad)/
+        sum(map(@ids,i=>item(@sizes,@i))))) as @scale;
+    filter([@scale],s=>is_finite(@s) and @s>0) as [@unit];
+    @ports(zip_strict(@depth,map(@sizes,v=>@v*@unit+@pad))) as @ranges;
+    map(zip_strict(@depth,@ranges,@sizes),([d,p,v])=>
+        [@d/@end*@width,first(@p),first(@p)+@unit*@v]) as @boxes;
+    @ports(map(@links,([i,j,w])=>[@i,@w])) as @out;
+    @ports(map(@links,([i,j,w])=>[@j,@w])) as @in;
+    map(zip_strict(@links,@out,@in),([e,a,b])=>{
+        item(@boxes,first(@e)) as @left;
+        item(@boxes,item(@e,1)) as @right;
+        item(@left,1)+@unit*first(@a) as @lo;
+        item(@right,1)+@unit*first(@b) as @hi;
+        filter([last(@e)*@unit],w=>first(@left)<first(@right)
+            and @lo+@w>@lo and @hi+@w>@hi) as [@thickness];
+        [first(@left),@lo,first(@right),@hi,@thickness]
+    }) as @bands;
+    [@boxes,@bands]
+}) as @sankey;
+((n,edges,gap)=>{
+    @graph(@n,@edges) as [@nodes,@links];
+    filter([@gap],g=>is_finite(@g) and @g>=0 and @g*@n<360) as [@pad];
+    map(@nodes,p=>last(@p)) as @totals;
+    filter([sum(@totals)],t=>is_finite(@t)) as [@total];
+    (360-@n*@pad)/@total as @unit;
+    map(zip_strict(range(0,@n),@intervals(@totals)),([i,p])=>
+        map(@p,v=>90-@i*@pad-@unit*@v)) as @arcs;
+    @ports(flat_map(@links,([i,j,w])=>[[@i,@w],[@j,@w]])) as @spans;
+    map(zip_strict(@links,range(0,count(@links))),([e,i])=>{
+        map(item(@spans,2*@i),v=>first(item(@arcs,first(@e)))-@unit*@v) as @left;
+        map(item(@spans,2*@i+1),v=>first(item(@arcs,item(@e,1)))-@unit*@v) as @right;
+        filter([@left,@right],p=>first(@p)>last(@p)) as [@from,@to];
+        concat(@from,@to)
+    }) as @bands;
+    [@arcs,@bands]
+}) as @chord;
+
+// Sample both sides at identical parameters to preserve vertical thickness.
+(row=>{
+    @row as [@x,@y,@u,@v,@h];
+    filter([@h],a=>@a>0 and @x<@u and all(@row,z=>is_finite(@z))) as [@size];
+    map(range(0,25),i=>{
+        @i/24 as @t;
+        [@x+(@u-@x)*@t,@y+(@v-@y)*@t*@t*(3-2*@t)]
+    }) as @side;
+    concat(@side,map(reverse(@side),([a,b])=>[@a,@b+@size]))
+}) as @ribbon;
+((row,r)=>{
+    @row as [@a,@b,@c,@d];
+    filter([@r],v=>is_finite(@v) and @v>0 and @a>@b and @c>@d
+        and all(@row,x=>is_finite(@x))) as [@radius];
+    ((s,e)=>map(range(0,25),i=>polar(@s+(@e-@s)*@i/24,@radius))) as @arc;
+    ((p,q)=>map(range(1,24),i=>{
+        @i/24 as @t;
+        map(zip_strict(@p,@q),([x,y])=>(1-@t)*(1-@t)*@x+@t*@t*@y)
+    })) as @curve;
+    @arc(@a,@b) as @left;
+    @arc(@c,@d) as @right;
+    concat(@left,@curve(last(@left),first(@right)),@right,@curve(last(@right),first(@left)))
+}) as @bridge;
+[["sankey",@sankey],["chord",@chord],["ribbon",@ribbon],["bridge",@bridge]]

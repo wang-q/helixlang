@@ -139,6 +139,11 @@ and `palette` options. Use [bins.hxs](library/bins.hxs) for
 [Pie and rose charts](docs/topics/pie.md) and
 [radar and radial charts](docs/topics/radar.md) use the bundled
 `sectors.hxs` and `radial.hxs` libraries.
+Other bundled libraries cover [parallel coordinates](docs/topics/parallel.md),
+[funnels and pyramids](docs/topics/stages.md), [bullets and sparklines](docs/topics/micro.md),
+[candlesticks](docs/topics/stocks.md), [vectors and wind barbs](docs/topics/vectors.md),
+[contour lines and filled bands](docs/topics/contours.md), [set intersections](docs/topics/sets.md)
+and [Sankey and chord diagrams](docs/topics/flows.md).
 
 For a project function, save `p => circle(@p,3,fill="accent")` in `dot.hxs`
 without a trailing semicolon. In the same directory, use this `main.hxs`.

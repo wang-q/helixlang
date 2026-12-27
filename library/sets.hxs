@@ -1,0 +1,11 @@
+// Tag each member once per set, then count equal lists of set indices.
+(sets=>{
+    filter([@sets],xs=>count(@xs)>=2 and all(@xs,s=>is_list(@s)
+        and all(@s,v=>is_null(@v)==false))) as [@groups];
+    flat_map(zip_strict(range(0,count(@groups)),@groups),([i,s])=>
+        map(unique(@s),v=>[@v,@i])) as @pairs;
+    collect_by(@pairs,p=>first(@p))
+        | map(g=>map(last(@g),p=>last(@p)))
+        | frequency()
+}) as @regions;
+[["regions",@regions]]

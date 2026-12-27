@@ -1,0 +1,32 @@
+((p,uv,k)=>{
+    filter([@k],s=>is_finite(@s) and @s>0) as [@scale];
+    @p as [@x,@y];
+    map(zip_strict([@x,@y],@uv),([a,b])=>{
+        filter([float(@a)+@b*@scale],v=>is_finite(@v)) as [@x];
+        @x
+    })
+}) as @tip;
+(speed=>{
+    filter([@speed],v=>is_finite(@v) and @v>=0) as [@knots];
+    floor(@knots/5+0.5) as @units;
+    [floor(@units/10),floor((@units%10)/2),@units%2]
+}) as @feathers;
+((bearing,speed,length,ink)=>{
+    filter([@length],v=>is_finite(@v) and @v>0 and is_finite(@bearing)) as [@r];
+    @feathers(@speed) as [@flags,@full,@half];
+    2*@flags+@full+@half as @slots;
+    if(@slots==0,group([circle([0,0],@r/10,stroke=@ink,width=1.6)]),{
+        @r/max([7,@slots+1]) as @step;
+        group(concat([line([0,0],[@r,0],stroke=@ink,width=1.6)],
+            map(range(0,int(@flags)),i=>{
+                @r-2*@i*@step as @x;
+                line([@x,0],[@x,@r*0.35],[@x-2*@step,0],close=true,stroke="none",fill=@ink)
+            }),
+            map(range(0,int(@full+@half)),i=>{
+                @r-(2*@flags+@i+if(@slots==1 and @half==1,1,0))*@step as @x;
+                if(@i<@full,1,0.5) as @f;
+                line([@x,0],[@x+@step*@f,@r*0.35*@f],stroke=@ink,width=1.6)
+            })),rotate=90-@bearing)
+    })
+}) as @barb;
+[["tip",@tip],["feathers",@feathers],["barb",@barb]]

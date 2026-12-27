@@ -1,0 +1,58 @@
+// Fixed SW-NE diagonal. Keep z until both cuts have been applied.
+((rows,dx,dy)=>{
+    count(first(@rows)) as @w;
+    filter([count(@rows)],n=>@w>=2 and @n>=2 and is_finite(@dx) and @dx>0
+        and is_finite(@dy) and @dy>0 and is_finite(@dx*(@w-1)) and is_finite(@dy*(@n-1))) as [@h];
+    map(zip_strict(range(0,@h),@rows),([j,row])=>
+        map(zip_strict(range(0,@w),@row),([i,v])=>{
+            filter([@v],z=>is_finite(@z)) as [@level];
+            [@i*@dx,@j*@dy,@level]
+        })) as @vertices;
+    flat_map(window(@vertices,2),([a,b])=>
+        flat_map(window(zip_strict(@a,@b),2),([left,right])=>
+            [[first(@left),first(@right),last(@right)],
+             [first(@left),last(@right),last(@left)]]))
+}) as @grid;
+(poly=>window(concat(@poly,[first(@poly)]),2)) as @edges;
+((p,q,h)=>{
+    if(last(@p)<last(@q),[@p,@q],[@q,@p]) as [@a,@b];
+    if(@h==last(@b),@b,{
+        float(last(@b))-last(@a) as @dz;
+        if(is_finite(@dz),(float(@h)-last(@a))/@dz,
+            (@h/2-last(@a)/2)/(last(@b)/2-last(@a)/2)) as @t;
+        [first(@a)+@t*(first(@b)-first(@a)),
+            item(@a,1)+@t*(item(@b,1)-item(@a,1)),@h]
+    })
+}) as @cross;
+(poly=>map(@poly,p=>[first(@p),item(@p,1)])) as @xy;
+((mesh,level)=>{
+    filter([@level],v=>is_finite(@v)) as [@h];
+    flat_map(@mesh,tri=>{
+        filter(@edges(@tri),([p,q])=>(last(@p)<@h)!=(last(@q)<@h)) as @hits;
+        if(count(@hits)==0,[],{
+            @xy(map(@hits,([p,q])=>@cross(@p,@q,@h))) as @seg;
+            @seg as [@a,@b];
+            // Adjacent triangles traverse a shared edge in opposite directions.
+            if(@a==@b,[],[if(first(@a)<first(@b) or
+                (first(@a)==first(@b) and last(@a)<last(@b)),@seg,reverse(@seg))])
+        })
+    }) | unique()
+}) as @isolines;
+((poly,h,above)=>flat_map(@edges(@poly),([p,q])=>{
+    (last(@p)>=@h)==@above as @in_p;
+    (last(@q)>=@h)==@above as @in_q;
+    concat(if(@in_p,[@p],[]),if(@in_p==@in_q or last(@p)==@h or last(@q)==@h,
+        [],[@cross(@p,@q,@h)]),if(@above==false and last(@p)==@h,[@p],[]))
+})) as @clip;
+((mesh,lo,hi)=>{
+    filter([@lo],v=>is_finite(@v) and is_finite(@hi) and @v<@hi) as [@lower];
+    flat_map(@mesh,tri=>{
+        map(@tri,p=>last(@p)) as @z;
+        if(max(@z)<@lower or min(@z)>=@hi,[],{
+            if(min(@z)>=@lower,@tri,@clip(@tri,@lower,true)) as @p;
+            if(max(@z)<@hi,@p,@clip(@p,@hi,false)) as @q;
+            if(count(@q)<3,[],[@xy(@q)])
+        })
+    })
+}) as @band;
+[["grid",@grid],["isolines",@isolines],["band",@band]]

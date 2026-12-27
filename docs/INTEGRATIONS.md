@@ -402,6 +402,52 @@ draw chart([0,0],[180,80])
 
 `tracks(values,limit,[a,b],span)` 从内向外等分环带。每项返回内半径、外半径、起角和终角。起角为 90°，顺时针转过 `span × value / limit` 度。上限为正，数值从 0 到上限，角跨度大于 0 且不超过 360°。完整的背景圈可用粗描边圆，部分进度用弧或环扇。见[同一圈上的累计](topics/radar.md#在同一个环带上累计年龄组)。
 
+### 平行坐标与阶段库
+
+[`parallel.hxs`](../library/parallel.hxs) 的 `points(values,domains,spacing,height)` 从横坐标零起，每隔 spacing 放一根轴。
+每轴给出底端和顶端的读数，两端不同，可以降序。轴数至少为二，各列数值必须落在对应量程内。间距和高度为正。
+返回每轴一个点，缺测值 `null` 在原位保留。用 [`runs` 分段](topics/parallel.md#缺测留在原轴)后分别画线。
+
+[`stages.hxs`](../library/stages.hxs) 的 `bands(values,width,step)` 取至少两次非负计数，以最大值对应正宽度 width。
+首条边的中点为原点，向下每隔正距离 step 取一条边。返回每对相邻边的四个顶点，从左上角沿顺时针排列。
+全零列不能定宽。`rates(values)` 逐对用后项除以前项，前项为零返回 `null`。见[阶段转化率](topics/stages.md#从上一级求转化率)。
+
+### 小图与交易库
+
+[`micro.hxs`](../library/micro.hxs) 的 `bullet(ends,value,target,w,h,ink)` 返回左下角在原点的组。
+背景分界从零开始，ends 只列严格递增的正上界。实绩与目标在零和末界之间，含两端。
+`spark(values,[lo,hi],w,h)` 把至少两个范围内的值等间距放在宽 w、高 h 的框中，返回折线顶点。
+宽高为正，上限高于下限。见[多行指标](topics/micro.md#把趋势放在表格里)。
+
+[`stocks.hxs`](../library/stocks.hxs) 的 `prices([open,high,low,close],[lo,hi],height)` 在递增的价格范围内把四价依次换到零与正高度 height 之间。
+`candle(ys,width,ink)` 接收换算后的四个位置，在横坐标零处画影线和指定全宽的实体，返回组。
+两处都要求开收位于最低与最高之间。平盘保留横线，全日同价省略影线。日期间隔和成交量的数值范围由[图稿](topics/stocks.md)决定。
+
+### 向量与标量场库
+
+[`vectors.hxs`](../library/vectors.hxs) 的 `tip([x,y],[u,v],k)` 返回加上 k 倍分量的终点，k 为正。
+`feathers(speed)` 将非负节数就近取整到五节，正中间向上取，返回旗、长羽、短羽的数量。
+`barb(bearing,speed,length,ink)` 以正北为零，按顺时针的来向角画正长度的杆，返回以站点为原点的组。取整为零时画圈。见[风羽](topics/vectors.md#从来向和节数读风羽)。
+
+[`contours.hxs`](../library/contours.hxs) 的 `grid(rows,dx,dy)` 从原点向右、向上按两个正间距放置矩阵样本。至少两行两列，行长相同，读数有限。
+每格按左下到右上的对角线剖分，返回一组三角形，各顶点保留横坐标、纵坐标和原值。
+`isolines(mesh,h)` 返回低于 h 和其余部分之间的线段，单点接触不画。
+`band(mesh,lo,hi)` 返回下闭上开区间内的多边形，要求 lo 小于 hi。相邻多边形共边。上界处的平坦面归入下一档。
+两种结果都按三角形给出，未合并为整条路径，适合[小网格](topics/contours.md)。
+
+### 集合与流量库
+
+[`sets.hxs`](../library/sets.hxs) 的 `regions(sets)` 接收至少两个成员数组。缺测成员应先筛掉，传入 `null` 报错。按首次遇到成员的顺序列出非空区域。
+每项为集合编号数组和该区域的成员数，编号从零开始。成员重复出现只算一次。见[交集矩阵](topics/sets.md#用点阵标出每根柱的成员归属)。
+
+[`flows.hxs`](../library/flows.hxs) 用 `[起点,终点,流量]` 表示边，流量为有限正数。编号为零到 n−1 的整数。
+至少两个节点，每个节点都要出现在边表中，不接受自环。两种布局都返回一对数组，第一项按节点编号排列，第二项按边表次序排列。见[流量图](topics/flows.md)。
+
+- `sankey(n,edges,width,height,gap)` 按最长前驱距离从左到右分列。同列从下往上按编号排列，间距 gap 非负。画幅宽高为正，扣除间距后各列都要有空间。拒绝有向环。节点为横坐标、下沿和上沿。边为起点横坐标、起点下沿、终点横坐标、终点下沿和带宽。
+- `ribbon(edge)` 用同一组横坐标分别取上下两条边，返回可闭合的轮廓。沿横向比例 t，纵向变化比例为 `t²(3−2t)`。在两端与水平方向相切。
+- `chord(n,edges,gap)` 从正上方顺时针排节点，gap 是相邻两项之间的非负角度，所有间隔之和小于 360°。每个节点给起止角，每条边依次给起点和终点各自的起止角。可以有往返流量。
+- `bridge(edge,r)` 按正半径 r 取两段圆弧，用以原点为控制点的二次曲线相连。和 `ribbon` 一样，每段曲线等分为 24 段，交给 `line` 时写 `close=true`。
+
 ### 按样式表组装柱形系列
 
 [两列计数](topics/groups.md#两列计数共用一条分类轴)已在同一行时，分别写两条 `bar` 即可。
