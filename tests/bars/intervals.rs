@@ -2,7 +2,8 @@ use super::*;
 
 #[test]
 fn waterfall_uses_the_previous_end_and_starts_the_total_at_zero() {
-    let fig = topic("bar/waterfall", "monthly-profit");
+    let source = example("topics/bar", "monthly-profit");
+    let fig = compile(&source).unwrap();
     let v = rects(&fig);
     let ends: [i32; 13] = [
         0, 387264, 1159360, 1797435, 1586049, 1447914, 1180676, 1612082, 1975100,
@@ -24,11 +25,11 @@ fn waterfall_uses_the_previous_end_and_starts_the_total_at_zero() {
         }
     }
     corners(v[12], 778., 0., 822., 316.4946);
-    let fig = redraw(
-        "bar/waterfall",
-        "monthly-profit",
+    let sample = data(
+        "waterfall",
         "month\tprofit\nJan\t-250000\nFeb\t250000\nMar\t0\n",
     );
+    let fig = compile_with(after_table(&source, "waterfall"), &sample).unwrap();
     let v = rects(&fig);
     assert_eq!(v.len(), 2);
     corners(v[0], 10., -25., 54., 0.);
@@ -47,17 +48,22 @@ fn waterfall_uses_the_previous_end_and_starts_the_total_at_zero() {
 
 #[test]
 fn microsecond_intervals_share_a_task_without_losing_gaps_or_overlaps() {
-    let fig = topic("bar/tasks", "task-spans");
+    let source = example("topics/bar", "task-spans");
+    let fig = compile(&source).unwrap();
     let v = rects(&fig);
     assert_eq!(v.len(), 2);
     corners(v[0], 12.3, 6., 67.8, 26.);
     corners(v[1], 112.3, 6., 267.8, 26.);
     close(v[1].0.x - v[0].1.x, 44.5);
-    let rows = |s: &str| {
-        format!("task\tstart\tend\tstatus\nA\t50\t600\t0\nA\t{s}\t1\nB\t250\t250\t0\n")
+    let drawing = after_table(&source, "tasks");
+    let draw = |s: &str| {
+        let tsv = format!(
+            "task\tstart\tend\tstatus\nA\t50\t600\t0\nA\t{s}\t1\nB\t250\t250\t0\n"
+        );
+        compile_with(drawing, &data("tasks", &tsv))
     };
     for start in [500, 600] {
-        let fig = redraw("bar/tasks", "task-spans", &rows(&format!("{start}\t1100")));
+        let fig = draw(&format!("{start}\t1100")).unwrap();
         let v = rects(&fig);
         assert_eq!(v.len(), 2);
         assert!(texts(&fig).contains(&"B"));
@@ -65,7 +71,8 @@ fn microsecond_intervals_share_a_task_without_losing_gaps_or_overlaps() {
         corners(v[1], start as f32 / 10., 38., 110., 58.);
     }
     for bad in ["301\t300", "-1\t100", "100\t3001"] {
-        reject("bar/tasks", "task-spans", &rows(bad), "A");
+        let ds = draw(bad).unwrap_err();
+        assert!(ds.iter().any(|d| d.msg.contains("A #2")), "{ds:?}");
     }
 }
 

@@ -5,20 +5,20 @@
 
 | 要比较的量 | 图例 | 数据表 |
 | --- | --- | --- |
-| 各项的大小 | [从零起量](#保留最短的柱) · [条内外的标签](#按字母倒序标频率) · [选中一项](#给选中的字母加描边) | [字母频率](bar/letters.tsv) |
+| 各项的大小 | [从零起量](#保留最短的柱) · [条内外的标签](#按字母倒序标频率) · [选中一项](#给选中的字母加描边) | 首图内嵌，后两图用[字母频率表](bar/letters.tsv) |
 | 同一月份的两项读数 | [并排](#比较同一个月的两项读数) · [堆叠](#比较接缝和顶端) · [突出一组](#只突出一个城市) · [只留一组](#只保留一个城市) · [内缩和阴影](#堆叠段的内缩和外轮廓) | [双城降雨](bar/rain.tsv) |
 | 地区的名次与组成 | [按总量](#按总人口排地区) · [按单组峰值](#按人数最多的年龄组取前六名) · [横向堆叠](#从上往下读总人口) · [换算占比](#按各地区原总量换算占比) | [地区人口](bar/population.tsv) |
 | 零线两侧的人数 | [年龄金字塔](#在同一零线两侧比较人数) | [分年龄人数](bar/pyramid.tsv) |
 | 正负两侧的累计值 | [分开堆叠](#先核对靠近零线的两段) · [外端圆角](#只给最外端倒圆) | [收支比例](bar/balance.tsv) |
-| 一串增减量 | [瀑布图](#由本月增减量求两个端点) | [逐月收支](bar/waterfall.tsv) |
-| 起止时刻与时长 | [同一行的多个时段](#同一行保留多个时段) · [上下两条时间轴](#让上下刻度对齐) | [任务时段](bar/tasks.tsv) · [年代表](bar/history.tsv) |
+| 一串增减量 | [瀑布图](#由本月增减量求两个端点) | 逐月收支（内嵌） |
+| 起止时刻与时长 | [同一行的多个时段](#同一行保留多个时段) · [上下两条时间轴](#让上下刻度对齐) | 任务时段（内嵌） · [年代表](bar/history.tsv) |
 | 类别的权重 | [按权重分配位置](#把整段宽度分给各国) · [等距变宽柱](#让类别中心等距) | [国家和 GDP](bar/gdp.tsv) |
 | 总量和组内占比 | [用面积表示计数](#用面积表示计数) | [市场和顾客](bar/markets.tsv) |
 | 短柱的实际读数 | [原值](#按原值画柱) · [最小显示高度](#把显示高度限制在至少-50) | [销量](bar/sales.tsv) |
 | 跨多个量级的读数 | [对数区间](#从正数起量的对数区间) · [连续轴](#保留连续数值轴) · [两处断轴](#在两处省去没有端点的范围) | [字母频率](bar/letters.tsv) · [每周记录](bar/week.tsv) |
 
-第一张图把[数据写在图稿里](../spec/data.md#在图稿中写表)。把第一段 `hxs` 保存为 `letters.hxs`，只需运行 `hxs letters.hxs`。
-其余图稿按上表选用 TSV。例如把[第二段](#按字母倒序标频率)保存为 `rank.hxs`，在仓库根目录运行下列命令。
+上表标为「内嵌」的图把[数据写在图稿里](../spec/data.md#在图稿中写表)，可以单独运行。例如把第一段 `hxs` 保存为 `letters.hxs`，运行 `hxs letters.hxs`。
+其余图稿用 `--data` 读入上表所列的 TSV。例如把[第二段](#按字母倒序标频率)保存为 `rank.hxs`，在仓库根目录运行下列命令。
 
 ```console
 $ hxs rank.hxs --data docs/topics/bar/letters.tsv -o out/rank.svg
@@ -3421,14 +3421,21 @@ Lyu 的 `gain_big` 只有 1%，高 4，读数写在柱顶之外。
 
 ### 由本月增减量求两个端点
 
-[收支表](bar/waterfall.tsv)取自 G2 [瀑布图](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range/)，按月份保留十二项 `profit`。原表没有注明币种，示例不换算货币单位。表里没有合计行。
+逐月收支取自 G2 [瀑布图](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range/)。图稿只列出月份和当月收支 `profit`，由这十二行求合计。原表没有注明币种，示例不换算货币单位。
 
 `scan` 依次加上当月收支，返回各月月末的累计值。第一次从零开始，以后各月从上月末开始。
 用变化方向选颜色，用较小值和较大值定矩形下边和上边。每 10,000 个单位占一个逻辑像素。
 纵轴按 500,000 取整到能容纳全部端点，轴上用 `M` 表示百万。最后另画一根从零量起的合计柱。
 
-<!-- data waterfall -->
 ```hxs
+import("table.hxs") as @table;
+@table:rows(["month","profit"],[
+    ["Jan",387264],  ["Feb",772096],  ["Mar",638075],
+    ["Apr",-211386], ["May",-138135], ["Jun",-267238],
+    ["Jul",431406],  ["Aug",363018],  ["Sep",-224638],
+    ["Oct",-299867], ["Nov",607365],  ["Dec",1106986]
+]) as @waterfall;
+
 scan(@waterfall,0,(s,r) => @s+@r:profit) as @ends;
 concat([0],@ends) as @starts;
 concat(@ends,[last(@ends)]) as @stops;
@@ -3565,7 +3572,7 @@ each zip_strict(range(0,@n+1),@names,@starts,@stops) as [@i,@name,@prev,@end] {
 
 ### 同一行保留多个时段
 
-[时段表](bar/tasks.tsv)取自 G2 [微秒区间图](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range-micro/)。
+任务 `task0` 的两个时段取自 G2 [微秒区间图](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range-micro/)。
 以 `2023-06-28 03:30:33.900000` 为原点，把起止时刻写成相对微秒数。首段开始时刻为 `03:30:33.900123`，表中写 123。
 先做这一步，再把数值[交给图稿](../spec/chart.md#数值精度)。
 
@@ -3573,8 +3580,13 @@ each zip_strict(range(0,@n+1),@names,@starts,@stops) as [@i,@name,@prev,@end] {
 横轴长 300，范围为 0 到 3000 微秒。每行高 32。蓝色表示状态 0，橙色表示状态 1。
 检查端点和状态后再求差，倒序或越界时用任务名和组内序号定位。零时长保留任务名，省去矩形。相接处没有留白，重叠时后画的段盖在上面。
 
-<!-- data tasks -->
 ```hxs
+import("table.hxs") as @table;
+@table:rows(["task","start","end","status"],[
+    ["task0",123,678,0],
+    ["task0",1123,2678,1]
+]) as @tasks;
+
 group_by(@tasks,r => @r:task) as @groups;
 count(@groups) as @n;
 draw rect([-66,-32],[330,32*@n+27],fill="bg",stroke="none");

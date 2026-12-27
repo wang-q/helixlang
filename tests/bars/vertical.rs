@@ -23,7 +23,7 @@ fn inline_letters_match_the_tsv_before_and_after_rendering() {
     use helixlang::{execute, execute_with, svg};
 
     let source = example("topics/bar", "letter-frequency");
-    let (_, drawing) = source.split_once("as @letters;").unwrap();
+    let drawing = after_table(&source, "letters");
     // Compare unrounded values by name. The TSV reader sorts record keys.
     let values = "map(@letters,r => [@r:letter,@r:frequency])";
     let vars = data("letters", &doc("topics/bar/letters.tsv"));

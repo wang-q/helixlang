@@ -31,6 +31,14 @@ fn example(page: &str, slug: &str) -> String {
         .to_owned()
 }
 
+// Keep the drawing unchanged when testing an inline example with a different table.
+fn after_table<'a>(source: &'a str, name: &str) -> &'a str {
+    source
+        .split_once(&format!("as @{name};"))
+        .unwrap_or_else(|| panic!("missing inline table @{name}"))
+        .1
+}
+
 fn data(name: &str, tsv: &str) -> Vars {
     Vars::from([(name.into(), table::read(tsv).unwrap().rows)])
 }
