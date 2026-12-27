@@ -1,0 +1,9 @@
+((columns,rows) => if(is_null(@columns) or is_null(@rows),null,{
+    // Each text key must occur exactly once, even for a table with no rows.
+    group_by(@columns,name => @name) | map(entry => {
+        last(@entry) as [@unique_column];
+        @unique_column
+    }) as @header;
+    map(@rows,row => zip_strict(@header,@row))
+})) as @rows;
+[["rows",@rows]]

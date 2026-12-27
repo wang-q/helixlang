@@ -228,7 +228,7 @@ CLI 另测根目录外的符号链接、输出的硬链接和旧图保留。
 在仓库根目录运行以下命令。桌面示例用 Linux 或 macOS 的本机构建，三平台的正式打包命令见[发行流程](../../.github/workflows/publish.yml)。
 
 ```console
-$ cargo test --locked --test standard_library --test imports --test marks_library --test groups_library
+$ cargo test --locked --test standard_library --test imports --test marks_library --test groups_library --test table_library
 $ cargo build --locked --release --bin hxs
 $ tar -czf target/hxs-local.tar.gz -C target/release hxs
 $ python3 tools/check_release.py target/hxs-local.tar.gz
@@ -236,7 +236,7 @@ $ python3 tools/package_wasm.py
 ```
 
 - [导入测试](../../tests/standard_library.rs)逐一导入 `library/*.hxs`，再给入口和项目文件取与标准库相同的名字。宿主只应收到项目文件的解析与读取请求。删除同名项目文件后，带 `./` 的声明仍应报错。
-- [桌面检查](../../tools/check_release.py)要求归档里只有 `hxs` 或 `hxs.exe`。脚本在临时目录编译一份图稿。入口从 `groups.hxs` 返回的样式中取出半径 3，交给 `marks.hxs` 画左侧的圆。右侧圆的半径为 6，横线从 (28,10) 到 (32,10)。脚本另查树图 PNG 的格式和尺寸。
+- [桌面检查](../../tools/check_release.py)要求归档里只有 `hxs` 或 `hxs.exe`。脚本在临时目录编译一份图稿。入口用 `table.hxs` 建一行表，从 `groups.hxs` 返回的样式中取出半径 3，交给 `marks.hxs` 画左侧的圆。右侧圆的半径为 6，横线从 (28,10) 到 (32,10)。脚本另查树图 PNG 的格式和尺寸。
 - [Cargo 源码包](README.md#发布前核对)须保留 `library/*.hxs`。解包后重新编译并运行测试。
 - [WASM 检查](../../tools/test_gallery.mjs)在站点和解开的技能包中用同一份图稿核对 SVG、绘图来源与诊断。普通图稿只给正文和数据。项目相对路径另给 `entry` 和 `files`。
 
@@ -314,6 +314,27 @@ for target in ("target/release/hxs", "target/wasm-dist/hxswasm.wasm"):
 
 [单文件发行检查](#内置标准库与单文件发行)用分组结果中的半径调用标记库。站点和技能包另核对缺少样式键的诊断。
 
+## 表格库验收
+
+运行 `cargo test --locked --test table_library --test bars --test grouped_series`。
+[表格库](../../library/table.hxs)用 `group_by` 检查列名是否为文本，按首次出现的次序取出各组，每组须能解构成 `[@unique_column]`。
+重名时诊断指向这一处解构，给出组序号。列名通过检查后，`zip_strict` 将每行与表头配对。长行和短行的诊断都给出列数和本行项数，外层 `map` 给出从 1 开始的行号。
+
+[字母频率](../topics/bar.md#保留最短的柱)从图稿和 `letters.tsv` 分别取得 26 行。两次编译的 SVG 均为 12,378 字节，逐字节相同。
+[单点组](../INTEGRATIONS.md#单点组排在图例第一行)分别建立观测表和样式表。把观测行倒排后，A 组的散点按相反次序绘制，图例第一项仍为 B。
+
+将以下代码保存为 `rows.hxs`，把 4096 依次换成 0、64、512 和 4096，运行 `target/release/hxs rows.hxs --profile`。
+在 Linux x86_64、HelixLang 0.4.0 开发版和 HelixExpr 0.2.1 上，四次的 `charged` 分别为 105、1641、12393 和 98409。
+这些数包含构造输入数组和取行数的工作量。回归只检查结果和行数增加时的增长幅度。
+
+```hxs
+import("table.hxs") as @table;
+count(@table:rows(["i","v"],map(range(0,4096),i=>[@i,@i*2])))
+```
+
+每次调用只检查一次表头。N 行、C 列时，输入行数组和新记录数组在转换时同时存在，输出共 N×C 个键值对。
+多组或多面板共用同一张表时，把 `rows` 的结果绑定在取组或逐面板绘制之前。内嵌数组和记录都占求值额度，大批数值散点沿用[数值表](large-data-graphics.md#四个散点系列共用图例)。
+
 ## 实施顺序与验收
 
 | 阶段 | 要做的事 | 通过条件 |
@@ -346,7 +367,7 @@ for target in ("target/release/hxs", "target/wasm-dist/hxswasm.wasm"):
 修改[数据图与库函数](../HXS-STYLE.md)时，在仓库根目录核对分组、数值表、库文件和[混合长表示例](../INTEGRATIONS.md#从一张混合长表绘制分组散点)。
 
 ```console
-$ cargo test --locked --test grouped_series --test groups_library --test columns
+$ cargo test --locked --test grouped_series --test groups_library --test table_library --test columns
 $ python3 tools/test_grouped_grid.py
 ```
 

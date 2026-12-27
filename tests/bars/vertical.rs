@@ -16,8 +16,22 @@ fn one_series_keeps_the_centers_when_the_value_column_changes() {
             corners(rects[i], left, 0., left + 64., n as f32 / 10.);
         }
     }
-    let fig = topic("bar/letters", "letter-frequency");
-    let rects = bars(&fig, 960.);
+}
+
+#[test]
+fn inline_letters_match_the_tsv_before_and_after_rendering() {
+    use helixlang::{execute, execute_with, svg};
+
+    let source = example("topics/bar", "letter-frequency");
+    let (_, drawing) = source.split_once("as @letters;").unwrap();
+    // Compare unrounded values by name. The TSV reader sorts record keys.
+    let values = "map(@letters,r => [@r:letter,@r:frequency])";
+    let vars = data("letters", &doc("topics/bar/letters.tsv"));
+    let inline = execute(&format!("{source}\n{values}")).unwrap();
+    let external = execute_with(&format!("{drawing}\n{values}"), &vars).unwrap();
+    assert_eq!(inline.result, external.result);
+    assert_eq!(svg::to_svg(&inline.figure), svg::to_svg(&external.figure));
+    let rects = bars(&inline.figure, 960.);
     assert_eq!(rects.len(), 26);
     for (i, r) in rects.iter().enumerate() {
         close((r.0.x + r.1.x) * 0.5, (i as f32 + 0.5) * 960. / 26.);

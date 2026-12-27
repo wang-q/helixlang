@@ -91,6 +91,9 @@ draw @marks:barred("warm",6,2) | with(at=[30,10]);
 ```
 
 不含 `/` 的文件名只查标准库。[标记库](library/marks.hxs)提供实心圆和带横线的圆，可用于[普通放置、散点和图例](docs/INTEGRATIONS.md#标记库)。
+用 `import("table.hxs") as @table;` 导入[表格库](library/table.hxs)，可把[柱状图的数据写进图稿](docs/topics/bar.md#保留最短的柱)。
+例如 `@table:rows(["id","x"],[["001",2],["002",3]]) as @rows;` 保留文本编号，系列用 `data=@rows` 取数。
+
 用 `import("groups.hxs") as @groups;` 导入[分组库](library/groups.hxs)。`@groups:split(@rows,@styles,"panel")` 按 `panel` 列匹配样式表的 `key`，按样式次序返回有数据的组，保留组内行序。见[分组示例](docs/INTEGRATIONS.md#分组库)。
 
 要用项目自己的函数，把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。

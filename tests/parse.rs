@@ -1184,7 +1184,7 @@ fn documented_data_drawings_keep_their_units_and_formatting() {
         compile(&examples[0]).unwrap()
     };
 
-    let lookup = example("### 按字段取值");
+    let lookup = example("### 在图稿中写表");
     assert!(matches!(&lookup.items[..], [Item::Text { text, .. }] if text == "25"));
 
     let bars = example("### 每轮的局部计算");

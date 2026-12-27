@@ -17,11 +17,11 @@
 | 短柱的实际读数 | [原值](#按原值画柱) · [最小显示高度](#把显示高度限制在至少-50) | [销量](bar/sales.tsv) |
 | 跨多个量级的读数 | [对数区间](#从正数起量的对数区间) · [连续轴](#保留连续数值轴) · [两处断轴](#在两处省去没有端点的范围) | [字母频率](bar/letters.tsv) · [每周记录](bar/week.tsv) |
 
-每张图的代码可以单独运行。把第一段 `hxs` 保存为 `main.hxs`，在仓库根目录运行下列命令。
-换图时，按上表选用对应的 TSV。文件名 `letters.tsv` 决定了图稿中的表名 `@letters`。
+第一张图把[数据写在图稿里](../spec/data.md#在图稿中写表)。把第一段 `hxs` 保存为 `letters.hxs`，只需运行 `hxs letters.hxs`。
+其余图稿按上表选用 TSV。例如把[第二段](#按字母倒序标频率)保存为 `rank.hxs`，在仓库根目录运行下列命令。
 
 ```console
-$ hxs main.hxs --data docs/topics/bar/letters.tsv -o out/letters.svg
+$ hxs rank.hxs --data docs/topics/bar/letters.tsv -o out/rank.svg
 ```
 
 [画廊](../gallery/README.md)随图稿读入相应的表。按 G2 原例编号查图见[柱状图逐例对照](../design/19-layered-graphics.md#柱状图逐例对照)。
@@ -36,8 +36,18 @@ $ hxs main.hxs --data docs/topics/bar/letters.tsv -o out/letters.svg
 [单系列柱形](../spec/chart.md#一列读数画一组柱)按表中次序排列 26 个字母。纵轴的 0.01 对应 20 个逻辑像素。
 若读数来自分组后的记录数，见[每个窗口的记录数](groups.md#每个窗口的记录数)。
 
-<!-- data letters -->
 ```hxs
+import("table.hxs") as @table;
+@table:rows(["letter","frequency"],[
+    ["A",0.08167], ["B",0.01492], ["C",0.02782], ["D",0.04253],
+    ["E",0.12702], ["F",0.02288], ["G",0.02015], ["H",0.06094],
+    ["I",0.06966], ["J",0.00153], ["K",0.00772], ["L",0.04025],
+    ["M",0.02406], ["N",0.06749], ["O",0.07507], ["P",0.01929],
+    ["Q",0.00095], ["R",0.05987], ["S",0.06327], ["T",0.09056],
+    ["U",0.02758], ["V",0.00978], ["W",0.02360], ["X",0.00150],
+    ["Y",0.01974], ["Z",0.00074]
+]) as @letters;
+
 draw rect([-50,-34],[990,300],fill="bg",stroke="none");
 draw chart([0,0],[960,280],x_axis=options(categorical=true),
     y_axis=options(min=0,max=0.14,grid=true,ticks=options(step=0.02,decimals=2)))
@@ -154,6 +164,9 @@ draw chart([0,0],[960,280],x_axis=options(categorical=true),
 <!-- /fig -->
 
 E 的频率是 0.12702，柱高 254.04。最右侧 Z 的频率只有 0.00074，柱高 1.48。缩小图时可改看条末的文字，不给小数值另设一个高度下限。
+
+也可以只保留从 `draw rect` 开始的部分，在仓库根目录运行 `hxs letters.hxs --data docs/topics/bar/letters.tsv`。
+文件名 `letters.tsv` 决定表名 `@letters`。两种写法的 `bar` 读取相同的列，生成相同的 SVG。
 
 ### 按字母倒序标频率
 

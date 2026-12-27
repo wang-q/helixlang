@@ -40,7 +40,7 @@ assert_eq!(assigned + profile.unattributed, profile.charged);
 assert!(result.is_ok());
 ```
 
-`sites` 的键依次是源码名、行和列。单源码入口名为 `hxs`，项目文件用项目内的名字，标准库用 `std:marks.hxs`、`std:groups.hxs`。外部闭包即使与项目文件同名，也不能将其扣费归给该文件。字段含义见[求值工作量](spec/output.md#求值工作量)。
+`sites` 的键依次是源码名、行和列。单源码入口名为 `hxs`，项目文件用项目内的名字，标准库用 `std:table.hxs` 等带 `std:` 前缀的名字。外部闭包即使与项目文件同名，也不能将其扣费归给该文件。字段含义见[求值工作量](spec/output.md#求值工作量)。
 
 ### 数值散点的图元
 
@@ -219,22 +219,24 @@ draw concat(chart([0,0],[300,120]),[["items",@items]]);
 
 #### 单点组排在图例第一行
 
+用 [`table.hxs`](spec/data.md#在图稿中写表) 在图稿中写两张表。观测表的 `k` 对应样式表的 `key`。
 样式表按 B、A、C 排列。B 只有一个点，A 有两个点，C 没有观测。
 要让所有点覆盖折线，先为至少有两个样本的组准备折线，再为每个有观测的组准备散点。趋势线按横坐标、纵坐标排序，散点保留组内输入次序。
 最后把两个数组[一次放入图表](HXS-STYLE.md#h01-先构造系列再放入新图表)。
 
 ```hxs
 import("groups.hxs") as @by;
-[
-    [["t",1],["k","B"],["z",5]],
-    [["t",3],["k","A"],["z",4]],
-    [["t",1],["k","A"],["z",2]]
-] as @rows;
-[
-    [["key","B"],["ink","warm"]],
-    [["key","A"],["ink","accent"]],
-    [["key","C"],["ink","text"]]
-] as @styles;
+import("table.hxs") as @table;
+@table:rows(["t","k","z"],[
+    [1,"B",5],
+    [3,"A",4],
+    [1,"A",2]
+]) as @rows;
+@table:rows(["key","ink"],[
+    ["B","warm"],
+    ["A","accent"],
+    ["C","text"]
+]) as @styles;
 @rows | @by:split(@styles,"k") as @parts;
 map(filter(@parts,p => count(@p:rows)>1),p =>
     ["line",options(data=sort_by(@p:rows,r => [@r:t,@r:z]),

@@ -17,7 +17,7 @@ fn block_fills(fig: &Figure) -> Vec<Paint> {
 
 #[test]
 fn a_selected_letter_keeps_the_alphabet_and_original_geometry() {
-    let normal = topic("bar/letters", "letter-frequency");
+    let normal = compile(&example("topics/bar", "letter-frequency")).unwrap();
     let expected = bars(&normal, 960.);
     let selected = topic("bar/letters", "selected-letter");
     assert_eq!(expected, bars(&selected, 960.));

@@ -3,7 +3,7 @@
 [规范目录](README.md) · [输入变量](HELIXLANG.md#29-变量) · [当前行](programs.md#输入与宿主) · [数据图表](chart.md)
 
 数组的构造与求值沿用 HelixExpr。`[1,2]` 既可作为一个点，也可以交给 `map` 逐项处理。
-各处如何检查类型见[绘图参数](programs.md#绘图参数)。整张表用 [`--data`](#从表格读入的类型) 读入，
+各处如何检查类型见[绘图参数](programs.md#绘图参数)。小表可以[写在图稿中](#在图稿中写表)，外部表用 [`--data`](#从表格读入的类型) 读入，
 已有一行记录的 Rust 调用方也可以传入[表头与当前行](programs.md#输入与宿主)。
 
 ## 变量和数组
@@ -38,14 +38,32 @@ range(0,3) | map(i => 100 - @i * 20) as @ys;
 有多个匹配时取第一行。遇到缺少该字段或字段类型错误的行时报错，查完整张表仍无匹配也报错。
 已有一条记录，按变量给出的字段名取值用 `lookup(@row,@field)`，缺字段返回 `null`。
 
+### 在图稿中写表
+
+[内置库](programs.md#静态导入) `table.hxs` 提供 `rows(columns,rows)`。第一个数组按顺序列出字段名，第二个数组每项是一行，按同一顺序填写各列的值。
+例如下面两行分别给出样本编号和深度。把代码保存为 `depth.hxs`，运行 `hxs depth.hxs` 即可出图。
+
 ```hxs
-[[["key","A"],["depth",15]],[["key","B"],["depth",25]]] as @rows;
-row_by_key(@rows,"B") as @row;
+import("table.hxs") as @table;
+@table:rows(["key","depth"],[
+    ["001",15],
+    ["002",25]
+]) as @rows;
+row_by_key(@rows,"002") as @row;
 draw text([10,10],@row:depth, decimals=0);
 ```
 
-先按键 `"B"` 取出第二行，再从这一行读 `depth`。图中的文字为 `25`。
+`@rows` 是记录数组，保留行序、列序和每个值的类型。第二行是 `[["key","002"],["depth",25]]`。
+按文本编号 `"002"` 取出这一行，再读 `depth`，图中的文字为 `25`。
 [树与注释表](tree.md#按属名对齐)用同样的方法在叶名旁标注分类。
+
+列名须为互不重复的文本，区分大小写。列名带空格时可用 `lookup(@row,"sample id")` 取值。即使数据为 `[]`，也先检查列名，再返回 `[]`。
+每行的项数须与列数相同。把第二行改为 `["002"]` 时，[`zip_strict`](#多列等长检查) 报告表头有两列而这一行只有一项，`map` 的 `item 2` 指第二行。
+`["002",null]` 仍有两项。空值留在记录中，交给[数值列](chart.md#表与列)时会报错。整个列名数组或行数组为 `null` 时，函数返回 `null`。
+
+同一份图稿可以分别建立[观测表和样式表](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#单点组排在图例第一行)。
+[字母频率](https://github.com/wang-q/helixlang/blob/main/docs/topics/bar.md#保留最短的柱)把记录数组直接交给 `bar(data=@letters,x="letter",y="frequency")`。
+多张图共用一张表时可改用 [`--data`](#从表格读入的类型)。大量数值散点可用 [`--columns`](HELIXLANG.md#294-从-tsv-读表)。
 
 ### 从表格读入的类型
 
@@ -54,7 +72,7 @@ draw text([10,10],@row:depth, decimals=0);
 
 [读表样例](https://github.com/wang-q/helixlang/blob/main/tests/expr_host/inputs.tsv)首行的三个字段分别是 `001`、空字段和 `9007199254740993`。
 第一列是数值列，得到浮点数 1。第二列是文本列，得到空字符串。第三列转为双精度时舍入到 9007199254740992。
-在数值列中遇到空字段会报错。需要保留前导零或整数低位时，由调用方传入 `Text` 或 `Int`。
+在数值列中遇到空字段会报错。需要保留前导零或整数低位时，可在图稿中写 `"001"` 或 `9007199254740993`，也可由调用方传入 `Text` 或 `Int`。
 
 Rust 的 `Var::Record` 用 `BTreeMap` 保存字段，转为关联列表时按键排序。
 若要保留原列序和重名列，调用 [`execute_with_row`](programs.md#输入与宿主) 时分别提供表头和行值。

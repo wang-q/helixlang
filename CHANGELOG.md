@@ -19,14 +19,16 @@ Each batch has one source origin.
 
 Desktop archives now contain only `hxs` or `hxs.exe`. The CLI, Rust library
 and WASM compiler embed the same HXS sources. Use `import("marks.hxs") as @m;`
-for `dot` and `barred` or `import("groups.hxs") as @by;` for
-`split(rows,styles,g)`. Both work without a project file table.
+for `dot` and `barred`, and `import("groups.hxs") as @by;` for
+`split(rows,styles,g)`. Use `import("table.hxs") as @table;` and
+`@table:rows(columns,rows)` to build records from inline arrays, preserving
+column order and cell types. All three work without a project file table.
 
 HXS files can import the final value of a local expression program with
 `import("./dot.hxs") as @dot;`. When migrating from an earlier 0.4 development
-build, add `./` to sibling imports, including local files named `marks.hxs` or
-`groups.hxs`. Bare names select only embedded libraries. Relative paths such
-as `lib/dot.hxs` still resolve inside the project. Diagnostics and profiles
+build, add `./` to sibling imports, including local files named `marks.hxs`,
+`groups.hxs` or `table.hxs`. Bare names select only embedded libraries. Relative
+paths such as `lib/dot.hxs` still resolve inside the project. Diagnostics and profiles
 use names such as `std:marks.hxs` for embedded sources.
 
 Scatter chart series accept an evaluated anonymous `group([...])` as

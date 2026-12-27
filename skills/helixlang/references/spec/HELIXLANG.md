@@ -1018,9 +1018,9 @@ draw on_path("route",0.5)
 数组是一个值。`[10,20,30]` 包含三个整数，`[]` 是空数组。用 `map` 逐项计算，`filter` 筛选，`sort_by` 稳定排序。
 `@rows | map(r => @r:depth)` 和 `map(@rows,r => @r:depth)` 得到同一列深度。
 
-记录用有序的键值对数组表示。固定字段写 `@row:depth`，按变量取字段用 `lookup(@row,@field)`。
-字段名区分大小写，缺少字段返回 `null`。`row_by_key(@rows,"B")` 按文本字段 `key` 查找第一条匹配记录，
-找不到时报错。重复键与字段类型见[按字段取值](data.md#按字段取值)。
+记录用有序的键值对数组表示。用 `import("table.hxs") as @table;` 导入内置库后，[`@table:rows(columns,rows)`](data.md#在图稿中写表) 把各行转成记录数组。列名须为互不重复的文本，每行的项数须与列数相同。
+固定字段写 `@row:depth`，按变量取字段用 `lookup(@row,@field)`。字段名区分大小写，缺少字段返回 `null`。
+`row_by_key(@rows,"B")` 按文本字段 `key` 查找第一条匹配记录，找不到时报错。重复键与字段类型见[按字段取值](data.md#按字段取值)。
 
 ### 2.10.1 序列长度、索引与点列
 

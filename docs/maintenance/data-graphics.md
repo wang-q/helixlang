@@ -949,7 +949,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 | 交付物 | 复核结果 | 对应检查 |
 | --- | --- | --- |
-| HXS 源文件 | 空目录只放入口和表即可调用两个内置库。改用 `./marks.hxs` 而缺少项目文件时，诊断指向导入路径 | [标准库](../../tests/standard_library.rs)、[分组库](../../tests/groups_library.rs)、[标记库](../../tests/marks_library.rs) |
+| HXS 源文件 | 入口可直接调用内置库。把小表写进图稿后，空目录中只需放入口和 `hxs`。改用 `./marks.hxs` 而缺少项目文件时，诊断指向导入路径 | [标准库](../../tests/standard_library.rs)、[表格库](../../tests/table_library.rs)、[分组库](../../tests/groups_library.rs)、[标记库](../../tests/marks_library.rs) |
 | Rust 与 CLI | 把[规范图](../spec/chart.md#复合图例)中的圆换为导入的 `@marks:dot("accent",3)`。文件表、真实目录和原图 SVG 逐字节相同，删掉 A 的标签都报入口第 6 行第 63 列 | [标记库回归](../../tests/marks_library.rs) |
 | WASM 与技能包 | 工作线程检查同一图稿的普通输出、带来源输出和缺标签的诊断。解包后只用内置了标准库的 WASM 核对 SVG 及首错的文件、行、列和消息 | [打包](../../tools/package_wasm.py)、[跨宿主回归](../../tools/test_gallery.mjs) |
 | 图表编译 | 独立同名图例保持旧 SVG。关联样本按系列保留样式，普通与带来源编译的 IR 写出相同的普通 SVG | [复合图例回归](../../tests/chart_legend.rs) |

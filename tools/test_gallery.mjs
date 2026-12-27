@@ -81,6 +81,13 @@ const rows = "draw chart([0,0],[200,80],y_axis=options(categorical=true))\n" +
   "    | bar(data=@rows,x='n',y='group');";
 const counts = {tables: {rows: "group\tn\nA\t8\nB\t-2\n"}};
 const rowSvg = draw(rows, counts, true).plain_svg;
+const inlineRows = 'import("table.hxs") as @table;\n' +
+  '@table:rows(["group","n"],[["A",8],["B",-2]]) as @rows;\n' + rows;
+assert.equal(draw(inlineRows).svg, rowSvg);
+const shortRow = inlineRows.replace('["B",-2]', '["B"]');
+const rowError = compile(shortRow, {entry: 'bars.hxs', files: {}}).diagnostics[0];
+assert.equal(rowError.file, 'std:table.hxs');
+assert.match(rowError.msg, /equal lengths, got 2, 1.*`map` item 2.*bars\.hxs:2:/);
 for (const data of [counts, {...counts, entry: "bars.hxs", files: {}}]) {
   assert.equal(draw(rows, data).svg, rowSvg);
   const bad = compile(rows.replace("x='n'", "x='wrong'"), data).diagnostics[0];
@@ -141,6 +148,7 @@ if (process.argv[3]) {
   assert.equal(host.compile(badSplit, splitInput).diagnostics[0].msg, plainError.msg);
   assert.equal(host.compile(linked).svg, legendSvg.plain_svg);
   assert.equal(host.compile(grouped, panelData).svg, panelSvg);
+  assert.equal(host.compile(inlineRows).svg, rowSvg);
   // The worker constructs its diagnostic in a separate VM context.
   assert.deepEqual(host.compile(missingLabel, legendInput).diagnostics[0], {...labelError});
 }

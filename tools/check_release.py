@@ -31,7 +31,8 @@ def check(archive):
         (root / "main.hxs").write_text(
             'import("marks.hxs") as @marks;\n'
             'import("groups.hxs") as @groups;\n'
-            '[[["key","A"],["r",3]]] as @rows;\n'
+            'import("table.hxs") as @table;\n'
+            '@table:rows(["key","r"],[["A",3]]) as @rows;\n'
             'first(@groups:split(@rows,@rows,"key")) as @part;\n'
             'draw @marks:dot("accent",@part:style:r);\n'
             'draw @marks:barred("warm",6,2) | with(at=[30,10]);\n',

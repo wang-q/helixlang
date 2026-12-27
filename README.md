@@ -106,9 +106,15 @@ draw @marks:barred("warm",6,2) | with(at=[30,10]);
 ```
 
 A bare filename selects an embedded library. [marks.hxs](library/marks.hxs)
-supplies symbols for drawings, scatter points and legends. For grouped series,
-use `import("groups.hxs") as @groups;`. The [grouping function](library/groups.hxs)
-`@groups:split(@rows,@styles,"panel")` matches the text column `panel` to
+supplies symbols for drawings, scatter points and legends.
+For a [self-contained bar chart](docs/topics/bar.md#保留最短的柱), import
+[table.hxs](library/table.hxs) with `import("table.hxs") as @table;`.
+Use `@table:rows(["id","x"],[["001",2],["002",3]]) as @rows;` to keep
+the IDs as text and pass the records to a series with `data=@rows`.
+
+For grouped series, use `import("groups.hxs") as @groups;`. The
+[grouping function](library/groups.hxs) `@groups:split(@rows,@styles,"panel")`
+matches the text column `panel` to
 each style's unique `key`. It returns nonempty groups in style order and keeps
 the input order within each group. See the [example](docs/INTEGRATIONS.md#分组库).
 
