@@ -74,6 +74,48 @@ draw chart([0,0],[1000,1000]) | scatter(data=@samples,x="x",y="y");
 
 数值表另按一幅图引用的总行数计量。同一张 60 万行的表在两个面板各画一次，共计 120 万行，超过百万行限额。输入约定见[从 TSV 读表](HELIXLANG.md#294-从-tsv-读表)，两种输入的输出对照见[数值表测试](../tests/columns.rs)。
 
+## 百分比堆叠在上限 100 处报错
+
+把下面的图稿保存为 `shares.hxs`，在仓库根目录运行 `hxs shares.hxs --data docs/topics/composition.tsv -o shares.svg`。
+四列来自[碱基组成表](topics/composition.md#生成数据表)。用自动范围可以画出九根柱、每根四段。
+
+```hxs
+draw rect([-40,-34],[468,136],fill="bg",stroke="none");
+draw chart([0,0],[450,120],x_axis=options(categorical=true),stacked=true)
+    | bar(data=@composition,x="pos",y="g",fill="accent")
+    | bar(data=@composition,x="pos",y="a",fill="warm")
+    | bar(data=@composition,x="pos",y="t",fill="#96d3a7")
+    | bar(data=@composition,x="pos",y="c",fill="#ab93eb");
+```
+
+在 `chart` 中加上 `y_axis=options(min=0,max=100)`，会收到 `Axis limits must increase and include all data and error bars`。
+显式范围要包含[堆叠后的端点](spec/chart.md#分类轴与柱形)。把四条系列按绘制次序相加，第 1、2、6 行的和是 `100.00000000000001`。刻度和标签显示多少位小数都不会改变这个和。
+
+要保留各列原始读数时，沿用自动范围。需要固定上界时，先查原始计数，确认各项非负、互斥、合起来覆盖总体且总数大于零，再用同一分母计算比例。
+若已按数据来源的精度逐行核对过第四列，可以用 100 减去前三段的累计值求末段。这份表把最后一条系列改为下面的写法后，固定范围也能画出 36 段。
+
+```hxs
+    | bar(x=map(@composition,r => @r:pos),
+        y=map(@composition,r => 100-(@r:g+@r:a+@r:t)),fill="#ab93eb");
+```
+
+复核时在副本里给首行 `c` 加 1。此时总数已接近 101，核对原列时要能发现这行。若直接改算余数，图上的末段仍然一样，会掩盖输入错误。另查前三段之和已超过 100、缺项和总数为零的行，先处理数据问题再画图。
+
+## 刻度和图例在浏览器中被裁掉
+
+默认 SVG 把文字留给查看器排印。[自动画框](spec/painting.md#自动画框)按编译时的字体测量。如果查看器选用的字体更宽，靠近左右边缘的字可能只露出一部分。先用长数字和右侧图例试一张小图。
+
+```hxs
+draw chart([0,0],[240,120],x_axis=options(categorical=true))
+    | bar(x=["A","B"],y=[20000000,30000000],fill="accent",legend="10-19");
+```
+
+保存为 `labels.hxs`，分别运行 `hxs labels.hxs -o labels.svg` 和 `hxs labels.hxs --svg-subset -o subset.svg`。在同一浏览器、同一缩放比例下用深色背景查看纵轴最左边的数字和图例最右边的字符。若嵌入字形后显示完整，先核对[字体选择和缺字](spec/output.md#字体与缺字)。若两张都缺同一段，另查显式画框、组裁切和网页容器。
+
+这份图稿还可以在开头加 `page options(bbox=[[-78,-36],[330,132]]);` 给文字留白。画框固定后，换标签或字号要重新检查。需要随内容扩大画框时，先画一块能容纳边距的底色矩形，仍让全部图元参与测量。
+
+在本机 Firefox 和 Edge 中，嵌入子集、给画框留白两种写法都能读全这张图。改用含 `≥` 的年龄组名时，内置正文子集缺少该字形。先用 `--font` 指定含它的字体再导出。需要精确轮廓时，还可用 `--svg-outline` 比较，转成路径后文字无法逐字选取。
+
 ## 图元很少，输出仍然很大
 
 无误差线的数值散点可以把全部圆心保存在一个 [`Item::Markers`](INTEGRATIONS.md#数值散点的图元) 中。检查点数时要数圆心。删掉重复点会改变半透明标记叠加后的颜色。
