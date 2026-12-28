@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+## 0.4.1 - 2026-12-28
+
 ### HXS programs
 
 HXS now uses HelixExpr. A program can bind a drawing to a name, pass it to

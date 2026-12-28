@@ -55,7 +55,7 @@ Add a semicolon to that line to keep the drawing and omit the return value.
 
 ## Run from source
 
-Current release: 0.3.2, available with `cargo install helixlang`.
+Current release: 0.4.1, available with `cargo install helixlang`.
 **The examples here use the 0.4 development syntax.** Build this checkout with
 Rust 1.97.1 or later.
 Run these commands at the root of HelixLang.
