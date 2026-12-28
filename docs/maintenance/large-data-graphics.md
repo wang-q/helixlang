@@ -963,3 +963,64 @@ cargo test --locked --test manhattan million_sites -- --ignored
 
 本机一次发行构建从读取数值表到写完 PNG 用时 1.42 秒，峰值常驻内存 95104 KiB，表达式合计 1611 个单位。制表时间另计。两处峰顶都超过橙线。
 [专项测试](../../tests/manhattan.rs)改用行号除以 9 的余数作为纵轴读数，便于精确复算。它核对唯一的批量标记、全部一百万个圆心与逐组交替的颜色。
+
+## 统计拟合与诊断图的验收
+
+下表按每篇的图稿次序记录发行版 `hxs 文件名.hxs --work-limit 1000000 --profile` 的 charged。短表嵌入入口，除内置库外不读其他文件。
+
+| 案例 | 第一张 | 第二张 | 独立检查 |
+| --- | ---: | ---: | --- |
+| [回归](../topics/regression.md) | 39,096 | 60,605 | [两种区间和大坐标偏移](../../tests/regression.rs) |
+| [局部平滑](../topics/loess.md) | 128,776 | 105,995 | [窗口、端点和退化邻域](../../tests/loess.rs) |
+| [诊断](../topics/diagnostics.md) | 6,981 | 6,667 | [杠杆值之和、Cook 距离及无定义项](../../tests/diagnostics.rs) |
+| [联合分布](../topics/joint.md) | 99,929 | 4,216 | [矩阵方向、积分和统计限额](../../tests/joint.rs) |
+| [六边形](../topics/hexbin.md) | 9,126 | 173,292 | [逐点枚举最近格心](../../tests/hexbin.rs) |
+| [雨云](../topics/raincloud.md) | 17,802 | 17,802 | [常量组与原始点序](../../tests/raincloud.rs) |
+| [一致性](../topics/agreement.md) | 4,005 | 4,005 | [交换两列和常差](../../tests/agreement.rs) |
+| [生存曲线](../topics/survival.md) | 11,478 | 14,865 | [同刻事件、删失及零时刻](../../tests/survival.rs) |
+
+### 用 R 复算
+
+在本机 R 4.4.2 中执行以下代码。MASS 的带宽参数在函数内除以 4，输出以横坐标为第一维。下面取核标准差 1 和 2，转置后第一行第一项约为 0.0429483。生存曲线按第 1 月事件发生前的 5 人计算，发生一次事件并删失一人后，第 2 月开始时剩 3 人。
+
+```r
+x <- 1:6
+y <- c(2, 4, 3, 7, 8, 9)
+m <- lm(y ~ x)
+qt(0.975, df.residual(m))
+predict(m, data.frame(x = c(1, 3.5)), interval = "confidence")
+predict(m, data.frame(x = c(1, 3.5)), interval = "prediction")
+cbind(fitted(m), resid(m), hatvalues(m), rstandard(m), cooks.distance(m))
+local_fit <- loess(y ~ x, span = 1, degree = 1, control = loess.control(surface = "direct"))
+predict(local_fit, data.frame(x = c(1, 2.5, 5)))
+t(MASS::kde2d(c(0, 1), c(1, 3), h = c(4, 8), n = c(3, 2), lims = c(0, 2, 0, 3))$z)
+km <- survival::survfit(survival::Surv(c(1, 1, 2, 3, 4), c(1, 0, 1, 0, 1)) ~ 1,
+                        conf.type = "log-log")
+cbind(km$time, km$n.risk, km$n.event, km$n.censor, km$surv, km$lower, km$upper)
+```
+
+第三行标准化残差约为 −1.87850，Cook 距离约为 0.389805。局部线性拟合在 2.5 处约为 3.97616。生存率降至 0 时 R 将区间记为 NA，HXS 返回两个 `null`。R 只用于复算，仓库测试直接比较数值。
+
+### 二维核密度的计算量
+
+下例的横纵坐标都取 0 到 99，同一序号组成一对。每轴取 21 个位置，两个带宽均为 1。三层回调加上读入和返回共消耗 973,984 个表达式单位。将两个 21 都改成 22，网页默认预算在第 21 行第 13 列耗尽。
+
+```hxs
+range(0,100) as @xs;
+map(range(0,21),y=>map(range(0,21),x=>mean(map(@xs,i=>exp(-0.5*((@x-@i)*(@x-@i)+(@y-@i)*(@y-@i)))))/6.283185307179586)) as @z;
+count(@z)
+```
+
+原生函数在 22 × 22 网格上消耗 667 个表达式单位，另计 48,400 次统计计算和 484 个输出数。
+
+```hxs
+range(0,100) as @xs;
+gaussian_kde(@xs,range(0,22),1,@xs,range(0,22),1) as @z;
+count(@z)
+```
+
+将样本数改为 1000，每轴取 100 个位置，恰好达到一千万次统计计算。发行构建一次用时 0.15 秒，峰值常驻内存 7616 KiB，表达式扣费 11,317。只把横向位置数改成 101 就触发超限。统计额度与一维密度和分箱共用。
+
+LOESS 每个取值位置都要排序样本距离。六边形分箱逐点求格号，计量随点数增加。两者在大表上应先用目标网格和实际组大小检查预算。需要外部制表时，分别输出有序的拟合点和带频数的格心，图稿仍可复用原有折线与六边形轮廓。
+
+16 份图稿在独立目录只放入口文件和发行版可执行程序，核对 SVG、HTML 内嵌图、两倍 PNG 尺寸与单页 PDF 的文字提取，另查 80 × 24 和 240 × 150 终端输出。Firefox 161 与 Edge 149 分别通过打包后的画廊工作线程编译每份图稿两遍，比较原生 SVG 并检查文字范围。

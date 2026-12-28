@@ -1,0 +1,80 @@
+// Simple least squares with an intercept. Keep the input order for diagnostics.
+((xs,ys)=>{
+    filter([zip_strict(@xs,@ys)],rows=>count(@rows)>=3 and
+        all(@rows,([x,y])=>is_finite(@x) and is_finite(@y))) as [@data];
+    @data
+}) as @pairs;
+(grid=>{
+    filter([@grid],g=>count(@g)>0 and all(@g,v=>is_finite(@v))
+        and all(window(@g,2),([a,b])=>@a<@b)) as [@ordered];
+    @ordered
+}) as @positions;
+(v=>{
+    filter([@v],x=>is_finite(@x)) as [@value];
+    @value
+}) as @finite;
+// Subtract a nearby origin before averaging to retain small offsets.
+((v,origin)=>if((@v<0)==(@origin<0),float(@v-@origin),float(@v)-@origin)) as @delta;
+((xs,ys)=>{
+    @pairs(@xs,@ys) as @rows;
+    count(@rows) as @n;
+    first(@xs) as @x0;
+    first(@ys) as @y0;
+    map(@rows,([x,y])=>[@delta(@x,@x0),@delta(@y,@y0)]) as @shift;
+    mean(map(@shift,p=>first(@p))) as @mx;
+    mean(map(@shift,p=>last(@p))) as @my;
+    map(@shift,([x,y])=>[@x-@mx,@y-@my]) as @centered;
+    filter([sum(map(@centered,([x,y])=>@x*@x))],v=>is_finite(@v) and @v>0) as [@xx];
+    @finite(sum(map(@centered,([x,y])=>@x*@y))/@xx) as @b;
+    // Leverage is exactly one for a singleton at one of two distinct x values.
+    frequency(@xs) as @freq;
+    if(count(@freq)==2,filter(@freq,p=>last(@p)==1),[]) as @single;
+    map(zip_strict(@rows,@centered),([row,p])=>{
+        @p as [@dx,@dy];
+        @finite(@y0+(@my+@b*@dx)) as @f;
+        if(count(@single)>0 and first(first(@single))==first(@row),1,
+            1/@n+@dx*@dx/@xx) as @h;
+        [@f,@dy-@b*@dx,@h]
+    }) as @stats;
+    @finite(sqrt(sum(map(@stats,([f,e,h])=>@e*@e))/(@n-2))) as @s;
+    [["n",@n],["x0",@x0],["y0",@y0],["mx",@mx],["my",@my],
+        ["xx",@xx],["slope",@b],["intercept",@finite((@y0-@b*@x0)+(@my-@b*@mx))],
+        ["sigma",@s],["rows",@stats]]
+}) as @fit;
+((model,grid,critical)=>{
+    filter([@critical],t=>is_finite(@t) and @t>0) as [@t];
+    map(@positions(@grid),x=>{
+        @delta(@x,@model:x0)-@model:mx as @dx;
+        @model:y0+(@model:my+@model:slope*@dx) as @f;
+        1/@model:n+@dx*@dx/@model:xx as @h;
+        @t*@model:sigma*sqrt(@h) as @ci;
+        @t*@model:sigma*sqrt(1+@h) as @pi;
+        [["x",@x],["fit",@f],["low",@f-@ci],
+        ["high",@f+@ci],["lower",@finite(@f-@pi)],["upper",@finite(@f+@pi)]]
+    })
+}) as @bands;
+(model=>map(@model:rows,([f,e,h])=>{
+    if(@model:sigma==0 or @h>=1,null,@finite(@e/(@model:sigma*sqrt(1-@h)))) as @r;
+    [["fit",@f],["residual",@e],["hat",@h],
+        ["standard",@r],["cook",if(is_null(@r),null,@finite(@r*@r*@h/(2*(1-@h))))]]
+})) as @diagnostics;
+
+// Direct degree-one LOESS. A point on the edge has zero tricube weight.
+((xs,ys,grid,span)=>{
+    @pairs(@xs,@ys) as @rows;
+    filter([@span],a=>is_finite(@a) and @a>0 and @a<=1 and @a*count(@rows)>=3) as [@a];
+    int(floor(@a*count(@rows)))-1 as @index;
+    map(@positions(@grid),t=>{
+        map(@xs,x=>@delta(@x,@t)) as @dx;
+        filter([item(sort(map(@dx,x=>abs(@x))),@index)],d=>is_finite(@d) and @d>0) as [@radius];
+        map(@dx,x=>if(abs(@x)>=@radius,0,pow(1-pow(abs(@x)/@radius,3),3))) as @weights;
+        zip_strict(@dx,@ys,@weights) | filter(([x,y,w])=>@w>0) as @local;
+        filter([sum(@weights)],w=>@w>0 and min(map(@local,p=>first(@p)))<max(map(@local,p=>first(@p)))) as [@sw];
+        sum(map(@local,([x,y,w])=>@w*@x))/@sw as @mx;
+        sum(map(@local,([x,y,w])=>@w*@y))/@sw as @my;
+        sum(map(@local,([x,y,w])=>@w*(@x-@mx)*(@y-@my))) as @xy;
+        filter([sum(map(@local,([x,y,w])=>@w*(@x-@mx)*(@x-@mx)))],v=>is_finite(@v) and @v>0) as [@xx];
+        @finite(@my-@mx*(@xy/@xx))
+    })
+}) as @loess;
+[["fit",@fit],["bands",@bands],["diagnostics",@diagnostics],["loess",@loess]]

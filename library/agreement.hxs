@@ -1,0 +1,17 @@
+// Limits for individual paired differences, in the order A minus B.
+((a,b)=>{
+    map(zip_strict(@a,@b),([x,y])=>{
+        filter([@x],v=>is_finite(@v) and is_finite(@y)) as [@left];
+        if((@left<0)==(@y<0),@left-@y,float(@left)-@y) as @d;
+        filter([@d],v=>is_finite(@v)) as [@difference];
+        [@left/2+@y/2,@difference]
+    }) as @points;
+    filter([count(@points)],n=>@n>=2) as [@n];
+    map(@points,p=>last(@p)) as @diff;
+    mean(@diff) as @bias;
+    1.96*sqrt(sum(map(@diff,d=>(@d-@bias)*(@d-@bias)))/(@n-1)) as @width;
+    filter([@width],w=>is_finite(@bias-@w) and is_finite(@bias+@w)) as [@d];
+    [["points",@points],["bias",@bias],["low",@bias-@d],
+        ["high",@bias+@d]]
+}) as @limits;
+[["limits",@limits]]

@@ -151,6 +151,12 @@ Scientific examples include [forest plots](docs/topics/forest.md),
 [Manhattan plots](docs/topics/manhattan.md), [QQ plots and ECDFs](docs/topics/quantiles.md)
 and [correlation and scatterplot matrices](docs/topics/matrix.md).
 
+For statistical graphics, see [regression bands](docs/topics/regression.md),
+[LOESS](docs/topics/loess.md), [diagnostics](docs/topics/diagnostics.md),
+[joint densities](docs/topics/joint.md), [hexagonal bins](docs/topics/hexbin.md),
+[rainclouds](docs/topics/raincloud.md), [Bland–Altman plots](docs/topics/agreement.md)
+and [Kaplan–Meier curves](docs/topics/survival.md).
+
 For a project function, save `p => circle(@p,3,fill="accent")` in `dot.hxs`
 without a trailing semicolon. In the same directory, use this `main.hxs`.
 

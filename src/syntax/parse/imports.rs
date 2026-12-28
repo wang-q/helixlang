@@ -69,6 +69,23 @@ static LIBRARIES: &[(&str, &str)] = &[
         include_str!("../../../library/quantiles.hxs"),
     ),
     ("matrix.hxs", include_str!("../../../library/matrix.hxs")),
+    (
+        "regression.hxs",
+        include_str!("../../../library/regression.hxs"),
+    ),
+    (
+        "agreement.hxs",
+        include_str!("../../../library/agreement.hxs"),
+    ),
+    ("hexbin.hxs", include_str!("../../../library/hexbin.hxs")),
+    (
+        "raincloud.hxs",
+        include_str!("../../../library/raincloud.hxs"),
+    ),
+    (
+        "survival.hxs",
+        include_str!("../../../library/survival.hxs"),
+    ),
     ("table.hxs", include_str!("../../../library/table.hxs")),
 ];
 

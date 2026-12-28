@@ -40,5 +40,6 @@
     line(concat(map(@samples,([y,w])=>[@x+@w,@y]),
         map(reverse(@samples),([y,w])=>[@x-@w,@y])),close=true,fill=@ink,stroke="none")
 }) as @violin;
-[["kde",(xs,grid,h)=>gaussian_kde(@xs,@grid,@h)],["five",xs=>@summary(@ordered(@xs))],
+[["kde2d",(xs,ys,gx,gy,hx,hy)=>gaussian_kde(@xs,@gx,@hx,@ys,@gy,@hy)],
+ ["kde",(xs,grid,h)=>gaussian_kde(@xs,@grid,@h)],["five",xs=>@summary(@ordered(@xs))],
  ["quantile",(xs,p)=>@at(@ordered(@xs),@p)],["boxplot",@boxplot],["box",@box],["violin",@violin]]

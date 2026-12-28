@@ -11,6 +11,7 @@
 - [柱状图验收](data-graphics.md#柱状图验收)核对位置、换表、分组与组装开销、导出和终端文字。
 - [折线图验收](data-graphics.md#折线图验收)核对组内次序、插值、有效段、变宽和裁切，记录多组折线的开销与一百万行取峰的复现方法。
 - [面积图验收](data-graphics.md#面积图验收)核对两条边界、堆叠和占比，比较百万行区间表与按窗口取极值的预览。
+- [统计拟合与诊断图的验收](large-data-graphics.md#统计拟合与诊断图的验收)给出 R 对照、密度网格开销与跨格式检查。
 - [科研图的工作量](large-data-graphics.md#科研图的工作量)核对分布、区间、标签、矩阵和百万位点的制表与绘制。
 - [大规模数据绘图](large-data-graphics.md)记录百万点数值散点的输入、图元和各格式输出，比较[逐条追加系列](large-data-graphics.md#分组系列试稿)与[一次组装](large-data-graphics.md#一次组装系列)的开销。
 - [HXS 绘图库](hxs-libraries.md)记录[公共库的选取](hxs-libraries.md#从试稿到公共库)、文件导入、跨文件诊断、工作量和[内置标准库与单文件发行](hxs-libraries.md#内置标准库与单文件发行)。

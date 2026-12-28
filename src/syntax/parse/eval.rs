@@ -102,7 +102,8 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "rad" => 1..=1,
         "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
         "bin_counts" => 2..=4,
-        "mix" | "clamp" | "gaussian_kde" => 3..=3,
+        "mix" | "clamp" => 3..=3,
+        "gaussian_kde" => 3..=6,
         "zip_strict" => 2..=usize::MAX,
         _ => super::coordinates::arity(name).or_else(|| graphic::arity(name))?,
     };

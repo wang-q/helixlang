@@ -679,6 +679,17 @@ for (direction in c("hv","vh","mid"))
 
 [火山图](../topics/volcano.md)和[曼哈顿图](../topics/manhattan.md)都把概率换成负的常用对数。前者在原始效应量与给定概率上分类，后者先按声明长度拼接坐标。两图分别核对阈值等号与空组占宽。
 
+### 统计拟合与诊断
+
+| 参考位置 | 参考实现的做法 | HXS 图稿的取舍 |
+| --- | --- | --- |
+| ggplot2 `stat-smooth.R` | 在系列内拟合，再在给定位置调用 predictdf | [回归区间带](../topics/regression.md)分开列出均值和单次预测两组端点。[诊断](../topics/diagnostics.md)仍按观测行号排列 |
+| Altair `scatter_with_loess.py` | 折叠宽表后分组平滑，曲线与原始散点叠放 | [LOESS](../topics/loess.md)各组分别取邻居，同一网格上比较预测值，用 R 的一次局部多项式核对 |
+| ggplot2 `stat-density-2d.R`、Altair `scatter_marginal_hist.py` | 前者调用 MASS 的 kde2d，后者将散点图与两幅边缘直方图共用轴范围 | [联合分布](../topics/joint.md)分别核对原始点的配对和两轴的箱计数。MASS 返回的矩阵先转置 |
+| ggplot2 `stat-binhex.R`、Altair `hexbins.py` | 前者按格汇总权重，后者用日期排出错位的格心 | [六边形分箱](../topics/hexbin.md)用最近格心确定归属，每个点计一次。边界归属由整数坐标的舍入次序确定 |
+
+[数值复核](../maintenance/large-data-graphics.md#统计拟合与诊断图的验收)使用本地 R、MASS 和 survival。图稿和测试不依赖这些软件。
+
 ## 复核参考实现
 
 三段程序互相独立，从 HelixLang 仓库根目录执行。参考源码放在 `ref/`，临时库和程序放在 `out/layers/`。只运行 HXS 回归时无需这些参考项目。

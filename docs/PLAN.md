@@ -44,6 +44,8 @@
 
 [科研图案例](topics/README.md#按数据选图)从[区间标记](INTEGRATIONS.md#区间与成对标记)到[成对统计](INTEGRATIONS.md#成对统计与共享尺度)，共八组。见[表达式工作量与百万位点](maintenance/large-data-graphics.md#科研图的工作量)。
 
+[统计拟合与诊断](INTEGRATIONS.md#线性回归与诊断)覆盖八组图，包含[联合密度](topics/joint.md)、[一致性界限](topics/agreement.md)和[右删失资料](topics/survival.md)。见[数值复核与资源计量](maintenance/large-data-graphics.md#统计拟合与诊断图的验收)。
+
 ## 大规模系统发育树
 
 本轮暂缓，保留以下核对项目。

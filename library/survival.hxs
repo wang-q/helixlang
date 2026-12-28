@@ -1,0 +1,33 @@
+// All subjects enter at zero. Count events before censoring at the same time.
+(data=>{
+    filter([@data],a=>count(@a)>0 and all(@a,([t,e])=>
+        is_finite(@t) and @t>=0 and (@e==0 or @e==1))) as [@rows];
+    sort_by(@rows,r=>first(@r)) | collect_by(r=>first(@r)) as @groups;
+    scan(@groups,[count(@rows),1,0,null],([n,s,g,prev],[time,group])=>{
+        sum(map(@group,p=>last(@p))) as @d;
+        @s*((@n-@d)/@n) as @v;
+        if(@d==@n,@g,@g+@d/(@n*(@n-@d))) as @green;
+        if(@v==0,[null,null],if(@v==1,[1,1],{
+            1.959963984540054*sqrt(@green)/abs(ln(@v)) as @delta;
+            [exp(ln(@v)*exp(@delta)),exp(ln(@v)*exp(-@delta))]
+        })) as [@low,@high];
+        [@n-count(@group),@v,@green,[["time",@time],["risk",@n],["events",@d],
+            ["censored",count(@group)-@d],["survival",@v],["low",@low],
+            ["high",@high]]]
+    }) | map(state=>last(@state))
+}) as @km;
+((rows,ticks)=>{
+    filter([@ticks],a=>all(@a,t=>is_finite(@t) and @t>=0)
+        and all(window(@a,2),([a,b])=>@a<@b)) as [@times];
+    map(@times,t=>{
+        filter(@rows,r=>@r:time>=@t) as @at;
+        if(count(@at)==0,0,{first(@at) as @r;@r:risk})
+    })
+}) as @risk;
+(rows=>{
+    scan(@rows,[1,[]],([s,points],r)=>[@r:survival,if(@s==@r:survival,
+        [[@r:time,@s]],[[@r:time,@s],[@r:time,@r:survival]])]) as @parts;
+    first(@rows) as @initial;
+    concat(if(@initial:time==0,[],[[0,1]]),flat_map(@parts,p=>last(@p)))
+}) as @steps;
+[["km",@km],["risk",@risk],["steps",@steps]]

@@ -1,0 +1,17 @@
+import("distributions.hxs") as @dist;
+import("points.hxs") as @dots;
+
+// The grid and sample are in the same display units as the swarm.
+((ys,grid,h,scale,diameter,half)=>{
+    filter([@scale],s=>is_finite(@s) and @s>0 and count(@grid)>=2) as [@factor];
+    @dist:kde(@ys,@grid,@h) as @ds;
+    map(zip_strict(@grid,@ds),([y,d])=>{
+        filter([-@factor*@d],v=>is_finite(@v)) as [@x];
+        [@x,@y]
+    }) as @edge;
+    concat([[0,first(@grid)]],@edge,[[0,last(@grid)]]) as @cloud;
+    @dist:boxplot(@ys) as @box;
+    zip_strict(@dots:swarm(@ys,@diameter,@half),@ys) as @points;
+    [["cloud",@cloud],["five",@box:five],["points",@points]]
+}) as @layout;
+[["layout",@layout]]

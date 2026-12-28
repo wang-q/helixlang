@@ -102,41 +102,96 @@ impl Statistics {
     pub fn kde(&self, args: &[Value]) -> Result<Value, String> {
         let xs = array(&args[0])?;
         let grid = array(&args[1])?;
-        let h = args[2]
-            .as_f64()
-            .filter(|v| v.is_finite() && *v > 0.)
-            .ok_or("Expected a finite positive bandwidth")?;
+        let h = bandwidth(&args[2])?;
         if xs.is_empty() {
             return Err("A density requires at least one sample".into());
         }
-        charge(&self.work, xs.len().saturating_mul(grid.len()), 10_000_000)?;
-        charge(&self.cells, grid.len(), 100_000)?;
+        let second = match &args[3..] {
+            [] => None,
+            [y, positions, width] => {
+                let ys = array(y)?;
+                if ys.len() != xs.len() {
+                    return Err("Density sample columns must have equal lengths".into());
+                }
+                Some((ys, array(positions)?, bandwidth(width)?))
+            }
+            _ => {
+                return Err(
+                    "Expected one or two sets of samples, positions and bandwidth"
+                        .into(),
+                );
+            }
+        };
+        let height = second.map_or(1, |(_, g, _)| g.len());
+        if grid.is_empty() || height == 0 {
+            return Err("Expected at least one density position per dimension".into());
+        }
+        let cells = grid.len().saturating_mul(height);
+        charge(&self.work, xs.len().saturating_mul(cells), 10_000_000)?;
+        charge(&self.cells, cells, 100_000)?;
         let grid = increasing(grid, 1)?;
-        let xs = xs
-            .iter()
-            .enumerate()
-            .map(|(i, x)| number(x, i))
-            .collect::<Result<Vec<_>, _>>()?;
+        let xs = samples(xs)?;
+        if let Some((ys, gy, hy)) = second {
+            let gy = increasing(gy, 1)?;
+            let ys = samples(ys)?;
+            // Combine the normalizer with both exponents before taking exp.
+            // Opposite bandwidth scales can otherwise underflow an intermediate.
+            let log_scale =
+                -h.ln() - hy.ln() - std::f64::consts::TAU.ln() - (xs.len() as f64).ln();
+            // Keep one row of vertical exponents.
+            let mut rows = Vec::with_capacity(height);
+            let mut weights = Vec::with_capacity(xs.len());
+            for y in gy {
+                weights.clear();
+                weights.extend(ys.iter().map(|&v| log_kernel(y, v, hy)));
+                let mut row = Vec::with_capacity(grid.len());
+                for &t in &grid {
+                    let density = xs
+                        .iter()
+                        .zip(&weights)
+                        .map(|(&x, &w)| (log_scale + w + log_kernel(t, x, h)).exp())
+                        .sum();
+                    row.push(checked_density(density)?);
+                }
+                rows.push(List(row.into()));
+            }
+            return Ok(List(rows.into()));
+        }
         let mut result = Vec::with_capacity(grid.len());
         for t in grid {
-            let sum = xs
-                .iter()
-                .map(|&x| {
-                    let delta = t - x;
-                    let z = if delta.is_finite() {
-                        delta / h
-                    } else {
-                        t / h - x / h
-                    };
-                    (-0.5 * z * z).exp()
-                })
-                .sum::<f64>();
-            let y = sum / (xs.len() as f64) / std::f64::consts::TAU.sqrt() / h;
-            if !y.is_finite() {
-                return Err("Non-finite density".into());
-            }
-            result.push(Float(y));
+            let sum: f64 = xs.iter().map(|&x| log_kernel(t, x, h).exp()).sum();
+            result.push(checked_density(
+                sum / (xs.len() as f64) / std::f64::consts::TAU.sqrt() / h,
+            )?);
         }
         Ok(List(result.into()))
+    }
+}
+
+fn bandwidth(v: &Value) -> Result<f64, String> {
+    v.as_f64()
+        .filter(|v| v.is_finite() && *v > 0.)
+        .ok_or_else(|| "Expected a finite positive bandwidth".into())
+}
+
+fn samples(xs: &[Value]) -> Result<Vec<f64>, String> {
+    xs.iter().enumerate().map(|(i, x)| number(x, i)).collect()
+}
+
+fn log_kernel(t: f64, x: f64, h: f64) -> f64 {
+    let delta = t - x;
+    let z = if delta.is_finite() {
+        delta / h
+    } else {
+        t / h - x / h
+    };
+    -0.5 * z * z
+}
+
+fn checked_density(y: f64) -> Result<Value, String> {
+    if y.is_finite() {
+        Ok(Float(y))
+    } else {
+        Err("Non-finite density".into())
     }
 }

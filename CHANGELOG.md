@@ -2,6 +2,12 @@
 
 ## Unreleased - ReleaseDate
 
+Use `gaussian_kde(xs,gx,hx,ys,gy,hy)` for a joint density grid from paired
+observations. Bundled libraries add simple linear regression with pointwise
+confidence and prediction intervals, local linear smoothing, regression
+diagnostics, hexagonal bins, rainclouds, agreement limits and Kaplan–Meier
+estimates with risk tables.
+
 Bundled HXS libraries now support point intervals on linear and log scales,
 paired markers, beeswarms, ridgelines, volcano and Manhattan plots, QQ plots,
 empirical distribution functions, and correlation and scatterplot matrices.
