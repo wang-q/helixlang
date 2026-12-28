@@ -7,15 +7,16 @@
 - [HelixExpr 与绘图宿主](helixexpr.md)核对公共程序、命令行、表格输入、构建开销和浏览器内存。
 - [外部树与点列](hosts.md)比较 necom 的节点输入、Rust 图表与 tva 的终端布局，记录大批量输入的资源用量。
 - [图形输出](rendering.md)说明怎样比较 PNG、SVG 和 PDF，记录字体、像素、混合输出与压缩实验。
-- [数据图与图元复用](data-graphics.md)记录匿名散点标记的实施顺序、性能基线和双面板实验。[分层图形验收](data-graphics.md#分层图形验收)汇总取组、复合图例、共享范围、统计与各格式的对照。
+- [数据图与图元复用](data-graphics.md)核对散点标记、[长表与双面板](data-graphics.md#长表与双面板)的样式、刻度和标注。[分层图形验收](data-graphics.md#分层图形验收)汇总取组、复合图例、共享范围、统计与各格式的对照。
 - [柱状图验收](data-graphics.md#柱状图验收)核对位置、换表、分组与组装开销、导出和终端文字。
 - [折线图验收](data-graphics.md#折线图验收)核对组内次序、插值、有效段、变宽和裁切，记录多组折线的开销与一百万行取峰的复现方法。
 - [面积图验收](data-graphics.md#面积图验收)核对两条边界、堆叠和占比，比较百万行区间表与按窗口取极值的预览。
 - [统计拟合与诊断图的验收](large-data-graphics.md#统计拟合与诊断图的验收)给出 R 对照、密度网格开销与跨格式检查。
-- [绘图库审核与组图验收](plot-composition.md)记录轴与标注、分面、图例和主题的检查方法，比较人数查询、按列取组与百万点写出的工作量。
+- [组图验收](plot-composition.md)核对轴与标注、分面、图例和主题。[跨格式核对程序](plot-composition.md#跨格式核对)从画廊取图稿与数据，同时检查科研图、拟合与诊断、多变量与关系图。
+- [多变量与关系图](large-data-graphics.md#多变量与关系图的工作量)核对独立量程、阶段、指标与交易日、场、集合和流量布局。
 - [科研图的工作量](large-data-graphics.md#科研图的工作量)核对分布、区间、标签、矩阵和百万位点的制表与绘制。
 - [大规模数据绘图](large-data-graphics.md)记录百万点数值散点的输入、图元和各格式输出，比较[逐条追加系列](large-data-graphics.md#分组系列试稿)与[一次组装](large-data-graphics.md#一次组装系列)的开销。
-- [HXS 绘图库](hxs-libraries.md)记录[公共库的选取](hxs-libraries.md#从试稿到公共库)、文件导入、跨文件诊断和[单文件发行](hxs-libraries.md#内置标准库与单文件发行)。统一入口的改法见[开发版图稿迁移](hxs-libraries.md#开发版图稿迁移)，逐点调用的开销见[循环取函数](hxs-libraries.md#循环取函数)。
+- [HXS 绘图库](hxs-libraries.md)记录[公共库的选取](hxs-libraries.md#从试稿到公共库)、文件导入、跨文件诊断和[单文件发行](hxs-libraries.md#内置标准库与单文件发行)。[共享额度](hxs-libraries.md#库和入口共用工作额度)和[循环取函数](hxs-libraries.md#循环取函数)各有复测命令。
 
 ## 依赖与发行
 
@@ -86,6 +87,9 @@ $ node skills/helixlang/tools/shot.mjs out/scratch/shared-panels.svg -o out/brow
 ```
 
 ## 发布前核对
+
+按[接口与版本](../INTEGRATIONS.md#接口与版本)确定版本号。将[变更记录](../../CHANGELOG.md)的未发布部分改为对应版本和日期，保留从上一版升级所需的写法。
+[发行流程](../../.github/workflows/publish.yml)会核对 `v` 标签、`Cargo.toml`、[英文首页](../../README.md)、[中文首页](../../README.zh-CN.md)与变更记录中的版本号。
 
 先按[依赖树](#更新依赖)确认原生和 WASM 使用同一份公共库。以下检查需要 Rust 的
 `wasm32-unknown-unknown` 目标、Python 3 和 Node.js 22 或更新版本。Python 工具测试中，

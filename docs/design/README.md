@@ -25,14 +25,14 @@
 - [19 分层图形语法的参考实现对照](19-layered-graphics.md)暂存论文笔记、ggplot2、Altair 和 G2 的源码对照与复核程序。HXS 的[图表写法](../spec/chart.md)和[分层图形验收](../maintenance/data-graphics.md#分层图形验收)分别维护。
 - [G2 原例与图稿](19-layered-graphics.md#g2-原例与图稿)按图种列出原例、HXS 图稿和核对位置。查画法见[数据作图案例](../topics/README.md)。
 - [折线插值与区间厚度](../DESIGN.md#折线插值与区间厚度)、[统计量与图形的分工](../DESIGN.md#统计量与图形的分工)和[极坐标中的读数](../DESIGN.md#极坐标中的读数)说明图表、内置库和图稿各自计算哪些量。
-- [32 从平行坐标到流量图](32-parallel-charts.md)记录八组图的输入约定、参考例、位置计算与验收方法。
+- [多变量与关系图的参考实现](19-layered-graphics.md#多变量与关系图的参考实现)对照平行坐标、交易图、场与流量等八组图。计算次序见[多列读数与关系布局](../DESIGN.md#多列读数与关系布局)，实测见[工作量与验收](../maintenance/large-data-graphics.md#多变量与关系图的工作量)。
 - [科研图的参考实现](19-layered-graphics.md#科研图的参考实现)对照区间、分布和成对统计，见[八组图的验收](../maintenance/large-data-graphics.md#科研图的工作量)。
 - [统计模型与网格计算](../DESIGN.md#统计模型与网格计算)和[拟合与诊断的对照](19-layered-graphics.md#统计拟合与诊断)说明模型、预测位置和密度网格的分工。
-- [论文图和分面复核](19-layered-graphics.md#论文图和分面复核)对照原图、数据行和构图。[组图中的范围和排版](../DESIGN.md#组图中的范围和排版)记录接口取舍，[绘图库审核与组图验收](../maintenance/plot-composition.md)记录实测和复查步骤。
+- [论文图和分面复核](19-layered-graphics.md#论文图和分面复核)对照原图、数据行和构图。[组图中的范围和排版](../DESIGN.md#组图中的范围和排版)记录接口取舍，[组图验收](../maintenance/plot-composition.md)记录实测和复查步骤。
 - [大规模数据绘图实测](../maintenance/large-data-graphics.md)区分读表、表达式计量、系列构造与批量写出，记录百万点实测和分组试稿的规模边界。
 - [绘图库验收方法](../maintenance/hxs-libraries.md#修改绘图库时的验收方法)说明如何隔离重复计算、复测规模和判断是否需要 Rust 批量操作。
 - [库文件与静态导入](../DESIGN.md#库文件与静态导入)说明文件边界、求值与来源。另见[文件返回值的参考实现](../DESIGN.md#文件返回值的参考实现)和[内置标准库与单文件发行](../maintenance/hxs-libraries.md#内置标准库与单文件发行)。
-- [绘图标准库的分工](../DESIGN.md#绘图标准库的分工)说明九组函数怎样划分。[入口和组件](19-layered-graphics.md#一个入口怎样组织绘图函数)对照论文与六个参考项目，旧图稿查[迁移表](../maintenance/hxs-libraries.md#开发版图稿迁移)。
+- [绘图标准库的分工](../DESIGN.md#绘图标准库的分工)说明九组函数怎样划分。[入口和组件](19-layered-graphics.md#一个入口怎样组织绘图函数)对照论文与六个参考项目。
 - [点标记的边界](../DESIGN.md#点标记的边界)解释尺寸和位置由谁决定，调用示例见[点标记](../INTEGRATIONS.md#点标记)。
 - [公共库与宿主的分工](../DESIGN.md#公共库与宿主的分工)说明哪些计算依赖绘图环境。[语法结构图](../GRAMMAR.md)说明如何处理完整程序和绘图指令。
 - [程序与输入](../spec/README.md#程序与输入)和[从表达式到图形](../spec/README.md#从表达式到图形)分别规定求值与绘图行为。

@@ -2,127 +2,18 @@
 
 ## Unreleased - ReleaseDate
 
-Charts accept axis titles, explicit tick positions and labels, fixed category
-orders, and separate grid styling. Use `axes_only=true` with complete numeric
-limits to draw axes for custom geometry. `@plot:scale:frame` maps annotations
-to these coordinates. The plot library provides wrapped facets,
-shared legends, and paper and screen styles. The examples include diamond
-prices and clarity counts, Anscombe's quartet, and the barley trial.
-
-Risk tables now sort and scan observations and queries together. Label
-placement reports gaps lost to rounding. Terminal previews support vertical
-labels and skip a solid white page background.
-
-Use `gaussian_kde(xs,gx,hx,ys,gy,hy)` for a joint density grid from paired
-observations. The plot library adds simple linear regression with pointwise
-confidence and prediction intervals, local linear smoothing, regression
-diagnostics, hexagonal bins, rainclouds, agreement limits and Kaplan–Meier
-estimates with risk tables.
-
-The plot library supports point intervals on linear and log scales,
-paired markers, beeswarms, ridgelines, volcano and Manhattan plots, QQ plots,
-empirical distribution functions, and correlation and scatterplot matrices.
-The data examples include a separate numeric-column workflow for a million sites.
-
-Use `area(x=…,y=…)` to fill between a signed series and zero, or supply
-`x`, `low` and `high` for a ribbon. Areas share interpolation, gaps and
-legend rows with lines. Monotone interpolation reports any pair of rows
-where the lower boundary crosses above the upper one.
-
-Line series now support `interpolate="step-after"`, `"step-before"`,
-`"step-mid"` and `"monotone"`. The default `"linear"` keeps input order.
-Interpolation follows gap detection and axis mapping. Error bands require
-linear interpolation. A line's `fading` applies separately to each run.
-
-Terminal previews leave the initial full-page `bg` rectangle blank when
-it has square corners, no stroke or fade, and other items follow it.
-Faded strokes use dots. Terminal and PNG output skip fully transparent
-text, including tick labels inside a clipped overlay.
-
-Use `y_axis=options(categorical=true)` with `bar(x="value",y="category")`
-to draw horizontal bars. Categories run from top to bottom in first-seen
-order. Grouped bars keep empty slots, and stacks accumulate positive
-and negative values separately. A categorical y-axis accepts only bars.
-
-Native builds now allow 10,000,000 units per expression budget. WebAssembly
-keeps 1,000,000. Set `hxs --work-limit N` or pass `WorkOptions` in Rust.
-Libraries and the entry file share one budget when imports are present.
-
-Use `hxs --profile` to report expression work by source location on stderr,
-including charges before a failure. Rust hosts can use `execute_with_profile`
-and `compile_with_loader_and_profile` with a `WorkProfile`.
-
-The CLI accepts numeric scatter and area tables with `--columns`. Rust callers
-can pass `Var::Columns` from `table::read_columns`. Update exhaustive
-matches on `Var` and `Item` for the new variants. For `Item::Markers(batch)`,
-read `batch.centers()` or iterate over `batch.paths()` in paint order.
-Each batch has one source origin.
-
-Desktop archives now contain only `hxs` or `hxs.exe`. The CLI, Rust library
-and WASM compiler embed the same HXS sources. Use `import("plot.hxs") as @plot;`
-to access the [plot library](docs/FUNCTIONS.md#绘图标准库) by role.
-For example, `@plot:data:rows(columns,rows)` builds records from inline
-arrays, `@plot:stat:bin(xs,edges)` counts observations, and
-`@plot:position:stack_area(layers)` computes aligned bands.
-
-Earlier 0.4 development builds exposed individual library names. Replace
-those imports and update the [function paths](docs/maintenance/hxs-libraries.md#开发版图稿迁移).
-Bind frequently used functions before `each` to avoid reading the full
-library record on each iteration.
-
-Use `import("./dot.hxs") as @dot;` to import the final value of a local
-expression program. Paths such as `lib/dot.hxs` and `./plot.hxs` resolve
-inside the project. Diagnostics and profiles identify embedded sources
-with names such as `std:plot.hxs` and `std:geom/marks.hxs`.
-
-Scatter chart series accept an evaluated anonymous `group([...])` as
-`mark`, placing its local circles and lines at each sample and legend
-without re-evaluating the group per row. A custom mark may use `circle`
-with an absolute numeric center and positive radius, and `line` with two
-different absolute numeric endpoints; options are limited to solid
-`fill`, `stroke` and `width`. Group transforms, names, clips, styles,
-text, labels, anchors, shadows, gradients and path marks are rejected.
-Legend columns measure visible marker bounds including strokes when a
-custom mark has a legend. Built-in-only legends keep the old layout.
-Fully transparent paint and zero-width strokes do not enlarge custom marks.
-Each selected group counts once per series toward the drawing array limit.
-
-Drawing text containing invalid XML 1.0 characters now fails compilation.
-For unvalidated IR or HTML titles, use `to_svg_with_options` or
-`to_html_with_options` to receive errors. The string-only wrappers panic
-on invalid characters. SVG preserves small dimensions and nearby path
-points. Numeric axis limits and tick intervals now accept finite data
-values beyond the drawing coordinate range.
-
-
 ### Breaking changes for 0.4
 
-Native and WebAssembly builds use HelixExpr 0.2.2 from crates.io.
-HXS accepts complete expression programs. Only imports of project files
-require a file source. The public `helixlang::expr` path
-re-exports the crate so Rust hosts can pass values and closures directly.
-
-- Write `range(0,@n)` with both endpoints and name optional arguments, as
-  in `range(0,10,step=2)` and `slice(@xs,1,end=3)`.
-- Use `str:upper`, `str:eq` and `str:concat` for text and `date:parse` and
-  `date:format` for UTC dates. `len("上海")` counts one item, `str:len("上海")`
-  counts two Unicode scalars and `str:byte_len("上海")` counts six bytes.
-- Use `pow(@x,2)` for powers. Scalar math requires numbers. `default`
-  evaluates its fallback only for `null`.
-- Pass built-ins by qualified name with `map(@xs,std:abs)`. Lambdas can
-  declare options with defaults, as in `(p,r=3)=>circle(@p,@r)`. A pipe
-  can call a library field directly with `@p | @symbols:dot(r=5)`.
-
-The following 0.3 drawing used a binding, a one-based counter and implicit
-repetition.
+HXS now uses HelixExpr for expressions and treats drawings as values.
+When upgrading from 0.3.x, replace implicit repetition with `each` and
+emit each drawing with `draw`. This 0.3 example uses a one-based counter.
 
 ```text
 let x = 10 * $i for 3;
 circle ($x,0) r=2 fill=accent;
 ```
 
-The equivalent 0.4 drawing uses an explicit loop. Both draw three circles
-at horizontal positions 10, 20 and 30.
+The equivalent 0.4 drawing places the same three circles at 10, 20 and 30.
 
 ```hxs
 range(0,3) | map(i => 10 * (@i + 1)) as @xs;
@@ -131,155 +22,148 @@ each @xs as @x {
 }
 ```
 
-- Bind with `as @name`, read `@name` and write expressions directly. Use `fmt`
-  for formatted text, `if` for selection and quoted color arguments in `mix`.
-  Input text is literal. The compiler rejects the old variable syntax.
-- Write points as `[x,y]`, including inside drawing statements. Parentheses
-  group expressions and supply call arguments. Use `"a"` for a named point,
-  `anchor("a","east")` for an anchor and `on_path("s",0.5)` for a path midpoint.
-  Use `advance([10,0])` to move the reference point or `relative([10,0])`
-  to keep it. Wrap a destination in `hv`, `vh`, `sine` or `cosine` to
-  specify how a line reaches it. See the
-  [coordinate examples](docs/spec/coordinates.md).
-- All 26 drawing constructors return values. Put `draw` before the
-  expression to emit a figure item. Old shape statements, bare flags and
-  trailing `key=value` options are rejected. See the
-  [drawing expressions](docs/spec/graphics.md).
-- Pass options by name after positional arguments, as in
-  `circle([0,0],8, fill="warm", shadow=true)`. Names must match exactly.
-  Supplying an argument twice in one call is an error. Use
-  `@node | with(fill="accent", shadow=false)` to change a copy.
-  Direct settings override style defaults. The last of `fill` and `pattern` wins.
-- Construct arrowheads with `tip("Stealth", angle=60, side=10)`. Pass one
-  value or an array to `arrow`. Use `at="start"` or `at="both"` to change
-  placement. Each end lists the outermost head first. The four default
-  placements still accept strings. Quoted TikZ specifications are rejected.
-  [Arrowhead examples](docs/spec/arrows.md) show sizing, stacks and stroke stops.
-- Pass pairs as arrays, including `angle=[a,b]`, `pattern=["dots","warm"]`
-  and `support=[12,0.5]`. A replacement updates the whole pair.
-  In Rust, `ast::Value::Args` stores paired options and
-  `ast::Value::Disabled` records an explicit switch set to false.
-- Construct a path mark with `mark("circle", at=0.5)` or
-  `mark("bar", distance=20)`. Pass one value or an ordered array to the
-  path's `mark` option. `with(mark=[])` clears inherited marks. Quoted mark
-  specifications and piped appends have been removed. Chart series still
-  select shapes by name. See [path marks](docs/spec/arrows.md#路径上的记号).
-- Append labels, pins, chart series, projected objects and tree
-  annotations in order. For example, `chart([0,0],[160,80]) | line(x=[0,1], y=[2,3])`
-  adds a series. Option names such as `join` and `min` are local to the call.
-  HelixExpr functions keep their meanings.
-- Use `options()` to start a style or nested option list. For example,
-  `options(stroke="warm") as @edge;` binds a value.
-  Apply it with `draw line([0,0],hv([20,30]), style=@edge);`.
-  Nested defaults capture the value at binding time. The `style name = ...`
-  declaration, string lookup and `ast::Stmt::Style` have been removed.
-- Pass arrays to `edges` and `row`. Use `arm` for a styled edge. In a row,
-  use `text("A")` for styled text, `math("x")` for a formula and `"\n"` for
-  a line break. Labels, pins and `split` accept the same fragments.
-  `group` and `paths` also accept arrays or a block of drawing statements.
-- Replace inline `pic` declarations with bound groups or functions. For
-  example, `group([circle([0,0],3)]) as @dot; draw @dot | with(at=[20,30]);`
-  places a reusable mark. Use `map` and `group` to draw an array, or `each`
-  for per-iteration statements. See the [style and group examples](docs/spec/groups.md).
-  `usepic` now looks up pictures registered by a Rust `Library`.
-- Supply arrays for pairs, lists, gradients and positioned labels. Examples
-  include `size=[20,40]`, `fill=["warm","accent"]` and `label(["north","A"])`.
-  Use `alpha("warm",0.5)` for opacity and
-  `label(text("A", color="warm"))` for label options.
-  In Rust, replace `ast::Value::Pair` with `ast::Value::Coord(Coord::Abs(x,y))`
-  and `ast::Value::Opts` with `ast::Value::Keys`. `STATEMENTS` lists the four
-  drawing directives `draw`, `each`, `layer` and `page`.
-- Clip a group with `draw group(@items, clip="window");`. The old
-  top-level `clip` directive and `Stmt::Clip` are removed. Nest clipped
-  groups to intersect windows, or reuse a window in different layers.
-- Set the default `beside` distance with `draw group(spacing=[90,30]) { … }`.
-  A group origin uses its parent's spacing. Bound groups and registered
-  pictures inherit distances at each placement. Replace `Stmt::Spacing`
-  with the group option `ast::Value::Walk`.
-- Apply paper settings with `page options(bbox=[[0,0],[120,80]], left=5);`
-  or bind options and write `page @paper;`. The frame includes prior ink.
-  Later `page` statements can update each side independently. The old
-  `bbox` and `trim` directives are removed. Use `str:trim(@s)` to trim text. In Rust, match `Stmt::Page` in place of `Stmt::Bbox` and
-  `Stmt::Trim`. The `bbox` option uses `ast::Value::Corners`.
-- Supply nonempty text for `name`, `through` and `clip`. Pass the operation
-  and both region names as text in `draw boolean("difference","a","b");`.
-- Opacity outside the inclusive range 0 to 1 is an error, including in
-  styles and inline colors. Use `opacity=@a | clamp(0,1)` to cap values
-  explicitly.
-- Chart inputs follow lexical scope. Use `data=@rows, x="time"` for a
-  table, or `x=@xs, y=@ys` for separate columns. Bind an input to
-  another name before shadowing it if the original table is still needed.
-- End ordinary statements, including `layer` and `page`, with a semicolon.
-  A drawing block accepts one optional trailing semicolon. Remove empty
-  statements. Separate arguments with commas, as in `draw text([0,0],-1);`.
-- Quoted strings follow HelixExpr escape rules. For TeX commands beginning
-  with `\n`, `\r` or `\t`, use `q(\tan\theta)` or `"\\tan\\theta"`. Write
-  `\\\\` inside a string for a matrix row separator. The Rust markup parser
-  `runs::parse` now splits decoded lines on newline characters.
-- Use `map` to construct point arrays and `each` to repeat statements.
-  `line`, `spline` and `curve` accept point arrays alongside individual points.
-  `zip` stops at the shortest input. `zip_strict` checks all lengths first.
-  Use `row_by_key` for the first matching text key.
-- Empty `each` loops check expression syntax and known function arities.
-  They skip input reads, point list expansion and layout checks such as
-  required drawing options and nonempty rows.
-- The WebAssembly adapter keeps objects in JSON arrays as records, even
-  alongside nulls or scalars. Fields named `word`, `point` or `polyline`
-  remain accessible. Write a point in an array as `[x,y]`.
-- Use `rad` to convert degrees for HelixExpr's `sin`, `cos` and `tan`.
-  For example, `60 | rad() | cos()` gives the cosine of 60 degrees.
-  `atan2_deg(y,x)` returns degrees. Drawing calls such as `rotate` and
-  `polar` also take degrees.
-- Comparisons return booleans. Logical operators short-circuit. Coordinate
-  arguments reject non-finite values and nonzero numbers that would become
-  zero at drawing precision. Ordinary HelixExpr calculations retain their
-  original precision.
-- Block operands such as `not {false} | if(2,3)` work in drawing headers.
-  Use `name="not"` to name a drawing with the same word.
-- In Rust, replace `calc` and `calc_syntax` with `helixlang::expr`. The
-  `substitute*` functions are removed. Pass typed inputs to `parse::parse_with`,
-  `compile_with`, `compile_with_font` or `Library::register_pic_with`.
-  `Var::Value` accepts an expression value. `Figure::bindings` replaces `lets`.
-  `Figure::number` is still available. `vars::interpolate` remains an explicit
-  Rust helper for standalone templates.
-- Integer labels keep all digits, including values outside the exact range
-  of a double. Scientific labels retain trailing zeros in whole numbers
-  and handle subnormal inputs.
-- Items in a bound group trace to the `draw` that places it.
-  `Library::compile_with_source_map` preserves the definition line and
-  iteration for registered pictures. `SourceOrigin::usepic` records the
-  corresponding call and its iteration. Use `SourceOrigin::leaf` or set
+- Bind with `as @name`, read `@name` and write expressions directly.
+  Use `fmt` for formatted text, `if` for selection and quoted colors in
+  `mix`. Inputs are literal. Use `map` to build arrays and `each` to
+  repeat statements. Only the selected branch of `if` executes.
+- Separate arguments with commas. End ordinary statements, including
+  `layer` and `page`, with a semicolon. A drawing block accepts one
+  optional trailing semicolon. Remove empty statements.
+- Write [points](docs/spec/coordinates.md) as `[x,y]`. Use `"a"` for a
+  named point, `anchor("a","east")` for an anchor and `on_path("s",0.5)`
+  for a path midpoint. Use `advance([10,0])` to move the reference point
+  or `relative([10,0])` to keep it. Wrap destinations in `hv`, `vh`,
+  `sine` or `cosine` for special line segments.
+- Convert degrees with `rad` before calling `sin`, `cos` or `tan`.
+  `atan2_deg(y,x)` returns degrees. `rotate` and `polar` use degrees.
+  Comparisons return booleans and logical operators short-circuit.
+  Drawing coordinates reject non-finite values and nonzero numbers
+  that round to zero at drawing precision.
+- Write [drawing calls](docs/spec/graphics.md) with positional arguments
+  followed by named options, as in `draw circle([0,0],8,fill="warm",shadow=true);`.
+  Replace bare flags with booleans. Duplicate arguments are errors.
+  `@node | with(fill="accent",shadow=false)` changes a copy.
+- Replace named style declarations with `options(stroke="warm") as @edge;`
+  and use `style=@edge`. Direct settings override defaults. The last of
+  `fill` and `pattern` wins. Opacity must be in [0,1], including in styles
+  and inline colors. To cap it explicitly, use `opacity=@a | clamp(0,1)`.
+- Supply arrays for pairs, gradients and positioned labels, for example
+  `angle=[a,b]`, `pattern=["dots","warm"]`, `fill=["warm","accent"]`
+  and `label(["north","A"])`. Use `alpha("warm",0.5)` for opacity.
+  Pass nonempty text for names, `through` and `clip`, and quote the
+  operation in `draw boolean("difference","a","b");`.
+- Replace quoted TikZ arrowheads with [tips](docs/spec/arrows.md).
+  Pass `tip("Stealth",angle=60,side=10)` or an array of tips to `arrow`.
+  Use `at="start"` or `at="both"` to change placement. List the outermost
+  head first at each end. The four default placements still accept strings.
+  Replace quoted [path marks](docs/spec/arrows.md#路径上的记号) and piped
+  appends with `mark=mark("circle",at=0.5)` or an ordered array.
+  `with(mark=[])` clears inherited marks.
+- Append labels, pins, chart series, projected objects and tree annotations
+  in order. Pass arrays to `edges` and `row`. Use `arm` for a styled edge.
+  Rows, labels, pins and `split` accept `text("A")`, `math("x")` and `"\n"`.
+  For TeX commands, use `q(\tan\theta)` or `"\\tan\\theta"`.
+  Write `\\\\` in a quoted string for a matrix row separator.
+- Replace inline `pic` declarations with [bound groups or functions](docs/spec/groups.md).
+  For example, `group([circle([0,0],3)]) as @dot; draw @dot | with(at=[20,30]);`
+  places a reusable mark. `usepic` looks up pictures in a Rust `Library`.
+- Move `clip` and `spacing` into group options, as in
+  `draw group(clip="window",spacing=[90,30]) { … }`. Nest groups to
+  intersect clips. Replace `bbox` and `trim` statements with
+  `page options(bbox=[[0,0],[120,80]],left=5);` or `page @paper;`.
+- Chart inputs follow lexical scope. Use `data=@rows,x="time"` for a
+  table or `x=@xs,y=@ys` for separate columns. Save an input under
+  another name before shadowing it if you need both values.
+- Drawing text containing invalid XML 1.0 characters now fails compilation.
+  For unvalidated IR or HTML titles, use `to_svg_with_options` or
+  `to_html_with_options` to receive errors. The string wrappers panic
+  on invalid characters.
+
+#### Rust API
+
+- Replace `calc` and `calc_syntax` with `helixlang::expr`. Pass source
+  text and typed inputs to `parse::parse_with`, `compile_with`,
+  `compile_with_font` or `Library::register_pic_with` in place of
+  `substitute*`. Use `vars::interpolate` for standalone templates.
+  `runs::parse` expects decoded newlines.
+- Read `Figure::bindings` in place of `Figure::lets`. `Figure::number`
+  still returns numeric bindings as `f64`. Update exhaustive matches
+  for `Var::Value`, `Var::Columns` and `Item::Markers`. A marker batch
+  has one source origin. Iterate over `centers()` or `paths()` in paint order.
+- Replace `ast::Value::Pair` with `Coord(Coord::Abs(x,y))` and `Opts`
+  with `Keys` for label options. Handle `Args`, `Array`, `Corners`,
+  `Disabled`, `Marks`, `Tips` and `Walk`. `ast::Atom` has been removed.
+- Match `ast::Stmt::Page` in place of `Bbox` and `Trim`. The `Style`,
+  `Spacing` and `Clip` statements have been removed. `STATEMENTS` now
+  lists `draw`, `each`, `layer` and `page`.
+- Bound groups trace to the `draw` that places them. Registered pictures
+  retain their definition line and iteration. `SourceOrigin::usepic`
+  records the call and its iteration. Use `SourceOrigin::leaf` or set
   `usepic: None` for ordinary statements.
-- The [data guide](docs/spec/data.md) covers table rows, array
-  lengths, numeric precision and array-to-path conversion.
 
 ### Program execution
 
-- Bind a drawing with `as`, pass it to a function, return it from a program
-  or reuse it with `draw`. Constructing a value alone emits no items.
-  A single expression covers the constructor, named options and pipeline. Bindings
-  introduced within a `draw` expression stay local to that expression.
-- HXS accepts complete HelixExpr programs with an optional final expression.
-  Expression statements in one scope share binding checks and an evaluation
-  budget across intervening drawings. Each drawing sees the bindings in
-  effect at its position.
-  Use `execute` to retrieve the typed result, bindings and figure together.
-  The existing `compile` APIs still return a figure and check the final expression.
-- Drawing arguments use the public expression reader. Trigonometric calls
-  can start point pipelines. Polar coordinates and labels accept computed
-  angles alongside record fields, as in `polar(@row:angle,@row:radius)`
-  and `label([@row:angle,@row:name])`.
-- The running picture bounds now work when the name `"ink"` comes from an
-  expression, an external input or a registered picture. Bind an anchor
-  once and reuse it to read the bounds at each drawing statement.
-- `execute_with_row` supplies one typed row to expressions and drawings.
-  Column numbers, quoted headers and the original row follow HelixExpr.
+- Native and WebAssembly builds use HelixExpr 0.2.2. An HXS program
+  can end with a result expression. `execute` returns the typed result,
+  bindings and figure. `compile` evaluates the program and returns the
+  figure. `execute_with_row` supplies a typed row and column headers.
 - `hxs` prints return values and skips implicit SVG files for calculations.
-  Figure summaries move to stderr in batches with values. `--stdout` and
-  `--terminal` keep stdout dedicated to the drawing.
-- The web editor shows the return type and text separately from the preview.
-  WASM responses include `result` and `has_drawing`. The bundled renderer and
-  linter accept standalone programs.
+  Figure summaries go to stderr in batches with values. `--stdout` and
+  `--terminal` reserve stdout for the drawing. The web editor shows
+  the result type and value separately from the preview.
+- Expressions in one scope share binding checks and a work budget across
+  intervening drawings. Each drawing sees the bindings in effect at its
+  position. Empty `each` loops check syntax and known arities without
+  reading inputs or performing layout.
+- Use `range(0,10,step=2)`, `slice(@xs,1,end=3)`, `pow(@x,2)` and
+  `map(@xs,std:abs)`. Lambdas can declare default values. Text and date
+  functions use `str:` and `date:`. See [functions](docs/FUNCTIONS.md)
+  and the [data guide](docs/spec/data.md).
+- Native builds allow 10,000,000 units per expression budget and WebAssembly
+  allows 1,000,000. Use `--work-limit N` or `WorkOptions` to set the limit.
+  Imports share one budget with the entry file. `--profile` reports
+  work by source location on stderr, including charges before a failure.
+  Rust hosts can collect a `WorkProfile` with `execute_with_profile`
+  or `compile_with_loader_and_profile`.
+
+### Libraries and charts
+
+- The CLI, Rust library and WASM compiler embed the same
+  [plot library](docs/FUNCTIONS.md#绘图标准库). Import it once with
+  `import("plot.hxs") as @plot;`. For a project file, write
+  `import("./dot.hxs") as @dot;`. Diagnostics and profiles prefix
+  embedded sources with `std:`. Desktop archives contain a single executable.
+  [Bind frequently used functions](docs/LESSONS.md#逐点调用库函数时超限)
+  before `each` to avoid reading the entire library on each iteration.
+- Charts support axis titles, tick positions and labels, fixed category
+  orders, separate grid styles, horizontal bars and composite legends.
+  Use `axes_only=true` with complete numeric limits for custom geometry.
+  `@plot:scale:frame` maps annotations to these coordinates. The library
+  provides wrapped facets, shared legends, and paper and screen styles.
+- Use `interpolate` to select linear, step or monotone lines.
+  `area(x=…,y=…)` fills to zero. Use `low` and `high` for a ribbon.
+  Monotone interpolation reports crossings between observations.
+  An anonymous `group` of circles and line segments can supply a scatter
+  mark for samples and legends.
+- Use `--columns` for numeric scatter and area tables. Rust callers can
+  pass `Var::Columns` from `table::read_columns`. The
+  [examples](docs/topics/README.md) include a million-site Manhattan plot.
+- `bin_counts` and `gaussian_kde` support one or two dimensions.
+  The plot library includes distribution and interval plots, linear
+  regression and diagnostics, local smoothing, survival estimates and
+  risk tables, pairwise statistics, contour plots and flow layouts.
+
+### Output and fixes
+
+- Integer labels retain all digits. Scientific labels handle whole numbers
+  and subnormal inputs. Numeric axes accept finite data values beyond the
+  drawing coordinate range. Label placement detects gaps lost to rounding.
+- SVG preserves small dimensions and nearby path points. The running
+  `"ink"` bounds work with expressions, inputs and registered pictures.
+- Terminal previews handle vertical labels, dotted fades and white page
+  backgrounds. Terminal and PNG output skip fully transparent text.
+- The web editor preserves records in mixed JSON arrays, including fields
+  named `word`, `point` or `polyline`.
 
 ## 0.3.2 - 2026-12-17
 

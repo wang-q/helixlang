@@ -73,7 +73,7 @@ HelixLang 在此基础上提供绘图函数、命名参数、绘图指令和输�
 1. 完整的公共程序保持原文。按[程序判据](programs.md#完整程序的判据)比较返回值的有无、类型、值、可见绑定和首错位置。
 2. 在计算之间插入绘图指令时，核对各处能读到的绑定和求值次序。将同一位置的表达式改为先绑定再传入时，保持作用域与输入相同。
 3. 作图成功时，分别核对可见图形、命名位置、路径、文字、画框和绘制次序。调用方请求来源时，再核对[语句位置与循环序号](rendering.md#源码位置)。
-4. 失败时核对原因和原文行列。命令行的显示文字、图形摘要和输出文件的排版遵循各自的[接口约定](https://github.com/wang-q/helixlang/blob/main/docs/COMPATIBILITY.md)。
+4. 失败时核对原因和原文行列。脚本依赖的退出状态和输出文件见[接口与版本](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#接口与版本)。
 
 [规范测试](https://github.com/wang-q/helixlang/blob/main/tests/spec.rs)直接读取核验用例与诊断示例。[文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)执行本页和分册中的图稿，[命令行测试](https://github.com/wang-q/helixlang/blob/main/tests/cli.rs)核对写出结果。[插图测试](https://github.com/wang-q/helixlang/blob/main/tests/topics.rs)逐字节核对规范与案例中的 SVG。
 [跨宿主联测](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/helixexpr.md#跨宿主联测)核对公共程序的计算结果。

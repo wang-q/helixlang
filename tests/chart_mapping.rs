@@ -24,7 +24,7 @@ const PICK_X: &str =
 // Exercise the published programs, including their panel coordinates.
 fn programs() -> (&'static str, &'static str) {
     let section = include_str!("../docs/maintenance/data-graphics.md")
-        .split_once("### P1 复核结果")
+        .split_once("### 按键取样式与显式系列")
         .unwrap()
         .1;
     let mut blocks = section

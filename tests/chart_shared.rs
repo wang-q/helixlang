@@ -24,11 +24,11 @@ fn block(text: &'static str, section: &str) -> &'static str {
 }
 
 fn p2() -> &'static str {
-    block(CHECKS, "### P2 复核结果")
+    block(CHECKS, "### 两幅图共用范围与刻度")
 }
 
 fn p3() -> &'static str {
-    block(CHECKS, "### P3 复核结果")
+    block(CHECKS, "### 跨面板连接两个样本")
 }
 
 fn data_line(fig: &helixlang::Figure, color: Rgba, points: usize) -> Vec<P> {

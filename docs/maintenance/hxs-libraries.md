@@ -1,43 +1,12 @@
-# HXS 绘图库的实验与验收
+# HXS 绘图库的核对
 
-文件返回值的取舍见[库文件与静态导入](../DESIGN.md#库文件与静态导入)。下面的基线在 HelixLang `0739274`、锁定的 HelixExpr 0.1.5 和 Linux 上复核。Rust 示例只调用公开接口，库和调用方的文件由示例程序读取。这版基线没有 `import`。当前的[静态导入](../spec/programs.md#静态导入)见[单文件发行](#内置标准库与单文件发行)、[开发版图稿迁移](#开发版图稿迁移)和[循环取函数](#循环取函数)。
-
-## 单文件对照
-
-将下面的程序保存为 `out/pure.hxs`。在仓库根目录构建 `cargo build --locked --bin hxs`，分别用 `target/debug/hxs out/pure.hxs` 和 HelixExpr 0.1.5 的 `hxe out/pure.hxs` 运行。
-
-```hxs
-{
-    3 as @r;
-    (x => @x * @r) as @scale;
-    (x => @scale(@x) + 1) as @next;
-    [["scale",@scale],["next",@next]]
-} as @lib;
-10 as @r;
-[@lib:scale(4), @lib:next(4)]
-```
-
-HXS 显示 `[12,13]`，hxe 按制表符分隔输出 12 和 13。外层重新绑定的 10 没有改变 `@scale` 捕获的 3。把第一项调用改写成 `(@lib:scale)(4)`，或先用 `@lib:scale as @f;` 取出函数再调用 `@f(4)`。三种写法均得到 12 和 13。
+按职责查[函数表](../FUNCTIONS.md#绘图标准库)，按画图任务查[用法](../INTEGRATIONS.md#绘图标准库的用法)和[数据案例](../topics/README.md)。
+修改库时分别检查[导入与诊断](#导入与诊断)、[单文件发行](#内置标准库与单文件发行)和[数据图规模](#数据图规模回归)。
+文件返回值的取舍见[库文件与静态导入](../DESIGN.md#库文件与静态导入)。
 
 ## 双实例与散点图例
 
-在仓库的 `out/` 下新建一个空目录，以下文件都放在该目录，命令也在该目录运行。相对路径 `../..` 指向仓库根目录。这个临时 Rust 程序用于分开观察求值和传值，不随仓库发布。
-
-`Cargo.toml` 使用本地 HelixLang。
-
-```toml
-[package]
-name = "lambda-probe"
-version = "0.0.0"
-edition = "2024"
-
-[dependencies]
-helixlang = { path = "../.." }
-
-[[bin]]
-name = "lambda-probe"
-path = "probe.rs"
-```
+把下面三份文件放在同一目录。第二份和第三份只列正文，分别在开头加一行 `import("./symbols.hxs") as @symbols;`。
 
 `symbols.hxs` 返回一个接收两个参数的匿名函数。它创建局部函数并返回记录。第二个字段里的函数会再调用第一个函数。
 
@@ -68,159 +37,73 @@ draw chart([0,0],[200,100])
     | scatter(x=[1,2],y=[3,5],mark=@mark,legend="A");
 ```
 
-`probe.rs` 取出库的返回值后释放原始字符串，再编译两份图稿。每次都把同一份库源码包进局部块作为对照。实际导入实现不能用文本拼接代替独立作用域。
-
-```rust
-use helixlang::{Var, Vars, compile, compile_with, execute, svg};
-use std::fs;
-
-fn main() {
-    let source = fs::read_to_string("symbols.hxs").unwrap();
-    let result = execute(&source).unwrap();
-    assert!(!result.has_drawing());
-    let value = result.result.unwrap();
-    drop(source);
-    let vars = Vars::from([("symbols".into(), Var::Value(value))]);
-    for name in ["main", "chart"] {
-        let main = fs::read_to_string(format!("{name}.hxs")).unwrap();
-        let fig = compile_with(&main, &vars).unwrap();
-        let actual = svg::to_svg(&fig);
-        let lib = fs::read_to_string("symbols.hxs").unwrap();
-        let inline = format!("{{\n{lib}\n}} as @symbols;\n{main}");
-        assert_eq!(actual, svg::to_svg(&compile(&inline).unwrap()));
-        fs::write(format!("{name}.svg"), actual).unwrap();
-        println!("{name}: {} items", fig.items.len());
-    }
-}
-```
-
-```sh
-cp ../../Cargo.lock .
-cargo run --offline --quiet
-```
-
-离线运行前先在仓库根目录完成构建。首次运行时 Cargo 在临时目录的锁文件中登记示例包。两份图稿与各自的单文件对照均逐字节相同。
+在该目录运行 `hxs main.hxs` 和 `hxs chart.hxs`。[导入测试](../../tests/imports.rs)读取上面三段程序，用文件表和内联函数分别编译，对照两份 SVG。
 
 | 图稿 | IR 项 | 独立核对的位置和外观 |
 | --- | ---: | --- |
 | `main.hxs` | 2 | 逻辑坐标 (10,10) 处是半径 3 的 `accent` 圆，(30,10) 处是半径 6 的 `warm` 圆。SVG 画框 29 × 12 |
 | `chart.hxs` | 28 | 两个样本中心为 (0,0)、(200,100)，图例圆心为 (226,90.4)，三个圆的半径都是 3。图例纵坐标使用内置字体 |
 
-对照时再把两份图稿的构造参数 3 保持不变，只把库里的圆半径改成 `@radius + 1`。复测时首图得到 4 和 7，次图的两个样本及图例都是 4。
+只把库里的圆半径改为 `@radius + 1`。首图的半径变为 4 和 7，次图的两个样本及图例都变为 4。两次调用各自保留创建实例时传入的半径。
 
-## 现有接口的边界
+## 导入与诊断
 
-[执行结果](../../src/compile/mod.rs)的 `result` 保存完整的表达式值。`bindings()` 还会暴露没有放进返回值的顶层名字，不能直接充当导出表。用 [Var::Value](../../src/syntax/vars/value.rs) 把结果放入另一份程序的输入，避免显示文本和表格转换丢失函数。下表各行独立运行，库结果以 `lib` 为名传入。
+在仓库根目录核对[静态导入](../spec/programs.md#静态导入)和磁盘文件。文件表和加载器的调用见[多文件图稿](../INTEGRATIONS.md#多文件图稿)。
 
-| 库源码 | 调用方 | 在 0.1.5 上的结果 |
-| --- | --- | --- |
-| `1 as @x;` | 取 `result` | `None`，没有返回值 |
-| `null` | `@lib` | `Some(Null)` |
-| `[["f",x => @x]]` | `@lib:g(1)` | 1:7 报 `Type`，缺字段后尝试调用空值 |
-| `[["f",x => @x],["f",x => @x+1]]` | `@lib:f(1)` | 取第一个字段，结果为 1 |
-| `x => @x` | `@lib(x=1)` | 1:6 报 `Syntax`，函数值不接受这种命名参数 |
-| `x => int(@x)` | 第一行留空，第二行写 `@lib("bad")` | 2:1 报 `Error in external function (Type)`，没有库文件位置 |
-
-HelixExpr 0.1.5 的 `src/function.rs` 中，`Function::capture` 保存定义程序和捕获帧。`Function::invoke` 接受当前求值状态和宿主回调。HelixLang 的 [Plan::run](../../src/syntax/parse/eval.rs) 在调用时提供图元函数和字体环境。`Drawing::expression_fault` 用源码身份区分本地帧和外部帧。即使两个文件长度相同，也不能用库的字节偏移去截取主文件。现有[外部函数回归](../../tests/expressions.rs)仍适用于没有提供源码的宿主函数。
-
-## P1 内存中的库文件
-
-[加载原型和回归测试](../../src/syntax/parse/libraries.rs)只在测试构建中启用。每次传入文件名和一份源码，使用独立的词法作用域、内置字体及 HXS 构造函数。调用方只收到最后一个表达式的值，加载时没有调用方的表格和局部变量。用下列命令复核。
-
-```sh
-cargo test --locked --lib parse::libraries
+```console
+$ cargo test --locked --lib parse::libraries
+$ cargo test --locked --test imports --test expr_work
+$ cargo test --locked --test cli project_
 ```
 
-| 输入 | 实测结果 |
+[作用域测试](../../src/syntax/parse/libraries.rs)分别检查无返回值、显式 `null`、私有绑定和错误位置。
+库中第一行是 `int('bad')`、第二行是绘图指令时，先报告第二行的语法错误。只写 `1 as @宽;` 时缺少返回值，诊断位于文件末尾的第 1 行第 9 列。
+
+| 输入 | 预期 |
 | --- | --- |
-| 空文件、只有注释的文件、以分号结尾的绑定 | 报错位置为文件末尾。`1 as @宽;` 的位置为 1:9。显式 `null` 正常返回 |
-| 第一行计算 `int('bad')`，第二行写绘图指令，第三行返回 42 | 先报告第二行的指令。`draw`、`each`、`page`、`layer` 均被拒绝，空循环也一样。匿名函数 `draw => @draw` 合法 |
-| 两份库各返回 `dot`，私有半径分别为 3 和 6 | 入口把同名半径设为 99，按 A、B、A 的次序传入 2 得到 6、12、6。调用方不能直接访问库内辅助函数 |
-| 库读取入口的 `@rows` | 绑定失败。改为返回 `rows => sum(@rows)`，显式传入 2 和 4 后得到 6 |
-| 直接返回圆、返回参数化符号库 | 圆由入口绘制。用上文两份图稿调用同一份库，分别得到 2 和 28 项，SVG 与单文件版本逐字节相同 |
+| 主文件分别导入 A、B，两者都导入 C | C 在一次编译中只初始化一次，用读取计数和共享工作量分别核对。调用 C 返回的函数两次应执行两次 |
+| 以 `./lib/a.hxs`、`lib/../lib/a.hxs` 两个名字导入 | 同一份文件，同一份结果。相同导入别名报重复绑定 |
+| A 导入自身，或 A、B、C 首尾相接 | 在闭环的导入处失败，列出从入口到重复文件的路径 |
+| 缺文件、路径越界、符号链接指向根目录外、虚拟文件重名 | 指出引用文件和目标。虚拟文件集合自身冲突时指出两个输入名 |
+| 路径来自变量，导入写在未选分支中，普通语句后才导入 | 在导入位置拒绝，不能等分支运行时再读文件 |
+| 库直接读取主文件的 `@rows`，或入口直接读取库内的 `@make` | 拒绝未绑定的名字。把 `@rows` 传给库返回的函数后可用 |
+| 库只构造 `circle`，或在空循环中写 `draw` | 前者可以返回图元值，后者按指令拒绝，不能只检查最终 IR 项数 |
+| 入口经 A 取得 B 的函数，再由 `map` 第 2 项触发错误 | 报 B 的定义位置、入口调用处和回调序号。导入关系与实际调用分别记录 |
+| 文件数、源码总量、依赖深度或图元展开超限 | 每项分别测边界及多一项。不得靠重新进入求值器重置计数 |
 
-直接调用 `execute` 再检查 `has_drawing()` 会先求值第一行，在上述错例里先报类型错误。原型只按表达式程序解析完整源码，确认有结果表达式后才绑定、求值。这里复用现有的表达式宿主，普通图稿仍按原先的规则解析。库初始化时已经能保留文件名和字符行列。入口稍后调用返回的闭包时，能否还原函数体的位置取决于调用方是否保留定义文件，见 [P2 跨文件诊断](#p2-跨文件诊断)。
+[导入测试](../../tests/imports.rs)还核对以下三种情况。
 
-## 来源与工作量
+- A 和 B 分别通过 `./c.hxs` 和 `../c.hxs` 导入同一文件。读取回调只收到一次对 C 的请求。用 1 和 2 调用它返回的函数，分别得到 600001 和 600002。
+- `wrap.hxs` 只转交 `lib.hxs` 的函数。入口第二行写 `1 as @长; map(['1','bad'],@f)`。首错指向 `lib.hxs:2:6` 的 `int`，调用处为 `main.hxs:2:10` 的 `map` 第 2 项。调用链中没有 `wrap.hxs`。
+- [分组统计](../topics/groups.md)由样式库导入标记，主图导入样式并接收 TSV。两组的颜色、半径和图例文字须与内联图稿一致。
 
-这一组实验按 HelixExpr 0.2.1 的文本计数规则复测。先把同一个数值表达式执行两次，再比较三种调用边界。把下列代码保存为同一临时目录的 `work.rs`，在上面的 `Cargo.toml` 末尾另加一个 `[[bin]]`，设 `name = "work"`、`path = "work.rs"`。运行 `cargo run --offline --quiet --bin work`。
+[命令行测试](../../tests/cli.rs)另查根目录外的符号链接、输出的硬链接和失败后保留的旧图。
 
-```rust
-use helixlang::{Var, Vars, execute, execute_with};
+运行 `python3 tools/package_wasm.py` 复核打包的 Worker。CLI、Rust 和 WASM 都给入口传入
+一行横坐标为 3 的表，库中半径先取 2 再取 4，分别与相同的内联圆对照。
+库改为第二行调用 `int('bad')` 后，诊断指向 `dot.hxs:2:3`，错误类别为 `Type`，
+调用点为 `main.hxs:3:6`。浏览器由调用方传文件表。
 
-fn main() {
-    let body = r#"str:len(fmt("%(:600000)",0))"#;
-    let combined = format!("{body} as @a; @a + {body}");
-    let error = execute(&combined).unwrap_err();
-    assert!(error[0].msg.contains("Limit"));
-    let a = execute(body).unwrap().result.unwrap();
-    let vars = Vars::from([("a".into(), Var::Value(a))]);
-    let split = execute_with(&format!("@a + {body}"), &vars).unwrap();
-    assert_eq!(split.result, execute("1200000").unwrap().result);
-    let f = execute(&format!("x => {body}")).unwrap().result.unwrap();
-    let vars = Vars::from([("f".into(), Var::Value(f))]);
-    let once = execute_with("@f(0)", &vars).unwrap();
-    assert_eq!(once.result, execute("600000").unwrap().result);
-    let error = execute_with("@f(0)+@f(1)", &vars).unwrap_err();
-    assert!(error[0].msg.contains("Limit"));
-}
-```
+### 库和入口共用工作额度
 
-| 求值方式 | 实测结果 |
-| --- | --- |
-| 在同一个程序里计算两次 | 第二处 `fmt` 在 1:50 报 `Limit` |
-| 先独立求值一次，把整数结果传给另一个程序再算一次 | 返回 1200000 |
-| 把函数传入另一个程序，在该程序中调用两次 | 一次返回 600000，第二次在 1:7 报外部函数 `Limit` |
-
-## P2 跨文件诊断
-
-运行 `cargo test --lib libraries`。[内存原型](../../src/syntax/parse/libraries.rs)给每份源码保留独立的来源标识和行索引。求值失败后，先按标识找到定义文件，用该文件的源码解释错误字节范围。再按调用帧从内向外查各自的行索引。列号从 1 起，按字符计。文件名相同的两个标识仍可指向不同的源码。
-
-| 用例 | 实测位置 |
-| --- | --- |
-| `core.hxs` 第二行写 `宽 => int(@宽)`，由 `wrap.hxs` 包装。入口在 `1 as @长; map(` 后换行，第二项传入 `'bad'` | `core.hxs:2:6` 的 `int`，经 `wrap.hxs:2:3` 回到 `main.hxs:1:10` 的 `map`，第 2 项 |
-| 来源表保留包装库，入口直接调用原函数 | 调用帧中没有 `wrap.hxs` |
-| 换成另一次求值返回的同名外部函数，未登记其源码 | 保留入口第 1 行第 10 列和外部函数错误 |
-| 入口调用 `@make(42)`，库将参数传给圆的填色选项 | `mark.hxs:2:3` 的 `fill`，调用处为 `main.hxs:1:1` |
-
-这些测试由 Rust 传入函数和来源表。正式导入的回归另见 [tests/imports.rs](../../tests/imports.rs)。
-
-## P2 联合预算复现
-
-[独立用例](../../tests/expr_work.rs)只依赖 HelixExpr。运行 `cargo test --locked --test expr_work`，也可把该文件单独放进 HelixExpr 的 `tests/` 目录运行同一命令。
-
-在 0.1.5 中，两个程序先后调用 `eval_detailed`，各自格式化 600000 个字符，合计返回 1200000。将两次计算分别写成函数，传给同一个程序执行 `@a(0) + @b(0)`，第二次调用在第 9 列触发 `LimitReason::Work`。这组对照保留现有独立求值的行为。把文件包装成函数会增加调用层次，也覆盖不了入口中分段执行的绘图语句。
-
-HelixExpr 0.1.6 提供 `WorkBudget::default()`。将同一份可变额度传给 `eval_detailed_in`、`eval_bindings_in` 和 `eval_segments_in`，可以分别取值、取可见绑定和分段执行。局部绑定、来源和调用栈仍按次建立。失败前已消耗的工作量保留，中间闭包的导出另计一份共享额度。在 HelixExpr 运行 `cargo test --locked --test hosts work_budget` 可核对这三种入口。
-
-运行 `cargo test --locked --test imports shared_work`。测试用 `compile_files` 提供一个名为 `lib.hxs` 的库，正文是 `str:len(fmt("%(:600000)",0))`。库初始化后，入口继续使用同一份额度。下例验证两次计算的总量。
+另建一个目录，将 `str:len(fmt("%(:600000)",0))` 保存为 `lib.hxs`，下面的图稿保存为 `main.hxs`。
 
 ```hxs
 import('./lib.hxs') as @a;
 @a as @宽; draw circle([0,0],1); str:len(fmt("%(:600000)",0))
 ```
 
-入口沿用 HXS 的分段规则，保留声明和中文绑定在原文中的位置。第二段在第 2 行的 `fmt` 处报 `Limit`。把同一计算分别放进纯表达式入口、圆的半径、`each` 的输入和循环体中的绑定，也在该调用处超限。将库正文换成 `1`，这些入口都成功。
+```console
+$ hxs main.hxs --profile
+$ hxs main.hxs --profile --work-limit 1000000
+```
 
-无导入时 `each` 仍按[现行规则](../spec/programs.md)逐轮计费。带导入的入口在两轮中分别计算一次上述半径，第二轮超限。另一个用例从库中取得带填色参数的圆构造函数，核对调用后得到的绘图语句与内联闭包一致。
+第一条命令使用[原生默认额度](../spec/output.md#求值工作量)。入口返回 600000 并画出一个圆。HelixExpr 0.2.2 的报告为 `budgets=1 charged=1200062`，两个 `fmt` 各扣 600013。
+第二条命令在 `main.hxs:2:41` 的 `fmt` 超限，失败前已扣 600062。库初始化和入口共用一份额度，列号按字符计算。
 
-## P3 到 P5 实测
-
-运行 `cargo test --locked --test imports` 和 `cargo test --locked --test cli project_`。
-共享依赖的读取回调只出现一次。库初始化消耗 600000 个字符的工作量，重复初始化会超限。
-两个调用分别返回 600001 和 600002。文件数、深度、源码总字节和单个循环的展开数都核对上限及超出一项。
-CLI 另测根目录外的符号链接、输出的硬链接和旧图保留。
-
-[双实例与散点图例](#双实例与散点图例)的两份入口加上 `import("./lib.hxs") as @symbols;` 后，
-原半径和加一后的 SVG 分别与单文件版本逐字节相同。[分组统计](../topics/groups.md)的回归从同一段源码
-取出 `symbol.hxs` 和 `styles.hxs`，由样式库导入标记，主图导入样式并接收 TSV。
-只有颜色和半径时，两个位置参数已经够用。分组样式还要按字段读取键、颜色、标记和图例文字，
-保留记录便于分开使用这些字段。这两组图不需要扩充函数参数语法。
-
-运行 `python3 tools/package_wasm.py` 复核打包的 Worker。CLI、Rust 和 WASM 都给入口传入
-一行横坐标为 3 的表，库中半径先取 2 再取 4，分别与相同的内联圆对照。
-库改为第二行调用 `int('bad')` 后，诊断指向 `dot.hxs:2:3`，错误类别为 `Type`，
-调用点为 `main.hxs:3:6`。浏览器由调用方传文件表，画廊没有增加目录选择器。
+[导入测试](../../tests/imports.rs)用 `WorkOptions::compile_with_loader` 指定 100 万单位，把第二次计算分别放入返回值、圆的半径、`each` 的输入和循环体。库正文换成 `1` 后这些入口都能完成。
+另将计算放在两轮循环的绘图参数中。无导入时各轮有独立额度，导入后第二轮超限。
+[独立求值测试](../../tests/expr_work.rs)只用 HelixExpr，比对两次独立求值和一次求值内调用两个外部函数。
 
 ## 内置标准库与单文件发行
 
@@ -240,9 +123,17 @@ $ python3 tools/package_wasm.py
 - [Cargo 源码包](README.md#发布前核对)须保留 `library/plot.hxs` 和各子目录中的 HXS 源码。解包后重新编译并运行测试。
 - [WASM 检查](../../tools/test_gallery.mjs)在站点和解开的技能包中用同一份图稿核对 SVG、绘图来源与诊断。普通图稿只给正文和数据。项目相对路径另给 `entry` 和 `files`。
 
-最初在加载器的 `match` 分支中直接写 `include_str!`，本机 Linux 优化构建中每份库源码都出现两次。
-改用 `static LIBRARIES` 后，在 `e4b3f71` 的本机优化构建、Linux 发行构建和 WASM 中逐字节查找，每份源码各出现一次。
-统一入口后，24 份源码共 51,324 字节。在 Linux x86_64 的优化构建和 WASM 中复查，每份仍各出现一次。
+[接口测试](../../tests/standard_library.rs)逐项核对九组函数的 88 个字段、参数个数和未知库名的诊断。
+219 幅数据案例中 144 幅导入标准库，规范插图中另有 5 幅。这 149 幅都只导入一次，在 100 万单位内完成。
+
+在 Firefox 161 和 Edge 149 中分别用打包后的画廊工作线程核对 411 幅带来源的图，再核对上述 149 幅图的普通输出。
+两个浏览器都能同时使用内置的 `plot.hxs` 和同名项目文件。运行[循环取函数](#循环取函数)的 1,024 点例子时，先用直接取字段的写法触发超限，
+在同一工作线程中换成循环外绑定的写法，均得到 1,024 个圆。
+
+### 嵌入与初始化次数
+
+`static LIBRARIES` 记录一个入口和 23 份依赖。Linux x86_64 优化构建和 WASM 中，24 份源码共 51,324 字节，逐字节查找时每份各出现一次。
+
 复查文件体积时可在构建后运行下面的程序。出现次数随编译和链接方式而变，发行验收以解包后的运行结果为准。
 
 ```python
@@ -261,84 +152,25 @@ for target in ("target/release/hxs", "target/wasm-dist/hxswasm.wasm"):
 取[分组统计](../topics/groups.md#长表与样式表)的第一份图稿保存为 `panels.hxs`，执行 `hxs panels.hxs --data docs/topics/groups.tsv --profile`。
 再把 `library/` 的内容连同各子目录复制到图稿旁，只把导入名改为 `./plot.hxs`。两次都将五行输入展开为十行，取出两组，每个面板各有两条折线和两组散点。
 
-| 入口 | `budgets` | `charged` | SVG |
-| --- | ---: | ---: | --- |
-| `9f9dfe6` 的内联图稿 | 7 | 12,540 | 122 项，14,157 字节 |
-| `5293cf20` 的分组和标记库 | 1 | 7,259 | 与内联图逐字节相同 |
-| 导入 `./plot.hxs` 项目副本 | 1 | 20,310 | 与内联图逐字节相同 |
-| 导入 `plot.hxs` 内置库 | 1 | 20,310 | 与内联图逐字节相同 |
-
-只有后两行可以直接比较库的来源。第一行还改变了系列的组装方式和分组次数，第二行只初始化图稿指定的几份库。
+两种来源均为 `budgets=1 charged=20310`，得到 122 个图元和 14,157 字节的 SVG。用 `cmp` 比较两份输出，内容相同。
 把样式表倒排后，图例的 `Signal +1` 排到 `Signal -1` 之前。
-
-## 开发版图稿迁移
-
-`5293cf20` 的 31 个内置库名在 0.4 开发期间统一为 `plot.hxs`。旧名未随 0.3 系列发行，现行编译器对它们报未知标准库。
-对每个图稿或项目库，保留原有相对路径导入，将表中涉及的无路径导入合为一行 `import("plot.hxs") as @plot;`。
-下表左侧为原文件名，右侧给出旧字段和新路径。调用时在新路径前加 `@plot:`，保留原参数、管道和结果的解构方式。
-例如原来从 `areas.hxs` 取的 `@a:stack(@series)` 改成 `@plot:position:stack_area(@series)`。
-从 `points.hxs` 取的同名函数改成 `@plot:position:stack_points(@keys,@sign)`。若图稿已有 `@plot`，导入时另取别名。
-
-| 原文件 | 原字段 → 新路径 |
-| --- | --- |
-| `agreement.hxs` | `limits` → `stat:agreement` |
-| `areas.hxs` | `stack` → `position:stack_area`，`normalize` → `position:normalize_area` |
-| `bins.hxs` | `histogram` → `stat:bin`，`density` → `stat:bin_density`，`tiles` → `geom:tiles`，`smooth` → `stat:smooth_grid` |
-| `contours.hxs` | `grid` → `stat:contour_grid`，`isolines` → `stat:isolines`，`band` → `stat:isoband` |
-| `distributions.hxs` | `kde2d` → `stat:kde2d`，`kde` → `stat:kde`，`five` → `stat:five`，`quantile` → `stat:quantile`，`boxplot` → `stat:boxplot`，`box` → `geom:box`，`violin` → `geom:violin` |
-| `flows.hxs` | `sankey` → `layout:sankey`，`chord` → `layout:chord`，`ribbon` → `geom:ribbon`，`bridge` → `geom:bridge` |
-| `groups.hxs` | `split` → `data:split` |
-| `hexbin.hxs` | `bins` → `stat:hexbin`，`polygon` → `geom:hexagon` |
-| `lines.hxs` | `runs` → `data:runs`，`trail` → `geom:trail`，`spread` → `position:spread` |
-| `marks.hxs` | `dot` → `geom:dot`，`barred` → `geom:barred` |
-| `matrix.hxs` | `cor` → `stat:cor`，`scale` → `scale:columns` |
-| `micro.hxs` | `spark` → `geom:spark`，`bullet` → `geom:bullet` |
-| `panels.hxs` | `grid` → `facet:grid`，`facet` → `facet:wrap`，`shared` → `facet:shared`，`legend` → `scale:legend` |
-| `parallel.hxs` | `points` → `coord:parallel` |
-| `points.hxs` | `jitter` → `position:jitter`，`stack` → `position:stack_points`，`swarm` → `position:swarm` |
-| `quantiles.hxs` | `normal` → `stat:normal_quantile`，`qq` → `stat:qq`，`ecdf` → `stat:ecdf` |
-| `radial.hxs` | `radar` → `coord:radar`，`band` → `coord:radar_band`，`tracks` → `coord:tracks` |
-| `raincloud.hxs` | `layout` → `layout:raincloud` |
-| `ranges.hxs` | `positions` → `scale:interval`，`interval` → `geom:interval`，`pair` → `geom:pair`，`stem` → `geom:stem` |
-| `regression.hxs` | `fit` → `stat:linear`，`bands` → `stat:linear_bands`，`diagnostics` → `stat:diagnostics`，`loess` → `stat:loess` |
-| `ridges.hxs` | `curve` → `stat:ridge_curve`，`ridge` → `geom:ridge` |
-| `scales.hxs` | `radius` → `scale:radius`，`color` → `scale:color`，`sizes` → `scale:size_legend`，`bar` → `scale:color_bar`，`axis` → `scale:axis`，`frame` → `scale:frame` |
-| `sectors.hxs` | `slices` → `coord:slices`，`pie` → `geom:pie`，`rose` → `geom:rose`，`radius` → `scale:sector_radius`，`pieces` → `geom:sectors` |
-| `sets.hxs` | `regions` → `stat:regions` |
-| `signals.hxs` | `score` → `data:p_score`，`class` → `data:effect_class`，`labels` → `position:labels`，`offsets` → `layout:offsets`，`sites` → `layout:sites` |
-| `stages.hxs` | `bands` → `layout:stage_bands`，`rates` → `stat:stage_rates` |
-| `stocks.hxs` | `prices` → `scale:prices`，`candle` → `geom:candle` |
-| `survival.hxs` | `km` → `stat:km`，`risk` → `stat:risk`，`steps` → `geom:survival_steps` |
-| `table.hxs` | `rows` → `data:rows` |
-| `themes.hxs` | `paper` → `theme:paper`，`screen` → `theme:screen` |
-| `vectors.hxs` | `tip` → `geom:vector_tip`，`feathers` → `scale:feathers`，`barb` → `geom:barb` |
-
-按职责找函数时查[函数表](../FUNCTIONS.md#绘图标准库)，按图种查[用法](../INTEGRATIONS.md#绘图标准库的用法)或[数据案例](../topics/README.md)。
-[接口测试](../../tests/standard_library.rs)核对九组中的 88 个字段、每个函数的参数个数和未知库名的诊断。
-迁移时用旧版和现行版各自的图稿、同一份数据和内置字体逐图对照。
-219 幅数据案例中 144 幅含内置导入，原来 116 幅各导入一份，20 幅各两份，8 幅各三份。另有 5 幅规范插图。
-这 149 幅图稿现在各导入一次，均通过 100 万单位的求值上限，SVG 与原图逐字节相同。
-在 Firefox 161 和 Edge 149 中分别用打包后的画廊工作线程核对 411 幅带来源的图，再核对这 149 幅图的普通输出。
-两个浏览器都能同时使用内置的 `plot.hxs` 和同名项目文件。运行下节的 1,024 点例子时，先用直接取字段的写法触发超限，
-在同一工作线程中换成循环外绑定的写法，均得到 1,024 个圆。
 
 ## 循环取函数
 
-在 Linux x86_64、HelixExpr 0.2.2 和优化构建下，用[逐点示例](../LESSONS.md#逐点调用库函数时超限)比较四种写法。
-依次替换 `range` 的上界。用 `--profile` 读取总扣费，每一行的四份 SVG 逐字节相同。
-第一列调用方式用 `5293cf20` 的 `import("points.hxs") as @p;`。其余三列都导入 `plot.hxs`，
-后两列分别在 `each` 外绑定 `@plot:position as @position;` 和 `@plot:position:jitter as @jitter;`。
+在 Linux x86_64、HelixExpr 0.2.2 和优化构建下，用[逐点示例](../LESSONS.md#逐点调用库函数时超限)比较三种写法。
+依次替换 `range` 的上界，用 `--profile` 读取总扣费。每行的三份 SVG 逐字节相同。
+第一种在循环内从 `@plot` 取函数。后两种分别在 `each` 外绑定 `@plot:position as @position;` 和 `@plot:position:jitter as @jitter;`。
 
-| 点数 | `@p:jitter` | `@plot:position:jitter` | `@position:jitter` | `@jitter` |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 389 | 13,180 | 13,262 | 13,182 |
-| 256 | 38,894 | 288,835 | 66,812 | 42,762 |
-| 1,024 | 154,862 | 1,119,043 | 228,092 | 131,850 |
-| 4,096 | 618,734 | 4,439,875 | 873,212 | 488,202 |
+| 点数 | `@plot:position:jitter` | `@position:jitter` | `@jitter` |
+| ---: | ---: | ---: | ---: |
+| 1 | 13,180 | 13,262 | 13,182 |
+| 256 | 288,835 | 66,812 | 42,762 |
+| 1,024 | 1,119,043 | 228,092 | 131,850 |
+| 4,096 | 4,439,875 | 873,212 | 488,202 |
 
 HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` 的 `load_inputs_from` 在每次求值时按外部值的结构计量。
 因此初始化费用只付一次，反复从 `@plot` 取字段的费用却会随点数增加。
-1,024 个点时，后三列的 `unattributed` 依次为 958,540、86,002 和 4,082。循环外只绑定一次函数就能在网页额度内画完。
+1,024 个点时，三种写法的 `unattributed` 依次为 958,540、86,002 和 4,082。循环外只绑定一次函数就能在网页额度内画完。
 另外 `function.rs` 的 `Frame::invoke` 会对局部槽位和定义环境计量。合并实现文件后要同时检查这一项。
 例如[位点布局](../../library/layout/groups.hxs)在进入逐行计算前取出 `p_score`，
 [回归测试](../../tests/manhattan.rs)用 8,192 个位点核对结果和额度。
@@ -349,9 +181,7 @@ HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` �
 保持图稿中 `@jitter` 的绑定不变。三个文件分开时扣费 668,091，合并后为 908,135。
 单看两处 `jitter` 调用，`exclusive` 合计从 170,000 升到 410,000，每次多 60。交换三段定义的顺序，六种排列的扣费和 SVG 分别相同。
 
-统计所有含导入的数据案例，迁移前后 `charged` 的中位数分别为 17,103 和 31,853。
-最高的一幅都是[透明度表示频数](../topics/heatmap.md#两组频数分别映射透明度)，从 949,784 增至 962,547。
-没有使用库的图稿不支付这次初始化。上述实测用于复查开销，调用契约见[静态导入](../spec/programs.md#静态导入)。
+用同一构建测量 144 幅含导入的数据案例，`charged` 的中位数为 31,853，最高的是[透明度表示频数](../topics/heatmap.md#两组频数分别映射透明度)，为 962,547。
 
 ## 标记库验收
 
@@ -359,7 +189,7 @@ HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` �
 核对公开字段、私有绑定、错误位置和展开上限。两份[入口图稿](../INTEGRATIONS.md#点标记)与独立写出的内联图逐字节比较。
 将[库源码](../../library/geom/marks.hxs)作为项目副本导入，只改横线颜色再恢复，普通放置、散点和图例须随之变化。分组统计另用原始行序和倒序表格各比一次。
 
-在 `chart.hxs` 中只改 `barred` 的第三个参数。下表读取 SVG 中图例圆心、横线端点和文字起点的横坐标。两个样本中心始终为 (0,0) 和 (200,100)。
+在[点标记示例](../INTEGRATIONS.md#点标记)的散点图中只改 `barred` 的第三个参数。下表读取 SVG 中图例圆心、横线端点和文字起点的横坐标。两个样本中心始终为 (0,0) 和 (200,100)。
 
 | 横线半长 | 图例圆心 | 横线两端 | 文字起点 | SVG 的 `width` |
 | ---: | ---: | --- | ---: | ---: |
@@ -367,7 +197,7 @@ HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` �
 | 8 | 226 | 218 到 234 | 242 | 271.317 |
 | 14 | 230.5 | 216.5 到 244.5 | 251 | 280.317 |
 
-按[图例布局公式](../maintenance/data-graphics.md#图例布局)，默认左右各留 10。半长为 14、线宽为 1 时，两侧各需 14.5，图例圆心向右移 4.5，文字向右移 9。这一组可以检查图例列是否把描边也计入宽度。
+按[图例布局公式](data-graphics.md#图例布局)，默认左右各留 10。半长为 14、线宽为 1 时，两侧各需 14.5，图例圆心向右移 4.5，文字向右移 9。这一组可以检查图例列是否把描边也计入宽度。
 
 另把标记换成 `@plot:geom:dot("accent",3)`，再与 `mark="Circle",stroke="accent"` 对照。两图均为 28 项，样本和图例中心相同。前者写出半径 3 的圆，后者在本例中写出从圆心向右伸出 4 的路径。两者不能只按图元数量判定等价。把 `dot` 调用换成 `group([circle([0,0],3,fill="accent")])` 后，SVG 逐字节相同。
 
@@ -386,14 +216,9 @@ HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` �
 
 单独测取组时，`rows.tsv` 的两列为 k、v。令 i 从 0 到 1023，k 为 K 后接 i 除以组数的余数，v 为 i。`styles.tsv` 只有 key 列，从最大编号倒排到 K0。入口用 `import("plot.hxs") as @plot;` 和 `count(@plot:data:split(@rows,@styles,"k"))`，两张表均用 `--data` 传入，读取 `--profile` 的 charged。
 
-| 组数 | bc15b2b 逐组查找 | 按键合并 |
-| ---: | ---: | ---: |
-| 2 | 21859 | 34829 |
-| 32 | 32196 | 39279 |
-| 128 | 136522 | 50263 |
-| 256 | 480570 | 65095 |
-| 512 | 超限 | 93439 |
-| 1024 | 超限 | 149659 |
+| 组数 | 2 | 32 | 128 | 256 | 512 | 1024 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `charged` | 34,829 | 39,279 | 50,263 | 65,095 | 93,439 | 149,659 |
 
 这组入口不构造系列。分组后的行仍占内存，表中数值不能推算百万行的峰值内存。
 
@@ -444,33 +269,6 @@ count(@plot:data:rows(["i","v"],map(range(0,4096),i=>[@i,@i*2])))
 - [画廊回归](../../tools/test_gallery.mjs)从集成说明读取同一份图稿，比较单文件与项目入口。把第二组第二项改为负值，诊断指向 `std:position/areas.hxs`，含 `map` 第 2 项、`scan` 第 2 项和入口第 4 行。
 - 16 组各有 1,024 个位置，完整出图后逐项复算 16,384 个累计比例。分组数、长度和面板数的对照见[面积图验收](data-graphics.md#面积图验收)。
 
-## 实施顺序与验收
-
-| 阶段 | 要做的事 | 通过条件 |
-| --- | --- | --- |
-| P0 现有接口 | 单文件、两个独立程序、参数化库、错例和工作量对照 | 已完成上述原生基线。仅证明 Rust 可以传值 |
-| P1 库边界 | 用内存中的具名源码试加载器。先测试只返回函数、返回记录和显式空值，再测试无结果和绘图指令 | [原型已通过](#p1-内存中的库文件)。不改现有单文件行为。两个库都有 `dot` 时可分别调用，调用方同名变量不影响捕获值，私有绑定不可见 |
-| P2 来源与工作量 | [跨文件诊断](#p2-跨文件诊断)已通过。[联合预算](#p2-联合预算复现)已用正式版 0.1.6 通过内存原型测试 | 分文件初始化不能多得到一次预算。含中文和多行调用的错误能指出定义与调用位置，未提供源码的外部函数保留原诊断 |
-| P3 静态导入 | 按[静态导入规则](../spec/programs.md#静态导入)接入 HXS，先传虚拟文件，再接 CLI | 下表正例、错例都通过。库中不能悄悄执行绘图，失败时已有输出不变 |
-| P4 绘图库试用 | 用两份独立图稿调用同一份符号库，再将[分组统计](../topics/groups.md)的标记和样式分开 | 改符号只改一处，样本和图例同步变化。比较参数列表和选项记录的写法，再决定是否扩充函数机制 |
-| P5 跨宿主 | CLI 读目录，Rust 与 WASM 传同名源码集合。主图另传数据表 | 三端的 SVG 逐字节相同，诊断核对文件、行列与错误类别。改库重编不复用旧值 |
-
-### 依赖与错误矩阵
-
-| 输入 | 预期 |
-| --- | --- |
-| 主文件分别导入 A、B，两者都导入 C | C 在一次编译中只初始化一次，用读取计数和共享工作量分别核对。调用 C 返回的函数两次应执行两次 |
-| 以 `./lib/a.hxs`、`lib/../lib/a.hxs` 两个名字导入 | 同一份文件，同一份结果。相同导入别名报重复绑定 |
-| A 导入自身，或 A、B、C 首尾相接 | 在闭环的导入处失败，列出从入口到重复文件的路径 |
-| 缺文件、路径越界、符号链接指向根目录外、虚拟文件重名 | 指出引用文件和目标。虚拟文件集合自身冲突时指出两个输入名 |
-| 路径来自变量，导入写在未选分支中，普通语句后才导入 | 在导入位置拒绝，不能等分支运行时再读文件 |
-| 库直接读取主文件的 `@rows`，或入口直接读取库内的 `@make` | 拒绝未绑定的名字。把 `@rows` 传给库返回的函数后可用 |
-| 库只构造 `circle`，或在空循环中写 `draw` | 前者可以返回图元值，后者按指令拒绝，不能只检查最终 IR 项数 |
-| 入口经 A 取得 B 的函数，再由 `map` 第 2 项触发错误 | 报 B 的定义位置、入口调用处和回调序号。导入关系与实际调用分别记录 |
-| 文件数、源码总量、依赖深度或图元展开超限 | 每项分别测边界及多一项。不得靠重新进入求值器重置计数 |
-
-每阶段先写对应回归。通过后再把实际语法写入语言手册，更新 CLI、Rust 和浏览器接入说明。独立 Rust 对照程序只在实验目录生成。仓库测试按[维护指南](README.md#发布前核对)运行。
-
 ## 数据图规模回归
 
 修改[数据图与库函数](../HXS-STYLE.md)时，在仓库根目录核对分组、数值表、库文件和[混合长表示例](../INTEGRATIONS.md#从一张混合长表绘制分组散点)。
@@ -489,7 +287,7 @@ $ cargo test --locked --release --test columns numeric_grid -- --ignored
 $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 ```
 
-[分组测试](../../tests/grouped_series.rs)提取 H01–H08 的全部程序和 H06 的输入，逐对比较返回值和 SVG。H08 另将轨迹按横坐标重排，检查比较能发现最后一段的方向变化。分组对照直接读取[逐条追加](large-data-graphics.md#分组系列试稿)和[一次组装](large-data-graphics.md#阶段-e-的结果)的试稿，以及[按样式分组](../INTEGRATIONS.md#按样式分组)的示例。修改标题或移动代码块时同步检查测试的提取位置。
+[分组测试](../../tests/grouped_series.rs)提取 H01–H08 的全部程序和 H06 的输入，逐对比较返回值和 SVG。H08 另将轨迹按横坐标重排，检查比较能发现最后一段的方向变化。分组对照直接读取[逐条追加](large-data-graphics.md#分组系列试稿)和[一次组装](large-data-graphics.md#一次组装分组系列)的试稿，以及[按样式分组](../INTEGRATIONS.md#按样式分组)的示例。修改标题或移动代码块时同步检查测试的提取位置。
 
 ### 从试稿到公共库
 
@@ -536,7 +334,7 @@ $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 
 ### 分组与组装
 
-下表记录 HelixLang `d84abff` 的绘图实现和 HelixExpr 0.1.6。常规回归要求下列成功样本继续完成，探索样本只记录实测边界。
+在原生端用 `--work-limit 1000000` 复现网页额度下的失败位置。以下试验固定 HelixExpr 0.2.2。常规测试检查成功样本的结果，超限位置供定位开销。
 
 | 输入和变化量 | 常规回归 | 探索结果 |
 | --- | --- | --- |
@@ -545,8 +343,6 @@ $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 | 32 组，每组两个系列 | 1024、2048、4096 行，两种覆盖次序均完成 | 8192 行仍得到 32 组，构造系列选项时在第 23 组的 `with` 超限 |
 | 1024 行、8 组，每面板 16 个系列 | 1、2、4 个面板，复用与重算的 SVG 相同，逐点检查面板偏移 | 两种写法均完成，扣费差见[位置统计](#按源码位置核对扣费) |
 | 1024 行、32 组，单面板 | 31 个单点组和一个 993 行组，保留全部散点和 32 项图例，只有一条数据折线 | 单点组不补线 |
-
-复核组装边界时，把 H01 两段程序分别保存成图稿，只将生成组数的 `range(0,2)` 换成 `range(0,256)`。逐个追加会反复带回之前的系列，一次组装只在最后返回完整图表。常规测试要求一次组装成功，不要求旧程序永久失败。
 
 复核行数边界时，沿用[两种覆盖次序](large-data-graphics.md#两种覆盖次序)的文件。第 i 行从 0 开始，三列依次为 i、文本 K 后接 i 除以 32 的余数、i 除以 7 的余数。按 K0 至 K31 排列样式，依次使用 `accent`、`Circle` 和带编号的图例。依次截断图稿，返回 `count(@parts)`、`count(@sets)` 和组装后图表的 `count(@c:items)`。前三档分别得到 32、32、64。最后一档在绘制前就已失败。
 
@@ -574,38 +370,13 @@ $ cargo test --locked --release --test groups_library grouped_grid -- --ignored
 
 [数值表测试](../../tests/columns.rs)固定两轴范围为 0 到 999，在 1000×1000 的绘图区逐点核对网格顺序和圆心，并将 1 倍 PNG 的宽高与整幅图外框向上取整后的尺寸比较。靠近边缘的标记可能扩大外框，固定绘图区不能保证文件像素尺寸相同。
 
-另用 Linux、Rust 1.100.1、上述同版绘图实现和 release CLI 独立测量。将[基线图稿](large-data-graphics.md#可重复的基线)保存为 `out/scale/single.hxs`。这里沿用自动轴范围和 CLI 默认 2 倍输出。每档启动三次独立进程，耗时和峰值常驻内存各取中位数，包含读表、编译和 PNG 写出。数值用于同机复测，不作 CI 阈值。
-
-```sh
-cargo build --locked --release --bin hxs
-mkdir -p out/scale/p1
-for n in 10000 100000 1000000; do
-    awk -v n="$n" 'BEGIN {
-        print "x\ty"
-        for (i=0;i<n;i++) print i%1000 "\t" int(i/1000)
-    }' >out/scale/p1/samples.tsv
-    for i in 1 2 3; do
-        /usr/bin/time -f '%e %M' target/release/hxs out/scale/single.hxs \
-            --columns out/scale/p1/samples.tsv -o "out/scale/p1/$n.png"
-    done
-    wc -c "out/scale/p1/$n.png"
-    file "out/scale/p1/$n.png"
-done
-```
-
-| 行数 | 耗时（秒） | 峰值（KiB） | 像素尺寸 | PNG 字节数 |
-| ---: | ---: | ---: | --- | ---: |
-| 10,000 | 0.11 | 33,864 | 2038×2053 | 32,041 |
-| 100,000 | 0.40 | 43,632 | 2049×2053 | 77,407 |
-| 1,000,000 | 3.51 | 64,672 | 2061×2053 | 31,053 |
-
-三档均为 23 个图元。PNG 压缩后的大小无法用来判断是否漏点，点数和位置由上面的网格测试核对。
+独立进程的运行方法、耗时和峰值见[百万点 PNG](large-data-graphics.md#百万点-png-的测量)。
 
 ### 按源码位置核对扣费
 
 [项目入口](../../src/syntax/parse/imports.rs)共享额度，[普通求值](../../src/syntax/parse/eval.rs)逐次汇总独立额度。核对开启和关闭报告时的图形、返回值和退出状态。初始化失败、跨文件调用和超限时都要保留首错和调用链，读取统计时不重复执行输入。
 
-HelixExpr 0.2.1 的 [`--profile` 报告](../spec/output.md#求值工作量)可以比较图形相同的两种写法。将 [H01](../HXS-STYLE.md#h01-先构造系列再放入新图表) 的两段图稿分别保存为 `out/scale/append.hxs` 和 `out/scale/batch.hxs`。只替换第一行的系列数，每条折线仍有八个点。
+原生默认额度下的 [`--profile` 报告](../spec/output.md#求值工作量)可以比较图形相同的两种写法。将 [H01](../HXS-STYLE.md#h01-先构造系列再放入新图表) 的两段图稿分别保存为 `out/scale/append.hxs` 和 `out/scale/batch.hxs`。只替换第一行的系列数，每条折线仍有八个点。
 
 ```sh
 cargo build --locked --bin hxs
@@ -622,69 +393,48 @@ done
 | ---: | ---: | ---: | ---: |
 | 32 | 27,739 | 24,880 | 5,463 |
 | 128 | 387,307 | 376,000 | 21,687 |
-| 256 | 1,006,845（失败前） | 985,402 | 43,319 |
+| 256 | 1,511,851 | 1,489,280 | 43,319 |
 
-逐个追加 256 个系列时，第二行第 54 列的 `line` 进入了 209 次，最后一次超限。第一行和第二行的额度独立计算。表中总扣费含两次求值，不能用它直接推算最后一次求值还剩多少额度。
+逐个追加与一次组装的三对 SVG 分别相同。单独加 `--work-limit 1000000` 运行 `append-256.hxs`，第二行第 54 列的 `line` 在第 209 次调用时超限。
+报告为 `budgets=2 charged=1006845`。第一行和第二行分别使用独立额度。总扣费含两次求值，可能超过单份额度。
 
-[分组测试](../../tests/grouped_series.rs)核对一次组装时每系列平均扣费向上取整后不随系列数增加而上升，位置数不随循环次数增加。对 1024 行、8 组、4 个面板，复用系列时扣费 273,916，重复分组和构造时为 658,657。两幅 SVG 相同。两种写法使用同一份库，各自从初始化到最后一幅图共用一份额度。
+[分组测试](../../tests/grouped_series.rs)核对一次组装时每系列平均扣费向上取整后不随系列数增加而上升，位置数不随循环次数增加。
+按 `panels_reuse_the_same_series` 生成 1024 行、8 组、4 个面板，用 `--data` 传入两张表。
+复用系列时扣费 273,920，重复分组和构造时为 658,667。两幅 SVG 相同。两种写法使用同一份库，各自从初始化到最后一幅图共用一份额度。
 
-按上面的行数边界实验生成 8192 行、32 组，求 `count(@sets)` 时加上 `--profile`。第 23 组在 `with(mark=...)` 超限。此前已扣 997,314，其中 130,151 未归入位置。`options`、设置标记的 `with` 和设置图例的 `with` 分别扣除 92,936、89,094 和 89,412。三项均取自身扣费。试将显示图例时的两次 `with` 合成一次，超限推迟到第 29 组，仍未生成全部系列。下面保留这份试稿作对照。
+按[分组与组装](#分组与组装)生成 8192 行、32 组，求 `count(@sets)` 时加上 `--work-limit 1000000 --profile`。第 23 组在 `with(mark=...)` 超限。此前已扣 997,318，其中 130,151 未归入位置。`options`、设置标记的 `with` 和设置图例的 `with` 分别扣除 92,936、89,094 和 89,412。三项均取自身扣费。把显示图例时的两次 `with` 合成一次，超限推迟到第 29 组，仍未生成全部系列。
 
-[命令行测试](../../tests/cli.rs)核对正常结果、循环、跨文件调用和初始化失败的输出。两次各生成 60 万个数的绘图参数在独立额度下成功，共享额度时第二次失败。开启统计不改变这个边界。[宿主测试](../../tests/expr_host/drawing.rs)另核对外部闭包与项目文件同名时的归属，以及复用报告时清除旧数据。
+[命令行测试](../../tests/cli.rs)核对正常结果、循环、跨文件调用和初始化失败的输出。两次各生成 60 万个数的绘图参数在原生默认额度下都成功。指定 100 万单位时，独立额度下两次都成功，共享额度时第二次失败。开启统计不改变这个边界。[宿主测试](../../tests/expr_host/drawing.rs)另核对外部闭包与项目文件同名时的归属，以及复用报告时清除旧数据。
 
 ### 单面板的系列选项
 
-HelixExpr 0.1.7。按[行数边界实验](#分组与组装)生成 32 组，图例为 Item0 至 Item31。保存[阶段 F 的文件](large-data-graphics.md#阶段-f-单面板的记录数组)，在文件所在目录执行以下命令。按层绘制时把 `by_group` 换成 `by_layer`。峰值内存取不带报告的三个独立 release 进程的中位数。
+按[行数边界实验](#分组与组装)生成 32 组，图例为 Item0 至 Item31。保存[单面板图稿和依赖](large-data-graphics.md#单面板的记录数组)，在文件所在目录执行以下命令。按层绘制时把 `by_group` 换成 `by_layer`。峰值内存取不带报告的三个独立 release 进程的中位数。
 
 ```console
-$ hxs single.hxs --data rows.tsv --data styles.tsv -o single.svg --profile
-$ /usr/bin/time -f %M hxs single.hxs --data rows.tsv --data styles.tsv -o single.svg
+$ hxs single.hxs --data rows.tsv --data styles.tsv --work-limit 1000000 -o single.svg --profile
+$ /usr/bin/time -f %M hxs single.hxs --data rows.tsv --data styles.tsv --work-limit 1000000 -o single.svg
 ```
 
-从[阶段 E 入口](large-data-graphics.md#两种覆盖次序)逐步改写。先导入 `series_rows` 替换 `@batch:series`，保留两个绑定。再将构造 `@sets` 的表达式直接传给绘图函数。最后将 `@batch:split` 的结果直接传给 `@series_rows`。
+从[一次组装的入口](large-data-graphics.md#两种覆盖次序)逐步改写。先导入 `series_rows` 替换 `@batch:series`，保留两个绑定。再将构造 `@sets` 的表达式直接传给绘图函数。最后将 `@batch:split` 的结果直接传给 `@series_rows`。
 
 | 写法 | 4096 行按组扣费 | 8192 行按组扣费 | 8192 行按层扣费 | 8192 行峰值 KiB（按组 / 按层） |
 | --- | ---: | ---: | ---: | ---: |
-| 阶段 E | 734,883 | 第 23 组超限 | 第 23 组超限 | 未测 |
-| 最后附上记录 | 542,133 | 装入系列时超限 | 装入系列时超限 | 未测 |
-| 只绑定分组 | 474,602 | 922,858 | 922,805 | 26,380 / 26,224 |
-| 单面板一次求值 | 408,244 | 792,244 | 792,191 | 26,424 / 26,420 |
+| 先放记录，再设样式 | 734,887 | 第 23 组超限 | 第 23 组超限 | 未测 |
+| 最后附上记录 | 542,137 | 装入系列时超限 | 装入系列时超限 | 未测 |
+| 只绑定分组 | 474,606 | 922,862 | 922,809 | 26,624 / 26,976 |
+| 单面板一次求值 | 408,248 | 792,248 | 792,195 | 26,620 / 26,764 |
 
-固定覆盖次序，4096 行的四份 SVG 逐字节相同。8192 行的两份成功输出也逐字节相同，各有 8314 个图元、1,707,567 字节。最后一步减少了扣费，峰值内存接近。装入系列失败前已扣 791,418，尚未计入被拒绝的那次请求，不能拿它当完整绘制的费用。
-
-[分组统计](large-data-graphics.md#共用一次分组)保留双面板共用的分组，只替换系列构造函数，扣费从 8724 降至 7700。[碱基组成](large-data-graphics.md#各位置占比最高的碱基)保留逐行取最大值的步骤，同样替换后从 6185 降至 5413。两份输入各自正读、倒读，均与各自独立对照的 SVG 逐字节相同。前者对照原案例，后者对照直接列出各组坐标的图稿。
+固定覆盖次序，4096 行的四份 SVG 逐字节相同。8192 行的两份成功输出也逐字节相同，各有 8314 个图元、1,707,567 字节。
+装入系列失败前已扣 791,422，未包含被拒绝的请求。去掉 `--work-limit` 后，按组绘制 8192 行时前两种写法分别扣 1,440,167 和 1,054,649，均能完成。
 
 [分组测试](../../tests/grouped_series.rs)还单独检查轨迹保序和错误列名。常规回归检查新写法在指定规模完成、较小样本的输出等价和扣费下降，不固定扣费绝对值。该结果限于上述记录结构和图稿。
 
 ## 静态检查的离线核对
 
-本轮暂不提供 `--lint`。重新评估时，每条规则都要给出可定位的源码范围、重复计算的原因和保持语义的改写。用跨文件调用、形参遮蔽和面板内独立排序检查误报与漏报。在 `a4ea2f5` 上检查 73 个受版本控制的 HXS 文件和 32 份 Markdown 中的 HXS 代码块。教程与技能模板按文件分别计数。新加的排序和反例放在本节，单独验证，不计入原样本。
-
-### 重放与计数
-
-在上述提交的仓库根目录执行下列命令，得到 209 行供人工检查。对照上下文，排除注释、字符串和循环的输入表达式。回调跨行时读到对应的右括号，`each` 只看花括号里的循环体。命令只定位候选行，不解析作用域。
-
-```sh
-git ls-files '*.hxs' 'docs/spec/*.md' 'docs/topics/*.md' 'docs/design/19-*.md' 'docs/design/20-*.md' docs/HXS-STYLE.md |
-while read -r file; do
-    awk 'FNR == 1 { code = FILENAME ~ /[.]hxs$/ }
-         /^```/ && FILENAME ~ /[.]md$/ { code = $0 == "```hxs" }
-         code && /(^|[^@:[:alnum:]_])(reduce|filter|sort_by|sort|options|range)[[:space:]]*[(]/ { print FILENAME, FNR, $0 }' "$file"
-done
-```
-
-先模拟只看回调正文的规则，遇到自定义函数调用就停。再沿调用核对实参、形参和返回值。追加按 `reduce` 调用处计，其余按被重复执行的操作计。一个函数被两个面板调用时，函数内的同一处筛选只记一次。列入“符合”的是有重复开销的写法，小表也计入，不能据此断言超限。
-
-| 初筛条件 | 符合 | 误报 | 漏报 | 核对位置 |
-| --- | ---: | ---: | ---: | --- |
-| `reduce` 回调直接把累加器传给 `line` 或 `scatter` | 3 | 0 | 5 | H01 第 11 行和第 19 篇第 321、325 行直接追加。第 19 篇第 225、259、262 行调用 `@series:add`，分组统计第 75、78 行调用 `@add` |
-| 循环体内直接调用 `filter` | 2 | 0 | 2 | H02 第 28 行和第 19 篇第 296 行每组扫描整表。另两处在第 19 篇第 197 行、分组统计第 64 行的函数体内 |
-| 循环体内直接调用 `sort_by` 或 `sort` | 0 | 2 | 0 | 第 20 篇第 363、478 行各排当前组的 `@p:rows`。原样本中未发现可以直接共用的循环内排序 |
-| 循环体内直接调用 `range` 或 `options` | 5 | 5 | 0 | H01 第 10、11、17、18 行和 H05 第 86 行的内层 `range` 可共用。H01 第 18 行、H05 第 86、94 行及第 20 篇第 364、479 行的 `options` 依赖当前组 |
-
-表中行号只对应 `a4ea2f5`。现行的[编写规范](../HXS-STYLE.md)和[分组统计](../topics/groups.md)仍按标题查找。原第 19、20 篇的程序分别见[逐条追加](large-data-graphics.md#分组系列试稿)和[一次组装](large-data-graphics.md#阶段-e-的结果)。例如 H05 第 86 行有两次调用，横坐标可共用，纵坐标仍随组变化。教程中顶层的样式和 `each range(...)` 中生成循环输入的调用都不计。此表只覆盖列出的函数名和人工核对过的调用路径。
-
-H01、H02、H05 各有一对原程序和改写。下面补充排序对照及四种容易误判的程序。执行 `cargo test --test grouped_series` 验证返回值、绘制结果和排序扣费。要查看次数，把各段单独保存为 `check.hxs`，运行 `hxs check.hxs --profile`。
+只查循环体里的函数名，会漏掉跨文件调用中的追加和整表筛选，也会把按组排序当成重复排序。
+先用 `--profile` 定位重复调用，再核对每次的输入、形参绑定和覆盖次序。空面板还要检查提前求值会不会引入原来不触发的错误。
+[H01、H02、H05](../HXS-STYLE.md)分别对照追加、取组和循环内的计算。
+运行 `cargo test --locked --test grouped_series` 验证以下三段的返回值和排序开销。
 
 ### 重复排序
 
@@ -720,6 +470,4 @@ map([1,2],panel => @ordered)
 
 第一项只累加标量，结果为 6。第二项分别在两个分片中筛出 2 和 3。第三项按升序、降序各排一次。第四项的形参 `n` 遮蔽外层的 2，生成的数组长度分别为 1 和 3。若把 `range(0,@n)` 移到回调外，两组长度都会变成 2。
 
-HelixExpr 0.1.7 下，前两段的排序调用从两次减为一次，总扣费从 45 降至 33。第三段的排序也执行两次，但第二次必须保留。仅凭调用次数或输入变量名无法判断是否能共用结果。
-
-若要重新评估公开提示，先验证能否跟踪局部和导入函数中的累加器、区分形参与外层绑定，并检查空输入时提前求值是否引入错误。提示还需保留原来的图层次序和已有系列。现阶段用 `--profile` 找到重复执行的位置，再按编写规范检查。
+HelixExpr 0.2.2 下，前两段的排序调用从两次减为一次，总扣费从 45 降至 33。第三段的排序也执行两次，但第二次必须保留。仅凭调用次数或输入变量名无法判断是否能共用结果。

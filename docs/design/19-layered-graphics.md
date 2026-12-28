@@ -22,6 +22,7 @@ HXS 的[分层图形验收](../maintenance/data-graphics.md#分层图形验收)�
 | 分箱、变换次序与堆叠 | [统计和几何的组合](#统计和几何的组合) |
 | G2 原例、HXS 图稿与读数 | [柱状图](#柱状图逐例对照)、[折线图](#折线图逐例对照)、[面积图](#面积图逐例对照)、[散点图与气泡图](#散点图逐例对照)、[热图与二维分箱图](#热图逐例对照) |
 | 分布与极坐标的原例 | [直方图与密度图](#直方图逐例对照)、[箱线图与小提琴图](#箱线图逐例对照)、[饼图、环形图与玫瑰图](#饼图逐例对照)、[雷达图与径向图](#雷达图逐例对照) |
+| 独立量程、阶段、场与流量 | [多变量与关系图的参考实现](#多变量与关系图的参考实现) |
 | 区间、分布与成对统计 | [科研图的参考实现](#科研图的参考实现) |
 | 论文图的样本、统计方法、面板与样式 | [论文图和分面复核](#论文图和分面复核) |
 | 复现实验并检查中间值 | [ggplot2](#ggplot2-的层和尺度)、[Altair](#altair-的描述和输出)、[G2](#g2-的系列和范围) |
@@ -712,6 +713,22 @@ for (direction in c("hv","vh","mid"))
 | [12 `radial-bar-with-background`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-bar-with-background/) | [有两项刚好满圈](../topics/radar.md#有两项刚好满圈) | 七个停留时段共用 0.2 的上限，两个 0.2 各画满一圈。用中心文字说明单位。 |
 | [13 `radial-stacked`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-stacked/) | [在同一个环带上累计年龄组](../topics/radar.md#在同一个环带上累计年龄组) | 五个地区各有三个年龄段。每一圈内依次累计，以 200,000 为整圈。 |
 | [14 `radial-line`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-line/) | [圆弧终点上的点](../topics/radar.md#圆弧终点上的点) | 每段圆弧的末端标一点。长标题和中心文字不能遮住端点，按角度读回计数。 |
+
+## 多变量与关系图的参考实现
+
+G2 的相对路径从 `ref/g2-5.4.9/site/examples/` 算起，ggplot2 的文件在 `ref/ggplot2-4.0.5/R/`。
+表中分别列出沿用的原值和另选小表核对的几何关系。[坐标与布局](../DESIGN.md#多列读数与关系布局)说明计算次序。
+
+| 参考位置 | 参考实现的做法 | HXS 图稿的取舍 |
+| --- | --- | --- |
+| G2 `general/parallel/demo/line-parallel-vertical.ts`、`line-parallel-horizontal.ts` | 同一张汽车表使用平行坐标，横放时加转置 | [七列汽车指标](../topics/parallel.md#七列汽车指标)与[汽车雷达图](../topics/radar.md#七条汽车指标轴)共用 392 行。平行轴不连接首末两列。[横放](../topics/parallel.md#横放并反转耗时轴)另用三台设备，反转耗时轴，文字仍水平 |
+| G2 `general/funnel/demo/funnel-annotation.ts`、`pyramid-forward.ts` | 漏斗按 A 到 D 给出 12000、9800、6789、4569。金字塔自顶向下给出 5、10、20、25、40 | [转化率](../topics/stages.md#从上一级求转化率)的首项为 9800 / 12000，末项为 4569 / 6789。[金字塔](../topics/stages.md#从顶点向下展开)在第一项之前加一个宽度为零的顶点 |
+| G2 `general/bullet/demo/bullet.ts`、`bullets.ts` | 单行实绩 80、目标 85、满量程 100。多行例另有实绩 80、目标 40 | [单行](../topics/micro.md#从实绩读到目标)沿用三项原值。[多行](../topics/micro.md#把趋势放在表格里)改用六次观测，末次实绩同时决定条长和迷你折线的末点 |
+| G2 `general/candlestick/demo/basis.ts`、`k-and-column.ts` | 前者首行开、高、低、收为 8.18、8.33、7.98、8.32。后者另排成交量 | [交易日与成交量](../topics/stocks.md#交易日与成交量共用日期)取前者的前六行，按日期排列。11 月 13 日到 16 日之间两图都空出两天 |
+| G2 `general/vector/demo/wind.ts`、`poisson.ts`，ggplot2 `geom-spoke.R` | G2 分别编码位置、大小与方向。ggplot2 用角度与半径求终点 | [旋转场](../topics/vectors.md#网格上的旋转场)直接从两个分量求终点。改采样间距保留同一位置的箭头长度。[风羽](../topics/vectors.md#从来向和节数读风羽)另按来向计角 |
+| ggplot2 `stat-contour.R` | 分别将矩阵和界值传给 `isoband::isolines` 与 `isoband::isobands` | [等高线与等值区域](../topics/contours.md)共用三角形剖分。[鞍点例](../topics/contours.md#鞍点处的两条线)按指定的对角线核对连法 |
+| G2 `general/venn/demo/venn.ts`、`venn-hollow.ts` | 输入给出集合名和大小 | [交集矩阵](../topics/sets.md#用点阵标出每根柱的成员归属)从成员求出七种互斥归属。A 和 B 同时亮起的各列合计为 4，包含三组都有的 2 个成员 |
+| G2 `graph/network/demo/sankey.ts`、`chord.ts` | 桑基图指定节点间隔，和弦图给出有向边和流量 | [分流与合流](../topics/flows.md#先分流再合流)用 5 分成 3 和 2 核对两端带宽。[和弦图](../topics/flows.md#用弦带表示往返)另用往返两条边核对 3∶1 的角宽 |
 
 ## 科研图的参考实现
 

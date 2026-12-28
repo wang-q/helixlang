@@ -8,6 +8,18 @@ Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成�
 用命令行生成文档插图见 [Pandoc](#pandoc-html)、[Quarto](#quarto-html) 和 [GitHub Actions](#github-actions-批量生成)。
 数据图求值超限或输出文件过大时，见[绘图问题排查与经验](LESSONS.md)。
 
+## 接口与版本
+
+版本约定覆盖 [.hxs 语言规范](HELIXLANG.md)、[命令行选项](#命令行导出)和
+[`helixlang` 的公开接口](../src/lib.rs)，包括公开字段和枚举变体。
+0.x 期间，破坏性变化提高次版本号。自 1.0 起，破坏性变化提高主版本号，兼容新增提高次版本号，兼容修复提高修订号。
+[变更记录](../CHANGELOG.md)以最近一次发布为基准，列出用户可见的变化和需要改写的用法。
+从 0.3.x 升级时，见[0.4 的图稿和 Rust 接口改动](../CHANGELOG.md#breaking-changes-for-04)。
+
+脚本按退出状态和输出文件判断结果。帮助和诊断的措辞、SVG 和 PDF 的确切字节都可能变化。
+Rust 调用方可直接读写 [`Figure` 和 `Item`](spec/ir.md#图形和图元)，跨版本存储时应自行约定格式。
+画廊和技能包使用的 [WASM 适配器](../skills/helixlang/maintain/wasm/)随源码一起构建，内部的 C 接口、缓冲区协议和 JSON 字段没有独立版本保证。
+
 ## Rust 调用入口
 
 - 已有 `.hxs` 字符串时，用 `compile` 得到 `Figure`。传入变量用 `compile_with`，
@@ -23,7 +35,6 @@ Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成�
 指针、进度标记等频繁变化的内容可以在 Rust 中[直接生成图元](#rust-调用方直接生成图元)，复用其余布局。
 
 优先用构造函数创建图元。改变 `Figure.items` 后，需重新计算 `Figure.bounds` 或保留调用方指定的固定画框。
-公开接口与版本规则见[接口约定](COMPATIBILITY.md)。
 
 ### 读取求值工作量
 
@@ -116,7 +127,6 @@ assert!(!figure.bindings.contains_key("size"));
 `ast::Value::Array(expr::SharedList)` 保留数组元素的类型，[图表](spec/chart.md#数值精度)读取数值列时转为 `f64`。
 标注的 `Keys` 用 `position` 与 `text` 分别保存位置与文字，直接标注数组仍转成 `Beside`。
 独立模板用 `vars::interpolate` 显式格式化。`runs::parse` 接收已解码的文字，换行传实际换行符。
-从 0.3.x 更新的调用方可对照[接口变更](maintenance/helixexpr.md#从-03x-迁移)。
 
 ## 多文件图稿
 
@@ -133,7 +143,7 @@ assert_eq!(fig.items.len(), 2);
 用 `Library` 编译时，入口可以同时使用标准库和已注册的图块、坐标。`register_pic` 只接收语句序列，不能在图块中写 `import`。
 
 导入项目文件时，Rust 调用方须提供文件表或加载器。例如下面的 `./dot.hxs` 指向同目录文件。文件表的键仍写 `dot.hxs`。
-旧开发版图稿的修改方法见[同名库的排查与迁移](LESSONS.md#改了图稿旁的库出图没有变化)。
+项目文件与内置库同名时，见[核对库的来源](LESSONS.md#改了图稿旁的库出图没有变化)。
 
 `compile_files` 接收入口名、包含入口的 `BTreeMap<String, String>`、输入和字体。
 文件表的顶层是项目根，两个名字归一到同一路径时建表失败。按需读取可用 `compile_with_loader`，
@@ -167,7 +177,7 @@ WASM 的 `hxs_compile` 和 `hxs_compile_traced` 直接接受使用标准库的�
 ## 绘图标准库的用法
 
 在文件开头写一次 `import("plot.hxs") as @plot;`。完整的[函数索引](FUNCTIONS.md#绘图标准库)按职责列出各组函数的参数和返回值。
-本节按画图任务说明几组函数怎样合用。开发版旧图稿的改法见[迁移表](maintenance/hxs-libraries.md#开发版图稿迁移)。
+本节按画图任务说明几组函数怎样合用。
 
 | 要做的图 | 先算什么 | 再画什么 |
 | --- | --- | --- |

@@ -22,7 +22,7 @@ necom（`af229fe`）的 `phylo/parser.rs` 先构造递归中间树，再写入�
 [计时程序](../../examples/expr_cost.rs)在 320 × 180 的绘图区画一百万个点，关闭连线，
 生成 1,000,026 个图元。按[闭包计时的环境](helixexpr.md#解析求值和出图)运行
 `/usr/bin/time -f '%M' target/release/examples/expr_cost` 五次，取中位数。
-构造图元用时 554.83 毫秒，未计 SVG 写出。整个进程的峰值常驻内存为 998,164 KiB。
+构造图元用时 604.31 毫秒，未计 SVG 写出。整个进程的峰值常驻内存为 997,744 KiB。
 只需位图时，还可对照[批量绘制散点](rendering.md#密集数据图层)的测量。
 
 ## 与 tva 核对六个点

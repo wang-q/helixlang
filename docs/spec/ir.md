@@ -8,7 +8,7 @@
 ## 图形和图元
 
 下列简写列出 [`ir` 模块](../../src/ir/mod.rs)中的主要类型和字段，省略部分字段的类型。
-数据结构的版本约定见[接口兼容](../COMPATIBILITY.md)。
+数据结构的版本约定见[接口与版本](../INTEGRATIONS.md#接口与版本)。
 
 ```text
 Figure {
@@ -32,6 +32,7 @@ Item =
   | Text   { pos, anchor, text, size, color, face, rotate, cut, text_length }
   | Math   { pos, anchor, rotate, latex, size, color, style: MathStyle, metrics, parts }
   | Point  { pos, name, dot, style }
+  | Markers(Box<Markers>)
   | Clip   { region: Box<Item>, items: Vec<Item> }
   | Opacity { opacity: f32, items: Vec<Item>, excluded: Vec<usize> }
 
@@ -78,6 +79,8 @@ Style {
 
 - `items` 按叠放次序保存[图元](../../src/ir/item.rs)。编译器已按每层的 `depth` 排序，
   同深度保留源码次序。普通组展开为一列图元，树展开成树枝、标签等图元。
+- [数值散点](../INTEGRATIONS.md#数值散点的图元)的一批标记只占一项 `Markers`。
+  `centers()` 按输入顺序保留实际绘制的中心，包括重复位置。`paths()` 按同一次序逐个生成 `Path` 或 `Circle`。
 - `splits` 记录每个后续图层的起始下标。`Figure::layers()` 据此返回顶层图元的切片，
   没有分界时只有一层。图元移位时，[来源记录](rendering.md#源码位置)随之移动。
 - `Clip` 只在 `region` 内显示 `items`，裁切边界本身不绘制。`Opacity` 先合成子图元再应用透明度。
@@ -194,6 +197,7 @@ arrow_ends(path: &Path) -> Option<Ends>
 | `Rect` | 圆角半径至多为半宽与半高中的较小值。直角矩形从左下角出发，圆角矩形从下边与右下弧的切点出发。两者都逆时针走，最后一边由 `closed` 补上 |
 | `Circle` | 一段 `Seg::Arc`，起点为 `(cx + r, cy)`，从 0° 逆时针走 360°，`closed = true` |
 | `Ellipse` | 四段 `Seg::Cubic`，从右端点起逆时针走一周，`closed = true` |
+| `Markers` | 返回 `None`。可将 `paths()` 生成的图元逐个传给 `resolve` |
 | `Point`、`Text`、`Math`、`Clip`、`Opacity` | 返回 `None`。裁剪组和透明组里的子图元可分别传给 `resolve` |
 
 ### 起点与收口
