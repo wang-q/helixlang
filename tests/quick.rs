@@ -5,7 +5,7 @@
 //! tangent at the end, and the supports stay where they were — so the curve
 //! inside them bends a little more (`pgfmanual-en-tikz-arrows.tex:1073-1130`).
 //! Cubics follow the curve by default, as in the `bending` library. Sampled
-//! waves default to the chord tangent (`docs/design/03-lines-and-tips.md`
+//! waves default to the chord tangent (`docs/DESIGN.md`
 //! and `tests/wave.rs`).
 
 use helixlang::{Arrow, Item, P, Seg, TipMode, compile};

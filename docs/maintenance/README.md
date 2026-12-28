@@ -13,7 +13,7 @@
 | 核对数据图的位置和图例 | [散点与分层图形](data-graphics.md) · [柱状图](data-graphics.md#柱状图验收) · [折线图](data-graphics.md#折线图验收) · [面积图](data-graphics.md#面积图验收) |
 | 复算统计结果或核对布局 | [分箱与密度](large-data-graphics.md#分箱与核密度的工作量) · [多变量与关系图](large-data-graphics.md#多变量与关系图的工作量) · [科研图](large-data-graphics.md#科研图的工作量) · [拟合与诊断](large-data-graphics.md#统计拟合与诊断图的验收) |
 | 检查多面板、字体和标注 | [组图验收](plot-composition.md) · [浏览器预览](#浏览器预览核对) |
-| 比较输出格式 | [图形指南的导出](rendering.md#图形指南的导出) · [跨格式核对程序](plot-composition.md#跨格式核对) · [像素检查](rendering.md#跨格式像素检查) |
+| 比较输出格式 | [PDF 写出核对](rendering.md#pdf-写出核对) · [图形指南的导出](rendering.md#图形指南的导出) · [跨格式核对程序](plot-composition.md#跨格式核对) · [像素检查](rendering.md#跨格式像素检查) |
 
 ## 依赖与发行
 

@@ -8,10 +8,10 @@
 
 | 查源码和读数 | 查 HXS 的取舍 |
 | --- | --- |
-| [坐标与求交](#坐标与求交) · [路径与曲线](#路径与曲线) | [坐标、名字与几何](01-coordinates.md) |
-| [形状与锚点](#形状与锚点) · [文字与标注](#文字与标注) | [形状与锚点](02-shapes.md) · [标注的方向](../DESIGN.md#标注的方向) |
-| [描边与装饰](#描边与装饰) · [箭头与链尾](#箭头与链尾) | [路径连接与箭头](03-lines-and-tips.md) · [虚线](04-ink.md#描边的宽度与虚线) |
-| [填充与阴影](#填充与阴影) · [画框与裁切](#画框与裁切) | [描边、填充与画框](04-ink.md) · [裁切组的范围](01-coordinates.md#裁切组的范围) |
+| [坐标与求交](#坐标与求交) · [路径与曲线](#路径与曲线) | [坐标与变换](../DESIGN.md#坐标求值与变换) · [求交](../DESIGN.md#求交与选点) · [曲线与接缝](../DESIGN.md#曲线构造与接缝) |
+| [形状与锚点](#形状与锚点) · [文字与标注](#文字与标注) | [形状与锚点](../DESIGN.md#形状的测量与锚点) · [标注的方向](../DESIGN.md#标注的方向) |
+| [描边与装饰](#描边与装饰) · [箭头与链尾](#箭头与链尾) | [路径与装饰](../DESIGN.md#路径与装饰) · [箭头与线端](../DESIGN.md#箭头轮廓与线端) · [虚线](../DESIGN.md#描边图案与阴影) |
+| [填充与阴影](#填充与阴影) · [画框与裁切](#画框与裁切) | [图案与阴影](../DESIGN.md#描边图案与阴影) · [画框与绘制次序](../DESIGN.md#画框与绘制次序) · [裁切组的范围](../spec/painting.md#裁切窗口) |
 | [语言与实现](#语言与实现) | [参考实现与语言边界](../DESIGN.md#参考实现与语言边界) |
 
 ## 坐标与求交
@@ -161,7 +161,7 @@
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
 | 圆形阴影的默认值 | `frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:24–32`、`:62–72` | `circular drop shadow` 在 `general shadow` 的 `preaction` 中绘制。以 `current path bounding box.center` 为中心放大 1.1 倍，再平移 `(.3ex,-.3ex)`。填色为 `black!50`，边缘用 `circle with fuzzy edge 15 percent` 淡出 |
 | 淡出的两个停点 | `libraries/pgflibraryfadings.code.tex:44-47` | `circle with fuzzy edge 15 percent` 是 `0pt` 与 `21.25bp` 处的 `pgftransparent!0`、`25bp` 起 `pgftransparent!100`：半径的 85% 以内实色，到 100% 透明 |
-| 锯齿圆的阴影实测 | `pgfmanual-en-tikz-actions.tex:1443–1449`，手册第 189 页 | 本例指定 `shadow scale=1.05`。本体 93.2 × 93.7 pt，阴影 97.7 × 98.4 pt，实测宽度比为 1.048。框心从 `(134.2,648.75)` 移至 `(135.55,650.1)`，向右、向下各 1.35 pt（10 pt 字号下 0.3 ex 约为 1.29 pt）。填色为 `#808080`，沿半径的[淡出范围](04-ink.md#影子)约为 0.86 至 0.96 |
+| 锯齿圆的阴影实测 | `pgfmanual-en-tikz-actions.tex:1443–1449`，手册第 189 页 | 本例指定 `shadow scale=1.05`。本体 93.2 × 93.7 pt，阴影 97.7 × 98.4 pt，实测宽度比为 1.048。框心从 `(134.2,648.75)` 移至 `(135.55,650.1)`，向右、向下各 1.35 pt（10 pt 字号下 0.3 ex 约为 1.29 pt）。填色为 `#808080`，沿半径测得的淡出范围约为 0.86 至 0.96。HXS 的设定见[阴影](../spec/painting.md#阴影) |
 | 三块只给形状的瓦片 | `libraries/pgflibrarypatterns.code.tex:72-76`、`:90-100`、`:121-138` | `dots` 是 `(-1pt,-1pt)`–`(1pt,1pt)`、步长 3pt、半点的实心圆；`fivepointed stars` 是 `0`–`3mm`、步长 3mm，星心 `(1mm,1mm)`、半径 1mm，五个顶点按 18°/162°/306°/90°/234°；`bricks` 是 `(-1pt,-1pt)`–`5mm`、步长 4mm、线宽 0.8pt，横缝在 1mm 与 3mm，竖缝 `x=1mm`（0–1mm、3–4mm）与 `x=3mm`（1–3mm） |
 | 图案库有多少种 | `libraries/pgflibrarypatterns.code.tex:15-140`、`:151-240` | 十二种 `\pgfdeclarepatternformonly`（只给形状）加八种 `\pgfdeclarepatterninherentlycolored`（自带底色），共二十种 |
 | 图案的 CI 与锚 | `basiclayer/pgfcorepatterns.code.tex:207-280`、`frontendlayer/tikz/libraries/tikzlibrarypatterns.code.tex:7-19` | 颜色是每次用的时候传进去的（`\pgfsetfillpattern{#1}{#2}`），所以 `pattern color` 与 `pattern` 谁先写都一样；`\tikz@pattern@color` 初始 `black`，`\tikz@pattern` 初始 `dots` |
@@ -178,7 +178,7 @@
 | `current bounding box` | `modules/pgfmoduleshapes.code.tex:1116-1123` | 一个 `rectangle` 节点：`southwest` / `northeast` 直接读 `\pgf@picminx` / `\pgf@picminy` 那一族，单位变换是恒等，所以框永远是纸面轴对齐的，也永远没有自己的尺寸。手册那一例在 `pgfmanual-en-tikz-actions.tex:1056-1074`：两个红圆、一道细框、第三个红圆、一道粗框，粗框把细框也围进去 |
 | `current path bounding box` | `modules/pgfmoduleshapes.code.tex:1126-1133`；定义 `pgfmanual-en-base-nodes.tex:672-675`、`pgfmanual-en-tikz-actions.tex:1060-1061` | 同是 `rectangle` 节点，但读的是 `\pgf@pathminx` 那一族：当前**路径**累积的框，不是整幅图。13–17 章没有一张 `codeexample` 用它（`:1063-1076` 那张用的是 `current bounding box`）；两处出现是影子缩放中心（`frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:28`）与 `path picture bounding box`（`pgfmanual-en-tikz-actions.tex:866-872`），分别由 `shadow` 的框心与 `group clip=` 覆盖 |
 | `trim left` / `trim right` | `pgfmanual-en-tikz-actions.tex:1088`、`:1141` | 收一个长度或坐标，只用它的横坐标；"discard everything which is left of" 是说不进图的尺寸，画出来的仍在，由外层裁；`default` 复位；竖直方向归 `baseline` |
-| 图框什么时候记点 | `basiclayer/pgfcorepathconstruct.code.tex:127-144`、`basiclayer/pgfcorepathusage.code.tex:116-127`、`frontendlayer/tikz/tikz.code.tex:1087-1090` | `\pgfpathmoveto` 在构造路径时更新画框，`\pgfusepath` 补描边的半个线宽。`overlay` 用 `\pgf@relevantforpicturesizefalse` 关闭更新。HXS 的测量规则见[图元与自动画框](04-ink.md#图元与自动画框)。 |
+| 图框什么时候记点 | `basiclayer/pgfcorepathconstruct.code.tex:127-144`、`basiclayer/pgfcorepathusage.code.tex:116-127`、`frontendlayer/tikz/tikz.code.tex:1087-1090` | `\pgfpathmoveto` 在构造路径时更新画框，`\pgfusepath` 补描边的半个线宽。`overlay` 用 `\pgf@relevantforpicturesizefalse` 关闭更新。HXS 的测量规则见[图元与自动画框](../spec/painting.md#自动画框)。 |
 | `path picture` | `pgfmanual-en-tikz-actions.tex:843-850`、`:875`、`:887`、`:901` | 填（`fill` / `pattern` / `shade`）做完之后开一个局部作用域，把路径临时装成裁剪路径，跑那段代码，作用域收掉以后再描边。三例：圆里一段字、圆与三角形上各一个叉（叉画的是 `path picture bounding box` 的两条对角线）、往形状里放一张外部图片 |
 | 描边的半个线宽进包围盒 | `basiclayer/pgfcorepathusage.code.tex:121-127` | 描过的路径才加：`\pgf@pathminx` / `y` 各让开 `0.5\pgflinewidth`，`max` 那一侧加一半；`\pgf@up@stroke` 空着的路径（只填、`stroke=none`）一个字也不加 |
 | 裁切之后谁还算纸 | `basiclayer/pgfcorepathusage.code.tex:170-175`、第 186–187 页 | 裁切那一支在 `\pgfsys@clipnext` 之后立刻 `\pgf@relevantforpicturesizefalse`，所以窗**下面**的路径一件也不进图的尺寸；窗自己的几何在构造时就记过（`pgfcorepathconstruct.code.tex:128`），进了。第 187 页那一例的窗是不画的圆（2cm 见方）、纸也是 2cm 见方，看得见的只 1cm 宽；第 186 页那例的圆画了，纸是 2cm 加一个线宽（两个面板 62.67 / 63.07pt，边框各自 5.77pt） |
@@ -188,7 +188,7 @@
 
 | 项 | 位置 | 事实 |
 | --- | --- | --- |
-| `tips` | `pgfmanual-en-tikz-actions.tex:620-640`、`basiclayer/pgfcorepathusage.code.tex:136-141`、`:186` | 手册第 636 行只画箭头。`\pgf@up@draw@arrows@only` 在路径不描边也不填充时单独绘制箭头。HXS 的[箭头轮廓](../spec/arrows.md#箭头的轮廓与定位)也单独计入[画框](04-ink.md#尖是独一份的墨)，见[只画箭头](../spec/arrows.md#只画箭头) |
+| `tips` | `pgfmanual-en-tikz-actions.tex:620-640`、`basiclayer/pgfcorepathusage.code.tex:136-141`、`:186` | 手册第 636 行只画箭头。`\pgf@up@draw@arrows@only` 在路径不描边也不填充时单独绘制箭头。HXS 的[箭头轮廓](../spec/arrows.md#箭头的轮廓与定位)也单独计入[画框](../DESIGN.md#画框与绘制次序)，见[只画箭头](../spec/arrows.md#只画箭头) |
 | `tips` 的取值与零长的路径 | `pgfmanual-en-tikz-arrows.tex:145`、`:150-193` | 五个值 `true` / `proper` / `on draw` / `on proper draw` / `never`（`false` 同 `never`），初始 `on draw`；子路径的坐标全在一处时尖画在那一点上、朝上，只有 `proper` 抑制它们（`:188-193`）；`cycle` 或 `circle` 出现时哪儿都不画（`:172-175`） |
 | `arrows.meta` 的默认尺寸 | `libraries/pgflibraryarrows.meta.code.tex:903-910`、`:1032-1038`、`:1593-1597` | `Stealth` 取 `length = +3pt 4.5 .8`、`width' = +0pt .75` 和 `inset' = +0pt .325`。`Kite` 取 `+3.6pt +5.4`，宽和内缩量分别为长度的 0.5 和 0.25 倍。`Triangle` 由 `Stealth` 设零内缩和 60° 张角得到，`Turned Square` 由 `Kite` 设为等宽等长，内缩为长度的一半。 |
 | `arrows.meta` 的 `sep` | `basiclayer/pgfcorearrows.code.tex:494-498`、`pgfmanual-en-tikz-arrows.tex:1474-1502` | 省略 `sep` 时相邻的箭头首尾相接。写 `sep` 而省略值时取 `0.88pt .3 1`。两个箭头之间的间距取内侧箭头的 `sep`。 |

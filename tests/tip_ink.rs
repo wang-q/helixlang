@@ -94,7 +94,7 @@ fn a_path_with_a_stroke_draws_both() {
 #[test]
 fn the_paper_of_a_tip_only_path_is_the_tip() {
     // Only the tip contributes to the ink bounds of an unpainted path.
-    // See `docs/design/04-ink.md`.
+    // See `docs/DESIGN.md`.
     let src = "draw bend([0, 0],[60, 0], angle=30, stroke='none', arrow=tip('Latex', fill='none', length=21, mode='bend'));";
     let figure = ok(src);
     let (w, h) = figure.bounds.size();

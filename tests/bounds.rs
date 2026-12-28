@@ -245,7 +245,7 @@ fn a_shape_without_a_stroke_keeps_its_own_size() {
     assert_eq!(box_of(&filled), (0.0, 0.0, 40.0, 20.0));
 
     // An unpainted circle contributes no ink to the automatic frame.
-    // See `docs/design/04-ink.md` for the comparison with PGF.
+    // See `docs/DESIGN.md` for the comparison with PGF.
     let hollow = ok("draw circle([20, 20],20, stroke='none');");
     assert_eq!(box_of(&hollow), (0.0, 0.0, 0.0, 0.0));
 }

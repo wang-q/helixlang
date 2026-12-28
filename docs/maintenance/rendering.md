@@ -15,11 +15,19 @@
 图元位置和次序见[几何回归测试](../../tests/audit_regressions.rs)，
 渐变、透明度、裁切和文字范围另做[跨格式像素检查](#跨格式像素检查)。
 
-混合 PDF 的[热图测试](../../tests/hybrid.rs)还检查同一份文件能同时保留位图、文档标题、
-整图替代文字与字符映射。调用入口见[位图与分页](../INTEGRATIONS.md#位图与分页)。
-
 [位图测试](../../tests/raster_output.rs)另查翻转、插值和裁切。
 `svg::to_print_svg_with_subsets` 同时嵌入 PNG 和文字所需字形。Firefox 实测两种采样下的 Heatmap 标签均可选中，宽度与完整嵌入字体相差不到 0.00001 像素。Poppler 检查两份 PDF，原图均保留 2 列 1 行，插值标志分别为 yes 和 no。
+
+### PDF 写出核对
+
+运行 `cargo test --locked --test pdf --test pdf_metadata --test pdf_pages --test faces --test hybrid`，
+按 [PDF 写出规则](../spec/rendering.md#pdf-写出)核对以下结果。
+
+- [单页测试](../../tests/pdf.rs)对照[三份金样](../../tests/golden/pdf/)逐字节检查基本图元、图案和渐变，
+  另查子路径、蒙版、字距、字符映射、缺字和非有限数值。[字形测试](../../tests/faces.rs)检查调用方指定的粗体和斜体。
+- [文档信息](../../tests/pdf_metadata.rs)和[分页测试](../../tests/pdf_pages.rs)核对标题、各页尺寸、整图替代文字与页面的对应关系。
+- [混合输出测试](../../tests/hybrid.rs)用半透明色块核对彩色图像和灰度蒙版的压缩流，用随机色矩阵核对未压缩的流。
+  热图还要同时保留位图、文档标题、整图替代文字与字符映射。调用入口见[位图与分页](../INTEGRATIONS.md#位图与分页)。
 
 ### 图形指南的导出
 
@@ -62,7 +70,7 @@
 
 ### PDF 位图压缩
 
-[PDF 写出端](../design/14-pdf.md#位图压缩)分别判断是否压缩彩色图像和透明蒙版。
+[PDF 写出端](../DESIGN.md#pdf-图案与蒙版)分别判断是否压缩彩色图像和透明蒙版。
 下表是 `ba3395f` 收录的压缩实验。用 Poppler 的 `pdftoppm` 将长边渲染为 1,000 像素，
 每次启动一个进程，取 11 次的中位数。
 两组压缩前后的 PPM 均逐字节相同。表中耗时包含解压与渲染，不含 PDF 写出。

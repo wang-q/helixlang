@@ -265,7 +265,7 @@ draw line([150, 36],[282, 36], arrow=tip("Stealth", scale=2), stroke="accent", w
 
 先确定箭头轮廓的位置，再确定描边终止的位置。带笔宽的倒钩和横杠要为尖端前伸的笔画留出距离。
 实心三角形把描边退到轮廓足以盖住线宽处。空心箭头还要避免描边穿过空白部分。
-各形状的回退量见[箭头轮廓与线端的计算](https://github.com/wang-q/helixlang/blob/main/docs/design/03-lines-and-tips.md#每支尖自己的线端)。
+各形状的回退量见[箭头轮廓与线端的计算](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#箭头轮廓与线端)。
 
 对长度为正的路径，每端最多裁去该端可用长度的 99.9%，两端之和不能超过路径全长，超出时报错。
 折线可逐段向内裁，可用长度是全长。沿曲线裁短时，取端点所在段的弧长。显式用 `mode="quick"` 沿切线退回时，取全长。
@@ -629,7 +629,7 @@ draw line([0,0],[100,0], width=2, double="bg", centers=6, arrow=tip("Implies"));
 
 下图两条双线的中心距 `centers` 都约为线宽的 4.85 倍。第二行把线宽从 `"thin"` 改为 `"very-thick"`，
 中心距从 4.09 增到 12.28，箭头也按比例增大。要让双线与等号的两横对齐，可把 `0.45ex` 换算成逻辑像素。
-例如内置正文字号为 21 时，写 `centers=5.13`，见[双线箭头的计算](https://github.com/wang-q/helixlang/blob/main/docs/design/03-lines-and-tips.md#双线和等号的尖)。
+例如内置正文字号为 21 时，写 `centers=5.13`，见[双线箭头的计算](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#双线箭头与等号)。
 
 ```hxs
 draw rect([0, 0],[300, 104], fill="bg");

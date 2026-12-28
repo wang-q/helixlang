@@ -69,7 +69,7 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 
 ### `turn`
 
-五例都按到达上一点时的切向定方向。计算方法见[切向的接续](01-coordinates.md#接续上一笔的切向和圆弧)。
+五例都按到达上一点时的切向定方向。计算方法见[切向的接续](../DESIGN.md#坐标求值与变换)。
 
 - 折线（`:975–977`）从 `(0,0)` 到 `(1,1)`，接着依次相对前一段转 −45°、−30°，每段长 1 cm。
 - [三瓣](../spec/coordinates.md#三瓣)（第 147 页，`:990–995`）的前两条直线沿圆弧末端切向，第三条再转 30°。
@@ -97,7 +97,7 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
   `\pgfpathlineto` 先写入圆角记号，再追加直线段，记号作用于下一顶点
   （`pgfcorepathconstruct.code.tex:181`、`pgfcorepathprocessing.code.tex:396–405`）。
   两个切点各距顶点 4 pt，约 8.44 个逻辑像素，控制点距切点 `0.5523 × 4 pt`。
-  HXS 按[每个角的内缩量](02-shapes.md#一个角一个数)依次给出 0、8.44、8.44、0。
+  HXS 按[每个角的内缩量](../spec/paths.md#圆角)依次给出 0、8.44、8.44、0。
 - 第三例（`:61–65`）的两个 `color` 以后一个为准，整条路径为蓝色。
 - 第四例（`:70–74`）拆成三条路径，依次用黑、红、蓝描边。
 
@@ -155,7 +155,7 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 对应 `page` 的 `left` 和 `right`。网格从 −1 画到 3，左边裁到零之后纸张变窄，
 四个三角形那一例中的两张图由此对齐在零点上。最后一例在两个红圆之后画
 `draw rect(anchor("ink","south_west"),anchor("ink","north_east"));` 得到细框。
-再画一个红圆后取相同的锚点画粗框，范围包括前面的细框（见[此刻的框](04-ink.md#此刻的框)）。
+再画一个红圆后取相同的锚点画粗框，范围包括前面的细框（见[当前画框](../DESIGN.md#画框与绘制次序)）。
 
 ### `Doing Multiple Actions on a Path`
 
@@ -165,20 +165,20 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 | 源文件行号 | 图形 | 从下到上的次序 |
 | --- | --- | --- |
 | `:1289–1297`、`:1396–1404` | 两个矩形 | 第一例为 4 mm 蓝边、2 mm 红边。第二例为 4 mm 红边和白色填充、2 mm 蓝边 |
-| `:1306–1315`、`:1329–1339` | 矩形和圆组成的[复合路径](01-coordinates.md#一条路径几段子路径) | 先向右、向下各平移 1 mm 画半透明黑影。第一例填红色，第二例在整条路径上铺蓝白渐变和五角星图案。交叠处只填一次 |
+| `:1306–1315`、`:1329–1339` | 矩形和圆组成的[复合路径](../spec/paths.md#复合路径) | 先向右、向下各平移 1 mm 画半透明黑影。第一例填红色，第二例在整条路径上铺蓝白渐变和五角星图案。交叠处只填一次 |
 | `:1345–1379` | 两枚按钮 | 依次画阴影、图案、亮面、边环和文字 |
 | `:1408–1418` | 矩形和圆组成的渐变图 | 黑红渐变加 2 mm 白边，叠加向南淡出的白色，再叠加淡出方向转过 45° 的半透明蓝色 |
 
 第 188 页两枚按钮的半径实测为 32.15 pt 和 24.05 pt。阴影向右、向下各移 1 mm，在外圈 20% 内淡出。
 图案与亮面在外圈 15% 内淡出。亮面用 45° 白灰渐变，不透明度为 0.2。边环用 `fuzzy ring 15 percent` 和深浅灰渐变。
-停点与图案尺寸见[淡出的范围](04-ink.md#淡出的范围)和[图案与底色](04-ink.md#图案与底色)。
+停点与图案尺寸见[淡出的范围](../spec/painting.md#淡出)和[图案与底色](../spec/painting.md#图案单元)。
 
 ### `Decorating and Morphing a Path`
 
 第 189 页的两例都使用 `zigzag`。
 
 - 矩形（`:1432–1438`）先按默认线宽描边，再沿相同的边画红色锯齿。齿距 10 pt，两侧各高 2.5 pt。
-  计算方法见[锯齿](01-coordinates.md#锯齿与按弧长重复的图案)，闭合处的检查见[锯齿测试](../../tests/zigzag.rs)。
+  计算方法见[锯齿](../DESIGN.md#路径与装饰)，闭合处的检查见[锯齿测试](../../tests/zigzag.rs)。
 - 圆形节点（`:1443–1449`）的 `circular drop shadow` 指定 `shadow scale=1.05`，覆盖[默认倍率](12-pgf-check.md#填充与阴影) 1.1。
   阴影沿锯齿轮廓放大，向右、向下各偏移 0.3 ex。见[阴影测试](../../tests/shadow.rs)中的 `the_manuals_star_casts_one`。
 
@@ -187,16 +187,16 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 - `Adding Arrow Tips to a Path` 2 例（179 页 §15.4，`:626-641`）都能绘制。只画箭头时写
   `draw bend([0,0],[60,0], angle=30, stroke="none", arrow=tip("Latex", fill="none", length=13.33, mode="bend"));`
   早期版本仅按路径计算画框，画布只有 49.41 宽，尖画到 59.93，右端被切掉。
-  [箭头的画框](04-ink.md#尖是独一份的墨)计入轮廓后，路径数据保持不变，`viewBox` 覆盖整支尖。
+  [箭头的画框](../DESIGN.md#画框与绘制次序)计入轮廓后，路径数据保持不变，`viewBox` 覆盖整支尖。
 - `shading=` 3 例（第 183 页，`:966–970`）分别用 `axis`、`radial`、`ball`。
   [渐变测试](../../tests/shading.rs)中的 `the_three_panels_on_page_183_are_one_figure` 核对三项定义。
-  量法见[三种渐变](04-ink.md#三种渐变)与 [PGF 核对记录](12-pgf-check.md#填充与阴影)。
+  量法见[三种渐变](../spec/painting.md#渐变)与 [PGF 核对记录](12-pgf-check.md#填充与阴影)。
 - `Fill Pattern` 的前两例（第 180 页）给圆铺点、给矩形铺五角星，第二例另指定图案颜色。
-  第三例给拱门铺砖。矩形和半圆用同一个图案起点，接缝处的砖纹相连。图案名与步长见[图案与底色](04-ink.md#图案与底色)。
+  第三例给拱门铺砖。矩形和半圆用同一个图案起点，接缝处的砖纹相连。图案名与步长见[图案与底色](../spec/painting.md#图案单元)。
 - `Double Lines and Bordered Lines` 的末三例（第 178–179 页）比较不同字号和线宽下的 `$=\implies$` 与
   `3ex` 长的双线箭头 `-{Implies[]}`。中心距为 `0.45ex`，指定的路径端点比轮廓交点再向前半个笔宽，
-  见[双线和等号的尖](03-lines-and-tips.md#双线和等号的尖)与[实测值](../../tests/implies.rs)。
-- 第 176 页四条虚线的 `dashexpand` 结果与 PDF 中的虚线数组逐项相同，见[虚线的空档](04-ink.md#虚线的空档)。
+  见[双线和等号的尖](../DESIGN.md#双线箭头与等号)与[实测值](../../tests/implies.rs)。
+- 第 176 页四条虚线的 `dashexpand` 结果与 PDF 中的虚线数组逐项相同，见[虚线的空档](../spec/painting.md#自动调整虚线空档)。
 - `plot[smooth cycle]` 过 `(0,0)`、`(60,60)`、`(60,0)`、`(0,60)` 四点。
   闭合的双线样条包含四段三次曲线，末段回到起点，与首段共用切向。
 
@@ -206,13 +206,13 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 第一例先描出圆形窗口的边界，第二例只裁切。两个面板实测宽 63.07 pt 和 62.67 pt，
 其中边框各占 5.77 pt，图宽分别为 2 cm 加 0.4 pt 和 2 cm。
 PGF 在 `pgfcorepathusage.code.tex:172` 停止累加画框。
-HXS 的 `Item::Clip` 按窗口几何确定[裁切组的范围](01-coordinates.md#裁切组的范围)，见[画框测试](../../tests/clip_bounds.rs)。
+HXS 的 `Item::Clip` 按窗口几何确定[裁切组的范围](../spec/painting.md#裁切窗口)，见[画框测试](../../tests/clip_bounds.rs)。
 
 第 182 页 `path picture` 的前两例用形状裁切内部文字和交叉的两条直线。HXS 先画形状，再用 `group(clip="形状")` 裁切内容。
 TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影响这两幅图。见[裁切测试](../../tests/clip.rs)中的 `a_shape_is_a_window_for_a_picture`。
 
 五章的 `codeexample` 均未用到 `current path bounding box`。框住红圆的图（`:1063–1076`）用的是 `current bounding box`。
-当前路径的边界还用于阴影缩放和 `path picture` 内的定位，源码见[此刻的框](04-ink.md#此刻的框)。
+当前路径的边界还用于阴影缩放和 `path picture` 内的定位，源码见[画框与裁切](12-pgf-check.md#画框与裁切)。
 
 ### 路径内的外部图片
 
@@ -256,7 +256,7 @@ TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影
 - `Slanting` 的第二例用 `graph` 排列三个公式节点。HXS 逐个放置三项 `math`，再画两条 `line`。
 - `Coloring` 中两例的 `fill=red!50` 都对应 `#ff8080`。本章第 50 例的箭头填笔色，
   第 54 例用 `fill="path"` 取路径的填色。两种实现对实心箭头的描边裁短量不同，
-  差异落在填充区域内，见[尖填什么色](03-lines-and-tips.md#尖填什么色)。
+  差异落在填充区域内，见[尖填什么色](../spec/arrows.md#笔色与填充)。
 
 ### 箭头选项的作用域
 
@@ -283,14 +283,14 @@ TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影
 
 `Bending and Flexing` 的 17 例包括 `flex`、`flex=0`、`flex=.5`、`flex'`、`bend`、`quick` 和多支箭头。
 手册第 203 页的两例 `quick` 中，端点沿切线退回，两个控制点留在原处。
-测得的位置与裁短算法见[曲线端上的尖](03-lines-and-tips.md#曲线端上的尖)。
+测得的位置与裁短算法见[曲线上的裁短与停靠](../DESIGN.md#曲线上的裁短与停靠)。
 `Stealth` 的线端取 `length − inset − yc + 0.25·线宽`（`pgflibraryarrows.meta.code.tex:975`），
-各支箭头的回退量见[每支尖自己的线端](03-lines-and-tips.md#每支尖自己的线端)。
+各支箭头的回退量见[箭头轮廓与线端](../DESIGN.md#箭头轮廓与线端)。
 
 ### 两支画出来的箭头
 
 `Classical TikZ Rightarrow` 和 `Computer Modern Rightarrow` 各用两段三次曲线描出轮廓。
-[尺寸表](03-lines-and-tips.md#两支画出来的箭头)列出含端帽长度、笔宽和线端的计算方法。以下十例用到这两种箭头。
+[尺寸表](../spec/arrows.md#默认尺寸)列出含端帽的长度和笔宽，线端的计算见[箭头轮廓与线端](../DESIGN.md#箭头轮廓与线端)。以下十例用到这两种箭头。
 
 | 手册小节 | 对照内容 |
 | --- | --- |
@@ -336,7 +336,7 @@ TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影
 点击动画、非线性变换和 `node halign header` 各 1 例。
 
 `diamond`、`isosceles triangle`、`dart` 和 `trapezium` 都能按尺寸和内距给出边界。
-梯形的两个底角固定为 60°，见[多边形的尺寸](02-shapes.md#盒子里的多边形)。
+梯形的两个底角固定为 60°，见[多边形的尺寸](../DESIGN.md#多边形边框与旋转)。
 
 ### 节点的尺寸、放置和标注
 
@@ -348,7 +348,7 @@ TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影
   `minimum size` 的方框和圆分别用 `size` 与 `min` 表示。
 - `Multi-Part Nodes`（第 231–232 页）用一条弦分开圆中的两段公式。第一例的 `double` 只加在圆周上，
   弦仍为单线（`pgflibraryshapes.multipart.code.tex:157–179`），`fill=red!20` 决定底色。第二例单独给下半段着色。
-  分段方法见[拆开的圆](02-shapes.md#拆开的圆)。五章中没有用到按各段高度排版的 `rectangle split`。
+  分段方法见[拆开的圆](../spec/text.md#拆分圆)。五章中没有用到按各段高度排版的 `rectangle split`。
 - `Text Parameters: Font` 在第 233 页用 `every text node part` 和 `every lower node part`
   分别指定斜体和较小的字号。[拆分圆测试](../../tests/split.rs)中的 `the_lower_half_can_have_its_own_font_and_cut`
   对照上下两段文字。现行写法见[拆分圆](../spec/text.md#拆分圆)。
@@ -394,7 +394,7 @@ TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影
 - `Referencing a Node in a Different Picture` 5 例与 `Referencing the Current Page Node` 3 例
   都依赖[宿主页面中的位置](../DESIGN.md#tikz-与-pgf)。前两例的节点在正文中，
   `current page` 的三例用到页角与页心。只需实现 `overlay` 对画框的效果时，
-  可以用 `bbox` 固定画框，也可以让[浮动组](04-ink.md#图元与自动画框)不扩大画框。
+  可以用 `bbox` 固定画框，也可以让[浮动组](../spec/painting.md#自动画框)不扩大画框。
 - `Late Code and Late Options` 在第 261 页用 `node also` 和 `late options` 给已有圆形节点加标注。
   TikZ 通过 `append after command` 另建标注节点（`tikz.code.tex:4208`）。HXS 在创建圆形时指定北侧的 `world` 标注。
   [节点测试](../../tests/nodes.rs)中的 `a_late_label_is_a_label_on_the_shape` 核对标注位置。

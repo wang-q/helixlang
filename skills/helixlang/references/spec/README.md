@@ -48,7 +48,7 @@ count(@xs)
 ### 编译结果与写出
 
 - [中间表示与路径几何](ir.md)规定[图元和画框](ir.md#绘制次序和画框)、[名字与绑定](ir.md#名字与绑定)、[公式部件](ir.md#文字和公式)和[弧长与切向](ir.md#弧长和切向)。
-- [渲染与 SVG 写出](rendering.md)规定[填充与描边](rendering.md#填充与描边)、[基线换算](rendering.md#基线换算)、[SVG 坐标](rendering.md#svg-坐标)和[源码位置](rendering.md#源码位置)。
+- [渲染与矢量输出](rendering.md)规定[填充与描边](rendering.md#填充与描边)、[基线换算](rendering.md#基线换算)、[SVG 坐标](rendering.md#svg-坐标)、[PDF 写出](rendering.md#pdf-写出)和[源码位置](rendering.md#源码位置)。
 - [返回值与图形输出](output.md)规定[标准输出与文件](output.md#标准输出与文件)、[画框与单位](output.md#画框与单位)、[字体与缺字](output.md#字体与缺字)、[页面与局部位图](output.md#页面与局部位图)和[终端预览](output.md#终端预览)。
 
 ### 诊断与核验
@@ -59,7 +59,7 @@ count(@xs)
 ## 适用范围
 
 [总规范](HELIXLANG.md)与本目录各分册共同规定 HelixLang 的行为。总规范列出语法、选项、默认值和限制，分册规定这些写法组合时如何求值和绘制。两处有出入时以总规范为准。
-[设计笔记](https://github.com/wang-q/helixlang/blob/main/docs/design/README.md)保存算法与参考实现的对照。[语法结构图](https://github.com/wang-q/helixlang/blob/main/docs/GRAMMAR.md)说明当前编译器如何执行这些规则。
+[设计决定与依据](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md)说明算法、参考实现和取舍。[语法结构图](https://github.com/wang-q/helixlang/blob/main/docs/GRAMMAR.md)说明当前编译器如何执行这些规则。
 构建、发行和各次测量见[维护目录](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/README.md)。
 
 公用的词法、表达式、值和函数遵循 [HelixExpr 规范](https://github.com/wang-q/helixexpr/tree/v0.2.2/docs/spec)。

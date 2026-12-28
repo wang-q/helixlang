@@ -1905,7 +1905,7 @@ draw text([286,86],"100 px", anchor="base");
 
 各子路径合在一起填充和描边，`name` 登记裁剪区域。与 `paths` 相同，不接受 `arrow` 或 `zigzag`。命令未知、参数不齐、数值非有限或整条路径没有可画的段时报错。
 
-形状和文字等 SVG 元素的输出见[渲染与 SVG 写出](rendering.md#元素与属性)。
+形状和文字等 SVG 元素的输出见[SVG 元素与属性](rendering.md#元素与属性)。
 
 ### 从 SVG 取一条路径
 

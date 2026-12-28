@@ -1,9 +1,9 @@
-# 渲染与 SVG 写出
+# 渲染与矢量输出
 
 [规范目录](README.md) · [中间表示](ir.md) · [输出与字体](output.md) · [SVG 路径数据](paths.md#svg-路径数据)
 
 写出端和外部渲染器都读取 `Figure`。编译器已经完成坐标变换、布局和锚点换算。
-本章规定图元如何绘制、如何转换成 SVG 元素以及如何对应到图稿原文。
+本章规定图元怎样写成 [SVG](#svg-坐标) 和 [PDF](#pdf-写出)，以及如何从图元定位到图稿原文。
 
 ## 绘制一幅图
 
@@ -125,12 +125,69 @@ draw rect([0,0],[120,120], width=24);
 渐变和图案在 `<defs>` 中定义，由 `fill="url(#…)"` 引用。线性渐变和径向渐变分别用
 `<linearGradient>` 和 `<radialGradient>`，用 `<stop>` 指定色标。
 `<pattern>` 使用 `patternUnits="userSpaceOnUse"`，单元内绘制路径、圆或矩形。
-`bricks` 的边界笔画和 `horizontal-lines-light-blue` 的横带使用局部平移重复图案。
+SVG 会裁去伸出[单元](painting.md#图案单元)的部分。`dots` 和 `bricks` 在四角重复绘制，
+`horizontal-lines-light-blue` 的横带只需上下重复，其余两种图案各画一份。
 
 [淡出](painting.md#淡出)用 `<g mask="url(#…)">`。蒙版按图元的绘制范围铺一层矩形，
 使用 `maskUnits="userSpaceOnUse"`。灰度渐变的白色部分保留，黑色部分透明。
 直线和圆形淡出由白到黑，环形淡出由黑到白再到黑。径向渐变先在单位圆内定义，
 再用 `gradientTransform` 将两个半轴分别缩放到图元的范围。
+
+## PDF 写出
+
+[PDF 页面](output.md#画框与单位)和 IR 的纵坐标都向上。画框左下角为 `[x₀,y₀]`、宽高为 w 和 h，
+每个逻辑像素对应 `s = 72 / 152.4` 个 PDF 点，`MediaBox` 为 `[0 0 w×s h×s]`。
+内容流开头的 `cm` 使用矩阵 `[s 0 0 s −x₀×s −y₀×s]`，路径、线宽、虚线和字号共用这次换算。
+
+各页通过 `Resources` 引用字体、着色、图形状态、平铺图案与外部对象。位图和透明组各用外部对象表示。
+[标题、作者和主题](output.md#页面与局部位图)写入文档的 `Info`，三项都省略时不写该对象。
+有替代文字的页面将整页内容标为 `MCID` 为 0 的 `Figure`，以从零开始的页序号作为 `StructParents`。
+结构树按页序列出这些 `Figure`，每项用 `Pg` 指回页面，`Alt` 保存描述。
+整份文件都没有替代文字时省略结构树。
+
+### PDF 字体与文字
+
+字体配置相同的页面共用[字体子集](https://github.com/wang-q/helixlang/blob/main/src/render/pdf/font.rs)，按字族和切面分别收集字形。
+写出端跳过空文字和字号不大于零的文字或公式，公式内部也跳过字号不大于零的单个字形。
+其余字形缺失时按[缺字规则](output.md#pdf-与-png)报错。等宽正文用 Courier 系列，步进为字号的 0.6 倍。
+
+TTC 取第 0 个字面。嵌入的 Type 0 字体使用 `Identity-H`，字符编号 CID 取子集的新字形编号。
+`Tj`、宽度表 `W` 和 `ToUnicode` 使用同一套编号。多个字符映射到同一字形时，用 `ActualText` 保留对应的原文。
+字宽按原字体的前进量换算到每 em 1,000 单位后取整，默认宽度 `DW` 为 1,000。
+只支持下表两种轮廓，仅有 CFF2 轮廓的字体报错。
+
+| 轮廓 | 后代字体 | 嵌入内容 | `CIDToGIDMap` |
+| --- | --- | --- | --- |
+| TrueType | `CIDFontType2` | `FontFile2` 内的字体子集 | `Identity` |
+| CFF | `CIDFontType0` | `FontFile3` 内的 `CIDFontType0C`，只取 OpenType 容器中的 `CFF ` 表 | 省略 |
+
+[文字位置](https://github.com/wang-q/helixlang/blob/main/src/render/pdf/text.rs)按原字体度量求出，`Tm` 绕字盒中心旋转，转角与 IR 同向。
+指定 `text_length` 时，多字片段的 `Tc` 取 `(目标宽 − 自然宽) / (字数 − 1)`，按目标宽度定位。
+单字保留自然宽度。写完这段文字后将字距归零。
+
+### PDF 路径与填充
+
+[路径写出](https://github.com/wang-q/helixlang/blob/main/src/render/pdf/path.rs)为每条子路径分别写 `m`，直段写 `l`，三次段写 `c`，
+圆弧用 `geom::arc_cubics` 转为三次段。只有闭合子路径写 `h`。整条路径按同一规则填充，
+裁切按非零或偶奇规则选 `W` 或 `W*`。双线先画外层再画内层，箭头与 SVG 共用放置后的轮廓。
+
+- 线性渐变用轴向着色。两色插值函数的 `Domain` 为 `[0 1]`。
+- 径向渐变从中心到单位框的半径 0.5。执行 `sh` 前用 `cm` 按宽高拉伸，圆变成椭圆。
+- 球面着色沿用[五个色标](painting.md#渐变)。光源在左上方，SVG 的纵坐标 0.3 对应 PDF 的 0.7。
+- 平铺图案的 `BBox`、`XStep` 和 `YStep` 使用逻辑像素。`Matrix` 包含[页面变换](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#pdf-图案与蒙版)，
+  图案与 SVG 共用画布原点。
+
+### PDF 透明度与位图
+
+填充和描边的不透明度分别写入 `ca` 和 `CA`。随位置变化的透明度用亮度软蒙版 `SMask`，
+由灰度着色和 `DeviceGray` 透明组组成。渐变两端的不透明度相差超过 `1e-6` 时，
+蒙版与颜色渐变共用轴线或椭圆。差值在容差内时只写 `ca`。
+
+`Style.fading` 按整个图元的[绘制范围](painting.md#淡出)计算。蒙版区域的宽高各至少取 0.2 个逻辑像素，
+再向四周各扩展较长边的一半，扩展量至少为 2 个逻辑像素。从有蒙版改为无蒙版时显式写 `/SMask /None`。
+
+[局部位图](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#位图与分页)按指定图元次序插入。完全不透明的位图只写 RGB 图像，
+其余位图另附灰度软蒙版。两个数据流[分别决定是否压缩](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#pdf-图案与蒙版)。
 
 ## 源码位置
 
@@ -164,6 +221,7 @@ draw rect([0,0],[120,120], width=24);
 ## 核对方法
 
 [SVG 测试](https://github.com/wang-q/helixlang/blob/main/tests/svg.rs)检查元素、文字和公式的写出。
+[PDF 写出核对](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/rendering.md#pdf-写出核对)检查金样、分页、字体、蒙版和局部位图。
 [来源测试](https://github.com/wang-q/helixlang/blob/main/tests/source_map.rs)核对图元、行号和迭代序号。
 [文档示例](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)检查画框及 `viewBox`。
 相同图稿在不同输出格式下的对照见[图形输出核对](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/rendering.md)。

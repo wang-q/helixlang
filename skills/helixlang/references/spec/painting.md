@@ -39,7 +39,7 @@ draw tree([100,40],"((A,B)X,C);", depth=80, support=[12,0.5]);
 右边的[树](tree.md#叶名与内部标签)用 `support=[12,0.5]` 指定内部标签的字号和位置。X 在横坐标 100 到 140 的入枝中点上方。
 
 - `width` 指定[描边宽度](paths.md#线宽)。`width="thick"` 约为 1.687 个像素。`dash="dashed"` 的短划与空档各约长 6.326 个像素。
-  `dotted` 一组线型用线宽作点长。命名线宽与[线型](paths.md#命名线型)的换算见[设计依据](https://github.com/wang-q/helixlang/blob/main/docs/design/04-ink.md#描边的宽度与虚线)。
+  `dotted` 一组线型用线宽作点长。命名线宽与[线型](paths.md#命名线型)的换算见[设计依据](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#描边图案与阴影)。
 - [双线](paths.md#芯宽和中心距)的外层总宽度等于两倍线宽加内层宽度。内层省略宽度时与线宽相同。
   `double="track", centers=6` 改用两条边线的中心间距。内层宽度等于中心间距减线宽，外层宽度等于中心间距加线宽。
   中心间距必须大于线宽，不能同时指定内层宽度。
@@ -85,15 +85,22 @@ draw rect([70,0],[130,30], fill=["warm","accent"],
 左边的矩形只画暖色圆点，点间能看到下层。右边的矩形从左向右由暖色过渡到蓝色，
 `fading` 把向右淡出的方向逆时针转 30° 后按矩形宽高拉伸。
 
-- `fill` 与 `pattern` 按次序取最后一项。先写 `fill="warm"` 再写 `pattern="dots"` 只铺圆点。
-  要保留底色，对同一形状先填色，再画一次图案。`fill="none"` 取消填充，`pattern="none"` 报错。
-- `dots`、`fivepointed-stars`、`bricks` 的重复单元分别为边长 3 pt、3 mm、4 mm 的正方形。
-  三种图案默认用 `text` 色，可以用数组的第二项指定颜色。
-- `horizontal-lines-light-blue` 的单元宽 100 pt、高 4 pt，`crosshatch-dots-light-steel-blue` 的单元为 8 pt 见方。
-  这两种图案自带底色和墨色，另给颜色时报错。组旋转时图案保持原方向。
-  各单元中的位置见[图案与底色](https://github.com/wang-q/helixlang/blob/main/docs/design/04-ink.md#图案与底色)。
-
+`fill` 与 `pattern` 按次序取最后一项。先写 `fill="warm"` 再写 `pattern="dots"` 只铺圆点。
+要保留底色，对同一形状先填色，再画一次图案。`fill="none"` 取消填充，`pattern="none"` 报错。
 [图案与底色](paths.md#图案与底色)把两次绘制的矩形放在同一位置，砖缝之间露出第一次的填色。
+
+### 图案单元
+
+图案从画布原点开始重复，组旋转时仍保持原方向。下表从单元左下角量位置。
+前三种默认用 `text` 色，可以用数组的第二项指定颜色。后两种自带底色和墨色，另给颜色时报错。
+
+| 图案 | 单元宽 × 高 | 单元内的图形 |
+| --- | --- | --- |
+| `dots` | 3 pt × 3 pt | 格点上半径为 0.5 pt 的圆 |
+| `fivepointed-stars` | 3 mm × 3 mm | 星心距左边和下边各 1 mm，半径为 1 mm。依次连接 18°、162°、306°、90°、234° 的顶点 |
+| `bricks` | 4 mm × 4 mm | 砖缝宽 0.8 pt。横缝距下边 1 mm 和 3 mm，竖缝交错半块砖 |
+| `horizontal-lines-light-blue` | 100 pt × 4 pt | 两条淡蓝色横带分别从 0 延伸到 2.5 pt、从 2 延伸到 4.5 pt |
+| `crosshatch-dots-light-steel-blue` | 8 pt × 8 pt | 钢青底上有两对半径为 1 pt 的圆点。浅色点在 `(2,1.75)` 和 `(6,5.75)` pt，深色点各高 0.5 pt |
 
 ### 渐变
 
