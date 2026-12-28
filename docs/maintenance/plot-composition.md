@@ -51,7 +51,7 @@
 
 ## 四份组图
 
-[分面与组图](../charts/panels.md)给出完整入口和 R 复算程序。下面按图名列出 `--profile` 的 `charged`。带表的图稿用 `--data` 读表。图 10 的原始抽样行未知，所以只比较计算顺序和几何关系。图 16 的输入来自完整频数表。
+[分面与组图](../charts/panels.md)给出完整入口和 R 复算程序。下面按图名列出 `--profile` 的 `charged`。带表的图稿用 `--data` 读表。[论文图 10 和图 16](../design/19-layered-graphics.md#论文图和分面复核)分别对应前两幅。图 10 的原始抽样行未知，只比较计算顺序和几何关系。图 16 采用完整频数表。
 
 | 图名 | 工作量 | 检查点 |
 | --- | ---: | --- |
@@ -204,24 +204,19 @@ for f in cases:
 PY
 ```
 
-62 份入口的 SVG 均与页面一致，HTML 中的图相同。PDF 逐图核对页数和尺寸，提取的文字按非空白字符和出现次数比较。没有文字的[旋转场](large-data-graphics.md#多变量与关系图的工作量)另查像素。
+核对 PDF 文字时逐字统计非空白字符的出现次数。没有文字的[旋转场](large-data-graphics.md#多变量与关系图的工作量)另查像素。
 终端 120 × 50 和 240 × 150 都能显示。80 × 24 时净度图和六地大麦图分别在第 44 和 32 号图元报告文字碰撞。纵轴题名的方向、宽字符占位和整页底色另见[终端测试](../../tests/terminal.rs)。
 
 ### 画廊和浏览器
 
-[画廊测试](../../tools/test_gallery.py)核对图表分册和四份组图的次序。图表分册第 2、3、4 幅依次是对数误差带、分组柱和正弦曲线。
-
-```bash
-cargo test --locked --test chart_axes --test panels --test themes --test plot_examples
-cargo test --locked --test survival --test lines_library --test terminal --test topics
-python3 -m unittest discover -s tools -p 'test_gallery.py'
-python3 skills/helixlang/maintain/extract.py --check
-python3 tools/pages.py
-python3 tools/gallery.py --check
+```console
+$ cargo test --locked --test chart_axes --test panels --test themes --test plot_examples
+$ cargo test --locked --test survival --test lines_library --test terminal --test topics
 ```
 
-打包脚本只带上 Git 已跟踪的文档和数据。检查 `target/pages/gallery` 中的 `data.js`、`play-worker.js` 和 `hxswasm.wasm`。浏览器和临时服务的启动方式可沿用[工作线程检查](../../tools/check_worker_memory.py)。
+[画廊测试](../../tools/test_gallery.py)核对图表分册和四份组图的次序。图表分册第 2 至 4 幅依次是对数误差带、分组柱和正弦曲线。
+按[站点构建步骤](gallery.md#构建与核对)启动本地服务。自动启动浏览器可参考[工作线程检查](../../tools/check_worker_memory.py)。
 
-1. 从打包后的画廊读取上述 62 项，传入每一项的程序和表。Firefox 161、Edge 149 各用一个工作线程，开启来源追踪，连续编译每幅图两次。每次都将 `plain_svg` 与原生 SVG 去掉首尾空白后比较。
+1. 从打包后的画廊读取上述 62 项，传入每一项的程序和表。Firefox 和 Edge 各用一个工作线程，开启来源追踪，连续编译每幅图两次。每次都将 `plain_svg` 与原生 SVG 去掉首尾空白后比较。
 2. 将图放进页面，逐个读取文字的 `getBBox()`。用根 SVG 的 `getScreenCTM().inverse()` 左乘每段文字的 `getScreenCTM()`，变换字框的四个角。纵轴题名已经旋转，不能直接比较局部字框。
-3. 在画框坐标中，检查字框越界是否超过 0.1 个逻辑像素，任意两段文字在横纵两个方向的交叠是否都超过 0.5 个逻辑像素。两种浏览器各检查 818 个字框，均未检出超出这两个阈值的情况。点与文字的相对位置、区域填色和标记方向仍要看整幅图。
+3. 在画框坐标中，检查字框越界是否超过 0.1 个逻辑像素，任意两段文字在横纵两个方向的交叠是否都超过 0.5 个逻辑像素。Firefox 161 和 Edge 149 的基线各有 818 个字框，均未超出阈值。点与文字的相对位置、区域填色和标记方向仍要看整幅图。

@@ -11,13 +11,9 @@
 
 ## 先界定百万点
 
-| 输入 | 要回答的问题 | 检查方式 |
-| --- | --- | --- |
-| 1 万行、1 个系列 | 优化有没有改变普通图稿 | 固定工具链、字体与绘图区，对照原 SVG、绑定结果与诊断 |
-| 10 万行、1 个系列 | 能否把读表、求值、几何、写出分别计量 | 逐阶段记录耗时、峰值常驻内存和图元数量 |
-| 100 万行、1 个系列 | 能否保留每个有效样本并导出图 | 先核对两列数值、定位和固定尺寸 PNG，再测 SVG、PDF 和终端 |
-| 固定总行数，改变组数 | 追加图层是否反复付出与已有数据规模相当的成本 | 比较预拆表、图内分组和已排序长表 |
-| 1000 万行 | 哪一阶段首先耗尽时间或内存 | 未验证。超过当前单幅图数值表系列的累计行数上限 |
+固定工具链、字体与绘图区。先用 1 万行对照 SVG、绑定结果与诊断，再用 10 万行分段量读表、求值、几何和写出的耗时、峰值内存与图元数。
+100 万行时逐点核对位置，先写固定尺寸 PNG，再测 SVG、PDF 和终端。单幅图的数值表系列累计上限为 100 万行。
+比较分组方式时固定总行数，只改变组数，分别用预拆表、图内分组和已排序长表。
 
 一百万行、每行两个 `f64` 的裸数值载荷为 16,000,000 字节，约 15.26 MiB。若同时保留变换后的两列 `f32`，还要约 7.63 MiB。这两个数不含表头、输入文本、解析索引、画框、文字、图像缓冲、路径和输出字符串。不能据此承诺整个进程只占 23 MiB。
 
@@ -796,12 +792,12 @@ draw chart([0,0],[999,999])
 ```
 
 ```sh
-cargo build --release --bin hxs
+cargo build --locked --release --bin hxs
 for ext in svg png pdf
 do
     /usr/bin/time -f '%e %M' target/release/hxs out/full.hxs --columns out/full.tsv -o "out/full.$ext"
 done
-cargo test --release --test bubbles -- --ignored
+cargo test --locked --release --test bubbles -- --ignored
 ```
 
 2026 年 12 月 28 日在本机 Linux 用 0.4.0 开发版单次运行，时间含读表、编译和写盘，PNG 用默认两倍分辨率。以 `time` 报告的最大驻留集计。PDF 的写出缓冲使进程占用高于另两个格式，不能把批量图元所占空间当作整个导出的内存需求。
@@ -831,12 +827,13 @@ cargo test --release --test bubbles -- --ignored
 | 密度、箱线与小提琴 | [分布](../../tests/distributions.rs) | 复制全部样本后密度不变。样本、位置和带宽同时加倍后密度减半。围栏上的值计入须端，重复的离群点逐个计数 |
 | 扇形、雷达与径向图 | [极坐标](../../tests/polar_charts.rs) | 检查零权项的索引、满圈的孔、玫瑰图相邻两层的共边和雷达各轴的独立量程 |
 
-本轮在 Edge 149 和 Firefox 161 中分别打开画廊与编辑器，检查文本边界、图层引用、数据回填和 SVG。页面按已生成的 SVG 逐字节比较，运行 `python3 tools/pages.py` 还会验证编辑器的来源标记和解包后的技能。原生 CLI 的 SVG、HTML、两倍 PNG 和单页 PDF 均逐图导出。终端在 80 列 24 行时有 14 份报告文字相撞，改用 `--terminal --cols 240 --rows 150` 后全部通过。终端字符格只用于预览。
+导出与浏览器检查见[图形指南的导出](rendering.md#图形指南的导出)。
+终端在 80 列 24 行时有 14 份报告文字相撞，改用 `--terminal --cols 240 --rows 150` 后全部通过。
 
 ## 多变量与关系图的工作量
 
-将每份图稿另存为单独的 HXS 文件，运行 `target/release/hxs 文件名.hxs --work-limit 1000000 --profile`。
-汽车图另加 `--data docs/charts/radar/cars.tsv`。下表按文章中的图稿次序列出 `charged`，测量环境同[单系列基线](#可重复的基线)。
+[跨格式核对程序](plot-composition.md#跨格式核对)可复测全部 22 份图稿。下表按篇内次序列出 `charged`，测量环境同[单系列基线](#可重复的基线)。
+单测汽车图时另传 `--data docs/charts/radar/cars.tsv`。
 按[原例对照](../design/19-layered-graphics.md#多变量与关系图的参考实现)复算读数时，先确定每张图共用的范围和次序。
 
 | 图稿 | 库的输入与返回值 | 各图扣费 | 独立检查 |
@@ -894,7 +891,7 @@ range(0,9999980) as @xs;count(@xs)
 
 ### 成员归属与流量分层
 
-三个集合共有 3n 个成员，按归属分为四类。逐个成员用 `contains` 扫描各集合，n 为 250 时扣费 890,117，500 时超过当时的 100 万单位额度。改为各组内先去重，给成员配上组号，再用 `collect_by` 按原值取组，用 `frequency` 统计相同编号数组。相同两个规模分别扣费 50,399 和 87,524。取 2,000 时扣费 310,274，四项计数分别为 1,000、1,000、2,000、2,000。见[集合回归](../../tests/sets.rs)。
+三个集合共有 3n 个成员，按归属分为四类。逐个成员用 `contains` 扫描各集合，n 为 250 时扣费 890,117，500 时超过指定的 100 万单位额度。改为各组内先去重，给成员配上组号，再用 `collect_by` 按原值取组，用 `frequency` 统计相同编号数组。相同两个规模分别扣费 50,399 和 87,524。取 2,000 时扣费 310,274，四项计数分别为 1,000、1,000、2,000、2,000。见[集合回归](../../tests/sets.rs)。
 
 ```hxs
 import("plot.hxs") as @plot;
@@ -965,7 +962,7 @@ each range(0,10) as @k {
 
 ```bash
 /usr/bin/time -f "%e %M" target/release/hxs out/science/million.hxs --columns out/science/sites.tsv --profile --scale 1 -o out/science/million.png
-cargo test --locked --test manhattan million_sites -- --ignored
+cargo test --locked --release --test manhattan million_sites -- --ignored
 ```
 
 本机一次发行构建从读取数值表到写完 PNG 用时 1.42 秒，峰值常驻内存 95104 KiB，表达式合计 1611 个单位。制表时间另计。两处峰顶都超过橙线。

@@ -4,9 +4,9 @@
 
 ## 同一份图稿的跨格式核对
 
-`cargo test --example grouped` 用同一张表比较图稿和 Rust 直接生成的图元，
+`cargo test --locked --example grouped` 用同一张表比较图稿和 Rust 直接生成的图元，
 逐字节核对 SVG 和 PNG，并检查 PDF 能否写出。关闭默认特性时跳过 PNG。
-`cargo run --example hybrid` 生成同一份数据的矢量图和混合图，见[印刷尺寸](../INTEGRATIONS.md#局部栅格化与印刷尺寸)。
+`cargo run --locked --example hybrid` 生成同一份数据的矢量图和混合图，见[印刷尺寸](../INTEGRATIONS.md#局部栅格化与印刷尺寸)。
 
 沿用[专题测试](../../tests/topics.rs)的图稿与变量，调用 `compile_with` 得到 `Figure`。
 普通 SVG 逐字节比对。另用 `png::to_png`（倍率 1）、`pdf::to_pdf` 和开启文字轮廓的
@@ -20,6 +20,16 @@
 
 [位图测试](../../tests/raster_output.rs)另查翻转、插值和裁切。
 `svg::to_print_svg_with_subsets` 同时嵌入 PNG 和文字所需字形。Firefox 实测两种采样下的 Heatmap 标签均可选中，宽度与完整嵌入字体相差不到 0.00001 像素。Poppler 检查两份 PDF，原图均保留 2 列 1 行，插值标志分别为 yes 和 no。
+
+### 图形指南的导出
+
+[柱状图](data-graphics.md#柱状图验收)、[折线图](data-graphics.md#折线图验收)、[面积图](data-graphics.md#面积图验收)和[分布与极坐标图](large-data-graphics.md#案例验收)共用以下步骤。各图的终端尺寸和读数见相应小节。
+
+1. 在空目录放入发行构建的 `hxs`、单份图稿和[配套的表格](figures.md#给图稿配表)。按表名传 `--data`，核对只用内置标准库即可作图。
+2. 逐字节比较 SVG 与文档插图，检查 HTML 内含相同的 SVG。核对默认两倍 PNG 的像素尺寸。用 `pdfinfo` 确认 PDF 只有一页，按 152.4 dpi 换算画幅。用 `pdftotext -raw` 提取文字，逐字比较非空白字符在 PDF 和 SVG 中的出现次数。
+3. [构建站点](gallery.md#构建与核对)后，用 Firefox 和 Edge 从画廊进入编辑器，编译后返回原图。检查 TSV 内容、SVG 内部引用、源码联动和原尺寸下文字的边界与重叠。
+
+组图、科研图和统计图的[跨格式核对程序](plot-composition.md#跨格式核对)可直接运行。浏览器中量旋转文字时，先将[字框换算到画框坐标](plot-composition.md#画廊和浏览器)。
 
 ### 写出与精度
 
@@ -38,7 +48,7 @@
 
 ## 跨格式像素检查
 
-先运行 `cargo build --bin hxs`，再运行 `python3 tools/check_render.py`。
+先运行 `cargo build --locked --bin hxs`，再运行 `python3 tools/check_render.py`。
 本地检查使用 Pillow、Firefox 和 Poppler 的 pdftoppm。三幅图统一为 240 × 160，
 抽查渐变两端、透明叠加处和裁切内外的颜色，各通道允许相差 6。
 文字外接框的对应边相差不得超过 2 像素。SVG 使用轮廓文字，PDF 使用嵌入字体。
@@ -218,5 +228,5 @@ Linux release 构建，每组单独启动进程三次，取中位数。下表每
 
 新进程计入启动、读文件、编译、绘制、编码和写盘，取 21 次的中位数，未清空文件系统缓存。
 峰值内存由 GNU time 单次测量。进程内预热一次后取 31 次中位数，只测绘制和编码。
-分组图取自 `docs/topics/groups.md` 首例，使用同目录的 `groups.tsv`。
-`examples/grouped.rs` 对照直接构造和语言编译两条路径的 PNG 字节。
+复测分组图时，[组图示例](../../examples/grouped.rs)从[长表与样式表](../topics/groups.md#长表与样式表)读取图稿，
+用 [`groups/groups.tsv`](../topics/groups/groups.tsv) 对照直接构造和语言编译两种写法的 PNG 字节。

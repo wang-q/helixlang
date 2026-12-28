@@ -61,22 +61,17 @@ $ cargo test --locked --test cli project_
 
 | 输入 | 预期 |
 | --- | --- |
-| 主文件分别导入 A、B，两者都导入 C | C 在一次编译中只初始化一次，用读取计数和共享工作量分别核对。调用 C 返回的函数两次应执行两次 |
+| A 和 B 分别导入 `./c.hxs` 和 `../c.hxs`，指向同一文件 | 每次编译只读取、初始化 C 一次。用 1 和 2 调用返回的函数，分别得到 600001 和 600002 |
 | 以 `./lib/a.hxs`、`lib/../lib/a.hxs` 两个名字导入 | 同一份文件，同一份结果。相同导入别名报重复绑定 |
 | A 导入自身，或 A、B、C 首尾相接 | 在闭环的导入处失败，列出从入口到重复文件的路径 |
 | 缺文件、路径越界、符号链接指向根目录外、虚拟文件重名 | 指出引用文件和目标。虚拟文件集合自身冲突时指出两个输入名 |
 | 路径来自变量，导入写在未选分支中，普通语句后才导入 | 在导入位置拒绝，不能等分支运行时再读文件 |
 | 库直接读取主文件的 `@rows`，或入口直接读取库内的 `@make` | 拒绝未绑定的名字。把 `@rows` 传给库返回的函数后可用 |
 | 库只构造 `circle`，或在空循环中写 `draw` | 前者可以返回图元值，后者按指令拒绝，不能只检查最终 IR 项数 |
-| 入口经 A 取得 B 的函数，再由 `map` 第 2 项触发错误 | 报 B 的定义位置、入口调用处和回调序号。导入关系与实际调用分别记录 |
+| 入口经 `wrap.hxs` 取得 `lib.hxs` 的函数，第二行写 `1 as @长; map(['1','bad'],@f)` | 首错指向 `lib.hxs:2:6` 的 `int`，调用处为 `main.hxs:2:10` 的 `map` 第 2 项。只转交函数的 `wrap.hxs` 不在调用链中 |
 | 文件数、源码总量、依赖深度或图元展开超限 | 每项分别测边界及多一项。不得靠重新进入求值器重置计数 |
 
-[导入测试](../../tests/imports.rs)还核对以下三种情况。
-
-- A 和 B 分别通过 `./c.hxs` 和 `../c.hxs` 导入同一文件。读取回调只收到一次对 C 的请求。用 1 和 2 调用它返回的函数，分别得到 600001 和 600002。
-- `wrap.hxs` 只转交 `lib.hxs` 的函数。入口第二行写 `1 as @长; map(['1','bad'],@f)`。首错指向 `lib.hxs:2:6` 的 `int`，调用处为 `main.hxs:2:10` 的 `map` 第 2 项。调用链中没有 `wrap.hxs`。
-- 测试将[分组统计](../topics/groups.md#长表与样式表)的第一份图稿拆成三个文件。样式库导入标记，主图导入样式并接收 TSV。两组的颜色、半径和图例文字须与原图稿一致。
-
+[导入测试](../../tests/imports.rs)另将[分组统计](../topics/groups.md#长表与样式表)的第一份图稿拆成三个文件。样式库导入标记，主图导入样式并接收 TSV。两组的颜色、半径和图例文字须与原图稿一致。
 [命令行测试](../../tests/cli.rs)另查根目录外的符号链接、输出的硬链接和失败后保留的旧图。
 
 运行 `python3 tools/pages.py` 复核打包的 Worker。CLI、Rust 和 WASM 都给入口传入
@@ -107,34 +102,31 @@ $ hxs main.hxs --profile --work-limit 1000000
 
 ## 内置标准库与单文件发行
 
-`library/` 中的 HXS 文件是编译输入。桌面程序和 WASM 均从[嵌入表](../../src/syntax/parse/imports.rs)读取标准库。
-在仓库根目录运行以下命令。桌面示例用 Linux 或 macOS 的本机构建，三平台的正式打包命令见[发行流程](../../.github/workflows/publish.yml)。
+桌面程序和 WASM 从[嵌入表](../../src/syntax/parse/imports.rs)读取标准库。Linux 和 macOS 可在仓库根目录模拟[发行流程](../../.github/workflows/publish.yml)。
 
 ```console
-$ cargo test --locked --test standard_library --test imports --test marks_library --test groups_library --test table_library --test lines_library
+$ cargo test --locked --test standard_library --test imports
 $ cargo build --locked --release --bin hxs
 $ tar -czf target/hxs-local.tar.gz -C target/release hxs
 $ python3 tools/check_release.py target/hxs-local.tar.gz
-$ python3 tools/pages.py
 ```
 
-- [导入测试](../../tests/standard_library.rs)分别从二进制和项目目录载入 `plot.hxs` 及依赖，对照函数结果和图稿。再让项目文件和内置入口同名。宿主只应收到项目文件的解析与读取请求。删除同名项目文件后，带 `./` 的声明仍应报错。
-- [桌面检查](../../tools/check_release.py)要求归档里只有 `hxs` 或 `hxs.exe`。脚本在临时目录编译一份图稿。入口用 `data:rows` 建一行表，从 `data:split` 返回的样式中取出半径 3，交给 `geom:dot` 画左侧的圆。右侧圆的半径为 6，横线从 (28,10) 到 (32,10)。`data:runs` 去掉末尾空项后由 `geom:trail` 画变宽线段，检查轮廓的前两个顶点和全图四个圆。`position:stack_area` 对三项读数求累计端点，检查上沿依次经过 (60,30)、(100,60) 和 (140,30)。脚本另查树图 PNG 的格式和尺寸。
-- [Cargo 源码包](README.md#发布前核对)须保留 `library/plot.hxs` 和各子目录中的 HXS 源码。解包后重新编译并运行测试。
-- [WASM 检查](../../tools/test_gallery.mjs)在站点和解开的技能包中用同一份图稿核对 SVG、绘图来源与诊断。普通图稿只给正文和数据。项目相对路径另给 `entry` 和 `files`。
+[接口测试](../../tests/standard_library.rs)核对九组函数的 88 个字段、参数个数和未知库名的诊断，并比较内置库和项目副本的输出。
+同时导入 `plot.hxs` 与 `./plot.hxs` 时，宿主只读取项目副本。删除副本后，带 `./` 的导入应报错。
 
-[接口测试](../../tests/standard_library.rs)逐项核对九组函数的 88 个字段、参数个数和未知库名的诊断。
-图形指南中有 143 幅图导入标准库，数据分析案例中有 8 幅，规范分册中有 5 幅。这 156 幅都只导入一次，在 100 万单位内完成。
+| 交付物 | 核对方法 |
+| --- | --- |
+| [桌面归档](../../tools/check_release.py) | 只含 `hxs` 或 `hxs.exe`。解到空目录，检查四个圆、变宽线段的轮廓、堆叠面积的上沿和树图 PNG 的尺寸 |
+| [Cargo 源码包](README.md#发布前核对) | 保留 `library/plot.hxs` 和各子目录的 HXS 源码，解包后重新编译并运行测试 |
+| [站点和独立技能包](gallery.md#构建与核对) | [工作线程测试](../../tools/test_gallery.mjs)对照 SVG、绘图来源和诊断。单文件传正文和数据，项目导入另传 `entry` 和 `files` |
 
-在 Firefox 161 和 Edge 149 中分别用打包后的画廊工作线程核对 411 幅带来源的图，再核对上述 156 幅图的普通输出。
-两个浏览器都能同时使用内置的 `plot.hxs` 和同名项目文件。运行[循环取函数](#循环取函数)的 1,024 点例子时，先用直接取字段的写法触发超限，
-在同一工作线程中换成循环外绑定的写法，均得到 1,024 个圆。
+在 Firefox 和 Edge 中检查同名导入，再用同一工作线程运行[循环取函数](#循环取函数)的 1,024 点示例。循环内直接取字段应超限，改为循环外绑定后应得到 1,024 个圆。
 
 ### 嵌入与初始化次数
 
 `static LIBRARIES` 记录一个入口和 23 份依赖。Linux x86_64 优化构建和 WASM 中，24 份源码共 51,324 字节，逐字节查找时每份各出现一次。
 
-复查文件体积时可在构建后运行下面的程序。出现次数随编译和链接方式而变，发行验收以解包后的运行结果为准。
+完成[桌面构建](#内置标准库与单文件发行)和[站点构建](gallery.md#构建与核对)后，可用下面的程序统计每份源码在两个文件中出现的次数。次数随编译和链接方式而变，发行验收以解包后的运行结果为准。
 
 ```python
 from pathlib import Path
@@ -181,7 +173,8 @@ HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` �
 保持图稿中 `@jitter` 的绑定不变。三个文件分开时扣费 668,091，合并后为 908,135。
 单看两处 `jitter` 调用，`exclusive` 合计从 170,000 升到 410,000，每次多 60。交换三段定义的顺序，六种排列的扣费和 SVG 分别相同。
 
-用同一构建测量图形指南和数据分析案例中 151 幅导入标准库的图，`charged` 的中位数为 30,613，最高的是[透明度表示频数](../charts/heatmap.md#两组频数分别映射透明度)，为 962,547。
+图形指南有 143 幅图导入标准库，数据分析案例有 8 幅，规范分册有 5 幅。每幅只导入一次，均在 WASM 的 100 万单位内完成。
+用同一构建测量其中图形指南和数据分析案例的 151 幅图，`charged` 的中位数为 30,613，最高的是[透明度表示频数](../charts/heatmap.md#两组频数分别映射透明度)，为 962,547。
 
 ## 标记库验收
 
@@ -280,12 +273,16 @@ $ python3 tools/test_grouped_grid.py
 
 Python 测试构建当前仓库的 `hxs`，从 UTF-8 管道读取小样，比较分组图和显式系列的 PNG。另用超过百万行的输入检查首条超限记录的原表行号。拆表失败和编译失败都要清理临时表。
 
-修改批量散点、坐标变换、累计行数检查、图例或 PNG 写出时，另跑三项默认跳过的测试。第一条命令逐点核对单表网格并写出 PNG，还用[四个关联系列](large-data-graphics.md#四个散点系列共用图例)检查批量标记、图例样本及各自来源。第二条命令逐点核对三张表的组间次序和组内次序，再增加一行检查总量限制。
+默认跳过的七项规模测试可用发行构建一并运行。只复测一类图时，保留对应的 `--test` 参数。
 
-```console
-$ cargo test --locked --release --test columns numeric_grid -- --ignored
-$ cargo test --locked --release --test groups_library grouped_grid -- --ignored
+```bash
+cargo test --locked --release --test columns --test groups_library --test areas \
+    --test bubbles --test manhattan --test terminal -- --ignored --test-threads=1 --show-output
 ```
+
+- `columns` 逐点核对单表网格和 PNG 尺寸，再查[四个关联系列](large-data-graphics.md#四个散点系列共用图例)的批量标记、图例样本和来源。`groups_library` 另查[三张表](large-data-graphics.md#三张数值表共用两种样式)的组间与组内次序，再增加一行检查累计上限。
+- `areas` 核对[百万行区间表](data-graphics.md#百万行区间表)的上下界，`bubbles` 核对[各点的面积与颜色](large-data-graphics.md#逐点面积与颜色)，`manhattan` 核对[百万位点](large-data-graphics.md#百万位点)的位置和批次数。
+- [终端测试](../../tests/terminal.rs)的 `density_throughput` 分别打印 10 万点和 100 万点的用时，检查输出有 24 行且含实心色块。
 
 [分组测试](../../tests/grouped_series.rs)提取 H01–H08 的全部程序和 H06 的输入，逐对比较返回值和 SVG。H08 另将轨迹按横坐标重排，检查比较能发现最后一段的方向变化。分组对照直接读取[逐条追加](large-data-graphics.md#分组系列试稿)和[一次组装](large-data-graphics.md#一次组装分组系列)的试稿，以及[按样式分组](../INTEGRATIONS.md#按样式分组)的示例。修改标题或移动代码块时同步检查测试的提取位置。
 

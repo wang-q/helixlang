@@ -1,25 +1,19 @@
 # 构建、核对与发行
 
-日常构建在 HelixLang 根目录运行 `cargo build --locked`。
-日常改动按[测试范围](#测试范围)选择用例，发行前按[检查清单](#发布前核对)逐项运行。
-工作流运行后，按[推送与发布后核对](#推送与发布后核对)查看结果。
+在仓库根目录运行 `cargo build --locked`。日常改动按[测试范围](#测试范围)选择用例。
+准备发版时按[发布前核对](#发布前核对)检查本机构建，推送后查[工作流结果](#推送与发布后核对)。
 
-- [在线手册与画廊维护](gallery.md)说明站点构建、示例表、WASM 接口和前端实现。
-- [文档图例维护](figures.md)说明图稿放在哪篇文章、怎样配表和预览，以及发布后如何保留图号。
-- [绘图问题排查与经验](../LESSONS.md)说明如何区分输入、分组、系列组装和写出的开销。
-- [HelixExpr 与绘图宿主](helixexpr.md)核对公共程序、命令行、表格输入、构建开销和浏览器内存。
-- [外部树与点列](hosts.md)比较 necom 的节点输入、Rust 图表与 tva 的终端布局，记录大批量输入的资源用量。
-- [图形输出](rendering.md)说明怎样比较 PNG、SVG 和 PDF，记录字体、像素、混合输出与压缩实验。
-- [数据图与图元复用](data-graphics.md)核对散点标记、[长表与双面板](data-graphics.md#长表与双面板)的样式、刻度和标注。[分层图形验收](data-graphics.md#分层图形验收)汇总取组、复合图例、共享范围、统计与各格式的对照。
-- [柱状图验收](data-graphics.md#柱状图验收)核对位置、换表、分组与组装开销、导出和终端文字。
-- [折线图验收](data-graphics.md#折线图验收)核对组内次序、插值、有效段、变宽和裁切，记录多组折线的开销与一百万行取峰的复现方法。
-- [面积图验收](data-graphics.md#面积图验收)核对两条边界、堆叠和占比，比较百万行区间表与按窗口取极值的预览。
-- [统计拟合与诊断图的验收](large-data-graphics.md#统计拟合与诊断图的验收)给出 R 对照、密度网格开销与跨格式检查。
-- [组图验收](plot-composition.md)核对轴与标注、分面、图例和主题。[跨格式核对程序](plot-composition.md#跨格式核对)从画廊取图稿与数据，同时检查科研图、拟合与诊断、多变量与关系图。
-- [多变量与关系图](large-data-graphics.md#多变量与关系图的工作量)核对独立量程、阶段、指标与交易日、场、集合和流量布局。
-- [科研图的工作量](large-data-graphics.md#科研图的工作量)核对分布、区间、标签、矩阵和百万位点的制表与绘制。
-- [大规模数据绘图](large-data-graphics.md)记录百万点数值散点的输入、图元和各格式输出，比较[逐条追加系列](large-data-graphics.md#分组系列试稿)与[一次组装](large-data-graphics.md#一次组装系列)的开销。
-- [HXS 绘图库](hxs-libraries.md)记录[公共库的选取](hxs-libraries.md#从试稿到公共库)、文件导入、跨文件诊断和[单文件发行](hxs-libraries.md#内置标准库与单文件发行)。[共享额度](hxs-libraries.md#库和入口共用工作额度)和[循环取函数](hxs-libraries.md#循环取函数)各有复测命令。
+| 要做的事 | 先看这里 |
+| --- | --- |
+| 添加图例、配表或移动文章 | [文档图例维护](figures.md) · [预览](figures.md#预览与导出) · [保留图号](figures.md#更新页面和画廊) |
+| 构建手册、画廊和在线编译器 | [站点构建](gallery.md#构建与核对) · [WASM 数据接口](gallery.md#编译器与数据接口) |
+| 更新 HelixExpr 或核对外部输入 | [更新依赖](#更新依赖) · [跨宿主联测](helixexpr.md#跨宿主联测) · [外部树与点列](hosts.md) |
+| 修改 HXS 标准库 | [导入与诊断](hxs-libraries.md#导入与诊断) · [新增函数](hxs-libraries.md#从试稿到公共库) · [单文件发行](hxs-libraries.md#内置标准库与单文件发行) |
+| 排查求值超限或内存占用 | [排查经验](../LESSONS.md) · [规模回归](hxs-libraries.md#数据图规模回归) · [百万点实测](large-data-graphics.md) · [浏览器内存](helixexpr.md#浏览器内存) |
+| 核对数据图的位置和图例 | [散点与分层图形](data-graphics.md) · [柱状图](data-graphics.md#柱状图验收) · [折线图](data-graphics.md#折线图验收) · [面积图](data-graphics.md#面积图验收) |
+| 复算统计结果或核对布局 | [分箱与密度](large-data-graphics.md#分箱与核密度的工作量) · [多变量与关系图](large-data-graphics.md#多变量与关系图的工作量) · [科研图](large-data-graphics.md#科研图的工作量) · [拟合与诊断](large-data-graphics.md#统计拟合与诊断图的验收) |
+| 检查多面板、字体和标注 | [组图验收](plot-composition.md) · [浏览器预览](#浏览器预览核对) |
+| 比较输出格式 | [图形指南的导出](rendering.md#图形指南的导出) · [跨格式核对程序](plot-composition.md#跨格式核对) · [像素检查](rendering.md#跨格式像素检查) |
 
 ## 依赖与发行
 
@@ -66,6 +60,7 @@ $ cargo test --locked --no-default-features --features png
 | --- | --- |
 | 规范用例、图稿示例、返回值与首错行列 | [spec](../../tests/spec.rs)、[parse](../../tests/parse.rs)、[math](../../tests/math.rs) |
 | 绑定、闭包、作用域、数组和图表列 | [跨宿主](../../tests/expr_host/main.rs)、[表达式](../../tests/expressions.rs)、[图表](../../tests/chart.rs) |
+| 绘图参数、图块和坐标列 | [参数绑定](../../src/syntax/parse/slots.rs)、[图块](../../tests/pic.rs)、[数据列](../../tests/point_columns.rs) |
 | 刻度、取点、分面、共用图例、纸张与屏幕主题、论文图的独立读数 | [数值轴](../../tests/chart_axes.rs)、[面板](../../tests/panels.rs)、[主题](../../tests/themes.rs)、[整图](../../tests/plot_examples.rs) |
 | [路径几何](../spec/ir.md#路径几何)、零长段、切线与箭头落点 | [geom](../../tests/geom.rs)、[arrows](../../tests/arrows.rs)、[tips](../../tests/tips.rs) |
 | 字盒、字面、混排和折行 | [metrics](../../tests/metrics.rs)、[cut](../../tests/cut.rs)、[row](../../tests/row.rs) |
@@ -82,20 +77,23 @@ $ cargo test --locked --no-default-features --features png
 ### 浏览器预览核对
 
 浏览器检测顺序、Flatpak 权限和无桌面环境的核对方式见[导出预览](../INTEGRATIONS.md#从-svg-生成预览)。
-改过检测或启动逻辑后，用同一张图分别核对仓库工具和独立技能包。自检只报告检测结果，打开两份 PNG 确认图和文字都已加载。下面的命令在仓库根目录运行。
+改过检测或启动逻辑后，用同一张图分别核对仓库工具和独立技能包。第一条命令将 SVG 留在 `out/scratch/`。
+第二条选用宽高都是整数的 `shared-background.svg`，避免两种工具的取整差异。
 
 ```console
 $ python3 tools/svg2png.py docs/charts/shared.md -o out/browser-check/
-$ node skills/helixlang/tools/shot.mjs out/scratch/shared-panels.svg -o out/browser-check/node.png
+$ node skills/helixlang/tools/shot.mjs out/scratch/shared-background.svg -o out/browser-check/node.png
 ```
+
+在 `out/browser-check/` 中打开 `shared-background.png` 和 `node.png`。两张图均为 824 × 564 像素，上下两幅应各有一条折线，右上角有灰点和图例文字 `All`。
 
 ## 发布前核对
 
 按[接口与版本](../INTEGRATIONS.md#接口与版本)确定版本号。将[变更记录](../../CHANGELOG.md)的未发布部分改为对应版本和日期，保留从上一版升级所需的写法。
 [发行流程](../../.github/workflows/publish.yml)会核对 `v` 标签、`Cargo.toml`、[英文首页](../../README.md)、[中文首页](../../README.zh-CN.md)与变更记录中的版本号。
 
-先按[依赖树](#更新依赖)确认原生和 WASM 使用同一份公共库。以下检查需要 Rust 的
-`wasm32-unknown-unknown` 目标、Python 3 和 Node.js 22 或更新版本。Python 工具测试中，
+先按[更新依赖](#更新依赖)确认原生和 WASM 使用同一份公共库。更换版本时另做[跨宿主联测](helixexpr.md#跨宿主联测)。
+工具链和站点输入见[构建与核对](gallery.md#构建与核对)。Python 工具测试中，
 [字体裁剪](../../tools/test_subset_svg.py)需要 fontTools，WOFF2 用例还需要 Brotli，缺少时跳过相应测试。检查只生成本地文件。
 
 ```console
@@ -110,18 +108,12 @@ $ python3 tools/pages.py
 $ python3 tools/gallery.py --check
 ```
 
-- [绘图参数](../../src/syntax/parse/slots.rs)、[作用域](../../tests/expressions.rs)、[图块](../../tests/pic.rs)
-  和[数据图](../../tests/point_columns.rs)核对原文位置、重绑、捕获、解构、循环、列长与重复调用。
-  更换公共库时还要做[跨宿主联测](helixexpr.md#跨宿主联测)，比较返回值、类型、绑定和首错。
-- 比较版本时使用相同的数据、字体与输出尺寸。除[上述用例](#测试范围)外，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
-- [特性检查](../../tools/check_features.py)构建命令行、最小库、带 PNG 的库和 WASM，核对各自的依赖。
-  [站点构建](../../tools/pages.py)生成[手册和画廊](gallery.md#站点怎么来的)，调用[打包脚本](../../tools/package_wasm.py)生成编译器和技能包。
-  [文档检查](../../tools/handbook.py)核对 `docs/` 下全部 Markdown 的本地链接和小节引用。
-  [手册测试](../../tools/test_manual.mjs)核对目录、小节、标准库用法与图例链接、插图和数据表，[网页工作线程](../../tools/test_gallery.mjs)重新编译每张图。
-  最后一条命令用工作目录里的文档核对 `target/pages/gallery/data.js`。
+[特性检查](../../tools/check_features.py)核对命令行、最小库、带 PNG 的库和 WASM 的依赖。
+[站点构建](gallery.md#构建与核对)检查文档链接、手册索引、画廊和独立技能包。最后一条命令用工作目录里的文档
+[核对画廊数据](gallery.md#重新生成数据从仓库根目录运行)。比较版本时固定数据、字体与输出尺寸，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 
-在没有同级 HelixExpr 源码的检出目录中运行以下命令。
-[构建工作流](../../.github/workflows/build.yml)还会测试解包后的模板和图稿。
+用下面的命令检查源码包是否包含测试用到的图稿、模板和标准库。
+[构建工作流](../../.github/workflows/build.yml)在只检出 HelixLang 的环境中运行同样的检查。
 
 ```console
 $ cargo package --locked -p helixlang
