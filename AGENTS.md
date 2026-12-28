@@ -124,7 +124,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 - `src/render/`：SVG、HTML、PDF、PNG 与终端字符输出。
 - `src/bin/hxs.rs`：命令行。
 - `tests/`：每条能力一个文件；`tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
-- `site/` 保存在线手册和画廊的页面源码。`tools/pages.py` 从 `docs/` 提取章节与带图示例，见[站点构建与核对](docs/gallery/README.md#构建与核对)。
+- `site/` 保存在线手册和画廊的页面源码。`tools/pages.py` 从 `docs/` 提取章节与带图示例，见[站点构建与核对](docs/maintenance/gallery.md#构建与核对)。
 - `tools/`：出图与核对脚本（`preview.py`、`svg2png.py`、`svg2pdf.py`、`manual.py`，共用模块 `figures.py`、`shot.py`、`resvg.py`、`svgpdf.py`、`paper.py`）。
 
 ## 关键约定

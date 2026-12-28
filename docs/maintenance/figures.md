@@ -63,7 +63,7 @@ $ python3 tools/preview.py --page coordinates --only foot,turned --cols 2
 
 ## 更新页面和画廊
 
-图号用于[画廊和编辑器的链接](../gallery/README.md#地址与视图)，通常由文件主名和篇内带图示例的次序组成。
+图号用于[画廊和编辑器的链接](../INTEGRATIONS.md#地址与视图)，通常由文件主名和篇内带图示例的次序组成。
 图名取自 `fig` 注释，在篇内唯一。独立代码块不占图号。新图追加在已有图例之后，避免改变已发布的图号。
 
 [窗口 GC 分布](../topics/groups.md#合并两组后的分布)中的三幅图保留了 `boxes-01`、`histogram-01` 和 `histogram-02`。
@@ -79,4 +79,4 @@ $ cargo test --locked --test topics
 ```
 
 第一条命令只写回发生变化的 SVG。第二条命令重新编译每个示例，逐字节核对页面里的 SVG。
-画廊数据在打包时自动生成。单独生成与检查见[画廊维护说明](../gallery/README.md#重新生成数据从仓库根目录运行)。
+画廊数据在打包时自动生成。单独生成与检查见[画廊维护说明](gallery.md#重新生成数据从仓库根目录运行)。

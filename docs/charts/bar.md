@@ -24,7 +24,7 @@
 $ hxs rank.hxs --data docs/charts/bar/letters.tsv -o out/rank.svg
 ```
 
-[画廊](../gallery/README.md)随图稿读入相应的表。按 G2 原例编号查图见[柱状图逐例对照](../design/19-layered-graphics.md#柱状图逐例对照)。
+[画廊](../INTEGRATIONS.md#带表格的图稿)随图稿读入相应的表。按 G2 原例编号查图见[柱状图逐例对照](../design/19-layered-graphics.md#柱状图逐例对照)。
 
 ## 字母频率与标签
 

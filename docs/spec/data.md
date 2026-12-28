@@ -81,7 +81,7 @@ Rust 的 `Var::Record` 用 `BTreeMap` 保存字段，转为关联列表时按键
 
 网页与命令行对同一份 TSV 使用相同的类型判定。传入已经分列的[当前行](programs.md#输入与宿主)时由调用方确定各列的类型。
 [重画缺行窗口](../topics/README.md#运行案例)时，两个入口都把 `gaps.tsv` 绑定为 `@gaps`。
-原文与变量的传递方式见[网页的数据接口](../gallery/README.md#输入表与变量)。
+原文与变量的传递方式见[网页的数据接口](../maintenance/gallery.md#输入表与变量)。
 
 ## 一个数组画几次
 

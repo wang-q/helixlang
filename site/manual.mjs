@@ -75,10 +75,11 @@ const mergedStudies = new Map([
   ["topics/synt.md", ["topics/intervals.md", "按区块编号配对", "生成区块配对表"]],
 ]);
 
-// Resolve bookmarks made before chart guides, studies and author instructions moved.
-export function manualSection(chapters, id) {
-  const [file, anchor] = id.split("#");
-  if (!file.startsWith("topics/") || chapters.get(file)?.sections.some(s => s.id === id)) return id;
+function movedSections(file, anchor) {
+  if (file === "gallery/README.md") {
+    return [["INTEGRATIONS.md", anchor || "在线编译"], ["maintenance/gallery.md", anchor]];
+  }
+  if (!file.startsWith("topics/")) return [];
   const paths = [[file.replace(/^topics\//, "charts/"), anchor]];
   const fromGuide = file === "topics/boxes.md" || file === "topics/histogram.md";
   const study = mergedStudies.get(fromGuide ? "topics/gc-distribution.md" : file);
@@ -90,7 +91,14 @@ export function manualSection(chapters, id) {
     paths.push([file, anchor.replace("窗口", "区间")]);
   }
   if (file === "topics/README.md") paths.push(["maintenance/figures.md", anchor]);
-  for (const [path, section] of paths) {
+  return paths;
+}
+
+// Resolve bookmarks by looking for the original heading in its new chapter.
+export function manualSection(chapters, id) {
+  const [file, anchor] = id.split("#");
+  if (chapters.get(file)?.sections.some(s => s.id === id)) return id;
+  for (const [path, section] of movedSections(file, anchor)) {
     const chapter = chapters.get(path);
     if (!chapter) continue;
     if (!section || section === chapter.title) return path;

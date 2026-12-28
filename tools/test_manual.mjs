@@ -17,8 +17,18 @@ runInNewContext(read("gallery/data.js"), {window});
 const figures = new Map(window.HELIX_DATA.pages.flatMap(p => p.figs.map(f => [f.id, f])));
 assert.equal(figures.size, window.HELIX_DATA.total);
 assert.equal(catalog.length, figures.size);
-for (const [, id] of read("gallery/index.html").matchAll(/<option value="([^"]+)"/g)) {
+const gallery = read("gallery/index.html");
+for (const [, id] of gallery.matchAll(/<option value="([^"]+)"/g)) {
   assert.ok(figures.has(id), "Missing editor preset: " + id);
+}
+const galleryLinks = new Set(["./gallery/#gallery/all"]);
+for (const [, view] of gallery.matchAll(/<section [^>]*data-view="([^"]+)"/g)) {
+  galleryLinks.add("./gallery/#" + view);
+}
+for (const {id, slug} of catalog) {
+  galleryLinks.add("./gallery/#play/" + id);
+  galleryLinks.add("./gallery/#gallery/" + slug);
+  galleryLinks.add("./gallery/#gallery/" + slug + "/" + id);
 }
 for (const file of ["index.html", "gallery/index.html", "gallery/styles.css", "manual.css"]) {
   for (const [, href] of read(file).matchAll(/(?:src="|href="|url\(")([^"]+)"/g)) {
@@ -37,6 +47,11 @@ assert.equal(manualLink(chapters, file, "#比较同一个月的两项读数"), t
 assert.equal(manualLink(chapters, file, "../spec/data.md"), "#manual/spec/data.md");
 assert.equal(manualLink(chapters, file, "bar/rain.tsv"), "./charts/bar/rain.tsv");
 for (const [old, current] of [
+  ["gallery/README.md", "INTEGRATIONS.md#在线编译"],
+  ["gallery/README.md#带表格的图稿", "INTEGRATIONS.md#带表格的图稿"],
+  ["gallery/README.md#地址与视图", "INTEGRATIONS.md#地址与视图"],
+  ["gallery/README.md#构建与核对", "maintenance/gallery.md#构建与核对"],
+  ["gallery/README.md#输入表与变量", "maintenance/gallery.md#输入表与变量"],
   ["topics/bar.md#比较同一个月的两项读数", "charts/bar.md#比较同一个月的两项读数"],
   ["topics/boxes.md", "charts/boxes.md"],
   ["topics/histogram.md#直方图与密度图", "charts/histogram.md"],
@@ -58,6 +73,7 @@ for (const [old, current] of [
   assert.equal(manualSection(chapters, current), current);
 }
 assert.equal(manualSection(chapters, "topics/unknown.md#missing"), "topics/unknown.md#missing");
+assert.equal(manualSection(chapters, "gallery/README.md#missing"), "gallery/README.md#missing");
 assert.equal(manualLink(chapters, file, "../../tests/spec.rs"),
              "https://github.com/wang-q/helixlang/blob/main/tests/spec.rs");
 assert.equal(manualLink(chapters, file, "javascript:bad()"), "");
@@ -125,6 +141,7 @@ for (const [path, chapter] of chapters) {
         const href = manualLink(chapters, path, match.groups.href);
         assert.ok(href, match.groups.href);
         if (href.startsWith("#manual/")) links.push([path, href.slice(8)]);
+        else if (href.startsWith("./gallery/#")) assert.ok(galleryLinks.has(href), href);
         else if (href.startsWith("./")) assert.ok(existsSync(join(root, href)), href);
       }
     }

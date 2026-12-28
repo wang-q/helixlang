@@ -27,7 +27,7 @@ def indexes(docs, pages):
         ("图形与画法", chapters(docs / "charts")),
         ("数据分析案例", chapters(docs / "topics")),
         ("使用与集成", [docs / "HXS-STYLE.md", docs / "LESSONS.md", docs / "INTEGRATIONS.md",
-                       docs / "gallery/README.md", docs / "maintenance/figures.md"]),
+                       docs / "maintenance/gallery.md", docs / "maintenance/figures.md"]),
         ("语言设计", [docs / "GRAMMAR.md", docs / "DESIGN.md"]),
     ]:
         for path in paths:

@@ -1,5 +1,6 @@
 # 集成配方
 
+[在线编译](#在线编译)时可以随图稿载入[表格](#带表格的图稿)，也可以[从图元定位到源码](#从图元定位到源码)。
 Rust 调用方可以[编译图稿](#rust-调用入口)，也可以[直接生成图元](#rust-调用方直接生成图元)。
 已有数据时可直接传入[树节点](#直接绘制外部树)、[点列](#多系列点线图)和[位图](#位图与分页)。
 在终端上看数据见[字符图](#按行列排布统计图)，生成 PNG 见[组合数据图层](#组合数据图层)。
@@ -1052,6 +1053,74 @@ $ python3 tools/svg2pdf.py out/outlined.svg --engine krilla -o out/preview-krill
 例如宽 319.6、倍率 2 时取 639。`krilla` 按 SVG 尺寸直接设置页面。
 保留文字的 SVG 由各引擎选取字体，字形可能不同。脚本遇到 `No match for` 会报告缺少的字族并终止该图的导出。
 可安装相应字体，或按上例在导出 SVG 时生成轮廓。
+
+## 在线编译
+
+[在线手册](https://wang-q.github.io/helixlang/)可以按章节阅读，也可以查标题、正文、图名和源码。
+点图下的「画廊」打开对应的卡片，点「在线编译」把图稿和所用的表格一起带进[编辑器](https://wang-q.github.io/helixlang/gallery/)。
+从画廊返回手册时，点卡片上的小节标题。
+
+编译器在浏览器本地运行。浏览画廊中的静态图无需加载编译器。
+第一次打开编辑器或启用卡片的「源码联动」时，页面才会加载 WebAssembly 模块。
+
+在编辑器输入 `10 as @x; @x + 1`，右边显示返回值 `11` 和类型 `int`。
+末尾再写一个分号，右边显示「无返回值」。同一份程序也可以画图，在预览下方显示返回值。
+
+打开「实时」后，停止输入 200 毫秒就会编译。关闭后，状态栏用「未编译的改动」提示源码已改。
+点「编译」或按 `Ctrl+Enter`（macOS 上也可按 `Cmd+Enter`）运行。浏览器记住「实时」的选择。
+
+编译失败时，点诊断可以跳到出错的行和列。若已有预览，页面提示「这一版没通过，图停在上一版」。
+「复制」和「下载」都取上一次成功生成的 SVG，不含返回值或源码追踪属性。下载的文件名为 `figure.svg`。
+右上角的按钮切换深浅主题。浅色主题会调整预览的配色，复制或下载的 SVG 保留图稿的原色。
+
+### 带表格的图稿
+
+1. 在手册里搜索 `monthly-pairs`，打开[比较同一个月的两项读数](charts/bar.md#比较同一个月的两项读数)。
+   点图下的「在线编译」，或从画廊卡片点「编辑器」。两处都载入[双城降雨图稿](https://wang-q.github.io/helixlang/gallery/#play/bar-04)
+   和表格，图稿用 `@rain` 取各月读数。
+2. 把 `stacked=false` 改成 `stacked=true`。原来一月的两根柱并排，改后下段高 18.9，上段高 12.4，
+   顶端在 31.3，见[比较接缝和顶端](charts/bar.md#比较接缝和顶端)。
+   编辑前可以点「来自 …」回到原卡片。改动源码后，这个链接消失，表格仍在。
+3. 在本机重画时，将编辑器中的源码保存为 `rain.hxs`，从手册图下下载
+   [rain.tsv](charts/bar/rain.tsv)，放在同一目录。进入该目录运行下列命令。
+
+```console
+$ hxs rain.hxs --data rain.tsv -o rain.svg
+```
+
+`--data` 用表格的文件主名绑定 `@rain`。图稿导入的 `plot.hxs` 已内置在 `hxs` 中。
+一次读入多张表时，重复使用 [`--data`](HELIXLANG.md#294-从-tsv-读表)，每张表须有不同的名字。
+
+### 从图元定位到源码
+
+在编辑器打开「源码追踪」，光标所在行画出的图元保持原色，其他图元变淡。
+将鼠标停在图元上可以查看对应行，点击图元可以把光标移到该行。同一行生成的图元一起高亮。
+
+`draw @dot;` 绘制已绑定的组。点击其中的图元会跳到这一条 `draw`，另起一行放置的同一组不受影响。
+`draw group() { … }` 内的子语句各自保留行号。裁切容器里的图元也指向各自的语句。
+
+画廊卡片默认按整幅图联动。鼠标移到代码上，图会高亮，移到图上，代码会高亮。点击可锁定。
+点卡片上的「源码联动」后，可以按行查看对应的图元，或点图元定位到源码行。
+
+### 地址与视图
+
+画廊和编辑器共用一个页面。顶部导航选择视图，链接中 `#` 后面的部分指定视图和图号。
+以柱状图的 `monthly-pairs` 为例，文章名为 `bar`，图号为 `bar-04`。
+
+| 入口 | `gallery/` 后的地址 | 打开的内容 |
+| --- | --- | --- |
+| [在线编译](https://wang-q.github.io/helixlang/gallery/) | 留空或 `#play` | 编辑 `.hxs`，查看图形、返回值和诊断 |
+| [带表格的图稿](https://wang-q.github.io/helixlang/gallery/#play/bar-04) | `#play/bar-04` | 在编辑器中载入双城降雨图和数据 |
+| [画廊](https://wang-q.github.io/helixlang/gallery/#gallery) | `#gallery` | 从坐标页开始，对照图形和源码 |
+| [柱状图](https://wang-q.github.io/helixlang/gallery/#gallery/bar) | `#gallery/bar` | 柱状图与条形图这一篇的图例 |
+| [全部图例](https://wang-q.github.io/helixlang/gallery/#gallery/all) | `#gallery/all` | 按手册中的篇目次序排列所有卡片 |
+| [双城降雨图](https://wang-q.github.io/helixlang/gallery/#gallery/bar/bar-04) | `#gallery/bar/bar-04` | 在柱状图中框出对应的卡片 |
+| [横评](https://wang-q.github.io/helixlang/gallery/#compare) | `#compare` | 对照直接写 SVG、用 TikZ 和用 HelixLang 画出的五类图 |
+| [代码量](https://wang-q.github.io/helixlang/gallery/#size) | `#size` | 比较四份示例中 SVG 和 HelixLang 源码的行数与字符数 |
+
+`#<文章名>` 和 `#<文章名>/<图号>` 也能打开对应的画廊页和卡片。
+图例来自[规范分册](spec/README.md)、[图形指南](charts/README.md)和[数据分析案例](topics/README.md)。
+图号的编排见[更新页面和画廊](maintenance/figures.md#更新页面和画廊)，本机预览站点见[构建与核对](maintenance/gallery.md#构建与核对)。
 
 ## 离线作图工具
 

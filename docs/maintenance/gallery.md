@@ -1,79 +1,12 @@
-# HelixLang 站点、画廊与在线编译
+# 在线手册与画廊维护
 
-[在线手册](https://wang-q.github.io/helixlang/)可以按章节阅读，也可以查标题、正文、图名和源码。
-图下的「画廊」打开对应的卡片，「在线编译」把图稿和使用的表格一起带进编辑器。
-从画廊返回手册，点卡片上的小节标题。
-
-[画廊与在线编译](https://wang-q.github.io/helixlang/gallery/)共用一个页面。顶部导航可以切换四个视图。
-
-| 视图 | 内容 |
-| --- | --- |
-| 在线编译 | 编辑 `.hxs`，查看图形、返回值和诊断 |
-| 画廊 | 对照[规范分册](../spec/README.md)、[图形指南](../charts/README.md)和[数据分析案例](../topics/README.md)中的图与代码 |
-| 横评 | 对照直接写 SVG、用 TikZ 和用 HelixLang 画出的五类图 |
-| 代码量 | 比较四份示例中 SVG 和 HelixLang 源码的行数与字符数 |
-
-## 在线编译
-
-编译器在浏览器本地运行。浏览画廊中的静态图无需加载编译器。
-第一次打开编辑器或启用卡片的「源码联动」时，页面才会加载 WebAssembly 模块。
-
-在编辑器输入 `10 as @x; @x + 1`，右边显示返回值 `11` 和类型 `int`。
-末尾再写一个分号，右边显示「无返回值」。同一份程序也可以画图，在预览下方显示返回值。
-
-打开「实时」后，停止输入 200 毫秒就会编译。关闭后，状态栏用「未编译的改动」提示源码已改。
-点「编译」或按 `Ctrl+Enter`（macOS 上也可按 `Cmd+Enter`）运行。浏览器记住「实时」的选择。
-
-编译失败时，点诊断可以跳到出错的行和列。若已有预览，页面提示「这一版没通过，图停在上一版」。
-「复制」和「下载」都取上一次成功生成的 SVG，不含返回值或源码追踪属性。下载的文件名为 `figure.svg`。
-
-### 带表格的图稿
-
-1. 在手册里搜索 `monthly-pairs`，打开[比较同一个月的两项读数](../charts/bar.md#比较同一个月的两项读数)。
-   点图下的「在线编译」，或从画廊卡片点「编辑器」。两处都载入双城降雨表，图稿用 `@rain` 取各月读数。
-2. 把 `stacked=false` 改成 `stacked=true`。原来一月的两根柱并排，改后下段高 18.9，上段高 12.4，
-   顶端在 31.3，见[比较接缝和顶端](../charts/bar.md#比较接缝和顶端)。
-   编辑前可以点「来自 …」回到原卡片。改动源码后，这个链接消失，表格仍在。
-3. 在本机重画时，将编辑器中的源码保存为 `rain.hxs`，从手册图下下载
-   [rain.tsv](../charts/bar/rain.tsv)，放在同一目录。进入该目录运行下列命令。
-
-```console
-$ hxs rain.hxs --data rain.tsv -o rain.svg
-```
-
-`--data` 用表格的文件主名绑定 `@rain`。图稿导入的 `plot.hxs` 已内置在 `hxs` 中。
-一次读入多张表时，重复使用 [`--data`](../HELIXLANG.md#294-从-tsv-读表)，每张表须有不同的名字。
-
-### 从图元定位到源码
-
-在编辑器打开「源码追踪」，光标所在行画出的图元保持原色，其他图元变淡。
-将鼠标停在图元上可以查看对应行，点击图元可以把光标移到该行。同一行生成的图元一起高亮。
-
-`draw @dot;` 绘制已绑定的组。点击其中的图元会跳到这一条 `draw`，另起一行放置的同一组不受影响。
-`draw group() { … }` 内的子语句各自保留行号。裁切容器里的图元也指向各自的语句。
-
-画廊卡片默认按整幅图联动。鼠标移到代码上，图会高亮，移到图上，代码会高亮。点击可锁定。
-点卡片上的「源码联动」后，可以按行查看对应的图元，或点图元定位到源码行。
-
-## 地址与视图
-
-链接中 `#` 后面的部分指定视图和图号。以柱状图的 `monthly-pairs` 为例，文章名为 `bar`，图号为 `bar-04`。
-
-| `gallery/` 后的地址 | 打开的内容 |
-| --- | --- |
-| 留空或 `#play` | 在线编译 |
-| `#play/bar-04` | 带降雨表的图稿 |
-| `#gallery` | 画廊的坐标页 |
-| `#gallery/bar` 或 `#gallery/all` | 柱状图或全部图例 |
-| `#gallery/bar/bar-04` | 柱状图中框出的双城降雨图 |
-| `#compare` 或 `#size` | 横评或代码量 |
-
-`#<文章名>` 和 `#<文章名>/<图号>` 也能打开对应的画廊页和卡片。
-图号取自[手册中的图例](#从目录到图例)。本机预览站点的步骤见[构建与核对](#构建与核对)。
+编辑图稿、载入表格和查看源码位置见[在线编译](../INTEGRATIONS.md#在线编译)。
+增补手册插图见[文档图例维护](figures.md)。
 
 ## 站点怎么来的
 
-`docs/` 保存手册、图稿和数据。`site/` 保存手册页面与搜索脚本，`site/gallery/` 保存四个视图、字体和图标。
+`docs/` 保存手册、图稿和配套数据。`site/` 保存手册页面与搜索脚本，
+`site/gallery/` 保存[四个视图](../INTEGRATIONS.md#地址与视图)、字体、图标和[横评与代码量示例表](#横评与代码量示例表)。
 `tools/pages.py` 用 Git 跟踪的文件重新生成 `target/pages/`。页面、索引、插图与编译器部署到同一目录，
 可挂在域名下的子目录中。文档原件保留原有的相对路径。
 
@@ -82,7 +15,7 @@ $ hxs rain.hxs --data rain.tsv -o rain.svg
 手册把[教程](../tutorials/README.md)、[规范分册](../spec/README.md)、[图形与画法](../charts/README.md)和[数据分析案例](../topics/README.md)分开排列。
 各组文章的次序取自目录页里同级文章的链接。多次链接到同一篇的不同小节时，取第一次出现的位置。
 画廊依次收录规范分册、图形指南和数据分析案例中的插图。标题、说明和源码都取自文章，
-标签取自 `fig` 注释，表格按[给图稿配表](../maintenance/figures.md#给图稿配表)的规则读取。
+标签取自 `fig` 注释，表格按[给图稿配表](figures.md#给图稿配表)的规则读取。
 
 | 构建结果 | 取值与用途 |
 | --- | --- |
@@ -91,7 +24,7 @@ $ hxs rain.hxs --data rain.tsv -o rain.svg
 | `gallery/data.js` | 同一批示例的源码、SVG、指令、行数和编译输入，供画廊和编辑器读取 |
 | `gallery/hxswasm.wasm` | `tools/package_wasm.py` 用锁定的依赖编译，和独立技能包使用同一份文件 |
 
-每幅图有一个全站唯一的[图号](../maintenance/figures.md#更新页面和画廊)。
+每幅图有一个全站唯一的[图号](figures.md#更新页面和画廊)。
 例如 `bar-04` 的图名为 `monthly-pairs`，对应 `charts/bar.md#比较同一个月的两项读数`，使用
 [双城降雨表](../charts/bar/rain.tsv)。同一小节里可以有多幅图，每幅图有自己的画廊和编辑器链接。
 已移到其他文章的图保留原图号。打开带图号的画廊链接时，页面按图号定位到当前文章。
@@ -116,7 +49,7 @@ $ python3 -m http.server 8000 --directory target/pages
    核对代码与图的配对、数据表、小节位置，以及[绘图标准库](../FUNCTIONS.md#绘图标准库)每一条的用法和图例链接。
 3. 在打包后的工作线程中重新编译每幅图，对比文档中的 SVG。解压技能包，核对单独安装时的结果。
 
-页面改动后，在浏览器里按[带表格的图稿](#带表格的图稿)核对数据和预览，
+页面改动后，在浏览器里按[带表格的图稿](../INTEGRATIONS.md#带表格的图稿)核对数据和预览，
 从画廊试一次「源码联动」，再点小节标题回手册。用已有的图号直接打开卡片，检查定位。
 
 在仓库 Settings → Pages → Build and deployment 中将 Source 设为 GitHub Actions。
@@ -137,7 +70,7 @@ $ python3 tools/gallery.py --check
 比较追踪来源前后的结果和诊断。另核对默认图稿、变量着色、错误位置以及每张卡片的 SVG。
 
 [原生测试](../../tests/topics.rs)和 [WASM 测试](../../skills/helixlang/maintain/verify_golden.mjs)分别逐字节核对全部画廊插图。
-[添加示例](../maintenance/figures.md#添加示例)中的结构示例只检查能否编译。
+[添加示例](figures.md#添加示例)中的结构示例只检查能否编译。
 
 ### 横评与代码量示例表
 
@@ -147,15 +80,16 @@ $ python3 tools/gallery.py --check
 这两份图稿用 `map` 生成点数组，把坐标舍入到小数点后两位，再交给 `spline`。
 黄金角螺旋的 987 个点也由图稿直接计算。
 
-需要外部数据的图在源码旁提供可下载的 TSV。保存图稿后按注释中的 `--data` 参数指定同名表。
+横评与代码量视图使用的四份表放在 [`site/gallery/tables/`](../../site/gallery/tables/)，随页面发布到 `gallery/tables/`。
+图稿旁有 TSV 下载链接。保存图稿后按注释中的 `--data` 参数指定同名表。
 早期快照未附原始表格。下面四份示例表只用于重画图形。代码量统计不含 TSV 的长度。
 
 | 表格 | 记录数 | 重建依据 |
 | --- | ---: | --- |
-| [bar.tsv](tables/bar.tsv) | 6 | 横评柱图 TikZ 源码中的分类、三组数值、误差和趋势比例。趋势点取同图的横纵坐标 |
-| [gwas.tsv](tables/gwas.tsv) | 902 | 取散点的横纵坐标。每 41 个点为一组，按 22 组编号。按纵坐标 50 对应 0、427.17 对应 7.3 换算示例值 |
-| [bases.tsv](tables/bases.tsv) | 60 | 四段合计 560。按各段的上下边界和高度求前三段比例，使位置和高度保留两位小数后与原图一致 |
-| [corr.tsv](tables/corr.tsv) | 576 | 在 `cold` 到 `hot` 或 `negative` 的插值范围内，选取能还原每格颜色的示例值。对角线取 1 |
+| [bar.tsv](https://wang-q.github.io/helixlang/gallery/tables/bar.tsv) | 6 | 横评柱图 TikZ 源码中的分类、三组数值、误差和趋势比例。趋势点取同图的横纵坐标 |
+| [gwas.tsv](https://wang-q.github.io/helixlang/gallery/tables/gwas.tsv) | 902 | 取散点的横纵坐标。每 41 个点为一组，按 22 组编号。按纵坐标 50 对应 0、427.17 对应 7.3 换算示例值 |
+| [bases.tsv](https://wang-q.github.io/helixlang/gallery/tables/bases.tsv) | 60 | 四段合计 560。按各段的上下边界和高度求前三段比例，使位置和高度保留两位小数后与原图一致 |
+| [corr.tsv](https://wang-q.github.io/helixlang/gallery/tables/corr.tsv) | 576 | 在 `cold` 到 `hot` 或 `negative` 的插值范围内，选取能还原每格颜色的示例值。对角线取 1 |
 
 坐标和色值经过舍入，无法唯一确定原始数据。热力图的上下三角不对称，仅演示如何按正负和大小配色。
 
@@ -198,7 +132,7 @@ JSON 整数字面量按整数读取，带小数点或指数的数按浮点数读
 
 若文章旁有同名 TSV，例如 [chart.tsv](../spec/chart.tsv) 或 [composition.tsv](../topics/composition.tsv)，
 `tools/gallery.py` 默认把这张表放在该页每张卡片的 `data` 中。
-[按图指定表格](../maintenance/figures.md#给图稿配表)时，卡片只带指定的表。
+[按图指定表格](figures.md#给图稿配表)时，卡片只带指定的表。
 技能包的 [render.mjs](../../skills/helixlang/tools/render.mjs) 将 `--data` 指定的表打包给同一入口。
 [自测](../../skills/helixlang/tools/selftest.mjs)逐字节核对带表格的 SVG。构建与分发见[维护说明](../../skills/helixlang/maintain/README.md)。
 
@@ -215,11 +149,10 @@ JSON 整数字面量按整数读取，带小数点或指数的数按浮点数读
 
 ## 深浅主题
 
-手册和画廊右上角的按钮切换深浅主题。未手动选择时，页面跟随系统的 `prefers-color-scheme`。
-手动选择后，浏览器用 `localStorage` 的 `helixlang-theme` 保存设置。
+手册和画廊默认跟随系统的 `prefers-color-scheme`。手动选择后，浏览器用 `localStorage` 的 `helixlang-theme` 保存设置。
 
 界面颜色由 CSS 变量给出。手册以图片形式显示原始 SVG。画廊和编辑器在浅色主题下会换算预览的颜色，
-图元的位置和形状保持不变。复制或下载的 SVG 保留编译器输出的颜色。
+图元的位置和形状保持不变。
 
 [theme.js](../../site/gallery/theme.js) 的 `colorize()` 分两步处理十六进制颜色。
 
