@@ -2,427 +2,157 @@
 
 ## Unreleased - ReleaseDate
 
-### Breaking changes for 0.4
+### HXS programs
 
-HXS now uses HelixExpr for expressions and treats drawings as values.
-When upgrading from 0.3.x, replace implicit repetition with `each` and
-emit each drawing with `draw`. This 0.3 example uses a one-based counter.
-
-```text
-let x = 10 * $i for 3;
-circle ($x,0) r=2 fill=accent;
-```
-
-The equivalent 0.4 drawing places the same three circles at 10, 20 and 30.
+HXS now uses HelixExpr. A program can bind a drawing to a name, pass it to
+a function or reuse it. This example draws a circle at three positions and
+returns `3`.
 
 ```hxs
-range(0,3) | map(i => 10 * (@i + 1)) as @xs;
+[10,20,30] as @xs;
+circle([0,0],2, fill="accent") as @dot;
 each @xs as @x {
-    draw circle([@x,0],2, fill="accent");
+    draw @dot | with(at=[@x,0]);
 }
+count(@xs)
 ```
 
-- Bind with `as @name`, read `@name` and write expressions directly.
-  Use `fmt` for formatted text, `if` for selection and quoted colors in
-  `mix`. Inputs are literal. Use `map` to build arrays and `each` to
-  repeat statements. Only the selected branch of `if` executes.
-- Separate arguments with commas. End ordinary statements, including
-  `layer` and `page`, with a semicolon. A drawing block accepts one
-  optional trailing semicolon. Remove empty statements.
-- Write [points](docs/spec/coordinates.md) as `[x,y]`. Use `"a"` for a
-  named point, `anchor("a","east")` for an anchor and `on_path("s",0.5)`
-  for a path midpoint. Use `advance([10,0])` to move the reference point
-  or `relative([10,0])` to keep it. Wrap destinations in `hv`, `vh`,
-  `sine` or `cosine` for special line segments.
-- Convert degrees with `rad` before calling `sin`, `cos` or `tan`.
-  `atan2_deg(y,x)` returns degrees. `rotate` and `polar` use degrees.
-  Comparisons return booleans and logical operators short-circuit.
-  Drawing coordinates reject non-finite values and nonzero numbers
-  that round to zero at drawing precision.
-- Write [drawing calls](docs/spec/graphics.md) with positional arguments
-  followed by named options, as in `draw circle([0,0],8,fill="warm",shadow=true);`.
-  Replace bare flags with booleans. Duplicate arguments are errors.
-  `@node | with(fill="accent",shadow=false)` changes a copy.
-- Replace named style declarations with `options(stroke="warm") as @edge;`
-  and use `style=@edge`. Direct settings override defaults. The last of
-  `fill` and `pattern` wins. Opacity must be in [0,1], including in styles
-  and inline colors. To cap it explicitly, use `opacity=@a | clamp(0,1)`.
-- Supply arrays for pairs, gradients and positioned labels, for example
-  `angle=[a,b]`, `pattern=["dots","warm"]`, `fill=["warm","accent"]`
-  and `label(["north","A"])`. Use `alpha("warm",0.5)` for opacity.
-  Pass nonempty text for names, `through` and `clip`, and quote the
-  operation in `draw boolean("difference","a","b");`.
-- Replace quoted TikZ arrowheads with [tips](docs/spec/arrows.md).
-  Pass `tip("Stealth",angle=60,side=10)` or an array of tips to `arrow`.
-  Use `at="start"` or `at="both"` to change placement. List the outermost
-  head first at each end. The four default placements still accept strings.
-  Replace quoted [path marks](docs/spec/arrows.md#路径上的记号) and piped
-  appends with `mark=mark("circle",at=0.5)` or an ordered array.
-  `with(mark=[])` clears inherited marks.
-- Append labels, pins, chart series, projected objects and tree annotations
-  in order. Pass arrays to `edges` and `row`. Use `arm` for a styled edge.
-  Rows, labels, pins and `split` accept `text("A")`, `math("x")` and `"\n"`.
-  For TeX commands, use `q(\tan\theta)` or `"\\tan\\theta"`.
-  Write `\\\\` in a quoted string for a matrix row separator.
-- Replace inline `pic` declarations with [bound groups or functions](docs/spec/groups.md).
-  For example, `group([circle([0,0],3)]) as @dot; draw @dot | with(at=[20,30]);`
-  places a reusable mark. `usepic` looks up pictures in a Rust `Library`.
-- Move `clip` and `spacing` into group options, as in
-  `draw group(clip="window",spacing=[90,30]) { … }`. Nest groups to
-  intersect clips. Replace `bbox` and `trim` statements with
-  `page options(bbox=[[0,0],[120,80]],left=5);` or `page @paper;`.
-- Chart inputs follow lexical scope. Use `data=@rows,x="time"` for a
-  table or `x=@xs,y=@ys` for separate columns. Save an input under
-  another name before shadowing it if you need both values.
-- Drawing text containing invalid XML 1.0 characters now fails compilation.
-  For unvalidated IR or HTML titles, use `to_svg_with_options` or
-  `to_html_with_options` to receive errors. The string wrappers panic
-  on invalid characters.
+- By default, `hxs` prints the result and skips file creation for pure
+  calculations. In Rust, `execute` returns the value, bindings and figure.
+- [Import](docs/spec/programs.md#静态导入) local functions with
+  `import("./dot.hxs") as @dot;`. Use `import("plot.hxs") as @plot;` for
+  the plotting library bundled with the CLI, Rust and WebAssembly builds.
+- `--profile` reports work by source location, even when evaluation fails.
+  `--work-limit` sets the [budget](docs/spec/output.md#求值工作量) shared
+  by a program and its imports.
 
-#### Rust API
+### Charts and data
 
-- Replace `calc` and `calc_syntax` with `helixlang::expr`. Pass source
-  text and typed inputs to `parse::parse_with`, `compile_with`,
-  `compile_with_font` or `Library::register_pic_with` in place of
-  `substitute*`. Use `vars::interpolate` for standalone templates.
-  `runs::parse` expects decoded newlines.
-- Read `Figure::bindings` in place of `Figure::lets`. `Figure::number`
-  still returns numeric bindings as `f64`. Update exhaustive matches
-  for `Var::Value`, `Var::Columns` and `Item::Markers`. A marker batch
-  has one source origin. Iterate over `centers()` or `paths()` in paint order.
-- Replace `ast::Value::Pair` with `Coord(Coord::Abs(x,y))` and `Opts`
-  with `Keys` for label options. Handle `Args`, `Array`, `Corners`,
-  `Disabled`, `Marks`, `Tips` and `Walk`. `ast::Atom` has been removed.
-- Match `ast::Stmt::Meet::take` as `Option<ast::Take>`. Use `Direction(x, y)`
-  for a local direction or `Index(n)` for one-based traversal order.
-- Match `ast::Stmt::Page` in place of `Bbox` and `Trim`. The `Style`,
-  `Spacing` and `Clip` statements have been removed. `STATEMENTS` now
-  lists `draw`, `each`, `layer` and `page`.
-- Bound groups trace to the `draw` that places them. Registered pictures
-  retain their definition line and iteration. `SourceOrigin::usepic`
-  records the call and its iteration. Use `SourceOrigin::leaf` or set
-  `usepic: None` for ordinary statements.
-
-### Program execution
-
-- Native and WebAssembly builds use HelixExpr 0.2.2. An HXS program
-  can end with a result expression. `execute` returns the typed result,
-  bindings and figure. `compile` evaluates the program and returns the
-  figure. `execute_with_row` supplies a typed row and column headers.
-- `hxs` prints return values and skips implicit SVG files for calculations.
-  Figure summaries go to stderr in batches with values. `--stdout` and
-  `--terminal` reserve stdout for the drawing. The web editor shows
-  the result type and value separately from the preview.
-- Expressions in one scope share binding checks and a work budget across
-  intervening drawings. Each drawing sees the bindings in effect at its
-  position. Empty `each` loops check syntax and known arities without
-  reading inputs or performing layout.
-- Use `range(0,10,step=2)`, `slice(@xs,1,end=3)`, `pow(@x,2)` and
-  `map(@xs,std:abs)`. Lambdas can declare default values. Text and date
-  functions use `str:` and `date:`. See [functions](docs/FUNCTIONS.md)
-  and the [data guide](docs/spec/data.md).
-- Native builds allow 10,000,000 units per expression budget and WebAssembly
-  allows 1,000,000. Use `--work-limit N` or `WorkOptions` to set the limit.
-  Imports share one budget with the entry file. `--profile` reports
-  work by source location on stderr, including charges before a failure.
-  Rust hosts can collect a `WorkProfile` with `execute_with_profile`
-  or `compile_with_loader_and_profile`.
-
-### Libraries and charts
-
-- The CLI, Rust library and WASM compiler embed the same
-  [plot library](docs/FUNCTIONS.md#绘图标准库). Import it once with
-  `import("plot.hxs") as @plot;`. For a project file, write
-  `import("./dot.hxs") as @dot;`. Diagnostics and profiles prefix
-  embedded sources with `std:`. Desktop archives contain a single executable.
-  [Bind frequently used functions](docs/LESSONS.md#逐点调用库函数时超限)
-  before `each` to avoid reading the entire library on each iteration.
-- Charts support axis titles, tick positions and labels, fixed category
-  orders, separate grid styles, horizontal bars and composite legends.
-  Use `axes_only=true` with complete numeric limits for custom geometry.
-  `@plot:scale:frame` maps annotations to these coordinates. The library
-  provides wrapped facets, shared legends, and paper and screen styles.
-- Use `interpolate` to select linear, step or monotone lines.
-  `area(x=…,y=…)` fills to zero. Use `low` and `high` for a ribbon.
-  Monotone interpolation reports crossings between observations.
-  An anonymous `group` of circles and line segments can supply a scatter
-  mark for samples and legends.
-- Use `--columns` for numeric scatter and area tables. Rust callers can
-  pass `Var::Columns` from `table::read_columns`. The
-  [Manhattan plot guide](docs/charts/manhattan.md) includes a million-site example.
-- `bin_counts` and `gaussian_kde` support one or two dimensions.
-  The plot library includes distribution and interval plots, linear
-  regression and diagnostics, local smoothing, survival estimates and
-  risk tables, pairwise statistics, contour plots and flow layouts.
+- The [plotting library](docs/FUNCTIONS.md#绘图标准库) supports binning,
+  density estimation, regression, survival analysis, contours and flow
+  diagrams. Panels can share scales, legends and themes.
+- Charts support horizontal bars, step and monotone lines, filled areas,
+  ribbons and custom scatter marks. Set tick labels and category order,
+  or use `axes_only=true` to draw custom layers against the same axes.
+- `--columns` reads numeric TSV columns for scatter and area charts.
+  Scatter plots batch markers for large datasets such as this
+  [million-point Manhattan plot](docs/maintenance/large-data-graphics.md#百万位点).
 
 ### Drawing and layout
 
-- Isolate names in reusable groups and registered pictures with `ports`.
-  Place panels by measured extents with `columns` and `gap`. Text and math
-  inside scaled shapes retain their font size and padding.
-- Select intersections in traversal order with `take=2` or mark all of
-  them with `group(crossings=["a","b"])`. Circles intersect cubic paths
-  and named circular arcs.
+- [Groups](docs/spec/groups.md) can expose selected names through `ports`
+  and arrange panels by their measured sizes with `columns` and `gap`.
+  Text and formulas keep their font size and padding in scaled shapes.
+- Select the second [intersection](docs/spec/paths.md#按顺序取交点) along
+  the first path with `take=2` or mark every intersection with
+  `group(crossings=["a","b"])`. Circles can intersect cubic paths and arcs.
+- Inspect the bounds of pages, items and named objects in SVG and HTML with
+  [`--show-bounds`](docs/spec/output.md#检查画框). Automatic bounds now
+  include curve extrema, stroke joins, caps and overhanging glyphs.
 
-### Output and fixes
+### Online manual and editor
 
-- Inspect page, item and named bounds with `hxs --show-bounds` in SVG or
-  HTML. Automatic bounds include curve extrema, miter joins, square caps
-  and glyph overhangs. Selectable SVG text uses the measured run width
-  to keep long tick labels inside the page.
+- Search the manual by heading, text, figure name or source code.
+- Open examples from the [chart guides](docs/charts/README.md) and
+  [case studies](docs/topics/README.md) in the editor with their data.
+  The editor shows the return value alongside the preview.
 
-- Default arrowheads on `wave` lines point out along the chord and meet the
-  stroke at their base. Tangent cuts that leave no direction report an error.
-  A `quick` cut past a short polyline segment preserves its original direction.
-  Arrow placement uses zero curvature for straight segments.
-- Integer labels retain all digits. Scientific labels handle whole numbers
-  and subnormal inputs. Numeric axes accept finite data values beyond the
-  drawing coordinate range. Label placement detects gaps lost to rounding.
-- SVG preserves small dimensions and nearby path points. The running
-  `"ink"` bounds work with expressions, inputs and registered pictures.
-- Terminal previews handle vertical labels, dotted fades and white page
-  backgrounds. Terminal and PNG output skip fully transparent text.
-- The web editor preserves records in mixed JSON arrays, including fields
-  named `word`, `point` or `polyline`.
-- Search the online manual by heading, text, figure name or source. Each
-  illustrated example links to the gallery and the editor with its data.
-  Browse [chart guides](docs/charts/README.md) by chart type and
-  [case studies](docs/topics/README.md) by dataset. Existing gallery
-  and editor links keep their figure IDs.
-  Build the site in `target/pages/` with `python tools/pages.py`.
+### Fixes
+
+- Corrected arrow direction on waves and short polylines.
+- Preserved integer digits and corrected scientific notation on axis labels.
+- Preserved closely spaced points in SVG and matched selectable text to
+  its measured width.
+- Fixed vertical labels and dotted fades in terminal previews. PNG and
+  terminal output now omit fully transparent text.
+- Preserved records in mixed JSON arrays in the web editor.
+
+### Breaking changes for 0.4
+
+- In [HXS](docs/HELIXLANG.md), write `10 as @x;` for `let x = 10;` and
+  read `@x` in place of `$x`. Use `[x,y]` for points, `draw` for shapes
+  and `each` for repetition.
+- `sin`, `cos` and `tan` now take [radians](docs/spec/data.md#角度和弧度).
+  For 30°, use `sin(rad(30))`. `rotate` and `polar` still take degrees.
+- In [Rust](docs/INTEGRATIONS.md#rust-调用入口), pass typed inputs to
+  `compile_with` and replace `Figure::lets` with `Figure::bindings`.
+  Update exhaustive matches on the AST and [IR](docs/spec/ir.md).
 
 ## 0.3.2 - 2026-12-17
 
-### Output formats
-- Write PNG directly from the default `hxs` executable with
-  `hxs figure.hxs -o figure.png --scale 2`. Batch exports accept `--png`.
-  Rust callers can combine RGBA grids, point batches and vector items with
-  `png::render`. Enable the `png` feature when disabling default features.
-- Preview a figure with `--terminal` or `--ascii`. Set `--cols` and `--rows`
-  to fixed dimensions or fractions of the terminal size. Unicode previews
-  use Braille dots, connected box lines and display-width-aware labels.
-- Embed positioned raster layers in print SVG and PDF while keeping vector
-  labels and axes. Print SVG can embed subset fonts. PDF compresses image
-  data and alpha masks separately.
-- Write ordered PDF pages with `pdf::to_pdf_pages` or use `pdf::to_pdf_document`
-  for per-page images and descriptions. Pages share font subsets.
+### Output and distribution
+
+- Export PNG directly with `--png` and set the resolution with `--scale`.
+- Preview in the terminal with `--terminal` or `--terminal --ascii`.
+- SVG and HTML can embed full fonts or subsets, or convert text to paths.
+  Print SVG and PDF can combine raster layers with vector labels and axes.
+- Added PDF metadata, alternative text and multipage output from Rust.
+- Added the WebAssembly compiler and standalone skill package to releases.
+  The gallery and skill can load TSV data.
 
 ### Charts and trees
-- Draw grouped bars, stack positive and negative values on opposite sides
-  of zero, and rotate crowded category labels. Histograms preserve the
-  widths of explicit bin intervals.
-- Pass borrowed point and line series to `chart::Chart`. Use `figure()` for
-  SVG, PDF and PNG or `terminal()` for a character grid. Both paths share
-  numeric scales, tick candidates, series order and legend labels.
-- Stream point densities into a fixed terminal grid or display precomputed
-  bins. Terminal charts also support grouped boxes with outliers, signed
-  bars, fitted curves and axis titles.
-- Draw trees from borrowed node IDs, child lists, labels and branch lengths
-  with `tree::draw_indexed`. Deep Newick trees use iterative parsing,
-  traversal, layout and cleanup.
+
+- Added scatter plots, grouped and stacked bars, histograms, logarithmic
+  axes, error bars and bands, legends and gaps in sampled lines.
+- Rust callers can plot borrowed series and trees. Terminal charts support
+  point densities, grouped boxes, signed bars and fitted curves.
+- Added tidy and elapsed-time tree layouts, clade collapse, branch styles
+  and TSV annotations. Deep Newick trees use iterative traversal.
 
 ### Drawing and layout
-- Compose groups with isolated opacity and control their drawing order.
-  Project paths and named anchors onto coordinate planes, interpolate
-  samples, merge paths and draw regular symbols.
-- Measure borrowed items with `bounds_of` before composing labels and panels.
-  See `examples/grouped.rs` and `examples/hybrid.rs` for direct Rust drawing.
 
-- Break chart lines and error bands at gaps in sampled data with `gap=`.
-- Preserve the default center stroke of error bands and report overflowing error endpoints by row.
-- Plot positive data on logarithmic axes and use a filled line series for error bands.
-- Trim straight and right-angle polylines, cubic curves and open splines to
-  named closed paths with `startborder` and `endborder`.
-- Split two intersecting convex faces with explicit `stroke=none` during projection.
-- Compress embedded fonts offline with `tools/subset_svg.py --woff2`.
-- Space sloped groups and pictures by arc length with `step`, `stop` and normal offsets.
-- Orient groups and reusable marks along paths with `sloped` and `upsidedown`.
-- Align multiline rows with `matrix` and `rowsep`. Exhaustive matches need
-  `RowPiece::Break` and `Stmt::Boolean`.
-- Add elapsed-time trees, clade collapse, label placement and branch styling.
-- Combine named regions with `boolean`, project 3D geometry with `project`,
-  and reuse local drawings with `pic`, `usepic` or a Rust `Library`.
-- Embed selectable TrueType subsets with `--svg-subset` and tag a single
-  PDF figure with `--pdf-alt`.
-- Draw springs with `decorate={coil segments=8 amplitude=12}`. Adjacent turns
-  share a return curve, and both SVG and PDF preserve the cubic segments.
-- Draw square waves along paths with `decorate={square segments=8 amplitude=12}`.
-  Each level spans half a cycle, and amplitude measures the offset from the path.
-- Place single-line text along a named path with `text (p, 0.5) "Blue River" along anchor=base;`.
-  Each character follows its own tangent. Labels extending past either end are rejected.
-- Set PDF document information with `--pdf-title`, `--pdf-author` and
-  `--pdf-subject` or Rust's `pdf::to_pdf_with_metadata`.
-- Import SVG path data with `svg "M0 0 H40 V20 Z" fill=accent;`. Exhaustive
-  Rust matches on `Stmt` need a `SvgPath` arm. The IR still uses `Item::Path`.
-- Keep SVG and HTML labels selectable with `--svg-embed`, `svg::to_svg_with_fonts`
-  and `svg::to_html_with_fonts`. Each used TTF or OTF is embedded in full.
-  Use `tools/subset_svg.py` with fontTools to shrink a finished SVG or HTML file.
-- Export SVG and HTML text as reusable glyph paths with `--svg-outline` or
-  `svg::SvgOptions`. Missing glyphs produce an error in this mode.
-- Intersect cubic Bézier paths with straight segments or other cubics using
-  `meet`. Exact quarter turns preserve tangencies in rotated groups.
-- Plot sampled columns with linear axes, ticks, grid lines, scatter marks,
-  error bars and legends. Exhaustive Rust matches on `Stmt` need a `Chart` arm.
-- Pack measured Newick labels with `tree ... mode=tidy`. Named frames support
-  border anchors and `fit`. Exhaustive Rust matches on `tree::Mode` need a `Tidy` arm.
-- Style individual row pieces and rotate rows and formulas in SVG and PDF.
-  Rust callers constructing `Item::Math` must supply `rotate` (use `0.0` for upright formulas).
-  The `Text` and `Math` variants of `RowPiece` now take a second argument, a vector of local keys.
-- Repeat waves and zigzags along paths with `decorate=`, using a cycle count or length.
-- Align TSV annotations with named Newick nodes using `tree name=` and text keys.
-- Clip with arcs, rotated ellipses and named compound paths. Allow `each` inside groups.
-- Rotate multiline and styled text, and use `outersep=auto` for half the stroke width.
-- Typeset multiple rows in matrices, `cases` and `aligned`.
-- Pair two computed numeric columns with `points($xs, $ys)`. The original
-  three-argument form still reads two fields directly from a table.
-- Add a TSV-backed gallery example and a tutorial using Newick from `nwr common`.
-- Add path marks and nested clip source tracking. The gallery and skill now
-  accept TSV data through the WebAssembly compiler.
-
-### Distribution
-- Generate gallery data from the topic examples during Pages packaging.
-  CI checks feature combinations, rendered output and packaged executables.
-- Releases now include `hxswasm.wasm` and a standalone `helixlang-skill.zip`.
-  Source checkouts can build both and the Pages site with
-  `python tools/package_wasm.py` after installing the `wasm32-unknown-unknown` target.
-
-### Breaking changes
-- Add an `Item::Opacity` arm to exhaustive IR matches. Handle the group's
-  contents together so overlapping items receive opacity once.
-- `SourceOrigin` now stores the origins of items inside a clip in
-  `children: Vec<SourceOrigin>` and no longer implements `Copy`. Replace
-  `SourceOrigin { line, each_copy }` with `SourceOrigin::leaf(line, each_copy)`
-  for ordinary items. For clips, supply one child per item in drawing order,
-  including nested clips. Borrow `&origins[i]` or use `origins[i].clone()`
-  when an owned value is required.
+- Added reusable pictures, group opacity, control over drawing order,
+  3D projection, Boolean operations on regions and SVG path import.
+- Added Bézier intersections, trimming to named borders, path marks,
+  repeated decorations and text or symbols placed along paths.
+- Added styled multiline rows, rotated formulas and support for matrices,
+  `cases` and `aligned`.
 
 ### Fixes
-- Preserve dotted input names in batch exports.
-- Correct anchor-dependent group placement, local coordinate precision
-  and drawing order at zero depth.
-- Use regular-weight bundled glyphs for regular text in PNG and outlined SVG.
-- Keep the WebAssembly lockfile in sync when bumping the crate version.
-- Store positions in kb and depths in fold coverage in the coverage example.
-  Label the peak with its depth (235.0) instead of its pixel coordinate (248).
-  Use ASCII labels so the built-in PDF fonts can render the figure.
-- Measure path marks before arrowheads shorten the path. When a mark shortens
-  either end, stop at the edge facing the retained part of the path.
-- Reject malformed JSON numbers in the WebAssembly data interface.
+
+- Corrected group placement, drawing order at equal depth and path
+  shortening around marks and arrowheads.
+- Corrected regular font weights in PNG and outlined SVG.
+- Preserved dots in batch filenames and rejected malformed JSON numbers
+  in WebAssembly inputs.
+
+### Breaking changes
+
+- Rust code that reads figures must handle opacity groups, nested source
+  locations and changes to text and formula fields.
 
 ## 0.3.1 - 2026-12-16
 
-### Improvements
-- **Source links in the topic gallery**: the coordinates example supports
-  line-level links between the figure and its source. Selecting a shape moves
-  to its source line, and selecting a source line highlights the shapes drawn
-  there.
-
-### Documentation
-- Define the pre-1.0 compatibility expectations for the Rust API, CLI and language, and document the internal wasm boundary and 1.0+ versioning policy.
-
-### CI
-- Reject release tags that do not match the crate, README and changelog versions before building release assets.
+- Linked shapes to source lines in the gallery's coordinates example.
+- Documented versioning and added release checks for mismatched versions.
 
 ## 0.3.0 - 2026-12-16
 
-### Improvements
-- **Chumsky-based statement parser**: the default compiler path now parses
-  expanded source with the grammar in `parse`, building the same statement
-  AST as before. Parse diagnostics are in English and keep source line and
-  column positions through variable and `each` expansion; arithmetic syntax is
-  checked by `calc_syntax` before evaluation.
-- **Source-aware expansion diagnostics**: errors in multiline `each` blocks now map
-  back to the original source lines and columns, including values whose lengths
-  or line breaks differ after substitution. Loop-local `let` definitions stay
-  within their copy, and loop headers inside strings or comments are left alone.
-- **Safer batch exports**: `hxs` checks output collisions across normalized and
-  symlinked paths before writing, names PDF failures by input, and continues with
-  other inputs after an individual failure. The PNG and PDF tools reject output
-  collisions and preserve an existing file unless a nonempty render succeeds.
-- **More consistent text and PDF output**: adjusted text widths now govern
-  anchoring and rotation, measured spaces survive SVG writing, and PDF text keeps
-  distinct characters that share a glyph. Rotated text blocks use a shared
-  center, and zero-size text does not add page bounds or PDF font subsets.
-
-### Fixes
-- **Reject invalid numeric and geometric results**: non-finite or overflowing
-  transforms, strokes, path lengths, bounds, and table values now fail instead
-  of producing unusable geometry. Tiny nonzero TSV numbers and Newick branch
-  lengths cannot silently become zero; negative dimensions and invalid radii
-  are rejected.
-- **Correct path, clipping and tree edge cases**: compound paths retain their
-  subpath boundaries and fill rules in PDF and SVG clips; arrowheads are not
-  added to clip regions; pending clips and named group paths keep correct bounds
-  and lookup behavior. Small positive phylogram branch lengths retain their
-  proportions, and group scaling does not change tree annotation spacing.
-- **Validate output formats and options**: batch path collisions, conflicting
-  HTML/PDF destinations, unsupported style keys, invalid arrow combinations,
-  and unsupported tree or grid fills now produce diagnostics before misleading
-  output is written.
+- Introduced a grammar-based statement parser. Diagnostics track original
+  source positions through substitutions and multiline `each` blocks.
+- Batch exports check for conflicting destinations before writing and
+  continue after individual input failures.
+- Improved text spacing, rotation and PDF character mapping. Fixed compound
+  clipping, path bounds and the layout of short tree branches.
+- Added diagnostics for invalid geometry, numeric overflow and conflicting
+  output options.
 
 ## 0.2.0 - 2026-12-13
 
-### New Features
-- **PDF output**: `hxs figure.hxs --pdf` writes the figure as a one-page PDF
-  directly from the IR, with its fonts embedded and `/ToUnicode` maps so the text
-  stays selectable and searchable. The page is the figure's bounds at 1/60 cm per
-  logical pixel. Each embedded face is subset to the glyphs the page uses, so a
-  CJK face adds a few KB instead of the whole file. TrueType outlines are
-  embedded as a CIDFontType2; CFF outlines as a CIDFontType0 carrying the bare
-  `CFF ` table. Fadings, shadows and gradients with translucent ends are written
-  as Luminosity soft masks; ball shadings are five-stop radial shadings with
-  alpha in `/ca`. When a fill carries a mask of its own and the item also has
-  `fading=`, the two multiply through an isolated transparency group. `Pattern`
-  paints become tiling patterns in the same five tiles the SVG writer draws. The
-  built-in faces cover printable ASCII; text outside them needs `--font`, and
-  `--bold-font` / `--italic-font` for the cuts it falls on, and otherwise stops
-  at the first character the face lacks. `face=serif` and `face=mono` keep the
-  built-in files.
-- **A face per cut**: `Font::with_bold` / `Font::with_italic` and `hxs
-  --bold-font` / `--italic-font` choose the files `cut=bold` and `cut=italic`
-  are measured and embedded in, so a CJK family that publishes each weight as
-  its own file sets normal and bold from the command line. `bold-italic` leans
-  in the italic file, or stands upright in the bold one when no italic was
-  given. Without these files the built-in ASCII faces still answer. The SVG and
-  HTML writers put the file's family name ahead of their fallback stack, with
-  the file's own weight and slant, so a browser that has the face shows the cut
-  the PDF embeds; mono and serif runs keep their built-in stacks.
-
-### Fixes
-- **Clockwise arcs**: `arc` with `from` greater than `to`, and the same arc inside
-  a `paths` block, no longer mirrors its cubic control points. `geom::arc_cubics`
-  made the handle negative for a negative sweep and also applied the sweep's sign
-  to the tangent, so the piece curved the wrong way while keeping its ends; the
-  PDF writer drew the mirrored shape and `paths` did so in the SVG too.
-- **Turned text in the PDF**: a `text … rotate=` run now lands where the SVG puts
-  it. The text matrix turned about the baseline origin and then added that origin
-  again, so the run was shifted by the origin's part of the rotation as well; the
-  pivot also used the figure font's half height for every face. The pivot now
-  follows the face, the way the SVG writer's does, so rotated `face=mono` and
-  `face=serif` runs agree too.
-- **PDF spacing**: a run with `text_length` spreads the difference over `/Tc`,
-  one gap per pair of characters, `(target - natural) / (count - 1)`. That is the
-  divisor the SVG writer's `lengthAdjust="spacing"` uses; a single character has
-  no gap and no `/Tc`. A figure compiled from a `.hxs` file already has the
-  natural width there, so its `/Tc` is 0; this shows on a caller-built IR that
-  stretches a run.
+- Added native PDF export with searchable text, embedded font subsets,
+  patterns, gradients and transparency.
+- Added `--bold-font` and `--italic-font` to select separate font files
+  for bold and italic text.
+- Fixed clockwise arcs and aligned PDF text rotation and spacing with SVG.
 
 ## 0.1.1 - 2026-12-12
 
-### Library
-- `tips::shortening` is public. It reports how far each end of a path gave up to
-  its arrow tips, so a renderer that draws the IR itself puts a tip back where the
-  path used to end instead of copying the sum.
+- Exposed `tips::shortening` so custom renderers can recover the original
+  endpoints of paths with arrowheads.
 
 ## 0.1.0 - 2026-12-12
 
-### New Features
-- **The language**: coordinates (cartesian, polar, relative, named), `key=value` options, `let` and `$( … )` arithmetic, `$variables`, and the `each` / `for` / `count` / `sort` / `item` forms over runs.
-- **Shapes**: `rect`, `circle`, `ellipse`, `arc`, `wedge`, `line`, `curve`, `spline`, `bend`, `parabola`, `brace`, `row`, `grid`, `point` and `tree`, with one box model for `rect` / `circle` / `ellipse` / `text` / `grid`; `fit` boxes; `name=` plus fifteen anchors; `group`, `layer`, `style`, `paths`, `clip`, `trim` and `meet`.
-- **Ink**: strokes and dashes, TikZ arrow tips (`arrow=`, `tips=`), patterns, shadings, fadings, shadows and opacity; named colours and `mix` / `lighten` / `darken` in `$( … )`.
-- **Words**: runs with regular, bold, italic and mono faces, cuts, colours, wrapping (`textwidth=`), justification, split shapes, `label=` and `pin=`; formulas are set through `ratex`, so a figure needs neither TeX nor a web font.
-- **Data**: Newick trees, TSV tables through `hxs --data`, and polylines.
-- **Output**: SVG and HTML from one flat IR, sized to the drawing; the `hxs` command line.
-
-### Notes
-- First release. `docs/HELIXLANG.md` is the specification; the figures in `docs/topics/` and `docs/tutorials/` are compiled and compared byte for byte by the test suite.
+- First release of the HXS language, Rust library and `hxs` command.
+- Added shapes, paths, named anchors, groups, styles, rich text and
+  formulas typeset with ratex.
+- Added TSV input, Newick trees and SVG and HTML output.
