@@ -155,6 +155,10 @@ each @xs as @x {
 
 ### Output and fixes
 
+- Default arrowheads on `wave` lines point out along the chord and meet the
+  stroke at their base. Tangent cuts that leave no direction report an error.
+  A `quick` cut past a short polyline segment preserves its original direction.
+  Arrow placement uses zero curvature for straight segments.
 - Integer labels retain all digits. Scientific labels handle whole numbers
   and subnormal inputs. Numeric axes accept finite data values beyond the
   drawing coordinate range. Label placement detects gaps lost to rounding.

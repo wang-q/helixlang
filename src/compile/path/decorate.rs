@@ -232,7 +232,7 @@ pub(in crate::compile) fn zigzagged(item: Item) -> Item {
 /// the original curve unless `quick` requests a tangent displacement; arcs
 /// always stay on their circle. `push_open_path` checks the cut limits before
 /// this transformation, rejecting cuts beyond an endpoint segment or overlap.
-pub(in crate::compile) fn shortened(mut item: Item) -> Item {
+pub(in crate::compile) fn shortened(mut item: Item, wavelength: Option<f32>) -> Item {
     // The path's own length, before the tips are given their share: that is
     // the length TikZ measures the dash pattern against, so a dashed line
     // wearing a tip keeps the pattern it would have had without one.
@@ -264,25 +264,37 @@ pub(in crate::compile) fn shortened(mut item: Item) -> Item {
     // `bending` library's way (`pgfmanual-en-tikz-arrows.tex:1155-1160`).
     // Along the tangent is TikZ's cheaper one, and it does reshape the rest of
     // the curve — the manual calls that "much sharper curvature near its end"
-    // (`:1093-1113`) — so it only happens where `quick` was written.
+    // (`:1093-1113`). A sampled wave also uses its end tangent by default.
     let quick_start = style.heads.cuts_quickly(Arrow::Start);
     let quick_end = style.heads.cuts_quickly(Arrow::End);
     match &mut item {
         Item::Line { pts, .. } => {
+            if let Some(period) = wavelength
+                && !style.zigzag
+                && pts.len() > 2
+            {
+                let lead = |side, cut: f32| {
+                    if cut > 0.0 && style.heads.cuts_quickly(side) {
+                        let (heads, _) = style.heads.list(side, style.width);
+                        heads[0].length.max(cut)
+                    } else {
+                        0.0
+                    }
+                };
+                geom::ease_wave_ends(
+                    pts,
+                    period,
+                    lead(Arrow::Start, start),
+                    lead(Arrow::End, end),
+                );
+            }
             if end > 0.0 {
-                let last = pts.len() - 1;
-                if quick_end {
-                    pts[last] = towards(pts[last], pts[last - 1], end);
-                } else {
-                    cut_polyline_end(pts, end);
-                }
+                cut_polyline_end(pts, end, quick_end);
             }
             if start > 0.0 {
-                if quick_start {
-                    pts[0] = towards(pts[0], pts[1], start);
-                } else {
-                    cut_polyline_start(pts, start);
-                }
+                pts.reverse();
+                cut_polyline_end(pts, start, quick_start);
+                pts.reverse();
             }
         }
         Item::Curve { p0, c1, c2, p3, .. } => {
@@ -391,33 +403,42 @@ pub(in crate::compile) fn towards(from: P, towards: P, d: f32) -> P {
     P::new(from.x + dx / len * d, from.y + dy / len * d)
 }
 
-/// Gives `d` pixels up from the end of a polyline, crossing whole segments as
-/// needed before moving the endpoint along its remaining segment.
-fn cut_polyline_end(pts: &mut Vec<P>, mut d: f32) {
+/// Shorten along the polyline or, for `quick`, along its last nonzero tangent.
+fn cut_polyline_end(pts: &mut Vec<P>, mut d: f32, quick: bool) {
     while pts.len() > 2 {
         let last = pts.len() - 1;
-        let len = (pts[last].x - pts[last - 1].x).hypot(pts[last].y - pts[last - 1].y);
+        let (a, b) = (pts[last - 1], pts[last]);
+        let (dx, dy) = (b.x - a.x, b.y - a.y);
+        let len = dx.hypot(dy);
         if d < len {
             break;
+        }
+        if quick && len >= 1e-6 {
+            // Moving only b past a would reverse the arrow. Remove the vertices
+            // overtaken along the tangent, stopping at a change of direction.
+            let end = towards(b, a, d);
+            let along = |p: P| ((p.x - end.x) * dx + (p.y - end.y) * dy) / len;
+            let mut i = last - 1;
+            while i > 1
+                && along(pts[i - 1]) >= 0.0
+                && (pts[i - 1] == pts[i] || along(pts[i - 1]) < along(pts[i]))
+            {
+                i -= 1;
+            }
+            // Preserve a final step on the original tangent. Keep it inside
+            // the remaining span if the preceding vertex lies behind the cut.
+            let gap = -along(pts[i - 1]);
+            let step = if gap > 0.0 { len.min(gap / 2.0) } else { len };
+            pts.truncate(i);
+            pts.push(towards(b, a, d + step));
+            pts.push(end);
+            return;
         }
         d -= len;
         pts.pop();
     }
     let last = pts.len() - 1;
     pts[last] = towards(pts[last], pts[last - 1], d);
-}
-
-/// The same at the start of a polyline.
-fn cut_polyline_start(pts: &mut Vec<P>, mut d: f32) {
-    while pts.len() > 2 {
-        let len = (pts[1].x - pts[0].x).hypot(pts[1].y - pts[0].y);
-        if d < len {
-            break;
-        }
-        d -= len;
-        pts.remove(0);
-    }
-    pts[0] = towards(pts[0], pts[1], d);
 }
 
 /// Pulls a path segment's end back by `d`, keeping its end tangent.

@@ -575,15 +575,13 @@ pub struct Heads {
     pub stop_start: u8,
     /// The same index at the end, also counted from the outside in.
     pub stop_end: u8,
-    /// Whether the start gave its length up along the tangent: a `quick` was
-    /// written on that side of the specification.
+    /// Whether the start is shortened along its tangent. A curve needs an
+    /// explicit `quick`, while a sampled wave uses its chord by default.
     ///
     /// TikZ shortens a curve the same way either way unless the `bending`
     /// library is loaded, and then `quick` is what it did before
     /// (`pgfmanual-en-tikz-arrows.tex:1147-1160`, the switch is
-    /// `basiclayer/pgfcorearrows.code.tex:801`). Here the curve-following cut
-    /// is the one nobody has to ask for, so this is a fact about what was
-    /// *written*, not about what the tips do.
+    /// `basiclayer/pgfcorearrows.code.tex:801`).
     pub quick_start: bool,
     /// The same for the end.
     pub quick_end: bool,
@@ -604,10 +602,9 @@ impl Heads {
 
     /// Whether this end cuts along its tangent instead of the curve.
     ///
-    /// False for an end that wrote no `quick`, and false as well where a tip
-    /// asked for the curve: `quick` beside `flex` is read as `flex` there
-    /// (`pgfmanual-en-tikz-arrows.tex:1453-1460`), which `ArrowSpec::resolve` does
-    /// before this is ever asked.
+    /// A tip that follows the curve takes precedence at its end. In particular,
+    /// `ArrowSpec::resolve` reads `quick` beside `flex` as `flex`
+    /// (`pgfmanual-en-tikz-arrows.tex:1453-1460`).
     pub fn cuts_quickly(&self, end: Arrow) -> bool {
         match end {
             Arrow::Start => self.quick_start,

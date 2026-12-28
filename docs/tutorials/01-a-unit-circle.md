@@ -76,13 +76,17 @@ draw line([@cx, 55],[@cx, 490], style=@axis);
 
 横轴有三个带数字的刻度。`each` 每次取出一对值，`@x` 给出位置，`@t` 给出刻度下方的公式。
 例如第二对的横坐标是 `250 − 65 = 185`，对应负二分之一。
+纵轴有四个带数字的刻度，正二分之一与圆上的点 `"p"` 等高。
 
 ```hxs
-each [[@x1, "-1"], [@xm, "-\frac{1}{2}"], [@x2, "1"]] as [@x, @t] {
+each [[@x1, "-1"], [@xm, q(-\frac{1}{2})], [@x2, "1"]] as [@x, @t] {
   draw line([@x, @dn],[@x, @up], style=@tick);
   draw math([@x, @lab],@t, size=13, color="text_secondary", anchor="base", bg=true);
 }
 ```
+
+[公式](../spec/text.md#公式样式)里的反斜杠用 `q(…)` 保留。例如 `q(\tan\alpha)` 把 `\tan\alpha` 原样交给公式引擎，
+写成普通字符串 `"\tan\alpha"` 时，开头的 `\t` 会先变成制表符。
 
 `anchor="base"` 把公式的基线中点放在刻度正下方。`bg=true` 在数字背后画底色，遮住网格线。
 [底色](../spec/text.md#文字底色)要求文字最终的转角为零。水平向右的路径可以同时用 `sloped=true` 和 `bg=true`。
@@ -101,21 +105,25 @@ draw wedge("o", r=@r / 2.6, angle=[0,@deg], fill=alpha("match",0.16),
 `base_east` 将公式基线的右端放在这个位置，公式排在红色线段左侧。
 
 ```hxs
-draw "f" | lerp("p",0.5) | offset([-8,-4]) | math("\sin\alpha", size=14, color="miss",
+draw "f" | lerp("p",0.5) | offset([-8,-4]) | math(q(\sin\alpha), size=14, color="miss",
     anchor="base_east", bg=true);
 ```
 
 右侧说明中的等式把线段长度除以半径。红色线段长 65，除以 130 得到二分之一。
 
 ```hxs
-draw math([526, 386],"\sin 30^\circ = \frac{1}{2}", size=18, color="miss", anchor="base_west");
+draw math([526, 386],q(\sin 30^\circ = \frac{1}{2}), size=18, color="miss", anchor="base_west");
 ```
+
+用 `hxs` 直接导出 PNG 或 PDF 时，右侧的中文说明需要相应的字形。
+用 [`--font`](../spec/output.md#字体与缺字) 指定含这些汉字的正文字体文件。
 
 ## 改动图稿
 
 - 将 `30 as @deg;` 改为 `45 as @deg;`。蓝色和红色线段都长约 91.92，橙色线段长 130。
   右侧标题和三条等式是固定文本。标题可用 `fmt("单位圆上的 %(@deg)°")`，等式要随角度另写。
-- 将扇形的 `r=@r / 2.6` 改为 `r=[30,@r / 2.6]`。内半径变为 30，圆心附近露出原来的网格。
+- 将扇形的 `r=@r / 2.6` 改为 `r=[30,@r / 2.6]`。绿色区域从半径 30 处开始，圆心附近露出深色背景。
+  除坐标轴外，最近的网格线距圆心 65，在扇形的外半径 50 以外。
 - 删除横轴刻度公式的 `bg=true`。竖直网格线会穿过数字，纵轴上的数字仍保留底色。
 
 ## 与 TikZ 的对应关系

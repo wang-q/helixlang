@@ -1,20 +1,10 @@
-//! `docs/tutorials/` holds one entry per TikZ tutorial: a `.md` that explains,
-//! a `.hxs` of the same stem that draws, a `.png` of the same stem that previews.
-//! TikZ's manual has five of them and we walk them in the manual's order, so this
-//! file has to keep working as the set grows.
-//!
-//! Two things are guarded. **Structure**: every `.hxs` in there has its prose
-//! beside it, because a figure nobody explains is a sample, not a tutorial. And
-//! **content**: the tutorials compile, and each one still contains the constructs
-//! its text points a reader at.
-//!
-//! Deliberately not golden: a tutorial is meant to be edited when the language
-//! grows, and a byte-for-byte SVG would turn every typo fix into a baseline
-//! regeneration. The goldens live in `tests/golden/` and cover `figures/`.
+//! Check the source, prose and preview of each tutorial. The five drawings
+//! adapted from TikZ and the nwr tree also have geometric checks below.
+//! The runnable excerpts are checked separately in tests/parse.rs.
 
 use std::path::{Path, PathBuf};
 
-use helixlang::{Arrow, Cut, Face, Item, P, Paint, Place, Seg, compile, svg};
+use helixlang::{Arrow, Cut, Face, Item, P, Paint, Place, Seg, compile, geom, svg};
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -176,7 +166,7 @@ fn the_first_tutorial_teaches_what_it_says() {
             Item::Wedge { .. } => wedges += 1,
             Item::Math { latex, size, .. } => {
                 maths.push(latex.as_str());
-                // 刻度数字是 13 号，线名 14、卡里的公式 18。
+                // Tick labels use size 13, segment labels 14 and the equations 18.
                 if (*size - 13.0).abs() < 1e-3 {
                     first_tick_at.get_or_insert(index);
                 }
@@ -194,12 +184,11 @@ fn the_first_tutorial_teaches_what_it_says() {
     // digit 1. Check drawing order directly.
     assert!(
         circle_at < first_tick_at,
-        "圆要画在刻度之前：先圆后刻度，白底才盖得住圆周（circle {circle_at:?}，\
+        "圆要画在刻度之前：先圆后刻度，底色才盖得住圆周（circle {circle_at:?}，\
          第一个刻度数字 {first_tick_at:?}）"
     );
 
-    // 底色只该挡网格，不该挡轴：刻度数字的白框一旦跨过水平轴，轴就在那里断掉
-    // （`lab` 从 `cy - 16` 挪到 `cy - 20` 之前，`-\frac{1}{2}` 那块就切了轴）。
+    // The patch behind the fraction must clear the horizontal axis.
     let axis_y = match figure.names["o"] {
         Place::Point(p) => p.y,
         Place::Shape(_) => unreachable!("`o` 是 `point`，不是形状"),
@@ -207,7 +196,7 @@ fn the_first_tutorial_teaches_what_it_says() {
     for item in &figure.items {
         if let Item::Rect { min, max, .. } = item {
             let (w, h) = (max.x - min.x, max.y - min.y);
-            // 白框小；底纸 800×540 与信息卡 260×310 都大得多。
+            // Exclude the page background and the panel on the right.
             if w < 60.0 && h < 40.0 {
                 assert!(
                     !(min.y < axis_y && max.y > axis_y),
@@ -275,7 +264,7 @@ fn unit_circle_rejects_a_tangent_with_no_finite_endpoint() {
 /// on the left, the two red places `s` and `s̄` on the right, the tokens, and the
 /// snaked arrow with its three-line caption in between.
 ///
-/// What is checked is what the prose promises: eleven places, four transitions,
+/// What is checked is what the prose promises: eleven places, eight transitions,
 /// twenty-eight edges that stop on a shape's border, seven tokens, two fitted
 /// panels, and a caption whose `capacity` and `two places` wear another ink.
 #[test]
@@ -320,18 +309,49 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
                 text, color, cut, ..
             } => texts.push((text.as_str(), *color, *cut)),
             Item::Rect { radius, .. } if *radius > 0.0 => panels += 1,
-            Item::Line { pts, .. } if pts.len() > 64 => waves += 1,
+            Item::Line { pts, style, .. } if pts.len() > 64 => {
+                waves += 1;
+                assert_eq!(style.arrow, Arrow::End);
+                let end = geom::arrow_ends(&geom::resolve(item).unwrap()).unwrap().end;
+                assert!(
+                    end.dir.0 > 0.999,
+                    "Replacement must point right: {:?}",
+                    end.dir
+                );
+            }
             _ => {}
         }
     }
 
-    // 十一个库所、七个令牌（四个单点，三颗在 s̄ 上）。
+    // Eleven places, four single tokens and three tokens in s2.
     assert_eq!(circles.len(), 18, "十一个库所加七颗令牌：{}", circles.len());
-    // 四个变迁是方块，两块圆角底也是 `Item::Rect`。
+    // Only the two background panels have rounded corners.
     assert_eq!(panels, 2, "两张网各一块圆角底");
     assert_eq!(waves, 1, "中间那条蛇形箭头");
 
-    for name in ["$s \\le 3$", "$s$", "$\\bar s$"] {
+    let tokens: Vec<_> = circles
+        .iter()
+        .filter_map(|(p, r)| (*r == 5.6).then_some(*p))
+        .collect();
+    let center = |name: &str| match &figure.names[name] {
+        Place::Shape(shape) => shape.center,
+        _ => panic!("expected a place named {name}"),
+    };
+    let s2 = center("s2");
+    assert_eq!(
+        tokens,
+        [
+            center("w1"),
+            center("w2"),
+            center("w1b"),
+            center("w2b"),
+            s2.shifted(0., 7.8),
+            s2.shifted(-6.8, -4.2),
+            s2.shifted(6.8, -4.2)
+        ]
+    );
+
+    for name in ["s \\le 3", "s", "\\bar s"] {
         assert!(maths.contains(&name), "缺标签 {name}；实际有 {maths:?}");
     }
     assert_eq!(
@@ -340,7 +360,7 @@ fn the_second_tutorial_draws_the_whole_petri_net() {
         "四条弧上各一个 2"
     );
 
-    // 说明三行，红的是那两个词。
+    // The caption highlights the capacity and the replacement places.
     let caption: Vec<&str> = texts.iter().map(|(t, _, _)| *t).collect();
     assert!(caption.contains(&"replacement of"));
     assert!(caption.contains(&"capacity"));
@@ -416,7 +436,7 @@ fn the_third_tutorial_constructs_its_point() {
         point(&figure, "B"),
         point(&figure, "C"),
     );
-    // 命题 I：三条边相等。半径是 `AB`，所以两个圆互相过对方的圆心。
+    // Both circles have radius AB. Each side meeting C must have that length.
     let side = (b.x - a.x).hypot(b.y - a.y);
     for from in [a, b] {
         let got = (c.x - from.x).hypot(c.y - from.y);
@@ -428,20 +448,20 @@ fn the_third_tutorial_constructs_its_point() {
     assert!(c.y > a.y && c.y > b.y, "`take='above'` 取上面那个：{c:?}");
 
     let mut rims = Vec::new();
-    let mut dots = 0;
+    let mut dots = Vec::new();
     let mut filled = 0;
     let mut maths = Vec::new();
     let mut texts = Vec::new();
     for item in &figure.items {
         match item {
-            Item::Circle { r, style, .. } => {
+            Item::Circle { center, r, style } => {
                 if (r - side).abs() < 1e-3 && style.fill.is_none() {
                     rims.push(*r);
                 } else {
-                    dots += 1;
+                    dots.push(*center);
                 }
             }
-            // 三角形：闭合、填了色、没有描边（边由两条 `line` 画）。
+            // The two line strokes are separate from the closed fill.
             Item::Line {
                 closed: true,
                 style,
@@ -459,14 +479,14 @@ fn the_third_tutorial_constructs_its_point() {
         }
     }
     assert_eq!(rims.len(), 2, "两个圆，半径都是 {side}");
-    assert_eq!(dots, 3, "三个顶点各一个小圆点");
+    assert_eq!(dots, [a, b, c]);
     assert_eq!(filled, 1, "一块填色的三角形");
 
-    for name in ["$A$", "$B$", "$C$", "$D$", "$E$"] {
+    for name in ["A", "B", "C", "D", "E"] {
         assert!(maths.contains(&name), "缺字母 {name}；实际有 {maths:?}");
     }
 
-    // 说明里那两处换色：源码的 `\textcolor{triangle}` 与 `\textcolor{input}`。
+    // The caption colors distinguish the triangle from the given segment.
     let ink = |word: &str| {
         texts
             .iter()
@@ -484,9 +504,7 @@ fn the_third_tutorial_constructs_its_point() {
     );
     assert_ne!(ink("Proposition I"), ink("equilateral triangle"));
 
-    // 源码的 `\textbf{Proposition I}` 与 `\emph{To construct an …}`：标题是粗
-    // 体，说明那一行是斜体，而斜体里嵌的三处换色也都还是斜的。再下面那行是
-    // 正体 —— 斜体只到那句话为止。
+    // Color spans keep the surrounding italics. The next sentence is upright.
     let cut = |word: &str| {
         texts
             .iter()
@@ -566,14 +584,14 @@ fn the_second_euclid_tutorial_places_the_length() {
     );
     let gap = |p: P, q: P| (q.x - p.x).hypot(q.y - p.y);
 
-    // 命题 II 本身：放下的那条 AL 与给定的 BC 等长。
+    // Proposition II transfers the length BC to AL.
     let (bc, al) = (gap(b, c), gap(a, l));
     assert!(
         (al - bc).abs() < 1e-2,
         "命题 II 要的正是这个：AL = {al}，BC = {bc}"
     );
 
-    // D 是 AB 上的等边三角形顶点 —— 命题 I 在这张图里被引用了一次。
+    // Proposition I supplies D, the third vertex of the equilateral triangle.
     let ab = gap(a, b);
     for from in [a, b] {
         let got = gap(from, d);
@@ -587,22 +605,22 @@ fn the_second_euclid_tutorial_places_the_length() {
         "`take='above'` 取 AB 上面那个：{d:?}"
     );
 
-    // G 在圆 H 上（半径 BC），L 在圆 K 上（半径 DG）。
+    // G lies on circle H of radius BC, and L on circle K of radius DG.
     assert!((gap(b, g) - bc).abs() < 1e-2, "G 是圆 H 与 BF 的交点");
     let dg = gap(d, g);
     assert!((gap(d, l) - dg).abs() < 1e-2, "L 是圆 K 与 AE 的交点");
 
     let mut rims = Vec::new();
-    let mut dots = 0;
+    let mut dots = Vec::new();
     let mut strokes = Vec::new();
     let mut maths = Vec::new();
     let mut texts = Vec::new();
     for item in &figure.items {
         match item {
             // Two of the four circles use `stroke="none"` and serve only to locate D.
-            Item::Circle { r, style, .. } => {
+            Item::Circle { center, r, style } => {
                 if style.fill.is_some() {
-                    dots += 1;
+                    dots.push(*center);
                 } else if style.stroke.is_some() {
                     rims.push(*r);
                 }
@@ -633,9 +651,9 @@ fn the_second_euclid_tutorial_places_the_length() {
     for (got, want) in rims.iter().zip(want) {
         assert!((got - want).abs() < 1e-2, "圆的半径：{got} 对 {want}");
     }
-    assert_eq!(dots, 6, "A B C D G L 六个点");
+    assert_eq!(dots, [a, b, c, d, g, l]);
 
-    // 已知的那条线穿 `input`（蓝），所求的那条穿 `output`（红）。
+    // Check the colors of the given and constructed segments.
     let ink_of = |from: P, to: P| {
         strokes
             .iter()
@@ -659,13 +677,11 @@ fn the_second_euclid_tutorial_places_the_length() {
         "AL 是 output"
     );
 
-    for name in [
-        "$A$", "$B$", "$C$", "$D$", "$E$", "$F$", "$G$", "$H$", "$K$", "$L$",
-    ] {
+    for name in ["A", "B", "C", "D", "E", "F", "G", "H", "K", "L"] {
         assert!(maths.contains(&name), "缺字母 {name}；实际有 {maths:?}");
     }
 
-    // 说明：标题 `\textbf`、那句话 `\emph`，换色的字各穿各的墨。
+    // The heading is bold and the proposition italic.
     let cut = |word: &str| {
         texts
             .iter()
@@ -694,8 +710,7 @@ fn the_second_euclid_tutorial_places_the_length() {
         helixlang::palette::get("accent").unwrap(),
         "BC 是 input"
     );
-    // `AL` 是两个字母两种墨：A 是给出来的那个点（橘），L 是求出来的端点（红）。
-    // 源码里也正是 `\A\L` 两个宏拼的，所以这一段是两条 run，不是一条。
+    // The given point A and constructed endpoint L occupy separate color runs.
     assert_eq!(
         ink("L"),
         helixlang::palette::get("miss").unwrap(),
@@ -711,11 +726,8 @@ fn point(figure: &helixlang::Figure, name: &str) -> P {
     }
 }
 
-/// 第 4 章重画的那张语法图：Pascal 的无符号整数。
-///
-/// 这一篇每个数都是从手册 PDF 的矢量命令上量的（6mm 的框 17pt、支撑点间距
-/// 11.94pt、线宽 0.8pt / 1.2pt、圆角 4pt），所以测试照那些数量：框 231×51、
-/// 端子圆 r=25.5、两个分叉圆关于中线对称、三条绕行线各两个折角、十三个箭头。
+/// Pascal unsigned numbers, from the second diagram on page 70 of the manual.
+/// Check the measured dimensions, the three skip loops and the optional sign.
 ///
 /// Check serif italic and monospaced labels, a vertical two-stop
 /// gradient such as `fill=["text","miss"]` and rounded rectangles.
@@ -731,7 +743,7 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
         panic!("04-diagrams-as-simple-graphs.hxs 编不过：\n{message}");
     });
 
-    // 七个节点：四个 r=25.5 的圆、一个 104×51 的胶囊、两个 231×51 的框。
+    // Four circles, a pill and two rectangular boxes.
     let (mut rounds, mut pills, mut boxes) = (0, 0, 0);
     for item in &figure.items {
         match item {
@@ -743,7 +755,7 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
                     style.fill
                 );
             }
-            // 底纸也是一个矩形：圆角 0，且铺满画布。它不是节点。
+            // The full-page background is also a rectangle.
             Item::Rect {
                 min,
                 max,
@@ -754,7 +766,7 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
                 if *radius == 0.0 && w > 1000.0 {
                     continue;
                 }
-                assert!((h - 51.0).abs() < 1e-3, "六个框都是 51 高：{h}");
+                assert!((h - 51.0).abs() < 1e-3, "三个矩形节点都是 51 高：{h}");
                 assert!(
                     matches!(style.fill, Some(Paint::Shade { .. })),
                     "框里也该是渐变：{:?}",
@@ -765,7 +777,7 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
                     assert!((w - 104.0).abs() < 1e-3, "`digit` 量出来 104 宽：{w}");
                 } else {
                     boxes += 1;
-                    // 源码里非终结符就是 `rectangle`：直角。圆角只给终结符与连线。
+                    // Only terminals and wires use rounded corners.
                     assert_eq!(*radius, 0.0, "非终结符不该磨角");
                     assert!((w - 231.0).abs() < 1e-3, "量出来 77pt，就是 231：{w}");
                 }
@@ -779,7 +791,7 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
         "四个圆、一个胶囊、两个框"
     );
 
-    // 字面：两个非终结符是衬线斜体，五个终结符是等宽正体。
+    // Nonterminals are italic serif, terminals are monospaced.
     let (mut serif, mut mono) = (0, 0);
     for item in &figure.items {
         if let Item::Text { face, cut, .. } = item {
@@ -795,7 +807,7 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
     }
     assert_eq!((serif, mono), (2, 5), "两个非终结符、五个终结符");
 
-    // 十三个箭头：每个框前一个，每条绕行线一个；`E` 到分叉点那一段没有。
+    // The direct route from E past the sign branches carries no arrowheads.
     let heads = figure
         .items
         .iter()
@@ -809,7 +821,18 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
         .count();
     assert_eq!(heads, 13, "每个框前一个，每条绕行线一个");
 
-    // 两个分叉圆：同一条竖线上，各离线 55。
+    let (p7, p8) = (point(&figure, "p7"), point(&figure, "p8"));
+    assert!(
+        figure.items.iter().any(|item| {
+            item.style().is_some_and(|s| s.arrow == Arrow::No && s.stroke.is_some())
+                && geom::resolve(item).is_some_and(|path| {
+                    matches!(path.segs.as_slice(), [geom::Seg::Line { a, b }] if *a == p7 && *b == p8)
+                })
+        }),
+        "An unsigned exponent such as 1E2 needs a straight path from p7 to p8"
+    );
+
+    // The signs share an x coordinate and sit 55 px either side of the main path.
     let center = |name: &str| match figure.names.get(name) {
         Some(Place::Shape(shape)) => shape.center,
         other => panic!("`{name}` 应该是一个形状：{other:?}"),
@@ -827,7 +850,7 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
         minus.y
     );
 
-    // 三条绕行线的高度就是源码里那三个 `skip loop`：51、51、93。
+    // The three skip loops have offsets of 51, -51 and -93.
     let horizontal = |y: f32| {
         figure.items.iter().any(|item| {
             let Item::Path { subpaths, .. } = item else {
@@ -855,11 +878,9 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
     assert!(horizontal(79.0), "`digit` 那条沉 51");
     assert!(horizontal(37.0), "底下那条沉 93");
 
-    // 入口的箭头压在第一个框的左边：框从 76 起，尖的尖端就落在 76。线自己停在
-    // 尖里，让出的是这个框的那根线宽撑得开的那一小截（`ir::Tip::shorten`）。
+    // The entry arrow reaches the west side of the first box.
     let west = center("ui1").x - 231.0 / 2.0;
-    // 连线的样式里有圆角，所以一条线落成 `Path` 还是 `Line` 取决于它有没有折角；
-    // 入口那条没有折角，但仍然是 `Path`（磨角是样式的一部分）。
+    // Rounding can turn a line into a path even when it has no corners.
     let (entry, width) = figure
         .items
         .iter()

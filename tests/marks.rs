@@ -78,6 +78,28 @@ fn close(a: f32, b: f32) -> bool {
 }
 
 #[test]
+fn wave_heads_do_not_move_marks_or_named_path_samples() {
+    let positions = |arrow: &str| {
+        let fig = ok(&format!(
+            "draw line([0,0],[168,0], name='wave', wave=[2.4,12], width=1.4,
+                arrow='{arrow}', mark=mark('Circle', at=0.98, length=2, width=2));
+             draw point(on_path('wave',0.98),'p');"
+        ));
+        let helixlang::Place::Point(p) = fig.names["p"] else {
+            panic!("expected a point on the wave");
+        };
+        let (minx, miny, maxx, maxy) = bounds(&fig.items[1]);
+        assert!(close((minx + maxx) / 2.0, p.x));
+        assert!(close((miny + maxy) / 2.0, p.y));
+        p
+    };
+    let p = positions("none");
+    assert!(p.y.abs() > 1.0, "sample the last trough: {p:?}");
+    assert_eq!(positions("end"), p);
+    assert_eq!(positions("both"), p);
+}
+
+#[test]
 fn a_mark_sits_at_a_fraction_of_the_line() {
     let fig = ok(
         "draw line([0, 0],[100, 0], mark=mark('Circle', at=0.5, length=8, width=8));",

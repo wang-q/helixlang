@@ -4,7 +4,7 @@ mod clip;
 mod frame;
 
 use crate::ast::Diag;
-use crate::compile::path::decorate::{shadow_copy, shortened, zigzagged};
+use crate::compile::path::decorate::shadow_copy;
 use crate::compile::{Compiler, SourceOrigin};
 use crate::ir::Item;
 
@@ -57,16 +57,7 @@ impl Compiler<'_> {
     }
 
     pub(in crate::compile) fn push(&mut self, item: Item) {
-        // A `paths` block is building one item out of several statements, so
-        // what they draw waits here: shortening, teeth and a shadow are the
-        // path's own, applied once to the whole thing below.
-        if let Some(held) = self.held.as_mut() {
-            held.push(item);
-            return;
-        }
-        let item = shortened(zigzagged(item));
-        let source = self.active_source.clone();
-        self.push_final(item, source);
+        self.push_marked(item, None, None);
     }
 
     /// Pushes an item after shortening, teeth and marks have been applied.

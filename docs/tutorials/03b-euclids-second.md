@@ -76,6 +76,15 @@ draw meet("K","ray_a", name="L");
 半径 `DL = DG = DB + BG`，又有 `DA = DB`。从 DL 中减去 DA，剩下的就是 `AL = BG = BC`。
 图中两段都长 126，作图时只用了经过的点。
 
+和命题 I 一样，用 `each` 在给定点和作出的交点上画圆点。这里增加了 D、G、L。
+E 和 F 标出两条延长线的末端，只写字母。
+
+```hxs
+each ["A","B","C","D","G","L"] as @p {
+  draw circle(@p,4.2, style=@dot);
+}
+```
+
 ## 延长到哪里才够
 
 要让 E、F 都越过交点，倍率须大于 `DG / DA`。把上面的长度代入，
@@ -86,10 +95,10 @@ draw meet("K","ray_a", name="L");
 H 和 K 则从各自圆周的西北锚点向左、向上各移 6。
 
 ```hxs
-draw "H" | anchor("north_west") | offset([-6, 6]) | math("$H$", size=17, anchor="center");
-draw "K" | anchor("north_west") | offset([-6, 6]) | math("$K$", size=17, anchor="center");
-draw "ray_a" | on_path(1) | math("$E$", size=17, anchor="east");
-draw "ray_b" | on_path(1) | math("$F$", size=17, anchor="west");
+draw "H" | anchor("north_west") | offset([-6, 6]) | math("H", size=17, anchor="center");
+draw "K" | anchor("north_west") | offset([-6, 6]) | math("K", size=17, anchor="center");
+draw "ray_a" | on_path(1) | math("E", size=17, anchor="east");
+draw "ray_b" | on_path(1) | math("F", size=17, anchor="west");
 ```
 
 ## 改动图稿

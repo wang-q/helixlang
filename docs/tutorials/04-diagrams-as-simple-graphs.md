@@ -2,10 +2,10 @@
 
 [教程目录](README.md) · [完整图稿](04-diagrams-as-simple-graphs.hxs) · [上一篇：作等长线段](03b-euclids-second.md)
 
-从左端沿箭头读这张数的语法图。先经过 `unsigned integer`。上方的长箭头可以跳过小数部分，
-`digit` 下方的回路可以再读一位数字。进入指数部分后，`E` 右侧有加号和减号两条分支。
+从左端沿箭头读这张 Pascal 无符号数的语法图。先经过 `unsigned integer`。上方的长箭头可以跳过小数部分，
+`digit` 下方的回路可以再读一位数字。进入指数部分后，可以从 `E` 直达整数，也可以先经过加号或减号。
 
-![语法图中小数点和数字上方有一条绕行路径，数字下方有回路，最下方的路径跳过指数部分](04-diagrams-as-simple-graphs.png)
+![上方路径跳过小数部分，数字下方有回路。E 后的主线从加号和减号之间穿过，最下方的路径跳过整个指数部分](04-diagrams-as-simple-graphs.png)
 
 ## 独立示例
 
@@ -66,20 +66,24 @@ draw line("ui1","dot", style=@wire, arrow="end");
 draw line("dot","digit", style=@wire, arrow="end");
 draw line("digit","e", style=@wire, arrow="end");
 draw line("e","p7", style=@wire);
+draw line("p7","p8", style=@wire);
 ```
 
-`"p7"` 是主线上预先登记的分支点。这里省去箭头，把两支箭头分别放在通往加号和减号的路径上。
+`"p7"` 是分支点，`"p8"` 是汇合点。最后两段都省略箭头，从 `"p7"` 到 `"p8"` 的一段在加号和减号之间水平穿过。
+读完 1 后跳过小数部分，经过 `E` 后沿主线读到 2，得到 `1E2`。
+若在 `"p7"` 改走上方分支，就读作 `1E+2`，走下方分支则读作 `1E-2`。
 
 ## 在加号和减号处转弯
 
-分支点 `"p7"` 和汇合点 `"p8"` 的纵坐标都是 130。上方折点从这两点各向上移 55，
-下方折点的纵坐标直接写成 `130 − 55 = 75`。四条路径的中间点都在圆心所在的水平线上。
+`"p7"` 和 `"p8"` 的横坐标分别为 831 和 954，纵坐标都是 130。
+[`xy("p7","plus")`](../spec/coordinates.md#连续的坐标运算) 取分支点的横坐标和加号圆心的纵坐标，
+得到左上方的折点 `[831,185]`。下方两条路径用减号圆心的纵坐标 75。
 
 ```hxs
-draw line("p7",offset("p7",[0, 55]),"plus", style=@wire, arrow="end");
-draw line("plus",offset("p8",[0, 55]),"p8", style=@wire, arrow="end");
-draw line("p7",[831, 75],"minus", style=@wire, arrow="end");
-draw line("minus",[954, 75],"p8", style=@wire, arrow="end");
+draw line("p7",xy("p7","plus"),"plus", style=@wire, arrow="end");
+draw line("plus",xy("p8","plus"),"p8", style=@wire, arrow="end");
+draw line("p7",xy("p7","minus"),"minus", style=@wire, arrow="end");
+draw line("minus",xy("p8","minus"),"p8", style=@wire, arrow="end");
 ```
 
 四条路径共用 `@wire`。每个折点沿两条邻边各退 12，再用曲线连接。
@@ -91,12 +95,12 @@ options(stroke=alpha("text",0.5), width=2.4, corner=12) as @wire;
 
 ## 画三条跨过节点的路径
 
-每条路径都给出四个点，末尾的点决定箭头落在哪一侧。
+每条路径都给出四个点。两个折点从起点和终点沿纵向移动相同的距离，末尾的点决定箭头落在哪一侧。
 
 ```hxs
 draw line("p2",offset("p2",[0, 51]),offset("p5",[0, 51]),"p5", style=@wire, arrow="end");
-draw line("p4",[641, 79],[465, 79],"p3", style=@wire, arrow="end");
-draw line("p6",[709, 37],[1257, 37],"p9", style=@wire, arrow="end");
+draw line("p4",offset("p4",[0, -51]),offset("p3",[0, -51]),"p3", style=@wire, arrow="end");
+draw line("p6",offset("p6",[0, -93]),offset("p9",[0, -93]),"p9", style=@wire, arrow="end");
 ```
 
 - 第一路从 `p2` 向上移 51，在纵坐标 181 处向右，落到 `p5`，跳过小数点和数字。
@@ -105,6 +109,7 @@ draw line("p6",[709, 37],[1257, 37],"p9", style=@wire, arrow="end");
 
 ## 改动图稿
 
+- 将减号圆心从 `[893, 75]` 移到 `[893, 85]`。下方两个折点随之上移 10，加号分支和主线仍在原处。
 - 将 `@wire` 的 `corner=12` 改为 `corner=0`。四条分支路径各有一个折点，三条绕行路径各有两个，
   共十处变成直角。`digit` 两端的半圆保持原样。
 - 将两处 `face="serif"` 改为 `face="sans"`。两处文字的字形改变，固定尺寸的矩形仍为 231 × 51。
@@ -116,7 +121,7 @@ draw line("p6",[709, 37],[1257, 37],"p9", style=@wire, arrow="end");
 构图取自 `pgfmanual-en-tutorial-chains.tex` 第 105–153 行，尺寸取自手册第 70 页的第二张图。
 按 PDF 中每点对应 3 个逻辑像素换算，框高 17 点对应 51，折角 4 点对应 12，
 边框和连线分别约为 3.6 和 2.4。原图用 `matrix` 和 `chain` 排列节点，
-这里给出节点与折点的坐标，用深色背景衬出描边和渐变。
+这里给出节点和分支点的坐标，用 `xy` 和 `offset` 定位折点，用深色背景衬出描边和渐变。
 
 图中的 `arrow="end"` 画三角形箭头，长度为 `6 + 2 × width`。线宽 2.4 时长 10.8，
 按本图的比例相当于 3.6 点。要画出原图的凹口，可改为

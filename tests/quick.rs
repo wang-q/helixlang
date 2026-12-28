@@ -4,9 +4,9 @@
 //! simpler: instead of walking along the curve, the end slides back down the
 //! tangent at the end, and the supports stay where they were — so the curve
 //! inside them bends a little more (`pgfmanual-en-tikz-arrows.tex:1073-1130`).
-//! Here that only happens where `quick` was written; an end that names nothing
-//! follows the curve, which is the `bending` library's way
-//! (`docs/DESIGN.md`「曲线端上的尖」).
+//! Cubics follow the curve by default, as in the `bending` library. Sampled
+//! waves default to the chord tangent (`docs/design/03-lines-and-tips.md`
+//! and `tests/wave.rs`).
 
 use helixlang::{Arrow, Item, P, Seg, TipMode, compile};
 
@@ -181,6 +181,48 @@ fn a_straight_line_is_the_same_picture_written_either_way() {
         "draw line([0, 0],[100, 0], stroke='gap', width=2, arrow=tip('Stealth', fill='none', mode='quick'));",
     );
     assert_eq!(plain, quick, "a line has no tangent to slide down");
+}
+
+#[test]
+fn a_quick_cut_on_a_short_straight_polyline_does_not_fold_back() {
+    let f = figure(
+        "draw line([0,0],[5,0],[10,0], width=1,
+            arrow=tip('Stealth', length=10, fill='none', mode='quick'));",
+    );
+    let Item::Line { pts, .. } = &f.items[0] else {
+        panic!("expected a polyline");
+    };
+    assert!(pts.windows(2).all(|pair| pair[0].x < pair[1].x), "{pts:?}");
+}
+
+#[test]
+fn a_quick_cut_that_fits_the_last_leg_keeps_the_bend() {
+    let f = figure(
+        "draw line([0,0],[0,60],[6,60], width=1,
+            arrow=tip('Triangle', length=12, mode='quick'));",
+    );
+    let Item::Line { pts, .. } = &f.items[0] else {
+        panic!("expected a polyline");
+    };
+    assert_eq!(pts[1], P::new(0.0, 60.0));
+}
+
+#[test]
+fn a_quick_cut_past_a_short_leg_keeps_the_original_tangent() {
+    // A normal cut would follow the bend onto the vertical leg.
+    let f = figure(
+        "draw line([0,0],[0,60],[1,60],[1,60], width=2,
+            arrow=tip('Stealth', length=10, fill='none', mode='quick'));",
+    );
+    let Item::Line { pts, style, .. } = &f.items[0] else {
+        panic!("expected a polyline");
+    };
+    let cut = style.heads.end[0].shorten(style.width);
+    assert!(cut > 1.0);
+    let (a, b) = (pts[pts.len() - 2], pts[pts.len() - 1]);
+    assert!(close(b, (1.0 - cut, 60.0), 1e-3), "{pts:?}");
+    assert!(a.x < b.x && a.y == b.y, "{pts:?}");
+    assert_eq!(pts[0], P::new(0.0, 0.0));
 }
 
 #[test]

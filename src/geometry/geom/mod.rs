@@ -934,6 +934,10 @@ pub fn snake(a: P, b: P, pre: f32, seg: f32, amp: f32) -> Vec<P> {
 /// path with a ceiling, so a long curve is measured where the tip is going to
 /// sit and a short one is not measured in noise.
 pub fn curvature(path: &Path, end: bool) -> f32 {
+    // Three rounded samples of a very short straight shaft can look curved.
+    if matches!(path.segs.as_slice(), [Seg::Line { .. }]) {
+        return 0.0;
+    }
     let total = length(path);
     if total <= 1e-3 {
         return 0.0;
@@ -1081,7 +1085,8 @@ fn dist(a: P, b: P) -> f32 {
 
 /// A unit vector, or `(0, 0)` when the input has no direction.
 fn unit(dx: f32, dy: f32) -> (f32, f32) {
-    let len = dx.hypot(dy);
+    // Round the norm once to f32 so native and WASM agree on short tangents.
+    let len = f64::from(dx).hypot(f64::from(dy)) as f32;
     if len < 1e-6 {
         (0.0, 0.0)
     } else {
@@ -1407,16 +1412,7 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
     }
     let mut out = Vec::with_capacity(along.len() + 1);
     for s in along {
-        // `sin²` and not `sin`: the ease has to arrive with zero slope as well
-        // as zero offset, or the last sample still leans and the head it aims
-        // would lean with it.
-        let edge = s.min(span - s);
-        let ramp = if edge < ease {
-            let t = (std::f32::consts::PI * edge / ease).cos();
-            (1.0 - t) / 2.0
-        } else {
-            1.0
-        };
+        let ramp = wave_ramp(s.min(span - s), ease);
         let off = amplitude * ramp * (std::f32::consts::TAU * s / wavelength).sin();
         out.push(P::new(a.x + ux * s + nx * off, a.y + uy * s + ny * off));
     }
@@ -1432,6 +1428,57 @@ pub fn wave(a: P, b: P, amplitude: f32, wavelength: f32) -> Result<Vec<P>, NoWav
     out.pop();
     out.push(b);
     Ok(out)
+}
+
+/// A sin² envelope has zero slope where it joins the chord and at full height.
+fn wave_ramp(distance: f32, ease: f32) -> f32 {
+    if distance >= ease {
+        1.0
+    } else {
+        (1.0 - (std::f32::consts::PI * distance / ease).cos()) / 2.0
+    }
+}
+
+/// Keep the full wave for measuring paths and marks. For the visible stroke,
+/// return to the chord at the back of each head without shifting the crests.
+pub(crate) fn ease_wave_ends(pts: &mut Vec<P>, period: f32, start: f32, end: f32) {
+    if start == 0.0 && end == 0.0 {
+        return;
+    }
+    let (a, b) = (pts[0], pts[pts.len() - 1]);
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let chord = dx.hypot(dy);
+    if start + end >= chord {
+        pts.truncate(1);
+        pts.push(b);
+        return;
+    }
+    let (ux, uy) = (dx / chord, dy / chord);
+    let ease = period * 5.0 / 16.0;
+    pts.retain_mut(|p| {
+        if *p == a || *p == b {
+            return true;
+        }
+        let s = (p.x - a.x) * ux + (p.y - a.y) * uy;
+        let left = if start > 0.0 { s - start } else { ease };
+        let right = if end > 0.0 { chord - end - s } else { ease };
+        let edge = left.min(right);
+        if edge <= 0.0 {
+            return false;
+        }
+        if edge < ease {
+            let base = a.shifted(ux * s, uy * s);
+            let ramp = wave_ramp(edge, ease);
+            *p = base.shifted((p.x - base.x) * ramp, (p.y - base.y) * ramp);
+        }
+        true
+    });
+    if start > 0.0 {
+        pts.insert(1, a.shifted(ux * start, uy * start));
+    }
+    if end > 0.0 {
+        pts.insert(pts.len() - 1, b.shifted(-ux * end, -uy * end));
+    }
 }
 
 /// A parabola through `a` and `b` whose bend is `apex`.

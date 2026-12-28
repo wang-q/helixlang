@@ -64,15 +64,24 @@ draw line("A","C","B", close=true, fill=alpha("warm",0.34), stroke="none");
 
 ## 让点名和圆名跟随图形
 
+画完三条边后，`each` 依次取出两个给定点和一个交点的名字，在各顶点画半径为 4.2 的圆点。
+
+```hxs
+each ["A","B","C"] as @p {
+  draw circle(@p,4.2, style=@dot);
+}
+```
+
+`math` 直接接收公式内容，单个字母写成 `math("A", …)`。
 A 的字母从点本身向左下方移，D 的字母从圆的最左端向左下方移。
 第四条管道先用 `anchor("west")` 取圆周上的点，最后的 `anchor="base_east"`
 把公式基线的右端对准算出的位置。
 
 ```hxs
-draw "A" | offset([-9, -5]) | math("$A$", size=17, style=@in_word, anchor="base_east");
-draw "B" | offset([9, -5]) | math("$B$", size=17, style=@in_word, anchor="base_west");
-draw "C" | offset([0, 10]) | math("$C$", size=17, style=@out_word, anchor="base");
-draw "D" | anchor("west") | offset([-8, -5]) | math("$D$", size=17, style=@plain_word,
+draw "A" | offset([-9, -5]) | math("A", size=17, style=@in_word, anchor="base_east");
+draw "B" | offset([9, -5]) | math("B", size=17, style=@in_word, anchor="base_west");
+draw "C" | offset([0, 10]) | math("C", size=17, style=@out_word, anchor="base");
+draw "D" | anchor("west") | offset([-8, -5]) | math("D", size=17, style=@plain_word,
     anchor="base_east");
 ```
 

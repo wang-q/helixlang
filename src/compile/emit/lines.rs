@@ -7,8 +7,8 @@ use crate::compile::resolve::coords::{
 use crate::compile::style::Ink;
 use crate::compile::{Compiler, carry_of};
 use crate::font::Font;
-use crate::geom;
-use crate::ir::{Arrow, Item, P, TipMode};
+use crate::ir::{Arrow, Item, P};
+use crate::{geom, tips};
 
 impl Compiler<'_> {
     pub(super) fn emit_line(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -92,29 +92,6 @@ impl Compiler<'_> {
         }
         let mut style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
-        if wave.is_some() {
-            // The sampled snake still meets the chord tangentially at each end.
-            // Keep ordinary heads on that tangent when shortening its tiny end samples.
-            for end in [Arrow::Start, Arrow::End] {
-                let on = match end {
-                    Arrow::Start => matches!(style.arrow, Arrow::Start | Arrow::Both),
-                    Arrow::End => matches!(style.arrow, Arrow::End | Arrow::Both),
-                    _ => false,
-                };
-                let (tips, n) = style.heads.list(end, style.width);
-                if on
-                    && tips[..n]
-                        .iter()
-                        .all(|tip| matches!(tip.mode, TipMode::Quick))
-                {
-                    match end {
-                        Arrow::Start => style.heads.quick_start = true,
-                        Arrow::End => style.heads.quick_end = true,
-                        _ => unreachable!(),
-                    }
-                }
-            }
-        }
         let stepped = steps.iter().any(|step| *step != Leg::Line);
         // Both of these rebuild the path out of straight pieces they
         // count themselves, so a step that was told how to walk is not
@@ -151,6 +128,36 @@ impl Compiler<'_> {
             }
             _ => pts,
         };
+        // A wave meets its chord tangentially. Only a tip asking to follow
+        // the curve overrides this at its own end.
+        if wave.is_some()
+            && style.arrow != Arrow::No
+            && let [a, .., b] = pts.as_slice()
+        {
+            let tangent =
+                |side| !style.heads.at(side).iter().any(|t| t.mode.on_the_curve());
+            let start = matches!(style.arrow, Arrow::Start | Arrow::Both)
+                && tangent(Arrow::Start);
+            let end =
+                matches!(style.arrow, Arrow::End | Arrow::Both) && tangent(Arrow::End);
+            style.heads.quick_start = start;
+            style.heads.quick_end = end;
+            let chord = (b.x - a.x).hypot(b.y - a.y);
+            let (left, right) = tips::shortening(&style.heads, style.arrow, style.width);
+            let cut = if start { left } else { 0.0 } + if end { right } else { 0.0 };
+            // A shorter remainder has no direction in geom::unit, even when
+            // the chord contains no complete period and is drawn straight.
+            if chord > 0.0 && style.heads_drawn(chord) && chord - cut < 1e-6 {
+                self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: format!(
+                        "Arrow tips need {cut:.3} pixels along the wave chord of length {chord:.3}; shorten the tips or lengthen the chord"
+                    ),
+                });
+                return;
+            }
+        }
         let item = if stepped {
             self.curved(pts, steps, *closed, style)
         } else {
@@ -160,7 +167,13 @@ impl Compiler<'_> {
             self.no_ends(&style, line, "A closed `line`");
         }
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks, decoration);
+        if let Some((_, wavelength)) = wave {
+            if self.arrows_fit(&item, line) {
+                self.push_marked(item, marks, Some(wavelength));
+            }
+        } else {
+            self.push_open_path_marked(item, line, marks, decoration);
+        }
     }
 
     pub(super) fn emit_curve(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {

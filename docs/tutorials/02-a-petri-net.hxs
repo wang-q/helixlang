@@ -1,35 +1,13 @@
-// 第 2 篇：一个 Petri 网（pgfmanual-en-tutorial-nodes.tex:32-116 那张图）。
-//
-// 源码整章只教一件事：node —— 形状和它里面的字是一个对象。图画的是"把库所的
-// 容量换成两个库所"：左边一张网，`s` 上写着容量 `s ≤ 3`；右边一张网，`s` 被
-// 拆成 `s` 与 `s̄` 两个红库所，四条边在中间交叉成 X。中间一条蛇形箭头把两张
-// 网连起来，说明写的是同一句话。
-//
-// 逐处的对照（这里写的 → 源码里的那一处）：
-//
-//   `circle(@p,18)`                 `every place/.style={minimum size=6mm}`
-//   `size=[24,24]` maps the 4 mm minimum size of a transition to pixels.
-//   The 78 px center distance includes the original radius of 18 px.
-//   `beside("w1","below",60)` locates the next center 60 px below the rim.
-//   `edges("e1",@arms, style=@edge)` shares a start and style across arms.
-//   TikZ uses `\node (e1) {} edge (w1) edge (c1);` for this fan of edges.
-//
-//   `arrow="start"`          `edge[pre]`：箭头在变迁那一头
-//   `arrow="end"`            `edge[post]`：箭头在库所那一头
-//   Named endpoints such as `line("e1","w1")` meet the border along the tangent.
-//   `angle=45`             `bend left=45`：离弦方向转 45°，控制点在各端的 0.3915 处
-//   `wave=[2.4,12]` matches a 0.4 mm amplitude and 2 mm segment length.
-//   三行居中 + `[字]{color=miss}`   `node[above,text width=3cm,align=center]` 与 `\textcolor`
-//   `rect(@points, fit=true, corner=8)`  `\node[fill=black!10,rounded corners,fit=(w1)(w2)…]`
-//
-// 一处照抄不了：TikZ 的说明由 TeX 按 `text width=3cm` 自己断行，这里是作者写的
-// `\n`。断点在源码里正好也是这三处，所以读起来一样。
+// A capacity constraint and its replacement by two places.
+// Adapted from pgfmanual-en-tutorial-nodes.tex:32-116 (p. 50).
+// At 60 px per cm a place is 36 px across and a transition is 24 px across.
+// On an arm drawn from a transition, pre points to the transition and post
+// points to the place.
 
 layer 0;
 draw rect([0, 0],[720, 500], fill="bg");
 
-// 两张网各一块圆角底。`fit` 围的是节点本身（不是中心），四边让出 6 —— 那是
-// fit 节点自己的 `inner sep`。它压在最底下，所以先写。
+// Fit each background to the outer shapes and leave a 6 px margin.
 options(fill="neutral", stroke="none") as @panel;
 
 layer 1;
@@ -38,7 +16,7 @@ draw rect(["w1b","w2b","e1b","e2b","l1b","l2b"], fit=true, pad=6, corner=8, name
     style=@panel);
 
 layer 2;
-// 库所与变迁。库所是空的圆，字在外面——`label=above:$s\le3$` 在 TikZ 里也是另一个节点。
+// Places, transitions, edges, labels and tokens.
 options(fill=alpha("accent",0.22), stroke="accent", width=1.4) as @place;
 options(fill=alpha("miss",0.28), stroke="miss", width=1.4) as @red_place;
 options(fill=alpha("text",0.22), stroke="text_dim", width=1.2) as @transition;
@@ -109,7 +87,7 @@ draw edges("l2",[
 ], style=@edge);
 draw "post2" | on_path(0.5) | offset([9, -9]) | math("2", size=17, style=@note, anchor="base");
 
-// 右网十六条边。`s` 拆成 `s` 与 `s̄` 之后，去往它们的边都是直的，在中间交叉成 X。
+// The second net has four arms per transition, including one for each red place.
 draw edges("e1b",[
     arm("c1b", arrow="end"),
     arm("w1b", angle=45, arrow="start"),
@@ -139,25 +117,22 @@ draw edges("l2b",[
 ], style=@edge);
 draw "post4" | on_path(0.5) | offset([9, -9]) | math("2", size=17, style=@note, anchor="base");
 
-// 令牌。`tokens=1` 是一颗落在中心；`tokens=3` 是三颗摆成边长一个 `token distance`
-// 的三角形 —— petri 库的三号摆法：第一颗在 (0, 0.57)，另两颗在 (±0.5, −0.306)，
-// 都乘上 `token distance`（1.5ex，这里折成 13.6）。
-draw circle("w1",5.6, style=@token);
-draw circle("w2",5.6, style=@token);
-draw circle("w1b",5.6, style=@token);
-draw circle("w2b",5.6, style=@token);
-draw "s2" | offset([0, 7.8]) | circle(5.6, style=@token);
-draw "s2" | offset([-6.8, -4.2]) | circle(5.6, style=@token);
-draw "s2" | offset([6.8, -4.2]) | circle(5.6, style=@token);
+// One centered token per outer place. In s2 the offsets follow the TikZ
+// three-token pattern with a token distance of 13.6 px.
+each ["w1","w2","w1b","w2b"] as @p {
+  draw circle(@p,5.6, style=@token);
+}
+each [[0, 7.8], [-6.8, -4.2], [6.8, -4.2]] as @delta {
+  draw "s2" | offset(@delta) | circle(5.6, style=@token);
+}
 
-// 库所外面的字：`label=above:$s\le3$`、`label=left:$s$`、`label=right:$\bar s$`，
-// 全红（源码里 `every label/.style={red}`）。公式坐在基线上，两侧的标签因此
-// 往下让一点，才是视觉上的居中。
-draw "s" | offset([0, 24]) | math("$s \le 3$", size=17, style=@note, anchor="base");
-draw "s1" | offset([-24, -5]) | math("$s$", size=17, style=@note, anchor="base_east");
-draw "s2" | offset([24, -5]) | math("$\bar s$", size=17, style=@note, anchor="base_west");
+// Lower the side labels by 5 px to align their baselines with the red places.
+draw "s" | offset([0, 24]) | math(q(s \le 3), size=17, style=@note, anchor="base");
+draw "s1" | offset([-24, -5]) | math("s", size=17, style=@note, anchor="base_east");
+draw "s2" | offset([24, -5]) | math(q(\bar s), size=17, style=@note, anchor="base_west");
 
-// 中间的蛇形箭头：两端写在两块底上，裁到边界。
+// The arrow runs from the right rim of r1 to the left rim of r2.
+// The two line breaks place the three caption lines above the wave.
 layer 4;
 draw line("r1","r2", wave=[2.4,12], stroke="text", width=1.4, arrow="end");
 draw "r1" | lerp("r2",0.5) | offset([0,8])

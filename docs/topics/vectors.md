@@ -33,7 +33,7 @@ each range(-3,4) as @j {
 <path d="M -150 150 L -150.48 146.03 L -151.4 148.13 L -153.68 148.43 Z" fill="#ffc171"/>
 <circle cx="-126" cy="126" r="2" fill="#8dabc0"/>
 <path d="M -126 126 L -108.86 143.14" fill="none" stroke="#ffc171" stroke-width="1.4" stroke-miterlimit="10"/>
-<path d="M -108 144 L -109.04 140.14 L -109.65 142.35 L -111.86 142.97 Z" fill="#ffc171"/>
+<path d="M -108 144 L -109.04 140.14 L -109.65 142.35 L -111.86 142.96 Z" fill="#ffc171"/>
 <circle cx="-84" cy="126" r="2" fill="#8dabc0"/>
 <path d="M -84 126 L -67.01 137.33" fill="none" stroke="#ffc171" stroke-width="1.4" stroke-miterlimit="10"/>
 <path d="M -66 138 L -67.77 134.41 L -67.95 136.7 L -69.99 137.74 Z" fill="#ffc171"/>
@@ -51,7 +51,7 @@ each range(-3,4) as @j {
 <path d="M 102 114 L 98.01 114.26 L 100.05 115.3 L 100.23 117.59 Z" fill="#ffc171"/>
 <circle cx="126" cy="126" r="2" fill="#8dabc0"/>
 <path d="M 126 126 L 143.14 108.86" fill="none" stroke="#ffc171" stroke-width="1.4" stroke-miterlimit="10"/>
-<path d="M 144 108 L 140.14 109.04 L 142.35 109.65 L 142.97 111.86 Z" fill="#ffc171"/>
+<path d="M 144 108 L 140.14 109.04 L 142.35 109.65 L 142.96 111.86 Z" fill="#ffc171"/>
 <circle cx="168" cy="126" r="2" fill="#8dabc0"/>
 <path d="M 168 126 L 185.27 102.97" fill="none" stroke="#ffc171" stroke-width="1.4" stroke-miterlimit="10"/>
 <path d="M 186 102 L 182.32 103.57 L 184.6 103.87 L 185.52 105.97 Z" fill="#ffc171"/>
@@ -229,7 +229,7 @@ each range(-3,4) as @j {
 <path d="M -186 -102 L -182.32 -103.57 L -184.6 -103.87 L -185.52 -105.97 Z" fill="#ffc171"/>
 <circle cx="-126" cy="-126" r="2" fill="#8dabc0"/>
 <path d="M -126 -126 L -143.14 -108.86" fill="none" stroke="#ffc171" stroke-width="1.4" stroke-miterlimit="10"/>
-<path d="M -144 -108 L -140.14 -109.04 L -142.35 -109.65 L -142.97 -111.86 Z" fill="#ffc171"/>
+<path d="M -144 -108 L -140.14 -109.04 L -142.35 -109.65 L -142.96 -111.86 Z" fill="#ffc171"/>
 <circle cx="-84" cy="-126" r="2" fill="#8dabc0"/>
 <path d="M -84 -126 L -100.99 -114.67" fill="none" stroke="#ffc171" stroke-width="1.4" stroke-miterlimit="10"/>
 <path d="M -102 -114 L -98.01 -114.26 L -100.05 -115.3 L -100.23 -117.59 Z" fill="#ffc171"/>
@@ -247,7 +247,7 @@ each range(-3,4) as @j {
 <path d="M 66 -138 L 67.77 -134.41 L 67.95 -136.7 L 69.99 -137.74 Z" fill="#ffc171"/>
 <circle cx="126" cy="-126" r="2" fill="#8dabc0"/>
 <path d="M 126 -126 L 108.86 -143.14" fill="none" stroke="#ffc171" stroke-width="1.4" stroke-miterlimit="10"/>
-<path d="M 108 -144 L 109.04 -140.14 L 109.65 -142.35 L 111.86 -142.97 Z" fill="#ffc171"/>
+<path d="M 108 -144 L 109.04 -140.14 L 109.65 -142.35 L 111.86 -142.96 Z" fill="#ffc171"/>
 <circle cx="168" cy="-126" r="2" fill="#8dabc0"/>
 <path d="M 168 -126 L 150.73 -149.03" fill="none" stroke="#ffc171" stroke-width="1.4" stroke-miterlimit="10"/>
 <path d="M 150 -150 L 150.48 -146.03 L 151.4 -148.13 L 153.68 -148.43 Z" fill="#ffc171"/>
@@ -374,13 +374,13 @@ each [[0,2],[264,1]] as [@left,@step] {
 <path d="M 164 34 L 165.65 36.5 L 166.99 33.82 Z" fill="#62c9ff"/>
 <circle cx="180" cy="21" r="1.6" fill="#ffa769"/>
 <path d="M 180 21 L 164.84 17.21" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 164 17 L 166.16 19.09 L 166.88 16.18 Z" fill="#62c9ff"/>
+<path d="M 164 17 L 166.16 19.09 L 166.88 16.17 Z" fill="#62c9ff"/>
 <circle cx="180" cy="-0" r="1.6" fill="#ffa769"/>
 <path d="M 180 -0 L 164.87 -0" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 164 -0 L 166.6 1.5 L 166.6 -1.5 Z" fill="#62c9ff"/>
 <circle cx="180" cy="-21" r="1.6" fill="#ffa769"/>
 <path d="M 180 -21 L 164.84 -17.21" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 164 -17 L 166.88 -16.18 L 166.16 -19.09 Z" fill="#62c9ff"/>
+<path d="M 164 -17 L 166.88 -16.17 L 166.16 -19.09 Z" fill="#62c9ff"/>
 <circle cx="180" cy="-42" r="1.6" fill="#ffa769"/>
 <path d="M 180 -42 L 164.77 -34.39" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 164 -34 L 166.99 -33.82 L 165.65 -36.5 Z" fill="#62c9ff"/>
@@ -446,7 +446,7 @@ each [[0,2],[264,1]] as [@left,@step] {
 <path d="M 214 -68 L 216.5 -69.65 L 213.82 -70.99 Z" fill="#62c9ff"/>
 <circle cx="243" cy="84" r="1.6" fill="#ffa769"/>
 <path d="M 243 84 L 239.21 68.84" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 239 68 L 238.18 70.88 L 241.09 70.16 Z" fill="#62c9ff"/>
+<path d="M 239 68 L 238.17 70.88 L 241.09 70.16 Z" fill="#62c9ff"/>
 <circle cx="243" cy="63" r="1.6" fill="#ffa769"/>
 <path d="M 243 63 L 239.27 51.82" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 239 51 L 238.4 53.94 L 241.24 52.99 Z" fill="#62c9ff"/>
@@ -470,7 +470,7 @@ each [[0,2],[264,1]] as [@left,@step] {
 <path d="M 239 -51 L 241.24 -52.99 L 238.4 -53.94 Z" fill="#62c9ff"/>
 <circle cx="243" cy="-84" r="1.6" fill="#ffa769"/>
 <path d="M 243 -84 L 239.21 -68.84" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 239 -68 L 241.09 -70.16 L 238.18 -70.88 Z" fill="#62c9ff"/>
+<path d="M 239 -68 L 241.09 -70.16 L 238.17 -70.88 Z" fill="#62c9ff"/>
 <circle cx="264" cy="84" r="1.6" fill="#ffa769"/>
 <path d="M 264 84 L 264 68.87" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 264 68 L 262.5 70.6 L 265.5 70.6 Z" fill="#62c9ff"/>
@@ -501,7 +501,7 @@ each [[0,2],[264,1]] as [@left,@step] {
 <path d="M 289 68 L 286.91 70.16 L 289.83 70.88 Z" fill="#62c9ff"/>
 <circle cx="285" cy="63" r="1.6" fill="#ffa769"/>
 <path d="M 285 63 L 288.73 51.82" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 289 51 L 286.75 52.99 L 289.6 53.94 Z" fill="#62c9ff"/>
+<path d="M 289 51 L 286.76 52.99 L 289.6 53.94 Z" fill="#62c9ff"/>
 <circle cx="285" cy="42" r="1.6" fill="#ffa769"/>
 <path d="M 285 42 L 288.61 34.77" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 289 34 L 286.5 35.65 L 289.18 36.99 Z" fill="#62c9ff"/>
@@ -519,7 +519,7 @@ each [[0,2],[264,1]] as [@left,@step] {
 <path d="M 289 -34 L 289.18 -36.99 L 286.5 -35.65 Z" fill="#62c9ff"/>
 <circle cx="285" cy="-63" r="1.6" fill="#ffa769"/>
 <path d="M 285 -63 L 288.73 -51.82" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 289 -51 L 289.6 -53.94 L 286.75 -52.99 Z" fill="#62c9ff"/>
+<path d="M 289 -51 L 289.6 -53.94 L 286.76 -52.99 Z" fill="#62c9ff"/>
 <circle cx="285" cy="-84" r="1.6" fill="#ffa769"/>
 <path d="M 285 -84 L 288.79 -68.84" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 289 -68 L 289.83 -70.88 L 286.91 -70.16 Z" fill="#62c9ff"/>

@@ -73,21 +73,26 @@ impl Compiler<'_> {
         })
     }
 
-    /// Pushes a path statement together with its marks.
-    pub(in crate::compile) fn push_marked(&mut self, item: Item, marks: Option<Marks>) {
-        let Some(marks) = marks else {
-            return self.push(item);
-        };
-        let Marks { line, col, .. } = marks;
+    /// Measure marks on the complete path before reserving space for the tips.
+    pub(in crate::compile) fn push_marked(
+        &mut self,
+        item: Item,
+        marks: Option<Marks>,
+        wavelength: Option<f32>,
+    ) {
+        // A `paths` block applies decorations and tips to the combined path.
         if let Some(held) = self.held.as_mut() {
             held.push(item);
             return;
         }
         let item = zigzagged(item);
-        // Measure marks before arrow tips take their share of the path.
-        let written_path = geom::resolve(&item);
-        let item = shortened(item);
+        let written_path = marks.as_ref().and_then(|_| geom::resolve(&item));
+        let item = shortened(item, wavelength);
         let source = self.active_source.clone();
+        let Some(marks) = marks else {
+            return self.push_final(item, source);
+        };
+        let Marks { line, col, .. } = marks;
         let Some(style) = item.style().copied() else {
             self.push_final(item, source);
             return;
@@ -267,7 +272,7 @@ impl Compiler<'_> {
             item
         };
         if self.arrows_fit(&item, line) {
-            self.push_marked(item, marks);
+            self.push_marked(item, marks, None);
         }
     }
 }
