@@ -7,6 +7,5 @@
 ## 暂存的参考对照
 
 - [09 手册逐例记录](09-chapter-account.md#页号)按 TikZ 手册第 13–17 章的页码查原图、判据和核对结果。
-- [12 PGF 源码核对表](12-pgf-check.md)按绘图问题查 PGF 与 CeTZ 的定义、行号和测量值。
+- [12 PGF 与 CeTZ 源码核对表](12-pgf-check.md)按绘图问题查定义、行号和测量值。图块的命名、变换和排版见[图块与矩阵](12-pgf-check.md#图块与矩阵)。
 - [19 分层图形语法](19-layered-graphics.md)按论文图号和绘图库查实现、[G2 原例](19-layered-graphics.md#g2-原例与图稿)与[复核程序](19-layered-graphics.md#复核参考实现)。
-- [34 画框、图块排版与求交](34-drawing-geometry.md)对照 TikZ 与 CeTZ 的范围计算、图块命名、矩阵与交点次序，附改动前的图稿和核对结果。

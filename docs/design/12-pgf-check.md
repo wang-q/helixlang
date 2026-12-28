@@ -1,15 +1,16 @@
-# PGF 3.1.12 核对记录
+# PGF 3.1.12 与 CeTZ 0.5.3 核对记录
 
-按问题查 PGF 3.1.12 的源文件、行号和测量值。按手册页码查例子见[第 13–17 章](09-chapter-account.md#页号)。
+按问题查两个项目的源文件、行号和测量值。按 TikZ 手册页码查例子见[第 13–17 章](09-chapter-account.md#页号)。
 表中保留核对时的 HXS 记法，现行语法见[语言规范](../HELIXLANG.md)。
 
 - `pgfmanual-*.tex` 在 `ref/pgf_3.1.12.tds/pgf/`，PGF 实现路径相对于 `ref/pgf_3.1.12.tds/tex/generic/pgf/`。
-- CeTZ 的 `src/` 和 `docs/` 相对于 `ref/cetz-0.5.3/`。只标行号时沿用前一个文件。
+- CeTZ 的 `src/`、`docs/` 和 `cetz-core/` 相对于 `ref/cetz-0.5.3/`。只标行号时沿用前一个文件。
 
 | 查源码和读数 | 查 HXS 的取舍 |
 | --- | --- |
 | [坐标与求交](#坐标与求交) · [路径与曲线](#路径与曲线) | [坐标与变换](../DESIGN.md#坐标求值与变换) · [求交](../DESIGN.md#求交与选点) · [曲线与接缝](../DESIGN.md#曲线构造与接缝) |
 | [形状与锚点](#形状与锚点) · [文字与标注](#文字与标注) | [形状与锚点](../DESIGN.md#形状的测量与锚点) · [标注的方向](../DESIGN.md#标注的方向) |
+| [图块与矩阵](#图块与矩阵) | [公开位置](../spec/groups.md#公开图块内的位置) · [组图排版](../DESIGN.md#组图中的范围和排版) |
 | [描边与装饰](#描边与装饰) · [箭头与链尾](#箭头与链尾) | [路径与装饰](../DESIGN.md#路径与装饰) · [箭头与线端](../DESIGN.md#箭头轮廓与线端) · [虚线](../DESIGN.md#描边图案与阴影) |
 | [填充与阴影](#填充与阴影) · [画框与裁切](#画框与裁切) | [图案与阴影](../DESIGN.md#描边图案与阴影) · [画框与绘制次序](../DESIGN.md#画框与绘制次序) · [裁切组的范围](../spec/painting.md#裁切窗口) |
 | [语言与实现](#语言与实现) | [参考实现与语言边界](../DESIGN.md#参考实现与语言边界) |
@@ -31,6 +32,8 @@
 | 路径名 | `frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex:39` | `name path` 在 `\tikz@intersect@namedpaths`，是库不是核心 |
 | `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 |
 | `name intersections` | `pgfmanual-en-tikz-coordinates.tex:799-804` | 交点默认命名为 `intersection-1`、`intersection-2` 等。 |
+| TikZ 的九个交点与 `sort by` | 手册第 145–146 页，`pgfmanual-en-tikz-coordinates.tex:839–846`、`:890–907`，`frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex:123–136` | 两条三次曲线有九个交点。`sort by` 将指定的路径名与两个输入名比较，按第一条或第二条路径排序。HXS 的[九交点示例](../spec/paths.md#按顺序取交点)交换两条路径来选择次序。 |
+| CeTZ 的交点锚点 | 手册第 27 页，`src/draw/grouping.typ:109–117`、`:184–211` | 示例的前两项是[圆与三次曲线](../spec/paths.md#圆与曲线)。`intersections` 收集交点后可用回调排序，再按精度去重，从 `"0"` 开始登记锚点。`for-each-anchor` 逐点放置记号。 |
 | `intersections` 的采样 | `libraries/pgflibraryintersections.code.tex:689`、`:12` | 二分容差 `0.1pt`；文件头一处注释说两条曲线各 600 个采样点时还好，超过 700 就失败 |
 | 基向量与 `xyz` | `pgfmanual-en-tikz-transformations.tex:59-149`、`pgfmanual-en-tikz-coordinates.tex:127-296` | `x` / `y` / `z` 三根向量，初始 1cm、1cm、`(-3.85mm, -3.85mm)`；`(a,b)` 是 `a·x + b·y`，`(a,b,c)` 再加 `c·z`；`xyz polar` 把 `radius` 乘在 `\|x\|`、`\|y\|` 两条半轴围出的椭圆上（`=2` 在 `x=1.5cm`、`y=1cm` 下 30° 落在 `(2.598cm, 1cm)`）。第 137–139 页那六例的 PDF 矢量逐个对上 |
 | `barycentric cs:` | `pgfmanual-en-tikz-coordinates.tex:313-350`、第 140 页 PDF 的矢量字框 | 定义是 `(α₁v₁+…)/(α₁+…)`，取的是节点的 `center` 锚；那一例的三个角在 `(90:3cm)`、`(210:3cm)`、`(-30:3cm)`，是定数，十个标签的坐标按权重相加除以权重和即可求出。三角形顶点与十个标签逐个量过：横坐标逐位对上 PDF，纵坐标差 0.64–1.46pt，差在印出来的字框中心与写标签时用的基线 |
@@ -96,6 +99,15 @@
 | 梯形的两个角与尺寸 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:930-936`、`:1008-1012`、`:1076`、`:1120-1146` | `trapezium left angle` / `right angle` 各一个键，初始 60°；`leftextension = 2·half height·cot(angle)`（右边同法），存进 `\leftextension` / `\rightextension`；下半两角各加一份，上半两角只在 `leftextension < 0` 时往里收——所以盒子包住的是**上边**，底边挂在外头 |
 | 梯形的八个边角锚点 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:1390-1420` | `bottom left corner` / `top left corner` / `top right corner` / `bottom right corner` 是四个顶点，`left side` / `right side` / `top side` / `bottom side` 是四条边的中点（各取两顶点的一半）；点用带斜接量的 `borderpoint`，`shape border rotate` 之后跟着转 |
 | 梯形、三角形、飞镖的基线两端 | `libraries/shapes/pgflibraryshapes.geometric.code.tex:1337`、`:1342`、`:1348`、`:1353`、`:2209-2229`、`:3372-3388` | `base east` / `base west` / `mid east` / `mid west` 都是"从基点或中点朝东西打一条射线，取边框上的交点"（`\pgf@anchor@…@border` 带一个参考点）；盒子与圆那边是 `\northeast\pgf@y=0pt` / `\centerpoint\advance\pgf@x by\radius\pgf@y=0pt`（`modules/pgfmoduleshapes.code.tex:1064`、`:1273`），写的是盒子东沿与圆东点，不求交 |
+
+## 图块与矩阵
+
+| 项 | 位置 | 事实 |
+| --- | --- | --- |
+| TikZ 的图块前缀 | 手册第 265–266 页，`pgfmanual-en-tikz-pics.tex:413–424`、`:466–471` | 给 `pic` 命名后，图块内部的节点名带上该前缀。`name prefix ..` 可以在图块内恢复外层的前缀。 |
+| CeTZ 的组锚点 | 手册第 28–29 页，`src/draw/grouping.typ:315–345`、`:392–404` | `group` 按子图形名收集锚点，查找时将余下的名字交给子图形。`anchor` 可以在组内给一个位置命名。 |
+| 形状与内容的缩放 | TikZ 手册第 244 页，`pgfmanual-en-tikz-shapes.tex:1786–1793`。CeTZ 手册第 15 页，`src/styles.typ:153`、`src/draw/shapes.typ:1268–1275` | `transform shape` 将外部变换应用于节点。CeTZ 的 `auto-scale` 默认关闭，开启时按变换矩阵前两列的长度缩放内容。 |
+| TikZ 的矩阵原点 | 手册第 320–321 页，`pgfmanual-en-tikz-matrices.tex:120–157`、`modules/pgfmodulematrix.code.tex:441–467` | 单元原点可以落在画框之外。同行共用纵坐标的最大值和最小值，同列共用横坐标的最大值和最小值。 |
 
 ## 文字与标注
 
@@ -173,6 +185,9 @@
 
 | 项 | 位置 | 事实 |
 | --- | --- | --- |
+| PGF 的画框估计 | 手册第 129 页，`pgfmanual-en-tikz-scopes.tex:101–110` | 按路径给出的坐标扩展画框。斜线的实际描边可能伸出估计范围，曲线的控制点又可能把画框撑得过大。 |
+| CeTZ 的三次段范围 | `src/process.typ:26–43`、`src/path-util.typ:120–145`、`src/bezier.typ:400–403`、`cetz-core/src/lib.rs:84–123` | `bounds` 收集端点，将三次段交给 `cubic-extrema`。Rust 逐个坐标分量求导数的根，回到曲线上取点，再与端点一起定框。 |
+| CeTZ 的调试画框 | 手册第 6 页，`src/process.typ:70–81` | `debug` 开启且图元有范围时，沿已算出的四角追加红色闭合折线。HXS 的[检查画框](../spec/output.md#检查画框)在输出时叠加。 |
 | `use as bounding box` | `basiclayer/pgfcorepathusage.code.tex:78`、`:116` | 开关是 `\pgf@relevantforpicturesizefalse`，在 `\pgfusepath` 的末尾才执行；尺寸那一遍在同一个函数的上面，还没关。所以这一条路径进框、之后的都不进，再写一条也改不动（要 `\pgfresetboundingbox`）；组里的只到组的末尾（`pgfmanual-en-tikz-actions.tex:1048-1050`） |
 | `\useasboundingbox` | `frontendlayer/tikz/tikz.code.tex:1959` | 就是 `\path[use as bounding box]`：不描边，只有两个角进框，没有半个线宽 |
 | `current bounding box` | `modules/pgfmoduleshapes.code.tex:1116-1123` | 一个 `rectangle` 节点：`southwest` / `northeast` 直接读 `\pgf@picminx` / `\pgf@picminy` 那一族，单位变换是恒等，所以框永远是纸面轴对齐的，也永远没有自己的尺寸。手册那一例在 `pgfmanual-en-tikz-actions.tex:1056-1074`：两个红圆、一道细框、第三个红圆、一道粗框，粗框把细框也围进去 |
