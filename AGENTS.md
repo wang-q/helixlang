@@ -49,6 +49,7 @@
 
 ## 必须遵守（硬性）
 
+- **所有版本升级均由用户手工处理，包括开发版。** 助手只将变更记入 `CHANGELOG.md` 的 `Unreleased`，不自行修改 `Cargo.toml` 的 `[package].version` 或其他文件中的项目版本号，不代为打发布标签或发布。
 - 交出去之前三样都干净：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`（全绿）。
 - 动过 `docs/spec/*.md`、`docs/charts/*.md` 或 `docs/topics/*.md` 的图，再加一条 `HXS_FILL=1 cargo test --test topics`。
 - 不引入新依赖。现有直接依赖见 `Cargo.toml` 的 `[dependencies]`；要加，先说明 `std` 或现有的为什么做不到，同意了再动 `Cargo.toml`。
