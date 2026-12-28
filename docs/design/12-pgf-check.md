@@ -1,11 +1,18 @@
 # PGF 3.1.12 核对记录
 
-本页按绘图问题列出手册、源码与测量结果。PGF 的路径相对于 `ref/pgf_3.1.12.tds/`，
-手册源码在 `pgf/`，实现位于 `tex/generic/pgf/`。CeTZ 的对照使用 0.5.3。
-记录中保留核对时的 HXS 写法。现行规则见[语言规范](../HELIXLANG.md)，设计取舍见[参考实现与语言边界](../DESIGN.md#参考实现与语言边界)。
+按问题查 PGF 3.1.12 的源文件、行号和测量值。按手册页码查例子见[第 13–17 章](09-chapter-account.md#页号)。
+表中保留核对时的 HXS 记法，现行语法见[语言规范](../HELIXLANG.md)。
 
-[坐标与求交](#坐标与求交)、[路径与曲线](#路径与曲线)、[形状与锚点](#形状与锚点)、[文字与标注](#文字与标注)、
-[描边与装饰](#描边与装饰)、[填充与阴影](#填充与阴影)、[画框与裁切](#画框与裁切)、[箭头与链尾](#箭头与链尾)、[语言与实现](#语言与实现)。
+- `pgfmanual-*.tex` 在 `ref/pgf_3.1.12.tds/pgf/`，PGF 实现路径相对于 `ref/pgf_3.1.12.tds/tex/generic/pgf/`。
+- CeTZ 的 `src/` 和 `docs/` 相对于 `ref/cetz-0.5.3/`。只标行号时沿用前一个文件。
+
+| 查源码和读数 | 查 HXS 的取舍 |
+| --- | --- |
+| [坐标与求交](#坐标与求交) · [路径与曲线](#路径与曲线) | [坐标、名字与几何](01-coordinates.md) |
+| [形状与锚点](#形状与锚点) · [文字与标注](#文字与标注) | [形状与锚点](02-shapes.md) · [标注的方向](../DESIGN.md#标注的方向) |
+| [描边与装饰](#描边与装饰) · [箭头与链尾](#箭头与链尾) | [路径连接与箭头](03-lines-and-tips.md) · [虚线](04-ink.md#描边的宽度与虚线) |
+| [填充与阴影](#填充与阴影) · [画框与裁切](#画框与裁切) | [描边、填充与画框](04-ink.md) · [裁切组的范围](01-coordinates.md#裁切组的范围) |
+| [语言与实现](#语言与实现) | [参考实现与语言边界](../DESIGN.md#参考实现与语言边界) |
 
 ## 坐标与求交
 
@@ -14,12 +21,12 @@
 | `-\|` / `\|-` | `pgfmanual-en-tikz-coordinates.tex:686-720` | 核心语法；`(2,1 \|- 3,4)` = `(3,4 -\| 2,1)` = `(2,4)` |
 | `-\|` / `\|-`（路径） | `pgfmanual-en-tikz-paths.tex:278-305`、`frontendlayer/tikz/tikz.code.tex:2881-2905`、`:2916-2940` | "先横后竖"/"先竖后横"；拐点用 `\tikz@lasty`（或 `\tikz@lastx`）与目标点拼，两个都是画布坐标；目标是形状时边界射线朝拐点打 |
 | `!t!` | `pgfmanual-en-tikz-coordinates.tex:1159-1200` | `(1−t)a + t·b`；`t` 可在 `[0,1]` 外；可带 `角度:` 旋转 |
-| `!1cm!` 与投影 | `libraries/tikzlibrarycalc.code.tex:271`、`:288` | 带 dimension 的 `!` 是距离（从起点量）；`(a)!(p)!(b)` 是 `p` 到直线 `ab` 的垂足 |
+| `!1cm!` 与投影 | `frontendlayer/tikz/libraries/tikzlibrarycalc.code.tex:271`、`:288` | 带单位的距离从起点量。`(a)!(p)!(b)` 取 `p` 到直线 `ab` 的垂足 |
 | 极坐标（两套） | `frontendlayer/tikz/tikz.code.tex:5303-5322` | 带单位走 `\pgfpointpolar`，不带单位走 `\pgfpointpolarxy`（乘 x/y 单位向量） |
 | 负半径 | `basiclayer/pgfcorepoints.code.tex:646` | `x=r·cos`、`y=r·sin`，负半径合法（就是镜像） |
 | `tan` | `math/pgfmathfunctions.trigonometric.code.tex:192` | `sin × reciprocal(cos)` |
 | `reciprocal(0)` | `math/pgfmathfunctions.basic.code.tex:203` | 报 "cannot divide any number by zero"——`tan(90)` 在 TikZ 里是错误 |
-| `turn` 读的是路径 | `frontendlayer/tikz/tikz.code.tex:373-386`、`:3179-3197` | `/tikz/turn` 拿 `\tikz@tangent`（路径上倒数第二个点）减 `\tikz@lastx/y` 定 x 轴，朝向是**来向**；`.. controls (a) and (b) .. (c)` 的三个坐标要到 `\tikz@curveCcheck` 之后才落进路径，所以一段里的三个 `[turn]` 读的是同一截。第 148 页那条钩子量得：控制点与端点各在曲线起点 1cm 外，方向 135° 与 45°（`tests/turn.rs` 钉着） |
+| `turn` 的参考方向 | `frontendlayer/tikz/tikz.code.tex:373–386`、`:3179–3223`、`:3249–3254` | TikZ 将 `\tikz@tangent` 指向当前点的单位向量作为横轴。读完两个控制点和端点后才更新切向，三处 `turn` 共用曲线起点的到达方向。第 148 页的[曲线](09-chapter-account.md#turn)中，重合的控制点和端点各距起点 1 cm，方向分别为 135° 和 45°，见[切向测试](../../tests/turn.rs) |
 | 所有名字一张表 | `modules/pgfmoduleshapes.code.tex:69`、`:329`、`:847` | `\coordinate` 就是一种 shape；`\xdef` 覆盖，重名不报 |
 | 路径名 | `frontendlayer/tikz/libraries/tikzlibraryintersections.code.tex:39` | `name path` 在 `\tikz@intersect@namedpaths`，是库不是核心 |
 | `name path` 的语义 | `pgfmanual-en-tikz-coordinates.tex:775-790` | 给路径命名并存几何；与 `name`（只挂 hyperlink）不同；手册第一个例子是椭圆与矩形求交 |
@@ -38,12 +45,12 @@
 | `grid` 末线 | `basiclayer/pgfcorepathconstruct.code.tex:1172-1184` | 越过 `yb` 后退 0.01pt 硬补；超过就丢（手册承认 "last lines may be omitted"） |
 | `grid` 与变换 | `pgfmanual-en-tikz-paths.tex:610` | "All coordinate transformations apply to the grid" |
 | `rounded corners` | `pgfmanual-en-tikz-paths.tex:385`、`:390-393`、`:399-404`、`:406-415`、`:419-421`；`tikz.code.tex:282` | 参数是 **inset**，不是半径；裸 `rounded corners` 默认 4pt；inset 不随 `scale` 缩；中途开关写成列表，`0` 即 `sharp corners`；四例都画得出，第一例 `:391` 的 `line-to` 转 `curve-to` 接续角用 κ 三次写进一条 `curve` 链（第 157 页谷底那段弧，`tests/corner.rs` 钉着） |
-| 一条路径接两段 `curve-to` | `pgfmanual-en-tikz-paths.tex:329-335`、`:945`；手册第 156 页 | `.. controls (c) .. p .. controls (d) and (e) .. q` 是一条路径、一次描边，接缝按 `line join` 补角；省略 `and` 时第二个控制点取第一个（`paths.tex:326-327`）。PDF 量出那两段的控制点是 `(1,1)`、`(1,1)` 与 `(5,0)`、`(5,1)`，墨迹框 `(0,0)`–`(5,1)`；`curve` 接成一条后逐点对上（1cm = 60），`tests/curve_chain.rs` 钉着 |
+| 一条路径接两段 `curve-to` | `pgfmanual-en-tikz-paths.tex:326–335`；手册第 156 页 | `.. controls (c) .. p .. controls (d) and (e) .. q` 是一条路径、一次描边，接缝按 `line join` 补角；省略 `and` 时第二个控制点取第一个。PDF 量出那两段的控制点是 `(1,1)`、`(1,1)` 与 `(5,0)`、`(5,1)`，墨迹框 `(0,0)`–`(5,1)`；`curve` 接成一条后逐点对上（1cm = 60），见[连续曲线测试](../../tests/curve_chain.rs) |
 | `rounded corners` 的直角弧 | `pgfcorepathprocessing.code.tex:396-416`；手册第 158 页 `:399-404` | 10pt inset 在直角上切出的四分之一圆，圆心恰是手册那枚 `(10pt,15pt)` 灰细圆的圆心；`tests/corner.rs` 钉着切点与两个控制点 |
-| `arc` 从当前点起笔 | `basiclayer/pgfcorepathconstruct.code.tex:274-276`、`:344-402`；`pgfmanual-en-tikz-coordinates.tex:991-993` 与第 147 页面板的矢量 | `\pgfpatharc{起角}{止角}{半径}` 接在**当前点**上：当前点落在起角上（`\pgf@path@lastx`），终点按两角在圆上的差算，圆心从不写出来。手册那一例是三条 30° 的弧与三条 `-- ([turn]0:1cm)`，三个圆心都没写；那面板的六段按 1cm = 60 折过来与这里相差不到 0.5 像素（弧在 PDF 里是三次近似）：弧末 `(-8.04, 30)`、`(-60, 103.92)`、`(-141.96, 141.96)`，直线末 `(-38.04, 81.96)`、`(-111.96, 133.92)`、`(-193.92, 111.96)`，倒推的圆心是 `(-60, 0)`、`(-90, 51.96)`、`(-141.96, 81.96)`。`tests/arc_from.rs` 钉着 |
+| `arc` 从当前点起笔 | `basiclayer/pgfcorepathconstruct.code.tex:274–276`、`:344–402`，`pgfmanual-en-tikz-coordinates.tex:990–995`，第 147 页的矢量路径 | `\pgfpatharc` 用当前点、起角和半径确定圆心。三段圆弧各转 30°，接出的直线前两段用 `[turn]0:1cm`，末段用 `[turn]30:1cm`。按 1 cm 折合 60 个逻辑像素，圆心为 `(-60,0)`、`(-90,51.96)`、`(-141.96,81.96)`，弧末为 `(-8.04,30)`、`(-60,103.92)`、`(-141.96,141.96)`，直线末为 `(-38.04,81.96)`、`(-111.96,133.92)`、`(-193.92,111.96)`。见[圆弧测试](../../tests/arc_from.rs) |
 | 路径中途的选项 | `pgfmanual-en-tikz-paths.tex:37-74`；第 153 页 PDF 的矢量；`basiclayer/pgfcorepathconstruct.code.tex:181`、`basiclayer/pgfcorepathprocessing.code.tex:396-405` | 四例是四种写法、三张图：前两例同图（`:37-41` 的开关与 `:49-53` 的花括号），开关落在**被走到**的角上（记号先入路径、顶点取下一个坐标），两个切点各距顶点 4pt = 8.44px、控制点 0.5523·4pt；第三例（`:61-65`）两个 `color=` 只有后一个算数，整条蓝；第四例（`:70-74`）是手册自己拆的三句，黑红蓝各一段。`tests/path_options.rs` 钉着 |
 | `\pgfsetcornersarced` | `basiclayer/pgfcorepathconstruct.code.tex:64` | 记的是 `{x}{y}` 两个内缩量 |
-| 圆角的控制点 | `basiclayer/pgfcorepathprocessing.code.tex:396-416` | `C1 = P0 + 0.5522847·(顶点−P0)`；直角即 κ 圆弧，非直角 "not as nice"（`paths.tex:417`） |
+| 圆角的控制点 | `basiclayer/pgfcorepathprocessing.code.tex:396-416` | `C1 = P0 + 0.5522847·(顶点−P0)`；直角即 κ 圆弧，非直角 "not as nice"（`pgfmanual-en-tikz-paths.tex:417`） |
 | 闭合路径的首角 | `basiclayer/pgfcorepathprocessing.code.tex:435-447` | `\pgfprocess@specialroundclose` 也圆第一个顶点，起点被挪到切点 |
 | `save path` / `use path` | `pgfmanual-en-tikz-paths.tex:1405-1425` | 内置，把软路径存进宏 |
 | `cycle` | `pgfmanual-en-tikz-paths.tex:242` | "the straight line from the current point to go to the last point specified by a move-to operation" |
@@ -152,9 +159,9 @@
 | 两块自带颜色的瓦片 | `libraries/pgflibrarypatterns.code.tex:201-217`、`:246-262` | `horizontal lines light blue` 是 100pt×4pt 的步长、两块 `blue!10` / `blue!15` 的矩形（下带 0–2.5pt、上带 2–4.5pt）；`crosshatch dots light steel blue` 是 8pt 见方、`light steel blue` 铺满一块底，两对半径 1pt 的点在 `(2, 1.75)` 与 `(6, 5.75)`，深的那对高半点。`pgf@lightsteelblue` 是 `rgb 0.6875, 0.765625, 0.8671875` |
 | 第 189 页那张的矩阵 | `pgfmanual.pdf` 第 189 页内容流 | 白面那层是 `0.85376 0 0 1.42293 -21.43 -35.71 cm`（框 42.52×70.87，各除以 50 得这两个数，平移是框心的负值）；蓝面那层是 `0.6037 1.00615 -0.6037 1.00615 21.26 -65.18 cm`，即 `diag(w/50,h/50)·R(45)` |
 | `even odd rule` | `pgfmanual-en-tikz-actions.tex:762`、`:804` | `nonzero rule` 与 `even odd rule` 是两个开关，前者是默认；奇偶按穿过次数，非零按方向 |
-| 影子的四个数 | `frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:69-81` | `circular drop shadow` 就是在 `general shadow` 里写 `shadow scale=1.1`、`shadow xshift=.3ex`、`shadow yshift=-.3ex`、`fill=black!50` 与 `path fading={circle with fuzzy edge 15 percent}`；`general shadow` 把它装成 `preaction`，外面一层 `transform canvas={scale around=s:(current path bounding box.center), shift=…}`（`:13-24`），所以放大的中心是**路径**的框 |
-| 淡出的两个停点 | `tex/generic/pgf/libraries/pgflibraryfadings.code.tex:44-47` | `circle with fuzzy edge 15 percent` 是 `0pt` 与 `21.25bp` 处的 `pgftransparent!0`、`25bp` 起 `pgftransparent!100`：半径的 85% 以内实色，到 100% 透明 |
-| 影子的尺寸与淡出，量过 | 手册第 189 页 | 星形本体 93.2×93.7pt、影子 97.7×98.4pt，框心 (134.2, 648.75) 对 (135.55, 650.1)：放大 1.048（名义 1.05），往右下各 1.35pt（0.3ex 在 10pt 字下是 1.29pt）；灰是 `#808080`；沿半径量到实色到半宽的 0.86、0.96 处归零 |
+| 圆形阴影的默认值 | `frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:24–32`、`:62–72` | `circular drop shadow` 在 `general shadow` 的 `preaction` 中绘制。以 `current path bounding box.center` 为中心放大 1.1 倍，再平移 `(.3ex,-.3ex)`。填色为 `black!50`，边缘用 `circle with fuzzy edge 15 percent` 淡出 |
+| 淡出的两个停点 | `libraries/pgflibraryfadings.code.tex:44-47` | `circle with fuzzy edge 15 percent` 是 `0pt` 与 `21.25bp` 处的 `pgftransparent!0`、`25bp` 起 `pgftransparent!100`：半径的 85% 以内实色，到 100% 透明 |
+| 锯齿圆的阴影实测 | `pgfmanual-en-tikz-actions.tex:1443–1449`，手册第 189 页 | 本例指定 `shadow scale=1.05`。本体 93.2 × 93.7 pt，阴影 97.7 × 98.4 pt，实测宽度比为 1.048。框心从 `(134.2,648.75)` 移至 `(135.55,650.1)`，向右、向下各 1.35 pt（10 pt 字号下 0.3 ex 约为 1.29 pt）。填色为 `#808080`，沿半径的[淡出范围](04-ink.md#影子)约为 0.86 至 0.96 |
 | 三块只给形状的瓦片 | `libraries/pgflibrarypatterns.code.tex:72-76`、`:90-100`、`:121-138` | `dots` 是 `(-1pt,-1pt)`–`(1pt,1pt)`、步长 3pt、半点的实心圆；`fivepointed stars` 是 `0`–`3mm`、步长 3mm，星心 `(1mm,1mm)`、半径 1mm，五个顶点按 18°/162°/306°/90°/234°；`bricks` 是 `(-1pt,-1pt)`–`5mm`、步长 4mm、线宽 0.8pt，横缝在 1mm 与 3mm，竖缝 `x=1mm`（0–1mm、3–4mm）与 `x=3mm`（1–3mm） |
 | 图案库有多少种 | `libraries/pgflibrarypatterns.code.tex:15-140`、`:151-240` | 十二种 `\pgfdeclarepatternformonly`（只给形状）加八种 `\pgfdeclarepatterninherentlycolored`（自带底色），共二十种 |
 | 图案的 CI 与锚 | `basiclayer/pgfcorepatterns.code.tex:207-280`、`frontendlayer/tikz/libraries/tikzlibrarypatterns.code.tex:7-19` | 颜色是每次用的时候传进去的（`\pgfsetfillpattern{#1}{#2}`），所以 `pattern color` 与 `pattern` 谁先写都一样；`\tikz@pattern@color` 初始 `black`，`\tikz@pattern` 初始 `dots` |
@@ -169,7 +176,7 @@
 | `use as bounding box` | `basiclayer/pgfcorepathusage.code.tex:78`、`:116` | 开关是 `\pgf@relevantforpicturesizefalse`，在 `\pgfusepath` 的末尾才执行；尺寸那一遍在同一个函数的上面，还没关。所以这一条路径进框、之后的都不进，再写一条也改不动（要 `\pgfresetboundingbox`）；组里的只到组的末尾（`pgfmanual-en-tikz-actions.tex:1048-1050`） |
 | `\useasboundingbox` | `frontendlayer/tikz/tikz.code.tex:1959` | 就是 `\path[use as bounding box]`：不描边，只有两个角进框，没有半个线宽 |
 | `current bounding box` | `modules/pgfmoduleshapes.code.tex:1116-1123` | 一个 `rectangle` 节点：`southwest` / `northeast` 直接读 `\pgf@picminx` / `\pgf@picminy` 那一族，单位变换是恒等，所以框永远是纸面轴对齐的，也永远没有自己的尺寸。手册那一例在 `pgfmanual-en-tikz-actions.tex:1056-1074`：两个红圆、一道细框、第三个红圆、一道粗框，粗框把细框也围进去 |
-| `current path bounding box` | `modules/pgfmoduleshapes.code.tex:1126-1133`；定义 `pgfmanual-en-base-nodes.tex:672-675`、`pgfmanual-en-tikz-actions.tex:1060-1061` | 同是 `rectangle` 节点，但读的是 `\pgf@pathminx` 那一族：当前**路径**累积的框，不是整幅图。13–17 章没有一张 `codeexample` 用它（`:1063-1076` 那张用的是 `current bounding box`）；两处出现是影子缩放中心（`libraries/tikzlibraryshadows.code.tex:28`）与 `path picture bounding box`（`pgfmanual-en-tikz-actions.tex:866-872`），分别由 `shadow` 的框心与 `group clip=` 覆盖 |
+| `current path bounding box` | `modules/pgfmoduleshapes.code.tex:1126-1133`；定义 `pgfmanual-en-base-nodes.tex:672-675`、`pgfmanual-en-tikz-actions.tex:1060-1061` | 同是 `rectangle` 节点，但读的是 `\pgf@pathminx` 那一族：当前**路径**累积的框，不是整幅图。13–17 章没有一张 `codeexample` 用它（`:1063-1076` 那张用的是 `current bounding box`）；两处出现是影子缩放中心（`frontendlayer/tikz/libraries/tikzlibraryshadows.code.tex:28`）与 `path picture bounding box`（`pgfmanual-en-tikz-actions.tex:866-872`），分别由 `shadow` 的框心与 `group clip=` 覆盖 |
 | `trim left` / `trim right` | `pgfmanual-en-tikz-actions.tex:1088`、`:1141` | 收一个长度或坐标，只用它的横坐标；"discard everything which is left of" 是说不进图的尺寸，画出来的仍在，由外层裁；`default` 复位；竖直方向归 `baseline` |
 | 图框什么时候记点 | `basiclayer/pgfcorepathconstruct.code.tex:127-144`、`basiclayer/pgfcorepathusage.code.tex:116-127`、`frontendlayer/tikz/tikz.code.tex:1087-1090` | `\pgfpathmoveto` 在构造路径时更新画框，`\pgfusepath` 补描边的半个线宽。`overlay` 用 `\pgf@relevantforpicturesizefalse` 关闭更新。HXS 的测量规则见[图元与自动画框](04-ink.md#图元与自动画框)。 |
 | `path picture` | `pgfmanual-en-tikz-actions.tex:843-850`、`:875`、`:887`、`:901` | 填（`fill` / `pattern` / `shade`）做完之后开一个局部作用域，把路径临时装成裁剪路径，跑那段代码，作用域收掉以后再描边。三例：圆里一段字、圆与三角形上各一个叉（叉画的是 `path picture bounding box` 的两条对角线）、往形状里放一张外部图片 |
@@ -181,7 +188,7 @@
 
 | 项 | 位置 | 事实 |
 | --- | --- | --- |
-| `tips` | `pgfmanual-en-tikz-actions.tex:620-640`、`basiclayer/pgfcorepathusage.code.tex:136-141`、`:186` | 不画路径也能只放箭头尖（`:636`）；PGF 为此留了 `\pgf@up@draw@arrows@only` 一个分支（既不描也不填、但要尖），所以尖与描边是两份墨。这里写 `stroke=none arrow=…`，见 `04-ink.md` 的「尖是独一份的墨」。箭头形状归 `arrows.meta`，是具名的尖而不是描边的端点（我们这边也是了：`ir::Tip` 是十八种形之一，见[轮廓与定位](../spec/arrows.md#箭头的轮廓与定位)） |
+| `tips` | `pgfmanual-en-tikz-actions.tex:620-640`、`basiclayer/pgfcorepathusage.code.tex:136-141`、`:186` | 手册第 636 行只画箭头。`\pgf@up@draw@arrows@only` 在路径不描边也不填充时单独绘制箭头。HXS 的[箭头轮廓](../spec/arrows.md#箭头的轮廓与定位)也单独计入[画框](04-ink.md#尖是独一份的墨)，见[只画箭头](../spec/arrows.md#只画箭头) |
 | `tips` 的取值与零长的路径 | `pgfmanual-en-tikz-arrows.tex:145`、`:150-193` | 五个值 `true` / `proper` / `on draw` / `on proper draw` / `never`（`false` 同 `never`），初始 `on draw`；子路径的坐标全在一处时尖画在那一点上、朝上，只有 `proper` 抑制它们（`:188-193`）；`cycle` 或 `circle` 出现时哪儿都不画（`:172-175`） |
 | `arrows.meta` 的默认尺寸 | `libraries/pgflibraryarrows.meta.code.tex:903-910`、`:1032-1038`、`:1593-1597` | `Stealth` 取 `length = +3pt 4.5 .8`、`width' = +0pt .75` 和 `inset' = +0pt .325`。`Kite` 取 `+3.6pt +5.4`，宽和内缩量分别为长度的 0.5 和 0.25 倍。`Triangle` 由 `Stealth` 设零内缩和 60° 张角得到，`Turned Square` 由 `Kite` 设为等宽等长，内缩为长度的一半。 |
 | `arrows.meta` 的 `sep` | `basiclayer/pgfcorearrows.code.tex:494-498`、`pgfmanual-en-tikz-arrows.tex:1474-1502` | 省略 `sep` 时相邻的箭头首尾相接。写 `sep` 而省略值时取 `0.88pt .3 1`。两个箭头之间的间距取内侧箭头的 `sep`。 |

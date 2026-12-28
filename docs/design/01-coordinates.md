@@ -14,7 +14,7 @@ TikZ 在坐标内部接受 `shift`、`scale`、`rotate`，还用 `|-` 和 `-|` �
 引用名字的运算保留实参，等到布局时才在使用处的坐标系里求值，因此同一段位移可以随组转动。
 
 TikZ 的 `calc` 库按有无单位区分 `!0.5!` 与 `!1cm!`，再用另一个点表示投影
-（`pgfmanual-en-tikz-coordinates.tex:1159–1316`、`libraries/tikzlibrarycalc.code.tex:271,288`）。
+（`pgfmanual-en-tikz-coordinates.tex:1159–1316`、`frontendlayer/tikz/libraries/tikzlibrarycalc.code.tex:271,288`）。
 HelixExpr 的数值没有长度单位，HXS 用[三个函数](../HELIXLANG.md#点与坐标运算)区分比例、距离和垂足。
 旋转向量再按比例取点的等边三角形构造见手册同文件第 1288 行。
 
@@ -44,13 +44,13 @@ TikZ 的 `A and B` 以 B 为横向距离，HXS 的数组按横、纵坐标的次
 （`pgfmanual-en-tikz-coordinates.tex:919,945`）。编译器在生成 IR 前算出绝对坐标。
 每段三次曲线的两处相对控制点各有自己的[基准](../spec/paths.md#参考点和端点)。
 
-TikZ 的 `([turn]-45:1cm)` 以到达方向为横轴（同文件第 971 行）。
-解析器读完一段曲线的三个坐标后才把这段加入路径（`tikz.code.tex:373–386,3179–3197`），
+TikZ 的 `([turn]-45:1cm)` 以到达方向为横轴（`pgfmanual-en-tikz-coordinates.tex:971–977`）。
+解析器读完一段曲线的三个坐标后才把这段加入路径（`tikz.code.tex:373–386,3179–3223,3249–3254`），
 所以三个位置共用同一个到达方向。末端导数是末控制点指向终点的向量的三倍，可用该向量确定下一段的方向。
 
 ### 接续上一笔的切向和圆弧
 
-手册第 147 页的三瓣图在相邻圆弧之间接入沿切向的直线（`pgfmanual-en-tikz-coordinates.tex:991–993`）。
+手册第 147 页的三瓣图在每条圆弧后接一段直线。前两段沿圆弧末端的切向，第三段从切向再转 30°（`pgfmanual-en-tikz-coordinates.tex:990–995`）。
 [接续上一笔](../spec/paths.md#接续上一笔)给出相同的构造。
 由末端倒推圆心的[计算](../../src/compile/resolve/coords.rs)对应 `\pgfpatharc`
 （`pgfcorepathconstruct.code.tex:274–276`）。弯曲连线的收尾切向对应 `tikzlibrarytopaths.code.tex:252–345`。

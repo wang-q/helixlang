@@ -177,11 +177,12 @@ PGF 默认用非零绕数填充（`pgfmanual-en-tikz-actions.tex:762,804,818–8
 [阴影示例](../spec/painting.md#阴影)用[复合路径](01-coordinates.md#一条路径几段子路径)检查副本的填充规则。
 
 PGF 的 `circular drop shadow` 在画原路径前先画一份放大、平移、边缘逐渐透明的副本
-（`tikzlibraryshadows.code.tex:13–28,69–81`）。[HXS 的副本](../../src/compile/path/decorate.rs)
+（`tikzlibraryshadows.code.tex:24–32,62–72`）。[HXS 的副本](../../src/compile/path/decorate.rs)
 取已经生成的轮廓，所以锯齿圆的影子也有锯齿。开口路径取它围成的面。
 [圆弧测试](../../tests/shadow.rs)用四分之一圆区分弧的包围盒中心和圆心，放大以包围盒中心为准。
 
-手册第 189 页星形阴影的实测停点约为 0.86 与 0.96，两端的偏差都小于半个像素。
+手册第 189 页的[锯齿圆](09-chapter-account.md#decorating-and-morphing-a-path)把阴影倍率从默认的 1.1 改为 1.05。
+实测阴影的淡出起点与终点约为半径的 0.86 和 0.96 倍。
 计算采用声明值 0.85 和 1（`pgflibraryfadings.code.tex:44–47`）。
 PGF 先执行 `preaction`，之后才应用路径的不透明度（`tikz.code.tex:248,2230,2286`）。
 HXS 也按此顺序处理，副本与原图元可以在[透明组](#透明组的交叠处)里一起淡出。
