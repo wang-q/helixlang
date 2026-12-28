@@ -725,7 +725,7 @@ fn grouped_source() -> (&'static str, Vars) {
         .split_once("\n```")
         .unwrap()
         .0;
-    let rows = table::read(include_str!("../docs/topics/groups.tsv"))
+    let rows = table::read(include_str!("../docs/topics/groups/groups.tsv"))
         .unwrap()
         .rows;
     let vars = Vars::from([("groups".into(), rows)]);
@@ -891,6 +891,7 @@ fn inherited_group_marks_on_paths_report_the_actual_type() {
 fn grouped_symbols_follow_each_vertex_across_axis_changes() {
     let (source, vars) = grouped_source();
     let fixed = "min=3700, max=4300, grid=true";
+    assert!(source.contains(fixed), "missing axis options to vary");
     for (axis, right, last_x, omit_first) in [
         (fixed, 420, 330.5, false),
         (fixed, 520, 405.5, false),

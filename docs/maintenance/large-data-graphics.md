@@ -427,18 +427,17 @@ import("plot.hxs") as @plot;
 ]) as @rows;
 @series:present(@rows,@styles,"g") as @present;
 draw rect([0,0],[542,358], fill="bg");
-options(x_axis=options(min=3700, max=4300, grid=true)) as @xscale;
+options(min=3700, max=4300, grid=true) as @xscale;
 draw text([16,334],"A    Mean GC", anchor="west", size=14);
-draw reduce(@present, chart([62,207],[420,312], style=@xscale,
+draw reduce(@present, chart([62,207],[420,312], x_axis=@xscale | with(inner=true),
     y_axis=options(min=10, max=60, ticks=options(step=10, suffix="%"))), (c,s) => @series:add(@c,@rows,"g","x","gc",@s,true));
 draw text([16,157],"B    Windows", anchor="west", size=14);
-draw reduce(@present, chart([62,46],[420,138], style=@xscale,
+draw reduce(@present, chart([62,46],[420,138], x_axis=@xscale | with(title="Bin center (kb)"),
     y_axis=options(min=400, max=900, ticks=options(step=100))), (c,s) => @series:add(@c,@rows,"g","x","n",@s,false));
-draw text([242,10],"Bin center (kb)", size=11);
 ```
 
 ```console
-$ target/debug/hxs out/layers/panels.hxs --data docs/topics/groups.tsv
+$ target/debug/hxs out/layers/panels.hxs --data docs/topics/groups/groups.tsv
 ```
 
 第一行 `kb=3750` 展开为两行。横坐标均为 `62 + (3750 − 3700) × 358 / 600`，约 91.8333。纵坐标用各面板给出的显式范围计算。
@@ -448,11 +447,11 @@ $ target/debug/hxs out/layers/panels.hxs --data docs/topics/groups.tsv
 | neg | 23.5918 | 235.54278 | 659 | 93.656 |
 | pos | 54.7143 | 300.90003 | 672 | 96.048 |
 
-两面板各画 2 条数据折线、10 个样本标记，上面板另有 2 个图例标记。每个标记含一个圆和一条短横线。实测图宽 542、高 358，共 122 个图元，与分组统计案例的输出逐字节一致。下面的命令取[分组统计](../topics/groups.md#长表与样式表)的第一个代码块作独立对照。
+两面板各画 2 条数据折线、10 个样本标记，上面板另有 2 个图例标记。每个标记含一个圆和一条短横线。实测图宽 542、高 358，共 115 个图元，与分组统计案例的输出逐字节一致。下面的命令取[分组统计](../topics/groups.md#长表与样式表)的第一个代码块作独立对照。
 
 ```sh
 awk '/^```hxs$/ { take=1; next } take && /^```$/ { exit } take' docs/topics/groups.md > out/layers/orig.hxs
-target/debug/hxs out/layers/orig.hxs --data docs/topics/groups.tsv
+target/debug/hxs out/layers/orig.hxs --data docs/topics/groups/groups.tsv
 cmp out/layers/orig.svg out/layers/panels.svg
 ```
 
@@ -651,7 +650,7 @@ $ target/release/hxs out/layers/main.hxs --work-limit 1000000 --profile --data o
 
 ### 共用一次分组
 
-[分组统计](../topics/groups.md)的两个面板使用同一批观测。展开宽表和筛选组各做一次。若两行横坐标相同，按 GC 均值排序和按窗口数排序可能得到不同的次序，因此每个面板分别调用 `series`。将下例保存为 `batch-panels.hxs`，传入 `--data docs/topics/groups.tsv`。
+[分组统计](../topics/groups.md)的两个面板使用同一批观测。展开宽表和筛选组各做一次。若两行横坐标相同，按 GC 均值排序和按窗口数排序可能得到不同的次序，因此每个面板分别调用 `series`。将下例保存为 `batch-panels.hxs`，传入 `--data docs/topics/groups/groups.tsv`。
 
 ```hxs
 import("lib/batch.hxs") as @batch;
@@ -669,14 +668,13 @@ import("lib/batch.hxs") as @batch;
 ]) as @rows;
 @batch:split(@rows,@styles,"g") as @parts;
 draw rect([0,0],[542,358], fill="bg");
-options(x_axis=options(min=3700, max=4300, grid=true)) as @xscale;
+options(min=3700, max=4300, grid=true) as @xscale;
 draw text([16,334],"A    Mean GC", anchor="west", size=14);
-draw @batch:by_group(chart([62,207],[420,312], style=@xscale,
+draw @batch:by_group(chart([62,207],[420,312], x_axis=@xscale | with(inner=true),
     y_axis=options(min=10, max=60, ticks=options(step=10, suffix="%"))), @batch:series(@parts,"x","gc",true));
 draw text([16,157],"B    Windows", anchor="west", size=14);
-draw @batch:by_group(chart([62,46],[420,138], style=@xscale,
+draw @batch:by_group(chart([62,46],[420,138], x_axis=@xscale | with(title="Bin center (kb)"),
     y_axis=options(min=400, max=900, ticks=options(step=100))), @batch:series(@parts,"x","n",false));
-draw text([242,10],"Bin center (kb)", size=11);
 ```
 
 ### 隔离追加、分组与写出

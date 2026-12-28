@@ -392,17 +392,23 @@
   function sync(s) {
     if (s.view !== "gallery") return;
 
+    // Old chapter-only links open at the first example of the merged section.
+    var figId = s.fig;
+    if (!figId && !figsOf(s.slug).length) {
+      if (s.slug === "gc-distribution") figId = "boxes-01";
+      if (s.slug === "gaps" || s.slug === "synt") figId = s.slug + "-01";
+    }
     var slug = s.slug && (s.slug === "all" || figsOf(s.slug).length)
       ? s.slug
       : firstTopic;
     // A shared link can name a figure that has moved to a different page.
-    if (s.fig && slug !== "all") {
+    if (figId && slug !== "all") {
       var owner = DATA.pages.find(function (page) {
-        return page.figs.some(function (fig) { return fig.id === s.fig; });
+        return page.figs.some(function (fig) { return fig.id === figId; });
       });
       if (owner) slug = owner.slug;
     }
-    var changed = slug !== state.slug || (s.fig && state.stmt);
+    var changed = slug !== state.slug || (figId && state.stmt);
 
     if (changed) {
       state.slug = slug;
@@ -415,7 +421,7 @@
     rendered = true;
     renderCards();
 
-    if (s.fig) window.requestAnimationFrame(function () { focusFig(s.fig); });
+    if (figId) window.requestAnimationFrame(function () { focusFig(figId); });
   }
 
   badgeEl.textContent = allFigs().length;

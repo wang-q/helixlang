@@ -99,11 +99,19 @@ class HandbookTests(unittest.TestCase):
             self.assertEqual(chapter["topic"], category)
             self.assertNotIn("<!-- example ", chapter["text"])
         by_id = {item["id"]: item for item in catalog}
-        for key in ("boxes-01", "histogram-01", "histogram-02"):
-            fig = by_id[key]
-            self.assertEqual(fig["slug"], "gc-distribution")
-            self.assertTrue(fig["section"].startswith("topics/gc-distribution.md#"))
-            self.assertEqual(fig["table"], "topics/gc-distribution/" + key.split("-")[0] + ".tsv")
+        for page, tables in {
+            "windows": ["windows", "gaps"],
+            "groups": ["groups"] * 8 + ["boxes", "histogram", "histogram"],
+            "composition": ["composition"] * 3,
+            "intervals": ["intervals"] * 3 + ["synt"],
+        }.items():
+            figs = [f for f in catalog if f["slug"] == page]
+            prefix = "topics/" if page == "composition" else f"topics/{page}/"
+            self.assertGreaterEqual(len(figs), len(tables))
+            for fig, name in zip(figs, tables):
+                self.assertTrue(fig["section"].startswith(f"topics/{page}.md#"))
+                self.assertEqual(fig["table"], prefix + name + ".tsv")
+                self.assertIn("@" + name, fig["source"])
         for key in ("boxes-03", "histogram-03"):
             self.assertNotIn("table", by_id[key])
             self.assertTrue(by_id[key]["section"].startswith("charts/"))

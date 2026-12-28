@@ -202,7 +202,7 @@ fn bands_require_ordered_samples() {
 
 #[test]
 fn window_gaps_split_the_line_and_keep_one_legend() {
-    let data = rows(include_str!("../docs/topics/gaps.tsv"));
+    let data = rows(include_str!("../docs/topics/windows/gaps.tsv"));
     let src = "draw chart([0,0],[340,100]) | line(data=@t, x='pos', y='gc', gap=1, legend=\"GC\");";
     let f = compile_with(src, &data).unwrap();
     let spans: Vec<_> = f
@@ -312,7 +312,7 @@ fn grouped_panels_share_plot_edges_with_different_label_widths() {
         .unwrap();
     let data = Vars::from([(
         "groups".into(),
-        table::read(include_str!("../docs/topics/groups.tsv"))
+        table::read(include_str!("../docs/topics/groups/groups.tsv"))
             .unwrap()
             .rows,
     )]);

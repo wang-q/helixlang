@@ -40,11 +40,21 @@ for (const [old, current] of [
   ["topics/bar.md#比较同一个月的两项读数", "charts/bar.md#比较同一个月的两项读数"],
   ["topics/boxes.md", "charts/boxes.md"],
   ["topics/histogram.md#直方图与密度图", "charts/histogram.md"],
-  ["topics/boxes.md#箱体与中位数", "topics/gc-distribution.md#箱体与中位数"],
-  ["topics/histogram.md#同一张箱表换三种画法", "topics/gc-distribution.md#同一张箱表换三种画法"],
+  ["topics/boxes.md#箱体与中位数", "topics/groups.md#箱体与中位数"],
+  ["topics/boxes.md#生成数据表", "topics/groups.md#生成分布表"],
+  ["topics/groups.md#总数最多的三个窗口", "topics/groups.md#总数最多的三个区间"],
+  ["topics/histogram.md#同一张箱表换三种画法", "topics/groups.md#同一张箱表换三种画法"],
+  ["topics/gc-distribution.md", "topics/groups.md#合并两组后的分布"],
+  ["topics/gc-distribution.md#两幅图共用横轴", "topics/groups.md#两幅图共用横轴"],
+  ["topics/gc-distribution.md#生成数据表", "topics/groups.md#生成分布表"],
+  ["topics/gaps.md", "topics/windows.md#缺失的二十七个起点"],
+  ["topics/gaps.md#生成数据表", "topics/windows.md#生成数据表"],
+  ["topics/synt.md", "topics/intervals.md#按区块编号配对"],
+  ["topics/synt.md#生成数据表", "topics/intervals.md#生成区块配对表"],
   ["topics/README.md#添加示例", "maintenance/figures.md#添加示例"],
 ]) {
   assert.equal(manualSection(chapters, old), current);
+  assert.ok(chapters.get(current.split("#")[0]).sections.some(s => s.id === current), current);
   assert.equal(manualSection(chapters, current), current);
 }
 assert.equal(manualSection(chapters, "topics/unknown.md#missing"), "topics/unknown.md#missing");

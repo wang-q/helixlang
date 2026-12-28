@@ -186,8 +186,11 @@ fn table_labels_are_rows_and_values_control_width() {
     let src = "draw chart([0,0],[300,180],y_axis=options(categorical=true),
             x_axis=options(min=0,max=3000))
         | bar(data=@intervals,x=map(@intervals,r => @r:end-@r:start+1),y='gene');";
-    let fig =
-        compile_with(src, &data("intervals", &doc("topics/intervals.tsv"))).unwrap();
+    let fig = compile_with(
+        src,
+        &data("intervals", &doc("topics/intervals/intervals.tsv")),
+    )
+    .unwrap();
     let v = bars(&fig, 300.);
     assert_eq!(v.len(), 6);
     corners(v[0], 0., 153., 106.2, 177.);
@@ -216,7 +219,7 @@ fn first_year_is_at_the_top_and_short_text_moves_outside() {
     assert_eq!(v.len(), 26);
     corners(v[0], 0., 502., 2.96, 518.);
     corners(v[21], 0., 82., 508.08, 98.);
-    let fig2 = topic("intervals", "gene-lengths");
+    let fig2 = topic("intervals/intervals", "gene-lengths");
     for (f, name, x) in [
         (&fig, "0.1%", 8.96),
         (&fig, "12.7%", 502.08),

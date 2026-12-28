@@ -76,7 +76,7 @@ const panels = file('../topics/groups.md').toString();
 const grouped = panels.split('```hxs\n')[1].split('\n```')[0];
 const [pair, chart] = file('../INTEGRATIONS.md').toString()
   .split('### 点标记\n')[1].split('```hxs\n').slice(1, 3).map(block => block.split('\n```')[0]);
-const panelData = {tables: {groups: file('../topics/groups.tsv').toString()}};
+const panelData = {tables: {groups: file('../topics/groups/groups.tsv').toString()}};
 const panelSvg = panels.split('<!-- fig grouped-panels -->\n')[1].split('<!-- /fig -->')[0];
 assert.equal(draw(grouped, panelData, true).plain_svg, panelSvg);
 assert.equal(draw(grouped, {...panelData, entry: 'plot.hxs', files: {}}).svg, panelSvg);

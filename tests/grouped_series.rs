@@ -85,8 +85,8 @@ fn inputs(n: usize, g: usize) -> Vars {
 
 #[test]
 fn connections_pair_rows_while_colors_follow_signal_columns() {
-    let source = block(GROUPS, "## 同一位置的两种信号");
-    let rows = table::read(include_str!("../docs/topics/groups.tsv"))
+    let source = block(GROUPS, "### 同一位置的两种信号");
+    let rows = table::read(include_str!("../docs/topics/groups/groups.tsv"))
         .unwrap()
         .rows;
     let actual = compile_with(source, &Vars::from([("groups".into(), rows)])).unwrap();
@@ -365,7 +365,7 @@ fn both_orders_match_their_original_series_and_scale_to_128_groups() {
 
 #[test]
 fn panels_match_the_independent_topic() {
-    let data = include_str!("../docs/topics/groups.tsv");
+    let data = include_str!("../docs/topics/groups/groups.tsv");
     let (header, rows) = data.split_once('\n').unwrap();
     let reversed = format!(
         "{header}\n{}",

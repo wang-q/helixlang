@@ -52,19 +52,54 @@ fn check(p: P, x: f32, y: f32) {
 }
 
 #[test]
+fn missing_window_leaves_the_same_gap_in_the_curve_and_the_strip() {
+    let src = block(
+        include_str!("../docs/topics/windows.md"),
+        "## 折线与色条对齐",
+    );
+    let data =
+        include_str!("../docs/topics/windows/windows.tsv").replace("44\t18\n", "");
+    let vars = Vars::from([("windows".into(), table::read(&data).unwrap().rows)]);
+    let fig = compile_with(src, &vars).unwrap();
+    let runs: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Line {
+                pts, closed: false, ..
+            } if pts.len() == 11 => Some(pts),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(runs.len(), 2);
+    let cells = bars(&fig);
+    assert_eq!(cells.len(), 22);
+    for (p, (a, b)) in runs.iter().flat_map(|r| r.iter()).zip(&cells) {
+        assert!((p.x - (a.x + b.x) / 2.).abs() < 0.001);
+    }
+    let width = cells[0].1.x - cells[0].0.x;
+    assert!((cells[11].0.x - cells[10].1.x - width).abs() < 0.001);
+}
+
+#[test]
 fn one_table_keeps_zero_bins_and_cumulative_totals() {
-    let rows = table::read(include_str!("../docs/topics/gc-distribution/histogram.tsv"))
+    fn staircase(fig: &Figure) -> &[P] {
+        fig.items
+            .iter()
+            .find_map(|item| match item {
+                Item::Line { pts, .. } if pts.len() == 31 => Some(pts.as_slice()),
+                _ => None,
+            })
+            .expect("15 pairs of endpoints and the origin")
+    }
+
+    let study = include_str!("../docs/topics/groups.md");
+    let rows = table::read(include_str!("../docs/topics/groups/histogram.tsv"))
         .unwrap()
         .rows;
     let vars = Vars::from([("histogram".into(), rows)]);
-    let fig = compile_with(
-        block(
-            include_str!("../docs/topics/gc-distribution.md"),
-            "## 同一张箱表换三种画法",
-        ),
-        &vars,
-    )
-    .unwrap();
+    let fig = compile_with(block(study, "### 同一张箱表换三种画法"), &vars).unwrap();
+    let shares = compile_with(block(study, "### 两幅图共用横轴"), &vars).unwrap();
     let counts = [
         0, 32, 345, 282, 679, 843, 735, 317, 272, 808, 1114, 722, 423, 90, 13,
     ];
@@ -72,15 +107,10 @@ fn one_table_keeps_zero_bins_and_cumulative_totals() {
     let centers = dots(&fig);
     assert_eq!(bins.len(), 14);
     assert_eq!(centers.len(), 15);
-    let steps = fig
-        .items
-        .iter()
-        .find_map(|item| match item {
-            Item::Line { pts, .. } if pts.len() == 31 => Some(pts),
-            _ => None,
-        })
-        .expect("15 pairs of endpoints and the origin");
+    let steps = staircase(&fig);
+    let percentages = staircase(&shares);
     check(steps[0], 0., -180.);
+    check(percentages[0], 62., 56.);
     let mut visible = bins.iter();
     let mut sum = 0;
     for (i, count) in counts.into_iter().enumerate() {
@@ -92,9 +122,15 @@ fn one_table_keeps_zero_bins_and_cumulative_totals() {
             check(*a, right - 30., 0.);
             check(*b, right, height);
         }
-        check(steps[2 * i + 1], right, -180. + sum as f32 * 0.015);
+        for (vertex, n) in [(2 * i + 1, sum), (2 * i + 2, sum + count)] {
+            check(steps[vertex], right, -180. + n as f32 * 0.015);
+            check(
+                percentages[vertex],
+                right + 62.,
+                56. + 94. * n as f32 / 6675.,
+            );
+        }
         sum += count;
-        check(steps[2 * i + 2], right, -180. + sum as f32 * 0.015);
     }
     assert_eq!(sum, 6675);
 }

@@ -43,12 +43,11 @@ fn data(name: &str, tsv: &str) -> Vars {
     Vars::from([(name.into(), table::read(tsv).unwrap().rows)])
 }
 
-// Bar guides use "page/table". Each case study here has one same-name table.
+// The input is the table path relative to the guide or case study directory.
 fn source(input: &str) -> (&str, &str, &str) {
-    match input.split_once('/') {
-        Some((page, name)) => ("charts", page, name),
-        None => ("topics", input, input),
-    }
+    let (page, name) = input.split_once('/').unwrap_or((input, input));
+    let section = if page == "bar" { "charts" } else { "topics" };
+    (section, page, name)
 }
 
 fn topic(input: &str, slug: &str) -> Figure {

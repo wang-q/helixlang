@@ -184,7 +184,7 @@ draw chart([0,0],[240,120], y_axis=options(min=0, max=6))
 `line` 按输入顺序连点。`gap` 以取对数前的横坐标为准，比较相邻两项横坐标之差的绝对值。
 超过阈值才断开。差值超出的部分若不大于 `gap × 10⁻¹²`，仍算相连。
 因此上例的 0.7 和 0.8 连在一起，0.8 到 1.1 之间断开。两段在图上的横向范围分别为 0 到 48 和 192 到 240。
-省略 `gap` 时连续绘制。孤立的样本用记号标出，各段共用一个图例。用表格中的相邻行确定分段见[缺行窗口](https://github.com/wang-q/helixlang/blob/main/docs/topics/gaps.md#缺失的二十七个起点)。
+省略 `gap` 时连续绘制。孤立的样本用记号标出，各段共用一个图例。用表格中的相邻行确定分段见[缺行窗口](https://github.com/wang-q/helixlang/blob/main/docs/topics/windows.md#缺失的二十七个起点)。
 
 `error` 是非负的误差量。误差端点为 `y − error` 和 `y + error`，两个结果都须有限。
 `scatter` 和普通折线在误差大于零处画竖线及两端的短横线。散点以及孤立的折线样本用 `mark="Diamond"` 等形状名选标记，默认 `"Circle"`。
@@ -1012,7 +1012,7 @@ draw chart([0,0],[240,120])
 
 三个高度为 3、1、0.5。矩形宽为 40、80、80，高为 120、40、20，面积比为 3∶2∶1。
 横坐标 120 至 160 之间没有箱。若要求数据单位下的面积之和等于 1，还要把高度除以总频数 6。总频数为零时不能这样归一化。
-同一张箱表的柱、点和阶梯见[直方图与累计计数](https://github.com/wang-q/helixlang/blob/main/docs/topics/gc-distribution.md#同一张箱表换三种画法)。
+同一张箱表的柱、点和阶梯见[直方图与累计计数](https://github.com/wang-q/helixlang/blob/main/docs/topics/groups.md#同一张箱表换三种画法)。
 
 ## 折线的插值
 

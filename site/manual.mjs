@@ -68,18 +68,33 @@ export function indexManual(reference) {
   return chapters;
 }
 
-// Resolve bookmarks made before chart guides and author instructions moved.
+// The first section and the table recipe can move to different headings.
+const mergedStudies = new Map([
+  ["topics/gaps.md", ["topics/windows.md", "缺失的二十七个起点", "生成数据表"]],
+  ["topics/gc-distribution.md", ["topics/groups.md", "合并两组后的分布", "生成分布表"]],
+  ["topics/synt.md", ["topics/intervals.md", "按区块编号配对", "生成区块配对表"]],
+]);
+
+// Resolve bookmarks made before chart guides, studies and author instructions moved.
 export function manualSection(chapters, id) {
   const [file, anchor] = id.split("#");
   if (!file.startsWith("topics/") || chapters.get(file)?.sections.some(s => s.id === id)) return id;
-  const paths = [file.replace(/^topics\//, "charts/")];
-  if (file === "topics/boxes.md" || file === "topics/histogram.md") paths.push("topics/gc-distribution.md");
-  if (file === "topics/README.md") paths.push("maintenance/figures.md");
-  for (const path of paths) {
+  const paths = [[file.replace(/^topics\//, "charts/"), anchor]];
+  const fromGuide = file === "topics/boxes.md" || file === "topics/histogram.md";
+  const study = mergedStudies.get(fromGuide ? "topics/gc-distribution.md" : file);
+  if (study) {
+    const [path, first, recipe] = study;
+    paths.push([path, anchor === "生成数据表" ? recipe : anchor || first]);
+  }
+  if (file === "topics/groups.md" && anchor) {
+    paths.push([file, anchor.replace("窗口", "区间")]);
+  }
+  if (file === "topics/README.md") paths.push(["maintenance/figures.md", anchor]);
+  for (const [path, section] of paths) {
     const chapter = chapters.get(path);
     if (!chapter) continue;
-    if (!anchor || anchor === chapter.title) return path;
-    const target = path + "#" + anchor;
+    if (!section || section === chapter.title) return path;
+    const target = path + "#" + section;
     if (chapter.sections.some(s => s.id === target)) return target;
   }
   return id;

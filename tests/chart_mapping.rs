@@ -240,7 +240,7 @@ fn duplicate_style_keys_fail_even_when_unused() {
         assert!(err[0].msg.contains("4, 3"), "{err:?}");
     }
     let bad = topic().replace("[\"key\",\"pos\"]", "[\"key\",\"neg\"]");
-    let data = table::read(include_str!("../docs/topics/groups.tsv")).unwrap();
+    let data = table::read(include_str!("../docs/topics/groups/groups.tsv")).unwrap();
     let err =
         compile_with(&bad, &Vars::from([("groups".into(), data.rows)])).unwrap_err();
     assert!(

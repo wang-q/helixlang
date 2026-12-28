@@ -118,8 +118,9 @@ fn each_cell_area_measures_its_fraction_of_all_four_markets() {
 
 #[test]
 fn widening_the_window_preserves_its_shares_but_changes_its_area() {
-    let slots = rects(&topic("groups", "window-area"));
-    let equal = bars(&topic("groups", "window-shares"), 400.);
+    let fig = topic("groups/groups", "window-area");
+    let slots = bars(&fig, 400.);
+    let equal = bars(&topic("groups/groups", "window-shares"), 400.);
     assert_eq!((slots.len(), equal.len()), (10, 10));
     let mut left = 0.;
     for (i, (a, b)) in [(659, 672), (723, 688), (655, 673), (497, 605), (628, 875)]
@@ -128,15 +129,20 @@ fn widening_the_window_preserves_its_shares_but_changes_its_area() {
     {
         let right = left + 400. * (a + b) as f32 / 6675.;
         let seam = 160. * a as f32 / (a + b) as f32;
-        corners(slots[2 * i], left, 0., right, seam);
-        corners(slots[2 * i + 1], left, seam, right, 160.);
+        corners(slots[i], left, 0., right, seam);
+        corners(slots[i + 5], left, seam, right, 160.);
+        let label = (3750 + 100 * i).to_string();
+        close(
+            text_positions(&fig, &label).next().unwrap().x,
+            (left + right) / 2.,
+        );
         close(equal[i].1.y, seam);
         close(equal[i].1.x - equal[i].0.x, 64.);
         left = right;
     }
     close(left, 400.);
-    let tsv = doc("topics/groups.tsv").replace("659\t672", "0\t0");
+    let tsv = doc("topics/groups/groups.tsv").replace("659\t672", "0\t0");
     for slug in ["window-area", "window-shares"] {
-        reject("groups", slug, &tsv, "3750");
+        reject("groups/groups", slug, &tsv, "3750");
     }
 }

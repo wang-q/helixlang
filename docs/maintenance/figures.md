@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 语法、选项和边界条件 | [规范分册](../spec/README.md) | [折线的插值](../spec/chart.md#折线的插值) |
 | 一类图形的画法与读数 | [图形与画法](../charts/README.md) | [折线的观测与连接次序](../charts/line.md#观测与连接次序) |
-| 数据来源、制表与结果核对 | [数据分析案例](../topics/README.md) | [缺行窗口](../topics/gaps.md) |
+| 数据来源、制表与结果核对 | [数据分析案例](../topics/README.md) | [缺行窗口](../topics/windows.md#缺失的二十七个起点) |
 
 按[写作约定](../WRITING.md)指出图里可以核对的位置。图形指南和数据案例中的每段 `hxs` 都要配图，规范分册也可以写独立的代码示例。
 带图的代码块后面成对写入 `fig` 和 `/fig` 注释，首次生成时两行之间留空。
@@ -36,7 +36,7 @@ draw point([60, 60],"p", dot=true);
 只供一幅图使用的少量数据，优先像[任务时段](../charts/bar.md#同一行保留多个时段)那样[写进图稿](../spec/data.md#在图稿中写表)。
 篇幅较长或多幅图共用的表保存在 TSV 中。[销量表](../charts/bar/sales.tsv)只有五行，[原值图和最小高度图](../charts/bar.md#按原值画柱)共用这五行。
 
-- 一篇的所有图都读同一张表时，把同名 TSV 放在文章旁边，如 `gaps.md` 和 [`gaps.tsv`](../topics/gaps.tsv)。
+- 一篇的所有图都读同一张表时，把同名 TSV 放在文章旁边，如 `composition.md` 和 [`composition.tsv`](../topics/composition.tsv)。
   省略 `data` 注释的图稿都会读入这张表，包括已经内嵌数据的图稿。
 - 一篇有多张表，或只有部分图需要外部表时，把 TSV 放在与文章同名的目录里。只在需要读表的 `hxs` 代码块前一行写 `<!-- data 表名 -->`，中间不留空行。
   例如[双城降雨](../charts/bar.md#并排与堆叠)里的 `<!-- data rain -->` 只给紧接着的图稿读入 [`bar/rain.tsv`](../charts/bar/rain.tsv)，表名为 `@rain`。
@@ -45,7 +45,7 @@ draw point([60, 60],"p", dot=true);
 
 在手册中核对图下的下载链接，再点「在线编译」重画。
 [三种鸢尾并排](../charts/boxes.md#三种鸢尾并排)的五数写在图稿里，图下没有 TSV 链接，保存源码后可以单独运行。
-[窗口 GC 含量的分布](../topics/gc-distribution.md#运行图稿)中，第一幅图下可以下载 `boxes.tsv`，后两幅图下可以下载 `histogram.tsv`。
+[窗口分组统计与分布](../topics/groups.md#运行图稿)中，按信号比较的图读 `groups.tsv`，箱线图读 `boxes.tsv`，两幅直方图读 `histogram.tsv`。
 
 ## 预览与导出
 
@@ -54,7 +54,7 @@ draw point([60, 60],"p", dot=true);
 ```console
 $ python3 tools/preview.py --page coordinates
 $ python3 tools/preview.py --page bar --only monthly-pairs
-$ python3 tools/preview.py --page gc-distribution
+$ python3 tools/preview.py --page groups --only boxes,histogram,histogram-series
 $ python3 tools/preview.py --page coordinates --only foot,turned --cols 2
 ```
 
@@ -66,9 +66,10 @@ $ python3 tools/preview.py --page coordinates --only foot,turned --cols 2
 图号用于[画廊和编辑器的链接](../gallery/README.md#地址与视图)，通常由文件主名和篇内带图示例的次序组成。
 图名取自 `fig` 注释，在篇内唯一。独立代码块不占图号。新图追加在已有图例之后，避免改变已发布的图号。
 
-[窗口 GC 分布](../topics/gc-distribution.md)中的三幅图保留了 `boxes-01`、`histogram-01` 和 `histogram-02`。
+[窗口 GC 分布](../topics/groups.md#合并两组后的分布)中的三幅图保留了 `boxes-01`、`histogram-01` 和 `histogram-02`。
 [箱线图](../charts/boxes.md)从 `boxes-02` 开始，[直方图](../charts/histogram.md)从 `histogram-03` 开始。
-跨篇移动图例时，用[画廊测试](../../tools/test_gallery.py)核对图号与图名的对应关系。
+[缺行窗口](../topics/windows.md#缺失的二十七个起点)和[共线区块](../topics/intervals.md#按区块编号配对)分别保留 `gaps-01` 和 `synt-01`。
+跨篇移动图例时，在[提取脚本](../../tools/gallery.py)的 `MOVED_FIGURES` 里登记原文件主名、新文章和图名，用[画廊测试](../../tools/test_gallery.py)核对图号与图名的对应关系。
 
 修改图稿后，先生成 SVG，再核对差异。只改说明文字时可跳过第一条命令。
 

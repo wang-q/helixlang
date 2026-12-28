@@ -171,7 +171,7 @@ fn group_styles_and_symbols_in_separate_libraries() {
     .into();
     let vars = Vars::from([(
         "groups".into(),
-        helixlang::table::read(include_str!("../docs/topics/groups.tsv"))
+        helixlang::table::read(include_str!("../docs/topics/groups/groups.tsv"))
             .unwrap()
             .rows,
     )]);

@@ -304,10 +304,10 @@ target/debug/hxs out/charts/shared_annotation.hxs -o out/charts/shared_annotatio
 
 ## 分组图实测
 
-用 [groups.tsv](../topics/groups.tsv) 的五行数据画两个面板。上图显示平均 GC，下图显示记录数。每个面板有两条各含五个样本的折线。
+用 [groups.tsv](../topics/groups/groups.tsv) 的五行数据画两个面板。上图显示平均 GC，下图显示记录数。每个面板有两条各含五个样本的折线。
 这里单独换算标记位置，另与[系列内的标记与图例](#系列内的标记与图例)比较。核对目标是改变轴范围时圆心与折线顶点仍然重合。
 
-将下面的图稿保存为 `out/review.hxs`，在仓库根目录运行 `cargo run --bin hxs -- out/review.hxs --data docs/topics/groups.tsv`。下表最后一行对应这份图稿。
+将下面的图稿保存为 `out/review.hxs`，在仓库根目录运行 `cargo run --bin hxs -- out/review.hxs --data docs/topics/groups/groups.tsv`。下表最后一行对应这份图稿。
 
 ```hxs
 3700 as @lo; 4300 as @hi;
@@ -468,7 +468,7 @@ draw group([
 
 ### 分组统计的手排对照
 
-复制[分组统计](../topics/groups.md)的长表图稿，把上面板的 `@add(@c,@k,"gc",true)` 改为 `@add(@c,@k,"gc",false)`。下方几行追加到图稿末尾，仍传入 `--data docs/topics/groups.tsv`。
+复制[分组统计](../topics/groups.md#长表与样式表)的长表图稿，把上面板的 `@series("gc",true)` 改为 `@series("gc",false)`。下方几行追加到图稿末尾，仍传入 `--data docs/topics/groups/groups.tsv`。
 
 ```hxs
 each [0,1] as @i {
@@ -529,7 +529,7 @@ each [0,1] as @i {
 | --- | --- | --- | --- | --- |
 | [共享范围](../charts/shared.md) | 按 `panel` 分为上、下子集 | 两个子集的并集 | 两个子集的误差端点并集 | 本例无图例 |
 | [分组统计](../topics/groups.md) | 两个面板使用同一组行，选不同列 | 共用固定范围 3700 至 4300 | 百分比 10 至 60，条数 400 至 900 | 第一面板列出共有的组 |
-| [直方图与累计计数](../topics/gc-distribution.md#两幅图共用横轴) | 同一张箱表，在两个面板读不同列 | 共用箱界 | 频数和累计数分别取范围 | 由标题区分统计量 |
+| [直方图与累计比例](../topics/groups.md#两幅图共用横轴) | 上图读频数，下图用累计数除以总数 | 共用箱界 | 频数 0 至 1200，累计比例 0 至 100% | 由标题区分统计量 |
 
 计算数据范围时，误差线取上下端点，直方图包含最后一个箱的右端，堆叠柱取正负两侧的累计高度。
 端帽、圆半径和描边用绘图单位，刻度和图例文字按字体量宽。它们会影响图稿外框，不扩大数据范围。
@@ -660,7 +660,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 | 输入 | 检查项 |
 | --- | --- |
-| [同一张箱表](../topics/gc-distribution.md#同一张箱表换三种画法) | 逐箱核对上下界与计数。首箱为零，15 个点、14 个可见矩形、31 个阶梯顶点，最大频数 1114，末级累计数 6675 |
+| [同一张箱表](../topics/groups.md#同一张箱表换三种画法) | 逐箱核对上下界与计数。首箱为零，15 个点、14 个可见矩形、31 个阶梯顶点，最大频数 1114，末级累计数 6675 |
 | [不等宽箱](../spec/chart.md#用面积表示频数) | 用面积表示频数时按宽度重算高度。三箱面积比为 3∶2∶1，检查中间空档和重叠区间的诊断 |
 | [对数轴上的均值](../spec/chart.md#均值的计算顺序) | 分别检查 50.5、1、10 三个中间值、两个标签和两个中心。把对数值 1 误作原值时，点落在下边界 |
 | [部分观测](../spec/chart.md#只画一部分观测时用哪些行求均值) | 核对四个中心。分别让原始点 100 和全表均值 35 越界，均须报告轴范围错误 |
@@ -669,7 +669,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 [裁切原折线](../spec/chart.md#保留穿过窗口边缘的部分折线)时，检查上边界两处交点，并与删行后直接连接、按 `gap` 断开的结果比较。
 在 SVG 和 PDF 中，窗口限制整组的显示范围。按两倍尺寸生成 400 × 400 的 PNG，最上面的 160 行全透明。终端不能放置裁切组内的文字，报告 `Terminal cannot place grouped or clipped labels`。
-真实[缺行窗口](../topics/gaps.md)的断线与单项图例另见[图表回归](../../tests/chart.rs)的 `window_gaps_split_the_line_and_keep_one_legend`。
+真实[缺行窗口](../topics/windows.md#缺失的二十七个起点)的断线与单项图例另见[图表回归](../../tests/chart.rs)的 `window_gaps_split_the_line_and_keep_one_legend`。
 
 ## 分层图的跨宿主与跨格式验收
 

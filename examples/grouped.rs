@@ -1,7 +1,7 @@
 //! Draw the grouped panels directly and compare them with the chart example.
 use helixlang::{Cut, Face, Font, figure_of, ir::*, palette, svg};
 
-const DATA: &str = include_str!("../docs/topics/groups.tsv");
+const DATA: &str = include_str!("../docs/topics/groups/groups.tsv");
 
 #[test]
 fn same_panels() {
@@ -100,9 +100,22 @@ fn panels() -> Figure {
                 ));
             }
             items.push(line(vec![P::new(at, base), P::new(at, base - 5.)], ink, 1.));
-            items.push(label(at, base - 20., kb.to_string(), Anchor::Center, 11.));
+            if panel == 1 {
+                items.push(label(at, base - 20., kb.to_string(), Anchor::Center, 11.));
+            }
         }
         items.push(line(vec![P::new(62., base), P::new(420., base)], ink, 1.));
+        if panel == 1 {
+            // Leave one row for the ticks and center the title in the next row.
+            let center = base - 9. - 1.5 * 13.2 - 5.;
+            items.push(label(
+                x(4000.),
+                center - 11. * half,
+                "Bin center (kb)",
+                Anchor::Center,
+                11.,
+            ));
+        }
         let y = |v: f64| {
             base + ((v - min as f64) / (5 * step) as f64 * height as f64) as f32
         };
@@ -166,6 +179,5 @@ fn panels() -> Figure {
             }
         }
     }
-    items.push(label(242., 10., "Bin center (kb)", Anchor::West, 11.));
     figure_of(items)
 }

@@ -61,32 +61,23 @@ class GalleryPages(unittest.TestCase):
             "projection": "cube split-depth plane-anchors",
             "windows": "gc-windows",
             "gaps": "gaps",
-            "groups": "grouped-panels",
-            "composition": "composition-panels",
-            "intervals": "gene-spans gene-structure",
+            "groups": ("grouped-panels paired-signals window-count window-totals "
+                       "window-peaks window-shares window-area window-pairs"),
+            "composition": "composition-panels base-trends base-rows",
+            "intervals": "gene-spans gene-structure gene-lengths",
             "synt": "synteny-blocks",
+            "boxes": ("boxes box grouped-box boxplot boxplot-outlier grouped-boxplot-outlier "
+                      "boxplot-1d polar-box density violin violin-polar"),
+            "histogram": ("histogram histogram-series histogram-widths histogram-binwidth "
+                          "histogram-stacked binx binx-color poisson"),
         }
+        # Figures can change chapters, but the original ID must still select the same example.
+        figures = {f["id"]: f["label"] for page in pages for f in page["figs"]}
+        self.assertEqual(len(figures), sum(len(page["figs"]) for page in pages))
         for slug, names in published.items():
             with self.subTest(slug=slug):
-                page, = [page for page in pages if page["slug"] == slug]
-                labels = names.split()
-                self.assertEqual([(f["id"], f["label"]) for f in page["figs"][:len(labels)]],
-                                 [(f"{slug}-{i:02d}", label) for i, label in enumerate(labels, 1)])
-
-        # The GC study now owns the first examples of two chart guides.
-        by_slug = {p["slug"]: p["figs"] for p in pages}
-        for slug, names, moved in [
-            ("boxes", "boxes box grouped-box boxplot boxplot-outlier grouped-boxplot-outlier "
-                      "boxplot-1d polar-box density violin violin-polar", 1),
-            ("histogram", "histogram histogram-series histogram-widths histogram-binwidth "
-                          "histogram-stacked binx binx-color poisson", 2),
-        ]:
-            study = [f for f in by_slug["gc-distribution"] if f["id"].startswith(slug + "-")]
-            self.assertEqual(len(study), moved)
-            labels = names.split()
-            figures = study + by_slug[slug]
-            self.assertEqual([(f["id"], f["label"]) for f in figures[:len(labels)]],
-                             [(f"{slug}-{i:02d}", label) for i, label in enumerate(labels, 1)])
+                for i, label in enumerate(names.split(), 1):
+                    self.assertEqual(figures[f"{slug}-{i:02d}"], label)
 
     def test_chart_examples_need_figures_and_distinct_page_names(self):
         with TemporaryDirectory() as tmp:
@@ -200,6 +191,13 @@ class DrawingTags(unittest.TestCase):
         self.assertEqual(statements_of(code), ["import", "as"])
         self.assertEqual(statements_of(code + "draw grid([0,0],[220,80],20);"),
                          ["import", "as", "draw", "grid"])
+
+    def test_frame_chart_is_drawn_but_theme_chart_is_a_style(self):
+        code = "draw @f:chart | with(style=@t:chart) | line(x=[0,1],y=[1,2]);"
+        self.assertEqual(statements_of(code), ["draw", "chart"])
+        self.assertEqual(statements_of("draw @f:chart | with(axes_only=true);"),
+                         ["draw", "chart"])
+        self.assertEqual(statements_of("@t:chart | with(size=12) as @style;"), ["as"])
 
     def test_constructors_in_bindings_pipelines_and_blocks(self):
         code = """

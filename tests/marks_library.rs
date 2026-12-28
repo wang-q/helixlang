@@ -139,7 +139,7 @@ fn grouped_panels_match_the_published_example_in_both_orders() {
         .0;
     assert!(bundled.contains(IMPORT));
     let body = bundled.replace(IMPORT, "");
-    let tsv = include_str!("../docs/topics/groups.tsv");
+    let tsv = include_str!("../docs/topics/groups/groups.tsv");
     let (header, rows) = tsv.split_once('\n').unwrap();
     let reversed = format!(
         "{header}\n{}",

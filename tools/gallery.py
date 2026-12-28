@@ -41,7 +41,8 @@ def statements_of(code):
     seen = []
     receiver = None
     loop = False
-    for previous, name, after in zip([";"] + words, words, words[1:] + [""]):
+    neighbors = zip([";"] + words, words, words[1:] + [""])
+    for i, (previous, name, after) in enumerate(neighbors):
         if name in (";", "{", "}"):
             receiver = None
             loop = False
@@ -53,6 +54,9 @@ def statements_of(code):
             if after == "=>":
                 continue
             loop = name == "each"
+        elif name == "chart" and previous == ":" and i >= 3 and words[i - 3] == "draw":
+            # A frame supplies the chart directly in "draw @frame:chart | ...".
+            receiver = name
         elif name in CONSTRUCTORS and after == "(" and previous != ":":
             # Only chart series and projected items share a constructor's
             # name in a pipeline. Named options are followed by an equals sign.
@@ -99,17 +103,23 @@ def figure_table(md, match):
     return sidecar
 
 
-# The first figures of both guides moved into the GC study. Keep their
-# published numbers and reserve that prefix when numbering the guides.
-GC_FIGURES = {"boxes": ("boxes",), "histogram": ("histogram", "histogram-series")}
+# Reserve the original numbers for examples now grouped into case studies.
+# Each entry names the receiving chapter and the labels in publication order.
+MOVED_FIGURES = {
+    "gaps": ("windows", ("gaps",)),
+    "boxes": ("groups", ("boxes",)),
+    "histogram": ("groups", ("histogram", "histogram-series")),
+    "synt": ("intervals", ("synteny-blocks",)),
+}
 
 
 def figure_id(slug, number, label):
-    if slug == "gc-distribution":
-        for original, labels in GC_FIGURES.items():
-            if label in labels:
-                return f"{original}-{labels.index(label) + 1:02d}"
-    return f"{slug}-{number + len(GC_FIGURES.get(slug, ())):02d}"
+    for original, (chapter, labels) in MOVED_FIGURES.items():
+        if slug == chapter and label in labels:
+            return f"{original}-{labels.index(label) + 1:02d}"
+        if slug == original:
+            number += len(labels)
+    return f"{slug}-{number:02d}"
 
 
 def build(src):

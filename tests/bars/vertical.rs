@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn one_series_keeps_the_centers_when_the_value_column_changes() {
     let src = example("topics/groups", "window-count");
-    let vars = data("groups", &doc("topics/groups.tsv"));
+    let vars = data("groups", &doc("topics/groups/groups.tsv"));
     for (key, values) in [
         ("nneg", [659, 723, 655, 497, 628]),
         ("npos", [672, 688, 673, 605, 875]),
@@ -121,7 +121,7 @@ fn ranking_a_window_selects_both_observations_and_keeps_ties() {
             [(628, 875), (723, 688), (655, 673)],
         ),
     ] {
-        let fig = topic("groups", slug);
+        let fig = topic("groups/groups", slug);
         assert_eq!(&texts(&fig)[..3], &labels);
         let rects = bars(&fig, 300.);
         assert_eq!(rects.len(), 6);
@@ -217,7 +217,7 @@ fn long_and_wide_tables_have_identical_bars_in_both_orientations() {
         .0
         .to_owned();
     let wide = example("topics/groups", "window-pairs");
-    let tsv = doc("topics/groups.tsv");
+    let tsv = doc("topics/groups/groups.tsv");
     let reversed = std::iter::once(tsv.lines().next().unwrap())
         .chain(tsv.lines().rev().take(5))
         .collect::<Vec<_>>()

@@ -34,7 +34,7 @@ $ hxs rank.hxs --data docs/charts/bar/letters.tsv -o out/rank.svg
 ### 保留最短的柱
 
 [单系列柱形](../spec/chart.md#一列读数画一组柱)按表中次序排列 26 个字母。纵轴的 0.01 对应 20 个逻辑像素。
-若读数来自分组后的记录数，见[每个窗口的记录数](../topics/groups.md#每个窗口的记录数)。
+若读数来自分组后的记录数，见[每个区间的记录数](../topics/groups.md#每个区间的记录数)。
 
 ```hxs
 import("plot.hxs") as @plot;
@@ -1686,7 +1686,7 @@ draw concat(@c,[["items",@items]]);
 <!-- /fig -->
 
 CA 最高的一根柱是 20 到 29 岁的 5,809,455 人。NY 的最高一项为 2,894,266，超过 FL 的 2,762,983。第三名和第四名互换，第五名 PA 和第六名 IL 也交换了位置。
-两个窗口的合计很接近时，选择方式还会改变入选名单，见[按总数取三个窗口](../topics/groups.md#总数最多的三个窗口)和[按单组取三个窗口](../topics/groups.md#单组记录最多的三个窗口)。
+两个区间的合计很接近时，选择方式还会改变入选名单，见[按总数取三个区间](../topics/groups.md#总数最多的三个区间)和[按单组取三个区间](../topics/groups.md#单组记录最多的三个区间)。
 
 ### 从上往下读总人口
 
@@ -4223,7 +4223,7 @@ each zip_strict(range(0,@n),@data,@ends) as [@i,@c,@end] {
 
 Auburn 有 7120 人，四地共 16000 人，第一列占宽度的 44.5%，右边界在横坐标 356。
 其中 Almond lovers 有 3840 人，占当地的 53.93%，第一格的面积占整图的 24%。
-对照[等宽列](../topics/groups.md#先比较各窗口的组成)和[变宽列](../topics/groups.md#用宽度表示窗口总数)，同样的组内比例可以对应不同的面积。
+对照[等宽列](../topics/groups.md#先比较各区间的组成)和[变宽列](../topics/groups.md#用宽度表示区间总数)，同样的组内比例可以对应不同的面积。
 
 把 Auburn 的 3840 换成负数，`row_by_key(if(@ok,[@entry],[]),…)` 会报 `Table has no row`，并带出 `Auburn, AL`。
 这里的 `@ok` 检查整个市场的四行数据。`map` 的序号指第几个市场，按市场名回查四行才能定位负数。

@@ -675,7 +675,7 @@ span 大于 0 且不超过 1。把 span 乘以样本数向下取整得到 k，�
 
 [两列计数](topics/groups.md#两列计数共用一条分类轴)已在同一行时，分别写两条 `bar` 即可。
 下面把五行展开成十行，和宽表逐项对照。输入已经是长表时，直接将长表交给 `@plot:data:split`。
-把入口保存为 `main.hxs` 后运行 `hxs main.hxs --data docs/topics/groups.tsv`。
+把入口保存为 `main.hxs` 后运行 `hxs main.hxs --data docs/topics/groups/groups.tsv`。
 
 ```hxs
 import("plot.hxs") as @plot;
@@ -750,7 +750,7 @@ $ python3 examples/grouped_grid.py main.hxs long.png < long.tsv
 
 ## Rust 调用方直接生成图元
 
-[分组图样例](../examples/grouped.rs)只使用公开接口。它读取[同一张表](topics/groups.tsv)，
+[分组图样例](../examples/grouped.rs)只使用公开接口。它读取[同一张表](topics/groups/groups.tsv)，
 在两个绘图区分别绘制平均 GC 含量和窗口数。运行以下命令可以生成 SVG 并与[分组统计图稿](topics/groups.md)比较。
 
 ```console
@@ -760,7 +760,7 @@ $ cargo test --no-default-features --example grouped
 
 使用 `compile_with` 时，`chart` 计算数据到坐标的映射，排列刻度和图例。直接生成 `Item` 时，
 调用方决定这些位置，并显式指定描边颜色和线宽。`Style::default()` 的描边和填充都为空。
-样例把标签中心的纵坐标减去 `字号 × Font::half()` 得到基线，横轴标题则直接给出基线。
+样例把标签中心的纵坐标减去 `字号 × Font::half()` 得到基线。两个面板共用横轴范围，刻度文字与题名只在下方显示。
 
 按绘制顺序将图元传给 `figure_of`，即可沿用编译器的画框计算。使用自定义字体时改用
 `figure_of_with`，排版时也要使用同一份字体。样例中的背景矩形将两幅图的总范围定为

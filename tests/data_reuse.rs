@@ -50,10 +50,39 @@ fn vars(text: &str) -> Vars {
 }
 
 #[test]
+fn nested_gene_annotations_follow_names_instead_of_row_numbers() {
+    let source = include_str!("../docs/topics/intervals.md")
+        .split_once("### 区间内部的两段注释")
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0;
+    let render = |data: &str| {
+        let inputs = Vars::from([("intervals".into(), table::read(data).unwrap().rows)]);
+        compile_with(source, &inputs).map(|fig| svg::to_svg(&fig))
+    };
+    let data = include_str!("../docs/topics/intervals/intervals.tsv");
+    let (header, rows) = data.split_once('\n').unwrap();
+    let reversed = rows.lines().rev().collect::<Vec<_>>().join("\n");
+    assert_eq!(
+        render(data).unwrap(),
+        render(&format!("{header}\n{reversed}")).unwrap()
+    );
+    assert!(render(&data.replace("matK", "other")).is_err());
+    assert!(render(&data.replace("psbA", "matK")).is_err());
+}
+
+#[test]
 fn window_summaries_cover_the_same_records() {
     let mut total = 0;
-    let groups = include_str!("../docs/topics/groups.tsv").lines().skip(1);
-    let boxes = include_str!("../docs/topics/gc-distribution/boxes.tsv")
+    let groups = include_str!("../docs/topics/groups/groups.tsv")
+        .lines()
+        .skip(1);
+    let boxes = include_str!("../docs/topics/groups/boxes.tsv")
         .lines()
         .skip(1);
     assert_eq!(boxes.clone().count(), groups.clone().count());
@@ -74,7 +103,7 @@ fn window_summaries_cover_the_same_records() {
         total += n;
     }
     let mut cumulative = 0;
-    for (i, row) in include_str!("../docs/topics/gc-distribution/histogram.tsv")
+    for (i, row) in include_str!("../docs/topics/groups/histogram.tsv")
         .lines()
         .skip(1)
         .enumerate()

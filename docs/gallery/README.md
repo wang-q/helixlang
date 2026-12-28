@@ -196,7 +196,7 @@ JSON 整数字面量按整数读取，带小数点或指数的数按浮点数读
 [多文件图稿](../INTEGRATIONS.md#多文件图稿)用 `entry` 指定源码缓冲区对应的入口文件名，
 `files` 按文件名给出其余文件的源码。传入 `files` 时必须给出 `entry`，不能在 `files` 里重复入口。
 
-若文章旁有同名 TSV，例如 [chart.tsv](../spec/chart.tsv) 或 [gaps.tsv](../topics/gaps.tsv)，
+若文章旁有同名 TSV，例如 [chart.tsv](../spec/chart.tsv) 或 [composition.tsv](../topics/composition.tsv)，
 `tools/gallery.py` 默认把这张表放在该页每张卡片的 `data` 中。
 [按图指定表格](../maintenance/figures.md#给图稿配表)时，卡片只带指定的表。
 技能包的 [render.mjs](../../skills/helixlang/tools/render.mjs) 将 `--data` 指定的表打包给同一入口。
