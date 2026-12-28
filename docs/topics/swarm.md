@@ -7,7 +7,7 @@
 B 组有七个 6 分。横向依次占据中间、右、左三个位置，再向两侧扩展。圆心至少相距 11，包含半径 5 和边线。
 
 ```hxs
-import("points.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-42,-43],[365,224],fill="bg",stroke="none");
 each [0,2,4,6,8,10] as @v {
     draw line([0,20*@v],[340,20*@v],stroke="#26384a");
@@ -17,7 +17,7 @@ each [[60,"A","#69d6c1",[2,3,3,4,4,4,4,4,5,5,6,6,7,8]],
       [170,"B","#9ab4ff",[1,2,4,5,6,6,6,6,6,6,6,7,8,9]],
       [280,"C","#ffac73",[3,5,5,6,7,7,8,8,8,8,9,9,9,10]]] as [@x,@id,@ink,@values] {
     map(@values,v=>20*@v) as @ys;
-    @s:swarm(@ys,11,45) as @offsets;
+    @plot:position:swarm(@ys,11,45) as @offsets;
     each zip_strict(@ys,@offsets) as [@y,@dx] {
         draw circle([@x+@dx,@y],5,fill=alpha(@ink,0.84),stroke="bg");
     }
@@ -93,7 +93,7 @@ each [[60,"A","#69d6c1",[2,3,3,4,4,4,4,4,5,5,6,6,7,8]],
 用行号产生固定偏移，半宽为 38。B 组的七个 6 分仍在同一高度。抖动不检查圆心间距，不能靠数可见的圆来确定样本量。
 
 ```hxs
-import("points.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-42,-43],[365,224],fill="bg",stroke="none");
 each [0,2,4,6,8,10] as @v {
     draw line([0,20*@v],[340,20*@v],stroke="#26384a");
@@ -103,7 +103,7 @@ each [[60,"A","#69d6c1",[2,3,3,4,4,4,4,4,5,5,6,6,7,8]],
       [170,"B","#9ab4ff",[1,2,4,5,6,6,6,6,6,6,6,7,8,9]],
       [280,"C","#ffac73",[3,5,5,6,7,7,8,8,8,8,9,9,9,10]]] as [@x,@id,@ink,@values] {
     map(@values,v=>20*@v) as @ys;
-    map(range(0,count(@ys)),i=>@s:jitter(@i,38)) as @offsets;
+    map(range(0,count(@ys)),i=>@plot:position:jitter(@i,38)) as @offsets;
     each zip_strict(@ys,@offsets) as [@y,@dx] {
         draw circle([@x+@dx,@y],5,fill=alpha(@ink,0.84),stroke="bg");
     }

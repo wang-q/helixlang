@@ -100,8 +100,8 @@ Expression work for main.hxs: budgets=2 charged=1200074 unattributed=0
   main.hxs:2:19  visits=1 exclusive=600004 inclusive=600004
 ```
 
-用 `hxs main.hxs --work-limit 1000000 --profile` 复跑，两个圆仍能画出。两次绘图参数求值各有一份额度，所以累计扣费可以超过 100 万。若在开头加上 `import("marks.hxs") as @m;`，库初始化和两次绘图共用一份额度，第二个圆会超限。
-报告用 `std:marks.hxs` 等名字标出内置库，项目文件使用项目内的路径。
+用 `hxs main.hxs --work-limit 1000000 --profile` 复跑，两个圆仍能画出。两次绘图参数求值各有一份额度，所以累计扣费可以超过 100 万。若在开头加上 `import("plot.hxs") as @plot;`，库初始化和两次绘图共用一份额度，第二个圆会超限。
+报告用 `std:plot.hxs`、`std:data/rows.hxs` 等名字标出内置库，项目文件使用项目内的路径。
 
 | 字段 | 含义 |
 | --- | --- |

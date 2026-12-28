@@ -1,18 +1,18 @@
 # 相关矩阵与散点矩阵
 
-两图共用四列模拟观测，每列九项。同行的 A 和 B 相加等于 100，C 是 A 离 5 的距离的平方，D 恒为 7。[矩阵库](../INTEGRATIONS.md#成对统计与共享尺度)按行号配对。
+两图共用四列模拟观测，每列九项。同行的 A 和 B 相加等于 100，C 是 A 离 5 的距离的平方，D 恒为 7。[`@plot:stat:cor`](../INTEGRATIONS.md#成对统计与共享尺度)按行号配对。
 
 ## 区分零相关和没有定义
 
 青色表示正相关，橙色表示负相关。A 与 B 的系数是 −1，A 与 C 的系数是 0。D 的方差为零，连对角格也标作 NA。
 
 ```hxs
-import("matrix.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-48,-30],[380,397],fill="bg",stroke="none");
 [[1,2,3,4,5,6,7,8,9],[99,98,97,96,95,94,93,92,91],
  [16,9,4,1,0,1,4,9,16],[7,7,7,7,7,7,7,7,7]] as @cols;
 ["A","B","C","D"] as @names;
-@s:cor(@cols) as @m;
+@plot:stat:cor(@cols) as @m;
 each range(0,4) as @i {
     92*(3-@i) as @y;
     draw text([-17,@y+43],item(@names,@i),size=14,anchor="center");
@@ -81,12 +81,12 @@ each range(0,4) as @i {
 列名指定横坐标，行名指定纵坐标。A 从 1 到 9，C 从 0 到 16，分别占 70 个逻辑像素。第三行第一格是一条 U 形点列，说明零相关仍可能有确定关系。D 的点落在面板中线，重合的点只看见一个。
 
 ```hxs
-import("matrix.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-48,-30],[380,397],fill="bg",stroke="none");
 [[1,2,3,4,5,6,7,8,9],[99,98,97,96,95,94,93,92,91],
  [16,9,4,1,0,1,4,9,16],[7,7,7,7,7,7,7,7,7]] as @cols;
 ["A","B","C","D"] as @names;
-@s:scale(@cols,70) as @p;
+@plot:scale:columns(@cols,70) as @p;
 each range(0,4) as @i {
     92*(3-@i) as @y;
     draw text([-17,@y+43],item(@names,@i),size=14,anchor="center");

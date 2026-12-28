@@ -7,7 +7,7 @@
 每对测量的差从 −1 到 3，均差为 1。横坐标 10.5 处的点来自 11 和 10。界限描述单对差异，均差本身的置信区间要另算。
 
 ```hxs
-import("agreement.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-47,-48],[384,238],fill="bg",stroke="none");
 each [-6,-4,-2,0,2,4,6] as @v {
     16*(@v+6) as @y;
@@ -22,7 +22,7 @@ draw text([180,-33],"Mean of A and B",size=12,anchor="center");
 
 [11,14,20,25,25,31,34,40,41,49,51] as @a;
 [10,14,18,22,26,30,34,38,42,46,50] as @b;
-@s:limits(@a,@b) as @r;
+@plot:stat:agreement(@a,@b) as @r;
 each [[@r:low,"#ffab76"],[@r:bias,"#63dcc2"],[@r:high,"#ffab76"]] as [@v,@ink] {
     draw line([0,16*(@v+6)],[360,16*(@v+6)],stroke=@ink,width=1.5);
 }
@@ -77,7 +77,7 @@ each @r:points as [@x,@y] {
 把 A 换成随读数增加而逐渐偏高的一列。差从 −4 增至 4，平均为零。两端的偏差方向相反，只看均差会遗漏这个变化。
 
 ```hxs
-import("agreement.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-47,-48],[384,238],fill="bg",stroke="none");
 each [-6,-4,-2,0,2,4,6] as @v {
     16*(@v+6) as @y;
@@ -92,7 +92,7 @@ draw text([180,-33],"Mean of A and B",size=12,anchor="center");
 
 [6,11,16,21,26,30,34,39,44,49,54] as @a;
 [10,14,18,22,26,30,34,38,42,46,50] as @b;
-@s:limits(@a,@b) as @r;
+@plot:stat:agreement(@a,@b) as @r;
 each [[@r:low,"#ffab76"],[@r:bias,"#63dcc2"],[@r:high,"#ffab76"]] as [@v,@ink] {
     draw line([0,16*(@v+6)],[360,16*(@v+6)],stroke=@ink,width=1.5);
 }

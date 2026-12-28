@@ -85,16 +85,17 @@ draw "profile"
 开发版 `hxs` 已内置 HXS 标准库。只复制可执行文件就能使用。将下面的图稿保存为 `main.hxs`，运行 `hxs main.hxs`。
 
 ```hxs
-import("marks.hxs") as @marks;
-draw @marks:dot("accent",3) | with(at=[10,10]);
-draw @marks:barred("warm",6,2) | with(at=[30,10]);
+import("plot.hxs") as @plot;
+draw @plot:geom:dot("accent",3) | with(at=[10,10]);
+draw @plot:geom:barred("warm",6,2) | with(at=[30,10]);
 ```
 
-不含 `/` 的文件名只查标准库。[标记库](library/marks.hxs)提供实心圆和带横线的圆，可用于[普通放置、散点和图例](docs/INTEGRATIONS.md#标记库)。
-用 `import("table.hxs") as @table;` 导入[表格库](library/table.hxs)，可把[柱状图的数据写进图稿](docs/topics/bar.md#保留最短的柱)。
-例如 `@table:rows(["id","x"],[["001",2],["002",3]]) as @rows;` 保留文本编号，系列用 `data=@rows` 取数。
+一条导入就能使用[绘图标准库](docs/FUNCTIONS.md#绘图标准库)的全部函数。按用途取字段。
+例如 `@plot:stat:boxplot(@values)` 计算须端和离群值，`@plot:geom:box` 用五个位置画箱体，离群值另画。
+循环中反复调用的函数可以提前取出，例如在 `each` 前写 `@plot:position:jitter as @jitter;`。
 
-用 `import("groups.hxs") as @groups;` 导入[分组库](library/groups.hxs)。`@groups:split(@rows,@styles,"panel")` 按 `panel` 列匹配样式表的 `key`，按样式次序返回有数据的组，保留组内行序。见[分组示例](docs/INTEGRATIONS.md#分组库)。
+[柱状图](docs/topics/bar.md#保留最短的柱)可把数据写进图稿。`@plot:data:rows(["id","x"],[["001",2],["002",3]]) as @rows;` 保留文本编号，系列用 `data=@rows` 取数。
+[分组](docs/INTEGRATIONS.md#按样式分组)时，`@plot:data:split(@rows,@styles,"panel")` 按 `panel` 列匹配样式表的 `key`，按样式次序返回有数据的组，保留组内行序。
 
 要用项目自己的函数，把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
 在同一目录将 `main.hxs` 改成下面的写法。
@@ -105,7 +106,7 @@ draw @dot([10,10]);
 draw @dot([30,10]);
 ```
 
-含 `/` 的路径相对于导入者所在的目录，不能越过项目根。项目里自定的标记库可写成 `./marks.hxs`。
+含 `/` 的路径相对于导入者所在的目录，不能越过项目根。与内置库同名的项目文件写成 `./plot.hxs`。
 Rust 和 WASM 可直接从一份源码使用标准库，另用虚拟文件表提供项目文件。
 
 ## 导出图形

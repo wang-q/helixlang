@@ -1,7 +1,7 @@
 # 19 分层图形语法的参考实现对照
 
 本篇暂存 Wickham 的论文笔记、各绘图库的源码位置和复核程序。文中的结论对应所列版本。
-查 HXS 的用法见[图表分册](../spec/chart.md)、[分组库](../INTEGRATIONS.md#分组库)和[多系列图稿的写法](../HXS-STYLE.md#哪些结果可以共用)。
+查 HXS 的用法见[图表分册](../spec/chart.md)、[按样式分组](../INTEGRATIONS.md#按样式分组)和[多系列图稿的写法](../HXS-STYLE.md#哪些结果可以共用)。
 HXS 的[分层图形验收](../maintenance/data-graphics.md#分层图形验收)和[规模对照](../maintenance/large-data-graphics.md#分组系列试稿)独立维护。
 
 用同一批小表核对各绘图库的读数。两组换成同色，折线仍要分开。折线只画 A，散点中的 B 仍要参与定轴。两个面板分别画纵轴时，纵坐标 5 所在的相对高度由各自的尺度决定。
@@ -11,6 +11,7 @@ HXS 的[分层图形验收](../maintenance/data-graphics.md#分层图形验收)�
 | 审阅内容 | 位置 |
 | --- | --- |
 | 论文中的图分别约束哪些决定 | [逐图读论文](#逐图读论文) |
+| 图稿要记几个库名，组内函数怎样选 | [一个入口怎样组织绘图函数](#一个入口怎样组织绘图函数) |
 | 图层、统计、尺度与图例怎样衔接 | [跟踪 ggplot2 的一次构建](#跟踪-ggplot2-的一次构建) |
 | 数据共用、内容相等与分面能否互相推出 | [Altair 怎样组合图层](#altair-怎样组合图层) |
 | 编码、变换、尺度和折线顶点的关系 | [G2 怎样从通道得到图形](#g2-怎样从通道得到图形) |
@@ -27,7 +28,7 @@ HXS 的[分层图形验收](../maintenance/data-graphics.md#分层图形验收)�
 
 ## 逐图读论文
 
-依据是本地 `ref/layered-grammar.pdf`，Hadley Wickham 的《A Layered Grammar of Graphics》。下表按论文中的图号定位。论文给出概念和例子，具体调用顺序在下一节按 ggplot2 4.0.5 核对。右栏是本项目的设计判断。
+依据是本地 `ref/layered-grammar.pdf`，Hadley Wickham 的《A Layered Grammar of Graphics》。下表按论文中的图号定位。论文给出概念和例子，具体调用顺序在[构建过程](#跟踪-ggplot2-的一次构建)按 ggplot2 4.0.5 核对。右栏是本项目的设计判断。
 
 | 章节与图 | 图中可以观察的关系 | HXS 的实验 |
 | --- | --- | --- |
@@ -36,7 +37,7 @@ HXS 的[分层图形验收](../maintenance/data-graphics.md#分层图形验收)�
 | §3 图 4 | Wilkinson 语法中的若干工作由宿主语言承担 | 宽表转长表、筛行和计算新列用 HelixExpr。几何边界、文字测量和输出位置由 HelixLang 处理 |
 | §3 图 5、9 | 比较 GPL 和 ggplot2 怎样把参数分给位置、几何与映射 | 一列可以用于分组而不占据一个坐标维度。先给各参数定义，再判断是否需要语法缩写 |
 | §3.1 图 6 | 区间可表现为柱、线段、误差线或连续带 | 一对上下界可供多种画法使用。现有对称误差接口只能表达其中一部分 |
-| §3.2 图 7 | 连续量可映射到大小或颜色，类别可映射到形状或颜色。最右一列同时有线和点 | [复合图例](#复合图例)按键组合样本。[连续色条](../INTEGRATIONS.md#散点与尺度库)与点共用量程和调色板 |
+| §3.2 图 7 | 连续量可映射到大小或颜色，类别可映射到形状或颜色。最右一列同时有线和点 | [复合图例](#复合图例)按键组合样本。[连续色条](../INTEGRATIONS.md#散点的位置与尺度)与点共用量程和调色板 |
 | §3.3 图 8 | 直角、半对数和极坐标中的轴与网格有不同形态 | 坐标系决定网格怎样画。通用网格外观函数不能替代坐标映射 |
 | §4 图 10 | 给已有散点添加拟合层，改变尺度会影响拟合所用的数据 | 记录统计接收的是原值还是变换后的值。点和拟合线可以共用位置尺度并使用不同的行数 |
 | §5 图 11、12 | 行军路线和城镇来自不同表。逐步补充地点，再调整外观映射 | 共用横纵坐标的含义，无需把城镇复制到每条路线记录上。路线的连接次序由行程决定 |
@@ -62,6 +63,54 @@ HXS 中 `chart | line(...) | scatter(...)` 生成两个系列。在论文的术�
 在 ggplot2 中，一次 `geom_line()` 可以在同一面板内按组画多条折线。现行 HXS 的分组试稿每组生成独立的折线系列。两个组、两种几何、两个面板，一共追加八个系列。若一个组只剩一个点，两个面板各少一条折线系列。系列数变化不应改变另一个组的标记。
 
 还有一个次序差异。先画整层折线再画整层散点，顺序是“甲线、乙线、甲点、乙点”。现有分组图按组追加，顺序为“甲线、甲点、乙线、乙点”。乙线穿过甲点时，第二种会盖住甲点。导入版先保持已有结果。若目标是所有点都在折线上方，可对同一份分组结果分两次遍历。这个例子决定了按组取数据的函数应能独立使用。
+
+## 一个入口怎样组织绘图函数
+
+论文 §3 图 4 把数据及映射、层、尺度、坐标系和分面列为图形的组成部分。一个层可以有自己的数据和映射，
+也有统计变换、几何对象和位置调整。这些概念能帮助查找函数。至于装入几个文件、每个文件里放哪些函数，
+要分别查各项目给图稿的入口、函数索引和源码。以下路径相对 `ref/`。
+
+### 加载方式和函数索引
+
+| 项目 | 图稿从哪里取得函数 | 源码如何组织 |
+| --- | --- | --- |
+| ggplot2 4.0.5 | `ggplot2-4.0.5/README.Rmd` 用 `library(ggplot2)`。`NAMESPACE` 导出各组函数 | `_pkgdown.yml` 的索引在层内分几何、统计和位置调整，另列尺度、图例、坐标、分面和主题。`R/layer.R` 说明怎样替换层的默认组件 |
+| Altair 6.4.0 | `altair-6.4.0/altair/__init__.py` 经 `vegalite/__init__.py` 公开同一组版本化接口。示例写 `import altair as alt` | `altair/vegalite/v6/api.py` 提供 `transform_bin`、`resolve_scale`、`facet` 和 `layer`。`schema/mixins.py` 定义 `mark_bar`、`mark_boxplot` 等标记方法 |
+| G2 5.4.9 | `g2-5.4.9/src/index.ts` 把标准库装到 `Chart`。`src/lib/std.ts` 合并地理、图布局、常用图和核心组件 | `src/lib/core.ts` 按 `mark`、`transform`、`scale`、`coordinate`、`legend`、`composition`、`theme` 等名字登记组件。`lib/plot.ts` 和 `lib/graph.ts` 分开提供箱线图与桑基图等复合标记 |
+| CeTZ 0.5.3 | `cetz-0.5.3/src/lib.typ` 导出 `draw` | `src/draw.typ` 从 `draw/grouping.typ`、`transformations.typ`、`styling.typ`、`shapes.typ` 等文件逐个挑选名字 |
+| PGF 3.1.12 | `pgf_3.1.12.tds/tex/generic/pgf/frontendlayer/tikz/libraries/datavisualization/` 中的主库提供多种画法 | `tikzlibrarydatavisualization.code.tex` 的 `visualize as line`、`scatter`、`rectangles` 可共用轴。`.polar`、`.barcharts`、`.sparklines` 分别加载主库再扩充 |
+| gnuplot 6.0.6 | 同一条 `plot` 命令可以指定平滑和绘制样式 | `gnuplot-6.0.6/src/tables.c` 分别查平滑方法和绘制样式。`src/interpol.c` 处理核密度估计 |
+
+ggplot2 的函数名前缀适合在同一环境中搜索。Altair 和 G2 的用户沿对象调用方法。
+HXS 已有按键取值的记录和 `as` 绑定，因而用一个记录公开若干组函数。
+CeTZ 的选择性导出还允许同一份实现支撑多组公开函数。PGF 按需增加扩展的做法能减少初始加载量，
+在 HXS 里另设入口则会增加多层图稿要写的导入数。两种开销见[绘图标准库的分工](../DESIGN.md#绘图标准库的分工)和[计量结果](../maintenance/hxs-libraries.md#循环取函数)。
+
+### 从一幅图追到可替换的步骤
+
+1. 论文 §6.1 图 13 改箱宽，图 14 换表示计数的方法。
+   `ggplot2-4.0.5/R/geom-histogram.R` 和 `R/geom-freqpoly.R` 都选 `stat = "bin"`，
+   前者选 `GeomBar` 和堆叠，后者选 `GeomPath` 和原位置。G2 的 `site/examples/general/histogram/demo/histogram.ts` 把 `binX` 交给区间标记。
+   Altair 的 `examples/arguments_syntax/scatter_with_histogram.py` 在横向组合后做一次 `transform_bin`，让两幅图都能读到箱号。
+   HXS 的[分箱示例](../FUNCTIONS.md#绘图标准库)把 `stat:bin` 的结果绑定一次。空箱在表中占一行，换成点后在零线上仍能找到它。
+2. `ggplot2-4.0.5/R/geom-boxplot.R` 可以用默认的 `boxplot` 统计，也可以接收五个位置。
+   `g2-5.4.9/src/mark/boxplot.ts` 按是否显示离群点选择一项箱体或箱体和点两项，须端的取法随之改变。
+   HXS 的 `stat:boxplot` 给出须端、四分位数和离群值。`geom:box` 只用五个位置，离群点另画。
+   `layout:raincloud` 同时计算半侧密度、箱线和样本的位置，调用者仍可分别取出各部分。
+3. 论文第 11 页表 7 将 `jitter` 列入统计变换，§3.1.4 又把这项操作放在位置调整中。
+   `ggplot2-4.0.5/R/position-jitter.R` 将它和堆叠并列。G2 在 `src/lib/core.ts` 登记 `transform.jitter`。
+   HXS 按行号给出固定偏移，样本值和组内计数保持原样，因而归在 `position`。统计必须取原始读数时可以直接复用原列。
+4. §6.2 图 15 比较等半径变角度和等角度变半径，图 16 把柱高转为极径。
+   HXS 的 `coord:slices` 分配角度。要使扇环面积与读数成比例，`scale:sector_radius` 要计入内半径的平方。
+   `geom:sectors` 接收已经求出的角度和半径。常用组合 `geom:pie` 和 `geom:rose` 保留为构造图元的函数。
+5. §6.3 图 17 至 19 将对数变换分别放在数据、尺度和坐标三个位置。ggplot2 的尺度变换可以发生在拟合之前。
+   HXS 的 `stat:linear` 只接收图稿传给它的列。要对读数的对数拟合，就把对数列传入。
+   单独更改 `chart` 的轴不能改变此前计算好的回归系数。
+
+图 4 没有规定主题或流量布局怎样编写。HXS 把纸面和屏幕共用的一组默认外观放在 `theme`。
+在桑基图里，节点和连接带的端口要由整张边表共同决定。G2 的 `src/mark/sankey.ts` 从布局结果中构造节点和带。
+HXS 用 `layout:sankey` 给出位置与厚度，`geom:ribbon` 根据端口画带。多幅视图分配绘图区的工作仍由 `facet` 完成。
+这两种分工可以分别在[流量图](../topics/flows.md)和[分面图](../topics/panels.md)中核对。
 
 ## 跟踪 ggplot2 的一次构建
 
@@ -1034,8 +1083,8 @@ for (const [x,y,facet] of [[{},{},true], [{},{facet:false},true],
 | `layered-grammar.pdf` 与 `ggplot2-4.0.5/` | 哪些是数据映射、统计、位置、尺度、图例和分面的问题 | 先检查数据和计算次序，再比较最终几何 |
 | `altair-6.4.0/altair/vegalite/v6/` | 如何组合子图，哪些字段属于外层，哪些属于各层 | 分别查构造时的数据对象、导出的数据引用、编译后的统计和最终读数 |
 | `g2-5.4.9/src/` 下的 `composition/`、`runtime/`、`transform/`、`mark/` | 数据列、通道、系列、尺度与图例样本如何对应 | 分开核对组内索引、变换后的列、视图内共用的尺度和面板间同步的范围 |
-| `gnuplot-6.0.6/src/graphics.c` 的 `plot_points` 和 `boundary.c` 的图例处理 | 逐点大小和图例代表值是否一致 | [面积图例](../INTEGRATIONS.md#散点与尺度库)按指定的原值计算半径 |
+| `gnuplot-6.0.6/src/graphics.c` 的 `plot_points` 和 `boundary.c` 的图例处理 | 逐点大小和图例代表值是否一致 | [面积图例](../INTEGRATIONS.md#散点的位置与尺度)按指定的原值计算半径 |
 | `pgf_3.1.12.tds/tex/generic/pgf/` 下的 `pgflibraryplothandlers.code.tex`、`pgflibraryplotmarks.code.tex` | 标记的局部形状和样本位置怎样分离 | 改轴范围时标记的局部尺寸保持不变 |
 | `cetz-0.5.3/src/mark-shapes.typ`、`src/lib.typ` | 局部形状的构造和库的公开入口 | 只导出调用方需要的函数，保持文件可独立导入 |
 
-PGF 的 `pgflibraryplothandlers.code.tex:972–992` 在样本处平移后执行标记，CeTZ 的 `get-mark` 查名字与默认选项。它们和 gnuplot 的标记比较见[标记库的边界](../DESIGN.md#标记库的边界)。决定样本画在哪一组、哪一层和哪一项图例时，回到上文的数据和绘制次序核对。
+PGF 的 `pgflibraryplothandlers.code.tex:972–992` 在样本处平移后执行标记，CeTZ 的 `get-mark` 查名字与默认选项。它们和 gnuplot 的标记比较见[点标记的边界](../DESIGN.md#点标记的边界)。决定样本画在哪一组、哪一层和哪一项图例时，回到上文的数据和绘制次序核对。

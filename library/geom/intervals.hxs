@@ -27,4 +27,28 @@
      circle([@b,0],if(@a==@b,3,5),fill=@right,stroke="none")]))) as @pair;
 ((a,b,ink)=>group(concat(@link(@a,@b,@ink),
     [circle([@b,0],5,fill=@ink,stroke="none")]))) as @stem;
-[["positions",@positions],["interval",@interval],["pair",@pair],["stem",@stem]]
+
+// Open, high, low, close in this order, in data or drawing units.
+(row=>{
+    @row as [@o,@h,@l,@c];
+    filter([@row],r=>all(@r,v=>is_finite(@v)) and @l<=min([@o,@c])
+        and @h>=max([@o,@c])) as [@valid];
+    @valid
+}) as @ohlc;
+((row,domain,height)=>{
+    @domain as [@a,@b];
+    filter([@ohlc(@row)],r=>is_finite(@height) and @height>0 and is_finite(@a)
+        and is_finite(@b) and @b>@a and is_finite(float(@b)-@a)
+        and min(@r)>=@a and max(@r)<=@b) as [@values];
+    map(@values,v=>(float(@v)-@a)/(float(@b)-@a)*@height)
+}) as @prices;
+((ys,width,ink)=>{
+    @ohlc(@ys) as [@o,@h,@l,@c];
+    filter([@width/2],v=>is_finite(@v) and @v>0) as [@r];
+    group(concat(if(@l==@h,[],[line([0,@l],[0,@h],stroke=@ink,width=1.5)]),
+        [if(@o==@c,line([-@r,@c],[@r,@c],stroke=@ink,width=2),
+            rect([-@r,min([@o,@c])],[@r,max([@o,@c])],fill=@ink,stroke="none"))]))
+}) as @candle;
+
+[["positions",@positions],["interval",@interval],["pair",@pair],["stem",@stem],
+ ["prices",@prices],["candle",@candle]]

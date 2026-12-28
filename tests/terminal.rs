@@ -448,8 +448,8 @@ fn vertical_labels_follow_reading_order_and_reserve_whole_characters() {
 
 #[test]
 fn publication_paper_leaves_space_between_terminal_marks() {
-    let src = r##"import("themes.hxs") as @themes;
-        @themes:paper(420,260,14) as @t;
+    let src = r##"import("plot.hxs") as @plot;
+        @plot:theme:paper(420,260,14) as @t;
         page @t:page;
         draw @t:background;
         draw chart([75,65],[395,235],style=@t:chart,

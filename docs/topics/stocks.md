@@ -1,13 +1,13 @@
 # K 线与股票图
 
-[交易库](../INTEGRATIONS.md#小图与交易库)按开盘、最高、最低、收盘的次序取值。影线给出全日范围，实体连接开收。图中蓝绿色代表上涨，橙色代表下跌。
+[`@plot:scale:prices`](../INTEGRATIONS.md#迷你图与交易图)按开盘、最高、最低、收盘的次序取值。影线给出全日范围，实体连接开收。图中蓝绿色代表上涨，橙色代表下跌。
 
 ## 交易日与成交量共用日期
 
 取 G2 的 basis 示例前六行，按 2015 年 11 月的日号排序。13 日与 16 日之间隔着周末，成交量柱和 K 线都空出两天。19 日从 8.18 涨到 8.32，影线从 7.98 到 8.33。成交量沿下图从零向上读。
 
 ```hxs
-import("stocks.hxs") as @lib;
+import("plot.hxs") as @plot;
 draw rect([-86,-173],[400,206],fill="bg",stroke="none");
 [[19,[8.18,8.33,7.98,8.32],1810],[18,[8.37,8.6,8.03,8.09],2790.37],
  [17,[8.7,8.78,8.32,8.37],3729.04],[16,[8.18,8.69,8.05,8.62],3095.44],
@@ -26,7 +26,7 @@ each [0,3000,6000] as @v {
 each @rows as [@day,@prices,@volume] {
     50*(@day-12) as @x;
     if(last(@prices)>first(@prices),"#5ed8ba","#fb9667") as @c;
-    draw group([@lib:candle(@lib:prices(@prices,[7.6,8.8],180),21,@c)],at=[@x,0]);
+    draw group([@plot:geom:candle(@plot:scale:prices(@prices,[7.6,8.8],180),21,@c)],at=[@x,0]);
     draw rect([@x-10,-110],[@x+10,-110+@volume/75],stroke="none",fill=alpha(@c,0.8));
     draw text([@x,-129],str(@day),size=12,anchor="center");
 }
@@ -83,10 +83,10 @@ draw text([175,-152],"November 2015",anchor="center",size=12);
 第二天的最高和最低价不同，开收都为 12。第三天四价都是 11。两天都画横线，只有第二天有影线。浅色折线逐日连接收盘价。
 
 ```hxs
-import("stocks.hxs") as @lib;
+import("plot.hxs") as @plot;
 draw rect([-68,-24],[372,176],fill="bg",stroke="none");
 [[10,13,9,12],[12,14,10,12],[11,11,11,11],[13,14,9,10],[10,12,8,11]]
-    | map(r=>@lib:prices(@r,[8,14],150)) as @rows;
+    | map(r=>@plot:scale:prices(@r,[8,14],150)) as @rows;
 each [8,10,12,14] as @v {
     draw text([-42,25*(@v-8)],str(@v),anchor="center",size=12);
     draw line([-20,25*(@v-8)],[344,25*(@v-8)],stroke="#23364c");
@@ -94,7 +94,7 @@ each [8,10,12,14] as @v {
 zip_strict([0,81,162,243,324],@rows) as @days;
 each @days as [@x,@p] {
     if(first(@p)==last(@p),"#b9a2ff",if(first(@p)<last(@p),"#5ed8ba","#fb9667")) as @ink;
-    draw group([@lib:candle(@p,26,@ink)],at=[@x,0]);
+    draw group([@plot:geom:candle(@p,26,@ink)],at=[@x,0]);
 }
 draw line(map(@days,([x,p])=>[@x,last(@p)]),stroke="text",width=1.3);
 ```

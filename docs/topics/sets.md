@@ -1,15 +1,15 @@
 # 韦恩图与集合交集图
 
-[集合库](../INTEGRATIONS.md#集合与流量库)按成员实际出现在哪些集合中计数。每个成员只归到一个区域。圆的位置用于区分归属，数量看区域内的数字或柱高。
+[`@plot:stat:regions`](../INTEGRATIONS.md#集合与流量)按成员实际出现在哪些集合中计数。每个成员只归到一个区域。圆的位置用于区分归属，数量看区域内的数字或柱高。
 
 ## 只给两个圆的交集填色
 
 A 中重复的 2 只计一次。3 和 4 同时在两组中，5、6、7 只在 B 中。用[区域布尔](../spec/paths.md#区域布尔)对两个有名字的圆求交，交集标 2。
 
 ```hxs
-import("sets.hxs") as @lib;
+import("plot.hxs") as @plot;
 draw rect([-166,-109],[166,131],fill="bg",stroke="none");
-@lib:regions([[1,2,2,3,4],[3,4,5,6,7]]) as @r;
+@plot:stat:regions([[1,2,2,3,4],[3,4,5,6,7]]) as @r;
 draw circle([-54,0],86,name="left",stroke="#60caff",width=2);
 draw circle([54,0],86,name="right",stroke="#ffa660",width=2);
 draw boolean("intersection","left","right",fill="#276c79",stroke="none");
@@ -40,9 +40,9 @@ draw text([64,105],"B",color="#ffa660",anchor="center");
 A 与 B 的公共成员是 4、5、6、7。只在 A 和 B 的有 2 个，三组都有的另有 2 个。七个数相加为 11。
 
 ```hxs
-import("sets.hxs") as @lib;
+import("plot.hxs") as @plot;
 draw rect([-168,-191],[168,152],fill="bg",stroke="none");
-@lib:regions([[1,2,3,4,5,6,7,8],[4,5,6,7,9,10],[6,7,8,10,11]]) as @r;
+@plot:stat:regions([[1,2,3,4,5,6,7,8],[4,5,6,7,9,10],[6,7,8,10,11]]) as @r;
 each [[-54,31,"#64caff"],[54,31,"#ffa660"],[0,-59,"#76e3bb"]] as [@x,@y,@c] {
     draw circle([@x,@y],90,stroke=@c,fill=alpha(@c,0.12),width=2);
 }
@@ -80,9 +80,9 @@ each [[-117,122,"A"],[117,122,"B"],[0,-168,"C"]] as [@x,@y,@name] {
 复用上图的成员，按人数降序排列。第一列只有 A 亮起，对应成员 1、2、3。由 A、B 两行都亮起的各列求和，仍得到 4。
 
 ```hxs
-import("sets.hxs") as @lib;
+import("plot.hxs") as @plot;
 draw rect([-68,-115],[380,155],fill="bg",stroke="none");
-@lib:regions([[1,2,3,4,5,6,7,8],[4,5,6,7,9,10],[6,7,8,10,11]]) as @r;
+@plot:stat:regions([[1,2,3,4,5,6,7,8],[4,5,6,7,9,10],[6,7,8,10,11]]) as @r;
 each [[0,"A"],[1,"B"],[2,"C"]] as [@i,@name] {
     draw text([-42,-26-30*@i],@name,anchor="center",size=13);
     draw line([-19,-26-30*@i],[349,-26-30*@i],stroke="#263d52");

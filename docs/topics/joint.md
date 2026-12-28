@@ -7,7 +7,7 @@
 两轴带宽均为 0.65，网格间距为 0.25。每个方格以网格位置为中心，颜色越亮表示密度越高。白点是原始观测，两个亮区沿左下到右上的方向分开。
 
 ```hxs
-import("distributions.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-42,-35],[350,276],fill="bg",stroke="none");
 [[1,1],[1.5,2],[2,1],[2,2],[2.5,1.5],[3,2],[3,3],[4,3],
  [5,4],[5,5],[5.5,4.5],[6,4],[6,5],[6.5,4.5],[7,4],[7,5]] as @pts;
@@ -22,7 +22,7 @@ each range(0,7) as @y {
 
 map(range(0,33),i=>@i/4) as @gx;
 map(range(0,25),i=>@i/4) as @gy;
-@s:kde2d(@xs,@ys,@gx,@gy,0.65,0.65) as @z;
+@plot:stat:kde2d(@xs,@ys,@gx,@gy,0.65,0.65) as @z;
 max(map(@z,row=>max(@row))) as @peak;
 each zip_strict(@gy,@z) as [@y,@row] {
     each zip_strict(@gx,@row) as [@x,@d] {

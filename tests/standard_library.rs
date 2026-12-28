@@ -1,23 +1,164 @@
-//! Standard libraries belong to the compiler, even in a virtual project.
+//! The embedded plot library and its dependencies are separate from project files.
 use helixlang::{
     Font, Library, Vars, WorkProfile, ast::Coord, compile, compile_files,
     compile_with_loader, compile_with_source_map, execute_with_profile,
     execute_with_row, expr::Value, parse, svg,
 };
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::{Path, PathBuf},
+};
 
-const MARK: &str = "// Header\nimport('marks.hxs') as @m;\ndraw @m:dot('accent',3);";
+const MARK: &str = "// Header\nimport('plot.hxs') as @m;\ndraw @m:geom:dot('accent',3);";
+
+fn fields(record: &Value) -> impl Iterator<Item = (&str, &Value)> {
+    let Value::List(entries) = record else {
+        panic!("Expected a record")
+    };
+    entries.iter().map(|entry| {
+        let Value::List(pair) = entry else {
+            panic!("Expected a pair")
+        };
+        let [Value::Text(key), value] = &pair[..] else {
+            panic!("Expected a named field")
+        };
+        (&**key, value)
+    })
+}
 
 #[test]
-fn every_library_source_is_importable_without_project_files() {
-    let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("library");
-    for entry in std::fs::read_dir(directory).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|ext| ext == "hxs") {
-            let name = path.file_name().unwrap().to_str().unwrap();
-            let source = format!("import('{name}') as @library; 1");
-            helixlang::execute(&source)
-                .unwrap_or_else(|errors| panic!("{name}: {errors:?}"));
+fn plot_exports_every_operation_once_under_its_role() {
+    let program = helixlang::execute("import('plot.hxs') as @p; @p").unwrap();
+    assert!(program.bindings().is_empty());
+    let mut exported = BTreeMap::new();
+    let mut roles = Vec::new();
+    for (role, group) in fields(program.result.as_ref().unwrap()) {
+        roles.push(role);
+        for (name, value) in fields(group) {
+            let Value::Lambda(f) = value else {
+                panic!("{role}:{name} is not a function")
+            };
+            assert_eq!(f.option_names().len(), 0, "{role}:{name}");
+            let key = format!("{role}:{name}");
+            assert!(
+                exported.insert(key.clone(), f.arity()).is_none(),
+                "Duplicate {key}"
+            );
         }
+    }
+    assert_eq!(
+        roles,
+        [
+            "data", "stat", "position", "geom", "scale", "coord", "layout", "facet",
+            "theme"
+        ]
+    );
+    assert_eq!(exported.len(), 88);
+
+    // The same index ships with the standalone skill. All arguments here are positional.
+    let mut documented = BTreeMap::new();
+    let index = include_str!("../docs/FUNCTIONS.md");
+    assert!(index.contains(&format!("绘图标准库的 {} 个函数", exported.len())));
+    let (_, plot) = index.split_once("\n## 绘图标准库\n").unwrap();
+    let mut groups = Vec::new();
+    for line in plot.lines() {
+        if let Some(title) = line.strip_prefix("### ") {
+            groups.push(title.split_whitespace().last().unwrap());
+        }
+        if let Some(call) = line.strip_prefix("| `@plot:") {
+            let (name, args) = call.split_once('(').unwrap();
+            assert_eq!(name.split_once(':').unwrap().0, *groups.last().unwrap());
+            let (args, _) = args.split_once(")`").unwrap();
+            let arity = args.split_terminator(',').count();
+            assert!(
+                documented.insert(name.to_owned(), arity).is_none(),
+                "Duplicate {name}"
+            );
+        }
+    }
+    assert_eq!(groups, roles);
+    assert_eq!(documented, exported);
+}
+
+#[test]
+fn the_bundled_sources_also_work_as_an_ordinary_relative_project() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("library");
+    let source = r#"import("./plot.hxs") as @p;
+        @p:stat as @stat;
+        [1,2,2,3,4,25] | @stat:boxplot() as @box;
+        draw @p:geom:box(10,6,@box:five,"warm");
+        @box:outliers"#;
+    let mapped = compile_with_loader(
+        "main.hxs",
+        source,
+        &Vars::new(),
+        Font::builtin(),
+        |path| Ok(path.into()),
+        |path| std::fs::read_to_string(root.join(path)).map_err(|e| e.to_string()),
+    )
+    .unwrap();
+    let embedded =
+        helixlang::execute(&source.replace("./plot.hxs", "plot.hxs")).unwrap();
+    assert_eq!(
+        mapped.execution().result,
+        Some(Value::List([Value::Int(25)].into()))
+    );
+    assert_eq!(embedded.result, mapped.execution().result);
+    assert_eq!(svg::to_svg(&embedded.figure), svg::to_svg(mapped.figure()));
+}
+
+fn library_sources() -> BTreeSet<PathBuf> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("library");
+    let mut dirs = vec![root.clone()];
+    let mut files = BTreeSet::new();
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "hxs") {
+                files.insert(path.strip_prefix(&root).unwrap().to_owned());
+            }
+        }
+    }
+    files
+}
+
+#[test]
+fn old_names_and_private_modules_are_not_public_imports() {
+    let old = "agreement areas bins contours distributions flows groups hexbin lines
+        marks matrix micro panels parallel points quantiles radial raincloud ranges
+        regression ridges scales sectors sets signals stages stocks survival table themes
+        vectors";
+    let mut private: BTreeSet<_> = old
+        .split_whitespace()
+        .map(|name| format!("{name}.hxs"))
+        .collect();
+    for path in library_sources() {
+        if path != Path::new("plot.hxs") {
+            private.insert(path.file_name().unwrap().to_str().unwrap().to_owned());
+        }
+    }
+    for path in private {
+        let source = format!("import('{path}') as @p; 1");
+        let error = &compile_with_loader(
+            "main.hxs",
+            &source,
+            &Vars::new(),
+            Font::builtin(),
+            |_| panic!("Unexpected project resolution for {path}"),
+            |_| panic!("Unexpected project read for {path}"),
+        )
+        .unwrap_err()[0];
+        assert!(
+            error
+                .diag
+                .msg
+                .contains(&format!("Unknown standard library `{path}`")),
+            "{error}"
+        );
+        assert!(error.diag.msg.contains("plot.hxs"), "{error}");
+        assert!(error.diag.msg.contains(&format!("./{path}")), "{error}");
     }
 }
 
@@ -26,15 +167,15 @@ fn a_local_namesake_and_a_standard_library_have_separate_identities() {
     let mut resolved = Vec::new();
     let mut read = Vec::new();
     let output = compile_with_loader(
-        "groups.hxs",
-        r#"import("groups.hxs") as @by;
-           import("marks.hxs") as @m;
-           import("./marks.hxs") as @r;
-           import("lib/../marks.hxs") as @same;
+        "main.hxs",
+        r#"import("plot.hxs") as @by;
+           import("plot.hxs") as @m;
+           import("./plot.hxs") as @r;
+           import("lib/../plot.hxs") as @same;
            import("lib/other.hxs") as @other;
-           draw @m:dot("accent",@r);
+           draw @m:geom:dot("accent",@r);
            draw @other;
-           [@same,count(@by:split([],[],"key"))]"#,
+           [@same,count(@by:data:split([],[],"key"))]"#,
         &Vars::new(),
         Font::builtin(),
         |path| {
@@ -44,18 +185,18 @@ fn a_local_namesake_and_a_standard_library_have_separate_identities() {
         |id| {
             read.push(id.to_owned());
             Ok(match id {
-                "marks.hxs" => "3",
-                "lib/other.hxs" => "import('./marks.hxs') as @r; import('marks.hxs') as @m; @m:dot('warm',@r)",
-                "lib/marks.hxs" => "5",
+                "plot.hxs" => "3",
+                "lib/other.hxs" => "import('./plot.hxs') as @r; import('plot.hxs') as @m; @m:geom:dot('warm',@r)",
+                "lib/plot.hxs" => "5",
                 _ => panic!("Unexpected project read: {id}"),
             }.into())
         },
     ).unwrap();
     assert_eq!(
         resolved,
-        ["marks.hxs", "marks.hxs", "lib/other.hxs", "lib/marks.hxs"]
+        ["plot.hxs", "plot.hxs", "lib/other.hxs", "lib/plot.hxs"]
     );
-    assert_eq!(read, ["marks.hxs", "lib/other.hxs", "lib/marks.hxs"]);
+    assert_eq!(read, ["plot.hxs", "lib/other.hxs", "lib/plot.hxs"]);
     let expected = helixlang::execute(
         "draw group([circle([0,0],3,fill='accent')]); draw group([circle([0,0],5,fill='warm')]); [3,0]",
     ).unwrap();
@@ -67,11 +208,14 @@ fn a_local_namesake_and_a_standard_library_have_separate_identities() {
 fn neither_kind_of_import_falls_back_to_the_other() {
     for (path, reason) in [
         ("custom.hxs", "./custom.hxs"),
-        ("Marks.hxs", "./Marks.hxs"),
-        ("./marks.hxs", "Missing file marks.hxs"),
-        ("lib/../marks.hxs", "Missing file marks.hxs"),
-        ("../marks.hxs", "outside project"),
-        ("std:marks.hxs", "relative .hxs"),
+        ("Plot.hxs", "./Plot.hxs"),
+        ("./plot.hxs", "Missing file plot.hxs"),
+        ("lib/../plot.hxs", "Missing file plot.hxs"),
+        ("../plot.hxs", "outside project"),
+        ("geom/marks.hxs", "Missing file geom/marks.hxs"),
+        ("./data/rows.hxs", "Missing file data/rows.hxs"),
+        ("std:geom/marks.hxs", "relative .hxs"),
+        ("std:plot.hxs", "relative .hxs"),
         ("marks", "relative .hxs"),
     ] {
         let files = [
@@ -93,7 +237,7 @@ fn neither_kind_of_import_falls_back_to_the_other() {
         "import('./alias.hxs') as @a; @a",
         &Vars::new(),
         Font::builtin(),
-        |_| Ok("std:marks.hxs".into()),
+        |_| Ok("std:plot.hxs".into()),
         |_| panic!("Invalid identity reached the reader"),
     )
     .unwrap_err();
@@ -135,29 +279,28 @@ fn single_source_imports_keep_the_drawing_line_and_host_definitions() {
 #[test]
 fn profile_counts_only_reachable_files_and_initializes_each_once() {
     let mut profile = WorkProfile::default();
-    for source in [
-        MARK.to_owned(),
-        format!("import('marks.hxs') as @also;\n{MARK}"),
-    ] {
-        execute_with_profile(&source, &Vars::new(), Font::builtin(), &mut profile)
+    let files = library_sources();
+    let twice = format!("import('plot.hxs') as @also;\n{MARK}");
+    for source in ["draw circle([0,0],3);", MARK, &twice] {
+        execute_with_profile(source, &Vars::new(), Font::builtin(), &mut profile)
             .unwrap();
         assert_eq!(profile.budgets, 1);
         assert!(profile.sites.keys().any(|(name, _, _)| &**name == "hxs"));
-        assert!(
-            profile
-                .sites
-                .keys()
-                .all(|(name, _, _)| matches!(&**name, "hxs" | "std:marks.hxs"))
-        );
-        let mut init = profile
-            .sites
-            .iter()
-            .filter(|((name, line, _), _)| &**name == "std:marks.hxs" && *line == 1);
-        assert!(init.clone().next().is_some());
-        assert!(init.all(|(_, site)| site.visits == 1));
+        let mut initialized = BTreeSet::new();
+        for ((name, line, col), site) in &profile.sites {
+            assert_eq!(site.visits, 1, "{name}:{line}:{col}");
+            if &**name != "hxs" {
+                initialized.insert(PathBuf::from(name.strip_prefix("std:").unwrap()));
+            }
+        }
+        if source.contains("import(") {
+            assert_eq!(initialized, files);
+        } else {
+            assert!(initialized.is_empty());
+        }
     }
     let fail =
-        "import('marks.hxs') as @m; each [1,2] as @x { str:len(fmt('%(:600000)',0)); }";
+        "import('plot.hxs') as @m; each [1,2] as @x { str:len(fmt('%(:600000)',0)); }";
     let errors = helixlang::WorkOptions {
         limit: 1_000_000,
         profile: Some(&mut profile),
@@ -169,17 +312,48 @@ fn profile_counts_only_reachable_files_and_initializes_each_once() {
 }
 
 #[test]
+fn binding_the_function_once_preserves_the_drawing_under_the_wasm_limit() {
+    let bound = include_str!("../docs/LESSONS.md")
+        .split_once("## 逐点调用库函数时超限\n")
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0;
+    let repeated = bound
+        .replace("@plot:position:jitter as @jitter;\n", "")
+        .replace("@jitter(", "@plot:position:jitter(");
+    let vars = Vars::new();
+    let font = Font::builtin();
+    let mut profile = WorkProfile::default();
+    let original = execute_with_profile(&repeated, &vars, font, &mut profile).unwrap();
+    let baseline = profile.charged;
+    let result = helixlang::WorkOptions {
+        limit: 1_000_000,
+        profile: Some(&mut profile),
+    }
+    .execute(bound, &vars, font)
+    .unwrap();
+    assert_eq!(result.figure.items.len(), 1024);
+    assert_eq!(svg::to_svg(&result.figure), svg::to_svg(&original.figure));
+    assert!(profile.charged < baseline);
+}
+
+#[test]
 fn single_source_diagnostics_distinguish_the_definition_and_the_caller() {
     let bad = MARK.replace("accent", "not-a-color");
     let err = &compile(&bad).unwrap_err()[0];
     assert_eq!((err.line, err.col), (2, 8));
     assert!(
-        err.msg.starts_with("std:marks.hxs:1:")
-            && err.msg.contains("called at hxs:3:12"),
+        err.msg.starts_with("std:geom/marks.hxs:1:")
+            && err.msg.contains("called at hxs:3:17"),
         "{err}"
     );
     let err = &compile("import('custom.hxs') as @c; @c").unwrap_err()[0];
     assert!(err.msg.contains("./custom.hxs"), "{err}");
-    let err = &compile("import('./marks.hxs') as @m; @m").unwrap_err()[0];
+    let err = &compile("import('./plot.hxs') as @m; @m").unwrap_err()[0];
     assert!(err.msg.contains("file source"), "{err}");
 }

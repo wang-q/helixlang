@@ -59,9 +59,9 @@
 
 | 图稿 | 库的输入与返回值 | 独立检查 |
 | --- | --- | --- |
-| [平行坐标](../topics/parallel.md)和[阶段转换](../topics/stages.md) | [平行坐标与阶段库](../INTEGRATIONS.md#平行坐标与阶段库) | [逆序轴与缺测](../../tests/parallel.rs)、[共边与零分母](../../tests/stages.rs) |
-| [紧凑指标](../topics/micro.md)和[交易量](../topics/stocks.md) | [小图与交易库](../INTEGRATIONS.md#小图与交易库) | [共用范围](../../tests/micro.rs)、[四价顺序](../../tests/stocks.rs) |
-| [向量与风羽](../topics/vectors.md)和[等值区域](../topics/contours.md) | [向量与标量场库](../INTEGRATIONS.md#向量与标量场库) | [风速进位](../../tests/vectors.rs)、[裁剪面积](../../tests/contours.rs) |
-| [集合交集](../topics/sets.md)和[流量](../topics/flows.md) | [集合与流量库](../INTEGRATIONS.md#集合与流量库) | [集合归属](../../tests/sets.rs)、[重复边和分层](../../tests/flows.rs) |
+| [平行坐标](../topics/parallel.md)和[阶段转换](../topics/stages.md) | [平行坐标与阶段](../INTEGRATIONS.md#平行坐标与阶段) | [逆序轴与缺测](../../tests/parallel.rs)、[共边与零分母](../../tests/stages.rs) |
+| [紧凑指标](../topics/micro.md)和[交易量](../topics/stocks.md) | [迷你图与交易图](../INTEGRATIONS.md#迷你图与交易图) | [共用范围](../../tests/micro.rs)、[四价顺序](../../tests/stocks.rs) |
+| [向量与风羽](../topics/vectors.md)和[等值区域](../topics/contours.md) | [向量与标量场](../INTEGRATIONS.md#向量与标量场) | [风速进位](../../tests/vectors.rs)、[裁剪面积](../../tests/contours.rs) |
+| [集合交集](../topics/sets.md)和[流量](../topics/flows.md) | [集合与流量](../INTEGRATIONS.md#集合与流量) | [集合归属](../../tests/sets.rs)、[重复边和分层](../../tests/flows.rs) |
 
 [规模实测](../maintenance/large-data-graphics.md#多变量与关系图的工作量)列出整图、网格、集合与节点的输入和计量方法。

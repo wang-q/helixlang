@@ -19,5 +19,5 @@
         options(x=@x,low=@lo,high=@hi))
 }) as @bands;
 
-[["stack",layers => @bands(@layers,false)],
- ["normalize",layers => @bands(@layers,true)]]
+[["stack_area",layers => @bands(@layers,false)],
+ ["normalize_area",layers => @bands(@layers,true)]]

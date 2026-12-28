@@ -1,0 +1,57 @@
+import("./data/rows.hxs") as @data;
+import("./stat/binning.hxs") as @binning;
+import("./stat/contours.hxs") as @contours;
+import("./stat/distribution.hxs") as @distribution;
+import("./stat/comparison.hxs") as @comparison;
+import("./stat/regression.hxs") as @regression;
+import("./stat/survival.hxs") as @survival;
+import("./position/areas.hxs") as @areas;
+import("./position/points.hxs") as @points;
+import("./position/labels.hxs") as @labels;
+import("./geom/marks.hxs") as @marks;
+import("./geom/intervals.hxs") as @intervals;
+import("./geom/paths.hxs") as @paths;
+import("./geom/density.hxs") as @density;
+import("./geom/vectors.hxs") as @vectors;
+import("./scale/axis.hxs") as @axis;
+import("./scale/aesthetics.hxs") as @aesthetics;
+import("./coord/projections.hxs") as @projections;
+import("./coord/sectors.hxs") as @sectors;
+import("./layout/flows.hxs") as @flows;
+import("./layout/groups.hxs") as @groups;
+import("./facet/panels.hxs") as @facet;
+import("./theme/sheets.hxs") as @theme;
+
+// Modules that share a validation rule can contribute to more than one role.
+[
+    ["data",@data],
+    ["stat",concat(
+        [["bin",@binning:bin],["bin_density",@binning:bin_density],
+         ["hexbin",@binning:hexbin],["smooth_grid",@binning:smooth_grid]],
+        @contours,@distribution,@regression,@survival,
+        [["agreement",@comparison:agreement],["cor",@comparison:cor],
+         ["regions",@comparison:regions],["stage_rates",@groups:stage_rates]]
+    )],
+    ["position",concat(@points,@areas,@labels)],
+    ["geom",concat(
+        @marks,@paths,@density,
+        [["hexagon",@binning:hexagon],["interval",@intervals:interval],
+         ["pair",@intervals:pair],["stem",@intervals:stem],["candle",@intervals:candle],
+         ["vector_tip",@vectors:vector_tip],["barb",@vectors:barb],
+         ["pie",@sectors:pie],["rose",@sectors:rose],["sectors",@sectors:sectors]]
+    )],
+    ["scale",concat(
+        @axis,@aesthetics,
+        [["columns",@comparison:columns],["interval",@intervals:positions],
+         ["prices",@intervals:prices],["feathers",@vectors:feathers],
+         ["sector_radius",@sectors:sector_radius]]
+    )],
+    ["coord",concat(@projections,[["slices",@sectors:slices]])],
+    ["layout",concat(
+        @flows,
+        [["stage_bands",@groups:stage_bands],["offsets",@groups:offsets],
+         ["sites",@groups:sites],["raincloud",@groups:raincloud]]
+    )],
+    ["facet",@facet],
+    ["theme",@theme]
+]

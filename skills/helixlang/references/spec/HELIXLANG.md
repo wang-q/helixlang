@@ -48,8 +48,8 @@ HelixExpr v0.2.2 普通入口接受的完整程序可以原样运行，绘图扩
 ### 2.1 总体形状
 
 - 图稿使用 `.hxs` 扩展名，例如 `tree.hxs`。
-- 文件开头的 `import("marks.hxs") as @marks;` 绑定[内置标准库的返回值](programs.md#静态导入)，单份源码也能使用。
-  含 `/` 的路径如 `./marks.hxs`、`lib/styles.hxs` 只查项目文件。CLI 以入口目录为根，Rust 和 WASM 可传入虚拟项目。
+- 文件开头用 `import("plot.hxs") as @plot;` 绑定[绘图标准库](FUNCTIONS.md#绘图标准库)，按职责取函数，例如 `@plot:stat:bin(@xs,@edges)`。
+  [导入](programs.md#静态导入)时 `./plot.hxs`、`lib/styles.hxs` 等含 `/` 的路径只查项目文件。CLI 以入口目录为根，Rust 和 WASM 可传入虚拟项目。
 - [文件文法](programs.md#文件与表达式)区分表达式、绘图指令与语句块。普通语句以 `;` 结尾，绘图块以 `}` 结束，
   右花括号后还可加一个分号。文件末尾可以写一个不带分号的结果表达式。语句可以跨行或同行连写。
 - 引号与 `q` 原文外的 `//` 到行尾是注释。调色板名与十六进制颜色都是文本，例如
@@ -1026,7 +1026,7 @@ draw on_path("route",0.5)
 数组是一个值。`[10,20,30]` 包含三个整数，`[]` 是空数组。用 `map` 逐项计算，`filter` 筛选，`sort_by` 稳定排序。
 `@rows | map(r => @r:depth)` 和 `map(@rows,r => @r:depth)` 得到同一列深度。
 
-记录用有序的键值对数组表示。用 `import("table.hxs") as @table;` 导入内置库后，[`@table:rows(columns,rows)`](data.md#在图稿中写表) 把各行转成记录数组。列名须为互不重复的文本，每行的项数须与列数相同。
+记录用有序的键值对数组表示。导入 `plot.hxs` 后，[`@plot:data:rows(columns,rows)`](data.md#在图稿中写表) 把各行转成记录数组。列名须为互不重复的文本，每行的项数须与列数相同。
 固定字段写 `@row:depth`，按变量取字段用 `lookup(@row,@field)`。字段名区分大小写，缺少字段返回 `null`。
 `row_by_key(@rows,"B")` 按文本字段 `key` 查找第一条匹配记录，找不到时报错。重复键与字段类型见[按字段取值](data.md#按字段取值)。
 
@@ -1122,7 +1122,7 @@ draw line([0,40],[80,40], stroke="warm");
 - [`area`](chart.md#面积与区间带) 用 `y` 填到零线，或填在 `low` 与 `high` 之间。每行下界不能超过上界。两端参与定轴。
   横坐标不能倒退，不同位置映射后须能分开。按正的有限数 `gap` 分段后，每段至少跨两个不同位置，分别闭合。
   `interpolate` 同时用于两侧。独立上下界在平滑后交叉时报错。用 `fill` 和 `shading` 填色，省略时用正文色。描边另用折线。
-  堆叠时用[内置库](programs.md#静态导入) `areas.hxs` 计算每层的上下界。
+  堆叠时用[位置调整函数](FUNCTIONS.md#位置调整-position) `@plot:position:stack_area` 或 `@plot:position:normalize_area` 计算每层的上下界。
 - [`bar`](chart.md#分类轴与柱形) 要求恰有一根分类轴。分类横轴画纵向柱形，[分类纵轴](chart.md#分类纵轴与条形)画横向条形。
   读数所在的数值轴必须包含零及所有端点。`stacked=true` 写在 `chart` 上，在分类轴上至少需要一个 `bar` 系列。正负值从零分开累计。
 - [`histogram`](chart.md#直方图) 要求数值横轴、右端点列 `upper` 和包含零的数值纵轴。

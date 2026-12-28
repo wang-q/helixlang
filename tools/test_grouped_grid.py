@@ -99,11 +99,11 @@ class GridCliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn(b"line 6: invalid x", result.stderr)
         entry = self.root / "main.hxs"
-        local = entry.read_text(encoding="utf-8").replace('"groups.hxs"', '"./groups.hxs"')
+        local = entry.read_text(encoding="utf-8").replace('"plot.hxs"', '"./plot.hxs"')
         entry.write_text(local, encoding="utf-8")
         result = self.render(self.data)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn(b"groups.hxs", result.stderr)
+        self.assertIn(b"plot.hxs", result.stderr)
         self.assertFalse((self.root / "grid.png").exists())
 
 

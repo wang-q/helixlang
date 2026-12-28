@@ -1,6 +1,6 @@
 # 雷达图与径向图
 
-沿辐条读数时，角度表示变量或日期，半径表示大小。沿环带读数时，半径表示组别，角度表示大小。先选定每个方向的量程，再用[径向库](../INTEGRATIONS.md#扇形与径向库)算顶点和端点。
+沿辐条读数时，角度表示变量或日期，半径表示大小。沿环带读数时，半径表示组别，角度表示大小。先选定每个方向的量程，再用[径向坐标函数](../INTEGRATIONS.md#扇形与径向坐标)算顶点和端点。
 
 原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#雷达图逐例对照)。
 
@@ -9,12 +9,12 @@
 每根轴从 0 到 80，每圈增加 20。最上方的 Design 两组分别为 70 和 30，左上方的 UX 分别为 50 和 60。最后一项直接连回第一项。 [原例 01](https://g2.antv.antgroup.com/zh/examples/general/radar/radar/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 draw rect([-270,-270],[270,270],fill="bg",stroke="none");
 ["Design","Development","Marketing","Users","Test","Language","Technology","Support","Sales","UX"] as @axes;
 map(@axes,k=>[0,80]) as @domains;
 each [20,40,60,80] as @v {
-    draw line(@r:radar(map(@axes,k=>@v),@domains,160),close=true,stroke="#374d63");
+    draw line(@plot:coord:radar(map(@axes,k=>@v),@domains,160),close=true,stroke="#374d63");
 }
 each zip_strict(range(0,10),@axes) as [@i,@name] {
     90-36*@i as @a;
@@ -23,7 +23,7 @@ each zip_strict(range(0,10),@axes) as [@i,@name] {
 }
 each [[[70,60,50,40,60,70,50,30,60,50],"#62c9ff"],
     [[30,70,60,50,70,50,40,40,40,60],"#ffad72"]] as [@scores,@ink] {
-    @r:radar(@scores,@domains,160) as @points;
+    @plot:coord:radar(@scores,@domains,160) as @points;
     draw line(@points,close=true,stroke=@ink,width=2,fill=alpha(@ink,0.12));
 }
 draw text([-80,-245],"A",color="#62c9ff",anchor="center",size=13);
@@ -71,13 +71,13 @@ draw text([45,-245],"0 / 20 / 40 / 60 / 80",anchor="center",size=12);
 按原例的球员统计取值，轴名后附上限。各轴起点均为零。两人的盖帽数均为 0.8，在上限 1 的轴上落到同一点。 [原例 02](https://g2.antv.antgroup.com/zh/examples/general/radar/multi-radar/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 
 draw rect([-280,-280],[280,280],fill="bg",stroke="none");
 [[0,35],[0,10],[0,10],[0,3],[0,1]] as @domains;
 ["Points 35","Rebounds 10","Assists 10","Steals 3","Blocks 1"] as @labels;
 each range(1,6) as @j {
-    draw line(@r:radar(map(@domains,d=>last(@d)*@j/5),@domains,164),close=true,stroke="#37495c");
+    draw line(@plot:coord:radar(map(@domains,d=>last(@d)*@j/5),@domains,164),close=true,stroke="#37495c");
 }
 each zip_strict(range(0,5),@labels) as [@i,@t] {
     90-72*@i as @a;
@@ -85,7 +85,7 @@ each zip_strict(range(0,5),@labels) as [@i,@t] {
     draw text(polar(@a,222),@t,size=12,anchor="center");
 }
 each [[[30.1,6.2,5.3,2.3,0.8],"#67c9ff"],[[27,7.4,7.4,1.6,0.8],"#ffa76a"]] as [@v,@c] {
-    draw line(@r:radar(@v,@domains,164),close=true,stroke=@c,width=2.2,fill=alpha(@c,0.13));
+    draw line(@plot:coord:radar(@v,@domains,164),close=true,stroke=@c,width=2.2,fill=alpha(@c,0.13));
 }
 draw text([-80,-228],"Jordan",color="#67c9ff",size=14,anchor="center");
 draw text([65,-228],"LeBron James",color="#ffa76a",size=14,anchor="center");
@@ -121,7 +121,7 @@ draw text([65,-228],"LeBron James",color="#ffa76a",size=14,anchor="center");
 仍用十个相同的指标。把网格换成圆，A 组最上方的顶点仍距圆心 140。两条折线绘制在网格上方。 [原例 03](https://g2.antv.antgroup.com/zh/examples/general/radar/grid-radial/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 draw rect([-270,-270],[270,270],fill="bg",stroke="none");
 ["Design","Development","Marketing","Users","Test","Language","Technology","Support","Sales","UX"] as @axes;
 map(@axes,k=>[0,80]) as @domains;
@@ -135,7 +135,7 @@ each zip_strict(range(0,10),@axes) as [@i,@name] {
 }
 each [[[70,60,50,40,60,70,50,30,60,50],"#62c9ff"],
     [[30,70,60,50,70,50,40,40,40,60],"#ffad72"]] as [@scores,@ink] {
-    @r:radar(@scores,@domains,160) as @points;
+    @plot:coord:radar(@scores,@domains,160) as @points;
     draw line(@points,close=true,stroke=@ink,width=2,fill=alpha(@ink,0.12));
 }
 draw text([-80,-245],"A",color="#62c9ff",anchor="center",size=13);
@@ -183,7 +183,7 @@ draw text([45,-245],"0 / 20 / 40 / 60 / 80",anchor="center",size=12);
 从外向内画实心圆，最后叠加辐条和数据。每组十个顶点各画一个圆，闭合处不重复添加。 [原例 04](https://g2.antv.antgroup.com/zh/examples/general/radar/radial-with-background-color/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 draw rect([-270,-270],[270,270],fill="bg",stroke="none");
 ["Design","Development","Marketing","Users","Test","Language","Technology","Support","Sales","UX"] as @axes;
 map(@axes,k=>[0,80]) as @domains;
@@ -197,7 +197,7 @@ each zip_strict(range(0,10),@axes) as [@i,@name] {
 }
 each [[[70,60,50,40,60,70,50,30,60,50],"#62c9ff"],
     [[30,70,60,50,70,50,40,40,40,60],"#ffad72"]] as [@scores,@ink] {
-    @r:radar(@scores,@domains,160) as @points;
+    @plot:coord:radar(@scores,@domains,160) as @points;
     draw line(@points,close=true,stroke=@ink,width=2,fill=alpha(@ink,0.12));
     each @points as @p { draw circle(@p,3.8,fill=@ink,stroke="bg"); }
 }
@@ -325,8 +325,9 @@ draw group(at=[570,118]) {
 
 <!-- data cars -->
 ```hxs
-import("radial.hxs") as @r;
-import("scales.hxs") as @c;
+import("plot.hxs") as @plot;
+@plot:coord:radar as @radar;
+@plot:scale:color as @color;
 draw rect([-286,-300],[286,264],fill="bg",stroke="none");
 [[9,47],[3,8],[68,455],[46,230],[1600,5200],[8,25],[70,82]] as @domains;
 ["MPG","Cylinders","Displacement","Power","Weight (lb)","0-60 (s)","Year"] as @axes;
@@ -340,10 +341,10 @@ each zip_strict(range(0,7),@axes) as [@i,@name] {
 each @cars as @row {
     [@row:mpg,@row:cylinders,@row:displacement,@row:power,@row:weight,
         @row:acceleration,@row:year] as @values;
-    @c:color(@row:weight,[1600,5200],@colors) as @ink;
-    draw line(@r:radar(@values,@domains,180),stroke=alpha(@ink,0.13),width=0.8,close=true);
+    @color(@row:weight,[1600,5200],@colors) as @ink;
+    draw line(@radar(@values,@domains,180),stroke=alpha(@ink,0.13),width=0.8,close=true);
 }
-draw group([@c:bar([1600,5200],@colors,204)],at=[-102,-265]);
+draw group([@plot:scale:color_bar([1600,5200],@colors,204)],at=[-102,-265]);
 ```
 
 <!-- fig parallel-radar -->
@@ -851,7 +852,7 @@ draw group([@c:bar([1600,5200],@colors,204)],at=[-102,-265]);
 
 <!-- data season -->
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 
 draw rect([-266,-266],[266,266],fill="bg",stroke="none");
 each [40,60,80,100] as @v {
@@ -864,8 +865,8 @@ each zip_strict([0,31,60,91,121,152,182,213,244,274,305,335],
     draw text(polar(@a,233),@name,anchor="center",size=12);
 }
 (key=>map(@season,r=>2*lookup(@r,@key))) as @radii;
-draw line(@r:band(@radii("cold"),@radii("hot")),close=true,fill=alpha("#316488",0.74),stroke="none");
-draw line(@r:band(@radii("low"),@radii("high")),close=true,fill="#58b8dc",stroke="none");
+draw line(@plot:coord:radar_band(@radii("cold"),@radii("hot")),close=true,fill=alpha("#316488",0.74),stroke="none");
+draw line(@plot:coord:radar_band(@radii("low"),@radii("high")),close=true,fill="#58b8dc",stroke="none");
 draw line(map(zip_strict(range(0,366),@radii("mean")),([i,v])=>polar(90-360*@i/366,@v)),
     close=true,stroke="#ffda74",width=1.6);
 draw text([0,0],"Temp (F)",anchor="center",size=13);
@@ -914,17 +915,17 @@ draw text([0,0],"Temp (F)",anchor="center",size=13);
 四个分数依次为 70、60、50、40，上限 80。将辐条、网格和数据一起旋转 45°。第一根轴的方向是 135°，名称在组外横排。 [原例 08](https://g2.antv.antgroup.com/zh/examples/general/radar/square-radar/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 
 draw rect([-225,-186],[225,186],fill="bg",stroke="none");
 map(range(0,4),i=>[0,80]) as @domains;
 draw group(rotate=45) {
     each [20,40,60,80] as @v {
-        draw line(@r:radar([@v,@v,@v,@v],@domains,180),close=true,stroke="#415773");
+        draw line(@plot:coord:radar([@v,@v,@v,@v],@domains,180),close=true,stroke="#415773");
     }
     draw line([-180,0],[180,0],stroke="#415773");
     draw line([0,-180],[0,180],stroke="#415773");
-    draw line(@r:radar([70,60,50,40],@domains,180),close=true,fill=alpha("#56c4cf",0.3),
+    draw line(@plot:coord:radar([70,60,50,40],@domains,180),close=true,fill=alpha("#56c4cf",0.3),
         stroke="#56c4cf",width=2);
 }
 each zip_strict(range(0,4),["Design 70","Development 60","Marketing 50","Users 40"]) as [@i,@label] {
@@ -954,11 +955,11 @@ each zip_strict(range(0,4),["Design 70","Development 60","Marketing 50","Users 4
 八道题的比例从 21% 到 120%。角度上限为 270°，100% 对应 225°。左上象限保留题号和比例。 [原例 09](https://g2.antv.antgroup.com/zh/examples/general/radial/bar-radial/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 
 draw rect([-250,-250],[250,250],fill="bg",stroke="none");
 [21,40,49,52,53,84,100,120] as @values;
-@r:tracks(@values,120,[35,227],270) as @tracks;
+@plot:coord:tracks(@values,120,[35,227],270) as @tracks;
 each zip_strict(range(1,9),@tracks,@values) as [@i,@track,@v] {
     @track as [@a,@b,@start,@end];
     draw wedge([0,0],angle=[@start,@end],r=[@a+1,@b-1],fill=mix("#abdff4","#3483d1",@v/120),stroke="none");
@@ -993,11 +994,11 @@ each zip_strict(range(1,9),@tracks,@values) as [@i,@track,@v] {
 星数取 G2 5.4.9 原例快照，统计日期为 2022 年 11 月 9 日。按星数升序从内向外排。角长按平方根换算，端帽向两端各伸出半个线宽，文字给出原数。 [原例 10](https://g2.antv.antgroup.com/zh/examples/general/radial/bar-cornered-radial/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 draw rect([-275,-275],[275,275],fill="bg",stroke="none");
 [["G",814],["G2",11425],["G2Plot",2320],["S2",968],["F2",7346],["L7",2888],["G6",9314],["X6",3985],["AVA",1151]] as @data;
 sort_by(@data,p=>last(@p)) as @rank;
-@r:tracks(map(@rank,p=>sqrt(last(@p))),sqrt(11425),[58,256],270) as @tracks;
+@plot:coord:tracks(map(@rank,p=>sqrt(last(@p))),sqrt(11425),[58,256],270) as @tracks;
 each zip_strict(@rank,@tracks) as [@row,@track] {
     @row as [@name,@n];
     @track as [@a,@b,@start,@end];
@@ -1036,10 +1037,10 @@ each zip_strict(@rank,@tracks) as [@row,@track] {
 从外向内分别完成 60%、20% 和 30%。三个底环都有一整圈，前景圆弧从正上方出发。末端用短直线标出读数位置。 [原例 11](https://g2.antv.antgroup.com/zh/examples/general/radial/apple-activity/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 
 draw rect([-225,-225],[225,225],fill="bg",stroke="none");
-@r:tracks([0.3,0.2,0.6],1,[63,192],360) as @tracks;
+@plot:coord:tracks([0.3,0.2,0.6],1,[63,192],360) as @tracks;
 each zip_strict(@tracks,["#5edaff","#8be65e","#ff537a"]) as [@t,@c] {
     @t as [@a,@b,@start,@end];
     draw circle([0,0],(@a+@b)/2,stroke=alpha(@c,0.18),width=37);
@@ -1074,16 +1075,15 @@ each [[18,"60%","#ff537a"],[-5,"20%","#8be65e"],[-28,"30%","#5edaff"]] as [@y,@t
 停留时段的上限为 20%。11 至 30 秒和 1 至 3 分钟各画满一圈。底环用粗圆，前景按实际起止角画环扇。 [原例 12](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-bar-with-background/)
 
 ```hxs
-import("radial.hxs") as @r;
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-257,-254],[427,254],fill="bg",stroke="none");
 [0.16,0.125,0.2,0.2,0.05,0.01,0.015] as @values;
 ["1-3 s","4-10 s","11-30 s","1-3 min","3-10 min","10-30 min","30+ min"] as @names;
-@r:tracks(@values,0.2,[84,224],360) as @tracks;
+@plot:coord:tracks(@values,0.2,[84,224],360) as @tracks;
 each zip_strict(range(0,7),@names,@values,@tracks,["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b39aff","#f8db6d","#65d588"]) as [@i,@name,@v,@t,@c] {
     @t as [@a,@b,@start,@end];
     draw circle([0,0],(@a+@b)/2,width=16,stroke="#203144");
-    draw group(@s:pieces([@start,@end],[@a+2,@b-2],@c));
+    draw group(@plot:geom:sectors([@start,@end],[@a+2,@b-2],@c));
     draw text([258,97-32*@i],@name,anchor="west",color=@c,size=12);
     draw text([397,97-32*@i],100*@v,anchor="east",color=@c,decimals=1,size=12);
 }
@@ -1134,7 +1134,7 @@ draw text([0,-24],"20%",size=19,anchor="center");
 每圈表示 200,000 人。蓝、橙、绿三项分别为不足 5 岁、5 至 13 岁、14 至 17 岁。最外圈 AK 三项合计 179,876，仍留一段空白。 [原例 13](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-stacked/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 
 draw rect([-233,-233],[233,233],fill="bg",stroke="none");
 [["WY",25635,1890,9314],["DC",30352,20439,10225],["VT",38253,42538,15757],
@@ -1142,7 +1142,7 @@ draw rect([-233,-233],[233,233],fill="bg",stroke="none");
 each zip_strict(range(0,5),@rows) as [@i,@row] {
     @row as [@name,@a,@b,@c];
     60+30*@i as @r0;
-    @r:tracks([@a,@a+@b,@a+@b+@c],200000,[0,3],360) as @ends;
+    @plot:coord:tracks([@a,@a+@b,@a+@b+@c],200000,[0,3],360) as @ends;
     concat([90],map(@ends,t=>last(@t))) as @edges;
     each zip_strict(window(@edges,2),["#68c4ff","#ffae72","#4ed7bb"]) as [@p,@ink] {
         draw wedge([0,0],r=[@r0,@r0+24],angle=@p,fill=@ink,stroke="none");
@@ -1182,7 +1182,7 @@ each zip_strict(range(0,5),@rows) as [@i,@row] {
 十个标题按计数从高到低排列，由内向外画。每次计数转过 30°。最长的标题移到单独一列，圆心和文字共用同一种颜色。 [原例 14](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-line/)
 
 ```hxs
-import("radial.hxs") as @r;
+import("plot.hxs") as @plot;
 draw rect([-252,-254],[522,254],fill="bg",stroke="none");
 [
     ["Zombieland",9],
@@ -1195,7 +1195,7 @@ draw rect([-252,-254],[522,254],fill="bg",stroke="none");
     ["The Taqwacores - Motion Picture",4],
     ["The Shawshank Redemption",2],
     ["The Olivia Experiment",1]] as @rows;
-@r:tracks(map(@rows,p=>last(@p)),9,[52,232],270) as @tracks;
+@plot:coord:tracks(map(@rows,p=>last(@p)),9,[52,232],270) as @tracks;
 each zip_strict(@rows,@tracks,range(0,10),["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b39aff","#f8db6d","#65d588","#92a9cb","#f47b68","#cddbed"]) as [@row,@track,@i,@ink] {
     @track as [@a,@b,@start,@end];
     (@a+@b)/2 as @radius;

@@ -28,4 +28,4 @@
          [@i,@offset]]
     }) | map(state=>last(@state)) | sort_by(p=>first(@p)) | map(p=>last(@p))
 }) as @swarm;
-[["jitter",@jitter],["stack",@stack],["swarm",@swarm]]
+[["jitter",@jitter],["stack_points",@stack],["swarm",@swarm]]

@@ -31,8 +31,8 @@ $ hxs close.hxs --data docs/topics/line/quotes.tsv -o out/close.svg
 [散点层](../spec/chart.md#自定义散点标记)在折线之上画空心圆，文字放在圆心上方 14 像素。
 
 ```hxs
-import("table.hxs") as @table;
-@table:rows(["year","value"],[
+import("plot.hxs") as @plot;
+@plot:data:rows(["year","value"],[
     [1991,3],[1992,4],[1993,3.5],[1994,5],[1995,4.9],
     [1996,6],[1997,7],[1998,9],[1999,13]
 ]) as @years;
@@ -125,9 +125,9 @@ each zip_strict(range(0,count(@years)),@years) as [@i,@r] {
 三幅图的圆圈都只标出原来的四行。
 
 ```hxs
-import("table.hxs") as @table;
+import("plot.hxs") as @plot;
 ["x","y"] as @columns;
-@table:rows(@columns,[[0,1],[2,3],[1,4],[3,0]]) as @samples;
+@plot:data:rows(@columns,[[0,1],[2,3],[1,4],[3,0]]) as @samples;
 sort_by(@samples,r => @r:x) as @ordered;
 
 draw rect([-44,-44],[848,241],fill="bg",stroke="none");
@@ -253,17 +253,17 @@ each [
 ### 曲线通过每个月的观测
 
 [气温表](line/temperature.tsv)来自 G2 的[平滑曲线](https://g2.antv.antgroup.com/zh/examples/general/line/curved/)，每月先列东京，再列伦敦。
-按城市[取组](../INTEGRATIONS.md#分组库)，每组十二行。上图连接相邻两点，下图用[单调插值](../spec/chart.md#折线的插值)。
+按城市[取组](../INTEGRATIONS.md#按样式分组)，每组十二行。上图连接相邻两点，下图用[单调插值](../spec/chart.md#折线的插值)。
 两幅图共用分组、纵轴范围和散点层。每个城市的折线和圆圈合在[同一行图例](../spec/chart.md#复合图例)里。
 
 <!-- data temperature -->
 ```hxs
-import("groups.hxs") as @g;
+import("plot.hxs") as @plot;
 [
     [["key","Tokyo"],["ink","warm"]],
     [["key","London"],["ink","accent"]]
 ] as @styles;
-@g:split(@temperature,@styles,"city") as @parts;
+@plot:data:split(@temperature,@styles,"city") as @parts;
 map(@parts,p => {
     @p:style as @s;
     group([circle([0,0],3,fill="bg",stroke=@s:ink,width=1.8)]) as @dot;
@@ -455,8 +455,8 @@ each [[250,"linear"],[0,"monotone"]] as [@bottom,@mode] {
 `step-after` 先水平走到下一个月的圆心正上方或正下方，再竖直走到圆心。
 
 ```hxs
-import("table.hxs") as @table;
-@table:rows(["month","value"],[
+import("plot.hxs") as @plot;
+@plot:data:rows(["month","value"],[
     ["Jan",51],["Feb",91],["Mar",34],["Apr",47],["May",63],["June",58],
     ["July",56],["Aug",77],["Sep",99],["Oct",106],["Nov",88],["Dec",56]
 ]) as @months;
@@ -799,8 +799,8 @@ draw text([336,-39],"Months since January 2000",size=12,anchor="center");
 纵轴显式取 0 到 1。先画坐标轴，后画较粗的折线和标记。
 
 ```hxs
-import("table.hxs") as @table;
-@table:rows(["date","count"],[
+import("plot.hxs") as @plot;
+@plot:data:rows(["date","count"],[
     ["06-10",0],["06-11",0],["06-12",0],["06-13",0],
     ["06-14",0],["06-15",0],["06-16",0]
 ]) as @week;
@@ -860,13 +860,13 @@ draw chart([0,0],[490,140],x_axis=options(categorical=true),
 ### 每年第一季度留空
 
 从[日表](#保留同日的两项读数)中把每年一至三月的记录标为缺测。
-[折线库](../INTEGRATIONS.md#折线库)用判定函数区分连续的有效行和连续的无效行，返回每段有效行。
+[`@plot:data:runs`](../INTEGRATIONS.md#连续段与变宽折线)用判定函数区分连续的有效行和连续的无效行，返回每段有效行。
 先取相邻两段的末行和首行画虚线，再在每段内按原序画实线。整表无有效行时显示提示。
 
 <!-- data quotes -->
 ```hxs
-import("lines.hxs") as @lines;
-@lines:runs(@quotes,r => @r:month>3) as @runs;
+import("plot.hxs") as @plot;
+@plot:data:runs(@quotes,r => @r:month>3) as @runs;
 map(window(@runs,2),([a,b]) => ["line",options(
     data=[last(@a),first(@b)],x="day",y="close",
     stroke="#b9c1cd",width=1.3,dash=[5,3])]) as @links;
@@ -951,13 +951,12 @@ draw text([380,-39],"Days since 2007-04-23",size=12,anchor="center");
 图下的淡灰阴影用向右、向下各移动 10 像素的粗笔画近似，省去原例的模糊处理。
 
 ```hxs
-import("table.hxs") as @table;
-import("lines.hxs") as @lines;
-@table:rows(["year","count"],[
+import("plot.hxs") as @plot;
+@plot:data:rows(["year","count"],[
     [1996,6500],[1998,4000],[2000,9500],[2002,6000],[2004,8000],
     [2006,5500],[2008,7000],[2010,2900],[2012,4000],[2014,8500]
 ]) as @sales;
-@lines:runs(@sales,r => @r:year!=2004) as @runs;
+@plot:data:runs(@sales,r => @r:year!=2004) as @runs;
 map(window(@runs,2),([a,b]) => ["line",options(
     data=[last(@a),first(@b)],x="year",y="count",
     stroke="#b9c1cd",width=1,dash=[2,4])]) as @links;
@@ -1130,11 +1129,11 @@ each @runs as @run {
 [月价表](line/stocks.tsv)取自 G2 的[五种股票](https://gw.alipayobjects.com/os/bmw-prod/cb99c4ab-e0a3-4c76-9586-fe7fa2ff1a8c.csv)。
 `symbol` 为品种，`month` 从 2000 年 1 月的 0 起算，`price` 为月价。
 每个月向右移 6 像素。价格为 p 时，圆心高 p/2 像素，线宽为 1.5 + p/90 像素。
-[`trail`](../INTEGRATIONS.md#折线库) 接收已经换算的点和全宽，在相邻圆心之间画两端宽度不同的四边形。
+[`@plot:geom:trail`](../INTEGRATIONS.md#连续段与变宽折线) 接收已经换算的点和全宽，在相邻圆心之间画两端宽度不同的四边形。
 
 <!-- data stocks -->
 ```hxs
-import("lines.hxs") as @lines;
+import("plot.hxs") as @plot;
 group_by(@stocks,r => @r:symbol) as @series;
 [["MSFT","#78baff"],["AMZN","#f9b55b"],["IBM","#69d5ac"],
     ["GOOG","#f37891"],["AAPL","#b7a1ff"]] as @inks;
@@ -1151,7 +1150,7 @@ each zip_strict(range(0,count(@series)),@series) as [@i,@part] {
     lookup(@inks,@name) as @ink;
     map(@rows,r => [6*@r:month,@r:price/2]) as @points;
     map(@rows,r => 1.5+@r:price/90) as @widths;
-    draw @lines:trail(@points,@widths,@ink);
+    draw @plot:geom:trail(@points,@widths,@ink);
     366-23*@i as @y;
     draw line([752,@y],[771,@y],stroke=@ink,width=4);
     draw text([779,@y],@name,anchor="west",size=11);
@@ -2314,12 +2313,12 @@ GOOG 从 2004 年 8 月才有记录，左端在第 55 个月。最高价 707 对
 
 取[日表](#保留同日的两项读数)前 100 行，把每月 1 至 5 日标为缺测。
 纵轴从 90 起算，价格每增加 1，圆心上移 4 像素，全宽增加 1/6 像素。
-把有效段逐一交给 `trail`，每一段单独计算两端的宽度。
+把有效段逐一交给 `@plot:geom:trail`，每一段单独计算两端的宽度。
 
 <!-- data quotes -->
 ```hxs
-import("lines.hxs") as @lines;
-slice(@quotes,0,end=100) | @lines:runs(r => @r:dom>5) as @runs;
+import("plot.hxs") as @plot;
+slice(@quotes,0,end=100) | @plot:data:runs(r => @r:dom>5) as @runs;
 draw rect([-43,-56],[746,261],fill="bg",stroke="none");
 each range(90,151,step=10) as @v {
     4*(@v-90) as @y;
@@ -2333,7 +2332,7 @@ draw text([360,-39],"Days since 2007-04-23",anchor="center",size=12);
 each @runs as @rows {
     map(@rows,r => [5*@r:day,4*(@r:close-90)]) as @points;
     map(@rows,r => 1+(@r:close-90)/6) as @widths;
-    draw @lines:trail(@points,@widths,"accent");
+    draw @plot:geom:trail(@points,@widths,"accent");
 }
 ```
 
@@ -2540,7 +2539,8 @@ each @runs as @rows {
 
 <!-- data barley -->
 ```hxs
-import("lines.hxs") as @lines;
+import("plot.hxs") as @plot;
+@plot:geom:trail as @trail;
 sort_by(group_by(@barley,r => @r:site),p => first(@p)) as @sites;
 sort(unique(map(@barley,r => @r:variety))) as @names;
 "#ef8354" as @loss;
@@ -2566,7 +2566,7 @@ each zip_strict(range(0,count(@sites)),@sites) as [@j,@part] {
         @b:yield-@a:yield as @d;
         mix(@same,if(@d<0,@loss,@gain),abs(@d)/22) as @ink;
         288-32*@i as @y;
-        draw @lines:trail([[@x,@y],[@x+80,@y]],[@a:yield/5,@b:yield/5],@ink);
+        draw @trail([[@x,@y],[@x+80,@y]],[@a:yield/5,@b:yield/5],@ink);
     }
 }
 draw text([250,-62],"Yield change",anchor="east",size=12);
@@ -4377,7 +4377,7 @@ draw text([378,-39],"Minutes since first observation",anchor="center",size=12);
 
 <!-- data indices -->
 ```hxs
-import("lines.hxs") as @lines;
+import("plot.hxs") as @plot;
 [["AAPL","#b7a1ff"],["AMZN","#f9b55b"],["GOOG","#f37891"],
     ["IBM","#69d5ac"],["MSFT","#78baff"]] as @inks;
 (v => 100+100*log10(@v)/log10(2)) as @height;
@@ -4391,7 +4391,7 @@ map(group_by(@indices,r => @r:symbol),([name,rows]) => {
     [@name,@points]
 }) as @parts;
 map(@parts,([name,points]) => last(last(@points))) as @ends;
-@lines:spread(@ends,21,0,400) as @labels;
+@plot:position:spread(@ends,21,0,400) as @labels;
 draw rect([-51,-54],[831,426],fill="bg",stroke="none");
 each [0.5,1,2,4,8] as @v {
     @height(@v) as @y;
@@ -4452,7 +4452,7 @@ each zip_strict(@parts,@labels) as [@part,@y] {
 <!-- /fig -->
 
 五组各有 1,260 个点。左端同为 1 倍，右端 AMZN 约为 6.06 倍，IBM 约为 0.71 倍。
-MSFT 和 AAPL 的末点只相差约 2.7 像素。[`spread`](../INTEGRATIONS.md#折线库) 把右侧文字中心拉开到至少 21 像素。
+MSFT 和 AAPL 的末点只相差约 2.7 像素。[`@plot:position:spread`](../INTEGRATIONS.md#连续段与变宽折线) 把右侧文字中心拉开到至少 21 像素。
 虚线从各自的末点引向文字。若换表后某组只有一天的价格，该组在 1 倍处只画一个圆点。
 
 ### 每年按实际月数求均值
@@ -4462,7 +4462,7 @@ MSFT 和 AAPL 的末点只相差约 2.7 像素。[`spread`](../INTEGRATIONS.md#�
 
 <!-- data stocks -->
 ```hxs
-import("lines.hxs") as @lines;
+import("plot.hxs") as @plot;
 [["MSFT","#78baff"],["AMZN","#f9b55b"],["IBM","#69d5ac"],
     ["GOOG","#f37891"],["AAPL","#b7a1ff"]] as @inks;
 (r => 2000+floor(@r:month/12)) as @year;
@@ -4491,7 +4491,7 @@ flat_map(@parts,p => last(@p)) | sort_by(r => @r:year)
 each @years as @rows {
     82*(first(@rows):year-2000) as @x;
     map(@rows,r => 0.8*@r:price) as @ys;
-    @lines:spread(@ys,20,10,470) as @labels;
+    @plot:position:spread(@ys,20,10,470) as @labels;
     each zip_strict(@rows,@ys,@labels) as [@r,@y,@center] {
         draw circle([@x,@y],2.5,stroke="none",fill=@r:ink);
         draw line([@x,@y],[@x+10,@center],stroke=@r:ink,width=0.8);
@@ -4781,7 +4781,7 @@ GOOG 在 2004 年有五个月，均值约为 159.5。2010 年只有第一季度�
 
 <!-- data receipts -->
 ```hxs
-import("lines.hxs") as @lines;
+import("plot.hxs") as @plot;
 map(group_by(@receipts,r => @r:country),([name,rows]) => {
     sort_by(@rows,r => @r:year) as @ordered;
     filter([@ordered],p => map(@p,r => @r:year)==[1970,1979]) as [@years];
@@ -4791,8 +4791,8 @@ map(group_by(@receipts,r => @r:country),([name,rows]) => {
 (v => 14*(@v-20)) as @height;
 map(@pairs,r => @height(@r:a)) as @left;
 map(@pairs,r => @height(@r:b)) as @right;
-@lines:spread(@left,21,0,540) as @west;
-@lines:spread(@right,21,0,540) as @east;
+@plot:position:spread(@left,21,0,540) as @west;
+@plot:position:spread(@right,21,0,540) as @east;
 draw rect([-194,-28],[574,607],fill="bg",stroke="none");
 draw text([0,574],"1970",anchor="center",size=16);
 draw text([380,574],"1979",anchor="center",size=16);

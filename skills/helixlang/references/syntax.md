@@ -15,10 +15,10 @@
 | y **向上**，与世界空间一致（写出 SVG 时才翻一次） | 图的上方 y 更大 | §2.1 |
 | 中文可以写在字符串里；数学用 `math` 走 LaTeX 子集 | `draw text([0,0],"单位圆");` | §2.5 |
 
-在文件开头写 `import("marks.hxs") as @marks;`，正文可用 `draw @marks:dot("accent",6);`。
-[标记模板](../templates/36-import.hxs)和 `import("groups.hxs")` 使用 WASM 内置的库。
-少量数据可[写在图稿中](spec/data.md#在图稿中写表)。先导入 `import("table.hxs") as @table;`，再用 `@table:rows(["id","x"],[["001",2],["002",3]]) as @rows;` 建表。
-`import("./marks.hxs")` 指向项目文件，需要调用方提供虚拟文件表。参见[静态导入](spec/programs.md#静态导入)。
+在文件开头写 `import("plot.hxs") as @plot;`，从 WASM 内置的[绘图标准库](spec/FUNCTIONS.md#绘图标准库)按职责取函数。
+例如[标记模板](../templates/36-import.hxs)用 `draw @plot:geom:dot("accent",6);`。在循环内反复调用的函数可先绑定到 `@jitter` 等变量。
+少量数据可[写在图稿中](spec/data.md#在图稿中写表)。用 `@plot:data:rows(["id","x"],[["001",2],["002",3]]) as @rows;` 建表。
+`import("./plot.hxs")` 指向项目文件，需要调用方提供虚拟文件表。参见[静态导入](spec/programs.md#静态导入)。
 
 ## 2 坐标
 

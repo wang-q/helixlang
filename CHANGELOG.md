@@ -4,8 +4,8 @@
 
 Charts accept axis titles, explicit tick positions and labels, fixed category
 orders, and separate grid styling. Use `axes_only=true` with complete numeric
-limits to draw axes for custom geometry. Bundled `scales.hxs` maps annotations
-to these coordinates. New `panels.hxs` and `themes.hxs` provide wrapped facets,
+limits to draw axes for custom geometry. `@plot:scale:frame` maps annotations
+to these coordinates. The plot library provides wrapped facets,
 shared legends, and paper and screen styles. The examples include diamond
 prices and clarity counts, Anscombe's quartet, and the barley trial.
 
@@ -14,12 +14,12 @@ placement reports gaps lost to rounding. Terminal previews support vertical
 labels and skip a solid white page background.
 
 Use `gaussian_kde(xs,gx,hx,ys,gy,hy)` for a joint density grid from paired
-observations. Bundled libraries add simple linear regression with pointwise
+observations. The plot library adds simple linear regression with pointwise
 confidence and prediction intervals, local linear smoothing, regression
 diagnostics, hexagonal bins, rainclouds, agreement limits and Kaplan–Meier
 estimates with risk tables.
 
-Bundled HXS libraries now support point intervals on linear and log scales,
+The plot library supports point intervals on linear and log scales,
 paired markers, beeswarms, ridgelines, volcano and Manhattan plots, QQ plots,
 empirical distribution functions, and correlation and scatterplot matrices.
 The data examples include a separate numeric-column workflow for a million sites.
@@ -59,22 +59,21 @@ read `batch.centers()` or iterate over `batch.paths()` in paint order.
 Each batch has one source origin.
 
 Desktop archives now contain only `hxs` or `hxs.exe`. The CLI, Rust library
-and WASM compiler embed the same HXS sources. Use `import("marks.hxs") as @m;`
-for `dot` and `barred`, and `import("groups.hxs") as @by;` for
-`split(rows,styles,g)`. Use `import("table.hxs") as @table;` and
-`@table:rows(columns,rows)` to build records from inline arrays, preserving
-column order and cell types. Use
-`import("lines.hxs") as @lines;` for `runs`, `trail` and `spread`.
-Use `import("areas.hxs") as @areas;` for `stack` and `normalize` on aligned
-nonnegative series. All five work without a project file table.
+and WASM compiler embed the same HXS sources. Use `import("plot.hxs") as @plot;`
+to access the [plot library](docs/FUNCTIONS.md#绘图标准库) by role.
+For example, `@plot:data:rows(columns,rows)` builds records from inline
+arrays, `@plot:stat:bin(xs,edges)` counts observations, and
+`@plot:position:stack_area(layers)` computes aligned bands.
 
-HXS files can import the final value of a local expression program with
-`import("./dot.hxs") as @dot;`. When migrating from an earlier 0.4 development
-build, add `./` to sibling imports, including local files named `marks.hxs`,
-`groups.hxs`, `lines.hxs`, `areas.hxs` or `table.hxs`. Bare names select only
-embedded libraries. Relative
-paths such as `lib/dot.hxs` still resolve inside the project. Diagnostics and profiles
-use names such as `std:marks.hxs` for embedded sources.
+Earlier 0.4 development builds exposed individual library names. Replace
+those imports and update the [function paths](docs/maintenance/hxs-libraries.md#开发版图稿迁移).
+Bind frequently used functions before `each` to avoid reading the full
+library record on each iteration.
+
+Use `import("./dot.hxs") as @dot;` to import the final value of a local
+expression program. Paths such as `lib/dot.hxs` and `./plot.hxs` resolve
+inside the project. Diagnostics and profiles identify embedded sources
+with names such as `std:plot.hxs` and `std:geom/marks.hxs`.
 
 Scatter chart series accept an evaluated anonymous `group([...])` as
 `mark`, placing its local circles and lines at each sample and legend

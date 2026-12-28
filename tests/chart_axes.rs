@@ -127,7 +127,7 @@ fn axes_reject_missing_bounds_data_and_invalid_ticks() {
     }
 }
 
-const SCALES: &str = "import('scales.hxs') as @s;";
+const SCALES: &str = "import('plot.hxs') as @plot;";
 
 #[test]
 fn computed_domains_match_native_axes_even_for_singletons_and_large_values() {
@@ -148,7 +148,7 @@ fn computed_domains_match_native_axes_even_for_singletons_and_large_values() {
             svg::to_svg(&compile(&src).unwrap_or_else(|e| panic!("{src} {e:?}")))
         };
         assert_eq!(
-            render(&format!("@s:axis(@x,{log})")),
+            render(&format!("@plot:scale:axis(@x,{log})")),
             render(&format!("options(logarithmic={log})")),
             "{xs}"
         );
@@ -160,7 +160,7 @@ fn overlay_and_native_series_agree_after_outer_group_transform() {
     for (w, log) in [(120, false), (315, true)] {
         let src = format!(
             r#"{SCALES}
-        @s:frame([{w},110],[10,20],options(min=1,max=100,logarithmic={log}),
+        @plot:scale:frame([{w},110],[10,20],options(min=1,max=100,logarithmic={log}),
                  options(min=-2,max=8)) as @f;
         draw group(at=[45,22],scale=2,rotate=90) {{
             draw @f:chart | line(x=[1,10,100],y=[-2,3,8],stroke="accent");
@@ -206,29 +206,29 @@ fn overlay_and_native_series_agree_after_outer_group_transform() {
 #[test]
 fn scales_validate_before_mapping() {
     for bad in [
-        "@s:axis([],false)",
-        "@s:axis([1,null],false)",
-        "@s:axis([0],true)",
-        "@s:axis([1e308],true)",
-        "@s:axis([-1e308,1e308],false)",
-        "@s:frame([0,0],[1,0],@a,@a)",
-        "@s:frame([0,0],[1,1],options(),@a)",
-        "@s:frame([0,0],[1,1],options(min=1,max=1),@a)",
-        "@s:frame([0,0],[1,1],options(min=0,max=1,logarithmic=true),@a)",
-        "@s:frame([0,0],[1,1],options(min=0,max=1,categorical=true),@a)",
+        "@plot:scale:axis([],false)",
+        "@plot:scale:axis([1,null],false)",
+        "@plot:scale:axis([0],true)",
+        "@plot:scale:axis([1e308],true)",
+        "@plot:scale:axis([-1e308,1e308],false)",
+        "@plot:scale:frame([0,0],[1,0],@a,@a)",
+        "@plot:scale:frame([0,0],[1,1],options(),@a)",
+        "@plot:scale:frame([0,0],[1,1],options(min=1,max=1),@a)",
+        "@plot:scale:frame([0,0],[1,1],options(min=0,max=1,logarithmic=true),@a)",
+        "@plot:scale:frame([0,0],[1,1],options(min=0,max=1,categorical=true),@a)",
         "@f:x(-1)",
         "@f:y(11)",
         "@f:at(1,1/0)",
     ] {
         let src = format!(
-            "{SCALES} options(min=0,max=10) as @a; @s:frame([0,0],[5,5],@a,@a) as @f; {bad}"
+            "{SCALES} options(min=0,max=10) as @a; @plot:scale:frame([0,0],[5,5],@a,@a) as @f; {bad}"
         );
         let e = execute(&src).unwrap_err();
-        assert!(e[0].msg.contains("std:scales.hxs"), "{bad} {e:?}");
+        assert!(e[0].msg.contains("std:scale/axis.hxs"), "{bad} {e:?}");
     }
     let result = execute(&format!(
         "{SCALES}
-        @s:frame([10,20],[210,120],options(min=1,max=100,logarithmic=true),
+        @plot:scale:frame([10,20],[210,120],options(min=1,max=100,logarithmic=true),
             options(min=-1,max=1,categorical=false)) as @f;
         @f:at(10,0)==[110,70]"
     ))
@@ -257,7 +257,7 @@ fn explicit_tick_labels_are_kept_or_report_the_first_collision() {
 
 #[test]
 fn automatic_log_limits_are_valid_before_they_are_reused() {
-    let src = format!("{SCALES} @s:axis([2e-323,1e-315],true)");
+    let src = format!("{SCALES} @plot:scale:axis([2e-323,1e-315],true)");
     // The outward decade 10^-323 rounds below the supported explicit minimum.
     assert!(execute(&src).is_err());
 }

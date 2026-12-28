@@ -219,7 +219,7 @@ draw chart([0,-180],[450,-60],y_axis=options(min=0,max=8000))
 
 ## 直方图与密度图
 
-已有区间表可直接传给 `histogram`。只有样本时，用[分箱库](../INTEGRATIONS.md#分箱与分布库)先算出每箱高度。用密度作高度时，比较的是柱的面积。若要在同一纵轴叠加核密度曲线，两个图层要用同一横坐标单位。
+已有区间表可直接传给 `histogram`。只有样本时，用[分箱函数](../INTEGRATIONS.md#分箱与分布)先算出每箱高度。用密度作高度时，比较的是柱的面积。若要在同一纵轴叠加核密度曲线，两个图层要用同一横坐标单位。
 
 原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#直方图逐例对照)。
 
@@ -228,7 +228,7 @@ draw chart([0,-180],[450,-60],y_axis=options(min=0,max=8000))
 54 个观测从 1.2 到 23.4。两图都从 0 开始，纵坐标使用相同范围。右图把箱宽减半，21 到 23 之间的空档更容易辨认。 [原例 01](https://g2.antv.antgroup.com/zh/examples/general/histogram/histogram/)
 
 ```hxs
-import("bins.hxs") as @b;
+import("plot.hxs") as @plot;
 draw rect([-44,-40],[715,260],fill="bg",stroke="none");
 [
   1.2, 3.4, 3.7, 4.3, 5.2, 5.8, 6.1, 6.5, 6.8, 7.1, 7.3, 7.7, 8.3, 8.6, 8.8,
@@ -237,7 +237,7 @@ draw rect([-44,-40],[715,260],fill="bg",stroke="none");
   15.2, 15.6, 16.0, 16.3, 17.3, 17.5, 17.9, 18.0, 18.0, 20.6, 21, 23.4
 ] as @xs;
 each [[0,2],[378,1]] as [@x,@w] {
-    @b:histogram(@xs,range(0,25,step=@w)) as @h;
+    @plot:stat:bin(@xs,range(0,25,step=@w)) as @h;
     draw chart([@x,0],[@x+306,215],y_axis=options(min=0,max=12,grid=true))
         | histogram(@h | with(fill="#68b8ef"));
     draw text([@x+153,235],fmt("Width %(@w)"),size=13,anchor="center");
@@ -354,13 +354,13 @@ each [[0,2],[378,1]] as [@x,@w] {
 
 <!-- data heatmap/diamonds -->
 ```hxs
-import("bins.hxs") as @b;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 map(@diamonds,r=>@r:depth) as @xs;
 range(52,73,step=4) as @edges;
 
 draw chart([0,0],[640,290],x_axis=options(ticks=options(step=4)),y_axis=options(grid=true))
-    | histogram(@b:histogram(@xs,@edges) | with(fill="#65c7bb"));
+    | histogram(@plot:stat:bin(@xs,@edges) | with(fill="#65c7bb"));
 draw text([320,-37],"Diamond depth (%)",size=12,anchor="center",color="text");
 ```
 
@@ -407,14 +407,14 @@ draw text([320,-37],"Diamond depth (%)",size=12,anchor="center",color="text");
 
 <!-- data heatmap/diamonds -->
 ```hxs
-import("bins.hxs") as @b;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 map(@diamonds,r=>@r:depth) as @xs;
 range(52,73,step=1) as @edges;
 
 group_by(@diamonds,r=>@r:cut) as @groups;
 map(zip_strict(@groups,["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b39aff"]),([g,c])=>{
-    @b:histogram(map(last(@g),r=>@r:depth),@edges) as @bins;
+    @plot:stat:bin(map(last(@g),r=>@r:depth),@edges) as @bins;
     ["histogram",@bins | with(fill=@c,legend=first(@g))]
 }) as @bars;
 ["scatter",options(x=map(range(52,72),x=>@x+0.5),y=bin_counts(@xs,@edges),
@@ -541,16 +541,15 @@ draw text([290,-37],"Depth (%) / count",size=12,anchor="center",color="text");
 
 <!-- data counties -->
 ```hxs
-import("bins.hxs") as @b;
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 map(@counties,r=>@r:rate) as @xs;
 concat(range(0,13),[14,17,21,28]) as @edges;
-@b:density(@xs,@edges) as @hist;
+@plot:stat:bin_density(@xs,@edges) as @hist;
 map(range(0,281),i=>@i/10) as @grid;
 draw chart([0,0],[640,300],y_axis=options(grid=true))
     | histogram(@hist | with(fill="#2a628e"))
-    | line(x=@grid,y=@d:kde(@xs,@grid,0.6),stroke="#ffcf83",width=2.4);
+    | line(x=@grid,y=@plot:stat:kde(@xs,@grid,0.6),stroke="#ffcf83",width=2.4);
 draw text([320,-37],"Unemployment (%) / density per percentage point",size=12,anchor="center",color="text");
 ```
 
@@ -611,12 +610,12 @@ draw text([320,-37],"Unemployment (%) / density per percentage point",size=12,an
 
 <!-- data athletes -->
 ```hxs
-import("bins.hxs") as @b;
+import("plot.hxs") as @plot;
 
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 range(30,176,step=5) as @edges;
 group_by(@athletes,r=>@r:sex) as [@men,@women];
-(g=>@b:histogram(map(last(@g),r=>@r:weight),@edges)) as @counts;
+(g=>@plot:stat:bin(map(last(@g),r=>@r:weight),@edges)) as @counts;
 draw chart([0,0],[590,300],stacked=true,y_axis=options(grid=true))
     | histogram(@counts(@men) | with(fill="#5aa8dc",legend=first(@men)))
     | histogram(@counts(@women) | with(fill="#ffaf75",legend=first(@women)));
@@ -730,11 +729,11 @@ draw text([295,-37],"Body mass (kg)",size=12,anchor="center",color="text");
 
 <!-- data events -->
 ```hxs
-import("bins.hxs") as @b;
+import("plot.hxs") as @plot;
 
 draw rect([-48,-40],[730,300],fill="bg",stroke="none");
 map(@events,r=>@r:n) as @samples;
-@b:histogram(@samples,range(320,481,step=5)) as @bins;
+@plot:stat:bin(@samples,range(320,481,step=5)) as @bins;
 scan(@bins:y,0,(a,v)=>@a+@v) as @counts;
 draw chart([0,0],[306,236],y_axis=options(grid=true))
     | histogram(@bins | with(fill="#64c8c0"));

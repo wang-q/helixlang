@@ -1,7 +1,26 @@
+// Type 7 quantiles use positions in a single sorted sample.
 (xs=>{
-    filter([@xs],a=>count(@a)>0 and all(@a,x=>is_finite(@x))) as [@sample];
-    sort(@sample)
+    filter([@xs],a=>count(@a)>0 and all(@a,x=>is_finite(@x))) as [@finite];
+    sort(@finite)
 }) as @ordered;
+((a,p)=>{
+    filter([@p],v=>is_finite(@v) and @v>=0 and @v<=1) as [@fraction];
+    (count(@a)-1)*@fraction as @pos;
+    int(floor(@pos)) as @i;
+    @pos-@i as @t;
+    if(@t==0,item(@a,@i),item(@a,@i)*(1-@t)+item(@a,@i+1)*@t)
+}) as @at;
+(a=>map([0,0.25,0.5,0.75,1],p=>@at(@a,@p))) as @summary;
+(xs=>{
+    @ordered(@xs) as @a;
+    @summary(@a) as [@min,@q,@m,@u,@max];
+    1.5*(float(@u)-@q) as @span;
+    (x=>@x>=@q-@span and @x<=@u+@span) as @inside;
+    filter(@a,x=>@inside(@x)) as @keep;
+    [["five",[first(@keep),@q,@m,@u,last(@keep)]],
+     ["outliers",filter(@a,x=>not @inside(@x))]]
+}) as @boxplot;
+
 (xs=>{
     frequency(@ordered(@xs)) as @pairs;
     scan(@pairs,0,(n,p)=>@n+last(@p)) as @totals;
@@ -40,4 +59,17 @@
         [@position,@x]
     })
 }) as @qq;
-[["normal",@normal],["qq",@qq],["ecdf",@ecdf]]
+
+((xs,grid,h,scale)=>{
+    filter([@scale],s=>is_finite(@s) and @s>0 and count(@grid)>=2) as [@factor];
+    zip_strict(@grid,gaussian_kde(@xs,@grid,@h)) | map(([x,d])=>{
+        filter([@factor*@d],v=>is_finite(@v)) as [@y];
+        [@x,@y]
+    })
+}) as @curve;
+
+[["quantile",(xs,p)=>@at(@ordered(@xs),@p)],["five",xs=>@summary(@ordered(@xs))],
+ ["boxplot",@boxplot],["normal_quantile",@normal],["qq",@qq],["ecdf",@ecdf],
+ ["kde",(xs,grid,h)=>gaussian_kde(@xs,@grid,@h)],
+ ["kde2d",(xs,ys,gx,gy,hx,hy)=>gaussian_kde(@xs,@gx,@hx,@ys,@gy,@hy)],
+ ["ridge_curve",@curve]]

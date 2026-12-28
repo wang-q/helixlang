@@ -1,13 +1,13 @@
 use helixlang::{compile, execute, expr::Value};
 
-const LIB: &str = "import('signals.hxs') as @l;";
+const LIB: &str = "import('plot.hxs') as @plot;";
 
 #[test]
 fn empty_groups_reserve_their_span() {
     for source in [
-        r#"@l:offsets([10,20,3],2)==[0,12,34]
-        and @l:sites([[10,[]],[20,[[0,1],[20,0.01]]]],2)==[[12,0,1],[32,2,1]]"#,
-        r#"@l:sites([[2,[[2,1],[0,0.1]]],[2,[]],[4,[[2,0.01]]]],1)==[[2,0,0],[0,1,0],[8,2,0]]"#,
+        r#"@plot:layout:offsets([10,20,3],2)==[0,12,34]
+        and @plot:layout:sites([[10,[]],[20,[[0,1],[20,0.01]]]],2)==[[12,0,1],[32,2,1]]"#,
+        r#"@plot:layout:sites([[2,[[2,1],[0,0.1]]],[2,[]],[4,[[2,0.01]]]],1)==[[2,0,0],[0,1,0],[8,2,0]]"#,
     ] {
         let result = execute(&format!("{LIB}{source}")).unwrap();
         assert_eq!(result.result, Some(Value::Bool(true)), "{source}");
@@ -17,21 +17,37 @@ fn empty_groups_reserve_their_span() {
 #[test]
 fn invalid_inputs() {
     for expr in [
-        "@l:offsets([1e308,1],1)",
-        "@l:offsets([1e308,1e308],0)",
-        "@l:sites([[1,[[-1,1]]]],0)",
-        "@l:offsets([],2)",
-        "@l:sites([[10,[[11,0.3]]]],0)",
-        "@l:offsets([1,-1],0)",
-        "@l:offsets([1],-2)",
+        "@plot:layout:offsets([1e308,1],1)",
+        "@plot:layout:offsets([1e308,1e308],0)",
+        "@plot:layout:sites([[1,[[-1,1]]]],0)",
+        "@plot:layout:offsets([],2)",
+        "@plot:layout:sites([[10,[[11,0.3]]]],0)",
+        "@plot:layout:offsets([1,-1],0)",
+        "@plot:layout:offsets([1],-2)",
     ] {
         assert!(execute(&format!("{LIB}{expr}")).is_err(), "{expr}");
     }
 }
 
 #[test]
+fn the_score_function_is_reused_across_sites() {
+    use helixlang::{Font, Vars, WorkOptions};
+    let source = format!(
+        "{LIB} @plot:layout:sites([[8192,map(range(0,8192),i=>[@i,0.01])]],0) as @rows;
+        count(@rows)==8192 and first(@rows)==[0,2,0] and last(@rows)==[8191,2,0]"
+    );
+    let result = WorkOptions {
+        limit: 1_000_000,
+        profile: None,
+    }
+    .execute(&source, &Vars::new(), Font::builtin())
+    .unwrap();
+    assert_eq!(result.result, Some(Value::Bool(true)));
+}
+
+#[test]
 fn draw_both_groups() {
-    let source = r#"each @l:sites([[3,[[1,0.1]]],[2,[[2,1]]]],2) as [@x,@y,@i] {draw circle([@x,@y],1);}"#;
+    let source = r#"each @plot:layout:sites([[3,[[1,0.1]]],[2,[[2,1]]]],2) as [@x,@y,@i] {draw circle([@x,@y],1);}"#;
     let fig = compile(&format!("{LIB}{source}")).unwrap();
     assert_eq!(fig.items.len(), 2);
 }

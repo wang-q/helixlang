@@ -5,7 +5,7 @@ const DATA: &str = include_str!("../docs/topics/shared.tsv");
 
 fn example() -> &'static str {
     include_str!("../docs/INTEGRATIONS.md")
-        .split_once("### 分组库\n")
+        .split_once("### 按样式分组\n")
         .unwrap()
         .1
         .split_once("```hxs\n")
@@ -25,21 +25,24 @@ fn project(
 }
 
 fn call(expr: &str) -> String {
-    format!("import('groups.hxs') as @groups;\n{expr}")
+    format!("import('plot.hxs') as @plot;\n{expr}")
 }
 
 #[test]
 fn split_checks_all_styles_and_keeps_the_input_order() {
     for (expr, want) in [
-        ("map(@groups,([name,f])=>@name)", r#"["split"]"#),
-        ("@groups:split([],[], 'k')", "[]"),
-        ("@groups:split(null,[], 'k')", "null"),
-        ("@groups:split([],null, 'k')", "null"),
-        ("@groups:split([],[[['key','A']]], 'k')", "[]"),
+        (
+            "map(@plot:data,([name,f])=>@name)",
+            r#"["rows","split","runs","p_score","effect_class"]"#,
+        ),
+        ("@plot:data:split([],[], 'k')", "[]"),
+        ("@plot:data:split(null,[], 'k')", "null"),
+        ("@plot:data:split([],null, 'k')", "null"),
+        ("@plot:data:split([],[[['key','A']]], 'k')", "[]"),
         (
             r#"[[["k","B"],["v",3]],[["k","A"],["v",1]],[["k","B"],["v",2]],[["k","B"],["v",3]]] as @rows;
         [[["key","A"],["label","a"]],[["key","C"]],[["key","B"],["label","b"]]] as @styles;
-        map(@groups:split(@rows,@styles,"k"),p => [@p:style:label,map(@p:rows,r=>@r:v)])"#,
+        map(@plot:data:split(@rows,@styles,"k"),p => [@p:style:label,map(@p:rows,r=>@r:v)])"#,
             r#"[["a",[1]],["b",[3,2,3]]]"#,
         ),
     ] {
@@ -63,9 +66,10 @@ fn invalid_keys_report_the_library_and_caller() {
         ),
         ("[[['k','B']]],[[['key','A']]]", "no row `B`"),
     ] {
-        let errors = project(&call(&format!("@groups:split({args},'k')"))).unwrap_err();
+        let errors =
+            project(&call(&format!("@plot:data:split({args},'k')"))).unwrap_err();
         let e = &errors[0];
-        assert_eq!(e.file, "std:groups.hxs");
+        assert_eq!(e.file, "std:data/rows.hxs");
         assert!(
             e.diag.msg.contains(reason) && e.diag.msg.contains("main.hxs:2:"),
             "{errors:?}"
@@ -142,7 +146,7 @@ fn standalone_example_needs_only_the_declared_files() {
     };
     fs::write(
         dir.join("main.hxs"),
-        example().replace("groups.hxs", "./groups.hxs"),
+        example().replace("plot.hxs", "./plot.hxs"),
     )
     .unwrap();
     let missing = run();
@@ -150,7 +154,7 @@ fn standalone_example_needs_only_the_declared_files() {
     assert!(
         !missing.status.success()
             && diag.contains("main.hxs:1:8")
-            && diag.contains("groups.hxs"),
+            && diag.contains("plot.hxs"),
         "{diag}"
     );
     fs::write(dir.join("main.hxs"), example()).unwrap();

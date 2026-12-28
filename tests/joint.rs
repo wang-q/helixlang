@@ -1,22 +1,22 @@
 use helixlang::{compile, execute, expr::Value};
 
-const LIB: &str = "import('distributions.hxs') as @s;";
+const LIB: &str = "import('plot.hxs') as @plot;";
 
 #[test]
 fn joint_density_matches_transposed_mass_grid() {
     for case in [
-        r#"@s:kde2d([0,2],[0,2],[0,2],[0,2],0.1,0.1) as [@a,@b];
+        r#"@plot:stat:kde2d([0,2],[0,2],[0,2],[0,2],0.1,0.1) as [@a,@b];
         first(@a)>7 and last(@b)>7 and last(@a)<1e-70 and first(@b)<1e-70"#,
-        r#"first(first(@s:kde2d([0],[0],[40e-200],[0],1e-200,1e-200))) as @p;
+        r#"first(first(@plot:stat:kde2d([0],[0],[40e-200],[0],1e-200,1e-200))) as @p;
         abs(@p/5.837603707130349e+51-1)<1e-10"#,
-        r#"first(first(@s:kde2d([0],[0],[0],[30e-308],1e308,1e-308))) as @p;
+        r#"first(first(@plot:stat:kde2d([0],[0],[0],[30e-308],1e308,1e-308))) as @p;
         abs(@p/5.878997495532049e-197-1)<1e-10"#,
-        r#"@s:kde2d([0,1],[1,3],[0,1,2],[0,3],1,2) as [@a,@b];
+        r#"@plot:stat:kde2d([0,1],[1,3],[0,1,2],[0,3],1,2) as [@a,@b];
         abs(first(@a)-0.042948302692720)<1e-13 and abs(last(@a)-0.01258695343226)<1e-13
         and abs(item(@b,1)-0.054426193654054)<1e-13"#,
         r#"abs(first(first(gaussian_kde([0],[0],1,[0],[0],2)))-0.079577471545948)<1e-13"#,
         r#"map(range(-50,51),i=>@i/10) as @g;
-        abs(sum(map(@s:kde2d([0],[0],@g,@g,1,1),row=>sum(@row)))/100-1)<1e-5"#,
+        abs(sum(map(@plot:stat:kde2d([0],[0],@g,@g,1,1),row=>sum(@row)))/100-1)<1e-5"#,
     ] {
         let result =
             execute(&format!("{LIB}{case}")).unwrap_or_else(|e| panic!("{case}: {e:?}"));
@@ -27,10 +27,10 @@ fn joint_density_matches_transposed_mass_grid() {
 #[test]
 fn invalid_inputs() {
     for case in [
-        "@s:kde2d([1],[],[0],[1],1,1)",
-        "@s:kde2d([1],[1],[0],[2,1],1,1)",
-        "@s:kde2d([1],[1],[0],[1],1,0)",
-        "@s:kde2d([1],[null],[0],[1],1,1)",
+        "@plot:stat:kde2d([1],[],[0],[1],1,1)",
+        "@plot:stat:kde2d([1],[1],[0],[2,1],1,1)",
+        "@plot:stat:kde2d([1],[1],[0],[1],1,0)",
+        "@plot:stat:kde2d([1],[null],[0],[1],1,1)",
         "gaussian_kde([1],[1],1,[2])",
         "gaussian_kde([1],[1],1,[2],[3])",
         "gaussian_kde([1],[1],1e-300,[2],[2],1e-300)",
@@ -41,7 +41,7 @@ fn invalid_inputs() {
 
 #[test]
 fn draw_example() {
-    let source = r#"@s:kde2d([1],[1],[0,1,2],[1],1,1) as [@row];
+    let source = r#"@plot:stat:kde2d([1],[1],[0,1,2],[1],1,1) as [@row];
     draw line(zip_strict([0,1,2],@row));"#;
     let fig = compile(&format!("{LIB}{source}")).unwrap();
     assert!(!fig.items.is_empty());

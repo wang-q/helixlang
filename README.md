@@ -100,46 +100,45 @@ The development build embeds the HXS standard library in `hxs`. Copy just
 the executable to another directory and run `hxs main.hxs` with this drawing.
 
 ```hxs
-import("marks.hxs") as @marks;
-draw @marks:dot("accent",3) | with(at=[10,10]);
-draw @marks:barred("warm",6,2) | with(at=[30,10]);
+import("plot.hxs") as @plot;
+draw @plot:geom:dot("accent",3) | with(at=[10,10]);
+draw @plot:geom:barred("warm",6,2) | with(at=[30,10]);
 ```
 
-A bare filename selects an embedded library. [marks.hxs](library/marks.hxs)
-supplies symbols for drawings, scatter points and legends.
-For a [self-contained bar chart](docs/topics/bar.md#保留最短的柱), import
-[table.hxs](library/table.hxs) with `import("table.hxs") as @table;`.
-Use `@table:rows(["id","x"],[["001",2],["002",3]]) as @rows;` to keep
-the IDs as text and pass the records to a series with `data=@rows`.
+One import covers all [plotting functions](docs/FUNCTIONS.md#绘图标准库).
+Pick a field by its role. For example, `@plot:stat:boxplot(@values)`
+computes whiskers and outliers. Pass the five positions to `@plot:geom:box`
+and draw the outliers separately. In a loop, bind the function once before
+`each` with `@plot:position:jitter as @jitter;`.
 
-For grouped series, use `import("groups.hxs") as @groups;`. The
-[grouping function](library/groups.hxs) `@groups:split(@rows,@styles,"panel")`
-matches the text column `panel` to
-each style's unique `key`. It returns nonempty groups in style order and keeps
-the input order within each group. See the [example](docs/INTEGRATIONS.md#分组库).
+For a [self-contained bar chart](docs/topics/bar.md#保留最短的柱), use
+`@plot:data:rows(["id","x"],[["001",2],["002",3]]) as @rows;` to keep
+the IDs as text and pass the records to a series with `data=@rows`.
+For [grouped series](docs/INTEGRATIONS.md#按样式分组),
+`@plot:data:split(@rows,@styles,"panel")` matches the text column `panel`
+to each style's unique `key`. It returns nonempty groups in style order
+and keeps the input order within each group.
 
 For [line charts](docs/topics/line.md), use `interpolate="step-after"` to
 hold each observation until the next one, or `interpolate="monotone"`
 to connect increasing x positions with shape-preserving cubics.
-Import [lines.hxs](library/lines.hxs) for runs of valid observations,
-tapered strokes and label placement.
+Use `@plot:data:runs` to split observations at gaps, `@plot:geom:trail`
+for tapered strokes and `@plot:position:spread` to space labels.
 
 For [area charts](docs/topics/area.md), use `area(x=@x,y=@values)` to
 fill to zero or `area(x=@x,low=@min,high=@max)` to fill between two
-observations. To stack aligned series or show their shares, import
-[areas.hxs](library/areas.hxs) and use `stack` or `normalize`.
+observations. To stack aligned series or show their shares, use
+`@plot:position:stack_area` or `@plot:position:normalize_area`.
 
 For [bubbles](docs/topics/scatter.md), map a nonnegative column to
 `magnitude` and set `r` to the largest radius. Points and
 [heatmap cells](docs/topics/heatmap.md) share the same `tone`, `domain`
-and `palette` options. Use [bins.hxs](library/bins.hxs) for
-[histograms](docs/topics/histogram.md) and
-[distributions.hxs](library/distributions.hxs) for
-[box plots and violins](docs/topics/boxes.md).
+and `palette` options. Use `@plot:stat:bin` for
+[histograms](docs/topics/histogram.md) and `@plot:stat:kde` to estimate
+densities for [violin plots](docs/topics/boxes.md).
 [Pie and rose charts](docs/topics/pie.md) and
-[radar and radial charts](docs/topics/radar.md) use the bundled
-`sectors.hxs` and `radial.hxs` libraries.
-Other bundled libraries cover [parallel coordinates](docs/topics/parallel.md),
+[radar and radial charts](docs/topics/radar.md) use `coord` for angles
+and positions. The gallery also covers [parallel coordinates](docs/topics/parallel.md),
 [funnels and pyramids](docs/topics/stages.md), [bullets and sparklines](docs/topics/micro.md),
 [candlesticks](docs/topics/stocks.md), [vectors and wind barbs](docs/topics/vectors.md),
 [contour lines and filled bands](docs/topics/contours.md), [set intersections](docs/topics/sets.md)
@@ -167,8 +166,8 @@ draw @dot([30,10]);
 ```
 
 Paths containing `/` resolve relative to the importing file and must stay
-inside the project. Use `./marks.hxs` for a local version, even if an embedded
-library has that name. Rust and WASM callers can use the standard library
+inside the project. Use `./plot.hxs` for a local file with the same name
+as the embedded library. Rust and WASM callers can use the standard library
 with a single source string and supply a virtual project for local files.
 
 For dense scatter plots and area charts, pass numeric tables with `--columns`.

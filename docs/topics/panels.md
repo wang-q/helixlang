@@ -1,6 +1,6 @@
 # 分面与组图
 
-[面板库](../INTEGRATIONS.md#分面与共用图例)用两角规定各图的绘图区。把同一批行画两次用 `grid`，按某一列的值拆行用 `facet`。前两幅图改绘自 Hadley Wickham 的《A Layered Grammar of Graphics》图 10 和图 16。后两幅用四组模拟观测和六地的大麦试验检查分组、坐标范围和图例。
+[分面函数](../INTEGRATIONS.md#分面与共用图例)用两角规定各图的绘图区。把同一批行画两次用 `@plot:facet:grid`，按某一列的值拆行用 `@plot:facet:wrap`。前两幅图改绘自 Hadley Wickham 的《A Layered Grammar of Graphics》图 10 和图 16。后两幅用四组模拟观测和六地的大麦试验检查分组、坐标范围和图例。
 
 ## 一千颗钻石的两种尺度
 
@@ -10,17 +10,15 @@
 
 <!-- data heatmap/diamonds -->
 ```hxs
-import("panels.hxs") as @p;
-import("themes.hxs") as @themes;
-import("regression.hxs") as @reg;
-@themes:paper(900,420,16) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:paper(900,420,16) as @t;
 page @t:page;
 draw @t:background;
-@p:grid([90,75],[860,350],2,2,[110,0]) as [@a,@b];
+@plot:facet:grid([90,75],[860,350],2,2,[110,0]) as [@a,@b];
 take(@diamonds,1000) as @rows;
 map(@rows,r=>@r:carat) as @x;
 map(@rows,r=>@r:price) as @y;
-@reg:fit(map(@x,v=>log10(@v)),map(@y,v=>log10(@v))) as @m;
+@plot:stat:linear(map(@x,v=>log10(@v)),map(@y,v=>log10(@v))) as @m;
 [min(@x),max(@x)] as @ends;
 map(@ends,v=>pow(10,@m:intercept+@m:slope*log10(@v))) as @fit;
 options(data=@rows,x="carat",y="price",r=2.4,fill=alpha(@t:accent,0.55)) as @points;
@@ -2127,10 +2125,8 @@ draw chart(@b:a,@b:b,style=@t:chart,
 每个扇形占 45°，从圆心量出的半径与频数成正比。背景圆环分别标出 4,000、8,000 和 12,000。半径翻倍时面积变为四倍。若要让面积与频数成正比，见[玫瑰图](pie.md)。
 
 ```hxs
-import("panels.hxs") as @p;
-import("sectors.hxs") as @sector;
-import("themes.hxs") as @themes;
-@themes:paper(990,420,16) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:paper(990,420,16) as @t;
 page @t:page;
 draw @t:background;
 ["I1","SI2","SI1","VS2","VS1","VVS2","VVS1","IF"] as @names;
@@ -2148,16 +2144,16 @@ draw group(at=[658,199]) {
     each [40,80,120] as @r {
         draw circle([0,0],@r,style=@t:chart:grid_style);
     }
-    @sector:slices(map(@names,k=>1)) as @angles;
+    @plot:coord:slices(map(@names,k=>1)) as @angles;
     each zip_strict(@rows,@angles) as [@row,@pair] {
         @row as [@name,@n,@ink];
-        draw group(@sector:pieces(@pair,[0,@n/100],@ink));
+        draw group(@plot:geom:sectors(@pair,[0,@n/100],@ink));
         draw text(polar(mean(@pair),154),@name,style=@t:label,anchor="center");
     }
 }
 map(@rows,([name,n,ink])=>[["key",@name],["legend",fmt("%(@name)   %(@n)")],
     ["sample",group([rect([-8,-8],[8,8],stroke="none",fill=@ink)])]]) as @styles;
-draw @p:legend(@names,@styles,@t:label) | with(at=[855,311]);
+draw @plot:scale:legend(@names,@styles,@t:label) | with(at=[855,311]);
 ```
 
 <!-- fig diamond-clarity -->
@@ -2262,19 +2258,17 @@ draw @p:legend(@names,@styles,@t:label) | with(at=[855,311]);
 
 <!-- data anscombe -->
 ```hxs
-import("panels.hxs") as @p;
-import("regression.hxs") as @reg;
-import("themes.hxs") as @themes;
-@themes:paper(810,580,16) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:paper(810,580,16) as @t;
 page @t:page;
 draw @t:background;
 options(min=3,max=20,ticks=[4,8,12,16,20],grid=true,title="x") as @x;
 options(min=2,max=14,ticks=[2,5,8,11,14],grid=true,title="y") as @y;
-@p:facet(@anscombe,"series",[62,75],[785,523],2,[45,64]) as @cells;
+@plot:facet:wrap(@anscombe,"series",[62,75],[785,523],2,[45,64]) as @cells;
 each @cells as @c {
-    @reg:fit(map(@c:rows,r=>@r:x),map(@c:rows,r=>@r:y)) as @m;
+    @plot:stat:linear(map(@c:rows,r=>@r:x),map(@c:rows,r=>@r:y)) as @m;
     draw text([first(@c:a),last(@c:b)+26],@c:key,style=@t:heading,anchor="west");
-    draw @p:shared(@c,@x,@y) | with(style=@t:chart)
+    draw @plot:facet:shared(@c,@x,@y) | with(style=@t:chart)
         | line(x=[3,19],y=map([3,19],v=>@m:intercept+@m:slope*@v),style=@t:line)
         | scatter(data=@c:rows,x="x",y="y",style=@t:point,r=5,stroke=@t:bg);
 }
@@ -2454,10 +2448,8 @@ Morris 在第一行右侧。这个地点的十个实心圆都在相应的空心�
 
 <!-- data line/barley -->
 ```hxs
-import("panels.hxs") as @p;
-import("groups.hxs") as @by;
-import("themes.hxs") as @themes;
-@themes:paper(1070,760,15) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:paper(1070,760,15) as @t;
 page @t:page;
 draw @t:background;
 unique(map(@barley,r=>@r:variety)) as @names;
@@ -2471,14 +2463,14 @@ group([circle([0,0],5,stroke=@t:accent,width=2,fill=@t:bg)]) as @open;
 group([circle([0,0],3.5,fill=@t:warm,stroke="none")]) as @closed;
 map([["1931",@open],["1932",@closed]],([year,dot])=>
     [["key",@year],["sample",@dot],["legend",@year]]) as @styles;
-@p:facet(@rows,"site",[152,75],[935,700],3,[36,65]) as @cells;
+@plot:facet:wrap(@rows,"site",[152,75],[935,700],3,[36,65]) as @cells;
 each @cells as @c {
     draw text([first(@c:a),last(@c:b)+28],@c:key,style=@t:heading,anchor="west");
-    map(@by:split(@c:rows,@styles,"year"),part=>["scatter",
+    map(@plot:data:split(@c:rows,@styles,"year"),part=>["scatter",
         options(data=@part:rows,x="x",y="y",mark=@part:style:sample)]) as @layers;
-    draw concat(@p:shared(@c,@x,@y) | with(style=@t:chart),[["items",@layers]]);
+    draw concat(@plot:facet:shared(@c,@x,@y) | with(style=@t:chart),[["items",@layers]]);
 }
-draw @p:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,681]);
+draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,681]);
 ```
 
 <!-- fig barley-sites -->

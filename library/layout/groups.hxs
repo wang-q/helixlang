@@ -1,0 +1,63 @@
+import("../data/rows.hxs") as @data;
+import("../stat/distribution.hxs") as @dist;
+import("../position/points.hxs") as @dots;
+
+(xs=>{
+    filter([@xs],a=>count(@a)>1 and all(@a,x=>is_finite(@x) and @x>=0)) as [@values];
+    @values
+}) as @counts;
+((xs,width,step)=>{
+    @counts(@xs) as @values;
+    filter([max(@values)],m=>@m>0 and is_finite(@width) and @width>0
+        and is_finite(@step) and @step>0 and is_finite(@step*(count(@values)-1))) as [@limit];
+    map(zip_strict(@values,range(0,count(@values))),([v,i])=>
+        [(@v/@limit)*@width/2,-@i*@step]) as @ends;
+    map(window(@ends,2),([top,bottom])=>{
+        @top as [@a,@y];
+        @bottom as [@b,@z];
+        [[-@a,@y],@top,@bottom,[-@b,@z]]
+    })
+}) as @bands;
+(xs=>map(window(@counts(@xs),2),([a,b])=>if(@a==0,null,{
+    filter([@b/@a],v=>is_finite(@v)) as [@ratio];
+    @ratio
+}))) as @rates;
+
+((lengths,gap)=>{
+    filter([@lengths],a=>count(@a)>0 and all(@a,x=>is_finite(@x) and @x>0)
+        and is_finite(@gap) and @gap>=0) as [@sizes];
+    scan(@sizes,[0,0],([start,end],n)=>{
+        if(@end==0,0,@end+@gap) as @x;
+        filter([@x+@n],v=>is_finite(@v) and @v>@x
+            and (@end==0 or @gap==0 or @x>@end)) as [@next];
+        [@x,@next]
+    }) | map(pair=>first(@pair))
+}) as @offsets;
+((groups,gap)=>{
+    @data:p_score as @score;
+    @offsets(map(@groups,g=>first(@g)),@gap) as @starts;
+    flat_map(zip_strict(@groups,@starts,range(0,count(@groups))),([g,start,i])=>{
+        @g as [@len,@rows];
+        map(@rows,([x,p])=>{
+            filter([@x],v=>is_finite(@v) and @v>=0 and @v<=@len) as [@pos];
+            [@start+@pos,@score(@p),@i%2]
+        })
+    })
+}) as @sites;
+
+// The grid and sample are in the same display units as the swarm.
+((ys,grid,h,scale,diameter,half)=>{
+    filter([@scale],s=>is_finite(@s) and @s>0 and count(@grid)>=2) as [@factor];
+    @dist:kde(@ys,@grid,@h) as @ds;
+    map(zip_strict(@grid,@ds),([y,d])=>{
+        filter([-@factor*@d],v=>is_finite(@v)) as [@x];
+        [@x,@y]
+    }) as @edge;
+    concat([[0,first(@grid)]],@edge,[[0,last(@grid)]]) as @cloud;
+    @dist:boxplot(@ys) as @box;
+    zip_strict(@dots:swarm(@ys,@diameter,@half),@ys) as @points;
+    [["cloud",@cloud],["five",@box:five],["points",@points]]
+}) as @layout;
+
+[["stage_bands",@bands],["stage_rates",@rates],["offsets",@offsets],
+ ["sites",@sites],["raincloud",@layout]]

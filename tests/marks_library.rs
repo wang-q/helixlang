@@ -1,11 +1,11 @@
 //! Compare the embedded marks with project overrides and inline shapes.
 use helixlang::{Font, Vars, compile_files, compile_with, expr::Value, svg, table};
 
-const MARKS: &str = include_str!("../library/marks.hxs");
-const IMPORT: &str = r#"import("marks.hxs") as @marks;"#;
+const MARKS: &str = include_str!("../library/geom/marks.hxs");
+const IMPORT: &str = r#"import("plot.hxs") as @plot;"#;
 fn example(index: usize) -> &'static str {
     include_str!("../docs/INTEGRATIONS.md")
-        .split_once("### 标记库\n")
+        .split_once("### 点标记\n")
         .unwrap()
         .1
         .split("```hxs\n")
@@ -31,7 +31,10 @@ fn compare(body: &str, lib: &str, inline: &str, vars: &Vars) -> String {
     let files = [
         (
             "main.hxs".into(),
-            format!("import('./marks.hxs') as @marks;\n{body}"),
+            format!(
+                "import('./marks.hxs') as @marks;\n{IMPORT}\n{}",
+                body.replace("@plot:geom:", "@marks:")
+            ),
         ),
         ("marks.hxs".into(), lib.into()),
     ]
@@ -55,7 +58,7 @@ fn linked_example() -> String {
         .0
         .replace(
             r#"group([circle([0,0],3,fill="accent")])"#,
-            r#"@marks:dot("accent",3)"#,
+            r#"@plot:geom:dot("accent",3)"#,
         )
 }
 
@@ -82,14 +85,9 @@ fn linked_legend_uses_the_imported_mark_once_per_point_and_row() {
 }
 
 #[test]
-fn exports_are_exact_and_private_helpers_stay_local() {
-    let result = project("map(@marks, ([key,f]) => @key)").unwrap();
-    assert_eq!(
-        result.execution().result,
-        Some(Value::List(
-            vec![Value::Text("dot".into()), Value::Text("barred".into())].into()
-        ))
-    );
+fn private_helpers_stay_local() {
+    let result = project("is_null(@plot:geom:disk)").unwrap();
+    assert_eq!(result.execution().result, Some(Value::Bool(true)));
     assert!(result.execution().bindings().is_empty());
 }
 
@@ -168,23 +166,23 @@ fn errors_keep_the_definition_or_the_consuming_statement() {
             "mark",
         ),
         (
-            "each range(0,4097) as @i { draw @marks:dot('accent',3); }".into(),
+            "each range(0,4097) as @i { draw @plot:geom:dot('accent',3); }".into(),
             "4096",
         ),
     ] {
         let err = project(&body).unwrap_err();
         let file = if reason == "No color named" {
-            "std:marks.hxs"
+            "std:geom/marks.hxs"
         } else {
             "main.hxs"
         };
         assert_eq!(err[0].file, file);
         assert!(err[0].diag.msg.contains(reason), "{err:?}");
     }
-    let err = project("draw @marks:barred('accent',3,'bad');").unwrap_err();
-    assert_eq!(err[0].file, "std:marks.hxs");
+    let err = project("draw @plot:geom:barred('accent',3,'bad');").unwrap_err();
+    assert_eq!(err[0].file, "std:geom/marks.hxs");
     assert!(
-        err[0].diag.msg.contains("called at main.hxs:2:19"),
+        err[0].diag.msg.contains("called at main.hxs:2:23"),
         "{err:?}"
     );
 }

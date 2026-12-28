@@ -4,7 +4,7 @@ use helixlang::{
     expr::Value, svg, table,
 };
 
-const LIB: &str = "import('panels.hxs') as @p;";
+const LIB: &str = "import('plot.hxs') as @plot;";
 fn check(body: &str) {
     let result =
         execute(&format!("{LIB}{body}")).unwrap_or_else(|e| panic!("{body}: {e:?}"));
@@ -21,7 +21,7 @@ fn count(fig: &Figure, label: &str) -> usize {
 #[test]
 fn wrap_uses_the_lowest_existing_cell_in_each_column() {
     check(
-        r#"@p:grid([10,20],[330,230],5,3,[10,10]) as @cells;
+        r#"@plot:facet:grid([10,20],[330,230],5,3,[10,10]) as @cells;
     map(@cells,c=>[@c:a,@c:b,@c:row,@c:col,@c:left,@c:bottom])==[
     [[10,130],[110,230],0,0,true,false],
     [[120,130],[220,230],0,1,false,false],
@@ -30,7 +30,7 @@ fn wrap_uses_the_lowest_existing_cell_in_each_column() {
     [[120,20],[220,120],1,1,false,true]]"#,
     );
     check(
-        r#"@p:grid([200,120],[0,0],1,3,[50,50]) as [@c];
+        r#"@plot:facet:grid([200,120],[0,0],1,3,[50,50]) as [@c];
     @c:a==[0,0] and @c:b==[200,120] and @c:bottom and @c:left"#,
     );
 }
@@ -38,9 +38,8 @@ fn wrap_uses_the_lowest_existing_cell_in_each_column() {
 #[test]
 fn facet_keys_do_not_merge_text_and_numbers_or_sort_by_coordinates() {
     check(
-        r#"import('table.hxs') as @t;
-    @t:rows(["g","x"],[[2,8],["2",7],[1,6],[2,1],[2,1]]) as @rows;
-    @p:facet(@rows,"g",[10,20],[220,140],2,[10,20]) as @cells;
+        r#"@plot:data:rows(["g","x"],[[2,8],["2",7],[1,6],[2,1],[2,1]]) as @rows;
+    @plot:facet:wrap(@rows,"g",[10,20],[220,140],2,[10,20]) as @cells;
     map(@cells,c=>[@c:key,map(@c:rows,r=>@r:x)])==[[2,[8,1,1]],["2",[7]],[1,[6]]]"#,
     );
 }
@@ -51,8 +50,8 @@ fn shared_ranges_do_not_change_the_selected_observations() {
         r#"{LIB}
     options(min=1,max=4,title="Position",grid=true,ticks=[1,2,3,4]) as @x;
     options(min=1,max=10,title="Response",ticks=[1,5,10]) as @y;
-    each @p:facet(@shared,"panel",[0,0],[300,260],1,[0,40]) as @c {{
-        draw @p:shared(@c,@x,@y) | line(data=@c:rows,x="x",y="y",error="err",stroke="accent");
+    each @plot:facet:wrap(@shared,"panel",[0,0],[300,260],1,[0,40]) as @c {{
+        draw @plot:facet:shared(@c,@x,@y) | line(data=@c:rows,x="x",y="y",error="err",stroke="accent");
     }}"#
     );
     let data = table::read(include_str!("../docs/topics/shared.tsv")).unwrap();
@@ -146,10 +145,10 @@ fn fixed_categories_leave_empty_slots_in_both_orientations() {
     assert!(compile(&hidden.replace("inner=true", "inner=false")).is_err());
 }
 
-const KEY: &str = r#"import("panels.hxs") as @p;
+const KEY: &str = r#"import("plot.hxs") as @plot;
 (k=>[["key",@k],["legend",@k],["sample",group([line([-8,0],[8,0]),circle([0,0],3)])]]) as @entry;
 map(["B","A","C","D"],@entry) as @styles;
-draw @p:legend(["A","C","B","C"],@styles,options(size=12)) | with(at=[20,120]);"#;
+draw @plot:scale:legend(["A","C","B","C"],@styles,options(size=12)) | with(at=[20,120]);"#;
 
 #[test]
 fn shared_legend_uses_only_displayed_keys_in_style_order() {
@@ -191,45 +190,50 @@ fn shared_legend_uses_only_displayed_keys_in_style_order() {
 #[test]
 fn invalid_layouts_and_incomplete_shared_scales_fail() {
     for body in [
-        "@p:grid([0,0],[100,100],0,1,[0,0])",
-        "@p:grid([0,0],[100,100],1,0,[0,0])",
-        "@p:grid([0,0],[100,100],3,1.5,[0,0])",
-        "@p:grid([0,0],[100,100],3,1,[0,50])",
-        "@p:grid([0,0],[100,100],4,2,[101,0])",
-        "@p:grid([0,0],[100,100],2,2,[-1,0])",
-        "@p:grid([0,0],[1/0,100],2,2,[1,1])",
-        "@p:facet([],'panel',[0,0],[20,20],2,[1,1])",
-        "@p:facet([[]],'panel',[0,0],[20,20],2,[1,1])",
-        "@p:facet([[['panel',' ']]],'panel',[0,0],[20,20],2,[1,1])",
-        "@p:shared(@c,options(),@a)",
-        "@p:shared(@c,@a,options(categorical=true))",
-        "@p:legend([],[],options(size=10))",
+        "@plot:facet:grid([0,0],[100,100],0,1,[0,0])",
+        "@plot:facet:grid([0,0],[100,100],1,0,[0,0])",
+        "@plot:facet:grid([0,0],[100,100],3,1.5,[0,0])",
+        "@plot:facet:grid([0,0],[100,100],3,1,[0,50])",
+        "@plot:facet:grid([0,0],[100,100],4,2,[101,0])",
+        "@plot:facet:grid([0,0],[100,100],2,2,[-1,0])",
+        "@plot:facet:grid([0,0],[1/0,100],2,2,[1,1])",
+        "@plot:facet:wrap([],'panel',[0,0],[20,20],2,[1,1])",
+        "@plot:facet:wrap([[]],'panel',[0,0],[20,20],2,[1,1])",
+        "@plot:facet:wrap([[['panel',' ']]],'panel',[0,0],[20,20],2,[1,1])",
+        "@plot:facet:shared(@c,options(),@a)",
+        "@plot:facet:shared(@c,@a,options(categorical=true))",
+        "@plot:scale:legend([],[],options(size=10))",
     ] {
         let src = format!(
-            "{LIB} @p:grid([0,0],[100,100],1,1,[0,0]) as [@c];options(min=0,max=2) as @a;{body}"
+            "{LIB} @plot:facet:grid([0,0],[100,100],1,1,[0,0]) as [@c];options(min=0,max=2) as @a;{body}"
         );
         let err = execute(&src).unwrap_err();
-        assert!(err[0].msg.contains("std:panels.hxs"), "{src}: {err:?}");
+        let file = if body.starts_with("@plot:scale:legend") {
+            "std:scale/aesthetics.hxs"
+        } else {
+            "std:facet/panels.hxs"
+        };
+        assert!(err[0].msg.contains(file), "{src}: {err:?}");
     }
 }
 
 #[test]
 fn many_panels_partition_the_table_once_under_the_wasm_limit() {
-    let program = format!(
-        r#"{LIB}
-    map(range(0,8192),i=>[["p",@i%32],["x",floor(@i/32)],["y",@i%100]]) as @rows;
-    options(min=0,max=256) as @axis;
-    @p:facet(@rows,"p",[0,0],[1020,600],8,[20,25]) as @cells;
-    each @cells as @c {{
-        draw @p:shared(@c,@axis,@axis) | line(data=@c:rows,x="x",y="y");
-    }}
-    count(@cells)"#
-    );
+    let program = include_str!("../docs/maintenance/plot-composition.md")
+        .split_once("### 增加行数和面板数\n")
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0;
     let out = WorkOptions {
         limit: 1_000_000,
         profile: None,
     }
-    .execute(&program, &Vars::new(), Font::builtin())
+    .execute(program, &Vars::new(), Font::builtin())
     .unwrap();
     assert_eq!(out.result, Some(Value::Int(32)));
     assert_eq!(
@@ -285,14 +289,12 @@ fn the_manual_keeps_missing_categories_and_the_union_of_visible_keys() {
 fn independent_scales_keep_labels_and_differ_from_shared_extrema() {
     let src = format!(
         r#"{LIB}
-        import("scales.hxs") as @s;
-        import("table.hxs") as @t;
-        @t:rows(["bin","x","y"],[["Top",0,0],["Top",1,1],["Bottom",1,1],["Bottom",4,10]]) as @rows;
-        @p:facet(@rows,"bin",[0,0],[400,250],1,[0,50]) as @cells;
-        @s:axis(map(@rows,r=>@r:x),false) | with(title="Time") as @x;
-        @s:axis(map(@rows,r=>@r:y),false) | with(title="Signal") as @y;
+        @plot:data:rows(["bin","x","y"],[["Top",0,0],["Top",1,1],["Bottom",1,1],["Bottom",4,10]]) as @rows;
+        @plot:facet:wrap(@rows,"bin",[0,0],[400,250],1,[0,50]) as @cells;
+        @plot:scale:axis(map(@rows,r=>@r:x),false) | with(title="Time") as @x;
+        @plot:scale:axis(map(@rows,r=>@r:y),false) | with(title="Signal") as @y;
         each @cells as @c {{
-            draw @p:shared(@c,@x,@y) | scatter(data=@c:rows,x="x",y="y",r=3,fill="accent");
+            draw @plot:facet:shared(@c,@x,@y) | scatter(data=@c:rows,x="x",y="y",r=3,fill="accent");
         }}"#
     );
     let points = |s: &str| {
@@ -308,7 +310,7 @@ fn independent_scales_keep_labels_and_differ_from_shared_extrema() {
             .collect::<Vec<_>>()
     };
     let independent = src.replace(
-        "@p:shared(@c,@x,@y)",
+        "@plot:facet:shared(@c,@x,@y)",
         r#"chart(@c:a,@c:b,x_axis=@x | with(inner=not @c:bottom),
             y_axis=options(title="Signal"))"#,
     );

@@ -1,6 +1,6 @@
 # 饼图、环形图与玫瑰图
 
-饼图和环形图按份额分角度。玫瑰图给每项相同的角宽，按数值决定半径或可见面积。三种图的中心都放在局部原点，组合时用 `group` 平移。[扇形库](../INTEGRATIONS.md#扇形与径向库)返回的角度从正上方顺时针排列。
+饼图和环形图按份额分角度。玫瑰图给每项相同的角宽，按数值决定半径或可见面积。三种图的中心都放在局部原点，组合时用 `group` 平移。[`@plot:coord:slices`](../INTEGRATIONS.md#扇形与径向坐标)返回的角度从正上方顺时针排列。
 
 原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#饼图逐例对照)。
 
@@ -9,12 +9,12 @@
 第一项从正上方顺时针转 144°，最后一项占 32.4°。各标签放在对应扇形的角平分线上。 [原例 01](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-base/)
 
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-205,-205],[205,205],fill="bg",stroke="none");
 [40,21,17,13,9] as @values;
 ["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b39aff"] as @colors;
-draw @s:pie(@values,@colors,[0,144]);
-each zip_strict(@s:slices(@values),@values) as [@pair,@v] {
+draw @plot:geom:pie(@values,@colors,[0,144]);
+each zip_strict(@plot:coord:slices(@values),@values) as [@pair,@v] {
     draw text(polar(sum(@pair)/2,175),fmt("%(@v)%%"),anchor="center",size=14);
 }
 ```
@@ -40,15 +40,15 @@ each zip_strict(@s:slices(@values),@values) as [@pair,@v] {
 保留上一图的五个角度，内半径改为 88。总量 200 对应的五项数量为 80、42、34、26 和 18。 [原例 02](https://g2.antv.antgroup.com/zh/examples/general/pie/donut-base/)
 
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-205,-205],[205,205],fill="bg",stroke="none");
 [40,21,17,13,9] as @values;
 ["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b39aff"] as @colors;
 map(@values,v=>2*@v) as @counts;
-draw @s:pie(@counts,@colors,[88,144]);
+draw @plot:geom:pie(@counts,@colors,[88,144]);
 draw text([0,2],sum(@counts),decimals=0,anchor="center",size=32);
 draw text([0,-23],"Total",anchor="center",size=13);
-each zip_strict(@s:slices(@values),@values) as [@pair,@v] {
+each zip_strict(@plot:coord:slices(@values),@values) as [@pair,@v] {
     draw text(polar(sum(@pair)/2,175),fmt("%(@v)%%"),anchor="center",size=14);
 }
 ```
@@ -76,12 +76,12 @@ each zip_strict(@s:slices(@values),@values) as [@pair,@v] {
 每一圈的分母都是 100，灰色表示该圈尚余的份额。两项合计为 100%，右图的彩色部分恰好可以补足左图。 [原例 03](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-base-facet/)
 
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 
 draw rect([-155,-146],[455,146],fill="bg",stroke="none");
 each [[0,56.4,"#5cc3ff","Male"],[300,43.6,"#f78ca2","Female"]] as [@x,@v,@ink,@name] {
     draw group(at=[@x,0]) {
-        draw @s:pie([@v,100-@v],[@ink,"#273545"],[76,119]);
+        draw @plot:geom:pie([@v,100-@v],[@ink,"#273545"],[76,119]);
         draw text([0,2],fmt("%(@v)%%"),anchor="center",size=22,color=@ink);
         draw text([0,-22],@name,anchor="center",size=13);
     }
@@ -108,13 +108,13 @@ each [[0,56.4,"#5cc3ff","Male"],[300,43.6,"#f78ca2","Female"]] as [@x,@v,@ink,@n
 
 <!-- data ages -->
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-237,-237],[237,237],fill="bg",stroke="none");
 map(@ages,r=>@r:value) as @weights;
 map(range(0,18),i=>if(@i<9,mix("#93daec","#2271b2",@i/8),
     mix("#f7d67e","#cd5668",(@i-9)/8))) as @inks;
-draw @s:pie(@weights,@inks,[0,175]);
-each zip_strict(@ages,@s:slices(@weights)) as [@row,@pair] {
+draw @plot:geom:pie(@weights,@inks,[0,175]);
+each zip_strict(@ages,@plot:coord:slices(@weights)) as [@row,@pair] {
     if(@row:age=="80-84",223,205) as @distance;
     draw text(polar(sum(@pair)/2,@distance),if(@row:age=="≥85","85+",@row:age),
         anchor="center",size=11);
@@ -169,16 +169,16 @@ each zip_strict(@ages,@s:slices(@weights)) as [@row,@pair] {
 
 <!-- data ages -->
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-237,-237],[237,237],fill="bg",stroke="none");
 map(@ages,r=>@r:value) as @weights;
 map(range(0,18),i=>if(@i<9,mix("#93daec","#2271b2",@i/8),
     mix("#f7d67e","#cd5668",(@i-9)/8))) as @inks;
-draw @s:pie(@weights,@inks,[103,175]);
+draw @plot:geom:pie(@weights,@inks,[103,175]);
 str(int(sum(@weights))) as @total;
 draw text([0,3],@total,anchor="center",size=min([26,26*180/width(@total,26)]));
 draw text([0,-24],"People",anchor="center",size=14);
-each zip_strict(@ages,@s:slices(@weights)) as [@row,@pair] {
+each zip_strict(@ages,@plot:coord:slices(@weights)) as [@row,@pair] {
     if(@row:age=="80-84",223,205) as @distance;
     draw text(polar(sum(@pair)/2,@distance),if(@row:age=="≥85","85+",@row:age),
         anchor="center",size=11);
@@ -235,18 +235,18 @@ each zip_strict(@ages,@s:slices(@weights)) as [@row,@pair] {
 
 <!-- data ages -->
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-237,-237],[237,237],fill="bg",stroke="none");
 map(@ages,r=>@r:value) as @weights;
 map(range(0,18),i=>if(@i<9,mix("#93daec","#2271b2",@i/8),
     mix("#f7d67e","#cd5668",(@i-9)/8))) as @inks;
 
-each zip_strict(@s:slices(@weights),@inks) as [@pair,@ink] {
+each zip_strict(@plot:coord:slices(@weights),@inks) as [@pair,@ink] {
     @pair as [@a,@b];
     min([0.6,(@a-@b)/10]) as @pad;
     draw wedge([0,0],angle=[@a-@pad,@b+@pad],r=[110,175],fill=@ink,stroke="none");
 }
-each zip_strict(@ages,@s:slices(@weights)) as [@row,@pair] {
+each zip_strict(@ages,@plot:coord:slices(@weights)) as [@row,@pair] {
     if(@row:age=="80-84",223,205) as @distance;
     draw text(polar(sum(@pair)/2,@distance),if(@row:age=="≥85","85+",@row:age),
         anchor="center",size=11);
@@ -300,20 +300,19 @@ each zip_strict(@ages,@s:slices(@weights)) as [@row,@pair] {
 连接线从外弧中点向外伸，再连到左右两列。圆环内用原始数值，外侧写语言名。 [原例 07](https://g2.antv.antgroup.com/zh/examples/general/pie/spider-label/)
 
 ```hxs
-import("sectors.hxs") as @s;
-import("lines.hxs") as @l;
+import("plot.hxs") as @plot;
 draw rect([-354,-213],[354,213],fill="bg",stroke="none");
 ["c","sass","php","elixir","rust"] as @names;
 [526.0,220.0,325.0,561.0,54.0] as @values;
 ["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b39aff"] as @colors;
-draw @s:pie(@values,@colors,[36,141]);
-map(zip_strict(@s:slices(@values),@names,@values,@colors),([pair,name,v,c])=>{
+draw @plot:geom:pie(@values,@colors,[36,141]);
+map(zip_strict(@plot:coord:slices(@values),@names,@values,@colors),([pair,name,v,c])=>{
     sum(@pair)/2 as @a;
     [polar(@a,141),polar(@a,158),@name,@v,@c,@a]
 }) as @labels;
 each [-1,1] as @side {
     filter(@labels,p=>first(first(@p))*@side>=0) as @rows;
-    @l:spread(map(@rows,p=>last(item(@p,1))),25,-180,180) as @ys;
+    @plot:position:spread(map(@rows,p=>last(item(@p,1))),25,-180,180) as @ys;
     each zip_strict(@rows,@ys) as [@p,@y] {
         @p as [@start,@bend,@name,@v,@ink,@a];
         draw line(@start,@bend,[204*@side,@y],[219*@side,@y],stroke=@ink);
@@ -354,20 +353,19 @@ each [-1,1] as @side {
 十项权重之和为 110.12，第一项 93.33 对应约 84.75%。图中依次用 Weibo、Other、Forum、Web、WeChat、Apps、News、Video、Blog、Print 表示微博、其他、论坛、网站、微信、客户端、新闻、视频、博客和报刊。左侧最小的权重为 0.17，引线末端相距至少 25 个单位。 [原例 08](https://g2.antv.antgroup.com/zh/examples/general/pie/spider-label-overlap/)
 
 ```hxs
-import("sectors.hxs") as @s;
-import("lines.hxs") as @l;
+import("plot.hxs") as @plot;
 draw rect([-354,-213],[354,213],fill="bg",stroke="none");
 ["Weibo","Other","Forum","Web","WeChat","Apps","News","Video","Blog","Print"] as @names;
 [93.33,6.67,4.77,1.44,1.12,1.05,0.81,0.39,0.37,0.17] as @values;
 ["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b39aff","#f8db6d","#65d588","#92a9cb","#f47b68","#cddbed"] as @colors;
-draw @s:pie(@values,@colors,[36,141]);
-map(zip_strict(@s:slices(@values),@names,@values,@colors),([pair,name,v,c])=>{
+draw @plot:geom:pie(@values,@colors,[36,141]);
+map(zip_strict(@plot:coord:slices(@values),@names,@values,@colors),([pair,name,v,c])=>{
     sum(@pair)/2 as @a;
     [polar(@a,141),polar(@a,158),@name,@v,@c,@a]
 }) as @labels;
 each [-1,1] as @side {
     filter(@labels,p=>first(first(@p))*@side>=0) as @rows;
-    @l:spread(map(@rows,p=>last(item(@p,1))),25,-180,180) as @ys;
+    @plot:position:spread(map(@rows,p=>last(item(@p,1))),25,-180,180) as @ys;
     each zip_strict(@rows,@ys) as [@p,@y] {
         @p as [@start,@bend,@name,@v,@ink,@a];
         draw line(@start,@bend,[204*@side,@y],[219*@side,@y],stroke=@ink);
@@ -418,7 +416,8 @@ each [-1,1] as @side {
 
 <!-- data heatmap/diamonds -->
 ```hxs
-import("points.hxs") as @p;
+import("plot.hxs") as @plot;
+@plot:position:jitter as @jitter;
 draw rect([-255,-255],[255,255],fill="bg",stroke="none");
 map(group_by(@diamonds,r=>@r:clarity),([k,rows])=>[@k,count(@rows)]) as @groups;
 each zip_strict(@groups,range(0,8),["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b39aff","#f8db6d","#65d588","#92a9cb"]) as [@g,@j,@c] {
@@ -426,7 +425,7 @@ each zip_strict(@groups,range(0,8),["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b3
     draw text(polar(@a,220),first(@g),size=13,anchor="center",color=@c);
     draw line(polar(@a-22.5,52),polar(@a-22.5,204),stroke="#26384a");
     each range(0,last(@g)) as @i {
-        draw circle(polar(@a+@p:jitter(@i,21),128+@p:jitter(@i*@i,74)),
+        draw circle(polar(@a+@jitter(@i,21),128+@jitter(@i*@i,74)),
             2.2,fill=alpha(@c,0.65),stroke="none");
     }
 }
@@ -2459,15 +2458,15 @@ each zip_strict(@groups,range(0,8),["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b3
 将第二项的外半径从 144 增至 162。角度仍占整圈的 21%，图中保留选中后的状态。 [原例 10](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-hover-scale/)
 
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-221,-221],[221,221],fill="bg",stroke="none");
 [40,21,17,13,9] as @values;
 ["#68c4ff","#ffae72","#4ed7bb","#e387b1","#b39aff"] as @colors;
 
-each zip_strict(@s:slices(@values),@colors,range(0,5)) as [@pair,@c,@i] {
+each zip_strict(@plot:coord:slices(@values),@colors,range(0,5)) as [@pair,@c,@i] {
     draw wedge([0,0],r=[0,if(@i==1,162,144)],angle=@pair,fill=@c,stroke="none");
 }
-each zip_strict(@s:slices(@values),@values) as [@pair,@v] {
+each zip_strict(@plot:coord:slices(@values),@values) as [@pair,@v] {
     draw text(polar(sum(@pair)/2,190),fmt("%(@v)%%"),anchor="center",size=14);
 }
 ```
@@ -2494,12 +2493,12 @@ each zip_strict(@s:slices(@values),@values) as [@pair,@v] {
 
 <!-- data years -->
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-245,-245],[245,245],fill="bg",stroke="none");
 group_by(@years,r=>str(@r:year)) as @groups;
 map(@groups,g=>sum(map(last(@g),r=>@r:people))/1000000) as @totals;
 
-draw @s:rose([@totals],["#42abae"],[0,190],300);
+draw @plot:geom:rose([@totals],["#42abae"],[0,190],300);
 each range(0,15) as @i {
     draw line([0,0],polar(102-24*@i,190),stroke="bg",width=1.5);
 }
@@ -2565,12 +2564,12 @@ each zip_strict(@groups,range(0,count(@groups)),@totals) as [@g,@i,@n] {
 
 <!-- data states -->
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 
 draw rect([-282,-282],[282,282],fill="bg",stroke="none");
 map(["a","b","c","d","e","f","g"],key=>map(@states,r=>lookup(@r,@key))) as @layers;
 ["#5397dc","#5ebdd6","#45b398","#94ce86","#f4ce69","#ed9964","#d26984"] as @inks;
-draw @s:rose(@layers,@inks,[94,235],40000000);
+draw @plot:geom:rose(@layers,@inks,[94,235],40000000);
 each zip_strict(range(0,51),@states) as [@i,@r] {
     draw text(polar(90-360*@i/51,254),@r:state,anchor="center",size=10);
 }
@@ -3006,22 +3005,21 @@ each zip_strict(range(0,7),["0-4","5-13","14-17","18-24","25-44","45-64","65+"],
 
 <!-- data years -->
 ```hxs
-import("sectors.hxs") as @s;
-import("scales.hxs") as @c;
+import("plot.hxs") as @plot;
 draw rect([-276,-318],[276,274],fill="bg",stroke="none");
 group_by(@years,r=>str(@r:year)) as @groups;
 map(@groups,g=>sum(map(last(@g),r=>@r:people))/1000000) as @totals;
 ["#519ada","#53d0b4","#ffce78"] as @palette;
 each zip_strict(range(0,15),@totals) as [@i,@n] {
     90-24*@i as @a;
-    draw wedge([0,0],angle=[@a+11.7,@a-11.7],r=[0,@s:radius(@n,300,[0,176])],
-        fill=@c:color(@n,[0,300],@palette),stroke="none");
+    draw wedge([0,0],angle=[@a+11.7,@a-11.7],r=[0,@plot:scale:sector_radius(@n,300,[0,176])],
+        fill=@plot:scale:color(@n,[0,300],@palette),stroke="none");
     draw text(polar(@a,200),@n,decimals=1,anchor="center",size=11);
 }
 each zip_strict(@groups,range(0,count(@groups)),@totals) as [@g,@i,@n] {
     draw text(polar(90-360*@i/count(@groups),239),first(@g),size=11,anchor="center");
 }
-draw group([@c:bar([0,300],@palette,230)],at=[-115,-282]);
+draw group([@plot:scale:color_bar([0,300],@palette,230)],at=[-115,-282]);
 ```
 
 <!-- fig rose-label -->
@@ -3164,13 +3162,13 @@ draw group([@c:bar([0,300],@palette,230)],at=[-115,-282]);
 
 <!-- data wind -->
 ```hxs
-import("sectors.hxs") as @s;
+import("plot.hxs") as @plot;
 
 draw rect([-265,-255],[389,255],fill="bg",stroke="none");
 group_by(@wind,r=>@r:direction) as @directions;
 map(group_by(@wind,r=>@r:level),g=>map(last(@g),r=>@r:value)) as @layers;
 ["#5397dc","#5ebdd6","#45b398","#94ce86","#f4ce69","#ed9964","#d26984"] as @colors;
-draw @s:rose(@layers,@colors,[25,194],12);
+draw @plot:geom:rose(@layers,@colors,[25,194],12);
 each zip_strict(range(0,16),@directions) as [@i,@g] {
     draw text(polar(90-22.5*@i,220),first(@g),size=12,anchor="center");
 }

@@ -1,5 +1,3 @@
-import("groups.hxs") as @by;
-
 // Equal plot rectangles, filled from the upper left. The last row can be short.
 ((a,b,n,columns,gap)=>{
     @a as [@x0,@y0];
@@ -50,17 +48,4 @@ import("groups.hxs") as @by;
     chart(@cell:a,@cell:b,x_axis=@side(@x_axis,@cell:bottom),y_axis=@side(@y_axis,@cell:left))
 }) as @shared;
 
-// A sample is a drawing around the local origin. The key, not its label,
-// identifies the same group across panels.
-((keys,styles,labels)=>{
-    filter([@labels:size],v=>is_finite(@v) and @v>0) as [@size];
-    map(unique(@keys),k=>[["key",@k]]) as @visible;
-    @by:split(@visible,@styles,"key") as @parts;
-    filter([count(@parts)],n=>@n>0) as [@n];
-    group(map(zip_strict(range(0,@n),@parts),([i,p])=>{
-        @p:style as @style;
-        filter([@style:legend],v=>is_string(@v) and str:len(str:trim(@v))>0) as [@name];
-        group([@style:sample,text([16,0],@name,anchor="west",style=@labels)],at=[0,-2*@i*@size])
-    }))
-}) as @legend;
-[["grid",@grid],["facet",@facet],["shared",@shared],["legend",@legend]]
+[["grid",@grid],["wrap",@facet],["shared",@shared]]

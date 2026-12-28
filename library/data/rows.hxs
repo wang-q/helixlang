@@ -1,0 +1,44 @@
+((columns,rows) => if(is_null(@columns) or is_null(@rows),null,{
+    // Each text key must occur exactly once, even for a table with no rows.
+    group_by(@columns,name => @name) | map(entry => {
+        last(@entry) as [@unique_column];
+        @unique_column
+    }) as @header;
+    map(@rows,row => zip_strict(@header,@row))
+})) as @rows;
+
+((rows,styles,g) => if(is_null(@rows) or is_null(@styles),null,{
+    group_by(@styles,s => @s:key) as @indexed;
+    map(@indexed,([key,items]) => first(zip_strict([@key],@items))) as @unique;
+    group_by(@rows,r => lookup(@r,@g)) as @groups;
+    group_by(concat(@unique,@groups),p => first(@p)) as @pairs;
+    if(count(@pairs) > count(@unique),
+        row_by_key(@styles,first(item(@pairs,count(@unique)))),
+        map(filter(@pairs,([key,items]) => count(@items) == 2),([key,items]) => {
+            @items as [@style,@data];
+            [["style",last(@style)],["rows",last(@data)]]
+        }))
+})) as @split;
+
+// Keep each decision with its row so the predicate only runs once.
+((rows,valid) => {
+    map(@rows,r => [if(@valid(@r),true,false),@r])
+        | chunk_by(p => first(@p))
+        | filter(run => first(first(@run)))
+        | map(run => map(@run,p => last(@p)))
+}) as @runs;
+
+(p=>{
+    filter([@p],v=>is_finite(@v) and @v>0 and @v<=1) as [@prob];
+    @prob
+}) as @probability;
+(p=>if(@probability(@p)==1,0,-log10(@p))) as @score;
+((effect,p,cut,alpha)=>{
+    filter([@effect],x=>is_finite(@x) and is_finite(@cut) and @cut>0
+        and is_finite(@alpha) and @alpha>0 and @alpha<=1) as [@x];
+    @probability(@p) as @q;
+    if(@q>@alpha or abs(@x)<@cut,0,if(@x>0,1,-1))
+}) as @class;
+
+[["rows",@rows],["split",@split],["runs",@runs],
+ ["p_score",@score],["effect_class",@class]]

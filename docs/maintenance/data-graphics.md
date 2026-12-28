@@ -664,7 +664,7 @@ ggplot2 的 `R/geom-point.R` 在绘制点前调用坐标变换，`R/guide-legend
 
 ## 分层图形验收
 
-在 [P0 至 P3 的基线](#最终验收)上，按同一份数据核对取组、绘制次序、位置和图例。图表增加了折线和散点的 [`legend_key` 选项](../spec/chart.md#复合图例)，绘图库增加了[取组函数](../INTEGRATIONS.md#分组库)。各格式仍从扁平 IR 写出。
+在 [P0 至 P3 的基线](#最终验收)上，按同一份数据核对取组、绘制次序、位置和图例。图表增加了折线和散点的 [`legend_key` 选项](../spec/chart.md#复合图例)，绘图库增加了[取组函数](../INTEGRATIONS.md#按样式分组)。各格式仍从扁平 IR 写出。
 
 | 实验 | 核对结果 | 复现方法 |
 | --- | --- | --- |
@@ -950,12 +950,12 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 | 交付物 | 复核结果 | 对应检查 |
 | --- | --- | --- |
-| HXS 源文件 | 入口可直接调用内置库。把小表写进图稿后，空目录中只需放入口和 `hxs`。改用 `./marks.hxs` 而缺少项目文件时，诊断指向导入路径 | [标准库](../../tests/standard_library.rs)、[表格库](../../tests/table_library.rs)、[分组库](../../tests/groups_library.rs)、[标记库](../../tests/marks_library.rs) |
-| Rust 与 CLI | 把[规范图](../spec/chart.md#复合图例)中的圆换为导入的 `@marks:dot("accent",3)`。文件表、真实目录和原图 SVG 逐字节相同，删掉 A 的标签都报入口第 6 行第 63 列 | [标记库回归](../../tests/marks_library.rs) |
+| HXS 源文件 | 入口可直接调用内置库。把小表写进图稿后，空目录中只需放入口和 `hxs`。改用 `./plot.hxs` 而缺少项目文件时，诊断指向导入路径 | [标准库](../../tests/standard_library.rs)、[表格库](../../tests/table_library.rs)、[按样式分组](../../tests/groups_library.rs)、[点标记](../../tests/marks_library.rs) |
+| Rust 与 CLI | 把[规范图](../spec/chart.md#复合图例)中的圆换为导入的 `@plot:geom:dot("accent",3)`。文件表、真实目录和原图 SVG 逐字节相同，删掉 A 的标签都报入口第 6 行第 63 列 | [标记库回归](../../tests/marks_library.rs) |
 | WASM 与技能包 | 工作线程检查同一图稿的普通输出、带来源输出和缺标签的诊断。解包后只用内置了标准库的 WASM 核对 SVG 及首错的文件、行、列和消息 | [打包](../../tools/package_wasm.py)、[跨宿主回归](../../tools/test_gallery.mjs) |
 | 图表编译 | 独立同名图例保持旧 SVG。关联样本按系列保留样式，普通与带来源编译的 IR 写出相同的普通 SVG | [复合图例回归](../../tests/chart_legend.rs) |
 | 分组试稿 | 直接运行[分组试稿](large-data-graphics.md#分组系列试稿)中的 `demo.hxs` 和 `alt.hxs`，三行时两图相同，四行时分别核对 B 的折线与 A 的圆的先后次序。`panels.hxs` 用原表和倒序表各跑一次，均与[分组统计图](../topics/groups.md#长表与样式表)逐字节比较 SVG | [分组回归](../../tests/grouped_series.rs) |
-| 公开说明 | 取组、排序、空表和重复值见[分组库](../INTEGRATIONS.md#分组库)。图表选项和单位见[规范](../HELIXLANG.md#213-数据图表)。分册与案例中的插图由测试重新编译 | [图例与案例](../../tests/topics.rs)、[规模记录](large-data-graphics.md) |
+| 公开说明 | 取组、排序、空表和重复值见[按样式分组](../INTEGRATIONS.md#按样式分组)。图表选项和单位见[规范](../HELIXLANG.md#213-数据图表)。分册与案例中的插图由测试重新编译 | [图例与案例](../../tests/topics.rs)、[规模记录](large-data-graphics.md) |
 
 复核 `legend_key` 的兼容性时，按原设计稿（`bd7b6cb`）的 25 个 HXS 块在独立目录中准备三份库和 22 个入口。
 将[手排片段](#分组统计的手排对照)接在原图稿末尾，给[共享范围](#三种共享关系)的入口再换两种轴设置。
@@ -1014,14 +1014,15 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 | --- | --- | --- |
 | 值列改为 `bad` | 最后的 `draw` 指出列名和组内第 1 行 | 同样指向入口的 `draw` |
 | 第二组的颜色改为 `not-a-color` | 入口的 `map` 第 2 项 | `lib/probe.hxs` 内部的 `map` 第 2 项，并列出入口调用位置 |
-| 样式键 `neg` 改为 `oops` | `std:groups.hxs` 指出缺 `neg` 和可用的键 | 同一诊断，调用位置随新增导入下移一行 |
+| 样式键 `neg` 改为 `oops` | `std:data/rows.hxs` 指出缺 `neg` 和可用的键 | 同一诊断，调用位置随新增导入下移一行 |
 | `kb=4050` 的 `nneg` 在展开时改为文本 | `n` 列的组内第 4 行，展开后原为第 7 行 | 同样指向组内第 4 行 |
 
 这个函数只组装两列、固定填色和图例。实际入口还要处理[只突出一组](../topics/bar.md#只突出一个城市)、交换数值与类别列、使用组内统计量等不同要求。
-当前保留 `groups.hxs` 的取组接口。再提取函数的条件见[绘图库接口](../ROADMAP.md#柱状图的复核条件)。
+当前用 `@plot:data:split` 取组。再提取函数的条件见[绘图库接口](../ROADMAP.md#柱状图的复核条件)。
 
 ### 取组、构造系列与绘制
 
+以下是 `9a80b95e` 的柱状图试验，复查本节数值时用该版本的图稿、库和编译器。现行入口的费用另见[循环取函数](hxs-libraries.md#循环取函数)。
 用 `cargo build --locked --release --bin hxs`，把图稿保存为 `main.hxs`。例如运行
 `/usr/bin/time -f '%M' target/release/hxs main.hxs --data docs/topics/bar/population.tsv --profile -o out.svg`。
 求值单位读标准错误的 `charged`，峰值取五次完整 CLI 进程的最大常驻内存中位数。表中的前三列计量均从入口开始，不能相加。
@@ -1080,7 +1081,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 ### 行记录和坐标列
 
-以下用 Linux x86_64、HelixLang 0.4.0 开发版和 HelixExpr 0.2.1。按[柱状图的测法](#取组构造系列与绘制)运行发布构建。
+以下折线试验使用 Linux x86_64、HelixLang `2cfccd3f` 的图稿及编译器和 HelixExpr 0.2.1。按[柱状图的测法](#取组构造系列与绘制)运行发布构建。
 以 `count(@jobs)` 等单句量取输入。其余各列也从入口开始计量，记录 `--profile` 的 `charged`，各列不能相加。
 峰值为五次完整绘图进程的最大常驻内存中位数，包含读表和写出。把图稿另存为 `main.hxs`，例如运行以下命令。
 
@@ -1254,35 +1255,35 @@ $ cargo test --locked --release --test areas --test columns --test groups_librar
 
 ### 累计层数和取值个数
 
-以下实测使用 Linux x86_64、HelixLang 0.4.0 开发版、HelixExpr 0.2.1 和 `cargo build --locked --release`。把图稿保存为 `layers.hxs`，用 `hxs layers.hxs --profile -o layers.svg`。每个面板使用同一组端点。依次改变 `range` 中的 1024、16 和 1，对应每层取值个数、层数与面板数。
+以下实测使用 Linux x86_64、HelixLang 0.4.0 开发版、HelixExpr 0.2.2 和 `cargo build --locked --release`。把图稿保存为 `layers.hxs`，用 `hxs layers.hxs --profile -o layers.svg`。每个面板使用同一组端点。依次改变 `range` 中的 1024、16 和 1，对应每层取值个数、层数与面板数。
 
 ```hxs
-import("areas.hxs") as @areas;
+import("plot.hxs") as @plot;
 range(0,1024) as @x;
 map(range(0,16),g => options(x=@x,y=map(@x,i => 1+(@i+@g)%7))) as @series;
-@areas:normalize(@series) as @bands;
+@plot:position:normalize_area(@series) as @bands;
 map(@bands,b => ["area",@b | with(fill="accent")]) as @items;
 each range(0,1) as @j {
     draw concat(chart([0,200*@j],[640,200*@j+150]),[["items",@items]]);
 }
 ```
 
-把 `normalize` 换成 `stack` 后用同一组输入再画一遍。表中两列为整次求值的 `charged`，包含造数、检查、累计、构造系列和绘图。
+把 `normalize_area` 换成 `stack_area` 后用同一组输入再画一遍。表中两列为整次求值的 `charged`，包含造数、检查、累计、构造系列和绘图。
 
-| 层数 | 每层取值个数 | 面板 | `stack` | `normalize` |
+| 层数 | 每层取值个数 | 面板 | `stack_area` | `normalize_area` |
 | ---: | ---: | ---: | ---: | ---: |
-| 2 | 128 | 1 | 14,728 | 17,830 |
-| 8 | 128 | 1 | 51,514 | 62,338 |
-| 32 | 128 | 1 | 198,658 | 240,370 |
-| 16 | 256 | 1 | 196,818 | 238,930 |
-| 4 | 1,024 | 1 | 206,190 | 251,290 |
-| 16 | 256 | 2 | 209,979 | 252,091 |
-| 32 | 128 | 2 | 212,635 | 254,347 |
-| 16 | 1,024 | 1 | 774,354 | 942,418 |
+| 2 | 128 | 1 | 27,514 | 30,616 |
+| 8 | 128 | 1 | 64,300 | 75,124 |
+| 32 | 128 | 1 | 211,444 | 253,156 |
+| 16 | 256 | 1 | 209,604 | 251,716 |
+| 4 | 1,024 | 1 | 218,976 | 264,076 |
+| 16 | 256 | 2 | 222,765 | 264,877 |
+| 32 | 128 | 2 | 225,421 | 267,133 |
+| 16 | 1,024 | 1 | 787,140 | 955,204 |
 
-把生成 `@bands` 和 `@items` 的两行移进 `each`，两面板的 16 × 256 组分别用 364,529 和 448,753，32 × 128 组分别用 368,417 和 451,841。移出后逐字节比较四份 SVG。16 × 1,024 的比例图还检查每层的全部 1,024 个上界，旧写法的失败位置见[逐项检查](../LESSONS.md#重复检查的开销到最后一层才报出来)。
+把生成 `@bands` 和 `@items` 的两行移进 `each`，两面板的 16 × 256 组分别用 378,256 和 462,480，32 × 128 组分别用 382,144 和 465,568。移出后逐字节比较四份 SVG。16 × 1,024 的比例图还检查每层的全部 1,024 个上界，旧写法的失败位置见[逐项检查](../LESSONS.md#重复检查的开销到最后一层才报出来)。
 
-同样用 `--profile` 编译[行业表](../topics/area/industry.tsv)的四幅图。按固定次序累计、居中、归一化和逐月重排分别为 380,473、415,761、397,455 和 501,451。前三张先按行业取组，第四张先取月，每月排一次 14 行，再按行业取回端点。这里包含 TSV 记录、分组、排序、文字和各层绘制，不能只按累计函数的输入长度估算。
+同样用 `--profile` 编译[行业表](../topics/area/industry.tsv)的四幅图。按固定次序累计、居中、归一化和逐月重排分别为 376,118、411,406、393,100 和 514,436。前三张先按行业取组，第四张先取月，每月排一次 14 行，再按行业取回端点。这里包含 TSV 记录、分组、排序、文字和各层绘制，不能只按累计函数的输入长度估算。
 
 ### 百万行区间表
 
@@ -1310,7 +1311,7 @@ with (root / "full.tsv").open() as data, (root / "preview.tsv").open("w", newlin
         f.write(f"{1000*i+499.5}\t{lo}\t{hi}\n")
 ```
 
-将下面两行存为 `out/area/full.hxs`，把 `@full` 改成 `@preview` 后另存为 `out/area/preview.hxs`。这一步没有在 HXS 中构造百万行记录或运行 `stack`。
+将下面两行存为 `out/area/full.hxs`，把 `@full` 改成 `@preview` 后另存为 `out/area/preview.hxs`。这一步没有在 HXS 中构造百万行记录或运行 `@plot:position:stack_area`。
 
 ```hxs
 draw chart([0,0],[1000,100],x_axis=options(min=0,max=1000000))

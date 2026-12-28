@@ -77,4 +77,4 @@
         @finite(@my-@mx*(@xy/@xx))
     })
 }) as @loess;
-[["fit",@fit],["bands",@bands],["diagnostics",@diagnostics],["loess",@loess]]
+[["linear",@fit],["linear_bands",@bands],["diagnostics",@diagnostics],["loess",@loess]]

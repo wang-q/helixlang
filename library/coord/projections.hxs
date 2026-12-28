@@ -1,3 +1,18 @@
+// Axis direction is encoded by the order of its endpoints.
+((values,domains,spacing,height)=>{
+    filter([count(@values)],n=>@n>=2 and is_finite(@spacing) and @spacing>0
+        and is_finite(@spacing*(@n-1)) and is_finite(@height) and @height>0) as [@n];
+    map(zip_strict(range(0,@n),@values,@domains),([i,v,d])=>{
+        @d as [@a,@b];
+        filter([float(@b)-@a],h=>is_finite(@a) and is_finite(@b) and @a!=@b) as [@span];
+        if(is_null(@v),null,{
+            filter([@v],x=>is_finite(@x) and @x>=min(@d) and @x<=max(@d)) as [@x];
+            if(is_finite(@span),(float(@x)-@a)/@span,(@x/2-@a/2)/(@b/2-@a/2)) as @t;
+            [@i*@spacing,@height*@t]
+        })
+    })
+}) as @points;
+
 (n=>{
     filter([@n],k=>@k>=3) as [@count];
     map(range(0,@count),i=>90-360*@i/@count)
@@ -34,4 +49,5 @@
         [@a+@i*@step,@a+(@i+1)*@step,90,90-@span*(@height/@limit)]
     })
 }) as @tracks;
-[["radar",@radar],["band",@band],["tracks",@tracks]]
+
+[["parallel",@points],["radar",@radar],["radar_band",@band],["tracks",@tracks]]

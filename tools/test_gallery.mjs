@@ -59,33 +59,33 @@ assert.equal(failure.col, 3);
 assert.match(failure.msg, /Type.*main.hxs:3:6/s);
 
 // Local and embedded files with the same name must remain distinct.
-const both = "import('marks.hxs') as @m; import('./marks.hxs') as @r; draw @m:dot('accent',@r);";
-const local = {entry: 'main.hxs', files: {'marks.hxs': '3'}};
+const both = "import('plot.hxs') as @plot; import('./plot.hxs') as @r; draw @plot:geom:dot('accent',@r);";
+const local = {entry: 'main.hxs', files: {'plot.hxs': '3'}};
 assert.equal(draw(both, local).svg, draw("draw circle([0,0],3,fill='accent');").svg);
 assert.match(compile(both).diagnostics[0].msg, /file source/);
 assert.match(compile(source.replace('./dot.hxs', 'dot.hxs'), project).diagnostics[0].msg,
   /Unknown standard library.*\.\/dot\.hxs/);
 
-// Use embedded libraries alone, both with and without an explicit entry.
+// Use the embedded plot library alone, both with and without an explicit entry.
 const panels = file('../topics/groups.md').toString();
 const grouped = panels.split('```hxs\n')[1].split('\n```')[0];
 const [pair, chart] = file('../INTEGRATIONS.md').toString()
-  .split('### 标记库\n')[1].split('```hxs\n').slice(1, 3).map(block => block.split('\n```')[0]);
+  .split('### 点标记\n')[1].split('```hxs\n').slice(1, 3).map(block => block.split('\n```')[0]);
 const panelData = {tables: {groups: file('../topics/groups.tsv').toString()}};
 const panelSvg = panels.split('<!-- fig grouped-panels -->\n')[1].split('<!-- /fig -->')[0];
 assert.equal(draw(grouped, panelData, true).plain_svg, panelSvg);
-assert.equal(draw(grouped, {...panelData, entry: 'groups.hxs', files: {}}).svg, panelSvg);
+assert.equal(draw(grouped, {...panelData, entry: 'plot.hxs', files: {}}).svg, panelSvg);
 
 // A standalone entry and a project must use the same embedded line operations.
 const lineDemo = file('../INTEGRATIONS.md').toString()
-  .split('### 折线库\n')[1].split('```hxs\n')[1].split('\n```')[0];
+  .split('### 连续段与变宽折线\n')[1].split('```hxs\n')[1].split('\n```')[0];
 const lineOutput = draw(lineDemo);
 assert.match(lineOutput.svg, /M -0\.8 -0\.6 L 27\.6 -41\.8/);
 assert.equal(lineOutput.result.text, '[44,20,32]');
 const badWidth = lineDemo.replace('[2,6]', '[2,-1]');
 const lineInput = {entry: 'line.hxs', files: {}};
 const widthError = compile(badWidth, lineInput).diagnostics[0];
-assert.equal(widthError.file, 'std:lines.hxs');
+assert.equal(widthError.file, 'std:geom/paths.hxs');
 assert.match(widthError.msg, /nonnegative_width.*`map` item 2.*line\.hxs:4:/s);
 const badOrder = "draw chart([0,0],[120,80])\n  | line(x=[0,1,1],y=[0,2,1],interpolate='monotone');";
 const orderError = compile(badOrder, lineInput).diagnostics[0];
@@ -94,7 +94,7 @@ assert.match(orderError.msg, /strictly increasing.*row 3/);
 
 // Adjacent bands share the cumulative edge in either worker entry point.
 const areaDemo = file('../INTEGRATIONS.md').toString()
-  .split('### 面积库\n')[1].split('```hxs\n')[1].split('\n```')[0];
+  .split('### 面积堆叠\n')[1].split('```hxs\n')[1].split('\n```')[0];
 const areaInput = {entry: 'bands.hxs', files: {}};
 const bands = draw('draw chart([0,0],[180,80])' +
   ' | area(x=[0,1,2],low=[0,0,0],high=[2,3,1],fill="accent")' +
@@ -102,7 +102,7 @@ const bands = draw('draw chart([0,0],[180,80])' +
 assert.equal(draw(areaDemo).svg, bands.svg);
 assert.equal(draw(areaDemo, areaInput, true).plain_svg, bands.svg);
 const negative = compile(areaDemo.replace('[1,1,3]', '[1,-1,3]'), areaInput).diagnostics[0];
-assert.equal(negative.file, 'std:areas.hxs');
+assert.equal(negative.file, 'std:position/areas.hxs');
 assert.match(negative.msg, /`map` item 2.*`scan` item 2.*bands\.hxs:4:/s);
 
 // Horizontal bars still report physical columns and the original axis option.
@@ -110,12 +110,12 @@ const rows = "draw chart([0,0],[200,80],y_axis=options(categorical=true))\n" +
   "    | bar(data=@rows,x='n',y='group');";
 const counts = {tables: {rows: "group\tn\nA\t8\nB\t-2\n"}};
 const rowSvg = draw(rows, counts, true).plain_svg;
-const inlineRows = 'import("table.hxs") as @table;\n' +
-  '@table:rows(["group","n"],[["A",8],["B",-2]]) as @rows;\n' + rows;
+const inlineRows = 'import("plot.hxs") as @plot;\n' +
+  '@plot:data:rows(["group","n"],[["A",8],["B",-2]]) as @rows;\n' + rows;
 assert.equal(draw(inlineRows).svg, rowSvg);
 const shortRow = inlineRows.replace('["B",-2]', '["B"]');
 const rowError = compile(shortRow, {entry: 'bars.hxs', files: {}}).diagnostics[0];
-assert.equal(rowError.file, 'std:table.hxs');
+assert.equal(rowError.file, 'std:data/rows.hxs');
 assert.match(rowError.msg, /equal lengths, got 2, 1.*`map` item 2.*bars\.hxs:2:/);
 for (const data of [counts, {...counts, entry: "bars.hxs", files: {}}]) {
   assert.equal(draw(rows, data).svg, rowSvg);
@@ -136,9 +136,9 @@ assert.equal(draw(pair).svg, draw('draw circle([10,10],3,fill="accent");' +
 // Compare the imported symbol with the native spec figure. Check every
 // sample and label at the end of the chart, including the earlier line.
 const legendPage = file('../spec/chart.md').toString().split('## 复合图例\n')[1];
-const linked = 'import("marks.hxs") as @marks;\n' +
+const linked = 'import("plot.hxs") as @plot;\n' +
   legendPage.split('```hxs\n')[1].split('\n```')[0]
-    .replace('group([circle([0,0],3,fill="accent")])', '@marks:dot("accent",3)');
+    .replace('group([circle([0,0],3,fill="accent")])', '@plot:geom:dot("accent",3)');
 const legendInput = {entry: 'main.hxs', files: {}};
 const legendSvg = draw(linked, undefined, true);
 assert.equal(legendSvg.plain_svg, legendPage.split('<!-- fig linked-legend -->\n')[1].split('<!-- /fig -->')[0]);
@@ -152,7 +152,7 @@ assert.equal(labelError.col, 63);
 assert.match(labelError.msg, /legend_key.*missing.*legend/);
 
 // Run the published entry through the worker and the unpacked skill.
-const splitSource = file('../INTEGRATIONS.md').toString().split('### 分组库\n')[1]
+const splitSource = file('../INTEGRATIONS.md').toString().split('### 按样式分组\n')[1]
   .split('```hxs\n')[1].split('\n```')[0];
 const splitInput = {
   tables: {shared: file('../topics/shared.tsv').toString()},
@@ -164,10 +164,10 @@ assert.equal(splitSvg.plain_svg, draw(`draw chart([0,0],[300,120])
   | line(x=[1,2,3],y=[2,5,8],error=[1,1,2],stroke="accent",legend="top");`).svg);
 const badSplit = splitSource.replace('"bottom"', '"absent"');
 const splitError = compile(badSplit, {...splitInput, entry: 'main.hxs', files: {}}).diagnostics[0];
-assert.equal(splitError.file, 'std:groups.hxs');
+assert.equal(splitError.file, 'std:data/rows.hxs');
 assert.match(splitError.msg, /no row .bottom.*main.hxs:6:/s);
 const plainError = compile(badSplit, splitInput).diagnostics[0];
-assert.match(plainError.msg, /std:groups\.hxs:.*no row .bottom.*hxs:6:/s);
+assert.match(plainError.msg, /std:data\/rows\.hxs:.*no row .bottom.*hxs:6:/s);
 assert.equal(plainError.line, 1);
 if (process.argv[3]) {
   const skill = process.argv[3];

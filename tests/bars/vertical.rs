@@ -271,7 +271,10 @@ fn complete_styles_and_incomplete_groups_keep_distinct_meanings() {
     );
     assert!(texts(&same).ends_with(&["London", "Berlin"]));
     let swapped = compile_with(
-        &side.replace("@g:split(@rain,@styles", "@g:split(@rain,reverse(@styles)"),
+        &side.replace(
+            "@plot:data:split(@rain,@styles",
+            "@plot:data:split(@rain,reverse(@styles)",
+        ),
         &vars,
     )
     .unwrap();

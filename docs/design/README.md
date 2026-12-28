@@ -32,7 +32,8 @@
 - [大规模数据绘图实测](../maintenance/large-data-graphics.md)区分读表、表达式计量、系列构造与批量写出，记录百万点实测和分组试稿的规模边界。
 - [绘图库验收方法](../maintenance/hxs-libraries.md#修改绘图库时的验收方法)说明如何隔离重复计算、复测规模和判断是否需要 Rust 批量操作。
 - [库文件与静态导入](../DESIGN.md#库文件与静态导入)说明文件边界、求值与来源。另见[文件返回值的参考实现](../DESIGN.md#文件返回值的参考实现)和[内置标准库与单文件发行](../maintenance/hxs-libraries.md#内置标准库与单文件发行)。
-- [标记库的边界](../DESIGN.md#标记库的边界)解释尺寸和位置由谁决定，调用示例见[标记库](../INTEGRATIONS.md#标记库)。
+- [绘图标准库的分工](../DESIGN.md#绘图标准库的分工)说明九组函数怎样划分。[入口和组件](19-layered-graphics.md#一个入口怎样组织绘图函数)对照论文与六个参考项目，旧图稿查[迁移表](../maintenance/hxs-libraries.md#开发版图稿迁移)。
+- [点标记的边界](../DESIGN.md#点标记的边界)解释尺寸和位置由谁决定，调用示例见[点标记](../INTEGRATIONS.md#点标记)。
 - [公共库与宿主的分工](../DESIGN.md#公共库与宿主的分工)说明哪些计算依赖绘图环境。[语法结构图](../GRAMMAR.md)说明如何处理完整程序和绘图指令。
 - [程序与输入](../spec/README.md#程序与输入)和[从表达式到图形](../spec/README.md#从表达式到图形)分别规定求值与绘图行为。
   与 `hxe`、tva 的对照见[跨宿主联测](../maintenance/helixexpr.md#跨宿主联测)。

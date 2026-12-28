@@ -1002,15 +1002,15 @@ fn project_and_standard_marks_can_be_compared_in_one_drawing() {
         .split_once("\n```")
         .unwrap()
         .0;
-    let local = include_str!("../library/marks.hxs")
+    let local = include_str!("../library/geom/marks.hxs")
         .replace(r#"stroke="text""#, r#"stroke="accent""#);
-    fs::write(dir.join("marks.hxs"), local).unwrap();
+    fs::write(dir.join("plot.hxs"), local).unwrap();
     fs::write(dir.join("main.hxs"), lesson).unwrap();
     let output = run(&dir, &["main.hxs", "--profile"]);
     assert!(output.status.success(), "{output:?}");
     let profile = String::from_utf8(output.stderr).unwrap();
     assert!(
-        profile.contains(" std:marks.hxs:") && profile.contains(" marks.hxs:"),
+        profile.contains(" std:geom/marks.hxs:") && profile.contains(" plot.hxs:"),
         "{profile}"
     );
     let svg = fs::read_to_string(dir.join("main.svg")).unwrap();

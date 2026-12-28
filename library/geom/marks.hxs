@@ -1,3 +1,10 @@
+((ink,r) => circle([0,0],@r,fill=@ink)) as @disk;
+((ink,r) => group([@disk(@ink,@r)])) as @dot;
+((ink,r,half) => group([
+    @disk(@ink,@r),
+    line([-@half,0],[@half,0],stroke="text")
+])) as @barred;
+
 ((xs,domain,w,h)=>{
     @domain as [@a,@b];
     filter([count(@xs)],n=>@n>=2 and is_finite(@a) and is_finite(@b)
@@ -21,4 +28,5 @@
         rect([0,@h*0.32],[@value/@limit*@w,@h*0.68],fill=@ink,stroke="none")]),
         [line([@x,0],[@x,@h],stroke="text",width=2)]))
 }) as @bullet;
-[["spark",@spark],["bullet",@bullet]]
+
+[["dot",@dot],["barred",@barred],["spark",@spark],["bullet",@bullet]]

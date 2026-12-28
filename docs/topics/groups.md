@@ -36,16 +36,15 @@ diff docs/topics/groups.tsv out/groups.tsv
 
 ### 长表与样式表
 
-[标记库](../INTEGRATIONS.md#标记库)的 `barred` 在圆上加一段横线。`@symbol` 固定半径为 3、横线半长为 2，样式表 `@styles` 为两组信号分别选色。散点和图例共用同一个标记。
+[`@plot:geom:barred`](../INTEGRATIONS.md#点标记) 在圆上加一段横线。`@symbol` 固定半径为 3、横线半长为 2，样式表 `@styles` 为两组信号分别选色。散点和图例共用同一个标记。
 
-把宽表展开为十行长表 `@rows`。每行的 `x` 是区间中心，`g` 是信号组名，`gc` 和 `n` 分别给出上图和下图的纵坐标。[分组库](../INTEGRATIONS.md#分组库)的 `split` 按 `g` 匹配样式表的 `key`，检查重复样式和未知组名，再按样式表次序返回有数据的组。两个面板共用 `@parts`。这两份库都已编入 `hxs`。
+把宽表展开为十行长表 `@rows`。每行的 `x` 是区间中心，`g` 是信号组名，`gc` 和 `n` 分别给出上图和下图的纵坐标。[`@plot:data:split`](../INTEGRATIONS.md#按样式分组) 按 `g` 匹配样式表的 `key`，检查重复样式和未知组名，再按样式表次序返回有数据的组。两个面板共用 `@parts`。取组和点标记都从 `plot.hxs` 取得。
 
 每个面板调用一次 `@series`。组内先按横坐标排序，横坐标相同时再按当前面板的纵坐标排序。上图用 `gc`，下图用 `n`。`flat_map` 依次收集每组的折线和散点，只有一个样本的组只画散点。上图的图例文字放在散点系列中，下图省去图例。
 
 ```hxs
-import("groups.hxs") as @by;
-import("marks.hxs") as @marks;
-(c => @marks:barred(@c,3,2)) as @symbol;
+import("plot.hxs") as @plot;
+(c => @plot:geom:barred(@c,3,2)) as @symbol;
 [
     [["key","neg"],["ink","accent"],["mark",@symbol("accent")],["legend","Signal -1"]],
     [["key","pos"],["ink","warm"],["mark",@symbol("warm")],["legend","Signal +1"]]
@@ -54,7 +53,7 @@ import("marks.hxs") as @marks;
     [["x",@r:kb],["g","neg"],["gc",@r:neg],["n",@r:nneg]],
     [["x",@r:kb],["g","pos"],["gc",@r:pos],["n",@r:npos]]
 ]) as @rows;
-@by:split(@rows,@styles,"g") as @parts;
+@plot:data:split(@rows,@styles,"g") as @parts;
 ((y,show) => flat_map(@parts,p => {
     sort_by(@p:rows,r => [@r:x,lookup(@r,@y)]) as @data;
     @p:style as @s;

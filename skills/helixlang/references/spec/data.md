@@ -40,12 +40,12 @@ range(0,3) | map(i => 100 - @i * 20) as @ys;
 
 ### 在图稿中写表
 
-[内置库](programs.md#静态导入) `table.hxs` 提供 `rows(columns,rows)`。第一个数组按顺序列出字段名，第二个数组每项是一行，按同一顺序填写各列的值。
+[导入](programs.md#静态导入) `plot.hxs` 后，`@plot:data:rows(columns,rows)` 把按列排列的值组合成记录。第一个数组按顺序列出字段名，第二个数组每项是一行，按同一顺序填写各列的值。
 例如下面两行分别给出样本编号和深度。把代码保存为 `depth.hxs`，运行 `hxs depth.hxs` 即可出图。
 
 ```hxs
-import("table.hxs") as @table;
-@table:rows(["key","depth"],[
+import("plot.hxs") as @plot;
+@plot:data:rows(["key","depth"],[
     ["001",15],
     ["002",25]
 ]) as @rows;

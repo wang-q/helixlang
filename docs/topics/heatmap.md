@@ -152,7 +152,7 @@ each range(0,9) as @i {
 
 <!-- data vaccines -->
 ```hxs
-import("scales.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-42,-36],[845,790],fill="bg",stroke="none");
 group_by(@vaccines,r=>@r:region) as @groups;
 ["#285688","#51c7ba","#ffd178","#ea644f"] as @colors;
@@ -176,7 +176,7 @@ draw text([0,744],"Missing",color="#aeb4c3",anchor="west",size=12);
 draw rect([56,742],[70,754],fill="#242632");
 draw text([103,744],"Zero",anchor="west",size=12);
 draw rect([136,742],[150,754],fill="#8da5b2");
-draw group([@s:bar([0,3000],@colors,230)],at=[535,751]);
+draw group([@plot:scale:color_bar([0,3000],@colors,230)],at=[535,751]);
 ```
 
 <!-- fig cell-heatmap -->
@@ -4835,10 +4835,10 @@ each range(0,3) as @k {
 
 <!-- data salary -->
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 draw rect([-20,-20],[490,340],fill="bg",stroke="none");
 map(@salary,r=>@r:pay) as @pay;
-[@d:quantile(@pay,1/3),@d:quantile(@pay,2/3)] as [@a,@b];
+[@plot:stat:quantile(@pay,1/3),@plot:stat:quantile(@pay,2/3)] as [@a,@b];
 ["#487cb9","#56cbb1","#ffae67"] as @colors;
 map(@pay,v=>if(@v<@a,0,if(@v<@b,1,2))) as @groups;
 each zip_strict(range(0,100),@groups) as [@i,@k] {
@@ -5110,7 +5110,8 @@ each range(0,3) as @k {
 
 <!-- data weather -->
 ```hxs
-import("scales.hxs") as @s;
+import("plot.hxs") as @plot;
+@plot:scale:color as @color;
 draw rect([-40,-32],[680,353],fill="bg",stroke="none");
 ["#416996","#52cabb","#f5d477","#f47a59"] as @colors;
 group_by(@weather,r=>str(@r:month*100+@r:day)) as @days;
@@ -5119,7 +5120,7 @@ each @days as [@id,@rows] {
     21*(@d:day-1) as @x;
     24*(12-@d:month) as @y;
     max(map(@rows,r=>@r:high)) as @t;
-    draw rect([@x,@y],[@x+20,@y+23],fill=@s:color(@t,[-5,40],@colors),stroke="none");
+    draw rect([@x,@y],[@x+20,@y+23],fill=@color(@t,[-5,40],@colors),stroke="none");
 }
 each range(1,13) as @m {
     draw text([-9,24*(12-@m)+7],@m,decimals=0,anchor="east",size=11);
@@ -5127,7 +5128,7 @@ each range(1,13) as @m {
 each range(1,32) as @day {
     draw text([21*@day-11,-15],@day,decimals=0,anchor="center",size=10);
 }
-draw group([@s:bar([-5,40],@colors,158)],at=[493,319]);
+draw group([@plot:scale:color_bar([-5,40],@colors,158)],at=[493,319]);
 draw text([0,313],"Seattle   /   daily maximum (C)",size=13,anchor="west");
 ```
 
@@ -5636,7 +5637,7 @@ draw text([0,313],"Seattle   /   daily maximum (C)",size=13,anchor="west");
 
 <!-- data sensors -->
 ```hxs
-import("bins.hxs") as @b;
+import("plot.hxs") as @plot;
 draw rect([-50,-32],[680,345],fill="bg",stroke="none");
 group_by(@sensors,r=>str(floor(@r:x/50)+20*(9-floor(@r:y/50)))) as @groups;
 map(@groups,([k,rows])=>[@k,sum(map(@rows,r=>@r:value))]) as @totals;
@@ -5644,8 +5645,8 @@ map(range(0,10),j=>map(range(0,20),i=>{
     lookup(@totals,str(@i+20*@j)) as @v;
     if(is_null(@v),0,@v)
 })) as @values;
-@b:smooth(@values) as @grid;
-@b:tiles(@grid,range(0,1001,step=50),range(0,501,step=50)) as @cells;
+@plot:stat:smooth_grid(@values) as @grid;
+@plot:geom:tiles(@grid,range(0,1001,step=50),range(0,501,step=50)) as @cells;
 draw chart([0,0],[640,320])
     | tile(@cells | with(domain=[0,max(@cells:tone)],palette=["#12304b","#246fa1","#46c7b1","#fcdd79","#fd805d"]))
     | scatter(data=@sensors,x="x",y=map(@sensors,r=>500-@r:y),r=1.5,fill=alpha("text",0.48));
@@ -6389,12 +6390,12 @@ draw chart([0,0],[640,320])
 
 <!-- data diamonds -->
 ```hxs
-import("bins.hxs") as @b;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 map(range(0,21),i=>@i/5) as @xe;
 range(0,20001,step=1000) as @ye;
 bin_counts(map(@diamonds,r=>@r:carat),@xe,map(@diamonds,r=>@r:price),@ye) as @counts;
-@b:tiles(@b:smooth(@counts),@xe,@ye) as @cells;
+@plot:geom:tiles(@plot:stat:smooth_grid(@counts),@xe,@ye) as @cells;
 draw chart([0,0],[640,300])
     | tile(@cells | with(domain=[0,max(@cells:tone)],palette=["#12304b","#246fa1","#46c7b1","#fcdd79","#fd805d"]))
     | scatter(data=@diamonds,x="carat",y="price",r=1.25,fill=alpha("text",0.35));
@@ -8835,7 +8836,7 @@ draw text([320,-37],"Carat / price (USD)",size=12,anchor="center",color="text");
 按时间顺序记录指针位置，每 8 个单位分一格。四次在 (28,20) 的记录落入同一格。用 48 减去原纵坐标，画出的轨迹从左上方向右下方延伸。 [原例 09](https://g2.antv.antgroup.com/zh/examples/general/heatmap/mouse-heatmap/)
 
 ```hxs
-import("bins.hxs") as @b;
+import("plot.hxs") as @plot;
 draw rect([-42,-33],[510,315],fill="bg",stroke="none");
 [[5,4],[12,7],[20,12],[23,18],[28,20],[28,20],[28,20],[28,20],
     [36,24],[44,29],[51,35],[60,36],[72,41],[76,42]] as @path;
@@ -8843,7 +8844,7 @@ map(@path,p=>first(@p)) as @x;
 map(@path,p=>48-last(@p)) as @y;
 range(0,81,step=8) as @xe;
 range(0,49,step=8) as @ye;
-@b:tiles(bin_counts(@x,@xe,@y,@ye),@xe,@ye) as @cells;
+@plot:geom:tiles(bin_counts(@x,@xe,@y,@ye),@xe,@ye) as @cells;
 draw chart([0,0],[480,288],x_axis=options(ticks=options(step=8)),y_axis=options(ticks=options(step=8)))
     | tile(@cells | with(domain=[0,4],palette=["#12304b","#246fa1","#46c7b1","#fcdd79","#fd805d"]))
     | line(x=@x,y=@y,stroke="text") | scatter(x=@x,y=@y,r=2,fill="text");
@@ -8974,19 +8975,18 @@ draw chart([0,0],[480,288],x_axis=options(ticks=options(step=8)),y_axis=options(
 
 <!-- data movies -->
 ```hxs
-import("bins.hxs") as @b;
-import("scales.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 map(@movies,r=>@r:imdb) as @x;
 map(@movies,r=>@r:critics) as @y;
 map(range(0,21),i=>@i/2) as @xe;
 range(0,101,step=5) as @ye;
-@b:tiles(bin_counts(@x,@xe,@y,@ye),@xe,@ye) as @cells;
+@plot:geom:tiles(bin_counts(@x,@xe,@y,@ye),@xe,@ye) as @cells;
 [0,max(@cells:tone)] as @limits;
 ["#12304b","#246fa1","#46c7b1","#fcdd79","#fd805d"] as @colors;
 draw chart([0,0],[620,268])
     | tile(@cells | with(domain=@limits,palette=@colors));
-draw group([@s:bar(@limits,@colors,160)],at=[460,305]);
+draw group([@plot:scale:color_bar(@limits,@colors,160)],at=[460,305]);
 draw text([0,303],"Critics (%)",anchor="west",size=12);
 draw text([320,-37],"IMDb",size=12,anchor="center",color="text");
 ```
@@ -9514,12 +9514,12 @@ draw text([320,-37],"IMDb",size=12,anchor="center",color="text");
 
 <!-- data paired -->
 ```hxs
-import("bins.hxs") as @b;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 map(range(20,47),i=>@i/20) as @xe;
 range(30,176,step=5) as @ye;
 group_by(@paired,r=>@r:sex) as @groups;
-map(@groups,([g,rows])=>@b:tiles(bin_counts(map(@rows,r=>@r:height),@xe,
+map(@groups,([g,rows])=>@plot:geom:tiles(bin_counts(map(@rows,r=>@r:height),@xe,
     map(@rows,r=>@r:weight),@ye),@xe,@ye)) as @grids;
 @grids as [@m,@f];
 [0,max([max(@m:tone),max(@f:tone)])] as @domain;
@@ -11084,20 +11084,19 @@ draw text([320,-37],"Height (m) / weight (kg)",size=12,anchor="center",color="te
 
 <!-- data movies -->
 ```hxs
-import("bins.hxs") as @b;
-import("scales.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-45,-50],[620,430],fill="bg",stroke="none");
 map(@movies,r=>@r:imdb) as @x;
 map(@movies,r=>@r:critics) as @y;
 range(0,11) as @xe;
 range(0,101,step=10) as @ye;
-@b:tiles(bin_counts(@x,@xe,@y,@ye),@xe,@ye) as @cells;
+@plot:geom:tiles(bin_counts(@x,@xe,@y,@ye),@xe,@ye) as @cells;
 max(@cells:tone) as @peak;
 draw chart([0,0],[400,400],x_axis=options(min=0,max=10,grid=true),
     y_axis=options(min=0,max=100,grid=true))
     | scatter(x=map(@cells:x,v=>@v+0.5),y=map(@cells:low,v=>@v+5),
         magnitude=@cells:tone,max=@peak,r=19,fill="#58c5db");
-draw group([@s:sizes([10,50,@peak],@peak,19,"#58c5db")],at=[460,210]);
+draw group([@plot:scale:size_legend([10,50,@peak],@peak,19,"#58c5db")],at=[460,210]);
 draw text([460,258],"Movies",anchor="west",size=13);
 draw text([200,-37],"IMDb / critics (%)",size=12,anchor="center",color="text");
 ```

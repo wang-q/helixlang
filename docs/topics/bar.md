@@ -37,8 +37,8 @@ $ hxs rank.hxs --data docs/topics/bar/letters.tsv -o out/rank.svg
 若读数来自分组后的记录数，见[每个窗口的记录数](groups.md#每个窗口的记录数)。
 
 ```hxs
-import("table.hxs") as @table;
-@table:rows(["letter","frequency"],[
+import("plot.hxs") as @plot;
+@plot:data:rows(["letter","frequency"],[
     ["A",0.08167], ["B",0.01492], ["C",0.02782], ["D",0.04253],
     ["E",0.12702], ["F",0.02288], ["G",0.02015], ["H",0.06094],
     ["I",0.06966], ["J",0.00153], ["K",0.00772], ["L",0.04025],
@@ -479,18 +479,18 @@ E 仍在 D 和 F 之间，顶端仍在纵坐标 254.04。把键换成 `"Z"` 时�
 
 ### 比较同一个月的两项读数
 
-两个城市的读数都在 `rain` 列。[分组库](../INTEGRATIONS.md#按样式表组装柱形系列)按城市名取两组，每组保留表中的月份次序。
+两个城市的读数都在 `rain` 列。[`@plot:data:split`](../INTEGRATIONS.md#按样式表组装柱形系列)按城市名取两组，每组保留表中的月份次序。
 颜色、柱位和图例按样式表的次序分配。两组同色时也能按位置分辨，第一条系列在左。
 若两组读数分别在两列，可[逐列写系列](groups.md#两列计数共用一条分类轴)。
 
 <!-- data rain -->
 ```hxs
-import("groups.hxs") as @g;
+import("plot.hxs") as @plot;
 [
     [["key","London"],["ink","accent"]],
     [["key","Berlin"],["ink","warm"]]
 ] as @styles;
-@g:split(@rain,@styles,"city") as @parts;
+@plot:data:split(@rain,@styles,"city") as @parts;
 map(@parts,p => ["bar",options(data=@p:rows,x="month",y="rain",
     fill=@p:style:ink,legend=@p:style:key)]) as @items;
 chart([0,0],[560,200],x_axis=options(categorical=true),stacked=false,
@@ -565,12 +565,12 @@ draw concat(@c,[["items",@items]]);
 
 <!-- data rain -->
 ```hxs
-import("groups.hxs") as @g;
+import("plot.hxs") as @plot;
 [
     [["key","London"],["ink","accent"]],
     [["key","Berlin"],["ink","warm"]]
 ] as @styles;
-@g:split(@rain,@styles,"city") as @parts;
+@plot:data:split(@rain,@styles,"city") as @parts;
 map(@parts,p => ["bar",options(data=@p:rows,x="month",y="rain",
     fill=@p:style:ink,legend=@p:style:key)]) as @items;
 chart([0,0],[560,200],x_axis=options(categorical=true),stacked=true,
@@ -646,14 +646,14 @@ draw concat(@c,[["items",@items]]);
 
 <!-- data rain -->
 ```hxs
-import("groups.hxs") as @g;
+import("plot.hxs") as @plot;
 "Berlin" as @focus;
 [
     [["key","London"],["ink","accent"]],
     [["key","Berlin"],["ink","warm"]]
 ] as @styles;
 row_by_key(@styles,@focus) as @chosen;
-@g:split(@rain,@styles,"city") as @parts;
+@plot:data:split(@rain,@styles,"city") as @parts;
 map(@parts,p => ["bar",options(data=@p:rows,x="month",y="rain",
     fill=if(@p:style:key==@chosen:key,@chosen:ink,"#626c7d"),
     legend=@p:style:key)]) as @items;
@@ -3428,8 +3428,8 @@ Lyu 的 `gain_big` 只有 1%，高 4，读数写在柱顶之外。
 纵轴按 500,000 取整到能容纳全部端点，轴上用 `M` 表示百万。最后另画一根从零量起的合计柱。
 
 ```hxs
-import("table.hxs") as @table;
-@table:rows(["month","profit"],[
+import("plot.hxs") as @plot;
+@plot:data:rows(["month","profit"],[
     ["Jan",387264],  ["Feb",772096],  ["Mar",638075],
     ["Apr",-211386], ["May",-138135], ["Jun",-267238],
     ["Jul",431406],  ["Aug",363018],  ["Sep",-224638],
@@ -3581,8 +3581,8 @@ each zip_strict(range(0,@n+1),@names,@starts,@stops) as [@i,@name,@prev,@end] {
 检查端点和状态后再求差，倒序或越界时用任务名和组内序号定位。零时长保留任务名，省去矩形。相接处没有留白，重叠时后画的段盖在上面。
 
 ```hxs
-import("table.hxs") as @table;
-@table:rows(["task","start","end","status"],[
+import("plot.hxs") as @plot;
+@plot:data:rows(["task","start","end","status"],[
     ["task0",123,678,0],
     ["task0",1123,2678,1]
 ]) as @tasks;

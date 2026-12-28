@@ -6,26 +6,46 @@
 
 ## 改了图稿旁的库，出图没有变化
 
-先检查[导入声明](spec/programs.md#静态导入)。`import("marks.hxs")` 使用编译器内置的版本。要试同目录里改过的函数，写 `import("./marks.hxs")`。两份库可以用不同别名同时对照。
+先检查[导入声明](spec/programs.md#静态导入)。`import("plot.hxs")` 读取内置绘图库。`import("./plot.hxs")` 读取同目录的项目文件。两份库可以用不同别名同时对照。
 
 ```hxs
-import("marks.hxs") as @standard;
-import("./marks.hxs") as @local;
-draw @standard:barred("warm",6,2);
+import("plot.hxs") as @plot;
+import("./plot.hxs") as @local;
+draw @plot:geom:barred("warm",6,2);
 draw @local:barred("warm",6,2) | with(at=[30,0]);
 ```
 
-把[标记库](../library/marks.hxs)保存为同目录的 `marks.hxs`，只改横线颜色。左侧圆应保留原色横线，右侧圆应使用新颜色。用 `--profile` 区分 `std:marks.hxs` 和 `marks.hxs`。
+把[标记实现](../library/geom/marks.hxs)保存为同目录的 `plot.hxs`，只改横线颜色。这个文件直接返回 `barred`，内置入口把它放在 `geom` 里。左侧圆应保留原色横线，右侧圆应使用新颜色。用 `--profile` 区分 `std:geom/marks.hxs` 和 `plot.hxs`。
 
 从早期的 0.4.0 开发版迁移时，逐个检查入口和库里不含 `/` 的导入。编译器遇到未知库名会提示加 `./`，但与[内置库](spec/programs.md#静态导入)同名的文件即使选错来源也可能正常出图。
 
 - 继续用同目录的 `dot.hxs`，把 `import("dot.hxs")` 改为 `import("./dot.hxs")`。别名和[虚拟文件表](INTEGRATIONS.md#多文件图稿)的键保持原样。已有的 `import("lib/marks.hxs")` 也无需修改。
-- 让库函数随编译器更新，按名称导入内置库即可。部署图稿时无需携带本地副本。
+- 让库函数随编译器更新，导入 `plot.hxs`。旧版按文件名调用的函数见[开发版图稿迁移](maintenance/hxs-libraries.md#开发版图稿迁移)。部署图稿时无需携带本地副本。
 - 要固定库函数的版本，可以保留对应的编译器，或将用到的库及其依赖一起存入项目，把入口和各库中指向这些副本的导入都改成相对路径。
 
 ## 把图稿放进循环后在导入处报错
 
 把已有图稿放进 `each` 比较不同输入时，保留开头的 `import`，只把后面的语句移进循环。用 `each [] as @i { … }` 检查空图、用 `each [1] as @i { … }` 对照原图时，编译器都会先检查导入的库。
+
+## 逐点调用库函数时超限
+
+在 `each` 中绘制一千多个点时，如果 `--profile` 的 `unattributed` 随点数明显增加，检查绘图参数里反复用到的记录。
+例如 `draw circle([@i,@plot:position:jitter(@i,5)],1);` 在每次求值时都要读入整份 `@plot`，再查两层字段。
+内置库只初始化一次，但读入参数的费用会逐轮累计。把函数取到循环外，行号仍在循环内传给它。
+
+```hxs
+import("plot.hxs") as @plot;
+@plot:position:jitter as @jitter;
+each range(0,1024) as @i {
+    draw circle([@i,@jitter(@i,5)],1);
+}
+```
+
+把这段保存为 `points.hxs`。另存一份，删去第二行，用 `@plot:position:jitter` 替换循环中的 `@jitter`。
+用 `hxs points.hxs --profile` 分别运行，比较 `charged`、`unattributed` 和输出的 SVG。
+再加 `--work-limit 1000000` 核对网页的额度。两种写法的点位和绘制次序相同，实测值见[循环取函数](maintenance/hxs-libraries.md#循环取函数)。
+
+若每次迭代选用的函数随数据变化，只移出各轮共用的部分。一次调用便处理整列时，可以直接写 `@plot:stat:bin(@xs,@edges)`。
 
 ## 数据图在求值时超限
 
@@ -67,9 +87,9 @@ draw concat(chart([0,0],[200,120]),[["items",@items]]);
 
 这两段程序生成的 SVG 逐字节相同。已有 `items` 的图表不能再追加同名字段。要保留原来的系列，先把它们纳入待组装的数组。
 
-如果只求 `count(@parts)` 就超限，改动后面的 `line` 无济于事。每组做一次 `filter`，N 行、G 组就要检查 N×G 次行记录。多个面板共用同一分组时，把分组移到面板循环外。有文本组键和样式表时可用[分组库](INTEGRATIONS.md#分组库)一次取组。只要按键首次出现的次序取组时，用 `group_by(@rows,r => @r:k)` 即可。
+如果只求 `count(@parts)` 就超限，改动后面的 `line` 无济于事。每组做一次 `filter`，N 行、G 组就要检查 N×G 次行记录。多个面板共用同一分组时，把分组移到面板循环外。有文本组键和样式表时可用[`@plot:data:split`](INTEGRATIONS.md#按样式分组)一次取组。只要按键首次出现的次序取组时，用 `group_by(@rows,r => @r:k)` 即可。
 
-即使数据只分组一次，逐组查找样式也会重复遍历样式表。固定总行数，增加组数并倒排样式表，单独测 `count(@parts)`。若 `--profile` 显示 `contains` 或 `row_by_key` 的开销随组数快速增加，检查实际导入的 `groups.hxs` 是否仍在逐组查找。旧版在 1024 行、512 组时超限，[按键合并的版本](maintenance/hxs-libraries.md#分组库验收)在同一输入下可以完成取组。
+即使数据只分组一次，逐组查找样式也会重复遍历样式表。固定总行数，增加组数并倒排样式表，单独测 `count(@parts)`。若 `--profile` 显示 `contains` 或 `row_by_key` 的开销随组数快速增加，检查图稿或项目库是否仍在逐组查找。旧版在 1024 行、512 组时超限，[按键合并的版本](maintenance/hxs-libraries.md#分组库验收)在同一输入下可以完成取组。
 
 核对改写时，至少保留以下几种能看出差异的输入。
 
@@ -95,7 +115,7 @@ draw concat(chart([0,0],[200,120]),[["items",@items]]);
 
 ### 重复检查的开销到最后一层才报出来
 
-在[面积库](INTEGRATIONS.md#面积库)中取 16 组各 1,024 项的非负数。同一份输入求累计量时成功，改求各层比例时，在生成第 15 个 `options` 时超限。此处只把三列装进一组，前面各行的工作也从这一份额度扣除。
+在[面积堆叠](INTEGRATIONS.md#面积堆叠)中取 16 组各 1,024 项的非负数。同一份输入求累计量时成功，改求各层比例时，在生成第 15 个 `options` 时超限。此处只把三列装进一组，前面各行的工作也从这一份额度扣除。
 
 先按[规模对照](maintenance/data-graphics.md#累计层数和取值个数)重现。分别读 `--profile` 的 `visits` 和 `exclusive`。生成端点选项只执行 16 次，检查每项读数的表达式执行 16,384 次。原写法先检查新读数，再检查相加后的端点。
 
@@ -117,7 +137,7 @@ filter([@a+@y],v => is_finite(@v) and @y>=0) as [@top];
 取一张有 N 个不同时间的随访表。在 T 个时刻求人数，如果每次都 `filter(@rows,r=>@r:time>=@t)`，取时间的次数就是 N × T。
 先固定随访表，把查询次数加倍，再把两项都加倍。若 `--profile` 中取字段的 `visits` 分别变成两倍和四倍，先查找循环里的整表扫描。
 
-[生存库](INTEGRATIONS.md#生存率与风险人数)把查询和随访记录放到一起，按时间从晚到早扫描。在时刻 1 有事件又有删失时，时刻 1 的查询仍要算上这两个人。
+[`@plot:stat:risk`](INTEGRATIONS.md#生存率与风险人数)把查询和随访记录放到一起，按时间从晚到早扫描。在时刻 1 有事件又有删失时，时刻 1 的查询仍要算上这两个人。
 用同刻、相邻两次随访之间、最后一次随访之后三个位置查人数，可以发现同刻次序颠倒和末项未归零。见[风险集人数的复测](maintenance/plot-composition.md#风险集人数)。
 
 ### 只求行数就超限
@@ -136,10 +156,10 @@ draw chart([0,0],[1000,1000]) | scatter(data=@samples,x="x",y="y");
 
 数值表另按一幅图引用的总行数计量。同一张 60 万行的表在两个面板各画一次，共计 120 万行，超过百万行限额。输入约定见[从 TSV 读表](HELIXLANG.md#294-从-tsv-读表)，两种输入的输出对照见[数值表测试](../tests/columns.rs)。
 
-## 表格库在读取第一行之前报错
+## 建表时在读取第一行之前报错
 
-用 [`table.hxs`](spec/data.md#在图稿中写表) 建表时，若诊断指向 `[@unique_column]`，先看列名。
-例如 `@table:rows(["id","x","id"],[])` 没有数据行，仍会在 `map` 的 `item 1` 报错。这里的 1 指第一组同名列 `id`。
+用 [`@plot:data:rows`](spec/data.md#在图稿中写表) 建表时，若诊断指向 `[@unique_column]`，先看列名。
+例如 `@plot:data:rows(["id","x","id"],[])` 没有数据行，仍会在 `map` 的 `item 1` 报错。这里的 1 指第一组同名列 `id`。
 把第三列改为 `"label"`，应得到空数组。若诊断指向 `group_by`，检查对应位置的列名是否为文本。
 若诊断指向 `zip_strict`，`map` 给出的序号才是[项数不符的数据行](spec/data.md#在图稿中写表)。
 
@@ -186,7 +206,7 @@ draw chart([0,0],[450,120],x_axis=options(categorical=true),stacked=true)
 
 ## 文字给了间距仍叠在一起
 
-先查[标签中心](INTEGRATIONS.md#折线库)用的单位。`spread([1e308,1e308],2,0,1e308)` 中的上限减去 2 仍等于上限。只检查总长度能否放下两个中心，会让两个相同的位置通过。
+先查[标签中心](INTEGRATIONS.md#连续段与变宽折线)用的单位。`@plot:position:spread([1e308,1e308],2,0,1e308)` 中的上限减去 2 仍等于上限。只检查总长度能否放下两个中心，会让两个相同的位置通过。
 把原始读数先换算到绘图区，再按输出字号排标签。将上例的间距和范围改为 10、0、30，结果应为 `[20,30]`。
 换算后还要核对范围、相邻位置和恢复后的原始行序，见[舍入测试](../tests/lines_library.rs)。
 

@@ -54,7 +54,7 @@ def statements_of(code):
             if after == "=>":
                 continue
             loop = name == "each"
-        elif name in CONSTRUCTORS and after == "(":
+        elif name in CONSTRUCTORS and after == "(" and previous != ":":
             # Only chart series and projected items share a constructor's
             # name in a pipeline. Named options are followed by an equals sign.
             if previous == "|" and (

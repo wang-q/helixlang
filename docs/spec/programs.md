@@ -39,17 +39,17 @@ Rust 的 `execute` 返回 `Execution`。`result` 为 `Option<expr::Value>`，`fi
 
 ## 静态导入
 
-库文件返回一个值。文件开头的 `import` 将这个值绑定到本文件的别名。文件名不含 `/` 时只查内置标准库，区分大小写。
-[`table.hxs`](data.md#在图稿中写表) 提供 `rows`，[`groups.hxs`](../INTEGRATIONS.md#分组库) 提供 `split`，[`marks.hxs`](../INTEGRATIONS.md#标记库) 提供 `dot` 和 `barred`。[`lines.hxs`](../INTEGRATIONS.md#折线库) 提供 `runs`、`trail` 和 `spread`。[`areas.hxs`](../INTEGRATIONS.md#面积库) 提供 `stack` 和 `normalize`。[散点与尺度](../INTEGRATIONS.md#散点与尺度库)、[分箱与分布](../INTEGRATIONS.md#分箱与分布库)、[扇形与径向](../INTEGRATIONS.md#扇形与径向库)各有两份内置库。
-[`scales.hxs`](../INTEGRATIONS.md#数值轴与取点) 提供 `axis` 和 `frame`。[`panels.hxs`](../INTEGRATIONS.md#分面与共用图例) 排面板和共用图例，[`themes.hxs`](../INTEGRATIONS.md#画幅和主题) 返回画幅和局部样式。
-[平行坐标与阶段](../INTEGRATIONS.md#平行坐标与阶段库)、[小图与交易](../INTEGRATIONS.md#小图与交易库)、[向量与标量场](../INTEGRATIONS.md#向量与标量场库)、[集合与流量](../INTEGRATIONS.md#集合与流量库)的图稿也使用内置库。CLI、Rust 和 WASM 都能直接编译下面这份源码。
+库文件返回一个值。文件开头的 `import` 将这个值绑定到本文件的别名。
+文件名不含 `/` 时只查内置库，区分大小写。[绘图标准库](../FUNCTIONS.md#绘图标准库)的入口是 `plot.hxs`。
+它返回一份记录，按 `data`、`stat`、`position`、`geom`、`scale`、`coord`、`layout`、`facet` 和 `theme` 取出各组函数。
+下面用 `@plot` 绑定这份记录，在 `geom` 中取两种[点标记](../INTEGRATIONS.md#点标记)。CLI、Rust 和 WASM 都能直接编译这份源码。
 
 ```hxs
-import("marks.hxs") as @marks;
+import("plot.hxs") as @plot;
 draw rect([0,0],[180,56], fill="bg", stroke="none");
-draw @marks:dot("accent",10) | with(at=[30,28]);
-draw @marks:barred("warm",10,6) | with(at=[90,28]);
-draw @marks:barred("warm",10,18) | with(at=[150,28]);
+draw @plot:geom:dot("accent",10) | with(at=[30,28]);
+draw @plot:geom:barred("warm",10,6) | with(at=[90,28]);
+draw @plot:geom:barred("warm",10,18) | with(at=[150,28]);
 ```
 
 <!-- fig standard-marks -->
@@ -65,7 +65,7 @@ draw @marks:barred("warm",10,18) | with(at=[150,28]);
 
 三个圆的半径都是 10。中间的横线半长为 6，落在圆内。右侧横线半长为 18，两端各伸出圆外 8。
 
-路径含 `/` 时只查项目文件。同目录文件写 `./`。例如把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
+在图稿和项目库中，路径含 `/` 时只查项目文件。同目录文件写 `./`。例如把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
 同目录的 `main.hxs` 可以在两个位置调用它。
 
 ```text
@@ -82,18 +82,20 @@ draw @dot([30,10]);
 库中可以构造圆和组，绘图指令写在入口。库只看得到自己的绑定、显式导入和内置函数。
 要用入口的表格，把它作为参数传给函数。库的私有绑定和导入别名都不自动成为入口的返回绑定。
 
-项目文件和标准库可以同名。`import("marks.hxs")` 与 `import("./marks.hxs")` 可在同一文件中分别绑定。
-任一来源缺失都报错，不再尝试另一处。标准库内部只能按名称导入其他标准库。
+项目文件和标准库可以同名。`import("plot.hxs")` 与 `import("./plot.hxs")` 可在同一文件中分别绑定。
+任一来源缺失都报错，不再尝试另一处。内置库自身的相对依赖只在编译器嵌入的文件中解析。
+图稿里的 `import("geom/marks.hxs")` 仍指向项目文件。
 
 文件名以 `.hxs` 结尾。项目路径从导入者的目录开始，合并 `.` 和目录内的 `..`。`lib/a.hxs` 与 `./lib/a.hxs` 指向同一文件。
 越过项目根、绝对路径、盘符、反斜杠和网络地址均报错。
 [命令行](output.md#命令行-hxs)和[虚拟文件](../INTEGRATIONS.md#多文件图稿)分别指定项目根。
 
 按声明顺序深度优先检查依赖，闭环在闭合处报错。未使用的库也要检查和初始化。
-每次编译按文件身份读取和初始化一次，函数仍按调用次数执行。未导入的内置库不参与检查与计量。
+每次编译按文件身份读取和初始化一次，函数仍按调用次数执行。导入 `plot.hxs` 会初始化它的全部依赖。
+重复导入时别名可以不同，初始化只计一次。未导入时整套库不参与检查与计量。
 含入口最多 256 个文件、16 MiB 源码、4096 条导入，入口深度为 0，依赖深度最多 96。
 有导入时，库初始化、入口表达式、绘图参数和循环各轮共享求值额度。
-加载错误列出导入链，函数出错时列出定义位置和实际调用位置。`std:marks.hxs` 等名字只标识内置源码的来源，不能用作导入路径。
+加载错误列出导入链，函数出错时列出定义位置和实际调用位置。`std:plot.hxs` 和 `std:geom/marks.hxs` 等名字只标识内置源码的来源，不能用作导入路径。
 图元的来源行指向入口中的 `draw`。
 
 ## 文件与表达式

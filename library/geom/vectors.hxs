@@ -29,4 +29,4 @@
             })),rotate=90-@bearing)
     })
 }) as @barb;
-[["tip",@tip],["feathers",@feathers],["barb",@barb]]
+[["vector_tip",@tip],["feathers",@feathers],["barb",@barb]]

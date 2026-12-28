@@ -55,4 +55,4 @@
         })
     })
 }) as @band;
-[["grid",@grid],["isolines",@isolines],["band",@band]]
+[["contour_grid",@grid],["isolines",@isolines],["isoband",@band]]

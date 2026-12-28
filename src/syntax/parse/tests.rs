@@ -841,9 +841,12 @@ fn function_index_covers_the_host_and_runs_each_example() {
     let headings: Vec<_> = index
         .lines()
         .filter_map(|s| s.strip_prefix("## ").or_else(|| s.strip_prefix("### ")))
+        .map(|s| s.replace(' ', "-"))
         .collect();
     assert_eq!(links, headings, "index links should follow the task order");
-    for section in index.split("\n### ").skip(1) {
+    // The plot library has grouped signatures, checked in tests/standard_library.rs.
+    let (host, plot) = index.split_once("\n## 绘图标准库\n").unwrap();
+    for section in host.split("\n### ").skip(1) {
         let (title, body) = section.split_once('\n').unwrap();
         assert!(body.contains("\n#### `"), "empty section {title}");
     }
@@ -876,7 +879,7 @@ fn function_index_covers_the_host_and_runs_each_example() {
     #[cfg(feature = "png")]
     crate::png::to_png(&out.figure, 2).expect("starter drawing renders to PNG");
 
-    for entry in index.split("\n#### `").skip(1) {
+    for entry in host.split("\n#### `").skip(1) {
         let (name, body) = entry.split_once("`\n").expect(entry);
         assert!(
             missing.remove(name),
@@ -919,9 +922,19 @@ fn function_index_covers_the_host_and_runs_each_example() {
     }
     assert!(missing.is_empty(), "undocumented functions {missing:?}");
     assert!(
-        index.contains(&format!("{count} 个函数名")),
+        index.contains(&format!("{count} 个宿主函数名")),
         "expected {count} functions"
     );
+    for example in plot.split("```hxs\n").skip(1) {
+        let (code, _) = example.split_once("\n```").unwrap();
+        let out = library
+            .execute(code, &Vars::new(), Font::builtin())
+            .unwrap();
+        assert!(
+            out.result.is_some() || !out.figure.items.is_empty(),
+            "{code}"
+        );
+    }
 }
 
 #[test]

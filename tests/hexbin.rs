@@ -1,15 +1,15 @@
 use helixlang::{compile, execute, expr::Value};
 
-const LIB: &str = "import('hexbin.hxs') as @s;";
+const LIB: &str = "import('plot.hxs') as @plot;";
 
 #[test]
 fn adjacent_cells_and_repeats() {
     for case in [
-        r#"@s:bins([[0,0],[0.2,0],[1.7,0],[-1.7,0],[0.87,1.5]],1) as @b;
+        r#"@plot:stat:hexbin([[0,0],[0.2,0],[1.7,0],[-1.7,0],[0.87,1.5]],1) as @b;
         map(@b,row=>last(@row))==[2,1,1,1] and abs(first(last(@b))-sqrt(3)/2)<1e-10
         and first(item(@b,2))<0"#,
-        r#"count(@s:polygon([1,3],2))==6 and @s:bins([],1)==[]"#,
-        r#"@s:bins([[0,0],[sqrt(3)/2,0],[sqrt(3)/2,0]],1) as @b;
+        r#"count(@plot:geom:hexagon([1,3],2))==6 and @plot:stat:hexbin([],1)==[]"#,
+        r#"@plot:stat:hexbin([[0,0],[sqrt(3)/2,0],[sqrt(3)/2,0]],1) as @b;
         sum(map(@b,p=>last(@p)))==3"#,
     ] {
         let result =
@@ -21,10 +21,10 @@ fn adjacent_cells_and_repeats() {
 #[test]
 fn invalid_inputs() {
     for case in [
-        "@s:bins([[1,2]],0)",
-        "@s:bins([[1,null]],1)",
-        "@s:polygon([2,3],-1)",
-        "@s:bins([[1,2,3]],1)",
+        "@plot:stat:hexbin([[1,2]],0)",
+        "@plot:stat:hexbin([[1,null]],1)",
+        "@plot:geom:hexagon([2,3],-1)",
+        "@plot:stat:hexbin([[1,2,3]],1)",
     ] {
         assert!(execute(&format!("{LIB}{case}")).is_err(), "{case}");
     }
@@ -32,8 +32,8 @@ fn invalid_inputs() {
 
 #[test]
 fn draw_example() {
-    let source = r#"each @s:bins([[0,0],[9,1]],4) as [@x,@y,@n] {
-        draw line(@s:polygon([@x,@y],4),close=true,fill="warm");
+    let source = r#"each @plot:stat:hexbin([[0,0],[9,1]],4) as [@x,@y,@n] {
+        draw line(@plot:geom:hexagon([@x,@y],4),close=true,fill="warm");
     }"#;
     let fig = compile(&format!("{LIB}{source}")).unwrap();
     assert!(!fig.items.is_empty());
@@ -71,7 +71,7 @@ fn irregular_points_match_nearest_center_search() {
         .map(|(x, y, n)| [x, y, n as f64])
         .collect::<Vec<_>>();
     let source = format!(
-        "{LIB}all(zip_strict(@s:bins({points:?},1),{expected:?}),([a,b])=>all(zip_strict(@a,@b),([x,y])=>abs(@x-@y)<1e-10))"
+        "{LIB}all(zip_strict(@plot:stat:hexbin({points:?},1),{expected:?}),([a,b])=>all(zip_strict(@a,@b),([x,y])=>abs(@x-@y)<1e-10))"
     );
     assert_eq!(execute(&source).unwrap().result, Some(Value::Bool(true)));
 }

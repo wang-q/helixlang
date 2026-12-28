@@ -21,8 +21,8 @@ fn block<'a>(doc: &'a str, heading: &str) -> &'a str {
 
 fn public_split(program: &str) -> String {
     format!(
-        "import('groups.hxs') as @by;\n{}",
-        program.replace("@batch:split", "@by:split")
+        "import('plot.hxs') as @plot;\n{}",
+        program.replace("@batch:split", "@plot:data:split")
     )
 }
 
@@ -115,8 +115,10 @@ fn a_singleton_can_lead_the_legend_in_either_layer_order() {
         ("@rows", "[3,1]", "[4,2]"),
         ("reverse(@rows)", "[1,3]", "[2,4]"),
     ] {
-        let source =
-            source.replace("@rows | @by:split", &format!("{input} | @by:split"));
+        let source = source.replace(
+            "@rows | @plot:data:split",
+            &format!("{input} | @plot:data:split"),
+        );
         let dots = format!(
             r#" | scatter(x=[1],y=[5],stroke="warm",legend="B")
                 | scatter(x={x},y={y},stroke="accent",legend="A")"#
@@ -144,9 +146,10 @@ fn linking_computed_items_keeps_the_singleton_first_and_the_unused_key_absent() 
     );
     for order in ["@lines,@dots", "@dots,@lines"] {
         for input in ["@rows", "reverse(@rows)"] {
-            let program = source
-                .replace("@lines,@dots", order)
-                .replace("@rows | @by:split", &format!("{input} | @by:split"));
+            let program = source.replace("@lines,@dots", order).replace(
+                "@rows | @plot:data:split",
+                &format!("{input} | @plot:data:split"),
+            );
             let result = run(&program, &Vars::new()).unwrap();
             let items = &result.figure().items;
             let mut labels =
@@ -237,8 +240,8 @@ fn panel_and_group_keys_keep_their_boundaries() {
 #[test]
 fn split_pairs_a_thousand_groups_in_reverse_style_order() {
     let vars = inputs(1024, 1024);
-    let src = r#"import("groups.hxs") as @by;
-        map(@by:split(@rows,reverse(@styles),"k"),
+    let src = r#"import("plot.hxs") as @plot;
+        map(@plot:data:split(@rows,reverse(@styles),"k"),
             p => [@p:style:key,first(@p:rows):k])"#;
     let output = run(src, &vars).unwrap();
     let expected = run("map(reverse(@styles),s => [@s:key,@s:key])", &vars).unwrap();

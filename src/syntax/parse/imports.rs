@@ -32,63 +32,38 @@ pub(super) fn plain(errors: Vec<FileDiag>) -> Vec<Diag> {
 // A colon is never valid in a project identity, including a resolver result.
 const STANDARD: &str = "std:";
 
-// Share the source bytes across all instantiations of the project loader.
+// Only root files have bare names. Keep every dependency in the binary.
+macro_rules! bundled {
+    ($path:literal) => {
+        ($path, include_str!(concat!("../../../library/", $path)))
+    };
+}
+
 static LIBRARIES: &[(&str, &str)] = &[
-    ("marks.hxs", include_str!("../../../library/marks.hxs")),
-    ("themes.hxs", include_str!("../../../library/themes.hxs")),
-    ("panels.hxs", include_str!("../../../library/panels.hxs")),
-    ("groups.hxs", include_str!("../../../library/groups.hxs")),
-    ("lines.hxs", include_str!("../../../library/lines.hxs")),
-    ("areas.hxs", include_str!("../../../library/areas.hxs")),
-    ("bins.hxs", include_str!("../../../library/bins.hxs")),
-    (
-        "distributions.hxs",
-        include_str!("../../../library/distributions.hxs"),
-    ),
-    ("points.hxs", include_str!("../../../library/points.hxs")),
-    ("scales.hxs", include_str!("../../../library/scales.hxs")),
-    ("sectors.hxs", include_str!("../../../library/sectors.hxs")),
-    ("radial.hxs", include_str!("../../../library/radial.hxs")),
-    (
-        "parallel.hxs",
-        include_str!("../../../library/parallel.hxs"),
-    ),
-    ("stages.hxs", include_str!("../../../library/stages.hxs")),
-    ("micro.hxs", include_str!("../../../library/micro.hxs")),
-    ("stocks.hxs", include_str!("../../../library/stocks.hxs")),
-    ("vectors.hxs", include_str!("../../../library/vectors.hxs")),
-    ("sets.hxs", include_str!("../../../library/sets.hxs")),
-    (
-        "contours.hxs",
-        include_str!("../../../library/contours.hxs"),
-    ),
-    ("flows.hxs", include_str!("../../../library/flows.hxs")),
-    ("ranges.hxs", include_str!("../../../library/ranges.hxs")),
-    ("ridges.hxs", include_str!("../../../library/ridges.hxs")),
-    ("signals.hxs", include_str!("../../../library/signals.hxs")),
-    (
-        "quantiles.hxs",
-        include_str!("../../../library/quantiles.hxs"),
-    ),
-    ("matrix.hxs", include_str!("../../../library/matrix.hxs")),
-    (
-        "regression.hxs",
-        include_str!("../../../library/regression.hxs"),
-    ),
-    (
-        "agreement.hxs",
-        include_str!("../../../library/agreement.hxs"),
-    ),
-    ("hexbin.hxs", include_str!("../../../library/hexbin.hxs")),
-    (
-        "raincloud.hxs",
-        include_str!("../../../library/raincloud.hxs"),
-    ),
-    (
-        "survival.hxs",
-        include_str!("../../../library/survival.hxs"),
-    ),
-    ("table.hxs", include_str!("../../../library/table.hxs")),
+    bundled!("plot.hxs"),
+    bundled!("coord/projections.hxs"),
+    bundled!("coord/sectors.hxs"),
+    bundled!("data/rows.hxs"),
+    bundled!("facet/panels.hxs"),
+    bundled!("geom/density.hxs"),
+    bundled!("geom/intervals.hxs"),
+    bundled!("geom/marks.hxs"),
+    bundled!("geom/paths.hxs"),
+    bundled!("geom/vectors.hxs"),
+    bundled!("layout/flows.hxs"),
+    bundled!("layout/groups.hxs"),
+    bundled!("position/areas.hxs"),
+    bundled!("position/labels.hxs"),
+    bundled!("position/points.hxs"),
+    bundled!("scale/aesthetics.hxs"),
+    bundled!("scale/axis.hxs"),
+    bundled!("stat/binning.hxs"),
+    bundled!("stat/comparison.hxs"),
+    bundled!("stat/contours.hxs"),
+    bundled!("stat/distribution.hxs"),
+    bundled!("stat/regression.hxs"),
+    bundled!("stat/survival.hxs"),
+    bundled!("theme/sheets.hxs"),
 ];
 
 pub(crate) fn normalize(from: &str, path: &str) -> Result<String, String> {
@@ -132,8 +107,10 @@ pub(crate) fn load(
                 let name = normalize("", path)?;
                 return Ok(format!("{STANDARD}{name}"));
             }
-            if from.starts_with(STANDARD) {
-                return Err("Standard libraries cannot import project files".into());
+            // Embedded imports stay in the bundle, even for relative paths.
+            if let Some(parent) = from.strip_prefix(STANDARD) {
+                let name = normalize(parent, path)?;
+                return Ok(format!("{STANDARD}{name}"));
             }
             let id = normalize(from, path)?;
             normalize("", &resolve(&id)?)
@@ -143,7 +120,7 @@ pub(crate) fn load(
                 let Some((_, source)) = LIBRARIES.iter().find(|(key, _)| *key == name)
                 else {
                     return Err(format!(
-                        "Unknown standard library `{name}`. For a local file use `./{name}`"
+                        "Unknown standard library `{name}`. Use `plot.hxs` for the plot library or `./{name}` for a local file"
                     ));
                 };
                 Cow::Borrowed(*source)

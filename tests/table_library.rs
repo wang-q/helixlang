@@ -5,26 +5,26 @@ use helixlang::{
 };
 
 fn program(body: &str) -> String {
-    format!("import('table.hxs') as @table;\n{body}")
+    format!("import('plot.hxs') as @plot;\n{body}")
 }
 
 #[test]
 fn rows_keep_column_order_cell_types_and_repeated_values() {
     for (body, expected) in [
-        ("map(@table,([key,f])=>@key)", "['rows']"),
-        ("@table:rows(['id'],[])", "[]"),
-        ("@table:rows(null,[])", "null"),
-        ("@table:rows(['id'],null)", "null"),
+        ("is_null(@plot:data:header)", "true"),
+        ("@plot:data:rows(['id'],[])", "[]"),
+        ("@plot:data:rows(null,[])", "null"),
+        ("@plot:data:rows(['id'],null)", "null"),
         (
-            "first(@table:rows(['sample id'],[['001']])) | lookup('sample id')",
+            "first(@plot:data:rows(['sample id'],[['001']])) | lookup('sample id')",
             "'001'",
         ),
         (
-            "@table:rows(['z','a','A','tag name'],[['001',9007199254740993,1.5,true],['001',null,0,[1,2]]])",
+            "@plot:data:rows(['z','a','A','tag name'],[['001',9007199254740993,1.5,true],['001',null,0,[1,2]]])",
             "[[['z','001'],['a',9007199254740993],['A',1.5],['tag name',true]],[['z','001'],['a',null],['A',0],['tag name',[1,2]]]]",
         ),
         (
-            "@table:rows(['id','n'],[['003',2],['002',1],['004',0],['001',1]]) \
+            "@plot:data:rows(['id','n'],[['003',2],['002',1],['004',0],['001',1]]) \
              | filter(r=>@r:n>0) | sort_by(r=>@r:n) | map(r=>@r:id)",
             "['002','001','003']",
         ),
@@ -47,12 +47,12 @@ fn malformed_columns_and_rows_fail_at_the_library_and_call_site() {
         ("['x','y'],[[1,2],[3]]", "equal lengths, got 2, 1"),
         ("['x','y'],[[1,2],[3,4,5]]", "equal lengths, got 2, 3"),
     ] {
-        let source = program(&format!("@table:rows({args})"));
+        let source = program(&format!("@plot:data:rows({args})"));
         let files = [("main.hxs".into(), source)].into();
         let errors = compile_files("main.hxs", &files, &Vars::new(), Font::builtin())
             .unwrap_err();
         let error = &errors[0];
-        assert_eq!(error.file, "std:table.hxs", "{args}");
+        assert_eq!(error.file, "std:data/rows.hxs", "{args}");
         assert!(
             error.diag.msg.contains(reason) && error.diag.msg.contains("main.hxs:2:"),
             "{args}: {error}"
@@ -66,7 +66,7 @@ fn malformed_columns_and_rows_fail_at_the_library_and_call_site() {
 #[test]
 fn a_null_cell_is_rejected_only_when_a_numeric_column_reads_it() {
     let source = program(
-        r#"@table:rows(["id","n"],[["A",1],["B",null]]) as @rows;
+        r#"@plot:data:rows(["id","n"],[["A",1],["B",null]]) as @rows;
 draw chart([0,0],[200,100],x_axis=options(categorical=true))
     | bar(data=@rows,x="id",y="n");"#,
     );
@@ -78,10 +78,9 @@ draw chart([0,0],[200,100],x_axis=options(categorical=true))
 #[test]
 fn inline_data_and_styles_feed_the_grouping_library() {
     let source = program(
-        r#"import("groups.hxs") as @g;
-@table:rows(["city","day","rain"],[["B","Mon",2],["A","Mon",5],["B","Tue",3],["A","Tue",4]]) as @data;
-@table:rows(["key","ink"],[["A","accent"],["B","warm"]]) as @styles;
-@g:split(@data,@styles,"city") as [@a,@b];
+        r#"@plot:data:rows(["city","day","rain"],[["B","Mon",2],["A","Mon",5],["B","Tue",3],["A","Tue",4]]) as @data;
+@plot:data:rows(["key","ink"],[["A","accent"],["B","warm"]]) as @styles;
+@plot:data:split(@data,@styles,"city") as [@a,@b];
 draw chart([0,0],[200,100],x_axis=options(categorical=true))
     | bar(data=@a:rows,x="day",y="rain",fill=@a:style:ink)
     | bar(data=@b:rows,x="day",y="rain",fill=@b:style:ink);"#,
@@ -103,7 +102,7 @@ fn fixed_width_work_grows_linearly_with_the_number_of_rows() {
     let mut previous = None;
     for n in [64, 512, 4096] {
         let src = program(&format!(
-            "count(@table:rows(['i','v'],map(range(0,{n}),i=>[@i,@i*2])))"
+            "count(@plot:data:rows(['i','v'],map(range(0,{n}),i=>[@i,@i*2])))"
         ));
         let mut profile = WorkProfile::default();
         let out =

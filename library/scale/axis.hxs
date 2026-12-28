@@ -1,38 +1,3 @@
-((v,limit,r)=>{
-    filter([@v],x=>is_finite(@x) and is_finite(@limit) and @limit>0 and @x>=0
-        and @x<=@limit and is_finite(@r) and @r>0) as [@value];
-    @r*(sqrt(@value)/sqrt(@limit))
-}) as @radius;
-((v,domain,colors)=>{
-    @domain as [@lo,@hi];
-    filter([@v],x=>is_finite(@x) and is_finite(@lo) and is_finite(@hi)
-        and @hi>@lo and @x>=@lo and @x<=@hi and count(@colors)>=2) as [@value];
-    float(@hi)-@lo as @span;
-    if(is_finite(@span),(float(@value)-@lo)/@span,
-        (@value/2-@lo/2)/(@hi/2-@lo/2))*(count(@colors)-1) as @t;
-    min([int(floor(@t)),count(@colors)-2]) as @i;
-    mix(item(@colors,@i),item(@colors,@i+1),@t-@i)
-}) as @color;
-((values,limit,r,ink)=>{
-    2*@r+16 as @step;
-    group(flat_map(zip_strict(range(0,count(@values)),@values),([i,v])=>{
-        @radius(@v,@limit,@r) as @a;
-        @i*@step as @x;
-        concat(if(@a==0,[],[circle([@x,0],@a,fill=@ink,stroke="none")]),
-            [text([@x,-@r-12],fmt("%(@v)"),size=11,anchor="center")])
-    }))
-}) as @sizes;
-((domain,colors,width)=>{
-    @domain as [@a,@b];
-    filter([@width],w=>is_finite(@w) and @w>0) as [@length];
-    group(concat(map(range(0,81),i=>{
-        @i/80 as @t;
-        rect([@i*@length/81,0],[(@i+1)*@length/81,10],
-            fill=@color((1-@t)*@a+@t*@b,@domain,@colors),stroke="none")
-    }),[text([0,-11],fmt("%(@a)"),size=11,anchor="west"),
-        text([@length,-11],fmt("%(@b)"),size=11,anchor="east")]))
-}) as @bar;
-
 // Keep axis limits in data units. A singleton gets the chart's usual padding.
 ((xs,log)=>{
     filter([@xs],a=>count(@a)>0 and all(@a,v=>is_finite(@v))) as [@values];
@@ -81,5 +46,5 @@
     [["chart",chart(@a,@b,x_axis=@x_axis,y_axis=@y_axis)],
         ["x",@x],["y",@y],["at",(u,v)=>[@x(@u),@y(@v)]]]
 }) as @frame;
-[["radius",@radius],["color",@color],["sizes",@sizes],["bar",@bar],
- ["axis",@axis],["frame",@frame]]
+
+[["axis",@axis],["frame",@frame]]

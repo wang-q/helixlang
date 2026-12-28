@@ -5,7 +5,7 @@ use helixlang::{
 };
 
 fn program(body: &str) -> String {
-    format!("import('lines.hxs') as @lines;\n{body}")
+    format!("import('plot.hxs') as @plot;\n{body}")
 }
 
 #[test]
@@ -19,14 +19,14 @@ fn validity_runs_keep_zeroes_duplicates_and_whole_rows() {
         ("[null,2,0,null,null,5,null]", "[[2,0],[5]]"),
         ("[[0,1],null,[1,1],[2,3]]", "[[[0,1]],[[1,1],[2,3]]]"),
     ] {
-        let src = program(&format!("@lines:runs({rows},r=>not is_null(@r))"));
+        let src = program(&format!("@plot:data:runs({rows},r=>not is_null(@r))"));
         assert_eq!(
             execute(&src).unwrap().result,
             execute(expected).unwrap().result,
             "{rows}"
         );
     }
-    let src = program("@lines:runs([1,2,0,3],r=>@r)");
+    let src = program("@plot:data:runs([1,2,0,3],r=>@r)");
     assert_eq!(
         execute(&src).unwrap().result,
         execute("[[1,2],[3]]").unwrap().result
@@ -36,7 +36,7 @@ fn validity_runs_keep_zeroes_duplicates_and_whole_rows() {
 #[test]
 fn predicate_is_evaluated_once_per_row_with_each_original_index() {
     let mut profile = WorkProfile::default();
-    let src = program("@lines:runs(range(0,100),r=>\n    abs(@r)>49) | count()");
+    let src = program("@plot:data:runs(range(0,100),r=>\n    abs(@r)>49) | count()");
     let out =
         execute_with_profile(&src, &Vars::new(), Font::builtin(), &mut profile).unwrap();
     assert_eq!(out.result, Some(Value::Int(1)));
@@ -50,7 +50,7 @@ fn predicate_is_evaluated_once_per_row_with_each_original_index() {
             .visits,
         100
     );
-    let src = program("@lines:runs([1,2,'bad',4],r=>abs(@r)>0)");
+    let src = program("@plot:data:runs([1,2,'bad',4],r=>abs(@r)>0)");
     let ds = compile_files(
         "main.hxs",
         &[("main.hxs".into(), src)].into(),
@@ -59,13 +59,13 @@ fn predicate_is_evaluated_once_per_row_with_each_original_index() {
     )
     .unwrap_err();
     assert!(ds[0].diag.msg.contains("item 3"), "{ds:?}");
-    assert!(execute(&program("@lines:runs(3,r=>true)")).is_err());
+    assert!(execute(&program("@plot:data:runs(3,r=>true)")).is_err());
 }
 
 #[test]
 fn a_relative_file_can_coexist_with_the_embedded_line_library() {
     let src = program(
-        "import('./lines.hxs') as @own;\n@lines:runs([1,2,0,3],@own) as [@a,@b];\ndraw chart([0,0],[80,60]) | line(x=@a,y=@a) | line(x=@b,y=@b);",
+        "import('./lines.hxs') as @own;\n@plot:data:runs([1,2,0,3],@own) as [@a,@b];\ndraw chart([0,0],[80,60]) | line(x=@a,y=@a) | line(x=@b,y=@b);",
     );
     let files = [
         ("main.hxs".into(), src),
@@ -87,7 +87,7 @@ fn a_relative_file_can_coexist_with_the_embedded_line_library() {
 
 fn trail(points: &str, widths: &str) -> helixlang::Figure {
     helixlang::compile(&program(&format!(
-        "draw @lines:trail({points},{widths},'accent');"
+        "draw @plot:geom:trail({points},{widths},'accent');"
     )))
     .unwrap()
 }
@@ -140,12 +140,12 @@ fn invalid_widths_and_coordinates_fail_before_drawing_the_group() {
         ("[[1/0,0]]", "[0]", "finite_point"),
         ("[[0,1,2]]", "[1]", "2"),
     ] {
-        let src = program(&format!("@lines:trail({points},{widths},'warm')"));
+        let src = program(&format!("@plot:geom:trail({points},{widths},'warm')"));
         let files = [("main.hxs".into(), src)].into();
         let errors = compile_files("main.hxs", &files, &Vars::new(), Font::builtin())
             .unwrap_err();
         let d = &errors[0];
-        assert_eq!(d.file, "std:lines.hxs");
+        assert_eq!(d.file, "std:geom/paths.hxs");
         assert!(
             d.diag.msg.contains(part) && d.diag.msg.contains("main.hxs:2:"),
             "{d}"
@@ -168,7 +168,7 @@ fn label_centers_follow_the_input_order_and_fit_between_both_edges() {
         ("[35,35,35,35]", "[10,20,30,40]"),
         ("[35,0,35,20,35]", "[20,0,30,10,40]"),
     ] {
-        let src = program(&format!("@lines:spread({ys},10,0,40)"));
+        let src = program(&format!("@plot:position:spread({ys},10,0,40)"));
         assert_eq!(
             execute(&src).unwrap().result,
             execute(want).unwrap().result,
@@ -183,16 +183,16 @@ fn label_centers_follow_the_input_order_and_fit_between_both_edges() {
         "[null],10,0,40",
         "[0,1],0,0,100",
     ] {
-        let src = program(&format!("@lines:spread({args})"));
+        let src = program(&format!("@plot:position:spread({args})"));
         assert!(execute(&src).is_err(), "{args}");
     }
 }
 
 #[test]
 fn spread_rejects_coincident_labels_after_rounding() {
-    let src = program("@lines:spread([1e308,1e308],2,0,1e308)");
+    let src = program("@plot:position:spread([1e308,1e308],2,0,1e308)");
     assert!(execute(&src).is_err());
-    let src = program("@lines:spread([1e308,1e308],10,0,30)");
+    let src = program("@plot:position:spread([1e308,1e308],10,0,30)");
     assert_eq!(
         execute(&src).unwrap().result,
         execute("[20,30]").unwrap().result

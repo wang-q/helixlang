@@ -1,6 +1,6 @@
 # 线性回归与区间带
 
-[回归库](../INTEGRATIONS.md#线性回归与诊断)对每组模拟观测拟合一条带截距的直线。区间假设误差相互独立、服从正态分布且方差相同。每组有六对观测，残差自由度为 4，双侧 95% 区间用 t 分布的 0.975 分位数 2.776445。
+[`@plot:stat:linear`](../INTEGRATIONS.md#线性回归与诊断)对每组模拟观测拟合一条带截距的直线。区间假设误差相互独立、服从正态分布且方差相同。每组有六对观测，残差自由度为 4，双侧 95% 区间用 t 分布的 0.975 分位数 2.776445。
 
 ## 区分均值和单次预测
 
@@ -8,15 +8,14 @@
 两层 [area](../spec/chart.md#面积与区间带) 读同一张区间表，先画较宽的预测带。六个橙色点只用原观测。
 
 ```hxs
-import("regression.hxs") as @s;
-import("themes.hxs") as @themes;
-@themes:screen(580,280,12) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:screen(580,280,12) as @t;
 page @t:page;
 draw @t:background;
 [1,2,3,4,5,6] as @xs;
 [2,4,3,7,8,9] as @ys;
-@s:fit(@xs,@ys) as @m;
-@s:bands(@m,map(range(0,51),i=>1+@i/10),2.776445) as @rows;
+@plot:stat:linear(@xs,@ys) as @m;
+@plot:stat:linear_bands(@m,map(range(0,51),i=>1+@i/10),2.776445) as @rows;
 draw chart([60,60],[420,255],style=@t:chart,
     x_axis=options(ticks=@xs,title="x"),
     y_axis=options(min=-2,max=13,ticks=[-2,1,4,7,10,13],grid=true,title="y"))
@@ -83,16 +82,15 @@ draw chart([60,60],[420,255],style=@t:chart,
 两组共用六个横坐标。A 组沿用上图，B 组随横坐标增加而下降。每组单独计算斜率和均值的置信区间。横坐标 3 附近两组的带有重叠。
 
 ```hxs
-import("regression.hxs") as @s;
-import("themes.hxs") as @themes;
-@themes:screen(500,280,12) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:screen(500,280,12) as @t;
 page @t:page;
 draw @t:background;
 [1,2,3,4,5,6] as @xs;
 map(range(0,51),i=>1+@i/10) as @grid;
 [["A",@t:accent,[2,4,3,7,8,9]],["B",@t:warm,[10,7,7,4,4,2]]] as @groups;
 flat_map(@groups,([name,ink,ys])=>{
-    @s:bands(@s:fit(@xs,@ys),@grid,2.776445) as @rows;
+    @plot:stat:linear_bands(@plot:stat:linear(@xs,@ys),@grid,2.776445) as @rows;
     [["area",options(data=@rows,x="x",low="low",high="high",fill=alpha(@ink,0.24))],
      ["line",options(data=@rows,x="x",y="fit",stroke=@ink,width=2,legend=@name)],
      ["scatter",options(x=@xs,y=@ys,r=4,fill=@ink,stroke=@t:bg)]]

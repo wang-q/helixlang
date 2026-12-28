@@ -52,4 +52,4 @@
         flat_map(zip_strict(@angles,first(@pair),last(@pair)),([p,a,b])=>
             if(@a==@b,[],@pieces(@p,[@a,@b],@c)))))
 }) as @rose;
-[["slices",@slices],["pie",@pie],["rose",@rose],["radius",@radius],["pieces",@pieces]]
+[["slices",@slices],["pie",@pie],["rose",@rose],["sector_radius",@radius],["sectors",@pieces]]

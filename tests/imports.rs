@@ -154,19 +154,19 @@ fn group_styles_and_symbols_in_separate_libraries() {
         .split_once("\n```")
         .unwrap()
         .0;
-    let (groups, rest) = source.split_once('\n').unwrap();
+    let (plot, rest) = source.split_once('\n').unwrap();
     let (symbol, rest) = rest.split_once(" as @symbol;").unwrap();
     let (styles, body) = rest.split_once(" as @styles;").unwrap();
     let files = [
         (
             "main.hxs".into(),
-            format!("{groups}\nimport('./styles.hxs') as @styles;{body}"),
+            format!("{plot}\nimport('./styles.hxs') as @styles;{body}"),
         ),
         (
             "styles.hxs".into(),
             format!("import('./symbol.hxs') as @symbol;{styles}"),
         ),
-        ("symbol.hxs".into(), symbol.into()),
+        ("symbol.hxs".into(), format!("{plot}\n{symbol}")),
     ]
     .into();
     let vars = Vars::from([(

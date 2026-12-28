@@ -15,7 +15,7 @@
 - [绘图库审核与组图验收](plot-composition.md)记录轴与标注、分面、图例和主题的检查方法，比较人数查询、按列取组与百万点写出的工作量。
 - [科研图的工作量](large-data-graphics.md#科研图的工作量)核对分布、区间、标签、矩阵和百万位点的制表与绘制。
 - [大规模数据绘图](large-data-graphics.md)记录百万点数值散点的输入、图元和各格式输出，比较[逐条追加系列](large-data-graphics.md#分组系列试稿)与[一次组装](large-data-graphics.md#一次组装系列)的开销。
-- [HXS 绘图库](hxs-libraries.md)记录[公共库的选取](hxs-libraries.md#从试稿到公共库)、文件导入、跨文件诊断、工作量和[内置标准库与单文件发行](hxs-libraries.md#内置标准库与单文件发行)。
+- [HXS 绘图库](hxs-libraries.md)记录[公共库的选取](hxs-libraries.md#从试稿到公共库)、文件导入、跨文件诊断和[单文件发行](hxs-libraries.md#内置标准库与单文件发行)。统一入口的改法见[开发版图稿迁移](hxs-libraries.md#开发版图稿迁移)，逐点调用的开销见[循环取函数](hxs-libraries.md#循环取函数)。
 
 ## 依赖与发行
 

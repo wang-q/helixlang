@@ -3,8 +3,8 @@ use helixlang::{
     Face, Figure, Item, P, Paint, bounds_of, compile, execute, palette, pdf, svg,
 };
 
-const PAGE: &str = r#"import("themes.hxs") as @themes;
-@themes:paper(540,300,14) as @t;
+const PAGE: &str = r#"import("plot.hxs") as @plot;
+@plot:theme:paper(540,300,14) as @t;
 page @t:page;
 draw @t:background;
 draw text([75,273],"Measured values",style=@t:heading,anchor="west");
@@ -121,7 +121,7 @@ fn local_font_and_width_override_chart_style_without_changing_series_or_siblings
 #[test]
 fn invalid_sheet_and_guide_styles_are_diagnosed() {
     for args in ["0,40,11", "120,-1,12", "80,50,0", "90,30,1/0", "1e50,70,10"] {
-        let src = format!("import('themes.hxs') as @t; @t:paper({args})");
+        let src = format!("import('plot.hxs') as @plot; @plot:theme:paper({args})");
         assert!(execute(&src).is_err(), "{src}");
     }
     for (option, msg) in [

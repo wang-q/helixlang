@@ -7,7 +7,7 @@
 蓝色是改线前的分钟数，橙色是改线后的分钟数。北线从 36 分钟降到 22 分钟，南线从 14 分钟增加到 29 分钟。环线的两次读数都是 30，同心圆同时保留两种颜色。
 
 ```hxs
-import("ranges.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-86,-46],[355,210],fill="bg",stroke="none");
 each range(0,5) as @i {
     draw line([80*@i,0],[80*@i,166],stroke="#273a52");
@@ -15,7 +15,7 @@ each range(0,5) as @i {
 }
 each [["North",36,22,148],["South",14,29,116],["East",23,18,84],
       ["West",31,13,52],["Ring",30,30,20]] as [@id,@a,@b,@y] {
-    draw group([@s:pair(8*@a,8*@b,"#72acff","#ff9f70")],at=[0,@y]);
+    draw group([@plot:geom:pair(8*@a,8*@b,"#72acff","#ff9f70")],at=[0,@y]);
     draw text([-12,@y],@id,size=12,anchor="east");
 }
 each [[48,"#72acff","Before"],[187,"#ff9f70","After (min)"]] as [@x,@ink,@t] {
@@ -68,7 +68,7 @@ each [[48,"#72acff","Before"],[187,"#ff9f70","After (min)"]] as [@x,@ink,@t] {
 按改线后的耗时减去改线前的耗时排序。西线减少 18 分钟，标记在零线左侧。南线增加 15 分钟，标记在右侧。
 
 ```hxs
-import("ranges.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-85,-38],[341,190],fill="bg",stroke="none");
 each [-20,-10,0,10,20] as @v {
     160+8*@v as @x;
@@ -81,7 +81,7 @@ each zip_strict(range(0,5),@rows) as [@i,@row] {
     @row as [@id,@v];
     148-32*@i as @y;
     draw text([-12,@y],@id,anchor="east",size=12);
-    draw group([@s:stem(160,160+8*@v,if(@v<0,"#60dabb","#ffae78"))],at=[0,@y]);
+    draw group([@plot:geom:stem(160,160+8*@v,if(@v<0,"#60dabb","#ffae78"))],at=[0,@y]);
 }
 ```
 

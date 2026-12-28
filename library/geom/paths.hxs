@@ -1,0 +1,60 @@
+// Points and full widths share the drawing's local coordinate system.
+((points,widths,ink) => {
+    map(zip_strict(@points,@widths),([p,w]) => {
+        filter([@p],([x,y]) => is_finite(@x) and is_finite(@y)) as [@finite_point];
+        filter([@w],v => is_finite(@v) and @v>=0) as [@nonnegative_width];
+        [@finite_point,@nonnegative_width/2]
+    }) as @samples;
+    flat_map(window(@samples,2),([a,b]) => {
+        @a as [@p,@r];
+        @p as [@x,@y];
+        @b as [@q,@s];
+        @q as [@u,@v];
+        float(@u)-@x as @dx;
+        float(@v)-@y as @dy;
+        sqrt(@dx*@dx+@dy*@dy) as @length;
+        if(@length==0 or (@r==0 and @s==0),[],{
+            -@dy/@length as @nx;
+            @dx/@length as @ny;
+            [line([@x+@nx*@r,@y+@ny*@r],[@u+@nx*@s,@v+@ny*@s],
+                [@u-@nx*@s,@v-@ny*@s],[@x-@nx*@r,@y-@ny*@r],
+                close=true,fill=@ink,stroke="none")]
+        })
+    }) as @pieces;
+    flat_map(@samples,([p,r]) => if(@r==0,[],
+        [circle(@p,@r,fill=@ink,stroke="none")])) as @caps;
+    group(concat(@pieces,@caps))
+}) as @trail;
+
+// Sample both sides at identical parameters to preserve vertical thickness.
+(row=>{
+    @row as [@x,@y,@u,@v,@h];
+    filter([@h],a=>@a>0 and @x<@u and all(@row,z=>is_finite(@z))) as [@size];
+    map(range(0,25),i=>{
+        @i/24 as @t;
+        [@x+(@u-@x)*@t,@y+(@v-@y)*@t*@t*(3-2*@t)]
+    }) as @side;
+    concat(@side,map(reverse(@side),([a,b])=>[@a,@b+@size]))
+}) as @ribbon;
+((row,r)=>{
+    @row as [@a,@b,@c,@d];
+    filter([@r],v=>is_finite(@v) and @v>0 and @a>@b and @c>@d
+        and all(@row,x=>is_finite(@x))) as [@radius];
+    ((s,e)=>map(range(0,25),i=>polar(@s+(@e-@s)*@i/24,@radius))) as @arc;
+    ((p,q)=>map(range(1,24),i=>{
+        @i/24 as @t;
+        map(zip_strict(@p,@q),([x,y])=>(1-@t)*(1-@t)*@x+@t*@t*@y)
+    })) as @curve;
+    @arc(@a,@b) as @left;
+    @arc(@c,@d) as @right;
+    concat(@left,@curve(last(@left),first(@right)),@right,@curve(last(@right),first(@left)))
+}) as @bridge;
+
+(rows=>{
+    scan(@rows,[1,[]],([s,points],r)=>[@r:survival,if(@s==@r:survival,
+        [[@r:time,@s]],[[@r:time,@s],[@r:time,@r:survival]])]) as @parts;
+    first(@rows) as @initial;
+    concat(if(@initial:time==0,[],[[0,1]]),flat_map(@parts,p=>last(@p)))
+}) as @steps;
+
+[["trail",@trail],["ribbon",@ribbon],["bridge",@bridge],["survival_steps",@steps]]

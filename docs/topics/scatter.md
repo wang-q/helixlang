@@ -1,6 +1,6 @@
 # 散点图与气泡图
 
-同一行的两列确定一个点的位置。第三列可以控制圆的面积，第四列可以决定填色。比较不同组时，位置、颜色和大小各有自己的范围。图中用到的[散点与尺度库](../INTEGRATIONS.md#散点与尺度库)随程序提供。
+同一行的两列确定一个点的位置。第三列可以控制圆的面积，第四列可以决定填色。比较不同组时，位置、颜色和大小各有自己的范围。图中用到的[散点的位置与尺度](../INTEGRATIONS.md#散点的位置与尺度)随程序提供。
 
 例如将第一段保存为 `people.hxs`，运行 `hxs people.hxs --data docs/topics/scatter/people.tsv`。
 
@@ -1581,7 +1581,7 @@ draw text([15,248],"Cylinders",size=12,anchor="center",color="text");
 
 <!-- data models -->
 ```hxs
-import("lines.hxs") as @lines;
+import("plot.hxs") as @plot;
 draw rect([-160,-40],[560,386],fill="bg",stroke="none");
 each [50,100,150,200,250,300,350] as @hp {
     draw line([0,@hp],[390,@hp],stroke="#23364c");
@@ -1592,7 +1592,7 @@ each [10,15,20,25,30,35] as @v {
 }
 each [true,false] as @left {
     filter(@models,r=>(@r:mpg<18)==@left) as @rows;
-    @lines:spread(map(@rows,r=>@r:hp),18,25,360) as @ys;
+    @plot:position:spread(map(@rows,r=>@r:hp),18,25,360) as @ys;
     if(@left,-20,410) as @x;
     each zip_strict(@rows,@ys) as [@r,@y] {
         [15*(@r:mpg-10),@r:hp] as @p;
@@ -1939,7 +1939,7 @@ draw text([48,317],"Sepal width (cm)",size=12,anchor="center",color="text");
 
 <!-- data anomaly -->
 ```hxs
-import("scales.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 ["#59baff","#c2cee0","#ff785e"] as @colors;
 [-1,1.4] as @limits;
@@ -1949,7 +1949,7 @@ draw chart([0,0],[660,272],x_axis=options(min=1880,max=2020),
     | scatter(x=map(range(0,count(@anomaly)),i=>1880+@i/12),
         y=map(@anomaly,r=>@r:value),r=2,tone=map(@anomaly,r=>@r:value),
         domain=@limits,palette=@colors);
-draw group([@s:bar(@limits,@colors,180)],at=[480,307]);
+draw group([@plot:scale:color_bar(@limits,@colors,180)],at=[480,307]);
 draw text([0,309],"Monthly anomaly (C)",anchor="west",size=13);
 draw text([320,-37],"Year",size=12,anchor="center",color="text");
 ```
@@ -3726,7 +3726,8 @@ draw text([320,-37],"Year",size=12,anchor="center",color="text");
 
 <!-- data motors -->
 ```hxs
-import("points.hxs") as @p;
+import("plot.hxs") as @plot;
+@plot:position:jitter as @jitter;
 draw rect([-42,-50],[678,270],fill="bg",stroke="none");
 each range(40,241,step=20) as @hp {
     3.2*(@hp-40) as @x;
@@ -3737,7 +3738,7 @@ each [3,4,5,6,8] as @c {
     draw text([-12,40*(@c-3)+12],@c,size=12,anchor="east",decimals=0);
 }
 each zip_strict(range(0,count(@motors)),@motors) as [@i,@r] {
-    draw circle([3.2*(@r:hp-40),40*(@r:cyl-3)+16+@p:jitter(@i,12)],2.3,
+    draw circle([3.2*(@r:hp-40),40*(@r:cyl-3)+16+@jitter(@i,12)],2.3,
         fill=alpha("#66d1c2",0.75),stroke="none");
 }
 draw text([320,-37],"Horsepower",size=12,anchor="center",color="text");
@@ -4185,15 +4186,15 @@ draw text([15,248],"Cylinders",size=12,anchor="center",color="text");
 
 <!-- data members -->
 ```hxs
-import("points.hxs") as @p;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 ((g)=>map(filter(@members,r=>@r:gender==@g),r=>@r:age)) as @ages;
 @ages("M") as @men;
 @ages("F") as @women;
 draw chart([0,0],[620,300],x_axis=options(min=30,max=100))
     | line(x=[30,100],y=[0,0],stroke="#b1c3de")
-    | scatter(x=@men,y=@p:stack(@men,1),r=2.3,fill="#ffb071",legend="Men")
-    | scatter(x=@women,y=@p:stack(@women,-1),r=2.3,fill="#67caff",legend="Women");
+    | scatter(x=@men,y=@plot:position:stack_points(@men,1),r=2.3,fill="#ffb071",legend="Men")
+    | scatter(x=@women,y=@plot:position:stack_points(@women,-1),r=2.3,fill="#67caff",legend="Women");
 draw text([320,-37],"Age in 2021",size=12,anchor="center",color="text");
 draw text([20,316],"People",size=12,anchor="center",color="text");
 ```
@@ -5130,7 +5131,8 @@ draw text([20,316],"People",size=12,anchor="center",color="text");
 
 <!-- data disasters -->
 ```hxs
-import("scales.hxs") as @s;
+import("plot.hxs") as @plot;
+@plot:scale:radius as @radius;
 draw rect([-156,-40],[640,495],fill="bg",stroke="none");
 filter(@disasters,r=>@r:event!="All natural disasters") as @rows;
 group_by(@rows,r=>@r:event) as @groups;
@@ -5144,7 +5146,7 @@ each zip_strict(@groups,range(0,10),@colors) as [@g,@i,@ink] {
     draw line([0,@y],[600,@y],stroke="#273344");
     draw text([-14,@y-4],first(@g),size=11,anchor="east");
     each last(@g) as @r {
-        draw circle([5*(@r:year-1900),@y],@s:radius(@r:deaths,@limit,22),
+        draw circle([5*(@r:year-1900),@y],@radius(@r:deaths,@limit,22),
             fill=alpha(@ink,0.78),stroke="none");
     }
 }
@@ -6002,7 +6004,9 @@ draw text([320,-37],"GDP per capita / life expectancy (years)",size=12,anchor="c
 
 <!-- data activity -->
 ```hxs
-import("scales.hxs") as @s;
+import("plot.hxs") as @plot;
+@plot:scale:radius as @radius;
+@plot:scale:color as @color;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 group_by(@activity,r=>str(24*@r:day+@r:hour)) as @groups;
 map(@groups,([k,rows])=>[first(@rows),sum(map(@rows,r=>@r:commits))]) as @cells;
@@ -6016,10 +6020,10 @@ each range(0,24) as @h {
     draw text([28*@h,-27],@h,decimals=0,anchor="center",size=11);
 }
 each @cells as [@r,@n] {
-    draw circle([28*@r:hour,40*@r:day],@s:radius(@n,@limit,13),
-        fill=@s:color(@n,[0,@limit],@palette),stroke="none");
+    draw circle([28*@r:hour,40*@r:day],@radius(@n,@limit,13),
+        fill=@color(@n,[0,@limit],@palette),stroke="none");
 }
-draw group([@s:bar([0,@limit],@palette,170)],at=[475,288]);
+draw group([@plot:scale:color_bar([0,@limit],@palette,170)],at=[475,288]);
 draw text([0,288],"Commits by UTC hour",size=14,anchor="west");
 ```
 

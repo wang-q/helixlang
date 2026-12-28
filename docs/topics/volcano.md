@@ -7,7 +7,9 @@
 变化绝对值至少为 1 且 q 不超过 0.01 时着色。左侧青色表示下降，右侧橙色表示上升。两条竖线与横线的交点都着色。横坐标 0.5、纵坐标 5 的点仍为灰色。
 
 ```hxs
-import("signals.hxs") as @s;
+import("plot.hxs") as @plot;
+@plot:data:p_score as @p_score;
+@plot:data:effect_class as @effect_class;
 draw rect([-260,-54],[254,245],fill="bg",stroke="none");
 each [0,2,4,6,8] as @v {
     draw line([-162,26*@v],[162,26*@v],stroke="#2a3d50");
@@ -21,7 +23,7 @@ each [-3,-2,-1,0,1,2,3] as @v {
 each [-54,54] as @x {
     draw line([@x,0],[@x,208],stroke="#7f95ac");
 }
-26*@s:score(0.01) as @limit;
+26*@p_score(0.01) as @limit;
 draw line([-162,@limit],[162,@limit],stroke="#7f95ac");
 [[-2.5,0.0000001],[-1.9,0.00000006],[-1.5,0.00000004],
  [1.4,0.00000008],[1.9,0.00000005],[2.5,0.00000002],
@@ -30,8 +32,8 @@ draw line([-162,@limit],[162,@limit],stroke="#7f95ac");
  as @selected;
 map(range(0,75),i=>[(@i%15-7)*0.21,pow(10,-0.2-(@i*13%37)/14)]) as @cloud;
 each concat(@cloud,@selected) as [@x,@q] {
-    item(["#65d8ca","#8793ad","#ff996e"],1+@s:class(@x,@q,1,0.01)) as @ink;
-    draw circle([54*@x,26*@s:score(@q)],3.5,fill=@ink,stroke="bg");
+    item(["#65d8ca","#8793ad","#ff996e"],1+@effect_class(@x,@q,1,0.01)) as @ink;
+    draw circle([54*@x,26*@p_score(@q)],3.5,fill=@ink,stroke="bg");
 }
 ```
 
@@ -158,7 +160,9 @@ each concat(@cloud,@selected) as [@x,@q] {
 取 `@selected` 的前六个点，左右各排三行。每侧三个点的纵向跨度不足 17 个逻辑像素，标签中心的最小间距取 17。引线的内端保留原始位置。
 
 ```hxs
-import("signals.hxs") as @s;
+import("plot.hxs") as @plot;
+@plot:data:p_score as @p_score;
+@plot:data:effect_class as @effect_class;
 draw rect([-260,-54],[254,245],fill="bg",stroke="none");
 each [0,2,4,6,8] as @v {
     draw line([-162,26*@v],[162,26*@v],stroke="#2a3d50");
@@ -172,7 +176,7 @@ each [-3,-2,-1,0,1,2,3] as @v {
 each [-54,54] as @x {
     draw line([@x,0],[@x,208],stroke="#7f95ac");
 }
-26*@s:score(0.01) as @limit;
+26*@p_score(0.01) as @limit;
 draw line([-162,@limit],[162,@limit],stroke="#7f95ac");
 [[-2.5,0.0000001],[-1.9,0.00000006],[-1.5,0.00000004],
  [1.4,0.00000008],[1.9,0.00000005],[2.5,0.00000002],
@@ -181,13 +185,13 @@ draw line([-162,@limit],[162,@limit],stroke="#7f95ac");
  as @selected;
 map(range(0,75),i=>[(@i%15-7)*0.21,pow(10,-0.2-(@i*13%37)/14)]) as @cloud;
 each concat(@cloud,@selected) as [@x,@q] {
-    item(["#65d8ca","#8793ad","#ff996e"],1+@s:class(@x,@q,1,0.01)) as @ink;
-    draw circle([54*@x,26*@s:score(@q)],3.5,fill=@ink,stroke="bg");
+    item(["#65d8ca","#8793ad","#ff996e"],1+@effect_class(@x,@q,1,0.01)) as @ink;
+    draw circle([54*@x,26*@p_score(@q)],3.5,fill=@ink,stroke="bg");
 }
 
 each [[-1,take(@selected,3),["A1","A2","A3"]],[1,take(drop(@selected,3),3),["B1","B2","B3"]]] as [@side,@rows,@names] {
-    map(@rows,r=>26*@s:score(last(@r))) as @ys;
-    each zip_strict(@rows,@ys,@s:labels(@ys,10,212,17),@names) as [@row,@y,@ty,@name] {
+    map(@rows,r=>26*@p_score(last(@r))) as @ys;
+    each zip_strict(@rows,@ys,@plot:position:labels(@ys,10,212,17),@names) as [@row,@y,@ty,@name] {
         draw line([54*first(@row)+5*@side,@y],[190*@side,@ty],stroke="#abc3d4");
         draw text([210*@side,@ty],@name,size=12,anchor="center");
     }

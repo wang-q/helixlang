@@ -131,7 +131,7 @@ draw text([273,15],"Bin center (kb)", size=11);
 
 ## 箱线图与小提琴图
 
-已有五数时，按给定读数画箱和须。只有样本时，用[分布库](../INTEGRATIONS.md#分箱与分布库)取全距五数或按四分位距确定须端。小提琴与箱线图共用取值位置，宽度另由核密度决定。
+已有五数时，按给定读数画箱和须。只有样本时，用[箱线统计函数](../INTEGRATIONS.md#分箱与分布)取全距五数或按四分位距确定须端。小提琴与箱线图共用取值位置，宽度另由核密度决定。
 
 原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#箱线图逐例对照)。
 
@@ -141,7 +141,7 @@ draw text([273,15],"Bin center (kb)", size=11);
 
 <!-- data regions -->
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 draw rect([-40,-42],[748,326],fill="bg",stroke="none");
 each range(0,31,step=5) as @tick {
     (@tick-0)*10 as @y;
@@ -151,7 +151,7 @@ each range(0,31,step=5) as @tick {
 
 each zip_strict(range(0,8),@regions) as [@i,@r] {
     45+90*@i as @x;
-    draw @d:box(@x,40,map([@r:low,@r:q,@r:median,@r:u,@r:high],v=>10*@v),"#347fba");
+    draw @plot:geom:box(@x,40,map([@r:low,@r:q,@r:median,@r:u,@r:high],v=>10*@v),"#347fba");
     draw text([@x,-19],@r:name,anchor="center",size=10);
 }
 ```
@@ -237,7 +237,7 @@ each zip_strict(range(0,8),@regions) as [@i,@r] {
 每个物种给了萼片长、萼片宽、花瓣长和花瓣宽的五数。横向每隔 174 个单位换一个测量项，同一项内按物种并排。左边第一箱的中位数为 5 厘米。 [原例 02](https://g2.antv.antgroup.com/zh/examples/general/box/grouped-box/)
 
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 each range(0,9,step=2) as @tick {
     (@tick-0)*37 as @y;
@@ -252,7 +252,7 @@ each range(0,9,step=2) as @tick {
 each zip_strict(range(0,4),["Sepal length","Sepal width","Petal length","Petal width"]) as [@i,@name] {
     draw text([87+174*@i,-18],@name,anchor="center",size=12);
     each zip_strict(range(0,3),@species,@colors) as [@j,@series,@ink] {
-        draw @d:box(47+174*@i+40*@j,28,map(item(@series,@i),y=>37*@y),@ink);
+        draw @plot:geom:box(47+174*@i+40*@j,28,map(item(@series,@i),y=>37*@y),@ink);
     }
 }
 each zip_strict(range(0,3),["Setosa","Versicolor","Virginica"],@colors) as [@j,@name,@c] {
@@ -361,7 +361,7 @@ each zip_strict(range(0,3),["Setosa","Versicolor","Virginica"],@colors) as [@j,@
 
 <!-- data morley -->
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 draw rect([-58,-55],[640,325],fill="bg",stroke="none");
 each range(600,1101,step=100) as @tick {
     (@tick-600)*0.6 as @y;
@@ -374,7 +374,7 @@ each group_by(@morley,r=>str(@r:trial)) as [@name,@rows] {
     122*(first(@rows):trial-0.5) as @x;
     map(@rows,r=>@r:speed) as @values;
     draw text([@x,-17],@name,size=12,anchor="center");
-    draw @d:box(@x,50,map(@d:five(@values),@y),"#2879a9");
+    draw @plot:geom:box(@x,50,map(@plot:stat:five(@values),@y),"#2879a9");
 }
 draw text([305,-37],"Experiment",size=12,anchor="center",color="text");
 ```
@@ -439,7 +439,7 @@ draw text([305,-37],"Experiment",size=12,anchor="center",color="text");
 
 <!-- data morley -->
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 draw rect([-58,-55],[640,325],fill="bg",stroke="none");
 each range(600,1101,step=100) as @tick {
     (@tick-600)*0.6 as @y;
@@ -452,8 +452,8 @@ each group_by(@morley,r=>str(@r:trial)) as [@name,@rows] {
     122*(first(@rows):trial-0.5) as @x;
     map(@rows,r=>@r:speed) as @values;
     draw text([@x,-17],@name,size=12,anchor="center");
-    @d:boxplot(@values) as @stats;
-    draw @d:box(@x,50,map(@stats:five,@y),"#2879a9");
+    @plot:stat:boxplot(@values) as @stats;
+    draw @plot:geom:box(@x,50,map(@stats:five,@y),"#2879a9");
     each @stats:outliers as @v {
         draw circle([@x,@y(@v)],4,stroke="#ffac68",width=1.5);
     }
@@ -525,7 +525,7 @@ draw text([305,-37],"Experiment",size=12,anchor="center",color="text");
 
 <!-- data penguins -->
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 
 draw rect([-158,-52],[600,337],fill="bg",stroke="none");
 each range(170,241,step=10) as @v {
@@ -536,11 +536,11 @@ each range(170,241,step=10) as @v {
 group_by(@penguins,r=>{ @r:species as @s; @r:sex as @g; fmt("%(@s) %(@g)") }) as @groups;
 each zip_strict(range(0,6),@groups) as [@i,@g] {
     288-52*@i as @y;
-    @d:boxplot(map(last(@g),r=>@r:length)) as @stats;
+    @plot:stat:boxplot(map(last(@g),r=>@r:length)) as @stats;
     if(first(last(@g)):sex=="MALE","#407eac","#b36840") as @ink;
     draw text([-8,@y-4],first(@g),anchor="east",size=11);
     draw group(rotate=-90,at=[0,@y]) {
-        draw @d:box(0,24,map(@stats:five,v=>8*(@v-170)),@ink);
+        draw @plot:geom:box(0,24,map(@stats:five,v=>8*(@v-170)),@ink);
         each @stats:outliers as @v {
             draw circle([0,8*(@v-170)],3,stroke="warm");
         }
@@ -624,13 +624,13 @@ draw text([280,-37],"Flipper length (mm)",size=12,anchor="center",color="text");
 
 <!-- data morley -->
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 
 draw rect([20,-52],[612,72],fill="bg",stroke="none");
-@d:boxplot(map(filter(@morley,r=>@r:trial==1),r=>@r:speed)) as @stats;
+@plot:stat:boxplot(map(filter(@morley,r=>@r:trial==1),r=>@r:speed)) as @stats;
 (x=>1.2*(@x-600)) as @x;
 draw group(rotate=-90) {
-    draw @d:box(0,48,map(@stats:five,@x),"#286d9e");
+    draw @plot:geom:box(0,48,map(@stats:five,@x),"#286d9e");
 }
 each @stats:outliers as @v {
     draw circle([@x(@v),0],4,stroke="#ffac68");
@@ -747,7 +747,7 @@ each zip_strict(range(0,8),@regions) as [@i,@r] {
 
 <!-- data iris -->
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 ["#68c4ff","#ffae72","#4ed7bb"] as @colors;
 map(range(0,81),i=>@i/10) as @grid;
@@ -760,9 +760,9 @@ each range(0,9,step=2) as @tick {
 
 each zip_strict(range(0,4),@metrics) as [@i,@g] {
     85+170*@i as @x;
-    @d:kde(map(last(@g),r=>@r:value),@grid,0.18) as @p;
+    @plot:stat:kde(map(last(@g),r=>@r:value),@grid,0.18) as @p;
     max(@p) as @peak;
-    draw @d:violin(@x,map(@grid,v=>37*@v),map(@p,v=>62*@v/@peak),"#409eb9");
+    draw @plot:geom:violin(@x,map(@grid,v=>37*@v),map(@p,v=>62*@v/@peak),"#409eb9");
     draw text([@x,-21],first(@g),anchor="center",size=12);
 }
 ```
@@ -797,7 +797,7 @@ each zip_strict(range(0,4),@metrics) as [@i,@g] {
 
 <!-- data iris -->
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 draw rect([-55,-50],[745,344],fill="bg",stroke="none");
 ["#68c4ff","#ffae72","#4ed7bb"] as @colors;
 map(range(0,81),i=>@i/10) as @grid;
@@ -812,11 +812,11 @@ each zip_strict(range(0,4),@metrics) as [@i,@g] {
     draw text([87+174*@i,-17],first(@g),anchor="center",size=12);
     each zip_strict(range(0,3),group_by(last(@g),r=>@r:species),@colors) as [@j,@part,@ink] {
         map(last(@part),r=>@r:value) as @values;
-        @d:kde(@values,@grid,0.18) as @p;
+        @plot:stat:kde(@values,@grid,0.18) as @p;
         max(@p) as @peak;
         34+174*@i+53*@j as @x;
-        draw @d:violin(@x,map(@grid,v=>37*@v),map(@p,v=>24*@v/@peak),alpha(@ink,0.65));
-        draw @d:box(@x,9,map(@d:five(@values),v=>37*@v),"#263848");
+        draw @plot:geom:violin(@x,map(@grid,v=>37*@v),map(@p,v=>24*@v/@peak),alpha(@ink,0.65));
+        draw @plot:geom:box(@x,9,map(@plot:stat:five(@values),v=>37*@v),"#263848");
     }
 }
 each zip_strict(range(0,3),["Setosa","Versicolor","Virginica"],@colors) as [@j,@name,@c] {
@@ -937,7 +937,7 @@ each zip_strict(range(0,3),["Setosa","Versicolor","Virginica"],@colors) as [@j,@
 
 <!-- data iris -->
 ```hxs
-import("distributions.hxs") as @d;
+import("plot.hxs") as @plot;
 draw rect([-306,-312],[306,278],fill="bg",stroke="none");
 ["#68c4ff","#ffae72","#4ed7bb"] as @colors;
 map(range(0,81),i=>@i/10) as @grid;
@@ -950,13 +950,13 @@ each zip_strict(range(0,4),@metrics) as [@i,@g] {
     draw text(polar(90-90*@i,247),first(@g),anchor="center",size=12);
     each zip_strict(range(0,3),group_by(last(@g),r=>@r:species),@colors) as [@j,@part,@ink] {
         map(last(@part),r=>@r:value) as @values;
-        @d:kde(@values,@grid,0.18) as @p;
+        @plot:stat:kde(@values,@grid,0.18) as @p;
         max(@p) as @peak;
         120-90*@i-30*@j as @a;
         (sign=>map(zip_strict(@grid,@p),([v,h])=>
             polar(@a+@sign*if(@h<1e-8*@peak,0,12*@h/@peak),60+20*@v))) as @edge;
         draw line(concat(@edge(1),reverse(@edge(-1))),close=true,fill=@ink,stroke="none");
-        @d:five(@values) as [@lo,@q,@m,@u,@hi];
+        @plot:stat:five(@values) as [@lo,@q,@m,@u,@hi];
         draw line(polar(@a,60+20*@lo),polar(@a,60+20*@hi),stroke="text");
         draw wedge([0,0],angle=[@a-2,@a+2],r=[60+20*@q,60+20*@u],fill="#263848",stroke="text");
         draw arc([0,0],r=60+20*@m,angle=[@a-2,@a+2],stroke="text");

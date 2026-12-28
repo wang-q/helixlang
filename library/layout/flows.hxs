@@ -81,27 +81,4 @@
     [@arcs,@bands]
 }) as @chord;
 
-// Sample both sides at identical parameters to preserve vertical thickness.
-(row=>{
-    @row as [@x,@y,@u,@v,@h];
-    filter([@h],a=>@a>0 and @x<@u and all(@row,z=>is_finite(@z))) as [@size];
-    map(range(0,25),i=>{
-        @i/24 as @t;
-        [@x+(@u-@x)*@t,@y+(@v-@y)*@t*@t*(3-2*@t)]
-    }) as @side;
-    concat(@side,map(reverse(@side),([a,b])=>[@a,@b+@size]))
-}) as @ribbon;
-((row,r)=>{
-    @row as [@a,@b,@c,@d];
-    filter([@r],v=>is_finite(@v) and @v>0 and @a>@b and @c>@d
-        and all(@row,x=>is_finite(@x))) as [@radius];
-    ((s,e)=>map(range(0,25),i=>polar(@s+(@e-@s)*@i/24,@radius))) as @arc;
-    ((p,q)=>map(range(1,24),i=>{
-        @i/24 as @t;
-        map(zip_strict(@p,@q),([x,y])=>(1-@t)*(1-@t)*@x+@t*@t*@y)
-    })) as @curve;
-    @arc(@a,@b) as @left;
-    @arc(@c,@d) as @right;
-    concat(@left,@curve(last(@left),first(@right)),@right,@curve(last(@right),first(@left)))
-}) as @bridge;
-[["sankey",@sankey],["chord",@chord],["ribbon",@ribbon],["bridge",@bridge]]
+[["sankey",@sankey],["chord",@chord]]

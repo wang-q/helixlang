@@ -1199,7 +1199,7 @@ draw chart([8,0],[288,120],x_axis=options(ticks=options(step=1)),
 - `gap` 按[折线的间距规则](#折线与误差带)分段。每段至少跨两个不同的横坐标，首尾分别闭合。孤立样本可以[另画散点](https://github.com/wang-q/helixlang/blob/main/docs/topics/area.md#缺测时段单独填色)。
 - 两条边界共用[插值方式](#折线的插值)。阶梯按同一方向确定跳变位置。`"monotone"` 要求每段的横坐标严格递增。上下界可以相切，若平滑后在相邻两行之间出现下界高于上界的区间，报出这两行的行号。单列读数可以穿过零线。
 - `fill` 默认为正文色，可给单色或两色渐变。`shading` 和渐变范围分别作用于每一段。无填色和全透明填色都报错。只描一侧时另用 `line`，不能给 `area` 指定 `stroke`。色块可以与折线和点共用[一行图例](#复合图例)。
-- 多个面积系列按调用次序叠画。`stacked` 只对分类柱形起作用。用[面积库](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#面积库)计算各层的累计端点或构成比。
+- 多个面积系列按调用次序叠画。`stacked` 只对分类柱形起作用。用[面积堆叠](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#面积堆叠)计算各层的累计端点或构成比。
 
 ## 面积与连续颜色
 
@@ -1245,7 +1245,7 @@ draw chart([0,0],[220,120],x_axis=options(min=0,max=4),y_axis=options(min=0,max=
 
 三个圆的半径依次为 4、8、12。给了 `magnitude`，半径为 `r × sqrt(读数 / max)`。省略 `r` 时用 4，省略 `max` 时取列最大值。显式上限须为正，读数须在 0 到上限之间。零值仍参与定轴、绘制误差棒，全零列不画圆。未给面积列时不能单写上限。
 
-`tone` 是数值列，`domain` 为两个严格递增的有限端点，`palette` 至少有两个颜色。各色等距排列，相邻两色按 RGBA 分量线性插值。越界、缺列或另写 `fill` 均报错。上图温差为零的圆正好用第二个颜色。两个映射各自独立，与横纵坐标等长。记录表可写列名或数组，数值表用列名。随行变化时不能用 `legend` 或 `legend_key`，用[尺度库](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点与尺度库)单独画样本。
+`tone` 是数值列，`domain` 为两个严格递增的有限端点，`palette` 至少有两个颜色。各色等距排列，相邻两色按 RGBA 分量线性插值。越界、缺列或另写 `fill` 均报错。上图温差为零的圆正好用第二个颜色。两个映射各自独立，与横纵坐标等长。记录表可写列名或数组，数值表用列名。随行变化时不能用 `legend` 或 `legend_key`，用[尺度与图例函数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)单独画样本。
 
 ## 热图矩形
 
@@ -1303,12 +1303,12 @@ draw chart([0,0],[210,160])
 
 给 `chart` 写 `axes_only=true`，可以只画两根数值轴。两根轴都须显式给出 `min` 和 `max`，且范围递增。不能接系列、用分类轴或启用堆叠。省掉这个标志时仍须有系列，因而分组结果意外为空会报错。
 
-下图用[尺度库](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#数值轴与取点)的 `frame` 共用绘图区和轴选项。`@f:chart` 画轴，`@f:at` 给出点的位置，`@f:x` 单独换算横坐标。横坐标从 0.25 到 4，连续乘以 2 走过相同的距离。数值 1 在中心，刻度上显示 Ref。两端短线的半长为 5 个逻辑像素。
+下图用[`@plot:scale:frame`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#数值轴与取点) 共用绘图区和轴选项。`@f:chart` 画轴，`@f:at` 给出点的位置，`@f:x` 单独换算横坐标。横坐标从 0.25 到 4，连续乘以 2 走过相同的距离。数值 1 在中心，刻度上显示 Ref。两端短线的半长为 5 个逻辑像素。
 
 ```hxs
-import("scales.hxs") as @s;
+import("plot.hxs") as @plot;
 draw rect([0,0],[446,246],fill="bg",stroke="none");
-@s:frame([88,60],[416,220],
+@plot:scale:frame([88,60],[416,220],
     options(min=0.25,max=4,logarithmic=true,grid=true,title="Ratio",
         ticks=[0.25,0.5,[1,"Ref"],2,4]),
     options(min=0,max=3,ticks=[[1,"After"],[2,"Before"]],title="Time")) as @f;
@@ -1367,26 +1367,24 @@ each [[2,0.4,0.75,1.2],[1,1.1,1.6,2.8]] as [@y,@lo,@mid,@hi] {
 
 上下图共用 `categorical=["A","B","C"]`。上图缺 B，中间仍留一格。下图缺 A，B 仍对准中间的刻度。上图的横轴带有 `inner=true`，保留刻度线和网格，省去刻度文字与题名。
 
-[面板库](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分面与共用图例)的 `shared` 为内侧轴设置这个标志。图例按样式表的 B、A、C、D 排列。两幅图都没有 D，图例中也没有 D。C 在两幅图中各有一个点，共用一个图例样本。
+[`@plot:facet:shared`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分面与共用图例) 为内侧轴设置这个标志。图例按样式表的 B、A、C、D 排列。两幅图都没有 D，图例中也没有 D。C 在两幅图中各有一个点，共用一个图例样本。
 
 ```hxs
-import("panels.hxs") as @p;
-import("table.hxs") as @table;
-import("groups.hxs") as @by;
+import("plot.hxs") as @plot;
 draw rect([0,0],[422,360],fill="bg",stroke="none");
-@table:rows(["site","key","v"],
+@plot:data:rows(["site","key","v"],
     [["North","A",2],["North","C",4],["South","B",3],["South","C",1]]) as @rows;
 map([["B","warm"],["A","accent"],["C","text"],["D","border"]],([k,ink])=>
     [["key",@k],["legend",@k],["sample",group([circle([0,0],5,fill=@ink,stroke="none")])]]) as @styles;
 options(categorical=["A","B","C"],title="Group",grid=true) as @x;
 options(min=0,max=5,ticks=[0,1,2,3,4,5],grid=true,title="Value") as @y;
-each @p:facet(@rows,"site",[80,55],[320,337],1,[0,42]) as @c {
+each @plot:facet:wrap(@rows,"site",[80,55],[320,337],1,[0,42]) as @c {
     draw text([first(@c:a),last(@c:b)+12],@c:key,size=12,anchor="west");
-    map(@by:split(@c:rows,@styles,"key"),part=>["scatter",
+    map(@plot:data:split(@c:rows,@styles,"key"),part=>["scatter",
         options(data=@part:rows,x="key",y="v",mark=@part:style:sample)]) as @layers;
-    draw concat(@p:shared(@c,@x,@y),[["items",@layers]]);
+    draw concat(@plot:facet:shared(@c,@x,@y),[["items",@layers]]);
 }
-draw @p:legend(map(@rows,r=>@r:key),@styles,options(size=12)) | with(at=[365,310]);
+draw @plot:scale:legend(map(@rows,r=>@r:key),@styles,options(size=12)) | with(at=[365,310]);
 ```
 
 <!-- fig panel-keys -->
@@ -1475,13 +1473,12 @@ draw @p:legend(map(@rows,r=>@r:key),@styles,options(size=12)) | with(at=[365,310
 第一幅用白纸和衬线体。第 3 天的实测值为 2，比拟合值低 2。
 
 ```hxs
-import("themes.hxs") as @themes;
-import("scales.hxs") as @s;
-@themes:paper(470,232,13) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:paper(470,232,13) as @t;
 page @t:page;
 draw @t:background;
 [1,2,3,4] as @x;
-@s:axis(@x,false) | with(ticks=@x,title="Day") as @days;
+@plot:scale:axis(@x,false) | with(ticks=@x,title="Day") as @days;
 draw chart([65,62],[340,207],style=@t:chart,x_axis=@days,
     y_axis=options(min=0,max=8,grid=true,title="Value"))
     | line(x=@x,y=[2,3,4,5],style=@t:line,legend="Fit")
@@ -1529,16 +1526,15 @@ draw chart([65,62],[340,207],style=@t:chart,x_axis=@days,
 </svg>
 <!-- /fig -->
 
-只把 `paper` 换成 `screen`。第 3 天的点仍在纵坐标 2 处。右侧两行图例随系列更换样本。
+只把 `@plot:theme:paper` 换成 `@plot:theme:screen`。第 3 天的点仍在纵坐标 2 处。右侧两行图例随系列更换样本。
 
 ```hxs
-import("themes.hxs") as @themes;
-import("scales.hxs") as @s;
-@themes:screen(470,232,13) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:screen(470,232,13) as @t;
 page @t:page;
 draw @t:background;
 [1,2,3,4] as @x;
-@s:axis(@x,false) | with(ticks=@x,title="Day") as @days;
+@plot:scale:axis(@x,false) | with(ticks=@x,title="Day") as @days;
 draw chart([65,62],[340,207],style=@t:chart,x_axis=@days,
     y_axis=options(min=0,max=8,grid=true,title="Value"))
     | line(x=@x,y=[2,3,4,5],style=@t:line,legend="Fit")

@@ -11,7 +11,7 @@ draw line("parse","ir", stroke="hot", width=2, arrow="end");
 `rect` 画矩形，`circle` 画圆，`line` 用名字连接它们。`size` 给出矩形的宽和高，
 `width` 指定连线的粗细，`arrow` 把箭头放在终点。调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
-本页按作图任务列出 HelixLang 的 68 个函数名。HelixExpr 的公共函数见该项目的文档。
+本页按作图任务列出 HelixLang 的 68 个宿主函数名和绘图标准库的 88 个函数。HelixExpr 的公共函数见该项目的文档。
 每个 `hxs` 示例都可单独运行，`usepic` 需要 Rust 调用方先注册图块 `dot`。末尾没有分号的表达式返回值。
 
 签名中的 `→` 指向调用结果。中文说明参数的含义，`r=半径` 中的 `r` 是要写进图稿的参数名。
@@ -34,6 +34,7 @@ draw line("parse","ir", stroke="hot", width=2, arrow="end");
 - [绘制数据图表](#绘制数据图表)　[图表与系列](#图表与系列) · [数据与字段](#数据与字段)
 - [画树](#画树)
 - [画三维图形](#画三维图形)
+- [绘图标准库](#绘图标准库)　[数据整理](#数据整理-data) · [统计](#统计-stat) · [位置调整](#位置调整-position) · [几何对象](#几何对象-geom) · [尺度与图例](#尺度与图例-scale) · [坐标](#坐标-coord) · [布局](#布局-layout) · [分面](#分面-facet) · [主题](#主题-theme)
 
 ## 确定位置
 
@@ -1143,3 +1144,166 @@ draw project()
         | p([40,0,0])
         | p([0,20,0]));
 ```
+
+## 绘图标准库
+
+文件开头用 [`import("plot.hxs") as @plot;`](spec/programs.md#静态导入) 取得一份记录。
+按要做的计算取字段。下面先统计每个区间里的观测数，再把同一列计数分别交给柱和点。
+
+```hxs
+import("plot.hxs") as @plot;
+@plot:stat:bin([0.2,0.5,1.2,3.4],[0,1,2,3,4]) as @b;
+draw chart([0,0],[200,100])
+    | histogram(@b | with(fill="cold"))
+    | scatter(x=[0.5,1.5,2.5,3.5],y=@b:y,r=3,fill="accent");
+```
+
+计数 `@b:y` 为 `[2,1,0,1]`。第三个区间没有观测，横坐标 2.5 处的点落在零线上。
+`chart`、`histogram` 和 `scatter` 是[图表与系列](#图表与系列)中的构造函数，可以单独使用。
+下表中的函数都按位置传参。只用一组时可以先写 `@plot:stat as @stat;`，然后调用 `@stat:bin(…)`。
+在 `each` 中反复取同一个函数时，把 `@plot:position:jitter as @jitter;` 写在循环外。
+
+| 输入和任务 | 函数组 |
+| --- | --- |
+| 整理记录、分组、划分连续段 | [data](#数据整理-data) |
+| 从样本得到计数、分位数、密度、拟合值 | [stat](#统计-stat) |
+| 避让、堆叠、排开文字 | [position](#位置调整-position) |
+| 从已有读数构造标记、轮廓或系列选项 | [geom](#几何对象-geom) |
+| 映射数值、确定轴范围、制作图例 | [scale](#尺度与图例-scale) |
+| 从一组轴或角度计算坐标 | [coord](#坐标-coord) |
+| 排列阶段、区段、节点和连接带 | [layout](#布局-layout) |
+| 分配面板、共用范围 | [facet](#分面-facet) |
+| 设置画幅、颜色和文字样式 | [theme](#主题-theme) |
+
+### 数据整理 data
+
+| 调用 | 结果 |
+| --- | --- |
+| `@plot:data:rows(columns,rows)` | 按列名和各行的值组成[记录数组](spec/data.md#在图稿中写表) |
+| `@plot:data:split(rows,styles,g)` | 按样式表的 `key` 次序列出有数据的组，每组有 `style` 和 `rows` |
+| `@plot:data:runs(rows,valid)` | 按原顺序保留满足条件的连续段 |
+| `@plot:data:p_score(p)` | 概率的负常用对数 |
+| `@plot:data:effect_class(effect,p,cut,alpha)` | 按效应量和概率阈值返回 −1、0 或 1 |
+
+### 统计 stat
+
+| 调用 | 结果 |
+| --- | --- |
+| `@plot:stat:bin(xs,edges)` | 区间下界 `x`、上界 `upper` 和计数 `y`，保留空箱 |
+| `@plot:stat:bin_density(xs,edges)` | 同样的区间，`y` 为计数除以样本数和箱宽 |
+| `@plot:stat:hexbin(points,r)` | 每个非空六边形的中心横纵坐标和计数 |
+| `@plot:stat:smooth_grid(matrix)` | 沿两轴平滑后的数值矩阵 |
+| `@plot:stat:contour_grid(rows,dx,dy)` | 等距数值网格拆成的三角形，每个顶点保留读数 |
+| `@plot:stat:isolines(mesh,level)` | 指定高度上的等值线段 |
+| `@plot:stat:isoband(mesh,lo,hi)` | 两个高度之间的多边形分片 |
+| `@plot:stat:quantile(xs,p)` | 按 `(n−1) × p` 插值的样本分位数 |
+| `@plot:stat:five(xs)` | 最小值、下四分位数、中位数、上四分位数、最大值 |
+| `@plot:stat:boxplot(xs)` | `five` 的首尾取须端，`outliers` 单列离群值 |
+| `@plot:stat:normal_quantile(p)` | 标准正态分布的分位数 |
+| `@plot:stat:qq(xs,quantile)` | 逐个配对的理论分位数和有序观测值 |
+| `@plot:stat:ecdf(xs)` | 每个不同读数和不超过它的观测比例 |
+| `@plot:stat:kde(xs,grid,h)` | 指定位置和带宽的一维高斯核密度 |
+| `@plot:stat:kde2d(xs,ys,gx,gy,hx,hy)` | 二维高斯核密度矩阵，行对应纵坐标 |
+| `@plot:stat:ridge_curve(xs,grid,h,scale)` | 网格位置和按倍率换算的密度高度 |
+| `@plot:stat:linear(xs,ys)` | 带截距的一元最小二乘模型，保留逐行诊断所需的值 |
+| `@plot:stat:linear_bands(model,grid,critical)` | 网格上的拟合值、均值区间和预测区间 |
+| `@plot:stat:diagnostics(model)` | 按原行序给出拟合值、残差、杠杆值、标准化残差和 Cook 距离 |
+| `@plot:stat:loess(xs,ys,grid,span)` | 局部线性平滑在网格上的估计值 |
+| `@plot:stat:agreement(a,b)` | 每对的均值和差值、平均差与一致性界限 |
+| `@plot:stat:cor(cols)` | 各列的相关系数矩阵，涉及常数列的位置为 `null` |
+| `@plot:stat:regions(sets)` | 各种集合归属组合及其成员数 |
+| `@plot:stat:stage_rates(values)` | 相邻两阶段的比值，分母为零时为 `null` |
+| `@plot:stat:km(data)` | 按随访时间排列的风险人数、事件、删失、生存率和区间 |
+| `@plot:stat:risk(rows,ticks)` | 从 `km` 的结果查各时刻刚开始时的风险人数 |
+
+### 位置调整 position
+
+| 调用 | 结果 |
+| --- | --- |
+| `@plot:position:jitter(i,half)` | 由行号确定的可重复偏移 |
+| `@plot:position:stack_points(keys,sign)` | 每个键内从 1 或 −1 开始的有向序号，恢复原行序 |
+| `@plot:position:swarm(ys,diameter,half)` | 按直径避让后的横向偏移，恢复原行序 |
+| `@plot:position:stack_area(layers)` | 逐列累加的 `x`、`low` 和 `high`，可传给 [`area`](#area) |
+| `@plot:position:normalize_area(layers)` | 各层上下界除以该列总和后的选项 |
+| `@plot:position:spread(ys,gap,lo,hi)` | 在给定范围内排开的文字中心，`ys` 为 `null` 时返回 `null` |
+| `@plot:position:labels(ys,lo,hi,gap)` | 同样的排字方法，要求数组，间距放在末尾 |
+
+### 几何对象 geom
+
+| 调用 | 结果 |
+| --- | --- |
+| `@plot:geom:dot(ink,r)` | 局部原点处的实心圆标记组 |
+| `@plot:geom:barred(ink,r,half)` | 带水平短线的圆标记组 |
+| `@plot:geom:trail(points,widths,ink)` | 由各点和各处全宽构造的变宽折线组 |
+| `@plot:geom:tiles(matrix,xedges,yedges)` | 从矩阵和两组边界得到的 [`tile`](#tile) 系列选项 |
+| `@plot:geom:hexagon(center,r)` | 正六边形的六个顶点 |
+| `@plot:geom:box(x,width,ys,ink)` | 给定五个位置的箱体和须线组 |
+| `@plot:geom:violin(x,ys,widths,ink)` | 按各高度处的半宽绘制的闭合轮廓 |
+| `@plot:geom:ridge(points,ink)` | 密度曲线与基线之间的填色和轮廓组 |
+| `@plot:geom:interval(xs,ink)` | 两端和估计位置确定的点区间组 |
+| `@plot:geom:pair(a,b,left,right)` | 两个端点和连接线组成的哑铃 |
+| `@plot:geom:stem(a,b,ink)` | 从起点到带圆点终点的棒棒糖 |
+| `@plot:geom:spark(values,domain,w,h)` | 给定范围和尺寸的迷你折线顶点 |
+| `@plot:geom:bullet(ends,value,target,w,h,ink)` | 分档背景、实测值和目标线组成的子弹图 |
+| `@plot:geom:candle(ys,width,ink)` | 开、高、低、收四个位置构成的烛形组 |
+| `@plot:geom:survival_steps(rows)` | 生存曲线的阶梯顶点 |
+| `@plot:geom:vector_tip(p,uv,k)` | 从起点沿向量移动给定倍数后的终点 |
+| `@plot:geom:barb(bearing,speed,length,ink)` | 按来向和风速排出的风羽组 |
+| `@plot:geom:sectors(angles,radii,ink)` | 一段角度区间内的扇形图元数组 |
+| `@plot:geom:pie(weights,colors,radii)` | 由权重分配角度的饼图或环形图组 |
+| `@plot:geom:rose(layers,colors,radii,limit)` | 按面积累计的等角扇形组 |
+| `@plot:geom:ribbon(edge)` | 桑基图中一条连接带的边界顶点 |
+| `@plot:geom:bridge(edge,r)` | 和弦图中一条连接带的边界顶点 |
+
+### 尺度与图例 scale
+
+| 调用 | 结果 |
+| --- | --- |
+| `@plot:scale:axis(xs,log)` | 线性轴或对数轴的范围选项 |
+| `@plot:scale:frame(a,b,x_axis,y_axis)` | 共用范围的图表 `chart` 和取点函数 `x`、`y`、`at` |
+| `@plot:scale:columns(cols,size)` | 各列分别映射到给定边长，常数列取中点 |
+| `@plot:scale:interval(row,domain,size,ratio)` | 区间下端、估计值、上端各自映射后的位置 |
+| `@plot:scale:prices(row,domain,height)` | 四个价格在同一范围内的纵坐标 |
+| `@plot:scale:radius(v,limit,r)` | 圆面积与读数成比例时的半径 |
+| `@plot:scale:sector_radius(v,limit,radii)` | 从内半径起算的扇环面积与读数成比例时的外半径 |
+| `@plot:scale:color(v,domain,colors)` | 等距调色板内插出的颜色 |
+| `@plot:scale:feathers(speed)` | 按风速换算的三角旗、整羽、半羽数量 |
+| `@plot:scale:size_legend(values,limit,r,ink)` | 横排圆样本与原读数组成的图例 |
+| `@plot:scale:color_bar(domain,colors,width)` | 连续色条及两端读数 |
+| `@plot:scale:legend(keys,styles,labels)` | 按样式次序列出实际出现的键和样本的图例 |
+
+### 坐标 coord
+
+| 调用 | 结果 |
+| --- | --- |
+| `@plot:coord:parallel(values,domains,spacing,height)` | 各独立纵轴上的点，缺失读数保留 `null` |
+| `@plot:coord:radar(values,domains,r)` | 各辐条上按独立量程取出的点 |
+| `@plot:coord:radar_band(low,high)` | 沿外圈顺排、内圈逆排的顶点 |
+| `@plot:coord:slices(weights)` | 从 90° 起顺时针分配的起止角度对 |
+| `@plot:coord:tracks(values,limit,radii,span)` | 各同心轨道的内外半径和起止角度 |
+
+### 布局 layout
+
+| 调用 | 结果 |
+| --- | --- |
+| `@plot:layout:stage_bands(values,width,step)` | 相邻阶段两端连成的梯形顶点 |
+| `@plot:layout:offsets(lengths,gap)` | 固定间隔下各区段的累计起点 |
+| `@plot:layout:sites(groups,gap)` | 每个位点的累计位置、负常用对数与交替色号 |
+| `@plot:layout:raincloud(ys,grid,h,scale,diameter,half)` | 半侧密度轮廓、箱线五点和避让后的样本位置 |
+| `@plot:layout:sankey(n,edges,width,height,gap)` | 节点的位置与上下界、各连接带的端口和厚度 |
+| `@plot:layout:chord(n,edges,gap)` | 节点的圆弧和每条边两端各自的角度区间 |
+
+### 分面 facet
+
+| 调用 | 结果 |
+| --- | --- |
+| `@plot:facet:grid(a,b,n,columns,gap)` | 从左上开始逐行排出的等大绘图区 |
+| `@plot:facet:wrap(rows,field,a,b,columns,gap)` | 按字段分组后为每个绘图区加入键和原始行 |
+| `@plot:facet:shared(cell,x_axis,y_axis)` | 使用给定范围并隐藏内侧标签的图表 |
+
+### 主题 theme
+
+| 调用 | 结果 |
+| --- | --- |
+| `@plot:theme:paper(width,height,size)` | 浅色画幅、背景、衬线字和系列样式 |
+| `@plot:theme:screen(width,height,size)` | 深色画幅、背景、无衬线字和系列样式 |

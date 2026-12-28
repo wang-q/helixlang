@@ -13,7 +13,8 @@
 ## HXS 绘图库
 
 - [x] 桌面程序和 WASM [嵌入标准库源码](DESIGN.md#库文件与静态导入)。[单文件发行验收](maintenance/hxs-libraries.md#内置标准库与单文件发行)核对同名项目文件、单源码调用、分组统计与解包运行。
-- [x] [标记库](INTEGRATIONS.md#标记库)提供 `dot` 和 `barred`，核对独立图稿、散点图例和分组统计，见[标记库验收](maintenance/hxs-libraries.md#标记库验收)。
+- [x] [绘图标准库](FUNCTIONS.md#绘图标准库)用 `plot.hxs` 一个入口，按职责取函数。见[迁移与核对](maintenance/hxs-libraries.md#开发版图稿迁移)。
+- [x] [点标记](INTEGRATIONS.md#点标记)提供 `geom:dot` 和 `geom:barred`，核对独立图稿、散点图例和分组统计，见[标记库验收](maintenance/hxs-libraries.md#标记库验收)。
 - [x] 按[大规模数据绘图](maintenance/large-data-graphics.md#分阶段验收)分开验证输入、工作额度与输出。
 - [x] 完成[编写规则](HXS-STYLE.md)与[规模回归](maintenance/hxs-libraries.md#数据图规模回归)，用共享范围案例核对取组。
 - [x] 接入 HelixExpr 的计量接口，[按源码位置核对扣费](maintenance/hxs-libraries.md#按源码位置核对扣费)，核对独立额度、跨文件共享额度和初始化失败时的报告。
@@ -22,7 +23,7 @@
 - [x] [复合图例验收](maintenance/data-graphics.md#复合图例的验收)完成。折线和散点用 [`legend_key`](spec/chart.md#复合图例)共用图例行。[四列单色图](topics/composition.md#用线型和点形区分四列)同时显示线型和点形，分组统计保留独立散点图例。
 - [x] [面板与共享尺度](maintenance/data-graphics.md#共享范围的验收)核对三种共享关系，保留显式轴选项和按显示行求范围的试稿。
 - [x] [统计与几何对照](maintenance/data-graphics.md#统计与几何的验收)核对箱计数、累计数、均值和位置范围。保留外部制表。
-- [x] [分组库](INTEGRATIONS.md#分组库)提供 `split`，已按[交付判据](maintenance/data-graphics.md#分层图的跨宿主与跨格式验收)核对文件、图稿和[跨宿主输出](maintenance/hxs-libraries.md#分组库验收)。
+- [x] [`data:split`](INTEGRATIONS.md#按样式分组)按样式表取组，已按[交付判据](maintenance/data-graphics.md#分层图的跨宿主与跨格式验收)核对文件、图稿和[跨宿主输出](maintenance/hxs-libraries.md#分组库验收)。
 - [x] [按键合并](maintenance/hxs-libraries.md#分组库验收)通过 1024 行、1024 组的逆序样式测试。整图另用 8192 行、32 组核对两种覆盖次序。
 - [x] [分组数值散点](INTEGRATIONS.md#分组绘制数值表)逐点核对百万个中心。[混合长表示例](INTEGRATIONS.md#从一张混合长表绘制分组散点)在制表阶段拆分输入，核对 PNG、超限行号和临时文件清理。
 
@@ -35,10 +36,10 @@
 [柱状图](topics/bar.md)已核对 25 个参考例。横向条形用[分类纵轴](spec/chart.md#分类纵轴与条形)。图稿、换表和各格式输出见[柱状图验收](maintenance/data-graphics.md#柱状图验收)。
 
 [折线图](topics/line.md)覆盖 [20 个参考例](design/19-layered-graphics.md#折线图逐例对照)和行序对照。
-[插值](spec/chart.md#折线的插值)在分段与定轴后执行。有效段、端点宽度和排字见[折线库](INTEGRATIONS.md#折线库)，换表、取峰和导出见[折线图验收](maintenance/data-graphics.md#折线图验收)。
+[插值](spec/chart.md#折线的插值)在分段与定轴后执行。有效段、端点宽度和排字见[连续段与变宽折线](INTEGRATIONS.md#连续段与变宽折线)，换表、取峰和导出见[折线图验收](maintenance/data-graphics.md#折线图验收)。
 
 [面积图](topics/area.md)覆盖 [19 个参考例](design/19-layered-graphics.md#面积图逐例对照)，另有月份对齐的对照。
-[面积系列](spec/chart.md#面积与区间带)负责填到零线或在两列端点之间填色。[面积库](INTEGRATIONS.md#面积库)计算同序累计与构成比。换表、区间相交和百万行导出见[面积图验收](maintenance/data-graphics.md#面积图验收)。
+[面积系列](spec/chart.md#面积与区间带)负责填到零线或在两列端点之间填色。[面积堆叠](INTEGRATIONS.md#面积堆叠)计算同序累计与构成比。换表、区间相交和百万行导出见[面积图验收](maintenance/data-graphics.md#面积图验收)。
 
 [散点与气泡](topics/scatter.md)、[热图与二维分箱](topics/heatmap.md)、[直方图与密度](topics/histogram.md#直方图与密度图)、[箱线与小提琴](topics/boxes.md#箱线图与小提琴图)、[饼图与玫瑰图](topics/pie.md)、[雷达与径向图](topics/radar.md)已核对 72 个参考例。见[逐例对照](design/19-layered-graphics.md#g2-原例与图稿)和[跨格式验收](maintenance/large-data-graphics.md#案例验收)。
 

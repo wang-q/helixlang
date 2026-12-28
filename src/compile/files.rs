@@ -20,7 +20,7 @@ fn invalid(file: &str, msg: String) -> Vec<FileDiag> {
 
 /// Compile an entry and its libraries from a virtual project.
 /// Bare imports use the embedded standard library. Project files with the
-/// same names remain accessible through relative paths such as `./marks.hxs`.
+/// same names remain accessible through relative paths such as `./plot.hxs`.
 pub fn compile_files(
     entry: &str,
     files: &BTreeMap<String, String>,

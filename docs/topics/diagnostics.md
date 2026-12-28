@@ -8,15 +8,13 @@
 [frame](../INTEGRATIONS.md#数值轴与取点) 让坐标轴、短线和圆心使用相同的范围。行号与圆心的间隔用逻辑像素给出。
 
 ```hxs
-import("regression.hxs") as @s;
-import("scales.hxs") as @scale;
-import("themes.hxs") as @themes;
-@themes:screen(465,286,12) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:screen(465,286,12) as @t;
 page @t:page;
 draw @t:background;
-@s:fit([1,2,3,4,5,6],[2,4,3,7,8,9]) as @m;
-@s:diagnostics(@m) as @rows;
-@scale:frame([70,60],[430,260],
+@plot:stat:linear([1,2,3,4,5,6],[2,4,3,7,8,9]) as @m;
+@plot:stat:diagnostics(@m) as @rows;
+@plot:scale:frame([70,60],[430,260],
     options(min=0,max=10,ticks=options(step=2),title="Fitted"),
     options(min=-2,max=2,ticks=options(step=1),grid=true,title="Residual")) as @f;
 draw @f:chart | with(style=@t:chart) | line(x=[0,10],y=[0,0],stroke=@t:ink);
@@ -90,15 +88,13 @@ each zip_strict(range(1,7),@rows) as [@i,@p] {
 横坐标为杠杆值，纵坐标为内部标准化残差，圆面积与 Cook 距离成正比。第一行和第六行的杠杆值都约为 0.524，但残差较小。第三行的杠杆值约为 0.181，Cook 距离约为 0.390，在六行中最大。
 
 ```hxs
-import("regression.hxs") as @s;
-import("scales.hxs") as @scale;
-import("themes.hxs") as @themes;
-@themes:screen(465,306,12) as @t;
+import("plot.hxs") as @plot;
+@plot:theme:screen(465,306,12) as @t;
 page @t:page;
 draw @t:background;
-@s:fit([1,2,3,4,5,6],[2,4,3,7,8,9]) as @m;
-@s:diagnostics(@m) as @rows;
-@scale:frame([70,60],[430,280],
+@plot:stat:linear([1,2,3,4,5,6],[2,4,3,7,8,9]) as @m;
+@plot:stat:diagnostics(@m) as @rows;
+@plot:scale:frame([70,60],[430,280],
     options(min=0,max=0.6,ticks=options(step=0.1),title="Leverage"),
     options(min=-2.5,max=2.5,ticks=[-2,-1,0,1,2],grid=true,title="Standardized residual")) as @f;
 draw @f:chart | with(style=@t:chart) | line(x=[0,0.6],y=[0,0],stroke=@t:ink);

@@ -11,7 +11,7 @@
 | 行业人数和构成 | [固定次序](#各行业按固定次序累计) · [按月排序](#每个月重新排次序) · [居中](#让总量的中点等高) · [比例](#每月合计为一) | [行业月表](area/industry.tsv) |
 | 同色的多组读数 | [收入峰值](#按峰值年份排列) · [人口占比](#同色带中的地名) | [收入](area/formats.tsv) · [人口](area/census.tsv) |
 
-[面积系列](../spec/chart.md#面积与区间带)和[面积库](../INTEGRATIONS.md#面积库)随程序提供。图稿内嵌数据的例子可以直接运行。其余案例在[画廊](../gallery/README.md)中随图读取对应的表。
+[面积系列](../spec/chart.md#面积与区间带)和[面积堆叠](../INTEGRATIONS.md#面积堆叠)随程序提供。图稿内嵌数据的例子可以直接运行。其余案例在[画廊](../gallery/README.md)中随图读取对应的表。
 例如把七月的图稿保存为 `july.hxs`，在仓库根目录运行下面的命令。
 
 ```console
@@ -406,12 +406,12 @@ draw text([380,-39],"Days since 2007-04-23",size=12,anchor="center");
 
 ### 缺测时段单独填色
 
-用[同一张表](line/quotes.tsv)把每年一至四月标为缺测。`runs` 以月份大于 4 为有效，一段内至少有两次观测才画面积。若只剩一次观测，用点保留它的位置。补连区域用灰色，左右端各取一次实测值。
+用[同一张表](line/quotes.tsv)把每年一至四月标为缺测。`@plot:data:runs` 以月份大于 4 为有效，一段内至少有两次观测才画面积。若只剩一次观测，用点保留它的位置。补连区域用灰色，左右端各取一次实测值。
 
 <!-- data line/quotes -->
 ```hxs
-import("lines.hxs") as @lines;
-@lines:runs(@quotes,r => @r:month>4) as @runs;
+import("plot.hxs") as @plot;
+@plot:data:runs(@quotes,r => @r:month>4) as @runs;
 map(window(@runs,2),([a,b]) => ["area",options(
     data=[last(@a),first(@b)],x="day",y="close",fill="#656f7e")]) as @links;
 flat_map(@runs,rows => {
@@ -878,10 +878,10 @@ draw chart([0,0],[700,320],x_axis=options(ticks=options(step=5)),
 
 ### 重叠和累计
 
-[四个地区的示例](https://g2.antv.antgroup.com/zh/examples/general/area/area-stacked-basic/)有七个年份。左图沿用原图的重叠画法，四组分别填到零线。右图用[面积库](../INTEGRATIONS.md#面积库)先求累计端点，共用左图的纵坐标范围。两图都把年份当作七个位置，末两次间隔和其他位置等宽。
+[四个地区的示例](https://g2.antv.antgroup.com/zh/examples/general/area/area-stacked-basic/)有七个年份。左图沿用原图的重叠画法，四组分别填到零线。右图用[`@plot:position:stack_area`](../INTEGRATIONS.md#面积堆叠)先求累计端点，共用左图的纵坐标范围。两图都把年份当作七个位置，末两次间隔和其他位置等宽。
 
 ```hxs
-import("areas.hxs") as @areas;
+import("plot.hxs") as @plot;
 [1750,1800,1850,1900,1950,1999,2050] as @years;
 [["Asia","#65aaff",[502,635,809,5268,4400,3634,947]],
  ["Africa","#55d1ab",[106,107,111,1766,221,767,133]],
@@ -889,7 +889,7 @@ import("areas.hxs") as @areas;
  ["Oceania","#c593f0",[200,200,200,460,230,300,300]]] as @data;
 range(0,count(@years)) as @x;
 map(@data,([name,ink,ys]) => options(x=@x,y=@ys)) as @layers;
-@areas:stack(@layers) as @bands;
+@plot:position:stack_area(@layers) as @bands;
 options(min=0,max=9000,ticks=options(step=2000),grid=true) as @vertical;
 draw rect([-48,-35],[815,344],fill="bg",stroke="none");
 each [[0,"Overlay",@layers],[430,"Stack",@bands]] as [@left,@title,@part] {
@@ -1037,7 +1037,7 @@ each zip_strict(range(0,count(@data)),@data) as [@i,@group] {
 A 组只有一月和四月的读数 10、40。B 组有一月、二月和四月三项。已知 A 在两次观测之间匀速变化，才可以按月份间距补齐二月。用实心点标 A 的原始读数，用空心点标补出的读数。
 
 ```hxs
-import("areas.hxs") as @areas;
+import("plot.hxs") as @plot;
 [1,4] as [@start,@end];
 [10,40] as [@a,@b];
 [1,2,4] as @months;
@@ -1045,7 +1045,7 @@ map(@months,m => {
     filter([@m],v => @v>=@start and @v<=@end) as [@inside];
     @a+(@b-@a)*(@inside-@start)/(@end-@start)
 }) as @estimated;
-@areas:stack([options(x=@months,y=@estimated),
+@plot:position:stack_area([options(x=@months,y=@estimated),
     options(x=@months,y=[2,5,4])]) as [@lower,@upper];
 draw rect([-40,-50],[632,380],fill="bg",stroke="none");
 draw chart([0,0],[480,360],x_axis=options(ticks=options(step=1)),
@@ -1121,12 +1121,12 @@ draw text([240,-36],"Month",size=12,anchor="center");
 
 ### 从总数换算百分比
 
-这份[三组年表](https://g2.antv.antgroup.com/zh/examples/general/area/area-percentage/)和四组例的年份相同，读数有变化。`normalize` 分别对每个年份求总数，再把各层累计端点换算成比例。这里将结果乘以 100，坐标与刻度同时使用百分数。
+这份[三组年表](https://g2.antv.antgroup.com/zh/examples/general/area/area-percentage/)和四组例的年份相同，读数有变化。`@plot:position:normalize_area` 分别对每个年份求总数，再把各层累计端点换算成比例。这里将结果乘以 100，坐标与刻度同时使用百分数。
 
 ```hxs
-import("areas.hxs") as @areas;
+import("plot.hxs") as @plot;
 [1750,1800,1850,1900,1950,1999,2050] as @years;
-@areas:normalize([
+@plot:position:normalize_area([
     options(x=@years,y=[502,635,809,947,1402,3634,5268]),
     options(x=@years,y=[106,107,111,133,221,767,1766]),
     options(x=@years,y=[163,203,276,408,547,729,628])
@@ -1195,12 +1195,11 @@ draw concat(@c,[["items",@items]]);
 [行业月表](area/industry.tsv)取自[各行业失业人数](https://assets.antv.antgroup.com/g2/unemployment-by-industry.json)。
 2000 年 1 月至 2010 年 2 月共 122 个月，每月有 14 个行业。`month` 为从 0 开始的月序号，`count` 保留原表 `unemployed` 的单位。
 
-[分组库](../INTEGRATIONS.md#分组库)按样式表的次序取行业。组内按月排序，再用 `stack` 逐月累计。相邻两层取同一列端点，按同一种方式平滑。
+[`@plot:data:split`](../INTEGRATIONS.md#按样式分组)按样式表的次序取行业。组内按月排序，再用 `@plot:position:stack_area` 逐月累计。相邻两层取同一列端点，按同一种方式平滑。
 
 <!-- data industry -->
 ```hxs
-import("areas.hxs") as @areas;
-import("groups.hxs") as @groups;
+import("plot.hxs") as @plot;
 [["Wholesale and Retail Trade","#4e9feb"],["Manufacturing","#41c6b7"],
  ["Leisure and hospitality","#fd9663"],["Business services","#a590f1"],
  ["Construction","#f37497"],["Education and Health","#76c874"],
@@ -1208,12 +1207,12 @@ import("groups.hxs") as @groups;
  ["Other","#56b0c2"],["Transportation and Utilities","#ffa99b"],
  ["Information","#c8cd7c"],["Agriculture","#ab785c"],["Mining and Extraction","#84c7ff"]] as @inks;
 map(@inks,([key,ink]) => [["key",@key],["ink",@ink]]) as @styles;
-@groups:split(@industry,@styles,"industry") as @parts;
+@plot:data:split(@industry,@styles,"industry") as @parts;
 map(@parts,p => {
     sort_by(@p:rows,r => @r:month) as @rows;
     options(x=map(@rows,r => @r:month),y=map(@rows,r => @r:count))
 }) as @series;
-@areas:stack(@series) as @bands;
+@plot:position:stack_area(@series) as @bands;
 map(zip_strict(@bands,@parts),([b,p]) => ["area",@b | with(
     fill=@p:style:ink,legend=@p:style:key,interpolate="monotone")]) as @items;
 draw rect([-58,-55],[928,342],fill="bg",stroke="none");
@@ -1330,8 +1329,7 @@ draw text([363,-38],"Months since January 2000",size=12,anchor="center");
 
 <!-- data industry -->
 ```hxs
-import("areas.hxs") as @areas;
-import("groups.hxs") as @groups;
+import("plot.hxs") as @plot;
 [["Wholesale and Retail Trade","#4e9feb"],["Manufacturing","#41c6b7"],
  ["Leisure and hospitality","#fd9663"],["Business services","#a590f1"],
  ["Construction","#f37497"],["Education and Health","#76c874"],
@@ -1339,12 +1337,12 @@ import("groups.hxs") as @groups;
  ["Other","#56b0c2"],["Transportation and Utilities","#ffa99b"],
  ["Information","#c8cd7c"],["Agriculture","#ab785c"],["Mining and Extraction","#84c7ff"]] as @inks;
 map(@inks,([key,ink]) => [["key",@key],["ink",@ink]]) as @styles;
-@groups:split(@industry,@styles,"industry") as @parts;
+@plot:data:split(@industry,@styles,"industry") as @parts;
 map(@parts,p => {
     sort_by(@p:rows,r => @r:month) as @rows;
     options(x=map(@rows,r => @r:month),y=map(@rows,r => @r:count))
 }) as @series;
-@areas:stack(@series) as @bands;
+@plot:position:stack_area(@series) as @bands;
 last(@bands):high as @totals;
 max(@totals) as @peak;
 map(@totals,v => (@peak-@v)/2) as @offsets;
@@ -1467,8 +1465,7 @@ draw line([0,@peak*0.01],[726,@peak*0.01],stroke="#112431",width=1,dash=[5,4]);
 
 <!-- data industry -->
 ```hxs
-import("areas.hxs") as @areas;
-import("groups.hxs") as @groups;
+import("plot.hxs") as @plot;
 [["Wholesale and Retail Trade","#4e9feb"],["Manufacturing","#41c6b7"],
  ["Leisure and hospitality","#fd9663"],["Business services","#a590f1"],
  ["Construction","#f37497"],["Education and Health","#76c874"],
@@ -1476,12 +1473,12 @@ import("groups.hxs") as @groups;
  ["Other","#56b0c2"],["Transportation and Utilities","#ffa99b"],
  ["Information","#c8cd7c"],["Agriculture","#ab785c"],["Mining and Extraction","#84c7ff"]] as @inks;
 map(@inks,([key,ink]) => [["key",@key],["ink",@ink]]) as @styles;
-@groups:split(@industry,@styles,"industry") as @parts;
+@plot:data:split(@industry,@styles,"industry") as @parts;
 map(@parts,p => {
     sort_by(@p:rows,r => @r:month) as @rows;
     options(x=map(@rows,r => @r:month),y=map(@rows,r => @r:count))
 }) as @series;
-@areas:normalize(@series) as @bands;
+@plot:position:normalize_area(@series) as @bands;
 map(zip_strict(@bands,@parts),([b,p]) => ["area",@b | with(
     fill=@p:style:ink,legend=@p:style:key)]) as @items;
 draw rect([-58,-55],[928,342],fill="bg",stroke="none");
@@ -1591,7 +1588,7 @@ draw text([363,-38],"Months since January 2000",size=12,anchor="center");
 
 <!-- data industry -->
 ```hxs
-import("groups.hxs") as @groups;
+import("plot.hxs") as @plot;
 [["Wholesale and Retail Trade","#4e9feb"],["Manufacturing","#41c6b7"],
  ["Leisure and hospitality","#fd9663"],["Business services","#a590f1"],
  ["Construction","#f37497"],["Education and Health","#76c874"],
@@ -1607,7 +1604,7 @@ flat_map(@months,rows => {
     map(zip_strict(@ordered,window(concat([0],@ends),2)),([r,pair]) =>
         [["key",@r:industry],["month",@r:month],["lo",first(@pair)],["hi",last(@pair)]])
 }) as @placed;
-@groups:split(@placed,@styles,"key") as @parts;
+@plot:data:split(@placed,@styles,"key") as @parts;
 map(@parts,p => {
     filter([@p:rows],rows => map(@rows,r => @r:month)==@x) as [@aligned];
     ["area",options(x=@x,low=map(@aligned,r => @r:lo),high=map(@aligned,r => @r:hi),
@@ -1731,7 +1728,7 @@ draw text([363,-38],"Months since January 2000",size=12,anchor="center");
 
 <!-- data formats -->
 ```hxs
-import("areas.hxs") as @areas;
+import("plot.hxs") as @plot;
 [["Tape","#7e9fff"],["Disc","#26bbb9"],["Other","#f5b45d"],
  ["Download","#a593ef"],["Vinyl","#ef82a1"],["Streaming","#8dce74"]] as @inks;
 map(group_by(@formats,r => @r:format),([key,rows]) => {
@@ -1743,7 +1740,7 @@ map(group_by(@formats,r => @r:format),([key,rows]) => {
     first(filter(@records,r => @r:revenue==@peak)):year as @year;
     [@year,@kind,options(x=map(@records,r => @r:year),y=@ys)]
 }) | sort_by(p => first(@p)) | reverse() as @series;
-@areas:stack(map(@series,p => last(@p))) as @bands;
+@plot:position:stack_area(map(@series,p => last(@p))) as @bands;
 map(zip_strict(@bands,@series),([band,s]) =>
     ["area",@band | with(fill=lookup(@inks,item(@s,1)))]) as @fills;
 map(@bands,b => ["line",options(x=@b:x,y=@b:low,
@@ -1866,7 +1863,7 @@ CD 的收入在 1999 年达到峰值，图中青色带在这一年最宽。订�
 
 <!-- data census -->
 ```hxs
-import("areas.hxs") as @areas;
+import("plot.hxs") as @plot;
 [["New England","#96baf9"],["Middle Atlantic","#4ecbc5"],["South Atlantic","#ffad79"],
  ["East South Central","#bca1ed"],["West South Central","#eb91ad"],
  ["East North Central","#80ca7e"],["West North Central","#e9c164"],
@@ -1877,7 +1874,7 @@ map(group_by(@census,r => @r:state),([name,rows]) => {
     sort_by(@records,r => @r:year) as @sorted;
     [@name,@region,options(x=map(@sorted,r => @r:year),y=map(@sorted,r => @r:population))]
 }) as @states;
-@areas:normalize(map(@states,s => last(@s))) as @bands;
+@plot:position:normalize_area(map(@states,s => last(@s))) as @bands;
 zip_strict(@bands,@states) as @pairs;
 map(@pairs,([b,s]) => ["area",@b | with(fill=lookup(@inks,item(@s,1)))]) as @fills;
 map(@bands,b => ["line",options(x=@b:x,y=@b:high,width=0.6,stroke="#283647")]) as @edges;
