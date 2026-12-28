@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Extract illustrated examples from docs/topics and docs/spec into data.js.
+"""Extract the illustrated specifications, chart guides and case studies into data.js.
 
-Every topic example has a figure. Specification chapters may also have
+Each guide and case study example has a figure. Specification chapters may also have
 standalone examples. Only code followed by a named figure enters the gallery.
-tests/topics.rs checks the SVGs and compiles the placeholder in topics/README.md
+tests/topics.rs checks the SVGs and compiles the example in maintenance/figures.md
 separately. This script needs no Rust toolchain.
 
-    $ python tools/gallery.py --src docs/topics
-    $ python tools/gallery.py --src /path/to/helixlang-main/docs/topics --check
+    $ python tools/gallery.py --src docs
+    $ python tools/gallery.py --src /path/to/helixlang-main/docs --check
 """
 
 import argparse
@@ -17,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-from figures import LONG_FENCE
+from figures import ILLUSTRATED, LONG_FENCE
 from handbook import ROOT, anchor, chapters, headings, title
 
 EXAMPLE = re.compile(
@@ -99,12 +99,28 @@ def figure_table(md, match):
     return sidecar
 
 
+# The first figures of both guides moved into the GC study. Keep their
+# published numbers and reserve that prefix when numbering the guides.
+GC_FIGURES = {"boxes": ("boxes",), "histogram": ("histogram", "histogram-series")}
+
+
+def figure_id(slug, number, label):
+    if slug == "gc-distribution":
+        for original, labels in GC_FIGURES.items():
+            if label in labels:
+                return f"{original}-{labels.index(label) + 1:02d}"
+    return f"{slug}-{number + len(GC_FIGURES.get(slug, ())):02d}"
+
+
 def build(src):
-    topics = Path(src).resolve()
+    docs = Path(src).resolve()
+    if docs.name == "topics":  # Older callers pass the case study directory.
+        docs = docs.parent
     pages, problems = [], []
     total = 0
     files = []
-    for directory in (topics.parent / "spec", topics):
+    for section in ILLUSTRATED:
+        directory = docs / section
         if not directory.is_dir():
             continue
         try:
@@ -114,7 +130,7 @@ def build(src):
     for md in files:
         text = md.read_text(encoding="utf-8")
         try:
-            blocks = example_blocks(text, require_figures=md.parent == topics)
+            blocks = example_blocks(text, require_figures=md.parent.name != "spec")
         except ValueError as error:
             problems.append(f"{md.name}: {error}")
             continue
@@ -146,10 +162,10 @@ def build(src):
                 continue
             body = code.rstrip("\n")
             item = {
-                "id": f"{md.stem}-{i:02d}",
+                "id": figure_id(md.stem, i, name),
                 "label": name,
                 "name": title(section),
-                "section": md.relative_to(topics.parent).as_posix() + "#" + anchor(section),
+                "section": md.relative_to(docs).as_posix() + "#" + anchor(section),
                 "code": body,
                 "svg": SCRIPT.sub("", svg).strip(),
                 "stmts": statements_of(body),
@@ -158,7 +174,7 @@ def build(src):
             try:
                 table = figure_table(md, match)
                 if table is not None:
-                    item["table"] = table.relative_to(topics.parent).as_posix()
+                    item["table"] = table.relative_to(docs).as_posix()
                     item["data"] = {"tables": {table.stem: table.read_text(encoding="utf-8")}}
             except (OSError, ValueError) as error:
                 problems.append(f"{md.name} ({name}): {error}")
@@ -171,7 +187,7 @@ def build(src):
 
 def data_js(pages, total):
     data = {
-        "generated": "from docs/topics and docs/spec",
+        "generated": "from docs/spec, docs/charts and docs/topics",
         "total": total,
         "pages": pages,
     }
@@ -186,7 +202,7 @@ def write_js(pages, total, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", default=str(ROOT / "docs/topics"))
+    ap.add_argument("--src", default=str(ROOT / "docs"))
     ap.add_argument("--out", default=str(ROOT / "target/pages/gallery/data.js"))
     ap.add_argument("--check", action="store_true", help="verify only, write nothing")
     ap.add_argument("--quiet", action="store_true")

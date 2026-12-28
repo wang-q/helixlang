@@ -54,7 +54,7 @@ fn shared_ranges_do_not_change_the_selected_observations() {
         draw @plot:facet:shared(@c,@x,@y) | line(data=@c:rows,x="x",y="y",error="err",stroke="accent");
     }}"#
     );
-    let data = table::read(include_str!("../docs/topics/shared.tsv")).unwrap();
+    let data = table::read(include_str!("../docs/charts/shared.tsv")).unwrap();
     let fig = compile_with(&src, &Vars::from([("shared".into(), data.rows)])).unwrap();
     assert_eq!(count(&fig, "Position"), 1);
     assert_eq!(count(&fig, "Response"), 2);

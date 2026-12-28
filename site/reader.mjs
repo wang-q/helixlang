@@ -1,4 +1,4 @@
-import {docs, indexManual, inlineMarkup, manualLink, search} from "./manual.mjs";
+import {docs, indexManual, inlineMarkup, manualLink, manualSection, search} from "./manual.mjs";
 
 const get = id => document.getElementById(id);
 const entries = get("entries"), query = get("query"), topic = get("topic");
@@ -216,7 +216,10 @@ async function load() {
     const reading = hash.startsWith("#manual/");
     get("lookup").hidden = reading;
     if (reading) {
-      read(decodeURIComponent(hash.slice(8)));
+      const id = decodeURIComponent(hash.slice(8));
+      const target = manualSection(chapters, id);
+      if (target !== id) history.replaceState(null, "", "#manual/" + target);
+      read(target);
     } else {
       document.title = "HelixLang · 手册";
       const params = new URLSearchParams(hash.split("?")[1]);

@@ -21,7 +21,7 @@
 其余图稿用 `--data` 读入上表所列的 TSV。例如把[第二段](#按字母倒序标频率)保存为 `rank.hxs`，在仓库根目录运行下列命令。
 
 ```console
-$ hxs rank.hxs --data docs/topics/bar/letters.tsv -o out/rank.svg
+$ hxs rank.hxs --data docs/charts/bar/letters.tsv -o out/rank.svg
 ```
 
 [画廊](../gallery/README.md)随图稿读入相应的表。按 G2 原例编号查图见[柱状图逐例对照](../design/19-layered-graphics.md#柱状图逐例对照)。
@@ -34,7 +34,7 @@ $ hxs rank.hxs --data docs/topics/bar/letters.tsv -o out/rank.svg
 ### 保留最短的柱
 
 [单系列柱形](../spec/chart.md#一列读数画一组柱)按表中次序排列 26 个字母。纵轴的 0.01 对应 20 个逻辑像素。
-若读数来自分组后的记录数，见[每个窗口的记录数](groups.md#每个窗口的记录数)。
+若读数来自分组后的记录数，见[每个窗口的记录数](../topics/groups.md#每个窗口的记录数)。
 
 ```hxs
 import("plot.hxs") as @plot;
@@ -165,7 +165,7 @@ draw chart([0,0],[960,280],x_axis=options(categorical=true),
 
 E 的频率是 0.12702，柱高 254.04。最右侧 Z 的频率只有 0.00074，柱高 1.48。缩小图时可改看条末的文字，不给小数值另设一个高度下限。
 
-也可以只保留从 `draw rect` 开始的部分，在仓库根目录运行 `hxs letters.hxs --data docs/topics/bar/letters.tsv`。
+也可以只保留从 `draw rect` 开始的部分，在仓库根目录运行 `hxs letters.hxs --data docs/charts/bar/letters.tsv`。
 文件名 `letters.tsv` 决定表名 `@letters`。两种写法的 `bar` 读取相同的列，生成相同的 SVG。
 
 ### 按字母倒序标频率
@@ -329,7 +329,7 @@ each zip_strict(range(0,count(@rows)),@values) as [@i,@v] {
 
 Z 的条长 2.96，`0.1%` 从横坐标 8.96 起写。E 的条长 508.08，`12.7%` 的右端在 502.08。
 换字号时，`width` 和 `text` 用同一字号。改变横轴范围或图宽时，同步改动每个百分点占的宽度。
-[基因长度](intervals.md#从区间转成长度)也按字宽决定标签位置。
+[基因长度](../topics/intervals.md#从区间转成长度)也按字宽决定标签位置。
 
 ### 给选中的字母加描边
 
@@ -481,7 +481,7 @@ E 仍在 D 和 F 之间，顶端仍在纵坐标 254.04。把键换成 `"Z"` 时�
 
 两个城市的读数都在 `rain` 列。[`@plot:data:split`](../INTEGRATIONS.md#按样式表组装柱形系列)按城市名取两组，每组保留表中的月份次序。
 颜色、柱位和图例按样式表的次序分配。两组同色时也能按位置分辨，第一条系列在左。
-若两组读数分别在两列，可[逐列写系列](groups.md#两列计数共用一条分类轴)。
+若两组读数分别在两列，可[逐列写系列](../topics/groups.md#两列计数共用一条分类轴)。
 
 <!-- data rain -->
 ```hxs
@@ -1686,7 +1686,7 @@ draw concat(@c,[["items",@items]]);
 <!-- /fig -->
 
 CA 最高的一根柱是 20 到 29 岁的 5,809,455 人。NY 的最高一项为 2,894,266，超过 FL 的 2,762,983。第三名和第四名互换，第五名 PA 和第六名 IL 也交换了位置。
-两个窗口的合计很接近时，选择方式还会改变入选名单，见[按总数取三个窗口](groups.md#总数最多的三个窗口)和[按单组取三个窗口](groups.md#单组记录最多的三个窗口)。
+两个窗口的合计很接近时，选择方式还会改变入选名单，见[按总数取三个窗口](../topics/groups.md#总数最多的三个窗口)和[按单组取三个窗口](../topics/groups.md#单组记录最多的三个窗口)。
 
 ### 从上往下读总人口
 
@@ -2986,7 +2986,7 @@ draw concat(@c,[["items",@items]]);
 
 第一行 CA 的首段为 5,038,433 除以 38,654,206，约占 13.03%。各行右端都在 100%，FL 仍在 NY 上方。
 这张图可比较年龄组成。要比较人口总数，读[人数图](#从上往下读总人口)。
-若表中已经给出百分数，可[直接画各段](composition.md#在同一行比较四种碱基)。
+若表中已经给出百分数，可[直接画各段](../topics/composition.md#在同一行比较四种碱基)。
 
 ## 零线两侧的读数
 
@@ -4223,7 +4223,7 @@ each zip_strict(range(0,@n),@data,@ends) as [@i,@c,@end] {
 
 Auburn 有 7120 人，四地共 16000 人，第一列占宽度的 44.5%，右边界在横坐标 356。
 其中 Almond lovers 有 3840 人，占当地的 53.93%，第一格的面积占整图的 24%。
-对照[等宽列](groups.md#先比较各窗口的组成)和[变宽列](groups.md#用宽度表示窗口总数)，同样的组内比例可以对应不同的面积。
+对照[等宽列](../topics/groups.md#先比较各窗口的组成)和[变宽列](../topics/groups.md#用宽度表示窗口总数)，同样的组内比例可以对应不同的面积。
 
 把 Auburn 的 3840 换成负数，`row_by_key(if(@ok,[@entry],[]),…)` 会报 `Table has no row`，并带出 `Auburn, AL`。
 这里的 `@ok` 检查整个市场的四行数据。`map` 的序号指第几个市场，按市场名回查四行才能定位负数。

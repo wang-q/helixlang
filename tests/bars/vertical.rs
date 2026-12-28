@@ -22,11 +22,11 @@ fn one_series_keeps_the_centers_when_the_value_column_changes() {
 fn inline_letters_match_the_tsv_before_and_after_rendering() {
     use helixlang::{execute, execute_with, svg};
 
-    let source = example("topics/bar", "letter-frequency");
+    let source = example("charts/bar", "letter-frequency");
     let drawing = after_table(&source, "letters");
     // Compare unrounded values by name. The TSV reader sorts record keys.
     let values = "map(@letters,r => [@r:letter,@r:frequency])";
-    let vars = data("letters", &doc("topics/bar/letters.tsv"));
+    let vars = data("letters", &doc("charts/bar/letters.tsv"));
     let inline = execute(&format!("{source}\n{values}")).unwrap();
     let external = execute_with(&format!("{drawing}\n{values}"), &vars).unwrap();
     assert_eq!(inline.result, external.result);
@@ -68,10 +68,10 @@ fn only_zero_height_is_omitted() {
 
 #[test]
 fn two_cities_share_an_axis_but_only_stacks_share_a_slot() {
-    let side = example("topics/bar", "monthly-pairs");
-    let stack = example("topics/bar", "monthly-stack");
+    let side = example("charts/bar", "monthly-pairs");
+    let stack = example("charts/bar", "monthly-stack");
     assert_eq!(side.replace("stacked=false", "stacked=true"), stack);
-    let tsv = doc("topics/bar/rain.tsv");
+    let tsv = doc("charts/bar/rain.tsv");
     let vars = data("rain", &tsv);
     let fig = compile_with(&side, &vars).unwrap();
     let pairs = bars(&fig, 560.);
@@ -194,9 +194,9 @@ fn population_orders_complete_states_before_selecting_the_top_six() {
                 assert_eq!(total, 38654206);
             }
         }
-        let changed = doc("topics/bar/population.tsv")
+        let changed = doc("charts/bar/population.tsv")
             .replace("AL\t<10\t598478", "AL\t<10\t5900000");
-        let src = example("topics/bar", slug);
+        let src = example("charts/bar", slug);
         let fig = compile_with(&src, &data("population", &changed)).unwrap();
         assert_eq!(texts(&fig)[0], if stacked { "CA" } else { "AL" });
     }
@@ -261,8 +261,8 @@ fn long_and_wide_tables_have_identical_bars_in_both_orientations() {
 
 #[test]
 fn complete_styles_and_incomplete_groups_keep_distinct_meanings() {
-    let tsv = doc("topics/bar/rain.tsv");
-    let side = example("topics/bar", "monthly-pairs");
+    let tsv = doc("charts/bar/rain.tsv");
+    let side = example("charts/bar", "monthly-pairs");
     let vars = data("rain", &tsv);
     let same = compile_with(&side.replace("\"warm\"", "\"accent\""), &vars).unwrap();
     assert_eq!(
@@ -312,7 +312,7 @@ fn complete_styles_and_incomplete_groups_keep_distinct_meanings() {
 
 #[test]
 fn missing_population_cells_states_and_series_are_independent() {
-    let tsv = doc("topics/bar/population.tsv");
+    let tsv = doc("charts/bar/population.tsv");
     for (absent, count) in [("TX\t20-29\t", 467), ("TX\t", 459), ("\t20-29\t", 416)] {
         let partial = tsv
             .lines()
@@ -324,12 +324,12 @@ fn missing_population_cells_states_and_series_are_independent() {
                 // The worked example explicitly pairs nine colors with nine groups.
                 assert!(
                     compile_with(
-                        &example("topics/bar", slug),
+                        &example("charts/bar", slug),
                         &data("population", &partial)
                     )
                     .is_err()
                 );
-                let src = example("topics/bar", slug).replace("\"#93d394\",", "");
+                let src = example("charts/bar", slug).replace("\"#93d394\",", "");
                 let fig = compile_with(&src, &data("population", &partial)).unwrap();
                 assert_eq!(bars(&fig, w).len(), count);
                 assert!(!texts(&fig).contains(&"20-29"));

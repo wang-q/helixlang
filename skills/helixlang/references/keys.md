@@ -25,7 +25,7 @@
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r`、`fit`、`text` / `math`、`min` 互斥 | 无 | 289 |
 | `startborder` / `endborder` | 闭合路径名。开口 `line` 支持直线和直角折线，沿首段或末段求交。`curve` 取端点到相邻控制点的线段，开口 `spline` 取端点到相邻插值点的线段，先移动端点再生成曲线。多个交点取最靠近线段另一端的一个。没有交点或两点连接线裁短后反向、缩成一点时报错，裁短后的路径可用 `on_path("名字",t)` 取点 | 无 | 290 |
 | `take` | 单个方向词 `above` / `below` / `left` / `right`（仅 `meet`）：多个交点按这个方向选一个 | 只有一个交点时无 | 291 |
-| `wave` | 在装饰选项组里用 `wave=true` 选正弦波。直接用于折线时给两个有限正数 `[振幅,波长]`（仅两点的开口 `line`）：把这段直线画成蛇形，PGF 的 `decoration=snake`；与非零 `corner` 互斥，`corner=0` 或全零列表不磨角。相对线长太细、需要超过 100,000 个采样点时，增大波长 | 不写即直线 | 292 |
+| `wave` | 在装饰选项组里用 `wave=true` 选正弦波。两点的开口 `line` 可直接给两个有限正数 `[振幅,波长]`，沿弦排完整周期，余段画直线。默认箭头沿弦向外，[沿弦裁短](spec/arrows.md#描边如何裁短)的总量须小于弦长。与非零 `corner` 互斥，`corner=0` 或全零列表不磨角。采样点超过 100,000 时需增大波长 | 不写即直线 | 292 |
 | `decorate` | 沿单条路径按弧长重复图案，可选 `zigzag`、`wave`、`square`、`coil`（见下文） | 不装饰 | 293 |
 | `zigzag` | 标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 | 294 |
 | `arrow` | `"start"`、`"end"`、`"both"`、`"none"` 或 `tip("Stealth")` 等箭头规格，多支用数组。只在开口的 `line`、`curve`、`spline`、`bend`、`parabola`、`brace` 和无填充的 `arc` 上启用 | `"none"` | 295 |

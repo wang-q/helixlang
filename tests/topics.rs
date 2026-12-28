@@ -1,5 +1,6 @@
-//! Data examples in `docs/topics/` have figures. Chapters in `docs/spec/`
-//! can mix such figures with standalone examples checked by `tests/parse.rs`.
+//! Chart guides in `docs/charts/` and studies in `docs/topics/` pair every example
+//! with a figure. Chapters in `docs/spec/` can mix such figures with standalone
+//! examples checked by `tests/parse.rs`.
 //!
 //! The picture is **not** pasted. It is written by this file from the code above
 //! it, so the two cannot disagree: the code block is the only copy, the SVG is a
@@ -49,10 +50,10 @@ fn dir(section: &str) -> PathBuf {
         .join(section)
 }
 
-/// Topic pages and illustrated specification chapters, excluding the indexes.
+/// All illustrated chapters, excluding the indexes.
 fn pages() -> Vec<PathBuf> {
     let mut out = Vec::new();
-    for section in ["topics", "spec"] {
+    for section in ["spec", "charts", "topics"] {
         for entry in std::fs::read_dir(dir(section)).unwrap() {
             let path = entry.unwrap().path();
             if path.extension().is_none_or(|ext| ext != "md")
@@ -222,13 +223,14 @@ fn only_standalone_spec_examples_can_omit_a_figure() {
     assert_eq!(figures.len(), 1);
     assert_eq!(figures[0].code, "draw line([0,0],[1,1]);\n");
     assert!(scan(topic, &page).is_err());
+    assert!(scan(Path::new("docs/charts/example.md"), &page).is_err());
     assert!(scan(spec, &format!("{plain}{OPEN}edge -->\n")).is_err());
     assert!(scan(spec, &format!("{plain}{CLOSE}\n")).is_err());
 }
 
 #[test]
 fn a_table_marker_only_applies_to_the_next_figure() {
-    let path = Path::new("docs/topics/example.md");
+    let path = Path::new("docs/charts/example.md");
     let pair = "```hxs\nx\n```\n<!-- fig first -->\n<!-- /fig -->\n";
     let page = format!(
         "<!-- data rain -->\n{pair}{}",
@@ -258,8 +260,15 @@ fn a_table_marker_only_applies_to_the_next_figure() {
 /// Each illustrated page needs at least one complete example.
 #[test]
 fn every_illustrated_page_has_paired_figures() {
-    let mut seen = 0;
-    for path in pages() {
+    let files = pages();
+    for section in ["spec", "charts", "topics"] {
+        let folder = dir(section);
+        assert!(
+            files.iter().any(|p| p.starts_with(&folder)),
+            "no figures in docs/{section}"
+        );
+    }
+    for path in files {
         let page = read(&path);
         let figs =
             scan(&path, &page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
@@ -268,19 +277,21 @@ fn every_illustrated_page_has_paired_figures() {
             "{} 一个例子都没有：这一页要么还没写，要么应该删掉",
             path.display()
         );
-        seen += figs.len();
     }
-    assert!(seen > 0, "no figures in docs/spec or docs/topics");
 }
 
-/// The README shows the page format with a placeholder SVG, so only its code
-/// is compiled. The illustrated pages have byte-for-byte checks below.
+/// The maintenance guide demonstrates the format with a placeholder SVG.
+/// Check only its code here. The illustrated pages have byte-for-byte checks below.
 #[test]
-fn readme_example_compiles_without_a_golden() {
-    let path = dir("topics").join("README.md");
+fn maintenance_example_compiles_without_a_golden() {
+    let path = dir("maintenance").join("figures.md");
     let page = read(&path);
     let figs = scan(&path, &page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
-    assert_eq!(figs.len(), 1, "README 应该只有一段结构示例");
+    assert_eq!(
+        figs.len(),
+        1,
+        "expected a single example of the figure format"
+    );
     let fig = &figs[0];
     compile(&fig.code).unwrap_or_else(|diags| {
         panic!(

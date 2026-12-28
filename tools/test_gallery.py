@@ -14,7 +14,7 @@ class GalleryPages(unittest.TestCase):
         self.assertEqual(block[2], "real")
 
     def test_gallery_links_keep_their_figures_across_manuals(self):
-        pages, _, problems = build(Path(__file__).resolve().parents[1] / "docs/topics")
+        pages, _, problems = build(Path(__file__).resolve().parents[1] / "docs")
         self.assertEqual(problems, [])
         # Published editor links use page and position. New figures can follow these.
         published = {
@@ -62,8 +62,6 @@ class GalleryPages(unittest.TestCase):
             "windows": "gc-windows",
             "gaps": "gaps",
             "groups": "grouped-panels",
-            "boxes": "boxes",
-            "histogram": "histogram",
             "composition": "composition-panels",
             "intervals": "gene-spans gene-structure",
             "synt": "synteny-blocks",
@@ -74,6 +72,35 @@ class GalleryPages(unittest.TestCase):
                 labels = names.split()
                 self.assertEqual([(f["id"], f["label"]) for f in page["figs"][:len(labels)]],
                                  [(f"{slug}-{i:02d}", label) for i, label in enumerate(labels, 1)])
+
+        # The GC study now owns the first examples of two chart guides.
+        by_slug = {p["slug"]: p["figs"] for p in pages}
+        for slug, names, moved in [
+            ("boxes", "boxes box grouped-box boxplot boxplot-outlier grouped-boxplot-outlier "
+                      "boxplot-1d polar-box density violin violin-polar", 1),
+            ("histogram", "histogram histogram-series histogram-widths histogram-binwidth "
+                          "histogram-stacked binx binx-color poisson", 2),
+        ]:
+            study = [f for f in by_slug["gc-distribution"] if f["id"].startswith(slug + "-")]
+            self.assertEqual(len(study), moved)
+            labels = names.split()
+            figures = study + by_slug[slug]
+            self.assertEqual([(f["id"], f["label"]) for f in figures[:len(labels)]],
+                             [(f"{slug}-{i:02d}", label) for i, label in enumerate(labels, 1)])
+
+    def test_chart_examples_need_figures_and_distinct_page_names(self):
+        with TemporaryDirectory() as tmp:
+            docs = Path(tmp)
+            source = "# Samples\n\n## One point\n\n```hxs\ndraw point([0,0],dot=true);\n```\n"
+            pair = source + "<!-- fig pt -->\n<svg/>\n<!-- /fig -->\n"
+            for name in ("charts", "topics"):
+                folder = docs / name
+                folder.mkdir()
+                (folder / "README.md").write_text("[One](one.md)\n", encoding="utf-8")
+                (folder / "one.md").write_text(pair, encoding="utf-8")
+            self.assertRegex(str(build(docs)[2]), "Duplicate.*slug")
+            (docs / "charts/one.md").write_text(source, encoding="utf-8")
+            self.assertRegex(str(build(docs)[2]), "figure markers")
 
     def test_one_table_per_figure_and_the_page_default(self):
         with TemporaryDirectory() as tmp:

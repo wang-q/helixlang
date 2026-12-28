@@ -10,7 +10,7 @@ import tempfile
 
 import gallery
 import package_wasm
-from figures import canvas
+from figures import ILLUSTRATED, canvas
 from handbook import ROOT, chapters, validate_links
 
 
@@ -24,9 +24,10 @@ def indexes(docs, pages):
         ("教程", chapters(docs / "tutorials")),
         ("语言与函数", [docs / "HELIXLANG.md", docs / "FUNCTIONS.md"]),
         ("规范分册", chapters(docs / "spec")),
-        ("数据作图案例", chapters(docs / "topics")),
+        ("图形与画法", chapters(docs / "charts")),
+        ("数据分析案例", chapters(docs / "topics")),
         ("使用与集成", [docs / "HXS-STYLE.md", docs / "LESSONS.md", docs / "INTEGRATIONS.md",
-                       docs / "gallery/README.md"]),
+                       docs / "gallery/README.md", docs / "maintenance/figures.md"]),
         ("语言设计", [docs / "GRAMMAR.md", docs / "DESIGN.md"]),
     ]:
         for path in paths:
@@ -51,10 +52,10 @@ def indexes(docs, pages):
     for path, topic in files.items():
         file = path.relative_to(docs).as_posix()
         text = path.read_text(encoding="utf-8")
-        if path.parent.name in ("topics", "spec") and path.name != "README.md":
+        if path.parent.name in ILLUSTRATED and path.name != "README.md":
             # The reader inserts both the source and the SVG at this location.
             pieces, start = [], 0
-            for block in gallery.example_blocks(text, require_figures=path.parent.name == "topics"):
+            for block in gallery.example_blocks(text, require_figures=path.parent.name != "spec"):
                 if not block[2]:
                     continue
                 figure = figures.pop((file, block[2]))
@@ -86,7 +87,7 @@ def build_site(dest):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
 
-    pages, total, problems = gallery.build(dest / "topics")
+    pages, total, problems = gallery.build(dest)
     if problems or not total:
         raise ValueError("\n".join(problems) or "No gallery examples found")
     catalog, reference = indexes(dest, pages)

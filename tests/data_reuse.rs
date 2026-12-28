@@ -53,7 +53,9 @@ fn vars(text: &str) -> Vars {
 fn window_summaries_cover_the_same_records() {
     let mut total = 0;
     let groups = include_str!("../docs/topics/groups.tsv").lines().skip(1);
-    let boxes = include_str!("../docs/topics/boxes.tsv").lines().skip(1);
+    let boxes = include_str!("../docs/topics/gc-distribution/boxes.tsv")
+        .lines()
+        .skip(1);
     assert_eq!(boxes.clone().count(), groups.clone().count());
     for (summary, counts) in boxes.zip(groups) {
         let fields: Vec<_> = summary.split('\t').collect();
@@ -72,7 +74,7 @@ fn window_summaries_cover_the_same_records() {
         total += n;
     }
     let mut cumulative = 0;
-    for (i, row) in include_str!("../docs/topics/histogram.tsv")
+    for (i, row) in include_str!("../docs/topics/gc-distribution/histogram.tsv")
         .lines()
         .skip(1)
         .enumerate()

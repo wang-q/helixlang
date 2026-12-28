@@ -230,7 +230,7 @@ fn first_year_is_at_the_top_and_short_text_moves_outside() {
     }
     let tsv = "letter\tfrequency\nA\t0.052\nZ\t0.002\n";
     let changed = compile_with(
-        &example("topics/bar", "rank-letters"),
+        &example("charts/bar", "rank-letters"),
         &data("letters", tsv),
     )
     .unwrap();
@@ -268,9 +268,9 @@ fn each_population_boundary_uses_the_original_count_and_rank() {
             }
         }
         let changed =
-            doc("topics/bar/population.tsv").replace("TX\t<10\t3983091", "TX\t<10\t0");
+            doc("charts/bar/population.tsv").replace("TX\t<10\t3983091", "TX\t<10\t0");
         let fig2 =
-            compile_with(&example("topics/bar", slug), &data("population", &changed))
+            compile_with(&example("charts/bar", slug), &data("population", &changed))
                 .unwrap();
         assert_eq!(bars(&fig2, 640.).len(), 467);
     }
@@ -278,8 +278,8 @@ fn each_population_boundary_uses_the_original_count_and_rank() {
 
 #[test]
 fn missing_age_groups_are_never_filled_from_a_remainder() {
-    let src = example("topics/bar", "state-shares");
-    let tsv = doc("topics/bar/population.tsv");
+    let src = example("charts/bar", "state-shares");
+    let tsv = doc("charts/bar/population.tsv");
     for bad in [
         tsv.replace("AL\t<10\t598478\n", ""),
         tsv.replace("AL\t<10\t598478", "AL\t10-19\t598478"),

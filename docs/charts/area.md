@@ -15,7 +15,7 @@
 例如把七月的图稿保存为 `july.hxs`，在仓库根目录运行下面的命令。
 
 ```console
-$ hxs july.hxs --data docs/topics/area/july.tsv -o out/july.svg
+$ hxs july.hxs --data docs/charts/area/july.tsv -o out/july.svg
 ```
 
 原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#面积图逐例对照)。

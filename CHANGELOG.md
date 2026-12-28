@@ -147,7 +147,7 @@ each @xs as @x {
   mark for samples and legends.
 - Use `--columns` for numeric scatter and area tables. Rust callers can
   pass `Var::Columns` from `table::read_columns`. The
-  [examples](docs/topics/README.md) include a million-site Manhattan plot.
+  [Manhattan plot guide](docs/charts/manhattan.md) includes a million-site example.
 - `bin_counts` and `gaussian_kde` support one or two dimensions.
   The plot library includes distribution and interval plots, linear
   regression and diagnostics, local smoothing, survival estimates and
@@ -170,6 +170,9 @@ each @xs as @x {
   named `word`, `point` or `polyline`.
 - Search the online manual by heading, text, figure name or source. Each
   illustrated example links to the gallery and the editor with its data.
+  Browse [chart guides](docs/charts/README.md) by chart type and
+  [case studies](docs/topics/README.md) by dataset. Existing gallery
+  and editor links keep their figure IDs.
   Build the site in `target/pages/` with `python tools/pages.py`.
 
 ## 0.3.2 - 2026-12-17

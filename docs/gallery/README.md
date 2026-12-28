@@ -9,7 +9,7 @@
 | 视图 | 内容 |
 | --- | --- |
 | 在线编译 | 编辑 `.hxs`，查看图形、返回值和诊断 |
-| 画廊 | 对照[规范分册](../spec/README.md)和[数据案例](../topics/README.md)中的图与代码 |
+| 画廊 | 对照[规范分册](../spec/README.md)、[图形指南](../charts/README.md)和[数据分析案例](../topics/README.md)中的图与代码 |
 | 横评 | 对照直接写 SVG、用 TikZ 和用 HelixLang 画出的五类图 |
 | 代码量 | 比较四份示例中 SVG 和 HelixLang 源码的行数与字符数 |
 
@@ -29,13 +29,13 @@
 
 ### 带表格的图稿
 
-1. 在手册里搜索 `monthly-pairs`，打开[比较同一个月的两项读数](../topics/bar.md#比较同一个月的两项读数)。
+1. 在手册里搜索 `monthly-pairs`，打开[比较同一个月的两项读数](../charts/bar.md#比较同一个月的两项读数)。
    点图下的「在线编译」，或从画廊卡片点「编辑器」。两处都载入双城降雨表，图稿用 `@rain` 取各月读数。
 2. 把 `stacked=false` 改成 `stacked=true`。原来一月的两根柱并排，改后下段高 18.9，上段高 12.4，
-   顶端在 31.3，见[比较接缝和顶端](../topics/bar.md#比较接缝和顶端)。
+   顶端在 31.3，见[比较接缝和顶端](../charts/bar.md#比较接缝和顶端)。
    编辑前可以点「来自 …」回到原卡片。改动源码后，这个链接消失，表格仍在。
 3. 在本机重画时，将编辑器中的源码保存为 `rain.hxs`，从手册图下下载
-   [rain.tsv](../topics/bar/rain.tsv)，放在同一目录。进入该目录运行下列命令。
+   [rain.tsv](../charts/bar/rain.tsv)，放在同一目录。进入该目录运行下列命令。
 
 ```console
 $ hxs rain.hxs --data rain.tsv -o rain.svg
@@ -79,10 +79,10 @@ $ hxs rain.hxs --data rain.tsv -o rain.svg
 
 ### 从目录到图例
 
-[教程](../tutorials/README.md)、[规范分册](../spec/README.md)和[数据案例](../topics/README.md)
-各按目录页里同级文章的链接顺序排列。多次链接到同一篇的不同小节时，取第一次出现的位置。
-画廊依次收录规范和案例中带图的文章。新增一篇案例时，在案例表里登记一次即可。
-标题、说明和源码都取自文章，标签取自 `fig` 注释，表格按[添加示例](../topics/README.md#添加示例)的规则读取。
+手册把[教程](../tutorials/README.md)、[规范分册](../spec/README.md)、[图形与画法](../charts/README.md)和[数据分析案例](../topics/README.md)分开排列。
+各组文章的次序取自目录页里同级文章的链接。多次链接到同一篇的不同小节时，取第一次出现的位置。
+画廊依次收录规范分册、图形指南和数据分析案例中的插图。标题、说明和源码都取自文章，
+标签取自 `fig` 注释，表格按[给图稿配表](../maintenance/figures.md#给图稿配表)的规则读取。
 
 | 构建结果 | 取值与用途 |
 | --- | --- |
@@ -91,10 +91,10 @@ $ hxs rain.hxs --data rain.tsv -o rain.svg
 | `gallery/data.js` | 同一批示例的源码、SVG、指令、行数和编译输入，供画廊和编辑器读取 |
 | `gallery/hxswasm.wasm` | `tools/package_wasm.py` 用锁定的依赖编译，和独立技能包使用同一份文件 |
 
-图号由文件主名和篇内带图示例的序号组成。单独的代码块、教程摘录和用于说明写法的围栏不占图号。
-例如 `bar-04` 的图名为 `monthly-pairs`，对应 `topics/bar.md#比较同一个月的两项读数`，使用
-[双城降雨表](../topics/bar/rain.tsv)。同一小节里可以有多幅图，每幅图有自己的画廊和编辑器链接。
-新增示例时把它放在已发布的图例之后，保留原有图号。
+每幅图有一个全站唯一的[图号](../maintenance/figures.md#更新页面和画廊)。
+例如 `bar-04` 的图名为 `monthly-pairs`，对应 `charts/bar.md#比较同一个月的两项读数`，使用
+[双城降雨表](../charts/bar/rain.tsv)。同一小节里可以有多幅图，每幅图有自己的画廊和编辑器链接。
+已移到其他文章的图保留原图号。打开带图号的画廊链接时，页面按图号定位到当前文章。
 
 ### 构建与核对
 
@@ -137,7 +137,7 @@ $ python3 tools/gallery.py --check
 比较追踪来源前后的结果和诊断。另核对默认图稿、变量着色、错误位置以及每张卡片的 SVG。
 
 [原生测试](../../tests/topics.rs)和 [WASM 测试](../../skills/helixlang/maintain/verify_golden.mjs)分别逐字节核对全部画廊插图。
-[添加示例](../topics/README.md#添加示例)中的结构示例只检查能否编译。
+[添加示例](../maintenance/figures.md#添加示例)中的结构示例只检查能否编译。
 
 ### 横评与代码量示例表
 
@@ -196,9 +196,9 @@ JSON 整数字面量按整数读取，带小数点或指数的数按浮点数读
 [多文件图稿](../INTEGRATIONS.md#多文件图稿)用 `entry` 指定源码缓冲区对应的入口文件名，
 `files` 按文件名给出其余文件的源码。传入 `files` 时必须给出 `entry`，不能在 `files` 里重复入口。
 
-若分册或案例旁有同名 TSV，例如 [chart.tsv](../spec/chart.tsv) 或 [gaps.tsv](../topics/gaps.tsv)，
+若文章旁有同名 TSV，例如 [chart.tsv](../spec/chart.tsv) 或 [gaps.tsv](../topics/gaps.tsv)，
 `tools/gallery.py` 默认把这张表放在该页每张卡片的 `data` 中。
-[按图指定表格](../topics/README.md#添加示例)时，卡片只带指定的表。
+[按图指定表格](../maintenance/figures.md#给图稿配表)时，卡片只带指定的表。
 技能包的 [render.mjs](../../skills/helixlang/tools/render.mjs) 将 `--data` 指定的表打包给同一入口。
 [自测](../../skills/helixlang/tools/selftest.mjs)逐字节核对带表格的 SVG。构建与分发见[维护说明](../../skills/helixlang/maintain/README.md)。
 

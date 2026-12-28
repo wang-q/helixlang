@@ -76,33 +76,46 @@ class HandbookTests(unittest.TestCase):
 
     def test_illustrated_sections_have_exactly_one_entry_per_figure(self):
         docs = Path(__file__).resolve().parents[1] / "docs"
-        pages, total, errors = build(docs / "topics")
+        pages, total, errors = build(docs)
         self.assertEqual(errors, [])
         catalog, reference = indexes(docs, pages)
         self.assertEqual(len(catalog), total)
         self.assertEqual(len({item["id"] for item in catalog}), total)
-        for folder in ("spec", "topics", "tutorials"):
+        for folder in ("spec", "charts", "topics", "tutorials"):
             self.assertEqual([key for key in reference if key.startswith(folder + "/")],
                              [path.relative_to(docs).as_posix() for path in chapters(docs / folder)])
         self.assertIn("HELIXLANG.md", reference)
         self.assertIn("FUNCTIONS.md", reference)
         self.assertNotIn("design/README.md", reference)
         self.assertNotIn("maintenance/README.md", reference)
+        self.assertIn("````text", reference["maintenance/figures.md"]["text"])
+        self.assertNotIn("<!-- example ", reference["maintenance/figures.md"]["text"])
         for path in (docs / "tutorials").glob("*.png"):
             width, height = reference["tutorials/" + path.stem + ".md"]["preview"]
             self.assertGreater(width, 0)
             self.assertGreater(height, 0)
-        self.assertIn("````text", reference["topics/README.md"]["text"])
-        self.assertNotIn("<!-- example ", reference["topics/README.md"]["text"])
+        for folder, category in [("charts", "图形与画法"), ("topics", "数据分析案例")]:
+            chapter = reference[f"{folder}/README.md"]
+            self.assertEqual(chapter["topic"], category)
+            self.assertNotIn("<!-- example ", chapter["text"])
+        by_id = {item["id"]: item for item in catalog}
+        for key in ("boxes-01", "histogram-01", "histogram-02"):
+            fig = by_id[key]
+            self.assertEqual(fig["slug"], "gc-distribution")
+            self.assertTrue(fig["section"].startswith("topics/gc-distribution.md#"))
+            self.assertEqual(fig["table"], "topics/gc-distribution/" + key.split("-")[0] + ".tsv")
+        for key in ("boxes-03", "histogram-03"):
+            self.assertNotIn("table", by_id[key])
+            self.assertTrue(by_id[key]["section"].startswith("charts/"))
         bar = next(item for item in catalog if item["id"] == "bar-04")
         self.assertEqual(bar["topic"], "柱状图与条形图")
         self.assertEqual(bar["name"], "比较同一个月的两项读数")
         self.assertEqual(bar["label"], "monthly-pairs")
-        self.assertEqual(bar["section"], "topics/bar.md#比较同一个月的两项读数")
+        self.assertEqual(bar["section"], "charts/bar.md#比较同一个月的两项读数")
         self.assertIn("@rain", bar["source"])
-        self.assertEqual(bar["table"], "topics/bar/rain.tsv")
+        self.assertEqual(bar["table"], "charts/bar/rain.tsv")
         self.assertNotIn("table", next(item for item in catalog if item["id"] == "bar-01"))
-        chapter = reference["topics/bar.md"]["text"]
+        chapter = reference["charts/bar.md"]["text"]
         self.assertIn("<!-- example bar-04 -->", chapter)
         self.assertNotIn("<svg", chapter)
         self.assertNotIn("<!-- data rain -->", chapter)

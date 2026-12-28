@@ -93,7 +93,7 @@ fn each_cell_area_measures_its_fraction_of_all_four_markets() {
     }
     close(left, 800.);
     close(area, 1.);
-    let tsv = doc("topics/bar/markets.tsv");
+    let tsv = doc("charts/bar/markets.tsv");
     let fig = redraw("bar/markets", "market-area", &tsv.replace("3840", "0"));
     assert_eq!(rects(&fig).len(), 15);
     let empty = tsv

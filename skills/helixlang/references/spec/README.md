@@ -18,8 +18,8 @@ count(@xs)
 
 ## 规范目录
 
-分册把绘图规则和可运行的图例放在一起。按数据选择画法见[数据作图案例](https://github.com/wang-q/helixlang/blob/main/docs/topics/README.md#按数据选图)，
-按步骤完成整幅图见[教程](https://github.com/wang-q/helixlang/blob/main/docs/tutorials/README.md)。
+分册把绘图规则和可运行的图例放在一起。按图形种类查画法见[图形与画法](https://github.com/wang-q/helixlang/blob/main/docs/charts/README.md)，
+从原始记录制表和读图见[数据分析案例](https://github.com/wang-q/helixlang/blob/main/docs/topics/README.md)，按步骤完成整幅图见[教程](https://github.com/wang-q/helixlang/blob/main/docs/tutorials/README.md)。
 
 ### 程序与输入
 
@@ -75,5 +75,5 @@ HelixLang 在此基础上提供绘图函数、命名参数、绘图指令和输�
 3. 作图成功时，分别核对可见图形、命名位置、路径、文字、画框和绘制次序。调用方请求来源时，再核对[语句位置与循环序号](rendering.md#源码位置)。
 4. 失败时核对原因和原文行列。脚本依赖的退出状态和输出文件见[接口与版本](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#接口与版本)。
 
-[规范测试](https://github.com/wang-q/helixlang/blob/main/tests/spec.rs)直接读取核验用例与诊断示例。[文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)执行本页和分册中的图稿，[命令行测试](https://github.com/wang-q/helixlang/blob/main/tests/cli.rs)核对写出结果。[插图测试](https://github.com/wang-q/helixlang/blob/main/tests/topics.rs)逐字节核对规范与案例中的 SVG。
+[规范测试](https://github.com/wang-q/helixlang/blob/main/tests/spec.rs)直接读取核验用例与诊断示例。[文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)执行本页和分册中的图稿，[命令行测试](https://github.com/wang-q/helixlang/blob/main/tests/cli.rs)核对写出结果。[插图测试](https://github.com/wang-q/helixlang/blob/main/tests/topics.rs)逐字节核对规范、图形指南和数据分析案例中的 SVG。
 [跨宿主联测](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/helixexpr.md#跨宿主联测)核对公共程序的计算结果。

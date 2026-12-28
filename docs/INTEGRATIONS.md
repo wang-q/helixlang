@@ -240,7 +240,7 @@ draw chart([0,0],[200,100])
 
 `@plot:data:split(rows,styles,g)` 按样式表次序取组。前两项是记录数组，`g` 是数据表中分组列的名称。分组列和样式表的 `key` 都用文本，区分大小写，不把数字转换成文本。
 
-将下面的入口保存为 `main.hxs`，把[六行样本](topics/shared.tsv)放在同一目录，运行 `hxs main.hxs --data shared.tsv`。
+将下面的入口保存为 `main.hxs`，把[六行样本](charts/shared.tsv)放在同一目录，运行 `hxs main.hxs --data shared.tsv`。
 
 ```hxs
 import("plot.hxs") as @plot;
@@ -390,14 +390,14 @@ draw @plot:geom:trail(@b,[4],"warm");
 
 - `@plot:data:runs(rows,valid)` 对每一行按顺序调用一次一元函数 `valid`，按[表达式的真假规则](spec/programs.md)判断是否保留。
   相邻的有效行组成一个非空数组，结果按原序排列。没有有效行时返回 `[]`，输入数组为 `null` 时返回 `null`。
-  要保留零读数，明确检查 `not is_null(@v)`，直接用 `@v` 判断会丢掉零。是否[补连缺口](topics/line.md#每年第一季度留空)由图稿决定。
+  要保留零读数，明确检查 `not is_null(@v)`，直接用 `@v` 判断会丢掉零。是否[补连缺口](charts/line.md#每年第一季度留空)由图稿决定。
 - `@plot:geom:trail(points,widths,ink)` 返回一个可绘制的匿名组。两个数组须等长。每个点是两个有限数值组成的数组，全宽须为有限的非负数。
   先按绘图坐标的法向放置两边，再用半宽作半径在接缝和两端补圆。相邻点重合时省去四边形，宽度为零时省去圆，两端都为零时整段不画。
-  点和宽度都以组内坐标计，随组缩放。用不透明色时接缝和线身同色，半透明色在重叠处会加深。见[变宽折线](topics/line.md#两端的宽度)。
+  点和宽度都以组内坐标计，随组缩放。用不透明色时接缝和线身同色，半透明色在重叠处会加深。见[变宽折线](charts/line.md#两端的宽度)。
 - `@plot:position:spread(ys,gap,lo,hi)` 返回与输入顺序相同的文字中心纵坐标。先按高度稳定排序，从下向上保证中心间距，再从上向下推回上界以内。
   各项须为有限数值，间距须为正，闭区间须能容纳相应数量的中心。空数组返回 `[]`，`ys` 为 `null` 时返回 `null`。
   相邻位置因舍入而重合时也报错。[显著性标注](#显著性与位点)中的 `@plot:position:labels(ys,lo,hi,gap)` 复用这个排列方法，间距参数在末尾。
-  上例返回 `[44,20,32]`。只有[文字和引线](topics/line.md#两个年份分别排字)使用这些位置，折线仍使用原值。
+  上例返回 `[44,20,32]`。只有[文字和引线](charts/line.md#两个年份分别排字)使用这些位置，折线仍使用原值。
 
 ### 面积堆叠
 
@@ -413,15 +413,15 @@ draw chart([0,0],[180,80])
     | area(@b | with(fill="warm"));
 ```
 
-第一层的上界和第二层的下界同为 `[2,3,1]`，第二层的上界是 `[3,4,4]`。把 `@plot:position:stack_area` 换成 `@plot:position:normalize_area`，各列的累计值再除以该列的总数，分界变成 `[2/3,3/4,1/4]`，最上沿等于 1。要标成百分数，在图稿里把[两列端点都乘以 100](topics/area.md#从总数换算百分比)。
+第一层的上界和第二层的下界同为 `[2,3,1]`，第二层的上界是 `[3,4,4]`。把 `@plot:position:stack_area` 换成 `@plot:position:normalize_area`，各列的累计值再除以该列的总数，分界变成 `[2/3,3/4,1/4]`，最上沿等于 1。要标成百分数，在图稿里把[两列端点都乘以 100](charts/area.md#从总数换算百分比)。
 
-- 至少给一组，每组用 `options(x=…,y=…)` 提供等长的数值数组。`x` 至少有两项，严格递增，所有组的横坐标逐项相同。观测时刻不同时，先[对齐月份](topics/area.md#先对齐月份再相加)。
+- 至少给一组，每组用 `options(x=…,y=…)` 提供等长的数值数组。`x` 至少有两项，严格递增，所有组的横坐标逐项相同。观测时刻不同时，先[对齐月份](charts/area.md#先对齐月份再相加)。
 - 每项读数非负，横坐标、读数和各层累计值都须有限。`@plot:position:stack_area` 保留合计为零的列，`@plot:position:normalize_area` 要求每列合计大于零。将第二组改成 `[1,-1,3]`，诊断指向 `std:position/areas.hxs`，并列出出错的组和组内位置。
-- 组的次序由传入的数组确定。选择颜色、[平移各组的端点](topics/area.md#让总量的中点等高)或[让每月的组序不同](topics/area.md#每个月重新排次序)都在图稿中完成。多个面板使用相同边界时，在绘图前调用一次库函数。
+- 组的次序由传入的数组确定。选择颜色、[平移各组的端点](charts/area.md#让总量的中点等高)或[让每月的组序不同](charts/area.md#每个月重新排次序)都在图稿中完成。多个面板使用相同边界时，在绘图前调用一次库函数。
 
 ### 散点的位置与尺度
 
-`@plot:position:jitter(i,half)` 按非负整数序号给出不超过半宽绝对值的偏移。半宽非负，序号相同的结果可重复。用原始序号可让子表保留原图的位置。`@plot:position:stack_points(keys,sign)` 按键的文字表示分组，在各组内依次编号，再还原输入顺序。`sign` 取 1 或 −1，第一项就从这个数开始。例子见[按同龄人数累计](topics/scatter.md#同龄人数向两侧累计)。
+`@plot:position:jitter(i,half)` 按非负整数序号给出不超过半宽绝对值的偏移。半宽非负，序号相同的结果可重复。用原始序号可让子表保留原图的位置。`@plot:position:stack_points(keys,sign)` 按键的文字表示分组，在各组内依次编号，再还原输入顺序。`sign` 取 1 或 −1，第一项就从这个数开始。例子见[按同龄人数累计](charts/scatter.md#同龄人数向两侧累计)。
 
 `@plot:scale:radius(v,limit,r)` 按面积换算单个数，`@plot:scale:color(v,domain,colors)` 按等距颜色换算，返回十六进制颜色。量程须与[圆点系列](spec/chart.md#面积与连续颜色)一致，零读数返回零半径。用 `@plot:scale:size_legend(values,limit,r,ink)` 横排样本和原数，用 `@plot:scale:color_bar(domain,colors,width)` 在局部原点画宽度指定的水平色条和两端数值。两个函数返回组，用外层 `group` 放置。图例的宽度要能放下两端文字。
 
@@ -444,7 +444,7 @@ draw @f:chart | line(x=@values,y=[-1,0,1]);
 draw circle(@f:at(10,0),4,fill="warm");
 ```
 
-圆心在 (110, 70)，正对第二个顶点。两端的原值相差 99，十进制对数相差 2。[回归诊断图](topics/diagnostics.md)用同一方法定位残差短线，[生存曲线](topics/survival.md)把月份刻度、删失位置和人数表对齐。
+圆心在 (110, 70)，正对第二个顶点。两端的原值相差 99，十进制对数相差 2。[回归诊断图](charts/diagnostics.md)用同一方法定位残差短线，[生存曲线](charts/survival.md)把月份刻度、删失位置和人数表对齐。
 
 ### 分面与共用图例
 
@@ -462,8 +462,8 @@ draw circle(@f:at(10,0),4,fill="warm");
 例如五幅图排三列，序号从 1 起算时，第 3、4、5 幅显示横轴文字，第 1、4 幅显示纵轴文字。空表、缺少分面字段、间距用尽绘图区或坐标舍入后两角重合都会报错。
 分面键须为非空白文本或有限数，数值 2 与文本 `"2"` 分开取组。
 
-[四组散点](topics/panels.md#四条接近的回归线)给所有面板相同的范围。`@plot:facet:shared` 不读取别的面板的系列。
-只共享一个方向时，直接给 `chart` 传该轴的选项，在另一轴上保留自动定轴。比较线性和对数变换时可用 [`@plot:facet:grid` 并排绘制同一批行](topics/panels.md#一千颗钻石的两种尺度)，两幅图分别给轴选项。
+[四组散点](charts/panels.md#四条接近的回归线)给所有面板相同的范围。`@plot:facet:shared` 不读取别的面板的系列。
+只共享一个方向时，直接给 `chart` 传该轴的选项，在另一轴上保留自动定轴。比较线性和对数变换时可用 [`@plot:facet:grid` 并排绘制同一批行](charts/panels.md#一千颗钻石的两种尺度)，两幅图分别给轴选项。
 
 跨图的 `keys` 由实际绘制的系列汇集。样式记录沿用[`@plot:data:split`](#按样式分组)的唯一文本键 `key`，另给非空白的图例文字 `legend` 和绕原点绘制的图形 `sample`。
 重复的观测键只列一行，两个不同的键允许使用相同文字。未知的键、重复的样式键和空图例报错。
@@ -485,70 +485,70 @@ draw circle(@f:at(10,0),4,fill="warm");
 每幅图显式取需要的字段。[两套主题](spec/chart.md#图表的字体和线宽)只改一行就能切换。同一图中可用 `line(style=@t:line,stroke=@t:warm,…)` 单独更换某条折线的颜色。
 页面和绘图区分别指定。固定画框后，题名和右侧图例要留在画框内，否则导出时会被裁掉。
 
-例如[钻石价格图](topics/panels.md#一千颗钻石的两种尺度)的画幅为 900 × 420，按[印刷尺寸](#局部栅格化与印刷尺寸)导出 PDF 为 150 × 70 毫米。字号 16 对应约 7.56 PDF 点。按 2 倍输出 PNG 得 1,800 × 840 像素，刻度和数据位置一起按比例放大。
+例如[钻石价格图](charts/panels.md#一千颗钻石的两种尺度)的画幅为 900 × 420，按[印刷尺寸](#局部栅格化与印刷尺寸)导出 PDF 为 150 × 70 毫米。字号 16 对应约 7.56 PDF 点。按 2 倍输出 PNG 得 1,800 × 840 像素，刻度和数据位置一起按比例放大。
 
 ### 分箱与分布
 
 `@plot:stat:bin(xs,edges)` 和 `@plot:stat:bin_density(xs,edges)` 都返回含 `x`、`upper`、`y` 的选项组。前者的高度为[每箱频数](spec/chart.md#分箱与核密度)，后者将频数除以样本数与该箱宽度的乘积，要求样本非空且箱宽有限。画多组时把同一份边界传给各组。
 
-`@plot:geom:tiles(matrix,xe,ye)` 将矩阵和两列边界按行展开为 `x`、`upper`、`low`、`high`、`tone`。矩阵的列数比横向边界数少一，行数比纵向边界数少一。先用 `@plot:stat:smooth_grid(matrix)` 可在规则网格上平滑。横纵各一次，每个源格按 1∶2∶1 分给左邻、本格、右邻，边缘只在存在的格子间按比例分摊。单格不变。例子见[克拉数和价格](topics/heatmap.md#钻石价格与克拉数)。
+`@plot:geom:tiles(matrix,xe,ye)` 将矩阵和两列边界按行展开为 `x`、`upper`、`low`、`high`、`tone`。矩阵的列数比横向边界数少一，行数比纵向边界数少一。先用 `@plot:stat:smooth_grid(matrix)` 可在规则网格上平滑。横纵各一次，每个源格按 1∶2∶1 分给左邻、本格、右邻，边缘只在存在的格子间按比例分摊。单格不变。例子见[克拉数和价格](charts/heatmap.md#钻石价格与克拉数)。
 
 `@plot:stat:kde(xs,grid,h)` 调用 [`gaussian_kde`](spec/chart.md#分箱与核密度)。`@plot:stat:quantile(xs,p)` 在排序后的下标 `(n-1) × p` 处插值，p 从 0 到 1。`@plot:stat:five(xs)` 在一次排序后取最小值、两个四分位数、中位数和最大值，按升序返回。`@plot:stat:boxplot(xs)` 返回记录，`five` 两端改为 1.5 倍四分位距围栏内最远的两个观测，`outliers` 保留围栏外的全部观测和重复项。样本必须非空且有限。
 
-`@plot:geom:box(x,width,ys,ink)` 把五个不下降的位置画在横坐标 x 处，使用正的全宽。箱高为零时只画中位线和非退化的须。`@plot:geom:violin(x,ys,half,ink)` 在严格递增的每个纵坐标处向两侧各伸出对应的半宽。至少两个位置，宽度非负且不全为零。两者都用图稿单位。见[共用纵坐标的两层](topics/boxes.md#每条小提琴内叠加一个箱)。
+`@plot:geom:box(x,width,ys,ink)` 把五个不下降的位置画在横坐标 x 处，使用正的全宽。箱高为零时只画中位线和非退化的须。`@plot:geom:violin(x,ys,half,ink)` 在严格递增的每个纵坐标处向两侧各伸出对应的半宽。至少两个位置，宽度非负且不全为零。两者都用图稿单位。见[共用纵坐标的两层](charts/boxes.md#每条小提琴内叠加一个箱)。
 
 ### 扇形与径向坐标
 
 `@plot:coord:slices(weights)` 从 90° 起按非负权重顺时针分一圈，返回每项的起止角。总量须有限且大于零。零权保留一对相同的角。`@plot:geom:pie(weights,colors,[a,b])` 按此顺序填色，半径须满足 0 ≤ a < b。单独画一段可用 `@plot:geom:sectors([start,end],[a,b],ink)`，返回图形数组。整圈或超过 359.5° 的区间拆成两个扇形。小于 0.5° 的非零区间以两端之间的短弦近似圆弧，外端点重合时报错。
 
-`@plot:scale:sector_radius(v,limit,[a,b])` 返回可见环扇面积正比于 v 的外半径。`@plot:geom:rose(layers,colors,[a,b],limit)` 每层给各类别的数值，沿同一角度先累计，再换算内外边沿。首项居正上方，各层必须等长，不能有负值或超过上限。线性半径另用 `wedge` 指定，见[按长度累计](topics/pie.md#三组逐年累计长度)。
+`@plot:scale:sector_radius(v,limit,[a,b])` 返回可见环扇面积正比于 v 的外半径。`@plot:geom:rose(layers,colors,[a,b],limit)` 每层给各类别的数值，沿同一角度先累计，再换算内外边沿。首项居正上方，各层必须等长，不能有负值或超过上限。线性半径另用 `wedge` 指定，见[按长度累计](charts/pie.md#三组逐年累计长度)。
 
 `@plot:coord:radar(values,domains,r)` 返回至少三个顶点。每个数对应一对递增的上下限，数值不能超界。正上方为首轴，沿顺时针排列。调用方写 `close=true` 闭合。`@plot:coord:radar_band(low,high)` 在同一组方向上分别连接两列非负半径，每项下界不超过上界。外圈闭合后反向走内圈，填色时保留孔。
 
-`@plot:coord:tracks(values,limit,[a,b],span)` 从内向外等分环带。每项返回内半径、外半径、起角和终角。起角为 90°，顺时针转过 `span × value / limit` 度。上限为正，数值从 0 到上限，角跨度大于 0 且不超过 360°。完整的背景圈可用粗描边圆，部分进度用弧或环扇。见[同一圈上的累计](topics/radar.md#在同一个环带上累计年龄组)。
+`@plot:coord:tracks(values,limit,[a,b],span)` 从内向外等分环带。每项返回内半径、外半径、起角和终角。起角为 90°，顺时针转过 `span × value / limit` 度。上限为正，数值从 0 到上限，角跨度大于 0 且不超过 360°。完整的背景圈可用粗描边圆，部分进度用弧或环扇。见[同一圈上的累计](charts/radar.md#在同一个环带上累计年龄组)。
 
 ### 平行坐标与阶段
 
 `@plot:coord:parallel(values,domains,spacing,height)` 从横坐标零起，每隔 spacing 放一根轴。
 每轴给出底端和顶端的读数，两端不同，可以降序。轴数至少为二，各列数值必须落在对应量程内。间距和高度为正。
-返回每轴一个点，缺测值 `null` 在原位保留。用 [`@plot:data:runs` 分段](topics/parallel.md#缺测留在原轴)后分别画线。
+返回每轴一个点，缺测值 `null` 在原位保留。用 [`@plot:data:runs` 分段](charts/parallel.md#缺测留在原轴)后分别画线。
 
 `@plot:layout:stage_bands(values,width,step)` 取至少两次非负计数，以最大值对应正宽度 width。
 首条边的中点为原点，向下每隔正距离 step 取一条边。返回每对相邻边的四个顶点，从左上角沿顺时针排列。
-全零列不能定宽。`@plot:stat:stage_rates(values)` 逐对用后项除以前项，前项为零返回 `null`。见[阶段转化率](topics/stages.md#从上一级求转化率)。
+全零列不能定宽。`@plot:stat:stage_rates(values)` 逐对用后项除以前项，前项为零返回 `null`。见[阶段转化率](charts/stages.md#从上一级求转化率)。
 
 ### 迷你图与交易图
 
 `@plot:geom:bullet(ends,value,target,w,h,ink)` 返回左下角在原点的组。
 背景分界从零开始，ends 只列严格递增的正上界。实绩与目标在零和末界之间，含两端。
 `@plot:geom:spark(values,[lo,hi],w,h)` 把至少两个范围内的值等间距放在宽 w、高 h 的框中，返回折线顶点。
-宽高为正，上限高于下限。见[多行指标](topics/micro.md#把趋势放在表格里)。
+宽高为正，上限高于下限。见[多行指标](charts/micro.md#把趋势放在表格里)。
 
 `@plot:scale:prices([open,high,low,close],[lo,hi],height)` 在递增的价格范围内把四价依次换到零与正高度 height 之间。
 `@plot:geom:candle(ys,width,ink)` 接收换算后的四个位置，在横坐标零处画影线和指定全宽的实体，返回组。
-两处都要求开收位于最低与最高之间。平盘保留横线，全日同价省略影线。日期间隔和成交量的数值范围由[图稿](topics/stocks.md)决定。
+两处都要求开收位于最低与最高之间。平盘保留横线，全日同价省略影线。日期间隔和成交量的数值范围由[图稿](charts/stocks.md)决定。
 
 ### 向量与标量场
 
 `@plot:geom:vector_tip([x,y],[u,v],k)` 返回加上 k 倍分量的终点，k 为正。
 `@plot:scale:feathers(speed)` 将非负节数就近取整到五节，正中间向上取，返回旗、长羽、短羽的数量。
 `@plot:geom:barb(bearing,speed,length,ink)` 以正北为零，按顺时针的来向角画正长度的杆，返回以站点为原点的组。
-它调用 `feathers` 分解风速，取整为零时画圈。[风羽图](topics/vectors.md#从来向和节数读风羽)最右侧为 65 节，
+它调用 `feathers` 分解风速，取整为零时画圈。[风羽图](charts/vectors.md#从来向和节数读风羽)最右侧为 65 节，
 `@plot:scale:feathers(65)` 返回 `[1,1,1]`，杆上有一面旗、一根长羽和一根短羽。
 
 `@plot:stat:contour_grid(rows,dx,dy)` 从原点向右、向上按两个正间距放置矩阵样本。至少两行两列，行长相同，读数有限。
 每格按左下到右上的对角线剖分，返回一组三角形，各顶点保留横坐标、纵坐标和原值。
 `@plot:stat:isolines(mesh,h)` 返回低于 h 和其余部分之间的线段，单点接触不画。
 `@plot:stat:isoband(mesh,lo,hi)` 返回下闭上开区间内的多边形，要求 lo 小于 hi。相邻多边形共边。上界处的平坦面归入下一档。
-两种结果都按三角形给出，未合并为整条路径，适合[小网格](topics/contours.md)。
+两种结果都按三角形给出，未合并为整条路径，适合[小网格](charts/contours.md)。
 
 ### 集合与流量
 
 `@plot:stat:regions(sets)` 接收至少两个成员数组。缺测成员应先筛掉，传入 `null` 报错。按首次遇到成员的顺序列出非空区域。
-每项为集合编号数组和该区域的成员数，编号从零开始。成员重复出现只算一次。见[交集矩阵](topics/sets.md#用点阵标出每根柱的成员归属)。
+每项为集合编号数组和该区域的成员数，编号从零开始。成员重复出现只算一次。见[交集矩阵](charts/sets.md#用点阵标出每根柱的成员归属)。
 
 桑基图和和弦图用 `[起点,终点,流量]` 表示边，流量为有限正数。编号为零到 n−1 的整数。
-至少两个节点，每个节点都要出现在边表中，不接受自环。两种布局都返回一对数组，第一项按节点编号排列，第二项按边表次序排列。见[流量图](topics/flows.md)。
+至少两个节点，每个节点都要出现在边表中，不接受自环。两种布局都返回一对数组，第一项按节点编号排列，第二项按边表次序排列。见[流量图](charts/flows.md)。
 
 - `@plot:layout:sankey(n,edges,width,height,gap)` 按最长前驱距离从左到右分列。同列从下往上按编号排列，间距 gap 非负。画幅宽高为正，扣除间距后各列都要有空间。拒绝有向环。节点为横坐标、下沿和上沿。边为起点横坐标、起点下沿、终点横坐标、终点下沿和带宽。
 - `@plot:geom:ribbon(edge)` 用同一组横坐标分别取上下两条边，返回可闭合的轮廓。沿横向比例 t，纵向变化比例为 `t²(3−2t)`。在两端与水平方向相切。
@@ -557,11 +557,11 @@ draw circle(@f:at(10,0),4,fill="warm");
 
 ### 区间与成对标记
 
-[森林图](topics/forest.md)的每行给出区间下界、估计值和上界。所有读数和位置都须有限。
+[森林图](charts/forest.md)的每行给出区间下界、估计值和上界。所有读数和位置都须有限。
 `@plot:scale:interval([lo,mid,hi],[a,b],size,ratio)` 要求 a < b、a ≤ lo ≤ mid ≤ hi ≤ b，轴长 size 为正。
 返回三个从 0 到 size 的位置。`ratio=false` 时按原值线性映射，`true` 时 a 必须大于零，先取对数再映射。参考值和刻度也要用同一变换。
 
-下面三个函数返回以纵坐标 0 为基线的图元组。用 `group` 平移到对应行，或将整组旋转 90°。见[两次耗时](topics/paired.md)。
+下面三个函数返回以纵坐标 0 为基线的图元组。用 `group` 平移到对应行，或将整组旋转 90°。见[两次耗时](charts/paired.md)。
 
 - `@plot:geom:interval([a,x,b],ink)` 按非递减次序接收三个位置，在两端画短竖线，在 x 处画点。三者相等只画点。
 - `@plot:geom:pair(a,b,first,second)` 按给出的次序着色。即使 b 小于 a，第一种颜色也留在 a。位置相同时第二个圆较小，露出第一个圆的边缘。
@@ -573,12 +573,12 @@ draw circle(@f:at(10,0),4,fill="warm");
 `ys` 是已经换算好的纵坐标数组。圆心最小间距 diameter 为正，偏移绝对值不超过非负半宽 half，三者都用逻辑像素。
 按纵坐标稳定排序，依次试中线、右一列、左一列、右二列、左二列。相邻列相距一个 diameter。
 同列上一个点与当前点的纵向距离至少为 diameter 时才复用该列。返回值按输入次序排列。空数组返回空数组，所有列都放不下时报错。
-[蜂群图](topics/swarm.md)的半宽只约束圆心，分组间距还要计入半径和描边。
+[蜂群图](charts/swarm.md)的半宽只约束圆心，分组间距还要计入半径和描边。
 
 `@plot:stat:ridge_curve(xs,grid,h,scale)` 用[高斯核密度](spec/chart.md#分箱与核密度)求每个网格位置的密度，返回各对 `[位置,密度乘以 scale]`。
 样本非空，网格至少两项且严格递增，带宽 h 和倍数 scale 均为有限正数。
 `@plot:geom:ridge(points,ink)` 接收至少两个横坐标严格递增、高度非负的点。填色区两端垂直到基线，描边只沿上沿。
-[山脊图](topics/ridges.md)按基线从高到低放置，后画的组可遮住前面的组。
+[山脊图](charts/ridges.md)按基线从高到低放置，后画的组可遮住前面的组。
 
 ### 显著性与位点
 
@@ -586,11 +586,11 @@ draw circle(@f:at(10,0),4,fill="warm");
 `@plot:data:effect_class(effect,p,cut,alpha)` 接收有限效应量、正的绝对值阈值和 0 < alpha ≤ 1 的概率阈值。
 当 |effect| ≥ cut 且 p ≤ alpha 时返回效应量的符号 −1 或 1，其余返回 0。使用校正概率时先在制表步骤完成校正。
 
-[火山图](topics/volcano.md)对左右两列分别调用 `@plot:position:labels(ys,lo,hi,gap)`。给出待标点的纵坐标、文字中心的下限和上限、正的最小中心间距。
+[火山图](charts/volcano.md)对左右两列分别调用 `@plot:position:labels(ys,lo,hi,gap)`。给出待标点的纵坐标、文字中心的下限和上限、正的最小中心间距。
 按高度稳定排序后先自下向上推开，再从上限向下调整，返回与输入逐项配对的纵坐标。
 同高保留输入次序。空列返回空数组。上下限颠倒、间距放不下或相邻中心因舍入而重合时报错。调用方根据字号选择间距，另给引线、刻度和标签留出横向空间。
 
-[曼哈顿图](topics/manhattan.md)用 `@plot:layout:offsets(lengths,gap)` 求各组起点。至少一组，长度为正，间隔非负。第一组从 0 开始，此后每组从前一组末端加上间隔开始。
+[曼哈顿图](charts/manhattan.md)用 `@plot:layout:offsets(lengths,gap)` 求各组起点。至少一组，长度为正，间隔非负。第一组从 0 开始，此后每组从前一组末端加上间隔开始。
 `@plot:layout:sites(groups,gap)` 的每组写成 `[长度,[[局部位置,p],…]]`。位置从 0 到组长，包含两端。
 结果按组和组内行序展开为 `[累计位置,负常用对数,色号]`，色号从 0 开始交替取 0 和 1。空组仍占宽度和一个色号。超出范围、累计长度溢出或丢失正间隔时报错。
 [百万位点](maintenance/large-data-graphics.md#百万位点)直接按这三列制表，交给同一条 `scatter`。
@@ -602,16 +602,16 @@ draw circle(@f:at(10,0),4,fill="warm");
 第 i 项从 1 起算，概率为 (i−a)/(n+1−2a)。`@plot:stat:normal_quantile(p)` 用 Acklam 有理函数近似求标准正态分位数，要求 0 < p < 1。均匀分布可传 `p=>@p`。
 
 `@plot:stat:ecdf(xs)` 从同样的输入中取不同观测值，升序返回 `[读数,小于等于该读数的样本比例]`。最小读数左侧为零，最大读数处达到 1。
-[经验分布函数](topics/quantiles.md#在并列值处一次跳完)在相邻读数之间保持前值。绘图区两端的水平段由图稿补齐。
+[经验分布函数](charts/quantiles.md#在并列值处一次跳完)在相邻读数之间保持前值。绘图区两端的水平段由图稿补齐。
 
 ### 成对统计与共享尺度
 
 计算相关矩阵和散点矩阵时，输入是按列组成的数组。至少两列，每列至少两个有限数值，列长相同。需要去掉缺失记录时，所有列一起去掉同一行。
 `@plot:scale:columns(cols,size)` 将每列的最小值和最大值分别映射到 0 和正边长 size，常量列放在中线。
-[散点矩阵](topics/matrix.md#每列共用一种尺度)中第 i 行第 j 列的横坐标来自第 j 列，纵坐标来自第 i 列。交换两列后每一对位置也交换。
+[散点矩阵](charts/matrix.md#每列共用一种尺度)中第 i 行第 j 列的横坐标来自第 j 列，纵坐标来自第 i 列。交换两列后每一对位置也交换。
 
 `@plot:stat:cor(cols)` 返回按同一次序排列的 Pearson 相关系数方阵。每列先缩到单位区间，再减去均值并除以离差向量的长度。两列向量的内积限制在 −1 到 1。
-任一列为常量时该项为 `null`，包括该列自身的对角项。见[零相关和没有定义](topics/matrix.md#区分零相关和没有定义)。
+任一列为常量时该项为 `null`，包括该列自身的对角项。见[零相关和没有定义](charts/matrix.md#区分零相关和没有定义)。
 
 ### 线性回归与诊断
 
@@ -626,40 +626,40 @@ draw circle(@f:at(10,0),4,fill="warm");
 | `low`、`high` | critical × s × √h | 给定横坐标处的响应均值 |
 | `lower`、`upper` | critical × s × √(1+h) | 同一横坐标处的一次独立新观测 |
 
-[分组拟合](topics/regression.md#按组拟合)对各组分别调用一次 `@plot:stat:linear`。置信水平和样本量同时决定临界值。网格可以超出观测范围，外推时要另行判断线性关系是否仍适用。
+[分组拟合](charts/regression.md#按组拟合)对各组分别调用一次 `@plot:stat:linear`。置信水平和样本量同时决定临界值。网格可以超出观测范围，外推时要另行判断线性关系是否仍适用。
 
 `@plot:stat:diagnostics(model)` 按输入行序返回 `fit`、`residual`、`hat`、`standard` 和 `cook`。
-原始残差 e 为观测值减去拟合值。杠杆值 h 在该行横坐标处求得，所有行之和为 2。内部标准化残差 r = e/(s√(1−h))，Cook 距离为 r²h/(2(1−h))。当 s 为零或 h 达到 1 时后两项为 `null`。见[回归诊断](topics/diagnostics.md)。
+原始残差 e 为观测值减去拟合值。杠杆值 h 在该行横坐标处求得，所有行之和为 2。内部标准化残差 r = e/(s√(1−h))，Cook 距离为 r²h/(2(1−h))。当 s 为零或 h 达到 1 时后两项为 `null`。见[回归诊断](charts/diagnostics.md)。
 
 ### 局部线性平滑
 
 `@plot:stat:loess(xs,ys,grid,span)` 返回与网格逐项对应的纵坐标。样本和网格沿用[线性回归](#线性回归与诊断)的要求。
 span 大于 0 且不超过 1。把 span 乘以样本数向下取整得到 k，至少为 3。在每个网格位置按横向距离排序，第 k 个距离给出半径。
 距离除以半径得到 u。当 u 小于 1 时权重为 (1−u³)³，其余为零。以当前位置为原点拟合加权直线，取局部截距为预测值。
-半径为零、正权重只覆盖一种横坐标或加权离差平方和为零时无法确定直线，报告错误。用[同一批点改变窗口](topics/loess.md#改变窗口大小)可以比较局部起伏。
+半径为零、正权重只覆盖一种横坐标或加权离差平方和为零时无法确定直线，报告错误。用[同一批点改变窗口](charts/loess.md#改变窗口大小)可以比较局部起伏。
 
 ### 二维密度与联合分布
 
 `@plot:stat:kde2d(xs,ys,gx,gy,hx,hy)` 依次接收两列样本、两套网格和两个带宽。它把每个维度的三项排在一起，调用 [`gaussian_kde`](spec/chart.md#分箱与核密度)。矩阵行沿纵向递增，列沿横向递增。
-[边缘直方图](topics/joint.md#沿用散点图的两根轴)用同一批观测分别调用 `bin_counts`。截断网格上密度之和受带宽和步长影响，不能作为观测频数。
+[边缘直方图](charts/joint.md#沿用散点图的两根轴)用同一批观测分别调用 `bin_counts`。截断网格上密度之和受带宽和步长影响，不能作为观测频数。
 
 ### 六边形分箱
 
 `@plot:stat:hexbin(points,r)` 接收有限坐标对和有限正外接半径，按首次出现的次序返回非空格的 `[中心横坐标,中心纵坐标,频数]`。空数组返回空数组。
 原点在格心。纵向行距 1.5r，横向列距 √3r，相邻行错开半列。用 `@plot:geom:hexagon([x,y],r)` 取六个顶点，交给 `line` 时写 `close=true`。
 
-[分箱](topics/hexbin.md)时令 s = y/(1.5r)，q = x/(√3r)−s/2，t = −q−s。三者分别按 `round` 舍入，再把绝对舍入误差最大的一项改成另两项之和的相反数。并列时依次优先修正 q、s、t。同一个边界点只计入一格。比较不同组时保持原点和半径相同。需要画面上的正六边形时，先把两轴都换算到逻辑像素。
+[分箱](charts/hexbin.md)时令 s = y/(1.5r)，q = x/(√3r)−s/2，t = −q−s。三者分别按 `round` 舍入，再把绝对舍入误差最大的一项改成另两项之和的相反数。并列时依次优先修正 q、s、t。同一个边界点只计入一格。比较不同组时保持原点和半径相同。需要画面上的正六边形时，先把两轴都换算到逻辑像素。
 
 ### 雨云布局
 
 `@plot:layout:raincloud(ys,grid,h,scale,diameter,half)` 接收已换算为逻辑像素的观测、网格与带宽。网格至少两项。正数 scale 将密度换算为半侧宽度，最后两项是[蜂群的最小间距和半宽](#离散点与密度层)。
 `cloud` 给出纵轴左侧的半侧轮廓，`five` 是按内围栏取须端的五个位置，可直接交给[箱体](#分箱与分布)。`points` 按原序给出横向偏移和纵坐标，包含离群点。
-[雨云图](topics/raincloud.md)把箱体和点分别向右移开。多组共用带宽与密度倍率时可直接比较轮廓宽度。
+[雨云图](charts/raincloud.md)把箱体和点分别向右移开。多组共用带宽与密度倍率时可直接比较轮廓宽度。
 
 ### 配对差与一致性界限
 
 `@plot:stat:agreement(a,b)` 输入两列等长有限测量，至少两对。`points` 按行给出 `[两次测量的均值,A−B]`。`bias` 是差的均值，`low` 和 `high` 分别减去和加上 1.96 倍差值的样本标准差，分母取 n−1。差为常量时三个值重合。
-[一致性图](topics/agreement.md)用模拟数据比较均差与随测量值变化的差异。重复测量的相关性或差值的异方差需要另行建模。
+[一致性图](charts/agreement.md)用模拟数据比较均差与随测量值变化的差异。重复测量的相关性或差值的异方差需要另行建模。
 
 ### 生存率与风险人数
 
@@ -669,7 +669,7 @@ span 大于 0 且不超过 1。把 span 乘以样本数向下取整得到 k，�
 `low`、`high` 为 95% 点态区间。生存率 S 在 0 与 1 之间时，用 Greenwood 累计项 G = Σ d/(n(n−d))，令 δ = 1.95996398454 × √G/|ln S|。下界为 exp(ln S × exp(δ))，上界为 exp(ln S × exp(−δ))。S 为 1 时上下界均为 1，S 降至零时上下界均为 `null`。这时停止填色，曲线仍画到零。
 
 - `@plot:geom:survival_steps(rows)` 将 `@plot:stat:km` 的结果转成从零时刻到末次随访的阶梯顶点。事件时刻向下跳，删失标记取跳跃后的高度。
-- `@plot:stat:risk(rows,ticks)` 接收同一份结果和严格递增的非负有限时刻，返回各时刻刚开始时的人数。查询和随访同刻时先读出该时刻的风险人数，再扣除事件与删失。空查询返回空数组，末次随访后人数为零。随访时间须非负且有限，风险人数为正整数。见[共用查询月份](topics/survival.md#按相同月份列出两组人数)。
+- `@plot:stat:risk(rows,ticks)` 接收同一份结果和严格递增的非负有限时刻，返回各时刻刚开始时的人数。查询和随访同刻时先读出该时刻的风险人数，再扣除事件与删失。空查询返回空数组，末次随访后人数为零。随访时间须非负且有限，风险人数为正整数。见[共用查询月份](charts/survival.md#按相同月份列出两组人数)。
 
 ### 按样式表组装柱形系列
 
@@ -699,7 +699,7 @@ draw concat(@c,[["items",@items]]);
 `@plot:data:split` 决定系列的次序，`bar` 依次读取各组第一次出现的类别，`items` 一次接到图表上。
 样式键 `k` 控制分组。即使两项 `ink` 相同，组内记录、并排柱位和图例仍各自保留。
 某组缺一项时，该类别在这条系列的位置空着。整组缺失时 `@plot:data:split` 跳过它，其余系列重新分配宽度。
-[双城降雨](topics/bar.md#只突出一个城市)分别展示了只换填色和删去一组的结果。
+[双城降雨](charts/bar.md#只突出一个城市)分别展示了只换填色和删去一组的结果。
 
 两幅图都给 `chart` 加上 `stacked=true`，堆叠结果也相同。
 要画[横向条形](spec/chart.md#分类纵轴与条形)，把系列改成 `x="n",y="kb"`，同时交换 `x_axis` 和 `y_axis` 的选项。
@@ -1013,7 +1013,7 @@ $ hxs figures/tree.hxs --svg-subset -o out/subset.svg
 
 ## 从 SVG 生成预览
 
-已有 SVG 或要从规范和案例中逐张导出插图时，可以用 [PNG 脚本](../tools/svg2png.py)和 [PDF 脚本](../tools/svg2pdf.py)。
+已有 SVG 或要从规范、图形指南和数据分析案例中逐张导出插图时，可以用 [PNG 脚本](../tools/svg2png.py)和 [PDF 脚本](../tools/svg2pdf.py)。
 两者也接受 `.hxs`，这时要先 `cargo build --locked`，脚本从 `target/debug` 或 `target/release` 读取本地编译器。
 
 ```console

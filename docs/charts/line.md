@@ -18,7 +18,7 @@
 用命令行时，将[日表的图稿](#保留同日的两项读数)保存为 `close.hxs`，在仓库根目录运行下列命令。
 
 ```console
-$ hxs close.hxs --data docs/topics/line/quotes.tsv -o out/close.svg
+$ hxs close.hxs --data docs/charts/line/quotes.tsv -o out/close.svg
 ```
 
 原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#折线图逐例对照)。
@@ -941,7 +941,7 @@ draw text([380,-39],"Days since 2007-04-23",size=12,anchor="center");
 <!-- /fig -->
 
 六段实线之间有五个缺口。灰虚线只标出相邻两端，不能从中读出一至三月的收盘价。
-如果表里已经删掉整行，且横坐标有固定间隔，可用 [`gap` 按间距断开](gaps.md)。
+如果表里已经删掉整行，且横坐标有固定间隔，可用 [`gap` 按间距断开](../topics/gaps.md)。
 
 ### 单独补连缺测年份
 

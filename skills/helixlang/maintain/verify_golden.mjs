@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Maintainer check, run after rebuilding the wasm or updating helixlang-main:
- * compile the illustrated examples in `docs/topics` and `docs/spec` with wasm and
+ * compile the examples in `docs/spec`, `docs/charts` and `docs/topics` with wasm and
  * compare the output byte for byte against the SVG that `tests/topics.rs`
  * locks. Full agreement means this build is the compiler, not an
  * approximation of it.
@@ -16,8 +16,8 @@
  *
  * `--src` defaults to `$HELIXLANG_SRC`, then the repo the skill sits in
  * (`<repo>/skills/helixlang`), then `../../helixlang-main` beside the skill.
- * `README.md` is skipped here because its SVG is placeholder markup, not a
- * locked figure. `cargo test --test topics` compile-checks its code block.
+ * Skip the indexes. `cargo test --test topics` also checks the example with
+ * placeholder SVG in `docs/maintenance/figures.md`.
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -47,14 +47,14 @@ const docs = join(repo, 'docs');
 const limit = Number(arg('--limit', '0'));
 
 const cases = [];
-for (const section of ['topics', 'spec']) {
+for (const section of ['spec', 'charts', 'topics']) {
   const dir = join(docs, section);
   for (const file of readdirSync(dir).sort()) {
     if (!file.endsWith('.md') || file === 'README.md') continue;
     const text = readFileSync(join(dir, file), 'utf8');
     const blocks = [...text.matchAll(EXAMPLE)];
     const figs = blocks.filter((m) => m[2] !== undefined);
-    if ((section === 'topics' && blocks.length !== figs.length)
+    if ((section !== 'spec' && blocks.length !== figs.length)
         || text.split('<!-- fig ').length - 1 !== figs.length
         || text.split('<!-- /fig -->').length - 1 !== figs.length) {
       console.error(`Invalid figure markers in ${section}/${file}`);
@@ -106,7 +106,7 @@ for (const c of todo) {
 }
 
 console.log(`wasm: ${compiler.path}`);
-console.log(`Matched ${ok}/${todo.length} golden figures in docs/topics and docs/spec`);
+console.log(`Matched ${ok}/${todo.length} golden figures in docs/spec, docs/charts and docs/topics`);
 for (const b of bad.slice(0, 8)) console.log(`  x ${b.file}「${b.name}」：${b.why}`);
 if (bad.length > 8) console.log(`  … 另有 ${bad.length - 8} 组不一致`);
 process.exit(bad.length ? 1 : 0);

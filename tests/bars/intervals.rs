@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn waterfall_uses_the_previous_end_and_starts_the_total_at_zero() {
-    let source = example("topics/bar", "monthly-profit");
+    let source = example("charts/bar", "monthly-profit");
     let fig = compile(&source).unwrap();
     let v = rects(&fig);
     let ends: [i32; 13] = [
@@ -48,7 +48,7 @@ fn waterfall_uses_the_previous_end_and_starts_the_total_at_zero() {
 
 #[test]
 fn microsecond_intervals_share_a_task_without_losing_gaps_or_overlaps() {
-    let source = example("topics/bar", "task-spans");
+    let source = example("charts/bar", "task-spans");
     let fig = compile(&source).unwrap();
     let v = rects(&fig);
     assert_eq!(v.len(), 2);
@@ -93,7 +93,7 @@ fn both_date_axes_use_the_same_mapping() {
             "the Steppe",
         ]
     );
-    let tsv = doc("topics/bar/history.tsv");
+    let tsv = doc("charts/bar/history.tsv");
     let mut rows: Vec<_> = tsv
         .lines()
         .skip(1)
@@ -120,9 +120,9 @@ fn both_date_axes_use_the_same_mapping() {
     for p in zeros {
         close(p.x, x(0));
     }
-    let src = example("topics/bar", "eras")
+    let src = example("charts/bar", "eras")
         .replace("range(-3500,2001,step=500)", "range(-3000,2001,step=1000)");
-    assert_ne!(src, example("topics/bar", "eras"));
+    assert_ne!(src, example("charts/bar", "eras"));
     let sparser = compile_with(&src, &data("history", &tsv)).unwrap();
     assert_eq!(rects(&sparser), v);
     assert!(texts(&sparser).len() < texts(&fig).len());

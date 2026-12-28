@@ -44,14 +44,14 @@
 
 | 文章 | 核对的读数 |
 | --- | --- |
-| [回归](../topics/regression.md) | 横坐标 3.5 的均值区间约为 [4.319, 6.681]，单次预测区间约为 [2.375, 8.625]。切换为分组图后，原组的均值区间边界不变 |
-| [局部平滑](../topics/loess.md) | 第 7 处两个窗口的估计值为 3.469535、5.155711。改按组拟合后，第一组 49 个位置与原曲线一致 |
-| [诊断](../topics/diagnostics.md) | 第 3 行的拟合值约 4.771429，残差约 −1.771429。编号 3 的文字框下缘高于横轴 |
-| [生存曲线](../topics/survival.md) | 七列人数的横坐标为 80 到 440，间隔 60，与月份刻度一致。查删失短线，以及第二组降至零的位置 |
+| [回归](../charts/regression.md) | 横坐标 3.5 的均值区间约为 [4.319, 6.681]，单次预测区间约为 [2.375, 8.625]。切换为分组图后，原组的均值区间边界不变 |
+| [局部平滑](../charts/loess.md) | 第 7 处两个窗口的估计值为 3.469535、5.155711。改按组拟合后，第一组 49 个位置与原曲线一致 |
+| [诊断](../charts/diagnostics.md) | 第 3 行的拟合值约 4.771429，残差约 −1.771429。编号 3 的文字框下缘高于横轴 |
+| [生存曲线](../charts/survival.md) | 七列人数的横坐标为 80 到 440，间隔 60，与月份刻度一致。查删失短线，以及第二组降至零的位置 |
 
 ## 四份组图
 
-[案例页](../topics/panels.md)给出完整入口和 R 复算程序。下面按图名列出 `--profile` 的 `charged`。带表的图稿用 `--data` 读表。图 10 的原始抽样行未知，所以只比较计算顺序和几何关系。图 16 的输入来自完整频数表。
+[分面与组图](../charts/panels.md)给出完整入口和 R 复算程序。下面按图名列出 `--profile` 的 `charged`。带表的图稿用 `--data` 读表。图 10 的原始抽样行未知，所以只比较计算顺序和几何关系。图 16 的输入来自完整频数表。
 
 | 图名 | 工作量 | 检查点 |
 | --- | ---: | --- |
@@ -150,7 +150,7 @@ from xml.etree import ElementTree
 import re, shutil, struct, subprocess
 from gallery import build
 
-pages, _, problems = build("docs/topics")
+pages, _, problems = build("docs")
 assert not problems, problems
 topics = {"parallel", "stages", "micro", "stocks", "vectors", "contours", "sets", "flows",
           "forest", "paired", "swarm", "ridges", "volcano", "manhattan", "quantiles", "matrix",

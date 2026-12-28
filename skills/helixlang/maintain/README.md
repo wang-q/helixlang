@@ -26,9 +26,9 @@ $ python tools/package_wasm.py                          # 核对模板和金样�
 
 随包的 `references/spec/` 包含总规范、函数索引、规范目录、各分册和 `docs/spec/` 下的 TSV。
 分册与同名表格相邻，例如 `chart.md` 和 `chart.tsv`。总规范和函数索引中需要改指随包资料的教程链接由
-`SPEC_REDIRECTS` 处理。分册中未打包的设计依据、数据案例和测试链接指向上游仓库。
+`SPEC_REDIRECTS` 处理。分册中未打包的设计依据、图形指南、数据分析案例和测试链接指向上游仓库。
 
-编号模板按 `extract.py` 的 `TARGETS` 排列。规范分册和案例页的带图示例用文件名和 `<!-- fig 名字 -->` 定位，
+编号模板按 `extract.py` 的 `TARGETS` 排列。规范分册、图形指南和数据分析案例的带图示例用文件名和 `<!-- fig 名字 -->` 定位，
 没有配图的示例用能唯一匹配代码块的片段定位。改写示例后若匹配不到或匹配到多处，脚本会报错。
 新增模板放在表尾即可保留原编号。`templates/index.json` 的 `statements` 与画廊共用
 `tools/gallery.py` 的 `statements_of`，记录指令、绑定与图形构造函数。

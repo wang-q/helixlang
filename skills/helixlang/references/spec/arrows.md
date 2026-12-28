@@ -269,6 +269,11 @@ draw line([150, 36],[282, 36], arrow=tip("Stealth", scale=2), stroke="accent", w
 
 对长度为正的路径，每端最多裁去该端可用长度的 99.9%，两端之和不能超过路径全长，超出时报错。
 折线可逐段向内裁，可用长度是全长。沿曲线裁短时，取端点所在段的弧长。显式用 `mode="quick"` 沿切线退回时，取全长。
+折线沿切线退回时，取该端第一段非零直段的方向。退过相邻顶点后，箭头仍沿原切线朝外。
+
+两点间的 `wave=[振幅,波长]` 默认沿弦裁短，箭头前的描边收拢到弦上。两端沿弦退回的距离之和须小于弦长。
+加大振幅只会增加弧长。弦长不够时，可以缩短箭头或拉开两个端点。
+`on_path` 和 `mark` 的位置仍按裁短前的波形计算，见 [Petri 网](https://github.com/wang-q/helixlang/blob/main/docs/tutorials/02-a-petri-net.md#围住两组节点连接两个背景框)。
 
 下图三条虚线的终点横坐标都是 210。第一支 `Stealth` 用实心填充，描边裁到约 207.33。
 第二支只描轮廓，描边裁到约 200.48。第三支把空心箭头加长到 24，描边进一步裁到约 194.62。
@@ -745,4 +750,4 @@ SVG、PDF 与 PNG 复用 `tips::seats` 和 `tips::placed` 得到的几何数据�
 [记号几何](https://github.com/wang-q/helixlang/blob/main/tests/marks.rs)核对锚点、绝对距离与子路径。
 
 [文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)运行本页图稿，核对宽度和端点。[插图测试](https://github.com/wang-q/helixlang/blob/main/tests/topics.rs)逐字节核对代码下方的 SVG。
-图例的[预览](https://github.com/wang-q/helixlang/blob/main/docs/topics/README.md#预览与导出)和[更新](https://github.com/wang-q/helixlang/blob/main/docs/topics/README.md#更新页面和画廊)与其他分册相同。与 TikZ 手册第 16 章的对照见[箭头与链尾](https://github.com/wang-q/helixlang/blob/main/docs/design/12-pgf-check.md#箭头与链尾)。
+图例的[预览](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/figures.md#预览与导出)和[更新](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/figures.md#更新页面和画廊)与其他分册相同。与 TikZ 手册第 16 章的对照见[箭头与链尾](https://github.com/wang-q/helixlang/blob/main/docs/design/12-pgf-check.md#箭头与链尾)。

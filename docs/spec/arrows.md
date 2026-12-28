@@ -750,4 +750,4 @@ SVG、PDF 与 PNG 复用 `tips::seats` 和 `tips::placed` 得到的几何数据�
 [记号几何](../../tests/marks.rs)核对锚点、绝对距离与子路径。
 
 [文档测试](../../tests/parse.rs)运行本页图稿，核对宽度和端点。[插图测试](../../tests/topics.rs)逐字节核对代码下方的 SVG。
-图例的[预览](../topics/README.md#预览与导出)和[更新](../topics/README.md#更新页面和画廊)与其他分册相同。与 TikZ 手册第 16 章的对照见[箭头与链尾](../design/12-pgf-check.md#箭头与链尾)。
+图例的[预览](../maintenance/figures.md#预览与导出)和[更新](../maintenance/figures.md#更新页面和画廊)与其他分册相同。与 TikZ 手册第 16 章的对照见[箭头与链尾](../design/12-pgf-check.md#箭头与链尾)。

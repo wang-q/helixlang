@@ -13,7 +13,7 @@ fn a_height_floor_is_explicit_and_does_not_change_the_input() {
         close(raw[i].1.y, v);
     }
     assert!(texts(&altered).contains(&"0"));
-    let tsv = doc("topics/bar/sales.tsv").replace("Strategy\t115", "Strategy\t1");
+    let tsv = doc("charts/bar/sales.tsv").replace("Strategy\t115", "Strategy\t1");
     let ordinary = redraw("bar/sales", "actual-sales", &tsv);
     let floor = redraw("bar/sales", "minimum-sales", &tsv);
     close(bars(&ordinary, 500.)[0].1.y, 1.);
@@ -56,7 +56,7 @@ fn log_lengths_measure_ratios_above_the_labeled_positive_origin() {
             "B",
         );
     }
-    let src = example("topics/bar", "log-letters");
+    let src = example("charts/bar", "log-letters");
     for key in ["lower", "start"] {
         let changed = src.replace(&format!("1e-6 as @{key}"), &format!("0 as @{key}"));
         let ds = compile_with(&changed, &data("letters", tsv)).unwrap_err();
@@ -75,7 +75,7 @@ fn clip_each_weekday_value_to_each_retained_band() {
     let raw = bars(&plain, 700.);
     assert_eq!(raw.len(), 28);
     let mut next = 0;
-    let tsv = doc("topics/bar/week.tsv");
+    let tsv = doc("charts/bar/week.tsv");
     for (i, line) in tsv.lines().skip(1).enumerate() {
         for (j, n) in line.split('\t').skip(1).enumerate() {
             let n = n.parse::<i32>().unwrap();
@@ -120,7 +120,7 @@ fn clip_each_weekday_value_to_each_retained_band() {
 #[test]
 fn break_boundaries_are_valid_and_gap_endpoints_are_not_silently_moved() {
     let name = "broken-week";
-    let tsv = doc("topics/bar/week.tsv");
+    let tsv = doc("charts/bar/week.tsv");
     for (n, parts) in [
         (0, 0),
         (6000, 1),
@@ -140,7 +140,7 @@ fn break_boundaries_are_valid_and_gap_endpoints_are_not_silently_moved() {
             "Mon sports",
         );
     }
-    let src = example("topics/bar", name);
+    let src = example("charts/bar", name);
     for (a, b) in [
         ("6000,100000", "100000,6000"),
         ("105000,4100000", "95000,4100000"),

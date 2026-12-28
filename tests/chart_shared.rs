@@ -13,7 +13,7 @@ fn point_close(a: P, b: P) -> bool {
 }
 
 const CHECKS: &str = include_str!("../docs/maintenance/data-graphics.md");
-const TOPIC: &str = include_str!("../docs/topics/shared.md");
+const TOPIC: &str = include_str!("../docs/charts/shared.md");
 
 fn block(text: &'static str, section: &str) -> &'static str {
     let tail = text.split_once(section).unwrap().1;
@@ -297,7 +297,7 @@ fn row_by_key_prototype_has_missing_and_duplicate_limits() {
     assert!(err[0].msg.contains("B"), "{err:?}");
 }
 
-const SHARED: &str = include_str!("../docs/topics/shared.tsv");
+const SHARED: &str = include_str!("../docs/charts/shared.tsv");
 
 fn topic(rows: &str) -> Result<helixlang::Figure, Vec<helixlang::Diag>> {
     let code = block(TOPIC, "## 同一组范围画出两个面板");

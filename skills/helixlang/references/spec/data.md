@@ -62,7 +62,7 @@ draw text([10,10],@row:depth, decimals=0);
 `["002",null]` 仍有两项。空值留在记录中，交给[数值列](chart.md#表与列)时会报错。整个列名数组或行数组为 `null` 时，函数返回 `null`。
 
 同一份图稿可以分别建立[观测表和样式表](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#单点组排在图例第一行)。
-[字母频率](https://github.com/wang-q/helixlang/blob/main/docs/topics/bar.md#保留最短的柱)把记录数组直接交给 `bar(data=@letters,x="letter",y="frequency")`。
+[字母频率](https://github.com/wang-q/helixlang/blob/main/docs/charts/bar.md#保留最短的柱)把记录数组直接交给 `bar(data=@letters,x="letter",y="frequency")`。
 多张图共用一张表时可改用 [`--data`](#从表格读入的类型)。大量数值散点可用 [`--columns`](HELIXLANG.md#294-从-tsv-读表)。
 
 ### 从表格读入的类型

@@ -62,7 +62,9 @@ try {
 const spec = readFileSync(join(SKILL, 'references/spec/HELIXLANG.md'), 'utf8').split('\n');
 const keys = readFileSync(join(SKILL, 'references/keys.md'), 'utf8');
 const rows = [...keys.matchAll(/^(\| `.*\|) (\d+) \|$/gm)];
-say(rows.some(([, row]) => row.includes('`support`')) && rows.every(([, row, n]) => row === spec[n - 1]),
+// keys.md is one level above the bundled chapters. Match extract.py's link rewrite.
+say(rows.some(([, row]) => row.includes('`support`'))
+    && rows.every(([, row, n]) => row.replaceAll('](spec/', '](') === spec[n - 1]),
   'Named options match the packaged specification');
 
 const pure = compiler.compile('10 as @x; @x + 1');

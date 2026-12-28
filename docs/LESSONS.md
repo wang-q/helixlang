@@ -104,7 +104,7 @@ draw concat(chart([0,0],[200,120]),[["items",@items]]);
 
 `group_by` 只执行一次，`count(@parts)` 能返回，改为 `count(@items)` 后却在某一组的 `options` 处超限。
 先看每个系列带走了哪些列。用地区名取组以后，绘图只用月份和读数。`data=@rows` 会将每行的地区名和整组字段名带入系列。
-在[地区月表](topics/line.md#同一种颜色画多个地区)中，保留地区名用于取组，组装时只取 `x=map(@rows,r => @r:t)` 与 `y=map(@rows,r => @r:pct)`。
+在[地区月表](charts/line.md#同一种颜色画多个地区)中，保留地区名用于取组，组装时只取 `x=map(@rows,r => @r:t)` 与 `y=map(@rows,r => @r:pct)`。
 
 若读表和取组已经接近上限，检查输入中重复出现的长文本和表头。用同一份记录分别量取改表头、改选列和两处都改的结果。
 改名时同步修改图稿的字段引用。坐标列来自同一组原行，分别排序会破坏配对。核对每组的点数、同月重复值的次序和组间断开的位置。
@@ -170,7 +170,7 @@ draw chart([0,0],[1000,1000]) | scatter(data=@samples,x="x",y="y");
 
 ## 表中人数是整数却没有通过检查
 
-把这两行保存为 `counts.hxs`，运行 `hxs counts.hxs --data docs/topics/bar/population.tsv`。
+把这两行保存为 `counts.hxs`，运行 `hxs counts.hxs --data docs/charts/bar/population.tsv`。
 第一行数据中 `population` 写的是 `598478`，下列两个判断分别返回 `false` 和 `true`。
 
 ```hxs
@@ -179,7 +179,7 @@ first(@population):population as @n;
 ```
 
 `is_int` 检查值的类型。[TSV 数值列](spec/data.md#从表格读入的类型)读成浮点数，即使单元格只有十进制数字。
-核对[每组人口](topics/bar.md#按各地区原总量换算占比)时，要查值是否非负且没有小数部分。把首项改成 `1.5` 或 `-1` 都应拒绝。
+核对[每组人口](charts/bar.md#按各地区原总量换算占比)时，要查值是否非负且没有小数部分。把首项改成 `1.5` 或 `-1` 都应拒绝。
 这个检查只适用于读入时仍能准确表示的计数。[写在图稿中的表](spec/data.md#在图稿中写表)保留整数和浮点数的区别。外部数据若要逐位保留长整数，应在制表阶段处理或由宿主传入整数。
 
 ## 百分比堆叠在上限 100 处报错
@@ -220,7 +220,7 @@ draw chart([0,0],[450,120],x_axis=options(categorical=true),stacked=true)
 用 `ticks=options(step=1)` 时，相邻文字放不下会略过后一项的文字，刻度线仍在。需要保留指定的读数时，把同一段范围写成[刻度表](spec/chart.md#范围与刻度)，例如 `ticks=[[0,"Before"],[1,"After"]]`。
 若报 `Labels overlap at tick 2`，增大绘图区相应方向的长度、缩短文字或减少刻度数。分面中整根轴都没有文字时，先查 `inner` 和面板所在的行列。
 
-终端按格数另查文字是否重叠。若导出的 SVG 完整，终端却报 `Terminal label collision`，先用 `--cols 120 --rows 50` 和 `--cols 80 --rows 24` 对照。[大麦试验](topics/panels.md#六个地点共用一份年份图例)在这两种尺寸下分别能显示和报错。调高 PNG 的放大倍数不会增加终端的行列数。
+终端按格数另查文字是否重叠。若导出的 SVG 完整，终端却报 `Terminal label collision`，先用 `--cols 120 --rows 50` 和 `--cols 80 --rows 24` 对照。[大麦试验](charts/panels.md#六个地点共用一份年份图例)在这两种尺寸下分别能显示和报错。调高 PNG 的放大倍数不会增加终端的行列数。
 
 ## 刻度和图例在浏览器中被裁掉
 

@@ -395,7 +395,14 @@
     var slug = s.slug && (s.slug === "all" || figsOf(s.slug).length)
       ? s.slug
       : firstTopic;
-    var changed = slug !== state.slug;
+    // A shared link can name a figure that has moved to a different page.
+    if (s.fig && slug !== "all") {
+      var owner = DATA.pages.find(function (page) {
+        return page.figs.some(function (fig) { return fig.id === s.fig; });
+      });
+      if (owner) slug = owner.slug;
+    }
+    var changed = slug !== state.slug || (s.fig && state.stmt);
 
     if (changed) {
       state.slug = slug;

@@ -111,7 +111,7 @@ CeTZ 的选择性导出还允许同一份实现支撑多组公开函数。PGF �
 图 4 没有规定主题或流量布局怎样编写。HXS 把纸面和屏幕共用的一组默认外观放在 `theme`。
 在桑基图里，节点和连接带的端口要由整张边表共同决定。G2 的 `src/mark/sankey.ts` 从布局结果中构造节点和带。
 HXS 用 `layout:sankey` 给出位置与厚度，`geom:ribbon` 根据端口画带。多幅视图分配绘图区的工作仍由 `facet` 完成。
-这两种分工可以分别在[流量图](../topics/flows.md)和[分面图](../topics/panels.md)中核对。
+这两种分工可以分别在[流量图](../charts/flows.md)和[分面图](../charts/panels.md)中核对。
 
 ## 跟踪 ggplot2 的一次构建
 
@@ -305,7 +305,7 @@ HXS 中的三种[双面板输入](../maintenance/data-graphics.md#共享范围�
 
 ### 案例中的六行数据
 
-[原表](../topics/shared.tsv)的上面板横坐标为 1、2、3，纵坐标为 2、5、8，误差为 1、1、2。下面板横坐标为 2、3、4，纵坐标为 4、6、7，误差为 1、2、1。先求每行的上下界，再取[各面板的极值](../topics/shared.md#两个面板的范围怎样合并)。
+[原表](../charts/shared.tsv)的上面板横坐标为 1、2、3，纵坐标为 2、5、8，误差为 1、1、2。下面板横坐标为 2、3、4，纵坐标为 4、6、7，误差为 1、2、1。先求每行的上下界，再取[各面板的极值](../charts/shared.md#两个面板的范围怎样合并)。
 
 文末的 R 实验使用 `geom_errorbar(width=0)`。从 `ggplot_build(f)$layout` 读取尺度编号和各尺度的 `get_limits()`。表中顺序按面板名标明，避免依赖面板编号或画在上方、下方的顺序。
 
@@ -329,7 +329,7 @@ HXS 中的三种[双面板输入](../maintenance/data-graphics.md#共享范围�
 
 1. Altair 只给 `resolve_axis(y="independent")` 时，两根纵轴仍显示 1 至 10。检查 Vega 描述，纵坐标尺度还在外层。改用 `resolve_scale` 后，纵坐标尺度移入 `cell`，按本面板的 `lo`、`hi` 定范围。`examples/methods_syntax/line_chart_with_cumsum_faceted.py` 里单独设置的是轴。
 2. G2 只给 `scale.y.independent: true` 时，本例两个面板的纵轴仍为 1 至 10。它改变的是[视图内的尺度分组](#不同表共用位置尺度)。`src/runtime/plot.ts:187–198` 还会对各子视图调用 `syncFacetsScales`。`src/runtime/scale.ts:233–268` 按方向取参加同步的尺度，本例取它们数值范围的并集。`__tests__/plots/static/indices-line-chart-facet-axis.ts` 把 `facet: false` 放在纵坐标尺度上。
-3. G2 若把 `facet: false` 直接放在 `link` 上，两个非空面板各收到六行。即使两个方向的尺度都退出同步，各自仍会算出 1 至 4 和 1 至 10。`src/composition/facetRect.ts:199–247` 先按面板筛行，再为这样的子层选择全表，空面板仍取空表。`__tests__/plots/static/penguins-point-facet-rect.ts` 用这个办法在各面板重复灰色背景点。HXS 的[全表背景点](../topics/shared.md#在两个面板重复全表的背景点)可以分开传入 `@shared` 和当前子集。背景点作为数据系列参与定轴，图表外的标注不参与。
+3. G2 若把 `facet: false` 直接放在 `link` 上，两个非空面板各收到六行。即使两个方向的尺度都退出同步，各自仍会算出 1 至 4 和 1 至 10。`src/composition/facetRect.ts:199–247` 先按面板筛行，再为这样的子层选择全表，空面板仍取空表。`__tests__/plots/static/penguins-point-facet-rect.ts` 用这个办法在各面板重复灰色背景点。HXS 的[全表背景点](../charts/shared.md#在两个面板重复全表的背景点)可以分开传入 `@shared` 和当前子集。背景点作为数据系列参与定轴，图表外的标注不参与。
 
 因此只核对两根轴的端值还无法确认面板筛选是否正确。双轴共享时每个面板应有三条区间。若两个面板都出现六条，范围仍对，观测已经重复。
 
@@ -422,7 +422,7 @@ HXS 的[两列文本分组](../INTEGRATIONS.md#两列文本不能直接用分隔
 | Altair 的 `mark_bar`，`bin(step=1,extent=[0,6])`，读取 SVG 中柱的标签 | 四根柱，左端为 0、1、3、5，计数为 1、2、1、1 | 仍为四根，5 至 6 的计数变为 2 |
 | G2 的 `rect`，`binX` 给 `thresholds: 6`，读取变换后的起止列 | 四行，左右端点分别为 0、1、3、5 和 1、2、4、6 | 五行，增加 6 至 7 的箱，计数 1。5 至 6 的计数仍为 1 |
 
-G2 的 `src/transform/binX.ts` 把阈值传给 `bin.ts`。后者将各行索引映射到箱，再按有索引的组合归约。这里给的是数值参数，未固定末边界。Altair 这一栏只观察到四根柱，单靠柱数无法判断统计表是否有零频行。HXS 的[十五行箱表](../topics/histogram.md#同一张箱表换三种画法)同样只有十四根可见柱。验收时分别列出原始箱界、统计行、可见矩形和总频数。只比总数会漏掉末端样本的归属，只比矩形会漏掉中间的零频行。
+G2 的 `src/transform/binX.ts` 把阈值传给 `bin.ts`。后者将各行索引映射到箱，再按有索引的组合归约。这里给的是数值参数，未固定末边界。Altair 这一栏只观察到四根柱，单靠柱数无法判断统计表是否有零频行。HXS 的[十五行箱表](../topics/gc-distribution.md#同一张箱表换三种画法)同样只有十四根可见柱。验收时分别列出原始箱界、统计行、可见矩形和总频数。只比总数会漏掉末端样本的归属，只比矩形会漏掉中间的零频行。
 
 `examples/methods_syntax/histogram_with_a_global_mean_overlay.py` 用同一份原始数据画分箱柱和标记总体均值的直线。五个样本的原值均值为 2.1，用非空箱的中心按频数加权为 `(0.5 + 2 × 1.5 + 3.5 + 5.5) / 5 = 2.5`。若一份 HXS 图稿只收到箱界和计数，不能把后者标注成原始均值。需要制表端另传总和与条数，或给出已经算好的均值。
 
@@ -441,7 +441,7 @@ G2 的 `src/transform/binX.ts` 把阈值传给 `bin.ts`。后者将各行索引�
 
 编号按 G2 的 [示例目录](https://g2.antv.antgroup.com/zh/examples/)中 `general/interval` 的次序排列。
 示例名加 `.ts` 即 `ref/g2-5.4.9/site/examples/general/interval/demo/` 下的文件名。
-HXS 的用法见[按画法选柱状图](../topics/bar.md)，输入、输出和计量见[柱状图验收](../maintenance/data-graphics.md#柱状图验收)。
+HXS 的用法见[按画法选柱状图](../charts/bar.md)，输入、输出和计量见[柱状图验收](../maintenance/data-graphics.md#柱状图验收)。
 
 2026 年 12 月 27 日对照时，线上 25 页的 `@antv/g2` 为 5.4.8。解码后的示例与本地 5.4.9 对应的 TypeScript 逐字节相同。
 两版各用 Edge 运行一次，容器为 840 × 560，保留例中给定的宽高和自适应设置，七份外部数据共用同一批下载结果。
@@ -450,31 +450,31 @@ HXS 的用法见[按画法选柱状图](../topics/bar.md)，输入、输出和�
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 | 测试 |
 | --- | --- | --- | --- |
-| [01 `bar-basic`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic/) | [字母频率](../topics/bar.md#保留最短的柱) | 26 个字母共用零线。E 为 0.12702，Z 为 0.00074，最短柱仍占 1.48 | [`vertical`](../../tests/bars/vertical.rs) |
+| [01 `bar-basic`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic/) | [字母频率](../charts/bar.md#保留最短的柱) | 26 个字母共用零线。E 为 0.12702，Z 为 0.00074，最短柱仍占 1.48 | [`vertical`](../../tests/bars/vertical.rs) |
 | [02 `bar-basic-transposed`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-transposed/) | [横向条形](../spec/chart.md#分类纵轴与条形) | 1951 年为 38，1957 年为 145。1952 和 1956 两行相邻，间距不按年份差计算 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [03 `bar-basic-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-stacked/) | [逐月堆叠](../topics/bar.md#比较接缝和顶端) | 四月从 81.4 接着加 99.7，合计 181.1 | [`vertical`](../../tests/bars/vertical.rs) |
-| [04 `bar-basic-grouped`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-grouped/) | [逐月并排](../topics/bar.md#比较同一个月的两项读数) | 与 03 使用相同的 16 条记录，四月两根柱各从零起 | [`vertical`](../../tests/bars/vertical.rs) |
-| [05 `column-interactive`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-interactive/) | [单项选中](../topics/bar.md#给选中的字母加描边) | 对照 01 选中 E，或换成 Z。灰柱保留原来的类别次序与宽度，选中项另加描边 | [`style`](../../tests/bars/style.rs) |
+| [03 `bar-basic-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-stacked/) | [逐月堆叠](../charts/bar.md#比较接缝和顶端) | 四月从 81.4 接着加 99.7，合计 181.1 | [`vertical`](../../tests/bars/vertical.rs) |
+| [04 `bar-basic-grouped`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-grouped/) | [逐月并排](../charts/bar.md#比较同一个月的两项读数) | 与 03 使用相同的 16 条记录，四月两根柱各从零起 | [`vertical`](../../tests/bars/vertical.rs) |
+| [05 `column-interactive`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-interactive/) | [单项选中](../charts/bar.md#给选中的字母加描边) | 对照 01 选中 E，或换成 Z。灰柱保留原来的类别次序与宽度，选中项另加描边 | [`style`](../../tests/bars/style.rs) |
 | [06 `column-maxwidth`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-maxwidth/) | [柱宽上限](../spec/chart.md#限制单根柱的宽度) | 一类 A，值 120。画幅宽 400 和 160 时，居中的柱分别宽 200 和 128 | [`style`](../../tests/bars/style.rs) |
-| [07 `column-min-height`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-min-height/) | [显示高度下限](../topics/bar.md#把显示高度限制在至少-50) | Sports 的读数为零，最小显示高度使它占 50 像素。附原值图和高度表 | [`scales`](../../tests/bars/scales.rs) |
-| [08 `interval-style`](https://g2.antv.antgroup.com/zh/examples/general/interval/interval-style/) | [堆叠轮廓](../topics/bar.md#堆叠段的内缩和外轮廓) | 顶端两角半径 20，段底内缩 5，虚线、透明度和阴影单独核对。灰影未做模糊 | [`style`](../../tests/bars/style.rs) |
-| [09 `column-log`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-log/) | [对数起点](../topics/bar.md#从正数起量的对数区间) | 原例把 10⁻⁶ 标成零。这里标真实起点，长度表示频率与起点之比的对数 | [`scales`](../../tests/bars/scales.rs) |
-| [10 `bar`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar/) | [条内与条外标签](../topics/bar.md#按字母倒序标频率) | 字母从上到下 Z 到 A。E 的 12.7% 在条内，Z 的 0.1% 在外，按最终文字宽度放置 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [11 `bar-diverging`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-diverging/) | [年龄金字塔](../topics/bar.md#在同一零线两侧比较人数) | 2000 年的 19 组年龄，首行 90 岁，末行从零向左量 9,735,380 人，向右量 9,310,714 人 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [12 `bar-range`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range/) | [瀑布图](../topics/bar.md#由本月增减量求两个端点) | 四月从 1,797,435 降到 1,586,049。合计从零到 3,164,946 | [`intervals`](../../tests/bars/intervals.rs) |
-| [13 `bar-range-micro`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range-micro/) | [微秒时段](../topics/bar.md#同一行保留多个时段) | 同一行两段长 555 和 1555 微秒，间隔 445 微秒。先转换成相对时间 | [`intervals`](../../tests/bars/intervals.rs) |
-| [14 `bar-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked/) | [按总量排序](../topics/bar.md#按总人口排地区) | 52 个地区，九个年龄组。CA 为 38,654,206，FL 先于 NY | [`vertical`](../../tests/bars/vertical.rs) |
-| [15 `bar-stacked-horizontal`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked-horizontal/) | [横向堆叠](../topics/bar.md#从上往下读总人口) | 14 的 468 段改为横向，CA 位于顶行，颜色与接缝次序不变 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [16 `bar-normalized-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-normalized-stacked/) | [百分比堆叠](../topics/bar.md#按各地区原总量换算占比) | 按归一化前的总人口排序。每行右端都是 100%，保留 14 的地区次序 | [`horizontal`](../../tests/bars/horizontal.rs) |
-| [17 `bar-dodged`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-dodged/) | [按单组峰值排序](../topics/bar.md#按人数最多的年龄组取前六名) | 取单一年龄组人数最多的六个地区，每个地区九柱。NY 先于 FL | [`vertical`](../../tests/bars/vertical.rs) |
-| [18 `bar-flex`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-flex/) | [按权重分配位置](../topics/bar.md#把整段宽度分给各国) | 十八项 GDP 分配全部宽度，刻度随柱心移动。取消类别间隙 | [`widths`](../../tests/bars/widths.rs) |
-| [19 `bar-var-width`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-var-width/) | [等距变宽柱](../topics/bar.md#让类别中心等距) | 中心等距，宽度映到 10 至 60，挪威约 12.79 | [`widths`](../../tests/bars/widths.rs) |
-| [20 `bar-marimekko`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-marimekko/) | [面积与计数](../topics/bar.md#用面积表示计数) | 首个市场占宽 44.5%，首格计数 3840，占全部 16000 的 24%。无列间隙 | [`widths`](../../tests/bars/widths.rs) |
-| [21 `bar-dual-axes`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-dual-axes/) | [上下时间轴](../topics/bar.md#让上下刻度对齐) | 51 个区间共用范围 [−3500,2018]，上轴加密后相同年份仍上下对齐。正年份的后缀从 `AC` 改为 `AD`，标签按两端余宽放置 | [`intervals`](../../tests/bars/intervals.rs) |
+| [07 `column-min-height`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-min-height/) | [显示高度下限](../charts/bar.md#把显示高度限制在至少-50) | Sports 的读数为零，最小显示高度使它占 50 像素。附原值图和高度表 | [`scales`](../../tests/bars/scales.rs) |
+| [08 `interval-style`](https://g2.antv.antgroup.com/zh/examples/general/interval/interval-style/) | [堆叠轮廓](../charts/bar.md#堆叠段的内缩和外轮廓) | 顶端两角半径 20，段底内缩 5，虚线、透明度和阴影单独核对。灰影未做模糊 | [`style`](../../tests/bars/style.rs) |
+| [09 `column-log`](https://g2.antv.antgroup.com/zh/examples/general/interval/column-log/) | [对数起点](../charts/bar.md#从正数起量的对数区间) | 原例把 10⁻⁶ 标成零。这里标真实起点，长度表示频率与起点之比的对数 | [`scales`](../../tests/bars/scales.rs) |
+| [10 `bar`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar/) | [条内与条外标签](../charts/bar.md#按字母倒序标频率) | 字母从上到下 Z 到 A。E 的 12.7% 在条内，Z 的 0.1% 在外，按最终文字宽度放置 | [`horizontal`](../../tests/bars/horizontal.rs) |
+| [11 `bar-diverging`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-diverging/) | [年龄金字塔](../charts/bar.md#在同一零线两侧比较人数) | 2000 年的 19 组年龄，首行 90 岁，末行从零向左量 9,735,380 人，向右量 9,310,714 人 | [`horizontal`](../../tests/bars/horizontal.rs) |
+| [12 `bar-range`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range/) | [瀑布图](../charts/bar.md#由本月增减量求两个端点) | 四月从 1,797,435 降到 1,586,049。合计从零到 3,164,946 | [`intervals`](../../tests/bars/intervals.rs) |
+| [13 `bar-range-micro`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-range-micro/) | [微秒时段](../charts/bar.md#同一行保留多个时段) | 同一行两段长 555 和 1555 微秒，间隔 445 微秒。先转换成相对时间 | [`intervals`](../../tests/bars/intervals.rs) |
+| [14 `bar-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked/) | [按总量排序](../charts/bar.md#按总人口排地区) | 52 个地区，九个年龄组。CA 为 38,654,206，FL 先于 NY | [`vertical`](../../tests/bars/vertical.rs) |
+| [15 `bar-stacked-horizontal`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked-horizontal/) | [横向堆叠](../charts/bar.md#从上往下读总人口) | 14 的 468 段改为横向，CA 位于顶行，颜色与接缝次序不变 | [`horizontal`](../../tests/bars/horizontal.rs) |
+| [16 `bar-normalized-stacked`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-normalized-stacked/) | [百分比堆叠](../charts/bar.md#按各地区原总量换算占比) | 按归一化前的总人口排序。每行右端都是 100%，保留 14 的地区次序 | [`horizontal`](../../tests/bars/horizontal.rs) |
+| [17 `bar-dodged`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-dodged/) | [按单组峰值排序](../charts/bar.md#按人数最多的年龄组取前六名) | 取单一年龄组人数最多的六个地区，每个地区九柱。NY 先于 FL | [`vertical`](../../tests/bars/vertical.rs) |
+| [18 `bar-flex`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-flex/) | [按权重分配位置](../charts/bar.md#把整段宽度分给各国) | 十八项 GDP 分配全部宽度，刻度随柱心移动。取消类别间隙 | [`widths`](../../tests/bars/widths.rs) |
+| [19 `bar-var-width`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-var-width/) | [等距变宽柱](../charts/bar.md#让类别中心等距) | 中心等距，宽度映到 10 至 60，挪威约 12.79 | [`widths`](../../tests/bars/widths.rs) |
+| [20 `bar-marimekko`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-marimekko/) | [面积与计数](../charts/bar.md#用面积表示计数) | 首个市场占宽 44.5%，首格计数 3840，占全部 16000 的 24%。无列间隙 | [`widths`](../../tests/bars/widths.rs) |
+| [21 `bar-dual-axes`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-dual-axes/) | [上下时间轴](../charts/bar.md#让上下刻度对齐) | 51 个区间共用范围 [−3500,2018]，上轴加密后相同年份仍上下对齐。正年份的后缀从 `AC` 改为 `AD`，标签按两端余宽放置 | [`intervals`](../../tests/bars/intervals.rs) |
 | [22 `bar-fixed-cornered`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-fixed-cornered/) | [四角分别倒圆](../spec/paths.md#给柱形的四个角分别取圆角) | 三柱宽 80。从左上顺时针各退 10、20、30、40，短柱按同一比例收小 | [`style`](../../tests/bars/style.rs) |
-| [23 `bar-stacked-diverging-rounded`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked-diverging-rounded/) | [正负外端圆角](../topics/bar.md#只给最外端倒圆) | John 从零先到 −59%，再到 −72%。另一侧到 21% 和 28%。只有最外端倒圆 | [`style`](../../tests/bars/style.rs) |
-| [24 `bar-basic-grouped-focus`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-grouped-focus/) | [突出整个系列](../topics/bar.md#只突出一个城市) | 突出 Berlin 后仍有两根并排柱和两行图例。[删去一组](../topics/bar.md#只保留一个城市)后剩余柱变宽 | [`style`](../../tests/bars/style.rs) |
-| [25 `bar-axis-breaks`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-axis-breaks/) | [两处断轴](../topics/bar.md#在两处省去没有端点的范围) | 两段留白各占 3%，星期一画 1、1、2、3 段。28 个值共 49 个矩形，越过断口处标双斜线 | [`scales`](../../tests/bars/scales.rs) |
+| [23 `bar-stacked-diverging-rounded`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-stacked-diverging-rounded/) | [正负外端圆角](../charts/bar.md#只给最外端倒圆) | John 从零先到 −59%，再到 −72%。另一侧到 21% 和 28%。只有最外端倒圆 | [`style`](../../tests/bars/style.rs) |
+| [24 `bar-basic-grouped-focus`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-basic-grouped-focus/) | [突出整个系列](../charts/bar.md#只突出一个城市) | 突出 Berlin 后仍有两根并排柱和两行图例。[删去一组](../charts/bar.md#只保留一个城市)后剩余柱变宽 | [`style`](../../tests/bars/style.rs) |
+| [25 `bar-axis-breaks`](https://g2.antv.antgroup.com/zh/examples/general/interval/bar-axis-breaks/) | [两处断轴](../charts/bar.md#在两处省去没有端点的范围) | 两段留白各占 3%，星期一画 1、1、2、3 段。28 个值共 49 个矩形，越过断口处标双斜线 | [`scales`](../../tests/bars/scales.rs) |
 
 #### 怎样从原例核对位置
 
@@ -493,7 +493,7 @@ HXS 的用法见[按画法选柱状图](../topics/bar.md)，输入、输出和�
 - G2 5.4.9 的 `src/shape/line/` 下，`hv.ts` 用 `curveStepAfter`，`hvh.ts` 用 `curveStep`，`smooth.ts` 在普通直角坐标中用 `curveMonotoneX`。`curve.ts` 另取缺口两侧有效的端点，`trail.ts` 按相邻两个样本的宽度求轮廓。`src/transform/sample.ts` 在画图之前按组取样。
 - gnuplot 6.0.6 的 `docs/gnuplot.doc` 分开说明 `steps`、`fsteps`、`histeps` 和 `smooth mcsplines`。查阶梯时要同时核对首尾是否向外延长。查插值时要核对重复横坐标是否被合并。HelixLang 只连接首末观测之间的区间，原始行的取舍由图稿给出。
 
-用[行序对照](../topics/line.md#保留行序或按横坐标排序)的四个观测复核 ggplot2。最后一项调用该版内部函数。
+用[行序对照](../charts/line.md#保留行序或按横坐标排序)的四个观测复核 ggplot2。最后一项调用该版内部函数。
 
 ```r
 library(ggplot2)
@@ -518,26 +518,26 @@ for (direction in c("hv","vh","mid"))
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 |
 | --- | --- | --- |
-| [01 `base`](https://g2.antv.antgroup.com/zh/examples/general/line/base/) | [给每个观测标值](../topics/line.md#给每个观测标值) | 1991 至 1999 年九项，1993 年为 3.5，末值 13。圆心、折线顶点和数值标签取自同一行 |
-| [02 `curved`](https://g2.antv.antgroup.com/zh/examples/general/line/curved/) | [曲线通过每个月的观测](../topics/line.md#曲线通过每个月的观测) | 交错的 24 行分成两组。东京最高值为八月的 26.5，伦敦为七月的 17。两处峰顶不能过冲 |
-| [03 `step`](https://g2.antv.antgroup.com/zh/examples/general/line/step/) | [保持到下次观测](../topics/line.md#保持到下次观测) | 一月的 51 保持到二月，随后升至 91。十一月为 88，十二月降至 56。首尾没有额外的半月 |
-| [04 `line-zero-values`](https://g2.antv.antgroup.com/zh/examples/general/line/line-zero-values/) | [零也占一个位置](../topics/line.md#零也占一个位置) | 七个有效的零，纵轴从 0 到 1。连接线在零线之上绘制，首尾是 06-10 和 06-16 |
-| [05 `line-basic`](https://g2.antv.antgroup.com/zh/examples/general/line/line-basic/) | [保留同日的两项读数](../topics/line.md#保留同日的两项读数) | 1,280 行，从 93.24 到 582.13。35 次同日观测仍按原次序连接。全表最小值 78.2，最大值 636.23 |
-| [06 `line-sample`](https://g2.antv.antgroup.com/zh/examples/general/line/line-sample/) | [每组六行保留一次最高价](../topics/line.md#每组六行保留一次最高价) | 与 05 同轴。每六行保留首次达到最高值的一行，尾组两行也取一次，共 214 项 |
-| [07 `line-connect-nulls`](https://g2.antv.antgroup.com/zh/examples/general/line/line-connect-nulls/) | [每年第一季度留空](../topics/line.md#每年第一季度留空) | 将各年一至三月标为缺测。六段有效观测之间有五段另外着色的连接，外侧没有延长线 |
-| [08 `line-series`](https://g2.antv.antgroup.com/zh/examples/general/line/line-series/) | [同一种颜色画多个地区](../topics/line.md#同一种颜色画多个地区) | 45 个地区，每个地区 166 个月。同色仍有 45 条独立折线，上一地区的十月不连到下一地区的一月 |
-| [09 `line-normalized`](https://g2.antv.antgroup.com/zh/examples/general/line/line-normalized/) | [各自除以首值](../topics/line.md#各自除以首值) | 五组各 1,260 行。各自除以第一条读数，首项都是 1。对数轴上的 0.5 到 1 与 1 到 2 等高，末端可读回系列名 |
-| [10 `line-aggregated-label`](https://g2.antv.antgroup.com/zh/examples/general/line/line-aggregated-label/) | [每年按实际月数求均值](../topics/line.md#每年按实际月数求均值) | 560 行按品种和年份求均值。四组各 11 点，GOOG 只有七点。标注 51 个均值，避让只移动字和引线 |
-| [11 `line-var-size`](https://g2.antv.antgroup.com/zh/examples/general/line/line-var-size/) | [把月价同时映射到高度和宽度](../topics/line.md#把月价同时映射到高度和宽度) | 同一份 560 行的月表按品种分别画。纵坐标和宽度都来自价格，宽度沿线段连续变化 |
-| [12 `line-var-size-missing`](https://g2.antv.antgroup.com/zh/examples/general/line/line-var-size-missing/) | [缺口两边各自收头](../topics/line.md#缺口两边各自收头) | 05 的前 100 行，去掉每月前五日的观测。余下六段长度为 5、18、18、18、20、6，间隙里没有轮廓 |
-| [13 `line-var-size-facet`](https://g2.antv.antgroup.com/zh/examples/general/line/line-var-size-facet/) | [六个地点的两年产量](../topics/line.md#六个地点的两年产量) | 六地、十个品种、两年共 120 行。按年序决定两端，颜色读 1932 减 1931 的差，交换输入次序不改变符号 |
-| [14 `line-variable-color`](https://g2.antv.antgroup.com/zh/examples/general/line/line-variable-color/) | [按相邻时刻的中点换色](../topics/line.md#按相邻时刻的中点换色) | 965 行不等距观测。气象条件决定颜色，时刻决定中点，条件变化不能引入跨时段折返。保留六种类别 |
-| [15 `line-gradient-encoding`](https://g2.antv.antgroup.com/zh/examples/general/line/line-gradient-encoding/) | [从阶梯的高度读颜色](../topics/line.md#从阶梯的高度读颜色) | 366 个日值，范围 43.6 到 67.1。同一高度在不同日期取同一颜色，图中有可查数值的色标 |
-| [16 `line-series-var-color`](https://g2.antv.antgroup.com/zh/examples/general/line/line-series-var-color/) | [五条曲线共用价格色标](../topics/line.md#五条曲线共用价格色标) | 月表五条平滑线共用价格色标。两条线的交点两侧按同一高度换色，保留各自的首尾和覆盖次序 |
-| [17 `line-threshold`](https://g2.antv.antgroup.com/zh/examples/general/line/line-threshold/) | [在中位数处换色](../topics/line.md#在中位数处换色) | 15 的同一条阶梯线，排序后中间两项的均值为 53.55。竖段在穿过这条水平线的位置变色 |
-| [18 `line-area-clip-path`](https://g2.antv.antgroup.com/zh/examples/general/line/line-area-clip-path/) | [在上下界之间裁切](../topics/line.md#在上下界之间裁切) | 70 个时刻有各自的上下界。首项 60.1432 超过上界 59.6。整条线与带内的一份线重叠，带外保留底色线 |
-| [19 `line-slope`](https://g2.antv.antgroup.com/zh/examples/general/line/line-slope/) | [两个年份分别排字](../topics/line.md#两个年份分别排字) | 15 国各两个端点。1970 年 Belgium 和 Canada 同为 35.2，1979 年分别为 43.2 和 35.8。左端点重合，文字要分开 |
-| [20 `line-style`](https://g2.antv.antgroup.com/zh/examples/general/line/line-style/) | [单独补连缺测年份](../topics/line.md#单独补连缺测年份) | 抹去 2004 年的 8000。2002 年 6000 到 2006 年 5500 另用细虚线，其余观测保留平滑线、颜色和标签 |
+| [01 `base`](https://g2.antv.antgroup.com/zh/examples/general/line/base/) | [给每个观测标值](../charts/line.md#给每个观测标值) | 1991 至 1999 年九项，1993 年为 3.5，末值 13。圆心、折线顶点和数值标签取自同一行 |
+| [02 `curved`](https://g2.antv.antgroup.com/zh/examples/general/line/curved/) | [曲线通过每个月的观测](../charts/line.md#曲线通过每个月的观测) | 交错的 24 行分成两组。东京最高值为八月的 26.5，伦敦为七月的 17。两处峰顶不能过冲 |
+| [03 `step`](https://g2.antv.antgroup.com/zh/examples/general/line/step/) | [保持到下次观测](../charts/line.md#保持到下次观测) | 一月的 51 保持到二月，随后升至 91。十一月为 88，十二月降至 56。首尾没有额外的半月 |
+| [04 `line-zero-values`](https://g2.antv.antgroup.com/zh/examples/general/line/line-zero-values/) | [零也占一个位置](../charts/line.md#零也占一个位置) | 七个有效的零，纵轴从 0 到 1。连接线在零线之上绘制，首尾是 06-10 和 06-16 |
+| [05 `line-basic`](https://g2.antv.antgroup.com/zh/examples/general/line/line-basic/) | [保留同日的两项读数](../charts/line.md#保留同日的两项读数) | 1,280 行，从 93.24 到 582.13。35 次同日观测仍按原次序连接。全表最小值 78.2，最大值 636.23 |
+| [06 `line-sample`](https://g2.antv.antgroup.com/zh/examples/general/line/line-sample/) | [每组六行保留一次最高价](../charts/line.md#每组六行保留一次最高价) | 与 05 同轴。每六行保留首次达到最高值的一行，尾组两行也取一次，共 214 项 |
+| [07 `line-connect-nulls`](https://g2.antv.antgroup.com/zh/examples/general/line/line-connect-nulls/) | [每年第一季度留空](../charts/line.md#每年第一季度留空) | 将各年一至三月标为缺测。六段有效观测之间有五段另外着色的连接，外侧没有延长线 |
+| [08 `line-series`](https://g2.antv.antgroup.com/zh/examples/general/line/line-series/) | [同一种颜色画多个地区](../charts/line.md#同一种颜色画多个地区) | 45 个地区，每个地区 166 个月。同色仍有 45 条独立折线，上一地区的十月不连到下一地区的一月 |
+| [09 `line-normalized`](https://g2.antv.antgroup.com/zh/examples/general/line/line-normalized/) | [各自除以首值](../charts/line.md#各自除以首值) | 五组各 1,260 行。各自除以第一条读数，首项都是 1。对数轴上的 0.5 到 1 与 1 到 2 等高，末端可读回系列名 |
+| [10 `line-aggregated-label`](https://g2.antv.antgroup.com/zh/examples/general/line/line-aggregated-label/) | [每年按实际月数求均值](../charts/line.md#每年按实际月数求均值) | 560 行按品种和年份求均值。四组各 11 点，GOOG 只有七点。标注 51 个均值，避让只移动字和引线 |
+| [11 `line-var-size`](https://g2.antv.antgroup.com/zh/examples/general/line/line-var-size/) | [把月价同时映射到高度和宽度](../charts/line.md#把月价同时映射到高度和宽度) | 同一份 560 行的月表按品种分别画。纵坐标和宽度都来自价格，宽度沿线段连续变化 |
+| [12 `line-var-size-missing`](https://g2.antv.antgroup.com/zh/examples/general/line/line-var-size-missing/) | [缺口两边各自收头](../charts/line.md#缺口两边各自收头) | 05 的前 100 行，去掉每月前五日的观测。余下六段长度为 5、18、18、18、20、6，间隙里没有轮廓 |
+| [13 `line-var-size-facet`](https://g2.antv.antgroup.com/zh/examples/general/line/line-var-size-facet/) | [六个地点的两年产量](../charts/line.md#六个地点的两年产量) | 六地、十个品种、两年共 120 行。按年序决定两端，颜色读 1932 减 1931 的差，交换输入次序不改变符号 |
+| [14 `line-variable-color`](https://g2.antv.antgroup.com/zh/examples/general/line/line-variable-color/) | [按相邻时刻的中点换色](../charts/line.md#按相邻时刻的中点换色) | 965 行不等距观测。气象条件决定颜色，时刻决定中点，条件变化不能引入跨时段折返。保留六种类别 |
+| [15 `line-gradient-encoding`](https://g2.antv.antgroup.com/zh/examples/general/line/line-gradient-encoding/) | [从阶梯的高度读颜色](../charts/line.md#从阶梯的高度读颜色) | 366 个日值，范围 43.6 到 67.1。同一高度在不同日期取同一颜色，图中有可查数值的色标 |
+| [16 `line-series-var-color`](https://g2.antv.antgroup.com/zh/examples/general/line/line-series-var-color/) | [五条曲线共用价格色标](../charts/line.md#五条曲线共用价格色标) | 月表五条平滑线共用价格色标。两条线的交点两侧按同一高度换色，保留各自的首尾和覆盖次序 |
+| [17 `line-threshold`](https://g2.antv.antgroup.com/zh/examples/general/line/line-threshold/) | [在中位数处换色](../charts/line.md#在中位数处换色) | 15 的同一条阶梯线，排序后中间两项的均值为 53.55。竖段在穿过这条水平线的位置变色 |
+| [18 `line-area-clip-path`](https://g2.antv.antgroup.com/zh/examples/general/line/line-area-clip-path/) | [在上下界之间裁切](../charts/line.md#在上下界之间裁切) | 70 个时刻有各自的上下界。首项 60.1432 超过上界 59.6。整条线与带内的一份线重叠，带外保留底色线 |
+| [19 `line-slope`](https://g2.antv.antgroup.com/zh/examples/general/line/line-slope/) | [两个年份分别排字](../charts/line.md#两个年份分别排字) | 15 国各两个端点。1970 年 Belgium 和 Canada 同为 35.2，1979 年分别为 43.2 和 35.8。左端点重合，文字要分开 |
+| [20 `line-style`](https://g2.antv.antgroup.com/zh/examples/general/line/line-style/) | [单独补连缺测年份](../charts/line.md#单独补连缺测年份) | 抹去 2004 年的 8000。2002 年 6000 到 2006 年 5500 另用细虚线，其余观测保留平滑线、颜色和标签 |
 
 ### 面积图逐例对照
 
@@ -562,25 +562,25 @@ for (direction in c("hv","vh","mid"))
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 |
 | --- | --- | --- |
-| [01 `area-basic`](https://g2.antv.antgroup.com/zh/examples/general/area/area-basic/) | [从零线读高度](../topics/area.md#从零线读高度) | 1991 至 1999 年的九项读数。1995 年 17,000，1996 年 31,056。只描读数一侧，左右两端不描竖线 |
-| [02 `step-area`](https://g2.antv.antgroup.com/zh/examples/general/area/step-area/) | [在两年中间跳变](../topics/area.md#在两年中间跳变) | 同九项读数，中点同时改变面积和折线的高度。标签在观测处，首尾向内对齐 |
-| [03 `area`](https://g2.antv.antgroup.com/zh/examples/general/area/area/) | [按日历间距填色](../topics/area.md#按日历间距填色) | 1,280 个收盘价。首日 93.24，末日 582.13。按经过的天数确定宽度，休市日不补零 |
-| [04 `missing-data-area`](https://g2.antv.antgroup.com/zh/examples/general/area/missing-data-area/) | [缺测时段单独填色](../topics/area.md#缺测时段单独填色) | 按 UTC 月份编号 0 到 3 去掉一至四月。保留五段多点观测和末日孤立点，灰色只连有效段之间的缺口 |
-| [05 `area-with-negative`](https://g2.antv.antgroup.com/zh/examples/general/area/area-with-negative/) | [零线两侧的读数](../topics/area.md#零线两侧的读数) | 1996 至 2015 年两组共 40 项。南部从 35 降到 −45，过零位置在这一年间的 35/80 处。北部仍从零起算 |
-| [06 `area-stacked-basic`](https://g2.antv.antgroup.com/zh/examples/general/area/area-stacked-basic/) | [重叠和累计](../topics/area.md#重叠和累计) | 四组各七年。参考图 1900 年最高为 5,268。另画累计图，同年顶部在 8,122，保留组内原值 |
-| [07 `area-percentage`](https://g2.antv.antgroup.com/zh/examples/general/area/area-percentage/) | [从总数换算百分比](../topics/area.md#从总数换算百分比) | 三组各七年，和 06 的年份相同，数值不同。1750 年分母为 771，最上端稳定在 100% |
-| [08 `area-gradient`](https://g2.antv.antgroup.com/zh/examples/general/area/area-gradient/) | [从零线到最高价的渐变](../topics/area.md#从零线到最高价的渐变) | 五种股票中只取 GOOG。白色在零线，深绿在最高价。上沿另画同色实线 |
-| [09 `stacked-area`](https://g2.antv.antgroup.com/zh/examples/general/area/stacked-area/) | [各行业按固定次序累计](../topics/area.md#各行业按固定次序累计) | 14 个行业各 122 个月。首月合计 5,974，最高 15,125。上层下沿和下一层的上沿逐段相接 |
-| [10 `orderly-area`](https://g2.antv.antgroup.com/zh/examples/general/area/orderly-area/) | [每个月重新排次序](../topics/area.md#每个月重新排次序) | 同一张行业表，每月从小到大排，颜色跟行业。换序附近可能互相遮挡，只在月位置读数 |
-| [11 `streamgraph`](https://g2.antv.antgroup.com/zh/examples/general/area/streamgraph/) | [让总量的中点等高](../topics/area.md#让总量的中点等高) | 行业带整体平移。每月上端与下端之和相同，厚度仍为当月总量。横向中线不表示零人 |
-| [12 `percentage-area`](https://g2.antv.antgroup.com/zh/examples/general/area/percentage-area/) | [每月合计为一](../topics/area.md#每月合计为一) | 行业表各月分别除以本月的总量。读取 0 到 1 的比例，与 07 的百分数对照 |
-| [13 `cascade-area`](https://g2.antv.antgroup.com/zh/examples/general/area/cascade-area/) | [按峰值年份排列](../topics/area.md#按峰值年份排列) | 1973 至 2019 年的 23 种格式按首次达到最大值的年份逆排。六种颜色标所属大类，同色间保留分界 |
-| [14 `label`](https://g2.antv.antgroup.com/zh/examples/general/area/label/) | [同色带中的地名](../topics/area.md#同色带中的地名) | 1790 至 1990 年每十年一项。50 州和哥伦比亚特区各一层，按地区着色。在带内有足够空间的位置排字 |
-| [15 `area-difference`](https://g2.antv.antgroup.com/zh/examples/general/area/area-difference/) | [两地之间的温差](../topics/area.md#两地之间的温差) | 366 天。纽约较高 213 天，旧金山较高 151 天，两天相同。原图的黑色阶梯在深色背景上改用浅色，沿旧金山读数，在相邻两天的中点换色 |
-| [16 `area-band`](https://g2.antv.antgroup.com/zh/examples/general/area/area-band/) | [用颜色读日温差](../topics/area.md#用颜色读日温差) | 732 天的上下界同时变化。按日温差 1.9 到 23.6 取红色深浅。不同日期的同一温差用同一色标 |
-| [17 `area-range`](https://g2.antv.antgroup.com/zh/examples/general/area/area-range/) | [在温度区间中画均值](../topics/area.md#在温度区间中画均值) | 31 对端点和另一组 31 个均值按日期对齐。首日两端为 14.3 和 27.7，均值是 21.5，中点为 21.0 |
-| [18 `range-spline-area`](https://g2.antv.antgroup.com/zh/examples/general/area/range-spline-area/) | [两条平滑边界](../topics/area.md#两条平滑边界) | 75 行。前两列读数构成区间，另两列分别画点与曲线。区间外的观测仍参与定轴 |
-| [19 `rank-trend-area`](https://g2.antv.antgroup.com/zh/examples/general/area/rank-trend-area/) | [名次越靠前位置越高](../topics/area.md#名次越靠前位置越高) | 12 个月的高度为 200 减去名次。纵坐标 0、50、100、170、199 分别标 200、150、100、30、1 名 |
+| [01 `area-basic`](https://g2.antv.antgroup.com/zh/examples/general/area/area-basic/) | [从零线读高度](../charts/area.md#从零线读高度) | 1991 至 1999 年的九项读数。1995 年 17,000，1996 年 31,056。只描读数一侧，左右两端不描竖线 |
+| [02 `step-area`](https://g2.antv.antgroup.com/zh/examples/general/area/step-area/) | [在两年中间跳变](../charts/area.md#在两年中间跳变) | 同九项读数，中点同时改变面积和折线的高度。标签在观测处，首尾向内对齐 |
+| [03 `area`](https://g2.antv.antgroup.com/zh/examples/general/area/area/) | [按日历间距填色](../charts/area.md#按日历间距填色) | 1,280 个收盘价。首日 93.24，末日 582.13。按经过的天数确定宽度，休市日不补零 |
+| [04 `missing-data-area`](https://g2.antv.antgroup.com/zh/examples/general/area/missing-data-area/) | [缺测时段单独填色](../charts/area.md#缺测时段单独填色) | 按 UTC 月份编号 0 到 3 去掉一至四月。保留五段多点观测和末日孤立点，灰色只连有效段之间的缺口 |
+| [05 `area-with-negative`](https://g2.antv.antgroup.com/zh/examples/general/area/area-with-negative/) | [零线两侧的读数](../charts/area.md#零线两侧的读数) | 1996 至 2015 年两组共 40 项。南部从 35 降到 −45，过零位置在这一年间的 35/80 处。北部仍从零起算 |
+| [06 `area-stacked-basic`](https://g2.antv.antgroup.com/zh/examples/general/area/area-stacked-basic/) | [重叠和累计](../charts/area.md#重叠和累计) | 四组各七年。参考图 1900 年最高为 5,268。另画累计图，同年顶部在 8,122，保留组内原值 |
+| [07 `area-percentage`](https://g2.antv.antgroup.com/zh/examples/general/area/area-percentage/) | [从总数换算百分比](../charts/area.md#从总数换算百分比) | 三组各七年，和 06 的年份相同，数值不同。1750 年分母为 771，最上端稳定在 100% |
+| [08 `area-gradient`](https://g2.antv.antgroup.com/zh/examples/general/area/area-gradient/) | [从零线到最高价的渐变](../charts/area.md#从零线到最高价的渐变) | 五种股票中只取 GOOG。白色在零线，深绿在最高价。上沿另画同色实线 |
+| [09 `stacked-area`](https://g2.antv.antgroup.com/zh/examples/general/area/stacked-area/) | [各行业按固定次序累计](../charts/area.md#各行业按固定次序累计) | 14 个行业各 122 个月。首月合计 5,974，最高 15,125。上层下沿和下一层的上沿逐段相接 |
+| [10 `orderly-area`](https://g2.antv.antgroup.com/zh/examples/general/area/orderly-area/) | [每个月重新排次序](../charts/area.md#每个月重新排次序) | 同一张行业表，每月从小到大排，颜色跟行业。换序附近可能互相遮挡，只在月位置读数 |
+| [11 `streamgraph`](https://g2.antv.antgroup.com/zh/examples/general/area/streamgraph/) | [让总量的中点等高](../charts/area.md#让总量的中点等高) | 行业带整体平移。每月上端与下端之和相同，厚度仍为当月总量。横向中线不表示零人 |
+| [12 `percentage-area`](https://g2.antv.antgroup.com/zh/examples/general/area/percentage-area/) | [每月合计为一](../charts/area.md#每月合计为一) | 行业表各月分别除以本月的总量。读取 0 到 1 的比例，与 07 的百分数对照 |
+| [13 `cascade-area`](https://g2.antv.antgroup.com/zh/examples/general/area/cascade-area/) | [按峰值年份排列](../charts/area.md#按峰值年份排列) | 1973 至 2019 年的 23 种格式按首次达到最大值的年份逆排。六种颜色标所属大类，同色间保留分界 |
+| [14 `label`](https://g2.antv.antgroup.com/zh/examples/general/area/label/) | [同色带中的地名](../charts/area.md#同色带中的地名) | 1790 至 1990 年每十年一项。50 州和哥伦比亚特区各一层，按地区着色。在带内有足够空间的位置排字 |
+| [15 `area-difference`](https://g2.antv.antgroup.com/zh/examples/general/area/area-difference/) | [两地之间的温差](../charts/area.md#两地之间的温差) | 366 天。纽约较高 213 天，旧金山较高 151 天，两天相同。原图的黑色阶梯在深色背景上改用浅色，沿旧金山读数，在相邻两天的中点换色 |
+| [16 `area-band`](https://g2.antv.antgroup.com/zh/examples/general/area/area-band/) | [用颜色读日温差](../charts/area.md#用颜色读日温差) | 732 天的上下界同时变化。按日温差 1.9 到 23.6 取红色深浅。不同日期的同一温差用同一色标 |
+| [17 `area-range`](https://g2.antv.antgroup.com/zh/examples/general/area/area-range/) | [在温度区间中画均值](../charts/area.md#在温度区间中画均值) | 31 对端点和另一组 31 个均值按日期对齐。首日两端为 14.3 和 27.7，均值是 21.5，中点为 21.0 |
+| [18 `range-spline-area`](https://g2.antv.antgroup.com/zh/examples/general/area/range-spline-area/) | [两条平滑边界](../charts/area.md#两条平滑边界) | 75 行。前两列读数构成区间，另两列分别画点与曲线。区间外的观测仍参与定轴 |
+| [19 `rank-trend-area`](https://g2.antv.antgroup.com/zh/examples/general/area/rank-trend-area/) | [名次越靠前位置越高](../charts/area.md#名次越靠前位置越高) | 12 个月的高度为 200 减去名次。纵坐标 0、50、100、170、199 分别标 200、150、100、30、1 名 |
 
 ### 散点图逐例对照
 
@@ -591,19 +591,19 @@ for (direction in c("hv","vh","mid"))
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 |
 | --- | --- | --- |
-| [01 `point-basic`](https://g2.antv.antgroup.com/zh/examples/general/point/point-basic/) | [身高与体重](../topics/scatter.md#身高与体重) | 507 对身高与体重。按原组着色，换成同色还要保留两组和全部重合点。 |
-| [02 `point-one-dimension`](https://g2.antv.antgroup.com/zh/examples/general/point/point-one-dimension/) | [只读横坐标](../topics/scatter.md#只读横坐标) | 用同一列身高，只留横向刻度。相同身高投到同一条直线上。 |
-| [03 `point-strip`](https://g2.antv.antgroup.com/zh/examples/general/point/point-strip/) | [不同气缸数的马力](../topics/scatter.md#不同气缸数的马力) | 400 个有马力读数的样本按气缸数分行，窄竖线的横坐标读马力。 |
-| [04 `point-label`](https://g2.antv.antgroup.com/zh/examples/general/point/point-label/) | [给密集的点标车名](../topics/scatter.md#给密集的点标车名) | 32 种车的里程和马力。标签与点分别排，挪动标签要能循引线回到原点。 |
-| [05 `point-shape`](https://g2.antv.antgroup.com/zh/examples/general/point/point-shape/) | [同色的三种标记](../topics/scatter.md#同色的三种标记) | 三组鸢尾各 50 行。关掉颜色后，仍用轮廓区分三组。 |
-| [06 `point-sequential`](https://g2.antv.antgroup.com/zh/examples/general/point/point-sequential/) | [月温差的连续色](../topics/scatter.md#月温差的连续色) | 1,644 个月的温差。标出零线，色条的中间值和零温差按同一公式取色。 |
-| [07 `point-jitter`](https://g2.antv.antgroup.com/zh/examples/general/point/point-jitter/) | [只在气缸数方向错开](../topics/scatter.md#只在气缸数方向错开) | 与 03 用同一批车。只沿类别方向错开，逐行复核马力和所属类别。 |
-| [08 `point-stacked`](https://g2.antv.antgroup.com/zh/examples/general/point/point-stacked/) | [同龄人数向两侧累计](../topics/scatter.md#同龄人数向两侧累计) | 887 行按年龄、性别分组。男女向相反方向逐个累计，保留同龄人数。 |
-| [09 `point-bubble`](https://g2.antv.antgroup.com/zh/examples/general/point/point-bubble/) | [各类灾害共用面积尺度](../topics/scatter.md#各类灾害共用面积尺度) | 先去掉 117 行灾害合计，保留 686 行分类记录。同一规模的圆在不同类别中等大。 |
-| [10 `point-log`](https://g2.antv.antgroup.com/zh/examples/general/point/point-log/) | [对人口取对数](../topics/scatter.md#对人口取对数) | 60 条人口、产出与寿命记录。原例的对数用在人口所决定的标记大小，横纵轴仍是线性的。 |
-| [11 `point-aggregated`](https://g2.antv.antgroup.com/zh/examples/general/point/point-aggregated/) | [一周内的提交](../topics/scatter.md#一周内的提交) | 955 行按 UTC 星期和小时相加，合计 2,479。用和决定面积，颜色的统计口径在图中单列。 |
-| [12 `point-dot`](https://g2.antv.antgroup.com/zh/examples/general/point/point-dot/) | [各地年龄比例的跨度](../topics/scatter.md#各地年龄比例的跨度) | 同一地区的各年龄比例用点标出。先画连接最小和最大值的直线，逐地区核对各年龄段之和，PR 表示波多黎各。 |
-| [13 `point-style`](https://g2.antv.antgroup.com/zh/examples/general/point/point-style/) | [同一点的填色与轮廓](../topics/scatter.md#同一点的填色与轮廓) | 单点放在面板正中。分别检查填色、描边和透明度，静态图只给可读的样式对照。 |
+| [01 `point-basic`](https://g2.antv.antgroup.com/zh/examples/general/point/point-basic/) | [身高与体重](../charts/scatter.md#身高与体重) | 507 对身高与体重。按原组着色，换成同色还要保留两组和全部重合点。 |
+| [02 `point-one-dimension`](https://g2.antv.antgroup.com/zh/examples/general/point/point-one-dimension/) | [只读横坐标](../charts/scatter.md#只读横坐标) | 用同一列身高，只留横向刻度。相同身高投到同一条直线上。 |
+| [03 `point-strip`](https://g2.antv.antgroup.com/zh/examples/general/point/point-strip/) | [不同气缸数的马力](../charts/scatter.md#不同气缸数的马力) | 400 个有马力读数的样本按气缸数分行，窄竖线的横坐标读马力。 |
+| [04 `point-label`](https://g2.antv.antgroup.com/zh/examples/general/point/point-label/) | [给密集的点标车名](../charts/scatter.md#给密集的点标车名) | 32 种车的里程和马力。标签与点分别排，挪动标签要能循引线回到原点。 |
+| [05 `point-shape`](https://g2.antv.antgroup.com/zh/examples/general/point/point-shape/) | [同色的三种标记](../charts/scatter.md#同色的三种标记) | 三组鸢尾各 50 行。关掉颜色后，仍用轮廓区分三组。 |
+| [06 `point-sequential`](https://g2.antv.antgroup.com/zh/examples/general/point/point-sequential/) | [月温差的连续色](../charts/scatter.md#月温差的连续色) | 1,644 个月的温差。标出零线，色条的中间值和零温差按同一公式取色。 |
+| [07 `point-jitter`](https://g2.antv.antgroup.com/zh/examples/general/point/point-jitter/) | [只在气缸数方向错开](../charts/scatter.md#只在气缸数方向错开) | 与 03 用同一批车。只沿类别方向错开，逐行复核马力和所属类别。 |
+| [08 `point-stacked`](https://g2.antv.antgroup.com/zh/examples/general/point/point-stacked/) | [同龄人数向两侧累计](../charts/scatter.md#同龄人数向两侧累计) | 887 行按年龄、性别分组。男女向相反方向逐个累计，保留同龄人数。 |
+| [09 `point-bubble`](https://g2.antv.antgroup.com/zh/examples/general/point/point-bubble/) | [各类灾害共用面积尺度](../charts/scatter.md#各类灾害共用面积尺度) | 先去掉 117 行灾害合计，保留 686 行分类记录。同一规模的圆在不同类别中等大。 |
+| [10 `point-log`](https://g2.antv.antgroup.com/zh/examples/general/point/point-log/) | [对人口取对数](../charts/scatter.md#对人口取对数) | 60 条人口、产出与寿命记录。原例的对数用在人口所决定的标记大小，横纵轴仍是线性的。 |
+| [11 `point-aggregated`](https://g2.antv.antgroup.com/zh/examples/general/point/point-aggregated/) | [一周内的提交](../charts/scatter.md#一周内的提交) | 955 行按 UTC 星期和小时相加，合计 2,479。用和决定面积，颜色的统计口径在图中单列。 |
+| [12 `point-dot`](https://g2.antv.antgroup.com/zh/examples/general/point/point-dot/) | [各地年龄比例的跨度](../charts/scatter.md#各地年龄比例的跨度) | 同一地区的各年龄比例用点标出。先画连接最小和最大值的直线，逐地区核对各年龄段之和，PR 表示波多黎各。 |
+| [13 `point-style`](https://g2.antv.antgroup.com/zh/examples/general/point/point-style/) | [同一点的填色与轮廓](../charts/scatter.md#同一点的填色与轮廓) | 单点放在面板正中。分别检查填色、描边和透明度，静态图只给可读的样式对照。 |
 
 ### 热图逐例对照
 
@@ -614,18 +614,18 @@ for (direction in c("hv","vh","mid"))
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 |
 | --- | --- | --- |
-| [01 `cell-basic`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-basic/) | [格子的位置和类别](../topics/heatmap.md#格子的位置和类别) | 10 × 10 的格子按原来的类别分色，核对首格与末格的方向和总数。 |
-| [02 `cell-heatmap`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-heatmap/) | [缺测和零分开](../topics/heatmap.md#缺测和零分开) | 51 个地区、1928 到 2012 年，共 4,335 个格子。494 个缺测、406 个零，另标出 1963 年。 |
-| [03 `cell-threshold`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-threshold/) | [按指定阈值分色](../topics/heatmap.md#按指定阈值分色) | 100 个工资数，阈值为 10,000 和 100,000。三色各分到 13、74、13 项。 |
-| [04 `cell-quantile`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-quantile/) | [按排序位置分色](../topics/heatmap.md#按排序位置分色) | 同一百个位置，用排序后的三分位数 25,654 与 55,001，等于界值时放在较高一组。 |
-| [05 `cell-quantize`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-quantize/) | [按数值跨度等分](../topics/heatmap.md#按数值跨度等分) | 同一组最小、最大值 0 与 300,577，按数值跨度三等分。与 03、04 逐格对读。 |
-| [06 `cell-aggregated`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-aggregated/) | [按月日合并四年](../topics/heatmap.md#按月日合并四年) | 四年 1,461 行按月日取最高温，2 月 29 日只出现一次，4 月无第 31 日。 |
-| [07 `heatmap`](https://g2.antv.antgroup.com/zh/examples/general/heatmap/heatmap/) | [测量值在邻格之间分摊](../topics/heatmap.md#测量值在邻格之间分摊) | 原例以地图为底。按原表 500 处坐标和读数画平面热度，说明位置单位和邻域，省去底图。 |
-| [08 `heatmap-density`](https://g2.antv.antgroup.com/zh/examples/general/heatmap/heatmap-density/) | [钻石价格与克拉数](../topics/heatmap.md#钻石价格与克拉数) | 2,000 个样本的克拉数和价格。保留散点，另在同一画框下画平滑过的二维频数。 |
-| [09 `mouse-heatmap`](https://g2.antv.antgroup.com/zh/examples/general/heatmap/mouse-heatmap/) | [指针在同一格停留](../topics/heatmap.md#指针在同一格停留) | 取一段固定指针轨迹。按原例每 8 个单位落格，重复停留要增加计数，按画布方向换算纵坐标。 |
-| [10 `bin-color`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/bin-color/) | [两列电影评分的频数](../topics/heatmap.md#两列电影评分的频数) | 评分表中同时具有两列评分的 2,260 行。逐格统计，注明实际采用的两组边界。 |
-| [11 `bin-opacity`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/bin-opacity/) | [两组频数分别映射透明度](../topics/heatmap.md#两组频数分别映射透明度) | 按性别分组，身高体重都有数值的 10,858 行。两组先用同一组箱界，按频数映射透明度。 |
-| [12 `bin-size`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/bin-size/) | [把格子频数换成圆面积](../topics/heatmap.md#把格子频数换成圆面积) | 同一批电影评分改用较粗的网格。气泡圆心在格子中心，圆面积表示该格的计数。 |
+| [01 `cell-basic`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-basic/) | [格子的位置和类别](../charts/heatmap.md#格子的位置和类别) | 10 × 10 的格子按原来的类别分色，核对首格与末格的方向和总数。 |
+| [02 `cell-heatmap`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-heatmap/) | [缺测和零分开](../charts/heatmap.md#缺测和零分开) | 51 个地区、1928 到 2012 年，共 4,335 个格子。494 个缺测、406 个零，另标出 1963 年。 |
+| [03 `cell-threshold`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-threshold/) | [按指定阈值分色](../charts/heatmap.md#按指定阈值分色) | 100 个工资数，阈值为 10,000 和 100,000。三色各分到 13、74、13 项。 |
+| [04 `cell-quantile`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-quantile/) | [按排序位置分色](../charts/heatmap.md#按排序位置分色) | 同一百个位置，用排序后的三分位数 25,654 与 55,001，等于界值时放在较高一组。 |
+| [05 `cell-quantize`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-quantize/) | [按数值跨度等分](../charts/heatmap.md#按数值跨度等分) | 同一组最小、最大值 0 与 300,577，按数值跨度三等分。与 03、04 逐格对读。 |
+| [06 `cell-aggregated`](https://g2.antv.antgroup.com/zh/examples/general/cell/cell-aggregated/) | [按月日合并四年](../charts/heatmap.md#按月日合并四年) | 四年 1,461 行按月日取最高温，2 月 29 日只出现一次，4 月无第 31 日。 |
+| [07 `heatmap`](https://g2.antv.antgroup.com/zh/examples/general/heatmap/heatmap/) | [测量值在邻格之间分摊](../charts/heatmap.md#测量值在邻格之间分摊) | 原例以地图为底。按原表 500 处坐标和读数画平面热度，说明位置单位和邻域，省去底图。 |
+| [08 `heatmap-density`](https://g2.antv.antgroup.com/zh/examples/general/heatmap/heatmap-density/) | [钻石价格与克拉数](../charts/heatmap.md#钻石价格与克拉数) | 2,000 个样本的克拉数和价格。保留散点，另在同一画框下画平滑过的二维频数。 |
+| [09 `mouse-heatmap`](https://g2.antv.antgroup.com/zh/examples/general/heatmap/mouse-heatmap/) | [指针在同一格停留](../charts/heatmap.md#指针在同一格停留) | 取一段固定指针轨迹。按原例每 8 个单位落格，重复停留要增加计数，按画布方向换算纵坐标。 |
+| [10 `bin-color`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/bin-color/) | [两列电影评分的频数](../charts/heatmap.md#两列电影评分的频数) | 评分表中同时具有两列评分的 2,260 行。逐格统计，注明实际采用的两组边界。 |
+| [11 `bin-opacity`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/bin-opacity/) | [两组频数分别映射透明度](../charts/heatmap.md#两组频数分别映射透明度) | 按性别分组，身高体重都有数值的 10,858 行。两组先用同一组箱界，按频数映射透明度。 |
+| [12 `bin-size`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/bin-size/) | [把格子频数换成圆面积](../charts/heatmap.md#把格子频数换成圆面积) | 同一批电影评分改用较粗的网格。气泡圆心在格子中心，圆面积表示该格的计数。 |
 
 ### 直方图逐例对照
 
@@ -636,12 +636,12 @@ for (direction in c("hv","vh","mid"))
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 |
 | --- | --- | --- |
-| [01 `histogram`](https://g2.antv.antgroup.com/zh/examples/general/histogram/histogram/) | [同一列换两种箱宽](../topics/histogram.md#同一列换两种箱宽) | 54 个内嵌观测，首项 1.2、末项 23.4。让同一列按两种箱宽计数，查看空箱和峰的移动。 |
-| [02 `histogram-binwidth`](https://g2.antv.antgroup.com/zh/examples/general/histogram/histogram-binwidth/) | [以四个百分点为箱宽](../topics/histogram.md#以四个百分点为箱宽) | 2,000 条钻石深度记录，箱宽 4。用线性刻度读出区间真实跨度。 |
-| [03 `histogram-stacked`](https://g2.antv.antgroup.com/zh/examples/general/histogram/histogram-stacked/) | [按切工逐箱累计](../topics/histogram.md#按切工逐箱累计) | 同一列按切工分层。各层有相同的左右端点，最上沿逐箱等于全体频数。 |
-| [04 `binx`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/binx/) | [不等宽区间与核密度](../topics/histogram.md#不等宽区间与核密度) | 县级失业率 3,219 行。保留右尾的稀疏箱，检查各柱面积和相对密度。 |
-| [05 `binx-color`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/binx-color/) | [只按体重入选](../topics/histogram.md#只按体重入选) | 按性别分组后统计体重。同一原表在二维图还需要身高，两次入选的行数分开核对。 |
-| [06 `poisson`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/poisson/) | [频数和累计比例](../topics/histogram.md#频数和累计比例) | 5,000 个泊松计数的固定样本。保留生成参数与抽样办法，重复生成图时不重新抽样。 |
+| [01 `histogram`](https://g2.antv.antgroup.com/zh/examples/general/histogram/histogram/) | [同一列换两种箱宽](../charts/histogram.md#同一列换两种箱宽) | 54 个内嵌观测，首项 1.2、末项 23.4。让同一列按两种箱宽计数，查看空箱和峰的移动。 |
+| [02 `histogram-binwidth`](https://g2.antv.antgroup.com/zh/examples/general/histogram/histogram-binwidth/) | [以四个百分点为箱宽](../charts/histogram.md#以四个百分点为箱宽) | 2,000 条钻石深度记录，箱宽 4。用线性刻度读出区间真实跨度。 |
+| [03 `histogram-stacked`](https://g2.antv.antgroup.com/zh/examples/general/histogram/histogram-stacked/) | [按切工逐箱累计](../charts/histogram.md#按切工逐箱累计) | 同一列按切工分层。各层有相同的左右端点，最上沿逐箱等于全体频数。 |
+| [04 `binx`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/binx/) | [不等宽区间与核密度](../charts/histogram.md#不等宽区间与核密度) | 县级失业率 3,219 行。保留右尾的稀疏箱，检查各柱面积和相对密度。 |
+| [05 `binx-color`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/binx-color/) | [只按体重入选](../charts/histogram.md#只按体重入选) | 按性别分组后统计体重。同一原表在二维图还需要身高，两次入选的行数分开核对。 |
+| [06 `poisson`](https://g2.antv.antgroup.com/zh/examples/analysis/bin/poisson/) | [频数和累计比例](../charts/histogram.md#频数和累计比例) | 5,000 个泊松计数的固定样本。保留生成参数与抽样办法，重复生成图时不重新抽样。 |
 
 ### 箱线图逐例对照
 
@@ -652,16 +652,16 @@ for (direction in c("hv","vh","mid"))
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 |
 | --- | --- | --- |
-| [01 `box`](https://g2.antv.antgroup.com/zh/examples/general/box/box/) | [从五个位置画一个箱](../topics/boxes.md#从五个位置画一个箱) | 八个地区各给五数。第一箱的中位数 16，须端分别为 1 和 24。 |
-| [02 `grouped-box`](https://g2.antv.antgroup.com/zh/examples/general/box/grouped-box/) | [三种鸢尾并排](../topics/boxes.md#三种鸢尾并排) | 四项测量各有三个物种。按原例给出的十二份预计算五数画箱体，无须从首个样本反推五数。 |
-| [03 `boxplot`](https://g2.antv.antgroup.com/zh/examples/general/box/boxplot/) | [五次实验的全距](../topics/boxes.md#五次实验的全距) | Morley 的五个实验，各有 20 个样本，须端取全距。 |
-| [04 `boxplot-outlier`](https://g2.antv.antgroup.com/zh/examples/general/box/boxplot-outlier/) | [须端取围栏内最远的观测](../topics/boxes.md#须端取围栏内最远的观测) | 仍用这五组，逐行识别离群值。第一组下须从 650 移到 740。 |
-| [05 `grouped-boxplot-outlier`](https://g2.antv.antgroup.com/zh/examples/general/box/grouped-boxplot-outlier/) | [按物种和性别横放](../topics/boxes.md#按物种和性别横放) | 企鹅按物种和性别横放。原表有 344 行，说明缺少性别和鳍长时哪些记录仍能参加统计。 |
-| [06 `boxplot-1d`](https://g2.antv.antgroup.com/zh/examples/general/box/boxplot-1d/) | [只取第一次实验](../topics/boxes.md#只取第一次实验) | 只选第一个实验，横放，检查中位数和被单独标出的 650。 |
-| [07 `polar-box`](https://g2.antv.antgroup.com/zh/examples/general/box/polar-box/) | [箱体的四分位数改用半径](../topics/boxes.md#箱体的四分位数改用半径) | 把 01 的五个位置换成半径。第一组和最后一组占不同的角度，中位数为圆弧。 |
-| [08 `density`](https://g2.antv.antgroup.com/zh/examples/general/violin/density/) | [用密度决定宽度](../topics/boxes.md#用密度决定宽度) | 鸢尾的四项测量分别取 150 个值，观察多峰处的宽度。 |
-| [09 `violin`](https://g2.antv.antgroup.com/zh/examples/general/violin/violin/) | [每条小提琴内叠加一个箱](../topics/boxes.md#每条小提琴内叠加一个箱) | 同一张 600 行的表按四项测量和三个物种分成十二组，每组 50 行，叠上各自的箱线。 |
-| [10 `violin-polar`](https://g2.antv.antgroup.com/zh/examples/general/violin/violin-polar/) | [在同一半径两边取点](../topics/boxes.md#在同一半径两边取点) | 同一批密度换到极坐标。组中心按角度分开，每一条对称截面的两端在相同的半径。 |
+| [01 `box`](https://g2.antv.antgroup.com/zh/examples/general/box/box/) | [从五个位置画一个箱](../charts/boxes.md#从五个位置画一个箱) | 八个地区各给五数。第一箱的中位数 16，须端分别为 1 和 24。 |
+| [02 `grouped-box`](https://g2.antv.antgroup.com/zh/examples/general/box/grouped-box/) | [三种鸢尾并排](../charts/boxes.md#三种鸢尾并排) | 四项测量各有三个物种。按原例给出的十二份预计算五数画箱体，无须从首个样本反推五数。 |
+| [03 `boxplot`](https://g2.antv.antgroup.com/zh/examples/general/box/boxplot/) | [五次实验的全距](../charts/boxes.md#五次实验的全距) | Morley 的五个实验，各有 20 个样本，须端取全距。 |
+| [04 `boxplot-outlier`](https://g2.antv.antgroup.com/zh/examples/general/box/boxplot-outlier/) | [须端取围栏内最远的观测](../charts/boxes.md#须端取围栏内最远的观测) | 仍用这五组，逐行识别离群值。第一组下须从 650 移到 740。 |
+| [05 `grouped-boxplot-outlier`](https://g2.antv.antgroup.com/zh/examples/general/box/grouped-boxplot-outlier/) | [按物种和性别横放](../charts/boxes.md#按物种和性别横放) | 企鹅按物种和性别横放。原表有 344 行，说明缺少性别和鳍长时哪些记录仍能参加统计。 |
+| [06 `boxplot-1d`](https://g2.antv.antgroup.com/zh/examples/general/box/boxplot-1d/) | [只取第一次实验](../charts/boxes.md#只取第一次实验) | 只选第一个实验，横放，检查中位数和被单独标出的 650。 |
+| [07 `polar-box`](https://g2.antv.antgroup.com/zh/examples/general/box/polar-box/) | [箱体的四分位数改用半径](../charts/boxes.md#箱体的四分位数改用半径) | 把 01 的五个位置换成半径。第一组和最后一组占不同的角度，中位数为圆弧。 |
+| [08 `density`](https://g2.antv.antgroup.com/zh/examples/general/violin/density/) | [用密度决定宽度](../charts/boxes.md#用密度决定宽度) | 鸢尾的四项测量分别取 150 个值，观察多峰处的宽度。 |
+| [09 `violin`](https://g2.antv.antgroup.com/zh/examples/general/violin/violin/) | [每条小提琴内叠加一个箱](../charts/boxes.md#每条小提琴内叠加一个箱) | 同一张 600 行的表按四项测量和三个物种分成十二组，每组 50 行，叠上各自的箱线。 |
+| [10 `violin-polar`](https://g2.antv.antgroup.com/zh/examples/general/violin/violin-polar/) | [在同一半径两边取点](../charts/boxes.md#在同一半径两边取点) | 同一批密度换到极坐标。组中心按角度分开，每一条对称截面的两端在相同的半径。 |
 
 ### 饼图逐例对照
 
@@ -672,23 +672,23 @@ for (direction in c("hv","vh","mid"))
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 |
 | --- | --- | --- |
-| [01 `pie-base`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-base/) | [按份额分角度](../topics/pie.md#按份额分角度) | 40、21、17、13、9 份从正上方向顺时针排列，首项占 144°。 |
-| [02 `donut-base`](https://g2.antv.antgroup.com/zh/examples/general/pie/donut-base/) | [在中心标总量](../topics/pie.md#在中心标总量) | 同一组百分比。中心的 200 是原例给出的总量，需用按该总量换算的数量核对。 |
-| [03 `pie-base-facet`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-base-facet/) | [两个面板分别从零开始](../topics/pie.md#两个面板分别从零开始) | 两个并列面板分别显示 56.4% 和 43.6%，底环都代表 100%。 |
-| [04 `pie`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie/) | [十八个年龄段](../topics/pie.md#十八个年龄段) | 18 个年龄段，先按总人数 316,515,021 求占比，再定位文字。尾部的小项另查可读性。 |
-| [05 `pie-donut-text`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-donut-text/) | [中心文字写明人数](../topics/pie.md#中心文字写明人数) | 同一张表改成中心文字，中心给出量和单位，避免误读为另一个扇形。 |
-| [06 `donut`](https://g2.antv.antgroup.com/zh/examples/general/pie/donut/) | [两边各留一段空隙](../topics/pie.md#两边各留一段空隙) | 沿用 18 项，给各扇形加间隔，保持数据角边界和中线，窄项不得被固定间距吃掉。 |
-| [07 `spider-label`](https://g2.antv.antgroup.com/zh/examples/general/pie/spider-label/) | [把标签分到两列](../topics/pie.md#把标签分到两列) | 五个语言名分到左右两列，连接处按角平分线定位，扇形内另标原数。 |
-| [08 `spider-label-overlap`](https://g2.antv.antgroup.com/zh/examples/general/pie/spider-label-overlap/) | [密集标签按纵坐标分开](../topics/pie.md#密集标签按纵坐标分开) | 十个权重的和为 110.12。93.33 是一个原始权重。按总量换算角度，排开靠近顶部的密集标签。 |
-| [09 `point-jitter-radial`](https://g2.antv.antgroup.com/zh/examples/general/pie/point-jitter-radial/) | [在净度分区内错开](../topics/pie.md#在净度分区内错开) | 2,000 个钻石样本按净度分区。固定径向和角向偏移，保持类别计数。每个样本仍画一次。 |
-| [10 `pie-hover-scale`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-hover-scale/) | [突出一个扇形](../topics/pie.md#突出一个扇形) | 给选中的一项单独设外半径。静态页显示选择后的状态，同时核对角宽与 01 相同。 |
-| [11 `rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/rose/) | [按年汇总后用面积读数](../topics/pie.md#按年汇总后用面积读数) | 按年汇总人口，角间距相同，面积读总人口。 |
-| [12 `stacked-rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/stacked-rose/) | [七层共用累计边界](../topics/pie.md#七层共用累计边界) | 51 行、七个年龄段，每个地区一根按年龄累计的径向柱。检查孔半径和相邻层共用的边沿。 |
-| [13 `rose-label`](https://g2.antv.antgroup.com/zh/examples/general/rose/rose-label/) | [用颜色和文字读回合计](../topics/pie.md#用颜色和文字读回合计) | 与 11 用同一批年度合计。外侧数值和连续色条分别核对。 |
-| [14 `wind-rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/wind-rose/) | [北向居上的风玫瑰图](../topics/pie.md#北向居上的风玫瑰图) | 16 个方向，112 项。北在正上，东在右，南在下，西在左。零速度段保留类别位置。 |
-| [15 `nightingale-rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/nightingale-rose/) | [半径按数值增加](../topics/pie.md#半径按数值增加) | 2001 到 2012 年按年给等角度，半径随值线性变化。2008 年数值 46 最高。 |
-| [16 `donut-rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/donut-rose/) | [内沿以外的长度](../topics/pie.md#内沿以外的长度) | 同一批年份加内环。标明是从内沿量长度，还是按剩余面积换算。 |
-| [17 `polar-stack`](https://g2.antv.antgroup.com/zh/examples/general/rose/polar-stack/) | [三组逐年累计长度](../topics/pie.md#三组逐年累计长度) | 2000 到 2014 年的三项数据先分年再累计。在极坐标下检查每年的内沿和最外一层。 |
+| [01 `pie-base`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-base/) | [按份额分角度](../charts/pie.md#按份额分角度) | 40、21、17、13、9 份从正上方向顺时针排列，首项占 144°。 |
+| [02 `donut-base`](https://g2.antv.antgroup.com/zh/examples/general/pie/donut-base/) | [在中心标总量](../charts/pie.md#在中心标总量) | 同一组百分比。中心的 200 是原例给出的总量，需用按该总量换算的数量核对。 |
+| [03 `pie-base-facet`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-base-facet/) | [两个面板分别从零开始](../charts/pie.md#两个面板分别从零开始) | 两个并列面板分别显示 56.4% 和 43.6%，底环都代表 100%。 |
+| [04 `pie`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie/) | [十八个年龄段](../charts/pie.md#十八个年龄段) | 18 个年龄段，先按总人数 316,515,021 求占比，再定位文字。尾部的小项另查可读性。 |
+| [05 `pie-donut-text`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-donut-text/) | [中心文字写明人数](../charts/pie.md#中心文字写明人数) | 同一张表改成中心文字，中心给出量和单位，避免误读为另一个扇形。 |
+| [06 `donut`](https://g2.antv.antgroup.com/zh/examples/general/pie/donut/) | [两边各留一段空隙](../charts/pie.md#两边各留一段空隙) | 沿用 18 项，给各扇形加间隔，保持数据角边界和中线，窄项不得被固定间距吃掉。 |
+| [07 `spider-label`](https://g2.antv.antgroup.com/zh/examples/general/pie/spider-label/) | [把标签分到两列](../charts/pie.md#把标签分到两列) | 五个语言名分到左右两列，连接处按角平分线定位，扇形内另标原数。 |
+| [08 `spider-label-overlap`](https://g2.antv.antgroup.com/zh/examples/general/pie/spider-label-overlap/) | [密集标签按纵坐标分开](../charts/pie.md#密集标签按纵坐标分开) | 十个权重的和为 110.12。93.33 是一个原始权重。按总量换算角度，排开靠近顶部的密集标签。 |
+| [09 `point-jitter-radial`](https://g2.antv.antgroup.com/zh/examples/general/pie/point-jitter-radial/) | [在净度分区内错开](../charts/pie.md#在净度分区内错开) | 2,000 个钻石样本按净度分区。固定径向和角向偏移，保持类别计数。每个样本仍画一次。 |
+| [10 `pie-hover-scale`](https://g2.antv.antgroup.com/zh/examples/general/pie/pie-hover-scale/) | [突出一个扇形](../charts/pie.md#突出一个扇形) | 给选中的一项单独设外半径。静态页显示选择后的状态，同时核对角宽与 01 相同。 |
+| [11 `rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/rose/) | [按年汇总后用面积读数](../charts/pie.md#按年汇总后用面积读数) | 按年汇总人口，角间距相同，面积读总人口。 |
+| [12 `stacked-rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/stacked-rose/) | [七层共用累计边界](../charts/pie.md#七层共用累计边界) | 51 行、七个年龄段，每个地区一根按年龄累计的径向柱。检查孔半径和相邻层共用的边沿。 |
+| [13 `rose-label`](https://g2.antv.antgroup.com/zh/examples/general/rose/rose-label/) | [用颜色和文字读回合计](../charts/pie.md#用颜色和文字读回合计) | 与 11 用同一批年度合计。外侧数值和连续色条分别核对。 |
+| [14 `wind-rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/wind-rose/) | [北向居上的风玫瑰图](../charts/pie.md#北向居上的风玫瑰图) | 16 个方向，112 项。北在正上，东在右，南在下，西在左。零速度段保留类别位置。 |
+| [15 `nightingale-rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/nightingale-rose/) | [半径按数值增加](../charts/pie.md#半径按数值增加) | 2001 到 2012 年按年给等角度，半径随值线性变化。2008 年数值 46 最高。 |
+| [16 `donut-rose`](https://g2.antv.antgroup.com/zh/examples/general/rose/donut-rose/) | [内沿以外的长度](../charts/pie.md#内沿以外的长度) | 同一批年份加内环。标明是从内沿量长度，还是按剩余面积换算。 |
+| [17 `polar-stack`](https://g2.antv.antgroup.com/zh/examples/general/rose/polar-stack/) | [三组逐年累计长度](../charts/pie.md#三组逐年累计长度) | 2000 到 2014 年的三项数据先分年再累计。在极坐标下检查每年的内沿和最外一层。 |
 
 ### 雷达图逐例对照
 
@@ -699,20 +699,20 @@ for (direction in c("hv","vh","mid"))
 
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 |
 | --- | --- | --- |
-| [01 `radar`](https://g2.antv.antgroup.com/zh/examples/general/radar/radar/) | [十个指标共用量程](../topics/radar.md#十个指标共用量程) | 十条辐条、两个系列，首项 Design 分别为 70 和 30，末项 UX 为 50 和 60。 |
-| [02 `multi-radar`](https://g2.antv.antgroup.com/zh/examples/general/radar/multi-radar/) | [沿各自的量程读数](../topics/radar.md#沿各自的量程读数) | 五个指标分别有量程，比较同一条轴上的两名球员。最后一轴两个值同为 0.8，位置必须重合。 |
-| [03 `grid-radial`](https://g2.antv.antgroup.com/zh/examples/general/radar/grid-radial/) | [同心圆网格](../topics/radar.md#同心圆网格) | 与 01 使用相同分数。分别检查同心网格、辐条与数据边的相对次序。 |
-| [04 `radial-with-background-color`](https://g2.antv.antgroup.com/zh/examples/general/radar/radial-with-background-color/) | [相邻两圈的底色不同](../topics/radar.md#相邻两圈的底色不同) | 交替底色在数据下方。各项另有圆点，重复出现的首点只画一次。 |
-| [05 `complex-radial`](https://g2.antv.antgroup.com/zh/examples/general/radar/complex-radial/) | [同一列换坐标](../topics/radar.md#同一列换坐标) | 原例在极坐标与直角坐标之间切换。并排给出两帧，核对 0 到 360 的 361 对输入，六个峰和零点位置相同。 |
-| [06 `parallel-radar`](https://g2.antv.antgroup.com/zh/examples/general/radar/parallel-radar/) | [七条汽车指标轴](../topics/radar.md#七条汽车指标轴) | 汽车的七个指标分别取范围，颜色由重量决定。缺项的处理要在列选择处说明。 |
-| [07 `area-radial`](https://g2.antv.antgroup.com/zh/examples/general/radar/area-radial/) | [一年中的两条温度带](../topics/radar.md#一年中的两条温度带) | 一年 366 个日期，最外层是极值带，内层是通常的上下界，平均温度另用折线。检查闰日和跨年接缝。 |
-| [08 `square-radar`](https://g2.antv.antgroup.com/zh/examples/general/radar/square-radar/) | [把四条轴转到四角](../topics/radar.md#把四条轴转到四角) | 四个角，第一轴在 135°，量程上限 80。四条数据边与方形网格闭合。 |
-| [09 `bar-radial`](https://g2.antv.antgroup.com/zh/examples/general/radial/bar-radial/) | [四分之三圈表示百分之一百二十](../topics/radar.md#四分之三圈表示百分之一百二十) | 八个环带只占 270°。原例的最大比例为 1.2，应能读到 120%，不在 100% 处截断。 |
-| [10 `bar-cornered-radial`](https://g2.antv.antgroup.com/zh/examples/general/radial/bar-cornered-radial/) | [角长按平方根换算](../topics/radar.md#角长按平方根换算) | 九项依星数排序，按平方根决定角长。圆头只改变端帽，另给原数和采样日期。 |
-| [11 `apple-activity`](https://g2.antv.antgroup.com/zh/examples/general/radial/apple-activity/) | [三条活动进度环](../topics/radar.md#三条活动进度环) | 三条完整底环和三段进度。0.6、0.2、0.3 从共同的正上方起算。 |
-| [12 `radial-bar-with-background`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-bar-with-background/) | [有两项刚好满圈](../topics/radar.md#有两项刚好满圈) | 七个停留时段共用 0.2 的上限，两个 0.2 各画满一圈。用中心文字说明单位。 |
-| [13 `radial-stacked`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-stacked/) | [在同一个环带上累计年龄组](../topics/radar.md#在同一个环带上累计年龄组) | 五个地区各有三个年龄段。每一圈内依次累计，以 200,000 为整圈。 |
-| [14 `radial-line`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-line/) | [圆弧终点上的点](../topics/radar.md#圆弧终点上的点) | 每段圆弧的末端标一点。长标题和中心文字不能遮住端点，按角度读回计数。 |
+| [01 `radar`](https://g2.antv.antgroup.com/zh/examples/general/radar/radar/) | [十个指标共用量程](../charts/radar.md#十个指标共用量程) | 十条辐条、两个系列，首项 Design 分别为 70 和 30，末项 UX 为 50 和 60。 |
+| [02 `multi-radar`](https://g2.antv.antgroup.com/zh/examples/general/radar/multi-radar/) | [沿各自的量程读数](../charts/radar.md#沿各自的量程读数) | 五个指标分别有量程，比较同一条轴上的两名球员。最后一轴两个值同为 0.8，位置必须重合。 |
+| [03 `grid-radial`](https://g2.antv.antgroup.com/zh/examples/general/radar/grid-radial/) | [同心圆网格](../charts/radar.md#同心圆网格) | 与 01 使用相同分数。分别检查同心网格、辐条与数据边的相对次序。 |
+| [04 `radial-with-background-color`](https://g2.antv.antgroup.com/zh/examples/general/radar/radial-with-background-color/) | [相邻两圈的底色不同](../charts/radar.md#相邻两圈的底色不同) | 交替底色在数据下方。各项另有圆点，重复出现的首点只画一次。 |
+| [05 `complex-radial`](https://g2.antv.antgroup.com/zh/examples/general/radar/complex-radial/) | [同一列换坐标](../charts/radar.md#同一列换坐标) | 原例在极坐标与直角坐标之间切换。并排给出两帧，核对 0 到 360 的 361 对输入，六个峰和零点位置相同。 |
+| [06 `parallel-radar`](https://g2.antv.antgroup.com/zh/examples/general/radar/parallel-radar/) | [七条汽车指标轴](../charts/radar.md#七条汽车指标轴) | 汽车的七个指标分别取范围，颜色由重量决定。缺项的处理要在列选择处说明。 |
+| [07 `area-radial`](https://g2.antv.antgroup.com/zh/examples/general/radar/area-radial/) | [一年中的两条温度带](../charts/radar.md#一年中的两条温度带) | 一年 366 个日期，最外层是极值带，内层是通常的上下界，平均温度另用折线。检查闰日和跨年接缝。 |
+| [08 `square-radar`](https://g2.antv.antgroup.com/zh/examples/general/radar/square-radar/) | [把四条轴转到四角](../charts/radar.md#把四条轴转到四角) | 四个角，第一轴在 135°，量程上限 80。四条数据边与方形网格闭合。 |
+| [09 `bar-radial`](https://g2.antv.antgroup.com/zh/examples/general/radial/bar-radial/) | [四分之三圈表示百分之一百二十](../charts/radar.md#四分之三圈表示百分之一百二十) | 八个环带只占 270°。原例的最大比例为 1.2，应能读到 120%，不在 100% 处截断。 |
+| [10 `bar-cornered-radial`](https://g2.antv.antgroup.com/zh/examples/general/radial/bar-cornered-radial/) | [角长按平方根换算](../charts/radar.md#角长按平方根换算) | 九项依星数排序，按平方根决定角长。圆头只改变端帽，另给原数和采样日期。 |
+| [11 `apple-activity`](https://g2.antv.antgroup.com/zh/examples/general/radial/apple-activity/) | [三条活动进度环](../charts/radar.md#三条活动进度环) | 三条完整底环和三段进度。0.6、0.2、0.3 从共同的正上方起算。 |
+| [12 `radial-bar-with-background`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-bar-with-background/) | [有两项刚好满圈](../charts/radar.md#有两项刚好满圈) | 七个停留时段共用 0.2 的上限，两个 0.2 各画满一圈。用中心文字说明单位。 |
+| [13 `radial-stacked`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-stacked/) | [在同一个环带上累计年龄组](../charts/radar.md#在同一个环带上累计年龄组) | 五个地区各有三个年龄段。每一圈内依次累计，以 200,000 为整圈。 |
+| [14 `radial-line`](https://g2.antv.antgroup.com/zh/examples/general/radial/radial-line/) | [圆弧终点上的点](../charts/radar.md#圆弧终点上的点) | 每段圆弧的末端标一点。长标题和中心文字不能遮住端点，按角度读回计数。 |
 
 ## 多变量与关系图的参考实现
 
@@ -721,14 +721,14 @@ G2 的相对路径从 `ref/g2-5.4.9/site/examples/` 算起，ggplot2 的文件�
 
 | 参考位置 | 参考实现的做法 | HXS 图稿的取舍 |
 | --- | --- | --- |
-| G2 `general/parallel/demo/line-parallel-vertical.ts`、`line-parallel-horizontal.ts` | 同一张汽车表使用平行坐标，横放时加转置 | [七列汽车指标](../topics/parallel.md#七列汽车指标)与[汽车雷达图](../topics/radar.md#七条汽车指标轴)共用 392 行。平行轴不连接首末两列。[横放](../topics/parallel.md#横放并反转耗时轴)另用三台设备，反转耗时轴，文字仍水平 |
-| G2 `general/funnel/demo/funnel-annotation.ts`、`pyramid-forward.ts` | 漏斗按 A 到 D 给出 12000、9800、6789、4569。金字塔自顶向下给出 5、10、20、25、40 | [转化率](../topics/stages.md#从上一级求转化率)的首项为 9800 / 12000，末项为 4569 / 6789。[金字塔](../topics/stages.md#从顶点向下展开)在第一项之前加一个宽度为零的顶点 |
-| G2 `general/bullet/demo/bullet.ts`、`bullets.ts` | 单行实绩 80、目标 85、满量程 100。多行例另有实绩 80、目标 40 | [单行](../topics/micro.md#从实绩读到目标)沿用三项原值。[多行](../topics/micro.md#把趋势放在表格里)改用六次观测，末次实绩同时决定条长和迷你折线的末点 |
-| G2 `general/candlestick/demo/basis.ts`、`k-and-column.ts` | 前者首行开、高、低、收为 8.18、8.33、7.98、8.32。后者另排成交量 | [交易日与成交量](../topics/stocks.md#交易日与成交量共用日期)取前者的前六行，按日期排列。11 月 13 日到 16 日之间两图都空出两天 |
-| G2 `general/vector/demo/wind.ts`、`poisson.ts`，ggplot2 `geom-spoke.R` | G2 分别编码位置、大小与方向。ggplot2 用角度与半径求终点 | [旋转场](../topics/vectors.md#网格上的旋转场)直接从两个分量求终点。改采样间距保留同一位置的箭头长度。[风羽](../topics/vectors.md#从来向和节数读风羽)另按来向计角 |
-| ggplot2 `stat-contour.R` | 分别将矩阵和界值传给 `isoband::isolines` 与 `isoband::isobands` | [等高线与等值区域](../topics/contours.md)共用三角形剖分。[鞍点例](../topics/contours.md#鞍点处的两条线)按指定的对角线核对连法 |
-| G2 `general/venn/demo/venn.ts`、`venn-hollow.ts` | 输入给出集合名和大小 | [交集矩阵](../topics/sets.md#用点阵标出每根柱的成员归属)从成员求出七种互斥归属。A 和 B 同时亮起的各列合计为 4，包含三组都有的 2 个成员 |
-| G2 `graph/network/demo/sankey.ts`、`chord.ts` | 桑基图指定节点间隔，和弦图给出有向边和流量 | [分流与合流](../topics/flows.md#先分流再合流)用 5 分成 3 和 2 核对两端带宽。[和弦图](../topics/flows.md#用弦带表示往返)另用往返两条边核对 3∶1 的角宽 |
+| G2 `general/parallel/demo/line-parallel-vertical.ts`、`line-parallel-horizontal.ts` | 同一张汽车表使用平行坐标，横放时加转置 | [七列汽车指标](../charts/parallel.md#七列汽车指标)与[汽车雷达图](../charts/radar.md#七条汽车指标轴)共用 392 行。平行轴不连接首末两列。[横放](../charts/parallel.md#横放并反转耗时轴)另用三台设备，反转耗时轴，文字仍水平 |
+| G2 `general/funnel/demo/funnel-annotation.ts`、`pyramid-forward.ts` | 漏斗按 A 到 D 给出 12000、9800、6789、4569。金字塔自顶向下给出 5、10、20、25、40 | [转化率](../charts/stages.md#从上一级求转化率)的首项为 9800 / 12000，末项为 4569 / 6789。[金字塔](../charts/stages.md#从顶点向下展开)在第一项之前加一个宽度为零的顶点 |
+| G2 `general/bullet/demo/bullet.ts`、`bullets.ts` | 单行实绩 80、目标 85、满量程 100。多行例另有实绩 80、目标 40 | [单行](../charts/micro.md#从实绩读到目标)沿用三项原值。[多行](../charts/micro.md#把趋势放在表格里)改用六次观测，末次实绩同时决定条长和迷你折线的末点 |
+| G2 `general/candlestick/demo/basis.ts`、`k-and-column.ts` | 前者首行开、高、低、收为 8.18、8.33、7.98、8.32。后者另排成交量 | [交易日与成交量](../charts/stocks.md#交易日与成交量共用日期)取前者的前六行，按日期排列。11 月 13 日到 16 日之间两图都空出两天 |
+| G2 `general/vector/demo/wind.ts`、`poisson.ts`，ggplot2 `geom-spoke.R` | G2 分别编码位置、大小与方向。ggplot2 用角度与半径求终点 | [旋转场](../charts/vectors.md#网格上的旋转场)直接从两个分量求终点。改采样间距保留同一位置的箭头长度。[风羽](../charts/vectors.md#从来向和节数读风羽)另按来向计角 |
+| ggplot2 `stat-contour.R` | 分别将矩阵和界值传给 `isoband::isolines` 与 `isoband::isobands` | [等高线与等值区域](../charts/contours.md)共用三角形剖分。[鞍点例](../charts/contours.md#鞍点处的两条线)按指定的对角线核对连法 |
+| G2 `general/venn/demo/venn.ts`、`venn-hollow.ts` | 输入给出集合名和大小 | [交集矩阵](../charts/sets.md#用点阵标出每根柱的成员归属)从成员求出七种互斥归属。A 和 B 同时亮起的各列合计为 4，包含三组都有的 2 个成员 |
+| G2 `graph/network/demo/sankey.ts`、`chord.ts` | 桑基图指定节点间隔，和弦图给出有向边和流量 | [分流与合流](../charts/flows.md#先分流再合流)用 5 分成 3 和 2 核对两端带宽。[和弦图](../charts/flows.md#用弦带表示往返)另用往返两条边核对 3∶1 的角宽 |
 
 ## 科研图的参考实现
 
@@ -737,49 +737,49 @@ G2 的相对路径从 `ref/g2-5.4.9/site/examples/` 算起，ggplot2 的文件�
 
 | 参考位置 | 参考实现的做法 | HXS 图稿的取舍 |
 | --- | --- | --- |
-| ggplot2 `geom-pointrange.R` | 先画区间，再叠加点 | [森林图](../topics/forest.md)分别变换区间两端和估计值。三者相等只保留点 |
-| Altair `ranged_dot_plot.py` | 两个端点和连接段共用同一行 | [哑铃图](../topics/paired.md)保留前后次序，换成相对基准的差值后只标出读数端 |
-| `g2-5.4.9/src/transform/jitterX.ts` | 在分类带内取随机横向偏移 | [抖动图](../topics/swarm.md)由行号给出可复现的偏移。需要保证间距时按纵坐标排列蜂群 |
-| Altair `ridgeline_plot.py` | 按月分行，调整纵向范围让分箱计数的面积重叠 | [山脊图](../topics/ridges.md)沿用重叠布局，改画同一带宽的核密度 |
-| ggplot2 `stat-qq.R`、`stat-ecdf.R` | 用 ppoints 取概率，在相同读数处合并权重 | [QQ 图与 ECDF](../topics/quantiles.md)按样本量取概率，经验分布按每行权重为 1 累计 |
-| Altair `scatter_matrix.py` | 用列变量和行变量重复排面板 | [散点矩阵](../topics/matrix.md)每个变量只换算一次坐标，按原行号配对。同一批列另算相关矩阵 |
+| ggplot2 `geom-pointrange.R` | 先画区间，再叠加点 | [森林图](../charts/forest.md)分别变换区间两端和估计值。三者相等只保留点 |
+| Altair `ranged_dot_plot.py` | 两个端点和连接段共用同一行 | [哑铃图](../charts/paired.md)保留前后次序，换成相对基准的差值后只标出读数端 |
+| `g2-5.4.9/src/transform/jitterX.ts` | 在分类带内取随机横向偏移 | [抖动图](../charts/swarm.md)由行号给出可复现的偏移。需要保证间距时按纵坐标排列蜂群 |
+| Altair `ridgeline_plot.py` | 按月分行，调整纵向范围让分箱计数的面积重叠 | [山脊图](../charts/ridges.md)沿用重叠布局，改画同一带宽的核密度 |
+| ggplot2 `stat-qq.R`、`stat-ecdf.R` | 用 ppoints 取概率，在相同读数处合并权重 | [QQ 图与 ECDF](../charts/quantiles.md)按样本量取概率，经验分布按每行权重为 1 累计 |
+| Altair `scatter_matrix.py` | 用列变量和行变量重复排面板 | [散点矩阵](../charts/matrix.md)每个变量只换算一次坐标，按原行号配对。同一批列另算相关矩阵 |
 
-[火山图](../topics/volcano.md)和[曼哈顿图](../topics/manhattan.md)都把概率换成负的常用对数。前者在原始效应量与给定概率上分类，后者先按声明长度拼接坐标。两图分别核对阈值等号与空组占宽。
+[火山图](../charts/volcano.md)和[曼哈顿图](../charts/manhattan.md)都把概率换成负的常用对数。前者在原始效应量与给定概率上分类，后者先按声明长度拼接坐标。两图分别核对阈值等号与空组占宽。
 
 ### 统计拟合与诊断
 
 | 参考位置 | 参考实现的做法 | HXS 图稿的取舍 |
 | --- | --- | --- |
-| ggplot2 `stat-smooth.R` | 在系列内拟合，再在给定位置调用 predictdf | [回归区间带](../topics/regression.md)分开列出均值和单次预测两组端点。[诊断](../topics/diagnostics.md)仍按观测行号排列 |
-| Altair `scatter_with_loess.py` | 折叠宽表后分组平滑，曲线与原始散点叠放 | [LOESS](../topics/loess.md)各组分别取邻居，同一网格上比较预测值，用 R 的一次局部多项式核对 |
-| ggplot2 `stat-density-2d.R`、Altair `scatter_marginal_hist.py` | 前者调用 MASS 的 kde2d，后者将散点图与两幅边缘直方图共用轴范围 | [联合分布](../topics/joint.md)分别核对原始点的配对和两轴的箱计数。MASS 返回的矩阵先转置 |
-| ggplot2 `stat-binhex.R`、Altair `hexbins.py` | 前者按格汇总权重，后者用日期排出错位的格心 | [六边形分箱](../topics/hexbin.md)用最近格心确定归属，每个点计一次。边界归属由整数坐标的舍入次序确定 |
+| ggplot2 `stat-smooth.R` | 在系列内拟合，再在给定位置调用 predictdf | [回归区间带](../charts/regression.md)分开列出均值和单次预测两组端点。[诊断](../charts/diagnostics.md)仍按观测行号排列 |
+| Altair `scatter_with_loess.py` | 折叠宽表后分组平滑，曲线与原始散点叠放 | [LOESS](../charts/loess.md)各组分别取邻居，同一网格上比较预测值，用 R 的一次局部多项式核对 |
+| ggplot2 `stat-density-2d.R`、Altair `scatter_marginal_hist.py` | 前者调用 MASS 的 kde2d，后者将散点图与两幅边缘直方图共用轴范围 | [联合分布](../charts/joint.md)分别核对原始点的配对和两轴的箱计数。MASS 返回的矩阵先转置 |
+| ggplot2 `stat-binhex.R`、Altair `hexbins.py` | 前者按格汇总权重，后者用日期排出错位的格心 | [六边形分箱](../charts/hexbin.md)用最近格心确定归属，每个点计一次。边界归属由整数坐标的舍入次序确定 |
 
 [数值复核](../maintenance/large-data-graphics.md#统计拟合与诊断图的验收)使用本地 R、MASS 和 survival。图稿和测试不依赖这些软件。
 
 ## 论文图和分面复核
 
-[四幅组图](../topics/panels.md)分别用同一批观测比较两种变换、用同一列计数比较两种几何、在不同子表上拟合，以及按地点复用图例。
+[四幅组图](../charts/panels.md)分别用同一批观测比较两种变换、用同一列计数比较两种几何、在不同子表上拟合，以及按地点复用图例。
 原图见 `ref/layered-grammar.pdf`。用 `pdftoppm -f 13 -l 13 -singlefile -png ref/layered-grammar.pdf out/price` 看图 10，换成第 21 页看图 16。页脚印的页码分别是 15、23。
 
 ### 先查输入和统计
 
-图 10 的左右两图都画价格和克拉数。正文说明取 1,000 行，未列出抽样行号。[价格图](../topics/panels.md#一千颗钻石的两种尺度)固定取[已有样表](../topics/heatmap/diamonds.tsv)前 1,000 行，保留重复观测。图中使用自定颜色、字号和刻度，右图的纵轴容纳拟合线全段。
+图 10 的左右两图都画价格和克拉数。正文说明取 1,000 行，未列出抽样行号。[价格图](../charts/panels.md#一千颗钻石的两种尺度)固定取[已有样表](../charts/heatmap/diamonds.tsv)前 1,000 行，保留重复观测。图中使用自定颜色、字号和刻度，右图的纵轴容纳拟合线全段。
 两列各取十进制对数进入拟合，端点的预测值换回美元再交给对数轴。若只把原值送入回归，事后更换坐标轴，得到的预测值会变。对照论文图 17 至 19 及[相同样本的不同计算顺序](#相同的样本不同的计算顺序)。
 
 图 16 在直角坐标里把柱分开，在极坐标里各扇形相接。图 10 的样本不能决定全表的净度分布。
-[净度图](../topics/panels.md#同一列频数决定柱高和半径)另取 `ggplot2-4.0.5/data/diamonds.rda` 的八项频数。等角扇形用频数确定半径，图中保留柱间隙并在右边加一份共用图例，以便对照两个几何中同一类的长度。八项从 I1 到 IF，颜色和扇形起点由图稿指定。
+[净度图](../charts/panels.md#同一列频数决定柱高和半径)另取 `ggplot2-4.0.5/data/diamonds.rda` 的八项频数。等角扇形用频数确定半径，图中保留柱间隙并在右边加一份共用图例，以便对照两个几何中同一类的长度。八项从 I1 到 IF，颜色和扇形起点由图稿指定。
 
 ```r
 load("ref/ggplot2-4.0.5/data/diamonds.rda")
-d <- read.delim("docs/topics/heatmap/diamonds.tsv")
+d <- read.delim("docs/charts/heatmap/diamonds.tsv")
 d$cut <- chartr("-", " ", d$cut)
 full <- table(do.call(paste, diamonds[names(d)]))
 part <- table(do.call(paste, d))
 stopifnot(nrow(d) == 2000, all(part <= full[names(part)]))
 ```
 
-这段程序检查样表的五列在原表中能否同时找到，重复行也要有足够的份数。`Very-Good` 换回 `Very Good` 后检查通过。回归系数和频数见[复算输入和读数](../topics/panels.md#复算输入和读数)。
+这段程序检查样表的五列在原表中能否同时找到，重复行也要有足够的份数。`Very-Good` 换回 `Very Good` 后检查通过。回归系数和频数见[复算输入和读数](../charts/panels.md#复算输入和读数)。
 
 ### 按同一字段分面时还要查什么
 
@@ -787,19 +787,19 @@ stopifnot(nrow(d) == 2000, all(part <= full[names(part)]))
 
 | 数据 | 参考图稿及快照 | HXS 中能查的差别 |
 | --- | --- | --- |
-| Anscombe | Altair 的 `anscombe_plot.py` 排两列，两轴都不强制包含零。G2 的 `anscombe-point-facet-rect-row.ts` 和 `anscombePointFacetRectRow.svg` 横排四组空心点 | [四组回归](../topics/panels.md#四条接近的回归线)排两行两列，统一范围并按组加拟合线。检查第三组高点和第四组十个同横坐标的点。G2 的第一组有一行和 R 相差 0.01，复算采用 R 的原表 |
-| 大麦 | Altair 的 `beckers_barley_wrapped_facet.py` 排两列，以产量中位数为横坐标。G2 的 `barley-point-facet-rect-col.ts` 和 `barleyPointFacetRectCol.svg` 排一列，地点、品种分别按中位数排序 | [六个地点](../topics/panels.md#六个地点共用一份年份图例)按首次出现的顺序排三列。每个地点、品种、年份恰有一行，直接用原产量。空心和实心区分年份，Morris 的年份按原表保留 |
+| Anscombe | Altair 的 `anscombe_plot.py` 排两列，两轴都不强制包含零。G2 的 `anscombe-point-facet-rect-row.ts` 和 `anscombePointFacetRectRow.svg` 横排四组空心点 | [四组回归](../charts/panels.md#四条接近的回归线)排两行两列，统一范围并按组加拟合线。检查第三组高点和第四组十个同横坐标的点。G2 的第一组有一行和 R 相差 0.01，复算采用 R 的原表 |
+| 大麦 | Altair 的 `beckers_barley_wrapped_facet.py` 排两列，以产量中位数为横坐标。G2 的 `barley-point-facet-rect-col.ts` 和 `barleyPointFacetRectCol.svg` 排一列，地点、品种分别按中位数排序 | [六个地点](../charts/panels.md#六个地点共用一份年份图例)按首次出现的顺序排三列。每个地点、品种、年份恰有一行，直接用原产量。空心和实心区分年份，Morris 的年份按原表保留 |
 
 以下按源行比较，`site`、`variety`、`year` 和 `yield` 的列序可以不同。
 
 ```r
 root <- "ref/g2-5.4.9/__tests__/data"
 g <- read.csv(file.path(root, "anscombe.csv"))
-a <- read.delim("docs/topics/panels/anscombe.tsv")
+a <- read.delim("docs/charts/panels/anscombe.tsv")
 stopifnot(all(as.character(as.roman(g$series)) == a$series), all(g$x == a$x))
 cbind(g, from_R = a$y)[g$y != a$y, ]
 b <- read.csv(file.path(root, "barley.csv"))
-h <- read.delim("docs/topics/line/barley.tsv")
+h <- read.delim("docs/charts/line/barley.tsv")
 stopifnot(identical(b[names(h)], h), all(xtabs(~site + variety + year, h) == 1))
 ```
 
@@ -854,7 +854,7 @@ for (pair in list(layers, rev(layers))) {
   print(lapply(b$data, function(x) x[c("x","y","colour")]))
   print(b$plot$guides$params[[1]]$key)
 }
-s <- read.delim("docs/topics/shared.tsv", fileEncoding = "UTF-8-BOM")
+s <- read.delim("docs/charts/shared.tsv", fileEncoding = "UTF-8-BOM")
 for (mode in c("fixed","free_y","free")) {
   f <- ggplot(s, aes(x,y)) + geom_point() +
     geom_errorbar(width=0, aes(ymin = y - err, ymax = y + err)) +
@@ -974,7 +974,7 @@ keys = [dict(t="A-B",k="C",z=2), dict(t="A",k="B-C",z=8)]
 inspect(chart(keys).mark_point().encode(x="t:N", color="k:N", y="mean(z):Q"))
 
 s = []
-with open("docs/topics/shared.tsv", encoding="utf-8-sig") as f:
+with open("docs/charts/shared.tsv", encoding="utf-8-sig") as f:
     for r in csv.DictReader(f, delimiter="\t"):
         y, e = int(r["y"]), int(r["err"])
         s.append(dict(x=int(r["x"]), lo=y-e, hi=y+e, panel=r["panel"]))

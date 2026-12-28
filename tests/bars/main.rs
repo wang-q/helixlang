@@ -43,8 +43,17 @@ fn data(name: &str, tsv: &str) -> Vars {
     Vars::from([(name.into(), table::read(tsv).unwrap().rows)])
 }
 
+// Bar guides use "page/table". Each case study here has one same-name table.
+fn source(input: &str) -> (&str, &str, &str) {
+    match input.split_once('/') {
+        Some((page, name)) => ("charts", page, name),
+        None => ("topics", input, input),
+    }
+}
+
 fn topic(input: &str, slug: &str) -> Figure {
-    redraw(input, slug, &doc(&format!("topics/{input}.tsv")))
+    let (section, _, _) = source(input);
+    redraw(input, slug, &doc(&format!("{section}/{input}.tsv")))
 }
 
 // Legend swatches are also closed paths, but start outside the plot.
@@ -90,7 +99,7 @@ fn corners((a, b): (P, P), x0: f32, y0: f32, x1: f32, y1: f32) {
 
 fn population(by_total: bool) -> Vec<(String, Vec<u32>)> {
     let mut states = Vec::<(String, Vec<u32>)>::new();
-    for row in doc("topics/bar/population.tsv").lines().skip(1) {
+    for row in doc("charts/bar/population.tsv").lines().skip(1) {
         let fields: Vec<_> = row.split('\t').collect();
         let state = fields[0];
         let n = fields[2].parse::<u32>().unwrap();
@@ -129,8 +138,11 @@ fn render_topic(
     slug: &str,
     tsv: &str,
 ) -> Result<Figure, Vec<helixlang::Diag>> {
-    let (page, name) = input.split_once('/').unwrap_or((input, input));
-    compile_with(&example(&format!("topics/{page}"), slug), &data(name, tsv))
+    let (section, page, name) = source(input);
+    compile_with(
+        &example(&format!("{section}/{page}"), slug),
+        &data(name, tsv),
+    )
 }
 
 fn redraw(input: &str, slug: &str, tsv: &str) -> Figure {

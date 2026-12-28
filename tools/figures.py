@@ -18,7 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRATCH = ROOT / "out" / "scratch"
 
-# A figure in docs/spec or docs/topics consists of a slug and one SVG.
+ILLUSTRATED = ("spec", "charts", "topics")
+
+# An illustration consists of a slug and one SVG.
 # The `xmlns` is what tells a figure apart from a placeholder shown in prose —
 # a section of the rules writes `<svg …>…</svg>` between the same markers to
 # explain them, and that must not count as a figure.

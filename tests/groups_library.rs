@@ -1,7 +1,7 @@
 //! The public grouping library must work without any of the design prototypes.
 use helixlang::{Font, Vars, compile_files, compile_with, execute, svg, table};
 
-const DATA: &str = include_str!("../docs/topics/shared.tsv");
+const DATA: &str = include_str!("../docs/charts/shared.tsv");
 
 fn example() -> &'static str {
     include_str!("../docs/INTEGRATIONS.md")

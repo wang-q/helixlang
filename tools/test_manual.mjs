@@ -7,7 +7,7 @@ import {runInNewContext} from "node:vm";
 
 const root = process.argv[2] ?? "target/pages";
 const read = name => readFileSync(join(root, name), "utf8");
-const {blocks, indexManual, inlineMarkup, manualLink, search} =
+const {blocks, indexManual, inlineMarkup, manualLink, manualSection, search} =
   await import(pathToFileURL(join(root, "manual.mjs")));
 const catalog = JSON.parse(read("catalog.json"));
 const reference = JSON.parse(read("reference.json"));
@@ -28,20 +28,35 @@ for (const file of ["index.html", "gallery/index.html", "gallery/styles.css", "m
   }
 }
 
-const file = "topics/bar.md";
+const file = "charts/bar.md";
 const preview = readFileSync(join(root, "tutorials/nwr-common.png"));
 assert.deepEqual(reference["tutorials/nwr-common.md"].preview,
                  [preview.readUInt32BE(16), preview.readUInt32BE(20)]);
-const target = "#manual/topics/bar.md#比较同一个月的两项读数";
+const target = "#manual/charts/bar.md#比较同一个月的两项读数";
 assert.equal(manualLink(chapters, file, "#比较同一个月的两项读数"), target);
 assert.equal(manualLink(chapters, file, "../spec/data.md"), "#manual/spec/data.md");
-assert.equal(manualLink(chapters, file, "bar/rain.tsv"), "./topics/bar/rain.tsv");
+assert.equal(manualLink(chapters, file, "bar/rain.tsv"), "./charts/bar/rain.tsv");
+for (const [old, current] of [
+  ["topics/bar.md#比较同一个月的两项读数", "charts/bar.md#比较同一个月的两项读数"],
+  ["topics/boxes.md", "charts/boxes.md"],
+  ["topics/histogram.md#直方图与密度图", "charts/histogram.md"],
+  ["topics/boxes.md#箱体与中位数", "topics/gc-distribution.md#箱体与中位数"],
+  ["topics/histogram.md#同一张箱表换三种画法", "topics/gc-distribution.md#同一张箱表换三种画法"],
+  ["topics/README.md#添加示例", "maintenance/figures.md#添加示例"],
+]) {
+  assert.equal(manualSection(chapters, old), current);
+  assert.equal(manualSection(chapters, current), current);
+}
+assert.equal(manualSection(chapters, "topics/unknown.md#missing"), "topics/unknown.md#missing");
 assert.equal(manualLink(chapters, file, "../../tests/spec.rs"),
              "https://github.com/wang-q/helixlang/blob/main/tests/spec.rs");
 assert.equal(manualLink(chapters, file, "javascript:bad()"), "");
 assert.equal(manualLink(chapters, "tutorials/README.md", "nwr-common.png"), "./tutorials/nwr-common.png");
 assert.equal(search(chapters, catalog, " MONTHLY-PAIRS ").examples[0].id, "bar-04");
 assert.equal(search(chapters, catalog, "monthly-pairs", "规范分册").examples.length, 0);
+assert.equal(search(chapters, catalog, "monthly-pairs", "数据分析案例").examples.length, 0);
+assert.equal(search(chapters, catalog, "monthly-pairs", "图形与画法").examples[0].id, "bar-04");
+assert.equal(search(chapters, catalog, "histogram-series", "数据分析案例").examples[0].id, "histogram-02");
 assert.ok(search(chapters, catalog, "@rain").examples.some(item => item.id === "bar-04"));
 assert.ok(search(chapters, catalog, "比较同一个月的两项读数").chapters
   .some(c => c.sections.some(s => "#manual/" + s.id === target)));

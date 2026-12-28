@@ -68,6 +68,23 @@ export function indexManual(reference) {
   return chapters;
 }
 
+// Resolve bookmarks made before chart guides and author instructions moved.
+export function manualSection(chapters, id) {
+  const [file, anchor] = id.split("#");
+  if (!file.startsWith("topics/") || chapters.get(file)?.sections.some(s => s.id === id)) return id;
+  const paths = [file.replace(/^topics\//, "charts/")];
+  if (file === "topics/boxes.md" || file === "topics/histogram.md") paths.push("topics/gc-distribution.md");
+  if (file === "topics/README.md") paths.push("maintenance/figures.md");
+  for (const path of paths) {
+    const chapter = chapters.get(path);
+    if (!chapter) continue;
+    if (!anchor || anchor === chapter.title) return path;
+    const target = path + "#" + anchor;
+    if (chapter.sections.some(s => s.id === target)) return target;
+  }
+  return id;
+}
+
 export function search(chapters, catalog, query, topic = "") {
   const term = query.trim().toLowerCase();
   const matches = value => value.toLowerCase().includes(term);

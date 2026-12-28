@@ -2838,7 +2838,7 @@ draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,6
 在仓库根目录用 R 运行以下代码。第二段使用 `ref/ggplot2-4.0.5/data/diamonds.rda`，只在重新统计八个频数时需要。图稿运行时只读页面列出的 TSV 和内嵌频数。
 
 ```r
-d <- head(read.delim("docs/topics/heatmap/diamonds.tsv"), 1000)
+d <- head(read.delim("docs/charts/heatmap/diamonds.tsv"), 1000)
 m <- lm(log10(price) ~ log10(carat), data = d)
 coef(m)
 10^predict(m, data.frame(carat = range(d$carat)))
@@ -2852,7 +2852,7 @@ dir.create("out", showWarnings = FALSE)
 write.table(a, "out/anscombe.tsv", quote = FALSE, sep = "\t", row.names = FALSE)
 by(a, a$series, function(g) coef(lm(y ~ x, g)))
 
-b <- read.delim("docs/topics/line/barley.tsv")
+b <- read.delim("docs/charts/line/barley.tsv")
 with(b, tapply(yield, list(site, year), mean))
 ```
 

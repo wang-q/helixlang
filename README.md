@@ -25,7 +25,8 @@
 
 <p align="center">
   <a href="docs/tutorials">Tutorials</a> ·
-  <a href="docs/topics">Data examples</a> ·
+  <a href="docs/charts">Chart guides</a> ·
+  <a href="docs/topics">Case studies</a> ·
   <a href="docs/FUNCTIONS.md">Functions</a> ·
   <a href="docs/spec/README.md">Specification</a> ·
   <a href="docs/DESIGN.md">Design notes</a> ·
@@ -110,7 +111,7 @@ computes whiskers and outliers. Pass the five positions to `@plot:geom:box`
 and draw the outliers separately. In a loop, bind the function once before
 `each` with `@plot:position:jitter as @jitter;`.
 
-For a [self-contained bar chart](docs/topics/bar.md#保留最短的柱), use
+For a [self-contained bar chart](docs/charts/bar.md#保留最短的柱), use
 `@plot:data:rows(["id","x"],[["001",2],["002",3]]) as @rows;` to keep
 the IDs as text and pass the records to a series with `data=@rows`.
 For [grouped series](docs/INTEGRATIONS.md#按样式分组),
@@ -118,42 +119,42 @@ For [grouped series](docs/INTEGRATIONS.md#按样式分组),
 to each style's unique `key`. It returns nonempty groups in style order
 and keeps the input order within each group.
 
-For [line charts](docs/topics/line.md), use `interpolate="step-after"` to
+For [line charts](docs/charts/line.md), use `interpolate="step-after"` to
 hold each observation until the next one, or `interpolate="monotone"`
 to connect increasing x positions with shape-preserving cubics.
 Use `@plot:data:runs` to split observations at gaps, `@plot:geom:trail`
 for tapered strokes and `@plot:position:spread` to space labels.
 
-For [area charts](docs/topics/area.md), use `area(x=@x,y=@values)` to
+For [area charts](docs/charts/area.md), use `area(x=@x,y=@values)` to
 fill to zero or `area(x=@x,low=@min,high=@max)` to fill between two
 observations. To stack aligned series or show their shares, use
 `@plot:position:stack_area` or `@plot:position:normalize_area`.
 
-For [bubbles](docs/topics/scatter.md), map a nonnegative column to
+For [bubbles](docs/charts/scatter.md), map a nonnegative column to
 `magnitude` and set `r` to the largest radius. Points and
-[heatmap cells](docs/topics/heatmap.md) share the same `tone`, `domain`
+[heatmap cells](docs/charts/heatmap.md) share the same `tone`, `domain`
 and `palette` options. Use `@plot:stat:bin` for
-[histograms](docs/topics/histogram.md) and `@plot:stat:kde` to estimate
-densities for [violin plots](docs/topics/boxes.md).
-[Pie and rose charts](docs/topics/pie.md) and
-[radar and radial charts](docs/topics/radar.md) use `coord` for angles
-and positions. The gallery also covers [parallel coordinates](docs/topics/parallel.md),
-[funnels and pyramids](docs/topics/stages.md), [bullets and sparklines](docs/topics/micro.md),
-[candlesticks](docs/topics/stocks.md), [vectors and wind barbs](docs/topics/vectors.md),
-[contour lines and filled bands](docs/topics/contours.md), [set intersections](docs/topics/sets.md)
-and [Sankey and chord diagrams](docs/topics/flows.md).
+[histograms](docs/charts/histogram.md) and `@plot:stat:kde` to estimate
+densities for [violin plots](docs/charts/boxes.md).
+[Pie and rose charts](docs/charts/pie.md) and
+[radar and radial charts](docs/charts/radar.md) use `coord` for angles
+and positions. The gallery also covers [parallel coordinates](docs/charts/parallel.md),
+[funnels and pyramids](docs/charts/stages.md), [bullets and sparklines](docs/charts/micro.md),
+[candlesticks](docs/charts/stocks.md), [vectors and wind barbs](docs/charts/vectors.md),
+[contour lines and filled bands](docs/charts/contours.md), [set intersections](docs/charts/sets.md)
+and [Sankey and chord diagrams](docs/charts/flows.md).
 
-Scientific examples include [forest plots](docs/topics/forest.md),
-[paired comparisons](docs/topics/paired.md), [beeswarms](docs/topics/swarm.md),
-[ridgelines](docs/topics/ridges.md), [volcano plots](docs/topics/volcano.md),
-[Manhattan plots](docs/topics/manhattan.md), [QQ plots and ECDFs](docs/topics/quantiles.md)
-and [correlation and scatterplot matrices](docs/topics/matrix.md).
+Scientific examples include [forest plots](docs/charts/forest.md),
+[paired comparisons](docs/charts/paired.md), [beeswarms](docs/charts/swarm.md),
+[ridgelines](docs/charts/ridges.md), [volcano plots](docs/charts/volcano.md),
+[Manhattan plots](docs/charts/manhattan.md), [QQ plots and ECDFs](docs/charts/quantiles.md)
+and [correlation and scatterplot matrices](docs/charts/matrix.md).
 
-For statistical graphics, see [regression bands](docs/topics/regression.md),
-[LOESS](docs/topics/loess.md), [diagnostics](docs/topics/diagnostics.md),
-[joint densities](docs/topics/joint.md), [hexagonal bins](docs/topics/hexbin.md),
-[rainclouds](docs/topics/raincloud.md), [Bland–Altman plots](docs/topics/agreement.md)
-and [Kaplan–Meier curves](docs/topics/survival.md).
+For statistical graphics, see [regression bands](docs/charts/regression.md),
+[LOESS](docs/charts/loess.md), [diagnostics](docs/charts/diagnostics.md),
+[joint densities](docs/charts/joint.md), [hexagonal bins](docs/charts/hexbin.md),
+[rainclouds](docs/charts/raincloud.md), [Bland–Altman plots](docs/charts/agreement.md)
+and [Kaplan–Meier curves](docs/charts/survival.md).
 
 For a project function, save `p => circle(@p,3,fill="accent")` in `dot.hxs`
 without a trailing semicolon. In the same directory, use this `main.hxs`.
@@ -233,7 +234,7 @@ or [edit it in your browser](https://wang-q.github.io/helixlang/gallery/) with i
 ## Find a function or an option
 
 - [Functions by task](docs/FUNCTIONS.md) and [drawing options and defaults](docs/HELIXLANG.md#23-键).
-- [Illustrated specification](docs/spec/README.md), [data examples](docs/topics/README.md) and [diagnostics](docs/spec/diagnostics.md).
+- [Illustrated specification](docs/spec/README.md), [chart guides](docs/charts/README.md), [case studies](docs/topics/README.md) and [diagnostics](docs/spec/diagnostics.md).
 - [Rust integration](docs/INTEGRATIONS.md#rust-调用入口), [versioning](docs/INTEGRATIONS.md#接口与版本) and [changes](CHANGELOG.md).
 - [Source layout](docs/DESIGN.md#源码的分工) and [build and test instructions](docs/maintenance/README.md).
 

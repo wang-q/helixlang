@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Show figures from specification chapters and data examples side by side.
+"""Show figures from the specifications, chart guides and case studies side by side.
 
     python tools/preview.py                        # all illustrated pages
     python tools/preview.py --page coordinates     # one page
@@ -48,7 +48,7 @@ def collect(args: argparse.Namespace) -> list[tuple[str, str]]:
                 cards.append((f"{Path(raw).stem}/{slug}", svg))
     else:
         docs = figures.ROOT / "docs"
-        pages = [*(docs / "topics").glob("*.md"), *(docs / "spec").glob("*.md")]
+        pages = [p for section in figures.ILLUSTRATED for p in (docs / section).glob("*.md")]
         if args.page:
             wanted = {args.page.removesuffix(".md")}
             pages = [p for p in pages if p.stem in wanted]
@@ -86,7 +86,7 @@ def main() -> int:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("inputs", nargs="*", help=".md / .hxs / .svg; default: figures in docs/topics and docs/spec")
+    parser.add_argument("inputs", nargs="*", help=".md / .hxs / .svg, defaulting to all illustrated chapters")
     parser.add_argument("--page", help="with no inputs, one illustrated page by file stem")
     parser.add_argument("--only", help="comma-separated slugs to keep")
     parser.add_argument("--cols", type=int, default=3, help="columns (default 3)")

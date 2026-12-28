@@ -566,14 +566,14 @@ fn pre_split_series_keep_every_vertex() {
 
 #[test]
 fn shared_groups_keep_panel_order_and_uncertainties() {
-    let data = include_str!("../docs/topics/shared.tsv");
+    let data = include_str!("../docs/charts/shared.tsv");
     let vars = Vars::from([("shared".into(), table::read(data).unwrap().rows)]);
     let prefix = r#"import("lib/batch.hxs") as @batch;
     [[["key","top"]],[["key","absent"]],[["key","bottom"]]] as @styles;
     @batch:split(@shared,@styles,"panel") as @parts;
     "#;
     let original = block(
-        include_str!("../docs/topics/shared.md"),
+        include_str!("../docs/charts/shared.md"),
         "## 同一组范围画出两个面板",
     );
     let start = original.find("filter(@shared").unwrap();

@@ -180,7 +180,7 @@ fn all_industries_share_edges_before_and_after_the_two_transforms() {
     assert_eq!((center.len(), fractions.len()), (14, 14));
     let mut sums = [0.; 122];
     let mut index = 0;
-    for line in include_str!("../../docs/topics/area/industry.tsv")
+    for line in include_str!("../../docs/charts/area/industry.tsv")
         .lines()
         .skip(1)
     {
@@ -262,7 +262,7 @@ fn gradient_tracks_the_selected_stock_and_its_peak() {
     assert!(top.g > top.r && top.g > top.b);
     assert_eq!((bottom.r, bottom.g, bottom.b), (1., 1., 1.));
     point(edge[38], 730. * 38. / 67., 286. * 707. / 750.);
-    let stocks = include_str!("../../docs/topics/line/stocks.tsv");
+    let stocks = include_str!("../../docs/charts/line/stocks.tsv");
     let mut rows = stocks.lines();
     let changed = std::iter::once(rows.next().unwrap())
         .chain(rows.rev().filter(|r| r.starts_with("GOOG\t")))
@@ -281,7 +281,7 @@ fn smooth_band_keeps_the_observed_endpoints_in_both_directions() {
     let end = |i: usize| match path.segs[i] {
         Seg::Curve { to, .. } | Seg::Line(to) => to,
     };
-    for (i, row) in include_str!("../../docs/topics/area/spline.tsv")
+    for (i, row) in include_str!("../../docs/charts/area/spline.tsv")
         .lines()
         .skip(1)
         .enumerate()

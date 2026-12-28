@@ -26,7 +26,7 @@
    "file": "templates/02-line.hxs",
    "covers": "line",
    "source": "docs/spec/arrows.md",
-   "line": 311,
+   "line": 316,
    "lock": "golden",
    "statements": [
     "draw",
@@ -76,7 +76,7 @@
    "file": "templates/06-arc.hxs",
    "covers": "arc",
    "source": "docs/spec/arrows.md",
-   "line": 403,
+   "line": 408,
    "lock": "golden",
    "statements": [
     "draw",
@@ -117,7 +117,7 @@
    "file": "templates/09-bend.hxs",
    "covers": "bend",
    "source": "docs/spec/arrows.md",
-   "line": 660,
+   "line": 665,
    "lock": "golden",
    "statements": [
     "draw",
@@ -522,6 +522,7 @@
     "circle",
     "edges",
     "math",
+    "each",
     "line",
     "text"
    ]
@@ -542,6 +543,7 @@
     "line",
     "as",
     "circle",
+    "each",
     "math",
     "text"
    ]
@@ -562,6 +564,7 @@
     "circle",
     "meet",
     "line",
+    "each",
     "math",
     "text"
    ]

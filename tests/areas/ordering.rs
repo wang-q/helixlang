@@ -46,7 +46,7 @@ fn format_order_uses_the_first_peak_and_retains_every_format() {
     assert_eq!(bands.len(), 23);
     let mut tops = [0.; 47];
     let mut groups = std::collections::BTreeSet::new();
-    let table = include_str!("../../docs/topics/area/formats.tsv");
+    let table = include_str!("../../docs/charts/area/formats.tsv");
     let rows: Vec<_> = table
         .lines()
         .skip(1)
@@ -91,7 +91,7 @@ fn every_state_label_fits_its_own_band() {
     let fig = draw("census-labels");
     let bands = data_bands(&fig, 21);
     assert_eq!(bands.len(), 51);
-    let table = include_str!("../../docs/topics/area/census.tsv");
+    let table = include_str!("../../docs/charts/area/census.tsv");
     let mut n = 0;
     for (row, (pts, _)) in table.lines().skip(1).step_by(21).zip(&bands) {
         let name = row.split('\t').next().unwrap();
@@ -126,7 +126,7 @@ fn daily_differences_collapse_the_losing_side_and_keep_ties() {
     let bands = data_bands(&fig, 3 * 366 - 2);
     assert_eq!(bands.len(), 2);
     let mut wins = [0, 0, 0];
-    for (i, line) in include_str!("../../docs/topics/area/cities.tsv")
+    for (i, line) in include_str!("../../docs/charts/area/cities.tsv")
         .lines()
         .skip(1)
         .enumerate()
@@ -167,7 +167,7 @@ fn daily_differences_collapse_the_losing_side_and_keep_ties() {
     assert!(width <= 1.);
 
     let (src, _) = topic("city-difference");
-    let swapped = include_str!("../../docs/topics/area/cities.tsv").replacen(
+    let swapped = include_str!("../../docs/charts/area/cities.tsv").replacen(
         "day\tny\tsf",
         "day\tsf\tny",
         1,
@@ -207,7 +207,7 @@ fn the_daily_range_uses_both_colors_at_every_join() {
 
 #[test]
 fn rerunning_the_examples_checks_group_keys_alignment_and_order() {
-    let table = include_str!("../../docs/topics/area/industry.tsv");
+    let table = include_str!("../../docs/charts/area/industry.tsv");
     let first = table.lines().nth(1).unwrap();
     let missing = table.replacen(&format!("{first}\n"), "", 1);
     let duplicate = table.replacen(first, &format!("{first}\n{first}"), 1);
@@ -223,7 +223,7 @@ fn rerunning_the_examples_checks_group_keys_alignment_and_order() {
     }
     let (src, _) = topic("format-peaks");
     let smoothed = src.replace("fill=lookup", "interpolate='monotone',fill=lookup");
-    let formats = include_str!("../../docs/topics/area/formats.tsv");
+    let formats = include_str!("../../docs/charts/area/formats.tsv");
     let errors = compile_with(&smoothed, &records("formats", formats)).unwrap_err();
     assert!(
         errors.iter().any(|d| d.msg.contains("boundaries cross")),

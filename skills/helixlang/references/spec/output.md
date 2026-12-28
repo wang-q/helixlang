@@ -242,7 +242,7 @@ $ hxs figures/cube.hxs -o cube.ansi
   [纵轴题名](chart.md#单独画轴与取点)和旋转 90° 的文字从下向上逐字排成一列。旋转 −90° 时从上向下排，字符本身保持正立。列的中心取旋转后的文字框中心。
   竖排时每个字符须能单独占格，逐字列宽之和须等于整段列宽。中文字符可占两列，组合附加符不能单独占一行。
   文字重叠、超出可用行列数、含控制字符、以其他角度倾斜或处于裁切和透明组内时，预览报错。
-  [净度与大麦组图](https://github.com/wang-q/helixlang/blob/main/docs/topics/panels.md)在 80 × 24 格下有文字碰撞，可给 `--cols 120 --rows 50`。
+  [净度与大麦组图](https://github.com/wang-q/helixlang/blob/main/docs/charts/panels.md)在 80 × 24 格下有文字碰撞，可给 `--cols 120 --rows 50`。
   ASCII 模式要求标签也只含 ASCII 字符。终端不排公式，遇到公式报错。
 
 ## 核对方法

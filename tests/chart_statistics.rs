@@ -53,13 +53,13 @@ fn check(p: P, x: f32, y: f32) {
 
 #[test]
 fn one_table_keeps_zero_bins_and_cumulative_totals() {
-    let rows = table::read(include_str!("../docs/topics/histogram.tsv"))
+    let rows = table::read(include_str!("../docs/topics/gc-distribution/histogram.tsv"))
         .unwrap()
         .rows;
     let vars = Vars::from([("histogram".into(), rows)]);
     let fig = compile_with(
         block(
-            include_str!("../docs/topics/histogram.md"),
+            include_str!("../docs/topics/gc-distribution.md"),
             "## 同一张箱表换三种画法",
         ),
         &vars,

@@ -2,7 +2,7 @@
 
 [设计决定](../DESIGN.md)说明增加语言能力的判据与源码分工。本目录按问题查算法和参考实现，保留笔记原编号。
 09 和 12 保存核对时的写法与测量值。查现行语法和图稿见[规范分册](../spec/README.md)、
-[函数索引](../FUNCTIONS.md)和[数据作图案例](../topics/README.md)。构建、发行与实测记录见[维护目录](../maintenance/README.md)。
+[函数索引](../FUNCTIONS.md)、[图形与画法](../charts/README.md)和[数据分析案例](../topics/README.md)。构建、发行与实测记录见[维护目录](../maintenance/README.md)。
 
 ## 参考实现与核对方法
 
@@ -23,7 +23,7 @@
 
 - [散点标记与图例](../DESIGN.md#散点标记与图例)说明样本和图例如何共用图元。
 - [19 分层图形语法的参考实现对照](19-layered-graphics.md)暂存论文笔记、ggplot2、Altair 和 G2 的源码对照与复核程序。HXS 的[图表写法](../spec/chart.md)和[分层图形验收](../maintenance/data-graphics.md#分层图形验收)分别维护。
-- [G2 原例与图稿](19-layered-graphics.md#g2-原例与图稿)按图种列出原例、HXS 图稿和核对位置。查画法见[数据作图案例](../topics/README.md)。
+- [G2 原例与图稿](19-layered-graphics.md#g2-原例与图稿)列出原例、HXS 图稿和核对位置。按图种查画法见[图形与画法](../charts/README.md)。
 - [折线插值与区间厚度](../DESIGN.md#折线插值与区间厚度)、[统计量与图形的分工](../DESIGN.md#统计量与图形的分工)和[极坐标中的读数](../DESIGN.md#极坐标中的读数)说明图表、内置库和图稿各自计算哪些量。
 - [多变量与关系图的参考实现](19-layered-graphics.md#多变量与关系图的参考实现)对照平行坐标、交易图、场与流量等八组图。计算次序见[多列读数与关系布局](../DESIGN.md#多列读数与关系布局)，实测见[工作量与验收](../maintenance/large-data-graphics.md#多变量与关系图的工作量)。
 - [科研图的参考实现](19-layered-graphics.md#科研图的参考实现)对照区间、分布和成对统计，见[八组图的验收](../maintenance/large-data-graphics.md#科研图的工作量)。

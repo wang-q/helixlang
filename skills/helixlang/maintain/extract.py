@@ -5,8 +5,8 @@ Maintainer tool: the skill itself never needs the repo at run time. This is
 what makes it self-contained — everything the skill reads is copied in here:
 
 - `templates/NN-*.hxs` + `.svg`: selected short drawings from
-  `docs/topics/` and `docs/spec/`, with the golden SVG `tests/topics.rs` locks byte for
-  byte (`tools/selftest.mjs` compares against it);
+  `docs/spec/`, `docs/charts/` and `docs/topics/`, with the golden SVG locked by
+  `tests/topics.rs` (`tools/selftest.mjs` compares against it);
 - `templates/full-*.hxs`: the whole `docs/tutorials/*.hxs` figures;
 - `templates/ex-*.hxs`: the local example figures (`--examples`), by category;
 - `references/keys.md`, `references/palette.md`: generated from
@@ -43,6 +43,7 @@ SPEC_REDIRECTS = {
     "tutorials/01-a-unit-circle.md": "../syntax.md",
     "tutorials/README.md": "../syntax.md",
     "INTEGRATIONS.md": REPO_BLOB + "docs/INTEGRATIONS.md",
+    "charts/": REPO_BLOB + "docs/charts/",
     "topics/": REPO_BLOB + "docs/topics/",
 }
 
@@ -130,12 +131,13 @@ def bundle_chapter(markdown):
 def collect(src, chapters, example_blocks):
     """Read each block once, including chapters with and without figures."""
     blocks, problems = [], []
-    topics = src / "docs/topics"
-    pages = [md for md in sorted(topics.glob("*.md")) if md.name != "README.md"]
+    illustrated = ("charts", "topics")
+    pages = [md for section in illustrated for md in sorted((src / "docs" / section).glob("*.md"))
+             if md.name != "README.md"]
     for page in [*pages, src / "docs/HELIXLANG.md", *chapters]:
         text = page.read_text(encoding="utf-8")
         try:
-            matches = example_blocks(text, require_figures=page.parent == topics)
+            matches = example_blocks(text, require_figures=page.parent.name in illustrated)
         except ValueError as error:
             problems.append(f"{page.name}: {error}")
             continue

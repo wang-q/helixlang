@@ -17,16 +17,16 @@ fn block_fills(fig: &Figure) -> Vec<Paint> {
 
 #[test]
 fn a_selected_letter_keeps_the_alphabet_and_original_geometry() {
-    let normal = compile(&example("topics/bar", "letter-frequency")).unwrap();
+    let normal = compile(&example("charts/bar", "letter-frequency")).unwrap();
     let expected = bars(&normal, 960.);
     let selected = topic("bar/letters", "selected-letter");
     assert_eq!(expected, bars(&selected, 960.));
     assert_ne!(block_fills(&normal), block_fills(&selected));
-    let src = example("topics/bar", "selected-letter");
+    let src = example("charts/bar", "selected-letter");
     for (name, i) in [("E", 4), ("Z", 25)] {
         let fig = compile_with(
             &src.replace("\"E\" as", &format!("\"{name}\" as")),
-            &data("letters", &doc("topics/bar/letters.tsv")),
+            &data("letters", &doc("charts/bar/letters.tsv")),
         )
         .unwrap();
         let overlay = rects(&fig);
@@ -65,7 +65,7 @@ fn muting_a_series_retains_the_slot_and_deleting_it_reclaims_the_space() {
     assert_eq!(v.len(), 8);
     assert!(!texts(&only).contains(&"London"));
     corners(v[3], 217., 0., 273., 99.7);
-    let tsv = doc("topics/bar/rain.tsv").replace("London\tApr\t81.4\n", "");
+    let tsv = doc("charts/bar/rain.tsv").replace("London\tApr\t81.4\n", "");
     let fig = redraw("bar/rain", "monthly-focus", &tsv);
     assert_eq!(bars(&fig, 560.).len(), 15);
     // When the first series lacks April, it is first seen in the second.
@@ -177,7 +177,7 @@ fn rain_insets_leave_the_data_tops_intact_and_the_shadow_has_its_own_offset() {
     }
     corners(fronts[6].0, 260., 5., 300., 203.5);
     corners(fronts[7].0, 260., 208.5, 300., 452.75);
-    let tsv = doc("topics/bar/rain.tsv").replace("12.4", "1");
+    let tsv = doc("charts/bar/rain.tsv").replace("12.4", "1");
     let small = outlines(&redraw("bar/rain", "rain-outline", &tsv));
     assert!(small.iter().any(|((a, b), _, _)| a.x == 20.
         && (a.y - 52.25).abs() < 0.001
@@ -188,7 +188,7 @@ fn rain_insets_leave_the_data_tops_intact_and_the_shadow_has_its_own_offset() {
 fn round_only_the_last_nonzero_segment_on_each_side() {
     let fig = topic("bar/balance", "rounded-balance");
     let v = outlines(&fig);
-    let input = doc("topics/bar/balance.tsv");
+    let input = doc("charts/bar/balance.tsv");
     let mut cursor = 0;
     for (i, line) in input.lines().skip(1).enumerate() {
         let values = line

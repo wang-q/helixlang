@@ -18,7 +18,8 @@
 <p align="center">
   <a href="README.md">English</a> ·
   <a href="docs/tutorials">教程</a> ·
-  <a href="docs/topics">数据案例</a> ·
+  <a href="docs/charts">图形与画法</a> ·
+  <a href="docs/topics">数据分析案例</a> ·
   <a href="docs/FUNCTIONS.md">函数索引</a> ·
   <a href="docs/spec/README.md">规范</a> ·
   <a href="docs/DESIGN.md">设计说明</a> ·
@@ -93,7 +94,7 @@ draw @plot:geom:barred("warm",6,2) | with(at=[30,10]);
 例如 `@plot:stat:boxplot(@values)` 计算须端和离群值，`@plot:geom:box` 用五个位置画箱体，离群值另画。
 循环中反复调用的函数可以提前取出，例如在 `each` 前写 `@plot:position:jitter as @jitter;`。
 
-[柱状图](docs/topics/bar.md#保留最短的柱)可把数据写进图稿。`@plot:data:rows(["id","x"],[["001",2],["002",3]]) as @rows;` 保留文本编号，系列用 `data=@rows` 取数。
+[柱状图](docs/charts/bar.md#保留最短的柱)可把数据写进图稿。`@plot:data:rows(["id","x"],[["001",2],["002",3]]) as @rows;` 保留文本编号，系列用 `data=@rows` 取数。
 [分组](docs/INTEGRATIONS.md#按样式分组)时，`@plot:data:split(@rows,@styles,"panel")` 按 `panel` 列匹配样式表的 `key`，按样式次序返回有数据的组，保留组内行序。
 
 要用项目自己的函数，把 `p => circle(@p,3,fill="accent")` 保存为 `dot.hxs`，末尾不加分号。
@@ -157,7 +158,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 ## 查函数和选项
 
 - [按功能查函数](docs/FUNCTIONS.md)，按名称查[选项和默认值](docs/HELIXLANG.md#23-键)。
-- [语言规范与图例](docs/spec/README.md)、[数据作图案例](docs/topics/README.md)和[诊断](docs/spec/diagnostics.md)。
+- [语言规范与图例](docs/spec/README.md)、[图形与画法](docs/charts/README.md)、[数据分析案例](docs/topics/README.md)和[诊断](docs/spec/diagnostics.md)。
 - [Rust 接入](docs/INTEGRATIONS.md#rust-调用入口)、[接口与版本](docs/INTEGRATIONS.md#接口与版本)和[变更记录](CHANGELOG.md)。
 - [源码分工](docs/DESIGN.md#源码的分工)和[构建与核对](docs/maintenance/README.md)。
 

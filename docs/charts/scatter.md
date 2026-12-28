@@ -2,7 +2,7 @@
 
 同一行的两列确定一个点的位置。第三列可以控制圆的面积，第四列可以决定填色。比较不同组时，位置、颜色和大小各有自己的范围。图中用到的[散点的位置与尺度](../INTEGRATIONS.md#散点的位置与尺度)随程序提供。
 
-例如将第一段保存为 `people.hxs`，运行 `hxs people.hxs --data docs/topics/scatter/people.tsv`。
+例如将第一段保存为 `people.hxs`，运行 `hxs people.hxs --data docs/charts/scatter/people.tsv`。
 
 原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#散点图逐例对照)。
 

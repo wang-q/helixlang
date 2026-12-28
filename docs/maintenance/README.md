@@ -4,6 +4,7 @@
 日常改动按[测试范围](#测试范围)选择用例，发行前按[检查清单](#发布前核对)逐项运行。
 工作流运行后，按[推送与发布后核对](#推送与发布后核对)查看结果。
 
+- [文档图例维护](figures.md)说明图稿放在哪篇文章、怎样配表和预览，以及发布后如何保留图号。
 - [绘图问题排查与经验](../LESSONS.md)说明如何区分输入、分组、系列组装和写出的开销。
 - [HelixExpr 与绘图宿主](helixexpr.md)核对公共程序、命令行、表格输入、构建开销和浏览器内存。
 - [外部树与点列](hosts.md)比较 necom 的节点输入、Rust 图表与 tva 的终端布局，记录大批量输入的资源用量。
@@ -69,11 +70,11 @@ $ cargo test --locked --no-default-features --features png
 | 字盒、字面、混排和折行 | [metrics](../../tests/metrics.rs)、[cut](../../tests/cut.rs)、[row](../../tests/row.rs) |
 | SVG 的图元、公式、线型、填充、弧方向、空格与路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs) |
 | SVG 和 PDF 金样逐字节对照，图稿与 SVG 集合一致 | [golden](../../tests/golden.rs)、[pdf](../../tests/pdf.rs)、[金样目录](../../tests/golden/) |
-| 规范与数据案例的插图标记、名称和 SVG 字节 | [topics](../../tests/topics.rs) |
+| 规范、图形指南和数据分析案例的插图标记、名称和 SVG 字节 | [topics](../../tests/topics.rs) |
 | 教程三件套、画布尺寸、独立示例和图稿摘录 | [tutorials](../../tests/tutorials.rs)、[parse](../../tests/parse.rs) |
 | TSV 类型、字段数、BOM、注释、批处理和输出目标 | [data](../../tests/data.rs)、[cli](../../tests/cli.rs)、[命令行入口](../../src/bin/hxs.rs) |
 
-图与代码的配对方式见[添加示例](../topics/README.md#添加示例)。修改图稿后按[更新页面和画廊](../topics/README.md#更新页面和画廊)重新生成 SVG 并核对差异。
+图与代码的配对方式见[添加示例](figures.md#添加示例)。修改图稿后按[更新页面和画廊](figures.md#更新页面和画廊)重新生成 SVG 并核对差异。
 
 金样在 `tests/golden/` 和 `tests/golden/pdf/`，有意更新时在提交中写明原因。
 
@@ -83,7 +84,7 @@ $ cargo test --locked --no-default-features --features png
 改过检测或启动逻辑后，用同一张图分别核对仓库工具和独立技能包。自检只报告检测结果，打开两份 PNG 确认图和文字都已加载。下面的命令在仓库根目录运行。
 
 ```console
-$ python3 tools/svg2png.py docs/topics/shared.md -o out/browser-check/
+$ python3 tools/svg2png.py docs/charts/shared.md -o out/browser-check/
 $ node skills/helixlang/tools/shot.mjs out/scratch/shared-panels.svg -o out/browser-check/node.png
 ```
 

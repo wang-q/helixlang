@@ -160,7 +160,7 @@ assert.match(labelError.msg, /legend_key.*missing.*legend/);
 const splitSource = file('../INTEGRATIONS.md').toString().split('### 按样式分组\n')[1]
   .split('```hxs\n')[1].split('\n```')[0];
 const splitInput = {
-  tables: {shared: file('../topics/shared.tsv').toString()},
+  tables: {shared: file('../charts/shared.tsv').toString()},
 };
 const splitSvg = draw(splitSource, splitInput, true);
 assert.match(splitSvg.svg, /data-hxs-line="11"/);

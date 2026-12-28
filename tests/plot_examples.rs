@@ -3,7 +3,7 @@ use helixlang::{Figure, Font, Item, P, Vars, WorkOptions, bounds_of};
 
 fn example(page: &str, slug: &str, vars: &Vars) -> Figure {
     let doc = std::fs::read_to_string(format!(
-        "{}/docs/topics/{page}.md",
+        "{}/docs/charts/{page}.md",
         env!("CARGO_MANIFEST_DIR")
     ))
     .unwrap();
@@ -188,7 +188,7 @@ fn risk_table_and_censors_share_the_time_axis() {
 
 fn from_table(slug: &str, file: &str) -> Figure {
     let data = std::fs::read_to_string(format!(
-        "{}/docs/topics/{file}.tsv",
+        "{}/docs/charts/{file}.tsv",
         env!("CARGO_MANIFEST_DIR")
     ))
     .unwrap();

@@ -35,7 +35,7 @@ fn reject(src: &str, part: &str) {
 }
 
 fn topic(slug: &str) -> (String, Option<String>) {
-    let page = include_str!("../../docs/topics/area.md");
+    let page = include_str!("../../docs/charts/area.md");
     let (head, _) = page
         .split_once(&format!("<!-- fig {slug} -->"))
         .unwrap_or_else(|| panic!("missing {slug}"));
@@ -57,7 +57,7 @@ fn draw(slug: &str) -> Figure {
     let (src, input) = topic(slug);
     let mut vars = Vars::new();
     if let Some(input) = input {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/topics");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/charts");
         let (dir, name) = input.split_once('/').unwrap_or(("area", &input));
         let rows =
             std::fs::read_to_string(path.join(dir).join(format!("{name}.tsv"))).unwrap();
