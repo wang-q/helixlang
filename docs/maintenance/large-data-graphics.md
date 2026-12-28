@@ -7,6 +7,7 @@
 | --- | --- | --- |
 | 记录数组，按文本键取组 | [`data:split`](../INTEGRATIONS.md#按样式分组)按样式顺序返回各组原始行 | [1024 行、1024 组](hxs-libraries.md#分组库验收)只核对取组。8192 行、32 组另核对完整图稿 |
 | 数值表，绘制内置散点 | [按表名分组](../INTEGRATIONS.md#分组绘制数值表)，坐标通过 `--columns` 传入 | [三张表共百万行](#三张数值表共用两种样式)，按系列次序逐点核对中心 |
+| 数值表，统计频数 | [直接按列分箱](#从数值列直接分箱)，矩阵供 `tile` 使用 | 一百万行，核对 100 格、总数与 SVG |
 | 混合长表，绘制同一幅散点图 | [制表示例](../INTEGRATIONS.md#从一张混合长表绘制分组散点)按三个指定名称拆表 | 百万行 PNG 与预拆表输出逐字节相同。HXS 只处理表名与样式 |
 
 ## 先界定百万点
@@ -140,7 +141,7 @@ K × B + K × U₁ + (K − 1) × U₂ + … + Uₖ
 
 ## 数值表与批量图元
 
-有逐行筛选、排序或其他表达式计算时用 `--data`。只按列取数画散点时，用[数值表](../HELIXLANG.md#294-从-tsv-读表)。
+有逐行筛选、排序或其他表达式计算时用 `--data`。按列取数画散点、画面积或[分箱](#从数值列直接分箱)时，可用[数值表](../HELIXLANG.md#294-从-tsv-读表)。
 下面的命令沿用基线最后一轮的百万行 `samples.tsv`。
 
 ```console
@@ -815,6 +816,72 @@ cargo test --locked --release --test bubbles -- --ignored
 用 `--work-limit 1000000` 运行时，`map(range(0,101),i=>sum(map(range(0,2000),x=>exp(-(@x-@i)*(@x-@i)/2))))` 在第 34 个位置耗尽表达式额度。原生默认额度下能完成，扣费 3,030,812。对 10,858 个值逐箱筛选 400 次也会耗尽预算。保留 HXS 的组装、分组和坐标换算，数值部分采用 [`bin_counts` 和 `gaussian_kde`](../spec/chart.md#分箱与核密度)。分箱每个观测每维用一次二分查找，核密度仍计算所有样本和位置的组合。两种操作先检查本次输出大小与累计计算量，导入初始化和入口共用额度。用 `cargo test --test distributions` 核对边界、随机网格、积分和重复调用。
 
 `hxs 文件名.hxs --data 表名.tsv --profile` 报告的是表达式扣费，数值操作内的每次核求值不在这一列中。对[身高体重热图](../charts/heatmap.md#两组频数分别映射透明度)，先筛好成对的 10,858 行再读表，扣费 962,547。若从 10,879 行中先取体重再在图稿里筛身高、分组并逐列取数，当前写法超过一百万。两个例子分别保留所需的列和行，缺测身高不补零。
+
+### 从数值列直接分箱
+
+下图把一百万行归入 10 × 10 个箱。原始输入为两个整数列，数值表按 `f64` 读取。这组整数都能精确表示。前六行覆盖四个角、内部边界和紧邻边界的读数。其余行在纵向分布不均，交换行列会改变结果。
+
+在仓库根目录生成 `out/bins/samples.tsv`。
+
+```sh
+mkdir -p out/bins
+python3 - <<'PY' >out/bins/samples.tsv
+first = [(0,0), (1000,1000), (0,1000), (1000,0), (100,200), (99,199)]
+print("x\ty")
+for i in range(1_000_000):
+    k, x = divmod(i, 1000)
+    x, y = first[i] if i < len(first) else (x, (k*k//1000 + 7*x//10) % 1000)
+    print(x, y, sep="\t")
+PY
+```
+
+把图稿保存为 `out/bins/col.hxs`。
+
+```hxs
+import("plot.hxs") as @plot;
+map(range(0,11),i=>100*@i) as @e;
+bin_counts(@samples,"x",@e,"y",@e) as @b;
+@plot:geom:tiles(@b,@e,@e) as @cells;
+sum(@cells:tone) as @total;
+max(@cells:tone) as @max;
+draw chart([0,0],[300,200],x_axis=options(ticks=options(step=200)),y_axis=options(ticks=options(step=200)))
+    | tile(@cells | with(domain=[0,@max],palette=["#12304b","#246fa1","#46c7b1","#fcdd79","#fd805d"]));
+draw text([0,220],fmt("N = %(@total)"),anchor="west",size=12);
+draw text([300,220],fmt("Max = %(@max)"),anchor="east",size=12);
+```
+
+用记录数组对照时只换取列方式。原生默认额度下，第一次 `map` 就超限。只对这份记录输入指定 1 亿单位。下面的命令先构建，再分开测量表达式工作量和进程开销。
+
+```sh
+cargo build --locked --release --bin hxs
+(
+    cd out/bins
+    bin=../../target/release/hxs
+    sed 's/@samples,"x",@e,"y",@e/map(@samples,r=>@r:x),@e,map(@samples,r=>@r:y),@e/' col.hxs >row.hxs
+    "$bin" row.hxs --data samples.tsv --work-limit 100000000 --profile -o row.svg
+    "$bin" col.hxs --columns samples.tsv --profile -o col.svg
+    "$bin" col.hxs --columns samples.tsv --work-limit 1000000 -o restricted.svg
+    cmp restricted.svg col.svg
+    for i in 1 2 3 4 5; do
+        /usr/bin/time -f 'rows %e s %M KiB' "$bin" row.hxs --data samples.tsv --work-limit 100000000 -o row.svg
+        /usr/bin/time -f 'columns %e s %M KiB' "$bin" col.hxs --columns samples.tsv -o col.svg
+        cmp row.svg col.svg
+    done
+)
+```
+
+在 Linux x86_64、Ryzen 9 7945HX、Rust 1.100.1 上，交替运行五次。时间和最大常驻内存分别取中位数，包含读取 TSV、统计、图表编译和写出 SVG。`charged` 取单独运行的 `--profile`。改动标准库或图稿后，扣费可能改变。
+
+| 输入 | 表达式工作量 | 墙钟时间 | 最大常驻内存 |
+| --- | ---: | ---: | ---: |
+| 记录数组取两列 | 24,022,415 | 0.65 秒 | 434,892 KiB |
+| 数值表按列名取数 | 22,421 | 0.18 秒 | 60,388 KiB |
+
+两份 SVG 逐字节相同，数值表把表达式上限降到 100 万后也相同。这一轮用的是原生 CLI。浏览器的 `tables` 仍走记录数组入口。
+两种读法都用了 200 万次[统计工作量](../spec/chart.md#分箱与核密度)和 100 个输出格。重复分箱会累计。绘制散点和面积的行数上限另计。
+
+用 `cargo test --locked --release --test columns million_column_bins -- --ignored` 重跑[逐格对照](../../tests/columns.rs)。
+把读数 v 的箱号独立算成 `min(v//100,9)`，纵坐标选行，横坐标选列。总数为 1,000,000，最少一格为 5,219，最多一格为 27,480。总数相同仍需逐格核对，以免漏掉转置或边界归属的错误。
 
 ### 案例验收
 

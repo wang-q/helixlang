@@ -118,12 +118,17 @@ For [grouped series](docs/INTEGRATIONS.md#按样式分组),
 `@plot:data:split(@rows,@styles,"panel")` matches the text column `panel`
 to each style's unique `key`. It returns nonempty groups in style order
 and keeps the input order within each group.
+To [align bars and intervals across panels](docs/charts/bar.md#跨面板保留同一城市的柱位),
+set `dodge=["A","B"]` on the categorical axis and `dodge="B"` on each
+series in group B. A missing group keeps its space.
 
 For [line charts](docs/charts/line.md), use `interpolate="step-after"` to
 hold each observation until the next one, or `interpolate="monotone"`
 to connect increasing x positions with shape-preserving cubics.
 Use `@plot:data:runs` to split observations at gaps, `@plot:geom:trail`
 for tapered strokes and `@plot:position:spread` to space labels.
+Set `window=[0,60]` on the y-axis to [zoom in](docs/spec/chart.md#只裁切数据的视窗)
+while keeping the full series for statistics and line crossings.
 
 For [area charts](docs/charts/area.md), use `area(x=@x,y=@values)` to
 fill to zero or `area(x=@x,low=@min,high=@max)` to fill between two
@@ -172,8 +177,11 @@ with a single source string and supply a virtual project for local files.
 
 For dense scatter plots and area charts, pass numeric tables with `--columns`.
 For grouped scatter plots,
-[group the table names](docs/INTEGRATIONS.md#分组绘制数值表). Each use of a
-table counts toward the limit of one million rows per figure. The
+[group the table names](docs/INTEGRATIONS.md#分组绘制数值表). Each series
+counts toward the limit of one million numeric rows per figure. With
+`--columns samples.tsv`, use `bin_counts(@samples,"x",@xe,"y",@ye)`
+to [count up to a million rows per call](docs/maintenance/large-data-graphics.md#从数值列直接分箱)
+directly from the two columns. The
 [mixed TSV example](docs/INTEGRATIONS.md#从一张混合长表绘制分组散点) streams
 three named partitions to temporary files before calling `hxs`.
 

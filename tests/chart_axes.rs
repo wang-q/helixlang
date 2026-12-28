@@ -261,3 +261,47 @@ fn automatic_log_limits_are_valid_before_they_are_reused() {
     // The outward decade 10^-323 rounds below the supported explicit minimum.
     assert!(execute(&src).is_err());
 }
+
+#[test]
+fn automatic_scientific_precision_distinguishes_the_major_ticks() {
+    let labels = |range: &str, options: &str, width: usize| {
+        let fig=compile(&format!("draw chart([0,0],[{width},100],axes_only=true,x_axis=options({range},ticks=options(format='sci',prefix='X',suffix='!',{options})),y_axis=options(min=0,max=1));")).unwrap();
+        fig.items
+            .into_iter()
+            .filter_map(|i| match i {
+                Item::Text { text, .. } if text.starts_with('X') => Some(text),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let a = "min=1000,max=1005";
+    assert_eq!(
+        labels(a, "step=1,minor=1", 600),
+        (0..6).map(|i| format!("X1.00{i}e3!")).collect::<Vec<_>>()
+    );
+    assert_eq!(labels(a, "about=5", 600), labels(a, "step=1", 600));
+    assert_eq!(labels(a, "step=1,decimals=1", 600), vec!["X1.0e3!"; 6]);
+    assert_eq!(
+        labels("min=-1002,max=-1000", "step=1", 600),
+        ["X-1.002e3!", "X-1.001e3!", "X-1.000e3!"]
+    );
+    assert_eq!(
+        labels("min=0.125,max=0.1252", "step=0.0001", 600),
+        ["X1.250e-1!", "X1.251e-1!", "X1.252e-1!"]
+    );
+    assert_eq!(
+        labels("min=999,max=1001", "step=1", 600),
+        ["X9.990e2!", "X1.000e3!", "X1.001e3!"]
+    );
+    assert_eq!(
+        labels("min=-1000,max=1000", "step=1000", 600),
+        ["X-1.0e3!", "X0!", "X1.0e3!"]
+    );
+    assert_eq!(
+        labels("min=10,max=1000,logarithmic=true", "step=1", 600),
+        ["X10!", "X100!", "X1.0e3!"]
+    );
+    let narrow = labels(a, "step=1", 110);
+    assert!((1..6).contains(&narrow.len()));
+    assert!(narrow.iter().all(|s| s.starts_with("X1.00")));
+}

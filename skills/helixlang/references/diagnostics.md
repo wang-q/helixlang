@@ -75,6 +75,8 @@
 | `Number is outside the drawable range` | §2.9.1 | 把无穷大、非数值或超过绘图精度范围的数交给坐标或长度 | 先检查除数、开方的参数和比例尺 |
 | `Expected a number, got list` | §2.10 | 需要一个数的位置得到数组 | 用 `item(@xs,0)` 取一项，或用 `each` 逐项画 |
 | `` `zip_strict` requires equal lengths `` | §2.10.1 | 两列长度不一致 | 核对过滤条件，或按行计算端点与颜色 |
+| `Histogram edges coincide after projection` | [直方图](spec/chart.md#直方图) | 非零高度的箱投影后宽度为零 | 对照数据行号缩小 `window`，大整数在转浮点数前减去共同起点 |
+| `Sample item 3 must be a finite number` | [库内检查](spec/diagnostics.md#函数与回调) | 标准库用 `fail` 报告样本中的首个非法值 | 看 `called at` 指出的调用行，核对传入数组的第 3 项 |
 
 ## 4 公式诊断与画面问题
 

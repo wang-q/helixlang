@@ -134,6 +134,12 @@ filter([@a+@y],v => is_finite(@v) and @y>=0) as [@top];
 
 仍要查 `@y>=0`。若只查和，基线是 7 时加上 −1 也会通过。反过来，两个 `1e308` 单独都有限，和却溢出。[回归测试](../tests/areas_library.rs)保留这两类错例，再核对完整图的各层高度。改写后同一份额度可以完成绘制。复测命令和用量见[累计层数和取值个数](maintenance/data-graphics.md#累计层数和取值个数)。
 
+### 库函数只报解构错误
+
+用 `filter([@v],条件) as [@value]` 检查输入，条件为假时留下空数组。随后报错的位置是 `[@value]`，调用方看不到要求的范围。
+在能说明输入条件的地方用 [`fail`](spec/diagnostics.md#函数与回调)。例如 `if(is_finite(@v),@v,fail("Expected a finite reading"))` 只在条件为假时生成错误。
+检查一列数时，先核对整列。失败后才在原数组中找第一个坏值，报告从 1 开始的项号。若先去重、排序或删行，项号就无法对回输入。见[数值轴](../library/scale/axis.hxs)和[分位数](../library/stat/distribution.hxs)。
+
 ### 一条曲线能画，增加人数表后超限
 
 取一张有 N 个不同时间的随访表。在 T 个时刻求人数，如果每次都 `filter(@rows,r=>@r:time>=@t)`，取时间的次数就是 N × T。
@@ -159,7 +165,9 @@ draw chart([0,0],[1000,1000]) | scatter(data=@samples,x="x",y="y");
 
 此时 `@samples` 是表名文本，不能拿它逐行做 `map` 或 `filter`。需要逐行处理时可在制表阶段完成，或继续用 `--data` 传入记录。WASM 的 `tables` 仍传入记录数组。
 
-数值表另按一幅图引用的总行数计量。同一张 60 万行的表在两个面板各画一次，共计 120 万行，超过百万行限额。输入约定见[从 TSV 读表](HELIXLANG.md#294-从-tsv-读表)，两种输入的输出对照见[数值表测试](../tests/columns.rs)。
+绘制数值表系列时，另按一幅图引用的总行数计量。同一张 60 万行的表在两个面板各画一次，共计 120 万行，超过百万行限额。输入约定见[从 TSV 读表](HELIXLANG.md#294-从-tsv-读表)，两种输入的输出对照见[数值表测试](../tests/columns.rs)。
+
+只取二维频数时，用 `bin_counts(@samples,"x",@xe,"y",@ye)` 直接分箱。[百万行实测](maintenance/large-data-graphics.md#从数值列直接分箱)中，两次 `map` 取列在第一列就耗尽了默认额度。表格中的数已读成 `f64`，大整数之间只差一两个单位时，要在制表前先减去共同起点。
 
 ## 建表时在读取第一行之前报错
 
@@ -219,6 +227,7 @@ draw chart([0,0],[450,120],x_axis=options(categorical=true),stacked=true)
 
 用 `ticks=options(step=1)` 时，相邻文字放不下会略过后一项的文字，刻度线仍在。需要保留指定的读数时，把同一段范围写成[刻度表](spec/chart.md#范围与刻度)，例如 `ticks=[[0,"Before"],[1,"After"]]`。
 若报 `Labels overlap at tick 2`，增大绘图区相应方向的长度、缩短文字或减少刻度数。分面中整根轴都没有文字时，先查 `inner` 和面板所在的行列。
+若两个主刻度的科学计数文字相同，检查是否指定了 `decimals`。省略它时，图表会[先增加小数位数再排版](spec/chart.md#窄范围的科学计数与粗线图例)。
 
 终端按格数另查文字是否重叠。若导出的 SVG 完整，终端却报 `Terminal label collision`，先用 `--cols 120 --rows 50` 和 `--cols 80 --rows 24` 对照。[大麦试验](charts/panels.md#六个地点共用一份年份图例)在这两种尺寸下分别能显示和报错。调高 PNG 的放大倍数不会增加终端的行列数。
 

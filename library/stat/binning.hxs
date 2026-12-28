@@ -4,13 +4,20 @@
     window(@edges,2) as @pairs;
     options(x=map(@pairs,p=>first(@p)),upper=map(@pairs,p=>last(@p)),y=@ys)
 }) as @histogram;
+// A multiple of 2^(63-53) fits the float significand for every signed i64.
+(v=>if(is_int(@v) and float(@v)!=@v,@v%1024,0)) as @tail;
 ((xs,edges) => {
     @histogram(@xs,@edges) as @h;
-    filter([count(@xs)],n=>@n>0) as [@total];
+    if(count(@xs)>0,count(@xs),fail("Density requires a nonempty sample array")) as @total;
     map(zip_strict(@h:x,@h:upper,@h:y),([a,b,y])=>{
-        filter([float(@b)-@a],w=>is_finite(@w) and @w>0) as [@width];
-        filter([@y/@total/@width],v=>is_finite(@v)) as [@density];
-        @density
+        @tail(@a) as @da;
+        @tail(@b) as @db;
+        float(@b-@db)-float(@a-@da)+(@db-@da) as @delta;
+        if(is_finite(@delta) and @delta>0,@delta,
+            fail(fmt("Expected finite positive bin width between %(@a) and %(@b)"))) as @width;
+        @y/@total/@width as @density;
+        if(is_finite(@density),@density,
+            fail(fmt("Non-finite density between %(@a) and %(@b)")))
     }) as @heights;
     @h | with(y=@heights)
 }) as @density;

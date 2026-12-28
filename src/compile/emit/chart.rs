@@ -2,6 +2,7 @@
 mod area;
 mod interpolate;
 mod mapping;
+mod position;
 
 use self::{area::Area, interpolate::Interpolation};
 use crate::compile::{
@@ -23,6 +24,7 @@ use crate::{
     ir::{Anchor, Bounds, Item, P, Paint, Rgba, Style},
     mark, palette, vars,
 };
+use position::{Dodge, Groups, Position};
 use std::collections::BTreeMap;
 
 fn err(k: &Key, msg: impl Into<String>) -> Diag {
@@ -107,6 +109,7 @@ fn axis_title(keys: &mut Keys) -> Result<Option<String>, Diag> {
 
 struct Axis {
     explicit_at: Option<(u32, u32)>,
+    windowed: bool,
     inner: bool,
     title: Option<String>,
     logarithmic: bool,
@@ -118,6 +121,48 @@ struct Axis {
 }
 
 impl Axis {
+    fn transform(&self, v: f64) -> f64 {
+        if self.logarithmic { v.log10() } else { v }
+    }
+
+    // The full scale was validated before choosing the visible part.
+    fn window(&mut self, key: &Key, data: [f64; 2]) -> Result<(), Diag> {
+        let invalid = || {
+            err(
+                key,
+                "Expected an increasing finite pair for `window` in axis units",
+            )
+        };
+        let Some(Value::Array(values)) = &key.value else {
+            return Err(invalid());
+        };
+        let [a, b] = values.as_slice() else {
+            return Err(invalid());
+        };
+        let min = self.transform(a.as_f64().ok_or_else(invalid)?);
+        let max = self.transform(b.as_f64().ok_or_else(invalid)?);
+        if !(max - min).is_finite()
+            || min >= max
+            || (self.logarithmic && (min < -323. || max > 308.))
+        {
+            return Err(invalid());
+        }
+        self.min = min;
+        self.max = max;
+        self.windowed = true;
+        if data.iter().any(|&v| !self.position(v).is_finite()) {
+            return Err(err(
+                key,
+                "Projection outside `window` exceeds the finite drawing range",
+            ));
+        }
+        Ok(())
+    }
+
+    fn contains(&self, v: f64) -> bool {
+        (self.min..=self.max).contains(&self.transform(v))
+    }
+
     // User ticks are in data units, including on logarithmic axes.
     fn explicit_ticks(&mut self, key: &Key, items: &[Input]) -> Result<(), Diag> {
         if items.is_empty() || items.len() > GRID_MAX as usize {
@@ -145,15 +190,10 @@ impl Axis {
                 (item, None)
             };
             let value = value.as_f64().ok_or_else(invalid)?;
-            let v = if self.logarithmic {
-                value.log10()
-            } else {
-                value
-            };
-            if !(self.min..=self.max).contains(&v) {
+            if !self.contains(value) {
                 return Err(invalid());
             }
-            let at = self.position(v);
+            let at = self.map(value);
             if self.ticks.last().is_some_and(|(prev, _)| at <= *prev) {
                 return Err(err(
                     key,
@@ -167,7 +207,7 @@ impl Axis {
     }
 
     fn map(&self, v: f64) -> f32 {
-        self.position(if self.logarithmic { v.log10() } else { v })
+        self.position(self.transform(v))
     }
 
     fn position(&self, v: f64) -> f32 {
@@ -208,6 +248,9 @@ struct Tiles {
 struct Series {
     line: u32,
     batch: bool,
+    dodge: Option<Dodge>,
+    labels: Option<Vec<String>>,
+    intervals: Option<Vec<(f64, f64)>>,
     bars: Option<Vec<f64>>,
     tiles: Option<Tiles>,
     area: Option<Area>,
@@ -317,6 +360,7 @@ fn prepare_symbol(
 
 struct Categories {
     fixed: bool,
+    groups: Option<Groups>,
     inner: bool,
     title: Option<String>,
     on_y: bool,
@@ -368,6 +412,7 @@ impl Categories {
     fn axis(self, length: f32) -> Axis {
         let mut axis = Axis {
             explicit_at: None,
+            windowed: false,
             title: self.title,
             inner: self.inner,
             min: -0.5,
@@ -405,12 +450,12 @@ fn array(k: &Key) -> Result<&[Input], Diag> {
     Ok(values)
 }
 
-fn column(
+fn column<T>(
     k: &Key,
     table: Option<&[Input]>,
     detail: &str,
-    mut convert: impl FnMut(&Input) -> Option<f64>,
-) -> Result<Vec<f64>, Diag> {
+    mut convert: impl FnMut(&Input) -> Option<T>,
+) -> Result<Vec<T>, Diag> {
     let (values, field) = match table {
         Some(rows) if !matches!(k.value, Some(Value::Array(_))) => {
             (rows, Some(word(k)?))
@@ -660,9 +705,11 @@ impl Compiler<'_> {
         }
         let grid = keys.flag("grid", &mut self.diags);
         let t = keys.take("ticks");
+        let window = keys.take("window");
         self.report_leftovers(&keys);
         let mut axis = Axis {
             explicit_at: None,
+            windowed: false,
             inner,
             title,
             logarithmic,
@@ -672,6 +719,10 @@ impl Compiler<'_> {
             grid,
             ticks: vec![],
         };
+        if let Some(key) = window {
+            axis.window(&key, [lo, hi])?;
+        }
+        let (min, max) = (axis.min, axis.max);
         if let Some(key) = &t
             && let Some(Value::Array(items)) = &key.value
         {
@@ -738,21 +789,45 @@ impl Compiler<'_> {
         } else {
             step.to_string().split_once('.').map_or(0, |(_, s)| s.len())
         };
-        for i in first as i64..=last as i64 {
+        let indices = first as i64..=last as i64;
+        let format_tick = |i: i64, decimals: Option<usize>| {
+            let v = i as f64 * unit;
+            let v = if logarithmic {
+                10f64.powf(v.round())
+            } else {
+                v
+            };
+            match (sci, decimals) {
+                (true, Some(d)) => format!("{v:.d$e}"),
+                (true, None) => vars::printed(v, "sci"),
+                (false, Some(d)) => vars::placed(v, d),
+                (false, None) if logarithmic => v.to_string(),
+                (false, None) => vars::placed(v, digits),
+            }
+        };
+        let mut decimals = decimals.map(|n| n as usize);
+        if sci && decimals.is_none() {
+            // Keep the short default whenever it already separates major ticks.
+            let distinct = |precision| {
+                let mut previous = None;
+                indices.clone().filter(|i| i % stride == 0).all(|i| {
+                    let text = format_tick(i, precision);
+                    let unique = previous.as_ref() != Some(&text);
+                    previous = Some(text);
+                    unique
+                })
+            };
+            if !distinct(None) {
+                decimals = (2..=16).find(|&d| distinct(Some(d)));
+                if decimals.is_none() {
+                    return Err(err(at, "Use a larger step to distinguish tick values"));
+                }
+            }
+        }
+        for i in indices {
             let v = i as f64 * unit;
             let label = (i % stride == 0).then(|| {
-                let v = if logarithmic {
-                    10f64.powf(v.round())
-                } else {
-                    v
-                };
-                let text = match (sci, decimals) {
-                    (true, Some(d)) => format!("{:.*e}", d as usize, v),
-                    (true, None) => vars::printed(v, "sci"),
-                    (false, Some(d)) => vars::placed(v, d as usize),
-                    (false, None) if logarithmic => v.to_string(),
-                    (false, None) => vars::placed(v, digits),
-                };
+                let text = format_tick(i, decimals);
                 format!("{prefix}{text}{suffix}")
             });
             axis.ticks.push((axis.position(v).clamp(0., length), label));
@@ -833,10 +908,14 @@ impl Compiler<'_> {
     fn chart_series(
         &mut self,
         k: &Key,
-        categories: Option<&mut Categories>,
+        mut categories: Option<&mut Categories>,
         font: &Font,
     ) -> Result<Series, Diag> {
-        if categories.as_ref().is_some_and(|c| c.on_y) && k.name != "bar" {
+        if let Some(c) = categories.as_ref()
+            && c.on_y
+            && k.name != "bar"
+            && !(c.groups.is_some() && k.name == "scatter")
+        {
             return Err(err(
                 k,
                 format!(
@@ -846,6 +925,17 @@ impl Compiler<'_> {
             ));
         }
         let mut keys = self.keys(block(k)?);
+        let dodge = Groups::select(categories.as_deref_mut(), k, &mut keys)?;
+        let labels = keys.take("labels");
+        if let Some(key) = &labels
+            && (categories.is_none()
+                || !matches!(k.name.as_str(), "bar" | "line" | "scatter"))
+        {
+            return Err(err(
+                key,
+                "`labels` requires a categorical bar, line or scatter series",
+            ));
+        }
         let area = (k.name == "area")
             .then(|| Area::read(&keys, k))
             .transpose()?;
@@ -870,7 +960,18 @@ impl Compiler<'_> {
         if let Some(label) = &legend {
             word(label)?;
         }
+        let absolute = k.name == "scatter"
+            && keys
+                .items
+                .iter()
+                .any(|k| matches!(k.name.as_str(), "low" | "high"));
         let has_error = keys.items.iter().any(|k| k.name == "error");
+        if absolute && has_error {
+            return Err(err(
+                k,
+                "Use either `error` or `low` and `high` for scatter intervals",
+            ));
+        }
         if tile
             && (categories.is_some()
                 || has_error
@@ -902,10 +1003,21 @@ impl Compiler<'_> {
                 ));
             }
             let data = keys.take("data").unwrap();
-            batch = k.name == "scatter" && !has_error;
+            batch = k.name == "scatter" && !has_error && !absolute;
             self.numeric_samples(&mut keys, &data, word(&data)?, interval)?
         } else {
             samples(categories, &mut keys, k, interval)?
+        };
+        let labels = labels
+            .as_ref()
+            .map(|key| position::labels(key, source.as_ref(), points.len()))
+            .transpose()?;
+        let intervals = if absolute {
+            let cols =
+                mapping::Columns::new(source.as_ref(), self.inputs, points.len())?;
+            Some(position::intervals(&mut keys, k, cols, &points)?)
+        } else {
+            None
         };
         if k.name != "scatter"
             && let Some(key) = keys.items.iter().find(|key| {
@@ -990,6 +1102,9 @@ impl Compiler<'_> {
             return Ok(Series {
                 line: k.line,
                 batch: false,
+                dodge,
+                labels,
+                intervals,
                 bars: (!tile).then_some(upper),
                 tiles,
                 area: None,
@@ -1032,6 +1147,9 @@ impl Compiler<'_> {
             return Ok(Series {
                 line: k.line,
                 batch: false,
+                dodge,
+                labels,
+                intervals,
                 bars: None,
                 tiles: None,
                 area: Some(area),
@@ -1137,12 +1255,15 @@ impl Compiler<'_> {
         let mut keys = Keys::new(keys.items);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
-        if style.stroke.is_none() && (!circles || has_error) {
+        if style.stroke.is_none() && (!circles || has_error || absolute) {
             return Err(err(k, "A chart series needs a visible stroke"));
         }
         Ok(Series {
             line: k.line,
             batch,
+            dodge,
+            labels,
+            intervals,
             bars: None,
             tiles: None,
             area: None,
@@ -1258,10 +1379,23 @@ impl Compiler<'_> {
                 let grid = opts.flag("grid", &mut self.diags);
                 let title = axis_title(&mut opts)?;
                 let inner = opts.flag("inner", &mut self.diags);
+                let groups = if let Some(k) = opts.take("dodge") {
+                    if stacked {
+                        return Err(err(&k, "Cannot combine `dodge` with `stacked`"));
+                    }
+                    Some(Groups::read(&k)?)
+                } else {
+                    None
+                };
                 if let Some(k) = opts.items.iter().find(|k| {
                     matches!(
                         k.name.as_str(),
-                        "min" | "max" | "ticks" | "logarithmic" | "autorotate"
+                        "min"
+                            | "max"
+                            | "ticks"
+                            | "logarithmic"
+                            | "autorotate"
+                            | "window"
                     )
                 }) {
                     return Err(err(
@@ -1275,6 +1409,7 @@ impl Compiler<'_> {
                 self.report_leftovers(&opts);
                 let mut slots = Categories {
                     fixed: false,
+                    groups,
                     inner,
                     title,
                     on_y,
@@ -1285,6 +1420,8 @@ impl Compiler<'_> {
                     slots.set_order(&order)?;
                 }
                 categories = Some(slots);
+            } else if let Some(k) = opts.take("dodge") {
+                return Err(err(&k, "`dodge` requires a categorical axis"));
             }
             key.value = Some(Value::Keys(opts.items));
         }
@@ -1351,15 +1488,10 @@ impl Compiler<'_> {
             if let Some(tile) = &s.tiles {
                 right = tile.upper.iter().copied().fold(right, f64::max);
             }
-            for &(x, y, e) in &s.points {
+            for (i, &(x, y, e)) in s.points.iter().enumerate() {
                 left = left.min(x);
                 right = right.max(x);
-                // Area samples carry a second endpoint, not an error magnitude.
-                let (lo, hi) = if s.area.is_some() || s.tiles.is_some() {
-                    (y.min(e), y.max(e))
-                } else {
-                    (y - e, y + e)
-                };
+                let (lo, hi) = s.endpoints(i, y, e);
                 bottom = bottom.min(lo);
                 top = top.max(hi);
             }
@@ -1795,7 +1927,7 @@ impl Plot<'_, '_> {
         Ok(item_bounds(&item, self.font).unwrap_or(Bounds::ORIGIN))
     }
 
-    fn block(&mut self, x0: f32, x1: f32, y0: f32, y1: f32, style: Style) {
+    fn rectangle(&self, x0: f32, x1: f32, y0: f32, y1: f32, style: Style) -> Item {
         let pts = [
             P::new(x0, y0),
             P::new(x1, y0),
@@ -1805,11 +1937,15 @@ impl Plot<'_, '_> {
         .into_iter()
         .map(|p| self.frame.apply(p))
         .collect();
-        self.compiler.push(Item::Line {
+        Item::Line {
             pts,
             closed: true,
             style,
-        });
+        }
+    }
+
+    fn block(&mut self, x0: f32, x1: f32, y0: f32, y1: f32, style: Style) {
+        self.compiler.push(self.rectangle(x0, x1, y0, y1, style));
     }
 
     fn draw(
@@ -1821,17 +1957,10 @@ impl Plot<'_, '_> {
         stacked: bool,
         horizontal_bars: bool,
     ) -> Result<(), Diag> {
-        let measured = !linked.is_empty()
-            || series.iter().any(|s| {
-                s.legend.is_some()
-                    && matches!(
-                        s.mark,
-                        Some(SeriesMark::Symbol(_) | SeriesMark::Circles(_))
-                    )
-            });
         let mut half_heights = Vec::new();
         let (mut max_left, mut max_right) = (10f32, 10f32);
-        if measured {
+        let mut expand = !linked.is_empty();
+        if series.iter().any(Series::has_legend_sample) {
             half_heights.reserve(series.len());
             // All samples share an origin. The column uses every contributor's
             // horizontal reach, but only samples in one row share its height.
@@ -1844,12 +1973,18 @@ impl Plot<'_, '_> {
                 max_left = max_left.max(-b.min.x);
                 max_right = max_right.max(b.max.x);
                 half_heights.push(b.max.y.max(-b.min.y));
+                // Small ordinary samples fit the original column and its 6px gap.
+                expand |= max_left.max(max_right) >= 16.
+                    || matches!(
+                        s.mark,
+                        Some(SeriesMark::Symbol(_) | SeriesMark::Circles(_))
+                    );
             }
         }
         let left = x.length + 16.;
-        let sample_x = left + max_left;
+        let sample_x = left + if expand { max_left } else { 10. };
         // Preserve the original floating point addition order for ordinary keys.
-        let (x0, x1, label_x) = if measured {
+        let (x0, x1, label_x) = if expand {
             (sample_x - 10., sample_x + 10., sample_x + max_right + 6.)
         } else {
             (left, left + 20., left + 26.)
@@ -1862,6 +1997,11 @@ impl Plot<'_, '_> {
         let mut group = 0;
         let domain = if horizontal_bars { y } else { x };
         let chart_source = self.compiler.active_source.clone();
+        let windowed = x.windowed || y.windowed;
+        let defer_guides = windowed || series.iter().any(|s| s.labels.is_some());
+        let start = self.compiler.items.len();
+        let mut guides = Vec::new();
+        let mut guide_sources = Vec::new();
         for index in 0..series.len() {
             // A later row can still need this series' pen and mark, but
             // release the input points as soon as the data layer is drawn.
@@ -1879,7 +2019,22 @@ impl Plot<'_, '_> {
                 None
             };
             let s = &series[index];
-            if s.legend_key.is_some() {
+            let dodge = s.dodge.or_else(|| {
+                s.bars
+                    .as_ref()
+                    .filter(|edges| edges.is_empty())
+                    .map(|_| Dodge {
+                        index: group,
+                        count: if stacked { 1 } else { groups },
+                    })
+            });
+            let pos = Position {
+                domain,
+                values: if horizontal_bars { x } else { y },
+                horizontal: horizontal_bars,
+                dodge,
+            };
+            if defer_guides || s.legend_key.is_some() {
                 self.compiler.set_source_line(s.line);
             }
             let solid = s.solid();
@@ -1910,20 +2065,20 @@ impl Plot<'_, '_> {
                         continue;
                     }
                     let (l, r) = if edges.is_empty() {
-                        let width =
-                            domain.length / (domain.max - domain.min) as f32 * 0.8;
-                        let start = domain.map(a) - width / 2.;
-                        let step = if stacked {
-                            width
-                        } else {
-                            width / groups as f32
-                        };
-                        (
-                            start + step * group as f32,
-                            start + step * (group + 1) as f32,
-                        )
+                        dodge.expect("categorical bar slot").bounds(domain, a)
                     } else {
-                        (x.map(a), x.map(edges[i]))
+                        let (left, right) = (x.map(a), x.map(edges[i]));
+                        if left >= right {
+                            return Err(Diag {
+                                line: s.line,
+                                col: 1,
+                                msg: format!(
+                                    "Histogram edges coincide after projection at data row {}",
+                                    i + 1
+                                ),
+                            });
+                        }
+                        (left, right)
                     };
                     if horizontal_bars {
                         self.block(
@@ -1944,7 +2099,7 @@ impl Plot<'_, '_> {
                 self.area(area, s, &points, x, y)?;
             } else if let Some(mut disks) = disk_batch {
                 let mut centers = Vec::with_capacity(points.len());
-                for (i, (a, b, _)) in points.into_iter().enumerate() {
+                for (i, &(a, b, _)) in points.iter().enumerate() {
                     let r = disks.radius_at(i);
                     if r == 0. {
                         continue;
@@ -1995,7 +2150,7 @@ impl Plot<'_, '_> {
                 for run in runs(&points, s.gap) {
                     if let Some(color) = s.band {
                         let edge = |&(a, b, e): &Sample, sign: f64| {
-                            self.frame.apply(P::new(x.map(a), y.map(b + sign * e)))
+                            self.frame.apply(P::new(pos.center(a), y.map(b + sign * e)))
                         };
                         let pts = run
                             .iter()
@@ -2015,16 +2170,12 @@ impl Plot<'_, '_> {
                     let mut pts = Vec::new();
                     for &(a, b, e) in run {
                         row += 1;
-                        let p = P::new(x.map(a), y.map(b));
-                        if e > 0. && s.band.is_none() {
-                            let lo = y.map(b - e);
-                            let hi = y.map(b + e);
-                            self.line(vec![P::new(p.x, lo), P::new(p.x, hi)], &solid);
-                            for h in [lo, hi] {
-                                self.line(
-                                    vec![P::new(p.x - 3., h), P::new(p.x + 3., h)],
-                                    &solid,
-                                )
+                        let center = pos.center(a);
+                        let p = pos.point(center, pos.values.map(b));
+                        if (e > 0. || s.intervals.is_some()) && s.band.is_none() {
+                            let ends = s.endpoints(row - 1, b, e);
+                            if ends.0 < ends.1 {
+                                self.error_bar(&pos, center, ends, &solid);
                             }
                         }
                         if let Some(mark) = &s.mark
@@ -2044,6 +2195,8 @@ impl Plot<'_, '_> {
                     }
                 }
             }
+            let data_end = self.compiler.items.len();
+            self.data_labels(s, &points, &pos)?;
             if let Some(label) = &s.legend {
                 let members = linked
                     .get(&index)
@@ -2051,10 +2204,8 @@ impl Plot<'_, '_> {
                 let text = word(label)?;
                 let m = self.measure(text);
                 let mut half = ((m.up + m.down) * 0.5).max(5.);
-                if measured {
-                    for &i in members {
-                        half = half.max(half_heights[i]);
-                    }
+                for &i in members {
+                    half = half.max(half_heights[i]);
                 }
                 let row = 2. * half + 6.;
                 let center = legend_top - row * 0.5;
@@ -2083,8 +2234,36 @@ impl Plot<'_, '_> {
                 self.label(P::new(label_x, center), text, Anchor::West, m);
                 legend_top -= row;
             }
-            if s.legend_key.is_some() {
+            // Keep labels above all data, including later stacked segments.
+            // Without labels or a window, preserve the original legend order.
+            if defer_guides && self.compiler.items.len() != data_end {
+                guides.extend(self.compiler.items.drain(data_end..));
+                if let Some(sources) = &mut self.compiler.item_sources {
+                    guide_sources.extend(sources.drain(data_end..));
+                }
+            }
+            if defer_guides || s.legend_key.is_some() {
                 self.compiler.active_source = chart_source.clone();
+            }
+        }
+        if windowed && self.compiler.items.len() > start {
+            let region = self.rectangle(
+                0.,
+                x.length,
+                0.,
+                y.length,
+                Style {
+                    stroke: None,
+                    fill: Some(Paint::Solid(self.color)),
+                    ..Style::default()
+                },
+            );
+            self.compiler.fold_clip(start, region, chart_source);
+        }
+        if defer_guides {
+            self.compiler.items.extend(guides);
+            if let Some(sources) = &mut self.compiler.item_sources {
+                sources.extend(guide_sources);
             }
         }
         Ok(())

@@ -48,6 +48,7 @@ fn optional_second(key: &str) -> bool {
             | "join"
             | "support"
             | "gap"
+            | "min_step"
     )
 }
 
@@ -318,8 +319,8 @@ fn arguments(key: &str, value: &Value) -> Result<ast::Value, String> {
                 "join" if n < 1. => {
                     return Err("The `join` miter limit must be at least 1.".into());
                 }
-                "gap" if n < 0. => {
-                    return Err("The vertical `gap` cannot be negative.".into());
+                "gap" | "min_step" if n < 0. => {
+                    return Err(format!("The vertical `{key}` cannot be negative."));
                 }
                 "support" if !(0.0..=1.0).contains(&n) => {
                     return Err("The `support` position must be between 0 and 1.".into());

@@ -38,15 +38,18 @@ import("../data/rows.hxs") as @data;
 // A sample is a drawing around the local origin. The key, not its label,
 // identifies the same group across panels.
 ((keys,styles,labels)=>{
-    filter([@labels:size],v=>is_finite(@v) and @v>0) as [@size];
+    if(is_finite(@labels:size) and @labels:size>0,@labels:size,
+        fail("Expected a positive finite legend label size")) as @size;
     map(unique(@keys),k=>[["key",@k]]) as @visible;
     @data:split(@visible,@styles,"key") as @parts;
-    filter([count(@parts)],n=>@n>0) as [@n];
-    group(map(zip_strict(range(0,@n),@parts),([i,p])=>{
+    if(count(@parts)>0,@parts,fail("Expected at least one visible legend key")) as @rows;
+    group(flat_map(@rows,p=>{
         @p:style as @style;
-        filter([@style:legend],v=>is_string(@v) and str:len(str:trim(@v))>0) as [@name];
-        group([@style:sample,text([16,0],@name,anchor="west",style=@labels)],at=[0,-2*@i*@size])
-    }))
+        @style:legend as @label;
+        if(is_string(@label) and str:len(str:trim(@label))>0,@label,
+            fail("Expected nonblank legend text")) as @name;
+        [@style:sample,text([0,0],@name,anchor="west",style=@labels)]
+    }),columns=2,gap=6,min_step=[16,2*@size])
 }) as @legend;
 
 [["radius",@radius],["color",@color],["size_legend",@sizes],

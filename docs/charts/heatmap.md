@@ -8973,6 +8973,8 @@ draw chart([0,0],[480,288],x_axis=options(ticks=options(step=8)),y_axis=options(
 
 [movies.tsv](heatmap/movies.tsv) 只保留两个评分都存在的 2,260 部电影。横向每 0.5 分一箱，纵向每 5 个百分点一箱。两个方向的最后一箱都包含最右端点。 [原例 10](https://g2.antv.antgroup.com/zh/examples/analysis/bin/bin-color/)
 
+用命令行的 `--columns movies.tsv` [直接读取两列](../INTEGRATIONS.md#数值表的分箱)时，省去绑定 `@x` 和 `@y` 的两行，把下面的分箱调用换成 `bin_counts(@movies,"imdb",@xe,"critics",@ye)`。箱界、颜色和频数都相同。
+
 <!-- data movies -->
 ```hxs
 import("plot.hxs") as @plot;

@@ -1,10 +1,20 @@
 // Type 7 quantiles use positions in a single sorted sample.
+(v=>if(is_null(@v),"null",str(@v))) as @shown;
 (xs=>{
-    filter([@xs],a=>count(@a)>0 and all(@a,x=>is_finite(@x))) as [@finite];
-    sort(@finite)
+    if(is_list(@xs) and count(@xs)>0,@xs,fail("Expected a nonempty sample array")) as @values;
+    if(all(@values,x=>is_finite(@x)),sort(@values),{
+        first(filter_index(@values,x=>not is_finite(@x))) as @i;
+        item(@values,@i) as @v;
+        @i+1 as @n;
+        @shown(@v) as @actual;
+        fail(fmt("Sample item %(@n) must be a finite number, got %(@actual)"))
+    })
 }) as @ordered;
 ((a,p)=>{
-    filter([@p],v=>is_finite(@v) and @v>=0 and @v<=1) as [@fraction];
+    if(is_finite(@p) and @p>=0 and @p<=1,@p,{
+        @shown(@p) as @actual;
+        fail(fmt("Expected a quantile probability in [0, 1], got %(@actual)"))
+    }) as @fraction;
     (count(@a)-1)*@fraction as @pos;
     int(floor(@pos)) as @i;
     @pos-@i as @t;
@@ -30,7 +40,10 @@
 // Acklam's rational approximation to the standard normal quantile.
 ((x,coeffs)=>reduce(@coeffs,0,(acc,c)=>@acc*@x+@c)) as @poly;
 (p=>{
-    filter([@p],v=>is_finite(@v) and @v>0 and @v<1) as [@prob];
+    if(is_finite(@p) and @p>0 and @p<1,@p,{
+        @shown(@p) as @actual;
+        fail(fmt("Expected a normal quantile probability in (0, 1), got %(@actual)"))
+    }) as @prob;
     min([@prob,1-@prob]) as @tail;
     if(@tail<0.02425,{
         sqrt(-2*ln(@tail)) as @q;
@@ -55,16 +68,19 @@
     if(@n<=10,0.375,0.5) as @offset;
     map(zip_strict(range(1,@n+1),@a),([i,x])=>{
         @quantile((@i-@offset)/(@n+1-2*@offset)) as @q;
-        filter([@q],v=>is_finite(@v)) as [@position];
+        if(is_finite(@q),@q,fail(fmt("Expected a finite QQ position at item %(@i)"))) as @position;
         [@position,@x]
     })
 }) as @qq;
 
 ((xs,grid,h,scale)=>{
-    filter([@scale],s=>is_finite(@s) and @s>0 and count(@grid)>=2) as [@factor];
-    zip_strict(@grid,gaussian_kde(@xs,@grid,@h)) | map(([x,d])=>{
-        filter([@factor*@d],v=>is_finite(@v)) as [@y];
-        [@x,@y]
+    if(is_finite(@scale) and @scale>0,@scale,
+        fail("A ridge curve requires a positive finite scale")) as @factor;
+    if(is_list(@grid) and count(@grid)>=2,@grid,
+        fail("A ridge curve requires at least two grid positions")) as @positions;
+    zip_strict(@positions,gaussian_kde(@xs,@positions,@h)) | map(([x,d])=>{
+        @factor*@d as @y;
+        if(is_finite(@y),[@x,@y],fail(fmt("Non-finite ridge height at %(@x)")))
     })
 }) as @curve;
 

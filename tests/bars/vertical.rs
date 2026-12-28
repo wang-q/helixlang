@@ -1,6 +1,36 @@
 use super::*;
 
 #[test]
+fn berlin_keeps_its_half_of_each_month_when_london_is_absent() {
+    let fig = topic("bar/rain", "rain-fixed-groups");
+    let rects: Vec<_> = bars(&fig, 560.)
+        .into_iter()
+        .filter(|(a, _)| a.x >= 0.)
+        .collect();
+    assert_eq!(rects.len(), 24);
+    for (month, rain) in [12.4, 23.2, 34.5, 99.7, 52.6, 35.5, 37.4, 42.4]
+        .into_iter()
+        .enumerate()
+    {
+        let center = 49. + 70. * month as f32;
+        for (offset, baseline) in [(8, 208.), (16, 0.)] {
+            corners(
+                rects[offset + month],
+                center - 14.,
+                baseline,
+                center + 14.,
+                baseline + rain * 160. / 125.,
+            );
+        }
+    }
+    let april: Vec<_> = text_positions(&fig, "99.7").collect();
+    assert_eq!(april.len(), 2);
+    for pos in april {
+        close(pos.x, 259.);
+    }
+}
+
+#[test]
 fn one_series_keeps_the_centers_when_the_value_column_changes() {
     let src = example("topics/groups", "window-count");
     let vars = data("groups", &doc("topics/groups/groups.tsv"));

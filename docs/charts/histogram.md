@@ -3,6 +3,7 @@
 已有区间表可直接传给 `histogram`。只有样本时，用[分箱函数](../INTEGRATIONS.md#分箱与分布)先算出每箱高度。用密度作高度时，比较的是柱的面积。若要在同一纵轴叠加核密度曲线，两个图层要用同一横坐标单位。
 
 从原始记录生成箱表、核对频数与累计数见[窗口 GC 分布](../topics/groups.md#同一张箱表换三种画法)。
+用 `--columns samples.tsv` [直接读数值列](../INTEGRATIONS.md#数值表的分箱)时，可把 `bin_counts(@samples,"x",@edges)` 的结果交给 `histogram` 的 `y`。`x` 取箱界数组去掉末项，`upper` 取同一数组去掉首项。
 原例和读数见 [G2 与 HXS 的逐例对照](../design/19-layered-graphics.md#直方图逐例对照)。
 
 ## 同一列换两种箱宽

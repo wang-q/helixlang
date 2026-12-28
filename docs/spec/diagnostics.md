@@ -68,6 +68,21 @@ map(["2","坏"],@parse)
 第一项可以转换为整数。第二项转换失败时，`int` 在第 1 行第 7 列，
 `map` 在第 2 行第 1 列。消息还包括 `called on line 2, column 1` 和第二项的序号。
 
+[`fail`](../FUNCTIONS.md#fail) 让图稿或库在检查实参的地方停止求值。参数为非空白文字，未选中的分支不执行。
+
+```hxs-error
+(n=>if(@n>0,@n,fail("Expected a positive count"))) as @positive;
+map([3,0,4],@positive)
+```
+
+```text
+1:16  Expected a positive count
+```
+
+这里第二项为零。调用位置在第 2 行，消息末尾给出 `map` 的项号 2。
+内置库也沿用这个错误通道。`@plot:stat:boxplot([0,3,null,4])` 报第 3 项应为有限数。对数轴遇到零时，消息指出原数组中第一项非正值的位置。
+将 8 传给范围为 0 至 5 的 `@f:y` 时，消息同时给出纵坐标、允许范围和实际值。[库诊断测试](../../tests/standard_library.rs)还核对定义和调用文件。
+
 由 `Vars` 传入的函数可能在另一份源码中定义。失败时以当前图稿里的调用位置为准。
 直接调用取函数名，作为数组回调时取调用它的函数名，如 `map`。
 带引号的输入名保留原始拼写，见[当前行与函数调用测试](../../tests/programs.rs)和[外部函数测试](../../tests/expressions.rs)。

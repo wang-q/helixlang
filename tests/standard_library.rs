@@ -357,3 +357,154 @@ fn single_source_diagnostics_distinguish_the_definition_and_the_caller() {
     let err = &compile("import('./plot.hxs') as @m; @m").unwrap_err()[0];
     assert!(err.msg.contains("file source"), "{err}");
 }
+
+#[test]
+fn a_library_can_explain_a_failed_precondition_at_the_check_site() {
+    let ok = helixlang::execute("if(true,7,fail('unreachable'))").unwrap();
+    assert_eq!(ok.result, Some(Value::Int(7)));
+    let err =
+        &helixlang::execute("1 as @v;\nfail('Expected two values')").unwrap_err()[0];
+    assert_eq!((err.line, err.col), (2, 1));
+    assert_eq!(err.msg, "Expected two values");
+    for value in ["0", "null", "[]", "''", "'   '"] {
+        let err = &helixlang::execute(&format!("fail({value})")).unwrap_err()[0];
+        assert!(err.msg.contains("nonempty text"), "{err}");
+    }
+    for call in ["fail()", "fail('a','b')"] {
+        assert!(
+            helixlang::execute(call).unwrap_err()[0]
+                .msg
+                .contains("Arity")
+        );
+    }
+    let files = [
+        (
+            "main.hxs".into(),
+            "import('./positive.hxs') as @check;\nmap([1,0,2],@check)".into(),
+        ),
+        (
+            "positive.hxs".into(),
+            "n=>if(@n>0,@n,\n    fail(fmt(\"Expected a positive count, got %(@n)\")))"
+                .into(),
+        ),
+    ]
+    .into();
+    let err = &compile_files("main.hxs", &files, &Vars::new(), Font::builtin())
+        .unwrap_err()[0];
+    assert_eq!(err.file, "positive.hxs");
+    assert_eq!((err.diag.line, err.diag.col), (2, 5));
+    assert!(
+        err.diag.msg.contains("positive count, got 0")
+            && err.diag.msg.contains("called at main.hxs:2:")
+            && err.diag.msg.contains("`map` item 2"),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn distribution_and_scale_diagnostics_name_the_first_invalid_input() {
+    for (expr, file, wanted) in [
+        (
+            "@p:stat:boxplot([0,3,null,4])",
+            "stat/distribution",
+            vec!["item 3", "finite number", "null"],
+        ),
+        (
+            "@p:stat:five([3,'bad',null])",
+            "stat/distribution",
+            vec!["item 2", "finite number", "bad"],
+        ),
+        (
+            "@p:stat:ecdf([])",
+            "stat/distribution",
+            vec!["nonempty", "sample"],
+        ),
+        (
+            "@p:stat:quantile([3,4],2)",
+            "stat/distribution",
+            vec!["probability", "[0, 1]", "got 2"],
+        ),
+        (
+            "@p:stat:quantile([3,4],null)",
+            "stat/distribution",
+            vec!["probability", "got null"],
+        ),
+        (
+            "@p:stat:normal_quantile(null)",
+            "stat/distribution",
+            vec!["probability", "got null"],
+        ),
+        (
+            "@p:stat:bin_density([],[0,1])",
+            "stat/binning",
+            vec!["nonempty", "sample"],
+        ),
+        (
+            "@p:stat:bin_density([0],[-1e308,1e308])",
+            "stat/binning",
+            vec!["finite", "width"],
+        ),
+        (
+            "@p:scale:axis([1,-2,null],true)",
+            "scale/axis",
+            vec!["item 2", "positive", "got -2"],
+        ),
+        (
+            "@p:scale:axis([1,0,3],true)",
+            "scale/axis",
+            vec!["item 2", "positive", "got 0"],
+        ),
+        (
+            "@p:scale:axis([1,-3,-4],true)",
+            "scale/axis",
+            vec!["item 2", "positive", "got -3"],
+        ),
+        (
+            "@p:scale:axis([3,1/0],false)",
+            "scale/axis",
+            vec!["item 2", "finite number", "Inf"],
+        ),
+        (
+            "@p:scale:axis([],false)",
+            "scale/axis",
+            vec!["nonempty", "axis"],
+        ),
+        (
+            "@p:scale:axis('x',false)",
+            "scale/axis",
+            vec!["array", "axis"],
+        ),
+        (
+            "@p:scale:frame([0,0],[100,80],options(min=1,max=3),options(min=0,max=5)) as @f; @f:at(2,8)",
+            "scale/axis",
+            vec!["y coordinate", "[0, 5]", "got 8"],
+        ),
+        (
+            "@p:scale:frame([0,0],[100,80],options(min=1,max=3),options(min=0,max=5)) as @f; @f:x(-1)",
+            "scale/axis",
+            vec!["x coordinate", "[1, 3]", "got -1"],
+        ),
+        (
+            "@p:scale:frame([0,0],[100,80],options(min=1,max=3),options(min=0,max=5)) as @f; @f:y(null)",
+            "scale/axis",
+            vec!["y coordinate", "[0, 5]", "null"],
+        ),
+        (
+            "@p:scale:frame([0,0],[100,80],options(min=1,max=3),options(min=0,max=5,window=[2,1]))",
+            "scale/axis",
+            vec!["y", "window", "increas"],
+        ),
+    ] {
+        let src = format!("import('plot.hxs') as @p;\n{expr}");
+        let e = &helixlang::execute(&src).unwrap_err()[0];
+        assert!(
+            e.msg.contains(&format!("std:{file}.hxs:"))
+                && e.msg.contains("called at hxs:2:"),
+            "{expr}: {e}"
+        );
+        assert!(!e.msg.contains("Wrong operand type"), "{expr}: {e}");
+        for part in wanted {
+            assert!(e.msg.contains(part), "{part}: {e}");
+        }
+    }
+}

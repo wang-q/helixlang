@@ -2,6 +2,15 @@
 
 ## Unreleased - ReleaseDate
 
+- Use a numeric axis `window` to zoom without dropping observations. Grouped
+  bars, points, intervals and labels can share a fixed order across panels.
+- Count bins directly from numeric TSV columns. Binning preserves integer
+  boundaries in expressions and flags nonempty bars that collapse on screen.
+- Scientific tick labels gain precision when needed. Legends make room for
+  thick strokes and large samples.
+- Library authors can use `fail(message)` to report invalid arguments at
+  the call site. Axis and distribution helpers now identify the bad input.
+
 ## 0.4.1 - 2026-12-28
 
 ### HXS programs

@@ -12,7 +12,7 @@ pub type Record = BTreeMap<String, Var>;
 pub enum Var {
     /// A HelixExpr value, including exact integers, nulls and nested arrays.
     Value(crate::expr::Value),
-    /// A numeric scatter or area table. Use its top-level input key as the name.
+    /// A numeric table for scatter, area or bin counts. Its name is the input key.
     /// Expressions receive the name as text.
     Columns(String, crate::table::Columns),
     /// A double-precision number.

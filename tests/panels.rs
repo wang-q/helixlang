@@ -185,6 +185,20 @@ fn shared_legend_uses_only_displayed_keys_in_style_order() {
         assert_ne!(KEY, src);
         assert!(compile(&src).is_err(), "{src}");
     }
+    for (src, part) in [
+        (KEY.replace("size=12", "size=0"), "legend label size"),
+        (
+            KEY.replace("\"legend\",@k", "\"legend\",null"),
+            "legend text",
+        ),
+        (
+            KEY.replace("[\"A\",\"C\",\"B\",\"C\"]", "[]"),
+            "visible legend key",
+        ),
+    ] {
+        let errors = compile(&src).unwrap_err();
+        assert!(errors[0].msg.contains(part), "{errors:?}");
+    }
 }
 
 #[test]
@@ -332,4 +346,33 @@ fn independent_scales_keep_labels_and_differ_from_shared_extrema() {
             P::new(400., 100.)
         ]
     );
+}
+
+#[test]
+fn shared_keys_leave_space_for_the_ink_in_each_row_and_across_the_column() {
+    let large = KEY.replace(
+        "circle([0,0],3)",
+        "circle([0,0],18,stroke='none',fill='warm')",
+    );
+    let shifted = large.replace("circle([0,0],18", "circle([7,2],18");
+    for (source, gap, x) in [
+        (KEY, 24., 36.),
+        (large.as_str(), 42., 44.),
+        (shifted.as_str(), 42., 51.),
+    ] {
+        let fig = compile(source).unwrap();
+        let mut labels = Vec::new();
+        let mut centers = Vec::new();
+        for item in fig.items {
+            match item {
+                Item::Text { pos, .. } => labels.push(pos.x),
+                Item::Circle { center, .. } => centers.push(center.y),
+                _ => {}
+            }
+        }
+        assert_eq!(labels, [x; 3]);
+        for row in centers.windows(2) {
+            assert!((row[0] - row[1] - gap).abs() < 0.001, "{centers:?}");
+        }
+    }
 }

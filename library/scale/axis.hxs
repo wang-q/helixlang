@@ -1,48 +1,70 @@
 // Keep axis limits in data units. A singleton gets the chart's usual padding.
 ((xs,log)=>{
-    filter([@xs],a=>count(@a)>0 and all(@a,v=>is_finite(@v))) as [@values];
+    if(is_list(@xs) and count(@xs)>0,@xs,fail("Expected a nonempty axis array")) as @data;
+    if(all(@data,v=>is_finite(@v) and (not @log or @v>0)),@data,{
+        first(filter_index(@data,v=>not is_finite(@v) or (@log and @v<=0))) as @i;
+        item(@data,@i) as @v;
+        @i+1 as @n;
+        if(is_null(@v),"null",str(@v)) as @actual;
+        if(is_finite(@v),fail(fmt("Logarithmic axis item %(@n) must be positive, got %(@actual)")),
+            fail(fmt("Axis item %(@n) must be a finite number, got %(@actual)")))
+    }) as @values;
     float(min(@values)) as @lo;
     float(max(@values)) as @hi;
     if(@log,{
-        filter([@lo],a=>@a>0) as [@positive];
-        log10(@positive) as @a;
+        log10(@lo) as @a;
         log10(@hi) as @b;
         if(@a==@b,1,0) as @pad;
-        filter([floor(@a)-@pad,ceil(@b)+@pad],v=>@v>= -323 and @v<=308) as [@l,@h];
+        floor(@a)-@pad as @l;
+        ceil(@b)+@pad as @h;
         // The nearest float to 10^-323 falls below the explicit exponent limit.
-        filter([pow(10,@l)],n=>log10(@n)>= -323) as [@lower];
-        [@lower,pow(10,@h)]
+        if(@l>= -323 and @h<=308 and log10(pow(10,@l))>= -323,
+            [pow(10,@l),pow(10,@h)],fail("Logarithmic axis limits must fit powers from 1e-323 to 1e308"))
     },{
         if(@lo==@hi,max([1,abs(@lo)*0.1]),0) as @pad;
         [@lo-@pad,@hi+@pad]
     }) as [@a,@b];
-    filter([@a],v=>@v<@b and (@log or is_finite(@b-@v))) as [@lower];
-    options(min=@lower,max=@b,logarithmic=@log)
+    if(@a<@b and (@log or is_finite(@b-@a)),options(min=@a,max=@b,logarithmic=@log),
+        fail("Expected increasing axis limits with a finite span"))
 }) as @axis;
 
 // Capture only the limits and the output interval, never an observation table.
-((opts,left,right)=>{
+((opts,left,right,axis)=>{
     @opts:logarithmic==true as @log;
-    filter([@opts:min],a=>@opts:kind=="options" and (is_null(@opts:categorical) or @opts:categorical==false)
-        and is_finite(@a) and is_finite(@opts:max) and @a<@opts:max
-        and (not @log or (@a>0 and log10(@a)>= -323 and log10(@opts:max)<=308))) as [@lo];
-    @opts:max as @hi;
+    ((lo,hi)=>is_finite(@lo) and is_finite(@hi) and float(@lo)<float(@hi) and if(@log,
+        @lo>0 and log10(@lo)>= -323 and log10(@hi)<=308 and log10(@lo)<log10(@hi),
+        is_finite(float(@hi)-@lo))) as @valid;
+    if(@opts:kind=="options" and (is_null(@opts:categorical) or @opts:categorical==false)
+        and @valid(@opts:min,@opts:max),[@opts:min,@opts:max],
+        fail(fmt("Expected increasing numeric %(@axis) axis limits for frame"))) as [@lo,@hi];
+    if(is_null(@opts:window),[@lo,@hi],{
+        @opts:window as @w;
+        if(is_list(@w) and count(@w)==2 and @valid(first(@w),last(@w)),@w,
+            fail(fmt("Expected increasing %(@axis) axis window limits")))
+    }) as [@from,@to];
     (v=>if(@log,log10(@v),float(@v))) as @transform;
-    @transform(@lo) as @start;
-    filter([@transform(@hi)-@start],d=>is_finite(@d) and @d>0) as [@span];
-    filter([@left,@right],v=>is_finite(@v) and @left!=@right) as [@a,@b];
+    @transform(@from) as @start;
+    @transform(@to)-@start as @span;
+    if(is_finite(@left) and is_finite(@right) and float(@left)!=float(@right) and is_finite(float(@right)-@left),
+        [@left,@right],fail(fmt("Expected distinct finite frame corners along %(@axis)"))) as [@a,@b];
     min([@a,@b]) as @origin;
-    filter([abs(float(@b)-@a)],w=>is_finite(@w)) as [@width];
+    abs(float(@b)-@a) as @length;
+    // Check the extremes once. Projected distances in the drawing are f32.
+    if(is_null(@opts:window) or all([@lo,@hi],v=>abs((@transform(@v)-@start)/@span*@length)<=3.4028234663852886e38),
+        @length,fail(fmt("Window projection exceeds the finite drawing range along %(@axis)"))) as @width;
     v=>{
-        filter([@v],x=>is_finite(@x) and @lo<=@x and @x<=@hi) as [@value];
+        if(is_finite(@v) and @lo<=@v and @v<=@hi,@v,{
+            if(is_null(@v),"null",str(@v)) as @actual;
+            fail(fmt("Expected %(@axis) coordinate in [%(@lo), %(@hi)], got %(@actual)"))
+        }) as @value;
         @origin+(@transform(@value)-@start)/@span*@width
     }
 }) as @position;
 ((a,b,x_axis,y_axis)=>{
     @a as [@x0,@y0];
     @b as [@x1,@y1];
-    @position(@x_axis,@x0,@x1) as @x;
-    @position(@y_axis,@y0,@y1) as @y;
+    @position(@x_axis,@x0,@x1,"x") as @x;
+    @position(@y_axis,@y0,@y1,"y") as @y;
     [["chart",chart(@a,@b,x_axis=@x_axis,y_axis=@y_axis)],
         ["x",@x],["y",@y],["at",(u,v)=>[@x(@u),@y(@v)]]]
 }) as @frame;

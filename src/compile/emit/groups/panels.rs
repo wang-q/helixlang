@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 pub(super) struct Grid {
     pub columns: usize,
     pub gap: (f32, f32),
+    pub min_step: Option<(f32, f32)>,
 }
 
 // Signed extrema on one side of an origin need not straddle zero.
@@ -31,10 +32,12 @@ impl Span {
 }
 
 // Compute offsets only after all cells have contributed their two sides.
-fn origins(spans: &[Span], gap: f32) -> Vec<f32> {
+fn origins(spans: &[Span], gap: f32, min_step: Option<f32>) -> Vec<f32> {
     let mut out = vec![0.];
     for pair in spans.windows(2) {
-        out.push(out.last().unwrap() + pair[0].max + gap - pair[1].min);
+        let last = *out.last().unwrap();
+        let next = last + pair[0].max + gap - pair[1].min;
+        out.push(min_step.map_or(next, |step| next.max(last + step)));
     }
     out
 }
@@ -91,8 +94,8 @@ impl<'a> Compiler<'a> {
             self.append_body(child);
             cells.push((start..self.items.len(), places));
         }
-        let xs = origins(&horizontal, grid.gap.0);
-        let ys = origins(&vertical, grid.gap.1);
+        let xs = origins(&horizontal, grid.gap.0, grid.min_step.map(|p| p.0));
+        let ys = origins(&vertical, grid.gap.1, grid.min_step.map(|p| p.1));
         for (i, (items, places)) in cells.into_iter().enumerate() {
             let (x, y) = (xs[i % cols], ys[i / cols]);
             let delta = P::new(xf.tx + c * x + s * y, xf.ty + s * x - c * y);

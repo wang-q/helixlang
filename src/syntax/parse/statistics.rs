@@ -1,9 +1,11 @@
 //! Numeric reductions that would otherwise visit every pair in a callback.
 use crate::expr::Value::{self, Float, Int, List};
 use std::cell::Cell;
+use std::cmp::Ordering;
 
 #[derive(Default)]
 pub(super) struct Statistics {
+    tables: crate::Vars,
     cells: Cell<usize>,
     work: Cell<usize>,
 }
@@ -47,21 +49,105 @@ fn increasing(a: &[Value], min: usize) -> Result<Vec<f64>, String> {
     Ok(result)
 }
 
-fn bin(v: &Value, edges: &[f64], i: usize) -> Result<usize, String> {
-    let x = number(v, i)?;
-    if x < edges[0] || x > edges[edges.len() - 1] {
-        return Err(format!("Sample outside bin edges at row {}", i + 1));
+// Preserve the original integers for comparisons, including mixed numeric pairs.
+fn check_edges(edges: &[Value]) -> Result<(), String> {
+    for (i, edge) in edges.iter().enumerate() {
+        number(edge, i)?;
+        if i > 0 && edges[i - 1].compare(edge) != Some(Ordering::Less) {
+            return Err(format!("Positions must increase at row {}", i + 1));
+        }
     }
-    Ok(edges[1..edges.len() - 1].partition_point(|&e| e <= x))
+    Ok(())
+}
+
+#[derive(Clone, Copy)]
+enum Samples<'a> {
+    Array(&'a [Value]),
+    Column(&'a [f64]),
+}
+
+impl Samples<'_> {
+    fn len(self) -> usize {
+        match self {
+            Self::Array(a) => a.len(),
+            Self::Column(c) => c.len(),
+        }
+    }
+
+    fn bin(self, edges: &[Value], i: usize) -> Result<usize, String> {
+        let v = match self {
+            Self::Array(a) => {
+                number(&a[i], i)?;
+                &a[i]
+            }
+            Self::Column(c) => &Float(c[i]),
+        };
+        if v.compare(&edges[0]) == Some(Ordering::Less)
+            || v.compare(&edges[edges.len() - 1]) == Some(Ordering::Greater)
+        {
+            return Err(format!("Sample outside bin edges at row {}", i + 1));
+        }
+        Ok(edges[1..edges.len() - 1]
+            .partition_point(|e| e.compare(v) != Some(Ordering::Greater)))
+    }
 }
 
 impl Statistics {
+    pub fn new(inputs: &crate::Vars) -> Self {
+        // Columns share the original allocation. Only their names enter expressions.
+        let tables = inputs
+            .iter()
+            .filter(|(_, value)| matches!(value, crate::Var::Columns(..)))
+            .map(|(name, table)| (name.clone(), table.clone()))
+            .collect();
+        Self {
+            tables,
+            ..Self::default()
+        }
+    }
+
     pub fn counts(&self, args: &[Value]) -> Result<Value, String> {
-        let xs = array(&args[0])?;
-        let xe = array(&args[1])?;
-        let second = match &args[2..] {
+        let (table, pairs) = if args.len() % 2 == 1 {
+            let Value::Text(name) = &args[0] else {
+                return Err(
+                    "Expected a numeric table name before the column and bin edges"
+                        .into(),
+                );
+            };
+            let Some(crate::Var::Columns(id, table)) = self.tables.get(name.as_ref())
+            else {
+                return Err(format!(
+                    "Unknown numeric table `{name}`. Register it with --columns."
+                ));
+            };
+            if id != name.as_ref() {
+                return Err("Numeric table name must match its input key".into());
+            }
+            (Some(table), &args[1..])
+        } else {
+            (None, args)
+        };
+        let samples = |v| {
+            let Some(table) = table else {
+                return array(v).map(Samples::Array);
+            };
+            let Value::Text(column) = v else {
+                return Err("Expected a numeric column name".into());
+            };
+            let values = table
+                .0
+                .get(column.as_ref())
+                .ok_or_else(|| format!("Missing numeric column `{column}`"))?;
+            if values.len() > 1_000_000 {
+                return Err("Numeric binning tables cannot exceed 1000000 rows".into());
+            }
+            Ok(Samples::Column(values))
+        };
+        let xs = samples(&pairs[0])?;
+        let xe = array(&pairs[1])?;
+        let second = match &pairs[2..] {
             [] => None,
-            [y, edges] => Some((array(y)?, array(edges)?)),
+            [y, edges] => Some((samples(y)?, array(edges)?)),
             _ => return Err("Expected one or two pairs of samples and bin edges".into()),
         };
         let w = xe.len().saturating_sub(1);
@@ -76,19 +162,19 @@ impl Statistics {
                 .saturating_mul(if second.is_some() { 2 } else { 1 }),
             10_000_000,
         )?;
-        let xe = increasing(xe, 2)?;
+        check_edges(xe)?;
         let mut counts = vec![0i64; w * h];
         if let Some((ys, ye)) = second {
             if xs.len() != ys.len() {
                 return Err("Bin sample columns must have equal lengths".into());
             }
-            let ye = increasing(ye, 2)?;
-            for (i, (x, y)) in xs.iter().zip(ys).enumerate() {
-                counts[bin(x, &xe, i)? + w * bin(y, &ye, i)?] += 1;
+            check_edges(ye)?;
+            for i in 0..xs.len() {
+                counts[xs.bin(xe, i)? + w * ys.bin(ye, i)?] += 1;
             }
         } else {
-            for (i, x) in xs.iter().enumerate() {
-                counts[bin(x, &xe, i)?] += 1;
+            for i in 0..xs.len() {
+                counts[xs.bin(xe, i)?] += 1;
             }
         }
         let row = |a: &[i64]| List(a.iter().copied().map(Int).collect());

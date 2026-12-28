@@ -307,3 +307,34 @@ fn clipping_keeps_the_crossing_segments_and_the_original_scale() {
         assert!(error.contains("clipped labels"), "{error}");
     }
 }
+
+#[test]
+fn nonempty_histogram_bins_need_two_distinct_projected_edges() {
+    let src = "draw chart([0,0],[400,120],x_axis=options(min=0,max=1000000000),y_axis=options(min=0,max=4))\n | histogram(x=[1,999999999],upper=[100,1000000000],y=[1,3],fill='warm');";
+    for case in [
+        src.to_owned(),
+        src.replace("min=0,max=1", "logarithmic=true,min=1,max=1"),
+        src.replace("x_axis=", "stacked=true,x_axis="),
+    ] {
+        let errors = compile(&case).unwrap_err();
+        assert_eq!(errors[0].line, 2, "{errors:?}");
+        assert!(
+            errors[0]
+                .msg
+                .contains("Histogram edges coincide after projection at data row 2"),
+            "{errors:?}"
+        );
+    }
+    assert_eq!(
+        bars(&compile(&src.replace("y=[1,3]", "y=[1,0]")).unwrap()).len(),
+        1
+    );
+    let zoom = src
+        .replace("min=0,max=1", "min=999999900,max=1")
+        .replace("1,999999999", "999999900,999999999")
+        .replace("100,1000000000", "999999999,1000000000");
+    assert_eq!(
+        bars(&compile(&zoom).unwrap())[1],
+        (P::new(396., 0.), P::new(400., 90.))
+    );
+}

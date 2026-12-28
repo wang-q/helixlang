@@ -214,3 +214,207 @@ fn linked_numeric_grid_keeps_the_batches_and_traces_each_sample() {
     }
     assert!(matches!(&items[start + 8], Item::Text { text, .. } if text == "A"));
 }
+
+const SAMPLES: &str = "x\ty\n0\t0\n10\t0\n30\t50\n100\t100\n99\t50";
+
+#[test]
+fn column_bins_share_array_edges_and_grid_orientation() {
+    use helixlang::{execute_with, expr::Value};
+    let vars = columns(SAMPLES);
+    for expr in [
+        "bin_counts(@t,'x',@a)==[1,1,3]",
+        "bin_counts(@t,'x',@a,'y',@b)==[[1,1,0],[0,0,3]]",
+        "bin_counts(@t,'y',@b,'x',@a)==[[1,0],[1,0],[0,3]]",
+        "bin_counts('t','x',@a,'x',@a)==[[1,0,0],[0,1,0],[0,0,3]]",
+        "bin_counts(@t,'x',[0,1,9,10,30,100])==[1,0,0,1,3]",
+        "bin_counts(@t,'x',@a,'y',@b)==bin_counts([0,10,30,100,99],@a,[0,0,50,100,50],@b)",
+        "map(['x','y'],col=>bin_counts(@t,@col,@b))==[[3,2],[2,3]]",
+    ] {
+        let src = format!("[0,10,30,100] as @a; [0,50,100] as @b; {expr}");
+        let output =
+            execute_with(&src, &vars).unwrap_or_else(|e| panic!("{expr}: {e:?}"));
+        assert_eq!(output.result, Some(Value::Bool(true)), "{expr}");
+    }
+    let exact = "9007199254740992 as @b; bin_counts(@t,'x',[@b,@b+1,@b+2])==[1,0]";
+    assert_eq!(
+        execute_with(exact, &columns("x\n9007199254740992"))
+            .unwrap()
+            .result,
+        Some(Value::Bool(true))
+    );
+}
+
+#[test]
+fn charts_can_bind_column_counts_in_an_import_and_reuse_the_same_table() {
+    use helixlang::{Font, compile_files};
+    let lib = "(t,e)=>bin_counts(@t,'x',@e,'y',@e)";
+    let body = "import('plot.hxs') as @plot;
+        [0,50,100] as @e;
+        @count(@t,@e) as @grid;
+        @plot:geom:tiles(@grid,@e,@e) as @cells;
+        draw chart([0,0],[250,140])
+        | tile(@cells | with(domain=[0,3],palette=['accent','warm']))
+        | scatter(data=@t,x='x',y='y');";
+    let files = [
+        (
+            "fig.hxs".into(),
+            format!("import('./bins.hxs') as @count;{body}"),
+        ),
+        ("bins.hxs".into(), lib.into()),
+    ]
+    .into();
+    let result =
+        compile_files("fig.hxs", &files, &columns(SAMPLES), Font::builtin()).unwrap();
+    let plain = body.replace(
+        "@count(@t,@e)",
+        "bin_counts(map(@t,r=>@r:x),@e,map(@t,r=>@r:y),@e)",
+    );
+    let rows = Vars::from([("t".into(), table::read(SAMPLES).unwrap().rows)]);
+    assert_eq!(
+        svg::to_svg(result.figure()),
+        svg::to_svg(&compile_with(&plain, &rows).unwrap())
+    );
+}
+
+#[test]
+fn column_bins_check_names_shape_range_and_cumulative_cells() {
+    use helixlang::execute_with;
+    for (expr, msg) in [
+        (
+            "bin_counts('missing','x',[0,100])",
+            "Unknown numeric table `missing`",
+        ),
+        (
+            "bin_counts(@t,'x',[0,100],'err',[0,100])",
+            "Missing numeric column `err`",
+        ),
+        ("bin_counts(@t,'x',[0,20])", "outside bin edges at row 3"),
+        (
+            "bin_counts(@t,'x',[0,100],'y',[1,100])",
+            "outside bin edges at row 1",
+        ),
+        (
+            "bin_counts(@t,'x',[0,100],'y',[0,99])",
+            "outside bin edges at row 4",
+        ),
+        ("bin_counts(@t,'x',[0,0,20])", "increase at row 2"),
+        (
+            "bin_counts(@t,'x',[0,100],'y',[0,null,100])",
+            "finite number at row 2",
+        ),
+        ("bin_counts(@t,'x',[0,100],[0,1],[0,100])", "column name"),
+        ("bin_counts(@t,'x',[0,100],'y')", "numeric array"),
+        ("bin_counts([1],'x',[0,100])", "table name"),
+        ("bin_counts(@t,0,[0,100])", "column name"),
+        ("bin_counts(@t,'x',[0,100],'y',[])", "two bin edges"),
+        ("bin_counts(@t,'x',range(0,501),'y',range(0,501))", "100000"),
+        (
+            "bin_counts(@t,'x',range(0,301),'y',range(0,301)) as @c;bin_counts([],range(0,102),[],range(0,102))",
+            "100000",
+        ),
+    ] {
+        let errors = execute_with(expr, &columns(SAMPLES)).unwrap_err();
+        assert!(errors[0].msg.contains(msg), "{expr}: {errors:?}");
+    }
+    let mut vars = columns(SAMPLES);
+    let src = "bin_counts('t','x',[0,100])";
+    if let Var::Columns(id, _) = vars.get_mut("t").unwrap() {
+        *id = "b".into();
+    }
+    assert!(
+        execute_with(src, &vars).unwrap_err()[0]
+            .msg
+            .contains("input key")
+    );
+    assert!(execute_with(src, &Vars::new()).is_err());
+}
+
+#[test]
+fn the_movie_example_gives_the_same_tiles_directly_from_numeric_columns() {
+    let src = include_str!("../docs/charts/heatmap.md")
+        .split_once("## 两列电影评分的频数\n")
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0;
+    let tsv = include_str!("../docs/charts/heatmap/movies.tsv");
+    let rows = Vars::from([("movies".into(), table::read(tsv).unwrap().rows)]);
+    let cols = Vars::from([(
+        "movies".into(),
+        Var::Columns("movies".into(), table::read_columns(tsv).unwrap()),
+    )]);
+    let direct = src
+        .replace("map(@movies,r=>@r:imdb) as @x;\n", "")
+        .replace("map(@movies,r=>@r:critics) as @y;\n", "")
+        .replace(
+            "bin_counts(@x,@xe,@y,@ye)",
+            "bin_counts(@movies,'imdb',@xe,'critics',@ye)",
+        );
+    assert_eq!(
+        svg::to_svg(&compile_with(src, &rows).unwrap()),
+        svg::to_svg(&compile_with(&direct, &cols).unwrap()),
+    );
+}
+
+#[test]
+#[ignore = "one million numeric rows; run in release mode"]
+fn million_column_bins_use_bounded_expression_work_and_charge_every_dimension() {
+    use helixlang::{Font, WorkOptions, execute_with};
+    use std::fmt::Write;
+    let mut data = String::from("x\ty\n");
+    let mut counts = [[0usize; 10]; 10];
+    let special = [
+        (0, 0),
+        (1000, 1000),
+        (0, 1000),
+        (1000, 0),
+        (100, 200),
+        (99, 199),
+    ];
+    for i in 0..1_000_000 {
+        let (x, k) = (i % 1000, i / 1000);
+        let (x, y) = special
+            .get(i)
+            .copied()
+            .unwrap_or((x, (k * k / 1000 + 7 * x / 10) % 1000));
+        counts[(y / 100).min(9)][(x / 100).min(9)] += 1;
+        writeln!(&mut data, "{x}\t{y}").unwrap();
+    }
+    let vars = columns(&data);
+    let drawing = include_str!("../docs/maintenance/large-data-graphics.md")
+        .split_once("### 从数值列直接分箱\n")
+        .unwrap()
+        .1
+        .split_once("```hxs\n")
+        .unwrap()
+        .1
+        .split_once("\n```")
+        .unwrap()
+        .0;
+    let src = format!("{}\n@b", drawing.replace("@samples", "@t"));
+    let expected = helixlang::execute(&format!("{counts:?}")).unwrap().result;
+    for limit in [helixlang::DEFAULT_WORK_LIMIT, 1_000_000] {
+        let out = WorkOptions {
+            limit,
+            profile: None,
+        }
+        .execute(&src, &vars, Font::builtin())
+        .unwrap();
+        assert_eq!(out.result, expected);
+        assert!(out.figure.items.iter().any(
+            |item| matches!(item,helixlang::Item::Text{text,..} if text=="N = 1000000")
+        ));
+    }
+    let repeated = "map(range(0,5),i=>bin_counts(@t,'x',[0,1000],'y',[0,1000]))";
+    execute_with(repeated, &vars).unwrap();
+    let err = execute_with(&format!("{repeated} as @a;gaussian_kde([0],[0],1)"), &vars)
+        .unwrap_err();
+    assert!(err[0].msg.contains("10000000"), "{err:?}");
+    data.push_str("1\t1\n");
+    let err = execute_with(&src, &columns(&data)).unwrap_err();
+    assert!(err[0].msg.contains("1000000 rows"), "{err:?}");
+}

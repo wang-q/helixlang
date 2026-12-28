@@ -1276,3 +1276,18 @@ fn show_bounds_keeps_an_unpainted_position_visible_on_an_empty_page() {
     assert!(!doc.contains("NaN") && !doc.contains("inf"));
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn column_bins_use_the_file_stem_and_return_the_complete_matrix() {
+    let dir = scratch("column-bins");
+    fs::write(dir.join("values.tsv"), "x\ty\n0\t0\n2\t2\n1\t0\n").unwrap();
+    fs::write(
+        dir.join("bins.hxs"),
+        "bin_counts(@values,'x',[0,1,2],'y',[0,1,2])",
+    )
+    .unwrap();
+    let output = run(&dir, &["bins.hxs", "--columns", "values.tsv"]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(output.stdout, b"[[1,1],[0,1]]\n");
+    fs::remove_dir_all(dir).unwrap();
+}

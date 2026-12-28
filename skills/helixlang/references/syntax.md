@@ -192,6 +192,9 @@ each @labels as [@x,@label] {
   再写 `draw line(@curve);` 和 `each @curve as @p { draw circle(@p,2); }`。
 - [图表](spec/chart.md#表与列)里的 `line(data=@t, x="a", y="b")` 按列名读当前可见的表。也可用 `data=@rows` 读其他行数组，
   或省去 `data`，直接给 `x=@xs, y=@ys`。列须非空且等长。例见 `templates/31-chart.hxs`。
+- [固定组序](spec/chart.md#固定类别内的组序)时，分类轴给 `dodge=["A","B"]`，系列给 `dodge="B"`。`scatter` 的 `low`、`high` 是绝对端点，分类系列的 `labels` 是逐行文字。
+- 数值轴的 [`window`](spec/chart.md#只裁切数据的视窗) 只裁切数据图元。`min` 和 `max` 仍要覆盖所有读数和误差端点。
+- `bin_counts(@xs,@edges)` 对数组分箱。原生 `hxs --columns samples.tsv` 还可以用 `bin_counts(@samples,"x",@edges)`，WASM 里的表仍按记录数组读取。
 - 读取多张表时重复 `--data`，文件主名须互异。其他输入用导入接口
   `const compiler = await loadCompiler()`、`compiler.compile(src, {vars: {v: 1.25}})` 传入。
 - Rust 的 `execute_with_row` 可以传入一条当前行，`@0` 取原行，`@1` 取第一列。

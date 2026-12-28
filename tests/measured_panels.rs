@@ -283,3 +283,26 @@ fn a_duplicate_cell_output_is_reported_once_on_the_second_cell() {
         assert!(errors[0].msg.contains("on line 2"), "{errors:?}");
     }
 }
+
+#[test]
+fn origin_spacing_is_a_lower_bound_on_measured_panel_distances() {
+    let source = "draw group(columns=2,min_step=[16,22],gap=6) {
+        draw circle([0,0],3,stroke='none',fill='accent',name='a');
+        draw circle([0,0],2,stroke='none',fill='accent',name='b');
+        draw circle([0,0],5,stroke='none',fill='accent',name='c');
+    }";
+    let fig = compile(source).unwrap();
+    assert_eq!(fig.names["b"].at(), P::new(16., 0.));
+    assert_eq!(fig.names["c"].at(), P::new(0., -22.));
+    let large = compile(&source.replace(",3,stroke", ",18,stroke")).unwrap();
+    assert_eq!(large.names["b"].at(), P::new(26., 0.));
+    assert_eq!(large.names["c"].at(), P::new(0., -29.));
+    let rotated =
+        compile(&source.replace("min_step=[16,22]", "min_step=22,rotate=90")).unwrap();
+    near(rotated.names["b"].at().y, 22.);
+    near(rotated.names["c"].at().x, 22.);
+    for bad in ["[-1,2]", "[1,-2]", "[1,2,3]", "'1'", "1/0"] {
+        assert!(compile(&source.replace("[16,22]", bad)).is_err(), "{bad}");
+    }
+    assert!(compile(&source.replace("columns=2,", "")).is_err());
+}

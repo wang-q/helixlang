@@ -583,3 +583,24 @@ fn a_linked_sample_needs_visible_ink_of_its_own() {
         |i| matches!(i, Item::Circle { center, .. } if *center == P::new(230.5, 82.5))
     ));
 }
+
+#[test]
+fn ordinary_samples_measure_thick_lines_and_large_builtin_marks() {
+    let src = "draw chart([0,0],[200,120],x_axis=options(min=0,max=4),y_axis=options(min=0,max=4))
+        | line(x=[1,3],y=[1,1],stroke='accent',width=28,legend='A')
+        | line(x=[1,3],y=[3,3],stroke='warm',width=28,legend='B');";
+    let plain = compile(src).unwrap();
+    let linked =
+        compile(&src.replace("legend='A'", "legend='A',legend_key=['k','A']")).unwrap();
+    assert_eq!(labels(&plain), labels(&linked));
+    assert_eq!(svg::to_svg(&plain), svg::to_svg(&linked));
+    let rows = labels(&plain);
+    close(rows[0].1.y - rows[1].1.y, 34.);
+    let marks = src
+        .replace("line(", "scatter(")
+        .replace("width=28", "width=40,mark='Bar'");
+    let plain = compile(&marks).unwrap();
+    let rows = labels(&plain);
+    assert!(rows[0].1.x >= 200. + 16. + 36. + 6.);
+    assert!(rows[0].1.y - rows[1].1.y >= 42.);
+}

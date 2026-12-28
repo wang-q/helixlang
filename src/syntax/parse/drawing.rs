@@ -119,7 +119,7 @@ impl<'s> Drawing<'s> {
         }
         Self {
             stage: Stage::Run,
-            statistics: Default::default(),
+            statistics: super::statistics::Statistics::new(vars),
             source,
             font,
             row,

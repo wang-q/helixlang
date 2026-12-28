@@ -99,9 +99,9 @@ impl Fault {
 
 pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     let range = match name {
-        "rad" => 1..=1,
+        "rad" | "fail" => 1..=1,
         "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
-        "bin_counts" => 2..=4,
+        "bin_counts" => 2..=5,
         "mix" | "clamp" => 3..=3,
         "gaussian_kde" => 3..=6,
         "zip_strict" => 2..=usize::MAX,
@@ -355,6 +355,10 @@ fn call(font: &Font, name: &str, args: &[Value]) -> Result<Value, String> {
             .ok_or_else(|| format!("`{name}` requires finite numbers"))
     };
     let result = match (name, args) {
+        ("fail", [Text(message)]) if !message.trim().is_empty() => {
+            return Err(message.to_string());
+        }
+        ("fail", _) => return Err("`fail` requires nonempty text".into()),
         ("rad", [angle]) => numeric(angle)?.to_radians(),
         ("atan2_deg", [y, x]) => {
             let (y, x) = (numeric(y)?, numeric(x)?);

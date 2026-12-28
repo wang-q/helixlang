@@ -72,19 +72,17 @@ impl<'a> Compiler<'a> {
             let Some(Value::Num(n)) = columns.value else {
                 unreachable!("validated columns")
             };
-            let gap = match keys.with_number("gap", &mut self.diags) {
-                Some((key, vertical)) => {
-                    let Some(x) = key.nonnegative(&mut self.diags) else {
-                        return;
-                    };
-                    (x, vertical.unwrap_or(x))
-                }
-                None => (0., 0.),
+            let mut pair = |name| {
+                let (key, vertical) = keys.with_number(name, &mut self.diags)?;
+                let x = key.nonnegative(&mut self.diags)?;
+                Some((x, vertical.unwrap_or(x)))
             };
-            Some(panels::Grid {
+            let grid = panels::Grid {
                 columns: n as usize,
-                gap,
-            })
+                gap: pair("gap").unwrap_or_default(),
+                min_step: pair("min_step"),
+            };
+            Some(grid)
         } else {
             None
         };

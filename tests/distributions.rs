@@ -135,3 +135,41 @@ fn computations_across_imports_and_bindings_share_a_budget() {
         "@plot:stat:smooth_grid([[0,0,0],[0,1,0],[0,0,0]])==[[1/16,1/8,1/16],[1/8,1/4,1/8],[1/16,1/8,1/16]]",
     );
 }
+
+#[test]
+fn integer_samples_and_edges_keep_their_units_past_the_float_mantissa() {
+    for s in [
+        "9007199254740992 as @b; bin_counts([@b+3,@b+4,@b+8],[@b,@b+4,@b+8])==[1,2]",
+        "9007199254740992 as @b; bin_counts([@b,@b+1],[@b,@b+1,@b+2])==[1,1]",
+        "9007199254740992 as @b; bin_counts([@b+3],[float(@b),float(@b+4),@b+8])==[1,0]",
+        "9007199254740992 as @b; bin_counts([float(@b)],[@b,@b+1,@b+2])==[1,0]",
+        "9007199254740992 as @b; bin_counts([@b+1,@b+3],[@b,@b+2,@b+4],[-@b-5,-@b-3],[-@b-7,-@b-4,-@b])==[[1,0],[0,1]]",
+        "9007199254740992 as @b; @plot:stat:bin_density([@b,@b+1],[@b,@b+1,@b+3]) as @d; @d:y==[0.5,0.25]",
+        "bin_counts([9223372036854775807],[0,9223372036854775807,9223372036854775808.0])==[0,1]",
+    ] {
+        check(s);
+    }
+    for s in [
+        "bin_counts([@b,@b+9],[@b,@b+4,@b+8])",
+        "bin_counts([0,0],[0,1],[-@b,-@b-9],[-@b-8,-@b])",
+    ] {
+        let errors = execute(&format!("9007199254740992 as @b;{s}")).unwrap_err();
+        assert!(
+            errors[0].msg.contains("outside bin edges at row 2"),
+            "{errors:?}"
+        );
+    }
+}
+
+#[test]
+fn density_uses_the_same_width_as_the_mixed_integer_and_float_bin_edges() {
+    for s in [
+        "9007199254740992 as @b; @plot:stat:bin_density([@b+1],[@b+1,float(@b+4)]) as @d; @d:y==[1/3]",
+        "9007199254740992 as @b; @plot:stat:bin_density([@b],[float(@b),@b+1]) as @d; @d:y==[1]",
+        "9007199254740992 as @b; @plot:stat:bin_density([-@b-5],[-@b-5,float(-@b-2)]) as @d; @d:y==[1/3]",
+        "9223372036854775807 as @b; @plot:stat:bin_density([@b],[@b,9223372036854775808.0]) as @d; @d:y==[1]",
+        "9223372036854775807 as @b; @plot:stat:bin_density([0],[-@b,@b]) as @d; @d:y==[1/18446744073709551616.0]",
+    ] {
+        check(s);
+    }
+}
