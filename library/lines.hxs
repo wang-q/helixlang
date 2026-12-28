@@ -41,9 +41,12 @@
         and @hi-@lo>=max([0,@n-1])*@g) as [@fitting_gap];
     filter([@ys],items => all(@items,y => is_finite(@y))) as [@finite_positions];
     sort_by(zip_strict(range(0,@n),@finite_positions),p => last(@p)) as @ordered;
-    scan(@ordered,@lo-@fitting_gap,(a,p) => max([@a+@fitting_gap,last(@p)])) as @up;
-    scan(reverse(@up),@hi+@fitting_gap,(b,y) => min([@b-@fitting_gap,@y])) as @down;
-    zip_strict(@ordered,reverse(@down))
+    scan(@ordered,null,(prev,row)=>max([if(is_null(@prev),@lo,@prev+@fitting_gap),last(@row)])) as @up;
+    scan(reverse(@up),null,(prev,y)=>min([if(is_null(@prev),@hi,@prev-@fitting_gap),@y])) as @down;
+    // A positive gap may round away at large coordinates.
+    filter([reverse(@down)],a=>all(@a,v=>@lo<=@v and @v<=@hi)
+        and all(window(@a,2),([a,b])=>@a<@b)) as [@placed];
+    zip_strict(@ordered,@placed)
         | sort_by(p => first(first(@p)))
         | map(p => last(@p))
 })) as @spread;

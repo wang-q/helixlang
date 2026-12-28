@@ -129,6 +129,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
                     | "upper"
                     | "low"
                     | "high"
+                    | "title"
                     | "legend"
                     | "math"
                     | "prefix"
@@ -173,6 +174,7 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
                     | "high"
                     | "magnitude"
                     | "tone"
+                    | "categorical"
                     | "domain"
                     | "palette"
             ) =>

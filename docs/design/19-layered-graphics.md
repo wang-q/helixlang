@@ -22,6 +22,7 @@ HXS 的[分层图形验收](../maintenance/data-graphics.md#分层图形验收)�
 | G2 原例、HXS 图稿与读数 | [柱状图](#柱状图逐例对照)、[折线图](#折线图逐例对照)、[面积图](#面积图逐例对照)、[散点图与气泡图](#散点图逐例对照)、[热图与二维分箱图](#热图逐例对照) |
 | 分布与极坐标的原例 | [直方图与密度图](#直方图逐例对照)、[箱线图与小提琴图](#箱线图逐例对照)、[饼图、环形图与玫瑰图](#饼图逐例对照)、[雷达图与径向图](#雷达图逐例对照) |
 | 区间、分布与成对统计 | [科研图的参考实现](#科研图的参考实现) |
+| 论文图的样本、统计方法、面板与样式 | [论文图和分面复核](#论文图和分面复核) |
 | 复现实验并检查中间值 | [ggplot2](#ggplot2-的层和尺度)、[Altair](#altair-的描述和输出)、[G2](#g2-的系列和范围) |
 
 ## 逐图读论文
@@ -689,6 +690,64 @@ for (direction in c("hv","vh","mid"))
 | ggplot2 `stat-binhex.R`、Altair `hexbins.py` | 前者按格汇总权重，后者用日期排出错位的格心 | [六边形分箱](../topics/hexbin.md)用最近格心确定归属，每个点计一次。边界归属由整数坐标的舍入次序确定 |
 
 [数值复核](../maintenance/large-data-graphics.md#统计拟合与诊断图的验收)使用本地 R、MASS 和 survival。图稿和测试不依赖这些软件。
+
+## 论文图和分面复核
+
+[四幅组图](../topics/panels.md)分别用同一批观测比较两种变换、用同一列计数比较两种几何、在不同子表上拟合，以及按地点复用图例。
+原图见 `ref/layered-grammar.pdf`。用 `pdftoppm -f 13 -l 13 -singlefile -png ref/layered-grammar.pdf out/price` 看图 10，换成第 21 页看图 16。页脚印的页码分别是 15、23。
+
+### 先查输入和统计
+
+图 10 的左右两图都画价格和克拉数。正文说明取 1,000 行，未列出抽样行号。[价格图](../topics/panels.md#一千颗钻石的两种尺度)固定取[已有样表](../topics/heatmap/diamonds.tsv)前 1,000 行，保留重复观测。图中使用自定颜色、字号和刻度，右图的纵轴容纳拟合线全段。
+两列各取十进制对数进入拟合，端点的预测值换回美元再交给对数轴。若只把原值送入回归，事后更换坐标轴，得到的预测值会变。对照论文图 17 至 19 及[相同样本的不同计算顺序](#相同的样本不同的计算顺序)。
+
+图 16 在直角坐标里把柱分开，在极坐标里各扇形相接。图 10 的样本不能决定全表的净度分布。
+[净度图](../topics/panels.md#同一列频数决定柱高和半径)另取 `ggplot2-4.0.5/data/diamonds.rda` 的八项频数。等角扇形用频数确定半径，图中保留柱间隙并在右边加一份共用图例，以便对照两个几何中同一类的长度。八项从 I1 到 IF，颜色和扇形起点由图稿指定。
+
+```r
+load("ref/ggplot2-4.0.5/data/diamonds.rda")
+d <- read.delim("docs/topics/heatmap/diamonds.tsv")
+d$cut <- chartr("-", " ", d$cut)
+full <- table(do.call(paste, diamonds[names(d)]))
+part <- table(do.call(paste, d))
+stopifnot(nrow(d) == 2000, all(part <= full[names(part)]))
+```
+
+这段程序检查样表的五列在原表中能否同时找到，重复行也要有足够的份数。`Very-Good` 换回 `Very Good` 后检查通过。回归系数和频数见[复算输入和读数](../topics/panels.md#复算输入和读数)。
+
+### 按同一字段分面时还要查什么
+
+以下 Altair 图稿在 `altair-6.4.0/examples/methods_syntax/` 下。G2 图稿和 SVG 分别在 `g2-5.4.9/__tests__/plots/static/` 和 `g2-5.4.9/__tests__/integration/snapshots/static/` 下。
+
+| 数据 | 参考图稿及快照 | HXS 中能查的差别 |
+| --- | --- | --- |
+| Anscombe | Altair 的 `anscombe_plot.py` 排两列，两轴都不强制包含零。G2 的 `anscombe-point-facet-rect-row.ts` 和 `anscombePointFacetRectRow.svg` 横排四组空心点 | [四组回归](../topics/panels.md#四条接近的回归线)排两行两列，统一范围并按组加拟合线。检查第三组高点和第四组十个同横坐标的点。G2 的第一组有一行和 R 相差 0.01，复算采用 R 的原表 |
+| 大麦 | Altair 的 `beckers_barley_wrapped_facet.py` 排两列，以产量中位数为横坐标。G2 的 `barley-point-facet-rect-col.ts` 和 `barleyPointFacetRectCol.svg` 排一列，地点、品种分别按中位数排序 | [六个地点](../topics/panels.md#六个地点共用一份年份图例)按首次出现的顺序排三列。每个地点、品种、年份恰有一行，直接用原产量。空心和实心区分年份，Morris 的年份按原表保留 |
+
+以下按源行比较，`site`、`variety`、`year` 和 `yield` 的列序可以不同。
+
+```r
+root <- "ref/g2-5.4.9/__tests__/data"
+g <- read.csv(file.path(root, "anscombe.csv"))
+a <- read.delim("docs/topics/panels/anscombe.tsv")
+stopifnot(all(as.character(as.roman(g$series)) == a$series), all(g$x == a$x))
+cbind(g, from_R = a$y)[g$y != a$y, ]
+b <- read.csv(file.path(root, "barley.csv"))
+h <- read.delim("docs/topics/line/barley.tsv")
+stopifnot(identical(b[names(h)], h), all(xtabs(~site + variety + year, h) == 1))
+```
+
+### 尺度、文字和画幅
+
+| 参考位置 | 核对的次序 | 组图中的选择 |
+| --- | --- | --- |
+| `ggplot2-4.0.5/R/facet-wrap.R` 第 238 至 280 行、`wrap_dims` 与 `measure_axes` | 先排面板，再给 `SCALE_X`、`SCALE_Y` 编号。轴的绘制、标签和末行空位另作处理 | [外侧文字](../INTEGRATIONS.md#分面与共用图例)按每列实际存在的最下一格决定。共享范围和隐藏文字可分开使用 |
+| `ggplot2-4.0.5/R/theme-defaults.R` 的 `theme_grey` | 文字、背景、网格和线宽由基础样式派生，基本线宽默认取字号的 1/22 | [纸张和屏幕](../INTEGRATIONS.md#画幅和主题)用 HXS 的逻辑像素给字号和画笔。按导出 PDF 的毫米尺寸和屏幕预览分别核对 |
+| `altair-6.4.0/altair/vegalite/v6/api.py` 的 `facet`、`hconcat`、`vconcat`、`resolve_axis`、`resolve_legend`、`resolve_scale` | 先区分字段拆分与图稿排列，再查各尺度和图例是否共享 | 价格图左右共用全部行，各自定轴。四组回归分别取行和拟合，显示时共用范围 |
+| `g2-5.4.9/src/composition/facetRect.ts` 第 17 至 100、230 至 345 行 | 取颜色域，选择子表或全表，为内侧和边缘格子生成不同的轴 | 跨图的样本取可见键的并集，复用样式表的次序。内侧保留短刻度线，网格由该轴决定 |
+| `gnuplot-6.0.6/src/multiplot.c` 第 634 至 690 行、`cetz-0.5.3/src/draw/grouping.typ` 中的分组和变换 | 分开核对绘图区尺寸、页边距和局部原点 | 先确定各单元的两角，再用组放置局部图元。不同面板的文字宽度不改变这两个角 |
+
+自动步长继续采用 [PGF 的分档](../DESIGN.md#线性图表的刻度与系列)。给定一组对数刻度时，按原始读数映射，刻度旁的文字可以另写。见[组图验收](../maintenance/plot-composition.md)中的位置和碰撞测试。
 
 ## 复核参考实现
 

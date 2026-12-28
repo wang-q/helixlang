@@ -13,6 +13,7 @@ fn flag(key: &str) -> bool {
         "absolute"
             | "along"
             | "autorotate"
+            | "axes_only"
             | "categorical"
             | "close"
             | "coil"
@@ -23,6 +24,7 @@ fn flag(key: &str) -> bool {
             | "fit"
             | "floating"
             | "grid"
+            | "inner"
             | "inline"
             | "logarithmic"
             | "matrix"
@@ -343,6 +345,9 @@ pub(super) fn option(
     }
     let label = matches!(owner, "text" | "math");
     let val = match key {
+        "categorical" if matches!(value, Value::List(_)) => {
+            Some(slots::option_value(key, value.clone())?)
+        }
         _ if flag(key) => match value {
             Value::Bool(true) => None,
             Value::Bool(false) => Some(ast::Value::Disabled),
@@ -358,6 +363,14 @@ pub(super) fn option(
         }
         "arrow" => Some(super::tip::arrow(value)?),
         "mark" => Some(super::mark::marks(owner, value)?),
+        "ticks" if kind(value) != Some("options") => {
+            let Value::List(items) = value else {
+                return Err(
+                    "`ticks` requires options or an array of tick positions.".into()
+                );
+            };
+            Some(ast::Value::Array(items.clone()))
+        }
         "legend_key" => match value {
             Value::List(pair) if matches!(pair.as_slice(), [Text(_), Text(_)]) => {
                 Some(ast::Value::Array(pair.clone()))
@@ -516,8 +529,8 @@ pub(super) fn option(
         }
         "bg" | "color" | "stroke" | "fill" => Some(ast::Value::Color(eval::ink(value)?)),
         "line" | "point" | "face" | "text" | "scatter" | "bar" | "histogram"
-        | "tile" | "area" | "x_axis" | "y_axis" | "ticks" | "pinedge" | "decorate"
-        | "branch" | "collapse" | "style"
+        | "tile" | "area" | "x_axis" | "y_axis" | "ticks" | "grid_style" | "pinedge"
+        | "decorate" | "branch" | "collapse" | "style"
             if kind(value) == Some("options") =>
         {
             Some(ast::Value::Keys(Graphic::read(value)?.options(

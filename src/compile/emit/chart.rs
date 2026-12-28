@@ -70,7 +70,45 @@ fn number(keys: &mut Keys, name: &str) -> Result<Option<f64>, Diag> {
         .transpose()
 }
 
+fn pen_width(keys: &mut Keys, default: f32, diags: &mut Vec<Diag>) -> f32 {
+    let Some(key) = keys.take("width") else {
+        return default;
+    };
+    match crate::compile::style::width_of(&key, diags) {
+        Some(w) if w.is_finite() && w > 0. => w,
+        Some(_) => {
+            diags.push(err(&key, "Expected a positive finite `width`"));
+            default
+        }
+        None => default,
+    }
+}
+
+fn default_grid() -> Style {
+    Style {
+        stroke: palette::get("border"),
+        width: 0.7,
+        ..Style::default()
+    }
+}
+
+fn axis_title(keys: &mut Keys) -> Result<Option<String>, Diag> {
+    let Some(key) = keys.take("title") else {
+        return Ok(None);
+    };
+    let Some(Value::Str(title)) = &key.value else {
+        return Err(err(&key, "Expected text for `title`"));
+    };
+    if title.trim().is_empty() || title.chars().any(char::is_control) {
+        return Err(err(&key, "Expected a nonempty, single-line axis title"));
+    }
+    Ok(Some(title.to_owned()))
+}
+
 struct Axis {
+    explicit_at: Option<(u32, u32)>,
+    inner: bool,
+    title: Option<String>,
     logarithmic: bool,
     min: f64,
     max: f64,
@@ -80,6 +118,54 @@ struct Axis {
 }
 
 impl Axis {
+    // User ticks are in data units, including on logarithmic axes.
+    fn explicit_ticks(&mut self, key: &Key, items: &[Input]) -> Result<(), Diag> {
+        if items.is_empty() || items.len() > GRID_MAX as usize {
+            return Err(err(key, format!("Expected 1 to {GRID_MAX} tick positions")));
+        }
+        for (i, item) in items.iter().enumerate() {
+            let invalid = || {
+                err(
+                    key,
+                    format!(
+                        "Expected an increasing in-range tick or [value, label] at tick {}",
+                        i + 1
+                    ),
+                )
+            };
+            let (value, label) = if let Input::List(pair) = item {
+                let [value, Input::Text(label)] = pair.as_slice() else {
+                    return Err(invalid());
+                };
+                if label.trim().is_empty() || label.chars().any(char::is_control) {
+                    return Err(invalid());
+                }
+                (value, Some(label.to_string()))
+            } else {
+                (item, None)
+            };
+            let value = value.as_f64().ok_or_else(invalid)?;
+            let v = if self.logarithmic {
+                value.log10()
+            } else {
+                value
+            };
+            if !(self.min..=self.max).contains(&v) {
+                return Err(invalid());
+            }
+            let at = self.position(v);
+            if self.ticks.last().is_some_and(|(prev, _)| at <= *prev) {
+                return Err(err(
+                    key,
+                    format!("Projected tick positions must increase at tick {}", i + 1),
+                ));
+            }
+            self.ticks
+                .push((at, Some(label.unwrap_or_else(|| value.to_string()))));
+        }
+        Ok(())
+    }
+
     fn map(&self, v: f64) -> f32 {
         self.position(if self.logarithmic { v.log10() } else { v })
     }
@@ -230,25 +316,60 @@ fn prepare_symbol(
 }
 
 struct Categories {
+    fixed: bool,
+    inner: bool,
+    title: Option<String>,
     on_y: bool,
     grid: bool,
     labels: BTreeMap<String, usize>,
 }
 
 impl Categories {
-    fn index(&mut self, v: &Input) -> Option<f64> {
-        let label = match v {
-            Input::Text(s) if !s.trim().is_empty() => s.to_string(),
-            Input::Int(n) => n.to_string(),
-            Input::Float(n) if n.is_finite() => n.to_string(),
-            _ => return None,
+    fn label(v: &Input) -> Option<String> {
+        match v {
+            Input::Text(s) if !s.trim().is_empty() => Some(s.to_string()),
+            Input::Int(n) => Some(n.to_string()),
+            Input::Float(n) if n.is_finite() => Some(n.to_string()),
+            _ => None,
+        }
+    }
+
+    fn set_order(&mut self, key: &Key) -> Result<(), Diag> {
+        let Some(Value::Array(order)) = &key.value else {
+            return Err(err(
+                key,
+                "Expected a boolean or category list for `categorical`",
+            ));
         };
+        if order.is_empty() {
+            return Err(err(key, "Expected a nonempty category list"));
+        }
+        for (i, value) in order.iter().enumerate() {
+            let label = Self::label(value).ok_or_else(|| {
+                err(key, format!("Invalid category at item {}", i + 1))
+            })?;
+            if self.labels.insert(label, i).is_some() {
+                return Err(err(key, format!("Duplicate category at item {}", i + 1)));
+            }
+        }
+        self.fixed = true;
+        Ok(())
+    }
+
+    fn index(&mut self, v: &Input) -> Option<f64> {
+        let label = Self::label(v)?;
+        if self.fixed {
+            return self.labels.get(&label).map(|i| *i as f64);
+        }
         let next = self.labels.len();
         Some(*self.labels.entry(label).or_insert(next) as f64)
     }
 
     fn axis(self, length: f32) -> Axis {
         let mut axis = Axis {
+            explicit_at: None,
+            title: self.title,
+            inner: self.inner,
             min: -0.5,
             max: self.labels.len() as f64 - 0.5,
             logarithmic: false,
@@ -287,6 +408,7 @@ fn array(k: &Key) -> Result<&[Input], Diag> {
 fn column(
     k: &Key,
     table: Option<&[Input]>,
+    detail: &str,
     mut convert: impl FnMut(&Input) -> Option<f64>,
 ) -> Result<Vec<f64>, Diag> {
     let (values, field) = match table {
@@ -309,11 +431,6 @@ fn column(
         ));
     }
     let name = field.unwrap_or(&k.name);
-    let detail = if k.name == "error" {
-        " (expected a finite nonnegative error)"
-    } else {
-        ""
-    };
     let mut column = Vec::with_capacity(values.len());
     for (index, row) in values.iter().enumerate() {
         let value = match field {
@@ -341,10 +458,23 @@ fn samples(
     let source = keys.take("data");
     let table = source.as_ref().map(array).transpose()?;
     let numbers = |k: &Key| {
-        column(k, table, |v| {
+        let detail = if k.name == "error" {
+            " (expected a finite nonnegative error)"
+        } else {
+            ""
+        };
+        column(k, table, detail, |v| {
             v.as_f64()
                 .filter(|x| x.is_finite() && (k.name != "error" || *x >= 0.))
         })
+    };
+    let slots = |k: &Key, c: &mut Categories| {
+        let detail = if c.fixed {
+            " (expected a category in the `categorical` list)"
+        } else {
+            ""
+        };
+        column(k, table, detail, |v| c.index(v))
     };
     let x = keys
         .take("x")
@@ -355,8 +485,8 @@ fn samples(
         .ok_or_else(|| err(key, format!("Missing chart column `{value}`")))?;
     let horizontal_bars = categories.as_ref().is_some_and(|c| c.on_y);
     let (xs, ys) = match categories {
-        Some(c) if c.on_y => (numbers(&x)?, column(&y, table, |v| c.index(v))?),
-        Some(c) => (column(&x, table, |v| c.index(v))?, numbers(&y)?),
+        Some(c) if c.on_y => (numbers(&x)?, slots(&y, c)?),
+        Some(c) => (slots(&x, c)?, numbers(&y)?),
         None => (numbers(&x)?, numbers(&y)?),
     };
     if xs.len() != ys.len() {
@@ -436,13 +566,14 @@ impl Compiler<'_> {
             col: 1,
             value: Some(Value::Keys(vec![])),
         };
-        let axis = match self.chart_axis(&key, 0., duration, options.depth, false) {
-            Ok(axis) => axis,
-            Err(err) => {
-                self.diags.push(err);
-                return;
-            }
-        };
+        let axis =
+            match self.chart_axis(&key, Some([0., duration]), options.depth, false) {
+                Ok(axis) => axis,
+                Err(err) => {
+                    self.diags.push(err);
+                    return;
+                }
+            };
         let y = nodes.iter().map(|n| n.y).fold(0., f32::min) - size * 1.6;
         let frame = Xf::group(P::new(0., y), 0., 1.).then(place);
         let mut plot = Plot {
@@ -450,6 +581,9 @@ impl Compiler<'_> {
             frame,
             size,
             color: options.label_color,
+            face: Face::Ui,
+            width: 1.,
+            grid: default_grid(),
             font,
         };
         plot.axis(&axis, 0., true, false);
@@ -458,20 +592,31 @@ impl Compiler<'_> {
     fn chart_axis(
         &mut self,
         key: &Key,
-        lo: f64,
-        hi: f64,
+        data: Option<[f64; 2]>,
         length: f32,
         bars: bool,
     ) -> Result<Axis, Diag> {
         let mut keys = Keys::new(block(key)?);
+        let title = axis_title(&mut keys)?;
+        let inner = keys.flag("inner", &mut self.diags);
+        let logarithmic = keys.flag("logarithmic", &mut self.diags);
+        let min = number(&mut keys, "min")?;
+        let max = number(&mut keys, "max")?;
+        let [lo, hi] = match (data, min, max) {
+            (Some(range), _, _) => range,
+            (None, Some(a), Some(b)) => [a, b],
+            _ => {
+                return Err(err(
+                    key,
+                    format!("`axes_only` requires `min` and `max` on `{}`", key.name),
+                ));
+            }
+        };
         let pad = if lo == hi {
             (lo.abs() * 0.1).max(1.)
         } else {
             0.
         };
-        let logarithmic = keys.flag("logarithmic", &mut self.diags);
-        let min = number(&mut keys, "min")?;
-        let max = number(&mut keys, "max")?;
         if bars
             && (logarithmic
                 || min.is_some_and(|v| v > 0.)
@@ -516,6 +661,24 @@ impl Compiler<'_> {
         let grid = keys.flag("grid", &mut self.diags);
         let t = keys.take("ticks");
         self.report_leftovers(&keys);
+        let mut axis = Axis {
+            explicit_at: None,
+            inner,
+            title,
+            logarithmic,
+            min,
+            max,
+            length,
+            grid,
+            ticks: vec![],
+        };
+        if let Some(key) = &t
+            && let Some(Value::Array(items)) = &key.value
+        {
+            axis.explicit_ticks(key, items)?;
+            axis.explicit_at = Some((key.line, key.col));
+            return Ok(axis);
+        }
         let mut ticks =
             Keys::new(t.as_ref().map(block).transpose()?.unwrap_or_default());
         let at = t.as_ref().unwrap_or(key);
@@ -570,14 +733,6 @@ impl Compiler<'_> {
             _ => return Err(err(at, "Expected `format='sci'`")),
         };
         self.report_leftovers(&ticks);
-        let mut axis = Axis {
-            logarithmic,
-            min,
-            max,
-            length,
-            grid,
-            ticks: vec![],
-        };
         let digits = if automatic {
             (-step.log10() - 1e-10).ceil().max(0.) as usize
         } else {
@@ -1076,12 +1231,22 @@ impl Compiler<'_> {
         let mut ykey = keys
             .take("y_axis")
             .unwrap_or_else(|| default_axis("y_axis"));
+        let axes_only = keys.flag("axes_only", &mut self.diags);
+        if axes_only && let Some(key) = keys.take("stacked") {
+            return Err(err(&key, "`axes_only` does not accept `stacked`"));
+        }
         let stacked = keys.flag("stacked", &mut self.diags);
         let mut auto = false;
         let mut categories = None;
         for key in [&mut xkey, &mut ykey] {
             let mut opts = Keys::new(block(key)?);
-            if opts.flag("categorical", &mut self.diags) {
+            if let Some(order) = opts.take("categorical") {
+                if axes_only {
+                    return Err(err(
+                        &order,
+                        "`axes_only` does not accept categorical axes",
+                    ));
+                }
                 if categories.is_some() {
                     return Err(err(
                         key,
@@ -1091,6 +1256,8 @@ impl Compiler<'_> {
                 let on_y = key.name == "y_axis";
                 auto = !on_y && opts.flag("autorotate", &mut self.diags);
                 let grid = opts.flag("grid", &mut self.diags);
+                let title = axis_title(&mut opts)?;
+                let inner = opts.flag("inner", &mut self.diags);
                 if let Some(k) = opts.items.iter().find(|k| {
                     matches!(
                         k.name.as_str(),
@@ -1106,16 +1273,28 @@ impl Compiler<'_> {
                     ));
                 }
                 self.report_leftovers(&opts);
-                categories = Some(Categories {
+                let mut slots = Categories {
+                    fixed: false,
+                    inner,
+                    title,
                     on_y,
                     grid,
                     labels: BTreeMap::new(),
-                });
+                };
+                if order.value.is_some() {
+                    slots.set_order(&order)?;
+                }
+                categories = Some(slots);
             }
             key.value = Some(Value::Keys(opts.items));
         }
+        let layers =
+            keys.marks(&["line", "scatter", "bar", "histogram", "tile", "area"]);
+        if axes_only && let Some(layer) = layers.first() {
+            return Err(err(layer, "`axes_only` does not accept data series"));
+        }
         let mut series = vec![];
-        for k in keys.marks(&["line", "scatter", "bar", "histogram", "tile", "area"]) {
+        for k in layers {
             series.push(self.chart_series(&k, categories.as_mut(), font)?)
         }
         let linked = self.linked_samples(&series)?;
@@ -1145,11 +1324,20 @@ impl Compiler<'_> {
         let b = self.local_point(b, xf, *line);
         let w = (a.x - b.x).abs() * xf.s.abs();
         let h = (a.y - b.y).abs() * xf.s.abs();
-        if series.is_empty() || w <= 0. || h <= 0. || !w.is_finite() || !h.is_finite() {
+        if (series.is_empty() && !axes_only)
+            || w <= 0.
+            || h <= 0.
+            || !w.is_finite()
+            || !h.is_finite()
+        {
             return Err(Diag {
                 line: *line,
                 col: 1,
-                msg: "A chart needs a nonempty rectangle and at least one series".into(),
+                msg: if axes_only {
+                    "A chart needs a nonempty rectangle".into()
+                } else {
+                    "A chart needs a nonempty rectangle and at least one series".into()
+                },
             });
         }
         // The first range holds category slots for either kind of bar.
@@ -1255,11 +1443,34 @@ impl Compiler<'_> {
         let domain = if let Some(categories) = categories {
             categories.axis(span)
         } else {
-            self.chart_axis(domain_key, left, right, span, false)?
+            self.chart_axis(
+                domain_key,
+                (!axes_only).then_some([left, right]),
+                span,
+                false,
+            )?
         };
-        let values = self.chart_axis(value_key, bottom, top, depth, bars)?;
+        let values = self.chart_axis(
+            value_key,
+            (!axes_only).then_some([bottom, top]),
+            depth,
+            bars,
+        )?;
         let size = keys.size("size", &mut self.diags).unwrap_or(11.);
         let color = keys.ink_color("color", palette::text(), &mut self.diags);
+        let face = keys.face(&mut self.diags);
+        let width = pen_width(&mut keys, 1., &mut self.diags);
+        let mut grid = default_grid();
+        if let Some(key) = keys.take("grid_style") {
+            let mut pen = Keys::new(block(&key)?);
+            grid.width = pen_width(&mut pen, grid.width, &mut self.diags);
+            if let Some(stroke) = pen.color("stroke", &mut self.diags) {
+                grid.stroke = Some(
+                    stroke.ok_or_else(|| err(&key, "Grid `stroke` cannot be none"))?,
+                );
+            }
+            self.report_leftovers(&pen);
+        }
         self.report_leftovers(&keys);
         let frame = xf.tree_at(xf.apply(P::new(a.x.min(b.x), a.y.min(b.y))));
         let mut plot = Plot {
@@ -1267,10 +1478,13 @@ impl Compiler<'_> {
             frame,
             size,
             color,
+            face,
+            width,
+            grid,
             font,
         };
         let mut vertical = false;
-        if categorical {
+        if categorical && !domain.inner {
             let mut end = f32::NEG_INFINITY;
             for (at, label) in &domain.ticks {
                 if let Some(name) = label {
@@ -1316,6 +1530,9 @@ struct Plot<'a, 'b> {
     frame: Xf,
     size: f32,
     color: Rgba,
+    face: Face,
+    width: f32,
+    grid: Style,
     font: &'a Font,
 }
 
@@ -1330,8 +1547,8 @@ impl Plot<'_, '_> {
 
     fn measure(&self, text: &str) -> Measure {
         Measure::text(
-            Face::Ui.width(self.font, Cut::Plain, text, self.size),
-            Face::Ui,
+            self.face.width(self.font, Cut::Plain, text, self.size),
+            self.face,
             self.font,
             self.size,
         )
@@ -1354,7 +1571,7 @@ impl Plot<'_, '_> {
             text: text.into(),
             size: self.size,
             color: self.color,
-            face: Face::Ui,
+            face: self.face,
             cut: Cut::Plain,
             rotate: angle,
             text_length: None,
@@ -1371,16 +1588,13 @@ impl Plot<'_, '_> {
         };
         let ink = Style {
             stroke: Some(self.color),
-            width: 1.,
+            width: self.width,
             ..Style::default()
         };
-        let grid = Style {
-            stroke: palette::get("border"),
-            width: 0.7,
-            ..Style::default()
-        };
+        let grid = self.grid;
         let mut end = f32::NEG_INFINITY;
-        for (at, text) in &axis.ticks {
+        let mut extent = 0f32;
+        for (index, (at, text)) in axis.ticks.iter().enumerate() {
             let at = *at;
             if axis.grid && text.is_some() && at > 0. {
                 self.line(vec![point(at, 0.), point(at, cross)], &grid)
@@ -1392,19 +1606,19 @@ impl Plot<'_, '_> {
                 ],
                 &ink,
             );
-            if let Some(text) = text {
+            if let Some(text) = text
+                && !axis.inner
+            {
                 let m = self.measure(text);
                 let height = m.up + m.down;
                 if vertical {
-                    let old = self.frame;
-                    self.frame =
-                        Xf::group(point(at, -9. - m.width * 0.5), 90., 1.).then(old);
-                    self.label(P::new(0., 0.), text, Anchor::Center, m);
-                    self.frame = old;
+                    self.vertical_label(point(at, -9. - m.width * 0.5), text, m);
+                    extent = extent.max(m.width);
                     continue;
                 }
                 let half = if horizontal { m.width } else { height } * 0.5;
                 if at - half >= end {
+                    extent = extent.max(if horizontal { height } else { m.width });
                     if horizontal {
                         self.label(
                             point(at, -9. - height * 0.5),
@@ -1416,10 +1630,40 @@ impl Plot<'_, '_> {
                         self.label(point(at, -9.), text, Anchor::East, m)
                     }
                     end = at + half + 4.;
+                } else if let Some((line, col)) = axis.explicit_at {
+                    let dimension = if horizontal { "width" } else { "height" };
+                    self.compiler.diags.push(Diag {
+                        line,
+                        col,
+                        msg: format!(
+                            "Labels overlap at tick {}. Increase chart {dimension}, \
+                             reduce label size or supply fewer ticks",
+                            index + 1
+                        ),
+                    });
+                    return;
                 }
             }
         }
         self.line(vec![point(0., 0.), point(axis.length, 0.)], &ink);
+        if let Some(title) = &axis.title
+            && !axis.inner
+        {
+            let m = self.measure(title);
+            let at = point(axis.length / 2., -9. - extent - 5. - (m.up + m.down) * 0.5);
+            if horizontal {
+                self.label(at, title, Anchor::Center, m);
+            } else {
+                self.vertical_label(at, title, m);
+            }
+        }
+    }
+
+    fn vertical_label(&mut self, at: P, text: &str, m: Measure) {
+        let old = self.frame;
+        self.frame = Xf::group(at, 90., 1.).then(old);
+        self.label(P::new(0., 0.), text, Anchor::Center, m);
+        self.frame = old;
     }
 
     fn marker(

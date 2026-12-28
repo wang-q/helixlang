@@ -12,6 +12,7 @@
 - [折线图验收](data-graphics.md#折线图验收)核对组内次序、插值、有效段、变宽和裁切，记录多组折线的开销与一百万行取峰的复现方法。
 - [面积图验收](data-graphics.md#面积图验收)核对两条边界、堆叠和占比，比较百万行区间表与按窗口取极值的预览。
 - [统计拟合与诊断图的验收](large-data-graphics.md#统计拟合与诊断图的验收)给出 R 对照、密度网格开销与跨格式检查。
+- [绘图库审核与组图验收](plot-composition.md)记录轴与标注、分面、图例和主题的检查方法，比较人数查询、按列取组与百万点写出的工作量。
 - [科研图的工作量](large-data-graphics.md#科研图的工作量)核对分布、区间、标签、矩阵和百万位点的制表与绘制。
 - [大规模数据绘图](large-data-graphics.md)记录百万点数值散点的输入、图元和各格式输出，比较[逐条追加系列](large-data-graphics.md#分组系列试稿)与[一次组装](large-data-graphics.md#一次组装系列)的开销。
 - [HXS 绘图库](hxs-libraries.md)记录[公共库的选取](hxs-libraries.md#从试稿到公共库)、文件导入、跨文件诊断、工作量和[内置标准库与单文件发行](hxs-libraries.md#内置标准库与单文件发行)。
@@ -61,6 +62,7 @@ $ cargo test --locked --no-default-features --features png
 | --- | --- |
 | 规范用例、图稿示例、返回值与首错行列 | [spec](../../tests/spec.rs)、[parse](../../tests/parse.rs)、[math](../../tests/math.rs) |
 | 绑定、闭包、作用域、数组和图表列 | [跨宿主](../../tests/expr_host/main.rs)、[表达式](../../tests/expressions.rs)、[图表](../../tests/chart.rs) |
+| 刻度、取点、分面、共用图例、纸张与屏幕主题、论文图的独立读数 | [数值轴](../../tests/chart_axes.rs)、[面板](../../tests/panels.rs)、[主题](../../tests/themes.rs)、[整图](../../tests/plot_examples.rs) |
 | [路径几何](../spec/ir.md#路径几何)、零长段、切线与箭头落点 | [geom](../../tests/geom.rs)、[arrows](../../tests/arrows.rs)、[tips](../../tests/tips.rs) |
 | 字盒、字面、混排和折行 | [metrics](../../tests/metrics.rs)、[cut](../../tests/cut.rs)、[row](../../tests/row.rs) |
 | SVG 的图元、公式、线型、填充、弧方向、空格与路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs) |

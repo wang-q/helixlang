@@ -1,4 +1,4 @@
-// From docs/spec/programs.md:47 (figure standard-marks)
+// From docs/spec/programs.md:48 (figure standard-marks)
 // Bare names use embedded libraries. Use ./ for a local file in a project.
 import("marks.hxs") as @marks;
 draw rect([0,0],[180,56], fill="bg", stroke="none");

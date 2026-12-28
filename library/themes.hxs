@@ -1,0 +1,15 @@
+// A sheet and its styles are plain values. Neither changes compiler defaults.
+((width,height,size,bg,ink,grid,accent,warm,face)=>{
+    filter([@width,@height,@size],v=>is_finite(@v) and @v>0) as [@w,@h,@s];
+    options(face=@face,size=@s,color=@ink) as @label;
+    @label | with(width=@s/13,grid_style=options(stroke=@grid,width=@s/18)) as @chart;
+    [["width",@w],["height",@h],["page",options(bbox=[[0,0],[@w,@h]])],
+        ["background",rect([0,0],[@w,@h],fill=@bg,stroke="none")],
+        ["bg",@bg],["ink",@ink],["accent",@accent],["warm",@warm],
+        ["label",@label],["heading",@label | with(size=@s*1.25)],
+        ["chart",@chart],["line",options(stroke=@accent,width=@s/7)],
+        ["point",options(fill=@warm,r=@s/4)]]
+}) as @sheet;
+((w,h,s)=>@sheet(@w,@h,@s,"#ffffff","#182838","#d5dfe5","#006d77","#b54321","serif")) as @paper;
+((w,h,s)=>@sheet(@w,@h,@s,"bg","text","#293d52","#64d9c2","#ffae78","sans")) as @screen;
+[["paper",@paper],["screen",@screen]]

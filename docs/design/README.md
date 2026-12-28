@@ -28,6 +28,7 @@
 - [32 从平行坐标到流量图](32-parallel-charts.md)记录八组图的输入约定、参考例、位置计算与验收方法。
 - [科研图的参考实现](19-layered-graphics.md#科研图的参考实现)对照区间、分布和成对统计，见[八组图的验收](../maintenance/large-data-graphics.md#科研图的工作量)。
 - [统计模型与网格计算](../DESIGN.md#统计模型与网格计算)和[拟合与诊断的对照](19-layered-graphics.md#统计拟合与诊断)说明模型、预测位置和密度网格的分工。
+- [论文图和分面复核](19-layered-graphics.md#论文图和分面复核)对照原图、数据行和构图。[组图中的范围和排版](../DESIGN.md#组图中的范围和排版)记录接口取舍，[绘图库审核与组图验收](../maintenance/plot-composition.md)记录实测和复查步骤。
 - [大规模数据绘图实测](../maintenance/large-data-graphics.md)区分读表、表达式计量、系列构造与批量写出，记录百万点实测和分组试稿的规模边界。
 - [绘图库验收方法](../maintenance/hxs-libraries.md#修改绘图库时的验收方法)说明如何隔离重复计算、复测规模和判断是否需要 Rust 批量操作。
 - [库文件与静态导入](../DESIGN.md#库文件与静态导入)说明文件边界、求值与来源。另见[文件返回值的参考实现](../DESIGN.md#文件返回值的参考实现)和[内置标准库与单文件发行](../maintenance/hxs-libraries.md#内置标准库与单文件发行)。

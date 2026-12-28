@@ -41,6 +41,7 @@ Rust 的 `execute` 返回 `Execution`。`result` 为 `Option<expr::Value>`，`fi
 
 库文件返回一个值。文件开头的 `import` 将这个值绑定到本文件的别名。文件名不含 `/` 时只查内置标准库，区分大小写。
 [`table.hxs`](data.md#在图稿中写表) 提供 `rows`，[`groups.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分组库) 提供 `split`，[`marks.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#标记库) 提供 `dot` 和 `barred`。[`lines.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#折线库) 提供 `runs`、`trail` 和 `spread`。[`areas.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#面积库) 提供 `stack` 和 `normalize`。[散点与尺度](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点与尺度库)、[分箱与分布](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布库)、[扇形与径向](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向库)各有两份内置库。
+[`scales.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#数值轴与取点) 提供 `axis` 和 `frame`。[`panels.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分面与共用图例) 排面板和共用图例，[`themes.hxs`](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#画幅和主题) 返回画幅和局部样式。
 [平行坐标与阶段](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#平行坐标与阶段库)、[小图与交易](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#小图与交易库)、[向量与标量场](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#向量与标量场库)、[集合与流量](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#集合与流量库)的图稿也使用内置库。CLI、Rust 和 WASM 都能直接编译下面这份源码。
 
 ```hxs

@@ -77,7 +77,10 @@ fn only_a_full_page_bg_behind_the_plot_is_terminal_paper() {
     let plain = preview("");
     assert!(plain.chars().any(|c| ('⠁'..='⣿').contains(&c)));
     assert_eq!(preview(full), plain);
+    assert_eq!(preview(&full.replace("'bg'", "'#ffffff'")), plain);
     for block in [
+        full.replace("'bg'", "alpha('#ffffff',0.5)"),
+        full.replace("'bg'", "'#fffffe'"),
         full.replace("100,50", "70,40"),
         full.replace("'bg'", "'accent'"),
         full.replace("'none'", "'text'"),
@@ -389,4 +392,80 @@ fn category_ticks_follow_bars() {
             assert_eq!(lines[0].chars().nth(i), Some('█'));
         }
     }
+}
+
+#[test]
+fn vertical_labels_follow_reading_order_and_reserve_whole_characters() {
+    let source = |angle: i32, text: &str| {
+        compile(&format!(
+            "page options(bbox=[[0,0],[100,100]]);
+             draw text([50,50],'{text}',anchor='center',rotate={angle});"
+        ))
+        .unwrap()
+    };
+    for (angle, expected) in [(90, "CBA"), (-90, "ABC"), (270, "ABC")] {
+        let fig = source(angle, "ABC");
+        for ascii in [false, true] {
+            let options = Options {
+                cols: 8,
+                rows: 3,
+                ascii,
+                color: false,
+            };
+            let s = render(&fig, &options).unwrap();
+            assert_eq!(s.split_whitespace().collect::<String>(), expected);
+            assert_eq!(s.lines().count(), 3);
+            assert_eq!(
+                s.lines()
+                    .map(|s| s.find(['A', 'B', 'C']).unwrap())
+                    .collect::<Vec<_>>(),
+                [4, 4, 4]
+            );
+        }
+    }
+    let opt = Options {
+        cols: 2,
+        rows: 3,
+        ..Options::default()
+    };
+    let fig = source(90, "月份");
+    let s = render(&fig, &opt).unwrap();
+    assert_eq!(s.split_whitespace().collect::<String>(), "份月");
+    assert!(
+        s.lines()
+            .all(|s| unicode_width::UnicodeWidthStr::width(s) == 2)
+    );
+    for (angle, text) in [(45, "ABC"), (180, "ABC"), (90, "ABCD"), (90, "e\u{301}")] {
+        assert!(
+            render(&source(angle, text), &opt).is_err(),
+            "{angle} {text}"
+        );
+    }
+    let mut crowded = fig.clone();
+    crowded.items.push(fig.items[0].clone());
+    assert!(render(&crowded, &opt).unwrap_err().contains("collision"));
+}
+
+#[test]
+fn publication_paper_leaves_space_between_terminal_marks() {
+    let src = r##"import("themes.hxs") as @themes;
+        @themes:paper(420,260,14) as @t;
+        page @t:page;
+        draw @t:background;
+        draw chart([75,65],[395,235],style=@t:chart,
+            x_axis=options(title="Days"),y_axis=options(title="Rate"))
+            | scatter(x=[1,2,3],y=[2,4,3],style=@t:point);"##;
+    let fig = compile(src).unwrap();
+    let opt = Options::default();
+    let s = render(&fig, &opt).unwrap();
+    assert!(s.contains("Days"));
+    assert_eq!(
+        s,
+        render(
+            &compile(&src.replace("draw @t:background;", "")).unwrap(),
+            &opt
+        )
+        .unwrap()
+    );
+    assert!(s.chars().filter(|c| *c == ' ').count() > 800);
 }

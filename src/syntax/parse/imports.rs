@@ -35,6 +35,8 @@ const STANDARD: &str = "std:";
 // Share the source bytes across all instantiations of the project loader.
 static LIBRARIES: &[(&str, &str)] = &[
     ("marks.hxs", include_str!("../../../library/marks.hxs")),
+    ("themes.hxs", include_str!("../../../library/themes.hxs")),
+    ("panels.hxs", include_str!("../../../library/panels.hxs")),
     ("groups.hxs", include_str!("../../../library/groups.hxs")),
     ("lines.hxs", include_str!("../../../library/lines.hxs")),
     ("areas.hxs", include_str!("../../../library/areas.hxs")),

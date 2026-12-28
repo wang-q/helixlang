@@ -187,3 +187,14 @@ fn label_centers_follow_the_input_order_and_fit_between_both_edges() {
         assert!(execute(&src).is_err(), "{args}");
     }
 }
+
+#[test]
+fn spread_rejects_coincident_labels_after_rounding() {
+    let src = program("@lines:spread([1e308,1e308],2,0,1e308)");
+    assert!(execute(&src).is_err());
+    let src = program("@lines:spread([1e308,1e308],10,0,30)");
+    assert_eq!(
+        execute(&src).unwrap().result,
+        execute("[20,30]").unwrap().result
+    );
+}

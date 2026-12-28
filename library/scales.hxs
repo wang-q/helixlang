@@ -32,4 +32,54 @@
     }),[text([0,-11],fmt("%(@a)"),size=11,anchor="west"),
         text([@length,-11],fmt("%(@b)"),size=11,anchor="east")]))
 }) as @bar;
-[["radius",@radius],["color",@color],["sizes",@sizes],["bar",@bar]]
+
+// Keep axis limits in data units. A singleton gets the chart's usual padding.
+((xs,log)=>{
+    filter([@xs],a=>count(@a)>0 and all(@a,v=>is_finite(@v))) as [@values];
+    float(min(@values)) as @lo;
+    float(max(@values)) as @hi;
+    if(@log,{
+        filter([@lo],a=>@a>0) as [@positive];
+        log10(@positive) as @a;
+        log10(@hi) as @b;
+        if(@a==@b,1,0) as @pad;
+        filter([floor(@a)-@pad,ceil(@b)+@pad],v=>@v>= -323 and @v<=308) as [@l,@h];
+        // The nearest float to 10^-323 falls below the explicit exponent limit.
+        filter([pow(10,@l)],n=>log10(@n)>= -323) as [@lower];
+        [@lower,pow(10,@h)]
+    },{
+        if(@lo==@hi,max([1,abs(@lo)*0.1]),0) as @pad;
+        [@lo-@pad,@hi+@pad]
+    }) as [@a,@b];
+    filter([@a],v=>@v<@b and (@log or is_finite(@b-@v))) as [@lower];
+    options(min=@lower,max=@b,logarithmic=@log)
+}) as @axis;
+
+// Capture only the limits and the output interval, never an observation table.
+((opts,left,right)=>{
+    @opts:logarithmic==true as @log;
+    filter([@opts:min],a=>@opts:kind=="options" and (is_null(@opts:categorical) or @opts:categorical==false)
+        and is_finite(@a) and is_finite(@opts:max) and @a<@opts:max
+        and (not @log or (@a>0 and log10(@a)>= -323 and log10(@opts:max)<=308))) as [@lo];
+    @opts:max as @hi;
+    (v=>if(@log,log10(@v),float(@v))) as @transform;
+    @transform(@lo) as @start;
+    filter([@transform(@hi)-@start],d=>is_finite(@d) and @d>0) as [@span];
+    filter([@left,@right],v=>is_finite(@v) and @left!=@right) as [@a,@b];
+    min([@a,@b]) as @origin;
+    filter([abs(float(@b)-@a)],w=>is_finite(@w)) as [@width];
+    v=>{
+        filter([@v],x=>is_finite(@x) and @lo<=@x and @x<=@hi) as [@value];
+        @origin+(@transform(@value)-@start)/@span*@width
+    }
+}) as @position;
+((a,b,x_axis,y_axis)=>{
+    @a as [@x0,@y0];
+    @b as [@x1,@y1];
+    @position(@x_axis,@x0,@x1) as @x;
+    @position(@y_axis,@y0,@y1) as @y;
+    [["chart",chart(@a,@b,x_axis=@x_axis,y_axis=@y_axis)],
+        ["x",@x],["y",@y],["at",(u,v)=>[@x(@u),@y(@v)]]]
+}) as @frame;
+[["radius",@radius],["color",@color],["sizes",@sizes],["bar",@bar],
+ ["axis",@axis],["frame",@frame]]

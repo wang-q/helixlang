@@ -912,8 +912,8 @@ map(range(1,@n),i=>[@i-1,@i,1]) as @e;
 | [哑铃与棒棒糖](../topics/paired.md) | 5,526 | 4,579 | 环线两端重合，西线变化为 −18 |
 | [蜂群与抖动](../topics/swarm.md) | 12,617 | 9,715 | 同高七点，只有蜂群保证最小间距 |
 | [山脊](../topics/ridges.md) | 23,892 | 23,892 | 每组 81 个网格位置，带宽改变后峰高不同 |
-| [火山图](../topics/volcano.md) | 42,397 | 45,087 | 阈值等号及左右各三个标签 |
-| [曼哈顿图](../topics/manhattan.md) | 4,921 | 77,341 | 空组宽度与 390 个位点 |
+| [火山图](../topics/volcano.md) | 39,949 | 42,723 | 阈值等号及左右各三个标签 |
+| [曼哈顿图](../topics/manhattan.md) | 5,158 | 77,578 | 空组宽度与 390 个位点 |
 | [QQ 与 ECDF](../topics/quantiles.md) | 5,671 | 4,320 | 中位数和并列读数 |
 | [相关与散点矩阵](../topics/matrix.md) | 7,312 | 17,830 | 常量列、零相关与转置点对 |
 
@@ -970,14 +970,16 @@ cargo test --locked --test manhattan million_sites -- --ignored
 
 | 案例 | 第一张 | 第二张 | 独立检查 |
 | --- | ---: | ---: | --- |
-| [回归](../topics/regression.md) | 39,096 | 60,605 | [两种区间和大坐标偏移](../../tests/regression.rs) |
-| [局部平滑](../topics/loess.md) | 128,776 | 105,995 | [窗口、端点和退化邻域](../../tests/loess.rs) |
-| [诊断](../topics/diagnostics.md) | 6,981 | 6,667 | [杠杆值之和、Cook 距离及无定义项](../../tests/diagnostics.rs) |
+| [回归](../topics/regression.md) | 42,599 | 53,538 | [两种区间和大坐标偏移](../../tests/regression.rs) |
+| [局部平滑](../topics/loess.md) | 128,346 | 104,047 | [窗口、端点和退化邻域](../../tests/loess.rs) |
+| [诊断](../topics/diagnostics.md) | 23,105 | 19,697 | [杠杆值之和、Cook 距离及无定义项](../../tests/diagnostics.rs) |
 | [联合分布](../topics/joint.md) | 99,929 | 4,216 | [矩阵方向、积分和统计限额](../../tests/joint.rs) |
 | [六边形](../topics/hexbin.md) | 9,126 | 173,292 | [逐点枚举最近格心](../../tests/hexbin.rs) |
 | [雨云](../topics/raincloud.md) | 17,802 | 17,802 | [常量组与原始点序](../../tests/raincloud.rs) |
 | [一致性](../topics/agreement.md) | 4,005 | 4,005 | [交换两列和常差](../../tests/agreement.rs) |
-| [生存曲线](../topics/survival.md) | 11,478 | 14,865 | [同刻事件、删失及零时刻](../../tests/survival.rs) |
+| [生存曲线](../topics/survival.md) | 29,380 | 45,012 | [同刻事件、删失及零时刻](../../tests/survival.rs) |
+
+回归、局部平滑、诊断和生存曲线按[新图稿](plot-composition.md#改写八份图稿)复测。表中包含导入、组装样式和逐点定位的费用。单独增加随访行数和查询次数的实验见[风险集人数](plot-composition.md#风险集人数)。
 
 ### 用 R 复算
 

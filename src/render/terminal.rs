@@ -1,7 +1,7 @@
 //! Static terminal previews. Labels occupy whole cells above the geometry.
 use crate::{
     Figure,
-    ir::{Anchor, Item, Paint},
+    ir::{Anchor, Item, Paint, Rgba},
     palette,
     png::Layer,
 };
@@ -174,6 +174,26 @@ fn dimensions(opt: &Options) -> Result<(usize, usize), String> {
     Ok((cols, rows))
 }
 
+// A wide glyph occupies several cells, but only the first emits text.
+fn write_label<'a>(
+    cells: &mut [Option<(&'a str, Ink)>],
+    text: &'a str,
+    ink: Ink,
+    index: usize,
+) -> Result<(), String> {
+    for (i, cell) in cells.iter_mut().enumerate() {
+        if cell
+            .replace((if i == 0 { text } else { "" }, ink))
+            .is_some()
+        {
+            return Err(format!(
+                "Terminal label collision at item {index}, increase grid size"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Fit the figure into a fixed grid of 2 by 4 dot cells.
 pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
     let (cols, rows) = dimensions(opt)?;
@@ -190,13 +210,14 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
     let mut labels = vec![None; cols * rows];
     check(&fig.items, false)?;
     let wires = wires(fig, opt, t);
-    // A page painted with the default background would set every terminal dot.
+    // An opaque screen or paper background would set every terminal dot.
     let mut start = usize::from(matches!(
         fig.items.first(),
         Some(Item::Rect { min, max, radius: 0., style })
             if fig.items.len() > 1 && *min == fig.bounds.min && *max == fig.bounds.max
                 && style.stroke.is_none() && style.fading.is_none()
-                && style.fill == palette::get("bg").map(Paint::Solid)
+                && (style.fill == palette::get("bg").map(Paint::Solid)
+                    || style.fill == Some(Paint::Solid(Rgba::rgb(1.,1.,1.))))
     ));
     for (index, item) in fig.items.iter().enumerate() {
         let Item::Text {
@@ -218,21 +239,59 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
         if color.a == 0. {
             continue;
         }
-        if *rotate != 0.
+        let turn = rotate.rem_euclid(360.);
+        if !matches!(turn, 0. | 90. | 270.)
             || !pos.is_finite()
             || (opt.ascii && !text.is_ascii())
             || text.chars().any(char::is_control)
         {
             return Err(format!(
-                "Terminal item {index} requires upright printable text in the selected character set"
+                "Terminal item {index} requires horizontal or vertical printable text in the selected character set"
             ));
         }
-        let x = (pos.x * scale + dx) / 2.;
-        let y = (dy - (pos.y + size * 0.3) * scale) / 4.;
-        let len = unicode_width::UnicodeWidthStr::width(text.as_str());
         if text.is_empty() {
             continue;
         }
+        let ink = [color.r, color.g, color.b].map(|c| (c * 255.).round() as u8);
+        let len = unicode_width::UnicodeWidthStr::width(text.as_str());
+        if turn != 0. {
+            // The IR has already applied the anchor. Center a column of
+            // upright characters on the rotated box in reading order.
+            let invalid = || format!("Invalid vertical terminal label at item {index}");
+            let b = crate::bounds_of(std::slice::from_ref(item), &fig.font)
+                .ok_or_else(invalid)?;
+            let x = ((b.min.x * 0.5 + b.max.x * 0.5) * scale + dx) / 2.;
+            let y = (dy - (b.min.y * 0.5 + b.max.y * 0.5) * scale) / 4.;
+            let height = text.chars().count();
+            if height > rows || !x.is_finite() || !y.is_finite() {
+                return Err(invalid());
+            }
+            let top = ((y - height as f32 * 0.5).round() as usize).min(rows - height);
+            let mut total = 0;
+            for (i, (at, ch)) in text.char_indices().enumerate() {
+                let width =
+                    unicode_width::UnicodeWidthChar::width(ch).ok_or_else(invalid)?;
+                if width == 0 || width > cols {
+                    return Err(invalid());
+                }
+                total += width;
+                let col = ((x - width as f32 * 0.5).round() as usize).min(cols - width);
+                let row = top + if turn == 90. { height - 1 - i } else { i };
+                let start = row * cols + col;
+                write_label(
+                    &mut labels[start..start + width],
+                    &text[at..at + ch.len_utf8()],
+                    ink,
+                    index,
+                )?;
+            }
+            if total != len {
+                return Err(invalid());
+            }
+            continue;
+        }
+        let x = (pos.x * scale + dx) / 2.;
+        let y = (dy - (pos.y + size * 0.3) * scale) / 4.;
         if len == 0 || len > cols || !x.is_finite() || !y.is_finite() {
             return Err(format!("Invalid terminal label at item {index}"));
         }
@@ -243,16 +302,8 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
         };
         let col = ((x - len as f32 * offset).round() as usize).min(cols - len);
         let row = (y as usize).min(rows - 1);
-        let ink = [color.r, color.g, color.b].map(|c| (c * 255.).round() as u8);
-        for i in 0..len {
-            let ch = if i == 0 { text.as_str() } else { "" };
-            let cell = &mut labels[row * cols + col + i];
-            if cell.replace((ch, ink)).is_some() {
-                return Err(format!(
-                    "Terminal label collision at item {index}, increase grid size"
-                ));
-            }
-        }
+        let start = row * cols + col;
+        write_label(&mut labels[start..start + len], text, ink, index)?;
     }
     if wires.is_none() {
         Layer::Items(&fig.items[start..]).draw(&mut canvas, t, fig)?;

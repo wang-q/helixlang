@@ -2,6 +2,17 @@
 
 ## Unreleased - ReleaseDate
 
+Charts accept axis titles, explicit tick positions and labels, fixed category
+orders, and separate grid styling. Use `axes_only=true` with complete numeric
+limits to draw axes for custom geometry. Bundled `scales.hxs` maps annotations
+to these coordinates. New `panels.hxs` and `themes.hxs` provide wrapped facets,
+shared legends, and paper and screen styles. The examples include diamond
+prices and clarity counts, Anscombe's quartet, and the barley trial.
+
+Risk tables now sort and scan observations and queries together. Label
+placement reports gaps lost to rounding. Terminal previews support vertical
+labels and skip a solid white page background.
+
 Use `gaussian_kde(xs,gx,hx,ys,gy,hy)` for a joint density grid from paired
 observations. Bundled libraries add simple linear regression with pointwise
 confidence and prediction intervals, local linear smoothing, regression

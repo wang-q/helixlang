@@ -45,7 +45,7 @@ impl<'a> Columns<'a> {
                     .as_slice(),
             )
         } else {
-            Cow::Owned(column(k, self.rows, |v| {
+            Cow::Owned(column(k, self.rows, "", |v| {
                 v.as_f64().filter(|x| x.is_finite())
             })?)
         };
@@ -79,7 +79,7 @@ impl<'a> Columns<'a> {
         let domain = keys
             .take("domain")
             .ok_or_else(|| err(at, "Missing `domain` for tone"))?;
-        let limit = column(&domain, None, |v| v.as_f64().filter(|x| x.is_finite()))?;
+        let limit = column(&domain, None, "", |v| v.as_f64().filter(|x| x.is_finite()))?;
         if limit.len() != 2 || limit[0] >= limit[1] {
             return Err(err(&domain, "Expected an increasing pair for `domain`"));
         }

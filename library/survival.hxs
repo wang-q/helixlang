@@ -19,10 +19,18 @@
 ((rows,ticks)=>{
     filter([@ticks],a=>all(@a,t=>is_finite(@t) and @t>=0)
         and all(window(@a,2),([a,b])=>@a<@b)) as [@times];
-    map(@times,t=>{
-        filter(@rows,r=>@r:time>=@t) as @at;
-        if(count(@at)==0,0,{first(@at) as @r;@r:risk})
-    })
+    // Visit later times first. Stable sorting puts an observation before
+    // the query at the same time after reversal, so it remains at risk.
+    map(@rows,r=>{
+        filter([[@r:time,@r:risk]],([t,n])=>is_finite(@t) and @t>=0
+            and is_finite(@n) and @n>0 and @n==floor(@n)) as [@pair];
+        @pair
+    }) as @observations;
+    concat(map(@times,t=>[@t,null]),@observations)
+        | sort_by(p=>first(@p)) | reverse() as @ordered;
+    scan(@ordered,[0,false],([n,query],[t,risk])=>
+        if(is_null(@risk),[@n,true],[@risk,false]))
+        | filter(p=>last(@p)) | map(p=>first(@p)) | reverse()
 }) as @risk;
 (rows=>{
     scan(@rows,[1,[]],([s,points],r)=>[@r:survival,if(@s==@r:survival,

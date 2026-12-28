@@ -1,0 +1,66 @@
+import("groups.hxs") as @by;
+
+// Equal plot rectangles, filled from the upper left. The last row can be short.
+((a,b,n,columns,gap)=>{
+    @a as [@x0,@y0];
+    @b as [@x1,@y1];
+    @gap as [@gx,@gy];
+    filter([@n,@columns],v=>is_finite(@v) and @v>0 and @v==floor(@v)) as [@count,@limit];
+    min([@count,@limit]) as @cols;
+    ceil(@count/@cols) as @rows;
+    ((u,v,k,g)=>{
+        filter([@g],t=>is_finite(@t) and @t>=0 and is_finite(@u) and is_finite(@v)) as [@space];
+        filter([(abs(float(@u)-@v)-(@k-1)*@space)/@k],d=>is_finite(@d) and @d>0) as [@length];
+        @length
+    }) as @span;
+    @span(@x0,@x1,@cols,@gx) as @w;
+    @span(@y0,@y1,@rows,@gy) as @h;
+    min([@x0,@x1]) as @left;
+    max([@y0,@y1]) as @top;
+    map(range(0,int(@count)),i=>{
+        @i%@cols as @col;
+        int(floor(@i/@cols)) as @row;
+        @left+@col*(@w+@gx) as @x;
+        @top-@row*(@h+@gy) as @y;
+        filter([[@x,@y-@h]],([u,v])=>@u<@x+@w and @v<@y) as [@corner];
+        [["a",@corner],["b",[@x+@w,@y]],["row",@row],["col",@col],
+            ["left",@col==0],["bottom",@i+@cols>=@count]]
+    })
+}) as @grid;
+
+// A number and its spelling are different facet keys.
+((rows,field,a,b,columns,gap)=>{
+    collect_by(@rows,r=>{
+        filter([lookup(@r,@field)],k=>if(is_string(@k),str:len(str:trim(@k))>0,
+            is_numeric(@k) and is_finite(@k))) as [@key];
+        @key
+    }) as @groups;
+    @grid(@a,@b,count(@groups),@columns,@gap) as @cells;
+    map(zip_strict(@cells,@groups),([cell,g])=>
+        concat(@cell,[["key",first(@g)],["rows",last(@g)]]))
+}) as @facet;
+
+// Hide inner labels only when both domains have been supplied by the caller.
+((cell,x_axis,y_axis)=>{
+    ((axis,outer)=>{
+        filter([@axis],v=>@v:kind=="options" and
+            (is_list(@v:categorical) or (is_finite(@v:min) and is_finite(@v:max)))) as [@fixed];
+        @fixed | with(inner=not @outer)
+    }) as @side;
+    chart(@cell:a,@cell:b,x_axis=@side(@x_axis,@cell:bottom),y_axis=@side(@y_axis,@cell:left))
+}) as @shared;
+
+// A sample is a drawing around the local origin. The key, not its label,
+// identifies the same group across panels.
+((keys,styles,labels)=>{
+    filter([@labels:size],v=>is_finite(@v) and @v>0) as [@size];
+    map(unique(@keys),k=>[["key",@k]]) as @visible;
+    @by:split(@visible,@styles,"key") as @parts;
+    filter([count(@parts)],n=>@n>0) as [@n];
+    group(map(zip_strict(range(0,@n),@parts),([i,p])=>{
+        @p:style as @style;
+        filter([@style:legend],v=>is_string(@v) and str:len(str:trim(@v))>0) as [@name];
+        group([@style:sample,text([16,0],@name,anchor="west",style=@labels)],at=[0,-2*@i*@size])
+    }))
+}) as @legend;
+[["grid",@grid],["facet",@facet],["shared",@shared],["legend",@legend]]

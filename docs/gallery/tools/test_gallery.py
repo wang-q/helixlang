@@ -42,7 +42,14 @@ class GalleryPages(unittest.TestCase):
             "arrows": ("ten-kinds two-paint two-ends sizes open-line tip-fill stacked turned "
                        "on-curve quick-cut line-end caps implies tips-only"),
             "data": "coverage",
-            "chart": "linear-chart log-error-band grouped-bars sampled-sine",
+            "chart": (
+                "linear-chart log-error-band grouped-bars sampled-sine linked-legend "
+                "route-and-towns filtered-means log-means log-interval single-bars "
+                "year-bars missing-category capped-bars histogram-area step-positions "
+                "area-edges bubble-scale tile-edges axis-overlay panel-keys chart-themes "
+                "screen-chart"
+            ),
+            "panels": "diamond-price diamond-clarity anscombe barley-sites",
             "tree": "tree-division tidy-syntax tree-time",
             "projection": "cube split-depth plane-anchors",
             "windows": "gc-windows",

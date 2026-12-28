@@ -29,6 +29,9 @@ fn invalid_inputs() {
         "@s:km([[-1,0]])",
         "@s:km([[1,null]])",
         "@s:risk(@s:km([[1,1]]),[2,1])",
+        "@s:risk([[['time',1],['risk',null]]],[1])",
+        "@s:risk([[['time',1],['risk',-1]]],[1])",
+        "@s:risk([[['time',null],['risk',1]]],[1])",
     ] {
         assert!(execute(&format!("{LIB}{case}")).is_err(), "{case}");
     }
@@ -40,4 +43,24 @@ fn draw_example() {
     draw line(@s:steps(@a));"#;
     let fig = compile(&format!("{LIB}{source}")).unwrap();
     assert!(!fig.items.is_empty());
+}
+
+#[test]
+fn dense_risk_tables_fit_the_browser_budget_and_include_ties() {
+    use helixlang::{Font, Vars, WorkOptions};
+    let src = format!(
+        "{LIB}
+        range(0,1024) as @times;
+        @s:km(map(@times,t=>[@t,@t%2])) as @rows;
+        @s:risk(@rows,@times)==reverse(range(1,1025))
+        and @s:risk(@rows,[0,0.5,1022.9,1023,1024])==[1024,1023,1,1,0]
+        and @s:risk(@rows,[])==[]"
+    );
+    let result = WorkOptions {
+        limit: 1_000_000,
+        profile: None,
+    }
+    .execute(&src, &Vars::new(), Font::builtin())
+    .unwrap();
+    assert_eq!(result.result, Some(Value::Bool(true)));
 }

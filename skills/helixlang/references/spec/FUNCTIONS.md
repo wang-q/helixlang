@@ -913,7 +913,8 @@ draw boolean("difference","a","b", fill="warm");
 chart(一角, 对角, 选项…) → 图表
 ```
 
-用两个对角点确定[图表的绘图区](chart.md)，绘制前至少添加一个系列。
+用两个对角点确定[图表的绘图区](chart.md)。绘制前至少添加一个系列，或给出两根数值轴的上下限并用 [axes_only](chart.md#单独画轴与取点) 单独画轴。
+轴的 `title`、`ticks` 和分类顺序见[图表选项](HELIXLANG.md#213-数据图表)。多幅图可以共用[面板和图例](chart.md#分面中的类别与图例)，用[主题](chart.md#图表的字体和线宽)设置字体与线宽。
 [折线](#line)、[面积](#area)、[散点](#scatter)、[柱形](#bar)、[直方图](#histogram)和[热图矩形](#tile)都可以直接给命名参数，或传入一个系列选项组。
 
 ```hxs

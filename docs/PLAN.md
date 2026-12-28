@@ -46,6 +46,8 @@
 
 [统计拟合与诊断](INTEGRATIONS.md#线性回归与诊断)覆盖八组图，包含[联合密度](topics/joint.md)、[一致性界限](topics/agreement.md)和[右删失资料](topics/survival.md)。见[数值复核与资源计量](maintenance/large-data-graphics.md#统计拟合与诊断图的验收)。
 
+[绘图库审核与组图验收](maintenance/plot-composition.md)覆盖数值轴取点、分面、跨图图例和纸张、屏幕两套主题。[四幅组图](topics/panels.md)分别核对拟合与尺度、柱高与半径、独立拟合和跨面板的标记。另有八幅原有图稿改用相同的轴和样式，见[组图中的范围和排版](DESIGN.md#组图中的范围和排版)。
+
 ## 大规模系统发育树
 
 本轮暂缓，保留以下核对项目。

@@ -1,3 +1,5 @@
+import("lines.hxs") as @lines;
+
 (p=>{
     filter([@p],v=>is_finite(@v) and @v>0 and @v<=1) as [@prob];
     @prob
@@ -10,17 +12,9 @@
     if(@q>@alpha or abs(@x)<@cut,0,if(@x>0,1,-1))
 }) as @class;
 
-// Project the sorted labels into the available vertical strip, then restore order.
 ((ys,lo,hi,gap)=>{
-    filter([count(@ys)],n=>is_finite(@lo) and is_finite(@hi) and @hi>=@lo
-        and is_finite(@gap) and @gap>0 and @hi-@lo>=(@n-1)*@gap
-        and all(@ys,y=>is_finite(@y))) as [@n];
-    zip_strict(range(0,@n),@ys) | sort_by(row=>last(@row)) as @ordered;
-    scan(@ordered,null,(prev,row)=>max([if(is_null(@prev),@lo,@prev+@gap),last(@row)])) as @up;
-    scan(reverse(@up),null,(prev,y)=>min([if(is_null(@prev),@hi,@prev-@gap),@y])) as @down;
-    filter([reverse(@down)],a=>all(@a,v=>@lo<=@v and @v<=@hi)
-        and all(window(@a,2),([a,b])=>@a<@b)) as [@placed];
-    zip_strict(@ordered,@placed) | sort_by(r=>first(first(@r))) | map(r=>last(@r))
+    filter([@ys],a=>is_list(@a)) as [@values];
+    @lines:spread(@values,@gap,@lo,@hi)
 }) as @labels;
 ((lengths,gap)=>{
     filter([@lengths],a=>count(@a)>0 and all(@a,x=>is_finite(@x) and @x>0)

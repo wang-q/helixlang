@@ -1,5 +1,5 @@
 /// Names shared by drawing records, named arguments and diagnostics.
-pub const KEY_NAMES: [&str; 144] = [
+pub const KEY_NAMES: [&str; 148] = [
     "plane",
     "offset",
     "anchors",
@@ -12,6 +12,9 @@ pub const KEY_NAMES: [&str; 144] = [
     "cull",
     "p",
     "point",
+    "axes_only",
+    "inner",
+    "title",
     "x_axis",
     "y_axis",
     "line",
@@ -41,6 +44,7 @@ pub const KEY_NAMES: [&str; 144] = [
     "stacked",
     "max",
     "grid",
+    "grid_style",
     "step",
     "minor",
     "about",
