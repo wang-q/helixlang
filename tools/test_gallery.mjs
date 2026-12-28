@@ -1,12 +1,13 @@
 // Exercise the packaged editor, highlighting and both worker entry points in Node.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { lintText } from '../skills/helixlang/tools/lint.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
-const root = process.argv[2] ?? 'target/wasm-dist/pages/gallery';
+const root = process.argv[2] ?? 'target/pages/gallery';
 const file = (name) => readFileSync(join(root, name));
 const elements = {};
 const window = { HelixShell: { onChange() {} }, addEventListener() {} };
@@ -22,7 +23,11 @@ for (const name of ['play.js', 'data.js', 'compare-data.js', 'size-data.js']) {
   runInNewContext(file(name).toString(), { window, document }, { filename: name });
 }
 
-const module = await WebAssembly.compile(file('hxswasm.wasm'));
+const compiler = file('hxswasm.wasm');
+const version = createHash('sha256').update(compiler).digest('hex').slice(0, 16);
+assert.ok(file('index.html').includes('play.js?v=' + version));
+assert.ok(file('play.js').includes('hxswasm.wasm?v=' + version));
+const module = await WebAssembly.compile(compiler);
 const self = {};
 runInNewContext(file('play-worker.js').toString(), { self, performance, TextEncoder, TextDecoder });
 const ready = await new Promise((resolve) => {
@@ -171,6 +176,8 @@ assert.match(plainError.msg, /std:data\/rows\.hxs:.*no row .bottom.*hxs:6:/s);
 assert.equal(plainError.line, 1);
 if (process.argv[3]) {
   const skill = process.argv[3];
+  assert.ok(compiler.equals(readFileSync(join(skill, 'bin/hxswasm.wasm'))),
+    'Editor and standalone skill must ship the same WASM');
   const {loadCompiler} = await import(pathToFileURL(join(skill, 'tools/render.mjs')));
   const host = await loadCompiler();
   assert.equal(host.compile(splitSource, splitInput).svg, splitSvg.plain_svg);

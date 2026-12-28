@@ -1,0 +1,93 @@
+"""Check the handbook and gallery against the same Markdown sources."""
+
+import shutil
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from gallery import build
+from handbook import chapters, validate_links
+from pages import indexes
+
+
+class HandbookTests(unittest.TestCase):
+    def test_new_topic_needs_only_a_chapter_link_and_its_data(self):
+        with TemporaryDirectory() as tmp:
+            docs = Path(tmp) / "docs"
+            source = Path(__file__).resolve().parents[1] / "docs"
+            shutil.copytree(source, docs, ignore=shutil.ignore_patterns("*.js", "__pycache__"))
+            topics = docs / "topics"
+            page = topics / "sample.md"
+            page.write_text("# Samples\n\n## One row\n\n<!-- data other -->\n"
+                            "```hxs\neach @other as @row { draw circle([@row:x,0],1); }\n```\n\n"
+                            '<!-- fig first -->\n<svg width="2" height="2"/>\n<!-- /fig -->\n',
+                            encoding="utf-8")
+            self.assertRegex(str(build(topics)[2]), "Missing chapter.*sample.md")
+            with (topics / "README.md").open("a", encoding="utf-8", newline="\n") as home:
+                home.write("\n[Samples](sample.md#one-row)\n")
+            self.assertRegex(str(build(topics)[2]), "sample.md.*other.tsv")
+            page.with_suffix("").mkdir()
+            (topics / "sample/other.tsv").write_text("x\n2\n", encoding="utf-8")
+            pages, _, problems = build(topics)
+            self.assertEqual(problems, [])
+            self.assertEqual(pages[-1]["slug"], "sample")
+            self.assertEqual(pages[-1]["figs"][0]["data"]["tables"], {"other": "x\n2\n"})
+            catalog, reference = indexes(docs, pages)
+            self.assertEqual(catalog[-1]["section"], "topics/sample.md#one-row")
+            self.assertIn("<!-- example sample-01 -->", reference["topics/sample.md"]["text"])
+
+    def test_chapters_must_be_listed_and_links_must_resolve(self):
+        with TemporaryDirectory() as tmp:
+            docs = Path(tmp)
+            home, page = docs / "README.md", docs / "example.md"
+            home.write_text("# Guide\n`[Fake](example.md)`\n", encoding="utf-8")
+            page.write_text("# Example\n## 1. A `key`\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "example.md"):
+                chapters(docs)
+            home.write_text("# Guide\n[Section](example.md#1-a-key)\n"
+                            "````text\n```hxs\n[0,1](0)\n```\n````\n", encoding="utf-8")
+            self.assertEqual(chapters(docs), [home, page])
+            validate_links(docs, [home, page])
+            for href in ("example.md#missing", "#missing", "other.md", "missing.tsv"):
+                with self.subTest(href=href):
+                    home.write_text(f"# Guide\n[Broken]({href})\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "README.md"):
+                        validate_links(docs, [home, page])
+            home.write_text("# Guide\n## Same!\n## Same\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                validate_links(docs, [home, page])
+
+    def test_illustrated_sections_have_exactly_one_entry_per_figure(self):
+        docs = Path(__file__).resolve().parents[1] / "docs"
+        pages, total, errors = build(docs / "topics")
+        self.assertEqual(errors, [])
+        catalog, reference = indexes(docs, pages)
+        self.assertEqual(len(catalog), total)
+        self.assertEqual(len({item["id"] for item in catalog}), total)
+        for folder in ("spec", "topics", "tutorials"):
+            self.assertEqual([key for key in reference if key.startswith(folder + "/")],
+                             [path.relative_to(docs).as_posix() for path in chapters(docs / folder)])
+        self.assertIn("HELIXLANG.md", reference)
+        self.assertIn("FUNCTIONS.md", reference)
+        for path in (docs / "tutorials").glob("*.png"):
+            width, height = reference["tutorials/" + path.stem + ".md"]["preview"]
+            self.assertGreater(width, 0)
+            self.assertGreater(height, 0)
+        self.assertIn("````text", reference["topics/README.md"]["text"])
+        self.assertNotIn("<!-- example ", reference["topics/README.md"]["text"])
+        bar = next(item for item in catalog if item["id"] == "bar-04")
+        self.assertEqual(bar["topic"], "柱状图与条形图")
+        self.assertEqual(bar["name"], "比较同一个月的两项读数")
+        self.assertEqual(bar["label"], "monthly-pairs")
+        self.assertEqual(bar["section"], "topics/bar.md#比较同一个月的两项读数")
+        self.assertIn("@rain", bar["source"])
+        self.assertEqual(bar["table"], "topics/bar/rain.tsv")
+        self.assertNotIn("table", next(item for item in catalog if item["id"] == "bar-01"))
+        chapter = reference["topics/bar.md"]["text"]
+        self.assertIn("<!-- example bar-04 -->", chapter)
+        self.assertNotIn("<svg", chapter)
+        self.assertNotIn("<!-- data rain -->", chapter)
+        self.assertNotIn(bar["source"], chapter)
+        for item in catalog:
+            text = reference[item["section"].split("#")[0]]["text"]
+            self.assertEqual(text.count(f'<!-- example {item["id"]} -->'), 1, item["id"])

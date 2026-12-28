@@ -79,7 +79,7 @@ $ cargo test --locked --test cli project_
 
 [命令行测试](../../tests/cli.rs)另查根目录外的符号链接、输出的硬链接和失败后保留的旧图。
 
-运行 `python3 tools/package_wasm.py` 复核打包的 Worker。CLI、Rust 和 WASM 都给入口传入
+运行 `python3 tools/pages.py` 复核打包的 Worker。CLI、Rust 和 WASM 都给入口传入
 一行横坐标为 3 的表，库中半径先取 2 再取 4，分别与相同的内联圆对照。
 库改为第二行调用 `int('bad')` 后，诊断指向 `dot.hxs:2:3`，错误类别为 `Type`，
 调用点为 `main.hxs:3:6`。浏览器由调用方传文件表。
@@ -115,7 +115,7 @@ $ cargo test --locked --test standard_library --test imports --test marks_librar
 $ cargo build --locked --release --bin hxs
 $ tar -czf target/hxs-local.tar.gz -C target/release hxs
 $ python3 tools/check_release.py target/hxs-local.tar.gz
-$ python3 tools/package_wasm.py
+$ python3 tools/pages.py
 ```
 
 - [导入测试](../../tests/standard_library.rs)分别从二进制和项目目录载入 `plot.hxs` 及依赖，对照函数结果和图稿。再让项目文件和内置入口同名。宿主只应收到项目文件的解析与读取请求。删除同名项目文件后，带 `./` 的声明仍应报错。

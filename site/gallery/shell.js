@@ -3,7 +3,7 @@
 //   (empty)                 play
 //   #play                   play
 //   #play/<fig id>          play, with that figure's code loaded
-//   #gallery                gallery, first topic
+//   #gallery                gallery, coordinates
 //   #gallery/<slug>         gallery, that topic
 //   #gallery/<slug>/<id>    gallery, that topic, scrolled to one card
 //   #compare                three-way comparison (SVG / TikZ / helixlang)

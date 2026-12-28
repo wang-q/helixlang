@@ -6,8 +6,8 @@ standalone examples. Only code followed by a named figure enters the gallery.
 tests/topics.rs checks the SVGs and compiles the placeholder in topics/README.md
 separately. This script needs no Rust toolchain.
 
-    $ python docs/gallery/tools/gallery.py --src docs/topics
-    $ python docs/gallery/tools/gallery.py --src /path/to/helixlang-main/docs/topics --check
+    $ python tools/gallery.py --src docs/topics
+    $ python tools/gallery.py --src /path/to/helixlang-main/docs/topics --check
 """
 
 import argparse
@@ -17,14 +17,13 @@ import re
 import sys
 from pathlib import Path
 
+from figures import LONG_FENCE
+from handbook import ROOT, anchor, chapters, headings, title
+
 EXAMPLE = re.compile(
     r"```hxs\r?\n(.*?)```(?:\s*<!-- fig ([\w.-]+) -->\r?\n(.*?)<!-- /fig -->)?", re.S
 )
-H1 = re.compile(r"^#\s+(.+?)\s*$", re.M)
 SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
-
-# Learning order first; the rest alphabetical. A page not listed goes last.
-ORDER = ["coordinates", "paths", "nodes", "arrows", "data", "intervals", "synt", "windows", "gaps", "groups", "boxes", "histogram", "bar", "line", "area", "scatter", "heatmap", "pie", "radar", "parallel", "stages", "micro", "stocks", "vectors", "contours", "sets", "flows", "forest", "paired", "swarm", "ridges", "volcano", "manhattan", "quantiles", "matrix", "regression", "loess", "diagnostics", "joint", "hexbin", "raincloud", "agreement", "survival", "panels", "composition", "chart", "tree", "projection"]
 
 DIRECTIVES = set("import draw each layer page".split())
 CONSTRUCTORS = set(
@@ -70,20 +69,9 @@ def statements_of(code):
     return seen
 
 
-def title_of(text, fallback):
-    m = H1.search(text)
-    if not m:
-        return fallback
-    title = m.group(1).strip()
-    return title if len(title) <= 24 else title[:24] + "…"
-
-
-def slug_order(slug):
-    return (ORDER.index(slug) if slug in ORDER else len(ORDER), slug)
-
-
 def example_blocks(text, *, require_figures):
     """Match each block with its own optional figure, keeping the source offset."""
+    text = LONG_FENCE.sub(lambda quote: " " * len(quote[0]), text)
     blocks = list(EXAMPLE.finditer(text))
     count = sum(m[2] is not None for m in blocks)
     if (require_figures and count != len(blocks)) or not (
@@ -93,7 +81,7 @@ def example_blocks(text, *, require_figures):
     return blocks
 
 
-def figure_data(md, match):
+def figure_table(md, match):
     """Use the table named directly above this block, or the optional page TSV."""
     text, end = match.string, match.start()
     start = text.rfind("\n", 0, max(0, end - 1)) + 1
@@ -108,17 +96,22 @@ def figure_data(md, match):
         sidecar = md.with_suffix(".tsv")
         if not sidecar.is_file():
             return None
-    return {"tables": {sidecar.stem: sidecar.read_text(encoding="utf-8")}}
+    return sidecar
 
 
 def build(src):
     topics = Path(src).resolve()
-    files = [*topics.glob("*.md"), *(topics.parent / "spec").glob("*.md")]
     pages, problems = [], []
     total = 0
-    for md in sorted(files, key=lambda p: slug_order(p.stem.lower())):
-        if md.name == "README.md":
+    files = []
+    for directory in (topics.parent / "spec", topics):
+        if not directory.is_dir():
             continue
+        try:
+            files.extend(chapters(directory)[1:])
+        except (OSError, ValueError) as error:
+            problems.append(str(error))
+    for md in files:
         text = md.read_text(encoding="utf-8")
         try:
             blocks = example_blocks(text, require_figures=md.parent == topics)
@@ -128,34 +121,50 @@ def build(src):
         figs = [m for m in blocks if m[2] is not None]
         if not figs:
             continue
+        slug = md.stem.lower()
+        if slug == "all" or any(p["slug"] == slug for p in pages):
+            problems.append(f"Duplicate or reserved gallery slug: {md}")
+            continue
+        sections = list(headings(text))
+        if not sections or sections[0][1] != "#":
+            problems.append(f"Missing title in {md}")
+            continue
         items = []
+        labels = set()
+        current = 0
         for i, match in enumerate(figs, 1):
             code, name, svg = match.groups()
-            svg = SCRIPT.sub("", svg).strip()
+            if name in labels:
+                problems.append(f"Duplicate figure in {md}: {name}")
+                continue
+            labels.add(name)
+            while current + 1 < len(sections) and sections[current + 1].start() < match.start():
+                current += 1
+            section = sections[current]
+            if section[1] == "#":
+                problems.append(f"Missing section for {name} in {md}")
+                continue
             body = code.rstrip("\n")
             item = {
                 "id": f"{md.stem}-{i:02d}",
                 "label": name,
+                "name": title(section),
+                "section": md.relative_to(topics.parent).as_posix() + "#" + anchor(section),
                 "code": body,
-                "svg": svg,
+                "svg": SCRIPT.sub("", svg).strip(),
                 "stmts": statements_of(body),
                 "lines": len(body.splitlines()),
             }
             try:
-                data = figure_data(md, match)
+                table = figure_table(md, match)
+                if table is not None:
+                    item["table"] = table.relative_to(topics.parent).as_posix()
+                    item["data"] = {"tables": {table.stem: table.read_text(encoding="utf-8")}}
             except (OSError, ValueError) as error:
                 problems.append(f"{md.name} ({name}): {error}")
                 continue
-            if data is not None:
-                item["data"] = data
             items.append(item)
-        pages.append(
-            {
-                "slug": md.stem.lower(),
-                "title": title_of(text, md.stem),
-                "figs": items,
-            }
-        )
+        pages.append({"slug": slug, "title": title(sections[0]), "figs": items})
         total += len(items)
     return pages, total, problems
 
@@ -171,32 +180,32 @@ def data_js(pages, total):
 
 
 def write_js(pages, total, out):
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_bytes(data_js(pages, total).encode("utf-8"))
 
 
 def main():
-    here = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", default=str(here / "../../topics"))
-    ap.add_argument("--out", default=str(here / "../data.js"))
+    ap.add_argument("--src", default=str(ROOT / "docs/topics"))
+    ap.add_argument("--out", default=str(ROOT / "target/pages/gallery/data.js"))
     ap.add_argument("--check", action="store_true", help="verify only, write nothing")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
 
     if not Path(args.src).is_dir():
-        print(f"找不到源目录：{args.src}", file=sys.stderr)
+        print(f"Missing source directory: {args.src}", file=sys.stderr)
         return 2
 
     pages, total, problems = build(args.src)
 
     for p in pages:
         if not args.quiet:
-            print(f"{p['slug']:<12} {len(p['figs']):>3} 组  {p['title']}")
-    print(f"{'合计':<12} {total:>3} 组")
+            print(f"{p['slug']:<12} {len(p['figs']):>3} examples  {p['title']}")
+    print(f"{'Total':<12} {total:>3} examples")
 
     if problems:
         for p in problems:
-            print(f"错：{p}", file=sys.stderr)
+            print(f"Error: {p}", file=sys.stderr)
         return 1
 
     if not total:
@@ -206,20 +215,20 @@ def main():
     if args.check:
         target = Path(args.out)
         if not target.is_file():
-            print(f"缺少 {target}", file=sys.stderr)
+            print(f"Missing {target}", file=sys.stderr)
             return 1
         if target.read_bytes() != data_js(pages, total).encode("utf-8"):
             print(
-                f"{target} is out of date. Regenerate it with docs/gallery/tools/gallery.py.",
+                f"{target} is out of date. Regenerate it with tools/gallery.py.",
                 file=sys.stderr,
             )
             return 1
-        print("校验通过，未写文件")
+        print("Gallery data is up to date.")
         return 0
 
     write_js(pages, total, args.out)
     size = os.path.getsize(args.out)
-    print(f"已写 {args.out}（{size / 1024:.0f} KB）")
+    print(f"Wrote {args.out} ({size / 1024:.0f} KB)")
     return 0
 
 

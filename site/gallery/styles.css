@@ -347,6 +347,11 @@ h1 {
   font-size: 14px;
 }
 
+.view-head a, .card-h .section {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
 .view-head code, .lede-line code, .fatal code, footer code {
   font-family: var(--mono);
   font-size: 12.5px;
@@ -811,6 +816,10 @@ kbd {
   padding: 10px 0 0;
   background: linear-gradient(var(--bg) 78%, var(--topbar-bg));
   border-bottom: 1px solid var(--line);
+}
+
+@media (max-height: 640px) {
+  .gbar { position: static; background: none; }
 }
 
 .tabs {

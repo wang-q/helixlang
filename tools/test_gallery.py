@@ -2,12 +2,19 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from gallery import build, statements_of
+from gallery import build, example_blocks, statements_of
 
 
 class GalleryPages(unittest.TestCase):
+    def test_quoted_example_does_not_become_a_gallery_card(self):
+        quoted = "````text\n```hxs\nx\n```\n<!-- fig fake -->\n<svg/>\n<!-- /fig -->\n````\n"
+        real = "```hxs\n1 + 2\n```\n<!-- fig real -->\n<svg/>\n<!-- /fig -->\n"
+        block, = example_blocks(quoted + real, require_figures=True)
+        self.assertEqual(block.start(), len(quoted))
+        self.assertEqual(block[2], "real")
+
     def test_gallery_links_keep_their_figures_across_manuals(self):
-        pages, _, problems = build(Path(__file__).resolve().parents[2] / "topics")
+        pages, _, problems = build(Path(__file__).resolve().parents[1] / "docs/topics")
         self.assertEqual(problems, [])
         # Published editor links use page and position. New figures can follow these.
         published = {
@@ -70,7 +77,9 @@ class GalleryPages(unittest.TestCase):
 
     def test_one_table_per_figure_and_the_page_default(self):
         with TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp) / "topics"
+            root.mkdir()
+            (root / "README.md").write_text("# Topics\n[Example](example.md)\n", encoding="utf-8")
             tables = root / "example"
             tables.mkdir()
             (root / "example.tsv").write_text("x\n1\n", encoding="utf-8")
@@ -78,7 +87,8 @@ class GalleryPages(unittest.TestCase):
             (tables / "week.tsv").write_text("x\n3\n", encoding="utf-8")
             page = root / "example.md"
             pair = "```hxs\nx\n```\n<!-- fig {} -->\n<svg/>\n<!-- /fig -->\n"
-            page.write_text("<!-- data rain -->\n" + pair.format("a") +
+            heading = "# Example\n\n## Read the values\n\n"
+            page.write_text(heading + "<!-- data rain -->\n" + pair.format("a") +
                             "<!-- data week -->\n" + pair.format("b") + pair.format("c"),
                             encoding="utf-8")
             pages, total, problems = build(root)
@@ -88,14 +98,15 @@ class GalleryPages(unittest.TestCase):
                              [{"rain": "x\n2\n"}, {"week": "x\n3\n"}, {"example": "x\n1\n"}])
             (root / "other").mkdir()
             (root / "other" / "week.tsv").write_text("x\n4\n", encoding="utf-8")
-            page.write_text("<!-- data other/week -->\n" + pair.format("a"), encoding="utf-8")
+            page.write_text(heading + "<!-- data other/week -->\n" + pair.format("a"), encoding="utf-8")
             pages, total, problems = build(root)
             self.assertEqual(problems, [])
             self.assertEqual(pages[0]["figs"][0]["data"]["tables"], {"week": "x\n4\n"})
+            self.assertEqual(pages[0]["figs"][0]["table"], "topics/other/week.tsv")
             for name in ["missing", "", "../rain", "rain.tsv", "2rain", "/rain",
                          "line/", "line/2rain", "a/b/c", "a/../b"]:
                 with self.subTest(name=name):
-                    page.write_text(f"<!-- data {name} -->\n" + pair.format("a"), encoding="utf-8")
+                    page.write_text(heading + f"<!-- data {name} -->\n" + pair.format("a"), encoding="utf-8")
                     self.assertEqual(len(build(root)[2]), 1)
 
     def test_only_paired_spec_examples_enter_the_gallery(self):
@@ -103,20 +114,48 @@ class GalleryPages(unittest.TestCase):
             topics, spec = Path(tmp) / "topics", Path(tmp) / "spec"
             topics.mkdir()
             spec.mkdir()
+            (topics / "README.md").write_text("# Topics\n", encoding="utf-8")
+            (spec / "README.md").write_text("# Spec\n[Example](example.md) [Other](other.md)\n",
+                                            encoding="utf-8")
+            heading = "# Example\n\n## One section\n\n"
             plain = "```hxs\ndraw circle([0,0],2);\n```\n"
             pair = ("```hxs\ndraw line([0,0],[1,1]);\n```\n\n"
                     "<!-- fig edge -->\n<svg/>\n<!-- /fig -->\n")
-            (spec / "example.md").write_text(plain + pair + plain, encoding="utf-8")
-            (spec / "other.md").write_text(plain, encoding="utf-8")
+            (spec / "example.md").write_text(heading + plain + pair + plain, encoding="utf-8")
+            (spec / "other.md").write_text(heading + plain, encoding="utf-8")
             pages, total, problems = build(topics)
             self.assertEqual(problems, [])
             self.assertEqual(total, 1)
             page, = pages
             self.assertEqual(page["figs"][0]["code"], "draw line([0,0],[1,1]);")
 
-            (topics / "incomplete.md").write_text(plain, encoding="utf-8")
-            (spec / "example.md").write_text(pair.replace("<!-- /fig -->", ""), encoding="utf-8")
+            (topics / "README.md").write_text("# Topics\n[Test](incomplete.md)\n", encoding="utf-8")
+            (topics / "incomplete.md").write_text(heading + plain, encoding="utf-8")
+            (spec / "example.md").write_text(heading + pair.replace("<!-- /fig -->", ""), encoding="utf-8")
             self.assertEqual(len(build(topics)[2]), 2)
+
+    def test_readme_order_section_and_figure_identity(self):
+        with TemporaryDirectory() as tmp:
+            topics = Path(tmp) / "topics"
+            topics.mkdir()
+            home = topics / "README.md"
+            home.write_text("# Topics\n`[Code](a.md)`\n\n````text\n[Fake](b.md)\n````\n"
+                            "[Z](z.md#一组-values) [A](a.md) [Z again](z.md)\n", encoding="utf-8")
+            page = ("# Topic\n\n## 一组 `Values`\n\n```text\n## Wrong\n```\n\n"
+                    "```hxs\ndraw circle([0,0],1);\n```\n<!-- fig dot -->\n<svg/>\n<!-- /fig -->\n")
+            for name in ("a.md", "z.md"):
+                (topics / name).write_text(page, encoding="utf-8")
+            pages, total, errors = build(topics)
+            self.assertEqual(errors, [])
+            self.assertEqual([p["slug"] for p in pages], ["z", "a"])
+            self.assertEqual(total, 2)
+            self.assertEqual(pages[0]["figs"][0]["section"], "topics/z.md#一组-values")
+            self.assertEqual(pages[0]["figs"][0]["name"], "一组 Values")
+            # A label can recur across chapters, but not twice in the same chapter.
+            (topics / "z.md").write_text(page + page[page.index("```hxs"):], encoding="utf-8")
+            self.assertRegex(str(build(topics)[2]), "Duplicate.*dot")
+            (topics / "z.md").write_text(page.replace("## 一组 `Values`", ""), encoding="utf-8")
+            self.assertRegex(str(build(topics)[2]), "section")
 
 
 class DrawingTags(unittest.TestCase):

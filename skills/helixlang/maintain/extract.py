@@ -349,7 +349,7 @@ def main():
     print("仓库：%s" % src)
 
     # Read the same examples and constructor tags as the gallery.
-    sys.path.insert(0, str(src / "docs/gallery/tools"))
+    sys.path.insert(0, str(src / "tools"))
     from gallery import example_blocks, statements_of
 
     chapters = spec_chapters(src)

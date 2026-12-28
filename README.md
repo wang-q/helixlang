@@ -201,7 +201,9 @@ and [table inputs](docs/spec/data.md#用覆盖度图核对点数组).
 ## Gallery
 
 Open a picture for the walkthrough, standalone example and complete source.
-The [online gallery](https://wang-q.github.io/helixlang/gallery/#gallery) also lets you edit examples.
+Search the [online manual](https://wang-q.github.io/helixlang/) by heading, figure name or source code.
+Open any illustrated example in the [gallery](https://wang-q.github.io/helixlang/gallery/#gallery)
+or [edit it in your browser](https://wang-q.github.io/helixlang/gallery/) with its data.
 
 <table>
   <tr>

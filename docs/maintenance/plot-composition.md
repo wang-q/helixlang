@@ -142,7 +142,7 @@ count(@cells)
 系统命令 `pdfinfo` 和 `pdftotext` 用于检查 PDF。`TemporaryDirectory` 在检查结束后清理输出。
 
 ```bash
-PYTHONPATH=docs/gallery/tools python3 - <<'PY'
+PYTHONPATH=tools python3 - <<'PY'
 from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -209,18 +209,18 @@ PY
 
 ### 画廊和浏览器
 
-[画廊测试](../gallery/tools/test_gallery.py)核对图表分册和四份组图的次序。图表分册第 2、3、4 幅依次是对数误差带、分组柱和正弦曲线。
+[画廊测试](../../tools/test_gallery.py)核对图表分册和四份组图的次序。图表分册第 2、3、4 幅依次是对数误差带、分组柱和正弦曲线。
 
 ```bash
 cargo test --locked --test chart_axes --test panels --test themes --test plot_examples
 cargo test --locked --test survival --test lines_library --test terminal --test topics
-python3 -m unittest discover -s docs/gallery/tools -p 'test_*.py'
+python3 -m unittest discover -s tools -p 'test_gallery.py'
 python3 skills/helixlang/maintain/extract.py --check
-python3 tools/package_wasm.py
-python3 docs/gallery/tools/gallery.py --check --out target/wasm-dist/pages/gallery/data.js
+python3 tools/pages.py
+python3 tools/gallery.py --check
 ```
 
-打包脚本只带上 Git 已跟踪的文档和数据。检查 `target/wasm-dist/pages/gallery` 中的 `data.js`、`play-worker.js` 和 `hxswasm.wasm`。浏览器和临时服务的启动方式可沿用[工作线程检查](../../tools/check_worker_memory.py)。
+打包脚本只带上 Git 已跟踪的文档和数据。检查 `target/pages/gallery` 中的 `data.js`、`play-worker.js` 和 `hxswasm.wasm`。浏览器和临时服务的启动方式可沿用[工作线程检查](../../tools/check_worker_memory.py)。
 
 1. 从打包后的画廊读取上述 62 项，传入每一项的程序和表。Firefox 161、Edge 149 各用一个工作线程，开启来源追踪，连续编译每幅图两次。每次都将 `plain_svg` 与原生 SVG 去掉首尾空白后比较。
 2. 将图放进页面，逐个读取文字的 `getBBox()`。用根 SVG 的 `getScreenCTM().inverse()` 左乘每段文字的 `getScreenCTM()`，变换字框的四个角。纵轴题名已经旋转，不能直接比较局部字框。

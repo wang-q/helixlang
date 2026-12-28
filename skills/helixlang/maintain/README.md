@@ -31,7 +31,7 @@ $ python tools/package_wasm.py                          # 核对模板和金样�
 编号模板按 `extract.py` 的 `TARGETS` 排列。规范分册和案例页的带图示例用文件名和 `<!-- fig 名字 -->` 定位，
 没有配图的示例用能唯一匹配代码块的片段定位。改写示例后若匹配不到或匹配到多处，脚本会报错。
 新增模板放在表尾即可保留原编号。`templates/index.json` 的 `statements` 与画廊共用
-`docs/gallery/tools/gallery.py` 的 `statements_of`，记录指令、绑定与图形构造函数。
+`tools/gallery.py` 的 `statements_of`，记录指令、绑定与图形构造函数。
 `tools/selftest.mjs` 还会检查索引，并按行号核对选项表与规范中的内容。
 
 ## 2 构建和分发
@@ -51,10 +51,10 @@ $ python tools/package_wasm.py
 | --- | --- |
 | `hxswasm.wasm` | 单独下载的编译器，供 `--wasm` 或 `HXS_WASM` 指定 |
 | `helixlang-skill.zip` | 解压后得到 `helixlang/`，内含同一份编译器。脚本解压到临时目录运行自检 |
-| `pages/` | 保留 `docs/` 目录结构的站点，编译器位于 `gallery/hxswasm.wasm` |
 
-`publish.yml` 在 `v*` 标签通过版本和测试检查后把前两项上传到 GitHub Release。
-`pages.yml` 在 `main` 更新时部署站点。源码目录不保存二进制文件。
+`python tools/pages.py` 在构建站点时完成上面的打包步骤，将同一份编译器放入 `target/pages/gallery/`，
+用网页工作线程和解包后的 skill 交叉核对。`pages.yml` 在 `main` 更新时部署 `target/pages/`。
+`publish.yml` 在 `v*` 标签通过版本和测试检查后，将表中两项上传到 GitHub Release。
 本地直接运行源码中的工具时用环境变量指定已构建的文件。
 
 ```console

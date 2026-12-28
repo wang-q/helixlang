@@ -1,6 +1,10 @@
-# HelixLang：在线编译 + 画廊
+# HelixLang 站点、画廊与在线编译
 
-一个页面、四个视图，顶部导航切换：
+[在线手册](https://wang-q.github.io/helixlang/)可以按章节阅读，也可以查标题、正文、图名和源码。
+例如搜索 `monthly-pairs`，打开[比较同一个月的两项读数](../topics/bar.md#比较同一个月的两项读数)，
+图下的「画廊」和「在线编译」分别定位到这幅图和带有降雨表的图稿。画廊卡片上的小节标题链接回手册。
+
+[在线编译](https://wang-q.github.io/helixlang/gallery/)和画廊共用一个页面，顶部导航在四个视图之间切换。
 
 | 视图 | 内容 |
 | --- | --- |
@@ -9,46 +13,62 @@
 | 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
 | 代码量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
 
-纯静态：`index.html` / `styles.css` / `shell.js` / `theme.js` / `app.js` / `play.js` / `play-worker.js` /
-`data.js` / `compare-data.js` / `compare.js` / `size-data.js` / `size.js` / `hxswasm.wasm` /
-`fonts/`（品牌字标一个 woff2，7 KB）/ `icons/`（浏览器标签图标，来自 `assets/logo/web/`），
-没有框架、没有后端。顶栏的标志直接内联在 `index.html` 里，来源见 `assets/logo/guidelines.md`。
+## 站点怎么来的
 
-## 本地看
+`docs/` 保存手册、图稿和数据。`site/` 保存手册页面与搜索脚本，`site/gallery/` 保存四个视图、字体和图标。
+`tools/pages.py` 用 Git 跟踪的文件重新生成 `target/pages/`。页面、索引、插图与编译器部署到同一目录，
+可挂在域名下的子目录中。文档原件保留原有的相对路径。
 
-从仓库根目录构建站点，需 Python 3.9 以上、Node 22 以上和 Rust 工具链。
+### 从目录到图例
+
+[教程](../tutorials/README.md)、[规范分册](../spec/README.md)和[数据案例](../topics/README.md)
+各按目录页里同级文章的链接顺序排列。多次链接到同一篇的不同小节时，取第一次出现的位置。
+画廊依次收录规范和案例中带图的文章。新增一篇案例时，在案例表里登记一次即可。
+标题、说明和源码都取自文章，标签取自 `fig` 注释，表格按[添加示例](../topics/README.md#添加示例)的规则读取。
+
+| 构建结果 | 取值与用途 |
+| --- | --- |
+| `reference.json` | 以相对于 `docs/` 的路径为键，记录分组 `topic` 和原文 `text`。带图示例按图号引用，阅读时只加载所需的 SVG |
+| `catalog.json` | 每幅图记录 `id`、文章标题 `topic`、小节标题 `name`、图名 `label`、图稿 `source` 与说明位置 `section`。使用外部表时还给出 TSV 路径 |
+| `gallery/data.js` | 同一批示例的源码、SVG、指令、行数和编译输入，供画廊和编辑器读取 |
+| `gallery/hxswasm.wasm` | `tools/package_wasm.py` 用锁定的依赖编译，和独立技能包使用同一份文件 |
+
+图号由文件主名和篇内带图示例的序号组成。单独的代码块、教程摘录和用于说明写法的围栏不占图号。
+例如 `bar-04` 的图名为 `monthly-pairs`，对应 `topics/bar.md#比较同一个月的两项读数`，使用
+[双城降雨表](../topics/bar/rain.tsv)。同一小节里可以有多幅图，每幅图有自己的画廊和编辑器链接。
+新增示例时把它放在已发布的图例之后，保留原有图号。
+
+### 构建与核对
+
+从仓库根目录运行，需 Python 3.9 以上、Node.js 22 以上和 Rust 工具链。新增的文章、表格和页面文件要先纳入 Git。
 
 ```console
 $ rustup target add wasm32-unknown-unknown
-$ python tools/package_wasm.py
-$ python -m http.server 8000 --directory target/wasm-dist/pages
+$ python3 tools/pages.py
+$ python3 -m http.server 8000 --directory target/pages
 ```
 
-打开 `http://localhost:8000/gallery/`。每次打包都会重建站点副本。直接打开源码目录的
-`index.html` 只能看静态内容。在线编译需要通过 HTTP 加载同目录的 `hxswasm.wasm`。
+打开 `http://localhost:8000/` 阅读手册，打开 `http://localhost:8000/gallery/` 在线编译。
+手册通过 HTTP 读取索引，编辑器通过 HTTP 加载编译器。生成的站点、索引和 WASM 均不提交。
 
-## 重新生成数据（从仓库根目录运行）
-
-打包时从站点副本的 `topics/` 和同级的 `spec/` 提取[带图示例](../topics/README.md#更新页面和画廊)。
-例如 `arrows-01` 来自[箭头与路径记号](../spec/arrows.md#形状与简写)的第一张图。没有配图的代码块不参与编号。
-本地直接打开源码目录的 `index.html` 前，可单独生成画廊数据。
-
-```console
-$ python docs/gallery/tools/gallery.py --src docs/topics
-$ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验，不写文件
-```
-
-`--check` 逐字节核对本地生成文件与带图示例。生成和核对都会检查图标记与代码块是否配对。
-`docs/gallery/data.js` 只供本地预览，无需提交。
-
-## 站点怎么来的
+1. 构建时核对目录覆盖的文章、标题与站内链接。缺少章节、链接目标或小节时报告来源。
+2. 按图号核对手册、画廊和编辑器的示例。图名在篇内唯一，图号在全站唯一。核对代码与图的配对、数据表和小节位置。
+3. 用打包后的工作线程重新编译每幅图，对比文档中的 SVG，再解压技能包，核对单独安装时的结果。
+4. 在浏览器中从手册打开带表格的图，检查画廊定位、编辑器回填、源码联动和返回原小节。直接打开旧链接也应定位到原图。
 
 在仓库 Settings → Pages → Build and deployment 中将 Source 设为 GitHub Actions。
-`.github/workflows/pages.yml` 在 `main` 更新时打包并部署 `target/wasm-dist/pages/`。
-目录保留 `docs/` 的结构，另有构建出的 `gallery/data.js` 和 `gallery/hxswasm.wasm`。拉取请求只验证打包。
-切换发布源后可在 Actions 手动运行主分支的 Gallery and skill 工作流。
+[站点工作流](../../.github/workflows/pages.yml)对拉取请求和 `main` 运行相同的构建与核对，
+仅在主分支上部署 `target/pages/`。主分支也可手动运行。
 
-站点地址：`https://<owner>.github.io/helixlang/gallery/`。
+### 重新生成数据（从仓库根目录运行）
+
+只调试画廊数据时可以直接读取工作目录。下列第一条命令写出 `target/pages/gallery/data.js`，
+第二条逐字节核对该文件。完整构建后单独运行第二条，可以查出未纳入 Git 的改动。
+
+```console
+$ python3 tools/gallery.py
+$ python3 tools/gallery.py --check
+```
 
 打包时 `tools/test_gallery.mjs` 加载实际的编辑器脚本和 Web Worker，原样运行 669 条公共规范用例，
 比较追踪来源前后的结果和诊断。另核对默认图稿、变量着色、错误位置以及每张卡片的 SVG。
@@ -82,7 +102,7 @@ $ python docs/gallery/tools/gallery.py --src docs/topics --check     # 只校验
 | （空）/ `#play` | 在线编译，默认示例 |
 | `#compare` | 横评 |
 | `#play/<fig id>` | 在线编译，载入那张图的代码（卡片上的「编辑器」就是它） |
-| `#gallery` / `#gallery/<slug>` | 画廊，全部 / 某个主题 |
+| `#gallery` / `#gallery/<slug>` | 画廊，默认打开坐标页。`#gallery/all` 显示全部 |
 | `#gallery/<slug>/<fig id>` | 画廊，定位并框出某张图 |
 | `#size` | 代码量 |
 | `#<slug>` / `#<slug>/<id>` | 旧链接的兼容写法，等同上面两条 |

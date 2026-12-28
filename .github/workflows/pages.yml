@@ -1,4 +1,4 @@
-name: Gallery and skill
+name: Pages and skill
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gallery-${{ github.ref }}
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,11 +29,11 @@ jobs:
         with:
           node-version: 22
       - run: python3 skills/helixlang/maintain/extract.py --check
-      - run: python3 tools/package_wasm.py
+      - run: python3 tools/pages.py
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
-          path: target/wasm-dist/pages
+          path: target/pages
 
   deploy:
     if: github.ref == 'refs/heads/main'

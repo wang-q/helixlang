@@ -1,0 +1,99 @@
+// Check the generated handbook using the same parser and search as the browser.
+import assert from "node:assert/strict";
+import {existsSync, readFileSync} from "node:fs";
+import {dirname, join} from "node:path";
+import {pathToFileURL} from "node:url";
+import {runInNewContext} from "node:vm";
+
+const root = process.argv[2] ?? "target/pages";
+const read = name => readFileSync(join(root, name), "utf8");
+const {blocks, indexManual, inlineMarkup, manualLink, search} =
+  await import(pathToFileURL(join(root, "manual.mjs")));
+const catalog = JSON.parse(read("catalog.json"));
+const reference = JSON.parse(read("reference.json"));
+const chapters = indexManual(reference);
+const window = {};
+runInNewContext(read("gallery/data.js"), {window});
+const figures = new Map(window.HELIX_DATA.pages.flatMap(p => p.figs.map(f => [f.id, f])));
+assert.equal(figures.size, window.HELIX_DATA.total);
+assert.equal(catalog.length, figures.size);
+for (const [, id] of read("gallery/index.html").matchAll(/<option value="([^"]+)"/g)) {
+  assert.ok(figures.has(id), "Missing editor preset: " + id);
+}
+for (const file of ["index.html", "gallery/index.html", "gallery/styles.css", "manual.css"]) {
+  for (const [, href] of read(file).matchAll(/(?:src="|href="|url\(")([^"]+)"/g)) {
+    if (/^(https:|#)/.test(href)) continue;
+    const path = join(root, dirname(file), href.split(/[?#]/)[0]);
+    assert.ok(existsSync(path), file + " links to a missing file: " + href);
+  }
+}
+
+const file = "topics/bar.md";
+const preview = readFileSync(join(root, "tutorials/nwr-common.png"));
+assert.deepEqual(reference["tutorials/nwr-common.md"].preview,
+                 [preview.readUInt32BE(16), preview.readUInt32BE(20)]);
+const target = "#manual/topics/bar.md#比较同一个月的两项读数";
+assert.equal(manualLink(chapters, file, "#比较同一个月的两项读数"), target);
+assert.equal(manualLink(chapters, file, "../spec/data.md"), "#manual/spec/data.md");
+assert.equal(manualLink(chapters, file, "bar/rain.tsv"), "./topics/bar/rain.tsv");
+assert.equal(manualLink(chapters, file, "../../tests/spec.rs"),
+             "https://github.com/wang-q/helixlang/blob/main/tests/spec.rs");
+assert.equal(manualLink(chapters, file, "javascript:bad()"), "");
+assert.equal(manualLink(chapters, "tutorials/README.md", "nwr-common.png"), "./tutorials/nwr-common.png");
+assert.equal(search(chapters, catalog, " MONTHLY-PAIRS ").examples[0].id, "bar-04");
+assert.equal(search(chapters, catalog, "monthly-pairs", "规范分册").examples.length, 0);
+assert.ok(search(chapters, catalog, "@rain").examples.some(item => item.id === "bar-04"));
+assert.ok(search(chapters, catalog, "比较同一个月的两项读数").chapters
+  .some(c => c.sections.some(s => "#manual/" + s.id === target)));
+const fake = indexManual({"a.md": {topic: "Spec", text:
+  "# Test\n\n````text\n```hxs\n## Fake\n```\n<!-- example fake -->\n````\n\n## 1. A `key`\n\n说明正文\n"}});
+assert.deepEqual(fake.get("a.md").sections.map(s => s.id), ["a.md", "a.md#1-a-key"]);
+assert.equal(fake.get("a.md").sections[0].blocks[0].type, "code");
+assert.equal(search(fake, [], "正文").chapters[0].sections[0].id, "a.md#1-a-key");
+assert.deepEqual(blocks("| A | B |\n| --- | --- |\n| `x \\| f()` | 1 |")[0].rows[1],
+                 ["`x | f()`", "1"]);
+
+const items = new Map(catalog.map(item => [item.id, item]));
+const anchors = new Set();
+const links = [];
+for (const [path, chapter] of chapters) {
+  for (const section of chapter.sections) {
+    assert.ok(!anchors.has(section.id), section.id);
+    anchors.add(section.id);
+    for (const block of section.blocks) {
+      if (block.type === "code") continue;
+      if (block.type === "example") {
+        const entry = items.get(block.id);
+        assert.ok(entry, "Unlisted or duplicate figure: " + block.id);
+        items.delete(block.id);
+        const fig = figures.get(block.id);
+        assert.equal(entry.topic, chapter.title);
+        assert.equal(entry.name, section.title);
+        assert.equal(entry.section, section.id);
+        assert.equal(entry.source, fig.code);
+        assert.equal(entry.label, fig.label);
+        assert.equal(entry.section, fig.section);
+        assert.equal(read("figures/" + block.id + ".svg"), fig.svg);
+        assert.ok(entry.width > 0 && entry.height > 0, block.id);
+        if (entry.table) {
+          assert.deepEqual(Object.values(fig.data.tables), [read(entry.table)]);
+        } else assert.equal(fig.data, undefined);
+        continue;
+      }
+      if (block.type === "table") {
+        assert.ok(block.rows.every(row => row.length === block.rows[0].length), path);
+      }
+      for (const match of block.text.matchAll(inlineMarkup)) {
+        if (!match.groups.href) continue;
+        const href = manualLink(chapters, path, match.groups.href);
+        assert.ok(href, match.groups.href);
+        if (href.startsWith("#manual/")) links.push([path, href.slice(8)]);
+        else if (href.startsWith("./")) assert.ok(existsSync(join(root, href)), href);
+      }
+    }
+  }
+}
+assert.deepEqual([...items.keys()], []);
+for (const [source, id] of links) assert.ok(anchors.has(id), source + " -> " + id);
+console.log("Verified " + chapters.size + " chapters, " + links.length + " manual links and " +
+            catalog.length + " examples with sources and figures.");

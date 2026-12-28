@@ -103,8 +103,8 @@ $ cargo test --locked --example grouped
 $ python3 -m unittest discover -s tools -p "test_*.py"
 $ python3 tools/check_features.py
 $ python3 skills/helixlang/maintain/extract.py --check
-$ python3 tools/package_wasm.py
-$ python3 docs/gallery/tools/gallery.py --check --out target/wasm-dist/pages/gallery/data.js
+$ python3 tools/pages.py
+$ python3 tools/gallery.py --check
 ```
 
 - [绘图参数](../../src/syntax/parse/slots.rs)、[作用域](../../tests/expressions.rs)、[图块](../../tests/pic.rs)
@@ -112,9 +112,9 @@ $ python3 docs/gallery/tools/gallery.py --check --out target/wasm-dist/pages/gal
   更换公共库时还要做[跨宿主联测](helixexpr.md#跨宿主联测)，比较返回值、类型、绑定和首错。
 - 比较版本时使用相同的数据、字体与输出尺寸。除[上述用例](#测试范围)外，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 - [特性检查](../../tools/check_features.py)构建命令行、最小库、带 PNG 的库和 WASM，核对各自的依赖。
-  [打包脚本](../../tools/package_wasm.py)按 Git 跟踪的文件生成站点和技能包，新增的文档和模板须已纳入版本控制。
-  画廊数据不随源码提交。打包时从站点副本生成 `data.js`，最后一条命令再用工作目录里的文档核对它。
-  [网页工作线程](../../tools/test_gallery.mjs)编译画廊里的每张图，技能包解压后再自检。
+  [站点构建](../../tools/pages.py)生成[手册和画廊](../gallery/README.md#站点怎么来的)，调用[打包脚本](../../tools/package_wasm.py)生成编译器和技能包。
+  [手册测试](../../tools/test_manual.mjs)核对小节、示例、插图和数据表，[网页工作线程](../../tools/test_gallery.mjs)重新编译每张图。
+  最后一条命令用工作目录里的文档核对 `target/pages/gallery/data.js`。
 
 在没有同级 HelixExpr 源码的检出目录中运行以下命令。
 [构建工作流](../../.github/workflows/build.yml)还会测试解包后的模板和图稿。

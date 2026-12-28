@@ -22,7 +22,7 @@ COMMANDS = [
     ["cargo", "test", "--test", "data_reuse"],
     ["cargo", "test"],
     [sys.executable, "skills/helixlang/maintain/extract.py", "--check"],
-    [sys.executable, "tools/package_wasm.py"],
+    [sys.executable, "tools/pages.py"],
 ]
 
 

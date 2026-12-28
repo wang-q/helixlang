@@ -134,7 +134,7 @@ cargo build --offline --locked --release --manifest-path skills/helixlang/mainta
 
 ### 浏览器内存
 
-先运行 `python3 tools/package_wasm.py`，再运行 `python3 tools/check_worker_memory.py`。
+先运行 `python3 tools/pages.py`，再运行 `python3 tools/check_worker_memory.py`。
 [测量脚本](../../tools/check_worker_memory.py)用本机浏览器加载站点包中的编译器和工作线程。
 每种输入新建一个工作线程，连续编译 12 次。每次只改末尾注释，打开来源追踪，
 核对普通 SVG 和圆的数量。脚本在实例就绪、首次编译和第 12 次编译后列出线性内存大小。

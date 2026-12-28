@@ -9,11 +9,13 @@
   var badgeEl = document.getElementById("gallery-n");
 
   if (!DATA || !DATA.pages) {
-    listEl.innerHTML = '<p class="empty">没有读到 data.js——先运行 <code>python tools/gallery.py</code>。</p>';
+    listEl.innerHTML = '<p class="empty">Missing data.js. Build the site with <code>python tools/pages.py</code>.</p>';
     return;
   }
 
-  var state = { slug: DATA.pages[0].slug, stmt: null };
+  // Keep the published landing page independent of the handbook's reading order.
+  var firstTopic = "coordinates";
+  var state = { slug: firstTopic, stmt: null };
   var seq = 0;
   var rendered = false;
   var traceCache = Object.create(null);
@@ -255,6 +257,7 @@
     return (
       '<article class="card" id="' + esc(fig.id) + '" data-prefix="' + prefix + '">' +
         '<div class="card-h">' +
+          '<a class="section" href="../#manual/' + encodeURI(fig.section) + '">' + esc(fig.name) + "</a>" +
           '<span class="name">' + esc(fig.label) + "</span>" +
           '<span class="stmts">' + esc(stmts) + "</span>" +
           '<button type="button" class="trace-toggle" aria-pressed="false">源码联动</button>' +
@@ -283,6 +286,12 @@
         );
       })
       .join("");
+    // Reveal a deep-linked topic within the horizontal strip without moving the page.
+    if (tabsEl.scrollWidth > tabsEl.clientWidth) {
+      var active = tabsEl.querySelector('[aria-selected="true"]');
+      tabsEl.scrollLeft += active.getBoundingClientRect().left - tabsEl.getBoundingClientRect().left
+        - (tabsEl.clientWidth - active.offsetWidth) / 2;
+    }
     Array.prototype.forEach.call(tabsEl.children, function (btn) {
       btn.addEventListener("click", function () {
         state.stmt = null;
@@ -373,7 +382,9 @@
       c.classList.remove("target");
     });
     el.classList.add("target");
-    el.scrollIntoView({ block: "center" });
+    var bar = document.querySelector(".gbar");
+    el.style.scrollMarginTop = (getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + "px";
+    el.scrollIntoView({ block: "start" });
   }
 
   /* ---------- react to the shell's view state ---------- */
@@ -383,7 +394,7 @@
 
     var slug = s.slug && (s.slug === "all" || figsOf(s.slug).length)
       ? s.slug
-      : DATA.pages[0].slug;
+      : firstTopic;
     var changed = slug !== state.slug;
 
     if (changed) {

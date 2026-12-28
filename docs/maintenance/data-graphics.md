@@ -677,7 +677,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 | --- | --- | --- |
 | HXS 源文件 | 入口可直接调用内置库。把小表写进图稿后，空目录中只需放入口和 `hxs`。改用 `./plot.hxs` 而缺少项目文件时，诊断指向导入路径 | [标准库](../../tests/standard_library.rs)、[表格库](../../tests/table_library.rs)、[按样式分组](../../tests/groups_library.rs)、[点标记](../../tests/marks_library.rs) |
 | Rust 与 CLI | 把[规范图](../spec/chart.md#复合图例)中的圆换为导入的 `@plot:geom:dot("accent",3)`。文件表、真实目录和原图 SVG 逐字节相同，删掉 A 的标签都报入口第 6 行第 63 列 | [标记库回归](../../tests/marks_library.rs) |
-| WASM 与技能包 | 工作线程检查同一图稿的普通输出、带来源输出和缺标签的诊断。解包后只用内置了标准库的 WASM 核对 SVG 及首错的文件、行、列和消息 | [打包](../../tools/package_wasm.py)、[跨宿主回归](../../tools/test_gallery.mjs) |
+| WASM 与技能包 | 工作线程检查同一图稿的普通输出、带来源输出和缺标签的诊断。解包后只用内置了标准库的 WASM 核对 SVG 及首错的文件、行、列和消息 | [打包](../../tools/pages.py)、[跨宿主回归](../../tools/test_gallery.mjs) |
 | 图表编译 | 独立同名图例保留两行。关联样本按系列保留样式，普通与带来源编译的 IR 写出相同的普通 SVG | [复合图例回归](../../tests/chart_legend.rs) |
 | 分组试稿 | 直接运行[分组试稿](large-data-graphics.md#分组系列试稿)中的 `demo.hxs` 和 `alt.hxs`，三行时两图相同，四行时分别核对 B 的折线与 A 的圆的先后次序。`panels.hxs` 用原表和倒序表各跑一次，均与[分组统计图](../topics/groups.md#长表与样式表)逐字节比较 SVG | [分组回归](../../tests/grouped_series.rs) |
 | 公开说明 | 取组、排序、空表和重复值见[按样式分组](../INTEGRATIONS.md#按样式分组)。图表选项和单位见[规范](../HELIXLANG.md#213-数据图表)。分册与案例中的插图由测试重新编译 | [图例与案例](../../tests/topics.rs)、[规模记录](large-data-graphics.md) |

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HelixLang · 手册</title>
+  <meta name="description" content="查阅 HelixLang 绘图语法、教程和数据案例，从图例打开在线编译器。">
+  <link rel="icon" href="gallery/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="gallery/styles.css">
+  <link rel="stylesheet" href="manual.css">
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-in" aria-label="站点导航">
+      <a class="wordmark" href="#manual"><img src="gallery/icons/favicon.svg" alt="" width="30" height="30">HelixLang</a>
+      <a href="#manual">手册</a>
+      <a href="gallery/#gallery">画廊</a>
+      <a href="gallery/">在线编译</a>
+      <a class="repo" href="https://github.com/wang-q/helixlang">GitHub ↗</a>
+      <button class="theme-btn" id="theme-toggle" type="button" aria-pressed="false" aria-label="切换深浅主题" title="切换深浅主题">
+        <span class="i-sun" aria-hidden="true">☀</span><span class="i-moon" aria-hidden="true">☾</span>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <div id="lookup" hidden>
+      <h1>HelixLang 手册</h1>
+      <form role="search">
+        <input id="query" type="search" aria-label="搜索手册与图例" placeholder="搜索标题、正文、图名或源码" autocomplete="off">
+        <select id="topic" aria-label="按章节分组筛选"><option value="">全部章节</option></select>
+      </form>
+      <p id="matches" role="status"></p>
+    </div>
+    <div id="entries"></div>
+    <p id="notice" role="status">正在读取手册…</p>
+    <noscript>请启用 JavaScript，或在 <a href="https://github.com/wang-q/helixlang/tree/main/docs">GitHub</a> 阅读原文。</noscript>
+  </main>
+  <script src="gallery/theme.js"></script>
+  <script type="module" src="reader.mjs"></script>
+</body>
+</html>

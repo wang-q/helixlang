@@ -799,7 +799,7 @@ cargo test --release --test bubbles -- --ignored
 | 密度、箱线与小提琴 | [分布](../../tests/distributions.rs) | 复制全部样本后密度不变。样本、位置和带宽同时加倍后密度减半。围栏上的值计入须端，重复的离群点逐个计数 |
 | 扇形、雷达与径向图 | [极坐标](../../tests/polar_charts.rs) | 检查零权项的索引、满圈的孔、玫瑰图相邻两层的共边和雷达各轴的独立量程 |
 
-本轮在 Edge 149 和 Firefox 161 中分别打开画廊与编辑器，检查文本边界、图层引用、数据回填和 SVG。页面按已生成的 SVG 逐字节比较，运行 `python3 tools/package_wasm.py` 还会验证编辑器的来源标记和解包后的技能。原生 CLI 的 SVG、HTML、两倍 PNG 和单页 PDF 均逐图导出。终端在 80 列 24 行时有 14 份报告文字相撞，改用 `--terminal --cols 240 --rows 150` 后全部通过。终端字符格只用于预览。
+本轮在 Edge 149 和 Firefox 161 中分别打开画廊与编辑器，检查文本边界、图层引用、数据回填和 SVG。页面按已生成的 SVG 逐字节比较，运行 `python3 tools/pages.py` 还会验证编辑器的来源标记和解包后的技能。原生 CLI 的 SVG、HTML、两倍 PNG 和单页 PDF 均逐图导出。终端在 80 列 24 行时有 14 份报告文字相撞，改用 `--terminal --cols 240 --rows 150` 后全部通过。终端字符格只用于预览。
 
 ## 多变量与关系图的工作量
 

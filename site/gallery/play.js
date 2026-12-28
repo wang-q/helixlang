@@ -269,8 +269,8 @@
     if (location.protocol === "file:") {
       fail(
         "Online compilation requires HTTP. From the repository root, run " +
-        "<code>python tools/package_wasm.py</code>, then " +
-        "<code>python -m http.server 8000 --directory target/wasm-dist/pages</code>. " +
+        "<code>python tools/pages.py</code>, then " +
+        "<code>python -m http.server 8000 --directory target/pages</code>. " +
         "Open <code>http://localhost:8000/gallery/</code>."
       );
       return;

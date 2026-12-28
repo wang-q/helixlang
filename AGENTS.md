@@ -91,6 +91,7 @@ $ python tools/preview.py --page coordinates    # 一页的图并排看
 $ python tools/svg2png.py figures/tree.hxs      # 2× PNG，调本机无头浏览器
 $ python tools/svg2pdf.py figures/tree.hxs      # PDF，页面就是图的大小
 $ python tools/manual.py 147                    # 渲手册一页，画 ref/ 的图之前先看
+$ python tools/pages.py                         # 构建并核对在线手册、画廊、WASM 与技能包
 $ HXS_FILL=1 cargo test --test topics           # 将规范和数据案例的插图写回页面
 ```
 
@@ -102,7 +103,7 @@ krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 CI 在 `.github/workflows/`：`build.yml` 每次 push / PR 在 Linux、macOS、Windows 跑 `cargo test`；
 Ubuntu job 另跑 `cargo package`、解包后的测试、gallery 数据一致性检查与 MSRV 检查；`publish.yml` 在推 `v*` tag 时
 先跑测试，再上传 Linux x86_64、macOS arm64、Windows x86_64 三平台二进制、WASM 与技能包到 Release；
-`pages.yml` 验证画廊和技能包，主分支更新时部署站点；
+`pages.yml` 验证在线手册、画廊和技能包，主分支更新时部署 `target/pages/`；
 `codecov.yml` 在 push 到 `main` 时跑 tarpaulin 传覆盖率；`.github/dependabot.yml` 每周把依赖与
 action 的更新各并成一条 PR。
 fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开发用的工具链新，报的是本地
@@ -123,6 +124,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 - `src/render/`：SVG、HTML、PDF、PNG 与终端字符输出。
 - `src/bin/hxs.rs`：命令行。
 - `tests/`：每条能力一个文件；`tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
+- `site/` 保存在线手册和画廊的页面源码。`tools/pages.py` 从 `docs/` 提取章节与带图示例，见[站点构建与核对](docs/gallery/README.md#构建与核对)。
 - `tools/`：出图与核对脚本（`preview.py`、`svg2png.py`、`svg2pdf.py`、`manual.py`，共用模块 `figures.py`、`shot.py`、`resvg.py`、`svgpdf.py`、`paper.py`）。
 
 ## 关键约定

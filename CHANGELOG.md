@@ -164,6 +164,9 @@ each @xs as @x {
   backgrounds. Terminal and PNG output skip fully transparent text.
 - The web editor preserves records in mixed JSON arrays, including fields
   named `word`, `point` or `polyline`.
+- Search the online manual by heading, text, figure name or source. Each
+  illustrated example links to the gallery and the editor with its data.
+  Build the site in `target/pages/` with `python tools/pages.py`.
 
 ## 0.3.2 - 2026-12-17
 

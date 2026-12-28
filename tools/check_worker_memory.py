@@ -10,7 +10,7 @@ from check_svg_fonts import browser_command
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GALLERY = ROOT / "target/wasm-dist/pages/gallery"
+GALLERY = ROOT / "target/pages/gallery"
 
 # The worker owns the WebAssembly instance. Observe its current buffer after
 # each release, without changing the protocol of the published editor.
@@ -122,7 +122,7 @@ def run(files):
 
 def main():
     if not (GALLERY / "hxswasm.wasm").exists():
-        raise SystemExit("Build the gallery first with python3 tools/package_wasm.py")
+        raise SystemExit("Build the gallery first with python3 tools/pages.py")
     tests = list(cases())
     result = run({
         "/": ("text/html", PAGE),
