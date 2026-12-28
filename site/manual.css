@@ -112,6 +112,12 @@ figcaption { padding: 0 16px; }
   .chapters { columns: 2; }
   .topbar-in .theme-btn { margin-left: 0; }
 }
+@media (max-width: 768px) {
+  .plot-functions { table-layout: fixed; }
+  .plot-functions tr { display: grid; grid-template-columns: 1fr 7em; }
+  .plot-functions tr > :first-child { grid-column: 1 / -1; background: var(--panel-2); }
+  .plot-functions td code { white-space: normal; }
+}
 @media (max-width: 640px) {
   .topbar-in { gap: 14px; }
   .wordmark { margin-right: auto; font-size: 17px; }

@@ -56,10 +56,10 @@ def chapters(directory):
     return ordered
 
 
-def validate_links(docs, files):
-    """Check local links against the staged documents and repository sources."""
+def validate_links(docs, manual):
+    """Require unique headings in the reader and check links in all Markdown."""
     fragments = {}
-    for path in files:
+    for path in manual:
         text = path.read_text(encoding="utf-8")
         items = list(headings(text))
         if not items or items[0].start() or items[0][1] != "#":
@@ -70,7 +70,7 @@ def validate_links(docs, files):
             if not key or key in fragments[path]:
                 raise ValueError(f"Duplicate or empty heading in {path}: {heading[2]}")
             fragments[path].add(key)
-    for path in files:
+    for path in sorted(docs.rglob("*.md")):
         for href in links(path.read_text(encoding="utf-8")):
             url = urlsplit(href)
             if url.scheme:

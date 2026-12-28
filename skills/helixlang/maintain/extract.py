@@ -38,9 +38,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent
 SPEC = "references/spec/HELIXLANG.md"
+REPO_BLOB = "https://github.com/wang-q/helixlang/blob/main/"
 SPEC_REDIRECTS = {
     "tutorials/01-a-unit-circle.md": "../syntax.md",
     "tutorials/README.md": "../syntax.md",
+    "INTEGRATIONS.md": REPO_BLOB + "docs/INTEGRATIONS.md",
+    "topics/": REPO_BLOB + "docs/topics/",
 }
 
 # Keep published template numbers stable across line wrapping and new examples.
@@ -119,7 +122,7 @@ def bundle_chapter(markdown):
         if path.partition("#")[0] in ("HELIXLANG.md", "FUNCTIONS.md"):
             return "](" + path + ")"
         repo_path = path[3:] if path.startswith("../") else "docs/" + path
-        return "](https://github.com/wang-q/helixlang/blob/main/" + repo_path + ")"
+        return "](" + REPO_BLOB + repo_path + ")"
 
     return re.sub(r"\]\(\.\./([^\s)]+)\)", link, markdown)
 
@@ -477,7 +480,7 @@ def main():
     for name, text in manuals.items():
         bundled = text.replace("](spec/", "](")
         for source, target in SPEC_REDIRECTS.items():
-            bundled = bundled.replace("(" + source + ")", "(" + target + ")")
+            bundled = bundled.replace("](" + source, "](" + target)
         write(destination / name, bundled, args.check, drift)
     for chapter in chapters:
         write(destination / chapter.name,

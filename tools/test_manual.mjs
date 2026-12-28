@@ -54,6 +54,10 @@ assert.deepEqual(blocks("| A | B |\n| --- | --- |\n| `x \\| f()` | 1 |")[0].rows
                  ["`x | f()`", "1"]);
 
 const items = new Map(catalog.map(item => [item.id, item]));
+const illustrated = new Set(catalog.map(item => item.section));
+const recipes = new Map(chapters.get("INTEGRATIONS.md").sections.map(section => [
+  section.id, new Set(section.blocks.flatMap(block => block.text?.match(/@plot:\w+:\w+/g) ?? []))
+]));
 const anchors = new Set();
 const links = [];
 for (const [path, chapter] of chapters) {
@@ -82,6 +86,14 @@ for (const [path, chapter] of chapters) {
       }
       if (block.type === "table") {
         assert.ok(block.rows.every(row => row.length === block.rows[0].length), path);
+        for (const [call, result, example] of block.rows) {
+          if (path !== "FUNCTIONS.md" || !call.startsWith("`@plot:")) continue;
+          const name = call.slice(1, call.indexOf("("));
+          assert.ok([...result.matchAll(inlineMarkup)].some(m => recipes.get(m.groups.href)?.has(name)),
+                    name + " needs a link to its recipe");
+          const [link] = (example ?? "").matchAll(inlineMarkup);
+          assert.ok(illustrated.has(link?.groups.href), call + " needs a link to an illustrated section");
+        }
       }
       for (const match of block.text.matchAll(inlineMarkup)) {
         if (!match.groups.href) continue;

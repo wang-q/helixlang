@@ -1,12 +1,7 @@
 # 下一步计划
 
-日常复查见[构建、核对与发行](maintenance/README.md)，跨项目实验与范围见[长期规划](ROADMAP.md)。
-
-## 推送与发布后验证
-
-- [ ] 下次推送后核对 Linux CI 的四种构建和[跨格式像素](maintenance/rendering.md#跨格式像素检查)。像素检查失败时查看 `render-failure` 附件。
-- [ ] 查看 Ubuntu 的浏览器报告，确认 Firefox 加载并选中两份字体，字宽差不超过 0.1 像素。
-- [ ] 下次发布时核对 Linux、macOS 和 Windows 的解包出图日志。
+日常构建见[维护说明](maintenance/README.md)，工作流的结果见[推送与发布后核对](maintenance/README.md#推送与发布后核对)。
+跨项目实验与范围见[长期规划](ROADMAP.md)。
 
 ## 需要实际图稿再决定的接口
 

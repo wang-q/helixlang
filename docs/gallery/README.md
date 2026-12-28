@@ -1,17 +1,75 @@
 # HelixLang 站点、画廊与在线编译
 
 [在线手册](https://wang-q.github.io/helixlang/)可以按章节阅读，也可以查标题、正文、图名和源码。
-例如搜索 `monthly-pairs`，打开[比较同一个月的两项读数](../topics/bar.md#比较同一个月的两项读数)，
-图下的「画廊」和「在线编译」分别定位到这幅图和带有降雨表的图稿。画廊卡片上的小节标题链接回手册。
+图下的「画廊」打开对应的卡片，「在线编译」把图稿和使用的表格一起带进编辑器。
+从画廊返回手册，点卡片上的小节标题。
 
-[在线编译](https://wang-q.github.io/helixlang/gallery/)和画廊共用一个页面，顶部导航在四个视图之间切换。
+[画廊与在线编译](https://wang-q.github.io/helixlang/gallery/)共用一个页面。顶部导航可以切换四个视图。
 
 | 视图 | 内容 |
 | --- | --- |
-| 在线编译 | 左边写 `.hxs`，右边出图；编译器是 wasm，代码不出本机 |
+| 在线编译 | 编辑 `.hxs`，查看图形、返回值和诊断 |
 | 画廊 | 对照[规范分册](../spec/README.md)和[数据案例](../topics/README.md)中的图与代码 |
-| 横评 | 5 类图形 × 直接 SVG / TikZ / helixlang 三方对照 |
-| 代码量 | 4 个案例 × SVG / helixlang，比源码行数与字符数；案例一的两份源码直接并排铺开 |
+| 横评 | 对照直接写 SVG、用 TikZ 和用 HelixLang 画出的五类图 |
+| 代码量 | 比较四份示例中 SVG 和 HelixLang 源码的行数与字符数 |
+
+## 在线编译
+
+编译器在浏览器本地运行。浏览画廊中的静态图无需加载编译器。
+第一次打开编辑器或启用卡片的「源码联动」时，页面才会加载 WebAssembly 模块。
+
+在编辑器输入 `10 as @x; @x + 1`，右边显示返回值 `11` 和类型 `int`。
+末尾再写一个分号，右边显示「无返回值」。同一份程序也可以画图，在预览下方显示返回值。
+
+打开「实时」后，停止输入 200 毫秒就会编译。关闭后，状态栏用「未编译的改动」提示源码已改。
+点「编译」或按 `Ctrl+Enter`（macOS 上也可按 `Cmd+Enter`）运行。浏览器记住「实时」的选择。
+
+编译失败时，点诊断可以跳到出错的行和列。若已有预览，页面提示「这一版没通过，图停在上一版」。
+「复制」和「下载」都取上一次成功生成的 SVG，不含返回值或源码追踪属性。下载的文件名为 `figure.svg`。
+
+### 带表格的图稿
+
+1. 在手册里搜索 `monthly-pairs`，打开[比较同一个月的两项读数](../topics/bar.md#比较同一个月的两项读数)。
+   点图下的「在线编译」，或从画廊卡片点「编辑器」。两处都载入双城降雨表，图稿用 `@rain` 取各月读数。
+2. 把 `stacked=false` 改成 `stacked=true`。原来一月的两根柱并排，改后下段高 18.9，上段高 12.4，
+   顶端在 31.3，见[比较接缝和顶端](../topics/bar.md#比较接缝和顶端)。
+   编辑前可以点「来自 …」回到原卡片。改动源码后，这个链接消失，表格仍在。
+3. 在本机重画时，将编辑器中的源码保存为 `rain.hxs`，从手册图下下载
+   [rain.tsv](../topics/bar/rain.tsv)，放在同一目录。进入该目录运行下列命令。
+
+```console
+$ hxs rain.hxs --data rain.tsv -o rain.svg
+```
+
+`--data` 用表格的文件主名绑定 `@rain`。图稿导入的 `plot.hxs` 已内置在 `hxs` 中。
+一次读入多张表时，重复使用 [`--data`](../HELIXLANG.md#294-从-tsv-读表)，每张表须有不同的名字。
+
+### 从图元定位到源码
+
+在编辑器打开「源码追踪」，光标所在行画出的图元保持原色，其他图元变淡。
+将鼠标停在图元上可以查看对应行，点击图元可以把光标移到该行。同一行生成的图元一起高亮。
+
+`draw @dot;` 绘制已绑定的组。点击其中的图元会跳到这一条 `draw`，另起一行放置的同一组不受影响。
+`draw group() { … }` 内的子语句各自保留行号。裁切容器里的图元也指向各自的语句。
+
+画廊卡片默认按整幅图联动。鼠标移到代码上，图会高亮，移到图上，代码会高亮。点击可锁定。
+点卡片上的「源码联动」后，可以按行查看对应的图元，或点图元定位到源码行。
+
+## 地址与视图
+
+链接中 `#` 后面的部分指定视图和图号。以柱状图的 `monthly-pairs` 为例，文章名为 `bar`，图号为 `bar-04`。
+
+| `gallery/` 后的地址 | 打开的内容 |
+| --- | --- |
+| 留空或 `#play` | 在线编译 |
+| `#play/bar-04` | 带降雨表的图稿 |
+| `#gallery` | 画廊的坐标页 |
+| `#gallery/bar` 或 `#gallery/all` | 柱状图或全部图例 |
+| `#gallery/bar/bar-04` | 柱状图中框出的双城降雨图 |
+| `#compare` 或 `#size` | 横评或代码量 |
+
+`#<文章名>` 和 `#<文章名>/<图号>` 也能打开对应的画廊页和卡片。
+图号取自[手册中的图例](#从目录到图例)。本机预览站点的步骤见[构建与核对](#构建与核对)。
 
 ## 站点怎么来的
 
@@ -51,10 +109,15 @@ $ python3 -m http.server 8000 --directory target/pages
 打开 `http://localhost:8000/` 阅读手册，打开 `http://localhost:8000/gallery/` 在线编译。
 手册通过 HTTP 读取索引，编辑器通过 HTTP 加载编译器。生成的站点、索引和 WASM 均不提交。
 
-1. 构建时核对目录覆盖的文章、标题与站内链接。缺少章节、链接目标或小节时报告来源。
-2. 按图号核对手册、画廊和编辑器的示例。图名在篇内唯一，图号在全站唯一。核对代码与图的配对、数据表和小节位置。
-3. 用打包后的工作线程重新编译每幅图，对比文档中的 SVG，再解压技能包，核对单独安装时的结果。
-4. 在浏览器中从手册打开带表格的图，检查画廊定位、编辑器回填、源码联动和返回原小节。直接打开旧链接也应定位到原图。
+`tools/pages.py` 自动完成以下核对。
+
+1. 对 `docs/` 下的全部 Markdown 检查本地链接和小节。另查在线手册的目录覆盖和标题是否重复。
+2. 按图号核对手册、画廊和编辑器的示例。图名在篇内唯一，图号在全站唯一。
+   核对代码与图的配对、数据表、小节位置，以及[绘图标准库](../FUNCTIONS.md#绘图标准库)每一条的用法和图例链接。
+3. 在打包后的工作线程中重新编译每幅图，对比文档中的 SVG。解压技能包，核对单独安装时的结果。
+
+页面改动后，在浏览器里按[带表格的图稿](#带表格的图稿)核对数据和预览，
+从画廊试一次「源码联动」，再点小节标题回手册。用已有的图号直接打开卡片，检查定位。
 
 在仓库 Settings → Pages → Build and deployment 中将 Source 设为 GitHub Actions。
 [站点工作流](../../.github/workflows/pages.yml)对拉取请求和 `main` 运行相同的构建与核对，
@@ -63,15 +126,21 @@ $ python3 -m http.server 8000 --directory target/pages
 ### 重新生成数据（从仓库根目录运行）
 
 只调试画廊数据时可以直接读取工作目录。下列第一条命令写出 `target/pages/gallery/data.js`，
-第二条逐字节核对该文件。完整构建后单独运行第二条，可以查出未纳入 Git 的改动。
+第二条逐字节核对该文件。完整构建只读 Git 跟踪的文件，核对时会报告工作目录里的示例或数据表引起的差异。
 
 ```console
 $ python3 tools/gallery.py
 $ python3 tools/gallery.py --check
 ```
 
-打包时 `tools/test_gallery.mjs` 加载实际的编辑器脚本和 Web Worker，原样运行 669 条公共规范用例，
+打包时 `tools/test_gallery.mjs` 加载实际的编辑器脚本和 Web Worker，运行[公共规范用例](../../tests/expr_host/cases.tsv)，
 比较追踪来源前后的结果和诊断。另核对默认图稿、变量着色、错误位置以及每张卡片的 SVG。
+
+[原生测试](../../tests/topics.rs)和 [WASM 测试](../../skills/helixlang/maintain/verify_golden.mjs)分别逐字节核对全部画廊插图。
+[添加示例](../topics/README.md#添加示例)中的结构示例只检查能否编译。
+
+### 横评与代码量示例表
+
 横评与代码量视图的九份 HXS 也由同一工作线程重画，
 逐字节比对页面上的 SVG。函数图的四条曲线各取 181 个点。双螺旋的四条曲线各取 97 个点，
 横档端点直接取链上的第 5、13、21 个点，之后每隔 8 个点取一次。
@@ -79,9 +148,6 @@ $ python3 tools/gallery.py --check
 黄金角螺旋的 987 个点也由图稿直接计算。
 
 需要外部数据的图在源码旁提供可下载的 TSV。保存图稿后按注释中的 `--data` 参数指定同名表。
-
-### 横评与代码量示例表
-
 早期快照未附原始表格。下面四份示例表只用于重画图形。代码量统计不含 TSV 的长度。
 
 | 表格 | 记录数 | 重建依据 |
@@ -93,49 +159,76 @@ $ python3 tools/gallery.py --check
 
 坐标和色值经过舍入，无法唯一确定原始数据。热力图的上下三角不对称，仅演示如何按正负和大小配色。
 
-## 地址与视图
+## 编译器与数据接口
 
-`shell.js` 只认 hash，`index.html` 里四个 `<section class="view">` 靠它切换：
+`play.js` 按需加载并编译一次 WASM 模块。`play-worker.js` 在工作线程中实例化模块，编译图稿。
+发起下一次编译时，若前一次仍在运行，页面会终止旧线程，用同一模块启动新线程。页面线程负责显示 SVG。
+工作线程用两个存根命名空间满足依赖带入的 `wasm-bindgen` 导入。编译过程只调用 C 接口。
+实例化或编译出错时，页面显示诊断。
 
-| hash | 结果 |
-| --- | --- |
-| （空）/ `#play` | 在线编译，默认示例 |
-| `#compare` | 横评 |
-| `#play/<fig id>` | 在线编译，载入那张图的代码（卡片上的「编辑器」就是它） |
-| `#gallery` / `#gallery/<slug>` | 画廊，默认打开坐标页。`#gallery/all` 显示全部 |
-| `#gallery/<slug>/<fig id>` | 画廊，定位并框出某张图 |
-| `#size` | 代码量 |
-| `#<slug>` / `#<slug>/<id>` | 旧链接的兼容写法，等同上面两条 |
+[WASM 入口](../../skills/helixlang/maintain/wasm/src/lib.rs)按输入和源码追踪选用下列函数。
 
-首次在线编译或开启卡片的源码联动时加载 wasm。浏览静态卡片无需加载编译器。
+| 编译输入 | 普通 SVG | 追踪源码 |
+| --- | --- | --- |
+| 只有源码 | `hxs_compile` | `hxs_compile_traced` |
+| 源码和数据包 | `hxs_compile_with_data` | `hxs_compile_traced_with_data` |
 
-视图的滚动行为不同：**在线编译锁在视口里**（`html.is-locked` + `body[data-view=play]`），
-页面本身不滚，只有编辑器、预览、诊断各自内部滚；画廊照常整页滚动。
+用 `hxs_alloc` 分配输入缓冲区。源码和数据包各占一个缓冲区。
+编译返回的指针指向四字节小端无符号整数 `n`，随后是 `n` 字节的 UTF-8 JSON。
+用完后用 `hxs_free` 按各自长度释放输入，按 `4 + n` 释放输出。
 
-滚动条只在非编译视图出现，所以编译页要用内边距把那条缝补上，否则切换视图时整页会左右跳半个滚动条
-（Windows 上 7px）。`shell.js` 用一个探针量出真实宽度写进 `--sbw`，`html.is-locked body`
-拿它做 `padding-right`——两个视图的内容宽度因此始终相等。不要改成 `scrollbar-gutter: stable`：
-`overflow: hidden` 下它不保留槽位，两套一起用还会反向补偿 8px。
+### 输入表与变量
+
+数据包是一段 JSON 文本。`{"tables":{"t":"depth\n3\n"},"vars":{"cutoff":2}}`
+把一张表绑定到 `@t`，把整数 `2` 绑定到 `@cutoff`。表名和变量名不能重复。
+`tables` 中每份 TSV 原文由 `helixlang::table::read_value` 读取。
+在 `each @t as @row { … }` 中，`@row:depth` 取得浮点数 `3`，见[读表规则](../spec/data.md#从表格读入的类型)。
+
+`vars` 接受空值、布尔值、带符号 64 位整数、浮点数、文本、数组和记录。数组可以为空或嵌套。
+JSON 整数字面量按整数读取，带小数点或指数的数按浮点数读取。超过 JavaScript 安全整数范围时，
+直接传原始 JSON 文本，避免在调用 `JSON.stringify` 之前丢失精度。
+
+变量或记录字段的值可以用 `{"word":"accent"}`、`{"point":[1,2]}` 和
+`{"polyline":[[1,2],[3,4]]}` 指定绘图类型。作为数组元素的对象一律按记录读取。
+例如 `{"vars":{"rows":[{"word":"A"},null]}}` 中，`first(@rows):word` 得到文本 `"A"`。
+数组里的点直接写成 `[1,2]`。
+
+[多文件图稿](../INTEGRATIONS.md#多文件图稿)用 `entry` 指定源码缓冲区对应的入口文件名，
+`files` 按文件名给出其余文件的源码。传入 `files` 时必须给出 `entry`，不能在 `files` 里重复入口。
+
+若分册或案例旁有同名 TSV，例如 [chart.tsv](../spec/chart.tsv) 或 [gaps.tsv](../topics/gaps.tsv)，
+`tools/gallery.py` 默认把这张表放在该页每张卡片的 `data` 中。
+[按图指定表格](../topics/README.md#添加示例)时，卡片只带指定的表。
+技能包的 [render.mjs](../../skills/helixlang/tools/render.mjs) 将 `--data` 指定的表打包给同一入口。
+[自测](../../skills/helixlang/tools/selftest.mjs)逐字节核对带表格的 SVG。构建与分发见[维护说明](../../skills/helixlang/maintain/README.md)。
+
+### 返回值与源码位置
+
+编译成功时 `has_drawing` 表明源码是否使用了绘图语法。`result` 是带类型和显示文本的对象，
+如 `{"type":"int","text":"9007199254740993"}`，大整数无需转成 JavaScript 浮点数。
+`null` 的对象为 `{"type":"null","text":"null"}`，空文本为 `{"type":"string","text":""}`，
+没有返回值时 `result` 才是 JSON 的 `null`。源码追踪开关不影响计算结果。
+
+追踪编译用 `data-hxs-line` 标出每个图元的来源行，`each` 展开的图元另有 `data-hxs-each-copy`。
+裁切容器对应裁切语句，子项各有来源，嵌套裁切逐层对应，见[源码位置](../spec/rendering.md#源码位置)。
+画廊按卡片缓存本次页面会话中的追踪结果。关闭联动时，卡片恢复数据文件中的普通 SVG。
 
 ## 深浅主题
 
-右上角的按钮切换深浅。没手动选过时跟着系统的 `prefers-color-scheme`，选过一次就记住
-（`localStorage` 的 `helixlang-theme`）。
+手册和画廊右上角的按钮切换深浅主题。未手动选择时，页面跟随系统的 `prefers-color-scheme`。
+手动选择后，浏览器用 `localStorage` 的 `helixlang-theme` 保存设置。
 
-界面颜色全部走 CSS 变量，浅色只是同一套变量换一组值。图不一样：编译器输出的 SVG 里颜色
-已经解析成 sRGB 字面量，所以浅色下要在 `theme.js` 里重映射一次——这是 `src/palette.rs`
-开头明确允许的：
+界面颜色由 CSS 变量给出。手册以图片形式显示原始 SVG。画廊和编辑器在浅色主题下会换算预览的颜色，
+图元的位置和形状保持不变。复制或下载的 SVG 保留编译器输出的颜色。
 
-> A consumer that draws the IR sees resolved sRGB values; it can map them onto its own
-> theme without consulting this table.
+[theme.js](../../site/gallery/theme.js) 的 `colorize()` 分两步处理十六进制颜色。
 
-`theme.js` 里的 `MAP` 覆盖 `data.js` 与 `compare-data.js`（「横评」视图）实际出现的全部颜色
-（含带透明度的 `#rrggbbaa`，只换前六位、保留结尾的透明度）。**形状一个像素都不动，只换颜色**；浅色下的
-取值是"纸变白、墨变深、色相保住、亮度倒过来、饱和度压一点"，渐变两端也顺着翻。
+1. 在 `MAP` 中查找前六位颜色。`#rrggbbaa` 末尾两位透明度保留原值。
+2. 未列在表中的颜色由 `fallback()` 转成 HSL。色相不变，亮度取 `1 − L` 并限制在 0.07 到 0.95，
+   饱和度取 `0.72 × S`，最高为 0.55。结果按原十六进制颜色缓存。
 
-`size-data.js`（代码量视图）里的热力图与螺旋是渐变填充，实测有 973 种插值色，逐个写进表里不现实。
-所以 `colorize()` 有一条兜底：表里没有的颜色，转成 HSL、亮度取反、色相保留、饱和度乘 0.72 并封顶
-0.55，结果按十六进制缓存。表里有的仍走表，行为不变。
+例如 `agreement-01` 的 `#27394c` 和渐变中的许多中间色都用第二步换算。
+`rgb()` 和 `rgba()` 只替换表中列出的颜色。
 
 ## 代码高亮
 
@@ -143,95 +236,21 @@ $ python3 tools/gallery.py --check
 例如 `draw [10,20] | circle(8, fill="warm");` 中，`draw` 是指令，`circle` 构造圆，
 命名参数 `fill` 设置填色。函数实参的类型和用途由编译器判断。
 
-实现是两层叠在一起：`<pre class="hl">` 在下画颜色，`<textarea>` 在上只留光标与选区
-（`color: transparent` + `caret-color`）。所以**两层的字体、行高、内边距、制表位、换行规则
-必须完全一致**，差一项就会整列错位；这几项在 `styles.css` 里由 `#src, .hl` 共享一条规则，
-不要单独给某一边加 padding 或 font。滚动的同步在 `play.js` 的 `syncHighlight()`。
+`<pre class="hl">` 在下层给代码着色，`<textarea>` 在上层显示光标和选区。
+两层在 `styles.css` 中共用 `#src, .hl` 的字体、行高、内边距、制表位和换行规则。
+`syncHighlight()` 同步滚动。源码以换行结尾时，`highlight()` 给下层补一个换行，使末行与输入框对齐。
 
-两个已知的坑，都已在代码里处理：
+`with(clip="window", style=@axis)` 中的 `clip` 和 `style` 按命名参数着色，`@axis` 按变量着色。
+`==` 与 `=>` 前面的词按普通表达式处理。语法颜色取自两套主题各自的 `--tok-` 系列变量。
 
-- 源码以换行结尾时 `<pre>` 不会多出一行，`textarea` 会——`highlight()` 补一个换行对齐。
-- `with(clip="window", style=@axis)` 中的 `clip` 和 `style` 按命名参数着色。
-  `@axis` 按变量着色。`==` 与 `=>` 前面的词按普通表达式处理。
-
-颜色全部是 CSS 变量（`--tok-w/k/n/s/v/c`），深浅主题各一套，切换时不需要重画。
-
-画廊卡片和编辑器共用着色器。`app.js` 的 `cardHTML` 先给整段源码着色，再分行。
-跨行的 SVG 路径、Newick 文本和普通字符串在换行处各自闭合并重新打开颜色标签。
+`play.js` 在 `app.js` 前加载，给编辑器和画廊提供同一个 `window.HelixHL`。
+画廊的 `cardHTML` 先给整段源码着色，再分行。跨行的 SVG 路径、Newick 文本和普通字符串
+在换行处各自闭合并重新打开颜色标签。
 
 `tools/gallery.py` 从代码提取图形和指令，跳过字符串、注释和变量。标签按第一次出现的顺序排列。
 `chart` 的系列、`project` 的对象和节点上的正文跟着所在图形分类。每张卡片都用 `draw`，
 因此筛选栏省去这个共同的标签。
 
-它挂在 `window.HelixHL` 上，所以 **`play.js` 必须排在 `app.js` 前面**——画廊首屏渲染时就要用。
-`index.html` 里的加载顺序是有意的：`shell` → `theme` → `data` → `play` → `app`，别按字母顺手排。
-
-## 在线编译
-
-在编辑器输入 `10 as @x; @x + 1`，右边显示返回值 `11` 和类型 `int`。把末尾改成 `@x + 1;`，
-右边显示「无返回值」。含绘图语句的程序可在预览下方显示返回值。复制和下载只取图形。
-
-`play.js` 异步编译 wasm 模块，再把它交给 `play-worker.js` 实例化和运行。
-wasm 编译在 Web Worker 里执行，页面线程可以继续编辑和导航；发起新编译时会终止尚未完成的旧任务，
-用同一份已编译 wasm 模块启动新 worker。返回后的 SVG 仍在页面线程处理和显示。没有后端，代码不出本机。ABI 提供
-`hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_compile_with_data` /
-`hxs_compile_traced_with_data` / `hxs_free`，返回值是 `[u32 长度][UTF-8 JSON]`，
-带 `_with_data` 的两个入口都使用独立的图稿缓冲区和数据缓冲区。约定见 [WASM 入口](../../skills/helixlang/maintain/wasm/src/lib.rs)。
-
-编译成功时 `has_drawing` 表明源码是否使用了绘图语法。`result` 是带类型和显示文本的对象，
-如 `{"type":"int","text":"9007199254740993"}`，大整数无需转成 JavaScript 浮点数。
-`null` 的对象为 `{"type":"null","text":"null"}`，空文本为 `{"type":"string","text":""}`，
-没有返回值时 `result` 才是 JSON 的 `null`。源码追踪开关不影响计算结果。
-
-- wasm 文件只取一次，后续编译都在本地运行。同步编译调用不占页面线程；若输入变化后旧编译仍在运行，
-  下一个编译请求会终止旧 worker，避免排队处理过期源码。
-- 模块带着 wasm-bindgen 的导入（`__wbindgen_placeholder__` 等，由依赖树里的 js-sys / web-sys
-  带进来），而 ABI 本身是纯 C。`play-worker.js` 用两个存根命名空间满足导入；编译路径不会调用
-  JS 互操作函数。实例化或编译出错时会在页面上报出来。
-- 数据包是一段受限 JSON：`{"tables":{"名字":"TSV 文本"},"vars":{…}}`。`tables` 用
-  `helixlang::table::read` 读取。`each @t as @row { … }` 逐行处理，字段写成 `@row:depth`。
-  `vars` 接受空值、布尔值、带符号 64 位整数、浮点数、文本、数组和记录。数组可以为空或嵌套。
-  JSON 整数字面量按整数读取，带小数点或指数的数按浮点数读取。超过 JavaScript 安全整数范围时，
-  直接传原始 JSON 文本，避免 `JSON.stringify` 之前就丢失精度。输入表和变量不能重名。
-  变量或记录字段的值可以用 `{"word":"accent"}`、`{"point":[x,y]}` 和 `{"polyline":[[x,y],…]}` 指定绘图类型。
-  作为数组元素的对象一律按记录读取。例如 `{"vars":{"rows":[{"word":"A"},null]}}` 中，
-  `first(@rows):word` 得到文本 `"A"`。数组里的点直接写成 `[x,y]`。
-  若分册或案例旁有同名 TSV，例如 [`chart.tsv`](../spec/chart.tsv) 或 [`gaps.tsv`](../topics/gaps.tsv)，
-  `gallery.py` 默认把这张表放在该页每张卡片的 `data` 中。
-  [按图指定表格](../topics/README.md#添加示例)时，卡片只带指定的表。例如[柱状图](../topics/bar.md)中的双城降雨图只带 `rain`。
-  画廊与在线编译器
-  按是否追踪源码选择 `hxs_compile_with_data` 或 `hxs_compile_traced_with_data`。没有数据包时
-  使用 `hxs_compile` 或 `hxs_compile_traced`。
-  技能包的 [`render.mjs`](../../skills/helixlang/tools/render.mjs) 将 `--data` 指定的表打包给同一入口。
-  [自测](../../skills/helixlang/tools/selftest.mjs)逐字节核对带表格的 SVG，字段类型见[读表规则](../spec/data.md#从表格读入的类型)。
-- 工具条上的「实时」开关：开着时每敲一次键重编译（防抖 200 ms）；关掉后只在点「编译」或
-  按 `Ctrl+Enter` 时编译，改动未编译期间底部状态条会亮一个 `未编译的改动`，编译按钮转为实心。
-  偏好存在 `localStorage`，关一次就记住。
-- 卡片上的「编辑器」把那张图的代码带进在线编译：`#play/<fig id>`。反过来，编辑器里的
-  「来自 …」是一个链接，跳回 `#gallery/<slug>/<fig id>`。
-
-`tests/topics.rs` 和 `verify_golden.mjs` 分别用原生编译器和 WASM 逐字节核对全部画廊插图。
-[添加示例](../topics/README.md#添加示例)中的结构示例只检查能否编译。
-
-构建与分发步骤见[维护说明](https://github.com/wang-q/helixlang/blob/main/skills/helixlang/maintain/README.md)。
-
-## 交互做到哪一步
-
-| 档 | 粒度 | 状态 |
-| --- | --- | --- |
-| L0 | 鼠标进代码块 → 整图发亮；反之亦然；点击可锁定 | 已生效 |
-| L1 | 一行代码 ↔ 一组图形元素 | 在线编译器可选开启，点击图元跳到源码行 |
-| L2 | 单张卡片的行级联动 | 任意卡片的「源码联动」按钮；点击后按行定位代码与图元 |
-
-在线编译器的「源码追踪」开关调用 `hxs_compile_traced`，为每个顶层 IR 图元写入
-`data-hxs-line`；由 `each` 展开的图元另有 `data-hxs-each-copy`。裁切容器内部也按图元分别写入
-来源行（子项指向各自的语句，裁切语句本身是外层容器），嵌套裁切逐层对应。编辑器光标所在行会
-淡化其他图元；悬停图元会暂时切换高亮行，点击图元会把光标移到其源码行。普通 `hxs_compile`
-和下载的 SVG 不带这些属性。映射精度是行级，多个图元由同一语句生成时会一起高亮。
-
-`draw @dot;` 绘制绑定的组。点击其中的图元会跳到这一条 `draw`，同一个组另一次放置的图元不受影响。
-`draw group() { … }` 内的子语句各自保留行号，属性名与迭代序号见[源码位置](../spec/rendering.md#源码位置)。
-
-画廊每张卡片都可以按需请求追踪编译，结果按卡片缓存到当前页面会话；首次点击按钮时编译，
-之后切换联动复用缓存。追踪编译含裁切、阴影与 `each` 的卡片都按层输出对应属性；关闭联动恢复
-数据文件中的普通 SVG。带数据的卡片同时把 `data` 传给 `hxs_compile_traced_with_data`。
+编辑器、预览和诊断区各自滚动，画廊按整页滚动。`shell.js` 量出滚动条的宽度写进 `--sbw`。
+在线编译视图锁定页面滚动时，`html.is-locked body` 用这段宽度补右内边距，使切换视图前后内容等宽。
+再用 `scrollbar-gutter` 留出滚动条位置会重复补偿。

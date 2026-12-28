@@ -2,6 +2,7 @@
 
 日常构建在 HelixLang 根目录运行 `cargo build --locked`。
 日常改动按[测试范围](#测试范围)选择用例，发行前按[检查清单](#发布前核对)逐项运行。
+工作流运行后，按[推送与发布后核对](#推送与发布后核对)查看结果。
 
 - [绘图问题排查与经验](../LESSONS.md)说明如何区分输入、分组、系列组装和写出的开销。
 - [HelixExpr 与绘图宿主](helixexpr.md)核对公共程序、命令行、表格输入、构建开销和浏览器内存。
@@ -113,7 +114,8 @@ $ python3 tools/gallery.py --check
 - 比较版本时使用相同的数据、字体与输出尺寸。除[上述用例](#测试范围)外，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 - [特性检查](../../tools/check_features.py)构建命令行、最小库、带 PNG 的库和 WASM，核对各自的依赖。
   [站点构建](../../tools/pages.py)生成[手册和画廊](../gallery/README.md#站点怎么来的)，调用[打包脚本](../../tools/package_wasm.py)生成编译器和技能包。
-  [手册测试](../../tools/test_manual.mjs)核对小节、示例、插图和数据表，[网页工作线程](../../tools/test_gallery.mjs)重新编译每张图。
+  [文档检查](../../tools/handbook.py)核对 `docs/` 下全部 Markdown 的本地链接和小节引用。
+  [手册测试](../../tools/test_manual.mjs)核对目录、小节、标准库用法与图例链接、插图和数据表，[网页工作线程](../../tools/test_gallery.mjs)重新编译每张图。
   最后一条命令用工作目录里的文档核对 `target/pages/gallery/data.js`。
 
 在没有同级 HelixExpr 源码的检出目录中运行以下命令。
@@ -124,3 +126,14 @@ $ cargo package --locked -p helixlang
 $ version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
 $ cargo test --locked --manifest-path "target/package/helixlang-$version/Cargo.toml"
 ```
+
+## 推送与发布后核对
+
+- 在[构建工作流](../../.github/workflows/build.yml)的 `package` 中查看命令行、最小库、带 PNG 的库和 WASM 四种构建，以及解包后的测试结果。
+- 在 `test (ubuntu-24.04)` 中查看[浏览器字体报告](../../tools/check_svg_fonts.py)。
+  Firefox 打开的 `embed.svg` 和 `subset.svg` 都应报告 `loaded`，选中的文字为 `Base composition (%)`，字宽差不超过 0.1 像素。
+  [跨格式像素检查](rendering.md#跨格式像素检查)失败时，下载 `render-failure` 附件核对差异。
+- 主分支更新后，在[站点工作流](../../.github/workflows/pages.yml)核对手册、画廊和技能包的构建结果及站点部署状态。
+  页面改动的浏览器核对步骤见[构建与核对](../gallery/README.md#构建与核对)。
+- 发布时查看[发行工作流](../../.github/workflows/publish.yml)中 Linux、macOS 和 Windows 的 `Verify the packaged CLI` 日志，
+  确认解包后可以用单个可执行文件出图，核对内容见[内置标准库与单文件发行](hxs-libraries.md#内置标准库与单文件发行)。

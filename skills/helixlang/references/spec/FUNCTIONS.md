@@ -1163,6 +1163,9 @@ draw chart([0,0],[200,100])
 下表中的函数都按位置传参。只用一组时可以先写 `@plot:stat as @stat;`，然后调用 `@stat:bin(…)`。
 在 `each` 中反复取同一个函数时，把 `@plot:position:jitter as @jitter;` 写在循环外。
 
+各组表格的「结果」链接到[标准库用法](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#绘图标准库的用法)中的参数说明，「图例」链接到对应的图稿。
+例如 `linear_bands` 的结果中有两种区间。[回归图](https://github.com/wang-q/helixlang/blob/main/docs/topics/regression.md#区分均值和单次预测)的内带表示均值区间，较宽的外带表示单次观测的预测区间。
+
 | 输入和任务 | 函数组 |
 | --- | --- |
 | 整理记录、分组、划分连续段 | [data](#数据整理-data) |
@@ -1177,133 +1180,133 @@ draw chart([0,0],[200,100])
 
 ### 数据整理 data
 
-| 调用 | 结果 |
-| --- | --- |
-| `@plot:data:rows(columns,rows)` | 按列名和各行的值组成[记录数组](data.md#在图稿中写表) |
-| `@plot:data:split(rows,styles,g)` | 按样式表的 `key` 次序列出有数据的组，每组有 `style` 和 `rows` |
-| `@plot:data:runs(rows,valid)` | 按原顺序保留满足条件的连续段 |
-| `@plot:data:p_score(p)` | 概率的负常用对数 |
-| `@plot:data:effect_class(effect,p,cut,alpha)` | 按效应量和概率阈值返回 −1、0 或 1 |
+| 调用 | 结果 | 图例 |
+| --- | --- | --- |
+| `@plot:data:rows(columns,rows)` | 按[列名和各行的值](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#单点组排在图例第一行)组成[记录数组](data.md#在图稿中写表) | [逐年读数](https://github.com/wang-q/helixlang/blob/main/docs/topics/line.md#给每个观测标值) |
+| `@plot:data:split(rows,styles,g)` | 按[样式表](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#按样式分组)的 `key` 次序列出有数据的组，每组有 `style` 和 `rows` | [长表分组](https://github.com/wang-q/helixlang/blob/main/docs/topics/groups.md#长表与样式表) |
+| `@plot:data:runs(rows,valid)` | 按原顺序保留满足条件的[连续段](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#连续段与变宽折线) | [折线缺口](https://github.com/wang-q/helixlang/blob/main/docs/topics/line.md#每年第一季度留空) |
+| `@plot:data:p_score(p)` | 概率的[负常用对数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#显著性与位点) | [火山图](https://github.com/wang-q/helixlang/blob/main/docs/topics/volcano.md#同时判断两个阈值) |
+| `@plot:data:effect_class(effect,p,cut,alpha)` | 按[效应量和概率阈值](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#显著性与位点)返回 −1、0 或 1 | [双阈值分类](https://github.com/wang-q/helixlang/blob/main/docs/topics/volcano.md#同时判断两个阈值) |
 
 ### 统计 stat
 
-| 调用 | 结果 |
-| --- | --- |
-| `@plot:stat:bin(xs,edges)` | 区间下界 `x`、上界 `upper` 和计数 `y`，保留空箱 |
-| `@plot:stat:bin_density(xs,edges)` | 同样的区间，`y` 为计数除以样本数和箱宽 |
-| `@plot:stat:hexbin(points,r)` | 每个非空六边形的中心横纵坐标和计数 |
-| `@plot:stat:smooth_grid(matrix)` | 沿两轴平滑后的数值矩阵 |
-| `@plot:stat:contour_grid(rows,dx,dy)` | 等距数值网格拆成的三角形，每个顶点保留读数 |
-| `@plot:stat:isolines(mesh,level)` | 指定高度上的等值线段 |
-| `@plot:stat:isoband(mesh,lo,hi)` | 两个高度之间的多边形分片 |
-| `@plot:stat:quantile(xs,p)` | 按 `(n−1) × p` 插值的样本分位数 |
-| `@plot:stat:five(xs)` | 最小值、下四分位数、中位数、上四分位数、最大值 |
-| `@plot:stat:boxplot(xs)` | `five` 的首尾取须端，`outliers` 单列离群值 |
-| `@plot:stat:normal_quantile(p)` | 标准正态分布的分位数 |
-| `@plot:stat:qq(xs,quantile)` | 逐个配对的理论分位数和有序观测值 |
-| `@plot:stat:ecdf(xs)` | 每个不同读数和不超过它的观测比例 |
-| `@plot:stat:kde(xs,grid,h)` | 指定位置和带宽的一维高斯核密度 |
-| `@plot:stat:kde2d(xs,ys,gx,gy,hx,hy)` | 二维高斯核密度矩阵，行对应纵坐标 |
-| `@plot:stat:ridge_curve(xs,grid,h,scale)` | 网格位置和按倍率换算的密度高度 |
-| `@plot:stat:linear(xs,ys)` | 带截距的一元最小二乘模型，保留逐行诊断所需的值 |
-| `@plot:stat:linear_bands(model,grid,critical)` | 网格上的拟合值、均值区间和预测区间 |
-| `@plot:stat:diagnostics(model)` | 按原行序给出拟合值、残差、杠杆值、标准化残差和 Cook 距离 |
-| `@plot:stat:loess(xs,ys,grid,span)` | 局部线性平滑在网格上的估计值 |
-| `@plot:stat:agreement(a,b)` | 每对的均值和差值、平均差与一致性界限 |
-| `@plot:stat:cor(cols)` | 各列的相关系数矩阵，涉及常数列的位置为 `null` |
-| `@plot:stat:regions(sets)` | 各种集合归属组合及其成员数 |
-| `@plot:stat:stage_rates(values)` | 相邻两阶段的比值，分母为零时为 `null` |
-| `@plot:stat:km(data)` | 按随访时间排列的风险人数、事件、删失、生存率和区间 |
-| `@plot:stat:risk(rows,ticks)` | 从 `km` 的结果查各时刻刚开始时的风险人数 |
+| 调用 | 结果 | 图例 |
+| --- | --- | --- |
+| `@plot:stat:bin(xs,edges)` | 区间下界 `x`、上界 `upper` 和[计数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) `y`，保留空箱 | [两种箱宽](https://github.com/wang-q/helixlang/blob/main/docs/topics/histogram.md#同一列换两种箱宽) |
+| `@plot:stat:bin_density(xs,edges)` | 各箱的密度 `y` 等于计数除以[样本数与箱宽的乘积](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) | [不等宽分箱](https://github.com/wang-q/helixlang/blob/main/docs/topics/histogram.md#不等宽区间与核密度) |
+| `@plot:stat:hexbin(points,r)` | 每个非空六边形的[中心横纵坐标和计数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#六边形分箱) | [六边形归属](https://github.com/wang-q/helixlang/blob/main/docs/topics/hexbin.md#逐点核对归属) |
+| `@plot:stat:smooth_grid(matrix)` | 沿两轴[平滑](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布)后的数值矩阵 | [邻格分摊](https://github.com/wang-q/helixlang/blob/main/docs/topics/heatmap.md#测量值在邻格之间分摊) |
+| `@plot:stat:contour_grid(rows,dx,dy)` | 等距数值网格拆成的[三角形](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#向量与标量场)，每个顶点保留读数 | [斜面网格](https://github.com/wang-q/helixlang/blob/main/docs/topics/contours.md#在已知斜面上找交点) |
+| `@plot:stat:isolines(mesh,level)` | 指定高度上的[等值线段](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#向量与标量场) | [斜面交点](https://github.com/wang-q/helixlang/blob/main/docs/topics/contours.md#在已知斜面上找交点) |
+| `@plot:stat:isoband(mesh,lo,hi)` | 两个高度之间的[多边形分片](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#向量与标量场) | [等值区填色](https://github.com/wang-q/helixlang/blob/main/docs/topics/contours.md#用同一份网格填色和描边) |
+| `@plot:stat:quantile(xs,p)` | 按 `(n−1) × p` 插值的[样本分位数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) | [分位数分色](https://github.com/wang-q/helixlang/blob/main/docs/topics/heatmap.md#按排序位置分色) |
+| `@plot:stat:five(xs)` | 最小值、[下四分位数、中位数、上四分位数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布)、最大值 | [五次实验](https://github.com/wang-q/helixlang/blob/main/docs/topics/boxes.md#五次实验的全距) |
+| `@plot:stat:boxplot(xs)` | `five` 的首尾取[须端](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布)，`outliers` 单列离群值 | [箱须与离群值](https://github.com/wang-q/helixlang/blob/main/docs/topics/boxes.md#须端取围栏内最远的观测) |
+| `@plot:stat:normal_quantile(p)` | [标准正态分布](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分位数与累计比例)的分位数 | [正态分位数](https://github.com/wang-q/helixlang/blob/main/docs/topics/quantiles.md#对照标准正态分位数) |
+| `@plot:stat:qq(xs,quantile)` | 逐个配对的[理论分位数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分位数与累计比例)和有序观测值 | [QQ 图](https://github.com/wang-q/helixlang/blob/main/docs/topics/quantiles.md#对照标准正态分位数) |
+| `@plot:stat:ecdf(xs)` | 每个不同读数和[不超过它的观测比例](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分位数与累计比例) | [并列观测](https://github.com/wang-q/helixlang/blob/main/docs/topics/quantiles.md#在并列值处一次跳完) |
+| `@plot:stat:kde(xs,grid,h)` | 指定位置和带宽的[一维高斯核密度](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) | [直方图与密度](https://github.com/wang-q/helixlang/blob/main/docs/topics/histogram.md#不等宽区间与核密度) |
+| `@plot:stat:kde2d(xs,ys,gx,gy,hx,hy)` | [二维高斯核密度](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#二维密度与联合分布)矩阵，行对应纵坐标 | [联合分布](https://github.com/wang-q/helixlang/blob/main/docs/topics/joint.md#在网格上估计联合密度) |
+| `@plot:stat:ridge_curve(xs,grid,h,scale)` | 网格位置和按[倍率换算](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#离散点与密度层)的密度高度 | [山脊图](https://github.com/wang-q/helixlang/blob/main/docs/topics/ridges.md#看同一组里的两个峰) |
+| `@plot:stat:linear(xs,ys)` | 带截距的[一元最小二乘模型](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#线性回归与诊断)，保留逐行诊断所需的值 | [分组拟合](https://github.com/wang-q/helixlang/blob/main/docs/topics/regression.md#按组拟合) |
+| `@plot:stat:linear_bands(model,grid,critical)` | 网格上的拟合值、[均值区间和预测区间](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#线性回归与诊断) | [两种区间](https://github.com/wang-q/helixlang/blob/main/docs/topics/regression.md#区分均值和单次预测) |
+| `@plot:stat:diagnostics(model)` | 按原行序给出拟合值、残差、[杠杆值](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#线性回归与诊断)、标准化残差和 Cook 距离 | [杠杆与影响](https://github.com/wang-q/helixlang/blob/main/docs/topics/diagnostics.md#区分杠杆值和影响大小) |
+| `@plot:stat:loess(xs,ys,grid,span)` | [局部线性平滑](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#局部线性平滑)在网格上的估计值 | [窗口大小](https://github.com/wang-q/helixlang/blob/main/docs/topics/loess.md#改变窗口大小) |
+| `@plot:stat:agreement(a,b)` | 每对的均值和差值、平均差与[一致性界限](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#配对差与一致性界限) | [平均偏移](https://github.com/wang-q/helixlang/blob/main/docs/topics/agreement.md#同一量程上的平均偏移) |
+| `@plot:stat:cor(cols)` | 各列的[相关系数矩阵](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#成对统计与共享尺度)，涉及常数列的位置为 `null` | [常数列](https://github.com/wang-q/helixlang/blob/main/docs/topics/matrix.md#区分零相关和没有定义) |
+| `@plot:stat:regions(sets)` | 各种[集合归属组合](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#集合与流量)及其成员数 | [七个区域](https://github.com/wang-q/helixlang/blob/main/docs/topics/sets.md#三个集合的七个区域) |
+| `@plot:stat:stage_rates(values)` | [相邻两阶段的比值](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#平行坐标与阶段)，分母为零时为 `null` | [转化率](https://github.com/wang-q/helixlang/blob/main/docs/topics/stages.md#从上一级求转化率) |
+| `@plot:stat:km(data)` | 按随访时间排列的风险人数、事件、删失、[生存率和区间](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#生存率与风险人数) | [删失标记](https://github.com/wang-q/helixlang/blob/main/docs/topics/survival.md#在跳跃后标出删失) |
+| `@plot:stat:risk(rows,ticks)` | 从 `km` 的结果查各时刻刚开始时的[风险人数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#生存率与风险人数) | [两组人数表](https://github.com/wang-q/helixlang/blob/main/docs/topics/survival.md#按相同月份列出两组人数) |
 
 ### 位置调整 position
 
-| 调用 | 结果 |
-| --- | --- |
-| `@plot:position:jitter(i,half)` | 由行号确定的可重复偏移 |
-| `@plot:position:stack_points(keys,sign)` | 每个键内从 1 或 −1 开始的有向序号，恢复原行序 |
-| `@plot:position:swarm(ys,diameter,half)` | 按直径避让后的横向偏移，恢复原行序 |
-| `@plot:position:stack_area(layers)` | 逐列累加的 `x`、`low` 和 `high`，可传给 [`area`](#area) |
-| `@plot:position:normalize_area(layers)` | 各层上下界除以该列总和后的选项 |
-| `@plot:position:spread(ys,gap,lo,hi)` | 在给定范围内排开的文字中心，`ys` 为 `null` 时返回 `null` |
-| `@plot:position:labels(ys,lo,hi,gap)` | 同样的排字方法，要求数组，间距放在末尾 |
+| 调用 | 结果 | 图例 |
+| --- | --- | --- |
+| `@plot:position:jitter(i,half)` | 由行号确定的[可重复偏移](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度) | [抖动图](https://github.com/wang-q/helixlang/blob/main/docs/topics/swarm.md#按行号打散) |
+| `@plot:position:stack_points(keys,sign)` | 每个键内从 1 或 −1 开始的[有向序号](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)，恢复原行序 | [同龄人数](https://github.com/wang-q/helixlang/blob/main/docs/topics/scatter.md#同龄人数向两侧累计) |
+| `@plot:position:swarm(ys,diameter,half)` | [按直径避让](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#离散点与密度层)后的横向偏移，恢复原行序 | [蜂群图](https://github.com/wang-q/helixlang/blob/main/docs/topics/swarm.md#按直径腾出空位) |
+| `@plot:position:stack_area(layers)` | [逐列累加](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#面积堆叠)的 `x`、`low` 和 `high`，可传给 [`area`](#area) | [累计面积](https://github.com/wang-q/helixlang/blob/main/docs/topics/area.md#重叠和累计) |
+| `@plot:position:normalize_area(layers)` | 各层上下界[除以该列总和](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#面积堆叠)后的选项 | [百分比面积](https://github.com/wang-q/helixlang/blob/main/docs/topics/area.md#从总数换算百分比) |
+| `@plot:position:spread(ys,gap,lo,hi)` | 在给定范围内排开的[文字中心](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#连续段与变宽折线)，`ys` 为 `null` 时返回 `null` | [两列文字](https://github.com/wang-q/helixlang/blob/main/docs/topics/line.md#两个年份分别排字) |
+| `@plot:position:labels(ys,lo,hi,gap)` | 同样的[排字方法](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#显著性与位点)，要求数组，间距放在末尾 | [火山图标注](https://github.com/wang-q/helixlang/blob/main/docs/topics/volcano.md#把相近的标签分列排开) |
 
 ### 几何对象 geom
 
-| 调用 | 结果 |
-| --- | --- |
-| `@plot:geom:dot(ink,r)` | 局部原点处的实心圆标记组 |
-| `@plot:geom:barred(ink,r,half)` | 带水平短线的圆标记组 |
-| `@plot:geom:trail(points,widths,ink)` | 由各点和各处全宽构造的变宽折线组 |
-| `@plot:geom:tiles(matrix,xedges,yedges)` | 从矩阵和两组边界得到的 [`tile`](#tile) 系列选项 |
-| `@plot:geom:hexagon(center,r)` | 正六边形的六个顶点 |
-| `@plot:geom:box(x,width,ys,ink)` | 给定五个位置的箱体和须线组 |
-| `@plot:geom:violin(x,ys,widths,ink)` | 按各高度处的半宽绘制的闭合轮廓 |
-| `@plot:geom:ridge(points,ink)` | 密度曲线与基线之间的填色和轮廓组 |
-| `@plot:geom:interval(xs,ink)` | 两端和估计位置确定的点区间组 |
-| `@plot:geom:pair(a,b,left,right)` | 两个端点和连接线组成的哑铃 |
-| `@plot:geom:stem(a,b,ink)` | 从起点到带圆点终点的棒棒糖 |
-| `@plot:geom:spark(values,domain,w,h)` | 给定范围和尺寸的迷你折线顶点 |
-| `@plot:geom:bullet(ends,value,target,w,h,ink)` | 分档背景、实测值和目标线组成的子弹图 |
-| `@plot:geom:candle(ys,width,ink)` | 开、高、低、收四个位置构成的烛形组 |
-| `@plot:geom:survival_steps(rows)` | 生存曲线的阶梯顶点 |
-| `@plot:geom:vector_tip(p,uv,k)` | 从起点沿向量移动给定倍数后的终点 |
-| `@plot:geom:barb(bearing,speed,length,ink)` | 按来向和风速排出的风羽组 |
-| `@plot:geom:sectors(angles,radii,ink)` | 一段角度区间内的扇形图元数组 |
-| `@plot:geom:pie(weights,colors,radii)` | 由权重分配角度的饼图或环形图组 |
-| `@plot:geom:rose(layers,colors,radii,limit)` | 按面积累计的等角扇形组 |
-| `@plot:geom:ribbon(edge)` | 桑基图中一条连接带的边界顶点 |
-| `@plot:geom:bridge(edge,r)` | 和弦图中一条连接带的边界顶点 |
+| 调用 | 结果 | 图例 |
+| --- | --- | --- |
+| `@plot:geom:dot(ink,r)` | 局部原点处的[实心圆标记](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#点标记)组 | [圆点](programs.md#静态导入) |
+| `@plot:geom:barred(ink,r,half)` | [带水平短线的圆标记](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#点标记)组 | [散点图例](https://github.com/wang-q/helixlang/blob/main/docs/topics/groups.md#长表与样式表) |
+| `@plot:geom:trail(points,widths,ink)` | 由各点和各处全宽构造的[变宽折线](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#连续段与变宽折线)组 | [月价与线宽](https://github.com/wang-q/helixlang/blob/main/docs/topics/line.md#把月价同时映射到高度和宽度) |
+| `@plot:geom:tiles(matrix,xedges,yedges)` | 从[矩阵和两组边界](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布)得到的 [`tile`](#tile) 系列选项 | [克拉与价格](https://github.com/wang-q/helixlang/blob/main/docs/topics/heatmap.md#钻石价格与克拉数) |
+| `@plot:geom:hexagon(center,r)` | [正六边形](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#六边形分箱)的六个顶点 | [按计数着色](https://github.com/wang-q/helixlang/blob/main/docs/topics/hexbin.md#按计数着色) |
+| `@plot:geom:box(x,width,ys,ink)` | 给定五个位置的[箱体和须线](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布)组 | [五个位置](https://github.com/wang-q/helixlang/blob/main/docs/topics/boxes.md#从五个位置画一个箱) |
+| `@plot:geom:violin(x,ys,widths,ink)` | 按各高度处的半宽绘制的[闭合轮廓](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) | [小提琴与箱体](https://github.com/wang-q/helixlang/blob/main/docs/topics/boxes.md#每条小提琴内叠加一个箱) |
+| `@plot:geom:ridge(points,ink)` | 密度曲线与基线之间的[填色和轮廓](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#离散点与密度层)组 | [双峰密度](https://github.com/wang-q/helixlang/blob/main/docs/topics/ridges.md#看同一组里的两个峰) |
+| `@plot:geom:interval(xs,ink)` | 两端和估计位置确定的[点区间](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#区间与成对标记)组 | [森林图](https://github.com/wang-q/helixlang/blob/main/docs/topics/forest.md#沿对数轴比较比值) |
+| `@plot:geom:pair(a,b,left,right)` | 两个端点和连接线组成的[哑铃](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#区间与成对标记) | [成对比较](https://github.com/wang-q/helixlang/blob/main/docs/topics/paired.md#保留前后次序) |
+| `@plot:geom:stem(a,b,ink)` | 从起点到带圆点终点的[棒棒糖](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#区间与成对标记) | [耗时变化](https://github.com/wang-q/helixlang/blob/main/docs/topics/paired.md#从零起量耗时变化) |
+| `@plot:geom:spark(values,domain,w,h)` | 给定范围和尺寸的[迷你折线](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#迷你图与交易图)顶点 | [表内趋势](https://github.com/wang-q/helixlang/blob/main/docs/topics/micro.md#把趋势放在表格里) |
+| `@plot:geom:bullet(ends,value,target,w,h,ink)` | 分档背景、实测值和目标线组成的[子弹图](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#迷你图与交易图) | [实绩与目标](https://github.com/wang-q/helixlang/blob/main/docs/topics/micro.md#从实绩读到目标) |
+| `@plot:geom:candle(ys,width,ink)` | 开、高、低、收四个位置构成的[烛形](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#迷你图与交易图)组 | [K 线与成交量](https://github.com/wang-q/helixlang/blob/main/docs/topics/stocks.md#交易日与成交量共用日期) |
+| `@plot:geom:survival_steps(rows)` | 生存曲线的[阶梯顶点](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#生存率与风险人数) | [生存曲线](https://github.com/wang-q/helixlang/blob/main/docs/topics/survival.md#在跳跃后标出删失) |
+| `@plot:geom:vector_tip(p,uv,k)` | 从起点沿[向量](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#向量与标量场)移动给定倍数后的终点 | [旋转场](https://github.com/wang-q/helixlang/blob/main/docs/topics/vectors.md#网格上的旋转场) |
+| `@plot:geom:barb(bearing,speed,length,ink)` | 按来向和风速排出的[风羽](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#向量与标量场)组 | [来向与风速](https://github.com/wang-q/helixlang/blob/main/docs/topics/vectors.md#从来向和节数读风羽) |
+| `@plot:geom:sectors(angles,radii,ink)` | 一段角度区间内的[扇形图元](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向坐标)数组 | [满圈与残圈](https://github.com/wang-q/helixlang/blob/main/docs/topics/radar.md#有两项刚好满圈) |
+| `@plot:geom:pie(weights,colors,radii)` | 由权重分配角度的[饼图或环形图](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向坐标)组 | [环内总量](https://github.com/wang-q/helixlang/blob/main/docs/topics/pie.md#在中心标总量) |
+| `@plot:geom:rose(layers,colors,radii,limit)` | [按面积累计](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向坐标)的等角扇形组 | [多层玫瑰图](https://github.com/wang-q/helixlang/blob/main/docs/topics/pie.md#七层共用累计边界) |
+| `@plot:geom:ribbon(edge)` | 桑基图中一条[连接带](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#集合与流量)的边界顶点 | [分流与合流](https://github.com/wang-q/helixlang/blob/main/docs/topics/flows.md#先分流再合流) |
+| `@plot:geom:bridge(edge,r)` | 和弦图中一条[连接带](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#集合与流量)的边界顶点 | [往返流量](https://github.com/wang-q/helixlang/blob/main/docs/topics/flows.md#用弦带表示往返) |
 
 ### 尺度与图例 scale
 
-| 调用 | 结果 |
-| --- | --- |
-| `@plot:scale:axis(xs,log)` | 线性轴或对数轴的范围选项 |
-| `@plot:scale:frame(a,b,x_axis,y_axis)` | 共用范围的图表 `chart` 和取点函数 `x`、`y`、`at` |
-| `@plot:scale:columns(cols,size)` | 各列分别映射到给定边长，常数列取中点 |
-| `@plot:scale:interval(row,domain,size,ratio)` | 区间下端、估计值、上端各自映射后的位置 |
-| `@plot:scale:prices(row,domain,height)` | 四个价格在同一范围内的纵坐标 |
-| `@plot:scale:radius(v,limit,r)` | 圆面积与读数成比例时的半径 |
-| `@plot:scale:sector_radius(v,limit,radii)` | 从内半径起算的扇环面积与读数成比例时的外半径 |
-| `@plot:scale:color(v,domain,colors)` | 等距调色板内插出的颜色 |
-| `@plot:scale:feathers(speed)` | 按风速换算的三角旗、整羽、半羽数量 |
-| `@plot:scale:size_legend(values,limit,r,ink)` | 横排圆样本与原读数组成的图例 |
-| `@plot:scale:color_bar(domain,colors,width)` | 连续色条及两端读数 |
-| `@plot:scale:legend(keys,styles,labels)` | 按样式次序列出实际出现的键和样本的图例 |
+| 调用 | 结果 | 图例 |
+| --- | --- | --- |
+| `@plot:scale:axis(xs,log)` | [线性轴或对数轴](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#数值轴与取点)的范围选项 | [图表坐标轴](chart.md#图表的字体和线宽) |
+| `@plot:scale:frame(a,b,x_axis,y_axis)` | [共用范围](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#数值轴与取点)的图表 `chart` 和取点函数 `x`、`y`、`at` | [轴上取点](chart.md#单独画轴与取点) |
+| `@plot:scale:columns(cols,size)` | [各列分别映射](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#成对统计与共享尺度)到给定边长，常数列取中点 | [散点矩阵](https://github.com/wang-q/helixlang/blob/main/docs/topics/matrix.md#每列共用一种尺度) |
+| `@plot:scale:interval(row,domain,size,ratio)` | [区间下端、估计值、上端](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#区间与成对标记)各自映射后的位置 | [对数轴区间](https://github.com/wang-q/helixlang/blob/main/docs/topics/forest.md#沿对数轴比较比值) |
+| `@plot:scale:prices(row,domain,height)` | 四个价格在[同一范围](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#迷你图与交易图)内的纵坐标 | [平盘与收盘价](https://github.com/wang-q/helixlang/blob/main/docs/topics/stocks.md#平盘和收盘折线) |
+| `@plot:scale:radius(v,limit,r)` | [圆面积](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)与读数成比例时的半径 | [气泡面积](https://github.com/wang-q/helixlang/blob/main/docs/topics/scatter.md#各类灾害共用面积尺度) |
+| `@plot:scale:sector_radius(v,limit,radii)` | 从内半径起算的[扇环面积](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向坐标)与读数成比例时的外半径 | [分组累计](https://github.com/wang-q/helixlang/blob/main/docs/topics/pie.md#用颜色和文字读回合计) |
+| `@plot:scale:color(v,domain,colors)` | [等距调色板](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)内插出的颜色 | [提交次数](https://github.com/wang-q/helixlang/blob/main/docs/topics/scatter.md#一周内的提交) |
+| `@plot:scale:feathers(speed)` | 按风速换算的[三角旗、长羽、短羽](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#向量与标量场)数量，供 `barb` 画风羽 | [65 节风羽](https://github.com/wang-q/helixlang/blob/main/docs/topics/vectors.md#从来向和节数读风羽) |
+| `@plot:scale:size_legend(values,limit,r,ink)` | [横排圆样本](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)与原读数组成的图例 | [圆面积图例](https://github.com/wang-q/helixlang/blob/main/docs/topics/heatmap.md#把格子频数换成圆面积) |
+| `@plot:scale:color_bar(domain,colors,width)` | [连续色条](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)及两端读数 | [月温差](https://github.com/wang-q/helixlang/blob/main/docs/topics/scatter.md#月温差的连续色) |
+| `@plot:scale:legend(keys,styles,labels)` | 按样式次序列出[实际出现的键](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分面与共用图例)和样本的图例 | [共用年份图例](https://github.com/wang-q/helixlang/blob/main/docs/topics/panels.md#六个地点共用一份年份图例) |
 
 ### 坐标 coord
 
-| 调用 | 结果 |
-| --- | --- |
-| `@plot:coord:parallel(values,domains,spacing,height)` | 各独立纵轴上的点，缺失读数保留 `null` |
-| `@plot:coord:radar(values,domains,r)` | 各辐条上按独立量程取出的点 |
-| `@plot:coord:radar_band(low,high)` | 沿外圈顺排、内圈逆排的顶点 |
-| `@plot:coord:slices(weights)` | 从 90° 起顺时针分配的起止角度对 |
-| `@plot:coord:tracks(values,limit,radii,span)` | 各同心轨道的内外半径和起止角度 |
+| 调用 | 结果 | 图例 |
+| --- | --- | --- |
+| `@plot:coord:parallel(values,domains,spacing,height)` | 各[独立纵轴](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#平行坐标与阶段)上的点，缺失读数保留 `null` | [缺测留空](https://github.com/wang-q/helixlang/blob/main/docs/topics/parallel.md#缺测留在原轴) |
+| `@plot:coord:radar(values,domains,r)` | 各辐条上按[独立量程](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向坐标)取出的点 | [多指标雷达图](https://github.com/wang-q/helixlang/blob/main/docs/topics/radar.md#沿各自的量程读数) |
+| `@plot:coord:radar_band(low,high)` | 沿[外圈顺排、内圈逆排](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向坐标)的顶点 | [两条温度带](https://github.com/wang-q/helixlang/blob/main/docs/topics/radar.md#一年中的两条温度带) |
+| `@plot:coord:slices(weights)` | 从 90° 起[顺时针分配](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向坐标)的起止角度对 | [份额与角度](https://github.com/wang-q/helixlang/blob/main/docs/topics/pie.md#按份额分角度) |
+| `@plot:coord:tracks(values,limit,radii,span)` | 各[同心轨道](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向坐标)的内外半径和起止角度 | [三条进度环](https://github.com/wang-q/helixlang/blob/main/docs/topics/radar.md#三条活动进度环) |
 
 ### 布局 layout
 
-| 调用 | 结果 |
-| --- | --- |
-| `@plot:layout:stage_bands(values,width,step)` | 相邻阶段两端连成的梯形顶点 |
-| `@plot:layout:offsets(lengths,gap)` | 固定间隔下各区段的累计起点 |
-| `@plot:layout:sites(groups,gap)` | 每个位点的累计位置、负常用对数与交替色号 |
-| `@plot:layout:raincloud(ys,grid,h,scale,diameter,half)` | 半侧密度轮廓、箱线五点和避让后的样本位置 |
-| `@plot:layout:sankey(n,edges,width,height,gap)` | 节点的位置与上下界、各连接带的端口和厚度 |
-| `@plot:layout:chord(n,edges,gap)` | 节点的圆弧和每条边两端各自的角度区间 |
+| 调用 | 结果 | 图例 |
+| --- | --- | --- |
+| `@plot:layout:stage_bands(values,width,step)` | 相邻阶段两端连成的[梯形顶点](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#平行坐标与阶段) | [阶段漏斗](https://github.com/wang-q/helixlang/blob/main/docs/topics/stages.md#从上一级求转化率) |
+| `@plot:layout:offsets(lengths,gap)` | 固定间隔下各区段的[累计起点](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#显著性与位点) | [空组占位](https://github.com/wang-q/helixlang/blob/main/docs/topics/manhattan.md#保留没有观测的组) |
+| `@plot:layout:sites(groups,gap)` | 每个位点的[累计位置](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#显著性与位点)、负常用对数与交替色号 | [曼哈顿图](https://github.com/wang-q/helixlang/blob/main/docs/topics/manhattan.md#在相同量程上比较峰高) |
+| `@plot:layout:raincloud(ys,grid,h,scale,diameter,half)` | [半侧密度轮廓](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#雨云布局)、箱线五点和避让后的样本位置 | [雨云图](https://github.com/wang-q/helixlang/blob/main/docs/topics/raincloud.md#把原始点放在箱体右边) |
+| `@plot:layout:sankey(n,edges,width,height,gap)` | 节点的位置与上下界、各连接带的[端口和厚度](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#集合与流量) | [桑基图分列](https://github.com/wang-q/helixlang/blob/main/docs/topics/flows.md#按前驱关系确定列) |
+| `@plot:layout:chord(n,edges,gap)` | 节点的圆弧和每条边两端各自的[角度区间](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#集合与流量) | [和弦图](https://github.com/wang-q/helixlang/blob/main/docs/topics/flows.md#用弦带表示往返) |
 
 ### 分面 facet
 
-| 调用 | 结果 |
-| --- | --- |
-| `@plot:facet:grid(a,b,n,columns,gap)` | 从左上开始逐行排出的等大绘图区 |
-| `@plot:facet:wrap(rows,field,a,b,columns,gap)` | 按字段分组后为每个绘图区加入键和原始行 |
-| `@plot:facet:shared(cell,x_axis,y_axis)` | 使用给定范围并隐藏内侧标签的图表 |
+| 调用 | 结果 | 图例 |
+| --- | --- | --- |
+| `@plot:facet:grid(a,b,n,columns,gap)` | 从左上开始逐行排出的[等大绘图区](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分面与共用图例) | [并排绘图](https://github.com/wang-q/helixlang/blob/main/docs/topics/panels.md#一千颗钻石的两种尺度) |
+| `@plot:facet:wrap(rows,field,a,b,columns,gap)` | [按字段分组](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分面与共用图例)后为每个绘图区加入键和原始行 | [六个地点](https://github.com/wang-q/helixlang/blob/main/docs/topics/panels.md#六个地点共用一份年份图例) |
+| `@plot:facet:shared(cell,x_axis,y_axis)` | 使用给定范围并[隐藏内侧标签](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分面与共用图例)的图表 | [四组回归线](https://github.com/wang-q/helixlang/blob/main/docs/topics/panels.md#四条接近的回归线) |
 
 ### 主题 theme
 
-| 调用 | 结果 |
-| --- | --- |
-| `@plot:theme:paper(width,height,size)` | 浅色画幅、背景、衬线字和系列样式 |
-| `@plot:theme:screen(width,height,size)` | 深色画幅、背景、无衬线字和系列样式 |
+| 调用 | 结果 | 图例 |
+| --- | --- | --- |
+| `@plot:theme:paper(width,height,size)` | [浅色画幅](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#画幅和主题)、背景、衬线字和系列样式 | [浅色图表](chart.md#图表的字体和线宽) |
+| `@plot:theme:screen(width,height,size)` | [深色画幅](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#画幅和主题)、背景、无衬线字和系列样式 | [深色图表](chart.md#图表的字体和线宽) |

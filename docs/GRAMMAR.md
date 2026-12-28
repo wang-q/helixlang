@@ -7,7 +7,8 @@
 
 ```text
 .hxs + Vars + Font + 可选的当前行
-  → HelixExpr           能解析完整程序时直接绑定并求值，保留结果和顶层绑定
+  → imports.rs          有静态导入时读取依赖，检查各库，确定入口正文的起点
+  → HelixExpr           正文是完整表达式程序时，绑定并求值，保留结果和顶层绑定
   ↓ 含绘图扩展时
   → tokens.rs           识别记号、范围和配对的分隔符
   → drawing.rs          划分绘图块，同一层的计算交给 HelixExpr 作为一个程序执行
@@ -23,13 +24,25 @@
 
 这些模块在 [src/syntax/parse/](../src/syntax/parse/) 下。`parse::parse_with`
 接收原文、`&Vars` 和 `&Font`，返回原图稿行号下的 `Vec<Stmt>`。
-`parse::parse_subset` 使用内置字体和空的外部输入。编译器调用同一目录的 `prepare`，
+`parse::parse_subset` 使用内置字体和空的外部输入。编译器通过 `parse::prepare` 等入口
 同时取得程序返回值、顶层绑定、原始输入和行号映射。没有绘图原文时跳过绘图文法。
 `src/syntax/vars/` 提供输入转换和标签格式。
 
+### 静态导入与入口正文
+
+单源码入口用 `Drawing::import_start` 检查开头的两个记号 `import` 和 `(`，遇到导入时由
+[`imports::standalone`](../src/syntax/parse/imports.rs)加载内置库。
+[多文件入口](../src/compile/files.rs)先读取导入声明，项目文件由文件表或加载器提供。
+没有导入声明时，两种入口都用 `Drawing::run_plain` 读取整份图稿。
+
+有导入时，`imports::evaluate` 检查输入名和依赖，用 `entry_program` 尝试将导入声明之后的正文读成完整表达式程序。
+若能读成完整程序，`Drawing::run_body` 一次绑定整个正文。若含绘图语句，则先划分语句块，在 `Stage::Bind` 下逐块检查。
+绑定成功后，`Drawing::initialize` 按[依赖次序](spec/programs.md#静态导入)初始化库，把各库的返回值绑定到导入别名。随后执行正文。
+库初始化、跨文件函数调用、入口表达式和绘图参数共用一份 `WorkBudget`。
+
 ## 词法与语句
 
-先用 HelixExpr 的 `embed::Source` 对整份图稿分词，再用 `program_with_registry` 尝试读取完整程序。
+没有导入时，先用 HelixExpr 的 `embed::Source` 对整份图稿分词，再用 `program_with_registry` 尝试读取完整程序。
 解析成功后只绑定和执行一次。缺少输入或求值失败时就地报错。
 公共库可消去成对的冗余圆括号，纯计算不受绘图块嵌套限制。
 `eval.rs` 用 `bind_scoped` 分别传入当前行、宿主输入和外层局部名字。列号和带引号的流名字保留原来的输入位置，
@@ -62,12 +75,14 @@
 `Drawing::split` 为每个作用域建立一个 `Block`。相邻的表达式语句由 `expression_run`
 记为一段。同层各段的原文范围一起交给 `Source::sequence_in`，按一个程序检查调用、绑定输入和计算工作量。
 `Expression::declarations` 给出各段新增和替换的名字以及已知的函数参数个数。
-`Program::eval_segments_with` 依次给出这些名字的值，最后一段还可给出程序返回值。
+`Program::eval_segments_in` 依次给出这些名字的值，最后一段还可给出程序返回值。
+纯计算文件用 `Program::eval_bindings_in` 一次取得结果和绑定。两者都由 [`Drawing::with_work`](../src/syntax/parse/eval.rs) 传入额度。
+没有导入时，每次独立求值各用一份额度。
 
-纯计算文件用 `Program::eval_bindings_with` 一次取得结果和绑定。两种入口都直接读取绑定，
-避免额外求值或增加数组深度。例如 `str:len(fmt("%(:999974)中中",0)) as @n;` 得到 999976，
-再求一次 `[@n]` 就会超过工作量上限。深度为 96 的数组也不能再套一层，
-见[顶层和循环内的边界测试](../tests/expressions.rs)。
+直接读取绑定可以避免额外求值或增加数组深度。例如 `str:len(fmt("%(:999974)中中",0)) as @n;`
+把 999976 绑定到 `@n`。在同一程序末尾加上 `[@n]` 后，原生默认额度下返回 `[999976]`，
+总扣费为 1,000,003。用 `--work-limit 1000000` 运行时，求数组的这一步超限。
+深度为 96 的数组也不能再套一层。见[求值工作量](spec/output.md#求值工作量)和[边界测试](../tests/expressions.rs)。
 
 `Drawing::expand` 按原次序把绑定交给各条绘图语句。后来重绑同名变量时，先前语句持有的表仍然有效。
 例如 `1 as @x; draw circle([@x,0],2); 3 as @x;` 中的圆心横坐标为 1。
@@ -174,8 +189,10 @@ HelixExpr 定位。只要出现错误，入口就不返回部分语法树。
 诊断使用原文行号与字符列。每个保留的语句片段记下原文起点和循环序号。
 同一条语句展开多次时，解析器按不同的内部行号区分各份。`pictures.rs` 为注册图块的每个实例补记
 定义处和调用处。`compile/source.rs` 在生成诊断和图元来源时把行号换回原文件位置。
-所有表达式共用原图稿中的字节位置和本次编译的 `source_id`。函数报错时通过
-`Arc::ptr_eq` 核对定义是否属于本次编译。外部函数即使使用同名标签，也只定位到图稿中的调用处。
+同一份源码的表达式共用 `source_id`，字节位置相对于该文件。导入图中的每个文件有自己的 `source_id`。
+函数报错时，`Arc::ptr_eq` 核对定义和各层调用是否属于本次编译，再用对应文件的原文换算行列。
+从外部传入的函数即使使用同名标签，也只定位到当前图稿中能确认的调用处。
+不同入口怎样报告文件名和行列见[跨文件的错误位置](spec/diagnostics.md#跨文件的错误位置)。
 
 ## 测试
 

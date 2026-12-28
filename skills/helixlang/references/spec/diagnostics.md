@@ -22,6 +22,20 @@ draw text([0,0],"标注") | with(colorr="warm");
 `colorr` 的首字母在第 30 列。“标注”占两列。改成 `color` 后图稿可以绘制。
 拼写相近时可以附带建议，建议不参与错误类别的判定。
 
+## 跨文件的错误位置
+
+[静态导入](programs.md#静态导入)的库函数出错时，先看定义位置，再沿消息中的 `called at` 查调用位置。
+[多文件入口](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#多文件图稿)可以直接报告库中的行列。
+例如[跨文件调用测试](https://github.com/wang-q/helixlang/blob/main/tests/imports.rs)在 `main.hxs` 的第 2 行执行 `draw @f(42);`。
+`lib.hxs` 中的函数把这个数用作圆的填色。首条诊断指向 `lib.hxs` 第 2 行第 3 列的 `fill`，
+`called at main.hxs:2:6` 指向传入数值的 `@f`。
+
+单源码入口可以导入内置库。库内出错时，行列指向入口中导入该库的路径，消息保留库内位置和调用位置。
+例如[点标记测试](https://github.com/wang-q/helixlang/blob/main/tests/standard_library.rs)把 `@m:geom:dot('accent',3)` 的颜色改成 `'not-a-color'`。
+诊断指向第 2 行 `import('plot.hxs')` 中的左引号（第 8 列）。消息中的 `std:geom/marks.hxs:1:29`
+指向构造圆时的 `fill`，`called at hxs:3:17` 指向图稿中调用 `dot` 的位置。
+导入项目相对路径时，需要文件表、加载器或命令行提供源码。
+
 ## 检查顺序
 
 1. 语法错误指向出错的符号。缺失分隔符可能影响后续语句的划分。解析器可以继续收集诊断，已报错的程序仍然失败。

@@ -6,7 +6,7 @@
 | 输入与目标 | 已验证的写法 | 核对范围 |
 | --- | --- | --- |
 | 记录数组，按文本键取组 | [`data:split`](../INTEGRATIONS.md#按样式分组)按样式顺序返回各组原始行 | [1024 行、1024 组](hxs-libraries.md#分组库验收)只核对取组。8192 行、32 组另核对完整图稿 |
-| 数值表，绘制内置散点 | [按表名分组](../INTEGRATIONS.md#分组绘制数值表)，坐标通过 `--columns` 传入 | 三张表共百万行，按系列次序逐点核对中心 |
+| 数值表，绘制内置散点 | [按表名分组](../INTEGRATIONS.md#分组绘制数值表)，坐标通过 `--columns` 传入 | [三张表共百万行](#三张数值表共用两种样式)，按系列次序逐点核对中心 |
 | 混合长表，绘制同一幅散点图 | [制表示例](../INTEGRATIONS.md#从一张混合长表绘制分组散点)按三个指定名称拆表 | 百万行 PNG 与预拆表输出逐字节相同。HXS 只处理表名与样式 |
 
 ## 先界定百万点
@@ -159,6 +159,40 @@ Rust 调用方把 `table::read_columns(text)` 的结果放进 `Var::Columns("sam
 表达式看到的值是文本。定义 `t => chart([0,0],[240,120]) | scatter(data=@t,x="x",y="y")` 的库只把实参放进返回值。主图绘制这个值时，编译器在本次输入里查找同名数值表。传入记录数组时仍逐行读取字段。形参和外部输入同名时，按形参取值。
 
 这里的名称公开给整幅图及其库。库可以写出已知表名，即使调用方没有把该表名作为实参传入。宿主应当只登记允许整幅图使用的表。文本没有打开文件的权限，查找范围也不包括以 `--data` 读入的记录。普通表达式和导入图的求值额度保持原值。
+
+### 三张数值表共用两种样式
+
+按[分组散点配方](../INTEGRATIONS.md#分组绘制数值表)准备 `main.hxs`，再用[混合长表的制表命令](../INTEGRATIONS.md#从一张混合长表绘制分组散点)生成 `long.tsv`。
+从零开始编号，横坐标取行号除以 1000 的余数，纵坐标取整数商。按行号除以 3 的余数依次分给 left、middle 和 right。
+三张表分别有 333,334、333,333、333,333 行，合计 7,780,012 字节，含三行表头。
+
+在仓库根目录用[基线](#可重复的基线)的发行构建运行。第一条计时命令直接读取三张表，第二条从读取长表开始，包含校验和临时拆表。
+
+```sh
+export PATH="$PWD/target/release:$PATH"
+mkdir -p out/scale
+awk -F '\t' 'BEGIN {
+    split("left middle right", names, " ")
+    for (i=1;i<=3;i++) print "x\ty" > ("out/scale/" names[i] ".tsv")
+}
+NR>1 { print $2 "\t" $3 > ("out/scale/" names[(NR-2)%3+1] ".tsv") }' long.tsv
+/usr/bin/time -f '%e s %M KiB' hxs main.hxs --columns out/scale/left.tsv \
+    --columns out/scale/middle.tsv --columns out/scale/right.tsv --profile -o out/scale/grid.png
+/usr/bin/time -f '%e s %M KiB' python3 examples/grouped_grid.py main.hxs out/scale/long.png < long.tsv
+cmp out/scale/grid.png out/scale/long.png
+```
+
+HelixLang 0.4.0 开发版、HelixExpr 0.2.2 和 Python 3.11.11 下，各运行三次，时间和峰值常驻内存分别取中位数。
+临时拆表的内存读数取脚本和子进程各自峰值中的较大值。
+
+| 输入 | 用时（秒） | 峰值常驻内存（KiB） |
+| --- | ---: | ---: |
+| 三张数值表 | 3.64 | 87,912 |
+| 混合长表 | 4.87 | 87,344 |
+
+两份 PNG 均为 1030 × 1026，逐字节相同。直接读三张表时，三次报告均为 `budgets=1 charged=14186 unattributed=2234`。
+其中包含[标准库初始化](hxs-libraries.md#嵌入与初始化次数)。`data:split` 只处理三条带表名的记录，绘制次序是 middle、left、right。
+用 `cargo test --locked --release --test groups_library grouped_grid -- --ignored` 逐点核对中心，并检查总行数增加到 1,000,001 时的报错。
 
 ### 尚未消除的开销
 

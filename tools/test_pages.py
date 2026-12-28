@@ -57,6 +57,23 @@ class HandbookTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Duplicate"):
                 validate_links(docs, [home, page])
 
+    def test_links_in_notes_outside_the_handbook(self):
+        with TemporaryDirectory() as tmp:
+            docs = Path(tmp).resolve()
+            home = docs / "README.md"
+            note = docs / "design/history.md"
+            note.parent.mkdir()
+            home.write_text("# Guide\n## Setup\n", encoding="utf-8")
+            # Historical notes can repeat a heading under different chapters.
+            text = "# History\n## Part one\n### Notes\n## Part two\n### Notes\n"
+            note.write_text(text + "[Setup](../README.md#setup)\n", encoding="utf-8")
+            validate_links(docs, [home])
+            for href in ("../README.md#missing", "#missing", "other.md", "figure.png"):
+                with self.subTest(href=href):
+                    note.write_text(text + f"[Broken]({href})\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "history.md"):
+                        validate_links(docs, [home])
+
     def test_illustrated_sections_have_exactly_one_entry_per_figure(self):
         docs = Path(__file__).resolve().parents[1] / "docs"
         pages, total, errors = build(docs / "topics")
@@ -69,6 +86,8 @@ class HandbookTests(unittest.TestCase):
                              [path.relative_to(docs).as_posix() for path in chapters(docs / folder)])
         self.assertIn("HELIXLANG.md", reference)
         self.assertIn("FUNCTIONS.md", reference)
+        self.assertNotIn("design/README.md", reference)
+        self.assertNotIn("maintenance/README.md", reference)
         for path in (docs / "tutorials").glob("*.png"):
             width, height = reference["tutorials/" + path.stem + ".md"]["preview"]
             self.assertGreater(width, 0)

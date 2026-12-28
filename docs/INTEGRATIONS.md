@@ -162,8 +162,8 @@ assert_eq!(mapped.figure().items.len(), 1);
 ```
 
 `mapped.execution()` 同时保留返回值和图形，`mapped.origins()` 给出各项在入口中的来源。
-失败时每条 `FileDiag` 的 `file` 是项目文件名或标准库名，`diag` 保存字符行列和消息。
-单源码入口返回 `Diag`。标准库内部出错时，行列指向入口的导入路径，消息保留库内定义位置与实际调用位置。
+若调用返回 `Err(errors)`，用 `errors[0].file` 选取源码，再用 `errors[0].diag` 取行列和消息。
+换用单源码入口时，核对[诊断类型](HELIXLANG.md#6-错误与诊断)和[跨文件的错误位置](spec/diagnostics.md#跨文件的错误位置)。
 
 WASM 的 `hxs_compile` 和 `hxs_compile_traced` 直接接受使用标准库的图稿。只需表格或变量时，数据中可省略 `entry` 和 `files`。
 导入项目文件时，`hxs_compile_with_data` 和 `hxs_compile_traced_with_data` 仍用第一块缓冲区传入口正文。
@@ -489,7 +489,7 @@ draw circle(@f:at(10,0),4,fill="warm");
 
 ### 分箱与分布
 
-`@plot:stat:bin(xs,edges)` 和 `@plot:stat:bin_density(xs,edges)` 都返回含 `x`、`upper`、`y` 的选项组。前者的高度为[每箱频数](spec/chart.md#分箱与核密度)，后者除以样本数和各自箱宽，要求样本非空且箱宽有限。画多组时把同一份边界传给各组。
+`@plot:stat:bin(xs,edges)` 和 `@plot:stat:bin_density(xs,edges)` 都返回含 `x`、`upper`、`y` 的选项组。前者的高度为[每箱频数](spec/chart.md#分箱与核密度)，后者将频数除以样本数与该箱宽度的乘积，要求样本非空且箱宽有限。画多组时把同一份边界传给各组。
 
 `@plot:geom:tiles(matrix,xe,ye)` 将矩阵和两列边界按行展开为 `x`、`upper`、`low`、`high`、`tone`。矩阵的列数比横向边界数少一，行数比纵向边界数少一。先用 `@plot:stat:smooth_grid(matrix)` 可在规则网格上平滑。横纵各一次，每个源格按 1∶2∶1 分给左邻、本格、右邻，边缘只在存在的格子间按比例分摊。单格不变。例子见[克拉数和价格](topics/heatmap.md#钻石价格与克拉数)。
 
@@ -532,7 +532,9 @@ draw circle(@f:at(10,0),4,fill="warm");
 
 `@plot:geom:vector_tip([x,y],[u,v],k)` 返回加上 k 倍分量的终点，k 为正。
 `@plot:scale:feathers(speed)` 将非负节数就近取整到五节，正中间向上取，返回旗、长羽、短羽的数量。
-`@plot:geom:barb(bearing,speed,length,ink)` 以正北为零，按顺时针的来向角画正长度的杆，返回以站点为原点的组。取整为零时画圈。见[风羽](topics/vectors.md#从来向和节数读风羽)。
+`@plot:geom:barb(bearing,speed,length,ink)` 以正北为零，按顺时针的来向角画正长度的杆，返回以站点为原点的组。
+它调用 `feathers` 分解风速，取整为零时画圈。[风羽图](topics/vectors.md#从来向和节数读风羽)最右侧为 65 节，
+`@plot:scale:feathers(65)` 返回 `[1,1,1]`，杆上有一面旗、一根长羽和一根短羽。
 
 `@plot:stat:contour_grid(rows,dx,dy)` 从原点向右、向上按两个正间距放置矩阵样本。至少两行两列，行长相同，读数有限。
 每格按左下到右上的对角线剖分，返回一组三角形，各顶点保留横坐标、纵坐标和原值。
@@ -727,9 +729,9 @@ draw concat(chart([0,0],[1000,1000],x_axis=options(min=0,max=999),
 
 样式表先列 b 组，图中先画 middle，再按 a 组内的输入次序画 left 和 right。同组的两张表共用颜色，重叠的点按系列次序覆盖。这里的 `@left` 等值是表名，HXS 不会逐行读取坐标。若原表用文本列区分组，需在制表时拆分，保留各表内的行序。
 
-复核百万点时，令 i 从 0 到 999999，横坐标取 i 除以 1000 的余数，纵坐标取整数商。按 i 除以 3 的余数 0、1、2 分别写入 left、middle、right。运行 `cargo test --test groups_library grouped_grid -- --ignored` 可逐点核对中心，并检查总行数增加到 1000001 时的报错。
-
-本机发行构建按上述命令生成 PNG，一次耗时 3.68 秒，峰值常驻内存 87728 KiB。`--profile` 显示表达式求值消耗 1201 个单位，读入数值列和绘制散点的成本另计。该结果只适用于已拆表的输入，不能用来估算对百万条记录直接调用 `@plot:data:split` 的开销。
+`--profile` 计入标准库初始化、三项分组和系列组装。读入数值列、绘制散点和编码 PNG 的成本另计。
+即使三张表合计百万行，传给 `@plot:data:split` 的仍只有三项。直接给它传百万条记录时，求值工作量会随记录数增加。
+两种输入的区别见[记录数组的开销](maintenance/large-data-graphics.md#记录数组的开销)和[百万点分组实测](maintenance/large-data-graphics.md#三张数值表共用两种样式)。
 
 ### 从一张混合长表绘制分组散点
 
@@ -744,7 +746,7 @@ $ python3 examples/grouped_grid.py main.hxs long.png < long.tsv
 
 三种分表名都须出现。脚本要求每行恰有三个非空字段，坐标为有限十进制数，可带指数。未知分表名、非法坐标和非零数下溢为零时报告原表行号。上节图稿每张表只用一次，脚本在三张表合计超过百万行时停止拆表。计入表头，首条超限记录在原表第 1000002 行。若图稿重复引用某张表，编译器仍按引用次数累计行数。脚本退出时清理临时表。
 
-本机用发行构建从读取 `long.tsv` 到写完 PNG 一次用时 4.81 秒，GNU time 报告的最大常驻内存为 88448 KiB。这个数取脚本和子进程各自峰值中的较大值。三张临时表共占 7780012 字节，PNG 与上节预先拆表的结果逐字节相同。
+用这张长表可以[对照预先拆表和临时拆表的结果](maintenance/large-data-graphics.md#三张数值表共用两种样式)，两份 PNG 应逐字节相同。
 
 ## Rust 调用方直接生成图元
 
@@ -944,7 +946,7 @@ SVG 从 `pixelated` 改为 `auto`，PDF 为图像和透明蒙版设置 `Interpol
 `svg::to_print_svg` 和 `pdf::to_pdf_with_rasters` 按[顶层图元下标](spec/output.md#页面与局部位图)插入位图。
 把轴和标签放在图像之后，裁切不影响它们。`svg::to_print_svg_with_subsets` 可同时嵌入 PNG 和文字所需字形。
 
-单页 PDF 用 `pdf::to_pdf`，返回 `Result<Vec<u8>, String>`。图稿编译时的诊断另用 `Diag`。
+单页 PDF 用 `pdf::to_pdf`，返回 `Result<Vec<u8>, String>`。图稿编译失败时见[错误与诊断](HELIXLANG.md#6-错误与诊断)。
 `pdf::to_pdf_with_metadata` 指定标题、作者和主题，`pdf::to_pdf_with_alt` 指定整图的替代文字。
 
 用 `pdf::to_pdf_pages(&[&first, &second])` 按输入顺序合并两份 `Figure`。逐页插入位图或指定替代文字时，

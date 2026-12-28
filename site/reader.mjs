@@ -85,6 +85,9 @@ async function load() {
     if (block.type === "table") {
       const wrapper = element("div", "", "table");
       const table = element("table");
+      if (file === "FUNCTIONS.md" && block.rows[1]?.[0].startsWith("`@plot:")) {
+        table.className = "plot-functions";
+      }
       for (const [i, cells] of block.rows.entries()) {
         const row = table.insertRow();
         for (const cell of cells) row.append(inline(element(i ? "td" : "th"), cell, file));

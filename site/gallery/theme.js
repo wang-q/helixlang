@@ -1,13 +1,5 @@
-// 深浅两套主题。
-//
-// 图是编译器输出的 SVG，颜色已经解析成 sRGB 字面量，所以"跟着主题变"必须在
-// 这里做一次重映射。这是编译器自己允许的，src/palette.rs 开头写着：
-//
-//   A consumer that draws the IR sees resolved sRGB values; it can map them
-//   onto its own theme without consulting this table.
-//
-// 所以下面这张表不改变任何形状，只换颜色：纸变白，墨变深，色相保住，
-// 亮度倒过来，饱和度压一点——深色底上的霓虹直接搬到白纸上会看不清。
+// SVG colors are resolved sRGB values (see src/palette.rs).
+// Recolor the preview only. Exports keep the compiler's original SVG.
 (function () {
   "use strict";
 
@@ -16,11 +8,11 @@
   var subs = [];
   var current = "dark";
 
-  // 深 → 浅。值取自 data.js 里实际出现的 19 种颜色，不多不少。
+  // Light theme overrides. Other hex colors use fallback().
   var MAP = {
-    "#04060a": "#ffffff", // bg，纸
-    "#f2f7ff": "#10151d", // text，正文墨
-    "#b3d9ff": "#33465c", // 最常见的那一级墨
+    "#04060a": "#ffffff", // bg
+    "#f2f7ff": "#10151d", // text
+    "#b3d9ff": "#33465c", // secondary text
     "#808ca6": "#5d6779", // text_dim
     "#73d9ff": "#0a6f96", // accent
     "#ffb861": "#9a5c00", // warm
@@ -35,39 +27,38 @@
     "#b8c4db": "#6b7a8f",
     "#808080": "#6f6f6f",
     "#f2944d": "#9c5300",
-    // 以下来自「横评」视图的三方对比图（直接 SVG / TikZ 预渲染 / hxs 编译）。
-    // 同样是只换颜色不动形状：亮色压深、深底翻浅、色相保住。带透明度只换前六位。
-    "#00a600": "#0a7d0a", // TikZ 绿
-    "#0c0c0c": "#eceff4", // TikZ 近黑填充 → 浅底
-    "#131822": "#eceff4", // neutral（hxs 与 01 架构）
-    "#1e1e1e": "#dfe4ea", // TikZ 深灰
-    "#4c4cff": "#2a2ac4", // TikZ 玫瑰线蓝紫
-    "#4cffff": "#0b8fa3", // TikZ 青
+    // Comparison samples from SVG, TikZ and HelixLang.
+    "#00a600": "#0a7d0a", // TikZ green
+    "#0c0c0c": "#eceff4", // TikZ near-black fill
+    "#131822": "#eceff4", // neutral in the architecture diagram
+    "#1e1e1e": "#dfe4ea", // TikZ dark gray
+    "#4c4cff": "#2a2ac4", // TikZ rose curve
+    "#4cffff": "#0b8fa3", // TikZ cyan
     "#599ef2": "#2a6fa8", // base_c
     "#59cc85": "#17784a", // base_g
-    "#9e73eb": "#6b3fb5", // base_u（DNA 的 T）
-    "#a040a0": "#7a2a7a", // TikZ 紫
-    "#a0a0a0": "#6f6f6f", // 灰
-    "#a64ca6": "#7a2a7a", // TikZ 洋红
-    "#b9b9b9": "#7a7a7a", // 浅灰
-    "#d9ffff": "#14657f", // 浅青
-    "#e6e6e6": "#8a8f99", // 浅灰块
-    "#ecd9ec": "#6b3f6b", // 浅紫
-    "#f2994d": "#9c5300", // base_a（DNA 的 A）
-    "#ff4c4c": "#b03d27", // TikZ 红
-    "#ff8c19": "#9c5300", // TikZ 橙
-    "#ff9326": "#a35a00", // TikZ 橙（深）
-    "#ffd79a": "#9c5300", // TikZ 浅橙
-    "#ffecd9": "#e8c9a0", // TikZ 极浅橙（背景块）
-    // 渐变的两端：深色上是"亮到纸"，浅色上就该是"暗到纸"，方向跟着翻。
+    "#9e73eb": "#6b3fb5", // base_u (T in DNA)
+    "#a040a0": "#7a2a7a", // TikZ purple
+    "#a0a0a0": "#6f6f6f", // gray
+    "#a64ca6": "#7a2a7a", // TikZ magenta
+    "#b9b9b9": "#7a7a7a", // light gray
+    "#d9ffff": "#14657f", // light cyan
+    "#e6e6e6": "#8a8f99", // light gray block
+    "#ecd9ec": "#6b3f6b", // light purple
+    "#f2994d": "#9c5300", // base_a
+    "#ff4c4c": "#b03d27", // TikZ red
+    "#ff8c19": "#9c5300", // TikZ orange
+    "#ff9326": "#a35a00", // TikZ dark orange
+    "#ffd79a": "#9c5300", // TikZ light orange
+    "#ffecd9": "#e8c9a0", // TikZ orange background
+    // Gradient endpoints for light backgrounds.
     "#ffffff": "#000000",
     "#000000": "#ffffff",
-    // 体量视图里几个与上面差一位的同色。
-    "#040609": "#ffffff", // bg（热力图）
+    // Nearby shades in the code size samples.
+    "#040609": "#ffffff", // heatmap background
     "#9e72ea": "#6b3fb5", // base_u
     "#59cc84": "#17784a", // base_g
     "#f2994c": "#9c5300", // base_a
-    "#f2934c": "#9c5300" // 热力图最亮格
+    "#f2934c": "#9c5300" // brightest heatmap cell
   };
 
   function hexOf(r, g, b) {
@@ -82,9 +73,7 @@
     );
   }
 
-  // 渐变图（热力图、螺旋）会产出成百上千个插值色，逐个写进表里不现实。
-  // 兜底：保住色相，把亮度翻过来（深底上的暗色 → 白纸上的浅色，霓虹 → 墨色），
-  // 饱和压一档。表里有的用表，表里没有的走这条。
+  // Cache each unmapped shade, including interpolated gradient colors.
   var computed = Object.create(null);
 
   function fallback(hex) {
@@ -122,8 +111,7 @@
   function colorize(markup) {
     if (current !== "light" || !markup) return markup;
     return markup
-      // 先处理带透明度的 #rrggbbaa（42 张图有，漏了就会在浅色下消失），
-      // 只换前六位，透明度原样带过去。
+      // Map the RGB bytes of #rrggbbaa first and preserve the original alpha.
       .replace(/#([0-9a-fA-F]{8})\b/g, function (m, hex) {
         var key = "#" + hex.slice(0, 6).toLowerCase();
         var to = MAP[key] || fallback(key);
@@ -166,7 +154,7 @@
       try {
         localStorage.setItem(KEY, current);
       } catch (e) {
-        /* 隐私模式下记不住，不影响本次 */
+        /* Storage may be disabled. Keep the current theme for this page. */
       }
     }
     emit();
@@ -185,12 +173,12 @@
     }
   };
 
-  // 没存过就跟着系统走；系统之后变了也跟。
+  // Follow system changes until a preference is saved.
   var saved = null;
   try {
     saved = localStorage.getItem(KEY);
   } catch (e) {
-    /* 读不到就按系统 */
+    /* Use the system preference if storage is unavailable. */
   }
   var prefersLight =
     window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
@@ -203,9 +191,9 @@
       try {
         stored = localStorage.getItem(KEY);
       } catch (err) {
-        /* 忽略 */
+        /* No stored preference is available. */
       }
-      if (stored) return; // 用户手动选过，就不跟着系统改了
+      if (stored) return; // Keep the user's choice.
       set(e.matches ? "light" : "dark", false);
     };
     if (mq.addEventListener) mq.addEventListener("change", onSystem);
