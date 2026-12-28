@@ -204,6 +204,19 @@ pub(in crate::compile) fn hang_word(word: &str) -> Option<Hang> {
 }
 
 impl BoxKeys {
+    /// Text and inset are canvas lengths. Fit the shape in local units,
+    /// retaining the sign for baselines: negative scale reverses the
+    /// shape axes but leaves the glyphs upright.
+    pub(in crate::compile) fn in_frame(mut self, xf: Xf) -> Self {
+        if let Some((w, h)) = self.node {
+            let scale = xf.s.abs();
+            self.node = Some((w / scale, h / scale));
+            self.lines.base /= xf.s;
+            self.lines.mid /= xf.s;
+        }
+        self
+    }
+
     pub(in crate::compile) fn floor_w(&self) -> f32 {
         self.min.map_or(0., |(w, _)| w)
     }
@@ -1126,7 +1139,12 @@ impl Keys {
 impl Compiler<'_> {
     /// Measure forward anchors with the same style and text as the emitted shape.
     /// Only the writing pass reports diagnostics.
-    pub(in crate::compile) fn box_keys(&mut self, keys: &[Key], font: &Font) -> BoxKeys {
+    pub(in crate::compile) fn box_keys(
+        &mut self,
+        keys: &[Key],
+        font: &Font,
+        xf: Xf,
+    ) -> BoxKeys {
         let prior = self.diags.len();
         let mut keys = self.keys(keys.to_vec());
         self.diags.truncate(prior);
@@ -1145,5 +1163,6 @@ impl Compiler<'_> {
             // where the shape's `base` anchors have to be.
             lines: word_lines(node.as_ref(), font),
         }
+        .in_frame(xf)
     }
 }

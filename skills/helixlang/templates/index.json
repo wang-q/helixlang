@@ -168,7 +168,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/spec/text.md",
-   "line": 259,
+   "line": 260,
    "lock": "spec",
    "statements": [
     "draw",
@@ -181,7 +181,7 @@
    "file": "templates/14-group.hxs",
    "covers": "group",
    "source": "docs/spec/paths.md",
-   "line": 2052,
+   "line": 2057,
    "lock": "golden",
    "statements": [
     "draw",
@@ -244,7 +244,7 @@
    "file": "templates/19-clip.hxs",
    "covers": "clip",
    "source": "docs/spec/paths.md",
-   "line": 1484,
+   "line": 1489,
    "lock": "golden",
    "statements": [
     "draw",
@@ -301,7 +301,7 @@
    "file": "templates/23-bbox.hxs",
    "covers": "bbox",
    "source": "docs/spec/paths.md",
-   "line": 1606,
+   "line": 1611,
    "lock": "golden",
    "statements": [
     "page",
@@ -359,7 +359,7 @@
    "file": "templates/27-svg.hxs",
    "covers": "svg",
    "source": "docs/spec/paths.md",
-   "line": 1916,
+   "line": 1921,
    "lock": "golden",
    "statements": [
     "draw",
@@ -371,7 +371,7 @@
    "file": "templates/28-boolean.hxs",
    "covers": "boolean",
    "source": "docs/spec/paths.md",
-   "line": 2033,
+   "line": 2038,
    "lock": "golden",
    "statements": [
     "draw",
@@ -422,7 +422,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1062,
+   "line": 1071,
    "lock": "spec",
    "statements": [
     "layer",

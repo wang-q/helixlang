@@ -721,17 +721,15 @@ fn write_ink(
                 }
             };
             crate::ir::check_text(&family)?;
-            // A run that another colour follows carries the width it was laid
-            // out at. The layout added up advances from a font the viewer may
-            // not have, and a viewer without it draws the next colour inside
-            // this word; `textLength` says how wide this one is meant to be.
-            // `spacing` rather than `spacingAndGlyphs`: the letters keep their
-            // shapes, and only the gaps between them take up the difference.
-            let fit = match text_length {
-                Some(w) => {
-                    format!(" textLength=\"{}\" lengthAdjust=\"spacing\"", length(*w))
-                }
-                None => String::new(),
+            // CSS fallback and variable font instances can have different
+            // advances. Anchor even standalone ticks to the measured width:
+            // otherwise a leading minus may fall outside the viewport.
+            let fit = if text.chars().nth(1).is_some() {
+                let width =
+                    text_length.unwrap_or_else(|| face.width(font, *cut, text, *size));
+                format!(" textLength=\"{}\" lengthAdjust=\"spacing\"", length(width))
+            } else {
+                String::new()
             };
             // A run set heavier or leaning says so. With a face of the
             // caller's the weight and the slant are the file's own — a CJK

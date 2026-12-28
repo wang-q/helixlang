@@ -1,8 +1,11 @@
 //! Ink bounds, regions, and the frames that clip them.
 
+mod pen;
+
 use crate::compile::Compiler;
 use crate::compile::layout::content::{Measure, anchor_span};
-use crate::compile::resolve::coords::{bezier, turned};
+use crate::compile::resolve::coords::{turned, turned_about};
+use pen::Outline;
 
 use crate::ast::Stmt;
 use crate::font::Font;
@@ -146,32 +149,36 @@ pub(in crate::compile) fn arrow_bounds(item: &Item, style: &Style) -> Option<Bou
 }
 
 /// One tip's own box: its outline, and half the pen that draws it.
-///
-/// The outline is read through its control points, which is what the writer
-/// turns into a cubic — a curve stays inside the hull of those points, so the
-/// box is a little larger than the ink and never smaller.
 pub(in crate::compile) fn tip_bounds(
     tip: &Tip,
     seat: tips::Seat,
     style: &Style,
 ) -> Option<Bounds> {
-    let mut b: Option<Bounds> = None;
+    let mut pen = Outline::new(
+        tips::pen(tip, style).unwrap_or(0.) * 0.5,
+        (!tip.join_round).then_some(style.miterlimit),
+    );
+    let mut at = P::new(0., 0.);
     for cmd in tips::placed(tip, seat, style) {
-        let mut add = |p: P| match &mut b {
-            Some(v) => v.include(p),
-            None => b = Some(Bounds::point(p)),
-        };
         match cmd {
-            tips::Placed::Move(p) | tips::Placed::Line(p) => add(p),
-            tips::Placed::Curve(a, c, p) => {
-                add(a);
-                add(c);
-                add(p);
+            tips::Placed::Move(p) => {
+                pen.end(false);
+                pen.start(p);
+                at = p;
             }
-            tips::Placed::Close => {}
+            tips::Placed::Line(b) => {
+                pen.segment(geom::Seg::Line { a: at, b });
+                at = b;
+            }
+            tips::Placed::Curve(c1, c2, p3) => {
+                pen.segment(geom::Seg::Cubic { p0: at, c1, c2, p3 });
+                at = p3;
+            }
+            tips::Placed::Close => pen.end(true),
         }
     }
-    b.map(|v| v.grow(tips::pen(tip, style).unwrap_or(0.0) * 0.5))
+    pen.end(false);
+    pen.bounds()
 }
 
 /// The box of one item's ink, without the tips on its ends.
@@ -219,111 +226,70 @@ pub(in crate::compile) fn geometry_bounds(item: &Item, font: &Font) -> Option<Bo
             font,
         ),
         Item::Clip { region, .. } => geometry_bounds(region, font),
-        Item::Line { pts, style, .. } => {
-            let mut b = Bounds::point(pts.first().copied().unwrap_or(P::new(0.0, 0.0)));
-            for p in pts {
-                b.include(*p);
+        Item::Line { pts, closed, style } => {
+            let mut pen = Outline::stroke(style);
+            pen.start(pts.first().copied().unwrap_or(P::new(0., 0.)));
+            for pair in pts.windows(2) {
+                pen.segment(geom::Seg::Line {
+                    a: pair[0],
+                    b: pair[1],
+                });
             }
-            Some(b.grow(style.edge()))
+            pen.end(*closed);
+            pen.bounds()
         }
-        Item::Curve {
-            p0,
-            c1,
-            c2,
-            p3,
-            style,
-        } => {
-            let mut b = Bounds::point(*p0);
-            for i in 0..=16 {
-                let t = i as f32 / 16.0;
-                let q = bezier(*p0, *c1, *c2, *p3, t);
-                b.include(q);
+        Item::Curve { style, .. }
+        | Item::Arc { style, .. }
+        | Item::Wedge { style, .. } => {
+            let path = geom::resolve(item)?;
+            let mut pen = Outline::stroke(style);
+            for seg in path.segs {
+                pen.segment(seg);
             }
-            Some(b.grow(style.edge()))
-        }
-        Item::Arc {
-            center,
-            r,
-            from,
-            to,
-            style,
-        } => {
-            // The centre is not on the route a partial arc draws, so it must
-            // not widen the box: start at the arc's own first sample.
-            let at = |degrees: f32| {
-                let a = degrees.to_radians();
-                P::new(center.x + r * a.cos(), center.y + r * a.sin())
-            };
-            let mut b = Bounds::point(at(*from));
-            for i in 0..=24 {
-                b.include(at(from + (to - from) * i as f32 / 24.0));
-            }
-            Some(b.grow(style.edge()))
-        }
-        Item::Wedge {
-            center,
-            inner,
-            outer,
-            from,
-            to,
-            style,
-        } => {
-            // The centre is *not* part of the shape, so it must not widen the
-            // box: a wedge on the right of the origin has its left edge at
-            // `inner`, not at 0.
-            let at = |degrees: f32, r: f32| {
-                let a = degrees.to_radians();
-                P::new(center.x + r * a.cos(), center.y + r * a.sin())
-            };
-            let mut b = Bounds::point(at(*from, *inner));
-            for i in 0..=24 {
-                let degrees = from + (to - from) * i as f32 / 24.0;
-                for r in [inner, outer] {
-                    b.include(at(degrees, *r));
-                }
-            }
-            Some(b.grow(style.edge()))
+            pen.end(path.closed);
+            pen.bounds()
         }
         Item::Rect {
-            min, max, style, ..
+            min,
+            max,
+            radius,
+            style,
         } => Some(
             Bounds {
                 min: *min,
                 max: *max,
             }
-            .grow(style.edge()),
+            .grow(if *radius > 0. {
+                Outline::stroke(style).pad()
+            } else {
+                style.edge()
+            }),
         ),
         Item::Path { subpaths, style } => {
-            // A corner cuts *inside* the polyline it came from, so the box of
-            // the vertices still holds the curve — what has to be added is the
-            // control points' reach, which `bezier` samples answer.
-            let mut b: Option<Bounds> = None;
+            let mut pen = Outline::stroke(style);
             for sub in subpaths {
                 let mut at = sub.start;
-                b = Some(match b {
-                    Some(mut b) => {
-                        b.include(at);
-                        b
-                    }
-                    None => Bounds::point(at),
-                });
-                for seg in &sub.segs {
+                pen.start(at);
+                for &seg in &sub.segs {
                     match seg {
-                        Seg::Line(to) => {
-                            b.as_mut().expect("seeded").include(*to);
-                            at = *to;
+                        Seg::Line(b) => {
+                            pen.segment(geom::Seg::Line { a: at, b });
+                            at = b;
                         }
                         Seg::Curve { c1, c2, to } => {
-                            for i in 0..=16 {
-                                let p = bezier(at, *c1, *c2, *to, i as f32 / 16.0);
-                                b.as_mut().expect("seeded").include(p);
-                            }
-                            at = *to;
+                            pen.segment(geom::Seg::Cubic {
+                                p0: at,
+                                c1,
+                                c2,
+                                p3: to,
+                            });
+                            at = to;
                         }
                     }
                 }
+                pen.end(sub.closed);
             }
-            Some(b?.grow(style.edge()))
+            pen.bounds()
         }
         Item::Circle {
             center, r, style, ..
@@ -332,7 +298,7 @@ pub(in crate::compile) fn geometry_bounds(item: &Item, font: &Font) -> Option<Bo
                 min: P::new(center.x - r, center.y - r),
                 max: P::new(center.x + r, center.y + r),
             }
-            .grow(style.edge()),
+            .grow(Outline::stroke(style).pad()),
         ),
         Item::Ellipse {
             center,
@@ -345,11 +311,68 @@ pub(in crate::compile) fn geometry_bounds(item: &Item, font: &Font) -> Option<Bo
                 min: P::new(center.x - rx, center.y - ry),
                 max: P::new(center.x + rx, center.y + ry),
             }
-            .grow(style.edge()),
+            .grow(Outline::stroke(style).pad()),
         ),
-        Item::Text { rotate, .. } | Item::Math { rotate, .. } => {
-            words_box(item, font).map(|b| turned(b, *rotate))
+        Item::Text {
+            pos,
+            text,
+            size,
+            face,
+            cut,
+            rotate,
+            text_length,
+            ..
+        } => {
+            let layout = words_box(item, font)?;
+            let mut ink = turned(layout, *rotate);
+            // The advance controls line breaking. Bearings and descenders
+            // outside that advance also need room on the output page.
+            let (Ok(file), Ok(metrics)) =
+                (face.outline_font(font, *cut), face.svg_font(font, *cut))
+            else {
+                return Some(ink);
+            };
+            let em = f32::from(file.units_per_em());
+            let unit = size / em;
+            let pivot = P::new(
+                (layout.min.x + layout.max.x) * 0.5,
+                pos.y + face.half(font) * size,
+            );
+            let count = text.chars().count();
+            let gap = text_length.filter(|_| count > 1).map_or(0., |width| {
+                (width - face.width(font, *cut, text, *size)) / (count - 1) as f32
+            });
+            let mut offset = 0.;
+            for (i, ch) in text.chars().enumerate() {
+                let id = file.glyph_index(ch);
+                if let Some(rect) = id.and_then(|id| file.glyph_bounding_box(id)) {
+                    let x = layout.min.x + offset * size + i as f32 * gap;
+                    let at = |u: i16, v: i16| {
+                        P::new(x + f32::from(u) * unit, pos.y + f32::from(v) * unit)
+                    };
+                    let glyph = Bounds {
+                        min: at(rect.x_min, rect.y_min),
+                        max: at(rect.x_max, rect.y_max),
+                    };
+                    if glyph.min.x < layout.min.x
+                        || glyph.min.y < layout.min.y
+                        || glyph.max.x > layout.max.x
+                        || glyph.max.y > layout.max.y
+                    {
+                        ink = union(ink, turned_about(glyph, *rotate, pivot));
+                    }
+                }
+                offset += if *face == crate::Face::Mono {
+                    face.advance(font, ch)
+                } else if let Some(w) = id.and_then(|id| metrics.glyph_hor_advance(id)) {
+                    f32::from(w) / em
+                } else {
+                    face.width(font, *cut, ch.encode_utf8(&mut [0; 4]), 1.)
+                };
+            }
+            Some(ink)
         }
+        Item::Math { rotate, .. } => words_box(item, font).map(|b| turned(b, *rotate)),
         Item::Point { pos, dot: true, .. } => Some(Bounds {
             min: P::new(pos.x - 2.0, pos.y - 2.0),
             max: P::new(pos.x + 2.0, pos.y + 2.0),
@@ -371,9 +394,12 @@ pub(in crate::compile) fn words_box(item: &Item, font: &Font) -> Option<Bounds> 
             size,
             face,
             cut,
+            text_length,
             ..
         } => {
-            let width = face.width(font, *cut, text, *size);
+            let width = text_length
+                .filter(|_| text.chars().nth(1).is_some())
+                .unwrap_or_else(|| face.width(font, *cut, text, *size));
             (pos, anchor, Measure::text(width, *face, font, *size))
         }
         Item::Math {

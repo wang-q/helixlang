@@ -803,7 +803,7 @@ draw rect([0, 0],[180, 120], zigzag=true, stroke="warm", width=1.6);
 ```
 
 <!-- fig zigzag -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6.07 -126.07 192.14 132.14" width="192.1438" height="132.1438">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6.4 -128.18 193.75 134.58" width="193.74684" height="134.58488">
 <rect x="0" y="-120" width="180" height="120" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -0 L 5.27 -5.27 L 15.82 5.27 L 26.36 -5.27 L 36.9 5.27 L 47.45 -5.27 L 57.99 5.27 L 68.53 -5.27 L 79.08 5.27 L 89.62 -5.27 L 100.17 5.27 L 110.71 -5.27 L 121.25 5.27 L 131.8 -5.27 L 142.34 5.27 L 152.88 -5.27 L 163.43 5.27 L 173.97 -5.27 L 185.27 -4.52 L 174.73 -15.06 L 185.27 -25.6 L 174.73 -36.15 L 185.27 -46.69 L 174.73 -57.24 L 185.27 -67.78 L 174.73 -78.32 L 185.27 -88.87 L 174.73 -99.41 L 185.27 -109.95 L 179.5 -114.73 L 168.96 -125.27 L 158.41 -114.73 L 147.87 -125.27 L 137.33 -114.73 L 126.78 -125.27 L 116.24 -114.73 L 105.7 -125.27 L 95.15 -114.73 L 84.61 -125.27 L 74.06 -114.73 L 63.52 -125.27 L 52.98 -114.73 L 42.43 -125.27 L 31.89 -114.73 L 21.34 -125.27 L 10.8 -114.73 L 0.26 -125.27 L 5.27 -109.71 L -5.27 -99.17 L 5.27 -88.63 L -5.27 -78.08 L 5.27 -67.54 L -5.27 -56.99 L 5.27 -46.45 L -5.27 -35.91 L 5.27 -25.36 L -5.27 -14.82 L 0 -9.55 L 0 -0 Z" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
 </svg>
@@ -825,8 +825,9 @@ draw circle("B", through="A", name="E");
 draw meet("D","E", take="above", name="C");   // 上面那个交点
 ```
 
-只有一个交点时可以省去 `take`。有多个交点时，必须指定 `above`、`below`、`left`、`right` 或两个轴的方向组合。
-方向随当前组变换，取该方向上投影最大的点。没有交点或所选方向上有多个并列的最远点时报错。
+只有一个交点时可以省去 `take`。有多个交点时，可以写一个方向词 `"above"`、`"below"`、`"left"` 或 `"right"`，
+也可以写[从 1 起的序号](#按顺序取交点)。方向随当前组转动，负倍数使方向反转。取该方向上投影最大的点。
+没有交点、方向并列或序号超出交点数时均报错。
 
 ```hxs
 draw circle([0,0],20, name="a");
@@ -840,7 +841,7 @@ draw circle("c",2, fill="warm");
 
 ### 圆与直段
 
-一个圆可以与另一个圆或由直线段组成的路径求交。只取线段内的根，包括端点。
+圆与直段求交时，只取线段内的根，包括端点。闭合路径还要查从最后一点回到起点的直段。
 下面的路径从 D 起，经过 B 并向前延伸，只有右侧交点在线段上。
 
 ```hxs
@@ -851,6 +852,8 @@ draw line("D",lerp("D","B",3.75), name="ray");   // 从 D 朝 B 走 3.75 倍
 draw circle("B", through="C", name="H");        // 心 B，过 C
 draw meet("H","ray", name="G");              // One intersection, so take is optional.
 ```
+
+圆也可以与[三次曲线或圆弧](#圆与曲线)求交。
 
 ### 两条路径
 
@@ -863,7 +866,9 @@ draw meet("H","ray", name="G");              // One intersection, so take is opt
 [两条曲线之间的区间](coordinates.md#两条曲线之间的区间)用 `take` 分别取横坐标较小和较大的交点。
 
 三次段与另一段重合，无法取出孤立交点时报错。两个三次段求交时，每对最多检查 65,536 对子段，细分深度最多 128 层。
-达到上限仍不能判定时报错。圆与三次段、含圆弧段的路径、点与盒子均不支持求交。
+达到上限仍不能判定时报错。两条路径相交时均须由直段和三次段组成。点、盒子和复合区域不能用于 `meet`。
+
+要在每个交点放置同一个图块，用 [`group(crossings=["a","b"])`](#按顺序取交点)。
 
 ## 描边
 
@@ -941,13 +946,13 @@ draw text([118, 19],"ultra-thick", size=8);
 <path d="M 14 -40 L 110 -40" fill="none" stroke="#f2f7ff" stroke-width="1.69" stroke-miterlimit="10"/>
 <path d="M 14 -28 L 110 -28" fill="none" stroke="#f2f7ff" stroke-width="2.53" stroke-miterlimit="10"/>
 <path d="M 14 -16 L 110 -16" fill="none" stroke="#f2f7ff" stroke-width="3.37" stroke-miterlimit="10"/>
-<text x="118" y="-91" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">ultra-thin</text>
-<text x="118" y="-79" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">very-thin</text>
-<text x="118" y="-67" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">thin</text>
-<text x="118" y="-55" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">semithick</text>
-<text x="118" y="-43" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">thick</text>
-<text x="118" y="-31" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">very-thick</text>
-<text x="118" y="-19" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">ultra-thick</text>
+<text x="118" y="-91" textLength="32.78" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">ultra-thin</text>
+<text x="118" y="-79" textLength="30.86" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">very-thin</text>
+<text x="118" y="-67" textLength="13.87" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">thin</text>
+<text x="118" y="-55" textLength="33.98" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">semithick</text>
+<text x="118" y="-43" textLength="17.16" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">thick</text>
+<text x="118" y="-31" textLength="34.15" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">very-thick</text>
+<text x="118" y="-19" textLength="36.07" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">ultra-thick</text>
 </svg>
 <!-- /fig -->
 
@@ -1143,19 +1148,19 @@ draw text([128, 9],"loosely-dash-dot-dot", size=8);
 <path d="M 10 -36 L 120 -36" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 4.22 2 4.22 2 4.22" stroke-miterlimit="10"/>
 <path d="M 10 -21 L 120 -21" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 2.11 2 2.11 2 2.11" stroke-miterlimit="10"/>
 <path d="M 10 -6 L 120 -6" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-dasharray="6.33 8.44 2 8.44 2 8.44" stroke-miterlimit="10"/>
-<text x="128" y="-189" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">solid</text>
-<text x="128" y="-174" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dotted</text>
-<text x="128" y="-159" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dotted</text>
-<text x="128" y="-144" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dotted</text>
-<text x="128" y="-129" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dashed</text>
-<text x="128" y="-114" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dashed</text>
-<text x="128" y="-99" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dashed</text>
-<text x="128" y="-84" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dash-dot</text>
-<text x="128" y="-69" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dash-dot</text>
-<text x="128" y="-54" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dash-dot</text>
-<text x="128" y="-39" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dash-dot-dot</text>
-<text x="128" y="-24" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dash-dot-dot</text>
-<text x="128" y="-9" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dash-dot-dot</text>
+<text x="128" y="-189" textLength="16.97" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">solid</text>
+<text x="128" y="-174" textLength="23.77" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dotted</text>
+<text x="128" y="-159" textLength="53.5" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dotted</text>
+<text x="128" y="-144" textLength="51.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dotted</text>
+<text x="128" y="-129" textLength="26.15" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dashed</text>
+<text x="128" y="-114" textLength="55.88" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dashed</text>
+<text x="128" y="-99" textLength="53.67" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dashed</text>
+<text x="128" y="-84" textLength="31.89" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dash-dot</text>
+<text x="128" y="-69" textLength="61.62" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dash-dot</text>
+<text x="128" y="-54" textLength="59.41" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dash-dot</text>
+<text x="128" y="-39" textLength="46.6" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">dash-dot-dot</text>
+<text x="128" y="-24" textLength="76.33" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">densely-dash-dot-dot</text>
+<text x="128" y="-9" textLength="74.12" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="8" fill="#f2f7ff" text-anchor="start">loosely-dash-dot-dot</text>
 </svg>
 <!-- /fig -->
 
@@ -1637,7 +1642,7 @@ draw text([216, 20],"纸外的字", anchor="west", color="text");
 <path d="M 0 -140 L 240 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M -40 -30 L 280 -110" fill="none" stroke="#73d9ff" stroke-width="8" stroke-miterlimit="10"/>
 <circle cx="120" cy="-70" r="30" fill="#ffb861"/>
-<text x="216" y="-15.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">纸外的字</text>
+<text x="216" y="-15.2" textLength="48" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">纸外的字</text>
 </svg>
 <!-- /fig -->
 
@@ -1837,8 +1842,8 @@ draw line([68,35],[388,35], decorate=options(square=true, segments=4, amplitude=
 <!-- fig clock-divider -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 400 120" width="400" height="120">
 <rect x="0" y="-120" width="400" height="120" rx="0" fill="#04060a"/>
-<text x="58" y="-80.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">CLK</text>
-<text x="58" y="-30.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">CLK / 2</text>
+<text x="58" y="-80.2" textLength="20.81" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">CLK</text>
+<text x="58" y="-30.2" textLength="37.09" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">CLK / 2</text>
 <path d="M 68 -85 L 68 -97 L 88 -97 L 88 -73 L 108 -73 L 108 -97 L 128 -97 L 128 -73 L 148 -73 L 148 -97 L 168 -97 L 168 -73 L 188 -73 L 188 -97 L 208 -97 L 208 -73 L 228 -73 L 228 -97 L 248 -97 L 248 -73 L 268 -73 L 268 -97 L 288 -97 L 288 -73 L 308 -73 L 308 -97 L 328 -97 L 328 -73 L 348 -73 L 348 -97 L 368 -97 L 368 -73 L 388 -73 L 388 -85" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 68 -35 L 68 -47 L 108 -47 L 108 -23 L 148 -23 L 148 -47 L 188 -47 L 188 -23 L 228 -23 L 228 -47 L 268 -47 L 268 -23 L 308 -23 L 308 -47 L 348 -47 L 348 -23 L 388 -23 L 388 -35" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
@@ -1882,7 +1887,7 @@ draw text([286,86],"100 px", anchor="base");
 <path d="M 237.19 -80 L 334.81 -80" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 336 -80 L 328 -83.36 L 328 -76.64 Z" fill="#808ca6"/>
 <path d="M 236 -80 L 244 -76.64 L 244 -83.36 Z" fill="#808ca6"/>
-<text x="286" y="-86" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">100 px</text>
+<text x="286" y="-86" textLength="33.74" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">100 px</text>
 </svg>
 <!-- /fig -->
 
@@ -1962,7 +1967,7 @@ draw group(at=[0,256]) {
 ```
 <!-- fig svg-path -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -256 256 256" width="256" height="256">
-<path d="M 200 -256 C 230.93 -256, 256 -230.93, 256 -200 L 256 -56 C 256 -25.07, 230.93 -0, 200 -0 L 56 -0 C 25.07 -0, 0 -25.07, 0 -56 L 0 -200 C -0 -230.93, 25.07 -256, 56 -256 L 200 -256 Z" fill="#04060a"/>
+<path d="M 200 -256 C 230.93 -256, 256 -230.93, 256 -200 L 256 -56 C 256 -25.07, 230.93 -0, 200 -0 L 56 -0 C 25.07 -0, 0 -25.07, 0 -56 L 0 -200 C 0 -230.93, 25.07 -256, 56 -256 L 200 -256 Z" fill="#04060a"/>
 <path d="M 62.36 -192.15 L 62.36 -71.93 L 30.72 -71.93 L 30.72 -192.15 L 62.36 -192.15 ZM 30.72 -103.56 L 30.72 -109.89 L 62.36 -109.89 L 62.36 -103.56 L 30.72 -103.56 ZM 30.72 -109.89 C 30.72 -131.73, 48.42 -149.43, 70.26 -149.43 C 92.11 -149.43, 109.81 -131.73, 109.81 -109.89 L 78.17 -109.89 C 78.02 -114.15, 74.52 -117.52, 70.26 -117.52 C 66.01 -117.52, 62.51 -114.15, 62.36 -109.89 L 30.72 -109.89 ZM 109.81 -109.89 L 109.81 -71.93 L 78.17 -71.93 L 78.17 -109.89 L 109.81 -109.89 Z" fill="#f2f7ff"/>
 <path d="M 149.35 -147.86 C 149.35 -147.47, 149.23 -148.23, 149.41 -147.67 C 149.6 -147.05, 149.54 -147.18, 150.08 -146.31 C 150.67 -145.37, 151.06 -144.87, 152.07 -143.74 C 153.13 -142.56, 154.07 -141.64, 155.53 -140.35 C 157.01 -139.04, 158.45 -137.87, 160.29 -136.48 C 162.14 -135.08, 163.99 -133.76, 166.11 -132.3 C 168.25 -130.83, 170.42 -129.4, 172.76 -127.87 C 175.11 -126.35, 177.51 -124.82, 180 -123.23 L 163 -96.55 C 160.51 -98.14, 157.99 -99.75, 155.53 -101.34 C 153.07 -102.94, 150.56 -104.6, 148.2 -106.22 C 145.84 -107.84, 143.38 -109.6, 141.17 -111.27 C 138.94 -112.96, 136.57 -114.88, 134.56 -116.66 C 132.52 -118.47, 130.27 -120.66, 128.51 -122.63 C 126.71 -124.63, 124.66 -127.3, 123.25 -129.57 C 121.79 -131.9, 120.16 -135.28, 119.29 -137.97 C 118.41 -140.71, 117.72 -144.83, 117.72 -147.86 L 149.35 -147.86 ZM 180 -123.23 C 182.49 -121.64, 185.01 -120.04, 187.47 -118.44 C 189.92 -116.85, 192.43 -115.19, 194.79 -113.57 C 197.16 -111.94, 199.62 -110.19, 201.83 -108.51 C 204.05 -106.82, 206.42 -104.91, 208.44 -103.12 C 210.48 -101.32, 212.73 -99.12, 214.49 -97.16 C 216.29 -95.15, 218.34 -92.48, 219.75 -90.22 C 221.21 -87.88, 222.84 -84.5, 223.7 -81.82 C 224.59 -79.07, 225.28 -74.96, 225.28 -71.93 L 193.64 -71.93 C 193.64 -72.32, 193.77 -71.56, 193.59 -72.11 C 193.39 -72.73, 193.46 -72.6, 192.91 -73.47 C 192.32 -74.42, 191.94 -74.92, 190.92 -76.05 C 189.87 -77.22, 188.93 -78.14, 187.47 -79.43 C 185.98 -80.75, 184.54 -81.91, 182.71 -83.3 C 180.86 -84.71, 179.01 -86.03, 176.88 -87.49 C 174.75 -88.95, 172.58 -90.39, 170.24 -91.91 C 167.89 -93.43, 165.49 -94.97, 163 -96.55 L 180 -123.23 ZM 225.28 -147.86 C 225.28 -146.16, 225.06 -143.79, 224.76 -142.16 C 224.47 -140.55, 223.87 -138.36, 223.33 -136.86 C 222.79 -135.37, 221.92 -133.43, 221.19 -132.05 C 220.47 -130.71, 219.43 -129.01, 218.56 -127.76 C 217.71 -126.53, 216.56 -125.04, 215.59 -123.89 C 214.63 -122.75, 213.41 -121.43, 212.35 -120.36 C 211.31 -119.29, 210.04 -118.09, 208.91 -117.07 C 207.78 -116.07, 206.48 -114.95, 205.28 -113.98 L 185.3 -138.5 C 186.23 -139.26, 186.96 -139.88, 187.77 -140.61 C 188.58 -141.34, 189.15 -141.88, 189.83 -142.57 C 190.5 -143.25, 190.89 -143.68, 191.43 -144.31 C 191.95 -144.93, 192.18 -145.22, 192.56 -145.78 C 192.94 -146.32, 193 -146.42, 193.25 -146.89 C 193.48 -147.33, 193.43 -147.22, 193.56 -147.58 C 193.68 -147.91, 193.59 -147.58, 193.64 -147.85 C 193.69 -148.11, 193.64 -147.63, 193.64 -147.86 L 225.28 -147.86 ZM 157.7 -81.28 C 156.77 -80.52, 156.04 -79.9, 155.23 -79.17 C 154.42 -78.45, 153.85 -77.91, 153.17 -77.22 C 152.5 -76.54, 152.1 -76.11, 151.57 -75.47 C 151.05 -74.85, 150.82 -74.56, 150.43 -74 C 150.06 -73.47, 150 -73.36, 149.75 -72.9 C 149.52 -72.45, 149.57 -72.57, 149.44 -72.21 C 149.32 -71.87, 149.41 -72.2, 149.36 -71.93 C 149.31 -71.68, 149.35 -72.15, 149.35 -71.93 L 117.72 -71.93 C 117.72 -73.63, 117.94 -76, 118.24 -77.62 C 118.53 -79.23, 119.13 -81.42, 119.67 -82.93 C 120.21 -84.41, 121.08 -86.36, 121.81 -87.73 C 122.52 -89.08, 123.57 -90.78, 124.43 -92.03 C 125.29 -93.26, 126.44 -94.74, 127.41 -95.89 C 128.37 -97.03, 129.59 -98.35, 130.64 -99.43 C 131.69 -100.49, 132.96 -101.69, 134.09 -102.71 C 135.21 -103.72, 136.52 -104.83, 137.72 -105.81 L 157.7 -81.28 Z" fill="#73d9ff"/>
 </svg>
@@ -2058,7 +2063,7 @@ draw spline([10,15],[50,30],[90,5],[130,15], via="hobby", stroke="warm");
 ```
 
 <!-- fig isolated-curves -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="9.5 -95.5 121 93.21" width="121" height="93.20524">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="9.5 -95.5 121 93.22" width="121" height="93.21703">
 <g opacity="0.5">
 <circle cx="50" cy="-50" r="32" fill="#73d9ff"/>
 <circle cx="90" cy="-50" r="32" fill="#73d9ff"/>
@@ -2123,21 +2128,89 @@ each zip_strict(range(0,count(@data)),@data) as [@i,@row] {
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -318 396 352" width="396" height="352">
 <rect x="-18" y="-318" width="396" height="352" rx="0" fill="#04060a"/>
 <path d="M 0 -0 L 360 -0" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<text x="60" y="18" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#f2f7ff" text-anchor="middle">MODIFY</text>
+<text x="60" y="18" textLength="34.02" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#f2f7ff" text-anchor="middle">MODIFY</text>
 <path d="M 30 -276 L 80 -276 C 91.05 -276, 100 -267.05, 100 -256 L 100 -30 C 100 -13.43, 86.57 -0, 70 -0 L 60 -0 C 37.91 -0, 20 -17.91, 20 -40 L 20 -266 C 20 -271.52, 24.48 -276, 30 -276 Z" fill="#73d9ff"/>
-<text x="60" y="-285.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">138</text>
-<text x="180" y="18" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#f2f7ff" text-anchor="middle">PRERELEASE</text>
+<text x="60" y="-285.6" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">138</text>
+<text x="180" y="18" textLength="56.75" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#f2f7ff" text-anchor="middle">PRERELEASE</text>
 <path d="M 150 -218 L 200 -218 C 211.05 -218, 220 -209.05, 220 -198 L 220 -30 C 220 -13.43, 206.57 -0, 190 -0 L 180 -0 C 157.91 -0, 140 -17.91, 140 -40 L 140 -208 C 140 -213.52, 144.48 -218, 150 -218 Z" fill="#ffb861"/>
-<text x="180" y="-227.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">109</text>
-<text x="300" y="18" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#f2f7ff" text-anchor="middle">RELEASING</text>
+<text x="180" y="-227.6" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">109</text>
+<text x="300" y="18" textLength="49.78" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#f2f7ff" text-anchor="middle">RELEASING</text>
 <path d="M 270 -96 L 320 -96 C 331.05 -96, 340 -87.05, 340 -76 L 340 -30 C 340 -13.43, 326.57 -0, 310 -0 L 300 -0 C 277.91 -0, 260 -17.91, 260 -40 L 260 -86 C 260 -91.52, 264.48 -96, 270 -96 Z" fill="#94d4ae"/>
-<text x="300" y="-105.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">48</text>
+<text x="300" y="-105.6" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">48</text>
 </svg>
 <!-- /fig -->
 
 最高一根柱的上边直段长 50，底边直段只有 10。最短一根高 96，仍能按原数值倒圆。
 若每单位改占一个逻辑像素，最短柱只有 48，四个内缩量都乘 0.96。高度为零时保留类别名，省去路径。
 此例只画非负读数。正负堆叠时见[只给最外端倒圆](../charts/bar.md#只给最外端倒圆)。
+
+## 圆与曲线
+
+圆可以与含三次贝塞尔段的路径求交，也可以与命名的 `arc` 求交。同一个切点只计一次。
+圆弧只取起角到终角之间实际扫过的部分，包括两个端点。
+
+```hxs
+draw circle([0,0],60, name="disk", stroke="accent", width=1.5);
+draw curve([0,0],[60,-60],[120,60],[180,0], name="path", stroke="text", width=1.5);
+draw meet("disk","path", name="hit");
+draw circle("hit",4, fill="warm", stroke="none");
+```
+
+<!-- fig circle-cubic -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60.75 -60.75 241.5 121.5" width="241.5" height="121.5">
+<circle cx="0" cy="-0" r="60" fill="none" stroke="#73d9ff" stroke-width="1.5" stroke-miterlimit="10"/>
+<path d="M 0 -0 C 60 60, 120 -60, 180 -0" fill="none" stroke="#f2f7ff" stroke-width="1.5" stroke-miterlimit="10"/>
+<circle cx="58.38" cy="13.86" r="4" fill="#ffb861"/>
+</svg>
+<!-- /fig -->
+
+曲线从圆心出发，在横轴下方穿过圆周。橙色圆心到原点的距离为 60。若将曲线改成从圆外穿入再穿出，
+用 `meet("path","disk", take=1, name="hit")` 取沿曲线遇到的第一个交点。
+
+## 按顺序取交点
+
+`take=1` 从第一个对象开始计数。路径从起点开始，按段序和段内参数递增排列。圆从画布横轴正向起逆时针排列。
+同一位置经过多次时只保留最早的一次。交换两个对象的名字就改用另一条路径的次序。
+
+`group(crossings=["a","b"])` 按上述次序把组的原点依次放到每个交点。下面两条曲线取自 TikZ 手册第 145 页，
+第一条的纵坐标始终递增，第二条的横坐标始终递增。
+
+```hxs
+draw curve([-120,-60],[480,-60],[-480,60],[120,60], name="a", stroke="accent", width=1.6);
+draw curve([-60,-120],[-60,480],[60,-480],[60,120], name="b", stroke="text", width=1.6);
+draw group(crossings=["a","b"]) {
+    draw circle([0,0],3.5, fill="warm", stroke="none");
+}
+draw meet("a","b", take=2, name="second_a");
+draw meet("b","a", take=2, name="second_b");
+draw circle("second_a",8, stroke="accent", width=1.5);
+draw circle("second_b",8, stroke="text", width=1.5);
+```
+
+<!-- fig nine-crossings -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120.8 -120.8 241.6 241.6" width="241.6" height="241.6">
+<path d="M -120 60 C 480 60, -480 -60, 120 -60" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<path d="M -60 120 C -60 -480, 60 480, 60 -120" fill="none" stroke="#f2f7ff" stroke-width="1.6" stroke-miterlimit="10"/>
+<circle cx="-59.52" cy="59.52" r="3.5" fill="#ffb861"/>
+<circle cx="19.94" cy="56.39" r="3.5" fill="#ffb861"/>
+<circle cx="53.03" cy="53.03" r="3.5" fill="#ffb861"/>
+<circle cx="56.39" cy="19.94" r="3.5" fill="#ffb861"/>
+<circle cx="0" cy="0" r="3.5" fill="#ffb861"/>
+<circle cx="-56.39" cy="-19.94" r="3.5" fill="#ffb861"/>
+<circle cx="-53.03" cy="-53.03" r="3.5" fill="#ffb861"/>
+<circle cx="-19.94" cy="-56.39" r="3.5" fill="#ffb861"/>
+<circle cx="59.52" cy="-59.52" r="3.5" fill="#ffb861"/>
+<circle cx="19.94" cy="56.39" r="8" fill="none" stroke="#73d9ff" stroke-width="1.5" stroke-miterlimit="10"/>
+<circle cx="-56.39" cy="-19.94" r="8" fill="none" stroke="#f2f7ff" stroke-width="1.5" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+九个实心点各占一个交点。左下方的交点在两种顺序中都排第一。
+沿蓝色曲线走，第二个交点在右下方，约为 `[19.94,−56.39]`，图中用蓝圈标出。
+沿白色曲线走，第二个交点在左上方，约为 `[−56.39,19.94]`，图中用白圈标出。
+
+`crossings` 不能与 `at`、`sloped`、`step` 或 `columns` 同写。每份图块都可旋转、缩放。
+没有交点时报错。每组最多放置 2048 次，名字和嵌套限制见[沿路径放置](groups.md#沿路径放置)。
 
 ## 核对方法
 

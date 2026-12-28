@@ -349,16 +349,14 @@ impl Graphic<'_> {
             "meet" => {
                 let (a, b) = self.names()?;
                 let name = shapes::declared_name(&mut keys, "meet")?;
-                let take = take_key(&mut keys, "take")
-                    .map(|key| {
-                        if let Some(OptionValue::Ident(word)) = key.value
-                            && let Some(direction) = ast::dir_of(&word)
-                        {
-                            return Ok(direction);
-                        }
-                        Err("`take` requires `above`, `below`, `left`, or `right`.")
-                    })
-                    .transpose()?;
+                let take = take_key(&mut keys, "take").map(|key| match key.value {
+                    Some(OptionValue::Ident(word)) => {
+                        let (x, y) = ast::dir_of(&word).expect("validated direction");
+                        ast::Take::Direction(x, y)
+                    }
+                    Some(OptionValue::Num(n)) => ast::Take::Index(n as usize),
+                    _ => unreachable!("validated crossing selector"),
+                });
                 if let Some(key) = keys.first() {
                     return Err(format!(
                         "`meet` accepts only `take` and `name`. Unexpected option `{}`.",

@@ -1,5 +1,5 @@
 //! Segment intersections in parameter space, independent of arc-length sampling.
-use super::{P, Seg};
+use super::{P, Seg, extrema};
 
 // Roundoff at shared extrema must not separate two touching hulls.
 const EPS: f64 = 1e-12;
@@ -24,16 +24,6 @@ fn split([a, b, c, d]: Cubic, t: f64) -> (Cubic, Cubic) {
     let (u, v) = (lerp(ab, bc, t), lerp(bc, cd, t));
     let m = lerp(u, v, t);
     ([a, ab, u, m], [m, v, cd, d])
-}
-
-// Interior roots of the derivative of a scalar cubic in Bernstein form.
-// Use the product of roots for the smaller one to avoid cancellation.
-fn extrema([a, b, c, d]: [f64; 4]) -> impl Iterator<Item = f64> {
-    let (u, v, w) = (b - a, c - b, d - c);
-    let (aa, h) = (u - 2. * v + w, v - u);
-    let disc = h * h - aa * u;
-    let q = -h - disc.sqrt().copysign(h);
-    [q / aa, u / q].into_iter().filter(|&t| t > 0. && t < 1.)
 }
 
 fn cuts(values: [f64; 4]) -> Vec<f64> {
@@ -248,6 +238,173 @@ fn curve_curve(
         }
     }
     Ok(())
+}
+
+// The roots of a derivative partition [0,1] into monotone intervals.
+// Test every cut directly: a tangent or an endpoint may never change sign.
+fn isolated_roots(cuts: &[f64], tolerance: f64, eval: impl Fn(f64) -> f64) -> Vec<f64> {
+    let mut roots = Vec::new();
+    let mut prev = 0.;
+    let mut left = eval(prev);
+    if left.abs() <= tolerance {
+        roots.push(prev);
+    }
+    for end in cuts.iter().copied().chain([1.]) {
+        if end <= prev {
+            continue;
+        }
+        let right = eval(end);
+        if left.abs() > tolerance
+            && right.abs() > tolerance
+            && left.is_sign_negative() != right.is_sign_negative()
+        {
+            let (mut lo, mut hi) = (prev, end);
+            for _ in 0..60 {
+                let mid = (lo + hi) * 0.5;
+                if mid == lo || mid == hi {
+                    break;
+                }
+                if eval(mid).is_sign_negative() == left.is_sign_negative() {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            roots.push((lo + hi) * 0.5);
+        }
+        if right.abs() <= tolerance {
+            roots.push(end);
+        }
+        prev = end;
+        left = right;
+    }
+    roots
+}
+
+// Scalar Bernstein polynomial of degree at most five. Differentiation
+// needs only adjacent differences; the constant multiplier drops out.
+fn stationary_roots(coeff: &[f64]) -> Vec<f64> {
+    if coeff.len() < 2 || coeff.iter().all(|&x| x > 0.) || coeff.iter().all(|&x| x < 0.)
+    {
+        return Vec::new();
+    }
+    let mut delta = [0.; 5];
+    for (d, w) in delta.iter_mut().zip(coeff.windows(2)) {
+        *d = w[1] - w[0];
+    }
+    let cuts = stationary_roots(&delta[..coeff.len() - 1]);
+    let scale = coeff.iter().map(|x| x.abs()).fold(0., f64::max);
+    isolated_roots(&cuts, scale * 64. * f64::EPSILON, |t| {
+        let mut work = [0.; 6];
+        work[..coeff.len()].copy_from_slice(coeff);
+        for n in (1..coeff.len()).rev() {
+            for i in 0..n {
+                work[i] = work[i] * (1. - t) + work[i + 1] * t;
+            }
+        }
+        work[0]
+    })
+}
+
+/// Positions have already passed through the single-precision drawing
+/// transform. Absorb its rounding at a tangency, bounded to one tenth of
+/// the spatial tolerance for merging repeated hits. A long segment alone
+/// must not increase this tolerance.
+pub(crate) fn rim_roundoff(center: P, r: f32) -> f64 {
+    let scale = center.x.abs().max(center.y.abs()).max(r);
+    (2. * f64::from(f32::EPSILON) * f64::from(scale)).min(1e-4)
+}
+
+/// Intersect in the line's orthonormal frame. Forming a quadratic
+/// discriminant instead loses the whole chord on long segments.
+pub(crate) fn circle_line(
+    center: P,
+    radius: f32,
+    a: P,
+    b: P,
+    mut emit: impl FnMut(P),
+) -> f32 {
+    let c = point(center);
+    let d = sub(point(a), c);
+    let e = sub(point(b), point(a));
+    let length = e[0].hypot(e[1]);
+    if length == 0. {
+        return d[0].hypot(d[1]) as f32;
+    }
+    let (ux, uy) = (e[0] / length, e[1] / length);
+    let foot = -(d[0] * ux + d[1] * uy);
+    let normal = cross(e, d) / length;
+    let h = normal.abs();
+    let r = f64::from(radius);
+    let tolerance = rim_roundoff(center, radius);
+    if h <= r + tolerance {
+        let half = if r - h <= tolerance {
+            0.
+        } else {
+            ((r - h) * (r + h)).sqrt()
+        };
+        // Retain endpoint snapping, without extending a long segment
+        // by a macroscopic distance.
+        let tolerance = (length * 1e-5).min(1e-4);
+        for offset in [-half, half] {
+            let along = foot + offset;
+            if along >= -tolerance && along <= length + tolerance {
+                emit(if along <= 0. {
+                    a
+                } else if along >= length {
+                    b
+                } else {
+                    P::new(
+                        (c[0] - normal * uy + offset * ux) as f32,
+                        (c[1] + normal * ux + offset * uy) as f32,
+                    )
+                });
+            }
+        }
+    }
+    h.hypot(foot - foot.clamp(0., length)) as f32
+}
+
+/// Return the nearest distance and emit circle hits in cubic parameter
+/// order. Form the degree-five derivative of squared distance directly as
+/// a product of Bernstein polynomials; evaluate distance on the original
+/// curve, avoiding cancellation in the degree-six power basis.
+pub(crate) fn circle_cubic(
+    center: P,
+    radius: f32,
+    controls: [P; 4],
+    mut emit: impl FnMut(P),
+) -> f32 {
+    let c = point(center);
+    let curve = controls.map(|p| sub(point(p), c));
+    let r = f64::from(radius);
+    let mut d = [0.; 6];
+    for (i, [x, y]) in curve.into_iter().enumerate() {
+        for (j, w) in curve.windows(2).enumerate() {
+            let [u, v] = sub(w[1], w[0]);
+            let weight = [1., 3., 3., 1.][i] * [1., 2., 1.][j]
+                / [1., 5., 10., 10., 5., 1.][i + j];
+            d[i + j] += weight * (x * u + y * v);
+        }
+    }
+    let cuts = stationary_roots(&d);
+    let at = |t| split(curve, t).0[3];
+    let dist = |t| {
+        let [x, y] = at(t);
+        x.hypot(y)
+    };
+    let nearest = cuts
+        .iter()
+        .copied()
+        .map(dist)
+        .fold(dist(0.).min(dist(1.)), f64::min);
+    let scale = curve.into_iter().map(|[x, y]| x.hypot(y)).fold(r, f64::max);
+    let tolerance = rim_roundoff(center, radius).max(scale * 64. * f64::EPSILON);
+    for t in isolated_roots(&cuts, tolerance, |t| dist(t) - r) {
+        let [x, y] = at(t);
+        emit(P::new((x + c[0]) as f32, (y + c[1]) as f32));
+    }
+    nearest as f32
 }
 
 /// Emits segment parameters in input order and the shared point. Adjacent

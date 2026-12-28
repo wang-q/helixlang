@@ -122,6 +122,7 @@ Expression work for main.hxs: budgets=2 charged=1200074 unattributed=0
 | 选项 | 用途 |
 | --- | --- |
 | `-H`、`--html` | 把 SVG 放入 HTML 页面 |
+| `--show-bounds` | 在 SVG 或 HTML 上叠加[页面和图元的范围](#检查画框)，检查命名位置 |
 | `--pdf` | 直接写 PDF |
 | `--png` | 直接写透明背景的 PNG |
 | `--svg-embed`、`--svg-subset`、`--svg-outline` | 分别为完整嵌入字体、嵌入子集、文字转路径。三者互斥，只用于 SVG 或 HTML |
@@ -166,6 +167,27 @@ Expression work for main.hxs: budgets=2 charged=1200074 unattributed=0
 - PNG 在透明画布上绘制。宽高各乘正整数倍率后分别向上取整。默认倍率 2，
   因此 `span.hxs` 的宽度取 `ceil(72.25 × 2) = 145`。像素总数最多 67,108,864，图案单元的边长最多 8,192 像素。
 - 终端将画框等比缩放并居中放入所给的行列。点阵每格宽 2 点、高 4 点，第一行对应图的上方。
+
+### 检查画框
+
+`--show-bounds` 临时扩大输出视口，把原页面以外的图元也显示出来。例如将[斜接示例](painting.md#自动画框)
+保存为 `corners.hxs`，分别生成检查页和普通图。
+
+```console
+$ hxs corners.hxs --show-bounds -o bounds.html
+$ hxs corners.hxs -o corners.svg
+```
+
+在 HTML 页上勾选要查看的范围。指针移到框线上可以读到画布坐标。检查用的 SVG 直接显示三类标记。
+
+| 开关 | 图上显示的内容 |
+| --- | --- |
+| `Page` | 橙色虚线画出原来的页面，包含 `page` 的裁纸结果 |
+| `Items` | 蓝色虚线标出各个顶层图元的测量范围。裁切取整个窗口，透明组和批量记号各画一个框 |
+| `Names` | 紫色十字标出命名点和形状中心，实线框标出形状与命名组的范围 |
+
+检查标记在写出时添加，不参与 `"ink"`、组框和位置的计算。只有名字没有笔画的点也能用十字找到。
+该选项只用于 SVG 和 HTML，与 PDF、PNG 或终端输出同用时报错。
 
 ## 字体与缺字
 

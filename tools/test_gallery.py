@@ -33,7 +33,8 @@ class GalleryPages(unittest.TestCase):
                 "phase expand dash dashes doubled core core-centers arrow shade-angle shading "
                 "pattern winding fading fading-radial clip page-clip picture-window page "
                 "ink-box marks clip-curved-regions repeated-decoration clock-divider "
-                "spring-extension svg-path boolean-crescent isolated-curves viewport-symbols"
+                "spring-extension svg-path boolean-crescent isolated-curves viewport-symbols "
+                "corner-bars circle-cubic nine-crossings"
             ),
             "nodes": (
                 "one-box three-shapes polygon-borders border-turn trapezium circle-split "
@@ -56,7 +57,9 @@ class GalleryPages(unittest.TestCase):
                 "area-edges bubble-scale tile-edges axis-overlay panel-keys chart-themes "
                 "screen-chart"
             ),
-            "panels": "diamond-price diamond-clarity anscombe barley-sites",
+            "panels": "diamond-price diamond-clarity anscombe barley-sites measured-panels",
+            "scopes": "group-ports group-node-scale group-columns",
+            "painting": "miter-bounds",
             "tree": "tree-division tidy-syntax tree-time",
             "projection": "cube split-depth plane-anchors",
             "windows": "gc-windows",

@@ -971,7 +971,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`{name}` is an ellipse: `meet` takes two paths, two circles, or a circle and a straight path; an ellipse has no single radius"
+                        "`{name}` is an ellipse: `meet` takes two paths, two circles, or a circle and a named path; an ellipse has no single radius"
                     ),
                 );
                 None
@@ -980,7 +980,7 @@ impl Compiler<'_> {
                 self.note(
                     at,
                     format!(
-                        "`{name}` is a {}: `meet` takes two paths, two circles, or a circle and a straight path",
+                        "`{name}` is a {}: `meet` takes two paths, two circles, or a circle and a named path",
                         shape_word(s.kind)
                     ),
                 );

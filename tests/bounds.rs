@@ -330,3 +330,112 @@ fn a_group_box_is_the_ink_of_its_items() {
         ne
     );
 }
+
+#[test]
+fn interior_extrema_determine_the_frame_even_between_uniform_samples() {
+    for src in [
+        "draw curve([0,0],[60,900],[120,0],[180,0],width=1);",
+        "draw paths(width=1) {draw curve([0,0],[60,900],[120,0],[180,0]);}",
+        "draw curve([180,0],[120,0],[60,900],[0,0]);",
+    ] {
+        let b = ok(src).bounds;
+        assert!(close(b.max.y, 400.5), "{src} {b:?}");
+    }
+    let b = ok("draw curve([0,0],[-900,60],[0,120],[0,180]);").bounds;
+    assert!(close(b.min.x, -400.5), "{b:?}");
+    let b = ok("draw curve([0,0],[0,0],[0,0],[0,10]);").bounds;
+    assert_eq!(b.size(), (1., 11.));
+}
+
+#[test]
+fn arc_bounds_use_only_the_cardinal_points_on_the_sweep() {
+    for range in ["[5,325]", "[325,5]", "[-355,-35]"] {
+        let b = ok(&format!("draw arc([0,0],r=300,angle={range},width=2);")).bounds;
+        assert!(
+            close(b.min.x, -301.) && close(b.max.y, 301.) && close(b.min.y, -301.),
+            "{b:?}"
+        );
+        assert!(b.max.x < 300., "{b:?}");
+    }
+    for range in ["[-7,24]", "[384,353]"] {
+        let b = ok(&format!(
+            "draw wedge([10,0],r=[100,300],angle={range},width=2,join='round');"
+        ))
+        .bounds;
+        assert!(
+            close(b.max.x, 311.) && close(b.min.x, 9. + 100. * 24f32.to_radians().cos()),
+            "{b:?}"
+        );
+    }
+}
+
+#[test]
+fn acute_joins_extend_to_the_tip_only_within_the_miter_limit() {
+    let apex = 120. + 10. * 5f32.sqrt();
+    for src in [
+        "draw line([0,0],[60,120],[120,0],width=20,join='miter');",
+        "draw line([60,120],[120,0],[0,0],width=20,close=true);",
+        "draw line([120,0],[60,120],[60,120],[0,0],width=20);",
+        "draw paths(width=20) { draw line([0,0],[60,120],[120,0]); }",
+        "draw svg('M 0 0 L 60 -120 C 60 -120 90 -60 120 0',width=20);",
+    ] {
+        let b = ok(src).bounds;
+        assert!(close(b.max.y, apex), "{src} {b:?}");
+    }
+    for join in ["'bevel'", "'round'", "['miter',2]"] {
+        let b = ok(&format!(
+            "draw line([0,0],[60,120],[120,0],width=20,join={join});"
+        ))
+        .bounds;
+        assert!(close(b.max.y, 130.), "{b:?}");
+    }
+    let b=ok("draw line([0,0],[60,120],[120,0],width=20,fill='warm',stroke='none',close=true);").bounds;
+    assert!(close(b.max.y, 120.));
+}
+
+#[test]
+fn square_caps_follow_the_tangent_and_the_outer_pen() {
+    let d = 10. * 2f32.sqrt();
+    for src in [
+        "draw line([0,0],[100,100],width=20,cap='rect');",
+        "draw line([0,0],[100,100],width=8,double=['bg',4],cap='rect');",
+        "draw curve([0,0],[0,0],[90,90],[100,100],width=20,cap='rect');",
+        "draw paths(width=20,cap='rect') {draw line([0,0],[100,100]);}",
+    ] {
+        let b = ok(src).bounds;
+        assert!(
+            close(b.min.x, -d)
+                && close(b.max.x, 100. + d)
+                && close(b.min.y, -d)
+                && close(b.max.y, 100. + d),
+            "{src}: {b:?}"
+        );
+    }
+    let b = ok("draw line([0,0],[100,0],width=20,cap='rect');").bounds;
+    assert_eq!(b.size(), (120., 20.));
+}
+
+#[test]
+fn italic_ink_can_extend_outside_the_advance_before_and_after_rotation() {
+    let b = ok("draw text([0,0],'[j]{cut=italic}',size=60);").bounds;
+    assert!(b.min.x < -6.6 && b.max.x > 14.5, "{b:?}");
+    let f = ok("draw text([0,0],'[f]{cut=italic}',size=60);");
+    assert!(f.bounds.max.x > 21.5, "{:?}", f.bounds);
+    let b2 = ok("draw text([0,0],'[j]{cut=italic}',size=60,rotate=90);").bounds;
+    assert!(close(b.size().0, b2.size().1), "{b:?} {b2:?}");
+}
+
+#[test]
+fn square_caps_inside_dashes_can_exceed_a_closed_curves_normal_width() {
+    for figure in [
+        "circle([0,0],20",
+        "ellipse([0,0],size=[40,32]",
+        "rect([-20,-20],[20,20],corner=10",
+    ] {
+        let b = ok(&format!("draw {figure},width=20,cap='rect',dash=[1,1]);")).bounds;
+        // A cap near the right edge projects both its half-width and length.
+        assert!(b.max.x > 31., "{figure} {b:?}");
+        let solid = ok(&format!("draw {figure},width=20,cap='rect');")).bounds;
+        assert!(close(solid.max.x, 30.), "{figure} {solid:?}");
+    }
+}

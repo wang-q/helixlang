@@ -102,14 +102,14 @@ each ["Homo", "Pan", "Mus", "Danio"] as @genus {
 <path d="M 185 -110 L 185 -150" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 185 -150 L 240 -150" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 185 -110 L 240 -110" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
-<text x="248.4" y="-150" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Homo</text>
-<text x="248.4" y="-110" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Pan</text>
-<text x="193.4" y="-70" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Mus</text>
-<text x="138.4" y="-30" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Danio</text>
-<text x="310" y="-150" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Primates</text>
-<text x="310" y="-110" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Primates</text>
-<text x="310" y="-70" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Rodents</text>
-<text x="310" y="-30" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Vertebrates</text>
+<text x="248.4" y="-150" textLength="38.63" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Homo</text>
+<text x="248.4" y="-110" textLength="24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Pan</text>
+<text x="193.4" y="-70" textLength="25.03" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Mus</text>
+<text x="138.4" y="-30" textLength="36.51" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Danio</text>
+<text x="310" y="-150" textLength="54.73" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Primates</text>
+<text x="310" y="-110" textLength="54.73" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Primates</text>
+<text x="310" y="-70" textLength="51.13" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Rodents</text>
+<text x="310" y="-30" textLength="70.41" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="start">Vertebrates</text>
 </svg>
 <!-- /fig -->
 
@@ -177,15 +177,15 @@ draw rect(["t_Object","t_the","t_Atlantic"], fit=true, pad=6, stroke="warm");
 <path d="M 175.38 -47.2 L 218.24 -47.2 L 218.24 -69.6 L 175.38 -69.6 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 258.24 -66.4 L 289.21 -66.4 L 289.21 -93.6 L 258.24 -93.6 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 258.24 -23.2 L 319.82 -23.2 L 319.82 -50.4 L 258.24 -50.4 Z" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="45" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Sentence</text>
-<text x="125.58" y="-183.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">NP</text>
-<text x="194.74" y="-203.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">The</text>
-<text x="213.31" y="-160" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">swallows</text>
-<text x="124.6" y="-87.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">VP</text>
-<text x="197.77" y="-116.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">cross</text>
-<text x="196.81" y="-53.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Object</text>
-<text x="273.72" y="-73.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">the</text>
-<text x="289.03" y="-30.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">Atlantic</text>
+<text x="45" y="-135.2" textLength="49.63" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Sentence</text>
+<text x="125.58" y="-183.2" textLength="15.53" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">NP</text>
+<text x="194.74" y="-203.2" textLength="26.8" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">The</text>
+<text x="213.31" y="-160" textLength="63.94" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">swallows</text>
+<text x="124.6" y="-87.2" textLength="13.56" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">VP</text>
+<text x="197.77" y="-116.8" textLength="36.78" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">cross</text>
+<text x="196.81" y="-53.6" textLength="34.86" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Object</text>
+<text x="273.72" y="-73.6" textLength="22.98" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">the</text>
+<text x="289.03" y="-30.4" textLength="53.58" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">Atlantic</text>
 <rect x="169.38" y="-99.6" width="156.44" height="82.4" rx="0" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->

@@ -89,7 +89,9 @@ draw rect([0,0],[120,120], width=24);
   窗口只取路径几何，排除箭头轮廓。
 - `<text>` 的 `x`、`y` 给出基线位置，`text-anchor` 给出横向锚点。
   字族、字号、字重和字形分别用 `font-family`、`font-size`、`font-weight` 和 `font-style`。
-  需要保留空白或指定宽度时使用 `white-space`、`textLength` 和 `lengthAdjust`。
+  `white-space` 保留连续空格。多个字符的文字段用 `textLength` 指定排版宽度，`lengthAdjust="spacing"`
+  让浏览器调整字符间距。IR 中已指定的目标宽度优先。单字没有间隙，默认沿用字形本身的宽度。
+  字体替换仍可能改变字形轮廓。要固定每一笔的位置，用[轮廓模式](output.md#svg-与-html)。
 
 ### 文字与字体
 

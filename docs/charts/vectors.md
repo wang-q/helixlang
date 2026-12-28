@@ -361,7 +361,7 @@ each [[0,2],[264,1]] as [@left,@step] {
 <circle cx="84" cy="-84" r="1.6" fill="#ffa769"/>
 <path d="M 84 -84 L 99.39 -68.61" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 100 -68 L 99.22 -70.9 L 97.1 -68.78 Z" fill="#62c9ff"/>
-<text x="0" y="-128.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">5 x 5</text>
+<text x="0" y="-128.2" textLength="22.99" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">5 x 5</text>
 <rect x="152" y="-112" width="224" height="224" rx="0" fill="none" stroke="#3a526a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="180" cy="84" r="1.6" fill="#ffa769"/>
 <path d="M 180 84 L 164.61 68.61" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
@@ -604,7 +604,7 @@ each [[0,2],[264,1]] as [@left,@step] {
 <circle cx="348" cy="-84" r="1.6" fill="#ffa769"/>
 <path d="M 348 -84 L 363.39 -68.61" fill="none" stroke="#62c9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 364 -68 L 363.22 -70.9 L 361.1 -68.78 Z" fill="#62c9ff"/>
-<text x="264" y="-128.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">9 x 9</text>
+<text x="264" y="-128.2" textLength="22.99" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">9 x 9</text>
 </svg>
 <!-- /fig -->
 
@@ -627,24 +627,24 @@ each zip_strict([0,98,196,294,392],[0,0,90,180,270],[0,5,10,50,65]) as [@x,@angl
 <rect x="-52" y="-78" width="496" height="183" rx="0" fill="#04060a"/>
 <circle cx="0" cy="-0" r="5" fill="none" stroke="#76dcdb" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="0" cy="-0" r="2" fill="#ffb861"/>
-<text x="0" y="81.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">0 kt</text>
+<text x="0" y="81.2" textLength="20.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">0 kt</text>
 <path d="M 98 -0 L 98 -50" fill="none" stroke="#76dcdb" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 98 -42.86 L 89.25 -46.43" fill="none" stroke="#76dcdb" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="98" cy="-0" r="2" fill="#ffb861"/>
-<text x="98" y="81.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">5 kt</text>
+<text x="98" y="81.2" textLength="20.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">5 kt</text>
 <path d="M 196 -0 L 246 -0" fill="none" stroke="#76dcdb" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 246 -0 L 253.14 -17.5" fill="none" stroke="#76dcdb" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="196" cy="-0" r="2" fill="#ffb861"/>
-<text x="196" y="81.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">10 kt</text>
+<text x="196" y="81.2" textLength="27.24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">10 kt</text>
 <path d="M 294 -0 L 294 50" fill="none" stroke="#76dcdb" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 294 50 L 311.5 50 L 294 35.71 Z" fill="#76dcdb"/>
 <circle cx="294" cy="-0" r="2" fill="#ffb861"/>
-<text x="294" y="81.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">50 kt</text>
+<text x="294" y="81.2" textLength="27.24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">50 kt</text>
 <path d="M 392 -0 L 342 -0" fill="none" stroke="#76dcdb" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 342 -0 L 342 17.5 L 356.29 -0 Z" fill="#76dcdb"/>
 <path d="M 356.29 -0 L 349.14 17.5" fill="none" stroke="#76dcdb" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 363.43 -0 L 359.86 8.75" fill="none" stroke="#76dcdb" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="392" cy="-0" r="2" fill="#ffb861"/>
-<text x="392" y="81.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">65 kt</text>
+<text x="392" y="81.2" textLength="27.24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">65 kt</text>
 </svg>
 <!-- /fig -->

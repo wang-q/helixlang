@@ -7,9 +7,7 @@
 //! which is TikZ's reading of `(B) -- (F)` as well, and the reason a circle
 //! crossed once needs no `take`.
 //!
-//! `take` is not an index. Which crossing to keep is what the picture wants,
-//! said with the same four words `beside` reads, so a turned group turns
-//! the choice with it.
+//! `take` selects by traversal index or by one of four local directions.
 
 use helixlang::{P, Place, compile};
 
@@ -370,14 +368,16 @@ fn a_group_shifts_the_rim_and_the_chord_together() {
 }
 
 #[test]
-fn circle_against_a_curve_is_still_unsupported() {
-    let message = err("draw circle([0, 0],10, name='c');
- draw bend([0, -20],[0, 20], angle=40, name='swell');
- draw meet('c','swell', name='g');");
-    assert!(
-        message.contains("currently handles only straight segments"),
-        "{message}"
-    );
+fn circle_against_a_bend_selects_either_crossing() {
+    let f = ok("draw circle([0, 0],10, name='c');
+        draw bend([0,-20],[0,20], angle=40, name='swell');
+        draw meet('c','swell',take='above',name='a');
+        draw meet('swell','c',take=1,name='b');");
+    let (a, b) = (at(&f, "a"), at(&f, "b"));
+    assert!(a.y > 0. && b.y < 0.);
+    for p in [a, b] {
+        assert!((p.x.hypot(p.y) - 10.).abs() < 1e-4);
+    }
 }
 
 /// Two strokes cross where their pieces cross, and the answer is the crossing
@@ -661,4 +661,302 @@ fn a_closed_cubic_includes_the_straight_return_edge() {
     );
     assert_eq!(at(&fig, "base"), P::new(60., 0.));
     assert_eq!(at(&fig, "peak"), P::new(60., 60.));
+}
+
+const NINE: &str = "
+    draw curve([-120,-60],[480,-60],[-480,60],[120,60],name='a');
+    draw curve([-60,-120],[-60,480],[60,-480],[60,120],name='b');
+";
+
+#[test]
+fn nine_crossings_follow_the_first_curve_and_repeat_the_group_in_that_order() {
+    let mut src = NINE.to_owned();
+    src.push_str(
+        "draw group(crossings=['a','b']) { draw circle([0,0],2,fill='warm'); }",
+    );
+    for i in 1..=9 {
+        src += &format!("draw meet('a','b',take={i},name='p{i}');");
+    }
+    let fig = ok(&src);
+    assert_eq!(fig.items.len(), 11);
+    // The first curve is strictly increasing in y. The second one is in x.
+    let mut last = -100.;
+    for i in 1..=9 {
+        let p = at(&fig, &format!("p{i}"));
+        let helixlang::Item::Circle { center, .. } = fig.items[i + 1] else {
+            unreachable!()
+        };
+        assert_eq!(center, p);
+        assert!(p.y > last, "{i} {last} {p:?}");
+        last = p.y;
+    }
+    let swapped = ok(&format!(
+        "{NINE}draw group([circle([0,0],2)],crossings=['b','a']);"
+    ));
+    let xs = swapped.items[2..]
+        .iter()
+        .map(|i| match i {
+            helixlang::Item::Circle { center, .. } => center.x,
+            _ => unreachable!(),
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(xs.len(), 9);
+    assert!(xs.windows(2).all(|w| w[0] < w[1]), "{xs:?}");
+}
+
+#[test]
+fn segment_order_is_independent_of_the_order_in_the_other_path() {
+    let f = ok("
+        draw line([100,0],[0,0],name='ray');
+        draw line([0,-10],[20,10],[40,-10],[60,10],[80,-10],[100,10],name='wave');
+        draw meet('ray','wave',take=1,name='first');
+        draw meet('ray','wave',take=3,name='middle');
+        draw meet('wave','ray',take=1,name='other');
+        draw group(rotate=90,scale=2,at=[10,30]) {
+            draw group(crossings=['ray','wave']) { draw circle([1,0],1); }
+        }");
+    assert_eq!(at(&f, "first"), P::new(90., 0.));
+    assert_eq!(at(&f, "middle"), P::new(50., 0.));
+    assert_eq!(at(&f, "other"), P::new(10., 0.));
+    for (i, item) in f.items[2..].iter().enumerate() {
+        let helixlang::Item::Circle { center, r, .. } = item else {
+            unreachable!()
+        };
+        assert_eq!(center, &P::new(90. - i as f32 * 20., 2.));
+        assert_eq!(*r, 2.);
+    }
+}
+
+#[test]
+fn a_circle_orders_hits_counterclockwise_from_east() {
+    let f = ok("
+        draw circle([10,0],10,name='rim');
+        draw line([-20,0],[40,0],name='ray');
+        draw circle([22,0],10,name='other');
+        draw meet('rim','ray',take=1,name='east');
+        draw meet('ray','rim',take=1,name='west');
+        draw meet('rim','other',take=1,name='north');
+        draw meet('rim','other',take=2,name='south');");
+    assert_eq!(at(&f, "east"), P::new(20., 0.));
+    assert_eq!(at(&f, "west"), P::new(0., 0.));
+    assert_eq!(at(&f, "north"), P::new(16., 8.));
+    assert_eq!(at(&f, "south"), P::new(16., -8.));
+}
+
+#[test]
+fn repeated_crossings_deduplicate_shared_vertices_and_allow_private_bodies() {
+    let f = ok("draw line([0,0],[5,0],[10,0],name='a');
+        draw line([5,-5],[5,0],[5,5],name='b');
+        draw group(crossings=['a','b'],ports=[]) {
+            draw point([1,0],'p');
+            draw circle('p',1);
+        }");
+    assert_eq!(f.items.len(), 3);
+    assert!(!f.names.contains_key("p"));
+    assert!(
+        matches!(f.items[2],helixlang::Item::Circle{center,..} if center==P::new(6.,0.))
+    );
+}
+
+#[test]
+fn crossing_counts_and_repetition_conflicts_are_reported() {
+    let pair = "draw line([0,0],[10,10],name='a');draw line([0,10],[10,0],name='b');";
+    for value in ["0", "-1", "1.1", "true", "'above left'", "2"] {
+        let msg = err(&format!("{pair}draw meet('a','b',take={value},name='m');"));
+        assert!(msg.contains("take"), "{msg}");
+        if value == "2" {
+            assert!(msg.contains("1 intersection"), "{msg}");
+        }
+    }
+    for (options, part) in [
+        ("crossings=['a']", "crossings"),
+        ("crossings=['a','b'],at=[1,2]", "crossings"),
+        ("crossings=['a','b'],sloped=true", "crossings"),
+        ("crossings=['a','b'],name='c'", "Repeated"),
+        ("crossings=['a','b'],columns=1", "columns"),
+    ] {
+        let msg = err(&format!(
+            "{pair}draw group({options}) {{draw circle([0,0],1);}}"
+        ));
+        assert!(msg.contains(part), "{options} {msg}");
+    }
+    let msg = err(&format!(
+        "{pair}draw group(crossings=['a','b']) {{draw point([0,0],'p');}}"
+    ));
+    assert!(msg.contains("Repeated"), "{msg}");
+    let msg = err(
+        "draw line([0,0],[10,0],name='a');draw line([0,1],[10,1],name='b');
+        draw group(crossings=['a','b']) {draw circle([0,0],1);}",
+    );
+    assert!(msg.contains("do not intersect"), "{msg}");
+    let msg = err("draw line([0,0],[2050,0],name='a');
+        draw line(map(range(0,2051),i=>[@i,2*(@i%2)-1]),name='b');
+        draw group(crossings=['a','b']) {draw circle([0,0],1);}");
+    assert!(msg.contains("2048"), "{msg}");
+}
+
+#[test]
+fn cetz_circle_and_cubic_intersect_at_a_point_on_both() {
+    let f = ok("draw circle([0,0],60,name='disk');
+        draw curve([0,0],[60,-60],[120,60],[180,0],name='path');
+        draw meet('disk','path',name='hit');
+        draw meet('path','disk',name='again');");
+    let p = at(&f, "hit");
+    assert_eq!(p, at(&f, "again"));
+    let t = p.x / 180.;
+    assert!((p.x.hypot(p.y) - 60.).abs() < 1e-4);
+    assert!((p.y - 180. * t * (1. - t) * (2. * t - 1.)).abs() < 1e-4);
+    assert!(p.x > 55. && p.x < 60. && p.y < 0.);
+}
+
+#[test]
+fn circle_and_one_cubic_can_have_six_isolated_roots() {
+    let f = ok("
+        draw circle([0,0],10,name='disk');
+        draw curve([-20,-6],[100,-2],[-100,2],[20,6],name='wave');
+        draw group(crossings=['wave','disk']) {draw circle([0,0],1);}
+        draw meet('wave','disk',take=6,name='end');");
+    assert_eq!(f.items.len(), 8);
+    let mut last = -6.;
+    for item in &f.items[2..] {
+        let helixlang::Item::Circle { center: p, .. } = item else {
+            unreachable!()
+        };
+        assert!(p.y > last && p.y < 6.);
+        last = p.y;
+        let u = p.y / 6.;
+        assert!((p.x - 20. * (4. * u * u * u - 3. * u)).abs() < 1e-4);
+        assert!((p.x.hypot(p.y) - 10.).abs() < 1e-4);
+    }
+    assert_eq!(at(&f, "end").y, last);
+}
+
+#[test]
+fn touching_a_circle_is_one_hit_and_a_near_miss_is_none() {
+    let crossing = |height: f32| {
+        format!(
+            "draw circle([0,0],10,name='disk');
+        draw curve([-20,{height}],[-15,{height}],[5,{height}],[20,{height}],name='p');
+        draw meet('p','disk',name='m');"
+        )
+    };
+    let p = at(&ok(&crossing(10.)), "m");
+    assert!(p.x.abs() < 1e-4 && (p.y - 10.).abs() < 1e-4);
+    assert!(err(&crossing(10.001)).contains("do not intersect"));
+    assert!(err(&crossing(9.999)).contains("two points"));
+    let p = at(
+        &ok("draw circle([0,0],10,name='c');
+        draw curve([10,0],[10,0],[10,2],[12,4],name='p');
+        draw meet('p','c',name='m');"),
+        "m",
+    );
+    assert_eq!(p, P::new(10., 0.));
+    let miss = err("draw circle([0,0],10,name='c');
+        draw curve([1,0],[0,1],[0,0],[0,2],name='p');draw meet('c','p',name='m');");
+    assert!(
+        miss.contains("do not intersect") && miss.contains("radius"),
+        "{miss}"
+    );
+}
+
+#[test]
+fn the_circle_filters_arc_hits_by_sweep_and_includes_endpoints() {
+    let f = ok("draw circle([0,0],10,name='c');
+        draw arc([12,0],r=10,angle=[0,180],name='top');
+        draw arc([12,0],r=10,angle=[270,90],name='back');
+        draw arc([0,20],r=10,angle=[-90,0],name='end');
+        draw meet('c','top',name='a');
+        draw meet('back','c',take=1,name='b');
+        draw meet('end','c',name='t');");
+    assert_eq!(at(&f, "a"), P::new(6., 8.));
+    assert_eq!(at(&f, "b"), P::new(6., -8.));
+    assert_eq!(at(&f, "t"), P::new(0., 10.));
+    let miss = err("draw circle([0,0],10,name='c');
+        draw arc([12,0],r=10,angle=[-60,60],name='s');draw meet('s','c',name='m');");
+    assert!(miss.contains("do not intersect"), "{miss}");
+}
+
+#[test]
+fn a_long_segment_still_separates_the_two_rim_hits_and_near_misses() {
+    let f = ok("draw circle([0,0],10,name='rim');
+        draw line([-1000000,0],[1000000,0],name='s');
+        draw meet('s','rim',take=1,name='west');
+        draw meet('s','rim',take=2,name='east');");
+    assert_eq!(at(&f, "west"), P::new(-10., 0.));
+    assert_eq!(at(&f, "east"), P::new(10., 0.));
+    for line in ["[-1000000,10.1],[1000000,10.1]", "[11,0],[1000000,0]"] {
+        let ds = err(&format!(
+            "draw circle([0,0],10,name='rim');
+            draw line({line},name='s'); draw meet('rim','s',name='m');"
+        ));
+        assert!(ds.contains("do not intersect"), "{ds}");
+    }
+}
+
+#[test]
+fn directional_selection_ignores_scale_magnitude_but_keeps_its_sign() {
+    let f = ok("draw circle([0,0],10,name='rim');
+        draw line([-20,0],[20,0],name='s');
+        draw group(scale=0.000001) { draw meet('s','rim',take='right',name='east'); }
+        draw group(scale=-0.000001) { draw meet('s','rim',take='right',name='west'); }");
+    assert_eq!(at(&f, "west"), P::new(-10., 0.));
+    assert_eq!(at(&f, "east"), P::new(10., 0.));
+}
+
+#[test]
+fn arc_ends_do_not_extend_with_the_radius() {
+    let ds = err("draw circle([20000,0],10000,name='rim');
+        draw arc([0,0],r=10000,angle=[0.00005,45],name='s');
+        draw meet('rim','s',name='m');");
+    assert!(ds.contains("do not intersect"), "{ds}");
+}
+
+#[test]
+fn a_common_transform_keeps_circle_tangencies_single() {
+    for other in [
+        "line([-30,10],[30,10]",
+        "curve([-30,10],[-10,10],[10,10],[30,10]",
+        "curve([-30,40],[-10,0],[10,0],[30,40]",
+        "circle([0,20],10",
+        "arc([0,20],r=10,angle=[210,330]",
+    ] {
+        for degrees in [5, 15, 30, 37, 45, 60, 133, 191] {
+            for frame in ["scale=1", "at=[120,65],scale=-1.5"] {
+                let f = ok(&format!(
+                    "draw group(rotate={degrees},{frame}) {{
+                    draw circle([0,0],10,name='a');
+                    draw {other},name='b');
+                    draw meet('a','b',name='m');
+                    draw point([0,10],'p');
+                    draw group(crossings=['a','b']) {{ draw circle([0,0],1); }}
+                }}"
+                ));
+                let (p, q) = (at(&f, "m"), at(&f, "p"));
+                assert!(
+                    (p.x - q.x).hypot(p.y - q.y) < 0.0001,
+                    "{other} {degrees} {frame} {p:?} {q:?}"
+                );
+                assert_eq!(f.items.len(), 3);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_resolvable_gap_or_short_chord_is_not_a_tangent() {
+    for (height, center, expected) in [
+        (10.00001, 20.00001, "do not intersect"),
+        (9.99999, 19.99999, "two points"),
+    ] {
+        for other in [
+            format!("line([-30,{height}],[30,{height}]"),
+            format!("curve([-30,{height}],[-10,{height}],[10,{height}],[30,{height}]"),
+            format!("circle([0,{center}],10"),
+        ] {
+            let ds = err(&format!(
+                "draw circle([0,0],10,name='a');draw {other},name='b');draw meet('a','b',name='m');"
+            ));
+            assert!(ds.contains(expected), "{other}: {ds}");
+        }
+    }
 }

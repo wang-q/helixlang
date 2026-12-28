@@ -703,8 +703,8 @@ fn a_rect_in_a_turned_group_keeps_all_four_corners() {
         (width - height).abs() < 1e-3,
         "方块转过还是方的：{width}×{height}"
     );
-    // 28·(cos30° + sin30°) ≈ 38.25, plus half the 1 px stroke on each side.
-    let expected = 28.0 * (30f32.to_radians().cos() + 30f32.to_radians().sin()) + 1.0;
+    // The mitered outer square has side 29 before rotation.
+    let expected = 29.0 * (30f32.to_radians().cos() + 30f32.to_radians().sin());
     assert!(
         (width - expected).abs() < 0.05,
         "外接盒应该是 {expected}：{width}"

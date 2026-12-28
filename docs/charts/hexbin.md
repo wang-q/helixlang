@@ -274,6 +274,6 @@ draw text([288,-27],str(@top),size=11,anchor="west");
 <rect x="274" y="22" width="2" height="10" rx="0" fill="#79e9c3"/>
 <rect x="276" y="22" width="2" height="10" rx="0" fill="#7aebc4"/>
 <text x="66" y="31.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
-<text x="288" y="31.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">23</text>
+<text x="288" y="31.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">23</text>
 </svg>
 <!-- /fig -->

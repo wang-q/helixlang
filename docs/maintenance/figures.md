@@ -64,6 +64,7 @@ $ python3 tools/preview.py --page coordinates --only foot,turned --cols 2
 ## 更新页面和画廊
 
 图号用于[画廊和编辑器的链接](../INTEGRATIONS.md#地址与视图)，通常由文件主名和篇内带图示例的次序组成。
+[样式、组与纸张](../spec/groups.md)使用 `scopes`，`groups` 留给[数据专题](../topics/groups.md)。
 图名取自 `fig` 注释，在篇内唯一。独立代码块不占图号。新图追加在已有图例之后，避免改变已发布的图号。
 
 [窗口 GC 分布](../topics/groups.md#合并两组后的分布)中的三幅图保留了 `boxes-01`、`histogram-01` 和 `histogram-02`。

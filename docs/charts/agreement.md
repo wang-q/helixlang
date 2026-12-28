@@ -35,11 +35,11 @@ each @r:points as [@x,@y] {
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-47 -238 431 286" width="431" height="286">
 <rect x="-47" y="-238" width="431" height="286" rx="0" fill="#04060a"/>
 <path d="M 0 -0 L 360 -0" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-10" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-6</text>
+<text x="-10" y="4.4" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-6</text>
 <path d="M 0 -32 L 360 -32" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-10" y="-27.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-4</text>
+<text x="-10" y="-27.6" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-4</text>
 <path d="M 0 -64 L 360 -64" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-10" y="-59.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-2</text>
+<text x="-10" y="-59.6" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-2</text>
 <path d="M 0 -96 L 360 -96" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-10" y="-91.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
 <path d="M 0 -128 L 360 -128" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
@@ -48,13 +48,13 @@ each @r:points as [@x,@y] {
 <text x="-10" y="-155.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">4</text>
 <path d="M 0 -192 L 360 -192" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-10" y="-187.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6</text>
-<text x="16" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
-<text x="96" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
-<text x="176" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">30</text>
-<text x="256" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">40</text>
-<text x="336" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">50</text>
-<text x="0" y="-217.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">A - B</text>
-<text x="180" y="37.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Mean of A and B</text>
+<text x="16" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
+<text x="96" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
+<text x="176" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">30</text>
+<text x="256" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">40</text>
+<text x="336" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">50</text>
+<text x="0" y="-217.2" textLength="23.64" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">A - B</text>
+<text x="180" y="37.8" textLength="84.9" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Mean of A and B</text>
 <path d="M 0 -67.65 L 360 -67.65" fill="none" stroke="#ffab76" stroke-width="1.5" stroke-miterlimit="10"/>
 <path d="M 0 -112 L 360 -112" fill="none" stroke="#63dcc2" stroke-width="1.5" stroke-miterlimit="10"/>
 <path d="M 0 -156.35 L 360 -156.35" fill="none" stroke="#ffab76" stroke-width="1.5" stroke-miterlimit="10"/>
@@ -105,11 +105,11 @@ each @r:points as [@x,@y] {
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-47 -238 431 286" width="431" height="286">
 <rect x="-47" y="-238" width="431" height="286" rx="0" fill="#04060a"/>
 <path d="M 0 -0 L 360 -0" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-10" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-6</text>
+<text x="-10" y="4.4" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-6</text>
 <path d="M 0 -32 L 360 -32" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-10" y="-27.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-4</text>
+<text x="-10" y="-27.6" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-4</text>
 <path d="M 0 -64 L 360 -64" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-10" y="-59.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-2</text>
+<text x="-10" y="-59.6" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-2</text>
 <path d="M 0 -96 L 360 -96" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-10" y="-91.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
 <path d="M 0 -128 L 360 -128" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
@@ -118,13 +118,13 @@ each @r:points as [@x,@y] {
 <text x="-10" y="-155.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">4</text>
 <path d="M 0 -192 L 360 -192" fill="none" stroke="#27394c" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-10" y="-187.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6</text>
-<text x="16" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
-<text x="96" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
-<text x="176" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">30</text>
-<text x="256" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">40</text>
-<text x="336" y="19.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">50</text>
-<text x="0" y="-217.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">A - B</text>
-<text x="180" y="37.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Mean of A and B</text>
+<text x="16" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
+<text x="96" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
+<text x="176" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">30</text>
+<text x="256" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">40</text>
+<text x="336" y="19.4" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">50</text>
+<text x="0" y="-217.2" textLength="23.64" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">A - B</text>
+<text x="180" y="37.8" textLength="84.9" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Mean of A and B</text>
 <path d="M 0 -19.18 L 360 -19.18" fill="none" stroke="#ffab76" stroke-width="1.5" stroke-miterlimit="10"/>
 <path d="M 0 -96 L 360 -96" fill="none" stroke="#63dcc2" stroke-width="1.5" stroke-miterlimit="10"/>
 <path d="M 0 -172.82 L 360 -172.82" fill="none" stroke="#ffab76" stroke-width="1.5" stroke-miterlimit="10"/>

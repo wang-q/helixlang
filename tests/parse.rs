@@ -181,10 +181,10 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/spec/ir.md"), 1),
         (include_str!("../docs/spec/rendering.md"), 1),
         (include_str!("../docs/spec/text.md"), 13),
-        (include_str!("../docs/spec/paths.md"), 73),
+        (include_str!("../docs/spec/paths.md"), 75),
         (include_str!("../docs/spec/projection.md"), 7),
         (include_str!("../docs/spec/nodes.md"), 57),
-        (include_str!("../docs/spec/painting.md"), 9),
+        (include_str!("../docs/spec/painting.md"), 10),
     ] {
         let examples = fenced_examples(manual, "hxs");
         assert_eq!(examples.len(), count, "{}", manual.lines().next().unwrap());
@@ -940,7 +940,7 @@ fn spec_examples_run_in_the_documented_host() {
         (guide, 13),
         (coordinates, 37),
         (drawings, 8),
-        (include_str!("../docs/spec/groups.md"), 10),
+        (include_str!("../docs/spec/groups.md"), 12),
     ] {
         let drawings = fenced_examples(document, "hxs");
         assert_eq!(drawings.len(), count);

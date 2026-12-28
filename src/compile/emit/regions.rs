@@ -11,12 +11,18 @@ use crate::ir::{Arrow, Heads, Item, P};
 impl<'a> Compiler<'a> {
     pub(super) fn emit_meet(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
         let Stmt::Meet {
-            a, b, take, line, ..
+            a,
+            b,
+            take,
+            line,
+            name,
         } = stmt
         else {
             unreachable!()
         };
-        let _ = self.meet_at(a, b, *take, At::writing(xf, *line));
+        if let Some(p) = self.meet_at(a, b, *take, At::writing(xf, *line)) {
+            self.names.insert(name.clone(), crate::Place::Point(p));
+        }
     }
 
     pub(super) fn emit_paths(&mut self, stmt: &Stmt, xf: Xf, font: &'a Font) {

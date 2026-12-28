@@ -186,9 +186,9 @@ draw line("a","b", width=2, stroke="accent");
 <path d="M 0 -150 L 240 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -180 L 240 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 130.14 -120.84 C 127.53 -135.61, 102.98 -143.62, 75.28 -138.74 C 47.59 -133.86, 27.26 -117.93, 29.86 -103.16 C 32.47 -88.39, 57.02 -80.38, 84.72 -85.26 C 112.41 -90.14, 132.74 -106.07, 130.14 -120.84 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="80" y="-107.2" transform="rotate(-10 80 -112)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个椭圆</text>
+<text x="80" y="-107.2" transform="rotate(-10 80 -112)" textLength="48" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个椭圆</text>
 <circle cx="190" cy="-50" r="34" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="190" y="-45.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个圆</text>
+<text x="190" y="-45.2" textLength="36" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个圆</text>
 <path d="M 111.25 -94.38 L 160.38 -66.69" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
@@ -234,9 +234,9 @@ draw "r" | anchor("north") | circle(3, fill="warm");
 <path d="M 0 -150 L 300 -150" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -180 L 300 -180" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 31.83 -76.93 L 144.59 -117.97 L 128.17 -163.07 L 15.41 -122.03 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="80" y="-115.2" transform="rotate(-20 80 -120)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A rectangle</text>
+<text x="80" y="-115.2" transform="rotate(-20 80 -120)" textLength="58.96" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A rectangle</text>
 <path d="M 266.29 -32.5 C 274.02 -45.89, 255.09 -71.3, 224 -89.25 C 192.91 -107.2, 161.44 -110.89, 153.71 -97.5 C 145.98 -84.11, 164.91 -58.7, 196 -40.75 C 227.09 -22.8, 258.56 -19.11, 266.29 -32.5 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="210" y="-60.2" transform="rotate(30 210 -65)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">An ellipse</text>
+<text x="210" y="-60.2" transform="rotate(30 210 -65)" textLength="50.6" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">An ellipse</text>
 <path d="M 112.45 -106.27 L 149.84 -90.45" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <path d="M 152.03 -89.52 L 144.46 -97.29 L 141.19 -89.55 Z" fill="#73d9ff"/>
 <circle cx="71.79" cy="-142.55" r="3" fill="#ffb861"/>
@@ -298,13 +298,13 @@ draw curve("b",offset("b",[130, 0]),offset("d",[0, -70]),"d", width=3, stroke="a
 <path d="M 0 -270 L 420 -270" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -300 L 420 -300" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 109.42 -96.95 C 108.03 -104.8, 89.26 -108.04, 67.5 -104.21 C 45.73 -100.37, 29.2 -90.9, 30.58 -83.05 C 31.97 -75.2, 50.74 -71.96, 72.5 -75.79 C 94.27 -79.63, 110.8 -89.1, 109.42 -96.95 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="70" y="-85.2" transform="rotate(-10 70 -90)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">An ellipse</text>
+<text x="70" y="-85.2" transform="rotate(-10 70 -90)" textLength="50.6" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">An ellipse</text>
 <circle cx="210" cy="-30" r="30" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="210" y="-25.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A circle</text>
+<text x="210" y="-25.2" textLength="37.72" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A circle</text>
 <path d="M 99.09 -174.44 L 211.85 -215.49 L 200.91 -245.56 L 88.15 -204.51 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="150" y="-205.2" transform="rotate(-20 150 -210)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A rectangle</text>
+<text x="150" y="-205.2" transform="rotate(-20 150 -210)" textLength="58.96" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A rectangle</text>
 <path d="M 252.72 -236.14 L 391.28 -156.14 L 407.28 -183.86 L 268.72 -263.86 Z" fill="#73d9ff29" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="330" y="-205.2" transform="rotate(30 330 -210)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Another rectangle</text>
+<text x="330" y="-205.2" transform="rotate(30 330 -210)" textLength="94.25" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Another rectangle</text>
 <path d="M 72.5 -75.79 L 181.54 -39.48" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
 <path d="M 200.51 -58.46 L 155.06 -194.82" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
 <path d="M 196.78 -210 L 298 -210" fill="none" stroke="#f2f7ff" stroke-width="3" stroke-miterlimit="10"/>
@@ -929,8 +929,8 @@ draw group(at=[150, 110], spacing=[60,60]) {
 <path d="M 0 -360 L 300 -360" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -390 L 300 -390" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -420 L 300 -420" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<text x="14" y="-399.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing=60</text>
-<text x="14" y="-199.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing=[60,60]</text>
+<text x="14" y="-399.2" textLength="59.78" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing=60</text>
+<text x="14" y="-199.2" textLength="82.24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">spacing=[60,60]</text>
 <circle cx="150" cy="-330" r="9" fill="#73d9ff29"/>
 <circle cx="90" cy="-330" r="6" fill="#73d9ff"/>
 <circle cx="210" cy="-330" r="6" fill="#73d9ff"/>
@@ -1194,9 +1194,9 @@ draw text([36, 18],"起点", size=10, color="text_dim");
 <circle cx="110" cy="-110" r="4" fill="#73d9ff"/>
 <circle cx="170" cy="-110" r="4" fill="#73d9ff"/>
 <circle cx="221.96" cy="-80" r="4" fill="#73d9ff"/>
-<text x="108" y="-148" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#ffb861" text-anchor="start">-45°</text>
-<text x="194" y="-52" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#ffb861" text-anchor="start">-30°</text>
-<text x="36" y="-18" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">起点</text>
+<text x="108" y="-148" textLength="26.03" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#ffb861" text-anchor="start">-45°</text>
+<text x="194" y="-52" textLength="26.03" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#ffb861" text-anchor="start">-30°</text>
+<text x="36" y="-18" textLength="20" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">起点</text>
 </svg>
 <!-- /fig -->
 
@@ -1249,8 +1249,8 @@ draw text([44, 132],"切向", size=10, color="accent");
 <path d="M 140 -60 A 60 60 0 0 0 80 -120" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 80 -120 L 40 -120 L 20 -120" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="80" cy="-120" r="4" fill="#808ca6"/>
-<text x="86" y="-96" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">半径</text>
-<text x="44" y="-132" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#73d9ff" text-anchor="start">切向</text>
+<text x="86" y="-96" textLength="20" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">半径</text>
+<text x="44" y="-132" textLength="20" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#73d9ff" text-anchor="start">切向</text>
 </svg>
 <!-- /fig -->
 
@@ -1302,9 +1302,9 @@ draw text([128, 156],"终点", size=10, color="warm");
 <circle cx="90" cy="-110" r="4" fill="#808ca6"/>
 <circle cx="54.64" cy="-145.36" r="4" fill="#ffb861"/>
 <circle cx="125.36" cy="-145.36" r="4" fill="#ffb861"/>
-<text x="40" y="-92" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">起笔</text>
-<text x="8" y="-156" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">控制点</text>
-<text x="128" y="-156" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">终点</text>
+<text x="40" y="-92" textLength="20" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">起笔</text>
+<text x="8" y="-156" textLength="30" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">控制点</text>
+<text x="128" y="-156" textLength="20" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">终点</text>
 </svg>
 <!-- /fig -->
 
@@ -1354,9 +1354,9 @@ draw text([206, 102],"圆心", size=10, color="warm");
 <circle cx="200" cy="-121.96" r="3" fill="#ffb861"/>
 <circle cx="148.04" cy="-151.96" r="3" fill="#ffb861"/>
 <circle cx="290" cy="-70" r="4" fill="#808ca6"/>
-<text x="296" y="-58" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">起点</text>
-<text x="296" y="-88" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#73d9ff" text-anchor="start">30°</text>
-<text x="206" y="-102" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">圆心</text>
+<text x="296" y="-58" textLength="20" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">起点</text>
+<text x="296" y="-88" textLength="20.42" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#73d9ff" text-anchor="start">30°</text>
+<text x="206" y="-102" textLength="20" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#ffb861" text-anchor="start">圆心</text>
 </svg>
 <!-- /fig -->
 
@@ -1595,10 +1595,10 @@ draw "load"
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="16" y="-92" width="64" height="32" rx="5" fill="#73d9ff29" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<text x="48" y="-71.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">读入</text>
+<text x="48" y="-71.2" textLength="24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">读入</text>
 <path d="M 80 -76 L 200 -76 L 200 -21.9" fill="none" stroke="#73d9ff" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 200 -20 L 203.86 -29.2 L 196.14 -29.2 Z" fill="#73d9ff"/>
-<text x="140" y="-84" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">解析</text>
+<text x="140" y="-84" textLength="24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">解析</text>
 </svg>
 <!-- /fig -->
 
@@ -1629,10 +1629,10 @@ draw @q | offset([0,30]) | text("offset", anchor="base", color="warm");
 <path d="M 146 -18 L 218 -114" fill="none" stroke="#808ca6" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 58 -66 L 37.35 -81.49" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 36.4 -82.2 L 40.78 -74.71 L 44.82 -80.09 Z" fill="#73d9ff"/>
-<text x="34" y="-84" transform="rotate(-53.13 34 -88.8)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#73d9ff" text-anchor="middle">above</text>
+<text x="34" y="-84" transform="rotate(-53.13 34 -88.8)" textLength="32.5" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#73d9ff" text-anchor="middle">above</text>
 <path d="M 182 -66 L 182 -91.81" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 182 -93 L 178.64 -85 L 185.36 -85 Z" fill="#ffb861"/>
-<text x="182" y="-96" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="middle">offset</text>
+<text x="182" y="-96" textLength="29.35" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="middle">offset</text>
 </svg>
 <!-- /fig -->
 

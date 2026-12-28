@@ -125,7 +125,7 @@ $ cargo test --locked --manifest-path "target/package/helixlang-$version/Cargo.t
 
 - 在[构建工作流](../../.github/workflows/build.yml)的 `package` 中查看命令行、最小库、带 PNG 的库和 WASM 四种构建，以及解包后的测试结果。
 - 在 `test (ubuntu-24.04)` 中查看[浏览器字体报告](../../tools/check_svg_fonts.py)。
-  Firefox 打开的 `embed.svg` 和 `subset.svg` 都应报告 `loaded`，选中的文字为 `Base composition (%)`，字宽差不超过 0.1 像素。
+  标题、负刻度和长数字的嵌入字体须加载成功，选中文字与图稿一致，首尾位置在页面内，见[自动画框与文字首尾](rendering.md#自动画框与文字首尾)。
   [跨格式像素检查](rendering.md#跨格式像素检查)失败时，下载 `render-failure` 附件核对差异。
 - 主分支更新后，在[站点工作流](../../.github/workflows/pages.yml)核对手册、画廊和技能包的构建结果及站点部署状态。
   页面改动的浏览器核对步骤见[构建与核对](gallery.md#构建与核对)。

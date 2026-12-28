@@ -1,6 +1,7 @@
 # 分面与组图
 
-[分面函数](../INTEGRATIONS.md#分面与共用图例)用两角规定各图的绘图区。把同一批行画两次用 `@plot:facet:grid`，按某一列的值拆行用 `@plot:facet:wrap`。前两幅图改绘自 Hadley Wickham 的《A Layered Grammar of Graphics》图 10 和图 16。后两幅用四组模拟观测和六地的大麦试验检查分组、坐标范围和图例。
+[分面函数](../INTEGRATIONS.md#分面与共用图例)用两角规定各图的绘图区。把同一批行画两次用 `@plot:facet:grid`，按某一列的值拆行用 `@plot:facet:wrap`。前两幅图改绘自 Hadley Wickham 的《A Layered Grammar of Graphics》图 10 和图 16。接着用四组模拟观测和六地的大麦试验检查分组、坐标范围和图例。
+[刻度长短不一](#给刻度文字留出列间距)时，也可以先量完各图再排版。
 
 ## 一千颗钻石的两种尺度
 
@@ -40,7 +41,7 @@ draw chart(@b:a,@b:b,style=@t:chart,
 <!-- fig diamond-price -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -420 900 420" width="900" height="420">
 <rect x="0" y="-420" width="900" height="420" rx="0" fill="#ffffff"/>
-<text x="90" y="-376.35" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">A    Linear scales</text>
+<text x="90" y="-376.35" textLength="159.7" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">A    Linear scales</text>
 <path d="M 90 -75 L 90 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="90" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">0</text>
 <path d="M 172.5 -75 L 172.5 -350" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
@@ -56,23 +57,23 @@ draw chart(@b:a,@b:b,style=@t:chart,
 <path d="M 420 -75 L 420 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="420" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">4</text>
 <path d="M 90 -75 L 420 -75" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="255" y="-19.59" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Weight (ct)</text>
+<text x="255" y="-19.59" textLength="84.9" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Weight (ct)</text>
 <path d="M 90 -75 L 85 -75" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="81" y="-68.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">0</text>
 <path d="M 90 -143.75 L 420 -143.75" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 90 -143.75 L 85 -143.75" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="81" y="-136.83" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">5000</text>
+<text x="81" y="-136.83" textLength="34.72" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">5000</text>
 <path d="M 90 -212.5 L 420 -212.5" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 90 -212.5 L 85 -212.5" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="81" y="-205.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">10000</text>
+<text x="81" y="-205.58" textLength="42.26" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">10000</text>
 <path d="M 90 -281.25 L 420 -281.25" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 90 -281.25 L 85 -281.25" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="81" y="-274.33" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">15000</text>
+<text x="81" y="-274.33" textLength="42.29" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">15000</text>
 <path d="M 90 -350 L 420 -350" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 90 -350 L 85 -350" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="81" y="-343.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">20000</text>
+<text x="81" y="-343.08" textLength="43.39" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">20000</text>
 <path d="M 90 -75 L 90 -350" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="21.11" y="-205.58" transform="rotate(-90 21.11 -212.5)" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Price (USD)</text>
+<text x="21.11" y="-205.58" transform="rotate(-90 21.11 -212.5)" textLength="88.42" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Price (USD)</text>
 <circle cx="201.38" cy="-155.6" r="2.4" fill="#006d778c"/>
 <circle cx="114.75" cy="-84.32" r="2.4" fill="#006d778c"/>
 <circle cx="151.88" cy="-105.91" r="2.4" fill="#006d778c"/>
@@ -1073,13 +1074,13 @@ draw chart(@b:a,@b:b,style=@t:chart,
 <circle cx="214.57" cy="-282.87" r="2.4" fill="#006d778c"/>
 <circle cx="168.38" cy="-118.74" r="2.4" fill="#006d778c"/>
 <circle cx="116.4" cy="-87.38" r="2.4" fill="#006d778c"/>
-<text x="530" y="-376.35" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">B    Log scales and log-log fit</text>
+<text x="530" y="-376.35" textLength="269.78" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">B    Log scales and log-log fit</text>
 <path d="M 554.58 -75 L 554.58 -350" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 554.58 -75 L 554.58 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="554.58" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">0.25</text>
+<text x="554.58" y="-47.58" textLength="31.25" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">0.25</text>
 <path d="M 630.94 -75 L 630.94 -350" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 630.94 -75 L 630.94 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="630.94" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">0.5</text>
+<text x="630.94" y="-47.58" textLength="22.54" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">0.5</text>
 <path d="M 707.29 -75 L 707.29 -350" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 707.29 -75 L 707.29 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="707.29" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">1</text>
@@ -1090,30 +1091,30 @@ draw chart(@b:a,@b:b,style=@t:chart,
 <path d="M 860 -75 L 860 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="860" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">4</text>
 <path d="M 530 -75 L 860 -75" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="695" y="-19.59" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Weight (ct)</text>
+<text x="695" y="-19.59" textLength="84.9" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Weight (ct)</text>
 <path d="M 530 -102.46 L 860 -102.46" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 530 -102.46 L 525 -102.46" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="521" y="-95.54" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">500</text>
+<text x="521" y="-95.54" textLength="26.05" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">500</text>
 <path d="M 530 -139.72 L 860 -139.72" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 530 -139.72 L 525 -139.72" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="521" y="-132.8" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">1000</text>
+<text x="521" y="-132.8" textLength="33.58" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">1000</text>
 <path d="M 530 -176.98 L 860 -176.98" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 530 -176.98 L 525 -176.98" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="521" y="-170.06" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">2000</text>
+<text x="521" y="-170.06" textLength="34.72" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">2000</text>
 <path d="M 530 -226.23 L 860 -226.23" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 530 -226.23 L 525 -226.23" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="521" y="-219.31" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">5000</text>
+<text x="521" y="-219.31" textLength="34.72" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">5000</text>
 <path d="M 530 -263.49 L 860 -263.49" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 530 -263.49 L 525 -263.49" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="521" y="-256.57" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">10000</text>
+<text x="521" y="-256.57" textLength="42.26" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">10000</text>
 <path d="M 530 -300.75 L 860 -300.75" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 530 -300.75 L 525 -300.75" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="521" y="-293.83" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">20000</text>
+<text x="521" y="-293.83" textLength="43.39" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">20000</text>
 <path d="M 530 -350 L 860 -350" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 530 -350 L 525 -350" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="521" y="-343.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">50000</text>
+<text x="521" y="-343.08" textLength="43.39" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">50000</text>
 <path d="M 530 -75 L 530 -350" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="461.11" y="-205.58" transform="rotate(-90 461.11 -212.5)" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Price (USD)</text>
+<text x="461.11" y="-205.58" transform="rotate(-90 461.11 -212.5)" textLength="88.42" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Price (USD)</text>
 <circle cx="740.35" cy="-234.78" r="2.4" fill="#006d778c"/>
 <circle cx="574.66" cy="-118.83" r="2.4" fill="#006d778c"/>
 <circle cx="675.6" cy="-183.26" r="2.4" fill="#006d778c"/>
@@ -2159,50 +2160,50 @@ draw @plot:scale:legend(@names,@styles,@t:label) | with(at=[855,311]);
 <!-- fig diamond-clarity -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -420 990 420" width="990" height="420">
 <rect x="0" y="-420" width="990" height="420" rx="0" fill="#ffffff"/>
-<text x="85" y="-376.35" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">A    Count by clarity</text>
+<text x="85" y="-376.35" textLength="188.3" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">A    Count by clarity</text>
 <path d="M 107.5 -84 L 107.5 -79" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="107.5" y="-56.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">I1</text>
+<text x="107.5" y="-56.58" textLength="13.9" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">I1</text>
 <path d="M 152.5 -84 L 152.5 -79" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="152.5" y="-56.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">SI2</text>
+<text x="152.5" y="-56.58" textLength="23.92" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">SI2</text>
 <path d="M 197.5 -84 L 197.5 -79" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="197.5" y="-56.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">SI1</text>
+<text x="197.5" y="-56.58" textLength="22.78" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">SI1</text>
 <path d="M 242.5 -84 L 242.5 -79" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="242.5" y="-56.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VS2</text>
+<text x="242.5" y="-56.58" textLength="28.88" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VS2</text>
 <path d="M 287.5 -84 L 287.5 -79" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="287.5" y="-56.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VS1</text>
+<text x="287.5" y="-56.58" textLength="27.74" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VS1</text>
 <path d="M 332.5 -84 L 332.5 -79" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="332.5" y="-56.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VVS2</text>
+<text x="332.5" y="-56.58" textLength="40.18" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VVS2</text>
 <path d="M 377.5 -84 L 377.5 -79" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="377.5" y="-56.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VVS1</text>
+<text x="377.5" y="-56.58" textLength="39.04" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VVS1</text>
 <path d="M 422.5 -84 L 422.5 -79" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="422.5" y="-56.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">IF</text>
+<text x="422.5" y="-56.58" textLength="16.29" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">IF</text>
 <path d="M 85 -84 L 445 -84" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="265" y="-28.59" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Clarity</text>
+<text x="265" y="-28.59" textLength="51.62" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Clarity</text>
 <path d="M 85 -84 L 80 -84" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="76" y="-77.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">0</text>
 <path d="M 85 -122 L 445 -122" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 85 -122 L 80 -122" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="76" y="-115.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">2000</text>
+<text x="76" y="-115.08" textLength="34.72" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">2000</text>
 <path d="M 85 -160 L 445 -160" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 85 -160 L 80 -160" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="76" y="-153.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">4000</text>
+<text x="76" y="-153.08" textLength="34.66" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">4000</text>
 <path d="M 85 -198 L 445 -198" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 85 -198 L 80 -198" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="76" y="-191.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">6000</text>
+<text x="76" y="-191.08" textLength="34.72" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">6000</text>
 <path d="M 85 -236 L 445 -236" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 85 -236 L 80 -236" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="76" y="-229.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">8000</text>
+<text x="76" y="-229.08" textLength="34.72" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">8000</text>
 <path d="M 85 -274 L 445 -274" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 85 -274 L 80 -274" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="76" y="-267.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">10000</text>
+<text x="76" y="-267.08" textLength="42.26" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">10000</text>
 <path d="M 85 -312 L 445 -312" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 85 -312 L 80 -312" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="76" y="-305.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">12000</text>
+<text x="76" y="-305.08" textLength="42.29" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">12000</text>
 <path d="M 85 -350 L 445 -350" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 85 -350 L 80 -350" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="76" y="-343.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">14000</text>
+<text x="76" y="-343.08" textLength="42.22" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">14000</text>
 <path d="M 85 -84 L 85 -350" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="17.22" y="-210.08" transform="rotate(-90 17.22 -217)" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Count</text>
+<text x="17.22" y="-210.08" transform="rotate(-90 17.22 -217)" textLength="46.75" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">Count</text>
 <path d="M 89.5 -84 L 125.5 -84 L 125.5 -98.08 L 89.5 -98.08 Z" fill="#e8c653"/>
 <path d="M 134.5 -84 L 170.5 -84 L 170.5 -258.69 L 134.5 -258.69 Z" fill="#b9ce61"/>
 <path d="M 179.5 -84 L 215.5 -84 L 215.5 -332.23 L 179.5 -332.23 Z" fill="#85c889"/>
@@ -2211,42 +2212,42 @@ draw @plot:scale:legend(@names,@styles,@t:label) | with(at=[855,311]);
 <path d="M 314.5 -84 L 350.5 -84 L 350.5 -180.25 L 314.5 -180.25 Z" fill="#2475a5"/>
 <path d="M 359.5 -84 L 395.5 -84 L 395.5 -153.45 L 359.5 -153.45 Z" fill="#315291"/>
 <path d="M 404.5 -84 L 440.5 -84 L 440.5 -118.01 L 404.5 -118.01 Z" fill="#30296e"/>
-<text x="515" y="-376.35" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">B    Count as radius</text>
+<text x="515" y="-376.35" textLength="183.6" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">B    Count as radius</text>
 <circle cx="658" cy="-199" r="40" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <circle cx="658" cy="-199" r="80" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <circle cx="658" cy="-199" r="120" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 658 -206.41 A 7.41 7.41 0 0 1 663.24 -204.24 L 658 -199 A 0 0 0 0 0 658 -199 Z" fill="#e8c653"/>
-<text x="716.93" y="-334.36" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">I1</text>
+<text x="716.93" y="-334.36" textLength="13.9" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">I1</text>
 <path d="M 723.01 -264.01 A 91.94 91.94 0 0 1 749.94 -199 L 658 -199 A 0 0 0 0 0 658 -199 Z" fill="#b9ce61"/>
-<text x="800.28" y="-251.01" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">SI2</text>
+<text x="800.28" y="-251.01" textLength="23.92" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">SI2</text>
 <path d="M 788.65 -199 A 130.65 130.65 0 0 1 750.38 -106.62 L 658 -199 A 0 0 0 0 0 658 -199 Z" fill="#85c889"/>
-<text x="800.28" y="-133.15" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">SI1</text>
+<text x="800.28" y="-133.15" textLength="22.78" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">SI1</text>
 <path d="M 744.68 -112.32 A 122.58 122.58 0 0 1 658 -76.42 L 658 -199 A 0 0 0 0 0 658 -199 Z" fill="#51b6a6"/>
-<text x="716.93" y="-49.8" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VS2</text>
+<text x="716.93" y="-49.8" textLength="28.88" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VS2</text>
 <path d="M 658 -117.29 A 81.71 81.71 0 0 1 600.22 -141.22 L 658 -199 A 0 0 0 0 0 658 -199 Z" fill="#2899b0"/>
-<text x="599.07" y="-49.8" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VS1</text>
+<text x="599.07" y="-49.8" textLength="27.74" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VS1</text>
 <path d="M 622.18 -163.18 A 50.66 50.66 0 0 1 607.34 -199 L 658 -199 A 0 0 0 0 0 658 -199 Z" fill="#2475a5"/>
-<text x="515.72" y="-133.15" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VVS2</text>
+<text x="515.72" y="-133.15" textLength="40.18" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VVS2</text>
 <path d="M 621.45 -199 A 36.55 36.55 0 0 1 632.16 -224.84 L 658 -199 A 0 0 0 0 0 658 -199 Z" fill="#315291"/>
-<text x="515.72" y="-251.01" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VVS1</text>
+<text x="515.72" y="-251.01" textLength="39.04" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">VVS1</text>
 <path d="M 645.34 -211.66 A 17.9 17.9 0 0 1 658 -216.9 L 658 -199 A 0 0 0 0 0 658 -199 Z" fill="#30296e"/>
-<text x="599.07" y="-334.36" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">IF</text>
+<text x="599.07" y="-334.36" textLength="16.29" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">IF</text>
 <rect x="847" y="-319" width="16" height="16" rx="0" fill="#e8c653"/>
-<text x="871" y="-304.08" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">I1   741</text>
+<text x="871" y="-304.08" textLength="51.07" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">I1   741</text>
 <rect x="847" y="-287" width="16" height="16" rx="0" fill="#b9ce61"/>
-<text x="871" y="-272.08" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">SI2   9194</text>
+<text x="871" y="-272.08" textLength="70.1" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">SI2   9194</text>
 <rect x="847" y="-255" width="16" height="16" rx="0" fill="#85c889"/>
-<text x="871" y="-240.08" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">SI1   13065</text>
+<text x="871" y="-240.08" textLength="77.54" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">SI1   13065</text>
 <rect x="847" y="-223" width="16" height="16" rx="0" fill="#51b6a6"/>
-<text x="871" y="-208.08" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">VS2   12258</text>
+<text x="871" y="-208.08" textLength="83.7" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">VS2   12258</text>
 <rect x="847" y="-191" width="16" height="16" rx="0" fill="#2899b0"/>
-<text x="871" y="-176.08" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">VS1   8171</text>
+<text x="871" y="-176.08" textLength="72.54" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">VS1   8171</text>
 <rect x="847" y="-159" width="16" height="16" rx="0" fill="#2475a5"/>
-<text x="871" y="-144.08" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">VVS2   5066</text>
+<text x="871" y="-144.08" textLength="87.39" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">VVS2   5066</text>
 <rect x="847" y="-127" width="16" height="16" rx="0" fill="#315291"/>
-<text x="871" y="-112.08" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">VVS1   3655</text>
+<text x="871" y="-112.08" textLength="86.26" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">VVS1   3655</text>
 <rect x="847" y="-95" width="16" height="16" rx="0" fill="#30296e"/>
-<text x="871" y="-80.08" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">IF   1790</text>
+<text x="871" y="-80.08" textLength="62.26" lengthAdjust="spacing" white-space="pre" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="start">IF   1790</text>
 </svg>
 <!-- /fig -->
 
@@ -2299,10 +2300,10 @@ each @cells as @c {
 <text x="53" y="-420.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">8</text>
 <path d="M 62 -475 L 401 -475" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 62 -475 L 57 -475" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="53" y="-468.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">11</text>
+<text x="53" y="-468.08" textLength="15.14" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">11</text>
 <path d="M 62 -523 L 401 -523" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 62 -523 L 57 -523" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="53" y="-516.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">14</text>
+<text x="53" y="-516.08" textLength="16.21" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">14</text>
 <path d="M 62 -331 L 62 -523" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="20.3" y="-420.08" transform="rotate(-90 20.3 -427)" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">y</text>
 <path d="M 62 -371.01 L 381.06 -499.03" fill="none" stroke="#006d77" stroke-width="2.29" stroke-miterlimit="10"/>
@@ -2317,7 +2318,7 @@ each @cells as @c {
 <circle cx="241.47" cy="-472.44" r="5" fill="#b54321" stroke="#ffffff" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="141.76" cy="-376.12" r="5" fill="#b54321" stroke="#ffffff" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="101.88" cy="-389.88" r="5" fill="#b54321" stroke="#ffffff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="446" y="-540.35" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">II</text>
+<text x="446" y="-540.35" textLength="15.84" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">II</text>
 <path d="M 465.94 -331 L 465.94 -523" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 465.94 -331 L 465.94 -326" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <path d="M 545.71 -331 L 545.71 -523" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
@@ -2351,7 +2352,7 @@ each @cells as @c {
 <circle cx="625.47" cy="-445.08" r="5" fill="#b54321" stroke="#ffffff" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="525.76" cy="-415.16" r="5" fill="#b54321" stroke="#ffffff" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="485.88" cy="-374.84" r="5" fill="#b54321" stroke="#ffffff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="62" y="-284.35" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">III</text>
+<text x="62" y="-284.35" textLength="23.76" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">III</text>
 <path d="M 81.94 -75 L 81.94 -267" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 81.94 -75 L 81.94 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="81.94" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">4</text>
@@ -2360,13 +2361,13 @@ each @cells as @c {
 <text x="161.71" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">8</text>
 <path d="M 241.47 -75 L 241.47 -267" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 241.47 -75 L 241.47 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="241.47" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">12</text>
+<text x="241.47" y="-47.58" textLength="16.27" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">12</text>
 <path d="M 321.24 -75 L 321.24 -267" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 321.24 -75 L 321.24 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="321.24" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">16</text>
+<text x="321.24" y="-47.58" textLength="16.27" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">16</text>
 <path d="M 401 -75 L 401 -267" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 401 -75 L 401 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="401" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">20</text>
+<text x="401" y="-47.58" textLength="17.38" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">20</text>
 <path d="M 62 -75 L 401 -75" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="231.5" y="-19.59" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">x</text>
 <path d="M 62 -75 L 57 -75" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
@@ -2379,10 +2380,10 @@ each @cells as @c {
 <text x="53" y="-164.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">8</text>
 <path d="M 62 -219 L 401 -219" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 62 -219 L 57 -219" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="53" y="-212.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">11</text>
+<text x="53" y="-212.08" textLength="15.14" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">11</text>
 <path d="M 62 -267 L 401 -267" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 62 -267 L 57 -267" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="53" y="-260.08" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">14</text>
+<text x="53" y="-260.08" textLength="16.21" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="end">14</text>
 <path d="M 62 -75 L 62 -267" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="20.3" y="-164.08" transform="rotate(-90 20.3 -171)" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">y</text>
 <path d="M 62 -115.03 L 381.06 -242.96" fill="none" stroke="#006d77" stroke-width="2.29" stroke-miterlimit="10"/>
@@ -2397,7 +2398,7 @@ each @cells as @c {
 <circle cx="241.47" cy="-173.4" r="5" fill="#b54321" stroke="#ffffff" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="141.76" cy="-145.72" r="5" fill="#b54321" stroke="#ffffff" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="101.88" cy="-134.68" r="5" fill="#b54321" stroke="#ffffff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="446" y="-284.35" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">IV</text>
+<text x="446" y="-284.35" textLength="22.04" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="20" fill="#182838" text-anchor="start">IV</text>
 <path d="M 465.94 -75 L 465.94 -267" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 465.94 -75 L 465.94 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="465.94" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">4</text>
@@ -2406,13 +2407,13 @@ each @cells as @c {
 <text x="545.71" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">8</text>
 <path d="M 625.47 -75 L 625.47 -267" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 625.47 -75 L 625.47 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="625.47" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">12</text>
+<text x="625.47" y="-47.58" textLength="16.27" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">12</text>
 <path d="M 705.24 -75 L 705.24 -267" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 705.24 -75 L 705.24 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="705.24" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">16</text>
+<text x="705.24" y="-47.58" textLength="16.27" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">16</text>
 <path d="M 785 -75 L 785 -267" fill="none" stroke="#d5dfe5" stroke-width="0.89" stroke-miterlimit="10"/>
 <path d="M 785 -75 L 785 -70" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
-<text x="785" y="-47.58" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">20</text>
+<text x="785" y="-47.58" textLength="17.38" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">20</text>
 <path d="M 446 -75 L 785 -75" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
 <text x="615.5" y="-19.59" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="16" fill="#182838" text-anchor="middle">x</text>
 <path d="M 446 -75 L 441 -75" fill="none" stroke="#182838" stroke-width="1.23" stroke-miterlimit="10"/>
@@ -2476,7 +2477,7 @@ draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,6
 <!-- fig barley-sites -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -760 1070 760" width="1070" height="760">
 <rect x="0" y="-760" width="1070" height="760" rx="0" fill="#ffffff"/>
-<text x="152" y="-719.89" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">University Farm</text>
+<text x="152" y="-719.89" textLength="146.27" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">University Farm</text>
 <path d="M 152 -420 L 152 -415" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
 <path d="M 211.25 -420 L 211.25 -700" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 211.25 -420 L 211.25 -415" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
@@ -2489,34 +2490,34 @@ draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,6
 <path d="M 152 -420 L 389 -420" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
 <path d="M 152 -434 L 389 -434" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -434 L 147 -434" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-427.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Wisconsin No. 38</text>
+<text x="143" y="-427.51" textLength="124.92" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Wisconsin No. 38</text>
 <path d="M 152 -462 L 389 -462" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -462 L 147 -462" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-455.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 475</text>
+<text x="143" y="-455.51" textLength="53.58" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 475</text>
 <path d="M 152 -490 L 389 -490" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -490 L 147 -490" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-483.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Peatland</text>
+<text x="143" y="-483.51" textLength="63.1" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Peatland</text>
 <path d="M 152 -518 L 389 -518" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -518 L 147 -518" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-511.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 462</text>
+<text x="143" y="-511.51" textLength="53.75" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 462</text>
 <path d="M 152 -546 L 389 -546" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -546 L 147 -546" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-539.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 457</text>
+<text x="143" y="-539.51" textLength="53.58" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 457</text>
 <path d="M 152 -574 L 389 -574" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -574 L 147 -574" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-567.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Trebi</text>
+<text x="143" y="-567.51" textLength="38.65" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Trebi</text>
 <path d="M 152 -602 L 389 -602" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -602 L 147 -602" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-595.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Velvet</text>
+<text x="143" y="-595.51" textLength="44.96" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Velvet</text>
 <path d="M 152 -630 L 389 -630" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -630 L 147 -630" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-623.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Svansota</text>
+<text x="143" y="-623.51" textLength="63.59" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Svansota</text>
 <path d="M 152 -658 L 389 -658" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -658 L 147 -658" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-651.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Glabron</text>
+<text x="143" y="-651.51" textLength="58.69" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Glabron</text>
 <path d="M 152 -686 L 389 -686" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -686 L 147 -686" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-679.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Manchuria</text>
+<text x="143" y="-679.51" textLength="79.53" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Manchuria</text>
 <path d="M 152 -420 L 152 -700" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
 <circle cx="219.15" cy="-686" r="5" fill="#ffffff" stroke="#006d77" stroke-width="2" stroke-miterlimit="10"/>
 <circle cx="282.61" cy="-658" r="5" fill="#ffffff" stroke="#006d77" stroke-width="2" stroke-miterlimit="10"/>
@@ -2538,7 +2539,7 @@ draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,6
 <circle cx="223.36" cy="-490" r="3.5" fill="#b54321"/>
 <circle cx="231" cy="-462" r="3.5" fill="#b54321"/>
 <circle cx="262.6" cy="-434" r="3.5" fill="#b54321"/>
-<text x="425" y="-719.89" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Waseca</text>
+<text x="425" y="-719.89" textLength="68.55" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Waseca</text>
 <path d="M 425 -420 L 425 -415" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
 <path d="M 484.25 -420 L 484.25 -700" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 484.25 -420 L 484.25 -415" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
@@ -2590,7 +2591,7 @@ draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,6
 <circle cx="527.83" cy="-490" r="3.5" fill="#b54321"/>
 <circle cx="548.5" cy="-462" r="3.5" fill="#b54321"/>
 <circle cx="615.26" cy="-434" r="3.5" fill="#b54321"/>
-<text x="698" y="-719.89" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Morris</text>
+<text x="698" y="-719.89" textLength="60.56" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Morris</text>
 <path d="M 698 -420 L 698 -415" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
 <path d="M 757.25 -420 L 757.25 -700" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 757.25 -420 L 757.25 -415" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
@@ -2642,53 +2643,53 @@ draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,6
 <circle cx="829.14" cy="-490" r="3.5" fill="#b54321"/>
 <circle cx="833.22" cy="-462" r="3.5" fill="#b54321"/>
 <circle cx="844.81" cy="-434" r="3.5" fill="#b54321"/>
-<text x="152" y="-374.89" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Crookston</text>
+<text x="152" y="-374.89" textLength="92.78" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Crookston</text>
 <path d="M 152 -75 L 152 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="152" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">10</text>
+<text x="152" y="-48.74" textLength="15.22" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">10</text>
 <path d="M 211.25 -75 L 211.25 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 211.25 -75 L 211.25 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="211.25" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">25</text>
+<text x="211.25" y="-48.74" textLength="16.32" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">25</text>
 <path d="M 270.5 -75 L 270.5 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 270.5 -75 L 270.5 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="270.5" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">40</text>
+<text x="270.5" y="-48.74" textLength="16.23" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">40</text>
 <path d="M 329.75 -75 L 329.75 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 329.75 -75 L 329.75 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="329.75" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">55</text>
+<text x="329.75" y="-48.74" textLength="16.32" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">55</text>
 <path d="M 389 -75 L 389 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 389 -75 L 389 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="389" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">70</text>
+<text x="389" y="-48.74" textLength="16.12" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">70</text>
 <path d="M 152 -75 L 389 -75" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="270.5" y="-22.18" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">Yield</text>
+<text x="270.5" y="-22.18" textLength="37.29" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">Yield</text>
 <path d="M 152 -89 L 389 -89" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -89 L 147 -89" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-82.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Wisconsin No. 38</text>
+<text x="143" y="-82.51" textLength="124.92" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Wisconsin No. 38</text>
 <path d="M 152 -117 L 389 -117" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -117 L 147 -117" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-110.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 475</text>
+<text x="143" y="-110.51" textLength="53.58" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 475</text>
 <path d="M 152 -145 L 389 -145" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -145 L 147 -145" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-138.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Peatland</text>
+<text x="143" y="-138.51" textLength="63.1" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Peatland</text>
 <path d="M 152 -173 L 389 -173" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -173 L 147 -173" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-166.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 462</text>
+<text x="143" y="-166.51" textLength="53.75" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 462</text>
 <path d="M 152 -201 L 389 -201" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -201 L 147 -201" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-194.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 457</text>
+<text x="143" y="-194.51" textLength="53.58" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">No. 457</text>
 <path d="M 152 -229 L 389 -229" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -229 L 147 -229" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-222.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Trebi</text>
+<text x="143" y="-222.51" textLength="38.65" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Trebi</text>
 <path d="M 152 -257 L 389 -257" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -257 L 147 -257" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-250.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Velvet</text>
+<text x="143" y="-250.51" textLength="44.96" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Velvet</text>
 <path d="M 152 -285 L 389 -285" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -285 L 147 -285" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-278.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Svansota</text>
+<text x="143" y="-278.51" textLength="63.59" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Svansota</text>
 <path d="M 152 -313 L 389 -313" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -313 L 147 -313" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-306.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Glabron</text>
+<text x="143" y="-306.51" textLength="58.69" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Glabron</text>
 <path d="M 152 -341 L 389 -341" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 152 -341 L 147 -341" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="143" y="-334.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Manchuria</text>
+<text x="143" y="-334.51" textLength="79.53" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="end">Manchuria</text>
 <path d="M 152 -75 L 152 -355" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
 <circle cx="270.24" cy="-341" r="5" fill="#ffffff" stroke="#006d77" stroke-width="2" stroke-miterlimit="10"/>
 <circle cx="263.13" cy="-313" r="5" fill="#ffffff" stroke="#006d77" stroke-width="2" stroke-miterlimit="10"/>
@@ -2710,23 +2711,23 @@ draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,6
 <circle cx="212.17" cy="-145" r="3.5" fill="#b54321"/>
 <circle cx="239.43" cy="-117" r="3.5" fill="#b54321"/>
 <circle cx="254.3" cy="-89" r="3.5" fill="#b54321"/>
-<text x="425" y="-374.89" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Grand Rapids</text>
+<text x="425" y="-374.89" textLength="122.42" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Grand Rapids</text>
 <path d="M 425 -75 L 425 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="425" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">10</text>
+<text x="425" y="-48.74" textLength="15.22" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">10</text>
 <path d="M 484.25 -75 L 484.25 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 484.25 -75 L 484.25 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="484.25" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">25</text>
+<text x="484.25" y="-48.74" textLength="16.32" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">25</text>
 <path d="M 543.5 -75 L 543.5 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 543.5 -75 L 543.5 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="543.5" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">40</text>
+<text x="543.5" y="-48.74" textLength="16.23" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">40</text>
 <path d="M 602.75 -75 L 602.75 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 602.75 -75 L 602.75 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="602.75" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">55</text>
+<text x="602.75" y="-48.74" textLength="16.32" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">55</text>
 <path d="M 662 -75 L 662 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 662 -75 L 662 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="662" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">70</text>
+<text x="662" y="-48.74" textLength="16.12" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">70</text>
 <path d="M 425 -75 L 662 -75" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="543.5" y="-22.18" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">Yield</text>
+<text x="543.5" y="-22.18" textLength="37.29" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">Yield</text>
 <path d="M 425 -89 L 662 -89" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 425 -89 L 420 -89" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
 <path d="M 425 -117 L 662 -117" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
@@ -2768,23 +2769,23 @@ draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,6
 <circle cx="491.23" cy="-145" r="3.5" fill="#b54321"/>
 <circle cx="445.67" cy="-117" r="3.5" fill="#b54321"/>
 <circle cx="467.13" cy="-89" r="3.5" fill="#b54321"/>
-<text x="698" y="-374.89" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Duluth</text>
+<text x="698" y="-374.89" textLength="63.45" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="18.75" fill="#182838" text-anchor="start">Duluth</text>
 <path d="M 698 -75 L 698 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="698" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">10</text>
+<text x="698" y="-48.74" textLength="15.22" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">10</text>
 <path d="M 757.25 -75 L 757.25 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 757.25 -75 L 757.25 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="757.25" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">25</text>
+<text x="757.25" y="-48.74" textLength="16.32" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">25</text>
 <path d="M 816.5 -75 L 816.5 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 816.5 -75 L 816.5 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="816.5" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">40</text>
+<text x="816.5" y="-48.74" textLength="16.23" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">40</text>
 <path d="M 875.75 -75 L 875.75 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 875.75 -75 L 875.75 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="875.75" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">55</text>
+<text x="875.75" y="-48.74" textLength="16.32" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">55</text>
 <path d="M 935 -75 L 935 -355" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 935 -75 L 935 -70" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="935" y="-48.74" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">70</text>
+<text x="935" y="-48.74" textLength="16.12" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">70</text>
 <path d="M 698 -75 L 935 -75" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
-<text x="816.5" y="-22.18" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">Yield</text>
+<text x="816.5" y="-22.18" textLength="37.29" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="middle">Yield</text>
 <path d="M 698 -89 L 935 -89" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
 <path d="M 698 -89 L 693 -89" fill="none" stroke="#182838" stroke-width="1.15" stroke-miterlimit="10"/>
 <path d="M 698 -117 L 935 -117" fill="none" stroke="#d5dfe5" stroke-width="0.83" stroke-miterlimit="10"/>
@@ -2827,11 +2828,76 @@ draw @plot:scale:legend(map(@rows,r=>@r:year),@styles,@t:label) | with(at=[975,6
 <circle cx="766.6" cy="-117" r="3.5" fill="#b54321"/>
 <circle cx="774.37" cy="-89" r="3.5" fill="#b54321"/>
 <circle cx="975" cy="-681" r="5" fill="#ffffff" stroke="#006d77" stroke-width="2" stroke-miterlimit="10"/>
-<text x="991" y="-674.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="start">1931</text>
+<text x="991" y="-674.51" textLength="30.54" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="start">1931</text>
 <circle cx="975" cy="-651" r="3.5" fill="#b54321"/>
-<text x="991" y="-644.51" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="start">1932</text>
+<text x="991" y="-644.51" textLength="31.6" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="15" fill="#182838" text-anchor="start">1932</text>
 </svg>
 <!-- /fig -->
+
+## 给刻度文字留出列间距
+
+两幅图的绘图区都是 180 × 92。右图的纵轴改用较长的分组名。
+把两幅图的左下角都定在各自的原点，交给 [`group(columns=2)`](../spec/groups.md#按行列排版)
+在第一幅图最右边与第二幅图最左边之间留出 12 个逻辑像素。
+
+```hxs
+options(min=0,max=2,ticks=[0,1,2]) as @axis;
+options(min=0,max=2,ticks=[[0,"Experimental"],[1,"Reference"],[2,"Control"]]) as @labels;
+(y => chart([0,0],[180,92], x_axis=@axis, y_axis=@y)
+    | scatter(x=[0,1,2],y=[0,1,2],r=4,fill="accent")) as @panel;
+draw group(columns=2,gap=12) {
+    draw group(name="left") { draw @panel(@axis); }
+    draw group(name="right") { draw @panel(@labels); }
+}
+each ["left","right"] as @panel_name {
+    draw rect(@panel_name, fit=true, stroke="warm", dash=[4,3], width=0.6);
+}
+```
+
+<!-- fig measured-panels -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.03 -98.9 468.37 121.4" width="468.373" height="121.40001">
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 90 -0 L 90 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="90" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<path d="M 180 -0 L 180 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="180" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2</text>
+<path d="M 0 -0 L 180 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
+<path d="M 0 -46 L -5 -46" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-41.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1</text>
+<path d="M 0 -92 L -5 -92" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-87.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">2</text>
+<path d="M 0 -0 L 0 -92" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="0" cy="-0" r="4" fill="#73d9ff"/>
+<circle cx="90" cy="-46" r="4" fill="#73d9ff"/>
+<circle cx="180" cy="-92" r="4" fill="#73d9ff"/>
+<path d="M 269.04 -0 L 269.04 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="269.04" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 359.04 -0 L 359.04 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="359.04" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<path d="M 449.04 -0 L 449.04 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="449.04" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2</text>
+<path d="M 269.04 -0 L 449.04 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 269.04 -0 L 264.04 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="260.04" y="4.4" textLength="64.04" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">Experimental</text>
+<path d="M 269.04 -46 L 264.04 -46" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="260.04" y="-41.6" textLength="48.26" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">Reference</text>
+<path d="M 269.04 -92 L 264.04 -92" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="260.04" y="-87.6" textLength="36.28" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">Control</text>
+<path d="M 269.04 -0 L 269.04 -92" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="269.04" cy="-0" r="4" fill="#73d9ff"/>
+<circle cx="359.04" cy="-46" r="4" fill="#73d9ff"/>
+<circle cx="449.04" cy="-92" r="4" fill="#73d9ff"/>
+<rect x="-14.73" y="-98.6" width="198.73" height="120.8" rx="0" fill="none" stroke="#ffb861" stroke-width="0.6" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+<rect x="196" y="-98.6" width="257.04" height="120.8" rx="0" fill="none" stroke="#ffb861" stroke-width="0.6" stroke-dasharray="4 3" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+虚线框在排版结束后才画，包住各自的坐标轴、刻度文字和散点。两处纵坐标为 0 的刻度在同一高度，
+`Experimental` 左端与左图最右侧的标记之间仍有空白。把这个词换短，右图向左移，两个绘图区的宽度不变。
+要求整张图宽度固定时，用前几例的 `@plot:facet:grid` 或 `@plot:facet:wrap` 先分配绘图区。
 
 ## 复算输入和读数
 

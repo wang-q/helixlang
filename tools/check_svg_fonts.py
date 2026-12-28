@@ -13,6 +13,8 @@ import shot
 import subset_svg
 
 TITLE = "Base composition (%)"
+TICK = "-1000000000"
+DIGITS = "0000000000000000"
 PROBE = b"""<script>
 window.addEventListener("load", async () => {
     const node = document.querySelector("text");
@@ -23,8 +25,12 @@ window.addEventListener("load", async () => {
     const range = document.createRange();
     range.selectNodeContents(node);
     window.getSelection().addRange(range);
+    const page = node.ownerSVGElement.viewBox.baseVal;
     const result = [fonts.map(font => font.status),
-                    String(window.getSelection()), node.getComputedTextLength()];
+                    String(window.getSelection()), node.getComputedTextLength(),
+                    node.getStartPositionOfChar(0).x,
+                    node.getEndPositionOfChar(node.getNumberOfChars() - 1).x,
+                    page.x, page.x + page.width];
     await fetch(location.pathname, {method:"POST", body:JSON.stringify(result)});
 });
 </script>"""
@@ -42,7 +48,16 @@ def browser_command(profile):
     raise SystemExit("Expected Chrome, Edge, Chromium or Firefox")
 
 
-def check(files, profile):
+def check_report(report, expected, embedded):
+    status, text, width, start, end, left, right = report
+    if (embedded and status != ["loaded"]) or text != expected or not width > 0:
+        raise SystemExit("SVG font loading or selection failed")
+    # Endpoints are in logical SVG units. Leave room for subpixel rounding.
+    if start < left - 0.1 or end > right + 0.1:
+        raise SystemExit(f"SVG text outside the page: {report}")
+
+
+def check(files, profile, labels):
     reports = {}
 
     class Handler(BaseHTTPRequestHandler):
@@ -87,10 +102,10 @@ def check(files, profile):
             finally:
                 process.terminate()
     print(reports)
-    for status, text, width in reports.values():
-        if status != ["loaded"] or text != TITLE or not width > 0:
-            raise SystemExit("SVG font loading or selection failed")
-        if abs(width - reports["/embed.svg"][2]) > 0.1:
+    for name, report in reports.items():
+        label, mode = name[1:].split("-", 1)
+        check_report(report, labels[label], embedded=mode != "system.svg")
+        if mode.startswith("subset") and abs(report[2] - reports[f"/{label}-embed.svg"][2]) > 0.1:
             raise SystemExit("SVG subset changed the advance width")
 
 
@@ -100,17 +115,21 @@ def main():
     args = parser.parse_args()
     with TemporaryDirectory(dir=Path.home()) as tmp:
         src = Path(tmp) / "title.hxs"
-        src.write_text(f'draw text([0,0],"{TITLE}", size=14);', encoding="utf-8")
         files = {}
-        for mode in ("embed", "subset"):
-            files[f"/{mode}.svg"] = subprocess.check_output(
-                ["target/debug/hxs", str(src), f"--svg-{mode}", "--stdout"]
-            )
+        labels = {"title": TITLE, "tick": TICK, "digits": DIGITS}
+        for name, text in labels.items():
+            options = 'size=14' if text == TITLE else 'size=11,anchor="east"'
+            src.write_text(f'draw text([0,0],"{text}",{options});', encoding="utf-8")
+            for mode in ("system", "embed", "subset"):
+                flags = [] if mode == "system" else [f"--svg-{mode}"]
+                files[f"/{name}-{mode}.svg"] = subprocess.check_output(
+                    ["target/debug/hxs", str(src), *flags, "--stdout"]
+                )
         if args.woff2:
-            files["/subset.woff2.svg"] = subset_svg.rewrite(
-                files["/embed.svg"].decode(), woff2=True
+            files["/title-subset.woff2.svg"] = subset_svg.rewrite(
+                files["/title-embed.svg"].decode(), woff2=True
             ).encode()
-        check(files, tmp)
+        check(files, tmp, labels)
 
 
 if __name__ == "__main__":

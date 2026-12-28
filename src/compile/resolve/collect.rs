@@ -1,6 +1,7 @@
 //! Resolve forward references by probing named geometry.
 
-use crate::ast::Stmt;
+use super::{group_outputs, isolated};
+use crate::ast::{Key, Stmt};
 use crate::compile::layout::text::{sep, span_shape};
 use crate::compile::resolve::coords::{At, Xf, spun};
 use crate::compile::{
@@ -24,7 +25,7 @@ pub(in crate::compile) fn place_count(stmts: &[Stmt]) -> usize {
             | Stmt::Rect { keys, .. }
             | Stmt::Ellipse { keys, .. }
             | Stmt::Circle { keys, .. } => usize::from(keyed_name(keys).is_some()),
-            Stmt::Group { body, .. } => place_count(body),
+            Stmt::Group { keys, body, .. } if !isolated(keys) => place_count(body),
             _ => 0,
         })
         .sum()
@@ -36,7 +37,7 @@ pub(in crate::compile) fn path_count(stmts: &[Stmt]) -> usize {
     stmts
         .iter()
         .map(|stmt| match stmt {
-            Stmt::Group { body, .. } => path_count(body),
+            Stmt::Group { keys, body, .. } if !isolated(keys) => path_count(body),
             other => usize::from(path_binding(other).is_some()),
         })
         .sum()
@@ -49,7 +50,9 @@ pub(in crate::compile) fn group_count(stmts: &[Stmt]) -> usize {
         .iter()
         .map(|stmt| match stmt {
             Stmt::Group { keys, body, .. } => {
-                usize::from(keyed_name(keys).is_some()) + group_count(body)
+                let mut count = 0;
+                group_outputs(keys, body, &mut |_| count += 1);
+                count + if isolated(keys) { 0 } else { group_count(body) }
             }
             _ => 0,
         })
@@ -59,10 +62,10 @@ pub(in crate::compile) fn group_count(stmts: &[Stmt]) -> usize {
 fn group_names(stmts: &[Stmt], names: &mut Vec<String>) {
     for stmt in stmts {
         if let Stmt::Group { keys, body, .. } = stmt {
-            if let Some(name) = keyed_name(keys) {
-                names.push(name.to_string());
+            group_outputs(keys, body, &mut |name| names.push(name.to_owned()));
+            if !isolated(keys) {
+                group_names(body, names);
             }
-            group_names(body, names);
         }
     }
 }
@@ -72,7 +75,7 @@ pub(in crate::compile) fn named_region(stmts: &[Stmt]) -> bool {
         Stmt::Paths { keys, .. } | Stmt::Boolean { keys, .. } => {
             keyed_name(keys).is_some()
         }
-        Stmt::Group { body, .. } => named_region(body),
+        Stmt::Group { keys, body, .. } if !isolated(keys) => named_region(body),
         _ => false,
     })
 }
@@ -86,7 +89,27 @@ impl Compiler<'_> {
     /// The number of named places and paths bounds the rounds: a chain can be
     /// no longer than the things it runs through.
     pub(in crate::compile) fn collect(&mut self, stmts: &[Stmt], xf: Xf, font: &Font) {
-        for _ in 0..=place_count(stmts) + path_count(stmts) + group_count(stmts) {
+        let bindings = place_count(stmts) + path_count(stmts);
+        // When only group outputs exist, their source order already matches
+        // emission. A probe would recompile every nested isolated body.
+        if bindings == 0 {
+            return;
+        }
+        let groups = group_count(stmts);
+        // A private body's positions depend on its frame and contents only.
+        // Nested probes share this one map; retaining IR would duplicate large
+        // chart batches. The nonempty slice belongs to the same immutable AST
+        // throughout compilation, even for siblings on the same source line.
+        let scope = stmts.as_ptr().addr();
+        let cached = self
+            .local_groups
+            .get(&scope)
+            .filter(|(frame, _)| *frame == xf);
+        let probe = groups > 0 && cached.is_none();
+        if let Some((_, positions)) = cached {
+            self.group_names.clone_from(positions);
+        }
+        for _ in 0..=bindings + groups {
             self.forget_group_names();
             let before = (
                 self.names.clone(),
@@ -99,16 +122,18 @@ impl Compiler<'_> {
             self.collect_paths(stmts, xf, &mut carry);
             self.forget_group_names();
             self.collect_points_reverse(stmts, xf);
-            self.group_names = if group_count(stmts) == 0 {
-                BTreeMap::new()
-            } else {
-                self.probe_group_names(stmts, xf, font)
-            };
+            if probe {
+                self.group_names = self.probe_group_names(stmts, xf, font);
+            }
             if self.names == before.0
                 && self.paths == before.1
                 && self.group_names == before.2
             {
-                return;
+                if probe && self.depth > 0 {
+                    self.local_groups
+                        .insert(scope, (xf, self.group_names.clone()));
+                }
+                break;
             }
         }
     }
@@ -123,13 +148,21 @@ impl Compiler<'_> {
                         self.names.insert(name.clone(), Place::Point(point));
                     }
                 }
-                Stmt::Group { keys, body, .. } => {
+                Stmt::Group { keys, body, .. } if !isolated(keys) => {
                     let inner = self.group_xf(keys, xf);
                     self.collect_points_reverse(body, inner);
                 }
                 _ => {}
             }
         }
+    }
+
+    fn expose_group(&mut self, keys: &[Key], body: &[Stmt]) {
+        group_outputs(keys, body, &mut |name| {
+            if let Some(place) = self.group_names.get(name) {
+                self.names.insert(name.to_owned(), *place);
+            }
+        });
     }
 
     pub(in crate::compile) fn forget_group_names(&mut self) {
@@ -142,7 +175,7 @@ impl Compiler<'_> {
     /// geometry. The probe sees the names collected so far, and its results
     /// become visible at group boundaries in the next collection round.
     pub(in crate::compile) fn probe_group_names(
-        &self,
+        &mut self,
         stmts: &[Stmt],
         xf: Xf,
         font: &Font,
@@ -153,11 +186,15 @@ impl Compiler<'_> {
         }
         let mut probe = Compiler {
             inputs: self.inputs,
+            local_groups: std::mem::take(&mut self.local_groups),
+            depth: self.depth,
+            repeating: self.repeating,
             names,
             paths: self.paths.clone(),
             ..Compiler::default()
         };
         probe.emit_all(stmts, xf, font);
+        self.local_groups = probe.local_groups;
 
         let mut declared = Vec::new();
         group_names(stmts, &mut declared);
@@ -211,7 +248,7 @@ impl Compiler<'_> {
                     let Some(name) = keyed_name(keys) else {
                         continue;
                     };
-                    let k = self.box_keys(keys, font);
+                    let k = self.box_keys(keys, font, xf);
                     // `shape` is read here as well as in the writer: a border
                     // that is not the box changes the size a name answers with,
                     // so a name read before the writer runs has to know which.
@@ -254,7 +291,7 @@ impl Compiler<'_> {
                     let Some(name) = keyed_name(keys) else {
                         continue;
                     };
-                    let k = self.box_keys(keys, font);
+                    let k = self.box_keys(keys, font, xf);
                     // Two opposite corners are a box's way of saying where it
                     // is; an ellipse has no corners to name, and the writer
                     // refuses that form. Nothing to register here then.
@@ -297,7 +334,7 @@ impl Compiler<'_> {
                     let Some(name) = keyed_name(keys) else {
                         continue;
                     };
-                    let k = self.box_keys(keys, font);
+                    let k = self.box_keys(keys, font, xf);
                     let Some((c, r)) = self.circle_at(
                         pts,
                         *r,
@@ -331,13 +368,10 @@ impl Compiler<'_> {
                     }
                 }
                 Stmt::Group { keys, body, .. } => {
-                    let inner = self.group_xf(keys, xf);
-                    self.collect_pass(body, inner, font);
-                    if let Some(name) = keyed_name(keys)
-                        && let Some(place) = self.group_names.get(name)
-                    {
-                        self.names.insert(name.to_string(), *place);
+                    if !isolated(keys) {
+                        self.collect_pass(body, self.group_xf(keys, xf), font);
                     }
+                    self.expose_group(keys, body);
                 }
                 _ => {}
             }
@@ -364,16 +398,17 @@ impl Compiler<'_> {
                 // path walk in the same scope when a group gets its clip key
                 // from a style.
                 let clipped = self.key_in(keys, "clip").is_some()
-                    || self.key_in(keys, "step").is_some();
+                    || self.key_in(keys, "step").is_some()
+                    || self.key_in(keys, "crossings").is_some();
                 if clipped {
                     *carry = None;
                 }
-                self.collect_paths(body, self.group_xf(keys, xf), carry);
-                if let Some(name) = keyed_name(keys)
-                    && let Some(place) = self.group_names.get(name)
-                {
-                    self.names.insert(name.to_string(), *place);
+                if isolated(keys) {
+                    *carry = None;
+                } else {
+                    self.collect_paths(body, self.group_xf(keys, xf), carry);
                 }
+                self.expose_group(keys, body);
                 if clipped {
                     *carry = None;
                 }

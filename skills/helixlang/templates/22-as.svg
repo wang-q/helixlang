@@ -2,6 +2,6 @@
 <rect x="0" y="-150" width="260" height="150" rx="0" fill="#04060a"/>
 <circle cx="80" cy="-75" r="40" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="80" y="-68.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">c</text>
-<text x="119.98" y="-70" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">2°</text>
-<text x="119.95" y="-80.29" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">3°</text>
+<text x="119.98" y="-70" textLength="24.34" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">2°</text>
+<text x="119.95" y="-80.29" textLength="24.34" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">3°</text>
 </svg>

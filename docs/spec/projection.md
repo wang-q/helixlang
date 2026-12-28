@@ -210,7 +210,7 @@ draw text("B","B");
 ```
 
 <!-- fig plane-anchors -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26.21 -114.83 132.67 115.33" width="132.67418" height="115.33232">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26.39 -114.83 133.04 115.5" width="133.04105" height="115.50464">
 <path d="M 0 -0 L 105.96 -56.29 L 80.25 -102.83 L -25.71 -46.54 ZM 61.318115 -62.674667 C 57.058094 -70.385635, 44.116447 -71.59599, 32.412132 -65.37809 C 20.707815 -59.16019, 14.673028 -47.86861, 18.93305 -40.15765 C 23.193071 -32.446686, 36.134716 -31.236322, 47.839035 -37.454227 C 59.54335 -43.67213, 65.57814 -54.963707, 61.318115 -62.67467 Z" fill="#73d9ff33" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 40.13 -51.42 L 80.25 -102.83" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
 <text x="40.13" y="-51.42" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">C</text>

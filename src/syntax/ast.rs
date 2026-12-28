@@ -53,6 +53,15 @@ pub fn dir_of(word: &str) -> Option<(i8, i8)> {
         .map(|(_, dir)| *dir)
 }
 
+/// Choose one isolated intersection in a `meet` statement.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Take {
+    /// A direction in the statement's local frame, as in [`DIRS`].
+    Direction(i8, i8),
+    /// One-based order along the first object.
+    Index(usize),
+}
+
 /// How far a relative placement walks past its start, as written.
 ///
 /// TikZ reads one number and a written pair differently. One number is a
@@ -589,15 +598,14 @@ pub enum Stmt {
     },
     /// `draw meet("D","E", take="above", name="C");`
     ///
-    /// Intersect two named objects. The `take` selector uses the four
-    /// directions of `beside` to distinguish multiple intersections.
+    /// Intersect two named objects and select a point by direction or order.
     Meet {
         /// The first named object.
         a: Coord,
         /// The second named object.
         b: Coord,
-        /// Which of the two crossings: signs, as in [`DIRS`].
-        take: Option<(i8, i8)>,
+        /// Omit the selector only for a unique crossing.
+        take: Option<Take>,
         /// The name the crossing takes.
         name: String,
         /// Line the statement starts on, for diagnostics.

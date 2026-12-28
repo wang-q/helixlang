@@ -148,6 +148,9 @@ def build(src):
         if not figs:
             continue
         slug = md.stem.lower()
+        # topics/groups.md already owns the published groups-* links.
+        if md.parent.name == "spec" and slug == "groups":
+            slug = "scopes"
         if slug == "all" or any(p["slug"] == slug for p in pages):
             problems.append(f"Duplicate or reserved gallery slug: {md}")
             continue
@@ -172,7 +175,7 @@ def build(src):
                 continue
             body = code.rstrip("\n")
             item = {
-                "id": figure_id(md.stem, i, name),
+                "id": figure_id(slug, i, name),
                 "label": name,
                 "name": title(section),
                 "section": md.relative_to(docs).as_posix() + "#" + anchor(section),

@@ -331,24 +331,95 @@ fn inset_without_words_is_a_typo() {
 }
 
 #[test]
-fn scaled_shapes_need_separate_content_even_with_fixed_dimensions() {
-    for shape in [
-        "rect([0,0], text='hi')",
-        "rect([0,0], size=[60,40], text='hi')",
-        "ellipse([0,0], size=[60,40], math='x')",
-        "circle([0,0], r=20, text='hi')",
-    ] {
-        let message = err(&format!("draw group(scale=2) {{ draw {shape}; }}"));
-        assert!(message.contains("combined group scale of 1"), "{message}");
-        assert!(message.contains("separately"), "{message}");
-    }
+fn scaled_shapes_keep_content_in_canvas_units() {
+    let f = ok("draw point(anchor('a','east'),'before');
+        draw group(scale=2) {
+            draw rect([60,60],size=[80,40],text='A',name='a',outersep=4);
+            draw ellipse([0,0],size=[60,40],math='x');
+            draw circle([10,5],r=20,text='hi');
+        }");
+    assert_eq!(size(&f), (160., 80.));
+    assert_eq!(f.names["before"].at(), P::new(204., 120.));
+    assert_eq!(circle(&f), (P::new(20., 10.), 40.));
+    assert!(matches!(f.items[1], Item::Text { size: 12., .. }));
+    assert!(matches!(
+        f.items[2],
+        Item::Ellipse {
+            rx: 60.,
+            ry: 40.,
+            ..
+        }
+    ));
+    assert!(matches!(f.items[3], Item::Math { size: 12., .. }));
+    assert!(matches!(f.items[5], Item::Text { size: 12., .. }));
+}
 
-    let separate = ok("draw group(scale=2) {
-        draw rect([0,0], size=[60,40]);
-        draw text([0,0],'hi', anchor='center');
-    }");
-    assert_eq!(size(&separate), (120., 80.));
-    assert!(matches!(separate.items[1], Item::Text { size: 12., .. }));
+#[test]
+fn automatic_nodes_keep_their_content_size_in_both_directions() {
+    for node in [
+        "rect([0,0],text='Node',inset=5)",
+        "rect([0,0],text='ab cd',cut='bold',textwidth=22,align='center')",
+        "rect([0,0],shape='diamond',text='XY')",
+        "ellipse([0,0],math='x^2')",
+        "circle([0,0],text='Hi',split=text('below'))",
+    ] {
+        let plain = ok(&format!("draw {node};"));
+        for factor in [0.5, 2.] {
+            let scaled = ok(&format!("draw group(scale={factor}) {{ draw {node}; }}"));
+            assert_eq!(
+                helixlang::svg::to_svg(&plain),
+                helixlang::svg::to_svg(&scaled),
+                "{node}"
+            );
+        }
+    }
+    let f = ok("draw group(scale=2) {draw rect([0,0],text='A',min=[30,20]);}");
+    assert_eq!(size(&f), (60., 40.));
+}
+
+#[test]
+fn a_scaled_baseline_tracks_upright_text_even_under_negative_scale() {
+    for factor in [0.5, -2., 3.] {
+        let f = ok(&format!(
+            "draw group(scale={factor}) {{
+            draw rect([10,15],text='A',font=18,anchor='base',name='n');
+        }}
+        draw point(anchor('n','base'),'b');
+        draw point(anchor('n','mid'),'m');"
+        ));
+        let Item::Text { pos, rotate, .. } = f.items[1] else {
+            unreachable!()
+        };
+        assert!((pos.y - 15. * factor).abs() < 0.001 && rotate == 0.);
+        assert!((f.names["b"].at().y - pos.y).abs() < 0.001);
+        assert!((f.names["m"].at().y - pos.y - 9. * f.font.x_height()).abs() < 0.001);
+    }
+    let turned = ok("draw group(scale=2,rotate=90) {
+            draw rect([10,20],text='ab',anchor='base',name='n');
+        }
+        draw point(anchor('n','base'),'b');");
+    assert_eq!(turned.names["b"].at(), P::new(-40., 20.));
+    assert!(matches!(
+        turned.items[1],
+        Item::Text {
+            rotate: 90.,
+            size: 12.,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn explicit_node_size_is_checked_after_scaling() {
+    ok("draw group(scale=4) { draw rect([0,0],size=[8,6],text='x'); }");
+    for node in [
+        "rect([0,0],size=[30,30],text='x')",
+        "ellipse([0,0],size=[40,40],math='x')",
+        "circle([0,0],r=20,text='A')",
+    ] {
+        let message = err(&format!("draw group(scale=0.25) {{draw {node};}}"));
+        assert!(message.contains("does not fit"), "{message}");
+    }
 }
 
 #[test]

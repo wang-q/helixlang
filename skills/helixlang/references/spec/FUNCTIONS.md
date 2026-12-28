@@ -96,10 +96,11 @@ draw "a" | beside("right",20) | circle(4);
 
 ```text
 meet(对象名一, 对象名二, name=点名) → 命名交点
-meet(对象名一, 对象名二, take=方向, name=点名) → 命名交点
+meet(对象名一, 对象名二, take=方向或序号, name=点名) → 命名交点
 ```
 
-求两个命名对象的交点，用 `name` 登记结果。多个交点用 `take` [按方向选取](paths.md#求交与选点)。
+求两个命名对象的交点，用 `name` 登记结果。多个交点用 `take` [按方向](paths.md#求交与选点)或
+[按顺序](paths.md#按顺序取交点)选取。`take=1` 取第一个对象最先经过的交点。
 
 ```hxs
 draw line([0,0],[40,20], name="a");
@@ -828,7 +829,9 @@ group(图元数组, 选项…) → 组
 group(选项…) → 带语句块的组
 ```
 
-把图元数组放进同一[局部坐标系](groups.md#局部变换)。
+把图元数组放进同一[局部坐标系](groups.md#局部变换)。用 `ports` [公开局部位置](groups.md#公开图块内的位置)，
+用 `columns` 和 `gap` [按行列排版](groups.md#按行列排版)。`crossings=["a","b"]`
+把同一组放在两个对象的[各个交点](paths.md#按顺序取交点)。
 
 ```hxs
 draw group([circle([0,0],8),circle([24,0],8)], scale=2);

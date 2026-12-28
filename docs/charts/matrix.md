@@ -36,43 +36,43 @@ each range(0,4) as @i {
 <text x="-17" y="-313.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">A</text>
 <text x="43" y="-372.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">A</text>
 <rect x="0" y="-362" width="86" height="86" rx="0" fill="#176859"/>
-<text x="43" y="-313" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">1.00</text>
+<text x="43" y="-313" textLength="26.91" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">1.00</text>
 <rect x="92" y="-362" width="86" height="86" rx="0" fill="#93492e"/>
-<text x="135" y="-313" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">-1.00</text>
+<text x="135" y="-313" textLength="31.77" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">-1.00</text>
 <rect x="184" y="-362" width="86" height="86" rx="0" fill="#304357"/>
-<text x="227" y="-313" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">0.00</text>
+<text x="227" y="-313" textLength="26.91" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">0.00</text>
 <rect x="276" y="-362" width="86" height="86" rx="0" fill="#172231"/>
-<text x="319" y="-313" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
+<text x="319" y="-313" textLength="19.05" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
 <text x="-17" y="-221.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">B</text>
 <text x="135" y="-372.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">B</text>
 <rect x="0" y="-270" width="86" height="86" rx="0" fill="#93492e"/>
-<text x="43" y="-221" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">-1.00</text>
+<text x="43" y="-221" textLength="31.77" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">-1.00</text>
 <rect x="92" y="-270" width="86" height="86" rx="0" fill="#176859"/>
-<text x="135" y="-221" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">1.00</text>
+<text x="135" y="-221" textLength="26.91" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">1.00</text>
 <rect x="184" y="-270" width="86" height="86" rx="0" fill="#304357"/>
-<text x="227" y="-221" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">0.00</text>
+<text x="227" y="-221" textLength="26.91" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">0.00</text>
 <rect x="276" y="-270" width="86" height="86" rx="0" fill="#172231"/>
-<text x="319" y="-221" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
+<text x="319" y="-221" textLength="19.05" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
 <text x="-17" y="-129.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">C</text>
 <text x="227" y="-372.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">C</text>
 <rect x="0" y="-178" width="86" height="86" rx="0" fill="#304357"/>
-<text x="43" y="-129" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">0.00</text>
+<text x="43" y="-129" textLength="26.91" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">0.00</text>
 <rect x="92" y="-178" width="86" height="86" rx="0" fill="#304357"/>
-<text x="135" y="-129" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">0.00</text>
+<text x="135" y="-129" textLength="26.91" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">0.00</text>
 <rect x="184" y="-178" width="86" height="86" rx="0" fill="#176859"/>
-<text x="227" y="-129" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">1.00</text>
+<text x="227" y="-129" textLength="26.91" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">1.00</text>
 <rect x="276" y="-178" width="86" height="86" rx="0" fill="#172231"/>
-<text x="319" y="-129" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
+<text x="319" y="-129" textLength="19.05" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
 <text x="-17" y="-37.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">D</text>
 <text x="319" y="-372.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">D</text>
 <rect x="0" y="-86" width="86" height="86" rx="0" fill="#172231"/>
-<text x="43" y="-37" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
+<text x="43" y="-37" textLength="19.05" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
 <rect x="92" y="-86" width="86" height="86" rx="0" fill="#172231"/>
-<text x="135" y="-37" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
+<text x="135" y="-37" textLength="19.05" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
 <rect x="184" y="-86" width="86" height="86" rx="0" fill="#172231"/>
-<text x="227" y="-37" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
+<text x="227" y="-37" textLength="19.05" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
 <rect x="276" y="-86" width="86" height="86" rx="0" fill="#172231"/>
-<text x="319" y="-37" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
+<text x="319" y="-37" textLength="19.05" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">NA</text>
 </svg>
 <!-- /fig -->
 

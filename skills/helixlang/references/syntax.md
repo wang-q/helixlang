@@ -78,7 +78,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
 | `chart` | `chart([0,0],[200,100]) \| line(x=[0,1], y=[3,4])` | 两角定坐标框。`x_axis`、`y_axis` 和系列都接收选项组。折线、散点、条形图和直方图见 §2.13。 |
 | `grid` | `grid([0,0],[80,60],[20,10])` | 网格。步长可用一个数或 `[dx,dy]`，也可写在 `step` 里。`phase="corner"` 从给定框角起算。 |
 | `circle` | `circle([0,0],12, name="a")` | 圆。半径也可以写成 `r=12`。`through="p"` 让圆经过命名点，`fit=true` 包住一组点。 |
-| `meet` | `meet("a","b", take="above", name="c")` | 求两个命名对象的交点。只有一个交点时可省去 `take`。 |
+| `meet` | `meet("a","b", take="above", name="c")` | 按方向或沿第一个对象从 1 起的序号取交点。只有一个交点时可省去 `take`。 |
 | `text` | `text([0,0],"读入", bg=true, inset=4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
 | `math` | `math([0,0],q(\alpha))` | 用 LaTeX 子集排公式。默认行间样式，行内样式加 `inline=true`。字号、颜色、方位与旋转同 `text`。 |
 | `usepic` | `usepic("dot", at=[20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at=on_path("p",0.1), sloped=true, step=24`。 |
@@ -102,6 +102,10 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
 
 图块用 `group([circle([0,0],3)]) as @dot;` 保存，用 `draw @dot | with(at=[20,30]);` 放置。
 `usepic` 只查找 Rust 库注册的图块，技能包和网页编辑器都用变量复用图块。
+组内默认与外层共用绘图名。写 `ports=[]` 隐藏所有内部名字，写 `name="a",ports=["p"]` 后用 `"a.p"` 取点。
+`group(columns=2,gap=12)` 按实际范围排成两列。每个直接子图形占一格，格子内的名字互不影响。
+`group(crossings=["a","b"])` 在所有交点放置记号。重复组不能向外登记名字。
+形状内的字号和内距不随组缩放，指定的框缩小后须仍能容纳文字或公式。
 一列图元用 `map` 和 `group` 组合。每轮要执行多条语句或保留迭代序号时用 `each`。
 
 组的 `at` 使用外层间距。`draw group(spacing=[90,30]) { … }` 设置组内的横向和纵向间距。

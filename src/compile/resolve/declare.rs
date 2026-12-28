@@ -1,6 +1,6 @@
 //! Reserve place and path names before following references.
 
-use crate::ast::{Diag, Stmt};
+use crate::ast::{Diag, Key, Stmt};
 use crate::compile::resolve::coords::Xf;
 use crate::compile::{Compiler, INK, keyed_name, path_binding};
 use crate::ir::{P, Place};
@@ -49,7 +49,6 @@ impl Compiler<'_> {
                 Stmt::Rect { keys, .. } => (keyed_name(keys), "rect"),
                 Stmt::Ellipse { keys, .. } => (keyed_name(keys), "ellipse"),
                 Stmt::Circle { keys, .. } => (keyed_name(keys), "circle"),
-                Stmt::Group { keys, .. } => (keyed_name(keys), "group"),
                 _ => (None, ""),
             };
             if let Some(name) = name {
@@ -80,8 +79,28 @@ impl Compiler<'_> {
             }
             // A group's own name is claimed before its body, so an outer group
             // and an inner one that want the same word report the outer first.
-            if let Stmt::Group { body, .. } = stmt {
-                self.declare(body);
+            if let Stmt::Group { keys, body, .. } = stmt {
+                super::group_positions(keys, &mut |name| {
+                    self.declare_place(name, "group", stmt.line());
+                });
+                if Key::find(keys, "columns").is_some() {
+                    // Cell outputs share a namespace, private to the grid
+                    // when it selects its own ports. Keep both source lines.
+                    let outer = Key::find(keys, "ports")
+                        .map(|_| std::mem::take(&mut self.declared));
+                    for cell in body {
+                        super::cell_outputs(cell, &mut |name| {
+                            if name != INK {
+                                self.declare_place(name, "cell", cell.line());
+                            }
+                        });
+                    }
+                    if let Some(outer) = outer {
+                        self.declared = outer;
+                    }
+                } else if !super::isolated(keys) {
+                    self.declare(body);
+                }
             }
         }
     }

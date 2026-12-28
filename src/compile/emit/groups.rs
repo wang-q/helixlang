@@ -1,9 +1,11 @@
+mod panels;
+
 use super::grid;
 use crate::ast::{Coord, Diag, Stmt, Value};
 use crate::compile::Compiler;
-use crate::compile::resolve::coords::Xf;
+use crate::compile::resolve::coords::{At, Xf};
 use crate::compile::resolve::{
-    group_count, named_region, path_count, place_count, sloped_group,
+    group_count, isolated, named_region, path_count, place_count, ports, sloped_group,
 };
 use crate::font::Font;
 use crate::geom;
@@ -18,7 +20,10 @@ impl<'a> Compiler<'a> {
         xf: Xf,
         font: &'a Font,
     ) {
+        let local = isolated(keys);
+        let declarations = keys;
         let mut keys = self.keys(keys.to_vec());
+        let private = keys.take("ports").is_some();
         // Omitted distances were resolved before name collection.
         keys.take("spacing");
         let at = keys.coord("at", &mut self.diags);
@@ -43,6 +48,45 @@ impl<'a> Compiler<'a> {
             line,
             col: 1,
             msg: msg.into(),
+        };
+        let crossings = keys.take("crossings");
+        let repeated = step.is_some() || crossings.is_some();
+        if crossings.is_some() && (at.is_some() || sloped || step.is_some()) {
+            self.diags.push(fail(
+                "`crossings` cannot be combined with `at`, `sloped` or `step`",
+            ));
+            return;
+        }
+        let grid = if let Some(columns) = keys.take("columns") {
+            if body.is_empty() {
+                self.diags
+                    .push(fail("A group with `columns` cannot be empty"));
+                return;
+            }
+            if repeated {
+                self.diags.push(fail(
+                    "Group `columns` cannot be combined with `step` or `crossings`",
+                ));
+                return;
+            }
+            let Some(Value::Num(n)) = columns.value else {
+                unreachable!("validated columns")
+            };
+            let gap = match keys.with_number("gap", &mut self.diags) {
+                Some((key, vertical)) => {
+                    let Some(x) = key.nonnegative(&mut self.diags) else {
+                        return;
+                    };
+                    (x, vertical.unwrap_or(x))
+                }
+                None => (0., 0.),
+            };
+            Some(panels::Grid {
+                columns: n as usize,
+                gap,
+            })
+        } else {
+            None
         };
         if !sloped && (offset.is_some() || step.is_some()) {
             self.diags.push(fail(
@@ -75,15 +119,18 @@ impl<'a> Compiler<'a> {
             Some((Some(Value::Ident(word)), _, _)) => Some(word),
             Some((_, at_line, col)) => {
                 self.diags.push(Diag {
-                            line: at_line,
-                            col,
-                            msg:
-                                "`name` requires nonempty text. the group name is only used to write `anchor('name','east')`"
-                                    .into(),
-                        });
+                    line: at_line,
+                    col,
+                    msg: "`name` requires nonempty text for the group".into(),
+                });
                 None
             }
         };
+        if local && name.is_none() && ports(declarations).next().is_some() {
+            self.diags
+                .push(fail("A group with nonempty `ports` requires a `name`"));
+            return;
+        }
         let clip = self.clip_key(&mut keys, line);
         self.report_leftovers(&keys);
         if scale.abs() < 1e-6 {
@@ -99,7 +146,45 @@ impl<'a> Compiler<'a> {
         }
         let mut extra = Vec::new();
         let named = name.is_some();
-        let composed = if sloped {
+        if repeated
+            && (self.repeating
+                || named
+                || (!local
+                    && (place_count(body) + path_count(body) + group_count(body) > 0
+                        || named_region(body))))
+        {
+            self.diags.push(fail(
+                "Repeated groups cannot nest repetitions or declare names",
+            ));
+            return;
+        }
+        let composed = if let Some(key) = crossings {
+            let Some(Value::Args(a, b)) = key.value else {
+                unreachable!("validated crossings")
+            };
+            let (Value::Ident(a), Value::Ident(b)) = (*a, *b) else {
+                unreachable!("validated names")
+            };
+            let Some((hits, _)) = self.ordered_crossings(&a, &b, At::writing(xf, line))
+            else {
+                return;
+            };
+            if hits.len() > grid::GRID_MAX as usize {
+                self.diags
+                    .push(fail("Group `crossings` exceeds 2048 placements"));
+                return;
+            }
+            let mut frames = hits.into_iter().map(|point| {
+                let mut frame =
+                    Xf::group(P::new(0., 0.), rotate.unwrap_or(0.), scale).then(xf);
+                frame.tx = point.x;
+                frame.ty = point.y;
+                frame
+            });
+            let first = frames.next().expect("nonempty crossings");
+            extra.extend(frames);
+            first
+        } else if sloped {
             let Some(Coord::OnPath { name, t }) = at else {
                 self.diags.push(Diag {
                     line,
@@ -115,16 +200,6 @@ impl<'a> Compiler<'a> {
                 return;
             };
             if let Some(step) = step {
-                if self.repeating
-                    || named
-                    || place_count(body) + path_count(body) + group_count(body) > 0
-                    || named_region(body)
-                {
-                    self.diags.push(fail(
-                        "Repeated groups cannot nest repetitions or declare names",
-                    ));
-                    return;
-                }
                 let stop = stop.unwrap_or(1.);
                 if step <= 0. || !(0.0..=1.).contains(&t) || !(t..=1.).contains(&stop) {
                     self.diags.push(fail(
@@ -175,9 +250,10 @@ impl<'a> Compiler<'a> {
             return;
         }
         // Anchors become visible during emission, after the initial name pass.
-        if self.has_path_anchors
+        if !local
+            && self.has_path_anchors
             && !self.repeating
-            && step.is_none()
+            && !repeated
             && place_count(body) + path_count(body) > 0
         {
             self.collect_pass(body, composed, font);
@@ -192,18 +268,45 @@ impl<'a> Compiler<'a> {
             // path inside it may be outside the hole.
             self.carry = None;
         }
-        if step.is_some() {
+        if repeated {
             self.repeating = true;
             for frame in std::iter::once(composed).chain(extra) {
                 self.carry = None;
                 let before = self.diags.len();
-                self.emit_all(body, frame, font);
+                if local {
+                    let child = self.local_body(body, frame, font);
+                    self.append_body(child);
+                } else {
+                    self.emit_all(body, frame, font);
+                }
                 if self.diags.len() != before {
                     break;
                 }
             }
             self.carry = None;
             self.repeating = false;
+        } else if local {
+            let positions = if let Some(grid) = grid {
+                self.emit_panels(body, grid, composed, font)
+            } else {
+                let mut child = self.local_body(body, composed, font);
+                let names = std::mem::take(&mut child.names);
+                self.append_body(child);
+                names
+            };
+            if !private {
+                self.names.extend(positions);
+            } else if let Some(name) = &name {
+                for port in ports(declarations) {
+                    if let Some(place) = positions.get(port) {
+                        self.names.insert(format!("{name}.{port}"), *place);
+                    } else {
+                        self.diags.push(fail(&format!(
+                            "Group `{name}` has no position named `{port}` to export in `ports`"
+                        )));
+                    }
+                }
+            }
         } else {
             self.emit_all(body, composed, font);
         }
@@ -250,5 +353,42 @@ impl<'a> Compiler<'a> {
             // lookup inside the group, even if the item count stayed the same.
             self.ink_cache.take();
         }
+    }
+
+    /// A private body inherits the host and budgets, but has its own
+    /// positions, paths, regions, current ink and previous stroke.
+    fn local_body(&mut self, body: &[Stmt], xf: Xf, font: &'a Font) -> Self {
+        let mut child = Compiler {
+            inputs: self.inputs,
+            local_groups: std::mem::take(&mut self.local_groups),
+            source_tables: self.source_tables,
+            item_sources: self.item_sources.as_ref().map(|_| Vec::new()),
+            depth: self.depth,
+            repeating: self.repeating,
+            placed_marks: self.placed_marks,
+            symbol_items: self.symbol_items,
+            column_rows: self.column_rows,
+            ..Self::default()
+        };
+        child.declare(body);
+        child.collect(body, xf, font);
+        child.emit_all(body, xf, font);
+        self.local_groups = std::mem::take(&mut child.local_groups);
+        self.placed_marks = child.placed_marks;
+        self.symbol_items = child.symbol_items;
+        self.column_rows = child.column_rows;
+        self.diags.append(&mut child.diags);
+        child
+    }
+
+    fn append_body(&mut self, child: Self) {
+        let start = self.items.len();
+        self.floating
+            .extend(child.floating.into_iter().map(|i| start + i));
+        self.items.extend(child.items);
+        if let Some(origins) = &mut self.item_sources {
+            origins.extend(child.item_sources.expect("tracked local body"));
+        }
+        self.carry = None;
     }
 }

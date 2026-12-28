@@ -9,7 +9,7 @@ use crate::{ast, geom};
 
 /// Translate, rotate and uniformly scale. Groups compose these; nothing else
 /// does, so a `circle` stays a circle.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub(in crate::compile) struct Xf {
     pub(in crate::compile) tx: f32,
     pub(in crate::compile) ty: f32,
@@ -432,6 +432,14 @@ pub(in crate::compile) fn turned(b: Bounds, degrees: f32) -> Bounds {
         return b;
     }
     let middle = P::new((b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5);
+    turned_about(b, degrees, middle)
+}
+
+/// Glyph overhangs use the layout frame's pivot, even when asymmetric.
+pub(in crate::compile) fn turned_about(b: Bounds, degrees: f32, middle: P) -> Bounds {
+    if degrees == 0. {
+        return b;
+    }
     let (sin, cos) = degrees.to_radians().sin_cos();
     let at = |p: P| {
         let (dx, dy) = (p.x - middle.x, p.y - middle.y);
@@ -449,18 +457,6 @@ pub(in crate::compile) fn turned(b: Bounds, degrees: f32) -> Bounds {
         out.include(at(corner));
     }
     out
-}
-
-pub(in crate::compile) fn bezier(p0: P, c1: P, c2: P, p3: P, t: f32) -> P {
-    let u = 1.0 - t;
-    let a = u * u * u;
-    let b = 3.0 * u * u * t;
-    let c = 3.0 * u * t * t;
-    let d = t * t * t;
-    P::new(
-        a * p0.x + b * c1.x + c * c2.x + d * p3.x,
-        a * p0.y + b * c1.y + c * c2.y + d * p3.y,
-    )
 }
 
 /// How far a `bend`'s two control points sit from their ends: PGF's two

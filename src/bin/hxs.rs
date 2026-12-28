@@ -11,6 +11,9 @@
 //!
 //! See `docs/spec/output.md` for output names, formats and exit status.
 
+#[path = "hxs/bounds.rs"]
+mod bounds;
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -43,6 +46,10 @@ struct Cli {
     /// Write an HTML page instead of bare SVG.
     #[arg(short = 'H', long)]
     html: bool,
+
+    /// Inspect page, item and name bounds in SVG or interactive HTML.
+    #[arg(long, conflicts_with_all=["pdf","png","terminal"])]
+    show_bounds: bool,
 
     /// Write a PDF instead of bare SVG.
     #[arg(long, conflicts_with_all = ["html", "stdout"])]
@@ -374,12 +381,29 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             )
         })?
     };
-    let figure = run.figure;
+    let path = destination(input, cli.out.as_deref(), ext);
+    let extension = path.extension().and_then(|e| e.to_str());
+    let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    let png_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("png"));
+    let mut figure = run.figure;
+    let overlay = if cli.show_bounds {
+        if pdf_out
+            || png_out
+            || extension.is_some_and(|e| {
+                e.eq_ignore_ascii_case("txt") || e.eq_ignore_ascii_case("ansi")
+            })
+        {
+            return Err("`--show-bounds` requires SVG or HTML output".into());
+        }
+        Some(bounds::inspect(&mut figure)?)
+    } else {
+        None
+    };
     let render = || {
         let options = svg::SvgOptions {
             outline_text: cli.svg_outline,
         };
-        match (cli.svg_embed, cli.html) {
+        let mut document = match (cli.svg_embed, cli.html) {
             (_, true) if cli.svg_subset => {
                 svg::to_html_with_subsets(&figure, &input.display().to_string())
             }
@@ -393,12 +417,12 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             }
             (false, false) => svg::to_svg_with_options(&figure, options),
         }
-        .map_err(|e| format!("{}: {e}", input.display()))
+        .map_err(|e| format!("{}: {e}", input.display()))?;
+        if let Some(overlay) = &overlay {
+            bounds::attach(&mut document, overlay, cli.html);
+        }
+        Ok::<_, String>(document)
     };
-    let path = destination(input, cli.out.as_deref(), ext);
-    let extension = path.extension().and_then(|e| e.to_str());
-    let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
-    let png_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("png"));
     if (cli.png || cli.scale.is_some()) && !png_out {
         return Err("PNG options require PNG output (--png or -o FILE.png)".into());
     }
@@ -521,6 +545,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
         ));
     }
     let explicit = cli.out.is_some()
+        || cli.show_bounds
         || cli.html
         || cli.pdf
         || cli.png

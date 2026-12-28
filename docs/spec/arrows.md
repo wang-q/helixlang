@@ -55,31 +55,31 @@ draw line([120, 26],[282, 26], arrow=tip("Hooks"), stroke="accent");
 <!-- fig ten-kinds -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -240 300 240" width="300" height="240">
 <rect x="0" y="-240" width="300" height="240" rx="0" fill="#04060a"/>
-<text x="14" y="-214.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">to</text>
+<text x="14" y="-214.2" textLength="11.04" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">to</text>
 <path d="M 120 -218 L 280.93 -218" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 278.26 -221.56 C 278.48 -220.23  280.93 -218.22  281.6 -218 C 280.93 -217.78  278.48 -215.77  278.26 -214.44" fill="none" stroke="#73d9ff" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="14" y="-190.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Stealth</text>
+<text x="14" y="-190.2" textLength="37.55" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Stealth</text>
 <path d="M 120 -194 L 280.67 -194" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -194 L 271.17 -198.06 L 274.69 -194 L 271.17 -189.94 Z" fill="#73d9ff"/>
-<text x="14" y="-166.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Latex</text>
+<text x="14" y="-166.2" textLength="28.07" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Latex</text>
 <path d="M 120 -170 L 280.67 -170" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 271.17 -174.06 C 276.05 -172.52  278.75 -170.81  282 -170 C 278.75 -169.19  276.05 -167.48  271.17 -165.94 Z" fill="#73d9ff"/>
-<text x="14" y="-142.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Triangle</text>
+<text x="14" y="-142.2" textLength="43.01" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Triangle</text>
 <path d="M 120 -146 L 281.13 -146" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -146 L 273.95 -150.65 L 273.95 -141.35 Z" fill="#73d9ff"/>
-<text x="14" y="-118.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Kite</text>
+<text x="14" y="-118.2" textLength="20.56" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Kite</text>
 <path d="M 120 -122 L 280 -122" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -122 L 272.26 -125.25 L 269.01 -122 L 272.26 -118.75 Z" fill="#73d9ff"/>
-<text x="14" y="-94.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bar</text>
+<text x="14" y="-94.2" textLength="18.08" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bar</text>
 <path d="M 120 -98 L 281.25 -98" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 281.5 -103.16 L 281.5 -92.84" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="14" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Circle</text>
+<text x="14" y="-70.2" textLength="29.71" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Circle</text>
 <path d="M 120 -74 L 281 -74" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 282 -74 C 282 -76.28  280.16 -78.12  277.88 -78.12 C 275.61 -78.12  273.76 -76.28  273.76 -74 C 273.76 -71.72  275.61 -69.88  277.88 -69.88 C 280.16 -69.88  282 -71.72  282 -74 Z" fill="#73d9ff"/>
-<text x="14" y="-46.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bracket</text>
+<text x="14" y="-46.2" textLength="40.31" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Bracket</text>
 <path d="M 120 -50 L 281.25 -50" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 281.5 -55.16 L 278.92 -55.16 M 278.92 -44.84 L 281.5 -44.84 M 281.5 -55.16 L 281.5 -44.84" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="14" y="-22.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Hooks</text>
+<text x="14" y="-22.2" textLength="33.72" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Hooks</text>
 <path d="M 120 -26 L 279.42 -26" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 279.17 -30.66 C 280.46 -30.66  281.5 -29.62  281.5 -28.33 C 281.5 -27.04  280.46 -26  279.17 -26 C 280.46 -26  281.5 -24.96  281.5 -23.67 C 281.5 -22.38  280.46 -21.34  279.17 -21.34" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
@@ -113,16 +113,16 @@ draw line([132, 74],[268, 74], width=10, stroke="accent",
 <!-- fig two-paint -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -290 320 290" width="320" height="290">
 <rect x="0" y="-290" width="320" height="290" rx="0" fill="#04060a"/>
-<text x="14" y="-260.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Classical</text>
+<text x="14" y="-260.2" textLength="45.82" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Classical</text>
 <path d="M 132 -264 L 262.72 -264" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
 <path d="M 256.64 -274.84 C 257.23 -270.77  263.81 -264.68  265.6 -264 C 263.81 -263.32  257.23 -257.23  256.64 -253.16" fill="none" stroke="#73d9ff" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="14" y="-215.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Computer Modern</text>
+<text x="14" y="-215.2" textLength="97" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Computer Modern</text>
 <path d="M 132 -219 L 262 -219" fill="none" stroke="#73d9ff" stroke-width="6" stroke-miterlimit="10"/>
 <path d="M 254.43 -233.38 C 256.36 -224.75  260.66 -220.68  265 -219 C 260.66 -217.32  256.36 -213.25  254.43 -204.62" fill="none" stroke="#73d9ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="14" y="-150.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">a thick line</text>
+<text x="14" y="-150.2" textLength="56.72" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">a thick line</text>
 <path d="M 132 -154 L 258 -154" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
 <path d="M 247.63 -175.6 C 250.43 -162.64  256.69 -156.52  263 -154 C 256.69 -151.48  250.43 -145.36  247.63 -132.4" fill="none" stroke="#73d9ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="14" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">sharp</text>
+<text x="14" y="-70.2" textLength="29.83" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">sharp</text>
 <path d="M 132 -74 L 249.53 -74" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
 <path d="M 239.15 -95.6 C 241.96 -82.64  248.22 -76.52  254.53 -74 C 248.22 -71.48  241.96 -65.36  239.15 -52.4" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
 </svg>
@@ -588,21 +588,21 @@ draw line([120, 52],[250, 52], width=10, stroke="accent",
 <!-- fig caps -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -210 300 210" width="300" height="210">
 <rect x="0" y="-210" width="300" height="210" rx="0" fill="#04060a"/>
-<text x="14" y="-188.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Butt Cap</text>
+<text x="14" y="-188.2" textLength="46.16" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Butt Cap</text>
 <path d="M 120 -192 L 240 -192" fill="none" stroke="#73d9ff" stroke-width="10" stroke-linecap="round" stroke-miterlimit="10"/>
 <path d="M 237.5 -197 L 250 -197 L 250 -187 L 237.5 -187 Z" fill="#73d9ff"/>
-<text x="14" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Round Cap</text>
+<text x="14" y="-153.2" textLength="58.76" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Round Cap</text>
 <path d="M 120 -157 L 240 -157" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
 <path d="M 237.5 -162 L 245 -162 C 247.76 -162  250 -159.76  250 -157 C 250 -154.24  247.76 -152  245 -152 L 237.5 -152 Z" fill="#73d9ff"/>
-<text x="14" y="-118.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Triangle Cap</text>
+<text x="14" y="-118.2" textLength="66.65" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Triangle Cap</text>
 <path d="M 120 -122 L 240 -122" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
 <path d="M 237.5 -127 L 245 -127 L 250 -122 L 245 -117 L 237.5 -117 Z" fill="#73d9ff"/>
-<text x="14" y="-83.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Fast Round</text>
+<text x="14" y="-83.2" textLength="59.71" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Fast Round</text>
 <path d="M 120 -87 L 220 -87" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
 <path d="M 240 -92 L 245 -92 C 247.76 -92  250 -89.76  250 -87 C 250 -84.24  247.76 -82  245 -82 L 240 -82 C 242.76 -82  245 -84.24  245 -87 C 245 -89.76  242.76 -92  240 -92 Z" fill="#73d9ff"/>
 <path d="M 230 -92 L 235 -92 C 237.76 -92  240 -89.76  240 -87 C 240 -84.24  237.76 -82  235 -82 L 230 -82 C 232.76 -82  235 -84.24  235 -87 C 235 -89.76  232.76 -92  230 -92 Z" fill="#73d9ff"/>
 <path d="M 217.5 -92 L 225 -92 C 227.76 -92  230 -89.76  230 -87 C 230 -84.24  227.76 -82  225 -82 L 217.5 -82 Z" fill="#73d9ff"/>
-<text x="14" y="-48.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Fast Triangle</text>
+<text x="14" y="-48.2" textLength="67.6" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">Fast Triangle</text>
 <path d="M 120 -52 L 220 -52" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
 <path d="M 240 -57 L 245 -57 L 250 -52 L 245 -47 L 240 -47 L 245 -52 Z" fill="#73d9ff"/>
 <path d="M 230 -57 L 235 -57 L 240 -52 L 235 -47 L 230 -47 L 235 -52 Z" fill="#73d9ff"/>
@@ -644,11 +644,11 @@ draw line([80, 34],[232, 34], width="very-thick", double="bg", centers=12.28,
 <!-- fig implies -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -104 300 104" width="300" height="104">
 <rect x="0" y="-104" width="300" height="104" rx="0" fill="#04060a"/>
-<text x="14" y="-79.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">thin</text>
+<text x="14" y="-79.2" textLength="20.81" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">thin</text>
 <path d="M 80 -80 L 227.37 -80" fill="none" stroke="#73d9ff" stroke-width="4.93" stroke-miterlimit="10"/>
 <path d="M 80 -80 L 227.37 -80" fill="none" stroke="#04060a" stroke-width="3.25" stroke-miterlimit="10"/>
 <path d="M 224.63 -85.42 C 225.95 -82.56  229.53 -80.1  231.58 -80 C 229.53 -79.9  225.95 -77.44  224.63 -74.58" fill="none" stroke="#73d9ff" stroke-width="0.84" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="14" y="-33.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">very thick</text>
+<text x="14" y="-33.2" textLength="49.98" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">very thick</text>
 <path d="M 80 -34 L 218.09 -34" fill="none" stroke="#73d9ff" stroke-width="14.81" stroke-miterlimit="10"/>
 <path d="M 80 -34 L 218.09 -34" fill="none" stroke="#04060a" stroke-width="9.75" stroke-miterlimit="10"/>
 <path d="M 209.86 -50.27 C 213.85 -41.67  224.59 -34.31  230.73 -34 C 224.59 -33.69  213.85 -26.33  209.86 -17.73" fill="none" stroke="#73d9ff" stroke-width="2.53" stroke-linecap="round" stroke-linejoin="round"/>

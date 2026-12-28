@@ -55,15 +55,15 @@ fn an_east_anchored_run_ends_exactly_at_its_anchor() {
 }
 
 #[test]
-fn the_box_is_the_line_and_not_the_ink() {
-    // A figure reserves the font's line box, which is taller than the letters:
-    // that is why a label has a little air above it and a descender is not
-    // clipped.
+fn the_frame_includes_both_the_line_and_the_descender() {
+    // The bundled regular g descends to -249 units per 1000 em.
     assert!(font::ascent() > 0.7, "{}", font::ascent());
     assert!(font::descent() > 0.1, "{}", font::descent());
     let fig = ok("draw text([0, 0],\"Hg\", size=20);");
     assert!((fig.bounds.max.y - 20.0 * font::ascent()).abs() < 1e-3);
-    assert!((fig.bounds.min.y + 20.0 * font::descent()).abs() < 1e-3);
+    assert!((fig.bounds.min.y + 20.0 * 0.249).abs() < 1e-3);
+    let cap = ok("draw text([0, 0],'H', size=20);");
+    assert!((cap.bounds.min.y + 20.0 * font::descent()).abs() < 1e-3);
 }
 
 #[test]

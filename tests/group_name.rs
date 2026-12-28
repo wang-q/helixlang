@@ -111,9 +111,7 @@ fn a_named_clipped_group_uses_the_clip_region_for_its_box() {
     assert!(same(panel.anchor("north_east").unwrap(), 80.0, 70.0));
 }
 
-/// 转过 30°：盒子照纸面算，所以 `north` 是纸上的上，不是组自己的上。
-/// 四个角里最右的是 `(40,0)`，最高的是 `(40,20)`，最左的是 `(0,20)`；转过的
-/// `rect` 画成一条闭合路径，墨比顶点各宽半个线宽（默认 1），盒子量的是墨。
+/// Each miter projects the half-width of both edges onto the page axes.
 #[test]
 fn a_turned_group_is_measured_on_the_page() {
     let fig = ok("draw group(name='panel', at=[100, 100], rotate=30) {
@@ -121,8 +119,7 @@ fn a_turned_group_is_measured_on_the_page() {
  }");
     let panel = shape(&fig, "panel");
     let (cos, sin) = (30f32.to_radians().cos(), 30f32.to_radians().sin());
-    let half = 0.5;
-    // 最右：100 + 40cos30；最高：100 + 40sin30 + 20cos30；最左：100 − 20sin30。
+    let half = 0.5 * (cos + sin);
     assert!(
         close(panel.anchor("east").unwrap().x, 100.0 + 40.0 * cos + half),
         "最右 {:?}",

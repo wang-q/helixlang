@@ -33,13 +33,13 @@ each @plot:layout:sites(@groups,4) as [@x,@y,@band] {
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -244 486 286" width="486" height="286">
 <rect x="-36" y="-244" width="486" height="286" rx="0" fill="#04060a"/>
 <rect x="0" y="-210" width="120" height="210" rx="0" fill="#1b2b40"/>
-<text x="60" y="21.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 1</text>
+<text x="60" y="21.8" textLength="27.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 1</text>
 <rect x="132" y="-210" width="90" height="210" rx="0" fill="#1b2b40"/>
-<text x="177" y="21.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 2</text>
+<text x="177" y="21.8" textLength="27.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 2</text>
 <rect x="234" y="-210" width="105" height="210" rx="0" fill="#1b2b40"/>
-<text x="286.5" y="21.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 3</text>
+<text x="286.5" y="21.8" textLength="27.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 3</text>
 <rect x="351" y="-210" width="75" height="210" rx="0" fill="#1b2b40"/>
-<text x="388.5" y="21.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 4</text>
+<text x="388.5" y="21.8" textLength="27.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 4</text>
 <path d="M 0 -0 L 426 -0" fill="none" stroke="#354458" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-8" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
 <path d="M 0 -42 L 426 -42" fill="none" stroke="#354458" stroke-width="1" stroke-miterlimit="10"/>
@@ -51,8 +51,8 @@ each @plot:layout:sites(@groups,4) as [@x,@y,@band] {
 <path d="M 0 -168 L 426 -168" fill="none" stroke="#354458" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-8" y="-163.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
 <path d="M 0 -210 L 426 -210" fill="none" stroke="#354458" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-8" y="-205.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
-<text x="0" y="-222.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">-log10(p)</text>
+<text x="-8" y="-205.6" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
+<text x="0" y="-222.2" textLength="47.15" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">-log10(p)</text>
 <path d="M 0 -147 L 426 -147" fill="none" stroke="#ffac79" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="0" cy="-21" r="4" fill="#68d2bb"/>
 <circle cx="36" cy="-84" r="4" fill="#68d2bb"/>
@@ -99,13 +99,13 @@ each @plot:layout:sites(@groups,4) as [@x,@y,@band] {
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -244 486 286" width="486" height="286">
 <rect x="-36" y="-244" width="486" height="286" rx="0" fill="#04060a"/>
 <rect x="0" y="-210" width="120" height="210" rx="0" fill="#1b2b40"/>
-<text x="60" y="21.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 1</text>
+<text x="60" y="21.8" textLength="27.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 1</text>
 <rect x="132" y="-210" width="90" height="210" rx="0" fill="#1b2b40"/>
-<text x="177" y="21.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 2</text>
+<text x="177" y="21.8" textLength="27.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 2</text>
 <rect x="234" y="-210" width="105" height="210" rx="0" fill="#1b2b40"/>
-<text x="286.5" y="21.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 3</text>
+<text x="286.5" y="21.8" textLength="27.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 3</text>
 <rect x="351" y="-210" width="75" height="210" rx="0" fill="#1b2b40"/>
-<text x="388.5" y="21.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 4</text>
+<text x="388.5" y="21.8" textLength="27.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Chr 4</text>
 <path d="M 0 -0 L 426 -0" fill="none" stroke="#354458" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-8" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
 <path d="M 0 -42 L 426 -42" fill="none" stroke="#354458" stroke-width="1" stroke-miterlimit="10"/>
@@ -117,8 +117,8 @@ each @plot:layout:sites(@groups,4) as [@x,@y,@band] {
 <path d="M 0 -168 L 426 -168" fill="none" stroke="#354458" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-8" y="-163.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
 <path d="M 0 -210 L 426 -210" fill="none" stroke="#354458" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-8" y="-205.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
-<text x="0" y="-222.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">-log10(p)</text>
+<text x="-8" y="-205.6" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
+<text x="0" y="-222.2" textLength="47.15" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">-log10(p)</text>
 <path d="M 0 -147 L 426 -147" fill="none" stroke="#ffac79" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="0" cy="-6.3" r="2" fill="#68d2bb"/>
 <circle cx="1" cy="-44.59" r="2" fill="#68d2bb"/>

@@ -229,10 +229,12 @@ fn arc(
     let length = x.hypot(y);
     let scale = length.max(1.);
     let half = length.min(1.);
-    let height =
-        (1. - half * half)
-            .sqrt()
-            .copysign(if large == sweep { -1. } else { 1. });
+    // Keep the exact squared length of a quarter arc. Squaring the
+    // rounded hypotenuse bends the tangent across a coordinate axis.
+    let height = (1. - (x * x + y * y))
+        .max(0.)
+        .sqrt()
+        .copysign(if large == sweep { -1. } else { 1. });
     // Unit vector from the centre to the start.
     let ux = x / scale - height * y / length;
     let uy = y / scale + height * x / length;

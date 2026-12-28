@@ -253,14 +253,14 @@ fn zero_is_the_same_bytes() {
     assert_eq!(svg::to_svg(&plain), svg::to_svg(&zero));
 }
 
-/// 图的边界跟着转过：100×20 的带子转 45° 之后是 84.85 见方（两个方向各多出半个
-/// 线宽）。
+/// The mitered edge turns with the 101 by 21 outer rectangle.
 #[test]
 fn the_bounds_follow_the_turn() {
     let fig = ok("draw rect([0, 0], size=[100, 20], rotate=45);");
     let (w, h) = fig.bounds.size();
-    assert!((w - 85.853).abs() < 1e-1, "宽：{w}");
-    assert!((h - 85.853).abs() < 1e-1, "高：{h}");
+    let span = (101. + 21.) / 2f32.sqrt();
+    assert!((w - span).abs() < 1e-3, "宽：{w}");
+    assert!((h - span).abs() < 1e-3, "高：{h}");
 }
 
 /// A style can supply `rotate` with the same effect as a local setting.

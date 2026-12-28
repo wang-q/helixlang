@@ -47,11 +47,51 @@ draw @mark | with(at=[50,10], scale=2, name="b");
 组内的局部计算可以写在 `{ … }` 表达式块里，最后一项返回组。各次放置要传入不同参数时，
 把构造组的表达式写成函数。数组内每一项的绘图来源都指向使用该值的 `draw`。
 只复用一个圆且只需改变位置时，可直接写 `circle([0,0],6) as @dot; draw @dot | with(at=[10,10]);`。
-需要一起缩放或沿路径转向的记号用组。组内用 `name` 或 `point` 登记的名字在全图有效，
-多次放置时要给每次使用的内部图形传入不同的名字。
+需要一起缩放或沿路径转向的记号用组。普通组中的绘图名与外层共用。多次使用同一组时，
+可以给每次放置传入不同的名字，也可以[只公开连接处的位置](#公开图块内的位置)。
 
 `draw usepic("tick");` 在 Rust 调用方[注册的图块](../INTEGRATIONS.md#图块和语法树)里查找 `tick`。
 注册时计算图块正文，正文中不能再放置注册图块。图稿里的 `@tick` 由变量作用域解析。
+
+### 公开图块内的位置
+
+`ports` 给组内的点、形状、路径和区域划出单独的作用域。下面的两份接头都用 `body` 表示圆，`out` 表示引线的末端。
+每个接头只公开 `out`，组外画一条虚线连接两个端点。
+
+```hxs
+group([
+    circle([0,0],12, name="body", fill="accent", stroke="none"),
+    point([26,0],"out"),
+    line("body","out", width=2, stroke="text"),
+    circle("out",2.5, fill="warm", stroke="none")
+], ports=["out"]) as @plug;
+draw @plug | with(name="a", at=[20,20]);
+draw @plug | with(name="b", at=[148,20], rotate=180);
+draw line("a.out","b.out", stroke="warm", dash=[5,3]);
+```
+
+<!-- fig group-ports -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 -32 152 24" width="152" height="24">
+<circle cx="20" cy="-20" r="12" fill="#73d9ff"/>
+<path d="M 32 -20 L 46 -20" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<circle cx="46" cy="-20" r="2.5" fill="#ffb861"/>
+<circle cx="148" cy="-20" r="12" fill="#73d9ff"/>
+<path d="M 136 -20 L 122 -20" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
+<circle cx="122" cy="-20" r="2.5" fill="#ffb861"/>
+<path d="M 46 -20 L 122 -20" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="5 3" stroke-miterlimit="10"/>
+</svg>
+<!-- /fig -->
+
+左接头的引线向右，`"a.out"` 在 `[46,20]`。右接头转过 180°，`"b.out"` 在 `[122,20]`。
+把列表改成 `ports=["body","out"]`，还可以用 `anchor("b.body","east")` 取得右圆局部横轴正向的边界。
+
+- `ports=[]` 隐藏所有内部名字。列表非空时组须有 `name`，列出的位置在组结束后才对外可用。
+  公开形状时保留原来的锚点。要公开路径上的一点，先用 `point(on_path("s",0.5),"mid")` 之类的语句给点命名。
+- 组的 `at`、`clip` 等选项在外层查找。正文只查本组的绘图名，允许在本组内向前引用。
+  [当前画框](painting.md#读取当前画框)从空开始，组内外也不接续上一笔。表达式仍可使用外层的变量。
+- 名字为空、重复、使用保留名 `ink` 或找不到对应位置时均报错。`"a.out"` 与外层已有的位置同名也报错。
+  两层局部组须逐层公开。内组 `a` 公开 `out` 时，外组 `pair` 写 `ports=["a.out"]`，组后用 `"pair.a.out"`。
+  `usepic` 的每次放置也可以指定 `ports`。
 
 ### 局部变换
 
@@ -62,16 +102,24 @@ draw @mark | with(at=[50,10], scale=2, name="b");
   负数使位置转 180°，半径乘以缩放倍数的绝对值。每层缩放的绝对值至少为 `0.000001`，合成缩放不能下溢为零。
   变换后的坐标和长度须为有限数。
 - 线宽、虚线间隔、圆角内缩量、字号、箭头尺寸、蛇形的振幅和波长、`zigzag` 与 `decorate` 的段长和振幅使用画布上的长度。
-  形状内有文字或公式时，合成缩放倍数与 1 的差不能超过 `0.000001`。要在放大的框内写字，可以在同一组中单独绘制 `text` 或 `math`。
+  带文字或公式的形状按原字号排版。`size`、`min` 和给定半径随组缩放，`inset`、`outersep` 与 `textwidth` 保持原值。
+  只按内文定框时，缩放前后的框一样大。给定的尺寸换到画布后放不下内文时报错。
 - `rotate` 同时旋转位置和文字，文字自身的转角与组的转角相加。形状的[旋转中心](nodes.md#边框与旋转)取决于定位方式。
 
 ```hxs
 draw group(scale=2) {
-    draw rect([60,60], size=[80,40], outersep=4, name="a");
-    draw text([60,60],"A", anchor="center");
+    draw rect([60,60], size=[80,40], text="A", stroke="text", outersep=4, name="a");
 }
 draw circle(anchor("a","east"),2, fill="accent");
 ```
+
+<!-- fig group-node-scale -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="39.5 -160.5 166.5 81" width="166.5" height="81">
+<rect x="40" y="-160" width="160" height="80" rx="0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="-115.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A</text>
+<circle cx="204" cy="-120" r="2" fill="#73d9ff"/>
+</svg>
+<!-- /fig -->
 
 矩形中心在 `[120,120]`，宽 160、高 80，字母 A 仍用 12 号字。
 右边的横坐标是 200，[外间距](nodes.md#锚点)保持 4，组外的圆心在 `[204,120]`。
@@ -80,10 +128,48 @@ draw circle(anchor("a","east"),2, fill="accent");
 
 组名在组结束时登记。`draw group(name="panel") { … }` 把组内绘制范围的包围盒登记为一个矩形。
 `anchor("panel","north")` 取画布坐标系中包围盒上边的中点，组的旋转不会再转动这个包围盒。
-内层组与外层组分别命名，均为全图可见的[位置名](../HELIXLANG.md#24-作用域与命名)，名字不加层级前缀。
+普通组中，内层组与外层组分别命名，均为同一作用域内的[位置名](../HELIXLANG.md#24-作用域与命名)，名字不加层级前缀。
 
 包围盒计入线宽和字盒，带 `clip` 的组按[整个窗口](painting.md#裁切窗口)测量。登记名字不增加笔画。
 空组、只有未画圆点的 `point` 或 `meet` 的组没有可测的范围，给这样的组命名时报错。
+
+### 按行列排版
+
+`group(columns=2,gap=[12,20])` 每行排两格，列间留 12，行间留 20。直接放在组内的每个图形占一格。
+一格内有坐标轴、标题和图例时，把它们放在同一个子组中。数组形式与语句块形式的排列顺序相同。
+
+```hxs
+draw group(columns=2, gap=[12,8]) {
+    draw rect([0,0], size=[48,24], text="A", stroke="accent", corner=4);
+    draw rect([0,0], size=[30,24], text="B", stroke="accent", corner=4);
+    draw rect([0,0], size=[90,24], text="Control", stroke="warm", corner=4);
+    draw rect([0,0], size=[30,24], text="C", stroke="warm", corner=4);
+}
+```
+
+<!-- fig group-columns -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-45.5 -12.5 134 58" width="134" height="58">
+<rect x="-24" y="-12" width="48" height="24" rx="4" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="4.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A</text>
+<rect x="58" y="-12" width="30" height="24" rx="4" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="73" y="4.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B</text>
+<rect x="-45" y="21" width="90" height="24" rx="4" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="37.8" textLength="39.58" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Control</text>
+<rect x="58" y="21" width="30" height="24" rx="4" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
+<text x="73" y="37.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">C</text>
+</svg>
+<!-- /fig -->
+
+第一列两个矩形的中心都在横坐标 0。左下的框更宽，它的右边决定第二列的位置。线宽为 1，第二列原点的横坐标为
+`45.5 + 12 + 15.5 = 73`，第二排原点的纵坐标为 `−(12.5 + 8 + 12.5) = −33`。
+
+- `columns` 为正整数。最后一排可以不满。`gap` 省略时为零，单个非负数同时指定两个间隔。
+  每列分别量原点左右两侧的范围，每排分别量上方与下方的范围。第一格原点落在组的 `at` 上。
+  旋转组时把各格的画布包围盒投到行列方向，间隔按画布上的逻辑像素计算。
+- 每格内部独立解析，不能把另一格的名字当作本格坐标。整组画完后可以用直接子图形的名字和它公开的位置。
+  组本身写了 `ports` 时，再从这些位置中选择要对外公开的名字。
+- 空组、某格没有可测的内容、同一作用域的位置重名时均报错。`columns` 不能与 `step` 或 `crossings` 同写。
+  [长刻度面板](../charts/panels.md#给刻度文字留出列间距)用同一种排法量两幅图各自的刻度。
 
 ### 沿路径放置
 
@@ -99,7 +185,8 @@ draw circle(anchor("a","east"),2, fill="accent");
 
 `step` 必须为正，起止比例在 0 到 1 之间，终点不早于起点。`stop` 默认 1，只能与 `step` 同写。
 `offset` 沿调整方向后的左法向位移。步长与偏移都按画布上的逻辑像素量。
-一组最多放置 2048 次。重复放置的组和其中的图元都不能命名，重复也不能嵌套。
+一组最多放置 2048 次。重复组不能命名、向外登记名字或嵌套重复。每份记号内部需要同名的点或路径时，
+给重复组加 `ports=[]`。在[所有交点放置](paths.md#按顺序取交点)也遵守这些限制。
 [重复放置测试](../../tests/path_placement.rs)还核对法向偏移，以及给重复的组或组内图形命名、嵌套重复时的报错。
 
 ## 组合样式和图块

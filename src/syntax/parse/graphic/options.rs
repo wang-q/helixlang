@@ -426,8 +426,39 @@ pub(super) fn option(
             }
             Some(ast::Value::Num(n))
         }
-        "take" if !matches!(value,Text(s) if ast::dir_of(s).is_some()) => {
-            return Err("`take` requires `above`, `below`, `left`, or `right`.".into());
+        "take" => match value {
+            Text(word) if ast::dir_of(word).is_some() => {
+                Some(ast::Value::Ident(word.to_string()))
+            }
+            _ => {
+                let message = "`take` requires `above`, `below`, `left`, `right`, or a positive integer.";
+                let n = value
+                    .as_f64()
+                    .filter(|n| {
+                        (1.0..=f64::from(u32::MAX)).contains(n) && n.fract() == 0.
+                    })
+                    .ok_or(message)?;
+                Some(ast::Value::Num(n))
+            }
+        },
+        "crossings" => {
+            let msg = "`crossings` requires a pair of nonempty names on a group.";
+            if !matches!(owner, "group" | "usepic" | "options") {
+                return Err(msg.into());
+            }
+            let Value::List(names) = value else {
+                return Err(msg.into());
+            };
+            let [Text(a), Text(b)] = names.as_slice() else {
+                return Err(msg.into());
+            };
+            if a.trim().is_empty() || b.trim().is_empty() {
+                return Err(msg.into());
+            }
+            Some(ast::Value::Args(
+                Box::new(ast::Value::Ident(a.to_string())),
+                Box::new(ast::Value::Ident(b.to_string())),
+            ))
         }
         "bbox" => {
             if owner != "options" {
@@ -446,6 +477,42 @@ pub(super) fn option(
                 coordinates::position(a)?,
                 coordinates::position(b)?,
             ])))
+        }
+        "columns" => {
+            let message = "`columns` requires a positive integer on a group.";
+            let n = eval::number(value).map_err(|_| message)?;
+            if !matches!(owner, "group" | "usepic" | "options")
+                || n < 1.
+                || n.fract() != 0.
+            {
+                return Err(message.into());
+            }
+            Some(ast::Value::Num(n))
+        }
+        "ports" => {
+            let message =
+                "`ports` requires an array of nonempty position names on a group.";
+            let Value::List(names) = value else {
+                return Err(message.into());
+            };
+            if !matches!(owner, "group" | "usepic" | "options") {
+                return Err(message.into());
+            }
+            let mut seen = std::collections::BTreeSet::new();
+            for name in names.iter() {
+                let Text(name) = name else {
+                    return Err(message.into());
+                };
+                if name.trim().is_empty() {
+                    return Err(message.into());
+                }
+                if name.as_str() == "ink" || !seen.insert(name.as_str()) {
+                    return Err(format!(
+                        "Reserved or duplicate position `{name}` in `ports`."
+                    ));
+                }
+            }
+            Some(ast::Value::Array(names.clone()))
         }
         "spacing" => {
             if !matches!(owner, "group" | "usepic" | "options") {

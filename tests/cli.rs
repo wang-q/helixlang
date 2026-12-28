@@ -1216,3 +1216,63 @@ fn work_limit_is_per_input_and_can_exceed_the_native_default() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn show_bounds_overlays_the_original_page_items_and_named_positions() {
+    let dir = scratch("show-bounds");
+    let file = "page options(bbox=[[0,0],[40,30]]);
+        draw point([4,7],'in<&>');
+        draw group(name='unit') { draw line([-12,0],[48,10]); }
+        draw text([60,20],'Outside');";
+    fs::write(dir.join("frame.hxs"), file).unwrap();
+    for opts in [
+        vec![],
+        vec!["--svg-outline"],
+        vec!["--svg-subset"],
+        vec!["-H"],
+    ] {
+        let mut args = vec!["frame.hxs", "--stdout"];
+        args.extend(opts.clone());
+        let plain = run(&dir, &args);
+        args.push("--show-bounds");
+        let output = run(&dir, &args);
+        assert!(
+            output.status.success(),
+            "{:?}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let original = String::from_utf8(plain.stdout).unwrap();
+        let debug = String::from_utf8(output.stdout).unwrap();
+        assert!(original.contains("viewBox=\"0 -30 40 30\""));
+        assert!(!original.contains("data-hxs-bounds"));
+        assert!(!debug.contains("viewBox=\"0 -30 40 30\""));
+        for role in ["item", "page", "name"] {
+            assert!(debug.contains(&format!("data-hxs-bounds=\"{role}\"")));
+        }
+        assert!(debug.contains("in&lt;&amp;&gt;") && debug.contains("unit"));
+        assert_eq!(debug.matches("</svg>").count(), 1);
+        assert_eq!(debug.contains("type=\"checkbox\""), opts.contains(&"-H"));
+        args.pop();
+        assert_eq!(run(&dir, &args).stdout, original.as_bytes());
+    }
+    for out in ["bad.pdf", "bad.png", "bad.txt", "bad.ansi"] {
+        let output = run(&dir, &["frame.hxs", "--show-bounds", "-o", out]);
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("--show-bounds"));
+        assert!(!dir.join(out).exists());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn show_bounds_keeps_an_unpainted_position_visible_on_an_empty_page() {
+    let dir = scratch("empty-bounds");
+    fs::write(dir.join("point.hxs"), "draw point([210,70],'x');").unwrap();
+    let output = run(&dir, &["point.hxs", "--stdout", "--show-bounds"]);
+    assert!(output.status.success());
+    let doc = String::from_utf8(output.stdout).unwrap();
+    assert!(doc.contains("<title>x [210, 70]</title>"));
+    assert!(doc.contains("<title>Page [0, 0] – [0, 0]</title>"));
+    assert!(!doc.contains("NaN") && !doc.contains("inf"));
+    fs::remove_dir_all(dir).unwrap();
+}

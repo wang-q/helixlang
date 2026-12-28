@@ -133,10 +133,16 @@ fn a_circle_wears_its_teeth_on_the_radius() {
     }
 }
 
-/// 齿进包围盒：矩形两边各长出振幅那么多。
+/// Round joins grow the full amplitude by a half-width. The default
+/// miters grow farther at teeth and at the turn around a corner.
 #[test]
 fn the_teeth_count_into_the_paper() {
-    let fig = ok("draw rect([0, 0],[180, 120], zigzag=true, stroke='text');");
+    let miter = ok("draw rect([0, 0],[180, 120], zigzag=true, stroke='text');");
+    assert!(close(miter.bounds.min.x, -AMP - 0.5 * 2f32.sqrt()));
+    assert!(miter.bounds.max.x > 180.0 + AMP + 0.5 * 2f32.sqrt());
+    assert!(miter.bounds.max.y > 120.0 + AMP + 0.5 * 2f32.sqrt());
+    let fig =
+        ok("draw rect([0, 0],[180, 120], zigzag=true, stroke='text',join='round');");
     assert!(close(fig.bounds.min.x, -AMP - 0.5), "{:?}", fig.bounds);
     assert!(
         close(fig.bounds.max.x, 180.0 + AMP + 0.5),

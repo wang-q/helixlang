@@ -224,18 +224,22 @@ draw chart([0,0],[450,120],x_axis=options(categorical=true),stacked=true)
 
 ## 刻度和图例在浏览器中被裁掉
 
-默认 SVG 把文字留给查看器排印。[自动画框](spec/painting.md#自动画框)按编译时的字体测量。如果查看器选用的字体更宽，靠近左右边缘的字可能只露出一部分。先用长数字和右侧图例试一张小图。
+先确认最左端的负号或数字是否落在原页面内，再核对实际显示的字体。
+[自动画框](spec/painting.md#自动画框)按编译时的字体测量，SVG 用 `textLength` 指定多个字符的总宽度。
+查看器换用其他字体后，字形仍有可能伸出排版范围。
 
 ```hxs
 draw chart([0,0],[240,120],x_axis=options(categorical=true))
     | bar(x=["A","B"],y=[20000000,30000000],fill="accent",legend="10-19");
 ```
 
-保存为 `labels.hxs`，分别运行 `hxs labels.hxs -o labels.svg` 和 `hxs labels.hxs --svg-subset -o subset.svg`。在同一浏览器、同一缩放比例下用深色背景查看纵轴最左边的数字和图例最右边的字符。若嵌入字形后显示完整，先核对[字体选择和缺字](spec/output.md#字体与缺字)。若两张都缺同一段，另查显式画框、组裁切和网页容器。
+保存为 `labels.hxs`，用 `hxs labels.hxs --show-bounds -o bounds.html`
+[检查原纸张和各项范围](spec/output.md#检查画框)。关闭 `Items` 再看最左边的刻度和图例末尾。
+只有固定画框裁掉了字时，调整 `page` 的范围，换标签或字号后再检查。
 
-这份图稿还可以在开头加 `page options(bbox=[[-78,-36],[330,132]]);` 给文字留白。画框固定后，换标签或字号要重新检查。需要随内容扩大画框时，先画一块能容纳边距的底色矩形，仍让全部图元参与测量。
-
-在本机 Firefox 和 Edge 中，嵌入子集、给画框留白两种写法都能读全这张图。改用含 `≥` 的年龄组名时，内置正文子集缺少该字形。先用 `--font` 指定含它的字体再导出。需要精确轮廓时，还可用 `--svg-outline` 比较，转成路径后文字无法逐字选取。
+普通 SVG 和 `--svg-subset` 所见不同时，先核对[字体选择和缺字](spec/output.md#字体与缺字)。
+例如把年龄组名改成含 `≥` 的文字，内置正文子集缺少该字形，需要用 `--font` 指定含它的字体。
+`--svg-outline` 固定字形位置，文字转成路径后无法逐字选取。
 
 ## 波形箭头方向不对
 

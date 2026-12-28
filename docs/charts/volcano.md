@@ -50,11 +50,11 @@ each concat(@cloud,@selected) as [@x,@q] {
 <text x="-231" y="-151.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6</text>
 <path d="M -162 -208 L 162 -208" fill="none" stroke="#2a3d50" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-231" y="-203.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
-<text x="-162" y="-224.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">-log10(q)</text>
-<text x="0" y="40.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">log2(FC)</text>
-<text x="-162" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-3</text>
-<text x="-108" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-2</text>
-<text x="-54" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-1</text>
+<text x="-162" y="-224.2" textLength="47.15" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">-log10(q)</text>
+<text x="0" y="40.8" textLength="43.51" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">log2(FC)</text>
+<text x="-162" y="18.4" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-3</text>
+<text x="-108" y="18.4" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-2</text>
+<text x="-54" y="18.4" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-1</text>
 <text x="0" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
 <text x="54" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
 <text x="108" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2</text>
@@ -211,11 +211,11 @@ each [[-1,take(@selected,3),["A1","A2","A3"]],[1,take(drop(@selected,3),3),["B1"
 <text x="-231" y="-151.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6</text>
 <path d="M -162 -208 L 162 -208" fill="none" stroke="#2a3d50" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-231" y="-203.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
-<text x="-162" y="-224.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">-log10(q)</text>
-<text x="0" y="40.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">log2(FC)</text>
-<text x="-162" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-3</text>
-<text x="-108" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-2</text>
-<text x="-54" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-1</text>
+<text x="-162" y="-224.2" textLength="47.15" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">-log10(q)</text>
+<text x="0" y="40.8" textLength="43.51" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">log2(FC)</text>
+<text x="-162" y="18.4" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-3</text>
+<text x="-108" y="18.4" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-2</text>
+<text x="-54" y="18.4" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-1</text>
 <text x="0" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
 <text x="54" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
 <text x="108" y="18.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2</text>
@@ -314,16 +314,16 @@ each [[-1,take(@selected,3),["A1","A2","A3"]],[1,take(drop(@selected,3),3),["B1"
 <circle cx="113.4" cy="-130" r="3.5" fill="#ff996e" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="-124.2" cy="-130" r="3.5" fill="#65d8ca" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M -140 -182 L -190 -178" fill="none" stroke="#abc3d4" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-210" y="-173.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A1</text>
+<text x="-210" y="-173.2" textLength="13.14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A1</text>
 <path d="M -107.6 -187.77 L -190 -195" fill="none" stroke="#abc3d4" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-210" y="-190.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A2</text>
+<text x="-210" y="-190.2" textLength="13.14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A2</text>
 <path d="M -86 -192.35 L -190 -212" fill="none" stroke="#abc3d4" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-210" y="-207.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A3</text>
+<text x="-210" y="-207.2" textLength="13.14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A3</text>
 <path d="M 80.6 -184.52 L 190 -178" fill="none" stroke="#abc3d4" stroke-width="1" stroke-miterlimit="10"/>
-<text x="210" y="-173.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B1</text>
+<text x="210" y="-173.2" textLength="13.84" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B1</text>
 <path d="M 107.6 -189.83 L 190 -195" fill="none" stroke="#abc3d4" stroke-width="1" stroke-miterlimit="10"/>
-<text x="210" y="-190.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B2</text>
+<text x="210" y="-190.2" textLength="13.84" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B2</text>
 <path d="M 140 -200.17 L 190 -212" fill="none" stroke="#abc3d4" stroke-width="1" stroke-miterlimit="10"/>
-<text x="210" y="-207.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B3</text>
+<text x="210" y="-207.2" textLength="13.84" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B3</text>
 </svg>
 <!-- /fig -->

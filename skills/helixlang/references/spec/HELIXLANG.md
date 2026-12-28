@@ -151,7 +151,7 @@ draw line("a","b", arrow="end");
 | `chart` | `chart([0,0],[200,100]) \| line(x=[0,1], y=[3,4])` | 两角定坐标框。`x_axis`、`y_axis` 和系列都接收选项组。折线、面积图、散点、条形图和直方图见 §2.13。 |
 | `grid` | `grid([0,0],[80,60],[20,10])` | 网格。步长可用一个数或 `[dx,dy]`，也可写在 `step` 里。`phase="corner"` 从给定框角起算。 |
 | `circle` | `circle([0,0],12, name="a")` | 圆。半径也可以写成 `r=12`。`through="p"` 让圆经过命名点，`fit=true` 包住一组点。 |
-| `meet` | `meet("a","b", take="above", name="c")` | 求两个命名对象的交点。只有一个交点时可省去 `take`。 |
+| `meet` | `meet("a","b", take="above", name="c")` | 求两个命名对象的交点，按方向或沿第一个对象的顺序选取。只有一个交点时可省去 `take`。 |
 | `text` | `text([0,0],"读入", bg=true, inset=4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
 | `math` | `math([0,0],q(\alpha))` | 用 LaTeX 子集排公式。默认行间样式，行内样式加 `inline=true`。字号、颜色、方位与旋转同 `text`。 |
 | `usepic` | `usepic("dot", at=[20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at=on_path("p",0.1), sloped=true, step=24`。 |
@@ -218,7 +218,8 @@ HelixLang 在 HelixExpr 上加四条绘图指令。构造图元、设置选项�
 `cull=true` 只保留投影后逆时针的面。详见[近平面裁剪](projection.md#透视与近平面)和[相交面的绘制次序](projection.md#相交面的绘制次序)。
 
 图稿内的图块用 `group([circle([0,0],3, fill="warm")]) as @dot;` 绑定，用 `draw @dot | with(at=[20,30], name="a");` 放置。
-需要改变半径时可写 `(r => group([circle([0,0],@r)])) as @mark;`，再调用 `draw @mark(4) | with(at=[20,30]);`。组内的图形名在全图生效，重复放置时宜在每条 `draw` 上分别命名。
+需要改变半径时可写 `(r => group([circle([0,0],@r)])) as @mark;`，再调用 `draw @mark(4) | with(at=[20,30]);`。
+图块内的名字需要重复使用时，用 [`ports`](groups.md#公开图块内的位置) 指明哪些位置留给组外。
 `usepic("dot")` 只查 Rust 库注册的图块。注册时计算正文，正文中不能再放置注册图块。命令行和网页编辑器可用 `@dot` 或 `@mark(4)`。
 
 #### 几何与绘制规则
@@ -288,7 +289,8 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `aspect` | 弦上的位置比例，范围 `0..=1`。`brace` 取括号尖的位置，`parabola` 取顶点加上 `height` 之前的位置 | 括号和给出 `height` 的抛物线取 `0.5`，其余抛物线取 `0` |
 | `through` | 名字（仅 `circle`）：半径是圆心到这个点的距离，TikZ 的 `circle through`；与 `r`、`fit`、`text` / `math`、`min` 互斥 | 无 |
 | `startborder` / `endborder` | 闭合路径名。开口 `line` 支持直线和直角折线，沿首段或末段求交。`curve` 取端点到相邻控制点的线段，开口 `spline` 取端点到相邻插值点的线段，先移动端点再生成曲线。多个交点取最靠近线段另一端的一个。没有交点或两点连接线裁短后反向、缩成一点时报错，裁短后的路径可用 `on_path("名字",t)` 取点 | 无 |
-| `take` | 单个方向词 `above` / `below` / `left` / `right`（仅 `meet`）：多个交点按这个方向选一个 | 只有一个交点时无 |
+| `take` | `meet` 取一个交点。正整数从 1 起沿第一个对象排序。单个方向词 `above` / `below` / `left` / `right` 取该方向的唯一最远点 | 恰有一个交点时可省略 |
+| `crossings` | `group`、`usepic` 给出两个名字，沿第一个对象依次在每个交点放置图块，最多 2048 处 | 不重复 |
 | `wave` | 在装饰选项组里用 `wave=true` 选正弦波。两点的开口 `line` 可直接给两个有限正数 `[振幅,波长]`，沿弦排完整周期，余段画直线。默认箭头沿弦向外，[沿弦裁短](arrows.md#描边如何裁短)的总量须小于弦长。与非零 `corner` 互斥，`corner=0` 或全零列表不磨角。采样点超过 100,000 时需增大波长 | 不写即直线 |
 | `decorate` | 沿单条路径按弧长重复图案，可选 `zigzag`、`wave`、`square`、`coil`（见下文） | 不装饰 |
 | `zigzag` | 标志：这条路径换成沿它走的一圈锯齿，TikZ 的 `decorate, decoration=zigzag`。段长 10pt、振幅 2.5pt，是 PGF 给一切装饰的初值；描边、填充与尖都落在齿上。零长度路径保留原样；`text` / `math` / `row` 没有路径，写了报错 | 不写即原路径 |
@@ -324,6 +326,8 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `outersep` | 非负数或 `auto`（`rect` / `ellipse` / `circle`，逻辑像素）：锚点落在边框外面多远，TikZ 的 `outer sep`。画出来的框不动，`fit` 围的盒子与停到边框上的路径跟着动；不随 `scale` 缩；`auto` 取描边线宽的一半，无描边时为零 | `0` |
 | `format` | 数字格式包括 `p` / `sci` / `si` / `bases` / `plain` / `num` / `signed` / `bits` / `score` / `tally`（`text` 与 `math` 的数值标签，与 `decimals` / `fixed` 互斥。图表刻度另见 §2.13） | 无 |
 | `name` | 名字（§2.4）。`point` 给点取名；`tree` 给节点名加前缀（§2.6）；`paths` 给裁切区域取名；`line` / `curve` / `spline` / `bend` / `parabola` / `brace` / `arc` 给路径取名，坐标写 `on_path("名字",t)` 取上面的点；`rect` / `circle` / `ellipse` 给形状取名，坐标写 `anchor("名字","方位")`（§2.4）。名字属于具体语句，不能写进 `style` | 无 |
+| `columns` | 组内按实际范围排版的列数，正整数。每个直接子图形占一格，逐行排列 | 按所给位置绘制 |
+| `ports` | `group`、`usepic` 的局部位置名数组。空数组隐藏全部内部名字，非空时须给组命名，组后用 `"组名.位置名"` 取点或形状 | 普通组沿用外层作用域，排版组公开各格的直接输出 |
 | `spacing` | `group` 或 `usepic` 内 `beside` 省略距离时的默认值。给一个非负数，或按横向、纵向给一对非负数，如 `spacing=[90,30]` | 继承外层，初值 `[60,60]` |
 | `clip` | 名字（仅 `group`）：一个起了名字的形状或路径，组里的东西只显示在它围出的面里；区域形状自己的墨按原语句的样式照常画，`corner` 的圆角也不带过来（区域是那个框） | 无 |
 | `sloped` | 标志（`text`、`group`、`usepic`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate` 互斥 | 不写即不转 |
@@ -331,7 +335,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
 | `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
 | `style` | 选项值，如 `style=@edge` 或 `style=options(stroke="accent")`。覆盖次序见 §2.4 | 无 |
-| `gap` | `row` 的段间距，也可给 `[段间距,行间距]`。形状或标注上指定字与边框的距离。树上指定纵向间距，折线和面积系列上指定横坐标差的断开阈值 | 段间距 6，行间距按内容算。`label` 为 0，`pin` 为 3ex。树为 40，系列默认不断开 |
+| `gap` | `columns` 的行列间隔，非负数或 `[列间隔,行间隔]`。`row` 的段间距，也可给 `[段间距,行间距]`。形状或标注上指定字与边框的距离。树上指定纵向间距，折线和面积系列上指定横坐标差的断开阈值 | 分格间隔 0。段间距 6，行间距按内容算。`label` 为 0，`pin` 为 3ex。树为 40，系列默认不断开 |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` |
 | `depth` | `tree` 量根到最远叶的横向距离，`tidy` 量父子框的间隔。树取非负数，计时树取正数（§2.6）。顶层 `group` 指定层内绘制顺序，可为负数（§2.11） | `tree` 必写，`group` 为 `0` |
 | `mode` | 树用 `phylogram` / `cladogram` / `tidy` / `chronogram`，投影用 `ortho` / `perspective` | 树用 `phylogram`，投影用 `ortho` |
@@ -565,7 +569,8 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 
 #### 位置、路径与区域
 
-绘图名与表达式中的变量分开查找。变量先绑定再使用（§2.9）。绘图名在全图有效，在组内或某轮 `each` 中登记的名字也一样。
+绘图名与表达式中的变量分开查找。变量先绑定再使用（§2.9）。普通组和 `each` 的各轮沿用外层的绘图名。
+写有 `ports` 的组和 `columns` 的每一格各自收集名字、路径、区域和当前画框。
 同一类名字重复时在第二个名字处报错。`"ink"` 是[当前画框](painting.md#读取当前画框)的保留名。
 
 - 点、交点和形状使用位置名。`"a"` 取点或形状中心，`anchor("a","north")` 取形状的北锚点，裸点不接受锚点。
@@ -573,7 +578,8 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 - `line`、`curve`、`spline`、`bend`、`parabola`、`brace`、`arc` 使用路径名。
   `on_path("a",0.5)` 按弧长取路径中点，开放和闭合路径均可取点。一条路径与一个位置可以同名。
 - `paths`、`svg` 和 `boolean` 登记区域，与路径共用名字。该名字不能用于沿弧长取点。
-  `meet`、`clip` 和 `boolean` 同时查找位置名与路径名，遇到同名对象时报告歧义。适用对象见[求交](paths.md#求交与选点)、[裁切](groups.md#裁切的范围)和[区域布尔](#区域布尔)。
+  `meet`、`crossings`、`clip` 和 `boolean` 同时查找位置名与路径名，遇到同名对象时报告歧义。
+  适用对象见[求交](paths.md#求交与选点)、[裁切](groups.md#裁切的范围)和[区域布尔](#区域布尔)。
 
 位置与路径可以向前引用。例如先写 `draw point("b","a");`，再写 `draw point("c","b");`，
 只要 c 的位置能确定，a 和 b 就与 c 重合。编译器可以先解析端点，再确定路径和依赖该路径的点。
@@ -581,11 +587,14 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 
 [命名组](groups.md#命名组)、依赖当前画框的形状、复合区域和[路径锚点](#坐标平面与路径锚点)要在绘制完成后使用。
 组的包围盒按画布方向量，组内形状仍按各自的局部坐标系取点。
+`group(name="a",ports=["out"])` 在组结束后公开 `"a"` 和 `"a.out"`。局部位置只能逐层公开。
 
 #### 组与样式
 
 组内的绑定和默认间距到组末退出。组变换作用于位置与几何长度，字号和线宽按画布上的逻辑像素计算。
-合成缩放、文字转角、重复放置的限制见[局部变换](groups.md#局部变换)和[沿路径放置](groups.md#沿路径放置)。
+形状内的文字与公式也保持字号，给定的框缩放后须能容纳内容。见[局部变换](groups.md#局部变换)。
+[按行列排版](groups.md#按行列排版)先量各格的绘制范围再移动图元。
+组还可以[沿路径放置](groups.md#沿路径放置)或[在各交点放置](paths.md#按顺序取交点)。
 图元上直接指定的选项优先于[样式](groups.md#样式提供默认选项)，其余选项按默认值处理。
 
 `opacity` 先合成组内图元再应用于整体。`floating=true` 排除组对外层自动画框的影响，保留图元与名字。
@@ -1156,6 +1165,7 @@ draw line([0,40],[80,40], stroke="warm");
 [命令行](output.md#命令行-hxs)按输入分别求值。
 返回值、图形摘要和文件的去向见[标准输出与文件](output.md#标准输出与文件)。
 同一份画框写为 SVG、HTML、PDF、PNG 或终端预览时，按各自的[单位和尺寸](output.md#画框与单位)换算。
+用 [`--show-bounds`](output.md#检查画框) 在 SVG 或 HTML 中查看页面、图元和命名位置的范围。
 普通文字的显示和缺字处理取决于[字体模式](output.md#字体与缺字)。
 
 ## 5. 渲染与来源

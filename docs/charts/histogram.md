@@ -34,11 +34,11 @@ each [[0,2],[378,1]] as [@x,@w] {
 <path d="M 63.75 -0 L 63.75 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="63.75" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">5</text>
 <path d="M 127.5 -0 L 127.5 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="127.5" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
+<text x="127.5" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
 <path d="M 191.25 -0 L 191.25 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="191.25" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">15</text>
+<text x="191.25" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">15</text>
 <path d="M 255 -0 L 255 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="255" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
+<text x="255" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
 <path d="M 0 -0 L 306 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
@@ -56,10 +56,10 @@ each [[0,2],[378,1]] as [@x,@w] {
 <text x="-9" y="-138.93" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
 <path d="M 0 -179.17 L 306 -179.17" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -179.17 L -5 -179.17" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-174.77" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
+<text x="-9" y="-174.77" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
 <path d="M 0 -215 L 306 -215" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -215 L -5 -215" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-210.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">12</text>
+<text x="-9" y="-210.6" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">12</text>
 <path d="M 0 -0 L 0 -215" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -0 L 25.5 -0 L 25.5 -17.92 L 0 -17.92 Z" fill="#68b8ef"/>
 <path d="M 25.5 -0 L 51 -0 L 51 -35.83 L 25.5 -35.83 Z" fill="#68b8ef"/>
@@ -73,17 +73,17 @@ each [[0,2],[378,1]] as [@x,@w] {
 <path d="M 229.5 -0 L 255 -0 L 255 -35.83 L 229.5 -35.83 Z" fill="#68b8ef"/>
 <path d="M 255 -0 L 280.5 -0 L 280.5 -35.83 L 255 -35.83 Z" fill="#68b8ef"/>
 <path d="M 280.5 -0 L 306 -0 L 306 -17.92 L 280.5 -17.92 Z" fill="#68b8ef"/>
-<text x="153" y="-229.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">Width 2</text>
+<text x="153" y="-229.8" textLength="43.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">Width 2</text>
 <path d="M 378 -0 L 378 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="378" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
 <path d="M 441.75 -0 L 441.75 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="441.75" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">5</text>
 <path d="M 505.5 -0 L 505.5 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="505.5" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
+<text x="505.5" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
 <path d="M 569.25 -0 L 569.25 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="569.25" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">15</text>
+<text x="569.25" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">15</text>
 <path d="M 633 -0 L 633 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="633" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
+<text x="633" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
 <path d="M 378 -0 L 684 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 378 -0 L 373 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="369" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
@@ -101,10 +101,10 @@ each [[0,2],[378,1]] as [@x,@w] {
 <text x="369" y="-138.93" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
 <path d="M 378 -179.17 L 684 -179.17" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 378 -179.17 L 373 -179.17" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="369" y="-174.77" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
+<text x="369" y="-174.77" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
 <path d="M 378 -215 L 684 -215" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 378 -215 L 373 -215" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="369" y="-210.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">12</text>
+<text x="369" y="-210.6" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">12</text>
 <path d="M 378 -0 L 378 -215" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 390.75 -0 L 403.5 -0 L 403.5 -17.92 L 390.75 -17.92 Z" fill="#68b8ef"/>
 <path d="M 416.25 -0 L 429 -0 L 429 -35.83 L 416.25 -35.83 Z" fill="#68b8ef"/>
@@ -126,7 +126,7 @@ each [[0,2],[378,1]] as [@x,@w] {
 <path d="M 633 -0 L 645.75 -0 L 645.75 -17.92 L 633 -17.92 Z" fill="#68b8ef"/>
 <path d="M 645.75 -0 L 658.5 -0 L 658.5 -17.92 L 645.75 -17.92 Z" fill="#68b8ef"/>
 <path d="M 671.25 -0 L 684 -0 L 684 -17.92 L 671.25 -17.92 Z" fill="#68b8ef"/>
-<text x="531" y="-229.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">Width 1</text>
+<text x="531" y="-229.8" textLength="43.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">Width 1</text>
 </svg>
 <!-- /fig -->
 
@@ -150,36 +150,36 @@ draw text([320,-37],"Diamond depth (%)",size=12,anchor="center",color="text");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-55 -344 800 394" width="800" height="394">
 <rect x="-55" y="-344" width="800" height="394" rx="0" fill="#04060a"/>
 <path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">52</text>
+<text x="0" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">52</text>
 <path d="M 128 -0 L 128 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="128" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">56</text>
+<text x="128" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">56</text>
 <path d="M 256 -0 L 256 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="256" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">60</text>
+<text x="256" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">60</text>
 <path d="M 384 -0 L 384 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="384" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">64</text>
+<text x="384" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">64</text>
 <path d="M 512 -0 L 512 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="512" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">68</text>
+<text x="512" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">68</text>
 <path d="M 640 -0 L 640 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="640" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">72</text>
+<text x="640" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">72</text>
 <path d="M 0 -0 L 640 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
 <path d="M 0 -83.43 L 640 -83.43" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -83.43 L -5 -83.43" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-79.03" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">500</text>
+<text x="-9" y="-79.03" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">500</text>
 <path d="M 0 -166.86 L 640 -166.86" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -166.86 L -5 -166.86" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-162.46" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1000</text>
+<text x="-9" y="-162.46" textLength="22.92" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1000</text>
 <path d="M 0 -250.29 L 640 -250.29" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -250.29 L -5 -250.29" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-245.89" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1500</text>
+<text x="-9" y="-245.89" textLength="22.92" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1500</text>
 <path d="M 0 -0 L 0 -290" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -0 L 128 -0 L 128 -1 L 0 -1 Z" fill="#65c7bb"/>
 <path d="M 128 -0 L 256 -0 L 256 -29.87 L 128 -29.87 Z" fill="#65c7bb"/>
 <path d="M 256 -0 L 384 -0 L 384 -290 L 256 -290 Z" fill="#65c7bb"/>
 <path d="M 384 -0 L 512 -0 L 512 -12.18 L 384 -12.18 Z" fill="#65c7bb"/>
 <path d="M 512 -0 L 640 -0 L 640 -0.67 L 512 -0.67 Z" fill="#65c7bb"/>
-<text x="320" y="41.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Diamond depth (%)</text>
+<text x="320" y="41.8" textLength="103.63" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Diamond depth (%)</text>
 </svg>
 <!-- /fig -->
 
@@ -210,34 +210,34 @@ draw text([290,-37],"Depth (%) / count",size=12,anchor="center",color="text");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-55 -344 800 394" width="800" height="394">
 <rect x="-55" y="-344" width="800" height="394" rx="0" fill="#04060a"/>
 <path d="M 87.75 -0 L 87.75 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="87.75" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">55</text>
+<text x="87.75" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">55</text>
 <path d="M 234 -0 L 234 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="234" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">60</text>
+<text x="234" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">60</text>
 <path d="M 380.25 -0 L 380.25 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="380.25" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">65</text>
+<text x="380.25" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">65</text>
 <path d="M 526.5 -0 L 526.5 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="526.5" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">70</text>
+<text x="526.5" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">70</text>
 <path d="M 0 -0 L 585 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
 <path d="M 0 -46.88 L 585 -46.88" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -46.88 L -5 -46.88" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-42.47" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">100</text>
+<text x="-9" y="-42.47" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">100</text>
 <path d="M 0 -93.75 L 585 -93.75" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -93.75 L -5 -93.75" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-89.35" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">200</text>
+<text x="-9" y="-89.35" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">200</text>
 <path d="M 0 -140.62 L 585 -140.62" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -140.62 L -5 -140.62" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-136.23" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">300</text>
+<text x="-9" y="-136.23" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">300</text>
 <path d="M 0 -187.5 L 585 -187.5" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -187.5 L -5 -187.5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-183.1" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">400</text>
+<text x="-9" y="-183.1" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">400</text>
 <path d="M 0 -234.38 L 585 -234.38" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -234.38 L -5 -234.38" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-229.98" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">500</text>
+<text x="-9" y="-229.98" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">500</text>
 <path d="M 0 -281.25 L 585 -281.25" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -281.25 L -5 -281.25" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-276.85" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">600</text>
+<text x="-9" y="-276.85" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">600</text>
 <path d="M 0 -0 L 0 -300" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 175.5 -0 L 204.75 -0 L 204.75 -0.94 L 175.5 -0.94 Z" fill="#68c4ff"/>
 <path d="M 204.75 -0 L 234 -0 L 234 -2.81 L 204.75 -2.81 Z" fill="#68c4ff"/>
@@ -247,7 +247,7 @@ draw text([290,-37],"Depth (%) / count",size=12,anchor="center",color="text");
 <path d="M 321.75 -0 L 351 -0 L 351 -6.56 L 321.75 -6.56 Z" fill="#68c4ff"/>
 <path d="M 351 -0 L 380.25 -0 L 380.25 -0.47 L 351 -0.47 Z" fill="#68c4ff"/>
 <path d="M 601 -286.4 L 621 -286.4 L 621 -294.4 L 601 -294.4 Z" fill="#68c4ff"/>
-<text x="627" y="-286" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Ideal</text>
+<text x="627" y="-286" textLength="23.86" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Ideal</text>
 <path d="M 117 -0 L 146.25 -0 L 146.25 -1.88 L 117 -1.88 Z" fill="#ffae72"/>
 <path d="M 146.25 -0 L 175.5 -0 L 175.5 -7.03 L 146.25 -7.03 Z" fill="#ffae72"/>
 <path d="M 175.5 -0.94 L 204.75 -0.94 L 204.75 -7.5 L 175.5 -7.5 Z" fill="#ffae72"/>
@@ -259,7 +259,7 @@ draw text([290,-37],"Depth (%) / count",size=12,anchor="center",color="text");
 <path d="M 351 -0.47 L 380.25 -0.47 L 380.25 -10.31 L 351 -10.31 Z" fill="#ffae72"/>
 <path d="M 380.25 -0 L 409.5 -0 L 409.5 -1.41 L 380.25 -1.41 Z" fill="#ffae72"/>
 <path d="M 601 -267.2 L 621 -267.2 L 621 -275.2 L 601 -275.2 Z" fill="#ffae72"/>
-<text x="627" y="-266.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Good</text>
+<text x="627" y="-266.8" textLength="26.71" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Good</text>
 <path d="M 175.5 -7.5 L 204.75 -7.5 L 204.75 -16.41 L 175.5 -16.41 Z" fill="#4ed7bb"/>
 <path d="M 204.75 -7.03 L 234 -7.03 L 234 -33.75 L 204.75 -33.75 Z" fill="#4ed7bb"/>
 <path d="M 234 -43.12 L 263.25 -43.12 L 263.25 -85.78 L 234 -85.78 Z" fill="#4ed7bb"/>
@@ -267,7 +267,7 @@ draw text([290,-37],"Depth (%) / count",size=12,anchor="center",color="text");
 <path d="M 292.5 -148.59 L 321.75 -148.59 L 321.75 -230.62 L 292.5 -230.62 Z" fill="#4ed7bb"/>
 <path d="M 321.75 -47.81 L 351 -47.81 L 351 -53.91 L 321.75 -53.91 Z" fill="#4ed7bb"/>
 <path d="M 601 -248 L 621 -248 L 621 -256 L 601 -256 Z" fill="#4ed7bb"/>
-<text x="627" y="-247.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Premium</text>
+<text x="627" y="-247.6" textLength="44.7" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Premium</text>
 <path d="M 146.25 -7.03 L 175.5 -7.03 L 175.5 -7.97 L 146.25 -7.97 Z" fill="#e387b1"/>
 <path d="M 175.5 -16.41 L 204.75 -16.41 L 204.75 -23.44 L 175.5 -23.44 Z" fill="#e387b1"/>
 <path d="M 204.75 -33.75 L 234 -33.75 L 234 -48.28 L 204.75 -48.28 Z" fill="#e387b1"/>
@@ -277,7 +277,7 @@ draw text([290,-37],"Depth (%) / count",size=12,anchor="center",color="text");
 <path d="M 321.75 -53.91 L 351 -53.91 L 351 -101.25 L 321.75 -101.25 Z" fill="#e387b1"/>
 <path d="M 351 -10.31 L 380.25 -10.31 L 380.25 -13.12 L 351 -13.12 Z" fill="#e387b1"/>
 <path d="M 601 -228.8 L 621 -228.8 L 621 -236.8 L 601 -236.8 Z" fill="#e387b1"/>
-<text x="627" y="-228.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Very-Good</text>
+<text x="627" y="-228.4" textLength="50.8" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Very-Good</text>
 <path d="M 58.5 -0 L 87.75 -0 L 87.75 -0.47 L 58.5 -0.47 Z" fill="#b39aff"/>
 <path d="M 87.75 -0 L 117 -0 L 117 -2.34 L 87.75 -2.34 Z" fill="#b39aff"/>
 <path d="M 117 -1.88 L 146.25 -1.88 L 146.25 -2.34 L 117 -2.34 Z" fill="#b39aff"/>
@@ -292,7 +292,7 @@ draw text([290,-37],"Depth (%) / count",size=12,anchor="center",color="text");
 <path d="M 468 -0 L 497.25 -0 L 497.25 -0.94 L 468 -0.94 Z" fill="#b39aff"/>
 <path d="M 497.25 -0 L 526.5 -0 L 526.5 -0.94 L 497.25 -0.94 Z" fill="#b39aff"/>
 <path d="M 601 -209.6 L 621 -209.6 L 621 -217.6 L 601 -217.6 Z" fill="#b39aff"/>
-<text x="627" y="-209.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Fair</text>
+<text x="627" y="-209.2" textLength="18.02" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Fair</text>
 <circle cx="14.62" cy="-0" r="2.6" fill="#f2f7ff" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="43.88" cy="-0" r="2.6" fill="#f2f7ff" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="73.12" cy="-0.47" r="2.6" fill="#f2f7ff" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
@@ -313,7 +313,7 @@ draw text([290,-37],"Depth (%) / count",size=12,anchor="center",color="text");
 <circle cx="511.88" cy="-0.94" r="2.6" fill="#f2f7ff" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="541.12" cy="-0" r="2.6" fill="#f2f7ff" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="570.38" cy="-0" r="2.6" fill="#f2f7ff" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
-<text x="290" y="41.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Depth (%) / count</text>
+<text x="290" y="41.8" textLength="93.54" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Depth (%) / count</text>
 </svg>
 <!-- /fig -->
 
@@ -343,28 +343,28 @@ draw text([320,-37],"Unemployment (%) / density per percentage point",size=12,an
 <path d="M 114.29 -0 L 114.29 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="114.29" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">5</text>
 <path d="M 228.57 -0 L 228.57 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="228.57" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
+<text x="228.57" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
 <path d="M 342.86 -0 L 342.86 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="342.86" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">15</text>
+<text x="342.86" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">15</text>
 <path d="M 457.14 -0 L 457.14 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="457.14" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
+<text x="457.14" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">20</text>
 <path d="M 571.43 -0 L 571.43 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="571.43" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">25</text>
+<text x="571.43" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">25</text>
 <path d="M 0 -0 L 640 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.00</text>
+<text x="-9" y="4.4" textLength="19.73" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.00</text>
 <path d="M 0 -60.43 L 640 -60.43" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -60.43 L -5 -60.43" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-56.03" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.05</text>
+<text x="-9" y="-56.03" textLength="19.73" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.05</text>
 <path d="M 0 -120.86 L 640 -120.86" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -120.86 L -5 -120.86" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-116.46" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.10</text>
+<text x="-9" y="-116.46" textLength="19.73" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.10</text>
 <path d="M 0 -181.3 L 640 -181.3" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -181.3 L -5 -181.3" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-176.9" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.15</text>
+<text x="-9" y="-176.9" textLength="19.73" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.15</text>
 <path d="M 0 -241.73 L 640 -241.73" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -241.73 L -5 -241.73" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-237.33" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.20</text>
+<text x="-9" y="-237.33" textLength="19.73" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.20</text>
 <path d="M 0 -0 L 0 -300" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 22.86 -0 L 45.71 -0 L 45.71 -6.38 L 22.86 -6.38 Z" fill="#2a628e"/>
 <path d="M 45.71 -0 L 68.57 -0 L 68.57 -76.22 L 45.71 -76.22 Z" fill="#2a628e"/>
@@ -382,7 +382,7 @@ draw text([320,-37],"Unemployment (%) / density per percentage point",size=12,an
 <path d="M 388.57 -0 L 480 -0 L 480 -1.31 L 388.57 -1.31 Z" fill="#2a628e"/>
 <path d="M 480 -0 L 640 -0 L 640 -0.21 L 480 -0.21 Z" fill="#2a628e"/>
 <path d="M 0 -0.07 L 2.29 -0.12 L 4.57 -0.2 L 6.86 -0.32 L 9.14 -0.49 L 11.43 -0.76 L 13.71 -1.13 L 16 -1.66 L 18.29 -2.38 L 20.57 -3.34 L 22.86 -4.61 L 25.14 -6.23 L 27.43 -8.27 L 29.71 -10.79 L 32 -13.84 L 34.29 -17.48 L 36.57 -21.75 L 38.86 -26.69 L 41.14 -32.33 L 43.43 -38.7 L 45.71 -45.8 L 48 -53.64 L 50.29 -62.21 L 52.57 -71.49 L 54.86 -81.43 L 57.14 -91.98 L 59.43 -103.05 L 61.71 -114.55 L 64 -126.37 L 66.29 -138.38 L 68.57 -150.46 L 70.86 -162.47 L 73.14 -174.32 L 75.43 -185.88 L 77.71 -197.09 L 80 -207.86 L 82.29 -218.16 L 84.57 -227.94 L 86.86 -237.17 L 89.14 -245.81 L 91.43 -253.8 L 93.71 -261.07 L 96 -267.56 L 98.29 -273.14 L 100.57 -277.72 L 102.86 -281.18 L 105.14 -283.44 L 107.43 -284.42 L 109.71 -284.07 L 112 -282.39 L 114.29 -279.41 L 116.57 -275.2 L 118.86 -269.85 L 121.14 -263.5 L 123.43 -256.29 L 125.71 -248.37 L 128 -239.89 L 130.29 -231.01 L 132.57 -221.87 L 134.86 -212.62 L 137.14 -203.35 L 139.43 -194.19 L 141.71 -185.19 L 144 -176.43 L 146.29 -167.94 L 148.57 -159.73 L 150.86 -151.79 L 153.14 -144.12 L 155.43 -136.67 L 157.71 -129.44 L 160 -122.4 L 162.29 -115.54 L 164.57 -108.85 L 166.86 -102.34 L 169.14 -96.03 L 171.43 -89.93 L 173.71 -84.07 L 176 -78.45 L 178.29 -73.1 L 180.57 -68.02 L 182.86 -63.21 L 185.14 -58.66 L 187.43 -54.37 L 189.71 -50.33 L 192 -46.53 L 194.29 -42.97 L 196.57 -39.65 L 198.86 -36.55 L 201.14 -33.68 L 203.43 -31.04 L 205.71 -28.62 L 208 -26.42 L 210.29 -24.42 L 212.57 -22.61 L 214.86 -20.98 L 217.14 -19.49 L 219.43 -18.14 L 221.71 -16.89 L 224 -15.75 L 226.29 -14.68 L 228.57 -13.69 L 230.86 -12.76 L 233.14 -11.9 L 235.43 -11.12 L 237.71 -10.4 L 240 -9.75 L 242.29 -9.19 L 244.57 -8.69 L 246.86 -8.28 L 249.14 -7.92 L 251.43 -7.64 L 253.71 -7.4 L 256 -7.2 L 258.29 -7.03 L 260.57 -6.89 L 262.86 -6.76 L 265.14 -6.63 L 267.43 -6.51 L 269.71 -6.4 L 272 -6.3 L 274.29 -6.21 L 276.57 -6.14 L 278.86 -6.09 L 281.14 -6.07 L 283.43 -6.08 L 285.71 -6.12 L 288 -6.19 L 290.29 -6.28 L 292.57 -6.39 L 294.86 -6.5 L 297.14 -6.62 L 299.43 -6.74 L 301.71 -6.84 L 304 -6.93 L 306.29 -7 L 308.57 -7.04 L 310.86 -7.05 L 313.14 -7.03 L 315.43 -6.97 L 317.71 -6.88 L 320 -6.75 L 322.29 -6.58 L 324.57 -6.38 L 326.86 -6.16 L 329.14 -5.92 L 331.43 -5.67 L 333.71 -5.42 L 336 -5.18 L 338.29 -4.95 L 340.57 -4.73 L 342.86 -4.53 L 345.14 -4.35 L 347.43 -4.18 L 349.71 -4.02 L 352 -3.87 L 354.29 -3.73 L 356.57 -3.59 L 358.86 -3.46 L 361.14 -3.34 L 363.43 -3.22 L 365.71 -3.12 L 368 -3.02 L 370.29 -2.94 L 372.57 -2.86 L 374.86 -2.78 L 377.14 -2.72 L 379.43 -2.65 L 381.71 -2.59 L 384 -2.53 L 386.29 -2.48 L 388.57 -2.43 L 390.86 -2.39 L 393.14 -2.35 L 395.43 -2.33 L 397.71 -2.3 L 400 -2.28 L 402.29 -2.26 L 404.57 -2.24 L 406.86 -2.2 L 409.14 -2.15 L 411.43 -2.09 L 413.71 -2.01 L 416 -1.92 L 418.29 -1.83 L 420.57 -1.72 L 422.86 -1.61 L 425.14 -1.5 L 427.43 -1.4 L 429.71 -1.3 L 432 -1.21 L 434.29 -1.14 L 436.57 -1.07 L 438.86 -1.01 L 441.14 -0.96 L 443.43 -0.92 L 445.71 -0.88 L 448 -0.84 L 450.29 -0.81 L 452.57 -0.79 L 454.86 -0.77 L 457.14 -0.75 L 459.43 -0.73 L 461.71 -0.72 L 464 -0.71 L 466.29 -0.69 L 468.57 -0.68 L 470.86 -0.66 L 473.14 -0.64 L 475.43 -0.61 L 477.71 -0.58 L 480 -0.55 L 482.29 -0.52 L 484.57 -0.49 L 486.86 -0.46 L 489.14 -0.43 L 491.43 -0.4 L 493.71 -0.38 L 496 -0.35 L 498.29 -0.32 L 500.57 -0.3 L 502.86 -0.27 L 505.14 -0.25 L 507.43 -0.22 L 509.71 -0.21 L 512 -0.2 L 514.29 -0.19 L 516.57 -0.19 L 518.86 -0.19 L 521.14 -0.21 L 523.43 -0.22 L 525.71 -0.24 L 528 -0.26 L 530.29 -0.28 L 532.57 -0.3 L 534.86 -0.32 L 537.14 -0.33 L 539.43 -0.34 L 541.71 -0.35 L 544 -0.35 L 546.29 -0.35 L 548.57 -0.35 L 550.86 -0.35 L 553.14 -0.34 L 555.43 -0.33 L 557.71 -0.31 L 560 -0.29 L 562.29 -0.27 L 564.57 -0.25 L 566.86 -0.22 L 569.14 -0.2 L 571.43 -0.17 L 573.71 -0.15 L 576 -0.14 L 578.29 -0.13 L 580.57 -0.13 L 582.86 -0.13 L 585.14 -0.14 L 587.43 -0.15 L 589.71 -0.17 L 592 -0.19 L 594.29 -0.21 L 596.57 -0.22 L 598.86 -0.24 L 601.14 -0.25 L 603.43 -0.25 L 605.71 -0.25 L 608 -0.24 L 610.29 -0.22 L 612.57 -0.2 L 614.86 -0.18 L 617.14 -0.15 L 619.43 -0.13 L 621.71 -0.1 L 624 -0.08 L 626.29 -0.06 L 628.57 -0.05 L 630.86 -0.03 L 633.14 -0.02 L 635.43 -0.02 L 637.71 -0.01 L 640 -0.01" fill="none" stroke="#ffcf83" stroke-width="2.4" stroke-miterlimit="10"/>
-<text x="320" y="41.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Unemployment (%) / density per percentage point</text>
+<text x="320" y="41.8" textLength="265.14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Unemployment (%) / density per percentage point</text>
 </svg>
 <!-- /fig -->
 
@@ -408,43 +408,43 @@ draw text([295,-37],"Body mass (kg)",size=12,anchor="center",color="text");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-55 -344 800 394" width="800" height="394">
 <rect x="-55" y="-344" width="800" height="394" rx="0" fill="#04060a"/>
 <path d="M 40.69 -0 L 40.69 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="40.69" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">40</text>
+<text x="40.69" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">40</text>
 <path d="M 122.07 -0 L 122.07 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="122.07" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">60</text>
+<text x="122.07" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">60</text>
 <path d="M 203.45 -0 L 203.45 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="203.45" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">80</text>
+<text x="203.45" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">80</text>
 <path d="M 284.83 -0 L 284.83 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="284.83" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">100</text>
+<text x="284.83" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">100</text>
 <path d="M 366.21 -0 L 366.21 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="366.21" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">120</text>
+<text x="366.21" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">120</text>
 <path d="M 447.59 -0 L 447.59 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="447.59" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">140</text>
+<text x="447.59" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">140</text>
 <path d="M 528.97 -0 L 528.97 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="528.97" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">160</text>
+<text x="528.97" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">160</text>
 <path d="M 0 -0 L 590 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
 <path d="M 0 -41.29 L 590 -41.29" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -41.29 L -5 -41.29" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-36.89" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">200</text>
+<text x="-9" y="-36.89" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">200</text>
 <path d="M 0 -82.59 L 590 -82.59" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -82.59 L -5 -82.59" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-78.19" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">400</text>
+<text x="-9" y="-78.19" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">400</text>
 <path d="M 0 -123.88 L 590 -123.88" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -123.88 L -5 -123.88" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-119.48" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">600</text>
+<text x="-9" y="-119.48" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">600</text>
 <path d="M 0 -165.18 L 590 -165.18" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -165.18 L -5 -165.18" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-160.78" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">800</text>
+<text x="-9" y="-160.78" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">800</text>
 <path d="M 0 -206.47 L 590 -206.47" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -206.47 L -5 -206.47" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-202.07" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1000</text>
+<text x="-9" y="-202.07" textLength="22.92" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1000</text>
 <path d="M 0 -247.76 L 590 -247.76" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -247.76 L -5 -247.76" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-243.36" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1200</text>
+<text x="-9" y="-243.36" textLength="22.92" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1200</text>
 <path d="M 0 -289.06 L 590 -289.06" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -289.06 L -5 -289.06" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-284.66" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1400</text>
+<text x="-9" y="-284.66" textLength="22.92" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1400</text>
 <path d="M 0 -0 L 0 -300" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 20.34 -0 L 40.69 -0 L 40.69 -0.21 L 20.34 -0.21 Z" fill="#5aa8dc"/>
 <path d="M 61.03 -0 L 81.38 -0 L 81.38 -1.45 L 61.03 -1.45 Z" fill="#5aa8dc"/>
@@ -474,7 +474,7 @@ draw text([295,-37],"Body mass (kg)",size=12,anchor="center",color="text");
 <path d="M 549.31 -0 L 569.66 -0 L 569.66 -0.21 L 549.31 -0.21 Z" fill="#5aa8dc"/>
 <path d="M 569.66 -0 L 590 -0 L 590 -0.41 L 569.66 -0.41 Z" fill="#5aa8dc"/>
 <path d="M 606 -286.4 L 626 -286.4 L 626 -294.4 L 606 -294.4 Z" fill="#5aa8dc"/>
-<text x="632" y="-286" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">male</text>
+<text x="632" y="-286" textLength="24.27" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">male</text>
 <path d="M 0 -0 L 20.34 -0 L 20.34 -0.83 L 0 -0.83 Z" fill="#ffaf75"/>
 <path d="M 20.34 -0.21 L 40.69 -0.21 L 40.69 -2.48 L 20.34 -2.48 Z" fill="#ffaf75"/>
 <path d="M 40.69 -0 L 61.03 -0 L 61.03 -12.8 L 40.69 -12.8 Z" fill="#ffaf75"/>
@@ -500,8 +500,8 @@ draw text([295,-37],"Body mass (kg)",size=12,anchor="center",color="text");
 <path d="M 447.59 -2.06 L 467.93 -2.06 L 467.93 -2.27 L 447.59 -2.27 Z" fill="#ffaf75"/>
 <path d="M 488.28 -0.62 L 508.62 -0.62 L 508.62 -1.03 L 488.28 -1.03 Z" fill="#ffaf75"/>
 <path d="M 606 -267.2 L 626 -267.2 L 626 -275.2 L 606 -275.2 Z" fill="#ffaf75"/>
-<text x="632" y="-266.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">female</text>
-<text x="295" y="41.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Body mass (kg)</text>
+<text x="632" y="-266.8" textLength="33.13" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">female</text>
+<text x="295" y="41.8" textLength="79.86" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Body mass (kg)</text>
 </svg>
 <!-- /fig -->
 
@@ -535,29 +535,29 @@ draw text([385,264],"Cumulative proportion",anchor="west",size=12);
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -300 778 340" width="778" height="340">
 <rect x="-48" y="-300" width="778" height="340" rx="0" fill="#04060a"/>
 <path d="M 57.38 -0 L 57.38 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="57.38" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">350</text>
+<text x="57.38" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">350</text>
 <path d="M 153 -0 L 153 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="153" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">400</text>
+<text x="153" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">400</text>
 <path d="M 248.62 -0 L 248.62 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="248.62" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">450</text>
+<text x="248.62" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">450</text>
 <path d="M 0 -0 L 306 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
 <path d="M 0 -45.74 L 306 -45.74" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -45.74 L -5 -45.74" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-41.34" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">100</text>
+<text x="-9" y="-41.34" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">100</text>
 <path d="M 0 -91.47 L 306 -91.47" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -91.47 L -5 -91.47" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-87.07" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">200</text>
+<text x="-9" y="-87.07" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">200</text>
 <path d="M 0 -137.21 L 306 -137.21" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -137.21 L -5 -137.21" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-132.81" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">300</text>
+<text x="-9" y="-132.81" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">300</text>
 <path d="M 0 -182.95 L 306 -182.95" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -182.95 L -5 -182.95" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-178.55" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">400</text>
+<text x="-9" y="-178.55" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">400</text>
 <path d="M 0 -228.68 L 306 -228.68" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 0 -228.68 L -5 -228.68" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-9" y="-224.28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">500</text>
+<text x="-9" y="-224.28" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">500</text>
 <path d="M 0 -0 L 0 -236" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 9.56 -0 L 19.12 -0 L 19.12 -0.46 L 9.56 -0.46 Z" fill="#64c8c0"/>
 <path d="M 19.12 -0 L 28.69 -0 L 28.69 -0.91 L 19.12 -0.91 Z" fill="#64c8c0"/>
@@ -589,35 +589,35 @@ draw text([385,264],"Cumulative proportion",anchor="west",size=12);
 <path d="M 267.75 -0 L 277.31 -0 L 277.31 -2.74 L 267.75 -2.74 Z" fill="#64c8c0"/>
 <path d="M 296.44 -0 L 306 -0 L 306 -0.46 L 296.44 -0.46 Z" fill="#64c8c0"/>
 <path d="M 442.38 -0 L 442.38 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="442.38" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">350</text>
+<text x="442.38" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">350</text>
 <path d="M 538 -0 L 538 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="538" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">400</text>
+<text x="538" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">400</text>
 <path d="M 633.62 -0 L 633.62 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="633.62" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">450</text>
+<text x="633.62" y="20" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">450</text>
 <path d="M 385 -0 L 691 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 385 -0 L 380 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="376" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.0</text>
+<text x="376" y="4.4" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.0</text>
 <path d="M 385 -47.2 L 691 -47.2" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 385 -47.2 L 380 -47.2" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="376" y="-42.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.2</text>
+<text x="376" y="-42.8" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.2</text>
 <path d="M 385 -94.4 L 691 -94.4" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 385 -94.4 L 380 -94.4" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="376" y="-90" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.4</text>
+<text x="376" y="-90" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.4</text>
 <path d="M 385 -141.6 L 691 -141.6" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 385 -141.6 L 380 -141.6" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="376" y="-137.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.6</text>
+<text x="376" y="-137.2" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.6</text>
 <path d="M 385 -188.8 L 691 -188.8" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 385 -188.8 L 380 -188.8" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="376" y="-184.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.8</text>
+<text x="376" y="-184.4" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.8</text>
 <path d="M 385 -236 L 691 -236" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
 <path d="M 385 -236 L 380 -236" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="376" y="-231.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1.0</text>
+<text x="376" y="-231.6" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1.0</text>
 <path d="M 385 -0 L 385 -236" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 385 -0 L 394.56 -0 L 394.56 -0 L 404.12 -0 L 404.12 -0.05 L 413.69 -0.05 L 413.69 -0.14 L 423.25 -0.14 L 423.25 -0.28 L 432.81 -0.28 L 432.81 -0.61 L 442.38 -0.61 L 442.38 -1.37 L 451.94 -1.37 L 451.94 -3.12 L 461.5 -3.12 L 461.5 -6.09 L 471.06 -6.09 L 471.06 -10.67 L 480.62 -10.67 L 480.62 -18.27 L 490.19 -18.27 L 490.19 -26.38 L 499.75 -26.38 L 499.75 -40.07 L 509.31 -40.07 L 509.31 -58.2 L 518.88 -58.2 L 518.88 -77.5 L 528.44 -77.5 L 528.44 -100.58 L 538 -100.58 L 538 -123.52 L 547.56 -123.52 L 547.56 -147.88 L 557.12 -147.88 L 557.12 -169.73 L 566.69 -169.73 L 566.69 -188.09 L 576.25 -188.09 L 576.25 -203.24 L 585.81 -203.24 L 585.81 -214.95 L 595.38 -214.95 L 595.38 -223.54 L 604.94 -223.54 L 604.94 -228.68 L 614.5 -228.68 L 614.5 -232.04 L 624.06 -232.04 L 624.06 -233.59 L 633.62 -233.59 L 633.62 -234.77 L 643.19 -234.77 L 643.19 -235.24 L 652.75 -235.24 L 652.75 -235.67 L 662.31 -235.67 L 662.31 -235.95 L 671.88 -235.95 L 671.88 -235.95 L 681.44 -235.95 L 681.44 -235.95 L 691 -235.95 L 691 -236" fill="none" stroke="#ffd477" stroke-width="2" stroke-miterlimit="10"/>
-<text x="0" y="-259.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">Mean</text>
-<text x="45" y="-259.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">398.145</text>
-<text x="164" y="-259.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">Midpoints</text>
-<text x="235" y="-259.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">398.641</text>
-<text x="385" y="-259.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">Cumulative proportion</text>
+<text x="0" y="-259.2" textLength="28.96" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">Mean</text>
+<text x="45" y="-259.2" textLength="40.28" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">398.145</text>
+<text x="164" y="-259.2" textLength="52.69" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">Midpoints</text>
+<text x="235" y="-259.2" textLength="40.28" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">398.641</text>
+<text x="385" y="-259.2" textLength="120.35" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">Cumulative proportion</text>
 </svg>
 <!-- /fig -->

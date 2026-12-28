@@ -44,7 +44,7 @@ draw rect([180, 60], size=[100, 40], stroke="text_dim");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="10" y="-80" width="100" height="40" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="60" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="60" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="130" y="-80" width="100" height="40" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 </svg>
 <!-- /fig -->
@@ -63,11 +63,11 @@ draw ellipse([196, 60], text="abc", stroke="text_dim");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="31.27" y="-70.2" width="25.45" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="44" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="44" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <circle cx="120" cy="-60" r="16.31" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="120" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="120" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <ellipse cx="196" cy="-60" rx="18" ry="14.42" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="196" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="196" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 </svg>
 <!-- /fig -->
 
@@ -99,13 +99,13 @@ draw rect([180, 55], shape="dart", text="abc", rotate=45, stroke="text_dim");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -180 240 180" width="240" height="180">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
 <path d="M 60 -162.93 L 82.93 -140 L 60 -117.07 L 37.07 -140 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="60" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="60" y="-135.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <path d="M 180 -172.24 L 217.23 -107.76 L 142.77 -107.76 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="180" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="180" y="-135.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <path d="M 93.13 -55 L 26.87 -27.56 L 38.24 -55 L 26.87 -82.44 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="60" y="-50.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="60" y="-50.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <path d="M 203.42 -78.42 L 175.98 -12.17 L 164.61 -39.61 L 137.17 -50.98 Z" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="180" y="-50.2" transform="rotate(-45 180 -55)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="180" y="-50.2" transform="rotate(-45 180 -55)" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 </svg>
 <!-- /fig -->
 
@@ -203,8 +203,8 @@ draw circle([180, 56], stroke="text", math="q_1",
 <rect x="0" y="-112" width="256" height="112" rx="0" fill="#04060a"/>
 <circle cx="60" cy="-56" r="26.25" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 33.75 -56 L 86.25 -56" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="60" y="-61.4" font-family="Arial, Arimo, Liberation Sans, Helvetica, Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" font-style="italic" fill="#f2f7ff" text-anchor="middle">state</text>
-<text x="60" y="-42.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="9" fill="#f2f7ff" text-anchor="middle">output</text>
+<text x="60" y="-61.4" textLength="26.02" lengthAdjust="spacing" font-family="Arial, Arimo, Liberation Sans, Helvetica, Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" font-style="italic" fill="#f2f7ff" text-anchor="middle">state</text>
+<text x="60" y="-42.2" textLength="27.03" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="9" fill="#f2f7ff" text-anchor="middle">output</text>
 <circle cx="180" cy="-56" r="16.42" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 163.58 -56 L 196.42 -56" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <g transform="translate(174.92 -66.62)"><path d="M3.144 7.47072 Q2.904 7.47072 2.49 7.47672 Q2.076 7.48272 1.884 7.48272 Q1.704 7.48272 1.704 7.38672 Q1.704 7.36272 1.722 7.30272 Q1.74 7.24272 1.74 7.20672 Q1.788 7.01472 1.83 6.97872 Q1.872 6.94272 2.064 6.94272 Q2.628 6.94272 2.76 6.85872 Q2.832 6.81072 3.096 5.76672 Q3.336 4.79472 3.348 4.78272 Q3.348 4.77072 3.264 4.81872 Q2.844 5.15472 2.364 5.27472 Q2.292 5.28672 2.064 5.28672 Q1.272 5.28672 0.756 4.62672 Q0.396 4.09872 0.396 3.28272 Q0.396 3.09072 0.408 3.01872 Q0.492 2.25072 0.906 1.54872 Q1.32 0.84672 1.896 0.41472 Q2.592 -0.12528 3.36 -0.12528 Q4.044 -0.12528 4.464 0.49872 Q4.764 0.19872 4.848 0.15072 Q5.256 -0.13728 5.4 -0.13728 Q5.52 -0.13728 5.52 -0.04128 Q5.52 0.05472 4.68 3.42672 Q3.84 6.79872 3.84 6.83472 Q3.84 6.93072 4.248 6.94272 Q4.332 6.94272 4.38 6.94272 L4.68 6.94272 Q4.74 7.02672 4.746 7.04472 Q4.752 7.06272 4.716 7.26672 Q4.668 7.42272 4.596 7.49472 L4.44 7.49472 Q4.068 7.47072 3.144 7.47072 L3.144 7.47072 Z M4.224 1.25472 Q3.96 0.30672 3.324 0.30672 Q2.844 0.30672 2.478 0.71472 Q2.112 1.12272 1.92 1.65072 Q1.572 2.59872 1.428 3.61872 Q1.428 3.65472 1.422 3.75072 Q1.416 3.84672 1.416 3.89472 Q1.416 4.32672 1.602 4.59072 Q1.788 4.85472 2.148 4.85472 Q2.784 4.85472 3.48 3.99072 L3.576 3.85872 Q3.684 3.42672 3.9 2.55672 Q4.116 1.68672 4.224 1.25472 L4.224 1.25472 Z" fill="rgba(242,247,255,1)" fill-rule="nonzero" stroke="none"/><path d="M8.851319 6.96672 Q8.70852 6.94152 7.515719 6.94152 Q6.33972 6.94152 6.19692 6.96672 L6.09612 6.96672 L6.09612 6.58032 L6.31452 6.58032 Q6.80172 6.58032 6.94452 6.55512 Q7.01172 6.54672 7.14612 6.45432 L7.14612 2.11152 Q7.12932 2.11152 7.078919 2.13672 Q6.69252 2.28792 6.21372 2.29632 L6.05412 2.29632 L6.05412 1.90992 L6.21372 1.90992 Q6.91932 1.88472 7.38972 1.59072 Q7.54092 1.50672 7.65012 1.39752 Q7.66692 1.37232 7.750919 1.37232 Q7.83492 1.37232 7.89372 1.42272 L7.89372 3.93432 L7.90212 6.45432 Q8.02812 6.58032 8.44812 6.58032 L8.72532 6.58032 L8.94372 6.58032 L8.94372 6.96672 L8.851319 6.96672 L8.851319 6.96672 Z" fill="rgba(242,247,255,1)" fill-rule="nonzero" stroke="none"/></g>
@@ -228,11 +228,11 @@ draw rect([185, 60], size=[60, 36], text="abc", corner=12, stroke="text_dim");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="25" y="-78" width="60" height="36" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="55" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="55" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="90" y="-78" width="60" height="36" rx="0" fill="#73d9ff2e" stroke="#73d9ff" stroke-width="3" stroke-miterlimit="10"/>
-<text x="120" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="120" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="155" y="-78" width="60" height="36" rx="12" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="185" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="185" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 </svg>
 <!-- /fig -->
 
@@ -255,7 +255,7 @@ draw ellipse([250, 70], text="椭圆", rotate=-20, stroke="warm");
 <circle cx="160" cy="-70" r="12.5" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <g transform="translate(152.48 -73.75)"><path d="M0.348 1.83072 Q0.276 1.75872 0.276 1.72272 Q0.276 1.62672 0.432 1.15872 Q0.66 0.46272 0.972 0.15072 Q1.26 -0.13728 1.608 -0.13728 Q2.508 -0.13728 2.76 0.63072 L2.88 0.52272 Q3.42 0.01872 3.996 -0.11328 Q4.14 -0.13728 4.296 -0.13728 Q4.452 -0.13728 4.596 -0.11328 Q5.22 0.03072 5.592 0.52872 Q5.964 1.02672 5.964 1.79472 Q5.964 2.35872 5.736 3.01872 Q5.436 3.81072 4.848 4.40472 Q4.26 4.99872 3.564 5.21472 Q3.3 5.28672 2.988 5.28672 Q2.352 5.28672 1.992 4.79472 L1.932 4.73472 Q1.92 4.74672 1.668 5.77872 Q1.416 6.81072 1.416 6.82272 Q1.416 6.84672 1.422 6.86472 Q1.428 6.88272 1.446 6.89472 Q1.464 6.90672 1.482 6.91272 Q1.5 6.91872 1.53 6.92472 Q1.56 6.93072 1.59 6.93072 Q1.62 6.93072 1.668 6.93672 Q1.716 6.94272 1.752 6.94272 Q1.788 6.94272 1.848 6.94272 Q1.908 6.94272 1.956 6.94272 L2.256 6.94272 Q2.316 7.02672 2.322 7.05072 Q2.328 7.07472 2.292 7.26672 Q2.256 7.41072 2.22 7.45272 Q2.184 7.49472 2.064 7.49472 Q1.872 7.49472 1.434 7.48272 Q0.996 7.47072 0.78 7.47072 Q-0.06 7.47072 -0.288 7.49472 L-0.384 7.49472 Q-0.456 7.42272 -0.462 7.39272 Q-0.468 7.36272 -0.432 7.17072 Q-0.384 7.01472 -0.36 6.97872 L-0.312 6.94272 L-0.072 6.94272 Q0.336 6.93072 0.396 6.79872 Q0.432 6.72672 1.134 3.93072 Q1.836 1.13472 1.86 0.96672 Q1.872 0.90672 1.872 0.79872 Q1.872 0.30672 1.572 0.30672 Q1.428 0.30672 1.332 0.39072 Q1.044 0.61872 0.756 1.72272 Q0.756 1.73472 0.744 1.76472 Q0.732 1.79472 0.726 1.80072 Q0.72 1.80672 0.708 1.81872 Q0.696 1.83072 0.666 1.83072 Q0.636 1.83072 0.612 1.83072 Q0.588 1.83072 0.516 1.83072 L0.348 1.83072 L0.348 1.83072 Z M2.784 1.30272 L2.46 2.58672 Q2.136 3.87072 2.136 3.94272 Q2.22 4.23072 2.292 4.36272 Q2.556 4.85472 3.024 4.85472 Q3.408 4.85472 3.732 4.58472 Q4.056 4.31472 4.272 3.88272 Q4.488 3.47472 4.716 2.53872 Q4.932 1.67472 4.932 1.26672 Q4.932 0.30672 4.2 0.30672 Q4.176 0.30672 4.122 0.31272 Q4.068 0.31872 4.056 0.31872 Q3.432 0.45072 2.88 1.18272 Q2.856 1.20672 2.82 1.25472 L2.784 1.30272 L2.784 1.30272 Z" fill="rgba(242,247,255,1)" fill-rule="nonzero" stroke="none"/><path d="M9.53196 6.96672 Q9.38916 6.94152 8.19636 6.94152 Q7.02036 6.94152 6.87756 6.96672 L6.77676 6.96672 L6.77676 6.58032 L6.99516 6.58032 Q7.48236 6.58032 7.62516 6.55512 Q7.69236 6.54672 7.82676 6.45432 L7.82676 2.11152 Q7.80996 2.11152 7.75956 2.13672 Q7.37316 2.28792 6.89436 2.29632 L6.73476 2.29632 L6.73476 1.90992 L6.89436 1.90992 Q7.59996 1.88472 8.07036 1.59072 Q8.22156 1.50672 8.33076 1.39752 Q8.34756 1.37232 8.43156 1.37232 Q8.51556 1.37232 8.57436 1.42272 L8.57436 3.93432 L8.58276 6.45432 Q8.708759 6.58032 9.128759 6.58032 L9.40596 6.58032 L9.62436 6.58032 L9.62436 6.96672 L9.53196 6.96672 L9.53196 6.96672 Z" fill="rgba(242,247,255,1)" fill-rule="nonzero" stroke="none"/><path d="M11.043961 2.05272 Q11.51436 1.37232 12.329161 1.37232 Q12.94236 1.37232 13.40436 1.79232 Q13.631161 2.01072 13.79076 2.36352 Q14.101561 3.06072 14.101561 4.27872 Q14.101561 5.58072 13.74036 6.26952 Q13.50516 6.75672 13.05156 6.97512 Q12.69876 7.15152 12.337561 7.15152 Q11.37156 7.15152 10.92636 6.26952 Q10.565161 5.58072 10.565161 4.27872 Q10.565161 3.49752 10.67016 2.98932 Q10.77516 2.48112 11.043961 2.05272 L11.043961 2.05272 Z M12.93396 1.951921 Q12.69036 1.68312 12.337561 1.68312 Q11.98476 1.68312 11.73276 1.951921 Q11.54796 2.14512 11.480761 2.42232 Q11.41356 2.69952 11.39676 3.37992 Q11.39676 3.43032 11.39256 3.70752 Q11.38836 3.98472 11.38836 4.16952 Q11.38836 4.97592 11.40516 5.29512 Q11.438761 5.88312 11.50596 6.13932 Q11.57316 6.39552 11.75796 6.58032 Q11.98476 6.83232 12.337561 6.83232 Q12.68196 6.83232 12.90876 6.58032 Q13.09356 6.39552 13.16076 6.13932 Q13.227961 5.88312 13.26156 5.29512 Q13.27836 4.97592 13.27836 4.16952 Q13.27836 3.98472 13.27416 3.70752 Q13.26996 3.43032 13.26996 3.37992 Q13.25316 2.69952 13.18596 2.42232 Q13.11876 2.14512 12.93396 1.951921 L12.93396 1.951921 Z" fill="rgba(242,247,255,1)" fill-rule="nonzero" stroke="none"/></g>
 <path d="M 269.93 -62.74 C 272.66 -70.23, 265.94 -79.55, 254.93 -83.56 C 243.92 -87.56, 232.79 -84.74, 230.07 -77.26 C 227.34 -69.77, 234.06 -60.45, 245.07 -56.44 C 256.08 -52.44, 267.21 -55.26, 269.93 -62.74 Z" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
-<text x="250" y="-65.2" transform="rotate(20 250 -70)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">椭圆</text>
+<text x="250" y="-65.2" transform="rotate(20 250 -70)" textLength="24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">椭圆</text>
 </svg>
 <!-- /fig -->
 
@@ -300,9 +300,9 @@ draw rect([150, 40], text="a", stroke="text_dim");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 240 150" width="240" height="150">
 <rect x="0" y="-150" width="240" height="150" rx="0" fill="#04060a"/>
 <rect x="55.59" y="-134" width="28.82" height="44" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="70" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">1cm</text>
+<text x="70" y="-107.2" textLength="22.82" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">1cm</text>
 <rect x="155.59" y="-122.2" width="28.82" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="170" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">0cm</text>
+<text x="170" y="-107.2" textLength="22.82" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">0cm</text>
 <rect x="28" y="-50.2" width="64" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="60" y="-35.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">a</text>
 <rect x="143.78" y="-50.2" width="12.43" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
@@ -324,9 +324,9 @@ draw rect([180, 60], size=[100, 36], text="abcde", stroke="text_dim");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="20" y="-78" width="100" height="36" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="70" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="70" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="130" y="-78" width="100" height="36" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="180" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abcde</text>
+<text x="180" y="-55.2" textLength="32.92" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abcde</text>
 </svg>
 <!-- /fig -->
 
@@ -346,11 +346,11 @@ draw rect([196, 60], text="abc", style=@frame, inset=18);
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="29.03" y="-69.6" width="25.94" height="19.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="42" y="-53.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="42" y="-53.6" textLength="25.94" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="101.03" y="-75.6" width="37.94" height="31.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="120" y="-53.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="120" y="-53.6" textLength="25.94" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="165.03" y="-87.6" width="61.94" height="55.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="196" y="-53.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="196" y="-53.6" textLength="25.94" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">abc</text>
 </svg>
 <!-- /fig -->
 
@@ -372,7 +372,7 @@ draw line([200, 45],"b", arrow=tip("to"), width=4);
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -200 280 200" width="280" height="200">
 <rect x="0" y="-200" width="280" height="200" rx="0" fill="#04060a"/>
 <rect x="58" y="-173" width="44" height="30" rx="0" fill="#ffb861"/>
-<text x="80" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">10</text>
+<text x="80" y="-153.2" textLength="12.5" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">10</text>
 <rect x="178" y="-173" width="44" height="30" rx="0" fill="none" stroke="#f2f7ff" stroke-width="6" stroke-miterlimit="10"/>
 <text x="200" y="-153.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">3</text>
 <path d="M 80 -45 L 80 -130.06" fill="none" stroke="#f2f7ff" stroke-width="4" stroke-miterlimit="10"/>
@@ -399,10 +399,10 @@ draw circle([210, 75],40, text="影子", stroke="text", fill="#1b2230", shadow=t
 </defs>
 <rect x="0" y="-150" width="300" height="150" rx="0" fill="#04060a"/>
 <circle cx="70" cy="-75" r="40" fill="#1b2230" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="70" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">平面</text>
+<text x="70" y="-70.2" textLength="24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">平面</text>
 <circle cx="211.95" cy="-73.05" r="44" fill="url(#fade0)"/>
 <circle cx="210" cy="-75" r="40" fill="#1b2230" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="210" y="-70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">影子</text>
+<text x="210" y="-70.2" textLength="24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">影子</text>
 </svg>
 <!-- /fig -->
 
@@ -529,14 +529,14 @@ draw rect([200, 60], text="框里的字\n两行", font=13, inset=6, align="right
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="8" y="-81.6" width="64" height="43.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="40" y="-62.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">框里的字</text>
-<text x="40" y="-47" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">两行</text>
+<text x="40" y="-62.6" textLength="52" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">框里的字</text>
+<text x="40" y="-47" textLength="26" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">两行</text>
 <rect x="88" y="-81.6" width="64" height="43.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="94" y="-62.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="start">框里的字</text>
-<text x="94" y="-47" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="start">两行</text>
+<text x="94" y="-62.6" textLength="52" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="start">框里的字</text>
+<text x="94" y="-47" textLength="26" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="start">两行</text>
 <rect x="168" y="-81.6" width="64" height="43.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="226" y="-62.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="end">框里的字</text>
-<text x="226" y="-47" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="end">两行</text>
+<text x="226" y="-62.6" textLength="52" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="end">框里的字</text>
+<text x="226" y="-47" textLength="26" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="end">两行</text>
 </svg>
 <!-- /fig -->
 
@@ -583,14 +583,14 @@ draw rect([120, 42], textwidth=70, text="A node grows from its words.", inset=6,
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -220 240 220" width="240" height="220">
 <rect x="0" y="-220" width="240" height="220" rx="0" fill="#04060a"/>
 <rect x="19" y="-199.2" width="202" height="26.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="120" y="-181.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A node grows from its words.</text>
+<text x="120" y="-181.2" textLength="151.76" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A node grows from its words.</text>
 <rect x="54" y="-135.4" width="132" height="40.8" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="120" y="-117.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A node grows from its</text>
-<text x="120" y="-103" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">words.</text>
+<text x="120" y="-117.4" textLength="113.92" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A node grows from its</text>
+<text x="120" y="-103" textLength="35.21" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">words.</text>
 <rect x="79" y="-69.6" width="82" height="55.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="120" y="-51.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A node</text>
-<text x="120" y="-37.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">grows from</text>
-<text x="120" y="-22.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">its words.</text>
+<text x="120" y="-51.6" textLength="36.98" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A node</text>
+<text x="120" y="-37.2" textLength="59.41" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">grows from</text>
+<text x="120" y="-22.8" textLength="50.09" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">its words.</text>
 </svg>
 <!-- /fig -->
 
@@ -607,8 +607,8 @@ draw rect([120, 60], textwidth=110, text="一个节点是一个形状加一段�
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="59" y="-80.4" width="122" height="40.8" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="120" y="-62.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个节点是一个形状</text>
-<text x="120" y="-48" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">加一段字。</text>
+<text x="120" y="-62.4" textLength="108" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">一个节点是一个形状</text>
+<text x="120" y="-48" textLength="60" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">加一段字。</text>
 </svg>
 <!-- /fig -->
 
@@ -631,21 +631,21 @@ draw rect([120, 56], textwidth=176, inset=12,
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -180 240 180" width="240" height="180">
 <rect x="0" y="-180" width="240" height="180" rx="0" fill="#04060a"/>
 <rect x="20" y="-173.6" width="200" height="67.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="32" y="-149.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">This is a demonstration text for</text>
-<text x="32" y="-135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">showing how line breaking</text>
-<text x="32" y="-120.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">works.</text>
+<text x="32" y="-149.6" textLength="162.73" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">This is a demonstration text for</text>
+<text x="32" y="-135.2" textLength="140.6" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">showing how line breaking</text>
+<text x="32" y="-120.8" textLength="34.06" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">works.</text>
 <rect x="20" y="-89.6" width="200" height="67.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="32" y="-65.6" textLength="22.01" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">This</text>
 <text x="59.3" y="-65.6" textLength="8.23" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">is</text>
-<text x="72.83" y="-65.6" textLength="6.43" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">a</text>
+<text x="72.83" y="-65.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">a</text>
 <text x="84.55" y="-65.6" textLength="78.86" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">demonstration</text>
 <text x="168.71" y="-65.6" textLength="19.55" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">text</text>
-<text x="193.55" y="-65.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">for</text>
+<text x="193.55" y="-65.6" textLength="14.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">for</text>
 <text x="32" y="-51.2" textLength="44.39" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">showing</text>
 <text x="90.83" y="-51.2" textLength="22.84" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">how</text>
 <text x="128.1" y="-51.2" textLength="19.27" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">line</text>
-<text x="161.81" y="-51.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">breaking</text>
-<text x="32" y="-36.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">works.</text>
+<text x="161.81" y="-51.2" textLength="46.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">breaking</text>
+<text x="32" y="-36.8" textLength="34.06" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">works.</text>
 </svg>
 <!-- /fig -->
 
@@ -664,11 +664,11 @@ draw rect([192, 60], text="abc", cut="italic", stroke="text_dim");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="39.27" y="-70.2" width="25.45" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="52" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="52" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="106.43" y="-70.2" width="27.14" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="120" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="120" y="-55.2" textLength="21.14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="179.33" y="-70.2" width="25.35" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="192" y="-55.2" font-family="Arial, Arimo, Liberation Sans, Helvetica, Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" font-style="italic" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="192" y="-55.2" textLength="19.35" lengthAdjust="spacing" font-family="Arial, Arimo, Liberation Sans, Helvetica, Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" font-style="italic" fill="#f2f7ff" text-anchor="middle">abc</text>
 </svg>
 <!-- /fig -->
 
@@ -686,11 +686,11 @@ draw rect([190, 60], text="abc", face="serif", stroke="text_dim");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="39.27" y="-70.2" width="25.45" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="52" y="-55.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="52" y="-55.2" textLength="19.45" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="106.2" y="-70.2" width="27.6" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="120" y="-55.98" font-family="Fira Mono, DejaVu Sans Mono, ui-monospace, monospace" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="120" y="-55.98" textLength="21.6" lengthAdjust="spacing" font-family="Fira Mono, DejaVu Sans Mono, ui-monospace, monospace" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 <rect x="176.81" y="-71.62" width="26.38" height="23.24" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="190" y="-54.81" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
+<text x="190" y="-54.81" textLength="20.38" lengthAdjust="spacing" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, Georgia, serif" font-size="12" fill="#f2f7ff" text-anchor="middle">abc</text>
 </svg>
 <!-- /fig -->
 
@@ -769,9 +769,9 @@ draw point([240, 80],"p3", dot=true);
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -160 300 160" width="300" height="160">
 <rect x="0" y="-160" width="300" height="160" rx="0" fill="#04060a"/>
 <path d="M 20 -80 L 280 -80" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-dasharray="3 3" stroke-miterlimit="10"/>
-<text x="60" y="-80" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">base_west</text>
-<text x="150" y="-75.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#73d9ff" text-anchor="middle">center</text>
-<text x="240" y="-68" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#6bf2ad" text-anchor="middle">north</text>
+<text x="60" y="-80" textLength="56.29" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">base_west</text>
+<text x="150" y="-75.2" textLength="33.59" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#73d9ff" text-anchor="middle">center</text>
+<text x="240" y="-68" textLength="28.97" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#6bf2ad" text-anchor="middle">north</text>
 <circle cx="60" cy="-80" r="2" fill="#f2f7ff"/>
 <circle cx="150" cy="-80" r="2" fill="#f2f7ff"/>
 <circle cx="240" cy="-80" r="2" fill="#f2f7ff"/>
@@ -815,10 +815,10 @@ draw "b" | anchor("south_east") | point("q9", dot=true);
 <text x="140" y="-60" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="middle">s</text>
 <text x="190" y="-95.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="start">e</text>
 <text x="90" y="-95.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#808ca6" text-anchor="end">w</text>
-<text x="90" y="-130" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="end">nw</text>
-<text x="190" y="-130" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">ne</text>
-<text x="90" y="-62" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="end">sw</text>
-<text x="190" y="-62" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">se</text>
+<text x="90" y="-130" textLength="13.22" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="end">nw</text>
+<text x="190" y="-130" textLength="11.07" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">ne</text>
+<text x="90" y="-62" textLength="11.83" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="end">sw</text>
+<text x="190" y="-62" textLength="9.68" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="10" fill="#808ca6" text-anchor="start">se</text>
 <circle cx="140" cy="-100" r="2" fill="#f2f7ff"/>
 <circle cx="140" cy="-128" r="2" fill="#f2f7ff"/>
 <circle cx="140" cy="-72" r="2" fill="#f2f7ff"/>
@@ -880,7 +880,7 @@ draw rect(@cWest, size=[60, 40], text="d", anchor="base_west", name="c", stroke=
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -140 340 140" width="340" height="140">
 <rect x="0" y="-140" width="340" height="140" rx="0" fill="#04060a"/>
 <rect x="40" y="-112" width="80" height="56" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="80" y="-79.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Xy</text>
+<text x="80" y="-79.2" textLength="11.84" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Xy</text>
 <path d="M 120 -79.2 L 150 -79.2" fill="none" stroke="#73d9ff" stroke-width="1" stroke-dasharray="2 2" stroke-miterlimit="10"/>
 <rect x="150" y="-104" width="60" height="40" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="180" y="-79.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">p</text>
@@ -911,8 +911,8 @@ draw line(anchor("c","mid_east"),anchor("d","mid_west"), stroke="match", dash=[2
 <!-- fig mid-chain -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 210 170" width="210" height="170">
 <rect x="0" y="-170" width="210" height="170" rx="0" fill="#04060a"/>
-<text x="20" y="-123.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">base</text>
-<text x="20" y="-43.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">mid</text>
+<text x="20" y="-123.2" textLength="25.16" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">base</text>
+<text x="20" y="-43.2" textLength="20.75" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">mid</text>
 <rect x="92.66" y="-152.6" width="24.68" height="49.2" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="105" y="-113.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="36" fill="#f2f7ff" text-anchor="middle">X</text>
 <rect x="157.34" y="-128.6" width="13.14" height="20.4" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
@@ -955,11 +955,11 @@ draw circle([150, 82],42, text="my", fill="neutral", stroke="text_dim") | label(
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 300 170" width="300" height="170">
 <rect x="0" y="-170" width="300" height="170" rx="0" fill="#04060a"/>
 <circle cx="150" cy="-82" r="42" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="150" y="-77.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">my</text>
-<text x="192" y="-77.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">east</text>
-<text x="150" y="-126.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">north</text>
-<text x="120.3" y="-114.1" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">nw</text>
-<text x="150" y="-28" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">south</text>
+<text x="150" y="-77.2" textLength="16.28" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">my</text>
+<text x="192" y="-77.2" textLength="22.06" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">east</text>
+<text x="150" y="-126.4" textLength="28.97" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">north</text>
+<text x="120.3" y="-114.1" textLength="15.86" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="end">nw</text>
+<text x="150" y="-28" textLength="30.16" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">south</text>
 </svg>
 <!-- /fig -->
 
@@ -980,8 +980,8 @@ draw circle([80, 75],40, text="c", font=16, fill="neutral", stroke="text_dim")
 <rect x="0" y="-150" width="260" height="150" rx="0" fill="#04060a"/>
 <circle cx="80" cy="-75" r="40" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="80" y="-68.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="middle">c</text>
-<text x="119.98" y="-70" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">2°</text>
-<text x="119.95" y="-80.29" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">3°</text>
+<text x="119.98" y="-70" textLength="24.34" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">2°</text>
+<text x="119.95" y="-80.29" textLength="24.34" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="16" fill="#f2f7ff" text-anchor="start">3°</text>
 </svg>
 <!-- /fig -->
 
@@ -1000,9 +1000,9 @@ draw rect([150, 62], size=[210, 60], text="box", fill="neutral", stroke="text_di
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -150 300 150" width="300" height="150">
 <rect x="0" y="-150" width="300" height="150" rx="0" fill="#04060a"/>
 <rect x="45" y="-92" width="210" height="60" rx="0" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="150" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">box</text>
-<text x="255" y="-94.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">ne</text>
-<text x="180" y="-94.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">45</text>
+<text x="150" y="-57.2" textLength="19.36" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">box</text>
+<text x="255" y="-94.4" textLength="13.28" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">ne</text>
+<text x="180" y="-94.4" textLength="12.5" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">45</text>
 </svg>
 <!-- /fig -->
 
@@ -1022,16 +1022,16 @@ draw circle([250, 62],26, text="x", fill="neutral", stroke="text_dim") | pin(["n
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -165 350 165" width="350" height="165">
 <rect x="0" y="-165" width="350" height="165" rx="0" fill="#04060a"/>
 <circle cx="95" cy="-80" r="34" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="95" y="-75.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">q_0</text>
+<text x="95" y="-75.2" textLength="19.99" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">q_0</text>
 <path d="M 112 -109.44 L 123 -128.5" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="123" y="-130.9" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">60</text>
+<text x="123" y="-130.9" textLength="12.5" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">60</text>
 <path d="M 129 -80 L 151 -80" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="151" y="-75.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">east</text>
+<text x="151" y="-75.2" textLength="22.06" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">east</text>
 <circle cx="250" cy="-62" r="26" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="250" y="-57.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">x</text>
 <path d="M 250 -88 L 250 -102" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <g transform="translate(244.17 -108.97)"><path d="M0.696 1.83072 Q0.624 1.75872 0.624 1.69872 Q0.672 1.37472 0.996 0.87072 Q1.56 0.01872 2.412 -0.11328 Q2.58 -0.13728 2.664 -0.13728 Q3.084 -0.13728 3.438 0.07872 Q3.792 0.29472 3.948 0.61872 Q4.104 0.41472 4.14 0.36672 Q4.584 -0.13728 5.16 -0.13728 Q5.652 -0.13728 5.958 0.14472 Q6.264 0.42672 6.264 0.83472 Q6.264 1.20672 6.054 1.45872 Q5.844 1.71072 5.496 1.71072 Q5.268 1.71072 5.124 1.57872 Q4.98 1.44672 4.98 1.23072 Q4.98 0.67872 5.58 0.47472 Q5.58 0.46272 5.448 0.39072 Q5.328 0.31872 5.1 0.31872 Q4.944 0.31872 4.872 0.34272 Q4.416 0.53472 4.2 1.13472 Q4.164 1.23072 3.852 2.47272 Q3.54 3.71472 3.516 3.87072 Q3.48 4.05072 3.48 4.23072 Q3.48 4.51872 3.648 4.68672 Q3.816 4.85472 4.092 4.85472 Q4.596 4.85472 5.004 4.42872 Q5.412 4.00272 5.556 3.48672 Q5.592 3.36672 5.628 3.34872 Q5.664 3.33072 5.82 3.33072 Q6.048 3.33072 6.048 3.42672 Q6.048 3.43872 6.024 3.55872 Q5.82 4.30272 5.184 4.85472 Q4.62 5.29872 3.996 5.29872 Q3.156 5.29872 2.724 4.54272 Q2.376 5.08272 1.836 5.26272 Q1.728 5.28672 1.524 5.28672 Q0.828 5.28672 0.54 4.79472 Q0.42 4.59072 0.42 4.31472 Q0.42 3.95472 0.636 3.70272 Q0.852 3.45072 1.188 3.45072 Q1.704 3.45072 1.704 3.95472 Q1.704 4.39872 1.284 4.60272 Q1.26 4.61472 1.224 4.63272 Q1.188 4.65072 1.164 4.66272 Q1.14 4.67472 1.128 4.67472 L1.092 4.68672 Q1.092 4.72272 1.272 4.79472 Q1.416 4.85472 1.584 4.85472 Q2.016 4.85472 2.328 4.31472 Q2.46 4.09872 2.796 2.75472 Q2.868 2.47872 2.952 2.14272 Q3.036 1.80672 3.078 1.62672 Q3.12 1.44672 3.132 1.41072 Q3.192 1.08672 3.192 0.94272 Q3.192 0.65472 3.036 0.48672 Q2.88 0.31872 2.604 0.31872 Q2.064 0.31872 1.668 0.73272 Q1.272 1.14672 1.116 1.68672 Q1.092 1.79472 1.062 1.81272 Q1.032 1.83072 0.864 1.83072 L0.696 1.83072 L0.696 1.83072 Z" fill="rgba(242,247,255,1)" fill-rule="nonzero" stroke="none"/><path d="M10.352759 6.96672 Q10.20996 6.94152 9.017159 6.94152 Q7.84116 6.94152 7.69836 6.96672 L7.59756 6.96672 L7.59756 6.58032 L7.81596 6.58032 Q8.30316 6.58032 8.44596 6.55512 Q8.51316 6.54672 8.64756 6.45432 L8.64756 2.11152 Q8.63076 2.11152 8.580359 2.13672 Q8.19396 2.28792 7.71516 2.29632 L7.55556 2.29632 L7.55556 1.90992 L7.71516 1.90992 Q8.42076 1.88472 8.89116 1.59072 Q9.04236 1.50672 9.15156 1.39752 Q9.16836 1.37232 9.252359 1.37232 Q9.33636 1.37232 9.39516 1.42272 L9.39516 3.93432 L9.40356 6.45432 Q9.52956 6.58032 9.94956 6.58032 L10.22676 6.58032 L10.44516 6.58032 L10.44516 6.96672 L10.352759 6.96672 L10.352759 6.96672 Z" fill="rgba(242,247,255,1)" fill-rule="nonzero" stroke="none"/></g>
-<text x="250" y="-24" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">label</text>
+<text x="250" y="-24" textLength="25.97" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">label</text>
 </svg>
 <!-- /fig -->
 
@@ -1059,7 +1059,7 @@ draw circle([255, 92],30, text="q", fill="neutral", stroke="text_dim")
 <text x="100" y="-87.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">q</text>
 <text x="100" y="-132.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="middle">亮</text>
 <text x="62" y="-80" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">贴</text>
-<text x="126.87" y="-121.27" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">45</text>
+<text x="126.87" y="-121.27" textLength="12.5" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">45</text>
 <path d="M 139.37 -132.32 L 159.12 -152.07" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
 <circle cx="255" cy="-92" r="30" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="255" y="-87.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">q</text>
@@ -1088,7 +1088,7 @@ draw circle([60, 52],34, text="my circle", fill="neutral", stroke="text_dim", ga
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -155 210 155" width="210" height="155">
 <rect x="0" y="-155" width="210" height="155" rx="0" fill="#04060a"/>
 <circle cx="60" cy="-52" r="34" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="60" y="-47.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">my circle</text>
+<text x="60" y="-47.2" textLength="47.11" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">my circle</text>
 <path d="M 60 -87.07 L 60 -94 L 59.5 -95.31 L 58.16 -96.62 L 56.39 -97.92 L 54.77 -99.23 L 55.1 -100.54 L 56.2 -101.85 L 57.88 -103.15 L 59.87 -104.46 L 61.88 -105.77 L 63.61 -107.08 L 64.8 -108.38 L 65.27 -109.69 L 64.95 -111 L 63.88 -112.31 L 62.24 -113.62 L 60.26 -114.92 L 58.24 -116.23 L 56.48 -117.54 L 55.26 -118.85 L 54.74 -120.15 L 55.01 -121.46 L 56.06 -122.77 L 58.25 -124.08 L 59.81 -125.38 L 60.41 -126.69 L 60 -128" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 63.56 -89.74 C 62.23 -89.52  60.22 -87.07  60 -86.4 C 59.78 -87.07  57.77 -89.52  56.44 -89.74" fill="none" stroke="#808ca6" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="60" y="-130.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Z</text>
@@ -1119,13 +1119,13 @@ draw rect([250, 112], size=[70, 24], text="main node", fill="neutral", stroke="t
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -190 360 190" width="360" height="190">
 <rect x="0" y="-190" width="360" height="190" rx="0" fill="#04060a"/>
 <path d="M 52.1 -144.38 L 64.26 -75.45 L 87.9 -79.62 L 75.74 -148.55 Z" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="70" y="-107.2" transform="rotate(80 70 -112)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">main node</text>
+<text x="70" y="-107.2" transform="rotate(80 70 -112)" textLength="57.1" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">main node</text>
 <rect x="76.08" y="-77.53" width="33.97" height="22.4" rx="0" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
-<text x="80.08" y="-61.53" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">label</text>
+<text x="80.08" y="-61.53" textLength="25.97" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">label</text>
 <path d="M 232.1 -144.38 L 244.26 -75.45 L 267.9 -79.62 L 255.74 -148.55 Z" fill="#131821" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="250" y="-107.2" transform="rotate(80 250 -112)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">main node</text>
+<text x="250" y="-107.2" transform="rotate(80 250 -112)" textLength="57.1" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">main node</text>
 <rect x="262.19" y="-123.2" width="33.97" height="22.4" rx="0" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
-<text x="266.19" y="-107.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">label</text>
+<text x="266.19" y="-107.2" textLength="25.97" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="start">label</text>
 </svg>
 <!-- /fig -->
 
@@ -1146,9 +1146,9 @@ draw "b" | beside("above",8) | text("above", anchor="base");
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 240 120" width="240" height="120">
 <rect x="0" y="-120" width="240" height="120" rx="0" fill="#04060a"/>
 <rect x="60" y="-76" width="90" height="40" rx="0" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="105" y="-51.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">main</text>
-<text x="160" y="-56" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">right</text>
-<text x="105" y="-84" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">above</text>
+<text x="105" y="-51.2" textLength="27" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">main</text>
+<text x="160" y="-56" textLength="24.28" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">right</text>
+<text x="105" y="-84" textLength="32.5" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">above</text>
 </svg>
 <!-- /fig -->
 
@@ -1215,8 +1215,8 @@ draw text([66, 92],"没有底纸", size=11);
 <path d="M 0 -120 L 240 -120" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 20 -34 L 220 -84" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
 <rect x="105.21" y="-79" width="29.57" height="26" rx="0" fill="#04060a"/>
-<text x="120" y="-60" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">1/2</text>
-<text x="66" y="-92" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">没有底纸</text>
+<text x="120" y="-60" textLength="21.57" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">1/2</text>
+<text x="66" y="-92" textLength="44" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">没有底纸</text>
 </svg>
 <!-- /fig -->
 
@@ -1240,9 +1240,9 @@ draw "l" | on_path(0.75) | text("3/4", offset=8);
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -130 240 130" width="240" height="130">
 <rect x="0" y="-130" width="240" height="130" rx="0" fill="#04060a"/>
 <path d="M 20 -30 L 220 -110" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="67.03" y="-57.43" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">1/4</text>
-<text x="117.03" y="-77.43" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">1/2</text>
-<text x="167.03" y="-97.43" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">3/4</text>
+<text x="67.03" y="-57.43" textLength="17.26" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">1/4</text>
+<text x="117.03" y="-77.43" textLength="17.26" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">1/2</text>
+<text x="167.03" y="-97.43" textLength="17.26" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">3/4</text>
 </svg>
 <!-- /fig -->
 
@@ -1262,9 +1262,9 @@ draw "c" | on_path(0.7) | text("0.7", offset=10, anchor="base", sloped=true, siz
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 280 170" width="280" height="170">
 <rect x="0" y="-170" width="280" height="170" rx="0" fill="#04060a"/>
 <path d="M 40 -30 C 90 -150, 170 -150, 220 -30" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="75.57" y="-105.01" transform="rotate(-44.16 75.57 -109.41)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0.3</text>
-<text x="130" y="-130" transform="rotate(-0 130 -134.8)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">sloped</text>
-<text x="184.43" y="-105.01" transform="rotate(44.16 184.43 -109.41)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0.7</text>
+<text x="75.57" y="-105.01" transform="rotate(-44.16 75.57 -109.41)" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0.3</text>
+<text x="130" y="-130" transform="rotate(-0 130 -134.8)" textLength="35.98" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">sloped</text>
+<text x="184.43" y="-105.01" transform="rotate(44.16 184.43 -109.41)" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0.7</text>
 </svg>
 <!-- /fig -->
 
@@ -1290,15 +1290,15 @@ draw "b" | on_path(0.5) | text("Blue [River]{color=accent}", along=true, anchor=
 <path d="M 240 -20 C 290 -120, 370 -120, 420 -20" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <text x="71" y="-100" transform="rotate(-0 88.91 -107.2)" textLength="35.82" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="start">Blue</text>
 <text x="110" y="-100" transform="rotate(-0 129.49 -107.2)" textLength="38.99" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="start">River</text>
-<text x="292.02" y="-90.22" transform="rotate(-27.81 292.02 -97.42)" textLength="11.38" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">B</text>
-<text x="300.37" y="-94.1" transform="rotate(-21.99 300.37 -101.3)" textLength="4.57" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">l</text>
-<text x="308.63" y="-96.96" transform="rotate(-16.02 308.63 -104.16)" textLength="10.39" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">u</text>
-<text x="320.13" y="-99.35" transform="rotate(-7.46 320.13 -106.55)" textLength="9.49" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">e</text>
-<text x="336.78" y="-99.7" transform="rotate(5.14 336.78 -106.9)" textLength="10.6" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">R</text>
-<text x="345.59" y="-98.38" transform="rotate(11.75 345.59 -105.58)" textLength="4.41" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">i</text>
-<text x="352.9" y="-96.5" transform="rotate(17.13 352.9 -103.7)" textLength="8.39" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">v</text>
-<text x="362.64" y="-92.82" transform="rotate(24.11 362.64 -100.02)" textLength="9.49" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">e</text>
-<text x="370.63" y="-88.77" transform="rotate(29.61 370.63 -95.97)" textLength="6.1" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">r</text>
+<text x="292.02" y="-90.22" transform="rotate(-27.81 292.02 -97.42)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">B</text>
+<text x="300.37" y="-94.1" transform="rotate(-21.99 300.37 -101.3)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">l</text>
+<text x="308.63" y="-96.96" transform="rotate(-16.02 308.63 -104.16)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">u</text>
+<text x="320.13" y="-99.35" transform="rotate(-7.46 320.13 -106.55)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#f2f7ff" text-anchor="middle">e</text>
+<text x="336.78" y="-99.7" transform="rotate(5.14 336.78 -106.9)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">R</text>
+<text x="345.59" y="-98.38" transform="rotate(11.75 345.59 -105.58)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">i</text>
+<text x="352.9" y="-96.5" transform="rotate(17.13 352.9 -103.7)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">v</text>
+<text x="362.64" y="-92.82" transform="rotate(24.11 362.64 -100.02)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">e</text>
+<text x="370.63" y="-88.77" transform="rotate(29.61 370.63 -95.97)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="18" fill="#73d9ff" text-anchor="middle">r</text>
 </svg>
 <!-- /fig -->
 
@@ -1320,8 +1320,8 @@ draw "b" | on_path(0.5) | text("默认", offset=10, anchor="base", sloped=true);
 <rect x="0" y="-170" width="280" height="170" rx="0" fill="#04060a"/>
 <path d="M 240 -140 L 60 -140" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M 240 -60 L 60 -60" fill="none" stroke="#808ca6" stroke-width="1" stroke-miterlimit="10"/>
-<text x="150" y="-130" transform="rotate(-180 150 -134.8)" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">upsidedown</text>
-<text x="150" y="-70" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">默认</text>
+<text x="150" y="-130" transform="rotate(-180 150 -134.8)" textLength="65.8" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">upsidedown</text>
+<text x="150" y="-70" textLength="24" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">默认</text>
 </svg>
 <!-- /fig -->
 
@@ -1518,7 +1518,7 @@ draw text([178,35],"180 px", size=12);
 <path d="M 222 -63 L 226 -66 L 222 -69" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
 <path d="M 246 -63 L 250 -66 L 246 -69" fill="none" stroke="#ffb861" stroke-width="1.6" stroke-miterlimit="10"/>
 <circle cx="88" cy="-56" r="3" fill="#ffb861"/>
-<text x="178" y="-35" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">180 px</text>
+<text x="178" y="-35" textLength="33.74" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">180 px</text>
 </svg>
 <!-- /fig -->
 
@@ -1549,9 +1549,9 @@ draw @label
 <path d="M 24 -36 L 214.21 -36" fill="none" stroke="#ffb861" stroke-width="1.5" stroke-miterlimit="10"/>
 <path d="M 216 -36 L 207 -39.78 L 207 -32.22 Z" fill="#ffb861"/>
 <rect x="100" y="-98" width="40" height="28" rx="0" fill="#04060a"/>
-<text x="120" y="-78" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#73d9ff" text-anchor="middle">解析</text>
+<text x="120" y="-78" textLength="30" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#73d9ff" text-anchor="middle">解析</text>
 <rect x="100" y="-50" width="40" height="28" rx="0" fill="#ffb861"/>
-<text x="120" y="-30" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#04060a" text-anchor="middle">解析</text>
+<text x="120" y="-30" textLength="30" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#04060a" text-anchor="middle">解析</text>
 </svg>
 <!-- /fig -->
 

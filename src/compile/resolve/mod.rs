@@ -7,7 +7,7 @@ mod collect;
 pub(super) use collect::{group_count, named_region, path_count, place_count};
 mod declare;
 
-use crate::ast::{Coord, Diag, Key};
+use crate::ast::{Coord, Diag, Key, Stmt, Value};
 use crate::compile::layout::text::box_shape;
 use crate::compile::resolve::coords::{At, Xf};
 use crate::compile::style::Keys;
@@ -16,6 +16,57 @@ use crate::font::Font;
 use crate::geom;
 use crate::ir::{P, Place};
 use crate::shape::Shape;
+
+/// A scoped group resolves its own references and exposes only its outputs.
+pub(super) fn isolated(keys: &[Key]) -> bool {
+    Key::find(keys, "ports").is_some() || Key::find(keys, "columns").is_some()
+}
+
+pub(super) fn ports(keys: &[Key]) -> impl Iterator<Item = &str> {
+    let names = match Key::find(keys, "ports").and_then(|k| k.value.as_ref()) {
+        Some(Value::Array(names)) => names.as_slice(),
+        _ => &[],
+    };
+    names.iter().map(|name| match name {
+        crate::expr::Value::Text(s) => s.as_str(),
+        _ => unreachable!("validated port name"),
+    })
+}
+
+fn group_positions(keys: &[Key], visit: &mut impl FnMut(&str)) {
+    if let Some(group) = super::keyed_name(keys) {
+        visit(group);
+        for port in ports(keys) {
+            visit(&format!("{group}.{port}"));
+        }
+    }
+}
+
+fn group_outputs(keys: &[Key], body: &[Stmt], visit: &mut impl FnMut(&str)) {
+    group_positions(keys, visit);
+    if Key::find(keys, "columns").is_some() && Key::find(keys, "ports").is_none() {
+        for stmt in body {
+            cell_outputs(stmt, visit);
+        }
+    }
+}
+
+/// A cell exposes its own position and explicitly selected ports. Its
+/// children can reuse the same private names in every cell.
+pub(super) fn cell_outputs(stmt: &Stmt, visit: &mut impl FnMut(&str)) {
+    match stmt {
+        Stmt::Group { keys, .. } => group_positions(keys, visit),
+        Stmt::Rect { keys, .. }
+        | Stmt::Ellipse { keys, .. }
+        | Stmt::Circle { keys, .. } => {
+            if let Some(name) = super::keyed_name(keys) {
+                visit(name);
+            }
+        }
+        Stmt::Point { name, .. } => visit(name),
+        _ => {}
+    }
+}
 
 impl Compiler<'_> {
     /// The transform a `group` adds. Keys that cannot be read yet count as zero

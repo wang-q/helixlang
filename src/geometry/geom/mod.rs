@@ -78,6 +78,65 @@ pub enum Seg {
     },
 }
 
+// Interior roots of the derivative of a scalar cubic in Bernstein form.
+// Use the product of roots for the smaller one to avoid cancellation.
+fn extrema([a, b, c, d]: [f64; 4]) -> impl Iterator<Item = f64> {
+    let (u, v, w) = (b - a, c - b, d - c);
+    let (aa, h) = (u - 2. * v + w, v - u);
+    let disc = h * h - aa * u;
+    let q = -h - disc.sqrt().copysign(h);
+    [q / aa, u / q].into_iter().filter(|&t| t > 0. && t < 1.)
+}
+
+impl Seg {
+    /// Visit both endpoints and every possible interior coordinate extremum.
+    /// Shared by the ink frame and PDF paint bounds.
+    pub(crate) fn visit_extrema(self, mut add: impl FnMut(P)) {
+        match self {
+            Self::Line { a, b } => {
+                add(a);
+                add(b);
+            }
+            Self::Cubic { p0, c1, c2, p3 } => {
+                add(p0);
+                add(p3);
+                let xs = [p0, c1, c2, p3].map(|p| f64::from(p.x));
+                let ys = [p0, c1, c2, p3].map(|p| f64::from(p.y));
+                for t in extrema(xs).chain(extrema(ys)) {
+                    let u = 1. - t;
+                    let at = |[a, b, c, d]: [f64; 4]| {
+                        (u * u * (u * a + 3. * t * b) + t * t * (3. * u * c + t * d))
+                            as f32
+                    };
+                    add(P::new(at(xs), at(ys)));
+                }
+            }
+            Self::Arc {
+                center,
+                r,
+                from,
+                sweep,
+            } => {
+                let (from, sweep) = (f64::from(from), f64::from(sweep));
+                let at = |angle: f64| {
+                    let (sin, cos) = angle.to_radians().sin_cos();
+                    P::new(center.x + r * cos as f32, center.y + r * sin as f32)
+                };
+                add(at(from));
+                add(at(from + sweep));
+                let start = from.min(from + sweep);
+                for (angle, dx, dy) in
+                    [(0., r, 0.), (90., 0., r), (180., -r, 0.), (270., 0., -r)]
+                {
+                    if (angle - start).rem_euclid(360.) <= sweep.abs() {
+                        add(center.shifted(dx, dy));
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// A path as segments, plus the one edge that closes it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Path {

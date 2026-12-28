@@ -120,11 +120,16 @@ assert!(!figure.bindings.contains_key("size"));
 `Library::compile_with_source_map` 分别保留图块定义与调用处的行号和循环序号。
 [`SourceOrigin`](../src/compile/source.rs) 的 `usepic: Option<PicCall>` 记录调用位置，
 没有子项的普通图元可用 `SourceOrigin::leaf` 构造来源。
+`draw usepic("jack",name="a",ports=["out"]);` 在实例里单独解析绘图名。
+[两次放置同一图块](../tests/ports.rs)时，`Figure::names` 只记录实例名及它们[公开的位置](spec/groups.md#公开图块内的位置)。
+[按行列排版](spec/groups.md#按行列排版)平移图元后，来源仍指向原来的绘图语句。
 
 给编辑器提供图稿位置时，调用 `compile_with_source_map(source, &vars, &font)`，
 再把 `mapped.figure()` 和 `mapped.origins()` 传给 `svg::to_svg_with_source_map`。
 普通 `svg::to_svg` 不写来源属性。组内子图元如何定位见[源码位置](spec/rendering.md#源码位置)。
 
+`ast::Stmt::Meet` 的 `take` 为 `Option<ast::Take>`。`Direction(x,y)` 为局部方向，
+`Index(n)` 为沿第一个对象从 1 起的序号。`None` 要求恰有一个交点。
 `ast::Value::Array(expr::SharedList)` 保留数组元素的类型，[图表](spec/chart.md#数值精度)读取数值列时转为 `f64`。
 标注的 `Keys` 用 `position` 与 `text` 分别保存位置与文字，直接标注数组仍转成 `Beside`。
 独立模板用 `vars::interpolate` 显式格式化。`runs::parse` 接收已解码的文字，换行传实际换行符。

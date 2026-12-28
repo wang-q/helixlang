@@ -83,16 +83,6 @@ fn poly_ink(
     }
 }
 
-fn scaled_node_error(line: u32, shape: &str) -> Diag {
-    Diag {
-        line,
-        col: 1,
-        msg: format!(
-            "`{shape}` with `text` or `math` requires a combined group scale of 1. Draw the shape and its content separately."
-        ),
-    }
-}
-
 impl Compiler<'_> {
     pub(in crate::compile) fn scaled_radius(
         &mut self,
@@ -142,10 +132,6 @@ impl Compiler<'_> {
             });
             return;
         }
-        if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
-            self.diags.push(scaled_node_error(line, "rect"));
-            return;
-        }
         // The label and its marks share the expanded typography settings.
         // Leave `min` for the box after removing the label keys.
         let (look, marks) = self.shape_marks(&mut keys, node.is_some());
@@ -173,7 +159,8 @@ impl Compiler<'_> {
             min: keys.pair("min", &mut self.diags),
             outer: outer_sep(&mut keys, &mut self.diags),
             border: keys.num("borderrotate", &mut self.diags),
-        };
+        }
+        .in_frame(xf);
         // A shape's own turn, read before the leftovers are reported:
         // `rotate` is the shape's word here, not one it cannot use.
         let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
@@ -385,15 +372,12 @@ impl Compiler<'_> {
             min: keys.pair("min", &mut self.diags),
             outer: outer_sep(&mut keys, &mut self.diags),
             border: None,
-        };
+        }
+        .in_frame(xf);
         let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         self.no_ends(&style, line, "`ellipse`");
-        if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
-            self.diags.push(scaled_node_error(line, "ellipse"));
-            return;
-        }
         // An ellipse asks for the box it is inscribed in, and a box has
         // three ways to be known (`docs/DESIGN.md`); two corners is not
         // one of them, because an ellipse has no corners to name.
@@ -522,14 +506,11 @@ impl Compiler<'_> {
             min: keys.pair("min", &mut self.diags),
             outer: outer_sep(&mut keys, &mut self.diags),
             border: None,
-        };
+        }
+        .in_frame(xf);
         let style = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         self.no_ends(&style, line, "`circle`");
-        if node.is_some() && (xf.s - 1.0).abs() > 1e-6 {
-            self.diags.push(scaled_node_error(line, "circle"));
-            return;
-        }
         let Some((local_center, local_r)) =
             self.circle_at(pts, *r, through.as_deref(), *fit, &k, At::writing(xf, line))
         else {

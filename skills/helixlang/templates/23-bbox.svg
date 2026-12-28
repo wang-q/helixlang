@@ -23,5 +23,5 @@
 <path d="M 0 -140 L 240 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
 <path d="M -40 -30 L 280 -110" fill="none" stroke="#73d9ff" stroke-width="8" stroke-miterlimit="10"/>
 <circle cx="120" cy="-70" r="30" fill="#ffb861"/>
-<text x="216" y="-15.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">纸外的字</text>
+<text x="216" y="-15.2" textLength="48" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">纸外的字</text>
 </svg>

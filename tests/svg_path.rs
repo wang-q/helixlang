@@ -192,3 +192,13 @@ fn close_resets_control_and_relative_moveto_uses_start() {
     assert_eq!(c1, p[1].start);
     assert_eq!(to, P::new(9., -5.));
 }
+
+#[test]
+fn an_axis_aligned_quarter_arc_stays_in_its_quadrant() {
+    let fig =
+        compile("draw svg('M0 56 A56 56 0 0 1 56 0 L0 0 Z',fill='warm',stroke='none');")
+            .unwrap();
+    assert_eq!(fig.bounds.min.x, 0.);
+    assert_eq!(fig.bounds.max.x, 56.);
+    assert_eq!(fig.bounds.size(), (56., 56.));
+}

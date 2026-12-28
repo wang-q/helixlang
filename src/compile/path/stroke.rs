@@ -1,6 +1,6 @@
 //! Strokes, rims, and the corner geometry of round and box paths.
 
-use crate::ast::{Coord, Diag, Leg, Stmt};
+use crate::ast::{Coord, Diag, Leg, Stmt, Take};
 use crate::compile::layout::text::BoxKeys;
 use crate::compile::resolve::coords::{
     At, Corners, Crossable, Reach, Xf, arc_center, bend_curve, bend_on, corner_count,
@@ -38,6 +38,32 @@ impl SpotAxis {
             }
             exact => [exact; 3],
         }
+    }
+}
+
+/// Merge shared vertices and revisits in traversal order, including points
+/// on opposite sides of a spatial cell boundary.
+#[derive(Default)]
+struct Spots {
+    points: Vec<P>,
+    cells: HashMap<(SpotAxis, SpotAxis), P>,
+}
+impl Spots {
+    fn insert(&mut self, p: P) {
+        if p.is_finite() {
+            let cell = (SpotAxis::of(p.x), SpotAxis::of(p.y));
+            for x in cell.0.neighbors() {
+                for y in cell.1.neighbors() {
+                    if self.cells.get(&(x, y)).is_some_and(|q| {
+                        (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3
+                    }) {
+                        return;
+                    }
+                }
+            }
+            self.cells.insert(cell, p);
+        }
+        self.points.push(p);
     }
 }
 
@@ -423,19 +449,12 @@ impl Compiler<'_> {
         }
     }
 
-    /// Where two named things cross, the one further along `take`.
-    ///
-    /// Circle pairs and circle-line pairs have closed forms. Stroke pairs
-    /// use the written segments, including any closing edge.
-    ///
-    /// `take` is the four direction words `beside` reads, not a count:
-    /// which crossing to keep is what the *picture* wants ("the upper one"), not
-    /// what the path happens to list first.
+    /// Choose a single point after the two objects have been intersected.
     pub(in crate::compile) fn meet_at(
         &mut self,
         a: &Coord,
         b: &Coord,
-        take: Option<(i8, i8)>,
+        take: Option<Take>,
         at: At,
     ) -> Option<P> {
         let (an, bn) = match (a, b) {
@@ -443,13 +462,27 @@ impl Compiler<'_> {
             _ => {
                 self.note(
                     at,
-                    "`meet` takes two names: two paths, two circles, or a circle and a straight path with `name`".into(),
+                    "`meet` takes two names: two paths, two circles, or a circle and a named path".into(),
                 );
                 return None;
             }
         };
+        let (spots, what) = self.ordered_crossings(an, bn, at)?;
+        self.pick(spots, take, at, what)
+    }
+
+    pub(in crate::compile) fn ordered_crossings(
+        &mut self,
+        an: &str,
+        bn: &str,
+        at: At,
+    ) -> Option<(Vec<P>, &'static str)> {
         let (here, there) = (self.crossable_of(an, at)?, self.crossable_of(bn, at)?);
-        let (spots, what) = match (here, there) {
+        let rim = match &here {
+            Crossable::Rim { center, .. } => Some(*center),
+            _ => None,
+        };
+        let (mut spots, what) = match (here, there) {
             (
                 Crossable::Rim {
                     center: c1,
@@ -475,7 +508,15 @@ impl Compiler<'_> {
                 (self.stroke_stroke(an, bn, &pa, &pb, at)?, "The two paths")
             }
         };
-        self.pick(spots, take, at, what)
+        if let Some(c) = rim {
+            let angle = |p: &P| {
+                (f64::from(p.y) - f64::from(c.y))
+                    .atan2(f64::from(p.x) - f64::from(c.x))
+                    .rem_euclid(std::f64::consts::TAU)
+            };
+            spots.sort_by(|p, q| angle(p).total_cmp(&angle(q)));
+        }
+        Some((spots, what))
     }
 
     /// The two rims' crossings, from the chord they share: `along` from the
@@ -488,44 +529,46 @@ impl Compiler<'_> {
         (cb, rb): (P, f32),
         at: At,
     ) -> Option<Vec<P>> {
-        let d = (cb.x - ca.x).hypot(cb.y - ca.y);
+        let (dx, dy) = (
+            f64::from(cb.x) - f64::from(ca.x),
+            f64::from(cb.y) - f64::from(ca.y),
+        );
+        let d = dx.hypot(dy);
+        let (sum, diff) = (f64::from(ra) + f64::from(rb), f64::from(ra) - f64::from(rb));
         if d < 1e-6 {
             self.note(at, format!("Both centers coincide (both at `{an}`), so there is no intersection point"));
             return None;
         }
-        if d > ra + rb + 1e-4 || d < (ra - rb).abs() - 1e-4 {
+        let tolerance =
+            geom::meet::rim_roundoff(ca, ra).max(geom::meet::rim_roundoff(cb, rb));
+        if d > sum + tolerance || d < diff.abs() - tolerance {
             self.note(
                 at,
                 format!(
                     "`{an}` and `{bn}` do not intersect: center distance {}, radii {} and {}",
-                    fmt_num(d),
+                    fmt_num(d as f32),
                     fmt_num(ra),
                     fmt_num(rb)
                 ),
             );
             return None;
         }
-        let along = (ra * ra - rb * rb + d * d) / (2.0 * d);
-        let h = (ra * ra - along * along).max(0.0).sqrt();
-        let (ux, uy) = ((cb.x - ca.x) / d, (cb.y - ca.y) / d);
-        let base = P::new(ca.x + along * ux, ca.y + along * uy);
-        let p = P::new(base.x - h * uy, base.y + h * ux);
-        if h < 1e-4 {
-            // Rims that touch: one place, whatever `take` says.
-            return Some(vec![p]);
-        }
-        Some(vec![p, P::new(base.x + h * uy, base.y - h * ux)])
+        let along = (sum * diff + d * d) / (2. * d);
+        let h = if sum - d <= tolerance || d - diff.abs() <= tolerance {
+            0.
+        } else {
+            ((sum - d) * (sum + d) * (d - diff) * (d + diff)).sqrt() / (2. * d)
+        };
+        let (ux, uy) = (dx / d, dy / d);
+        let (x, y) = (f64::from(ca.x) + along * ux, f64::from(ca.y) + along * uy);
+        let offset = |h: f64| P::new((x - h * uy) as f32, (y + h * ux) as f32);
+        let mut spots = Spots::default();
+        spots.insert(offset(h));
+        spots.insert(offset(-h));
+        Some(spots.points)
     }
 
-    /// Where a rim crosses a named stroke: every **straight** segment puts its
-    /// two roots in, and only the roots that land on the segment count.
-    ///
-    /// Counting the segment and not the whole line through it is what TikZ does
-    /// too — `(B) -- (F)` is the piece that was written — and it is what makes a
-    /// circle crossed once need no `take`.
-    ///
-    /// A closed stroke brings its closing edge: it is a segment like the rest,
-    /// the one TikZ adds when it reads `cycle` as a `--` back to the start.
+    /// Circle against the written path, including its implicit closing edge.
     pub(in crate::compile) fn rim_stroke(
         &mut self,
         rim: &str,
@@ -535,67 +578,60 @@ impl Compiler<'_> {
         path: &geom::Path,
         at: At,
     ) -> Option<Vec<P>> {
-        let segs = geom::meet::segments(path);
-        if segs.iter().any(|s| !matches!(s, geom::Seg::Line { .. })) {
-            self.note(at, format!("`{line}` contains curves: circle-path `meet` currently handles only straight segments"));
-            return None;
-        }
-        let mut spots: Vec<P> = Vec::new();
-        let mut spot_cells = HashMap::<(SpotAxis, SpotAxis), P>::new();
+        let mut spots = Spots::default();
         let mut nearest = f32::INFINITY;
-        for segment in &segs {
-            let geom::Seg::Line { a, b } = segment else {
-                unreachable!()
-            };
-            let (ex, ey) = (b.x - a.x, b.y - a.y);
-            let ee = ex * ex + ey * ey;
-            let (dx, dy) = (a.x - c.x, a.y - c.y);
-            // How close the segment comes to the centre, for the message when
-            // nothing lands: the foot of the perpendicular, clamped to the piece.
-            let t = (-(dx * ex + dy * ey) / ee).clamp(0.0, 1.0);
-            nearest = nearest.min((a.x + t * ex - c.x).hypot(a.y + t * ey - c.y));
-            if ee < 1e-12 {
-                continue;
-            }
-            // |a + t·e − c|² = r², in t.
-            let de = dx * ex + dy * ey;
-            let dd = dx * dx + dy * dy - r * r;
-            let disc = de * de - ee * dd;
-            let tol = 1e-6 * (de * de).abs().max((ee * dd).abs()).max(1.0);
-            if disc < -tol {
-                continue;
-            }
-            let root = disc.max(0.0).sqrt();
-            for t in [(-de - root) / ee, (-de + root) / ee] {
-                if !(-1e-5..=1.0 + 1e-5).contains(&t) {
-                    continue;
+        for segment in geom::meet::segments(path) {
+            match segment {
+                geom::Seg::Line { a, b } => {
+                    nearest = nearest
+                        .min(geom::meet::circle_line(c, r, a, b, |p| spots.insert(p)));
                 }
-                // Keep roundoff at a segment end, but return the point on the
-                // segment rather than the slightly out-of-range root.
-                let t = t.clamp(0.0, 1.0);
-                let p = P::new(a.x + t * ex, a.y + t * ey);
-                // A vertex joins two segments, and both find the same place.
-                if !p.x.is_finite() || !p.y.is_finite() {
-                    spots.push(p);
-                    continue;
+                geom::Seg::Cubic { p0, c1, c2, p3 } => {
+                    nearest = nearest.min(geom::meet::circle_cubic(
+                        c,
+                        r,
+                        [p0, c1, c2, p3],
+                        |p| spots.insert(p),
+                    ));
                 }
-                let cell = (SpotAxis::of(p.x), SpotAxis::of(p.y));
-                let x_cells = cell.0.neighbors();
-                let y_cells = cell.1.neighbors();
-                let duplicate = x_cells.iter().any(|x| {
-                    y_cells.iter().any(|y| {
-                        spot_cells.get(&(*x, *y)).is_some_and(|q| {
-                            (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3
-                        })
-                    })
-                });
-                if !duplicate {
-                    spots.push(p);
-                    spot_cells.insert(cell, p);
+                geom::Seg::Arc {
+                    center,
+                    r: rad,
+                    from,
+                    sweep,
+                } => {
+                    let mut points =
+                        self.rim_rim(rim, line, (c, r), (center, rad), at)?;
+                    // Bound endpoint snapping by distance, not by a fixed
+                    // angle that grows with the radius.
+                    let tol = (1e-4 / f64::from(rad)).to_degrees().min(1e-4);
+                    let travel = |p: &P| {
+                        let a = (f64::from(p.y) - f64::from(center.y))
+                            .atan2(f64::from(p.x) - f64::from(center.x))
+                            .to_degrees();
+                        let d = ((a - f64::from(from)) * f64::from(sweep.signum()))
+                            .rem_euclid(360.);
+                        if d > 360. - tol { 0. } else { d }
+                    };
+                    points.sort_by(|a, b| travel(a).total_cmp(&travel(b)));
+                    for p in points {
+                        if travel(&p) <= f64::from(sweep.abs()) + tol {
+                            spots.insert(p);
+                        }
+                    }
+                    if spots.points.is_empty() {
+                        self.note(
+                            at,
+                            format!(
+                                "`{rim}` and `{line}` do not intersect on the specified arc"
+                            ),
+                        );
+                        return None;
+                    }
                 }
             }
         }
-        if spots.is_empty() {
+        if spots.points.is_empty() {
             self.note(
                 at,
                 format!(
@@ -606,7 +642,7 @@ impl Compiler<'_> {
             );
             return None;
         }
-        Some(spots)
+        Some(spots.points)
     }
 
     /// Where two named strokes cross.
@@ -635,44 +671,32 @@ impl Compiler<'_> {
             );
             return None;
         }
-        let mut spots: Vec<P> = Vec::new();
-        let mut spot_cells = HashMap::<(SpotAxis, SpotAxis), P>::new();
+        let mut spots = Spots::default();
+        // A segment can meet many segments of the second path. Their
+        // enumeration and subdivision order say nothing about its own t.
+        let mut hits = Vec::new();
         for &a in &ea {
             for &b in &eb {
-                if let Err(msg) = geom::meet::crossings(a, b, |_, _, p| {
-                    // A vertex joins two edges, and both find the same place.
-                    if !p.x.is_finite() || !p.y.is_finite() {
-                        spots.push(p);
-                        return;
-                    }
-                    let cell = (SpotAxis::of(p.x), SpotAxis::of(p.y));
-                    let x_cells = cell.0.neighbors();
-                    let y_cells = cell.1.neighbors();
-                    let duplicate = x_cells.iter().any(|x| {
-                        y_cells.iter().any(|y| {
-                            spot_cells.get(&(*x, *y)).is_some_and(|q| {
-                                (q.x - p.x).abs() < 1e-3 && (q.y - p.y).abs() < 1e-3
-                            })
-                        })
-                    });
-                    if !duplicate {
-                        spots.push(p);
-                        spot_cells.insert(cell, p);
-                    }
-                }) {
+                if let Err(msg) =
+                    geom::meet::crossings(a, b, |t, _, p| hits.push((t, p)))
+                {
                     self.note(at, format!("`{an}` and `{bn}`: {msg}"));
                     return None;
                 }
             }
+            hits.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for (_, p) in hits.drain(..) {
+                spots.insert(p);
+            }
         }
-        if spots.is_empty() {
+        if spots.points.is_empty() {
             self.note(
                 at,
                 format!("`{an}` and `{bn}` do not intersect: none of the written segments crosses another"),
             );
             return None;
         }
-        Some(spots)
+        Some(spots.points)
     }
 
     /// Which of the crossings `take` names, or the message that says why the
@@ -680,14 +704,27 @@ impl Compiler<'_> {
     pub(in crate::compile) fn pick(
         &mut self,
         spots: Vec<P>,
-        take: Option<(i8, i8)>,
+        take: Option<Take>,
         at: At,
         what: &str,
     ) -> Option<P> {
+        if let Some(Take::Index(n)) = take {
+            if let Some(p) = spots.get(n - 1) {
+                return Some(*p);
+            }
+            self.note(
+                at,
+                format!(
+                    "`take={n}` is out of range: found {} intersection point(s)",
+                    spots.len()
+                ),
+            );
+            return None;
+        }
         if spots.len() == 1 {
             return spots.first().copied();
         }
-        let Some(dir) = take else {
+        let Some(Take::Direction(x, y)) = take else {
             let count = if spots.len() == 2 {
                 "two".to_string()
             } else {
@@ -695,30 +732,35 @@ impl Compiler<'_> {
             };
             self.note(
                 at,
-                format!("{what} meet at {count} points: `take='above'` (or below / left / right) says which one"),
+                format!("{what} meet at {count} points: `take='above'` (or below / left / right) or a one-based `take` index selects one"),
             );
             return None;
         };
         // The direction is read in the statement's own frame, the same way a
         // relative placement is: a turned group turns "above" with it.
-        let dir = {
-            let here = at.xf.apply(P::new(0.0, 0.0));
-            let step = at.xf.apply(P::new(f32::from(dir.0), f32::from(dir.1)));
-            (step.x - here.x, step.y - here.y)
+        let orientation = Xf {
+            s: at.xf.s.signum(),
+            ..at.xf
         };
-        let mut scored: Vec<(f32, P)> = spots
-            .into_iter()
-            .map(|p| (p.x * dir.0 + p.y * dir.1, p))
-            .collect();
-        scored.sort_by(|a, b| b.0.total_cmp(&a.0));
-        if (scored[0].0 - scored[1].0).abs() < 1e-4 {
+        let dir = orientation.vector(P::new(f32::from(x), f32::from(y)));
+        let score = |p: &P| {
+            f64::from(p.x) * f64::from(dir.x) + f64::from(p.y) * f64::from(dir.y)
+        };
+        let best = spots.iter().max_by(|a, b| score(a).total_cmp(&score(b)))?;
+        let high = score(best);
+        if spots
+            .iter()
+            .filter(|p| high - score(p) < 1e-4)
+            .nth(1)
+            .is_some()
+        {
             self.note(
                 at,
                 "Some intersection points tie in this direction: choose another `take` direction".into(),
             );
             return None;
         }
-        Some(scored[0].1)
+        Some(*best)
     }
 
     /// A turned box: four corners in the statement's own space, as one closed

@@ -39,7 +39,7 @@ each [[60,"A","#69d6c1",[2,3,3,4,4,4,4,4,5,5,6,6,7,8]],
 <path d="M 0 -160 L 340 -160" fill="none" stroke="#26384a" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-12" y="-155.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
 <path d="M 0 -200 L 340 -200" fill="none" stroke="#26384a" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-12" y="-195.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
+<text x="-12" y="-195.6" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
 <circle cx="60" cy="-40" r="5" fill="#69d6c1d6" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="60" cy="-60" r="5" fill="#69d6c1d6" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="71" cy="-60" r="5" fill="#69d6c1d6" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
@@ -125,7 +125,7 @@ each [[60,"A","#69d6c1",[2,3,3,4,4,4,4,4,5,5,6,6,7,8]],
 <path d="M 0 -160 L 340 -160" fill="none" stroke="#26384a" stroke-width="1" stroke-miterlimit="10"/>
 <text x="-12" y="-155.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">8</text>
 <path d="M 0 -200 L 340 -200" fill="none" stroke="#26384a" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-12" y="-195.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
+<text x="-12" y="-195.6" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">10</text>
 <circle cx="68.97" cy="-40" r="5" fill="#69d6c1d6" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="39.94" cy="-60" r="5" fill="#69d6c1d6" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>
 <circle cx="86.91" cy="-60" r="5" fill="#69d6c1d6" stroke="#04060a" stroke-width="1" stroke-miterlimit="10"/>

@@ -93,6 +93,8 @@ each @xs as @x {
 - Replace `ast::Value::Pair` with `Coord(Coord::Abs(x,y))` and `Opts`
   with `Keys` for label options. Handle `Args`, `Array`, `Corners`,
   `Disabled`, `Marks`, `Tips` and `Walk`. `ast::Atom` has been removed.
+- Match `ast::Stmt::Meet::take` as `Option<ast::Take>`. Use `Direction(x, y)`
+  for a local direction or `Index(n)` for one-based traversal order.
 - Match `ast::Stmt::Page` in place of `Bbox` and `Trim`. The `Style`,
   `Spacing` and `Clip` statements have been removed. `STATEMENTS` now
   lists `draw`, `each`, `layer` and `page`.
@@ -153,7 +155,21 @@ each @xs as @x {
   regression and diagnostics, local smoothing, survival estimates and
   risk tables, pairwise statistics, contour plots and flow layouts.
 
+### Drawing and layout
+
+- Isolate names in reusable groups and registered pictures with `ports`.
+  Place panels by measured extents with `columns` and `gap`. Text and math
+  inside scaled shapes retain their font size and padding.
+- Select intersections in traversal order with `take=2` or mark all of
+  them with `group(crossings=["a","b"])`. Circles intersect cubic paths
+  and named circular arcs.
+
 ### Output and fixes
+
+- Inspect page, item and named bounds with `hxs --show-bounds` in SVG or
+  HTML. Automatic bounds include curve extrema, miter joins, square caps
+  and glyph overhangs. Selectable SVG text uses the measured run width
+  to keep long tick labels inside the page.
 
 - Default arrowheads on `wave` lines point out along the chord and meet the
   stroke at their base. Tangent cuts that leave no direction report an error.

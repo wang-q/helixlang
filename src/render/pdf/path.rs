@@ -618,79 +618,10 @@ pub(super) fn bounds_of(path: &geom::Path) -> Result<Bounds, String> {
         max.y = max.y.max(point.y);
     };
     for segment in &path.segs {
-        match *segment {
-            Seg::Line { a, b } => {
-                add(a);
-                add(b);
-            }
-            Seg::Cubic { p0, c1, c2, p3 } => {
-                add(p0);
-                add(p3);
-                let roots = cubic_derivative_roots(p0.x, c1.x, c2.x, p3.x)
-                    .into_iter()
-                    .chain(cubic_derivative_roots(p0.y, c1.y, c2.y, p3.y));
-                for t in roots {
-                    if t > 0.0 && t < 1.0 {
-                        add(cubic_at(p0, c1, c2, p3, t));
-                    }
-                }
-            }
-            Seg::Arc {
-                center,
-                r,
-                from,
-                sweep,
-            } => {
-                let at = |degrees: f32| {
-                    let a = degrees.to_radians();
-                    P::new(center.x + r * a.cos(), center.y + r * a.sin())
-                };
-                add(at(from));
-                add(at(from + sweep));
-                let (lo, hi) = (from.min(from + sweep), from.max(from + sweep));
-                for base in [0.0f32, 90.0, 180.0, 270.0] {
-                    let turn = ((lo - base) / 360.0).ceil();
-                    let angle = base + turn * 360.0;
-                    if angle <= hi {
-                        add(at(angle));
-                    }
-                }
-            }
-        }
+        segment.visit_extrema(&mut add);
     }
     if !min.x.is_finite() || !max.x.is_finite() {
         return Err("PDF writer: an empty path has no area to fill".to_string());
     }
     Ok(Bounds { min, max })
-}
-
-fn cubic_at(p0: P, c1: P, c2: P, p3: P, t: f32) -> P {
-    let u = 1.0 - t;
-    let w0 = u * u * u;
-    let w1 = 3.0 * u * u * t;
-    let w2 = 3.0 * u * t * t;
-    let w3 = t * t * t;
-    P::new(
-        w0 * p0.x + w1 * c1.x + w2 * c2.x + w3 * p3.x,
-        w0 * p0.y + w1 * c1.y + w2 * c2.y + w3 * p3.y,
-    )
-}
-
-fn cubic_derivative_roots(p0: f32, c1: f32, c2: f32, p3: f32) -> Vec<f32> {
-    let a = -p0 + 3.0 * c1 - 3.0 * c2 + p3;
-    let b = 2.0 * (p0 - 2.0 * c1 + c2);
-    let c = c1 - p0;
-    if a.abs() < 1e-6 {
-        return if b.abs() > 1e-6 {
-            vec![-c / b]
-        } else {
-            Vec::new()
-        };
-    }
-    let disc = b * b - 4.0 * a * c;
-    if disc < 0.0 {
-        return Vec::new();
-    }
-    let s = disc.sqrt();
-    vec![(-b - s) / (2.0 * a), (-b + s) / (2.0 * a)]
 }
