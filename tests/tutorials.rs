@@ -970,7 +970,7 @@ fn dna_turn_bracket_aligns_with_two_troughs_and_encloses_ten_pairs() {
     let mut troughs = Vec::new();
     let mut centers = Vec::new();
     let mut bracket = None;
-    let mut ticks = Vec::new();
+    let mut verticals = Vec::new();
     for item in &fig.items {
         let Some(path) = geom::resolve(item) else {
             continue;
@@ -987,9 +987,7 @@ fn dna_turn_bracket_aligns_with_two_troughs_and_encloses_ten_pairs() {
             [Line { a, .. }, Line { a: l, b: r }, Line { b, .. }] if !path.closed => {
                 bracket = Some([a, l, r, b])
             }
-            [Line { a, b }] if a.y < -100.0 && a.x == b.x && b.y > a.y => {
-                ticks.push((a, b))
-            }
+            [Line { a, b }] if a.x == b.x => verticals.push((a, b)),
             _ => {}
         }
     }
@@ -999,24 +997,22 @@ fn dna_turn_bracket_aligns_with_two_troughs_and_encloses_ten_pairs() {
     assert_eq!(left.y, right.y);
     assert!(left.y < a.y && a.y == b.y && a.y < troughs[1].y);
 
-    // Each interval contains one base pair. The fifth tick separates two groups of five.
+    assert!(
+        !verticals.iter().any(|(p, q)| {
+            left.x < p.x
+                && p.x < right.x
+                && p.y.min(q.y) <= left.y
+                && left.y <= p.y.max(q.y)
+        }),
+        "The bracket must have no interior ticks"
+    );
+
+    // Each end falls halfway between two neighboring pairs.
     centers.dedup();
     centers.retain(|x| (left.x..right.x).contains(x));
     assert_eq!(centers.len(), 10);
-    assert_eq!(ticks.len(), 9);
-    let mut edges = vec![left.x];
-    for (i, &(base, tip)) in ticks.iter().enumerate() {
-        assert_eq!(base.y, left.y);
-        if i != 4 {
-            assert!(tip.y < ticks[4].1.y);
-        }
-        edges.push(base.x);
-    }
-    edges.push(right.x);
-    for (cell, x) in edges.windows(2).zip(centers) {
-        assert_eq!(cell[1] - cell[0], 34.0);
-        assert_eq!(x, (cell[0] + cell[1]) / 2.0);
-    }
+    assert_eq!(centers[0] - left.x, 17.0);
+    assert_eq!(right.x - centers[9], 17.0);
 }
 
 #[test]

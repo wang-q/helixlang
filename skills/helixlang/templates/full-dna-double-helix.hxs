@@ -94,10 +94,6 @@ draw text([@x,-163],"sugar-phosphate backbone",style=@note,size=25);
 -@radius-45 as @bottom;
 options(stroke="#555555",width=2) as @dimension;
 draw line([@x0,@top],[@x0,@bottom],[@x1,@bottom],[@x1,@top],style=@dimension);
-each range(1,@perTurn) as @i {
-    @x0+@i*@rise as @x;
-    draw line([@x,@bottom],[@x,@bottom+if(2*@i==@perTurn,13,7)],style=@dimension);
-}
 draw text([(@x0+@x1)/2,@bottom-24],
     fmt("one turn: %(:.1) nm, %() base pairs",@pitch/@nm,@perTurn),style=@label);
 draw line([@length+100,-@radius],[@length+100,@radius],

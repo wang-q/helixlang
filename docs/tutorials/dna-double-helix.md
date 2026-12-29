@@ -5,7 +5,7 @@
 从左端的 3′ 沿蓝绿色骨架向右看。第一次相交时，它盖住紫色骨架。第二次相交时，
 紫色骨架从它前面经过。两条骨架共交叉六次，连接它们的彩色短线表示 31 对碱基。
 
-![蓝绿色与紫色骨架交替从前方经过。上方标出小沟和大沟，下方标尺的两端对准蓝绿色骨架的相邻波谷，十格各对应一对碱基](dna-double-helix.png)
+![蓝绿色与紫色骨架交替从前方经过。上方标出小沟和大沟，下方括号对准蓝绿色骨架的相邻波谷，括住 10 对碱基](dna-double-helix.png)
 
 ## 独立示例
 
@@ -195,15 +195,10 @@ each [[1+@lag/2,"minor groove"],[2.5+@lag/2,"major groove"]] as [@u,@name] {
 -@radius-45 as @bottom;
 options(stroke="#555555",width=2) as @dimension;
 draw line([@x0,@top],[@x0,@bottom],[@x1,@bottom],[@x1,@top],style=@dimension);
-each range(1,@perTurn) as @i {
-    @x0+@i*@rise as @x;
-    draw line([@x,@bottom],[@x,@bottom+if(2*@i==@perTurn,13,7)],style=@dimension);
-}
 ```
 
-从左往右数，标尺括住第 16 到第 25 对碱基。第一格的中心在 527，最后一格的中心在 833，
-距两端各有半格。九条内刻度把标尺分成十个宽为 34 的格子，每格中央对着一对碱基。
-横坐标 680 处的刻度较长，左右各有五格。
+从左往右数，括号内有 10 对碱基。第 16 对的横坐标是 527，第 25 对是 833。
+它们距括号的左端和右端各 17，正好是相邻碱基对间距的一半。
 
 ## 改动图稿
 
@@ -217,6 +212,6 @@ each range(1,@perTurn) as @i {
 
 构图源自 Petar Veličković 的 [TikZ 图稿](https://github.com/PetarV-/TikZ/tree/86aee049f5355d77c598b936399e42caf8941e60/DNA)。
 本图沿用 [DNA Double Helix](https://diagrams.janosh.dev/dna-double-helix) 的序列、比例和配色，
-用白底衬出浅色骨架。原图的螺距标尺对准上方的两个波峰，这里移到相邻波谷下方，按碱基对的间距分格。
+用白底衬出浅色骨架。原图的螺距标尺对准上方的两个波峰，这里用朝上开口的括号对准相邻的两个波谷。
 [CeTZ 源码](https://github.com/janosh/diagrams/blob/main/assets/dna-double-helix/dna-double-helix.typ)
 在每条骨架上取 401 个点，遇到纵深变号就另起一段。这里先算出纵深为零的位置，再逐段绘制三次曲线。
