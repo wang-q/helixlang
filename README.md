@@ -20,7 +20,7 @@
   <a href="https://crates.io/crates/helixlang"><img src="https://img.shields.io/crates/d/helixlang.svg" alt="Downloads on crates.io"></a>
   <a href="https://docs.rs/helixlang"><img src="https://docs.rs/helixlang/badge.svg" alt="Rust API documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/wang-q/helixlang" alt="MIT license"></a>
-  <a href="https://wang-q.github.io/helixlang/gallery/#gallery"><img src="https://img.shields.io/badge/gallery-online-blue" alt="Online gallery"></a>
+  <a href="https://wang-q.github.io/helixlang/#gallery"><img src="https://img.shields.io/badge/gallery-online-blue" alt="Online gallery"></a>
 </p>
 
 <p align="center">
@@ -217,8 +217,8 @@ and [table inputs](docs/spec/data.md#用覆盖度图核对点数组).
 
 Open a picture for the walkthrough, standalone example and complete source.
 Search the [online manual](https://wang-q.github.io/helixlang/) by heading, figure name or source code.
-Open any illustrated example in the [gallery](https://wang-q.github.io/helixlang/gallery/#gallery)
-or [edit it in your browser](https://wang-q.github.io/helixlang/gallery/) with its data.
+Open any illustrated example in the [gallery](https://wang-q.github.io/helixlang/#gallery)
+or [edit it in your browser](https://wang-q.github.io/helixlang/#play) with its data.
 
 <table>
   <tr>

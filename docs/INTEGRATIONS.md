@@ -1159,15 +1159,16 @@ $ python3 tools/svg2pdf.py out/outlined.svg --engine krilla -o out/preview-krill
 
 ## 在线编译
 
-[在线手册](https://wang-q.github.io/helixlang/)可以按章节阅读，也可以查标题、正文、图名和源码。
-点图下的「画廊」打开对应的卡片，点「在线编译」把图稿和所用的表格一起带进[编辑器](https://wang-q.github.io/helixlang/gallery/)。
-从画廊返回手册时，点卡片上的小节标题。
+[在线手册](https://wang-q.github.io/helixlang/)、画廊和编辑器共用一个页面。点顶栏的「手册」回到刚才阅读的位置，
+点左侧的 HelixLang 标志回到目录。目录可以查标题、正文、图名和源码。
+点图下的「画廊」打开对应的卡片，点「在线编译」把图稿和所用的表格一起带进[编辑器](https://wang-q.github.io/helixlang/#play)。
+在画廊中，点卡片上的小节标题可阅读手册说明，点筛选栏左侧带上箭头的篇名可回到主题列表。
 
 手册和画廊在图例接近可见区域时，用浏览器里的 WebAssembly 编译器绘图。
 首次查看插图或打开编辑器时需要加载编译器，浏览目录和搜索无需加载。切换到编辑器后可以继续修改图稿。
 
-在编辑器输入 `10 as @x; @x + 1`，右边显示返回值 `11` 和类型 `int`。
-末尾再写一个分号，右边显示「无返回值」。同一份程序也可以画图，在预览下方显示返回值。
+在编辑器输入 `10 as @x; @x + 1`，预览区显示返回值 `11` 和类型 `int`。
+末尾再写一个分号，预览区显示「无返回值」。同一份程序也可以画图，返回值显示在图形下方。
 
 打开「实时」后，停止输入 200 毫秒就会编译。关闭后，状态栏用「未编译的改动」提示源码已改。
 点「编译」或按 `Ctrl+Enter`（macOS 上也可按 `Cmd+Enter`）运行。浏览器记住「实时」的选择。
@@ -1179,11 +1180,12 @@ $ python3 tools/svg2pdf.py out/outlined.svg --engine krilla -o out/preview-krill
 ### 带表格的图稿
 
 1. 在手册里搜索 `monthly-pairs`，打开[比较同一个月的两项读数](charts/bar.md#比较同一个月的两项读数)。
-   点图下的「在线编译」，或从画廊卡片点「编辑器」。两处都载入[双城降雨图稿](https://wang-q.github.io/helixlang/gallery/#play/bar-04)
+   点图下的「在线编译」，或从画廊卡片点「编辑器」。两处都载入[双城降雨图稿](https://wang-q.github.io/helixlang/#play/bar-04)
    和表格，图稿用 `@rain` 取各月读数。
 2. 把 `stacked=false` 改成 `stacked=true`。原来一月的两根柱并排，改后下段高 18.9，上段高 12.4，
    顶端在 31.3，见[比较接缝和顶端](charts/bar.md#比较接缝和顶端)。
-   编辑前可以点「来自 …」回到原卡片。改动源码后，这个链接消失，表格仍在。
+   点「画廊 · monthly-pairs」查看原图，或点「手册说明」回到这一小节。
+   再点顶栏的「在线编译」，编辑器里仍是改过的图稿和原表。刷新页面或载入另一幅图会丢失改动。
 3. 在本机重画时，将编辑器中的源码保存为 `rain.hxs`，从手册图下下载
    [rain.tsv](charts/bar/rain.tsv)，放在同一目录。进入该目录运行下列命令。
 
@@ -1207,20 +1209,23 @@ $ hxs rain.hxs --data rain.tsv -o rain.svg
 
 ### 地址与视图
 
-画廊和编辑器共用一个页面。顶部导航选择视图，链接中 `#` 后面的部分指定视图和图号。
+顶栏切换视图，浏览器的前进和后退也可以在各视图间跳转。复制地址可以分享章节、图例或编辑器中的原始示例。
 以柱状图的 `monthly-pairs` 为例，文章名为 `bar`，图号为 `bar-04`。
 
-| 入口 | `gallery/` 后的地址 | 打开的内容 |
+| 入口 | 站点根地址后的片段 | 打开的内容 |
 | --- | --- | --- |
-| [在线编译](https://wang-q.github.io/helixlang/gallery/) | 留空或 `#play` | 编辑 `.hxs`，查看图形、返回值和诊断 |
-| [带表格的图稿](https://wang-q.github.io/helixlang/gallery/#play/bar-04) | `#play/bar-04` | 在编辑器中载入双城降雨图和数据 |
-| [画廊](https://wang-q.github.io/helixlang/gallery/#gallery) | `#gallery` | 从坐标页开始，对照图形和源码 |
-| [柱状图](https://wang-q.github.io/helixlang/gallery/#gallery/bar) | `#gallery/bar` | 柱状图与条形图这一篇的图例 |
-| [全部图例](https://wang-q.github.io/helixlang/gallery/#gallery/all) | `#gallery/all` | 按手册中的篇目次序排列所有卡片 |
-| [双城降雨图](https://wang-q.github.io/helixlang/gallery/#gallery/bar/bar-04) | `#gallery/bar/bar-04` | 在柱状图中框出对应的卡片 |
-| [横评](https://wang-q.github.io/helixlang/gallery/#compare) | `#compare` | 对照直接写 SVG、用 TikZ 和用 HelixLang 画出的五类图 |
-| [代码量](https://wang-q.github.io/helixlang/gallery/#size) | `#size` | 比较四份示例中 SVG 和 HelixLang 源码的行数与字符数 |
+| [手册](https://wang-q.github.io/helixlang/) | 留空或 `#manual` | 查阅目录，搜索文章和图例 |
+| [柱状图正文](charts/bar.md) | `#manual/charts/bar.md` | 阅读整篇文章，追加小节锚点可定位到相应标题 |
+| [在线编译](https://wang-q.github.io/helixlang/#play) | `#play` | 编辑 `.hxs`，查看图形、返回值和诊断 |
+| [带表格的图稿](https://wang-q.github.io/helixlang/#play/bar-04) | `#play/bar-04` | 在编辑器中载入双城降雨图和数据 |
+| [画廊](https://wang-q.github.io/helixlang/#gallery) | `#gallery` | 从坐标页开始，对照图形和源码 |
+| [柱状图](https://wang-q.github.io/helixlang/#gallery/bar) | `#gallery/bar` | 柱状图与条形图这一篇的图例 |
+| [全部图例](https://wang-q.github.io/helixlang/#gallery/all) | `#gallery/all` | 按手册中的篇目次序排列所有卡片 |
+| [双城降雨图](https://wang-q.github.io/helixlang/#gallery/bar/bar-04) | `#gallery/bar/bar-04` | 在柱状图中框出对应的卡片 |
+| [横评](https://wang-q.github.io/helixlang/#compare) | `#compare` | 对照直接写 SVG、用 TikZ 和用 HelixLang 画出的五类图 |
+| [代码量](https://wang-q.github.io/helixlang/#size) | `#size` | 比较四份示例中 SVG 和 HelixLang 源码的行数与字符数 |
 
+旧的 `gallery/` 地址会自动跳到站点首页，保留原来的片段。没有片段时打开在线编译。
 `#<文章名>` 和 `#<文章名>/<图号>` 也能打开对应的画廊页和卡片。
 图例来自[规范分册](spec/README.md)、[图形指南](charts/README.md)和[数据分析案例](topics/README.md)。
 图号的编排见[更新页面和画廊](maintenance/figures.md#更新页面和画廊)，本机预览站点见[构建与核对](maintenance/gallery.md#构建与核对)。

@@ -7,7 +7,11 @@ const fence = /^(`{3,})[^\n]*\n(.*?)^\1[ \t]*$/gms;
 export function manualLink(chapters, file, href) {
   const url = new URL(href, docs + file);
   if (url.protocol !== "https:") return "";
-  if (url.href.startsWith(site)) return "./" + url.href.slice(site.length);
+  if (url.href.startsWith(site)) {
+    const path = url.href.slice(site.length);
+    if (!path || path.startsWith("#")) return path || "#manual";
+    return "./" + path;
+  }
   if (url.href.startsWith(docs)) {
     const path = decodeURIComponent(url.href.split("#")[0].slice(docs.length));
     if (chapters.has(path)) return "#manual/" + path + decodeURIComponent(url.hash);

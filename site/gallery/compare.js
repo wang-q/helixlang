@@ -1,6 +1,4 @@
-// 三方横评视图：5 类图形 × 直接SVG / TikZ / helixlang。
-// 图形取 compare-data.js，颜色走 HelixTheme.colorize() 跟随深浅主题；
-// 视图切换由 shell.js 驱动，只在第一次进入时建 DOM。
+// Build the SVG, TikZ and HelixLang comparisons on the first visit.
 (function () {
   "use strict";
 
@@ -47,7 +45,7 @@
           '<span>' + esc(route.name) + '</span><span class="cmp-who">' + esc(route.who) + '</span></div>' +
         '<div class="cmp-fig">' + prepare(route.svg, prefix) + '</div>' +
         (route.table ? '<p class="sz-way">六行数据来自同页 TikZ 示例。' +
-          '<a download href="tables/' + encodeURIComponent(route.table) + '">下载 ' + esc(route.table) + '</a></p>' : "") +
+          '<a download href="gallery/tables/' + encodeURIComponent(route.table) + '">下载 ' + esc(route.table) + '</a></p>' : "") +
         '<details class="cmp-src"><summary>查看源码（' + lang + '）</summary>' +
           '<pre><code>' + esc(src) + '</code></pre></details>' +
       '</div>'
@@ -154,11 +152,7 @@
   }
 
   if (window.HelixTheme) window.HelixTheme.onChange(repaint);
-  if (window.HelixShell) {
-    window.HelixShell.onChange(function (s) {
-      if (s.view === "compare" && !built) build();
-    });
-  } else if (location.hash.indexOf("#compare") === 0) {
-    build();
-  }
+  window.HelixShell.onChange("compare", function () {
+    if (!built) build();
+  });
 })();

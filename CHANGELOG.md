@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+- Share one navigation bar across the handbook, gallery, editor and comparisons.
+  Switching views keeps the current edit. Existing gallery links still work.
 - Draw a [DNA double helix](docs/tutorials/dna-double-helix.md) with cubic
   curves and use group depth to alternate which strand passes in front.
 - Use `dist:` and `stat:` in HXS for probability distributions, seeded

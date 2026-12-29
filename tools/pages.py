@@ -97,6 +97,8 @@ def build_site(dest):
         raise ValueError("\n".join(problems) or "No gallery examples found")
     catalog, reference = indexes(dest, pages)
     gallery.write_js(pages, total, dest / "gallery/data.js")
+    home = dest / "index.html"
+    home.write_bytes(home.read_bytes().replace(b"__FIGURE_COUNT__", str(total).encode()))
     for filename, data in [("catalog.json", catalog), ("reference.json", reference)]:
         body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         (dest / filename).write_bytes(body.encode("utf-8"))
@@ -110,9 +112,9 @@ def main():
         wasm, skill = package_wasm.package(tmp)
         editor = PAGES / "gallery"
         shutil.copyfile(wasm, editor / wasm.name)
-        # Invalidate both browser caches when the bundled compiler changes.
+        # Version the shared entry points with the bundled compiler.
         version = hashlib.sha256(wasm.read_bytes()).hexdigest()[:16]
-        for path in (PAGES / "index.html", editor / "index.html", editor / "illustrations.js"):
+        for path in (PAGES / "index.html", editor / "illustrations.js"):
             path.write_bytes(path.read_bytes().replace(b"__WASM_VERSION__", version.encode()))
         env = os.environ.copy()
         env.pop("HXS_WASM", None)

@@ -79,7 +79,7 @@ CMYK 是按公式换算的近似值，正式印刷前请打样确认。没有指
 - `web/`：`favicon.ico`、`favicon.svg`、各尺寸 PNG、`apple-touch-icon.png`、`site.webmanifest`，以及 `head-snippet.html`（复制到网页 `<head>`）。
 - `png/`：常用尺寸的透明 PNG。
 
-`site/gallery/` 用的是这里的副本：`icons/` 来自 `web/`，顶栏里内联的标志是 `masters/helixlang-horizontal-small.svg`，只是 helix 改成 `currentColor`，跟着深浅主题换色。改了这里的主文件，那两处要一起换。
+`site/gallery/icons/` 来自 `web/`，`site/index.html` 顶栏里内联的标志是 `masters/helixlang-horizontal-small.svg`，只是 helix 改成 `currentColor`，跟着深浅主题换色。改了这里的主文件，那两处要一起换。
 
 这个目录不进 crates.io 上的包（见 `Cargo.toml` 的 `exclude`）。
 

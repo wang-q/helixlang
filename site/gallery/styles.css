@@ -38,7 +38,6 @@
   --glow: rgba(115, 217, 255, 0.09);
   --track: #141b26;
   --sel: rgba(115, 217, 255, 0.22);
-  --topbar-bg: rgba(7, 10, 16, 0.86);
   --veil: rgba(255, 255, 255, 0.03);
   --shadow: rgba(0, 0, 0, 0.9);
   --diag-bg: rgba(229, 143, 120, 0.05);
@@ -94,7 +93,6 @@ html[data-theme="light"] {
   --glow: rgba(10, 111, 150, 0.05);
   --track: #dbe1ea;
   --sel: rgba(10, 111, 150, 0.14);
-  --topbar-bg: rgba(246, 247, 249, 0.88);
   --veil: rgba(15, 23, 42, 0.04);
   --shadow: rgba(15, 23, 42, 0.1);
   --diag-bg: rgba(176, 61, 39, 0.04);
@@ -116,6 +114,7 @@ html[data-theme="light"] {
 
 html {
   color-scheme: dark;
+  scrollbar-gutter: stable;
   scroll-padding-top: calc(var(--topbar-h) + 12px);
   /* 预留的槽位用页面底色盖住，别在深色页上留一条白缝 */
   background: var(--bg);
@@ -155,10 +154,8 @@ body::before {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--topbar-bg);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
 }
 
 .topbar-in {
@@ -166,7 +163,7 @@ body::before {
   align-items: center;
   gap: 22px;
   max-width: 1240px;
-  height: var(--topbar-h);
+  height: calc(var(--topbar-h) - 1px);
   margin: 0 auto;
   padding: 0 24px;
 }
@@ -201,7 +198,7 @@ body::before {
 }
 
 .seg-btn {
-  appearance: none;
+  text-decoration: none;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -211,7 +208,7 @@ body::before {
   border-radius: 0;
   background: transparent;
   color: var(--muted);
-  font: 500 13.5px/1 var(--sans);
+  font: 500 14px/1 var(--sans);
   padding: 0 12px;
   cursor: pointer;
   white-space: nowrap;
@@ -234,8 +231,8 @@ body::before {
 .seg-btn:hover { color: var(--text); }
 .seg-btn:hover::after { transform: scaleX(1); }
 
-.seg-btn[aria-selected="true"] { color: var(--text); }
-.seg-btn[aria-selected="true"]::after {
+.seg-btn[aria-current="page"] { color: var(--text); }
+.seg-btn[aria-current="page"]::after {
   transform: scaleX(1);
   background: var(--accent);
 }
@@ -247,14 +244,7 @@ body::before {
   font-variant-numeric: tabular-nums;
 }
 
-.seg-btn[aria-selected="true"] .seg-n { color: var(--accent); opacity: 1; }
-
-@media (max-width: 760px) {
-  .seg { gap: 0; }
-  .seg-btn { padding: 0 9px; font-size: 12.5px; }
-  .seg-btn::after { left: 9px; right: 9px; }
-  .seg-n { display: none; }
-}
+.seg-btn[aria-current="page"] .seg-n { color: var(--accent); opacity: 1; }
 
 .theme-btn {
   display: inline-grid;
@@ -281,12 +271,21 @@ body::before {
 html[data-theme="light"] .theme-btn .i-moon { display: block; }
 html[data-theme="light"] .theme-btn .i-sun { display: none; }
 
-.topbar-note {
-  margin: 0 0 0 auto;
-  font: 11.5px/1 var(--mono);
-  color: var(--dim);
-  letter-spacing: 0.02em;
+.repo {
+  margin-left: auto;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
   white-space: nowrap;
+}
+.repo:hover { color: var(--accent-hover); }
+
+#notice {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 /* ---------- shared shell ---------- */
@@ -301,9 +300,6 @@ html[data-theme="light"] .theme-btn .i-sun { display: none; }
 
 /* 编译视图按应用来排：整页不滚，只有编辑器、预览、诊断各自内部滚 */
 html.is-locked { overflow: hidden; }
-
-/* 编译页把滚动条槽位让出来，内容和画廊时一样宽（--sbw 由 shell.js 实测） */
-html.is-locked body { padding-right: var(--sbw, 0px); }
 
 body[data-view="play"] {
   height: 100vh;
@@ -513,13 +509,21 @@ kbd {
 
 .sel select:hover { color: var(--text); border-color: var(--line-2); }
 
+.origin {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+#explain { flex: none; }
+
 .from {
-  font: 11.5px/1 var(--mono);
-  color: var(--dim);
+  font: 12px/1.5 var(--sans);
+  color: var(--accent);
   text-decoration: none;
   border-bottom: 1px dashed var(--line-2);
   padding-bottom: 2px;
-  max-width: 40ch;
+  max-width: 27ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -813,14 +817,27 @@ kbd {
   position: sticky;
   top: var(--topbar-h);
   z-index: 6;
-  padding: 10px 0 0;
-  background: linear-gradient(var(--bg) 78%, var(--topbar-bg));
-  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg);
+  border-block: 1px solid var(--line);
 }
 
-@media (max-height: 640px) {
-  .gbar { position: static; background: none; }
+#topics {
+  flex: none;
+  max-width: 38%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 500 13px/1.5 var(--sans);
+  padding: 6px 0;
+  cursor: pointer;
 }
+#topics:hover { text-decoration: underline; }
 
 .tabs {
   display: flex;
@@ -861,7 +878,6 @@ kbd {
   flex-wrap: wrap;
   gap: 5px;
   padding: 10px 0 12px;
-  border-top: 1px solid var(--line);
 }
 
 .chip {
@@ -1351,35 +1367,10 @@ html[data-theme="light"] .cmp-scores .r1 { color: #0d8a58; }
   :root { --pane-h: 220px; --topbar-h: 53px; }
 
   .topbar-in { gap: 12px; padding: 0 16px; }
-  .theme-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-
-.theme-btn:hover {
-  color: var(--text);
-  border-color: var(--line-2);
-  background: var(--veil);
-}
-
-/* 图标显示的是"点下去会变成什么"：深色下给太阳，浅色下给月亮 */
-.theme-btn .i-moon { display: none; }
-html[data-theme="light"] .theme-btn .i-moon { display: block; }
-html[data-theme="light"] .theme-btn .i-sun { display: none; }
-
-.topbar-note { display: none; }
-  .seg-btn { padding: 0 12px; }
-  .theme-btn { margin-left: auto; }
-
+  .seg { gap: 2px; margin-left: 0; }
+  .seg-btn { padding: 0 9px; }
+  .seg-btn::after { left: 9px; right: 9px; }
+  .seg-n { display: none; }
   .view { padding: 0 16px 64px; }
   .view-head { padding: 26px 0 16px; }
   h1 { font-size: 21px; }
@@ -1419,8 +1410,6 @@ html[data-theme="light"] .theme-btn .i-sun { display: none; }
   .wb-foot .keys { display: none; }
   .from { max-width: 100%; }
 
-  .gbar { position: static; background: none; }
-
   /* 窄屏：主题与语句各占一行、横向滑动，别把首屏吃掉 */
   .tabs, .filters {
     flex-wrap: nowrap;
@@ -1434,7 +1423,23 @@ html[data-theme="light"] .theme-btn .i-sun { display: none; }
   .tab, .chip { flex: 0 0 auto; }
 }
 
-/* 再窄的屏幕收起品牌，把位置让给四个导航项 */
-@media (max-width: 430px) {
-  .brand { display: none; }
+@media (max-width: 650px) {
+  .repo { display: none; }
+  .theme-btn { margin-left: auto; }
+  .topbar-in { padding: 0 12px; gap: 10px; }
+  .seg { flex: 1; justify-content: space-between; gap: 0; }
+  .seg-btn { padding: 0 6px; font-size: 13px; }
+  .seg-btn::after { left: 6px; right: 6px; }
+}
+@media (max-width: 510px) {
+  .brand { width: 26px; overflow: hidden; }
+  .brand-logo { flex: none; }
+}
+@media (max-width: 375px) {
+  .topbar-in { gap: 6px; padding: 0 8px; }
+  .seg-btn { padding: 0 4px; }
+  .seg-btn::after { left: 4px; right: 4px; }
+}
+@media (max-width: 340px) {
+  .seg-btn { padding: 0 3px; font-size: 12px; }
 }

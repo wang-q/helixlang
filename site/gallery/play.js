@@ -55,12 +55,14 @@
   var ready = false;
   var loading = false;
   var lastGood = "";
+  var lastPreview = "";
   var seq = 0;
   var requestSeq = 0;
   var timer = 0;
   var caretLine = 1;
   var hoverLine = 0;
   var currentData = null;
+  var currentId = "";
 
   /* ---------- small helpers ---------- */
 
@@ -193,7 +195,7 @@
   function compileTraced(text, data) {
     return window.HelixFigures.loadModule().then(function (module) {
       return new Promise(function (resolve, reject) {
-        var traceWorker = new Worker("play-worker.js");
+        var traceWorker = new Worker("gallery/play-worker.js");
         var finished = false;
         function finish(error, out) {
           if (finished) return;
@@ -243,7 +245,7 @@
         "Online compilation requires HTTP. From the repository root, run " +
         "<code>python tools/pages.py</code>, then " +
         "<code>python -m http.server 8000 --directory target/pages</code>. " +
-        "Open <code>http://localhost:8000/gallery/</code>."
+        "Open <code>http://localhost:8000/#play</code>."
       );
       return;
     }
@@ -262,8 +264,7 @@
       .catch(function (e) {
         fail(
           "<b>加载失败：</b><code>" + esc(e.message) + "</code><br>" +
-          "取不到 <code>hxswasm.wasm</code>。若页面是经 http 打开的，检查该文件是否和 " +
-          "<code>index.html</code> 在同一个目录。"
+          "Check that <code>gallery/hxswasm.wasm</code> is available over HTTP."
         );
       });
   }
@@ -274,7 +275,7 @@
     var generation = workerGeneration;
     workerReady = false;
     workerBusy = false;
-    worker = new Worker("play-worker.js");
+    worker = new Worker("gallery/play-worker.js");
     worker.onmessage = function (event) {
       if (generation !== workerGeneration) return;
       var message = event.data;
@@ -332,9 +333,10 @@
     valueEl.textContent = out.result ? out.result.text : (outputEl.hidden ? "" : "无返回值");
 
     if (out.ok) {
+      lastPreview = out.has_drawing ? out.svg : "";
       lastGood = out.has_drawing ? (out.plain_svg || out.svg) : "";
       figEl.hidden = !out.has_drawing;
-      figEl.innerHTML = out.has_drawing ? prepare(out.svg, "p" + ++seq) : "";
+      figEl.innerHTML = lastPreview ? prepare(lastPreview, "p" + ++seq) : "";
       $("copy").disabled = $("download").disabled = !lastGood;
       updateTraceHighlight();
       figEl.classList.remove("stale");
@@ -469,21 +471,25 @@
   }
 
   function showFrom(found) {
-    if (!found) {
-      fromEl.hidden = true;
-      fromEl.textContent = "";
-      fromEl.removeAttribute("href");
-      return;
-    }
-    fromEl.hidden = false;
-    fromEl.textContent = "来自 " + found.title + " · " + found.fig.label;
-    fromEl.href = "#gallery/" + found.slug + "/" + found.fig.id;
-    fromEl.title = "在画廊里看这一张";
+    currentId = found ? found.fig.id : "";
+    $("origin").hidden = !found;
+    if (!found) return;
+    fromEl.textContent = "画廊 · " + found.fig.label;
+    fromEl.href = "#gallery/" + found.slug + "/" + currentId;
+    fromEl.title = found.title + " · " + found.fig.name;
+    $("explain").href = "#manual/" + found.fig.section;
   }
 
   function loadFigure(id) {
     var found = figureById(id);
     if (!found) return false;
+    presetEl.value = id;
+    if (!presetEl.value) {
+      var option = new Option("当前图例", id, false, true);
+      option.hidden = true;
+      presetEl.querySelector("option[hidden]")?.remove();
+      presetEl.add(option);
+    }
     srcEl.value = found.fig.code;
     currentData = found.fig.data || null;
     syncGutter();
@@ -498,7 +504,6 @@
   srcEl.addEventListener("input", function () {
     syncGutter();
     syncCaret();
-    showFrom(null); // 改过之后，「来自」就不再准确了
     schedule();
   });
 
@@ -586,6 +591,7 @@
 
   presetEl.addEventListener("change", function () {
     var id = presetEl.value;
+    window.HelixShell.replace(id ? "#play/" + id : "#play");
     if (!id) {
       srcEl.value = DEFAULT_SRC;
       currentData = null;
@@ -630,21 +636,20 @@
 
   if (window.HelixTheme) {
     window.HelixTheme.onChange(function () {
-      if (lastGood) figEl.innerHTML = prepare(lastGood, "p" + ++seq);
+      if (!lastPreview) return;
+      figEl.innerHTML = prepare(lastPreview, "p" + ++seq);
+      updateTraceHighlight();
     });
   }
 
   function sync(s) {
-    if (s.view !== "play") return;
-    load(); // 幂等：ready 或 loading 时直接返回
-    if (s.fig) loadFigure(s.fig);
-    // 视图隐藏时着色层量不到高度，回来时对一次滚动位置
+    load();
+    // Revisiting the same example must keep edits, selection and table bindings.
+    if (s.fig && s.fig !== currentId && !loadFigure(s.fig)) {
+      throw new Error("Unknown example " + s.fig);
+    }
     syncHighlight();
   }
 
-  if (window.HelixShell) {
-    window.HelixShell.onChange(sync);
-  } else {
-    load();
-  }
+  window.HelixShell.onChange("play", sync);
 })();

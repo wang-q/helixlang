@@ -1,25 +1,14 @@
-/* The manual uses the same type, palette and theme preference as the editor. */
-.topbar-in, main { max-width: 1140px; }
-.topbar-in a { text-decoration: none; color: var(--text); }
-.topbar-in .repo { margin-left: auto; color: var(--muted); }
-.wordmark {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: 14px;
-  font: 700 20px "Chakra Petch", var(--sans);
-}
-.theme-btn { font-size: 19px; }
-main { position: relative; margin: 0 auto; padding: 32px 24px 72px; }
-main a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-a:hover { color: var(--accent-hover); text-decoration: underline; }
-h1, h2, h3, h4 { line-height: 1.45; text-wrap: pretty; }
-h2 { font-size: 20px; }
-h3 { font-size: 18px; }
-h4 { font-size: 16px; }
-form, .chapter-tools, .example-links { display: flex; gap: 12px; align-items: center; }
-form { margin-top: 20px; }
-input, select {
+/* Only the handbook uses these form, table and figure styles. */
+#view-manual { max-width: 1140px; padding: 32px 24px 72px; }
+:where(#view-manual) a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:where(#view-manual) a:hover { color: var(--accent-hover); text-decoration: underline; }
+:where(#view-manual) :is(h1, h2, h3, h4) { line-height: 1.45; text-wrap: pretty; }
+:where(#view-manual) h2 { font-size: 20px; }
+:where(#view-manual) h3 { font-size: 18px; }
+:where(#view-manual) h4 { font-size: 16px; }
+:where(#view-manual) form, .chapter-tools, .example-links { display: flex; gap: 12px; align-items: center; }
+:where(#view-manual) form { margin-top: 20px; }
+:where(#view-manual) :is(input, select) {
   min-width: 0;
   border: 1px solid var(--line-2);
   border-radius: 7px;
@@ -28,10 +17,10 @@ input, select {
   padding: 9px 12px;
   font: inherit;
 }
-input { flex: 1; }
-select { cursor: pointer; }
-input:focus, select:focus { outline-color: var(--accent); }
-#matches, small { color: var(--muted); font-size: 14px; }
+:where(#view-manual) input { flex: 1; }
+:where(#view-manual) select { cursor: pointer; }
+:where(#view-manual) :is(input, select):focus { outline-color: var(--accent); }
+#matches, .examples small { color: var(--muted); font-size: 14px; }
 #matches button {
   color: var(--accent);
   border: none;
@@ -98,13 +87,13 @@ input:focus, select:focus { outline-color: var(--accent); }
   font: 14px/1.6 var(--mono);
 }
 .table { overflow-x: auto; margin: 1em 0; }
-table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 1.7; }
-td, th { text-align: left; vertical-align: top; padding: 7px 11px; border: 1px solid var(--line-2); }
-th { background: var(--panel-2); white-space: nowrap; }
-td { min-width: 7em; }
-td code { white-space: nowrap; }
+:where(#view-manual) table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 1.7; }
+:where(#view-manual) :is(td, th) { text-align: left; vertical-align: top; padding: 7px 11px; border: 1px solid var(--line-2); }
+:where(#view-manual) th { background: var(--panel-2); white-space: nowrap; }
+:where(#view-manual) td { min-width: 7em; }
+:where(#view-manual) td code { white-space: nowrap; }
 .reader img { display: block; height: auto; max-width: 100%; margin: 0 auto; border-radius: 5px; }
-figure { margin: 1.4em 0; padding: 0 0 12px; border-radius: 8px; border: 1px solid var(--line-2); }
+:where(#view-manual) figure { margin: 1.4em 0; padding: 0 0 12px; border-radius: 8px; border: 1px solid var(--line-2); }
 .illustration {
   width: var(--figure-width);
   aspect-ratio: var(--figure-ratio);
@@ -117,10 +106,9 @@ figure { margin: 1.4em 0; padding: 0 0 12px; border-radius: 8px; border: 1px sol
 .illustration[aria-busy] { background: var(--line-2); }
 .illustration.figure-error { width: auto; aspect-ratio: auto; padding: 0 16px; background: none; overflow-wrap: anywhere; }
 .reader figure pre { margin: 0 0 14px; border-width: 0 0 1px; border-radius: 8px 8px 0 0; }
-figcaption { padding: 0 16px; }
+:where(#view-manual) figcaption { padding: 0 16px; }
 @media (max-width: 920px) {
   .chapters { columns: 2; }
-  .topbar-in .theme-btn { margin-left: 0; }
 }
 @media (max-width: 768px) {
   .plot-functions { table-layout: fixed; }
@@ -129,17 +117,11 @@ figcaption { padding: 0 16px; }
   .plot-functions td code { white-space: normal; }
 }
 @media (max-width: 640px) {
-  .topbar-in { gap: 14px; }
-  .wordmark { margin-right: auto; font-size: 17px; }
-  .repo { display: none; }
-  main { padding: 24px 16px 60px; }
+  #view-manual { padding: 24px 16px 60px; }
   .chapters { columns: 1; }
-  form { gap: 8px; }
-  input, select { font-size: 14px; padding: 9px 7px; }
-  form select { max-width: 34%; }
+  :where(#view-manual) form { gap: 8px; }
+  :where(#view-manual) :is(input, select) { font-size: 14px; padding: 9px 7px; }
+  :where(#view-manual) form select { max-width: 34%; }
   .chapter-tools { font-size: 13px; gap: 8px; }
   .reader pre { font-size: 13px; padding: 12px; }
-}
-@media (max-width: 410px) {
-  .wordmark { font-size: 0; gap: 0; }
 }

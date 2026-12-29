@@ -132,7 +132,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 ## 图例
 
 点击图片可查看分步讲解、独立示例和完整图稿。[在线手册](https://wang-q.github.io/helixlang/)可以按标题、图名和源码搜索。
-从图例可进入[画廊](https://wang-q.github.io/helixlang/gallery/#gallery)对照源码与图形，或在[在线编译器](https://wang-q.github.io/helixlang/gallery/)中带着原表修改图稿。
+从图例可进入[画廊](https://wang-q.github.io/helixlang/#gallery)对照源码与图形，或在[在线编译器](https://wang-q.github.io/helixlang/#play)中带着原表修改图稿。
 
 <table>
   <tr>

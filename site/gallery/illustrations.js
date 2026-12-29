@@ -124,11 +124,15 @@
     }
   }
 
-  function clear() {
-    observer?.disconnect();
+  // A hidden panel is still live. Cancel only the nodes about to be replaced.
+  function clear(container) {
     viewModule = null;
-    waiting.clear();
-    nearby.clear();
+    for (const node of waiting.keys()) {
+      if (!container.contains(node)) continue;
+      observer?.unobserve(node);
+      waiting.delete(node);
+      nearby.delete(node);
+    }
   }
 
   window.HelixFigures = {watch, clear, loadModule};

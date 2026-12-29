@@ -9,25 +9,55 @@ import { runInNewContext } from 'node:vm';
 
 const root = process.argv[2] ?? 'target/pages/gallery';
 const file = (name) => readFileSync(join(root, name));
+
+// Drive the shipped navigation and lazy imports with the parts of the DOM they use.
 const elements = {};
-const window = { HelixShell: { onChange() {} }, addEventListener() {} };
+const location = new URL('https://example.org/helixlang/#play');
+const window = {
+  HelixFigures: { loadModule: () => new Promise(() => {}) },
+  addEventListener(name, fn) { this['on' + name] = fn; },
+  clearTimeout, scrollY: 0, scrollTo(x, y) { this.scrollY = y; },
+};
+const tabs = ['manual', 'gallery', 'play', 'compare', 'size'].map(view => ({
+  dataset: { view },
+  setAttribute(name, value) { this[name] = value; },
+  removeAttribute(name) { delete this[name]; },
+}));
 const document = {
+  body: { dataset: {} }, documentElement: { classList: { toggle() {} } },
+  addEventListener() {},
+  querySelectorAll(selector) {
+    if (selector === '.seg-btn') return tabs;
+    assert.equal(selector, '.view');
+    return tabs.map(tab => this.getElementById('view-' + tab.dataset.view));
+  },
   getElementById(id) {
     return elements[id] ??= {
-      addEventListener() {}, style: {}, classList: { remove() {} },
+      addEventListener: window.addEventListener, style: {}, classList: { remove() {}, toggle() {} },
+      getAttribute() { return id; }, querySelectorAll() { return []; },
       getBoundingClientRect() { return { height: 0 }; }, selectionStart: 0,
     };
   },
 };
-for (const name of ['play.js', 'data.js', 'compare-data.js', 'size-data.js']) {
-  runInNewContext(file(name).toString(), { window, document }, { filename: name });
+const history = { replaceState(state, title, hash) { location.hash = hash; } };
+Object.assign(globalThis, { window, document, location, history });
+const { start } = await import(pathToFileURL(join(root, '../shell.mjs')));
+await start();
+assert.ok(elements.notice.hidden, elements.notice.textContent);
+assert.equal(document.body.dataset.view, 'play');
+assert.equal(window.COMPARE_DATA, undefined);
+assert.equal(window.SIZE_DATA, undefined);
+function visit(hash) {
+  location.hash = hash;
+  return window.onhashchange();
 }
 
 const compiler = file('hxswasm.wasm');
 const version = createHash('sha256').update(compiler).digest('hex').slice(0, 16);
-assert.ok(file('index.html').includes('play.js?v=' + version));
-assert.ok(file('index.html').includes('illustrations.js?v=' + version));
-assert.ok(file('../index.html').includes('gallery/illustrations.js?v=' + version));
+const home = file('../index.html');
+assert.ok(home.includes('shell.mjs?v=' + version));
+assert.ok(home.includes('gallery/illustrations.js?v=' + version));
+assert.ok(home.includes('id="gallery-n">' + window.HELIX_DATA.total + '</span>'));
 assert.ok(file('illustrations.js').includes('hxswasm.wasm?v=' + version));
 const module = await WebAssembly.compile(compiler);
 const self = {};
@@ -104,7 +134,9 @@ function draw(text, data, traced = false) {
   assert.deepEqual(jobs, []);
   offline = false;
   requests.length = 0;
-  images.clear();
+  const galleryCard = watch({id: 'card', code: 'draw circle([1,2],3);'});
+  const reader = {contains: node => node !== galleryCard};
+  images.clear(reader);
   const first = watch(sample), hidden = watch({id: 'hidden', code: 'draw circle([0,0],3);'});
   assert.deepEqual(requests, []);
   reveal(first);
@@ -114,17 +146,19 @@ function draw(text, data, traced = false) {
   assert.equal(requests.length, 2);
   assert.deepEqual(jobs, ['t']);
   assert.equal(first.svg, draw('draw circle([42,0],1);').svg);
-  images.clear();
+  images.clear(reader);
   const again = watch(sample);
   const missing = watch({...sample, id: 'missing', table: 'missing.tsv'});
-  reveal(hidden, again, missing);
+  // Replacing a chapter must not cancel a pending card in the gallery.
+  reveal(hidden, galleryCard, again, missing);
   const bad = watch({id: 'invalid', code: 'draw syntax-error'});
   const good = watch({id: 'inline', code: sample.source, data: {tables: {rows: 'x\n42\n'}}});
   reveal(bad, good);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(shared, await images.loadModule());
   assert.equal(requests.length, 3);
-  assert.deepEqual(jobs, ['t', 'invalid', 'inline']);
+  assert.deepEqual(jobs, ['t', 'card', 'invalid', 'inline']);
+  assert.equal(galleryCard.svg, draw('draw circle([1,2],3);').svg);
   assert.equal(again.svg, first.svg);
   assert.equal(good.svg, first.svg);
   assert.match(missing.textContent, /missing\.tsv.*404/);
@@ -661,17 +695,51 @@ assert.equal(digests.size, 0);
 const pipeLabel = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'pipe-label');
 const symbols = window.HELIX_DATA.pages.flatMap(page => page.figs).find(fig => fig.label === 'standard-marks');
 assert.ok(symbols.stmts.includes('import'));
-assert.ok(file('index.html').includes(`<option value="${pipeLabel.id}">`));
+assert.ok(home.includes(`<option value="${pipeLabel.id}">`));
 const wider = draw(pipeLabel.code.replace('size=[64, 32]', 'size=[80, 32]'));
 assert.match(wider.svg, /<text x="144" y="-84"[^>]*>解析<\/text>/);
 
 const textValue = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'text-value');
-assert.ok(file('index.html').includes(`<option value="${textValue.id}">`));
+assert.ok(home.includes(`<option value="${textValue.id}">`));
 assert.ok(textValue.stmts.includes('draw'));
 assert.ok(textValue.stmts.includes('text'));
 assert.ok(pipeLabel.stmts.includes('rect') && pipeLabel.stmts.includes('line'));
 const recolored = draw(textValue.code.replace('bg="warm"', 'bg="accent"'));
 assert.match(recolored.svg, /<rect [^>]*fill="#73d9ff"/);
+
+// Activate the editor while its compiler is still loading, then revisit a modified example.
+const rain = window.HELIX_DATA.pages.flatMap(page => page.figs).find(fig => fig.id === 'bar-04');
+await visit('#play/' + rain.id);
+assert.equal(elements.src.value, rain.code);
+const edited = rain.code.replace('stacked=false', 'stacked=true');
+assert.notEqual(edited, rain.code);
+elements.src.value = edited;
+elements.src.oninput();
+assert.equal(elements.origin.hidden, false);
+assert.equal(elements.from.href, '#gallery/bar/bar-04');
+assert.equal(elements.explain.href, '#manual/' + rain.section);
+
+// Finishing the first import after navigating away must not show two views.
+await Promise.all([visit('#compare'), visit('#size')]);
+assert.ok(elements.notice.hidden, elements.notice.textContent);
+assert.equal(elements['view-compare'].hidden, true);
+assert.equal(elements['view-size'].hidden, false);
+window.scrollY = 410;
+const editor = tabs.find(tab => tab.dataset.view === 'play');
+assert.equal(editor.href, '#play/bar-04');
+await visit(editor.href);
+assert.equal(editor['aria-current'], 'page');
+assert.equal(window.scrollY, 0);
+assert.equal(elements.src.value, edited);
+elements.preset.value = pipeLabel.id;
+elements.preset.onchange();
+assert.equal(location.hash, '#play/' + pipeLabel.id);
+assert.equal(elements.src.value, pipeLabel.code);
+await visit('#size');
+assert.equal(window.scrollY, 410);
+assert.equal(editor.href, '#play/' + pipeLabel.id);
+await visit('#compare');
+assert.ok(elements.notice.hidden, elements.notice.textContent);
 
 // Rebuild each comparison from the same source and downloadable TSV as the page.
 const downloads = [];
@@ -706,12 +774,9 @@ for (const { hxs, title, svg: original, rowRatio, charRatio } of window.SIZE_DAT
 assert.deepEqual(downloads.sort(), ['bar.tsv', 'bases.tsv', 'corr.tsv', 'gwas.tsv']);
 
 const links = [];
-for (const [view, list] of [['compare', 'cmp-list'], ['size', 'sz-list']]) {
+for (const list of ['cmp-list', 'sz-list']) {
   const panel = document.getElementById(list);
-  panel.querySelectorAll = () => [];
-  window.HelixShell.onChange = (activate) => activate({ view });
-  runInNewContext(file(view + '.js').toString(), { window, document });
-  for (const match of panel.innerHTML.matchAll(/<a download href="tables\/([^"]+)"/g)) {
+  for (const match of panel.innerHTML.matchAll(/<a download href="gallery\/tables\/([^"]+)"/g)) {
     links.push(match[1]);
   }
 }

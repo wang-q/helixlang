@@ -1,6 +1,4 @@
-// 代码量视图：同一张图，SVG 与 HelixLang 的源码行数与字符数。
-// 图形取 size-data.js，颜色走 HelixTheme.colorize() 跟随深浅主题。
-// 视图切换由 shell.js 驱动，只在第一次进入时建 DOM。
+// Build the SVG and HelixLang source size comparisons on the first visit.
 (function () {
   "use strict";
 
@@ -53,7 +51,7 @@
           '<span class="cmp-who">' + num(route.lines) + " 行 · " + num(route.chars) + " 字符</span></div>" +
         '<div class="cmp-fig">' + prepare(route.svg, prefix) + "</div>" +
         '<p class="sz-way">' + esc(route.note) +
-          (route.table ? ' <a download href="tables/' + encodeURIComponent(route.table) + '">下载 ' + esc(route.table) + '</a>' : "") +
+          (route.table ? ' <a download href="gallery/tables/' + encodeURIComponent(route.table) + '">下载 ' + esc(route.table) + '</a>' : "") +
           "</p>" +
         '<details class="cmp-src"><summary>查看源码（' + esc(label) + "）</summary>" +
           "<pre><code>" + src + "</code></pre></details>" +
@@ -175,11 +173,7 @@
   }
 
   if (window.HelixTheme) window.HelixTheme.onChange(repaint);
-  if (window.HelixShell) {
-    window.HelixShell.onChange(function (s) {
-      if (s.view === "size" && !built) build();
-    });
-  } else if (location.hash.indexOf("#size") === 0) {
-    build();
-  }
+  window.HelixShell.onChange("size", function () {
+    if (!built) build();
+  });
 })();

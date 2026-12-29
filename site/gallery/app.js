@@ -4,9 +4,9 @@
   var DATA = window.HELIX_DATA;
   var listEl = document.getElementById("list");
   var tabsEl = document.getElementById("tabs");
+  var topicsEl = document.getElementById("topics");
   var filtersEl = document.getElementById("filters");
   var counterEl = document.getElementById("counter");
-  var badgeEl = document.getElementById("gallery-n");
 
   if (!DATA || !DATA.pages) {
     listEl.innerHTML = '<p class="empty">Missing data.js. Build the site with <code>python tools/pages.py</code>.</p>';
@@ -15,7 +15,7 @@
 
   // Keep the published landing page independent of the handbook's reading order.
   var firstTopic = "coordinates";
-  var state = { slug: firstTopic, stmt: null };
+  var state = { slug: firstTopic, stmt: null, fig: "" };
   var seq = 0;
   var rendered = false;
   var traceCache = Object.create(null);
@@ -261,9 +261,10 @@
     });
     var stmts = fig.stmts.filter(function (name) { return name !== "draw"; }).slice(0, 6).join(" · ");
     return (
-      '<article class="card" id="' + esc(fig.id) + '" data-prefix="' + prefix + '">' +
+      '<article class="card' + (fig.id === state.fig ? ' target' : '') +
+        '" id="' + esc(fig.id) + '" data-prefix="' + prefix + '">' +
         '<div class="card-h">' +
-          '<a class="section" href="../#manual/' + encodeURI(fig.section) + '">' + esc(fig.name) + "</a>" +
+          '<a class="section" href="#manual/' + encodeURI(fig.section) + '">' + esc(fig.name) + "</a>" +
           '<span class="name">' + esc(fig.label) + "</span>" +
           '<span class="stmts">' + esc(stmts) + "</span>" +
           '<button type="button" class="trace-toggle" disabled aria-pressed="false">源码联动</button>' +
@@ -292,26 +293,28 @@
         );
       })
       .join("");
-    // Reveal a deep-linked topic within the horizontal strip without moving the page.
-    if (tabsEl.scrollWidth > tabsEl.clientWidth) {
-      var active = tabsEl.querySelector('[aria-selected="true"]');
-      tabsEl.scrollLeft += active.getBoundingClientRect().left - tabsEl.getBoundingClientRect().left
-        - (tabsEl.clientWidth - active.offsetWidth) / 2;
-    }
+    centerTopic();
     Array.prototype.forEach.call(tabsEl.children, function (btn) {
       btn.addEventListener("click", function () {
-        state.stmt = null;
-        // The shell owns the hash; it comes straight back through onChange.
-        if (window.HelixShell) window.HelixShell.go("#gallery/" + btn.dataset.slug);
-        else {
-          state.slug = btn.dataset.slug;
-          renderTabs();
-          renderFilters();
-          renderCards();
-        }
+        window.HelixShell.go("#gallery/" + btn.dataset.slug);
       });
     });
   }
+
+  // Center the current topic in the narrow, horizontally scrolling list.
+  function centerTopic() {
+    var active = tabsEl.querySelector('[aria-selected="true"]');
+    if (tabsEl.scrollWidth > tabsEl.clientWidth) {
+      tabsEl.scrollLeft += active.getBoundingClientRect().left - tabsEl.getBoundingClientRect().left
+        - (tabsEl.clientWidth - active.offsetWidth) / 2;
+    }
+    return active;
+  }
+
+  topicsEl.addEventListener("click", function () {
+    centerTopic().focus({ preventScroll: true });
+    tabsEl.scrollIntoView({ block: "start" });
+  });
 
   function renderFilters() {
     var counts = {};
@@ -349,7 +352,7 @@
   }
 
   function renderCards() {
-    window.HelixFigures.clear();
+    window.HelixFigures.clear(listEl);
     var figs = visibleFigs();
     if (!figs.length) {
       listEl.innerHTML = '<p class="empty">这一组没有匹配的图。</p>';
@@ -361,6 +364,7 @@
       });
     }
     var page = state.slug === "all" ? "全部主题" : titleOf(state.slug);
+    topicsEl.textContent = "↑ " + page;
     counterEl.textContent =
       "显示 " + figs.length + " / " + allFigs().length + " 组 · " + page +
       (state.stmt ? " · 语句 " + state.stmt : "");
@@ -382,26 +386,10 @@
     return dup.length;
   }
 
-  function focusFig(id) {
-    var el = document.getElementById(id);
-    if (!el) return;
-    Array.prototype.forEach.call(listEl.querySelectorAll(".card.target"), function (c) {
-      c.classList.remove("target");
-    });
-    el.classList.add("target");
-    var bar = document.querySelector(".gbar");
-    el.style.scrollMarginTop = (getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + "px";
-    el.scrollIntoView({ block: "start" });
-  }
-
   /* ---------- react to the shell's view state ---------- */
 
-  function sync(s) {
-    if (s.view !== "gallery") {
-      window.HelixFigures.clear();
-      return;
-    }
-
+  function sync(s, resume) {
+    if (resume && rendered) return;
     // Old chapter-only links open at the first example of the merged section.
     var figId = s.fig;
     if (!figId && !figsOf(s.slug).length) {
@@ -418,38 +406,34 @@
       });
       if (owner) slug = owner.slug;
     }
-    var changed = slug !== state.slug || (figId && state.stmt);
-
-    if (changed) {
-      state.slug = slug;
-      state.stmt = null;
-    }
-    if (changed || !rendered) {
-      renderTabs();
-      renderFilters();
-    }
+    state.slug = slug;
+    state.fig = figId;
+    if (!resume) state.stmt = null;
+    renderTabs();
+    renderFilters();
     rendered = true;
     renderCards();
 
-    if (figId) window.requestAnimationFrame(function () { focusFig(figId); });
+    if (resume) return;
+    var target = listEl.querySelector(".card.target");
+    if (target) {
+      target.style.scrollMarginTop = document.querySelector(".gbar").offsetHeight + "px";
+      target.scrollIntoView({ block: "start" });
+    } else window.scrollTo(0, 0);
   }
-
-  badgeEl.textContent = allFigs().length;
 
   if (window.HelixTheme) {
     window.HelixTheme.onChange(function () {
       if (!rendered) return;
+      if (document.body.dataset.view !== "gallery") {
+        rendered = false;
+        return;
+      }
       var y = window.scrollY;
       renderCards();
       window.scrollTo(0, y);
     });
   }
 
-  if (window.HelixShell) {
-    window.HelixShell.onChange(sync);
-  } else {
-    renderTabs();
-    renderFilters();
-    renderCards();
-  }
+  window.HelixShell.onChange("gallery", sync);
 })();

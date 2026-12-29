@@ -18,18 +18,39 @@ const figures = new Map(window.HELIX_DATA.pages.flatMap(p => p.figs.map(f => [f.
 assert.equal(figures.size, window.HELIX_DATA.total);
 assert.equal(existsSync(join(root, "figures")), false);
 assert.equal(catalog.length, figures.size);
-const gallery = read("gallery/index.html");
-for (const [, id] of gallery.matchAll(/<option value="([^"]+)"/g)) {
+const home = read("index.html");
+const views = ["manual", "gallery", "play", "compare", "size"];
+assert.deepEqual([...home.matchAll(/<a class="seg-btn" href="#(\w+)" data-view="\1"/g)].map(m => m[1]), views);
+assert.deepEqual([...home.matchAll(/<section class="view" id="view-(\w+)" data-view="\1"/g)].map(m => m[1]), views);
+assert.equal((home.match(/id="theme-toggle"/g) ?? []).length, 1);
+assert.doesNotMatch(home, /<script [^>]*src="gallery\/(?:data|compare-data|size-data)\.js/);
+for (const [, id] of home.matchAll(/<option value="([^"]+)"/g)) {
   assert.ok(figures.has(id), "Missing editor preset: " + id);
 }
-const galleryLinks = new Set(["./gallery/#gallery/all"]);
-for (const [, view] of gallery.matchAll(/<section [^>]*data-view="([^"]+)"/g)) {
-  galleryLinks.add("./gallery/#" + view);
+
+// A published gallery bookmark should replace itself, including on a subpath.
+const legacy = read("gallery/index.html").match(/<script>([^]*?)<\/script>/)[1];
+for (const hash of ["", "#play/bar-04", "#gallery/bar/bar-04", "#paths/paths-47", "#compare", "#size"]) {
+  const url = new URL("https://example.com/project/gallery/?ref=test" + hash);
+  let dest;
+  runInNewContext(legacy, {location: {hash, search: url.search, replace(href) { dest = new URL(href, url); }}});
+  assert.equal(dest.href, "https://example.com/project/?ref=test" + (hash || "#play"));
 }
+const {route} = await import(pathToFileURL(join(root, "shell.mjs")));
+for (const hash of ["", "#manual", "#manual/spec/paths.md#直线", "#search?q=cell%2F1&topic=规范分册"]) {
+  assert.equal(route(hash).view, "manual");
+}
+for (const view of views) assert.equal(route("#" + view).view, view);
+assert.equal(route("#play/bar-04").fig, "bar-04");
+for (const hash of ["#gallery/paths/paths-47", "#paths/paths-47"]) {
+  assert.equal(route(hash).slug, "paths");
+  assert.equal(route(hash).fig, "paths-47");
+}
+const galleryLinks = new Set(["#gallery/all", ...views.map(view => "#" + view)]);
 for (const {id, slug} of catalog) {
-  galleryLinks.add("./gallery/#play/" + id);
-  galleryLinks.add("./gallery/#gallery/" + slug);
-  galleryLinks.add("./gallery/#gallery/" + slug + "/" + id);
+  galleryLinks.add("#play/" + id);
+  galleryLinks.add("#gallery/" + slug);
+  galleryLinks.add("#gallery/" + slug + "/" + id);
 }
 for (const file of ["index.html", "gallery/index.html", "gallery/styles.css", "manual.css"]) {
   for (const [, href] of read(file).matchAll(/(?:src="|href="|url\(")([^"]+)"/g)) {
@@ -47,6 +68,9 @@ const target = "#manual/charts/bar.md#比较同一个月的两项读数";
 assert.equal(manualLink(chapters, file, "#比较同一个月的两项读数"), target);
 assert.equal(manualLink(chapters, file, "../spec/data.md"), "#manual/spec/data.md");
 assert.equal(manualLink(chapters, file, "bar/rain.tsv"), "./charts/bar/rain.tsv");
+assert.equal(manualLink(chapters, file, "https://wang-q.github.io/helixlang/#play/bar-04"), "#play/bar-04");
+assert.equal(manualLink(chapters, file, "https://wang-q.github.io/helixlang/"), "#manual");
+assert.equal(manualLink(chapters, file, "https://wang-q.github.io/helixlang/gallery/tables/bar.tsv"), "./gallery/tables/bar.tsv");
 for (const [old, current] of [
   ["gallery/README.md", "INTEGRATIONS.md#在线编译"],
   ["gallery/README.md#带表格的图稿", "INTEGRATIONS.md#带表格的图稿"],
@@ -142,11 +166,14 @@ for (const [path, chapter] of chapters) {
         const href = manualLink(chapters, path, match.groups.href);
         assert.ok(href, match.groups.href);
         if (href.startsWith("#manual/")) links.push([path, href.slice(8)]);
-        else if (href.startsWith("./gallery/#")) assert.ok(galleryLinks.has(href), href);
-        else if (href.startsWith("./#search?topic=")) {
-          const topic = decodeURIComponent(href.slice("./#search?topic=".length));
+        else if (href.startsWith("#search?topic=")) {
+          const topic = decodeURIComponent(href.slice("#search?topic=".length));
           assert.ok([...chapters.values()].some(chapter => chapter.topic === topic), href);
-        } else if (href.startsWith("./")) assert.ok(existsSync(join(root, href)), href);
+        } else if (href.startsWith("#")) assert.ok(galleryLinks.has(href), href);
+        else if (href.startsWith("./")) {
+          assert.doesNotMatch(href, /^\.\/gallery\/(?:#|$)/);
+          assert.ok(existsSync(join(root, href)), href);
+        }
       }
     }
   }

@@ -30,8 +30,8 @@ function image(label, src, dimensions) {
 
 function exampleLinks(item) {
   const links = element("div", "", "example-links");
-  links.append(element("code", item.label), link("画廊", "gallery/#gallery/" + item.slug + "/" + item.id),
-               link("在线编译", "gallery/#play/" + item.id));
+  links.append(element("code", item.label), link("画廊", "#gallery/" + item.slug + "/" + item.id),
+               link("在线编译", "#play/" + item.id));
   if (item.table) {
     const table = link(item.table.split("/").at(-1), item.table);
     table.download = "";
@@ -58,7 +58,7 @@ function illustration(item) {
   return figure;
 }
 
-async function load() {
+export async function load() {
   const [catalog, reference] = await Promise.all(["catalog", "reference"].map(async name => {
     const response = await fetch(name + ".json");
     if (!response.ok) throw new Error(name + ".json: HTTP " + response.status);
@@ -215,24 +215,24 @@ async function load() {
     const params = new URLSearchParams();
     if (query.value) params.set("q", query.value);
     if (topic.value) params.set("topic", topic.value);
-    history.replaceState(null, "", params.size ? "#search?" + params : "#manual");
+    window.HelixShell.replace(params.size ? "#search?" + params : "#manual");
     lookup();
   }
 
-  function route() {
-    window.HelixFigures.clear();
+  function route({hash}, resume) {
+    if (resume) return;
+    window.HelixFigures.clear(entries);
     entries.replaceChildren();
-    const hash = location.hash;
     const reading = hash.startsWith("#manual/");
     get("lookup").hidden = reading;
     if (reading) {
       const id = decodeURIComponent(hash.slice(8));
       const target = manualSection(chapters, id);
-      if (target !== id) history.replaceState(null, "", "#manual/" + target);
+      if (target !== id) window.HelixShell.replace("#manual/" + target);
       read(target);
     } else {
       document.title = "HelixLang · 手册";
-      const params = new URLSearchParams(hash.split("?")[1]);
+      const params = new URLSearchParams(hash.slice("#search?".length));
       query.value = params.get("q") ?? "";
       topic.value = params.get("topic") ?? "";
       lookup();
@@ -243,12 +243,5 @@ async function load() {
   query.addEventListener("input", update);
   topic.addEventListener("change", update);
   query.form.addEventListener("submit", event => event.preventDefault());
-  window.addEventListener("hashchange", route);
-  get("notice").hidden = true;
-  route();
+  window.HelixShell.onChange("manual", route);
 }
-
-load().catch(error => {
-  get("notice").hidden = false;
-  get("notice").textContent = "Could not load the handbook: " + error.message;
-});
