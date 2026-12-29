@@ -61,7 +61,7 @@ $ cargo test --locked --test tips -- --exact the_default_head_is_the_triangle_th
 | 规范、指南或案例中的图稿 | [更新并复核插图清单](figures.md#更新页面和画廊) | 按图名预览改动，确认读到的表和列 |
 | 内置库、导入或求值 | `cargo test --locked --test imports --test standard_library --test expr_work` | 受影响的图形测试。改动库文件后重新构建用来测量的程序 |
 | 分组或数值列 | `cargo test --locked --test grouped_series --test groups_library --test columns` | 上限或吞吐量变化时另跑[规模回归](hxs-libraries.md#数据图规模回归) |
-| 散点写出 | `cargo test --locked --test scatter_export --test cli` | 默认矢量、显式位图、缺少 PNG 特性和[跨格式像素](rendering.md#跨格式像素检查) |
+| 散点写出 | `cargo test --locked --test scatter_export --test cli` | [矢量与混合导出](large-data-graphics.md#散点层的混合导出)、[跨格式像素](rendering.md#跨格式像素检查)。用 `cargo test --locked --no-default-features --test scatter_export` 检查缺少 PNG 特性时的诊断 |
 | 图例提取、图号或表格绑定 | `python3 -m unittest discover -s tools -p 'test_gallery.py'` | 索引改动另跑 `test_pages.py`，站点改动按[构建与核对](gallery.md#构建与核对)检查浏览器 |
 
 多个 Rust 目标可在一次命令里并列写出 `--test`。输出较长时把日志留在 `out/`，先查失败的目标、第一条诊断、预期值和实际值。
@@ -75,6 +75,7 @@ $ cargo test --locked --test tips -- --exact the_default_head_is_the_triangle_th
 | 绑定、闭包、作用域、数组和图表列 | [跨宿主](../../tests/expr_host/main.rs)、[表达式](../../tests/expressions.rs)、[图表](../../tests/chart.rs) |
 | 绘图参数、图块和坐标列 | [参数绑定](../../src/syntax/parse/slots.rs)、[图块](../../tests/pic.rs)、[数据列](../../tests/point_columns.rs) |
 | 刻度、取点、分面、共用图例、纸张与屏幕主题、论文图的独立读数 | [数值轴](../../tests/chart_axes.rs)、[面板](../../tests/panels.rs)、[主题](../../tests/themes.rs)、[整图](../../tests/plot_examples.rs) |
+| 统计精度、首个错误行与工作额度 | [换序和工作额度](large-data-graphics.md#换序和工作额度)、[网格间距与插值](large-data-graphics.md#区间裁剪)、[与 tva 核对统计量](hosts.md#与-tva-核对统计量) |
 | [路径几何](../spec/ir.md#路径几何)、零长段、切线与箭头落点 | [geom](../../tests/geom.rs)、[arrows](../../tests/arrows.rs)、[tips](../../tests/tips.rs) |
 | 字盒、字面、混排和折行 | [metrics](../../tests/metrics.rs)、[cut](../../tests/cut.rs)、[row](../../tests/row.rs) |
 | SVG 的图元、公式、线型、填充、弧方向、空格与路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs) |

@@ -106,6 +106,11 @@ $ target/release/hxs out/panels/risk.hxs --work-limit 1000000 --profile
 [人数查询函数](../../library/stat/survival.hxs)先放查询记录再放随访记录，按时间稳定排序后反向扫描。相同时刻先访问随访记录，因而查询取到该时刻刚开始时的人数。在最晚一条记录之后，初始人数是零。
 随访记录有 N 条、查询有 T 个时，排序的输入长度为 N + T，排序后只扫一遍。观察到的计量值包含求值器对内置排序的收费，不能把次数表直接当作比较次数。
 
+要单独量字段检查的开销，把 `library/stat/survival.hxs` 复制到入口旁，改用 `import("./survival.hxs") as @plot;`，
+将 `@plot:stat:km` 和 `@plot:stat:risk` 分别改为 `@plot:km` 和 `@plot:risk`。
+取 1,024 行时，先用 `all` 检查每行七个键值对的形状，再取 `time` 和 `risk`，共扣 415,190 个单位。
+若在 `reduce` 的每一步检查一个键值对并更新 `[time,risk]`，返回值相同，扣费增至 563,701。两次都只导入这一个文件。
+
 ### 增加行数和面板数
 
 把下列入口存为 `out/panels/facets.hxs`，运行 `target/release/hxs out/panels/facets.hxs --work-limit 1000000 --profile -o out/panels/facets.svg`。

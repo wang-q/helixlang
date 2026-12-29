@@ -73,11 +73,11 @@ assert!(result.is_ok());
 
 用 `table::read_columns` 读入[数值表](HELIXLANG.md#294-从-tsv-读表)，把
 `Var::Columns("samples".into(), columns)` 放在顶层输入的 `samples` 键下。
-没有指定 `error` 或 `low`、`high` 时，一个有可见点的内置标记系列生成一个 `Item::Markers(batch)`。
-图例仍单独绘制。整批共用一条来源，`Figure.items.len()` 只计一次。
+数值表散点使用内置标记。未指定 `error` 或 `low`、`high` 时，同一系列中半径大于零的点合为一个 [`Item::Markers(batch)`](spec/ir.md#绘制次序和画框)。
+整批共用一条来源，图例仍单独绘制。若所有点的半径都为零，省去这一批。
 
 `batch.centers()` 返回按绘制顺序排列的中心切片，已包含外层变换。
-需要轮廓时遍历 `batch.paths()`，普通轮廓得到 `Item::Path`，指定半径、填色、面积或连续颜色的圆点得到 `Item::Circle`。半径为零的行不在批中。
+需要轮廓时遍历 `batch.paths()`，普通轮廓得到 `Item::Path`，指定半径、填色、面积或连续颜色的圆点得到 `Item::Circle`。
 重复坐标要逐次绘制，合并填充会改变半透明标记重叠处的颜色。
 指定对称误差列或成对的绝对端点时，编译器仍按行交替放置误差线和标记。
 数值轴有[视窗](spec/chart.md#只裁切数据的视窗)时，在 `Item::Clip` 的子项中找散点批次。批次保留视窗外的点。
@@ -1012,6 +1012,9 @@ let options = CompileOptions {
 let result = options.execute(src, &Vars::new(), Font::builtin()).unwrap();
 let bytes = pdf::to_pdf(&result.figure).unwrap();
 ```
+
+按绘制次序读取 `result.figure.items` 中两批[散点标记](#数值散点的图元)的 `raster_scale()`，
+蓝色点返回 `Some(2)`，橙色点返回 `Some(3)`。写出 PDF 后仍能用 `centers()` 读取两批点在图上的位置。
 
 ### 局部栅格化与印刷尺寸
 
