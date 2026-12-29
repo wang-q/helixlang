@@ -963,6 +963,37 @@ fn dna_backbones_alternate_in_front_of_the_base_pairs() {
 }
 
 #[test]
+fn dna_groove_braces_share_the_purple_peak_as_the_phase_changes() {
+    use geom::Seg::Cubic;
+
+    let source = include_str!("../docs/tutorials/dna-double-helix.hxs");
+    for (lag, peak) in [("3/8", 467.5), ("1/4", 425.0)] {
+        let fig =
+            compile(&source.replace("3/8 as @lag", &format!("{lag} as @lag"))).unwrap();
+        let mut spans = Vec::new();
+        for item in &fig.items {
+            let Some(path) = geom::resolve(item) else {
+                continue;
+            };
+            if let [Cubic { p0, .. }, .., Cubic { p3, .. }] = path.segs[..]
+                && p0.y > 100.0
+                && p0.y == p3.y
+            {
+                spans.push((p0.x, p3.x));
+            }
+        }
+        assert_eq!(spans, [(340.0, peak), (peak, 680.0)]);
+        for (name, (left, right)) in
+            ["minor groove", "major groove"].into_iter().zip(spans)
+        {
+            assert!(fig.items.iter().any(|item| matches!(
+                item, Item::Text { text, pos, .. } if text == name && pos.x == (left + right) / 2.0
+            )));
+        }
+    }
+}
+
+#[test]
 fn dna_turn_bracket_aligns_with_two_troughs_and_encloses_ten_pairs() {
     use geom::Seg::{Cubic, Line};
 

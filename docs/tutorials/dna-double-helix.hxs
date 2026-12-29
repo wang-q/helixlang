@@ -22,9 +22,9 @@ q(\mathbf{3}^{\prime}) as @three;
 q(\mathbf{5}^{\prime}) as @five;
 [[0,"#264653",@three,@five],[@lag,"#6d597a",@five,@three]] as @strands;
 
-page options(bbox=[[-65,-280],[@length+205,200]]);
+page options(bbox=[[-65,-292],[@length+205,200]]);
 draw group(depth=-2) {
-    draw rect([-65,-280],[@length+205,200],stroke="none",fill="#ffffff");
+    draw rect([-65,-292],[@length+205,200],stroke="none",fill="#ffffff");
 }
 
 // u is measured in turns. The same angle determines the height and the depth.
@@ -67,7 +67,7 @@ each range(0,count(@bases)) as @i {
     @height(@u,@lag) as @b;
     (@a+@b)/2 as @mid;
     // The normalized mean depth is the sine at the halfway phase.
-    0.3*(1-sin(@angle(@u,@lag/2))) as @fade;
+    0.18*(1-sin(@angle(@u,@lag/2))) as @fade;
     each [[@a,@base],[@b,lookup(@partner,@base)]] as [@y,@letter] {
         draw line([@x,@y],[@x,@mid+0.1*(@y-@mid)],width=9.5,
             stroke=mix(lookup(@ink,@letter),"#ffffff",@fade));
@@ -77,14 +77,17 @@ each range(0,count(@bases)) as @i {
 options(face="serif",size=26,color="#161616",anchor="center") as @label;
 options(style=@label,color="#555555") as @note;
 options(width=1.5,stroke="#929292") as @leader;
-each [[1+@lag/2,"minor groove"],[2.5+@lag/2,"major groove"]] as [@u,@name] {
-    @pitch*@u as @x;
-    draw line([@x,0.75*@radius],[@x,145],style=@leader);
-    draw text([@x,169],@name,style=@note);
+// Mark the two openings between consecutive peaks of the upper outline.
+each [[1,1+@lag,"minor groove"],[1+@lag,2,"major groove"]] as [@a,@b,@name] {
+    @pitch*@a as @l;
+    @pitch*@b as @r;
+    @radius+14 as @edge;
+    draw brace([@l,@edge],[@r,@edge],amplitude=21,stroke="#747474",width=1.8);
+    draw text([(@l+@r)/2,163],@name,style=@note,size=22);
 }
 1.3*@nm as @x;
 draw line([@x,@height(@x/@pitch,0)-12],[@x,-145],style=@leader);
-draw text([@x,-163],"sugar-phosphate backbone",style=@note,size=25);
+draw text([@x,-169],"sugar-phosphate backbone",style=@note,size=25);
 
 // The second and third teal troughs fall exactly between adjacent base pairs.
 1.5*@pitch as @x0;
@@ -99,12 +102,12 @@ draw line([@length+100,-@radius],[@length+100,@radius],
     style=@dimension,arrow=tip("Bar",at="both",width=10));
 draw text([@length+116,0],fmt("%() nm",2*@radius/@nm),anchor="west",style=@label);
 
-each [[@length/2-420,"A","T","adenine-thymine"],[@length/2+40,"G","C","guanine-cytosine"]]
-        as [@x,@left,@right,@description] {
-    each [[@x,@left],[@x+32,@right]] as [@xx,@key] {
-        lookup(@ink,@key) as @c;
-        draw rect([@xx,-250],[@xx+30,-230],fill=@c,stroke=mix(@c,"#000000",0.35),width=1.5);
+// For each sample pair, place the letters and names beside their own strokes.
+each [[@length/2-206,"A","adenine","T","thymine"],[@length/2+78,"G","guanine","C","cytosine"]]
+        as [@x,@a,@topName,@b,@bottomName] {
+    each [[-221,@a,@topName],[-259,@b,@bottomName]] as [@y,@base,@name] {
+        draw line([@x,@y-17],[@x,@y+17],width=11,stroke=lookup(@ink,@base));
+        draw text([@x+26,@y],fmt("[%()]{cut=bold}",@base),style=@label,size=24);
+        draw text([@x+47,@y],@name,style=@label,anchor="west",size=24);
     }
-    draw text([@x+76,-240],fmt("[%(@left)-%(@right)]{cut=bold}  %(@description)"),
-        style=@label,anchor="west");
 }
