@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+- Draw a [DNA double helix](docs/tutorials/dna-double-helix.md) with cubic
+  curves and use group depth to alternate which strand passes in front.
 - Use `dist:` and `stat:` in HXS for probability distributions, seeded
   samples, statistics and hypothesis tests. The [QQ and histogram example](docs/charts/quantiles.md#直方图和-qq-图共用一份样本)
   draws both panels from the same sample. Regression examples now compute

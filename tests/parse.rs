@@ -95,7 +95,7 @@ fn tutorial_examples_compile_and_excerpts_match_the_drawings() {
         assert_eq!(standalone, 1, "{}", doc.display());
         lessons += 1;
     }
-    assert_eq!(lessons, 5, "expected five illustrated lessons");
+    assert_eq!(lessons, 6, "expected six illustrated lessons");
 }
 
 #[test]

@@ -1,5 +1,4 @@
-//! Check the source, prose and preview of each tutorial. The five drawings
-//! adapted from TikZ and the nwr tree also have geometric checks below.
+//! Check tutorial sources, previews and the geometry described in the prose.
 //! The runnable excerpts are checked separately in tests/parse.rs.
 
 use std::path::{Path, PathBuf};
@@ -906,6 +905,61 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
         entry.x,
         west - cut
     );
+}
+
+#[test]
+fn dna_backbones_alternate_in_front_of_the_base_pairs() {
+    let fig = compile(include_str!("../docs/tutorials/dna-double-helix.hxs")).unwrap();
+    let mut strands = Vec::new();
+    let mut rungs = Vec::new();
+    for (index, item) in fig.items.iter().enumerate() {
+        let Some(style) = item.style() else { continue };
+        match style.width {
+            13.5 => {
+                let path = geom::resolve(item).unwrap();
+                let ends = geom::arrow_ends(&path).unwrap();
+                strands.push((
+                    index,
+                    ends.start.tip.x..ends.end.tip.x,
+                    style.stroke.unwrap().hex(),
+                ));
+            }
+            9.5 => {
+                let path = geom::resolve(item).unwrap();
+                let [geom::Seg::Line { a, b }] = path.segs[..] else {
+                    panic!("Each base is one straight segment");
+                };
+                assert_eq!(a.x, b.x);
+                rungs.push((index, a, b));
+            }
+            _ => {}
+        }
+    }
+
+    // Half a rise at each end, a tenth of the projected length left open.
+    assert_eq!(rungs.len(), 2 * 31);
+    let (pairs, _) = rungs.as_chunks::<2>();
+    for (i, &[(_, a, b), (_, c, d)]) in pairs.iter().enumerate() {
+        let turns = (i as f32 + 0.5) / 10.0;
+        let height = |lag: f32| 100.0 * (std::f32::consts::TAU * (turns - lag)).cos();
+        assert!((a.x - (17.0 + 34.0 * i as f32)).abs() < 1e-3);
+        assert_eq!(a.x, c.x);
+        assert!((a.y - height(0.0)).abs() < 1e-3);
+        assert!((c.y - height(0.375)).abs() < 1e-3);
+        assert!(((b.y - d.y) - 0.1 * (a.y - c.y)).abs() < 1e-3);
+    }
+
+    // The first crossing is 3/16 of a turn in. The next is half a turn later.
+    assert_eq!(strands.len(), 2 * 7);
+    for i in 0..6 {
+        let x = 63.75 + 170.0 * i as f32;
+        let mut crossing = strands.iter().filter(|(_, span, _)| span.contains(&x));
+        let (back, _, _) = crossing.next().unwrap();
+        let (front, _, ink) = crossing.next().unwrap();
+        assert!(crossing.next().is_none());
+        assert!(*back < rungs[0].0 && *front > rungs.last().unwrap().0);
+        assert_eq!(ink, if i % 2 == 0 { "#264653" } else { "#6d597a" });
+    }
 }
 
 #[test]

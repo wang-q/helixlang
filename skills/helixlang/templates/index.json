@@ -587,6 +587,26 @@
    ]
   },
   {
+   "file": "templates/full-dna-double-helix.hxs",
+   "covers": "整份版面",
+   "source": "docs/tutorials/dna-double-helix.hxs",
+   "line": 1,
+   "lock": "tutorial",
+   "fig": "dna-double-helix",
+   "statements": [
+    "as",
+    "page",
+    "draw",
+    "group",
+    "rect",
+    "each",
+    "curve",
+    "math",
+    "line",
+    "text"
+   ]
+  },
+  {
    "file": "templates/full-nwr-common.hxs",
    "covers": "整份版面",
    "source": "docs/tutorials/nwr-common.hxs",

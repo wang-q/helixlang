@@ -1,0 +1,105 @@
+// 出处：docs/tutorials/dna-double-helix.hxs（整份文件，逐字复制）
+// DNA double helix. Original design by Petar Veličković.
+// CeTZ reference: https://diagrams.janosh.dev/dna-double-helix
+// Copyright (c) 2021 Janosh Riebesell (MIT, see LICENSE).
+// This HXS version splits the curves analytically at the near/far boundaries.
+
+// The helix axis is horizontal. One turn spans 10 base pairs in this diagram.
+str:split("ATGCGATTACAGGCTTACGATCGGATCCTAG","") as @bases;
+[["A","T"],["T","A"],["C","G"],["G","C"]] as @partner;
+[["A","#e76f51"],["T","#e9c46a"],["G","#2a9d8f"],["C","#457b9d"]] as @ink;
+
+// One nanometre corresponds to 100 logical pixels.
+100 as @nm;
+@nm as @radius;
+0.34*@nm as @rise;
+10 as @perTurn;
+@perTurn*@rise as @pitch;
+3/8 as @lag;
+count(@bases)/@perTurn as @turns;
+count(@bases)*@rise as @length;
+
+q(\mathbf{3}^{\prime}) as @three;
+q(\mathbf{5}^{\prime}) as @five;
+[[0,"#264653",@three,@five],[@lag,"#6d597a",@five,@three]] as @strands;
+
+page options(bbox=[[-65,-280],[@length+205,200]]);
+draw group(depth=-2) {
+    draw rect([-65,-280],[@length+205,200],stroke="none",fill="#ffffff");
+}
+
+// u is measured in turns. The same angle determines the height and the depth.
+((u,s)=>rad(360*(@u-@s))) as @angle;
+((u,s)=>@radius*cos(@angle(@u,@s))) as @height;
+// Move h turns along the tangent to form a cubic control point.
+((u,s,h=0)=>{
+    @angle(@u,@s) as @a;
+    [@pitch*(@u+@h), @radius*(cos(@a)-rad(360*@h)*sin(@a))]
+}) as @tangent;
+
+// Cut at the exact zeros of sin(angle). Each half-turn is one continuous curve.
+8 as @pieces;
+each @strands as [@s,@color,@start,@end] {
+    each range(int(floor(-2*@s)),int(ceil(2*(@turns-@s)))) as @k {
+        max(0,@s+@k/2) as @a;
+        min(@turns,@s+(@k+1)/2) as @b;
+        (@b-@a)/@pieces as @step;
+        flat_map(range(0,@pieces),i=>{
+            @a+@i*@step as @u;
+            [@tangent(@u,@s,h=@step/3), @tangent(@u+@step,@s,h=-@step/3),
+             @tangent(@u+@step,@s)]
+        }) as @controls;
+        @k%2==0 as @front;
+        draw group(depth=if(@front,1,-1)) {
+            draw curve(concat([@tangent(@a,@s)],@controls),width=13.5,cap="round",
+                stroke=if(@front,@color,mix(@color,"#ffffff",0.48)));
+        }
+    }
+    draw math([-20,@height(0,@s)],@start,anchor="east",size=28,color=@color);
+    draw math([@length+20,@height(@turns,@s)],@end,anchor="west",size=28,color=@color);
+}
+
+// Both halves share a depth cue. Leave the central 10% of the rung open.
+each range(0,count(@bases)) as @i {
+    item(@bases,@i) as @base;
+    (@i+0.5)/@perTurn as @u;
+    @pitch*@u as @x;
+    @height(@u,0) as @a;
+    @height(@u,@lag) as @b;
+    (@a+@b)/2 as @mid;
+    // The normalized mean depth is the sine at the halfway phase.
+    0.3*(1-sin(@angle(@u,@lag/2))) as @fade;
+    each [[@a,@base],[@b,lookup(@partner,@base)]] as [@y,@letter] {
+        draw line([@x,@y],[@x,@mid+0.1*(@y-@mid)],width=9.5,
+            stroke=mix(lookup(@ink,@letter),"#ffffff",@fade));
+    }
+}
+
+options(face="serif",size=26,color="#161616",anchor="center") as @label;
+options(style=@label,color="#555555") as @note;
+options(width=1.5,stroke="#929292") as @leader;
+each [[1+@lag/2,"minor groove"],[2.5+@lag/2,"major groove"]] as [@u,@name] {
+    @pitch*@u as @x;
+    draw line([@x,0.75*@radius],[@x,145],style=@leader);
+    draw text([@x,169],@name,style=@note);
+}
+1.3*@nm as @x;
+draw line([@x,@height(@x/@pitch,0)-12],[@x,-145],style=@leader);
+draw text([@x,-163],"sugar-phosphate backbone",style=@note,size=25);
+
+options(stroke="#555555",width=2,arrow=tip("Bar",at="both",width=10)) as @dimension;
+draw line([@pitch,-145],[2*@pitch,-145],style=@dimension);
+draw text([1.5*@pitch,-169],
+    fmt("one turn: %(:.1) nm, %() base pairs",@pitch/@nm,@perTurn),style=@label);
+draw line([@length+100,-@radius],[@length+100,@radius],style=@dimension);
+draw text([@length+116,0],fmt("%() nm",2*@radius/@nm),anchor="west",style=@label);
+
+each [[@length/2-420,"A","T","adenine-thymine"],[@length/2+40,"G","C","guanine-cytosine"]]
+        as [@x,@left,@right,@description] {
+    each [[@x,@left],[@x+32,@right]] as [@xx,@key] {
+        lookup(@ink,@key) as @c;
+        draw rect([@xx,-250],[@xx+30,-230],fill=@c,stroke=mix(@c,"#000000",0.35),width=1.5);
+    }
+    draw text([@x+76,-240],fmt("[%(@left)-%(@right)]{cut=bold}  %(@description)"),
+        style=@label,anchor="west");
+}
