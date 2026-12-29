@@ -23,7 +23,7 @@ const DIRECTIVES = new Set('draw layer page'.split(' '));
 const HEADS = new Set([...DIRECTIVES, 'each', '_', 'true', 'false', 'null', 'Inf', 'NaN', 'not']);
 const SHAPES = new Set((
   'line curve spline bend parabola brace arc wedge rect circle ellipse chart grid ' +
-  'text math point meet tree group paths edges row svg usepic project boolean'
+  'text math chem point meet tree group paths edges row svg usepic project boolean'
 ).split(' '));
 const NO_INK = new Set((
   'stroke fill width dash dashexpand pattern cap join ' +
@@ -75,7 +75,7 @@ function checkLabels(masked, strings, report) {
     for (const token of body.matchAll(/@?\w+|"[^"]*"|[^\s]/g)) {
       const word = token[0], i = token.index;
       if (depth === 0 && SHAPES.has(word) && /^\s*\(/.test(body.slice(i + word.length))) {
-        if (receiver || !['text', 'math', 'row'].includes(word)) break;
+        if (receiver || !['text', 'math', 'chem', 'row'].includes(word)) break;
         receiver = word;
         lastPositional = null;
       }
@@ -193,7 +193,7 @@ export function lintText(text) {
     for (const m of code.matchAll(/\b[\p{L}_][\p{L}\p{N}_]*@\d+\.\d+/gu)) {
       add(idx, m.index + m[0].indexOf('@'), 'Set color opacity with `alpha("warm",0.5)`');
     }
-    const tuple = code.match(/\b(?:circle|ellipse|point|line|grid|rect|curve|spline|text|math|row|chart|edges)\s*\(\s*\(\s*[+-]?\d+(?:\.\d+)?\s*,/);
+    const tuple = code.match(/\b(?:circle|ellipse|point|line|grid|rect|curve|spline|text|math|chem|row|chart|edges)\s*\(\s*\(\s*[+-]?\d+(?:\.\d+)?\s*,/);
     if (tuple) add(idx, tuple.index + tuple[0].lastIndexOf('('), 'Write a point as `[x,y]`');
     for (const m of code.matchAll(UNIT)) {
       add(idx, m.index, `Use pixels instead of \`${m[0]}\` in an expression (1 cm = 60)`);
@@ -224,6 +224,8 @@ const CASES = [
   ['# comment', 'draw circle([0,0],10);\n# comment\n', 'E'],
   ['unit', 'draw line([0,0],[5mm,0]);\n', 'E'],
   ['TikZ', '\\draw (0,0) -- (1,0);\n', 'E'],
+  ['chemical condition', 'draw chem([0,0],"N2 + 3H2 <=>[Fe][heat] 2NH3");', null],
+  ['fill on chemistry', 'draw chem([0,0],"H2O", fill="bg");', 'E'],
   ['fill on text', 'draw text([0,0],"a", fill="bg");\n', 'E'],
   ['text opacity', 'draw text([0,0],"a", opacity=0.5);\n', 'E'],
   ['piped text opacity', 'draw [0,0]\n | text("a",\n    opacity=0.5);', 'E'],

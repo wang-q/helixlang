@@ -194,6 +194,11 @@ class GalleryPages(unittest.TestCase):
 
 
 class DrawingTags(unittest.TestCase):
+    def test_chemistry_is_a_drawing_in_both_forms(self):
+        self.assertEqual(statements_of('draw chem([0,0],"H2O");'), ["draw", "chem"])
+        self.assertEqual(statements_of('draw row([0,0],[chem("Ag+")]);'),
+                         ["draw", "row", "chem"])
+
     def test_file_imports_get_one_tag_before_the_drawing(self):
         code = """// import("ignore.hxs")
         import("plot.hxs") as @plot;

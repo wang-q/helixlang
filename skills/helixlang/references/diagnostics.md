@@ -39,7 +39,7 @@
 | `Color channels and opacity must be between 0 and 1` | §2.3 | `opacity=1.1` 或 `alpha("warm",1.1)` 超出范围 | 取 0 到 1，含两端。要限制输入可写 `opacity=@a \| clamp(0,1)` |
 | `` `line` requires at least two coordinates. Found 1. `` | §2.2 | 只写了一个绝对坐标 | 再给一个终点，如 `draw line([1,1],[3,4]);` |
 | `` `edges` requires at least one valid arm `` | §2.2 | 终点数组为空 | `draw edges([0,0],[[10,10]]);` |
-| `` `row` requires at least one text or math piece `` | §2.5 | 段落数组为空 | `draw row([0,0],["正文",math(q(\alpha))]);` |
+| `` `row` requires at least one piece of text or a formula `` | §2.5 | 段落数组为空 | `draw row([0,0],["正文",math(q(\alpha))]);` |
 | `Row piece 1 requires text` | §2.5 | 给 `row` 的段直接传了整数 | `3 as @n; draw row([0,0],[str(@n)]);` |
 | `SVG path: expected a number` | [SVG 路径](spec/paths.md#svg-路径数据)、§6 | 路径命令缺少数值参数 | 对照 `draw svg("M0 0 L2 3");` 检查坐标对。若位置指向 `@d`，检查该变量保存的路径文本 |
 | `` `each` requires an array, got int `` | §2.10.2 | 把次数直接交给循环 | `each range(3) as @i { … }` 得到 0、1、2 |
@@ -52,11 +52,11 @@
 
 | 消息 | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
-| `has no stroke` | `src/compile/style/mod.rs` | 在 `text` / `math` / `row` 上写了 `stroke`、`width`、`dash`、`cap`、`join`… | 字没有描边；要框就写 `draw rect([0,0], size=[50,24], text="A");` |
-| `has no face` | `src/compile/style/mod.rs` | 同一批语句上写了 `fill`、`pattern`、`shading` | 单条 `text` 或 `math` 可用 `bg=true` 垫色。`row` 需要另画矩形 |
+| `has no stroke` | `src/compile/style/mod.rs` | 在 `text` / `math` / `chem` / `row` 上写了 `stroke`、`width`、`dash`、`cap`、`join`… | 字没有描边；要框就写 `draw rect([0,0], size=[50,24], text="A");` |
+| `has no face` | `src/compile/style/mod.rs` | 同一批语句上写了 `fill`、`pattern`、`shading` | 单条 `text`、`math` 或 `chem` 可用 `bg=true` 垫色。`row` 需要另画矩形 |
 | `` `tree` branches are open segments and have no face to fill `` | `src/compile/resolve/tree.rs` | 树枝是开路径，不接受面填充、图案或绕数规则 | 删除 `fill`、`pattern`、`shading`、`fillrule` |
 | `` `page` removes the whole figure `` | `src/compile/scene/frame.rs` | 左沿在右沿右边，或与右沿重合 | 让 `left < right`，保留正宽的纸张 |
-| `` Text and math do not accept `opacity` `` | `src/syntax/parse/` | 字没有 `opacity` 这个键 | 写成 `color=alpha("text",0.5)` |
+| `` Text and formulas do not accept `opacity` `` | `src/syntax/parse/` | 字没有 `opacity` 这个键 | 写成 `color=alpha("text",0.5)` |
 | `` No color named `lime` `` | `src/compile/style/mod.rs` | 颜色名拼错，接近已知名字时会提示 | 对着 `references/palette.md` 的 28 个名字用 |
 | `has no path`（`tips` 一类） | §2.5 的表 | 在字上写了只属于路径的键 | 删掉，或换一条真的路径语句 |
 
@@ -82,6 +82,7 @@
 
 | 消息 | 出处 | 说明 |
 | --- | --- | --- |
+| `Chemical notation at byte …` | [化学记号](spec/HELIXLANG.md#化学式与反应方程式) | 从求值后字符串的第 0 字节起定位。检查括号、电荷和分隔加号两边的空格 |
 | `Formula typesetting failed: …` | §6 | ratex 排不了这段 LaTeX（`\text{}`、`\color{}`、`\Huge`、括号不配对）。**没有自动改法**：要么把公式换成子集内的写法，要么拆成 `text` + `math` 两段 |
 | 图能编译、但位置不对 | — | 编译器不报。按「后画压先画」「坐标是算出来的」两条自查：先看 `layer`，再看是不是把 `hv` 与 `vh` 的方向弄反了 |
 | 花括号的尖朝错了一边 | — | `brace` 的尖默认朝起点到终点的左法向。用 `amplitude=-16` 换到另一侧。尖高不能为零 |

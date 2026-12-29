@@ -23,7 +23,7 @@ from handbook import ROOT, anchor, chapters, headings, title
 DIRECTIVES = set("import draw each layer page".split())
 CONSTRUCTORS = set(
     """line curve spline bend parabola brace row arc wedge rect circle ellipse grid
-       text math point meet tree chart group edges paths svg boolean project usepic""".split()
+       text math chem point meet tree chart group edges paths svg boolean project usepic""".split()
 )
 TOKEN = re.compile(
     r"""//[^\n]*|q\((?:\\[\s\S]|[^\\)])*\)|@?(?:"[^"]*"|'[^']*'|\w+)|=>|\S"""

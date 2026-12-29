@@ -121,8 +121,9 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 5. `"a"` 引用图形，`@a` 读变量。`xy("a","b") | offset([10,0])` 取 a 的横坐标和 b 的纵坐标，再右移 10。路径先横后竖写 `draw line("a",hv("b"));`，先竖后横写 `draw line("a",vh("b"));`。
 6. 后画的图元覆盖前面的图元。`layer` 控制分层。裁切组写 `draw group(clip="窗") { … }`。
 7. `line` 连接一串点。`close=true` 把末点接回起点。多条子路径共用一个填充面时可用 `paths`。
-8. `text`、`math`、`row` 用 `color`、`size`、`anchor` 设置字色、字号和位置，不能用 `stroke` 或 `fill`。
-   `text` 和 `math` 可用 `bg=true` 垫底色，形状内的字号用 `font`。
+8. `text`、`math`、`chem`、`row` 用 `color` 和 `size` 设置字色与字号，不能用 `stroke` 或 `fill`。
+   前三种可用 `anchor` 对齐、`bg=true` 垫底色，形状内的字号用 `font`。
+   化学式写 `chem([0,0],"H2O")`，混排时写 `chem("H2O")`，见[反应方程式](templates/37-chem.hxs)。
 9. `color=alpha("text_dim",0.4)` 把文字不透明度设为 0.4。`math` 只收 LaTeX 子集，拒绝 `\text{}`、`\color{}` 和字号命令。
    矩阵、`cases` 与 `aligned` 里用 `&` 分列、`\\` 分行，不收 `\cr`。
 10. 纸张默认按图元范围确定。固定尺寸时先写 `page options(bbox=[[0,0],[800,540]]);`。

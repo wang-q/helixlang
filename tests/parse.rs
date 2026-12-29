@@ -180,7 +180,7 @@ fn parses_grammar_manual_examples() {
         (include_str!("../docs/spec/output.md"), 2),
         (include_str!("../docs/spec/ir.md"), 1),
         (include_str!("../docs/spec/rendering.md"), 1),
-        (include_str!("../docs/spec/text.md"), 13),
+        (include_str!("../docs/spec/text.md"), 14),
         (include_str!("../docs/spec/paths.md"), 75),
         (include_str!("../docs/spec/projection.md"), 7),
         (include_str!("../docs/spec/nodes.md"), 57),

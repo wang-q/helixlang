@@ -87,6 +87,7 @@ TARGETS = [
     ("pipe", "coordinates", "pipe-label"),
     ("draw", "nodes", "text-value"),
     ("import", "programs", "standard-marks"),
+    ("chem", "text", "chemical-equations"),
 ]
 
 # These directives and constructors are illustrated in a larger example or
@@ -243,7 +244,7 @@ def palette_md(palette_src):
         "## 三条用法",
         "",
         "1. 用 `alpha(\"match\",0.16)`、`alpha(\"miss\",0.09)` 指定颜色的不透明度。",
-        '   `text`、`math`、`row` 用 `color=alpha("accent",0.5)` 调整字色的不透明度。',
+        '   `text`、`math`、`chem`、`row` 用 `color=alpha("accent",0.5)` 调整字色的不透明度。',
         '2. `bg=true` 等价于 `bg="bg"`。`bg="warm"` 给文字换一块暖色底。',
         '3. 十六进制色写成带引号的 `"#rrggbb"` 或 `"#rrggbbaa"`。',
         "",
@@ -400,8 +401,8 @@ def main():
                     write(path, svg, False, drift)
         else:
             head = (
-                "// 出处：%s:%d（规范里的例子）\n"
-                "// 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。\n"
+                "// From %s:%d (standalone specification example)\n"
+                "// tools/selftest.mjs checks compilation only. There is no golden SVG.\n"
             ) % (b["source"], b["line"])
         body = head + b["code"] + "\n"
         write(SKILL / "templates" / name, body, args.check, drift)

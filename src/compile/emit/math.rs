@@ -20,10 +20,12 @@ impl Compiler<'_> {
         let line = stmt.line();
         let pos = self.point(at, xf, line);
         let mut keys = self.keys(keys.clone());
-        self.no_opacity(&mut keys, "`math`");
-        self.no_zigzag(&mut keys, "`math`");
-        self.no_shadow(&mut keys, "`math`");
-        self.no_fading(&mut keys, "`math`");
+        // Both math and chem produce the same formula statement.
+        let subject = "A formula";
+        self.no_opacity(&mut keys, subject);
+        self.no_zigzag(&mut keys, subject);
+        self.no_shadow(&mut keys, subject);
+        self.no_fading(&mut keys, subject);
         let (anchor, valign) = keys.anchor(&mut self.diags);
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
@@ -44,8 +46,8 @@ impl Compiler<'_> {
         } else {
             MathStyle::Display
         };
-        let paint = self.resolve_words(&mut keys, "`math`");
-        self.no_ends(&paint, line, "`math`");
+        let paint = self.resolve_words(&mut keys, subject);
+        self.no_ends(&paint, line, subject);
         match math::typeset(latex, size, color, style) {
             Ok(set) => {
                 // The anchor names a point of the measured box: the

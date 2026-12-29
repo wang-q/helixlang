@@ -115,7 +115,7 @@ for (const [, name, expr] of guide.matchAll(/^\| `(\w+)` \| `([a-z]+\([^`]*)` \|
   }
   constructors.add(name);
 }
-say(constructors.size === 26, 'All drawing constructors in references/syntax.md');
+say(constructors.size === 27, 'All drawing constructors in references/syntax.md');
 
 const files = readdirSync(TPL).filter((f) => f.endsWith('.hxs')).sort();
 const index = JSON.parse(readFileSync(join(TPL, 'index.json'), 'utf8')).templates;

@@ -782,7 +782,7 @@ impl Compiler<'_> {
                 line: k.line,
                 col: k.col,
                 msg: format!(
-                    "{subject} has no `opacity`: fade with `color=alpha('warm',0.4)`, or pass an empty string to omit it"
+                    "{subject} has no `opacity`: fade with `color=alpha('warm',0.4)`"
                 ),
             });
         }

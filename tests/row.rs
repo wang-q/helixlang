@@ -170,7 +170,7 @@ fn a_row_says_what_it_cannot_hold() {
     for (source, expected) in [
         (
             "draw row([10,50],[]);",
-            "requires at least one text or math piece",
+            "requires at least one piece of text or a formula",
         ),
         ("draw row([10,50]);", "Arity"),
         ("draw row([10,50],'甲');", "array of pieces"),

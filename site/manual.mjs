@@ -80,6 +80,9 @@ const mergedStudies = new Map([
 ]);
 
 function movedSections(file, anchor) {
+  if (file === "HELIXLANG.md" && anchor === "25-文本与数学") {
+    return [[file, "25-文本与公式"]];
+  }
   if (file === "gallery/README.md") {
     return [["INTEGRATIONS.md", anchor || "在线编译"], ["maintenance/gallery.md", anchor]];
   }

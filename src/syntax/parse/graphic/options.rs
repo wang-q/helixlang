@@ -88,10 +88,7 @@ impl<'a> Graphic<'a> {
         for item in named {
             let (key, value) = super::pair(item)?;
             self.set(key, value, replace)
-                .map_err(|msg| super::CallError {
-                    key: Some(key.to_owned()),
-                    msg,
-                })?;
+                .map_err(|msg| super::CallError::named(key, msg))?;
         }
         Ok(())
     }
@@ -182,7 +179,7 @@ impl<'a> Graphic<'a> {
     }
 }
 
-// An unpositioned text or math call is an options record. Validate records
+// An unpositioned text, math or chem call is an options record. Validate records
 // from the host just like records returned by those calls.
 pub(super) fn content(
     value: &Value,
@@ -202,7 +199,9 @@ pub(super) fn content(
         ));
     }
     if kind(value) != Some("options") {
-        return Err("Expected a `text` or `math` value without a position.".into());
+        return Err(
+            "Expected a `text`, `math` or `chem` value without a position.".into(),
+        );
     }
     let mut keys = Graphic::read(value)?.options(line, col, depth)?;
     let body = match (
@@ -230,7 +229,7 @@ fn placed_content(
         Value::List(items) if key != "split" && kind(value).is_none() => {
             let [at, body] = items.as_slice() else {
                 return Err(format!(
-                    "`{key}` requires [position,text] or [position,math(...)]."
+                    "`{key}` requires [position,text], [position,math(...)] or [position,chem(...)]."
                 ));
             };
             let at = match at {
@@ -250,7 +249,7 @@ fn placed_content(
         if key == "split" {
             format!("Invalid `split` content. {why}")
         } else {
-            format!("`{key}` requires text, math or [position,text] such as `[\"north\",\"A\"]`. {why}")
+            format!("`{key}` requires text, a formula or [position,text] such as `[\"north\",\"A\"]`. {why}")
         }
     })?;
     if key == "split"
@@ -344,7 +343,7 @@ pub(super) fn option(
     if !super::NAMED_OPTIONS.contains(&key) && !repeated(owner, key) {
         return Err(format!("Unknown drawing field `{key}`"));
     }
-    let label = matches!(owner, "text" | "math");
+    let label = matches!(owner, "text" | "math" | "chem");
     let val = match key {
         "categorical" if matches!(value, Value::List(_)) => {
             Some(slots::option_value(key, value.clone())?)
@@ -418,7 +417,7 @@ pub(super) fn option(
             Some(ast::Value::Num(n))
         }
         "opacity" if label => {
-            return Err("Text and math do not accept `opacity`. Set transparency with `color=alpha('warm',0.4)`.".into());
+            return Err("Text and formulas do not accept `opacity`. Set transparency with `color=alpha('warm',0.4)`.".into());
         }
         "size" | "inset" if label => {
             let n = eval::number(value)?;

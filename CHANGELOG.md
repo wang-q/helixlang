@@ -2,6 +2,9 @@
 
 ## Unreleased - ReleaseDate
 
+- Draw [chemical formulas and reactions](docs/spec/text.md#化学式与反应方程式) with
+  `chem` on their own or within a row or label. Report invalid chemical
+  notation at its byte offset. Existing `math` formulas still use RaTeX directly.
 - Compare shared formula parsing against RaTeX and test branches, multiple bonds and fused rings in the
   [chemistry design experiment](docs/design/20-chemistry.md#共享解析实验).
 - Share one navigation bar across the handbook, gallery, editor and comparisons.

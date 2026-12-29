@@ -168,7 +168,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/spec/text.md",
-   "line": 260,
+   "line": 279,
    "lock": "spec",
    "statements": [
     "draw",
@@ -194,7 +194,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/spec/text.md",
-   "line": 200,
+   "line": 219,
    "lock": "spec",
    "statements": [
     "as",
@@ -422,7 +422,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1078,
+   "line": 1104,
    "lock": "spec",
    "statements": [
     "layer",
@@ -483,6 +483,19 @@
     "as",
     "draw",
     "rect"
+   ]
+  },
+  {
+   "file": "templates/37-chem.hxs",
+   "covers": "chem",
+   "source": "docs/spec/text.md",
+   "line": 113,
+   "lock": "golden",
+   "statements": [
+    "draw",
+    "rect",
+    "chem",
+    "row"
    ]
   },
   {
@@ -936,7 +949,7 @@
    "covers": "page",
    "kind": "see-also",
    "file": "templates/23-bbox.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.2，行 177「page」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 178「page」"
   }
  ]
 }

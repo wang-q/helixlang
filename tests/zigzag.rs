@@ -170,9 +170,12 @@ fn zigzag_is_a_flag_and_wants_a_path() {
     assert!(
         message("draw text([0, 0],\"x\", zigzag=true);").contains("`text` has no path")
     );
-    assert!(
-        message("draw math([0, 0],\"x\", zigzag=true);").contains("`math` has no path")
-    );
+    for src in [
+        r#"draw math([0, 0],"x", zigzag=true);"#,
+        r#"draw chem([0, 0],"H2O", zigzag=true);"#,
+    ] {
+        assert!(message(src).contains("A formula has no path"), "{src}");
+    }
     assert!(
         message("draw row([0, 0],['x'], zigzag=true);").contains("`row` has no path")
     );

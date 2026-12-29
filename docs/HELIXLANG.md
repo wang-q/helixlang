@@ -16,7 +16,7 @@ HelixLang 在 HelixExpr 上增加图元值、绘图函数和少量指令。`.hxs
 | --- | --- |
 | 理解图稿如何编译 | [编译流程](#0-编译流程) · [程序与结果](#1-程序与结果) · [文件文法](spec/programs.md#文件与表达式) |
 | 查写法和默认值 | [函数索引](FUNCTIONS.md) · [基本语法与单位](#21-总体形状) · [图形与指令](#22-语句) · [键](#23-键) · [作用域与命名](#24-作用域与命名) |
-| 排文字、公式和树 | [文本与数学](#25-文本与数学) · [字体变量](#212-内置字体变量) · [树](#26-树) |
+| 排文字、公式和树 | [文本与公式](#25-文本与公式) · [化学式与反应方程式](#化学式与反应方程式) · [字体变量](#212-内置字体变量) · [树](#26-树) |
 | 查看语法边界和用例 | [语法边界](#27-语法边界) · [例子](#28-例子) · [核验用例](spec/cases.md) |
 | 根据数据生成标注 | [变量](#29-变量) · [算术](#291-算术) · [字符串插值与数字格式](#292-字符串插值与数字格式) · [比较、选择与混色](#293-比较选择与混色) |
 | 从表格生成图形 | [TSV](#294-从-tsv-读表) · [序列](#210-序列) · [索引与点列](#2101-序列长度索引与点列) · [each](#2102-用-each-展开语句块) · [图层](#211-图层) · [数据图表](#213-数据图表) · [绘图标准库](FUNCTIONS.md#绘图标准库) |
@@ -154,6 +154,7 @@ draw line("a","b", arrow="end");
 | `meet` | `meet("a","b", take="above", name="c")` | 求两个命名对象的交点，按方向或沿第一个对象的顺序选取。只有一个交点时可省去 `take`。 |
 | `text` | `text([0,0],"读入", bg=true, inset=4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
 | `math` | `math([0,0],q(\alpha))` | 用 LaTeX 子集排公式。默认行间样式，行内样式加 `inline=true`。字号、颜色、方位与旋转同 `text`。 |
+| `chem` | `chem([0,0],"H2O")` | 排化学式或反应方程式，内容为字符串。字号、颜色、方位和行内样式同 `math`。 |
 | `usepic` | `usepic("dot", at=[20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at=on_path("p",0.1), sloped=true, step=24`。 |
 | `project` | `project(view=[20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
 | `boolean` | `boolean("difference","a","b", fill="accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |
@@ -302,20 +303,20 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `double` | 双线的芯色和可选芯宽。芯宽为非负数，默认等于 `width`。`double="none"` 关闭双线，不能指定芯宽 | 单线 |
 | `centers` | 双线的两条描边的中心间距，须大于 `width`。芯宽等于中心间距减线宽，不能同时给 `double` 指定芯宽 | 见 `double` |
 | `corner` | 非负数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写数值数组，每个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
-| `opacity` | 不透明度。取 0 到 1，含两端，越界报错。`text`、`math`、`row` 不收这个键，可写 `color=alpha("text_dim",0.4)` | `1` |
-| `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text`、`math` 收这十五个；`rect`、`ellipse` 在 `size` 或字确定盒子时收这十五个，`fit` 不收。`circle` 的坐标固定指圆心，不收 `anchor`；圆周上的点写 `anchor("名字","方位")`（§2.4） | `base_west`（形状是 `center`） |
-| `size` | 非负数（`text` `math` `row` 与 `tree` 的字号；`text` / `math` / `row` 的 `0` 不输出，`tree` 的 `0` 不画叶名）；`chart` 的字号须为正数；一个数或非负的 `[宽,高]`（仅 `rect` `ellipse`，盒子的尺寸，`rect(@p, size=[@w,@h])` 那一种写法） | `12`，`chart` 为 `11`；`rect` `ellipse` 无 |
+| `opacity` | 不透明度。取 0 到 1，含两端，越界报错。`text`、`math`、`chem`、`row` 不收这个键，可写 `color=alpha("text_dim",0.4)` | `1` |
+| `anchor` | 这个点指的是盒子的哪个点：`center` / `north` / `south` / `east` / `west` / 四个角，基线的三种 `base` / `base_west` / `base_east`，中线的三种 `mid` / `mid_west` / `mid_east`。`text`、`math`、`chem` 收这十五个；`rect`、`ellipse` 在 `size` 或字确定盒子时收这十五个，`fit` 不收。`circle` 的坐标固定指圆心，不收 `anchor`；圆周上的点写 `anchor("名字","方位")`（§2.4） | `base_west`（形状是 `center`） |
+| `size` | 非负数（`text` `math` `chem` `row` 与 `tree` 的字号；`text` / `math` / `chem` / `row` 的 `0` 不输出，`tree` 的 `0` 不画叶名）；`chart` 的字号须为正数；一个数或非负的 `[宽,高]`（仅 `rect` `ellipse`，盒子的尺寸，`rect(@p, size=[@w,@h])` 那一种写法） | `12`，`chart` 为 `11`；`rect` `ellipse` 无 |
 | `shape` | `box` / `diamond` / `triangle` / `dart` / `trapezium`（仅 `rect`）：这个盒子的边框是哪一条。`box` 是四条边，四个多边形都按射线求方位、方位词落在边上；前三条内接在盒子里，梯形的上下边不同宽、下边伸到盒子外面（`size` 给的是上边），它另有八个边角词；只收 `corner=0` | `box` |
 | `borderrotate` | 度（仅 `shape` 是多边形的 `rect`）：边框自己转一个角，字留在原处，TikZ 的 `shape border rotate`。角在形状自己的框里量、绕中心转，与 `rotate` 叠着走；盒子不变，转出去的边框可以越出盒子。盒子、圆与椭圆不收 | `0` |
 | `fit` | 标志（仅 `rect`、`ellipse` 与 `circle`）：构造函数接收要围住的点和形状，`fit=true` 直接写在图元上 | 不写即不围 |
 | `pad` | 用于 `fit` 时，从包围盒四边向外量，可为负，单位为逻辑像素，不随 `scale` 改变。数字排版的同名键见 §2.5 | `0` |
-| `color` | `text`、`math`、`row`、`tree`、`chart` 和形状内文字的颜色，不能写 `none` | `text` |
-| `bg` | `bg=true` 取默认底色，`bg="warm"` 指定颜色，`bg="none"` 取消底色（仅 `text` `math`）：这一行字垫一块底色，压住它穿过的线；转过的字不收 | 不写即不垫 |
-| `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` 上要配 `bg`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 |
+| `color` | `text`、`math`、`chem`、`row`、`tree`、`chart` 和形状内文字的颜色，不能写 `none` | `text` |
+| `bg` | `bg=true` 取默认底色，`bg="warm"` 指定颜色，`bg="none"` 取消底色（仅 `text` `math` `chem`）：这一行字垫一块底色，压住它穿过的线；转过的字不收 | 不写即不垫 |
+| `inset` | 数：字到框边的距离，TikZ 的 `inner sep`。写在 `text` `math` `chem` 上要配 `bg`，默认 `2`；写在形状上就是字到形状边框的距离，默认 `3` | 见左 |
 | `align` | `left` / `center` / `right` / `justify`（形状里的 `text`）：几行字靠墨盒的哪一边；只有一行、又没写 `textwidth` 时没有分别（三种边是同一个点）。`justify` 把除了段末行与 `\n` 断出来的行之外的每一行撑到列宽，撑开的是词间空档；一行字时它与 `left` 相同 | `center` |
 | `textwidth` | 正数（仅形状里的 `text`，逻辑像素）：这一列排多宽，TikZ 的 `text width`。超出去就折行，框宽 = 它 + 两边各一份 `inset`；一个词比它宽时报错并给出它要多少 | 无（不写即按最宽的一行撑开） |
 | `textheight` / `textdepth` | 数（仅形状里的字，逻辑像素，不小于 0）：字盒的高与深，TikZ 的 `text height` / `text depth`。写下的数换掉量出来的那一份，框按新盒子加 `inset` 长，字坐在盒子的下沿；高换掉整块字的高度，行距不再另加；`min` 给出框的下限，两者取大的 | 无（不写即按排出来的量） |
-| `label` | 在矩形、圆或椭圆的边框旁排字。给出内容或 `[位置,内容]`。位置可以是角度或九个方位名。内容可以是字符串、`text("A")` 或 `math("x")`，见第 2.5 节「标注选项」 | 默认放在北侧 |
+| `label` | 在矩形、圆或椭圆的边框旁排字。给出内容或 `[位置,内容]`。位置可以是角度或九个方位名。内容可以是字符串、`text("A")`、`math("x")` 或 `chem("H2O")`，见第 2.5 节「标注选项」 | 默认放在北侧 |
 | `pin` | 用法同 `label`，另从边界向标注画一条细线。位置为 `center` 时引线长度为零 | 默认放在北侧 |
 | `text` / `math` | 字符串。`rect`、`circle`、`ellipse` 的内文，可用于确定形状尺寸（§2.5）。二者只能写一个 | 无 |
 | `split` | 用水平直径把圆分成两半。上半段由圆的 `text` 或 `math` 给出，参数给出下半段的字符串、正文或公式 | 省略时不分隔 |
@@ -334,7 +335,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `sloped` | 标志（`text`、`group`、`usepic`）：角度取所在路径的切线；切向朝左时先把方向转过来 180°，字从左往右读。与 `rotate` 互斥 | 不写即不转 |
 | `along` | 标志（仅 `text`）：在 `on_path("路径名",t)` 处按字宽逐字取切向，只收单行。与 `sloped`、`upsidedown`、`rotate`、`bg` 互斥 | 不写即整行排 |
 | `upsidedown` | 标志（`text`、`group`、`usepic`，与 `sloped` 同写，TikZ 的 `allow upside down`）：不转那 180°，字顺着路径自己的方向倒过去 | 不写即翻正 |
-| `rotate` | 度（`math`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
+| `rotate` | 度（`math`、`chem`、`row` 绕各自盒心转；`text`：绕自身盒心转，与 `sloped`、`along` 互斥；`rect` / `ellipse`：形状自己转，绕它写下的那个点，方位词与字一起转；`circle` 不收） | `0` |
 | `style` | 选项值，如 `style=@edge` 或 `style=options(stroke="accent")`。覆盖次序见 §2.4 | 无 |
 | `gap` | `columns` 的行列间隔，非负数或 `[列间隔,行间隔]`。`row` 的段间距，也可给 `[段间距,行间距]`。形状或标注上指定字与边框的距离。树上指定纵向间距，折线和面积系列上指定横坐标差的断开阈值 | 分格间隔 0。段间距 6，行间距按内容算。`label` 为 0，`pin` 为 3ex。树为 40，系列默认不断开 |
 | `phase` | `origin` / `corner`（仅 `grid`）：网格线按步长从语句原点或框的最小角起算 | `origin` |
@@ -348,7 +349,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `collapse` | 折叠具名内部节点（仅 `tree`） | 无 |
 | `branch` | 按节点名指定入枝样式（仅矩形树） | 沿用树的笔 |
 | `support` | 树的内部标签字号，非负数，`0` 隐藏。矩形树也可给 `[字号,比例]`，比例指定沿入枝的位置，范围 `0..=1`。省略时从父节点向右留空 | `tidy` 沿用 `size`，其余为 `0` |
-| `inline` | 标志。把单独的 `math` 改为行内样式 | 行间样式 |
+| `inline` | 标志。把单独的 `math` 或 `chem` 改为行内样式 | 行间样式 |
 | `at` | 坐标。指定组或图块实例的原点、正多边形的中心、圆弧或扇区的圆心，也可更新带位置的图元 | 组与正多边形默认为原点 |
 | `scale` | 组和图块的缩放倍数，绝对值至少 0.000001 | `1` |
 | `floating` | 标志。组内图元不扩大外层的自动边界 | 关 |
@@ -605,21 +606,22 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 `opacity` 先合成组内图元再应用于整体。`floating=true` 排除组对外层自动画框的影响，保留图元与名字。
 裁切窗口、透明组和浮动组的测量见[描边、合成与画框](spec/painting.md)。
 
-### 2.5 文本与数学
+### 2.5 文本与公式
 
 [文字、公式与标注](spec/text.md)规定字盒的测量、各段的排列、形状尺寸和标注位置。
 [图形选项](#23-键)列出默认值。以下按内容的用途区分参数。
 
 - `text(@p,"A")` 和 `math(@p,"x")` 接收坐标与一个文本或数值。二者都可以指定 `size`、`color`、`anchor`、`rotate`、`bg` 和 `inset`。
   正文另有 `face`、`sloped`、`along`、`upsidedown` 与 `offset`，公式另有 [`inline`](spec/text.md#公式样式)。
+- `chem(@p,"H2O")` 在给定位置排[化学式或反应方程式](#化学式与反应方程式)。内容须为字符串，排版选项同 `math`。
 - [`row`](spec/text.md#正文与公式混排) 接收起点和段数组。整行可以用 `size`、`color`、`rotate`、`gap`、`face` 和 `matrix`。
-  数组里的 `text("A")` 和 `math("x")` 不带位置，不能单独交给 `draw`。
+  数组里的 `text("A")`、`math("x")` 和 `chem("H2O")` 不带位置，不能单独交给 `draw`。
 - [形状内文](spec/text.md#按文字确定形状尺寸)用 `text` 或 `math` 选项。形状的 `font` 指定字号，
   `size` 指定矩形或椭圆的外接盒。圆的下半段用 [`split`](spec/text.md#拆分圆)。
 - [标注与引线](spec/text.md#标注与引线)用 `label` 和 `pin` 添加。正文和公式各占一行。
   要分行时可以在同一位置另画一块正文。
 
-`text`、`math` 和 `row` 的字色用 `color`。它们没有描边、填充面或可加箭头的路径。
+`text`、`math`、`chem` 和 `row` 的字色用 `color`。它们没有描边、填充面或可加箭头的路径。
 直接传入和从样式继承的选项受相同限制。`arrow="none"` 可以取消继承的箭头。
 下表列出常见的选项错误。值本身出错时优先报告值的错误，例如 `width="x"` 报线宽取值错误。
 
@@ -699,7 +701,7 @@ each @items as @row {
 
 #### 标注选项
 
-把选项写在不带坐标的 `text` 或 `math` 中，再将该段交给 `label` 或 `pin`。
+把选项写在不带坐标的 `text`、`math` 或 `chem` 中，再将该段交给 `label` 或 `pin`。
 例如 `label(["north",text("A", color="warm")])` 单独设置北侧标注的颜色。
 这些选项只作用于当前标注，位置计算见[标注与引线](spec/text.md#标注与引线)。
 
@@ -715,6 +717,29 @@ each @items as @row {
 | `inset` | 有边框时的内边距，默认三分之一字号 |
 | `width` | 边框线宽，数值或线宽名，默认 1 |
 | `absolute` | 按纸面方向定位 |
+
+#### 化学式与反应方程式
+
+`chem([0,0],"2H2 + O2 -> 2H2O")` 排一行反应方程式。省略位置的 `chem("H2O")` 是行内公式段，
+可用于 `row`、`label`、`pin` 和 `split`，见[化学式的排版](spec/text.md#化学式与反应方程式)。
+
+| 记号 | 写法与作用 |
+| --- | --- |
+| 元素与数量 | 一个大写英文字母可跟一个小写英文字母。`Ca(OH)2`、`K4[Fe(CN)6]` 中，元素和右括号后的整数排成下标。圆括号和方括号可以嵌套 |
+| 电荷 | 末尾的 `+`、`-` 是电荷。`NH4+` 的 4 是下标。`Fe3+` 同理。三价铁离子写 `Fe^3+` 或 `Fe^{3+}`，铬酸根写 `CrO4^2-`。电子写 `e-` |
+| 核素 | 在化学式开头写 `^{14}_{6}C`。质量数在元素左上，原子序数在左下 |
+| 系数 | 项首的 `2`、`0.5`、`1/2` 分别是整数、小数和分数。分母须非零。系数与化学式之间可留空格 |
+| 加合物 | `CuSO4·5H2O` 和 `CuSO4 * 5 H2O` 都用居中的点连接两项 |
+| 物态和产物标记 | 化学式或电荷后紧接 `(s)`、`(l)`、`(g)` 或 `(aq)`。另空一格写 `^` 表示气体逸出，写 `v` 表示沉淀 |
+| 分项 | 分隔两项的加号两边都留空格。例如 `NH4+ + OH-` 中，只有中间的加号在基线上 |
+| 反应箭头 | `->`、`<-`、`<->` 是单线箭头，`<-->` 是方向相反的两条箭头。`<=>`、`<=>>`、`<<=>` 是一对半箭头，依次为等长、上长、下长 |
+| 反应条件 | 紧接箭头的两对方括号依次给出上、下两行，如 `<=>[Fe][heat]`。只标上方写 `->[Pt]`，只标下方写 `->[][heat]`。生成物以方括号开头时，在它前面留空格 |
+
+条件可以是化学式、以小写字母开头的英文单词、`Δ`、`hν` 或摄氏温度（非负整数后接 `°C`，中间可留空格）。
+`chem` 检查记号和括号配对，不查元素表、化合价或反应是否配平。[诊断](spec/diagnostics.md#字符串内的位置)中的 `byte` 从求值后的字符串开头按 UTF-8 字节计数，首字节为 0。
+
+`chem` 不接收 LaTeX 命令。已有的 `math([0,0],q(\ce{H2O}))` 仍按[公式规则](#公式内容与错误)交给 RaTeX，
+不经过 `chem` 的语法检查。
 
 #### 公式内容与错误
 
@@ -950,7 +975,7 @@ draw on_path("route",0.5)
 | 类型 | 除 `kind` 外的必需字段 |
 | --- | --- |
 | `circle`、`ellipse`、`rect`、`point`、`arm`、`hv`、`vh`、`sine`、`cosine` | `at`。两角矩形与围住多个对象的形状把点列放在这一项 |
-| `text`、`math` | `at`、`text` |
+| `text`、`math`、`chem` | `at`、`text` |
 | `line`、`curve`、`spline` | `points` |
 | `bend`、`parabola`、`brace`、`grid`、`meet`、`chart` | `a`、`b` |
 | `boolean` | `op`、`a`、`b` |
@@ -964,7 +989,8 @@ draw on_path("route",0.5)
 | `arc`、`wedge`、`project`、`options` | 无 |
 
 省略位置的 `text("A")` 和 `math("x")` 构造 `options` 记录，分别带一个 `text` 或 `math` 字段。
-两种记录均可放在 `row` 的 `pieces` 里。直接用 `draw` 绘制时要给出位置。
+省略位置的 `chem("H2O")` 将排版用的公式存入 `math` 字段。带位置的 `chem` 在 `text` 字段保留原字符串。
+这些无位置的记录可放在 `row` 的 `pieces` 里。直接用 `draw` 绘制时要给出位置。
 
 其余字段保存显式设置的选项。一般直接保存参数值。`bg=true`、`shadow=true`、`snake=true` 分别存成 `"bg"`、`1.1` 和 `0`。
 例如 `pattern=["dots","warm"]` 的 `pattern` 字段值为 `["dots","warm"]`。

@@ -78,7 +78,7 @@
 | `draw circle([@i,0],item([],0));` | 0 | `Bounds` | 22 |
 | `draw line([@i,0]);` | 0 | `at least two coordinates` | 8 |
 | `draw point([@i,0]);` | 0 | `requires a name` | 3 |
-| `draw row([@i,0],[]);` | 0 | `at least one text or math piece` | 3 |
+| `draw row([@i,0],[]);` | 0 | `at least one piece of text or a formula` | 3 |
 
 `hv()` 的实参数量可以在读取块体时确定。`line` 接受点数组，点的数量要等求值后才知道。
 检查顺序见[空循环](programs.md#空循环也要读完块体)。

@@ -179,8 +179,8 @@ impl<'s> Drawing<'s> {
         let mut fault = if local(&error.source_id) {
             let mut fault = Fault::expression(self, error.error);
             if let Some(reason) = message {
-                if let Some(key) = reason.key
-                    && let Some(span) = self.argument_span(fault.span.start, &key)
+                if let Some(argument) = reason.argument
+                    && let Some(span) = self.argument_span(fault.span.start, argument)
                 {
                     fault.span = span;
                 }

@@ -37,10 +37,7 @@ pub(super) const FIELDS: &[&str] = &[
 ];
 
 fn error(key: &str, msg: impl std::fmt::Display) -> CallError {
-    CallError {
-        key: Some(key.into()),
-        msg: format!("Invalid `tip` argument `{key}`. {msg}"),
-    }
+    CallError::named(key, format!("Invalid `tip` argument `{key}`. {msg}"))
 }
 
 pub(super) fn call<'a>(

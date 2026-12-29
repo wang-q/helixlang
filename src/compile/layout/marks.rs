@@ -96,7 +96,7 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
         }
     };
     let Value::Keys(items) = content else {
-        return Err(format!("`{}` requires text or math.", k.name));
+        return Err(format!("`{}` requires text or a formula.", k.name));
     };
     let mut opts = Keys::new(items.clone());
     let body = opts

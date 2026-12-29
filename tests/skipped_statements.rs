@@ -197,7 +197,7 @@ fn required_fields_and_nonempty_pieces_are_checked_only_when_drawn() {
         ("draw point([@i,0]);", "requires a name"),
         (
             "draw row([@i,0],[]);",
-            "requires at least one text or math piece",
+            "requires at least one piece of text or a formula",
         ),
         ("draw edges([@i,0],[]);", "requires at least one valid arm"),
     ] {

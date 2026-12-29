@@ -25,10 +25,7 @@ pub(super) const FIELDS: &[&str] = &[
 ];
 
 fn error(key: &str, msg: impl std::fmt::Display) -> CallError {
-    CallError {
-        key: Some(key.into()),
-        msg: format!("Invalid `mark` argument `{key}`. {msg}"),
-    }
+    CallError::named(key, format!("Invalid `mark` argument `{key}`. {msg}"))
 }
 
 const POSITION: &str = "Specify exactly one of `at` and `distance`.";

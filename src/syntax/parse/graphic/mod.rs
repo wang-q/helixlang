@@ -81,7 +81,7 @@ const EXPECTED: &str = "Expected a drawing value such as `text(position,body)` o
 fn required(kind: &str) -> Result<&'static [&'static str], String> {
     Ok(match kind {
         "circle" | "rect" | "ellipse" | "point" => &["at"],
-        "text" | "math" => &["at", "text"],
+        "text" | "math" | "chem" => &["at", "text"],
         "line" | "curve" | "spline" => &["points"],
         "hv" | "vh" | "sine" | "cosine" => &["at"],
         "bend" | "parabola" | "brace" | "grid" | "meet" | "chart" => &["a", "b"],
@@ -146,6 +146,10 @@ impl<'a> Graphic<'a> {
         match self.kind {
             "circle" | "ellipse" | "rect" => {
                 coordinates::points(self.fields["at"].clone())?;
+            }
+            "chem" => {
+                coordinates::position(&self.fields["at"])?;
+                string(&self.fields["text"])?;
             }
             "text" | "math" => {
                 coordinates::position(&self.fields["at"])?;
@@ -225,7 +229,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
     Some(match name {
         "circle" | "rect" | "point" => 1..=2,
         "ellipse" => 1..=1,
-        "text" | "math" => 1..=2,
+        "text" | "math" | "chem" => 1..=2,
         "options" | "project" => 0..=0,
         "line" | "curve" | "spline" => 1..=usize::MAX,
         "hv" | "vh" | "sine" | "cosine" | "svg" => 1..=1,
@@ -298,14 +302,31 @@ pub(super) fn offset(base: &Value, by: &Value) -> Result<Value, String> {
     Ok(graphic.value())
 }
 
+pub(super) enum Argument {
+    Named(String),
+    FirstString(usize),
+}
+
 pub(super) struct CallError {
-    pub key: Option<String>,
+    pub argument: Option<Argument>,
     pub msg: String,
+}
+
+impl CallError {
+    fn named(key: &str, msg: String) -> Self {
+        Self {
+            argument: Some(Argument::Named(key.into())),
+            msg,
+        }
+    }
 }
 
 impl From<String> for CallError {
     fn from(msg: String) -> Self {
-        Self { key: None, msg }
+        Self {
+            argument: None,
+            msg,
+        }
     }
 }
 
@@ -372,6 +393,16 @@ pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
         ("usepic", [pic]) => Graphic::new(name, &[("pic", pic)]),
         ("row", [at, pieces]) => Graphic::new(name, &[("at", at), ("pieces", pieces)]),
         ("edges", [at, arms]) => Graphic::new(name, &[("at", at), ("arms", arms)]),
+        ("chem", [body]) => {
+            let latex =
+                crate::syntax::chem::latex(string(body)?).map_err(|(at, msg)| {
+                    CallError {
+                        argument: Some(Argument::FirstString(at)),
+                        msg,
+                    }
+                })?;
+            Graphic::new("options", &[("math", &Text(latex.into()))])
+        }
         ("text" | "math", [body]) => {
             string(body)?;
             Graphic::new("options", &[(name, body)])
@@ -400,7 +431,7 @@ pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
         ("point", [at, label]) if kind(at).is_none() => {
             Graphic::new(name, &[("at", at), ("name", label)])
         }
-        ("text" | "math", [at, body]) if kind(at).is_none() => {
+        ("text" | "math" | "chem", [at, body]) if kind(at).is_none() => {
             Graphic::new(name, &[("at", at), ("text", body)])
         }
         _ => {
@@ -448,7 +479,7 @@ pub(super) fn page(value: &Value, line: u32, col: u32) -> Result<Stmt, String> {
 
 pub(super) enum DrawError {
     Invalid(String),
-    Svg(usize, String),
+    Input(&'static str, usize, String),
 }
 
 impl From<String> for DrawError {
@@ -467,7 +498,7 @@ impl DrawError {
     pub(super) fn location(self, site: &Site, byte: usize) -> (usize, String) {
         match self {
             Self::Invalid(msg) => (byte, msg),
-            Self::Svg(offset, msg) => (site.svg_byte(offset), msg),
+            Self::Input(kind, offset, msg) => (site.input_byte(kind, offset), msg),
         }
     }
 }
@@ -499,10 +530,25 @@ pub(super) fn draw(
     let statement = match graphic.kind {
         "options" => return Err("An options record cannot be drawn by itself".into()),
         "arm" => return Err("An arm belongs in `edges`.".into()),
+        "chem" => {
+            let text = string(&graphic.fields["text"])?;
+            let latex = crate::syntax::chem::latex(text)
+                .map_err(|(offset, msg)| DrawError::Input("chem", offset, msg))?;
+            Stmt::Math {
+                at: coordinates::position(&graphic.fields["at"])?,
+                latex,
+                keys,
+                line,
+            }
+        }
         "svg" => {
             let d = string(&graphic.fields["d"])?;
             let subpaths = super::svg_path::parse(d).map_err(|(offset, msg)| {
-                DrawError::Svg(offset, format!("SVG path: {msg} (byte {offset})"))
+                DrawError::Input(
+                    "svg",
+                    offset,
+                    format!("SVG path: {msg} (byte {offset})"),
+                )
             })?;
             Stmt::SvgPath {
                 subpaths,

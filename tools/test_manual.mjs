@@ -72,6 +72,7 @@ assert.equal(manualLink(chapters, file, "https://wang-q.github.io/helixlang/#pla
 assert.equal(manualLink(chapters, file, "https://wang-q.github.io/helixlang/"), "#manual");
 assert.equal(manualLink(chapters, file, "https://wang-q.github.io/helixlang/gallery/tables/bar.tsv"), "./gallery/tables/bar.tsv");
 for (const [old, current] of [
+  ["HELIXLANG.md#25-文本与数学", "HELIXLANG.md#25-文本与公式"],
   ["gallery/README.md", "INTEGRATIONS.md#在线编译"],
   ["gallery/README.md#带表格的图稿", "INTEGRATIONS.md#带表格的图稿"],
   ["gallery/README.md#地址与视图", "INTEGRATIONS.md#地址与视图"],

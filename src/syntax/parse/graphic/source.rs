@@ -1,7 +1,7 @@
 //! Recover locations of written options without adding source information
 //! to expression values. Bound and computed values use the drawing site.
 
-use super::{Key, SourceIndex, ast};
+use super::{Argument, Key, SourceIndex, ast};
 use crate::parse::{
     drawing::{Drawing, Fragment},
     tokens,
@@ -9,12 +9,12 @@ use crate::parse::{
 use std::ops::Range;
 
 impl Drawing<'_> {
-    // A host error points to the callee. Locate the named argument in that
+    // A host error points to the callee. Locate its argument in that
     // call, skipping nested calls and using the original UTF-8 byte offsets.
     pub(in crate::syntax::parse) fn argument_span(
         &self,
         call: usize,
-        key: &str,
+        argument: Argument,
     ) -> Option<Range<usize>> {
         let mut tokens = self
             .expressions
@@ -22,6 +22,22 @@ impl Drawing<'_> {
             .skip_while(|(at, _)| *at < call)
             .skip(2)
             .peekable();
+        let key = match argument {
+            Argument::Named(key) => key,
+            Argument::FirstString(offset) => {
+                let (at, word) = tokens.next()?;
+                if word == ")" || matches!(tokens.peek(), Some((_, "="))) {
+                    // The value arrived through a pipe.
+                    return None;
+                }
+                let skip = if matches!(tokens.peek(), Some((_, "," | ")"))) {
+                    tokens::string_offset(word, offset)
+                } else {
+                    0
+                };
+                return Some(at + skip..at + word.len());
+            }
+        };
         let mut depth = 0;
         while let Some((at, word)) = tokens.next() {
             match word {
@@ -210,36 +226,62 @@ impl<'a> Site<'a> {
         }
     }
 
-    pub(in crate::syntax::parse) fn svg_byte(&self, offset: usize) -> usize {
+    pub(in crate::syntax::parse) fn input_byte(
+        &self,
+        kind: &str,
+        offset: usize,
+    ) -> usize {
         let t = &self.drawing.tokens;
-        let start = self.tokens.start;
-        if self.tokens.len() < 4 || t[start].word != "svg" || t[start + 1].word != "(" {
-            return self.byte;
-        }
-        let data = start + 2;
-        let end = t[start + 1].after - 1;
-        if end <= data {
-            return self.byte;
-        }
-        // A function in the pipeline can replace the entire path. Only
-        // known drawing operations preserve the original data argument.
-        let mut next = end + 1;
-        while next < self.tokens.end {
-            if next + 2 >= self.tokens.end
-                || t[next].word != "|"
-                || !matches!(t[next + 1].word, "with" | "label" | "pin")
-                || t[next + 2].word != "("
-            {
-                return self.byte;
+        let mut input = None;
+        let mut i = self.tokens.start;
+        while i + 1 < self.tokens.end {
+            let piped = i > self.tokens.start;
+            if t[i + 1].word != "(" || (piped && t[i - 1].word != "|") {
+                i = t[i].after;
+                continue;
             }
-            next = t[next + 2].after;
+            let args = i + 2..t[i + 1].after - 1;
+            match t[i].word {
+                "svg" if kind == "svg" && !piped => {
+                    input = Some(args.start..self.comma(args));
+                }
+                "chem" if kind == "chem" => {
+                    // The pipe normally supplies the position. An explicit
+                    // placeholder can put its value in the formula instead.
+                    let first = args.start..self.comma(args.clone());
+                    let second = first.end + 1;
+                    input = Some(if !piped || t[first.start].word == "_" {
+                        second..self.comma(second..args.end)
+                    } else if second < args.end && t[second].word == "_" {
+                        self.tokens.start..i - 1
+                    } else {
+                        first
+                    });
+                }
+                "with" if piped && kind == "chem" => {
+                    let mut options = Vec::new();
+                    self.arguments(args, &mut options);
+                    for (key, body) in options {
+                        if t[key].word == "text" {
+                            input = Some(body);
+                        }
+                    }
+                }
+                "with" | "label" | "pin" | "offset" if piped => {}
+                // A user function can replace the entire drawing.
+                _ => input = None,
+            }
+            i = t[i + 1].after;
         }
-        let mut stop = data;
-        while stop < end && t[stop].word != "," {
-            stop = t[stop].after;
+        let Some(data) = input.filter(|range| !range.is_empty()) else {
+            return self.byte;
+        };
+        let at = self.offset(data.start);
+        if data.len() == 1 {
+            at + tokens::string_offset(t[data.start].word, offset)
+        } else {
+            at
         }
-        let raw = &self.drawing.source[t[data].start..t[stop - 1].end()];
-        self.offset(data) + tokens::svg_offset(raw, offset)
     }
 }
 

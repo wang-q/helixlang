@@ -11,7 +11,7 @@ draw line("parse","ir", stroke="hot", width=2, arrow="end");
 `rect` 画矩形，`circle` 画圆，`line` 用名字连接它们。`size` 给出矩形的宽和高，
 `width` 指定连线的粗细，`arrow` 把箭头放在终点。调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
-本页按作图任务列出 HelixLang 的 70 个宿主函数名和绘图标准库的 90 个函数。
+本页按作图任务列出 HelixLang 的 71 个宿主函数名和绘图标准库的 90 个函数。
 HelixExpr 的[公共函数](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/functions/README.md)可直接调用，包括
 [`dist:` 概率分布与 `stat:` 样本统计](programs.md#概率分布与样本统计)。
 每个 `hxs` 示例都可单独运行，`usepic` 需要 Rust 调用方先注册图块 `dot`。末尾没有分号的表达式返回值。
@@ -746,6 +746,21 @@ draw math([0,0],"x^2");
 
 ```hxs
 draw row([0,0],["面积",math("πr^2")]);
+```
+
+#### `chem`
+
+```text
+chem(位置, 化学式或反应方程式, 选项…) → 化学式图元
+chem(化学式或反应方程式, 选项…) → 公式片段
+```
+
+内容为字符串。[化学记号](HELIXLANG.md#化学式与反应方程式)中的数字按位置排成系数、下标或电荷。
+省略位置时可与正文[共用基线](text.md#化学式与反应方程式)。
+
+```hxs
+draw chem([0,36],"2H2 + O2 -> 2H2O", size=18);
+draw row([0,0],["水分子 ",chem("H2O", color="accent")]);
 ```
 
 ### 混排与字宽

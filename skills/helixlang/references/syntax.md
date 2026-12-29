@@ -81,6 +81,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
 | `meet` | `meet("a","b", take="above", name="c")` | 按方向或沿第一个对象从 1 起的序号取交点。只有一个交点时可省去 `take`。 |
 | `text` | `text([0,0],"读入", bg=true, inset=4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
 | `math` | `math([0,0],q(\alpha))` | 用 LaTeX 子集排公式。默认行间样式，行内样式加 `inline=true`。字号、颜色、方位与旋转同 `text`。 |
+| `chem` | `chem([0,0],"H2O")` | 排化学式或反应方程式，内容为字符串。字号、颜色、方位和行内样式同 `math`。 |
 | `usepic` | `usepic("dot", at=[20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at=on_path("p",0.1), sloped=true, step=24`。 |
 | `project` | `project(view=[20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
 | `boolean` | `boolean("difference","a","b", fill="accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |
@@ -138,6 +139,8 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
 ## 5 文字与公式
 
 - 独立 `text` 用 `\n` 换行，行距为字号的 1.2 倍。形状中的段落可[按列宽折行](spec/text.md#形状内的换行与对齐)。
+- [化学式与反应方程式](spec/HELIXLANG.md#化学式与反应方程式)用 `draw chem([0,0],"NH4+ + OH- -> NH3 + H2O");`。
+  分隔加号两边留空格。混排和标注中写 `chem("Fe^3+")`，数字和正号一起排成上标。
 - 公式可用 `draw math([0,0],q(\tan\theta));`。单双引号里的 `\t`、`\n`、`\r` 会转义，写 `"\\tan\\theta"` 才保留命令。
   矩阵两行之间的 `\\` 在图稿里写成 `\\\\`。`q(…)` 里遇圆括号时用 `\(` 和 `\)`。
 - `math` 收的是 **LaTeX 子集**，`\text{}`、`\color{}`、`\Huge` 会被**拒绝**（§2.5）。

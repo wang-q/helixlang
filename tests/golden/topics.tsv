@@ -404,6 +404,7 @@ spec/programs.md	standard-marks	180	56	d269d5a531cdcec3928877fd180fb0ffdb6cad84e
 spec/projection.md	cube	115.00236	118.70726	51a785abb5aefe99bc4a7843ea9f3e39eefe89737a7dd914ffcda4f78f8c6343
 spec/projection.md	plane-anchors	133.04105	115.50464	0f3900c640ddef6b562e9b403714f2e397ed9666ebd9d109841cd52c702ccb50
 spec/projection.md	split-depth	350	176	fc93359deb59afe1ee576e77db48ad9c15c18589126b5c92993784ae977635c8
+spec/text.md	chemical-equations	340	164	acdaec4d4be0c2e078bc292a43b70fe81bb8af752c2ead53a94768a5a22fd5bf
 spec/tree.md	tidy-syntax	352	262	20a10b228ea3d98f52d478e969ba259d36f718756803d2da589826e73dee1c29
 spec/tree.md	tree-division	420	180	9d37e36efd5d975ee5f58a23aac76695fee9cfa42dd2bcea256f7c01f8f0f089
 spec/tree.md	tree-time	274	190	e581246b7656cf70b608baca99d2587edf1089f48af9870e5f9e2f5da285143b

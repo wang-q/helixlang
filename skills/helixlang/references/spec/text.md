@@ -1,6 +1,6 @@
 # 文字、公式与标注
 
-[规范目录](README.md) · [文字选项与数字格式](HELIXLANG.md#25-文本与数学) · [形状与锚点](nodes.md) · [字体度量的依据](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#字体度量与公式排版)
+[规范目录](README.md) · [文字选项与数字格式](HELIXLANG.md#25-文本与公式) · [形状与锚点](nodes.md) · [字体度量的依据](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#字体度量与公式排版)
 
 本页的尺寸示例使用内置字体度量。默认 SVG 由查看器选择可用的中文字形。
 直接导出 PNG 或 PDF 时，含中文的示例须用 [`--font`](output.md#命令行-hxs) 提供覆盖这些字的字体文件。更换字体会改变量出的尺寸。
@@ -104,10 +104,29 @@ draw math([40,0],q(\frac{a}{b}), size=16, inline=true);
 - 分行、编号、链接和页面属性命令包括 `\newline`、`\tag`、`\htmlStyle`、`\htmlClass`、`\htmlData`、`\htmlId`、`\href`、`\url`。
 - 定义和修改命令的写法包括 `\def`、`\gdef`、`\edef`、`\xdef`、`\let`、`\global`、`\long`、`\futurelet`、`\newcommand`、`\renewcommand`、`\providecommand`。
 
+## 化学式与反应方程式
+
+`chem` 接收[化学记号](HELIXLANG.md#化学式与反应方程式)。带坐标时沿用[公式样式](#公式样式)的字号和基线规则。
+箭头上、下的条件各占一行，排版时按较宽的一行确定箭头需要的宽度。
+
+```hxs
+draw rect([0,0],[340,164], fill="bg");
+draw chem([18,128],"Ag+(aq) + Cl-(aq) -> AgCl(s) v", size=20);
+draw chem([18,76],"N2(g) + 3H2(g) <=>[Fe][heat] 2NH3(g)", size=20);
+draw row([18,24],["Fe(III)",chem("Fe^3+", color="warm"),"Fe(II)",chem("Fe^2+", color="accent")],
+    size=18, gap=14);
+```
+
+<!-- fig chemical-equations -->
+
+第一行 Ag 右上方的加号表示电荷，两个离子之间的加号留在基线上。AgCl 后的向下箭头表示沉淀。
+第二行的 Fe 在平衡箭头上方，heat 在下方。生成物的系数 2 与 N 共用基线，H 后的 3 是下标。
+末行的两个 `chem` 省略坐标，和各自左边的正文共用一条基线。两种离子的数字都与正号一起升高。
+
 ## 正文与公式混排
 
 `row` 的坐标给出首行基线的左端，第二个参数是各段组成的数组。字符串直接排正文，
-`text("速度", cut="bold")` 排带选项的正文，`math("v")` 排公式。段的内容须为文本，数值先用 `str` 或 `fmt` 转换。
+`text("速度", cut="bold")` 排带选项的正文，`math("v")` 排公式，`chem("H2O")` 排化学式。段的内容须为文本，数值先用 `str` 或 `fmt` 转换。
 
 ```hxs
 draw row([60,240],["半径 ",math("r")," 的圆面积是 ",math(q(\pi r^2))], size=15, gap=5);
@@ -246,7 +265,7 @@ draw rect([270, 390], size=[22, 22], style=@trans, name="e1");
 `circle` 的 `split` 指定下半段内容。上半段必须给出 `text` 或 `math`。矩形与椭圆不接受 `split`。
 
 下半段默认继承上半段的字号、字族、切面和颜色。可以直接给字符串，也可以用
-[`text` 或 `math`](nodes.md#拆分圆) 设置这一段的选项。
+[`text`、`math` 或 `chem`](nodes.md#拆分圆) 设置这一段的选项。
 公式由引擎选择字形，切面须为 `plain`。两段共用 `align` 与 `textwidth`。
 
 令 w 为两段字宽的较大值，h 为两段字高的较大值。每半格宽 `w + 2 × inset`、高 `h + 2 × inset`。
@@ -279,7 +298,7 @@ draw bend("q","q", angle=[105,75], looseness=8, mindist=30, arrow="end");
 - `gap` 沿上述方向量距离，单位为画布上的逻辑像素。负值向内移，位置为 `center` 时没有位移。
   默认 `label` 贴着边界，`pin` 留出形状字体的三个 x 高度。形状上的 `gap` 适用于全部标注，[单条标注的 `gap`](nodes.md#引线与间隙) 优先。
   只给没有标注的形状设 `gap` 会报错。
-- 标注继承形状的文字选项。用 `text` 或 `math` 为[单个标注](nodes.md#单个标注的选项)设置颜色、锚点和名字。其余选项见[总规范](HELIXLANG.md#标注选项)。
+- 标注继承形状的文字选项。用 `text`、`math` 或 `chem` 为[单个标注](nodes.md#单个标注的选项)设置颜色、锚点和名字。其余选项见[总规范](HELIXLANG.md#标注选项)。
   例如 `label(["north_west",math("a,b", name="la")])` 给公式取名，后续可用 `anchor("la","east")` 取公式盒的右边中点。
 - 形状自身的旋转改变标注位置，标注文字保持朝向。组旋转还会转动标注正文，公式标注保持直立。
   `absolute=true` 让方向按[纸面](nodes.md#标注框与纸面方向)量。例如形状旋转后，`east` 仍沿纸面向右取与边框的交点。

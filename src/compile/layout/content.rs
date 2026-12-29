@@ -193,7 +193,7 @@ impl Compiler<'_> {
                     line,
                     col: 1,
                     msg: if pieces.is_empty() {
-                        "A line in `row` must contain a text or math piece".into()
+                        "A line in `row` must contain text or a formula".into()
                     } else {
                         "Every line of a `matrix` must have the same number of cells"
                             .into()

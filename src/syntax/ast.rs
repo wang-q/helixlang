@@ -572,7 +572,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// `draw math(@p,"x");`
+    /// `draw math(@p,"x");` or a chemical formula lowered by `chem`.
     Math {
         /// Baseline point.
         at: Coord,
@@ -893,10 +893,10 @@ pub(crate) const ANCHORS_TEXT: [&str; 15] = [
 pub const STATEMENTS: [&str; 4] = ["draw", "each", "layer", "page"];
 
 /// Constructors that can produce a complete drawing.
-pub(crate) const CONSTRUCTORS: [&str; 26] = [
+pub(crate) const CONSTRUCTORS: [&str; 27] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
-    "rect", "circle", "ellipse", "chart", "grid", "text", "math", "point", "meet",
-    "tree", "group", "edges", "paths", "svg", "usepic", "project", "boolean",
+    "rect", "circle", "ellipse", "chart", "grid", "text", "math", "chem", "point",
+    "meet", "tree", "group", "edges", "paths", "svg", "usepic", "project", "boolean",
 ];
 
 /// Closest candidate within edit distance 2.

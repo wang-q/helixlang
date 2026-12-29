@@ -1,5 +1,5 @@
-// 出处：docs/spec/tree.md:12（规范里的例子）
-// 没有金样锁定：tools/selftest.mjs 只确认它编得过，不核对出图。
+// From docs/spec/tree.md:12 (standalone specification example)
+// tools/selftest.mjs checks compilation only. There is no golden SVG.
 options(stroke="accent", width=1.4, cap="round") as @branch;
 draw tree([40,150],"(('Homo sapiens':0.06,'Pan troglodytes':0.07)98:0.05,
                  ('Mus musculus':0.09,'Danio rerio':0.13)72:0.04);",

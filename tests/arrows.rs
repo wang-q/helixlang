@@ -79,7 +79,8 @@ fn a_closed_shape_has_no_ends_to_hang_an_arrow_on() {
         ),
         ("draw point([1, 1],'p', dot=true, arrow='end');", "`point`"),
         ("draw text([0, 0],\"x\", arrow='end');", "`text`"),
-        ("draw math([0, 0],\"x^2\", arrow='end');", "`math`"),
+        ("draw math([0, 0],\"x^2\", arrow='end');", "A formula"),
+        ("draw chem([0, 0],\"H2O\", arrow='end');", "A formula"),
         (
             "draw tree([0, 0],\"(A,B);\", depth=100, arrow='end');",
             "`tree`",

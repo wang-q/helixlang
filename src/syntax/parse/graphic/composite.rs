@@ -47,7 +47,7 @@ impl Graphic<'_> {
                     let nested =
                         draw(item, None, index, at, depth + 1, None).map_err(|e| {
                             let (super::DrawError::Invalid(msg)
-                            | super::DrawError::Svg(_, msg)) = e;
+                            | super::DrawError::Input(_, _, msg)) = e;
                             format!("{msg} in `{}` item {}", self.kind, i + 1)
                         })?;
                     body.extend(nested);
@@ -83,7 +83,7 @@ impl Graphic<'_> {
             }
             let (body, opts) =
                 super::options::content(part, line, col, 0).map_err(|e| {
-                    format!("Row piece {} requires text or `math`. {e}", i + 1)
+                    format!("Row piece {} requires text or a formula. {e}", i + 1)
                 })?;
             let Some(crate::ast::Value::Str(words)) = body.value else {
                 unreachable!("validated text or formula")
@@ -95,7 +95,7 @@ impl Graphic<'_> {
             });
         }
         if pieces.is_empty() {
-            return Err("`row` requires at least one text or math piece.".into());
+            return Err("`row` requires at least one piece of text or a formula.".into());
         }
         Ok(Stmt::Row {
             at,

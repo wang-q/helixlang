@@ -81,23 +81,14 @@ fn check_depth(tokens: &[Token]) -> Result<(), usize> {
     Ok(())
 }
 
-/// Map a byte in decoded SVG data to its literal, or to the start of a
-/// computed expression whose result has no corresponding source bytes.
-pub(super) fn svg_offset(src: &str, offset: usize) -> usize {
-    if !(src.starts_with("q(") || src.starts_with(['\'', '"']))
-        || embed::Source::new(src).tokens().next() != Some((0, src))
-    {
+/// Map a byte in a decoded string to its literal. A variable points to its name.
+pub(super) fn string_offset(src: &str, offset: usize) -> usize {
+    if !(src.starts_with("q(") || src.starts_with(['\'', '"'])) {
         return 0;
     }
-    if src.starts_with("q(") {
-        return if offset <= src.len() - 3 {
-            2 + offset
-        } else {
-            0
-        };
-    }
-    // A valid path prefix is ASCII. Only \n, \r and \t can be escaped in it.
-    let mut at = 1;
+    // An escape in a valid input prefix decodes to a single byte
+    // (whitespace in quotes or a parenthesis in q(...)).
+    let mut at = if src.starts_with("q(") { 2 } else { 1 };
     for _ in 0..offset {
         if at >= src.len() - 1 {
             return 0;
