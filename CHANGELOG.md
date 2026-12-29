@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+- Plan [in-tree math typesetting and the next workspace split](docs/design/22-native-math.md).
+  Record compatibility checks and prototype measurements for replacing all RaTeX crates.
 - Split [the workspace](docs/design/21-crate-split.md) into `helixlang-figure`,
   `helixlang-engine` and `helixlang`. Keep the existing `helixlang` API and `hxs` CLI.
   Group 194 integration test targets into 78 so changes require fewer links.

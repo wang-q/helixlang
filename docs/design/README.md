@@ -11,3 +11,4 @@
 - [19 分层图形语法](19-layered-graphics.md)按论文图号和绘图库查实现、[统计与几何](19-layered-graphics.md#统计和几何的组合)、[G2 原例](19-layered-graphics.md#g2-原例与图稿)与[复核程序](19-layered-graphics.md#复核参考实现)。
 - [20 化学式、反应方程式与结构式](20-chemistry.md)记录 `chem` 的实现范围与 RaTeX 对照读数。二维结构式暂缓开发，保留[实验记录](20-chemistry.md#二维结构式实验记录)。
 - [21 Cargo 工作区与测试目标的拆分](21-crate-split.md)记录三个包的依赖方向、[测试分组](21-crate-split.md#测试文件的分组)和[拆分后的测量](21-crate-split.md#拆分后的测量)。
+- [22 在项目内维护公式排版，继续拆分工作区](22-native-math.md)列出[移除 RaTeX 的顺序](22-native-math.md#实施顺序与验收)、[字体和 SVG 的对照](22-native-math.md#字体和-svg-的试换)与 [HXS 语法包的试拆](22-native-math.md#hxs-语法包的试拆)。
