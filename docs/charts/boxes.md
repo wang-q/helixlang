@@ -902,3 +902,96 @@ each zip_strict(range(0,3),["Setosa","Versicolor","Virginica"],@colors) as [@j,@
 <text x="90" y="291.8" textLength="44.93" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#4ed7bb" text-anchor="start">Virginica</text>
 </svg>
 <!-- /fig -->
+
+## 每次实验只取四项
+
+仍用 [Morley 表](boxes/morley.tsv)，每次实验只取开头四个读数。左侧画出原始读数，右侧画出这一组的[箱体和须端](../INTEGRATIONS.md#分箱与分布)。围栏外的观测另画橙色空心圆。
+
+<!-- data morley -->
+```hxs
+import("plot.hxs") as @plot;
+draw rect([-65,-48],[630,330],fill="bg",stroke="none");
+(v=>0.6*(@v-600)) as @y;
+each range(600,1101,step=100) as @v {
+    draw line([0,@y(@v)],[600,@y(@v)],stroke="#2a394a");
+    draw text([-10,@y(@v)],@v,decimals=0,anchor="east",size=11);
+}
+each group_by(@morley,r=>str(@r:trial)) as [@name,@rows] {
+    120*(first(@rows):trial-0.5) as @x;
+    map(slice(@rows,0,end=4),r=>@r:speed) as @values;
+    @plot:stat:boxplot(@values) as @b;
+    each zip_strict([-35,-28,-21,-14],@values) as [@dx,@v] {
+        draw circle([@x+@dx,@y(@v)],3,fill="text",stroke="none");
+    }
+    draw @plot:geom:box(@x+18,38,map(@b:five,@y),"#2879a9");
+    each @b:outliers as @v {
+        draw circle([@x+18,@y(@v)],4,stroke="warm",width=2);
+    }
+    draw text([@x,-18],@name,size=12,anchor="center");
+}
+```
+
+<!-- fig four-observations -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-65 -330 695 378" width="695" height="378">
+<rect x="-65" y="-330" width="695" height="378" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 600 -0" fill="none" stroke="#2a394a" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-10" y="4.4" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">600</text>
+<path d="M 0 -60 L 600 -60" fill="none" stroke="#2a394a" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-10" y="-55.6" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">700</text>
+<path d="M 0 -120 L 600 -120" fill="none" stroke="#2a394a" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-10" y="-115.6" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">800</text>
+<path d="M 0 -180 L 600 -180" fill="none" stroke="#2a394a" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-10" y="-175.6" textLength="17.19" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">900</text>
+<path d="M 0 -240 L 600 -240" fill="none" stroke="#2a394a" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-10" y="-235.6" textLength="22.92" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1000</text>
+<path d="M 0 -300 L 600 -300" fill="none" stroke="#2a394a" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-10" y="-295.6" textLength="22.92" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1100</text>
+<circle cx="25" cy="-150" r="3" fill="#f2f7ff"/>
+<circle cx="32" cy="-84" r="3" fill="#f2f7ff"/>
+<circle cx="39" cy="-180" r="3" fill="#f2f7ff"/>
+<circle cx="46" cy="-282" r="3" fill="#f2f7ff"/>
+<path d="M 78 -84 L 78 -133.5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 68.5 -84 L 87.5 -84" fill="none" stroke="#f2f7ff" stroke-width="1.3" stroke-miterlimit="10"/>
+<path d="M 78 -282 L 78 -205.5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 68.5 -282 L 87.5 -282" fill="none" stroke="#f2f7ff" stroke-width="1.3" stroke-miterlimit="10"/>
+<rect x="59" y="-205.5" width="38" height="72" rx="0" fill="#2879a9" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 59 -165 L 97 -165" fill="none" stroke="#f2f7ff" stroke-width="1.3" stroke-miterlimit="10"/>
+<text x="60" y="22.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">1</text>
+<circle cx="145" cy="-216" r="3" fill="#f2f7ff"/>
+<circle cx="152" cy="-204" r="3" fill="#f2f7ff"/>
+<circle cx="159" cy="-216" r="3" fill="#f2f7ff"/>
+<circle cx="166" cy="-204" r="3" fill="#f2f7ff"/>
+<rect x="179" y="-216" width="38" height="12" rx="0" fill="#2879a9" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 179 -210 L 217 -210" fill="none" stroke="#f2f7ff" stroke-width="1.3" stroke-miterlimit="10"/>
+<text x="180" y="22.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">2</text>
+<circle cx="265" cy="-168" r="3" fill="#f2f7ff"/>
+<circle cx="272" cy="-168" r="3" fill="#f2f7ff"/>
+<circle cx="279" cy="-168" r="3" fill="#f2f7ff"/>
+<circle cx="286" cy="-156" r="3" fill="#f2f7ff"/>
+<rect x="299" y="-168" width="38" height="3" rx="0" fill="#2879a9" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 299 -168 L 337 -168" fill="none" stroke="#f2f7ff" stroke-width="1.3" stroke-miterlimit="10"/>
+<circle cx="318" cy="-156" r="4" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<text x="300" y="22.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">3</text>
+<circle cx="385" cy="-174" r="3" fill="#f2f7ff"/>
+<circle cx="392" cy="-126" r="3" fill="#f2f7ff"/>
+<circle cx="399" cy="-126" r="3" fill="#f2f7ff"/>
+<circle cx="406" cy="-132" r="3" fill="#f2f7ff"/>
+<rect x="419" y="-142.5" width="38" height="16.5" rx="0" fill="#2879a9" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 419 -129 L 457 -129" fill="none" stroke="#f2f7ff" stroke-width="1.3" stroke-miterlimit="10"/>
+<circle cx="438" cy="-174" r="4" fill="none" stroke="#ffb861" stroke-width="2" stroke-miterlimit="10"/>
+<text x="420" y="22.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">4</text>
+<circle cx="505" cy="-174" r="3" fill="#f2f7ff"/>
+<circle cx="512" cy="-144" r="3" fill="#f2f7ff"/>
+<circle cx="519" cy="-108" r="3" fill="#f2f7ff"/>
+<circle cx="526" cy="-126" r="3" fill="#f2f7ff"/>
+<path d="M 558 -108 L 558 -121.5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 548.5 -108 L 567.5 -108" fill="none" stroke="#f2f7ff" stroke-width="1.3" stroke-miterlimit="10"/>
+<path d="M 558 -174 L 558 -151.5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 548.5 -174 L 567.5 -174" fill="none" stroke="#f2f7ff" stroke-width="1.3" stroke-miterlimit="10"/>
+<rect x="539" y="-151.5" width="38" height="30" rx="0" fill="#2879a9" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 539 -135 L 577 -135" fill="none" stroke="#f2f7ff" stroke-width="1.3" stroke-miterlimit="10"/>
+<text x="540" y="22.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">5</text>
+</svg>
+<!-- /fig -->
+
+第三组的下须止于下箱沿 875，第四组的上须止于上箱沿 837.5。这两处须长均为零。第三组的 860 在下围栏外，第四组的 890 在上围栏外，两处空心圆各与左边的一个实心点等高。

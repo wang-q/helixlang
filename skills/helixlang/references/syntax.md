@@ -195,6 +195,8 @@ each @labels as [@x,@label] {
 - [固定组序](spec/chart.md#固定类别内的组序)时，分类轴给 `dodge=["A","B"]`，系列给 `dodge="B"`。`scatter` 的 `low`、`high` 是绝对端点，分类系列的 `labels` 是逐行文字。
 - 数值轴的 [`window`](spec/chart.md#只裁切数据的视窗) 只裁切数据图元。`min` 和 `max` 仍要覆盖所有读数和误差端点。
 - `bin_counts(@xs,@edges)` 对数组分箱。原生 `hxs --columns samples.tsv` 还可以用 `bin_counts(@samples,"x",@edges)`，WASM 里的表仍按记录数组读取。
+- `bin_sums(@xs,@edges,@w) as @b;` 同时返回 `@b:count` 和 `@b:sum`。`@plot:stat:bin_means(@b)` 对空箱返回 `null`，`@plot:stat:bin_weights(@b)` 要求各行权重非负、总和为正且有限。
+- 散点和矩形的 `tone` 用 `domain=[-1,0,9]` 给三个颜色逐一指定位置。传相同的数值与颜色给 `@plot:scale:color_bar`，零值在色条宽度的十分之一处。
 - 读取多张表时重复 `--data`，文件主名须互异。其他输入用导入接口
   `const compiler = await loadCompiler()`、`compiler.compile(src, {vars: {v: 1.25}})` 传入。
 - Rust 的 `execute_with_row` 可以传入一条当前行，`@0` 取原行，`@1` 取第一列。

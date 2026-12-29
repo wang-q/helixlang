@@ -43,6 +43,7 @@ static LIBRARIES: &[(&str, &str)] = &[
     bundled!("plot.hxs"),
     bundled!("coord/projections.hxs"),
     bundled!("coord/sectors.hxs"),
+    bundled!("data/difference.hxs"),
     bundled!("data/rows.hxs"),
     bundled!("facet/panels.hxs"),
     bundled!("geom/density.hxs"),

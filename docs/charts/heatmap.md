@@ -11216,3 +11216,81 @@ draw text([200,-37],"IMDb / critics (%)",size=12,anchor="center",color="text");
 <text x="200" y="41.8" textLength="88.84" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">IMDb / critics (%)</text>
 </svg>
 <!-- /fig -->
+
+## 零值在色条的十分之一处
+
+四个区域相对基期的变化为 −1、0、4、9。要让下降和上升的两端各用一种深色，零值为浅色，把这三个位置依次交给 [`domain`](../spec/chart.md#面积与连续颜色)。上排按区域铺色，下排按原值定位。
+
+```hxs
+import("plot.hxs") as @plot;
+[-1,0,9] as @domain;
+["#2166ac","#f7f7f7","#b2182b"] as @colors;
+[-1,0,4,9] as @v;
+options(tone=@v,domain=@domain,palette=@colors) as @scale;
+draw rect([-36,-50],[516,219],fill="bg",stroke="none");
+draw chart([0,116],[480,166],
+    x_axis=options(min=0,max=4,inner=true,ticks=[0,1,2,3,4]),
+    y_axis=options(min=0,max=1,inner=true,ticks=[0,1]))
+    | tile(@scale | with(x=[0,1,2,3],upper=[1,2,3,4],low=[0,0,0,0],high=[1,1,1,1]));
+each zip_strict([60,180,300,420],@v) as [@x,@value] {
+    draw text([@x,187],@value,size=14,anchor="center",decimals=0);
+}
+draw chart([0,48],[480,80],
+    x_axis=options(min=-1,max=9,inner=true,ticks=@v),
+    y_axis=options(min=0,max=2,inner=true,ticks=[0,2]))
+    | scatter(@scale | with(x=@v,y=[1,1,1,1],r=9));
+each @v as @value {
+    draw text([48*(@value+1),89],@value,size=11,anchor="center",decimals=0);
+}
+draw @plot:scale:color_bar(@domain,@colors,480);
+```
+
+<!-- fig color-positions -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -219 552 269" width="552" height="269">
+<defs>
+<linearGradient id="shade0" x1="0" y1="0.5" x2="1" y2="0.5"><stop offset="0" stop-color="#2166ac"/><stop offset="1" stop-color="#f7f7f7"/></linearGradient>
+<linearGradient id="shade1" x1="0" y1="0.5" x2="1" y2="0.5"><stop offset="0" stop-color="#f7f7f7"/><stop offset="1" stop-color="#b2182b"/></linearGradient>
+</defs>
+<rect x="-36" y="-219" width="552" height="269" rx="0" fill="#04060a"/>
+<path d="M 0 -116 L 0 -111" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 120 -116 L 120 -111" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -116 L 240 -111" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 360 -116 L 360 -111" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 480 -116 L 480 -111" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -116 L 480 -116" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -116 L -5 -116" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -166 L -5 -166" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -116 L 0 -166" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -116 L 120 -116 L 120 -166 L 0 -166 Z" fill="#2166ac"/>
+<path d="M 120 -116 L 240 -116 L 240 -166 L 120 -166 Z" fill="#f7f7f7"/>
+<path d="M 240 -116 L 360 -116 L 360 -166 L 240 -166 Z" fill="#d8949c"/>
+<path d="M 360 -116 L 480 -116 L 480 -166 L 360 -166 Z" fill="#b2182b"/>
+<text x="60" y="-181.4" textLength="11.83" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">-1</text>
+<text x="180" y="-181.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">0</text>
+<text x="300" y="-181.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">4</text>
+<text x="420" y="-181.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">9</text>
+<path d="M 0 -48 L 0 -43" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 48 -48 L 48 -43" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 240 -48 L 240 -43" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 480 -48 L 480 -43" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -48 L 480 -48" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -48 L -5 -48" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -80 L -5 -80" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -48 L 0 -80" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<circle cx="0" cy="-64" r="9" fill="#2166ac"/>
+<circle cx="48" cy="-64" r="9" fill="#f7f7f7"/>
+<circle cx="240" cy="-64" r="9" fill="#d8949c"/>
+<circle cx="480" cy="-64" r="9" fill="#b2182b"/>
+<text x="0" y="-84.6" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-1</text>
+<text x="48" y="-84.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<text x="240" y="-84.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4</text>
+<text x="480" y="-84.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">9</text>
+<rect x="0" y="-10" width="48" height="10" rx="0" fill="url(#shade0)"/>
+<rect x="48" y="-10" width="432" height="10" rx="0" fill="url(#shade1)"/>
+<text x="48" y="-15.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<text x="0" y="15.4" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">-1</text>
+<text x="480" y="15.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">9</text>
+</svg>
+<!-- /fig -->
+
+第二格、第二个圆和色条左端 48 处都用 `#f7f7f7`。4 在色条正中，颜色是 `#d8949c`。把 `@domain` 换成 `[-1,9]`，三色等距排列，正中间的 4 才会变成浅色。

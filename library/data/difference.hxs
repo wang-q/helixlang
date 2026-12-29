@@ -1,0 +1,8 @@
+// The high part is divisible by 2^(63-53) and fits the float significand.
+// Splitting before subtracting also covers mixed integer and float inputs.
+(v=>if(is_int(@v) and float(@v)!=@v,@v%1024,0)) as @tail;
+((b,a)=>{
+    @tail(@a) as @da;
+    @tail(@b) as @db;
+    float(@b-@db)-float(@a-@da)+(@db-@da)
+})

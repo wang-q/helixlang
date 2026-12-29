@@ -308,3 +308,20 @@ fn opposite_extreme_stops_still_mix_at_the_midpoint() {
         .collect::<Vec<_>>();
     assert_eq!(colors, ["#000000", "#808080", "#ffffff"]);
 }
+
+#[test]
+fn a_column_and_records_share_a_noncentral_neutral_color() {
+    let input = "x\ty\tn\tt\n1\t1\t1\t-2\n2\t3\t4\t0\n3\t2\t9\t9";
+    let src = format!("{CHART} | scatter(data=@d,x='x',y='y',{MAPPED});")
+        .replace("[-2,2]", "[-2,0,9]");
+    let data = Vars::from([("d".into(), table::read(input).unwrap().rows)]);
+    let fig = compile_with(&src, &data).unwrap();
+    assert_eq!(ink(&disks(&fig)[1].2), "#e8e5d7");
+    assert_eq!(
+        svg::to_svg(&fig),
+        svg::to_svg(&compile_with(&src, &columns(input)).unwrap())
+    );
+    let bad = src.replace("[-2,0,9]", "[-2,0,8]");
+    let ds = compile_with(&bad, &columns(input)).unwrap_err();
+    assert!(ds[0].msg.contains("row 3"));
+}

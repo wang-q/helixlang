@@ -173,3 +173,120 @@ fn density_uses_the_same_width_as_the_mixed_integer_and_float_bin_edges() {
         check(s);
     }
 }
+
+#[test]
+fn box_whiskers_cannot_pass_the_hinges() {
+    for s in [
+        "@plot:stat:boxplot([1,2,3,20]) as @q; @q:five==[1,1.75,2.5,7.25,7.25] and @q:outliers==[20]",
+        "@plot:stat:boxplot([0,17,18,19]) as @q; @q:five==[12.75,12.75,17.5,18.25,19] and @q:outliers==[0]",
+        "@plot:stat:boxplot([1,1,2,2,3,3,20,20]) as @q; @q:five==[1,1.75,2.5,7.25,7.25] and @q:outliers==[20,20]",
+        "@plot:stat:five([1,2,3,20])==[1,1.75,2.5,7.25,20]",
+        "@plot:stat:boxplot([880,880,880,860]) as @q; @q:five==[875,875,880,880,880] and @q:outliers==[860]",
+        "@plot:stat:boxplot([890,810,810,820]) as @q; @q:five==[810,810,815,837.5,837.5] and @q:outliers==[890]",
+    ] {
+        check(s);
+    }
+    compile(&format!("{LIB}
+        @plot:stat:boxplot([1,2,3,20]) as @b;
+        draw @plot:geom:box(30,18,map(@b:five,v=>6*@v),'accent');
+        @plot:layout:raincloud([20,20,20,180],map(range(0,56),i=>4*@i),12,3600,9,27) as @r;
+        draw @plot:geom:box(100,14,@r:five,'warm');
+        each @r:points as [@x,@y] {{draw circle([140+@x,@y],4);}}")).unwrap();
+    assert!(
+        compile(&format!(
+            "{LIB}draw @plot:geom:box(10,6,[1,1.75,2.5,7.25,3],'warm');"
+        ))
+        .is_err()
+    );
+}
+
+#[test]
+fn fences_use_original_integer_offsets_before_rounding_absolute_quartiles() {
+    for base in [
+        "9007199254740992",
+        "-9007199254740992",
+        "9223372036854775799",
+        "-9223372036854775807",
+    ] {
+        for (xs, outliers) in [
+            ("[1]", "[]"),
+            ("[1,1,1,1,1]", "[]"),
+            ("[0,1,1,1,2]", "[0,2]"),
+            ("[0,1,2,3,7]", "[7]"),
+            ("[0,1,2,3,6]", "[]"),
+            ("[1,3]", "[]"),
+            ("[0,0,0,1,8]", "[8]"),
+            ("[1,1,1,8]", "[8]"),
+        ] {
+            check(&format!(
+                "{base} as @b;map({xs},v=>@b+@v) as @a;
+                @plot:stat:boxplot(@a) as @q;
+                @q:outliers==map({outliers},v=>@b+@v)
+                    and all([@q:five,@plot:stat:five(@a)],vs=>
+                        first(@vs)>=first(@a) and last(@vs)<=last(@a)
+                        and all(window(@vs,2),([l,r])=>@l<=@r))"
+            ));
+        }
+    }
+    for s in [
+        "@plot:stat:boxplot([9007199254740992.0,9007199254740993,9007199254740993,9007199254740993,9007199254740994.0]) as @q;@q:outliers==[9007199254740992,9007199254740994]",
+        "@plot:stat:boxplot([9223372036854775806,9223372036854775807,9223372036854775807,9223372036854775807]) as @q;@q:outliers==[9223372036854775806]",
+        "@plot:stat:quantile([9007199254740992,9007199254740994],0.5)==9007199254740993",
+        "@plot:stat:quantile([9007199254740992.0,9007199254740994],0.5)==9007199254740993",
+        "@plot:stat:quantile([-9007199254740994,-9007199254740992.0],0.5)==-9007199254740993",
+        "@plot:stat:quantile([-9223372036854775807,9223372036854775805],0.5)==-1",
+        "@plot:stat:boxplot([1e100,1e100,1e100,1e100,1e100]) as @q; @q:outliers==[]",
+        "@plot:stat:boxplot([-1e308,-1e308,1e308,1e308]) as @q; @q:outliers==[]",
+        "@plot:stat:boxplot([-9223372036854775807,9223372036854775807]) as @q;@q:outliers==[] and item(@q:five,2)==0",
+    ] {
+        check(s);
+    }
+}
+
+#[test]
+fn close_floating_observations_use_their_original_distance_for_fences() {
+    for s in [
+        "@plot:stat:boxplot([1e100,1e100,1e100,1.0000000000000002e100]) as @b;
+            @b:outliers==[1.0000000000000002e100]",
+        "@plot:stat:boxplot([1.0,1.0,1.0,1.0000000000000002]) as @b;
+            @b:outliers==[1.0000000000000002]",
+        "@plot:stat:boxplot([-1.0000000000000002,-1.0,-1.0,-1.0]) as @b;
+            @b:outliers==[-1.0000000000000002]",
+    ] {
+        check(s);
+    }
+}
+
+#[test]
+fn density_recovers_representable_tails_after_scaling() {
+    for s in [
+        "first(@plot:stat:kde([0],[4e-299],1e-300)) as @p; abs(@p/1.4632702508383032e-48-1)<1e-12",
+        "first(gaussian_kde([0,0,0],[4e-299],1e-300)) as @p; abs(@p/1.4632702508383032e-48-1)<1e-12",
+        "first(gaussian_kde([0],[1],1e-300))==0",
+        "first(gaussian_kde([0],[0],1e308)) as @p; abs(@p*1e308-0.3989422804014327)<1e-14",
+        "first(gaussian_kde([-1e308],[1e308],1e308)) as @p; abs(@p*1e308-0.05399096651318806)<1e-14",
+        // Each contribution rounded separately would disappear after division by n.
+        "first(first(gaussian_kde(range(0,100),[0],1e161,range(0,100),[0],1e161)))>0",
+    ] {
+        check(s)
+    }
+    let ds = execute("gaussian_kde([0],[0],1e-310)").unwrap_err();
+    assert!(ds[0].msg.contains("Non-finite density"), "{ds:?}");
+}
+
+#[test]
+fn density_uses_the_original_offsets_and_grid_order_in_both_dimensions() {
+    for s in [
+        "first(gaussian_kde([@b,@b+1],[@b],1)) as @d; abs(@d-0.32045650246028806)<1e-14",
+        "gaussian_kde([@b+1],[float(@b),@b+1,@b+2],1)==gaussian_kde([1],[0,1,2],1)",
+        "gaussian_kde([float(@b)],[@b+1],1)==gaussian_kde([0],[1],1)",
+        "gaussian_kde([@b,@b+1],[@b,@b+1],1,[-@b-1,-@b],[-@b-1,-@b],2)==gaussian_kde([0,1],[0,1],1,[-1,0],[-1,0],2)",
+    ] {
+        check(&format!("9007199254740992 as @b; {s}"));
+    }
+    for s in ["[@b+1,float(@b)]", "[@b,float(@b)]"] {
+        let ds = execute(&format!("9007199254740992 as @b; gaussian_kde([0],{s},1)"))
+            .unwrap_err();
+        assert!(ds[0].msg.contains("increase at row 2"), "{ds:?}");
+    }
+}

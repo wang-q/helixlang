@@ -39,9 +39,16 @@ pub struct Execution {
     /// The compiled drawing, empty for an expression-only program.
     pub figure: Figure,
     has_drawing: bool,
+    label_overlaps: Vec<Diag>,
 }
 
 impl Execution {
+    /// The first pair of overlapping data labels in each affected chart.
+    /// These are inspection hints. All requested labels remain in the drawing.
+    pub fn label_overlaps(&self) -> &[Diag] {
+        &self.label_overlaps
+    }
+
     /// Final top-level bindings, excluding inputs and nested scopes.
     pub fn bindings(&self) -> &BTreeMap<String, crate::expr::Value> {
         &self.figure.bindings
@@ -323,6 +330,7 @@ fn compile_stmts(
         result,
         figure,
         has_drawing,
+        label_overlaps: sources.remap(compiler.label_overlaps),
     };
     Ok((execution, compiler.item_sources.unwrap_or_default()))
 }
@@ -460,6 +468,7 @@ struct Compiler<'a> {
     item_sources: Option<Vec<SourceOrigin>>,
     active_source: Option<SourceOrigin>,
     diags: Vec<Diag>,
+    label_overlaps: Vec<Diag>,
     /// The layer being filled, where it started, and where the ones before it
     /// ended.
     layer: u32,

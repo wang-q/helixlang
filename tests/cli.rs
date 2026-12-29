@@ -1291,3 +1291,110 @@ fn column_bins_use_the_file_stem_and_return_the_complete_matrix() {
     assert_eq!(output.stdout, b"[[1,1],[0,1]]\n");
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn bounds_inspection_reports_the_first_pair_of_overlapping_data_labels() {
+    let dir = scratch("chart-labels");
+    let src = "import('plot.hxs') as @plot;
+        draw chart([0,0],[200,100],x_axis=options(categorical=true))
+          | bar(x=['East','West'],y=[3,4],labels=['A','B'])
+          | scatter(x=['West'],y=[4],r=2,labels=['C']);";
+    fs::write(dir.join("chart.hxs"), src).unwrap();
+    let plain = run(&dir, &["chart.hxs", "--stdout"]);
+    assert!(plain.status.success());
+    assert!(!String::from_utf8_lossy(&plain.stderr).contains("overlap"));
+    let inspect = run(&dir, &["chart.hxs", "--stdout", "--show-bounds"]);
+    let err = String::from_utf8_lossy(&inspect.stderr);
+    assert!(inspect.status.success(), "{err}");
+    assert!(
+        err.contains("series 1 row 2")
+            && err.contains("series 2 row 1")
+            && err.contains("overlap"),
+        "{err}"
+    );
+    let svg = String::from_utf8(inspect.stdout).unwrap();
+    for text in [">A</text>", ">B</text>", ">C</text>"] {
+        assert!(svg.contains(text));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn svg_alternative_text_is_independent_of_font_mode_and_page_title() {
+    let dir = scratch("svg-alt");
+    fs::write(dir.join("a.hxs"), r#"draw text([0,0],"A");"#).unwrap();
+    let alt = "增长 \"A\" < 4 & 6 > 5\n第二行";
+    let attribute = " role=\"img\" aria-label=\"增长 &quot;A&quot; &lt; 4 &amp; 6 &gt; 5&#10;第二行\"";
+    for mode in [
+        "",
+        "--svg-outline",
+        "--svg-embed",
+        "--svg-subset",
+        "--show-bounds",
+    ] {
+        for html in [false, true] {
+            let mut args = vec!["a.hxs", "--stdout"];
+            if !mode.is_empty() {
+                args.push(mode);
+            }
+            if html {
+                args.push("-H");
+            }
+            let plain = run(&dir, &args);
+            assert!(plain.status.success());
+            args.extend(["--svg-alt", alt]);
+            let out = run(&dir, &args);
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            let body = String::from_utf8(out.stdout).unwrap();
+            assert_eq!(body.matches(attribute).count(), 1, "{args:?}");
+            assert_eq!(body.contains("<title>a.hxs</title>"), html);
+            assert_eq!(body.replace(attribute, "").into_bytes(), plain.stdout);
+        }
+    }
+    for name in ["a.svg", "a.html"] {
+        let out = run(&dir, &["a.hxs", "-o", name, "--svg-alt", alt]);
+        assert!(out.status.success());
+        assert!(
+            fs::read_to_string(dir.join(name))
+                .unwrap()
+                .contains(attribute)
+        );
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn svg_alt_fails_before_overwriting_files_or_printing_other_formats() {
+    let dir = scratch("svg-alt-invalid");
+    fs::write(dir.join("a.hxs"), GOOD).unwrap();
+    fs::write(dir.join("a.svg"), "keep").unwrap();
+    for bad in ["", " \t\n", "x\u{0001}y"] {
+        let out = run(&dir, &["a.hxs", "--svg-alt", bad]);
+        assert!(!out.status.success() && out.stdout.is_empty());
+        assert_eq!(fs::read_to_string(dir.join("a.svg")).unwrap(), "keep");
+    }
+    for options in [
+        &["--pdf"][..],
+        &["--png"],
+        &["--terminal"],
+        &["-o", "a.pdf"],
+        &["-o", "a.txt"],
+        &["-o", "a.ansi"],
+        &["-o", "a.png"],
+    ] {
+        let mut args = vec!["a.hxs", "--svg-alt", "Description"];
+        args.extend_from_slice(options);
+        let out = run(&dir, &args);
+        assert!(!out.status.success() && out.stdout.is_empty(), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("--svg-alt"),
+            "{args:?}"
+        );
+    }
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
+    let _ = fs::remove_dir_all(&dir);
+}

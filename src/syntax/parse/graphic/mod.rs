@@ -51,7 +51,7 @@ pub(super) fn kind(value: &Value) -> Option<&str> {
     string(vars::field(value, "kind")?).ok()
 }
 
-fn entry(key: &str, value: Value) -> Value {
+pub(super) fn entry(key: &str, value: Value) -> Value {
     List([Text(key.into()), value].into())
 }
 

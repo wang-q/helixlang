@@ -50,13 +50,15 @@ impl Markers {
 
     /// Expand one path or circle at a time, retaining the original rounding order.
     pub fn paths(&self) -> impl ExactSizeIterator<Item = Item> + '_ {
-        self.centers
-            .iter()
-            .enumerate()
-            .map(|(i, &p)| match &self.mark {
-                MarkerKind::Outline(mark) => mark.at(p),
-                MarkerKind::Circles(disks) => disks.at(p, i),
-            })
+        (0..self.centers.len()).map(|i| self.at(i))
+    }
+
+    pub(crate) fn at(&self, i: usize) -> Item {
+        let p = self.centers[i];
+        match &self.mark {
+            MarkerKind::Outline(mark) => mark.at(p),
+            MarkerKind::Circles(disks) => disks.at(p, i),
+        }
     }
 
     // Shared outlines reach their extrema at the extreme centers.

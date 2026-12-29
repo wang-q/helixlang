@@ -305,3 +305,82 @@ fn automatic_scientific_precision_distinguishes_the_major_ticks() {
     assert!((1..6).contains(&narrow.len()));
     assert!(narrow.iter().all(|s| s.starts_with("X1.00")));
 }
+
+#[test]
+fn short_log_intervals_choose_ticks_in_original_units_and_keep_log_positions() {
+    let display = |opts: &str, ticks: &str| {
+        compile(&format!(
+            "draw chart([0,0],[600,100],axes_only=true,
+            x_axis=options(logarithmic=true,grid=true,{opts},ticks={ticks}),
+            y_axis=options(min=0,max=1,inner=true));"
+        ))
+        .unwrap()
+    };
+    let names = |f: &Figure| {
+        f.items
+            .iter()
+            .filter_map(|it| match it {
+                Item::Text { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    for (raw, limits, expected) in [
+        (
+            "min=2,max=8",
+            "min=1,max=10,window=[2,8]",
+            vec!["2", "3", "4", "5", "6", "7", "8"],
+        ),
+        (
+            "min=25,max=26",
+            "min=1,max=100,window=[25,26]",
+            vec!["25.0", "25.2", "25.4", "25.6", "25.8", "26.0"],
+        ),
+        (
+            "min=0.18,max=0.22",
+            "min=0.1,max=1,window=[0.18,0.22]",
+            vec!["0.18", "0.19", "0.20", "0.21", "0.22"],
+        ),
+    ] {
+        let fig = display(raw, "options()");
+        assert_eq!(names(&fig), expected);
+        let win = display(limits, "options()");
+        assert_eq!(svg::to_svg(&fig), svg::to_svg(&win));
+    }
+    let f = display("min=2,max=8", "options(minor=1,prefix='R',suffix='!')");
+    close(
+        text(&f, "R4!").0,
+        text(&display("min=2,max=8", "[2,4,8]"), "4").0,
+    );
+    let x = 600. * (2.5f32 / 2.).ln() / 4f32.ln();
+    assert!(f.items.iter().any(|i| matches!(i, Item::Line { pts, .. }
+        if pts.len() == 2 && (pts[0].x - x).abs() < 0.002 && pts[1].y == -2.5)));
+    let at_four = [P::new(300., 0.), P::new(300., 100.)];
+    assert!(
+        f.items
+            .iter()
+            .any(|i| matches!(i, Item::Line { pts, .. } if pts == &at_four))
+    );
+    assert_eq!(names(&display("min=1,max=10", "options()")), ["1", "10"]);
+    assert!(names(&display("min=2,max=8", "options(step=1)")).is_empty());
+    assert_eq!(names(&display("min=2,max=8", "[[3,'Three']]")), ["Three"]);
+    assert!(names(&display("min=2,max=8,inner=true", "options()")).is_empty());
+    assert_eq!(
+        names(&display("min=8,max=12", "options(decimals=1)")),
+        ["8.0", "9.0", "10.0", "11.0", "12.0"]
+    );
+    let small = names(&display("min=2e-280,max=8e-280", "options(format='sci')"));
+    assert!(small.len() >= 2 && small.windows(2).all(|s| s[0] != s[1]));
+    let wide = names(&display(
+        "min=1e-50,max=1e50",
+        "options(about=1,format='sci')",
+    ));
+    assert!(
+        wide.len() >= 2 && wide.iter().all(|s| s.parse::<f64>().unwrap() > 0.),
+        "{wide:?}"
+    );
+    let too_many = "draw chart([0,0],[100,80],axes_only=true,
+        x_axis=options(min=2,max=8,logarithmic=true,ticks=options(minor=1024)),
+        y_axis=options(min=0,max=1));";
+    assert!(compile(too_many).unwrap_err()[0].msg.contains("2048"));
+}

@@ -1,6 +1,7 @@
 //! Interpolation of one uninterrupted run, in local plot coordinates.
 use super::{Diag, Key, Plot, err, word};
 use crate::ir::{Item, P, Seg, Style, Subpath};
+use kurbo::Point;
 
 #[derive(Clone, Copy)]
 pub(super) enum Interpolation {
@@ -40,36 +41,63 @@ impl Interpolation {
     // Only the original observations participate in gap detection and error bars.
     pub(super) fn append(self, pts: &mut Vec<P>, p: P, row: usize) -> Result<(), Diag> {
         if let Some(&prev) = pts.last() {
-            match self {
-                Self::StepAfter => pts.push(P::new(p.x, prev.y)),
-                Self::StepBefore => pts.push(P::new(prev.x, p.y)),
-                Self::StepMid => {
-                    let mid = prev.x.midpoint(p.x);
-                    pts.extend([P::new(mid, prev.y), P::new(mid, p.y)]);
-                }
-                Self::Monotone { line, col } if p.x <= prev.x => {
-                    return Err(Diag {
-                        line,
-                        col,
-                        msg: format!(
-                            "Monotone interpolation needs strictly increasing mapped x positions within each segment at data row {row}"
-                        ),
-                    });
-                }
-                _ => {}
-            }
+            self.between(wide(prev), wide(p), row, |q| pts.push(narrow(q)))?;
         }
         pts.push(p);
         Ok(())
     }
+
+    pub(super) fn between(
+        self,
+        prev: Point,
+        p: Point,
+        row: usize,
+        mut push: impl FnMut(Point),
+    ) -> Result<(), Diag> {
+        match self {
+            Self::StepAfter => push(Point::new(p.x, prev.y)),
+            Self::StepBefore => push(Point::new(prev.x, p.y)),
+            Self::StepMid => {
+                let mid = prev.x.midpoint(p.x);
+                push(Point::new(mid, prev.y));
+                push(Point::new(mid, p.y));
+            }
+            Self::Monotone { .. } if p.x <= prev.x => {
+                return Err(self.order_error(row));
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    pub(super) fn order_error(self, row: usize) -> Diag {
+        let Self::Monotone { line, col } = self else {
+            unreachable!("only monotone interpolation requires order")
+        };
+        Diag {
+            line,
+            col,
+            msg: format!(
+                "Monotone interpolation needs strictly increasing mapped x positions within each segment at data row {row}"
+            ),
+        }
+    }
+}
+
+fn wide(p: P) -> Point {
+    Point::new(f64::from(p.x), f64::from(p.y))
+}
+
+pub(super) fn narrow(p: Point) -> P {
+    P::new(p.x as f32, p.y as f32)
 }
 
 // Steffen's slope limiter. A plateau or a change of direction has zero slope.
-fn tangent(a: P, b: P, c: P) -> f64 {
-    let h0 = b.x as f64 - a.x as f64;
-    let h1 = c.x as f64 - b.x as f64;
-    let s0 = (b.y as f64 - a.y as f64) / h0;
-    let s1 = (c.y as f64 - b.y as f64) / h1;
+fn tangent(a: Point, b: Point, c: Point) -> f64 {
+    let h0 = b.x - a.x;
+    let h1 = c.x - b.x;
+    let s0 = (b.y - a.y) / h0;
+    let s1 = (c.y - b.y) / h1;
     if s0 * s1 <= 0. {
         return 0.;
     }
@@ -80,21 +108,26 @@ fn tangent(a: P, b: P, c: P) -> f64 {
 // The two area edges and any separately drawn line use the same controls.
 // Work in local coordinates until both edges have been checked for crossing.
 pub(super) fn cubics(pts: &[P]) -> impl Iterator<Item = [P; 4]> {
+    controls(pts, wide).map(|c| c.map(narrow))
+}
+
+pub(super) fn controls<T: Copy>(
+    pts: &[T],
+    point: impl Fn(T) -> Point,
+) -> impl Iterator<Item = [Point; 4]> {
     debug_assert!(pts.len() >= 3);
-    let mut slope = tangent(pts[0], pts[1], pts[2]);
+    let mut slope = tangent(point(pts[0]), point(pts[1]), point(pts[2]));
     pts.windows(2).enumerate().map(move |(i, pair)| {
-        let (a, b) = (pair[0], pair[1]);
-        let dx = b.x as f64 - a.x as f64;
-        let dy = b.y as f64 - a.y as f64;
+        let (a, b) = (point(pair[0]), point(pair[1]));
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
         let endpoint = || (3. * dy / dx - slope) * 0.5;
         let (left, right) = match (i, pts.get(i + 2)) {
             (0, _) => (endpoint(), slope),
-            (_, Some(&c)) => (slope, tangent(a, b, c)),
+            (_, Some(&c)) => (slope, tangent(a, b, point(c))),
             (_, None) => (slope, endpoint()),
         };
-        let control = |p: P, h: f64, t: f64| {
-            P::new((p.x as f64 + h) as f32, (p.y as f64 + h * t) as f32)
-        };
+        let control = |p: Point, h: f64, t: f64| Point::new(p.x + h, p.y + h * t);
         slope = right;
         [a, control(a, dx / 3., left), control(b, -dx / 3., right), b]
     })

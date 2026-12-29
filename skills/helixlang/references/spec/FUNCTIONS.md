@@ -11,7 +11,7 @@ draw line("parse","ir", stroke="hot", width=2, arrow="end");
 `rect` 画矩形，`circle` 画圆，`line` 用名字连接它们。`size` 给出矩形的宽和高，
 `width` 指定连线的粗细，`arrow` 把箭头放在终点。调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
-本页按作图任务列出 HelixLang 的 69 个宿主函数名和绘图标准库的 88 个函数。HelixExpr 的公共函数见该项目的文档。
+本页按作图任务列出 HelixLang 的 70 个宿主函数名和绘图标准库的 90 个函数。HelixExpr 的公共函数见该项目的文档。
 每个 `hxs` 示例都可单独运行，`usepic` 需要 Rust 调用方先注册图块 `dot`。末尾没有分号的表达式返回值。
 
 签名中的 `→` 指向调用结果。中文说明参数的含义，`r=半径` 中的 `r` 是要写进图稿的参数名。
@@ -1052,6 +1052,22 @@ bin_counts(数值表名, 横坐标列名, 横向箱界, 纵坐标列名, 纵向�
 bin_counts([0,1,1,3],[0,1,3],[0,0,2,4],[0,2,4])
 ```
 
+#### `bin_sums`
+
+```text
+bin_sums(样本, 箱界, 求和列) → 记录
+bin_sums(横坐标, 横向箱界, 纵坐标, 纵向箱界, 求和列) → 记录
+bin_sums(数值表名, 列名, 箱界, 求和列名) → 记录
+bin_sums(数值表名, 横坐标列名, 横向箱界, 纵坐标列名, 纵向箱界, 求和列名) → 记录
+```
+
+按同一套[箱界](chart.md#分箱与核密度)同时统计行数 `count` 和总量 `sum`。结果还保留 `x_edges`、`y_edges` 和求和列首个负值的行号 `negative_row`。一维时 `y_edges` 为 `null`，各项非负时 `negative_row` 为 `null`。
+
+```hxs
+bin_sums([0,1,1,3],[0,1,3],[0,2,3,4]) as @b;
+[@b:count,@b:sum]
+```
+
 #### `gaussian_kde`
 
 ```text
@@ -1213,6 +1229,8 @@ draw chart([0,0],[200,100])
 | --- | --- | --- |
 | `@plot:stat:bin(xs,edges)` | 区间下界 `x`、上界 `upper` 和[计数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) `y`，保留空箱 | [两种箱宽](https://github.com/wang-q/helixlang/blob/main/docs/charts/histogram.md#同一列换两种箱宽) |
 | `@plot:stat:bin_density(xs,edges)` | 各箱的密度 `y` 等于计数除以[样本数与箱宽的乘积](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) | [不等宽分箱](https://github.com/wang-q/helixlang/blob/main/docs/charts/histogram.md#不等宽区间与核密度) |
+| `@plot:stat:bin_means(bins)` | `bin_sums` 结果中各箱的[总量除以行数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布)，空箱为 `null` | [空箱和零权箱](https://github.com/wang-q/helixlang/blob/main/docs/charts/histogram.md#空箱和零权箱) |
+| `@plot:stat:bin_weights(bins)` | 从 `bin_sums` 的非负权重取[占比、密度和累计占比](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) | [空箱和零权箱](https://github.com/wang-q/helixlang/blob/main/docs/charts/histogram.md#空箱和零权箱) |
 | `@plot:stat:hexbin(points,r)` | 每个非空六边形的[中心横纵坐标和计数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#六边形分箱) | [六边形归属](https://github.com/wang-q/helixlang/blob/main/docs/charts/hexbin.md#逐点核对归属) |
 | `@plot:stat:smooth_grid(matrix)` | 沿两轴[平滑](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布)后的数值矩阵 | [邻格分摊](https://github.com/wang-q/helixlang/blob/main/docs/charts/heatmap.md#测量值在邻格之间分摊) |
 | `@plot:stat:contour_grid(rows,dx,dy)` | 等距数值网格拆成的[三角形](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#向量与标量场)，每个顶点保留读数 | [斜面网格](https://github.com/wang-q/helixlang/blob/main/docs/charts/contours.md#在已知斜面上找交点) |
@@ -1288,10 +1306,10 @@ draw chart([0,0],[200,100])
 | `@plot:scale:prices(row,domain,height)` | 四个价格在[同一范围](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#迷你图与交易图)内的纵坐标 | [平盘与收盘价](https://github.com/wang-q/helixlang/blob/main/docs/charts/stocks.md#平盘和收盘折线) |
 | `@plot:scale:radius(v,limit,r)` | [圆面积](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)与读数成比例时的半径 | [气泡面积](https://github.com/wang-q/helixlang/blob/main/docs/charts/scatter.md#各类灾害共用面积尺度) |
 | `@plot:scale:sector_radius(v,limit,radii)` | 从内半径起算的[扇环面积](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#扇形与径向坐标)与读数成比例时的外半径 | [分组累计](https://github.com/wang-q/helixlang/blob/main/docs/charts/pie.md#用颜色和文字读回合计) |
-| `@plot:scale:color(v,domain,colors)` | [等距调色板](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)内插出的颜色 | [提交次数](https://github.com/wang-q/helixlang/blob/main/docs/charts/scatter.md#一周内的提交) |
+| `@plot:scale:color(v,domain,colors)` | 按[相邻颜色所在的原值](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)插值 | [提交次数](https://github.com/wang-q/helixlang/blob/main/docs/charts/scatter.md#一周内的提交) |
 | `@plot:scale:feathers(speed)` | 按风速换算的[三角旗、长羽、短羽](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#向量与标量场)数量，供 `barb` 画风羽 | [65 节风羽](https://github.com/wang-q/helixlang/blob/main/docs/charts/vectors.md#从来向和节数读风羽) |
 | `@plot:scale:size_legend(values,limit,r,ink)` | [横排圆样本](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)与原读数组成的图例 | [圆面积图例](https://github.com/wang-q/helixlang/blob/main/docs/charts/heatmap.md#把格子频数换成圆面积) |
-| `@plot:scale:color_bar(domain,colors,width)` | [连续色条](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)及两端读数 | [月温差](https://github.com/wang-q/helixlang/blob/main/docs/charts/scatter.md#月温差的连续色) |
+| `@plot:scale:color_bar(domain,colors,width)` | [连续色条](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#散点的位置与尺度)及给定位置的读数 | [不对称范围](https://github.com/wang-q/helixlang/blob/main/docs/charts/heatmap.md#零值在色条的十分之一处) |
 | `@plot:scale:legend(keys,styles,labels)` | 按样式次序列出[实际出现的键](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分面与共用图例)和样本的图例 | [共用年份图例](https://github.com/wang-q/helixlang/blob/main/docs/charts/panels.md#六个地点共用一份年份图例) |
 
 ### 坐标 coord

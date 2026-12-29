@@ -1,19 +1,38 @@
 import("../data/rows.hxs") as @data;
+import("../data/difference.hxs") as @difference;
 
 ((v,limit,r)=>{
     filter([@v],x=>is_finite(@x) and is_finite(@limit) and @limit>0 and @x>=0
         and @x<=@limit and is_finite(@r) and @r>0) as [@value];
     @r*(sqrt(@value)/sqrt(@limit))
 }) as @radius;
-((v,domain,colors)=>{
-    @domain as [@lo,@hi];
-    filter([@v],x=>is_finite(@x) and is_finite(@lo) and is_finite(@hi)
-        and @hi>@lo and @x>=@lo and @x<=@hi and count(@colors)>=2) as [@value];
-    float(@hi)-@lo as @span;
-    if(is_finite(@span),(float(@value)-@lo)/@span,
-        (@value/2-@lo/2)/(@hi/2-@lo/2))*(count(@colors)-1) as @t;
+((domain,colors)=>{
+    if(is_list(@domain) and count(@domain)>=2 and all(@domain,v=>is_finite(@v))
+        and all(window(@domain,2),([a,b])=>@a<@b),@domain,
+        fail("Expected increasing finite color positions")) as @d;
+    if(is_list(@colors) and count(@colors)>=2 and (count(@d)==2 or count(@d)==count(@colors))
+        and all(@colors,c=>is_string(mix(@c,@c,0))),@d,
+        fail("Expected two endpoints or one position per color, with at least two colors"))
+}) as @positions;
+((v,lo,hi)=>{
+    @difference(@hi,@lo) as @span;
+    if(is_finite(@span),@difference(@v,@lo)/@span,
+        (@v/2-@lo/2)/(@hi/2-@lo/2))
+}) as @fraction;
+((p,colors)=>{
+    @p*(count(@colors)-1) as @t;
     min([int(floor(@t)),count(@colors)-2]) as @i;
     mix(item(@colors,@i),item(@colors,@i+1),@t-@i)
+}) as @even;
+((v,domain,colors)=>{
+    @positions(@domain,@colors) as @d;
+    if(is_finite(@v) and @v>=first(@d) and @v<=last(@d),@v,
+        fail("Expected a finite value in the color domain")) as @value;
+    if(count(@d)==2,@even(@fraction(@value,first(@d),last(@d)),@colors),{
+        min([count(filter(@d,x=>@x<=@value))-1,count(@d)-2]) as @i;
+        @fraction(@value,item(@d,@i),item(@d,@i+1)) as @t;
+        mix(item(@colors,@i),item(@colors,@i+1),@t)
+    })
 }) as @color;
 ((values,limit,r,ink)=>{
     2*@r+16 as @step;
@@ -25,13 +44,28 @@ import("../data/rows.hxs") as @data;
     }))
 }) as @sizes;
 ((domain,colors,width)=>{
-    @domain as [@a,@b];
-    filter([@width],w=>is_finite(@w) and @w>0) as [@length];
-    group(concat(map(range(0,81),i=>{
-        @i/80 as @t;
+    @positions(@domain,@colors) as @d;
+    first(@d) as @a;
+    last(@d) as @b;
+    if(is_finite(@width) and @width>0,@width,fail("Expected a positive finite color bar width")) as @length;
+    if(count(@d)==2,map(range(0,81),i=>{
         rect([@i*@length/81,0],[(@i+1)*@length/81,10],
-            fill=@color((1-@t)*@a+@t*@b,@domain,@colors),stroke="none")
-    }),[text([0,-11],fmt("%(@a)"),size=11,anchor="west"),
+            fill=@even(@i/80,@colors),stroke="none")
+    }),{
+        // Compare the same single-precision coordinates that rect will use.
+        map(@d,v=>first(xy([@length*@fraction(@v,@a,@b),0],[0,0]))) as @x;
+        map(window(zip_strict(@x,@colors),2),([left,right])=>{
+            @left as [@l,@c];
+            @right as [@r,@e];
+            if(@l<@r,rect([@l,0],[@r,10],fill=[@c,@e],shading=["axis",90],stroke="none"),
+                fail("Adjacent color bar positions coincide at drawing precision"))
+        }) as @bands;
+        concat(@bands,map(range(1,count(@d)-1),i=>{
+            item(@d,@i) as @v;
+            text([item(@x,@i),20],fmt("%(@v)"),size=11,anchor="center")
+        }))
+    }) as @strip;
+    group(concat(@strip,[text([0,-11],fmt("%(@a)"),size=11,anchor="west"),
         text([@length,-11],fmt("%(@b)"),size=11,anchor="east")]))
 }) as @bar;
 

@@ -3,6 +3,7 @@ mod area;
 mod interpolate;
 mod mapping;
 mod position;
+mod zoom;
 
 use self::{area::Area, interpolate::Interpolation};
 use crate::compile::{
@@ -26,6 +27,9 @@ use crate::{
 };
 use position::{Dodge, Groups, Position};
 use std::collections::BTreeMap;
+
+const MAJOR_TICK: f32 = 5.;
+const LABEL_GAP: f32 = 4.;
 
 fn err(k: &Key, msg: impl Into<String>) -> Diag {
     Diag {
@@ -126,7 +130,7 @@ impl Axis {
     }
 
     // The full scale was validated before choosing the visible part.
-    fn window(&mut self, key: &Key, data: [f64; 2]) -> Result<(), Diag> {
+    fn window(&mut self, key: &Key, data: [f64; 2]) -> Result<[f64; 2], Diag> {
         let invalid = || {
             err(
                 key,
@@ -139,8 +143,11 @@ impl Axis {
         let [a, b] = values.as_slice() else {
             return Err(invalid());
         };
-        let min = self.transform(a.as_f64().ok_or_else(invalid)?);
-        let max = self.transform(b.as_f64().ok_or_else(invalid)?);
+        let raw = [
+            a.as_f64().ok_or_else(invalid)?,
+            b.as_f64().ok_or_else(invalid)?,
+        ];
+        let [min, max] = raw.map(|v| self.transform(v));
         if !(max - min).is_finite()
             || min >= max
             || (self.logarithmic && (min < -323. || max > 308.))
@@ -156,7 +163,7 @@ impl Axis {
                 "Projection outside `window` exceeds the finite drawing range",
             ));
         }
-        Ok(())
+        Ok(raw)
     }
 
     fn contains(&self, v: f64) -> bool {
@@ -450,11 +457,11 @@ fn array(k: &Key) -> Result<&[Input], Diag> {
     Ok(values)
 }
 
-fn column<T>(
-    k: &Key,
-    table: Option<&[Input]>,
+fn column<'a, T>(
+    k: &'a Key,
+    table: Option<&'a [Input]>,
     detail: &str,
-    mut convert: impl FnMut(&Input) -> Option<T>,
+    mut convert: impl FnMut(&'a Input) -> Option<T>,
 ) -> Result<Vec<T>, Diag> {
     let (values, field) = match table {
         Some(rows) if !matches!(k.value, Some(Value::Array(_))) => {
@@ -631,7 +638,7 @@ impl Compiler<'_> {
             grid: default_grid(),
             font,
         };
-        plot.axis(&axis, 0., true, false);
+        plot.axis(&axis, 0., true, false, 0.);
     }
 
     fn chart_axis(
@@ -673,6 +680,7 @@ impl Compiler<'_> {
             ));
         }
         // TikZ logarithmic axes put 1 at zero and 10 at one.
+        let specified = [min, max];
         let (lo, hi, min, max) = if logarithmic {
             if lo <= 0. || min.is_some_and(|n| n <= 0.) || max.is_some_and(|n| n <= 0.) {
                 return Err(err(
@@ -719,9 +727,7 @@ impl Compiler<'_> {
             grid,
             ticks: vec![],
         };
-        if let Some(key) = window {
-            axis.window(&key, [lo, hi])?;
-        }
+        let visible = window.map(|key| axis.window(&key, [lo, hi])).transpose()?;
         let (min, max) = (axis.min, axis.max);
         if let Some(key) = &t
             && let Some(Value::Array(items)) = &key.value
@@ -753,16 +759,43 @@ impl Compiler<'_> {
             ));
         }
         let automatic = step.is_none();
-        let step = step.unwrap_or_else(|| {
+        let mut step = step.unwrap_or_else(|| {
             let step = nice((max - min) / about);
             if logarithmic { step.max(1.) } else { step }
         });
         if logarithmic && step.fract() != 0. {
             return Err(err(at, "Logarithmic tick steps must be whole decades"));
         }
+        // With fewer than two major ticks, choose values in the original units
+        // and still project each value (including minor ticks) logarithmically.
+        let sparse = |s: f64| (max / s + 1e-9).floor() <= (min / s - 1e-9).ceil();
+        if logarithmic && automatic {
+            // Prefer a smaller whole-decade interval when the range permits.
+            while step > 1. && sparse(step) {
+                step = nice(step * 0.4).max(1.);
+            }
+        }
+        let raw_log = logarithmic && automatic && sparse(step);
+        let (min, max, step) = if raw_log {
+            let [a, b] = visible.unwrap_or_else(|| {
+                [
+                    specified[0].unwrap_or_else(|| 10f64.powf(min)),
+                    specified[1].unwrap_or_else(|| 10f64.powf(max)),
+                ]
+            });
+            let spacing = |n: f64| nice((b - a) / n).max(f64::from_bits(1));
+            let mut interval = spacing(about);
+            if (b / interval + 1e-9).floor() <= (a / interval - 1e-9).ceil() {
+                interval = spacing(4.);
+            }
+            (a, b, interval)
+        } else {
+            (min, max, step)
+        };
         let stride = minor as i64 + 1;
         let unit = step / stride as f64;
         let first = (min / unit - 1e-9).ceil();
+        let first = if raw_log { first.max(1.) } else { first };
         let last = (max / unit + 1e-9).floor();
         if unit <= 0.
             || !unit.is_finite()
@@ -792,7 +825,7 @@ impl Compiler<'_> {
         let indices = first as i64..=last as i64;
         let format_tick = |i: i64, decimals: Option<usize>| {
             let v = i as f64 * unit;
-            let v = if logarithmic {
+            let v = if logarithmic && !raw_log {
                 10f64.powf(v.round())
             } else {
                 v
@@ -801,7 +834,7 @@ impl Compiler<'_> {
                 (true, Some(d)) => format!("{v:.d$e}"),
                 (true, None) => vars::printed(v, "sci"),
                 (false, Some(d)) => vars::placed(v, d),
-                (false, None) if logarithmic => v.to_string(),
+                (false, None) if logarithmic && !raw_log => v.to_string(),
                 (false, None) => vars::placed(v, digits),
             }
         };
@@ -830,7 +863,12 @@ impl Compiler<'_> {
                 let text = format_tick(i, decimals);
                 format!("{prefix}{text}{suffix}")
             });
-            axis.ticks.push((axis.position(v).clamp(0., length), label));
+            let position = if raw_log {
+                axis.map(v.clamp(min, max))
+            } else {
+                axis.position(v)
+            };
+            axis.ticks.push((position.clamp(0., length), label));
         }
         Ok(axis)
     }
@@ -1648,9 +1686,7 @@ impl Compiler<'_> {
         } else {
             (&domain, &values)
         };
-        plot.axis(x, h, true, vertical);
-        plot.axis(y, w, false, false);
-        plot.draw(series, &linked, x, y, stacked, horizontal_bars)?;
+        plot.draw(series, &linked, [x, y], stacked, horizontal_bars, vertical)?;
         Ok(())
     }
 }
@@ -1689,6 +1725,18 @@ impl Plot<'_, '_> {
     fn label(&mut self, p: P, text: &str, anchor: Anchor, m: Measure) {
         let angle = self.frame.radial_degrees();
         let pivot = self.frame.apply(p);
+        self.compiler
+            .push(self.text_at(pivot, angle, text, anchor, m));
+    }
+
+    fn text_at(
+        &self,
+        pivot: P,
+        angle: f32,
+        text: &str,
+        anchor: Anchor,
+        m: Measure,
+    ) -> Item {
         let pos = crate::compile::layout::content::turned_text(
             P::new(pivot.x, pivot.y - m.half),
             pivot,
@@ -1697,7 +1745,7 @@ impl Plot<'_, '_> {
             m.half,
             angle,
         );
-        self.compiler.push(Item::Text {
+        Item::Text {
             pos,
             anchor,
             text: text.into(),
@@ -1707,10 +1755,41 @@ impl Plot<'_, '_> {
             cut: Cut::Plain,
             rotate: angle,
             text_length: None,
-        });
+        }
     }
 
-    fn axis(&mut self, axis: &Axis, cross: f32, horizontal: bool, vertical: bool) {
+    fn label_ink(&self, at: P, text: &str, anchor: Anchor, m: Measure) -> Bounds {
+        item_bounds(&self.text_at(at, 0., text, anchor, m), self.font)
+            .unwrap_or(Bounds::point(at))
+    }
+
+    fn axis(
+        &mut self,
+        axis: &Axis,
+        cross: f32,
+        horizontal: bool,
+        vertical: bool,
+        clearance: f32,
+    ) {
+        // Glyphs such as the last letter of "West" can exceed their advance.
+        let mut distance = MAJOR_TICK + LABEL_GAP;
+        if !axis.inner && clearance > 0. {
+            for text in axis.ticks.iter().filter_map(|(_, t)| t.as_deref()) {
+                let m = self.measure(text);
+                let (anchor, angle, offset) = if vertical {
+                    (Anchor::Center, 90., m.width * 0.5)
+                } else if horizontal {
+                    (Anchor::Center, 0., (m.up + m.down) * 0.5)
+                } else {
+                    (Anchor::East, 0., 0.)
+                };
+                let item = self.text_at(P::new(0., 0.), angle, text, anchor, m);
+                if let Some(ink) = item_bounds(&item, self.font) {
+                    let reach = if horizontal { ink.max.y } else { ink.max.x };
+                    distance = distance.max(clearance + reach - offset);
+                }
+            }
+        }
         let point = |a, b| {
             if horizontal {
                 P::new(a, b)
@@ -1734,7 +1813,14 @@ impl Plot<'_, '_> {
             self.line(
                 vec![
                     point(at, 0.),
-                    point(at, if text.is_some() { -5. } else { -2.5 }),
+                    point(
+                        at,
+                        if text.is_some() {
+                            -MAJOR_TICK
+                        } else {
+                            -MAJOR_TICK * 0.5
+                        },
+                    ),
                 ],
                 &ink,
             );
@@ -1744,7 +1830,7 @@ impl Plot<'_, '_> {
                 let m = self.measure(text);
                 let height = m.up + m.down;
                 if vertical {
-                    self.vertical_label(point(at, -9. - m.width * 0.5), text, m);
+                    self.vertical_label(point(at, -distance - m.width * 0.5), text, m);
                     extent = extent.max(m.width);
                     continue;
                 }
@@ -1753,13 +1839,13 @@ impl Plot<'_, '_> {
                     extent = extent.max(if horizontal { height } else { m.width });
                     if horizontal {
                         self.label(
-                            point(at, -9. - height * 0.5),
+                            point(at, -distance - height * 0.5),
                             text,
                             Anchor::Center,
                             m,
                         )
                     } else {
-                        self.label(point(at, -9.), text, Anchor::East, m)
+                        self.label(point(at, -distance), text, Anchor::East, m)
                     }
                     end = at + half + 4.;
                 } else if let Some((line, col)) = axis.explicit_at {
@@ -1782,7 +1868,10 @@ impl Plot<'_, '_> {
             && !axis.inner
         {
             let m = self.measure(title);
-            let at = point(axis.length / 2., -9. - extent - 5. - (m.up + m.down) * 0.5);
+            let at = point(
+                axis.length / 2.,
+                -distance - extent - 5. - (m.up + m.down) * 0.5,
+            );
             if horizontal {
                 self.label(at, title, Anchor::Center, m);
             } else {
@@ -1952,11 +2041,53 @@ impl Plot<'_, '_> {
         &mut self,
         mut series: Vec<Series>,
         linked: &BTreeMap<usize, Vec<usize>>,
-        x: &Axis,
-        y: &Axis,
+        [x, y]: [&Axis; 2],
         stacked: bool,
         horizontal_bars: bool,
+        vertical: bool,
     ) -> Result<(), Diag> {
+        let groups = series
+            .iter()
+            .filter(|s| s.bars.as_ref().is_some_and(Vec::is_empty))
+            .count();
+        let mut group = 0;
+        let domain = if horizontal_bars { y } else { x };
+        let position = |s: &Series| Position {
+            domain,
+            values: if horizontal_bars { x } else { y },
+            horizontal: horizontal_bars,
+            dodge: s.dodge,
+        };
+        let mut labels = Vec::new();
+        for (index, s) in series.iter_mut().enumerate() {
+            if s.bars.as_ref().is_some_and(Vec::is_empty) {
+                s.dodge.get_or_insert(Dodge {
+                    index: group,
+                    count: if stacked { 1 } else { groups },
+                });
+                if !stacked {
+                    group += 1;
+                }
+            }
+            self.data_labels(s, index, &position(s), &mut labels)?;
+        }
+        if let Some(issue) = position::overlap(&labels, &series) {
+            self.compiler.label_overlaps.push(issue);
+        }
+        // Leave the tick marks and grid at the original data coordinates.
+        let (mut bottom, mut west) = (0_f32, 0_f32);
+        for label in &labels {
+            let b = label.bounds;
+            if b.max.x >= 0. && b.min.x <= x.length {
+                bottom = bottom.max(LABEL_GAP - b.min.y);
+            }
+            if b.max.y >= 0. && b.min.y <= y.length {
+                west = west.max(LABEL_GAP - b.min.x);
+            }
+        }
+        self.axis(x, y.length, true, vertical, bottom);
+        self.axis(y, x.length, false, false, west);
+
         let mut half_heights = Vec::new();
         let (mut max_left, mut max_right) = (10f32, 10f32);
         let mut expand = !linked.is_empty();
@@ -1981,7 +2112,32 @@ impl Plot<'_, '_> {
                     );
             }
         }
-        let left = x.length + 16.;
+        let mut left = x.length + 16.;
+        let mut legend_rows = Vec::new();
+        let mut legend_top = y.length;
+        for (index, s) in series.iter().enumerate() {
+            let Some(label) = &s.legend else { continue };
+            let members = linked
+                .get(&index)
+                .map_or(std::slice::from_ref(&index), Vec::as_slice);
+            let m = self.measure(word(label)?);
+            let mut half = ((m.up + m.down) * 0.5).max(5.);
+            for &i in members {
+                half = half.max(half_heights[i]);
+            }
+            let row = 2. * half + 6.;
+            legend_rows.push((legend_top - row * 0.5, m));
+            legend_top -= row;
+        }
+        for label in &labels {
+            let b = label.bounds;
+            if b.max.y >= legend_top && b.min.y <= y.length {
+                left = left
+                    .max(b.max.x + LABEL_GAP + if expand { 0. } else { max_left - 10. });
+            }
+        }
+        let mut legend_rows = legend_rows.into_iter();
+        let mut labels = labels.into_iter().peekable();
         let sample_x = left + if expand { max_left } else { 10. };
         // Preserve the original floating point addition order for ordinary keys.
         let (x0, x1, label_x) = if expand {
@@ -1989,13 +2145,6 @@ impl Plot<'_, '_> {
         } else {
             (left, left + 20., left + 26.)
         };
-        let mut legend_top = y.length;
-        let groups = series
-            .iter()
-            .filter(|s| s.bars.as_ref().is_some_and(Vec::is_empty))
-            .count();
-        let mut group = 0;
-        let domain = if horizontal_bars { y } else { x };
         let chart_source = self.compiler.active_source.clone();
         let windowed = x.windowed || y.windowed;
         let defer_guides = windowed || series.iter().any(|s| s.labels.is_some());
@@ -2019,21 +2168,7 @@ impl Plot<'_, '_> {
                 None
             };
             let s = &series[index];
-            let dodge = s.dodge.or_else(|| {
-                s.bars
-                    .as_ref()
-                    .filter(|edges| edges.is_empty())
-                    .map(|_| Dodge {
-                        index: group,
-                        count: if stacked { 1 } else { groups },
-                    })
-            });
-            let pos = Position {
-                domain,
-                values: if horizontal_bars { x } else { y },
-                horizontal: horizontal_bars,
-                dodge,
-            };
+            let pos = position(s);
             if defer_guides || s.legend_key.is_some() {
                 self.compiler.set_source_line(s.line);
             }
@@ -2041,9 +2176,15 @@ impl Plot<'_, '_> {
             // Like PGF plot stream jumps, a break starts a fresh path, not a new legend.
             if let Some(tile) = &s.tiles {
                 for (i, &(x0, hi, lo)) in points.iter().enumerate() {
-                    let (l, r, b, t) =
-                        (x.map(x0), x.map(tile.upper[i]), y.map(lo), y.map(hi));
+                    let (Some((l, r)), Some((b, t))) =
+                        (x.interval(x0, tile.upper[i]), y.interval(lo, hi))
+                    else {
+                        continue;
+                    };
                     if l >= r || b >= t {
+                        if x.outside(x0, tile.upper[i]) || y.outside(lo, hi) {
+                            continue;
+                        }
                         return Err(Diag {
                             line: s.line,
                             col: 1,
@@ -2064,11 +2205,19 @@ impl Plot<'_, '_> {
                     if b == base {
                         continue;
                     }
+                    let Some((start, end)) = pos.values.interval(base, b) else {
+                        continue;
+                    };
                     let (l, r) = if edges.is_empty() {
-                        dodge.expect("categorical bar slot").bounds(domain, a)
+                        pos.dodge.expect("categorical bar slot").bounds(domain, a)
                     } else {
-                        let (left, right) = (x.map(a), x.map(edges[i]));
+                        let Some((left, right)) = x.interval(a, edges[i]) else {
+                            continue;
+                        };
                         if left >= right {
+                            if pos.values.outside(base, b) {
+                                continue;
+                            }
                             return Err(Diag {
                                 line: s.line,
                                 col: 1,
@@ -2081,22 +2230,13 @@ impl Plot<'_, '_> {
                         (left, right)
                     };
                     if horizontal_bars {
-                        self.block(
-                            x.map(base),
-                            x.map(b),
-                            y.length - r,
-                            y.length - l,
-                            s.style,
-                        );
+                        self.block(start, end, y.length - r, y.length - l, s.style);
                     } else {
-                        self.block(l, r, y.map(base), y.map(b), s.style);
+                        self.block(l, r, start, end, s.style);
                     }
                 }
-                if edges.is_empty() && !stacked {
-                    group += 1;
-                }
             } else if let Some(area) = s.area {
-                self.area(area, s, &points, x, y)?;
+                self.area(area, s, &points, &pos)?;
             } else if let Some(mut disks) = disk_batch {
                 let mut centers = Vec::with_capacity(points.len());
                 for (i, &(a, b, _)) in points.iter().enumerate() {
@@ -2148,7 +2288,10 @@ impl Plot<'_, '_> {
             } else {
                 let mut row = 0;
                 for run in runs(&points, s.gap) {
-                    if let Some(color) = s.band {
+                    let far = pos.distant(s, run);
+                    if far.is_none()
+                        && let Some(color) = s.band
+                    {
                         let edge = |&(a, b, e): &Sample, sign: f64| {
                             self.frame.apply(P::new(pos.center(a), y.map(b + sign * e)))
                         };
@@ -2178,6 +2321,9 @@ impl Plot<'_, '_> {
                                 self.error_bar(&pos, center, ends, &solid);
                             }
                         }
+                        if far.is_some() {
+                            continue;
+                        }
                         if let Some(mark) = &s.mark
                             && (s.scatter || run.len() == 1)
                         {
@@ -2186,7 +2332,9 @@ impl Plot<'_, '_> {
                             s.interpolation.append(&mut pts, p, row)?;
                         }
                     }
-                    if matches!(s.interpolation, Interpolation::Monotone { .. })
+                    if let Some(i) = far {
+                        self.zoom_run(s, run, &pos, row - run.len(), i)?;
+                    } else if matches!(s.interpolation, Interpolation::Monotone { .. })
                         && pts.len() > 2
                     {
                         self.monotone(&pts, s.style);
@@ -2196,19 +2344,17 @@ impl Plot<'_, '_> {
                 }
             }
             let data_end = self.compiler.items.len();
-            self.data_labels(s, &points, &pos)?;
+            if let Some(texts) = &s.labels {
+                while let Some(label) = labels.next_if(|l| l.series == index) {
+                    self.label(label.at, &texts[label.row], label.anchor, label.measure);
+                }
+            }
             if let Some(label) = &s.legend {
                 let members = linked
                     .get(&index)
                     .map_or(std::slice::from_ref(&index), Vec::as_slice);
                 let text = word(label)?;
-                let m = self.measure(text);
-                let mut half = ((m.up + m.down) * 0.5).max(5.);
-                for &i in members {
-                    half = half.max(half_heights[i]);
-                }
-                let row = 2. * half + 6.;
-                let center = legend_top - row * 0.5;
+                let (center, m) = legend_rows.next().expect("measured legend row");
                 for &i in members {
                     let sample = &series[i];
                     if sample.legend_key.is_some() {
@@ -2232,7 +2378,6 @@ impl Plot<'_, '_> {
                     self.compiler.set_source_line(label.line);
                 }
                 self.label(P::new(label_x, center), text, Anchor::West, m);
-                legend_top -= row;
             }
             // Keep labels above all data, including later stacked segments.
             // Without labels or a window, preserve the original legend order.

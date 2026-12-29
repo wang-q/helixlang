@@ -127,7 +127,7 @@ impl Layer<'_> {
                     transform: t,
                     mask: None,
                 }
-                .draw(items, &fig.font)?;
+                .draw(items, &fig.font, Default::default())?;
             }
             Self::Raster {
                 bounds,

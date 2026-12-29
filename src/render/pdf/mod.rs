@@ -218,7 +218,7 @@ pub fn to_pdf_document(
             #[cfg(feature = "png")]
             insert_images(spec.images, index, &mut ctx)?;
             if let Some(item) = figure.items.get(index) {
-                ctx.item(item)?;
+                ctx.item(item, Default::default())?;
             }
         }
         content.restore_state();
@@ -375,11 +375,11 @@ struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
-    fn item(&mut self, item: &Item) -> Result<(), String> {
+    fn item(&mut self, item: &Item, clip: super::ClipBounds) -> Result<(), String> {
         match item {
             Item::Markers(batch) => {
-                for path in batch.paths() {
-                    self.item(&path)?;
+                for path in clip.paths(batch, &self.fonts.figure_font) {
+                    self.item(&path, clip)?;
                 }
                 Ok(())
             }
@@ -446,7 +446,7 @@ impl Ctx<'_> {
                     current: None,
                 };
                 for i in items {
-                    child.item(i)?;
+                    child.item(i, clip)?;
                 }
                 let id = self.refs.alloc();
                 let data = content.finish();
@@ -488,8 +488,9 @@ impl Ctx<'_> {
                     _ => self.content.clip_nonzero(),
                 };
                 self.content.end_path();
+                let clip = clip.within(item, &self.fonts.figure_font, 0.);
                 for item in items {
-                    self.item(item)?;
+                    self.item(item, clip)?;
                 }
                 self.content.restore_state();
                 self.current = None;

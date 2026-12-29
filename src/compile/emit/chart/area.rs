@@ -1,7 +1,7 @@
 //! A signed height above zero, or two independently measured endpoints.
 use super::{
-    Axis, Compiler, Diag, Ink, Interpolation, Item, Key, Keys, P, Plot, Sample, Series,
-    Style, err, interpolate::cubics, runs,
+    Compiler, Diag, Ink, Interpolation, Item, Key, Keys, P, Plot, Position, Sample,
+    Series, Style, err, interpolate::cubics, runs,
 };
 use crate::ir::{Seg, Subpath};
 
@@ -40,7 +40,7 @@ impl Area {
         })
     }
 
-    fn order_error(self, row: usize, reason: &str) -> Diag {
+    pub(super) fn order_error(self, row: usize, reason: &str) -> Diag {
         Diag {
             line: self.line,
             col: self.col,
@@ -115,9 +115,7 @@ impl Compiler<'_> {
 
 // Both cubics have identical x coordinates. Check their vertical separation
 // at the stationary points, including the case of a quadratic height.
-fn crosses(high: [P; 4], low: [P; 4]) -> bool {
-    let [a, b, c, d] =
-        std::array::from_fn(|i| f64::from(high[i].y) - f64::from(low[i].y));
+pub(super) fn crosses([a, b, c, d]: [f64; 4]) -> bool {
     if b >= 0. && c >= 0. {
         return false;
     }
@@ -142,12 +140,27 @@ impl Plot<'_, '_> {
         area: Area,
         s: &Series,
         points: &[Sample],
-        x: &Axis,
-        y: &Axis,
+        pos: &Position,
     ) -> Result<(), Diag> {
+        let (x, y) = (pos.domain, pos.values);
+        // Check the original neighbours, including those separated by a gap.
+        // Remote edges are intersected before casting to the drawing precision.
+        for (i, pair) in points.windows(2).enumerate() {
+            let (a, b) = (pair[0].0, pair[1].0);
+            if a != b && !x.resolved(a, b) {
+                return Err(area.order_error(
+                    i + 2,
+                    "Distinct area x values must map to distinct positions",
+                ));
+            }
+        }
         let mut row = 0;
-        let mut previous = None;
         for run in runs(points, s.gap) {
+            if let Some(i) = pos.distant(s, run) {
+                self.zoom_run(s, run, pos, row, i)?;
+                row += run.len();
+                continue;
+            }
             let mut upper = Vec::with_capacity(run.len());
             let mut lower = Vec::with_capacity(run.len());
             let first_row = row + 1;
@@ -155,16 +168,6 @@ impl Plot<'_, '_> {
             for &(a, high, low) in run {
                 row += 1;
                 let at = x.map(a);
-                if let Some((prev_x, prev_at)) = previous
-                    && at <= prev_at
-                    && prev_x != a
-                {
-                    return Err(area.order_error(
-                        row,
-                        "Distinct area x values must map to distinct positions",
-                    ));
-                }
-                previous = Some((a, at));
                 s.interpolation
                     .append(&mut upper, P::new(at, y.map(high)), row)?;
                 s.interpolation
@@ -182,7 +185,11 @@ impl Plot<'_, '_> {
                     to: self.frame.apply(to),
                 };
                 for (i, (hi, lo)) in cubics(&upper).zip(cubics(&lower)).enumerate() {
-                    if area.interval && crosses(hi, lo) {
+                    if area.interval
+                        && crosses(std::array::from_fn(|j| {
+                            f64::from(hi[j].y) - f64::from(lo[j].y)
+                        }))
+                    {
                         let r = first_row + i;
                         return Err(Diag {
                             line,

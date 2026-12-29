@@ -10,7 +10,7 @@
 1. 用 `Figure::size()` 取得画框宽高，用 `bounds` 定位画框。各格式的原点与物理尺寸见[画框与单位](output.md#画框与单位)。
 2. 按 `items` 的顺序绘制。分层读取时用 `Figure::layers()`，各层在渲染器中的深度由调用方指定，
    同层保留[编译后的次序](painting.md#图层内的次序)。
-   遇到 `Item::Markers` 时按批内次序逐个绘制。重合的半透明标记每次都参与混合。
+   遇到 `Item::Markers` 时按批内次序逐个绘制。重合的半透明标记每次都参与混合。裁切组内的批次可跳过确定落在框外的标记，中心在框外而描边进入框内的标记仍绘制。原始中心和顺序见[数值散点的图元](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#数值散点的图元)。
 3. `Item::Clip` 在指定窗口内绘制子图元。`Item::Opacity` 将子图元画在同一层，
    再将[整组的透明度](painting.md#透明组合成)应用于合成结果。
 4. 路径的位置、长度与箭头端点由[路径几何](ir.md#路径几何)确定。
@@ -75,6 +75,7 @@ draw rect([0,0],[120,120], width=24);
 ### 元素与属性
 
 普通 SVG 由 `svg::to_svg` 写出，[HTML](output.md#svg-与-html) 将同一幅图放到页面中。
+`svg::with_alt(document, alt)` 为这两种输出的根图形添加[替代文字](output.md#整图替代文字)，保留内部图元与源码属性。
 主要元素按用途分为以下几组。
 
 - `<svg>` 给出 `viewBox`、`width` 和 `height`。路径写成 `<path>`，几何数据使用 `M L C A Z`。

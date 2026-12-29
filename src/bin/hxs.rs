@@ -47,7 +47,7 @@ struct Cli {
     #[arg(short = 'H', long)]
     html: bool,
 
-    /// Inspect page, item and name bounds in SVG or interactive HTML.
+    /// Inspect bounds in SVG or HTML and report overlapping chart data labels.
     #[arg(long, conflicts_with_all=["pdf","png","terminal"])]
     show_bounds: bool,
 
@@ -91,6 +91,10 @@ struct Cli {
     /// Tag the PDF figure with alternative text.
     #[arg(long)]
     pdf_alt: Option<String>,
+
+    /// Give the entire SVG or inline HTML figure alternative text.
+    #[arg(long, conflicts_with_all = ["pdf", "png", "terminal"])]
+    svg_alt: Option<String>,
 
     /// Convert SVG or HTML text to paths. Missing glyphs are errors.
     #[arg(long, conflicts_with = "pdf")]
@@ -141,7 +145,7 @@ struct Cli {
     #[arg(long, value_name = "PATH")]
     data: Vec<PathBuf>,
 
-    /// Read a numeric TSV for scatter, area or bin_counts. @name is the file stem.
+    /// Read a numeric TSV for scatter, area, bin_counts or bin_sums. @name is the file stem.
     #[arg(long, value_name = "PATH")]
     columns: Vec<PathBuf>,
 }
@@ -385,6 +389,18 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
     let extension = path.extension().and_then(|e| e.to_str());
     let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     let png_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("png"));
+    if cli.svg_alt.is_some()
+        && !extension.is_some_and(|e| {
+            e.eq_ignore_ascii_case("svg") || e.eq_ignore_ascii_case("html")
+        })
+    {
+        return Err("`--svg-alt` requires SVG or HTML output".into());
+    }
+    if cli.show_bounds {
+        for issue in run.label_overlaps() {
+            eprintln!("{}:{}", input.display(), issue);
+        }
+    }
     let mut figure = run.figure;
     let overlay = if cli.show_bounds {
         if pdf_out
@@ -417,6 +433,10 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             }
             (false, false) => svg::to_svg_with_options(&figure, options),
         }
+        .and_then(|doc| match &cli.svg_alt {
+            Some(alt) => svg::with_alt(doc, alt),
+            None => Ok(doc),
+        })
         .map_err(|e| format!("{}: {e}", input.display()))?;
         if let Some(overlay) = &overlay {
             bounds::attach(&mut document, overlay, cli.html);
@@ -549,6 +569,7 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
         || cli.html
         || cli.pdf
         || cli.png
+        || cli.svg_alt.is_some()
         || cli.svg_embed
         || cli.svg_outline
         || cli.svg_subset;

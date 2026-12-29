@@ -27,6 +27,7 @@ import("./theme/sheets.hxs") as @theme;
     ["data",@data],
     ["stat",concat(
         [["bin",@binning:bin],["bin_density",@binning:bin_density],
+         ["bin_means",@binning:bin_means],["bin_weights",@binning:bin_weights],
          ["hexbin",@binning:hexbin],["smooth_grid",@binning:smooth_grid]],
         @contours,@distribution,@regression,@survival,
         [["agreement",@comparison:agreement],["cor",@comparison:cor],

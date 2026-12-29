@@ -317,26 +317,7 @@ impl<'a> Compiler<'a> {
             self.name_group(&name, start, line, font);
         }
         if let Some(opacity) = opacity {
-            let items = self.items.split_off(start);
-            let excluded = self
-                .floating
-                .split_off(&start)
-                .into_iter()
-                .map(|i| i - start)
-                .collect();
-            let mut origin = self.active_source.clone();
-            if let Some(sources) = self.item_sources.as_mut() {
-                origin.as_mut().expect("tracked group").children =
-                    sources.split_off(start);
-            }
-            self.push_item_with_source(
-                crate::Item::Opacity {
-                    opacity,
-                    items,
-                    excluded,
-                },
-                origin,
-            );
+            self.fold_opacity(start, opacity);
         }
         if let Some(d) = depth {
             for i in start..self.items.len() {
@@ -351,6 +332,28 @@ impl<'a> Compiler<'a> {
             // lookup inside the group, even if the item count stayed the same.
             self.ink_cache.take();
         }
+    }
+
+    pub(super) fn fold_opacity(&mut self, start: usize, opacity: f32) {
+        let items = self.items.split_off(start);
+        let excluded = self
+            .floating
+            .split_off(&start)
+            .into_iter()
+            .map(|i| i - start)
+            .collect();
+        let mut origin = self.active_source.clone();
+        if let Some(sources) = self.item_sources.as_mut() {
+            origin.as_mut().expect("tracked group").children = sources.split_off(start);
+        }
+        self.push_item_with_source(
+            crate::Item::Opacity {
+                opacity,
+                items,
+                excluded,
+            },
+            origin,
+        );
     }
 
     /// A private body inherits the host and budgets, but has its own
@@ -380,6 +383,7 @@ impl<'a> Compiler<'a> {
     }
 
     fn append_body(&mut self, child: Self) {
+        self.label_overlaps.extend(child.label_overlaps);
         let start = self.items.len();
         self.floating
             .extend(child.floating.into_iter().map(|i| start + i));

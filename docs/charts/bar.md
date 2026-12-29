@@ -9,6 +9,7 @@
 | 同一月份的两项读数 | [并排](#比较同一个月的两项读数) · [堆叠](#比较接缝和顶端) · [突出一组](#只突出一个城市) · [只留一组](#只保留一个城市) · [对齐柱位](#跨面板保留同一城市的柱位) · [内缩和阴影](#堆叠段的内缩和外轮廓) | [双城降雨](bar/rain.tsv) |
 | 地区的名次与组成 | [按总量](#按总人口排地区) · [按单组峰值](#按人数最多的年龄组取前六名) · [横向堆叠](#从上往下读总人口) · [换算占比](#按各地区原总量换算占比) | [地区人口](bar/population.tsv) |
 | 零线两侧的人数 | [年龄金字塔](#在同一零线两侧比较人数) | [分年龄人数](bar/pyramid.tsv) |
+| 两端的读数和单位 | [给条形两端的标注留位置](#给条形两端的标注留位置) | 四个地区的用电量变化（内嵌） |
 | 正负两侧的累计值 | [分开堆叠](#先核对靠近零线的两段) · [外端圆角](#只给最外端倒圆) | [收支比例](bar/balance.tsv) |
 | 一串增减量 | [瀑布图](#由本月增减量求两个端点) | 逐月收支（内嵌） |
 | 起止时刻与时长 | [同一行的多个时段](#同一行保留多个时段) · [上下两条时间轴](#让上下刻度对齐) | 任务时段（内嵌） · [年代表](bar/history.tsv) |
@@ -4960,3 +4961,68 @@ draw chart([0,0],[560,160],x_axis=@x,y_axis=@y)
 
 每个月宽 70，每根柱宽 28。四月的类别中心在横坐标 245，两幅图中标出 99.7 的柱都在横坐标 259。
 在[只保留一个城市](#只保留一个城市)的图中，剩下的一组占满每个月中间的 80%，读数相同，位置和柱宽不同。
+
+## 给条形两端的标注留位置
+
+四个地区的用电量变化从 −4 至 10 兆瓦时。横轴的两端恰好落在最小值和最大值上。用 [`labels`](../spec/chart.md#固定类别内的组序) 逐项写出读数和单位，`legend` 给出系列名。
+
+```hxs
+draw rect([-96,-42],[416,166],fill="bg",stroke="none");
+draw chart([0,0],[280,144],
+    x_axis=options(min=-4,max=10,grid=true),
+    y_axis=options(categorical=true))
+    | bar(y=["East","West","North","South"],x=[10,-4,6,2],
+          labels=["10 MWh","-4 MWh","6 MWh","2 MWh"],
+          legend="Change",fill="accent");
+```
+
+<!-- fig bar-end-labels -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-96 -166 512 208" width="512" height="208">
+<rect x="-96" y="-166" width="512" height="208" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-4</text>
+<path d="M 40 -0 L 40 -144" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 40 -0 L 40 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="40" y="20" textLength="9.3" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-2</text>
+<path d="M 80 -0 L 80 -144" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 80 -0 L 80 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="80" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 120 -0 L 120 -144" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 120 -0 L 120 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="120" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">2</text>
+<path d="M 160 -0 L 160 -144" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 160 -0 L 160 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="160" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4</text>
+<path d="M 200 -0 L 200 -144" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 200 -0 L 200 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="200" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">6</text>
+<path d="M 240 -0 L 240 -144" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 240 -0 L 240 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="240" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">8</text>
+<path d="M 280 -0 L 280 -144" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 280 -0 L 280 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="280" y="20" textLength="11.46" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">10</text>
+<path d="M 0 -0 L 280 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -18 L -5 -18" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-49.08" y="-13.6" textLength="29.05" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">South</text>
+<path d="M 0 -54 L -5 -54" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-49.08" y="-49.6" textLength="27.83" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">North</text>
+<path d="M 0 -90 L -5 -90" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-49.08" y="-85.6" textLength="23.58" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">West</text>
+<path d="M 0 -126 L -5 -126" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-49.08" y="-121.6" textLength="20.6" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">East</text>
+<path d="M 0 -0 L 0 -144" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 80 -111.6 L 280 -111.6 L 280 -140.4 L 80 -140.4 Z" fill="#73d9ff"/>
+<path d="M 80 -75.6 L 0 -75.6 L 0 -104.4 L 80 -104.4 Z" fill="#73d9ff"/>
+<path d="M 80 -39.6 L 200 -39.6 L 200 -68.4 L 80 -68.4 Z" fill="#73d9ff"/>
+<path d="M 80 -3.6 L 120 -3.6 L 120 -32.4 L 80 -32.4 Z" fill="#73d9ff"/>
+<text x="284" y="-121.6" textLength="37.94" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">10 MWh</text>
+<text x="-9" y="-85.6" textLength="35.77" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">-4 MWh</text>
+<text x="204" y="-49.6" textLength="32.21" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">6 MWh</text>
+<text x="124" y="-13.6" textLength="32.21" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">2 MWh</text>
+<path d="M 325.94 -130.4 L 345.94 -130.4 L 345.94 -138.4 L 325.94 -138.4 Z" fill="#73d9ff"/>
+<text x="351.94" y="-130" textLength="37.04" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="start">Change</text>
+</svg>
+<!-- /fig -->
+
+第一行的 `10 MWh` 写在条形和图例之间。第二行的 `-4 MWh` 写在 West 和纵轴刻度之间。四个地区名仍然右对齐。将横轴范围改成 −8 至 14，四个读数都能放进绘图区，地区名和图例随之靠近两侧边框。

@@ -4,10 +4,16 @@
 
 - Use a numeric axis `window` to zoom without dropping observations. Grouped
   bars, points, intervals and labels can share a fixed order across panels.
-- Count bins directly from numeric TSV columns. Binning preserves integer
-  boundaries in expressions and flags nonempty bars that collapse on screen.
-- Scientific tick labels gain precision when needed. Legends make room for
-  thick strokes and large samples.
+- Keep crossings visible at high zoom. Clipped scatter plots skip offscreen
+  markers during export while preserving every observation in the figure.
+- Count and sum bins directly from arrays or numeric TSV columns. Use the
+  same bins for means, weighted densities and cumulative shares.
+- Keep boxplot whiskers outside the box for small samples. Preserve nearby
+  integers in distribution and color calculations and very small density tails.
+- Set a numeric position for each color in a gradient. Short log ranges
+  gain automatic ticks and scientific labels gain precision when needed.
+- Leave room for endpoint labels and large legend samples. Use `--show-bounds`
+  to locate overlapping data labels and `--svg-alt` to describe SVG and HTML figures.
 - Library authors can use `fail(message)` to report invalid arguments at
   the call site. Axis and distribution helpers now identify the bad input.
 

@@ -1,7 +1,34 @@
 //! Numeric channels shared by point and rectangle series.
 use super::*;
+use crate::chart::difference;
 use crate::ir::Disks;
 use std::borrow::Cow;
+use std::cmp::Ordering::{Greater, Less};
+
+fn color_at(v: &Input, limits: &[Input], stops: &[Rgba]) -> Option<Rgba> {
+    let last = limits.len() - 1;
+    if v.compare(&limits[0]) == Some(Less) || v.compare(&limits[last]) == Some(Greater) {
+        return None;
+    }
+    let i = limits[1..last].partition_point(|x| x.compare(v) != Some(Greater));
+    let (lo, hi) = (&limits[i], &limits[i + 1]);
+    let span = difference(hi, lo);
+    let t = if span.is_finite() {
+        difference(v, lo) / span
+    } else {
+        // Opposite finite endpoints can have an infinite difference.
+        let half = |x: &Input| x.as_f64().unwrap() / 2.;
+        crate::chart::fraction(half(v), [half(lo), half(hi)])
+    };
+    let (index, amount) = if last == 1 {
+        let pos = t * (stops.len() - 1) as f64;
+        let index = (pos as usize).min(stops.len() - 2);
+        (index, pos - index as f64)
+    } else {
+        (i, t)
+    };
+    Some(stops[index].mix(stops[index + 1], amount as f32))
+}
 
 pub(super) struct Columns<'a> {
     rows: Option<&'a [Input]>,
@@ -79,9 +106,17 @@ impl<'a> Columns<'a> {
         let domain = keys
             .take("domain")
             .ok_or_else(|| err(at, "Missing `domain` for tone"))?;
-        let limit = column(&domain, None, "", |v| v.as_f64().filter(|x| x.is_finite()))?;
-        if limit.len() != 2 || limit[0] >= limit[1] {
-            return Err(err(&domain, "Expected an increasing pair for `domain`"));
+        let limits = array(&domain)?;
+        if limits.len() < 2
+            || !limits
+                .iter()
+                .all(|v| v.as_f64().is_some_and(f64::is_finite))
+            || !limits.windows(2).all(|p| p[0].compare(&p[1]) == Some(Less))
+        {
+            return Err(err(
+                &domain,
+                "Expected increasing finite values in `domain`",
+            ));
         }
         let palette = keys
             .take("palette")
@@ -96,29 +131,39 @@ impl<'a> Columns<'a> {
         if stops.len() < 2 {
             return Err(err(&palette, "Expected at least two colors in `palette`"));
         }
-        let colors = self
-            .values(&tone)?
-            .iter()
-            .enumerate()
-            .map(|(i, &v)| {
-                if v < limit[0] || v > limit[1] {
-                    return Err(err(
-                        &tone,
-                        format!("Tone outside domain at data row {}", i + 1),
-                    ));
-                }
-                // Opposite finite endpoints can have an infinite difference.
-                let [lo, hi] = [limit[0], limit[1]];
-                let t = if (hi - lo).is_finite() {
-                    crate::chart::fraction(v, [lo, hi])
-                } else {
-                    crate::chart::fraction(v / 2., [lo / 2., hi / 2.])
-                };
-                let pos = t * (stops.len() - 1) as f64;
-                let index = (pos as usize).min(stops.len() - 2);
-                Ok(stops[index].mix(stops[index + 1], (pos - index as f64) as f32))
+        if limits.len() != 2 && limits.len() != stops.len() {
+            return Err(err(
+                &domain,
+                "Expected two endpoints or one `domain` value per color",
+            ));
+        }
+        let color = |i: usize, v: &Input| {
+            color_at(v, limits, &stops).ok_or_else(|| {
+                err(&tone, format!("Tone outside domain at data row {}", i + 1))
             })
-            .collect::<Result<_, _>>()?;
+        };
+        let colors = if self.numeric.is_some() {
+            self.values(&tone)?
+                .iter()
+                .enumerate()
+                .map(|(i, &v)| color(i, &Input::Float(v)))
+                .collect::<Result<_, _>>()?
+        } else {
+            let values = column(&tone, self.rows, "", |v| {
+                v.as_f64().is_some_and(f64::is_finite).then_some(v)
+            })?;
+            if values.len() != self.len {
+                return Err(err(
+                    &tone,
+                    format!("Expected column `tone` of length {}", self.len),
+                ));
+            }
+            values
+                .into_iter()
+                .enumerate()
+                .map(|(i, v)| color(i, v))
+                .collect::<Result<_, _>>()?
+        };
         Ok(Some(colors))
     }
 }

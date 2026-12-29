@@ -3,7 +3,9 @@ use super::{
     Anchor, Axis, Categories, Diag, Input, Key, Keys, P, Plot, Sample, Series,
     SeriesMark, Style, Value, array, column, err, mapping, word,
 };
-use std::collections::BTreeMap;
+use crate::compile::layout::content::Measure;
+use crate::ir::Bounds;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy)]
 pub(super) struct Dodge {
@@ -193,6 +195,69 @@ impl Position<'_> {
     }
 }
 
+pub(super) struct Label {
+    pub series: usize,
+    pub row: usize,
+    pub at: P,
+    pub anchor: Anchor,
+    pub measure: Measure,
+    pub bounds: Bounds,
+}
+
+// Sweep from left to right. Until the first intersection, active vertical
+// intervals are disjoint, so only the two neighbors need checking.
+pub(super) fn overlap(labels: &[Label], series: &[Series]) -> Option<Diag> {
+    if labels.len() < 2 {
+        return None;
+    }
+    let mut by_y = labels.iter().collect::<Vec<_>>();
+    by_y.sort_by(|a, b| a.bounds.min.y.total_cmp(&b.bounds.min.y));
+    let mut events = Vec::with_capacity(2 * labels.len());
+    for (i, l) in by_y.iter().enumerate() {
+        if l.bounds.min.x < l.bounds.max.x {
+            events.push((l.bounds.min.x, true, i));
+            events.push((l.bounds.max.x, false, i));
+        }
+    }
+    events.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    let mut active = BTreeSet::<usize>::new();
+    for (_, start, i) in events {
+        if !start {
+            active.remove(&i);
+            continue;
+        }
+        let a = by_y[i];
+        for &j in active
+            .range(..i)
+            .next_back()
+            .into_iter()
+            .chain(active.range(i..).next())
+        {
+            let b = by_y[j];
+            if a.bounds.min.y < b.bounds.max.y && b.bounds.min.y < a.bounds.max.y {
+                let (a, b) = if (a.series, a.row) < (b.series, b.row) {
+                    (a, b)
+                } else {
+                    (b, a)
+                };
+                return Some(Diag {
+                    line: series[b.series].line,
+                    col: 1,
+                    msg: format!(
+                        "Chart data labels overlap at series {} row {} and series {} row {}",
+                        a.series + 1,
+                        a.row + 1,
+                        b.series + 1,
+                        b.row + 1
+                    ),
+                });
+            }
+        }
+        active.insert(i);
+    }
+    None
+}
+
 impl Plot<'_, '_> {
     pub(super) fn error_bar(
         &mut self,
@@ -202,8 +267,27 @@ impl Plot<'_, '_> {
         style: &Style,
     ) {
         let [a, b] = [ends.0, ends.1].map(|v| pos.values.map(v));
-        self.line(vec![pos.point(center, a), pos.point(center, b)], style);
+        let margin = 4. + style.edge();
+        if pos.domain.remote(center)
+            && (center < -margin || center > pos.domain.length + margin)
+        {
+            return;
+        }
+        let shorten = |v: f32| v.clamp(-margin, pos.values.length + margin);
+        let far = pos.values.remote(a) || pos.values.remote(b);
+        if far && (b < -margin || a > pos.values.length + margin) {
+            return;
+        }
+        let (u, v) = if far {
+            (shorten(a), shorten(b))
+        } else {
+            (a, b)
+        };
+        self.line(vec![pos.point(center, u), pos.point(center, v)], style);
         for h in [a, b] {
+            if far && h != shorten(h) {
+                continue;
+            }
             let mut cap = vec![pos.point(center - 3., h), pos.point(center + 3., h)];
             if pos.horizontal {
                 cap.reverse();
@@ -213,10 +297,11 @@ impl Plot<'_, '_> {
     }
 
     pub(super) fn data_labels(
-        &mut self,
+        &self,
         s: &Series,
-        points: &[Sample],
+        index: usize,
         pos: &Position,
+        out: &mut Vec<Label>,
     ) -> Result<(), Diag> {
         let Some(labels) = &s.labels else {
             return Ok(());
@@ -227,7 +312,7 @@ impl Plot<'_, '_> {
             } else {
                 None
             };
-        for (i, (&(a, b, e), text)) in points.iter().zip(labels).enumerate() {
+        for (i, (&(a, b, e), text)) in s.points.iter().zip(labels).enumerate() {
             let sign = if b < 0. { -1. } else { 1. };
             let (end, cap) = if s.bars.is_some() {
                 (b, 0.)
@@ -265,7 +350,7 @@ impl Plot<'_, '_> {
             let m = self.measure(text);
             let offset = (sign * pos.values.map(end) + cap)
                 .max(sign * pos.values.map(b) + reach)
-                + 4.;
+                + super::LABEL_GAP;
             let (v, anchor) = if pos.horizontal {
                 (
                     sign * offset,
@@ -278,7 +363,28 @@ impl Plot<'_, '_> {
             } else {
                 (sign * (offset + 0.5 * (m.up + m.down)), Anchor::Center)
             };
-            self.label(pos.point(pos.center(a), v), text, anchor, m);
+            let mut at = pos.point(pos.center(a), v);
+            let mut bounds = self.label_ink(at, text, anchor, m);
+            // If a negative label straddles the axis, clear its tick as well.
+            let (origin, lo, hi) = if pos.horizontal {
+                (&mut at.x, &mut bounds.min.x, &mut bounds.max.x)
+            } else {
+                (&mut at.y, &mut bounds.min.y, &mut bounds.max.y)
+            };
+            if sign < 0. && *lo < 0. {
+                let shift = (*hi + super::MAJOR_TICK + super::LABEL_GAP).max(0.);
+                *origin -= shift;
+                *lo -= shift;
+                *hi -= shift;
+            }
+            out.push(Label {
+                series: index,
+                row: i,
+                at,
+                anchor,
+                measure: m,
+                bounds,
+            });
         }
         Ok(())
     }

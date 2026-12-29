@@ -111,7 +111,7 @@ $ tar -czf target/hxs-local.tar.gz -C target/release hxs
 $ python3 tools/check_release.py target/hxs-local.tar.gz
 ```
 
-[接口测试](../../tests/standard_library.rs)核对九组函数的 88 个字段、参数个数和未知库名的诊断，并比较内置库和项目副本的输出。
+[接口测试](../../tests/standard_library.rs)核对九组函数的 90 个字段、参数个数和未知库名的诊断，并比较内置库和项目副本的输出。
 同时导入 `plot.hxs` 与 `./plot.hxs` 时，宿主只读取项目副本。删除副本后，带 `./` 的导入应报错。
 
 | 交付物 | 核对方法 |
@@ -124,7 +124,7 @@ $ python3 tools/check_release.py target/hxs-local.tar.gz
 
 ### 嵌入与初始化次数
 
-`static LIBRARIES` 记录一个入口和 23 份依赖。Linux x86_64 优化构建和 WASM 中，24 份源码共 51,324 字节，逐字节查找时每份各出现一次。
+`static LIBRARIES` 记录一个入口和 24 份依赖。Linux x86_64 优化构建和 WASM 中，25 份源码共 59,641 字节，逐字节查找时每份各出现一次。
 
 完成[桌面构建](#内置标准库与单文件发行)和[站点构建](gallery.md#构建与核对)后，可用下面的程序统计每份源码在两个文件中出现的次数。次数随编译和链接方式而变，发行验收以解包后的运行结果为准。
 
@@ -138,13 +138,13 @@ for target in ("target/release/hxs", "target/wasm-dist/hxswasm.wasm"):
 ```
 
 运行时的初始化次数另查[工作量报告](../spec/output.md#求值工作量)。将 `import("plot.hxs") as @a; import("plot.hxs") as @b; 1` 保存为 `init.hxs`，运行 `hxs init.hxs --profile`。
-两个别名指向同一份库。内置入口和 23 份依赖中，各处初始化表达式的 `visits` 都为 1。删去一条导入后，`charged` 仍为 12,097。只保留末尾的 `1` 时，扣费为 1，报告中没有 `std:` 项。
+两个别名指向同一份库。各处初始化表达式的 `visits` 都为 1。删去一条导入后，`charged` 仍为 13,408。只保留末尾的 `1` 时，扣费为 1，报告中没有 `std:` 项。
 若把最后的 `1` 改为 `draw @a:geom:dot("warm",2); draw @b:geom:dot("cold",3);`，函数体中的表达式会执行两次。
 
 取[分组统计](../topics/groups.md#长表与样式表)的第一份图稿保存为 `panels.hxs`，执行 `hxs panels.hxs --data docs/topics/groups/groups.tsv --profile`。
 再把 `library/` 的内容连同各子目录复制到图稿旁，只把导入名改为 `./plot.hxs`。两次都将五行输入展开为十行，取出两组，每个面板各有两条折线和两组散点。
 
-两种来源均为 `budgets=1 charged=20240`，得到 115 个图元和 12,972 字节的 SVG。用 `cmp` 比较两份输出，内容相同。
+两种来源均为 `budgets=1 charged=21577`，得到 115 个图元和 13,979 字节的 SVG。用 `cmp` 比较两份输出，内容相同。
 把样式表倒排后，图例的 `Signal +1` 排到 `Signal -1` 之前。
 
 ## 循环取函数
@@ -155,14 +155,14 @@ for target in ("target/release/hxs", "target/wasm-dist/hxswasm.wasm"):
 
 | 点数 | `@plot:position:jitter` | `@position:jitter` | `@jitter` |
 | ---: | ---: | ---: | ---: |
-| 1 | 13,180 | 13,262 | 13,182 |
-| 256 | 288,835 | 66,812 | 42,762 |
-| 1,024 | 1,119,043 | 228,092 | 131,850 |
-| 4,096 | 4,439,875 | 873,212 | 488,202 |
+| 1 | 14,517 | 14,599 | 14,519 |
+| 256 | 296,802 | 68,149 | 44,099 |
+| 1,024 | 1,146,978 | 229,429 | 133,187 |
+| 4,096 | 4,547,682 | 874,549 | 489,539 |
 
 HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` 的 `load_inputs_from` 在每次求值时按外部值的结构计量。
 因此初始化费用只付一次，反复从 `@plot` 取字段的费用却会随点数增加。
-1,024 个点时，三种写法的 `unattributed` 依次为 958,540、86,002 和 4,082。循环外只绑定一次函数就能在网页额度内画完。
+1,024 个点时，三种写法的 `unattributed` 依次为 985,193、86,057 和 4,137。循环外只绑定一次函数就能在网页额度内画完。
 另外 `function.rs` 的 `Frame::invoke` 会对局部槽位和定义环境计量。合并实现文件后要同时检查这一项。
 例如[位点布局](../../library/layout/groups.hxs)在进入逐行计算前取出 `p_score`，
 [回归测试](../../tests/manhattan.rs)用 8,192 个位点核对结果和额度。
@@ -173,8 +173,8 @@ HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` �
 保持图稿中 `@jitter` 的绑定不变。三个文件分开时扣费 668,091，合并后为 908,135。
 单看两处 `jitter` 调用，`exclusive` 合计从 170,000 升到 410,000，每次多 60。交换三段定义的顺序，六种排列的扣费和 SVG 分别相同。
 
-图形指南有 143 幅图导入标准库，数据分析案例有 8 幅，规范分册有 5 幅。每幅只导入一次，均在 WASM 的 100 万单位内完成。
-用同一构建测量其中图形指南和数据分析案例的 151 幅图，`charged` 的中位数为 30,613，最高的是[透明度表示频数](../charts/heatmap.md#两组频数分别映射透明度)，为 962,547。
+图形指南有 146 幅图导入标准库，数据分析案例有 8 幅，规范分册有 5 幅。每幅只导入一次，均在 WASM 的 100 万单位内完成。
+用发行构建加 `--work-limit 1000000 --profile` 测量其中图形指南和数据分析案例的 154 幅图，`charged` 的中位数为 31,839，最高的是[透明度表示频数](../charts/heatmap.md#两组频数分别映射透明度)，为 963,884。
 
 ## 标记库验收
 
@@ -264,24 +264,52 @@ count(@plot:data:rows(["i","v"],map(range(0,4096),i=>[@i,@i*2])))
 
 ## 数据图规模回归
 
+### 从各箱总量求均值和占比
+
+数值表的[百万行分箱](large-data-graphics.md#按箱同时计数和求和)只把箱结果交给绘图库。增加原始行数时，统计工作量随所读列数和行数增加，库中的计算次数由箱数决定。增加面板时，输入列和箱界都相同的面板共用一次归箱，只有出现的组或所选行改变时才重算相应的组。
+
+用下列短程序单独测量空格占多数时的开销。保存为 `weights.hxs`，用 `hxs weights.hxs --profile` 运行。把 `101` 依次改为边长加一，另将最后两行替换成 `first(first(@p:stat:bin_means(@b)))`。两种写法都返回 1。
+
+```hxs
+import("plot.hxs") as @p;
+range(0,101) as @e;
+bin_sums([0],@e,[0],@e,[1]) as @b;
+@p:stat:bin_weights(@b) as @w;
+last(last(@w:cumulative))
+```
+
+| 每轴箱数 | `bin_means` 总扣费 | `bin_weights` 总扣费 |
+| ---: | ---: | ---: |
+| 10 | 16,472 | 21,598 |
+| 50 | 55,672 | 150,678 |
+| 100 | 176,672 | 541,528 |
+| 150 | 377,672 | 1,187,378 |
+| 200 | 658,672 | 2,088,228 |
+
+均值只返回一个矩阵，加权结果保留三份矩阵。二维累计量沿行和列各扫一次，不为每格重读左下方的矩形。上表只测计算和取出一个数。150 × 150 的加权计算已超过网页默认额度，尚未展开为图元。非零格更多时还要计入除法等求值，不能把这个边长用作固定上限。
+
+### 分组、分箱和数值表
+
 修改[数据图与库函数](../HXS-STYLE.md)时，在仓库根目录核对分组、数值表、库文件和[混合长表示例](../INTEGRATIONS.md#从一张混合长表绘制分组散点)。
 
 ```console
-$ cargo test --locked --test grouped_series --test groups_library --test table_library --test columns
+$ cargo test --locked --test grouped_series --test groups_library --test table_library --test columns --test bin_sums
 $ python3 tools/test_grouped_grid.py
 ```
 
 Python 测试构建当前仓库的 `hxs`，从 UTF-8 管道读取小样，比较分组图和显式系列的 PNG。另用超过百万行的输入检查首条超限记录的原表行号。拆表失败和编译失败都要清理临时表。
 
-默认跳过的七项规模测试可用发行构建一并运行。只复测一类图时，保留对应的 `--test` 参数。
+默认跳过的十项规模测试可用发行构建一并运行。只复测一类图时，保留对应的 `--test` 参数。
 
 ```bash
 cargo test --locked --release --test columns --test groups_library --test areas \
-    --test bubbles --test manhattan --test terminal -- --ignored --test-threads=1 --show-output
+    --test bin_sums --test bubbles --test manhattan --test measured_panels --test terminal \
+    -- --ignored --test-threads=1 --show-output
 ```
 
 - `columns` 逐点核对单表网格和 PNG 尺寸，再查[四个关联系列](large-data-graphics.md#四个散点系列共用图例)的批量标记、图例样本和来源。`groups_library` 另查[三张表](large-data-graphics.md#三张数值表共用两种样式)的组间与组内次序，再增加一行检查累计上限。
-- `areas` 核对[百万行区间表](data-graphics.md#百万行区间表)的上下界，`bubbles` 核对[各点的面积与颜色](large-data-graphics.md#逐点面积与颜色)，`manhattan` 核对[百万位点](large-data-graphics.md#百万位点)的位置和批次数。
+- `bin_sums` 逐格对照原始行数和按四分之一为单位累加的权重。`measured_panels` 检查面板内外的各组共用一份数值行限额。
+- `areas` 核对[百万行区间表](data-graphics.md#百万行区间表)的上下界和放大后的阶梯，`bubbles` 核对[各点的面积与颜色](large-data-graphics.md#逐点面积与颜色)，`manhattan` 核对[百万位点](large-data-graphics.md#百万位点)的位置和批次数。
 - [终端测试](../../tests/terminal.rs)的 `density_throughput` 分别打印 10 万点和 100 万点的用时，检查输出有 24 行且含实心色块。
 
 [分组测试](../../tests/grouped_series.rs)提取 H01–H08 的全部程序和 H06 的输入，逐对比较返回值和 SVG。H08 另将轨迹按横坐标重排，检查比较能发现最后一段的方向变化。分组对照直接读取[逐条追加](large-data-graphics.md#分组系列试稿)和[一次组装](large-data-graphics.md#一次组装分组系列)的试稿，以及[按样式分组](../INTEGRATIONS.md#按样式分组)的示例。修改标题或移动代码块时同步检查测试的提取位置。

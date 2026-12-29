@@ -154,7 +154,7 @@ pub fn read_points(text: &str, x: &str, y: &str) -> Result<Vec<(f64, f64)>, Tabl
         .collect())
 }
 
-/// Equal-length, finite numeric columns shared by chart series and bin counts.
+/// Equal-length, finite numeric columns shared by chart series and binning.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Columns(
     pub(crate) std::sync::Arc<std::collections::BTreeMap<String, Vec<f64>>>,

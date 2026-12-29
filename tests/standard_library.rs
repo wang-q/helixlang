@@ -53,7 +53,7 @@ fn plot_exports_every_operation_once_under_its_role() {
             "theme"
         ]
     );
-    assert_eq!(exported.len(), 88);
+    assert_eq!(exported.len(), 90);
 
     // The same index ships with the standalone skill. All arguments here are positional.
     let mut documented = BTreeMap::new();

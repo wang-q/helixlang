@@ -81,12 +81,14 @@ assert!(result.is_ok());
 重复坐标要逐次绘制，合并填充会改变半透明标记重叠处的颜色。
 指定对称误差列或成对的绝对端点时，编译器仍按行交替放置误差线和标记。
 数值轴有[视窗](spec/chart.md#只裁切数据的视窗)时，在 `Item::Clip` 的子项中找散点批次。批次保留视窗外的点。
+SVG、PDF 与 PNG 写出时按标记的外沿检查它是否可能进入裁切区，见[百万行局部放大](maintenance/large-data-graphics.md#百万行局部放大)。
 
 ### 数值表的分箱
 
 同一份输入可用 `bin_counts(@samples,"x",@xe)` 求一列的频数，或用 `bin_counts(@samples,"x",@xe,"y",@ye)` 求二维矩阵。
+改用 `bin_sums(@samples,"x",@xe,"y",@ye,"w") as @b;`，一次得到 `@b:count` 和 `@b:sum`，可分别交给 `@plot:geom:tiles`。沿用 `@b:x_edges` 和 `@b:y_edges` 可让两幅图中的格子一一对应。
 图稿和它导入的函数都能按名字读取本次登记的列。只登记允许整幅图使用的表。表达式里拿到的 `@samples` 是表名，不能对它逐行 `map`。
-每次分箱最多读 100 万行，每个观测每个维度计一次[统计工作量](spec/chart.md#分箱与核密度)。同表再画散点，按散点系列另计行数。见[百万行实测](maintenance/large-data-graphics.md#从数值列直接分箱)。
+每次分箱最多读 100 万行，每行按参与统计的列数计[统计工作量](spec/chart.md#分箱与核密度)。同表再画散点，按散点系列另计行数。见[百万行实测](maintenance/large-data-graphics.md#从数值列直接分箱)。
 
 ### 数值表的面积图元
 
@@ -105,6 +107,7 @@ assert!(result.is_ok());
 带来源的编译结果用 `SourceMappedFigure::execution()`。
 `Execution::result` 中 `None` 表示没有返回值，`Some(expr::Value::Null)` 表示显式返回空值。
 `has_drawing()` 判断源码是否含绘图语法，空数组上的 `each` 也算。
+`label_overlaps()` 返回诊断切片，每张图表最多一条，给出[逐行标注重叠](spec/output.md#检查画框)的系列和行号。编译仍成功，可用同一次执行的图形检查位置。
 
 `Var::Value` 可以直接传入[公共值](HELIXLANG.md#29-变量)。下例把整数 10 作为外部输入，
 在图稿里将计算结果 12 绑定给 `r`。`bindings` 保留整数类型，`number` 把数值转成 `f64`。
@@ -436,7 +439,9 @@ draw chart([0,0],[180,80])
 
 `@plot:position:jitter(i,half)` 按非负整数序号给出不超过半宽绝对值的偏移。半宽非负，序号相同的结果可重复。用原始序号可让子表保留原图的位置。`@plot:position:stack_points(keys,sign)` 按键的文字表示分组，在各组内依次编号，再还原输入顺序。`sign` 取 1 或 −1，第一项就从这个数开始。例子见[按同龄人数累计](charts/scatter.md#同龄人数向两侧累计)。
 
-`@plot:scale:radius(v,limit,r)` 按面积换算单个数，`@plot:scale:color(v,domain,colors)` 按等距颜色换算，返回十六进制颜色。量程须与[圆点系列](spec/chart.md#面积与连续颜色)一致，零读数返回零半径。用 `@plot:scale:size_legend(values,limit,r,ink)` 横排样本和原数，用 `@plot:scale:color_bar(domain,colors,width)` 在局部原点画宽度指定的水平色条和两端数值。两个函数返回组，用外层 `group` 放置。图例的宽度要能放下两端文字。
+`@plot:scale:radius(v,limit,r)` 按面积换算单个数，零读数返回零半径。`@plot:scale:size_legend(values,limit,r,ink)` 横排样本和原数。量程须与[圆点系列](spec/chart.md#面积与连续颜色)一致。
+
+`@plot:scale:color(v,domain,colors)` 按相邻颜色的位置插值，返回十六进制颜色。`@plot:scale:color_bar(domain,colors,width)` 在局部原点画水平色条。`domain` 只给两端时各色等距分布。逐色指定位置时，每段宽度与原值跨度成正比，两端读数写在色条下方，内部读数写在上方。相邻位置转成绘图坐标后重合时，色条报错，逐值取色仍可使用。见[不对称色标](charts/heatmap.md#零值在色条的十分之一处)。两个图例函数都返回组，用外层 `group` 放置，宽度要能放下相邻的文字。
 
 ### 数值轴与取点
 
@@ -507,9 +512,25 @@ draw circle(@f:at(10,0),4,fill="warm");
 `@plot:stat:bin(xs,edges)` 和 `@plot:stat:bin_density(xs,edges)` 都返回含 `x`、`upper`、`y` 的选项组。前者的高度为[每箱频数](spec/chart.md#分箱与核密度)，后者将频数除以样本数与该箱宽度的乘积，要求样本非空且箱宽有限。画多组时把同一份边界传给各组。
 这两个函数接收数组。整数箱界可保留超过双精度有效位的小差值。[数值表](#数值表的分箱)在读入时已转成 `f64`，需要保留大整数间的单位差时先减去共同起点。
 
+把 [`bin_sums`](spec/chart.md#分箱与核密度) 返回的记录传给 `@plot:stat:bin_means(bins)`，得到求和列在各箱的均值。每箱除以行数，空箱返回 `null`，有行但和为零时返回零。结果与 `count` 同形。见[空箱和零权箱](charts/histogram.md#空箱和零权箱)。
+
+把求和列当作权重时用 `@plot:stat:bin_weights(bins)`。原始权重须逐项非负，权重总和须为正且有限，箱宽须有限。结果的三个字段都与 `count` 同形。
+
+| 字段 | 一维 | 二维 |
+| --- | --- | --- |
+| `share` | 各箱总量除以权重总和 | 各格总量除以整张表的权重总和 |
+| `density` | 占比除以箱宽 | 占比除以格子的面积 |
+| `cumulative` | 从第一箱到当前箱的总量占比 | 从左下角到当前格的矩形内所有格子的总量占比 |
+
+先累计原始权重再归一化，最后一箱或右上角一格为 1。若权重相差悬殊，单格占比可能小到舍入为零，多个格子的累计占比仍可能大于零。计算密度时遇到这样的权重或极小的格子面积，先在对数中合并各项，再还原密度。
+
 `@plot:geom:tiles(matrix,xe,ye)` 将矩阵和两列边界按行展开为 `x`、`upper`、`low`、`high`、`tone`。矩阵的列数比横向边界数少一，行数比纵向边界数少一。先用 `@plot:stat:smooth_grid(matrix)` 可在规则网格上平滑。横纵各一次，每个源格按 1∶2∶1 分给左邻、本格、右邻，边缘只在存在的格子间按比例分摊。单格不变。例子见[克拉数和价格](charts/heatmap.md#钻石价格与克拉数)。
 
-`@plot:stat:kde(xs,grid,h)` 调用 [`gaussian_kde`](spec/chart.md#分箱与核密度)。`@plot:stat:quantile(xs,p)` 在排序后的下标 `(n-1) × p` 处插值，p 从 0 到 1。`@plot:stat:five(xs)` 在一次排序后取最小值、两个四分位数、中位数和最大值，按升序返回。`@plot:stat:boxplot(xs)` 返回记录，`five` 两端改为 1.5 倍四分位距围栏内最远的两个观测，`outliers` 保留围栏外的全部观测和重复项。样本必须非空且有限。
+`@plot:stat:kde(xs,grid,h)` 调用 [`gaussian_kde`](spec/chart.md#分箱与核密度)。`@plot:stat:quantile(xs,p)` 在排序后的下标 `(n-1) × p` 处插值，p 从 0 到 1。`@plot:stat:five(xs)` 在一次排序后取最小值、下四分位数、中位数、上四分位数和最大值。样本必须非空且有限。
+
+`@plot:stat:boxplot(xs)` 返回 `five` 和 `outliers`。下围栏比下四分位数低 1.5 倍四分位距，上围栏比上四分位数高同样的距离。恰落在围栏上的值算在内。下须取围栏内最小值和下箱沿中较小的一项，上须取围栏内最大值和上箱沿中较大的一项。这两个须端替换 `five` 的首尾。`outliers` 保留围栏外的全部观测和重复项。
+
+[每组四项](charts/boxes.md#每次实验只取四项)时，插值得到的箱沿可能超出围栏内全部观测。此时该侧的须长为零。大整数紧邻时，输出的分位数可能需要取整，离群判断先在相对位置上完成。要在图上保留分数部分，应在求分位数之前减去共同起点。
 
 `@plot:geom:box(x,width,ys,ink)` 把五个不下降的位置画在横坐标 x 处，使用正的全宽。箱高为零时只画中位线和非退化的须。`@plot:geom:violin(x,ys,half,ink)` 在严格递增的每个纵坐标处向两侧各伸出对应的半宽。至少两个位置，宽度非负且不全为零。两者都用图稿单位。见[共用纵坐标的两层](charts/boxes.md#每条小提琴内叠加一个箱)。
 
@@ -961,6 +982,8 @@ SVG 从 `pixelated` 改为 `auto`，PDF 为图像和透明蒙版设置 `Interpol
 再绕图像中心逆时针旋转，最后按页面坐标的矩形裁切。PNG 用 `png::Layer::Image(&image)` 放置位图。
 `svg::to_print_svg` 和 `pdf::to_pdf_with_rasters` 按[顶层图元下标](spec/output.md#页面与局部位图)插入位图。
 把轴和标签放在图像之后，裁切不影响它们。`svg::to_print_svg_with_subsets` 可同时嵌入 PNG 和文字所需字形。
+
+`svg::with_alt(svg::to_svg(&figure), "第三组有一个低于下围栏的观测")` 返回 `Result<String, String>`。第一项也可以是本库写出的 HTML、带字体的 SVG 或带源码位置的 SVG。说明写到[根元素](spec/output.md#整图替代文字)，同一份输出重复添加时会报错。
 
 单页 PDF 用 `pdf::to_pdf`，返回 `Result<Vec<u8>, String>`。图稿编译失败时见[错误与诊断](HELIXLANG.md#6-错误与诊断)。
 `pdf::to_pdf_with_metadata` 指定标题、作者和主题，`pdf::to_pdf_with_alt` 指定整图的替代文字。

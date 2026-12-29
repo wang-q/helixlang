@@ -319,3 +319,100 @@ fn labels_clear_the_visible_edge_of_thick_interval_caps() {
         );
     }
 }
+
+fn text_bounds(fig: &Figure, label: &str) -> helixlang::Bounds {
+    let t = fig
+        .items
+        .iter()
+        .find(|it| matches!(it, Item::Text { text, .. } if text == label))
+        .unwrap();
+    helixlang::bounds_of(std::slice::from_ref(t), &fig.font).unwrap()
+}
+
+#[test]
+fn endpoint_labels_make_room_for_categories_titles_and_the_whole_legend() {
+    let src = "draw chart([0,0],[220,100],x_axis=options(min=-3,max=10),
+        y_axis=options(categorical=true,title='Region'))
+        | bar(y=['East','West','North','South'],x=[10,-3,6,4],
+            labels=['10.0 units','-3','6.0','4.0'],legend='Output',fill='accent');";
+    let f = compile(src).unwrap();
+    let a = text_bounds(&f, "-3");
+    let b = text_bounds(&f, "10.0 units");
+    let names = text_bounds(&f, "West");
+    assert!(a.min.x - names.max.x >= 3.99, "{a:?} {names:?}");
+    assert!(a.max.x <= -8.99, "{a:?}");
+    let near = compile(&src.replace("min=-3,max=10", "min=-3.4,max=10")).unwrap();
+    assert!(text_bounds(&near, "-3").max.x <= -8.99);
+    assert!(text_bounds(&f, "Region").max.x < text_bounds(&f, "South").min.x);
+    assert!(text_bounds(&f, "Output").min.x > b.max.x + 23.);
+    assert!(blocks(&f).last().unwrap().0.x >= b.max.x + 3.99);
+    assert_eq!(blocks(&f)[0].1.x, 220.);
+    let full = compile(&src.replace("min=-3,max=10", "min=-6,max=18")).unwrap();
+    assert_eq!(blocks(&full).last().unwrap().0.x, 236.);
+    assert_eq!(label(&full, "West").x, -9.);
+    let rotated = compile(&format!("draw group(rotate=90){{{src}}}")).unwrap();
+    assert!(
+        text_bounds(&rotated, "-3").min.y - text_bounds(&rotated, "West").max.y >= 3.99
+    );
+
+    let v = "draw chart([0,0],[220,100],
+        x_axis=options(categorical=true,autorotate=true,title='Region'),
+        y_axis=options(min=-3,max=0))
+        | bar(x=['East','West','North','South'],y=[-3,-2,-1,-2],labels=['low','b','c','d']);";
+    for s in [v.to_string(), v.replace("220,100", "80,100")] {
+        let f = compile(&s).unwrap();
+        assert!(text_bounds(&f, "low").max.y <= -8.99);
+        assert!(text_bounds(&f, "low").min.y - text_bounds(&f, "East").max.y >= 3.99);
+        assert!(text_bounds(&f, "Region").max.y < text_bounds(&f, "South").min.y);
+    }
+}
+
+#[test]
+fn inspect_each_chart_once_and_keep_every_label() {
+    let one = "draw chart([0,0],[240,140],
+        x_axis=options(categorical=true),y_axis=options(min=0,max=6))
+        | scatter(x=['A','A','A'],y=[1,1,1],labels=['first','second','third']);";
+    let run = helixlang::execute(&format!("draw group(at=[10,20]) {{ {one} }}\n{one}"))
+        .unwrap();
+    assert_eq!(run.label_overlaps().len(), 2);
+    for d in run.label_overlaps() {
+        assert!(d.msg.contains("series 1 row") && d.msg.contains("and series 1 row"));
+    }
+    for label in ["first", "second", "third"] {
+        assert_eq!(
+            run.figure
+                .items
+                .iter()
+                .filter(|i| matches!(i, Item::Text { text, .. } if text == label))
+                .count(),
+            2
+        );
+    }
+    let unambiguous = one.replace("[1,1,1]", "[1,3,5]");
+    assert!(
+        helixlang::execute(&unambiguous)
+            .unwrap()
+            .label_overlaps()
+            .is_empty()
+    );
+}
+
+#[test]
+fn hidden_or_inner_axis_labels_do_not_reserve_outer_space() {
+    let base = "draw chart([0,0],[200,120],x_axis=options(categorical=true),
+        y_axis=options(min=-10,max=5,window=[-4,4]))
+        | scatter(x=['A','B'],y=[-1,0],low=[-9,0],high=[1,1],r=6,labels=['h','v']);";
+    let f = compile(base).unwrap();
+    assert!(
+        !f.items
+            .iter()
+            .any(|i| matches!(i, Item::Text { text, .. } if text == "h"))
+    );
+    let moved = compile(&base.replace("-9,0", "-4,0")).unwrap();
+    assert!(label(&moved, "A").y < label(&f, "A").y);
+    assert!(text_bounds(&moved, "h").min.y - text_bounds(&moved, "A").max.y >= 3.99);
+    let inner =
+        compile(&base.replace("categorical=true", "categorical=true,inner=true"))
+            .unwrap();
+    assert_eq!(label(&f, "v"), label(&inner, "v"));
+}

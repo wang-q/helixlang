@@ -622,3 +622,127 @@ draw text([385,264],"Cumulative proportion",anchor="west",size=12);
 <text x="385" y="-259.2" textLength="120.35" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="start">Cumulative proportion</text>
 </svg>
 <!-- /fig -->
+
+## 空箱和零权箱
+
+七次称量按时间入箱，横坐标为小时，重量为千克。左图数每箱的记录，右图按重量占比除以箱宽。两图共用 [`bin_sums`](../spec/chart.md#分箱与核密度) 的结果。每个箱的下方标出[平均重量](../INTEGRATIONS.md#分箱与分布)，空箱用短横线。
+
+```hxs
+import("plot.hxs") as @plot;
+[0,0.5,1,2,4,5,6] as @hours;
+[0.5,1.5,2.25,0.75,0,1.25,2] as @kg;
+bin_sums(@hours,[0,1,3,4,5,6],@kg) as @b;
+@plot:stat:bin_means(@b) as @means;
+@plot:stat:bin_weights(@b) as @w;
+window(@b:x_edges,2) as @pairs;
+options(x=map(@pairs,p=>first(@p)),upper=map(@pairs,p=>last(@p))) as @bins;
+options(min=0,max=6,ticks=@b:x_edges) as @axis;
+draw rect([-55,-75],[640,235],fill="bg",stroke="none");
+each [[0,"Records",@b:count,3,1,"accent"],
+      [345,"Weight density (per hour)",@w:density,0.45,0.1,"warm"]]
+        as [@x,@heading,@values,@top,@step,@color] {
+    draw group(at=[@x,0]) {
+        draw chart([0,0],[270,175],x_axis=@axis,
+            y_axis=options(min=0,max=@top,ticks=options(step=@step),grid=true))
+            | histogram(@bins | with(y=@values,fill=@color));
+        each [1,3,4,5] as @edge {
+            draw line([45*@edge,0],[45*@edge,175],stroke=alpha("bg",0.6),width=1);
+        }
+        draw text([135,204],@heading,size=14,anchor="center");
+        each zip_strict(@pairs,@means) as [@pair,@v] {
+            draw text([45*mean(@pair),-42],if(is_null(@v),"-",str(@v)),
+                size=11,anchor="center",color="text");
+        }
+    }
+}
+draw text([-12,-42],"kg",anchor="east",size=11);
+```
+
+<!-- fig weighted-bins -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-55 -235 695 310" width="695" height="310">
+<rect x="-55" y="-235" width="695" height="310" rx="0" fill="#04060a"/>
+<path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 45 -0 L 45 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="45" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<path d="M 135 -0 L 135 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="135" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3</text>
+<path d="M 180 -0 L 180 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="180" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4</text>
+<path d="M 225 -0 L 225 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="225" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">5</text>
+<path d="M 270 -0 L 270 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="270" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">6</text>
+<path d="M 0 -0 L 270 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L -5 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="4.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0</text>
+<path d="M 0 -58.33 L 270 -58.33" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 0 -58.33 L -5 -58.33" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-53.93" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">1</text>
+<path d="M 0 -116.67 L 270 -116.67" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 0 -116.67 L -5 -116.67" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-112.27" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">2</text>
+<path d="M 0 -175 L 270 -175" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 0 -175 L -5 -175" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="-9" y="-170.6" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">3</text>
+<path d="M 0 -0 L 0 -175" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 0 -0 L 45 -0 L 45 -116.67 L 0 -116.67 Z" fill="#73d9ff"/>
+<path d="M 45 -0 L 135 -0 L 135 -116.67 L 45 -116.67 Z" fill="#73d9ff"/>
+<path d="M 180 -0 L 225 -0 L 225 -58.33 L 180 -58.33 Z" fill="#73d9ff"/>
+<path d="M 225 -0 L 270 -0 L 270 -116.67 L 225 -116.67 Z" fill="#73d9ff"/>
+<path d="M 45 -0 L 45 -175" fill="none" stroke="#04060a99" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 135 -0 L 135 -175" fill="none" stroke="#04060a99" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 180 -0 L 180 -175" fill="none" stroke="#04060a99" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 225 -0 L 225 -175" fill="none" stroke="#04060a99" stroke-width="1" stroke-miterlimit="10"/>
+<text x="135" y="-198.4" textLength="49.97" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">Records</text>
+<text x="22.5" y="46.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<text x="90" y="46.4" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.5</text>
+<text x="157.5" y="46.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-</text>
+<text x="202.5" y="46.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<text x="247.5" y="46.4" textLength="25.47" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.625</text>
+<path d="M 345 -0 L 345 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="345" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<path d="M 390 -0 L 390 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="390" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<path d="M 480 -0 L 480 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="480" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">3</text>
+<path d="M 525 -0 L 525 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="525" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">4</text>
+<path d="M 570 -0 L 570 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="570" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">5</text>
+<path d="M 615 -0 L 615 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="615" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">6</text>
+<path d="M 345 -0 L 615 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 345 -0 L 340 -0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="336" y="4.4" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.0</text>
+<path d="M 345 -38.89 L 615 -38.89" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 345 -38.89 L 340 -38.89" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="336" y="-34.49" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.1</text>
+<path d="M 345 -77.78 L 615 -77.78" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 345 -77.78 L 340 -77.78" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="336" y="-73.38" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.2</text>
+<path d="M 345 -116.67 L 615 -116.67" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 345 -116.67 L 340 -116.67" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="336" y="-112.27" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.3</text>
+<path d="M 345 -155.56 L 615 -155.56" fill="none" stroke="#b3d9ff29" stroke-width="0.7" stroke-miterlimit="10"/>
+<path d="M 345 -155.56 L 340 -155.56" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<text x="336" y="-151.16" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">0.4</text>
+<path d="M 345 -0 L 345 -175" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 345 -0 L 390 -0 L 390 -94.28 L 345 -94.28 Z" fill="#ffb861"/>
+<path d="M 390 -0 L 480 -0 L 480 -70.71 L 390 -70.71 Z" fill="#ffb861"/>
+<path d="M 570 -0 L 615 -0 L 615 -153.2 L 570 -153.2 Z" fill="#ffb861"/>
+<path d="M 390 -0 L 390 -175" fill="none" stroke="#04060a99" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 480 -0 L 480 -175" fill="none" stroke="#04060a99" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 525 -0 L 525 -175" fill="none" stroke="#04060a99" stroke-width="1" stroke-miterlimit="10"/>
+<path d="M 570 -0 L 570 -175" fill="none" stroke="#04060a99" stroke-width="1" stroke-miterlimit="10"/>
+<text x="480" y="-198.4" textLength="154.55" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="14" fill="#f2f7ff" text-anchor="middle">Weight density (per hour)</text>
+<text x="367.5" y="46.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1</text>
+<text x="435" y="46.4" textLength="14" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.5</text>
+<text x="502.5" y="46.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">-</text>
+<text x="547.5" y="46.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
+<text x="592.5" y="46.4" textLength="25.47" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">1.625</text>
+<text x="-12" y="46.4" textLength="11.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">kg</text>
+</svg>
+<!-- /fig -->
+
+3 到 4 小时没有记录。4 到 5 小时称了一次，重量为零。右图这两格一样高，左图只有后一格有柱。1 到 3 小时累计 3 千克，占总量的 3/8.25，箱宽为 2，右图的柱高为 1.5/8.25。以右图的柱高乘各自的箱宽再求和，结果为 1。

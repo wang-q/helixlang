@@ -103,7 +103,7 @@ pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
         "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
         "bin_counts" => 2..=5,
         "mix" | "clamp" => 3..=3,
-        "gaussian_kde" => 3..=6,
+        "bin_sums" | "gaussian_kde" => 3..=6,
         "zip_strict" => 2..=usize::MAX,
         _ => super::coordinates::arity(name).or_else(|| graphic::arity(name))?,
     };
@@ -328,7 +328,11 @@ pub(super) fn host_call(
         graphic::call(name, args)
     } else {
         match name {
-            "bin_counts" => drawing.statistics.counts(args),
+            "bin_counts" => drawing.statistics.bins(args, None),
+            "bin_sums" => {
+                let (weights, axes) = args.split_last().expect("checked arity");
+                drawing.statistics.bins(axes, Some(weights))
+            }
             "gaussian_kde" => drawing.statistics.kde(args),
             _ => call(drawing.font, name, args),
         }

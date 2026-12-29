@@ -89,13 +89,18 @@ struct Canvas<'a> {
     mask: Option<&'a sk::Mask>,
 }
 impl Canvas<'_> {
-    fn draw(&mut self, items: &[Item], font: &Font) -> Result<(), String> {
+    fn draw(
+        &mut self,
+        items: &[Item],
+        font: &Font,
+        clip: super::ClipBounds,
+    ) -> Result<(), String> {
         let t = self.transform;
         for item in items {
             match item {
                 Item::Markers(batch) => {
-                    for path in batch.paths() {
-                        self.draw(&[path], font)?;
+                    for path in clip.paths(batch, font) {
+                        self.draw(&[path], font, clip)?;
                     }
                 }
                 Item::Opacity { items, opacity, .. } => {
@@ -107,7 +112,7 @@ impl Canvas<'_> {
                         transform: t,
                         mask: None,
                     }
-                    .draw(items, font)?;
+                    .draw(items, font, clip)?;
                     self.pixels.draw_pixmap(
                         0,
                         0,
@@ -139,7 +144,11 @@ impl Canvas<'_> {
                         transform: t,
                         mask: Some(&mask),
                     }
-                    .draw(items, font)?;
+                    .draw(
+                        items,
+                        font,
+                        clip.within(item, font, 1. / t.sx.abs().min(t.sy.abs())),
+                    )?;
                 }
                 Item::Point {
                     pos, dot, style, ..

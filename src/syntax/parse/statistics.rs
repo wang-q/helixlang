@@ -1,4 +1,5 @@
 //! Numeric reductions that would otherwise visit every pair in a callback.
+use super::graphic::entry;
 use crate::expr::Value::{self, Float, Int, List};
 use std::cell::Cell;
 use std::cmp::Ordering;
@@ -34,21 +35,6 @@ fn number(v: &Value, i: usize) -> Result<f64, String> {
         .ok_or_else(|| format!("Expected a finite number at row {}", i + 1))
 }
 
-fn increasing(a: &[Value], min: usize) -> Result<Vec<f64>, String> {
-    if a.len() < min {
-        return Err(format!("Expected at least {min} ordered positions"));
-    }
-    let mut result = Vec::with_capacity(a.len());
-    for (i, item) in a.iter().enumerate() {
-        let x = number(item, i)?;
-        if result.last().is_some_and(|&prev| x <= prev) {
-            return Err(format!("Positions must increase at row {}", i + 1));
-        }
-        result.push(x);
-    }
-    Ok(result)
-}
-
 // Preserve the original integers for comparisons, including mixed numeric pairs.
 fn check_edges(edges: &[Value]) -> Result<(), String> {
     for (i, edge) in edges.iter().enumerate() {
@@ -64,6 +50,54 @@ fn check_edges(edges: &[Value]) -> Result<(), String> {
 enum Samples<'a> {
     Array(&'a [Value]),
     Column(&'a [f64]),
+}
+
+// Neumaier summation also preserves a small residual when two large values
+// of opposite sign cancel. Reject overflow at the row that caused it.
+#[derive(Clone, Copy, Default)]
+struct Sum {
+    value: f64,
+    correction: f64,
+}
+
+impl Sum {
+    fn add(&mut self, samples: Samples<'_>, i: usize) -> Result<bool, String> {
+        let v = match samples {
+            Samples::Column(a) => a[i],
+            Samples::Array(a) => {
+                let v = number(&a[i], i)?;
+                if let Int(integer) = a[i] {
+                    self.correction += (i128::from(integer) - v as i128) as f64;
+                }
+                v
+            }
+        };
+        let sum = self.value + v;
+        self.correction += if self.value.abs() >= v.abs() {
+            (self.value - sum) + v
+        } else {
+            (v - sum) + self.value
+        };
+        if !(sum + self.correction).is_finite() {
+            return Err(format!("Non-finite bin sum at row {}", i + 1));
+        }
+        self.value = sum;
+        Ok(v < 0.)
+    }
+}
+
+fn grid<T>(
+    data: &[T],
+    width: usize,
+    matrix: bool,
+    convert: impl Fn(&T) -> Value,
+) -> Value {
+    let row = |values: &[T]| List(values.iter().map(&convert).collect());
+    if matrix {
+        List(data.chunks(width).map(row).collect())
+    } else {
+        row(data)
+    }
 }
 
 impl Samples<'_> {
@@ -106,7 +140,11 @@ impl Statistics {
         }
     }
 
-    pub fn counts(&self, args: &[Value]) -> Result<Value, String> {
+    pub fn bins(
+        &self,
+        args: &[Value],
+        weights: Option<&Value>,
+    ) -> Result<Value, String> {
         let (table, pairs) = if args.len() % 2 == 1 {
             let Value::Text(name) = &args[0] else {
                 return Err(
@@ -144,6 +182,7 @@ impl Statistics {
             Ok(Samples::Column(values))
         };
         let xs = samples(&pairs[0])?;
+        let weights = weights.map(samples).transpose()?;
         let xe = array(&pairs[1])?;
         let second = match &pairs[2..] {
             [] => None,
@@ -155,34 +194,62 @@ impl Statistics {
         if w == 0 || h == 0 {
             return Err("Expected at least two bin edges per dimension".into());
         }
-        charge(&self.cells, w.saturating_mul(h), 100_000)?;
+        let extra = usize::from(weights.is_some());
+        charge(
+            &self.cells,
+            w.saturating_mul(h).saturating_mul(1 + extra),
+            100_000,
+        )?;
         charge(
             &self.work,
             xs.len()
-                .saturating_mul(if second.is_some() { 2 } else { 1 }),
+                .saturating_mul(1 + usize::from(second.is_some()) + extra),
             10_000_000,
         )?;
         check_edges(xe)?;
-        let mut counts = vec![0i64; w * h];
-        if let Some((ys, ye)) = second {
-            if xs.len() != ys.len() {
-                return Err("Bin sample columns must have equal lengths".into());
-            }
+        if weights.is_some_and(|ws| xs.len() != ws.len())
+            || second.is_some_and(|(ys, _)| xs.len() != ys.len())
+        {
+            return Err("Bin sample columns must have equal lengths".into());
+        }
+        if let Some((_, ye)) = second {
             check_edges(ye)?;
-            for i in 0..xs.len() {
-                counts[xs.bin(xe, i)? + w * ys.bin(ye, i)?] += 1;
+        }
+        let mut counts = vec![0i64; w * h];
+        let mut sums = weights.map(|ws| (ws, vec![Sum::default(); w * h]));
+        let mut negative = None;
+        for i in 0..xs.len() {
+            let mut k = xs.bin(xe, i)?;
+            if let Some((ys, ye)) = second {
+                k += w * ys.bin(ye, i)?;
             }
-        } else {
-            for i in 0..xs.len() {
-                counts[xs.bin(xe, i)?] += 1;
+            counts[k] += 1;
+            if let Some((ws, values)) = &mut sums
+                && values[k].add(*ws, i)?
+            {
+                negative.get_or_insert(i + 1);
             }
         }
-        let row = |a: &[i64]| List(a.iter().copied().map(Int).collect());
-        if second.is_some() {
-            Ok(List(counts.chunks(w).map(row).collect()))
-        } else {
-            Ok(row(&counts))
-        }
+        let count = grid(&counts, w, second.is_some(), |&c| Int(c));
+        let Some((_, values)) = sums else {
+            return Ok(count);
+        };
+        let sum = grid(&values, w, second.is_some(), |s| {
+            Float(s.value + s.correction)
+        });
+        Ok(List(
+            [
+                entry("count", count),
+                entry("sum", sum),
+                entry("x_edges", pairs[1].clone()),
+                entry("y_edges", pairs.get(3).cloned().unwrap_or(Value::Null)),
+                entry(
+                    "negative_row",
+                    negative.map_or(Value::Null, |i| Int(i as i64)),
+                ),
+            ]
+            .into(),
+        ))
     }
 
     pub fn kde(&self, args: &[Value]) -> Result<Value, String> {
@@ -215,11 +282,11 @@ impl Statistics {
         let cells = grid.len().saturating_mul(height);
         charge(&self.work, xs.len().saturating_mul(cells), 10_000_000)?;
         charge(&self.cells, cells, 100_000)?;
-        let grid = increasing(grid, 1)?;
-        let xs = samples(xs)?;
+        check_edges(grid)?;
+        check_samples(xs)?;
         if let Some((ys, gy, hy)) = second {
-            let gy = increasing(gy, 1)?;
-            let ys = samples(ys)?;
+            check_edges(gy)?;
+            check_samples(ys)?;
             // Combine the normalizer with both exponents before taking exp.
             // Opposite bandwidth scales can otherwise underflow an intermediate.
             let log_scale =
@@ -229,26 +296,26 @@ impl Statistics {
             let mut weights = Vec::with_capacity(xs.len());
             for y in gy {
                 weights.clear();
-                weights.extend(ys.iter().map(|&v| log_kernel(y, v, hy)));
+                weights.extend(ys.iter().map(|v| log_kernel(y, v, hy)));
                 let mut row = Vec::with_capacity(grid.len());
-                for &t in &grid {
-                    let density = xs
+                for t in grid {
+                    let terms = xs
                         .iter()
                         .zip(&weights)
-                        .map(|(&x, &w)| (log_scale + w + log_kernel(t, x, h)).exp())
-                        .sum();
-                    row.push(checked_density(density)?);
+                        .map(|(x, &w)| log_scale + w + log_kernel(t, x, h));
+                    row.push(density(terms, 0., |sum| sum)?);
                 }
                 rows.push(List(row.into()));
             }
             return Ok(List(rows.into()));
         }
+        let n = xs.len() as f64;
+        let normal = std::f64::consts::TAU.sqrt();
+        let log_scale = -h.ln() - normal.ln() - n.ln();
         let mut result = Vec::with_capacity(grid.len());
         for t in grid {
-            let sum: f64 = xs.iter().map(|&x| log_kernel(t, x, h).exp()).sum();
-            result.push(checked_density(
-                sum / (xs.len() as f64) / std::f64::consts::TAU.sqrt() / h,
-            )?);
+            let terms = xs.iter().map(|x| log_kernel(t, x, h));
+            result.push(density(terms, log_scale, |sum| sum / n / normal / h)?);
         }
         Ok(List(result.into()))
     }
@@ -260,21 +327,53 @@ fn bandwidth(v: &Value) -> Result<f64, String> {
         .ok_or_else(|| "Expected a finite positive bandwidth".into())
 }
 
-fn samples(xs: &[Value]) -> Result<Vec<f64>, String> {
-    xs.iter().enumerate().map(|(i, x)| number(x, i)).collect()
+fn check_samples(xs: &[Value]) -> Result<(), String> {
+    for (i, x) in xs.iter().enumerate() {
+        number(x, i)?;
+    }
+    Ok(())
 }
 
-fn log_kernel(t: f64, x: f64, h: f64) -> f64 {
-    let delta = t - x;
+fn log_kernel(t: &Value, x: &Value, h: f64) -> f64 {
+    let delta = crate::chart::difference(t, x);
     let z = if delta.is_finite() {
         delta / h
     } else {
-        t / h - x / h
+        t.as_f64().unwrap() / h - x.as_f64().unwrap() / h
     };
     -0.5 * z * z
 }
 
-fn checked_density(y: f64) -> Result<Value, String> {
+// Accumulate tiny tails relative to the largest term so far. Once a term
+// leaves ample room for division by n, resume ordinary summation at shift
+// zero. This keeps the original rounding and visits each sample only once.
+fn density(
+    terms: impl Iterator<Item = f64>,
+    log_scale: f64,
+    normalize: impl FnOnce(f64) -> f64,
+) -> Result<Value, String> {
+    let mut shift = f64::NEG_INFINITY;
+    let mut sum = 0.;
+    for term in terms {
+        if term == f64::NEG_INFINITY {
+            continue;
+        }
+        if shift < 0. && term > shift {
+            let next = if term > 0.5 * f64::MIN_POSITIVE.ln() {
+                0.
+            } else {
+                term
+            };
+            sum *= (shift - next).exp();
+            shift = next;
+        }
+        sum += (term - shift).exp();
+    }
+    let y = if shift == 0. {
+        normalize(sum)
+    } else {
+        (sum.ln() + shift + log_scale).exp()
+    };
     if y.is_finite() {
         Ok(Float(y))
     } else {

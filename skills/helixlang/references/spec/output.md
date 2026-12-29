@@ -126,6 +126,7 @@ Expression work for main.hxs: budgets=2 charged=1200074 unattributed=0
 | `--pdf` | 直接写 PDF |
 | `--png` | 直接写透明背景的 PNG |
 | `--svg-embed`、`--svg-subset`、`--svg-outline` | 分别为完整嵌入字体、嵌入子集、文字转路径。三者互斥，只用于 SVG 或 HTML |
+| `--svg-alt` | 为独立或内嵌的 SVG 指定[整图替代文字](#整图替代文字) |
 | `--pdf-title`、`--pdf-author`、`--pdf-subject` | 设置 PDF 的标题、作者、主题，均取文本 |
 | `--pdf-alt` | 为整页 PDF 指定非空的替代文字 |
 | `--scale` | PNG 的正整数倍率，默认 2 |
@@ -188,6 +189,18 @@ $ hxs corners.hxs -o corners.svg
 
 检查标记在写出时添加，不参与 `"ink"`、组框和位置的计算。只有名字没有笔画的点也能用十字找到。
 该选项只用于 SVG 和 HTML，与 PDF、PNG 或终端输出同用时报错。
+
+分类系列用 `labels` 标值时，`--show-bounds` 还会在标准错误中报告每幅图表检出的第一对重叠标签。系列按图表中的先后次序编号，数据行在各自系列内从 1 起算。提示给出后一项所在系列的源码位置，不改变退出状态。检查对象是同一绘图区内显示的逐行文字框，不包括图表外另画的文字。
+
+## 整图替代文字
+
+`--svg-alt` 把作者写的说明放在 SVG 根元素的 `aria-label` 中，并标明 `role="img"`。说明去掉首尾空白后须有内容，不能含非法 XML 字符。引号、与号、尖括号和换行按属性值转义。
+
+```console
+$ hxs trend.hxs --svg-outline --svg-alt "四月到六月的降雨量从 12 毫米增至 36 毫米" -o trend.html
+```
+
+说明在文字转路径后仍可读，HTML 的网页标题仍取输入路径。批量输出时，每幅图使用同一段说明。省略选项时不添加这两个属性。输出 PDF、PNG 或终端字符时给出 `--svg-alt` 会报错。PDF 的 `--pdf-alt` 见[页面与局部位图](#页面与局部位图)。
 
 ## 字体与缺字
 

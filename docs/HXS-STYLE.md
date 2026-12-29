@@ -134,7 +134,7 @@ draw chart([0,0],[200,120])
     | scatter(x=map(@samples,r => @r:x),y=map(@samples,r => @r:y));
 ```
 
-只需数值轴和内置散点标记时，改用 `--columns samples.tsv`。两个重合点仍各画一次。若要统计各格频数，直接把表名和列名传给 [`bin_counts`](INTEGRATIONS.md#数值表的分箱)。需要文本分组或逐行执行函数时，保留记录输入。多次引用同一数值表的计量见[从 TSV 读表](HELIXLANG.md#294-从-tsv-读表)。
+只需数值轴和内置散点标记时，改用 `--columns samples.tsv`。两个重合点仍各画一次。只取各格频数时，直接把表名和列名传给 [`bin_counts`](INTEGRATIONS.md#数值表的分箱)。还要累计一列时，调用一次 `bin_sums`，把结果绑定在面板循环外，按箱取行数、总量或均值。需要文本分组或逐行执行函数时，保留记录输入。多次引用同一数值表的计量见[从 TSV 读表](HELIXLANG.md#294-从-tsv-读表)。
 
 ```hxs
 draw chart([0,0],[200,120]) | scatter(data=@samples,x="x",y="y");

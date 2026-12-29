@@ -244,6 +244,30 @@ fn million_numeric_intervals_keep_both_edges_and_charge_other_series() {
             if i % 1000 == 100 { 0. } else { 20. },
         );
     }
+    // Only the visible steps and their boundary intersections need storage.
+    let zoom = src
+        .replace("min=0", "min=0,window=[500795,500805]")
+        .replace("low='lo'", "low='lo',interpolate='step-mid'");
+    let clipped = compile_with(&format!("{zoom};"), &vars).unwrap();
+    let visible = clipped
+        .items
+        .iter()
+        .find_map(|it| {
+            let Item::Clip { items, .. } = it else {
+                return None;
+            };
+            items.iter().find_map(|item| match item {
+                Item::Line {
+                    pts, closed: true, ..
+                } => Some(pts),
+                _ => None,
+            })
+        })
+        .unwrap();
+    assert!(visible.len() < 80);
+    for x in [450., 500., 550.] {
+        assert!(visible.iter().any(|p| p.x == x && p.y == 100.));
+    }
     let errors = compile_with(
         &format!("{src}\n  | scatter(data=@one,x='x',y='y');"),
         &vars,

@@ -1,3 +1,5 @@
+import("../data/difference.hxs") as @difference;
+
 // Type 7 quantiles use positions in a single sorted sample.
 (v=>if(is_null(@v),"null",str(@v))) as @shown;
 (xs=>{
@@ -18,17 +20,41 @@
     (count(@a)-1)*@fraction as @pos;
     int(floor(@pos)) as @i;
     @pos-@i as @t;
-    if(@t==0,item(@a,@i),item(@a,@i)*(1-@t)+item(@a,@i+1)*@t)
+    item(@a,@i) as @l;
+    if(@t==0,@l,{
+        item(@a,@i+1) as @r;
+        // At this magnitude even floating endpoints are integral. Interpolate
+        // the offset as long as adjacent integers are representable in it.
+        if(@l==@r,@l,if((@l>=4503599627370496 or @r<=-4503599627370496)
+            and @l>=-9223372036854775808.0 and @r<=9223372036854775807
+            and int(@r)-int(@l)<=4503599627370496,
+            int(@l)+int(round((int(@r)-int(@l))*@t)),
+            // Opposite signs cannot overflow an integer sum.
+            if(@t==0.5 and is_int(@l) and is_int(@r) and @l<0 and @r>0,
+                (@l+@r)/2,min([@r,max([@l,@l*(1-@t)+@r*@t])]))))
+    })
 }) as @at;
 (a=>map([0,0.25,0.5,0.75,1],p=>@at(@a,@p))) as @summary;
 (xs=>{
     @ordered(@xs) as @a;
     @summary(@a) as [@min,@q,@m,@u,@max];
-    1.5*(float(@u)-@q) as @span;
-    (x=>@x>=@q-@span and @x<=@u+@span) as @inside;
-    filter(@a,x=>@inside(@x)) as @keep;
-    [["five",[first(@keep),@q,@m,@u,last(@keep)]],
-     ["outliers",filter(@a,x=>not @inside(@x))]]
+    // Form both fences in local units before rounding the displayed hinges.
+    item(@a,int(floor((count(@a)-1)/4))) as @origin;
+    // For a narrow central interval subtract the common part first. Widely
+    // separated hinges can instead span both signs of the floating range.
+    if(@origin!=0 and abs(float(@u)-@origin)<=abs(float(@origin))/2,{
+        if(abs(float(@origin))>=4503599627370496,
+            map(@a,x=>@difference(@x,@origin)),
+            map(@a,x=>float(@x)-@origin)) as @d;
+        [@d,@at(@d,0.25),@at(@d,0.75)]
+    },[@a,@q,@u]) as [@values,@lower,@upper];
+    1.5*(float(@upper)-@lower) as @span;
+    filter_index(@values,x=>@x>=@lower-@span and @x<=@upper+@span) as @keep;
+    if(count(@keep)>0,first(@keep),fail("Cannot determine boxplot fences. Use relative values")) as @lo;
+    last(@keep) as @hi;
+    // A type 7 hinge may lie beyond the last inlier in a small sample.
+    [["five",[min([item(@a,@lo),@q]),@q,@m,@u,max([item(@a,@hi),@u])]],
+     ["outliers",concat(slice(@a,0,end=@lo),slice(@a,@hi+1))]]
 }) as @boxplot;
 
 (xs=>{

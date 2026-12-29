@@ -1,26 +1,68 @@
+import("../data/difference.hxs") as @difference;
+
 // Preserve the supplied edges, including zero-count intervals.
 ((xs,edges) => {
     bin_counts(@xs,@edges) as @ys;
     window(@edges,2) as @pairs;
     options(x=map(@pairs,p=>first(@p)),upper=map(@pairs,p=>last(@p)),y=@ys)
 }) as @histogram;
-// A multiple of 2^(63-53) fits the float significand for every signed i64.
-(v=>if(is_int(@v) and float(@v)!=@v,@v%1024,0)) as @tail;
+((a,b)=>{
+    @difference(@b,@a) as @delta;
+    if(is_finite(@delta) and @delta>0,@delta,
+        fail(fmt("Expected finite positive bin width between %(@a) and %(@b)")))
+}) as @width;
 ((xs,edges) => {
     @histogram(@xs,@edges) as @h;
     if(count(@xs)>0,count(@xs),fail("Density requires a nonempty sample array")) as @total;
     map(zip_strict(@h:x,@h:upper,@h:y),([a,b,y])=>{
-        @tail(@a) as @da;
-        @tail(@b) as @db;
-        float(@b-@db)-float(@a-@da)+(@db-@da) as @delta;
-        if(is_finite(@delta) and @delta>0,@delta,
-            fail(fmt("Expected finite positive bin width between %(@a) and %(@b)"))) as @width;
-        @y/@total/@width as @density;
+        @y/@total/@width(@a,@b) as @density;
         if(is_finite(@density),@density,
             fail(fmt("Non-finite density between %(@a) and %(@b)")))
     }) as @heights;
     @h | with(y=@heights)
 }) as @density;
+
+// Count includes observations with zero weight. Empty cells have no mean.
+((ns,vs)=>map(zip_strict(@ns,@vs),([n,v])=>if(@n==0,null,@v/@n))) as @means;
+(bins=>if(is_null(@bins:y_edges),@means(@bins:count,@bins:sum),
+    map(zip_strict(@bins:count,@bins:sum),([ns,vs])=>@means(@ns,@vs)))) as @bin_means;
+
+(edges=>map(window(@edges,2),([a,b])=>@width(@a,@b))) as @widths;
+(bins=>{
+    @bins:negative_row as @negative;
+    if(is_null(@negative),@bins:sum,
+        fail(fmt("Expected a nonnegative weight at row %(@negative)"))) as @sums;
+    is_null(@bins:y_edges) as @one;
+    if(@one,[@sums],@sums) as @rows;
+    sum(map(@rows,r=>sum(@r))) as @sum;
+    if(is_finite(@sum) and @sum>0,@sum,
+        fail("Expected a finite positive total weight")) as @total;
+    @widths(@bins:x_edges) as @dx;
+    if(@one,[1],@widths(@bins:y_edges)) as @dy;
+    map(@rows,r=>map(@r,v=>@v/@total)) as @mass;
+    map(zip_strict(@rows,@dy),([row,h])=>{
+        map(zip_strict(@row,@dx),([v,w])=>{
+            @w*@h as @area;
+            @v/@total as @p;
+            // Subnormals already lost significant digits before the division.
+            if(@v==0,0,if(@area>=2.2250738585072014e-308 and is_finite(@area)
+                and @p>=2.2250738585072014e-308,@p/@area,
+                exp(ln(@v)-ln(@total)-ln(@w)-ln(@h)))) as @d;
+            if(is_finite(@d),@d,fail("Non-finite weighted bin density"))
+        })
+    }) as @heights;
+    // A rectangle's combined weight can be representable as a fraction
+    // even when its individual shares round to zero. Normalize only once.
+    scan(@rows,map(@dx,x=>0),(prev,row)=>{
+        scan(@row,0,(a,b)=>@a+@b) as @horizontal;
+        map(zip_strict(@prev,@horizontal),([a,b])=>@a+@b)
+    }) as @prefix;
+    last(last(@prefix)) as @end;
+    if(is_finite(@end),map(@prefix,r=>map(@r,v=>@v/@end)),
+        fail("Non-finite cumulative bin weight")) as @cumulative;
+    (matrix=>if(@one,first(@matrix),@matrix)) as @shape;
+    [["share",@shape(@mass)],["density",@shape(@heights)],["cumulative",@shape(@cumulative)]]
+}) as @weights;
 
 // Scatter weights 1:2:1, renormalizing each source at either boundary.
 (row=>{
@@ -73,4 +115,5 @@
 }) as @polygon;
 
 [["bin",@histogram],["bin_density",@density],["smooth_grid",@smooth],
+ ["bin_means",@bin_means],["bin_weights",@weights],
  ["hexbin",@bins],["hexagon",@polygon]]
