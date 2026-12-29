@@ -16,6 +16,20 @@ fn run(
     )
 }
 #[test]
+fn imported_quantile_keeps_named_parameters_and_defaults() {
+    let result = run(
+        "import('./lib.hxs') as @q; draw circle([@q(0.5,sd=2,mean=10),0],1); @q(0.5,sd=2)",
+        "dist:normal_quantile",
+    )
+    .unwrap();
+    let out = result.execution();
+    assert_eq!(out.result, Some(Value::Float(0.)));
+    assert!(
+        matches!(&out.figure.items[..], [helixlang::Item::Circle { center, .. }] if center.x == 10.)
+    );
+}
+
+#[test]
 fn imports_are_local_and_fresh() {
     for n in [2, 3] {
         let out =

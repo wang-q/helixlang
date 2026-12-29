@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Use `dist:` and `stat:` in HXS for probability distributions, seeded
+  samples, statistics and hypothesis tests. The [QQ and histogram example](docs/charts/quantiles.md#直方图和-qq-图共用一份样本)
+  draws both panels from the same sample. Regression examples now compute
+  critical values from each fitted model's residual degrees of freedom.
 - Render handbook and gallery examples in the browser as they scroll into
   view. Markdown keeps the HXS source and figure name, with no embedded SVG.
 - Compare [expression work across gallery examples](docs/maintenance/hxs-libraries.md#复算画廊扣费)

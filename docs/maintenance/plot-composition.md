@@ -54,14 +54,14 @@
 
 ## 五份组图
 
-[分面与组图](../charts/panels.md)给出完整入口和 R 复算程序。下面按图名列出 `--profile` 的 `charged`。带表的图稿用 `--data` 读表。[论文图 10 和图 16](../design/19-layered-graphics.md#论文图和分面复核)分别对应前两幅。图 10 的原始抽样行未知，只比较计算顺序和几何关系。图 16 采用完整频数表。
+[分面与组图](../charts/panels.md)给出完整入口和 R 复算程序。下面按图名列出 HelixExpr 0.2.3 下 `--profile` 的 `charged`。带表的图稿用 `--data` 读表。[论文图 10 和图 16](../design/19-layered-graphics.md#论文图和分面复核)分别对应前两幅。图 10 的原始抽样行未知，只比较计算顺序和几何关系。图 16 采用完整频数表。
 
 | 图名 | 工作量 | 检查点 |
 | --- | ---: | --- |
-| `diamond-price` | 624,406 | 左右各 1,000 个点，从左侧圆心反算数据，再逐点与右侧对数位置比较。拟合线两端为 0.23 和 3.65 克拉，预测值约为 405.07 和 40,041.00 美元 |
-| `diamond-clarity` | 50,730 | 八类合计 53,940。每类比较柱高、扇形半径、起止角和填色。半径单位为每 100 行一个逻辑像素，角宽一律为 45° |
-| `anscombe` | 57,067 | 四条拟合线的八个端点分别和 R 的结果比较。共 44 个点，第三组有 (13,12.74)，第四组恰有十个点的横坐标是 8 |
-| `barley-sites` | 127,165 | 六个地点各有十对样本。右侧按年份只列两项。Morris 的十对中每一对的 1932 年产量都更高，其余五地的平均产量都下降 |
+| `diamond-price` | 624,308 | 左右各 1,000 个点，从左侧圆心反算数据，再逐点与右侧对数位置比较。拟合线两端为 0.23 和 3.65 克拉，预测值约为 405.07 和 40,041.00 美元 |
+| `diamond-clarity` | 50,632 | 八类合计 53,940。每类比较柱高、扇形半径、起止角和填色。半径单位为每 100 行一个逻辑像素，角宽一律为 45° |
+| `anscombe` | 56,969 | 四条拟合线的八个端点分别和 R 的结果比较。共 44 个点，第三组有 (13,12.74)，第四组恰有十个点的横坐标是 8 |
+| `barley-sites` | 127,067 | 六个地点各有十对样本。右侧按年份只列两项。Morris 的十对中每一对的 1932 年产量都更高，其余五地的平均产量都下降 |
 | `measured-panels` | 1,798 | 两个绘图区均为 180 × 92，第二幅左侧留足长刻度的宽度。两幅图的外框相距 12，按两倍采样输出 953 × 259 像素 |
 
 ## 工作量和规模
@@ -146,7 +146,7 @@ count(@cells)
 ## 跨格式核对
 
 在仓库根目录执行 `cargo build --release --locked --bin hxs`。
-核对[多变量与关系图](large-data-graphics.md#多变量与关系图的工作量)的 22 份图稿、[科研图](large-data-graphics.md#科研图的工作量)和[拟合与诊断](large-data-graphics.md#统计拟合与诊断图的验收)各 16 份，另加[五份组图](#五份组图)和图表分册的四张图。
+核对[多变量与关系图](large-data-graphics.md#多变量与关系图的工作量)的 22 份图稿、[科研图](large-data-graphics.md#科研图的工作量)的 17 份、[拟合与诊断](large-data-graphics.md#统计拟合与诊断图的验收)的 16 份，另加[五份组图](#五份组图)和图表分册的四张图。
 下面的程序从画廊使用的同一批入口提取代码和表，临时目录里只放可执行文件、图稿、数据和输出。核对 `plot.hxs` 的离线导入和各格式的读数。运行时不需要 `ref/`。
 系统命令 `pdfinfo` 和 `pdftotext` 用于检查 PDF。`TemporaryDirectory` 在检查结束后清理输出。
 
@@ -172,7 +172,7 @@ topics = {"parallel", "stages", "micro", "stocks", "vectors", "contours", "sets"
 examples = {"axis-overlay", "panel-keys", "chart-themes", "screen-chart"}
 cases = [f for p in pages for f in p["figs"]
          if p["slug"] in topics or (p["slug"] == "chart" and f["label"] in examples)]
-assert len(cases) == 63
+assert len(cases) == 64
 
 def characters(text):
     return Counter(c for c in text if not c.isspace())
@@ -233,6 +233,6 @@ $ cargo test --locked --test survival --test lines_library --test terminal --tes
 [画廊测试](../../tools/test_gallery.py)核对图表分册和五份组图的次序。图表分册第 2 至 4 幅依次是对数误差带、分组柱和正弦曲线。
 按[站点构建步骤](gallery.md#构建与核对)启动本地服务。自动启动浏览器可参考[工作线程检查](../../tools/check_worker_memory.py)。
 
-1. 从打包后的画廊读取上述 63 项，传入每一项的程序和表。Firefox 和 Edge 各用一个工作线程，开启来源追踪，连续编译每幅图两次。每次都按完整的 `plain_svg` 计算 SHA-256，与[插图清单](figures.md#更新页面和画廊)中的摘要比较。
+1. 从打包后的画廊读取上述 64 项，传入每一项的程序和表。Firefox 和 Edge 各用一个工作线程，开启来源追踪，连续编译每幅图两次。每次都按完整的 `plain_svg` 计算 SHA-256，与[插图清单](figures.md#更新页面和画廊)中的摘要比较。
 2. 将图放进页面，逐个读取文字的 `getBBox()`。用根 SVG 的 `getScreenCTM().inverse()` 左乘每段文字的 `getScreenCTM()`，变换字框的四个角。纵轴题名已经旋转，不能直接比较局部字框。
-3. 在画框坐标中，检查字框越界是否超过 0.1 个逻辑像素，任意两段文字在横纵两个方向的交叠是否都超过 0.5 个逻辑像素。Firefox 161 和 Edge 149 的基线各有 830 个字框，均未超出阈值。点与文字的相对位置、区域填色和标记方向仍要看整幅图。
+3. 在画框坐标中，检查字框越界是否超过 0.1 个逻辑像素，任意两段文字在横纵两个方向的交叠是否都超过 0.5 个逻辑像素。Firefox 161 和 Edge 149 的基线各有 856 个字框，均未超出阈值。点与文字的相对位置、区域填色和标记方向仍要看整幅图。

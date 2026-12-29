@@ -60,45 +60,78 @@ fn original_programs_keep_their_values_types_and_bindings() {
     let mut count = 0;
     for (src, _) in cases().filter(|(_, s)| *s == "结果") {
         count += 1;
-        let expected = parse(src)
-            .unwrap()
-            .bind(&[])
-            .unwrap()
-            .eval_bindings(&[])
-            .unwrap();
-        let compare = |program: &str, inserted: Option<usize>| {
-            let actual = execute(program).expect(program);
-            let drawn = inserted.is_some();
-            assert_eq!(actual.has_drawing(), drawn, "{program}");
-            assert_eq!(actual.figure.items.len(), usize::from(drawn), "{program}");
-            assert_eq!(
-                expected.bindings.len(),
-                actual.bindings().len(),
-                "{program}"
-            );
-            for (name, value) in &expected.bindings {
-                same_value(value, &actual.bindings()[name], program, inserted);
-            }
-            match (&expected.result, &actual.result) {
-                (Some(a), Some(b)) => same_value(a, b, program, inserted),
-                (None, None) => {}
-                _ => panic!("result presence differs for {program}"),
-            }
-        };
-        compare(src, None);
-        assert!(compile(src).expect(src).items.is_empty(), "{src}");
-        // Insert a drawing at every complete statement boundary, including
-        // the beginning. The public parser excludes semicolons inside blocks.
-        let source = Source::new(src);
-        let ends = source.tokens().filter_map(|(at, word)| {
-            (word == ";" && ast::parse(&src[..=at]).is_ok()).then_some(at + 1)
-        });
-        for at in std::iter::once(0).chain(ends) {
-            let (before, after) = src.split_at(at);
-            compare(&format!("{before}{DRAWING}{after}"), Some(at));
-        }
+        check_program(src);
     }
-    assert_eq!(count, 342);
+    assert_eq!(count, 346);
+}
+
+fn check_program(src: &str) {
+    let expected = parse(src)
+        .unwrap()
+        .bind(&[])
+        .unwrap()
+        .eval_bindings(&[])
+        .unwrap();
+    let compare = |program: &str, inserted: Option<usize>| {
+        let actual = execute(program).expect(program);
+        let drawn = inserted.is_some();
+        assert_eq!(actual.has_drawing(), drawn, "{program}");
+        assert_eq!(actual.figure.items.len(), usize::from(drawn), "{program}");
+        assert_eq!(
+            expected.bindings.len(),
+            actual.bindings().len(),
+            "{program}"
+        );
+        for (name, value) in &expected.bindings {
+            same_value(value, &actual.bindings()[name], program, inserted);
+        }
+        match (&expected.result, &actual.result) {
+            (Some(a), Some(b)) => same_value(a, b, program, inserted),
+            (None, None) => {}
+            _ => panic!("result presence differs for {program}"),
+        }
+    };
+    compare(src, None);
+    assert!(compile(src).expect(src).items.is_empty(), "{src}");
+    // Insert a drawing at every complete statement boundary, including
+    // the beginning. The public parser excludes semicolons inside blocks.
+    let source = Source::new(src);
+    let ends = source.tokens().filter_map(|(at, word)| {
+        (word == ";" && ast::parse(&src[..=at]).is_ok()).then_some(at + 1)
+    });
+    for at in std::iter::once(0).chain(ends) {
+        let (before, after) = src.split_at(at);
+        compare(&format!("{before}{DRAWING}{after}"), Some(at));
+    }
+}
+
+#[test]
+fn probability_calls_keep_bindings_and_samples_across_drawings() {
+    check_program(
+        r#"dist:normal_sample(12,42,sd=2,mean=10) as @xs;
+        dist:normal_quantile as @q;
+        stat:one_sample_t_test(@xs,confidence=0.9,mu=10) as @test;
+        [@q(0.025,upper_tail=true,sd=2,mean=10),0.5 | dist:normal_quantile(sd=2 as @s,mean=@s+8),
+         @xs==take(dist:normal_sample(20,42,mean=10,sd=2),12),@test:p_value,
+         stat:adjust_p([null,0.01,0.1],method="BH"),map([0.25,0.5,0.75],@q)]"#,
+    );
+}
+
+#[test]
+fn probability_errors_keep_their_kind_location_and_work_limit() {
+    for src in [
+        "if(false,dist:normal_sample(3),1)",
+        "dist:normal_quantile(0.5,sd=1,sd=2)",
+        "dist:normal_quantile(0.5,mean=null)",
+        "dist:normal_cdf(1,lower_tail=false)",
+        "dist:t_quantile(0,0)",
+        "map([0.5,-1,0.9],dist:normal_quantile)",
+        "stat:quantile([1,2],-1)",
+        "count(dist:normal_sample(20000,42))",
+    ] {
+        check_error(src, src, 1, 0);
+        check_error(src, &format!("{DRAWING}{src}"), 3, 0);
+    }
 }
 
 #[test]

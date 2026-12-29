@@ -63,6 +63,37 @@ fn near(a: f32, b: f32) {
 }
 
 #[test]
+fn histogram_and_qq_plot_share_the_seeded_sample() {
+    let fig = chart("quantiles", "qq-sample");
+    let marks = circles(&fig);
+    assert_eq!(marks.len(), 1000);
+    let observed = |y: f32| 2. + (y - 58.) * 16. / 250.;
+    let mut counts = [0; 16];
+    let mut previous = P::new(0., 0.);
+    for (p, _) in &marks {
+        assert!(p.x > previous.x && p.y >= previous.y);
+        counts[(observed(p.y) - 2.).floor() as usize] += 1;
+        previous = *p;
+    }
+    assert_eq!(
+        counts,
+        [0, 2, 5, 13, 55, 94, 162, 175, 178, 166, 82, 44, 20, 3, 0, 1]
+    );
+    near(observed(marks[999].0.y), 17.509644);
+    near(marks[999].0.x, 400. + (16.581053 - 2.) * 250. / 16.);
+    let bars = paths(&fig, 4);
+    let nonempty = counts.iter().enumerate().filter(|&(_, &n)| n > 0);
+    assert_eq!(bars.len(), nonempty.clone().count());
+    for (bar, (i, &n)) in bars.iter().zip(nonempty) {
+        near(bar[0].x, 58. + i as f32 * 250. / 16.);
+        near(bar[2].y, 58. + n as f32 / 1000. * 250. / 0.22);
+    }
+    let curve = paths(&fig, 81)[0];
+    near(curve[40].x, 183.);
+    near(curve[40].y, 58. + 0.19947114 * 250. / 0.22);
+}
+
+#[test]
 fn confidence_and_prediction_intervals_enclose_the_same_estimate() {
     let fig = chart("regression", "regression-bands");
     let bands = paths(&fig, 102);

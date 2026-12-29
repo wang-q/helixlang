@@ -411,7 +411,7 @@ function checkSlotErrors(src, stage, error) {
 // the worker may require a semicolon or a drawing around a returned value.
 const corpus = readFileSync(new URL('../tests/expr_host/cases.tsv', import.meta.url), 'utf8');
 const cases = corpus.trimEnd().split(/\r?\n/);
-assert.equal(cases.length, 669);
+assert.equal(cases.length, 673);
 for (const row of cases) {
   const [src, stage] = row.split('\t');
   const plain = compile(src);
@@ -439,6 +439,21 @@ checkSlots('[3,4]');
 checkSlots('"warm"');
 assert.deepEqual([...untested].map(drawing => drawing('@value')), []);
 
+// Compute every QQ position, including the import, under the worker's own limit.
+for (const callback of ['dist:normal_quantile', '@plot:stat:normal_quantile']) {
+  const qq = 'import("plot.hxs") as @plot;\n' +
+    `@plot:stat:qq(range(0,4000),${callback}) as @pairs;\n` +
+    '[count(@pairs),fmt("%(:.10)",first(first(@pairs))),fmt("%(:.10)",first(last(@pairs)))]';
+  assert.equal(draw(qq).result.text, '[4000,"-3.6622599309","3.6622599309"]');
+}
+const sample = 'dist:normal_sample(8,42,mean=10,sd=2)';
+const replay = draw(sample).result.text;
+assert.deepEqual(JSON.parse(draw('dist:uniform_sample(3,42)').result.text),
+  [0.08386297105988227, 0.3789802506626686, 0.6800434110281394]);
+assert.equal(draw('take(dist:normal_sample(12,42,mean=10,sd=2),8)').result.text, replay);
+assert.match(compile('first(dist:normal_sample(20000,42))').diagnostics[0].msg, /work budget exhausted/);
+assert.equal(draw('draw circle([0,0],1); ' + sample, undefined, true).result.text, replay);
+
 const initial = elements.src.value;
 const first = draw(initial, undefined, true);
 assert.equal(first.result, null);
@@ -454,6 +469,9 @@ for (const traced of [false, true]) {
     ['1 / 0', 'float', 'Inf'],
     ['fmt("%(:.6)",exp(1.0))', 'string', '2.718282'],
     ['str:trim(" a ")', 'string', 'a'],
+    ['dist:normal_quantile as @q; @q(0.5,sd=2,mean=10)', 'float', '10'],
+    ['fmt("%(:.6)",dist:t_quantile(0.975,4))', 'string', '2.776445'],
+    ['stat:cor([1,null,7,3],[2,30,null,6])', 'float', '1'],
   ]) {
     assert.deepEqual(lintText(src), [], src);
     const pure = draw(src, undefined, traced);

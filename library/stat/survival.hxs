@@ -9,12 +9,13 @@
         fail(fmt("Expected [time, event] at survival row %(@i) with finite nonnegative time and event 0 or 1"))
     }) as @rows;
     sort_by(@rows,r=>first(@r)) | collect_by(r=>first(@r)) as @groups;
+    dist:normal_quantile(0.975) as @critical;
     scan(@groups,[count(@rows),1,0,null],([n,s,g,prev],[time,group])=>{
         sum(map(@group,p=>last(@p))) as @d;
         @s*((@n-@d)/@n) as @v;
         if(@d==@n,@g,@g+@d/(@n*(@n-@d))) as @green;
         if(@v==0,[null,null],if(@v==1,[1,1],{
-            1.959963984540054*sqrt(@green)/abs(ln(@v)) as @delta;
+            @critical*sqrt(@green)/abs(ln(@v)) as @delta;
             [exp(ln(@v)*exp(@delta)),exp(ln(@v)*exp(-@delta))]
         })) as [@low,@high];
         [@n-count(@group),@v,@green,[["time",@time],["risk",@n],["events",@d],

@@ -1,6 +1,8 @@
 # 线性回归与区间带
 
-[`@plot:stat:linear`](../INTEGRATIONS.md#线性回归与诊断)对每组模拟观测拟合一条带截距的直线。区间假设误差相互独立、服从正态分布且方差相同。每组有六对观测，残差自由度为 4，双侧 95% 区间用 t 分布的 0.975 分位数 2.776445。
+[`@plot:stat:linear`](../INTEGRATIONS.md#线性回归与诊断)对每组模拟观测拟合一条带截距的直线。区间假设误差相互独立、服从正态分布且方差相同。
+双侧 95% 区间用 t 分布的 0.975 分位数。`dist:t_quantile(0.975,@m:n-2)` 按模型里的观测数减 2 取残差自由度。
+六对观测时临界值约为 2.776445，十对时约为 2.306004。
 
 ## 区分均值和单次预测
 
@@ -15,7 +17,8 @@ draw @t:background;
 [1,2,3,4,5,6] as @xs;
 [2,4,3,7,8,9] as @ys;
 @plot:stat:linear(@xs,@ys) as @m;
-@plot:stat:linear_bands(@m,map(range(0,51),i=>1+@i/10),2.776445) as @rows;
+dist:t_quantile(0.975,@m:n-2) as @critical;
+@plot:stat:linear_bands(@m,map(range(0,51),i=>1+@i/10),@critical) as @rows;
 draw chart([60,60],[420,255],style=@t:chart,
     x_axis=options(ticks=@xs,title="x"),
     y_axis=options(min=-2,max=13,ticks=[-2,1,4,7,10,13],grid=true,title="y"))
@@ -40,7 +43,8 @@ draw @t:background;
 map(range(0,51),i=>1+@i/10) as @grid;
 [["A",@t:accent,[2,4,3,7,8,9]],["B",@t:warm,[10,7,7,4,4,2]]] as @groups;
 flat_map(@groups,([name,ink,ys])=>{
-    @plot:stat:linear_bands(@plot:stat:linear(@xs,@ys),@grid,2.776445) as @rows;
+    @plot:stat:linear(@xs,@ys) as @m;
+    @plot:stat:linear_bands(@m,@grid,dist:t_quantile(0.975,@m:n-2)) as @rows;
     [["area",options(data=@rows,x="x",low="low",high="high",fill=alpha(@ink,0.24))],
      ["line",options(data=@rows,x="x",y="fit",stroke=@ink,width=2,legend=@name)],
      ["scatter",options(x=@xs,y=@ys,r=4,fill=@ink,stroke=@t:bg)]]

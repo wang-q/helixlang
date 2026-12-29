@@ -152,6 +152,7 @@ charts/pie.md	stacked-rose	564	564	7f1ff53ccbeb944fc2c5d163c43eda124c35d6ea98cf9
 charts/pie.md	wind-rose	654	510	20bd1f733951eb47a5b6ade87b39077592803a4c385f5c918bd740143cd01e7a
 charts/quantiles.md	ecdf-ties	436	268	e49086c5ed8061ff97d785a0858385797bc8d7c246905108e9029b19a0d395af
 charts/quantiles.md	qq-normal	387	378	c42481d57f54ccfc3fb376fb6f31bca2c016ab34345d515ce6f06cdfb651e441
+charts/quantiles.md	qq-sample	680	348	bdd91401dc6115b424ab9f463db36ccdbb7690ff71bfa1788e1fa54770349ccc
 charts/radar.md	apple-activity	450	450	4873a07f52b24fc804e9f7579033417b38296f19a809c666514a50e961e7e6e5
 charts/radar.md	area-radial	532	532	a4ac5923d61fa022a204c312c63cba9e8ba4afe743608dcc403303251c511dfc
 charts/radar.md	bar-cornered-radial	550	550	e3aaae1dd654f65e6dc4a534a5fd328ceb425362da84fac77ca55786fd5adda4

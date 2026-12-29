@@ -58,6 +58,11 @@ HelixExpr 的原型来自 tva 的表达式引擎。早期 HXS 先替换变量再
 [宿主测试](../tests/expr_host/drawing.rs)在开启和关闭优化时分别检查，选中 `width` 所在分支时
 只量一次字宽，跳过时不量。对照方法见[跨宿主联测](maintenance/helixexpr.md#跨宿主联测)。
 
+[概率分布与样本统计](spec/programs.md#概率分布与样本统计)只依赖实参。HelixExpr 提供 `dist:` 和 `stat:`，
+种子随抽样参数一起传入。重画一层或插入一条绘图指令不会推进下一次抽样的起点。
+HelixLang 在[根包](../Cargo.toml)启用 `probability`。即使图稿只取一个主题，静态导入也会检查
+`plot.hxs` 引用的分位数函数，因此库、命令行和网页需要相同的函数表。
+
 ### 绘图位置与公共值
 
 Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。将整行交给公共求值器时，
@@ -781,6 +786,11 @@ PGF 矩阵按原点对齐单元。原点可以在画框外，单看宽高无法�
 图稿和原图的差异见[论文图和分面复核](design/19-layered-graphics.md#论文图和分面复核)，范围、次序、排版和工作量的测试见[组图验收](maintenance/plot-composition.md)。
 
 ### 统计量与图形的分工
+
+[QQ 图](charts/quantiles.md#对照标准正态分位数)的 `@plot:stat:qq` 检查样本、排序并为每个观测分配一个概率。
+理论分位数由传入的函数求得。把 `dist:normal_quantile` 换成 `p=>dist:t_quantile(@p,4)`，只改变横坐标。
+[回归图](charts/regression.md)在每组拟合后按残差自由度计算一次临界值，预测网格上的所有位置共用它。
+列的选择、缺失行的处理和分组仍由图稿确定。
 
 [气泡图](charts/scatter.md)与普通散点共用坐标、误差端点和输入次序。把面积和颜色交给同一条 `scatter`，一行仍对应一个圆心。
 逐行拆成系列会重复收集图例，按颜色合并又会改变半透明圆的覆盖次序。

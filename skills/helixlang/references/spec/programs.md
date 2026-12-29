@@ -91,7 +91,7 @@ draw @dot([30,10]);
 
 ## 文件与表达式
 
-以下文法沿用 HelixExpr 的 [`Expression` 与 `Target`](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/spec/syntax.md#程序)。
+以下文法沿用 HelixExpr 的 [`Expression` 与 `Target`](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/spec/syntax.md#程序)。
 绘图构造函数的[命名参数](graphics.md#位置选项与次序)由宿主登记。从 `File` 开始，读完所有记号。
 
 ```ebnf
@@ -140,7 +140,7 @@ Block     = "{" { Statement } "}" ;
 
 ## 绑定与闭包
 
-按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/spec/evaluation.md)，
+按[公共绑定规则](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/spec/evaluation.md)，
 先在原有环境中计算 `as` 左侧，再引入新名字。
 
 ```helixexpr
@@ -184,7 +184,7 @@ str:upper("ok")
 其中的外层名字取定义时捕获的值。它还可以使用位置形参和先声明的选项。
 显式传入 `null` 也会跳过默认表达式。库返回相同的关联列表时，调用写法不变。
 
-内置函数的位置参数和命名选项按[公共签名](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/functions/README.md)填写。
+内置函数的位置参数和命名选项按[公共签名](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/functions/README.md)填写。
 
 | 写法 | 结果 |
 | --- | --- |
@@ -199,6 +199,36 @@ str:upper("ok")
 
 `concat([1],null,[2])` 合并数组，结果为 `[1,2]`。拼接文本写 `str:concat("图",str(2))`。
 `default(0,5)` 保留 0，只有首项为 `null` 时才计算第二项。
+
+### 概率分布与样本统计
+
+[`dist:`](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/functions/probability.md) 按理论分布计算，
+[`stat:`](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/functions/statistics.md) 处理观测、计数或一组 p 值。
+两组函数在图稿和项目库中都无需导入。调用、管道和传函数值都保留前缀。
+
+| 写法 | 结果 |
+| --- | --- |
+| `dist:normal_pdf(0)` | 标准正态分布在 0 处的密度，约 0.398942 |
+| `dist:binomial_pmf(1,2,0.5)` | 两次独立试验恰好成功一次的概率 0.5 |
+| `dist:normal_cdf(9,upper_tail=true)` | 大于 9 的概率，约 1.13 × 10⁻¹⁹ |
+| `0.975 \| dist:t_quantile(4)` | 自由度为 4 的 t 分布的 0.975 分位数，约 2.776445 |
+| `stat:quantile([1,null,3],0.5)` | 跳过缺失项，中位数为 2 |
+| `stat:cor([1,null,7,3],[2,30,null,6])` | 只用两列都有效的两对观测，相关系数为 1 |
+| `stat:one_sample_t_test([1,2,3,4],mu=1.5,confidence=0.9):estimate` | 样本均值 2.5。用 `:confidence_interval` 取双侧 90% 区间 |
+
+累计概率默认取 P(X ≤ x)。`upper_tail=true` 时，`_cdf` 返回 P(X > x)，`_quantile` 接收上尾概率。
+要保留很小的上尾，直接传这个选项。用 `1-dist:normal_cdf(9)` 相减会得到零。
+分布函数一次处理一个位置。`map(@ps,dist:normal_quantile)` 对每个概率求标准正态分位数。
+要固定均值和标准差，写 `map(@ps,p=>dist:normal_quantile(@p,mean=10,sd=2))`。
+
+`_sample` 的前两项是非负整数数量和有符号 64 位整数种子，结果是数组。
+每次调用从种子重新开始。只增加数量时，原来的样本保留在开头。
+同一种子用于不同分布时共用同一串概率，分别抽样时选用不同种子。
+在循环里反复调用 `dist:normal_sample(1,42)` 只能得到同一个数。
+要在两幅图里核对相同的观测，先[抽取整组并绑定一次](https://github.com/wang-q/helixlang/blob/main/docs/charts/quantiles.md#直方图和-qq-图共用一份样本)。
+
+导入 `plot.hxs` 后，`@plot:stat:quantile` 和 `@plot:stat:cor` 仍是[绘图库函数](FUNCTIONS.md#统计-stat)。
+前者要求非空有限样本，后者接收多列并返回相关矩阵。两者都要求先处理缺失项。
 
 ## 混合程序的作用域
 

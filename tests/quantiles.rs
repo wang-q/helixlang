@@ -1,6 +1,54 @@
-use helixlang::{compile, execute, expr::Value};
+use helixlang::{Font, Vars, WorkOptions, compile, execute, expr::Value};
 
 const LIB: &str = "import('plot.hxs') as @plot;";
+
+#[test]
+fn normal_qq_fits_the_web_budget_and_keeps_every_pair() {
+    for callback in ["dist:normal_quantile", "@plot:stat:normal_quantile"] {
+        let src = format!("{LIB}@plot:stat:qq(reverse(range(0,4000)),{callback})");
+        let out = WorkOptions {
+            limit: 1_000_000,
+            profile: None,
+        }
+        .execute(&src, &Vars::new(), Font::builtin())
+        .unwrap();
+        let Some(Value::List(pairs)) = out.result else {
+            panic!("{callback}")
+        };
+        assert_eq!(pairs.len(), 4000);
+        let mut previous = f64::NEG_INFINITY;
+        for (i, pair) in pairs.iter().enumerate() {
+            let Value::List(row) = pair else {
+                panic!("{pair:?}")
+            };
+            let [Value::Float(q), Value::Int(y)] = &row[..] else {
+                panic!("{row:?}")
+            };
+            assert!(*q > previous && *y == i as i64, "{callback} at {i}");
+            previous = *q;
+            if i == 0 || i == 3999 {
+                assert!(
+                    (q.abs() - 3.6622599308877).abs() < 1e-10,
+                    "{callback} at {i}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn qq_accepts_a_fixed_df_and_preserves_tail_precision() {
+    let src = r#"@plot:stat:qq([3,1,2],p=>dist:t_quantile(@p,4)) as @q;
+        abs(first(first(@q))+0.9753483985094544)<1e-10
+        and item(@q,1)==[0,2] and abs(first(last(@q))-0.9753483985094544)<1e-10
+        and abs(dist:normal_cdf(9,upper_tail=true)/1.1285884059538408e-19-1)<1e-10
+        and abs(@plot:stat:normal_quantile(1e-20)+9.262340089798405)<1e-10
+        and dist:normal_quantile(0)==-Inf and dist:normal_quantile(1)==Inf"#;
+    assert_eq!(
+        execute(&format!("{LIB}{src}")).unwrap().result,
+        Some(Value::Bool(true))
+    );
+}
 
 #[test]
 fn ties_and_sample_order() {

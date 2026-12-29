@@ -4,10 +4,6 @@
 把语法和行为写入[语言规范](../HELIXLANG.md)及对应[分册](../spec/README.md)，
 把复测步骤和读数放入[维护文档](../maintenance/README.md)。更新引用后删除原稿。
 
-## 待接入的需求
-
-- [40 HelixExpr 的概率分布与随机抽样](40-helixexpr-probability.md)从 QQ 图和回归区间说明绘图宿主需要的函数、数值精度、可复现性与工作量。
-
 ## 暂存的参考对照
 
 - [09 手册逐例记录](09-chapter-account.md#页号)按 TikZ 手册第 13–17 章的页码查原图、判据和核对结果。

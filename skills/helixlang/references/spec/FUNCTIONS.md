@@ -11,7 +11,9 @@ draw line("parse","ir", stroke="hot", width=2, arrow="end");
 `rect` 画矩形，`circle` 画圆，`line` 用名字连接它们。`size` 给出矩形的宽和高，
 `width` 指定连线的粗细，`arrow` 把箭头放在终点。调整圆的位置或半径，连线仍然从矩形边框出发，指向圆的边框。
 
-本页按作图任务列出 HelixLang 的 70 个宿主函数名和绘图标准库的 90 个函数。HelixExpr 的公共函数见该项目的文档。
+本页按作图任务列出 HelixLang 的 70 个宿主函数名和绘图标准库的 90 个函数。
+HelixExpr 的[公共函数](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/functions/README.md)可直接调用，包括
+[`dist:` 概率分布与 `stat:` 样本统计](programs.md#概率分布与样本统计)。
 每个 `hxs` 示例都可单独运行，`usepic` 需要 Rust 调用方先注册图块 `dot`。末尾没有分号的表达式返回值。
 
 签名中的 `→` 指向调用结果。中文说明参数的含义，`r=半径` 中的 `r` 是要写进图稿的参数名。
@@ -1239,7 +1241,7 @@ draw chart([0,0],[200,100])
 | `@plot:stat:quantile(xs,p)` | 按 `(n−1) × p` 插值的[样本分位数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) | [分位数分色](https://github.com/wang-q/helixlang/blob/main/docs/charts/heatmap.md#按排序位置分色) |
 | `@plot:stat:five(xs)` | 最小值、[下四分位数、中位数、上四分位数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布)、最大值 | [五次实验](https://github.com/wang-q/helixlang/blob/main/docs/charts/boxes.md#五次实验的全距) |
 | `@plot:stat:boxplot(xs)` | `five` 的首尾取[须端](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布)，`outliers` 单列离群值 | [箱须与离群值](https://github.com/wang-q/helixlang/blob/main/docs/charts/boxes.md#须端取围栏内最远的观测) |
-| `@plot:stat:normal_quantile(p)` | [标准正态分布](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分位数与累计比例)的分位数 | [正态分位数](https://github.com/wang-q/helixlang/blob/main/docs/charts/quantiles.md#对照标准正态分位数) |
+| `@plot:stat:normal_quantile(p)` | 检查 0 < p < 1 后求[标准正态分位数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分位数与累计比例) | [正态分位数](https://github.com/wang-q/helixlang/blob/main/docs/charts/quantiles.md#对照标准正态分位数) |
 | `@plot:stat:qq(xs,quantile)` | 逐个配对的[理论分位数](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分位数与累计比例)和有序观测值 | [QQ 图](https://github.com/wang-q/helixlang/blob/main/docs/charts/quantiles.md#对照标准正态分位数) |
 | `@plot:stat:ecdf(xs)` | 每个不同读数和[不超过它的观测比例](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分位数与累计比例) | [并列观测](https://github.com/wang-q/helixlang/blob/main/docs/charts/quantiles.md#在并列值处一次跳完) |
 | `@plot:stat:kde(xs,grid,h)` | 指定位置和带宽的[一维高斯核密度](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#分箱与分布) | [直方图与密度](https://github.com/wang-q/helixlang/blob/main/docs/charts/histogram.md#不等宽区间与核密度) |

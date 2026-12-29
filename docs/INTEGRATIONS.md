@@ -204,7 +204,8 @@ WASM 的 `hxs_compile` 和 `hxs_compile_traced` 直接接受使用标准库的�
 | [流量图](#集合与流量) | `layout:sankey` 分配节点和端口 | 用 `geom:ribbon` 生成每条连接带的轮廓 |
 | [多面板图](#分面与共用图例) | `facet:wrap` 按键分行，`scale:axis` 确定范围 | `facet:shared` 共用范围，`scale:legend` 画跨面板的图例 |
 
-表中 `data:split` 的完整写法是 `@plot:data:split(@rows,@styles,"key")`。
+表中库函数名省略了 `@plot:`。例如 `data:split` 的完整写法是 `@plot:data:split(@rows,@styles,"key")`。
+写成 `@plot:stat:five(@xs)` 取绘图库的五数摘要，写成 `stat:median(@xs)` 直接调用[公共统计函数](spec/programs.md#概率分布与样本统计)。
 若表格已占用 `@plot`，导入时另取别名即可，例如 `import("plot.hxs") as @p;` 和 `@p:data:split(…)`。
 一个函数在 `each` 里逐行调用时，[先在循环外绑定](LESSONS.md#逐点调用库函数时超限)。
 
@@ -638,7 +639,12 @@ draw circle(@f:at(10,0),4,fill="warm");
 
 `@plot:stat:qq(xs,quantile)` 接收非空有限样本和一个从概率返回有限数值的分位数函数。
 按升序为每个样本给出 `[理论分位数,观测值]`。样本数 n 不超过 10 时 a 取 3/8，其余取 1/2。
-第 i 项从 1 起算，概率为 (i−a)/(n+1−2a)。`@plot:stat:normal_quantile(p)` 用 Acklam 有理函数近似求标准正态分位数，要求 0 < p < 1。均匀分布可传 `p=>@p`。
+第 i 项从 1 起算，概率为 (i−a)/(n+1−2a)。标准正态分布可写 `@plot:stat:qq(@xs,dist:normal_quantile)`。
+均匀分布可传 `dist:uniform_quantile`，固定自由度的 t 分布可传 `p=>dist:t_quantile(@p,4)`。
+指定正态分布的均值和标准差见[共用一份样本](charts/quantiles.md#直方图和-qq-图共用一份样本)。
+
+`@plot:stat:normal_quantile(p)` 要求 0 < p < 1，检查通过后调用 `dist:normal_quantile(p)`。
+直接调用公共函数时，0 和 1 分别得到 `-Inf` 和 `Inf`。若回调返回非有限值，`qq` 报告该项在有序样本中的位置。
 
 `@plot:stat:ecdf(xs)` 从同样的输入中取不同观测值，升序返回 `[读数,小于等于该读数的样本比例]`。最小读数左侧为零，最大读数处达到 1。
 [经验分布函数](charts/quantiles.md#在并列值处一次跳完)在相邻读数之间保持前值。绘图区两端的水平段由图稿补齐。
@@ -663,6 +669,7 @@ draw circle(@f:at(10,0),4,fill="warm");
 检验方法见[换了单位或原点后读数改变](LESSONS.md#换了单位或原点后读数改变)。
 
 `@plot:stat:linear_bands(model,grid,critical)` 在非空、有限、严格递增的横坐标上返回一行一项的预测。临界值为有限正数，用两侧点态区间时按各组自由度 n−2 取 t 分位数。
+例如拟合结果绑定为 `@m` 时，双侧 95% 区间用 `dist:t_quantile(0.975,@m:n-2)`。
 记 h 为 1/n 加上预测位置与横坐标均值之差的平方除以横坐标离差平方和。每项的 `x` 和 `fit` 是横坐标和拟合值。
 
 | 端点字段 | 半宽 | 对应的量 |
@@ -710,7 +717,8 @@ span 大于 0 且不超过 1。把 span 乘以样本数向下取整得到 k，�
 `@plot:stat:km(data)` 处理从零时刻进入的单组右删失资料，每人一行 `[时间,状态]`。时间有限且非负，1 表示事件，0 表示删失。至少一行。各组分别计算，区间估计假设独立且非信息性删失。
 结果按不同的 `time` 升序排列。设当时事件前的 `risk` 为 n，同刻 `events` 为 d，`censored` 为 c。将上一步的 `survival` 乘以 (n−d)/n，再从 n 扣除 d+c。初始生存率为 1。
 
-`low`、`high` 为 95% 点态区间。生存率 S 在 0 与 1 之间时，用 Greenwood 累计项 G = Σ d/(n(n−d))，令 δ = 1.95996398454 × √G/|ln S|。下界为 exp(ln S × exp(δ))，上界为 exp(ln S × exp(−δ))。S 为 1 时上下界均为 1，S 降至零时上下界均为 `null`。这时停止填色，曲线仍画到零。
+`low`、`high` 为 95% 点态区间。整组用同一个标准正态临界值 z = `dist:normal_quantile(0.975)`。
+生存率 S 在 0 与 1 之间时，用 Greenwood 累计项 G = Σ d/(n(n−d))，令 δ = z × √G/|ln S|。下界为 exp(ln S × exp(δ))，上界为 exp(ln S × exp(−δ))。S 为 1 时上下界均为 1，S 降至零时上下界均为 `null`。这时停止填色，曲线仍画到零。
 
 - `@plot:geom:survival_steps(rows)` 将 `@plot:stat:km` 的结果转成从零时刻到末次随访的阶梯顶点。事件时刻向下跳，删失标记取跳跃后的高度。
 - `@plot:stat:risk(rows,ticks)` 接收同一份结果和严格递增的非负有限时刻，返回各时刻刚开始时的人数。查询和随访同刻时先读出该时刻的风险人数，再扣除事件与删失。空查询返回空数组，末次随访后人数为零。随访时间须非负且有限，风险人数为正整数。见[共用查询月份](charts/survival.md#按相同月份列出两组人数)。

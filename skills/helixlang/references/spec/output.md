@@ -83,6 +83,10 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 
 分段导出中间函数另有同样大小的额度，两项不能互借。提高额度允许生成更大的数组和字符串。表达式深度、导入缓存、统计计算量和图元限制仍分别检查。工作量与内存的关系见[区间裁剪](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/large-data-graphics.md#区间裁剪)。
 
+[随机抽样](programs.md#概率分布与样本统计)在分配数组前扣除整组的工作量。
+例如 `dist:normal_sample(1000,42)` 的抽样部分按每项 65 单位计，外层调用和参数求值另计。
+即使用 `first` 只看第一项，仍按整组计量。其他分布和统计检验见[公共计量规则](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/spec/diagnostics.md#分布与统计的工作量)。
+
 `hxs main.hxs --profile` 为每份进入编译的输入单独列出表达式扣费。报告写到标准错误。原有返回值、图形输出、错误位置和退出状态保持不变。求值中途失败时，先列出已扣的工作量，再显示原诊断。文件、字体或表格读取失败时尚未进入求值。
 
 例如把下面两行保存为 `main.hxs`。

@@ -10,10 +10,10 @@
 [联测脚本](../../tools/check_expr_hosts.py)用 `cargo metadata --locked` 找到本次构建的 HelixExpr，
 在临时目录解包指定版本的 tva，无需切换工作目录中的分支。
 
-[公共规范](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/spec/cases.md)有 15 组共 669 条用例。
+[公共规范](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/spec/cases.md)有 15 组共 673 条用例。
 [图稿入口](../../tests/expr_host/corpus.rs)读取每条用例的源码和阶段，
 脚本核对这些输入与本次使用的公共库规范一致。
-全部用例先原样执行。342 条成功用例核对返回值、类型和顶层绑定，327 条错误用例核对首错类别、
+全部用例先原样执行。346 条成功用例核对返回值、类型和顶层绑定，327 条错误用例核对首错类别、
 行列和原文片段。再在每条用例之前插入一个圆，按新行号复查结果和首错。成功用例还在每个
 完整语句之后分别插入同一个圆，核对闭包调用的值或错误范围。嵌入绘图参数时，数值和文本分别
 放进坐标和文字位置，语法错误核对带分号的写法，其他错误放在同一个表达式块中。
@@ -53,12 +53,69 @@
 [按行诊断](../../tools/tva_expr/errors-rows.tsv)中的类别与可用位置。
 其余 174 条分别断言两边的不同结果，包含 127 条通用输入和 47 条按行输入。
 例如 `pow(2,3)` 在 tva 返回浮点数 8，在 HelixExpr 返回整数 8。`default(0,20)` 在 tva 返回 20，在 HelixExpr 保留 0。
-[测试来源](https://github.com/wang-q/helixexpr/blob/v0.2.2/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
+[测试来源](https://github.com/wang-q/helixexpr/blob/v0.2.3/docs/maintenance/test-sources.md)列出 tva 和 Perl 的原始用例。
 
 [命令行对照](../../tools/check_tva_expr.py)用原手册的 8 条命令处理 `diamonds.tsv` 的 53,940 行，
 按两边的文本比较语法分别构造筛选条件。`skip-null` 的表头包含表达式，分别核对两种写法。
 其余输出逐字节比较，覆盖 5 种输出模式及 `extend`、`mutate` 两个别名。换文件时交换列序，
 核对按名读取、同名遮蔽、按列号读取、跨行累计和首错前已写出的行。
+
+## 分布与抽样
+
+[公共函数](../spec/programs.md#概率分布与样本统计)可以先在 `hxe -E` 中单独计算。
+用 `cargo test --locked --test expr_host --test imports --test quantiles --test regression --test plot_examples`
+复测函数值、跨文件调用、数值和图上位置。换锁文件后重新构建原生和 WASM，再做[站点核对](gallery.md#构建与核对)。
+
+| 输入 | 检查内容 |
+| --- | --- |
+| `dist:normal_quantile as @q; @q(0.025,upper_tail=true,sd=2,mean=10)` | 约 13.9199279691。把函数值从项目库传入图稿后仍按名字绑定选项 |
+| `dist:normal_cdf(9,upper_tail=true)` | 约 1.1285884059538408 × 10⁻¹⁹。按相对误差 1e−10 比较，避免把 0 判成相等 |
+| `dist:normal_sample(8,42)` | 与同种子抽取 12 项的前 8 项相同。绘图语句、无关的抽样和一次超限后重试不改变序列 |
+| `first(dist:normal_sample(20000,42))` | 100 万单位下报工作量耗尽。下一次用同一工作线程抽取 8 项应成功 |
+| `map([0.5,-1,0.9],dist:normal_quantile)` | 第二项报 `Domain`。核对独立求值器和图稿的首错位置，图稿中的项号从 1 起算 |
+
+将以下程序保存为 `qq.hxs`，运行 `target/release/hxs qq.hxs --profile --work-limit 1000000`。
+程序构造并排序样本、计算概率、逐项调用回调，最后只返回点数，不生成图元。
+
+```hxs
+import("plot.hxs") as @plot;
+count(@plot:stat:qq(range(0,4000),dist:normal_quantile))
+```
+
+下表为原生发行构建的 `charged`，包含内置库初始化。第一行在 `f404d142` 的原生默认额度下测量，
+其余两行使用 HelixExpr 0.2.3。把 `4000` 换成 `1000` 可复测第一列。
+
+| 回调 | 1,000 项 | 4,000 项 | 4,000 项的 WASM 结果 |
+| --- | ---: | ---: | --- |
+| 0.2.2 下绘图库的有理函数近似 | 293,980 | 1,130,177 | 超限 |
+| `@plot:stat:normal_quantile` | 209,134 | 791,134 | 4000 |
+| `dist:normal_quantile` | 119,072 | 431,072 | 4000 |
+
+[原生测试](../../tests/quantiles.rs)还把输入倒序，逐项检查理论分位数递增和观测值顺序。
+[工作线程](../../tools/test_gallery.mjs)核对首末横坐标。用 R 的 `qnorm(ppoints(4000))[c(1,4000)]` 复算，
+两端约为 −3.6622599309 和 3.6622599309。回归临界值的复算见[拟合与诊断](large-data-graphics.md#用-r-复算)。
+
+[共用样本的两幅图](../charts/quantiles.md#直方图和-qq-图共用一份样本)共扣 223,331 单位。
+一次生成 1,000 个样本，分箱和 QQ 图各读一遍，理论密度曲线另取 81 个位置。
+[整图测试](../../tests/plot_examples.rs)从右图每个点的纵坐标重建 16 个箱的频数，再按左图纵轴核对柱高。
+检查抽样序列时固定 HelixExpr 版本。默认均匀数可逐位比较，含超越函数的结果允许[浮点末位差异](#程序边界与首错)。
+在 Linux x86_64 上，Firefox 161 和 Edge 149 运行同一份 WASM。两端的 1,000 个正态样本分别与原生程序比较，
+最大绝对差约为 1.24 × 10⁻¹⁴。两个面板合成的 SVG 与原生输出逐字节相同。
+
+### 发行文件大小
+
+使用 Linux x86_64、Rust 1.100.1，分别在 `f404d142` 和接入 0.2.3 后运行下列命令。
+命令行与 WASM 都包含内置的 HXS 库，文件大小以字节计。压缩列使用 Python 3.11.11 的 `gzip.compress(data,compresslevel=6,mtime=0)`。
+
+```console
+$ cargo build --locked --release --bin hxs
+$ cargo build --locked --release --manifest-path skills/helixlang/maintain/wasm/Cargo.toml --target wasm32-unknown-unknown
+```
+
+| 文件 | HelixExpr 0.2.2 | HelixExpr 0.2.3 | 压缩后 0.2.2 | 压缩后 0.2.3 |
+| --- | ---: | ---: | ---: | ---: |
+| `target/release/hxs` | 15,137,640 | 15,218,520 | 5,570,159 | 5,611,215 |
+| `target/wasm32-unknown-unknown/release/hxswasm.wasm` | 7,935,471 | 8,012,959 | 2,753,738 | 2,779,333 |
 
 ## 程序边界与首错
 

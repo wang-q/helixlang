@@ -1043,20 +1043,20 @@ draw chart([0,0],[240,120],
 
 ## 多变量与关系图的工作量
 
-[跨格式核对程序](plot-composition.md#跨格式核对)可复测全部 22 份图稿。下表按篇内次序列出 `charged`，测量环境同[单系列基线](#可重复的基线)。
+[跨格式核对程序](plot-composition.md#跨格式核对)可复测全部 22 份图稿。下表按篇内次序列出 `charged`，使用 Linux x86_64、Rust 1.100.1、HelixExpr 0.2.3 和发行构建。
 单测汽车图时另传 `--data docs/charts/radar/cars.tsv`。
 按[原例对照](../design/19-layered-graphics.md#多变量与关系图的参考实现)复算读数时，先确定每张图共用的范围和次序。
 
 | 图稿 | 库的输入与返回值 | 各图扣费 | 独立检查 |
 | --- | --- | ---: | --- |
-| [平行坐标](../charts/parallel.md) | [轴和量程](../INTEGRATIONS.md#平行坐标与阶段) | 472,958、20,373、18,132 | [逆序轴与缺测](../../tests/parallel.rs)。汽车表 392 行、7 列。调换轴序时值、范围和轴题一起移动 |
-| [漏斗与金字塔](../charts/stages.md) | [阶段](../INTEGRATIONS.md#平行坐标与阶段) | 17,214、17,115、20,336 | [共边与零分母](../../tests/stages.rs)。两站共用同一宽度比例，前一项为零时转化率为 `null` |
-| [子弹图与迷你图](../charts/micro.md) | [局部图元](../INTEGRATIONS.md#迷你图与交易图) | 16,510、25,672 | [共用范围](../../tests/micro.rs)。零实绩仍保留目标线，常数列的顶点等高 |
-| [K 线与成交量](../charts/stocks.md) | [价格位置](../INTEGRATIONS.md#迷你图与交易图) | 28,239、25,594 | [四价顺序](../../tests/stocks.rs)。区分开收相等和全日同价，按交易日对齐两个面板 |
-| [向量场与风羽](../charts/vectors.md) | [分量和来向](../INTEGRATIONS.md#向量与标量场) | 46,082、56,282、23,518 | [风速进位](../../tests/vectors.rs)。65 节拆成 50、10、5 节，各画一旗、一长羽、一短羽 |
-| [等高线与等值区域](../charts/contours.md) | [网格和界值](../INTEGRATIONS.md#向量与标量场) | 39,093、341,462、20,023 | [裁剪面积](../../tests/contours.rs)。双峰网格 9 行、13 列，四档填色共用三道边界。平坦面的值恰等于界值时，归入以该值为下界的一档 |
-| [韦恩图与交集矩阵](../charts/sets.md) | [集合](../INTEGRATIONS.md#集合与流量) | 16,432、17,910、20,110 | [集合归属](../../tests/sets.rs)。同一集合内重复的成员只计一次，七个区域合计 11 个成员 |
-| [桑基图与和弦图](../charts/flows.md) | [节点和端口](../INTEGRATIONS.md#集合与流量) | 29,354、29,894、38,517 | [重复边和分层](../../tests/flows.rs)。第二图 5 个节点、4 条边，第三图 3 个节点、4 条边。逐条核对两端的带宽或角宽 |
+| [平行坐标](../charts/parallel.md) | [轴和量程](../INTEGRATIONS.md#平行坐标与阶段) | 472,860、20,275、18,034 | [逆序轴与缺测](../../tests/parallel.rs)。汽车表 392 行、7 列。调换轴序时值、范围和轴题一起移动 |
+| [漏斗与金字塔](../charts/stages.md) | [阶段](../INTEGRATIONS.md#平行坐标与阶段) | 17,116、17,017、20,238 | [共边与零分母](../../tests/stages.rs)。两站共用同一宽度比例，前一项为零时转化率为 `null` |
+| [子弹图与迷你图](../charts/micro.md) | [局部图元](../INTEGRATIONS.md#迷你图与交易图) | 16,412、25,574 | [共用范围](../../tests/micro.rs)。零实绩仍保留目标线，常数列的顶点等高 |
+| [K 线与成交量](../charts/stocks.md) | [价格位置](../INTEGRATIONS.md#迷你图与交易图) | 28,141、25,496 | [四价顺序](../../tests/stocks.rs)。区分开收相等和全日同价，按交易日对齐两个面板 |
+| [向量场与风羽](../charts/vectors.md) | [分量和来向](../INTEGRATIONS.md#向量与标量场) | 45,984、56,184、23,420 | [风速进位](../../tests/vectors.rs)。65 节拆成 50、10、5 节，各画一旗、一长羽、一短羽 |
+| [等高线与等值区域](../charts/contours.md) | [网格和界值](../INTEGRATIONS.md#向量与标量场) | 38,995、341,364、19,925 | [裁剪面积](../../tests/contours.rs)。双峰网格 9 行、13 列，四档填色共用三道边界。平坦面的值恰等于界值时，归入以该值为下界的一档 |
+| [韦恩图与交集矩阵](../charts/sets.md) | [集合](../INTEGRATIONS.md#集合与流量) | 16,334、17,812、20,012 | [集合归属](../../tests/sets.rs)。同一集合内重复的成员只计一次，七个区域合计 11 个成员 |
+| [桑基图与和弦图](../charts/flows.md) | [节点和端口](../INTEGRATIONS.md#集合与流量) | 29,256、29,796、38,419 | [重复边和分层](../../tests/flows.rs)。第二图 5 个节点、4 条边，第三图 3 个节点、4 条边。逐条核对两端的带宽或角宽 |
 
 这 22 份图稿用[跨格式核对程序](plot-composition.md#跨格式核对)比较各格式的结果，文字位置另查[浏览器中的字框](plot-composition.md#画廊和浏览器)。
 [旋转场](../charts/vectors.md#网格上的旋转场)只有点和箭头。PDF 应提取不到文字。用 `pdftoppm` 将页面渲染为 1020 × 712，再与原生 PNG 对照。
@@ -1130,18 +1130,19 @@ map(range(1,@n),i=>[@i-1,@i,1]) as @e;
 
 ## 科研图的工作量
 
-下表按每篇的图稿次序列出 `charged`。运行[跨格式核对程序](plot-composition.md#跨格式核对)可复测全部 16 份图稿。每一份都在 WASM 默认额度内。
+下表按每篇的图稿次序列出 HelixExpr 0.2.3 下前两张图的 `charged`。QQ 图的第三个示例将[一份样本画在两个面板中](helixexpr.md#分布与抽样)。
+运行[跨格式核对程序](plot-composition.md#跨格式核对)可复测全部 17 份图稿。每一份都在 WASM 默认额度内。
 
 | 案例 | 第一张 | 第二张 | 核对位置 |
 | --- | ---: | ---: | --- |
-| [森林图与点区间](../charts/forest.md) | 27,288 | 21,845 | 比值翻倍等距，差值为零的参考线 |
-| [哑铃与棒棒糖](../charts/paired.md) | 24,163 | 23,216 | 环线两端重合，西线变化为 −18 |
-| [蜂群与抖动](../charts/swarm.md) | 29,277 | 27,248 | 同高七点，只有蜂群保证最小间距 |
-| [山脊](../charts/ridges.md) | 42,776 | 42,776 | 每组 81 个网格位置，带宽改变后峰高不同 |
-| [火山图](../charts/volcano.md) | 44,052 | 48,400 | 阈值等号及左右各三个标签 |
-| [曼哈顿图](../charts/manhattan.md) | 20,878 | 109,974 | 空组宽度与 390 个位点 |
-| [QQ 与 ECDF](../charts/quantiles.md) | 21,033 | 19,150 | 中位数和并列读数 |
-| [相关与散点矩阵](../charts/matrix.md) | 22,096 | 32,585 | 常量列、零相关与转置点对 |
+| [森林图与点区间](../charts/forest.md) | 27,190 | 21,747 | 比值翻倍等距，差值为零的参考线 |
+| [哑铃与棒棒糖](../charts/paired.md) | 24,065 | 23,118 | 环线两端重合，西线变化为 −18 |
+| [蜂群与抖动](../charts/swarm.md) | 29,179 | 27,150 | 同高七点，只有蜂群保证最小间距 |
+| [山脊](../charts/ridges.md) | 42,642 | 42,642 | 每组 81 个网格位置，带宽改变后峰高不同 |
+| [火山图](../charts/volcano.md) | 43,954 | 48,302 | 阈值等号及左右各三个标签 |
+| [曼哈顿图](../charts/manhattan.md) | 20,780 | 109,876 | 空组宽度与 390 个位点 |
+| [QQ 与 ECDF](../charts/quantiles.md) | 18,936 | 19,040 | 中位数和并列读数 |
+| [相关与散点矩阵](../charts/matrix.md) | 21,998 | 32,487 | 常量列、零相关与转置点对 |
 
 蜂群逐点检查已占用的列，密集同值点会增加列数。标签只对选出的点排序。散点矩阵有 k 列、每列 n 行时绘制 n×k² 个点。
 密度的样本数乘以网格位置数另计入[统计工作量](#分箱与核密度的工作量)。单看表达式额度不能估算绘制耗时。
@@ -1189,19 +1190,19 @@ cargo test --locked --release --test manhattan million_sites -- --ignored
 
 ## 统计拟合与诊断图的验收
 
-下表按每篇的图稿次序记录 `hxs 文件名.hxs --work-limit 1000000 --profile` 的 `charged`。短表嵌入入口，除内置库外不读其他文件。
+下表使用 HelixExpr 0.2.3，按每篇的图稿次序记录 `hxs 文件名.hxs --work-limit 1000000 --profile` 的 `charged`。短表嵌入入口，除内置库外不读其他文件。
 整图输出见[跨格式核对](plot-composition.md#跨格式核对)，旋转文字的位置见[浏览器检查](plot-composition.md#画廊和浏览器)。
 
 | 案例 | 第一张 | 第二张 | 独立检查 |
 | --- | ---: | ---: | --- |
-| [回归](../charts/regression.md) | 57,221 | 68,862 | [两种区间和大坐标偏移](../../tests/regression.rs) |
-| [局部平滑](../charts/loess.md) | 130,856 | 107,697 | [窗口、端点和退化邻域](../../tests/loess.rs) |
-| [诊断](../charts/diagnostics.md) | 35,282 | 32,318 | [杠杆值之和、Cook 距离及无定义项](../../tests/diagnostics.rs) |
-| [联合分布](../charts/joint.md) | 114,378 | 4,216 | [矩阵方向、积分和统计限额](../../tests/joint.rs) |
-| [六边形](../charts/hexbin.md) | 25,775 | 200,024 | [逐点枚举最近格心](../../tests/hexbin.rs) |
-| [雨云](../charts/raincloud.md) | 34,649 | 34,649 | [常量组与原始点序](../../tests/raincloud.rs) |
-| [一致性](../charts/agreement.md) | 19,171 | 19,171 | [交换两列和常差](../../tests/agreement.rs) |
-| [生存曲线](../charts/survival.md) | 43,642 | 61,955 | [同刻事件、删失及零时刻](../../tests/survival.rs) |
+| [回归](../charts/regression.md) | 57,236 | 68,990 | [两种区间和大坐标偏移](../../tests/regression.rs) |
+| [局部平滑](../charts/loess.md) | 130,758 | 107,599 | [窗口、端点和退化邻域](../../tests/loess.rs) |
+| [诊断](../charts/diagnostics.md) | 35,184 | 32,220 | [杠杆值之和、Cook 距离及无定义项](../../tests/diagnostics.rs) |
+| [联合分布](../charts/joint.md) | 114,268 | 4,216 | [矩阵方向、积分和统计限额](../../tests/joint.rs) |
+| [六边形](../charts/hexbin.md) | 25,677 | 199,926 | [逐点枚举最近格心](../../tests/hexbin.rs) |
+| [雨云](../charts/raincloud.md) | 34,503 | 34,503 | [常量组与原始点序](../../tests/raincloud.rs) |
+| [一致性](../charts/agreement.md) | 19,073 | 19,073 | [交换两列和常差](../../tests/agreement.rs) |
+| [生存曲线](../charts/survival.md) | 43,612 | 61,993 | [同刻事件、删失及零时刻](../../tests/survival.rs) |
 
 回归、局部平滑、诊断和生存曲线按[独立读数](plot-composition.md#八份图稿的独立读数)复测。表中包含导入、组装样式和逐点定位的费用。单独增加随访行数和查询次数的实验见[风险集人数](plot-composition.md#风险集人数)。
 
@@ -1234,6 +1235,10 @@ cargo test --locked --release --test manhattan million_sites -- --ignored
 在本机 R 4.4.2 中执行以下代码。MASS 的带宽参数在函数内除以 4，输出以横坐标为第一维。下面取核标准差 1 和 2，转置后第一行第一项约为 0.0429483。生存曲线按第 1 月事件发生前的 5 人计算，发生一次事件并删失一人后，第 2 月开始时剩 3 人。
 
 ```r
+qnorm(ppoints(4000))[c(1, 4000)]
+qt(ppoints(3), 4)
+pnorm(9, lower.tail = FALSE)
+qnorm(1e-20, lower.tail = FALSE)
 x <- 1:6
 y <- c(2, 4, 3, 7, 8, 9)
 m <- lm(y ~ x)

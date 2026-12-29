@@ -18,7 +18,7 @@
 
 ## 依赖与发行
 
-[根包清单](../../Cargo.toml)从 crates.io 引入 [HelixExpr](https://github.com/wang-q/helixexpr) 0.2.2，关闭默认特性。
+[根包清单](../../Cargo.toml)从 crates.io 引入 [HelixExpr](https://github.com/wang-q/helixexpr) 0.2.3，关闭默认特性并显式启用 `probability`。
 绘图宿主通过 `embed::Source::with_named_arguments` 登记接受命名参数的函数。
 `hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
 
@@ -30,12 +30,12 @@
 在 HelixLang 根目录核对原生和 WASM 两份依赖树。
 
 ```console
-$ cargo tree --locked -i helixexpr
-$ cargo tree --locked --manifest-path skills/helixlang/maintain/wasm/Cargo.toml --target wasm32-unknown-unknown -i helixexpr
+$ cargo tree --locked -e features -i helixexpr
+$ cargo tree --locked --manifest-path skills/helixlang/maintain/wasm/Cargo.toml --target wasm32-unknown-unknown -e features -i helixexpr
 ```
 
 更新时先核对新版本的库接口和最低 Rust 版本。在根包清单中更新版本要求，
-保留 `default-features = false`。将 `VERSION` 设为目标版本号，分别更新原生和 WASM 锁文件。
+保留 `default-features = false` 和 `features = ["probability"]`。将 `VERSION` 设为目标版本号，分别更新原生和 WASM 锁文件。
 
 ```bash
 cargo update -p helixexpr --precise "$VERSION"
@@ -43,7 +43,8 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 ```
 
 再次核对两份依赖树和锁文件的版本、来源及校验和。公共规范增删用例时，
-同步[图稿用例](../../tests/expr_host/cases.tsv)的源码和阶段，再做[发布前核对](#发布前核对)。
+同步[图稿用例](../../tests/expr_host/cases.tsv)的源码和阶段、[原生端](../../tests/expr_host/corpus.rs)和[网页端](../../tools/test_gallery.mjs)的用例数。
+按[分布与抽样](helixexpr.md#分布与抽样)复测，再做[发布前核对](#发布前核对)。
 
 ## 测试范围
 

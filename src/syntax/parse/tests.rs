@@ -1,6 +1,30 @@
 use super::*;
 
 #[test]
+fn numerical_iteration_limits_are_distinct_from_work_limits() {
+    use crate::expr::{DetailedError, Error, Kind, LimitReason};
+    // An actual convergence failure can vary with the math library.
+    let src = "dist:beta_quantile(0.5,2,3)";
+    let drawing = Drawing::new(src, &Vars::new(), Font::builtin(), None);
+    let error = DetailedError {
+        error: Error {
+            kind: Kind::Limit,
+            span: 0.."dist:beta_quantile".len(),
+        },
+        source_id: Some(drawing.source_id.clone()),
+        frames: vec![],
+        truncated: false,
+        limit_reason: Some(LimitReason::Iterations),
+    };
+    let msg = drawing.expression_fault(0, error, None).msg;
+    assert!(
+        msg.contains("`dist:beta_quantile` (Limit): numerical iteration limit exceeded"),
+        "{msg}"
+    );
+    assert!(!msg.contains("work budget"));
+}
+
+#[test]
 fn source_index_maps_multibyte_text_to_character_columns() {
     let index = SourceIndex::new("a\n中 文x\n");
     for (byte, expected) in [
