@@ -2,7 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
-- Document RaTeX chemical notation and bond attachment in the [chemistry design notes](docs/design/20-chemistry.md).
+- Compare shared formula parsing and element positions against RaTeX in the
+  [chemistry design experiment](docs/design/20-chemistry.md#共享解析实验).
 - Share one navigation bar across the handbook, gallery, editor and comparisons.
   Switching views keeps the current edit. Existing gallery links still work.
 - Draw a [DNA double helix](docs/tutorials/dna-double-helix.md) with cubic
