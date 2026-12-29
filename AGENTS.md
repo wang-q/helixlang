@@ -50,7 +50,8 @@
 ## 必须遵守（硬性）
 
 - **所有版本升级均由用户手工处理，包括开发版。** 助手只将变更记入 `CHANGELOG.md` 的 `Unreleased`，不自行修改 `Cargo.toml` 的 `[package].version` 或其他文件中的项目版本号，不代为打发布标签或发布。
-- 交出去之前三样都干净：`cargo fmt`、`cargo clippy --all-targets`（零警告）、`cargo test`（全绿）。
+- 开发中按[测试范围](docs/maintenance/README.md#测试范围)先复现首个错误，再复测受影响的目标，确认过滤后确实运行了用例。
+- 交付前在最终内容上运行 `cargo fmt`、`cargo clippy --locked --all-targets -- -D warnings` 和 `cargo test --locked`，核对格式差异、零警告和全部通过。做[完整核对](docs/maintenance/README.md#完整核对)时先运行 `cargo fmt`，脚本已包含后两项，同一轮无需再跑。
 - 动过 `docs/spec/*.md`、`docs/charts/*.md` 或 `docs/topics/*.md` 的图，再加一条 `HXS_FILL=1 cargo test --test topics`。
 - 不引入新依赖。现有直接依赖见 `Cargo.toml` 的 `[dependencies]`；要加，先说明 `std` 或现有的为什么做不到，同意了再动 `Cargo.toml`。
 - 不用 `unsafe`。
@@ -164,9 +165,9 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 1. 绘图指令进 `src/syntax/parse/grammar.rs`，图形构造函数和选项进 `src/syntax/parse/graphic/`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`，新的图元进 `src/ir/` 与 `src/render/`，几何进 `src/geometry/geom/mod.rs`。
 2. 新建 `tests/<name>.rs`：正例、错例、一条真实图。
-3. `cargo test` 全绿后同步 `docs/HELIXLANG.md` 的语法与键表、`docs/spec/` 的规则和图例，以及受影响的 `docs/charts/` 图形指南和 `docs/topics/` 数据案例。
+3. 相关用例通过后同步 `docs/HELIXLANG.md` 的语法与键表、`docs/spec/` 的规则和图例，以及受影响的 `docs/charts/` 图形指南和 `docs/topics/` 数据案例。
 4. 改动动了画面才重出 PNG / PDF 核对。
-5. 收尾提交一次（见「Git 工作流」）。
+5. 在最终内容上完成验收，收尾提交一次（见「Git 工作流」）。
 
 ### 修改 HXS 数据图与绘图库
 

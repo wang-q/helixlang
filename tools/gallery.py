@@ -154,7 +154,7 @@ def build(src):
                     item["table"] = table.relative_to(docs).as_posix()
                     item["data"] = {"tables": {table.stem: table.read_text(encoding="utf-8")}}
             except (OSError, ValueError) as error:
-                problems.append(f"{md.name} ({name}): {error}")
+                problems.append(f"{item['id']} {md.relative_to(docs).as_posix()} ({name}): {error}")
                 continue
             items.append(item)
         pages.append({"slug": slug, "title": title(sections[0]), "figs": items})

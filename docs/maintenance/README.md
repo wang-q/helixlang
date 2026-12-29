@@ -1,6 +1,6 @@
 # 构建、核对与发行
 
-在仓库根目录运行 `cargo build --locked`。日常改动按[测试范围](#测试范围)选择用例。
+在仓库根目录运行 `cargo build --locked`。日常改动按[测试范围](#测试范围)选择用例，交付前在[最终内容上验收](#交付前验收)。
 准备发版时按[发布前核对](#发布前核对)检查本机构建，推送后查[工作流结果](#推送与发布后核对)。
 
 | 要做的事 | 先看这里 |
@@ -8,7 +8,7 @@
 | 添加图例、配表或移动文章 | [文档图例维护](figures.md) · [预览](figures.md#预览与导出) · [保留图号](figures.md#更新页面和画廊) |
 | 构建手册、画廊和在线编译器 | [站点构建](gallery.md#构建与核对) · [WASM 数据接口](gallery.md#编译器与数据接口) |
 | 更新 HelixExpr 或核对外部输入 | [更新依赖](#更新依赖) · [跨宿主联测](helixexpr.md#跨宿主联测) · [外部树与点列](hosts.md) |
-| 修改 HXS 标准库 | [导入与诊断](hxs-libraries.md#导入与诊断) · [新增函数](hxs-libraries.md#从试稿到公共库) · [单文件发行](hxs-libraries.md#内置标准库与单文件发行) |
+| 修改 HXS 标准库 | [导入与诊断](hxs-libraries.md#导入与诊断) · [新增函数](hxs-libraries.md#从试稿到公共库) · [画廊扣费](hxs-libraries.md#复算画廊扣费) · [单文件发行](hxs-libraries.md#内置标准库与单文件发行) |
 | 排查求值超限或内存占用 | [排查经验](../LESSONS.md) · [规模回归](hxs-libraries.md#数据图规模回归) · [百万点实测](large-data-graphics.md) · [浏览器内存](helixexpr.md#浏览器内存) |
 | 核对数据图的位置和图例 | [散点与分层图形](data-graphics.md) · [局部放大](data-graphics.md#局部放大的交点) · [柱状图](data-graphics.md#柱状图验收) · [折线图](data-graphics.md#折线图验收) · [面积图](data-graphics.md#面积图验收) |
 | 复算统计结果或核对布局 | [分位数与离群点](data-graphics.md#分位数与离群点) · [分箱与密度](large-data-graphics.md#分箱与核密度的工作量) · [多变量与关系图](large-data-graphics.md#多变量与关系图的工作量) · [科研图](large-data-graphics.md#科研图的工作量) · [拟合与诊断](large-data-graphics.md#统计拟合与诊断图的验收) |
@@ -48,14 +48,26 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 ## 测试范围
 
 新增语言能力时，在 `tests/<能力>.rs` 中覆盖正例、错误诊断和一张真实图稿。
-跨能力的图稿见 [DSL 测试](../../tests/dsl.rs)。以下命令分别核对默认配置、最小库和带位图的库。
-只有启用 `cli` 特性时才测试 `hxs` 命令。
+跨能力的图稿见 [DSL 测试](../../tests/dsl.rs)。修复错误时先用一个用例复现，修复后重跑该用例，再核对相邻的用例。
+例如只查箭头的默认形状时，下面的命令应当运行一项。若结果是 `0 passed`，用 `-- --list` 查完整名称。
 
 ```console
-$ cargo test --locked
-$ cargo test --locked --no-default-features
-$ cargo test --locked --no-default-features --features png
+$ cargo test --locked --test tips -- --exact the_default_head_is_the_triangle_this_language_always_drew
 ```
+
+| 改动 | 开发中先运行 | 再核对 |
+| --- | --- | --- |
+| 文章说明、目录或链接 | `python3 -m unittest discover -s tools -p 'test_pages.py'` | 工作目录的章节、锚点、图号和配表。打开修改过的小节核对读数 |
+| 规范、指南或案例中的图稿 | [更新并复核插图清单](figures.md#更新页面和画廊) | 按图名预览改动，确认读到的表和列 |
+| 内置库、导入或求值 | `cargo test --locked --test imports --test standard_library --test expr_work` | 受影响的图形测试。改动库文件后重新构建用来测量的程序 |
+| 分组或数值列 | `cargo test --locked --test grouped_series --test groups_library --test columns` | 上限或吞吐量变化时另跑[规模回归](hxs-libraries.md#数据图规模回归) |
+| 散点写出 | `cargo test --locked --test scatter_export --test cli` | 默认矢量、显式位图、缺少 PNG 特性和[跨格式像素](rendering.md#跨格式像素检查) |
+| 图例提取、图号或表格绑定 | `python3 -m unittest discover -s tools -p 'test_gallery.py'` | 索引改动另跑 `test_pages.py`，站点改动按[构建与核对](gallery.md#构建与核对)检查浏览器 |
+
+多个 Rust 目标可在一次命令里并列写出 `--test`。输出较长时把日志留在 `out/`，先查失败的目标、第一条诊断、预期值和实际值。
+文章检查读取工作目录，包括未纳入 Git 的新文章。正式站点只复制 Git 跟踪的文件。
+
+### 按能力查测试
 
 | 要核对的内容 | 测试入口 |
 | --- | --- |
@@ -76,6 +88,73 @@ $ cargo test --locked --no-default-features --features png
 
 金样在 `tests/golden/` 和 `tests/golden/pdf/`，有意更新时在提交中写明原因。
 
+### 交付前验收
+
+源码、测试、图稿和说明齐备后，运行 `cargo fmt` 并核对差异。接着运行下面两条命令。
+同一轮还要做[完整核对](#完整核对)时，直接运行该脚本即可。
+
+```console
+$ cargo clippy --locked --all-targets -- -D warnings
+$ cargo test --locked
+```
+
+修改特性开关或几种构建共用的代码时，另测最小库和带 PNG 的库。只有启用 `cli` 特性时才测试 `hxs` 命令。
+依赖、素材、包内文件或标准库装载方式有变化时，按[发布前核对](#发布前核对)检查解包结果。
+
+```console
+$ cargo test --locked --no-default-features
+$ cargo test --locked --no-default-features --features png
+```
+
+记录每种配置实际运行、忽略和跳过的项目。默认忽略的规模用例需要单独运行，确认执行数量后再记结果。
+遇到失败时先单独复现，修复后在最终内容上重新验收。输入、特性、目标或工具链变过的结果要分开记。
+
+### 完整核对
+
+在仓库根目录运行 `python3 tools/quality_baseline.py`。工具链见[站点构建](gallery.md#构建与核对)。
+[命令表](../../tools/quality_baseline.py)依次执行以下检查。
+
+1. `cargo fmt --check` 只读检查格式，再运行 Clippy。
+2. 默认配置、最小库、带 PNG 的库各跑一次全量测试。单独运行 `cargo test --locked --example grouped`。
+   [特性检查](../../tools/check_features.py)另查三种原生构建和 WASM 的依赖树，以及最小库和带 PNG 的库能否编译测试。
+3. 运行 `tools/test_*.py` 和技能包的 `extract.py --check`。[字体裁剪](../../tools/test_subset_svg.py)需要 fontTools，
+   WOFF2 用例还需要 Brotli。缺少时，汇总给出跳过数，日志列出具体用例和原因。
+4. [构建站点](gallery.md#构建与核对)，核对手册、WASM、仓库内和独立安装的技能包。最后用
+   `python3 tools/gallery.py --check` 比较工作目录中的图稿和这次构建的 `target/pages/gallery/data.js`。
+
+每轮覆盖 `out/quality-baseline.json`，完整日志各存到新的 `out/quality-*/` 目录。
+报告列出提交、工作区状态、工具版本、构建选项和整轮经过时间。工作区有改动时，提交号只表示起点。
+各命令的 `argv` 和 `cwd` 用于复现，`log` 从仓库根目录算起。Rust 用例数为该命令下所有测试程序之和。
+脚本移除子进程的 `HXS_FILL`，核对期间不会写回插图清单。
+
+命令非零退出、缺少程序或单步超过 600 秒时，脚本记录出错命令、耗时和末尾诊断，返回非零状态。
+后续命令标为 `not_run`。按顺序运行共享 `target/` 的命令，核对生成物期间不要另起站点或技能包构建。
+
+### 箭头测试的分组测量
+
+`arrows`、`right_arrows`、`tip_ink`、`tip_values`、`tips` 和 `tips_when` 保留各自的入口。
+在 `18b6949f` 的两份副本中，一份沿用原布局，另一份用 `tests/arrows/main.rs` 加载六个同名模块。
+在三种特性配置下，用 `-- --list` 和 `-- --ignored --list` 对齐原目标名、函数名与忽略状态。
+每种配置的 88 项用例均相同，无忽略项，默认线程数和单线程下均通过。
+
+在 Linux x86_64、Ryzen 9 7945HX、Rust 1.100.1 下，各用独立的 `CARGO_TARGET_DIR` 和默认调试配置。
+首次 `cargo test --locked --no-run` 分别用时 41.67 和 54.79 秒。按 Cargo 报告的集成测试程序累计文件长度，
+合并后从 192 个程序的 33.27 GiB 降至 187 个的 32.38 GiB。以下五轮交替先测原布局和合并布局。
+时间单位为秒，括号内列最小值和最大值。每轮先算合并用时减去原用时，再取五个差值的中位数。
+
+| 测量内容 | 原布局中位数 | 合并后中位数 | 配对差值中位数 |
+| --- | ---: | ---: | ---: |
+| 改 `tips.rs` 后单跑其中 37 项 | 0.432（0.418 至 0.943） | 0.448（0.435 至 0.461） | +0.017 |
+| 改 `plot.hxs` 后只构建箭头测试 | 2.196（1.942 至 2.747） | 1.574（1.377 至 4.580） | −0.399 |
+| 改 `plot.hxs` 后构建全部测试 | 36.251（25.837 至 39.454） | 40.947（22.126 至 43.797） | +3.831 |
+| 构建后直接运行 `cargo test --locked` | 70.977（67.325 至 73.959） | 67.797（67.647 至 72.448） | −3.179 |
+| 单跑 37 项、构建全部测试和全量运行合计 | 104.164（98.138 至 114.356） | 109.043（92.208 至 112.055） | −2.965 |
+
+两次改库分别在 `plot.hxs` 末尾换一行注释，确认每次都重新链接所测目标。输入不变时连续三次
+`--no-run` 的中位数分别为 0.099 和 0.104 秒。构建全部测试的五次配对差值为
++3.831、−12.217、+11.720、−14.276 和 +15.110 秒，每一轮都是先运行的布局更快。
+合并节约了约 0.89 GiB，整轮耗时的配对差值从 −11.987 到 +10.905 秒，未见稳定提速。
+
 ### 浏览器预览核对
 
 浏览器检测顺序、Flatpak 权限和无桌面环境的核对方式见[导出预览](../INTEGRATIONS.md#从-svg-生成预览)。
@@ -95,25 +174,9 @@ $ node skills/helixlang/tools/shot.mjs out/scratch/shared-background.svg -o out/
 [发行流程](../../.github/workflows/publish.yml)会核对 `v` 标签、`Cargo.toml`、[英文首页](../../README.md)、[中文首页](../../README.zh-CN.md)与变更记录中的版本号。
 
 先按[更新依赖](#更新依赖)确认原生和 WASM 使用同一份公共库。更换版本时另做[跨宿主联测](helixexpr.md#跨宿主联测)。
-工具链和站点输入见[构建与核对](gallery.md#构建与核对)。Python 工具测试中，
-[字体裁剪](../../tools/test_subset_svg.py)需要 fontTools，WOFF2 用例还需要 Brotli，缺少时跳过相应测试。检查只生成本地文件。
-
-```console
-$ cargo fmt --check
-$ cargo clippy --locked --all-targets -- -D warnings
-$ cargo test --locked
-$ cargo test --locked --example grouped
-$ python3 -m unittest discover -s tools -p "test_*.py"
-$ python3 tools/check_features.py
-$ python3 skills/helixlang/maintain/extract.py --check
-$ python3 tools/pages.py
-$ python3 tools/gallery.py --check
-```
-
-[特性检查](../../tools/check_features.py)核对命令行、最小库、带 PNG 的库和 WASM 的依赖。
+在待发布内容上做一次[完整核对](#完整核对)。已有同一轮的完整记录时，核对报告中的各项结果即可。
 最小库不含 `tiny-skia` 和 `png`。WASM 使用这两项绘制散点位图，只有命令行构建引入 `clap`。
-[站点构建](gallery.md#构建与核对)检查文档链接、手册索引、画廊和独立技能包。最后一条命令用工作目录里的文档
-[核对画廊数据](gallery.md#重新生成数据从仓库根目录运行)。比较版本时固定数据、字体与输出尺寸，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
+比较版本时固定数据、字体与输出尺寸，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 
 用下面的命令检查源码包是否包含测试用到的图稿、模板和标准库。
 [构建工作流](../../.github/workflows/build.yml)在只检出 HelixLang 的环境中运行同样的检查。

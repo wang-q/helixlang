@@ -1,92 +1,124 @@
-"""Run the release quality gates and save a local, reproducible summary."""
+"""Run the full local checks once and keep a log for every attempted command."""
 
 from datetime import datetime, timezone
 import json
-import platform
+import os
 from pathlib import Path
+import platform
+import re
+import shlex
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT = ROOT / "out" / "quality-baseline.json"
 TIMEOUT_SECONDS = 600
+PROBES = {
+    "commit": ["git", "rev-parse", "HEAD"],
+    "dirty": ["git", "status", "--porcelain"],
+    "rustc": ["rustc", "--version", "--verbose"],
+    "cargo": ["cargo", "--version"],
+    "node": ["node", "--version"],
+}
 COMMANDS = [
     ["cargo", "fmt", "--check"],
-    ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"],
-    ["cargo", "test", "--test", "golden"],
-    ["cargo", "test", "--test", "pdf"],
-    ["cargo", "test", "--test", "topics"],
-    ["cargo", "test", "--test", "input_robustness"],
-    ["cargo", "test", "--test", "data_reuse"],
-    ["cargo", "test"],
+    ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"],
+    ["cargo", "test", "--locked"],
+    ["cargo", "test", "--locked", "--no-default-features"],
+    ["cargo", "test", "--locked", "--no-default-features", "--features", "png"],
+    ["cargo", "test", "--locked", "--example", "grouped"],
+    [sys.executable, "tools/check_features.py"],
+    [sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py", "-v"],
     [sys.executable, "skills/helixlang/maintain/extract.py", "--check"],
     [sys.executable, "tools/pages.py"],
+    [sys.executable, "tools/gallery.py", "--check"],
 ]
+BUILD_OPTIONS = (
+    "CARGO_BUILD_JOBS", "CARGO_BUILD_TARGET", "CARGO_TARGET_DIR", "CARGO_INCREMENTAL",
+    "CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG", "RUST_TEST_THREADS",
+)
 
 
-def output_of(command):
-    result = subprocess.run(
-        command,
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=TIMEOUT_SECONDS,
-    )
-    return (result.stdout + result.stderr).strip()
+def test_counts(output):
+    # Each Rust test executable, including the last doctest harness, reports separately.
+    results = re.findall(r"^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;",
+                         output, re.M)
+    if results:
+        return {key: sum(map(int, column))
+                for key, column in zip(("passed", "failed", "ignored"), zip(*results))}
+    ran = re.search(r"^Ran (\d+) tests? in ", output, re.M)
+    if ran:
+        skipped = re.search(r"skipped=(\d+)", output[ran.end():])
+        return {"run": int(ran[1]), "skipped": int(skipped[1]) if skipped else 0}
 
 
-def as_text(value):
-    if isinstance(value, bytes):
-        return value.decode("utf-8", errors="replace")
-    return value or ""
+def run_step(step, path, env):
+    start = time.perf_counter()
+    step["log"] = str(path.relative_to(ROOT))
+    with path.open("wb") as log:
+        try:
+            with subprocess.Popen(step["argv"], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
+                                  start_new_session=os.name == "posix") as process:
+                try:
+                    step["exit_code"] = process.wait(timeout=TIMEOUT_SECONDS)
+                    step["status"] = "failed" if process.returncode else "passed"
+                except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
+                    # Cargo and the site builder start their own subprocesses.
+                    if os.name == "posix":
+                        os.killpg(process.pid, signal.SIGKILL)
+                    else:
+                        process.kill()
+                    step["status"] = "interrupted" if isinstance(error, KeyboardInterrupt) else "timeout"
+        except OSError as error:
+            step["status"] = "missing" if isinstance(error, FileNotFoundError) else "failed"
+            log.write(f"{step['argv'][0]}: {error}\n".encode("utf-8", errors="replace"))
+    step["seconds"] = round(time.perf_counter() - start, 3)
+    return path.read_text(encoding="utf-8", errors="replace")
 
 
 def main():
-    metadata = {
+    start = time.perf_counter()
+    output = ROOT / "out/quality-baseline.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    logs = Path(tempfile.mkdtemp(prefix="quality-", dir=output.parent))
+    env = dict(os.environ, CARGO_TERM_COLOR="never")
+    env.pop("HXS_FILL", None)  # Never update the illustration baseline during verification.
+    plan = list(PROBES.items()) + [(None, cmd) for cmd in COMMANDS]
+    steps = [{"argv": argv, "cwd": str(ROOT), "status": "not_run"} for _, argv in plan]
+    report = {
         "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "platform": platform.platform(),
         "machine": platform.machine(),
         "python": platform.python_version(),
-        "rustc": output_of(["rustc", "--version", "--verbose"]),
-        "cargo": output_of(["cargo", "--version"]),
-        "node": output_of(["node", "--version"]),
-        "commit": output_of(["git", "rev-parse", "HEAD"]),
+        "options": {k: env[k] for k in BUILD_OPTIONS if k in env},
         "timeout_seconds_per_command": TIMEOUT_SECONDS,
-        "commands": [],
+        "commands": steps,
+        "ok": False,
     }
-
-    for command in COMMANDS:
-        label = " ".join(command)
-        started = time.perf_counter()
-        try:
-            output = output_of(command)
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-            elapsed = time.perf_counter() - started
-            record = {"command": label, "seconds": round(elapsed, 3), "ok": False}
-            if isinstance(error, subprocess.CalledProcessError):
-                record["exit_code"] = error.returncode
-                record["output_tail"] = as_text(error.stdout)[-4000:] + as_text(error.stderr)[-4000:]
-            else:
-                record["timeout"] = TIMEOUT_SECONDS
-                record["output_tail"] = as_text(error.stdout)[-4000:]
-            metadata["commands"].append(record)
-            print(f"FAIL {label} ({elapsed:.2f}s)", file=sys.stderr)
-            OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-            OUTPUT.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-            return 1
-
-        elapsed = time.perf_counter() - started
-        metadata["commands"].append({"command": label, "seconds": round(elapsed, 3), "ok": True})
-        last_line = output.splitlines()[-1] if output else "ok"
-        print(f"PASS {label} ({elapsed:.2f}s): {last_line}", flush=True)
-
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Summary: {OUTPUT.relative_to(ROOT)}")
-    return 0
+    for number, (probe, argv) in enumerate(plan, 1):
+        step = steps[number - 1]
+        text = run_step(step, logs / f"{number:02d}.log", env)
+        label = f"{shlex.join(argv)} ({step['seconds']:.2f}s)"
+        counts = test_counts(text)
+        if counts:
+            step["tests"] = counts
+            label += " " + ", ".join(f"{count} {key}" for key, count in counts.items())
+        if step["status"] != "passed":
+            step["output_tail"] = text[-4000:]
+            print(f"FAIL {label} [{step['status']}] {step['log']}", file=sys.stderr)
+            break
+        if probe:
+            report[probe] = bool(text.strip()) if probe == "dirty" else text.strip()
+        print(f"PASS {label}", flush=True)
+    else:
+        report["ok"] = True
+    report["seconds"] = round(time.perf_counter() - start, 3)
+    output.write_bytes((json.dumps(report, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+    print(f"Summary: {output.relative_to(ROOT)} ({report['seconds']:.2f}s)")
+    return 0 if report["ok"] else 1
 
 
 if __name__ == "__main__":

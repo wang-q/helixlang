@@ -173,8 +173,44 @@ HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` �
 保持图稿中 `@jitter` 的绑定不变。三个文件分开时扣费 670,063，合并后为 910,107。
 单看两处 `jitter` 调用，`exclusive` 合计从 170,000 升到 410,000，每次多 60。交换三段定义的顺序，六种排列的扣费和 SVG 分别相同。
 
-图形指南有 146 幅图导入标准库，数据分析案例有 8 幅，规范分册有 5 幅。每幅只导入一次，均在 WASM 的 100 万单位内完成。
-用发行构建加 `--work-limit 1000000 --profile` 测量其中图形指南和数据分析案例的 154 幅图，`charged` 的中位数为 32,451.5，最高的是[透明度表示频数](../charts/heatmap.md#两组频数分别映射透明度)，为 964,519。
+### 复算画廊扣费
+
+修改绘图库或升级 HelixExpr 前，先在仓库根目录构建发行程序，保存第一份报告。
+[复算程序](../../tools/profile_gallery.py)使用 `target/release/` 中的 `hxs`，从工作目录提取图稿和表。
+
+```console
+$ mkdir -p out
+$ cargo build --locked --release --bin hxs
+$ python3 tools/profile_gallery.py > out/gallery-before.json
+```
+
+修改后重新构建。若有意改变画面，先[核对并更新插图清单](figures.md#更新页面和画廊)。
+
+```console
+$ cargo build --locked --release --bin hxs
+$ python3 tools/profile_gallery.py > out/gallery-after.json
+$ python3 tools/profile_gallery.py --compare out/gallery-before.json out/gallery-after.json
+```
+
+程序从[画廊](../../tools/gallery.py)选取含 `import` 指令的图稿。每幅图在独立的临时目录里运行
+`hxs main.hxs --work-limit 1000000 --profile -o out.svg`，每张外部表各传一次 `--data`。
+工作量报告须含 `std:plot.hxs` 的初始化位置。所有位置的 `exclusive` 与 `unattributed` 相加应等于 `charged`。
+一幅图缺表、超限、报告不完整或 SVG 摘要与插图清单不符时，按图号、原文件和图名查错。修正后重跑全部样本。
+
+以 `18b6949f` 的图稿、内置库和 HelixExpr 0.2.2 为例，427 幅图中有 159 幅导入标准库，
+每幅使用一份[求值额度](../spec/output.md#求值工作量)。下表的读数为原生发行程序在每份 100 万单位下的 `charged`。
+按主题另选的 [63 幅跨格式样本](plot-composition.md#跨格式核对)单独核对。
+
+| 报告分组 | 样本 | 中位数 | 最大值 | 对应图稿 |
+| --- | ---: | ---: | ---: | --- |
+| `charts_topics` | 图形指南 146 幅，数据分析案例 8 幅 | 32,451.5 | 964,519 | [`heatmap-11`，两组频数分别映射透明度](../charts/heatmap.md#两组频数分别映射透明度) |
+| `spec` | 规范分册 5 幅 | 18,966 | 32,159 | [`chart-20`，分面中的类别与图例](../spec/chart.md#分面中的类别与图例) |
+
+例如 [`bar-04`](../charts/bar.md#比较同一个月的两项读数) 的图名为 `monthly-pairs`，从 `charts/bar/rain.tsv`
+取表，扣费 18,179。两份报告按图号对齐，分别列出增加、移除、位置或名称变动、图稿变化、表变化和 SVG 变化的图号。
+`same_inputs` 只对图稿和各表名称、内容均相同的图累计扣费。`work_changed` 在这些图中列出
+`budgets`、`charged` 或 `unattributed` 有变化的图号。若多幅图一起变化，先查[初始化次数](#嵌入与初始化次数)。
+两边的中位数和最大值各取当次的完整样本。报告留在 `out/`，更新读数时保留原提交、样本范围和变化原因。
 
 ## 标记库验收
 
