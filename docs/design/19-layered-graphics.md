@@ -9,13 +9,14 @@
 | 绘图函数怎样分组、导入和组合 | [一个入口怎样组织绘图函数](#一个入口怎样组织绘图函数) · [各参考实现的分工](#与其他参考实现的分工) |
 | 一张表怎样变成多层图形 | [ggplot2 的构建次序](#跟踪-ggplot2-的一次构建) · [Altair 的图层组合](#altair-怎样组合图层) · [G2 的通道和图形](#g2-怎样从通道得到图形) |
 | 换颜色、拆面板或限制坐标范围会影响哪些读数 | [复合图例](#复合图例) · [分面和位置尺度](#分面和位置尺度) · [统计分组](#统计分组与外观) · [统计和几何](#统计和几何的组合) |
+| 图层缺组、局部放大或样本很少时，怎样核对读数 | [柱和区间](#缺组时柱和区间的位置) · [跨窗直线](#两端都在视窗外的直线) · [加权分箱](#空箱和零权箱) · [箱沿与须端](#箱线图逐例对照) · [刻度与色标](#尺度文字和画幅) |
 | G2 演示对应哪份图稿 | [九类原例与图稿](#g2-原例与图稿) |
 | 多列数据、区间和模型怎样计算 | [多变量与关系图](#多变量与关系图的参考实现) · [科研图](#科研图的参考实现) · [拟合与诊断](#统计拟合与诊断) |
 | 如何复查中间值 | [ggplot2](#ggplot2-的层和尺度) · [Altair](#altair-的描述和输出) · [G2](#g2-的系列和范围) |
 
 ## 逐图读论文
 
-依据是本地 `ref/layered-grammar.pdf`，Hadley Wickham 的《A Layered Grammar of Graphics》。下表按论文中的图号定位。论文给出概念和例子，具体调用顺序在[构建过程](#跟踪-ggplot2-的一次构建)按 ggplot2 4.0.5 核对。右栏列出用 HXS 复核的读数与关系。
+依据是本地 `ref/layered-grammar.pdf`，Hadley Wickham 的《A Layered Grammar of Graphics》。下表按论文中的图号定位，印刷第 3 页对应 PDF 第 1 页。论文给出概念和例子，具体调用顺序在[构建过程](#跟踪-ggplot2-的一次构建)按 ggplot2 4.0.5 核对。右栏列出用 HXS 复核的读数与关系。
 
 | 章节与图 | 图中可以观察的关系 | HXS 的实验 |
 | --- | --- | --- |
@@ -135,7 +136,7 @@ HelixLang 的[百万点实测](../maintenance/large-data-graphics.md#四个散�
 | `test-aes-grouping.R:11–48` | 插入标签列，给出显式组 | 已指定组键时，标签变化不拆线 |
 | `test-scale-manual.R:31–69` | 调换具名取值、插入未出现的类别、少给一个值 | 键决定样式。未使用的合法样式不占图例。未知键在 HXS 报错 |
 | `test-guide-legend.R:33–89,120,197` | 改变两套尺度的取值集合，改变图例参与层和样本尺寸 | 不能只凭文字推断两层关系。尺寸改变后重测画框 |
-| `test-stat-bin.R:42–90,121,181–229` | 空箱、闭合方向、边界、权重和变换 | 先把这些条件写成输入约定。当前试稿只接收已经分好的箱 |
+| `test-stat-bin.R:42–90,121,181–229` | 空箱、闭合方向、边界、权重和变换 | 先对照[归箱结果](#从原始样本分箱)，再检查柱的宽度与面积 |
 
 这些测试用来选择反例。两边的缺值策略、自动配色、位置留白和图元表示不同，比较时要先说明比较的是数据、位置还是像素。
 
@@ -353,7 +354,7 @@ G2 的 `src/transform/groupN.ts` 对每组分别归约指定通道，组的代�
 
 ggplot2 的 `R/plot-build.R` 在统计前已经映射过位置，`R/scale-continuous.R` 中的连续位置尺度默认把越界值置为 `NA`。坐标系的显示范围在统计之后生效。Altair 的 `doc/user_guide/customization.rst` 还区分了裁去越界图形和把越界值移到边缘。本例查 Vega 中筛选与聚合的先后、导出点的读数和 G2 纵坐标通道的值。两个均值都在图内，不能靠这两个点判断原始的 100 会画在哪里。
 
-HXS 的[筛选与均值](../spec/chart.md#只画一部分观测时用哪些行求均值)先分别计算两个值，再交给纵轴。另见[裁切窗口](../spec/chart.md#保留穿过窗口边缘的部分折线)对跨界折线的影响。
+HXS 的[筛选与均值](../spec/chart.md#只画一部分观测时用哪些行求均值)先分别计算两个值，再交给纵轴。[数据视窗](../spec/chart.md#只裁切数据的视窗)保留全部观测，另见[组裁切](../spec/chart.md#保留穿过窗口边缘的部分折线)对轴外标注的影响。
 
 ### 两列文本不能直接用分隔符拼接
 
@@ -378,6 +379,16 @@ HXS 的[两列文本分组](../INTEGRATIONS.md#两列文本不能直接用分隔
 回到[按组求均值](#改变均值的分组列)的 A 组。在 ggplot2 中加入 `scale_y_log10()` 后，`get_layer_data` 中该组的纵坐标为 1，对应原值 10。Altair 在 `mean(z)` 的纵坐标尺度上给 `type="log"`，Vega 先按原列聚合，导出 SVG 的 A 点读数为 50.5。G2 在 `groupX` 后用对数尺度，传给尺度的 A 组纵坐标也是 50.5。三份程序都有对数纵轴，统计接收的数却有两种。HXS 入口若交给系列的是 50.5，切换轴选项只改变它的位置和刻度，不会重新求均值。
 
 论文图 18 还涉及整段几何的变换。把函数的两个端点变换后连成直线，一般不能重现对原曲线逐点变换的结果。这里的均值实验只验证统计次序，不能据此宣称 HXS 已实现任意非线性坐标系。
+
+### 两端都在视窗外的直线
+
+按论文 §6.3 图 17 至 19 的次序，先查送入坐标系的两个端点，再查变换后的交点。
+用[局部放大的交点](../maintenance/data-graphics.md#局部放大的交点)中的斜线，连接 (−N,3−N) 和 (N,3+N)，把两轴都限制在 0 至 10。逐点限位会把斜线改成从 (0,0) 到 (10,10) 的对角线。
+gnuplot 6.0.6 的 `set clip two` 专门处理两端都在框外的情形，求交见 `src/graphics.c` 和 `src/gadgets.c`。Altair 的 `doc/user_guide/customization.rst` 区分 `clip` 和 `clamp`。
+
+将 N 从 10 换成 10⁷，在距绘图区左边 60.25 个逻辑像素处量笔画中心。ggplot2 的 `coord_cartesian(expand=FALSE)` 经 Cairo 写出，两次都量得 66.25。
+Altair 经 `vl-convert-python` 转成 PNG，G2 在 Chromium 中用 `clip: true` 画到画布。N 为 10 时两张图量得的高度都是 66.25，N 为 10⁷ 时该列都没有红色笔画。
+前者的 SVG 路径和后者的 `markState` 里，横坐标仍为 ±240,000,000。核对大跨度时，除了看裁切范围还要看送到渲染器的坐标。
 
 ### 从原始样本分箱
 
@@ -409,6 +420,16 @@ HXS 的[两列文本分组](../INTEGRATIONS.md#两列文本不能直接用分隔
 G2 的 `src/transform/binX.ts` 把阈值传给 `bin.ts`。后者将各行索引映射到箱，再按有索引的组合归约。这里给的是数值参数，未固定末边界。Altair 这一栏只观察到四根柱，单靠柱数无法判断统计表是否有零频行。HXS 的[十五行箱表](../topics/groups.md#同一张箱表换三种画法)同样只有十四根可见柱。验收时分别列出原始箱界、统计行、可见矩形和总频数。只比总数会漏掉末端样本的归属，只比矩形会漏掉中间的零频行。
 
 `examples/methods_syntax/histogram_with_a_global_mean_overlay.py` 用同一份原始数据画分箱柱和标记总体均值的直线。五个样本的原值均值为 2.1，用非空箱的中心按频数加权为 `(0.5 + 2 × 1.5 + 3.5 + 5.5) / 5 = 2.5`。若一份 HXS 图稿只收到箱界和计数，不能把后者标注成原始均值。需要制表端另传总和与条数，或给出已经算好的均值。
+
+### 空箱和零权箱
+
+论文 §6.1 第 21 页在图 14 前讨论各项的权重。用[七次称量](../charts/histogram.md#空箱和零权箱)的六个界点，逐箱统计记录数和总重量。
+ggplot2 的 `R/stat-bin.R` 与 `R/bin.R` 用 `closed="left", drop="none"`，先不映射权重，再给 `weight`。两次取 `count` 列，依次为 [2,2,0,1,2] 和 [2,3,0,0,3.25]。
+第三箱没有观测，第四箱有一次重量为零的观测。两次的 `density` 各自乘以箱宽再求和都得到 1。
+
+Altair 先按这些界点给定箱号，再用 `transform_aggregate` 同时取 `count()` 和 `sum(w)`。G2 的 `binX` 给内界 `[1,3,4,5]`，分别查 `count` 与 `sum`，见 `src/transform/bin.ts` 和 `groupN.ts`。
+两者在这组输入中都只列出有记录的四箱。gnuplot 将箱号与重量交给 `smooth frequency`，保留的箱号为 0、1、3、4。
+与 [HXS 的箱表](../spec/chart.md#分箱与核密度)比较时，按左右界配对。只按行号比较会从第三箱起错位。
 
 ### 负值的堆叠次序
 
@@ -482,6 +503,22 @@ G2 的 `src/transform/binX.ts` 把阈值传给 `bin.ts`。后者将各行索引�
 - G2 的 `src/transform/sort.ts` 默认按组内最大值比较。14 在 `stackY` 后取非负数据的最大累计值，17 在 `dodgeX` 前取原始最大值。FL 总量 19,934,451 超过 NY 的 19,697,457，最大一组 2,762,983 却低于 NY 的 2,894,266。16 在排序后做 `normalizeY`。
 - 02、15 的 `src/coordinate/transpose.ts` 与 `src/mark/interval.ts` 同时影响轴与形状。10 原例用频率 0.008 判断标签内外。HXS 保持文字方向，按 `width` 量出的宽度和边距选位置。18 的 `src/transform/flexX.ts` 先按类别汇总权重。19 的 `size` 从固定中心向两侧分配宽度。
 - 08 的 `src/shape/interval/color.ts` 先扣内缩量再限制最小高度。23 按[负值的堆叠次序](#负值的堆叠次序)分别核对负段的起点、颜色和图例。25 的断口准备和绘制见 `src/runtime/option-preprocess/axis-breaks.ts`、`src/shape/axis-breaks/axis-breaks.ts`。原例有 28 个数据图形，49 是 HXS 将区间分别求交后的矩形数。
+
+#### 缺组时柱和区间的位置
+
+在宽 200 的绘图区中，Jan 的 A、B 两组取 2、4，Feb 取 3、5。月份各占 100，月内可用宽度为 80。
+让第二层只标 B，量两个月的 B 柱中心和对应区间或点的横坐标。再从两层都删去 A。
+
+| 实现和取值位置 | 只有第二层缺 A | 两层都缺 A |
+| --- | --- | --- |
+| ggplot2 两层都用 `position_dodge(width=.8)`，从 `ggplot_build` 的两层读取 | 柱为 70、170，误差线为 50、150 | 柱和误差线均为 50、150 |
+| Altair 固定 `xOffset` 的域为 A、B，读取 SVG 的柱边和区间 | 柱和区间均为 70、170 | 仍为 70、170 |
+| G2 固定 `series` 的域为 A、B，读取 `interval` 和 `point` 的顶点 | 柱和点均为 70、170 | 仍为 70、170 |
+
+ggplot2 用 `scale_x_discrete(expand=expansion(add=.5))`，将构建结果的横坐标减去 0.5 再乘 100。
+Altair 与 G2 将月份的内外间距比例分别设为 0.2、0.1，组的间距都设为 0。两层都缺 A 时，再让这两套实现自动选组，B 也会移到 50、150。
+参照 `R/position-dodge.R`、Altair 的 `examples/methods_syntax/grouped_bar_chart2.py` 和 G2 的 `src/mark/interval.ts`。
+HXS 的[固定组序](../spec/chart.md#固定类别内的组序)同时对柱、点、误差线和文字生效。
 
 ### 折线图逐例对照
 
@@ -647,6 +684,10 @@ for (direction in c("hv","vh","mid"))
 - `altair-6.4.0/examples/arguments_syntax/boxplot.py` 选 `extent='min-max'`。`violin_plot.py` 把密度放在横向，以组中心为对称轴。对照时把纵向刻度值分别代入左右边界，检查中点和宽度。
 - `g2-5.4.9/src/mark/boxplot.ts` 关闭 `point` 时同时把须端换成最小和最大值。保留点时另走 `lower`、`upper` 和 `OutlierY`。`src/data/kde.ts` 委托 pdfast 计算三角核。这里与[一维密度](../spec/chart.md#分箱与核密度)共用显式带宽的高斯核，比较样本、分组和几何，峰形按实际核函数解释。
 
+用 [1,2,3,20] 查上须，用 [0,17,18,19] 查下须。按第 7 型插值，两个箱沿分别为 7.25 和 12.75。
+ggplot2 的 `R/stat-boxplot.R` 取须端时把箱沿也计入范围，两端都停在箱沿。G2 保留离群点时，纵坐标通道里的须端分别是 3 和 17，都在箱内。
+gnuplot 6.0.6 的 `src/graphics.c` 第 4040–4046 行对四项样本取相邻两项的均值，第一组上箱沿为 11.5。先核对分位数算法，再比较须长。HXS 的[小样本检查](../maintenance/data-graphics.md#分位数与离群点)另查重复值和大整数。
+
 | G2 原例 | HXS 图稿 | 核对位置和保留的差异 |
 | --- | --- | --- |
 | [01 `box`](https://g2.antv.antgroup.com/zh/examples/general/box/box/) | [从五个位置画一个箱](../charts/boxes.md#从五个位置画一个箱) | 八个地区各给五数。第一箱的中位数 16，须端分别为 1 和 24。 |
@@ -811,6 +852,13 @@ stopifnot(identical(b[names(h)], h), all(xtabs(~site + variety + year, h) == 1))
 | `gnuplot-6.0.6/src/multiplot.c` 第 634 至 690 行、`cetz-0.5.3/src/draw/grouping.typ` 中的分组和变换 | 分开核对绘图区尺寸、页边距和局部原点 | 先确定各单元的两角，再用组放置局部图元。不同面板的文字宽度不改变这两个角 |
 
 自动步长继续采用 [PGF 的分档](../DESIGN.md#线性图表的刻度与系列)。给定一组对数刻度时，按原始读数映射，刻度旁的文字可以另写。见[组图验收](../maintenance/plot-composition.md)中的位置和碰撞测试。
+
+| 输入 | 参考实现的读数 | 核对的区别 |
+| --- | --- | --- |
+| 横轴每隔 1 标出 1000 至 1005 | ggplot2 的 `scale_x_continuous` 配 `scales::label_scientific()` 时六项都写成 `1e+03`。给 `digits=4` 后分别为 `1.000e+03` 至 `1.005e+03` | 先查数字能否区分，再[缩小画幅](../maintenance/plot-composition.md#位置和刻度)检查文字间距 |
+| 对数横轴 2 至 8，再换成 25 至 26 | ggplot2 的 `scale_x_log10()` 配 `coord_cartesian(expand=FALSE)` 先给 2、3、5，后用间隔 0.25。Altair 指定绘图区宽 280 后从 SVG 读标签，G2 指定 `tickCount: 5` 后查 `getTicks()`。两者先给 2 至 8 的整数，再分别用间隔 0.1、0.2 | gnuplot 的 `src/axis.c` 在 `sanity_check_log_tics` 中检查刻度数。按原值选刻度时，仍须[按对数定位](../spec/chart.md#对数轴) |
+| [三色的原值位置](../charts/heatmap.md#零值在色条的十分之一处)为 −1、0、9 | 在 ggplot2 中用相同的三色，`scale_colour_gradient2` 取 `midpoint=0` 会把 −1 对应的蓝色变浅。`scale_colour_gradientn` 取 `values=c(0,.1,1)` 保留两端，4 处为 `#e49c96`。Altair 按 RGB 插值与 G2 指定三项域时，4 处都是 `#d8949c` | 先核对各个界点的位置，再核对颜色空间。ggplot2 的 `R/scale-gradient.R` 默认按 Lab 插值，HXS 按 RGBA 分量插值 |
+| 文字超出柱端或与其他文字相交 | ggplot2 的 `R/geom-text.R` 可按已经绘制的文字判断重叠。G2 的 `src/label-transform/exceedAdjust.ts` 调整越界位置，隐藏另由标签变换控制 | [检查文字框](../spec/output.md#检查画框)时分别量标注到图例的间距和两条标注之间的间距。只改图例位置无法分开两个数据标签 |
 
 ## 复核参考实现
 

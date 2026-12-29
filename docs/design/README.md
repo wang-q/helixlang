@@ -8,6 +8,4 @@
 
 - [09 手册逐例记录](09-chapter-account.md#页号)按 TikZ 手册第 13–17 章的页码查原图、判据和核对结果。
 - [12 PGF 与 CeTZ 源码核对表](12-pgf-check.md)按绘图问题查定义、行号和测量值。图块的命名、变换和排版见[图块与矩阵](12-pgf-check.md#图块与矩阵)。
-- [19 分层图形语法](19-layered-graphics.md)按论文图号和绘图库查实现、[G2 原例](19-layered-graphics.md#g2-原例与图稿)与[复核程序](19-layered-graphics.md#复核参考实现)。
-- [35 数据图的读数、位置与视窗](35-chart-layers.md)对照四个绘图库，记录分箱、刻度、图例、分类位置、视窗与标准库诊断的[验收方法](35-chart-layers.md#复核入口)。
-- [36 局部放大、统计量与图表标注](36-chart-reading.md)记录极端视窗、箱线统计、批量标记、加权分箱、标注、色标、密度和替代文字的[执行顺序](36-chart-reading.md#执行顺序)。
+- [19 分层图形语法](19-layered-graphics.md)按论文图号和绘图库查实现、[统计与几何](19-layered-graphics.md#统计和几何的组合)、[G2 原例](19-layered-graphics.md#g2-原例与图稿)与[复核程序](19-layered-graphics.md#复核参考实现)。

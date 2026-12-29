@@ -18,6 +18,15 @@
 [位图测试](../../tests/raster_output.rs)另查翻转、插值和裁切。
 `svg::to_print_svg_with_subsets` 同时嵌入 PNG 和文字所需字形。Firefox 实测两种采样下的 Heatmap 标签均可选中，宽度与完整嵌入字体相差不到 0.00001 像素。Poppler 检查两份 PDF，原图均保留 2 列 1 行，插值标志分别为 yes 和 no。
 
+### SVG 整图替代文字
+
+用[不等距色标](../charts/heatmap.md#零值在色条的十分之一处)的图稿，分别写出独立 SVG 和 HTML。每种格式各试默认文字、`--svg-outline`、`--svg-subset`、`--svg-embed`。
+给 [`--svg-alt`](../spec/output.md#整图替代文字) 传入含中文、引号、`1 < 2 & 3 > 2` 和换行的说明。
+
+1. 从 SVG 根元素读 `aria-label`，解码后的文字和换行应与输入相同。HTML 的标题仍是图稿路径。转成轮廓后没有 `<text>` 元素，说明仍在。
+2. 在 Chromium 的无障碍树中查看整图。用 `Accessibility.getFullAXTree` 时，只统计未被忽略且角色为 `image` 的节点。八种组合各有一个。分别把名称与输入中的连续空白合为一个空格后，两者相同。
+3. 运行 `cargo test --locked --test svg --test cli`。[SVG 测试](../../tests/svg.rs)核对转义、重复添加和图元来源。[命令行测试](../../tests/cli.rs)检查省略说明时的输出字节，传入非法字符或选错格式时保留原文件。
+
 ### PDF 写出核对
 
 运行 `cargo test --locked --test pdf --test pdf_metadata --test pdf_pages --test faces --test hybrid`，
@@ -148,6 +157,7 @@ $ cargo test --locked --release --test measured_panels -- --ignored
 本地检查使用 Pillow、Firefox 和 Poppler 的 pdftoppm。三幅图统一为 240 × 160，
 抽查渐变两端、透明叠加处和裁切内外的颜色，各通道允许相差 6。
 文字外接框的对应边相差不得超过 2 像素。SVG 使用轮廓文字，PDF 使用嵌入字体。
+另用[局部放大的交点](data-graphics.md#局部放大的交点)核对跨越画框的路径，用[百万行局部放大](large-data-graphics.md#百万行局部放大)核对边缘露出一部分的标记。
 
 ## 矢量图与局部位图
 

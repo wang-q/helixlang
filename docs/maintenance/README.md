@@ -10,11 +10,11 @@
 | 更新 HelixExpr 或核对外部输入 | [更新依赖](#更新依赖) · [跨宿主联测](helixexpr.md#跨宿主联测) · [外部树与点列](hosts.md) |
 | 修改 HXS 标准库 | [导入与诊断](hxs-libraries.md#导入与诊断) · [新增函数](hxs-libraries.md#从试稿到公共库) · [单文件发行](hxs-libraries.md#内置标准库与单文件发行) |
 | 排查求值超限或内存占用 | [排查经验](../LESSONS.md) · [规模回归](hxs-libraries.md#数据图规模回归) · [百万点实测](large-data-graphics.md) · [浏览器内存](helixexpr.md#浏览器内存) |
-| 核对数据图的位置和图例 | [散点与分层图形](data-graphics.md) · [柱状图](data-graphics.md#柱状图验收) · [折线图](data-graphics.md#折线图验收) · [面积图](data-graphics.md#面积图验收) |
-| 复算统计结果或核对布局 | [分箱与密度](large-data-graphics.md#分箱与核密度的工作量) · [多变量与关系图](large-data-graphics.md#多变量与关系图的工作量) · [科研图](large-data-graphics.md#科研图的工作量) · [拟合与诊断](large-data-graphics.md#统计拟合与诊断图的验收) |
+| 核对数据图的位置和图例 | [散点与分层图形](data-graphics.md) · [局部放大](data-graphics.md#局部放大的交点) · [柱状图](data-graphics.md#柱状图验收) · [折线图](data-graphics.md#折线图验收) · [面积图](data-graphics.md#面积图验收) |
+| 复算统计结果或核对布局 | [分位数与离群点](data-graphics.md#分位数与离群点) · [分箱与密度](large-data-graphics.md#分箱与核密度的工作量) · [多变量与关系图](large-data-graphics.md#多变量与关系图的工作量) · [科研图](large-data-graphics.md#科研图的工作量) · [拟合与诊断](large-data-graphics.md#统计拟合与诊断图的验收) |
 | 检查多面板、字体和标注 | [组图验收](plot-composition.md) · [浏览器预览](#浏览器预览核对) |
 | 核对路径极值、交点和图块间距 | [几何范围与排版](rendering.md#几何范围与排版) · [画框与放宽纸张的对照](rendering.md#画框与放宽纸张的对照) |
-| 比较输出格式 | [PDF 写出核对](rendering.md#pdf-写出核对) · [图形指南的导出](rendering.md#图形指南的导出) · [跨格式核对程序](plot-composition.md#跨格式核对) · [像素检查](rendering.md#跨格式像素检查) |
+| 比较输出格式 | [SVG 替代文字](rendering.md#svg-整图替代文字) · [PDF 写出核对](rendering.md#pdf-写出核对) · [图形指南的导出](rendering.md#图形指南的导出) · [跨格式核对程序](plot-composition.md#跨格式核对) · [像素检查](rendering.md#跨格式像素检查) |
 
 ## 依赖与发行
 
