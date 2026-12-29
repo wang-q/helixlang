@@ -1,5 +1,5 @@
-// 出处：docs/spec/nodes.md:194（图 circle-split）
-// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+// From docs/spec/nodes.md:135 (figure circle-split)
+// The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.
 draw rect([0, 0],[256, 112], fill="bg");
 draw circle([60, 56], stroke="text", text="state", cut="italic",
     split=text("output", size=9, cut="plain"));

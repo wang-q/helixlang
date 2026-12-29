@@ -1106,6 +1106,7 @@ $ hxs figures/tree.hxs --svg-subset -o out/subset.svg
 ## 从 SVG 生成预览
 
 已有 SVG 或要从规范、图形指南和数据分析案例中逐张导出插图时，可以用 [PNG 脚本](../tools/svg2png.py)和 [PDF 脚本](../tools/svg2pdf.py)。
+输入 Markdown 时先运行 `cargo build --locked --bin hxs`，脚本会用本机编译器按图名读取[图稿和配套表格](maintenance/figures.md#给图稿配表)。
 两者也接受 `.hxs`，这时要先 `cargo build --locked`，脚本从 `target/debug` 或 `target/release` 读取本地编译器。
 
 ```console
@@ -1151,8 +1152,8 @@ $ python3 tools/svg2pdf.py out/outlined.svg --engine krilla -o out/preview-krill
 点图下的「画廊」打开对应的卡片，点「在线编译」把图稿和所用的表格一起带进[编辑器](https://wang-q.github.io/helixlang/gallery/)。
 从画廊返回手册时，点卡片上的小节标题。
 
-编译器在浏览器本地运行。浏览画廊中的静态图无需加载编译器。
-第一次打开编辑器或启用卡片的「源码联动」时，页面才会加载 WebAssembly 模块。
+手册和画廊在图例接近可见区域时，用浏览器里的 WebAssembly 编译器绘图。
+首次查看插图或打开编辑器时需要加载编译器，浏览目录和搜索无需加载。切换到编辑器后可以继续修改图稿。
 
 在编辑器输入 `10 as @x; @x + 1`，右边显示返回值 `11` 和类型 `int`。
 末尾再写一个分号，右边显示「无返回值」。同一份程序也可以画图，在预览下方显示返回值。

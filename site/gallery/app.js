@@ -113,6 +113,15 @@
     });
 
     if (!traceToggle) return;
+    var source = card._figure;
+    var original;
+    window.HelixFigures.watch(fig, source, function (svg) {
+      original = svg;
+      if (traceEnabled[source.id] && traceCache[source.id]) setTraceEnabled(true);
+      else fig.innerHTML = prepare(svg, card.dataset.prefix);
+      traceToggle.disabled = false;
+      audit();
+    });
 
     function targetLine(item) {
       return +item.getAttribute("data-hxs-line");
@@ -132,7 +141,6 @@
     }
 
     function setTraceEnabled(enabled) {
-      var source = card._figure;
       if (enabled) {
         fig.innerHTML = prepare(traceCache[source.id], card.dataset.prefix);
         card.classList.add("source-linked");
@@ -150,7 +158,7 @@
           item.setAttribute("aria-label", "定位到源码第 " + targetLine(item) + " 行");
         });
       } else {
-        fig.innerHTML = prepare(source.svg, card.dataset.prefix);
+        fig.innerHTML = prepare(original, card.dataset.prefix);
         card.classList.remove("source-linked");
         code.classList.remove("lit");
         fig.classList.remove("lit");
@@ -195,7 +203,7 @@
           throw new Error(messages.join("\n") || "源码追踪编译失败");
         }
         traceCache[card._figure.id] = out.svg;
-        setTraceEnabled(true);
+        if (card.isConnected) setTraceEnabled(true);
       }).catch(function (error) {
         traceToggle.textContent = "重试联动";
         traceToggle.title = error.message;
@@ -241,8 +249,6 @@
     card.querySelector(".split").addEventListener("pointerleave", function () {
       setActiveLine(0);
     });
-
-    if (traceEnabled[card._figure.id] && traceCache[card._figure.id]) setTraceEnabled(true);
   }
 
   /* ---------- render ---------- */
@@ -260,12 +266,12 @@
           '<a class="section" href="../#manual/' + encodeURI(fig.section) + '">' + esc(fig.name) + "</a>" +
           '<span class="name">' + esc(fig.label) + "</span>" +
           '<span class="stmts">' + esc(stmts) + "</span>" +
-          '<button type="button" class="trace-toggle" aria-pressed="false">源码联动</button>' +
+          '<button type="button" class="trace-toggle" disabled aria-pressed="false">源码联动</button>' +
           '<a class="open" href="#play/' + esc(fig.id) + '">编辑器</a>' +
         "</div>" +
         '<div class="split">' +
           '<pre class="code"><code>' + lines.join("") + "</code></pre>" +
-          '<figure class="fig">' + prepare(fig.svg, prefix) + "</figure>" +
+          '<figure class="fig"></figure>' +
         "</div>" +
       "</article>"
     );
@@ -343,6 +349,7 @@
   }
 
   function renderCards() {
+    window.HelixFigures.clear();
     var figs = visibleFigs();
     if (!figs.length) {
       listEl.innerHTML = '<p class="empty">这一组没有匹配的图。</p>';
@@ -390,7 +397,10 @@
   /* ---------- react to the shell's view state ---------- */
 
   function sync(s) {
-    if (s.view !== "gallery") return;
+    if (s.view !== "gallery") {
+      window.HelixFigures.clear();
+      return;
+    }
 
     // Old chapter-only links open at the first example of the merged section.
     var figId = s.fig;

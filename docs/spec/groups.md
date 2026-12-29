@@ -71,16 +71,6 @@ draw line("a.out","b.out", stroke="warm", dash=[5,3]);
 ```
 
 <!-- fig group-ports -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 -32 152 24" width="152" height="24">
-<circle cx="20" cy="-20" r="12" fill="#73d9ff"/>
-<path d="M 32 -20 L 46 -20" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="46" cy="-20" r="2.5" fill="#ffb861"/>
-<circle cx="148" cy="-20" r="12" fill="#73d9ff"/>
-<path d="M 136 -20 L 122 -20" fill="none" stroke="#f2f7ff" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="122" cy="-20" r="2.5" fill="#ffb861"/>
-<path d="M 46 -20 L 122 -20" fill="none" stroke="#ffb861" stroke-width="1" stroke-dasharray="5 3" stroke-miterlimit="10"/>
-</svg>
-<!-- /fig -->
 
 左接头的引线向右，`"a.out"` 在 `[46,20]`。右接头转过 180°，`"b.out"` 在 `[122,20]`。
 把列表改成 `ports=["body","out"]`，还可以用 `anchor("b.body","east")` 取得右圆局部横轴正向的边界。
@@ -114,12 +104,6 @@ draw circle(anchor("a","east"),2, fill="accent");
 ```
 
 <!-- fig group-node-scale -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="39.5 -160.5 166.5 81" width="166.5" height="81">
-<rect x="40" y="-160" width="160" height="80" rx="0" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="120" y="-115.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A</text>
-<circle cx="204" cy="-120" r="2" fill="#73d9ff"/>
-</svg>
-<!-- /fig -->
 
 矩形中心在 `[120,120]`，宽 160、高 80，字母 A 仍用 12 号字。
 右边的横坐标是 200，[外间距](nodes.md#锚点)保持 4，组外的圆心在 `[204,120]`。
@@ -148,17 +132,6 @@ draw group(columns=2, gap=[12,8]) {
 ```
 
 <!-- fig group-columns -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-45.5 -12.5 134 58" width="134" height="58">
-<rect x="-24" y="-12" width="48" height="24" rx="4" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="0" y="4.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A</text>
-<rect x="58" y="-12" width="30" height="24" rx="4" fill="none" stroke="#73d9ff" stroke-width="1" stroke-miterlimit="10"/>
-<text x="73" y="4.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B</text>
-<rect x="-45" y="21" width="90" height="24" rx="4" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
-<text x="0" y="37.8" textLength="39.58" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Control</text>
-<rect x="58" y="21" width="30" height="24" rx="4" fill="none" stroke="#ffb861" stroke-width="1" stroke-miterlimit="10"/>
-<text x="73" y="37.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">C</text>
-</svg>
-<!-- /fig -->
 
 第一列两个矩形的中心都在横坐标 0。左下的框更宽，它的右边决定第二列的位置。线宽为 1，第二列原点的横坐标为
 `45.5 + 12 + 15.5 = 73`，第二排原点的纵坐标为 `−(12.5 + 8 + 12.5) = −33`。

@@ -22,18 +22,6 @@ draw text([64,105],"B",color="#ffa660",anchor="center");
 ```
 
 <!-- fig sets-venn -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-166 -131 332 240" width="332" height="240">
-<rect x="-166" y="-131" width="332" height="240" rx="0" fill="#04060a"/>
-<circle cx="-54" cy="-0" r="86" fill="none" stroke="#60caff" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="54" cy="-0" r="86" fill="none" stroke="#ffa660" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M -0.0000037679295 66.93657 C -19.5176 51.171272, -31.999998 27.043352, -32 0.000007518359 C -32.000004 -27.04334, -19.517601 -51.17127, -0.000001081495 -66.93657 L -0.000001003601 -66.93657 C 19.517593 -51.171272, 31.999996 -27.043356, 32 -0.000015036718 C 32 -0.000010024479, 32 -0.0000050122394, 32 -0 C 32 27.043344, 19.517595 51.17127, -0.0000037679295 66.93657 Z" fill="#276c79"/>
-<text x="-85" y="8.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="21" fill="#f2f7ff" text-anchor="middle">2</text>
-<text x="0" y="8.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="21" fill="#f2f7ff" text-anchor="middle">2</text>
-<text x="85" y="8.4" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="21" fill="#f2f7ff" text-anchor="middle">3</text>
-<text x="-64" y="-100.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#60caff" text-anchor="middle">A</text>
-<text x="64" y="-100.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffa660" text-anchor="middle">B</text>
-</svg>
-<!-- /fig -->
 
 ## 三个集合的七个区域
 
@@ -57,23 +45,6 @@ each [[-117,122,"A"],[117,122,"B"],[0,-168,"C"]] as [@x,@y,@name] {
 ```
 
 <!-- fig sets-three -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-168 -152 336 343" width="336" height="343">
-<rect x="-168" y="-152" width="336" height="343" rx="0" fill="#04060a"/>
-<circle cx="-54" cy="-31" r="90" fill="#64caff1f" stroke="#64caff" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="54" cy="-31" r="90" fill="#ffa6601f" stroke="#ffa660" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="0" cy="59" r="90" fill="#76e3bb1f" stroke="#76e3bb" stroke-width="2" stroke-miterlimit="10"/>
-<text x="-88" y="-47.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="17" fill="#f2f7ff" text-anchor="middle">3</text>
-<text x="88" y="-47.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="17" fill="#f2f7ff" text-anchor="middle">1</text>
-<text x="0" y="102.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="17" fill="#f2f7ff" text-anchor="middle">1</text>
-<text x="0" y="-65.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="17" fill="#f2f7ff" text-anchor="middle">2</text>
-<text x="-50" y="36.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="17" fill="#f2f7ff" text-anchor="middle">1</text>
-<text x="50" y="36.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="17" fill="#f2f7ff" text-anchor="middle">1</text>
-<text x="0" y="6.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="17" fill="#f2f7ff" text-anchor="middle">2</text>
-<text x="-117" y="-117.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">A</text>
-<text x="117" y="-117.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">B</text>
-<text x="0" y="172.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">C</text>
-</svg>
-<!-- /fig -->
 
 ## 用点阵标出每根柱的成员归属
 
@@ -102,52 +73,3 @@ each zip_strict(range(0,count(@r)),sort_by(@r,p=> -last(@p))) as [@i,@v] {
 ```
 
 <!-- fig sets-upset -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-68 -155 448 270" width="448" height="270">
-<rect x="-68" y="-155" width="448" height="270" rx="0" fill="#04060a"/>
-<text x="-42" y="31.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">A</text>
-<path d="M -19 26 L 349 26" fill="none" stroke="#263d52" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-42" y="61.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">B</text>
-<path d="M -19 56 L 349 56" fill="none" stroke="#263d52" stroke-width="1" stroke-miterlimit="10"/>
-<text x="-42" y="91.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">C</text>
-<path d="M -19 86 L 349 86" fill="none" stroke="#263d52" stroke-width="1" stroke-miterlimit="10"/>
-<rect x="-15" y="-114" width="30" height="114" rx="0" fill="#53bbcd"/>
-<text x="0" y="-121.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">3</text>
-<circle cx="0" cy="26" r="6" fill="#ffb965"/>
-<circle cx="0" cy="56" r="6" fill="#34485e"/>
-<circle cx="0" cy="86" r="6" fill="#34485e"/>
-<rect x="40" y="-76" width="30" height="76" rx="0" fill="#53bbcd"/>
-<text x="55" y="-83.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">2</text>
-<path d="M 55 26 L 55 56" fill="none" stroke="#ffb965" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="55" cy="26" r="6" fill="#ffb965"/>
-<circle cx="55" cy="56" r="6" fill="#ffb965"/>
-<circle cx="55" cy="86" r="6" fill="#34485e"/>
-<rect x="95" y="-76" width="30" height="76" rx="0" fill="#53bbcd"/>
-<text x="110" y="-83.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">2</text>
-<path d="M 110 26 L 110 86" fill="none" stroke="#ffb965" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="110" cy="26" r="6" fill="#ffb965"/>
-<circle cx="110" cy="56" r="6" fill="#ffb965"/>
-<circle cx="110" cy="86" r="6" fill="#ffb965"/>
-<rect x="150" y="-38" width="30" height="38" rx="0" fill="#53bbcd"/>
-<text x="165" y="-45.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">1</text>
-<path d="M 165 26 L 165 86" fill="none" stroke="#ffb965" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="165" cy="26" r="6" fill="#ffb965"/>
-<circle cx="165" cy="56" r="6" fill="#34485e"/>
-<circle cx="165" cy="86" r="6" fill="#ffb965"/>
-<rect x="205" y="-38" width="30" height="38" rx="0" fill="#53bbcd"/>
-<text x="220" y="-45.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">1</text>
-<circle cx="220" cy="26" r="6" fill="#34485e"/>
-<circle cx="220" cy="56" r="6" fill="#ffb965"/>
-<circle cx="220" cy="86" r="6" fill="#34485e"/>
-<rect x="260" y="-38" width="30" height="38" rx="0" fill="#53bbcd"/>
-<text x="275" y="-45.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">1</text>
-<path d="M 275 56 L 275 86" fill="none" stroke="#ffb965" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="275" cy="26" r="6" fill="#34485e"/>
-<circle cx="275" cy="56" r="6" fill="#ffb965"/>
-<circle cx="275" cy="86" r="6" fill="#ffb965"/>
-<rect x="315" y="-38" width="30" height="38" rx="0" fill="#53bbcd"/>
-<text x="330" y="-45.8" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">1</text>
-<circle cx="330" cy="26" r="6" fill="#34485e"/>
-<circle cx="330" cy="56" r="6" fill="#34485e"/>
-<circle cx="330" cy="86" r="6" fill="#ffb965"/>
-</svg>
-<!-- /fig -->

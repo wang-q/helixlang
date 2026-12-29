@@ -2,9 +2,7 @@
 /**
  * Maintainer check, run after rebuilding the wasm or updating helixlang-main:
  * compile the examples in `docs/spec`, `docs/charts` and `docs/topics` with wasm and
- * compare the output byte for byte against the SVG that `tests/topics.rs`
- * locks. Full agreement means this build is the compiler, not an
- * approximation of it.
+ * check the SHA-256 of every output against the native illustration manifest.
  *
  * Not part of drawing a figure: it says nothing about the figure you are
  * writing. Inside the skill, `tools/selftest.mjs` is the portable version
@@ -16,10 +14,10 @@
  *
  * `--src` defaults to `$HELIXLANG_SRC`, then the repo the skill sits in
  * (`<repo>/skills/helixlang`), then `../../helixlang-main` beside the skill.
- * Skip the indexes. `cargo test --test topics` also checks the example with
- * placeholder SVG in `docs/maintenance/figures.md`.
+ * Skip the indexes and the maintenance example in `docs/maintenance/figures.md`.
  */
 
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +25,7 @@ import { loadCompiler } from '../tools/render.mjs';
 
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const EXAMPLE = /```hxs\r?\n([\s\S]*?)```(?:\s*<!-- fig ([\w.-]+) -->\r?\n([\s\S]*?)<!-- \/fig -->)?/g;
+const EXAMPLE = /^```hxs[ \t]*\r?\n([\s\S]*?)^```[ \t]*\r?$(?:\n(?:[ \t]*\r?\n)*<!-- fig ([\w.-]+) -->[ \t]*\r?$)?/gm;
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -46,23 +44,35 @@ if (!repo) {
 const docs = join(repo, 'docs');
 const limit = Number(arg('--limit', '0'));
 
+const manifest = readFileSync(join(repo, 'tests/golden/topics.tsv'), 'utf8');
+const goldens = new Map();
+for (const row of manifest.trimEnd().split('\n').slice(1)) {
+  const [file, name, width, height, hash] = row.split('\t');
+  const key = file + '\t' + name;
+  if (goldens.has(key)) throw new Error('Duplicate illustration: ' + key);
+  goldens.set(key, { width, height, hash });
+}
+
 const cases = [];
 for (const section of ['spec', 'charts', 'topics']) {
   const dir = join(docs, section);
   for (const file of readdirSync(dir).sort()) {
     if (!file.endsWith('.md') || file === 'README.md') continue;
-    const text = readFileSync(join(dir, file), 'utf8');
+    const text = readFileSync(join(dir, file), 'utf8')
+      .replace(/^(`{4,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '');
     const blocks = [...text.matchAll(EXAMPLE)];
     const figs = blocks.filter((m) => m[2] !== undefined);
     if ((section !== 'spec' && blocks.length !== figs.length)
-        || text.split('<!-- fig ').length - 1 !== figs.length
-        || text.split('<!-- /fig -->').length - 1 !== figs.length) {
+        || /^[ \t]*(?:<!-- \/?fig\b|<svg\b|```hxs[ \t]*\r?$)/m.test(text.replace(EXAMPLE, ''))) {
       console.error(`Invalid figure markers in ${section}/${file}`);
       process.exit(2);
     }
     const stem = file.slice(0, -3);
     for (const fig of figs) {
-      const [, code, name, golden] = fig;
+      const [, code, name] = fig;
+      const id = `${section}/${file}\t${name}`;
+      const golden = goldens.get(id);
+      if (!goldens.delete(id)) throw new Error('Missing or duplicate illustration: ' + id);
       const start = text.lastIndexOf('\n', fig.index - 2) + 1;
       const marker = text.slice(start, fig.index).trim();
       const explicit = /^<!-- data (?:([A-Za-z_][A-Za-z_0-9]*)\/)?([A-Za-z_][A-Za-z_0-9]*) -->$/.exec(marker);
@@ -78,6 +88,8 @@ for (const section of ['spec', 'charts', 'topics']) {
     }
   }
 }
+
+if (goldens.size) throw new Error('Unused illustration: ' + goldens.keys().next().value);
 
 const todo = limit ? cases.slice(0, limit) : cases;
 const compiler = await loadCompiler(arg('--wasm')).catch((e) => {
@@ -99,10 +111,12 @@ for (const c of todo) {
     bad.push({ ...c, why: res.diagnostics.map((d) => `${d.line}:${d.col} ${d.msg}`).join(' | ') });
     continue;
   }
-  const got = res.svg;
-  const want = c.golden;
-  if (got === want) ok++;
-  else bad.push({ ...c, why: `字节不同（wasm ${got.length} 字符，金样 ${want.length} 字符）` });
+  const hash = createHash('sha256').update(res.svg).digest('hex');
+  const root = res.svg.split('>', 1)[0];
+  if (hash !== c.golden.hash) bad.push({ ...c, why: `SHA-256 ${hash}, expected ${c.golden.hash}` });
+  else if (!root.includes(` width="${c.golden.width}"`) || !root.includes(` height="${c.golden.height}"`)) {
+    bad.push({ ...c, why: 'Incorrect canvas dimensions' });
+  } else ok++;
 }
 
 console.log(`wasm: ${compiler.path}`);

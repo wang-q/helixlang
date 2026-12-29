@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 # A four-backtick fence can contain a complete example with shorter fences.
-BLOCK = re.compile(r"^(`{3,})[^\n]*\n.*?^\1[ \t]*$|^<!-- fig [^\n]+ -->\n.*?^<!-- /fig -->",
+BLOCK = re.compile(r"^(`{3,})[^\n]*\n.*?^\1[ \t]*$",
                    re.M | re.S)
 HEADING = re.compile(r"^(#{1,6}) +(.+)$", re.M)
 INLINE = re.compile(r"`([^`\n]+)`|\[((?:`[^`\n]+`|[^\]`\n])+)\]\(([^)\n]+)\)")

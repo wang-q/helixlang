@@ -42,10 +42,19 @@ function exampleLinks(item) {
 
 function illustration(item) {
   const figure = element("figure");
-  const img = image(item.name, "figures/" + item.id + ".svg", [item.width, item.height]);
+  const canvas = element("div", "", "illustration");
+  canvas.style.setProperty("--figure-ratio", item.width + " / " + item.height);
+  canvas.style.setProperty("--figure-width", item.width + "px");
+  window.HelixFigures.watch(canvas, item, svg => {
+    // The observer has already selected this image for immediate display.
+    const img = element("img");
+    img.alt = item.name;
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    canvas.append(img);
+  });
   const caption = element("figcaption");
   caption.append(exampleLinks(item));
-  figure.append(element("pre", item.source), img, caption);
+  figure.append(element("pre", item.source), canvas, caption);
   return figure;
 }
 
@@ -211,6 +220,7 @@ async function load() {
   }
 
   function route() {
+    window.HelixFigures.clear();
     entries.replaceChildren();
     const hash = location.hash;
     const reading = hash.startsWith("#manual/");

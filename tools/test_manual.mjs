@@ -16,6 +16,7 @@ const window = {};
 runInNewContext(read("gallery/data.js"), {window});
 const figures = new Map(window.HELIX_DATA.pages.flatMap(p => p.figs.map(f => [f.id, f])));
 assert.equal(figures.size, window.HELIX_DATA.total);
+assert.equal(existsSync(join(root, "figures")), false);
 assert.equal(catalog.length, figures.size);
 const gallery = read("gallery/index.html");
 for (const [, id] of gallery.matchAll(/<option value="([^"]+)"/g)) {
@@ -118,7 +119,7 @@ for (const [path, chapter] of chapters) {
         assert.equal(entry.source, fig.code);
         assert.equal(entry.label, fig.label);
         assert.equal(entry.section, fig.section);
-        assert.equal(read("figures/" + block.id + ".svg"), fig.svg);
+        assert.equal("svg" in fig || "svg" in entry, false, block.id);
         assert.ok(entry.width > 0 && entry.height > 0, block.id);
         if (entry.table) {
           assert.deepEqual(Object.values(fig.data.tables), [read(entry.table)]);
@@ -142,7 +143,10 @@ for (const [path, chapter] of chapters) {
         assert.ok(href, match.groups.href);
         if (href.startsWith("#manual/")) links.push([path, href.slice(8)]);
         else if (href.startsWith("./gallery/#")) assert.ok(galleryLinks.has(href), href);
-        else if (href.startsWith("./")) assert.ok(existsSync(join(root, href)), href);
+        else if (href.startsWith("./#search?topic=")) {
+          const topic = decodeURIComponent(href.slice("./#search?topic=".length));
+          assert.ok([...chapters.values()].some(chapter => chapter.topic === topic), href);
+        } else if (href.startsWith("./")) assert.ok(existsSync(join(root, href)), href);
       }
     }
   }

@@ -2,20 +2,34 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from gallery import build, example_blocks, statements_of
+from figures import example_blocks
+from gallery import build, statements_of
 
 
 class GalleryPages(unittest.TestCase):
     def test_quoted_example_does_not_become_a_gallery_card(self):
-        quoted = "````text\n```hxs\nx\n```\n<!-- fig fake -->\n<svg/>\n<!-- /fig -->\n````\n"
-        real = "```hxs\n1 + 2\n```\n<!-- fig real -->\n<svg/>\n<!-- /fig -->\n"
+        quoted = "````text\n```hxs\nx\n```\n<!-- fig fake -->\n````\n"
+        real = "```hxs\n1 + 2\n```\n<!-- fig real -->\n"
+        quoted += "```hxs-error\nnot a diagram\n```\n"
         block, = example_blocks(quoted + real, require_figures=True)
         self.assertEqual(block.start(), len(quoted))
         self.assertEqual(block[2], "real")
 
+    def test_markers_are_standalone_and_local_to_one_example(self):
+        code = '```hxs\ndraw text([0,0],"<svg/>");\n```\n'
+        marker = "<!-- fig one -->\n"
+        block, = example_blocks(code + marker + "Explanation.\n", require_figures=True)
+        self.assertEqual(block.groups(), ('draw text([0,0],"<svg/>");\n', "one"))
+        for bad in (marker, code + "<!-- fig -->\n", code + marker + "<!-- /fig -->\n",
+                    code + marker + "<svg/>\n", code + "Text\n" + marker,
+                    code + marker.strip() + "oops", "<!-- data a -->\n\n" + code + marker):
+            with self.subTest(text=bad), self.assertRaises(ValueError):
+                example_blocks(bad, require_figures=False)
+
     def test_gallery_links_keep_their_figures_across_manuals(self):
         pages, _, problems = build(Path(__file__).resolve().parents[1] / "docs")
         self.assertEqual(problems, [])
+        self.assertTrue(all("svg" not in f for p in pages for f in p["figs"]))
         # Published editor links use page and position. New figures can follow these.
         published = {
             "coordinates": (
@@ -86,7 +100,7 @@ class GalleryPages(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             docs = Path(tmp)
             source = "# Samples\n\n## One point\n\n```hxs\ndraw point([0,0],dot=true);\n```\n"
-            pair = source + "<!-- fig pt -->\n<svg/>\n<!-- /fig -->\n"
+            pair = source + "<!-- fig pt -->\n"
             for name in ("charts", "topics"):
                 folder = docs / name
                 folder.mkdir()
@@ -107,7 +121,7 @@ class GalleryPages(unittest.TestCase):
             (tables / "rain.tsv").write_text("x\n2\n", encoding="utf-8")
             (tables / "week.tsv").write_text("x\n3\n", encoding="utf-8")
             page = root / "example.md"
-            pair = "```hxs\nx\n```\n<!-- fig {} -->\n<svg/>\n<!-- /fig -->\n"
+            pair = "```hxs\nx\n```\n<!-- fig {} -->\n"
             heading = "# Example\n\n## Read the values\n\n"
             page.write_text(heading + "<!-- data rain -->\n" + pair.format("a") +
                             "<!-- data week -->\n" + pair.format("b") + pair.format("c"),
@@ -141,7 +155,7 @@ class GalleryPages(unittest.TestCase):
             heading = "# Example\n\n## One section\n\n"
             plain = "```hxs\ndraw circle([0,0],2);\n```\n"
             pair = ("```hxs\ndraw line([0,0],[1,1]);\n```\n\n"
-                    "<!-- fig edge -->\n<svg/>\n<!-- /fig -->\n")
+                    "<!-- fig edge -->\n")
             (spec / "example.md").write_text(heading + plain + pair + plain, encoding="utf-8")
             (spec / "other.md").write_text(heading + plain, encoding="utf-8")
             pages, total, problems = build(topics)
@@ -152,7 +166,7 @@ class GalleryPages(unittest.TestCase):
 
             (topics / "README.md").write_text("# Topics\n[Test](incomplete.md)\n", encoding="utf-8")
             (topics / "incomplete.md").write_text(heading + plain, encoding="utf-8")
-            (spec / "example.md").write_text(heading + pair.replace("<!-- /fig -->", ""), encoding="utf-8")
+            (spec / "example.md").write_text(heading + pair + "<!-- /fig -->", encoding="utf-8")
             self.assertEqual(len(build(topics)[2]), 2)
 
     def test_readme_order_section_and_figure_identity(self):
@@ -163,7 +177,7 @@ class GalleryPages(unittest.TestCase):
             home.write_text("# Topics\n`[Code](a.md)`\n\n````text\n[Fake](b.md)\n````\n"
                             "[Z](z.md#一组-values) [A](a.md) [Z again](z.md)\n", encoding="utf-8")
             page = ("# Topic\n\n## 一组 `Values`\n\n```text\n## Wrong\n```\n\n"
-                    "```hxs\ndraw circle([0,0],1);\n```\n<!-- fig dot -->\n<svg/>\n<!-- /fig -->\n")
+                    "```hxs\ndraw circle([0,0],1);\n```\n<!-- fig dot -->\n")
             for name in ("a.md", "z.md"):
                 (topics / name).write_text(page, encoding="utf-8")
             pages, total, errors = build(topics)

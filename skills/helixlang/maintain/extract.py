@@ -25,10 +25,11 @@ what makes it self-contained — everything the skill reads is copied in here:
 defaults to `$HELIXLANG_EXAMPLES`, then `<repo>/examples`, then
 `../../examples`; with none of them (a directory without `.hxs` counts as
 none), the `ex-*` templates already in the skill are kept unchanged.
-Only the standard library; no Rust toolchain needed (nothing is compiled).
+Checking needs only Python. Rebuilding a changed golden SVG requires a local hxs.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -128,7 +129,7 @@ def bundle_chapter(markdown):
     return re.sub(r"\]\(\.\./([^\s)]+)\)", link, markdown)
 
 
-def collect(src, chapters, example_blocks):
+def collect(src, chapters, example_blocks, figure_table):
     """Read each block once, including chapters with and without figures."""
     blocks, problems = [], []
     illustrated = ("charts", "topics")
@@ -142,7 +143,7 @@ def collect(src, chapters, example_blocks):
             problems.append(f"{page.name}: {error}")
             continue
         for m in matches:
-            code, name, svg = m.groups()
+            code, name = m.groups()
             blocks.append(
                 {
                     "source": page.relative_to(src).as_posix(),
@@ -150,7 +151,7 @@ def collect(src, chapters, example_blocks):
                     "fig": name or "—",
                     "lock": "golden" if name else "spec",
                     "code": code.rstrip("\n"),
-                    "svg": svg.strip() + "\n" if name else None,
+                    "table": figure_table(page, m) if name else None,
                 }
             )
     return blocks, problems
@@ -355,10 +356,13 @@ def main():
 
     # Read the same examples and constructor tags as the gallery.
     sys.path.insert(0, str(src / "tools"))
-    from gallery import example_blocks, statements_of
+    from figures import compile_example, example_blocks, figure_table, goldens
+    from gallery import statements_of
+
+    baselines = goldens(src / "tests/golden/topics.tsv")
 
     chapters = spec_chapters(src)
-    blocks, problems = collect(src, chapters, example_blocks)
+    blocks, problems = collect(src, chapters, example_blocks, figure_table)
     if problems:
         for p in problems:
             print("  x", p)
@@ -379,19 +383,21 @@ def main():
     for i, (label, b) in enumerate(picked, 1):
         name = "%02d-%s.hxs" % (i, label)
         if b["lock"] == "golden":
+            head = "// From %s:%d (figure %s)\n" % (b["source"], b["line"], b["fig"])
             if label == "import":
-                head = (
-                    "// From %s:%d (figure %s)\n"
-                    "// Bare names use embedded libraries. Use ./ for a local file in a project.\n"
-                ) % (b["source"], b["line"], b["fig"])
+                head += "// Bare names use embedded libraries. Use ./ for a local file in a project.\n"
             else:
-                head = (
-                    "// 出处：%s:%d（图 %s）\n"
-                    "// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。\n"
-                ) % (b["source"], b["line"], b["fig"])
-            # The header is two comment lines, which the compiler skips; the
-            # golden still matches (`tools/selftest.mjs` proves it).
-            write(SKILL / "templates" / name.replace(".hxs", ".svg"), b["svg"], args.check, drift)
+                head += "// The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.\n"
+            path = SKILL / "templates" / name.replace(".hxs", ".svg")
+            expected = baselines[b["source"].removeprefix("docs/"), b["fig"]][2]
+            if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                if args.check:
+                    drift.append(path.relative_to(SKILL).as_posix())
+                else:
+                    svg = compile_example(b["code"] + "\n", b["table"])
+                    if hashlib.sha256(svg.encode("utf-8")).hexdigest() != expected:
+                        raise SystemExit(f"Unexpected SVG for {name}. Check the local hxs build.")
+                    write(path, svg, False, drift)
         else:
             head = (
                 "// 出处：%s:%d（规范里的例子）\n"
@@ -503,7 +509,7 @@ def main():
             "generated_by": "maintain/extract.py",
             "source_repo": "wang-q/helixlang v%s" % repo_version(src),
             "lock": {
-                "golden": "上游 tests/topics.rs 逐字节锁定；同名 .svg 是金样",
+                "golden": "同名 .svg 的 SHA-256 与 tests/golden/topics.tsv 一致",
                 "spec": "规范里的例子；编得过，出图没有锁定",
                 "example": "本地示例图；编得过，出图没有锁定",
                 "tutorial": "docs/tutorials 的整份版面；编得过，出图没有逐字节锁定",

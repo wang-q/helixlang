@@ -1,7 +1,8 @@
 # 文档图例维护
 
-手册、画廊和在线编辑器共用 Markdown 里的图稿。每幅图的源码只写一次，
-[原生测试](../../tests/topics.rs)将编译得到的 SVG 写在代码块下方，画廊从同一处读入源码、表格和成图。
+手册、画廊和在线编辑器共用 Markdown 里的图稿。文章保存源码、表格引用和图名。
+在 [GitHub](https://github.com/wang-q/helixlang/tree/main/docs) 读文章时可以复制图稿，
+在[在线手册](https://wang-q.github.io/helixlang/)中打开同一篇，浏览器会在图稿下方画出插图。
 
 ## 添加示例
 
@@ -15,8 +16,9 @@
 | 数据来源、制表与结果核对 | [数据分析案例](../topics/README.md) | [缺行窗口](../topics/windows.md#缺失的二十七个起点) |
 
 按[写作约定](../WRITING.md)指出图里可以核对的位置。图形指南和数据案例中的每段 `hxs` 都要配图，规范分册也可以写独立的代码示例。
-带图的代码块后面成对写入 `fig` 和 `/fig` 注释，首次生成时两行之间留空。
-下例中的 SVG 仅表示插入位置，本页只检查代码能否编译。
+在带图的代码块下方单独写一行 `<!-- fig 名字 -->`，中间可以留空行。
+图名可用英文字母、数字、下划线、点和连字符。图名下面直接写正文，省去结束标记和 SVG。
+下面用四个反引号引用一段完整的示例，本页只检查它能否编译。
 
 ````text
 ```hxs
@@ -24,8 +26,6 @@ draw point([60, 60],"p", dot=true);
 ```
 
 <!-- fig absolute -->
-<svg …>…</svg>
-<!-- /fig -->
 ````
 
 画背景时可先画一个填满画面的矩形。演示[固定纸张大小](../spec/paths.md#固定纸张大小)时先指定画框，再画背景。
@@ -49,9 +49,12 @@ draw point([60, 60],"p", dot=true);
 
 ## 预览与导出
 
-`preview.py` 并排显示规范、图形指南和数据案例中的图。`--page` 取文件主名，`--only` 取图名。
+`preview.py` 从文章取出图稿和对应的表，调用本机的 `hxs` 生成并排预览。
+`--page` 取文件主名，`--only` 取图名。先筛选再编译，输出到 `out/preview/index.html`。
+修改编译器或内置标准库后先重新构建，脚本优先使用 `target/debug/hxs`。
 
 ```console
+$ cargo build --locked --bin hxs
 $ python3 tools/preview.py --page coordinates
 $ python3 tools/preview.py --page bar --only monthly-pairs
 $ python3 tools/preview.py --page groups --only boxes,histogram,histogram-series
@@ -72,12 +75,16 @@ $ python3 tools/preview.py --page coordinates --only foot,turned --cols 2
 [缺行窗口](../topics/windows.md#缺失的二十七个起点)和[共线区块](../topics/intervals.md#按区块编号配对)分别保留 `gaps-01` 和 `synt-01`。
 跨篇移动图例时，在[提取脚本](../../tools/gallery.py)的 `MOVED_FIGURES` 里登记原文件主名、新文章和图名，用[画廊测试](../../tools/test_gallery.py)核对图号与图名的对应关系。
 
-修改图稿后，先生成 SVG，再核对差异。只改说明文字时可跳过第一条命令。
+[插图清单](../../tests/golden/topics.tsv)每幅图占一行，按文章相对路径和图名排序。
+宽高取自 SVG 根元素，用于手册预留图位。SHA-256 覆盖整个 SVG 的 UTF-8 字节，包括末尾的 LF。
+新增、改动或移走图稿后，先预览受影响的图，再更新清单。只改说明文字时直接运行最后一条命令。
 
 ```console
 $ HXS_FILL=1 cargo test --locked --test topics
+$ git diff -- tests/golden/topics.tsv
 $ cargo test --locked --test topics
 ```
 
-第一条命令只写回发生变化的 SVG。第二条命令重新编译每个示例，逐字节核对页面里的 SVG。
+第一条命令在全部图稿编译成功后更新清单，文章保持原样。核对变化的文件名和图名是否在预期之内。
+最后一条命令重新编译图稿，只读核对尺寸与摘要。出现差异时用 `--page` 和 `--only` 单独看这幅图。
 画廊数据在打包时自动生成。单独生成与检查见[画廊维护说明](gallery.md#重新生成数据从仓库根目录运行)。

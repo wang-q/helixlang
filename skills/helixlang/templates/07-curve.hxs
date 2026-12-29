@@ -1,5 +1,5 @@
-// 出处：docs/spec/paths.md:179（图 controls）
-// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+// From docs/spec/paths.md:135 (figure controls)
+// The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.
 draw rect([0, 0],[240, 90], fill="bg");
 [[20,16],[80,80],[160,80],[220,16]] as @points;
 draw line(@points, stroke="text_dim", dash=[4,4]);

@@ -1,5 +1,5 @@
-// 出处：docs/spec/paths.md:767（图 brace）
-// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+// From docs/spec/paths.md:548 (figure brace)
+// The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.
 draw rect([0, 0],[240, 90], fill="bg");
 draw line([20, 32],[110, 32], stroke="text_dim", dash=[4,4]);
 draw brace([20, 32],[110, 32], amplitude=18, stroke="accent", width=1.6);

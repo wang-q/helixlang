@@ -1,36 +1,15 @@
-//! Chart guides in `docs/charts/` and studies in `docs/topics/` pair every example
-//! with a figure. Chapters in `docs/spec/` can mix such figures with standalone
-//! examples checked by `tests/parse.rs`.
-//!
-//! The picture is **not** pasted. It is written by this file from the code above
-//! it, so the two cannot disagree: the code block is the only copy, the SVG is a
-//! rendering of that copy, and a change to either one shows up here as a test
-//! failure. That is the same contract TikZ's manual gets from `codeexample`
-//! (`pgfmanual-en-macros.tex:1696`), which captures a snippet as a string and
-//! typesets it twice — once as the listing, once as the figure — inside the very
-//! same run that builds the book. We have no such run to hide in, because a page
-//! of Markdown is not a program, so the check is this test instead.
-//!
-//! To rewrite the figures after a deliberate change:
-//!
-//! ```text
-//! HXS_FILL=1 cargo test --test topics
-//! ```
-//!
-//! and read the diff. A figure that moved on its own is either the language
-//! growing or the writer drifting; both deserve a review, which is why the
-//! pictures live in the page and not in a `.png` nobody diffs.
+//! Compile each named illustration in the handbook and compare its canvas and
+//! complete SVG digest with the reviewed baseline. Rebuild the manifest with
+//! `HXS_FILL=1 cargo test --test topics` after reviewing intentional changes.
+//! Standalone specification examples are checked by `tests/parse.rs`.
 
-use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use helixlang::Vars;
 use helixlang::{compile, compile_with, svg};
 
-/// The two markers, as HTML comments: invisible in a rendered page, plain in the
-/// file, and impossible to mistake for prose.
 const OPEN: &str = "<!-- fig ";
-const CLOSE: &str = "<!-- /fig -->";
+const HEADER: &str = "file\tlabel\twidth\theight\tsha256\n";
 
 struct Fig {
     /// The name in the marker, used to say *which* figure went stale.
@@ -40,8 +19,6 @@ struct Fig {
     code: String,
     /// A page-local table or a sibling page/table, for this example only.
     table: Option<String>,
-    /// The bytes between the two marker lines: what the tool rewrites.
-    region: Range<usize>,
 }
 
 fn dir(section: &str) -> PathBuf {
@@ -63,7 +40,10 @@ fn pages() -> Vec<PathBuf> {
             }
             if section == "spec" {
                 let text = read(&path);
-                if !text.contains(OPEN) && !text.contains(CLOSE) {
+                if !text.contains("<!-- fig")
+                    && !text.contains("<!-- /fig")
+                    && !text.contains("<!-- data")
+                {
                     continue;
                 }
             }
@@ -78,74 +58,76 @@ fn pages() -> Vec<PathBuf> {
 /// figure is allowed only for standalone examples in a specification chapter.
 fn scan(path: &Path, page: &str) -> Result<Vec<Fig>, String> {
     let spec = path.parent().is_some_and(|p| p.ends_with("spec"));
-    // (offset, text without the newline, width including it)
-    let mut lines = Vec::new();
-    let mut at = 0;
-    for line in page.split_inclusive('\n') {
-        lines.push((at, line.trim_end_matches(['\r', '\n']), line.len()));
-        at += line.len();
-    }
+    let lines: Vec<_> = page.lines().collect();
     let mut out: Vec<Fig> = Vec::new();
     let mut i = 0;
     while i < lines.len() {
-        if lines[i].1.trim() != "```hxs" {
+        let line = lines[i].trim();
+        if line.starts_with("````") {
+            let fence = line.trim_end_matches(|ch| ch != '`');
+            i += 1;
+            while i < lines.len() && lines[i].trim() != fence {
+                i += 1;
+            }
+            i += 1;
+            continue;
+        }
+        if line.starts_with("<!-- data") {
+            if lines.get(i + 1).map(|s| s.trim()) != Some("```hxs") {
+                return Err(format!("Misplaced table marker on line {}", i + 1));
+            }
+        } else if line.starts_with("<!-- fig")
+            || line.starts_with("<!-- /fig")
+            || line.starts_with("<svg")
+        {
+            return Err(format!("Unexpected figure markup on line {}", i + 1));
+        }
+        if line != "```hxs" {
             i += 1;
             continue;
         }
         let mut j = i + 1;
         let mut code = String::new();
-        while j < lines.len() && lines[j].1.trim() != "```" {
-            code.push_str(lines[j].1);
+        while j < lines.len() && lines[j].trim() != "```" {
+            code.push_str(lines[j]);
             code.push('\n');
             j += 1;
         }
         if j == lines.len() {
-            return Err(format!("第 {} 行的 `hxs` 块没有收尾的 ```", i + 1));
+            return Err(format!("Unclosed hxs block on line {}", i + 1));
         }
         let mut k = j + 1;
-        while k < lines.len() && lines[k].1.trim().is_empty() {
+        while k < lines.len() && lines[k].trim().is_empty() {
             k += 1;
         }
-        let marker = lines.get(k).map_or("", |line| line.1.trim());
-        if spec && !marker.starts_with(OPEN) {
+        let previous = i.checked_sub(1).map_or("", |n| lines[n].trim());
+        let marker = lines.get(k).map_or("", |line| line.trim());
+        if spec && !marker.starts_with("<!-- fig") && !previous.starts_with("<!-- data")
+        {
             i = k;
             continue;
         }
-        if marker.is_empty() {
-            return Err(format!(
-                "第 {} 行的 `hxs` 块下面没有图，要先写一行 `<!-- fig 名字 -->`",
-                i + 1
-            ));
-        }
-        let Some(slug) = marker
+        let slug = marker
             .strip_prefix(OPEN)
-            .and_then(|rest| rest.trim_end().strip_suffix("-->"))
-        else {
-            return Err(format!(
-                "第 {} 行的 `hxs` 块下面应该是 `<!-- fig 名字 -->`，实际是 `{}`",
-                i + 1,
-                marker
-            ));
-        };
-        let slug = slug.trim();
-        if slug.is_empty() {
-            return Err(format!("第 {} 行的 `<!-- fig -->` 少了名字", k + 1));
-        }
-        let Some(end) = (k + 1..lines.len()).find(|n| lines[*n].1.trim() == CLOSE)
-        else {
-            return Err(format!(
-                "第 {} 行的 `<!-- fig {slug} -->` 没有收尾的 `<!-- /fig -->`",
-                k + 1
-            ));
-        };
+            .and_then(|rest| rest.strip_suffix(" -->"))
+            .filter(|s| {
+                !s.is_empty()
+                    && s.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
+            })
+            .ok_or_else(|| {
+                format!(
+                    "Expected `<!-- fig name -->` after the hxs block on line {}",
+                    i + 1
+                )
+            })?;
         if let Some(before) = out.iter().find(|f| f.slug == slug) {
             return Err(format!(
-                "`{slug}` 这个名字用了两次（第 {} 行与第 {} 行），图名要能单独指一张",
+                "Duplicate figure `{slug}` on lines {} and {}",
                 before.line,
                 i + 1
             ));
         }
-        let previous = i.checked_sub(1).map_or("", |n| lines[n].1.trim());
         let table = if previous.starts_with("<!-- data") {
             let name = previous
                 .strip_prefix("<!-- data ")
@@ -173,20 +155,8 @@ fn scan(path: &Path, page: &str) -> Result<Vec<Fig>, String> {
             line: i + 1,
             code,
             table,
-            region: lines[k].0 + lines[k].2..lines[end].0,
         });
-        i = end + 1;
-    }
-    let markers = lines
-        .iter()
-        .filter(|(_, text, _)| text.trim_start().starts_with(OPEN))
-        .count();
-    let closers = lines.iter().filter(|line| line.1.trim() == CLOSE).count();
-    if markers != out.len() || closers != out.len() {
-        return Err(format!(
-            "Found {markers} figure starts, {closers} ends and {} paired examples",
-            out.len()
-        ));
+        i = k + 1;
     }
     Ok(out)
 }
@@ -216,22 +186,33 @@ fn only_standalone_spec_examples_can_omit_a_figure() {
     let spec = Path::new("docs/spec/example.md");
     let topic = Path::new("docs/topics/example.md");
     let plain = "```hxs\ndraw circle([0,0],2);\n```\n";
-    let paired =
-        "```hxs\ndraw line([0,0],[1,1]);\n```\n\n<!-- fig edge -->\n<!-- /fig -->\n";
+    let paired = "```hxs\ndraw line([0,0],[1,1]);\n```\n\n<!-- fig edge -->\n";
     let page = format!("{plain}{paired}{plain}");
     let figures = scan(spec, &page).unwrap();
     assert_eq!(figures.len(), 1);
     assert_eq!(figures[0].code, "draw line([0,0],[1,1]);\n");
     assert!(scan(topic, &page).is_err());
     assert!(scan(Path::new("docs/charts/example.md"), &page).is_err());
-    assert!(scan(spec, &format!("{plain}{OPEN}edge -->\n")).is_err());
-    assert!(scan(spec, &format!("{plain}{CLOSE}\n")).is_err());
+    for invalid in [
+        format!("{paired}{paired}"),
+        format!("<!-- fig orphan -->\n{plain}"),
+        format!("{plain}<!-- fig -->\n"),
+        format!("{plain}<!-- fig bad name -->\n"),
+        format!("{paired}<!-- /fig -->\n"),
+        format!("{paired}<svg width=\"1\" height=\"1\"/>\n"),
+        format!("{plain}A paragraph.\n<!-- fig misplaced -->\n"),
+        format!("<!-- data stray -->\n\n{paired}"),
+    ] {
+        assert!(scan(spec, &invalid).is_err(), "{invalid}");
+    }
+    let quoted = format!("````text\n{paired}````\n{paired}");
+    assert_eq!(scan(topic, &quoted).unwrap().len(), 1);
 }
 
 #[test]
 fn a_table_marker_only_applies_to_the_next_figure() {
     let path = Path::new("docs/charts/example.md");
-    let pair = "```hxs\nx\n```\n<!-- fig first -->\n<!-- /fig -->\n";
+    let pair = "```hxs\nx\n```\n<!-- fig first -->\n";
     let page = format!(
         "<!-- data rain -->\n{pair}{}",
         pair.replace("first", "second")
@@ -280,13 +261,20 @@ fn every_illustrated_page_has_paired_figures() {
     }
 }
 
-/// The maintenance guide demonstrates the format with a placeholder SVG.
-/// Check only its code here. The illustrated pages have byte-for-byte checks below.
+/// Compile the quoted example of the marker format without adding a gallery card.
 #[test]
 fn maintenance_example_compiles_without_a_golden() {
     let path = dir("maintenance").join("figures.md");
     let page = read(&path);
-    let figs = scan(&path, &page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
+    let example = page
+        .split_once("````text\n")
+        .unwrap()
+        .1
+        .split_once("\n````")
+        .unwrap()
+        .0;
+    let figs =
+        scan(&path, example).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
     assert_eq!(
         figs.len(),
         1,
@@ -308,63 +296,75 @@ fn maintenance_example_compiles_without_a_golden() {
     });
 }
 
-/// The picture is a rendering of the code above it, byte for byte. When this
-/// fails, either the code changed (rewrite the figure) or the writer changed
-/// (rewrite every figure, and read the diff).
+/// Keep the spelling used by the SVG writer, including fractional dimensions.
+fn dimensions(svg: &str) -> (&str, &str) {
+    let root = svg.split_once('>').unwrap().0;
+    let attr = |key| root.split_once(key).unwrap().1.split_once('"').unwrap().0;
+    (attr(" width=\""), attr(" height=\""))
+}
+
 #[test]
 fn every_figure_is_the_one_its_code_draws() {
-    let fill = std::env::var_os("HXS_FILL").is_some();
+    let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/topics.tsv");
+    let digest = helixexpr::parse("str:sha256(@svg)")
+        .unwrap()
+        .bind(&["svg"])
+        .unwrap();
+    let mut rows = Vec::new();
     for path in pages() {
         let page = read(&path);
-        let figs =
-            scan(&path, &page).unwrap_or_else(|e| panic!("{}：{e}", path.display()));
-        // Collected, then applied from the end: a rewrite changes the length of
-        // the page, and every offset after it would be off by that much.
-        let mut rewrites: Vec<(Range<usize>, String)> = Vec::new();
-        for fig in &figs {
-            let vars = figure_vars(&path, fig);
-            let figure = match compile_with(&fig.code, &vars) {
-                Ok(figure) => figure,
-                Err(diags) => panic!(
-                    "{} 第 {} 行（图 `{}`）编不过：\n{}",
-                    path.display(),
-                    fig.line,
-                    fig.slug,
-                    diags
-                        .iter()
-                        .map(|d| d.to_string())
-                        .collect::<Vec<_>>()
-                        .join("\n")
-                ),
+        let file = path
+            .strip_prefix(dir(""))
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .replace('\\', "/");
+        let figs = scan(&path, &page).unwrap_or_else(|e| panic!("{file}: {e}"));
+        assert!(!figs.is_empty(), "No illustrations in {file}");
+        for fig in figs {
+            let vars = figure_vars(&path, &fig);
+            let figure = compile_with(&fig.code, &vars).unwrap_or_else(|diags| {
+                panic!("{file}:{} ({}): {diags:?}", fig.line, fig.slug)
+            });
+            let svg = svg::to_svg(&figure);
+            let (width, height) = dimensions(&svg);
+            let size = format!("{width}\t{height}");
+            let Some(helixexpr::Value::Text(hash)) =
+                digest.eval(&[helixexpr::Value::Text(svg.into())]).unwrap()
+            else {
+                panic!("Expected a SHA-256 digest");
             };
-            let drawn = svg::to_svg(&figure);
-            let there = &page[fig.region.clone()];
-            if there == drawn {
-                continue;
-            }
-            if !fill {
-                panic!(
-                    "{} 第 {} 行：图 `{}` 不是这段代码画出来的。\n{}\n\n\
-                     确认是有意的改动之后，用 `HXS_FILL=1 cargo test --test topics` 重出。",
-                    path.display(),
-                    fig.line,
-                    fig.slug,
-                    first_difference(there, &drawn)
-                );
-            }
-            rewrites.push((fig.region.clone(), drawn));
+            let row = format!("{file}\t{}\t{size}\t{hash}\n", fig.slug);
+            rows.push((row, format!("docs/{file}:{} ({})", fig.line, fig.slug)));
         }
-        if rewrites.is_empty() {
-            continue;
+    }
+    rows.sort_unstable();
+    if std::env::var("HXS_FILL").as_deref() == Ok("1") {
+        let mut actual = HEADER.to_string();
+        for (row, _) in rows {
+            actual.push_str(&row);
         }
-        let mut fresh = page.clone();
-        let changed = rewrites.len();
-        for (region, drawn) in rewrites.into_iter().rev() {
-            fresh.replace_range(region, &drawn);
-        }
-        std::fs::write(&path, &fresh)
-            .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        println!("{}：重出了 {changed} 张图", path.display());
+        std::fs::write(golden, actual).unwrap();
+        return;
+    }
+    let expected = read(&golden);
+    let mut lines = expected.split_inclusive('\n');
+    assert_eq!(
+        lines.next(),
+        Some(HEADER),
+        "Invalid header in {}",
+        golden.display()
+    );
+    for (row, location) in rows {
+        assert_eq!(
+            lines.next(),
+            Some(row.as_str()),
+            "{location}: illustration manifest differs. Review the drawing before using \
+             HXS_FILL=1 cargo test --test topics."
+        );
+    }
+    if let Some(stale) = lines.next() {
+        panic!("Unexpected illustration in {}: {stale}", golden.display());
     }
 }
 
@@ -386,36 +386,5 @@ fn parses_every_topic_figure() {
                     )
                 });
         }
-    }
-}
-
-/// The first line that differs, with a little context: a whole `<svg>` in a
-/// panic message is unreadable and hides the one line that moved.
-fn first_difference(there: &str, drawn: &str) -> String {
-    let a: Vec<&str> = there.lines().collect();
-    let b: Vec<&str> = drawn.lines().collect();
-    for i in 0..a.len().max(b.len()) {
-        let (x, y) = (
-            a.get(i).copied().unwrap_or("<没有这一行>"),
-            b.get(i).copied().unwrap_or("<没有这一行>"),
-        );
-        if x != y {
-            return format!(
-                "第 {} 行\n  页面里：{}\n  刚画的：{}",
-                i + 1,
-                clip(x),
-                clip(y)
-            );
-        }
-    }
-    "两边一样长，却比不相等（行尾的空白？）".to_string()
-}
-
-fn clip(line: &str) -> String {
-    let line = line.trim();
-    if line.chars().count() > 120 {
-        format!("{}…", line.chars().take(120).collect::<String>())
-    } else {
-        line.to_string()
     }
 }

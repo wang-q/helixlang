@@ -9,7 +9,7 @@
 `cargo run --locked --example hybrid` 生成同一份数据的矢量图和混合图，见[印刷尺寸](../INTEGRATIONS.md#局部栅格化与印刷尺寸)。
 
 沿用[专题测试](../../tests/topics.rs)的图稿与变量，调用 `compile_with` 得到 `Figure`。
-普通 SVG 逐字节比对。另用 `png::to_png`（倍率 1）、`pdf::to_pdf` 和开启文字轮廓的
+普通 SVG 与[插图清单](figures.md#更新页面和画廊)核对尺寸和摘要。另用 `png::to_png`（倍率 1）、`pdf::to_pdf` 和开启文字轮廓的
 `svg::to_svg_with_options` 写出同一份图，按图稿核对三个入口的报错。
 
 图元位置和次序见[几何回归测试](../../tests/audit_regressions.rs)，
@@ -43,7 +43,7 @@
 [柱状图](data-graphics.md#柱状图验收)、[折线图](data-graphics.md#折线图验收)、[面积图](data-graphics.md#面积图验收)和[分布与极坐标图](large-data-graphics.md#案例验收)共用以下步骤。各图的终端尺寸和读数见相应小节。
 
 1. 在空目录放入发行构建的 `hxs`、单份图稿和[配套的表格](figures.md#给图稿配表)。按表名传 `--data`，核对只用内置标准库即可作图。
-2. 逐字节比较 SVG 与文档插图，检查 HTML 内含相同的 SVG。核对默认两倍 PNG 的像素尺寸。用 `pdfinfo` 确认 PDF 只有一页，按 152.4 dpi 换算画幅。用 `pdftotext -raw` 提取文字，逐字比较非空白字符在 PDF 和 SVG 中的出现次数。
+2. 核对 SVG 的 SHA-256 与插图清单，检查 HTML 内含相同的 SVG。核对默认两倍 PNG 的像素尺寸。用 `pdfinfo` 确认 PDF 只有一页，按 152.4 dpi 换算画幅。用 `pdftotext -raw` 提取文字，逐字比较非空白字符在 PDF 和 SVG 中的出现次数。
 3. [构建站点](gallery.md#构建与核对)后，用 Firefox 和 Edge 从画廊进入编辑器，编译后返回原图。检查 TSV 内容、SVG 内部引用、源码联动和原尺寸下文字的边界与重叠。
 
 组图、科研图和统计图的[跨格式核对程序](plot-composition.md#跨格式核对)可直接运行。浏览器中量旋转文字时，先将[字框换算到画框坐标](plot-composition.md#画廊和浏览器)。

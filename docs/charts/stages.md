@@ -23,24 +23,6 @@ each zip_strict(range(0,4),["A","B","C","D"],@values) as [@i,@name,@v] {
 ```
 
 <!-- fig stage-conversion -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-205 -30 430 255" width="430" height="255">
-<rect x="-205" y="-30" width="430" height="255" rx="0" fill="#04060a"/>
-<path d="M -150 -0 L 150 -0 L 122.5 65 L -122.5 65 Z" fill="#3488b0" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<text x="0" y="38" textLength="40.11" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">81.7%</text>
-<path d="M -122.5 65 L 122.5 65 L 84.86 130 L -84.86 130 Z" fill="#287b84" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<text x="0" y="103" textLength="40.11" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">69.3%</text>
-<path d="M -84.86 130 L 84.86 130 L 57.11 195 L -57.11 195 Z" fill="#295179" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<text x="0" y="168" textLength="40.11" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="15" fill="#f2f7ff" text-anchor="middle">67.3%</text>
-<text x="-175" y="5.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">A</text>
-<text x="184" y="5.2" textLength="33.87" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">12000</text>
-<text x="-175" y="70.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">B</text>
-<text x="184" y="70.2" textLength="27.09" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">9800</text>
-<text x="-175" y="135.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">C</text>
-<text x="184" y="135.2" textLength="27.09" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">6789</text>
-<text x="-175" y="200.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">D</text>
-<text x="184" y="200.2" textLength="27.09" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">4569</text>
-</svg>
-<!-- /fig -->
 
 ## 从顶点向下展开
 
@@ -59,25 +41,6 @@ each zip_strict(@plot:layout:stage_bands(@v,280,42),slice(@v,1),range(1,6),
 ```
 
 <!-- fig stage-pyramid -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-165 -21 377 258" width="377" height="258">
-<rect x="-165" y="-21" width="377" height="258" rx="0" fill="#04060a"/>
-<path d="M 0 -0 L 0 -0 L 17.5 42 L -17.5 42 Z" fill="#ffbe72" stroke="#04060a" stroke-width="1.5" stroke-miterlimit="10"/>
-<path d="M 17.5 42 L 158 42" fill="none" stroke="#819bad" stroke-width="1" stroke-miterlimit="10"/>
-<text x="180" y="47.2" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">5</text>
-<path d="M -17.5 42 L 17.5 42 L 35 84 L -35 84 Z" fill="#ef8565" stroke="#04060a" stroke-width="1.5" stroke-miterlimit="10"/>
-<path d="M 35 84 L 158 84" fill="none" stroke="#819bad" stroke-width="1" stroke-miterlimit="10"/>
-<text x="180" y="89.2" textLength="13.55" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">10</text>
-<path d="M -35 84 L 35 84 L 70 126 L -70 126 Z" fill="#9f72c1" stroke="#04060a" stroke-width="1.5" stroke-miterlimit="10"/>
-<path d="M 70 126 L 158 126" fill="none" stroke="#819bad" stroke-width="1" stroke-miterlimit="10"/>
-<text x="180" y="131.2" textLength="13.55" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">20</text>
-<path d="M -70 126 L 70 126 L 87.5 168 L -87.5 168 Z" fill="#447fc0" stroke="#04060a" stroke-width="1.5" stroke-miterlimit="10"/>
-<path d="M 87.5 168 L 158 168" fill="none" stroke="#819bad" stroke-width="1" stroke-miterlimit="10"/>
-<text x="180" y="173.2" textLength="13.55" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">25</text>
-<path d="M -87.5 168 L 87.5 168 L 140 210 L -140 210 Z" fill="#1e927e" stroke="#04060a" stroke-width="1.5" stroke-miterlimit="10"/>
-<path d="M 140 210 L 158 210" fill="none" stroke="#819bad" stroke-width="1" stroke-miterlimit="10"/>
-<text x="180" y="215.2" textLength="13.55" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f2f7ff" text-anchor="middle">40</text>
-</svg>
-<!-- /fig -->
 
 ## 两站共用宽度
 
@@ -103,30 +66,3 @@ each zip_strict(range(0,5),["Visit","Browse","Interact","Order","Finish"]) as [@
 ```
 
 <!-- fig stage-mirror -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-260 -25 520 260" width="520" height="260">
-<rect x="-260" y="-25" width="520" height="260" rx="0" fill="#04060a"/>
-<path d="M -54 -0 L -190.36 -0 L -163.09 52 L -54 52 Z" fill="#4bb7d9" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M -54 52 L -163.09 52 L -135.82 104 L -54 104 Z" fill="#4bb7d9" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M -54 104 L -135.82 104 L -108.55 156 L -54 156 Z" fill="#4bb7d9" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M -54 156 L -108.55 156 L -81.27 208 L -54 208 Z" fill="#4bb7d9" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<text x="-230" y="5.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#4bb7d9" text-anchor="middle">500</text>
-<text x="-230" y="57.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#4bb7d9" text-anchor="middle">400</text>
-<text x="-230" y="109.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#4bb7d9" text-anchor="middle">300</text>
-<text x="-230" y="161.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#4bb7d9" text-anchor="middle">200</text>
-<text x="-230" y="213.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#4bb7d9" text-anchor="middle">100</text>
-<path d="M 54 -0 L 204 -0 L 168.55 52 L 54 52 Z" fill="#f8a65d" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 54 52 L 168.55 52 L 138.55 104 L 54 104 Z" fill="#f8a65d" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 54 104 L 138.55 104 L 116.73 156 L 54 156 Z" fill="#f8a65d" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<path d="M 54 156 L 116.73 156 L 94.91 208 L 54 208 Z" fill="#f8a65d" stroke="#04060a" stroke-width="2" stroke-miterlimit="10"/>
-<text x="230" y="5.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f8a65d" text-anchor="middle">550</text>
-<text x="230" y="57.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f8a65d" text-anchor="middle">420</text>
-<text x="230" y="109.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f8a65d" text-anchor="middle">310</text>
-<text x="230" y="161.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f8a65d" text-anchor="middle">230</text>
-<text x="230" y="213.2" textLength="20.32" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="13" fill="#f8a65d" text-anchor="middle">150</text>
-<text x="0" y="4.8" textLength="21.56" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Visit</text>
-<text x="0" y="56.8" textLength="39.2" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Browse</text>
-<text x="0" y="108.8" textLength="40.79" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Interact</text>
-<text x="0" y="160.8" textLength="30.17" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Order</text>
-<text x="0" y="212.8" textLength="31.25" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#f2f7ff" text-anchor="middle">Finish</text>
-</svg>
-<!-- /fig -->

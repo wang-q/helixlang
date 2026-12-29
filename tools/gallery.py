@@ -3,7 +3,7 @@
 
 Each guide and case study example has a figure. Specification chapters may also have
 standalone examples. Only code followed by a named figure enters the gallery.
-tests/topics.rs checks the SVGs and compiles the example in maintenance/figures.md
+tests/topics.rs checks the SVG digests and compiles the example in maintenance/figures.md
 separately. This script needs no Rust toolchain.
 
     $ python tools/gallery.py --src docs
@@ -17,13 +17,8 @@ import re
 import sys
 from pathlib import Path
 
-from figures import ILLUSTRATED, LONG_FENCE
+from figures import ILLUSTRATED, example_blocks, figure_table
 from handbook import ROOT, anchor, chapters, headings, title
-
-EXAMPLE = re.compile(
-    r"```hxs\r?\n(.*?)```(?:\s*<!-- fig ([\w.-]+) -->\r?\n(.*?)<!-- /fig -->)?", re.S
-)
-SCRIPT = re.compile(r"<script\b.*?</script>", re.S)
 
 DIRECTIVES = set("import draw each layer page".split())
 CONSTRUCTORS = set(
@@ -71,36 +66,6 @@ def statements_of(code):
         if name not in seen:
             seen.append(name)
     return seen
-
-
-def example_blocks(text, *, require_figures):
-    """Match each block with its own optional figure, keeping the source offset."""
-    text = LONG_FENCE.sub(lambda quote: " " * len(quote[0]), text)
-    blocks = list(EXAMPLE.finditer(text))
-    count = sum(m[2] is not None for m in blocks)
-    if (require_figures and count != len(blocks)) or not (
-        text.count("<!-- fig ") == count == text.count("<!-- /fig -->")
-    ):
-        raise ValueError(f"check figure markers, {len(blocks)} hxs blocks and {count} paired figures")
-    return blocks
-
-
-def figure_table(md, match):
-    """Use the table named directly above this block, or the optional page TSV."""
-    text, end = match.string, match.start()
-    start = text.rfind("\n", 0, max(0, end - 1)) + 1
-    marker = text[start:end].strip()
-    if marker.startswith("<!-- data"):
-        name = r"[A-Za-z_][A-Za-z_0-9]*"
-        table = re.fullmatch(rf"<!-- data (?:({name})/)?({name}) -->", marker)
-        if not table:
-            raise ValueError(f"invalid table marker: {marker}")
-        sidecar = md.parent / (table[1] or md.stem) / f"{table[2]}.tsv"
-    else:
-        sidecar = md.with_suffix(".tsv")
-        if not sidecar.is_file():
-            return None
-    return sidecar
 
 
 # Reserve the original numbers for examples now grouped into case studies.
@@ -162,7 +127,7 @@ def build(src):
         labels = set()
         current = 0
         for i, match in enumerate(figs, 1):
-            code, name, svg = match.groups()
+            code, name = match.groups()
             if name in labels:
                 problems.append(f"Duplicate figure in {md}: {name}")
                 continue
@@ -180,7 +145,6 @@ def build(src):
                 "name": title(section),
                 "section": md.relative_to(docs).as_posix() + "#" + anchor(section),
                 "code": body,
-                "svg": SCRIPT.sub("", svg).strip(),
                 "stmts": statements_of(body),
                 "lines": len(body.splitlines()),
             }

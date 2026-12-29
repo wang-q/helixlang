@@ -68,11 +68,11 @@ $ cargo test --locked --no-default-features --features png
 | SVG 的图元、公式、线型、填充、弧方向、空格与路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs) |
 | SVG 和 PDF 金样逐字节对照，图稿与 SVG 集合一致 | [golden](../../tests/golden.rs)、[pdf](../../tests/pdf.rs)、[金样目录](../../tests/golden/) |
 | 散点层的范围、倍率、裁切与像素数 | [混合导出测试](../../tests/scatter_export.rs)、[百万点读数](large-data-graphics.md#散点层的混合导出)、[浏览器像素](helixexpr.md#浏览器内存) |
-| 规范、图形指南和数据分析案例的插图标记、名称和 SVG 字节 | [topics](../../tests/topics.rs) |
+| 规范、图形指南和数据分析案例的插图标记、名称、尺寸和 SVG 摘要 | [topics](../../tests/topics.rs) |
 | 教程三件套、画布尺寸、独立示例和图稿摘录 | [tutorials](../../tests/tutorials.rs)、[parse](../../tests/parse.rs) |
 | TSV 类型、字段数、BOM、注释、批处理和输出目标 | [data](../../tests/data.rs)、[cli](../../tests/cli.rs)、[命令行入口](../../src/bin/hxs.rs) |
 
-图与代码的配对方式见[添加示例](figures.md#添加示例)。修改图稿后按[更新页面和画廊](figures.md#更新页面和画廊)重新生成 SVG 并核对差异。
+图与代码的配对方式见[添加示例](figures.md#添加示例)。修改图稿后按[更新页面和画廊](figures.md#更新页面和画廊)更新插图清单并核对差异。
 
 金样在 `tests/golden/` 和 `tests/golden/pdf/`，有意更新时在提交中写明原因。
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 import re
 import subprocess
-import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -20,27 +20,74 @@ SCRATCH = ROOT / "out" / "scratch"
 
 ILLUSTRATED = ("spec", "charts", "topics")
 
-# An illustration consists of a slug and one SVG.
-# The `xmlns` is what tells a figure apart from a placeholder shown in prose —
-# a section of the rules writes `<svg …>…</svg>` between the same markers to
-# explain them, and that must not count as a figure.
-FIGURE = re.compile(
-    r"<!-- fig (?P<slug>[A-Za-z0-9_-]+) -->\n"
-    r'(?P<svg><svg\b[^>]*xmlns="http://www\.w3\.org/2000/svg"[^>]*>.*?</svg>)\n'
-    r"<!-- /fig -->",
-    re.S,
-)
-
 # A fence long enough to hold a shorter one inside it (````text around ```hxs).
 # What it holds is an example about examples, not a figure, so it is dropped
 # before anything is read.
 LONG_FENCE = re.compile(r"^(`{4,})[^\n]*\n.*?^\1[ \t]*$", re.M | re.S)
-HXS_FENCE = re.compile(r"^```hxs[ \t]*$", re.M)
-FIG_MARK = re.compile(r"<!-- fig ([A-Za-z0-9_-]+) -->")
+EXAMPLE = re.compile(
+    r"^```hxs[ \t]*\r?\n(.*?)^```[ \t]*\r?$"
+    r"(?:\n(?:[ \t]*\r?\n)*<!-- fig ([A-Za-z0-9_.-]+) -->[ \t]*\r?$)?", re.M | re.S
+)
+
+
+def example_blocks(text, *, require_figures):
+    """Pair each named marker with the preceding block, keeping source offsets."""
+    text = LONG_FENCE.sub(lambda quote: " " * len(quote[0]), text)
+    blocks = list(EXAMPLE.finditer(text))
+    count = sum(m[2] is not None for m in blocks)
+    prose = EXAMPLE.sub("", text)
+    if (require_figures and count != len(blocks)) or re.search(
+        r"^[ \t]*(?:<!-- /?fig\b|<svg\b|```hxs[ \t]*\r?$)", prose, re.M
+    ):
+        raise ValueError(f"check figure markers, {len(blocks)} hxs blocks and {count} paired figures")
+    if len(re.findall(r"^[ \t]*<!-- data\b", prose, re.M)) != sum(
+        m[2] is not None and previous_line(m).startswith("<!-- data") for m in blocks
+    ):
+        raise ValueError("A table marker must directly precede an illustrated hxs block")
+    return blocks
+
+
+def previous_line(match):
+    text, end = match.string, match.start()
+    start = text.rfind("\n", 0, max(0, end - 1)) + 1
+    return text[start:end].strip()
+
+
+def figure_table(md, match):
+    """Use the table named directly above this block, or the optional page TSV."""
+    marker = previous_line(match)
+    if marker.startswith("<!-- data"):
+        name = r"[A-Za-z_][A-Za-z_0-9]*"
+        table = re.fullmatch(rf"<!-- data (?:({name})/)?({name}) -->", marker)
+        if not table:
+            raise ValueError(f"invalid table marker: {marker}")
+        sidecar = md.parent / (table[1] or md.stem) / f"{table[2]}.tsv"
+    else:
+        sidecar = md.with_suffix(".tsv")
+        if not sidecar.is_file():
+            return None
+    return sidecar
 
 
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
+
+
+def goldens(path=ROOT / "tests/golden/topics.tsv"):
+    """The reviewed canvas and SHA-256 of the complete UTF-8 output per example."""
+    header, *lines = read(path).splitlines()
+    if header != "file\tlabel\twidth\theight\tsha256":
+        raise ValueError(f"Invalid illustration header in {path}")
+    entries = {}
+    for line in lines:
+        file, label, width, height, digest = line.split("\t")
+        key = (file, label)
+        size = float(width), float(height)
+        if (key in entries or not all(math.isfinite(n) and n > 0 for n in size)
+                or not re.fullmatch("[a-f0-9]{64}", digest)):
+            raise ValueError(f"Invalid or duplicate illustration in {path}: {file} ({label})")
+        entries[key] = (*size, digest)
+    return entries
 
 
 def canvas(svg: str) -> tuple[float, float]:
@@ -75,54 +122,51 @@ def hxs_binary() -> Path | None:
     return None
 
 
-def compile_hxs(path: Path) -> str:
-    """Compile one `.hxs` and read back the SVG. The file itself is scratch."""
+def compile_hxs(path: Path, table: Path | None = None) -> str:
+    """Run the local compiler with the same optional table as the browser."""
     binary = hxs_binary()
     if binary is None:
-        raise SystemExit("没有编好的 hxs：先 cargo build")
-    SCRATCH.mkdir(parents=True, exist_ok=True)
-    svg_path = SCRATCH / (path.stem + ".svg")
-    done = subprocess.run(
-        [str(binary), str(path), "-o", str(svg_path)],
-        capture_output=True,
-        text=True,
-    )
+        raise SystemExit("Missing hxs executable. Run cargo build first.")
+    command = [binary, path, "--stdout"]
+    if table is not None:
+        command.extend(["--data", table])
+    done = subprocess.run(command, capture_output=True, encoding="utf-8")
     if done.returncode != 0:
-        sys.stderr.write(done.stdout + done.stderr)
-        raise SystemExit(f"{path} 编不过")
-    return read(svg_path)
+        raise SystemExit(f"{path}: {done.stdout}{done.stderr}")
+    return done.stdout
 
 
-def from_markdown(path: Path) -> list[tuple[str, str]]:
-    """Every figure on a Markdown page, in the order it appears.
+def compile_example(code: str, table: Path | None) -> str:
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "main.hxs"
+        path.write_bytes(code.encode("utf-8"))
+        return compile_hxs(path, table)
 
-    A figure belongs to the `hxs` block above it, so the page is read in those
-    blocks: everything from one fence to the next, take the first `fig` block in
-    it. That is also why a page can show the markers inside a ``text`` fence
-    without pretending to be a figure.
-    """
-    text = LONG_FENCE.sub("", read(path))
-    parts = HXS_FENCE.split(text)
-    found: list[tuple[str, str]] = []
-    for part in parts[1:]:
-        m = FIGURE.search(part)
-        if m:
-            found.append((m.group("slug"), m.group("svg")))
-        elif "<!-- fig " in part:
-            mark = FIG_MARK.search(part)
-            raise SystemExit(
-                f"{path}：图 `{mark.group(1) if mark else '?'}` 的标记在，"
-                "但中间不是一张 SVG（缺 xmlns？）"
-            )
-    if not found and "<!-- fig " in text:
-        raise SystemExit(f"{path}：有 `<!-- fig … -->`，但没有一个跟在 ```hxs 块后面")
+
+def from_markdown(path: Path, only=None) -> list[tuple[str, str]]:
+    """Compile the selected examples in page order, excluding standalone blocks."""
+    found = []
+    try:
+        blocks = example_blocks(read(path), require_figures=path.parent.name in ("charts", "topics"))
+        for block in blocks:
+            code, name = block.groups()
+            if name and (only is None or name in only):
+                try:
+                    svg = compile_example(code, figure_table(path, block))
+                except SystemExit as error:
+                    raise SystemExit(f"{path} ({name}): {error}") from error
+                found.append((name, svg))
+    except ValueError as error:
+        raise SystemExit(f"{path}: {error}") from error
     return found
 
 
-def as_figure(path: Path) -> list[tuple[str, str]]:
+def as_figure(path: Path, only=None) -> list[tuple[str, str]]:
     """Whatever the suffix is, give back (name, SVG) pairs."""
     if path.suffix == ".md":
-        return from_markdown(path)
+        return from_markdown(path, only)
+    if only is not None and path.stem not in only:
+        return []
     if path.suffix == ".hxs":
         return [(path.stem, compile_hxs(path))]
     if path.suffix == ".svg":

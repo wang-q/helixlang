@@ -30,6 +30,10 @@ $ python tools/package_wasm.py                          # 核对模板和金样�
 
 编号模板按 `extract.py` 的 `TARGETS` 排列。规范分册、图形指南和数据分析案例的带图示例用文件名和 `<!-- fig 名字 -->` 定位，
 没有配图的示例用能唯一匹配代码块的片段定位。改写示例后若匹配不到或匹配到多处，脚本会报错。
+随包的示例 SVG 用于离线核对。`--check` 直接比对 `tests/golden/topics.tsv` 中相应图稿的 SHA-256。
+新增模板或改变成图后，先更新[插图清单](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/figures.md#更新页面和画廊)并运行 `cargo build --locked --bin hxs`，
+再运行提取脚本。缺失或变化的 SVG 由本机编译器重画，摘要一致后才写入模板目录。
+
 新增模板放在表尾即可保留原编号。`templates/index.json` 的 `statements` 与画廊共用
 `tools/gallery.py` 的 `statements_of`，记录指令、绑定与图形构造函数。
 `tools/selftest.mjs` 还会检查索引，并按行号核对选项表与规范中的内容。

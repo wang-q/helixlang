@@ -47,7 +47,6 @@
   ].join("\n");
 
   var wasmModule = null;
-  var wasmModulePromise = null;
   var worker = null;
   var workerGeneration = 0;
   var workerReady = false;
@@ -191,35 +190,8 @@
     return typeof data === "string" ? data : JSON.stringify(data);
   }
 
-  function loadWasmModule() {
-    if (wasmModule) return Promise.resolve(wasmModule);
-    if (wasmModulePromise) return wasmModulePromise;
-    if (typeof WebAssembly === "undefined") {
-      return Promise.reject(new Error("WebAssembly is unavailable"));
-    }
-    if (location.protocol === "file:") {
-      return Promise.reject(new Error("Open the gallery over HTTP to load hxswasm.wasm"));
-    }
-
-    wasmModulePromise = fetch("hxswasm.wasm?v=__WASM_VERSION__")
-      .then(function (response) {
-        if (!response.ok) throw new Error("hxswasm.wasm returned " + response.status);
-        return response.arrayBuffer();
-      })
-      .then(function (bytes) { return WebAssembly.compile(bytes); })
-      .then(function (module) {
-        wasmModule = module;
-        return module;
-      })
-      .catch(function (error) {
-        wasmModulePromise = null;
-        throw error;
-      });
-    return wasmModulePromise;
-  }
-
   function compileTraced(text, data) {
-    return loadWasmModule().then(function (module) {
+    return window.HelixFigures.loadModule().then(function (module) {
       return new Promise(function (resolve, reject) {
         var traceWorker = new Worker("play-worker.js");
         var finished = false;
@@ -280,8 +252,9 @@
     setStatus("正在加载编译器…", "busy");
     metricsEl.textContent = "只取一次，之后全在本地跑";
 
-    loadWasmModule()
-      .then(function () {
+    window.HelixFigures.loadModule()
+      .then(function (module) {
+        wasmModule = module;
         ready = true;
         loading = false;
         startWorker();

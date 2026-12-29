@@ -42,9 +42,10 @@ svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 
 def collect(args: argparse.Namespace) -> list[tuple[str, str]]:
     cards: list[tuple[str, str]] = []
+    keep = {s.strip() for s in args.only.split(",") if s.strip()} if args.only else None
     if args.inputs:
         for raw in args.inputs:
-            for slug, svg in figures.as_figure(Path(raw)):
+            for slug, svg in figures.as_figure(Path(raw), keep):
                 cards.append((f"{Path(raw).stem}/{slug}", svg))
     else:
         docs = figures.ROOT / "docs"
@@ -57,11 +58,8 @@ def collect(args: argparse.Namespace) -> list[tuple[str, str]]:
         for path in sorted(pages, key=lambda p: p.stem):
             if path.name == "README.md":
                 continue
-            for slug, svg in figures.from_markdown(path):
+            for slug, svg in figures.from_markdown(path, keep):
                 cards.append((f"{path.stem}/{slug}", svg))
-    if args.only:
-        keep = {s.strip() for s in args.only.split(",") if s.strip()}
-        cards = [(s, v) for s, v in cards if s.rsplit("/", 1)[-1] in keep]
     if not cards:
         raise SystemExit("一张图都没有")
     return cards

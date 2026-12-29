@@ -1,5 +1,5 @@
-// 出处：docs/spec/nodes.md:972（图 label-jump）
-// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+// From docs/spec/nodes.md:607 (figure label-jump)
+// The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.
 draw rect([0, 0],[260, 150], fill="bg");
 2 as @a;
 draw circle([80, 75],40, text="c", font=16, fill="neutral", stroke="text_dim")

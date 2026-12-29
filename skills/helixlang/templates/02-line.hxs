@@ -1,5 +1,5 @@
-// 出处：docs/spec/arrows.md:316（图 tip-fill）
-// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+// From docs/spec/arrows.md:234 (figure tip-fill)
+// The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.
 draw rect([0, 0],[300, 190], fill="bg");
 draw line([40, 140],[140, 180],[240, 140], stroke="accent", fill="warm", width=2,
     arrow=tip("Stealth", length=26, width_ratio=1.2));

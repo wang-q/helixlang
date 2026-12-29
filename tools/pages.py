@@ -10,14 +10,14 @@ import tempfile
 
 import gallery
 import package_wasm
-from figures import ILLUSTRATED, canvas
+from figures import ILLUSTRATED, example_blocks, goldens
 from handbook import ROOT, chapters, validate_links
 
 
 PAGES = ROOT / "target/pages"
 
 
-def indexes(docs, pages):
+def indexes(docs, pages, golden=ROOT / "tests/golden/topics.tsv"):
     """Use the handbook's reading order and keep large illustrations out of search."""
     files = {}
     for topic, paths in [
@@ -34,19 +34,24 @@ def indexes(docs, pages):
             files[path] = topic
     validate_links(docs, files)
 
+    baselines = goldens(golden)
     catalog = []
     figures = {}
     for page in pages:
         for fig in page["figs"]:
-            width, height = canvas(fig["svg"])
+            key = (fig["section"].split("#")[0], fig["label"])
+            if key not in baselines:
+                raise ValueError(f"Missing illustration baseline: {key}")
+            width, height, _ = baselines.pop(key)
             item = dict(id=fig["id"], topic=page["title"], name=fig["name"], label=fig["label"],
                         source=fig["code"], section=fig["section"], slug=page["slug"],
                         width=width, height=height)
             if "table" in fig:
                 item["table"] = fig["table"]
             catalog.append(item)
-            key = (fig["section"].split("#")[0], fig["label"])
             figures[key] = fig["id"]
+    if baselines:
+        raise ValueError(f"Unused illustration baselines: {list(baselines)}")
 
     reference = {}
     for path, topic in files.items():
@@ -55,7 +60,7 @@ def indexes(docs, pages):
         if path.parent.name in ILLUSTRATED and path.name != "README.md":
             # The reader inserts both the source and the SVG at this location.
             pieces, start = [], 0
-            for block in gallery.example_blocks(text, require_figures=path.parent.name != "spec"):
+            for block in example_blocks(text, require_figures=path.parent.name != "spec"):
                 if not block[2]:
                     continue
                 figure = figures.pop((file, block[2]))
@@ -92,11 +97,6 @@ def build_site(dest):
         raise ValueError("\n".join(problems) or "No gallery examples found")
     catalog, reference = indexes(dest, pages)
     gallery.write_js(pages, total, dest / "gallery/data.js")
-    illustrations = dest / "figures"
-    illustrations.mkdir()
-    for page in pages:
-        for fig in page["figs"]:
-            (illustrations / (fig["id"] + ".svg")).write_bytes(fig["svg"].encode("utf-8"))
     for filename, data in [("catalog.json", catalog), ("reference.json", reference)]:
         body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         (dest / filename).write_bytes(body.encode("utf-8"))
@@ -112,8 +112,7 @@ def main():
         shutil.copyfile(wasm, editor / wasm.name)
         # Invalidate both browser caches when the bundled compiler changes.
         version = hashlib.sha256(wasm.read_bytes()).hexdigest()[:16]
-        for filename in ("index.html", "play.js"):
-            path = editor / filename
+        for path in (PAGES / "index.html", editor / "index.html", editor / "illustrations.js"):
             path.write_bytes(path.read_bytes().replace(b"__WASM_VERSION__", version.encode()))
         env = os.environ.copy()
         env.pop("HXS_WASM", None)

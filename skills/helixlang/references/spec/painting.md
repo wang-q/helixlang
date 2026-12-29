@@ -188,11 +188,6 @@ draw line([84,0],[114,60],[144,0], stroke="warm", width=10, join=["miter",2]);
 ```
 
 <!-- fig miter-bounds -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -71.18 154 76.18" width="154" height="76.18034">
-<path d="M 0 -0 L 30 -60 L 60 -0" fill="none" stroke="#73d9ff" stroke-width="10" stroke-miterlimit="10"/>
-<path d="M 84 -0 L 114 -60 L 144 -0" fill="none" stroke="#ffb861" stroke-width="10" stroke-miterlimit="2"/>
-</svg>
-<!-- /fig -->
 
 左边的尖角伸到纵坐标 `60 + 5√5`，比只加半个线宽高出约 6.18。右边的尖角超过上限，接头削平。
 用 [`--show-bounds`](output.md#检查画框) 可以分别查看两条路径的范围。

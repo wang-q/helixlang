@@ -1,5 +1,6 @@
 """Destination checks must run before export engines or writes."""
 
+from argparse import Namespace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -10,6 +11,22 @@ from unittest.mock import patch
 import svg2pdf
 import svg2png
 import preview
+
+
+class MarkdownTests(unittest.TestCase):
+    def test_preview_compiles_only_the_selected_source_and_table(self):
+        with TemporaryDirectory() as directory:
+            md = Path(directory) / "sample.md"
+            md.with_suffix("").mkdir()
+            table = md.with_suffix("") / "other.tsv"
+            table.write_text("x\n1\n", encoding="utf-8")
+            md.write_text("```hxs\nskip\n```\n<!-- fig first -->\n"
+                          "<!-- data other -->\n```hxs\nuse @other\n```\n<!-- fig next -->\n",
+                          encoding="utf-8")
+            with patch.object(preview.figures, "compile_example", return_value="<svg/>") as compile:
+                cards = preview.collect(Namespace(inputs=[str(md)], only="next"))
+            self.assertEqual(cards, [("sample/next", "<svg/>")])
+            compile.assert_called_once_with("use @other\n", table)
 
 
 class DestinationTests(unittest.TestCase):

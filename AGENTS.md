@@ -59,7 +59,7 @@
 
 ## 禁止
 
-- **不手改 `docs/spec/*.md`、`docs/charts/*.md` 或 `docs/topics/*.md` 里的 SVG**。`tests/topics.rs` 逐字节比，要重出就用 `HXS_FILL=1`。
+- **不在规范、图形指南或数据案例里手写生成的 SVG，不手改 `tests/golden/topics.tsv`**。图稿变动后用 `HXS_FILL=1` 更新插图清单并核对差异。
 - **不把临时产物混进提交**：`target/`、`out/`、`shots/`、临时脚本都不进；`ref/` 与 `.workbuddy/` 已忽略，不要 `-f` 加进来。
 - **不重写 Git 历史**，不删用户资产，除非用户明确要求。
 - **不为了"以后"加开关**：只加被要求的那一种能力。
@@ -93,7 +93,7 @@ $ python tools/svg2png.py figures/tree.hxs      # 2× PNG，调本机无头浏�
 $ python tools/svg2pdf.py figures/tree.hxs      # PDF，页面就是图的大小
 $ python tools/manual.py 147                    # 渲手册一页，画 ref/ 的图之前先看
 $ python tools/pages.py                         # 构建并核对在线手册、画廊、WASM 与技能包
-$ HXS_FILL=1 cargo test --test topics           # 将规范、图形指南和数据案例的插图写回页面
+$ HXS_FILL=1 cargo test --test topics           # 更新插图清单中的画布尺寸与 SVG 摘要
 ```
 
 自动检测失败时，先按[浏览器核对步骤](docs/maintenance/README.md#浏览器预览核对)检查实际安装方式和启动错误。Linux 上也要检查 Flatpak Edge 和 Firefox。报告具体的检测或启动结果，不据此断言本机没有浏览器。
@@ -132,8 +132,8 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ### 图与文档绑定
 
-- 规范、图形指南和数据案例的插图紧跟在对应的 `hxs` 块后。配对和编号规则见[添加示例](docs/maintenance/figures.md#添加示例)。
-- 新加一张卡先写空的一对 `<!-- fig 名字 -->` 与 `<!-- /fig -->`：少写收尾，测试会一路找到下下张图的收尾，把中间的块吞掉。
+- 规范、图形指南和数据案例的图名紧跟在对应的 `hxs` 块后。配对和编号规则见[添加示例](docs/maintenance/figures.md#添加示例)。
+- 新增图例只写一行 `<!-- fig 名字 -->`，下一段直接写正文。手册与画廊由浏览器按需生成插图。
 - `docs/tutorials/`、`figures/` 的 `.png` 由 `tools/svg2png.py` 从同一 stem 的 `.hxs` 生成，不单独保存别的版本。
 - 一个 PNG 只能有一个来源：默认走浏览器（读者所见）；`--engine resvg` 给没有桌面环境的机器，几何一致、字不一致，不要混着出。
 - 预览用 `tools/svg2pdf.py`，页面尺寸随引擎变，脚本生成的 PDF 不作金样。默认走浏览器；`--engine krilla` 顺带页面尺寸精确、中文是 CID。
@@ -186,10 +186,10 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 ## 测试约定
 
 - 每条能力一个测试文件（`tests/<name>.rs`），含正例、错例和一条真实图。
-- `tests/topics.rs` 编译 `docs/spec/*.md`、`docs/charts/*.md` 和 `docs/topics/*.md` 中带图的 `hxs` 块，逐字节比 SVG。
+- `tests/topics.rs` 编译 `docs/spec/*.md`、`docs/charts/*.md` 和 `docs/topics/*.md` 中带图的 `hxs` 块，按文章与图名核对画布尺寸和完整 SVG 的 SHA-256。
 - `tests/tutorials.rs` 管 `docs/tutorials/` 三件套（`.md` / `.hxs` / `.png`）的配对。
 - 原生写出端的金样在 `tests/golden/*.svg` 和 `tests/golden/pdf/*.pdf`：逐字节比，改基线时说明原因。
-- 行尾一律 LF：`.gitattributes` 写死了 `eol=lf`。改 `docs/` 的 python 脚本用 `newline="\n"`，否则整份文件写成 CRLF，而 `tests/topics.rs` 逐字节比图，报出来的是「两边一样长，却比不相等（行尾的空白？）」。
+- 行尾一律 LF：`.gitattributes` 写死了 `eol=lf`。改 `docs/` 的 python 脚本用 `newline="\n"`，保持 Markdown 和清单的换行一致。
 - `cargo test` 全绿才算完成。
 
 ## Git 工作流

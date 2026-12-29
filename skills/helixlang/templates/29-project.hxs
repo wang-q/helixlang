@@ -1,5 +1,5 @@
-// 出处：docs/spec/projection.md:71（图 cube）
-// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+// From docs/spec/projection.md:71 (figure cube)
+// The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.
 draw group(at=[80,80]) {
   draw project(mode="perspective", view=[24,-30,0], cull=true)
       | face(options(fill="#92c5de") | p([-40,-40,40]) | p([40,-40,40]) | p([40,40,40]) | p([-40,40,40]))

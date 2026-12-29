@@ -152,8 +152,11 @@ from math import ceil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
-import re, shutil, struct, subprocess
+import hashlib, re, shutil, struct, subprocess
+from figures import goldens
 from gallery import build
+
+baseline = goldens()
 
 pages, _, problems = build("docs")
 assert not problems, problems
@@ -183,8 +186,11 @@ for f in cases:
             result = subprocess.run(cmd + ["--profile", "-o", "out." + ext],
                                     cwd=root, capture_output=True, text=True, check=True)
         print(name, re.search(r"charged=(\d+)", result.stderr)[1])
-        svg = (root / "out.svg").read_text().strip()
-        assert svg == f["svg"] and svg in (root / "out.html").read_text(), name
+        raw = (root / "out.svg").read_bytes()
+        key = (f["section"].split("#")[0], name)
+        assert hashlib.sha256(raw).hexdigest() == baseline[key][2], name
+        svg = raw.decode("utf-8").strip()
+        assert svg in (root / "out.html").read_text(), name
         tree = ElementTree.fromstring(svg)
         w, h = (float(tree.attrib[k]) for k in ("width", "height"))
         assert struct.unpack(">II", (root / "out.png").read_bytes()[16:24]) == (ceil(w*2), ceil(h*2)), name
@@ -222,6 +228,6 @@ $ cargo test --locked --test survival --test lines_library --test terminal --tes
 [画廊测试](../../tools/test_gallery.py)核对图表分册和五份组图的次序。图表分册第 2 至 4 幅依次是对数误差带、分组柱和正弦曲线。
 按[站点构建步骤](gallery.md#构建与核对)启动本地服务。自动启动浏览器可参考[工作线程检查](../../tools/check_worker_memory.py)。
 
-1. 从打包后的画廊读取上述 63 项，传入每一项的程序和表。Firefox 和 Edge 各用一个工作线程，开启来源追踪，连续编译每幅图两次。每次都将 `plain_svg` 与原生 SVG 去掉首尾空白后比较。
+1. 从打包后的画廊读取上述 63 项，传入每一项的程序和表。Firefox 和 Edge 各用一个工作线程，开启来源追踪，连续编译每幅图两次。每次都按完整的 `plain_svg` 计算 SHA-256，与[插图清单](figures.md#更新页面和画廊)中的摘要比较。
 2. 将图放进页面，逐个读取文字的 `getBBox()`。用根 SVG 的 `getScreenCTM().inverse()` 左乘每段文字的 `getScreenCTM()`，变换字框的四个角。纵轴题名已经旋转，不能直接比较局部字框。
 3. 在画框坐标中，检查字框越界是否超过 0.1 个逻辑像素，任意两段文字在横纵两个方向的交叠是否都超过 0.5 个逻辑像素。Firefox 161 和 Edge 149 的基线各有 830 个字框，均未超出阈值。点与文字的相对位置、区域填色和标记方向仍要看整幅图。

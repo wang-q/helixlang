@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+- Render handbook and gallery examples in the browser as they scroll into
+  view. Markdown keeps the HXS source and figure name, with no embedded SVG.
 - Use a numeric axis `window` to zoom without dropping observations. Grouped
   bars, points, intervals and labels can share a fixed order across panels.
 - Keep crossings visible at high zoom. Clipped scatter plots skip offscreen

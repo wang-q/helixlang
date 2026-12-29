@@ -192,26 +192,6 @@ draw text([330,5],"6 kb", anchor="base_east", size=11);
 ```
 
 <!-- fig coverage -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -170 360 170" width="360" height="170">
-<rect x="0" y="-170" width="360" height="170" rx="0" fill="#04060a"/>
-<path d="M 30 -20 L 30 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 80 -20 L 80 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 130 -20 L 130 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 180 -20 L 180 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 230 -20 L 230 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 280 -20 L 280 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 330 -20 L 330 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 30 -20 L 330 -20" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 30 -60 L 330 -60" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 30 -100 L 330 -100" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 30 -140 L 330 -140" fill="none" stroke="#b3d9ff29" stroke-width="1" stroke-miterlimit="10"/>
-<path d="M 30 -30.4 L 80 -46 L 155 -114 L 180 -68 L 280 -36 L 330 -42" fill="none" stroke="#73d9ff" stroke-width="2" stroke-miterlimit="10"/>
-<circle cx="155" cy="-114" r="2" fill="#ffb861"/>
-<text x="155" y="-124" textLength="18.76" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="12" fill="#ffb861" text-anchor="middle">235</text>
-<text x="30" y="-5" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
-<text x="330" y="-5" textLength="20.16" lengthAdjust="spacing" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="end">6 kb</text>
-</svg>
-<!-- /fig -->
 
 第三行的位置是 2.5 kb，深度是 235 倍。峰顶与橙点都在 `[155,114]`。
 把 `@toPoint` 里的 0.4 改为 0.2，两者一起降到纵坐标 67。

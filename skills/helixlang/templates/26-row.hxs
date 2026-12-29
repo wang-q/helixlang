@@ -1,5 +1,5 @@
-// 出处：docs/spec/nodes.md:1380（图 slope-row）
-// golden 锁定：上游 tests/topics.rs 逐字节核对；同名 .svg 就是那张金样，逐字复制，未改一字。
+// From docs/spec/nodes.md:839 (figure slope-row)
+// The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.
 draw rect([0,0],[360,200], fill="bg");
 draw line([28,30],[336,30], arrow="end", stroke="text_dim");
 draw line([28,30],[28,185], arrow="end", stroke="text_dim");

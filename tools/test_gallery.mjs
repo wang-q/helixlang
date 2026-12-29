@@ -26,7 +26,9 @@ for (const name of ['play.js', 'data.js', 'compare-data.js', 'size-data.js']) {
 const compiler = file('hxswasm.wasm');
 const version = createHash('sha256').update(compiler).digest('hex').slice(0, 16);
 assert.ok(file('index.html').includes('play.js?v=' + version));
-assert.ok(file('play.js').includes('hxswasm.wasm?v=' + version));
+assert.ok(file('index.html').includes('illustrations.js?v=' + version));
+assert.ok(file('../index.html').includes('gallery/illustrations.js?v=' + version));
+assert.ok(file('illustrations.js').includes('hxswasm.wasm?v=' + version));
 const module = await WebAssembly.compile(compiler);
 const self = {};
 runInNewContext(file('play-worker.js').toString(), { self, performance, TextEncoder, TextDecoder });
@@ -46,6 +48,87 @@ function draw(text, data, traced = false) {
   const result = compile(text, data, traced);
   assert.ok(result.ok, JSON.stringify(result.diagnostics) + '\n' + text.slice(0, 280));
   return result;
+}
+
+// Observe a viewport change and a route change without browser automation.
+// The fake worker forwards compile requests to the real WASM exports above.
+{
+  const browser = {};
+  const requests = [], jobs = [];
+  let viewport, offline = true;
+  class IntersectionObserver {
+    constructor(callback) { viewport = callback; }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  class Worker {
+    constructor(url) { assert.equal(url.pathname, '/helixlang/gallery/play-worker.js'); }
+    postMessage(job) {
+      if (job.type === 'init') {
+        assert.ok(job.module instanceof WebAssembly.Module);
+        return this.onmessage({data: {type: 'ready'}});
+      }
+      jobs.push(job.id);
+      const out = compile(job.text, job.data ? JSON.parse(job.data) : undefined);
+      this.onmessage({data: {type: 'result', id: job.id, out}});
+    }
+  }
+  const fetch = async url => {
+    requests.push(String(url));
+    if (offline) return {ok: false, status: 503};
+    if (String(url).includes('missing.tsv')) return {ok: false, status: 404};
+    return {ok: true, arrayBuffer: () => compiler, text: () => 'x\n42\n'};
+  };
+  const script = 'https://example.org/helixlang/gallery/illustrations.js';
+  runInNewContext(file('illustrations.js').toString(), {
+    window: browser, document: {currentScript: {src: script}}, URL, fetch, Worker,
+    WebAssembly, IntersectionObserver, queueMicrotask
+  });
+  const images = browser.HelixFigures;
+  function watch(item) {
+    const node = {isConnected: true, setAttribute() {}, removeAttribute() {}, classList: {add() {}}};
+    images.watch(node, item, svg => { node.svg = svg; });
+    return node;
+  }
+  const reveal = (...nodes) => viewport(nodes.map(target => ({target, isIntersecting: true})));
+  const sample = {id: 't', source: 'each @rows as @r { draw circle([@r:x,0],1); }',
+                  table: 'topics/rows.tsv'};
+  const offlineA = watch(sample), offlineB = watch({...sample, id: 'offline'});
+  assert.deepEqual(requests, []);
+  reveal(offlineA, offlineB);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(offlineA.textContent, /503/);
+  assert.match(offlineB.textContent, /503/);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(jobs, []);
+  offline = false;
+  requests.length = 0;
+  images.clear();
+  const first = watch(sample), hidden = watch({id: 'hidden', code: 'draw circle([0,0],3);'});
+  assert.deepEqual(requests, []);
+  reveal(first);
+  const shared = await images.loadModule();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(requests.includes(script.replace('illustrations.js', 'hxswasm.wasm?v=' + version)));
+  assert.equal(requests.length, 2);
+  assert.deepEqual(jobs, ['t']);
+  assert.equal(first.svg, draw('draw circle([42,0],1);').svg);
+  images.clear();
+  const again = watch(sample);
+  const missing = watch({...sample, id: 'missing', table: 'missing.tsv'});
+  reveal(hidden, again, missing);
+  const bad = watch({id: 'invalid', code: 'draw syntax-error'});
+  const good = watch({id: 'inline', code: sample.source, data: {tables: {rows: 'x\n42\n'}}});
+  reveal(bad, good);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(shared, await images.loadModule());
+  assert.equal(requests.length, 3);
+  assert.deepEqual(jobs, ['t', 'invalid', 'inline']);
+  assert.equal(again.svg, first.svg);
+  assert.equal(good.svg, first.svg);
+  assert.match(missing.textContent, /missing\.tsv.*404/);
+  assert.match(bad.textContent, /invalid/);
 }
 
 const project = {entry: 'main.hxs', files: {}, tables: {rows: 'x\n3\n'}};
@@ -77,7 +160,7 @@ const grouped = panels.split('```hxs\n')[1].split('\n```')[0];
 const [pair, chart] = file('../INTEGRATIONS.md').toString()
   .split('### 点标记\n')[1].split('```hxs\n').slice(1, 3).map(block => block.split('\n```')[0]);
 const panelData = {tables: {groups: file('../topics/groups/groups.tsv').toString()}};
-const panelSvg = panels.split('<!-- fig grouped-panels -->\n')[1].split('<!-- /fig -->')[0];
+const panelSvg = draw(grouped, panelData).svg;
 assert.equal(draw(grouped, panelData, true).plain_svg, panelSvg);
 assert.equal(draw(grouped, {...panelData, entry: 'plot.hxs', files: {}}).svg, panelSvg);
 
@@ -146,7 +229,7 @@ const linked = 'import("plot.hxs") as @plot;\n' +
     .replace('group([circle([0,0],3,fill="accent")])', '@plot:geom:dot("accent",3)');
 const legendInput = {entry: 'main.hxs', files: {}};
 const legendSvg = draw(linked, undefined, true);
-assert.equal(legendSvg.plain_svg, legendPage.split('<!-- fig linked-legend -->\n')[1].split('<!-- /fig -->')[0]);
+assert.equal(legendSvg.plain_svg, draw(legendPage.split('```hxs\n')[1].split('\n```')[0]).svg);
 assert.deepEqual(Array.from(legendSvg.svg.matchAll(/data-hxs-line="(\d+)"/g), m => +m[1]).slice(-9),
   [6, 7, 7, 7, 8, 8, 6, 8, 8]);
 const missingLabel = linked.replace(',legend="A"', '');
@@ -529,13 +612,22 @@ for (const [source, input, cause] of [
 const loop = draw('each [1,2] as @xs | map(n => @n+1) as @r { draw circle([0,0],@r); }');
 assert.equal(loop.svg.match(/<circle /g)?.length, 2);
 
+const goldenText = readFileSync(new URL('../tests/golden/topics.tsv', import.meta.url), 'utf8');
+const digests = new Map(goldenText.trimEnd().split('\n').slice(1).map(row => {
+  const [path, label, , , hash] = row.split('\t');
+  return [path + '#' + label, hash];
+}));
 const blank = draw('each [] as @i {}').svg;
 let count = 0;
 for (const page of window.HELIX_DATA.pages) {
   for (const fig of page.figs) {
     assert.deepEqual(lintText(fig.code), [], fig.id);
     const res = draw(fig.code, fig.data, true);
-    assert.equal(res.plain_svg.trim(), fig.svg.trim(), fig.id);
+    assert.equal('svg' in fig, false, fig.id);
+    const key = fig.section.split('#')[0] + '#' + fig.label;
+    assert.equal(createHash('sha256').update(res.plain_svg).digest('hex'), digests.get(key), fig.id);
+    digests.delete(key);
+    assert.equal(res.plain_svg, draw(fig.code, fig.data).svg, fig.id);
     // Gallery examples put each file-level import on its own leading line.
     const imports = fig.code.match(/^(?:import\([^\n]+;\n)*/)[0];
     const body = fig.code.slice(imports.length);
@@ -546,6 +638,7 @@ for (const page of window.HELIX_DATA.pages) {
   }
 }
 assert.equal(count, window.HELIX_DATA.total);
+assert.equal(digests.size, 0);
 
 const pipeLabel = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'pipe-label');
 const symbols = window.HELIX_DATA.pages.flatMap(page => page.figs).find(fig => fig.label === 'standard-marks');

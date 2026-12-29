@@ -11,7 +11,7 @@ from pages import indexes
 
 
 class HandbookTests(unittest.TestCase):
-    def test_new_topic_needs_only_a_chapter_link_and_its_data(self):
+    def test_new_topic_needs_a_chapter_link_data_and_baseline(self):
         with TemporaryDirectory() as tmp:
             docs = Path(tmp) / "docs"
             source = Path(__file__).resolve().parents[1] / "docs"
@@ -20,7 +20,7 @@ class HandbookTests(unittest.TestCase):
             page = topics / "sample.md"
             page.write_text("# Samples\n\n## One row\n\n<!-- data other -->\n"
                             "```hxs\neach @other as @row { draw circle([@row:x,0],1); }\n```\n\n"
-                            '<!-- fig first -->\n<svg width="2" height="2"/>\n<!-- /fig -->\n',
+                            '<!-- fig first -->\n',
                             encoding="utf-8")
             self.assertRegex(str(build(topics)[2]), "Missing chapter.*sample.md")
             with (topics / "README.md").open("a", encoding="utf-8", newline="\n") as home:
@@ -32,9 +32,21 @@ class HandbookTests(unittest.TestCase):
             self.assertEqual(problems, [])
             self.assertEqual(pages[-1]["slug"], "sample")
             self.assertEqual(pages[-1]["figs"][0]["data"]["tables"], {"other": "x\n2\n"})
-            catalog, reference = indexes(docs, pages)
+            golden = Path(tmp) / "topics.tsv"
+            original = (source.parent / "tests/golden/topics.tsv").read_bytes()
+            golden.write_bytes(original)
+            with self.assertRaisesRegex(ValueError, "sample.md.*first"):
+                indexes(docs, pages, golden)
+            row = "topics/sample.md\tfirst\t2\t2\t" + "a" * 64 + "\n"
+            golden.write_bytes(original + row.encode())
+            catalog, reference = indexes(docs, pages, golden)
+            self.assertEqual((catalog[-1]["width"], catalog[-1]["height"]), (2, 2))
             self.assertEqual(catalog[-1]["section"], "topics/sample.md#one-row")
             self.assertIn("<!-- example sample-01 -->", reference["topics/sample.md"]["text"])
+            for invalid in (row + row, row + row.replace("first", "other"), row.replace("\t2\t", "\t0\t")):
+                golden.write_bytes(original + invalid.encode())
+                with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "sample.md"):
+                    indexes(docs, pages, golden)
 
     def test_chapters_must_be_listed_and_links_must_resolve(self):
         with TemporaryDirectory() as tmp:

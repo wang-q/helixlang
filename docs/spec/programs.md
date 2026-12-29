@@ -53,15 +53,6 @@ draw @plot:geom:barred("warm",10,18) | with(at=[150,28]);
 ```
 
 <!-- fig standard-marks -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -56 180 56" width="180" height="56">
-<rect x="0" y="-56" width="180" height="56" rx="0" fill="#04060a"/>
-<circle cx="30" cy="-28" r="10" fill="#73d9ff"/>
-<circle cx="90" cy="-28" r="10" fill="#ffb861"/>
-<path d="M 84 -28 L 96 -28" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-<circle cx="150" cy="-28" r="10" fill="#ffb861"/>
-<path d="M 132 -28 L 168 -28" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
-</svg>
-<!-- /fig -->
 
 三个圆的半径都是 10。中间的横线半长为 6，落在圆内。右侧横线半长为 18，两端各伸出圆外 8。
 

@@ -45,7 +45,7 @@ fn compare(body: &str, lib: &str, inline: &str, vars: &Vars) -> String {
     actual
 }
 
-fn linked_example() -> String {
+fn inline_legend() -> &'static str {
     include_str!("../docs/spec/chart.md")
         .split_once("## 复合图例\n")
         .unwrap()
@@ -56,24 +56,21 @@ fn linked_example() -> String {
         .split_once("\n```")
         .unwrap()
         .0
-        .replace(
-            r#"group([circle([0,0],3,fill="accent")])"#,
-            r#"@plot:geom:dot("accent",3)"#,
-        )
+}
+
+fn linked_example() -> String {
+    inline_legend().replace(
+        r#"group([circle([0,0],3,fill="accent")])"#,
+        r#"@plot:geom:dot("accent",3)"#,
+    )
 }
 
 #[test]
 fn linked_legend_uses_the_imported_mark_once_per_point_and_row() {
     let body = linked_example();
     let mapped = project(&body).unwrap();
-    let expected = include_str!("../docs/spec/chart.md")
-        .split_once("<!-- fig linked-legend -->\n")
-        .unwrap()
-        .1
-        .split_once("<!-- /fig -->")
-        .unwrap()
-        .0;
-    assert_eq!(svg::to_svg(mapped.figure()), expected);
+    let expected = helixlang::compile(inline_legend()).unwrap();
+    assert_eq!(svg::to_svg(mapped.figure()), svg::to_svg(&expected));
     let origins = mapped.origins();
     assert_eq!(
         origins[origins.len() - 9..]

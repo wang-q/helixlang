@@ -105,7 +105,17 @@ td { min-width: 7em; }
 td code { white-space: nowrap; }
 .reader img { display: block; height: auto; max-width: 100%; margin: 0 auto; border-radius: 5px; }
 figure { margin: 1.4em 0; padding: 0 0 12px; border-radius: 8px; border: 1px solid var(--line-2); }
-figure img { background: #04060a; }
+.illustration {
+  width: var(--figure-width);
+  aspect-ratio: var(--figure-ratio);
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 5px;
+  background: #04060a;
+}
+.illustration img { width: 100%; }
+.illustration[aria-busy] { background: var(--line-2); }
+.illustration.figure-error { width: auto; aspect-ratio: auto; padding: 0 16px; background: none; overflow-wrap: anywhere; }
 .reader figure pre { margin: 0 0 14px; border-width: 0 0 1px; border-radius: 8px 8px 0 0; }
 figcaption { padding: 0 16px; }
 @media (max-width: 920px) {
