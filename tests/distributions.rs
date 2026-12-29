@@ -177,6 +177,10 @@ fn density_uses_the_same_width_as_the_mixed_integer_and_float_bin_edges() {
 #[test]
 fn box_whiskers_cannot_pass_the_hinges() {
     for s in [
+        "9007199254740992.0 as @b; @plot:stat:boxplot([@b,@b,@b+2,@b+14]) as @q; @q:outliers==[@b+14]",
+        "9007199254740992.0 as @b; @plot:stat:boxplot([0.5,@b,@b,@b,@b+2,@b+4]) as @q; @q:outliers==[0.5,@b+4] and last(@q:five)==@b+2",
+        "@plot:stat:boxplot([880,880,880,860]) as @q; @q:five==[875,875,880,880,880] and @q:outliers==[860]",
+        "@plot:stat:boxplot([890,810,810,820]) as @q; @q:five==[810,810,815,837.5,837.5] and @q:outliers==[890]",
         "@plot:stat:boxplot([1,2,3,20]) as @q; @q:five==[1,1.75,2.5,7.25,7.25] and @q:outliers==[20]",
         "@plot:stat:boxplot([0,17,18,19]) as @q; @q:five==[12.75,12.75,17.5,18.25,19] and @q:outliers==[0]",
         "@plot:stat:boxplot([1,1,2,2,3,3,20,20]) as @q; @q:five==[1,1.75,2.5,7.25,7.25] and @q:outliers==[20,20]",

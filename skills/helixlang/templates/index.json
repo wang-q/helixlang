@@ -409,7 +409,7 @@
    "file": "templates/31-chart.hxs",
    "covers": "chart",
    "source": "docs/spec/chart.md",
-   "line": 422,
+   "line": 437,
    "lock": "golden",
    "statements": [
     "as",
@@ -422,7 +422,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1077,
+   "line": 1078,
    "lock": "spec",
    "statements": [
     "layer",

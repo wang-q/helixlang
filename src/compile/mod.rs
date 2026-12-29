@@ -29,6 +29,7 @@ use crate::{geom, parse, vars};
 pub use layout::bounds::bounds_of;
 use std::cell::Cell;
 use std::collections::BTreeMap;
+use std::num::NonZeroU32;
 use std::sync::Arc;
 
 /// The outputs of one HXS program. A drawing and a result can coexist.
@@ -128,7 +129,7 @@ pub fn execute_with_row(
         values: row,
     };
     let program = parse::prepare(src, vars, font, None, Some(row))?;
-    compile_stmts(program, vars, font, false).map(|(execution, _)| execution)
+    compile_stmts(program, vars, font, false, None).map(|(execution, _)| execution)
 }
 
 /// Run a program with typed inputs and a caller-supplied UI font.
@@ -187,12 +188,39 @@ impl WorkOptions<'_> {
         vars: &vars::Vars,
         font: &Font,
     ) -> Result<Execution, Vec<Diag>> {
-        let Self { limit, mut profile } = self;
+        CompileOptions {
+            work: self,
+            ..Default::default()
+        }
+        .execute(src, vars, font)
+    }
+}
+
+/// Per-execution settings for hosts that choose a scatter export resolution.
+#[derive(Default)]
+pub struct CompileOptions<'a> {
+    /// Work limit and optional profile for the entry and its libraries.
+    pub work: WorkOptions<'a>,
+    /// Pixels per logical unit for scatter series without an explicit `raster`.
+    /// Requires the `png` feature and at least one eligible series.
+    pub raster_scatter: Option<NonZeroU32>,
+}
+
+impl CompileOptions<'_> {
+    /// Run a single source, retaining the drawing and any expression result.
+    pub fn execute(
+        self,
+        src: &str,
+        vars: &vars::Vars,
+        font: &Font,
+    ) -> Result<Execution, Vec<Diag>> {
+        let WorkOptions { limit, mut profile } = self.work;
         if let Some(p) = profile.as_deref_mut() {
             *p = parse::WorkProfile::default();
         }
         let program = parse::with_work(src, vars, font, limit, profile)?;
-        compile_stmts(program, vars, font, false).map(|(execution, _)| execution)
+        compile_stmts(program, vars, font, false, self.raster_scatter)
+            .map(|(execution, _)| execution)
     }
 }
 
@@ -259,6 +287,7 @@ fn compile_stmts(
     vars: &vars::Vars,
     font: &Font,
     trace_sources: bool,
+    raster_scatter: Option<NonZeroU32>,
 ) -> Result<(Execution, Vec<SourceOrigin>), Vec<Diag>> {
     let parse::Program {
         stmts,
@@ -270,6 +299,7 @@ fn compile_stmts(
     let sources = SourceTables(lines);
     let mut compiler = Compiler {
         inputs: Some(vars),
+        raster_scatter,
         source_tables: Some(&sources),
         item_sources: trace_sources.then(Vec::new),
         ..Compiler::default()
@@ -318,6 +348,18 @@ fn compile_stmts(
         return Err(sources.remap(compiler.diags));
     }
     compiler.sort_depths();
+    if raster_scatter.is_some() && !compiler.has_raster {
+        return Err(vec![Diag {
+            line: 1,
+            col: 1,
+            msg: "No numeric scatter series to rasterize".into(),
+        }]);
+    }
+    #[cfg(feature = "png")]
+    if compiler.has_raster {
+        crate::png::check_scatter(&compiler.items, font)
+            .map_err(|diag| sources.remap(vec![diag]))?;
+    }
     let figure = Figure {
         items: compiler.items,
         names: compiler.names,
@@ -443,6 +485,8 @@ struct NamedPath {
 #[derive(Default)]
 struct Compiler<'a> {
     inputs: Option<&'a vars::Vars>,
+    raster_scatter: Option<NonZeroU32>,
+    has_raster: bool,
     column_rows: usize,
     repeating: bool,
     /// Actual placements, including repetitions on subpaths and in groups.

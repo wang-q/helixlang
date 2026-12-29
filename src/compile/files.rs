@@ -98,7 +98,26 @@ impl super::WorkOptions<'_> {
         resolve: impl FnMut(&str) -> Result<String, String>,
         read: impl FnMut(&str) -> Result<String, String>,
     ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
-        let Self { limit, mut profile } = self;
+        super::CompileOptions {
+            work: self,
+            ..Default::default()
+        }
+        .compile_with_loader(entry, text, vars, font, resolve, read)
+    }
+}
+
+impl super::CompileOptions<'_> {
+    /// Apply the same output and work settings to the entry and its imports.
+    pub fn compile_with_loader(
+        self,
+        entry: &str,
+        text: &str,
+        vars: &Vars,
+        font: &Font,
+        resolve: impl FnMut(&str) -> Result<String, String>,
+        read: impl FnMut(&str) -> Result<String, String>,
+    ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
+        let super::WorkOptions { limit, mut profile } = self.work;
         if let Some(p) = profile.as_deref_mut() {
             *p = crate::WorkProfile::default();
         }
@@ -119,7 +138,8 @@ impl super::WorkOptions<'_> {
             imports::prepare(&graph, vars, font, limit, profile)?
         };
         let (execution, origins) =
-            compile_stmts(program, vars, font, true).map_err(wrap)?;
+            compile_stmts(program, vars, font, true, self.raster_scatter)
+                .map_err(wrap)?;
         Ok(SourceMappedFigure { execution, origins })
     }
 }

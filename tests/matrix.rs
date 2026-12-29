@@ -5,6 +5,9 @@ const LIB: &str = "import('plot.hxs') as @plot;";
 #[test]
 fn correlations_and_common_scales() {
     for source in [
+        r#"[9007199254740992.0,9007199254740993,9007199254740994,9007199254740995] as @x;
+        @plot:scale:columns([@x,reverse(@x)],3)==[[0,1,2,3],[3,2,1,0]]
+        and abs(last(first(@plot:stat:cor([@x,[4,3,2,1]])))+1)<1e-12"#,
         r#"@plot:stat:cor([[1,2,3],[3,2,1],[1,0,1],[2,2,2]]) as @m;
         abs(item(first(@m),1)+1)<1e-10
         and abs(item(first(@m),2))<1e-10

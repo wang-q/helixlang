@@ -121,6 +121,10 @@ $ hxs figures/cube.hxs --terminal --cols 80 --rows 24
 $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 ```
 
+散点密集时，在一个系列上写 [`scatter(...,raster=2)`](docs/INTEGRATIONS.md#散点图的混合导出)，
+或用 `--raster-scatter 2` 为整幅图设置默认倍率。导出 SVG、HTML 或 PDF 时，
+选中的散点按两倍采样画成透明位图，坐标轴、图例样例和直线保留矢量轮廓。省略倍率时散点仍是矢量图形。
+
 用 `-s` 把 SVG 或 HTML 写到标准输出。标签含中文时，导出 PNG、PDF 或文字转路径的 SVG
 要用 `--font` 指定含相应字形的字体。另见[输出与字体](docs/spec/output.md)、
 [浏览器预览](docs/INTEGRATIONS.md#从-svg-生成预览)和[表格输入](docs/spec/data.md#用覆盖度图核对点数组)。

@@ -4,7 +4,12 @@ use tiny_skia::{self as sk, PathBuilder, Transform};
 
 mod effects;
 mod layers;
+mod scatter;
 pub use layers::{Layer, Raster, rasterize, render};
+pub(crate) use scatter::check as check_scatter;
+pub(super) use scatter::paint as paint_scatter;
+
+const MAX_PIXELS: u64 = 64 * 1024 * 1024;
 
 /// Render at a positive integer number of pixels per logical unit.
 /// Returns an error for invalid geometry, missing glyphs or oversized images.
@@ -89,6 +94,18 @@ struct Canvas<'a> {
     mask: Option<&'a sk::Mask>,
 }
 impl Canvas<'_> {
+    fn markers(
+        &mut self,
+        batch: &crate::ir::Markers,
+        font: &Font,
+        clip: super::ClipBounds,
+    ) -> Result<(), String> {
+        for path in clip.paths(batch, font) {
+            self.draw(&[path], font, clip)?;
+        }
+        Ok(())
+    }
+
     fn draw(
         &mut self,
         items: &[Item],
@@ -98,11 +115,7 @@ impl Canvas<'_> {
         let t = self.transform;
         for item in items {
             match item {
-                Item::Markers(batch) => {
-                    for path in clip.paths(batch, font) {
-                        self.draw(&[path], font, clip)?;
-                    }
-                }
+                Item::Markers(batch) => self.markers(batch, font, clip)?,
                 Item::Opacity { items, opacity, .. } => {
                     let mut buffer =
                         sk::Pixmap::new(self.pixels.width(), self.pixels.height())

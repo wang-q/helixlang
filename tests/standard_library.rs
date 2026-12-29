@@ -402,8 +402,173 @@ fn a_library_can_explain_a_failed_precondition_at_the_check_site() {
 }
 
 #[test]
-fn distribution_and_scale_diagnostics_name_the_first_invalid_input() {
+fn statistics_and_scale_diagnostics_name_the_first_invalid_input() {
     for (expr, file, wanted) in [
+        (
+            "@p:stat:linear([1,2],[1,2])",
+            "stat/regression",
+            vec!["at least three", "pairs"],
+        ),
+        (
+            "@p:stat:linear([1,1,1],[1,2,3])",
+            "stat/regression",
+            vec!["distinct", "x"],
+        ),
+        (
+            "@p:stat:linear([1,null,3],[1,2,null])",
+            "stat/regression",
+            vec!["row 2", "finite"],
+        ),
+        (
+            "@p:stat:linear([1,2,3],[1,2])",
+            "stat/regression",
+            vec!["equal", "length"],
+        ),
+        (
+            "@p:stat:linear_bands(@p:stat:linear([1,2,3],[1,2,3]),[1],0)",
+            "stat/regression",
+            vec!["positive", "critical"],
+        ),
+        (
+            "@p:stat:loess([1,2,3],[1,2,3],[1,1],1)",
+            "stat/regression",
+            vec!["grid", "increasing"],
+        ),
+        (
+            "@p:stat:loess([1,2,3],[1,2,3],[1],0.5)",
+            "stat/regression",
+            vec!["span", "three"],
+        ),
+        (
+            "@p:stat:loess([0,0,0],[1,2,3],[0],1)",
+            "stat/regression",
+            vec!["radius", "x=0"],
+        ),
+        (
+            "@p:stat:loess([1,2,3],[1,2,3],[2],1)",
+            "stat/regression",
+            vec!["positive weight", "x=2"],
+        ),
+        (
+            "@p:stat:agreement([1,2],[1,null])",
+            "stat/comparison",
+            vec!["finite", "item 2"],
+        ),
+        (
+            "@p:stat:agreement([1],[2])",
+            "stat/comparison",
+            vec!["at least two", "pairs"],
+        ),
+        (
+            "@p:stat:cor([[1,2],[3,null]])",
+            "stat/comparison",
+            vec!["column 2", "row 2"],
+        ),
+        (
+            "@p:stat:cor([[1,2],[3,4,5]])",
+            "stat/comparison",
+            vec!["column 2", "length"],
+        ),
+        (
+            "@p:scale:columns([[1,2],[3,4]],0)",
+            "stat/comparison",
+            vec!["positive", "size"],
+        ),
+        (
+            "@p:stat:regions([[1],[null]])",
+            "stat/comparison",
+            vec!["set 2", "null"],
+        ),
+        (
+            "@p:stat:contour_grid([[1,2],[null,4]],1,1)",
+            "stat/contours",
+            vec!["row 2", "column 1"],
+        ),
+        (
+            "@p:stat:contour_grid([[1,2],[3]],1,1)",
+            "stat/contours",
+            vec!["grid", "row 2"],
+        ),
+        (
+            "@p:stat:isoband([],2,1)",
+            "stat/contours",
+            vec!["lower", "upper"],
+        ),
+        (
+            "@p:stat:smooth_grid([[1],[2,3]])",
+            "stat/binning",
+            vec!["row 2", "width"],
+        ),
+        (
+            "@p:stat:smooth_grid([[1],[null]])",
+            "stat/binning",
+            vec!["row 2", "column 1"],
+        ),
+        (
+            "@p:stat:smooth_grid([[1.79e308,1.79e308,1.79e308]])",
+            "stat/binning",
+            vec!["Non-finite", "smoothed"],
+        ),
+        (
+            "@p:stat:hexbin([[1,2],[2]],1)",
+            "stat/binning",
+            vec!["item 2", "[x, y]"],
+        ),
+        (
+            "@p:stat:hexbin([],0)",
+            "stat/binning",
+            vec!["radius", "positive"],
+        ),
+        (
+            "@p:stat:hexbin([[1e308,1]],1)",
+            "stat/binning",
+            vec!["hexagon", "range"],
+        ),
+        (
+            "@p:geom:hexagon([2,null],1)",
+            "stat/binning",
+            vec!["center", "finite"],
+        ),
+        (
+            "@p:stat:km([[1,0],[2,2]])",
+            "stat/survival",
+            vec!["row 2", "0 or 1"],
+        ),
+        (
+            "@p:stat:km([[1]])",
+            "stat/survival",
+            vec!["row 1", "time", "event"],
+        ),
+        (
+            "@p:stat:risk([],[2,2])",
+            "stat/survival",
+            vec!["times", "increasing"],
+        ),
+        (
+            "@p:stat:risk(17,[2])",
+            "stat/survival",
+            vec!["array", "time", "risk"],
+        ),
+        (
+            "@p:stat:risk([1],[2])",
+            "stat/survival",
+            vec!["item 1", "time", "risk"],
+        ),
+        (
+            "@p:stat:risk([[['time',1],['risk',3]],[1,2]],[2])",
+            "stat/survival",
+            vec!["item 2", "time", "risk"],
+        ),
+        (
+            "@p:stat:risk([[['time',1],['risk',-1]]],[2])",
+            "stat/survival",
+            vec!["positive", "risk"],
+        ),
+        (
+            "@p:stat:stage_rates([1,null,3])",
+            "layout/groups",
+            vec!["item 2", "nonnegative"],
+        ),
         (
             "@p:stat:boxplot([0,3,null,4])",
             "stat/distribution",
@@ -506,5 +671,26 @@ fn distribution_and_scale_diagnostics_name_the_first_invalid_input() {
         for part in wanted {
             assert!(e.msg.contains(part), "{part}: {e}");
         }
+    }
+}
+
+#[test]
+fn ordinary_statistics_fit_the_browser_budget() {
+    for expression in [
+        "range(0,5000) as @x; @p:stat:linear(@x,@x) as @m; @m:slope==1",
+        "range(0,7000) as @x; abs(last(first(@p:stat:cor([@x,@x])))-1)<1e-12",
+        "range(0,10000) as @x; @p:stat:agreement(@x,reverse(@x)) as @a;
+            @a:bias==0 and @a:high>0",
+        "map(range(0,6500),i=>[@i%37,@i%31]) as @points;
+            sum(map(@p:stat:hexbin(@points,1),p=>last(@p)))==6500",
+    ] {
+        let src = format!("import('plot.hxs') as @p;{expression}");
+        let result = helixlang::WorkOptions {
+            limit: 1_000_000,
+            profile: None,
+        }
+        .execute(&src, &Vars::new(), Font::builtin())
+        .unwrap_or_else(|e| panic!("{expression}: {e:?}"));
+        assert_eq!(result.result, Some(Value::Bool(true)), "{expression}");
     }
 }

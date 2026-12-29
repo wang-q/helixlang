@@ -479,6 +479,17 @@ pub(super) fn option(
                 coordinates::position(b)?,
             ])))
         }
+        "raster" => {
+            let message = "`raster` requires a positive integer on a scatter series.";
+            let n = eval::number(value).map_err(|_| message)?;
+            if !matches!(owner, "scatter" | "options")
+                || !(1.0..=f64::from(u32::MAX)).contains(&n)
+                || n.fract() != 0.
+            {
+                return Err(message.into());
+            }
+            Some(ast::Value::Num(n))
+        }
         "columns" => {
             let message = "`columns` requires a positive integer on a group.";
             let n = eval::number(value).map_err(|_| message)?;

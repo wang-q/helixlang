@@ -99,6 +99,8 @@ $ python3 tools/gallery.py --check
 发起下一次编译时，若前一次仍在运行，页面会终止旧线程，用同一模块启动新线程。页面线程负责显示 SVG。
 工作线程用两个存根命名空间满足依赖带入的 `wasm-bindgen` 导入。编译过程只调用 C 接口。
 实例化或编译出错时，页面显示诊断。
+WASM 构建启用 `png`，可以在 SVG 中[只把散点画成位图](../spec/chart.md#只把散点画成位图)。
+在[浏览器复测](helixexpr.md#浏览器内存)中读取内嵌 PNG 的四角、重合点和透明边缘，核对方向和叠画顺序。
 
 [WASM 入口](../../skills/helixlang/maintain/wasm/src/lib.rs)按输入和源码追踪选用下列函数。
 

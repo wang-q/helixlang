@@ -575,6 +575,7 @@ draw circle(@f:at(10,0),4,fill="warm");
 `@plot:scale:feathers(65)` 返回 `[1,1,1]`，杆上有一面旗、一根长羽和一根短羽。
 
 `@plot:stat:contour_grid(rows,dx,dy)` 从原点向右、向上按两个正间距放置矩阵样本。至少两行两列，行长相同，读数有限。
+横纵跨度都须有限。整数间距对应的末端坐标超出有符号 64 位整数范围时，该轴用浮点数计算坐标。
 每格按左下到右上的对角线剖分，返回一组三角形，各顶点保留横坐标、纵坐标和原值。
 `@plot:stat:isolines(mesh,h)` 返回低于 h 和其余部分之间的线段，单点接触不画。
 `@plot:stat:isoband(mesh,lo,hi)` 返回下闭上开区间内的多边形，要求 lo 小于 hi。相邻多边形共边。上界处的平坦面归入下一档。
@@ -656,6 +657,11 @@ draw circle(@f:at(10,0),4,fill="warm");
 `@plot:stat:linear(xs,ys)` 拟合含截距的一元最小二乘直线。两列等长、有限，至少三行，横坐标至少有两个不同值。先以首行作原点，再用相对读数求均值和离差，减少大坐标相减时的精度损失。
 结果中的 `n`、`slope`、`intercept`、`sigma` 分别是样本数、斜率、截距和残差标准差。其余字段供预测与诊断使用，调用时传入完整结果。残差标准差 s 的平方等于残差平方和除以 n−2。
 
+样本与预测网格可混用整数和浮点数。相近的大整数先求相对位置，残差在中心化坐标中计算，
+求平方和前按最大残差的绝对值缩放。绝对拟合值和截距仍按浮点数返回。
+如果原始读数已在读表时舍入成相同的值，需要在制表阶段减去公共原点。
+检验方法见[换了单位或原点后读数改变](LESSONS.md#换了单位或原点后读数改变)。
+
 `@plot:stat:linear_bands(model,grid,critical)` 在非空、有限、严格递增的横坐标上返回一行一项的预测。临界值为有限正数，用两侧点态区间时按各组自由度 n−2 取 t 分位数。
 记 h 为 1/n 加上预测位置与横坐标均值之差的平方除以横坐标离差平方和。每项的 `x` 和 `fit` 是横坐标和拟合值。
 
@@ -673,7 +679,7 @@ draw circle(@f:at(10,0),4,fill="warm");
 
 `@plot:stat:loess(xs,ys,grid,span)` 返回与网格逐项对应的纵坐标。样本和网格沿用[线性回归](#线性回归与诊断)的要求。
 span 大于 0 且不超过 1。把 span 乘以样本数向下取整得到 k，至少为 3。在每个网格位置按横向距离排序，第 k 个距离给出半径。
-距离除以半径得到 u。当 u 小于 1 时权重为 (1−u³)³，其余为零。以当前位置为原点拟合加权直线，取局部截距为预测值。
+距离除以半径得到 u。当 u 小于 1 时权重为 (1−u³)³，其余为零。以当前位置为原点、半径为单位拟合加权直线，取局部截距为预测值。
 半径为零、正权重只覆盖一种横坐标或加权离差平方和为零时无法确定直线，报告错误。用[同一批点改变窗口](charts/loess.md#改变窗口大小)可以比较局部起伏。
 
 ### 二维密度与联合分布
@@ -960,6 +966,52 @@ fn plot(fig: &Figure) -> Result<Vec<u8>, String> {
 [图层接口](../src/render/png/layers.rs)还可用 `png::Layer::Image` 放置已有位图，
 用 `png::Layer::Group` 先合成一组图层再统一设置不透明度。
 每嵌套一层透明组，多分配一幅同尺寸画布。图像的插值、翻转和裁切见[位图与分页](#位图与分页)。
+
+### 散点图的混合导出
+
+同一张图里的密集散点可以画成位图，参考线、单独标出的点和轴上的文字仍可放大。
+把这段保存为 `cloud.hxs`。第一组有 4096 个点，第二组只有一个点。
+
+```hxs
+range(0,4096) as @rows;
+map(@rows,i=>(@i*73%1001)/10) as @x;
+map(@rows,i=>10+0.6*item(@x,@i)+((@i*@i+17*@i)%997)/50) as @y;
+draw rect([-42,-30],[496,272],fill="bg",stroke="none");
+draw chart([0,0],[480,260],x_axis=options(min=0,max=100),y_axis=options(min=0,max=100))
+    | scatter(x=@x,y=@y,r=1.5,fill=alpha("#6abaff",0.35),stroke="none",raster=2)
+    | line(x=[0,100],y=[20,80],stroke="text")
+    | scatter(x=[60],y=[88],r=4,fill="warm",stroke="none");
+```
+
+```console
+$ hxs cloud.hxs -o cloud.pdf
+$ hxs cloud.hxs -o cloud.svg
+$ hxs cloud.hxs --raster-scatter 3 -o both.pdf
+```
+
+前两条命令只把蓝色散点按两倍采样。白色直线在点的上方，右上方的橙色点保留圆形轮廓。
+第三条命令把橙色点按三倍采样，蓝色散点已有 `raster=2`，仍用两倍。
+需要逐点编辑时，去掉 `raster=2` 和命令行倍率。
+
+已有数值表时，把第一组的 `x=@x,y=@y` 改为 `data=@samples,x="x",y="y"`，删去前三行，
+运行 `hxs cloud.hxs --columns samples.tsv -o cloud.pdf`。两列读数须在图示的 0 至 100 之间。
+实际文件尺寸随点的分布和透明度而变，见[百万点对照](maintenance/large-data-graphics.md#散点层的混合导出)。
+
+Rust 调用方可以把同一个[默认倍率](spec/output.md#散点层的导出倍率)传给编译器。
+`src` 是上面的图稿。使用本地库时改用 `CompileOptions::compile_with_loader`，
+它和 `execute` 都通过 `work` 字段接受 [`WorkOptions`](#读取求值工作量)。
+
+```rust
+use helixlang::{CompileOptions, Font, Vars, pdf};
+use std::num::NonZeroU32;
+
+let options = CompileOptions {
+    raster_scatter: NonZeroU32::new(3),
+    ..Default::default()
+};
+let result = options.execute(src, &Vars::new(), Font::builtin()).unwrap();
+let bytes = pdf::to_pdf(&result.figure).unwrap();
+```
 
 ### 局部栅格化与印刷尺寸
 

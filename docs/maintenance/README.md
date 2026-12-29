@@ -67,6 +67,7 @@ $ cargo test --locked --no-default-features --features png
 | 字盒、字面、混排和折行 | [metrics](../../tests/metrics.rs)、[cut](../../tests/cut.rs)、[row](../../tests/row.rs) |
 | SVG 的图元、公式、线型、填充、弧方向、空格与路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs) |
 | SVG 和 PDF 金样逐字节对照，图稿与 SVG 集合一致 | [golden](../../tests/golden.rs)、[pdf](../../tests/pdf.rs)、[金样目录](../../tests/golden/) |
+| 散点层的范围、倍率、裁切与像素数 | [混合导出测试](../../tests/scatter_export.rs)、[百万点读数](large-data-graphics.md#散点层的混合导出)、[浏览器像素](helixexpr.md#浏览器内存) |
 | 规范、图形指南和数据分析案例的插图标记、名称和 SVG 字节 | [topics](../../tests/topics.rs) |
 | 教程三件套、画布尺寸、独立示例和图稿摘录 | [tutorials](../../tests/tutorials.rs)、[parse](../../tests/parse.rs) |
 | TSV 类型、字段数、BOM、注释、批处理和输出目标 | [data](../../tests/data.rs)、[cli](../../tests/cli.rs)、[命令行入口](../../src/bin/hxs.rs) |
@@ -110,6 +111,7 @@ $ python3 tools/gallery.py --check
 ```
 
 [特性检查](../../tools/check_features.py)核对命令行、最小库、带 PNG 的库和 WASM 的依赖。
+最小库不含 `tiny-skia` 和 `png`。WASM 使用这两项绘制散点位图，只有命令行构建引入 `clap`。
 [站点构建](gallery.md#构建与核对)检查文档链接、手册索引、画廊和独立技能包。最后一条命令用工作目录里的文档
 [核对画廊数据](gallery.md#重新生成数据从仓库根目录运行)。比较版本时固定数据、字体与输出尺寸，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 

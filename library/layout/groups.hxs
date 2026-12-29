@@ -3,8 +3,11 @@ import("../stat/distribution.hxs") as @dist;
 import("../position/points.hxs") as @dots;
 
 (xs=>{
-    filter([@xs],a=>count(@a)>1 and all(@a,x=>is_finite(@x) and @x>=0)) as [@values];
-    @values
+    if(is_list(@xs) and count(@xs)>1,@xs,fail("Expected at least two stage counts")) as @values;
+    if(all(@values,x=>is_finite(@x) and @x>=0),@values,{
+        first(filter_index(@values,x=>not is_finite(@x) or @x<0))+1 as @i;
+        fail(fmt("Expected a nonnegative finite stage count at item %(@i)"))
+    })
 }) as @counts;
 ((xs,width,step)=>{
     @counts(@xs) as @values;
@@ -19,8 +22,8 @@ import("../position/points.hxs") as @dots;
     })
 }) as @bands;
 (xs=>map(window(@counts(@xs),2),([a,b])=>if(@a==0,null,{
-    filter([@b/@a],v=>is_finite(@v)) as [@ratio];
-    @ratio
+    @b/@a as @ratio;
+    if(is_finite(@ratio),@ratio,fail("Non-finite stage conversion rate"))
 }))) as @rates;
 
 ((lengths,gap)=>{

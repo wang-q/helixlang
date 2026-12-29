@@ -41,6 +41,15 @@ impl ClipBounds {
     }
 
     fn paths(self, batch: &Markers, font: &Font) -> impl Iterator<Item = Item> {
+        self.visible(batch, font).map(|(i, _)| batch.at(i))
+    }
+
+    /// Retain input order and the intersection with the clip, if measuring one.
+    fn visible(
+        self,
+        batch: &Markers,
+        font: &Font,
+    ) -> impl Iterator<Item = (usize, Option<Bounds>)> {
         // One measurement for all copies of the same transformed outline.
         let outline = match (&batch.mark, self.0) {
             (MarkerKind::Outline(mark), Some(_)) => {
@@ -53,23 +62,26 @@ impl ClipBounds {
             .iter()
             .enumerate()
             .filter_map(move |(i, &p)| {
-                if let Some(view) = self.0 {
-                    let offsets = match &batch.mark {
-                        MarkerKind::Outline(_) => outline,
-                        MarkerKind::Circles(d) => {
-                            Some(Bounds::ORIGIN.grow(d.radius_at(i) + d.style.edge()))
-                        }
-                    };
-                    if let Some(b) = offsets
-                        && (p.x + b.max.x < view.min.x
-                            || p.x + b.min.x > view.max.x
-                            || p.y + b.max.y < view.min.y
-                            || p.y + b.min.y > view.max.y)
-                    {
-                        return None;
+                let Some(view) = self.0 else {
+                    return Some((i, None));
+                };
+                let bounds = match &batch.mark {
+                    MarkerKind::Outline(_) => outline.map(|b| Bounds {
+                        min: P::new(p.x + b.min.x, p.y + b.min.y),
+                        max: P::new(p.x + b.max.x, p.y + b.max.y),
+                    }),
+                    MarkerKind::Circles(d) => {
+                        Some(Bounds::point(p).grow(d.radius_at(i) + d.style.edge()))
                     }
-                }
-                Some(batch.at(i))
+                };
+                let Some(mut b) = bounds else {
+                    return Some((i, None));
+                };
+                b.min.x = b.min.x.max(view.min.x);
+                b.min.y = b.min.y.max(view.min.y);
+                b.max.x = b.max.x.min(view.max.x);
+                b.max.y = b.max.y.min(view.max.y);
+                (b.min.x <= b.max.x && b.min.y <= b.max.y).then_some((i, Some(b)))
             })
     }
 }

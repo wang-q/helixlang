@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
-use helixlang::{Font, Vars, WorkOptions, pdf, svg};
+use helixlang::{CompileOptions, Font, Vars, WorkOptions, pdf, svg};
 
 /// Run `.hxs` programs, print final values and render drawings.
 #[derive(Parser)]
@@ -75,6 +75,11 @@ struct Cli {
     /// Pixels per logical unit for PNG output (default 2).
     #[arg(long,value_parser=clap::value_parser!(u32).range(1..))]
     scale: Option<u32>,
+
+    /// Embed numeric scatter series as images in SVG, HTML or PDF.
+    /// N is pixels per logical unit. A series' own `raster` value takes priority.
+    #[arg(long, value_name = "N", conflicts_with_all = ["terminal","png","scale"])]
+    raster_scatter: Option<std::num::NonZeroU32>,
 
     /// Set the PDF document title.
     #[arg(long)]
@@ -273,6 +278,17 @@ fn write_output(
 /// Compiles one source. Compiler diagnostics use `file:line:col`; PDF export
 /// errors also name the source so a batch says which figure failed.
 fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
+    let path = destination(input, cli.out.as_deref(), ext);
+    let extension = path.extension().and_then(|e| e.to_str());
+    if cli.raster_scatter.is_some()
+        && !extension.is_some_and(|ext| {
+            ["svg", "html", "pdf"]
+                .iter()
+                .any(|format| ext.eq_ignore_ascii_case(format))
+        })
+    {
+        return Err("`--raster-scatter` requires SVG, HTML or PDF output".into());
+    }
     let src =
         fs::read_to_string(input).map_err(|e| format!("{}: {e}", input.display()))?;
     let font = faces(cli)?;
@@ -294,9 +310,12 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
         )
     };
     let mut profile = cli.profile.then(helixlang::WorkProfile::default);
-    let work = WorkOptions {
-        limit: cli.work_limit,
-        profile: profile.as_mut(),
+    let options = CompileOptions {
+        work: WorkOptions {
+            limit: cli.work_limit,
+            profile: profile.as_mut(),
+        },
+        raster_scatter: cli.raster_scatter,
     };
     let run = if has_imports {
         let entry = input.canonicalize().map_err(|e| e.to_string())?;
@@ -305,42 +324,43 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             .file_name()
             .and_then(|s| s.to_str())
             .ok_or("Expected a UTF-8 entry name")?;
-        work.compile_with_loader(
-            name,
-            &src,
-            &vars,
-            &font,
-            |id| {
-                let path = root
-                    .join(id)
-                    .canonicalize()
-                    .map_err(|e| format!("{id}: {e}"))?;
-                let relative = path
-                    .strip_prefix(root)
-                    .map_err(|_| format!("Import outside project: {id}"))?;
-                Ok(relative
-                    .to_str()
-                    .ok_or("Expected a UTF-8 library path")?
-                    .replace(std::path::MAIN_SEPARATOR, "/"))
-            },
-            |id| {
-                let path = root.join(id);
-                let source =
-                    fs::read_to_string(&path).map_err(|e| format!("{id}: {e}"))?;
-                sources.push(path);
-                Ok(source)
-            },
-        )
-        .map_err(|errors| {
-            errors
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join("\n")
-        })
-        .map(|mapped| mapped.into_execution())
+        options
+            .compile_with_loader(
+                name,
+                &src,
+                &vars,
+                &font,
+                |id| {
+                    let path = root
+                        .join(id)
+                        .canonicalize()
+                        .map_err(|e| format!("{id}: {e}"))?;
+                    let relative = path
+                        .strip_prefix(root)
+                        .map_err(|_| format!("Import outside project: {id}"))?;
+                    Ok(relative
+                        .to_str()
+                        .ok_or("Expected a UTF-8 library path")?
+                        .replace(std::path::MAIN_SEPARATOR, "/"))
+                },
+                |id| {
+                    let path = root.join(id);
+                    let source =
+                        fs::read_to_string(&path).map_err(|e| format!("{id}: {e}"))?;
+                    sources.push(path);
+                    Ok(source)
+                },
+            )
+            .map_err(|errors| {
+                errors
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            })
+            .map(|mapped| mapped.into_execution())
     } else {
-        work.execute(&src, &vars, &font).map_err(|diags| {
+        options.execute(&src, &vars, &font).map_err(|diags| {
             diags
                 .iter()
                 .map(|d| format!("{}:{}", input.display(), d))
@@ -385,8 +405,6 @@ fn one(input: &Path, cli: &Cli, ext: &str) -> Result<Report, String> {
             )
         })?
     };
-    let path = destination(input, cli.out.as_deref(), ext);
-    let extension = path.extension().and_then(|e| e.to_str());
     let pdf_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     let png_out = extension.is_some_and(|e| e.eq_ignore_ascii_case("png"));
     if cli.svg_alt.is_some()

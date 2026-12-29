@@ -185,6 +185,12 @@ directly from the two columns. The
 [mixed TSV example](docs/INTEGRATIONS.md#从一张混合长表绘制分组散点) streams
 three named partitions to temporary files before calling `hxs`.
 
+To keep dense scatter plots small in SVG, HTML and PDF, use
+[`scatter(..., raster=2)`](docs/INTEGRATIONS.md#散点图的混合导出) for one series
+or `--raster-scatter 2` for the whole figure. Each selected series becomes a
+transparent image at two pixels per logical unit. Axes, legend samples and
+lines stay sharp when zooming. Output is vector by default.
+
 ## Export a figure
 
 Run these examples from the repository root.

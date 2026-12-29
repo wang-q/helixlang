@@ -1,36 +1,58 @@
+import("../data/difference.hxs") as @delta;
+
 // Limits for individual paired differences, in the order A minus B.
 ((a,b)=>{
+    if(is_list(@a) and is_list(@b) and count(@a)==count(@b) and count(@a)>=2,
+        count(@a),fail("Agreement requires arrays of equal length with at least two pairs")) as @n;
     map(zip_strict(@a,@b),([x,y])=>{
-        filter([@x],v=>is_finite(@v) and is_finite(@y)) as [@left];
-        if((@left<0)==(@y<0),@left-@y,float(@left)-@y) as @d;
-        filter([@d],v=>is_finite(@v)) as [@difference];
-        [@left/2+@y/2,@difference]
+        if(is_finite(@x) and is_finite(@y),{
+            // Preserve an exact integer difference whenever subtraction cannot overflow.
+            if(is_int(@x) and is_int(@y) and (@x<0)==(@y<0),@x-@y,
+                if(is_int(@y) and float(@y)!=@y,@delta(@x,@y),sum([@x,-float(@y)])))
+        },fail("Expected two finite measurements")) as @d;
+        if(is_finite(@d),[mean([@x,@y]),@d],fail("Non-finite paired difference"))
     }) as @points;
-    filter([count(@points)],n=>@n>=2) as [@n];
     map(@points,p=>last(@p)) as @diff;
     mean(@diff) as @bias;
-    1.96*sqrt(sum(map(@diff,d=>(@d-@bias)*(@d-@bias)))/(@n-1)) as @width;
-    filter([@width],w=>is_finite(@bias-@w) and is_finite(@bias+@w)) as [@d];
-    [["points",@points],["bias",@bias],["low",@bias-@d],
-        ["high",@bias+@d]]
+    // Center before scaling. The rounded mean may itself miss a low bit.
+    // The bias is a float. Compensated summation keeps integer residuals.
+    map(@diff,d=>sum([@d,-@bias])) as @offsets;
+    mean(@offsets) as @correction;
+    map(@offsets,d=>@d-@correction) as @errors;
+    max(map(@errors,d=>abs(@d))) as @scale;
+    if(@scale==0,0,{
+        map(@errors,d=>@d/@scale) as @unit;
+        @scale*(1.96*sqrt(sum(map(@unit,v=>@v*@v))/(@n-1)))
+    }) as @width;
+    if(is_finite(@bias-@width) and is_finite(@bias+@width),
+        [["points",@points],["bias",@bias],["low",@bias-@width],["high",@bias+@width]],
+        fail("Non-finite limits of agreement. Use relative values"))
 }) as @limits;
 
 // Rescale each column to a unit interval before centering to avoid overflow.
 (cols=>{
-    filter([@cols],a=>count(@a)>=2 and count(first(@a))>=2 and all(@a,c=>
-        count(@c)==count(first(@a)) and all(@c,v=>is_finite(@v)))) as [@values];
-    map(@values,c=>{
+    if(is_list(@cols) and count(@cols)>=2 and is_list(first(@cols)) and count(first(@cols))>=2,
+        count(first(@cols)),fail("Expected at least two columns with at least two rows")) as @n;
+    map(zip_strict(range(1,count(@cols)+1),@cols),([j,col])=>{
+        if(is_list(@col) and count(@col)==@n,@col,
+            fail(fmt("Expected column %(@j) to have length %(@n)"))) as @values;
+        if(all(@values,v=>is_finite(@v)),@values,{
+            first(filter_index(@values,v=>not is_finite(@v)))+1 as @i;
+            fail(fmt("Expected a finite number in column %(@j) at row %(@i)"))
+        }) as @c;
         min(@c) as @lo;
         max(@c) as @hi;
-        // Subtract nearby integers before converting them to floating point.
-        (v=>if(@lo<0 and @v>=0,float(@v)-@lo,@v-@lo)) as @delta;
-        @delta(@hi) as @span;
-        if(@span==0,map(@c,v=>0.5),map(@c,v=>if(is_finite(@span),
-            @delta(@v)/@span,(@v/2-@lo/2)/(@hi/2-@lo/2))))
+        @delta(@hi,@lo) as @span;
+        if(@span==0,map(@c,v=>0.5),
+            if(@lo>= -9007199254740992 and @hi<=9007199254740992,
+                map(@c,v=>(float(@v)-@lo)/@span),
+                if(is_finite(@span),map(@c,v=>@delta(@v,@lo)/@span),
+                    map(@c,v=>(@v/2-@lo/2)/(@hi/2-@lo/2)))))
     })
 }) as @columns;
 ((cols,size)=>{
-    filter([@size],v=>is_finite(@v) and @v>0) as [@side];
+    if(is_finite(@size) and @size>0,@size,
+        fail("Expected a positive finite column scale size")) as @side;
     map(@columns(@cols),c=>map(@c,v=>@v*@side))
 }) as @scale;
 (cols=>{
@@ -46,10 +68,14 @@
 
 // Tag each member once per set, then count equal lists of set indices.
 (sets=>{
-    filter([@sets],xs=>count(@xs)>=2 and all(@xs,s=>is_list(@s)
-        and all(@s,v=>is_null(@v)==false))) as [@groups];
-    flat_map(zip_strict(range(0,count(@groups)),@groups),([i,s])=>
-        map(unique(@s),v=>[@v,@i])) as @pairs;
+    if(is_list(@sets) and count(@sets)>=2,@sets,fail("Expected at least two sets")) as @groups;
+    flat_map(zip_strict(range(0,count(@groups)),@groups),([i,s])=>{
+        if(is_list(@s) and all(@s,v=>not is_null(@v)),unique(@s),{
+            @i+1 as @n;
+            fail(fmt("Expected set %(@n) to be an array without null members"))
+        }) as @members;
+        map(@members,v=>[@v,@i])
+    }) as @pairs;
     collect_by(@pairs,p=>first(@p))
         | map(g=>map(last(@g),p=>last(@p)))
         | frequency()

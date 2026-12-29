@@ -38,7 +38,7 @@ fn paint(
     if !bounds.is_finite()
         || width == 0
         || height == 0
-        || u64::from(width) * u64::from(height) > 64 * 1024 * 1024
+        || u64::from(width) * u64::from(height) > MAX_PIXELS
     {
         return Err(
             "PNG writer: invalid dimensions or image exceeds 64 megapixels".into(),
@@ -223,7 +223,7 @@ impl Layer<'_> {
 }
 
 impl Raster {
-    fn new(bounds: Bounds, pixels: sk::Pixmap) -> Self {
+    pub(super) fn new(bounds: Bounds, pixels: sk::Pixmap) -> Self {
         Self {
             bounds,
             pixels,
@@ -241,7 +241,7 @@ impl Raster {
     ) -> Result<Self, String> {
         rect(bounds)?;
         let len = u64::from(width) * u64::from(height);
-        if len == 0 || len > 64 * 1024 * 1024 || rgba.len() != len as usize * 4 {
+        if len == 0 || len > MAX_PIXELS || rgba.len() != len as usize * 4 {
             return Err("PNG writer: invalid raster size or RGBA length".into());
         }
         let mut image =

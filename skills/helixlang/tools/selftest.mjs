@@ -72,6 +72,9 @@ const mixed = compiler.compile('draw circle([0,0],2); null');
 say(pure.ok && !pure.has_drawing && pure.result?.type === 'int' && pure.result.text === '11'
   && mixed.ok && mixed.has_drawing && mixed.result?.type === 'null' && mixed.svg.includes('<circle')
   && compiler.compile('null;').result === null, 'Program results and drawings');
+const cloud = compiler.compile("draw chart([0,0],[150,90]) | scatter(x=[1,2,3],y=[2,3,1],raster=2); draw text([0,110],'Sites');");
+say(cloud.ok && cloud.svg.includes('data:image/png;base64,') && cloud.svg.includes('Sites'),
+  'Embedded scatter images retain vector labels');
 const heads = compiler.compile('tip("Stealth", angle=60, side=@n) as @head; draw line([0,0],[80,0], arrow=@head | with(at="both"));',
   { vars: { n: 10 } });
 const both = compiler.compile('draw line([0,0],[80,0], arrow=tip("Stealth", at="both", angle=60, side=10));');

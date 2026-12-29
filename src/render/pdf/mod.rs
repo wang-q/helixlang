@@ -378,6 +378,18 @@ impl Ctx<'_> {
     fn item(&mut self, item: &Item, clip: super::ClipBounds) -> Result<(), String> {
         match item {
             Item::Markers(batch) => {
+                #[cfg(feature = "png")]
+                if let Some(scale) = batch.raster_scale() {
+                    if let Some(image) = crate::png::paint_scatter(
+                        batch,
+                        &self.fonts.figure_font,
+                        clip,
+                        scale,
+                    )? {
+                        insert_image(&image, self)?;
+                    }
+                    return Ok(());
+                }
                 for path in clip.paths(batch, &self.fonts.figure_font) {
                     self.item(&path, clip)?;
                 }
@@ -627,37 +639,29 @@ fn insert_images(
     ctx: &mut Ctx,
 ) -> Result<(), String> {
     for (_, r) in images.iter().filter(|(i, _)| *i == index) {
-        let mut rgb = Vec::with_capacity(r.pixels.pixels().len() * 3);
-        let mut alpha = Vec::with_capacity(r.pixels.pixels().len());
-        for p in r.pixels.pixels() {
-            let c = p.demultiply();
-            rgb.extend([c.red(), c.green(), c.blue()]);
-            alpha.push(c.alpha());
-        }
-        let id = ctx.refs.alloc();
-        let name = format!("Im{}", ctx.resources.xobjects.len());
-        let mask = alpha.iter().any(|&a| a != 255).then(|| ctx.refs.alloc());
-        let w = r.pixels.width() as i32;
-        let h = r.pixels.height() as i32;
-        if let Some(m) = mask {
-            let encoded = compressed_image(&alpha)?;
-            let mut image = ctx
-                .pdf
-                .image_xobject(m, encoded.as_deref().unwrap_or(&alpha));
-            if encoded.is_some() {
-                image.filter(pdf_writer::Filter::FlateDecode);
-            }
-            image
-                .width(w)
-                .height(h)
-                .bits_per_component(8)
-                .interpolate(r.smooth);
-            image.color_space().device_gray();
-        }
-        let encoded = compressed_image(&rgb)?;
+        insert_image(r, ctx)?;
+    }
+    Ok(())
+}
+#[cfg(feature = "png")]
+fn insert_image(r: &crate::png::Raster, ctx: &mut Ctx) -> Result<(), String> {
+    let mut rgb = Vec::with_capacity(r.pixels.pixels().len() * 3);
+    let mut alpha = Vec::with_capacity(r.pixels.pixels().len());
+    for p in r.pixels.pixels() {
+        let c = p.demultiply();
+        rgb.extend([c.red(), c.green(), c.blue()]);
+        alpha.push(c.alpha());
+    }
+    let id = ctx.refs.alloc();
+    let name = format!("Im{}", ctx.resources.xobjects.len());
+    let mask = alpha.iter().any(|&a| a != 255).then(|| ctx.refs.alloc());
+    let w = r.pixels.width() as i32;
+    let h = r.pixels.height() as i32;
+    if let Some(m) = mask {
+        let encoded = compressed_image(&alpha)?;
         let mut image = ctx
             .pdf
-            .image_xobject(id, encoded.as_deref().unwrap_or(&rgb));
+            .image_xobject(m, encoded.as_deref().unwrap_or(&alpha));
         if encoded.is_some() {
             image.filter(pdf_writer::Filter::FlateDecode);
         }
@@ -666,29 +670,42 @@ fn insert_images(
             .height(h)
             .bits_per_component(8)
             .interpolate(r.smooth);
-        image.color_space().device_rgb();
-        if let Some(m) = mask {
-            image.s_mask(m);
-        }
-        image.finish();
-        let b = r.bounds;
-        let (w, h) = b.size();
-        ctx.content.save_state();
-        ctx.alpha(1., 1.)?;
-        if let Some(clip) = r.clip {
-            let (cw, ch) = clip.size();
-            ctx.content
-                .rect(clip.min.x, clip.min.y, cw, ch)
-                .clip_nonzero()
-                .end_path();
-        }
-        ctx.content.transform(r.matrix);
-        ctx.content.transform([w, 0., 0., h, b.min.x, b.min.y]);
-        ctx.content.x_object(Name(name.as_bytes()));
-        ctx.content.restore_state();
-        ctx.current = None;
-        ctx.resources.xobjects.push((name, id));
+        image.color_space().device_gray();
     }
+    let encoded = compressed_image(&rgb)?;
+    let mut image = ctx
+        .pdf
+        .image_xobject(id, encoded.as_deref().unwrap_or(&rgb));
+    if encoded.is_some() {
+        image.filter(pdf_writer::Filter::FlateDecode);
+    }
+    image
+        .width(w)
+        .height(h)
+        .bits_per_component(8)
+        .interpolate(r.smooth);
+    image.color_space().device_rgb();
+    if let Some(m) = mask {
+        image.s_mask(m);
+    }
+    image.finish();
+    let b = r.bounds;
+    let (w, h) = b.size();
+    ctx.content.save_state();
+    ctx.alpha(1., 1.)?;
+    if let Some(clip) = r.clip {
+        let (cw, ch) = clip.size();
+        ctx.content
+            .rect(clip.min.x, clip.min.y, cw, ch)
+            .clip_nonzero()
+            .end_path();
+    }
+    ctx.content.transform(r.matrix);
+    ctx.content.transform([w, 0., 0., h, b.min.x, b.min.y]);
+    ctx.content.x_object(Name(name.as_bytes()));
+    ctx.content.restore_state();
+    ctx.current = None;
+    ctx.resources.xobjects.push((name, id));
     Ok(())
 }
 

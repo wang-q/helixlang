@@ -223,14 +223,7 @@ fn print_svg(
                 let (w, h) = clip.size();
                 out.push_str(&format!(r#"<clipPath id="raster{id}"><rect x="{}" y="{}" width="{w}" height="{h}"/></clipPath><g clip-path="url(#raster{id})">"#,clip.min.x,-clip.max.y));
             }
-            let [a, b, c, d, e, f] = r.matrix;
-            let (b, c, f) = (-b, -c, -f);
-            let sampling = if r.smooth { "auto" } else { "pixelated" };
-            let bounds = r.bounds;
-            let (w, h) = bounds.size();
-            out.push_str(&format!(r#"<image transform="matrix({a} {b} {c} {d} {e} {f})" image-rendering="{sampling}" preserveAspectRatio="none" x="{}" y="{}" width="{w}" height="{h}" href="data:image/png;base64,"#,bounds.min.x,-bounds.max.y));
-            embed::base64(&r.pixels.encode_png().map_err(|e| e.to_string())?, out);
-            out.push_str("\"/>\n");
+            write_image(out, r)?;
             if r.clip.is_some() {
                 out.push_str("</g>");
             }
@@ -238,6 +231,19 @@ fn print_svg(
         Ok(())
     })
 }
+#[cfg(feature = "png")]
+fn write_image(out: &mut String, r: &crate::png::Raster) -> Result<(), String> {
+    let [a, b, c, d, e, f] = r.matrix;
+    let (b, c, f) = (-b, -c, -f);
+    let sampling = if r.smooth { "auto" } else { "pixelated" };
+    let bounds = r.bounds;
+    let (w, h) = bounds.size();
+    out.push_str(&format!(r#"<image transform="matrix({a} {b} {c} {d} {e} {f})" image-rendering="{sampling}" preserveAspectRatio="none" x="{}" y="{}" width="{w}" height="{h}" href="data:image/png;base64,"#,bounds.min.x,-bounds.max.y));
+    embed::base64(&r.pixels.encode_png().map_err(|e| e.to_string())?, out);
+    out.push_str("\"/>\n");
+    Ok(())
+}
+
 fn write_svg(
     fig: &Figure,
     origins: Option<&[crate::SourceOrigin]>,
@@ -423,6 +429,15 @@ fn write_ink(
     };
     match item {
         Item::Markers(batch) => {
+            #[cfg(feature = "png")]
+            if let Some(scale) = batch.raster_scale() {
+                if let Some(image) =
+                    crate::png::paint_scatter(batch, font, scope.clip, scale)?
+                {
+                    write_image(out, &image)?;
+                }
+                return Ok(());
+            }
             for path in scope.clip.paths(batch, font) {
                 write_item(out, &path, Scope::default(), font, defs, mode)?;
             }

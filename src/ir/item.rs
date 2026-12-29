@@ -8,6 +8,15 @@ use crate::font::{Cut, Face};
 pub struct Markers {
     pub(crate) centers: Vec<P>,
     pub(crate) mark: MarkerKind,
+    pub(crate) raster: Option<MarkerRaster>,
+}
+
+/// Sampling request and its source location for the figure's pixel budget.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct MarkerRaster {
+    pub scale: u32,
+    pub line: u32,
+    pub col: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -43,6 +52,11 @@ impl Disks {
 }
 
 impl Markers {
+    /// Requested pixels per logical unit for vector export, if selected.
+    pub fn raster_scale(&self) -> Option<u32> {
+        self.raster.as_ref().map(|r| r.scale)
+    }
+
     /// Painted positions in input order, including duplicates.
     pub fn centers(&self) -> &[P] {
         &self.centers

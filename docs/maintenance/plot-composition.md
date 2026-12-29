@@ -52,16 +52,17 @@
 | [诊断](../charts/diagnostics.md) | 第 3 行的拟合值约 4.771429，残差约 −1.771429。编号 3 的文字框下缘高于横轴 |
 | [生存曲线](../charts/survival.md) | 七列人数的横坐标为 80 到 440，间隔 60，与月份刻度一致。查删失短线，以及第二组降至零的位置 |
 
-## 四份组图
+## 五份组图
 
 [分面与组图](../charts/panels.md)给出完整入口和 R 复算程序。下面按图名列出 `--profile` 的 `charged`。带表的图稿用 `--data` 读表。[论文图 10 和图 16](../design/19-layered-graphics.md#论文图和分面复核)分别对应前两幅。图 10 的原始抽样行未知，只比较计算顺序和几何关系。图 16 采用完整频数表。
 
 | 图名 | 工作量 | 检查点 |
 | --- | ---: | --- |
-| `diamond-price` | 631,405 | 左右各 1,000 个点，从左侧圆心反算数据，再逐点与右侧对数位置比较。拟合线两端为 0.23 和 3.65 克拉，预测值约为 405.07 和 40,041.00 美元 |
-| `diamond-clarity` | 51,850 | 八类合计 53,940。每类比较柱高、扇形半径、起止角和填色。半径单位为每 100 行一个逻辑像素，角宽一律为 45° |
-| `anscombe` | 55,167 | 四条拟合线的八个端点分别和 R 的结果比较。共 44 个点，第三组有 (13,12.74)，第四组恰有十个点的横坐标是 8 |
-| `barley-sites` | 125,611 | 六个地点各有十对样本。右侧按年份只列两项。Morris 的十对中每一对的 1932 年产量都更高，其余五地的平均产量都下降 |
+| `diamond-price` | 624,406 | 左右各 1,000 个点，从左侧圆心反算数据，再逐点与右侧对数位置比较。拟合线两端为 0.23 和 3.65 克拉，预测值约为 405.07 和 40,041.00 美元 |
+| `diamond-clarity` | 50,730 | 八类合计 53,940。每类比较柱高、扇形半径、起止角和填色。半径单位为每 100 行一个逻辑像素，角宽一律为 45° |
+| `anscombe` | 57,067 | 四条拟合线的八个端点分别和 R 的结果比较。共 44 个点，第三组有 (13,12.74)，第四组恰有十个点的横坐标是 8 |
+| `barley-sites` | 127,165 | 六个地点各有十对样本。右侧按年份只列两项。Morris 的十对中每一对的 1932 年产量都更高，其余五地的平均产量都下降 |
+| `measured-panels` | 1,798 | 两个绘图区均为 180 × 92，第二幅左侧留足长刻度的宽度。两幅图的外框相距 12，按两倍采样输出 953 × 259 像素 |
 
 ## 工作量和规模
 
@@ -96,10 +97,10 @@ $ target/release/hxs out/panels/risk.hxs --work-limit 1000000 --profile
 
 | 行数和查询数 | 逐次筛选 | `stat:risk` | 两份图稿的返回值 |
 | ---: | ---: | ---: | --- |
-| 128 | 306,117 | 53,123 | `[128,8256,128,1]` |
-| 256 | 1,139,781 | 92,995 | `[256,32896,256,1]` |
-| 512 | 4,429,125 | 172,739 | `[512,131328,512,1]` |
-| 1,024 | 17,495,877 | 332,227 | `[1024,524800,1024,1]` |
+| 128 | 309,307 | 67,070 | `[128,8256,128,1]` |
+| 256 | 1,144,187 | 118,910 | `[256,32896,256,1]` |
+| 512 | 4,435,963 | 222,590 | `[512,131328,512,1]` |
+| 1,024 | 17,507,579 | 429,950 | `[1024,524800,1024,1]` |
 
 最后一组逐次筛选访问 `time` 字段 1,048,576 次。
 [人数查询函数](../../library/stat/survival.hxs)先放查询记录再放随访记录，按时间稳定排序后反向扫描。相同时刻先访问随访记录，因而查询取到该时刻刚开始时的人数。在最晚一条记录之后，初始人数是零。
@@ -124,13 +125,13 @@ count(@cells)
 
 | 行数 | 面板数 | 每组行数 | 工作量 |
 | ---: | ---: | ---: | ---: |
-| 512 | 8 | 64 | 75,802 |
-| 1,024 | 8 | 128 | 130,586 |
-| 2,048 | 8 | 256 | 240,154 |
-| 2,048 | 16 | 128 | 247,746 |
-| 2,048 | 32 | 64 | 262,930 |
-| 4,096 | 32 | 128 | 482,066 |
-| 8,192 | 32 | 256 | 920,338 |
+| 512 | 8 | 64 | 77,774 |
+| 1,024 | 8 | 128 | 132,558 |
+| 2,048 | 8 | 256 | 242,126 |
+| 2,048 | 16 | 128 | 249,718 |
+| 2,048 | 32 | 64 | 264,902 |
+| 4,096 | 32 | 128 | 484,038 |
+| 8,192 | 32 | 256 | 922,310 |
 
 最后一组在 `collect_by` 中取分面字段 8,192 次，组装折线 32 次。检查图元应有 32 条各含 256 个顶点的折线。
 若换成对每一格筛一次原表，先用 `visits` 查取分面字段的次数。其他列数、更多系列或不同的标注需要按实图另测。
@@ -140,13 +141,14 @@ count(@cells)
 ## 跨格式核对
 
 在仓库根目录执行 `cargo build --release --locked --bin hxs`。
-核对[多变量与关系图](large-data-graphics.md#多变量与关系图的工作量)的 22 份图稿、[科研图](large-data-graphics.md#科研图的工作量)和[拟合与诊断](large-data-graphics.md#统计拟合与诊断图的验收)各 16 份，另加[四份组图](#四份组图)和图表分册的四张图。
+核对[多变量与关系图](large-data-graphics.md#多变量与关系图的工作量)的 22 份图稿、[科研图](large-data-graphics.md#科研图的工作量)和[拟合与诊断](large-data-graphics.md#统计拟合与诊断图的验收)各 16 份，另加[五份组图](#五份组图)和图表分册的四张图。
 下面的程序从画廊使用的同一批入口提取代码和表，临时目录里只放可执行文件、图稿、数据和输出。核对 `plot.hxs` 的离线导入和各格式的读数。运行时不需要 `ref/`。
 系统命令 `pdfinfo` 和 `pdftotext` 用于检查 PDF。`TemporaryDirectory` 在检查结束后清理输出。
 
 ```bash
 PYTHONPATH=tools python3 - <<'PY'
 from collections import Counter
+from math import ceil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
@@ -162,7 +164,7 @@ topics = {"parallel", "stages", "micro", "stocks", "vectors", "contours", "sets"
 examples = {"axis-overlay", "panel-keys", "chart-themes", "screen-chart"}
 cases = [f for p in pages for f in p["figs"]
          if p["slug"] in topics or (p["slug"] == "chart" and f["label"] in examples)]
-assert len(cases) == 62
+assert len(cases) == 63
 
 def characters(text):
     return Counter(c for c in text if not c.isspace())
@@ -184,8 +186,8 @@ for f in cases:
         svg = (root / "out.svg").read_text().strip()
         assert svg == f["svg"] and svg in (root / "out.html").read_text(), name
         tree = ElementTree.fromstring(svg)
-        w, h = (int(tree.attrib[k]) for k in ("width", "height"))
-        assert struct.unpack(">II", (root / "out.png").read_bytes()[16:24]) == (w*2, h*2), name
+        w, h = (float(tree.attrib[k]) for k in ("width", "height"))
+        assert struct.unpack(">II", (root / "out.png").read_bytes()[16:24]) == (ceil(w*2), ceil(h*2)), name
         pdf = root / "out.pdf"
         info = subprocess.check_output(["pdfinfo", pdf], text=True)
         assert re.search(r"Pages:\s+1\b", info), name
@@ -217,9 +219,9 @@ $ cargo test --locked --test chart_axes --test panels --test themes --test plot_
 $ cargo test --locked --test survival --test lines_library --test terminal --test topics
 ```
 
-[画廊测试](../../tools/test_gallery.py)核对图表分册和四份组图的次序。图表分册第 2 至 4 幅依次是对数误差带、分组柱和正弦曲线。
+[画廊测试](../../tools/test_gallery.py)核对图表分册和五份组图的次序。图表分册第 2 至 4 幅依次是对数误差带、分组柱和正弦曲线。
 按[站点构建步骤](gallery.md#构建与核对)启动本地服务。自动启动浏览器可参考[工作线程检查](../../tools/check_worker_memory.py)。
 
-1. 从打包后的画廊读取上述 62 项，传入每一项的程序和表。Firefox 和 Edge 各用一个工作线程，开启来源追踪，连续编译每幅图两次。每次都将 `plain_svg` 与原生 SVG 去掉首尾空白后比较。
+1. 从打包后的画廊读取上述 63 项，传入每一项的程序和表。Firefox 和 Edge 各用一个工作线程，开启来源追踪，连续编译每幅图两次。每次都将 `plain_svg` 与原生 SVG 去掉首尾空白后比较。
 2. 将图放进页面，逐个读取文字的 `getBBox()`。用根 SVG 的 `getScreenCTM().inverse()` 左乘每段文字的 `getScreenCTM()`，变换字框的四个角。纵轴题名已经旋转，不能直接比较局部字框。
-3. 在画框坐标中，检查字框越界是否超过 0.1 个逻辑像素，任意两段文字在横纵两个方向的交叠是否都超过 0.5 个逻辑像素。Firefox 161 和 Edge 149 的基线各有 818 个字框，均未超出阈值。点与文字的相对位置、区域填色和标记方向仍要看整幅图。
+3. 在画框坐标中，检查字框越界是否超过 0.1 个逻辑像素，任意两段文字在横纵两个方向的交叠是否都超过 0.5 个逻辑像素。Firefox 161 和 Edge 149 的基线各有 830 个字框，均未超出阈值。点与文字的相对位置、区域填色和标记方向仍要看整幅图。

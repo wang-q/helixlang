@@ -186,6 +186,7 @@ impl Compiler<'_> {
         }
         let mut probe = Compiler {
             inputs: self.inputs,
+            raster_scatter: self.raster_scatter,
             local_groups: std::mem::take(&mut self.local_groups),
             depth: self.depth,
             repeating: self.repeating,

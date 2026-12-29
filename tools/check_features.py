@@ -9,7 +9,7 @@ for options, cli, raster in [
     ([], True, True),
     (minimal, False, False),
     (minimal + ["--features", "png"], False, True),
-    (wasm, False, False),
+    (wasm, False, True),
 ]:
     subprocess.run(["cargo", "build", "--locked", *options], check=True)
     if "--no-default-features" in options:

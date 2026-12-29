@@ -1,7 +1,13 @@
 // All subjects enter at zero. Count events before censoring at the same time.
 (data=>{
-    filter([@data],a=>count(@a)>0 and all(@a,([t,e])=>
-        is_finite(@t) and @t>=0 and (@e==0 or @e==1))) as [@rows];
+    if(is_list(@data) and count(@data)>0,@data,
+        fail("Expected at least one survival observation")) as @sample;
+    (p=>is_list(@p) and count(@p)==2 and is_finite(first(@p)) and first(@p)>=0
+        and (last(@p)==0 or last(@p)==1)) as @valid;
+    if(all(@sample,@valid),@sample,{
+        first(filter_index(@sample,p=>not @valid(@p)))+1 as @i;
+        fail(fmt("Expected [time, event] at survival row %(@i) with finite nonnegative time and event 0 or 1"))
+    }) as @rows;
     sort_by(@rows,r=>first(@r)) | collect_by(r=>first(@r)) as @groups;
     scan(@groups,[count(@rows),1,0,null],([n,s,g,prev],[time,group])=>{
         sum(map(@group,p=>last(@p))) as @d;
@@ -17,14 +23,20 @@
     }) | map(state=>last(@state))
 }) as @km;
 ((rows,ticks)=>{
-    filter([@ticks],a=>all(@a,t=>is_finite(@t) and @t>=0)
-        and all(window(@a,2),([a,b])=>@a<@b)) as [@times];
+    if(is_list(@ticks) and all(@ticks,t=>is_finite(@t) and @t>=0)
+        and all(window(@ticks,2),([a,b])=>@a<@b),@ticks,
+        fail("Expected strictly increasing, finite nonnegative risk times")) as @times;
     // Visit later times first. Stable sorting puts an observation before
     // the query at the same time after reversal, so it remains at risk.
-    map(@rows,r=>{
-        filter([[@r:time,@r:risk]],([t,n])=>is_finite(@t) and @t>=0
-            and is_finite(@n) and @n>0 and @n==floor(@n)) as [@pair];
-        @pair
+    if(is_list(@rows),@rows,fail("Expected an array of records with time and risk fields")) as @records;
+    (p=>is_list(@p) and count(@p)==2 and is_string(first(@p))) as @field;
+    map(@records,row=>{
+        if(is_list(@row) and all(@row,@field),@row,
+            fail("Expected a record with time and risk fields")) as @r;
+        @r:time as @t;
+        @r:risk as @n;
+        if(is_finite(@t) and @t>=0 and is_finite(@n) and @n>0 and @n==floor(@n),
+            [@t,@n],fail("Expected a nonnegative time and a positive integer risk count"))
     }) as @observations;
     concat(map(@times,t=>[@t,null]),@observations)
         | sort_by(p=>first(@p)) | reverse() as @ordered;

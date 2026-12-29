@@ -72,6 +72,22 @@ all(@plot:stat:isolines(@m,0),s=>all(@s,p=>first(@p)==1))"#;
 }
 
 #[test]
+fn integer_spacing_promotes_only_the_axis_that_would_overflow() {
+    // The two exact widths straddle 2^63 but round to the same float.
+    let source = r#"[0,1,2,3] as @row;
+    9223372036854775807 as @top;
+    (dx=>item(last(@plot:stat:contour_grid([@row,@row],@dx,@top)),1)) as @corner;
+    @corner(3074457345618258602) as [@x,@y,@z];
+    @corner(3074457345618258603) as [@u,@v,@t];
+    item(last(@plot:stat:contour_grid([@row,@row,@row],2,@top)),1) as [@a,@b,@c];
+    @x==9223372036854775806 and @y==@top and @v==@top
+        and is_float(@u) and @u==9223372036854775808.0 and @z==3 and @t==3
+        and @a==6 and @b==2.0*@top and @c==3"#;
+    let result = execute(&format!("{IMPORT}{source}")).unwrap();
+    assert_eq!(result.result, Some(helixlang::expr::Value::Bool(true)));
+}
+
+#[test]
 fn contour_work_limit_matches_the_profile() {
     use helixlang::{Font, Vars, WorkOptions, WorkProfile};
     let small = include_str!("../docs/maintenance/large-data-graphics.md")
@@ -105,7 +121,7 @@ fn contour_work_limit_matches_the_profile() {
     );
     // Both grids pay the same library initialization cost. Pin the additional
     // work of the larger grid and check both sides of the single-unit boundary.
-    let exact = base + 623_920;
+    let exact = base + 612_384;
     let expected = Some(helixlang::expr::Value::Int(4288));
     assert_eq!(execute(&large).unwrap().result, expected);
     let (result, charged) = run(&large, exact);
@@ -115,4 +131,16 @@ fn contour_work_limit_matches_the_profile() {
     let err = result.unwrap_err();
     assert!(err[0].msg.contains("work budget exhausted"), "{err:?}");
     assert_eq!(charged, exact - 1);
+}
+
+#[test]
+fn nearby_large_levels_cut_the_same_edge_in_lines_and_bands() {
+    let source = r#"[9007199254740992.0,9007199254740994] as @row;
+    @plot:stat:contour_grid([@row,@row],2,2) as @mesh;
+    @plot:stat:isolines(@mesh,9007199254740993) as @segments;
+    @plot:stat:isoband(@mesh,9007199254740992.0,9007199254740993) as @polys;
+    count(@segments)==2 and all(@segments,s=>all(@s,p=>first(@p)==1))
+    and count(@polys)==2 and all(@polys,p=>max(map(@p,v=>first(@v)))==1)"#;
+    let result = execute(&format!("{IMPORT}{source}")).unwrap();
+    assert_eq!(result.result, Some(helixlang::expr::Value::Bool(true)));
 }

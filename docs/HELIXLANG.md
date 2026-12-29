@@ -396,6 +396,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `x` / `y` / `upper` | 横坐标、纵坐标、直方图或矩形的右端点的列名或数组 | 见 §2.13 |
 | `low` / `high` | 两列绝对端点，写列名或数组。面积与矩形用它们替代 `y`，散点用它们标明读数的区间 | 面积用 `y` 与零，散点无区间，矩形必填 |
 | `magnitude` | 散点的非负面积读数列，配合 `r` 与 `max` | 固定大小 |
+| `raster` | [数值散点的位图倍率](spec/chart.md#只把散点画成位图)，每逻辑像素采样的像素数，取正整数 | 未指定导出倍率时保留矢量标记 |
 | `tone` / `domain` / `palette` | 圆点或矩形的颜色读数列、两端数值或各色所在的数值、颜色数组 | 无，三项同给 |
 | `error` / `legend` | 系列的误差列或数组、图例文字 | 无 |
 | `interpolate` | 图表折线与面积边界的插值方式，取 `"linear"`、`"step-after"`、`"step-before"`、`"step-mid"` 或 `"monotone"` | `"linear"` |
@@ -1137,6 +1138,8 @@ draw line([0,40],[80,40], stroke="warm");
   误差棒只标实测点，误差带只接受 `"linear"`。
 - [圆点](spec/chart.md#面积与连续颜色)的 `r` 是固定半径或最大半径，默认 4。非负列 `magnitude` 按面积换算，正上限 `max` 默认取该列最大值。零值不画圆。
   固定填色用 `fill`，连续填色用 `tone`、`domain` 和 `palette`。`domain` 给出两个有限递增端点时各色等距，也可按颜色次序逐个给出有限且严格递增的位置。读数须在两端之间，含端点。逐行变化时另排尺度图例。
+- `scatter(...,raster=2)` 将这个系列的标记按两倍采样写入 SVG、HTML 或 PDF，保留图例、坐标轴和其他系列。
+  [位图倍率](spec/chart.md#只把散点画成位图)只适用于两条数值轴上的内置标记，与 `error`、`low`、`high` 和自定义标记互斥。
 - [`tile`](spec/chart.md#热图矩形) 用 `x`、`upper`、`low`、`high` 确定两个方向的区间。须给固定或连续填色。
 - [`area`](spec/chart.md#面积与区间带) 用 `y` 填到零线，或填在 `low` 与 `high` 之间。每行下界不能超过上界。两端参与定轴。
   横坐标不能倒退，不同位置映射后须能分开。按正的有限数 `gap` 分段后，每段至少跨两个不同位置，分别闭合。
@@ -1182,6 +1185,7 @@ draw line([0,40],[80,40], stroke="warm");
 同一份画框写为 SVG、HTML、PDF、PNG 或终端预览时，按各自的[单位和尺寸](spec/output.md#画框与单位)换算。
 用 [`--show-bounds`](spec/output.md#检查画框) 在 SVG 或 HTML 中查看页面、图元和命名位置的范围，并检查逐行标注的重叠。
 用 [`--svg-alt`](spec/output.md#整图替代文字) 为独立 SVG 或 HTML 中的 SVG 指定整图说明。PDF 用 `--pdf-alt`。
+用 [`--raster-scatter N`](spec/output.md#散点层的导出倍率) 设置 SVG、HTML 或 PDF 中散点的默认采样倍率。系列内的 `raster` 优先。
 普通文字的显示和缺字处理取决于[字体模式](spec/output.md#字体与缺字)。
 
 ## 5. 渲染与来源

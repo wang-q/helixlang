@@ -24,6 +24,20 @@ fn check(expr: &str) {
 }
 
 #[test]
+fn rounded_quotients_do_not_move_a_sample_across_a_supplied_edge() {
+    check(
+        r#"1/9 as @step;
+        map(range(0,10),i=>@i*@step) as @edges;
+        item(@edges,7) as @x7;
+        [0,0.7777777777777776,@x7,0.7777777777777778,1] as @samples;
+        [0,0,0,0,1] as @other;
+        [1,0,0,0,0,0,1,2,0] as @first;
+        bin_counts(@samples,@edges,@other,[0,0.5,1])==[@first,[0,0,0,0,0,0,0,0,1]]
+        and map(bin_counts(@other,[0,0.5,1],@samples,@edges),r=>first(@r))==@first"#,
+    );
+}
+
+#[test]
 fn exact_edges_apply_to_counts_and_sums_in_both_dimensions() {
     for expr in [
         "bin_sums(@x,@xe,@w) as @b;

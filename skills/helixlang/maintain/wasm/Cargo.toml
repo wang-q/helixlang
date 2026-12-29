@@ -4,12 +4,11 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
-# The library is the compiler; `default-features = false` drops the `cli`
-# feature, which is the only thing that pulls in clap and writes files.
+# SVG can embed a rasterized scatter series. Keep the CLI and clap out of WASM.
 [dependencies]
 # The repo root, when this skill sits at `<repo>/skills/helixlang`. Elsewhere,
 # point this at a helixlang checkout.
-helixlang = { path = "../../../..", default-features = false }
+helixlang = { path = "../../../..", default-features = false, features = ["png"] }
 
 [lib]
 crate-type = ["cdylib"]

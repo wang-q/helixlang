@@ -361,6 +361,7 @@ impl<'a> Compiler<'a> {
     fn local_body(&mut self, body: &[Stmt], xf: Xf, font: &'a Font) -> Self {
         let mut child = Compiler {
             inputs: self.inputs,
+            raster_scatter: self.raster_scatter,
             local_groups: std::mem::take(&mut self.local_groups),
             source_tables: self.source_tables,
             item_sources: self.item_sources.as_ref().map(|_| Vec::new()),
@@ -378,6 +379,7 @@ impl<'a> Compiler<'a> {
         self.placed_marks = child.placed_marks;
         self.symbol_items = child.symbol_items;
         self.column_rows = child.column_rows;
+        self.has_raster |= child.has_raster;
         self.diags.append(&mut child.diags);
         child
     }

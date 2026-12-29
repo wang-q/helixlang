@@ -255,6 +255,7 @@ struct Tiles {
 struct Series {
     line: u32,
     batch: bool,
+    raster: Option<crate::ir::MarkerRaster>,
     dodge: Option<Dodge>,
     labels: Option<Vec<String>>,
     intervals: Option<Vec<(f64, f64)>>,
@@ -943,6 +944,54 @@ impl Compiler<'_> {
         Ok(points)
     }
 
+    fn scatter_raster(
+        &mut self,
+        series: &Key,
+        keys: &mut Keys,
+        categorical_or_interval: bool,
+        custom_mark: bool,
+    ) -> Result<Option<crate::ir::MarkerRaster>, Diag> {
+        if series.name != "scatter" {
+            return Ok(None);
+        }
+        let key = keys.take("raster");
+        let (source, scale) = match &key {
+            Some(k) => {
+                let Some(Value::Num(n)) = k.value else {
+                    return Err(err(k, "`raster` requires a positive integer"));
+                };
+                (k, n as u32)
+            }
+            None => match self.raster_scatter {
+                Some(n) => (series, n.get()),
+                None => return Ok(None),
+            },
+        };
+        let request = crate::ir::MarkerRaster {
+            scale,
+            line: source.line,
+            col: source.col,
+        };
+        if !cfg!(feature = "png") {
+            return Err(Diag {
+                line: request.line,
+                col: request.col,
+                msg: "Raster scatter requires the `png` feature".into(),
+            });
+        }
+        if categorical_or_interval {
+            return Err(err(
+                source,
+                "Raster scatter requires numeric axes without error intervals",
+            ));
+        }
+        if custom_mark {
+            return Err(err(source, "Raster scatter requires a built-in mark"));
+        }
+        self.has_raster = true;
+        Ok(Some(request))
+    }
+
     fn chart_series(
         &mut self,
         k: &Key,
@@ -1024,17 +1073,23 @@ impl Compiler<'_> {
             return Err(err(k, "Bars do not accept error columns"));
         }
         let categorical = categories.is_some();
+        let custom_mark = keys
+            .items
+            .iter()
+            .any(|key| key.name == "mark" && matches!(key.value, Some(Value::Array(_))));
+        let raster = self.scatter_raster(
+            k,
+            &mut keys,
+            categorical || has_error || absolute,
+            custom_mark,
+        )?;
         let source = Key::find(&keys.items, "data").cloned();
-        let mut batch = false;
+        let mut batch = raster.is_some();
         let points = if matches!(k.name.as_str(), "scatter" | "area")
             && let Some(data) = keys.items.iter().find(|key| {
                 key.name == "data" && matches!(key.value, Some(Value::Str(_)))
             }) {
-            if categorical
-                || keys.items.iter().any(|key| {
-                    key.name == "mark" && matches!(key.value, Some(Value::Array(_)))
-                })
-            {
+            if categorical || custom_mark {
                 return Err(err(
                     data,
                     "Numeric tables require numeric axes and either area or scatter with a built-in mark",
@@ -1140,6 +1195,7 @@ impl Compiler<'_> {
             return Ok(Series {
                 line: k.line,
                 batch: false,
+                raster: None,
                 dodge,
                 labels,
                 intervals,
@@ -1185,6 +1241,7 @@ impl Compiler<'_> {
             return Ok(Series {
                 line: k.line,
                 batch: false,
+                raster: None,
                 dodge,
                 labels,
                 intervals,
@@ -1299,6 +1356,7 @@ impl Compiler<'_> {
         Ok(Series {
             line: k.line,
             batch,
+            raster,
             dodge,
             labels,
             intervals,
@@ -2262,6 +2320,7 @@ impl Plot<'_, '_> {
                     self.compiler
                         .push(Item::Markers(Box::new(crate::ir::Markers {
                             centers,
+                            raster: s.raster,
                             mark: crate::ir::MarkerKind::Circles(disks),
                         })));
                 }
@@ -2275,6 +2334,7 @@ impl Plot<'_, '_> {
                 self.compiler
                     .push(Item::Markers(Box::new(crate::ir::Markers {
                         centers,
+                        raster: s.raster,
                         mark: crate::ir::MarkerKind::Outline(Box::new(mark::prepare(
                             spec,
                             &solid,

@@ -1,30 +1,39 @@
+import("../data/difference.hxs") as @delta;
+
 // Simple least squares with an intercept. Keep the input order for diagnostics.
 ((xs,ys)=>{
-    filter([zip_strict(@xs,@ys)],rows=>count(@rows)>=3 and
-        all(@rows,([x,y])=>is_finite(@x) and is_finite(@y))) as [@data];
-    @data
+    if(is_list(@xs) and is_list(@ys) and count(@xs)==count(@ys),zip_strict(@xs,@ys),
+        fail("Regression requires x and y arrays of equal length")) as @rows;
+    (([x,y])=>is_finite(@x) and is_finite(@y)) as @valid;
+    if(count(@rows)<3,fail("Regression requires at least three pairs"),
+        if(all(@rows,@valid),@rows,{
+            first(filter_index(@rows,p=>not @valid(@p)))+1 as @n;
+            fail(fmt("Expected finite x and y at regression row %(@n)"))
+        }))
 }) as @pairs;
 (grid=>{
-    filter([@grid],g=>count(@g)>0 and all(@g,v=>is_finite(@v))
-        and all(window(@g,2),([a,b])=>@a<@b)) as [@ordered];
-    @ordered
+    if(is_list(@grid) and count(@grid)>0 and all(@grid,v=>is_finite(@v))
+        and all(window(@grid,2),([a,b])=>@a<@b),@grid,
+        fail("Expected a nonempty, strictly increasing regression grid of finite numbers"))
 }) as @positions;
-(v=>{
-    filter([@v],x=>is_finite(@x)) as [@value];
-    @value
-}) as @finite;
-// Subtract a nearby origin before averaging to retain small offsets.
-((v,origin)=>if((@v<0)==(@origin<0),float(@v-@origin),float(@v)-@origin)) as @delta;
+(v=>if(is_finite(@v),@v,fail("Non-finite regression result. Use relative values"))) as @finite;
+(x=>is_int(@x) and float(@x)!=@x) as @needs_tail;
+((xs,ys)=>any(@xs,@needs_tail) or any(@ys,@needs_tail)) as @extended;
+// Restore a representable origin only after computing a fit in local units.
+(v=>if(@needs_tail(@v),float(@v),@v)) as @origin;
 ((xs,ys)=>{
     @pairs(@xs,@ys) as @rows;
     count(@rows) as @n;
-    first(@xs) as @x0;
-    first(@ys) as @y0;
-    map(@rows,([x,y])=>[@delta(@x,@x0),@delta(@y,@y0)]) as @shift;
+    @origin(first(@xs)) as @x0;
+    @origin(first(@ys)) as @y0;
+    if(@extended(@xs,@ys),
+        map(@rows,([x,y])=>[@delta(@x,@x0),@delta(@y,@y0)]),
+        map(@rows,([x,y])=>[float(@x)-@x0,float(@y)-@y0])) as @shift;
     mean(map(@shift,p=>first(@p))) as @mx;
     mean(map(@shift,p=>last(@p))) as @my;
     map(@shift,([x,y])=>[@x-@mx,@y-@my]) as @centered;
-    filter([sum(map(@centered,([x,y])=>@x*@x))],v=>is_finite(@v) and @v>0) as [@xx];
+    @finite(sum(map(@centered,([x,y])=>@x*@x))) as @ss;
+    if(@ss>0,@ss,fail("Regression requires distinct x values with positive variance")) as @xx;
     @finite(sum(map(@centered,([x,y])=>@x*@y))/@xx) as @b;
     // Leverage is exactly one for a singleton at one of two distinct x values.
     frequency(@xs) as @freq;
@@ -36,13 +45,19 @@
             1/@n+@dx*@dx/@xx) as @h;
         [@f,@dy-@b*@dx,@h]
     }) as @stats;
-    @finite(sqrt(sum(map(@stats,([f,e,h])=>@e*@e))/(@n-2))) as @s;
+    // Normalize before squaring so that finite residuals keep their scale.
+    max(map(@stats,([f,e,h])=>abs(@e))) as @peak;
+    if(@peak==0,0.0,{
+        sum(map(@stats,([f,e,h])=>(@e/@peak)*(@e/@peak))) as @squares;
+        @finite(@peak*sqrt(@squares/(@n-2)))
+    }) as @s;
     [["n",@n],["x0",@x0],["y0",@y0],["mx",@mx],["my",@my],
         ["xx",@xx],["slope",@b],["intercept",@finite((@y0-@b*@x0)+(@my-@b*@mx))],
         ["sigma",@s],["rows",@stats]]
 }) as @fit;
 ((model,grid,critical)=>{
-    filter([@critical],t=>is_finite(@t) and @t>0) as [@t];
+    if(is_finite(@critical) and @critical>0,@critical,
+        fail("Expected a positive finite critical value")) as @t;
     map(@positions(@grid),x=>{
         @delta(@x,@model:x0)-@model:mx as @dx;
         @model:y0+(@model:my+@model:slope*@dx) as @f;
@@ -62,19 +77,32 @@
 // Direct degree-one LOESS. A point on the edge has zero tricube weight.
 ((xs,ys,grid,span)=>{
     @pairs(@xs,@ys) as @rows;
-    filter([@span],a=>is_finite(@a) and @a>0 and @a<=1 and @a*count(@rows)>=3) as [@a];
-    int(floor(@a*count(@rows)))-1 as @index;
-    map(@positions(@grid),t=>{
-        map(@xs,x=>@delta(@x,@t)) as @dx;
-        filter([item(sort(map(@dx,x=>abs(@x))),@index)],d=>is_finite(@d) and @d>0) as [@radius];
-        map(@dx,x=>if(abs(@x)>=@radius,0,pow(1-pow(abs(@x)/@radius,3),3))) as @weights;
-        zip_strict(@dx,@ys,@weights) | filter(([x,y,w])=>@w>0) as @local;
-        filter([sum(@weights)],w=>@w>0 and min(map(@local,p=>first(@p)))<max(map(@local,p=>first(@p)))) as [@sw];
+    if(is_finite(@span) and @span>0 and @span<=1 and @span*count(@rows)>=3,
+        int(floor(@span*count(@rows)))-1,
+        fail("LOESS span must be in (0, 1] and include at least three observations")) as @index;
+    @positions(@grid) as @query;
+    // Check both arrays once, outside the sample-by-grid loop.
+    @extended(@xs,@query) as @split;
+    float(clamp(0,min(@ys),max(@ys))) as @y0;
+    if(@y0==0,@ys,map(@ys,y=>@delta(@y,@y0))) as @response;
+    map(@query,t=>{
+        if(@split,map(@xs,x=>@delta(@x,@t)),map(@xs,x=>float(@x)-@t)) as @dx;
+        item(sort(map(@dx,x=>abs(@x))),@index) as @d;
+        if(is_finite(@d) and @d>0,@d,
+            fail(fmt("Expected a positive finite LOESS radius at x=%(@t)"))) as @radius;
+        // The intercept at zero is unchanged by measuring x in local radii.
+        map(@dx,x=>@x/@radius) as @u;
+        map(@u,x=>if(abs(@x)>=1,0,pow(1-pow(abs(@x),3),3))) as @weights;
+        zip_strict(@u,@response,@weights) | filter(([x,y,w])=>@w>0) as @local;
+        map(@local,p=>first(@p)) as @offsets;
+        if(count(@local)>=2 and min(@offsets)<max(@offsets),sum(@weights),
+            fail(fmt("LOESS needs distinct observations with positive weight at x=%(@t)"))) as @sw;
         sum(map(@local,([x,y,w])=>@w*@x))/@sw as @mx;
         sum(map(@local,([x,y,w])=>@w*@y))/@sw as @my;
         sum(map(@local,([x,y,w])=>@w*(@x-@mx)*(@y-@my))) as @xy;
-        filter([sum(map(@local,([x,y,w])=>@w*(@x-@mx)*(@x-@mx)))],v=>is_finite(@v) and @v>0) as [@xx];
-        @finite(@my-@mx*(@xy/@xx))
+        sum(map(@local,([x,y,w])=>@w*(@x-@mx)*(@x-@mx))) as @xx;
+        if(is_finite(@xx) and @xx>0,@finite(@y0+(@my-@mx*(@xy/@xx))),
+            fail(fmt("Expected a positive finite local variance at x=%(@t)")))
     })
 }) as @loess;
 [["linear",@fit],["linear_bands",@bands],["diagnostics",@diagnostics],["loess",@loess]]

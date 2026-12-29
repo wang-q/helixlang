@@ -65,7 +65,7 @@ $ node skills/helixlang/tools/selftest.mjs
 
 ## 3 编译器接口
 
-`maintain/wasm/` 是一个独立 crate：把 helixlang 库（`default-features = false`，关掉 `cli`）包成
+`maintain/wasm/` 是一个独立 crate。它关闭 `cli`，启用 `png` 以在 SVG 内嵌散点位图。它把 helixlang 库包成
 C ABI，导出 `hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_compile_with_data` /
 `hxs_compile_traced_with_data` / `hxs_free`。`_with_data` 收第二个缓冲区，内容是
 `{"tables":{…},"vars":{…}}` 的受限 JSON，约定见 `wasm/src/lib.rs`。这组入口供画廊和 skill

@@ -2852,10 +2852,14 @@ draw group(columns=2,gap=12) {
 each ["left","right"] as @panel_name {
     draw rect(@panel_name, fit=true, stroke="warm", dash=[4,3], width=0.6);
 }
+page options(bbox=[
+    offset(anchor("ink","south_west"),[-4,-4]),
+    offset(anchor("ink","north_east"),[4,4])
+]);
 ```
 
 <!-- fig measured-panels -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15.03 -98.9 468.37 121.4" width="468.373" height="121.40001">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-19.03 -102.9 476.37 129.4" width="476.373" height="129.40001">
 <path d="M 0 -0 L 0 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
 <text x="0" y="20" font-family="Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif" font-size="11" fill="#f2f7ff" text-anchor="middle">0</text>
 <path d="M 90 -0 L 90 5" fill="none" stroke="#f2f7ff" stroke-width="1" stroke-miterlimit="10"/>
@@ -2897,6 +2901,7 @@ each ["left","right"] as @panel_name {
 
 虚线框在排版结束后才画，包住各自的坐标轴、刻度文字和散点。两处纵坐标为 0 的刻度在同一高度，
 `Experimental` 左端与左图最右侧的标记之间仍有空白。把这个词换短，右图向左移，两个绘图区的宽度不变。
+最后读取[当前画框](../spec/painting.md#读取当前画框)，给四周各留 4 个逻辑像素，容纳浏览器字体较高的刻度文字。
 要求整张图宽度固定时，用前几例的 `@plot:facet:grid` 或 `@plot:facet:wrap` 先分配绘图区。
 
 ## 复算输入和读数

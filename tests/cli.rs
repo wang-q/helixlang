@@ -1398,3 +1398,151 @@ fn svg_alt_fails_before_overwriting_files_or_printing_other_formats() {
     assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn raster_scatter_defaults_apply_to_libraries_columns_and_standard_output() {
+    let dir = scratch("raster-scatter");
+    let series = "scatter(data=@points,x='x',y='y',r=5,fill='accent')";
+    let chart =
+        "chart([0,0],[140,80],x_axis=options(min=0,max=4),y_axis=options(min=0,max=4))";
+    fs::write(dir.join("points.tsv"), "x\ty\n1\t1\n2\t3\n3\t2\n").unwrap();
+    fs::write(dir.join("main.hxs"), format!("draw {chart} | {series};")).unwrap();
+    fs::write(
+        dir.join("figure.hxs"),
+        format!("t=>{chart} | {}", series.replace("@points", "@t")),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("import.hxs"),
+        "import('./figure.hxs') as @f;draw @f(@points);",
+    )
+    .unwrap();
+    let output = |file, scale| {
+        let result = run(
+            &dir,
+            &[
+                file,
+                "--columns",
+                "points.tsv",
+                "--raster-scatter",
+                scale,
+                "--stdout",
+            ],
+        );
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        String::from_utf8(result.stdout).unwrap()
+    };
+    let svg = output("main.hxs", "2");
+    assert_eq!(svg.matches("<image ").count(), 1);
+    assert!(!svg.contains("<circle "));
+    assert_eq!(svg, output("import.hxs", "2"));
+    assert_ne!(svg, output("main.hxs", "1"));
+    fs::write(
+        dir.join("explicit.hxs"),
+        format!(
+            "draw {chart} | {};",
+            series.replace("scatter(", "scatter(raster=2,")
+        ),
+    )
+    .unwrap();
+    assert_eq!(svg, output("explicit.hxs", "3"));
+    let html = run(
+        &dir,
+        &[
+            "main.hxs",
+            "--columns",
+            "points.tsv",
+            "--raster-scatter",
+            "2",
+            "-H",
+            "--stdout",
+            "--svg-alt",
+            "Three points",
+        ],
+    );
+    assert!(html.status.success());
+    let text = String::from_utf8(html.stdout).unwrap();
+    assert!(text.contains("<title>main.hxs</title>"));
+    assert!(text.contains("aria-label=\"Three points\"") && text.contains("<image "));
+    for ext in ["html", "pdf"] {
+        let name = format!("figure.{ext}");
+        let result = run(
+            &dir,
+            &[
+                "main.hxs",
+                "--columns",
+                "points.tsv",
+                "--raster-scatter",
+                "2",
+                "-o",
+                &name,
+                if ext == "pdf" {
+                    "--pdf-alt"
+                } else {
+                    "--svg-alt"
+                },
+                "Three points",
+            ],
+        );
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let bytes = fs::read(dir.join(name)).unwrap();
+        let doc = String::from_utf8_lossy(&bytes);
+        assert!(doc.contains(if ext == "pdf" {
+            "/Alt (Three points)"
+        } else {
+            "aria-label=\"Three points\""
+        }));
+        assert!(doc.contains(if ext == "pdf" {
+            "/Subtype /Image"
+        } else {
+            "data:image/png;base64,"
+        }));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn raster_scatter_errors_leave_existing_files_alone() {
+    let dir = scratch("raster-errors");
+    fs::write(dir.join("line.hxs"), GOOD).unwrap();
+    fs::write(
+        dir.join("points.hxs"),
+        "draw chart([0,0],[200,120]) | scatter(x=[0,1],y=[1,0]);",
+    )
+    .unwrap();
+    for (src, dest, scale, reason) in [
+        ("line.hxs", "out.svg", "2", "scatter"),
+        ("points.hxs", "out.png", "2", "SVG"),
+        ("points.hxs", "out.ansi", "2", "SVG"),
+        ("points.hxs", "out.svg", "0", "--raster-scatter"),
+        ("points.hxs", "out.svg", "0.5", "--raster-scatter"),
+        ("points.hxs", "out.svg", "1000000", "64 megapixels"),
+    ] {
+        let file = dir.join(dest);
+        fs::write(&file, "old").unwrap();
+        let result = run(&dir, &[src, "--raster-scatter", scale, "-o", dest]);
+        assert!(!result.status.success());
+        let err = String::from_utf8_lossy(&result.stderr);
+        assert!(err.contains(reason), "{err}");
+        assert_eq!(fs::read_to_string(file).unwrap(), "old");
+    }
+    let batch = run(&dir, &["line.hxs", "points.hxs", "--raster-scatter", "2"]);
+    assert!(!batch.status.success());
+    let err = String::from_utf8(batch.stderr).unwrap();
+    assert!(err.contains("line.hxs") && err.contains("scatter"), "{err}");
+    assert!(!dir.join("line.svg").exists());
+    assert!(
+        fs::read_to_string(dir.join("points.svg"))
+            .unwrap()
+            .contains("<image ")
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

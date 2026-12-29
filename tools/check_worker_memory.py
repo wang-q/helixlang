@@ -20,6 +20,29 @@ self.postMessage = message => send({...message, bytes: wasm && wasm.memory.buffe
 """
 PAGE = rb"""<!doctype html><meta charset="utf-8"><script>
 const report = x => fetch("/", {method: "POST", body: JSON.stringify(x)});
+async function checkScatter(svg) {
+    const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+    const layers = doc.querySelectorAll('g[opacity="0.5"] image');
+    if (layers.length !== 1 || !doc.querySelector('path[stroke="#123456"]')
+        || !doc.documentElement.textContent.includes("Sites")) throw Error("Missing scatter layer, line or label");
+    const image = new Image();
+    image.src = layers[0].getAttribute("href");
+    await image.decode();
+    if (image.width !== 138 || image.height !== 138) throw Error("Wrong image extent");
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    // The group opacity is applied by SVG, after the blue point covers the red one.
+    for (const [x, y, ...rgba] of [
+        [9,9,255,0,0,128], [129,9,0,255,0,128], [9,129,0,0,255,128],
+        [129,129,255,255,0,128], [69,69,85,0,170,192], [0,0,0,0,0,0],
+    ]) {
+        const pixel = context.getImageData(x, y, 1, 1).data;
+        if (pixel.some((n, i) => Math.abs(n - rgba[i]) > 2)) throw Error("Wrong scatter pixel at " + [x, y]);
+    }
+}
 function measure(module, job) {
     return new Promise((resolve, reject) => {
         const worker = new Worker("/worker.js");
@@ -42,7 +65,9 @@ function measure(module, job) {
             }
             if (sizes.length === 13) {
                 worker.terminate();
-                resolve({sizes, circles: (first.match(/<circle /g) || []).length});
+                const row = {sizes, circles: (first.match(/<circle /g) || []).length};
+                if (job.scatter) checkScatter(first).then(() => resolve(row), fail);
+                else resolve(row);
                 return;
             }
             worker.postMessage({type: "compile", id: sizes.length, traced: true,
@@ -76,6 +101,17 @@ def cases():
                text="range(0,100000) as @xs; (i=>item(@xs,@i)) as @at; draw circle([@at(99999),0],1);")
     yield dict(name="depth 96", circles=1,
                text="reduce(range(0,96),null,(a,x)=>[@a]) as @a; draw circle([0,0],len(@a));")
+    yield dict(name="scatter image", circles=0, scatter=True, text="""
+draw group(opacity=0.5) {
+    draw chart([0,0],[100,100],x_axis=options(min=0,max=10),y_axis=options(min=0,max=10))
+        | scatter(x=[2,8,2,8,5,5],y=[8,8,2,2,5,5],r=4,stroke="none",
+            tone=[0,1,2,3,0,2],domain=[0,1,2,3],
+            palette=[alpha("#ff0000",0.5),alpha("#00ff00",0.5),
+                     alpha("#0000ff",0.5),alpha("#ffff00",0.5)],raster=2)
+        | line(x=[1,9],y=[3,7],stroke="#123456");
+}
+draw text([50,115],"Sites",anchor="center");
+""")
 
 
 def run(files):

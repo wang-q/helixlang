@@ -1,13 +1,33 @@
+import("../data/difference.hxs") as @delta;
+
 // Fixed SW-NE diagonal. Keep z until both cuts have been applied.
 ((rows,dx,dy)=>{
-    count(first(@rows)) as @w;
-    filter([count(@rows)],n=>@w>=2 and @n>=2 and is_finite(@dx) and @dx>0
-        and is_finite(@dy) and @dy>0 and is_finite(@dx*(@w-1)) and is_finite(@dy*(@n-1))) as [@h];
-    map(zip_strict(range(0,@h),@rows),([j,row])=>
-        map(zip_strict(range(0,@w),@row),([i,v])=>{
-            filter([@v],z=>is_finite(@z)) as [@level];
-            [@i*@dx,@j*@dy,@level]
-        })) as @vertices;
+    if(is_list(@rows) and count(@rows)>=2 and is_list(first(@rows)) and count(first(@rows))>=2,
+        count(first(@rows)),fail("A contour grid needs at least two rows and two columns")) as @w;
+    if(is_finite(@dx) and @dx>0 and is_finite(@dy) and @dy>0
+        and is_finite(float(@dx)*(@w-1)) and is_finite(float(@dy)*(count(@rows)-1)),
+        count(@rows),fail("Expected positive grid spacing and finite contour grid dimensions")) as @h;
+    // Test each axis once. A multiple of 1024 stays exact up to the i64 limit.
+    ((step,n)=>if(is_int(@step),{
+        @step%1024 as @tail;
+        float(@step-@tail)*@n as @high;
+        if(@high>=9223372036854775808.0 or @tail*@n>9223372036854775807-int(@high),
+            float(@step),@step)
+    },@step)) as @spacing;
+    @spacing(@dx,@w-1) as @sx;
+    @spacing(@dy,@h-1) as @sy;
+    map(zip_strict(range(0,@h),@rows),([j,row])=>{
+        if(is_list(@row) and count(@row)==@w,@row,{
+            @j+1 as @n;
+            fail(fmt("Expected contour grid row %(@n) to have width %(@w)"))
+        }) as @values;
+        map(zip_strict(range(0,@w),@values),([i,v])=>if(is_finite(@v),
+            [@i*@sx,@j*@sy,@v],{
+                @j+1 as @r;
+                @i+1 as @c;
+                fail(fmt("Expected a finite level at row %(@r), column %(@c)"))
+            }))
+    }) as @vertices;
     flat_map(window(@vertices,2),([a,b])=>
         flat_map(window(zip_strict(@a,@b),2),([left,right])=>
             [[first(@left),first(@right),last(@right)],
@@ -17,16 +37,19 @@
 ((p,q,h)=>{
     if(last(@p)<last(@q),[@p,@q],[@q,@p]) as [@a,@b];
     if(@h==last(@b),@b,{
-        float(last(@b))-last(@a) as @dz;
-        if(is_finite(@dz),(float(@h)-last(@a))/@dz,
-            (@h/2-last(@a)/2)/(last(@b)/2-last(@a)/2)) as @t;
+        last(@a) as @lo;
+        last(@b) as @hi;
+        if(@lo< -9007199254740992 or @hi>9007199254740992,
+            [@delta(@hi,@lo),@delta(@h,@lo)],
+            [float(@hi)-@lo,float(@h)-@lo]) as [@dz,@offset];
+        if(is_finite(@dz),@offset/@dz,(@h/2-@lo/2)/(@hi/2-@lo/2)) as @t;
         [first(@a)+@t*(first(@b)-first(@a)),
             item(@a,1)+@t*(item(@b,1)-item(@a,1)),@h]
     })
 }) as @cross;
 (poly=>map(@poly,p=>[first(@p),item(@p,1)])) as @xy;
 ((mesh,level)=>{
-    filter([@level],v=>is_finite(@v)) as [@h];
+    if(is_finite(@level),@level,fail("Expected a finite contour level")) as @h;
     flat_map(@mesh,tri=>{
         filter(@edges(@tri),([p,q])=>(last(@p)<@h)!=(last(@q)<@h)) as @hits;
         if(count(@hits)==0,[],{
@@ -45,7 +68,8 @@
         [],[@cross(@p,@q,@h)]),if(@above==false and last(@p)==@h,[@p],[]))
 })) as @clip;
 ((mesh,lo,hi)=>{
-    filter([@lo],v=>is_finite(@v) and is_finite(@hi) and @v<@hi) as [@lower];
+    if(is_finite(@lo) and is_finite(@hi) and @lo<@hi,@lo,
+        fail("Expected finite isoband limits with lower < upper")) as @lower;
     flat_map(@mesh,tri=>{
         map(@tri,p=>last(@p)) as @z;
         if(max(@z)<@lower or min(@z)>=@hi,[],{

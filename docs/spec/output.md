@@ -130,6 +130,7 @@ Expression work for main.hxs: budgets=2 charged=1200074 unattributed=0
 | `--pdf-title`、`--pdf-author`、`--pdf-subject` | 设置 PDF 的标题、作者、主题，均取文本 |
 | `--pdf-alt` | 为整页 PDF 指定非空的替代文字 |
 | `--scale` | PNG 的正整数倍率，默认 2 |
+| `--raster-scatter N` | SVG、HTML、PDF 中[散点层的导出倍率](#散点层的导出倍率) |
 | `--cols`、`--rows` | 终端列数与行数，取正整数或比例 |
 | `--ascii` | 终端预览使用 ASCII 字符，标签也须为 ASCII |
 
@@ -251,6 +252,21 @@ Rust 的 `pdf::to_pdf_pages` 和 `pdf::to_pdf_document` 按输入次序写多页
 ```console
 $ cargo run --release --bin hxs -- figures/tree.hxs -o tree.png
 ```
+
+### 散点层的导出倍率
+
+`--raster-scatter 2` 把每个未指定 `raster` 的散点系列按两倍采样写入 SVG、HTML 或 PDF。
+图稿里已写的倍率优先。只需选择其中几个系列时，直接给这些 [`scatter`](chart.md#只把散点画成位图) 写 `raster`，
+省略命令行倍率。两种写法都只改变数据标记的输出，图例、轴、文字和叠加的折线仍按原有方式绘制。
+
+倍率取正整数。批量导出时逐份检查。指定命令行倍率后，如果图稿没有散点系列，或有不支持的散点系列，编译报错。
+这项命令行选项不能与 `--scale`、整张 PNG 或终端输出合用。图稿中的 `raster` 在这些输出下仍检查，
+PNG 和终端都直接画原来的点。Rust 构建需要 `png` 特性。
+
+每张图的散点位图累计最多 64 × 1024 × 1024 个像素。计算时先按裁切区域限制各标记的范围，
+取外接矩形，向外取整并在四周各留一个像素。两个方向各放大一倍，像素数约为原来的四倍。
+超限时减小倍率或图幅。印刷原尺寸下，倍率 2 约合 305 像素每英寸。
+完整命令和示例见[散点图的混合导出](../INTEGRATIONS.md#散点图的混合导出)。
 
 ## 终端预览
 

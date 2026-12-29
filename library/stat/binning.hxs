@@ -69,48 +69,63 @@ import("../data/difference.hxs") as @difference;
     count(@row) as @n;
     if(@n==1,@row,{
         map(zip_strict(range(0,@n),@row),([i,v])=>@v/if(@i==0 or @i==@n-1,3,4)) as @w;
-        map(window(concat([0],@w,[0]),3),([a,b,c])=>@a+2*@b+@c)
+        map(window(concat([0],@w,[0]),3),([a,b,c])=>{
+            @a+2*@b+@c as @v;
+            if(is_finite(@v),@v,fail("Non-finite smoothed grid value"))
+        })
     })
 }) as @blur;
 (rows=>{
-    filter([count(first(@rows))],n=>@n>0 and all(@rows,r=>count(@r)==@n and all(@r,v=>is_finite(@v)))) as [@width];
+    if(is_list(@rows) and count(@rows)>0 and is_list(first(@rows)) and count(first(@rows))>0,
+        count(first(@rows)),fail("Expected a nonempty rectangular grid")) as @width;
     ((a,n)=>map(range(0,@n),i=>map(@a,row=>item(@row,@i)))) as @transpose;
-    map(@rows,r=>@blur(@r)) as @ys;
+    map(zip_strict(range(1,count(@rows)+1),@rows),([i,r])=>{
+        if(is_list(@r) and count(@r)==@width,@r,
+            fail(fmt("Expected grid row %(@i) to have width %(@width)"))) as @values;
+        if(all(@values,v=>is_finite(@v)),@blur(@values),{
+            first(filter_index(@values,v=>not is_finite(@v)))+1 as @j;
+            fail(fmt("Expected a finite grid value at row %(@i), column %(@j)"))
+        })
+    }) as @ys;
     @transpose(map(@transpose(@ys,@width),r=>@blur(@r)),count(@rows))
 }) as @smooth;
 
-(r=>{
-    filter([@r],v=>is_finite(@v) and @v>0 and is_finite(2*@v)) as [@radius];
-    @radius
-}) as @radius;
+(r=>if(is_finite(@r) and @r>0 and is_finite(2.0*@r),@r,
+    fail("Expected a positive hexagon radius with finite diameter"))) as @radius;
+(p=>is_list(@p) and count(@p)==2 and is_finite(first(@p)) and is_finite(last(@p))) as @point;
 // Pointy-top axial coordinates. Correct the largest rounding error, q before s.
 ((points,r)=>{
     @radius(@r) as @size;
-    map(@points,([x,y])=>{
-        filter([@x],v=>is_finite(@v) and is_finite(@y)) as [@px];
+    sqrt(3) as @root;
+    if(is_list(@points),@points,fail("Expected an array of hexagon samples")) as @samples;
+    map(@samples,p=>{
+        if(@point(@p),@p,fail("Expected a finite [x, y] sample")) as [@x,@y];
         @y/@size/1.5 as @s;
-        @px/@size/sqrt(3)-@s/2 as @q;
+        @x/@size/@root-@s/2 as @q;
         -@q-@s as @t;
-        map([@q,@s,@t],u=>int(round(@u))) as [@i,@j,@k];
+        map([@q,@s,@t],u=>if(is_finite(@u) and abs(@u)<9223372036854775808.0,
+            int(round(@u)),fail("The hexagon index exceeds the integer range"))) as [@i,@j,@k];
         abs(@i-@q) as @a;
         abs(@j-@s) as @b;
         abs(@k-@t) as @c;
         if(@a>=@b and @a>=@c,[-@j-@k,@j],if(@b>=@c,[@i,-@i-@k],[@i,@j]))
     }) as @keys;
-    group_by(@keys,([i,j])=>fmt("%(@i),%(@j)")) | map(([key,rows])=>{
-        first(@rows) as [@i,@j];
-        filter([sqrt(3)*@size*(@i+@j/2),1.5*@size*@j],v=>is_finite(@v)) as [@cx,@cy];
-        [@cx,@cy,count(@rows)]
+    frequency(@keys) | map(([cell,n])=>{
+        @cell as [@i,@j];
+        @root*@size*(@i+@j/2) as @cx;
+        1.5*@size*@j as @cy;
+        if(is_finite(@cx) and is_finite(@cy),[@cx,@cy,@n],
+            fail("Non-finite hexagon center"))
     })
 }) as @bins;
 ((center,r)=>{
     @radius(@r) as @size;
-    @center as [@x,@y];
+    if(@point(@center),@center,fail("Expected a finite hexagon center [x, y]")) as [@x,@y];
     sqrt(3)*@size/2 as @w;
     @size/2 as @h;
     map([[0,@size],[-@w,@h],[-@w,-@h],[0,-@size],[@w,-@h],[@w,@h]],([a,b])=>{
-        filter([@x+@a,@y+@b],v=>is_finite(@v)) as [@u,@v];
-        [@u,@v]
+        [@x+@a,@y+@b] as @p;
+        if(@point(@p),@p,fail("Non-finite hexagon vertex"))
     })
 }) as @polygon;
 
