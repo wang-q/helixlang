@@ -51,12 +51,12 @@ ratex-svg = { version = "0.1.16", features = ["embed-fonts"] }
 ratex-font = "0.1.16"
 # The same KaTeX faces, as bytes, for callers that draw the glyphs themselves.
 ratex-katex-fonts = "0.1.16"
-pdf-writer = "0.15"
+pdf-writer = "0.16"
 # Web fonts need a static instance at the requested weight.
 subsetter = { version = "0.2", features = ["variable-fonts"] }
 # Boolean operations on closed cubic paths.
 kurbo = "0.13"
-linesweeper = "0.3"
+linesweeper = "0.5"
 
 [[bin]]
 name = "hxs"
