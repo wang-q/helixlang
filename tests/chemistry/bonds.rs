@@ -52,6 +52,7 @@ fn close(actual: f32, expected: f32) {
 }
 
 struct Site {
+    centers: Vec<P>,
     center: P,
     origin: P,
     label: Option<(String, MathBox)>,
@@ -59,6 +60,7 @@ struct Site {
 
 fn bare(center: P) -> Site {
     Site {
+        centers: vec![],
         center,
         origin: center,
         label: None,
@@ -67,48 +69,71 @@ fn bare(center: P) -> Site {
 
 fn label(source: &str, offset: usize, center: P) -> Result<Site, &'static str> {
     let f = parse(source).map_err(|_| "Invalid formula")?;
-    let (span, left) = measure(&f)
-        .into_iter()
-        .find(|(span, _)| span.start == offset)
+    let index = f
+        .parts
+        .iter()
+        .filter_map(|p| match p {
+            super::Part::Element(span, _) => Some(span.start),
+            _ => None,
+        })
+        .position(|start| start == offset)
         .ok_or("Expected the start of an element")?;
-    let symbol = typeset(&format!(r"\mathrm{{{}}}", &source[span])).metrics;
-    let origin = center.shifted(
-        -left - symbol.width / 2.,
-        (symbol.descent - symbol.ascent) / 2.,
-    );
-    let tex = formula_tex(&f);
+    place(&f, index, center).ok_or("Expected the start of an element")
+}
+
+fn place(f: &super::Formula, index: usize, center: P) -> Option<Site> {
+    let mut centers: Vec<_> = measure(f)
+        .into_iter()
+        .map(|(span, left)| {
+            let m = typeset(&format!(r"\mathrm{{{}}}", &f.source[span])).metrics;
+            P::new(left + m.width / 2., (m.ascent - m.descent) / 2.)
+        })
+        .collect();
+    let at = centers.get(index)?;
+    let origin = center.shifted(-at.x, -at.y);
+    for c in &mut centers {
+        *c = c.shifted(origin.x, origin.y);
+    }
+    let tex = formula_tex(f);
     let bounds = typeset(&tex).metrics;
-    Ok(Site {
+    Some(Site {
+        centers,
         center,
         origin,
         label: Some((tex, bounds)),
     })
 }
 
-fn exit(site: &Site, dx: f32, dy: f32) -> P {
+fn exit(site: &Site, from: P, dx: f32, dy: f32) -> Option<P> {
     let Some((_, m)) = &site.label else {
-        return site.center;
+        return Some(from);
     };
     let (l, r) = (site.origin.x, site.origin.x + m.width);
     let (b, t) = (site.origin.y - m.descent, site.origin.y + m.ascent);
     let (x, y) = ShapeKind::leave(
         &[(l, b), (r, b), (r, t), (l, t)],
-        (site.center.x, site.center.y),
+        (from.x, from.y),
         (dx, dy),
-    )
-    .unwrap();
-    P::new(x + 3. * dx, y + 3. * dy)
+    )?;
+    Some(P::new(x + 3. * dx, y + 3. * dy))
 }
 
 fn bond(a: &Site, b: &Site) -> Result<(P, P), &'static str> {
-    let dx = b.center.x - a.center.x;
-    let dy = b.center.y - a.center.y;
+    stroke(a, a.center, b, 0.)
+}
+
+fn stroke(a: &Site, from: P, b: &Site, offset: f32) -> Result<(P, P), &'static str> {
+    let dx = b.center.x - from.x;
+    let dy = b.center.y - from.y;
     let length = dx.hypot(dy);
     if length == 0. {
         return Err("Coincident sites");
     }
-    let start = exit(a, dx / length, dy / length);
-    let end = exit(b, -dx / length, -dy / length);
+    let shift = |p: P| p.shifted(-offset * dy / length, offset * dx / length);
+    let start =
+        exit(a, shift(from), dx / length, dy / length).ok_or("Stroke misses start")?;
+    let end = exit(b, shift(b.center), -dx / length, -dy / length)
+        .ok_or("Stroke misses end")?;
     if (end.x - start.x) * dx + (end.y - start.y) * dy <= 0. {
         return Err("No room for a bond");
     }
@@ -148,20 +173,27 @@ fn draw(sites: &[Site], edges: &[(usize, usize)]) -> Result<String, String> {
         } else {
             ""
         };
-        writeln!(
-            hxs,
-            r##"draw line([{:.5},{:.5}],[{:.5},{:.5}], width=2, stroke="#20455c"{caps});"##,
-            a.x, a.y, b.x, b.y
-        )
-        .unwrap();
+        line(&mut hxs, a, b, caps);
     }
+    labels(&mut hxs, sites);
+    Ok(hxs)
+}
+
+fn line(hxs: &mut String, a: P, b: P, caps: &str) {
+    writeln!(
+        hxs,
+        r##"draw line([{:.5},{:.5}],[{:.5},{:.5}], width=2, stroke="#20455c"{caps});"##,
+        a.x, a.y, b.x, b.y
+    )
+    .unwrap();
+}
+fn labels(hxs: &mut String, sites: &[Site]) {
     for site in sites {
         if let Some((tex, _)) = &site.label {
             let P { x, y } = site.origin;
             writeln!(hxs,r##"draw math([{x:.5},{y:.5}],{tex:?}, anchor="base_west", size=24, color="#112c40");"##).unwrap();
         }
     }
-    Ok(hxs)
 }
 
 // Grow a regular ring on the left of an existing directed edge.
@@ -244,3 +276,6 @@ fn a_pentagon_and_hexagon_share_a_rotated_edge() {
         }
     }
 }
+
+#[path = "chains.rs"]
+mod chains;
