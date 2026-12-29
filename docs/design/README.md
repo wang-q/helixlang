@@ -9,4 +9,4 @@
 - [09 手册逐例记录](09-chapter-account.md#页号)按 TikZ 手册第 13–17 章的页码查原图、判据和核对结果。
 - [12 PGF 与 CeTZ 源码核对表](12-pgf-check.md)按绘图问题查定义、行号和测量值。图块的命名、变换和排版见[图块与矩阵](12-pgf-check.md#图块与矩阵)。
 - [19 分层图形语法](19-layered-graphics.md)按论文图号和绘图库查实现、[统计与几何](19-layered-graphics.md#统计和几何的组合)、[G2 原例](19-layered-graphics.md#g2-原例与图稿)与[复核程序](19-layered-graphics.md#复核参考实现)。
-- [20 化学式、反应方程式与结构式](20-chemistry.md)对照四份手册，记录原子团排版、化学键连接和分阶段验收的方案。
+- [20 化学式、反应方程式与结构式](20-chemistry.md)记录 `chem` 的实现范围与 RaTeX 对照读数。二维结构式暂缓开发，保留[实验记录](20-chemistry.md#二维结构式实验记录)。
