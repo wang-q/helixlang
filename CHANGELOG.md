@@ -2,7 +2,7 @@
 
 ## Unreleased - ReleaseDate
 
-- Compare shared formula parsing and element positions against RaTeX in the
+- Compare shared formula parsing against RaTeX and test bond placement and fused rings in the
   [chemistry design experiment](docs/design/20-chemistry.md#共享解析实验).
 - Share one navigation bar across the handbook, gallery, editor and comparisons.
   Switching views keeps the current edit. Existing gallery links still work.

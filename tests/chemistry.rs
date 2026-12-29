@@ -316,3 +316,6 @@ fn chemical_typesetting_items_do_not_identify_element_occurrences() {
         assert_eq!(measure(&parse(s).unwrap()).len(), elements, "{s}");
     }
 }
+
+#[path = "chemistry/bonds.rs"]
+mod bonds;
