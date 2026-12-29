@@ -2,6 +2,7 @@ use super::Refs;
 use crate::font::{Cut, Face, Font};
 use crate::ir::{Item, MathPart};
 use crate::math;
+use helixlang_figure::font as fonts;
 use pdf_writer::Finish;
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
 use pdf_writer::{Name, Pdf, Rect, Ref, Str};
@@ -90,8 +91,7 @@ impl Fonts {
 
     fn use_text(&mut self, face: Face, cut: Cut, text: &str) -> Result<(), String> {
         let key = format!("{face:?}/{cut:?}");
-        let font = face
-            .file(&self.figure_font, cut)
+        let font = fonts::file(face, &self.figure_font, cut)
             .unwrap_or(&self.figure_font)
             .clone();
         let label = match (face, cut) {
@@ -136,9 +136,7 @@ impl Fonts {
                 }
                 entry.chars.insert(ch as u16, ch);
             } else {
-                let gid = entry
-                    .font
-                    .face()
+                let gid = fonts::face(&entry.font)
                     .and_then(|face| face.glyph_index(ch))
                     .map(|gid| gid.0)
                     .ok_or_else(|| {
@@ -183,9 +181,7 @@ impl Fonts {
             index
         };
         let entry = &mut self.entries[index];
-        let gid = entry
-            .font
-            .face()
+        let gid = fonts::face(&entry.font)
             .and_then(|face| face.glyph_index(ch))
             .map(|gid| gid.0)
             .ok_or_else(|| {
@@ -231,7 +227,7 @@ impl Fonts {
             let cid = refs.alloc();
             let unicode = refs.alloc();
 
-            let face = self.entries[index].font.face().ok_or_else(|| {
+            let face = fonts::face(&self.entries[index].font).ok_or_else(|| {
                 "PDF writer: cannot read the embedded font".to_string()
             })?;
             let cff = face.tables().cff.is_some();
@@ -244,7 +240,7 @@ impl Fonts {
             let glyphs: Vec<u16> = self.entries[index].chars.keys().copied().collect();
             let remapper = GlyphRemapper::new_from_glyphs_sorted(&glyphs);
             let bytes =
-                subsetter::subset(self.entries[index].font.bytes(), 0, &remapper)
+                subsetter::subset(fonts::bytes(&self.entries[index].font), 0, &remapper)
                     .map_err(|error| {
                         format!(
                             "PDF writer: failed to subset {}: {error}",

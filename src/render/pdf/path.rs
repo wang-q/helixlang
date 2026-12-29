@@ -36,7 +36,7 @@ impl Ctx<'_> {
         let Some(fade) = style.fading else {
             return self.shape_paint(path, style);
         };
-        let Some(bounds) = crate::compile::item_bounds(item, &self.fonts.figure_font)
+        let Some(bounds) = crate::bounds::item_bounds(item, &self.fonts.figure_font)
         else {
             return self.shape_paint(path, style);
         };
@@ -144,7 +144,7 @@ impl Ctx<'_> {
         if let Some(core) = style.double {
             let core_width = style.core.unwrap_or(style.width);
             let border = Style {
-                width: style.outer_width(),
+                width: crate::ir::outer_width(style),
                 ..*style
             };
             self.paint(
@@ -618,7 +618,7 @@ pub(super) fn bounds_of(path: &geom::Path) -> Result<Bounds, String> {
         max.y = max.y.max(point.y);
     };
     for segment in &path.segs {
-        segment.visit_extrema(&mut add);
+        crate::geom::visit_extrema(*segment, &mut add);
     }
     if !min.x.is_finite() || !max.x.is_finite() {
         return Err("PDF writer: an empty path has no area to fill".to_string());

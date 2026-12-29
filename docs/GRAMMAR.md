@@ -22,17 +22,17 @@
   → compile             解析图形名、坐标和样式，写出 IR
 ```
 
-这些模块在 [src/syntax/parse/](../src/syntax/parse/) 下。`parse::parse_with`
+这些模块在 [crates/helixlang-engine/src/syntax/parse/](../crates/helixlang-engine/src/syntax/parse/) 下。`parse::parse_with`
 接收原文、`&Vars` 和 `&Font`，返回原图稿行号下的 `Vec<Stmt>`。
 `parse::parse_subset` 使用内置字体和空的外部输入。编译器通过 `parse::prepare` 等入口
 同时取得程序返回值、顶层绑定、原始输入和行号映射。没有绘图原文时跳过绘图文法。
-`src/syntax/vars/` 提供输入转换和标签格式。
+`crates/helixlang-engine/src/syntax/vars/` 提供输入转换和标签格式。
 
 ### 静态导入与入口正文
 
 单源码入口用 `Drawing::import_start` 检查开头的两个记号 `import` 和 `(`，遇到导入时由
-[`imports::standalone`](../src/syntax/parse/imports.rs)加载内置库。
-[多文件入口](../src/compile/files.rs)先读取导入声明，项目文件由文件表或加载器提供。
+[`imports::standalone`](../crates/helixlang-engine/src/syntax/parse/imports.rs)加载内置库。
+[多文件入口](../crates/helixlang-engine/src/compile/files.rs)先读取导入声明，项目文件由文件表或加载器提供。
 没有导入声明时，两种入口都用 `Drawing::run_plain` 读取整份图稿。
 
 有导入时，`imports::evaluate` 检查输入名和依赖，用 `entry_program` 尝试将导入声明之后的正文读成完整表达式程序。
@@ -57,7 +57,7 @@
 结果表达式一直写到文件末尾。语句可以跨行或同行连写。绘图块的右花括号后可加一个分号。
 `Drawing::split` 在原文中处理这个分号，单独或连续的分号会报错。
 
-`src/syntax/ast.rs` 的 `STATEMENTS` 列出绘图指令。`CONSTRUCTORS` 列出可生成图元的函数。
+`crates/helixlang-engine/src/syntax/ast.rs` 的 `STATEMENTS` 列出绘图指令。`CONSTRUCTORS` 列出可生成图元的函数。
 两类名字与 `Stmt` 变体的对应关系见[规范 §2.2](HELIXLANG.md#22-语句)。
 `Drawing::starts_expression` 先识别形参和表达式起始记号。名字后跟 `:` 时，将全名调用和函数值都交给 HelixExpr。
 四条指令后面的圆括号可以给参数分组。
@@ -76,13 +76,13 @@
 记为一段。同层各段的原文范围一起交给 `Source::sequence_in`，按一个程序检查调用、绑定输入和计算工作量。
 `Expression::declarations` 给出各段新增和替换的名字以及已知的函数参数个数。
 `Program::eval_segments_in` 依次给出这些名字的值，最后一段还可给出程序返回值。
-纯计算文件用 `Program::eval_bindings_in` 一次取得结果和绑定。两者都由 [`Drawing::with_work`](../src/syntax/parse/eval.rs) 传入额度。
+纯计算文件用 `Program::eval_bindings_in` 一次取得结果和绑定。两者都由 [`Drawing::with_work`](../crates/helixlang-engine/src/syntax/parse/eval.rs) 传入额度。
 没有导入时，每次独立求值各用一份额度。
 
 直接读取绑定可以避免额外求值或增加数组深度。例如 `str:len(fmt("%(:999974)中中",0)) as @n;`
 把 999976 绑定到 `@n`。在同一程序末尾加上 `[@n]` 后，原生默认额度下返回 `[999976]`，
 总扣费为 1,000,003。用 `--work-limit 1000000` 运行时，求数组的这一步超限。
-深度为 96 的数组也不能再套一层。见[求值工作量](spec/output.md#求值工作量)和[边界测试](../tests/expressions.rs)。
+深度为 96 的数组也不能再套一层。见[求值工作量](spec/output.md#求值工作量)和[边界测试](../tests/expression_values/expressions.rs)。
 
 `Drawing::expand` 按原次序把绑定交给各条绘图语句。后来重绑同名变量时，先前语句持有的表仍然有效。
 例如 `1 as @x; draw circle([@x,0],2); 3 as @x;` 中的圆心横坐标为 1。
@@ -128,7 +128,7 @@
 `coordinates::point` 检查记录形状和实参，包括从宿主传入的记录。`coordinates::points` 先识别
 单个操作记录，再识别点列。文本只作为名字使用。名为 `a` 的图形可以在语句中写成 `"a"`，
 或在前面写 `"a" as @p;`，在点的位置引用 `@p`。数值点与延后解析的点共用
-`src/geometry/geom/coordinates.rs` 中的几何计算。各函数含义见[规范 §2.1](HELIXLANG.md#21-总体形状)。
+`crates/helixlang-engine/src/coordinates.rs` 中的几何计算。各函数含义见[规范 §2.1](HELIXLANG.md#21-总体形状)。
 
 `graphic/paths.rs` 将 `line`、`spline` 和 `curve` 的点数组展开，保留单个点与走法。
 `line(@a,hv(@b),sine(@c))` 的两个走法各带一个终点，生成 `ast::Leg` 与坐标。
@@ -197,11 +197,11 @@ HelixExpr 定位。只要出现错误，入口就不返回部分语法树。
 ## 测试
 
 [解析测试](../tests/parse.rs)编译仓库图稿、教程、技能包模板和规范中的示例。
-[完整程序](../tests/programs.rs)覆盖返回值、可见绑定与图形共存的情况。
+[完整程序](../crates/helixlang-engine/tests/program_values/programs.rs)覆盖返回值、可见绑定与图形共存的情况。
 [规范用例](../tests/expr_host/corpus.rs)把同一份原文交给公共库和绘图宿主。
-[插图测试](../tests/topics.rs)核对规范、图形指南和数据分析案例的画布尺寸与 SVG 摘要。[表达式测试](../tests/expressions.rs)
-覆盖嵌入边界、作用域、类型、原文位置和错误恢复。[绘图语法测试](../tests/drawing_syntax.rs)
+[插图测试](../tests/topics.rs)核对规范、图形指南和数据分析案例的画布尺寸与 SVG 摘要。[表达式测试](../tests/expression_values/expressions.rs)
+覆盖嵌入边界、作用域、类型、原文位置和错误恢复。[绘图语法测试](../tests/program_syntax/drawing_syntax.rs)
 拒绝旧语句和裸选项，检查仅计算图元时没有绘制副作用。
-[符号测试](../tests/symbols.rs)检查数组作用域、实参边界和已移除的写法。
-[坐标值](../tests/coordinates_as_values.rs)与[绘图参数](../tests/drawing_arguments.rs)分别核对几何函数、
-选项组、颜色与标注。[解析器单元测试](../src/syntax/parse/tests.rs)还核对规范的构造函数、指令与选项表。
+[符号测试](../tests/program_syntax/symbols.rs)检查数组作用域、实参边界和已移除的写法。
+[坐标值](../tests/expression_values/coordinates_as_values.rs)与[绘图参数](../tests/program_syntax/drawing_arguments.rs)分别核对几何函数、
+选项组、颜色与标注。[解析器与手册的对照测试](../tests/parse/manual.rs)还核对规范的构造函数、指令与选项表。

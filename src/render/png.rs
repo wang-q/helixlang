@@ -1,15 +1,15 @@
 //! Direct rendering to a transparent PNG, without an intermediate SVG.
 use crate::{Font, geom, ir::*, math, palette, svg, tips, tips::Placed};
+use helixlang_figure::font as fonts;
 use tiny_skia::{self as sk, PathBuilder, Transform};
 
 mod effects;
 mod layers;
 mod scatter;
 pub use layers::{Layer, Raster, rasterize, render};
-pub(crate) use scatter::check as check_scatter;
 pub(super) use scatter::paint as paint_scatter;
 
-const MAX_PIXELS: u64 = 64 * 1024 * 1024;
+use helixlang_figure::scatter::MAX_PIXELS;
 
 /// Render at a positive integer number of pixels per logical unit.
 /// Returns an error for invalid geometry, missing glyphs or oversized images.
@@ -186,11 +186,9 @@ impl Canvas<'_> {
                     rotate,
                     text_length,
                 } => {
-                    let metrics = face
-                        .svg_font(font, *cut)
+                    let metrics = fonts::svg_font(*face, font, *cut)
                         .map_err(|e| e.replace("SVG writer", "PNG writer"))?;
-                    let file = face
-                        .outline_font(font, *cut)
+                    let file = fonts::outline_font(*face, font, *cut)
                         .map_err(|e| e.replace("SVG writer", "PNG writer"))?;
                     let natural = face.width(font, *cut, text, *size);
                     let n = text.chars().count();
@@ -232,7 +230,7 @@ impl Canvas<'_> {
                     parts,
                     ..
                 } => {
-                    let pivot = metrics.center(*pos, *anchor);
+                    let pivot = crate::ir::math_center(*metrics, *pos, *anchor);
                     let turn = t
                         .pre_rotate_at(*rotate, pivot.x, pivot.y)
                         .pre_translate(pivot.x - metrics.width * 0.5, pos.y);
@@ -243,7 +241,7 @@ impl Canvas<'_> {
                 _ => {
                     let style = item.style().ok_or("PNG writer: unknown item")?;
                     if let Some(fade) = style.fading
-                        && let Some(bounds) = crate::compile::item_bounds(item, font)
+                        && let Some(bounds) = crate::bounds::item_bounds(item, font)
                     {
                         self.faded(item, style, fade, bounds)?;
                     } else {
@@ -362,7 +360,7 @@ impl Canvas<'_> {
         }
         if let Some(c) = s.stroke {
             let mut pen = sk::Stroke {
-                width: s.outer_width(),
+                width: crate::ir::outer_width(s),
                 line_cap: match s.cap {
                     Cap::Butt => sk::LineCap::Butt,
                     Cap::Round => sk::LineCap::Round,

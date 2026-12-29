@@ -12,10 +12,10 @@
 普通 SVG 与[插图清单](figures.md#更新页面和画廊)核对尺寸和摘要。另用 `png::to_png`（倍率 1）、`pdf::to_pdf` 和开启文字轮廓的
 `svg::to_svg_with_options` 写出同一份图，按图稿核对三个入口的报错。
 
-图元位置和次序见[几何回归测试](../../tests/audit_regressions.rs)，
+图元位置和次序见[几何回归测试](../../crates/helixlang-engine/tests/program_values/audit_regressions.rs)，
 渐变、透明度、裁切和文字范围另做[跨格式像素检查](#跨格式像素检查)。
 
-[位图测试](../../tests/raster_output.rs)另查翻转、插值和裁切。
+[位图测试](../../tests/writers/raster_output.rs)另查翻转、插值和裁切。
 `svg::to_print_svg_with_subsets` 同时嵌入 PNG 和文字所需字形。Firefox 实测两种采样下的 Heatmap 标签均可选中，宽度与完整嵌入字体相差不到 0.00001 像素。Poppler 检查两份 PDF，原图均保留 2 列 1 行，插值标志分别为 yes 和 no。
 
 ### SVG 整图替代文字
@@ -50,12 +50,12 @@
 
 ### 写出与精度
 
-用 `git ls-files '*.hxs' ':!library/**'` 取教程、图稿、技能模板和宿主测试输入。
+用 `git ls-files '*.hxs' ':!crates/helixlang-engine/library/**'` 取教程、图稿、技能模板和宿主测试输入。
 同名 TSV 经 `table::read` 传入，`tests/expr_host/marker.hxs` 另传 `radius=5`。
 用内置字体将每份图稿分别交给 `compile_with`、`execute_with` 和 `compile_with_source_map`。
 
 - 逐字节对照三个入口的 SVG，比较后两个入口的 `result_text()`。末尾表达式在三个入口都执行，返回值区分显式 `null` 和没有返回值。
-- 核对每幅图的顶层来源条数与顶层图元数相同。批量标记只有一条来源。行号和位置另见[来源测试](../../tests/path_maps.rs)。
+- 核对每幅图的顶层来源条数与顶层图元数相同。批量标记只有一条来源。行号和位置另见[来源测试](../../tests/path_marks/path_maps.rs)。
 - 按[输出样例](../spec/output.md#同一份图稿的输出)核对视口、PNG 尺寸、PDF 页面和终端格数。导出到文件时另查标准输出中的返回值。
 
 [写出测试](../../tests/svg_fidelity.rs)核对[文字与数值](../spec/rendering.md#文字与数值)的边界。
@@ -127,10 +127,10 @@ $ cargo test --locked --release --test measured_panels -- --ignored
 | --- | --- |
 | [三次曲线和圆弧](../../tests/bounds.rs) | `curve([0,0],[60,900],[120,0],[180,0],width=1)` 在参数 1/3 处的上边界为 400.5。`arc([0,0],r=300,angle=[5,325],width=2)` 在 90° 处为 301。固定采样时两者约为 399.3 和 299.86。 |
 | [斜接与方形线帽](../DESIGN.md#画框与绘制次序) | 经 `[0,0]`、`[60,120]`、`[120,0]` 的折线用宽 20 的斜接，上边界为 `120+10√5`。同宽的斜线从 `[0,0]` 到 `[100,100]`，方形线帽沿两轴各伸出 `10√2`。 |
-| [交点与次序](../../tests/meet.rs) | 交换[两条三次曲线](../spec/paths.md#按顺序取交点)，第 2 个交点从 `[19.94,−56.39]` 变为 `[−56.39,19.94]`。另用直段、两种三次段、圆和圆弧与圆相切，取八个角度、两种变换，80 组都只应有一个切点。 |
+| [交点与次序](../../crates/helixlang-engine/tests/meet.rs) | 交换[两条三次曲线](../spec/paths.md#按顺序取交点)，第 2 个交点从 `[19.94,−56.39]` 变为 `[−56.39,19.94]`。另用直段、两种三次段、圆和圆弧与圆相切，取八个角度、两种变换，80 组都只应有一个切点。 |
 | [形状与文字](../../tests/nodes.rs) | [放大两倍的矩形](../spec/groups.md#局部变换)宽 160、高 80，字号仍为 12，东侧锚点在 `[204,120]`。负缩放时另核对基线。 |
-| [图块与公开位置](../../tests/ports.rs) | 两个图块使用相同的内部名字，分别检查公开点、私有路径和来源行号。嵌套 14 层时，从内到外逐层引用子组东侧锚点，最外层宽度为 `5+13×1.5`。 |
-| [按内容排版](../../tests/measured_panels.rs) | [长短刻度](../charts/panels.md#给刻度文字留出列间距)量左图右界到右图左界，间距为 12。发布构建另查两格各 50 万点仍保留两个批次，再加一个系列会超过整图行数上限。 |
+| [图块与公开位置](../../crates/helixlang-engine/tests/ports.rs) | 两个图块使用相同的内部名字，分别检查公开点、私有路径和来源行号。嵌套 14 层时，从内到外逐层引用子组东侧锚点，最外层宽度为 `5+13×1.5`。 |
+| [按内容排版](../../crates/helixlang-engine/tests/measured_panels.rs) | [长短刻度](../charts/panels.md#给刻度文字留出列间距)量左图右界到右图左界，间距为 12。发布构建另查两格各 50 万点仍保留两个批次，再加一个系列会超过整图行数上限。 |
 
 ### 独立复算
 
@@ -220,7 +220,7 @@ dev.off()
 `base_raster.pdf` 的 6 × 4 图像有 `yes` 也有 `no`，`base_raster_noresample.pdf` 的 3 × 3 图像为 `yes`。
 两份 87 × 61 的样例中，`raster_reflection.pdf` 为 `no`，`grid_raster.pdf` 为 `yes`。
 复核插值时应分别查看源选项、PDF 图像对象和实际显示。
-这个实验没有调用 TeX 文字度量。运行 HelixLang 的[位图测试](../../tests/raster_output.rs)无需 R 或 TeX。
+这个实验没有调用 TeX 文字度量。运行 HelixLang 的[位图测试](../../tests/writers/raster_output.rs)无需 R 或 TeX。
 
 ## 直接绘制与 SVG 中转
 
@@ -321,7 +321,7 @@ Linux release 构建，每组单独启动进程三次，取中位数。下表每
 
 解码后，三档热图的批量结果与逐项直接输出逐像素一致。四档散点分别有 22、131、116、12 个
 像素的 RGBA 值不同。百万点时画面大面积重叠，不能由差异数量推断稀疏图的质量。
-[正式接口的像素测试](../../tests/png.rs)另行覆盖非整数坐标、半透明叠加、矩形裁切和三种半径。
+[正式接口的像素测试](../../tests/writers/png.rs)另行覆盖非整数坐标、半透明叠加、矩形裁切和三种半径。
 
 ## 启动与重复绘制
 

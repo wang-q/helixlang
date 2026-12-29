@@ -4,7 +4,7 @@
 
 ## 外部树与 Newick
 
-necom（`af229fe`）的 `phylo/parser.rs` 先构造递归中间树，再写入按 NodeId 索引的节点表，使用 64 MiB 线程栈，嵌套上限为 4096。HelixLang 的 `src/data/newick.rs` 用显式栈读取单棵树，跳过方括号注释。两种输入的区别见[树布局](../DESIGN.md#树布局)。
+necom（`af229fe`）的 `phylo/parser.rs` 先构造递归中间树，再写入按 NodeId 索引的节点表，使用 64 MiB 线程栈，嵌套上限为 4096。HelixLang 的 `crates/helixlang-engine/src/data/newick.rs` 用显式栈读取单棵树，跳过方括号注释。两种输入的区别见[树布局](../DESIGN.md#树布局)。
 
 本机 release 构建下，每种树各一万叶，不写枝长。各进程读入字符串后单次计时，峰值为整个进程的 RSS，单位 KiB。两者保存的字段不同，数值只供定位瓶颈。
 

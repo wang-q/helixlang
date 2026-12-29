@@ -380,7 +380,7 @@ HelixExpr 记录，例如 `anchor("a","east")` 给出 `[["op","anchor"],["args",
 HelixExpr 的记录是有序的键值对数组。解构只检查数组的项数。
 `"a" | offset([1,2]) as [@x,@y];` 中，`@x` 是 `["op","offset"]`，
 `@y` 是 `["args",["a",[1,2]]]`。换成 `each` 的解构目标或函数的数组形参，
-读到的仍是这两项。要把结果当作位置传下去，用一个名字绑定整个值。直接调用、管道和预先绑定的结果见[坐标测试](https://github.com/wang-q/helixlang/blob/main/tests/coordinates_as_values.rs)。
+读到的仍是这两项。要把结果当作位置传下去，用一个名字绑定整个值。直接调用、管道和预先绑定的结果见[坐标测试](https://github.com/wang-q/helixlang/blob/main/tests/expression_values/coordinates_as_values.rs)。
 
 `offset` 的两个参数用途不同。第一个参数接受位置，第二个参数接受两个数表示的位移。
 把 `anchor("a","east")` 交给第二项时，诊断指出这里拿到的是操作记录。位置没有转成位移的约定。

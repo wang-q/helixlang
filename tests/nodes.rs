@@ -549,7 +549,7 @@ fn a_floor_needs_words_to_hold() {
     }
 }
 
-/// `point([0,0],"p", dot=true)` uses the default fill, as covered by `tests/ink.rs`.
+/// `point([0,0],"p", dot=true)` uses the default fill, as covered by `crates/helixlang-engine/tests/program_values/ink.rs`.
 #[test]
 fn a_dot_with_no_colour_is_filled_with_the_body_ink() {
     let figure = ok("draw point([10, 10],'a', dot=true);\n");

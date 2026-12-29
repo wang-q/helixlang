@@ -90,12 +90,12 @@ Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。�
 直接拼接源码会让同名绑定互相影响，宿主逐项注入函数则要求每个调用方自行组织依赖。
 [静态导入](spec/programs.md#静态导入)把依赖写在文件开头，执行前就能发现闭环和未使用的错误库。
 
-[绘图宿主](../src/syntax/parse/imports.rs)用 `include_str!` 将 [`library/`](../library/) 中登记的 HXS 源码编进程序。
+[绘图宿主](../crates/helixlang-engine/src/syntax/parse/imports.rs)用 `include_str!` 将 [`crates/helixlang-engine/library/`](../crates/helixlang-engine/library/) 中登记的 HXS 源码编进程序。
 若从安装目录读取库，单独复制程序就会缺少库文件。若把库函数改写成 Rust，还要在宿主中逐个登记函数、检查参数和报告错误。
 嵌入源码后，桌面只需发布一个可执行文件。桌面程序和 WASM 共用同一份实现，修改函数后重新构建即可。
 运行时不按工作目录、安装位置或环境变量搜索标准库。只有显式导入的库及其依赖参与求值。
 
-HelixExpr 将导入者和解码后的路径交给 HelixLang。宿主先按有无 `/` 选择来源，再归一化[项目路径](../src/compile/files.rs)。
+HelixExpr 将导入者和解码后的路径交给 HelixLang。宿主先按有无 `/` 选择来源，再归一化[项目路径](../crates/helixlang-engine/src/compile/files.rs)。
 若先消去 `./`，就无法区分 `plot.hxs` 和 `./plot.hxs`。若两种来源互相补缺，放入本地文件或升级编译器都可能改变原图选用的函数。
 内置入口的标识是 `std:plot.hxs`。它导入的 `./geom/marks.hxs` 从内置源码中读取，标识为 `std:geom/marks.hxs`。
 项目文件名中不能有冒号，两种来源可以共用一张依赖图。
@@ -117,7 +117,7 @@ HelixExpr 检查依赖图并保存闭包的定义环境。绘图宿主先绑定�
 
 ### 绘图标准库的分工
 
-图稿导入 [`plot.hxs`](../library/plot.hxs) 一次，按函数的结果选[函数组](FUNCTIONS.md#绘图标准库)。
+图稿导入 [`plot.hxs`](../crates/helixlang-engine/library/plot.hxs) 一次，按函数的结果选[函数组](FUNCTIONS.md#绘图标准库)。
 [图形指南](charts/README.md)按图种编排，[数据分析案例](topics/README.md)按数据来源组织。
 同一个统计结果可能用在几种图里，一幅图也常要用到几组函数。
 例如 `@plot:stat:boxplot` 根据样本计算箱线统计量，`@plot:geom:box` 接受已经换算好的五个位置。
@@ -134,7 +134,7 @@ HXS 用 `data` 整理行，用系列的列参数指定映射。`stat` 求统计�
 若把函数全放在入口的同一层，`grid` 既可能指等高线的采样网格，也可能指排面板。
 两者分别写 `@plot:stat:contour_grid` 和 `@plot:facet:grid`。
 
-源码按可共用的计算和校验拆分。比如 [扇形](../library/coord/sectors.hxs)共用半径检查，
+源码按可共用的计算和校验拆分。比如 [扇形](../crates/helixlang-engine/library/coord/sectors.hxs)共用半径检查，
 由入口把分角、面积换半径、绘制扇形分别交给 `coord`、`scale` 和 `geom`。
 新函数先找能复用其结果的调用处，按结果加入一组。只有另需源文件时才在宿主登记嵌入路径。
 公开函数和参数个数由[接口测试](../tests/standard_library.rs)同函数表核对。
@@ -145,7 +145,7 @@ HXS 用 `data` 整理行，用系列的列参数指定映射。`stat` 求统计�
 
 ### 点标记的边界
 
-[点标记](INTEGRATIONS.md#点标记)的公开函数由[同一份源码](../library/geom/marks.hxs)定义。需要定制时，用相对路径导入项目自己的版本。
+[点标记](INTEGRATIONS.md#点标记)的公开函数由[同一份源码](../crates/helixlang-engine/library/geom/marks.hxs)定义。需要定制时，用相对路径导入项目自己的版本。
 TikZ 的 `tikzlibraryplotmarks.code.tex` 加载整组 `plotmarks`。CeTZ 的 `src/lib.typ` 按用途引入模块，
 `src/lib/decorations.typ` 从两个实现文件选出公开名字。HXS 按用途组织文件，用末表达式选出公开函数。
 
@@ -162,20 +162,20 @@ HXS 每个系列共用一个标记。若以后需要逐行映射半径，先确�
 ## 长度单位与箭头尺寸
 
 每厘米对应 60 个逻辑像素，每英寸对应 152.4 个逻辑像素。因此 1 毫米为 6 像素，
-1 TeX 点为 `60 × 2.54 ÷ 72.27` 像素，约为 2.1088 像素。换算常量见 `src/units.rs`，
+1 TeX 点为 `60 × 2.54 ÷ 72.27` 像素，约为 2.1088 像素。换算常量见 `crates/helixlang-figure/src/units.rs`，
 图稿中的单位写法见[规范 §2.1](HELIXLANG.md#21-总体形状)。
 
-[箭头尺寸表](../src/path/tips.rs)的部分常量按 96 dpi 记录，每点取 4/3 像素。
+[箭头尺寸表](../crates/helixlang-figure/src/path/tips.rs)的部分常量按 96 dpi 记录，每点取 4/3 像素。
 构造 `Tip` 时用 `FROM_96 = PT / (4/3)` 换成逻辑像素。线宽的倍数、图稿中直接给出的长度都不乘这个系数。
 箭头尺寸与字号分别指定，改变字号不会缩放箭头。
 
 [箭头规格](spec/arrows.md)用 `tip` 构造。形状、角度和颜色等参数随表达式求值，
 `length=[0,3]` 一类相对尺寸还要等路径的线宽与双线芯宽确定后才能计算。
-[表达式宿主](../src/syntax/parse/graphic/tip.rs)检查规格和数组，
-[路径模块](../src/path/tips.rs)按每条路径的样式计算 `Tip`，各写出端共用这份结果。
+[表达式宿主](../crates/helixlang-engine/src/syntax/parse/graphic/tip.rs)检查规格和数组，
+[路径模块](../crates/helixlang-figure/src/path/tips.rs)按每条路径的样式计算 `Tip`，各写出端共用这份结果。
 同一个规格可以交给多条路径，箭头专用的参数只在 `tip` 和修改它的 `with` 中有效。
 
-[路径记号](spec/arrows.md#路径上的记号)也由[表达式宿主](../src/syntax/parse/graphic/mark.rs)检查。
+[路径记号](spec/arrows.md#路径上的记号)也由[表达式宿主](../crates/helixlang-engine/src/syntax/parse/graphic/mark.rs)检查。
 `mark` 的 `at` 表示弧长比例，`distance` 表示从起点量取的弧长。两者分开，`at=1` 和 `distance=1`
 就能分别表示终点和距起点一个逻辑像素的位置。放置记号时才知道路径全长，
 同一枚记号可以在不同长度的路径上复用。
@@ -195,7 +195,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 箭头的前沿、轮廓顶点和描边末端可能互不重合。PGF 分别登记各端的位置（`pgfcorearrows.code.tex:62–85`），
 CeTZ 也分开计算记号的放置与路径裁短（`src/mark.typ:321–322`）。
-[`Tip::lead`](../src/ir/tips.rs) 量从轮廓的定位点到笔画最前端的距离。`Tip::shorten` 在前伸量上加下表的回退量，负的附加量按零计。
+[`Tip::lead`](../crates/helixlang-figure/src/ir/tips.rs) 量从轮廓的定位点到笔画最前端的距离。`Tip::shorten` 在前伸量上加下表的回退量，负的附加量按零计。
 
 记路径线宽为 w、箭头的轮廓长为 L、宽为 B、内缩量为 i、自身笔宽为 p。
 斜接量为 `m(x) = p·√(1 + 4(x/B)²) / 2`，宽度为零时取零。内凹处用 `y = m(i)`。
@@ -236,7 +236,7 @@ CeTZ 也分开计算记号的放置与路径裁短（`src/mark.typ:321–322`）
 [链尾](spec/arrows.md#链尾)遮住线帽还要向后伸，普通链尾的 `footprint` 另计自身宽度的 0.75 倍。
 手册第 220 页的三支链尾依次占 1.25、1、1 个线宽。占位的 `Space` 只提供间距，没有轮廓。
 
-[曲线箭头](../src/path/tips.rs)从端点附近三个点的外接圆估计带符号曲率。
+[曲线箭头](../crates/helixlang-figure/src/path/tips.rs)从端点附近三个点的外接圆估计带符号曲率。
 `flex` 用视觉前后沿所成弦的方向，`flex_full` 计入整个轮廓。两种 `Rightarrow` 的视觉前后沿重合，
 `flex` 不额外转动它们（`pgflibraryarrows.meta.code.tex:561,698`）。
 `bend` 把轮廓的局部横坐标换成曲率圆上的弧长，再沿法向移过局部纵坐标。
@@ -245,14 +245,14 @@ PGF 沿原曲线做正交映射（`pgflibrarycurvilinear.code.tex:284–299`）�
 默认用 de Casteljau 分割三次曲线，保留中间的一段。显式用 [`quick`](spec/arrows.md#沿切线退回)
 时只沿切线移动端点。手册正文提到移动第二个控制点（`pgfmanual-en-tikz-arrows.tex:1093–1095`），
 第 203 页的单箭头和多箭头图中，两个控制点仍在 `(0,−0.5)` 与 `(0,0)`，端点退到 0.366 cm 处。
-[裁短测试](../tests/quick.rs)按这两幅图和 `pgfcorepathusage.code.tex:369–451` 核对。
+[裁短测试](../tests/path_marks/quick.rs)按这两幅图和 `pgfcorepathusage.code.tex:369–451` 核对。
 
 ### 双线箭头与等号
 
 [`Implies`](spec/arrows.md#双线箭头) 的轮廓来自 `pgflibraryarrows.meta.code.tex:757–790`。
 令 `a = (外线宽 + 芯宽) / 4`、`b = (外线宽 − 芯宽) / 2`。两段三次曲线向前平移 `0.06a`，
 在描边末端前方 `2.06a` 处相接，笔画还伸出 `b/2`。因此 `tipend = 2.06a + b/2`。
-[第 178 页实测](../tests/implies.rs)的外线宽与芯宽为 2.33075、1.53375 pt，
+[第 178 页实测](../tests/path_marks/implies.rs)的外线宽与芯宽为 2.33075、1.53375 pt，
 描边末端与交点的横坐标相差 `179.785 − 177.795 ≈ 2.06a`。
 
 TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233`）。
@@ -260,15 +260,18 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 
 ## 源码的分工
 
-命令行入口在 [`src/bin/hxs.rs`](../src/bin/hxs.rs)。源码按职责分目录。公开模块由 `src/lib.rs` 导出，调用方仍用 `helixlang::parse`、
-`helixlang::geom`、`helixlang::svg` 等路径。目录名只在 crate 内使用。
+[Cargo 工作区](design/21-crate-split.md)中，根包和编译包共用图元包定义的 `Figure`。
+[根包](../src/lib.rs)保留 `helixlang::parse`、`helixlang::geom`、`helixlang::svg` 等公开路径。
+[编译入口](../src/compile/mod.rs)把宿主输入、求值额度和根包是否支持 PNG 传给编译包。
+命令行入口在 [`src/bin/hxs.rs`](../src/bin/hxs.rs)，图表接口和终端图表在 [`src/chart.rs`](../src/chart.rs)。
 
+下面的语法和编译目录都在[编译包](../crates/helixlang-engine/)中。
 `src/syntax/vars/` 将宿主输入转换为表达式值。HelixExpr 对整份图稿分词，识别字符串和注释。
 `src/syntax/parse/` 的 `tokens.rs` 在这些记号上标出绘图分隔符和分组位置。
 `drawing.rs` 记录绑定的可见范围、每次循环的输入和原文位置。
 `drawing.rs` 展开 `each`，`grammar.rs` 读取其余指令，`slots.rs` 读取指令参数，`eval.rs` 调用 `helixlang::expr` 并提供绘图函数。
 `graphic/` 负责构造图元、应用选项和把 `draw` 的结果转换为 `ast::Stmt`。
-`coordinates.rs` 将表达式值转换为坐标，几何算法与编译器共用 `src/geometry/geom/coordinates.rs`。
+`coordinates.rs` 将表达式值转换为坐标，解析器和编译器共用[路径取点与坐标运算](../crates/helixlang-engine/src/coordinates.rs)。
 间距和诊断分别在 `spacing.rs` 与 `diagnostic.rs`，调用位置映射在 `graphic/source.rs`。
 
 `src/compile/mod.rs` 按顺序调用 `declare`、`collect`、`emit_all`，收齐裁切范围后求画框。
@@ -288,12 +291,16 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 按路径取点，后一轮按绘制顺序输出。两轮的相对坐标起点和诊断处理各由调用处管理。
 组的斜放同样由两处共用 `resolve::sloped_group`。
 
-`src/geometry/` 放路径几何与形状锚点。`src/path/` 计算箭头与路径记号的尺寸和位置。`Tip` 与
-`Place` 等供调用方读取的数据留在 `src/ir/`。`src/text/` 负责字体、富文本与公式，
-`src/data/` 读 TSV 和 Newick，树布局在 `src/tree/`，数据图表在 `src/chart.rs`。
+编译包的 `src/data/` 读 TSV 和 Newick，`src/tree/` 做树布局，`src/text/math.rs` 调 RaTeX 排公式。
+[内置库](../crates/helixlang-engine/library/)的源码和解析器一起打包。
+
+[图元包](../crates/helixlang-figure/)的 `src/geometry/` 放路径几何与形状锚点。`src/path/` 计算箭头与路径记号的尺寸和位置。
+`Tip` 与 `Place` 等供调用方读取的数据留在 `src/ir/`。`src/text/` 负责字体和富文本。
+`src/bounds.rs` 只读图元和字体，供编译器和直接构图的程序量画框。`src/scatter.rs` 量裁切后的位图尺寸，
+由编译包检查累计像素数和错误位置，根包绘制时再核对实际图元。
 
 外部渲染器和仓库中的写出端共用[中间表示](spec/ir.md)与[渲染约定](spec/rendering.md)。
-`src/render/png.rs` 直接绘制 PNG，`src/render/terminal.rs` 将图形映射到字符格。
+根包的 `src/render/png.rs` 直接绘制 PNG，`src/render/terminal.rs` 将图形映射到字符格。
 `src/render/svg/` 处理 SVG、HTML、字形轮廓与嵌入字体。
 `src/render/pdf/` 的入口管理页面资源和图元分派，`font` 收集并嵌入字体，`text` 写文字
 和公式，`path` 写路径与箭头，`paint` 写图案、渐变和蒙版，`validate` 检查数值。
@@ -306,12 +313,12 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 到布局时在使用处的坐标系中计算。这样，同一个位移能跟随不同的组旋转。
 TikZ 的 `calc` 用单位区分比例和距离（`tikzlibrarycalc.code.tex:271,288`），
 HelixExpr 的数值不带单位，HXS 分别用 `lerp`、`toward` 和 `foot` 表示比例、距离与投影。
-[极坐标](../tests/polar.rs)拒绝负半径。例如内距超过半径时，`@r - @pad` 为负，求值时报错。
+[极坐标](../crates/helixlang-engine/tests/drawing_coords/polar.rs)拒绝负半径。例如内距超过半径时，`@r - @pad` 为负，求值时报错。
 要取反方向可把角度增加 180°。
 
 [局部路径和锚点](spec/coordinates.md#路径锚点与局部坐标)都先在组内构造。
 若先把横坐标 3 加到一亿上再存成单精度数，减去一亿时已无法恢复 3。
-[路径映射](../src/compile/emit/regions.rs)用双精度计算变换，结果才写入单精度 IR。
+[路径映射](../crates/helixlang-engine/src/compile/emit/regions.rs)用双精度计算变换，结果才写入单精度 IR。
 从已有图元取点时仍受原值的精度限制。组变换要能求逆，因此不接受零缩放。
 
 `relative` 和 `advance` 分别沿用 TikZ 的 `+` 和 `++`（`pgfmanual-en-tikz-coordinates.tex:919,945`）。
@@ -320,7 +327,7 @@ HelixExpr 的数值不带单位，HXS 分别用 `lerp`、`toward` 和 `foot` 表
 所以三处 `turn` 使用同一方向（`tikz.code.tex:3179–3223,3249–3254`）。
 
 [接续上一笔](spec/paths.md#接续上一笔)时，编译器把保存在画布坐标系的末端和切向换回当前组，
-避免[重复旋转](../tests/turn.rs)。圆弧用末端减去起角处的半径向量得到圆心。
+避免[重复旋转](../tests/drawing_exports/turn.rs)。圆弧用末端减去起角处的半径向量得到圆心。
 [三瓣图](spec/coordinates.md#三瓣)的前两段直线沿切向，第三段再转 30°。
 `xy` 在组内组合两轴。`hv` 和 `vh` 沿画布轴构造[直角拐点](spec/coordinates.md#旋转组中的拐点)，
 端点对齐时省去零长的一段。
@@ -345,7 +352,7 @@ HXS 按第一条路径的段序和段内参数排列交点，同一位置只保�
 - [圆与三次段](spec/paths.md#圆与曲线)相交时，到圆心的距离平方减去半径平方是最高六次多项式。
   先用 Bernstein 形式求距离平方的导数，递归求驻点，在相邻驻点间二分。回到原曲线上量距离，
   端点和切点也要检查。每段最多有六个孤立交点。
-- [两条直段](../src/geometry/geom/meet.rs)的方向向量为 r 和 s。
+- [两条直段](../crates/helixlang-figure/src/geometry/geom/meet.rs)的方向向量为 r 和 s。
   当 `|r × s| ≤ 10⁻⁹ × max(|r|·|s|, 10⁻⁹)` 时按平行处理。
   其余情况检查两个参数是否在 `[0,1]` 内。端点容许越界 10⁻⁵，越界部分取回端点。
 - 直段与三次段求交时，把曲线代入直线方程，保留 Bernstein 形式。按导数的根切成单调区间，
@@ -358,10 +365,10 @@ HXS 按第一条路径的段序和段内参数排列交点，同一位置只保�
 
 变换后的坐标已舍入到 `f32`。圆与其他对象在同一组内旋转后，原来的切点可能变成很短的弦，
 也可能落到圆外。比较垂距、圆心距或曲线驻点到圆心的距离时，按圆心坐标和半径的量级计入浮点误差，
-上限为 0.0001 个逻辑像素。[切点测试](../tests/meet.rs)同时检查旋转、反向缩放、窄弦与相离的情形。
+上限为 0.0001 个逻辑像素。[切点测试](../crates/helixlang-engine/tests/meet.rs)同时检查旋转、反向缩放、窄弦与相离的情形。
 
-[已知圆心和圆周上一点](../tests/through.rs)时，在画布上量半径，组外的点也能约束组内的圆。
-[三点定圆](../tests/construction.rs)取两条中垂线的交点，圆弧方向由中间点确定。
+[已知圆心和圆周上一点](../crates/helixlang-engine/tests/path_construction/through.rs)时，在画布上量半径，组外的点也能约束组内的圆。
+[三点定圆](../tests/path_marks/construction.rs)取两条中垂线的交点，圆弧方向由中间点确定。
 
 ### 路径与形状的连接
 
@@ -375,7 +382,7 @@ HXS 保留中间点，用显式锚点可以固定端点。两端都按原始几�
 
 `bend` 从弦的方向量两端的角，`angle=45` 对应 `angle=[45,135]`。先沿两条射线裁边，
 再取 `0.3915 × 裁边后的端点距离 × looseness` 作各自的控制柄长，受 `mindist` 下限约束
-（`tikzlibrarytopaths.code.tex:204–220,252–345`）。[自环](../tests/loop.rs)的两端是同一形状，
+（`tikzlibrarytopaths.code.tex:204–220,252–345`）。[自环](../tests/drawing_exports/loop.rs)的两端是同一形状，
 没有弦方向可用，两个角都从横轴量。若两端落在同一点则报错。
 
 ### 曲线构造与接缝
@@ -383,7 +390,7 @@ HXS 保留中间点，用显式锚点可以固定端点。两端都按原始几�
 接缝是否连续取决于子路径的划分。[相接的三次曲线](spec/paths.md#接成一条曲线)放在同一条子路径内，
 写出时用 `join` 补角。拆开后两个端头各自封口，外侧可能留下缺口。
 [圆角](spec/paths.md#圆角)改变路径和填充边界，折角只改变描边外沿。
-直段和三次段相接时，可把直段改写成控制点位于两个三分点的三次段，把[圆角](../tests/corner.rs)接入同一条曲线链。
+直段和三次段相接时，可把直段改写成控制点位于两个三分点的三次段，把[圆角](../tests/path_marks/corner.rs)接入同一条曲线链。
 
 [过点曲线](spec/paths.md#控制点和过点)的默认导数取相邻两点差向量的一半。
 三次曲线的端点导数是相邻控制柄向量的三倍，因此在 `pᵢ` 和 `pᵢ₊₁` 之间取
@@ -395,7 +402,7 @@ CeTZ 的 `catmull` 默认系数也是 1/6（`src/bezier.typ:436,457`），PGF �
 
 [抛物线](spec/paths.md#抛物线)的每一半是二次曲线，控制点在两端切线的交点上。
 直接升为三次可保留原曲线，顶点与端点同横坐标时该半段退化为竖直段。
-[正弦和余弦](../tests/sine.rs)沿用 PGF 每四分之一周期一段三次曲线的近似，
+[正弦和余弦](../crates/helixlang-engine/tests/path_construction/sine.rs)沿用 PGF 每四分之一周期一段三次曲线的近似，
 将起终点分别记作 `(0,0)` 和 `(1,1)`，正弦段的控制点为 `(0.326,0.512)` 和 `(0.638,1)`，
 余弦段为 `(0.362,0)` 和 `(0.674,0.488)`（`pgfcorepathconstruct.code.tex:1339–1341,1364–1366`）。
 
@@ -418,7 +425,7 @@ CeTZ 把振幅除以二作为偏移量。这里的 `amplitude` 和锯齿、正�
 曲线上的折点按弧长取样，各自沿当地法向偏移。
 
 [网格](spec/paths.md#网格的起点与步长)按坐标原点对齐时，第一条网格线在 `ceil(下界 / 步长) × 步长`。
-[实现](../src/compile/emit/grid.rs)把负零改为正零，末边容许 0.001 个逻辑像素的误差。
+[实现](../crates/helixlang-engine/src/compile/emit/grid.rs)把负零改为正零，末边容许 0.001 个逻辑像素的误差。
 每条线都单独生成 `Item::Line`，虚线相位随之重新起算。
 
 TikZ 的 `brace` 是替换原路径的装饰（`pgfmanual-en-library-decorations.tex:423–434`）。
@@ -429,10 +436,10 @@ HXS 的[区间括号](spec/paths.md#括号的方向)直接生成一条路径，�
 （`pgflibrarydecorations.pathmorphing.code.tex:31–55`）。[路径记号](spec/arrows.md#路径上的记号)
 按装饰后的弧长定位，将 `tip`、`base` 或 `center` 放到指定位置。编译器把记号展开成路径，排在宿主图元之后。
 
-[两点间的波形](../tests/wave.rs)在首尾各用 5/16 个波长的 `sin²` 包络，使位移和斜率同时回到零。
+[两点间的波形](../tests/path_marks/wave.rs)在首尾各用 5/16 个波长的 `sin²` 包络，使位移和斜率同时回到零。
 手册第 50 页的转换箭头在波形末尾留出 2 mm 直段（`pgfmanual-en-tutorial-nodes.tex:110–112`）。
 HXS 先在完整波形上确定记号位置和虚线空档。默认按箭头占用的长度把末端采样点沿法向收回弦上，
-再沿弦的方向[裁短描边](../src/compile/path/decorate.rs)。
+再沿弦的方向[裁短描边](../crates/helixlang-engine/src/compile/path/decorate.rs)。
 这样中间各波峰的位置不变，回退距离超过末段长度时也不会折返。
 
 ### 画框与绘制次序
@@ -444,14 +451,14 @@ HXS 先根据图稿是否给过颜色、样式或文字选项决定是否补[默
 有颜色但完全透明的图元仍参与测量。这样可以分别控制可见性和占位。
 
 箭头能伸出裁短后的描边，关闭描边时还可以[只画箭头](spec/arrows.md#只画箭头)。
-[`arrow_bounds`](../src/compile/layout/bounds.rs) 和写出端共用 `tips::seats` 与 `tips::placed`。
-自动画框与 [PDF 渐变](../src/render/pdf/path.rs)共用[路径极值](../src/geometry/geom/mod.rs)。
+[`arrow_bounds`](../crates/helixlang-figure/src/bounds.rs) 和写出端共用 `tips::seats` 与 `tips::placed`。
+自动画框与 [PDF 渐变](../src/render/pdf/path.rs)共用[路径极值](../crates/helixlang-figure/src/geometry/geom/mod.rs)。
 三次段按横纵坐标分别求极值，做法与 CeTZ 的 `cubic-extrema` 相同。取一维的四个控制点坐标，
 令相邻差为 `u,v,w`。导数除以 3 得 `(u−2v+w)t² + 2(v−u)t + u`。除两个端点外，还要取
 两个坐标的导数在 `(0,1)` 内的每个实根，代回曲线。固定间隔采样可能错过最高点，误差随图形放大。
 圆弧查两个端点和实际扫过的轴向极值，环形扇区分别量内外两弧。例见[画框复算](maintenance/rendering.md#几何范围与排版)。
 
-路径和箭头共用[描边范围](../src/compile/layout/bounds/pen.rs)。先将中心路径的范围向四周各扩半个外笔宽度 `h`。
+路径和箭头共用[描边范围](../crates/helixlang-figure/src/bounds/pen.rs)。先将中心路径的范围向四周各扩半个外笔宽度 `h`。
 斜接取相邻两段外侧平行线的交点，超过斜接上限则削平。闭合路径还要检查首尾两段的接缝。
 方形线帽沿端点切向向外延伸 `h`，再沿法向向两侧各量 `h`。虚线的端头可能落在曲线内部，
 切向随位置改变。带方形线帽的虚线按最远的角定框，四周的扩展量取 `h√2`。
@@ -460,13 +467,13 @@ HXS 先根据图稿是否给过颜色、样式或文字选项决定是否补[默
 [当前画框](spec/painting.md#读取当前画框)在读取 `"ink"` 时才测量，两次读取之间只量新增的图元。
 [裁切组](spec/painting.md#裁切窗口)取最外层窗口的几何范围。即使内部只露出半个圆，也计入整个圆形窗口。
 退出裁切组或透明组时，子图元合成一项。退出浮动组后，外层测量跳过该组。
-因此即使图元数没有变，也要清除组内缓存，见[画框测试](../tests/current_box.rs)。
+因此即使图元数没有变，也要清除组内缓存，见[画框测试](../crates/helixlang-engine/tests/drawing_coords/current_box.rs)。
 [固定纸张](spec/groups.md#纸张设置)改变画框，越过纸边的路径在 IR 中仍然完整。
 
 PGF 的 `pgfonlayer` 指定图层（`pgfcorelayers.code.tex:77–79`），CeTZ 的 `on-layer` 指定排序深度（`src/draw/grouping.typ:560`）。
 HXS 的[图层和深度](spec/painting.md#图层内的次序)只影响绘制次序。编译器按源码顺序解析名字和测量画框，
 再由 `sort_depths` 在各层内稳定排序，同时移动图元与[来源位置](spec/rendering.md#源码位置)。
-为避免浮点全序把负零排在正零之前，登记深度时先统一两种零，见[顺序测试](../tests/audit_regressions.rs)。
+为避免浮点全序把负零排在正零之前，登记深度时先统一两种零，见[顺序测试](../crates/helixlang-engine/tests/program_values/audit_regressions.rs)。
 
 ### 描边、图案与阴影
 
@@ -481,11 +488,11 @@ TikZ 的[斜接上限](spec/painting.md#端头与折角)默认为 10，SVG 默�
 [图案单元](spec/painting.md#图案单元)以画布原点对齐。两个形状分开填充时，交界处仍可接上同一排砖。
 [渐变](spec/painting.md#渐变)和[淡出](spec/painting.md#淡出)用各自的边界框，
 先在单位框内转方向，再按宽高拉伸。`fading=["south",45]` 在长方形内的方向由两边长度共同决定，
-见[淡出测试](../tests/fading.rs)。在 SVG 坐标系中，单位正方形沿方向 `(sin θ, cos θ)` 的投影长为
-`|sin θ| + |cos θ|`。[线性渐变](../tests/shade.rs)的轴线穿过框心并取此长度，两端的颜色正好落在相对的两个角上。
+见[淡出测试](../tests/painting/fading.rs)。在 SVG 坐标系中，单位正方形沿方向 `(sin θ, cos θ)` 的投影长为
+`|sin θ| + |cos θ|`。[线性渐变](../tests/painting/shade.rs)的轴线穿过框心并取此长度，两端的颜色正好落在相对的两个角上。
 
 [阴影](spec/painting.md#阴影)复制装饰后的轮廓，按路径包围盒中心放大。
-对四分之一圆，这个点和圆心不同，见[圆弧测试](../tests/shadow.rs)。
+对四分之一圆，这个点和圆心不同，见[圆弧测试](../tests/painting/shadow.rs)。
 PGF 的 `preaction` 先于主路径执行（`tikzlibraryshadows.code.tex:24–32,62–72`）。
 HXS 先画阴影，原图元的 `opacity` 只作用于本体。要同时调节两者的不透明度，用[透明组](spec/painting.md#透明组合成)。
 
@@ -498,31 +505,31 @@ PGF 读取 TeX 字盒的宽、高、深（`pgfmoduleshapes.code.tex:851–854`�
 CeTZ 调用 Typst 的 `std.measure`（`src/canvas.typ:147–204`、`src/draw/shapes.typ:1082`）。
 HelixLang 在编译时量字，写出端共用同一份断行、基线和形状尺寸。
 
-[字体度量](../src/text/font.rs)用 `cmap` 从字符查出字形，累加 `hmtx` 中的步进，
+[字体度量](../crates/helixlang-figure/src/text/font.rs)用 `cmap` 从字符查出字形，累加 `hmtx` 中的步进，
 除以 `head` 中每 em 的单位数，再乘字号。上伸与下伸取自 `hhea`。
 `Font::measured` 区分实际字形与[估宽](spec/text.md#正文行内标记与字宽)。
 `width("ABC",12)` 与普通正文共用这套量法，内置正体量得 21.90。
 等宽字的步进、上伸和下伸固定为 0.600、0.935、0.265 em。
 
 换行和锚点使用前进宽度。斜体的起笔、收笔和某些字母的下伸会越过字盒。
-[量绘制范围](../src/compile/layout/bounds.rs)时还要合并这些字形的轮廓范围，文字仍绕排版时的中心旋转。
+[量绘制范围](../crates/helixlang-figure/src/bounds.rs)时还要合并这些字形的轮廓范围，文字仍绕排版时的中心旋转。
 内置可变字体的默认字重与浏览器常规字重不同，累积到十几位数字时，最左端的负号会越过纸边。
 [可选择的 SVG 文字](spec/rendering.md#文字与字体)用 `textLength` 指定排版宽度，浏览器只分配间隙。
 这样 `width()`、断行与各写出端的布局仍共用文件度量。单字和替代字体的轮廓仍取决于查看器。
 
 内置无衬线与衬线的正体、粗体分别来自 Noto Sans SC 和 Noto Serif SC。
 拉丁斜体用 Arimo 和 Tinos，95 个可打印 ASCII 字符的步进分别与 Arial 和 Times New Roman 的斜体相同。
-[切面测试](../tests/cut.rs)用 12 号衬线字排 `unsigned integer`。把正体换成斜体时，字宽从 97.25 变为 80.32，
+[切面测试](../tests/writers/cut.rs)用 12 号衬线字排 `unsigned integer`。把正体换成斜体时，字宽从 97.25 变为 80.32，
 按文字定宽的框从 103.25 变为 86.32。[语法图](tutorials/04-diagrams-as-simple-graphs.md#用两个样式区分节点)
 用 26 号衬线斜体，框的尺寸固定为 231 × 51。
 等宽字的内置轮廓取自 Liberation Mono。三个字族各有正体、粗体、斜体和粗斜体四份子集，
-由[字体脚本](../tools/make_font_subset.py)生成，许可随[字体文件](../assets/fonts/)保存。
+由[字体脚本](../tools/make_font_subset.py)生成，许可随[字体文件](../crates/helixlang-figure/assets/fonts/)保存。
 
-[公式引擎](../src/text/math.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
+[公式引擎](../crates/helixlang-engine/src/text/math.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
 外部字号、颜色和诊断仍由宿主处理。嵌入 SVG 时优先读 `viewBox` 的四个数，
 无法取得有效范围时用布局的宽、高、深。缩放误差与斜体裁切见[公式的 SVG 写出](spec/rendering.md#公式和图案)。
 
-[`chem`](HELIXLANG.md#化学式与反应方程式) 在[读取化学式](../src/syntax/chem.rs)时记录元素的源范围，再生成公式交给同一引擎。
+[`chem`](HELIXLANG.md#化学式与反应方程式) 在[读取化学式](../crates/helixlang-engine/src/syntax/chem.rs)时记录元素的源范围，再生成公式交给同一引擎。
 例如 `CH3COOH` 中两个 C 的起点分别为字节 0 和 3。[接键实验](design/20-chemistry.md#共享解析实验)按源范围选取元素，
 避免从排版后的字形猜测元素归属。`math` 中的 `\ce` 仍由 RaTeX 解析。
 
@@ -535,7 +542,7 @@ HXS 在同一张表里第二次登记时报错。
 
 [`fit`](spec/nodes.md#用点和形状定框) 取当前组坐标系中的极值。
 TikZ 取东、西、南、北四个锚点（`pgfmanual-en-library-fit.tex:57`），这四点围成的矩形可能切去斜框的角。
-[定框时](../src/compile/layout/corners.rs)把矩形的四角 `center ± u ± v` 换回组内坐标，u、v 为两根半轴。
+[定框时](../crates/helixlang-engine/src/compile/layout/corners.rs)把矩形的四角 `center ± u ± v` 换回组内坐标，u、v 为两根半轴。
 [命名组](spec/groups.md#命名组)则在组结束时合并图元的绘制范围，计入线宽和字盒，
 登记一个与画布轴平行的矩形。两者在旋转组中的方向可以不同。
 
@@ -545,7 +552,7 @@ TikZ 的 pic 可以给内部名字加实例前缀，CeTZ 的组能公开锚点�
 再按清单把位置交给外层。图块内的文字、颜色名和字段名即使与位置同名，也不受影响。
 
 控制点和路径仍可向前引用。嵌套的局部组若在每轮探测时都重新编译内层，层数增加会使求解次数成倍增长。
-[名称收集](../src/compile/resolve/collect.rs)在一次编译内复用同一段组正文、同一变换下已求定的组位置。
+[名称收集](../crates/helixlang-engine/src/compile/resolve/collect.rs)在一次编译内复用同一段组正文、同一变换下已求定的组位置。
 同一行的两个图块或同一图块的不同位置都要分开。缓存只保存位置，避免重复存放图元和成批的散点。
 
 TikZ 的 `transform shape` 与 CeTZ 的 `auto-scale` 分别控制节点和内容是否跟随变换。
@@ -554,13 +561,13 @@ HXS 让形状内的文字、公式与同组中单独放置的文字、公式保�
 排好的字盒连同内距除以合成倍数的绝对值，再在局部坐标系中定框。
 负倍数翻转局部轴，但文字仍按原朝向排版，因此基线和中线的有向偏移要除以带符号的倍数。
 [登记锚点与绘制形状](../tests/nodes.rs)用同一次换算，指定的框容纳不下内容时报错。
-TikZ 的 `outer sep` 默认为线宽的一半（`pgfmoduleshapes.code.tex:953–975`），HXS 的[外间距](../tests/outer_sep.rs)默认取零。
+TikZ 的 `outer sep` 默认为线宽的一半（`pgfmoduleshapes.code.tex:953–975`），HXS 的[外间距](../crates/helixlang-engine/tests/drawing_coords/outer_sep.rs)默认取零。
 `outersep="auto"` 取最终描边宽度的一半，无描边时取零。登记半轴时，把这段距离除以组缩放倍数的绝对值再加到半轴上。
 方位锚点、裁边和 `fit` 一起移动，绘制边框时仍用原尺寸。
 
 ### 多边形边框与旋转
 
-设中心为原点，半宽为 a、半高为 b。[轮廓顶点](../src/geometry/shape.rs)按下列次序相连。
+设中心为原点，半宽为 a、半高为 b。[轮廓顶点](../crates/helixlang-figure/src/geometry/shape.rs)按下列次序相连。
 右列为 PGF 的 `pgflibraryshapes.geometric.code.tex` 行号。
 
 | 边框 | 顶点 | PGF 行号 |
@@ -574,7 +581,7 @@ TikZ 的 `outer sep` 默认为线宽的一半（`pgfmoduleshapes.code.tex:953–
 [只转边框](spec/nodes.md#边框与文字的转角)时先按实际宽高还原顶点，旋转后再除回半轴长度。
 若直接旋转归一化的坐标，长方形边框就会变形。文字在旋转前检查能否放下，`fit` 还要计入旋转后伸出盒外的顶点。
 
-[锚点](../tests/shape.rs)沿射线与多边形边框求交。飞镖的 `west` 在凹口，菱形的 `north_east` 在右上边中点。
+[锚点](../tests/drawing_exports/shape.rs)沿射线与多边形边框求交。飞镖的 `west` 在凹口，菱形的 `north_east` 在右上边中点。
 `base_east` 和 `mid_east` 分别从基线和中线向右求交。[椭圆的方位锚点](spec/nodes.md#椭圆的方位和角度)
 沿外接框的对角线取点。只有两根半轴等长时，`north_east` 才与 45° 射线取到同一点。
 矩形的 `north_east` 总在右上角。宽 70、高 50 的矩形上，这个角比 45° 射线与上边的交点向右多 10。
@@ -582,13 +589,13 @@ TikZ 的 `outer sep` 默认为线宽的一半（`pgfmoduleshapes.code.tex:953–
 ### 字盒与基线
 
 单行字盒的基线相对盒心的纵坐标为 `(下深 − 上高) / 2`。
-[形状布局](../src/compile/layout/text.rs)等框高确定后，将位移除以半高存入 `Shape.base`，
+[形状布局](../crates/helixlang-engine/src/compile/layout/text.rs)等框高确定后，将位移除以半高存入 `Shape.base`，
 旋转时直接沿纵半轴取点。增大框的最小高度只增加留白，单独增加 `textheight` 则会下移基线。
 `mid` 在基线上方半个 x 高处。字体度量取 `OS/2` 的 `sxHeight`，缺失时用上伸的一半。
 内置正文的盒心与中线分别在基线上方 0.4 em、约 0.272 em。
 
 [多行文字](spec/text.md#形状内的换行与对齐)共用字盒。默认从末行基线向上加 `(行数 − 1) × 行距` 得到首行基线。
-[两端对齐](../tests/justify.rs)时逐词定位，只调整词间空档，避免拉开词内的字距。
+[两端对齐](../crates/helixlang-engine/tests/layout_text/justify.rs)时逐词定位，只调整词间空档，避免拉开词内的字距。
 [拆分圆](spec/text.md#拆分圆)沿用 PGF 容纳上下两格的半径算法（`pgflibraryshapes.multipart.code.tex:51–135`）。
 PGF 从弦向两侧各留一份内距排字，HXS 让两段各自在半格内居中，以上半格确定基线和中线。
 
@@ -599,14 +606,14 @@ PGF 从弦向两侧各留一份内距排字，HXS 让两段各自在半格内居
 `along` 按这个顺序用 `geom::at` 取点与切向，逐字写成 `Item::Text`。路径回头时保留行进方向，
 逐字翻正会让相邻的字朝向相反。[`sloped`](spec/text.md#沿路径放置文字) 取一处切向旋转整行。
 PGF 在切向的横分量为负时翻转方向（`pgfcoretransformations.code.tex:481–487,576–583`），
-[反向标注测试](../tests/upsidedown.rs)核对这次翻转对文字方向和偏移方向的影响。
+[反向标注测试](../tests/drawing_exports/upsidedown.rs)核对这次翻转对文字方向和偏移方向的影响。
 
 多行按各行的上高与下深排版。矩阵参考 PGF 的 `pgfmodulematrix.code.tex`，先量每格再定列宽。
 
-[行内标记](../src/text/runs.rs)沿用 Pandoc 与 djot 在方括号后写属性的做法，
+[行内标记](../crates/helixlang-figure/src/text/runs.rs)沿用 Pandoc 与 djot 在方括号后写属性的做法，
 嵌套时颜色与切面分别继承。[多段正文](spec/text.md#多段文字的起点)按未取整的步进累加，
 每段落到图上时才取整。旋转[混排行](spec/text.md#正文与公式之间的间距)时，
-[排版器](../src/compile/layout/content.rs)先把各段盒心绕整行中心旋转，再按各段的上高和下深还原基线。
+[排版器](../crates/helixlang-engine/src/compile/layout/content.rs)先把各段盒心绕整行中心旋转，再按各段的上高和下深还原基线。
 写出端绕各段自己的盒心旋转，公式与普通文字仍在同一条基线上。
 
 TikZ 的 `transform shape` 把外层变换也作用在节点上。手册第 244 页第三行的 B 转过
@@ -632,7 +639,7 @@ PGF 用 `append after command` 在主节点之后另起标注节点（`tikz.code
 换算后约为 8.44 像素。PGF 的 `snake` 在首尾各画四分之一波，之间交替画半波
 （`pgflibrarydecorations.pathmorphing.code.tex:162–207`）。周期与振幅取自 `pgfmoduledecorations.code.tex:41–42`。
 `geom::snake` 每周期采样十六段，固定两端，箭头也沿这条折线裁边。
-[引线测试](../tests/snake_pin.rs)核对直段和波形。
+[引线测试](../crates/helixlang-engine/tests/path_construction/snake_pin.rs)核对直段和波形。
 
 ### 树布局
 
@@ -645,7 +652,7 @@ HelixLang 读取单棵树，跳过方括号注释。NHX 的解释留给调用方
 `name` 把带标签的节点登记为点，文字宽度与字号不改变枝端的位置。
 按名读表时，TSV 的文本键和调用方的词键按相同的字符串比较。
 
-[句法树](spec/tree.md#句法树的节点框)的父子框宽度不同。`src/tree/tidy.rs` 按 van der Ploeg
+[句法树](spec/tree.md#句法树的节点框)的父子框宽度不同。`crates/helixlang-engine/src/tree/tidy.rs` 按 van der Ploeg
 （2014）的非分层树算法排布。先从根向右累加框宽与间隔，再从叶向根合并上下轮廓。
 相邻子树的轮廓按框的右边界向前走，短的走完后接到长的剩余部分。若两棵深子树之间
 还有浅子树，新增的间距按兄弟次序分摊。最后从根向叶累加纵向位移。
@@ -690,11 +697,11 @@ PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一
 三次曲线按[相邻割线](#折线插值与区间厚度)限制切线斜率。
 `ref/cetz-0.5.3/CHANGES.md` 第 149–150、184–185 行记载绘图库已移到包外，
 第 253 行记载标记尺寸与画布缩放分开。组缩放改变数据框的宽高，散点与图例共用
-`src/path/mark.rs` 的轮廓，按输出像素画。
+`crates/helixlang-figure/src/path/mark.rs` 的轮廓，按输出像素画。
 
 ### 折线插值与区间厚度
 
-[折线与面积共用控制点](../src/compile/emit/chart/interpolate.rs)。在同一有效段内，`monotone` 要求映射后的横坐标严格递增。
+[折线与面积共用控制点](../crates/helixlang-engine/src/compile/emit/chart/interpolate.rs)。在同一有效段内，`monotone` 要求映射后的横坐标严格递增。
 两点直接相连。三点以上用 Steffen 方法限制切线。设内部点左右两段的横坐标差为 h₀、h₁，割线斜率为 s₀、s₁。
 两斜率异号或有一个为零时，切线水平。其余情形取相同的符号，斜率绝对值为
 
@@ -713,7 +720,7 @@ p = (s₀ h₁ + s₁ h₀) / (h₀ + h₁)
 D(t) = d₀(1−t)³ + 3d₁(1−t)²t + 3d₂(1−t)t² + d₃t³
 ```
 
-四个差都非负时厚度必非负。否则[检查两端和区间内导数为零的位置](../src/compile/emit/chart/area.rs)。
+四个差都非负时厚度必非负。否则[检查两端和区间内导数为零的位置](../crates/helixlang-engine/src/compile/emit/chart/area.rs)。
 只看控制点会错拒仍有正厚度的区间，等距取样又可能漏掉很窄的相交区。相切和连续零厚度都成立。
 [格式收入图](maintenance/data-graphics.md#面积图验收)中有多层平滑后相交，整组采用直线连接以保留共边。
 
@@ -723,11 +730,11 @@ D(t) = d₀(1−t)³ + 3d₁(1−t)²t + 3d₂(1−t)t² + d₃t³
 把方向放在每条系列上时，两组可能要求相反的方向。旋转整个图表会把刻度和图例文字一起转过去。
 使用[分类纵轴](spec/chart.md#分类纵轴与条形)时，标签在左，读数刻度仍在下，图例仍在右。
 
-[图表编译](../src/compile/emit/chart.rs)先按两根轴的类型检查原列。两种方向的柱形都用类别序号、读数和起点计算并排位置、同号累计值和数值范围。
+[图表编译](../crates/helixlang-engine/src/compile/emit/chart.rs)先按两根轴的类型检查原列。两种方向的柱形都用类别序号、读数和起点计算并排位置、同号累计值和数值范围。
 最后在绘图区定位，横向条形的第一个类别和第一条并排系列都靠上。相邻标签沿分类轴检查间距，横轴量字宽，纵轴量字高。
 
 同一组在不同系列里可能缺行。若按每条系列现有的组数平分宽度，某个月只剩一组误差线时，它会落在两根柱之间。
-[组序](spec/chart.md#固定类别内的组序)由分类轴给出，每条系列只查一次自己的组号。[同一组的位置](../src/compile/emit/chart/position.rs)用于柱的两边、中心标记、区间和文字。
+[组序](spec/chart.md#固定类别内的组序)由分类轴给出，每条系列只查一次自己的组号。[同一组的位置](../crates/helixlang-engine/src/compile/emit/chart/position.rs)用于柱的两边、中心标记、区间和文字。
 组名只确定位置。系列次序仍决定遮挡，图例键仍决定哪些样本合用一行。
 逐行标签在定轴后按端帽和标记的位置量外伸。轴上的文字与图例可以向外移，数据标签若离开对应的行就难以辨认。两行放不下时保留位置，按文字框交叠关系[报告行号](spec/output.md#检查画框)。
 位置取决于图内全部系列和画幅。选择排序依据、计算百分比、决定是否突出一项留在[图稿](charts/bar.md)，长表按[样式表取组](INTEGRATIONS.md#按样式表组装柱形系列)。
@@ -748,11 +755,11 @@ D(t) = d₀(1−t)³ + 3d₁(1−t)²t + 3d₂(1−t)t² + d₃t³
 先删行会改变统计量，先把点移到边界上会改变折线的交点。刻度、图例和可见读数的文字留在数据的裁切组外。
 
 放大很小一段数据范围时，远处的两个端点转成单精度就可能丢失决定交点的差值。
-[图表编译](../src/compile/emit/chart/zoom.rs)在局部坐标里先用双精度缩短路径，再生成图元。求交的边界比绘图区多留出描边和连接处所需的宽度，
+[图表编译](../crates/helixlang-engine/src/compile/emit/chart/zoom.rs)在局部坐标里先用双精度缩短路径，再生成图元。求交的边界比绘图区多留出描边和连接处所需的宽度，
 使新端点和填充轮廓的封口留在绘图区外。阶梯先补拐点，单调曲线先按原邻点定切线。若缩短会改变渐变或淡出的范围，编译时报告该行。
 
 折线离开画框再回来时，裁短的两段之间不能添上连线。实线的各段放在同一路径的不同子路径中。
-虚线按截去的弧长分别计算相位，分段绘制。半透明虚线的各段共用一个[透明度组](../src/compile/emit/groups.rs)，
+虚线按截去的弧长分别计算相位，分段绘制。半透明虚线的各段共用一个[透明度组](../crates/helixlang-engine/src/compile/emit/groups.rs)，
 避免重合处颜色变深。交点和虚线的核对见[局部放大](maintenance/data-graphics.md#局部放大的交点)。
 
 独立散点保留整批中心和原行序。[写出时](../src/render/mod.rs)把各层裁切范围的外接矩形取交集，按标记的外沿排除不可能着色的点。
@@ -760,7 +767,7 @@ D(t) = d₀(1−t)³ + 3d₁(1−t)²t + 3d₂(1−t)t² + d₃t³
 
 ### 组图中的范围和排版
 
-HXS 表达式先求值，[图表编译](../src/compile/emit/chart.rs)再读各系列，汇集误差、区间、堆叠等端点。编译前的函数读不到自动定轴的结果。
+HXS 表达式先求值，[图表编译](../crates/helixlang-engine/src/compile/emit/chart.rs)再读各系列，汇集误差、区间、堆叠等端点。编译前的函数读不到自动定轴的结果。
 [数值轴与取点](INTEGRATIONS.md#数值轴与取点)把两角和两轴的上下限绑定在一起。系列用这份选项定轴，图稿用同一份值求标注的位置。两者都在组内定位，由外层组做一次变换。
 要让多个面板共用范围，先把各面板需要的端点交给 `axis`，或直接指定上下限。柱端、区间端的逐行文字交给系列的 `labels`，编译器可以直接使用调整后的位置。
 
@@ -770,7 +777,7 @@ HXS 表达式先求值，[图表编译](../src/compile/emit/chart.rs)再读各�
 
 [按实际范围排版](spec/groups.md#按行列排版)适用于各图的刻度或标题宽度差别较大的情况。
 PGF 矩阵按原点对齐单元。原点可以在画框外，单看宽高无法推得相邻原点的距离。
-[编译器](../src/compile/emit/groups/panels.rs)先按给定的缩放和转角量每格的画布包围盒，
+[编译器](../crates/helixlang-engine/src/compile/emit/groups/panels.rs)先按给定的缩放和转角量每格的画布包围盒，
 将四个角相对于该格原点的坐标投到组内向右和向下的两个方向，单位仍为画布上的逻辑像素。
 
 每列取向右投影的最小值 `L` 与最大值 `R`，每行取向下投影的最小值 `T` 与最大值 `B`。
@@ -809,7 +816,7 @@ PGF 矩阵按原点对齐单元。原点可以在画框外，单看宽高无法�
 输入已经是[数值表](INTEGRATIONS.md#数值表的分箱)时，分箱直接借用列，取数不需要复制一份百万项的数组。
 若给数组计数追加求和列，一维求和调用和已有的 `bin_counts(table,column,edges)` 都会有三个参数，返回的结构却不同。
 另设 [`bin_sums`](spec/chart.md#分箱与核密度) 后，两个函数各自按参数个数区分数组和数值表。只求频数时仍只分配计数。
-同时求和时，每行只定位一次，更新计数并用[补偿求和](../src/syntax/parse/statistics.rs)减小舍入误差。结果带回原箱界和首个负值的位置，避免误用另一组等长的箱界，或把同一箱里互相抵消的负数当作合法权重。
+同时求和时，每行只定位一次，更新计数并用[补偿求和](../crates/helixlang-engine/src/syntax/parse/statistics.rs)减小舍入误差。结果带回原箱界和首个负值的位置，避免误用另一组等长的箱界，或把同一箱里互相抵消的负数当作合法权重。
 标准库[按箱换算](maintenance/hxs-libraries.md#从各箱总量求均值和占比)均值、占比和密度，同一份结果可以反复用于不同面板。
 
 [核密度函数](INTEGRATIONS.md#分箱与分布)返回的同一列密度可以画折线，也可用作小提琴轮廓的半宽。箱体接收五个位置，外部表给出的全距和从样本求出的围栏内须端可以共用画法。
@@ -826,14 +833,14 @@ PGF 矩阵按原点对齐单元。原点可以在画框外，单看宽高无法�
 归箱只需比较大小，箱宽、核密度和颜色插值还要求差。设 B 为 2⁵³，左端为整数 B+1，右端为浮点数 B+4。
 宽度应为 3，先把左端转换为双精度会得到宽度 4。[Rust 实现](../src/chart.rs)用 `i128` 求两个整数的差。
 整数与浮点数混合时，先算双精度差，再补回整数转换时舍去的部分。
-[HXS 库](../library/data/difference.hxs)把不能精确转换的整数分成 1024 的倍数和有符号余数。
+[HXS 库](../crates/helixlang-engine/library/data/difference.hxs)把不能精确转换的整数分成 1024 的倍数和有符号余数。
 在有符号 64 位范围内，高位部分至多需要 53 个二进制有效位。用双精度求高位之差再加余数之差，也能避免两个整数直接相减溢出。
 
 两端异号时，有限的读数也可能相差超过双精度上限。例如从 −10³⁰⁸ 到 10³⁰⁸，零值仍在正中。
-[列缩放](../library/stat/comparison.hxs)和[等高线插值](../library/stat/contours.hxs)只取比例，
+[列缩放](../crates/helixlang-engine/library/stat/comparison.hxs)和[等高线插值](../crates/helixlang-engine/library/stat/contours.hxs)只取比例，
 跨度溢出时先将两端和查询值各减半再求差。配对测量要返回差值本身，差值非有限时直接报错。
 
-[箱线统计](../library/stat/distribution.hxs)在相邻的大数附近用相对位置求围栏，再按原观测判定离群。
+[箱线统计](../crates/helixlang-engine/library/stat/distribution.hxs)在相邻的大数附近用相对位置求围栏，再按原观测判定离群。
 若用已经舍入的绝对箱沿反推围栏，平移一组观测就可能改变离群点。小样本的须端也在统计时确定。
 绘制函数若重排五个位置，会把错误的须端当作箱沿，手填的逆序五数也无法查出。
 
@@ -878,12 +885,12 @@ PGF 矩阵按原点对齐单元。原点可以在画框外，单看宽高无法�
 [向量](INTEGRATIONS.md#向量与标量场)的两个分量共用比例 k，从 (x,y) 指向 (x+ku,y+kv)。分开缩放会改变方向。
 风羽的杆指向来向，正北为零，顺时针量角。图稿从横向正轴逆时针量角，角度为 90° 减去来向角。
 
-[等高线与填色](../library/stat/contours.hxs)共用分片线性插值。每格沿左下到右上的对角线分成两个三角形。
+[等高线与填色](../crates/helixlang-engine/library/stat/contours.hxs)共用分片线性插值。每格沿左下到右上的对角线分成两个三角形。
 沿读数从 a 到 b 的边，水平 h 的交点比例为 (h−a)/(b−a)。线与相邻色块用相同的交点，跨片重合的线段只画一次。
 在[鞍点](charts/contours.md#鞍点处的两条线)换一条对角线会改变线段的连接方式。
 
 [交集矩阵](charts/sets.md)先按成员归属计数，圆的位置只用于区分集合。
-[流量布局](../library/layout/flows.hxs)先分配各节点的容量，再按输入次序为每条边分配两端的区间。
+[流量布局](../crates/helixlang-engine/library/layout/flows.hxs)先分配各节点的容量，再按输入次序为每条边分配两端的区间。
 桑基图取流入、流出中的较大值。每列扣除间隙，用剩余高度除以该列总容量。各列共用所得比例的最小值，同一条带在两端等宽。
 和弦图将流入和流出相加分配圆周，每条边的两端各占一段等角宽的弧。往返边可以分别画在圆内，在桑基图中则无法按前驱分列。
 
@@ -900,7 +907,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 ### 三维投影与遮挡
 
-`project` 接收三维点列。[投影器](../src/syntax/parse/project.rs)先旋转、裁剪和投影，
+`project` 接收三维点列。[投影器](../crates/helixlang-engine/src/syntax/parse/project.rs)先旋转、裁剪和投影，
 再把点、折线、凸面和文字展开为二维图元，沿用已有的样式、分组和文字排版。
 输入点和二维结果用单精度，旋转与裁剪用双精度。裁剪产生的各段保留原对象的行号。
 
@@ -915,13 +922,13 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 投影器分别求每个面与对方所在平面的交段，沿两面法向量的叉积方向比较区间。
 距离容差取两面顶点各坐标绝对值的最大值乘以 `64 × f64::EPSILON`。
 交段重合长度超过容差时，用裁剪近平面的同一套半空间求交算法取得远近两片。
-[投影测试](../tests/projection.rs)核对交段错开、反转顶点次序、裁剪和拆分后的绘制次序与来源。
+[投影测试](../tests/drawing_exports/projection.rs)核对交段错开、反转顶点次序、裁剪和拆分后的绘制次序与来源。
 
 ### 区域布尔
 
 `boolean` 读取图内两个已经变换过的命名区域。外部预处理只能取得传给它的轮廓，
 图内的子路径边界和各自的填充规则要到编译时才能一并取得。
-[区域运算](../src/compile/path/boolean.rs)沿用 CeTZ `cetz-core/src/path/boolean/engine.rs`
+[区域运算](../crates/helixlang-engine/src/compile/path/boolean.rs)沿用 CeTZ `cetz-core/src/path/boolean/engine.rs`
 的做法，用 kurbo 0.13 表示路径，linesweeper 0.3 建立拓扑。
 [输入的填充规则](spec/paths.md#区域布尔)分别作用于两个区域的绕数，再组合两个判断结果。
 
@@ -930,7 +937,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 所有轮廓都被舍去时按空结果报错。
 
 原型用[同一对正方形](spec/paths.md#同一对正方形)核对四种结果的面积，并通过 wasm32 构建检查。
-[区域测试](../tests/boolean.rs)核对闭合轮廓数，
+[区域测试](../tests/path_marks/boolean.rs)核对闭合轮廓数，
 另查带孔区域、相切产生的空交集和两种填充规则混用的情形。
 
 ## 图形输出
@@ -939,7 +946,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 [返回值与图形输出](spec/output.md)规定各格式的尺寸、字体要求和失败条件。
 
-[`svg` 构造函数](spec/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
+[`svg` 构造函数](spec/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `crates/helixlang-engine/src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
 
 [原生 PDF 写出端](../src/render/pdf/mod.rs)直接读 `Figure`。`pdf-writer` 负责对象、内容流和交叉引用表。
 各格式共用布局、取点和裁短的结果。写出复合路径时保留各子路径的起点。
@@ -1044,7 +1051,7 @@ TikZ 的 `.style` 给一组键命名，键按次序生效（`pgfmanual-en-tikz-s
 CeTZ 逐键合并函数、元素类型和全局样式（`docs/basics/styling.mdx:68`、`src/styles.typ:203–220,269–345`）。
 HXS 把[样式作为默认值](spec/groups.md#样式提供默认选项)，分步修改用 `with`。
 固定选项表能区分拼写错误和选错图形。[诊断测试](../tests/dsl.rs)核对 `line` 上的 `widht` 和 `color`，
-前者建议 `width`，后者提示用 `stroke`。[命名参数测试](../tests/named_options.rs)另查重复项和错误位置。
+前者建议 `width`，后者提示用 `stroke`。[命名参数测试](../tests/program_syntax/named_options.rs)另查重复项和错误位置。
 
 ### 基向量是单位阵
 
@@ -1139,8 +1146,8 @@ CeTZ 0.5.3 的 `src/draw.typ` 从八个文件导入 51 个名字。同一项绘�
 现在路径保留 `Seg::Arc`，弧长、切向与端点在转换成各格式之前计算。
 
 [圆弧与扇区](spec/paths.md#圆弧与扇区)沿用 PGF 的有符号跨度（`pgfcorepathconstruct.code.tex:276`）。
-`arc_span` 在[坐标解析](../src/compile/resolve/coords.rs)中检查圆弧跨度，
-`emit_wedge` 在[生成图元](../src/compile/emit/lines.rs)时检查扇区跨度。
+`arc_span` 在[坐标解析](../crates/helixlang-engine/src/compile/resolve/coords.rs)中检查圆弧跨度，
+`emit_wedge` 在[生成图元](../crates/helixlang-engine/src/compile/emit/lines.rs)时检查扇区跨度。
 两者都用变换后的起角加原跨度得到终角。填充开口圆弧时，PGF 和 HXS 都用弦封闭区域。
 
 [语法样例的 SVG 基准](../tests/golden/primer.svg)曾因以下四项调整而更新。

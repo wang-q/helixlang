@@ -1,5 +1,6 @@
 //! Web fonts are stored in first-use order, including runs inside clips.
 use crate::{Cut, Face, Font};
+use helixlang_figure::font as fonts;
 use std::fmt::Write;
 
 #[derive(Default)]
@@ -16,23 +17,22 @@ impl Fonts {
         cut: Cut,
         text: &str,
     ) -> Result<String, String> {
-        let file = face.svg_font(font, cut)?;
+        let file = fonts::svg_font(face, font, cut)?;
 
-        let bytes = face.svg_bytes(font, cut);
+        let bytes = fonts::svg_bytes(face, font, cut);
         if !bytes.starts_with(&[0, 1, 0, 0]) && !bytes.starts_with(b"OTTO") {
             return Err(
                 "SVG writer: embedding requires a standalone TTF or OTF file".into(),
             );
         }
-        let id =
-            if let Some(i) = self.files.iter().position(|&(f, c)| {
-                (f, c) == (face, cut) || f.svg_bytes(font, c) == bytes
-            }) {
-                i
-            } else {
-                self.files.push((face, cut));
-                self.files.len() - 1
-            };
+        let id = if let Some(i) = self.files.iter().position(|&(f, c)| {
+            (f, c) == (face, cut) || fonts::svg_bytes(f, font, c) == bytes
+        }) {
+            i
+        } else {
+            self.files.push((face, cut));
+            self.files.len() - 1
+        };
         if let Some(ref mut maps) = self.subsets {
             maps.resize_with(self.files.len(), Default::default);
         }
@@ -51,14 +51,16 @@ impl Fonts {
         }
         defs.push_str("<style>\n");
         for (id, (face, cut)) in self.files.into_iter().enumerate() {
-            let bytes = face.svg_bytes(font, cut);
+            let bytes = fonts::svg_bytes(face, font, cut);
             let mime = if bytes.starts_with(b"OTTO") {
                 "otf"
             } else {
                 "ttf"
             };
-            let (weight, italic) = match face.file(font, cut) {
-                Some(f) if !f.is_builtin() => (f.weight(), f.is_italic()),
+            let (weight, italic) = match fonts::file(face, font, cut) {
+                Some(f) if !fonts::is_builtin(f) => {
+                    (fonts::weight(f), fonts::is_italic(f))
+                }
                 _ => (if cut.bold() { 700 } else { 400 }, cut.italic()),
             };
             let style = if italic { "italic" } else { "normal" };

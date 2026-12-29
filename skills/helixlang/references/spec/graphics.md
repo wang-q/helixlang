@@ -164,7 +164,7 @@ draw row([80,15],["A","1","\n","B","2"], matrix=true, gap=[16,8]);
 ## 核对方法
 
 [文档测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)编译规范与本页示例。解析器单元测试按函数注册表核对构造函数、指令和选项表。
-[文字测试](https://github.com/wang-q/helixlang/blob/main/tests/text_values.rs)将本页两段文字示例与直接给出位置和字色的 SVG 逐字节对照，
+[文字测试](https://github.com/wang-q/helixlang/blob/main/tests/expression_values/text_values.rs)将本页两段文字示例与直接给出位置和字色的 SVG 逐字节对照，
 另查返回值、来源和宿主传入的错误字段。
-[语法测试](https://github.com/wang-q/helixlang/blob/main/tests/drawing_syntax.rs)比较直接绘制和用 `as` 绑定后绘制的 SVG 与命名位置，
+[语法测试](https://github.com/wang-q/helixlang/blob/main/tests/program_syntax/drawing_syntax.rs)比较直接绘制和用 `as` 绑定后绘制的 SVG 与命名位置，
 并核对纸张和样式使用绑定选项时的结果。

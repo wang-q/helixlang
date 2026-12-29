@@ -225,6 +225,6 @@ TTC 取第 0 个字面。嵌入的 Type 0 字体使用 `Identity-H`，字符编�
 
 [SVG 测试](../../tests/svg.rs)检查元素、文字和公式的写出。
 [PDF 写出核对](../maintenance/rendering.md#pdf-写出核对)检查金样、分页、字体、蒙版和局部位图。
-[来源测试](../../tests/source_map.rs)核对图元、行号和迭代序号。
+[来源测试](../../tests/program_syntax/source_map.rs)核对图元、行号和迭代序号。
 [文档示例](../../tests/parse.rs)检查画框及 `viewBox`。
 相同图稿在不同输出格式下的对照见[图形输出核对](../maintenance/rendering.md)。

@@ -21,6 +21,7 @@
 //! The SVG writer can let a viewer substitute a face; a PDF carries the face
 //! with it, so a missing glyph would be drawn as nothing.
 
+use helixlang_figure::font as fonts;
 mod font;
 mod paint;
 mod path;
@@ -128,8 +129,8 @@ pub fn to_pdf_document(
         if spec.images.iter().any(|(i, _)| *i > figure.items.len()) {
             return Err("Invalid raster index".into());
         }
-        if !figure.bounds.min.is_finite()
-            || !figure.bounds.max.is_finite()
+        if !crate::ir::point_is_finite(figure.bounds.min)
+            || !crate::ir::point_is_finite(figure.bounds.max)
             || figure.items.iter().any(|item| !pdf_values_are_finite(item))
         {
             return Err(
@@ -147,7 +148,7 @@ pub fn to_pdf_document(
         let contents = refs.alloc();
         let index = tables
             .iter()
-            .position(|t| t.figure_font.same_faces(&figure.font))
+            .position(|t| fonts::same_faces(&t.figure_font, &figure.font))
             .unwrap_or_else(|| {
                 tables.push(Fonts::new(&figure.font));
                 tables.len() - 1
@@ -428,7 +429,7 @@ impl Ctx<'_> {
                 if *rotate == 0.0 {
                     return self.math(*pos, *anchor, *size, *metrics, parts);
                 }
-                let c = metrics.center(*pos, *anchor);
+                let c = crate::ir::math_center(*metrics, *pos, *anchor);
                 let (sin, cos) = rotate.to_radians().sin_cos();
                 let (tx, ty) = self.xy(P::new(
                     c.x - cos * c.x + sin * c.y,

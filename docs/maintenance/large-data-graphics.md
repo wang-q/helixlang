@@ -66,7 +66,7 @@ done
 ### 记录数组的开销
 
 CLI 的 `--data` 和 WASM 的 `tables` 使用 `table::read_value`，按列判型后生成表达式值。
-Rust 调用方若要取得映射表，用 `table::read`。字段顺序、字段类型和诊断见[输入测试](../../tests/table_values.rs)。
+Rust 调用方若要取得映射表，用 `table::read`。字段顺序、字段类型和诊断见[输入测试](../../tests/expression_values/table_values.rs)。
 
 上表每个数占 1 个单位，单字节列名占 2，每个数组自身占 1。每对字段占 1 + 2 + 1 = 4，每行占 1 + 4 + 4 = 9。N 行共 9N+1，求行数再扣 2。
 列数、列名长度和字段类型变化时要重算。`scatter` 还要把记录带入返回的图表值。百万行时，原生默认额度够装入输入，在构造系列时耗尽。
@@ -116,10 +116,10 @@ for groups in (1, 8, 16, 32, 64, 128):
 
 | 阶段 | 代码入口 | 数据形态与寿命 | 首先检查的量 |
 | --- | --- | --- | --- |
-| 文件输入 | [CLI](../../src/bin/hxs.rs) 的 `tables` 和 [TSV 读取](../../src/data/table.rs) | UTF-8 文本，分行分列，整列判型 | 同时存活的文本、切片和字段对象 |
-| 输入绑定 | [变量转换](../../src/syntax/vars/value.rs) 与 [Drawing::new](../../src/syntax/parse/drawing.rs) | CLI 的 `--data` 直接生成表达式数组，`--columns` 登记数值表并绑定表名 | 表数据与表达式值各自占用的空间 |
-| 表达式 | [宿主调用](../../src/syntax/parse/eval.rs) 和 [图形构造](../../src/syntax/parse/graphic/mod.rs) | 每次添加系列返回含旧系列的新图表值 | 工作额度与内存复制分别计量 |
-| 图表编译 | [chart.rs](../../src/compile/emit/chart.rs) 的 `column`、`samples`、`chart` | 按字段读各列，生成样本，求范围与轴位置 | 同时保留几列，在哪一处求误差端点 |
+| 文件输入 | [CLI](../../src/bin/hxs.rs) 的 `tables` 和 [TSV 读取](../../crates/helixlang-engine/src/data/table.rs) | UTF-8 文本，分行分列，整列判型 | 同时存活的文本、切片和字段对象 |
+| 输入绑定 | [变量转换](../../crates/helixlang-engine/src/syntax/vars/value.rs) 与 [Drawing::new](../../crates/helixlang-engine/src/syntax/parse/drawing.rs) | CLI 的 `--data` 直接生成表达式数组，`--columns` 登记数值表并绑定表名 | 表数据与表达式值各自占用的空间 |
+| 表达式 | [宿主调用](../../crates/helixlang-engine/src/syntax/parse/eval.rs) 和 [图形构造](../../crates/helixlang-engine/src/syntax/parse/graphic/mod.rs) | 每次添加系列返回含旧系列的新图表值 | 工作额度与内存复制分别计量 |
+| 图表编译 | [chart.rs](../../crates/helixlang-engine/src/compile/emit/chart.rs) 的 `column`、`samples`、`chart` | 按字段读各列，生成样本，求范围与轴位置 | 同时保留几列，在哪一处求误差端点 |
 | 几何 | `Plot::draw`、`Plot::marker`、`Plot::symbol_marker` | 符合批量条件的系列保存中心和共用轮廓，图例另行放置 | 标记数、子图元数、来源项数 |
 | 写出 | [各输出端](../../src/render) | SVG 文本、PDF 绘图操作、像素缓冲或字符格 | 输出字节数、写出缓冲和实际绘制次数 |
 
@@ -1025,7 +1025,7 @@ draw chart([0,0],[240,120],
 基线和新输出的 PNG 逐字节相同。PDF 用 `pdftoppm -singlefile -scale-to-x 616 -scale-to-y 360 -png` 转图后也相同。
 再从原表中只取横纵坐标都在 491 至 509 的记录，仍用原视窗画剩下的 380 行。与完整表比较，PNG 有 339 个像素不同，PDF 转图有 423 个像素不同，差异出现在画框边缘。
 
-中间表示里仍有百万个圆心。测试用[带裁切的标记批次](../../tests/marker_clipping.rs)另外核对旋转、嵌套裁切、描边、不同半径和透明度。额外开销为每个批次一次轮廓测量、每项一次外沿判断，内存随原行数增长，不另建可见点数组。
+中间表示里仍有百万个圆心。测试用[带裁切的标记批次](../../tests/writers/marker_clipping.rs)另外核对旋转、嵌套裁切、描边、不同半径和透明度。额外开销为每个批次一次轮廓测量、每项一次外沿判断，内存随原行数增长，不另建可见点数组。
 
 ### 案例验收
 
@@ -1033,10 +1033,10 @@ draw chart([0,0],[240,120],
 
 | 图稿 | 回归测试 | 核对方法 |
 | --- | --- | --- |
-| 散点与气泡 | [圆点](../../tests/bubbles.rs)、[尺度](../../tests/point_scales.rs) | 将 1、4、9 映射为面积，半径比应为 1∶2∶3。同值图例与圆点的颜色和半径一致 |
-| 热图与直方图 | [矩形与堆叠](../../tests/tiles.rs)、[分箱](../../tests/distributions.rs) | 逐格筛选与二维计数互查。把一个样本放到两维的末界，核对右上格。堆叠时保留空箱，再只改一侧边界检查报错 |
-| 密度、箱线与小提琴 | [分布](../../tests/distributions.rs) | 复制全部样本后密度不变。样本、位置和带宽同时加倍后密度减半。围栏上的值计入须端，重复的离群点逐个计数 |
-| 扇形、雷达与径向图 | [极坐标](../../tests/polar_charts.rs) | 检查零权项的索引、满圈的孔、玫瑰图相邻两层的共边和雷达各轴的独立量程 |
+| 散点与气泡 | [圆点](../../tests/bubbles.rs)、[尺度](../../crates/helixlang-engine/tests/program_values/point_scales.rs) | 将 1、4、9 映射为面积，半径比应为 1∶2∶3。同值图例与圆点的颜色和半径一致 |
+| 热图与直方图 | [矩形与堆叠](../../tests/painting/tiles.rs)、[分箱](../../crates/helixlang-engine/tests/distributions.rs) | 逐格筛选与二维计数互查。把一个样本放到两维的末界，核对右上格。堆叠时保留空箱，再只改一侧边界检查报错 |
+| 密度、箱线与小提琴 | [分布](../../crates/helixlang-engine/tests/distributions.rs) | 复制全部样本后密度不变。样本、位置和带宽同时加倍后密度减半。围栏上的值计入须端，重复的离群点逐个计数 |
+| 扇形、雷达与径向图 | [极坐标](../../crates/helixlang-engine/tests/plot_layout/polar_charts.rs) | 检查零权项的索引、满圈的孔、玫瑰图相邻两层的共边和雷达各轴的独立量程 |
 
 导出与浏览器检查见[图形指南的导出](rendering.md#图形指南的导出)。
 终端在 80 列 24 行时有 14 份报告文字相撞，改用 `--terminal --cols 240 --rows 150` 后全部通过。
@@ -1049,14 +1049,14 @@ draw chart([0,0],[240,120],
 
 | 图稿 | 库的输入与返回值 | 各图扣费 | 独立检查 |
 | --- | --- | ---: | --- |
-| [平行坐标](../charts/parallel.md) | [轴和量程](../INTEGRATIONS.md#平行坐标与阶段) | 472,860、20,275、18,034 | [逆序轴与缺测](../../tests/parallel.rs)。汽车表 392 行、7 列。调换轴序时值、范围和轴题一起移动 |
-| [漏斗与金字塔](../charts/stages.md) | [阶段](../INTEGRATIONS.md#平行坐标与阶段) | 17,116、17,017、20,238 | [共边与零分母](../../tests/stages.rs)。两站共用同一宽度比例，前一项为零时转化率为 `null` |
-| [子弹图与迷你图](../charts/micro.md) | [局部图元](../INTEGRATIONS.md#迷你图与交易图) | 16,412、25,574 | [共用范围](../../tests/micro.rs)。零实绩仍保留目标线，常数列的顶点等高 |
-| [K 线与成交量](../charts/stocks.md) | [价格位置](../INTEGRATIONS.md#迷你图与交易图) | 28,141、25,496 | [四价顺序](../../tests/stocks.rs)。区分开收相等和全日同价，按交易日对齐两个面板 |
-| [向量场与风羽](../charts/vectors.md) | [分量和来向](../INTEGRATIONS.md#向量与标量场) | 45,984、56,184、23,420 | [风速进位](../../tests/vectors.rs)。65 节拆成 50、10、5 节，各画一旗、一长羽、一短羽 |
-| [等高线与等值区域](../charts/contours.md) | [网格和界值](../INTEGRATIONS.md#向量与标量场) | 38,995、341,364、19,925 | [裁剪面积](../../tests/contours.rs)。双峰网格 9 行、13 列，四档填色共用三道边界。平坦面的值恰等于界值时，归入以该值为下界的一档 |
-| [韦恩图与交集矩阵](../charts/sets.md) | [集合](../INTEGRATIONS.md#集合与流量) | 16,334、17,812、20,012 | [集合归属](../../tests/sets.rs)。同一集合内重复的成员只计一次，七个区域合计 11 个成员 |
-| [桑基图与和弦图](../charts/flows.md) | [节点和端口](../INTEGRATIONS.md#集合与流量) | 29,256、29,796、38,419 | [重复边和分层](../../tests/flows.rs)。第二图 5 个节点、4 条边，第三图 3 个节点、4 条边。逐条核对两端的带宽或角宽 |
+| [平行坐标](../charts/parallel.md) | [轴和量程](../INTEGRATIONS.md#平行坐标与阶段) | 472,860、20,275、18,034 | [逆序轴与缺测](../../crates/helixlang-engine/tests/plot_layout/parallel.rs)。汽车表 392 行、7 列。调换轴序时值、范围和轴题一起移动 |
+| [漏斗与金字塔](../charts/stages.md) | [阶段](../INTEGRATIONS.md#平行坐标与阶段) | 17,116、17,017、20,238 | [共边与零分母](../../crates/helixlang-engine/tests/plot_layout/stages.rs)。两站共用同一宽度比例，前一项为零时转化率为 `null` |
+| [子弹图与迷你图](../charts/micro.md) | [局部图元](../INTEGRATIONS.md#迷你图与交易图) | 16,412、25,574 | [共用范围](../../crates/helixlang-engine/tests/plot_layout/micro.rs)。零实绩仍保留目标线，常数列的顶点等高 |
+| [K 线与成交量](../charts/stocks.md) | [价格位置](../INTEGRATIONS.md#迷你图与交易图) | 28,141、25,496 | [四价顺序](../../crates/helixlang-engine/tests/plot_layout/stocks.rs)。区分开收相等和全日同价，按交易日对齐两个面板 |
+| [向量场与风羽](../charts/vectors.md) | [分量和来向](../INTEGRATIONS.md#向量与标量场) | 45,984、56,184、23,420 | [风速进位](../../crates/helixlang-engine/tests/plot_layout/vectors.rs)。65 节拆成 50、10、5 节，各画一旗、一长羽、一短羽 |
+| [等高线与等值区域](../charts/contours.md) | [网格和界值](../INTEGRATIONS.md#向量与标量场) | 38,995、341,364、19,925 | [裁剪面积](../../tests/chart_data/contours.rs)。双峰网格 9 行、13 列，四档填色共用三道边界。平坦面的值恰等于界值时，归入以该值为下界的一档 |
+| [韦恩图与交集矩阵](../charts/sets.md) | [集合](../INTEGRATIONS.md#集合与流量) | 16,334、17,812、20,012 | [集合归属](../../crates/helixlang-engine/tests/plot_layout/sets.rs)。同一集合内重复的成员只计一次，七个区域合计 11 个成员 |
+| [桑基图与和弦图](../charts/flows.md) | [节点和端口](../INTEGRATIONS.md#集合与流量) | 29,256、29,796、38,419 | [重复边和分层](../../crates/helixlang-engine/tests/plot_layout/flows.rs)。第二图 5 个节点、4 条边，第三图 3 个节点、4 条边。逐条核对两端的带宽或角宽 |
 
 这 22 份图稿用[跨格式核对程序](plot-composition.md#跨格式核对)比较各格式的结果，文字位置另查[浏览器中的字框](plot-composition.md#画廊和浏览器)。
 [旋转场](../charts/vectors.md#网格上的旋转场)只有点和箭头。PDF 应提取不到文字。用 `pdftoppm` 将页面渲染为 1020 × 712，再与原生 PNG 对照。
@@ -1086,7 +1086,7 @@ count(@plot:stat:isolines(@m,@n-1))+count(@plot:stat:isoband(@m,0,@n-1))
 
 n 为 65 时再试相邻两个整数。给 1,457,009 单位，最后一个三角形在 `std:stat/contours.hxs` 中超限。给 1,457,010 单位，得到 4,288。与 n 为 49 时相差 612,384 单位。回归测试用这个差值求出两档的分界，以便单独检查网格计算和标准库初始化。高于所需额度时，计数与扣费都不随档位变化。这里仅统计分片和线段，逐片绘图与增加档数还会消耗额度。
 
-[分片回归](../../tests/contours.rs)对一个宽 3、高 4 的格子枚举四角分别取 0、1、2 的 81 种组合。每片按相邻顶点叉积之和的一半求有向面积，所有非空分片均为正，五档合计为 12。若两个三角形的公共边正好等于阈值，统一端点方向再去重，避免半透明描边加深。
+[分片回归](../../tests/chart_data/contours.rs)对一个宽 3、高 4 的格子枚举四角分别取 0、1、2 的 81 种组合。每片按相邻顶点叉积之和的一半求有向面积，所有非空分片均为正，五档合计为 12。若两个三角形的公共边正好等于阈值，统一端点方向再去重，避免半透明描边加深。
 
 同一组测试还分开检查高度插值和网格间距。
 
@@ -1110,7 +1110,7 @@ range(0,9999980) as @xs;count(@xs)
 
 ### 成员归属与流量分层
 
-三个集合共有 3n 个成员，按归属分为四类。逐个成员用 `contains` 扫描各集合，n 为 250 时扣费 890,117，500 时超过指定的 100 万单位额度。改为各组内先去重，给成员配上组号，再用 `collect_by` 按原值取组，用 `frequency` 统计相同编号数组。相同两个规模分别扣费 51,251 和 87,251。取 2,000 时扣费 303,251，四项计数分别为 1,000、1,000、2,000、2,000。见[集合回归](../../tests/sets.rs)。
+三个集合共有 3n 个成员，按归属分为四类。逐个成员用 `contains` 扫描各集合，n 为 250 时扣费 890,117，500 时超过指定的 100 万单位额度。改为各组内先去重，给成员配上组号，再用 `collect_by` 按原值取组，用 `frequency` 统计相同编号数组。相同两个规模分别扣费 51,251 和 87,251。取 2,000 时扣费 303,251，四项计数分别为 1,000、1,000、2,000、2,000。见[集合回归](../../crates/helixlang-engine/tests/plot_layout/sets.rs)。
 
 ```hxs
 import("plot.hxs") as @plot;
@@ -1119,7 +1119,7 @@ import("plot.hxs") as @plot;
 count(@r)
 ```
 
-[流量布局](../../tests/flows.rs)先按端点分组。下例只求节点和带的范围，100 个节点扣费 293,416。最长前驱距离最多用 n−1 轮传播，分层后每条边应指向更靠右的列。同一对端点的多条边按输入次序各占一个区间。跨列长边不自动绕开中间节点，交叉次序由节点编号和边序决定。
+[流量布局](../../crates/helixlang-engine/tests/plot_layout/flows.rs)先按端点分组。下例只求节点和带的范围，100 个节点扣费 293,416。最长前驱距离最多用 n−1 轮传播，分层后每条边应指向更靠右的列。同一对端点的多条边按输入次序各占一个区间。跨列长边不自动绕开中间节点，交叉次序由节点编号和边序决定。
 
 ```hxs
 import("plot.hxs") as @plot;
@@ -1186,7 +1186,7 @@ cargo test --locked --release --test manhattan million_sites -- --ignored
 ```
 
 本机一次发行构建从读取数值表到写完 PNG 用时 1.42 秒，峰值常驻内存 95104 KiB，表达式合计 1611 个单位。制表时间另计。两处峰顶都超过橙线。
-[专项测试](../../tests/manhattan.rs)改用行号除以 9 的余数作为纵轴读数，便于精确复算。它核对唯一的批量标记、全部一百万个圆心与逐组交替的颜色。
+[专项测试](../../crates/helixlang-engine/tests/manhattan.rs)改用行号除以 9 的余数作为纵轴读数，便于精确复算。它核对唯一的批量标记、全部一百万个圆心与逐组交替的颜色。
 
 ## 统计拟合与诊断图的验收
 
@@ -1195,29 +1195,29 @@ cargo test --locked --release --test manhattan million_sites -- --ignored
 
 | 案例 | 第一张 | 第二张 | 独立检查 |
 | --- | ---: | ---: | --- |
-| [回归](../charts/regression.md) | 57,236 | 68,990 | [两种区间和大坐标偏移](../../tests/regression.rs) |
-| [局部平滑](../charts/loess.md) | 130,758 | 107,599 | [窗口、端点和退化邻域](../../tests/loess.rs) |
-| [诊断](../charts/diagnostics.md) | 35,184 | 32,220 | [杠杆值之和、Cook 距离及无定义项](../../tests/diagnostics.rs) |
-| [联合分布](../charts/joint.md) | 114,268 | 4,216 | [矩阵方向、积分和统计限额](../../tests/joint.rs) |
-| [六边形](../charts/hexbin.md) | 25,677 | 199,926 | [逐点枚举最近格心](../../tests/hexbin.rs) |
-| [雨云](../charts/raincloud.md) | 34,503 | 34,503 | [常量组与原始点序](../../tests/raincloud.rs) |
-| [一致性](../charts/agreement.md) | 19,073 | 19,073 | [交换两列和常差](../../tests/agreement.rs) |
-| [生存曲线](../charts/survival.md) | 43,612 | 61,993 | [同刻事件、删失及零时刻](../../tests/survival.rs) |
+| [回归](../charts/regression.md) | 57,236 | 68,990 | [两种区间和大坐标偏移](../../crates/helixlang-engine/tests/regression.rs) |
+| [局部平滑](../charts/loess.md) | 130,758 | 107,599 | [窗口、端点和退化邻域](../../crates/helixlang-engine/tests/statistical_plots/loess.rs) |
+| [诊断](../charts/diagnostics.md) | 35,184 | 32,220 | [杠杆值之和、Cook 距离及无定义项](../../crates/helixlang-engine/tests/statistical_plots/diagnostics.rs) |
+| [联合分布](../charts/joint.md) | 114,268 | 4,216 | [矩阵方向、积分和统计限额](../../crates/helixlang-engine/tests/statistical_plots/joint.rs) |
+| [六边形](../charts/hexbin.md) | 25,677 | 199,926 | [逐点枚举最近格心](../../crates/helixlang-engine/tests/statistical_plots/hexbin.rs) |
+| [雨云](../charts/raincloud.md) | 34,503 | 34,503 | [常量组与原始点序](../../crates/helixlang-engine/tests/statistical_plots/raincloud.rs) |
+| [一致性](../charts/agreement.md) | 19,073 | 19,073 | [交换两列和常差](../../crates/helixlang-engine/tests/statistical_plots/agreement.rs) |
+| [生存曲线](../charts/survival.md) | 43,612 | 61,993 | [同刻事件、删失及零时刻](../../crates/helixlang-engine/tests/survival.rs) |
 
 回归、局部平滑、诊断和生存曲线按[独立读数](plot-composition.md#八份图稿的独立读数)复测。表中包含导入、组装样式和逐点定位的费用。单独增加随访行数和查询次数的实验见[风险集人数](plot-composition.md#风险集人数)。
 
 ### 换序和工作额度
 
 用[四点直线](../LESSONS.md#换了单位或原点后读数改变)和横坐标为负的镜像样本复测。
-[回归测试](../../tests/regression.rs)对每个原点枚举 24 种行序，成对排列横纵坐标，预测网格保持递增。
+[回归测试](../../crates/helixlang-engine/tests/regression.rs)对每个原点枚举 24 种行序，成对排列横纵坐标，预测网格保持递增。
 两条区间带都应收缩到直线，诊断量仍按输入行序返回。另把大原点移到纵轴，绝对拟合值即使舍入，残差也应全为零。
 
 以下数值检查取 B = 2⁵³。跨项目读数另见[与 tva 核对统计量](hosts.md#与-tva-核对统计量)。
 
-- [局部平滑](../../tests/loess.rs)把无法精确转为双精度的整数放入样本或查询网格，分两次检查。
+- [局部平滑](../../crates/helixlang-engine/tests/statistical_plots/loess.rs)把无法精确转为双精度的整数放入样本或查询网格，分两次检查。
   例如横坐标取 B、B+2、B+4、B+6，纵坐标取 0、2、4、6，`span` 取 1，查询整数 B+1 应得 1。
-- [列缩放](../../tests/matrix.rs)将四点直线的横坐标和逆序的同一列映射到 0 至 3，结果分别为 `[0,1,2,3]` 和 `[3,2,1,0]`。
-- [配对测量](../../tests/agreement.rs)用整数 B+1、B+3 分别减去浮点数 B、B+2，两个差值、平均差、上下限均应为 1。
+- [列缩放](../../crates/helixlang-engine/tests/drawing_coords/matrix.rs)将四点直线的横坐标和逆序的同一列映射到 0 至 3，结果分别为 `[0,1,2,3]` 和 `[3,2,1,0]`。
+- [配对测量](../../crates/helixlang-engine/tests/statistical_plots/agreement.rs)用整数 B+1、B+3 分别减去浮点数 B、B+2，两个差值、平均差、上下限均应为 1。
 - [诊断测试](../../tests/standard_library.rs)把回归的两列分别写成 `[1,null,3]` 和 `[1,2,null]`。
   诊断应指出第 2 行，不能先筛掉缺项再编号。
 

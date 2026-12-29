@@ -1750,3 +1750,6 @@ fn coverage_vars() -> Vars {
     .into_iter()
     .collect()
 }
+
+#[path = "parse/manual.rs"]
+mod manual;

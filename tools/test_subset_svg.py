@@ -14,7 +14,7 @@ class SubsetTests(unittest.TestCase):
     def setUp(self):
         from fontTools.ttLib import TTFont
 
-        path = Path(__file__).resolve().parents[1] / "assets/fonts/NotoSansSC-ascii.ttf"
+        path = Path(__file__).resolve().parents[1] / "crates/helixlang-figure/assets/fonts/NotoSansSC-ascii.ttf"
         self.original = TTFont(path)
         self.data = base64.b64encode(path.read_bytes()).decode()
         self.source = (

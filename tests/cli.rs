@@ -1002,7 +1002,8 @@ fn project_and_standard_marks_can_be_compared_in_one_drawing() {
         .split_once("\n```")
         .unwrap()
         .0;
-    let local = include_str!("../library/geom/marks.hxs")
+    let local = helixlang_engine::test_support::bundled_source("geom/marks.hxs")
+        .unwrap()
         .replace(r#"stroke="text""#, r#"stroke="accent""#);
     fs::write(dir.join("plot.hxs"), local).unwrap();
     fs::write(dir.join("main.hxs"), lesson).unwrap();

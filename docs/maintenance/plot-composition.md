@@ -5,7 +5,7 @@
 
 ## 位置和刻度
 
-沿[图形选项](../../src/syntax/parse/graphic/options.rs)、[图表编译](../../src/compile/emit/chart.rs)、扁平图元和写出端逐段核对。`options` 只表达已有的值。自动范围要等全部系列和端点已知后才能决定。
+沿[图形选项](../../crates/helixlang-engine/src/syntax/parse/graphic/options.rs)、[图表编译](../../crates/helixlang-engine/src/compile/emit/chart.rs)、扁平图元和写出端逐段核对。`options` 只表达已有的值。自动范围要等全部系列和端点已知后才能决定。
 [数值轴与取点](../INTEGRATIONS.md#数值轴与取点)要求调用方把需要的读数传给 `axis`，或给出固定范围。`frame` 将位置函数和图表放在一份记录里。改变范围时要重建这份记录。
 
 [坐标轴测试](../../tests/chart_axes.rs)用交换过的两角 (220,140) 和 (20,40) 确定绘图区。对数横轴从 0.25 到 4，0.25、0.5、1、2、4 五处刻度的横坐标为 20、70、120、170、220。把中间标签换成 Ref，位置不变。另作以下检查。
@@ -71,7 +71,7 @@
 
 ### 风险集人数
 
-把下列入口存为 `out/panels/risk.hxs`。这里让查询时刻与随访时刻一一对应，另在[生存测试](../../tests/survival.rs)中核对空查询、零时刻、同刻事件和删失、两次记录之间及末次记录之后的人数。
+把下列入口存为 `out/panels/risk.hxs`。这里让查询时刻与随访时刻一一对应，另在[生存测试](../../crates/helixlang-engine/tests/survival.rs)中核对空查询、零时刻、同刻事件和删失、两次记录之间及末次记录之后的人数。
 
 ```hxs
 import("plot.hxs") as @plot;
@@ -103,10 +103,10 @@ $ target/release/hxs out/panels/risk.hxs --work-limit 1000000 --profile
 | 1,024 | 17,507,579 | 429,950 | `[1024,524800,1024,1]` |
 
 最后一组逐次筛选访问 `time` 字段 1,048,576 次。
-[人数查询函数](../../library/stat/survival.hxs)先放查询记录再放随访记录，按时间稳定排序后反向扫描。相同时刻先访问随访记录，因而查询取到该时刻刚开始时的人数。在最晚一条记录之后，初始人数是零。
+[人数查询函数](../../crates/helixlang-engine/library/stat/survival.hxs)先放查询记录再放随访记录，按时间稳定排序后反向扫描。相同时刻先访问随访记录，因而查询取到该时刻刚开始时的人数。在最晚一条记录之后，初始人数是零。
 随访记录有 N 条、查询有 T 个时，排序的输入长度为 N + T，排序后只扫一遍。观察到的计量值包含求值器对内置排序的收费，不能把次数表直接当作比较次数。
 
-要单独量字段检查的开销，把 `library/stat/survival.hxs` 复制到入口旁，改用 `import("./survival.hxs") as @plot;`，
+要单独量字段检查的开销，把 `crates/helixlang-engine/library/stat/survival.hxs` 复制到入口旁，改用 `import("./survival.hxs") as @plot;`，
 将 `@plot:stat:km` 和 `@plot:stat:risk` 分别改为 `@plot:km` 和 `@plot:risk`。
 取 1,024 行时，先用 `all` 检查每行七个键值对的形状，再取 `time` 和 `risk`，共扣 415,190 个单位。
 若在 `reduce` 的每一步检查一个键值对并更新 `[time,risk]`，返回值相同，扣费增至 563,701。两次都只导入这一个文件。

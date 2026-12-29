@@ -5,6 +5,7 @@
 //! system font stack, which the future SVG reader will not accept — that reader
 //! only needs the path geometry of things we generate.
 
+use helixlang_figure::font as fonts;
 mod embed;
 mod outline;
 mod subset;
@@ -388,7 +389,7 @@ fn write_item(
     };
     // A shot at the truth: an item with no ink of its own has no box to fit a
     // ramp over, and a mask over nothing is nothing.
-    let Some(b) = crate::compile::item_bounds(item, font) else {
+    let Some(b) = crate::bounds::item_bounds(item, font) else {
         return write_ink(out, item, scope, font, defs, false, mode);
     };
     let mut body = String::new();
@@ -757,7 +758,8 @@ fn write_ink(
             // one the stack, the cut's weight and the italic stack are all
             // there is. Mono and serif are always the crate's own faces.
             let drawn = match face {
-                Face::Ui => Some(cut.face(font)).filter(|drawn| !drawn.is_builtin()),
+                Face::Ui => fonts::file(Face::Ui, font, *cut)
+                    .filter(|drawn| !fonts::is_builtin(drawn)),
                 Face::Mono | Face::Serif => None,
             };
             // A turned run is turned here, where the y axis flips: a
@@ -788,7 +790,7 @@ fn write_ink(
                         (Face::Serif, false) => SERIF_STACK,
                         (Face::Serif, true) => SERIF_STACK_ITALIC,
                     };
-                    match drawn.and_then(|drawn| drawn.family()) {
+                    match drawn.and_then(fonts::family) {
                         Some(name) => format!("{name}, {stack}"),
                         None => stack.to_string(),
                     }
@@ -815,10 +817,13 @@ fn write_ink(
             let heaviness = match drawn {
                 Some(drawn) => {
                     let mut out = String::new();
-                    if drawn.weight() != 400 {
-                        out.push_str(&format!(" font-weight=\"{}\"", drawn.weight()));
+                    if fonts::weight(drawn) != 400 {
+                        out.push_str(&format!(
+                            " font-weight=\"{}\"",
+                            fonts::weight(drawn)
+                        ));
                     }
-                    if drawn.is_italic() {
+                    if fonts::is_italic(drawn) {
                         out.push_str(" font-style=\"italic\"");
                     }
                     out
@@ -888,7 +893,7 @@ fn write_ink(
             let turn = if *rotate == 0.0 {
                 String::new()
             } else {
-                let c = metrics.center(*pos, *anchor);
+                let c = crate::ir::math_center(*metrics, *pos, *anchor);
                 format!("rotate({} {} {}) ", fmt(-*rotate), fmt(c.x), fmt(-c.y))
             };
             out.push_str(&format!(
@@ -1104,7 +1109,7 @@ fn put(out: &mut String, tag: &str, geom: &str, style: &Style, defs: &mut String
     };
     let core_w = style.core.unwrap_or(style.width);
     let border = Style {
-        width: style.outer_width(),
+        width: crate::ir::outer_width(style),
         ..*style
     };
     out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&border, defs)));

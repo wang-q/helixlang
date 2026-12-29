@@ -304,5 +304,5 @@ $ hxs figures/cube.hxs -o cube.ansi
 ## 核对方法
 
 [命令行测试](https://github.com/wang-q/helixlang/blob/main/tests/cli.rs)直接运行上面两份图稿，核对结果、文件、画框和终端行列。
-[SVG](https://github.com/wang-q/helixlang/blob/main/tests/svg.rs)、[PDF](https://github.com/wang-q/helixlang/blob/main/tests/pdf.rs)、[PNG](https://github.com/wang-q/helixlang/blob/main/tests/png.rs)和[终端](https://github.com/wang-q/helixlang/blob/main/tests/terminal.rs)分别检查各格式的细节。
-[分页](https://github.com/wang-q/helixlang/blob/main/tests/pdf_pages.rs)、[文档信息](https://github.com/wang-q/helixlang/blob/main/tests/pdf_metadata.rs)与[位图](https://github.com/wang-q/helixlang/blob/main/tests/raster_output.rs)另查多页和混合输出。
+[SVG](https://github.com/wang-q/helixlang/blob/main/tests/svg.rs)、[PDF](https://github.com/wang-q/helixlang/blob/main/tests/pdf.rs)、[PNG](https://github.com/wang-q/helixlang/blob/main/tests/writers/png.rs)和[终端](https://github.com/wang-q/helixlang/blob/main/tests/terminal.rs)分别检查各格式的细节。
+[分页](https://github.com/wang-q/helixlang/blob/main/tests/pdf_pages.rs)、[文档信息](https://github.com/wang-q/helixlang/blob/main/tests/pdf_metadata.rs)与[位图](https://github.com/wang-q/helixlang/blob/main/tests/writers/raster_output.rs)另查多页和混合输出。

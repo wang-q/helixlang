@@ -1,12 +1,30 @@
-"""Build the supported Cargo configurations and check normal dependencies."""
+"""Build supported configurations and check dependencies of each workspace member."""
 import subprocess
 
 wasm = ["--manifest-path", "skills/helixlang/maintain/wasm/Cargo.toml",
         "--target", "wasm32-unknown-unknown"]
-minimal = ["--no-default-features"]
+root = ["-p", "helixlang"]
+minimal = [*root, "--no-default-features"]
 expr_versions = set()
+
+
+def dependencies(options):
+    tree = subprocess.check_output([
+        "cargo", "tree", "--locked", "--edges", "normal", "--prefix", "none",
+        "--format", "{p} {f}", *options,
+    ], text=True)
+    packages = [line.split() for line in tree.splitlines() if line.strip()]
+    names = {p[0] for p in packages}
+    expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
+    if "helixexpr" not in names or "helixtsv" in names:
+        raise SystemExit(f"Expected HelixExpr without helixtsv for {options}")
+    if "test-support" in tree:
+        raise SystemExit(f"Compiler test fixtures enabled for {options}")
+    return names
+
+
 for options, cli, raster in [
-    ([], True, True),
+    (root, True, True),
     (minimal, False, False),
     (minimal + ["--features", "png"], False, True),
     (wasm, False, True),
@@ -14,16 +32,23 @@ for options, cli, raster in [
     subprocess.run(["cargo", "build", "--locked", *options], check=True)
     if "--no-default-features" in options:
         subprocess.run(["cargo", "check", "--locked", "--tests", *options], check=True)
-    tree = subprocess.check_output(["cargo", "tree", "--locked", "--edges", "normal",
-                                    "--prefix", "none", *options], text=True)
-    packages = [line.split() for line in tree.splitlines() if line.strip()]
-    names = {p[0] for p in packages}
-    expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
-    for package, expected in [("helixexpr", True), ("helixtsv", False),
-                              ("clap", cli), ("tiny-skia", raster), ("png", raster)]:
+    names = dependencies(options)
+    for package, expected in [("helixlang-engine", True), ("helixlang-figure", True),
+                              ("clap", cli), ("terminal_size", cli), ("tiny-skia", raster),
+                              ("png", raster), ("unicode-width", raster), ("flate2", raster)]:
         if (package in names) != expected:
             problem = "Missing" if expected else "Unexpected"
             raise SystemExit(f"{problem} dependency {package} for {options}")
+
+writers = {"helixlang", "clap", "terminal_size", "tiny-skia", "pdf-writer", "subsetter"}
+for package in ["helixlang-engine", "helixlang-figure"]:
+    names = dependencies(["-p", package])
+    unexpected = names & writers
+    if package == "helixlang-figure":
+        unexpected.update(names & {"helixlang-engine", "kurbo", "linesweeper"})
+        unexpected.update(name for name in names if name.startswith("ratex-"))
+    if unexpected:
+        raise SystemExit(f"Unexpected dependencies of {package}: {sorted(unexpected)}")
 
 if len(expr_versions) != 1:
     raise SystemExit(f"Native and WASM builds must share one helixexpr version: {sorted(expr_versions)}")

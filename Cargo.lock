@@ -497,20 +497,38 @@ dependencies = [
  "clap",
  "flate2",
  "helixexpr",
+ "helixlang-engine",
+ "helixlang-figure",
+ "pdf-writer",
+ "subsetter",
+ "terminal_size",
+ "tiny-skia",
+ "ttf-parser",
+ "unicode-width",
+]
+
+[[package]]
+name = "helixlang-engine"
+version = "0.4.1"
+dependencies = [
+ "helixexpr",
+ "helixlang-figure",
  "kurbo",
  "linesweeper",
- "pdf-writer",
  "ratex-font",
  "ratex-katex-fonts",
  "ratex-layout",
  "ratex-parser",
  "ratex-svg",
  "ratex-types",
- "subsetter",
- "terminal_size",
- "tiny-skia",
+]
+
+[[package]]
+name = "helixlang-figure"
+version = "0.4.1"
+dependencies = [
+ "helixexpr",
  "ttf-parser",
- "unicode-width",
 ]
 
 [[package]]

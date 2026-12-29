@@ -1,10 +1,11 @@
-# 21 Cargo 工作区与测试目标的拆分计划
+# 21 Cargo 工作区与测试目标的拆分
 
-建议先按测试用到的接口把 194 个集成测试目标合成 78 个，再把图元与几何量算移到 `helixlang-figure`。
-若经常单独验证 HXS 编译结果，再移出 `helixlang-engine`。根包保留 `helixlang` 这个名字、现有 Rust 入口、
-各格式写出端和命令行 `hxs`。按[四步实施](#实施顺序与验收)，每步单独验证，可以停在任一步。
+第一轮按[四步计划](#实施顺序与验收)把 194 个集成测试目标合成 78 个，分到三个包。
+根包保留 `helixlang` 这个名字、原有 Rust 入口、各格式写出端和命令行 `hxs`。
+只查图元与几何量算时运行 `cargo test --locked -p helixlang-figure`。
+从 HXS 查编译结果时运行 `cargo test --locked -p helixlang-engine`。全量与单项命令见[测试范围](../maintenance/README.md#测试范围)。
 
-箭头从使用方指向它依赖的包。三个包各有一个库，根包另有一个二进制目标。下文的包名和目录都只在副本中试过。
+箭头从使用方指向它依赖的包。三个包各有一个库，根包另有一个二进制目标。
 
 ```text
 helixlang ─────→ helixlang-engine
@@ -18,84 +19,113 @@ helixlang ─────→ helixlang-engine
 | `helixlang-engine`，`crates/helixlang-engine/` | 语法、求值、编译、数据、树、公式和内置 HXS 库 | 改写出端时可复用编译器及其测试程序 |
 | `helixlang-figure`，`crates/helixlang-figure/` | IR、形状、路径、量算、字体、混排、颜色和单位 | 改语法或内置库时可复用几何测试程序 |
 
-在本机，用一行注释触发增量构建。改 `library/plot.hxs` 后[构建全部测试](#测试分组的测量)，
-只分组、保留单包，五轮中位数从 51.06 秒降至 18.49 秒。改几何源码后[构建几何测试](#试拆结果)，
-测试直接依赖图元包，三轮中位数从 1.24 秒降至 0.31 秒。两项都不计用例执行时间。
-改图元包后跑全套，仍要重建依赖它的上层程序。
+## 拆分后的测量
 
-## 现有代码的边界
+第一次拆分以 `32606908` 的单包为对照。用[测试分组的测量](#测试分组的测量)中的本机、默认调试配置与构建命令，
+在两个独立目录分别从空的 `CARGO_TARGET_DIR` 开始。改内置库时在 `plot.hxs` 末尾换一行注释，
+五轮交替先后顺序。下表时间单位为秒，首次构建和复用产物跑全套各量一次。构建列不含用例执行时间。
+
+| 布局 | 首次构建 | 改内置库后重建，中位数（范围） | 重建的集成测试程序 | 程序合计长度 | 复用产物跑全套 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 单包 | 49.19 | 31.43（28.08 至 53.82） | 194 / 194 | 33.93 GiB | 69.38 |
+| 三包 | 32.89 | 11.41（10.35 至 26.55） | 77 / 78 | 13.03 GiB | 61.46 |
+
+每轮用单包耗时减去三包耗时，再取中位数，改内置库后省下 21.07 秒。不改源码紧接着再构建，十次均未重建测试程序。
+这里同时改变了测试分组和依赖关系。单包内只合并目标也能减少大部分链接，见[单包对照](#测试分组的测量)。
+改图元包后跑全套，仍要重建依赖它的上层程序。已经构建好的测试仍需逐项执行，整轮用时下降的幅度较小。
+
+分别在下列文件里改一行注释，用 Cargo 的 `fresh` 字段数重建的集成测试程序。
+每次先选整个工作区，再用 `-p` 和 `--test` 各查一个已构建过的目标。
+
+| 改动位置 | 工作区重建数 | 编译包 `meet` | 图元包 `geom` |
+| --- | ---: | --- | --- |
+| 根包 `src/render/svg/mod.rs` | 62 | 复用 | 复用 |
+| 编译包 `src/syntax/parse/grammar.rs` | 77 | 重建 | 复用 |
+| 图元包 `src/geometry/geom/mod.rs` | 78 | 重建 | 重建 |
+
+单测另量。上面五轮在改库前分别改 `outline.rs`、`programs.rs`，每次只执行[同名用例](#改一个测试文件)中的一项。
+`outline` 在三包布局下耗时从 0.75 到 7.69 秒。另在产物齐备时只改测试注释，不穿插全量构建，
+交替量七轮。`outline::outline_golden` 的中位数从 0.400 秒增至 0.469 秒，
+`programs` 的用例从 0.414 秒降至 0.349 秒。若某个常改模块的重建时间反复偏长，可以单独恢复它的测试入口。
+
+## 拆分前的代码边界
 
 以下数字取自 `96898a06`。统计 Git 跟踪的 Rust 文件的物理行数，计入注释、空行和文件内的单元测试。
 `src/` 共 124 个文件、48,284 行，`tests/` 共 215 个文件、64,065 行。
-[根清单](../../Cargo.toml)定义一个包。用 `cargo metadata --locked --no-deps --format-version 1`
+当时的根清单定义一个包。用 `cargo metadata --locked --no-deps --format-version 1`
 按 `targets[].kind` 计数，有一个库、一个命令行、五个示例和 194 个集成测试目标。
 
-| 现有位置 | 行数 | 需要一起处理的代码 |
+| 原有分工，链接指向拆分后的位置 | 行数 | 需要一起处理的代码 |
 | --- | ---: | --- |
-| [语法与输入](../../src/syntax/) | 10,127 | AST、宿主值、HelixExpr 求值、图形构造、导入与源码行 |
-| [编译](../../src/compile/) | 19,079 | 声明、收集、生成共用同一个 `Compiler`，其中部分量算只读 IR |
-| [IR](../../src/ir/)、[几何](../../src/geometry/)、[路径](../../src/path/) | 7,269 | 图形、形状锚点、箭头、记号与路径算法彼此引用 |
-| [文字](../../src/text/) | 1,697 | 字体度量和混排只需字体，公式桥接另用 RaTeX |
+| [语法与输入](../../crates/helixlang-engine/src/syntax/) | 10,127 | AST、宿主值、HelixExpr 求值、图形构造、导入与源码行 |
+| [编译](../../crates/helixlang-engine/src/compile/) | 19,079 | 声明、收集、生成共用同一个 `Compiler`，其中部分量算只读 IR |
+| [IR](../../crates/helixlang-figure/src/ir/)、[几何](../../crates/helixlang-figure/src/geometry/)、[路径](../../crates/helixlang-figure/src/path/) | 7,269 | 图形、形状锚点、箭头、记号与路径算法彼此引用 |
+| [文字](../../crates/helixlang-figure/src/text/)与[公式](../../crates/helixlang-engine/src/text/math.rs) | 1,697 | 字体度量和混排只需字体，公式桥接另用 RaTeX |
 | [写出端](../../src/render/) | 7,283 | SVG、HTML、PDF、PNG、终端共用裁切、字形或位图处理 |
-| [数据](../../src/data/)、[树](../../src/tree/)、[图表](../../src/chart.rs) | 1,650 | TSV 与宿主值互用，树布局读取 Newick，图表还提供终端方法 |
+| [数据](../../crates/helixlang-engine/src/data/)、[树](../../crates/helixlang-engine/src/tree/)、[图表](../../src/chart.rs) | 1,650 | TSV 与宿主值互用，树布局读取 Newick，图表还提供终端方法 |
 | [库入口](../../src/lib.rs)、[命令行](../../src/bin/)、颜色与单位 | 1,179 | 库入口负责导出，命令行已经是单独的二进制目标 |
 
 用 `git log -100 --name-only --format=%h 96898a06 -- src/ library/` 按提交统计，每个目录每次至多计一次。
 87 次改动涉及 `syntax/`，60 次涉及 `compile/`，其中 51 次同时改了两处。文件内的测试也算在内。
 例如 `85bb846a` 加入 `chem` 时同时改了图形构造、选项、排字和诊断。
 同一批提交中 11 次涉及 `render/`，其中 10 次还改了上述范围内的其他文件。
-编译包排在最后，先看日常有多少次只跑编译包测试，再决定是否增加第三个发布包。
+这一轮解析与编译留在同一个包，写出端留在根包。后续是否再分，先看单独改动和单独验证的频率。
 [源码的分工](../DESIGN.md#源码的分工)仍适用于包内的目录。
 
 有三处依赖限制了按目录拆包的做法。
 
-- [解析入口](../../src/syntax/parse/mod.rs)把 `Program`、`SourceLine` 和绑定交给编译器。
-  [图元参数](../../src/syntax/parse/graphic/mod.rs)又读[编译器的键表](../../src/compile/style/names.rs)，
-  [求值环境](../../src/syntax/parse/drawing.rs)读编译入口定义的 `DEFAULT_WORK_LIMIT`。
-- [表格](../../src/data/table.rs)生成 `Record` 和 `Var`，[宿主输入](../../src/syntax/vars/value.rs)
+- [解析入口](../../crates/helixlang-engine/src/syntax/parse/mod.rs)把 `Program`、`SourceLine` 和绑定交给编译器。
+  [图元参数](../../crates/helixlang-engine/src/syntax/parse/graphic/mod.rs)又读[编译器的键表](../../crates/helixlang-engine/src/compile/style/names.rs)，
+  [求值环境](../../crates/helixlang-engine/src/syntax/parse/drawing.rs)读编译入口定义的 `DEFAULT_WORK_LIMIT`。
+- [表格](../../crates/helixlang-engine/src/data/table.rs)生成 `Record` 和 `Var`，[宿主输入](../../crates/helixlang-engine/src/syntax/vars/value.rs)
   的 `Var::Columns` 又持有 `table::Columns`。先将二者留在同一包。Newick 和树布局也先留在编译包。
-- [导入](../../src/syntax/parse/imports.rs)用 `include_str!` 嵌入 `library/` 的 25 份图稿。
+- [导入](../../crates/helixlang-engine/src/syntax/parse/imports.rs)用 `include_str!` 嵌入[编译包内置库](../../crates/helixlang-engine/library/)的 25 份图稿。
   改 `plot.hxs` 会触发 Rust 构建。另建一个只装这些字符串的包，使用它的编译器和测试仍要跟着构建。
 
 ## 包之间的接口
 
 ### 图元与量算
 
-[Figure](../../src/ir/mod.rs) 保存 `Arc<Font>` 和类型为 `BTreeMap<String, expr::Value>` 的绑定。
-`Place::Shape` 需要形状，散点的 [MarkerKind::Outline](../../src/ir/item.rs) 保存 `mark::Prepared`，
+[Figure](../../crates/helixlang-figure/src/ir/mod.rs) 保存 `Arc<Font>` 和类型为 `BTreeMap<String, expr::Value>` 的绑定。
+`Place::Shape` 需要形状，散点的 [MarkerKind::Outline](../../crates/helixlang-figure/src/ir/item.rs) 保存 `mark::Prepared`，
 路径算法又要读写 `Item` 和 `Seg`。把 `ir/` 单独搬出去会产生反向依赖。图元包把这些类型和算法放在一起，
 只直接依赖已有的 `helixexpr` 和 `ttf-parser`。先保留 HelixExpr 的现有特性和绑定类型。
 
-1. [坐标计算](../../src/geometry/geom/coordinates.rs)里的 `along` 读取 `ast::Step`。
+1. [坐标计算](../../crates/helixlang-engine/src/coordinates.rs)里的 `along` 读取 `ast::Step`。
    这一小组函数只供语法求值和编译定位使用，留给编译包。其余几何代码不需要认识 AST。
-2. [分层构图](../../src/geometry/geom/construction.rs)调用 `figure_of`。
-   将 `figure_of`、`figure_of_with` 和[边界量算](../../src/compile/layout/bounds.rs)中只读图元和字体的部分一起移入图元包。
+2. [分层构图](../../crates/helixlang-figure/src/geometry/geom/construction.rs)调用 `figure_of`。
+   将 `figure_of`、`figure_of_with` 和[边界量算](../../crates/helixlang-figure/src/bounds.rs)中只读图元和字体的部分一起移入图元包。
    包括 `bounds_of`、`item_bounds`、描边轮廓、`Measure`、`anchor_span` 和旋转矩形的计算。
    编译与写出共用这份实现。`measured_from` 和 `ink_bounds` 读取浮动图元或缓存，`draws_one_path` 读取语句，仍留在编译器。
-3. 先在原包内收窄对私有字段的访问。[散点组装](../../src/compile/emit/chart.rs)需要构造 `Markers`，
-   [面板平移](../../src/compile/emit/groups/panels.rs)需要移动所有中心，写出端按原顺序取图元。
-   为这三种操作提供函数，保留中心、形状和位图参数的私有性。字体文件、字形轮廓的读取也按调用处逐项处理。
-   供其他包使用的函数可集中在子包的独立模块里，根包只逐项转出原有接口。给公开类型增加固有方法也会改变根包的接口。
+3. [散点组装](../../crates/helixlang-engine/src/compile/emit/chart.rs)需要构造 `Markers`，
+   [面板平移](../../crates/helixlang-engine/src/compile/emit/groups/panels.rs)需要移动所有中心，写出端按原顺序取图元。
+   [图元包的散点操作](../../crates/helixlang-figure/src/scatter.rs)封装构造、平移和裁切，`Markers` 的字段留在图元包内。
+   写出端用[字体函数](../../crates/helixlang-figure/src/text/font.rs)读取字体字节与字形轮廓。
+   跨包共用的函数放在子包中，[根包](../../src/lib.rs)逐项转出原有接口，避免给公开类型增加固有方法。
 
 ### 编译与写出
 
 编译包接收 HXS 和宿主输入，返回图元、求值结果和诊断，保留 `Compiler` 和各阶段共用的状态。
-[公式接口](../../src/text/math.rs)把排版结果放进图元，
+[公式接口](../../crates/helixlang-engine/src/text/math.rs)把排版结果放进图元，
 还为写出端提供 `fragment` 和 `font_bytes`。因此它仍依赖 RaTeX 的六个包，包括生成公式片段的 `ratex-svg`。
 路径布尔运算用的 `kurbo` 和 `linesweeper` 同属编译包。整图的 SVG、PDF 和 PNG 写出留在根包。
 
-| 现在跨过拟定边界的调用 | 移动方法 | 核对 |
+| 原有调用 | 拆分后的实现 | 核对 |
 | --- | --- | --- |
-| [编译入口](../../src/compile/mod.rs)调用 `png::check_scatter` | 将 [ClipBounds](../../src/render/mod.rs)、[裁切和像素尺寸](../../src/render/png/scatter.rs)的计算移到图元包。编译包遍历图元、累计像素并把错误映回源码。根包绘制前再按当前图元量算 | 单张和合计上限都为 `64 * 1024 * 1024` 像素。裁切外的点、嵌套裁切、错误行列和缺少 `png` 的诊断与原来一致 |
-| [图表接口](../../src/chart.rs)的 `Chart::terminal` 使用终端写出端 | `Chart`、`Series` 和固有方法一起留在根包。共享的 `fraction` 和 `nice` 移到图元包。保留整数精度的 `difference` 随语法和编译移动 | 同一批大整数的刻度、点位和终端结果一致 |
-| SVG 读[源码映射](../../src/compile/source.rs) | `PicCall`、`SourceOrigin`、`SourceMappedFigure` 由编译包定义，根包转出。映射表的构造只在编译包内 | 文件名、导入位置、图块调用和图元次序一致 |
+| 编译器调用 `png::check_scatter` | [图元包](../../crates/helixlang-figure/src/scatter.rs)计算裁切和像素尺寸。[编译包](../../crates/helixlang-engine/src/compile/scatter.rs)遍历图元、累计像素并把错误映回源码。[根包](../../src/render/png/scatter.rs)绘制前再按当前图元量算 | 单张和合计上限都为 `64 * 1024 * 1024` 像素。裁切外的点、嵌套裁切、错误行列和缺少 `png` 的诊断与原来一致 |
+| [图表接口](../../src/chart.rs)的 `Chart::terminal` 使用终端写出端 | `Chart`、`Series` 和固有方法一起留在根包。共享的 `fraction` 和 `nice` 在[图元包](../../crates/helixlang-figure/src/axis.rs)。保留整数精度的 `difference` 在[编译包](../../crates/helixlang-engine/src/chart.rs) | 同一批大整数的刻度、点位和终端结果一致 |
+| SVG 读[源码映射](../../crates/helixlang-engine/src/compile/source.rs) | `PicCall`、`SourceOrigin`、`SourceMappedFigure` 由编译包定义，根包转出。映射表的构造只在编译包内 | 文件名、导入位置、图块调用和图元次序一致 |
 
 按[接口与版本](../INTEGRATIONS.md#接口与版本)核对现有模块、类型、字段、变体和函数签名。
 保留 `helixlang::{compile, execute, Figure, Item, P}` 等用法，根包与子包指向同一份类型定义。
-在两个独立的调用项目中分别依赖原包和三包副本，用一幅含圆、文字和顶层绑定的图，
-把 `compile` 的返回值传给 `svg::to_svg`，再用 `figure_of`、`bounds_of` 和调用方的字体构图。
-三个包的 `Figure` 能直接互传，两份程序写出的 SVG、PDF、PNG 和换字体后的 SVG 逐字节相同。
-这只覆盖了这幅图。迁移时还要核对求值上限、导入顺序、类型可见性和错误位置。
+`Library`、`WorkOptions` 和 `CompileOptions` 仍是根包的结构体。[根包入口](../../src/compile/mod.rs)
+把工作额度、报告、散点倍率和本包的 `png` 状态交给编译包，调用方的结构体字面量保持原样。
+
+两个仓库外的调用项目分别依赖原包和工作区，核对默认、无默认特性和只开 `png` 三种配置。
+把含圆、旋转文字、公式和顶层绑定的 `Figure` 交给写出端，也用 `figure_of`、`bounds_of` 和另一套字体重新构图。
+另查逐行输入、相对导入、图块登记、源码映射、超限位置和散点请求。三个包的 `Figure` 能直接互传。
+样例生成的 SVG、PDF、PNG、终端字符和诊断按各配置逐字节相同。公开路径、字段、变体、函数签名和实现另用
+rustdoc JSON 对照。这个对照只检查根包的公开接口，子包的跨包函数由工作区一起维护。
 
 ## 参考实现的取舍
 
@@ -105,7 +135,7 @@ helixlang ─────→ helixlang-engine
 [排版包](https://github.com/erweixin/RaTeX/blob/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54/crates/ratex-layout/Cargo.toml)
 依赖类型、字体和解析器。[SVG 包](https://github.com/erweixin/RaTeX/blob/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54/crates/ratex-svg/Cargo.toml)
 可直接写出绘制列表，启用 `cli` 时才通过该特性引入解析与排版。这里用的是 `embed-fonts`。
-在 `src/` 中，六个包的调用都在[公式接口](../../src/text/math.rs)，保留这一处对接。
+在编译包的生产代码中，六个包的调用都在[公式接口](../../crates/helixlang-engine/src/text/math.rs)，保留这一处对接。
 
 另一个对照是 [Typst 的编译入口](https://github.com/typst/typst/blob/v0.13.1/crates/typst/Cargo.toml)
 和 [PDF 导出包](https://github.com/typst/typst/blob/v0.13.1/crates/typst-pdf/Cargo.toml)。
@@ -178,9 +208,11 @@ Cargo 为[每个集成测试目标](https://doc.rust-lang.org/cargo/reference/ca
 
 ## 试拆结果
 
+下面是确定方案时的独立副本实验。首次落地的读数见[拆分后的测量](#拆分后的测量)。
+
 ### 只移出图元包
 
-从原布局另取副本，把约 9,200 行代码移到图元包，集成测试只移 [geom](../../tests/geom.rs)。
+从原布局另取副本，把约 9,200 行代码移到图元包，集成测试只移 [geom](../../crates/helixlang-figure/tests/geom.rs)。
 原布局用 `cargo test --locked --test geom --no-run`，拆包后加 `-p helixlang-figure`。
 两边都加 `--timings --message-format=json-render-diagnostics`，用默认调试信息。每次构建后另跑生成的程序，
 28 项都通过。下表只计构建时间，首次用空目录量一次，两种改动各交替量三轮，取中位数。
@@ -217,7 +249,7 @@ Cargo 为[每个集成测试目标](https://doc.rust-lang.org/cargo/reference/ca
 副本单跑编译包通过 844 项，忽略 2 项。原有的 `--test imports --test standard_library --test expr_work`
 跨两个包，仍能从仓库根目录一起运行，通过 29 项。
 
-单跑 [meet](../../tests/meet.rs) 时沿用 `geom` 的构建方法。两包布局选 `-p helixlang`，
+单跑 [meet](../../crates/helixlang-engine/tests/meet.rs) 时沿用 `geom` 的构建方法。两包布局选 `-p helixlang`，
 三包布局选 `-p helixlang-engine`。默认调试信息下各用空目录构建一次，再改注释交替量五轮。
 改语法后构建时间的中位数从 1.171 秒降到 0.788 秒，改 SVG 后从 1.155 秒降到 0.049 秒。
 三包布局下改 SVG 不需要重建任何产物。每次另跑 60 项，均通过。
@@ -227,7 +259,7 @@ Cargo 为[每个集成测试目标](https://doc.rust-lang.org/cargo/reference/ca
 三种配置，分别通过 2,752、2,641、2,687 项，原有的集成测试均保留。比单包各多两项，忽略数不变。
 
 试拆用来验证依赖方向。副本中临时扩大了 `pub(crate)` 的可见范围，复制了字体和内置库，
-部分测试仍跨目录读取源码或文档。三包副本还没有完成独立解包验证。正式移动之前要逐项处理这些引用。
+部分测试仍跨目录读取源码或文档。三包副本当时没有完成独立解包验证。第一轮对这些文件的处理见[随包分发的文件](#随包分发的文件)。
 
 ### 由根包决定是否支持 PNG
 
@@ -255,7 +287,7 @@ $ cargo test --locked -p helixlang --no-default-features --features helixlang-en
 
 在根 [Cargo.toml](../../Cargo.toml) 的 `[package]` 之外增加 `[workspace]`。
 保留根包显式的版本号，[发布工作流](../../.github/workflows/publish.yml)按这一行核对标签。
-第一次只列图元包，第二次再加编译包。下面是两步完成后拟用的[工作区](https://doc.rust-lang.org/cargo/reference/workspaces.html)。
+下面是拆分后的[工作区](https://doc.rust-lang.org/cargo/reference/workspaces.html)。
 
 ```toml
 [workspace]
@@ -270,23 +302,27 @@ resolver = "3"
 根包的默认特性仍是 `cli`，它开启 `clap`、`terminal_size` 和 `png`。`png` 仍控制 PNG 和终端输出，
 引入 `tiny-skia`、`flate2` 和 `unicode-width`。只开 `png` 时不构建 `hxs`。
 [PDF 工具](../../tools/svg-pdf/Cargo.toml)有自己的工作区，[WASM 宿主](../../skills/helixlang/maintain/wasm/Cargo.toml)
-有单独的锁文件与发布配置，二者继续独立构建。WASM 仍通过原路径依赖根包，增加成员后也要核对它的锁文件。
+有单独的锁文件与发布配置，二者继续独立构建。WASM 仍通过原路径依赖根包，其锁文件也列出三个包。
 
 ### 随包分发的文件
 
 | 文件 | 归属和验证方法 |
 | --- | --- |
-| [字体](../../assets/fonts/) | 十二份子集和四份许可随 [font.rs](../../src/text/font.rs) 放进图元包。同步[重切工具](../../tools/make_font_subset.py)与[子集测试](../../tools/test_subset_svg.py)的路径。`faces`、`embed`、`outline`、`pdf` 从同一份内置字节取字体，需要文件名的 CLI 用例把字节写入测试临时目录 |
-| [内置图稿](../../library/) | 25 份源码和 `include_str!` 一起放进编译包。[standard_library](../../tests/standard_library.rs) 中扫描目录、核对 `std:` 和相对导入的部分随源码移动，保留从文件读入的对照。[marks_library](../../tests/marks_library.rs) 和 [cli](../../tests/cli.rs) 从编译包取同一份内置源码 |
-| [解析单元测试](../../src/syntax/parse/tests.rs) | 13 处从根目录嵌入文档或图稿。把依赖手册、示例和写出端的断言放回根包，把只检查内部结构的断言留在编译包。[导入测试](../../src/syntax/parse/libraries.rs)中的 SVG 比较也移回根包 |
-| [化学式实验](../../tests/chemistry.rs) | 目前用 `#[path]` 读私有解析源码。解析树和 RaTeX 对照放进编译包测试，SVG、PDF、PNG 的断言用根包的公开入口。不为测试公开私有语法树 |
+| [字体](../../crates/helixlang-figure/assets/fonts/) | 十二份子集和四份许可随 [font.rs](../../crates/helixlang-figure/src/text/font.rs) 放进图元包。同步[重切工具](../../tools/make_font_subset.py)与[子集测试](../../tools/test_subset_svg.py)的路径。`faces`、`embed`、`outline`、`pdf` 从同一份内置字节取字体，需要文件名的 CLI 用例把字节写入测试临时目录 |
+| [内置图稿](../../crates/helixlang-engine/library/) | 25 份源码和 `include_str!` 一起放进编译包。[磁盘对照](../../crates/helixlang-engine/src/syntax/parse/bundled.rs)逐份检查嵌入内容、相对导入和初始化次数。[standard_library](../../tests/standard_library.rs)、[marks_library](../../tests/marks_library.rs) 和 [cli](../../tests/cli.rs) 从编译包取内置源码 |
+| [解析与手册对照](../../tests/parse/manual.rs) | 13 处嵌入手册或图稿的引用都留在根包。[导入单元测试](../../crates/helixlang-engine/src/syntax/parse/libraries.rs)检查图元，[根包测试](../../tests/imports.rs)比较 SVG |
+| [化学式实验](../../crates/helixlang-engine/src/chemistry.rs) | 私有解析树和 RaTeX 对照留在编译包单元测试。[根包](../../tests/chemistry.rs)用同一组图稿的 HXS 文本核对 SVG、PDF、PNG |
 | 图稿、手册、技能模板和金样 | 保留在根包，继续跑 `topics`、`tutorials` 和逐字节核对。`cli`、`faces`、`groups_library` 和 `marks_library` 用 `CARGO_BIN_EXE_hxs`，都要与命令行同包 |
+
+根包在开发依赖中启用编译包的 [`test-support`](../../crates/helixlang-engine/src/lib.rs)，用于读取内置源码、
+按手册核对函数登记表和生成化学式实验图稿。正常的库、命令行和 WASM 构建都不启用它。
+单测编译包和跑全工作区可能用到两份特性不同的编译产物，第一次切换需要构建。
 
 ### 独立打包
 
 子包作为根包的正常依赖，要同时写[路径与版本约束](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#multiple-locations)。
-本地按路径开发，发布包按版本从注册表取依赖。建议同一轮的内部依赖锁定到同一个精确版本，避免同时出现两套
-`Figure`。版本号和发布仍由维护者手工处理。若不打算维护额外的发布包，就停在测试分组和包内整理。
+本地按路径开发，发布包按版本从注册表取依赖。同一轮的内部依赖锁定到同一个精确版本，避免同时出现两套
+`Figure`。版本号和发布仍由维护者手工处理。
 
 在两包副本中，沿用[构建工作流](../../.github/workflows/build.yml)的 `cargo package --locked -p helixlang`
 并加 `--offline --no-verify`，本地索引中找不到 `helixlang-figure`。
@@ -294,11 +330,11 @@ resolver = "3"
 `--workspace --locked --offline`，Cargo 在打包时使用临时注册表，两包均通过构建核对。
 把两份 `.crate` 解到仓库外，图元包通过 51 项。根包用[临时补丁](https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html#the-patch-section)
 指向解包后的图元包，只在解包目录重新解析锁文件，确认仅改变图元包的来源和校验和，再用 `--locked` 运行，
-通过 2,699 项，忽略 11 项。这轮副本带有两份字体，仍需用上表的单份资源复验。
+通过 2,699 项，忽略 11 项。这轮副本带有两份字体。
 
-正式实施时，把逐包解包测试加入构建工作流。尚未发布的依赖只允许指向同轮解包目录，防止误读检出目录。
-核对 [release.toml](../../release.toml) 里对 WASM 锁文件的更新规则。发布顺序为图元包、编译包、根包，
-每一步等注册表能解析该版本后再继续。发布后去掉补丁再验证独立调用程序。
+第一轮的[构建工作流](../../.github/workflows/build.yml)打包整个工作区，随后[解包到临时目录](../../tools/check_packages.py)逐包测试。
+三个包各带一份 `LICENSE`，打包检查逐字节对照根目录的许可正文。字体只在图元包中，内置库只在编译包中，测试金样只在根包中。
+版本、临时补丁、WASM 锁文件与发布顺序见[发布前核对](../maintenance/README.md#发布前核对)。
 
 ## 实施顺序与验收
 
@@ -309,23 +345,23 @@ resolver = "3"
 | 3 | 引入工作区和图元包，迁移 `geom`、相应单元测试与字体 | 改语法后 `cargo test --locked -p helixlang-figure` 不重建任何测试程序。两个包可独立解包测试，根包对外调用保持不变 |
 | 4 | 分离散点量算与绘制，解决跨包测试和内置库来源，再迁编译包 | 改写出端后编译包的测试程序全部复用。编译包单独构建不引入 `clap`、`pdf-writer`、`subsetter` 或 `tiny-skia`。三个包都通过解包、特性和下游调用检查 |
 
-每步用同一提交的两份副本做对照，分别保留原状和实施该步改动。用 `-- --list` 和 `-- --ignored --list` 记录原目标、函数名与忽略状态，
-将新组的第一个模块名还原为原目标名。拆开一个测试时逐项记录断言去向。共享进程的目标还要用
-`-- --test-threads=1` 核对环境变量、临时文件和全局状态。出现漏测、接口变化、金样差异或无法独立打包时，
-退回上一步通过验收的布局。只在打包、测试和发布都能单独核对，且常用的验证命令有稳定收益时继续拆包。
+用 `-- --list` 和 `-- --ignored --list` 比对原目标、函数名与忽略状态。先把新组的首个模块名还原为原目标名，
+再按上面的[文件归属](#随包分发的文件)对照转移的单元测试和集成测试。默认特性、关闭默认特性、只开 `png` 的
+原有用例分别为 2,756、2,642、2,691 项，含 11、8、11 项忽略，不计文档测试。三种配置都保留了这些用例。
+每种配置各增加七项，分别检查两组 PNG 入口、重建画框、导入图元、内置库与磁盘一致性及两份化学结构图稿。
+13 个新组单独用 `-- --test-threads=1` 运行，通过 1,489 项。默认忽略的 11 项另用 `--release` 跑过。
 
-工作区交付前在原有[完整核对](../maintenance/README.md#完整核对)基础上，把格式检查扩展到 `cargo fmt --all`，
-Clippy、测试与最低版本检查显式加 `--workspace`，另跑 `cargo test --locked -p helixlang --example grouped`。
-同步 [quality_baseline.py](../../tools/quality_baseline.py) 和 [check_features.py](../../tools/check_features.py) 的选包范围。
-根包单独验证默认 `cli`、`--no-default-features` 和 `--no-default-features --features png`。
-WASM 只开 `png`，与原生构建共用一个 HelixExpr 版本，均不引入 `helixtsv`。最终复核站点、画廊和技能包。
+[完整核对](../maintenance/README.md#完整核对)按工作区查格式、Clippy、三种特性组合和 `grouped` 示例，
+随后核对站点、画廊和技能包。[特性检查](../../tools/check_features.py)另查每个包的普通依赖。
+WASM 只开 `png`，与原生构建共用一个 HelixExpr 版本，均不引入 `helixtsv`。
+后续拆分仍按上表核对接口、金样和独立打包，并分别量单项、全量构建和全量运行。
 
 ## 测试文件的分组
 
 保留 `96898a06` 的文档、脚本和工作流用 `--test` 点名的 57 个目标，另保留 `golden`、`geom`、`dsl` 和除
 `tips` 外的五个箭头目标。其余 129 个文件组成 13 个目标，合计 78 个。每项能力仍有自己的文件。
 沿用 [bars](../../tests/bars/main.rs) 的 `main.rs` 加载模块，让 Cargo 自动发现 `tests/<组名>/`。
-第一步全放在根包，分包时再按第一列整组移动。
+各组在第一列所列的包内。
 
 | 最后归属 | 目标名 | 原测试文件主名 |
 | --- | --- | --- |
@@ -345,13 +381,13 @@ WASM 只开 `png`，与原生构建共用一个 HelixExpr 版本，均不引入 
 
 单独保留的目标中，`geom` 归图元包，`distributions`、`expr_work`、`manhattan`、`measured_panels`、`meet`、
 `ports`、`quantiles`、`regression` 和 `survival` 归编译包，其余归根包。
-[diagnostics](../../tests/diagnostics.rs) 检查的是回归残差和杠杆值，放在统计图一组。
+[diagnostics](../../crates/helixlang-engine/tests/statistical_plots/diagnostics.rs) 检查的是回归残差和杠杆值，放在统计图一组。
 
-先搬一组核对过滤方式。例如 `cargo test --locked --test writers -- --exact outline::outline_golden`
+精确过滤要带模块名。例如 `cargo test --locked --test writers -- --exact outline::outline_golden`
 应运行一项。`loop.rs` 作为模块写成 `mod r#loop;`。`include_str!` 和 `include_bytes!` 从源文件所在目录找文件，
-移动 [outline.rs](../../tests/outline.rs) 后要改成 `../golden/outline/rotated.svg`。运行时的相对路径从包根目录算起。
+[outline.rs](../../tests/writers/outline.rs) 中写成 `../golden/outline/rotated.svg`。运行时的相对路径从包根目录算起。
 按 [handbook.links](../../tools/handbook.py) 统计，原提交的 28 份 Markdown 中有 157 处链接指向待移的 94 个测试文件。
-每批移动时同步更新链接、精确过滤名和 [AGENTS.md](../../AGENTS.md) 里的测试文件约定。
+移动时同步更新链接、精确过滤名和 [AGENTS.md](../../AGENTS.md) 里的测试文件约定。
 另一种做法是保留文件原位，设 `autotests = false` 并在清单中逐个登记目标。这样要维护 78 项清单，
 漏登新入口时 Cargo 也不会自动发现，建议沿用目录分组。
 

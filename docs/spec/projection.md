@@ -190,5 +190,5 @@ draw text("B","B");
 
 矩形和圆一起投影。橙色直线从椭圆中心连到矩形右上角，两个字母保持水平。
 
-[投影测试](../../tests/projection.rs)核对近平面、相交面和来源。
-[坐标平面测试](../../tests/planes.rs)核对局部坐标的映射和锚点。
+[投影测试](../../tests/drawing_exports/projection.rs)核对近平面、相交面和来源。
+[坐标平面测试](../../tests/drawing_exports/planes.rs)核对局部坐标的映射和锚点。

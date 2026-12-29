@@ -24,12 +24,12 @@ PROBES = {
     "node": ["node", "--version"],
 }
 COMMANDS = [
-    ["cargo", "fmt", "--check"],
-    ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"],
-    ["cargo", "test", "--locked"],
-    ["cargo", "test", "--locked", "--no-default-features"],
-    ["cargo", "test", "--locked", "--no-default-features", "--features", "png"],
-    ["cargo", "test", "--locked", "--example", "grouped"],
+    ["cargo", "fmt", "--all", "--check"],
+    ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings"],
+    ["cargo", "test", "--locked", "--workspace"],
+    ["cargo", "test", "--locked", "--workspace", "--no-default-features"],
+    ["cargo", "test", "--locked", "--workspace", "--no-default-features", "--features", "png"],
+    ["cargo", "test", "--locked", "-p", "helixlang", "--example", "grouped"],
     [sys.executable, "tools/check_features.py"],
     [sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py", "-v"],
     [sys.executable, "skills/helixlang/maintain/extract.py", "--check"],

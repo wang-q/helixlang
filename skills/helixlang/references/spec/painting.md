@@ -55,7 +55,7 @@ draw tree([100,40],"((A,B)X,C);", depth=80, support=[12,0.5]);
 4. 新空档 `max(R/n − a, b)`。
 
 [短划与空档](paths.md#短划与空档)用长 195 和 185 的两条直线对照周期数变化时的空档。
-[虚线测试](https://github.com/wang-q/helixlang/blob/main/tests/dash_expand.rs)还核对初相位、曲线长度和箭头。
+[虚线测试](https://github.com/wang-q/helixlang/blob/main/tests/path_marks/dash_expand.rs)还核对初相位、曲线长度和箭头。
 
 ### 端头与折角
 
@@ -258,6 +258,6 @@ draw group([circle([56.9, 0],56.9, fill="accent")], clip="c");
 
 ## 核对方法
 
-[默认用色](https://github.com/wang-q/helixlang/blob/main/tests/ink.rs)、[圆点](https://github.com/wang-q/helixlang/blob/main/tests/point_ink.rs)、[箭头](https://github.com/wang-q/helixlang/blob/main/tests/tip_ink.rs)和[画框](https://github.com/wang-q/helixlang/blob/main/tests/bounds.rs)核对各项的绘制范围。
-[当前画框](https://github.com/wang-q/helixlang/blob/main/tests/current_box.rs)、[裁切](https://github.com/wang-q/helixlang/blob/main/tests/clip_bounds.rs)和[浮动组](https://github.com/wang-q/helixlang/blob/main/tests/floating.rs)核对进出组时的范围。
-[透明组](https://github.com/wang-q/helixlang/blob/main/tests/opacity.rs)比较交叠区的像素。[图层与来源](https://github.com/wang-q/helixlang/blob/main/tests/path_maps.rs)比较排序后的图元与行号。
+[默认用色](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/program_values/ink.rs)、[圆点](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/program_values/point_ink.rs)、[箭头](https://github.com/wang-q/helixlang/blob/main/tests/tip_ink.rs)和[画框](https://github.com/wang-q/helixlang/blob/main/tests/bounds.rs)核对各项的绘制范围。
+[当前画框](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/drawing_coords/current_box.rs)、[裁切](https://github.com/wang-q/helixlang/blob/main/tests/painting/clip_bounds.rs)和[浮动组](https://github.com/wang-q/helixlang/blob/main/tests/painting/floating.rs)核对进出组时的范围。
+[透明组](https://github.com/wang-q/helixlang/blob/main/tests/painting/opacity.rs)比较交叠区的像素。[图层与来源](https://github.com/wang-q/helixlang/blob/main/tests/path_marks/path_maps.rs)比较排序后的图元与行号。

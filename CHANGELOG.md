@@ -2,8 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
-- Compare integration test layouts and measure rebuilds in two- and three-package
-  prototypes for the [Cargo workspace plan](docs/design/21-crate-split.md).
+- Split [the workspace](docs/design/21-crate-split.md) into `helixlang-figure`,
+  `helixlang-engine` and `helixlang`. Keep the existing `helixlang` API and `hxs` CLI.
+  Group 194 integration test targets into 78 so changes require fewer links.
+  Run `cargo test --locked -p helixlang-engine` to check the compiler on its own.
 - Draw [chemical formulas and reactions](docs/spec/text.md#化学式与反应方程式) with
   `chem` on their own or within a row or label. Report invalid chemical
   notation at its byte offset. Existing `math` formulas still use RaTeX directly.

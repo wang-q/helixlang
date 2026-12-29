@@ -1446,12 +1446,12 @@ draw circle("second_b",8, stroke="text", width=1.5);
 
 ## 核对方法
 
-[圆弧](../../tests/paths.rs)和[几何](../../tests/geom.rs)核对有符号跨度、弧长及切向。
-[网格测试](../../tests/grid.rs)核对两个方向的格点位置、数量和步长限制。
+[圆弧](../../crates/helixlang-engine/tests/path_construction/paths.rs)和[几何](../../crates/helixlang-figure/tests/geom.rs)核对有符号跨度、弧长及切向。
+[网格测试](../../crates/helixlang-engine/tests/path_construction/grid.rs)核对两个方向的格点位置、数量和步长限制。
 [SVG 路径测试](../../tests/svg_path.rs)核对命令、坐标和错误位置。
 
-[步进与切向](../../tests/turn.rs)、[省略圆心](../../tests/arc_from.rs)和[圆角](../../tests/corner.rs)核对端点与路径段。
-[三次曲线](../../tests/curve_chain.rs)、[过点曲线](../../tests/spline.rs)、[抛物线](../../tests/parabola.rs)和[正弦与余弦](../../tests/sine.rs)核对控制点。
-[求交](../../tests/meet.rs)和[复合路径](../../tests/paths_stmt.rs)另查交点合并、收口边和不支持的组合。
-[区域测试](../../tests/boolean.rs)检查四种运算、填充规则、空结果和区域名的求值。几何容差见[区域布尔的实现](../DESIGN.md#区域布尔)。
+[步进与切向](../../tests/drawing_exports/turn.rs)、[省略圆心](../../crates/helixlang-engine/tests/path_construction/arc_from.rs)和[圆角](../../tests/path_marks/corner.rs)核对端点与路径段。
+[三次曲线](../../crates/helixlang-engine/tests/path_construction/curve_chain.rs)、[过点曲线](../../crates/helixlang-engine/tests/path_construction/spline.rs)、[抛物线](../../crates/helixlang-engine/tests/path_construction/parabola.rs)和[正弦与余弦](../../crates/helixlang-engine/tests/path_construction/sine.rs)核对控制点。
+[求交](../../crates/helixlang-engine/tests/meet.rs)和[复合路径](../../tests/path_marks/paths_stmt.rs)另查交点合并、收口边和不支持的组合。
+[区域测试](../../tests/path_marks/boolean.rs)检查四种运算、填充规则、空结果和区域名的求值。几何容差见[区域布尔的实现](../DESIGN.md#区域布尔)。
 [柱形轮廓](../../tests/bars/style.rs)检查四角的切点、短柱的内缩比例和堆叠外端。

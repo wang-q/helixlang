@@ -347,7 +347,7 @@ draw text([220,340],"Signal +1",anchor="west");
 
 4150 kb 处正信号组的均值为 52.5566%，记录数为 875。上下两处纵坐标分别为 296.37 和 133.4。改半径时，两个面板和图例共 22 个圆同时变化。五份图稿分别用命令行和 Rust 的 `table::read`、`compile_with`、`svg::to_svg` 运行，各自的 SVG 逐字节相同。两种入口共用编译器，坐标是否正确另由上表核对。
 
-第四行的偏移来自图稿重复写入跨度。[图表的 Axis::map](../../src/compile/emit/chart.rs) 按轴范围换算系列中的样本，单独放置的组只接收已经算好的位置。固定线性轴可以共用绑定。上例的纵坐标仍重复写了两套范围，修改纵轴也需同步换算。只需内置形状时，优先使用[散点系列](../spec/chart.md)的 `mark`。
+第四行的偏移来自图稿重复写入跨度。[图表的 Axis::map](../../crates/helixlang-engine/src/compile/emit/chart.rs) 按轴范围换算系列中的样本，单独放置的组只接收已经算好的位置。固定线性轴可以共用绑定。上例的纵坐标仍重复写了两套范围，修改纵轴也需同步换算。只需内置形状时，优先使用[散点系列](../spec/chart.md)的 `mark`。
 
 保持图稿中自定义标记的线性公式不变，只替换两个面板共用的横轴选项。
 
@@ -389,7 +389,7 @@ draw text([220,340],"Signal +1",anchor="west");
 
 ggplot2 的 `R/geom-point.R` 在绘制点前调用坐标变换，`R/guide-legend.R` 单独取得各层的 `draw_key`，允许图例覆盖部分属性。gnuplot 的 `src/graphics.c` 在 `plot_points` 中检查范围并换算样本位置，在图例位置调用 `do_key_sample_point`。两者都能单独确定图例位置。
 
-[HelixLang 的图表实现](../../src/compile/emit/chart.rs)先汇总各系列的范围，再用 `Axis::map` 换算位置。散点和图例都能调用 `marker`。此处核对内置标记，自定义标记见[散点标记](#散点标记)。
+[HelixLang 的图表实现](../../crates/helixlang-engine/src/compile/emit/chart.rs)先汇总各系列的范围，再用 `Axis::map` 换算位置。散点和图例都能调用 `marker`。此处核对内置标记，自定义标记见[散点标记](#散点标记)。
 
 ## 分层图形验收
 
@@ -497,7 +497,7 @@ each [0,1] as @i {
 
 ### 布局和来源
 
-在 [`src/compile/emit/chart.rs`](../../src/compile/emit/chart.rs) 中，`chart_series` 读取系列并确定折线有无连续段，`linked_samples` 核对标签，`chart` 汇集范围和标记放置计数，`Plot::legend_bounds` 求样本画框。`Plot::draw` 画完带标签系列的数据时，按下列约束绘制这一行。
+在 [`crates/helixlang-engine/src/compile/emit/chart.rs`](../../crates/helixlang-engine/src/compile/emit/chart.rs) 中，`chart_series` 读取系列并确定折线有无连续段，`linked_samples` 核对标签，`chart` 汇集范围和标记放置计数，`Plot::legend_bounds` 求样本画框。`Plot::draw` 画完带标签系列的数据时，按下列约束绘制这一行。
 
 1. 按原系列次序收集各关联键的系列索引，再用带标签的系列索引查这一行的所有成员。折线可以出现在给出标签的散点之前或之后。画完每个系列就释放其数据点数组，后面的图例只需读取系列的画笔、标记和样本种类。
 2. 每个贡献者沿用现有样本选择逻辑。对线、点、自定义组分别求相对于同一局部原点的含描边画框。取各自最小横纵坐标的最小值和最大横纵坐标的最大值。不能把偏心标记按包围盒重新居中。
@@ -668,12 +668,12 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 | [部分观测](../spec/chart.md#只画一部分观测时用哪些行求均值) | 核对四个中心。分别让原始点 100 和全表均值 35 越界，均须报告轴范围错误 |
 | [非对称区间](../spec/chart.md#单独保留上下界) | 原单位两端分别换算，纵坐标为 30、90，不能套用对称误差的范围函数 |
 | [并排柱](../spec/chart.md#缺少类别时的并排位置)与[堆叠柱](../spec/chart.md#分类轴与柱形) | 缺类别时留空位。正负分开累计后的范围为 −2 至 5，只取原始极值 −1 至 3 会漏掉两端 |
-| [固定组序](../spec/chart.md#固定类别内的组序) | [位置测试](../../tests/chart_positions.rs)分别去掉一根柱和一组柱，B 组的点、区间和文字仍在横坐标 70、170。横放时检查帽线方向与负值的文字位置 |
-| [条形两端的标注](../charts/bar.md#给条形两端的标注留位置) | 用宽 220 的[测试图](../../tests/chart_positions.rs)核对负值标签与类别名、正值标签与图例样本的净距，均至少为 4。数值范围从 [−3,10] 放宽到 [−6,18] 后，图例样本左边回到 236。另将三项标注叠在一起，[检查画框](../spec/output.md#检查画框)只报告一对，仍画三项 |
+| [固定组序](../spec/chart.md#固定类别内的组序) | [位置测试](../../tests/chart_data/chart_positions.rs)分别去掉一根柱和一组柱，B 组的点、区间和文字仍在横坐标 70、170。横放时检查帽线方向与负值的文字位置 |
+| [条形两端的标注](../charts/bar.md#给条形两端的标注留位置) | 用宽 220 的[测试图](../../tests/chart_data/chart_positions.rs)核对负值标签与类别名、正值标签与图例样本的净距，均至少为 4。数值范围从 [−3,10] 放宽到 [−6,18] 后，图例样本左边回到 236。另将三项标注叠在一起，[检查画框](../spec/output.md#检查画框)只报告一对，仍画三项 |
 | [数据视窗](../spec/chart.md#只裁切数据的视窗) | [视窗测试](../../tests/chart_window.rs)保留三个观测及均值 35，核对上沿交点的横坐标 59.596、141.667，检查数据来源、批量散点和图例 |
-| [分箱与密度](../spec/chart.md#分箱与核密度) | [统计测试](../../tests/distributions.rs)用大整数和混合箱界核对归属、箱宽和越界行号。再用宽 400、全域为 0 至 10⁹ 的图画区间 [999999999,1000000000]，箱高取 3。完整范围下两端重合须报错，[显示末尾 10 个单位](../../tests/chart_zoom.rs)时两端在 360 和 400 |
+| [分箱与密度](../spec/chart.md#分箱与核密度) | [统计测试](../../crates/helixlang-engine/tests/distributions.rs)用大整数和混合箱界核对归属、箱宽和越界行号。再用宽 400、全域为 0 至 10⁹ 的图画区间 [999999999,1000000000]，箱高取 3。完整范围下两端重合须报错，[显示末尾 10 个单位](../../tests/chart_zoom.rs)时两端在 360 和 400 |
 | [空箱和零权箱](../charts/histogram.md#空箱和零权箱) | [按箱求和](../../tests/bin_sums.rs)同时检查均值、按宽度或面积积分的密度、二维逐格累计的矩形占比。大表与整数算出的格号逐项比较，见[三列数值表](large-data-graphics.md#按箱同时计数和求和) |
-| [不等距色标](../charts/heatmap.md#零值在色条的十分之一处) | 色条宽 480，零值距左端 48，读数 4 在正中。用[颜色测试](../../tests/point_scales.rs)比较圆、矩形、逐值取色和色条，另查精度使相邻的位置重合时的诊断 |
+| [不等距色标](../charts/heatmap.md#零值在色条的十分之一处) | 色条宽 480，零值距左端 48，读数 4 在正中。用[颜色测试](../../crates/helixlang-engine/tests/program_values/point_scales.rs)比较圆、矩形、逐值取色和色条，另查精度使相邻的位置重合时的诊断 |
 
 [裁切原折线](../spec/chart.md#保留穿过窗口边缘的部分折线)时，检查上边界两处交点，并与删行后直接连接、按 `gap` 断开的结果比较。
 这个例子用外层 `group` 裁掉整组的一部分。在 SVG 和 PDF 中，窗口限制整组的显示范围。按两倍尺寸生成 400 × 400 的 PNG，最上面的 160 行全透明。终端不能放置裁切组内的文字，报告 `Terminal cannot place grouped or clipped labels`。
@@ -684,7 +684,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 运行 `cargo test --locked --test distributions`，先核对[四项样本](../LESSONS.md#四个样本的须端落在箱内)的两种须端。再用 [Morley 表](../charts/boxes.md#每次实验只取四项)每组前四项检查，第 3 组下须为 875，第 4 组上须为 837.5。
 
-改动[分位数实现](../../library/stat/distribution.hxs)时，可以在自动测试之外用有理数独立复算。对已排序的 n 项样本，将 `(n−1) × k` 除以 4，商为 i，余数为 r，k 分别取 1、2、3。
+改动[分位数实现](../../crates/helixlang-engine/library/stat/distribution.hxs)时，可以在自动测试之外用有理数独立复算。对已排序的 n 项样本，将 `(n−1) × k` 除以 4，商为 i，余数为 r，k 分别取 1、2、3。
 下标从 0 起算，r 为零时直接取第 i 项，否则对第 i 和 i+1 项分别给权重 (4−r)/4 和 r/4。按[箱线统计](../INTEGRATIONS.md#分箱与分布)求围栏，保留恰落在围栏上的项，逐项比较离群值和重复次数。
 
 | 复算输入 | 检查结果 |
@@ -724,7 +724,7 @@ draw chart([0,0],[240,120],x_axis=options(window=[0,10]),y_axis=options(window=[
 
 另用宽 4、透明度 0.5 的虚线 `dash=[4,3]` 在纵坐标读数 5 处往返。横向端点分别取 ±10 和 ±1,000,000,004，投影距离之差为虚线周期的整数倍。两倍 PNG 第 180 行从第 70 至 529 列的 460 个像素逐一相同。
 
-[局部求交](../../src/compile/emit/chart/zoom.rs)在视窗轴上有端点离绘图区超过 32,768 个逻辑像素时处理远端路径。
+[局部求交](../../crates/helixlang-engine/src/compile/emit/chart/zoom.rs)在视窗轴上有端点离绘图区超过 32,768 个逻辑像素时处理远端路径。
 参与求交的局部坐标绝对值超过 2⁴¹，或笔画所需余量超过 32,768 时，检查诊断里的行号。渐变、淡出与精度问题的处理见[斜线偏移或消失](../LESSONS.md#局部放大后斜线偏移或消失)。
 
 ## 分层图的跨宿主与跨格式验收

@@ -29,7 +29,7 @@
 
 [单位圆](../spec/coordinates.md#用单位圆核对角度)用 HXS 的 `rad` 换算角度，再用公共库里的正弦和余弦求坐标。
 圆上的点约为 `[362.5833,335]`。[完整图稿](../tutorials/01-a-unit-circle.hxs)的切线端点横坐标为 380，纵坐标约为 345.0555。
-[单位圆测试](../../tests/expr_baseline.rs)用弧度单独计算两处坐标。
+[单位圆测试](../../tests/program_syntax/expr_baseline.rs)用弧度单独计算两处坐标。
 
 [宿主对照测试](../../tests/expr_host/drawing.rs)按图稿顺序用 HelixExpr 求出 28 个数值和切点数组
 `[@tx,@cy]`，逐项核对类型和值。独立求值器同样注册 `rad`，切点为 `[380,270]`。
@@ -91,7 +91,7 @@ count(@plot:stat:qq(range(0,4000),dist:normal_quantile))
 | `@plot:stat:normal_quantile` | 209,134 | 791,134 | 4000 |
 | `dist:normal_quantile` | 119,072 | 431,072 | 4000 |
 
-[原生测试](../../tests/quantiles.rs)还把输入倒序，逐项检查理论分位数递增和观测值顺序。
+[原生测试](../../crates/helixlang-engine/tests/quantiles.rs)还把输入倒序，逐项检查理论分位数递增和观测值顺序。
 [工作线程](../../tools/test_gallery.mjs)核对首末横坐标。用 R 的 `qnorm(ppoints(4000))[c(1,4000)]` 复算，
 两端约为 −3.6622599309 和 3.6622599309。回归临界值的复算见[拟合与诊断](large-data-graphics.md#用-r-复算)。
 
@@ -148,8 +148,8 @@ $ cargo build --locked --release --manifest-path skills/helixlang/maintain/wasm/
 `draw circle([0,0],5,width=2);` 有默认描边。将 `width=2` 改为 `style=options(width=2)` 后，
 圆没有填充或描边。空的 `style=options()` 也会阻止补描边。要保留边框就显式设置 `stroke`。
 
-[坐标](../../tests/coordinates_as_values.rs)、[样式与标注](../../tests/drawing_arguments.rs)和[标点](../../tests/symbols.rs)各有绘图参数的对照。
-[图框测试](../../tests/current_box.rs)核对同一个 `"ink"` 锚点在不同语句中按当时的图框取点。
+[坐标](../../tests/expression_values/coordinates_as_values.rs)、[样式与标注](../../tests/program_syntax/drawing_arguments.rs)和[标点](../../tests/program_syntax/symbols.rs)各有绘图参数的对照。
+[图框测试](../../crates/helixlang-engine/tests/drawing_coords/current_box.rs)核对同一个 `"ink"` 锚点在不同语句中按当时的图框取点。
 三个 Rust 入口的输出对照见[写出与精度](rendering.md#写出与精度)。
 
 ### 命名参数的检查时机
@@ -163,11 +163,11 @@ $ cargo build --locked --release --manifest-path skills/helixlang/maintain/wasm/
 | `window([1,2],1,1,step=1)` | 报错 | 报错 | 报错 |
 | `circle([0,0],1,fil="bg")` | 报错 | 报错 | 报错 |
 
-`point` 的第二个位置参数与 `name`、`text` 的第二个位置参数与 `text`、`grid` 的第三个位置参数与 `step` 都与第二行相同。HelixExpr 在解析调用时能看见两个同名键，也认识内置的 `window`。绘图函数的位置参数与字段名之间的对应关系由 [Graphic::set](../../src/syntax/parse/graphic/options.rs) 在调用时检查。
+`point` 的第二个位置参数与 `name`、`text` 的第二个位置参数与 `text`、`grid` 的第三个位置参数与 `step` 都与第二行相同。HelixExpr 在解析调用时能看见两个同名键，也认识内置的 `window`。绘图函数的位置参数与字段名之间的对应关系由 [Graphic::set](../../crates/helixlang-engine/src/syntax/parse/graphic/options.rs) 在调用时检查。
 
 分别在 `circle([0,0],5,fil="warm")`、`circle([0,0],5) | with(fil="warm")` 和 `options(fil="warm")` 中拼错 `fill`。三处都报告 `UnknownName`，指向 `fil` 并建议 `fill`。在 `circle` 或 `with` 的同一次调用中写两次 `fill`，两处都报告 `Duplicate`，指向第二个键。
 
-[命名参数测试](../../tests/named_options.rs)区分解析时检查的重复键和求值时才发现的位置参数冲突。
+[命名参数测试](../../tests/program_syntax/named_options.rs)区分解析时检查的重复键和求值时才发现的位置参数冲突。
 
 ## 构建与运行测量
 

@@ -13,8 +13,8 @@ draw chem([0,48],"N2 + 3H2 <=>[Fe][heat] 2NH3", size=24);
 draw row([0,0],["产物 ",chem("NH3", color="accent")]);
 ```
 
-[带坐标的图元](../../src/syntax/parse/graphic/mod.rs)在 `text` 字段中保留原文。绘制时才解析这个字段，因而 `with(text="CO2")` 会按新内容排版。
-无坐标的片段在构造时生成行内公式。两者都用[化学式解析器](../../src/syntax/chem.rs)读化学记号，
+[带坐标的图元](../../crates/helixlang-engine/src/syntax/parse/graphic/mod.rs)在 `text` 字段中保留原文。绘制时才解析这个字段，因而 `with(text="CO2")` 会按新内容排版。
+无坐标的片段在构造时生成行内公式。两者都用[化学式解析器](../../crates/helixlang-engine/src/syntax/chem.rs)读化学记号，
 再交给 RaTeX 排字形、上下标和箭头，写出端沿用 `Item::Math`。
 
 `chem` 区分系数、下标、电荷和分隔加号，支持物态、加合物、气体与沉淀标记、七种箭头和上下两行条件。
@@ -112,9 +112,9 @@ RaTeX 的 `ratex-layout/src/engine.rs` 中，`layout_xarrow` 分别量上下两�
 后者还把该特性传给前者。`ratex-parser/src/mhchem/mod.rs` 标明移植自 KaTeX mhchem 3.3.0。
 CTAN 的 mhchem 4.10 和 Typsium 是对照样本，判断具体输入时以锁定版本的输出为准。
 
-1. [公式编译](../../src/compile/emit/math.rs)选定字号和样式。[排版接口](../../src/text/math.rs)的 `box_of` 先检查公式命令，再调用 `ratex_parser::parse` 和 `ratex_layout::layout`。
+1. [公式编译](../../crates/helixlang-engine/src/compile/emit/math.rs)选定字号和样式。[排版接口](../../crates/helixlang-engine/src/text/math.rs)的 `box_of` 先检查公式命令，再调用 `ratex_parser::parse` 和 `ratex_layout::layout`。
 2. `ratex-parser/src/macro_expander.rs` 的 `load_mhchem_macros` 注册 `\ce` 和 `\pu`。`\ce` 的参数经过记号处理、状态机和 `texify`，转回 TeX 片段交给数学解析器。`\pu` 是另一个入口，用于物理量和单位。
-3. `math::typeset` 返回[公式框和绘制项](../../src/ir/math.rs)。`MathBox` 给出宽度、上高和下深。`MathPart::Glyph` 给出字形原点、字号、字体、字符和颜色。PDF 和 PNG 使用这些绘制项，SVG 由 `math::fragment` 生成公式片段。
+3. `math::typeset` 返回[公式框和绘制项](../../crates/helixlang-figure/src/ir/math.rs)。`MathBox` 给出宽度、上高和下深。`MathPart::Glyph` 给出字形原点、字号、字体、字符和颜色。PDF 和 PNG 使用这些绘制项，SVG 由 `math::fragment` 生成公式片段。
 
 作为对照，`ref/typsium-main/src/ce.typ` 按字符串和 Typst 内容分别调用 `string-to-reaction` 和 `content-to-reaction`。
 箭头上可放其他 Typst 内容。HXS 的 `math` 接收字符串，不能据此推断条件里也能插入任意 HXS 图块。
@@ -152,7 +152,7 @@ RaTeX 在转回 TeX 之前还提供 `ratex_parser::mhchem::ParserCtx::go`。用�
 例如 `CH3COOH` 依次有 C、H、C、O、O、H 六处，两个 C 的起始字节分别是 0 和 3。
 下标 3 修饰前一个 H，不会把它展开成三个元素位置。相邻元素的排列次序不能确定键的类型和方向。
 
-[实验代码](../../tests/chemistry.rs)比较了两条解析路径，分别核对元素归属、字形原点和整体尺寸。
+[实验代码](../../crates/helixlang-engine/src/chemistry.rs)比较了两条解析路径，分别核对元素归属、字形原点和整体尺寸。
 下列读数使用字号 24 的行间样式。
 
 第一条路径先查 `ParserCtx::go` 的输出。`Cl` 和 `CH3` 各有一个排版项，分别包含一个和两个元素。
@@ -241,7 +241,7 @@ Chemfig 第 11 页的 `fixed length` 对照图给出两种量法。默认固定�
 
 ### 从元素位置画出化学键
 
-[接键实验](../../tests/chemistry/bonds.rs)把共享解析得到的元素起始字节用作连接位置。字号为 24，
+[接键实验](../../crates/helixlang-engine/src/chemistry/bonds.rs)把共享解析得到的元素起始字节用作连接位置。字号为 24，
 中心间距、笔宽和留白只用于本次对照。原型生成已有的 `math` 和 `line` 语句，再由 HelixLang 编译整张图。
 
 先单独量指定元素。设元素在标签内从横坐标 `x` 开始，前进宽度为 `w`，上高和下深分别为 `a` 和 `d`。
@@ -272,7 +272,7 @@ Chemfig 第 11 页的 `fixed length` 对照图给出两种量法。默认固定�
 
 ```sh
 mkdir -p out/chemistry
-cargo test --locked --test chemistry bonds::ethane_isopropanol_and_fused_rings -- --exact --nocapture > out/chemistry/check.log
+cargo test --locked --test chemistry ethane_isopropanol_and_fused_rings -- --exact --nocapture > out/chemistry/check.log
 grep '^draw ' out/chemistry/check.log > out/chemistry/bonds.hxs
 cargo build --locked --bin hxs
 for format in svg png pdf; do
@@ -285,7 +285,7 @@ done
 
 ### 从文字读取分支和多重键
 
-[链式输入实验](../../tests/chemistry/chains.rs)沿用 Chemfig 手册第 9–12、15 页的部分记号。
+[链式输入实验](../../crates/helixlang-engine/src/chemistry/chains.rs)沿用 Chemfig 手册第 9–12、15 页的部分记号。
 下表是 Rust 测试读取的字符串。HXS 仍只接收实验生成的 `math` 和 `line`。
 
 | 位置 | 实验输入 | 核对位置 |
@@ -317,7 +317,7 @@ done
 
 ```sh
 mkdir -p out/chemistry
-cargo test --locked --test chemistry bonds::chains::structures_from_text -- --exact --nocapture > out/chemistry/chains.log
+cargo test --locked --test chemistry structures_from_text -- --exact --nocapture > out/chemistry/chains.log
 grep '^draw ' out/chemistry/chains.log > out/chemistry/chains.hxs
 cargo build --locked --bin hxs
 for format in svg png pdf; do
@@ -328,7 +328,8 @@ done
 ## 复核方法
 
 从仓库根目录运行 `cargo test --locked --test chem`，核对独立排版、行内片段、错误位置与各写出端。
-另用 `cargo test --locked --test chemistry -- --nocapture` 复核共享解析和二维实验，打印元素位置与实验图稿。
+用 `cargo test --locked -p helixlang-engine --lib chemistry:: -- --nocapture` 复核共享解析和二维实验，打印元素位置。
+`cargo test --locked --test chemistry -- --nocapture` 用同一份[实验图稿](../../tests/chemistry.rs)核对各写出端，打印源码。
 
 四份手册按 PDF 第一页起算，分别在 `ref/mhchem/mhchem.pdf`、
 `ref/typsium-main/docs/manual.pdf`、`ref/chemfig/chemfig-doc.pdf` 和 `ref/alchemist-master/doc/manual.pdf`。
@@ -345,7 +346,7 @@ target/debug/hxs out/chemistry.hxs -o out/chemistry.png
 target/debug/hxs out/chemistry.hxs -o out/chemistry.pdf
 ```
 
-单独排一条公式时，可从 SVG 根元素的 `width` 核对整式宽度。量字形位置时，按 [公式测试](../../tests/math.rs) 的 `glyphs` 取数。
+单独排一条公式时，可从 SVG 根元素的 `width` 核对整式宽度。量字形位置时，按 [公式测试](../../tests/writers/math.rs) 的 `glyphs` 取数。
 下面的 Rust 片段打印宽度、上高、下深和各字形的基线原点。换成表中的其他输入时保持字号和样式相同。
 
 ```rust

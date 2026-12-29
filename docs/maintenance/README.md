@@ -18,7 +18,7 @@
 
 ## 依赖与发行
 
-[根包清单](../../Cargo.toml)从 crates.io 引入 [HelixExpr](https://github.com/wang-q/helixexpr) 0.2.3，关闭默认特性并显式启用 `probability`。
+[根清单](../../Cargo.toml)的 `[workspace.dependencies]` 从 crates.io 引入 [HelixExpr](https://github.com/wang-q/helixexpr) 0.2.3，关闭默认特性并显式启用 `probability`。
 绘图宿主通过 `embed::Source::with_named_arguments` 登记接受命名参数的函数。
 `hxe` 是这个包启用 `cli` 特性时提供的命令。HXS 只用库接口，构建时不引入表格命令依赖 `helixtsv`。
 
@@ -34,7 +34,7 @@ $ cargo tree --locked -e features -i helixexpr
 $ cargo tree --locked --manifest-path skills/helixlang/maintain/wasm/Cargo.toml --target wasm32-unknown-unknown -e features -i helixexpr
 ```
 
-更新时先核对新版本的库接口和最低 Rust 版本。在根包清单中更新版本要求，
+更新时先核对新版本的库接口和最低 Rust 版本。在根清单的 `[workspace.dependencies]` 中更新版本要求，
 保留 `default-features = false` 和 `features = ["probability"]`。将 `VERSION` 设为目标版本号，分别更新原生和 WASM 锁文件。
 
 ```bash
@@ -48,7 +48,19 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 
 ## 测试范围
 
-新增语言能力时，在 `tests/<能力>.rs` 中覆盖正例、错误诊断和一张真实图稿。
+从仓库根目录运行 `cargo test --locked`，默认检查[三个包](../design/21-crate-split.md)。日常按改动选择包和目标。
+
+| 核对范围 | 命令 |
+| --- | --- |
+| 路径几何、字体、图元与量算 | `cargo test --locked -p helixlang-figure` |
+| HXS 解析、求值、布局和编译结果 | `cargo test --locked -p helixlang-engine` |
+| 公开入口、写出端、命令行和手册 | `cargo test --locked -p helixlang` |
+
+新增能力时，在能独立核对它的包中用一个文件覆盖正例、错误诊断和一张真实图稿。
+已有[同类测试组](../design/21-crate-split.md#测试文件的分组)时，新建 `tests/<组名>/<能力>.rs`，在同组 `main.rs` 中加 `mod <能力>;`。
+独立入口用 `tests/<能力>.rs`。按文件名选组内用例时，在模块名后加 `::`。例如
+`cargo test --locked --test writers outline::` 只跑 `writers` 中的 `outline` 模块，
+`cargo test --locked --test writers -- --exact outline::outline_golden` 只跑其中一项。
 跨能力的图稿见 [DSL 测试](../../tests/dsl.rs)。修复错误时先用一个用例复现，修复后重跑该用例，再核对相邻的用例。
 例如只查箭头的默认形状时，下面的命令应当运行一项。若结果是 `0 passed`，用 `-- --list` 查完整名称。
 
@@ -72,19 +84,19 @@ $ cargo test --locked --test tips -- --exact the_default_head_is_the_triangle_th
 
 | 要核对的内容 | 测试入口 |
 | --- | --- |
-| 规范用例、图稿示例、返回值与首错行列 | [spec](../../tests/spec.rs)、[parse](../../tests/parse.rs)、[math](../../tests/math.rs) |
-| 绑定、闭包、作用域、数组和图表列 | [跨宿主](../../tests/expr_host/main.rs)、[表达式](../../tests/expressions.rs)、[图表](../../tests/chart.rs) |
-| 绘图参数、图块和坐标列 | [参数绑定](../../src/syntax/parse/slots.rs)、[图块](../../tests/pic.rs)、[数据列](../../tests/point_columns.rs) |
+| 规范用例、图稿示例、返回值与首错行列 | [spec](../../tests/spec.rs)、[parse](../../tests/parse.rs)、[math](../../tests/writers/math.rs) |
+| 绑定、闭包、作用域、数组和图表列 | [跨宿主](../../tests/expr_host/main.rs)、[表达式](../../tests/expression_values/expressions.rs)、[图表](../../tests/chart.rs) |
+| 绘图参数、图块和坐标列 | [参数绑定](../../crates/helixlang-engine/src/syntax/parse/slots.rs)、[图块](../../tests/drawing_exports/pic.rs)、[数据列](../../tests/chart_data/point_columns.rs) |
 | 刻度、取点、分面、共用图例、纸张与屏幕主题、论文图的独立读数 | [数值轴](../../tests/chart_axes.rs)、[面板](../../tests/panels.rs)、[主题](../../tests/themes.rs)、[整图](../../tests/plot_examples.rs) |
 | 统计精度、首个错误行与工作额度 | [换序和工作额度](large-data-graphics.md#换序和工作额度)、[网格间距与插值](large-data-graphics.md#区间裁剪)、[与 tva 核对统计量](hosts.md#与-tva-核对统计量) |
-| [路径几何](../spec/ir.md#路径几何)、零长段、切线与箭头落点 | [geom](../../tests/geom.rs)、[arrows](../../tests/arrows.rs)、[tips](../../tests/tips.rs) |
-| 字盒、字面、混排和折行 | [metrics](../../tests/metrics.rs)、[cut](../../tests/cut.rs)、[row](../../tests/row.rs) |
+| [路径几何](../spec/ir.md#路径几何)、零长段、切线与箭头落点 | [geom](../../crates/helixlang-figure/tests/geom.rs)、[arrows](../../tests/arrows.rs)、[tips](../../tests/tips.rs) |
+| 字盒、字面、混排和折行 | [metrics](../../tests/writers/metrics.rs)、[cut](../../tests/writers/cut.rs)、[row](../../tests/writers/row.rs) |
 | SVG 的图元、公式、线型、填充、弧方向、空格与路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs) |
 | SVG 和 PDF 金样逐字节对照，图稿与 SVG 集合一致 | [golden](../../tests/golden.rs)、[pdf](../../tests/pdf.rs)、[金样目录](../../tests/golden/) |
 | 散点层的范围、倍率、裁切与像素数 | [混合导出测试](../../tests/scatter_export.rs)、[百万点读数](large-data-graphics.md#散点层的混合导出)、[浏览器像素](helixexpr.md#浏览器内存) |
 | 规范、图形指南和数据分析案例的插图标记、名称、尺寸和 SVG 摘要 | [topics](../../tests/topics.rs) |
 | 教程三件套、画布尺寸、独立示例和图稿摘录 | [tutorials](../../tests/tutorials.rs)、[parse](../../tests/parse.rs) |
-| TSV 类型、字段数、BOM、注释、批处理和输出目标 | [data](../../tests/data.rs)、[cli](../../tests/cli.rs)、[命令行入口](../../src/bin/hxs.rs) |
+| TSV 类型、字段数、BOM、注释、批处理和输出目标 | [data](../../crates/helixlang-engine/tests/program_values/data.rs)、[cli](../../tests/cli.rs)、[命令行入口](../../src/bin/hxs.rs) |
 
 图与代码的配对方式见[添加示例](figures.md#添加示例)。修改图稿后按[更新页面和画廊](figures.md#更新页面和画廊)更新插图清单并核对差异。
 
@@ -92,20 +104,20 @@ $ cargo test --locked --test tips -- --exact the_default_head_is_the_triangle_th
 
 ### 交付前验收
 
-源码、测试、图稿和说明齐备后，运行 `cargo fmt` 并核对差异。接着运行下面两条命令。
+源码、测试、图稿和说明齐备后，运行 `cargo fmt --all` 并核对差异。接着运行下面两条命令。
 同一轮还要做[完整核对](#完整核对)时，直接运行该脚本即可。
 
 ```console
-$ cargo clippy --locked --all-targets -- -D warnings
-$ cargo test --locked
+$ cargo clippy --locked --workspace --all-targets -- -D warnings
+$ cargo test --locked --workspace
 ```
 
 修改特性开关或几种构建共用的代码时，另测最小库和带 PNG 的库。只有启用 `cli` 特性时才测试 `hxs` 命令。
 依赖、素材、包内文件或标准库装载方式有变化时，按[发布前核对](#发布前核对)检查解包结果。
 
 ```console
-$ cargo test --locked --no-default-features
-$ cargo test --locked --no-default-features --features png
+$ cargo test --locked --workspace --no-default-features
+$ cargo test --locked --workspace --no-default-features --features png
 ```
 
 记录每种配置实际运行、忽略和跳过的项目。默认忽略的规模用例需要单独运行，确认执行数量后再记结果。
@@ -116,8 +128,8 @@ $ cargo test --locked --no-default-features --features png
 在仓库根目录运行 `python3 tools/quality_baseline.py`。工具链见[站点构建](gallery.md#构建与核对)。
 [命令表](../../tools/quality_baseline.py)依次执行以下检查。
 
-1. `cargo fmt --check` 只读检查格式，再运行 Clippy。
-2. 默认配置、最小库、带 PNG 的库各跑一次全量测试。单独运行 `cargo test --locked --example grouped`。
+1. `cargo fmt --all --check` 只读检查格式，再对工作区运行 Clippy。
+2. 默认配置、最小库、带 PNG 的库各跑一次全量测试。单独运行 `cargo test --locked -p helixlang --example grouped`。
    [特性检查](../../tools/check_features.py)另查三种原生构建和 WASM 的依赖树，以及最小库和带 PNG 的库能否编译测试。
 3. 运行 `tools/test_*.py` 和技能包的 `extract.py --check`。[字体裁剪](../../tools/test_subset_svg.py)需要 fontTools，
    WOFF2 用例还需要 Brotli。缺少时，汇总给出跳过数，日志列出具体用例和原因。
@@ -180,14 +192,22 @@ $ node skills/helixlang/tools/shot.mjs out/scratch/shared-background.svg -o out/
 最小库不含 `tiny-skia` 和 `png`。WASM 使用这两项绘制散点位图，只有命令行构建引入 `clap`。
 比较版本时固定数据、字体与输出尺寸，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 
-用下面的命令检查源码包是否包含测试用到的图稿、模板和标准库。
-[构建工作流](../../.github/workflows/build.yml)在只检出 HelixLang 的环境中运行同样的检查。
+三个包一起发版。维护者手工核对根清单的 `[package].version`、子包继承的 `[workspace.package].version`、
+两条 `[workspace.dependencies]` 内部依赖的 `=` 精确版本以及原生和 WASM 锁文件中三个包的版本。
+[发行配置](../../release.toml)由根包维护变更记录、首页、技能模板索引和 WASM 锁文件，只有根包打标签。
+
+[构建工作流](../../.github/workflows/build.yml)与本地使用同一组命令。一次打包整个工作区，
+检查图元包中的字体、编译包中的内置库，以及根包中的测试图稿、模板和金样。
 
 ```console
-$ cargo package --locked -p helixlang
-$ version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-$ cargo test --locked --manifest-path "target/package/helixlang-$version/Cargo.toml"
+$ cargo package --workspace --locked
+$ python3 tools/check_packages.py
 ```
+
+[解包检查](../../tools/check_packages.py)把三个 `.crate` 解到临时目录。尚未发布的内部依赖用 Cargo 的
+`patch.crates-io` 指向同一轮解出的目录。只在临时锁文件中删掉这些依赖的注册表来源和校验和，逐包运行
+`cargo test --locked --offline`。发布时先发 `helixlang-figure`，等注册表能解析后再发
+`helixlang-engine`，最后发 `helixlang`。发布后用只依赖注册表的调用项目再核对一次。
 
 ## 推送与发布后核对
 

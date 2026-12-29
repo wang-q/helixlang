@@ -1,0 +1,10 @@
+mod agreement;
+mod diagnostics;
+mod hexbin;
+mod joint;
+mod loess;
+mod paired;
+mod raincloud;
+mod ridges;
+mod swarm;
+mod volcano;

@@ -4,6 +4,93 @@ use helixlang::compile;
 const CHART: &str = "draw chart([0,0],[100,100],x_axis=options(min=0,max=10),y_axis=options(min=0,max=10))";
 const POINTS: &str = "scatter(x=[2,8],y=[2,8],r=4,fill='accent',stroke='none',raster=2)";
 
+#[track_caller]
+fn check_raster<T>(result: Result<T, Vec<helixlang::Diag>>) {
+    if cfg!(feature = "png") {
+        result.map(|_| ()).unwrap();
+    } else {
+        let errors = result.err().expect("accepted raster without PNG support");
+        assert_eq!(errors.len(), 1);
+        assert_eq!((errors[0].line, errors[0].col), (1, 145));
+        assert!(errors[0].msg.contains("png") && errors[0].msg.contains("feature"));
+    }
+}
+
+#[test]
+fn single_source_entry_points_use_the_hosts_png_support() {
+    use helixlang::{
+        CompileOptions, Font, Library, Vars, WorkOptions, WorkProfile, compile_with,
+        compile_with_font, compile_with_source_map, execute, execute_with,
+        execute_with_font, execute_with_profile, execute_with_row, expr::Value,
+    };
+
+    let src = &format!("{CHART} | {POINTS};");
+    let vars = &Vars::new();
+    let font = Font::builtin();
+    let library = Library::default();
+    check_raster(compile(src));
+    check_raster(compile_with(src, vars));
+    check_raster(compile_with_font(src, vars, font));
+    check_raster(compile_with_source_map(src, vars, font));
+    check_raster(execute(src));
+    check_raster(execute_with(src, vars));
+    check_raster(execute_with_font(src, vars, font));
+    check_raster(execute_with_profile(
+        src,
+        vars,
+        font,
+        &mut WorkProfile::default(),
+    ));
+    check_raster(execute_with_row(src, vars, &[], &[Value::Int(0)]));
+    check_raster(library.compile(src, vars, font));
+    check_raster(library.execute(src, vars, font));
+    check_raster(library.compile_with_source_map(src, vars, font));
+    check_raster(WorkOptions::default().execute(src, vars, font));
+    check_raster(CompileOptions::default().execute(src, vars, font));
+}
+
+#[test]
+fn project_entry_points_use_the_hosts_png_support() {
+    use helixlang::{
+        CompileOptions, Font, Vars, WorkOptions, WorkProfile, compile_files,
+        compile_with_loader, compile_with_loader_and_profile,
+    };
+
+    let entry = "main.hxs";
+    let src = &format!("{CHART} | {POINTS};");
+    let vars = &Vars::new();
+    let font = Font::builtin();
+    let files = [(entry.to_owned(), src.clone())].into();
+    let no_imports = |_: &str| unreachable!();
+    for result in [
+        compile_files(entry, &files, vars, font),
+        compile_with_loader(entry, src, vars, font, no_imports, no_imports),
+        compile_with_loader_and_profile(
+            entry,
+            src,
+            vars,
+            font,
+            no_imports,
+            no_imports,
+            Some(&mut WorkProfile::default()),
+        ),
+        WorkOptions::default()
+            .compile_with_loader(entry, src, vars, font, no_imports, no_imports),
+        CompileOptions::default()
+            .compile_with_loader(entry, src, vars, font, no_imports, no_imports),
+    ] {
+        check_raster(result.map_err(|errors| {
+            errors
+                .into_iter()
+                .map(|err| {
+                    assert_eq!(err.file, entry);
+                    err.diag
+                })
+                .collect()
+        }));
+    }
+}
+
 #[cfg(not(feature = "png"))]
 #[test]
 fn requests_explain_the_required_feature() {

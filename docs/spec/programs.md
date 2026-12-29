@@ -348,7 +348,7 @@ draw line([0,0],@p);
 `draw line([0,0],cosine([30,40]));` 指定余弦步进。公共调用仍可写作 `cos (0)`。
 路径上的直角步进用 `hv`、`vh`，公共管道保留 `|`。
 
-[符号测试](../../tests/symbols.rs)对照空白、注释和换行前后的调用范围。
+[符号测试](../../tests/program_syntax/symbols.rs)对照空白、注释和换行前后的调用范围。
 [极坐标示例](coordinates.md#一个角度)用变量和调用确定终点，再用同一点画圆和投影线。
 [标注示例](nodes.md#角度与标注锚点)用变量给出第一处标注的角度。
 
@@ -356,14 +356,14 @@ draw line([0,0],@p);
 
 - `[1,2]` 可以用作圆心。把它传给半径，例如 `draw circle([0,0],r=[1,2]);`，会在 `r` 处报错。
 - 图形名须为非空文本。`draw circle([0,0],3, name=123);` 在 `name` 处报错。
-  [区域布尔测试](../../tests/boolean.rs)对照直接给出名字和提前绑定的四种运算。
+  [区域布尔测试](../../tests/path_marks/boolean.rs)对照直接给出名字和提前绑定的四种运算。
   例如 `draw boolean("union",@a,@b);` 中，运算名和两个区域名都由文本表达式给出。
-- [不透明度测试](../../tests/opacity.rs)用相同输入核对图元、组和 `alpha`。
+- [不透明度测试](../../tests/painting/opacity.rs)用相同输入核对图元、组和 `alpha`。
   三处都接受 0 和 1，超出范围均报错。
 - [延迟坐标](coordinates.md#何时能求出两个数)可能恰好是两项记录。
   对 `offset("a",[1,2])` 解构时得到两个字段。要把位置传下去，用一个名字绑定整个值。
 - `draw row([0,0],[mean([1,2])]);` 的第一段为数值。用 `mean([1,2]) | str()` 转成文本后才能排版。
-  正文和公式的检查见[表达式测试](../../tests/expressions.rs)。
+  正文和公式的检查见[表达式测试](../../tests/expression_values/expressions.rs)。
 
 ## 空循环也要读完块体
 
@@ -373,7 +373,7 @@ draw line([0,0],@p);
 块体没有执行时仍检查语法和已知的参数个数，跳过输入绑定、求值和图形的语义检查。
 绘图调用中两种重复传参的检查时机见[位置、选项与次序](graphics.md#位置选项与次序)。
 嵌套循环、块头和组内的表达式也用原文位置报告错误。
-[语句结构测试](../../tests/skipped_statements.rs)对照两种循环的行列和报错内容。
+[语句结构测试](../../crates/helixlang-engine/tests/program_values/skipped_statements.rs)对照两种循环的行列和报错内容。
 `line`、`spline` 与 `curve` 的一个实参可以给出整列点，只有执行时才能核对点数。
 图元是否有必需的名字、文字行是否有内容，也在取得值后检查。
 
@@ -434,6 +434,6 @@ assert_eq!(output.result, Some(Text("001".into())));
 ## 核对方法
 
 [核验用例](cases.md)给出返回值、类型、图元数和首错位置。行号、列号与循环序号的含义见[错误与诊断](diagnostics.md)。
-[公共程序测试](../../tests/programs.rs)按原文比较独立求值和绘图宿主的返回值、绑定和首错。
+[公共程序测试](../../crates/helixlang-engine/tests/program_values/programs.rs)按原文比较独立求值和绘图宿主的返回值、绑定和首错。
 [命令行测试](../../tests/cli.rs)分别运行纯计算、纯绘图和混合文件，检查末尾求值失败后原有 SVG 保持原样。
 [编辑器测试](../../tools/test_gallery.mjs)对照普通编译和带来源的编译，核对返回值、点的位置和报错行列。

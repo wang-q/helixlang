@@ -124,8 +124,8 @@ fn wires(fig: &Figure, opt: &Options, t: Transform) -> Option<Vec<(u8, Ink)>> {
                     || p.x > fig.bounds.max.x
                     || p.y < fig.bounds.min.y
                     || p.y > fig.bounds.max.y
-            }) || !a.is_finite()
-                || !b.is_finite()
+            }) || !crate::ir::point_is_finite(a)
+                || !crate::ir::point_is_finite(b)
                 || (a.x != b.x && a.y != b.y)
             {
                 return None;
@@ -241,7 +241,7 @@ pub fn render(fig: &Figure, opt: &Options) -> Result<String, String> {
         }
         let turn = rotate.rem_euclid(360.);
         if !matches!(turn, 0. | 90. | 270.)
-            || !pos.is_finite()
+            || !crate::ir::point_is_finite(*pos)
             || (opt.ascii && !text.is_ascii())
             || text.chars().any(char::is_control)
         {

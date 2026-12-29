@@ -6,13 +6,14 @@
 //! back the way the help says, and that the PDF writer embeds the file a bold
 //! run was measured in.
 
+use helixlang_figure::font as fonts;
+#[cfg(feature = "cli")]
 use std::fs;
 
 use helixlang::{Cut, Face, Font, Vars, compile_with_font};
 
-fn read(path: &str) -> Font {
-    let bytes = fs::read(path).expect("读测试字体");
-    Font::from_bytes(&bytes).expect("测试字体应当能读")
+fn read(font: &Font) -> Font {
+    Font::from_bytes(fonts::bytes(font)).unwrap()
 }
 
 fn width(font: &Font, cut: Cut, text: &str) -> f32 {
@@ -21,8 +22,8 @@ fn width(font: &Font, cut: Cut, text: &str) -> f32 {
 
 #[test]
 fn a_bold_run_is_measured_in_the_file_the_caller_gave() {
-    let plain = read("assets/fonts/NotoSansSC-ascii.ttf");
-    let bold = read("assets/fonts/Arimo-ascii-italic.ttf");
+    let plain = read(Font::builtin());
+    let bold = read(Font::builtin_italic());
     let family = plain.clone().with_bold(bold.clone());
 
     assert_eq!(
@@ -38,9 +39,9 @@ fn a_bold_run_is_measured_in_the_file_the_caller_gave() {
 
 #[test]
 fn a_leaning_run_uses_the_italic_file_and_bold_italic_prefers_it() {
-    let plain = read("assets/fonts/NotoSansSC-ascii.ttf");
-    let bold = read("assets/fonts/Arimo-ascii-italic.ttf");
-    let italic = read("assets/fonts/Tinos-ascii-italic.ttf");
+    let plain = read(Font::builtin());
+    let bold = read(Font::builtin_italic());
+    let italic = read(Font::builtin_serif_italic());
     let family = plain.with_bold(bold.clone()).with_italic(italic.clone());
 
     assert_eq!(
@@ -54,8 +55,7 @@ fn a_leaning_run_uses_the_italic_file_and_bold_italic_prefers_it() {
     );
 
     let upright_bold = bold.clone();
-    let only_bold =
-        read("assets/fonts/NotoSansSC-ascii.ttf").with_bold(upright_bold.clone());
+    let only_bold = read(Font::builtin()).with_bold(upright_bold.clone());
     assert_eq!(
         width(&only_bold, Cut::BoldItalic, "abc"),
         width(&upright_bold, Cut::Plain, "abc"),
@@ -65,8 +65,7 @@ fn a_leaning_run_uses_the_italic_file_and_bold_italic_prefers_it() {
 
 #[test]
 fn a_figure_lays_a_bold_run_out_in_that_file() {
-    let family = read("assets/fonts/NotoSansSC-ascii.ttf")
-        .with_bold(read("assets/fonts/Arimo-ascii-italic.ttf"));
+    let family = read(Font::builtin()).with_bold(read(Font::builtin_italic()));
     let figure = match compile_with_font(
         "draw text([0, 0],\"[abc]{cut=bold}\", size=10);",
         &Vars::new(),
@@ -93,8 +92,8 @@ fn a_figure_lays_a_bold_run_out_in_that_file() {
 fn the_pdf_writer_embeds_the_bold_file() {
     // The CFF fixture carries only `Helo`; a bold run with an `x` has no glyph
     // if, and only if, the writer reached for that file.
-    let family = read("assets/fonts/NotoSansSC-ascii.ttf")
-        .with_bold(read("tests/fixtures/cff-subset.otf"));
+    let family = read(Font::builtin())
+        .with_bold(Font::from_bytes(include_bytes!("fixtures/cff-subset.otf")).unwrap());
     let figure = match compile_with_font(
         "draw text([0, 0],\"[x]{cut=bold}\", size=10);",
         &Vars::new(),
@@ -116,8 +115,7 @@ fn the_pdf_writer_embeds_the_bold_file() {
 
 #[test]
 fn the_svg_names_the_face_and_its_slant() {
-    let family = read("assets/fonts/NotoSansSC-ascii.ttf")
-        .with_bold(read("assets/fonts/Arimo-ascii-italic.ttf"));
+    let family = read(Font::builtin()).with_bold(read(Font::builtin_italic()));
     let figure = match compile_with_font(
         "draw text([0, 0],\"[abc]{cut=bold}\");",
         &Vars::new(),
@@ -146,8 +144,7 @@ fn the_svg_names_the_face_and_its_slant() {
 
 #[test]
 fn the_svg_writes_the_weight_the_file_carries() {
-    let family = read("assets/fonts/NotoSansSC-ascii.ttf")
-        .with_bold(read("assets/fonts/NotoSansSC-ascii-bold.ttf"));
+    let family = read(Font::builtin()).with_bold(read(Font::builtin_bold()));
     let figure = match compile_with_font(
         "draw text([0, 0],\"[abc]{cut=bold}\");",
         &Vars::new(),
@@ -172,8 +169,7 @@ fn the_svg_writes_the_weight_the_file_carries() {
 
 #[test]
 fn a_mono_run_keeps_the_mono_stack() {
-    let family = read("assets/fonts/NotoSansSC-ascii.ttf")
-        .with_bold(read("assets/fonts/Arimo-ascii-italic.ttf"));
+    let family = read(Font::builtin()).with_bold(read(Font::builtin_italic()));
     let figure = match compile_with_font(
         "draw text([0, 0],\"[abc]{cut=bold}\", face='mono', size=10);",
         &Vars::new(),
@@ -209,7 +205,8 @@ fn the_cli_takes_a_face_per_cut() {
         "draw text([0, 0],\"[abc]{cut=bold}\", size=10);",
     )
     .expect("写不了测试文件");
-    let base = env!("CARGO_MANIFEST_DIR");
+    fs::write(dir.join("plain.ttf"), fonts::bytes(Font::builtin())).unwrap();
+    fs::write(dir.join("bold.ttf"), fonts::bytes(Font::builtin_italic())).unwrap();
     let view_box = |extra: &[&str]| {
         let out = Command::new(env!("CARGO_BIN_EXE_hxs"))
             .current_dir(&dir)
@@ -224,12 +221,7 @@ fn the_cli_takes_a_face_per_cut() {
         svg[start..end].to_string()
     };
     let plain = view_box(&[]);
-    let with_bold = view_box(&[
-        "--font",
-        &format!("{base}/assets/fonts/NotoSansSC-ascii.ttf"),
-        "--bold-font",
-        &format!("{base}/assets/fonts/Arimo-ascii-italic.ttf"),
-    ]);
+    let with_bold = view_box(&["--font", "plain.ttf", "--bold-font", "bold.ttf"]);
     assert_ne!(plain, with_bold, "粗体文件应当改变图的宽度");
     let _ = fs::remove_dir_all(&dir);
 }

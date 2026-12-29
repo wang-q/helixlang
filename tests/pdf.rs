@@ -5,6 +5,7 @@
 //! picture, the faces it used carried inside the file, and an error instead of a
 //! silent gap when a face has no glyph for a character.
 
+use helixlang_figure::font as fonts;
 use std::fs;
 
 use helixlang::ir::{Item, MathPart};
@@ -195,8 +196,8 @@ fn empty_text_does_not_create_a_font_subset() {
 
 #[test]
 fn a_font_is_subset_to_the_glyphs_a_page_uses() {
-    let bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").expect("读测试字体");
-    let font = Font::from_bytes(&bytes).expect("测试字体应当能读");
+    let bytes = fonts::bytes(Font::builtin());
+    let font = Font::from_bytes(bytes).expect("测试字体应当能读");
     let src = r#"draw text([10, 10],"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", size=12);"#;
     let figure = match compile_with_font(src, &Vars::new(), &font) {
         Ok(figure) => figure,
@@ -263,8 +264,8 @@ fn char_spacing(pdf: &str) -> Option<f32> {
 
 #[test]
 fn text_length_sets_character_spacing() {
-    let bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").expect("读测试字体");
-    let font = Font::from_bytes(&bytes).expect("测试字体应当能读");
+    let bytes = fonts::bytes(Font::builtin());
+    let font = Font::from_bytes(bytes).expect("测试字体应当能读");
     let src = r#"draw text([10, 20],"Hello", size=12);"#;
     let mut figure = match compile_with_font(src, &Vars::new(), &font) {
         Ok(figure) => figure,
@@ -752,7 +753,7 @@ fn math_outline_closes_contours_and_resets_the_current_point() {
 
 /// Give A and B the same glyph using a small replacement Unicode cmap.
 fn font_with_aliased_characters() -> Font {
-    let mut bytes = fs::read("assets/fonts/NotoSansSC-ascii.ttf").unwrap();
+    let mut bytes = fonts::bytes(Font::builtin()).to_vec();
     let gid = ttf_parser::Face::parse(&bytes, 0)
         .unwrap()
         .glyph_index('A')

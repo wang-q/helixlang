@@ -153,7 +153,7 @@ draw group(columns=2, gap=[12,8]) {
 切向朝左时默认转 180°，加 `upsidedown=true` 保留原方向。采样点和切向用全图坐标表示。
 `upsidedown` 只与 `sloped` 同写，`sloped` 与 `rotate` 互斥。
 嵌套时图块的缩放倍数乘以外层缩放的绝对值。本组的负缩放仍使图块转 180°。
-[图块测试](../../tests/pic.rs)核对外层旋转和曲线上的记号朝向。
+[图块测试](../../tests/drawing_exports/pic.rs)核对外层旋转和曲线上的记号朝向。
 
 在长 100 的路径 `"p"` 上写 `draw @mark | with(at=on_path("p",0.1), sloped=true, step=24, stop=0.9);`，
 四个记号分别在距起点 10、34、58、82 的位置。`stop` 按弧长比例指定终点，`step` 按逻辑像素指定步长。
@@ -163,7 +163,7 @@ draw group(columns=2, gap=[12,8]) {
 `offset` 沿调整方向后的左法向位移。步长与偏移都按画布上的逻辑像素量。
 一组最多放置 2048 次。重复组不能命名、向外登记名字或嵌套重复。每份记号内部需要同名的点或路径时，
 给重复组加 `ports=[]`。在[所有交点放置](paths.md#按顺序取交点)也遵守这些限制。
-[重复放置测试](../../tests/path_placement.rs)还核对法向偏移，以及给重复的组或组内图形命名、嵌套重复时的报错。
+[重复放置测试](../../crates/helixlang-engine/tests/path_construction/path_placement.rs)还核对法向偏移，以及给重复的组或组内图形命名、嵌套重复时的报错。
 
 ## 组合样式和图块
 
@@ -311,5 +311,5 @@ count(@dirs)
 
 [文档测试](../../tests/parse.rs)编译本页九个例子，检查修改左边界前后的纸宽，
 并核对最后一例的纸张、图层、圆心、返回值和循环序号。
-[裁切](../../tests/clip_bounds.rs)、[间距](../../tests/aside.rs)和[纸张](../../tests/frame.rs)的测试分别覆盖作用域、前向引用与错误位置。
+[裁切](../../tests/painting/clip_bounds.rs)、[间距](../../crates/helixlang-engine/tests/drawing_coords/aside.rs)和[纸张](../../tests/painting/frame.rs)的测试分别覆盖作用域、前向引用与错误位置。
 空数组的检查见[空循环](programs.md#空循环也要读完块体)。

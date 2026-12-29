@@ -226,11 +226,11 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o coverage.pdf
 
 完整图的横坐标从 80 到 600，纵坐标从 60 到 300。首尾两点为 `[80,80.8]` 和 `[600,86.3]`。
 峰值深度 235 出现在 2.538461538 kb 处，对应图中的 `[300,248]`，目标深度 100 对应纵坐标 140 处的虚线。
-换表时需核对两个方向的数据范围。[回归测试](../../tests/point_columns.rs)检查 53 个点的顺序、32 个图元和位于 `[300,262]` 的峰值标签。
+换表时需核对两个方向的数据范围。[回归测试](../../tests/chart_data/point_columns.rs)检查 53 个点的顺序、32 个图元和位于 `[300,262]` 的峰值标签。
 
 用 `draw spline(@curve);` 可以画出经过所有采样点的曲线。要给每个采样点加圆标，在上例末尾加
 `draw @curve | map(p => circle(@p,2, fill="accent")) | group();`。
-[Rust 调用方](../../tests/data.rs)也可以把 `Var::Points` 和 `Var::Polyline` 作为点数组传入。
+[Rust 调用方](../../crates/helixlang-engine/tests/program_values/data.rs)也可以把 `Var::Points` 和 `Var::Polyline` 作为点数组传入。
 
 ### 数据图表
 
@@ -262,7 +262,7 @@ draw chart([0,0],[200,120])
 [180000000,180000003,180000010] | map(p => @p - @start)
 ```
 
-结果为 `[0,3,10]`。[精度测试](../../tests/expr_baseline.rs)还用 Rust 的 `Var::Num` 传入双精度位置，
+结果为 `[0,3,10]`。[精度测试](../../tests/program_syntax/expr_baseline.rs)还用 Rust 的 `Var::Num` 传入双精度位置，
 相减后得到相同间距。若调用方先把三个位置存进单精度的 `Var::Nums`，相减后得到 `[0,0,16]`。
 前两个点已经重合，绘图时放大比例也无法分开。
 

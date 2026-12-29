@@ -21,12 +21,12 @@ class QualityTests(unittest.TestCase):
     def test_complete_checks_run_each_configuration_once(self):
         py = sys.executable
         self.assertEqual(quality.COMMANDS, [
-            ["cargo", "fmt", "--check"],
-            ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"],
-            ["cargo", "test", "--locked"],
-            ["cargo", "test", "--locked", "--no-default-features"],
-            ["cargo", "test", "--locked", "--no-default-features", "--features", "png"],
-            ["cargo", "test", "--locked", "--example", "grouped"],
+            ["cargo", "fmt", "--all", "--check"],
+            ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings"],
+            ["cargo", "test", "--locked", "--workspace"],
+            ["cargo", "test", "--locked", "--workspace", "--no-default-features"],
+            ["cargo", "test", "--locked", "--workspace", "--no-default-features", "--features", "png"],
+            ["cargo", "test", "--locked", "-p", "helixlang", "--example", "grouped"],
             [py, "tools/check_features.py"],
             [py, "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py", "-v"],
             [py, "skills/helixlang/maintain/extract.py", "--check"],

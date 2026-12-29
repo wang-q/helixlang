@@ -399,3 +399,20 @@ fn loader_honors_the_limit_without_imports_and_clears_early_failures() {
     run("import('missing.hxs') as @m; 1", &mut profile).unwrap_err();
     assert_eq!((profile.budgets, profile.charged), (0, 0));
 }
+
+#[test]
+fn an_imported_shape_renders_like_the_inline_value() {
+    let actual = run(
+        "import('./lib.hxs') as @mark; draw @mark; @mark",
+        "circle([1,2],3,fill='warm')",
+    )
+    .unwrap();
+    let expected = helixlang::compile("draw circle([1,2],3,fill='warm');").unwrap();
+    let svg = helixlang::svg::to_svg(&expected);
+    assert_eq!(helixlang::svg::to_svg(actual.figure()), svg);
+
+    let value = actual.execution().result.clone().unwrap();
+    let vars = Vars::from([("mark".into(), helixlang::Var::Value(value))]);
+    let from_host = helixlang::compile_with("draw @mark;", &vars).unwrap();
+    assert_eq!(helixlang::svg::to_svg(&from_host), svg);
+}

@@ -2125,8 +2125,7 @@ fn a_turn_needs_a_segment_behind_it() {
         "{message}"
     );
 
-    // `curve` 的控制点收 `turn`（`tests/turn.rs`）：这一句错在它前面没有一笔，
-    // 不在它写错了位置。
+    // A curve accepts `turn` (see tests/drawing_exports/turn.rs) but needs a preceding stroke.
     let message = err("draw curve([0, 0],[10, 10],[20, 20],turn(polar(0,5)));");
     assert!(message.contains("previous statement"), "{message}");
 }

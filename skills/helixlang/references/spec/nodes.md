@@ -952,6 +952,6 @@ draw @label
 
 ## 核对方法
 
-[定框](https://github.com/wang-q/helixlang/blob/main/tests/fit.rs)、[边框](https://github.com/wang-q/helixlang/blob/main/tests/shape.rs)和[外间距](https://github.com/wang-q/helixlang/blob/main/tests/outer_sep.rs)核对尺寸、旋转和裁边。
-[椭圆](https://github.com/wang-q/helixlang/blob/main/tests/ellipse.rs)和[位置与间距](https://github.com/wang-q/helixlang/blob/main/tests/aside.rs)核对局部坐标到画布的映射。
+[定框](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/drawing_coords/fit.rs)、[边框](https://github.com/wang-q/helixlang/blob/main/tests/drawing_exports/shape.rs)和[外间距](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/drawing_coords/outer_sep.rs)核对尺寸、旋转和裁边。
+[椭圆](https://github.com/wang-q/helixlang/blob/main/tests/path_marks/ellipse.rs)和[位置与间距](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/drawing_coords/aside.rs)核对局部坐标到画布的映射。
 [图例测试](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)检查多边形的数量、文字转角、折行后的框宽与框高。

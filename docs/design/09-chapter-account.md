@@ -44,13 +44,13 @@
 
 在 `x=1.5cm`、`y=1cm` 下，`xyz polar` 的 `radius=2` 从 `(180,0)` 走到 `(0,120)`。
 换用 `x={(0cm,1cm)}, y={(-1cm,0cm)}` 时，`(30:1) … (180:1)` 画出的六边形转过 90°。
-[极坐标测试](../../tests/polar.rs)中的 `a_turned_basis_is_a_turned_group` 核对这项变换，理由见[基向量是单位阵](../DESIGN.md#基向量是单位阵)。
+[极坐标测试](../../crates/helixlang-engine/tests/drawing_coords/polar.rs)中的 `a_turned_basis_is_a_turned_group` 核对这项变换，理由见[基向量是单位阵](../DESIGN.md#基向量是单位阵)。
 
 ### `Barycentric Systems`
 
 第 140 页的三角形有三个定点 `(90:3cm)`、`(210:3cm)`、`(-30:3cm)`。十个标签各写一个权重三元组。
 将三个顶点的横坐标、纵坐标分别按权重求和再除以权重和，就能用十条 `text` 放置标签。
-[重心坐标测试](../../tests/polar.rs)中的 `a_barycentric_diagram_is_ten_weighted_averages` 核对十个位置。
+[重心坐标测试](../../crates/helixlang-engine/tests/drawing_coords/polar.rs)中的 `a_barycentric_diagram_is_ten_weighted_averages` 核对十个位置。
 与 PDF 的矢量字框相比，横坐标一致，纵坐标相差 0.64–1.46 pt，差值来自字框中心与基线的距离。
 
 ### `Tangent Coordinate Systems`
@@ -58,7 +58,7 @@
 第 143 页从点 `P=(3,2)` 向圆心为 `C=(1,1)`、最小直径为 40 pt 的圆作两条切线。
 令 `d = |P−C|`，`u = (P−C)/d`，两个切点是 `C + (r²/d)·u ± (r·√(d²−r²)/d)·u⊥`。
 TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默认 `outer sep` 为半个线宽，故 `r = 20 pt + 0.2 pt`。
-[切点测试](../../tests/polar.rs)中的 `a_tangent_from_a_point_to_a_circle_is_two_folds` 分别计算两点，
+[切点测试](../../crates/helixlang-engine/tests/drawing_coords/polar.rs)中的 `a_tangent_from_a_point_to_a_circle_is_two_folds` 分别计算两点，
 与 PDF 量得的 `(54.045,102.174)`、`(90.164,29.931)` 相差约 0.013 个逻辑像素。
 
 ### `Relative Coordinates and Scopes`
@@ -73,14 +73,14 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 
 - 折线（`:975–977`）从 `(0,0)` 到 `(1,1)`，接着依次相对前一段转 −45°、−30°，每段长 1 cm。
 - [三瓣](../spec/coordinates.md#三瓣)（第 147 页，`:990–995`）的前两条直线沿圆弧末端切向，第三条再转 30°。
-  HXS 给出第一条弧的圆心，后两条弧由上一笔末端倒推圆心。[圆弧测试](../../tests/arc_from.rs)中的
+  HXS 给出第一条弧的圆心，后两条弧由上一笔末端倒推圆心。[圆弧测试](../../crates/helixlang-engine/tests/path_construction/arc_from.rs)中的
   `the_three_petal_figure_on_page_147_is_six_pieces` 核对六段路径。按 1 cm 折合 60 个逻辑像素，
   与手册中用三次曲线近似的圆弧相差不到 0.5 像素，见[端点读数](12-pgf-check.md#路径与曲线)。
 - `bend` 与 `plot`（`:996–998`、`:1002–1004`）之后各接一段直线。
   HXS 在下一条 `line` 开头写 `turn`，见[拐过来的下一步](../spec/coordinates.md#拐过来的下一步)。
 - 曲线（第 148 页，`:1011–1014`）从折线末端 `(60,120)` 起笔，到达方向为 135°。
   `controls` 只写一个点，两个控制点重合。控制点用 `[turn]0:1cm`，端点用 `[turn]-90:1cm`，
-  两者相对于曲线起点的方向分别是 135° 和 45°。[切向测试](../../tests/turn.rs)中的
+  两者相对于曲线起点的方向分别是 135° 和 45°。[切向测试](../../tests/drawing_exports/turn.rs)中的
   `a_control_point_turns_against_the_stroke_that_arrives` 还给出了 `-|` 的拐点 `(120,30)`。
 
 ### 自定义坐标系与通用求交
@@ -91,7 +91,7 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 
 ### 开头四例
 
-第 153 页的四例（`:37–74`）用三幅图说明路径中途的选项，见[路径选项测试](../../tests/path_options.rs)。
+第 153 页的四例（`:37–74`）用三幅图说明路径中途的选项，见[路径选项测试](../../crates/helixlang-engine/tests/path_construction/path_options.rs)。
 
 - 前两例（`:37–41`、`:49–53`）的折线从 `(0,0)` 起，四个转角中间两个为圆角，`(1,1)`、`(3,0)` 为尖角。
   `\pgfpathlineto` 先写入圆角记号，再追加直线段，记号作用于下一顶点
@@ -108,12 +108,12 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 
 第二例（第 155 页，`:200–211`）用 `(current subpath start)` 回到起点。方框的线宽为 2 mm，
 首尾同在 `(0,0)`，两个平头端点相接处缺一角。显式回到起点和写 `close` 的区别见[收口](../spec/paths.md#收口)。
-[子路径测试](../../tests/paths_stmt.rs)中的 `a_path_that_returns_to_its_start_is_not_closed` 核对这处接缝。
+[子路径测试](../../tests/path_marks/paths_stmt.rs)中的 `a_path_that_returns_to_its_start_is_not_closed` 核对这处接缝。
 设计依据见[起点、接缝和闭合](../DESIGN.md#起点接缝和闭合)。
 
 ### `Rounding Corners`
 
-[圆角测试](../../tests/corner.rs)分两组核对手册第 157–158 页的四例。
+[圆角测试](../../tests/path_marks/corner.rs)分两组核对手册第 157–158 页的四例。
 
 - `a_line_to_curve_join_is_one_curve_chain` 核对直线段与曲线的接续点（`:390–393`）。
   默认内缩 4 pt（`tikz.code.tex:282`）。两个圆角都用 κ = 0.5522847 的三次曲线
@@ -128,7 +128,7 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 
 第 156 页（`:329–335`）的两段三次曲线共用接缝。`curve` 的头四个坐标给出第一段，此后每三个坐标增加一段。
 整条曲线生成一个 `Item::Path`，接缝按 `join` 补角。省略 `and` 时第二个控制点取第一个（`:326–327`）。
-[曲线测试](../../tests/curve_chain.rs)核对两对控制点 `(1,1)`、`(1,1)` 和 `(5,0)`、`(5,1)`。
+[曲线测试](../../crates/helixlang-engine/tests/path_construction/curve_chain.rs)核对两对控制点 `(1,1)`、`(1,1)` 和 `(5,0)`、`(5,1)`。
 拆成两条路径会改变接缝，改用 `spline` 又会按邻点重新计算控制点。
 
 ### `let` 与样式里的路径
@@ -178,9 +178,9 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 第 189 页的两例都使用 `zigzag`。
 
 - 矩形（`:1432–1438`）先按默认线宽描边，再沿相同的边画红色锯齿。齿距 10 pt，两侧各高 2.5 pt。
-  计算方法见[锯齿](../DESIGN.md#路径与装饰)，闭合处的检查见[锯齿测试](../../tests/zigzag.rs)。
+  计算方法见[锯齿](../DESIGN.md#路径与装饰)，闭合处的检查见[锯齿测试](../../crates/helixlang-engine/tests/path_construction/zigzag.rs)。
 - 圆形节点（`:1443–1449`）的 `circular drop shadow` 指定 `shadow scale=1.05`，覆盖[默认倍率](12-pgf-check.md#填充与阴影) 1.1。
-  阴影沿锯齿轮廓放大，向右、向下各偏移 0.3 ex。见[阴影测试](../../tests/shadow.rs)中的 `the_manuals_star_casts_one`。
+  阴影沿锯齿轮廓放大，向右、向下各偏移 0.3 ex。见[阴影测试](../../tests/painting/shadow.rs)中的 `the_manuals_star_casts_one`。
 
 ### 箭头、渐变、图案与双线
 
@@ -189,13 +189,13 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
   早期版本仅按路径计算画框，画布只有 49.41 宽，尖画到 59.93，右端被切掉。
   [箭头的画框](../DESIGN.md#画框与绘制次序)计入轮廓后，路径数据保持不变，`viewBox` 覆盖整支尖。
 - `shading=` 3 例（第 183 页，`:966–970`）分别用 `axis`、`radial`、`ball`。
-  [渐变测试](../../tests/shading.rs)中的 `the_three_panels_on_page_183_are_one_figure` 核对三项定义。
+  [渐变测试](../../tests/painting/shading.rs)中的 `the_three_panels_on_page_183_are_one_figure` 核对三项定义。
   量法见[三种渐变](../spec/painting.md#渐变)与 [PGF 核对记录](12-pgf-check.md#填充与阴影)。
 - `Fill Pattern` 的前两例（第 180 页）给圆铺点、给矩形铺五角星，第二例另指定图案颜色。
   第三例给拱门铺砖。矩形和半圆用同一个图案起点，接缝处的砖纹相连。图案名与步长见[图案与底色](../spec/painting.md#图案单元)。
 - `Double Lines and Bordered Lines` 的末三例（第 178–179 页）比较不同字号和线宽下的 `$=\implies$` 与
   `3ex` 长的双线箭头 `-{Implies[]}`。中心距为 `0.45ex`，指定的路径端点比轮廓交点再向前半个笔宽，
-  见[双线和等号的尖](../DESIGN.md#双线箭头与等号)与[实测值](../../tests/implies.rs)。
+  见[双线和等号的尖](../DESIGN.md#双线箭头与等号)与[实测值](../../tests/path_marks/implies.rs)。
 - 第 176 页四条虚线的 `dashexpand` 结果与 PDF 中的虚线数组逐项相同，见[虚线的空档](../spec/painting.md#自动调整虚线空档)。
 - `plot[smooth cycle]` 过 `(0,0)`、`(60,60)`、`(60,0)`、`(0,60)` 四点。
   闭合的双线样条包含四段三次曲线，末段回到起点，与首段共用切向。
@@ -206,10 +206,10 @@ TikZ 按 `east` 锚点取半径（`tikzlibrarycalc.code.tex:441–449`）。默�
 第一例先描出圆形窗口的边界，第二例只裁切。两个面板实测宽 63.07 pt 和 62.67 pt，
 其中边框各占 5.77 pt，图宽分别为 2 cm 加 0.4 pt 和 2 cm。
 PGF 在 `pgfcorepathusage.code.tex:172` 停止累加画框。
-HXS 的 `Item::Clip` 按窗口几何确定[裁切组的范围](../spec/painting.md#裁切窗口)，见[画框测试](../../tests/clip_bounds.rs)。
+HXS 的 `Item::Clip` 按窗口几何确定[裁切组的范围](../spec/painting.md#裁切窗口)，见[画框测试](../../tests/painting/clip_bounds.rs)。
 
 第 182 页 `path picture` 的前两例用形状裁切内部文字和交叉的两条直线。HXS 先画形状，再用 `group(clip="形状")` 裁切内容。
-TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影响这两幅图。见[裁切测试](../../tests/clip.rs)中的 `a_shape_is_a_window_for_a_picture`。
+TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影响这两幅图。见[裁切测试](../../tests/painting/clip.rs)中的 `a_shape_is_a_window_for_a_picture`。
 
 五章的 `codeexample` 均未用到 `current path bounding box`。框住红圆的图（`:1063–1076`）用的是 `current bounding box`。
 当前路径的边界还用于阴影缩放和 `path picture` 内的定位，源码见[画框与裁切](12-pgf-check.md#画框与裁切)。
@@ -350,7 +350,7 @@ TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影
   弦仍为单线（`pgflibraryshapes.multipart.code.tex:157–179`），`fill=red!20` 决定底色。第二例单独给下半段着色。
   分段方法见[拆开的圆](../spec/text.md#拆分圆)。五章中没有用到按各段高度排版的 `rectangle split`。
 - `Text Parameters: Font` 在第 233 页用 `every text node part` 和 `every lower node part`
-  分别指定斜体和较小的字号。[拆分圆测试](../../tests/split.rs)中的 `the_lower_half_can_have_its_own_font_and_cut`
+  分别指定斜体和较小的字号。[拆分圆测试](../../crates/helixlang-engine/tests/drawing_coords/split.rs)中的 `the_lower_half_can_have_its_own_font_and_cut`
   对照上下两段文字。现行写法见[拆分圆](../spec/text.md#拆分圆)。
 - `Text Parameters: Alignment and Width` 的 `node halign header`（第 236 页，`:1098–1101`）
   标为 `code only`，只给出宏定义和一条带省略号的命令，与[箭头选项的作用域](#箭头选项的作用域)按同一判据处理。
@@ -362,7 +362,7 @@ TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影
   文字相对框心下移。只设 `minh` 时文字仍在框内居中。
 - `Fitting Nodes to a Set of Coordinates` 在第 244 页给出两幅图。六个框和五条枝按手册的层距与兄弟距放置，
   两个椭圆分别围住 `root, b, d, e` 和 `b, c, e`。第二例先画椭圆，对应 `on background layer`。
-  [外框测试](../../tests/fit.rs)中的 `frames_wrap_a_tree_drawn_by_hand` 核对包围盒以及从 `root` 东沿到 `b` 西沿的枝。
+  [外框测试](../../crates/helixlang-engine/tests/drawing_coords/fit.rs)中的 `frames_wrap_a_tree_drawn_by_hand` 核对包围盒以及从 `root` 东沿到 `b` 西沿的枝。
   核对时 `tree` 尚未登记节点名。现行 `tree` 可用 `name` 给带标签的节点命名，见[树布局](../HELIXLANG.md#26-树)。
 - `Transformations` 的第一例在第 244 页底部。第二行只旋转坐标，框的角度仍为 0°，`(1,0)` 转过 30° 后约为 `(52,30)`。
   第三行用 `transform shape` 同时旋转节点，B 的角度为 90° + 60°。缩放 1.5 倍时分别计算边框和文字的尺寸。
@@ -383,7 +383,7 @@ TikZ 在内部图形之后描边。两者同色时，绘制次序的差异不影
 
 `The Quotes Syntax` 的引号可以改写成 `label={[选项]文字}`（`:2394`、`:2407`）。
 `"$90^\circ$" above` 与 `"left:$180^\circ$"` 的公式分别在上方和左侧。
-`"{yes, we can}"` 和 `"yes{:} we can"` 中的逗号、冒号都保留在文字中，见[标注测试](../../tests/mark_opts.rs)。
+`"{yes, we can}"` 和 `"yes{:} we can"` 中的逗号、冒号都保留在文字中，见[标注测试](../../crates/helixlang-engine/tests/path_construction/mark_opts.rs)。
 矩阵第五行的 `"label" {red,draw,thick}` 给红色标注加粗框。
 
 `Nodes on Edges: Quotes Syntax` 的五例将[文字放在路径上](../spec/text.md#沿路径放置文字)，

@@ -33,30 +33,17 @@ tiny-skia = { version = "0.12", optional = true }
 unicode-width = { version = "0.2", optional = true }
 terminal_size = { version = "0.4", optional = true }
 clap = { version = "4.6", features = ["derive"], optional = true }
-# HXS parses drawing statements and delegates expressions to HelixExpr.
-helixexpr = { version = "0.2.3", default-features = false, features = ["probability"] }
-# A face's own tables (`head`, `hhea`, `cmap`, `hmtx`) so text can be measured
-# from the font bytes a caller hands in, instead of a generated table per face.
-ttf-parser = "0.25"
-# Math typesetting only. Kept here because `Math` is an IR item, not a view
-# concern: the parser has to know a formula's width, ascent and descent.
-ratex-layout = "0.1.16"
-ratex-parser = "0.1.16"
-ratex-types = "0.1.16"
-# SVG export of the formula itself, so the preview file stays a plain vector
-# document. `embed-fonts` turns glyphs into outlines: no web font, no KaTeX CSS.
-ratex-svg = { version = "0.1.16", features = ["embed-fonts"] }
-# Which face a glyph comes from, and which character of that face it is: the
-# renderer needs both to ask for the same glyph the typesetter chose.
-ratex-font = "0.1.16"
-# The same KaTeX faces, as bytes, for callers that draw the glyphs themselves.
-ratex-katex-fonts = "0.1.16"
+helixlang-engine.workspace = true
+helixlang-figure.workspace = true
+helixexpr.workspace = true
+ttf-parser.workspace = true
 pdf-writer = "0.15"
 # Web fonts need a static instance at the requested weight.
 subsetter = { version = "0.2", features = ["variable-fonts"] }
-# Boolean operations on closed cubic paths.
-kurbo = "0.13"
-linesweeper = "0.3"
+
+[dev-dependencies]
+# The cross-format tests use the compiler's actual registry and sample programs.
+helixlang-engine = { workspace = true, features = ["test-support"] }
 
 [[bin]]
 name = "hxs"
@@ -70,3 +57,26 @@ required-features = ["png"]
 [[example]]
 name = "scatter_tsv"
 required-features = ["png"]
+
+[workspace]
+members = ["crates/helixlang-figure", "crates/helixlang-engine"]
+default-members = [".", "crates/helixlang-figure", "crates/helixlang-engine"]
+exclude = ["tools/svg-pdf", "skills/helixlang/maintain/wasm"]
+resolver = "3"
+
+[workspace.package]
+version = "0.4.1"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT"
+authors = ["wang-q <wang-q@outlook.com>"]
+repository = "https://github.com/wang-q/helixlang"
+
+[workspace.dependencies]
+helixlang-engine = { path = "crates/helixlang-engine", version = "=0.4.1" }
+helixlang-figure = { path = "crates/helixlang-figure", version = "=0.4.1" }
+# HXS parses drawing statements and delegates expressions to HelixExpr.
+helixexpr = { version = "0.2.3", default-features = false, features = ["probability"] }
+# A face's own tables (`head`, `hhea`, `cmap`, `hmtx`) so text can be measured
+# from the font bytes a caller hands in, instead of a generated table per face.
+ttf-parser = "0.25"

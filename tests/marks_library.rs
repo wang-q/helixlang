@@ -1,7 +1,7 @@
 //! Compare the embedded marks with project overrides and inline shapes.
 use helixlang::{Font, Vars, compile_files, compile_with, expr::Value, svg, table};
 
-const MARKS: &str = include_str!("../library/geom/marks.hxs");
+use helixlang_engine::test_support::bundled_source;
 const IMPORT: &str = r#"import("plot.hxs") as @plot;"#;
 fn example(index: usize) -> &'static str {
     include_str!("../docs/INTEGRATIONS.md")
@@ -92,7 +92,9 @@ fn private_helpers_stay_local() {
 fn changing_one_library_updates_both_drawings() {
     let vars = Vars::new();
     for color in ["text", "warm", "text"] {
-        let lib = MARKS.replace(r#"stroke="text""#, &format!(r#"stroke="{color}""#));
+        let lib = bundled_source("geom/marks.hxs")
+            .unwrap()
+            .replace(r#"stroke="text""#, &format!(r#"stroke="{color}""#));
         let pair = format!(
             r#"draw circle([10,10],3,fill="accent");
 draw circle([30,10],6,fill="warm");
@@ -144,7 +146,12 @@ fn grouped_panels_match_the_published_example_in_both_orders() {
     );
     for data in [tsv, &reversed] {
         let vars = Vars::from([("groups".into(), table::read(data).unwrap().rows)]);
-        compare(&body, MARKS, bundled, &vars);
+        compare(
+            &body,
+            bundled_source("geom/marks.hxs").unwrap(),
+            bundled,
+            &vars,
+        );
     }
 }
 

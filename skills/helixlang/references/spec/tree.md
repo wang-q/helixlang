@@ -184,4 +184,4 @@ draw tree([20,140],"((A:2,B:2)X:2,(C:1,D:1)Y:3,E:4);",
 `support=[12,0.5]` 把 X 的标签放在时刻 1 的上方。Y 仍位于时刻 3，横坐标为 185。
 
 [树布局测试](https://github.com/wang-q/helixlang/blob/main/tests/tree.rs)检查枝长、锚点与组变换。
-[时间轴测试](https://github.com/wang-q/helixlang/blob/main/tests/tree_time.rs)检查时长、折叠与入枝。[布局算法](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#树布局)说明节点框的轮廓怎样合并。
+[时间轴测试](https://github.com/wang-q/helixlang/blob/main/tests/chart_data/tree_time.rs)检查时长、折叠与入枝。[布局算法](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#树布局)说明节点框的轮廓怎样合并。

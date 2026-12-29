@@ -284,4 +284,4 @@ to use the development syntax.
 
 ## License
 
-[MIT](LICENSE). The [bundled fonts](assets/fonts) are distributed under the SIL Open Font License 1.1.
+[MIT](LICENSE). The [bundled fonts](crates/helixlang-figure/assets/fonts) are distributed under the SIL Open Font License 1.1.

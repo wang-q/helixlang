@@ -98,7 +98,7 @@ SVG、PDF 与 PNG 写出时按标记的外沿检查它是否可能进入裁切�
 
 ### 图稿输入与顶层绑定
 
-把原文、`&Vars` 和 `&Font` 交给 [`parse::parse_with`](../src/syntax/parse/mod.rs) 可以取得带行号的 `Vec<Stmt>`。
+把原文、`&Vars` 和 `&Font` 交给 [`parse::parse_with`](../crates/helixlang-engine/src/syntax/parse/mod.rs) 可以取得带行号的 `Vec<Stmt>`。
 没有外部变量且使用内置字体时可用 `parse::parse_subset`。两者都在解析时计算绑定与参数。
 只对公共表达式求值时，依次使用 `helixlang::expr::parse`、`bind` 和 `eval`。绘图函数由图稿入口注册。
 
@@ -128,10 +128,10 @@ assert!(!figure.bindings.contains_key("size"));
 
 `Library::register_pic` 在注册时求值。指定输入和字体用 `register_pic_with`。
 `Library::compile_with_source_map` 分别保留图块定义与调用处的行号和循环序号。
-[`SourceOrigin`](../src/compile/source.rs) 的 `usepic: Option<PicCall>` 记录调用位置，
+[`SourceOrigin`](../crates/helixlang-engine/src/compile/source.rs) 的 `usepic: Option<PicCall>` 记录调用位置，
 没有子项的普通图元可用 `SourceOrigin::leaf` 构造来源。
 `draw usepic("jack",name="a",ports=["out"]);` 在实例里单独解析绘图名。
-[两次放置同一图块](../tests/ports.rs)时，`Figure::names` 只记录实例名及它们[公开的位置](spec/groups.md#公开图块内的位置)。
+[两次放置同一图块](../crates/helixlang-engine/tests/ports.rs)时，`Figure::names` 只记录实例名及它们[公开的位置](spec/groups.md#公开图块内的位置)。
 [按行列排版](spec/groups.md#按行列排版)平移图元后，来源仍指向原来的绘图语句。
 
 给编辑器提供图稿位置时，调用 `compile_with_source_map(source, &vars, &font)`，
@@ -212,7 +212,7 @@ WASM 的 `hxs_compile` 和 `hxs_compile_traced` 直接接受使用标准库的�
 ### 点标记
 
 下面两个函数都返回以局部原点为圆心的匿名组，长度用逻辑像素。
-如需自定样式，可以把[函数定义](../library/geom/marks.hxs)复制到图稿目录，改用 `import("./marks.hxs") as @marks;`。
+如需自定样式，可以把[函数定义](../crates/helixlang-engine/library/geom/marks.hxs)复制到图稿目录，改用 `import("./marks.hxs") as @marks;`。
 这份项目文件直接给出 `@marks:dot` 和 `@marks:barred`，另用 `@plot` 保留内置版本。
 
 | 调用 | 参数 | 画出的内容 |
@@ -836,7 +836,7 @@ $ cargo test --no-default-features --example grouped
 
 ### 构造路径和安排图层
 
-[几何接口](../tests/construction.rs)使用逻辑像素。构造出的 `Subpath` 可以直接放入 `Item::Path`。
+[几何接口](../tests/path_marks/construction.rs)使用逻辑像素。构造出的 `Subpath` 可以直接放入 `Item::Path`。
 
 - `geom::circle_through` 从三点求圆心与半径，共线时报错。`geom::arc_through` 在第二点分段。
   `geom::bezier_through` 用两段弦长之比确定中间点的参数。
@@ -891,7 +891,7 @@ let preview = chart.terminal(&Default::default()).unwrap();
 320 和 180 是绘图区的宽高，单位为逻辑像素。刻度标签、标题和图例会扩大画框。
 `terminal` 直接读取点列，标记须占一列。两种布局都保留范围端点，
 内部刻度沿用[图表的步长选择规则](spec/chart.md#范围与刻度)，分别按字体宽度和终端列宽避让。
-[点线图测试](../tests/chart_api.rs)核对两种布局。
+[点线图测试](../tests/chart_data/chart_api.rs)核对两种布局。
 `figure` 为每个标记建立文字图元，内存用量见[百万点实测](maintenance/hosts.md#百万点的图元构造)。
 
 ## 按行列排布统计图

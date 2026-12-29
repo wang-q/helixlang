@@ -86,7 +86,7 @@ map([3,0,4],@positive)
 
 由 `Vars` 传入的函数可能在另一份源码中定义。失败时以当前图稿里的调用位置为准。
 直接调用取函数名，作为数组回调时取调用它的函数名，如 `map`。
-带引号的输入名保留原始拼写，见[当前行与函数调用测试](../../tests/programs.rs)和[外部函数测试](../../tests/expressions.rs)。
+带引号的输入名保留原始拼写，见[当前行与函数调用测试](../../crates/helixlang-engine/tests/program_values/programs.rs)和[外部函数测试](../../tests/expression_values/expressions.rs)。
 
 ## 绘图语句与循环
 

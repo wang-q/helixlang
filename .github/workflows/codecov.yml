@@ -30,7 +30,7 @@ jobs:
       # spawned it would be counted. `--bins` instruments that binary.
       - name: Generate code coverage
         run: |
-          cargo +nightly tarpaulin --locked --bins --tests --follow-exec \
+          cargo +nightly tarpaulin --workspace --locked --bins --tests --follow-exec \
             --engine llvm --out xml -- --test-threads 1
 
       - name: Upload to codecov.io

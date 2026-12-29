@@ -1446,12 +1446,12 @@ draw circle("second_b",8, stroke="text", width=1.5);
 
 ## 核对方法
 
-[圆弧](https://github.com/wang-q/helixlang/blob/main/tests/paths.rs)和[几何](https://github.com/wang-q/helixlang/blob/main/tests/geom.rs)核对有符号跨度、弧长及切向。
-[网格测试](https://github.com/wang-q/helixlang/blob/main/tests/grid.rs)核对两个方向的格点位置、数量和步长限制。
+[圆弧](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/paths.rs)和[几何](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/tests/geom.rs)核对有符号跨度、弧长及切向。
+[网格测试](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/grid.rs)核对两个方向的格点位置、数量和步长限制。
 [SVG 路径测试](https://github.com/wang-q/helixlang/blob/main/tests/svg_path.rs)核对命令、坐标和错误位置。
 
-[步进与切向](https://github.com/wang-q/helixlang/blob/main/tests/turn.rs)、[省略圆心](https://github.com/wang-q/helixlang/blob/main/tests/arc_from.rs)和[圆角](https://github.com/wang-q/helixlang/blob/main/tests/corner.rs)核对端点与路径段。
-[三次曲线](https://github.com/wang-q/helixlang/blob/main/tests/curve_chain.rs)、[过点曲线](https://github.com/wang-q/helixlang/blob/main/tests/spline.rs)、[抛物线](https://github.com/wang-q/helixlang/blob/main/tests/parabola.rs)和[正弦与余弦](https://github.com/wang-q/helixlang/blob/main/tests/sine.rs)核对控制点。
-[求交](https://github.com/wang-q/helixlang/blob/main/tests/meet.rs)和[复合路径](https://github.com/wang-q/helixlang/blob/main/tests/paths_stmt.rs)另查交点合并、收口边和不支持的组合。
-[区域测试](https://github.com/wang-q/helixlang/blob/main/tests/boolean.rs)检查四种运算、填充规则、空结果和区域名的求值。几何容差见[区域布尔的实现](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#区域布尔)。
+[步进与切向](https://github.com/wang-q/helixlang/blob/main/tests/drawing_exports/turn.rs)、[省略圆心](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/arc_from.rs)和[圆角](https://github.com/wang-q/helixlang/blob/main/tests/path_marks/corner.rs)核对端点与路径段。
+[三次曲线](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/curve_chain.rs)、[过点曲线](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/spline.rs)、[抛物线](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/parabola.rs)和[正弦与余弦](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/sine.rs)核对控制点。
+[求交](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/meet.rs)和[复合路径](https://github.com/wang-q/helixlang/blob/main/tests/path_marks/paths_stmt.rs)另查交点合并、收口边和不支持的组合。
+[区域测试](https://github.com/wang-q/helixlang/blob/main/tests/path_marks/boolean.rs)检查四种运算、填充规则、空结果和区域名的求值。几何容差见[区域布尔的实现](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#区域布尔)。
 [柱形轮廓](https://github.com/wang-q/helixlang/blob/main/tests/bars/style.rs)检查四角的切点、短柱的内缩比例和堆叠外端。

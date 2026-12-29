@@ -119,7 +119,7 @@ impl Layer<'_> {
                 );
             }
             Self::Items(items) => {
-                if !items.iter().all(Item::geometry_is_finite) {
+                if !items.iter().all(crate::ir::geometry_is_finite) {
                     return Err("PNG writer: non-finite geometry".into());
                 }
                 Canvas {
@@ -184,7 +184,7 @@ impl Layer<'_> {
             } => {
                 if !radius.is_finite()
                     || radius <= 0.
-                    || !centers.iter().all(|p| p.is_finite())
+                    || !centers.iter().all(|p| crate::ir::point_is_finite(*p))
                 {
                     return Err("PNG writer: invalid point radius or position".into());
                 }

@@ -1,7 +1,7 @@
 use crate::ir::{Fading, Item, MathPart, Paint, Rgba, Style, TipFill};
 
 pub(super) fn pdf_values_are_finite(item: &Item) -> bool {
-    if !item.geometry_is_finite()
+    if !crate::ir::geometry_is_finite(item)
         || item
             .style()
             .is_some_and(|style| !style_values_are_finite(style))

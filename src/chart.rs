@@ -1,48 +1,7 @@
 //! Borrowed point and line charts for figure and terminal output.
 use crate::{Anchor, Cut, Face, Figure, Font, Item, P, Rgba, Style, figure_of};
 
-/// Subtract validated numbers without merging adjacent integers above 2^53.
-pub(crate) fn difference(v: &crate::expr::Value, origin: &crate::expr::Value) -> f64 {
-    use crate::expr::Value::{Float, Int};
-    let mixed = |i: i64, f: f64| {
-        let rounded = i as f64;
-        (rounded - f) + (i128::from(i) - rounded as i128) as f64
-    };
-    match (v, origin) {
-        (Int(x), Int(y)) => (i128::from(*x) - i128::from(*y)) as f64,
-        (Float(x), Float(y)) => x - y,
-        (Int(x), Float(y)) => mixed(*x, *y),
-        (Float(x), Int(y)) => -mixed(*y, *x),
-        _ => unreachable!("validated chart values"),
-    }
-}
-
-/// Fraction along a validated linear axis, before output-specific rounding.
-pub(crate) fn fraction(v: f64, [lo, hi]: [f64; 2]) -> f64 {
-    (v - lo) / (hi - lo)
-}
-#[test]
-fn euro_thresholds() {
-    for (raw, want) in [(0.14, 0.1), (1.5, 2.), (3., 5.), (7., 10.), (20., 20.)] {
-        assert_eq!(nice(raw), want);
-    }
-}
-
-// TikZ datavisualization's "euro about strategy".
-pub(crate) fn nice(raw: f64) -> f64 {
-    let power = 10f64.powf(raw.log10().floor());
-    let m = raw / power;
-    power
-        * if m < 1.5 {
-            1.
-        } else if m < 3. {
-            2.
-        } else if m < 7. {
-            5.
-        } else {
-            10.
-        }
-}
+pub(crate) use helixlang_figure::axis::{fraction, nice};
 
 pub(crate) fn ticks([lo, hi]: [f64; 2]) -> Vec<(f64, String)> {
     let format = |v: f64| {

@@ -51,9 +51,9 @@
 
 - **所有版本升级均由用户手工处理，包括开发版。** 助手只将变更记入 `CHANGELOG.md` 的 `Unreleased`，不自行修改 `Cargo.toml` 的 `[package].version` 或其他文件中的项目版本号，不代为打发布标签或发布。
 - 开发中按[测试范围](docs/maintenance/README.md#测试范围)先复现首个错误，再复测受影响的目标，确认过滤后确实运行了用例。
-- 交付前在最终内容上运行 `cargo fmt`、`cargo clippy --locked --all-targets -- -D warnings` 和 `cargo test --locked`，核对格式差异、零警告和全部通过。做[完整核对](docs/maintenance/README.md#完整核对)时先运行 `cargo fmt`，脚本已包含后两项，同一轮无需再跑。
+- 交付前在最终内容上运行 `cargo fmt --all`、`cargo clippy --locked --workspace --all-targets -- -D warnings` 和 `cargo test --locked --workspace`，核对格式差异、零警告和全部通过。做[完整核对](docs/maintenance/README.md#完整核对)时先运行 `cargo fmt --all`，脚本已包含后两项，同一轮无需再跑。
 - 动过 `docs/spec/*.md`、`docs/charts/*.md` 或 `docs/topics/*.md` 的图，再加一条 `HXS_FILL=1 cargo test --test topics`。
-- 不引入新依赖。现有直接依赖见 `Cargo.toml` 的 `[dependencies]`；要加，先说明 `std` 或现有的为什么做不到，同意了再动 `Cargo.toml`。
+- 不引入新依赖。现有直接依赖见各包 `Cargo.toml` 的 `[dependencies]`，共用版本见根清单的 `[workspace.dependencies]`；要加，先说明 `std` 或现有的为什么做不到，同意了再动 `Cargo.toml`。
 - 不用 `unsafe`。
 - 不写半成品：`TODO` 与占位要写明下一步做什么，或者这一处不做。
 - 不静默降级：语法不认识就报错，语义做不了就报错。
@@ -80,8 +80,9 @@ HelixLang 将声明式图稿 `.hxs` 编译成扁平 IR，支持 SVG、HTML、PDF
 
 ```console
 $ cargo build
-$ cargo test                                    # 全量
-$ cargo fmt && cargo clippy --all-targets       # 交出去之前
+$ cargo test --locked                           # 在仓库根目录跑三个包
+$ cargo test --locked -p helixlang-engine       # 只测编译包
+$ cargo fmt --all && cargo clippy --locked --workspace --all-targets -- -D warnings
 $ cargo run --bin hxs -- figures/tree.hxs -o out/tree.svg
 $ cargo run --bin hxs -- figures/tree.hxs -o out/tree.html -H
 ```
@@ -103,7 +104,7 @@ $ HXS_FILL=1 cargo test --test topics           # 更新插图清单中的画布
 krilla 要先 `cargo build --manifest-path tools/svg-pdf/Cargo.toml`。
 
 CI 在 `.github/workflows/`：`build.yml` 每次 push / PR 在 Linux、macOS、Windows 跑 `cargo test`；
-Ubuntu job 另跑 `cargo package`、解包后的测试、gallery 数据一致性检查与 MSRV 检查；`publish.yml` 在推 `v*` tag 时
+Ubuntu job 另跑 `cargo package --workspace --locked`、解包后的测试、gallery 数据一致性检查与 MSRV 检查；`publish.yml` 在推 `v*` tag 时
 先跑测试，再上传 Linux x86_64、macOS arm64、Windows x86_64 三平台二进制、WASM 与技能包到 Release；
 `pages.yml` 验证在线手册、画廊和技能包，主分支更新时部署 `target/pages/`；
 `codecov.yml` 在 push 到 `main` 时跑 tarpaulin 传覆盖率；`.github/dependabot.yml` 每周把依赖与
@@ -115,17 +116,12 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 数据流：`.hxs` → `vars`（带类型的输入）→ `parse`（含 HelixExpr 求值） → `compile` → `ir` → `svg` / `pdf` / `png` / `terminal`（HTML 是 SVG 的页面外壳）。
 
-- `src/lib.rs`：公开模块与类型的导出，目录分组不改变公开路径。
-- `src/syntax/`：AST、宿主输入、指令解析与图元值。公共表达式由 `helixexpr` 解析和求值，按 `docs/maintenance/README.md` 核对版本，宿主联测见 `docs/maintenance/helixexpr.md`。
-- `src/compile/`：AST → IR。入口与共享状态在 `mod.rs`，分工见 `docs/DESIGN.md`「源码的分工」。
-- `src/geometry/`：路径几何、形状与锚点。`src/path/`：箭头尖与路径记号。
-- `src/ir/`：扁平图元、样式与几何数据，纵坐标向上，单位为逻辑像素。
-- `src/text/`：字体、富文本与公式排版。
-- `src/data/`：Newick 与 TSV 解析。`src/tree/`：树布局。
-- `src/palette.rs` 与 `src/units.rs`：颜色名与长度换算。
-- `src/render/`：SVG、HTML、PDF、PNG 与终端字符输出。
-- `src/bin/hxs.rs`：命令行。
-- `tests/`：每条能力一个文件；`tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
+[工作区](docs/design/21-crate-split.md)有三个包。以下 `src/` 和 `tests/` 相对于所在包。
+
+- 根包 `helixlang` 的 `src/lib.rs` 保留公开路径，`src/compile/` 把调用参数与 PNG 支持情况传给编译包。`src/chart.rs` 提供图表接口，`src/render/` 写出 SVG、HTML、PDF、PNG 与终端字符，`src/bin/hxs.rs` 是命令行。
+- `crates/helixlang-engine/` 的 `src/syntax/` 处理 AST、宿主输入、指令解析与图元值，`src/compile/` 将 AST 编成 IR，入口与共享状态在 `mod.rs`，分工见[源码的分工](docs/DESIGN.md#源码的分工)。`src/data/` 读 Newick 与 TSV，`src/tree/` 排树，`src/text/math.rs` 排公式，`library/` 保存内置 HXS 库。公共表达式由 `helixexpr` 解析和求值，按 `docs/maintenance/README.md` 核对版本，宿主联测见 `docs/maintenance/helixexpr.md`。
+- `crates/helixlang-figure/` 的 `src/ir/` 定义扁平图元、样式与几何数据，纵坐标向上，单位为逻辑像素。`src/geometry/` 放路径几何、形状与锚点，`src/path/` 放箭头尖与路径记号，`src/bounds.rs` 和 `src/scatter.rs` 量绘制范围。`src/text/` 负责字体与富文本，`src/palette.rs` 与 `src/units.rs` 负责颜色名与长度换算。
+- 各包的 `tests/` 每条能力一个文件，分组见[测试文件的分组](docs/design/21-crate-split.md#测试文件的分组)。根包 `tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
 - `site/` 保存在线手册和画廊的页面源码。`tools/pages.py` 从 `docs/` 提取章节与带图示例，见[站点构建与核对](docs/maintenance/gallery.md#构建与核对)。
 - `tools/`：出图与核对脚本（`preview.py`、`svg2png.py`、`svg2pdf.py`、`manual.py`，共用模块 `figures.py`、`shot.py`、`resvg.py`、`svgpdf.py`、`paper.py`）。
 
@@ -142,7 +138,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ### 字体
 
-- `assets/fonts/` 的十二份子集由 `tools/make_font_subset.py` 重切，不要手改。
+- `crates/helixlang-figure/assets/fonts/` 的十二份子集由 `tools/make_font_subset.py` 重切，不要手改。
 - 斜体那一对（Arimo / Tinos）是真斜体，且与 Arial / Times New Roman 逐字同宽：换掉它们等于换掉所有斜体字的宽度。
 - 中文在斜体段里留在正体，这是有意的。
 
@@ -156,15 +152,15 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 - 画一张与 `ref/` 对应的图之前，先把手册那一页渲出来看：`python tools/manual.py 147`。`.tex` 只说明写了什么，不说明画出来是什么样。
 - 说"照手册画"要分清是照抄它那幅的构图，还是只按它的语义自己排。自己排的，在提交信息里写明偏离在哪、为什么。
 - 一张图要教的那句话，得能在图里指出一处。指不出就是白画。
-- 说某个语法点"没有图""没有测试""做不到"之前，先 grep `docs/spec/`、`docs/charts/`、`docs/topics/` 与 `tests/`。凭印象的缺口不算缺口。
+- 说某个语法点"没有图""没有测试""做不到"之前，先 grep `docs/spec/`、`docs/charts/`、`docs/topics/` 与各包的 `tests/`。凭印象的缺口不算缺口。
 - 参考实现已经定死的形态不要自己发明：`+` 与 `++` 的差别、`curve` 的三条基准，手册写着（`pgfmanual-en-tikz-coordinates.tex:919`、`:945`），先看 `ref/` 再落笔。
 
 ## 开发工作流
 
 ### 加一种能力
 
-1. 绘图指令进 `src/syntax/parse/grammar.rs`，图形构造函数和选项进 `src/syntax/parse/graphic/`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`，新的图元进 `src/ir/` 与 `src/render/`，几何进 `src/geometry/geom/mod.rs`。
-2. 新建 `tests/<name>.rs`：正例、错例、一条真实图。
+1. 编译包的绘图指令进 `src/syntax/parse/grammar.rs`，图形构造函数和选项进 `src/syntax/parse/graphic/`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`。新的图元进图元包 `src/ir/`，几何进同包 `src/geometry/geom/mod.rs`，写出进根包 `src/render/`。
+2. 按[测试范围](docs/maintenance/README.md#测试范围)在对应包里增加测试文件，覆盖正例、错例、一条真实图。
 3. 相关用例通过后同步 `docs/HELIXLANG.md` 的语法与键表、`docs/spec/` 的规则和图例，以及受影响的 `docs/charts/` 图形指南和 `docs/topics/` 数据案例。
 4. 改动动了画面才重出 PNG / PDF 核对。
 5. 在最终内容上完成验收，收尾提交一次（见「Git 工作流」）。
@@ -186,7 +182,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ## 测试约定
 
-- 每条能力一个测试文件（`tests/<name>.rs`），含正例、错例和一条真实图。
+- 每条能力一个测试文件（`tests/<name>.rs` 或 `tests/<组名>/<name>.rs`），含正例、错例和一条真实图。分组文件在本组 `main.rs` 中登记，精确过滤时带上模块名。
 - `tests/topics.rs` 编译 `docs/spec/*.md`、`docs/charts/*.md` 和 `docs/topics/*.md` 中带图的 `hxs` 块，按文章与图名核对画布尺寸和完整 SVG 的 SHA-256。
 - `tests/tutorials.rs` 管 `docs/tutorials/` 三件套（`.md` / `.hxs` / `.png`）的配对。
 - 原生写出端的金样在 `tests/golden/*.svg` 和 `tests/golden/pdf/*.pdf`：逐字节比，改基线时说明原因。

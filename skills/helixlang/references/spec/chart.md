@@ -875,6 +875,6 @@ draw text([455,190],"Logarithmic",anchor="center",size=14);
 
 左图从纵坐标 3 处进入，从横坐标 7 处离开，白点在宽度的 40% 处。右图连接各整数位置的取样点，白点在正中。两图的白点距底边均为 112 个逻辑像素。
 
-[组间位置测试](https://github.com/wang-q/helixlang/blob/main/tests/chart_positions.rs)核对正向和横放的柱、点、区间与文字。
+[组间位置测试](https://github.com/wang-q/helixlang/blob/main/tests/chart_data/chart_positions.rs)核对正向和横放的柱、点、区间与文字。
 [视窗测试](https://github.com/wang-q/helixlang/blob/main/tests/chart_window.rs)核对交点、覆盖次序与各输出格式。
 [图表测试](https://github.com/wang-q/helixlang/blob/main/tests/chart.rs)检查数据、刻度和分段。[面积测试](https://github.com/wang-q/helixlang/blob/main/tests/areas/main.rs)检查边界、覆盖次序和累计值。[插值测试](https://github.com/wang-q/helixlang/blob/main/tests/lines/interpolation.rs)检查拐点、控制点和观测位置。[柱形测试](https://github.com/wang-q/helixlang/blob/main/tests/bars/main.rs)检查两个方向的端点、缺组和标签。[复合图例测试](https://github.com/wang-q/helixlang/blob/main/tests/chart_legend.rs)检查键、画框和来源。[刻度的设计依据](https://github.com/wang-q/helixlang/blob/main/docs/DESIGN.md#线性图表的刻度与系列)记录与 PGF 的对照。

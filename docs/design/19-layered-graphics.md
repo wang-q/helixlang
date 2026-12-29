@@ -682,7 +682,7 @@ for (direction in c("hv","vh","mid"))
 - Wickham §3.1.3 指出箱体需要的几个量可以来自不同统计过程。已有窗口表、G2 五数和从观测得到的端点都能送到同一绘制函数。§3.1.4 把并排位置与统计分开。同一物种换了组序，只移动中心。
 - `ggplot2-4.0.5/R/stat-boxplot.R` 用第 7 型分位数，`geom-boxplot.R` 再区分须、箱、中位数和离群点。在 `stat-ydensity.R` 中查看组间缩放，`geom-violin.R` 对一边正向取样，另一边反向取样。`stat-density.R` 规定了求值位置和带宽的作用。
 - `altair-6.4.0/examples/arguments_syntax/boxplot.py` 选 `extent='min-max'`。`violin_plot.py` 把密度放在横向，以组中心为对称轴。对照时把纵向刻度值分别代入左右边界，检查中点和宽度。
-- `g2-5.4.9/src/mark/boxplot.ts` 关闭 `point` 时同时把须端换成最小和最大值。保留点时另走 `lower`、`upper` 和 `OutlierY`。`src/data/kde.ts` 委托 pdfast 计算三角核。这里与[一维密度](../spec/chart.md#分箱与核密度)共用显式带宽的高斯核，比较样本、分组和几何，峰形按实际核函数解释。
+- `g2-5.4.9/src/mark/boxplot.ts` 关闭 `point` 时同时把须端换成最小和最大值。保留点时另走 `lower`、`upper` 和 `OutlierY`。`crates/helixlang-engine/src/data/kde.ts` 委托 pdfast 计算三角核。这里与[一维密度](../spec/chart.md#分箱与核密度)共用显式带宽的高斯核，比较样本、分组和几何，峰形按实际核函数解释。
 
 用 [1,2,3,20] 查上须，用 [0,17,18,19] 查下须。按第 7 型插值，两个箱沿分别为 7.25 和 12.75。
 ggplot2 的 `R/stat-boxplot.R` 取须端时把箱沿也计入范围，两端都停在箱沿。G2 保留离群点时，纵坐标通道里的须端分别是 3 和 17，都在箱内。

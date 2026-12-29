@@ -1,0 +1,38 @@
+[package]
+name = "helixlang-engine"
+description = "HXS parsing, evaluation and figure compilation for HelixLang"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[features]
+# Expose fixtures to the facade tests without making the syntax tree public.
+test-support = []
+
+[dependencies]
+helixlang-figure.workspace = true
+helixexpr.workspace = true
+# Math typesetting only. Kept here because `Math` is an IR item, not a view
+# concern: the parser has to know a formula's width, ascent and descent.
+ratex-layout = "0.1.16"
+ratex-parser = "0.1.16"
+ratex-types = "0.1.16"
+# SVG export of the formula itself, so the preview file stays a plain vector
+# document. `embed-fonts` turns glyphs into outlines: no web font, no KaTeX CSS.
+ratex-svg = { version = "0.1.16", features = ["embed-fonts"] }
+# Which face a glyph comes from, and which character of that face it is: the
+# renderer needs both to ask for the same glyph the typesetter chose.
+ratex-font = "0.1.16"
+# The same KaTeX faces, as bytes, for callers that draw the glyphs themselves.
+ratex-katex-fonts = "0.1.16"
+# Boolean operations on closed cubic paths.
+kurbo = "0.13"
+linesweeper = "0.3"
+
+[package.metadata.release]
+# Only the root package owns the release tag, changelog and host lock file.
+tag = false
+pre-release-replacements = []

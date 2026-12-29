@@ -4,6 +4,7 @@ use crate::{
     ir::Item,
     svg::{fmt, span},
 };
+use helixlang_figure::font as fonts;
 use std::{collections::HashMap, fmt::Write};
 use ttf_parser::OutlineBuilder;
 
@@ -55,8 +56,8 @@ impl Outlines {
         else {
             unreachable!()
         };
-        let file = face.outline_font(font, *cut)?;
-        let metrics = face.svg_font(font, *cut)?;
+        let file = fonts::outline_font(*face, font, *cut)?;
+        let metrics = fonts::svg_font(*face, font, *cut)?;
         let upm = f32::from(file.units_per_em());
         let scale = size / upm;
         let count = text.chars().count();
