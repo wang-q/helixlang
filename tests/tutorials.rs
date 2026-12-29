@@ -963,6 +963,63 @@ fn dna_backbones_alternate_in_front_of_the_base_pairs() {
 }
 
 #[test]
+fn dna_turn_bracket_aligns_with_two_troughs_and_encloses_ten_pairs() {
+    use geom::Seg::{Cubic, Line};
+
+    let fig = compile(include_str!("../docs/tutorials/dna-double-helix.hxs")).unwrap();
+    let mut troughs = Vec::new();
+    let mut centers = Vec::new();
+    let mut bracket = None;
+    let mut ticks = Vec::new();
+    for item in &fig.items {
+        let Some(path) = geom::resolve(item) else {
+            continue;
+        };
+        let Some(style) = item.style() else { continue };
+        match path.segs[..] {
+            [.., Cubic { p3, .. }]
+                if style.stroke.is_some_and(|c| c.hex() == "#264653")
+                    && p3.y == -100.0 =>
+            {
+                troughs.push(p3)
+            }
+            [Line { a, .. }] if style.width == 9.5 => centers.push(a.x),
+            [Line { a, .. }, Line { a: l, b: r }, Line { b, .. }] if !path.closed => {
+                bracket = Some([a, l, r, b])
+            }
+            [Line { a, b }] if a.y < -100.0 && a.x == b.x && b.y > a.y => {
+                ticks.push((a, b))
+            }
+            _ => {}
+        }
+    }
+    let [a, left, right, b] = bracket.expect("An upward bracket below the helix");
+    assert_eq!((a.x, left.x), (troughs[1].x, troughs[1].x));
+    assert_eq!((b.x, right.x), (troughs[2].x, troughs[2].x));
+    assert_eq!(left.y, right.y);
+    assert!(left.y < a.y && a.y == b.y && a.y < troughs[1].y);
+
+    // Each interval contains one base pair. The fifth tick separates two groups of five.
+    centers.dedup();
+    centers.retain(|x| (left.x..right.x).contains(x));
+    assert_eq!(centers.len(), 10);
+    assert_eq!(ticks.len(), 9);
+    let mut edges = vec![left.x];
+    for (i, &(base, tip)) in ticks.iter().enumerate() {
+        assert_eq!(base.y, left.y);
+        if i != 4 {
+            assert!(tip.y < ticks[4].1.y);
+        }
+        edges.push(base.x);
+    }
+    edges.push(right.x);
+    for (cell, x) in edges.windows(2).zip(centers) {
+        assert_eq!(cell[1] - cell[0], 34.0);
+        assert_eq!(x, (cell[0] + cell[1]) / 2.0);
+    }
+}
+
+#[test]
 fn nwr_tree_shows_taxa_and_internal_names() {
     let fig = compile(include_str!("../docs/tutorials/nwr-common.hxs")).unwrap();
     let svg = svg::to_svg(&fig);

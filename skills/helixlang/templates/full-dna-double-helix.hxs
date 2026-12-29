@@ -87,11 +87,21 @@ each [[1+@lag/2,"minor groove"],[2.5+@lag/2,"major groove"]] as [@u,@name] {
 draw line([@x,@height(@x/@pitch,0)-12],[@x,-145],style=@leader);
 draw text([@x,-163],"sugar-phosphate backbone",style=@note,size=25);
 
-options(stroke="#555555",width=2,arrow=tip("Bar",at="both",width=10)) as @dimension;
-draw line([@pitch,-145],[2*@pitch,-145],style=@dimension);
-draw text([1.5*@pitch,-169],
+// The second and third teal troughs fall exactly between adjacent base pairs.
+1.5*@pitch as @x0;
+@x0+@pitch as @x1;
+-@radius-12 as @top;
+-@radius-45 as @bottom;
+options(stroke="#555555",width=2) as @dimension;
+draw line([@x0,@top],[@x0,@bottom],[@x1,@bottom],[@x1,@top],style=@dimension);
+each range(1,@perTurn) as @i {
+    @x0+@i*@rise as @x;
+    draw line([@x,@bottom],[@x,@bottom+if(2*@i==@perTurn,13,7)],style=@dimension);
+}
+draw text([(@x0+@x1)/2,@bottom-24],
     fmt("one turn: %(:.1) nm, %() base pairs",@pitch/@nm,@perTurn),style=@label);
-draw line([@length+100,-@radius],[@length+100,@radius],style=@dimension);
+draw line([@length+100,-@radius],[@length+100,@radius],
+    style=@dimension,arrow=tip("Bar",at="both",width=10));
 draw text([@length+116,0],fmt("%() nm",2*@radius/@nm),anchor="west",style=@label);
 
 each [[@length/2-420,"A","T","adenine-thymine"],[@length/2+40,"G","C","guanine-cytosine"]]
