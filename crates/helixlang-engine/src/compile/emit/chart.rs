@@ -901,7 +901,6 @@ impl Compiler<'_> {
                 .ok_or_else(|| err(data, format!("Missing chart column `{field}`")))?;
             let column = word(&k)?;
             let values = columns
-                .0
                 .get(column)
                 .ok_or_else(|| err(&k, format!("Missing numeric column `{column}`")))?;
             Ok::<_, Diag>((k, values))

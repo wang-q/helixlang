@@ -71,7 +71,7 @@
 
 HelixLang 将声明式图稿 `.hxs` 编译成扁平 IR，支持 SVG、HTML、PDF、PNG 和终端字符输出。几何、字宽、行的摆放都来自文件自己的 `as` 绑定与调用方传入的数据；crate 不认识任何应用层，也没有窗口与 GPU。
 
-- 公式经 `math` 语句交给 ratex 引擎，排成路径，不依赖 TeX / KaTeX / 网页字体。
+- 公式经 `math` 语句交给内置公式引擎，排成路径，不依赖 TeX / KaTeX / 网页字体。
 - 字宽从 TTF 的 `head` / `hhea` / `cmap` / `hmtx` 里量，不模拟 kerning；找不到的字按 1em 估（ascii 0.55）。
 - 参考实现在 `ref/` 下各一份：PGF 3.1.12（`ref/pgf_3.1.12.tds/tex/generic/pgf/`）与 CeTZ 0.5.3（`ref/cetz-0.5.3/`）。
 - 手册第 13–17 章逐例的账在 `docs/design/09-chapter-account.md`；哪些跟、哪些不跟的理由在 `docs/DESIGN.md`。
@@ -80,7 +80,7 @@ HelixLang 将声明式图稿 `.hxs` 编译成扁平 IR，支持 SVG、HTML、PDF
 
 ```console
 $ cargo build
-$ cargo test --locked                           # 在仓库根目录跑三个包
+$ cargo test --locked                           # 在仓库根目录跑六个包
 $ cargo test --locked -p helixlang-engine       # 只测编译包
 $ cargo fmt --all && cargo clippy --locked --workspace --all-targets -- -D warnings
 $ cargo run --bin hxs -- figures/tree.hxs -o out/tree.svg
@@ -116,10 +116,12 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 数据流：`.hxs` → `vars`（带类型的输入）→ `parse`（含 HelixExpr 求值） → `compile` → `ir` → `svg` / `pdf` / `png` / `terminal`（HTML 是 SVG 的页面外壳）。
 
-[工作区](docs/design/21-crate-split.md)有三个包。以下 `src/` 和 `tests/` 相对于所在包。
+[工作区](docs/design/22-native-math.md)有六个包。以下 `src/` 和 `tests/` 相对于所在包。
 
 - 根包 `helixlang` 的 `src/lib.rs` 保留公开路径，`src/compile/` 把调用参数与 PNG 支持情况传给编译包。`src/chart.rs` 提供图表接口，`src/render/` 写出 SVG、HTML、PDF、PNG 与终端字符，`src/bin/hxs.rs` 是命令行。
-- `crates/helixlang-engine/` 的 `src/syntax/` 处理 AST、宿主输入、指令解析与图元值，`src/compile/` 将 AST 编成 IR，入口与共享状态在 `mod.rs`，分工见[源码的分工](docs/DESIGN.md#源码的分工)。`src/data/` 读 Newick 与 TSV，`src/tree/` 排树，`src/text/math.rs` 排公式，`library/` 保存内置 HXS 库。公共表达式由 `helixexpr` 解析和求值，按 `docs/maintenance/README.md` 核对版本，宿主联测见 `docs/maintenance/helixexpr.md`。
+- `crates/helixlang-engine/` 的 `src/compile/` 将 AST 编成 IR，入口与共享状态在 `mod.rs`，分工见[源码的分工](docs/DESIGN.md#源码的分工)。`src/data/` 读 Newick，`src/tree/` 排树。
+- `crates/helixlang-math-syntax/` 解析公式，`crates/helixlang-math/` 负责公式字体、排版、绘制部件与 SVG 片段。
+- `crates/helixlang-syntax/` 的 `src/syntax/` 处理 AST、宿主输入、指令解析、化学式与图元值，`src/table.rs` 读 TSV，`library/` 保存内置 HXS 库。公共表达式由 `helixexpr` 解析和求值，按 `docs/maintenance/README.md` 核对版本，宿主联测见 `docs/maintenance/helixexpr.md`。
 - `crates/helixlang-figure/` 的 `src/ir/` 定义扁平图元、样式与几何数据，纵坐标向上，单位为逻辑像素。`src/geometry/` 放路径几何、形状与锚点，`src/path/` 放箭头尖与路径记号，`src/bounds.rs` 和 `src/scatter.rs` 量绘制范围。`src/text/` 负责字体与富文本，`src/palette.rs` 与 `src/units.rs` 负责颜色名与长度换算。
 - 各包的 `tests/` 每条能力一个文件，分组见[测试文件的分组](docs/design/21-crate-split.md#测试文件的分组)。根包 `tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
 - `site/` 保存在线手册和画廊的页面源码。`tools/pages.py` 从 `docs/` 提取章节与带图示例，见[站点构建与核对](docs/maintenance/gallery.md#构建与核对)。

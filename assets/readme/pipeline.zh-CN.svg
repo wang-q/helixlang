@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="350" viewBox="0 0 1200 350" role="img" aria-labelledby="title desc">
   <title id="title">一份 .hxs 怎样变成一张图</title>
-  <desc id="desc">HXS 解析器用 HelixExpr 求值，生成绘图语句。编译器按字体文件量字宽，用 ratex 排公式，将语句编译成扁平 IR。写出端共用这份 IR。</desc>
+  <desc id="desc">HXS 解析器用 HelixExpr 求值，生成绘图语句。编译器按字体文件量字宽，排公式，将语句编译成扁平 IR。写出端共用这份 IR。</desc>
 
   <defs>
     <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
@@ -18,7 +18,7 @@
     <rect x="404" y="36" width="270" height="48" rx="12" fill="#0A1019" stroke="#B3D9FF" stroke-opacity="0.18"/>
     <text x="539" y="67" fill="#B8C4DB">字体的表 → 字宽</text>
     <rect x="734" y="36" width="270" height="48" rx="12" fill="#0A1019" stroke="#B3D9FF" stroke-opacity="0.18"/>
-    <text x="869" y="67" fill="#B8C4DB">ratex → 公式排成路径</text>
+    <text x="869" y="67" fill="#B8C4DB">math → 公式排成路径</text>
     <g stroke="#808CA6" stroke-width="1.4" fill="none" marker-end="url(#tip-dim)">
       <path d="M539 84C539 108 640 112 682 134"/>
       <path d="M869 84C869 108 768 112 726 134"/>

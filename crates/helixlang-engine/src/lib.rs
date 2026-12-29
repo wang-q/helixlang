@@ -1,24 +1,26 @@
 //! Compile HXS into resolved figures without linking output writers.
 //! The standalone entry points reject requests for raster scatter.
 
-mod chart;
+use helixlang_syntax::{chart, coordinates};
 mod compile;
-mod coordinates;
 mod data;
-mod syntax;
-mod text;
 pub mod tree;
 
 pub use compile::{
     DEFAULT_WORK_LIMIT, Execution, FileDiag, KEY_NAMES, PicCall, SourceMappedFigure,
     SourceOrigin,
 };
-pub use data::{newick, table};
+pub use data::newick;
 pub use helixexpr as expr;
 use helixlang_figure::{bounds, scatter};
 pub use helixlang_figure::{font, geom, ir, mark, palette, runs, shape, tips, units};
-pub use syntax::{ast, parse, vars};
-pub use text::math;
+pub use helixlang_syntax::table;
+pub use helixlang_syntax::{ast, vars};
+pub mod parse {
+    pub(crate) use helixlang_syntax::compiler::*;
+    pub use helixlang_syntax::parse::{SiteWork, WorkProfile, parse_subset, parse_with};
+}
+pub use helixlang_math as math;
 
 pub use compile::{Library, Options};
 
@@ -89,14 +91,21 @@ pub mod test_support {
         chains::structures_from_text, ethane_isopropanol_and_fused_rings,
     };
     pub mod registry {
-        pub use crate::parse::registry::{
+        pub use helixlang_syntax::registry::{
             arity, constructors, host_functions, named_arguments, words,
         };
     }
 
     pub fn bundled_source(path: &str) -> Option<&'static str> {
-        crate::parse::imports::LIBRARIES
+        helixlang_syntax::LIBRARIES
             .iter()
             .find_map(|&(name, source)| (name == path).then_some(source))
     }
 }
+
+#[cfg(test)]
+mod bundled;
+#[cfg(test)]
+mod libraries;
+#[cfg(test)]
+mod parsed;

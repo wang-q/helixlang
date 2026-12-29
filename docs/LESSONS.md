@@ -15,7 +15,7 @@ draw @plot:geom:barred("warm",6,2);
 draw @local:barred("warm",6,2) | with(at=[30,0]);
 ```
 
-把[标记实现](../crates/helixlang-engine/library/geom/marks.hxs)保存为同目录的 `plot.hxs`，只改横线颜色。这个文件直接返回 `barred`，内置入口把它放在 `geom` 里。左侧圆应保留原色横线，右侧圆应使用新颜色。用 `--profile` 区分 `std:geom/marks.hxs` 和 `plot.hxs`。
+把[标记实现](../crates/helixlang-syntax/library/geom/marks.hxs)保存为同目录的 `plot.hxs`，只改横线颜色。这个文件直接返回 `barred`，内置入口把它放在 `geom` 里。左侧圆应保留原色横线，右侧圆应使用新颜色。用 `--profile` 区分 `std:geom/marks.hxs` 和 `plot.hxs`。
 
 入口和各库都按导入路径选取来源。同目录文件写 `./dot.hxs`，[虚拟文件表](INTEGRATIONS.md#多文件图稿)的键仍写 `dot.hxs`。
 要固定库的版本，可保留对应的编译器，或将库和依赖一起存入项目，把指向副本的导入都改成相对路径。
@@ -118,7 +118,7 @@ draw concat(chart([0,0],[200,120]),[["items",@items]]);
 
 在[面积堆叠](INTEGRATIONS.md#面积堆叠)中取 16 组各 1,024 项的非负数，用 `--work-limit 1000000` 核对。逐项做下面两次检查时，求累计量成功，改求各层比例时在生成第 10 个 `options` 时超限。此处只把三列装进一组，前面各行的工作也从这一份额度扣除。
 
-用[规模对照](maintenance/data-graphics.md#累计层数和取值个数)的图稿复测。把 `crates/helixlang-engine/library/` 复制到图稿旁，改用 `import("./library/plot.hxs")`，在副本的 `position/areas.hxs` 中替换检查语句。
+用[规模对照](maintenance/data-graphics.md#累计层数和取值个数)的图稿复测。把 `crates/helixlang-syntax/library/` 复制到图稿旁，改用 `import("./library/plot.hxs")`，在副本的 `position/areas.hxs` 中替换检查语句。
 从 `--profile` 读取 `visits` 和 `exclusive`。完整出图时，生成端点选项只执行 16 次，检查每项读数的表达式执行 16,384 次。先分开检查新读数和相加后的端点。
 
 ```hxs
@@ -138,7 +138,7 @@ filter([@a+@y],v => is_finite(@v) and @y>=0) as [@top];
 
 用 `filter([@v],条件) as [@value]` 检查输入，条件为假时留下空数组。随后报错的位置是 `[@value]`，调用方看不到要求的范围。
 在能说明输入条件的地方用 [`fail`](spec/diagnostics.md#函数与回调)。例如 `if(is_finite(@v),@v,fail("Expected a finite reading"))` 只在条件为假时生成错误。
-检查一列数时，先核对整列。失败后才在原数组中找第一个坏值，报告从 1 开始的项号。若先去重、排序或删行，项号就无法对回输入。见[数值轴](../crates/helixlang-engine/library/scale/axis.hxs)和[分位数](../crates/helixlang-engine/library/stat/distribution.hxs)。
+检查一列数时，先核对整列。失败后才在原数组中找第一个坏值，报告从 1 开始的项号。若先去重、排序或删行，项号就无法对回输入。见[数值轴](../crates/helixlang-syntax/library/scale/axis.hxs)和[分位数](../crates/helixlang-syntax/library/stat/distribution.hxs)。
 
 ### 一条曲线能画，增加人数表后超限
 
@@ -254,7 +254,7 @@ import("plot.hxs") as @plot;
 若把第二项也写成 `9007199254740993.0`，读入时它就与第一项相等，预测网格不再严格递增。
 [换序测试](maintenance/large-data-graphics.md#换序和工作额度)固定预测网格，成对调换样本，检查首行改变后结果是否一致。
 
-库中需要小差值时，使用[保留低位的减法](../crates/helixlang-engine/library/data/difference.hxs)。
+库中需要小差值时，使用[保留低位的减法](../crates/helixlang-syntax/library/data/difference.hxs)。
 `float(x-origin)` 的减法只要有一项是浮点数，另一项就可能先丢掉低位。
 原点很大时，用 `linear_bands` 的 `fit` 取预测值，避免用已经舍入的斜率和截距重建。
 

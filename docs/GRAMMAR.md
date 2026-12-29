@@ -22,16 +22,16 @@
   → compile             解析图形名、坐标和样式，写出 IR
 ```
 
-这些模块在 [crates/helixlang-engine/src/syntax/parse/](../crates/helixlang-engine/src/syntax/parse/) 下。`parse::parse_with`
+这些模块在 [crates/helixlang-syntax/src/syntax/parse/](../crates/helixlang-syntax/src/syntax/parse/) 下。`parse::parse_with`
 接收原文、`&Vars` 和 `&Font`，返回原图稿行号下的 `Vec<Stmt>`。
 `parse::parse_subset` 使用内置字体和空的外部输入。编译器通过 `parse::prepare` 等入口
 同时取得程序返回值、顶层绑定、原始输入和行号映射。没有绘图原文时跳过绘图文法。
-`crates/helixlang-engine/src/syntax/vars/` 提供输入转换和标签格式。
+`crates/helixlang-syntax/src/syntax/vars/` 提供输入转换和标签格式。
 
 ### 静态导入与入口正文
 
 单源码入口用 `Drawing::import_start` 检查开头的两个记号 `import` 和 `(`，遇到导入时由
-[`imports::standalone`](../crates/helixlang-engine/src/syntax/parse/imports.rs)加载内置库。
+[`imports::standalone`](../crates/helixlang-syntax/src/syntax/parse/imports.rs)加载内置库。
 [多文件入口](../crates/helixlang-engine/src/compile/files.rs)先读取导入声明，项目文件由文件表或加载器提供。
 没有导入声明时，两种入口都用 `Drawing::run_plain` 读取整份图稿。
 
@@ -57,7 +57,7 @@
 结果表达式一直写到文件末尾。语句可以跨行或同行连写。绘图块的右花括号后可加一个分号。
 `Drawing::split` 在原文中处理这个分号，单独或连续的分号会报错。
 
-`crates/helixlang-engine/src/syntax/ast.rs` 的 `STATEMENTS` 列出绘图指令。`CONSTRUCTORS` 列出可生成图元的函数。
+`crates/helixlang-syntax/src/syntax/ast.rs` 的 `STATEMENTS` 列出绘图指令。`CONSTRUCTORS` 列出可生成图元的函数。
 两类名字与 `Stmt` 变体的对应关系见[规范 §2.2](HELIXLANG.md#22-语句)。
 `Drawing::starts_expression` 先识别形参和表达式起始记号。名字后跟 `:` 时，将全名调用和函数值都交给 HelixExpr。
 四条指令后面的圆括号可以给参数分组。
@@ -76,7 +76,7 @@
 记为一段。同层各段的原文范围一起交给 `Source::sequence_in`，按一个程序检查调用、绑定输入和计算工作量。
 `Expression::declarations` 给出各段新增和替换的名字以及已知的函数参数个数。
 `Program::eval_segments_in` 依次给出这些名字的值，最后一段还可给出程序返回值。
-纯计算文件用 `Program::eval_bindings_in` 一次取得结果和绑定。两者都由 [`Drawing::with_work`](../crates/helixlang-engine/src/syntax/parse/eval.rs) 传入额度。
+纯计算文件用 `Program::eval_bindings_in` 一次取得结果和绑定。两者都由 [`Drawing::with_work`](../crates/helixlang-syntax/src/syntax/parse/eval.rs) 传入额度。
 没有导入时，每次独立求值各用一份额度。
 
 直接读取绑定可以避免额外求值或增加数组深度。例如 `str:len(fmt("%(:999974)中中",0)) as @n;`
@@ -128,7 +128,7 @@
 `coordinates::point` 检查记录形状和实参，包括从宿主传入的记录。`coordinates::points` 先识别
 单个操作记录，再识别点列。文本只作为名字使用。名为 `a` 的图形可以在语句中写成 `"a"`，
 或在前面写 `"a" as @p;`，在点的位置引用 `@p`。数值点与延后解析的点共用
-`crates/helixlang-engine/src/coordinates.rs` 中的几何计算。各函数含义见[规范 §2.1](HELIXLANG.md#21-总体形状)。
+`crates/helixlang-syntax/src/coordinates.rs` 中的几何计算。各函数含义见[规范 §2.1](HELIXLANG.md#21-总体形状)。
 
 `graphic/paths.rs` 将 `line`、`spline` 和 `curve` 的点数组展开，保留单个点与走法。
 `line(@a,hv(@b),sine(@c))` 的两个走法各带一个终点，生成 `ast::Leg` 与坐标。
@@ -171,7 +171,7 @@ HelixExpr 检查位置参数的个数、顺序、命名参数的拼写与重复�
 读取数值列时转换为 `f64`，精度限制见[数值精度](spec/chart.md#数值精度)。
 
 字符串先按[公共转义规则](HELIXLANG.md#292-字符串插值与数字格式)解码。
-公式文字交给 ratex，树文字交给 Newick 解析器，普通文字在排版时解释富文本标记。
+公式文字交给内置公式解析器，树文字交给 Newick 解析器，普通文字在排版时解释富文本标记。
 例如 `q(\tan)` 把反斜杠和后三个字母交给公式引擎。
 
 ## 错误与恢复

@@ -76,7 +76,6 @@ C ABI，导出 `hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_compile
 内部使用，不承诺第三方 ABI 兼容。它的 `Cargo.toml` 用 `path = "../../../.."`
 依赖仓库根目录的库，所以 skill 在 `skills/helixlang/` 时可以原地构建；放在别处就改那一行。
 
-当前构建从 `wasm-bindgen` 导入 7 个函数，由 `ratex-svg` 经 `ratex-unicode-font`、`system-fonts` 和 `web-sys` 引入。
-`tools/render.mjs` 的 `stubs()` 提供模块实例化需要的函数。其中异步轮询和抛错入口会抛出异常，
-其余入口返回零或不做操作。依赖升级后若遇到 `LinkError`，用 `WebAssembly.Module.imports(module)`
-核对新模块的导入名和用途，更新 `stubs()` 后重新打包自检。
+当前模块没有导入项。画廊和 `tools/render.mjs` 直接实例化 WASM。
+升级依赖后用 `WebAssembly.Module.imports(module)` 检查导入表，重新打包后核对金样和独立安装。
+发行包中的 `MATH-LICENSES.txt` 收录公式源码、符号表和字体的许可与版权声明。

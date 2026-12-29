@@ -7,6 +7,7 @@ use crate::compile::resolve::coords::{At, Xf};
 use crate::compile::resolve::{
     group_count, isolated, named_region, path_count, place_count, ports, sloped_group,
 };
+use crate::compile::style::KeyExt;
 use crate::font::Font;
 use crate::geom;
 use crate::ir::P;

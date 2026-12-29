@@ -1,7 +1,7 @@
-//! Compare the native parser with RaTeX and reuse its labels in bond experiments.
+//! Reuse native chemistry labels in bond experiments.
 
-use crate::syntax::chem;
 use chem::{Formula, Part, formula_tex, tex};
+use helixlang_syntax::chem;
 
 #[cfg(test)]
 use crate::ir::MathPart;
@@ -34,7 +34,7 @@ fn labels_keep_the_selected_element_in_both_orders() {
             .unwrap()
             .1;
         println!("{source} {symbol} {x:.3}");
-        let rendered = typeset(&format!(r"\ce{{{source}}}"));
+        let rendered = typeset(&formula_tex(&formula));
         let anchors: Vec<_> = rendered
             .parts
             .iter()
@@ -47,7 +47,6 @@ fn labels_keep_the_selected_element_in_both_orders() {
         for ((_, left), right) in layout.iter().zip(anchors) {
             assert!((left - right).abs() < 0.001, "{source} {left} vs {right}");
         }
-        check_layout(source, &formula_tex(&formula));
     }
 }
 
@@ -97,51 +96,6 @@ fn measure(f: &Formula) -> Vec<(Range<usize>, f32)> {
     result
 }
 
-#[cfg(test)]
-fn check_layout(source: &str, explicit: &str) {
-    let a = typeset(&format!(r"\ce{{{source}}}"));
-    let b = typeset(explicit);
-    let close = |x: f32, y: f32| assert!((x - y).abs() < 0.001, "{source} {x} != {y}");
-    close(a.metrics.width, b.metrics.width);
-    close(a.metrics.ascent, b.metrics.ascent);
-    close(a.metrics.descent, b.metrics.descent);
-    let svg = |input: &str| {
-        math::fragment(input, 24., Rgba::rgb(0., 0., 0.), MathStyle::Display)
-            .unwrap()
-            .body
-    };
-    assert!(
-        svg(&format!(r"\ce{{{source}}}")) == svg(explicit),
-        "{source} SVG"
-    );
-    assert_eq!(a.parts.len(), b.parts.len(), "{source}");
-    for (p, q) in a.parts.iter().zip(&b.parts) {
-        match (p, q) {
-            (
-                MathPart::Glyph {
-                    at, ch, size, face, ..
-                },
-                MathPart::Glyph {
-                    at: t,
-                    ch: c,
-                    size: s,
-                    face: g,
-                    ..
-                },
-            ) => {
-                assert_eq!((ch, face), (c, g), "{source}");
-                close(at.x, t.x);
-                close(at.y, t.y);
-                close(*size, *s);
-            }
-            (MathPart::Path { cmds, .. }, MathPart::Path { cmds: other, .. }) => {
-                assert_eq!(cmds.len(), other.len())
-            }
-            _ => panic!("{source} unexpected parts {p:?} {q:?}"),
-        }
-    }
-}
-
 #[test]
 fn reaction_uses_the_same_labels() {
     for s in [
@@ -149,24 +103,21 @@ fn reaction_uses_the_same_labels() {
         "2H2 + O2 -> 2H2O",
         "CH3COOH + NaOH -> CH3COONa + H2O",
     ] {
-        check_layout(s, &chem::latex(s).unwrap());
+        assert!(!typeset(&chem::latex(s).unwrap()).parts.is_empty());
     }
     let bad = "H2 + O2 -> 2Ca(OH2";
     assert_eq!(chem::latex(bad).unwrap_err().0, bad.find('(').unwrap());
 }
 
 #[test]
-fn chemical_typesetting_items_do_not_identify_element_occurrences() {
-    use ratex_parser::mhchem::{ParserCtx, data};
-    let ctx = ParserCtx { data: data() };
-    for (s, items, elements) in [
-        ("CH3", 1, 2),
-        ("H3C", 2, 2),
-        ("Cl", 1, 1),
-        ("CH3COOH", 2, 6),
-        ("Ca(OH)2", 2, 3),
+fn element_occurrences_are_kept_separate() {
+    for (s, elements) in [
+        ("CH3", 2),
+        ("H3C", 2),
+        ("Cl", 1),
+        ("CH3COOH", 6),
+        ("Ca(OH)2", 3),
     ] {
-        assert_eq!(ctx.go(s, "ce").unwrap().len(), items, "{s}");
         assert_eq!(measure(&parse(s).unwrap()).len(), elements, "{s}");
     }
 }

@@ -2,10 +2,10 @@
 
 mod ink;
 mod keys;
-mod names;
+pub(super) use keys::KeyExt;
 
+pub use helixlang_syntax::KEY_NAMES;
 pub(super) use ink::apply_style_keys;
-pub use names::KEY_NAMES;
 
 use crate::ast::{Coord, Diag, Key, Value, nearest};
 use crate::compile::Compiler;

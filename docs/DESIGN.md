@@ -90,7 +90,7 @@ Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。�
 直接拼接源码会让同名绑定互相影响，宿主逐项注入函数则要求每个调用方自行组织依赖。
 [静态导入](spec/programs.md#静态导入)把依赖写在文件开头，执行前就能发现闭环和未使用的错误库。
 
-[绘图宿主](../crates/helixlang-engine/src/syntax/parse/imports.rs)用 `include_str!` 将 [`crates/helixlang-engine/library/`](../crates/helixlang-engine/library/) 中登记的 HXS 源码编进程序。
+[绘图宿主](../crates/helixlang-syntax/src/syntax/parse/imports.rs)用 `include_str!` 将 [`crates/helixlang-syntax/library/`](../crates/helixlang-syntax/library/) 中登记的 HXS 源码编进程序。
 若从安装目录读取库，单独复制程序就会缺少库文件。若把库函数改写成 Rust，还要在宿主中逐个登记函数、检查参数和报告错误。
 嵌入源码后，桌面只需发布一个可执行文件。桌面程序和 WASM 共用同一份实现，修改函数后重新构建即可。
 运行时不按工作目录、安装位置或环境变量搜索标准库。只有显式导入的库及其依赖参与求值。
@@ -117,7 +117,7 @@ HelixExpr 检查依赖图并保存闭包的定义环境。绘图宿主先绑定�
 
 ### 绘图标准库的分工
 
-图稿导入 [`plot.hxs`](../crates/helixlang-engine/library/plot.hxs) 一次，按函数的结果选[函数组](FUNCTIONS.md#绘图标准库)。
+图稿导入 [`plot.hxs`](../crates/helixlang-syntax/library/plot.hxs) 一次，按函数的结果选[函数组](FUNCTIONS.md#绘图标准库)。
 [图形指南](charts/README.md)按图种编排，[数据分析案例](topics/README.md)按数据来源组织。
 同一个统计结果可能用在几种图里，一幅图也常要用到几组函数。
 例如 `@plot:stat:boxplot` 根据样本计算箱线统计量，`@plot:geom:box` 接受已经换算好的五个位置。
@@ -134,7 +134,7 @@ HXS 用 `data` 整理行，用系列的列参数指定映射。`stat` 求统计�
 若把函数全放在入口的同一层，`grid` 既可能指等高线的采样网格，也可能指排面板。
 两者分别写 `@plot:stat:contour_grid` 和 `@plot:facet:grid`。
 
-源码按可共用的计算和校验拆分。比如 [扇形](../crates/helixlang-engine/library/coord/sectors.hxs)共用半径检查，
+源码按可共用的计算和校验拆分。比如 [扇形](../crates/helixlang-syntax/library/coord/sectors.hxs)共用半径检查，
 由入口把分角、面积换半径、绘制扇形分别交给 `coord`、`scale` 和 `geom`。
 新函数先找能复用其结果的调用处，按结果加入一组。只有另需源文件时才在宿主登记嵌入路径。
 公开函数和参数个数由[接口测试](../tests/standard_library.rs)同函数表核对。
@@ -145,7 +145,7 @@ HXS 用 `data` 整理行，用系列的列参数指定映射。`stat` 求统计�
 
 ### 点标记的边界
 
-[点标记](INTEGRATIONS.md#点标记)的公开函数由[同一份源码](../crates/helixlang-engine/library/geom/marks.hxs)定义。需要定制时，用相对路径导入项目自己的版本。
+[点标记](INTEGRATIONS.md#点标记)的公开函数由[同一份源码](../crates/helixlang-syntax/library/geom/marks.hxs)定义。需要定制时，用相对路径导入项目自己的版本。
 TikZ 的 `tikzlibraryplotmarks.code.tex` 加载整组 `plotmarks`。CeTZ 的 `src/lib.typ` 按用途引入模块，
 `src/lib/decorations.typ` 从两个实现文件选出公开名字。HXS 按用途组织文件，用末表达式选出公开函数。
 
@@ -171,11 +171,11 @@ HXS 每个系列共用一个标记。若以后需要逐行映射半径，先确�
 
 [箭头规格](spec/arrows.md)用 `tip` 构造。形状、角度和颜色等参数随表达式求值，
 `length=[0,3]` 一类相对尺寸还要等路径的线宽与双线芯宽确定后才能计算。
-[表达式宿主](../crates/helixlang-engine/src/syntax/parse/graphic/tip.rs)检查规格和数组，
+[表达式宿主](../crates/helixlang-syntax/src/syntax/parse/graphic/tip.rs)检查规格和数组，
 [路径模块](../crates/helixlang-figure/src/path/tips.rs)按每条路径的样式计算 `Tip`，各写出端共用这份结果。
 同一个规格可以交给多条路径，箭头专用的参数只在 `tip` 和修改它的 `with` 中有效。
 
-[路径记号](spec/arrows.md#路径上的记号)也由[表达式宿主](../crates/helixlang-engine/src/syntax/parse/graphic/mark.rs)检查。
+[路径记号](spec/arrows.md#路径上的记号)也由[表达式宿主](../crates/helixlang-syntax/src/syntax/parse/graphic/mark.rs)检查。
 `mark` 的 `at` 表示弧长比例，`distance` 表示从起点量取的弧长。两者分开，`at=1` 和 `distance=1`
 就能分别表示终点和距起点一个逻辑像素的位置。放置记号时才知道路径全长，
 同一枚记号可以在不同长度的路径上复用。
@@ -265,13 +265,13 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 [编译入口](../src/compile/mod.rs)把宿主输入、求值额度和根包是否支持 PNG 传给编译包。
 命令行入口在 [`src/bin/hxs.rs`](../src/bin/hxs.rs)，图表接口和终端图表在 [`src/chart.rs`](../src/chart.rs)。
 
-下面的语法和编译目录都在[编译包](../crates/helixlang-engine/)中。
+下面的语法目录在 [HXS 语法包](../crates/helixlang-syntax/)中，编译目录在[编译包](../crates/helixlang-engine/)中。
 `src/syntax/vars/` 将宿主输入转换为表达式值。HelixExpr 对整份图稿分词，识别字符串和注释。
 `src/syntax/parse/` 的 `tokens.rs` 在这些记号上标出绘图分隔符和分组位置。
 `drawing.rs` 记录绑定的可见范围、每次循环的输入和原文位置。
 `drawing.rs` 展开 `each`，`grammar.rs` 读取其余指令，`slots.rs` 读取指令参数，`eval.rs` 调用 `helixlang::expr` 并提供绘图函数。
 `graphic/` 负责构造图元、应用选项和把 `draw` 的结果转换为 `ast::Stmt`。
-`coordinates.rs` 将表达式值转换为坐标，解析器和编译器共用[路径取点与坐标运算](../crates/helixlang-engine/src/coordinates.rs)。
+`coordinates.rs` 将表达式值转换为坐标，解析器和编译器共用[路径取点与坐标运算](../crates/helixlang-syntax/src/coordinates.rs)。
 间距和诊断分别在 `spacing.rs` 与 `diagnostic.rs`，调用位置映射在 `graphic/source.rs`。
 
 `src/compile/mod.rs` 按顺序调用 `declare`、`collect`、`emit_all`，收齐裁切范围后求画框。
@@ -291,8 +291,10 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 按路径取点，后一轮按绘制顺序输出。两轮的相对坐标起点和诊断处理各由调用处管理。
 组的斜放同样由两处共用 `resolve::sloped_group`。
 
-编译包的 `src/data/` 读 TSV 和 Newick，`src/tree/` 做树布局，`src/text/math.rs` 调 RaTeX 排公式。
-[内置库](../crates/helixlang-engine/library/)的源码和解析器一起打包。
+编译包的 `src/data/` 读 Newick，`src/tree/` 做树布局，[语法包的表格模块](../crates/helixlang-syntax/src/table.rs)读 TSV。
+[公式语法包](../crates/helixlang-math-syntax/)解析公式并检查命令和环境，
+[公式排版包](../crates/helixlang-math/)按字体度量排出绘制部件与 SVG 片段。
+[内置库](../crates/helixlang-syntax/library/)的源码和解析器一起打包。
 
 [图元包](../crates/helixlang-figure/)的 `src/geometry/` 放路径几何与形状锚点。`src/path/` 计算箭头与路径记号的尺寸和位置。
 `Tip` 与 `Place` 等供调用方读取的数据留在 `src/ir/`。`src/text/` 负责字体和富文本。
@@ -525,13 +527,13 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 等宽字的内置轮廓取自 Liberation Mono。三个字族各有正体、粗体、斜体和粗斜体四份子集，
 由[字体脚本](../tools/make_font_subset.py)生成，许可随[字体文件](../crates/helixlang-figure/assets/fonts/)保存。
 
-[公式引擎](../crates/helixlang-engine/src/text/math.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
+[公式引擎](../crates/helixlang-math/src/lib.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
 外部字号、颜色和诊断仍由宿主处理。嵌入 SVG 时优先读 `viewBox` 的四个数，
 无法取得有效范围时用布局的宽、高、深。缩放误差与斜体裁切见[公式的 SVG 写出](spec/rendering.md#公式和图案)。
 
-[`chem`](HELIXLANG.md#化学式与反应方程式) 在[读取化学式](../crates/helixlang-engine/src/syntax/chem.rs)时记录元素的源范围，再生成公式交给同一引擎。
+[`chem`](HELIXLANG.md#化学式与反应方程式) 在[读取化学式](../crates/helixlang-syntax/src/syntax/chem.rs)时记录元素的源范围，再生成公式交给同一引擎。
 例如 `CH3COOH` 中两个 C 的起点分别为字节 0 和 3。[接键实验](design/20-chemistry.md#共享解析实验)按源范围选取元素，
-避免从排版后的字形猜测元素归属。`math` 中的 `\ce` 仍由 RaTeX 解析。
+避免从排版后的字形猜测元素归属。核素的左侧上下标与物态前的间距由固定排版模板生成。
 
 ### 形状的测量与锚点
 
@@ -816,7 +818,7 @@ PGF 矩阵按原点对齐单元。原点可以在画框外，单看宽高无法�
 输入已经是[数值表](INTEGRATIONS.md#数值表的分箱)时，分箱直接借用列，取数不需要复制一份百万项的数组。
 若给数组计数追加求和列，一维求和调用和已有的 `bin_counts(table,column,edges)` 都会有三个参数，返回的结构却不同。
 另设 [`bin_sums`](spec/chart.md#分箱与核密度) 后，两个函数各自按参数个数区分数组和数值表。只求频数时仍只分配计数。
-同时求和时，每行只定位一次，更新计数并用[补偿求和](../crates/helixlang-engine/src/syntax/parse/statistics.rs)减小舍入误差。结果带回原箱界和首个负值的位置，避免误用另一组等长的箱界，或把同一箱里互相抵消的负数当作合法权重。
+同时求和时，每行只定位一次，更新计数并用[补偿求和](../crates/helixlang-syntax/src/syntax/parse/statistics.rs)减小舍入误差。结果带回原箱界和首个负值的位置，避免误用另一组等长的箱界，或把同一箱里互相抵消的负数当作合法权重。
 标准库[按箱换算](maintenance/hxs-libraries.md#从各箱总量求均值和占比)均值、占比和密度，同一份结果可以反复用于不同面板。
 
 [核密度函数](INTEGRATIONS.md#分箱与分布)返回的同一列密度可以画折线，也可用作小提琴轮廓的半宽。箱体接收五个位置，外部表给出的全距和从样本求出的围栏内须端可以共用画法。
@@ -833,14 +835,14 @@ PGF 矩阵按原点对齐单元。原点可以在画框外，单看宽高无法�
 归箱只需比较大小，箱宽、核密度和颜色插值还要求差。设 B 为 2⁵³，左端为整数 B+1，右端为浮点数 B+4。
 宽度应为 3，先把左端转换为双精度会得到宽度 4。[Rust 实现](../src/chart.rs)用 `i128` 求两个整数的差。
 整数与浮点数混合时，先算双精度差，再补回整数转换时舍去的部分。
-[HXS 库](../crates/helixlang-engine/library/data/difference.hxs)把不能精确转换的整数分成 1024 的倍数和有符号余数。
+[HXS 库](../crates/helixlang-syntax/library/data/difference.hxs)把不能精确转换的整数分成 1024 的倍数和有符号余数。
 在有符号 64 位范围内，高位部分至多需要 53 个二进制有效位。用双精度求高位之差再加余数之差，也能避免两个整数直接相减溢出。
 
 两端异号时，有限的读数也可能相差超过双精度上限。例如从 −10³⁰⁸ 到 10³⁰⁸，零值仍在正中。
-[列缩放](../crates/helixlang-engine/library/stat/comparison.hxs)和[等高线插值](../crates/helixlang-engine/library/stat/contours.hxs)只取比例，
+[列缩放](../crates/helixlang-syntax/library/stat/comparison.hxs)和[等高线插值](../crates/helixlang-syntax/library/stat/contours.hxs)只取比例，
 跨度溢出时先将两端和查询值各减半再求差。配对测量要返回差值本身，差值非有限时直接报错。
 
-[箱线统计](../crates/helixlang-engine/library/stat/distribution.hxs)在相邻的大数附近用相对位置求围栏，再按原观测判定离群。
+[箱线统计](../crates/helixlang-syntax/library/stat/distribution.hxs)在相邻的大数附近用相对位置求围栏，再按原观测判定离群。
 若用已经舍入的绝对箱沿反推围栏，平移一组观测就可能改变离群点。小样本的须端也在统计时确定。
 绘制函数若重排五个位置，会把错误的须端当作箱沿，手填的逆序五数也无法查出。
 
@@ -885,12 +887,12 @@ PGF 矩阵按原点对齐单元。原点可以在画框外，单看宽高无法�
 [向量](INTEGRATIONS.md#向量与标量场)的两个分量共用比例 k，从 (x,y) 指向 (x+ku,y+kv)。分开缩放会改变方向。
 风羽的杆指向来向，正北为零，顺时针量角。图稿从横向正轴逆时针量角，角度为 90° 减去来向角。
 
-[等高线与填色](../crates/helixlang-engine/library/stat/contours.hxs)共用分片线性插值。每格沿左下到右上的对角线分成两个三角形。
+[等高线与填色](../crates/helixlang-syntax/library/stat/contours.hxs)共用分片线性插值。每格沿左下到右上的对角线分成两个三角形。
 沿读数从 a 到 b 的边，水平 h 的交点比例为 (h−a)/(b−a)。线与相邻色块用相同的交点，跨片重合的线段只画一次。
 在[鞍点](charts/contours.md#鞍点处的两条线)换一条对角线会改变线段的连接方式。
 
 [交集矩阵](charts/sets.md)先按成员归属计数，圆的位置只用于区分集合。
-[流量布局](../crates/helixlang-engine/library/layout/flows.hxs)先分配各节点的容量，再按输入次序为每条边分配两端的区间。
+[流量布局](../crates/helixlang-syntax/library/layout/flows.hxs)先分配各节点的容量，再按输入次序为每条边分配两端的区间。
 桑基图取流入、流出中的较大值。每列扣除间隙，用剩余高度除以该列总容量。各列共用所得比例的最小值，同一条带在两端等宽。
 和弦图将流入和流出相加分配圆周，每条边的两端各占一段等角宽的弧。往返边可以分别画在圆内，在桑基图中则无法按前驱分列。
 
@@ -907,7 +909,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 ### 三维投影与遮挡
 
-`project` 接收三维点列。[投影器](../crates/helixlang-engine/src/syntax/parse/project.rs)先旋转、裁剪和投影，
+`project` 接收三维点列。[投影器](../crates/helixlang-syntax/src/syntax/parse/project.rs)先旋转、裁剪和投影，
 再把点、折线、凸面和文字展开为二维图元，沿用已有的样式、分组和文字排版。
 输入点和二维结果用单精度，旋转与裁剪用双精度。裁剪产生的各段保留原对象的行号。
 
@@ -946,7 +948,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 [返回值与图形输出](spec/output.md)规定各格式的尺寸、字体要求和失败条件。
 
-[`svg` 构造函数](spec/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `crates/helixlang-engine/src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
+[`svg` 构造函数](spec/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `crates/helixlang-syntax/src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
 
 [原生 PDF 写出端](../src/render/pdf/mod.rs)直接读 `Figure`。`pdf-writer` 负责对象、内容流和交叉引用表。
 各格式共用布局、取点和裁短的结果。写出复合路径时保留各子路径的起点。

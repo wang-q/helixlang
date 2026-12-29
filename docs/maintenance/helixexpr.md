@@ -163,7 +163,7 @@ $ cargo build --locked --release --manifest-path skills/helixlang/maintain/wasm/
 | `window([1,2],1,1,step=1)` | 报错 | 报错 | 报错 |
 | `circle([0,0],1,fil="bg")` | 报错 | 报错 | 报错 |
 
-`point` 的第二个位置参数与 `name`、`text` 的第二个位置参数与 `text`、`grid` 的第三个位置参数与 `step` 都与第二行相同。HelixExpr 在解析调用时能看见两个同名键，也认识内置的 `window`。绘图函数的位置参数与字段名之间的对应关系由 [Graphic::set](../../crates/helixlang-engine/src/syntax/parse/graphic/options.rs) 在调用时检查。
+`point` 的第二个位置参数与 `name`、`text` 的第二个位置参数与 `text`、`grid` 的第三个位置参数与 `step` 都与第二行相同。HelixExpr 在解析调用时能看见两个同名键，也认识内置的 `window`。绘图函数的位置参数与字段名之间的对应关系由 [Graphic::set](../../crates/helixlang-syntax/src/syntax/parse/graphic/options.rs) 在调用时检查。
 
 分别在 `circle([0,0],5,fil="warm")`、`circle([0,0],5) | with(fil="warm")` 和 `options(fil="warm")` 中拼错 `fill`。三处都报告 `UnknownName`，指向 `fil` 并建议 `fill`。在 `circle` 或 `with` 的同一次调用中写两次 `fill`，两处都报告 `Duplicate`，指向第二个键。
 

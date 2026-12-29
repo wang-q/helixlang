@@ -83,7 +83,7 @@
 | 消息 | 出处 | 说明 |
 | --- | --- | --- |
 | `Chemical notation at byte …` | [化学记号](spec/HELIXLANG.md#化学式与反应方程式) | 从求值后字符串的第 0 字节起定位。检查括号、电荷和分隔加号两边的空格 |
-| `Formula typesetting failed: …` | §6 | ratex 排不了这段 LaTeX（`\text{}`、`\color{}`、`\Huge`、括号不配对）。**没有自动改法**：要么把公式换成子集内的写法，要么拆成 `text` + `math` 两段 |
+| `Formula typesetting failed: …` | §6 | 内置引擎排不了这段 LaTeX（`\text{}`、`\color{}`、`\Huge`、括号不配对）。**没有自动改法**：要么把公式换成子集内的写法，要么拆成 `text` + `math` 两段 |
 | 图能编译、但位置不对 | — | 编译器不报。按「后画压先画」「坐标是算出来的」两条自查：先看 `layer`，再看是不是把 `hv` 与 `vh` 的方向弄反了 |
 | 花括号的尖朝错了一边 | — | `brace` 的尖默认朝起点到终点的左法向。用 `amplitude=-16` 换到另一侧。尖高不能为零 |
 

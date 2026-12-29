@@ -1,5 +1,6 @@
 """Build the release compiler and verify the standalone skill with that binary."""
 
+import math_notices
 import os
 from pathlib import Path
 import shutil
@@ -40,10 +41,12 @@ def package(tmp):
         shutil.rmtree(DIST)
     DIST.mkdir(parents=True)
     shutil.copyfile(wasm, DIST / wasm.name)
+    (DIST / math_notices.NAME).write_bytes(math_notices.notices())
     archive = DIST / "helixlang-skill.zip"
     with ZipFile(archive, "w", compression=ZIP_DEFLATED) as bundle:
         for path in tracked("skills/helixlang"):
             bundle.write(path, path.relative_to(SKILL.parent))
+        bundle.write(DIST / math_notices.NAME, f"helixlang/{math_notices.NAME}")
         bundle.write(wasm, "helixlang/bin/hxswasm.wasm")
 
     with ZipFile(archive) as bundle:

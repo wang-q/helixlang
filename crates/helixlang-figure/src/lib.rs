@@ -24,3 +24,7 @@ pub use ir::{
     Tips,
 };
 pub use shape::{ANCHORS, Shape, ShapeKind};
+
+mod base64;
+#[doc(hidden)]
+pub use base64::base64;

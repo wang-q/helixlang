@@ -1,0 +1,14 @@
+[package]
+name = "helixlang-math-syntax"
+description = "Mathematical notation and symbols for HelixLang"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[package.metadata.release]
+# Only the root package owns the release tag, changelog and host lock file.
+tag = false
+pre-release-replacements = []

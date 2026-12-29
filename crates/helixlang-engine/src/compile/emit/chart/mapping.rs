@@ -70,10 +70,8 @@ impl<'a> Columns<'a> {
         let values = if let Some(cols) = self.numeric {
             let name = word(k)?;
             Cow::Borrowed(
-                cols.0
-                    .get(name)
-                    .ok_or_else(|| err(k, format!("Missing numeric column `{name}`")))?
-                    .as_slice(),
+                cols.get(name)
+                    .ok_or_else(|| err(k, format!("Missing numeric column `{name}`")))?,
             )
         } else {
             Cow::Owned(column(k, self.rows, "", |v| {

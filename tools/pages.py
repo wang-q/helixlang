@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 
 import gallery
+import math_notices
 import package_wasm
 from figures import ILLUSTRATED, example_blocks, goldens
 from handbook import ROOT, chapters, validate_links
@@ -112,6 +113,7 @@ def main():
         wasm, skill = package_wasm.package(tmp)
         editor = PAGES / "gallery"
         shutil.copyfile(wasm, editor / wasm.name)
+        shutil.copyfile(wasm.parent / math_notices.NAME, editor / math_notices.NAME)
         # Version the shared entry points with the bundled compiler.
         version = hashlib.sha256(wasm.read_bytes()).hexdigest()[:16]
         for path in (PAGES / "index.html", editor / "illustrations.js"):

@@ -1,4 +1,5 @@
 """Build supported configurations and check dependencies of each workspace member."""
+import json
 import subprocess
 
 wasm = ["--manifest-path", "skills/helixlang/maintain/wasm/Cargo.toml",
@@ -16,11 +17,20 @@ def dependencies(options):
     packages = [line.split() for line in tree.splitlines() if line.strip()]
     names = {p[0] for p in packages}
     expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
-    if "helixexpr" not in names or "helixtsv" in names:
+    if ("helixexpr" not in names and "helixlang-math-syntax" not in options) or "helixtsv" in names:
         raise SystemExit(f"Expected HelixExpr without helixtsv for {options}")
     if "test-support" in tree:
         raise SystemExit(f"Compiler test fixtures enabled for {options}")
     return names
+
+
+for manifest in [[], wasm[:2]]:
+    graph = json.loads(subprocess.check_output([
+        "cargo", "metadata", "--locked", "--format-version", "1", "--all-features", *manifest,
+    ]))
+    old = [p["name"] for p in graph["packages"] if p["name"].startswith("ratex-")]
+    if old:
+        raise SystemExit(f"Unexpected RaTeX packages for {manifest}: {old}")
 
 
 for options, cli, raster in [
@@ -34,6 +44,8 @@ for options, cli, raster in [
         subprocess.run(["cargo", "check", "--locked", "--tests", *options], check=True)
     names = dependencies(options)
     for package, expected in [("helixlang-engine", True), ("helixlang-figure", True),
+                              ("helixlang-syntax", True), ("helixlang-math", True),
+                              ("helixlang-math-syntax", True),
                               ("clap", cli), ("terminal_size", cli), ("tiny-skia", raster),
                               ("png", raster), ("unicode-width", raster), ("flate2", raster)]:
         if (package in names) != expected:
@@ -41,12 +53,24 @@ for options, cli, raster in [
             raise SystemExit(f"{problem} dependency {package} for {options}")
 
 writers = {"helixlang", "clap", "terminal_size", "tiny-skia", "pdf-writer", "subsetter"}
-for package in ["helixlang-engine", "helixlang-figure"]:
+figure = {"helixlang-figure"}
+math_syntax = {"helixlang-math-syntax"}
+for package, siblings in [
+    ("helixlang-engine", figure | math_syntax | {"helixlang-math", "helixlang-syntax"}),
+    ("helixlang-syntax", figure),
+    ("helixlang-math", figure | math_syntax),
+    ("helixlang-figure", set()),
+    ("helixlang-math-syntax", set()),
+]:
     names = dependencies(["-p", package])
+    actual = {name for name in names if name.startswith("helixlang-")} - {package}
+    if actual != siblings:
+        raise SystemExit(f"Unexpected workspace graph for {package}: {sorted(actual)}")
     unexpected = names & writers
-    if package == "helixlang-figure":
-        unexpected.update(names & {"helixlang-engine", "kurbo", "linesweeper"})
-        unexpected.update(name for name in names if name.startswith("ratex-"))
+    if package != "helixlang-engine":
+        unexpected.update(names & {"kurbo", "linesweeper"})
+    if package == "helixlang-math-syntax":
+        unexpected.update(names - {package})
     if unexpected:
         raise SystemExit(f"Unexpected dependencies of {package}: {sorted(unexpected)}")
 

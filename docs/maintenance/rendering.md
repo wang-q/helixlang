@@ -50,7 +50,7 @@
 
 ### 写出与精度
 
-用 `git ls-files '*.hxs' ':!crates/helixlang-engine/library/**'` 取教程、图稿、技能模板和宿主测试输入。
+用 `git ls-files '*.hxs' ':!crates/helixlang-syntax/library/**'` 取教程、图稿、技能模板和宿主测试输入。
 同名 TSV 经 `table::read` 传入，`tests/expr_host/marker.hxs` 另传 `radius=5`。
 用内置字体将每份图稿分别交给 `compile_with`、`execute_with` 和 `compile_with_source_map`。
 

@@ -38,40 +38,10 @@ export function findWasm(explicit) {
   );
 }
 
-/**
- * The font dependencies pull in wasm-bindgen imports. The compiler exchanges
- * bytes with JS, so the reference bookkeeping uses no-op stubs. Surface any
- * unexpected async polling or explicit throw as an exception.
- */
-function stubs(getExports) {
-  const never = (name) => () => {
-    throw new Error(`wasm 调到了不该调的 wasm-bindgen shim：${name}`);
-  };
-  return {
-    __wbindgen_placeholder__: {
-      __wbindgen_describe: () => {},
-      __wbindgen_object_drop_ref: () => {},
-      __wbg___wbindgen_jspi_spawn_poll_30cbea9b93b9cd24: never('jspi_spawn_poll'),
-      __wbg___wbindgen_throw_4c88d8bf264fd984: (ptr, len) => {
-        const ex = getExports();
-        const msg = ex ? new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr, len)) : '';
-        throw new Error(`wasm 内部抛错：${msg}`);
-      },
-    },
-    __wbindgen_externref_xform__: {
-      __wbindgen_externref_statics_end: () => 0,
-      __wbindgen_externref_table_set_null: () => {},
-      __wbindgen_externref_table_grow: () => 0,
-    },
-  };
-}
-
 export async function loadCompiler(wasmPath) {
-  let exports = null;
   const path = findWasm(wasmPath);
-  const { instance } = await WebAssembly.instantiate(readFileSync(path), stubs(() => exports));
-  exports = instance.exports;
-  const ex = exports;
+  const { instance } = await WebAssembly.instantiate(readFileSync(path));
+  const ex = instance.exports;
   const enc = new TextEncoder();
   const dec = new TextDecoder();
 

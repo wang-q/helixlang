@@ -2,16 +2,21 @@
 
 ## Unreleased - ReleaseDate
 
-- Plan [in-tree math typesetting and the next workspace split](docs/design/22-native-math.md).
-  Record compatibility checks and prototype measurements for replacing all RaTeX crates.
+- Move [formula parsing and layout](docs/design/22-native-math.md) into
+  `helixlang-math-syntax` and `helixlang-math`. Remove all RaTeX dependencies
+  from native and WASM builds. Use `chem` for chemical notation. The mhchem
+  commands `\ce`, `\pu` and `\tripledash` are no longer accepted by `math`.
+- Move HXS parsing, evaluation, TSV input and bundled libraries to
+  `helixlang-syntax`. Run `cargo test --locked -p helixlang-syntax` to
+  check them independently of formula layout and the compiler.
 - Split [the workspace](docs/design/21-crate-split.md) into `helixlang-figure`,
   `helixlang-engine` and `helixlang`. Keep the existing `helixlang` API and `hxs` CLI.
   Group 194 integration test targets into 78 so changes require fewer links.
   Run `cargo test --locked -p helixlang-engine` to check the compiler on its own.
 - Draw [chemical formulas and reactions](docs/spec/text.md#化学式与反应方程式) with
   `chem` on their own or within a row or label. Report invalid chemical
-  notation at its byte offset. Existing `math` formulas still use RaTeX directly.
-- Compare shared formula parsing against RaTeX and test branches, multiple bonds and fused rings in the
+  notation at its byte offset.
+- Test shared formula parsing, branches, multiple bonds and fused rings in the
   [chemistry design experiment](docs/design/20-chemistry.md#共享解析实验).
 - Share one navigation bar across the handbook, gallery, editor and comparisons.
   Switching views keeps the current edit. Existing gallery links still work.

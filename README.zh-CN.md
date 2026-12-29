@@ -29,7 +29,7 @@
 HelixLang 在 [HelixExpr](https://github.com/wang-q/helixexpr) 上增加绘图函数和指令。
 一份 `.hxs` 程序可以只计算、只作图，也可以同时返回值和图形。
 命令行 `hxs` 和 Rust 库共用编译器，支持 SVG、HTML、PDF、PNG 和终端预览。
-公式由 [ratex](https://crates.io/crates/ratex-layout) 排版后写成路径。
+公式由 [内置公式引擎](crates/helixlang-math/) 排版后写成路径。
 
 ## 画一个圆并返回直径
 

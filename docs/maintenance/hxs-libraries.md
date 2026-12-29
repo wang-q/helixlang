@@ -57,7 +57,7 @@ $ cargo test --locked --test imports --test expr_work
 $ cargo test --locked --test cli project_
 ```
 
-[作用域测试](../../crates/helixlang-engine/src/syntax/parse/libraries.rs)分别检查无返回值、显式 `null`、私有绑定和错误位置。
+[作用域测试](../../crates/helixlang-syntax/src/syntax/parse/libraries.rs)分别检查无返回值、显式 `null`、私有绑定和错误位置。
 库中第一行是 `int('bad')`、第二行是绘图指令时，先报告第二行的语法错误。只写 `1 as @宽;` 时缺少返回值，诊断位于文件末尾的第 1 行第 9 列。
 
 | 输入 | 预期 |
@@ -103,7 +103,7 @@ $ hxs main.hxs --profile --work-limit 1000000
 
 ## 内置标准库与单文件发行
 
-桌面程序和 WASM 从[嵌入表](../../crates/helixlang-engine/src/syntax/parse/imports.rs)读取标准库。Linux 和 macOS 可在仓库根目录模拟[发行流程](../../.github/workflows/publish.yml)。
+桌面程序和 WASM 从[嵌入表](../../crates/helixlang-syntax/src/syntax/parse/imports.rs)读取标准库。Linux 和 macOS 可在仓库根目录模拟[发行流程](../../.github/workflows/publish.yml)。
 
 ```console
 $ cargo test --locked --test standard_library --test imports
@@ -113,13 +113,13 @@ $ python3 tools/check_release.py target/hxs-local.tar.gz
 ```
 
 [接口测试](../../tests/standard_library.rs)核对九组函数的 90 个字段、参数个数和两种导入方式的输出。
-[编译包测试](../../crates/helixlang-engine/src/syntax/parse/bundled.rs)核对磁盘与内置源码、未知库名的诊断和初始化次数。
+[语法包测试](../../crates/helixlang-syntax/src/syntax/parse/bundled.rs)核对磁盘与内置源码。[编译包测试](../../crates/helixlang-engine/src/bundled.rs)核对未知库名的诊断和初始化次数。
 同时导入 `plot.hxs` 与 `./plot.hxs` 时，宿主只读取项目副本。删除副本后，带 `./` 的导入应报错。
 
 | 交付物 | 核对方法 |
 | --- | --- |
-| [桌面归档](../../tools/check_release.py) | 只含 `hxs` 或 `hxs.exe`。解到空目录，检查四个圆、变宽线段的轮廓、堆叠面积的上沿和树图 PNG 的尺寸 |
-| [Cargo 源码包](README.md#发布前核对) | 编译包保留 [`library/plot.hxs`](../../crates/helixlang-engine/library/plot.hxs) 和各子目录的 HXS 源码，解包后重新编译并运行测试 |
+| [桌面归档](../../tools/check_release.py) | 含 `hxs` 或 `hxs.exe` 和 `MATH-LICENSES.txt`。解到空目录，检查四个圆、变宽线段的轮廓、堆叠面积的上沿和树图 PNG 的尺寸 |
+| [Cargo 源码包](README.md#发布前核对) | HXS 语法包保留 [`library/plot.hxs`](../../crates/helixlang-syntax/library/plot.hxs) 和各子目录的 HXS 源码，解包后重新编译并运行测试 |
 | [站点和独立技能包](gallery.md#构建与核对) | [工作线程测试](../../tools/test_gallery.mjs)对照 SVG、绘图来源和诊断。单文件传正文和数据，项目导入另传 `entry` 和 `files` |
 
 在 Firefox 和 Edge 中检查同名导入，再用同一工作线程运行[循环取函数](#循环取函数)的 1,024 点示例。循环内直接取字段应超限，改为循环外绑定后应得到 1,024 个圆。
@@ -133,7 +133,7 @@ $ python3 tools/check_release.py target/hxs-local.tar.gz
 ```python
 from pathlib import Path
 
-library = Path("crates/helixlang-engine/library")
+library = Path("crates/helixlang-syntax/library")
 for target in ("target/release/hxs", "target/wasm-dist/hxswasm.wasm"):
     binary = Path(target).read_bytes()
     for source in sorted(library.rglob("*.hxs")):
@@ -145,7 +145,7 @@ for target in ("target/release/hxs", "target/wasm-dist/hxswasm.wasm"):
 若把最后的 `1` 改为 `draw @a:geom:dot("warm",2); draw @b:geom:dot("cold",3);`，函数体中的表达式会执行两次。
 
 取[分组统计](../topics/groups.md#长表与样式表)的第一份图稿保存为 `panels.hxs`，执行 `hxs panels.hxs --data docs/topics/groups/groups.tsv --profile`。
-再把 `crates/helixlang-engine/library/` 的内容连同各子目录复制到图稿旁，只把导入名改为 `./plot.hxs`。两次都将五行输入展开为十行，取出两组，每个面板各有两条折线和两组散点。
+再把 `crates/helixlang-syntax/library/` 的内容连同各子目录复制到图稿旁，只把导入名改为 `./plot.hxs`。两次都将五行输入展开为十行，取出两组，每个面板各有两条折线和两组散点。
 
 两种来源均为 `budgets=1 charged=22212`，得到 115 个图元和 13,979 字节的 SVG。用 `cmp` 比较两份输出，内容相同。
 把样式表倒排后，图例的 `Signal +1` 排到 `Signal -1` 之前。
@@ -167,11 +167,11 @@ HelixExpr 的 `imports.rs` 在 `Plan::initialize` 初始化依赖。`eval.rs` �
 因此初始化费用只付一次，反复从 `@plot` 取字段的费用却会随点数增加。
 1,024 个点时，三种写法的 `unattributed` 依次为 985,196、86,060 和 4,140。循环外只绑定一次函数就能在网页额度内画完。
 另外 `function.rs` 的 `Frame::invoke` 会对局部槽位和定义环境计量。合并实现文件后要同时检查这一项。
-例如[位点布局](../../crates/helixlang-engine/library/layout/groups.hxs)在进入逐行计算前取出 `p_score`，
+例如[位点布局](../../crates/helixlang-syntax/library/layout/groups.hxs)在进入逐行计算前取出 `p_score`，
 [回归测试](../../crates/helixlang-engine/tests/manhattan.rs)用 8,192 个位点核对结果和额度。
 
 用[净度分区散点图](../charts/pie.md#在净度分区内错开)单独检查定义文件的大小。图中有 2,000 个点，每个点各为角度和半径调用一次 `jitter`。
-复制 `crates/helixlang-engine/library/` 的内容，用 `./plot.hxs` 导入项目副本。将 `position/` 下 `points`、`areas`、`labels` 三份源码的函数定义放进同一个文件，
+复制 `crates/helixlang-syntax/library/` 的内容，用 `./plot.hxs` 导入项目副本。将 `position/` 下 `points`、`areas`、`labels` 三份源码的函数定义放进同一个文件，
 在文件末尾用 `concat` 按上述顺序合并原来的三份返回值。将 `plot.hxs` 中 `position` 的值和 `layout/groups.hxs` 中 `@dots` 的来源改成这个文件。
 保持图稿中 `@jitter` 的绑定不变。三个文件分开时扣费 670,063，合并后为 910,107。
 单看两处 `jitter` 调用，`exclusive` 合计从 170,000 升到 410,000，每次多 60。交换三段定义的顺序，六种排列的扣费和 SVG 分别相同。
@@ -219,7 +219,7 @@ $ python3 tools/profile_gallery.py --compare out/gallery-before.json out/gallery
 
 运行 `cargo test --locked --test marks_library`。[回归测试](../../tests/marks_library.rs)从内置入口取得点标记，
 核对公开字段、私有绑定、错误位置和展开上限。两份[入口图稿](../INTEGRATIONS.md#点标记)与独立写出的内联图逐字节比较。
-将[库源码](../../crates/helixlang-engine/library/geom/marks.hxs)作为项目副本导入，只改横线颜色再恢复，普通放置、散点和图例须随之变化。分组统计另用原始行序和倒序表格各比一次。
+将[库源码](../../crates/helixlang-syntax/library/geom/marks.hxs)作为项目副本导入，只改横线颜色再恢复，普通放置、散点和图例须随之变化。分组统计另用原始行序和倒序表格各比一次。
 
 在[点标记示例](../INTEGRATIONS.md#点标记)的散点图中只改 `barred` 的第三个参数。下表读取 SVG 中图例圆心、横线端点和文字起点的横坐标。两个样本中心始终为 (0,0) 和 (200,100)。
 
@@ -259,7 +259,7 @@ $ python3 tools/profile_gallery.py --compare out/gallery-before.json out/gallery
 ## 表格库验收
 
 运行 `cargo test --locked --test table_library --test bars --test grouped_series`。
-[`data:rows`](../../crates/helixlang-engine/library/data/rows.hxs)用 `group_by` 检查列名是否为文本，按首次出现的次序取出各组，每组须能解构成 `[@unique_column]`。
+[`data:rows`](../../crates/helixlang-syntax/library/data/rows.hxs)用 `group_by` 检查列名是否为文本，按首次出现的次序取出各组，每组须能解构成 `[@unique_column]`。
 重名时诊断指向这一处解构，给出组序号。列名通过检查后，`zip_strict` 将每行与表头配对。长行和短行的诊断都给出列数和本行项数，外层 `map` 给出从 1 开始的行号。
 
 [字母频率](../charts/bar.md#保留最短的柱)从图稿和 `letters.tsv` 分别取得 26 行。两次编译的 SVG 均为 12,378 字节，逐字节相同。
@@ -367,9 +367,9 @@ cargo test --locked --release --test columns --test groups_library --test areas 
 | 图表编译 | 已求值的系列、轴选项、字体、绘图区 | 位置范围、刻度、图例与扁平图元 | 业务分类、统计口径 |
 | 写出端 | 已定位的图元 | SVG、PDF、PNG 或终端表示 | 分组、数据位置和图例次序 |
 
-增加[绘图函数](../DESIGN.md#绘图标准库的分工)时，先用独立调用和真实图稿核对参数、返回值、边界与错误位置。将函数加入相应源码，用 [`plot.hxs`](../../crates/helixlang-engine/library/plot.hxs) 的末表达式选择公开的组和字段。
+增加[绘图函数](../DESIGN.md#绘图标准库的分工)时，先用独立调用和真实图稿核对参数、返回值、边界与错误位置。将函数加入相应源码，用 [`plot.hxs`](../../crates/helixlang-syntax/library/plot.hxs) 的末表达式选择公开的组和字段。
 同步[函数表](../FUNCTIONS.md#绘图标准库)和[接口测试](../../tests/standard_library.rs)。在函数表的「结果」列链接对应用法，在「图例」列链接到有图的小节。
-若另建文件，在[嵌入表](../../crates/helixlang-engine/src/syntax/parse/imports.rs)的 `LIBRARIES` 中用 `bundled!` 登记一次路径。内置文件彼此使用[相对路径](../spec/programs.md#静态导入)，只从嵌入表读取。各平台共用这张表。
+若另建文件，在[嵌入表](../../crates/helixlang-syntax/src/syntax/parse/imports.rs)的 `LIBRARIES` 中用 `bundled!` 登记一次路径。内置文件彼此使用[相对路径](../spec/programs.md#静态导入)，只从嵌入表读取。各平台共用这张表。
 按[单文件发行检查](#内置标准库与单文件发行)重建源码包、桌面程序和 WASM。用同一份入口在不提供库文件的条件下核对[各宿主的结果和诊断](data-graphics.md#分层图的跨宿主与跨格式验收)。
 
 若函数只处理行和样式，先在 HXS 里验证。通用表运算超限时，单独提取输入、期望值和扣费记录，再查 HelixExpr。
@@ -439,7 +439,7 @@ cargo test --locked --release --test columns --test groups_library --test areas 
 
 ### 按源码位置核对扣费
 
-[项目入口](../../crates/helixlang-engine/src/syntax/parse/imports.rs)共享额度，[普通求值](../../crates/helixlang-engine/src/syntax/parse/eval.rs)逐次汇总独立额度。核对开启和关闭报告时的图形、返回值和退出状态。初始化失败、跨文件调用和超限时都要保留首错和调用链，读取统计时不重复执行输入。
+[项目入口](../../crates/helixlang-syntax/src/syntax/parse/imports.rs)共享额度，[普通求值](../../crates/helixlang-syntax/src/syntax/parse/eval.rs)逐次汇总独立额度。核对开启和关闭报告时的图形、返回值和退出状态。初始化失败、跨文件调用和超限时都要保留首错和调用链，读取统计时不重复执行输入。
 
 原生默认额度下的 [`--profile` 报告](../spec/output.md#求值工作量)可以比较图形相同的两种写法。将 [H01](../HXS-STYLE.md#h01-先构造系列再放入新图表) 的两段图稿分别保存为 `out/scale/append.hxs` 和 `out/scale/batch.hxs`。只替换第一行的系列数，每条折线仍有八个点。
 

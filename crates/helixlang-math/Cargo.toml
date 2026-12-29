@@ -1,0 +1,19 @@
+[package]
+name = "helixlang-math"
+description = "Formula layout and glyph outlines for HelixLang"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+helixlang-figure.workspace = true
+helixlang-math-syntax.workspace = true
+ttf-parser.workspace = true
+
+[package.metadata.release]
+# Only the root package owns the release tag, changelog and host lock file.
+tag = false
+pre-release-replacements = []

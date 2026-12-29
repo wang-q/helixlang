@@ -1,6 +1,7 @@
 //! Baseline layout shared by prose, formulas, labels and rows.
 
 use crate::ast::{Diag, RowPiece, Stmt};
+use crate::compile::style::KeyExt;
 use crate::compile::{Compiler, resolve::coords::Xf, style::Keys};
 use crate::font::{Face, Font};
 use crate::ir::{Anchor, Item, MathStyle, P, Rgba};

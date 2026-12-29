@@ -98,7 +98,7 @@ SVG、PDF 与 PNG 写出时按标记的外沿检查它是否可能进入裁切�
 
 ### 图稿输入与顶层绑定
 
-把原文、`&Vars` 和 `&Font` 交给 [`parse::parse_with`](../crates/helixlang-engine/src/syntax/parse/mod.rs) 可以取得带行号的 `Vec<Stmt>`。
+把原文、`&Vars` 和 `&Font` 交给 [`parse::parse_with`](../crates/helixlang-syntax/src/syntax/parse/mod.rs) 可以取得带行号的 `Vec<Stmt>`。
 没有外部变量且使用内置字体时可用 `parse::parse_subset`。两者都在解析时计算绑定与参数。
 只对公共表达式求值时，依次使用 `helixlang::expr::parse`、`bind` 和 `eval`。绘图函数由图稿入口注册。
 
@@ -212,7 +212,7 @@ WASM 的 `hxs_compile` 和 `hxs_compile_traced` 直接接受使用标准库的�
 ### 点标记
 
 下面两个函数都返回以局部原点为圆心的匿名组，长度用逻辑像素。
-如需自定样式，可以把[函数定义](../crates/helixlang-engine/library/geom/marks.hxs)复制到图稿目录，改用 `import("./marks.hxs") as @marks;`。
+如需自定样式，可以把[函数定义](../crates/helixlang-syntax/library/geom/marks.hxs)复制到图稿目录，改用 `import("./marks.hxs") as @marks;`。
 这份项目文件直接给出 `@marks:dot` 和 `@marks:barred`，另用 `@plot` 保留内置版本。
 
 | 调用 | 参数 | 画出的内容 |

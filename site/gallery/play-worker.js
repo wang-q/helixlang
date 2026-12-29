@@ -14,16 +14,7 @@ self.onmessage = function (event) {
 };
 
 function instantiate(module) {
-  // These imports are pulled in by a transitive dependency. The compiler ABI
-  // used here never calls the JavaScript interop paths.
-  var stub = function () { return 0; };
-  var ns = function () {
-    return new Proxy({}, { get: function () { return stub; } });
-  };
-  WebAssembly.instantiate(module, {
-    __wbindgen_placeholder__: ns(),
-    __wbindgen_externref_xform__: ns()
-  }).then(function (instance) {
+  WebAssembly.instantiate(module).then(function (instance) {
     wasm = instance.exports;
     self.postMessage({ type: "ready" });
   }).catch(function (error) {

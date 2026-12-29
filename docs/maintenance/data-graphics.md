@@ -684,7 +684,7 @@ draw line([-10,100],[310,100],stroke="text",dash="dotted");
 
 运行 `cargo test --locked --test distributions`，先核对[四项样本](../LESSONS.md#四个样本的须端落在箱内)的两种须端。再用 [Morley 表](../charts/boxes.md#每次实验只取四项)每组前四项检查，第 3 组下须为 875，第 4 组上须为 837.5。
 
-改动[分位数实现](../../crates/helixlang-engine/library/stat/distribution.hxs)时，可以在自动测试之外用有理数独立复算。对已排序的 n 项样本，将 `(n−1) × k` 除以 4，商为 i，余数为 r，k 分别取 1、2、3。
+改动[分位数实现](../../crates/helixlang-syntax/library/stat/distribution.hxs)时，可以在自动测试之外用有理数独立复算。对已排序的 n 项样本，将 `(n−1) × k` 除以 4，商为 i，余数为 r，k 分别取 1、2、3。
 下标从 0 起算，r 为零时直接取第 i 项，否则对第 i 和 i+1 项分别给权重 (4−r)/4 和 r/4。按[箱线统计](../INTEGRATIONS.md#分箱与分布)求围栏，保留恰落在围栏上的项，逐项比较离群值和重复次数。
 
 | 复算输入 | 检查结果 |

@@ -4,6 +4,11 @@ use helixlang::{Item, MathStyle, compile, execute, svg};
 
 #[test]
 fn standalone_formulas_and_equations_match_the_layout_reference() {
+    let digest = helixexpr::parse("str:sha256(@svg)")
+        .unwrap()
+        .bind(&["svg"])
+        .unwrap();
+    let mut actual = String::new();
     for input in [
         "H2O",
         "Ca(OH)2",
@@ -39,24 +44,36 @@ fn standalone_formulas_and_equations_match_the_layout_reference() {
         "A <=>> B",
         "A <<=> B",
     ] {
+        actual.push_str(input);
         for inline in [false, true] {
             let options = format!(r#"size=24, color="warm", inline={inline}"#);
             let hxs = format!(r#"draw chem([4,5],"{input}", {options});"#);
             let fig = compile(&hxs).unwrap_or_else(|d| panic!("{input}: {d:?}"));
-            let reference = compile(&format!(
-                r#"draw math([4,5],"\\ce{{{input}}}", {options});"#
-            ))
-            .unwrap();
-            assert!(svg::to_svg(&fig) == svg::to_svg(&reference), "{hxs}");
+            let helixexpr::Value::Text(hash) = digest
+                .eval(&[helixexpr::Value::Text(svg::to_svg(&fig).into())])
+                .unwrap()
+                .unwrap()
+            else {
+                panic!("Expected a digest")
+            };
+            actual.push('\t');
+            actual.push_str(&hash);
         }
+        actual.push('\n');
     }
+    assert_eq!(actual, include_str!("golden/chem.tsv"));
 }
 
 #[test]
 fn conditions_and_complex_ions_use_balanced_square_brackets() {
     let a = compile(r#"draw chem([0,0],"A ->[[Fe(CN)6]^3-] [Ag(NH3)2]+");"#).unwrap();
-    let b = compile(r#"draw math([0,0],q(\mathrm{A}\xrightarrow{\ce{[Fe\(CN\)6]^3-}}\ce{[Ag\(NH3\)2]+}));"#).unwrap();
-    assert!(svg::to_svg(&a) == svg::to_svg(&b));
+    let Item::Math { latex, .. } = &a.items[0] else {
+        panic!("Expected a formula")
+    };
+    assert!(latex.contains(r"\xrightarrow{[\mathrm"));
+    assert!(latex.contains(r"\mathrm{Ag}"));
+    assert!(!latex.contains(r"\ce"));
+    assert!(svg::to_svg(&a).contains("<path"));
 }
 
 #[test]
@@ -148,7 +165,13 @@ fn native_diagnostics_include_the_input_offset_without_changing_math() {
             );
         }
     }
-    assert!(compile(r#"draw math([0,0],q(\ce{Ca\(OH2}));"#).is_ok());
+    for cmd in [r"\ce{H2O}", r"\pu{1 mol}", r"\tripledash"] {
+        let errors = compile(&format!("draw math([0,0],q({cmd}));")).unwrap_err();
+        assert!(
+            errors[0].msg.contains("Undefined control sequence"),
+            "{errors:?}"
+        );
+    }
     for s in [
         r#"draw chem([0,0],2);"#,
         r#"draw chem("H2O");"#,

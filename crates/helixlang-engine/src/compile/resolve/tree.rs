@@ -1,4 +1,5 @@
 //! Selection and annotation of named Newick branches.
+use crate::compile::style::KeyExt;
 use crate::compile::{
     Compiler,
     resolve::coords::Xf,

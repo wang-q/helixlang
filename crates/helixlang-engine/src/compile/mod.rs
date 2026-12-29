@@ -71,12 +71,7 @@ impl Execution {
     }
 }
 
-/// Work per expression budget. Browser builds retain the smaller allowance.
-pub const DEFAULT_WORK_LIMIT: usize = if cfg!(target_family = "wasm") {
-    1_000_000
-} else {
-    10_000_000
-};
+pub use helixlang_syntax::DEFAULT_WORK_LIMIT;
 
 /// Host settings shared by single-file and project compilation.
 pub struct Options<'a> {

@@ -1,0 +1,34 @@
+//! Parse drawing statements and evaluate HXS expressions and library imports.
+pub mod chart;
+pub mod coordinates;
+mod names;
+mod syntax;
+pub mod table;
+use ast::{Diag, STATEMENTS};
+use helixexpr as expr;
+use helixlang_figure::{
+    Font, font,
+    font::{Cut, Face},
+    geom, ir,
+    ir::{P, Rgba, Seg, Subpath},
+    mark, palette, tips,
+};
+pub use names::KEY_NAMES;
+pub use syntax::{ast, chem, parse, vars};
+use vars::{Var, Vars};
+
+/// Inputs and source maps used when compiling a parsed drawing.
+pub mod compiler {
+    pub use crate::parse::{
+        InputRow, MAX_COPIES, Picture, Pictures, Program, SourceLine, imports, ink,
+        picture_body, prepare, project, symbol, with_work,
+    };
+}
+#[cfg(feature = "test-support")]
+pub use parse::{imports::LIBRARIES, libraries::load, registry};
+/// Work per expression budget. Browser builds retain the smaller allowance.
+pub const DEFAULT_WORK_LIMIT: usize = if cfg!(target_family = "wasm") {
+    1_000_000
+} else {
+    10_000_000
+};

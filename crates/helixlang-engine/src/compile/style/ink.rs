@@ -4,6 +4,7 @@ use super::{
 };
 use crate::ast::{Coord, Diag, Value};
 use crate::compile::fmt_num;
+use crate::compile::style::KeyExt;
 use crate::ir::{
     Arrow, Cap, Dash, Fading, FillRule, Join, Paint, Rgba, Side, Style, Tip, TipFill,
     Tips,

@@ -1,5 +1,6 @@
 """Exercise the packaged CLI before publishing a desktop archive."""
 from pathlib import Path
+import math_notices
 import struct
 import subprocess
 import sys
@@ -16,13 +17,13 @@ def check(archive):
         exe = root / name
         if windows:
             with zipfile.ZipFile(archive) as package:
-                if package.namelist() != [name]:
-                    raise SystemExit(f"Expected only {name} in {archive}")
+                if sorted(package.namelist()) != sorted([name, math_notices.NAME]) or package.read(math_notices.NAME) != math_notices.notices():
+                    raise SystemExit(f"Expected {name} and math notices in {archive}")
                 exe.write_bytes(package.read(name))
         else:
             with tarfile.open(archive) as package:
-                if package.getnames() != [name]:
-                    raise SystemExit(f"Expected only {name} in {archive}")
+                if sorted(package.getnames()) != sorted([name, math_notices.NAME]) or package.extractfile(math_notices.NAME).read() != math_notices.notices():
+                    raise SystemExit(f"Expected {name} and math notices in {archive}")
                 member = package.getmember(name)
                 if not member.isfile() or not member.mode & 0o111:
                     raise SystemExit(f"Expected an executable file in {archive}")

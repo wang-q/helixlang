@@ -1,5 +1,7 @@
 # 21 Cargo 工作区与测试目标的拆分
 
+本文记录第一轮的三包布局。当前依赖与测试用时见[第二轮拆分](22-native-math.md#六包工作区的测量)。
+
 第一轮按[四步计划](#实施顺序与验收)把 194 个集成测试目标合成 78 个，分到三个包。
 根包保留 `helixlang` 这个名字、原有 Rust 入口、各格式写出端和命令行 `hxs`。
 只查图元与几何量算时运行 `cargo test --locked -p helixlang-figure`。
@@ -57,10 +59,10 @@ helixlang ─────→ helixlang-engine
 
 | 原有分工，链接指向拆分后的位置 | 行数 | 需要一起处理的代码 |
 | --- | ---: | --- |
-| [语法与输入](../../crates/helixlang-engine/src/syntax/) | 10,127 | AST、宿主值、HelixExpr 求值、图形构造、导入与源码行 |
+| [语法与输入](../../crates/helixlang-syntax/src/syntax/) | 10,127 | AST、宿主值、HelixExpr 求值、图形构造、导入与源码行 |
 | [编译](../../crates/helixlang-engine/src/compile/) | 19,079 | 声明、收集、生成共用同一个 `Compiler`，其中部分量算只读 IR |
 | [IR](../../crates/helixlang-figure/src/ir/)、[几何](../../crates/helixlang-figure/src/geometry/)、[路径](../../crates/helixlang-figure/src/path/) | 7,269 | 图形、形状锚点、箭头、记号与路径算法彼此引用 |
-| [文字](../../crates/helixlang-figure/src/text/)与[公式](../../crates/helixlang-engine/src/text/math.rs) | 1,697 | 字体度量和混排只需字体，公式桥接另用 RaTeX |
+| [文字](../../crates/helixlang-figure/src/text/)与[公式](../../crates/helixlang-math/src/lib.rs) | 1,697 | 字体度量和混排只需字体，公式桥接另用 RaTeX |
 | [写出端](../../src/render/) | 7,283 | SVG、HTML、PDF、PNG、终端共用裁切、字形或位图处理 |
 | [数据](../../crates/helixlang-engine/src/data/)、[树](../../crates/helixlang-engine/src/tree/)、[图表](../../src/chart.rs) | 1,650 | TSV 与宿主值互用，树布局读取 Newick，图表还提供终端方法 |
 | [库入口](../../src/lib.rs)、[命令行](../../src/bin/)、颜色与单位 | 1,179 | 库入口负责导出，命令行已经是单独的二进制目标 |
@@ -74,12 +76,12 @@ helixlang ─────→ helixlang-engine
 
 有三处依赖限制了按目录拆包的做法。
 
-- [解析入口](../../crates/helixlang-engine/src/syntax/parse/mod.rs)把 `Program`、`SourceLine` 和绑定交给编译器。
-  [图元参数](../../crates/helixlang-engine/src/syntax/parse/graphic/mod.rs)又读[编译器的键表](../../crates/helixlang-engine/src/compile/style/names.rs)，
-  [求值环境](../../crates/helixlang-engine/src/syntax/parse/drawing.rs)读编译入口定义的 `DEFAULT_WORK_LIMIT`。
-- [表格](../../crates/helixlang-engine/src/data/table.rs)生成 `Record` 和 `Var`，[宿主输入](../../crates/helixlang-engine/src/syntax/vars/value.rs)
+- [解析入口](../../crates/helixlang-syntax/src/syntax/parse/mod.rs)把 `Program`、`SourceLine` 和绑定交给编译器。
+  [图元参数](../../crates/helixlang-syntax/src/syntax/parse/graphic/mod.rs)又读[编译器的键表](../../crates/helixlang-syntax/src/names.rs)，
+  [求值环境](../../crates/helixlang-syntax/src/syntax/parse/drawing.rs)读编译入口定义的 `DEFAULT_WORK_LIMIT`。
+- [表格](../../crates/helixlang-syntax/src/table.rs)生成 `Record` 和 `Var`，[宿主输入](../../crates/helixlang-syntax/src/syntax/vars/value.rs)
   的 `Var::Columns` 又持有 `table::Columns`。先将二者留在同一包。Newick 和树布局也先留在编译包。
-- [导入](../../crates/helixlang-engine/src/syntax/parse/imports.rs)用 `include_str!` 嵌入[编译包内置库](../../crates/helixlang-engine/library/)的 25 份图稿。
+- [导入](../../crates/helixlang-syntax/src/syntax/parse/imports.rs)用 `include_str!` 嵌入[编译包内置库](../../crates/helixlang-syntax/library/)的 25 份图稿。
   改 `plot.hxs` 会触发 Rust 构建。另建一个只装这些字符串的包，使用它的编译器和测试仍要跟着构建。
 
 ## 包之间的接口
@@ -91,7 +93,7 @@ helixlang ─────→ helixlang-engine
 路径算法又要读写 `Item` 和 `Seg`。把 `ir/` 单独搬出去会产生反向依赖。图元包把这些类型和算法放在一起，
 只直接依赖已有的 `helixexpr` 和 `ttf-parser`。先保留 HelixExpr 的现有特性和绑定类型。
 
-1. [坐标计算](../../crates/helixlang-engine/src/coordinates.rs)里的 `along` 读取 `ast::Step`。
+1. [坐标计算](../../crates/helixlang-syntax/src/coordinates.rs)里的 `along` 读取 `ast::Step`。
    这一小组函数只供语法求值和编译定位使用，留给编译包。其余几何代码不需要认识 AST。
 2. [分层构图](../../crates/helixlang-figure/src/geometry/geom/construction.rs)调用 `figure_of`。
    将 `figure_of`、`figure_of_with` 和[边界量算](../../crates/helixlang-figure/src/bounds.rs)中只读图元和字体的部分一起移入图元包。
@@ -106,14 +108,14 @@ helixlang ─────→ helixlang-engine
 ### 编译与写出
 
 编译包接收 HXS 和宿主输入，返回图元、求值结果和诊断，保留 `Compiler` 和各阶段共用的状态。
-[公式接口](../../crates/helixlang-engine/src/text/math.rs)把排版结果放进图元，
+[公式接口](../../crates/helixlang-math/src/lib.rs)把排版结果放进图元，
 还为写出端提供 `fragment` 和 `font_bytes`。因此它仍依赖 RaTeX 的六个包，包括生成公式片段的 `ratex-svg`。
 路径布尔运算用的 `kurbo` 和 `linesweeper` 同属编译包。整图的 SVG、PDF 和 PNG 写出留在根包。
 
 | 原有调用 | 拆分后的实现 | 核对 |
 | --- | --- | --- |
 | 编译器调用 `png::check_scatter` | [图元包](../../crates/helixlang-figure/src/scatter.rs)计算裁切和像素尺寸。[编译包](../../crates/helixlang-engine/src/compile/scatter.rs)遍历图元、累计像素并把错误映回源码。[根包](../../src/render/png/scatter.rs)绘制前再按当前图元量算 | 单张和合计上限都为 `64 * 1024 * 1024` 像素。裁切外的点、嵌套裁切、错误行列和缺少 `png` 的诊断与原来一致 |
-| [图表接口](../../src/chart.rs)的 `Chart::terminal` 使用终端写出端 | `Chart`、`Series` 和固有方法一起留在根包。共享的 `fraction` 和 `nice` 在[图元包](../../crates/helixlang-figure/src/axis.rs)。保留整数精度的 `difference` 在[编译包](../../crates/helixlang-engine/src/chart.rs) | 同一批大整数的刻度、点位和终端结果一致 |
+| [图表接口](../../src/chart.rs)的 `Chart::terminal` 使用终端写出端 | `Chart`、`Series` 和固有方法一起留在根包。共享的 `fraction` 和 `nice` 在[图元包](../../crates/helixlang-figure/src/axis.rs)。保留整数精度的 `difference` 在[编译包](../../crates/helixlang-syntax/src/chart.rs) | 同一批大整数的刻度、点位和终端结果一致 |
 | SVG 读[源码映射](../../crates/helixlang-engine/src/compile/source.rs) | `PicCall`、`SourceOrigin`、`SourceMappedFigure` 由编译包定义，根包转出。映射表的构造只在编译包内 | 文件名、导入位置、图块调用和图元次序一致 |
 
 按[接口与版本](../INTEGRATIONS.md#接口与版本)核对现有模块、类型、字段、变体和函数签名。
@@ -135,7 +137,7 @@ rustdoc JSON 对照。这个对照只检查根包的公开接口，子包的跨�
 [排版包](https://github.com/erweixin/RaTeX/blob/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54/crates/ratex-layout/Cargo.toml)
 依赖类型、字体和解析器。[SVG 包](https://github.com/erweixin/RaTeX/blob/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54/crates/ratex-svg/Cargo.toml)
 可直接写出绘制列表，启用 `cli` 时才通过该特性引入解析与排版。这里用的是 `embed-fonts`。
-在编译包的生产代码中，六个包的调用都在[公式接口](../../crates/helixlang-engine/src/text/math.rs)，保留这一处对接。
+在编译包的生产代码中，六个包的调用都在[公式接口](../../crates/helixlang-math/src/lib.rs)，保留这一处对接。
 
 另一个对照是 [Typst 的编译入口](https://github.com/typst/typst/blob/v0.13.1/crates/typst/Cargo.toml)
 和 [PDF 导出包](https://github.com/typst/typst/blob/v0.13.1/crates/typst-pdf/Cargo.toml)。
@@ -309,8 +311,8 @@ resolver = "3"
 | 文件 | 归属和验证方法 |
 | --- | --- |
 | [字体](../../crates/helixlang-figure/assets/fonts/) | 十二份子集和四份许可随 [font.rs](../../crates/helixlang-figure/src/text/font.rs) 放进图元包。同步[重切工具](../../tools/make_font_subset.py)与[子集测试](../../tools/test_subset_svg.py)的路径。`faces`、`embed`、`outline`、`pdf` 从同一份内置字节取字体，需要文件名的 CLI 用例把字节写入测试临时目录 |
-| [内置图稿](../../crates/helixlang-engine/library/) | 25 份源码和 `include_str!` 一起放进编译包。[磁盘对照](../../crates/helixlang-engine/src/syntax/parse/bundled.rs)逐份检查嵌入内容、相对导入和初始化次数。[standard_library](../../tests/standard_library.rs)、[marks_library](../../tests/marks_library.rs) 和 [cli](../../tests/cli.rs) 从编译包取内置源码 |
-| [解析与手册对照](../../tests/parse/manual.rs) | 13 处嵌入手册或图稿的引用都留在根包。[导入单元测试](../../crates/helixlang-engine/src/syntax/parse/libraries.rs)检查图元，[根包测试](../../tests/imports.rs)比较 SVG |
+| [内置图稿](../../crates/helixlang-syntax/library/) | 25 份源码和 `include_str!` 一起放进编译包。[磁盘对照](../../crates/helixlang-syntax/src/syntax/parse/bundled.rs)逐份检查嵌入内容、相对导入和初始化次数。[standard_library](../../tests/standard_library.rs)、[marks_library](../../tests/marks_library.rs) 和 [cli](../../tests/cli.rs) 从编译包取内置源码 |
+| [解析与手册对照](../../tests/parse/manual.rs) | 13 处嵌入手册或图稿的引用都留在根包。[导入单元测试](../../crates/helixlang-syntax/src/syntax/parse/libraries.rs)检查图元，[根包测试](../../tests/imports.rs)比较 SVG |
 | [化学式实验](../../crates/helixlang-engine/src/chemistry.rs) | 私有解析树和 RaTeX 对照留在编译包单元测试。[根包](../../tests/chemistry.rs)用同一组图稿的 HXS 文本核对 SVG、PDF、PNG |
 | 图稿、手册、技能模板和金样 | 保留在根包，继续跑 `topics`、`tutorials` 和逐字节核对。`cli`、`faces`、`groups_library` 和 `marks_library` 用 `CARGO_BIN_EXE_hxs`，都要与命令行同包 |
 

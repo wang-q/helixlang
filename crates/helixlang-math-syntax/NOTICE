@@ -1,0 +1,9 @@
+Portions adapted from RaTeX 0.1.16 (MIT)
+https://github.com/erweixin/RaTeX/tree/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54
+The adapted code and tables include material from KaTeX (MIT).
+https://github.com/KaTeX/KaTeX
+See LICENSE-RaTeX and LICENSE-KaTeX.
+
+The lexer, formula parser, built-in macros and symbol tables are maintained
+here for the HelixLang subset. Latin accent data comes from Unicode
+canonical decompositions. See LICENSE-Unicode.

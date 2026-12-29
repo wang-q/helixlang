@@ -1,12 +1,8 @@
 # 22 在项目内维护公式排版，继续拆分工作区
 
-[第一轮](21-crate-split.md)把图元、编译器和写出端分开了。下一轮先把公式从编译包移到
-`helixlang-math`，保留原来的调用方式。随后分两次替换 RaTeX，先接手字体和公式 SVG，
-再接手解析、度量和排版。最终工作区和 WASM 均不依赖任何 `ratex-*` 包，包括测试和构建依赖。
-
-计划从三个包拆到六个包。除公式排版包外，新增公式语法包和 HXS 语法包，分别运行各自的解析测试。
-写出端暂留根包，原因见[写出包的试拆](#写出包的试拆)。以下读数来自 `60d2e660` 和仓库外的临时副本。
-主工作区仍是三个包，公式仍使用 RaTeX。
+[第一轮](21-crate-split.md)分出图元包和编译包。第二轮新增公式语法、公式排版与 HXS 语法三个包，
+工作区和独立 WASM 都移除了全部九个 `ratex-*` 依赖。写出端留在根包，原因见[写出包的试拆](#写出包的试拆)。
+下文的旧版指拆分前使用 RaTeX 0.1.16 的版本，试拆和试换的数据保留作对照。
 
 ## 包之间传什么
 
@@ -18,7 +14,7 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 
 | 包 | 直接依赖 | 负责的输入和输出 |
 | --- | --- | --- |
-| `helixlang-math-syntax` | 无 | 公式字符串到带位置的公式节点。包内放 `lexer`、`parser`、`symbols`、`mhchem` 和展开限额 |
+| `helixlang-math-syntax` | 无 | 公式字符串到公式节点与错误位置。包内放 `lexer`、`parser`、`symbols` 和展开限额 |
 | `helixlang-figure` | 无 | 保留 `MathStyle`、`MathBox`、`MathPart`、`PathCmd` 和 `Item::Math`，只量算已排好的图元 |
 | `helixlang-math` | `helixlang-math-syntax`、`helixlang-figure` | `fonts` 和 `metrics` 查字，`layout` 排盒子，`display` 展平，`parts` 和 `fragment` 各自换算坐标 |
 | `helixlang-syntax` | `helixlang-figure` | HXS、宿主值和导入文件到语句、绑定、求值结果和源码位置。`chem` 在这里生成公式字符串 |
@@ -28,11 +24,11 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 例如改 `\frac` 的间距，只需先运行 `cargo test --locked -p helixlang-math`。
 改 `\frac` 缺参数的诊断，先运行 `cargo test --locked -p helixlang-math-syntax`，无需编译字体或 HelixExpr。
 改 `chem` 如何生成箭头，先查 `helixlang-syntax` 的字符串和错误位置，再查编译包排出的图元。
-这些命令随各包落地启用。全量检查仍覆盖上层调用方。
+全量检查仍覆盖上层调用方。
 
 ### 公式接口
 
-第一步整体移动[公式接口](../../crates/helixlang-engine/src/text/math.rs)，由编译包和[根包](../../src/lib.rs)
+[公式包](../../crates/helixlang-math/)提供[公式接口](../../crates/helixlang-math/src/lib.rs)，由编译包和[根包](../../src/lib.rs)
 继续导出同一份 `math::{Typeset, Fragment, typeset, fragment, ttf_file, font_bytes, vertical}`。
 不向调用方公开公式节点，也不要求调用方选引擎。符号表中命令对应的字符和原子类别归解析包，
 因为宏展开也要区分二元运算符和关系符。字形的宽、高、深度、斜体修正和重音偏移归排版包。
@@ -72,27 +68,22 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
    注释和转义。保留现有检查顺序，区分 `\text` 和 `\textstyle`。测未知命令、`\frac{1}`、32 层与 64 层根号，
    分开核对 HXS 行列、公式解析位置和校验错误。校验错误不强加公式偏移。
 3. 对照锁定版的命令注册表、别名、符号表和测试，为每类可达分支保留例子，记录已支持、明确禁用和仍有差异的输入。
-   例如本机旧版还能排 `\pu{123 kJ}`。不能把 50 个记号用作白名单。已有成功输入若要改为报错，先列明影响并单独确认。
+   例如本机旧版还能排 `\pu{123 kJ}`。不能把 50 个记号用作白名单。此次移除的三个化学命令见下节。
 
-### 化学式有两个入口
+### 化学式
 
-[HXS 的 chem](../../crates/helixlang-engine/src/syntax/chem.rs)先检查元素、计数、电荷、物态和反应条件。
-它会用 `\mathrm`、`\vphantom{X}`、`\tfrac` 等拼公式，核素和物态还会用到 `\ce`。
-保留 `with(text=...)` 求值后的检查、从零开始的 UTF-8 字节偏移和可从 `Item::Math.latex` 读回的原文。
-直接写 `math` 的 `\ce{...}` 另走公式解析。例如旧版接受 `\ce{CrO4-2}`，不能套用 `chem` 的电荷规则。
-内部展开生成的排版操作用节点表达，避免把内部操作当成用户输入再做一遍禁用命令检查。
+[原生化学记号](../../crates/helixlang-syntax/src/syntax/chem.rs)负责元素、计数、电荷、物态和反应条件。
+核素按质量数和原子序数中较宽的一项留出左标位置，物态前留 2 mu。
+语法包生成 `\nuclide{质量数}{原子序数}` 和 `\phasegap`，由[内置模板](../../crates/helixlang-math-syntax/src/macro_expander/builtins.rs)展开。
+这两个名字也能在 `math` 中直接调用。用户输入仍按[禁用命令](../spec/text.md#公式禁用命令)检查。
+没有引入 mhchem 的状态机、正则或数据。直接写 `\ce`、`\pu` 或 `\tripledash` 会报未定义命令。
 
-[化学实验](../../crates/helixlang-engine/src/chemistry.rs)还有一处测试直接调用 `ratex_parser::mhchem`。
-将测试中的 5 组计数留在[共享解析实验](20-chemistry.md#共享解析实验)的记录里，
-在 HXS 的 `chem` 测试中查元素位置和数目，另查 `\ce`、`chem` 的尺寸、上下标和箭头条件。
-删除测试对上游内部结构的引用。二维结构式仍按[原计划](20-chemistry.md#二维结构式实验记录)暂缓。
+[化学式测试](../../tests/chem.rs)逐一检查[旧版 33 组输入](../../tests/golden/chem.tsv)的行间、行内 SVG 摘要。
+[化学实验](../../crates/helixlang-engine/src/chemistry.rs)按源码区间检查元素数和各字形的位置。
 
 ## 字体和 SVG 的试换
 
-[编译包清单](../../crates/helixlang-engine/Cargo.toml)直接引用 `ratex-parser`、`ratex-types`、`ratex-font`、
-`ratex-layout`、`ratex-katex-fonts` 和 `ratex-svg`。另有 `ratex-lexer`、`ratex-font-loader` 和
-`ratex-unicode-font` 三个间接依赖。第一批计划移除 `ratex-katex-fonts`、`ratex-svg` 和两个字体加载包，
-剩下五个包仍参与计算。以下实验没有替换解析器和排版算法。
+以下记录移除依赖前的两次试验。最终实现直接从绘制列表生成片段，保留原来的小数舍入顺序。
 
 ### 舍入顺序
 
@@ -108,11 +99,11 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 例如字号 18 的 `0.92`，末位数字的横坐标从 `23.00004` 变成 `23.000042`，
 路径开头随之从 `M24.98004` 变成 `M24.980042`。原因是 `typeset` 先转 `f32` 再乘字号，SVG 则先乘字号。
 因此保留包内的 `f64` 绘制列表，单位为 em，纵坐标向下。`typeset` 和 `fragment` 从这里分别换算，
-不从公开的 `MathPart` 反推 SVG。等移除依赖后再评估能否消除第二次排版。
+不从公开的 `MathPart` 反推 SVG。写 SVG 时仍要再排一次。
 
 接着比较完整的 `Fragment`。用同一半透明颜色 `Rgba::with_alpha(0.1, 0.23, 0.77, 0.41)`，
 逐条输出 `view_box`、`ascent` 的调试表示和 `body`。1,084 组结果合计 8,363,752 字节，前后逐字节相同。
-正式实现还要查轮廓闭合、负零、六位小数的末尾零、无填充路径的线宽和虚线。片段尺寸取自 `viewBox`，
+旧版片段尺寸取自 `viewBox`，
 不能从精度较低的 `width` 和 `height` 属性还原。
 
 ### 依赖和 WASM
@@ -133,79 +124,58 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 [金样核对](../../skills/helixlang/maintain/verify_golden.mjs)通过 429 幅图，技能包自测通过。
 这些数字只反映当前样本。副本仍有未用的上游选项，未做发行包验收。
 
-还有一组输入会影响这一步能否合并。旧版在本机把 `汉` 和 `🙂` 都排成 `CJK-Regular`，
-公式 SVG 借助系统字体分别生成路径和图像。`font_bytes` 取不到这个字面。271 条输入没有覆盖这两例，
-试换版只会读取内置字体。先对有、无系统字体的原生环境和 WASM 记录 `typeset`、SVG、PDF、PNG 的实际行为，
-再验证能否用现有字体读取能力保留对应输出。无法保持时先保留旧实现，单列缺字诊断或增加字体来源的方案。
-不能因金样通过就删掉这条路径，也不能用空白或原文顶替。
+旧版在本机把 `汉` 和 `🙂` 都排成 `CJK-Regular`，公式 SVG 借助系统字体分别生成路径和图像。
+`font_bytes` 取不到这个字面。271 条输入没有覆盖这两例，试换版只会读取内置字体。
+正式实现的[缺字处理](../../crates/helixlang-math/src/svg.rs)与对照结果见[实施顺序与验收](#实施顺序与验收)。
 
 ## 选取上游材料
 
 按根目录和 WASM 的锁文件找到 0.1.16 发布包。核对各包的 `.cargo_vcs_info.json`，九个包均指向 [`9085bdd6`][upstream]。
-本机 `ref/RaTeX` 当时位于 `f04aba5`，仅用于查阅。每批选取前记录来源提交、相对路径、文件摘要、版权、
-许可和本地修改。来源不清的文件先查明或自行实现。常规构建、测试和打包都要能在没有 `ref/` 的检出中完成。
+本机 `ref/RaTeX` 当时位于 `f04aba5`，仅用于查阅。两份 `NOTICE` 记录来源提交、版权许可与本地维护的范围。常规构建、测试和打包都要能在没有 `ref/` 的检出中完成。
 
 | 材料 | 取用和核对方式 |
 | --- | --- |
 | [RaTeX 源码][mit] | 按 MIT 保留版权和许可全文。逐项选用所需算法和测试，去掉平台绑定、独立命令行和无关后端 |
 | [字体文件和声明][fonts] | 先原样保留 20 份 TTF，共 513,664 字节，放在公式包 `fonts/`。核对文件名、摘要、保留字名和 [OFL 1.1 正文][ofl]。图元包的普通文字字体仍单独维护 |
 | [符号与度量表][tables]、[伸缩路径][paths] | 追溯 KaTeX 的 `symbols.ts`、`fontMetricsData.js` 和路径数据，分别保留适用的 [KaTeX 许可][katex]和 RaTeX 的修改记录。记录 `convert_symbols.py`、`convert_metrics.py` 的输入版本和再生成方法 |
-| [化学状态机的来源][chem] | 文件头同时列出 KaTeX 的 MIT 和 MathJax、Martin Hensel 的 Apache 2.0 声明。沿 `generate_mhchem_data.mjs` 追到状态表和匹配规则。采用相关材料时核对[许可全文][apache]、修改标记和适用的 NOTICE |
 
-源文件和数据表随所属的 `.crate` 分发。CLI 压缩包、独立 WASM、站点与技能包也要能找到所含材料的声明和许可。
-逐个检查归档里的文件。项目根目录的 MIT 文本不能替代字体或第三方代码的声明。
+两个包各自附上 `NOTICE` 和所用许可。[分发脚本](../../tools/math_notices.py)从包内材料合并出
+`MATH-LICENSES.txt`，随桌面压缩包、独立 WASM、站点和技能包提供。
 
 ## 实施顺序与验收
 
-每一步先补对应测试，再改实现。用独立目录中锁定的旧版生成对照数据，先查第一个差异。
-保留小型输入、期望值及来源，整批重放走仓库外的对照程序。差异未解释时停在上一个通过验收的实现，
-不加运行时切换开关，不让新解析器遇到未知命令时转交旧版。
+1. 用旧版记录输入和输出，移出[纯排版测试](../../crates/helixlang-math/src/tests.rs)。
+   根包继续核对命令清单、公开调用、混排、化学式和写出结果。
+2. 内置 20 份原版 TTF，沿用工作区的 `ttf-parser`。公式按 em 排版，绘制列表保留双精度，
+   在生成 `MathPart` 和 SVG 时分别换算。原生 SVG 在缺字时尝试常见安装位置的中日韩字体与表情字体，
+   找不到时保留 SVG 文字。WASM 使用内置字体，缺字也保留文字，不调用宿主。
+3. [公式语法包](../../crates/helixlang-math-syntax/)只使用标准库。符号、宏和环境按数学子集登记。
+   65 个禁用命令在排版前拒绝。内置模板可生成特定间距、重叠和基线移动，输入词法不能生成这些内部记号。
+   [深度与工作量](../../crates/helixlang-math-syntax/src/stack_safety.rs)分别限制在 32 层和 65,536 单位，
+   包含补齐矩阵所需的单元格。[排版输出检查](../../crates/helixlang-math/src/resource_limits.rs)在展平之前运行。
+4. 将 HXS 语法、TSV 和内置库移入同一包。编译包只通过语法包读入这些内容，测试用内存加载器核对内置库。
+   [依赖核对](../../tools/check_features.py)同时检查原生和 WASM 的完整依赖图。
 
-1. 记录输入与结果。把[公式测试](../../tests/writers/math.rs)中只调用 `math` 的部分分出来，
-   留下根包公开路径的调用用例。以[混排](../../tests/writers/row.rs)、[化学式](../../tests/chem.rs)、
-   [化学实验](../../tests/chemistry.rs)和手册图为跨包对照。除片段外逐字段核对 `MathBox`、`MathPart`、
-   字体文件名、字节和垂直度量，包含未知字面返回 `None` 的情形。
-2. 移出 `helixlang-math`。先保持六项直接依赖和现有算法，清理化学实验的直接引用。
-   验证编译包只经公式包使用 RaTeX，图元包仍可单独测试。每次加包同步登记 `members`、`default-members`、
-   同版本路径依赖、包内许可及发行配置，更新主工作区和 WASM 两份锁文件。此后可独立[拆出 HXS 语法包](#hxs-语法包的试拆)。
-3. 接手字体与 SVG。完成[缺字对照](#依赖和-wasm)和许可核对后，移除 `ratex-svg`、`ratex-katex-fonts`，
-   确认两个字体加载包一起消失。核对上面的片段、原生金样和 WASM 导入表。同步检查站点和技能包的加载器，
-   更新[WASM 维护说明](../../skills/helixlang/maintain/README.md)中依赖旧导入表的部分。
-4. 实现 `helixlang-math-syntax`。依次完成带位置的词法和分组、符号与上下标、命令参数和环境、化学展开。
-   每组同时跑正例、错例与实际公式。对比节点类别、源区间、错误位置和展开结果。
-   先用 `std`、已生成的 Rust 表和明确的匹配函数。对照上游的 Unicode 分解、化学状态转移和匹配优先级。
-   化学部分按 13 个状态机、62 条正则模式和 31 个函数键逐项核对，先覆盖 `\ce`、`\pu` 和 `\tripledash`。
-   `unicode-normalization`、`fancy-regex`、`serde_json` 等即使已在锁文件中也没有新增直接依赖的授权。
-   若无法保持兼容，列出最小失败输入和所需依赖，取得同意后再改清单。
-5. 接手排版。先排普通符号、间距、字体切换和上下标，再加分式、根号、大运算符、重音和伸缩符号，
-   最后排矩阵、分段函数、对齐和带条件箭头。每组从同一输入查节点、盒子尺寸、绘制顺序和最终输出。
-   上游 `ratex-layout` 读取 `ratex-parser` 的节点，迁移期间用副本对照。新解析与排版配对通过后一起切换，
-   移除 `ratex-parser`、`ratex-types`、`ratex-font`、`ratex-layout` 和间接依赖 `ratex-lexer`。
-6. 清查依赖与分发。按[最终核对](#最终核对)检查各入口、测试、安装包和文档，在实现落地时才更新现行规范、
-   README、架构说明及公式示例中的引擎名称。历史对照与许可保留来源名称。
-
-资源限制从第 4 步开始测试。对照[解析深度与工作量][depth]的 32 层输入和 65,536 单位排版工作量，
-分别检查展开的记号、字节、节点、补齐的矩阵单元和绘制项。上游另提供[排版输出检查][limits]，
-当前 `box_of` 没有显式调用它。先量现有边界，再核对新增检查会拒绝哪些输入。
-超限需在大量分配或深递归前返回诊断，原生和 WASM 都要覆盖。HXS 表达式的 `DEFAULT_WORK_LIMIT` 单独计数。
+以两种字号和两种样式核对拆分前后的 237 个输入，共 948 组。尺寸、绘制部件、SVG 片段或诊断一致。
+其中“汉”和“🙂”依赖本机安装的 Noto Sans CJK SC 和 Noto Color Emoji，其他系统的字体选择可能不同。
 
 ## HXS 语法包的试拆
 
-这里把 [HXS 语法与求值](../../crates/helixlang-engine/src/syntax/)连同 [TSV 表格](../../crates/helixlang-engine/src/data/table.rs)
-和[内置库](../../crates/helixlang-engine/library/)移到 `helixlang-syntax`。`Var::Columns` 和表格互相引用。
+这里把 [HXS 语法与求值](../../crates/helixlang-syntax/src/syntax/)连同 [TSV 表格](../../crates/helixlang-syntax/src/table.rs)
+和[内置库](../../crates/helixlang-syntax/library/)移到 `helixlang-syntax`。`Var::Columns` 和表格互相引用。
 Newick、树布局、布尔运算和编译状态留在 `helixlang-engine`。单独查 HXS 语法时无需构建公式、`kurbo` 和 `linesweeper`。
 
-1. 先把 [156 个键名](../../crates/helixlang-engine/src/compile/style/names.rs)、`DEFAULT_WORK_LIMIT`、
+1. 先把 [156 个键名](../../crates/helixlang-syntax/src/names.rs)、`DEFAULT_WORK_LIMIT`、
    依赖 `ast::Step` 的坐标计算和 `chart::difference` 移到语法包。同步改[技能包提取脚本](../../skills/helixlang/maintain/extract.py)的读表路径。
    [键值检查](../../crates/helixlang-engine/src/compile/style/keys.rs)中的 `impl Key` 会因类型和固有方法分属两个包而报 `E0116`。
    试拆时把 `arguments`、`number`、`nonnegative` 改为编译器私有的 `KeyExt` 方法，保留诊断和选项覆盖顺序。
-2. 按[解析入口](../../crates/helixlang-engine/src/syntax/parse/mod.rs)逐项核对跨包调用。
+2. 按[解析入口](../../crates/helixlang-syntax/src/syntax/parse/mod.rs)逐项核对跨包调用。
    `prepare` 接收图块，`with_work` 接收工作量设置。两者都接收宿主值和可选的 `InputRow`，返回带 `SourceLine` 的 `Program`。
    编译器还用到导入解析、投影、颜色和散点记号。把这些内部调用集中在语法包的编译接口，
    根包的 `ast`、`parse`、`vars` 逐项转出旧名称。用外部调用方检查原路径及可见性，不把整个内部模块公开。
 3. 把只查语法和表格的单测移到语法包。`parse/tests.rs` 和 `parse/libraries.rs` 中调用 `compile`、
    `execute_with` 的测试留在编译包，测试所用的注册表和初始化函数走现有 `test-support`。
-   将 [bundled.rs](../../crates/helixlang-engine/src/syntax/parse/bundled.rs) 的文件枚举和内容比对留在语法包，
+   将 [bundled.rs](../../crates/helixlang-syntax/src/syntax/parse/bundled.rs) 的文件枚举和内容比对留在语法包，
    编译包用内存加载器核对同一批文件的导入和诊断。解包后分别测试，不能跨包读源目录。
 
 临时副本为测量放宽了内部可见性，并保留两份 `library/`。正式拆包只开放编译所需的接口，内置库只放在语法包。
@@ -233,6 +203,31 @@ SVG 要用 PNG 画散点，PNG 又用 SVG 的文字与填色计算，先把这�
 单靠转出类型无法保持根包的特性边界。等到有足够的纯图元写出测试可迁移，再试由根包保留页面类型和文档入口，
 核对 `Chart` 的固有方法、散点和终端接口在混合依赖下的可见性，并重测链接次数。此轮不增加写出包。
 
+## 六包工作区的测量
+
+在同一台 Linux x86_64 主机上用默认调试配置和独立副本运行
+`cargo test --locked --workspace --no-run --message-format=json-render-diagnostics`。
+首次构建耗时 24.338 秒，生成 78 个集成测试程序。原样重跑耗时 0.086 秒，全部复用。
+单项验证先预热，再追加一行注释，用包名和完整测试名加 `-- --exact` 跑一项，取三轮中位数。
+最后再改一行，按 Cargo 输出的 `fresh` 数重建的集成测试程序。最后两列各测一次，未计测试执行时间。
+
+| 修改位置 | 单项测试 | 单项验证（秒） | 全工作区构建（秒） | 重建程序 |
+| --- | --- | ---: | ---: | ---: |
+| 公式解析 | `nested_fractions_keep_source_positions` | 0.235 | 9.363 | 77 / 78 |
+| 公式间距 | `a_fraction_has_a_bar_and_two_halves` | 0.268 | 8.938 | 77 / 78 |
+| HXS 语法 | `every_constructor_and_option_has_a_distinct_name_in_its_namespace` | 0.388 | 8.878 | 77 / 78 |
+| 内置库 | `embedded_files_match_the_library_directory` | 0.416 | 9.156 | 77 / 78 |
+| SVG | `outline::outline_golden` | 1.546 | 8.394 | 62 / 78 |
+
+与[第一轮](21-crate-split.md#拆分后的测量)相比，改内置库和 SVG 后的重建程序数没有减少。
+改公式或语法时，先用 `-p` 运行对应包的测试可以省去上层程序的链接。交付前仍需全量验证。
+按[依赖和 WASM](#依赖和-wasm)的口径，原生默认配置从 132 个包减到 97 个，WASM 从 126 个减到 81 个。
+两个依赖图都没有 `ratex-*`。
+
+另取 497 个输入，主要是给内置命令追加 `{x}{y}{z}`，同时检查成功输出和错误提示。
+在两种字号和两种样式下，495 个输入与旧版一致。另两个是上文新增的核素和物态间距模板。
+[单列下标测试](../../crates/helixlang-math-syntax/src/check.rs)保留 `\substack`，输入中仍不能直接写 `subarray` 环境。
+
 ## 最终核对
 
 - 将[特性检查](../../tools/check_features.py)扩展到每个包、根包默认配置、关闭默认特性、单开 `png` 和独立 WASM。
@@ -254,8 +249,4 @@ SVG 要用 PNG 画散点，PNG 又用 SVG 的文字与填色计算，先把这�
 [tables]: https://github.com/erweixin/RaTeX/tree/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54/crates/ratex-font/src/data
 [paths]: https://github.com/erweixin/RaTeX/blob/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54/crates/ratex-layout/src/katex_svg.rs
 [katex]: https://github.com/KaTeX/KaTeX/blob/main/LICENSE
-[chem]: https://github.com/erweixin/RaTeX/blob/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54/tools/mhchem_reference.js
-[apache]: https://www.apache.org/licenses/LICENSE-2.0
-[depth]: https://github.com/erweixin/RaTeX/blob/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54/crates/ratex-parser/src/stack_safety.rs
-[limits]: https://github.com/erweixin/RaTeX/blob/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54/crates/ratex-layout/src/resource_limits.rs
 [features]: https://doc.rust-lang.org/cargo/reference/features.html#feature-unification

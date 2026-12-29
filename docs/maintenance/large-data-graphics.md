@@ -116,9 +116,9 @@ for groups in (1, 8, 16, 32, 64, 128):
 
 | 阶段 | 代码入口 | 数据形态与寿命 | 首先检查的量 |
 | --- | --- | --- | --- |
-| 文件输入 | [CLI](../../src/bin/hxs.rs) 的 `tables` 和 [TSV 读取](../../crates/helixlang-engine/src/data/table.rs) | UTF-8 文本，分行分列，整列判型 | 同时存活的文本、切片和字段对象 |
-| 输入绑定 | [变量转换](../../crates/helixlang-engine/src/syntax/vars/value.rs) 与 [Drawing::new](../../crates/helixlang-engine/src/syntax/parse/drawing.rs) | CLI 的 `--data` 直接生成表达式数组，`--columns` 登记数值表并绑定表名 | 表数据与表达式值各自占用的空间 |
-| 表达式 | [宿主调用](../../crates/helixlang-engine/src/syntax/parse/eval.rs) 和 [图形构造](../../crates/helixlang-engine/src/syntax/parse/graphic/mod.rs) | 每次添加系列返回含旧系列的新图表值 | 工作额度与内存复制分别计量 |
+| 文件输入 | [CLI](../../src/bin/hxs.rs) 的 `tables` 和 [TSV 读取](../../crates/helixlang-syntax/src/table.rs) | UTF-8 文本，分行分列，整列判型 | 同时存活的文本、切片和字段对象 |
+| 输入绑定 | [变量转换](../../crates/helixlang-syntax/src/syntax/vars/value.rs) 与 [Drawing::new](../../crates/helixlang-syntax/src/syntax/parse/drawing.rs) | CLI 的 `--data` 直接生成表达式数组，`--columns` 登记数值表并绑定表名 | 表数据与表达式值各自占用的空间 |
+| 表达式 | [宿主调用](../../crates/helixlang-syntax/src/syntax/parse/eval.rs) 和 [图形构造](../../crates/helixlang-syntax/src/syntax/parse/graphic/mod.rs) | 每次添加系列返回含旧系列的新图表值 | 工作额度与内存复制分别计量 |
 | 图表编译 | [chart.rs](../../crates/helixlang-engine/src/compile/emit/chart.rs) 的 `column`、`samples`、`chart` | 按字段读各列，生成样本，求范围与轴位置 | 同时保留几列，在哪一处求误差端点 |
 | 几何 | `Plot::draw`、`Plot::marker`、`Plot::symbol_marker` | 符合批量条件的系列保存中心和共用轮廓，图例另行放置 | 标记数、子图元数、来源项数 |
 | 写出 | [各输出端](../../src/render) | SVG 文本、PDF 绘图操作、像素缓冲或字符格 | 输出字节数、写出缓冲和实际绘制次数 |

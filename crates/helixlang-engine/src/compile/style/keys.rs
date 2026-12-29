@@ -10,9 +10,14 @@ use crate::compile::style::{Keys, color_of};
 use crate::font::{Cut, Face};
 use crate::ir::Rgba;
 
-impl Key {
+pub(in crate::compile) trait KeyExt: Sized {
+    fn arguments(self) -> (Self, Option<Value>);
+    fn number(&self, diags: &mut Vec<Diag>) -> Option<f32>;
+    fn nonnegative(&self, diags: &mut Vec<Diag>) -> Option<f32>;
+}
+impl KeyExt for Key {
     // Split only after style precedence has selected the complete call.
-    pub(in crate::compile) fn arguments(mut self) -> (Self, Option<Value>) {
+    fn arguments(mut self) -> (Self, Option<Value>) {
         if let Some(Value::Args(first, second)) = self.value {
             self.value = Some(*first);
             (self, Some(*second))
@@ -21,7 +26,7 @@ impl Key {
         }
     }
 
-    pub(in crate::compile) fn number(&self, diags: &mut Vec<Diag>) -> Option<f32> {
+    fn number(&self, diags: &mut Vec<Diag>) -> Option<f32> {
         let name = &self.name;
         match self.value {
             Some(Value::Num(n)) if (n as f32).is_finite() => Some(n as f32),
@@ -36,7 +41,7 @@ impl Key {
         }
     }
 
-    pub(in crate::compile) fn nonnegative(&self, diags: &mut Vec<Diag>) -> Option<f32> {
+    fn nonnegative(&self, diags: &mut Vec<Diag>) -> Option<f32> {
         let name = &self.name;
         match self.value {
             Some(Value::Num(n)) if n >= 0.0 => Some(n as f32),
