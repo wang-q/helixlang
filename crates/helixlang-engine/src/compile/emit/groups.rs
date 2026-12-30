@@ -382,6 +382,7 @@ impl<'a> Compiler<'a> {
         self.symbol_items = child.symbol_items;
         self.column_rows = child.column_rows;
         self.has_raster |= child.has_raster;
+        self.dash_length_overflow |= child.dash_length_overflow;
         self.diags.append(&mut child.diags);
         child
     }

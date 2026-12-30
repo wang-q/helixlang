@@ -10,7 +10,9 @@ use crate::compile::layout::text::{
     box_shape, edge, inward, inward_y, stretches, toward,
 };
 use crate::compile::resolve::coords::{At, Crossable, turned};
-use crate::compile::style::{Keys, SNAKE_AMP, SNAKE_SEG, apply_style_keys, width_of};
+use crate::compile::style::{
+    Effects, Keys, SNAKE_AMP, SNAKE_SEG, apply_style_keys, width_of,
+};
 use crate::compile::{Compiler, INK, line_gap, shape_word};
 use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Bounds, Item, MathStyle, P, Paint, Place, Rgba, Style};
@@ -180,7 +182,7 @@ pub(in crate::compile) struct MarkOpts {
     pub(in crate::compile) name: Option<String>,
     /// `pinedge=@edge`: the look of the line the pin hangs by, and how much of
     /// its near end `shorten` leaves out.
-    pub(in crate::compile) edge: Option<(Style, f32)>,
+    pub(in crate::compile) edge: Option<(Style, Effects, f32)>,
     /// `pinedge=options(snake=8)`: replace the hairline with PGF's sinusoidal
     /// `snake` decoration. The number is the straight lead before the first
     /// wave; `None` leaves the line straight.
@@ -649,13 +651,14 @@ impl Compiler<'_> {
             let gap = look.gap.unwrap_or(if pin { pin_gap } else { 0. });
             let at = P::new(on.x + dir.0 * gap, on.y + dir.1 * gap);
             if pin {
-                let (style, trim) = match opts.edge.take() {
+                let (style, effects, trim) = match opts.edge.take() {
                     Some(edge) => edge,
                     None => (
                         Style {
                             stroke: Some(text_dim()),
                             ..Style::default()
                         },
+                        Effects::default(),
                         0.0,
                     ),
                 };
@@ -667,11 +670,14 @@ impl Compiler<'_> {
                     Some(pre) => geom::snake(from, at, pre, SNAKE_SEG, SNAKE_AMP),
                     None => vec![from, at],
                 };
-                self.push(Item::Line {
-                    pts,
-                    closed: false,
-                    style,
-                });
+                self.push_styled(
+                    Item::Line {
+                        pts,
+                        closed: false,
+                        style,
+                    },
+                    effects,
+                );
             }
             let (anchor, valign) = match opts.anchor {
                 Some(pair) => pair,
@@ -883,7 +889,7 @@ impl Compiler<'_> {
                             stroke: Some(text_dim()),
                             ..Style::default()
                         };
-                        apply_style_keys(&mut style, &mut line, &mut self.diags);
+                        let effects = apply_style_keys(&mut style, &mut line, &mut self.diags);
                         // `shorten` is not a style key: it says how much of
                         // the line to leave out, which is geometry.
                         let trim = line.num("shorten", &mut self.diags).unwrap_or(0.0);
@@ -891,7 +897,7 @@ impl Compiler<'_> {
                         // (pgfmanual-en-tikz-shapes.tex:2347-2354).
                         out.snake = line.nonnegative("snake", &mut self.diags);
                         self.report_leftovers(&line);
-                        out.edge = Some((style, trim));
+                        out.edge = Some((style, effects, trim));
                     }
                     _ => self.diags.push(Diag {
                         line: key.line,

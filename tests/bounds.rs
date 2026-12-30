@@ -160,6 +160,21 @@ fn a_written_bbox_does_not_hide_non_finite_path_lengths_used_by_decorations() {
     }
 }
 
+#[test]
+fn private_group_reports_dash_overflow_after_statement_errors() {
+    let source = "page options(bbox=[[0,0],[100,100]]);
+draw group(name='box',ports=[]) { draw line([0,0],[3e38,3e38],dash=[2,2],dashexpand=true); }
+draw circle([0,0],4);";
+    let errors = compile(source).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert_eq!((errors[0].line, errors[0].col), (3, 1));
+    assert!(errors[0].msg.contains("arc length exceeds"));
+    let invalid = source.replace("4);", "4, width='bogus');");
+    let errors = compile(&invalid).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert!(errors[0].msg.contains("width='bogus'"));
+}
+
 /// The four numbers of the figure's box, for a readable failure.
 fn box_of(fig: &helixlang::Figure) -> (f32, f32, f32, f32) {
     (

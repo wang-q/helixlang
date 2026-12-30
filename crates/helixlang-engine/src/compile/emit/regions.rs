@@ -147,14 +147,14 @@ impl<'a> Compiler<'a> {
             }
         });
         let marks = self.read_marks(&mut keys);
-        let mut style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (mut style, mut effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         // Two keys that would each have to say what they mean across a
         // jump: the teeth would run along it, and an end would be the
         // end of one subpath out of several. Both are dropped, so what
         // is drawn after the sentence is the path without them.
-        if style.zigzag {
-            style.zigzag = false;
+        if effects.zigzag {
+            effects.zigzag = false;
             self.diags.push(Diag {
                 line,
                 col: 1,
@@ -303,7 +303,7 @@ impl<'a> Compiler<'a> {
                 map_vertices(p, apply);
             }
         }
-        if style.dashexpand && subpaths.len() > 1 {
+        if effects.dashexpand && subpaths.len() > 1 {
             self.diags.push(Diag {
                 line,
                 col: 1,
@@ -326,7 +326,7 @@ impl<'a> Compiler<'a> {
         // Several subpaths have no single end to hand on, and a closed
         // one has none either: the chain of `turn` stops here.
         self.carry = None;
-        self.push_marked(item, marks, None);
+        self.push_marked(item, effects, marks, None);
     }
 }
 

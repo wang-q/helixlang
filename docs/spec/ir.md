@@ -124,7 +124,10 @@ Style {
 手工构造图元时要显式指定描边或填充。
 
 - 编译器把普通 `opacity` 乘入颜色的透明度。它还按 `zigzag` 改写路径，按 `shadow` 插入阴影图元，
-  按 `dashexpand` 调整虚线图案和相位。手工构造图元时，单独设置这三个字段不会触发这些变换。
+  按 `dashexpand` 调整虚线图案和相位。这三个选项只在编译时使用。手工构造图元时直接给出折点、
+  阴影副本和调整后的 `dash`、`dashphase`。
+- `Style::include_geometry` 默认为 `false`。设为 `true` 时，即使路径没有填充和可见描边，
+  量画框时也计入它的几何范围。这个字段不添加颜色。
 - `Style::paint_passes()` 按次序给出[填充与描边](rendering.md#填充与描边)，包括[双线](painting.md#线型与双线)的两层。
   `outer_stroke()` 给出量画框用的外层描边。写出端对整个图元应用淡出蒙版。
   `dashphase` 指定虚线的起始相位，`core` 省略时双线的芯宽取 `width`。

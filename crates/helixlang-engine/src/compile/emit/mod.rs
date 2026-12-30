@@ -111,7 +111,7 @@ impl<'a> Compiler<'a> {
                 self.no_zigzag(&mut keys, "`point`");
                 let written = keys.items.clone();
                 let quiet = self.diags.len();
-                let style = self.resolve_ink(&mut keys, Ink::Fill);
+                let (style, _) = self.resolve_ink(&mut keys, Ink::Fill);
                 // A key that complained about its own value has already said
                 // what is wrong with this statement; naming it again here would
                 // report the same mistake twice.

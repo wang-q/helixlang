@@ -233,7 +233,7 @@ impl Compiler<'_> {
                 .cloned()
                 .collect(),
         );
-        let mut style = self.resolve_ink(&mut pen, Ink::Stroke);
+        let (mut style, _) = self.resolve_ink(&mut pen, Ink::Stroke);
         style.fill = fill.unwrap_or(style.stroke).map(Paint::Solid);
         if !explicit || (fill.is_none() && colors.is_none()) {
             style.stroke = None;

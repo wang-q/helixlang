@@ -5,6 +5,7 @@ mod frame;
 
 use crate::ast::Diag;
 use crate::compile::path::decorate::shadow_copy;
+use crate::compile::style::Effects;
 use crate::compile::{Compiler, SourceOrigin};
 use crate::ir::Item;
 
@@ -57,7 +58,11 @@ impl Compiler<'_> {
     }
 
     pub(in crate::compile) fn push(&mut self, item: Item) {
-        self.push_marked(item, None, None);
+        self.push_styled(item, Effects::default());
+    }
+
+    pub(in crate::compile) fn push_styled(&mut self, item: Item, effects: Effects) {
+        self.push_marked(item, effects, None, None);
     }
 
     /// Pushes an item after shortening, teeth and marks have been applied.
@@ -69,11 +74,19 @@ impl Compiler<'_> {
     /// shadow is a preaction on the very same path.
     pub(in crate::compile) fn push_final(
         &mut self,
-        item: Item,
+        mut item: Item,
+        shadow: Option<f32>,
         source: Option<SourceOrigin>,
     ) {
-        if let Some(copy) = shadow_copy(&item) {
-            self.push_item_with_source(copy, source.clone());
+        if let Some(scale) = shadow
+            && let Some(style) = item.style_mut()
+        {
+            // Even a smaller shadow reserves the unpainted host's original extent.
+            style.include_geometry =
+                style.fill.is_none() && style.outer_stroke().is_none();
+            if let Some(copy) = shadow_copy(&item, scale) {
+                self.push_item_with_source(copy, source.clone());
+            }
         }
         self.push_item_with_source(item, source);
     }

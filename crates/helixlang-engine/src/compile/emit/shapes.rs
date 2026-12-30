@@ -193,7 +193,7 @@ impl Compiler<'_> {
             });
             return;
         }
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         self.no_ends(&style, line, "`rect`");
         let turned = xf.sin.abs() > f32::EPSILON || spin != 0.0;
@@ -247,7 +247,7 @@ impl Compiler<'_> {
                 } else {
                     self.box_path(a, b, gx, corner, style, line)
                 };
-                self.push(item);
+                self.push_styled(item, effects);
                 let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
                 let shape = span_shape(mid, half, gx, kind, k.lines, sep(xf, &k), tilt);
                 self.name_late(late, shape);
@@ -255,12 +255,15 @@ impl Compiler<'_> {
             } else {
                 let pa = self.point(&pts[0], xf, line);
                 let pb = self.point(&pts[1], xf, line);
-                self.push(Item::Rect {
-                    min: P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
-                    max: P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
-                    radius: corner,
-                    style,
-                });
+                self.push_styled(
+                    Item::Rect {
+                        min: P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
+                        max: P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
+                        radius: corner,
+                        style,
+                    },
+                    effects,
+                );
                 let mid = P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0);
                 let half = ((pb.x - pa.x).abs() / 2.0, (pb.y - pa.y).abs() / 2.0);
                 let shape = span_shape(
@@ -291,19 +294,22 @@ impl Compiler<'_> {
         if kind.is_polygon() {
             let half = ((b.x - a.x).abs() / 2.0, (b.y - a.y).abs() / 2.0);
             let item = poly_ink(kind, mid, half, gx, tilt, style);
-            self.push(item);
+            self.push_styled(item, effects);
         } else if turned {
             let item = self.box_path(a, b, gx, corner, style, line);
-            self.push(item);
+            self.push_styled(item, effects);
         } else {
             let pa = xf.apply(a);
             let pb = xf.apply(b);
-            self.push(Item::Rect {
-                min: P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
-                max: P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
-                radius: corner,
-                style,
-            });
+            self.push_styled(
+                Item::Rect {
+                    min: P::new(pa.x.min(pb.x), pa.y.min(pb.y)),
+                    max: P::new(pa.x.max(pb.x), pa.y.max(pb.y)),
+                    radius: corner,
+                    style,
+                },
+                effects,
+            );
         }
         if let Some(n) = node {
             self.push_node(n, gx.apply(mid), gx.degrees(), font);
@@ -375,7 +381,7 @@ impl Compiler<'_> {
         }
         .in_frame(xf);
         let spin = keys.num("rotate", &mut self.diags).unwrap_or(0.0);
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         self.no_ends(&style, line, "`ellipse`");
         // An ellipse asks for the box it is inscribed in, and a box has
@@ -412,16 +418,19 @@ impl Compiler<'_> {
         let turned = xf.sin.abs() > f32::EPSILON || spin != 0.0;
         if turned {
             let item = self.oval_path(a, b, gx, style);
-            self.push(item);
+            self.push_styled(item, effects);
         } else {
             let pa = xf.apply(a);
             let pb = xf.apply(b);
-            self.push(Item::Ellipse {
-                center: P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0),
-                rx: (pb.x - pa.x).abs() / 2.0,
-                ry: (pb.y - pa.y).abs() / 2.0,
-                style,
-            });
+            self.push_styled(
+                Item::Ellipse {
+                    center: P::new((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0),
+                    rx: (pb.x - pa.x).abs() / 2.0,
+                    ry: (pb.y - pa.y).abs() / 2.0,
+                    style,
+                },
+                effects,
+            );
         }
         if let Some(n) = node {
             self.push_node(n, gx.apply(mid), gx.degrees(), font);
@@ -508,7 +517,7 @@ impl Compiler<'_> {
             border: None,
         }
         .in_frame(xf);
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         self.no_ends(&style, line, "`circle`");
         let Some((local_center, local_r)) =
@@ -528,11 +537,14 @@ impl Compiler<'_> {
         let Some(r) = self.scaled_radius(local_r, xf, line, "circle") else {
             return;
         };
-        self.push(Item::Circle {
-            center: c,
-            r,
-            style: style.clone(),
-        });
+        self.push_styled(
+            Item::Circle {
+                center: c,
+                r,
+                style: style.clone(),
+            },
+            effects,
+        );
         if split && let Some(stroke) = style.stroke {
             // The cut is part of the border, not a second line: it takes
             // the border's width, dash and colour, and it is **not**
@@ -550,14 +562,17 @@ impl Compiler<'_> {
                 heads: Heads::NONE,
                 ..style
             };
-            self.push(Item::Line {
-                pts: vec![
-                    xf.apply(P::new(local_center.x - local_r, local_center.y)),
-                    xf.apply(P::new(local_center.x + local_r, local_center.y)),
-                ],
-                closed: false,
-                style: chord,
-            });
+            self.push_styled(
+                Item::Line {
+                    pts: vec![
+                        xf.apply(P::new(local_center.x - local_r, local_center.y)),
+                        xf.apply(P::new(local_center.x + local_r, local_center.y)),
+                    ],
+                    closed: false,
+                    style: chord,
+                },
+                effects,
+            );
         }
         if let Some(n) = node {
             self.push_node(n, c, xf.degrees(), font);

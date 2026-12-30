@@ -101,7 +101,7 @@ impl Compiler<'_> {
             ));
         }
         let mut keys = Keys::new(keys.items);
-        let style = self.resolve_ink(&mut keys, Ink::Fill);
+        let (style, _) = self.resolve_ink(&mut keys, Ink::Fill);
         self.report_leftovers(&keys);
         if !style
             .fill

@@ -1341,7 +1341,7 @@ impl Compiler<'_> {
         }
         // The fill belongs to the band. Only the remaining keys style the center line.
         let mut keys = Keys::new(keys.items);
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, _) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         if style.stroke.is_none() && (!circles || has_error || absolute) {
             return Err(err(k, "A chart series needs a visible stroke"));
@@ -2022,7 +2022,7 @@ impl Plot<'_, '_> {
         }
         for item in placed {
             let source = self.compiler.active_source.clone();
-            self.compiler.push_final(item, source);
+            self.compiler.push_item_with_source(item, source);
         }
         Ok(())
     }

@@ -60,7 +60,7 @@ impl Compiler<'_> {
         for item in
             crate::tree::annotated(&nodes, &options, view.support_pos, &view.branches)
         {
-            self.push(mapped(item, place, text_angle));
+            self.push_styled(mapped(item, place, text_angle), view.effects);
         }
     }
 }

@@ -7,6 +7,14 @@ pub(super) use keys::KeyExt;
 pub use helixlang_syntax::KEY_NAMES;
 pub(super) use ink::apply_style_keys;
 
+/// Operations on the host path, consumed before it enters the drawing.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Effects {
+    pub zigzag: bool,
+    pub dashexpand: bool,
+    pub shadow: Option<f32>,
+}
+
 use crate::ast::{Coord, Diag, Key, Value, nearest};
 use crate::compile::Compiler;
 use crate::ir::{Arrow, Dash, Fading, Paint, Rgba, Style, Tile};
@@ -674,7 +682,11 @@ impl Compiler<'_> {
     /// still a line or a box, and draws in the body ink — TikZ's `\draw`, whose
     /// verb carries the 0.4pt black. `fill` alone stays a fill with no
     /// outline, which is `\fill`.
-    pub(super) fn resolve_ink(&mut self, keys: &mut Keys, kind: Ink) -> Style {
+    pub(super) fn resolve_ink(
+        &mut self,
+        keys: &mut Keys,
+        kind: Ink,
+    ) -> (Style, Effects) {
         // The default goes in first, then the keys: `opacity` fades whatever
         // colour is already there, so a default added afterwards would come out
         // at full strength. With `wrote_ink` false there is no `stroke` /
@@ -683,8 +695,8 @@ impl Compiler<'_> {
         if !keys.wrote_ink {
             kind.apply(&mut style);
         }
-        apply_style_keys(&mut style, keys, &mut self.diags);
-        style
+        let effects = apply_style_keys(&mut style, keys, &mut self.diags);
+        (style, effects)
     }
 
     /// Builds a key list, splicing the referenced styles in at the end so this
@@ -850,8 +862,7 @@ impl Compiler<'_> {
     /// Names the keys a `point`'s ink cannot use, and returns whether it named
     /// any.
     ///
-    /// [`Compiler::resolve_ink`] reads every style key it knows into the
-    /// `Style`, and a dot's ink is one colour: a pen width, a dash pattern, a
+    /// [`Compiler::resolve_ink`] reads all recognized paint and effect keys, and a dot's ink is one colour: a pen width, a dash pattern, a
     /// tile or a fill rule is read there and then drawn as nothing, which
     /// leaves the picture quietly different from what was written — the one
     /// thing this compiler never does (`AGENTS.md`, 不静默降级). A key that is

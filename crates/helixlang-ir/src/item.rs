@@ -479,9 +479,8 @@ impl Item {
 
     /// The style this item is drawn with, for the items that have one.
     ///
-    /// One table, two readers: the compiler asks it which paths an arrow or a
-    /// shadow belongs to, and the writer asks it whether the item hides behind
-    /// a fading's mask.
+    /// Includes paths with arrowheads or fading masks, even when the path
+    /// itself has no visible stroke.
     pub fn style(&self) -> Option<&Style> {
         match self {
             Item::Line { style, .. }

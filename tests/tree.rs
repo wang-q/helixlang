@@ -356,22 +356,12 @@ fn tree_shadows_are_drawn_per_branch_without_touching_labels() {
         })
         .collect();
     assert_eq!(branch_styles.len(), 6, "三条枝各有一条影子和原线");
-    assert_eq!(
-        branch_styles
-            .iter()
-            .filter(|style| style.shadow.is_some())
-            .count(),
-        3,
-        "只有原枝条携带投影样式"
-    );
-    assert_eq!(
-        branch_styles
-            .iter()
-            .filter(|style| matches!(style.fill, Some(Paint::Fade(_))))
-            .count(),
-        3,
-        "每条枝条的影子各自淡出"
-    );
+    for [shadow, host] in branch_styles.as_chunks::<2>().0 {
+        assert!(matches!(shadow.fill, Some(Paint::Fade(_))));
+        assert!(shadow.stroke.is_none());
+        assert!(host.fill.is_none());
+        assert!(host.stroke.is_some());
+    }
     assert_eq!(
         fig.items
             .iter()

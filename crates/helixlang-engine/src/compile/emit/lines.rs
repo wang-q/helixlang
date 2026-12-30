@@ -90,7 +90,7 @@ impl Compiler<'_> {
             });
             corner = Corners::All(0.0);
         }
-        let mut style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (mut style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         let stepped = steps.iter().any(|step| *step != Leg::Line);
         // Both of these rebuild the path out of straight pieces they
@@ -169,10 +169,10 @@ impl Compiler<'_> {
         self.carry = carry_of(&item);
         if let Some((_, wavelength)) = wave {
             if self.arrows_fit(&item, line) {
-                self.push_marked(item, marks, Some(wavelength));
+                self.push_marked(item, effects, marks, Some(wavelength));
             }
         } else {
-            self.push_open_path_marked(item, line, marks, decoration);
+            self.push_open_path_marked(item, effects, line, marks, decoration);
         }
     }
 
@@ -186,7 +186,7 @@ impl Compiler<'_> {
         let _ = keys.take("name");
         let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         let borders = ["startborder", "endborder"].map(|n| keys.take(n));
         self.report_leftovers(&keys);
         let item = match self.curve_item(pts, &p, style, borders) {
@@ -197,7 +197,7 @@ impl Compiler<'_> {
             }
         };
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks, decoration);
+        self.push_open_path_marked(item, effects, line, marks, decoration);
     }
 
     pub(super) fn emit_spline(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -215,7 +215,7 @@ impl Compiler<'_> {
         let _ = keys.take("name");
         let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         let borders = ["startborder", "endborder"].map(|n| keys.take(n));
         let method = keys.take("via");
         let circle = matches!(method.as_ref().and_then(|k|k.value.as_ref()),Some(crate::ast::Value::Ident(m)) if m=="circle");
@@ -238,7 +238,7 @@ impl Compiler<'_> {
             self.no_ends(&style, line, "A closed `spline`");
         }
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks, decoration);
+        self.push_open_path_marked(item, effects, line, marks, decoration);
     }
 
     pub(super) fn emit_bend(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -291,7 +291,7 @@ impl Compiler<'_> {
         let _ = keys.take("name");
         let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         let item = Item::Curve {
             p0,
@@ -301,7 +301,7 @@ impl Compiler<'_> {
             style,
         };
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks, decoration);
+        self.push_open_path_marked(item, effects, line, marks, decoration);
     }
 
     pub(super) fn emit_parabola(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -331,7 +331,7 @@ impl Compiler<'_> {
         let _ = keys.take("name");
         let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         // The two ends keep their tangent when a shape's border pulls
         // them in: the control point beside each is the direction the
@@ -341,7 +341,7 @@ impl Compiler<'_> {
         let (start, segs) = geom::parabola(a, b, apex);
         let item = Item::path(start, segs, false, style);
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks, decoration);
+        self.push_open_path_marked(item, effects, line, marks, decoration);
     }
 
     pub(super) fn emit_brace(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -362,12 +362,12 @@ impl Compiler<'_> {
         let b = self.follow(to, xf, a, line);
         let mut keys = self.keys(keys.clone());
         let _ = keys.take("name");
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         let (start, segs) = geom::brace(a, b, *amp, *aspect, *mirror);
         let item = Item::path(start, segs, false, style);
         self.carry = carry_of(&item);
-        self.push_open_path(item, line);
+        self.push_open_path_marked(item, effects, line, None, None);
     }
 
     pub(super) fn emit_arc(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -406,7 +406,7 @@ impl Compiler<'_> {
         let _ = keys.take("name");
         let decoration = keys.take("decorate");
         let marks = self.read_marks(&mut keys);
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         let Some(span) = self.arc_span(*from, *to, line) else {
             return;
@@ -432,7 +432,7 @@ impl Compiler<'_> {
             style,
         };
         self.carry = carry_of(&item);
-        self.push_open_path_marked(item, line, marks, decoration);
+        self.push_open_path_marked(item, effects, line, marks, decoration);
     }
 
     pub(super) fn emit_wedge(&mut self, stmt: &Stmt, xf: Xf, _font: &Font) {
@@ -451,7 +451,7 @@ impl Compiler<'_> {
         let line = stmt.line();
         let c = self.point(center, xf, line);
         let mut keys = self.keys(keys.clone());
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         self.no_ends(&style, line, "`wedge`");
         if (to - from).abs() > 360.0 {
@@ -486,13 +486,16 @@ impl Compiler<'_> {
         let Some(outer) = self.scaled_radius(*outer, xf, line, "wedge") else {
             return;
         };
-        self.push(Item::Wedge {
-            center: c,
-            inner,
-            outer,
-            from,
-            to: from + span,
-            style,
-        });
+        self.push_styled(
+            Item::Wedge {
+                center: c,
+                inner,
+                outer,
+                from,
+                to: from + span,
+                style,
+            },
+            effects,
+        );
     }
 }

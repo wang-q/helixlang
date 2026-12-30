@@ -186,10 +186,11 @@ fn compile_stmts(
         });
     }
     if compiler.diags.is_empty()
-        && compiler
-            .items
-            .iter()
-            .any(|item| !item_drawing_is_finite(item, font))
+        && (compiler.dash_length_overflow
+            || compiler
+                .items
+                .iter()
+                .any(|item| !item_drawing_is_finite(item, font)))
     {
         compiler.diags.push(Diag {
             line: stmts.last().map(Stmt::line).unwrap_or(1),
@@ -322,6 +323,8 @@ struct Compiler<'a> {
     repeating: bool,
     /// Actual placements, including repetitions on subpaths and in groups.
     placed_marks: usize,
+    /// Defer length errors until statement diagnostics have priority.
+    dash_length_overflow: bool,
     /// Placed IR items produced by custom chart marks.
     symbol_items: usize,
     names: BTreeMap<String, Place>,

@@ -59,9 +59,6 @@ pub(in crate::compile) fn stretched(item: &mut Item, len: f32) {
     let Some(style) = item.style_mut() else {
         return;
     };
-    if !style.dashexpand {
-        return;
-    }
     let Some(dash) = style.dash else {
         return;
     };
@@ -83,8 +80,7 @@ pub(in crate::compile) fn stretched(item: &mut Item, len: f32) {
 ///
 /// The face is only read to measure text, and a run of text carries no style to
 /// cast a shadow with, so the built-in one answers every question asked here.
-pub(in crate::compile) fn shadow_copy(item: &Item) -> Option<Item> {
-    let scale = item.style()?.shadow?;
+pub(in crate::compile) fn shadow_copy(item: &Item, scale: f32) -> Option<Item> {
     let b = item_bounds(item, Font::builtin())?;
     let c = P::new((b.min.x + b.max.x) / 2.0, (b.min.y + b.max.y) / 2.0);
     // `.3ex` each way, down and right: the values inside `circular drop shadow`,
@@ -210,9 +206,6 @@ pub(in crate::compile) fn zigzagged(item: Item) -> Item {
     let Some(style) = item.style() else {
         return item;
     };
-    if !style.zigzag {
-        return item;
-    }
     let Some(path) = geom::resolve(&item) else {
         return item;
     };
@@ -230,14 +223,13 @@ pub(in crate::compile) fn zigzagged(item: Item) -> Item {
 ///
 /// Filled and open tips both reserve room for their ink. Curved ends follow
 /// the original curve unless `quick` requests a tangent displacement; arcs
-/// always stay on their circle. `push_open_path` checks the cut limits before
+/// always stay on their circle. `arrows_fit` checks the cut limits before
 /// this transformation, rejecting cuts beyond an endpoint segment or overlap.
-pub(in crate::compile) fn shortened(mut item: Item, wavelength: Option<f32>) -> Item {
-    // The path's own length, before the tips are given their share: that is
-    // the length TikZ measures the dash pattern against, so a dashed line
-    // wearing a tip keeps the pattern it would have had without one.
-    let len = geom::resolve(&item).map_or(0.0, |p| geom::length(&p));
-    stretched(&mut item, len);
+pub(in crate::compile) fn shortened(
+    mut item: Item,
+    len: f32,
+    wavelength: Option<f32>,
+) -> Item {
     let (style, closed) = match &item {
         Item::Line { style, closed, .. } => (style, *closed),
         Item::Curve { style, .. } => (style, false),
@@ -270,7 +262,6 @@ pub(in crate::compile) fn shortened(mut item: Item, wavelength: Option<f32>) -> 
     match &mut item {
         Item::Line { pts, style, .. } => {
             if let Some(period) = wavelength
-                && !style.zigzag
                 && pts.len() > 2
             {
                 let lead = |side, cut: f32| {

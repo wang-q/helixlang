@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 
 pub(in crate::compile) struct TreeView {
     pub options: Options,
+    pub effects: crate::compile::style::Effects,
     pub timed: bool,
     pub support_pos: Option<f32>,
     pub branches: BTreeMap<String, Style>,
@@ -144,7 +145,7 @@ impl Compiler<'_> {
                 });
             }
         }
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.no_ends(&style, line, "`tree`");
         let size = keys.nonnegative("size", &mut self.diags).unwrap_or(12.0);
         let color = keys.ink_color("color", Rgba::rgb(0.95, 0.97, 1.0), &mut self.diags);
@@ -186,6 +187,7 @@ impl Compiler<'_> {
             return None;
         };
         Some(TreeView {
+            effects,
             timed,
             support_pos,
             branches,

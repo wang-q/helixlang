@@ -122,7 +122,7 @@ fn the_copy_has_no_pen() {
     let style = style_of(shadow_of(&fig)).expect("影子有样式");
     assert!(style.stroke.is_none());
     assert!(style.arrow == helixlang::Arrow::No);
-    assert_eq!(style.shadow, None, "影子不再投影子");
+    assert_eq!(fig.items.len(), 2);
 }
 
 /// 按路径来，不按形状来：锯齿的圆投出锯齿的影子，点数与形状一样多。
@@ -265,4 +265,60 @@ fn shadow_takes_one_optional_positive_scale() {
     );
     let msg = message("draw circle([0, 0],40, shadow='wide', stroke='text');");
     assert!(msg.contains("requires a number"), "{msg}");
+}
+
+#[test]
+fn invisible_host_keeps_its_extent_when_the_shadow_is_smaller() {
+    let fig = ok("draw rect([0,0],[80,40], stroke='none', shadow=0.5);");
+    assert_eq!(fig.items.len(), 2);
+    assert!(matches!(shadow_of(&fig), Item::Rect { .. }));
+    assert_eq!(fig.bounds.min, helixlang::P::new(0., 0.));
+    assert_eq!(fig.bounds.max, helixlang::P::new(80., 40.));
+    assert!(!fig.items[0].style().unwrap().include_geometry);
+    assert!(fig.items[1].style().unwrap().include_geometry);
+    let rebuilt = helixlang::figure_of(fig.items);
+    assert_eq!(rebuilt.bounds, fig.bounds);
+}
+
+#[test]
+fn pin_effects_belong_only_to_the_leader() {
+    let fig = ok(
+        "draw circle([0,0],30) | pin(['east',text('X', pinedge=options(shadow=true, zigzag=true, dash=[8,4], dashexpand=true), gap=100)]); draw line([0,0],[100,0]);",
+    );
+    let [
+        Item::Circle { .. },
+        Item::Line {
+            pts: copy,
+            style: shade,
+            ..
+        },
+        Item::Line { pts, style, .. },
+        Item::Text { .. },
+        Item::Line {
+            pts: plain,
+            style: last,
+            ..
+        },
+    ] = fig.items.as_slice()
+    else {
+        panic!("{:?}", fig.items);
+    };
+    assert!(matches!(shade.fill, Some(Paint::Fade(_))));
+    assert_eq!(copy.len(), pts.len());
+    assert!(pts.len() > 2);
+    assert_ne!(style.dashphase, 0.);
+    assert_eq!(plain.len(), 2);
+    assert!(last.dash.is_none());
+}
+
+#[test]
+fn grid_applies_effects_to_each_line() {
+    let fig = ok(
+        "draw grid([0,0],[100,80],[50,40], shadow=true, dash=[8,4], dashexpand=true);",
+    );
+    assert_eq!(fig.items.len(), 12);
+    for [shadow, host] in fig.items.as_chunks::<2>().0 {
+        assert!(matches!(shadow.style().unwrap().fill, Some(Paint::Fade(_))));
+        assert_ne!(host.style().unwrap().dashphase, 0.);
+    }
 }

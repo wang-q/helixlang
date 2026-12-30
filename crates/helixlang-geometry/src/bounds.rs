@@ -120,7 +120,7 @@ pub fn item_drawing_is_finite(item: &Item, font: &Font) -> bool {
         return false;
     }
     if let Some(style) = item.style()
-        && (style.arrow != Arrow::No || style.dashexpand)
+        && style.arrow != Arrow::No
         && geom::resolve(item).is_some_and(|path| !geom::length(&path).is_finite())
     {
         return false;
@@ -178,7 +178,7 @@ fn tip_bounds(tip: tips::Arrowhead) -> Option<Bounds> {
 
 /// The box of one item's ink, without the tips on its ends.
 ///
-/// A path with nothing to paint is no ink, and therefore no paper: PGF counts
+/// Unless explicitly included, an unpainted path has no extent. PGF counts
 /// a path into the picture's box when it is *used*, so one that is only walked
 /// leaves the box where it was (`pgfcorepathusage.code.tex:121-127`). That is
 /// what makes a figure whose only ink is a tip as small as the tip.
@@ -192,7 +192,7 @@ fn shape_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     }
     if let Some(style) = item.style()
         && style.fill.is_none()
-        && style.shadow.is_none()
+        && !style.include_geometry
         && style.outer_stroke().is_none()
     {
         return None;
@@ -202,7 +202,7 @@ fn shape_bounds(item: &Item, font: &Font) -> Option<Bounds> {
 
 /// The box of one item's geometry, whether or not anything is painted on it.
 ///
-/// Only a clip's region is read this way: a window that is not drawn is still a
+/// A clip's region is read this way: a window that is not drawn is still a
 /// window, and the part of the drawing it shows has to be cut at its edge.
 pub fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     match item {

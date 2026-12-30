@@ -509,8 +509,8 @@ pub struct PaintPass {
 /// Style of a stroked or filled shape.
 ///
 /// The default has neither stroke nor fill. The source compiler supplies its
-/// own default ink and resolves `zigzag`, `shadow` and `dashexpand`; writers do
-/// not expand those flags on caller-built IR.
+/// own default ink. Path geometry, dash spacing and separate shadow items
+/// are resolved before drawing.
 #[derive(Clone, Debug)]
 pub struct Style {
     /// Stroke colour, `None` for no outline.
@@ -523,10 +523,6 @@ pub struct Style {
     pub dash: Option<Dash>,
     /// How far into the dash pattern the path starts: PGF's `dash phase`.
     pub dashphase: f32,
-    /// Whether the gaps of the pattern stretch so that it fills the path:
-    /// TikZ's `dash expand off`.
-    /// The compiler resolves this into `dash` and `dashphase` before writing.
-    pub dashexpand: bool,
     /// Arrow heads.
     pub arrow: Arrow,
     /// Which shapes those heads are; empty means the default triangle.
@@ -555,20 +551,9 @@ pub struct Style {
     pub core: Option<f32>,
     /// How the fill counts a path that crosses itself.
     pub fillrule: FillRule,
-    /// Whether the path is replaced by the saw-tooth TikZ's `decoration=zigzag`
-    /// draws along it. The geometry of that walk is `geom::zigzag`, and it is
-    /// applied once, where every drawn item passes (`compile/mod.rs::push`).
-    pub zigzag: bool,
-    /// How much bigger than the shape the copy drawn under it is, or `None` for
-    /// no copy: TikZ's `circular drop shadow`, whose `shadow scale` this is.
-    ///
-    /// The copy is the same geometry grown about the middle of its own box and
-    /// nudged down and right, filled with a [`Paint::Fade`] of half grey. That
-    /// it is a copy of the *path* and not of the shape is TikZ's own reading:
-    /// the shadow is a preaction, so a zigzagged path casts a zigzagged shadow
-    /// (`libraries/tikzlibraryshadows.code.tex:13-24`).
-    /// The compiler emits that copy as a separate item; writers ignore this flag.
-    pub shadow: Option<f32>,
+    /// Count the path geometry in the drawing bounds even without a fill
+    /// or visible stroke. This does not add any ink.
+    pub include_geometry: bool,
     /// A ramp the shape fades out along, `None` for full ink: TikZ's `path
     /// fading`. It reaches the stroke as well as the fill, which is why the
     /// writer puts the item behind a mask instead of tinting one paint.
@@ -583,7 +568,6 @@ impl Default for Style {
             width: 1.0,
             dash: None,
             dashphase: 0.0,
-            dashexpand: false,
             arrow: Arrow::No,
             heads: Heads::NONE,
             tips: Tips::Always,
@@ -593,8 +577,7 @@ impl Default for Style {
             double: None,
             core: None,
             fillrule: FillRule::NonZero,
-            zigzag: false,
-            shadow: None,
+            include_geometry: false,
             fading: None,
         }
     }
@@ -681,7 +664,6 @@ impl Style {
             .iter()
             .all(|value| value.is_finite())
             && self.core.is_none_or(f32::is_finite)
-            && self.shadow.is_none_or(f32::is_finite)
             && self.heads.start.iter().all(Tip::geometry_is_finite)
             && self.heads.end.iter().all(Tip::geometry_is_finite)
             && (self.arrow == Arrow::No || Tip::head(self.width).geometry_is_finite())

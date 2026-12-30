@@ -3,8 +3,8 @@
 use crate::ast::{Diag, Key, Value};
 use crate::compile::Compiler;
 use crate::compile::layout::bounds;
-use crate::compile::path::decorate::{decorated, shortened, zigzagged};
-use crate::compile::style::Keys;
+use crate::compile::path::decorate::{decorated, shortened, stretched, zigzagged};
+use crate::compile::style::{Effects, Keys};
 use crate::ir::{Arrow, Item};
 use crate::{geom, mark, parse::MAX_COPIES, tips};
 
@@ -77,6 +77,7 @@ impl Compiler<'_> {
     pub(in crate::compile) fn push_marked(
         &mut self,
         item: Item,
+        effects: Effects,
         marks: Option<Marks>,
         wavelength: Option<f32>,
     ) {
@@ -85,16 +86,35 @@ impl Compiler<'_> {
             held.push(item);
             return;
         }
-        let item = zigzagged(item);
-        let written_path = marks.as_ref().and_then(|_| geom::resolve(&item));
-        let item = shortened(item, wavelength);
+        let mut item = if effects.zigzag {
+            zigzagged(item)
+        } else {
+            item
+        };
+        let arrows = item.style().is_some_and(|style| style.arrow != Arrow::No);
+        // Marks and dashes share the full path, before any cuts for tips.
+        let written_path = if marks.is_some() || effects.dashexpand || arrows {
+            geom::resolve(&item)
+        } else {
+            None
+        };
+        if effects.dashexpand || arrows {
+            let len = written_path.as_ref().map_or(0., geom::length);
+            if effects.dashexpand {
+                self.dash_length_overflow |= !len.is_finite();
+                stretched(&mut item, len);
+            }
+            if arrows {
+                item = shortened(item, len, wavelength.filter(|_| !effects.zigzag));
+            }
+        }
         let source = self.active_source.clone();
         let Some(marks) = marks else {
-            return self.push_final(item, source);
+            return self.push_final(item, effects.shadow, source);
         };
         let Marks { line, col, .. } = marks;
         let Some(style) = item.style().cloned() else {
-            self.push_final(item, source);
+            self.push_final(item, effects.shadow, source);
             return;
         };
         if let Item::Path { subpaths, .. } = &item
@@ -111,7 +131,7 @@ impl Compiler<'_> {
                     msg: "A mark with `distance` needs a single subpath. Multiple subpaths have no shared arc length."
                         .into(),
                 });
-                self.push_final(item, source);
+                self.push_final(item, effects.shadow, source);
                 return;
             }
             if marks.specs.iter().any(|m| m.shorten.is_some()) {
@@ -120,7 +140,7 @@ impl Compiler<'_> {
                     col,
                     msg: "`shorten` in a mark needs a single subpath.".into(),
                 });
-                self.push_final(item, source);
+                self.push_final(item, effects.shadow, source);
                 return;
             }
             let mut placed_items = Vec::new();
@@ -144,14 +164,14 @@ impl Compiler<'_> {
                     }
                 }
             }
-            self.push_final(item, source.clone());
+            self.push_final(item, effects.shadow, source.clone());
             for mark_item in placed_items {
-                self.push_final(mark_item, source.clone());
+                self.push_item_with_source(mark_item, source.clone());
             }
             return;
         }
         let Some(path) = written_path else {
-            self.push_final(item, source);
+            self.push_final(item, effects.shadow, source);
             return;
         };
         if marks.specs.iter().any(|m| m.shorten.is_some())
@@ -163,7 +183,7 @@ impl Compiler<'_> {
                 msg: "Mark shortening cannot be combined with `arrow` on the same path. Omit `shorten` or use `shorten='none'` on the mark."
                     .into(),
             });
-            self.push_final(item, source);
+            self.push_final(item, effects.shadow, source);
             return;
         }
         match marks.place(&path, &style, &mut self.placed_marks) {
@@ -187,14 +207,14 @@ impl Compiler<'_> {
                 } else {
                     item
                 };
-                self.push_final(host, source.clone());
+                self.push_final(host, effects.shadow, source.clone());
                 for mark_item in placed.items {
-                    self.push_final(mark_item, source.clone());
+                    self.push_item_with_source(mark_item, source.clone());
                 }
             }
             Err(msg) => {
                 self.diags.push(Diag { line, col, msg });
-                self.push_final(item, source);
+                self.push_final(item, effects.shadow, source);
             }
         }
     }
@@ -236,23 +256,17 @@ impl Compiler<'_> {
         true
     }
 
-    /// Rejects arrow cuts that exceed an endpoint segment or overlap.
-    pub(in crate::compile) fn push_open_path(&mut self, item: Item, line: u32) {
-        if self.arrows_fit(&item, line) {
-            self.push(item);
-        }
-    }
-
-    /// [`push_open_path`] with the statement's marks placed after the path.
+    /// Check the end cuts before placing marks on the path.
     pub(in crate::compile) fn push_open_path_marked(
         &mut self,
         item: Item,
+        effects: Effects,
         line: u32,
         marks: Option<Marks>,
         decoration: Option<Key>,
     ) {
         let item = if let Some(key) = decoration {
-            let result = if item.style().is_some_and(|s| s.zigzag) {
+            let result = if effects.zigzag {
                 Err("cannot be combined with `zigzag=true`".into())
             } else {
                 decorated(&item, &key)
@@ -272,7 +286,7 @@ impl Compiler<'_> {
             item
         };
         if self.arrows_fit(&item, line) {
-            self.push_marked(item, marks, None);
+            self.push_marked(item, effects, marks, None);
         }
     }
 }

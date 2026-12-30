@@ -57,22 +57,28 @@ fn style_paint(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     }
 }
 
-/// Applies the style keys a statement carries, in the order they were written.
-///
-/// The order matters: it is the order the diagnostics come out in, so the four
-/// halves below are called in the same sequence as the keys are read.
+/// Resolve paint and collect path effects in diagnostic order.
 pub(in crate::compile) fn apply_style_keys(
     style: &mut Style,
     keys: &mut Keys,
     diags: &mut Vec<Diag>,
-) {
+) -> super::Effects {
+    let mut effects = super::Effects::default();
     style_paint(style, keys, diags);
-    style_line(style, keys, diags);
+    style_line(style, keys, diags, &mut effects);
     style_heads(style, keys, diags);
-    style_effects(style, keys, diags);
+    effects.zigzag = keys.flag("zigzag", diags);
+    effects.shadow = keys.num("shadow", diags);
+    style_fading(style, keys, diags);
+    effects
 }
 
-fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
+fn style_line(
+    style: &mut Style,
+    keys: &mut Keys,
+    diags: &mut Vec<Diag>,
+    effects: &mut super::Effects,
+) {
     if let Some(k) = keys.take("fillrule") {
         style.fillrule = match k.value {
             Some(Value::Ident(ref s)) if s == "evenodd" => FillRule::EvenOdd,
@@ -203,7 +209,7 @@ fn style_line(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
             });
         }
         match style.dash {
-            Some(d) if d.parts().len() == 2 => style.dashexpand = true,
+            Some(d) if d.parts().len() == 2 => effects.dashexpand = true,
             Some(_) => diags.push(Diag {
                 line: k.line,
                 col: k.col,
@@ -342,13 +348,7 @@ fn style_heads(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     }
 }
 
-fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
-    if keys.flag("zigzag", diags) {
-        style.zigzag = true;
-    }
-    if let Some(scale) = keys.num("shadow", diags) {
-        style.shadow = Some(scale);
-    }
+fn style_fading(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
     if let Some((k, angle)) = keys.with_number("fading", diags) {
         match k.value {
             Some(Value::Ident(ref word)) if word == "none" => {

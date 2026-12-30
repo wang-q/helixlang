@@ -59,7 +59,7 @@ impl Compiler<'_> {
             });
         }
         let phase = self.grid_phase(&mut keys);
-        let style = self.resolve_ink(&mut keys, Ink::Stroke);
+        let (style, effects) = self.resolve_ink(&mut keys, Ink::Stroke);
         self.report_leftovers(&keys);
         self.no_ends(&style, line, "`grid`");
 
@@ -126,21 +126,27 @@ impl Compiler<'_> {
         if let Some((x0, n)) = nx {
             for k in 0..n {
                 let x = x0 + k as f32 * step.0;
-                self.push(Item::Line {
-                    pts: vec![place(x, lo.y), place(x, hi.y)],
-                    closed: false,
-                    style: style.clone(),
-                });
+                self.push_styled(
+                    Item::Line {
+                        pts: vec![place(x, lo.y), place(x, hi.y)],
+                        closed: false,
+                        style: style.clone(),
+                    },
+                    effects,
+                );
             }
         }
         if let Some((y0, n)) = ny {
             for k in 0..n {
                 let y = y0 + k as f32 * step.1;
-                self.push(Item::Line {
-                    pts: vec![place(lo.x, y), place(hi.x, y)],
-                    closed: false,
-                    style: style.clone(),
-                });
+                self.push_styled(
+                    Item::Line {
+                        pts: vec![place(lo.x, y), place(hi.x, y)],
+                        closed: false,
+                        style: style.clone(),
+                    },
+                    effects,
+                );
             }
         }
     }

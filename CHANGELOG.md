@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+- Resolve [path effects](docs/design/33-compile-style.md) in the compiler.
+  Rust callers building IR must replace `Style::zigzag`, `shadow` and
+  `dashexpand` with final geometry, shadow items and dash spacing.
+  Use `include_geometry` to retain an unpainted path in the bounds.
+
 - Allocate [arrow tip stacks](docs/design/32-ir-storage.md) only on written
   ends. Rust callers must borrow or clone `Style` and `Heads` where they
   previously relied on `Copy`. Use `.into()` to assign a fixed tip array
