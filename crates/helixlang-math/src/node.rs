@@ -78,6 +78,7 @@ pub enum Measurement {
 #[derive(Debug, Clone)]
 pub struct AlignSpec {
     pub align_type: AlignType,
+    /// `l`, `c` (default) or `r` for a column, `|` or `:` for a solid or dashed rule.
     pub align: Option<String>,
     pub pregap: Option<f64>,
     pub postgap: Option<f64>,

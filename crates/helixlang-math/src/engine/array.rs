@@ -1,307 +1,172 @@
 use super::*;
+use crate::layout_box::VerticalRule;
+use crate::node::{AlignSpec, AlignType};
 use helixlang_ir::layout::LineExtents;
 
-// ============================================================================
-// Array / Matrix layout
-// ============================================================================
-
-/// Shared row/column measurement for table-like layouts.
-///
-/// Each column owns one maximum width and each row owns one ascent/depth pair.
-#[derive(Debug, Clone)]
-struct GridMetrics {
-    col_widths: Vec<f64>,
-    row_heights: Vec<f64>,
-    row_depths: Vec<f64>,
-}
-
-#[derive(Debug, Clone, Copy)]
-struct GridDimensions {
+/// A shared column starts after its left padding. Rules sit in the gaps.
+struct Column {
+    left: f64,
     width: f64,
-    total_height: f64,
-    offset: f64,
-}
-
-impl GridMetrics {
-    fn measure(
-        cells: &[Vec<LayoutBox>],
-        num_cols: usize,
-        min_row_height: f64,
-        min_row_depth: f64,
-    ) -> Self {
-        let mut col_widths = vec![0.0_f64; num_cols];
-        let mut row_heights = Vec::with_capacity(cells.len());
-        let mut row_depths = Vec::with_capacity(cells.len());
-
-        for row in cells {
-            let mut line = LineExtents {
-                up: min_row_height,
-                down: min_row_depth,
-            };
-            for (column, cell) in row.iter().take(num_cols).enumerate() {
-                col_widths[column] = col_widths[column].max(cell.width);
-                line.include(cell.height, cell.depth);
-            }
-            row_heights.push(line.up);
-            row_depths.push(line.down);
-        }
-
-        Self {
-            col_widths,
-            row_heights,
-            row_depths,
-        }
-    }
-
-    fn dimensions(
-        &self,
-        col_gaps: &[f64],
-        axis_height: f64,
-        content_x_offset: f64,
-        content_x_end_offset: f64,
-    ) -> GridDimensions {
-        debug_assert_eq!(col_gaps.len(), self.col_widths.len().saturating_sub(1));
-        debug_assert_eq!(self.row_heights.len(), self.row_depths.len());
-
-        let width = self.col_widths.iter().sum::<f64>()
-            + col_gaps.iter().sum::<f64>()
-            + content_x_offset
-            + content_x_end_offset;
-        let total_height = self
-            .row_heights
-            .iter()
-            .zip(&self.row_depths)
-            .map(|(height, depth)| height + depth)
-            .sum::<f64>();
-
-        GridDimensions {
-            width,
-            total_height,
-            offset: total_height / 2.0 + axis_height,
-        }
-    }
+    /// Fraction of the spare width before a cell.
+    align: f64,
 }
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn layout_array(
     body: &[Vec<Node>],
-    cols: Option<&[crate::node::AlignSpec]>,
+    cols: Option<&[AlignSpec]>,
     arraystretch: f64,
     add_jot: bool,
-    row_gaps: &[Option<crate::node::Measurement>],
+    row_gaps: &[Option<Measurement>],
     hlines: &[Vec<bool>],
     col_sep_type: Option<&str>,
     hskip: bool,
     options: &LayoutOptions,
 ) -> LayoutBox {
+    if body.is_empty() && !hskip {
+        return LayoutBox::new_empty();
+    }
     let metrics = options.metrics();
-    let pt = 1.0 / metrics.pt_per_em;
-    let baselineskip = 12.0 * pt;
-    let jot = 3.0 * pt;
-    let arrayskip = arraystretch * baselineskip;
-    let arstrut_h = 0.7 * arrayskip;
-    let arstrut_d = 0.3 * arrayskip;
-    let default_side_gap = match col_sep_type {
+    // Explicit arrays keep text-sized struts and padding inside scripts.
+    let scale = if hskip {
+        1.0 / options.size_multiplier()
+    } else {
+        1.0
+    };
+    let pt = scale / metrics.pt_per_em;
+    let strut = arraystretch * 12.0 * pt;
+    let default_gap = match col_sep_type {
         Some("small") => {
-            // smallmatrix: thickspace × (script_multiplier / current_multiplier)
-            // KaTeX: arraycolsep = 0.2778em × (scriptMultiplier / sizeMultiplier)
             mu_to_em(5.0, metrics.quad) * MathStyle::Script.size_multiplier()
                 / options.size_multiplier()
         }
         Some("align") | Some("alignat") => 0.0,
-        _ => 5.0 * pt, // arraycolsep
+        _ => 5.0 * pt,
     };
-    let cell_options = options.clone();
-
-    let num_rows = body.len();
-    if num_rows == 0 {
-        return LayoutBox::new_empty();
-    }
-
-    let num_cols = body.iter().map(|r| r.len()).max().unwrap_or(0);
-
-    // Extract per-column alignment and column separators from cols spec.
-    use crate::node::AlignType;
-    let align_specs: Vec<&crate::node::AlignSpec> = cols
-        .map(|cs| {
-            cs.iter()
-                .filter(|s| matches!(s.align_type, AlignType::Align))
-                .collect()
-        })
-        .unwrap_or_default();
-    let col_aligns: Vec<u8> = {
-        (0..num_cols)
-            .map(|c| {
-                align_specs
-                    .get(c)
-                    .and_then(|s| s.align.as_deref())
-                    .and_then(|a| a.bytes().next())
-                    .unwrap_or(b'c')
-            })
-            .collect()
-    };
-    let side_gaps: Vec<(f64, f64)> = (0..num_cols)
-        .map(|c| {
-            let spec = align_specs.get(c);
-            (
-                spec.and_then(|s| s.pregap).unwrap_or(default_side_gap),
-                spec.and_then(|s| s.postgap).unwrap_or(default_side_gap),
-            )
-        })
-        .collect();
-    let col_gaps: Vec<f64> = (0..num_cols.saturating_sub(1))
-        .map(|c| side_gaps[c].1 + side_gaps[c + 1].0)
-        .collect();
-
-    // Detect vertical separator positions in the column spec.
-    // col_separators[i]: None = no rule, Some(false) = solid '|', Some(true) = dashed ':'.
-    let col_separators: Vec<Option<bool>> = {
-        let mut seps = vec![None; num_cols + 1];
-        let mut align_count = 0usize;
-        if let Some(cs) = cols {
-            for spec in cs {
-                match spec.align_type {
-                    AlignType::Align => align_count += 1,
-                    AlignType::Separator
-                        if spec.align.as_deref() == Some("|")
-                            && align_count <= num_cols =>
-                    {
-                        seps[align_count] = Some(false);
-                    }
-                    AlignType::Separator
-                        if spec.align.as_deref() == Some(":")
-                            && align_count <= num_cols =>
-                    {
-                        seps[align_count] = Some(true);
-                    }
-                    _ => {}
-                }
-            }
-        }
-        seps
-    };
-
     let rule_thickness = 0.4 * pt;
-    let double_rule_sep = metrics.double_rule_sep;
+    let rule_step = metrics.double_rule_sep * scale;
+    let num_cols = body.iter().map(Vec::len).max().unwrap_or(0);
+    let mut widths = vec![0.0_f64; num_cols];
+    let mut rows = Vec::with_capacity(body.len());
 
-    // Layout all cells
-    let mut cell_boxes: Vec<Vec<LayoutBox>> = Vec::with_capacity(num_rows);
     for row in body {
-        let mut row_boxes = Vec::with_capacity(num_cols);
-
-        for cell in row {
-            let cell_nodes = match cell {
-                Node::OrdGroup { body, .. } => body.as_slice(),
+        let mut line = LineExtents {
+            up: 0.7 * strut,
+            down: 0.3 * strut,
+        };
+        let mut boxes = Vec::with_capacity(row.len());
+        for (cell, width) in row.iter().zip(&mut widths) {
+            let nodes = match cell {
+                Node::OrdGroup { body } => body.as_slice(),
                 other => std::slice::from_ref(other),
             };
-            let cell_box = layout_expression(cell_nodes, &cell_options, true);
-            row_boxes.push(cell_box);
+            let b = layout_expression(nodes, options, true);
+            *width = width.max(b.width);
+            line.include(b.height, b.depth);
+            boxes.push(b);
         }
-
-        // Input validation charges these padded cells before layout is entered.
-        row_boxes.resize_with(num_cols, LayoutBox::new_empty);
-
-        cell_boxes.push(row_boxes);
+        rows.push((boxes, line));
     }
 
-    let GridMetrics {
-        col_widths,
-        mut row_heights,
-        mut row_depths,
-    } = GridMetrics::measure(&cell_boxes, num_cols, arstrut_h, arstrut_d);
-
-    // KaTeX adds \jot between rows, never below the final row.
-    if add_jot {
-        for row_depth in row_depths.iter_mut().take(num_rows.saturating_sub(1)) {
-            *row_depth += jot;
-        }
-    }
-
-    // Apply row gaps
-    for (r, gap) in row_gaps.iter().enumerate() {
-        if r < row_depths.len()
-            && let Some(m) = gap
+    let mut columns = Vec::with_capacity(num_cols);
+    let mut separators = Vec::new();
+    let mut specs = cols
+        .filter(|_| num_cols > 0)
+        .unwrap_or_default()
+        .iter()
+        .peekable();
+    let mut x = 0.;
+    for boundary in 0..=num_cols {
+        let mut first = true;
+        while let Some(spec) =
+            specs.next_if(|s| matches!(s.align_type, AlignType::Separator))
         {
-            let gap_em = measurement_to_em(m, options);
-            if gap_em > 0.0 {
-                row_depths[r] = row_depths[r].max(gap_em + arstrut_d);
+            if !first {
+                x += rule_step;
             }
+            separators.push((boundary, x, spec.align.as_deref() == Some(":")));
+            first = false;
+        }
+        let Some(&width) = widths.get(boundary) else {
+            break;
+        };
+        let spec = specs.next();
+        if hskip || boundary > 0 {
+            x += spec.and_then(|s| s.pregap).unwrap_or(default_gap);
+        }
+        let align = match spec.and_then(|s| s.align.as_deref()) {
+            Some("l") => 0.,
+            Some("r") => 1.,
+            _ => 0.5,
+        };
+        columns.push(Column {
+            left: x,
+            width,
+            align,
+        });
+        x += width;
+        if hskip || boundary + 1 < num_cols {
+            x += spec.and_then(|s| s.postgap).unwrap_or(default_gap);
         }
     }
 
-    // Ensure hlines_before_row has num_rows + 1 entries.
-    let mut hlines_before_row: Vec<Vec<bool>> = hlines.to_vec();
-    while hlines_before_row.len() < num_rows + 1 {
-        hlines_before_row.push(vec![]);
-    }
-
-    // For n > 1 consecutive hlines before row r, add extra vertical space so the
-    // lines don't overlap with content.  Each extra line needs (rule_thickness +
-    // double_rule_sep) of room.
-    //   - r == 0: extra hlines appear above the first row → add to row_heights[0].
-    //   - r >= 1: extra hlines appear in the gap above row r → add to row_depths[r-1].
-    for r in 0..=num_rows {
-        let n = hlines_before_row[r].len();
-        if n > 1 {
-            let extra = (n - 1) as f64 * (rule_thickness + double_rule_sep);
-            if r == 0 {
-                if num_rows > 0 {
-                    row_heights[0] += extra;
-                }
-            } else {
-                row_depths[r - 1] += extra;
+    let mut cells = Vec::new();
+    let mut horizontal = Vec::new();
+    let mut vertical = Vec::new();
+    let mut y = 0.;
+    // Each horizontal rule group takes one stroke plus the center distances.
+    let add_rules = |r: usize, y: &mut f64, rules: &mut Vec<(f64, bool)>| {
+        if let Some(lines) = hlines.get(r).filter(|lines| !lines.is_empty()) {
+            for (i, &dashed) in lines.iter().enumerate() {
+                rules.push((*y + rule_thickness / 2.0 + i as f64 * rule_step, dashed));
             }
+            *y += rule_thickness + (lines.len() - 1) as f64 * rule_step;
         }
-    }
-
-    // Extra x padding before col 0 and after last col (hskip_before_and_after).
-    let content_x_offset = if hskip {
-        side_gaps.first().map(|g| g.0).unwrap_or(0.0)
-    } else {
-        0.0
     };
-    let content_x_end_offset = if hskip {
-        side_gaps.last().map(|g| g.1).unwrap_or(0.0)
-    } else {
-        0.0
-    };
-
-    // Width of the cell grid including horizontal padding (no tag column).
-    let grid_dimensions = GridMetrics {
-        col_widths: col_widths.clone(),
-        row_heights: row_heights.clone(),
-        row_depths: row_depths.clone(),
+    add_rules(0, &mut y, &mut horizontal);
+    for (r, (row, line)) in rows.into_iter().enumerate() {
+        let gap = row_gaps
+            .get(r)
+            .and_then(Option::as_ref)
+            .map_or(0., |m| measurement_to_em(m, options) * scale);
+        let mut depth = line.down.max(0.3 * strut + gap);
+        if add_jot && r + 1 < body.len() {
+            depth += 3.0 * pt;
+        }
+        // A short row ends at its last explicit cell, including an empty one.
+        for &(boundary, x, dashed) in &separators {
+            if boundary > row.len() {
+                break;
+            }
+            vertical.push(VerticalRule {
+                x,
+                y,
+                height: line.up + depth,
+                dashed,
+            });
+        }
+        let baseline_y = y + line.up;
+        for (cell, column) in row.into_iter().zip(&columns) {
+            let slack = column.width - cell.width;
+            cells.push(PlacedBox {
+                box_: cell,
+                x: column.left + slack * column.align,
+                baseline_y,
+            });
+        }
+        y += line.up + depth + gap.min(0.);
+        add_rules(r + 1, &mut y, &mut horizontal);
     }
-    .dimensions(
-        &col_gaps,
-        metrics.axis_height,
-        content_x_offset,
-        content_x_end_offset,
-    );
-    let array_inner_width = grid_dimensions.width;
-
-    let height = grid_dimensions.offset;
-    let depth = grid_dimensions.total_height - grid_dimensions.offset;
-
+    let height = y / 2.0 + metrics.axis_height;
     LayoutBox {
-        width: array_inner_width,
+        width: x,
         height,
-        depth,
+        depth: y - height,
         content: BoxContent::Array {
-            cells: cell_boxes,
-            col_widths: col_widths.clone(),
-            col_aligns,
-            row_heights: row_heights.clone(),
-            row_depths: row_depths.clone(),
-            col_gaps: col_gaps.into_boxed_slice(),
-            offset: grid_dimensions.offset,
-            content_x_offset,
-            content_x_end_offset,
-            col_separators,
-            hlines_before_row,
+            cells,
+            horizontal,
+            vertical,
             rule_thickness,
-            double_rule_sep,
-            array_inner_width,
         },
         color: options.color,
     }

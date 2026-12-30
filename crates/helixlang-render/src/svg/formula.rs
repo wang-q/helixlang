@@ -32,6 +32,7 @@ struct Scale {
 pub fn formula_fragment(list: &DisplayList, size: f32) -> Fragment {
     let mut body = String::new();
     write_body(&mut body, list, size);
+    let (left, right) = list.horizontal_overhang();
     let rounded = |n: f64| {
         format!("{:.6}", n * f64::from(size))
             .parse::<f32>()
@@ -40,9 +41,9 @@ pub fn formula_fragment(list: &DisplayList, size: f32) -> Fragment {
     Fragment {
         body,
         view_box: [
+            rounded(-left),
             0.,
-            0.,
-            rounded(list.width),
+            rounded(left + list.width + right),
             rounded(list.height + list.depth),
         ],
         ascent: list.baseline as f32 * size,

@@ -379,11 +379,17 @@ pub fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             pos,
             anchor,
             metrics,
+            parts,
+            size,
             rotate,
             ..
         } => {
             let placed = metrics.place(*pos, *anchor);
-            Some(turned_about(placed.bounds, *rotate, placed.center))
+            let (left, right) = parts.horizontal_overhang();
+            let mut ink = placed.bounds;
+            ink.min.x -= left as f32 * size;
+            ink.max.x += right as f32 * size;
+            Some(turned_about(ink, *rotate, placed.center))
         }
         Item::Point { pos, dot: true, .. } => {
             Some(Bounds::point(*pos).grow(Item::DOT_RADIUS))

@@ -34,10 +34,8 @@ pub fn to_display_list(root: &LayoutBox) -> DisplayList {
     // Compute visual bounding box from actual display items.
     // This handles cases like \smash (zero height/depth) and \mathllap (zero width)
     // where content extends beyond the nominal box dimensions.
-    // Horizontal: expand only genuinely zero-width roots. Nested zero-width
-    // constructs such as `\mathclap` intentionally keep their overflow outside
-    // the parent advance; the fixed output viewport clips that overflow exactly
-    // like KaTeX's measured element box.
+    // Nested zero-width constructs keep their overflow outside the parent
+    // advance. The drawing bounds include glyph and rectangle overhangs.
     let (min_x, max_x, min_y, max_y) = compute_visual_bounds(&items);
 
     let mut width = root.width;
@@ -62,8 +60,8 @@ pub fn to_display_list(root: &LayoutBox) -> DisplayList {
     }
 
     // Expand horizontal dimensions when the root itself has near-zero nominal
-    // width (e.g. a standalone \mathllap). For a non-zero parent, preserve
-    // negative child coordinates so nested lap ink is clipped by the viewport.
+    // width (e.g. a standalone \mathllap). Preserve negative child coordinates
+    // when the parent has a non-zero advance.
     if root.width < 0.01 {
         if min_x < -0.001 {
             let extra = -min_x;
@@ -527,142 +525,53 @@ fn emit_box(
 
             BoxContent::Array {
                 cells,
-                col_widths,
-                col_aligns,
-                row_heights,
-                row_depths,
-                col_gaps,
-                offset,
-                content_x_offset,
-                content_x_end_offset: _content_x_end_offset,
-                col_separators,
-                hlines_before_row,
+                horizontal,
+                vertical,
                 rule_thickness,
-                double_rule_sep,
-                array_inner_width,
             } => {
-                let y_top = y - offset * scale;
-                let array_total_height = (lbox.height + lbox.depth) * scale;
-                let line_thickness = rule_thickness * scale;
-
-                // Compute y positions of row boundaries (0 = top of array, num_rows = bottom).
-                let mut boundary_ys: Vec<f64> = Vec::with_capacity(cells.len() + 1);
-                let mut cur_boundary = y_top;
-                boundary_ys.push(cur_boundary);
-                for r in 0..cells.len() {
-                    cur_boundary += (row_heights[r] + row_depths[r]) * scale;
-                    boundary_ys.push(cur_boundary);
+                let top = y - lbox.height * scale;
+                let thickness = rule_thickness * scale;
+                for &(center, dashed) in horizontal {
+                    items.push(DisplayItem::Line {
+                        x,
+                        y: top + center * scale,
+                        width: lbox.width * scale,
+                        thickness,
+                        color: lbox.color,
+                        dashed,
+                    });
                 }
-
-                // Draw horizontal lines (hlines) before/after each row.
-                // Each entry in hlines vec is one \hline (false) or \hdashline (true).
-                // Consecutive rules are separated by double_rule_sep (= \doublerulesep = 2pt).
-                //
-                // Extra space for n > 1 hlines was already added to the layout:
-                //   - r == 0: added to row_heights[0], so lines start at boundary_ys[0] going down.
-                //   - r >= 1: added to row_depths[r-1], so lines occupy the range
-                //             [boundary_ys[r] - (n-1)*rule_step, boundary_ys[r]], above row r.
-                let rule_step = line_thickness + double_rule_sep * scale;
-                for (r, hlines) in hlines_before_row.iter().enumerate() {
-                    if r < boundary_ys.len() {
-                        let n = hlines.len();
-                        let start_y = if r == 0 {
-                            boundary_ys[0]
-                        } else {
-                            boundary_ys[r] - (n.saturating_sub(1)) as f64 * rule_step
-                        };
-                        for (i, &is_dashed) in hlines.iter().enumerate() {
-                            items.push(DisplayItem::Line {
-                                x,
-                                y: start_y + i as f64 * rule_step,
-                                width: array_inner_width * scale,
-                                thickness: line_thickness,
-                                color: lbox.color,
-                                dashed: is_dashed,
-                            });
-                        }
-                    }
-                }
-
-                // Draw vertical column separator lines ('|' = solid, ':' = dashed).
-                // Put a separator at the midpoint of its column boundary gap.
-                for (i, sep) in col_separators.iter().enumerate() {
-                    if let Some(is_dashed) = sep {
-                        let prefix_w: f64 = col_widths[..i].iter().sum();
-                        let preceding_gaps: f64 =
-                            col_gaps[..i.saturating_sub(1)].iter().sum();
-                        let local_x = if i == 0 {
-                            0.0
-                        } else if i >= col_widths.len() {
-                            *array_inner_width
-                        } else {
-                            content_x_offset
-                                + prefix_w
-                                + preceding_gaps
-                                + col_gaps[i - 1] / 2.0
-                        };
-                        let abs_x = x + local_x * scale - line_thickness / 2.0;
-                        if *is_dashed {
-                            // Use the same local segment count as checked layout.
-                            // Indexed positions cannot stall at large coordinates,
-                            // and scaling never changes the number of segments.
-                            let height = lbox.height + lbox.depth;
-                            let dash = 4.0 * rule_thickness;
-                            let period = 2.0 * dash;
-                            for i in 0..vertical_dash_count(height, *rule_thickness) {
-                                let offset = i as f64 * period;
-                                let seg_h = dash.min((height - offset).max(0.0));
-                                items.push(DisplayItem::Rect {
-                                    x: abs_x,
-                                    y: y_top + offset * scale,
-                                    width: line_thickness,
-                                    height: seg_h * scale,
-                                    color: lbox.color,
-                                });
-                            }
-                        } else {
-                            items.push(DisplayItem::Rect {
-                                x: abs_x,
-                                y: y_top,
-                                width: line_thickness,
-                                height: array_total_height,
-                                color: lbox.color,
-                            });
-                        }
-                    }
-                }
-
-                // Render cells.
-                let mut cur_y = y_top;
-                let mut child_actions = Vec::new();
-                for (r, row) in cells.iter().enumerate() {
-                    let rh = row_heights[r];
-                    cur_y += rh * scale;
-                    let mut cur_x = x + content_x_offset * scale;
-                    for (c, cell) in row.iter().enumerate() {
-                        let cw = col_widths[c];
-                        let align = col_aligns.get(c).copied().unwrap_or(b'c');
-                        let cell_x = match align {
-                            b'l' => cur_x,
-                            b'r' => cur_x + (cw - cell.width) * scale,
-                            _ => cur_x + (cw - cell.width) * scale / 2.0,
-                        };
-                        child_actions.push(EmitAction::Box {
-                            lbox: cell,
-                            x: cell_x,
-                            y: cur_y,
-                            scale,
+                for rule in vertical {
+                    let left = x + rule.x * scale - thickness / 2.;
+                    let start = top + rule.y * scale;
+                    let mut rect = |offset: f64, height: f64| {
+                        items.push(DisplayItem::Rect {
+                            x: left,
+                            y: start + offset * scale,
+                            width: thickness,
+                            height: height * scale,
+                            color: lbox.color,
                         });
-                        cur_x += cw * scale;
-                        if c + 1 < row.len() {
-                            cur_x += col_gaps.get(c).copied().unwrap_or(0.0) * scale;
+                    };
+                    if rule.dashed {
+                        let dash = 4.0 * rule_thickness;
+                        for i in 0..vertical_dash_count(rule.height, *rule_thickness) {
+                            let offset = i as f64 * 2. * dash;
+                            rect(offset, dash.min((rule.height - offset).max(0.)));
                         }
+                    } else {
+                        rect(0., rule.height);
                     }
-                    cur_y += row_depths[r] * scale;
                 }
-                pending.extend(child_actions.into_iter().rev());
+                for cell in cells.iter().rev() {
+                    pending.push(EmitAction::Box {
+                        lbox: &cell.box_,
+                        x: x + cell.x * scale,
+                        y: top + cell.baseline_y * scale,
+                        scale,
+                    });
+                }
             }
-
             BoxContent::Outline { commands, fill } => {
                 let scaled: Vec<PathCommand> = commands
                     .iter()

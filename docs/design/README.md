@@ -10,3 +10,4 @@
 - [12 PGF 与 CeTZ 源码核对表](12-pgf-check.md)按绘图问题查定义、行号和测量值。图块的命名、变换和排版见[图块与矩阵](12-pgf-check.md#图块与矩阵)。
 - [19 分层图形语法](19-layered-graphics.md)按论文图号和绘图库查实现、[统计与几何](19-layered-graphics.md#统计和几何的组合)、[G2 原例](19-layered-graphics.md#g2-原例与图稿)与[复核程序](19-layered-graphics.md#复核参考实现)。
 - [20 化学式、反应方程式与结构式](20-chemistry.md)记录 `chem` 的实现范围与 RaTeX 对照读数。二维结构式暂缓开发，保留[实验记录](20-chemistry.md#二维结构式实验记录)。
+- [21 从单个公式到 LaTeX 片段](21-latex-fragments.md)划分公式、独立片段和文档的范围，列出 `array` 与 `\mbox` 的跨仓库核对步骤。

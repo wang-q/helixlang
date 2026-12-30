@@ -1,6 +1,7 @@
 mod cut;
 mod drawing;
 mod embed;
+mod latex;
 mod marker_clipping;
 mod math;
 mod metrics;

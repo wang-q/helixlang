@@ -126,7 +126,15 @@ pub(super) fn layout_symbol(
     // (0.5em wide) then clips the real fallback outline — borrow Size-font TeX metrics
     // for the box only, without switching `font_id`.
     let (width, height, depth) = if let Some(m) = metrics {
-        (math_glyph_advance_em(&m, mode), m.height, m.depth)
+        // Text in a box needs room for ascenders and descenders beyond
+        // the idealized math metrics. Keep the original advance.
+        if mode == Mode::Text
+            && let Some([_, bottom, _, top]) = font_id.glyph_bounds(char_code)
+        {
+            (m.width, m.height.max(top), m.depth.max(-bottom))
+        } else {
+            (math_glyph_advance_em(&m, mode), m.height, m.depth)
+        }
     } else if mode == Mode::Math {
         let size_font = if options.style.is_display() {
             FontId::Size2Regular

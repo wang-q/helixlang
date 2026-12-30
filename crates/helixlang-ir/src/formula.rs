@@ -291,6 +291,33 @@ impl ProjectedMathPart<'_> {
 }
 
 impl MathLayout {
+    /// Extra space on the left and right, in em, for embedded glyphs and rectangles
+    /// extending beyond the advance. These margins do not move anchors.
+    pub fn horizontal_overhang(&self) -> (f64, f64) {
+        let (mut left, mut right) = (0_f64, self.width);
+        for item in &self.items {
+            let (start, end) = match item {
+                MathDraw::Rect { x, width, .. } => (*x, x + width),
+                MathDraw::Glyph {
+                    x,
+                    scale,
+                    font,
+                    char_code,
+                    ..
+                } => {
+                    let Some([min, _, max, _]) = font.glyph_bounds(*char_code) else {
+                        continue;
+                    };
+                    (x + min * scale, x + max * scale)
+                }
+                _ => continue,
+            };
+            left = left.min(start);
+            right = right.max(end);
+        }
+        (-left, right - self.width)
+    }
+
     /// Project without allocating font names or intermediate path buffers.
     pub fn projected(&self, size: f32) -> impl Iterator<Item = ProjectedMathPart<'_>> {
         // The engine works in em, y down, with the top of the box at y = 0. Our

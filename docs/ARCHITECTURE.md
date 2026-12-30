@@ -162,6 +162,8 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 两条路径从[排版节点](../crates/helixlang-math/src/node.rs)开始共用代码。
 字面、箭头形状、重叠方向和长度分别由 `FontId`、`Arrow`、`Overlap` 和 `Measurement` 表示。
 排版包检查节点深度和工作量，按数学字体度量排出 `MathLayout`。
+[阵列排版](../crates/helixlang-math/src/engine/array.rs)先量列宽和各行的上高、下深，再把单元格和横竖线放到确定的位置。
+展开后的绘制列表只含各格的内容和线条。画框和独立 SVG 片段从同一份 IR 取得[左右两端的越界量](spec/ir.md#文字和公式)。
 [MeasuredFormula](../crates/helixlang-engine/src/compile/layout/content.rs) 用它和字号计算字盒，定位后生成一个 `Item::Math`。
 
 [公式指令](../crates/helixlang-ir/src/formula.rs)用双精度 em 保存从左上角向右、向下量的局部坐标。

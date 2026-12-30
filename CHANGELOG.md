@@ -2,6 +2,14 @@
 
 ## Unreleased - ReleaseDate
 
+- Measure signed row gaps and single or repeated rules in mathematical
+  arrays. Preserve short rows and charge repeated rules before placement.
+  Include glyph and border overhangs in automatic bounds and SVG fragment
+  viewports without shifting formula anchors.
+- Prepare layout for [explicit columns and text boxes](docs/design/21-latex-fragments.md).
+  The `array` and `\mbox` syntax requires the development HelixTeX checkout.
+  Native and WebAssembly builds still use the published parser by default.
+
 - Lay out [chemical notation](docs/ARCHITECTURE.md#公式与化学式) directly
   from checked tokens. For `chem("H2O") as @v;` read the original input
   from `@v:chem`. Positioned values keep `@v:text`. The `latex` field on

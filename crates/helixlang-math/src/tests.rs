@@ -7,6 +7,29 @@ use crate::{
 use helixlang_ir::{MathPart, MathStyle, Rgba};
 
 #[test]
+fn text_boxes_cover_the_ink_above_and_below_the_baseline() {
+    let text: Vec<_> = "ABC"
+        .chars()
+        .map(|ch| Node::Ord {
+            glyph: Glyph::new(ch),
+            mode: Mode::Text,
+        })
+        .collect();
+    let set = typeset(&text, 10., Rgba::rgb(0., 0., 0.), MathStyle::Inline).unwrap();
+    assert!((set.metrics.width - 21.8056).abs() < 0.001);
+    assert!(
+        (set.metrics.ascent - 7.16).abs() < 0.001,
+        "{:?}",
+        set.metrics
+    );
+    assert!(
+        (set.metrics.descent - 0.21).abs() < 0.001,
+        "{:?}",
+        set.metrics
+    );
+}
+
+#[test]
 fn a_fraction_can_be_laid_out_without_source_text() {
     let digit = |ch| {
         Box::new(Node::Ord {

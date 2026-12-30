@@ -105,6 +105,15 @@ pub fn font_face(face: &str) -> Option<&'static Face> {
 }
 
 impl FontId {
+    /// Ink edges `[left, bottom, right, top]` in em from the glyph's baseline origin.
+    pub fn glyph_bounds(self, code: u32) -> Option<[f64; 4]> {
+        let face = self.face()?;
+        let id = face.glyph_index(glyph_slot(self, code))?;
+        let r = face.glyph_bounding_box(id)?;
+        let em = f64::from(face.units_per_em());
+        Some([r.x_min, r.y_min, r.x_max, r.y_max].map(|v| f64::from(v) / em))
+    }
+
     pub fn face(self) -> Option<&'static Face> {
         let file = self.embedded()?;
         file.face

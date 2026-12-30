@@ -7,6 +7,40 @@ use helixlang::{
 const INK: Rgba = Rgba::rgb(1.0, 1.0, 1.0);
 
 #[test]
+fn formula_border_ink_can_extend_past_the_advance_even_after_rotation() {
+    use helixlang::{Item, bounds_of, ir::MathDraw};
+    for angle in [0, 90] {
+        let mut fig = helixlang::compile(&format!(
+            r#"draw math([100,40],"1",size=20,anchor="base_east",rotate={angle});"#
+        ))
+        .unwrap();
+        let Item::Math { parts, .. } = &mut fig.items[0] else {
+            panic!()
+        };
+        parts.items.push(MathDraw::Rect {
+            x: -0.02,
+            y: 0.,
+            width: 0.04,
+            height: parts.height + parts.depth,
+            color: INK,
+        });
+        let [left, _, width, _] = helixlang::svg::formula_fragment(parts, 20.).view_box;
+        assert!((left + 0.4).abs() < 0.001, "{left}");
+        assert!((left + width - 10.).abs() < 0.001, "{width}");
+        let ink = bounds_of(&fig.items, &fig.font).unwrap();
+        let advance = fig.bounds;
+        let overhang = if angle == 0 {
+            advance.min.x - ink.min.x
+        } else {
+            advance.min.y - ink.min.y
+        };
+        assert!((overhang - 0.4).abs() < 0.001, "{angle}: {ink:?}");
+        assert!((advance.max.x - ink.max.x).abs() < 0.001);
+        assert!((advance.max.y - ink.max.y).abs() < 0.001);
+    }
+}
+
+#[test]
 fn deeply_nested_formulas_return_a_diagnostic_at_the_math_statement() {
     let nested =
         |depth: usize| format!("{}x{}", r"\sqrt{".repeat(depth), "}".repeat(depth));

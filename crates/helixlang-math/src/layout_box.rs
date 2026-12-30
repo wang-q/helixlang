@@ -118,34 +118,12 @@ pub enum BoxContent {
         inner: Box<LayoutBox>,
     },
 
-    /// A rectangular matrix/array: every row has `col_widths.len()` cells,
-    /// with missing trailing cells padded by empty boxes.
+    /// Array geometry is relative to the top left, including rule centers.
     Array {
-        cells: Vec<Vec<LayoutBox>>,
-        col_widths: Vec<f64>,
-        /// Per-column alignment: b'l', b'c', or b'r'.
-        col_aligns: Vec<u8>,
-        row_heights: Vec<f64>,
-        row_depths: Vec<f64>,
-        /// Horizontal gap after each column. Length is `col_widths.len() - 1`.
-        col_gaps: Box<[f64]>,
-        offset: f64,
-        /// Extra x padding before the first column (= arraycolsep when hskip_before_and_after is true).
-        content_x_offset: f64,
-        /// Extra x padding after the last column.
-        content_x_end_offset: f64,
-        /// For each column boundary (0 = before col 0, ..., num_cols = after last col),
-        /// the vertical rule separator type: None = no rule, Some(false) = solid '|', Some(true) = dashed ':'.
-        col_separators: Vec<Option<bool>>,
-        /// For each row boundary (0 = before row 0, ..., num_rows = after last row),
-        /// the list of hlines: false = solid, true = dashed.
-        hlines_before_row: Vec<Vec<bool>>,
-        /// Thickness of array rules in em.
+        cells: Vec<PlacedBox>,
+        horizontal: Vec<(f64, bool)>,
+        vertical: Vec<VerticalRule>,
         rule_thickness: f64,
-        /// Gap between consecutive \hline or \hdashline rules (= \doublerulesep, in em).
-        double_rule_sep: f64,
-        /// Width of the cell grid including `content_x_offset` padding (em).
-        array_inner_width: f64,
     },
 
     /// A local outline (arrows, braces, etc.).
@@ -201,6 +179,14 @@ pub struct PlacedBox {
     pub box_: LayoutBox,
     pub x: f64,
     pub baseline_y: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct VerticalRule {
+    pub x: f64,
+    pub y: f64,
+    pub height: f64,
+    pub dashed: bool,
 }
 
 #[derive(Debug, Clone)]

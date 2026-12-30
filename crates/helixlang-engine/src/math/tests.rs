@@ -144,7 +144,7 @@ fn formula_rows_are_laid_out_inside_supported_environments() {
         assert_eq!(pos('1'), pos('2'));
     }
     for bad in [
-        r"\begin{array}{cc}a&b\end{array}",
+        r"\begin{tabular}{cc}a&b\end{tabular}",
         r"\begin {align}a&=b\end {align}",
     ] {
         let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
@@ -337,6 +337,37 @@ fn explicit_spaces_keep_their_distinct_advances() {
     ] {
         let spaced = format!("a{tex} b");
         assert!((width(&spaced) - width("ab") - em).abs() < 1e-12, "{tex}");
+    }
+}
+
+#[test]
+fn matrices_keep_their_own_padding_and_measure_row_rules() {
+    let typeset = |s| math::typeset(s, 10., INK, MathStyle::Inline).unwrap();
+    let empty = typeset(r"\begin{matrix}\end{matrix}");
+    assert_eq!(empty.metrics.width, 0.);
+    assert_eq!(empty.metrics.ascent, 0.);
+    assert_eq!(empty.metrics.descent, 0.);
+    let matrix =
+        typeset(r"\begin{matrix}\hline1&2\\[-2pt]\hline\hdashline3&4\end{matrix}");
+    assert!((matrix.metrics.width - 20.).abs() < 0.001);
+    assert!((matrix.metrics.ascent - 14.9).abs() < 0.001);
+    assert!((matrix.metrics.descent - 9.9).abs() < 0.001);
+    let lines: Vec<_> = matrix
+        .parts
+        .iter()
+        .filter_map(|part| match part {
+            MathPart::Rule { at, dashed, .. } => Some((at.y, *dashed)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lines.len(), 3);
+    for ((y, dashed), (expected, dash)) in
+        lines
+            .into_iter()
+            .zip([(14.7, false), (4.3, false), (2.3, true)])
+    {
+        assert_eq!(dashed, dash);
+        assert!((y - expected).abs() < 0.001, "{y}");
     }
 }
 

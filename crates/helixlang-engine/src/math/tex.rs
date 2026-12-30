@@ -170,7 +170,13 @@ fn lower(input: Tex) -> Result<Node, String> {
             if glyph(&text, mode).ch != '\u{a0}' {
                 return Err(format!("Unknown formula space `{text}`"));
             }
-            Node::Space
+            match mode {
+                // A text box uses the natural word space of the TeX roman face.
+                ast::Mode::Text => Node::Kern {
+                    dimension: Measurement::Em(1. / 3.),
+                },
+                ast::Mode::Math => Node::Space,
+            }
         }
         Tex::OrdGroup { body, .. } => Node::OrdGroup {
             body: lower_list(body)?,
@@ -414,6 +420,23 @@ fn lower(input: Tex) -> Result<Node, String> {
 fn an_unknown_stretchy_arrow_is_not_drawn_as_a_right_arrow() {
     let error = arrow(r"\xunknowndirection").unwrap_err();
     assert!(error.contains(r"\xunknowndirection"), "{error}");
+}
+
+#[test]
+fn text_box_words_and_explicit_math_spaces_have_distinct_advances() {
+    let space = |mode, text: &str| {
+        lower(Tex::SpacingNode {
+            mode,
+            text: text.into(),
+            loc: None,
+        })
+        .unwrap()
+    };
+    assert!(matches!(space(ast::Mode::Math, r"\ "), Node::Space));
+    let Node::Kern { dimension } = space(ast::Mode::Text, " ") else {
+        panic!()
+    };
+    assert_eq!(dimension, Measurement::Em(1. / 3.));
 }
 
 #[test]

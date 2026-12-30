@@ -78,6 +78,35 @@ fn projected_formula_parts_keep_the_character_and_the_font_slot() {
 }
 
 #[test]
+fn ink_margins_do_not_change_the_formula_advance() {
+    use helixlang_ir::font::math::FontId;
+    let glyph = |ch, x| MathDraw::Glyph {
+        x,
+        y: 0.7,
+        scale: 0.5,
+        font: FontId::MainRegular,
+        char_code: ch as u32,
+        color: Rgba::rgb(0., 0., 0.),
+    };
+    let layout = MathLayout {
+        width: 1.,
+        height: 0.7,
+        depth: 0.3,
+        baseline: 0.7,
+        axis: 0.25,
+        items: vec![glyph('j', 0.), glyph('f', 0.85)],
+    };
+    let (left, right) = layout.horizontal_overhang();
+    assert!((left - 0.0275).abs() < 1e-6);
+    assert!((right - 0.036).abs() < 1e-6);
+    assert_eq!(layout.metrics(20.).width, 20.);
+    let italic = FontId::MathItalic;
+    let bounds = italic.glyph_bounds('x' as u32).unwrap();
+    assert_eq!(italic.glyph_bounds('𝑥' as u32), Some(bounds));
+    assert_eq!(FontId::CjkRegular.glyph_bounds('汉' as u32), None);
+}
+
+#[test]
 fn a_group_owns_its_formula_and_rejects_nonfinite_geometry() {
     let color = Rgba::rgb(0., 0., 0.);
     let parts = MathLayout {

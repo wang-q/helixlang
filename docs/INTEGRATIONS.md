@@ -843,6 +843,7 @@ $ cargo test --no-default-features --example grouped
 要保留独立的部件，用 `parts.pixels(size)`，匹配 `MathPart::Rule` 时处理 `dashed` 字段。
 只取像素部件仍可调用 `math::typeset`。
 单独写 SVG 片段用 `math::prepare` 返回值的 `fragment(size)`，已有列表可直接交给 `svg::formula_fragment`。
+片段的 `view_box[0]` 可以是负值。嵌入时保留这个横坐标，排下一段时使用 `metrics.width`。
 
 没有图元贡献范围时返回 `None`。行间的空行影响后续基线位置。缺字时预量沿用字体的估宽规则，
 需要嵌入字体的写出端仍会检查字符覆盖。包围盒计入描边和箭头，忽略整幅图的 `bbox` 与 `trim`。

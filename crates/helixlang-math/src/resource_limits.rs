@@ -25,36 +25,28 @@ fn own_cost(box_: &LayoutBox) -> Result<usize, String> {
         | BoxContent::Underline { .. } => 1,
         BoxContent::Composite { rules, .. } => rules.len(),
         BoxContent::Array {
-            col_separators,
-            hlines_before_row,
+            horizontal,
+            vertical,
             rule_thickness,
             ..
         } => {
-            let mut cost = hlines_before_row
-                .iter()
-                .fold(0usize, |sum, row| sum.saturating_add(row.len()));
-            let dashed = col_separators
-                .iter()
-                .filter(|sep| **sep == Some(true))
-                .count();
-            let solid = col_separators
-                .iter()
-                .filter(|sep| **sep == Some(false))
-                .count();
-            cost = cost.saturating_add(solid);
-            if dashed > 0 {
-                let height = box_.height + box_.depth;
-                let period = 8.0 * rule_thickness;
-                if !height.is_finite()
-                    || height < 0.0
-                    || !period.is_finite()
-                    || period <= 0.0
-                {
-                    return Err("Invalid dashed separator geometry".into());
+            let mut cost = horizontal.len();
+            for rule in vertical {
+                if rule.dashed {
+                    if !rule.height.is_finite()
+                        || rule.height < 0.
+                        || !rule_thickness.is_finite()
+                        || *rule_thickness <= 0.
+                    {
+                        return Err("Invalid dashed separator geometry".into());
+                    }
+                    cost = cost.saturating_add(vertical_dash_count(
+                        rule.height,
+                        *rule_thickness,
+                    ));
+                } else {
+                    cost = cost.saturating_add(1);
                 }
-                cost = cost.saturating_add(
-                    vertical_dash_count(height, *rule_thickness).saturating_mul(dashed),
-                );
             }
             cost
         }
@@ -113,10 +105,8 @@ fn children<'a>(box_: &'a LayoutBox, mut visit: impl FnMut(&'a LayoutBox)) {
             visit(inner);
         }
         BoxContent::Array { cells, .. } => {
-            for row in cells {
-                for cell in row {
-                    visit(cell);
-                }
+            for cell in cells {
+                visit(&cell.box_);
             }
         }
         BoxContent::RaiseBox { body, .. }
@@ -160,10 +150,10 @@ fn output_cost(root: &LayoutBox) -> Result<usize, String> {
     Ok(cost)
 }
 
-/// Check input before recursion, rectangular padding and shadow cloning.
+/// Check input before recursion, rule placement and shadow cloning.
 /// Group wrappers count as real levels here, unlike source nesting in TeX.
 pub(crate) fn validate_input(nodes: &[crate::Node]) -> Result<(), String> {
-    use crate::Node;
+    use crate::{Node, node::AlignType};
     const LIMIT: &str = "Layout resource limit exceeded";
     fn visit(
         n: &Node,
@@ -177,6 +167,7 @@ pub(crate) fn validate_input(nodes: &[crate::Node]) -> Result<(), String> {
         let cost = match n {
             Node::Array {
                 body,
+                cols: preamble,
                 hlines_before_row,
                 ..
             } => {
@@ -184,9 +175,21 @@ pub(crate) fn validate_input(nodes: &[crate::Node]) -> Result<(), String> {
                 let gaps = body
                     .iter()
                     .fold(1usize, |cost, row| cost.saturating_add(cols - row.len()));
+                let specs = preamble.as_deref().unwrap_or_default();
+                let mut rules = 0usize;
+                for spec in specs {
+                    match (&spec.align_type, spec.align.as_deref()) {
+                        (AlignType::Align, None | Some("l" | "c" | "r")) => {}
+                        (AlignType::Separator, Some("|" | ":")) => rules += 1,
+                        _ => return Err("Invalid array column specification".into()),
+                    }
+                }
+                let work = gaps
+                    .saturating_add(specs.len())
+                    .saturating_add(rules.saturating_mul(body.len()));
                 hlines_before_row
                     .iter()
-                    .fold(gaps, |cost, rules| cost.saturating_add(rules.len()))
+                    .fold(work, |cost, rules| cost.saturating_add(rules.len()))
             }
             Node::Op {
                 name: Some(name), ..
