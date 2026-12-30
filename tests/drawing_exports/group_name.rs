@@ -314,3 +314,40 @@ fn nested_group_origins_are_transformed_once() {
     );
     assert!(same(shape(&named, "c").center, 30.0, 40.0));
 }
+
+#[test]
+fn the_first_probe_can_start_without_any_resolved_positions() {
+    let fig = ok("draw circle('a',2);
+        draw group(name='g') { draw rect([0,0],[20,10]); }
+        draw point(anchor('g','east'),'a');");
+    let Item::Circle { center, .. } = fig.items[0] else {
+        panic!()
+    };
+    assert!(same(center, 20.5, 5.));
+    assert_eq!(fig.names["a"].at(), center);
+}
+
+#[test]
+fn a_new_path_can_move_an_earlier_group_before_its_anchor_is_used() {
+    let fig = ok("draw circle('q',2);
+        draw group(name='g') { draw rect([0,0],[20,10]); }
+        draw group(name='h') { draw circle(on_path('p',0.5),1); }
+        draw point(anchor('g','east'),'a');
+        draw line('a',[100,0],name='p');
+        draw point(anchor('h','east'),'q');");
+    let Item::Circle { center, .. } = fig.items[0] else {
+        panic!()
+    };
+    assert!(same(center, 61.75, 2.5), "{center:?}");
+    assert_eq!(center, shape(&fig, "h").anchor("east").unwrap());
+}
+
+#[test]
+fn a_later_declaration_conflict_keeps_its_source_position() {
+    let diags = compile(
+        "draw group(name='g') { draw circle([0,0],2); }\ndraw point([1,1],'g');",
+    )
+    .unwrap_err();
+    assert_eq!((diags[0].line, diags[0].col), (2, 1));
+    assert!(diags[0].msg.contains("already taken by `group` on line 1"));
+}

@@ -222,9 +222,25 @@ $ cargo test --locked --workspace --no-default-features --features png
 | 512 | 320 | 324 → 5 | 1,024 → 0 |
 | 2,048 | 1,024 | 1,028 → 5 | 4,096 → 0 |
 
-另把 512 段路径放进命名组 `g`，去掉文字，在组后用 `point(anchor('g','east'),'a')` 登记位置，
-再画 `circle('a',2)`。前后均收集三轮、探测三次。两次非空快照和三次探测共复制的路径段由 2,560 降到 0。
-规模测试另见[数据图规模回归](hxs-libraries.md#数据图规模回归)。
+### 命名组探测
+
+运行 `cargo test --locked -p helixlang-engine --lib probe_prefix` 核对匿名外层组和私有端口，
+再用 `cargo test --locked --test drawing_exports group_name::` 检查首轮空表、后续路径改变和重名位置。
+用 `cargo test --locked --release --test measured_panels -- --ignored` 核对私有组与单元格共用行数上限。
+
+把上面的 512 段路径放进命名组 `g`，去掉文字，在组后用 `point(anchor('g','east'),'a')` 登记位置，
+再画 `circle('a',2)`。从 `718aaf89` 到 `abe2e567`，两次非空快照和三次探测共复制的路径段由 2,560 降到 0。
+进一步限制[组探测范围](../ARCHITECTURE.md#编译与布局)后，仍然收集三轮，实际探测由三次降到两次。
+
+另用 `group(name='g')` 包住 `rect([0,0],[20,10])`，组后登记同一个 `a`，
+再重复 100 次 `draw chart([0,0],[200,100]) | scatter(x=[1,2],y=[1,2]);`。
+在 `probe_group_names` 每次调用时统计传入临时编译器的语句切片长度之和，组体内部的语句不另计。
+若分两段测量，只算一次探测，长度取两段之和。
+
+| 案例 | 探测次数，`abe2e567` → 改动后 | 探测处理的顶层语句数 | 正式绘制的顶层语句数 |
+| --- | --- | --- | --- |
+| 组内有 512 段路径 | 3 → 2 | 9 → 2 | 3 |
+| 组后有 100 张图表 | 3 → 2 | 306 → 2 | 102 |
 
 ### 箭头测试的分组测量
 

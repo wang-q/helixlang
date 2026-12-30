@@ -41,31 +41,44 @@ pub(in crate::compile) fn path_count(stmts: &[Stmt]) -> usize {
         .sum()
 }
 
-/// Named groups become available only after their bodies have been written,
-/// but a body may depend on places and paths collected in earlier rounds.
-pub(in crate::compile) fn group_count(stmts: &[Stmt]) -> usize {
-    stmts
-        .iter()
-        .map(|stmt| match stmt {
-            Stmt::Group { keys, body, .. } => {
-                let mut count = 0;
-                group_outputs(keys, body, &mut |_| count += 1);
-                count + if isolated(keys) { 0 } else { group_count(body) }
-            }
-            _ => 0,
-        })
-        .sum()
+/// An output belongs to the outermost statement that contains it. A private
+/// body contributes its exported positions only, even inside a public group.
+#[derive(Default)]
+struct GroupProbe {
+    end: usize,
+    outputs: Vec<String>,
 }
 
-fn group_names(stmts: &[Stmt], names: &mut Vec<String>) {
-    for stmt in stmts {
-        if let Stmt::Group { keys, body, .. } = stmt {
-            group_outputs(keys, body, &mut |name| names.push(name.to_owned()));
-            if !isolated(keys) {
-                group_names(body, names);
+impl GroupProbe {
+    fn new(stmts: &[Stmt]) -> Self {
+        let mut plan = Self::default();
+        for (i, stmt) in stmts.iter().enumerate() {
+            visit_group(stmt, &mut |name| {
+                plan.outputs.push(name.to_owned());
+                plan.end = i + 1;
+            });
+        }
+        plan
+    }
+}
+
+fn visit_group(stmt: &Stmt, visit: &mut impl FnMut(&str)) {
+    if let Stmt::Group { keys, body, .. } = stmt {
+        group_outputs(keys, body, visit);
+        if !isolated(keys) {
+            for child in body {
+                visit_group(child, visit);
             }
         }
     }
+}
+
+pub(in crate::compile) fn group_count(stmts: &[Stmt]) -> usize {
+    let mut count = 0;
+    for stmt in stmts {
+        visit_group(stmt, &mut |_| count += 1);
+    }
+    count
 }
 
 pub(in crate::compile) fn named_region(stmts: &[Stmt]) -> bool {
@@ -94,7 +107,6 @@ impl Compiler<'_> {
         if bindings == 0 {
             return;
         }
-        let groups = group_count(stmts);
         // A private body's positions depend on its frame and contents only.
         // Nested probes share this one map; retaining IR would duplicate large
         // chart batches. The nonempty slice belongs to the same immutable AST
@@ -104,11 +116,15 @@ impl Compiler<'_> {
             .local_groups
             .get(&scope)
             .filter(|(frame, _)| *frame == xf);
-        let probe = groups > 0 && cached.is_none();
-        if let Some((_, positions)) = cached {
+        let (groups, probe) = if let Some((_, positions)) = cached {
             self.group_names.clone_from(positions);
-        }
-        for _ in 0..=bindings + groups {
+            (group_count(stmts), None)
+        } else {
+            let plan = GroupProbe::new(stmts);
+            let count = plan.outputs.len();
+            (count, (count > 0).then_some(plan))
+        };
+        for round in 0..=bindings + groups {
             self.forget_group_names();
             let names_before = self.names.clone();
             let paths_before = self.paths.clone();
@@ -119,19 +135,22 @@ impl Compiler<'_> {
                 self.forget_group_names();
             }
             self.collect_points_reverse(stmts, xf);
-            // Group positions stay read-only throughout the sweep. Compare
-            // the probe result directly before replacing the previous table.
-            let groups_stable = if probe {
-                let positions = self.probe_group_names(stmts, xf, font);
-                let stable = self.group_names == positions;
-                self.group_names = positions;
-                stable
-            } else {
-                true
-            };
-            if groups_stable && self.names == names_before && self.paths == paths_before
+            let stable = self.names == names_before && self.paths == paths_before;
+            // Each probe starts with the collected places and paths, never
+            // the preceding group boxes. Even an empty first sweep needs a
+            // measurement before a point can refer to an earlier group.
+            if let Some(plan) = &probe
+                && (round == 0 || !stable || !self.diags.is_empty())
             {
-                if probe && self.depth > 0 {
+                let positions = self.probe_group_names(stmts, plan, xf, font);
+                let changed = self.group_names != positions;
+                self.group_names = positions;
+                if changed {
+                    continue;
+                }
+            }
+            if stable {
+                if probe.is_some() && self.depth > 0 {
                     self.local_groups
                         .insert(scope, (xf, self.group_names.clone()));
                 }
@@ -179,6 +198,7 @@ impl Compiler<'_> {
     fn probe_group_names(
         &mut self,
         stmts: &[Stmt],
+        plan: &GroupProbe,
         xf: Xf,
         font: &Font,
     ) -> BTreeMap<String, Place> {
@@ -195,16 +215,27 @@ impl Compiler<'_> {
             paths: self.paths.clone(),
             ..Compiler::default()
         };
-        probe.emit_all(stmts, xf, font);
+        // A later duplicate can overwrite a group name on an invalid input.
+        let end = if self.diags.is_empty() {
+            plan.end
+        } else {
+            stmts.len()
+        };
+        probe.emit_all(&stmts[..end], xf, font);
+        // Missing outputs can still collide with late path anchors. Preserve
+        // the complete walk in that case, including on malformed input.
+        if end < stmts.len()
+            && plan
+                .outputs
+                .iter()
+                .any(|name| !probe.names.contains_key(name))
+        {
+            probe.emit_all(&stmts[end..], xf, font);
+        }
         self.local_groups = probe.local_groups;
-
-        let mut declared = Vec::new();
-        group_names(stmts, &mut declared);
-        declared
-            .into_iter()
-            .filter_map(|name| {
-                probe.names.get(&name).copied().map(|place| (name, place))
-            })
+        plan.outputs
+            .iter()
+            .filter_map(|name| probe.names.remove_entry(name))
             .collect()
     }
 
@@ -449,4 +480,24 @@ impl Compiler<'_> {
             }
         }
     }
+}
+
+#[test]
+fn probe_prefix_includes_public_descendants_and_only_exported_ports() {
+    let stmts = crate::parse::parse_subset(
+        "draw point([0,0],'a');
+         draw group() {
+             draw group(name='g',ports=['b']) {
+                 draw point([1,1],'b');
+                 draw group(name='hidden') { draw circle([1,1],2); }
+             }
+         }
+         draw group() { draw circle('g.b',3); }
+         draw chart([0,0],[100,100]) | scatter(x=[1,2],y=[1,2]);",
+    )
+    .unwrap();
+    let plan = GroupProbe::new(&stmts);
+    assert_eq!(plan.end, 2);
+    assert_eq!(plan.outputs, ["g", "g.b"]);
+    assert_eq!(group_count(&stmts), plan.outputs.len());
 }

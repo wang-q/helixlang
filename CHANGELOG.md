@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Reuse [named group measurements](docs/maintenance/README.md#命名组探测)
+  when collected positions and paths settle. Skip subsequent drawing
+  statements during measurement once every group output is available.
+
 - Separate [compiler inputs and drawing budgets](docs/ARCHITECTURE.md#编译与布局)
   from group probes. Share named paths across collection passes and reuse
   arc lengths across glyphs. Split chart preparation, scales and placement
