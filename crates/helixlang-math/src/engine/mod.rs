@@ -33,7 +33,7 @@ use text::{layout_font, layout_pmb, layout_with_font};
 
 use crate::font::{FontId, get_char_metrics, get_global_metrics};
 use crate::node::{AtomFamily, Glyph, Mode, Node, StyleStr, Variant};
-use crate::types::color::Color;
+use crate::types::Color;
 use crate::types::math_style::MathStyle;
 use crate::types::path_command::PathCommand;
 
@@ -476,7 +476,7 @@ fn layout_node(node: &Node, options: &LayoutOptions) -> LayoutBox {
                 height: inner.height,
                 depth: inner.depth,
                 content: BoxContent::Empty,
-                color: Color::BLACK,
+                color: Color::rgb(0., 0., 0.),
             }
         }
 
@@ -487,7 +487,7 @@ fn layout_node(node: &Node, options: &LayoutOptions) -> LayoutBox {
                 height: inner.height,
                 depth: inner.depth,
                 content: BoxContent::Empty,
-                color: Color::BLACK,
+                color: Color::rgb(0., 0., 0.),
             }
         }
 

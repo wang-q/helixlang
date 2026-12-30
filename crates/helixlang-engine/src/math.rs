@@ -1,8 +1,27 @@
 //! Connect TeX parsing to layout while preserving the string-based drawing API.
 use helixlang_figure::ir::{MathStyle, Rgba};
 use helixlang_math::node::{self, Glyph, Mode, Node, Variant};
-pub use helixlang_math::{Fragment, Typeset, font_bytes, ttf_file, vertical};
+pub use helixlang_math::{
+    Fragment, Prepared, Typeset, font_bytes, font_data, font_face, ttf_file, vertical,
+};
 use helixtex::{ParseNode as Tex, parse_node as ast, symbols};
+
+/// Parse and lay out one formula for reuse across output formats and sizes.
+///
+/// The ink and style belong to the layout. Choose a size in logical pixels
+/// when requesting parts or an SVG fragment.
+///
+/// ```
+/// use helixlang_engine::{math, MathStyle, ir::Rgba};
+/// let formula = math::prepare(r"\frac{1}{2}", Rgba::rgb(0., 0., 0.), MathStyle::Display)?;
+/// let parts = formula.typeset(18.);
+/// let svg = formula.fragment(18.);
+/// assert_eq!(parts.metrics.ascent, svg.ascent);
+/// # Ok::<(), String>(())
+/// ```
+pub fn prepare(latex: &str, ink: Rgba, style: MathStyle) -> Result<Prepared, String> {
+    helixlang_math::prepare(&formula(latex)?, ink, style)
+}
 
 /// Parse and measure a formula, returning its drawable parts.
 pub fn typeset(
@@ -11,7 +30,7 @@ pub fn typeset(
     ink: Rgba,
     style: MathStyle,
 ) -> Result<Typeset, String> {
-    helixlang_math::typeset(&formula(latex)?, size, ink, style)
+    Ok(prepare(latex, ink, style)?.typeset(size))
 }
 
 /// Parse a formula and render it into an SVG fragment.
@@ -21,7 +40,7 @@ pub fn fragment(
     ink: Rgba,
     style: MathStyle,
 ) -> Result<Fragment, String> {
-    helixlang_math::fragment(&formula(latex)?, size, ink, style)
+    Ok(prepare(latex, ink, style)?.fragment(size))
 }
 
 fn formula(input: &str) -> Result<Vec<Node>, String> {

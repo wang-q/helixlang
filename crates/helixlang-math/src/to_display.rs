@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use crate::types::display_item::{DisplayItem, DisplayList};
 use crate::types::path_command::PathCommand;
 
@@ -20,8 +18,7 @@ const SURD_CHAR: u32 = 0x221A;
 pub fn to_display_list(root: &LayoutBox) -> DisplayList {
     let mut items = Vec::new();
     let baseline_y = root.height;
-    let mut font_str_cache: HashMap<crate::font::FontId, String> = HashMap::new();
-    emit_box(root, 0.0, baseline_y, 1.0, &mut items, &mut font_str_cache);
+    emit_box(root, 0.0, baseline_y, 1.0, &mut items);
 
     if items.is_empty() {
         return DisplayList {
@@ -121,7 +118,6 @@ fn emit_box(
     root_y: f64,
     root_scale: f64,
     items: &mut Vec<DisplayItem>,
-    font_str_cache: &mut HashMap<crate::font::FontId, String>,
 ) {
     enum EmitAction<'a> {
         Box {
@@ -188,14 +184,11 @@ fn emit_box(
             }
 
             BoxContent::Glyph { font_id, char_code } => {
-                let font_str = font_str_cache
-                    .entry(*font_id)
-                    .or_insert_with(|| font_id.as_str().to_string());
                 items.push(DisplayItem::GlyphPath {
                     x,
                     y,
                     scale,
-                    font: font_str.clone(),
+                    font: *font_id,
                     char_code: *char_code,
                     color: lbox.color,
                 });
@@ -203,14 +196,11 @@ fn emit_box(
 
             BoxContent::GlyphRun { glyphs } => {
                 for glyph in glyphs {
-                    let font_str = font_str_cache
-                        .entry(glyph.font_id)
-                        .or_insert_with(|| glyph.font_id.as_str().to_string());
                     items.push(DisplayItem::GlyphPath {
                         x: x + glyph.x * scale,
                         y,
                         scale,
-                        font: font_str.clone(),
+                        font: glyph.font_id,
                         char_code: glyph.char_code,
                         color: lbox.color,
                     });
@@ -366,16 +356,13 @@ fn emit_box(
                 let gh = crate::font::get_char_metrics(surd_font, SURD_CHAR)
                     .map(|m| m.height)
                     .unwrap_or(lbox.height - rule_thickness);
-                let surd_font_str = font_str_cache
-                    .entry(surd_font)
-                    .or_insert_with(|| surd_font.as_str().to_string());
                 let surd_shift = lbox.height - rule_thickness - gh;
                 let surd_y = y - surd_shift * scale;
                 let surd_action = EmitAction::Item(DisplayItem::GlyphPath {
                     x: surd_x,
                     y: surd_y,
                     scale,
-                    font: surd_font_str.clone(),
+                    font: surd_font,
                     char_code: SURD_CHAR,
                     color: lbox.color,
                 });
@@ -856,9 +843,7 @@ fn compute_visual_bounds(items: &[DisplayItem]) -> (f64, f64, f64, f64) {
                 char_code,
                 ..
             } => {
-                let font_id = crate::font::FontId::parse(font)
-                    .unwrap_or(crate::font::FontId::MainRegular);
-                let (w, h, d) = crate::font::get_char_metrics(font_id, *char_code)
+                let (w, h, d) = crate::font::get_char_metrics(*font, *char_code)
                     .map(|m| (m.width, m.height, m.depth))
                     .unwrap_or((0.0, 0.0, 0.0));
                 min_x = min_x.min(*x);

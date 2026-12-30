@@ -1,4 +1,4 @@
-use crate::types::color::Color;
+use crate::types::Color;
 use crate::types::path_command::PathCommand;
 
 /// The final output of the layout engine: a flat list of drawing commands
@@ -19,7 +19,7 @@ pub enum DisplayItem {
         x: f64,
         y: f64,
         scale: f64,
-        font: String,
+        font: crate::font::FontId,
         char_code: u32,
         color: Color,
     },

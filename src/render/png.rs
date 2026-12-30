@@ -437,11 +437,9 @@ impl Canvas<'_> {
                 ch,
                 color,
             } => {
-                let bytes = math::font_bytes(face)
+                let font = math::font_face(face)
                     .ok_or_else(|| format!("PNG writer: missing math font {face}"))?;
-                let font =
-                    ttf_parser::Face::parse(&bytes, 0).map_err(|e| e.to_string())?;
-                self.glyph(&font, *ch, *size, *color, t.pre_translate(at.x, at.y))?;
+                self.glyph(font, *ch, *size, *color, t.pre_translate(at.x, at.y))?;
             }
             MathPart::Rule {
                 at,

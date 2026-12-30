@@ -1,4 +1,4 @@
-use crate::types::color::Color;
+use crate::types::Color;
 use crate::types::path_command::PathCommand;
 
 /// A TeX box: the fundamental unit of layout.
@@ -241,7 +241,7 @@ impl LayoutBox {
             height: 0.0,
             depth: 0.0,
             content: BoxContent::Empty,
-            color: Color::BLACK,
+            color: Color::rgb(0., 0., 0.),
         }
     }
 
@@ -251,7 +251,7 @@ impl LayoutBox {
             height: 0.0,
             depth: 0.0,
             content: BoxContent::Kern,
-            color: Color::BLACK,
+            color: Color::rgb(0., 0., 0.),
         }
     }
 
@@ -267,7 +267,7 @@ impl LayoutBox {
             height,
             depth,
             content: BoxContent::Rule { thickness, raise },
-            color: Color::BLACK,
+            color: Color::rgb(0., 0., 0.),
         }
     }
 

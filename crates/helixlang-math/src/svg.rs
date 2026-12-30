@@ -1,10 +1,27 @@
 //! SVG paths use unrounded em coordinates until the final conversion to pixels.
+use crate::font::FontId;
 use crate::types::{
-    color::Color,
+    Color,
     display_item::{DisplayItem, DisplayList},
     path_command::PathCommand,
 };
 use std::fmt::Write;
+
+/// A typeset formula, ready to be dropped into an SVG document.
+pub struct Fragment {
+    /// Inner markup: paths, text and rules, in the fragment's own viewport.
+    pub body: String,
+    /// That viewport, as `left`, `top`, `width`, `height` in logical pixels.
+    ///
+    /// The units are the figure's own — a formula is laid out at its final size,
+    /// never scaled on the way in — so a writer only has to move this corner to
+    /// the place the caller asked for. The engine's `width`/`height` attributes
+    /// are not used for this: they are the same numbers printed with fewer
+    /// decimals, and taking the rounded one would invent a scale of 0.99996.
+    pub view_box: [f32; 4],
+    /// Distance from the top of the viewport down to the baseline.
+    pub ascent: f32,
+}
 
 #[derive(Clone, Copy)]
 struct Scale {
@@ -19,7 +36,6 @@ pub(super) fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
         stroke_width: f64::from(size * 0.04),
     };
     let mut body = String::new();
-    let mut faces = std::collections::HashMap::new();
     for item in &list.items {
         match item {
             DisplayItem::GlyphPath {
@@ -30,14 +46,12 @@ pub(super) fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
                 char_code,
                 color,
             } => {
-                let ch = crate::glyph_char(font, *char_code);
-                let face = faces.entry(font).or_insert_with(|| {
-                    ttf_parser::Face::parse(crate::embedded(font)?, 0).ok()
-                });
+                let ch = crate::font::katex_ttf_glyph_char(*font, *char_code);
+                let face = font.face();
                 let px = (*x * em) as f32;
                 let py = (*y * em) as f32;
                 let size = (*scale * em) as f32;
-                let path = face.as_ref().and_then(|f| outline(f, ch, px, py, size));
+                let path = face.and_then(|f| outline(f, ch, px, py, size));
                 if let Some(path) = path {
                     emit_path(&mut body, &path, color);
                 } else if !system_glyph(&mut body, ch, px, py, size, color) {
@@ -47,7 +61,7 @@ pub(super) fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
                             x: *x,
                             y: *y,
                             scale: *scale,
-                            font,
+                            font: *font,
                             char_code: *char_code,
                             color,
                         },
@@ -207,45 +221,37 @@ fn push_escaped_char(out: &mut String, ch: char) {
     }
 }
 
-/// Map internal font id string (e.g. `Main-Regular`) to KaTeX CSS `font-family` and face attributes.
+/// Position and style for a glyph without an available outline.
 struct GlyphEmit<'a> {
     x: f64,
     y: f64,
     scale: f64,
-    font: &'a str,
+    font: FontId,
     char_code: u32,
     color: &'a Color,
 }
-fn katex_face(font: &str) -> (&'static str, &'static str, &'static str) {
+fn katex_face(font: FontId) -> (&'static str, &'static str, &'static str) {
     match font {
-        "Main-Regular" => ("KaTeX_Main", "normal", "normal"),
-        "Main-Bold" => ("KaTeX_Main", "bold", "normal"),
-        "Main-Italic" => ("KaTeX_Main", "normal", "italic"),
-        "Main-BoldItalic" => ("KaTeX_Main", "bold", "italic"),
-        "Math-Italic" => ("KaTeX_Math", "normal", "italic"),
-        "Math-BoldItalic" => ("KaTeX_Math", "bold", "italic"),
-        "AMS-Regular" => ("KaTeX_AMS", "normal", "normal"),
-        "Caligraphic-Regular" => ("KaTeX_Caligraphic", "normal", "normal"),
-        "Fraktur-Regular" => ("KaTeX_Fraktur", "normal", "normal"),
-        "Fraktur-Bold" => ("KaTeX_Fraktur", "bold", "normal"),
-        "SansSerif-Regular" => ("KaTeX_SansSerif", "normal", "normal"),
-        "SansSerif-Bold" => ("KaTeX_SansSerif", "bold", "normal"),
-        "SansSerif-Italic" => ("KaTeX_SansSerif", "normal", "italic"),
-        "Script-Regular" => ("KaTeX_Script", "normal", "normal"),
-        "Typewriter-Regular" => ("KaTeX_Typewriter", "normal", "normal"),
-        "Size1-Regular" => ("KaTeX_Size1", "normal", "normal"),
-        "Size2-Regular" => ("KaTeX_Size2", "normal", "normal"),
-        "Size3-Regular" => ("KaTeX_Size3", "normal", "normal"),
-        "Size4-Regular" => ("KaTeX_Size4", "normal", "normal"),
-        "CJK-Regular" => ("sans-serif", "normal", "normal"),
-        "CJK-Fallback" => ("sans-serif", "normal", "normal"),
-        // Stack so SVG `<text>` fallback works across macOS / Windows / Linux.
-        "Emoji-Fallback" => (
-            r#"Apple Color Emoji, "Segoe UI Emoji", "Noto Color Emoji", sans-serif"#,
-            "normal",
-            "normal",
-        ),
-        _ => ("KaTeX_Main", "normal", "normal"),
+        FontId::MainRegular => ("KaTeX_Main", "normal", "normal"),
+        FontId::MainBold => ("KaTeX_Main", "bold", "normal"),
+        FontId::MainItalic => ("KaTeX_Main", "normal", "italic"),
+        FontId::MainBoldItalic => ("KaTeX_Main", "bold", "italic"),
+        FontId::MathItalic => ("KaTeX_Math", "normal", "italic"),
+        FontId::MathBoldItalic => ("KaTeX_Math", "bold", "italic"),
+        FontId::AmsRegular => ("KaTeX_AMS", "normal", "normal"),
+        FontId::CaligraphicRegular => ("KaTeX_Caligraphic", "normal", "normal"),
+        FontId::FrakturRegular => ("KaTeX_Fraktur", "normal", "normal"),
+        FontId::FrakturBold => ("KaTeX_Fraktur", "bold", "normal"),
+        FontId::SansSerifRegular => ("KaTeX_SansSerif", "normal", "normal"),
+        FontId::SansSerifBold => ("KaTeX_SansSerif", "bold", "normal"),
+        FontId::SansSerifItalic => ("KaTeX_SansSerif", "normal", "italic"),
+        FontId::ScriptRegular => ("KaTeX_Script", "normal", "normal"),
+        FontId::TypewriterRegular => ("KaTeX_Typewriter", "normal", "normal"),
+        FontId::Size1Regular => ("KaTeX_Size1", "normal", "normal"),
+        FontId::Size2Regular => ("KaTeX_Size2", "normal", "normal"),
+        FontId::Size3Regular => ("KaTeX_Size3", "normal", "normal"),
+        FontId::Size4Regular => ("KaTeX_Size4", "normal", "normal"),
+        FontId::CjkRegular => ("sans-serif", "normal", "normal"),
     }
 }
 fn emit_glyph_text(out: &mut String, g: GlyphEmit<'_>, context: Scale) {

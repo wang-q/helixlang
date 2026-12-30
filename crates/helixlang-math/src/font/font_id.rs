@@ -1,95 +1,127 @@
-/// Font families used in KaTeX math rendering.
-///
-/// Each variant corresponds to a specific OpenType font with pre-extracted metrics.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum FontId {
-    AmsRegular,
-    CaligraphicRegular,
-    FrakturRegular,
-    /// Bold Fraktur — glyphs from `KaTeX_Fraktur-Bold.ttf`; advances from bold `hmtx` (`FRAKTUR_BOLD`).
-    FrakturBold,
-    MainBold,
-    MainBoldItalic,
-    MainItalic,
-    MainRegular,
-    MathBoldItalic,
-    MathItalic,
-    SansSerifBold,
-    SansSerifItalic,
-    SansSerifRegular,
-    ScriptRegular,
-    Size1Regular,
-    Size2Regular,
-    Size3Regular,
-    Size4Regular,
-    TypewriterRegular,
-    CjkRegular,
-    /// System font fallback for characters not present in the primary CJK font
-    /// (e.g. emoji when RATEX_UNICODE_FONT points to a CJK-only font).
-    CjkFallback,
-    /// Color / outline emoji face (e.g. Apple Color Emoji) when `CjkFallback` still has no glyph.
-    EmojiFallback,
+use std::sync::OnceLock;
+
+type Face = ttf_parser::Face<'static>;
+
+struct Embedded {
+    data: &'static [u8],
+    face: OnceLock<Option<Face>>,
 }
 
-impl FontId {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::AmsRegular => "AMS-Regular",
-            Self::CaligraphicRegular => "Caligraphic-Regular",
-            Self::FrakturRegular => "Fraktur-Regular",
-            Self::FrakturBold => "Fraktur-Bold",
-            Self::MainBold => "Main-Bold",
-            Self::MainBoldItalic => "Main-BoldItalic",
-            Self::MainItalic => "Main-Italic",
-            Self::MainRegular => "Main-Regular",
-            Self::MathBoldItalic => "Math-BoldItalic",
-            Self::MathItalic => "Math-Italic",
-            Self::SansSerifBold => "SansSerif-Bold",
-            Self::SansSerifItalic => "SansSerif-Italic",
-            Self::SansSerifRegular => "SansSerif-Regular",
-            Self::ScriptRegular => "Script-Regular",
-            Self::Size1Regular => "Size1-Regular",
-            Self::Size2Regular => "Size2-Regular",
-            Self::Size3Regular => "Size3-Regular",
-            Self::Size4Regular => "Size4-Regular",
-            Self::TypewriterRegular => "Typewriter-Regular",
-            Self::CjkRegular => "CJK-Regular",
-            Self::CjkFallback => "CJK-Fallback",
-            Self::EmojiFallback => "Emoji-Fallback",
+// The face name used by the IR is also the suffix of the bundled TTF file.
+macro_rules! embedded_fonts {
+    ($($id:ident => $name:literal),+ $(,)?) => {
+        /// Font families used by math layout. CJK glyphs use system fallback.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+        pub enum FontId {
+            $($id,)+
+            CjkRegular,
         }
-    }
 
-    pub fn parse(s: &str) -> Option<Self> {
-        match s {
-            "AMS-Regular" => Some(Self::AmsRegular),
-            "Caligraphic-Regular" => Some(Self::CaligraphicRegular),
-            "Fraktur-Regular" => Some(Self::FrakturRegular),
-            "Fraktur-Bold" => Some(Self::FrakturBold),
-            "Main-Bold" => Some(Self::MainBold),
-            "Main-BoldItalic" => Some(Self::MainBoldItalic),
-            "Main-Italic" => Some(Self::MainItalic),
-            "Main-Regular" => Some(Self::MainRegular),
-            "Math-BoldItalic" => Some(Self::MathBoldItalic),
-            "Math-Italic" => Some(Self::MathItalic),
-            "SansSerif-Bold" => Some(Self::SansSerifBold),
-            "SansSerif-Italic" => Some(Self::SansSerifItalic),
-            "SansSerif-Regular" => Some(Self::SansSerifRegular),
-            "Script-Regular" => Some(Self::ScriptRegular),
-            "Size1-Regular" => Some(Self::Size1Regular),
-            "Size2-Regular" => Some(Self::Size2Regular),
-            "Size3-Regular" => Some(Self::Size3Regular),
-            "Size4-Regular" => Some(Self::Size4Regular),
-            "Typewriter-Regular" => Some(Self::TypewriterRegular),
-            "CJK-Regular" => Some(Self::CjkRegular),
-            "CJK-Fallback" => Some(Self::CjkFallback),
-            "Emoji-Fallback" => Some(Self::EmojiFallback),
-            _ => None,
+        impl FontId {
+            pub fn as_str(self) -> &'static str {
+                match self {
+                    $(Self::$id => $name,)+
+                    Self::CjkRegular => "CJK-Regular",
+                }
+            }
+
+            fn parse(name: &str) -> Option<Self> {
+                match name {
+                    $($name => Some(Self::$id),)+
+                    _ => None,
+                }
+            }
+
+            fn embedded(self) -> Option<&'static Embedded> {
+                match self {
+                    $(Self::$id => {
+                        static FONT: Embedded = Embedded {
+                            data: include_bytes!(concat!("../../fonts/KaTeX_", $name, ".ttf")),
+                            face: OnceLock::new(),
+                        };
+                        Some(&FONT)
+                    },)+
+                    Self::CjkRegular => None,
+                }
+            }
         }
-    }
+    };
+}
+
+embedded_fonts! {
+    AmsRegular => "AMS-Regular",
+    CaligraphicRegular => "Caligraphic-Regular",
+    FrakturRegular => "Fraktur-Regular",
+    // Bold Fraktur advances come from the bold hmtx table.
+    FrakturBold => "Fraktur-Bold",
+    MainBold => "Main-Bold",
+    MainBoldItalic => "Main-BoldItalic",
+    MainItalic => "Main-Italic",
+    MainRegular => "Main-Regular",
+    MathBoldItalic => "Math-BoldItalic",
+    MathItalic => "Math-Italic",
+    SansSerifBold => "SansSerif-Bold",
+    SansSerifItalic => "SansSerif-Italic",
+    SansSerifRegular => "SansSerif-Regular",
+    ScriptRegular => "Script-Regular",
+    Size1Regular => "Size1-Regular",
+    Size2Regular => "Size2-Regular",
+    Size3Regular => "Size3-Regular",
+    Size4Regular => "Size4-Regular",
+    TypewriterRegular => "Typewriter-Regular",
 }
 
 impl std::fmt::Display for FontId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
+}
+
+/// Return the bundled file name for an embedded face.
+pub fn ttf_file(face: &str) -> Option<String> {
+    FontId::parse(face).map(|_| format!("KaTeX_{face}.ttf"))
+}
+
+/// Borrow the font bytes for a layout face without copying the file.
+pub fn font_data(face: &str) -> Option<&'static [u8]> {
+    Some(FontId::parse(face)?.embedded()?.data)
+}
+
+/// Borrow a parsed embedded face. System fallback names have no embedded file.
+pub fn font_face(face: &str) -> Option<&'static Face> {
+    FontId::parse(face)?.face()
+}
+
+impl FontId {
+    pub fn face(self) -> Option<&'static Face> {
+        let file = self.embedded()?;
+        file.face
+            .get_or_init(|| Face::parse(file.data, 0).ok())
+            .as_ref()
+    }
+}
+
+/// Copy the font for a consumer that needs owned bytes.
+pub fn font_bytes(face: &str) -> Option<Vec<u8>> {
+    font_data(face).map(<[u8]>::to_vec)
+}
+
+/// A face's own vertical metrics, in em: `(ascent, descent)`.
+///
+/// Read from the file's `head` and `hhea` tables, because those are the numbers
+/// a text pipeline uses to put a baseline into a line box. They differ from face
+/// to face: `Main-Regular` is 0.903 / 0.272, `Math-Italic` 0.717 / 0.218. One
+/// number for all of them — which is what a renderer does by default — leaves
+/// the italic variable of `\varphi + 1` a third of a glyph below the digit
+/// beside it.
+///
+/// Plain `ttf` only: these files have no `ttcf` collection header.
+pub fn vertical(face: &str) -> Option<(f32, f32)> {
+    let face = font_face(face)?;
+    let upm = f32::from(face.units_per_em());
+    let hhea = face.tables().hhea;
+    Some((
+        f32::from(hhea.ascender) / upm,
+        -f32::from(hhea.descender) / upm,
+    ))
 }

@@ -1,5 +1,5 @@
 use crate::font::{MathConstants, get_global_metrics};
-use crate::types::color::Color;
+use crate::types::Color;
 use crate::types::math_style::MathStyle;
 
 /// Layout options passed through the layout tree.
@@ -19,7 +19,7 @@ impl Default for LayoutOptions {
     fn default() -> Self {
         Self {
             style: MathStyle::Display,
-            color: Color::BLACK,
+            color: Color::rgb(0., 0., 0.),
             align_relation_spacing: None,
             leftright_delim_height: None,
             inter_glyph_kern_em: 0.0,

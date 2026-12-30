@@ -36,6 +36,6 @@ pub fn make_vbox(children: Vec<VBoxChild>) -> LayoutBox {
         height,
         depth,
         content: BoxContent::VBox(children),
-        color: crate::types::color::Color::BLACK,
+        color: crate::types::Color::rgb(0., 0., 0.),
     }
 }

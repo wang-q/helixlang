@@ -417,3 +417,30 @@ fn an_accessible_name_is_escaped_once_and_leaves_source_links_untouched() {
     );
     assert!(svg::with_alt("other".into(), "text").is_err());
 }
+
+#[test]
+fn changing_math_inputs_after_compilation_updates_the_fragment() {
+    use helixlang::{MathStyle, math};
+    let mut fig = compile(r#"draw math([12,36],"x",size=14);"#).unwrap();
+    for (source, em, mode) in [
+        (r"\frac{a}{b}", 14., MathStyle::Display),
+        (r"\frac{a}{b}", 18., MathStyle::Display),
+        (r"\frac{a}{b}", 18., MathStyle::Inline),
+    ] {
+        let Item::Math {
+            latex,
+            size,
+            style,
+            color,
+            ..
+        } = &mut fig.items[0]
+        else {
+            panic!("Expected a formula")
+        };
+        *latex = source.into();
+        *size = em;
+        *style = mode;
+        let expected = math::fragment(source, em, *color, mode).unwrap();
+        assert!(svg::to_svg(&fig).contains(&expected.body));
+    }
+}

@@ -157,10 +157,10 @@ impl Fonts {
         let index = if let Some(index) = self.keys.get(&key) {
             *index
         } else {
-            let bytes = math::font_bytes(face_name).ok_or_else(|| {
+            let bytes = math::font_data(face_name).ok_or_else(|| {
                 format!("PDF writer: math font `{face_name}` not found")
             })?;
-            let font = Font::from_bytes(&bytes).map_err(|error| {
+            let font = Font::from_bytes(bytes).map_err(|error| {
                 format!("PDF writer: cannot read math font `{face_name}`: {error}")
             })?;
             self.math_faces.insert(face_name.to_string(), font.clone());

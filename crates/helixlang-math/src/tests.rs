@@ -138,3 +138,105 @@ fn direct_layout_checks_depth_and_expanded_work() {
         );
     }
 }
+
+#[test]
+fn one_layout_serves_parts_and_svg_without_source() {
+    let ord = |ch| Node::Ord {
+        glyph: Glyph::new(ch),
+        mode: Mode::Math,
+    };
+    let sub = Node::SupSub {
+        base: Some(Box::new(ord('H'))),
+        sub: Some(Box::new(ord('2'))),
+        sup: None,
+    };
+    let nodes = [
+        sub,
+        ord('O'),
+        Node::LeftRight {
+            left: "(".into(),
+            right: ")".into(),
+            body: vec![Node::GenFrac {
+                numer: Box::new(Node::Accent {
+                    base: Box::new(ord('x')),
+                    label: r"\hat".into(),
+                    mark: '^',
+                    is_stretchy: Some(false),
+                    is_shifty: Some(true),
+                }),
+                denom: Box::new(ord('b')),
+                has_bar_line: true,
+                continued: false,
+                left_delim: None,
+                right_delim: None,
+                bar_size: None,
+            }],
+        },
+    ];
+    let ink = Rgba::with_alpha(0.1, 0.23, 0.77, 0.41);
+    for style in [MathStyle::Inline, MathStyle::Display] {
+        let prepared = math::prepare(&nodes, ink, style).unwrap();
+        let small = prepared.typeset(12.5);
+        let large = prepared.typeset(25.);
+        assert_eq!(large.metrics.width, 2. * small.metrics.width);
+        assert_eq!(large.metrics.descent, 2. * small.metrics.descent);
+        assert_ne!(prepared.fragment(12.5).body, prepared.fragment(25.).body);
+        for size in [12.5, 18.] {
+            let set = prepared.typeset(size);
+            let svg = prepared.fragment(size);
+            assert!(
+                set.parts
+                    .iter()
+                    .any(|p| matches!(p, MathPart::Glyph {ch:'2', at, ..} if at.y < 0.))
+            );
+            assert!(set.parts.iter().any(|p| matches!(p, MathPart::Rule { .. })));
+            assert!(svg.body.contains("rgba(26,59,196,0.41)"));
+            let expected = fragment(&nodes, size, ink, style).unwrap();
+            assert_eq!(
+                (svg.view_box, svg.ascent, svg.body),
+                (expected.view_box, expected.ascent, expected.body)
+            );
+            assert_eq!(
+                format!("{set:?}"),
+                format!("{:?}", typeset(&nodes, size, ink, style).unwrap())
+            );
+        }
+    }
+}
+
+#[test]
+fn embedded_faces_are_borrowed_and_reused() {
+    for name in [
+        "Main-Regular",
+        "Math-Italic",
+        "Size1-Regular",
+        "AMS-Regular",
+    ] {
+        let bytes = math::font_data(name).unwrap();
+        assert_eq!(bytes, math::font_bytes(name).unwrap());
+        assert!(std::ptr::eq(
+            math::font_face(name).unwrap(),
+            math::font_face(name).unwrap()
+        ));
+    }
+    assert!(math::font_face("CJK-Regular").is_none());
+    assert!(math::font_data("unknown").is_none());
+}
+
+#[test]
+fn ink_can_extend_above_a_zero_height_box() {
+    let nodes = [Node::Smash {
+        body: Box::new(Node::Ord {
+            glyph: Glyph::new('x'),
+            mode: Mode::Math,
+        }),
+        smash_height: true,
+        smash_depth: true,
+    }];
+    let layout =
+        math::prepare(&nodes, Rgba::rgb(0., 0., 0.), MathStyle::Inline).unwrap();
+    let svg = layout.fragment(16.);
+    assert_eq!(svg.ascent, 0.);
+    assert!(svg.view_box[3] > 0.);
+    assert!(layout.typeset(16.).metrics.ascent > 0.);
+}

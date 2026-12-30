@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Reuse one formula layout across sizes, drawing parts and SVG fragments
+  with `helixlang::math::prepare`. Share parsed embedded math fonts between
+  SVG and PNG, and avoid an intermediate font copy in PDF.
+
 - Use `helixtex` 0.1.0 from crates.io for native and WASM builds.
   Remove the vendored parser. The compiler passes resolved nodes to
   `helixlang-math` and keeps the string-based `helixlang::math` API.

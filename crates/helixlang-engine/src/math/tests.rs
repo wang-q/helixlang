@@ -239,3 +239,24 @@ fn operator_names_use_resolved_characters() {
         assert_eq!(glyphs(&named.parts)[0].0, 'α');
     }
 }
+
+#[test]
+fn prepared_tex_retains_aliases_and_errors() {
+    let style = MathStyle::Display;
+    let prepared = math::prepare(r"\alpha + \sqrt{x}", INK, style).unwrap();
+    let glyphs_from_alias = glyphs(&prepared.typeset(18.).parts);
+    let literal = math::typeset("α + \\sqrt{x}", 18., INK, style).unwrap();
+    assert_eq!(glyphs_from_alias, glyphs(&literal.parts));
+    assert_eq!(
+        prepared.fragment(18.).body,
+        math::fragment("α + \\sqrt{x}", 18., INK, style)
+            .unwrap()
+            .body
+    );
+    assert!(
+        math::prepare(r"α+\unknown", INK, style)
+            .err()
+            .unwrap()
+            .contains("position 3")
+    );
+}

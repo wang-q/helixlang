@@ -21,6 +21,6 @@ pub fn make_hbox(children: Vec<LayoutBox>) -> LayoutBox {
         height,
         depth,
         content: BoxContent::HBox(children),
-        color: crate::types::color::Color::BLACK,
+        color: crate::types::Color::rgb(0., 0., 0.),
     }
 }
