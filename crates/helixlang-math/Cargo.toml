@@ -10,7 +10,6 @@ repository.workspace = true
 
 [dependencies]
 helixlang-figure.workspace = true
-helixlang-math-syntax.workspace = true
 ttf-parser.workspace = true
 
 [package.metadata.release]

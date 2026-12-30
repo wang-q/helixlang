@@ -298,6 +298,7 @@ dependencies = [
  "helixlang-figure",
  "helixlang-math",
  "helixlang-syntax",
+ "helixtex",
  "kurbo",
  "linesweeper",
 ]
@@ -315,13 +316,8 @@ name = "helixlang-math"
 version = "0.4.1"
 dependencies = [
  "helixlang-figure",
- "helixlang-math-syntax",
  "ttf-parser",
 ]
-
-[[package]]
-name = "helixlang-math-syntax"
-version = "0.4.1"
 
 [[package]]
 name = "helixlang-syntax"
@@ -330,6 +326,10 @@ dependencies = [
  "helixexpr",
  "helixlang-figure",
 ]
+
+[[package]]
+name = "helixtex"
+version = "0.4.1"
 
 [[package]]
 name = "hxswasm"

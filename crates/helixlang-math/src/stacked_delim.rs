@@ -23,47 +23,22 @@ enum StackDelimKind {
     Group { open: bool },
 }
 
-fn normalize_for_stack(delim: &str) -> &str {
-    match delim {
-        "{" => "\\{",
-        "}" => "\\}",
-        _ => delim,
-    }
-}
-
 fn classify_stackable(delim: &str) -> Option<StackDelimKind> {
-    let d = normalize_for_stack(delim);
-    match d {
-        "\\{" | "\\lbrace" => Some(StackDelimKind::Brace { open: true }),
-        "\\}" | "\\rbrace" => Some(StackDelimKind::Brace { open: false }),
-        "[" | "\\lbrack" => Some(StackDelimKind::Bracket { open: true }),
-        "]" | "\\rbrack" => Some(StackDelimKind::Bracket { open: false }),
-        "(" | "\\lparen" => Some(StackDelimKind::Paren { open: true }),
-        ")" | "\\rparen" => Some(StackDelimKind::Paren { open: false }),
-        "\\lfloor" | "\u{230a}" => Some(StackDelimKind::LFloor),
-        "\\rfloor" | "\u{230b}" => Some(StackDelimKind::RFloor),
-        "\\lceil" | "\u{2308}" => Some(StackDelimKind::LCeil),
-        "\\rceil" | "\u{2309}" => Some(StackDelimKind::RCeil),
-        "\\lgroup" | "\u{27ee}" => Some(StackDelimKind::Group { open: true }),
-        "\\rgroup" | "\u{27ef}" => Some(StackDelimKind::Group { open: false }),
+    match delim {
+        "{" => Some(StackDelimKind::Brace { open: true }),
+        "}" => Some(StackDelimKind::Brace { open: false }),
+        "[" => Some(StackDelimKind::Bracket { open: true }),
+        "]" => Some(StackDelimKind::Bracket { open: false }),
+        "(" => Some(StackDelimKind::Paren { open: true }),
+        ")" => Some(StackDelimKind::Paren { open: false }),
+        "⌊" => Some(StackDelimKind::LFloor),
+        "⌋" => Some(StackDelimKind::RFloor),
+        "⌈" => Some(StackDelimKind::LCeil),
+        "⌉" => Some(StackDelimKind::RCeil),
+        "⟮" => Some(StackDelimKind::Group { open: true }),
+        "⟯" => Some(StackDelimKind::Group { open: false }),
         _ => None,
     }
-}
-
-/// KaTeX `stackNeverDelimiters`.
-pub(crate) fn is_stack_never_delim(delim: &str) -> bool {
-    matches!(
-        delim,
-        "<" | ">"
-            | "\\langle"
-            | "\\rangle"
-            | "/"
-            | "\\backslash"
-            | "\\lt"
-            | "\\gt"
-            | "\u{27e8}"
-            | "\u{27e9}"
-    )
 }
 
 fn size4_glyph(char_code: u32, options: &LayoutOptions) -> LayoutBox {
@@ -390,9 +365,6 @@ pub(crate) fn make_stacked_delim_if_needed(
     best_glyph_total: f64,
     options: &LayoutOptions,
 ) -> Option<LayoutBox> {
-    if is_stack_never_delim(delim) {
-        return None;
-    }
     if best_glyph_total + 1e-6 >= total_height {
         return None;
     }

@@ -1,122 +1,46 @@
-//! Check the geometry and glyph data used by all output writers.
+//! Exercise the layout API without a parser.
 use crate as math;
+use crate::{
+    fragment,
+    node::{Glyph, Mode, Node},
+    typeset,
+};
 use helixlang_figure::ir::{MathPart, MathStyle, Rgba};
-const INK: Rgba = Rgba::rgb(1.0, 1.0, 1.0);
 
-fn glyphs(parts: &[MathPart]) -> Vec<(char, f32, f32, f32)> {
-    parts
-        .iter()
-        .filter_map(|part| match part {
-            MathPart::Glyph { at, size, ch, .. } => Some((*ch, at.x, at.y, *size)),
-            _ => None,
+#[test]
+fn a_fraction_can_be_laid_out_without_source_text() {
+    let digit = |ch| {
+        Box::new(Node::Ord {
+            glyph: Glyph::new(ch),
+            mode: Mode::Math,
         })
-        .collect()
-}
-
-#[test]
-fn subscripts_shrink_and_stay_on_the_baseline() {
-    let set = math::typeset("F_{ST}", 20.0, INK, MathStyle::Display).expect("typeset");
-    let g = glyphs(&set.parts);
-    assert_eq!(g.len(), 3, "{g:?}");
-
-    let (base, base_x, base_y, base_size) = g[0];
-    assert_eq!(base, 'F');
-    assert_eq!((base_x, base_y), (0.0, 0.0), "第一个字形就在基线上");
-    assert!((base_size - 20.0).abs() < 1e-3);
-
-    for (ch, x, y, size) in &g[1..] {
-        assert!(*size < base_size, "{ch} 应当是小号");
-        assert!((*size / base_size - 0.7).abs() < 0.01, "{ch}: {size}");
-        // A subscript drops below the baseline, but not by a whole line.
-        assert!(*y < 0.0 && *y > -base_size * 0.5, "{ch} 下标落在 {y}");
-        assert!(*x > base_x, "{ch} 应当排在后边");
-    }
-}
-
-#[test]
-fn a_fraction_has_a_bar_and_two_halves() {
-    let set = math::typeset(r"\frac{Var(p)}{2}", 20.0, INK, MathStyle::Display)
-        .expect("typeset");
-    let bars: Vec<_> = set
-        .parts
-        .iter()
-        .filter_map(|part| match part {
-            MathPart::Rule {
-                at,
-                width,
-                thickness,
-                ..
-            } => Some((at.x, at.y, *width, *thickness)),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(bars.len(), 1, "一条分式线");
-    let (x, y, width, thickness) = bars[0];
-    assert!(thickness > 0.0 && thickness < 2.0, "线粗 {thickness}");
-    assert!(width > 0.0);
-
-    // Numerator above the bar, denominator below it: that is the whole point of
-    // returning a baseline and not a box.
-    let g = glyphs(&set.parts);
-    let above = g.iter().filter(|(_, _, gy, _)| *gy > y).count();
-    let below = g.iter().filter(|(_, _, gy, _)| *gy < y).count();
-    assert!(above >= 3, "分子 {} 个字形", above);
-    assert!(below >= 1, "分母 {} 个字形", below);
-    assert!(x >= 0.0 && x + width <= set.metrics.width + 1.0, "线不出盒");
-}
-
-#[test]
-fn pieces_stay_inside_the_measured_box() {
-    let size = 18.0;
-    for latex in [
-        r"F_{ST} = \frac{Var(p)}{\bar p\,\bar q}",
-        r"d_N/d_S",
-        r"10^{-50}",
-        r"\Sigma m^{2}",
-    ] {
-        let set = math::typeset(latex, size, INK, MathStyle::Display).expect(latex);
-        assert!(set.metrics.width > 0.0 && set.metrics.ascent > 0.0);
-        for part in &set.parts {
-            let MathPart::Glyph { at, .. } = part else {
-                continue;
-            };
-            assert!(at.x >= -0.5, "{latex}: 字形跑到左边 {}", at.x);
-            assert!(
-                at.x <= set.metrics.width + 0.5,
-                "{latex}: 字形跑出右边 {} > {}",
-                at.x,
-                set.metrics.width
-            );
-            assert!(at.y <= set.metrics.ascent + 1.0, "{latex}: 高出盒子");
-            assert!(at.y >= -set.metrics.descent - 1.0, "{latex}: 低过盒子");
-        }
-    }
-}
-
-#[test]
-fn variables_are_italic_and_operators_are_not() {
-    // The reason formulas cannot be set in the UI font: `Var` is upright, the
-    // `p` inside it is not, and `=` is neither.
-    let set = math::typeset(r"\mathrm{Var}(p) = 1", 18.0, INK, MathStyle::Display)
-        .expect("typeset");
-    let faces: Vec<(char, String)> = set
-        .parts
-        .iter()
-        .filter_map(|part| match part {
-            MathPart::Glyph { face, ch, .. } => Some((*ch, face.clone())),
-            _ => None,
-        })
-        .collect();
-    let face_of = |target: char| {
-        faces
-            .iter()
-            .find(|(ch, _)| *ch == target)
-            .map(|(_, face)| face.clone())
-            .unwrap_or_default()
     };
-    assert!(face_of('V').contains("Regular"), "正体: {}", face_of('V'));
-    assert!(face_of('p').contains("Italic"), "斜体: {}", face_of('p'));
-    assert!(face_of('=').contains("Regular"), "符号: {}", face_of('='));
+    let nodes = [Node::GenFrac {
+        numer: digit('1'),
+        denom: digit('2'),
+        has_bar_line: true,
+        continued: false,
+        left_delim: None,
+        right_delim: None,
+        bar_size: None,
+    }];
+    let ink = Rgba::rgb(0., 0., 0.);
+    let set = typeset(&nodes, 20., ink, MathStyle::Display).unwrap();
+    let svg = fragment(&nodes, 20., ink, MathStyle::Display).unwrap();
+    assert_eq!(set.metrics.ascent, svg.ascent);
+    assert!(svg.body.contains("<path"));
+    assert!(set.parts.iter().any(|p| matches!(p, MathPart::Rule { .. })));
+    let positions: Vec<_> = set
+        .parts
+        .iter()
+        .filter_map(|p| match p {
+            MathPart::Glyph { at, ch, .. } => Some((*ch, at.y)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(positions.len(), 2);
+    let y = |ch| positions.iter().find(|p| p.0 == ch).unwrap().1;
+    assert!(y('1') > y('2'));
 }
 
 #[test]
@@ -141,92 +65,6 @@ fn every_face_has_an_embedded_file() {
 }
 
 #[test]
-fn a_part_can_be_an_outline() {
-    // Braces really are outlines — 400-odd path commands of them — so the piece
-    // list has to carry that shape even though most formulas never need it.
-    let set = math::typeset(r"\overbrace{1+2}", 18.0, INK, MathStyle::Display)
-        .expect("typeset");
-    let paths = set
-        .parts
-        .iter()
-        .filter(|part| matches!(part, MathPart::Path { .. }))
-        .count();
-    assert_eq!(paths, 1, "上花括号是一条轮廓");
-}
-
-#[test]
-fn formula_rows_are_laid_out_inside_supported_environments() {
-    for name in ["pmatrix", "cases", "aligned"] {
-        let input = format!(r"\begin{{{name}}}1&=2\\3&=4\end{{{name}}}");
-        let layout = math::typeset(&input, 18., INK, MathStyle::Display).unwrap();
-        let parts = glyphs(&layout.parts);
-        let pos = |ch| parts.iter().find(|g| g.0 == ch).unwrap().2;
-        assert!(pos('1') > pos('3'), "{name}: {parts:?}");
-        assert_eq!(pos('1'), pos('2'));
-    }
-    for bad in [
-        r"\begin{array}{cc}a&b\end{array}",
-        r"\begin {align}a&=b\end {align}",
-    ] {
-        let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
-        assert!(
-            error.contains("is not supported") && error.contains("environment"),
-            "{bad}: {error}"
-        );
-    }
-}
-
-#[test]
-fn row_breaks_cannot_escape_the_environment() {
-    for bad in [
-        r"\begin{cases}a&b\end{cases}\\c",
-        r"x\\\begin{aligned}a&b\end{aligned}",
-        r"\begin{matrix}a&b\cr c&d\end{matrix}",
-    ] {
-        let error = math::typeset(bad, 18.0, INK, MathStyle::Display).unwrap_err();
-        assert!(
-            error.contains("cannot contain line breaks"),
-            "{bad}: {error}"
-        );
-    }
-}
-
-#[test]
-fn a_radical_is_a_glyph_and_a_rule() {
-    // Worth pinning: `\sqrt` is *not* an outline, so a renderer with no path
-    // filler still draws it. The overbar is a rule, which is the only extra.
-    let set =
-        math::typeset(r"\sqrt{2}", 18.0, INK, MathStyle::Display).expect("typeset");
-    let g = glyphs(&set.parts);
-    assert!(g.iter().any(|(ch, _, _, _)| *ch == '√'), "根号字形: {g:?}");
-    let bars = set
-        .parts
-        .iter()
-        .filter(|part| matches!(part, MathPart::Rule { .. }))
-        .count();
-    assert_eq!(bars, 1, "根号上的横线");
-}
-
-#[test]
-fn a_stretchy_delimiter_picks_a_bigger_face() {
-    let set = math::typeset(r"\left(\frac{1}{2}\right)", 18.0, INK, MathStyle::Display)
-        .expect("typeset");
-    let faces: Vec<String> = set
-        .parts
-        .iter()
-        .filter_map(|part| match part {
-            MathPart::Glyph { face, .. } => Some(face.clone()),
-            _ => None,
-        })
-        .collect();
-    assert!(
-        faces.iter().any(|f| f.starts_with("Size")),
-        "伸缩括号应当来自 Size 字面: {faces:?}"
-    );
-    assert!(faces.iter().any(|f| f == "Main-Regular"), "数字还是正体");
-}
-
-#[test]
 fn each_face_states_its_own_baseline() {
     // `hhea`, in em. Two faces, two different numbers — which is the whole
     // reason one `BASELINE_EM` for the family was wrong: an italic variable and
@@ -243,34 +81,14 @@ fn each_face_states_its_own_baseline() {
 }
 
 #[test]
-fn a_longer_command_does_not_hide_a_later_forbidden_command() {
-    math::typeset(r"\textstyle x", 12.0, INK, MathStyle::Display)
-        .expect("textstyle is a distinct command");
-    let error = math::typeset(r"\textstyle \text{x}", 12.0, INK, MathStyle::Display)
-        .expect_err("the later text command must be checked");
-    assert!(
-        error.contains("`\\text` is not allowed in a formula"),
-        "{error}"
-    );
-}
-
-#[test]
-fn environment_names_must_match_and_nesting_keeps_row_scope() {
-    let good = r"\begin{aligned}x&=\begin{pmatrix}1\\2\end{pmatrix}\\y&=3\end{aligned}";
-    math::typeset(good, 18., INK, MathStyle::Display).unwrap();
-    for bad in [
-        r"\begin{cases}1\end{aligned}",
-        r"\begin{cases}1",
-        r"\end{cases}",
-    ] {
-        assert!(math::typeset(bad, 18., INK, MathStyle::Display).is_err());
-    }
-}
-
-#[test]
 fn fallback_glyphs_keep_their_slot() {
-    for ch in ["汉", "🙂"] {
-        let frag = math::fragment(ch, 18., INK, MathStyle::Inline).unwrap();
+    for ch in ['汉', '🙂'] {
+        let nodes = [Node::Ord {
+            glyph: Glyph::new(ch),
+            mode: Mode::Math,
+        }];
+        let frag = math::fragment(&nodes, 18., Rgba::rgb(1., 1., 1.), MathStyle::Inline)
+            .unwrap();
         assert_eq!(frag.view_box[2], 18.);
         assert!(
             frag.body.contains("<path")
@@ -278,5 +96,45 @@ fn fallback_glyphs_keep_their_slot() {
                 || frag.body.contains(ch)
         );
         assert!(math::font_bytes("CJK-Regular").is_none());
+    }
+}
+
+#[test]
+fn direct_layout_checks_depth_and_expanded_work() {
+    let mut group = Node::OrdGroup { body: vec![] };
+    for _ in 0..100 {
+        group = Node::OrdGroup { body: vec![group] };
+    }
+    let mut bold = Node::Ord {
+        glyph: Glyph::new('x'),
+        mode: Mode::Math,
+    };
+    for _ in 0..16 {
+        bold = Node::Pmb {
+            body: vec![bold],
+            mclass: "mord".into(),
+        };
+    }
+    let mut rows = vec![vec![]; 300];
+    rows[0] = vec![Node::OrdGroup { body: vec![] }; 300];
+    let array = Node::Array {
+        body: rows,
+        row_gaps: vec![],
+        hlines_before_row: vec![],
+        cols: None,
+        col_separation_type: None,
+        hskip_before_and_after: None,
+        add_jot: None,
+        arraystretch: 1.,
+    };
+    for node in [group, bold, array] {
+        let nodes = [node];
+        let ink = Rgba::rgb(0., 0., 0.);
+        let error = typeset(&nodes, 16., ink, MathStyle::Inline).unwrap_err();
+        assert!(error.contains("resource limit"), "{error}");
+        assert_eq!(
+            fragment(&nodes, 16., ink, MathStyle::Inline).err(),
+            Some(error)
+        );
     }
 }

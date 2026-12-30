@@ -54,7 +54,8 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 | --- | --- |
 | 路径几何、字体、图元与量算 | `cargo test --locked -p helixlang-figure` |
 | HXS 解析、求值、TSV 和内置库文件 | `cargo test --locked -p helixlang-syntax` |
-| 公式语法、命令和展开限制 | `cargo test --locked -p helixlang-math-syntax` |
+| 公式语法、命令和展开限制 | `cargo test --locked -p helixtex` |
+| TeX 语法树到排版节点 | `cargo test --locked -p helixlang-engine --lib math::` |
 | 公式布局、字体和绘制部件 | `cargo test --locked -p helixlang-math` |
 | 布局和编译结果 | `cargo test --locked -p helixlang-engine` |
 | 公开入口、写出端、命令行和手册 | `cargo test --locked -p helixlang` |
@@ -195,7 +196,8 @@ $ node skills/helixlang/tools/shot.mjs out/scratch/shared-background.svg -o out/
 最小库不含 `tiny-skia` 和 `png`。WASM 使用这两项绘制散点位图，只有命令行构建引入 `clap`。
 比较版本时固定数据、字体与输出尺寸，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 
-六个包一起发版。维护者手工核对根清单的 `[package].version`、子包继承的 `[workspace.package].version`、
+六个包一起发版。维护者手工核对根清单的 `[package].version`、四个子包继承的 `[workspace.package].version`、
+[helixtex 的独立清单](../../crates/helixtex/Cargo.toml)中的 `[package].version`、
 五条 `[workspace.dependencies]` 内部依赖的 `=` 精确版本以及原生和 WASM 锁文件中六个包的版本。
 [发行配置](../../release.toml)由根包维护变更记录、首页、技能模板索引和 WASM 锁文件，只有根包打标签。
 
@@ -209,7 +211,7 @@ $ python3 tools/check_packages.py
 
 [解包检查](../../tools/check_packages.py)把六个 `.crate` 解到临时目录。尚未发布的内部依赖用 Cargo 的
 `patch.crates-io` 指向同一轮解出的目录。只在临时锁文件中删掉这些依赖的注册表来源和校验和，逐包运行
-`cargo test --locked --offline`。发布时先发 `helixlang-figure` 和 `helixlang-math-syntax`，等注册表能解析后再发
+`cargo test --locked --offline`。发布时先发 `helixlang-figure` 和 `helixtex`，等注册表能解析后再发
 `helixlang-syntax` 和 `helixlang-math`，接着发 `helixlang-engine`，最后发 `helixlang`。发布后用只依赖注册表的调用项目再核对一次。
 
 ## 推送与发布后核对

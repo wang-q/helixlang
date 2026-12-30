@@ -67,16 +67,16 @@ pub(super) fn math_glyph_advance_em(m: &crate::font::CharMetrics, mode: Mode) ->
 }
 
 pub(super) fn layout_symbol(
-    text: &str,
+    glyph: Glyph,
     mode: Mode,
     options: &LayoutOptions,
 ) -> LayoutBox {
-    let ch = resolve_symbol_char(text, mode);
+    let ch = glyph.ch;
 
-    if text == "\\shortmid" {
+    if glyph.variant == Variant::ShortMid {
         return make_shortmid_box(options);
     }
-    if let Some(fitted) = layout_symbol_from_render_spec(text, mode, options, None) {
+    if let Some(fitted) = layout_symbol_from_render_spec(glyph, mode, options, None) {
         return fitted;
     }
 
@@ -108,7 +108,7 @@ pub(super) fn layout_symbol(
         };
     }
 
-    let mut font_id = select_font(text, ch, mode, options);
+    let mut font_id = select_font(glyph, mode);
     let mut metrics = get_char_metrics(font_id, char_code);
 
     if metrics.is_none()
@@ -164,20 +164,17 @@ pub(super) fn layout_symbol(
 /// U+25CB WHITE CIRCLE remains an ordinary atom, while its bundled U+25EF glyph
 /// is uniformly scaled and centered in U+25A1 WHITE SQUARE's metric box.
 pub(super) fn layout_symbol_from_render_spec(
-    text: &str,
+    glyph: Glyph,
     mode: Mode,
     options: &LayoutOptions,
     preferred_source_font: Option<FontId>,
 ) -> Option<LayoutBox> {
-    let symbol_mode = match mode {
-        Mode::Math => crate::font::Mode::Math,
-        Mode::Text => crate::font::Mode::Text,
-    };
-    let spec = crate::font::get_symbol_render_spec(text, symbol_mode)?;
-    let symbol = crate::font::get_symbol(text, symbol_mode)?;
-    let source_codepoint = symbol.codepoint? as u32;
-    let default_source_font = symbol_font_id(symbol.font);
-    let target_font = symbol_font_id(spec.target_font);
+    if glyph.variant != Variant::WhiteCircle {
+        return None;
+    }
+    let source_codepoint = glyph.ch as u32;
+    let default_source_font = FontId::MainRegular;
+    let target_font = FontId::AmsRegular;
 
     let (source_font, source) = preferred_source_font
         .and_then(|font_id| {
@@ -187,7 +184,7 @@ pub(super) fn layout_symbol_from_render_spec(
             get_char_metrics(default_source_font, source_codepoint)
                 .map(|metrics| (default_source_font, metrics))
         })?;
-    let target = get_char_metrics(target_font, spec.target_codepoint as u32)?;
+    let target = get_char_metrics(target_font, '□' as u32)?;
 
     let source_width = math_glyph_advance_em(&source, mode);
     let source_total = source.height + source.depth;
@@ -250,53 +247,9 @@ pub(super) fn layout_symbol_from_render_spec(
     Some(result)
 }
 
-fn symbol_font_id(font: crate::font::SymbolFont) -> FontId {
-    match font {
-        crate::font::SymbolFont::Main => FontId::MainRegular,
-        crate::font::SymbolFont::Ams => FontId::AmsRegular,
-    }
-}
-
-/// Resolve a symbol name to its actual character.
-pub(super) fn resolve_symbol_char(text: &str, mode: Mode) -> char {
-    let font_mode = match mode {
-        Mode::Math => crate::font::Mode::Math,
-        Mode::Text => crate::font::Mode::Text,
-    };
-
-    if let Some(raw) = text.chars().next() {
-        let ru = raw as u32;
-        if (0x1D400..=0x1D7FF).contains(&ru) {
-            return raw;
-        }
-    }
-
-    if let Some(info) = crate::font::get_symbol(text, font_mode)
-        && let Some(cp) = info.codepoint
-    {
-        return cp;
-    }
-
-    text.chars().next().unwrap_or('?')
-}
-
-/// Select the font for a math symbol.
-/// Uses the symbol table's font field for AMS symbols, and character properties
-/// to choose between MathItalic (for letters and Greek) and MainRegular.
-fn select_font(
-    text: &str,
-    resolved_char: char,
-    mode: Mode,
-    _options: &LayoutOptions,
-) -> FontId {
-    let font_mode = match mode {
-        Mode::Math => crate::font::Mode::Math,
-        Mode::Text => crate::font::Mode::Text,
-    };
-
-    if let Some(info) = crate::font::get_symbol(text, font_mode)
-        && info.font == crate::font::SymbolFont::Ams
-    {
+fn select_font(glyph: Glyph, mode: Mode) -> FontId {
+    let resolved_char = glyph.ch;
+    if glyph.variant == Variant::Ams {
         return FontId::AmsRegular;
     }
 

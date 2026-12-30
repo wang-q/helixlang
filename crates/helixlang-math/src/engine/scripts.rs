@@ -5,8 +5,8 @@ use super::*;
 // ============================================================================
 
 pub(super) fn layout_fraction(
-    numer: &ParseNode,
-    denom: &ParseNode,
+    numer: &Node,
+    denom: &Node,
     bar_thickness: f64,
     continued: bool,
     options: &LayoutOptions,
@@ -112,21 +112,20 @@ pub(super) fn layout_fraction(
 // ============================================================================
 
 pub(super) fn layout_supsub(
-    base: Option<&ParseNode>,
-    sup: Option<&ParseNode>,
-    sub: Option<&ParseNode>,
+    base: Option<&Node>,
+    sup: Option<&Node>,
+    sub: Option<&Node>,
     options: &LayoutOptions,
     inherited_font: Option<FontId>,
 ) -> LayoutBox {
-    let layout_child = |n: &ParseNode, opts: &LayoutOptions| match inherited_font {
+    let layout_child = |n: &Node, opts: &LayoutOptions| match inherited_font {
         Some(fid) => layout_with_font(n, fid, opts),
         None => layout_node(n, opts),
     };
 
-    let horiz_brace_over =
-        matches!(base, Some(ParseNode::HorizBrace { is_over: true, .. }));
+    let horiz_brace_over = matches!(base, Some(Node::HorizBrace { is_over: true, .. }));
     let horiz_brace_under =
-        matches!(base, Some(ParseNode::HorizBrace { is_over: false, .. }));
+        matches!(base, Some(Node::HorizBrace { is_over: false, .. }));
     let center_scripts = horiz_brace_over || horiz_brace_under;
 
     let base_box = base
@@ -244,7 +243,7 @@ pub(super) fn layout_supsub(
         let direct_italic = direct_glyph_italic(&base_box);
         let is_oiint = matches!(
             base,
-            Some(ParseNode::Op {
+            Some(Node::Op {
                 name: Some(name),
                 ..
             }) if name == "\\oiint" || name == "\\oiiint"
@@ -311,8 +310,8 @@ pub(super) fn layout_supsub(
 // ============================================================================
 
 pub(super) fn layout_radical(
-    body: &ParseNode,
-    index: Option<&ParseNode>,
+    body: &Node,
+    index: Option<&Node>,
     options: &LayoutOptions,
 ) -> LayoutBox {
     let cramped = options.style.cramped();

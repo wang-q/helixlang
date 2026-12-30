@@ -101,11 +101,11 @@ fn make_text_runs(
 
 /// Layout \pmb — poor man's bold via CSS-style text shadow.
 /// Preserves the existing two-layer horizontal placement.
-pub(super) fn layout_pmb(body: &[ParseNode], options: &LayoutOptions) -> LayoutBox {
+pub(super) fn layout_pmb(body: &[Node], options: &LayoutOptions) -> LayoutBox {
     let base = layout_expression(body, options, true);
     let (w, h, d) = (base.width, base.height, base.depth);
     // Preserve the public owned tree and the existing layer positions. Only
-    // layout the body once; the parser's expanded-work budget bounds cloning.
+    // layout the body once; the input work budget bounds cloning.
     let shadow = base.clone();
     let hbox = make_hbox(vec![
         LayoutBox::new_kern(0.02),
@@ -124,7 +124,7 @@ pub(super) fn layout_pmb(body: &[ParseNode], options: &LayoutOptions) -> LayoutB
 
 pub(super) fn layout_font(
     font: &str,
-    body: &ParseNode,
+    body: &Node,
     options: &LayoutOptions,
 ) -> LayoutBox {
     let font_id = match font {
@@ -149,19 +149,19 @@ pub(super) fn layout_font(
 }
 
 pub(super) fn layout_with_font(
-    node: &ParseNode,
+    node: &Node,
     font_id: FontId,
     options: &LayoutOptions,
 ) -> LayoutBox {
     match node {
-        ParseNode::OrdGroup { body, .. } => {
+        Node::OrdGroup { body, .. } => {
             let children = body
                 .iter()
                 .map(|node| layout_with_font(node, font_id, options))
                 .collect();
             make_text_runs(children, options.color, options.inter_glyph_kern_em)
         }
-        ParseNode::SupSub { base, sup, sub, .. } => {
+        Node::SupSub { base, sup, sub, .. } => {
             if let Some(base_node) = base.as_deref()
                 && should_use_op_limits(base_node, options)
             {
@@ -180,21 +180,19 @@ pub(super) fn layout_with_font(
                 Some(font_id),
             )
         }
-        ParseNode::Enclose { label, body, .. } if label == "\\slashed" => {
+        Node::Enclose { label, body, .. } if label == "\\slashed" => {
             layout_slashed(body, options, Some(font_id))
         }
-        ParseNode::Enclose { label, body, .. } if label == "\\centernot" => {
+        Node::Enclose { label, body, .. } if label == "\\centernot" => {
             layout_centernot(body, options, Some(font_id))
         }
-        ParseNode::MathOrd { text, mode, .. }
-        | ParseNode::TextOrd { text, mode, .. }
-        | ParseNode::Atom { text, mode, .. } => {
+        Node::Ord { glyph, mode } | Node::Atom { glyph, mode, .. } => {
             if let Some(fitted) =
-                layout_symbol_from_render_spec(text, *mode, options, Some(font_id))
+                layout_symbol_from_render_spec(*glyph, *mode, options, Some(font_id))
             {
                 return fitted;
             }
-            let ch = resolve_symbol_char(text, *mode);
+            let ch = glyph.ch;
             let char_code = ch as u32;
             let metric_cp =
                 crate::font::font_and_metric_for_mathematical_alphanumeric(char_code)

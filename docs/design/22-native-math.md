@@ -14,23 +14,32 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 
 | 包 | 直接依赖 | 负责的输入和输出 |
 | --- | --- | --- |
-| `helixlang-math-syntax` | 无 | 公式字符串到公式节点与错误位置。包内放 `lexer`、`parser`、`symbols` 和展开限额 |
+| `helixtex` | 无 | 公式字符串到公式节点与错误位置。包内放 `lexer`、`parser`、`symbols` 和展开限额 |
 | `helixlang-figure` | 无 | 保留 `MathStyle`、`MathBox`、`MathPart`、`PathCmd` 和 `Item::Math`，只量算已排好的图元 |
-| `helixlang-math` | `helixlang-math-syntax`、`helixlang-figure` | `fonts` 和 `metrics` 查字，`layout` 排盒子，`display` 展平，`parts` 和 `fragment` 各自换算坐标 |
+| `helixlang-math` | `helixlang-figure` | `fonts` 和 `metrics` 查字，`layout` 排盒子，`display` 展平，`parts` 和 `fragment` 各自换算坐标 |
 | `helixlang-syntax` | `helixlang-figure` | HXS、宿主值和导入文件到语句、绑定、求值结果和源码位置。`chem` 在这里生成公式字符串 |
-| `helixlang-engine` | `helixlang-syntax`、`helixlang-math`、`helixlang-figure` | 编译语句，量公式，摆放行、标注和图形，返回 `Figure` 和诊断 |
+| `helixlang-engine` | `helixtex`、`helixlang-syntax`、`helixlang-math`、`helixlang-figure` | 编译语句，量公式，摆放行、标注和图形，返回 `Figure` 和诊断 |
 | `helixlang` | `helixlang-engine`、`helixlang-figure` | 保留现有 Rust 入口、图表、写出端和 `hxs`。经编译包转出 `math` |
 
 例如改 `\frac` 的间距，只需先运行 `cargo test --locked -p helixlang-math`。
-改 `\frac` 缺参数的诊断，先运行 `cargo test --locked -p helixlang-math-syntax`，无需编译字体或 HelixExpr。
+改 `\frac` 缺参数的诊断，先运行 `cargo test --locked -p helixtex`，无需编译字体或 HelixExpr。
 改 `chem` 如何生成箭头，先查 `helixlang-syntax` 的字符串和错误位置，再查编译包排出的图元。
 全量检查仍覆盖上层调用方。
 
 ### 公式接口
 
-[公式包](../../crates/helixlang-math/)提供[公式接口](../../crates/helixlang-math/src/lib.rs)，由编译包和[根包](../../src/lib.rs)
-继续导出同一份 `math::{Typeset, Fragment, typeset, fragment, ttf_file, font_bytes, vertical}`。
-不向调用方公开公式节点，也不要求调用方选引擎。符号表中命令对应的字符和原子类别归解析包，
+[helixtex](../../crates/helixtex/) 的清单自带版本、Rust 版本和许可证信息。单独复制这个目录后，
+在副本内运行 `cargo test --offline` 即可核对解析器。它只用标准库，`parse` 返回 `Vec<ParseNode>` 或错误。
+[排版包](../../crates/helixlang-math/src/lib.rs)的 `typeset` 和 `fragment` 接受[排版节点](../../crates/helixlang-math/src/node.rs)切片，
+可直接构造分式、上下标和字形。解析包和排版包互不依赖。
+排版前另查节点树的实际深度和工作量，最多 96 层、65,536 单位。这里计入分组节点，和 TeX 源码的嵌套层数分开计算。
+
+[编译包的公式接口](../../crates/helixlang-engine/src/math.rs)把语法树转换成排版节点，解析符号别名、定界符和重音字符，
+去掉源码位置。只在解析时使用的节点若留到这一步会报错。
+[根包](../../src/lib.rs)继续导出 `math::{Typeset, Fragment, typeset, fragment, ttf_file, font_bytes, vertical}`，
+其中 `typeset` 和 `fragment` 仍接受字符串。[接口测试](../../crates/helixlang-engine/src/math/tests.rs)从字符串核对排版结果。
+
+符号表中命令对应的字符和原子类别归解析包，
 因为宏展开也要区分二元运算符和关系符。字形的宽、高、深度、斜体修正和重音偏移归排版包。
 同一字符的 TeX 度量和 TTF 轮廓分别查表，不能用普通文本字宽替代公式间距。
 
@@ -86,7 +95,7 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 目前 `chem` 把解析结果拼成 LaTeX 字符串，交给公式解析器再解析一次，以复用上下标、基线对齐和反应箭头的排版。
 因此，调整数学命令白名单也可能影响化学式。
 
-后续让 `chem` 和 `math` 分别解析各自的输入，直接生成两者共用的排版节点。
+后续让 `chem` 从化学式解析结果直接生成排版包的 `Node`，跳过 `helixtex`。
 化学模块负责把核素、物态和反应条件转换成节点，只有 `math` 经过 LaTeX 解析和命令检查。
 迁移时还要调整 `Item::Math.latex` 的存储方式和 SVG 写出时重新解析公式的流程，确保量算和写出都能直接使用化学式的排版结果。
 
@@ -160,12 +169,12 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 2. 内置 20 份原版 TTF，沿用工作区的 `ttf-parser`。公式按 em 排版，绘制列表保留双精度，
    在生成 `MathPart` 和 SVG 时分别换算。原生 SVG 在缺字时尝试常见安装位置的中日韩字体与表情字体，
    找不到时保留 SVG 文字。WASM 使用内置字体，缺字也保留文字，不调用宿主。
-3. [公式语法包](../../crates/helixlang-math-syntax/)只使用标准库。符号、宏和环境按数学子集登记。
-   [命令白名单](../../crates/helixlang-math-syntax/src/commands.txt)列出公开的字母命令名，不含反斜杠。
-   [入口检查](../../crates/helixlang-math-syntax/src/check.rs)按词法记号核对命令名、单字符转义、换行和环境。
-   注册内部模板不会自动增加公开命令。原先列出的 65 个禁用命令只保留在[回归测试](../../crates/helixlang-math-syntax/src/public_tests.rs)中。
+3. [公式语法包](../../crates/helixtex/)只使用标准库。符号、宏和环境按数学子集登记。
+   [命令白名单](../../crates/helixtex/src/commands.txt)列出公开的字母命令名，不含反斜杠。
+   [入口检查](../../crates/helixtex/src/check.rs)按词法记号核对命令名、单字符转义、换行和环境。
+   注册内部模板不会自动增加公开命令。原先列出的 65 个禁用命令只保留在[回归测试](../../crates/helixtex/src/public_tests.rs)中。
    内置模板可生成特定间距和重叠，输入词法不能生成这些内部记号。
-   [深度与工作量](../../crates/helixlang-math-syntax/src/stack_safety.rs)分别限制在 32 层和 65,536 单位，
+   [深度与工作量](../../crates/helixtex/src/stack_safety.rs)分别限制在 32 层和 65,536 单位，
    包含补齐矩阵所需的单元格。[排版输出检查](../../crates/helixlang-math/src/resource_limits.rs)在展平之前运行。
 4. 将 HXS 语法、TSV 和内置库移入同一包。编译包只通过语法包读入这些内容，测试用内存加载器核对内置库。
    [依赖核对](../../tools/check_features.py)同时检查原生和 WASM 的完整依赖图。
@@ -240,7 +249,7 @@ SVG 要用 PNG 画散点，PNG 又用 SVG 的文字与填色计算，先把这�
 
 引入白名单前另取 497 个输入，主要是给内置命令追加 `{x}{y}{z}`，同时检查成功输出和错误提示。
 在两种字号和两种样式下，495 个输入与旧版一致。另两个是上文新增的核素和物态间距模板。
-[单列下标测试](../../crates/helixlang-math-syntax/src/check.rs)保留 `\substack`，输入中仍不能直接写 `subarray` 环境。
+[单列下标测试](../../crates/helixtex/src/check.rs)保留 `\substack`，输入中仍不能直接写 `subarray` 环境。
 
 ## 最终核对
 

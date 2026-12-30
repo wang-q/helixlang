@@ -20,7 +20,7 @@ pub mod parse {
     pub(crate) use helixlang_syntax::compiler::*;
     pub use helixlang_syntax::parse::{SiteWork, WorkProfile, parse_subset, parse_with};
 }
-pub use helixlang_math as math;
+pub mod math;
 
 pub use compile::{Library, Options};
 

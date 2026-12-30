@@ -85,14 +85,6 @@ pub struct SymbolInfo {
     pub codepoint: Option<char>,
 }
 
-/// Presentation metadata for a symbol whose bundled replacement glyph must be
-/// fitted to another symbol's metric box.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SymbolRenderSpec {
-    pub target_font: SymbolFont,
-    pub target_codepoint: char,
-}
-
 /// (mode, name) → index into SYMBOLS array
 type SymbolIndex = HashMap<(u8, &'static str), usize>;
 /// (mode, codepoint) → index into SYMBOLS array
@@ -180,25 +172,4 @@ pub fn get_symbol_by_codepoint(ch: char, mode: Mode) -> Option<SymbolInfo> {
         .by_codepoint
         .get(&(mode_val, ch))
         .map(|&idx| entry_to_info(idx, mode))
-}
-
-/// Look up optional data-driven glyph fitting metadata for a symbol.
-pub fn get_symbol_render_spec(name: &str, mode: Mode) -> Option<SymbolRenderSpec> {
-    let mode_val: u8 = match mode {
-        Mode::Math => 0,
-        Mode::Text => 1,
-    };
-    symbols_data::SYMBOL_RENDER_SPECS
-        .iter()
-        .find(|&&(entry_name, entry_mode, _, _)| {
-            entry_name == name && entry_mode == mode_val
-        })
-        .map(|&(_, _, target_font, target_codepoint)| SymbolRenderSpec {
-            target_font: if target_font == 0 {
-                SymbolFont::Main
-            } else {
-                SymbolFont::Ams
-            },
-            target_codepoint,
-        })
 }

@@ -36,9 +36,9 @@ pub(super) fn first_glyph_italic(lb: &LayoutBox) -> Option<f64> {
 /// Used by shifty accents (\hat, \tilde…) to horizontally centre the mark
 /// over italic math letters (e.g. M in MathItalic has skew ≈ 0.083em).
 /// KaTeX `groupLength` for wide SVG accents: `ordgroup.body.length`, else 1.
-fn accent_ordgroup_len(base: &ParseNode) -> usize {
+fn accent_ordgroup_len(base: &Node) -> usize {
     match base {
-        ParseNode::OrdGroup { body, .. } => body.len().max(1),
+        Node::OrdGroup { body, .. } => body.len().max(1),
         _ => 1,
     }
 }
@@ -260,7 +260,8 @@ fn compose_stretchy(
 
 pub(super) fn layout_accent(
     label: &str,
-    base: &ParseNode,
+    accent_char: char,
+    base: &Node,
     is_stretchy: bool,
     is_shifty: bool,
     is_below: bool,
@@ -358,17 +359,6 @@ pub(super) fn layout_accent(
             color: options.color,
         }
     } else {
-        // Try text mode first for text accents (\c, \', \`, etc.), fall back to math
-        let accent_char = {
-            let ch = resolve_symbol_char(label, Mode::Text);
-            if ch == label.chars().next().unwrap_or('?') {
-                // Text mode didn't resolve (returned first char of label, likely '\\')
-                // so try math mode
-                resolve_symbol_char(label, Mode::Math)
-            } else {
-                ch
-            }
-        };
         let accent_code = accent_char as u32;
         let accent_metrics = get_char_metrics(FontId::MainRegular, accent_code);
         let (accent_w, accent_h, accent_d) = match accent_metrics {
@@ -544,7 +534,7 @@ pub(super) fn layout_accent(
 // ============================================================================
 
 pub(super) fn layout_horiz_brace(
-    base: &ParseNode,
+    base: &Node,
     is_over: bool,
     func_label: &str,
     options: &LayoutOptions,
@@ -612,8 +602,8 @@ pub(super) fn layout_horiz_brace(
 
 pub(super) fn layout_xarrow(
     label: &str,
-    body: &ParseNode,
-    below: Option<&ParseNode>,
+    body: &Node,
+    below: Option<&Node>,
     options: &LayoutOptions,
 ) -> LayoutBox {
     let sup_style = options.style.superscript();

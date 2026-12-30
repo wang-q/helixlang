@@ -2,8 +2,8 @@
 //! not retain caches or have to initialize implementation-specific fields.
 use std::{cell::RefCell, collections::HashMap, ops::Deref, rc::Rc};
 
+use crate::node::Node;
 use crate::types::math_style::MathStyle;
-use helixlang_math_syntax::ParseNode;
 
 use crate::LayoutOptions;
 
@@ -52,7 +52,7 @@ impl ScopedOptions {
 
     pub(crate) fn delimiter_key(
         &self,
-        body: &[ParseNode],
+        body: &[Node],
         left: &str,
         right: &str,
     ) -> DelimiterKey {

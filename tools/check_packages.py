@@ -15,13 +15,13 @@ def check_contents(packages):
     for name, path in packages.items():
         if (path / "LICENSE").read_bytes() != license_text:
             raise SystemExit(f"Incorrect license in {name}")
-    for name in ["helixlang-math", "helixlang-math-syntax"]:
+    for name in ["helixlang-math", "helixtex"]:
         for license in ["LICENSE-KaTeX", "LICENSE-RaTeX", "NOTICE"]:
             if (packages[name] / license).read_bytes() != (ROOT / "crates" / name / license).read_bytes():
                 raise SystemExit(f"Incorrect {license} in {name}")
     fonts = packages["helixlang-math"] / "fonts"
     for name, file in [
-        ("helixlang-math-syntax", "LICENSE-Unicode"),
+        ("helixtex", "LICENSE-Unicode"),
         ("helixlang-math", "fonts/OFL.txt"),
         ("helixlang-math", "fonts/FONT_NOTICE.txt"),
     ]:

@@ -7,7 +7,7 @@ NAME = "MATH-LICENSES.txt"
 
 def notices():
     math = ROOT / "crates/helixlang-math"
-    syntax = ROOT / "crates/helixlang-math-syntax"
+    syntax = ROOT / "crates/helixtex"
     paths = [
         math / "NOTICE", syntax / "NOTICE", math / "LICENSE-RaTeX",
         math / "LICENSE-KaTeX", syntax / "LICENSE-Unicode",

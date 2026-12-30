@@ -348,7 +348,7 @@ target/debug/hxs out/chemistry.hxs -o out/chemistry.png
 target/debug/hxs out/chemistry.hxs -o out/chemistry.pdf
 ```
 
-单独排一条公式时，可从 SVG 根元素的 `width` 核对整式宽度。量字形位置时，按 [公式测试](../../crates/helixlang-math/src/tests.rs) 的 `glyphs` 取数。
+单独排一条公式时，可从 SVG 根元素的 `width` 核对整式宽度。量字形位置时，按 [公式测试](../../crates/helixlang-engine/src/math/tests.rs) 的 `glyphs` 取数。
 下面的 Rust 片段打印宽度、上高、下深和各字形的基线原点。换成表中的其他输入时保持字号和样式相同。
 
 ```rust

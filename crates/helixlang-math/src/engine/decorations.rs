@@ -2,7 +2,7 @@ use super::*;
 
 pub(super) fn layout_enclose(
     label: &str,
-    body: &ParseNode,
+    body: &Node,
     options: &LayoutOptions,
 ) -> LayoutBox {
     if label == "\\slashed" {
@@ -31,7 +31,7 @@ pub(super) fn layout_enclose(
 /// half the difference between the argument and equals-sign widths, keeping
 /// its baseline and the argument's advance unchanged (including narrow bodies).
 pub(super) fn layout_centernot(
-    body: &ParseNode,
+    body: &Node,
     options: &LayoutOptions,
     body_font: Option<FontId>,
 ) -> LayoutBox {
@@ -39,8 +39,8 @@ pub(super) fn layout_centernot(
         Some(font_id) => layout_with_font(body, font_id, options),
         None => layout_node(body, options),
     };
-    let overlay = layout_symbol("\\@not", Mode::Math, options);
-    let equals = layout_symbol("=", Mode::Math, options);
+    let overlay = layout_symbol(Glyph::new('\u{E020}'), Mode::Math, options);
+    let equals = layout_symbol(Glyph::new('='), Mode::Math, options);
     let overlay_x = (inner.width - equals.width) / 2.0;
     let overlay_end = overlay_x + overlay.width;
     LayoutBox {
@@ -61,35 +61,32 @@ pub(super) fn layout_centernot(
 /// Both glyph boxes are centered in the larger width; their vertical centers
 /// coincide. The package's built-in optical corrections are argument-specific.
 pub(super) fn layout_slashed(
-    body: &ParseNode,
+    body: &Node,
     options: &LayoutOptions,
     body_font: Option<FontId>,
 ) -> LayoutBox {
     let token = match body {
-        ParseNode::OrdGroup { body, .. } if body.len() == 1 => &body[0],
+        Node::OrdGroup { body, .. } if body.len() == 1 => &body[0],
         _ => body,
     };
     let (slash, dx, dy) = match token {
-        ParseNode::MathOrd { text, .. } | ParseNode::TextOrd { text, .. } => {
-            match text.as_str() {
-                "D" => ("/", 0.08, 0.0),
-                "A" => ("/", 0.1, 0.0),
-                "k" => ("/", 0.0, -0.05),
-                "\\partial" => ("/", 0.1, 0.0),
-                "f" => ("\\@not", -0.6, 0.0),
-                _ => ("/", 0.0, 0.0),
-            }
-        }
-        _ => ("/", 0.0, 0.0),
+        Node::Ord { glyph, .. } => match glyph.ch {
+            'D' => ('/', 0.08, 0.0),
+            'A' | '∂' => ('/', 0.1, 0.0),
+            'k' => ('/', 0.0, -0.05),
+            'f' => ('\u{E020}', -0.6, 0.0),
+            _ => ('/', 0.0, 0.0),
+        },
+        _ => ('/', 0.0, 0.0),
     };
     let inner = match body_font {
         Some(font_id) => layout_with_font(body, font_id, options),
         None => layout_node(body, options),
     };
     // The slash keeps its math font even when a font command wraps the body.
-    let overlay = layout_symbol(slash, Mode::Math, options);
+    let overlay = layout_symbol(Glyph::new(slash), Mode::Math, options);
     // LaTeX's \not has zero advance; keep the glyph box unchanged for rendering.
-    let overlay_advance = if slash == "\\@not" {
+    let overlay_advance = if slash == '\u{E020}' {
         0.0
     } else {
         overlay.width
@@ -128,16 +125,16 @@ pub(super) fn layout_slashed(
     }
 }
 
-/// Returns true if the parse node is a single character box (atom / mathord / textord),
+/// Returns true if the layout node is a single character box (atom / mathord / textord),
 /// mirroring KaTeX's `isCharacterBox` + `getBaseElem` logic.
-fn is_single_char_body(node: &ParseNode) -> bool {
-    use helixlang_math_syntax::parse_node::ParseNode as PN;
+fn is_single_char_body(node: &Node) -> bool {
+    use crate::node::Node as PN;
     match node {
         // Unwrap single-element ord-groups and styling nodes.
         PN::OrdGroup { body, .. } if body.len() == 1 => is_single_char_body(&body[0]),
         PN::Styling { body, .. } if body.len() == 1 => is_single_char_body(&body[0]),
         // Bare character nodes.
-        PN::Atom { .. } | PN::MathOrd { .. } | PN::TextOrd { .. } => true,
+        PN::Atom { .. } | PN::Ord { .. } => true,
         _ => false,
     }
 }
@@ -147,7 +144,7 @@ fn is_single_char_body(node: &ParseNode) -> bool {
 /// Matches KaTeX `enclose.ts` + `stretchy.ts` geometry:
 ///   • single char  → v_pad = 0.2em, h_pad = 0   (line corner-to-corner of w × (h+d+0.4) box)
 ///   • multi char   → v_pad = 0,     h_pad = 0.2em (cancel-pad: line extends 0.2em each side)
-fn layout_cancel(label: &str, body: &ParseNode, options: &LayoutOptions) -> LayoutBox {
+fn layout_cancel(label: &str, body: &Node, options: &LayoutOptions) -> LayoutBox {
     use crate::layout_box::BoxContent;
     let inner = layout_node(body, options);
     let w = inner.width.max(0.01);
@@ -231,7 +228,7 @@ fn layout_cancel(label: &str, body: &ParseNode, options: &LayoutOptions) -> Layo
 
 /// Layout \phase{body} — angle notation: body with a diagonal angle mark + underline.
 /// Matches KaTeX `enclose.ts` + `phasePath(y)` (steinmetz): dynamic viewBox height, `x = y/2` at the peak.
-fn layout_phase(body: &ParseNode, options: &LayoutOptions) -> LayoutBox {
+fn layout_phase(body: &Node, options: &LayoutOptions) -> LayoutBox {
     use crate::layout_box::BoxContent;
     let metrics = options.metrics();
     let inner = layout_node(body, options);
@@ -315,7 +312,7 @@ fn layout_phase(body: &ParseNode, options: &LayoutOptions) -> LayoutBox {
 
 /// Layout \angl{body} — actuarial angle: horizontal roof line above body + vertical bar on the right (KaTeX/fixture style).
 /// Path and body share the same baseline; vertical bar runs from roof down through baseline to bottom of body.
-fn layout_angl(body: &ParseNode, options: &LayoutOptions) -> LayoutBox {
+fn layout_angl(body: &Node, options: &LayoutOptions) -> LayoutBox {
     use crate::layout_box::BoxContent;
     let inner = layout_node(body, options);
     let w = inner.width.max(0.3);
@@ -379,7 +376,7 @@ impl RuleGeometry {
     }
 }
 
-pub(super) fn layout_overline(body: &ParseNode, options: &LayoutOptions) -> LayoutBox {
+pub(super) fn layout_overline(body: &Node, options: &LayoutOptions) -> LayoutBox {
     let cramped = options.with_style(options.style.cramped());
     let body_box = layout_node(body, &cramped);
     let rule = RuleGeometry::overline(options);
@@ -398,7 +395,7 @@ pub(super) fn layout_overline(body: &ParseNode, options: &LayoutOptions) -> Layo
     }
 }
 
-pub(super) fn layout_underline(body: &ParseNode, options: &LayoutOptions) -> LayoutBox {
+pub(super) fn layout_underline(body: &Node, options: &LayoutOptions) -> LayoutBox {
     let body_box = layout_node(body, options);
     let rule = RuleGeometry::underline(options);
 

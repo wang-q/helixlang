@@ -7,15 +7,15 @@ use super::*;
 /// Returns true if the node (or any descendant in the current `\left...\right`
 /// scope) is a Middle node.  A nested LeftRight starts its own scope, so its
 /// `\middle`s are handled by that nested layout pass.
-fn node_contains_middle(node: &ParseNode, style: MathStyle) -> bool {
+fn node_contains_middle(node: &Node, style: MathStyle) -> bool {
     let mut pending = vec![(node, style)];
     while let Some((current, current_style)) = pending.pop() {
         match current {
-            ParseNode::Middle { .. } => return true,
-            ParseNode::OrdGroup { body, .. } | ParseNode::MClass { body, .. } => {
+            Node::Middle { .. } => return true,
+            Node::OrdGroup { body, .. } | Node::MClass { body, .. } => {
                 pending.extend(body.iter().map(|node| (node, current_style)));
             }
-            ParseNode::SupSub { base, sup, sub, .. } => {
+            Node::SupSub { base, sup, sub, .. } => {
                 if let Some(base) = base {
                     pending.push((base, current_style));
                 }
@@ -26,41 +26,41 @@ fn node_contains_middle(node: &ParseNode, style: MathStyle) -> bool {
                     pending.push((sub, current_style.subscript()));
                 }
             }
-            ParseNode::GenFrac { numer, denom, .. } => {
+            Node::GenFrac { numer, denom, .. } => {
                 pending.push((numer, current_style.numerator()));
                 pending.push((denom, current_style.denominator()));
             }
-            ParseNode::Sqrt { body, index, .. } => {
+            Node::Sqrt { body, index, .. } => {
                 pending.push((body, current_style.cramped()));
                 if let Some(index) = index {
                     pending.push((index, current_style.superscript().superscript()));
                 }
             }
-            ParseNode::Accent { base, .. } | ParseNode::AccentUnder { base, .. } => {
+            Node::Accent { base, .. } | Node::AccentUnder { base, .. } => {
                 pending.push((base, current_style));
             }
-            ParseNode::Op {
+            Node::Op {
                 body: Some(body), ..
             }
-            | ParseNode::OperatorName { body, .. }
-            | ParseNode::Phantom { body, .. }
-            | ParseNode::Pmb { body, .. } => {
+            | Node::OperatorName { body, .. }
+            | Node::Phantom { body, .. }
+            | Node::Pmb { body, .. } => {
                 pending.extend(body.iter().map(|node| (node, current_style)));
             }
             // A nested LeftRight starts a new \middle scope.
-            ParseNode::LeftRight { .. } => {}
-            ParseNode::Font { body, .. }
-            | ParseNode::Overline { body, .. }
-            | ParseNode::Underline { body, .. }
-            | ParseNode::VPhantom { body, .. }
-            | ParseNode::Smash { body, .. }
-            | ParseNode::Enclose { body, .. }
-            | ParseNode::Lap { body, .. }
-            | ParseNode::VCenter { body, .. }
-            | ParseNode::HorizBrace { base: body, .. } => {
+            Node::LeftRight { .. } => {}
+            Node::Font { body, .. }
+            | Node::Overline { body, .. }
+            | Node::Underline { body, .. }
+            | Node::VPhantom { body, .. }
+            | Node::Smash { body, .. }
+            | Node::Enclose { body, .. }
+            | Node::Lap { body, .. }
+            | Node::VCenter { body, .. }
+            | Node::HorizBrace { base: body, .. } => {
                 pending.push((body, current_style));
             }
-            ParseNode::Styling {
+            Node::Styling {
                 style: node_style,
                 body,
                 ..
@@ -68,20 +68,20 @@ fn node_contains_middle(node: &ParseNode, style: MathStyle) -> bool {
                 let new_style = style_str_to_math_style(node_style);
                 pending.extend(body.iter().map(|node| (node, new_style)));
             }
-            ParseNode::Array { body, .. } => {
+            Node::Array { body, .. } => {
                 pending.extend(
                     body.iter()
                         .flat_map(|row| row.iter())
                         .map(|node| (node, current_style)),
                 );
             }
-            ParseNode::XArrow { body, below, .. } => {
+            Node::XArrow { body, below, .. } => {
                 pending.push((body, current_style.superscript()));
                 if let Some(below) = below {
                     pending.push((below, current_style.subscript()));
                 }
             }
-            ParseNode::MathChoice {
+            Node::MathChoice {
                 display,
                 text,
                 script,
@@ -106,7 +106,7 @@ fn node_contains_middle(node: &ParseNode, style: MathStyle) -> bool {
 
 /// Returns true if any node in the slice contains a Middle node governed by the
 /// current `\left...\right` pass.
-fn body_contains_middle(nodes: &[ParseNode], style: MathStyle) -> bool {
+fn body_contains_middle(nodes: &[Node], style: MathStyle) -> bool {
     nodes.iter().any(|n| node_contains_middle(n, style))
 }
 
@@ -142,7 +142,7 @@ fn left_right_delim_total_height(inner: &LayoutBox, options: &LayoutOptions) -> 
 }
 
 pub(super) fn layout_left_right(
-    body: &[ParseNode],
+    body: &[Node],
     left_delim: &str,
     right_delim: &str,
     options: &LayoutOptions,
@@ -202,23 +202,11 @@ const DELIM_FONT_SEQUENCE: [FontId; 5] = [
     FontId::Size4Regular,
 ];
 
-/// Normalize angle-bracket delimiter aliases to \langle / \rangle.
-fn normalize_delim(delim: &str) -> &str {
-    match delim {
-        "<" | "\\lt" | "\u{27E8}" => "\\langle",
-        ">" | "\\gt" | "\u{27E9}" => "\\rangle",
-        _ => delim,
-    }
-}
-
-/// Return true if delimiter should be rendered as a single vertical bar SVG path.
 fn is_vert_delim(delim: &str) -> bool {
-    matches!(delim, "|" | "\\vert" | "\\lvert" | "\\rvert")
+    delim == "|"
 }
-
-/// Return true if delimiter should be rendered as a double vertical bar SVG path.
 fn is_double_vert_delim(delim: &str) -> bool {
-    matches!(delim, "\\|" | "\\Vert" | "\\lVert" | "\\rVert")
+    delim == "‖"
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -597,10 +585,7 @@ pub(super) fn make_stretchy_delim(
         };
     }
 
-    // Normalize < > to \langle \rangle for proper angle bracket glyphs
-    let delim = normalize_delim(delim);
-
-    let ch = resolve_symbol_char(delim, Mode::Math);
+    let ch = delim.chars().next().unwrap_or('?');
     let char_code = ch as u32;
 
     let mut best_font = FontId::MainRegular;
@@ -662,10 +647,7 @@ pub(super) fn layout_delim_sizing(
         return make_vert_delim_box(total, true, VertDelimKind::Sized, options);
     }
 
-    // Normalize angle brackets to proper math angle bracket glyphs
-    let delim = normalize_delim(delim);
-
-    let ch = resolve_symbol_char(delim, Mode::Math);
+    let ch = delim.chars().next().unwrap_or('?');
     let char_code = ch as u32;
 
     let font_id = match size {

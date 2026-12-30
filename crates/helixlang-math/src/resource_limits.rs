@@ -143,7 +143,6 @@ fn children<'a>(box_: &'a LayoutBox, mut visit: impl FnMut(&'a LayoutBox)) {
 /// Call after [`crate::layout`] and before [`crate::to_display_list`] when handling
 /// untrusted input. This does not modify the layout. The check covers drawing-item
 /// costs and dashed separator dimensions, not arbitrary hand-built tree validity.
-/// Layouts derived from parser-produced ASTs are the supported input contract.
 pub fn validate_layout(root: &LayoutBox) -> Result<(), String> {
     output_cost(root).map(|_| ())
 }
@@ -159,4 +158,117 @@ fn output_cost(root: &LayoutBox) -> Result<usize, String> {
         children(box_, |child| pending.push(child));
     }
     Ok(cost)
+}
+
+/// Check input before recursion, rectangular padding and shadow cloning.
+/// Group wrappers count as real levels here, unlike source nesting in TeX.
+pub(crate) fn validate_input(nodes: &[crate::Node]) -> Result<(), String> {
+    use crate::Node;
+    const LIMIT: &str = "Layout resource limit exceeded";
+    fn visit(
+        n: &Node,
+        depth: usize,
+        weight: usize,
+        remaining: &mut usize,
+    ) -> Result<(), String> {
+        if depth > 96 {
+            return Err(LIMIT.into());
+        }
+        let cost = match n {
+            Node::Array {
+                body,
+                hlines_before_row,
+                ..
+            } => {
+                let cols = body.iter().map(Vec::len).max().unwrap_or(0).max(1);
+                let gaps = body
+                    .iter()
+                    .fold(1usize, |cost, row| cost.saturating_add(cols - row.len()));
+                hlines_before_row
+                    .iter()
+                    .fold(gaps, |cost, rules| cost.saturating_add(rules.len()))
+            }
+            Node::Op {
+                name: Some(name), ..
+            } => name.chars().count().max(1),
+            _ => 1,
+        };
+        *remaining = remaining
+            .checked_sub(cost.saturating_mul(weight))
+            .ok_or(LIMIT)?;
+        let child_weight = if matches!(n, Node::Pmb { .. }) {
+            weight * 2
+        } else {
+            weight
+        };
+        let mut child = |item: &Node| visit(item, depth + 1, child_weight, remaining);
+        match n {
+            Node::OrdGroup { body }
+            | Node::OperatorName { body, .. }
+            | Node::Styling { body, .. }
+            | Node::LeftRight { body, .. }
+            | Node::Phantom { body }
+            | Node::MClass { body, .. }
+            | Node::Pmb { body, .. }
+            | Node::Op {
+                body: Some(body), ..
+            } => body.iter().try_for_each(child)?,
+            Node::SupSub { base, sup, sub } => {
+                for part in [base, sup, sub].into_iter().flatten() {
+                    child(part)?;
+                }
+            }
+            Node::GenFrac { numer, denom, .. } => {
+                child(numer)?;
+                child(denom)?;
+            }
+            Node::Sqrt { body, index, .. }
+            | Node::XArrow {
+                body, below: index, ..
+            } => {
+                child(body)?;
+                if let Some(item) = index {
+                    child(item)?;
+                }
+            }
+            Node::Accent { base: body, .. }
+            | Node::AccentUnder { base: body, .. }
+            | Node::HorizBrace { base: body, .. }
+            | Node::Font { body, .. }
+            | Node::Overline { body }
+            | Node::Underline { body }
+            | Node::VPhantom { body }
+            | Node::Smash { body, .. }
+            | Node::Enclose { body, .. }
+            | Node::Lap { body, .. }
+            | Node::VCenter { body } => child(body)?,
+            Node::Array { body, .. } => body.iter().flatten().try_for_each(child)?,
+            Node::MathChoice {
+                display,
+                text,
+                script,
+                scriptscript,
+            } => {
+                for list in [display, text, script, scriptscript] {
+                    list.iter().try_for_each(&mut child)?;
+                }
+            }
+            Node::Atom { .. }
+            | Node::Ord { .. }
+            | Node::OpToken { .. }
+            | Node::SpacingNode { .. }
+            | Node::Op { body: None, .. }
+            | Node::DelimSizing { .. }
+            | Node::Middle { .. }
+            | Node::Rule { .. }
+            | Node::Kern { .. }
+            | Node::Cr { .. }
+            | Node::Internal {} => {}
+        }
+        Ok(())
+    }
+    let mut remaining = MAX_LAYOUT_OUTPUT_ITEMS;
+    nodes
+        .iter()
+        .try_for_each(|n| visit(n, 1, 1, &mut remaining))
 }

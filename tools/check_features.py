@@ -17,7 +17,7 @@ def dependencies(options):
     packages = [line.split() for line in tree.splitlines() if line.strip()]
     names = {p[0] for p in packages}
     expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
-    if ("helixexpr" not in names and "helixlang-math-syntax" not in options) or "helixtsv" in names:
+    if ("helixexpr" not in names and "helixtex" not in options) or "helixtsv" in names:
         raise SystemExit(f"Expected HelixExpr without helixtsv for {options}")
     if "test-support" in tree:
         raise SystemExit(f"Compiler test fixtures enabled for {options}")
@@ -45,7 +45,7 @@ for options, cli, raster in [
     names = dependencies(options)
     for package, expected in [("helixlang-engine", True), ("helixlang-figure", True),
                               ("helixlang-syntax", True), ("helixlang-math", True),
-                              ("helixlang-math-syntax", True),
+                              ("helixtex", True),
                               ("clap", cli), ("terminal_size", cli), ("tiny-skia", raster),
                               ("png", raster), ("unicode-width", raster), ("flate2", raster)]:
         if (package in names) != expected:
@@ -54,22 +54,22 @@ for options, cli, raster in [
 
 writers = {"helixlang", "clap", "terminal_size", "tiny-skia", "pdf-writer", "subsetter"}
 figure = {"helixlang-figure"}
-math_syntax = {"helixlang-math-syntax"}
+math_syntax = {"helixtex"}
 for package, siblings in [
     ("helixlang-engine", figure | math_syntax | {"helixlang-math", "helixlang-syntax"}),
     ("helixlang-syntax", figure),
-    ("helixlang-math", figure | math_syntax),
+    ("helixlang-math", figure),
     ("helixlang-figure", set()),
-    ("helixlang-math-syntax", set()),
+    ("helixtex", set()),
 ]:
     names = dependencies(["-p", package])
-    actual = {name for name in names if name.startswith("helixlang-")} - {package}
+    actual = {name for name in names if name.startswith("helixlang-") or name == "helixtex"} - {package}
     if actual != siblings:
         raise SystemExit(f"Unexpected workspace graph for {package}: {sorted(actual)}")
     unexpected = names & writers
     if package != "helixlang-engine":
         unexpected.update(names & {"kurbo", "linesweeper"})
-    if package == "helixlang-math-syntax":
+    if package == "helixtex":
         unexpected.update(names - {package})
     if unexpected:
         raise SystemExit(f"Unexpected dependencies of {package}: {sorted(unexpected)}")

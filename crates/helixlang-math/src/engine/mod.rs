@@ -27,15 +27,15 @@ use operators::{
 use scripts::{layout_fraction, layout_radical, layout_supsub};
 use symbols::{
     is_arrow_accent, layout_symbol, layout_symbol_from_render_spec,
-    math_glyph_advance_em, resolve_symbol_char,
+    math_glyph_advance_em,
 };
 use text::{layout_font, layout_pmb, layout_with_font};
 
 use crate::font::{FontId, get_char_metrics, get_global_metrics};
+use crate::node::{AtomFamily, Glyph, Mode, Node, StyleStr, Variant};
 use crate::types::color::Color;
 use crate::types::math_style::MathStyle;
 use crate::types::path_command::PathCommand;
-use helixlang_math_syntax::parse_node::{AtomFamily, Mode, ParseNode, StyleStr};
 
 use crate::hbox::make_hbox;
 use crate::layout_box::{
@@ -61,8 +61,8 @@ fn style_str_to_math_style(style: &StyleStr) -> MathStyle {
     }
 }
 
-/// Main entry point: lay out a list of ParseNodes into a LayoutBox.
-pub fn layout(nodes: &[ParseNode], options: &PublicLayoutOptions) -> LayoutBox {
+/// Main entry point: lay out a list of Nodes into a LayoutBox.
+pub fn layout(nodes: &[Node], options: &PublicLayoutOptions) -> LayoutBox {
     layout_expression(nodes, &LayoutOptions::new(options.clone()), true)
 }
 
@@ -110,13 +110,13 @@ fn apply_bin_cancellation(raw: &[Option<MathClass>]) -> Vec<Option<MathClass>> {
 /// `getTypeOfDomTree` does not map to a math atom type, so **no** implicit
 /// table glue is inserted next to them (buildHTML.js). Spacing must match that or
 /// `\frac` (Inner) gains spurious 3mu on each side of every `\middle\vert`.
-fn node_is_middle_fence(node: &ParseNode) -> bool {
-    matches!(node, ParseNode::Middle { .. })
+fn node_is_middle_fence(node: &Node) -> bool {
+    matches!(node, Node::Middle { .. })
 }
 
 /// Lay out an expression (list of nodes) as a horizontal sequence with spacing.
 fn layout_expression(
-    nodes: &[ParseNode],
+    nodes: &[Node],
     options: &LayoutOptions,
     is_real_group: bool,
 ) -> LayoutBox {
@@ -125,7 +125,7 @@ fn layout_expression(
     }
 
     // Check for line breaks (\\) — split into rows stacked in a VBox
-    let has_cr = nodes.iter().any(|n| matches!(n, ParseNode::Cr { .. }));
+    let has_cr = nodes.iter().any(|n| matches!(n, Node::Cr { .. }));
     if has_cr {
         return layout_multiline(nodes, options, is_real_group);
     }
@@ -180,7 +180,7 @@ fn layout_expression(
 
 /// Layout an expression containing line-break nodes (\\) as a VBox.
 fn layout_multiline(
-    nodes: &[ParseNode],
+    nodes: &[Node],
     options: &LayoutOptions,
     is_real_group: bool,
 ) -> LayoutBox {
@@ -191,10 +191,10 @@ fn layout_multiline(
     let lineskip = 1.0 * pt; // minimum gap between lines
 
     // Split nodes at Cr boundaries
-    let mut rows: Vec<&[ParseNode]> = Vec::new();
+    let mut rows: Vec<&[Node]> = Vec::new();
     let mut start = 0;
     for (i, node) in nodes.iter().enumerate() {
-        if matches!(node, ParseNode::Cr { .. }) {
+        if matches!(node, Node::Cr { .. }) {
             rows.push(&nodes[start..i]);
             start = i + 1;
         }
@@ -237,17 +237,16 @@ fn layout_multiline(
     }
 }
 
-/// Lay out a single ParseNode.
-fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
+/// Lay out a single Node.
+fn layout_node(node: &Node, options: &LayoutOptions) -> LayoutBox {
     match node {
-        ParseNode::MathOrd { text, mode, .. } => layout_symbol(text, *mode, options),
-        ParseNode::TextOrd { text, mode, .. } => layout_symbol(text, *mode, options),
-        ParseNode::Atom { text, mode, .. } => layout_symbol(text, *mode, options),
-        ParseNode::OpToken { text, mode, .. } => layout_symbol(text, *mode, options),
+        Node::Ord { glyph, mode }
+        | Node::Atom { glyph, mode, .. }
+        | Node::OpToken { glyph, mode } => layout_symbol(*glyph, *mode, options),
 
-        ParseNode::OrdGroup { body, .. } => layout_expression(body, options, true),
+        Node::OrdGroup { body, .. } => layout_expression(body, options, true),
 
-        ParseNode::SupSub { base, sup, sub, .. } => {
+        Node::SupSub { base, sup, sub, .. } => {
             if let Some(base_node) = base.as_deref()
                 && should_use_op_limits(base_node, options)
             {
@@ -267,7 +266,7 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             )
         }
 
-        ParseNode::GenFrac {
+        Node::GenFrac {
             numer,
             denom,
             has_bar_line,
@@ -330,11 +329,11 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             }
         }
 
-        ParseNode::Sqrt { body, index, .. } => {
+        Node::Sqrt { body, index, .. } => {
             layout_radical(body, index.as_deref(), options)
         }
 
-        ParseNode::Op {
+        Node::Op {
             name,
             symbol,
             body,
@@ -350,16 +349,16 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             options,
         ),
 
-        ParseNode::OperatorName { body, .. } => layout_operatorname(body, options),
+        Node::OperatorName { body, .. } => layout_operatorname(body, options),
 
-        ParseNode::SpacingNode { text, .. } => layout_spacing_command(text, options),
+        Node::SpacingNode { text, .. } => layout_spacing_command(text, options),
 
-        ParseNode::Kern { dimension, .. } => {
+        Node::Kern { dimension, .. } => {
             let em = measurement_to_em(dimension, options);
             LayoutBox::new_kern(em)
         }
 
-        ParseNode::Styling { style, body, .. } => {
+        Node::Styling { style, body, .. } => {
             let new_style = style_str_to_math_style(style);
             let ratio = new_style.size_multiplier() / options.style.size_multiplier();
             let new_opts = options.with_style(new_style);
@@ -380,8 +379,9 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             }
         }
 
-        ParseNode::Accent {
+        Node::Accent {
             label,
+            mark,
             base,
             is_stretchy,
             is_shifty,
@@ -391,6 +391,7 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             let is_below = matches!(label.as_str(), "\\c");
             layout_accent(
                 label,
+                *mark,
                 base,
                 is_stretchy.unwrap_or(false),
                 is_shifty.unwrap_or(false),
@@ -399,13 +400,15 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             )
         }
 
-        ParseNode::AccentUnder {
+        Node::AccentUnder {
             label,
+            mark,
             base,
             is_stretchy,
             ..
         } => layout_accent(
             label,
+            *mark,
             base,
             is_stretchy.unwrap_or(false),
             false,
@@ -413,15 +416,15 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             options,
         ),
 
-        ParseNode::LeftRight {
+        Node::LeftRight {
             body, left, right, ..
         } => layout_left_right(body, left, right, options),
 
-        ParseNode::DelimSizing { size, delim, .. } => {
+        Node::DelimSizing { size, delim, .. } => {
             layout_delim_sizing(*size, delim, options)
         }
 
-        ParseNode::Array {
+        Node::Array {
             body,
             cols,
             arraystretch,
@@ -443,12 +446,12 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             options,
         ),
 
-        ParseNode::Font { font, body, .. } => layout_font(font, body, options),
+        Node::Font { font, body, .. } => layout_font(font, body, options),
 
-        ParseNode::Overline { body, .. } => layout_overline(body, options),
-        ParseNode::Underline { body, .. } => layout_underline(body, options),
+        Node::Overline { body, .. } => layout_overline(body, options),
+        Node::Underline { body, .. } => layout_underline(body, options),
 
-        ParseNode::Rule {
+        Node::Rule {
             width: w,
             height: h,
             shift,
@@ -466,7 +469,7 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
                 .with_color(options.color)
         }
 
-        ParseNode::Phantom { body, .. } => {
+        Node::Phantom { body, .. } => {
             let inner = layout_expression(body, options, true);
             LayoutBox {
                 width: inner.width,
@@ -477,7 +480,7 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             }
         }
 
-        ParseNode::VPhantom { body, .. } => {
+        Node::VPhantom { body, .. } => {
             let inner = layout_node(body, options);
             LayoutBox {
                 width: 0.0,
@@ -488,7 +491,7 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             }
         }
 
-        ParseNode::Smash {
+        Node::Smash {
             body,
             smash_height,
             smash_depth,
@@ -504,7 +507,7 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             inner
         }
 
-        ParseNode::Middle { delim, .. } => {
+        Node::Middle { delim, .. } => {
             match options.leftright_delim_height {
                 Some(h) => make_stretchy_delim(delim, h, options),
                 None => {
@@ -521,9 +524,9 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             }
         }
 
-        ParseNode::MClass { body, .. } => layout_expression(body, options, true),
+        Node::MClass { body, .. } => layout_expression(body, options, true),
 
-        ParseNode::MathChoice {
+        Node::MathChoice {
             display,
             text,
             script,
@@ -539,7 +542,7 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             layout_expression(branch, options, true)
         }
 
-        ParseNode::Lap {
+        Node::Lap {
             alignment, body, ..
         } => {
             let inner = layout_node(body, options);
@@ -564,22 +567,22 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             }
         }
 
-        ParseNode::HorizBrace {
+        Node::HorizBrace {
             base,
             is_over,
             label,
             ..
         } => layout_horiz_brace(base, *is_over, label, options),
 
-        ParseNode::XArrow {
+        Node::XArrow {
             label, body, below, ..
         } => layout_xarrow(label, body, below.as_deref(), options),
 
-        ParseNode::Pmb { body, .. } => layout_pmb(body, options),
+        Node::Pmb { body, .. } => layout_pmb(body, options),
 
-        ParseNode::Enclose { label, body, .. } => layout_enclose(label, body, options),
+        Node::Enclose { label, body, .. } => layout_enclose(label, body, options),
 
-        ParseNode::VCenter { body, .. } => {
+        Node::VCenter { body, .. } => {
             // Vertically center on the math axis
             let inner = layout_node(body, options);
             let axis = options.metrics().axis_height;
@@ -596,12 +599,7 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
         }
 
         // These markers carry no ink. Groups consume them before layout.
-        ParseNode::Internal { .. } | ParseNode::Cr { .. } => LayoutBox::new_empty(),
-        ParseNode::Size { .. }
-        | ParseNode::LeftRightRight { .. }
-        | ParseNode::Environment { .. }
-        | ParseNode::Infix { .. }
-        | ParseNode::AccentToken { .. } => unreachable!("parser-only node"),
+        Node::Internal { .. } | Node::Cr { .. } => LayoutBox::new_empty(),
     }
 }
 
@@ -641,10 +639,7 @@ fn layout_spacing_command(text: &str, options: &LayoutOptions) -> LayoutBox {
 // Measurement conversion
 // ============================================================================
 
-fn measurement_to_em(
-    m: &helixlang_math_syntax::parse_node::Measurement,
-    options: &LayoutOptions,
-) -> f64 {
+fn measurement_to_em(m: &crate::node::Measurement, options: &LayoutOptions) -> f64 {
     let metrics = options.metrics();
     match m.unit.as_str() {
         "em" => m.number,
@@ -669,28 +664,26 @@ fn measurement_to_em(
 // Math class determination
 // ============================================================================
 
-/// Determine the math class of a ParseNode for spacing purposes.
-fn node_math_class(node: &ParseNode) -> Option<MathClass> {
+/// Determine the math class of a Node for spacing purposes.
+fn node_math_class(node: &Node) -> Option<MathClass> {
     // SupSub and HTML wrappers can form input-controlled chains.  Walk them
     // explicitly so spacing classification does not consume one call frame per node.
     let mut pending = vec![node];
     while let Some(current) = pending.pop() {
         match current {
-            ParseNode::MathOrd { .. } | ParseNode::TextOrd { .. } => {
+            Node::Ord { .. } => {
                 return Some(MathClass::Ord);
             }
-            ParseNode::Atom { family, .. } => {
+            Node::Atom { family, .. } => {
                 return Some(family_to_math_class(*family));
             }
-            ParseNode::OpToken { .. }
-            | ParseNode::Op { .. }
-            | ParseNode::OperatorName { .. } => {
+            Node::OpToken { .. } | Node::Op { .. } | Node::OperatorName { .. } => {
                 return Some(MathClass::Op);
             }
-            ParseNode::OrdGroup { .. } => return Some(MathClass::Ord),
+            Node::OrdGroup { .. } => return Some(MathClass::Ord),
             // KaTeX genfrac.js: with delimiters (e.g. \binom) → mord; without
             // (e.g. \frac) → minner.
-            ParseNode::GenFrac {
+            Node::GenFrac {
                 left_delim,
                 right_delim,
                 ..
@@ -707,29 +700,26 @@ fn node_math_class(node: &ParseNode) -> Option<MathClass> {
                     MathClass::Inner
                 });
             }
-            ParseNode::Sqrt { .. } => return Some(MathClass::Ord),
-            ParseNode::SupSub { base, .. } => {
+            Node::Sqrt { .. } => return Some(MathClass::Ord),
+            Node::SupSub { base, .. } => {
                 if let Some(base) = base {
                     pending.push(base);
                 }
             }
-            ParseNode::MClass { mclass, .. } => {
+            Node::MClass { mclass, .. } => {
                 return Some(mclass_str_to_math_class(mclass));
             }
-            ParseNode::SpacingNode { .. }
-            | ParseNode::Kern { .. }
-            | ParseNode::Lap { .. } => {}
-            ParseNode::LeftRight { .. } => return Some(MathClass::Inner),
-            ParseNode::AccentToken { .. } => return Some(MathClass::Ord),
+            Node::SpacingNode { .. } | Node::Kern { .. } | Node::Lap { .. } => {}
+            Node::LeftRight { .. } => return Some(MathClass::Inner),
             // \xrightarrow arrows are relations for TeX spacing.
-            ParseNode::XArrow { .. } => {
+            Node::XArrow { .. } => {
                 return Some(MathClass::Rel);
             }
-            ParseNode::DelimSizing { mclass, .. } => {
+            Node::DelimSizing { mclass, .. } => {
                 return Some(mclass_str_to_math_class(mclass));
             }
-            ParseNode::Middle { .. } => return Some(MathClass::Ord),
-            ParseNode::Enclose { label, .. } if label == "\\centernot" => {
+            Node::Middle { .. } => return Some(MathClass::Ord),
+            Node::Enclose { label, .. } if label == "\\centernot" => {
                 return Some(MathClass::Rel);
             }
             _ => return Some(MathClass::Ord),
@@ -752,28 +742,22 @@ fn mclass_str_to_math_class(mclass: &str) -> MathClass {
     }
 }
 
-/// Check if a ParseNode is a single character box (affects sup/sub positioning).
+/// Check if a Node is a single character box (affects sup/sub positioning).
 /// KaTeX `getBaseElem` (`utils.js`): unwrap `ordgroup` / `color` with a single child, and `font`.
 /// Used for TeX "character box" checks in superscript Rule 18a (`supsub.js`).
-fn get_base_elem(node: &ParseNode) -> &ParseNode {
+fn get_base_elem(node: &Node) -> &Node {
     let mut current = node;
     loop {
         current = match current {
-            ParseNode::OrdGroup { body, .. } if body.len() == 1 => &body[0],
-            ParseNode::Font { body, .. } => body,
+            Node::OrdGroup { body, .. } if body.len() == 1 => &body[0],
+            Node::Font { body, .. } => body,
             _ => return current,
         };
     }
 }
 
-fn is_character_box(node: &ParseNode) -> bool {
-    matches!(
-        get_base_elem(node),
-        ParseNode::MathOrd { .. }
-            | ParseNode::TextOrd { .. }
-            | ParseNode::Atom { .. }
-            | ParseNode::AccentToken { .. }
-    )
+fn is_character_box(node: &Node) -> bool {
+    matches!(get_base_elem(node), Node::Ord { .. } | Node::Atom { .. })
 }
 
 fn family_to_math_class(family: AtomFamily) -> MathClass {

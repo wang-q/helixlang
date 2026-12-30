@@ -82,11 +82,11 @@ impl GridMetrics {
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn layout_array(
-    body: &[Vec<ParseNode>],
-    cols: Option<&[helixlang_math_syntax::parse_node::AlignSpec]>,
+    body: &[Vec<Node>],
+    cols: Option<&[crate::node::AlignSpec]>,
     arraystretch: f64,
     add_jot: bool,
-    row_gaps: &[Option<helixlang_math_syntax::parse_node::Measurement>],
+    row_gaps: &[Option<crate::node::Measurement>],
     hlines: &[Vec<bool>],
     col_sep_type: Option<&str>,
     hskip: bool,
@@ -119,8 +119,8 @@ pub(super) fn layout_array(
     let num_cols = body.iter().map(|r| r.len()).max().unwrap_or(0);
 
     // Extract per-column alignment and column separators from cols spec.
-    use helixlang_math_syntax::parse_node::AlignType;
-    let align_specs: Vec<&helixlang_math_syntax::parse_node::AlignSpec> = cols
+    use crate::node::AlignType;
+    let align_specs: Vec<&crate::node::AlignSpec> = cols
         .map(|cs| {
             cs.iter()
                 .filter(|s| matches!(s.align_type, AlignType::Align))
@@ -189,14 +189,14 @@ pub(super) fn layout_array(
 
         for cell in row {
             let cell_nodes = match cell {
-                ParseNode::OrdGroup { body, .. } => body.as_slice(),
+                Node::OrdGroup { body, .. } => body.as_slice(),
                 other => std::slice::from_ref(other),
             };
             let cell_box = layout_expression(cell_nodes, &cell_options, true);
             row_boxes.push(cell_box);
         }
 
-        // The parser charges these padded cells before layout is entered.
+        // Input validation charges these padded cells before layout is entered.
         row_boxes.resize_with(num_cols, LayoutBox::new_empty);
 
         cell_boxes.push(row_boxes);

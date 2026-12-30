@@ -1847,11 +1847,3 @@ pub static SYMBOLS: &[SymbolEntry] = &[
     // RaTeX-specific symbol aliases
     ("\u{25CB}", 0, 0, "textord", Some('\u{25EF}')),
 ];
-
-/// RaTeX-specific glyph fitting: (name, mode, target font, target glyph)
-pub type SymbolRenderSpecEntry = (&'static str, u8, u8, char);
-
-pub static SYMBOL_RENDER_SPECS: &[SymbolRenderSpecEntry] = &[
-    // Fit replacement glyphs to their semantic peers' metric boxes.
-    ("\u{25CB}", 0, 1, '\u{25A1}'),
-];

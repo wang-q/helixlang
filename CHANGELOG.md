@@ -2,13 +2,17 @@
 
 ## Unreleased - ReleaseDate
 
+- Make `helixtex` a standalone, dependency-free TeX math parser. Pass resolved
+  nodes to `helixlang-math` through the compiler. Keep the string-based
+  `helixlang::math` API. Render symbols in operator names using their resolved
+  characters, including `α` in `\operatorname{\alpha}`.
 - Restrict `math` to an explicit list of mathematical commands. Remove
   document macros, verbatim text, TeX logos, character-code and expansion
   controls. Use `\leftscripts{i}{j}T` for left scripts. Chemical notation
   uses the same math commands without `\nuclide` or `\phasegap`.
   Use `row` for mixed text and `\mathrm` for upright math letters.
 - Move [formula parsing and layout](docs/design/22-native-math.md) into
-  `helixlang-math-syntax` and `helixlang-math`. Remove all RaTeX dependencies
+  `helixtex` and `helixlang-math`. Remove all RaTeX dependencies
   from native and WASM builds. Use `chem` for chemical notation. The mhchem
   commands `\ce`, `\pu` and `\tripledash` are no longer accepted by `math`.
 - Move HXS parsing, evaluation, TSV input and bundled libraries to

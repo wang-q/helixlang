@@ -292,7 +292,8 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 组的斜放同样由两处共用 `resolve::sloped_group`。
 
 编译包的 `src/data/` 读 Newick，`src/tree/` 做树布局，[语法包的表格模块](../crates/helixlang-syntax/src/table.rs)读 TSV。
-[公式语法包](../crates/helixlang-math-syntax/)解析公式并检查命令和环境，
+[helixtex](../crates/helixtex/) 解析公式并检查命令和环境。
+[编译包的公式接口](../crates/helixlang-engine/src/math.rs)把语法树转换为排版节点，
 [公式排版包](../crates/helixlang-math/)按字体度量排出绘制部件与 SVG 片段。
 [内置库](../crates/helixlang-syntax/library/)的源码和解析器一起打包。
 

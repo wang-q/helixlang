@@ -7,9 +7,9 @@ use super::*;
 const NO_SUCCESSOR: &[&str] = &["\\smallint"];
 
 /// Check if a SupSub's base should use limits (above/below) positioning.
-pub(super) fn should_use_op_limits(base: &ParseNode, options: &LayoutOptions) -> bool {
+pub(super) fn should_use_op_limits(base: &Node, options: &LayoutOptions) -> bool {
     match base {
-        ParseNode::Op {
+        Node::Op {
             limits,
             always_handle_sup_sub,
             ..
@@ -17,7 +17,7 @@ pub(super) fn should_use_op_limits(base: &ParseNode, options: &LayoutOptions) ->
             *limits
                 && (options.style.is_display() || always_handle_sup_sub.unwrap_or(false))
         }
-        ParseNode::OperatorName {
+        Node::OperatorName {
             always_handle_sup_sub,
             limits,
             ..
@@ -34,7 +34,7 @@ pub(super) fn should_use_op_limits(base: &ParseNode, options: &LayoutOptions) ->
 pub(super) fn layout_op(
     name: Option<&str>,
     symbol: bool,
-    body: Option<&[ParseNode]>,
+    body: Option<&[Node]>,
     _limits: bool,
     suppress_base_shift: bool,
     options: &LayoutOptions,
@@ -83,7 +83,7 @@ pub(super) fn layout_op(
 fn build_op_base(
     name: Option<&str>,
     symbol: bool,
-    body: Option<&[ParseNode]>,
+    body: Option<&[Node]>,
     options: &LayoutOptions,
 ) -> (LayoutBox, f64) {
     if symbol {
@@ -185,24 +185,21 @@ fn resolve_op_char(name: &str) -> char {
         "\\oiiint" => return '\u{222D}', // ∭ (triple integral)
         _ => {}
     }
-    let font_mode = crate::font::Mode::Math;
-    if let Some(info) = crate::font::get_symbol(name, font_mode)
-        && let Some(cp) = info.codepoint
-    {
-        return cp;
+    if name == "\\smallint" {
+        return '∫';
     }
     name.chars().next().unwrap_or('?')
 }
 
 /// Lay out an Op with limits above/below (called from SupSub delegation).
 pub(super) fn layout_op_with_limits(
-    base_node: &ParseNode,
-    sup_node: Option<&ParseNode>,
-    sub_node: Option<&ParseNode>,
+    base_node: &Node,
+    sup_node: Option<&Node>,
+    sub_node: Option<&Node>,
     options: &LayoutOptions,
 ) -> LayoutBox {
     let (name, symbol, body, suppress_base_shift, is_operator_name) = match base_node {
-        ParseNode::Op {
+        Node::Op {
             name,
             symbol,
             body,
@@ -215,7 +212,7 @@ pub(super) fn layout_op_with_limits(
             suppress_base_shift.unwrap_or(false),
             false,
         ),
-        ParseNode::OperatorName { body, .. } => {
+        Node::OperatorName { body, .. } => {
             (None, false, Some(body.as_slice()), false, true)
         }
         _ => return layout_supsub(Some(base_node), sup_node, sub_node, options, None),
@@ -250,8 +247,8 @@ pub(super) fn layout_op_with_limits(
 /// Assemble an operator with limits above/below (KaTeX's `assembleSupSub`).
 fn layout_op_limits_inner(
     base: &LayoutBox,
-    sup_node: Option<&ParseNode>,
-    sub_node: Option<&ParseNode>,
+    sup_node: Option<&Node>,
+    sub_node: Option<&Node>,
     slant: f64,
     base_shift: f64,
     include_dom_strut: bool,
@@ -374,15 +371,12 @@ fn layout_op_limits_inner(
 }
 
 /// Lay out \operatorname body as roman text.
-pub(super) fn layout_operatorname(
-    body: &[ParseNode],
-    options: &LayoutOptions,
-) -> LayoutBox {
+pub(super) fn layout_operatorname(body: &[Node], options: &LayoutOptions) -> LayoutBox {
     let mut children = Vec::new();
     for node in body {
         match node {
-            ParseNode::MathOrd { text, .. } | ParseNode::TextOrd { text, .. } => {
-                let ch = text.chars().next().unwrap_or('?');
+            Node::Ord { glyph, .. } => {
+                let ch = glyph.ch;
                 let char_code = ch as u32;
                 let metrics = get_char_metrics(FontId::MainRegular, char_code);
                 let (width, height, depth) = match metrics {

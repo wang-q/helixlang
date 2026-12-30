@@ -1,4 +1,6 @@
 //! Mathematical layout in em units, converted to figure coordinates at the baseline.
+pub mod node;
+use node::Node;
 mod engine;
 mod hbox;
 mod katex_svg;
@@ -53,8 +55,12 @@ pub struct Typeset {
     pub parts: Vec<MathPart>,
 }
 
-fn box_of(latex: &str, ink: Rgba, style: MathStyle) -> Result<crate::LayoutBox, String> {
-    let nodes = helixlang_math_syntax::parse(latex)?;
+fn box_of(
+    nodes: &[Node],
+    ink: Rgba,
+    style: MathStyle,
+) -> Result<crate::LayoutBox, String> {
+    resource_limits::validate_input(nodes)?;
     // The engine's `Text` is TeX's text style, which is the one an inline
     // formula gets. Spelling the mapping here rather than re-exporting the
     // engine's enum keeps the rest of the crate from learning eight style names
@@ -66,21 +72,21 @@ fn box_of(latex: &str, ink: Rgba, style: MathStyle) -> Result<crate::LayoutBox, 
     let opts = crate::LayoutOptions::default()
         .with_style(engine)
         .with_color(crate::types::Color::new(ink.r, ink.g, ink.b, ink.a));
-    let result = crate::layout(&nodes, &opts);
+    let result = crate::layout(nodes, &opts);
     validate_layout(&result)?;
     Ok(result)
 }
 
 /// Measures a formula and cuts it into drawable pieces.
 ///
-/// One parse and one layout pass, so the box and the pieces can never disagree.
+/// One layout pass, so the box and the pieces can never disagree.
 pub fn typeset(
-    latex: &str,
+    nodes: &[Node],
     size: f32,
     ink: Rgba,
     style: MathStyle,
 ) -> Result<Typeset, String> {
-    let b = box_of(latex, ink, style)?;
+    let b = box_of(nodes, ink, style)?;
     let list = crate::to_display_list(&b);
     // The engine works in em, y down, with the top of the box at y = 0. Our
     // frame is y up with the origin on the baseline.
@@ -187,12 +193,12 @@ pub fn typeset(
 
 /// Typesets a formula into an SVG fragment.
 pub fn fragment(
-    latex: &str,
+    nodes: &[Node],
     size: f32,
     ink: Rgba,
     style: MathStyle,
 ) -> Result<Fragment, String> {
-    let b = box_of(latex, ink, style)?;
+    let b = box_of(nodes, ink, style)?;
     let list = crate::to_display_list(&b);
     let (body, view_box) = svg::fragment(&list, size);
     Ok(Fragment {

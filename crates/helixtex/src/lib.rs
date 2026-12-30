@@ -1,11 +1,11 @@
-//! Parse the mathematical subset accepted by HelixLang.
+//! Parse a mathematical subset of TeX into a syntax tree.
 mod accents;
 mod lexer;
 pub mod symbols;
 mod symbols_data;
 mod token;
 use lexer::Lexer;
-use token::Token;
+pub use token::{SourceLocation, Token};
 mod environments;
 mod error;
 pub(crate) mod expansion_budget;
@@ -19,6 +19,18 @@ mod unicode_sup_sub;
 pub use error::{ParseError, ParseResult};
 pub use parse_node::{Mode, ParseNode};
 mod check;
+/// Parse one formula, checking commands before expanding built-in macros.
+///
+/// Input excludes surrounding dollar signs. Positions are UTF-8 byte offsets.
+///
+/// ```
+/// use helixtex::{parse, ParseNode};
+///
+/// let nodes = parse(r"\frac{a}{b}")?;
+/// assert!(matches!(nodes.as_slice(), [ParseNode::GenFrac { .. }]));
+/// assert!(parse(r"\unknown").is_err());
+/// # Ok::<(), String>(())
+/// ```
 pub fn parse(input: &str) -> Result<Vec<ParseNode>, String> {
     check::check(input)?;
     parser::parse(input).map_err(|e| format!("Cannot typeset this formula: {e}"))
