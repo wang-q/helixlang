@@ -4,7 +4,7 @@ pub(super) mod coords;
 pub(super) mod tree;
 
 mod collect;
-pub(super) use collect::{group_count, named_region, path_count, place_count};
+pub(super) use collect::Bindings;
 mod declare;
 
 use crate::ast::{Coord, Diag, Key, Stmt, Value};

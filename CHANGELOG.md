@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Scan each scope once to plan [forward reference collection](docs/maintenance/README.md#前向引用快照).
+  Skip passes without matching declarations and reuse ordered value
+  buffers instead of cloning both name maps on every round.
+
 - Reuse [named group measurements](docs/maintenance/README.md#命名组探测)
   when collected positions and paths settle. Skip subsequent drawing
   statements during measurement once every group output is available.

@@ -4,9 +4,7 @@ use super::grid;
 use crate::ast::{Coord, Diag, Stmt, Value};
 use crate::compile::Compiler;
 use crate::compile::resolve::coords::{At, Xf};
-use crate::compile::resolve::{
-    group_count, isolated, named_region, path_count, place_count, ports, sloped_group,
-};
+use crate::compile::resolve::{Bindings, isolated, ports, sloped_group};
 use crate::compile::style::KeyExt;
 use crate::font::Font;
 use crate::geom;
@@ -148,9 +146,7 @@ impl<'a> Compiler<'a> {
         if repeated
             && (self.repeating
                 || named
-                || (!local
-                    && (place_count(body) + path_count(body) + group_count(body) > 0
-                        || named_region(body))))
+                || (!local && Bindings::new(body).declares_names()))
         {
             self.diags.push(fail(
                 "Repeated groups cannot nest repetitions or declare names",
@@ -253,7 +249,7 @@ impl<'a> Compiler<'a> {
             && self.has_path_anchors
             && !self.repeating
             && !repeated
-            && place_count(body) + path_count(body) > 0
+            && Bindings::new(body).needs_collection()
         {
             self.collect_pass(body, composed, font);
             self.collect_paths(body, composed, &mut self.carry.clone());

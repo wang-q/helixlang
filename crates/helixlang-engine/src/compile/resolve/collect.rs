@@ -11,84 +11,71 @@ use crate::ir::{P, Place};
 use crate::shape::ShapeKind;
 use std::collections::BTreeMap;
 
-/// How many collected place names a statement tree can add, including group
-/// bodies: points, crossings, and named rectangles, ellipses, and circles. A
-/// name chain can be no longer than this, so it also bounds `collect`'s sweeps.
-pub(in crate::compile) fn place_count(stmts: &[Stmt]) -> usize {
-    stmts
-        .iter()
-        .map(|stmt| match stmt {
-            Stmt::Point { .. } | Stmt::Meet { .. } => 1,
-            Stmt::Tree { keys, .. }
-            | Stmt::Rect { keys, .. }
-            | Stmt::Ellipse { keys, .. }
-            | Stmt::Circle { keys, .. } => usize::from(keyed_name(keys).is_some()),
-            Stmt::Group { keys, body, .. } if !isolated(keys) => place_count(body),
-            _ => 0,
-        })
-        .sum()
+/// Count each declaration once, even when a tree supplies many positions.
+/// Private bodies have a separate scope and contribute only their outputs.
+#[derive(Default)]
+pub(in crate::compile) struct Bindings {
+    places: usize,
+    paths: usize,
+    has_points: bool,
+    has_region: bool,
+    groups: GroupProbe,
 }
 
-/// How many named paths a tree holds, groups included. Bounds the same sweeps,
-/// for the other chain.
-pub(in crate::compile) fn path_count(stmts: &[Stmt]) -> usize {
-    stmts
-        .iter()
-        .map(|stmt| match stmt {
-            Stmt::Group { keys, body, .. } if !isolated(keys) => path_count(body),
-            other => usize::from(path_binding(other).is_some()),
-        })
-        .sum()
-}
-
-/// An output belongs to the outermost statement that contains it. A private
-/// body contributes its exported positions only, even inside a public group.
 #[derive(Default)]
 struct GroupProbe {
     end: usize,
     outputs: Vec<String>,
 }
 
-impl GroupProbe {
-    fn new(stmts: &[Stmt]) -> Self {
-        let mut plan = Self::default();
+impl Bindings {
+    pub(in crate::compile) fn new(stmts: &[Stmt]) -> Self {
+        let mut bindings = Self::default();
         for (i, stmt) in stmts.iter().enumerate() {
-            visit_group(stmt, &mut |name| {
-                plan.outputs.push(name.to_owned());
-                plan.end = i + 1;
-            });
+            bindings.visit(stmt, i + 1);
         }
-        plan
+        bindings
     }
-}
 
-fn visit_group(stmt: &Stmt, visit: &mut impl FnMut(&str)) {
-    if let Stmt::Group { keys, body, .. } = stmt {
-        group_outputs(keys, body, visit);
-        if !isolated(keys) {
-            for child in body {
-                visit_group(child, visit);
+    // Keep the end of the outermost statement for nested group outputs.
+    fn visit(&mut self, stmt: &Stmt, end: usize) {
+        match stmt {
+            Stmt::Point { .. } => {
+                self.has_points = true;
+                self.places += 1;
             }
+            Stmt::Meet { .. } => self.places += 1,
+            Stmt::Tree { keys, .. }
+            | Stmt::Rect { keys, .. }
+            | Stmt::Ellipse { keys, .. }
+            | Stmt::Circle { keys, .. } => {
+                self.places += usize::from(keyed_name(keys).is_some());
+            }
+            Stmt::Paths { keys, .. } | Stmt::Boolean { keys, .. } => {
+                self.has_region |= keyed_name(keys).is_some();
+            }
+            Stmt::Group { keys, body, .. } => {
+                group_outputs(keys, body, &mut |name| {
+                    self.groups.outputs.push(name.to_owned());
+                    self.groups.end = end;
+                });
+                if !isolated(keys) {
+                    for child in body {
+                        self.visit(child, end);
+                    }
+                }
+            }
+            _ => self.paths += usize::from(path_binding(stmt).is_some()),
         }
     }
-}
 
-pub(in crate::compile) fn group_count(stmts: &[Stmt]) -> usize {
-    let mut count = 0;
-    for stmt in stmts {
-        visit_group(stmt, &mut |_| count += 1);
+    pub(in crate::compile) fn needs_collection(&self) -> bool {
+        self.places + self.paths > 0
     }
-    count
-}
 
-pub(in crate::compile) fn named_region(stmts: &[Stmt]) -> bool {
-    stmts.iter().any(|stmt| match stmt {
-        Stmt::Paths { keys, .. } | Stmt::Boolean { keys, .. } => {
-            keyed_name(keys).is_some()
-        }
-        Stmt::Group { keys, body, .. } if !isolated(keys) => named_region(body),
-        _ => false,
-    })
+    pub(in crate::compile) fn declares_names(&self) -> bool {
+        self.needs_collection() || self.has_region || !self.groups.outputs.is_empty()
+    }
 }
 
 impl Compiler<'_> {
@@ -97,14 +84,13 @@ impl Compiler<'_> {
     /// top-down; a point may sit on a path and a path may end on a point, so one
     /// sweep resolves one link of either chain — sweep until neither table moves.
     ///
-    /// The number of named places and paths bounds the rounds: a chain can be
-    /// no longer than the things it runs through.
+    /// Each place, path and exported group position contributes one round
+    /// to the limit, plus a final round to check for convergence.
     pub(in crate::compile) fn collect(&mut self, stmts: &[Stmt], xf: Xf, font: &Font) {
-        let paths = path_count(stmts);
-        let bindings = place_count(stmts) + paths;
+        let bindings = Bindings::new(stmts);
         // When only group outputs exist, their source order already matches
         // emission. A probe would recompile every nested isolated body.
-        if bindings == 0 {
+        if !bindings.needs_collection() {
             return;
         }
         // A private body's positions depend on its frame and contents only.
@@ -116,30 +102,32 @@ impl Compiler<'_> {
             .local_groups
             .get(&scope)
             .filter(|(frame, _)| *frame == xf);
-        let (groups, probe) = if let Some((_, positions)) = cached {
+        if let Some((_, positions)) = cached {
             self.group_names.clone_from(positions);
-            (group_count(stmts), None)
-        } else {
-            let plan = GroupProbe::new(stmts);
-            let count = plan.outputs.len();
-            (count, (count > 0).then_some(plan))
-        };
-        for round in 0..=bindings + groups {
+        }
+        let groups = bindings.groups.outputs.len();
+        let probe = (cached.is_none() && groups > 0).then_some(&bindings.groups);
+        let mut names_before = Vec::new();
+        let mut paths_before = Vec::new();
+        for round in 0..=bindings.places + bindings.paths + groups {
             self.forget_group_names();
-            let names_before = self.names.clone();
-            let paths_before = self.paths.clone();
-            self.collect_pass(stmts, xf, font);
-            self.forget_group_names();
-            if paths > 0 {
-                self.collect_paths(stmts, xf, &mut None);
-                self.forget_group_names();
-            }
-            self.collect_points_reverse(stmts, xf);
-            let stable = self.names == names_before && self.paths == paths_before;
+            // Only temporary group names can be removed during a sweep, and
+            // none are present here. Equal lengths therefore imply equal keys.
+            // Compare values in key order after all rewrites, including the
+            // reverse pass, and reuse the buffers across rounds.
+            names_before.extend(self.names.values().copied());
+            paths_before.extend(self.paths.values().cloned());
+            self.collect_round(stmts, xf, font, &bindings);
+            let stable = self.names.len() == names_before.len()
+                && self.paths.len() == paths_before.len()
+                && self.names.values().eq(&names_before)
+                && self.paths.values().eq(&paths_before);
+            names_before.clear();
+            paths_before.clear();
             // Each probe starts with the collected places and paths, never
             // the preceding group boxes. Even an empty first sweep needs a
             // measurement before a point can refer to an earlier group.
-            if let Some(plan) = &probe
+            if let Some(plan) = probe
                 && (round == 0 || !stable || !self.diags.is_empty())
             {
                 let positions = self.probe_group_names(stmts, plan, xf, font);
@@ -156,6 +144,26 @@ impl Compiler<'_> {
                 }
                 break;
             }
+        }
+    }
+
+    fn collect_round(
+        &mut self,
+        stmts: &[Stmt],
+        xf: Xf,
+        font: &Font,
+        bindings: &Bindings,
+    ) {
+        if bindings.places > 0 {
+            self.collect_pass(stmts, xf, font);
+            self.forget_group_names();
+        }
+        if bindings.paths > 0 {
+            self.collect_paths(stmts, xf, &mut None);
+            self.forget_group_names();
+        }
+        if bindings.has_points {
+            self.collect_points_reverse(stmts, xf);
         }
     }
 
@@ -496,8 +504,66 @@ fn probe_prefix_includes_public_descendants_and_only_exported_ports() {
          draw chart([0,0],[100,100]) | scatter(x=[1,2],y=[1,2]);",
     )
     .unwrap();
-    let plan = GroupProbe::new(&stmts);
+    let bindings = Bindings::new(&stmts);
+    assert_eq!(bindings.places, 1);
+    assert_eq!(bindings.paths, 0);
+    assert!(bindings.has_points);
+    let plan = bindings.groups;
     assert_eq!(plan.end, 2);
     assert_eq!(plan.outputs, ["g", "g.b"]);
-    assert_eq!(group_count(&stmts), plan.outputs.len());
+}
+
+#[test]
+fn reverse_pass_restores_the_first_of_two_conflicting_points() {
+    let stmts = crate::parse::parse_subset(
+        "draw point([1,2],'a');
+         draw point([3,4],'a');",
+    )
+    .unwrap();
+    let mut compiler = Compiler::default();
+    compiler.declare(&stmts);
+    assert_eq!(compiler.diags.len(), 1);
+    let bindings = Bindings::new(&stmts);
+    compiler.collect_round(&stmts, Xf::IDENTITY, Font::builtin(), &bindings);
+    assert_eq!(compiler.names["a"], Place::Point(P::new(1., 2.)));
+    let before = compiler.names.clone();
+    compiler.collect_round(&stmts, Xf::IDENTITY, Font::builtin(), &bindings);
+    assert_eq!(compiler.names, before);
+    assert_eq!(compiler.diags.len(), 1);
+}
+
+#[test]
+fn tree_and_path_settle_after_a_group_moves_without_adding_names() {
+    let stmts = crate::parse::parse_subset(
+        "draw point(on_path('last',0.5),'q');
+         draw line('t_A',[0,0],name='last');
+         draw group(at='u_A') {
+             draw tree([0,0], '(A:1,B:1);', name='t', depth=100);
+         }
+         draw group(at='origin') {
+             draw tree([0,0], '(A:1,B:1);', name='u', depth=100);
+         }
+         draw point([50,0],'origin');",
+    )
+    .unwrap();
+    let mut compiler = Compiler::default();
+    compiler.declare(&stmts);
+    compiler.collect(&stmts, Xf::IDENTITY, Font::builtin());
+    assert!(compiler.diags.is_empty());
+    assert!(matches!(compiler.names["u_A"], Place::Point(p) if p.x == 150.));
+    assert!(matches!(compiler.names["t_A"], Place::Point(p) if p.x == 250.));
+    assert!(matches!(compiler.names["q"], Place::Point(q) if q.x == 125.));
+}
+
+#[test]
+fn regions_and_exported_groups_forbid_repetition_without_needing_a_sweep() {
+    for source in [
+        "draw group() { draw paths(name='r') { draw circle([0,0],2); } }",
+        "draw group(name='g',ports=['a']) { draw point([0,0],'a'); }",
+    ] {
+        let stmts = crate::parse::parse_subset(source).unwrap();
+        let bindings = Bindings::new(&stmts);
+        assert!(bindings.declares_names());
+        assert!(!bindings.needs_collection());
+    }
 }
