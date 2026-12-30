@@ -123,7 +123,7 @@ draw rect([0,0],[120,120], width=24);
 也能保留斜体伸出字盒的部分。写出端按[公式的输入和度量](ir.md#文字和公式)生成轮廓。
 
 SVG 直接按 `MathLayout.items` 写出字形轮廓、横线、矩形和路径，坐标乘以字号后再舍入。
-整图按 `height × size` 将字盒顶边放在基线上方。PDF 和 PNG 用 `parts.pixels(size)` 换算到基线坐标，
+整图按 `height × size` 将字盒顶边放在基线上方。PDF 和 PNG 用 `parts.projected(size)` 换算到基线坐标，
 每个点的纵坐标为 `(height − y) × size`。墨迹撑高字盒时，三种格式仍按同一条基线定位。
 
 渐变和图案在 `<defs>` 中定义，由 `fill="url(#…)"` 引用。线性渐变和径向渐变分别用
@@ -156,7 +156,10 @@ SVG 会裁去伸出[单元](painting.md#图案单元)的部分。`dots` 和 `bri
 其余字形缺失时按[缺字规则](output.md#pdf-与-png)报错。等宽正文用 Courier 系列，步进为字号的 0.6 倍。
 
 TTC 取第 0 个字面。嵌入的 Type 0 字体使用 `Identity-H`，字符编号 CID 取子集的新字形编号。
-`Tj`、宽度表 `W` 和 `ToUnicode` 使用同一套编号。多个字符映射到同一字形时，用 `ActualText` 保留对应的原文。
+`Tj`、宽度表 `W` 和 `ToUnicode` 使用同一套编号。多个字符共用一个字形时，
+`ToUnicode` 记录最后出现的字符，其他字符用 `ActualText` 保留。
+例如公式 `𝑥+x+𝑥` 中三个字母都用 `Math-Italic` 的同一个字形，中间的 `x` 单独标出原文。
+PDF 记录绘制指令中的字符，命令 `\mathbb{R}` 和直接输入的 `ℝ` 分别对应 `R` 和 `ℝ`。
 字宽按原字体的前进量换算到每 em 1,000 单位后取整，默认宽度 `DW` 为 1,000。
 只支持下表两种轮廓，仅有 CFF2 轮廓的字体报错。
 

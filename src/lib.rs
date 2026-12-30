@@ -43,9 +43,9 @@ pub mod ir {
         Anchor, Arrow, Bounds, Cap, Dash, Disks, Drawing, Fading, Figure, FillRule,
         Heads, Item, Join, MAX_TIPS, MarkerKind, MarkerOutline, MarkerRaster, Markers,
         MathBox, MathDraw, MathLayout, MathPart, MathPath, MathPlacement, MathStyle,
-        OutlineCommand, P, Paint, PaintPass, PathCmd, Place, Rgba, Seg, Side, Stroke,
-        Style, Subpath, TextPlacement, Tile, Tip, TipFill, TipKind, TipMode, TipStack,
-        Tips,
+        OutlineCommand, P, Paint, PaintPass, PathCmd, Place, ProjectedMathPart,
+        ProjectedMathPath, Rgba, Seg, Side, Stroke, Style, Subpath, TextPlacement, Tile,
+        Tip, TipFill, TipKind, TipMode, TipStack, Tips,
     };
 }
 

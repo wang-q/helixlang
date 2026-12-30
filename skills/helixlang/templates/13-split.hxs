@@ -1,4 +1,4 @@
-// From docs/spec/text.md:285 (standalone specification example)
+// From docs/spec/text.md:289 (standalone specification example)
 // tools/selftest.mjs checks compilation only. There is no golden SVG.
 draw circle([0,0], math="q", split=text("output", size=9),
     stroke="text", double="bg", name="q");

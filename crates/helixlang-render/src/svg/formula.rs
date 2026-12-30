@@ -2,7 +2,7 @@
 use crate::ir::{
     MathDraw as DisplayItem, MathLayout as DisplayList, MathPath as PathCommand,
     Rgba as Color,
-    font::math::{FontId, katex_ttf_glyph_char},
+    font::math::{FontId, glyph_slot},
 };
 use std::fmt::Write;
 
@@ -68,7 +68,7 @@ pub(super) fn write_body(body: &mut String, list: &DisplayList, size: f32) {
                 if *scale <= 0. {
                     continue;
                 }
-                let ch = katex_ttf_glyph_char(*font, *char_code);
+                let ch = glyph_slot(*font, *char_code);
                 let face = font.face();
                 let px = (*x * em) as f32;
                 let py = (*y * em) as f32;

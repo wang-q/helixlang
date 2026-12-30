@@ -214,7 +214,7 @@ impl Canvas<'_> {
                     let turn = t
                         .pre_rotate_at(*rotate, placed.center.x, placed.center.y)
                         .pre_translate(placed.origin.x, placed.origin.y);
-                    for part in parts.pixels(*size) {
+                    for part in parts.projected(*size) {
                         self.math_part(&part, turn)?
                     }
                 }
@@ -365,23 +365,29 @@ impl Canvas<'_> {
         }
         Ok(())
     }
-    fn math_part(&mut self, part: &MathPart, t: Transform) -> Result<(), String> {
+    fn math_part(
+        &mut self,
+        part: &ProjectedMathPart<'_>,
+        t: Transform,
+    ) -> Result<(), String> {
         match part {
-            MathPart::Glyph {
+            ProjectedMathPart::Glyph {
                 at,
                 size,
-                face,
-                ch,
+                font,
+                slot,
                 color,
+                ..
             } => {
                 if *size <= 0. {
                     return Ok(());
                 }
-                let font = helixlang_ir::font::math::font_face(face)
-                    .ok_or_else(|| format!("PNG writer: missing math font {face}"))?;
-                self.glyph(font, *ch, *size, *color, t.pre_translate(at.x, at.y))?;
+                let face = font
+                    .face()
+                    .ok_or_else(|| format!("PNG writer: missing math font {font}"))?;
+                self.glyph(face, *slot, *size, *color, t.pre_translate(at.x, at.y))?;
             }
-            MathPart::Rule {
+            ProjectedMathPart::Rule {
                 at,
                 width,
                 thickness,
@@ -417,20 +423,20 @@ impl Canvas<'_> {
                 .ok_or("PNG writer: invalid rule")?;
                 self.pixels.fill_rect(rect, &ink(*color), t, self.mask);
             }
-            MathPart::Rect { at, size, color } => {
+            ProjectedMathPart::Rect { at, size, color } => {
                 let rect = sk::Rect::from_xywh(at.x, at.y, size.x, size.y)
                     .ok_or("PNG writer: invalid rectangle")?;
                 self.pixels.fill_rect(rect, &ink(*color), t, self.mask);
             }
-            MathPart::Path {
+            ProjectedMathPart::Path {
                 cmds,
                 fill,
                 width,
                 color,
             } => {
                 let mut b = PathBuilder::new();
-                for cmd in cmds {
-                    match *cmd {
+                for cmd in cmds.iter() {
+                    match cmd {
                         PathCmd::Move(p) => b.move_to(p.x, p.y),
                         PathCmd::Line(p) => b.line_to(p.x, p.y),
                         PathCmd::Quad(a, p) => b.quad_to(a.x, a.y, p.x, p.y),

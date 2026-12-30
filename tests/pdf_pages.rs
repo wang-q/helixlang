@@ -62,3 +62,20 @@ fn separate_font_sets() {
         2
     );
 }
+
+#[test]
+fn formula_aliases_share_one_glyph_across_pages() {
+    let italic = compile("draw math([0,0],'𝑥');").unwrap();
+    let plain = compile("draw math([0,0],'x');").unwrap();
+    for (a, b, unicode, replacement) in [
+        (&italic, &plain, "D835DC65", "(x)"),
+        (&plain, &italic, "0078", "<FEFFD835DC65>"),
+    ] {
+        let bytes = to_pdf_pages(&[a, b, a]).unwrap();
+        let pdf = String::from_utf8_lossy(&bytes);
+        assert_eq!(pdf.matches("/ToUnicode").count(), 1);
+        assert!(pdf.contains(&format!("1 beginbfchar\n<0001> <{unicode}>")));
+        assert_eq!(pdf.matches("/ActualText").count(), 1);
+        assert!(pdf.contains(&format!("/ActualText {replacement}")));
+    }
+}

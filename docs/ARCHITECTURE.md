@@ -141,6 +141,11 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 例如数学粗体字母 `𝐀` 在 `Main-Bold` 的 `A` 处查度量和轮廓。
 排版与绘制共用 IR 的[字符映射](../crates/helixlang-ir/src/font/math_alpha.rs)，公式指令仍保存原字符。
 
+[PDF 字体表](../crates/helixlang-render/src/pdf/font.rs)在使用同一组正文字体的页面之间共享。
+建表时按正文字族和切面各解析一次字体，等宽正文使用 PDF 的 Courier，公式借用 IR 已解析的字面。
+写出端按首次使用顺序分配字体编号，在每个字面内按字符缓存字形编号。
+生成子集时按字形编号同时写出字宽和[字符映射](spec/rendering.md#pdf-字体与文字)。
+
 ### 公式与化学式
 
 `math` 语句的 TeX 源码由外部库 HelixTeX 解析并检查命令。
@@ -154,6 +159,8 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 保留字形、横线、矩形和复合路径，PDF 可以使用字体和字符信息，源码映射也只需记录公式整体。
 若提前把每个字形转成普通路径，这两处都要另存信息。
 [公式定位](../crates/helixlang-ir/src/math.rs)把局部字盒放到整图坐标中。
+IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标，供几何检查、PDF 和 PNG 共用。
+字面以 `FontId` 传递，路径在遍历时逐条换算。只有取出独立的 `MathPart` 时才分配字面名称和路径数组。
 改字号可以按同一列表重新量字盒。更换内容、用色或数学样式时要重新排版。
 单独改 `latex` 原文不会改变已排好的轮廓。SVG、PDF、PNG 都读取同一份指令，
 独立 [SVG 片段](../crates/helixlang-render/src/svg/formula.rs)也由写出包生成。终端遇到公式时报错。

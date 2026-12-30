@@ -4,6 +4,80 @@ use helixlang_ir::{
 };
 
 #[test]
+fn projected_formula_parts_keep_the_character_and_the_font_slot() {
+    use helixlang_ir::{
+        MathPart::Glyph, MathPath, PathCmd, ProjectedMathPart, font::math::FontId,
+    };
+
+    let color = Rgba::rgb(0., 0., 0.);
+    let layout = MathLayout {
+        width: 2.,
+        height: 0.75,
+        depth: 0.25,
+        baseline: 0.75,
+        axis: 0.25,
+        items: vec![
+            MathDraw::Glyph {
+                x: 0.25,
+                y: 0.5,
+                scale: 0.75,
+                font: FontId::MathItalic,
+                char_code: '𝑥' as u32,
+                color,
+            },
+            MathDraw::Path {
+                x: 0.5,
+                y: 0.25,
+                commands: vec![
+                    MathPath::MoveTo { x: 0., y: 0. },
+                    MathPath::QuadTo {
+                        x1: 0.25,
+                        y1: 0.5,
+                        x: 0.5,
+                        y: 0.75,
+                    },
+                    MathPath::Close,
+                ],
+                fill: true,
+                color,
+            },
+        ],
+    };
+    let mut projected = layout.projected(16.);
+    let Some(ProjectedMathPart::Glyph {
+        at,
+        size,
+        font,
+        ch,
+        slot,
+        ..
+    }) = projected.next()
+    else {
+        panic!()
+    };
+    assert_eq!((font, ch, slot), (FontId::MathItalic, '𝑥', 'x'));
+    assert_eq!((at, size), (P::new(4., 4.), 12.));
+    let Some(ProjectedMathPart::Path { cmds, .. }) = projected.next() else {
+        panic!()
+    };
+    let mut path = cmds.iter();
+    assert!(matches!(path.next(), Some(PathCmd::Move(p)) if p == P::new(8., 8.)));
+    assert!(
+        matches!(path.next(), Some(PathCmd::Quad(c, p)) if c == P::new(12., 0.) && p == P::new(16., -4.))
+    );
+    assert!(matches!(path.next(), Some(PathCmd::Close)));
+
+    let owned = layout.typeset(16.);
+    let [Glyph { face, ch, .. }, MathPart::Path { cmds, .. }] = &owned.parts[..] else {
+        panic!()
+    };
+    assert_eq!((face.as_str(), *ch), ("Math-Italic", 'x'));
+    assert!(
+        matches!(cmds[1], PathCmd::Quad(c, p) if c == P::new(12., 0.) && p == P::new(16., -4.))
+    );
+}
+
+#[test]
 fn a_group_owns_its_formula_and_rejects_nonfinite_geometry() {
     let color = Rgba::rgb(0., 0., 0.);
     let parts = MathLayout {
@@ -61,6 +135,26 @@ fn a_group_owns_its_formula_and_rejects_nonfinite_geometry() {
         unreachable!()
     };
     *x = f64::NAN;
+    assert!(!geometry_is_finite(&group));
+
+    let Item::Opacity { items, .. } = &mut group else {
+        unreachable!()
+    };
+    let Item::Math { parts, .. } = &mut items[0] else {
+        unreachable!()
+    };
+    parts.items[0] = MathDraw::Path {
+        x: 0.,
+        y: 0.,
+        commands: vec![helixlang_ir::MathPath::QuadTo {
+            x1: f32::MAX as f64,
+            y1: 0.,
+            x: 1.,
+            y: 1.,
+        }],
+        fill: false,
+        color,
+    };
     assert!(!geometry_is_finite(&group));
 }
 

@@ -745,6 +745,7 @@ each @items as @row {
 
 公式接受 LaTeX 子集，包括上下标、希腊字母、`\frac`、`\sqrt`、`\sum`、`\prod`、`\left( \right)`、
 `\mathrm`、`\mathit`、`\mathbb`、`\mathcal`、`\max`、`\log`、`\bar` 和 `\hat`。
+部分 Unicode [数学字母和数字](spec/text.md#公式命令)直接指定字面，例如 `\mathbf{𝑥}` 中的 `𝑥` 仍为数学斜体。
 写上下标用 `math("V_{max}")`，左上下标用 `math(q(\leftscripts{i}{j}T))`，正文没有 `sub` 或 `sup` 选项。
 
 - 允许 `matrix`、`pmatrix`、`bmatrix`、`Bmatrix`、`vmatrix`、`Vmatrix`、`smallmatrix`，

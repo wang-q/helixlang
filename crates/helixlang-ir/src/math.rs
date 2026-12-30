@@ -95,7 +95,8 @@ pub enum MathPart {
         size: f32,
         /// Face, as the typesetter names it (`Main-Regular`, `Math-Italic`, …).
         face: String,
-        /// The character to draw from that face.
+        /// The slot to draw from that face. For the corresponding source
+        /// character, use [`MathLayout::projected`](crate::MathLayout::projected).
         ch: char,
         /// Colour.
         color: Rgba,
@@ -133,30 +134,4 @@ pub enum MathPart {
         /// Colour.
         color: Rgba,
     },
-}
-
-impl MathPart {
-    pub(super) fn geometry_is_finite(&self) -> bool {
-        match self {
-            MathPart::Glyph { at, size, .. } => at.is_finite() && size.is_finite(),
-            MathPart::Rule {
-                at,
-                width,
-                thickness,
-                ..
-            } => at.is_finite() && width.is_finite() && thickness.is_finite(),
-            MathPart::Rect { at, size, .. } => at.is_finite() && size.is_finite(),
-            MathPart::Path { cmds, width, .. } => {
-                width.is_finite()
-                    && cmds.iter().all(|cmd| match cmd {
-                        PathCmd::Move(p) | PathCmd::Line(p) => p.is_finite(),
-                        PathCmd::Quad(a, b) => a.is_finite() && b.is_finite(),
-                        PathCmd::Cubic(a, b, c) => {
-                            a.is_finite() && b.is_finite() && c.is_finite()
-                        }
-                        PathCmd::Close => true,
-                    })
-            }
-        }
-    }
 }

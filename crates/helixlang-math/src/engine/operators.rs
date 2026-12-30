@@ -148,26 +148,28 @@ fn build_op_base(
 /// Render a text operator name like \sin, \cos, \lim.
 fn layout_op_text(name: &str, options: &LayoutOptions) -> LayoutBox {
     let text = name.strip_prefix('\\').unwrap_or(name);
-    let mut children = Vec::new();
-    for ch in text.chars() {
-        let char_code = ch as u32;
-        let metrics = get_char_metrics(FontId::MainRegular, char_code);
-        let (width, height, depth) = match metrics {
-            Some(m) => (m.width, m.height, m.depth),
-            None => (0.5, 0.43, 0.0),
-        };
-        children.push(LayoutBox {
-            width,
-            height,
-            depth,
-            content: BoxContent::Glyph {
-                font_id: FontId::MainRegular,
-                char_code,
-            },
-            color: options.color,
-        });
-    }
+    let children = text
+        .chars()
+        .map(|ch| operator_glyph(Glyph::new(ch), Mode::Math, options))
+        .collect();
     make_hbox(children)
+}
+
+// Roman names use the plain advance, even for letters with an italic correction.
+// Symbols outside the roman face retain their normal math font and metrics.
+fn operator_glyph(glyph: Glyph, mode: Mode, options: &LayoutOptions) -> LayoutBox {
+    let char_code = glyph.ch as u32;
+    let font_id = FontId::MainRegular;
+    let Some(m) = get_char_metrics(font_id, char_code) else {
+        return layout_symbol(glyph, mode, options);
+    };
+    LayoutBox {
+        width: m.width,
+        height: m.height,
+        depth: m.depth,
+        content: BoxContent::Glyph { font_id, char_code },
+        color: options.color,
+    }
 }
 
 /// Compute the vertical shift to center an op symbol on the math axis (Rule 13).
@@ -372,32 +374,12 @@ fn layout_op_limits_inner(
 
 /// Lay out \operatorname body as roman text.
 pub(super) fn layout_operatorname(body: &[Node], options: &LayoutOptions) -> LayoutBox {
-    let mut children = Vec::new();
-    for node in body {
-        match node {
-            Node::Ord { glyph, .. } => {
-                let ch = glyph.ch;
-                let char_code = ch as u32;
-                let metrics = get_char_metrics(FontId::MainRegular, char_code);
-                let (width, height, depth) = match metrics {
-                    Some(m) => (m.width, m.height, m.depth),
-                    None => (0.5, 0.43, 0.0),
-                };
-                children.push(LayoutBox {
-                    width,
-                    height,
-                    depth,
-                    content: BoxContent::Glyph {
-                        font_id: FontId::MainRegular,
-                        char_code,
-                    },
-                    color: options.color,
-                });
-            }
-            _ => {
-                children.push(layout_node(node, options));
-            }
-        }
-    }
+    let children = body
+        .iter()
+        .map(|node| match node {
+            Node::Ord { glyph, mode } => operator_glyph(*glyph, *mode, options),
+            _ => layout_node(node, options),
+        })
+        .collect();
     make_hbox(children)
 }

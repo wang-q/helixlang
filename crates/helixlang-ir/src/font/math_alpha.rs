@@ -1,15 +1,23 @@
-//! Mathematical Alphanumeric Symbols (U+1D400–U+1D7FF) — KaTeX `symbols.ts` wide tables.
+//! Mathematical alphanumerics and their slots in the bundled fonts.
 
 use super::math::FontId;
 
-/// Maps a Unicode mathematical alphanumeric codepoint to the [`FontId`] and ASCII metric codepoint
-/// used by bundled KaTeX font metrics (`fontMetricsData`) and **`.ttf` cmaps** (glyphs live at ASCII
-/// letter/digit slots, not at the Unicode scalar).
+/// Resolve a mathematical letter or digit to a bundled face and its ASCII slot.
+/// The TeX metrics table and the font's cmap use that same slot.
 pub fn font_and_metric_for_mathematical_alphanumeric(cp: u32) -> Option<(FontId, u32)> {
-    // All math alphanumeric symbols are U+1D400–U+1D7FF (way above ASCII).
-    // Early exit for ASCII saves 9+ range checks per glyph in the hot path.
-    if cp <= 0x7F {
-        return None;
+    // Seven double-struck capitals are in Letterlike Symbols.
+    if cp < 0x1D400 {
+        let slot = match cp {
+            0x2102 => 'C',
+            0x210D => 'H',
+            0x2115 => 'N',
+            0x2119 => 'P',
+            0x211A => 'Q',
+            0x211D => 'R',
+            0x2124 => 'Z',
+            _ => return None,
+        };
+        return Some((FontId::AmsRegular, slot as u32));
     }
     const LETTERS52: u32 = 52;
     const BASES_LETTERS: &[(u32, FontId)] = &[
@@ -52,11 +60,9 @@ pub fn font_and_metric_for_mathematical_alphanumeric(cp: u32) -> Option<(FontId,
     None
 }
 
-/// Character for `ab_glyph` / HarfBuzz cmap lookup in KaTeX `.ttf` files.
-///
-/// The display list keeps the real Unicode scalar in `char_code` (for web canvas / SVG `<text>`).
-/// Outlines in shipped KaTeX fonts are keyed by ASCII letters and digits for these ranges.
-pub fn katex_ttf_glyph_char(font_id: FontId, display_char_code: u32) -> char {
+/// The slot used by both the TeX metrics and the embedded font's cmap.
+/// The drawing instruction keeps the original character for text extraction.
+pub fn glyph_slot(font_id: FontId, display_char_code: u32) -> char {
     if let Some((mapped_font, metric)) =
         font_and_metric_for_mathematical_alphanumeric(display_char_code)
         && mapped_font == font_id

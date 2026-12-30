@@ -1,7 +1,7 @@
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
-use ttf_parser::Face as TtfFace;
+use ttf_parser::{Face as TtfFace, GlyphId};
 
 /// Advance taken for an ASCII character the face has no glyph for, in em.
 ///
@@ -252,11 +252,8 @@ impl Font {
     }
 
     pub(crate) fn advance_in(&self, face: Option<&TtfFace<'_>>, ch: char) -> f32 {
-        match face.and_then(|face| glyph_advance(face, self.upm, ch)) {
-            Some(advance) => advance,
-            None if ch.is_ascii() => ASCII_ADVANCE,
-            None => 1.0,
-        }
+        face.and_then(|face| glyph_advance(face, self.upm, ch))
+            .unwrap_or_else(|| fallback_advance(ch))
     }
 
     /// Distance from the baseline up to the top of the line, in em.
@@ -286,8 +283,22 @@ impl Font {
     }
 }
 
+/// Advance in em for a glyph already resolved by the caller. Use the same
+/// estimate as [`Font::advance`] if the face lacks a horizontal advance.
+pub fn glyph_width(face: &TtfFace<'_>, id: GlyphId, ch: char) -> f32 {
+    advance_by_id(face, f32::from(face.units_per_em()), id)
+        .unwrap_or_else(|| fallback_advance(ch))
+}
+
+fn fallback_advance(ch: char) -> f32 {
+    if ch.is_ascii() { ASCII_ADVANCE } else { 1.0 }
+}
+
 fn glyph_advance(face: &TtfFace<'_>, upm: f32, ch: char) -> Option<f32> {
-    let id = face.glyph_index(ch)?;
+    advance_by_id(face, upm, face.glyph_index(ch)?)
+}
+
+fn advance_by_id(face: &TtfFace<'_>, upm: f32, id: GlyphId) -> Option<f32> {
     Some(f32::from(face.glyph_hor_advance(id)?) / upm)
 }
 

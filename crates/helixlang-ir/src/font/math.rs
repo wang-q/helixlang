@@ -139,5 +139,6 @@ pub fn vertical(face: &str) -> Option<(f32, f32)> {
 }
 
 pub use super::math_alpha::{
-    font_and_metric_for_mathematical_alphanumeric, katex_ttf_glyph_char,
+    font_and_metric_for_mathematical_alphanumeric, glyph_slot,
+    glyph_slot as katex_ttf_glyph_char,
 };

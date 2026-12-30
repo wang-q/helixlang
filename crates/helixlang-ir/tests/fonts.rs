@@ -43,3 +43,21 @@ fn each_face_states_its_own_baseline() {
     assert!((ascent - 0.717).abs() < 1e-4, "{ascent}");
     assert!((descent - 0.218).abs() < 1e-4, "{descent}");
 }
+
+#[test]
+fn double_struck_capitals_outside_the_alphanumeric_block_use_ams_slots() {
+    let ams = math::FontId::AmsRegular;
+    for (source, slot) in "ℂℍℕℙℚℝℤ".chars().zip("CHNPQRZ".chars()) {
+        let code = u32::from(source);
+        assert_eq!(
+            math::font_and_metric_for_mathematical_alphanumeric(code),
+            Some((ams, u32::from(slot)))
+        );
+        assert_eq!(math::katex_ttf_glyph_char(ams, code), slot);
+        assert!(ams.face().unwrap().glyph_index(slot).is_some());
+        assert_eq!(
+            math::katex_ttf_glyph_char(math::FontId::MainRegular, code),
+            source
+        );
+    }
+}

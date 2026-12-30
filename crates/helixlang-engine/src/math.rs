@@ -1,5 +1,7 @@
 //! Connect TeX parsing to layout while preserving the string-based drawing API.
-use helixlang_figure::ir::{MathStyle, Rgba};
+use helixlang_figure::ir::{
+    MathStyle, Rgba, font::math::font_and_metric_for_mathematical_alphanumeric,
+};
 use helixlang_math::node::{self, Glyph, Mode, Node, Variant};
 pub use helixlang_math::{
     Prepared, Typeset, font_bytes, font_data, font_face, ttf_file, vertical,
@@ -57,7 +59,7 @@ fn glyph(text: &str, mode: ast::Mode) -> Glyph {
     };
     let raw = text.chars().next().unwrap_or('?');
     let symbol = symbols::get_symbol(text, table);
-    let ch = if ('\u{1D400}'..='\u{1D7FF}').contains(&raw) {
+    let ch = if font_and_metric_for_mathematical_alphanumeric(raw as u32).is_some() {
         raw
     } else {
         symbol.as_ref().and_then(|s| s.codepoint).unwrap_or(raw)

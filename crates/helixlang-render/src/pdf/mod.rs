@@ -148,7 +148,7 @@ pub fn to_pdf_document(
         let contents = refs.alloc();
         let index = tables
             .iter()
-            .position(|t| fonts::same_faces(&t.figure_font, figure.font))
+            .position(|t| fonts::same_faces(t.figure_font, figure.font))
             .unwrap_or_else(|| {
                 tables.push(Fonts::new(figure.font));
                 tables.len() - 1
@@ -351,7 +351,7 @@ struct Ctx<'a> {
     page: Rect,
     pdf: &'a mut Pdf,
     refs: &'a mut Refs,
-    fonts: &'a Fonts,
+    fonts: &'a Fonts<'a>,
     resources: &'a mut Resources,
     /// The soft mask the item being drawn wears, if any.
     mask: Option<Ref>,
@@ -372,7 +372,7 @@ impl Ctx<'_> {
     ) -> Result<(), String> {
         match item {
             Item::Markers(batch) => {
-                match scatter.export(batch, &self.fonts.figure_font, clip)? {
+                match scatter.export(batch, self.fonts.figure_font, clip)? {
                     Batch::Paths(paths) => {
                         for path in paths {
                             self.item(&path, clip, scatter)?;
@@ -475,7 +475,7 @@ impl Ctx<'_> {
                     _ => self.content.clip_nonzero(),
                 };
                 self.content.end_path();
-                let clip = clip.within(item, &self.fonts.figure_font, 0.);
+                let clip = clip.within(item, self.fonts.figure_font, 0.);
                 for item in items {
                     self.item(item, clip, scatter)?;
                 }

@@ -9,7 +9,9 @@ pub use font::math as math_font;
 mod marker;
 pub use marker::{MarkerOutline, OutlineCommand};
 mod formula;
-pub use formula::{MathDraw, MathLayout, MathPath, Typeset};
+pub use formula::{
+    MathDraw, MathLayout, MathPath, ProjectedMathPart, ProjectedMathPath, Typeset,
+};
 mod geometry;
 mod item;
 pub mod layout;

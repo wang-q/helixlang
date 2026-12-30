@@ -5,7 +5,7 @@ mod data;
 
 pub(crate) use constants::{MathConstants, get_global_metrics};
 use data::MetricsEntry;
-use helixlang_ir::font::math::FontId;
+use helixlang_ir::font::math::{FontId, glyph_slot};
 
 /// Per-character font metrics, all values in em units.
 #[derive(Debug, Clone, Copy)]
@@ -46,9 +46,10 @@ fn get_metrics_table(font_id: FontId) -> &'static [MetricsEntry] {
 ///
 /// Uses binary search on the sorted metrics table for O(log n) lookup.
 pub fn get_char_metrics(font_id: FontId, char_code: u32) -> Option<CharMetrics> {
+    let slot = glyph_slot(font_id, char_code) as u32;
     let table = get_metrics_table(font_id);
     table
-        .binary_search_by_key(&char_code, |entry| entry.0)
+        .binary_search_by_key(&slot, |entry| entry.0)
         .ok()
         .map(|idx| {
             let (_, depth, height, italic, skew, width) = table[idx];

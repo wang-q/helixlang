@@ -1,4 +1,4 @@
-// From docs/HELIXLANG.md:1104 (standalone specification example)
+// From docs/HELIXLANG.md:1105 (standalone specification example)
 // tools/selftest.mjs checks compilation only. There is no golden SVG.
 layer 0;
 draw grid([0,0],[80,60],20);

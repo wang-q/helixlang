@@ -1,47 +1,128 @@
 use super::Refs;
 use crate::font::{Cut, Face, Font};
-use crate::ir::{Item, MathDraw};
+use crate::ir::{Item, ProjectedMathPart};
 use helixlang_ir::font::{self as fonts, math};
 use pdf_writer::Finish;
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
 use pdf_writer::{Name, Pdf, Rect, Ref, Str};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, btree_map};
 use subsetter::GlyphRemapper;
+use ttf_parser::{Face as TtfFace, GlyphId};
+
+// Text faces borrow the document's font files. Math faces already live
+// in the IR cache. Only Courier needs no file or subset.
+enum Source<'a> {
+    Text(Box<TtfFace<'a>>),
+    Math(&'static TtfFace<'static>),
+    Courier(&'static str),
+}
+
+/// One source character, resolved first in the font file and then in the subset.
+struct Glyph {
+    id: u16,
+    encoded: Option<Encoded>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Encoded {
+    pub(super) cid: u16,
+    pub(super) actual_text: bool,
+}
 
 /// One face's entry in the font table.
-pub(super) struct Entry {
+pub(super) struct Entry<'a> {
     pub(super) name: String,
     pub(super) reference: Ref,
-    font: Font,
-    /// The base-14 name when this face is not embedded (mono only).
-    courier: Option<&'static str>,
+    source: Source<'a>,
     /// Glyph ID to the character it stands for, in ID order.
-    pub(super) chars: BTreeMap<u16, char>,
+    chars: BTreeMap<u16, char>,
     /// All source characters, including aliases sharing a glyph.
-    glyphs: BTreeMap<char, u16>,
-    /// Character to its CID in the subset font, filled in `write`.
-    pub(super) cids: BTreeMap<char, u16>,
+    glyphs: BTreeMap<char, Glyph>,
     /// The word an error names this face by.
     label: String,
 }
 
-pub(super) struct Fonts {
-    pub(super) entries: Vec<Entry>,
-    keys: BTreeMap<String, usize>,
-    /// The face `Ui` and `Cut::Plain` are set in, and the one a run's half
-    /// height is measured in whatever its cut.
-    pub(super) figure_font: Font,
-    /// Parsed math faces, by the name the math engine gave them.
-    math_faces: BTreeMap<String, Font>,
+impl<'a> Entry<'a> {
+    fn new(source: Source<'a>, label: String) -> Self {
+        Self {
+            name: String::new(),
+            // Assigned in first-use order after collection.
+            reference: Ref::new(1),
+            source,
+            chars: BTreeMap::new(),
+            glyphs: BTreeMap::new(),
+            label,
+        }
+    }
+
+    fn register(&mut self, ch: char, slot: char) -> Result<(), String> {
+        let face = match &self.source {
+            Source::Text(face) => face.as_ref(),
+            Source::Math(face) => *face,
+            Source::Courier(_) => {
+                if !ch.is_ascii() {
+                    return Err(format!(
+                        "PDF writer: the {} supports ASCII only; `{ch}` is not ASCII",
+                        self.label
+                    ));
+                }
+                return Ok(());
+            }
+        };
+        let gid = match self.glyphs.entry(ch) {
+            btree_map::Entry::Occupied(entry) => entry.get().id,
+            btree_map::Entry::Vacant(entry) => {
+                let GlyphId(id) = face.glyph_index(slot).ok_or_else(|| {
+                    format!(
+                        "PDF writer: the {} has no glyph for `{ch}` (U+{:04X})",
+                        self.label, ch as u32
+                    )
+                })?;
+                entry.insert(Glyph { id, encoded: None });
+                id
+            }
+        };
+        // The last occurrence chooses the representative even on a cache hit.
+        self.chars.insert(gid, ch);
+        Ok(())
+    }
+
+    pub(super) fn encode(&self, ch: char) -> Option<Encoded> {
+        self.glyphs.get(&ch)?.encoded
+    }
+
+    pub(super) fn encode_text(&self, text: &str) -> Result<(Vec<u8>, bool), String> {
+        if matches!(self.source, Source::Courier(_)) {
+            // Collection has already checked every character for ASCII.
+            return Ok((text.as_bytes().to_vec(), false));
+        }
+        let mut bytes = Vec::with_capacity(text.len() * 2);
+        let mut actual_text = false;
+        for ch in text.chars() {
+            let glyph = self.encode(ch).ok_or_else(|| {
+                format!("PDF writer: {} has no glyph for `{ch}`", self.label)
+            })?;
+            bytes.extend_from_slice(&glyph.cid.to_be_bytes());
+            actual_text |= glyph.actual_text;
+        }
+        Ok((bytes, actual_text))
+    }
 }
 
-impl Fonts {
-    pub(super) fn new(figure_font: &Font) -> Self {
+pub(super) struct Fonts<'a> {
+    pub(super) entries: Vec<Entry<'a>>,
+    text: HashMap<(Face, Cut), usize>,
+    math: HashMap<math::FontId, usize>,
+    pub(super) figure_font: &'a Font,
+}
+
+impl<'a> Fonts<'a> {
+    pub(super) fn new(figure_font: &'a Font) -> Self {
         Self {
             entries: Vec::new(),
-            keys: BTreeMap::new(),
-            figure_font: figure_font.clone(),
-            math_faces: BTreeMap::new(),
+            text: HashMap::new(),
+            math: HashMap::new(),
+            figure_font,
         }
     }
 
@@ -64,19 +145,17 @@ impl Fonts {
                 self.use_text(*face, *cut, text)?;
             }
             Item::Math { parts, size, .. } => {
-                for part in &parts.items {
-                    if let MathDraw::Glyph {
+                for part in parts.projected(*size) {
+                    if let ProjectedMathPart::Glyph {
                         font,
-                        char_code,
-                        scale,
+                        ch,
+                        slot,
+                        size,
                         ..
                     } = part
-                        && *scale as f32 * *size > 0.0
+                        && size > 0.0
                     {
-                        self.use_math(
-                            font.as_str(),
-                            math::katex_ttf_glyph_char(*font, *char_code),
-                        )?;
+                        self.use_math(font, ch, slot)?;
                     }
                 }
             }
@@ -97,123 +176,72 @@ impl Fonts {
     }
 
     fn use_text(&mut self, face: Face, cut: Cut, text: &str) -> Result<(), String> {
-        let key = format!("{face:?}/{cut:?}");
-        let font = fonts::file(face, &self.figure_font, cut)
-            .unwrap_or(&self.figure_font)
-            .clone();
-        let label = match (face, cut) {
-            (Face::Ui, _) => format!("sans-serif {} face", cut_word(cut)),
-            (Face::Serif, _) => format!("serif {} face", cut_word(cut)),
-            (Face::Mono, _) => "monospace font".to_string(),
-        };
-        let courier = match (face, cut) {
-            (Face::Mono, Cut::Plain) => Some("Courier"),
-            (Face::Mono, Cut::Bold) => Some("Courier-Bold"),
-            (Face::Mono, Cut::Italic) => Some("Courier-Oblique"),
-            (Face::Mono, Cut::BoldItalic) => Some("Courier-BoldOblique"),
-            _ => None,
-        };
-        let index = if let Some(index) = self.keys.get(&key) {
-            *index
+        let index = if let Some(index) = self.index_of(face, cut) {
+            index
         } else {
+            let (source, label) = match face {
+                Face::Mono => {
+                    let base = match cut {
+                        Cut::Plain => "Courier",
+                        Cut::Bold => "Courier-Bold",
+                        Cut::Italic => "Courier-Oblique",
+                        Cut::BoldItalic => "Courier-BoldOblique",
+                    };
+                    (Source::Courier(base), "monospace font".to_string())
+                }
+                Face::Ui | Face::Serif => {
+                    let parsed = fonts::file(face, self.figure_font, cut)
+                        .and_then(fonts::face)
+                        .ok_or("PDF writer: cannot read the embedded font")?;
+                    let family = if face == Face::Ui {
+                        "sans-serif"
+                    } else {
+                        "serif"
+                    };
+                    (
+                        Source::Text(Box::new(parsed)),
+                        format!("{family} {} face", cut_word(cut)),
+                    )
+                }
+            };
             let index = self.entries.len();
-            self.entries.push(Entry {
-                name: String::new(),
-                // Replaced by the real reference in `write`, once every face
-                // has been collected and the object numbers are known.
-                reference: Ref::new(1),
-                font,
-                courier,
-                chars: BTreeMap::new(),
-                glyphs: BTreeMap::new(),
-                cids: BTreeMap::new(),
-                label: label.clone(),
-            });
-            self.keys.insert(key, index);
+            self.entries.push(Entry::new(source, label));
+            self.text.insert((face, cut), index);
             index
         };
-        let entry = &mut self.entries[index];
-        let metrics = entry
-            .courier
-            .is_none()
-            .then(|| fonts::face(&entry.font))
-            .flatten();
         for ch in text.chars() {
-            if entry.courier.is_some() {
-                if !ch.is_ascii() {
-                    return Err(format!(
-                        "PDF writer: the {} supports ASCII only; `{ch}` is not ASCII",
-                        entry.label
-                    ));
-                }
-                entry.chars.insert(ch as u16, ch);
-            } else {
-                let gid = metrics
-                    .as_ref()
-                    .and_then(|face| face.glyph_index(ch))
-                    .map(|gid| gid.0)
-                    .ok_or_else(|| {
-                        format!(
-                            "PDF writer: the {} has no glyph for `{ch}` (U+{:04X})",
-                            entry.label, ch as u32
-                        )
-                    })?;
-                entry.chars.insert(gid, ch);
-                entry.glyphs.insert(ch, gid);
-            }
+            self.entries[index].register(ch, ch)?;
         }
         Ok(())
     }
 
-    fn use_math(&mut self, face_name: &str, ch: char) -> Result<(), String> {
-        let key = format!("math/{face_name}");
-        let index = if let Some(index) = self.keys.get(&key) {
-            *index
+    fn use_math(
+        &mut self,
+        id: math::FontId,
+        ch: char,
+        slot: char,
+    ) -> Result<(), String> {
+        let index = if let Some(index) = self.math_index(id) {
+            index
         } else {
-            let bytes = math::font_data(face_name).ok_or_else(|| {
-                format!("PDF writer: math font `{face_name}` not found")
-            })?;
-            let font = Font::from_bytes(bytes).map_err(|error| {
-                format!("PDF writer: cannot read math font `{face_name}`: {error}")
-            })?;
-            self.math_faces.insert(face_name.to_string(), font.clone());
+            let face = id
+                .face()
+                .ok_or_else(|| format!("PDF writer: math font `{id}` not found"))?;
             let index = self.entries.len();
-            self.entries.push(Entry {
-                name: String::new(),
-                // Replaced by the real reference in `write`, once every face
-                // has been collected and the object numbers are known.
-                reference: Ref::new(1),
-                font,
-                courier: None,
-                chars: BTreeMap::new(),
-                glyphs: BTreeMap::new(),
-                cids: BTreeMap::new(),
-                label: format!("math font `{face_name}`"),
-            });
-            self.keys.insert(key, index);
+            self.entries
+                .push(Entry::new(Source::Math(face), format!("math font `{id}`")));
+            self.math.insert(id, index);
             index
         };
-        let entry = &mut self.entries[index];
-        let gid = fonts::face(&entry.font)
-            .and_then(|face| face.glyph_index(ch))
-            .map(|gid| gid.0)
-            .ok_or_else(|| {
-                format!(
-                    "PDF writer: the {} has no glyph for `{ch}` (U+{:04X})",
-                    entry.label, ch as u32
-                )
-            })?;
-        entry.chars.insert(gid, ch);
-        entry.glyphs.insert(ch, gid);
-        Ok(())
+        self.entries[index].register(ch, slot)
     }
 
     pub(super) fn index_of(&self, face: Face, cut: Cut) -> Option<usize> {
-        self.keys.get(&format!("{face:?}/{cut:?}")).copied()
+        self.text.get(&(face, cut)).copied()
     }
 
-    pub(super) fn math_index(&self, face_name: &str) -> Option<usize> {
-        self.keys.get(&format!("math/{face_name}")).copied()
+    pub(super) fn math_index(&self, id: math::FontId) -> Option<usize> {
+        self.math.get(&id).copied()
     }
 
     pub(super) fn write(
@@ -221,50 +249,46 @@ impl Fonts {
         pdf: &mut Pdf,
         refs: &mut Refs,
     ) -> Result<(), String> {
-        for index in 0..self.entries.len() {
-            self.entries[index].name = format!("F{}", index + 1);
-            self.entries[index].reference = refs.alloc();
+        for (index, entry) in self.entries.iter_mut().enumerate() {
+            entry.name = format!("F{}", index + 1);
+            entry.reference = refs.alloc();
         }
-        for index in 0..self.entries.len() {
-            let reference = self.entries[index].reference;
-            if let Some(base) = self.entries[index].courier {
-                pdf.type1_font(reference)
-                    .base_font(Name(base.as_bytes()))
-                    .encoding_predefined(Name(b"WinAnsiEncoding"))
-                    .finish();
-                continue;
-            }
+        for entry in &mut self.entries {
+            let reference = entry.reference;
+            let face = match &entry.source {
+                Source::Text(face) => face.as_ref(),
+                Source::Math(face) => *face,
+                Source::Courier(base) => {
+                    pdf.type1_font(reference)
+                        .base_font(Name(base.as_bytes()))
+                        .encoding_predefined(Name(b"WinAnsiEncoding"))
+                        .finish();
+                    continue;
+                }
+            };
 
             let file = refs.alloc();
             let descriptor = refs.alloc();
             let cid = refs.alloc();
             let unicode = refs.alloc();
 
-            let face = fonts::face(&self.entries[index].font).ok_or_else(|| {
-                "PDF writer: cannot read the embedded font".to_string()
-            })?;
             let cff = face.tables().cff.is_some();
             if !cff && face.tables().glyf.is_none() {
                 return Err(format!(
                     "PDF writer: {} has neither TrueType nor CFF outlines",
-                    self.entries[index].label
+                    entry.label
                 ));
             }
-            let glyphs: Vec<u16> = self.entries[index].chars.keys().copied().collect();
+            let glyphs: Vec<u16> = entry.chars.keys().copied().collect();
             let remapper = GlyphRemapper::new_from_glyphs_sorted(&glyphs);
-            let bytes =
-                subsetter::subset(fonts::bytes(&self.entries[index].font), 0, &remapper)
-                    .map_err(|error| {
-                        format!(
-                            "PDF writer: failed to subset {}: {error}",
-                            self.entries[index].label
-                        )
-                    })?;
+            let bytes = subsetter::subset(face.raw_face().data, 0, &remapper).map_err(
+                |error| format!("PDF writer: failed to subset {}: {error}", entry.label),
+            )?;
             if cff {
                 let table = cff_table(&bytes).ok_or_else(|| {
                     format!(
                         "PDF writer: {} has no CFF table after subsetting",
-                        self.entries[index].label
+                        entry.label
                     )
                 })?;
                 let mut stream = pdf.stream(file, table);
@@ -292,8 +316,8 @@ impl Fonts {
                     f32::from(bbox.y_max) * scale,
                 ))
                 .italic_angle(face.italic_angle())
-                .ascent(self.entries[index].font.ascent() * 1000.0)
-                .descent(-self.entries[index].font.descent() * 1000.0);
+                .ascent((f32::from(face.ascender()) / upm) * 1000.0)
+                .descent((f32::from(face.descender()) / upm) * 1000.0);
             if cff {
                 descriptor_dict.font_file3(file);
             } else {
@@ -304,7 +328,14 @@ impl Fonts {
             }
             descriptor_dict.finish();
 
-            let mut cids = BTreeMap::new();
+            let mut cmap = UnicodeCmap::new(
+                Name(b"Helix-UTF16"),
+                SystemInfo {
+                    registry: Str(b"Adobe"),
+                    ordering: Str(b"UCS"),
+                    supplement: 0,
+                },
+            );
             let mut cid_dict = pdf.cid_font(cid);
             cid_dict
                 .subtype(if cff {
@@ -323,52 +354,30 @@ impl Fonts {
             if !cff {
                 cid_dict.cid_to_gid_map_predefined(Name(b"Identity"));
             }
+            let cid_for = |gid| {
+                remapper.get(gid).ok_or_else(|| {
+                    format!("PDF writer: {} lost a glyph during subsetting", entry.label)
+                })
+            };
             {
                 let mut widths = cid_dict.widths();
-                for (gid, ch) in &self.entries[index].chars {
-                    let new = remapper.get(*gid).ok_or_else(|| {
-                        format!(
-                            "PDF writer: {} lost a glyph during subsetting",
-                            self.entries[index].label
-                        )
-                    })?;
+                for (&gid, &ch) in &entry.chars {
+                    let cid = cid_for(gid)?;
                     let advance =
-                        (self.entries[index].font.advance(*ch) * 1000.0).round();
-                    widths.consecutive(new, [advance]);
+                        (fonts::glyph_width(face, GlyphId(gid), ch) * 1000.0).round();
+                    widths.consecutive(cid, [advance]);
+                    cmap.pair(cid, ch);
                 }
             }
             cid_dict.finish();
-            for (ch, gid) in &self.entries[index].glyphs {
-                let new = remapper.get(*gid).ok_or_else(|| {
-                    format!(
-                        "PDF writer: {} lost a glyph during subsetting",
-                        self.entries[index].label
-                    )
-                })?;
-                cids.insert(*ch, new);
-            }
+            pdf.stream(unicode, &cmap.finish()).finish();
 
-            let mut cmap = UnicodeCmap::new(
-                Name(b"Helix-UTF16"),
-                SystemInfo {
-                    registry: Str(b"Adobe"),
-                    ordering: Str(b"UCS"),
-                    supplement: 0,
-                },
-            );
-            for (gid, ch) in &self.entries[index].chars {
-                let new = remapper.get(*gid).ok_or_else(|| {
-                    format!(
-                        "PDF writer: {} lost a glyph during subsetting",
-                        self.entries[index].label
-                    )
-                })?;
-                cmap.pair(new, *ch);
+            for (&ch, glyph) in &mut entry.glyphs {
+                glyph.encoded = Some(Encoded {
+                    cid: cid_for(glyph.id)?,
+                    actual_text: entry.chars.get(&glyph.id) != Some(&ch),
+                });
             }
-            let cmap_bytes = cmap.finish();
-            pdf.stream(unicode, &cmap_bytes).finish();
-
-            self.entries[index].cids = cids;
 
             pdf.type0_font(reference)
                 .base_font(name)
@@ -408,38 +417,4 @@ fn cff_table(sfnt: &[u8]) -> Option<&[u8]> {
         return sfnt.get(offset..offset + length);
     }
     None
-}
-
-pub(super) fn needs_actual_text(entry: &Entry, ch: char) -> bool {
-    entry
-        .glyphs
-        .get(&ch)
-        .is_some_and(|gid| entry.chars.get(gid) != Some(&ch))
-}
-
-pub(super) fn glyph_bytes(entry: &Entry, text: &str) -> Result<Vec<u8>, String> {
-    if entry.courier.is_some() {
-        let mut bytes = Vec::with_capacity(text.len());
-        for ch in text.chars() {
-            if !ch.is_ascii() {
-                return Err(format!(
-                    "PDF writer: {} has no glyph for `{ch}`",
-                    entry.label
-                ));
-            }
-            bytes.push(ch as u8);
-        }
-        return Ok(bytes);
-    }
-    let mut bytes = Vec::with_capacity(text.len() * 2);
-    for ch in text.chars() {
-        let Some(cid) = entry.cids.get(&ch) else {
-            return Err(format!(
-                "PDF writer: {} has no glyph for `{ch}`",
-                entry.label
-            ));
-        };
-        bytes.extend_from_slice(&cid.to_be_bytes());
-    }
-    Ok(bytes)
 }

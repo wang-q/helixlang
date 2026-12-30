@@ -204,3 +204,124 @@ fn horizontal_boxes_keep_signed_advances_and_independent_extents() {
         (2.75, 1. + f64::EPSILON, 0.75)
     );
 }
+
+#[test]
+fn mapped_alphabets_have_matching_metrics_and_outlines() {
+    use helixlang_ir::font::math::{
+        font_and_metric_for_mathematical_alphanumeric, glyph_slot,
+    };
+
+    for code in (0x2100..=0x214F).chain(0x1D400..=0x1D7FF) {
+        let Some((font, slot)) = font_and_metric_for_mathematical_alphanumeric(code)
+        else {
+            continue;
+        };
+        let ch = glyph_slot(font, code);
+        assert_eq!(ch as u32, slot, "{font} U+{code:04X}");
+        let face = font.face().unwrap();
+        assert!(
+            face.glyph_index(ch)
+                .and_then(|id| face.glyph_bounding_box(id))
+                .is_some(),
+            "{font} U+{code:04X}"
+        );
+        let metrics = |cp| {
+            let m = math::metrics::get_char_metrics(font, cp)
+                .unwrap_or_else(|| panic!("missing {font} metrics for U+{cp:04X}"));
+            (m.width, m.height, m.depth, m.italic, m.skew)
+        };
+        assert_eq!(metrics(code), metrics(slot), "{font} U+{code:04X}");
+    }
+}
+
+#[test]
+fn roman_operator_names_advance_without_math_italic_correction() {
+    use helixlang_ir::font::math::FontId;
+
+    for name in ["Var", "diff"] {
+        let nodes = [Node::OperatorName {
+            body: name
+                .chars()
+                .map(|ch| Node::Ord {
+                    glyph: Glyph::new(ch),
+                    mode: Mode::Math,
+                })
+                .collect(),
+            always_handle_sup_sub: false,
+            limits: false,
+        }];
+        let layout =
+            math::prepare(&nodes, Rgba::rgb(0., 0., 0.), MathStyle::Inline).unwrap();
+        let expected: f64 = name
+            .chars()
+            .map(|ch| {
+                math::metrics::get_char_metrics(FontId::MainRegular, ch as u32)
+                    .unwrap()
+                    .width
+            })
+            .sum();
+        assert_eq!(layout.width, expected, "{name}");
+    }
+}
+
+#[test]
+fn explicit_math_alphabets_keep_their_faces_inside_a_font_run() {
+    use helixlang_ir::{MathDraw, font::math::FontId};
+    let nodes = [Node::Font {
+        font: "mathbf".into(),
+        body: Box::new(Node::OrdGroup {
+            body: "L𝔸𝑥𝒜𝟷R"
+                .chars()
+                .map(|ch| Node::Ord {
+                    glyph: Glyph::new(ch),
+                    mode: Mode::Math,
+                })
+                .collect(),
+        }),
+    }];
+    let layout =
+        math::prepare(&nodes, Rgba::rgb(0., 0., 0.), MathStyle::Inline).unwrap();
+    let glyphs: Vec<_> = layout
+        .items
+        .iter()
+        .map(|item| match item {
+            MathDraw::Glyph {
+                font, char_code, ..
+            } => (*font, char::from_u32(*char_code).unwrap()),
+            _ => panic!("expected one glyph per character"),
+        })
+        .collect();
+    assert_eq!(
+        glyphs,
+        [
+            (FontId::MainBold, 'L'),
+            (FontId::AmsRegular, '𝔸'),
+            (FontId::MathItalic, '𝑥'),
+            (FontId::ScriptRegular, '𝒜'),
+            (FontId::TypewriterRegular, '𝟷'),
+            (FontId::MainBold, 'R'),
+        ]
+    );
+}
+
+#[test]
+fn a_zero_height_box_recovers_the_ink_of_a_mathematical_letter() {
+    let smashed = |ch| {
+        let node = Node::Smash {
+            body: Box::new(Node::Ord {
+                glyph: Glyph::new(ch),
+                mode: Mode::Math,
+            }),
+            smash_height: true,
+            smash_depth: true,
+        };
+        math::prepare(&[node], Rgba::rgb(0., 0., 0.), MathStyle::Inline).unwrap()
+    };
+    let ordinary = smashed('f');
+    let italic = smashed('𝑓');
+    assert!(ordinary.height > 0. && ordinary.depth > 0.);
+    assert_eq!(
+        (italic.height, italic.depth),
+        (ordinary.height, ordinary.depth)
+    );
+}

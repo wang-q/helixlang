@@ -1,6 +1,6 @@
 //! Local formula geometry in em, measured right and down from the top left.
 use super::{Cap, Join, MathBox, MathPart, P, PathCmd, Rgba, Stroke};
-use crate::font::math::{FontId, katex_ttf_glyph_char};
+use crate::font::math::{FontId, glyph_slot};
 
 /// The final output of the layout engine: a flat list of drawing commands
 /// with absolute coordinates, ready for platform renderers.
@@ -29,6 +29,7 @@ pub enum MathDraw {
         y: f64,
         scale: f64,
         font: FontId,
+        /// Unicode character after layout, before mapping it to a font slot.
         char_code: u32,
         color: Rgba,
     },
@@ -145,9 +146,153 @@ pub struct Typeset {
     pub parts: Vec<MathPart>,
 }
 
+/// A view of one formula instruction in baseline-relative, y-up logical pixels.
+/// The font stays typed and the path borrows its original contours.
+#[derive(Debug, Clone, Copy)]
+pub enum ProjectedMathPart<'a> {
+    /// A character at its baseline origin and scaled em size.
+    Glyph {
+        at: P,
+        size: f32,
+        font: FontId,
+        /// Character in the drawing, for example `𝑥`.
+        ch: char,
+        /// Character in the font's cmap, for example `x` in Math-Italic.
+        slot: char,
+        color: Rgba,
+    },
+    /// Horizontal rule starting at the left end of its center line.
+    Rule {
+        at: P,
+        width: f32,
+        thickness: f32,
+        dashed: bool,
+        color: Rgba,
+    },
+    /// Filled rectangle with its bottom left corner at `at`.
+    Rect { at: P, size: P, color: Rgba },
+    /// Contours sharing a fill or stroke.
+    Path {
+        cmds: ProjectedMathPath<'a>,
+        fill: bool,
+        width: f32,
+        color: Rgba,
+    },
+}
+
+/// A borrowed formula path projected one command at a time.
+#[derive(Debug, Clone, Copy)]
+pub struct ProjectedMathPath<'a> {
+    commands: &'a [MathPath],
+    x: f64,
+    y: f64,
+    ascent: f32,
+    size: f32,
+}
+
+impl ProjectedMathPath<'_> {
+    /// Project endpoints and control points relative to the formula baseline.
+    pub fn iter(&self) -> impl ExactSizeIterator<Item = PathCmd> + '_ {
+        let at = |x: f64, y: f64| {
+            P::new(
+                (self.x + x) as f32 * self.size,
+                (self.ascent - (self.y + y) as f32) * self.size,
+            )
+        };
+        self.commands.iter().map(move |cmd| match *cmd {
+            MathPath::MoveTo { x, y } => PathCmd::Move(at(x, y)),
+            MathPath::LineTo { x, y } => PathCmd::Line(at(x, y)),
+            MathPath::QuadTo { x1, y1, x, y } => PathCmd::Quad(at(x1, y1), at(x, y)),
+            MathPath::CubicTo {
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => PathCmd::Cubic(at(x1, y1), at(x2, y2), at(x, y)),
+            MathPath::Close => PathCmd::Close,
+        })
+    }
+}
+
+impl From<ProjectedMathPart<'_>> for MathPart {
+    fn from(part: ProjectedMathPart<'_>) -> Self {
+        match part {
+            ProjectedMathPart::Glyph {
+                at,
+                size,
+                font,
+                slot,
+                color,
+                ..
+            } => Self::Glyph {
+                at,
+                size,
+                face: font.as_str().to_owned(),
+                ch: slot,
+                color,
+            },
+            ProjectedMathPart::Rule {
+                at,
+                width,
+                thickness,
+                dashed,
+                color,
+            } => Self::Rule {
+                at,
+                width,
+                thickness,
+                dashed,
+                color,
+            },
+            ProjectedMathPart::Rect { at, size, color } => {
+                Self::Rect { at, size, color }
+            }
+            ProjectedMathPart::Path {
+                cmds,
+                fill,
+                width,
+                color,
+            } => Self::Path {
+                cmds: cmds.iter().collect(),
+                fill,
+                width,
+                color,
+            },
+        }
+    }
+}
+
+impl ProjectedMathPart<'_> {
+    pub(super) fn geometry_is_finite(&self) -> bool {
+        match self {
+            Self::Glyph { at, size, .. } => at.is_finite() && size.is_finite(),
+            Self::Rule {
+                at,
+                width,
+                thickness,
+                ..
+            } => at.is_finite() && width.is_finite() && thickness.is_finite(),
+            Self::Rect { at, size, .. } => at.is_finite() && size.is_finite(),
+            Self::Path { cmds, width, .. } => {
+                width.is_finite()
+                    && cmds.iter().all(|cmd| match cmd {
+                        PathCmd::Move(p) | PathCmd::Line(p) => p.is_finite(),
+                        PathCmd::Quad(a, b) => a.is_finite() && b.is_finite(),
+                        PathCmd::Cubic(a, b, c) => {
+                            a.is_finite() && b.is_finite() && c.is_finite()
+                        }
+                        PathCmd::Close => true,
+                    })
+            }
+        }
+    }
+}
+
 impl MathLayout {
-    /// Project this layout into baseline-relative figure coordinates.
-    pub fn pixels(&self, size: f32) -> impl Iterator<Item = MathPart> + '_ {
+    /// Project without allocating font names or intermediate path buffers.
+    pub fn projected(&self, size: f32) -> impl Iterator<Item = ProjectedMathPart<'_>> {
         // The engine works in em, y down, with the top of the box at y = 0. Our
         // frame is y up with the origin on the baseline.
         let asc = self.height as f32;
@@ -161,11 +306,12 @@ impl MathLayout {
                 font,
                 char_code,
                 color,
-            } => MathPart::Glyph {
+            } => ProjectedMathPart::Glyph {
                 at: P::new(px(*x), up(*y)),
                 size: px(*scale),
-                face: font.as_str().to_owned(),
-                ch: katex_ttf_glyph_char(*font, *char_code),
+                font: *font,
+                ch: char::from_u32(*char_code).unwrap_or(char::REPLACEMENT_CHARACTER),
+                slot: glyph_slot(*font, *char_code),
                 color: *color,
             },
             MathDraw::Line {
@@ -175,7 +321,7 @@ impl MathLayout {
                 thickness,
                 color,
                 dashed,
-            } => MathPart::Rule {
+            } => ProjectedMathPart::Rule {
                 dashed: *dashed,
                 at: P::new(px(*x), up(*y)),
                 width: px(*width),
@@ -188,7 +334,7 @@ impl MathLayout {
                 width,
                 height,
                 color,
-            } => MathPart::Rect {
+            } => ProjectedMathPart::Rect {
                 // Bottom-left: `y` is the top edge, `height` grows downward.
                 at: P::new(px(*x), up(*y + *height)),
                 size: P::new(px(*width), px(*height)),
@@ -200,38 +346,25 @@ impl MathLayout {
                 commands,
                 fill,
                 color,
-            } => {
-                // Path coordinates are relative to `(x, y)`, all in em.
-                let tx = *x;
-                let ty = *y;
-                let at = |qx: f64, qy: f64| P::new(px(tx + qx), up(ty + qy));
-                let mut cmds = Vec::with_capacity(commands.len());
-                for cmd in commands {
-                    cmds.push(match *cmd {
-                        MathPath::MoveTo { x, y } => PathCmd::Move(at(x, y)),
-                        MathPath::LineTo { x, y } => PathCmd::Line(at(x, y)),
-                        MathPath::QuadTo { x1, y1, x, y } => {
-                            PathCmd::Quad(at(x1, y1), at(x, y))
-                        }
-                        MathPath::CubicTo {
-                            x1,
-                            y1,
-                            x2,
-                            y2,
-                            x,
-                            y,
-                        } => PathCmd::Cubic(at(x1, y1), at(x2, y2), at(x, y)),
-                        MathPath::Close => PathCmd::Close,
-                    });
-                }
-                MathPart::Path {
-                    cmds,
-                    fill: *fill,
-                    width: size * MathDraw::OUTLINE_WIDTH,
-                    color: *color,
-                }
-            }
+            } => ProjectedMathPart::Path {
+                cmds: ProjectedMathPath {
+                    commands,
+                    x: *x,
+                    y: *y,
+                    ascent: asc,
+                    size,
+                },
+                fill: *fill,
+                width: size * MathDraw::OUTLINE_WIDTH,
+                color: *color,
+            },
         })
+    }
+
+    /// Return owned parts with face names and font slots. Use
+    /// [`projected`](Self::projected) to also access the original characters.
+    pub fn pixels(&self, size: f32) -> impl Iterator<Item = MathPart> + '_ {
+        self.projected(size).map(MathPart::from)
     }
 
     /// Convert the visible dimensions to logical pixels.

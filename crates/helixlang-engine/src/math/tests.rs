@@ -254,3 +254,45 @@ fn prepared_tex_retains_aliases_and_errors() {
             .contains("position 3")
     );
 }
+
+#[test]
+fn mathematical_letters_use_the_same_skew_and_italic_correction_as_their_glyphs() {
+    for style in [MathStyle::Inline, MathStyle::Display] {
+        for (unicode, ascii) in [
+            (r"\hat{𝑀}", r"\hat{M}"),
+            ("𝐹_i", "F_i"),
+            (r"\hat{\mathit{𝑀𝑀}}", r"\hat{\mathit{MM}}"),
+        ] {
+            let set = |latex| math::typeset(latex, 18., INK, style).unwrap();
+            let (a, b) = (set(unicode), set(ascii));
+            assert_eq!(glyphs(&a.parts), glyphs(&b.parts), "{unicode}");
+            assert_eq!(a.metrics.width, b.metrics.width, "{unicode}");
+        }
+    }
+}
+
+#[test]
+fn literal_double_struck_letters_survive_lowering_and_use_the_ams_outlines() {
+    use crate::ir::{MathDraw, font::math::FontId};
+    let input = "ℂℍℕℙℚℝℤ";
+    let prepared = math::prepare(input, INK, MathStyle::Inline).unwrap();
+    let chars: String = prepared
+        .items
+        .iter()
+        .map(|item| match item {
+            MathDraw::Glyph {
+                font: FontId::AmsRegular,
+                char_code,
+                ..
+            } => char::from_u32(*char_code).unwrap(),
+            _ => panic!("expected an AMS glyph"),
+        })
+        .collect();
+    assert_eq!(chars, input);
+    let explicit =
+        math::typeset(r"\mathbb{CHNPQRZ}", 18., INK, MathStyle::Inline).unwrap();
+    assert_eq!(
+        glyphs(&prepared.typeset(18.).parts),
+        glyphs(&explicit.parts)
+    );
+}

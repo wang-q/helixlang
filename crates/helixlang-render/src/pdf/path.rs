@@ -41,7 +41,7 @@ impl Ctx<'_> {
             );
         };
         let (bounds, heads) =
-            crate::faded_ink(item, &self.fonts.figure_font, Some(path.geometry));
+            crate::faded_ink(item, self.fonts.figure_font, Some(path.geometry));
         let Some(bounds) = bounds else {
             return self.shape_paint(path, style, heads);
         };

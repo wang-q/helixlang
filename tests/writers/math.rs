@@ -187,3 +187,54 @@ fn labelled_arrows_fit_both_rows_with_a_filled_outline() {
         }
     }
 }
+
+#[test]
+fn explicit_alphabets_inside_a_font_command_reach_all_writers() {
+    let compile = |formula| {
+        helixlang::compile(&format!(r"draw math([0,0],q({formula}));")).unwrap()
+    };
+    let styled = compile(r"\mathbf{L𝔸𝑥𝒜𝟷R}");
+    let separate = compile(r"\mathbf{L}𝔸𝑥𝒜𝟷\mathbf{R}");
+    let svg = helixlang::svg::to_svg(&styled);
+    assert_eq!(svg.matches("<path ").count(), 6);
+    assert_eq!(svg, helixlang::svg::to_svg(&separate));
+    assert_eq!(
+        helixlang::pdf::to_pdf(&styled).unwrap(),
+        helixlang::pdf::to_pdf(&separate).unwrap()
+    );
+    #[cfg(feature = "png")]
+    assert_eq!(
+        helixlang::png::to_png(&styled, 2).unwrap(),
+        helixlang::png::to_png(&separate, 2).unwrap()
+    );
+}
+
+#[test]
+fn operator_names_and_font_runs_respect_explicit_math_characters() {
+    for (latex, expected) in [
+        (
+            r"\operatorname{a𝑥𝐀}",
+            ["Main-Regular", "Math-Italic", "Main-Bold"],
+        ),
+        (
+            r"\operatorname{aℝα}",
+            ["Main-Regular", "AMS-Regular", "Math-Italic"],
+        ),
+        (r"\mathbf{aℝC}", ["Main-Bold", "AMS-Regular", "Main-Bold"]),
+    ] {
+        let set = math::typeset(latex, 18., INK, MathStyle::Display).unwrap();
+        let faces: Vec<_> = set
+            .parts
+            .iter()
+            .filter_map(|part| match part {
+                MathPart::Glyph { face, .. } => Some(face.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(faces, expected, "{latex}");
+        let fig = helixlang::compile(&format!(r"draw math([0,0],q({latex}));")).unwrap();
+        helixlang::pdf::to_pdf(&fig).unwrap();
+        #[cfg(feature = "png")]
+        helixlang::png::to_png(&fig, 1).unwrap();
+    }
+}

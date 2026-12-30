@@ -434,7 +434,7 @@ impl Item {
                     && parts.depth.is_finite()
                     && parts.baseline.is_finite()
                     && parts.axis.is_finite()
-                    && parts.pixels(*size).all(|p| p.geometry_is_finite())
+                    && parts.projected(*size).all(|p| p.geometry_is_finite())
             }
             Item::Point { pos, .. } => pos.is_finite(),
             Item::Opacity { opacity, items, .. } => {

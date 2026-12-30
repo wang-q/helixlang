@@ -838,8 +838,10 @@ $ cargo test --no-default-features --example grouped
 
 手工构造 `Item::Math` 时，`parts` 从 `Vec<MathPart>` 改为 [`ir::MathLayout`](spec/ir.md#文字和公式)。
 用 `let parts = math::prepare(latex, color, style)?.layout;` 取得列表，再用 `parts.metrics(size)` 计算字盒。
-改字号时一同更新字盒和图稿边界。原来遍历部件的代码改用 `parts.pixels(size)`，
-匹配 `MathPart::Rule` 时处理新增的 `dashed` 字段。只取像素部件仍可调用 `math::typeset`。
+改字号时一同更新字盒和图稿边界。写出端可遍历 [`parts.projected(size)`](spec/ir.md#文字和公式)，
+用 `ProjectedMathPart::Glyph` 的 `font` 和 `slot` 查轮廓，用 `ch` 取字符。
+要保留独立的部件，用 `parts.pixels(size)`，匹配 `MathPart::Rule` 时处理 `dashed` 字段。
+只取像素部件仍可调用 `math::typeset`。
 单独写 SVG 片段用 `math::prepare` 返回值的 `fragment(size)`，已有列表可直接交给 `svg::formula_fragment`。
 
 没有图元贡献范围时返回 `None`。行间的空行影响后续基线位置。缺字时预量沿用字体的估宽规则，

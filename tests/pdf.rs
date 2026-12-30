@@ -802,6 +802,10 @@ fn characters_sharing_a_glyph_remain_drawable_and_distinct_text() {
     for (source, replacement) in [
         (r#"draw text([0,0],"AB");"#, "AB"),
         (r#"draw text([0,0],"A"); draw text([20,0],"B");"#, "A"),
+        (
+            r#"draw text([0,0],"A"); draw text([20,0],"B"); draw text([40,0],"A");"#,
+            "B",
+        ),
     ] {
         let fig = compile_with_font(source, &Vars::new(), &font).unwrap();
         let out = pdf::to_pdf(&fig).expect("共用字形的两个字符都应可写出");
@@ -812,4 +816,70 @@ fn characters_sharing_a_glyph_remain_drawable_and_distinct_text() {
         );
         assert!(text.contains("BDC") && text.contains("EMC"));
     }
+}
+
+#[test]
+fn repeated_formula_faces_share_subsets_and_keep_first_use_order() {
+    let source = "draw math([0,0],'xxx+1');
+                  draw text([0,20],'x');
+                  draw math([0,40],'x+111');";
+    let pdf = bytes(source);
+    assert_eq!(pdf, bytes(source));
+    let text = String::from_utf8_lossy(&pdf);
+    assert_eq!(text.matches("/Subtype /Type0").count(), 3);
+    let mut faces: Vec<_> = text
+        .lines()
+        .filter(|line| line.ends_with(" Tf"))
+        .map(|line| line.split_whitespace().next().unwrap())
+        .collect();
+    faces.dedup();
+    assert_eq!(faces, ["/F1", "/F2", "/F3", "/F1", "/F2"]);
+}
+
+#[test]
+fn missing_math_face_and_missing_glyph_have_distinct_errors() {
+    for (font, expected) in [
+        (
+            helixlang::MathFont::CjkRegular,
+            "PDF writer: math font `CJK-Regular` not found",
+        ),
+        (
+            helixlang::MathFont::MathItalic,
+            "PDF writer: the math font `Math-Italic` has no glyph for `汉` (U+6C49)",
+        ),
+    ] {
+        let mut fig = figure("draw math([0,0],'x');");
+        let Item::Math { parts, .. } = &mut fig.items[0] else {
+            panic!()
+        };
+        let MathDraw::Glyph {
+            font: id,
+            char_code,
+            ..
+        } = &mut parts.items[0]
+        else {
+            panic!()
+        };
+        *id = font;
+        *char_code = '汉' as u32;
+        assert_eq!(pdf::to_pdf(&fig).unwrap_err(), expected);
+    }
+}
+
+#[test]
+fn mathematical_letters_and_digits_keep_their_unicode_in_pdf() {
+    let mut fig = figure("draw math([0,0],'𝐀+𝑥+𝟶+ℝ');");
+    let Item::Math { latex, .. } = &mut fig.items[0] else {
+        panic!()
+    };
+    latex.clear();
+    let pdf = pdf::to_pdf(&fig).unwrap();
+    let text = String::from_utf8_lossy(&pdf);
+    for code in ["D835DC00", "D835DC65", "D835DFF6", "211D"] {
+        assert!(
+            text.contains(&format!("> <{code}>")),
+            "missing Unicode mapping for {code}"
+        );
+    }
+    assert!(!text.contains("/ActualText"));
 }

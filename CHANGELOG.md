@@ -2,6 +2,13 @@
 
 ## Unreleased - ReleaseDate
 
+- Preserve Unicode math letters and digits in [PDF text](docs/spec/rendering.md#pdf-字体与文字),
+  including characters that share a glyph across pages. Use their own faces
+  for styled runs, operator names, accents and subscripts.
+- Reuse parsed faces when building [PDF font subsets](docs/ARCHITECTURE.md#字体资源与数学度量).
+  `MathLayout::projected(size)` exposes characters and font slots separately
+  and borrows formula paths. The owned `pixels(size)` API remains available.
+
 - Group [text and formula fonts](docs/ARCHITECTURE.md#字体资源与数学度量)
   under `helixlang_ir::font`. Keep `math_font` as an alias and separate
   TeX layout constants and character metrics in `helixlang-math`.

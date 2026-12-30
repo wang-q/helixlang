@@ -1,4 +1,4 @@
-// From docs/spec/text.md:225 (standalone specification example)
+// From docs/spec/text.md:229 (standalone specification example)
 // tools/selftest.mjs checks compilation only. There is no golden SVG.
 options(fill="accent") as @place;   // 库所：浅色的圆
 options(fill="hot") as @trans;      // 变迁：深色的方块

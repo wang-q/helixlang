@@ -1,6 +1,5 @@
 use super::Ctx;
-use super::font::{glyph_bytes, needs_actual_text};
-use crate::ir::{Item, MathDraw, MathPart, P, PathCmd};
+use crate::ir::{Item, MathDraw, P, PathCmd, ProjectedMathPart};
 use pdf_writer::Finish;
 use pdf_writer::{Name, Str, TextStr};
 
@@ -32,10 +31,7 @@ impl Ctx<'_> {
             .index_of(face, cut)
             .ok_or_else(|| "PDF writer: no font for this text".to_string())?;
         let entry = &self.fonts.entries[index];
-        if entry.chars.is_empty() {
-            return Err("PDF writer: no font for this text".to_string());
-        }
-        let placed = item.text_placement(&self.fonts.figure_font).unwrap();
+        let placed = item.text_placement(self.fonts.figure_font).unwrap();
         let (bx, by) = self.xy(placed.origin)?;
         let (px, py) = self.xy(placed.center)?;
         let matrix = if rotate == 0.0 {
@@ -55,11 +51,7 @@ impl Ctx<'_> {
                 py + sin * dx + cos * dy,
             ]
         };
-        let glyphs = glyph_bytes(entry, text)?;
-        if glyphs.is_empty() {
-            return Ok(());
-        }
-        let replacement = text.chars().any(|ch| needs_actual_text(entry, ch));
+        let (glyphs, replacement) = entry.encode_text(text)?;
         self.alpha(colour.a, 1.0)?;
         self.fill_colour(colour)?;
         if replacement {
@@ -96,48 +88,49 @@ impl Ctx<'_> {
             return Ok(());
         }
         let left = pos.x;
-        for part in parts.pixels(size) {
+        for part in parts.projected(size) {
             match &part {
-                MathPart::Glyph {
+                ProjectedMathPart::Glyph {
                     at,
                     size: glyph_size,
-                    face,
+                    font,
                     ch,
                     color,
+                    ..
                 } => {
                     if *glyph_size <= 0.0 {
                         continue;
                     }
-                    let Some(index) = self.fonts.math_index(face) else {
-                        return Err(format!("PDF writer: math font `{face}` not found"));
+                    let Some(index) = self.fonts.math_index(*font) else {
+                        return Err(format!("PDF writer: math font `{font}` not found"));
                     };
                     let entry = &self.fonts.entries[index];
-                    let cid = entry.cids.get(ch).copied().ok_or_else(|| {
-                        format!("PDF writer: math font `{face}` has no glyph for `{ch}`")
+                    let glyph = entry.encode(*ch).ok_or_else(|| {
+                        format!("PDF writer: math font `{font}` has no glyph for `{ch}`")
                     })?;
-                    let replacement = needs_actual_text(entry, *ch);
                     let (x, y) = self.xy(P::new(left + at.x, pos.y + at.y))?;
                     self.alpha(color.a, 1.0)?;
                     self.fill_colour(*color)?;
-                    if replacement {
+                    if glyph.actual_text {
                         let mut mark = self
                             .content
                             .begin_marked_content_with_properties(Name(b"Span"));
-                        mark.properties().actual_text(TextStr(&ch.to_string()));
+                        mark.properties()
+                            .actual_text(TextStr(ch.encode_utf8(&mut [0; 4])));
                         mark.finish();
                     }
                     self.content.begin_text();
                     self.content
                         .set_font(Name(entry.name.as_bytes()), *glyph_size);
                     self.content.set_text_matrix([1.0, 0.0, 0.0, 1.0, x, y]);
-                    let cid_bytes = cid.to_be_bytes();
+                    let cid_bytes = glyph.cid.to_be_bytes();
                     self.content.show(Str(&cid_bytes));
                     self.content.end_text();
-                    if replacement {
+                    if glyph.actual_text {
                         self.content.end_marked_content();
                     }
                 }
-                MathPart::Rule {
+                ProjectedMathPart::Rule {
                     at,
                     width,
                     thickness,
@@ -170,12 +163,12 @@ impl Ctx<'_> {
                     let max = P::new(min.x + width, min.y + thickness);
                     self.rectangle(min, max, *color)?;
                 }
-                MathPart::Rect { at, size, color } => {
+                ProjectedMathPart::Rect { at, size, color } => {
                     let min = P::new(left + at.x, pos.y + at.y);
                     let max = P::new(min.x + size.x, min.y + size.y);
                     self.rectangle(min, max, *color)?;
                 }
-                MathPart::Path {
+                ProjectedMathPart::Path {
                     cmds,
                     fill,
                     width,
@@ -183,8 +176,8 @@ impl Ctx<'_> {
                 } => {
                     let mut current = P::new(0.0, 0.0);
                     let mut subpath_start = None;
-                    for cmd in cmds {
-                        match *cmd {
+                    for cmd in cmds.iter() {
+                        match cmd {
                             PathCmd::Move(p) => {
                                 let (x, y) = self.xy(P::new(left + p.x, pos.y + p.y))?;
                                 self.content.move_to(x, y);

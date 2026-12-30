@@ -175,9 +175,14 @@ Style {
 - `Rect` 从矩形左上角起算。`Path` 的指令相对于给定的起点，支持
   `MoveTo`、`LineTo`、`QuadTo`、`CubicTo` 和 `Close`。同一条指令内的子路径一起按非零规则填充。描边宽度为 0.04 em，使用圆头和圆角。
 
-`parts.pixels(size)` 按次序返回 [`MathPart`](../../crates/helixlang-ir/src/math.rs)，
-原点在公式基线左端，纵坐标向上，单位为逻辑像素。`Glyph.ch` 已按对应字体完成私有码映射，
-`Line` 对应 `Rule`，矩形改从左下角起算。有限的越界颜色通道取 0 到 1 中最近的端点。
+`parts.projected(size)` 按次序返回 [`ProjectedMathPart`](../../crates/helixlang-ir/src/formula.rs)。
+原点在公式基线左端，纵坐标向上，单位为逻辑像素。`Line` 对应 `Rule`，矩形改从左下角起算。
+`Path.cmds.iter()` 逐条换算路径端点与控制点。有限的越界颜色通道取 0 到 1 中最近的端点。
+
+`Glyph.font` 标识字面，`ch` 保存排版后的字符，`slot` 是查找字形用的字符。
+例如 `𝑥` 在 `Math-Italic` 中查 `x`，因此 `ch` 是 `𝑥`，`slot` 是 `x`。
+要单独保存绘制部件，用 `parts.pixels(size)` 取得 [`MathPart`](../../crates/helixlang-ir/src/math.rs)。
+它的 `Glyph.face` 是字面名称，`Glyph.ch` 对应上面的 `slot`，`Path.cmds` 是换算后的数组。
 
 ## 路径几何
 
