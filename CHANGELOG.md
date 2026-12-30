@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Prepare project inputs in the [HXS front end](docs/design/30-program-inputs.md)
+  and share coordinate calculations through geometry. Clear the previous
+  work report even when a project entry or input row fails validation.
+
 - Build the [HXS front end](docs/design/29-frontend-boundary.md) independently
   of `helixlang-figure`. Share linear axis calculations through
   `helixlang-geometry` and preserve existing axis and binding APIs.

@@ -2,7 +2,7 @@
 
 use crate::ast::{Coord, Diag, Key, Leg, Value, nearest};
 use crate::compile::{Carry, Compiler, fmt_num};
-use crate::coordinates::{along, foot, polar};
+use crate::geom::coordinates::{along, foot, polar};
 use crate::ir::{Item, P, Place, Seg, Style};
 use crate::shape::{ANCHORS, Shape};
 use crate::{ast, geom};

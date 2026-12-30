@@ -32,7 +32,7 @@
 
 单源码入口用 `Drawing::import_start` 检查开头的两个记号 `import` 和 `(`，遇到导入时由
 [`imports::standalone`](../crates/helixlang-syntax/src/syntax/parse/imports.rs)加载内置库。
-[多文件入口](../crates/helixlang-engine/src/compile/files.rs)先读取导入声明，项目文件由文件表或加载器提供。
+[多文件入口](../crates/helixlang-syntax/src/frontend.rs)先读取导入声明，项目文件由文件表或加载器提供。
 没有导入声明时，两种入口都用 `Drawing::run_plain` 读取整份图稿。
 
 有导入时，`imports::evaluate` 检查输入名和依赖，用 `entry_program` 尝试将导入声明之后的正文读成完整表达式程序。
@@ -128,7 +128,7 @@
 `coordinates::point` 检查记录形状和实参，包括从宿主传入的记录。`coordinates::points` 先识别
 单个操作记录，再识别点列。文本只作为名字使用。名为 `a` 的图形可以在语句中写成 `"a"`，
 或在前面写 `"a" as @p;`，在点的位置引用 `@p`。数值点与延后解析的点共用
-`crates/helixlang-syntax/src/coordinates.rs` 中的几何计算。各函数含义见[规范 §2.1](HELIXLANG.md#21-总体形状)。
+`crates/helixlang-geometry/src/geom/coordinates.rs` 中的几何计算。各函数含义见[规范 §2.1](HELIXLANG.md#21-总体形状)。
 
 `graphic/paths.rs` 将 `line`、`spline` 和 `curve` 的点数组展开，保留单个点与走法。
 `line(@a,hv(@b),sine(@c))` 的两个走法各带一个终点，生成 `ast::Leg` 与坐标。

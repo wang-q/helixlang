@@ -7,6 +7,7 @@
 //!
 //! All coordinates use the y-up IR convention. Writers handle any axis flip.
 
+pub mod coordinates;
 pub mod meet;
 pub use helixlang_ir::{ARROW_HEAD_HALF, head_len};
 

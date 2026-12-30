@@ -95,7 +95,7 @@ Rust 调用方可用 `Var::Record` 和 `Var::Records` 表示一行和多行。�
 嵌入源码后，桌面只需发布一个可执行文件。桌面程序和 WASM 共用同一份实现，修改函数后重新构建即可。
 运行时不按工作目录、安装位置或环境变量搜索标准库。只有显式导入的库及其依赖参与求值。
 
-HelixExpr 将导入者和解码后的路径交给 HelixLang。宿主先按有无 `/` 选择来源，再归一化[项目路径](../crates/helixlang-engine/src/compile/files.rs)。
+HelixExpr 将导入者和解码后的路径交给 HelixLang。宿主先按有无 `/` 选择来源，再归一化[项目路径](../crates/helixlang-syntax/src/syntax/parse/imports.rs)。
 若先消去 `./`，就无法区分 `plot.hxs` 和 `./plot.hxs`。若两种来源互相补缺，放入本地文件或升级编译器都可能改变原图选用的函数。
 内置入口的标识是 `std:plot.hxs`。它导入的 `./geom/marks.hxs` 从内置源码中读取，标识为 `std:geom/marks.hxs`。
 项目文件名中不能有冒号，两种来源可以共用一张依赖图。
@@ -265,13 +265,15 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 [编译入口](../src/compile/mod.rs)把宿主输入、求值额度和根包是否支持 PNG 传给编译包。
 命令行入口在 [`src/bin/hxs.rs`](../src/bin/hxs.rs)，图表接口在 [`src/chart.rs`](../src/chart.rs)，直接按数据分箱的终端图表在 [`src/render/terminal.rs`](../src/render/terminal.rs)。
 
+[前端](design/30-program-inputs.md)检查宿主输入，读取项目文件并求值。编译包接收语句和源码行表，多文件调用还取得规范化后的入口文件名，供布局诊断使用。
+
 下面的语法目录在 [HXS 语法包](../crates/helixlang-syntax/)中，编译目录在[编译包](../crates/helixlang-engine/)中。
 `src/syntax/vars/` 将宿主输入转换为表达式值。HelixExpr 对整份图稿分词，识别字符串和注释。
 `src/syntax/parse/` 的 `tokens.rs` 在这些记号上标出绘图分隔符和分组位置。
 `drawing.rs` 记录绑定的可见范围、每次循环的输入和原文位置。
 `drawing.rs` 展开 `each`，`grammar.rs` 读取其余指令，`slots.rs` 读取指令参数，`eval.rs` 调用 `helixlang::expr` 并提供绘图函数。
 `graphic/` 负责构造图元、应用选项和把 `draw` 的结果转换为 `ast::Stmt`。
-`coordinates.rs` 将表达式值转换为坐标，解析器和编译器共用[路径取点与坐标运算](../crates/helixlang-syntax/src/coordinates.rs)。
+`coordinates.rs` 将表达式值转换为坐标，解析器和编译器共用[路径取点与坐标运算](../crates/helixlang-geometry/src/geom/coordinates.rs)。
 间距和诊断分别在 `spacing.rs` 与 `diagnostic.rs`，调用位置映射在 `graphic/source.rs`。
 
 `src/compile/mod.rs` 按顺序调用 `declare`、`collect`、`emit_all`，收齐裁切范围后求画框。

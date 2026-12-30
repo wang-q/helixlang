@@ -102,17 +102,6 @@ impl Options<'_> {
         headers: &[&str],
         row: &[crate::expr::Value],
     ) -> Result<Execution, Vec<Diag>> {
-        if row.len() != headers.len() + 1 {
-            return Err(vec![Diag {
-                line: 1,
-                col: 1,
-                msg: format!(
-                    "Expected the original row and {} fields, got {} values 'Arity'",
-                    headers.len(),
-                    row.len()
-                ),
-            }]);
-        }
         let font = Font::builtin();
         let row = parse::InputRow {
             headers,
@@ -138,18 +127,17 @@ impl Options<'_> {
         font: &Font,
         row: Option<parse::InputRow<'_>>,
     ) -> Result<Execution, Vec<Diag>> {
-        let Self {
-            limit,
-            mut profile,
-            png_enabled,
-            raster_scatter,
-        } = self;
-        if let Some(p) = profile.as_deref_mut() {
-            *p = parse::WorkProfile::default();
-        }
-        let program = parse::with_work(src, vars, font, limit, profile, row)?;
-        compile_stmts(program, vars, font, false, png_enabled, raster_scatter)
-            .map(|(execution, _)| execution)
+        let program = parse::Frontend::new(vars, font, self.limit, self.profile)
+            .source(src, row)?;
+        compile_stmts(
+            program,
+            vars,
+            font,
+            false,
+            self.png_enabled,
+            self.raster_scatter,
+        )
+        .map(|(execution, _)| execution)
     }
 }
 

@@ -1,22 +1,11 @@
-//! Project-relative source names and per-compilation file loading.
+//! Compile prepared project statements and attach the entry name to layout errors.
 use super::{SourceMappedFigure, compile_stmts};
 use crate::{
-    Diag, Font, Vars,
-    parse::imports::{self, normalize},
+    Font, Vars,
+    parse::{Frontend, Program},
 };
-pub use imports::FileDiag;
+pub use helixlang_syntax::compiler::FileDiag;
 use std::collections::BTreeMap;
-
-fn invalid(file: &str, msg: String) -> Vec<FileDiag> {
-    vec![FileDiag {
-        file: file.into(),
-        diag: Diag {
-            line: 1,
-            col: 1,
-            msg,
-        },
-    }]
-}
 
 impl super::Options<'_> {
     /// Compile a virtual project using the embedded libraries for bare imports.
@@ -27,33 +16,9 @@ impl super::Options<'_> {
         vars: &Vars,
         font: &Font,
     ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
-        let entry = normalize("", entry).map_err(|msg| invalid(entry, msg))?;
-        let mut sources = BTreeMap::new();
-        for (name, source) in files {
-            let id = normalize("", name).map_err(|msg| invalid(name, msg))?;
-            if let Some((previous, _)) = sources.insert(id, (name, source)) {
-                return Err(invalid(
-                    name,
-                    format!("Duplicate project files: {previous} and {name}"),
-                ));
-            }
-        }
-        let (_, text) = sources
-            .get(&entry)
-            .ok_or_else(|| invalid(&entry, "Missing entry".into()))?;
-        self.compile_with_loader(
-            &entry,
-            text,
-            vars,
-            font,
-            |id| Ok(id.into()),
-            |id| {
-                sources
-                    .get(id)
-                    .map(|(_, s)| (*s).clone())
-                    .ok_or_else(|| format!("Missing file {id}"))
-            },
-        )
+        let input =
+            Frontend::new(vars, font, self.limit, self.profile).files(entry, files)?;
+        compile_project(input, vars, font, self.png_enabled, self.raster_scatter)
     }
 
     /// Apply the same output and work settings to the entry and its imports.
@@ -66,35 +31,21 @@ impl super::Options<'_> {
         resolve: impl FnMut(&str) -> Result<String, String>,
         read: impl FnMut(&str) -> Result<String, String>,
     ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
-        let Self {
-            limit,
-            mut profile,
-            png_enabled,
-            raster_scatter,
-        } = self;
-        if let Some(p) = profile.as_deref_mut() {
-            *p = crate::WorkProfile::default();
-        }
-        let entry = normalize("", entry).map_err(|msg| invalid(entry, msg))?;
-        let wrap = |errors: Vec<Diag>| {
-            errors
-                .into_iter()
-                .map(|diag| FileDiag {
-                    file: entry.clone(),
-                    diag,
-                })
-                .collect::<Vec<_>>()
-        };
-        let graph = imports::load(&entry, text, resolve, read)?;
-        let program = if graph.entry().declarations.is_empty() {
-            crate::parse::with_work(text, vars, font, limit, profile, None)
-                .map_err(wrap)?
-        } else {
-            imports::prepare(&graph, vars, font, limit, profile)?
-        };
-        let (execution, origins) =
-            compile_stmts(program, vars, font, true, png_enabled, raster_scatter)
-                .map_err(wrap)?;
-        Ok(SourceMappedFigure { execution, origins })
+        let input = Frontend::new(vars, font, self.limit, self.profile)
+            .with_loader(entry, text, resolve, read)?;
+        compile_project(input, vars, font, self.png_enabled, self.raster_scatter)
     }
+}
+
+fn compile_project(
+    (entry, program): (String, Program),
+    vars: &Vars,
+    font: &Font,
+    png_enabled: bool,
+    raster_scatter: Option<std::num::NonZeroU32>,
+) -> Result<SourceMappedFigure, Vec<FileDiag>> {
+    let (execution, origins) =
+        compile_stmts(program, vars, font, true, png_enabled, raster_scatter)
+            .map_err(|errors| FileDiag::in_file(&entry, errors))?;
+    Ok(SourceMappedFigure { execution, origins })
 }

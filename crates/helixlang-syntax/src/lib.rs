@@ -1,6 +1,7 @@
 //! Parse drawing statements and evaluate HXS expressions and library imports.
 pub mod chart;
-pub mod coordinates;
+pub use helixlang_geometry::geom::coordinates;
+mod frontend;
 mod names;
 mod syntax;
 pub mod table;
@@ -18,6 +19,8 @@ use vars::{Var, Vars};
 
 /// Inputs and source maps used when compiling a parsed drawing.
 pub mod compiler {
+    pub use crate::frontend::Frontend;
+    pub use crate::parse::imports::FileDiag;
     pub use crate::parse::{
         InputRow, MAX_COPIES, Picture, Pictures, Program, SourceLine, imports, ink,
         picture_body, prepare, project, symbol, with_work,

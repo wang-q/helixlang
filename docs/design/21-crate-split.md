@@ -93,8 +93,8 @@ helixlang ─────→ helixlang-engine
 路径算法又要读写 `Item` 和 `Seg`。把 `ir/` 单独搬出去会产生反向依赖。图元包把这些类型和算法放在一起，
 只直接依赖已有的 `helixexpr` 和 `ttf-parser`。先保留 HelixExpr 的现有特性和绑定类型。
 
-1. [坐标计算](../../crates/helixlang-syntax/src/coordinates.rs)里的 `along` 读取 `ast::Step`。
-   这一小组函数只供语法求值和编译定位使用，留给编译包。其余几何代码不需要认识 AST。
+1. [坐标计算](../../crates/helixlang-geometry/src/geom/coordinates.rs)里的 `along` 读取 `ast::Step`。
+   后来将 `Step` 和计算一起移入几何包，[语法包保留原类型路径](30-program-inputs.md)。
 2. [分层构图](../../crates/helixlang-figure/src/geom.rs)调用 `figure_of`。
    将 `figure_of`、`figure_of_with` 和[边界量算](../../crates/helixlang-geometry/src/bounds.rs)中只读图元和字体的部分一起移入图元包。
    包括 `bounds_of`、`item_bounds`、描边轮廓、`Measure`、`anchor_span` 和旋转矩形的计算。

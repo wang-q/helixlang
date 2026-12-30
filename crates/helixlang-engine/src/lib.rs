@@ -1,7 +1,7 @@
 //! Compile HXS into resolved figures without linking output writers.
 //! The standalone entry points reject requests for raster scatter.
 
-use helixlang_syntax::{chart, coordinates};
+use helixlang_syntax::chart;
 mod compile;
 mod data;
 pub mod tree;
@@ -17,7 +17,10 @@ pub use helixlang_figure::{font, geom, ir, mark, palette, runs, shape, tips, uni
 pub use helixlang_syntax::table;
 pub use helixlang_syntax::{ast, vars};
 pub mod parse {
-    pub(crate) use helixlang_syntax::compiler::*;
+    pub(crate) use helixlang_syntax::compiler::{
+        Frontend, InputRow, MAX_COPIES, Pictures, Program, SourceLine, ink,
+        picture_body, prepare, project, symbol,
+    };
     pub use helixlang_syntax::parse::{SiteWork, WorkProfile, parse_subset, parse_with};
 }
 pub mod math;

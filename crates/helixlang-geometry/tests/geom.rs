@@ -679,3 +679,20 @@ fn a_rotated_formula_uses_its_baseline_pivot_even_at_large_offsets() {
     // gives a left edge three units from the pivot, not two.
     assert!(close(b.min.x, -2., TOL) && close(b.max.x, 3., TOL), "{b:?}");
 }
+
+#[test]
+fn coordinate_steps_distinguish_lengths_from_fractions() {
+    use geom::coordinates::{Step, along, foot, polar};
+    let p = P::new(1., 2.);
+    let q = P::new(4., 6.);
+    assert_eq!(along(p, q, Step::Length(5.), None), Some(q));
+    assert_eq!(along(p, p, Step::Length(1.), None), None);
+    assert_eq!(along(p, p, Step::Part(0.5), None), Some(p));
+    assert_eq!(
+        along(P::new(f32::MAX, 0.), q, Step::Part(1.), None),
+        Some(q)
+    );
+    assert_eq!(foot(p, q, p), None);
+    assert_eq!(foot(p, q, P::new(2., 2.)), Some(P::new(4., 2.)));
+    assert!(close_p(polar(90., 2.), P::new(0., 2.), TOL));
+}

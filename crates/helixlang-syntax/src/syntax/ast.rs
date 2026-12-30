@@ -214,14 +214,7 @@ pub enum Op {
     },
 }
 
-/// Distance along a ray, selected by `lerp` or `toward`.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Step {
-    /// The fraction in `lerp`. Values outside `0..=1` extend the segment.
-    Part(f32),
-    /// The distance in logical pixels in `toward`.
-    Length(f32),
-}
+pub use crate::coordinates::Step;
 
 /// A drawing option lowered from a HelixExpr value.
 #[derive(Clone, Debug, PartialEq)]
