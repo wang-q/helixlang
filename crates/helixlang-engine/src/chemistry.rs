@@ -1,11 +1,11 @@
 //! Reuse native chemistry labels in bond experiments.
 
-use chem::{Formula, Part, formula_tex, tex};
+use chem::{Formula, Part};
 use helixlang_syntax::chem;
 
 #[cfg(test)]
 use crate::ir::MathPart;
-use crate::{MathStyle, ir::Rgba, math};
+use crate::{MathStyle, ir::Rgba, math::chemical};
 use std::ops::Range;
 
 #[test]
@@ -34,7 +34,7 @@ fn labels_keep_the_selected_element_in_both_orders() {
             .unwrap()
             .1;
         println!("{source} {symbol} {x:.3}");
-        let rendered = typeset(&formula_tex(&formula));
+        let rendered = typeset(formula.source(), formula.parts());
         let anchors: Vec<_> = rendered
             .parts
             .iter()
@@ -68,30 +68,30 @@ fn malformed_labels_point_to_the_offending_byte() {
     }
 }
 
-fn parse(s: &str) -> Result<Formula<'_>, usize> {
+fn parse(s: &str) -> Result<Formula, usize> {
     chem::parse(s).map_err(|(at, _)| at)
 }
 
-fn typeset(s: &str) -> math::Typeset {
-    math::typeset(s, 24., Rgba::rgb(0., 0., 0.), MathStyle::Display).unwrap()
+fn typeset(source: &str, parts: &[Part]) -> helixlang_math::Typeset {
+    helixlang_math::typeset(
+        &chemical::nodes(source, parts),
+        24.,
+        Rgba::rgb(0., 0., 0.),
+        MathStyle::Display,
+    )
+    .unwrap()
 }
 
 fn measure(f: &Formula) -> Vec<(Range<usize>, f32)> {
     let mut x = 0.;
     let mut result = Vec::new();
-    for part in &f.parts {
-        let piece = typeset(&tex(f, part));
-        if let Part::Element(span, isotope) = part {
-            // The symbol finishes the piece, including when a nuclide precedes it.
-            let symbol = &f.source[span.clone()];
-            let width = if isotope.is_none() {
-                piece.metrics.width
-            } else {
-                typeset(&format!(r"\mathrm{{{symbol}}}")).metrics.width
-            };
-            result.push((span.clone(), x + (piece.metrics.width - width)));
+    for part in f.parts() {
+        if let Part::Element(span) = part {
+            result.push((span.clone(), x));
         }
-        x += piece.metrics.width;
+        x += typeset(f.source(), std::slice::from_ref(part))
+            .metrics
+            .width;
     }
     result
 }
@@ -103,10 +103,11 @@ fn reaction_uses_the_same_labels() {
         "2H2 + O2 -> 2H2O",
         "CH3COOH + NaOH -> CH3COONa + H2O",
     ] {
-        assert!(!typeset(&chem::latex(s).unwrap()).parts.is_empty());
+        let f = chem::equation(s).unwrap();
+        assert!(!typeset(f.source(), f.parts()).parts.is_empty());
     }
     let bad = "H2 + O2 -> 2Ca(OH2";
-    assert_eq!(chem::latex(bad).unwrap_err().0, bad.find('(').unwrap());
+    assert_eq!(chem::equation(bad).unwrap_err().0, bad.find('(').unwrap());
 }
 
 #[test]

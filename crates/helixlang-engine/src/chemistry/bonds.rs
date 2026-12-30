@@ -1,6 +1,6 @@
 //! Connect labels by the source position of an element, in logical pixels.
 
-use super::{formula_tex, measure, parse, typeset};
+use super::{measure, parse, typeset};
 use crate::{MathBox, P, ShapeKind};
 use std::collections::BTreeSet;
 use std::fmt::Write;
@@ -70,10 +70,10 @@ fn bare(center: P) -> Site {
 fn label(source: &str, offset: usize, center: P) -> Result<Site, &'static str> {
     let f = parse(source).map_err(|_| "Invalid formula")?;
     let index = f
-        .parts
+        .parts()
         .iter()
         .filter_map(|p| match p {
-            super::Part::Element(span, _) => Some(span.start),
+            super::Part::Element(span) => Some(span.start),
             _ => None,
         })
         .position(|start| start == offset)
@@ -85,7 +85,7 @@ fn place(f: &super::Formula, index: usize, center: P) -> Option<Site> {
     let mut centers: Vec<_> = measure(f)
         .into_iter()
         .map(|(span, left)| {
-            let m = typeset(&format!(r"\mathrm{{{}}}", &f.source[span])).metrics;
+            let m = typeset(f.source(), &[super::Part::Element(span)]).metrics;
             P::new(left + m.width / 2., (m.ascent - m.descent) / 2.)
         })
         .collect();
@@ -94,13 +94,12 @@ fn place(f: &super::Formula, index: usize, center: P) -> Option<Site> {
     for c in &mut centers {
         *c = c.shifted(origin.x, origin.y);
     }
-    let tex = formula_tex(f);
-    let bounds = typeset(&tex).metrics;
+    let bounds = typeset(f.source(), f.parts()).metrics;
     Some(Site {
         centers,
         center,
         origin,
-        label: Some((tex, bounds)),
+        label: Some((f.source().to_owned(), bounds)),
     })
 }
 
@@ -189,9 +188,9 @@ fn line(hxs: &mut String, a: P, b: P, caps: &str) {
 }
 fn labels(hxs: &mut String, sites: &[Site]) {
     for site in sites {
-        if let Some((tex, _)) = &site.label {
+        if let Some((source, _)) = &site.label {
             let P { x, y } = site.origin;
-            writeln!(hxs,r##"draw math([{x:.5},{y:.5}],{tex:?}, anchor="base_west", size=24, color="#112c40");"##).unwrap();
+            writeln!(hxs,r##"draw chem([{x:.5},{y:.5}],{source:?}, anchor="base_west", size=24, color="#112c40");"##).unwrap();
         }
     }
 }

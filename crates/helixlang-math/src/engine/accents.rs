@@ -563,7 +563,7 @@ pub(super) fn layout_horiz_brace(
 // ============================================================================
 
 pub(super) fn layout_xarrow(
-    label: &str,
+    kind: crate::node::Arrow,
     body: &Node,
     below: Option<&Node>,
     options: &LayoutOptions,
@@ -587,7 +587,7 @@ pub(super) fn layout_xarrow(
         .unwrap_or(0.0);
 
     // Allow half an em of padding on each side in the label's own style.
-    let contour = crate::contours::stretch(label).expect("validated arrow contour");
+    let contour = crate::contours::arrow(kind);
     let upper_w = body_w + sup_ratio;
     let lower_w = if below_box.is_some() {
         below_w + sub_ratio

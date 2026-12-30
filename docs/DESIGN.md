@@ -479,10 +479,11 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 由[字体脚本](../tools/make_font_subset.py)生成，许可随[字体文件](../crates/helixlang-ir/assets/fonts/)保存。
 
 [公式引擎](../crates/helixlang-math/src/lib.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
-外部字号、颜色和诊断仍由宿主处理。嵌入 SVG 时优先读 `viewBox` 的四个数，
-无法取得有效范围时用布局的宽、高、深。缩放误差与斜体裁切见[公式的 SVG 写出](spec/rendering.md#公式和图案)。
+外部字号、颜色和诊断仍由宿主处理。公式用[排版结果](spec/ir.md#文字和公式)直接量出字盒，
+各格式共用同一份字形位置。斜体伸出字盒的处理见[公式的 SVG 写出](spec/rendering.md#公式和图案)。
 
-[`chem`](HELIXLANG.md#化学式与反应方程式) 在[读取化学式](../crates/helixlang-syntax/src/syntax/chem.rs)时记录元素的源范围，再生成公式交给同一引擎。
+[`chem`](HELIXLANG.md#化学式与反应方程式) 在[读取化学式](../crates/helixlang-syntax/src/syntax/chem.rs)时记录元素的源范围，
+编译器把记号直接转成[排版节点](ARCHITECTURE.md#公式与化学式)。
 例如 `CH3COOH` 中两个 C 的起点分别为字节 0 和 3。[接键实验](design/20-chemistry.md#共享解析实验)按源范围选取元素，
 避免从排版后的字形猜测元素归属。核素的左侧上下标与物态前的间距由固定排版模板生成。
 

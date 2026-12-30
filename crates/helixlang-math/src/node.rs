@@ -1,6 +1,43 @@
 //! Inputs to mathematical layout. Nodes contain resolved glyphs and geometry,
 //! without token locations, macro definitions or parser control nodes.
 
+pub use helixlang_ir::font::math::FontId;
+
+/// Shape of an extensible relation with labels above and below.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Arrow {
+    Right,
+    Left,
+    Both,
+    DoubleRight,
+    DoubleLeft,
+    DoubleBoth,
+    LeftHarpoonUp,
+    LeftHarpoonDown,
+    RightHarpoonUp,
+    RightHarpoonDown,
+    Equal,
+    TwoHeadLeft,
+    TwoHeadRight,
+    RightLeftHarpoons,
+    LeftRightHarpoons,
+    RightEquilibrium,
+    LeftEquilibrium,
+    HookLeft,
+    HookRight,
+    MapsTo,
+    ToFrom,
+    RightLeft,
+}
+
+/// Where a zero-width box draws its contents relative to the current position.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Overlap {
+    Left,
+    Center,
+    Right,
+}
+
 /// Math uses italic correction in glyph advances.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -28,11 +65,13 @@ pub enum AtomFamily {
     Rel,
 }
 
-/// A measurement with number and unit (e.g., "3pt", "1em").
-#[derive(Debug, Clone)]
-pub struct Measurement {
-    pub number: f64,
-    pub unit: String,
+/// Absolute lengths use points. Relative lengths depend on the active font.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Measurement {
+    Em(f64),
+    Ex(f64),
+    Mu(f64),
+    Pt(f64),
 }
 
 /// Column alignment spec for array environments.
@@ -90,9 +129,8 @@ pub enum Node {
         mode: Mode,
         glyph: Glyph,
     },
-    SpacingNode {
-        text: String,
-    },
+    /// A word space measured in the regular font.
+    Space,
     OrdGroup {
         body: Vec<Node>,
     },
@@ -142,7 +180,8 @@ pub enum Node {
         limits: bool,
     },
     Font {
-        font: String,
+        /// An explicit face, or None to restore the default mathematical alphabet.
+        font: Option<FontId>,
         body: Box<Node>,
     },
     Styling {
@@ -215,7 +254,7 @@ pub enum Node {
         body: Box<Node>,
     },
     Lap {
-        alignment: String,
+        alignment: Overlap,
         body: Box<Node>,
     },
     MathChoice {
@@ -228,7 +267,7 @@ pub enum Node {
         body: Box<Node>,
     },
     XArrow {
-        label: String,
+        kind: Arrow,
         body: Box<Node>,
         below: Option<Box<Node>>,
     },

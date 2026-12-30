@@ -26,10 +26,12 @@ use operators::{
 };
 use scripts::{layout_fraction, layout_radical, layout_supsub};
 use symbols::{layout_symbol, layout_symbol_from_render_spec, math_glyph_advance_em};
-use text::{layout_font, layout_pmb, layout_with_font};
+use text::{layout_pmb, layout_with_font};
 
 use crate::metrics::{get_char_metrics, get_global_metrics};
-use crate::node::{AtomFamily, Glyph, Mode, Node, StyleStr, Variant};
+use crate::node::{
+    AtomFamily, Glyph, Measurement, Mode, Node, Overlap, StyleStr, Variant,
+};
 use crate::types::Color;
 use crate::types::PathCommand;
 use crate::types::math_style::MathStyle;
@@ -348,7 +350,11 @@ fn layout_node(node: &Node, options: &LayoutOptions) -> LayoutBox {
 
         Node::OperatorName { body, .. } => layout_operatorname(body, options),
 
-        Node::SpacingNode { text, .. } => layout_spacing_command(text, options),
+        Node::Space => LayoutBox::new_kern(
+            get_char_metrics(FontId::MainRegular, 160)
+                .map(|m| m.width)
+                .unwrap_or(0.25),
+        ),
 
         Node::Kern { dimension, .. } => {
             let em = measurement_to_em(dimension, options);
@@ -443,7 +449,10 @@ fn layout_node(node: &Node, options: &LayoutOptions) -> LayoutBox {
             options,
         ),
 
-        Node::Font { font, body, .. } => layout_font(font, body, options),
+        Node::Font { font, body } => match font {
+            Some(face) => layout_with_font(body, *face, options),
+            None => layout_node(body, options),
+        },
 
         Node::Overline { body, .. } => layout_overline(body, options),
         Node::Underline { body, .. } => layout_underline(body, options),
@@ -543,10 +552,10 @@ fn layout_node(node: &Node, options: &LayoutOptions) -> LayoutBox {
             alignment, body, ..
         } => {
             let inner = layout_node(body, options);
-            let shift = match alignment.as_str() {
-                "llap" => -inner.width,
-                "clap" => -inner.width / 2.0,
-                _ => 0.0, // rlap: no shift
+            let shift = match alignment {
+                Overlap::Left => -inner.width,
+                Overlap::Center => -inner.width / 2.0,
+                Overlap::Right => 0.0,
             };
             let mut children = Vec::new();
             if shift != 0.0 {
@@ -571,9 +580,9 @@ fn layout_node(node: &Node, options: &LayoutOptions) -> LayoutBox {
             ..
         } => layout_horiz_brace(base, *is_over, label, options),
 
-        Node::XArrow {
-            label, body, below, ..
-        } => layout_xarrow(label, body, below.as_deref(), options),
+        Node::XArrow { kind, body, below } => {
+            layout_xarrow(*kind, body, below.as_deref(), options)
+        }
 
         Node::Pmb { body, .. } => layout_pmb(body, options),
 
@@ -600,60 +609,13 @@ fn layout_node(node: &Node, options: &LayoutOptions) -> LayoutBox {
     }
 }
 
-// ============================================================================
-// Spacing commands
-// ============================================================================
-
-fn layout_spacing_command(text: &str, options: &LayoutOptions) -> LayoutBox {
+fn measurement_to_em(m: &Measurement, options: &LayoutOptions) -> f64 {
     let metrics = options.metrics();
-    let mu = metrics.css_em_per_mu();
-
-    let width = match text {
-        "\\," | "\\thinspace" => 3.0 * mu,
-        "\\:" | "\\medspace" => 4.0 * mu,
-        "\\;" | "\\thickspace" => 5.0 * mu,
-        "\\!" | "\\negthinspace" => -3.0 * mu,
-        "\\negmedspace" => -4.0 * mu,
-        "\\negthickspace" => -5.0 * mu,
-        " " | "~" | "\\nobreakspace" | "\\ " | "\\space" => {
-            // KaTeX renders these by placing the U+00A0 glyph (char 160) via mathsym.
-            // Look up its width from MainRegular; fall back to 0.25em (the font-defined value).
-            // A literal space uses the same width as a control space.
-            get_char_metrics(FontId::MainRegular, 160)
-                .map(|m| m.width)
-                .unwrap_or(0.25)
-        }
-        "\\quad" => metrics.quad,
-        "\\qquad" => 2.0 * metrics.quad,
-        "\\enspace" => metrics.quad / 2.0,
-        _ => 0.0,
-    };
-
-    LayoutBox::new_kern(width)
-}
-
-// ============================================================================
-// Measurement conversion
-// ============================================================================
-
-fn measurement_to_em(m: &crate::node::Measurement, options: &LayoutOptions) -> f64 {
-    let metrics = options.metrics();
-    match m.unit.as_str() {
-        "em" => m.number,
-        "ex" => m.number * metrics.x_height,
-        "mu" => m.number * metrics.css_em_per_mu(),
-        "pt" => m.number / metrics.pt_per_em,
-        "mm" => m.number * 7227.0 / 2540.0 / metrics.pt_per_em,
-        "cm" => m.number * 7227.0 / 254.0 / metrics.pt_per_em,
-        "in" => m.number * 72.27 / metrics.pt_per_em,
-        "bp" => m.number * 803.0 / 800.0 / metrics.pt_per_em,
-        "pc" => m.number * 12.0 / metrics.pt_per_em,
-        "dd" => m.number * 1238.0 / 1157.0 / metrics.pt_per_em,
-        "cc" => m.number * 14856.0 / 1157.0 / metrics.pt_per_em,
-        "nd" => m.number * 685.0 / 642.0 / metrics.pt_per_em,
-        "nc" => m.number * 1370.0 / 107.0 / metrics.pt_per_em,
-        "sp" => m.number / 65536.0 / metrics.pt_per_em,
-        _ => m.number,
+    match *m {
+        Measurement::Em(n) => n,
+        Measurement::Ex(n) => n * metrics.x_height,
+        Measurement::Mu(n) => n * metrics.css_em_per_mu(),
+        Measurement::Pt(n) => n / metrics.pt_per_em,
     }
 }
 
@@ -706,7 +668,7 @@ fn node_math_class(node: &Node) -> Option<MathClass> {
             Node::MClass { mclass, .. } => {
                 return Some(mclass_str_to_math_class(mclass));
             }
-            Node::SpacingNode { .. } | Node::Kern { .. } | Node::Lap { .. } => {}
+            Node::Space | Node::Kern { .. } | Node::Lap { .. } => {}
             Node::LeftRight { .. } => return Some(MathClass::Inner),
             // \xrightarrow arrows are relations for TeX spacing.
             Node::XArrow { .. } => {

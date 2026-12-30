@@ -1,6 +1,6 @@
 //! Baseline layout shared by prose, formulas, labels and rows.
 
-use crate::ast::{Diag, RowPiece, Stmt};
+use crate::ast::{Diag, Formula, RowPiece, Stmt};
 use crate::compile::style::KeyExt;
 use crate::compile::{Compiler, resolve::coords::Xf, style::Keys};
 use crate::font::{Face, Font};
@@ -9,6 +9,49 @@ use crate::{math, runs};
 
 use crate::ir::layout::LineExtents;
 pub(in crate::compile) use crate::ir::{anchor_span, layout::Measure};
+
+/// A measured formula ready for placement in a statement, row or label.
+pub(in crate::compile) struct MeasuredFormula {
+    pub(in crate::compile) metrics: crate::MathBox,
+    parts: math::Prepared,
+    source: String,
+    size: f32,
+    color: Rgba,
+    style: MathStyle,
+}
+
+impl MeasuredFormula {
+    pub(in crate::compile) fn new(
+        formula: &Formula,
+        size: f32,
+        color: Rgba,
+        style: MathStyle,
+    ) -> Result<Self, String> {
+        let parts = math::prepare_formula(formula, color, style)?;
+        Ok(Self {
+            metrics: parts.metrics(size),
+            parts,
+            source: formula.source().to_owned(),
+            size,
+            color,
+            style,
+        })
+    }
+
+    pub(in crate::compile) fn place(self, pos: P, anchor: Anchor, rotate: f32) -> Item {
+        Item::Math {
+            pos,
+            anchor,
+            rotate,
+            latex: self.source,
+            size: self.size,
+            color: self.color,
+            style: self.style,
+            metrics: self.metrics,
+            parts: self.parts,
+        }
+    }
+}
 
 /// Move a run's box center around a shared pivot; writers rotate each run
 /// around its own box center, so its baseline must retain that local offset.
@@ -248,27 +291,27 @@ impl Compiler<'_> {
                             x += advance;
                         }
                     }
-                    RowPiece::Math(latex, _) => {
+                    RowPiece::Math(formula, _) => {
                         self.report_leftovers(&local);
-                        match math::measure(latex, size, color, MathStyle::Inline) {
+                        match MeasuredFormula::new(
+                            formula,
+                            size,
+                            color,
+                            MathStyle::Inline,
+                        ) {
                             Ok(set) => {
+                                let measure = Measure::formula(set.metrics);
                                 if size > 0.0 {
                                     row.push(
-                                        Item::Math {
+                                        set.place(
+                                            P::new(x, start.y),
+                                            Anchor::West,
                                             rotate,
-                                            pos: P::new(x, start.y),
-                                            anchor: Anchor::West,
-                                            latex: latex.clone(),
-                                            size,
-                                            color,
-                                            style: MathStyle::Inline,
-                                            metrics: set.metrics,
-                                            parts: set.parts,
-                                        },
-                                        Measure::formula(set.metrics),
+                                        ),
+                                        measure,
                                     );
                                 }
-                                x += set.metrics.width;
+                                x += measure.width;
                             }
                             Err(err) => {
                                 self.diags.push(Diag {

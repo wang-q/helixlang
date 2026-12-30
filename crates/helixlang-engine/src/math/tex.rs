@@ -1,0 +1,454 @@
+//! Convert the HelixTeX parse tree to resolved layout nodes.
+use helixlang_figure::ir::font::math::font_and_metric_for_mathematical_alphanumeric;
+use helixlang_math::node::{self, Glyph, Measurement, Mode, Node, Variant};
+use helixtex::{ParseNode as Tex, parse_node as ast, symbols};
+
+pub(super) fn nodes(input: &str) -> Result<Vec<Node>, String> {
+    lower_list(helixtex::parse(input)?)
+}
+
+fn lower_list(nodes: Vec<Tex>) -> Result<Vec<Node>, String> {
+    nodes.into_iter().map(lower).collect()
+}
+
+fn glyph(text: &str, mode: ast::Mode) -> Glyph {
+    let table = match mode {
+        ast::Mode::Math => symbols::Mode::Math,
+        ast::Mode::Text => symbols::Mode::Text,
+    };
+    let raw = text.chars().next().unwrap_or('?');
+    let symbol = symbols::get_symbol(text, table);
+    let ch = if font_and_metric_for_mathematical_alphanumeric(raw as u32).is_some() {
+        raw
+    } else {
+        symbol.as_ref().and_then(|s| s.codepoint).unwrap_or(raw)
+    };
+    let variant = match text {
+        "\\shortmid" => Variant::ShortMid,
+        "○" if mode == ast::Mode::Math => Variant::WhiteCircle,
+        _ if symbol.is_some_and(|s| s.font == symbols::SymbolFont::Ams) => Variant::Ams,
+        _ => Variant::Normal,
+    };
+    Glyph { ch, variant }
+}
+
+fn delimiter(name: String) -> String {
+    match name.as_str() {
+        "" | "." => name,
+        "<" | "\\lt" => "⟨".into(),
+        ">" | "\\gt" => "⟩".into(),
+        "|" | "\\vert" | "\\lvert" | "\\rvert" => "|".into(),
+        "\\|" | "\\Vert" | "\\lVert" | "\\rVert" => "‖".into(),
+        _ => glyph(&name, ast::Mode::Math).ch.to_string(),
+    }
+}
+
+fn accent(label: &str) -> char {
+    let ch = glyph(label, ast::Mode::Text).ch;
+    if label.starts_with(ch) {
+        glyph(label, ast::Mode::Math).ch
+    } else {
+        ch
+    }
+}
+
+fn measurement(m: ast::Measurement) -> Result<Measurement, String> {
+    let n = m.number;
+    Ok(match m.unit.as_str() {
+        "em" => Measurement::Em(n),
+        "ex" => Measurement::Ex(n),
+        "mu" => Measurement::Mu(n),
+        "pt" => Measurement::Pt(n),
+        "mm" => Measurement::Pt(n * 7227.0 / 2540.0),
+        "cm" => Measurement::Pt(n * 7227.0 / 254.0),
+        "in" => Measurement::Pt(n * 72.27),
+        // In TeX formulas a pixel defaults to one big point.
+        "bp" | "px" => Measurement::Pt(n * 803.0 / 800.0),
+        "pc" => Measurement::Pt(n * 12.0),
+        "dd" => Measurement::Pt(n * 1238.0 / 1157.0),
+        "cc" => Measurement::Pt(n * 14856.0 / 1157.0),
+        "nd" => Measurement::Pt(n * 685.0 / 642.0),
+        "nc" => Measurement::Pt(n * 1370.0 / 107.0),
+        "sp" => Measurement::Pt(n / 65536.0),
+        unit => return Err(format!("Unknown formula length unit `{unit}`")),
+    })
+}
+
+fn column(c: ast::AlignSpec) -> node::AlignSpec {
+    node::AlignSpec {
+        align_type: match c.align_type {
+            ast::AlignType::Align => node::AlignType::Align,
+            ast::AlignType::Separator => node::AlignType::Separator,
+        },
+        align: c.align,
+        pregap: c.pregap,
+        postgap: c.postgap,
+    }
+}
+
+fn mode_of(mode: ast::Mode) -> Mode {
+    match mode {
+        ast::Mode::Text => Mode::Text,
+        ast::Mode::Math => Mode::Math,
+    }
+}
+
+fn arrow(label: &str) -> Result<node::Arrow, String> {
+    use node::Arrow;
+    Ok(match label {
+        r"\xrightarrow" => Arrow::Right,
+        r"\xleftarrow" => Arrow::Left,
+        r"\xleftrightarrow" => Arrow::Both,
+        r"\xRightarrow" => Arrow::DoubleRight,
+        r"\xLeftarrow" => Arrow::DoubleLeft,
+        r"\xLeftrightarrow" => Arrow::DoubleBoth,
+        r"\xleftharpoonup" => Arrow::LeftHarpoonUp,
+        r"\xleftharpoondown" => Arrow::LeftHarpoonDown,
+        r"\xrightharpoonup" => Arrow::RightHarpoonUp,
+        r"\xrightharpoondown" => Arrow::RightHarpoonDown,
+        r"\xlongequal" => Arrow::Equal,
+        r"\xtwoheadleftarrow" => Arrow::TwoHeadLeft,
+        r"\xtwoheadrightarrow" => Arrow::TwoHeadRight,
+        r"\xrightleftharpoons" => Arrow::RightLeftHarpoons,
+        r"\xleftrightharpoons" => Arrow::LeftRightHarpoons,
+        r"\xrightequilibrium" => Arrow::RightEquilibrium,
+        r"\xleftequilibrium" => Arrow::LeftEquilibrium,
+        r"\xhookleftarrow" => Arrow::HookLeft,
+        r"\xhookrightarrow" => Arrow::HookRight,
+        r"\xmapsto" => Arrow::MapsTo,
+        r"\xtofrom" => Arrow::ToFrom,
+        r"\xrightleftarrows" => Arrow::RightLeft,
+        _ => return Err(format!("Unknown formula arrow `{label}`")),
+    })
+}
+
+fn font_id(font: &str) -> Result<Option<node::FontId>, String> {
+    use node::FontId;
+    Ok(Some(match font {
+        "mathnormal" => return Ok(None),
+        "mathrm" => FontId::MainRegular,
+        "mathbf" => FontId::MainBold,
+        "mathit" => FontId::MathItalic,
+        "mathsf" => FontId::SansSerifRegular,
+        "mathsfit" => FontId::SansSerifItalic,
+        "mathtt" => FontId::TypewriterRegular,
+        "mathcal" => FontId::CaligraphicRegular,
+        "mathfrak" => FontId::FrakturRegular,
+        "mathscr" => FontId::ScriptRegular,
+        "mathbb" => FontId::AmsRegular,
+        "boldsymbol" => FontId::MathBoldItalic,
+        _ => return Err(format!("Unknown formula font `{font}`")),
+    }))
+}
+
+fn lower(input: Tex) -> Result<Node, String> {
+    let boxed = |node: Box<Tex>| lower(*node).map(Box::new);
+    Ok(match input {
+        Tex::Atom {
+            mode, family, text, ..
+        } => Node::Atom {
+            mode: mode_of(mode),
+            family: match family {
+                ast::AtomFamily::Bin => node::AtomFamily::Bin,
+                ast::AtomFamily::Close => node::AtomFamily::Close,
+                ast::AtomFamily::Inner => node::AtomFamily::Inner,
+                ast::AtomFamily::Open => node::AtomFamily::Open,
+                ast::AtomFamily::Punct => node::AtomFamily::Punct,
+                ast::AtomFamily::Rel => node::AtomFamily::Rel,
+            },
+            glyph: glyph(&text, mode),
+        },
+        Tex::MathOrd { mode, text, .. } | Tex::TextOrd { mode, text, .. } => Node::Ord {
+            mode: mode_of(mode),
+            glyph: glyph(&text, mode),
+        },
+        Tex::OpToken { mode, text, .. } => Node::OpToken {
+            mode: mode_of(mode),
+            glyph: glyph(&text, mode),
+        },
+        Tex::SpacingNode { text, mode, .. } => {
+            if glyph(&text, mode).ch != '\u{a0}' {
+                return Err(format!("Unknown formula space `{text}`"));
+            }
+            Node::Space
+        }
+        Tex::OrdGroup { body, .. } => Node::OrdGroup {
+            body: lower_list(body)?,
+        },
+        Tex::SupSub { base, sup, sub, .. } => Node::SupSub {
+            base: base.map(boxed).transpose()?,
+            sup: sup.map(boxed).transpose()?,
+            sub: sub.map(boxed).transpose()?,
+        },
+        Tex::GenFrac {
+            continued,
+            numer,
+            denom,
+            has_bar_line,
+            left_delim,
+            right_delim,
+            bar_size,
+            ..
+        } => Node::GenFrac {
+            continued,
+            numer: boxed(numer)?,
+            denom: boxed(denom)?,
+            has_bar_line,
+            left_delim: left_delim.map(delimiter),
+            right_delim: right_delim.map(delimiter),
+            bar_size: bar_size.map(measurement).transpose()?,
+        },
+        Tex::Sqrt { body, index, .. } => Node::Sqrt {
+            body: boxed(body)?,
+            index: index.map(boxed).transpose()?,
+        },
+        Tex::Accent {
+            label,
+            is_stretchy,
+            is_shifty,
+            base,
+            ..
+        } => Node::Accent {
+            mark: accent(&label),
+            label,
+            is_stretchy,
+            is_shifty,
+            base: boxed(base)?,
+        },
+        Tex::AccentUnder {
+            label,
+            is_stretchy,
+            is_shifty,
+            base,
+            ..
+        } => Node::AccentUnder {
+            mark: accent(&label),
+            label,
+            is_stretchy,
+            is_shifty,
+            base: boxed(base)?,
+        },
+        Tex::Op {
+            limits,
+            always_handle_sup_sub,
+            suppress_base_shift,
+            symbol,
+            name,
+            body,
+            ..
+        } => Node::Op {
+            limits,
+            always_handle_sup_sub,
+            suppress_base_shift,
+            symbol,
+            name: name.map(|n| match n.as_str() {
+                "\\oiint" | "\\oiiint" | "\\smallint" => n,
+                _ if symbol => glyph(&n, ast::Mode::Math).ch.to_string(),
+                _ => n.trim_start_matches('\\').to_owned(),
+            }),
+            body: body.map(lower_list).transpose()?,
+        },
+        Tex::OperatorName {
+            body,
+            always_handle_sup_sub,
+            limits,
+            ..
+        } => Node::OperatorName {
+            body: lower_list(body)?,
+            always_handle_sup_sub,
+            limits,
+        },
+        Tex::Font { font, body, .. } => Node::Font {
+            font: font_id(&font)?,
+            body: boxed(body)?,
+        },
+        Tex::Styling { style, body, .. } => Node::Styling {
+            style: match style {
+                ast::StyleStr::Display => node::StyleStr::Display,
+                ast::StyleStr::Text => node::StyleStr::Text,
+                ast::StyleStr::Script => node::StyleStr::Script,
+                ast::StyleStr::Scriptscript => node::StyleStr::Scriptscript,
+            },
+            body: lower_list(body)?,
+        },
+        Tex::DelimSizing {
+            size,
+            mclass,
+            delim,
+            ..
+        } => Node::DelimSizing {
+            size,
+            mclass,
+            delim: delimiter(delim),
+        },
+        Tex::LeftRight {
+            body, left, right, ..
+        } => Node::LeftRight {
+            body: lower_list(body)?,
+            left: delimiter(left),
+            right: delimiter(right),
+        },
+        Tex::Middle { delim, .. } => Node::Middle {
+            delim: delimiter(delim),
+        },
+        Tex::Overline { body, .. } => Node::Overline { body: boxed(body)? },
+        Tex::Underline { body, .. } => Node::Underline { body: boxed(body)? },
+        Tex::Rule {
+            shift,
+            width,
+            height,
+            ..
+        } => Node::Rule {
+            shift: shift.map(measurement).transpose()?,
+            width: measurement(width)?,
+            height: measurement(height)?,
+        },
+        Tex::Kern { dimension, .. } => Node::Kern {
+            dimension: measurement(dimension)?,
+        },
+        Tex::Phantom { body, .. } => Node::Phantom {
+            body: lower_list(body)?,
+        },
+        Tex::VPhantom { body, .. } => Node::VPhantom { body: boxed(body)? },
+        Tex::Smash {
+            body,
+            smash_height,
+            smash_depth,
+            ..
+        } => Node::Smash {
+            body: boxed(body)?,
+            smash_height,
+            smash_depth,
+        },
+        Tex::MClass { mclass, body, .. } => Node::MClass {
+            mclass,
+            body: lower_list(body)?,
+        },
+        Tex::Array {
+            body,
+            row_gaps,
+            hlines_before_row,
+            cols,
+            col_separation_type,
+            hskip_before_and_after,
+            add_jot,
+            arraystretch,
+            ..
+        } => Node::Array {
+            body: body.into_iter().map(lower_list).collect::<Result<_, _>>()?,
+            row_gaps: row_gaps
+                .into_iter()
+                .map(|m| m.map(measurement).transpose())
+                .collect::<Result<_, _>>()?,
+            hlines_before_row,
+            cols: cols.map(|cs| cs.into_iter().map(column).collect()),
+            col_separation_type,
+            hskip_before_and_after,
+            add_jot,
+            arraystretch,
+        },
+        Tex::Cr { size, .. } => Node::Cr {
+            size: size.map(measurement).transpose()?,
+        },
+        Tex::Internal { .. } => Node::Internal {},
+        Tex::HorizBrace {
+            label,
+            is_over,
+            base,
+            ..
+        } => Node::HorizBrace {
+            label,
+            is_over,
+            base: boxed(base)?,
+        },
+        Tex::Enclose { label, body, .. } => Node::Enclose {
+            label,
+            body: boxed(body)?,
+        },
+        Tex::Lap {
+            alignment, body, ..
+        } => Node::Lap {
+            alignment: match alignment.as_str() {
+                "llap" => node::Overlap::Left,
+                "clap" => node::Overlap::Center,
+                "rlap" => node::Overlap::Right,
+                _ => return Err(format!("Unknown formula overlap `{alignment}`")),
+            },
+            body: boxed(body)?,
+        },
+        Tex::MathChoice {
+            display,
+            text,
+            script,
+            scriptscript,
+            ..
+        } => Node::MathChoice {
+            display: lower_list(display)?,
+            text: lower_list(text)?,
+            script: lower_list(script)?,
+            scriptscript: lower_list(scriptscript)?,
+        },
+        Tex::VCenter { body, .. } => Node::VCenter { body: boxed(body)? },
+        Tex::XArrow {
+            label, body, below, ..
+        } => Node::XArrow {
+            kind: arrow(&label)?,
+            body: boxed(body)?,
+            below: below.map(boxed).transpose()?,
+        },
+        Tex::Pmb { mclass, body, .. } => Node::Pmb {
+            mclass,
+            body: lower_list(body)?,
+        },
+        Tex::Size { .. }
+        | Tex::Infix { .. }
+        | Tex::AccentToken { .. }
+        | Tex::Environment { .. }
+        | Tex::LeftRightRight { .. } => {
+            return Err("Cannot typeset this formula: unresolved parser node".into());
+        }
+    })
+}
+
+#[test]
+fn an_unknown_stretchy_arrow_is_not_drawn_as_a_right_arrow() {
+    let error = arrow(r"\xunknowndirection").unwrap_err();
+    assert!(error.contains(r"\xunknowndirection"), "{error}");
+}
+
+#[test]
+fn tex_units_are_resolved_before_layout() {
+    let length = |number, unit: &str| {
+        measurement(ast::Measurement {
+            number,
+            unit: unit.into(),
+        })
+    };
+    assert_eq!(length(1., "em").unwrap(), Measurement::Em(1.));
+    assert_eq!(length(2., "ex").unwrap(), Measurement::Ex(2.));
+    assert_eq!(length(-3., "mu").unwrap(), Measurement::Mu(-3.));
+    for (n, unit, pt) in [
+        (1., "pt", 1.),
+        (25.4, "mm", 72.27),
+        (2.54, "cm", 72.27),
+        (1., "in", 72.27),
+        (72., "bp", 72.27),
+        (72., "px", 72.27),
+        (1., "pc", 12.),
+        (1157., "dd", 1238.),
+        (1157., "cc", 14856.),
+        (642., "nd", 685.),
+        (107., "nc", 1370.),
+        (65536., "sp", 1.),
+    ] {
+        let Measurement::Pt(value) = length(n, unit).unwrap() else {
+            panic!("{unit}")
+        };
+        assert!((value - pt).abs() < 1e-10, "{unit}");
+    }
+    assert!(
+        length(3., "unsupported")
+            .unwrap_err()
+            .contains("unsupported")
+    );
+}

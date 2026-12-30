@@ -80,7 +80,7 @@ impl Graphic<'_> {
                 } else {
                     Stmt::Math {
                         at,
-                        latex: text,
+                        formula: ast::Formula::Tex(text),
                         keys,
                         line,
                     }

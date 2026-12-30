@@ -738,19 +738,20 @@ each @items as @row {
 条件可以是化学式、以小写字母开头的英文单词、`Δ`、`hν` 或摄氏温度（非负整数后接 `°C`，中间可留空格）。
 `chem` 检查记号和括号配对，不查元素表、化合价或反应是否配平。[诊断](spec/diagnostics.md#字符串内的位置)中的 `byte` 从求值后的字符串开头按 UTF-8 字节计数，首字节为 0。
 
-`chem` 不接收 LaTeX 命令。水分子写成 `chem([0,0],"H2O")`。
+`chem` 直接按化学记号排版，不接收 LaTeX 命令。水分子写成 `chem([0,0],"H2O")`。
 `math` 不支持 mhchem 的 `\ce`、`\pu` 和 `\tripledash`，遇到这些命令时报未定义命令错误。
 
 #### 公式内容与错误
 
 公式接受 LaTeX 子集，包括上下标、希腊字母、`\frac`、`\sqrt`、`\sum`、`\prod`、`\left( \right)`、
-`\mathrm`、`\mathit`、`\mathbb`、`\mathcal`、`\max`、`\log`、`\bar` 和 `\hat`。
+`\mathrm`、`\mathit`、`\mathsfit`、`\mathbb`、`\mathcal`、`\max`、`\log`、`\bar` 和 `\hat`。
 部分 Unicode [数学字母和数字](spec/text.md#公式命令)直接指定字面，例如 `\mathbf{𝑥}` 中的 `𝑥` 仍为数学斜体。
 写上下标用 `math("V_{max}")`，左上下标用 `math(q(\leftscripts{i}{j}T))`，正文没有 `sub` 或 `sup` 选项。
 
 - 允许 `matrix`、`pmatrix`、`bmatrix`、`Bmatrix`、`vmatrix`、`Vmatrix`、`smallmatrix`，
   前六个名称的带星号变体，以及 `cases` 和 `aligned`。其他环境报错。
-- 环境内用 `&` 分列、`\\` 分行。两个反斜杠在普通引号内写成 `\\\\`。环境外的 `\\` 和 `\cr` 报错。
+- 环境内用 `&` 分列、`\\` 分行。两个反斜杠在普通引号和 `q(…)` 内都写成 `\\\\`。环境外的 `\\` 和 `\cr` 报错。
+- 公式内部长度按 TeX 单位换算，例如矩阵的 `\\[1px]` 和 `\\[1bp]` 留出相同的行距。这里的 `1px` 等于 `1.00375pt`，与图稿坐标的逻辑像素分开计算。
 - 只允许[数学命令](spec/text.md#公式命令)。宏展开前逐个检查命令，未列入白名单的名称报错。
   正文与公式混排用 `row`，颜色和字号由图元的 `color` 和 `size` 指定。
 
@@ -989,9 +990,10 @@ draw on_path("route",0.5)
 | `usepic` | `pic` |
 | `arc`、`wedge`、`project`、`options` | 无 |
 
-省略位置的 `text("A")` 和 `math("x")` 构造 `options` 记录，分别带一个 `text` 或 `math` 字段。
-省略位置的 `chem("H2O")` 将排版用的公式存入 `math` 字段。带位置的 `chem` 在 `text` 字段保留原字符串。
-这些无位置的记录可放在 `row` 的 `pieces` 里。直接用 `draw` 绘制时要给出位置。
+省略位置的 `text("A")`、`math("x")` 和 `chem("H2O")` 构造 `options` 记录。
+作为行内内容时，记录须有 `text`、`math`、`chem` 三个字段中的一个，保存相应的原字符串。
+例如 `chem("H2O") as @v;` 之后，`@v:chem` 为 `"H2O"`。这类记录可放在 `row` 的 `pieces` 里。
+直接用 `draw` 绘制时要给出位置。带位置的 `chem` 在 `text` 字段保留原字符串，`with(text="CO2")` 可在绘制前替换内容。
 
 其余字段保存显式设置的选项。一般直接保存参数值。`bg=true`、`shadow=true`、`snake=true` 分别存成 `"bg"`、`1.1` 和 `0`。
 例如 `pattern=["dots","warm"]` 的 `pattern` 字段值为 `["dots","warm"]`。

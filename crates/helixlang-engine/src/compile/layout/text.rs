@@ -1,13 +1,12 @@
 //! Words: boxes, line breaking, anchors, and the runs they are set in.
 
 use crate::ast::{ANCHORS_TEXT, Diag, Key, Value, nearest};
-use crate::compile::layout::content::{Measure, half_ex};
+use crate::compile::layout::content::{Measure, MeasuredFormula, half_ex};
 use crate::compile::resolve::coords::{Lines, Xf};
 use crate::compile::style::Keys;
 use crate::compile::{Compiler, line_gap};
 use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Bounds, MathStyle, P, Rgba};
-use crate::math;
 use crate::shape::{ANCHORS, Shape, ShapeKind};
 
 /// Where a shape's words put their two lines.
@@ -370,18 +369,10 @@ pub(in crate::compile) struct Part {
     pub(in crate::compile) color: Rgba,
 }
 
-/// A node's words. Two variants because the language has two kinds of run
-/// everywhere else — `text` and `math` are separate statements — and a node that
-/// took only one would be a third spelling of "put words here".
+/// A measured text block or a single inline formula.
 pub(in crate::compile) enum NodeBody {
-    Text {
-        lines: Vec<LabelLine>,
-    },
-    Math {
-        latex: String,
-        style: MathStyle,
-        set: math::Measured,
-    },
+    Text { lines: Vec<LabelLine> },
+    Math(MeasuredFormula),
 }
 
 /// One line of a label, with the width it was measured at.
@@ -768,7 +759,7 @@ fn part_in(
         });
         return None;
     }
-    let Some(Value::Str(latex)) = k.value else {
+    let Some(Value::Formula(formula)) = k.value else {
         note.push(Diag {
             line: k.line,
             col: k.col,
@@ -794,18 +785,14 @@ fn part_in(
         });
         return None;
     }
-    match math::measure(&latex, size, color, MathStyle::Inline) {
+    match MeasuredFormula::new(&formula, size, color, MathStyle::Inline) {
         Ok(set) => {
             let measured = Measure::formula(set.metrics);
             let w = measured.width;
             let up = textheight.unwrap_or(measured.up);
             let down = textdepth.unwrap_or(measured.down);
             Some(Part {
-                body: NodeBody::Math {
-                    latex,
-                    style: MathStyle::Inline,
-                    set,
-                },
+                body: NodeBody::Math(set),
                 cut,
                 align,
                 w,

@@ -207,11 +207,27 @@ pub(super) fn content(
     let body = match (
         super::take_key(&mut keys, "text"),
         super::take_key(&mut keys, "math"),
+        super::take_key(&mut keys, "chem"),
     ) {
-        (Some(body), None) | (None, Some(body)) => body,
-        _ => return Err("Expected exactly one of `text` and `math`.".into()),
+        (Some(body), None, None) | (None, Some(body), None) => body,
+        (None, None, Some(k)) => {
+            let Some(ast::Value::Str(text)) = k.value else {
+                return Err("`chem` requires a string.".into());
+            };
+            let chemical = crate::chem::equation(&text).map_err(|(_, msg)| msg)?;
+            Key {
+                name: "math".into(),
+                value: Some(ast::Value::Formula(ast::Formula::Chem(chemical.into()))),
+                line,
+                col,
+            }
+        }
+        _ => return Err("Expected exactly one of `text`, `math` and `chem`.".into()),
     };
-    if !matches!(body.value, Some(ast::Value::Str(_))) {
+    if !matches!(
+        body.value,
+        Some(ast::Value::Str(_) | ast::Value::Formula(_))
+    ) {
         return Err(format!("`{}` requires a string.", body.name));
     }
     Ok((body, keys))
@@ -340,6 +356,18 @@ pub(super) fn option(
     col: u32,
     depth: usize,
 ) -> Result<Key, String> {
+    // An inline chemical formula is a record field, not a shape option.
+    if owner == "options" && key == "chem" {
+        let Text(text) = value else {
+            return Err("`chem` requires a string.".into());
+        };
+        return Ok(Key {
+            name: key.into(),
+            value: Some(ast::Value::Str(text.to_string())),
+            line,
+            col,
+        });
+    }
     if !super::NAMED_OPTIONS.contains(&key) && !repeated(owner, key) {
         return Err(format!("Unknown drawing field `{key}`"));
     }

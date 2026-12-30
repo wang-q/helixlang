@@ -310,7 +310,8 @@ pub enum Item {
         anchor: Anchor,
         /// Degrees counter-clockwise about the measured box center.
         rotate: f32,
-        /// LaTeX source, handed over verbatim.
+        /// Original formula text (TeX or chemical notation). The historical
+        /// field name is retained for callers that construct items directly.
         latex: String,
         /// Font size in logical pixels.
         size: f32,

@@ -1,49 +1,103 @@
-//! Parse chemical notation before emitting math for the existing formula layout.
-//! All source positions are byte offsets in the evaluated string.
+//! Chemical notation. All spans address bytes in the whole evaluated string,
+//! including parts inside arrow conditions and individual reaction terms.
 
-use std::{fmt::Write, ops::Range};
+use std::ops::Range;
 
 type Error = (usize, &'static str);
 type Result<T> = std::result::Result<T, Error>;
 
-#[derive(Debug)]
-pub enum Part<'a> {
-    Element(Range<usize>, Option<(&'a str, &'a str)>),
-    Count(&'a str),
+/// A parsed label or reaction. The input stays paired with its checked spans.
+#[derive(Debug, PartialEq)]
+pub struct Formula {
+    source: String,
+    parts: Vec<Part>,
+}
+
+impl Formula {
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
+    pub fn parts(&self) -> &[Part] {
+        &self.parts
+    }
+}
+
+/// A reaction separator, in the direction written by the author.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Arrow {
+    Right,
+    Left,
+    Both,
+    RightLeft,
+    Equilibrium,
+    LongRight,
+    LongLeft,
+}
+
+/// A chemical token in reading order. Only arrows can contain other tokens.
+#[derive(Debug, PartialEq)]
+pub enum Part {
+    Isotope {
+        mass: Range<usize>,
+        number: Range<usize>,
+    },
+    Element(Range<usize>),
+    Count(Range<usize>),
     Bracket(char),
-    Charge(&'a str),
+    Charge(Range<usize>),
+    Coefficient(Range<usize>),
+    Fraction {
+        numerator: Range<usize>,
+        denominator: Range<usize>,
+    },
+    Electron,
+    State(Range<usize>),
+    Gas,
+    Precipitate,
+    Plus,
+    Adduct,
+    Arrow {
+        kind: Arrow,
+        above: Box<[Part]>,
+        below: Box<[Part]>,
+    },
+    Word(Range<usize>),
+    Temperature(Range<usize>),
 }
 
-#[derive(Debug)]
-pub struct Formula<'a> {
-    pub source: &'a str,
-    pub parts: Vec<Part<'a>>,
-}
-
-fn digits<'a>(s: &'a str, i: &mut usize) -> &'a str {
+fn digits(s: &str, i: &mut usize, base: usize) -> Range<usize> {
     let start = *i;
     while s.as_bytes().get(*i).is_some_and(u8::is_ascii_digit) {
         *i += 1;
     }
-    &s[start..*i]
+    base + start..base + *i
 }
 
 /// Parse a single formula without coefficients, states or reaction separators.
-/// Each element span addresses its spelling in the label, even after a nuclide.
-pub fn parse(s: &str) -> Result<Formula<'_>> {
-    let bytes = s.as_bytes();
+pub fn parse(s: &str) -> Result<Formula> {
     let mut parts = Vec::new();
+    molecule(s, 0, &mut parts)?;
+    Ok(Formula {
+        source: s.into(),
+        parts,
+    })
+}
+
+// Work in local coordinates for diagnostics. Store spans relative to the full input.
+fn molecule(s: &str, base: usize, parts: &mut Vec<Part>) -> Result<()> {
+    let bytes = s.as_bytes();
+    let first = parts.len();
     let mut groups = Vec::new();
     let mut i = 0;
-    let mut isotope = None;
     if s.starts_with("^{") {
         i = 2;
-        let mass = digits(s, &mut i);
+        let mass = digits(s, &mut i, base);
         if mass.is_empty() || !s[i..].starts_with("}_{") {
             return Err((i, "expected isotope notation ^{mass}_{number}"));
         }
         i += 3;
-        let number = digits(s, &mut i);
+        let number = digits(s, &mut i, base);
         if number.is_empty() || !s[i..].starts_with('}') {
             return Err((i, "expected an atomic number followed by '}'"));
         }
@@ -51,7 +105,7 @@ pub fn parse(s: &str) -> Result<Formula<'_>> {
         if !bytes.get(i).is_some_and(u8::is_ascii_uppercase) {
             return Err((i, "expected an element after the isotope"));
         }
-        isotope = Some((mass, number));
+        parts.push(Part::Isotope { mass, number });
     }
     while i < bytes.len() {
         let start = i;
@@ -61,7 +115,7 @@ pub fn parse(s: &str) -> Result<Formula<'_>> {
                 if bytes.get(i).is_some_and(u8::is_ascii_lowercase) {
                     i += 1;
                 }
-                parts.push(Part::Element(start..i, isotope.take()));
+                parts.push(Part::Element(base + start..base + i));
             }
             b'(' | b'[' => {
                 groups.push(i);
@@ -82,7 +136,7 @@ pub fn parse(s: &str) -> Result<Formula<'_>> {
                 parts.push(Part::Bracket(bytes[i] as char));
                 i += 1;
             }
-            b'^' | b'+' | b'-' if !parts.is_empty() && groups.is_empty() => {
+            b'^' | b'+' | b'-' if parts.len() > first && groups.is_empty() => {
                 let explicit = bytes[i] == b'^';
                 if explicit {
                     i += 1;
@@ -93,13 +147,13 @@ pub fn parse(s: &str) -> Result<Formula<'_>> {
                 }
                 let charge = i;
                 if explicit {
-                    digits(s, &mut i);
+                    digits(s, &mut i, base);
                 }
                 if !matches!(bytes.get(i), Some(b'+' | b'-')) {
                     return Err((i, "expected '+' or '-' in the charge"));
                 }
                 i += 1;
-                parts.push(Part::Charge(&s[charge..i]));
+                parts.push(Part::Charge(base + charge..base + i));
                 if braced {
                     if !s[i..].starts_with('}') {
                         return Err((i, "expected '}' after the charge"));
@@ -116,7 +170,7 @@ pub fn parse(s: &str) -> Result<Formula<'_>> {
             }
             _ => return Err((i, "expected an element, group or charge")),
         }
-        let count = digits(s, &mut i);
+        let count = digits(s, &mut i, base);
         if !count.is_empty() {
             parts.push(Part::Count(count));
         }
@@ -124,41 +178,21 @@ pub fn parse(s: &str) -> Result<Formula<'_>> {
     if let Some(open) = groups.pop() {
         return Err((open, "unclosed group"));
     }
-    if parts.is_empty() {
+    if parts.len() == first {
         return Err((0, "expected a chemical formula"));
     }
-    Ok(Formula { source: s, parts })
-}
-
-pub fn tex(f: &Formula, part: &Part) -> String {
-    match part {
-        Part::Element(span, None) => format!(r"\mathrm{{{}}}", &f.source[span.clone()]),
-        Part::Bracket(c) => c.to_string(),
-        Part::Count(n) => format!(r"{{\vphantom{{X}}}}_{{{n}}}"),
-        Part::Charge(q) => format!(r"{{\vphantom{{X}}}}^{{{q}}}"),
-        // Keep the nuclide with its element for left script alignment.
-        Part::Element(span, Some((m, z))) => {
-            format!(
-                r"\leftscripts{{{m}}}{{{z}}}\mathrm{{{}}}",
-                &f.source[span.clone()]
-            )
-        }
-    }
-}
-
-pub fn formula_tex(f: &Formula) -> String {
-    f.parts.iter().map(|part| tex(f, part)).collect()
+    Ok(())
 }
 
 // Test the longer spellings before their prefixes, e.g. <=>> before <=>.
-const ARROWS: [(&str, &str); 7] = [
-    ("<-->", r"\xrightleftarrows"),
-    ("<=>>", r"\xrightequilibrium"),
-    ("<<=>", r"\xleftequilibrium"),
-    ("<=>", r"\xrightleftharpoons"),
-    ("<->", r"\xleftrightarrow"),
-    ("->", r"\xrightarrow"),
-    ("<-", r"\xleftarrow"),
+const ARROWS: [(&str, Arrow); 7] = [
+    ("<-->", Arrow::RightLeft),
+    ("<=>>", Arrow::LongRight),
+    ("<<=>", Arrow::LongLeft),
+    ("<=>", Arrow::Equilibrium),
+    ("<->", Arrow::Both),
+    ("->", Arrow::Right),
+    ("<-", Arrow::Left),
 ];
 
 fn skip_space(s: &str, i: &mut usize) {
@@ -167,7 +201,7 @@ fn skip_space(s: &str, i: &mut usize) {
     }
 }
 
-fn condition(s: &str, i: &mut usize) -> Result<String> {
+fn condition(s: &str, i: &mut usize) -> Result<Box<[Part]>> {
     let open = *i;
     let start = open + 1;
     // Brackets inside a complex ion belong to the formula.
@@ -190,46 +224,48 @@ fn condition(s: &str, i: &mut usize) -> Result<String> {
         return Err((start, "empty arrow condition"));
     }
     if matches!(label, "Δ" | "hν") {
-        return Ok(format!(r"\mathrm{{{label}}}"));
+        return Ok(Box::new([Part::Word(start..end)]));
     }
     if let Some(t) = label.strip_suffix("°C") {
         let t = t.trim_ascii_end();
         if t.is_empty() || !t.bytes().all(|b| b.is_ascii_digit()) {
             return Err((start, "expected an integer temperature before °C"));
         }
-        return Ok(format!(r"{t}°\mathrm{{C}}"));
+        return Ok(Box::new([Part::Temperature(start..start + t.len())]));
     }
     if label.starts_with(|c: char| c.is_ascii_lowercase()) {
         if let Some(bad) = label.find(|c: char| !c.is_ascii_alphabetic()) {
             return Err((start + bad, "expected a word or chemical formula"));
         }
-        Ok(format!(r"\mathrm{{{label}}}"))
+        Ok(Box::new([Part::Word(start..end)]))
     } else {
-        let f = parse(label).map_err(|(at, msg)| (start + at, msg))?;
-        Ok(formula_tex(&f))
+        let mut parts = Vec::new();
+        molecule(label, start, &mut parts).map_err(|(at, msg)| (start + at, msg))?;
+        Ok(parts.into_boxed_slice())
     }
 }
 
-fn term(s: &str, i: &mut usize, out: &mut String) -> Result<()> {
-    let coeff = digits(s, i);
+fn term(s: &str, i: &mut usize, out: &mut Vec<Part>) -> Result<()> {
+    let coeff = digits(s, i, 0);
     if !coeff.is_empty() {
         if s[*i..].starts_with('/') {
             *i += 1;
-            let start = *i;
-            let denominator = digits(s, i);
-            if denominator.bytes().all(|b| b == b'0') {
-                return Err((start, "expected a nonzero denominator"));
+            let denominator = digits(s, i, 0);
+            if s[denominator.clone()].bytes().all(|b| b == b'0') {
+                return Err((denominator.start, "expected a nonzero denominator"));
             }
-            write!(out, r"\tfrac{{{coeff}}}{{{denominator}}}\,").unwrap();
-        } else if s[*i..].starts_with('.') {
-            *i += 1;
-            let fractional = digits(s, i);
-            if fractional.is_empty() {
-                return Err((*i, "expected digits after the decimal point"));
-            }
-            write!(out, r"{coeff}.{fractional}\,").unwrap();
+            out.push(Part::Fraction {
+                numerator: coeff,
+                denominator,
+            });
         } else {
-            write!(out, r"{coeff}\,").unwrap();
+            if s[*i..].starts_with('.') {
+                *i += 1;
+                if digits(s, i, 0).is_empty() {
+                    return Err((*i, "expected digits after the decimal point"));
+                }
+            }
+            out.push(Part::Coefficient(coeff.start..*i));
         }
         skip_space(s, i);
     }
@@ -253,21 +289,19 @@ fn term(s: &str, i: &mut usize, out: &mut String) -> Result<()> {
         body = &body[..body.len() - state.len()];
     }
     if body == "e-" {
-        out.push_str(r"\mathrm{e}{\vphantom{X}}^{-}");
+        out.push(Part::Electron);
     } else {
-        let f = parse(body).map_err(|(at, msg)| (start + at, msg))?;
-        out.push_str(&formula_tex(&f));
+        molecule(body, start, out).map_err(|(at, msg)| (start + at, msg))?;
     }
-    if let Some(state) = state {
-        // Leave 2 mu (5 mu minus 3 mu) before a phase label.
-        write!(out, r"\;\!\mathrm{{{state}}}").unwrap();
+    if state.is_some() {
+        out.push(Part::State(start + body.len()..*i));
     }
     Ok(())
 }
 
-fn equation(s: &str) -> Result<String> {
+fn reaction(s: &str) -> Result<Vec<Part>> {
     let mut i = 0;
-    let mut out = String::new();
+    let mut out = Vec::new();
     loop {
         skip_space(s, &mut i);
         term(s, &mut i, &mut out)?;
@@ -275,10 +309,10 @@ fn equation(s: &str) -> Result<String> {
         if matches!(s.as_bytes().get(i), Some(b'v' | b'^'))
             && s.as_bytes().get(i + 1).is_none_or(u8::is_ascii_whitespace)
         {
-            out.push_str(if s.as_bytes()[i] == b'v' {
-                r"\downarrow{}"
+            out.push(if s.as_bytes()[i] == b'v' {
+                Part::Precipitate
             } else {
-                r"\uparrow{}"
+                Part::Gas
             });
             i += 1;
             skip_space(s, &mut i);
@@ -290,40 +324,45 @@ fn equation(s: &str) -> Result<String> {
         if rest.starts_with('+')
             && rest.as_bytes().get(1).is_none_or(u8::is_ascii_whitespace)
         {
-            out.push_str("{}+{}");
+            out.push(Part::Plus);
             i += 1;
         } else if rest.starts_with(['*', '·']) {
-            out.push_str(r"\,{\cdot}\,");
+            out.push(Part::Adduct);
             i += rest.chars().next().unwrap().len_utf8();
-        } else if let Some((arrow, command)) =
+        } else if let Some(&(arrow, kind)) =
             ARROWS.iter().find(|(a, _)| rest.starts_with(a))
         {
             i += arrow.len();
-            out.push_str(command);
             let above = if s[i..].starts_with("[][") {
                 i += 2;
-                String::new()
+                Box::default()
             } else if s[i..].starts_with('[') {
                 condition(s, &mut i)?
             } else {
-                String::new()
+                Box::default()
             };
-            if s[i..].starts_with('[') {
+            let below = if s[i..].starts_with('[') {
                 let below = condition(s, &mut i)?;
-                write!(out, "[{{{below}}}]").unwrap();
                 if s[i..].starts_with('[') {
                     return Err((i, "expected at most two arrow conditions"));
                 }
-            }
-            write!(out, "{{{above}}}").unwrap();
+                below
+            } else {
+                Box::default()
+            };
+            out.push(Part::Arrow { kind, above, below });
         } else {
             return Err((i, "expected ' + ', an addition dot or a reaction arrow"));
         }
     }
 }
 
-/// Emit only recognized notation, keeping the input offset for HXS diagnostics.
-pub fn latex(source: &str) -> std::result::Result<String, (usize, String)> {
-    equation(source)
-        .map_err(|(at, msg)| (at, format!("Chemical notation at byte {at}: {msg}")))
+/// Parse a chemical equation, keeping the input offset for HXS diagnostics.
+pub fn equation(source: &str) -> std::result::Result<Formula, (usize, String)> {
+    let parts = reaction(source)
+        .map_err(|(at, msg)| (at, format!("Chemical notation at byte {at}: {msg}")))?;
+    Ok(Formula {
+        source: source.into(),
+        parts,
+    })
 }

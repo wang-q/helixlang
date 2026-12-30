@@ -164,7 +164,9 @@ Style {
 一个 `Math` 保存编译时排好的[绘制列表](../../crates/helixlang-ir/src/formula.rs) `parts`。
 `metrics = parts.metrics(size)` 给出逻辑像素下的宽度、基线到顶边和底边的距离，用于定位和量画框。
 `metrics.place(pos, anchor)` 给出旋转前的基线左端、旋转中心和字盒范围。
-`latex`、`style` 和 `color` 记录排版输入，原文可以为空。各写出端按 `parts.items` 的次序绘制，颜色取自各条指令。
+`latex` 保留字段名，记录 `math` 的 TeX 原文或 `chem` 的化学记号，手工构图时可以为空。
+例如 `chem("H2O")` 和 `math("H2O")` 的 `latex` 都是 `"H2O"`，字形位置不同。
+`style` 和 `color` 记录排版时的样式和用色。各写出端按 `parts.items` 的次序绘制，颜色取自各条指令。
 
 列表以 em 为单位，原点在字盒左上角，横坐标向右，纵坐标向下，几何量用双精度。
 `height` 是计入墨迹后从顶边到基线的距离，`depth` 是下深。`baseline` 保留扩展前的上高，

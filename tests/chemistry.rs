@@ -1,8 +1,10 @@
-//! Render the same sample programs exercised by the private chemistry parser.
+//! Render the same sample programs exercised by the bond experiments.
 use helixlang_engine::test_support;
 
 fn check(hxs: String, items: usize) {
     println!("{hxs}");
+    assert!(hxs.contains("draw chem("));
+    assert!(!hxs.contains("draw math("));
     let fig = helixlang::compile(&hxs).unwrap();
     assert_eq!(fig.items.len(), items);
     assert!(helixlang::svg::to_svg(&fig).contains("<path"));

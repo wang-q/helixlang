@@ -17,14 +17,41 @@ draw row([0,0],["产物 ",chem("NH3", color="accent")]);
 ```
 
 [带坐标的图元](../../crates/helixlang-syntax/src/syntax/parse/graphic/mod.rs)在 `text` 字段中保留原文。执行 `draw` 时才解析这个字段，因而 `with(text="CO2")` 会按新内容排版。
-无坐标的片段在构造时生成行内公式。两者都用[化学式解析器](../../crates/helixlang-syntax/src/syntax/chem.rs)读化学记号，
-生成数学命令，编译器将排版结果存入 `Item::Math`。
+无坐标的片段在构造时检查化学记号，错误可定位到字符串内。片段的 `chem` 字段保存原文。
+行内内容也可由宿主传入，因此在读取[图元记录](../HELIXLANG.md#图元记录与外部输入)时按同一套规则解析。
 
 `chem` 区分系数、下标、电荷和分隔加号，支持物态、加合物、气体与沉淀标记、七种箭头和上下两行条件。
 它检查记号和括号配对，不查元素表、化合价或反应是否配平。`Cl-` 末尾的 `-` 表示负电荷。
 给出 `H3C-CH3` 时，`chem` 也把 `-` 读作负电荷，在第二个 C 处报错。
 
 [共享解析实验](#共享解析实验)记录元素的源位置。[集成测试](../../tests/chem.rs)核对行内和行间输出。
+
+## 化学记号到排版节点
+
+从 RaTeX 迁出后，`chem` 曾把化学记号拼成数学命令，再调用 HelixTeX。
+这使核素和反应箭头能否排版取决于数学命令白名单，原文中的元素位置也随转换丢失。
+现有八个包已能分开[两种输入和共用的排版](../ARCHITECTURE.md#公式与化学式)。
+
+1. [语法包](../../crates/helixlang-syntax/src/syntax/chem.rs)把原文和记号一起保存在 `chem::Formula` 中。
+   记号按输入次序排列，只有箭头另带上、下两组记号。元素、数字和条件的范围都从原文开头按 UTF-8 字节计数。
+   例如 `CuSO4·5H2O` 的 5 在字节 7，前面的间隔点占两个字节。
+2. [编译包](../../crates/helixlang-engine/src/math/chemical.rs)把记号直接转成排版节点。元素用正体。
+   `NH4+` 中的 4 和正号分占两列，各用与 X 等高的空盒承接。核素先按较宽的数字组留出宽度，再将两组数字靠右对齐。
+   [接键实验](#共享解析实验)可以单量左侧核素的宽度，后面元素的起点由前面各项的宽度之和确定。
+3. 排版包按字面、字号比例、箭头形状和条件的宽度计算字盒。编译包按所在位置选择行内或行间样式，
+   保存[公式绘制列表](../spec/ir.md#文字和公式)。清空 `Item::Math` 的 `latex` 字段后，SVG、PDF、PNG 输出仍逐字节相同。
+
+物态前的间隔分两次计算，先前进 5 mu，再退回 3 mu。改成一次前进 2 mu 后，
+`Na(aq) <=> Na(g)` 的左括号横坐标在双精度末位有差别，后面的箭头轮廓在 SVG 的第六位小数出现差异。
+[回归测试](../../tests/chem.rs)保留这两次计算的次序。
+
+以 `7dcf10fa` 为对照，迁移后[33 组金样](../../tests/golden/chem.tsv)的行内和行间 SVG 摘要全部相同。
+另将 1,800 条反应式和 173 条数学公式分成 50 幅图，SVG、PDF 和 PNG 共 150 个文件逐字节相同。
+在元素、括号、电荷和箭头附近插入或替换字符，两版对 32,725 条输入的判定相同，其中 28,879 条错例的消息和字节偏移也相同。
+
+在临时副本中移除 HelixTeX 依赖，让数学入口一经调用就失败。
+化学式和接键实验共 27 个用例通过，包含 `math` 调用的对照图在该入口失败。
+将 50 条化学式分别按行内、行间样式排成两幅图，SVG、HTML、PDF 和 PNG 均与迁移前相同。
 
 ## RaTeX 对照读数
 
@@ -114,7 +141,7 @@ RaTeX 的 `ratex-layout/src/engine.rs` 中，`layout_xarrow` 分别量上下两�
 后者还把该特性传给前者。`ratex-parser/src/mhchem/mod.rs` 标明移植自 KaTeX mhchem 3.3.0。
 CTAN 的 mhchem 4.10 和 Typsium 是对照样本，判断具体输入时以锁定版本的输出为准。
 
-1. [公式编译](../../crates/helixlang-engine/src/compile/emit/math.rs)选定字号和样式。[排版接口](../../crates/helixlang-math/src/lib.rs)的 `box_of` 先检查公式命令，再调用 `ratex_parser::parse` 和 `ratex_layout::layout`。
+1. 旧版编译器选定字号和样式。排版接口的 `box_of` 先检查公式命令，再调用 `ratex_parser::parse` 和 `ratex_layout::layout`。
 2. `ratex-parser/src/macro_expander.rs` 的 `load_mhchem_macros` 注册 `\ce` 和 `\pu`。`\ce` 的参数经过记号处理、状态机和 `texify`，转回 TeX 片段交给数学解析器。`\pu` 是另一个入口，用于物理量和单位。
 3. `math::typeset` 返回[公式框和绘制项](../../crates/helixlang-ir/src/math.rs)。`MathBox` 给出宽度、上高和下深。`MathPart::Glyph` 给出字形原点、字号、字体、字符和颜色。PDF 和 PNG 使用这些绘制项，SVG 由 `math::fragment` 生成公式片段。
 
@@ -154,8 +181,8 @@ RaTeX 在转回 TeX 之前还提供 `ratex_parser::mhchem::ParserCtx::go`。用�
 例如 `CH3COOH` 依次有 C、H、C、O、O、H 六处，两个 C 的起始字节分别是 0 和 3。
 下标 3 修饰前一个 H，不会把它展开成三个元素位置。相邻元素的排列次序不能确定键的类型和方向。
 
-[实验代码](../../crates/helixlang-engine/src/chemistry.rs)比较了两条解析路径，分别核对元素归属、字形原点和整体尺寸。
-下列读数使用字号 24 的行间样式。
+实验比较了两条解析路径，分别核对元素归属、字形原点和整体尺寸。
+下列读数使用字号 24 的行间样式。[当前实验](../../crates/helixlang-engine/src/chemistry.rs)复测了第二条路径，表中读数相同。
 
 第一条路径先查 `ParserCtx::go` 的输出。`Cl` 和 `CH3` 各有一个排版项，分别包含一个和两个元素。
 `CH3COOH` 只有两项，正体文字分别为 `CH` 和 `COOH`。`Ca(OH)2` 的左、右括号分属两项。
@@ -176,7 +203,7 @@ RaTeX 在转回 TeX 之前还提供 `ratex_parser::mhchem::ParserCtx::go`。用�
 | `Ca(OH)2` | 括号内的 O | 38.67 |
 | `^{14}_{6}CH3` | C | 19.20 |
 
-普通元素用 `\mathrm`，数量和电荷各用一个与 X 等高的空盒承接上下标。直接照搬 RaTeX 展开后的
+旧版实验用 `\mathrm` 排普通元素，数量和电荷各用一个与 X 等高的空盒承接上下标。直接照搬 RaTeX 展开后的
 `\smash` 和 `\mathllap` 会在 HelixLang 检查公式命令时被拒绝。单独排 `\ce{^{14}_{6}}` 又会得到 27.60 的宽度，
 比 C 的正确起点多 8.40。`chem` 当时把质量数、原子序数和紧随的元素合成 `\ce{^{14}_{6}C}`，
 接键实验再从该段宽度减去单独的 C 的宽度，得到 C 的起点。当时用 RaTeX 排核素，连接的元素由共享解析结果指定。
@@ -196,7 +223,7 @@ RaTeX 在转回 TeX 之前还提供 `ratex_parser::mhchem::ParserCtx::go`。用�
 
 [`chem` 的集成测试](../../tests/chem.rs)另在行内和行间两种样式下比较七种箭头、上下条件、分数系数、物态、加合物和沉淀标记的 SVG。
 紧跟箭头的方括号按层数配对，`A ->[[Fe(CN)6]^3-] [Ag(NH3)2]+` 中第一对外括号包住条件，
-空格后的方括号属于生成物。这里用显式的 `\xrightarrow` 和两段离子公式作对照。
+空格后的方括号属于生成物。[记号测试](../../crates/helixlang-syntax/tests/chem.rs)核对条件中各元素和电荷的原文范围。
 
 ## 二维结构式实验记录
 
@@ -244,7 +271,7 @@ Chemfig 第 11 页的 `fixed length` 对照图给出两种量法。默认固定�
 ### 从元素位置画出化学键
 
 [接键实验](../../crates/helixlang-engine/src/chemistry/bonds.rs)把共享解析得到的元素起始字节用作连接位置。字号为 24，
-中心间距、笔宽和留白只用于本次对照。原型生成已有的 `math` 和 `line` 语句，再由 HelixLang 编译整张图。
+中心间距、笔宽和留白只用于本次对照。原型生成已有的 `chem` 和 `line` 语句，再由 HelixLang 编译整张图。
 
 先单独量指定元素。设元素在标签内从横坐标 `x` 开始，前进宽度为 `w`，上高和下深分别为 `a` 和 `d`。
 从给定的顶点向左移 `x + w/2`、向下移 `(a − d)/2`，得到整段标签的左基线原点。
@@ -288,7 +315,7 @@ done
 ### 从文字读取分支和多重键
 
 [链式输入实验](../../crates/helixlang-engine/src/chemistry/chains.rs)沿用 Chemfig 手册第 9–12、15 页的部分记号。
-下表是 Rust 测试读取的字符串。HXS 仍只接收实验生成的 `math` 和 `line`。
+下表是 Rust 测试读取的字符串。HXS 仍只接收实验生成的 `chem` 和 `line`。
 
 | 位置 | 实验输入 | 核对位置 |
 | --- | --- | --- |
@@ -329,7 +356,8 @@ done
 
 ## 复核方法
 
-从仓库根目录运行 `cargo test --locked --test chem`，核对独立排版、行内片段、错误位置与各写出端。
+从仓库根目录运行 `cargo test --locked -p helixlang-syntax --test chem`，核对化学记号与字节范围。
+运行 `cargo test --locked -p helixlang --test chem`，核对独立排版、行内片段、错误位置与各写出端。
 用 `cargo test --locked -p helixlang-engine --lib chemistry:: -- --nocapture` 复核共享解析和二维实验，打印元素位置。
 `cargo test --locked --test chemistry -- --nocapture` 用同一份[实验图稿](../../tests/chemistry.rs)核对各写出端，打印源码。
 

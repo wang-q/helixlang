@@ -176,15 +176,42 @@ fn ink_can_extend_above_a_zero_height_box() {
 }
 
 #[test]
-fn an_unknown_stretchy_arrow_is_not_drawn_as_a_right_arrow() {
-    let arrow = Node::XArrow {
-        label: r"\xunknowndirection".into(),
-        body: Box::new(Node::OrdGroup { body: Vec::new() }),
-        below: None,
+fn typed_arrows_keep_their_direction_and_both_labels() {
+    use crate::node::Arrow;
+    use helixlang_ir::MathDraw;
+    let label = |ch| {
+        Box::new(Node::Ord {
+            glyph: Glyph::new(ch),
+            mode: Mode::Math,
+        })
     };
-    let error = math::prepare(&[arrow], Rgba::rgb(0., 0., 0.), MathStyle::Display)
-        .expect_err("unknown arrow label");
-    assert!(error.contains(r"\xunknowndirection"), "{error}");
+    let layout = |kind| {
+        math::prepare(
+            &[Node::XArrow {
+                kind,
+                body: label('a'),
+                below: Some(label('b')),
+            }],
+            Rgba::rgb(0., 0., 0.),
+            MathStyle::Display,
+        )
+        .unwrap()
+    };
+    let left = layout(Arrow::Left);
+    let right = layout(Arrow::Right);
+    assert_eq!(left.width, right.width);
+    assert_ne!(left.items, right.items);
+    let labels: Vec<_> = right
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            MathDraw::Glyph { char_code, y, .. } => Some((*char_code, *y)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(labels.len(), 2);
+    assert_eq!((labels[0].0, labels[1].0), ('a' as u32, 'b' as u32));
+    assert!(labels[0].1 < labels[1].1);
 }
 
 #[test]
@@ -268,7 +295,7 @@ fn roman_operator_names_advance_without_math_italic_correction() {
 fn explicit_math_alphabets_keep_their_faces_inside_a_font_run() {
     use helixlang_ir::{MathDraw, font::math::FontId};
     let nodes = [Node::Font {
-        font: "mathbf".into(),
+        font: Some(FontId::MainBold),
         body: Box::new(Node::OrdGroup {
             body: "L𝔸𝑥𝒜𝟷R"
                 .chars()

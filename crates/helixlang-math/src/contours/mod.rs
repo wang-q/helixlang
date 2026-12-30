@@ -1,5 +1,6 @@
 //! Size and position built-in mathematical contours.
 mod data;
+use crate::node::Arrow;
 use crate::types::PathCommand;
 pub(crate) use data::delimiter;
 use data::*;
@@ -514,52 +515,17 @@ pub(crate) fn stretch(label: &str) -> Option<Stretch> {
     let (min_width, height, parts) = match label.trim_start_matches('\\') {
         "overrightarrow" | "underrightarrow" => (0.888, 522.0, Right(RIGHTARROW)),
         "overleftarrow" | "underleftarrow" => (0.888, 522.0, Left(LEFTARROW)),
-        "xrightarrow" => (1.469, 522.0, Right(RIGHTARROW)),
-        "cdrightarrow" => (3.0, 522.0, Right(RIGHTARROW)),
-        "cdleftarrow" => (3.0, 522.0, Left(LEFTARROW)),
-        "xleftarrow" => (1.469, 522.0, Left(LEFTARROW)),
         "Overrightarrow" => (0.888, 560.0, Right(DOUBLERIGHTARROW)),
-        "xRightarrow" => (1.526, 560.0, Right(DOUBLERIGHTARROW)),
-        "xLeftarrow" => (1.526, 560.0, Left(DOUBLELEFTARROW)),
-        "overleftharpoon" | "xleftharpoonup" => (0.888, 522.0, Left(LEFTHARPOON)),
-        "xleftharpoondown" => (0.888, 522.0, Left(LEFTHARPOONDOWN)),
-        "overrightharpoon" | "xrightharpoonup" => (0.888, 522.0, Right(RIGHTHARPOON)),
-        "xrightharpoondown" => (0.888, 522.0, Right(RIGHTHARPOONDOWN)),
-        "xlongequal" => (0.888, 334.0, Left(LONGEQUAL)),
-        "cdlongequal" => (3.0, 334.0, Left(LONGEQUAL)),
-        "xtwoheadleftarrow" => (0.888, 334.0, Left(TWOHEADLEFTARROW)),
-        "xtwoheadrightarrow" => (0.888, 334.0, Right(TWOHEADRIGHTARROW)),
+        "overleftharpoon" => return Some(arrow(Arrow::LeftHarpoonUp)),
+        "overrightharpoon" => return Some(arrow(Arrow::RightHarpoonUp)),
         "overleftrightarrow" | "underleftrightarrow" => {
             (0.888, 522.0, Pair(LEFTARROW, RIGHTARROW))
         }
-        "xleftrightarrow" => (1.75, 522.0, Pair(LEFTARROW, RIGHTARROW)),
-        "xLeftrightarrow" => (1.75, 560.0, Pair(DOUBLELEFTARROW, DOUBLERIGHTARROW)),
-        "xrightleftharpoons" => {
-            (1.75, 716.0, Pair(LEFTHARPOONDOWNPLUS, RIGHTHARPOONPLUS))
-        }
-        "xleftrightharpoons" => {
-            (1.75, 716.0, Pair(LEFTHARPOONPLUS, RIGHTHARPOONDOWNPLUS))
-        }
-        "xrightequilibrium" => (
-            1.75,
-            716.0,
-            Pair(BARABOVESHORTLEFTHARPOON, RIGHTHARPOONABOVESHORTBAR),
-        ),
-        "xleftequilibrium" => (
-            1.75,
-            716.0,
-            Pair(SHORTBARABOVELEFTHARPOON, SHORTRIGHTHARPOONABOVEBAR),
-        ),
-        "xhookleftarrow" => (1.08, 522.0, Pair(LEFTARROW, RIGHTHOOK)),
-        "xhookrightarrow" => (1.08, 522.0, Pair(LEFTHOOK, RIGHTARROW)),
         "overlinesegment" | "underlinesegment" => {
             (0.888, 522.0, Pair(LEFTLINESEGMENT, RIGHTLINESEGMENT))
         }
         "overgroup" => (0.888, 342.0, Pair(LEFTGROUP, RIGHTGROUP)),
         "undergroup" => (0.888, 342.0, Pair(LEFTGROUPUNDER, RIGHTGROUPUNDER)),
-        "xmapsto" => (1.5, 522.0, Pair(LEFTMAPSTO, RIGHTARROW)),
-        "xtofrom" => (1.75, 528.0, Pair(LEFTTOFROM, RIGHTTOFROM)),
-        "xrightleftarrows" => (1.75, 901.0, Pair(BARABOVELEFTARROW, RIGHTARROWABOVEBAR)),
         "overbrace" => (1.6, 548.0, Brace(LEFTBRACE, MIDBRACE, RIGHTBRACE)),
         "underbrace" => (
             1.6,
@@ -575,6 +541,52 @@ pub(crate) fn stretch(label: &str) -> Option<Stretch> {
         height,
         parts,
     })
+}
+
+/// Arrow shapes have already been resolved by the input language.
+pub(crate) fn arrow(kind: Arrow) -> Stretch {
+    use Parts::*;
+    let (min_width, height, parts) = match kind {
+        Arrow::Right => (1.469, 522.0, Right(RIGHTARROW)),
+        Arrow::Left => (1.469, 522.0, Left(LEFTARROW)),
+        Arrow::Both => (1.75, 522.0, Pair(LEFTARROW, RIGHTARROW)),
+        Arrow::DoubleRight => (1.526, 560.0, Right(DOUBLERIGHTARROW)),
+        Arrow::DoubleLeft => (1.526, 560.0, Left(DOUBLELEFTARROW)),
+        Arrow::DoubleBoth => (1.75, 560.0, Pair(DOUBLELEFTARROW, DOUBLERIGHTARROW)),
+        Arrow::LeftHarpoonUp => (0.888, 522.0, Left(LEFTHARPOON)),
+        Arrow::LeftHarpoonDown => (0.888, 522.0, Left(LEFTHARPOONDOWN)),
+        Arrow::RightHarpoonUp => (0.888, 522.0, Right(RIGHTHARPOON)),
+        Arrow::RightHarpoonDown => (0.888, 522.0, Right(RIGHTHARPOONDOWN)),
+        Arrow::Equal => (0.888, 334.0, Left(LONGEQUAL)),
+        Arrow::TwoHeadLeft => (0.888, 334.0, Left(TWOHEADLEFTARROW)),
+        Arrow::TwoHeadRight => (0.888, 334.0, Right(TWOHEADRIGHTARROW)),
+        Arrow::RightLeftHarpoons => {
+            (1.75, 716.0, Pair(LEFTHARPOONDOWNPLUS, RIGHTHARPOONPLUS))
+        }
+        Arrow::LeftRightHarpoons => {
+            (1.75, 716.0, Pair(LEFTHARPOONPLUS, RIGHTHARPOONDOWNPLUS))
+        }
+        Arrow::RightEquilibrium => (
+            1.75,
+            716.0,
+            Pair(BARABOVESHORTLEFTHARPOON, RIGHTHARPOONABOVESHORTBAR),
+        ),
+        Arrow::LeftEquilibrium => (
+            1.75,
+            716.0,
+            Pair(SHORTBARABOVELEFTHARPOON, SHORTRIGHTHARPOONABOVEBAR),
+        ),
+        Arrow::HookLeft => (1.08, 522.0, Pair(LEFTARROW, RIGHTHOOK)),
+        Arrow::HookRight => (1.08, 522.0, Pair(LEFTHOOK, RIGHTARROW)),
+        Arrow::MapsTo => (1.5, 522.0, Pair(LEFTMAPSTO, RIGHTARROW)),
+        Arrow::ToFrom => (1.75, 528.0, Pair(LEFTTOFROM, RIGHTTOFROM)),
+        Arrow::RightLeft => (1.75, 901.0, Pair(BARABOVELEFTARROW, RIGHTARROWABOVEBAR)),
+    };
+    Stretch {
+        min_width,
+        height,
+        parts,
+    }
 }
 
 impl Stretch {

@@ -85,13 +85,12 @@ impl Graphic<'_> {
                 super::options::content(part, line, col, 0).map_err(|e| {
                     format!("Row piece {} requires text or a formula. {e}", i + 1)
                 })?;
-            let Some(crate::ast::Value::Str(words)) = body.value else {
-                unreachable!("validated text or formula")
-            };
-            pieces.push(if body.name == "text" {
-                RowPiece::Text(words, opts)
-            } else {
-                RowPiece::Math(words, opts)
+            pieces.push(match body.value {
+                Some(crate::ast::Value::Str(words)) => RowPiece::Text(words, opts),
+                Some(crate::ast::Value::Formula(formula)) => {
+                    RowPiece::Math(formula, opts)
+                }
+                _ => unreachable!("validated text or formula"),
             });
         }
         if pieces.is_empty() {

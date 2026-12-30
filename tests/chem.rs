@@ -70,9 +70,7 @@ fn conditions_and_complex_ions_use_balanced_square_brackets() {
     let Item::Math { latex, .. } = &a.items[0] else {
         panic!("Expected a formula")
     };
-    assert!(latex.contains(r"\xrightarrow{[\mathrm"));
-    assert!(latex.contains(r"\mathrm{Ag}"));
-    assert!(!latex.contains(r"\ce"));
+    assert_eq!(latex, "A ->[[Fe(CN)6]^3-] [Ag(NH3)2]+");
     assert!(svg::to_svg(&a).contains("<path"));
 }
 
@@ -109,13 +107,64 @@ fn chemical_values_retain_their_source_and_support_inline_contexts() {
         .collect();
     assert_eq!(formulas.len(), 7);
     assert_eq!(formulas[0].2, MathStyle::Display);
-    assert!(formulas[0].1.contains(r"\mathrm{H}"));
-    assert!(formulas[1].1.contains(r"\mathrm{C}"));
+    assert_eq!(
+        formulas
+            .iter()
+            .map(|(_, s, _)| s.as_str())
+            .collect::<Vec<_>>(),
+        ["H2O", "CO2", "NaCl", "H2O", "H+", "OH-", "NaCl"]
+    );
     assert_eq!(formulas[1].0.x, 8.);
     assert!(
         formulas[1..]
             .iter()
             .all(|(_, _, style)| *style == MathStyle::Inline)
+    );
+}
+
+#[test]
+fn inline_chemistry_records_keep_the_input_language_until_layout() {
+    let stored = execute(r#"chem(" H2O ") as @v; [@v:kind,@v:chem]"#).unwrap();
+    assert_eq!(
+        stored.result,
+        execute(r#"["options"," H2O "]"#).unwrap().result
+    );
+    let record = r#"[["kind","options"],["chem","H2O"]]"#;
+    let src = format!(r#"draw row([0,0],[chem("H2O"),math("H2O"),{record}]);"#);
+    let fig = compile(&src).unwrap();
+    let layouts: Vec<_> = fig
+        .items
+        .iter()
+        .map(|item| {
+            let Item::Math { latex, parts, .. } = item else {
+                panic!("Expected a formula")
+            };
+            assert_eq!(latex, "H2O");
+            &parts.items
+        })
+        .collect();
+    assert_eq!(layouts.len(), 3);
+    assert_eq!(layouts[0], layouts[2]);
+    assert_ne!(layouts[0], layouts[1]);
+    for (field, why) in [
+        (r#"["chem","Ca(OH2"]"#, "Chemical notation at byte 2"),
+        (r#"["chem",2]"#, "string"),
+        (r#"["chem","H"],["math","x"]"#, "exactly one"),
+        (r#"["chem","H"],["text","x"]"#, "exactly one"),
+    ] {
+        let src = format!(r#"draw row([0,0],[[["kind","options"],{field}]]);"#);
+        let d = &compile(&src).unwrap_err()[0];
+        assert!(d.msg.contains(why), "{src}: {d}");
+    }
+}
+
+#[test]
+fn native_chemistry_obeys_the_formula_work_limit() {
+    let source = "H".repeat(33_000);
+    let errors = compile(&format!(r#"draw chem([0,0],"{source}");"#)).unwrap_err();
+    assert!(
+        errors[0].msg.contains("Layout resource limit exceeded"),
+        "{errors:?}"
     );
 }
 
@@ -218,7 +267,7 @@ fn invalid_styles_refer_to_the_formula_and_offer_usable_alternatives() {
 
 #[test]
 fn precipitation_and_equilibrium_render_on_all_graphical_backends() {
-    let fig = compile(
+    let mut fig = compile(
         r#"
         draw chem([0,110],"Ag+(aq) + Cl-(aq) -> AgCl(s) v",size=18);
         draw chem([0,60],"N2(g) + 3H2(g) <=>[Fe][heat] 2NH3(g)",size=18);
@@ -227,12 +276,23 @@ fn precipitation_and_equilibrium_render_on_all_graphical_backends() {
     )
     .unwrap();
     assert_eq!(fig.items.len(), 3);
-    assert!(svg::to_svg(&fig).contains("<path"));
+    let svg = svg::to_svg(&fig);
+    let pdf = helixlang::pdf::to_pdf(&fig).unwrap();
+    #[cfg(feature = "png")]
+    let png = helixlang::png::to_png(&fig, 2).unwrap();
+    for item in &mut fig.items {
+        let Item::Math { latex, .. } = item else {
+            panic!("Expected a formula")
+        };
+        latex.clear();
+    }
+    assert!(svg.contains("<path"));
+    assert_eq!(svg::to_svg(&fig), svg);
     assert!(svg::to_html(&fig, "Chemistry").contains("<path"));
-    assert!(helixlang::pdf::to_pdf(&fig).is_ok());
+    assert_eq!(helixlang::pdf::to_pdf(&fig).unwrap(), pdf);
     #[cfg(feature = "png")]
     {
-        assert!(helixlang::png::to_png(&fig, 2).is_ok());
+        assert_eq!(helixlang::png::to_png(&fig, 2).unwrap(), png);
         let err = helixlang::terminal::render(&fig, &Default::default()).unwrap_err();
         assert!(err.contains("cannot typeset formulas"));
     }
@@ -273,4 +333,78 @@ fn chemical_errors_locate_literals_in_the_drawing_and_computed_inputs_at_use() {
     let d = &compile(replaced).unwrap_err()[0];
     assert_eq!(d.col as usize, replaced.rfind('(').unwrap() + 1);
     assert!(d.msg.contains("byte 2:"), "{d}");
+}
+
+#[test]
+fn phase_spacing_keeps_the_rounding_before_an_equilibrium_arrow() {
+    use helixlang::ir::MathDraw;
+    let fig = compile(
+        r#"
+        draw chem([0,0],"Na",size=18);
+        draw chem([0,30],"Na(aq) <=> Na(g)",size=18);
+    "#,
+    )
+    .unwrap();
+    let [
+        Item::Math { parts: na, .. },
+        Item::Math {
+            parts: reaction, ..
+        },
+    ] = &fig.items[..]
+    else {
+        panic!("Expected two formulas")
+    };
+    let MathDraw::Glyph { x, char_code, .. } = reaction.items[2] else {
+        panic!("Expected state")
+    };
+    assert_eq!(char_code, '(' as u32);
+    // Combining these two advances shifts the arrow outline by one SVG decimal.
+    let mu = 1.0 / 18.0;
+    assert_eq!(x, (na.width + 5.0 * mu) - 3.0 * mu);
+}
+
+#[test]
+fn an_inline_binding_can_be_reused_by_the_host_without_parser_state() {
+    use helixlang::{Var, Vars, execute_with};
+    let saved = execute(r#"chem("A\n ->[Δ] B") as @reaction; @reaction:chem"#).unwrap();
+    assert_eq!(
+        saved.result,
+        Some(helixexpr::Value::Text("A\n ->[Δ] B".into()))
+    );
+    let vars =
+        Vars::from([("s".into(), Var::from(saved.bindings()["reaction"].clone()))]);
+    let mut run = execute_with(
+        r#"
+        @s | with(color="warm") as @hot;
+        draw row([0,0],[@hot]);
+        draw circle([0,50],5) | label(["east",@hot]);
+        @hot:chem
+        "#,
+        &vars,
+    )
+    .unwrap();
+    assert_eq!(run.result, saved.result);
+    let expected = compile(
+        r#"
+        draw row([0,0],[chem("A ->[Δ] B",color="warm")]);
+        draw circle([0,50],5) | label(["east",chem("A ->[Δ] B",color="warm")]);
+    "#,
+    )
+    .unwrap();
+    run.figure.bindings.clear();
+    assert_eq!(
+        helixlang_render::svg::to_svg(run.figure.drawing()),
+        svg::to_svg(&expected)
+    );
+}
+
+#[test]
+fn inline_calls_check_the_literal_and_positioned_calls_check_the_final_text() {
+    let unused = r#"chem("Ca(OH2") as @unused;"#;
+    let err = execute(unused).unwrap_err();
+    assert!(err[0].msg.contains("Chemical notation at byte 2"));
+    assert_eq!(err[0].col as usize, unused.rfind('(').unwrap() + 1);
+    let fig = compile(r#"chem([1,2],"Ca(OH2") as @v; draw @v | with(text="Ca(OH)2");"#)
+        .unwrap();
+    assert!(matches!(&fig.items[..], [Item::Math { latex, .. }] if latex == "Ca(OH)2"));
 }

@@ -216,6 +216,24 @@ pub enum Op {
 
 pub use crate::coordinates::Step;
 
+/// A formula before typesetting. Chemical spans refer to the original input.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Formula {
+    /// Source for the TeX parser in the compiler.
+    Tex(String),
+    /// Checked notation shared by layout passes.
+    Chem(std::sync::Arc<crate::chem::Formula>),
+}
+
+impl Formula {
+    pub fn source(&self) -> &str {
+        match self {
+            Self::Tex(text) => text,
+            Self::Chem(chemical) => chemical.source(),
+        }
+    }
+}
+
 /// A drawing option lowered from a HelixExpr value.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
@@ -233,6 +251,8 @@ pub enum Value {
     Ident(String),
     /// A string used as text.
     Str(String),
+    /// A formula in a shape, annotation or split.
+    Formula(Formula),
     /// The numeric components of an array-valued parameter.
     List(Vec<f32>),
     /// A chart table or column kept at expression precision until axis mapping.
@@ -307,7 +327,7 @@ pub enum RowPiece {
     /// Prose, as written between the quotes.
     Text(String, Vec<Key>),
     /// An inline formula.
-    Math(String, Vec<Key>),
+    Math(Formula, Vec<Key>),
 }
 
 /// How one step of a `line` reaches the next point.
@@ -573,8 +593,8 @@ pub enum Stmt {
     Math {
         /// Baseline point.
         at: Coord,
-        /// LaTeX source.
-        latex: String,
+        /// Formula input in its original notation.
+        formula: Formula,
         /// Options.
         keys: Vec<Key>,
         /// Line the statement starts on, for diagnostics.

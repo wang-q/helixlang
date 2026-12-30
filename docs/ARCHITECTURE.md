@@ -5,7 +5,8 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ```text
 图稿编译    HXS 与宿主输入 → Frontend → Program → Compiler → Figure
-公式排版    TeX → HelixTeX → 排版节点 → MathLayout → Item::Math
+数学公式    math → HelixTeX → 数学语法树 ─┐
+化学式      chem → 语法包   → 化学记号   ─┴→ 编译包 → 排版节点 → MathLayout → Item::Math
 整图写出    Figure.drawing() → Drawing → SVG / HTML / PDF / PNG / 终端预览
 直接构图    图元切片 + 画框 + 字体 → Drawing
 ```
@@ -26,9 +27,9 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 | [geometry](../crates/helixlang-geometry/src/lib.rs) | ir | 路径和坐标运算、投影、箭头、记号、绘制范围、散点尺寸、调色板和单位 |
 | [math](../crates/helixlang-math/src/lib.rs) | ir | 由排版节点计算字盒、间距和公式绘制列表 |
 | [figure](../crates/helixlang-figure/src/lib.rs) | ir、geometry | 整图、命名位置、形状与锚点、表达式绑定、富文本 |
-| [syntax](../crates/helixlang-syntax/src/lib.rs) | ir、geometry | HXS 语法、求值、导入、宿主值、TSV、内置库和绘图语句 |
+| [syntax](../crates/helixlang-syntax/src/lib.rs) | ir、geometry | HXS 语法、化学记号、求值、导入、宿主值、TSV、内置库和绘图语句 |
 | [render](../crates/helixlang-render/src/lib.rs) | ir、geometry | 各格式的写出、字体嵌入、位图绘制和终端预览 |
-| [engine](../crates/helixlang-engine/src/lib.rs) | syntax、figure、math | 协调前端、解析名称、布局、生成图元、连接公式解析与排版 |
+| [engine](../crates/helixlang-engine/src/lib.rs) | syntax、figure、math | 协调前端、解析名称、将数学和化学输入转成排版节点、布局、生成图元 |
 | [helixlang](../src/lib.rs) | engine、figure、render | 公开 Rust 接口、特性组合、图表和命令行 |
 
 这几条依赖决定了哪些包可以单独使用。
@@ -148,11 +149,20 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ### 公式与化学式
 
-`math` 语句的 TeX 源码由外部库 HelixTeX 解析并检查命令。
-[编译包的适配代码](../crates/helixlang-engine/src/math.rs)把 `ParseNode` 转成
-[排版节点](../crates/helixlang-math/src/node.rs)，处理字符别名、变体、定界符和重音。
-将这一步移入排版包会让直接构造节点的程序也依赖 TeX 解析器。
-排版包另查节点深度和工作量，再按数学字体度量排出 `MathLayout`。
+同一段 `"H2O"` 在 `math` 中有三个基线字形，在 `chem` 中的 2 是下标。
+[语法树](../crates/helixlang-syntax/src/syntax/ast.rs)用 `Formula` 保留输入种类。
+独立语句、混排行、标注、引线和分隔框都把它交给[编译包](../crates/helixlang-engine/src/math.rs)。
+
+- `Formula::Tex` 保存 TeX 源码。[数学入口](../crates/helixlang-engine/src/math/tex.rs)调用 HelixTeX 检查命令并解析，
+  把字符别名、字面、定界符和绝对长度等换成排版所需的数据。
+- `Formula::Chem` 保存[化学式解析器](../crates/helixlang-syntax/src/syntax/chem.rs)读出的记号和原文。
+  [化学入口](../crates/helixlang-engine/src/math/chemical.rs)按记号构造元素、核素、上下标和带条件的箭头。
+  这条路径不生成 TeX，也不调用 HelixTeX。字节范围和间距的核对见[化学记号到排版节点](design/20-chemistry.md#化学记号到排版节点)。
+
+两条路径从[排版节点](../crates/helixlang-math/src/node.rs)开始共用代码。
+字面、箭头形状、重叠方向和长度分别由 `FontId`、`Arrow`、`Overlap` 和 `Measurement` 表示。
+排版包检查节点深度和工作量，按数学字体度量排出 `MathLayout`。
+[MeasuredFormula](../crates/helixlang-engine/src/compile/layout/content.rs) 用它和字号计算字盒，定位后生成一个 `Item::Math`。
 
 [公式指令](../crates/helixlang-ir/src/formula.rs)用双精度 em 保存从左上角向右、向下量的局部坐标。
 `Item::Math` 直接持有列表、字盒和基线锚点。列表随图元移动，两个原文相同但用色不同的公式也各有自己的绘制指令。
@@ -162,12 +172,8 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标，供几何检查、PDF 和 PNG 共用。
 字面以 `FontId` 传递，路径在遍历时逐条换算。只有取出独立的 `MathPart` 时才分配字面名称和路径数组。
 改字号可以按同一列表重新量字盒。更换内容、用色或数学样式时要重新排版。
-单独改 `latex` 原文不会改变已排好的轮廓。SVG、PDF、PNG 都读取同一份指令，
+`latex` 字段保留两种输入各自的原文，写出时无需判断输入种类。SVG、PDF、PNG 都读取同一份指令，
 独立 [SVG 片段](../crates/helixlang-render/src/svg/formula.rs)也由写出包生成。终端遇到公式时报错。
-
-[化学式解析器](../crates/helixlang-syntax/src/syntax/chem.rs)先读元素、计数、电荷和反应条件，
-再生成白名单内的 TeX，复用同一条排版路径。因而修改数学命令仍可能影响 `chem`。
-[直接生成排版节点的计划](ROADMAP.md#化学式的排版入口)列出迁移时要核对的结果。
 
 ## 整图和绘制视图
 
@@ -180,6 +186,8 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 `compile` 只返回 `Figure`，调用方仍可用 `Figure::number` 查询绑定。
 把绑定移到 `Execution` 的试验使十个测试目标出现 68 处编译错误。
 因此整图保留这张表，`Execution::bindings()` 借用同一份数据。
+例如[行内化学式](../tests/chem.rs)的绑定是含原文的 HelixExpr 记录，宿主可把它传给下一次求值。
+解析得到的化学记号留在语法树中。清空绑定后，`Drawing` 仍能写出同一幅图。
 [源码映射](../crates/helixlang-engine/src/compile/source.rs)按请求另建，记录循环序号、图块调用位置和组内来源。
 深度排序时来源跟随图元。SVG 写出端单独接收来源表，普通图元和绘制视图无需保存源位置。
 

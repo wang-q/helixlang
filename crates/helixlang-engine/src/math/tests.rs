@@ -296,3 +296,59 @@ fn literal_double_struck_letters_survive_lowering_and_use_the_ams_outlines() {
         glyphs(&explicit.parts)
     );
 }
+
+#[test]
+fn font_commands_select_concrete_faces_before_layout() {
+    for (tex, expected) in [
+        (r"\mathrm{ABC}", "Main-Regular"),
+        (r"\mathsf{ABC}", "SansSerif-Regular"),
+        (r"\mathsfit{ABC}", "SansSerif-Italic"),
+        (r"\mathbf{\mathnormal{ABC}}", "Math-Italic"),
+        (r"\Bbb{ABC}", "AMS-Regular"),
+        (r"\frak{ABC}", "Fraktur-Regular"),
+        (r"\bm{ABC}", "Math-BoldItalic"),
+    ] {
+        let set = math::typeset(tex, 16., INK, MathStyle::Inline).unwrap();
+        assert_eq!(set.parts.len(), 3, "{tex}");
+        for glyph in set.parts {
+            let MathPart::Glyph { face, .. } = glyph else {
+                panic!("{tex}")
+            };
+            assert_eq!(face, expected, "{tex}");
+        }
+    }
+}
+
+#[test]
+fn explicit_spaces_keep_their_distinct_advances() {
+    let width = |tex: &str| math::prepare(tex, INK, MathStyle::Inline).unwrap().width;
+    for (tex, em) in [
+        (r"\ ", 0.25),
+        (r"\space", 0.25),
+        (r"\nobreakspace", 0.25),
+        ("~", 0.25),
+        (r"\,", 3. / 18.),
+        (r"\:", 4. / 18.),
+        (r"\;", 5. / 18.),
+        (r"\!", -3. / 18.),
+        (r"\enspace", 0.5),
+        (r"\quad", 1.),
+        (r"\qquad", 2.),
+    ] {
+        let spaced = format!("a{tex} b");
+        assert!((width(&spaced) - width("ab") - em).abs() < 1e-12, "{tex}");
+    }
+}
+
+#[test]
+fn absolute_formula_units_agree_in_fraction_bars_and_row_gaps() {
+    for tex in [r"{a\above1bp b}", r"\begin{matrix}a\\[1bp]b\end{matrix}"] {
+        let set = |unit| {
+            math::prepare(&tex.replace("1bp", unit), INK, MathStyle::Display).unwrap()
+        };
+        let expected = set("1bp");
+        for unit in ["1px", "1.00375pt"] {
+            assert_eq!(set(unit).items, expected.items, "{tex} using {unit}");
+        }
+    }
+}

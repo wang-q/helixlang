@@ -2,17 +2,16 @@
 
 use crate::ast::{Diag, Stmt};
 use crate::compile::Compiler;
-use crate::compile::layout::content::{Measure, half_ex};
+use crate::compile::layout::content::{Measure, MeasuredFormula, half_ex};
 use crate::compile::layout::text::Patch;
 use crate::compile::resolve::coords::Xf;
 use crate::font::{Face, Font};
-use crate::ir::{Item, MathStyle, P, Rgba};
-use crate::math;
+use crate::ir::{MathStyle, P, Rgba};
 
 impl Compiler<'_> {
     pub(super) fn emit_math(&mut self, stmt: &Stmt, xf: Xf, font: &Font) {
         let Stmt::Math {
-            at, latex, keys, ..
+            at, formula, keys, ..
         } = stmt
         else {
             unreachable!()
@@ -48,7 +47,7 @@ impl Compiler<'_> {
         };
         let paint = self.resolve_words(&mut keys, subject);
         self.no_ends(&paint, line, subject);
-        match math::measure(latex, size, color, style) {
+        match MeasuredFormula::new(formula, size, color, style) {
             Ok(set) => {
                 // The anchor names a point of the measured box: the
                 // baseline is where the formula is set, so `north` has
@@ -81,17 +80,7 @@ impl Compiler<'_> {
                 if size == 0.0 {
                     return;
                 }
-                self.push(Item::Math {
-                    rotate,
-                    pos,
-                    anchor,
-                    latex: latex.clone(),
-                    size,
-                    color,
-                    style,
-                    metrics: set.metrics,
-                    parts: set.parts,
-                });
+                self.push(set.place(pos, anchor, rotate));
             }
             Err(err) => self.diags.push(Diag {
                 line,

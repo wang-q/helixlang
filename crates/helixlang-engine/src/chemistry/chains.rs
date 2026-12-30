@@ -193,7 +193,7 @@ fn options(s: &str, i: &mut usize, previous: i32) -> Result<Options, usize> {
     Ok(opts)
 }
 
-fn fragment<'a>(s: &'a str, i: &mut usize) -> Result<super::super::Formula<'a>, usize> {
+fn fragment(s: &str, i: &mut usize) -> Result<super::super::Formula, usize> {
     let start = *i;
     let mut depth = 0;
     while let Some(&c) = s.as_bytes().get(*i) {
@@ -252,7 +252,7 @@ fn chain(s: &str, origin: P) -> Result<Chain, usize> {
                 if right {
                     0
                 } else {
-                    f.parts
+                    f.parts()
                         .iter()
                         .filter(|part| matches!(part, super::super::Part::Element(..)))
                         .count()

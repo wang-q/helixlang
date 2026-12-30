@@ -1,10 +1,12 @@
 //! Labels, pins, and the words they hang on a shape.
 
-use crate::ast::{Diag, Key, Value};
+use crate::ast::{Diag, Formula, Key, Value};
 use crate::compile::layout::bounds::{
     framed, item_bounds, region_of_path, region_of_shape, words_box,
 };
-use crate::compile::layout::content::{Measure, anchor_span, half_ex, turned_text};
+use crate::compile::layout::content::{
+    Measure, MeasuredFormula, anchor_span, half_ex, turned_text,
+};
 use crate::compile::layout::text::{
     Align, Justified, LabelLine, Node, NodeBody, Part, Patch, VAlign, anchor_pair,
     box_shape, edge, inward, inward_y, stretches, toward,
@@ -17,7 +19,7 @@ use crate::compile::{Compiler, INK, line_gap, shape_word};
 use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Bounds, Item, MathStyle, P, Paint, Place, Rgba, Style};
 use crate::shape::{Shape, ShapeKind};
-use crate::{geom, math, palette};
+use crate::{geom, palette};
 
 impl MarkLook {
     /// How far a `pin` sets its words from the border when the statement says
@@ -65,20 +67,20 @@ pub(in crate::compile) fn seat_word(word: &str) -> Option<Seat> {
 }
 
 /// The place, the words and the options of one `label` / `pin` key.
-pub(in crate::compile) struct Mark {
-    /// Where the words sit on the shape.
-    pub(in crate::compile) seat: Seat,
-    /// What they say.
-    pub(in crate::compile) words: String,
-    /// Whether to typeset the words as an inline formula.
-    pub(in crate::compile) is_math: bool,
-    /// The remaining style and placement options in a key group.
-    pub(in crate::compile) opts: Vec<Key>,
+struct Mark {
+    seat: Seat,
+    body: MarkBody,
+    opts: Vec<Key>,
+}
+
+enum MarkBody {
+    Text(String),
+    Formula(Formula),
 }
 
 /// A text value uses the default north position. A pair supplies its own
 /// position, and a key group can also style the text and the pin edge.
-pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
+fn mark_value(k: &Key) -> Result<Mark, String> {
     let (at, content) = match k.value.as_ref() {
         Some(Value::Beside(at, content)) => (Some(at.as_ref()), content.as_ref()),
         Some(value) => (None, value),
@@ -105,13 +107,14 @@ pub(in crate::compile) fn mark_value(k: &Key) -> Result<Mark, String> {
         .take("text")
         .or_else(|| opts.take("math"))
         .ok_or("Expected annotation content.")?;
-    let Some(Value::Str(words)) = body.value else {
-        return Err("Expected an annotation string.".into());
+    let body = match body.value {
+        Some(Value::Str(words)) => MarkBody::Text(words),
+        Some(Value::Formula(formula)) => MarkBody::Formula(formula),
+        _ => return Err("Expected an annotation string.".into()),
     };
     Ok(Mark {
         seat,
-        words,
-        is_math: body.name == "math",
+        body,
         opts: opts.items,
     })
 }
@@ -475,17 +478,7 @@ impl Compiler<'_> {
                     });
                 }
             }
-            NodeBody::Math { latex, style, set } => self.push(Item::Math {
-                rotate: 0.0,
-                pos,
-                anchor: Anchor::Center,
-                latex,
-                size,
-                color,
-                style,
-                metrics: set.metrics,
-                parts: set.parts,
-            }),
+            NodeBody::Math(set) => self.push(set.place(pos, Anchor::Center, 0.)),
         }
     }
 
@@ -588,8 +581,7 @@ impl Compiler<'_> {
             let pin = k.name == "pin";
             let Mark {
                 seat,
-                words,
-                is_math,
+                body,
                 opts: mark_keys,
             } = match mark_value(&k) {
                 Ok(mark) => mark,
@@ -602,7 +594,9 @@ impl Compiler<'_> {
                     continue;
                 }
             };
-            if words.contains(['\n', '\r']) {
+            if let MarkBody::Text(words) | MarkBody::Formula(Formula::Tex(words)) = &body
+                && words.contains(['\n', '\r'])
+            {
                 self.diags.push(Diag {
                     line: k.line,
                     col: k.col,
@@ -614,7 +608,12 @@ impl Compiler<'_> {
                 continue;
             }
             let mut look = look;
-            let mut opts = self.mark_opts(mark_keys, pin, is_math, &mut look);
+            let mut opts = self.mark_opts(
+                mark_keys,
+                pin,
+                matches!(body, MarkBody::Formula(_)),
+                &mut look,
+            );
             let (on, dir) = match seat {
                 Seat::Center => (shape.center, (0.0, 0.0)),
                 Seat::Ray(deg) => {
@@ -686,25 +685,21 @@ impl Compiler<'_> {
                     None => continue,
                 },
             };
-            let mut item = if is_math {
-                match math::measure(&words, look.size, look.color, MathStyle::Inline) {
-                    Ok(set) => Item::Math {
-                        rotate: 0.0,
-                        pos: P::new(
-                            at.x,
-                            at.y + valign.shift_box(
+            let mut item = match body {
+                MarkBody::Formula(formula) => match MeasuredFormula::new(
+                    &formula,
+                    look.size,
+                    look.color,
+                    MathStyle::Inline,
+                ) {
+                    Ok(set) => {
+                        let y = at.y
+                            + valign.shift_box(
                                 Measure::formula(set.metrics),
                                 half_ex(look.face, font, look.size),
-                            ),
-                        ),
-                        anchor,
-                        latex: words,
-                        size: look.size,
-                        color: look.color,
-                        style: MathStyle::Inline,
-                        metrics: set.metrics,
-                        parts: set.parts,
-                    },
+                            );
+                        set.place(P::new(at.x, y), anchor, 0.)
+                    }
                     Err(why) => {
                         self.diags.push(Diag {
                             line: k.line,
@@ -716,9 +711,8 @@ impl Compiler<'_> {
                         });
                         continue;
                     }
-                }
-            } else {
-                Item::Text {
+                },
+                MarkBody::Text(words) => Item::Text {
                     pos: P::new(
                         at.x,
                         at.y + valign.shift(look.face, look.size, font, 1),
@@ -737,7 +731,7 @@ impl Compiler<'_> {
                     // `scope` (`tikz.code.tex:890-905`).
                     rotate: turn,
                     text_length: None,
-                }
+                },
             };
             // `outline=true`: the words stand in a frame of their own. TikZ's node
             // border is the words plus `inner sep` on every side, a third of the

@@ -837,7 +837,7 @@ $ cargo test --no-default-features --example grouped
 `Item::Text` 与 `Item::Math` 的 `pos` 保存各段的基线锚点。旋转时还需结合 `rotate` 和字盒中心定位。
 
 手工构造 `Item::Math` 时，`parts` 从 `Vec<MathPart>` 改为 [`ir::MathLayout`](spec/ir.md#文字和公式)。
-用 `let parts = math::prepare(latex, color, style)?.layout;` 取得列表，再用 `parts.metrics(size)` 计算字盒。
+输入为 TeX 时，用 `let parts = math::prepare(latex, color, style)?.layout;` 取得列表，再用 `parts.metrics(size)` 计算字盒。
 改字号时一同更新字盒和图稿边界。写出端可遍历 [`parts.projected(size)`](spec/ir.md#文字和公式)，
 用 `ProjectedMathPart::Glyph` 的 `font` 和 `slot` 查轮廓，用 `ch` 取字符。
 要保留独立的部件，用 `parts.pixels(size)`，匹配 `MathPart::Rule` 时处理 `dashed` 字段。
@@ -849,6 +849,23 @@ $ cargo test --no-default-features --example grouped
 
 并排绘制两个面板时，每个 `Item::Clip` 只放本面板的数据图元，轴标题和共用图例放在两个容器之外。
 裁切容器按裁切区域的几何范围计算，即使数据只覆盖其中一部分也保留整个面板。
+
+### 读取化学式与构造排版节点
+
+从 HXS 编译 `chem` 时，`Item::Math` 的 `latex` 字段保存化学式原文。
+需要区分化学式和数学公式时，在[语法树](ARCHITECTURE.md#公式与化学式)上匹配 `ast::Formula::Chem` 和 `ast::Formula::Tex`。
+`Stmt::Math` 的 `latex` 字段改为 `formula`，`RowPiece::Math` 的第一项也改用 `Formula`，
+形状和标注的公式选项使用 `ast::Value::Formula`。两种输入都能用 `formula.source()` 取原文。
+
+单独读取化学记号时，`helixlang_syntax::chem::parse` 接受一个化学式，`chem::equation` 还接受系数、物态和反应方程式。
+结果拥有原文，`source()` 和 `parts()` 分别借用原文和记号。`Part::Element` 给出字节范围，
+例如 `CH3COOH` 的两个碳分别在 `0..1` 和 `3..4`。箭头条件中的范围也从整条输入开头计算。
+
+直接使用 `helixlang_math::node` 的程序在构造节点时选定字面和形状。
+`Node::Font` 接受 `Option<FontId>`，`None` 恢复默认数学字面。
+`Node::XArrow` 的 `kind` 使用 `Arrow`，`Node::Lap` 的 `alignment` 使用 `Overlap`。
+普通空格用 `Node::Space`，指定间距用 `Node::Kern`。`Measurement` 有 `Em`、`Ex`、`Mu` 和 `Pt` 四种取值，
+例如 `Measurement::Mu(3.)` 表示 3 mu。将节点切片交给 `helixlang_math::prepare` 可直接得到 `MathLayout`。
 
 ### 构造路径和安排图层
 

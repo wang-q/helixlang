@@ -122,32 +122,6 @@ pub(super) fn layout_pmb(body: &[Node], options: &LayoutOptions) -> LayoutBox {
     }
 }
 
-pub(super) fn layout_font(
-    font: &str,
-    body: &Node,
-    options: &LayoutOptions,
-) -> LayoutBox {
-    let font_id = match font {
-        "mathrm" | "\\mathrm" => Some(FontId::MainRegular),
-        "mathbf" | "\\mathbf" => Some(FontId::MainBold),
-        "mathit" | "\\mathit" => Some(FontId::MathItalic),
-        "mathsf" | "\\mathsf" => Some(FontId::SansSerifRegular),
-        "mathtt" | "\\mathtt" => Some(FontId::TypewriterRegular),
-        "mathcal" | "\\mathcal" => Some(FontId::CaligraphicRegular),
-        "mathfrak" | "\\mathfrak" | "frak" | "\\frak" => Some(FontId::FrakturRegular),
-        "mathscr" | "\\mathscr" => Some(FontId::ScriptRegular),
-        "mathbb" | "\\mathbb" => Some(FontId::AmsRegular),
-        "boldsymbol" | "\\boldsymbol" | "bm" | "\\bm" => Some(FontId::MathBoldItalic),
-        _ => None,
-    };
-
-    if let Some(fid) = font_id {
-        layout_with_font(body, fid, options)
-    } else {
-        layout_node(body, options)
-    }
-}
-
 pub(super) fn layout_with_font(
     node: &Node,
     font_id: FontId,

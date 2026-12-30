@@ -106,6 +106,7 @@ draw math([40,0],q(\frac{a}{b}), size=16, inline=true);
 | 定界符与数学间距 | `\left( x \right)`、`\,`、`\quad` |
 
 `\leftscripts{i}{j}T` 把 `i` 排在 `T` 的左上方，`j` 排在左下方，两者右对齐。
+`\mathsfit{ABC}` 用无衬线斜体排三个字母。`\mathbf{\mathnormal{ABC}}` 里的 `\mathnormal` 恢复默认的数学字面。
 
 公式中可直接写内置字体支持的数学字母和数字，如 `𝑥`、`𝐀`、`ℝ` 和 `𝟷`。
 在 `\mathbf{a𝑥b}` 中，`a` 和 `b` 排成粗体，`𝑥` 保留数学斜体。
@@ -117,6 +118,8 @@ draw math([40,0],q(\frac{a}{b}), size=16, inline=true);
 ## 化学式与反应方程式
 
 `chem` 接收[化学记号](HELIXLANG.md#化学式与反应方程式)。带坐标时沿用[公式样式](#公式样式)的字号和基线规则。
+`chem("H2O")` 把 2 排成下标，`math("H2O")` 把 2 排在基线上。省略坐标时，
+两种内容由[图元记录](HELIXLANG.md#图元记录与外部输入)的 `chem` 或 `math` 字段区分。
 箭头上、下的条件各占一行，排版时按较宽的一行确定箭头需要的宽度。
 
 ```hxs

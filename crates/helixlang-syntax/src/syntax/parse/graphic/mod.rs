@@ -390,14 +390,12 @@ pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
         ("row", [at, pieces]) => Graphic::new(name, &[("at", at), ("pieces", pieces)]),
         ("edges", [at, arms]) => Graphic::new(name, &[("at", at), ("arms", arms)]),
         ("chem", [body]) => {
-            let latex =
-                crate::syntax::chem::latex(string(body)?).map_err(|(at, msg)| {
-                    CallError {
-                        argument: Some(Argument::FirstString(at)),
-                        msg,
-                    }
-                })?;
-            Graphic::new("options", &[("math", &Text(latex.into()))])
+            // Validate at the call site while the argument span is available.
+            crate::chem::equation(string(body)?).map_err(|(at, msg)| CallError {
+                argument: Some(Argument::FirstString(at)),
+                msg,
+            })?;
+            Graphic::new("options", &[("chem", body)])
         }
         ("text" | "math", [body]) => {
             string(body)?;
@@ -528,11 +526,11 @@ pub(super) fn draw(
         "arm" => return Err("An arm belongs in `edges`.".into()),
         "chem" => {
             let text = string(&graphic.fields["text"])?;
-            let latex = crate::syntax::chem::latex(text)
+            let chemical = crate::chem::equation(text)
                 .map_err(|(offset, msg)| DrawError::Input("chem", offset, msg))?;
             Stmt::Math {
                 at: coordinates::position(&graphic.fields["at"])?,
-                latex,
+                formula: ast::Formula::Chem(chemical.into()),
                 keys,
                 line,
             }

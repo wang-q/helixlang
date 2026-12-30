@@ -222,9 +222,6 @@ pub(crate) fn validate_input(nodes: &[crate::Node]) -> Result<(), String> {
                 child(numer)?;
                 child(denom)?;
             }
-            Node::XArrow { label, .. } if crate::contours::stretch(label).is_none() => {
-                return Err(format!("Unknown formula arrow `{label}`"));
-            }
             Node::Sqrt { body, index, .. }
             | Node::XArrow {
                 body, below: index, ..
@@ -259,7 +256,7 @@ pub(crate) fn validate_input(nodes: &[crate::Node]) -> Result<(), String> {
             Node::Atom { .. }
             | Node::Ord { .. }
             | Node::OpToken { .. }
-            | Node::SpacingNode { .. }
+            | Node::Space
             | Node::Op { body: None, .. }
             | Node::DelimSizing { .. }
             | Node::Middle { .. }

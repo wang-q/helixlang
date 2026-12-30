@@ -117,6 +117,9 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
             .map_err(|why| format!("`{key}` requires a point. {why}"));
     }
     match value {
+        Value::Text(text) if key == "math" => {
+            Ok(ast::Value::Formula(ast::Formula::Tex(text.to_string())))
+        }
         Value::Text(text) => {
             let words = matches!(
                 key,
@@ -134,7 +137,6 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
                     | "dodge"
                     | "labels"
                     | "legend"
-                    | "math"
                     | "prefix"
                     | "suffix"
             ) || (key == "fading" && text.contains(' '));

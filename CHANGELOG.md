@@ -2,6 +2,17 @@
 
 ## Unreleased - ReleaseDate
 
+- Lay out [chemical notation](docs/ARCHITECTURE.md#公式与化学式) directly
+  from checked tokens. For `chem("H2O") as @v;` read the original input
+  from `@v:chem`. Positioned values keep `@v:text`. The `latex` field on
+  `Item::Math` now holds the original chemical notation for these items.
+- Update the [Rust formula inputs](docs/INTEGRATIONS.md#读取化学式与构造排版节点).
+  `Stmt::Math`, `RowPiece::Math` and formula options carry `ast::Formula`.
+  Use `chem::equation` to read reactions. Layout nodes take typed font,
+  arrow, overlap and length values and a dedicated word space.
+- Use the sans-serif italic face for `\mathsfit`. In TeX formulas,
+  treat `1px` as `1bp` in fraction bars and matrix row gaps.
+
 - Preserve Unicode math letters and digits in [PDF text](docs/spec/rendering.md#pdf-字体与文字),
   including characters that share a glyph across pages. Use their own faces
   for styled runs, operator names, accents and subscripts.
