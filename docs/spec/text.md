@@ -100,10 +100,12 @@ draw math([40,0],q(\frac{a}{b}), size=16, inline=true);
 
 | 用途 | 写法举例 |
 | --- | --- |
-| 分式、根式和上下标 | `\frac{a}{b}`、`\sqrt{x}`、`x_i^2` |
+| 分式、根式和上下标 | `\frac{a}{b}`、`\sqrt{x}`、`x_i^2`、`\leftscripts{i}{j}T` |
 | 运算符、关系与符号 | `\sum`、`\int`、`\leq`、`\alpha`、`\infty` |
 | 数学字母和重音 | `\mathrm{kg}`、`\mathbb{R}`、`\hat{x}` |
 | 定界符与数学间距 | `\left( x \right)`、`\,`、`\quad` |
+
+`\leftscripts{i}{j}T` 把 `i` 排在 `T` 的左上方，`j` 排在左下方，两者右对齐。
 
 正文与公式混排用 `row`，颜色和字号用图元的 `color` 和 `size`。公式不接受正文排版、宏定义、网页标记、
 文档控制或任意长度的间距命令。公式环境、换行和报错位置见[公式内容与错误](../HELIXLANG.md#公式内容与错误)。

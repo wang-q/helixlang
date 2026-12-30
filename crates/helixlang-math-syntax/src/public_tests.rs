@@ -53,7 +53,7 @@ fbox hbox boxed newline tag htmlStyle htmlClass htmlData htmlId href url def gde
 edef xdef let global long futurelet newcommand renewcommand providecommand smash
 mathllap mathrlap mathclap llap rlap clap TeX KaTeX LaTeX char message errmessage
 noexpand @ifstar @firstoftwo html@mathml TextOrMath emph textmd textup textsl textsc
-textcircled sixptsize tmspace verb copyright ce pu tripledash sout rm bf it tt sf cal heartsuit";
+textcircled sixptsize tmspace verb copyright nuclide phasegap ce pu tripledash sout rm bf it tt sf cal heartsuit";
     for name in removed.split_whitespace() {
         let word = format!("\\{name}");
         assert!(
@@ -119,6 +119,7 @@ fn template_helpers_cannot_be_called_from_input() {
         );
     }
     for formula in [
+        r"\leftscripts{i}{j}T_k",
         r"a\ne b",
         r"\notin",
         r"\cdots",

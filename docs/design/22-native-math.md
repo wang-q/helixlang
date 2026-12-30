@@ -74,8 +74,8 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 
 [原生化学记号](../../crates/helixlang-syntax/src/syntax/chem.rs)负责元素、计数、电荷、物态和反应条件。
 核素按质量数和原子序数中较宽的一项留出左标位置，物态前留 2 mu。
-语法包生成 `\nuclide{质量数}{原子序数}` 和 `\phasegap`，由[内置模板](../../crates/helixlang-math-syntax/src/macro_expander/builtins.rs)展开。
-这两个名字也能在 `math` 中直接调用。用户输入仍按[公式命令](../spec/text.md#公式命令)检查。
+语法包用 `\leftscripts{质量数}{原子序数}` 排左标，用 `\;\!` 留出 5 mu 再退回 3 mu。
+生成的公式与 `math` 共用[公式命令](../spec/text.md#公式命令)白名单。
 没有引入 mhchem 的状态机、正则或数据。直接写 `\ce`、`\pu` 或 `\tripledash` 会报未定义命令。
 
 [化学式测试](../../tests/chem.rs)逐一检查[旧版 33 组输入](../../tests/golden/chem.tsv)的行间、行内 SVG 摘要。

@@ -139,7 +139,7 @@ pub fn tex(f: &Formula, part: &Part) -> String {
         // Keep the nuclide with its element for left script alignment.
         Part::Element(span, Some((m, z))) => {
             format!(
-                r"\nuclide{{{m}}}{{{z}}}\mathrm{{{}}}",
+                r"\leftscripts{{{m}}}{{{z}}}\mathrm{{{}}}",
                 &f.source[span.clone()]
             )
         }
@@ -259,8 +259,8 @@ fn term(s: &str, i: &mut usize, out: &mut String) -> Result<()> {
         out.push_str(&formula_tex(&f));
     }
     if let Some(state) = state {
-        // Leave 2 mu before a phase label.
-        write!(out, r"\phasegap\mathrm{{{state}}}").unwrap();
+        // Leave 2 mu (5 mu minus 3 mu) before a phase label.
+        write!(out, r"\;\!\mathrm{{{state}}}").unwrap();
     }
     Ok(())
 }

@@ -54,7 +54,7 @@ impl<'a> Template<'a> {
         }
     }
 
-    // Fixed templates use only #1 and #2. The nuclide template needs both.
+    // Fixed templates use only #1 and #2.
     pub(super) fn num_args(self) -> usize {
         if self.0.contains("#2") {
             2

@@ -68,12 +68,11 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             ("\\Bbbk", "\\Bbb{k}"),
             // ── substack ──
             ("\\substack", "\\begin{subarray}#1\\end{subarray}"),
-            // Fixed left scripts reserve the wider of the two numbers.
+            // Fixed left scripts reserve the wider of the two scripts.
             (
-                "\\nuclide",
+                "\\leftscripts",
                 r"{\vphantom{X}}^{\hphantom{#1}}_{\hphantom{#2}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{#1}}_{\vphantom{2}\mathllap{\smash[t]{#2}}}",
             ),
-            ("\\phasegap", r"\mskip2mu "),
             // ── colon ──
             (
                 "\\colon",

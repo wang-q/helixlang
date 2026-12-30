@@ -745,7 +745,7 @@ each @items as @row {
 
 公式接受 LaTeX 子集，包括上下标、希腊字母、`\frac`、`\sqrt`、`\sum`、`\prod`、`\left( \right)`、
 `\mathrm`、`\mathit`、`\mathbb`、`\mathcal`、`\max`、`\log`、`\bar` 和 `\hat`。
-写上下标用 `math("V_{max}")`，正文没有 `sub` 或 `sup` 选项。
+写上下标用 `math("V_{max}")`，左上下标用 `math(q(\leftscripts{i}{j}T))`，正文没有 `sub` 或 `sup` 选项。
 
 - 允许 `matrix`、`pmatrix`、`bmatrix`、`Bmatrix`、`vmatrix`、`Vmatrix`、`smallmatrix`，
   前六个名称的带星号变体，以及 `cases` 和 `aligned`。其他环境报错。
