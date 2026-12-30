@@ -7,7 +7,8 @@ use crate::font::{Face, Font};
 use crate::ir::{Anchor, Item, MathStyle, P, Rgba};
 use crate::{math, runs};
 
-pub(in crate::compile) use crate::bounds::{Measure, anchor_span};
+use crate::ir::layout::LineExtents;
+pub(in crate::compile) use crate::ir::{anchor_span, layout::Measure};
 
 /// Move a run's box center around a shared pivot; writers rotate each run
 /// around its own box center, so its baseline must retain that local offset.
@@ -77,15 +78,12 @@ struct Row {
     items: Vec<(Item, Measure)>,
     // First item and original horizontal origin of each matrix cell.
     cells: Vec<(usize, f32)>,
-    up: f32,
-    down: f32,
+    extents: LineExtents<f32>,
 }
 
 impl Row {
     fn push(&mut self, item: Item, measure: Measure) {
-        let Measure { up, down, .. } = measure;
-        self.up = self.up.max(up);
-        self.down = self.down.max(down);
+        self.extents.include(measure.up, measure.down);
         self.items.push((item, measure));
     }
 
@@ -93,7 +91,10 @@ impl Row {
         if angle == 0.0 {
             return;
         }
-        let pivot = P::new((start.x + end) * 0.5, start.y + (self.up - self.down) * 0.5);
+        let pivot = P::new(
+            (start.x + end) * 0.5,
+            start.y + (self.extents.up - self.extents.down) * 0.5,
+        );
         for (item, m) in &mut self.items {
             let (Item::Text { pos, .. } | Item::Math { pos, .. }) = item else {
                 unreachable!()
@@ -308,16 +309,16 @@ impl Compiler<'_> {
         let mut previous_down = 0.0;
         for (i, mut row) in rows.into_iter().enumerate() {
             if i == 0 {
-                block.up = row.up;
+                block.extents.up = row.extents.up;
             } else {
-                let extent = previous_down + row.up;
+                let extent = previous_down + row.extents.up;
                 depth += rowsep.map_or_else(
                     || crate::compile::line_gap(size).max(extent),
                     |sep| extent + sep,
                 );
             }
-            previous_down = row.down;
-            block.down = depth + row.down;
+            previous_down = row.extents.down;
+            block.extents.down = depth + row.extents.down;
             let mut shift = 0.0;
             let mut cells = row.cells.into_iter().enumerate().peekable();
             for (j, (item, _)) in row.items.iter_mut().enumerate() {

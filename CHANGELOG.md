@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Share [baseline measurements](docs/ARCHITECTURE.md#基线与字盒) across
+  formula boxes, matrices and mixed text rows. Keep the existing
+  `helixlang_geometry::bounds::Measure` path available.
+
 - Keep [line tables](docs/maintenance/README.md#测试构建的磁盘占用) in local test
   builds for backtraces. Share a temporary build directory across package
   tests and remove it when the check exits.

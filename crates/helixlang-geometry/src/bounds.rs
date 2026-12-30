@@ -2,42 +2,12 @@
 
 mod pen;
 
-use crate::font::{self, Face, Font};
-use crate::ir::{Arrow, Bounds, Item, Join, MathBox, P, Seg, Style};
+use crate::font::{self, Font};
+use crate::ir::{Arrow, Bounds, Item, Join, P, Seg, Style};
 use crate::{geom, tips};
 use pen::Outline;
 
-pub use crate::ir::anchor_span;
-
-/// A measured box relative to its baseline. Keep the font's own order of
-/// operations for the center so pixel rounding agrees with the writers.
-#[derive(Clone, Copy)]
-pub struct Measure {
-    pub width: f32,
-    pub up: f32,
-    pub down: f32,
-    pub half: f32,
-}
-
-impl Measure {
-    pub fn text(width: f32, face: Face, font: &Font, size: f32) -> Self {
-        Self {
-            width,
-            up: face.ascent(font) * size,
-            down: face.descent(font) * size,
-            half: face.half(font) * size,
-        }
-    }
-
-    pub fn formula(m: MathBox) -> Self {
-        Self {
-            width: m.width,
-            up: m.ascent,
-            down: m.descent,
-            half: (m.ascent - m.descent) * 0.5,
-        }
-    }
-}
+pub use crate::ir::{anchor_span, layout::Measure};
 
 /// The box a turned run covers: its four corners swung about its own middle.
 ///

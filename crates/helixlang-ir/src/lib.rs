@@ -13,6 +13,7 @@ mod formula;
 pub use formula::{MathDraw, MathLayout, MathPath, Typeset};
 mod geometry;
 mod item;
+pub mod layout;
 mod math;
 mod source;
 pub use source::{PicCall, SourceOrigin};

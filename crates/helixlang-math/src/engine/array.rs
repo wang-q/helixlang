@@ -1,4 +1,5 @@
 use super::*;
+use helixlang_ir::layout::LineExtents;
 
 // ============================================================================
 // Array / Matrix layout
@@ -33,15 +34,16 @@ impl GridMetrics {
         let mut row_depths = Vec::with_capacity(cells.len());
 
         for row in cells {
-            let mut row_height = min_row_height;
-            let mut row_depth = min_row_depth;
+            let mut line = LineExtents {
+                up: min_row_height,
+                down: min_row_depth,
+            };
             for (column, cell) in row.iter().take(num_cols).enumerate() {
                 col_widths[column] = col_widths[column].max(cell.width);
-                row_height = row_height.max(cell.height);
-                row_depth = row_depth.max(cell.depth);
+                line.include(cell.height, cell.depth);
             }
-            row_heights.push(row_height);
-            row_depths.push(row_depth);
+            row_heights.push(line.up);
+            row_depths.push(line.down);
         }
 
         Self {

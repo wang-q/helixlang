@@ -242,3 +242,21 @@ fn an_unknown_stretchy_arrow_is_not_drawn_as_a_right_arrow() {
         .expect_err("unknown arrow label");
     assert!(error.contains(r"\xunknowndirection"), "{error}");
 }
+
+#[test]
+fn horizontal_boxes_keep_signed_advances_and_independent_extents() {
+    use crate::{hbox::make_hbox, layout_box::LayoutBox};
+    let empty = make_hbox(vec![]);
+    assert_eq!((empty.width, empty.height, empty.depth), (0., 0., 0.));
+    let mut tall = LayoutBox::new_kern(2.);
+    tall.height = 1. + f64::EPSILON;
+    tall.depth = -0.5;
+    let mut low = LayoutBox::new_kern(1.);
+    low.height = -0.125;
+    low.depth = 0.75;
+    let row = make_hbox(vec![tall, LayoutBox::new_kern(-0.25), low]);
+    assert_eq!(
+        (row.width, row.height, row.depth),
+        (2.75, 1. + f64::EPSILON, 0.75)
+    );
+}

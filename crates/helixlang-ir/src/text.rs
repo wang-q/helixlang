@@ -1,7 +1,8 @@
 //! Baseline placement of a single run, before rotation.
 use crate::{
-    Bounds, Item, P, anchor_span,
+    Bounds, Item, P,
     font::{self, Face, Font},
+    layout::Measure,
 };
 
 /// Layout of an ordinary text item in drawing coordinates. The line box
@@ -47,14 +48,12 @@ impl Item {
             }
             _ => (natural, None),
         };
-        let (left, right) = anchor_span(pos.x, width, anchor);
+        let measure = Measure::text(width, face, font, size);
+        let bounds = measure.bounds(pos, anchor);
         Some(TextPlacement {
-            origin: P::new(left, pos.y),
-            center: P::new((left + right) * 0.5, pos.y + face.half(font) * size),
-            bounds: Bounds {
-                min: P::new(left, pos.y - face.descent(font) * size),
-                max: P::new(right, pos.y + face.ascent(font) * size),
-            },
+            origin: P::new(bounds.min.x, pos.y),
+            center: P::new((bounds.min.x + bounds.max.x) * 0.5, pos.y + measure.half),
+            bounds,
             width,
             gap,
             text,

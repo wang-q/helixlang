@@ -296,3 +296,49 @@ fn text_placement_uses_the_same_frame_for_the_line_and_its_glyphs() {
         }
     }
 }
+
+#[test]
+fn line_extents_respect_minima_and_both_sides_of_the_baseline() {
+    use helixlang_ir::layout::LineExtents;
+    let mut row = LineExtents::default();
+    row.include(-1_f32, 2.);
+    assert_eq!((row.up, row.down), (0., 2.));
+    row.include(4., -1.);
+    assert_eq!((row.up, row.down), (4., 2.));
+    let mut cell = LineExtents { up: 1., down: 0.25 };
+    cell.include(1. + f64::EPSILON, 0.);
+    assert_eq!((cell.up, cell.down), (1. + f64::EPSILON, 0.25));
+}
+
+#[test]
+fn measured_frames_preserve_the_original_pivots() {
+    use helixlang_ir::{
+        MathBox,
+        font::{Face, Font},
+        layout::Measure,
+    };
+    let font = Font::builtin();
+    let pos = P::new(16_777_216., 0.);
+    let m = MathBox {
+        width: 2.5,
+        ascent: 9.5,
+        descent: 2.25,
+    };
+    for anchor in [Anchor::West, Anchor::Center, Anchor::East] {
+        let placed = m.place(pos, anchor);
+        let frame = Measure::formula(m).bounds(pos, anchor);
+        assert_eq!(frame, placed.bounds);
+        assert_eq!(placed.center, helixlang_ir::math_center(m, pos, anchor));
+        assert_eq!(placed.origin, P::new(frame.min.x, pos.y));
+    }
+    let placed = m.place(pos, Anchor::West);
+    assert_eq!(placed.center.x, pos.x + 2.);
+    assert_ne!(
+        placed.center.x,
+        (placed.bounds.min.x + placed.bounds.max.x) * 0.5
+    );
+    for size in [9.25, 14.75, 17.33] {
+        let measure = Measure::text(2.5, Face::Ui, font, size);
+        assert_eq!(measure.half, Face::Ui.half(font) * size);
+    }
+}

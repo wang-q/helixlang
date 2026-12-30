@@ -2,7 +2,7 @@
 
 use crate::ast::{Coord, Diag, Stmt};
 use crate::compile::layout::content::{
-    MeasuredRun, anchor_span, measure_run, turned_text,
+    Measure, MeasuredRun, anchor_span, measure_run, turned_text,
 };
 use crate::compile::layout::text::Patch;
 use crate::compile::resolve::coords::Xf;
@@ -247,23 +247,12 @@ impl Compiler<'_> {
         // own left edge — the anchor is the block's, not each run's.
         let widths = self.line_widths(&lines, face, size, font);
         let block_width = widths.iter().copied().fold(0.0, f32::max);
-        let center = P::new(
-            pos.x
-                + match anchor {
-                    Anchor::West => block_width / 2.0,
-                    Anchor::Center => 0.0,
-                    Anchor::East => -block_width / 2.0,
-                },
-            pos.y + face.half(font) * size
-                - lines.len().saturating_sub(1) as f32 * line_gap(size) / 2.0,
-        );
+        let block = Measure::text(block_width, face, font, size);
+        let mut center = block.center(pos, anchor);
+        center.y -= lines.len().saturating_sub(1) as f32 * line_gap(size) / 2.0;
         for (k, line_runs) in lines.iter().enumerate() {
             let baseline = P::new(pos.x, pos.y - k as f32 * line_gap(size));
-            let mut x = match anchor {
-                Anchor::West => pos.x,
-                Anchor::Center => pos.x - widths[k] / 2.0,
-                Anchor::East => pos.x - widths[k],
-            };
+            let (mut x, _) = anchor_span(pos.x, widths[k], anchor);
             for run in line_runs {
                 let ink = match self.ink(Some(run), color, line) {
                     Some(ink) => ink,
@@ -301,7 +290,7 @@ impl Compiler<'_> {
                             center,
                             Anchor::West,
                             width,
-                            face.half(font) * size,
+                            block.half,
                             rotate + turn,
                         ),
                         anchor: Anchor::West,

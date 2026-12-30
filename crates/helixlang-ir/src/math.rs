@@ -1,6 +1,6 @@
 //! Typeset formula geometry.
 
-use super::{Anchor, Bounds, P, Rgba, anchor_span};
+use super::{Anchor, Bounds, P, Rgba, layout::Measure};
 
 /// Which of TeX's two formula styles a formula is set in.
 ///
@@ -49,29 +49,19 @@ pub struct MathPlacement {
 impl MathBox {
     /// Position this box at a baseline anchor in logical pixels.
     pub fn place(self, pos: P, anchor: Anchor) -> MathPlacement {
-        let (left, right) = anchor_span(pos.x, self.width, anchor);
+        let measure = Measure::formula(self);
+        let bounds = measure.bounds(pos, anchor);
         MathPlacement {
-            origin: P::new(left, pos.y),
-            center: math_center(self, pos, anchor),
-            bounds: Bounds {
-                min: P::new(left, pos.y - self.descent),
-                max: P::new(right, pos.y + self.ascent),
-            },
+            origin: P::new(bounds.min.x, pos.y),
+            center: measure.center(pos, anchor),
+            bounds,
         }
     }
 }
 
 /// Center of a formula given its baseline position and horizontal anchor.
 pub fn math_center(metrics: MathBox, pos: P, anchor: Anchor) -> P {
-    let shift = match anchor {
-        Anchor::West => metrics.width * 0.5,
-        Anchor::Center => 0.0,
-        Anchor::East => -metrics.width * 0.5,
-    };
-    P::new(
-        pos.x + shift,
-        pos.y + (metrics.ascent - metrics.descent) * 0.5,
-    )
+    Measure::formula(metrics).center(pos, anchor)
 }
 
 /// One segment of an outline, in the formula's own frame.
