@@ -93,6 +93,14 @@ impl Default for Options<'_> {
 }
 
 impl Options<'_> {
+    fn host<'a>(&self, vars: &'a vars::Vars) -> Host<'a> {
+        Host {
+            inputs: Some(vars),
+            png_enabled: self.png_enabled,
+            raster_scatter: self.raster_scatter,
+        }
+    }
+
     /// Execute one physical row, with the original row in slot zero.
     pub fn execute_with_row(
         self,
@@ -126,27 +134,18 @@ impl Options<'_> {
         font: &Font,
         row: Option<parse::InputRow<'_>>,
     ) -> Result<Execution, Vec<Diag>> {
+        let host = self.host(vars);
         let program = parse::Frontend::new(vars, font, self.limit, self.profile)
             .source(src, row)?;
-        compile_stmts(
-            program,
-            vars,
-            font,
-            false,
-            self.png_enabled,
-            self.raster_scatter,
-        )
-        .map(|(execution, _)| execution)
+        compile_stmts(program, host, font, false).map(|(execution, _)| execution)
     }
 }
 
 fn compile_stmts(
     program: parse::Program,
-    vars: &vars::Vars,
+    host: Host<'_>,
     font: &Font,
     trace_sources: bool,
-    png_enabled: bool,
-    raster_scatter: Option<NonZeroU32>,
 ) -> Result<(Execution, Vec<SourceOrigin>), Vec<Diag>> {
     let parse::Program {
         stmts,
@@ -157,9 +156,7 @@ fn compile_stmts(
     } = program;
     let sources = SourceTables(lines);
     let mut compiler = Compiler {
-        inputs: Some(vars),
-        raster_scatter,
-        png_enabled,
+        host,
         source_tables: Some(&sources),
         item_sources: trace_sources.then(Vec::new),
         ..Compiler::default()
@@ -196,14 +193,14 @@ fn compile_stmts(
         return Err(sources.remap(compiler.diags));
     }
     compiler.sort_depths();
-    if raster_scatter.is_some() && !compiler.has_raster {
+    if host.raster_scatter.is_some() && !compiler.usage.has_raster {
         return Err(vec![Diag {
             line: 1,
             col: 1,
             msg: "No numeric scatter series to rasterize".into(),
         }]);
     }
-    if compiler.has_raster {
+    if compiler.usage.has_raster {
         scatter::check(&compiler.items, font)
             .map_err(|diag| sources.remap(vec![diag]))?;
     }
@@ -295,24 +292,51 @@ const INK: &str = "ink";
 
 #[derive(Clone, PartialEq)]
 struct NamedPath {
-    geometry: geom::Path,
+    geometry: std::rc::Rc<geom::Path>,
     fillrule: FillRule,
 }
 
-#[derive(Default)]
-struct Compiler<'a> {
+impl Compiler<'_> {
+    /// Collection and late-bound paths use the same unpainted geometry.
+    fn named_path(&self, geometry: geom::Path, keys: &[Key]) -> NamedPath {
+        let fillrule = if self.ident_in(keys, "fillrule").as_deref() == Some("evenodd") {
+            FillRule::EvenOdd
+        } else {
+            FillRule::NonZero
+        };
+        NamedPath {
+            geometry: geometry.into(),
+            fillrule,
+        }
+    }
+}
+
+/// Read-only inputs shared by emission and measurement probes.
+#[derive(Clone, Copy, Default)]
+struct Host<'a> {
     inputs: Option<&'a vars::Vars>,
     png_enabled: bool,
     raster_scatter: Option<NonZeroU32>,
+}
+
+/// Cumulative counts and flags for one emission, including private bodies.
+#[derive(Default)]
+struct Usage {
     has_raster: bool,
     column_rows: usize,
-    repeating: bool,
     /// Actual placements, including repetitions on subpaths and in groups.
     placed_marks: usize,
     /// Defer length errors until statement diagnostics have priority.
     dash_length_overflow: bool,
     /// Placed IR items produced by custom chart marks.
     symbol_items: usize,
+}
+
+#[derive(Default)]
+struct Compiler<'a> {
+    host: Host<'a>,
+    usage: Usage,
+    repeating: bool,
     names: BTreeMap<String, Place>,
     /// Named world-space geometry and region rules. Path and position names
     /// occupy separate namespaces; `on_path(name,t)` selects the path table.
@@ -393,11 +417,14 @@ struct Trim {
 /// Only an open path with a length has an end. A closed shape comes back to its
 /// start, and a grid is many lines at once, so neither can hand one on.
 fn carry_of(item: &Item) -> Option<Carry> {
-    let path = geom::resolve(item)?;
+    path_end(&geom::resolve(item)?)
+}
+
+fn path_end(path: &geom::Path) -> Option<Carry> {
     if path.closed {
         return None;
     }
-    let hit = geom::at(&path, 1.0)?;
+    let hit = geom::at(path, 1.0)?;
     if hit.tangent == (0.0, 0.0) {
         return None;
     }

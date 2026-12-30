@@ -4,12 +4,10 @@ use super::{group_outputs, isolated};
 use crate::ast::{Key, Stmt};
 use crate::compile::layout::text::{sep, span_shape};
 use crate::compile::resolve::coords::{At, Xf, spun};
-use crate::compile::{
-    Carry, Compiler, NamedPath, carry_of, keyed_name, kind_word, path_binding,
-};
+use crate::compile::{Carry, Compiler, keyed_name, kind_word, path_binding, path_end};
 use crate::font::Font;
 use crate::geom;
-use crate::ir::{FillRule, P, Place};
+use crate::ir::{P, Place};
 use crate::shape::ShapeKind;
 use std::collections::BTreeMap;
 
@@ -89,7 +87,8 @@ impl Compiler<'_> {
     /// The number of named places and paths bounds the rounds: a chain can be
     /// no longer than the things it runs through.
     pub(in crate::compile) fn collect(&mut self, stmts: &[Stmt], xf: Xf, font: &Font) {
-        let bindings = place_count(stmts) + path_count(stmts);
+        let paths = path_count(stmts);
+        let bindings = place_count(stmts) + paths;
         // When only group outputs exist, their source order already matches
         // emission. A probe would recompile every nested isolated body.
         if bindings == 0 {
@@ -111,23 +110,26 @@ impl Compiler<'_> {
         }
         for _ in 0..=bindings + groups {
             self.forget_group_names();
-            let before = (
-                self.names.clone(),
-                self.paths.clone(),
-                self.group_names.clone(),
-            );
+            let names_before = self.names.clone();
+            let paths_before = self.paths.clone();
             self.collect_pass(stmts, xf, font);
             self.forget_group_names();
-            let mut carry = None;
-            self.collect_paths(stmts, xf, &mut carry);
-            self.forget_group_names();
-            self.collect_points_reverse(stmts, xf);
-            if probe {
-                self.group_names = self.probe_group_names(stmts, xf, font);
+            if paths > 0 {
+                self.collect_paths(stmts, xf, &mut None);
+                self.forget_group_names();
             }
-            if self.names == before.0
-                && self.paths == before.1
-                && self.group_names == before.2
+            self.collect_points_reverse(stmts, xf);
+            // Group positions stay read-only throughout the sweep. Compare
+            // the probe result directly before replacing the previous table.
+            let groups_stable = if probe {
+                let positions = self.probe_group_names(stmts, xf, font);
+                let stable = self.group_names == positions;
+                self.group_names = positions;
+                stable
+            } else {
+                true
+            };
+            if groups_stable && self.names == names_before && self.paths == paths_before
             {
                 if probe && self.depth > 0 {
                     self.local_groups
@@ -140,7 +142,7 @@ impl Compiler<'_> {
 
     /// Resolve point-to-point chains in reverse source order after the regular
     /// collection pass has made later shapes and paths available.
-    pub(in crate::compile) fn collect_points_reverse(&mut self, stmts: &[Stmt], xf: Xf) {
+    fn collect_points_reverse(&mut self, stmts: &[Stmt], xf: Xf) {
         for stmt in stmts.iter().rev() {
             match stmt {
                 Stmt::Point { at, name, .. } => {
@@ -165,7 +167,7 @@ impl Compiler<'_> {
         });
     }
 
-    pub(in crate::compile) fn forget_group_names(&mut self) {
+    fn forget_group_names(&mut self) {
         for name in self.group_names.keys() {
             self.names.remove(name);
         }
@@ -174,7 +176,7 @@ impl Compiler<'_> {
     /// Group boxes depend on drawn ink, so measuring them shares the writer's
     /// geometry. The probe sees the names collected so far, and its results
     /// become visible at group boundaries in the next collection round.
-    pub(in crate::compile) fn probe_group_names(
+    fn probe_group_names(
         &mut self,
         stmts: &[Stmt],
         xf: Xf,
@@ -185,9 +187,7 @@ impl Compiler<'_> {
             names.remove(name);
         }
         let mut probe = Compiler {
-            inputs: self.inputs,
-            raster_scatter: self.raster_scatter,
-            png_enabled: self.png_enabled,
+            host: self.host,
             local_groups: std::mem::take(&mut self.local_groups),
             depth: self.depth,
             repeating: self.repeating,
@@ -437,24 +437,15 @@ impl Compiler<'_> {
                     continue;
                 }
             }
-            let item = self.stroke_item(stmt, xf, *carry);
-            if let Some(item) = &item {
-                if let Some((name, keys)) = path_binding(stmt)
-                    && let Some(geometry) = geom::resolve(item)
-                {
-                    let fillrule = if self.ident_in(keys, "fillrule").as_deref()
-                        == Some("evenodd")
-                    {
-                        FillRule::EvenOdd
-                    } else {
-                        FillRule::NonZero
-                    };
-                    self.paths
-                        .insert(name.to_string(), NamedPath { geometry, fillrule });
-                }
-                *carry = carry_of(item);
-            } else {
-                *carry = None;
+            let geometry = self
+                .stroke_item(stmt, xf, *carry)
+                .and_then(|item| geom::resolve(&item));
+            *carry = geometry.as_ref().and_then(path_end);
+            if let Some(geometry) = geometry
+                && let Some((name, keys)) = path_binding(stmt)
+            {
+                self.paths
+                    .insert(name.to_owned(), self.named_path(geometry, keys));
             }
         }
     }

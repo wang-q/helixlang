@@ -111,7 +111,9 @@ impl Compiler<'_> {
                 });
                 return;
             }
-            let length = geom::length(&self.paths[name].geometry);
+            let path = self.paths[name].geometry.clone();
+            let sampler = geom::PathSampler::new(&path);
+            let length = sampler.total;
             let width = self.line_widths(&lines, face, size, font)[0];
             let (mut distance, end) = anchor_span(t * length, width, anchor);
             if distance < 0.0 || end > length || !width.is_finite() {
@@ -136,9 +138,8 @@ impl Compiler<'_> {
                     if ch.is_whitespace() || size == 0.0 {
                         continue;
                     }
-                    let Some(hit) =
-                        geom::at(&self.paths[name].geometry, middle / length)
-                    else {
+                    // Keep the fraction round trip: it can select the tangent at a joint.
+                    let Some(hit) = sampler.at_fraction(middle / length) else {
                         self.diags.push(Diag {
                             line,
                             col: 1,

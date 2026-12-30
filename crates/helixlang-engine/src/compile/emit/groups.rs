@@ -361,28 +361,20 @@ impl<'a> Compiler<'a> {
     /// positions, paths, regions, current ink and previous stroke.
     fn local_body(&mut self, body: &[Stmt], xf: Xf, font: &'a Font) -> Self {
         let mut child = Compiler {
-            inputs: self.inputs,
-            raster_scatter: self.raster_scatter,
-            png_enabled: self.png_enabled,
+            host: self.host,
             local_groups: std::mem::take(&mut self.local_groups),
             source_tables: self.source_tables,
             item_sources: self.item_sources.as_ref().map(|_| Vec::new()),
             depth: self.depth,
             repeating: self.repeating,
-            placed_marks: self.placed_marks,
-            symbol_items: self.symbol_items,
-            column_rows: self.column_rows,
+            usage: std::mem::take(&mut self.usage),
             ..Self::default()
         };
         child.declare(body);
         child.collect(body, xf, font);
         child.emit_all(body, xf, font);
         self.local_groups = std::mem::take(&mut child.local_groups);
-        self.placed_marks = child.placed_marks;
-        self.symbol_items = child.symbol_items;
-        self.column_rows = child.column_rows;
-        self.has_raster |= child.has_raster;
-        self.dash_length_overflow |= child.dash_length_overflow;
+        self.usage = std::mem::take(&mut child.usage);
         self.diags.append(&mut child.diags);
         child
     }
@@ -398,4 +390,35 @@ impl<'a> Compiler<'a> {
         }
         self.carry = None;
     }
+}
+
+#[test]
+fn nested_private_bodies_charge_once_and_probes_leave_the_budget_alone() {
+    let stmts = crate::parse::parse_subset(
+        r#"draw point([0,0],'origin');
+        draw group(name='outer',ports=['b']) {
+            draw point([10,20],'b');
+            draw group(name='inner',ports=['c']) {
+                draw point([1,0],'c');
+                draw line([0,0],[100,0],mark=mark('Circle',at=0.5));
+            }
+        }
+        draw group(name='other',ports=['b']) {
+            draw point([0,0],'b');
+            draw line([0,0],[50,0],mark=mark('Circle',at=0.5));
+        }"#,
+    )
+    .unwrap();
+    let mut compiler = Compiler::default();
+    let font = Font::builtin();
+    compiler.usage.placed_marks = 7;
+    compiler.declare(&stmts);
+    compiler.collect(&stmts, Xf::IDENTITY, font);
+    assert_eq!(compiler.usage.placed_marks, 7);
+    assert!(compiler.group_names.contains_key("outer.b"));
+    compiler.emit_all(&stmts, Xf::IDENTITY, font);
+    assert!(compiler.diags.is_empty(), "{:?}", compiler.diags);
+    assert_eq!(compiler.usage.placed_marks, 9);
+    assert!(compiler.names.contains_key("other.b"));
+    assert!(!compiler.names.contains_key("inner.c"));
 }

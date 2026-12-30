@@ -88,3 +88,37 @@ draw group(rotate=30) { draw text(on_path('p',0.5),"X", along=true, anchor='cent
     assert!((pos.x - 17.0).abs() < 0.001);
     assert!((*rotate - 90.0).abs() < 0.001);
 }
+
+#[test]
+fn forward_path_uses_incoming_tangent_at_a_repeated_vertex() {
+    let fig = compile(
+        r#"draw text(on_path('p',0.5),"A[B]{color=accent}C",along=true,anchor='base',face='mono',size=10);
+draw point([9,9],'p');
+draw line([0,0],[50,0],[50,0],[50,50],name='p');"#,
+    ).unwrap();
+    let letters: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Text { pos, rotate, .. } => Some((*pos, *rotate)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(letters.len(), 3);
+    assert_eq!(letters[0].1, 0.);
+    assert_eq!(letters[1], (helixlang::P::new(50., 0.), 0.));
+    assert_eq!(letters[2].1, 90.);
+}
+
+#[test]
+fn fraction_rounding_preserves_the_outgoing_tangent_just_past_a_joint() {
+    // At 3 / 42 the f32 round trip lands just beyond the first segment.
+    let fig = compile(
+        "draw line([0,0],[3,0],[3,39],name='p');
+         draw text(on_path('p',0),'A',along=true,anchor='base_west',face='mono',size=10);",
+    ).unwrap();
+    let Item::Text { rotate, .. } = fig.items.last().unwrap() else {
+        panic!()
+    };
+    assert_eq!(*rotate, 90.);
+}

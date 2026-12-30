@@ -380,6 +380,14 @@ fn rejects_invalid_aside_distances() {
 #[test]
 fn every_constructor_and_option_has_a_distinct_name_in_its_namespace() {
     let mut names = std::collections::HashSet::new();
+    for &name in eval::FUNCTIONS
+        .iter()
+        .chain(super::coordinates::FUNCTIONS)
+        .chain(super::graphic::FUNCTIONS)
+    {
+        assert!(names.insert(name), "ambiguous host function {name}");
+    }
+    names.clear();
     for name in crate::ast::CONSTRUCTORS {
         assert!(names.insert(name), "{name}");
         assert!(

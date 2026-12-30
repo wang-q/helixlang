@@ -61,6 +61,10 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 [表格模块](../crates/helixlang-syntax/src/table.rs)读取 TSV。[统计函数](../crates/helixlang-syntax/src/syntax/parse/statistics.rs)
 读取表达式值和数据列，受求值额度约束。只有末表达式、没有绘图语句的程序也能取得统计结果。
 
+普通函数、坐标函数和绘图函数各自用 `signatures!` 声明名称和位置参数个数。
+解析器据此检查调用，手册测试从同一份声明枚举函数。HelixExpr 的内置函数优先。
+能单独构成一幅图的构造函数只占其中一部分。具名选项还取决于调用对象，例如 `with` 可以修改图元和箭头尖。
+
 `Program` 交给编译器的内容包括语句、顶层绑定、末表达式结果、绘制状态和源码行表。
 [语法结构图](GRAMMAR.md)展开各步。以下三处说明前端怎样与几何和布局配合。
 
@@ -86,6 +90,24 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 | `path/` | 路径构造、装饰、标记和端点缩短 |
 | `scene/` | 图层、裁切、画框、图元入列和深度排序 |
 | `source.rs`、`library.rs` | 还原源码位置，登记宿主提供的图块和坐标 |
+
+[收集阶段](../crates/helixlang-engine/src/compile/resolve/collect.rs)先顺序求位置，
+有命名路径时再按绘制顺序求路径，随后逆序补点。命名组的范围由临时绘制得到，
+下一轮走过组体后才能用它的名字。组名会临时加入位置表，再从表中移除，
+因此每轮结束时比较位置、路径和组位置的值。路径表的快照与探测共用不可变路径段，
+比较时仍检查几何和填充规则。私有组只缓存同一语句切片在同一变换下的稳定组位置。
+
+| 状态 | [私有组](../crates/helixlang-engine/src/compile/emit/groups.rs) | 组范围探测 |
+| --- | --- | --- |
+| `Host` 中的输入、PNG 支持和散点栅格化倍率 | 沿用宿主设置 | 沿用宿主设置 |
+| `Usage` 中的数值行、路径标记、自定义符号图元、栅格化和虚线溢出标志 | 接收父级用量，结束后交回累计值 | 从零开始，测量结束后丢弃 |
+| 名称与来源 | 在组内解析，按声明导出位置，跟踪来源时随图元交回 | 从已收集的位置和路径开始，只取组位置，不生成来源表 |
+
+[图表入口](../crates/helixlang-engine/src/compile/emit/chart.rs)维护共用的数据类型和检查次序。
+[系列](../crates/helixlang-engine/src/compile/emit/chart/series.rs)读取数据列、准备符号和关联图例，
+[坐标轴](../crates/helixlang-engine/src/compile/emit/chart/axis.rs)确定分类顺序、数值范围和刻度，
+[绘制](../crates/helixlang-engine/src/compile/emit/chart/plot.rs)把系列和标注放进局部画框。
+这些步骤共用编译器的诊断和图元队列。
 
 [Newick 读取](../crates/helixlang-engine/src/data/newick.rs)和[树布局](../crates/helixlang-engine/src/tree/)
 在编译包内。树布局给出局部图元，生成阶段再应用组变换和树枝装饰。
@@ -148,6 +170,10 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 [箭头定位](../crates/helixlang-geometry/src/path/tips.rs)根据缩短后的路径和当前样式给出轮廓与用色。
 两端共用一次弧长采样。写出带淡出的图元时，蒙版和绘制共用当前图元的箭头轮廓。
 
+[沿路径排字](../crates/helixlang-engine/src/compile/emit/text.rs)在检查坐标后，
+同一行的各个文字段共用一份累计弧长。字心距离仍先除以路径总长，再按比例取点。
+接缝附近的舍入会影响采用哪一段的切向，见[采样核对](maintenance/README.md#前向引用和沿路径排字)。
+
 ### 基线与字盒
 
 [排版度量](../crates/helixlang-ir/src/layout.rs)只处理已量出的尺寸。数学横盒、公式矩阵和 HXS 混排行用
@@ -182,6 +208,9 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 [根包的输出接口](../src/render/)从整图借用绘制视图。`render` 的 `svg/` 写 SVG、HTML 和嵌入字体，
 `pdf/` 管页面资源、字体子集、路径和蒙版。启用 `png` 后，`raster/` 绘制像素层，
 `png.rs` 编码图像，`terminal.rs` 生成字符预览。根包另有[按数据分箱的终端图表](../src/render/terminal.rs)。
+
+[文字检查](../crates/helixlang-ir/src/drawing.rs)按[语言规范](HELIXLANG.md)限制绘图文字可用的字符。
+编译器能在生成文字时报告源位置。各格式的转义和编码仍由写出端处理。
 
 根包把是否支持 PNG 传给编译包。请求散点局部栅格化时，编译器按源码位置检查像素预算，
 写出端按当前图元和裁切范围重新检查。两处共用 [RasterBudget](../crates/helixlang-geometry/src/scatter.rs)。

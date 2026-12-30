@@ -10,15 +10,13 @@ use crate::{
 };
 use std::ops::RangeInclusive;
 
-pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
-    Some(match name {
-        "relative" | "advance" | "turn" => 1..=1,
-        "polar" | "offset" | "xy" | "anchor" | "on_path" => 2..=2,
-        "beside" => 2..=3,
-        "foot" => 3..=3,
-        "lerp" | "toward" => 3..=4,
-        _ => return None,
-    })
+signatures! {
+    arity,
+    "relative" | "advance" | "turn" => 1..=1,
+    "polar" | "offset" | "xy" | "anchor" | "on_path" => 2..=2,
+    "beside" => 2..=3,
+    "foot" => 3..=3,
+    "lerp" | "toward" => 3..=4,
 }
 
 pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, String> {

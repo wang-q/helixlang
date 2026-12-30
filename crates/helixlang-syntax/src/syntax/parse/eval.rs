@@ -97,16 +97,20 @@ impl Fault {
     }
 }
 
+signatures! {
+    local_arity,
+    "rad" | "fail" => 1..=1,
+    "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
+    "bin_counts" => 2..=5,
+    "mix" | "clamp" => 3..=3,
+    "bin_sums" | "gaussian_kde" => 3..=6,
+    "zip_strict" => 2..=usize::MAX,
+}
+
 pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
-    let range = match name {
-        "rad" | "fail" => 1..=1,
-        "width" | "atan2_deg" | "row_by_key" | "alpha" => 2..=2,
-        "bin_counts" => 2..=5,
-        "mix" | "clamp" => 3..=3,
-        "bin_sums" | "gaussian_kde" => 3..=6,
-        "zip_strict" => 2..=usize::MAX,
-        _ => super::coordinates::arity(name).or_else(|| graphic::arity(name))?,
-    };
+    let range = local_arity(name)
+        .or_else(|| super::coordinates::arity(name))
+        .or_else(|| graphic::arity(name))?;
     // A newly published built-in takes priority over a drawing extension.
     expr::builtin_arity(name).is_none().then_some(range)
 }

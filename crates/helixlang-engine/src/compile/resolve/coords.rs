@@ -298,7 +298,7 @@ pub(in crate::compile) enum Crossable {
         radius: f32,
     },
     /// A named stroke, to walk segment by segment.
-    Stroke(geom::Path),
+    Stroke(std::rc::Rc<geom::Path>),
 }
 
 /// The centre of an `arc` written without `center`: the stroke before it
@@ -1656,7 +1656,7 @@ impl Compiler<'_> {
         t: f32,
         line: u32,
     ) -> Option<geom::Hit> {
-        let Some(path) = self.paths.get(name).cloned() else {
+        let Some(path) = self.paths.get(name) else {
             // A named shape lives in the other table: it has anchors, not a
             // length to walk, so `on_path("frame",0.5)` is a different mistake from a
             // name that was never written.

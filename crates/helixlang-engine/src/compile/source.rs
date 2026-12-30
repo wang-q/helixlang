@@ -123,9 +123,13 @@ mod source_trace_tests {
         let font = Font::builtin();
         let parsed = crate::parse::prepare(source, &vars::Vars::new(), font, None, None)
             .expect("source should parse");
-        let (execution, origins) =
-            compile_stmts(parsed, &vars::Vars::new(), font, true, false, None)
-                .expect("source should compile");
+        let (execution, origins) = compile_stmts(
+            parsed,
+            Options::default().host(&vars::Vars::new()),
+            font,
+            true,
+        )
+        .expect("source should compile");
         (execution.figure, origins)
     }
 

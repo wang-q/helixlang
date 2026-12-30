@@ -101,7 +101,7 @@ impl Compiler<'_> {
         if effects.dashexpand || arrows {
             let len = written_path.as_ref().map_or(0., geom::length);
             if effects.dashexpand {
-                self.dash_length_overflow |= !len.is_finite();
+                self.usage.dash_length_overflow |= !len.is_finite();
                 stretched(&mut item, len);
             }
             if arrows {
@@ -155,7 +155,7 @@ impl Compiler<'_> {
                 if geom::length(&path) <= 0.0 {
                     continue;
                 }
-                match marks.place(&path, &style, &mut self.placed_marks) {
+                match marks.place(&path, &style, &mut self.usage.placed_marks) {
                     Ok(placed) => placed_items.extend(placed.items),
                     Err(msg) => {
                         self.diags.push(Diag { line, col, msg });
@@ -186,7 +186,7 @@ impl Compiler<'_> {
             self.push_final(item, effects.shadow, source);
             return;
         }
-        match marks.place(&path, &style, &mut self.placed_marks) {
+        match marks.place(&path, &style, &mut self.usage.placed_marks) {
             Ok(placed) => {
                 let host = if placed.trim_start > 0.0 || placed.trim_end > 0.0 {
                     let total = geom::length(&path);

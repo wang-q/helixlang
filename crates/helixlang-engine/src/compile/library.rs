@@ -39,6 +39,14 @@ impl Library {
         }
     }
 
+    fn host<'a>(&self, vars: &'a Vars) -> super::Host<'a> {
+        super::Host {
+            inputs: Some(vars),
+            png_enabled: self.png_enabled,
+            raster_scatter: None,
+        }
+    }
+
     /// Register a picture body for `draw usepic("name");`. Its name can
     /// contain hyphen-separated identifiers. Each expression statement in
     /// the body must end with a semicolon.
@@ -93,7 +101,7 @@ impl Library {
         font: &Font,
     ) -> Result<Execution, Vec<Diag>> {
         let program = self.prepare(src, vars, font)?;
-        compile_stmts(program, vars, font, false, self.png_enabled, None)
+        compile_stmts(program, self.host(vars), font, false)
             .map(|(execution, _)| execution)
     }
 
@@ -107,8 +115,7 @@ impl Library {
         font: &Font,
     ) -> Result<SourceMappedFigure, Vec<Diag>> {
         let program = self.prepare(src, vars, font)?;
-        let (execution, origins) =
-            compile_stmts(program, vars, font, true, self.png_enabled, None)?;
+        let (execution, origins) = compile_stmts(program, self.host(vars), font, true)?;
         Ok(SourceMappedFigure { execution, origins })
     }
 

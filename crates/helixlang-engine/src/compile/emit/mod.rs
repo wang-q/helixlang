@@ -13,7 +13,7 @@ mod tree;
 use crate::ast::{Coord, Diag, Op, Stmt};
 use crate::compile::resolve::coords::Xf;
 use crate::compile::style::Ink;
-use crate::compile::{Compiler, NamedPath, path_binding};
+use crate::compile::{Compiler, path_binding};
 use crate::font::Font;
 use crate::geom;
 use crate::ir::{Item, Place};
@@ -171,15 +171,9 @@ impl<'a> Compiler<'a> {
         let pending_path = path_binding(stmt)
             .filter(|(name, _)| !self.paths.contains_key(*name))
             .and_then(|(name, keys)| {
-                let fillrule =
-                    if self.ident_in(keys, "fillrule").as_deref() == Some("evenodd") {
-                        crate::ir::FillRule::EvenOdd
-                    } else {
-                        crate::ir::FillRule::NonZero
-                    };
-                self.stroke_item(stmt, xf, self.carry)
-                    .and_then(|item| geom::resolve(&item))
-                    .map(|geometry| (name.to_string(), NamedPath { geometry, fillrule }))
+                let item = self.stroke_item(stmt, xf, self.carry)?;
+                let geometry = geom::resolve(&item)?;
+                Some((name.to_owned(), self.named_path(geometry, keys)))
             });
         match stmt {
             Stmt::Line { .. } => self.emit_line(stmt, xf, font),

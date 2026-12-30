@@ -225,26 +225,22 @@ impl<'a> Graphic<'a> {
     }
 }
 
-pub(super) fn arity(name: &str) -> Option<RangeInclusive<usize>> {
-    Some(match name {
-        "circle" | "rect" | "point" => 1..=2,
-        "ellipse" => 1..=1,
-        "text" | "math" | "chem" => 1..=2,
-        "options" | "project" => 0..=0,
-        "line" | "curve" | "spline" => 1..=usize::MAX,
-        "hv" | "vh" | "sine" | "cosine" | "svg" => 1..=1,
-        "bend" | "parabola" | "brace" | "meet" | "chart" | "tree" | "row" | "edges" => {
-            2..=2
-        }
-        "tip" | "mark" | "arm" | "usepic" => 1..=1,
-        "boolean" => 3..=3,
-        "grid" => 2..=3,
-        "arc" | "wedge" | "group" | "paths" => 0..=1,
-        "with" => 1..=1,
-        "label" | "pin" | "p" | "collapse" => 2..=2,
-        "bar" | "histogram" | "tile" | "area" | "scatter" | "branch" | "face" => 1..=2,
-        _ => return None,
-    })
+signatures! {
+    arity,
+    "circle" | "rect" | "point" => 1..=2,
+    "ellipse" => 1..=1,
+    "text" | "math" | "chem" => 1..=2,
+    "options" | "project" => 0..=0,
+    "line" | "curve" | "spline" => 1..=usize::MAX,
+    "hv" | "vh" | "sine" | "cosine" | "svg" => 1..=1,
+    "bend" | "parabola" | "brace" | "meet" | "chart" | "tree" | "row" | "edges" => 2..=2,
+    "tip" | "mark" | "arm" | "usepic" => 1..=1,
+    "boolean" => 3..=3,
+    "grid" => 2..=3,
+    "arc" | "wedge" | "group" | "paths" => 0..=1,
+    "with" => 1..=1,
+    "label" | "pin" | "p" | "collapse" => 2..=2,
+    "bar" | "histogram" | "tile" | "area" | "scatter" | "branch" | "face" => 1..=2,
 }
 
 // Operations that only append items are calls, never named arguments.

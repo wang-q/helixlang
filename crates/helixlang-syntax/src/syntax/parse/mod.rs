@@ -1,5 +1,20 @@
 //! Parse HXS statements and evaluate value positions with HelixExpr.
 
+// Use the same declarations for call dispatch and the manual index.
+macro_rules! signatures {
+    ($lookup:ident, $($($name:literal)|+ => $range:expr),+ $(,)?) => {
+        #[cfg(any(test, feature = "test-support"))]
+        pub(super) const FUNCTIONS: &[&str] = &[$($($name,)+)+];
+
+        pub(super) fn $lookup(name: &str) -> Option<RangeInclusive<usize>> {
+            match name {
+                $($($name)|+ => Some($range),)+
+                _ => None,
+            }
+        }
+    };
+}
+
 mod coordinates;
 mod diagnostic;
 mod drawing;

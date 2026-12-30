@@ -70,7 +70,7 @@ impl Compiler<'_> {
 
     /// Validate every item, even after a fixed page or outside the measured set.
     fn checked_ink(&self, font: &Font) -> Result<Option<Bounds>, NonFinite> {
-        if self.dash_length_overflow {
+        if self.usage.dash_length_overflow {
             return Err(NonFinite);
         }
         let mut ink = None;

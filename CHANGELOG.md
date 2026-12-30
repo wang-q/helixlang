@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+- Separate [compiler inputs and drawing budgets](docs/ARCHITECTURE.md#编译与布局)
+  from group probes. Share named paths across collection passes and reuse
+  arc lengths across glyphs. Split chart preparation, scales and placement
+  into modules and derive the manual function index checks from parser signatures.
+
 - Share [baseline measurements](docs/ARCHITECTURE.md#基线与字盒) across
   formula boxes, matrices and mixed text rows. Keep the existing
   `helixlang_geometry::bounds::Measure` path available.

@@ -16,9 +16,10 @@ impl super::Options<'_> {
         vars: &Vars,
         font: &Font,
     ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
+        let host = self.host(vars);
         let input =
             Frontend::new(vars, font, self.limit, self.profile).files(entry, files)?;
-        compile_project(input, vars, font, self.png_enabled, self.raster_scatter)
+        compile_project(input, host, font)
     }
 
     /// Apply the same output and work settings to the entry and its imports.
@@ -31,21 +32,19 @@ impl super::Options<'_> {
         resolve: impl FnMut(&str) -> Result<String, String>,
         read: impl FnMut(&str) -> Result<String, String>,
     ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
+        let host = self.host(vars);
         let input = Frontend::new(vars, font, self.limit, self.profile)
             .with_loader(entry, text, resolve, read)?;
-        compile_project(input, vars, font, self.png_enabled, self.raster_scatter)
+        compile_project(input, host, font)
     }
 }
 
 fn compile_project(
     (entry, program): (String, Program),
-    vars: &Vars,
+    host: super::Host<'_>,
     font: &Font,
-    png_enabled: bool,
-    raster_scatter: Option<std::num::NonZeroU32>,
 ) -> Result<SourceMappedFigure, Vec<FileDiag>> {
-    let (execution, origins) =
-        compile_stmts(program, vars, font, true, png_enabled, raster_scatter)
-            .map_err(|errors| FileDiag::in_file(&entry, errors))?;
+    let (execution, origins) = compile_stmts(program, host, font, true)
+        .map_err(|errors| FileDiag::in_file(&entry, errors))?;
     Ok(SourceMappedFigure { execution, origins })
 }

@@ -26,14 +26,11 @@ pub fn words<'a>(source: &embed::Source<'a>) -> Vec<&'a str> {
 }
 
 pub fn host_functions() -> BTreeSet<&'static str> {
-    // The registry answers one name at a time. Probe every dispatcher's literals.
-    [
-        include_str!("eval.rs"),
-        include_str!("coordinates.rs"),
-        include_str!("graphic/mod.rs"),
-    ]
-    .into_iter()
-    .flat_map(|src| src.split('"'))
-    .filter(|name| eval::arity(name).is_some())
-    .collect()
+    eval::FUNCTIONS
+        .iter()
+        .chain(super::coordinates::FUNCTIONS)
+        .chain(graphic::FUNCTIONS)
+        .copied()
+        .filter(|name| eval::arity(name).is_some())
+        .collect()
 }
