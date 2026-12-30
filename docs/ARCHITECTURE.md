@@ -1,0 +1,185 @@
+# HelixLang 的架构
+
+HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器决定画什么、画在哪里、按什么顺序画。
+写出端读取图元、画框和字体，按目标格式编码。已有图元的程序可以从中间接入。
+
+```text
+图稿编译    HXS 与宿主输入 → Frontend → Program → Compiler → Figure
+公式排版    TeX → HelixTeX → 排版节点 → MathLayout → Item::Math
+整图写出    Figure.drawing() → Drawing → SVG / HTML / PDF / PNG / 终端预览
+直接构图    图元切片 + 画框 + 字体 → Drawing
+```
+
+编译器在布局时调用公式排版，把排版结果装入 `Item::Math`，再与路径、正文等图元一起放进整图。
+[包依赖](#工作区依赖)按调用方列出。
+查语言规则见[规范目录](spec/README.md)，查算法取舍见[设计决定与依据](DESIGN.md)，
+查 Rust 调用示例见[使用与集成](INTEGRATIONS.md)。
+
+## 工作区依赖
+
+[根清单](../Cargo.toml)登记八个包。表中省略子包名的 `helixlang-` 前缀，只列工作区内的普通直接依赖。
+例如 `engine` 通过 `figure` 取得图元类型，`render` 直接依赖 `ir`。包在表中的先后顺序不表示执行顺序。
+
+| 包 | 直接依赖 | 负责的数据与操作 |
+| --- | --- | --- |
+| [ir](../crates/helixlang-ir/src/lib.rs) | 无 | 图元、样式、字体资源、公式指令、绘制视图和来源类型 |
+| [geometry](../crates/helixlang-geometry/src/lib.rs) | ir | 路径和坐标运算、投影、箭头、记号、绘制范围、散点尺寸、调色板和单位 |
+| [math](../crates/helixlang-math/src/lib.rs) | ir | 由排版节点计算字盒、间距和公式绘制列表 |
+| [figure](../crates/helixlang-figure/src/lib.rs) | ir、geometry | 整图、命名位置、形状与锚点、表达式绑定、富文本 |
+| [syntax](../crates/helixlang-syntax/src/lib.rs) | ir、geometry | HXS 语法、求值、导入、宿主值、TSV、内置库和绘图语句 |
+| [render](../crates/helixlang-render/src/lib.rs) | ir、geometry | 各格式的写出、字体嵌入、位图绘制和终端预览 |
+| [engine](../crates/helixlang-engine/src/lib.rs) | syntax、figure、math | 协调前端、解析名称、布局、生成图元、连接公式解析与排版 |
+| [helixlang](../src/lib.rs) | engine、figure、render | 公开 Rust 接口、特性组合、图表和命令行 |
+
+这几条依赖决定了哪些包可以单独使用。
+
+- `ir` 的唯一普通依赖是 `ttf-parser`。`math` 和 `geometry` 各自只依赖 `ir`。
+  只给出排版节点的程序可以直接用 `math`，无需 HXS、TeX 解析器或输出库。
+- `syntax` 在求值时就可能量字宽、取路径上的点或计算刻度。它直接使用 `ir` 和 `geometry`，
+  求值不必构造整图。`syntax` 和 `figure` 都使用 HelixExpr，前者求值，后者保存值。
+- `engine` 可以独立编译图稿。`render` 可以单独写出已有图元，不依赖编译器、HelixExpr、HelixTeX 或公式排版包。
+  两者都用到的箭头轮廓和画框算法在 `geometry`。
+
+[命令行](../src/bin/hxs.rs)和 Rust 调用方都可以从根包进入。
+[编译接口](../src/compile/)把调用参数和 PNG 支持情况传给编译包。
+根包保留 `helixlang::parse`、`helixlang::geom`、`helixlang::svg` 等公开路径，
+另提供[图表接口](../src/chart.rs)。
+
+## 从输入到图元
+
+### 前端与求值
+
+[前端](../crates/helixlang-syntax/src/frontend.rs)按一次调用借用变量、字体和可选的工作量报告。
+创建前端时先清空报告，所以输入行或入口文件校验失败时不会读到上次的计数。
+单份源码、文件表和回调加载分别经 `source`、`files`、`with_loader` 进入。
+文件表先检查重名和入口，有导入的项目共用求值额度。布局时用规范化的入口名报告文件位置。
+
+[解析目录](../crates/helixlang-syntax/src/syntax/parse/)中，`tokens.rs` 在 HelixExpr 的记号上识别绘图分隔符，
+`drawing.rs` 跟踪绑定和展开 `each`，`grammar.rs`、`slots.rs` 读取指令和参数，
+`eval.rs` 调用公共求值器。`graphic/` 构造可传给函数的图形值，`draw` 再把值展开为 `ast::Stmt`。
+[内置 HXS 库](../crates/helixlang-syntax/library/)随语法包分发。
+[表格模块](../crates/helixlang-syntax/src/table.rs)读取 TSV。[统计函数](../crates/helixlang-syntax/src/syntax/parse/statistics.rs)
+读取表达式值和数据列，受求值额度约束。只有末表达式、没有绘图语句的程序也能取得统计结果。
+
+`Program` 交给编译器的内容包括语句、顶层绑定、末表达式结果、绘制状态和源码行表。
+[语法结构图](GRAMMAR.md)展开各步。以下三处说明前端怎样与几何和布局配合。
+
+| 输入 | 前端能确定的内容 | 后续处理 |
+| --- | --- | --- |
+| 坐标 | 端点已知时直接调用[坐标运算](../crates/helixlang-geometry/src/geom/coordinates.rs)，含名称时保留取点方式 | 编译器收集位置后解析锚点，按所在组的坐标系调用同一套运算 |
+| 三维对象 | [投影语句](../crates/helixlang-syntax/src/syntax/parse/project.rs)决定哪些面可拆分 | [几何算法](../crates/helixlang-geometry/src/geom/projection.rs)旋转、裁切、拆面并按深度返回二维片段。前端按输入序号恢复样式和源行，再交出二维语句 |
+| 自定义散点 | [符号展开](../crates/helixlang-syntax/src/syntax/parse/graphic/symbol.rs)只处理系列选中的组，`Value::Symbol` 保存局部语句或错误 | [图表编译器](../crates/helixlang-engine/src/compile/emit/chart.rs)先检查数据列，再读取符号。数据点和图例复用同一组局部图元 |
+
+### 编译与布局
+
+[编译入口](../crates/helixlang-engine/src/compile/mod.rs)在同一个 `Compiler` 上依次执行
+`declare`、`collect`、`emit_all`。先登记名字，再收集位置和路径，最后按语句生成图元。
+例如前一条语句引用后一条路径上的点，收集阶段先构造供取点的路径，生成阶段才按书写次序绘制。
+两个阶段共用 [stroke_item](../crates/helixlang-engine/src/compile/path/stroke.rs)，各自维护相对坐标起点。
+
+| [编译目录](../crates/helixlang-engine/src/compile/) | 处理范围 |
+| --- | --- |
+| `resolve/` | 名称、坐标、组变换、树选项和子树 |
+| `emit/` | 按语句分派，生成路径、形状、文字、图表、树和组 |
+| `layout/` | 字盒、混排行、框角、标注和引线 |
+| `style/` | 读取选项，分出绘制样式和编译期装饰参数 |
+| `path/` | 路径构造、装饰、标记和端点缩短 |
+| `scene/` | 图层、裁切、画框、图元入列和深度排序 |
+| `source.rs`、`library.rs` | 还原源码位置，登记宿主提供的图块和坐标 |
+
+[Newick 读取](../crates/helixlang-engine/src/data/newick.rs)和[树布局](../crates/helixlang-engine/src/tree/)
+在编译包内。树布局给出局部图元，生成阶段再应用组变换和树枝装饰。
+
+### 公式与化学式
+
+`math` 语句的 TeX 源码由外部库 HelixTeX 解析并检查命令。
+[编译包的适配代码](../crates/helixlang-engine/src/math.rs)把 `ParseNode` 转成
+[排版节点](../crates/helixlang-math/src/node.rs)，处理字符别名、变体、定界符和重音。
+将这一步移入排版包会让直接构造节点的程序也依赖 TeX 解析器。
+排版包另查节点深度和工作量，再按数学字体度量排出 `MathLayout`。
+
+[公式指令](../crates/helixlang-ir/src/formula.rs)用双精度 em 保存从左上角向右、向下量的局部坐标。
+`Item::Math` 直接持有列表、字盒和基线锚点。列表随图元移动，两个原文相同但用色不同的公式也各有自己的绘制指令。
+保留字形、横线、矩形和复合路径，PDF 可以使用字体和字符信息，源码映射也只需记录公式整体。
+若提前把每个字形转成普通路径，这两处都要另存信息。
+[公式定位](../crates/helixlang-ir/src/math.rs)把局部字盒放到整图坐标中。
+改字号可以按同一列表重新量字盒。更换内容、用色或数学样式时要重新排版。
+单独改 `latex` 原文不会改变已排好的轮廓。SVG、PDF、PNG 都读取同一份指令，
+独立 [SVG 片段](../crates/helixlang-render/src/svg/formula.rs)也由写出包生成。终端遇到公式时报错。
+
+[化学式解析器](../crates/helixlang-syntax/src/syntax/chem.rs)先读元素、计数、电荷和反应条件，
+再生成白名单内的 TeX，复用同一条排版路径。因而修改数学命令仍可能影响 `chem`。
+[直接生成排版节点的计划](ROADMAP.md#化学式的排版入口)列出迁移时要核对的结果。
+
+## 整图和绘制视图
+
+| 类型 | 持有或借用的内容 | 使用者 |
+| --- | --- | --- |
+| [Execution](../crates/helixlang-engine/src/compile/mod.rs) | 整图、末表达式结果、绘制状态与标注重叠信息 | 需要程序结果的宿主 |
+| [Figure](../crates/helixlang-figure/src/ir/mod.rs) | 图元、画框、字体、图层分界、命名位置和顶层绑定 | 需要查询锚点、图层或数值的宿主 |
+| [Drawing](../crates/helixlang-ir/src/drawing.rs) | 借用的图元切片与字体，按值取得的画框 | 写出端 |
+
+`compile` 只返回 `Figure`，调用方仍可用 `Figure::number` 查询绑定。
+把绑定移到 `Execution` 的试验使十个测试目标出现 68 处编译错误。
+因此整图保留这张表，`Execution::bindings()` 借用同一份数据。
+[源码映射](../crates/helixlang-engine/src/compile/source.rs)按请求另建，记录循环序号、图块调用位置和组内来源。
+深度排序时来源跟随图元。SVG 写出端单独接收来源表，普通图元和绘制视图无需保存源位置。
+
+`Figure::drawing()` 保留编译时确定的画框。直接构图可以提供自己的 `Drawing`，
+也可用 [figure_of_with](../crates/helixlang-figure/src/bounds.rs) 按当前字体重算范围。
+重新量算无法从图元还原显式纸张、顶层浮动设置、名字或绑定。
+具体字段见[中间表示](spec/ir.md)。
+
+## 绘制与量算
+
+整图以逻辑像素为单位，纵坐标向上。图元按从后到前的顺序排列。裁切和透明合成保留子项，
+批量散点共用标记和中心数组。写出端无需求值、查找图稿中的名字或重新排版公式。
+
+### 路径和箭头
+
+[路径入列](../crates/helixlang-engine/src/compile/path/markings.rs)先生成锯齿，按未缩短的路径定位标记并调整虚线空档，
+再根据箭头或标记的需要缩短端点。阴影复制最终轮廓，排在主路径前，标记排在主路径后。
+原图形没有填充也没有可见描边时，编译器用 `include_geometry` 保留原范围。
+例如 80 × 40 的矩形只有一份缩小一半的阴影，按图元重算画框仍得到 80 × 40。
+锯齿、阴影和虚线延展的参数由[编译器](../crates/helixlang-engine/src/compile/style/ink.rs)用 `Effects` 保存。
+`Style` 只保留绘制与量算需要的属性。
+
+[箭头栈](../crates/helixlang-ir/src/tips.rs)按端分配，克隆时共享，修改时分离。
+[箭头定位](../crates/helixlang-geometry/src/path/tips.rs)根据缩短后的路径和当前样式给出轮廓与用色。
+两端共用一次弧长采样。写出带淡出的图元时，蒙版和绘制共用当前图元的箭头轮廓。
+
+### 正文与画框
+
+[正文定位](../crates/helixlang-ir/src/text.rs)从当前文字、字号和字体计算基线左端、旋转中心和字距。
+量字形墨迹或画轮廓时才按字符取位置。等宽字按序号定位，其他字族先在 em 中累加步进，
+避免在较长的文字段中反复累加像素舍入误差。
+
+[数值检查](../crates/helixlang-geometry/src/bounds.rs)返回单个图元的绘制范围，
+[整图计算](../crates/helixlang-engine/src/compile/scene/frame.rs)直接用它合并自动画框。
+裁切窗口以自身几何范围参加合并，透明组按未排除的子项合并。
+即使图元被遮住、设为浮动或位于固定画框之外，也要检查坐标和绘制范围是否有限。
+手工改过图元或字体后须重新量算，IR 不长期缓存字形位置和箭头轮廓。
+
+### 输出格式
+
+[根包的输出接口](../src/render/)从整图借用绘制视图。`render` 的 `svg/` 写 SVG、HTML 和嵌入字体，
+`pdf/` 管页面资源、字体子集、路径和蒙版。启用 `png` 后，`raster/` 绘制像素层，
+`png.rs` 编码图像，`terminal.rs` 生成字符预览。根包另有[按数据分箱的终端图表](../src/render/terminal.rs)。
+
+根包把是否支持 PNG 传给编译包。请求散点局部栅格化时，编译器按源码位置检查像素预算，
+写出端按当前图元和裁切范围重新检查。两处共用 [RasterBudget](../crates/helixlang-geometry/src/scatter.rs)。
+调用方可能在写出前移动散点或更换窗口。关闭 `png` 时，显式请求局部栅格化会报错。各格式的转换规则见[渲染约定](spec/rendering.md)。
+
+## 修改时怎样选择包
+
+| 要改的行为 | 先查哪里 | 怎样验证边界 |
+| --- | --- | --- |
+| 一个函数只返回数据，或在 `draw` 前就能求值 | `syntax` 或[内置库](../crates/helixlang-syntax/library/) | 只有末表达式时也能取得结果，检查求值额度和错误位置 |
+| 按形状名称取点 | `figure` 定义形状与锚点，`engine` 解析当前名字和变换 | 比较前向引用和直接查询同一锚点 |
+| 新的路径算法或可复用的绘制指令 | 纯数值算法放 `geometry`，跨格式必需的数据放 `ir` | 用手工图元核对范围，再从 HXS 编译同一幅图 |
+| 公式间距或缺字 | 节点布局查 `math`，字体资源查 `ir`，格式专用的回退查 `render` | 直接排节点，清空公式原文后比较各格式输出 |
+| 某一种格式的编码、压缩或资源编号 | `render` 对应模块 | 直接传 `Drawing`，核对其他格式和图元次序不变 |
+
+拆包时先确认数据由谁创建、哪些调用方能独立使用、修改后是否需要同步两份状态。
+再用[依赖与测试范围](maintenance/README.md#测试范围)和[绘制测量](maintenance/rendering.md#图元存储和画框测量)
+检查依赖、接口、分配与耗时。

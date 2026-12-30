@@ -2,38 +2,40 @@
 
 ## Unreleased - ReleaseDate
 
-- Reuse [validated drawing bounds](docs/design/34-checked-bounds.md)
+- Document the [workspace architecture](docs/ARCHITECTURE.md) and add it to the handbook.
+
+- Reuse [validated drawing bounds](docs/ARCHITECTURE.md#正文与画框)
   for automatic page sizing and share arrow contours with fading masks.
   Assign SVG mask IDs in drawing order without rescanning definitions.
 
-- Resolve [path effects](docs/design/33-compile-style.md) in the compiler.
+- Resolve [path effects](docs/ARCHITECTURE.md#路径和箭头) in the compiler.
   Rust callers building IR must replace `Style::zigzag`, `shadow` and
   `dashexpand` with final geometry, shadow items and dash spacing.
   Use `include_geometry` to retain an unpainted path in the bounds.
 
-- Allocate [arrow tip stacks](docs/design/32-ir-storage.md) only on written
+- Allocate [arrow tip stacks](docs/ARCHITECTURE.md#路径和箭头) only on written
   ends. Rust callers must borrow or clone `Style` and `Heads` where they
   previously relied on `Copy`. Use `.into()` to assign a fixed tip array
   to `Heads::start` or `Heads::end`. Indexing and the four-tip limit remain.
 
-- Move [camera projection and clipping](docs/design/31-projection-symbols.md)
+- Move [camera projection and clipping](docs/ARCHITECTURE.md#前端与求值)
   to geometry. Lower selected scatter groups in the front end and retain
   series diagnostic order. Exhaustive Rust matches on `ast::Value` need a
   new `Symbol` arm for the statements or their validation error.
 
-- Prepare project inputs in the [HXS front end](docs/design/30-program-inputs.md)
+- Prepare project inputs in the [HXS front end](docs/ARCHITECTURE.md#前端与求值)
   and share coordinate calculations through geometry. Clear the previous
   work report even when a project entry or input row fails validation.
 
-- Build the [HXS front end](docs/design/29-frontend-boundary.md) independently
+- Build the [HXS front end](docs/ARCHITECTURE.md#工作区依赖) independently
   of `helixlang-figure`. Share linear axis calculations through
   `helixlang-geometry` and preserve existing axis and binding APIs.
 
-- Share [text placement](docs/design/28-text-placement.md) across bounds,
+- Share [text placement](docs/ARCHITECTURE.md#正文与画框) across bounds,
   SVG, PDF and PNG. Keep long monospace runs aligned at the last glyph.
   Skip zero-size text in hand-built PNG and terminal drawings.
 
-- Share [path paints, arrowheads and formula placement](docs/design/27-resolved-geometry.md)
+- Share [path paints, arrowheads and formula placement](docs/ARCHITECTURE.md#绘制与量算)
   across bounds, SVG, PDF and PNG. Keep zero-width strokes out of automatic
   bounds and suppress the core of a disabled double stroke. Preserve holes
   in compound formula paths and isolate their pen and opacity settings.
@@ -41,15 +43,15 @@
   errors consistently in vector exports, including source maps. For
   hand-built drawings use `svg::to_svg_with_options` to handle export errors.
 
-- Write [borrowed drawings](docs/design/26-drawing-view.md) with
+- Write [borrowed drawings](docs/ARCHITECTURE.md#整图和绘制视图) with
   `helixlang-render` without linking the compiler, HelixExpr or formula layout.
   Share path and bounds calculations through `helixlang-geometry`.
   Existing figure writers keep their signatures.
 
-- Extract [drawing instructions and font resources](docs/design/25-drawing-ir.md)
+- Extract [drawing instructions and font resources](docs/ARCHITECTURE.md#工作区依赖)
   into `helixlang-ir`. Math layout now builds without HelixExpr or the
   figure geometry package. Existing figure and item paths remain available.
-- Render SVG, PDF and PNG from the same [formula IR](docs/design/24-formula-ir.md).
+- Render SVG, PDF and PNG from the same [formula IR](docs/ARCHITECTURE.md#公式与化学式).
   Writers no longer parse TeX. `Item::Math.parts` now holds `MathLayout`.
   Use `parts.pixels(size)` to iterate pixel geometry. `MathPart::Rule` now
   carries `dashed`. Align expanded formula boxes consistently across writers.
@@ -69,15 +71,14 @@
   controls. Use `\leftscripts{i}{j}T` for left scripts. Chemical notation
   uses the same math commands without `\nuclide` or `\phasegap`.
   Use `row` for mixed text and `\mathrm` for upright math letters.
-- Move [formula parsing and layout](docs/design/22-native-math.md) into
+- Move [formula parsing and layout](docs/ARCHITECTURE.md#公式与化学式) into
   `helixtex` and `helixlang-math`. Remove all RaTeX dependencies
   from native and WASM builds. Use `chem` for chemical notation. The mhchem
   commands `\ce`, `\pu` and `\tripledash` are no longer accepted by `math`.
 - Move HXS parsing, evaluation, TSV input and bundled libraries to
   `helixlang-syntax`. Run `cargo test --locked -p helixlang-syntax` to
   check them independently of formula layout and the compiler.
-- Split [the workspace](docs/design/21-crate-split.md) into `helixlang-figure`,
-  `helixlang-engine` and `helixlang`. Keep the existing `helixlang` API and `hxs` CLI.
+- Split the compiler and figure types into separate [workspace packages](docs/ARCHITECTURE.md#工作区依赖). Keep the existing `helixlang` API and `hxs` CLI.
   Group 194 integration test targets into 78 so changes require fewer links.
   Run `cargo test --locked -p helixlang-engine` to check the compiler on its own.
 - Draw [chemical formulas and reactions](docs/spec/text.md#化学式与反应方程式) with

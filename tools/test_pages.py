@@ -98,6 +98,7 @@ class HandbookTests(unittest.TestCase):
                              [path.relative_to(docs).as_posix() for path in chapters(docs / folder)])
         self.assertIn("HELIXLANG.md", reference)
         self.assertIn("FUNCTIONS.md", reference)
+        self.assertIn("ARCHITECTURE.md", reference)
         self.assertNotIn("design/README.md", reference)
         self.assertNotIn("maintenance/README.md", reference)
         self.assertIn("````text", reference["maintenance/figures.md"]["text"])

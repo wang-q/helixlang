@@ -250,7 +250,7 @@ or [edit it in your browser](https://wang-q.github.io/helixlang/#play) with its 
 - [Functions by task](docs/FUNCTIONS.md) and [drawing options and defaults](docs/HELIXLANG.md#23-键).
 - [Illustrated specification](docs/spec/README.md), [chart guides](docs/charts/README.md), [case studies](docs/topics/README.md) and [diagnostics](docs/spec/diagnostics.md).
 - [Rust integration](docs/INTEGRATIONS.md#rust-调用入口), [versioning](docs/INTEGRATIONS.md#接口与版本) and [changes](CHANGELOG.md).
-- [Source layout](docs/DESIGN.md#源码的分工) and [build and test instructions](docs/maintenance/README.md).
+- [Architecture and source layout](docs/ARCHITECTURE.md) and [build and test instructions](docs/maintenance/README.md).
 
 ## Use the Rust library
 

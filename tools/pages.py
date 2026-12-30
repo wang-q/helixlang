@@ -29,7 +29,7 @@ def indexes(docs, pages, golden=ROOT / "tests/golden/topics.tsv"):
         ("数据分析案例", chapters(docs / "topics")),
         ("使用与集成", [docs / "HXS-STYLE.md", docs / "LESSONS.md", docs / "INTEGRATIONS.md",
                        docs / "maintenance/gallery.md", docs / "maintenance/figures.md"]),
-        ("语言设计", [docs / "GRAMMAR.md", docs / "DESIGN.md"]),
+        ("语言设计与架构", [docs / "GRAMMAR.md", docs / "DESIGN.md", docs / "ARCHITECTURE.md"]),
     ]:
         for path in paths:
             files[path] = topic

@@ -164,7 +164,7 @@ $ hxs figures/coverage.hxs --data figures/coverage.tsv -o out/coverage.svg
 - [按功能查函数](docs/FUNCTIONS.md)，按名称查[选项和默认值](docs/HELIXLANG.md#23-键)。
 - [语言规范与图例](docs/spec/README.md)、[图形与画法](docs/charts/README.md)、[数据分析案例](docs/topics/README.md)和[诊断](docs/spec/diagnostics.md)。
 - [Rust 接入](docs/INTEGRATIONS.md#rust-调用入口)、[接口与版本](docs/INTEGRATIONS.md#接口与版本)和[变更记录](CHANGELOG.md)。
-- [源码分工](docs/DESIGN.md#源码的分工)和[构建与核对](docs/maintenance/README.md)。
+- [架构与源码分工](docs/ARCHITECTURE.md)和[构建与核对](docs/maintenance/README.md)。
 
 ## 作为 Rust 库使用
 

@@ -1,7 +1,7 @@
 # 设计决定与依据
 
 本文说明 HelixLang 怎样划分语言、标准库和写出端的职责，以及这些选择如何影响绘制结果。
-查语法、默认值和报错条件见[规范目录](spec/README.md)，查实现位置见[源码的分工](#源码的分工)。
+查语法、默认值和报错条件见[规范目录](spec/README.md)，查实现位置见[架构与源码分工](ARCHITECTURE.md)。
 
 | 要查的问题 | 设计依据 |
 | --- | --- |
@@ -258,66 +258,6 @@ PGF 沿原曲线做正交映射（`pgflibrarycurvilinear.code.tex:284–299`）�
 TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233`）。
 内置正文的 x 高为 0.543 em，字号 12 和 21 时分别得到 2.93 和 5.13 个逻辑像素。
 
-## 源码的分工
-
-[Cargo 工作区](design/26-drawing-view.md)中，根包和编译包共用整图包定义的 `Figure`。
-[根包](../src/lib.rs)保留 `helixlang::parse`、`helixlang::geom`、`helixlang::svg` 等公开路径。
-[编译入口](../src/compile/mod.rs)把宿主输入、求值额度和根包是否支持 PNG 传给编译包。
-命令行入口在 [`src/bin/hxs.rs`](../src/bin/hxs.rs)，图表接口在 [`src/chart.rs`](../src/chart.rs)，直接按数据分箱的终端图表在 [`src/render/terminal.rs`](../src/render/terminal.rs)。
-
-[前端](design/30-program-inputs.md)检查宿主输入，读取项目文件并求值。编译包接收语句和源码行表，多文件调用还取得规范化后的入口文件名，供布局诊断使用。
-
-下面的语法目录在 [HXS 语法包](../crates/helixlang-syntax/)中，编译目录在[编译包](../crates/helixlang-engine/)中。
-`src/syntax/vars/` 将宿主输入转换为表达式值。HelixExpr 对整份图稿分词，识别字符串和注释。
-`src/syntax/parse/` 的 `tokens.rs` 在这些记号上标出绘图分隔符和分组位置。
-`drawing.rs` 记录绑定的可见范围、每次循环的输入和原文位置。
-`drawing.rs` 展开 `each`，`grammar.rs` 读取其余指令，`slots.rs` 读取指令参数，`eval.rs` 调用 `helixlang::expr` 并提供绘图函数。
-`graphic/` 负责构造图元、应用选项和把 `draw` 的结果转换为 `ast::Stmt`。
-`coordinates.rs` 将表达式值转换为坐标，解析器和编译器共用[路径取点与坐标运算](../crates/helixlang-geometry/src/geom/coordinates.rs)。
-间距和诊断分别在 `spacing.rs` 与 `diagnostic.rs`，调用位置映射在 `graphic/source.rs`。
-
-`src/compile/mod.rs` 按顺序调用 `declare`、`collect`、`emit_all`，收齐裁切范围后求画框。
-各阶段在同一个 `Compiler` 上工作。前向引用需要先收集名字，生成图元又要读同一张名字表。
-`source.rs` 把诊断和图元位置映回原文，`library.rs` 管图块与坐标的登记。
-
-| 编译器目录 | 分工 |
-| --- | --- |
-| `resolve/` | 声明和收集名字，解析坐标、组变换、树选项与子树 |
-| `emit/` | 按语句分派，生成组、线、形状、区域、文字、公式、网格、图表与树 |
-| `layout/` | 量字盒、排混合行、求框角与边界、放置标注和钉 |
-| `path/` | 构造描边与区域边界，沿路径放置装饰和记号 |
-| `scene/` | 处理图层、裁切与画框 |
-| `style/` | 保存键名表，读取键，按固定顺序应用填色、线型、箭头和效果 |
-
-收集有名字的路径与生成图元都调用 `path/stroke.rs` 的 `stroke_item`。前一轮供其他语句
-按路径取点，后一轮按绘制顺序输出。两轮的相对坐标起点和诊断处理各由调用处管理。
-组的斜放同样由两处共用 `resolve::sloped_group`。
-
-编译包的 `src/data/` 读 Newick，`src/tree/` 做树布局，[语法包的表格模块](../crates/helixlang-syntax/src/table.rs)读 TSV。
-[helixtex](https://docs.rs/helixtex/0.1.0/helixtex/) 解析公式并检查命令和环境。
-[编译包的公式接口](../crates/helixlang-engine/src/math.rs)把语法树转换为排版节点，
-[公式排版包](../crates/helixlang-math/)按字体度量排出[公式绘制列表](design/24-formula-ir.md)。
-编译器将列表放进 `Item::Math`。SVG、PDF 和 PNG 从图元读取列表和字体，写出期间不再解析公式。
-[内置库](../crates/helixlang-syntax/library/)的源码和解析器一起打包。
-
-[绘制包](../crates/helixlang-ir/)定义 `Item`、样式、字体和公式指令，只依赖 `ttf-parser`。
-[箭头栈](design/32-ir-storage.md)在首次写入端点时分配，复制样式时共享同一端的尖端数组。
-[正文定位](design/28-text-placement.md)按当前图元和字体计算字盒与字距，量墨迹和画轮廓时再逐字取点。
-[语法包](design/29-frontend-boundary.md)直接从绘制包取得字体和图元类型，从几何包取得路径算法和[线性轴的刻度步长](../crates/helixlang-geometry/src/axis.rs)。
-编译器将语法包给出的顶层绑定移入整图，`Execution::bindings()` 借用整图中的绑定。
-[整图包](../crates/helixlang-figure/)用 `Figure` 保存图元、名称、表达式绑定和画布范围。
-整图包的 `src/geometry/` 放形状和锚点，`src/text/` 负责富文本并转出字体接口。
-[几何包](../crates/helixlang-geometry/)的 `src/geom/` 放路径算法，`src/path/` 计算箭头与路径记号的尺寸和位置。
-`src/bounds.rs` 只读图元和字体，供编译器和直接构图的程序量画框。`src/scatter.rs` 量裁切后的位图尺寸，
-编译包与写出包各用一份 `RasterBudget` 累计像素数。编译包标出错误位置，写出包按当前图元和裁切范围重新量算。
-
-[写出包](../crates/helixlang-render/)和外部渲染器共用[中间表示](spec/ir.md)与[渲染约定](spec/rendering.md)。
-根包的 [输出接口](../src/render/)借用整图中的图元和字体，连同画框组成 `Drawing`。
-写出包的 `src/raster/` 绘制像素层，`src/png.rs` 将像素编码为 PNG，`src/terminal.rs` 将图形映射到字符格。
-`src/svg/` 处理 SVG、HTML、字形轮廓与嵌入字体。
-`src/pdf/` 的入口管理页面资源和图元分派，`font` 收集并嵌入字体，`text` 写文字
-和公式，`path` 写路径与箭头，`paint` 写图案、渐变和蒙版，`validate` 检查数值。
-
 ## 路径、描边与画框
 
 ### 坐标求值与变换
@@ -464,7 +404,7 @@ HXS 先根据图稿是否给过颜色、样式或文字选项决定是否补[默
 有颜色但完全透明的图元仍参与测量。这样可以分别控制可见性和占位。
 
 箭头能伸出裁短后的描边，关闭描边时还可以[只画箭头](spec/arrows.md#只画箭头)。
-[`arrow_bounds`](../crates/helixlang-geometry/src/bounds.rs) 和写出端共用 [`tips::arrowheads`](design/27-resolved-geometry.md)，按绘制顺序取得轮廓、填色和描边。
+[`arrow_bounds`](../crates/helixlang-geometry/src/bounds.rs) 和写出端共用 [`tips::arrowheads`](ARCHITECTURE.md#路径和箭头)，按绘制顺序取得轮廓、填色和描边。
 自动画框与 [PDF 渐变](../crates/helixlang-render/src/pdf/path.rs)共用[路径极值](../crates/helixlang-geometry/src/geom/mod.rs)。
 三次段按横纵坐标分别求极值，做法与 CeTZ 的 `cubic-extrema` 相同。取一维的四个控制点坐标，
 令相邻差为 `u,v,w`。导数除以 3 得 `(u−2v+w)t² + 2(v−u)t + u`。除两个端点外，还要取

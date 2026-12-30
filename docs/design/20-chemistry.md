@@ -1,8 +1,7 @@
 # 20 化学式、反应方程式与结构式
 
-本文记录当时的实现。公式写出和字体的现行分工见[第 24 篇](24-formula-ir.md)。
-
-这里记录使用 RaTeX 0.1.16 时的对照实验。当前的 [`chem` 排版](22-native-math.md#化学式)已移除 mhchem，旧实验中的 `\ce` 只用来说明当时的测量方法。
+当前实现见[公式与化学式](../ARCHITECTURE.md#公式与化学式)。`math` 不接受 `\ce`。
+下文涉及 RaTeX 和 mhchem 的代码及测量值均来自使用 RaTeX 0.1.16 的旧版实验。
 
 [`chem`](../HELIXLANG.md#化学式与反应方程式) 已支持化学式和反应方程式。二维结构式的开发暂缓，
 [接键、分支与闭环实验](#二维结构式实验记录)保留在 Rust 测试中。
@@ -17,16 +16,15 @@ draw chem([0,48],"N2 + 3H2 <=>[Fe][heat] 2NH3", size=24);
 draw row([0,0],["产物 ",chem("NH3", color="accent")]);
 ```
 
-[带坐标的图元](../../crates/helixlang-syntax/src/syntax/parse/graphic/mod.rs)在 `text` 字段中保留原文。绘制时才解析这个字段，因而 `with(text="CO2")` 会按新内容排版。
+[带坐标的图元](../../crates/helixlang-syntax/src/syntax/parse/graphic/mod.rs)在 `text` 字段中保留原文。执行 `draw` 时才解析这个字段，因而 `with(text="CO2")` 会按新内容排版。
 无坐标的片段在构造时生成行内公式。两者都用[化学式解析器](../../crates/helixlang-syntax/src/syntax/chem.rs)读化学记号，
-再交给 RaTeX 排字形、上下标和箭头，写出端沿用 `Item::Math`。
+生成数学命令，编译器将排版结果存入 `Item::Math`。
 
 `chem` 区分系数、下标、电荷和分隔加号，支持物态、加合物、气体与沉淀标记、七种箭头和上下两行条件。
 它检查记号和括号配对，不查元素表、化合价或反应是否配平。`Cl-` 末尾的 `-` 表示负电荷。
 给出 `H3C-CH3` 时，`chem` 也把 `-` 读作负电荷，在第二个 C 处报错。
 
-`math([0,0],q(\ce{...}))` 仍由原有公式入口交给 RaTeX。HelixLang 不从 `math` 中提取化学式。
-[共享解析实验](#共享解析实验)记录了 `chem` 如何保留元素的源位置。[集成测试](../../tests/chem.rs)对照两种入口的排版结果。
+[共享解析实验](#共享解析实验)记录元素的源位置。[集成测试](../../tests/chem.rs)核对行内和行间输出。
 
 ## RaTeX 对照读数
 
@@ -65,7 +63,7 @@ mhchem 4.10 第 5 页用 `CrO4^2-` 排铬酸根。Typsium 0.3.2 第 2 页把下�
 | `CrO4-2` | 下标 | 基线上，负号在 2 前 |
 | `CrO-2_4` | 下标，跟在 2 后 | 基线上，连字符在 2 前 |
 
-四种写法在 `math` 的 `\ce` 中都能编译。`chem` 只接受其中的 `CrO4^2-`。
+四种写法在旧版 `math` 的 `\ce` 中都能编译。`chem` 只接受其中的 `CrO4^2-`。
 
 ### 反应箭头和条件
 
@@ -76,7 +74,7 @@ mhchem 4.10 第 5 页用 `CrO4^2-` 排铬酸根。Typsium 0.3.2 第 2 页把下�
 | `->`、`<-`、`<->` | 向右、向左、两端带箭头的单条直线 |
 | `<-->` | 上下两条方向相反的完整箭头 |
 | `<=>`、`<=>>`、`<<=>` | 上下两条半箭头，依次为等长、上长下短、上短下长 |
-| `=>`、`<=`、`-/>`、`</-` | Typsium 画成箭头，当前 `\ce` 把各个符号分开排 |
+| `=>`、`<=`、`-/>`、`</-` | Typsium 画成箭头，RaTeX 的 `\ce` 把各个符号分开排 |
 
 mhchem 第 11 页分别用化学式、文字和数学表达式标注条件。`A ->[H2O] B` 的 2 在箭头上方的 H 右下方。
 `A ->[{text above}][{text below}] B` 保留词间空格。`A ->[$x$][$x_i$] B` 把带下标的项排在箭头下方。
@@ -112,7 +110,7 @@ RaTeX 的 `ratex-layout/src/engine.rs` 中，`layout_xarrow` 分别量上下两�
 
 ### RaTeX 接收和交付的内容
 
-本次核对以 `Cargo.lock` 的 `ratex-parser` 和 `ratex-layout` 0.1.16 为准。两者的默认特性都含 `mhchem`，
+旧版核对以当时 `Cargo.lock` 的 `ratex-parser` 和 `ratex-layout` 0.1.16 为准。两者的默认特性都含 `mhchem`，
 后者还把该特性传给前者。`ratex-parser/src/mhchem/mod.rs` 标明移植自 KaTeX mhchem 3.3.0。
 CTAN 的 mhchem 4.10 和 Typsium 是对照样本，判断具体输入时以锁定版本的输出为准。
 
@@ -147,7 +145,7 @@ RaTeX 在转回 TeX 之前还提供 `ratex_parser::mhchem::ParserCtx::go`。用�
 | `^{14}_{6}CH3` | `^{14}_{6}C` 和 `H3` | 64.13 | 64.13 | C 从 19.20 开始，H 从 36.53 开始 |
 | `2H2O` | `2` 和 `H2O` | 62.27 | 58.27 | 整排时 H 从 16.00 开始，单独的 2 只宽 12.00 |
 
-最后一行相差 4.00，来自计量系数与分子之间的间隔。`chem` 把整条方程式交给 RaTeX 排版。
+最后一行相差 4.00，来自计量系数与分子之间的间隔。`chem` 当时把整条方程式交给 RaTeX 排版。
 [接键实验](#从元素位置画出化学键)另量各元素的位置。例如核素的左侧上下标计入留白，键仍接到 C。`Cl` 有两个字形，只占一个元素位置。
 
 ### 共享解析实验
@@ -180,11 +178,11 @@ RaTeX 在转回 TeX 之前还提供 `ratex_parser::mhchem::ParserCtx::go`。用�
 
 普通元素用 `\mathrm`，数量和电荷各用一个与 X 等高的空盒承接上下标。直接照搬 RaTeX 展开后的
 `\smash` 和 `\mathllap` 会在 HelixLang 检查公式命令时被拒绝。单独排 `\ce{^{14}_{6}}` 又会得到 27.60 的宽度，
-比 C 的正确起点多 8.40。`chem` 把质量数、原子序数和紧随的元素合成 `\ce{^{14}_{6}C}`，
-接键实验再从该段宽度减去单独的 C 的宽度，得到 C 的起点。这里仍用 RaTeX 排核素，连接的元素由共享解析结果指定。
+比 C 的正确起点多 8.40。`chem` 当时把质量数、原子序数和紧随的元素合成 `\ce{^{14}_{6}C}`，
+接键实验再从该段宽度减去单独的 C 的宽度，得到 C 的起点。当时用 RaTeX 排核素，连接的元素由共享解析结果指定。
 
 反应式按箭头和分隔符分项。每项先读系数，取下末尾的物态，再把中间的化学式交给同一个解析函数。
-系数后加薄空格。物态按四种固定拼写交给 RaTeX，保留它在左括号前加的 2 mu 间距。三条输入各核对一个问题。
+系数后加薄空格。旧版把四种固定拼写的物态交给 RaTeX，保留它在左括号前加的 2 mu 间距。三条输入各核对一个问题。
 
 | 输入 | 核对位置 |
 | --- | --- |
@@ -192,7 +190,7 @@ RaTeX 在转回 TeX 之前还提供 `ratex_parser::mhchem::ParserCtx::go`。用�
 | `2H2 + O2 -> 2H2O` | 系数与标签之间保留间距 |
 | `CH3COOH + NaOH -> CH3COONa + H2O` | 两个碳和两字母元素 Na 的排版 |
 
-14 个标签和 3 条反应式的宽度、上高、下深、字形原点和字号与 `\ce` 整排之差都小于 0.001 个逻辑像素，
+旧版实验中，14 个标签和 3 条反应式的宽度、上高、下深、字形原点和字号与 `\ce` 整排之差都小于 0.001 个逻辑像素，
 公式 SVG 片段逐字节相同。另有 10 个标签错例以及一个反应式错例。
 在 `H2 + O2 -> 2Ca(OH2` 中，错误位置从标签内的左括号换算到整行的同一处。
 
@@ -351,22 +349,3 @@ target/debug/hxs out/chemistry.hxs -o out/chemistry.pdf
 ```
 
 单独排一条公式时，可从 SVG 根元素的 `width` 核对整式宽度。量字形位置时，按 [公式测试](../../crates/helixlang-engine/src/math/tests.rs) 的 `glyphs` 取数。
-下面的 Rust 片段打印宽度、上高、下深和各字形的基线原点。换成表中的其他输入时保持字号和样式相同。
-
-```rust
-use helixlang::{MathStyle, ir::{MathPart, Rgba}, math};
-
-fn main() {
-    let set = math::typeset(
-        r"\ce{N2 + 3H2 <=>[Fe][heat] 2NH3}",
-        24.0, Rgba::rgb(0.0, 0.0, 0.0), MathStyle::Display,
-    ).unwrap();
-    let m = set.metrics;
-    println!("{:.2} {:.2} {:.2}", m.width, m.ascent, m.descent);
-    for part in set.parts {
-        if let MathPart::Glyph { at, ch, .. } = part {
-            println!("{ch} {:.2} {:.2}", at.x, at.y);
-        }
-    }
-}
-```

@@ -67,7 +67,7 @@ $ python3 tools/package_wasm.py
 
 ## 测试范围
 
-从仓库根目录运行 `cargo test --locked`，默认检查[八个包](../design/26-drawing-view.md)。日常按改动选择包和目标。
+从仓库根目录运行 `cargo test --locked`，默认检查[八个包](../ARCHITECTURE.md#工作区依赖)。日常按改动选择包和目标。
 
 | 核对范围 | 命令 |
 | --- | --- |
@@ -82,7 +82,7 @@ $ python3 tools/package_wasm.py
 | 公开入口、写出端、命令行和手册 | `cargo test --locked -p helixlang` |
 
 新增能力时，在能独立核对它的包中用一个文件覆盖正例、错误诊断和一张真实图稿。
-已有[同类测试组](../design/21-crate-split.md#测试文件的分组)时，新建 `tests/<组名>/<能力>.rs`，在同组 `main.rs` 中加 `mod <能力>;`。
+已有同类测试组时，新建 `tests/<组名>/<能力>.rs`，在同组 `main.rs` 中加 `mod <能力>;`。
 独立入口用 `tests/<能力>.rs`。按文件名选组内用例时，在模块名后加 `::`。例如
 `cargo test --locked --test writers outline::` 只跑 `writers` 中的 `outline` 模块，
 `cargo test --locked --test writers -- --exact outline::outline_golden` 只跑其中一项。
@@ -104,6 +104,18 @@ $ cargo test --locked --test tips -- --exact the_default_head_is_the_triangle_th
 
 多个 Rust 目标可在一次命令里并列写出 `--test`。输出较长时把日志留在 `out/`，先查失败的目标、第一条诊断、预期值和实际值。
 文章检查读取工作目录，包括未纳入 Git 的新文章。正式站点只复制 Git 跟踪的文件。
+
+### 测试文件的分组
+
+Cargo 会为每个集成测试目标单独链接可执行文件。按[现有分组](../../tests/bars/main.rs)把经常一起运行的模块放在同一目标，
+保留脚本、工作流和文档用 `--test` 点名的入口。合并前后用 `cargo test --locked -- --list` 核对用例，
+留意模块前缀和特性条件。目标过大也会拖慢只改一个文件时的重编译，见[箭头测试的分组测量](#箭头测试的分组测量)。
+
+拆包后用 `cargo tree --locked -p helixlang-render -e normal` 等命令核对普通依赖，
+再单独构建受影响的包，避免工作区合并特性后掩盖缺少的依赖。
+比较两种分组时分别用空的 `CARGO_TARGET_DIR`，保持工具链、并行度、调试信息和特性一致。
+用 `cargo test --locked --no-run` 量首次构建，再分别修改一个测试模块和一处库实现，量增量构建。
+最后单独记录已有可执行文件时的全量测试时间。
 
 ### 按能力查测试
 
