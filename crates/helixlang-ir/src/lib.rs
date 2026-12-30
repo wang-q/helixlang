@@ -5,9 +5,8 @@
 mod drawing;
 pub use drawing::{Drawing, check_text};
 pub mod font;
+pub use font::math as math_font;
 mod marker;
-mod math_alpha;
-pub mod math_font;
 pub use marker::{MarkerOutline, OutlineCommand};
 mod formula;
 pub use formula::{MathDraw, MathLayout, MathPath, Typeset};

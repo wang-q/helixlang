@@ -1,6 +1,6 @@
 //! Local formula geometry in em, measured right and down from the top left.
 use super::{Cap, Join, MathBox, MathPart, P, PathCmd, Rgba, Stroke};
-use crate::math_font::{FontId, katex_ttf_glyph_char};
+use crate::font::math::{FontId, katex_ttf_glyph_char};
 
 /// The final output of the layout engine: a flat list of drawing commands
 /// with absolute coordinates, ready for platform renderers.

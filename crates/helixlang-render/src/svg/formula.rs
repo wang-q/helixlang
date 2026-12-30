@@ -2,7 +2,7 @@
 use crate::ir::{
     MathDraw as DisplayItem, MathLayout as DisplayList, MathPath as PathCommand,
     Rgba as Color,
-    math_font::{FontId, katex_ttf_glyph_char},
+    font::math::{FontId, katex_ttf_glyph_char},
 };
 use std::fmt::Write;
 

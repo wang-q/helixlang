@@ -23,7 +23,7 @@ pub fn to_display_list(root: &LayoutBox) -> DisplayList {
     if items.is_empty() {
         return DisplayList {
             baseline: root.height,
-            axis: crate::font::get_global_metrics(0).axis_height,
+            axis: crate::metrics::get_global_metrics(0).axis_height,
             items,
             width: root.width,
             height: root.height,
@@ -104,7 +104,7 @@ pub fn to_display_list(root: &LayoutBox) -> DisplayList {
 
     DisplayList {
         baseline: root.height,
-        axis: crate::font::get_global_metrics(0).axis_height,
+        axis: crate::metrics::get_global_metrics(0).axis_height,
         items,
         width,
         height,
@@ -237,7 +237,7 @@ fn emit_box(
                 let child_denom_scale = scale * d_sc;
 
                 if *bar_thickness > 0.0 {
-                    let metrics = crate::font::get_global_metrics(0);
+                    let metrics = crate::metrics::get_global_metrics(0);
                     pending.push(EmitAction::Item(DisplayItem::Line {
                         x,
                         y: y - metrics.axis_height * scale,
@@ -357,7 +357,7 @@ fn emit_box(
                     None
                 };
                 let surd_font = surd_font_for_inner_height(*inner_height);
-                let gh = crate::font::get_char_metrics(surd_font, SURD_CHAR)
+                let gh = crate::metrics::get_char_metrics(surd_font, SURD_CHAR)
                     .map(|m| m.height)
                     .unwrap_or(lbox.height - rule_thickness);
                 let surd_shift = lbox.height - rule_thickness - gh;
@@ -812,7 +812,7 @@ fn compute_visual_bounds(items: &[DisplayItem]) -> (f64, f64, f64, f64) {
                 char_code,
                 ..
             } => {
-                let (w, h, d) = crate::font::get_char_metrics(*font, *char_code)
+                let (w, h, d) = crate::metrics::get_char_metrics(*font, *char_code)
                     .map(|m| (m.width, m.height, m.depth))
                     .unwrap_or((0.0, 0.0, 0.0));
                 min_x = min_x.min(*x);

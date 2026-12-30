@@ -1,26 +1,3 @@
-//! A face's own numbers: how wide each character is, and how far the ascent and
-//! descent reach.
-//!
-//! The numbers come from the font bytes the caller hands in — `head` for the
-//! units per em, `hhea` for the vertical metrics, `cmap`/`hmtx` for advances —
-//! so a figure and the renderer that draws it are measured from the same file.
-//! Before this the crate carried a generated table for one face, which only
-//! answered for that face and only for the characters someone had remembered
-//! to list.
-//!
-//! Nothing is summarised up front: a lookup parses the face and asks it. Parsing
-//! is a zero-copy walk over the tables and the questions are binary searches, so
-//! a compile that measures a few thousand characters is still cheaper than a
-//! shaper. Widths are the sum of advances, without kerning. The native PDF
-//! writer uses those advances too; SVG text is shaped by the viewer, so its
-//! natural width can differ. Multi-run labels carry `textLength` to preserve
-//! the widths used to position subsequent runs.
-//!
-//! A character the face has no glyph for is not an error. ASCII falls back to
-//! `ASCII_ADVANCE`, everything else to one em — the rule that holds for the
-//! ideographs and full-width punctuation a CJK face is set with. [`Font::measured`]
-//! says which of the two happened.
-
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
@@ -40,7 +17,7 @@ const ASCII_ADVANCE: f32 = 0.55;
 /// character it does not have falls back to one em, which is that face's own
 /// width for it, so the built-in face still answers correctly for Chinese text
 /// in a `.hxs` rendered by `hxs` alone.
-const BUILTIN: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii.ttf");
+const BUILTIN: &[u8] = include_bytes!("../../assets/fonts/NotoSansSC-ascii.ttf");
 
 /// The same characters, cut at weight 700 — what a `bold` run is measured in
 /// when the caller gave no bold face.
@@ -54,7 +31,8 @@ const BUILTIN: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii.ttf");
 ///
 /// Noto Sans SC has no leaning cut of its own; the one a `cut="italic"` run falls
 /// back to is [`BUILTIN_ITALIC`].
-const BUILTIN_BOLD: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii-bold.ttf");
+const BUILTIN_BOLD: &[u8] =
+    include_bytes!("../../assets/fonts/NotoSansSC-ascii-bold.ttf");
 
 /// The leaning cut: a second typeface, not a slant of the first.
 ///
@@ -69,11 +47,12 @@ const BUILTIN_BOLD: &[u8] = include_bytes!("../assets/fonts/NotoSansSC-ascii-bol
 /// laid out at on any machine that has Arial, which is every Windows and macOS
 /// one. Chinese characters in a leaning run stay in the upright CJK face: this
 /// file has no glyph for them, and an ideograph is one em wherever it is set.
-const BUILTIN_ITALIC: &[u8] = include_bytes!("../assets/fonts/Arimo-ascii-italic.ttf");
+const BUILTIN_ITALIC: &[u8] =
+    include_bytes!("../../assets/fonts/Arimo-ascii-italic.ttf");
 
 /// That face at weight 700, the last resort for `cut="bold-italic"`.
 const BUILTIN_BOLD_ITALIC: &[u8] =
-    include_bytes!("../assets/fonts/Arimo-ascii-bold-italic.ttf");
+    include_bytes!("../../assets/fonts/Arimo-ascii-bold-italic.ttf");
 
 /// The serif face, cut the same way: `face="serif"` is measured in this one.
 ///
@@ -83,21 +62,21 @@ const BUILTIN_BOLD_ITALIC: &[u8] =
 /// file because the advances are its own: serif letters are narrower than sans
 /// ones at the same size, and a run measured in the wrong one lands its
 /// neighbours in the wrong place.
-const BUILTIN_SERIF: &[u8] = include_bytes!("../assets/fonts/NotoSerifSC-ascii.ttf");
+const BUILTIN_SERIF: &[u8] = include_bytes!("../../assets/fonts/NotoSerifSC-ascii.ttf");
 
 /// That face at weight 700, for `face="serif"` with `cut="bold"`.
 const BUILTIN_SERIF_BOLD: &[u8] =
-    include_bytes!("../assets/fonts/NotoSerifSC-ascii-bold.ttf");
+    include_bytes!("../../assets/fonts/NotoSerifSC-ascii-bold.ttf");
 
 /// The leaning serif: Tinos Italic, which is Times New Roman Italic advance for
 /// advance. Same reason as [`BUILTIN_ITALIC`]: a book face that is asked to
 /// lean changes to the face designed for it, and stays the width it measured.
 const BUILTIN_SERIF_ITALIC: &[u8] =
-    include_bytes!("../assets/fonts/Tinos-ascii-italic.ttf");
+    include_bytes!("../../assets/fonts/Tinos-ascii-italic.ttf");
 
 /// That face at weight 700, for `face="serif"` with `cut="bold-italic"`.
 const BUILTIN_SERIF_BOLD_ITALIC: &[u8] =
-    include_bytes!("../assets/fonts/Tinos-ascii-bold-italic.ttf");
+    include_bytes!("../../assets/fonts/Tinos-ascii-bold-italic.ttf");
 
 /// A face to measure text in: its bytes plus the vertical metrics.
 ///
@@ -665,11 +644,11 @@ pub fn outline_bytes(kind: Face, font: &Font, cut: Cut) -> &[u8] {
     }
     // The monospaced outlines use the same fixed grid as the text metrics.
     match cut {
-        Cut::Plain => include_bytes!("../assets/fonts/HxsMono-ascii.ttf"),
-        Cut::Bold => include_bytes!("../assets/fonts/HxsMono-ascii-bold.ttf"),
-        Cut::Italic => include_bytes!("../assets/fonts/HxsMono-ascii-italic.ttf"),
+        Cut::Plain => include_bytes!("../../assets/fonts/HxsMono-ascii.ttf"),
+        Cut::Bold => include_bytes!("../../assets/fonts/HxsMono-ascii-bold.ttf"),
+        Cut::Italic => include_bytes!("../../assets/fonts/HxsMono-ascii-italic.ttf"),
         Cut::BoldItalic => {
-            include_bytes!("../assets/fonts/HxsMono-ascii-bold-italic.ttf")
+            include_bytes!("../../assets/fonts/HxsMono-ascii-bold-italic.ttf")
         }
     }
 }

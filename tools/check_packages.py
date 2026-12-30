@@ -19,17 +19,17 @@ def check_contents(packages):
         source = ROOT / "crates" / name
         files = ["LICENSE-KaTeX", "LICENSE-RaTeX", "NOTICE"]
         if name == "helixlang-ir":
-            files.extend(["fonts/OFL.txt", "fonts/FONT_NOTICE.txt"])
+            files.extend(["assets/fonts/math/OFL.txt", "assets/fonts/math/FONT_NOTICE.txt"])
+            files.extend(path.relative_to(source) for path in (source / "assets/fonts").glob("OFL-*.txt"))
         for file in files:
             if (packages[name] / file).read_bytes() != (source / file).read_bytes():
                 raise SystemExit(f"Incorrect {file} in {name}")
-    fonts = packages["helixlang-ir"] / "fonts"
-    if len(list(fonts.glob("*.ttf"))) != 20:
-        raise SystemExit("Expected 20 embedded math fonts")
+    fonts = packages["helixlang-ir"] / "assets/fonts"
+    if len(list(fonts.glob("*.ttf"))) != 12 or len(list((fonts / "math").glob("*.ttf"))) != 20:
+        raise SystemExit("Expected 12 text and 20 math font files")
     for folder, owner in [
         ("assets/fonts", "helixlang-ir"),
         ("library", "helixlang-syntax"),
-        ("fonts", "helixlang-ir"),
         ("tests/golden", "helixlang"),
     ]:
         found = [name for name, path in packages.items() if (path / folder).is_dir()]

@@ -128,6 +128,19 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 [Newick 读取](../crates/helixlang-engine/src/data/newick.rs)和[树布局](../crates/helixlang-engine/src/tree/)
 在编译包内。树布局给出局部图元，生成阶段再应用组变换和树枝装饰。
 
+### 字体资源与数学度量
+
+[IR 的字体模块](../crates/helixlang-ir/src/font/mod.rs)提供正文和公式绘制所需的字体。
+[正文](../crates/helixlang-ir/src/font/text.rs)按字族和字形选择文件，从字体表读取步进和基线度量。
+[数学字体](../crates/helixlang-ir/src/font/math.rs)用 `FontId` 标识字面，按需解析内置文件。
+`helixlang_ir::math_font` 和 `helixlang_ir::font::math` 指向同一模块，共用解析结果。
+[字体资源](../crates/helixlang-ir/assets/fonts/)目录下的正文子集由脚本生成，`math/` 保存数学字体和对应的许可。
+
+[数学排版包](../crates/helixlang-math/src/metrics/mod.rs)按字面和字符查字宽、上高、下深、斜体修正和偏斜量，
+再按[数学样式](../crates/helixlang-math/src/metrics/constants.rs)确定上下标位置和分数线厚度。
+例如数学粗体字母 `𝐀` 在 `Main-Bold` 的 `A` 处查度量和轮廓。
+排版与绘制共用 IR 的[字符映射](../crates/helixlang-ir/src/font/math_alpha.rs)，公式指令仍保存原字符。
+
 ### 公式与化学式
 
 `math` 语句的 TeX 源码由外部库 HelixTeX 解析并检查命令。

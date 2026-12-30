@@ -1,4 +1,4 @@
-use crate::font::{MathConstants, get_global_metrics};
+use crate::metrics::{MathConstants, get_global_metrics};
 use crate::types::Color;
 use crate::types::math_style::MathStyle;
 

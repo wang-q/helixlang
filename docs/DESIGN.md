@@ -458,7 +458,7 @@ PGF 读取 TeX 字盒的宽、高、深（`pgfmoduleshapes.code.tex:851–854`�
 CeTZ 调用 Typst 的 `std.measure`（`src/canvas.typ:147–204`、`src/draw/shapes.typ:1082`）。
 HelixLang 在编译时量字，写出端共用同一份断行、基线和形状尺寸。
 
-[字体度量](../crates/helixlang-ir/src/font.rs)用 `cmap` 从字符查出字形，累加 `hmtx` 中的步进，
+[字体度量](../crates/helixlang-ir/src/font/text.rs)用 `cmap` 从字符查出字形，累加 `hmtx` 中的步进，
 除以 `head` 中每 em 的单位数，再乘字号。上伸与下伸取自 `hhea`。
 `Font::measured` 区分实际字形与[估宽](spec/text.md#正文行内标记与字宽)。
 `width("ABC",12)` 与普通正文共用这套量法，内置正体量得 21.90。

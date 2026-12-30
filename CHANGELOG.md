@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Group [text and formula fonts](docs/ARCHITECTURE.md#字体资源与数学度量)
+  under `helixlang_ir::font`. Keep `math_font` as an alias and separate
+  TeX layout constants and character metrics in `helixlang-math`.
+
 - Scan each scope once to plan [forward reference collection](docs/maintenance/README.md#前向引用快照).
   Skip passes without matching declarations and reuse ordered value
   buffers instead of cloning both name maps on every round.

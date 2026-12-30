@@ -1,5 +1,6 @@
 use crate::types::Color;
 use crate::types::PathCommand;
+use helixlang_ir::font::math::FontId;
 
 /// A TeX box: the fundamental unit of layout.
 ///
@@ -28,10 +29,7 @@ pub enum BoxContent {
     VBox(Vec<VBoxChild>),
 
     /// A single glyph character.
-    Glyph {
-        font_id: crate::font::FontId,
-        char_code: u32,
-    },
+    Glyph { font_id: FontId, char_code: u32 },
 
     /// A shaped text run. Glyph positions are relative to the run origin.
     ///
@@ -208,7 +206,7 @@ pub struct PlacedBox {
 #[derive(Debug, Clone)]
 pub struct RunGlyph {
     pub x: f64,
-    pub font_id: crate::font::FontId,
+    pub font_id: FontId,
     pub char_code: u32,
 }
 

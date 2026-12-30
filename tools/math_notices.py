@@ -18,7 +18,7 @@ def notices():
         ROOT / "crates/helixlang-render/NOTICE", ir / "NOTICE", math / "NOTICE",
         syntax / "NOTICE", math / "LICENSE-RaTeX",
         math / "LICENSE-KaTeX", syntax / "LICENSE-Unicode",
-        ir / "fonts/FONT_NOTICE.txt", ir / "fonts/OFL.txt",
+        ir / "assets/fonts/math/FONT_NOTICE.txt", ir / "assets/fonts/math/OFL.txt",
     ]
     return b"\n".join(path.read_bytes() for path in paths)
 

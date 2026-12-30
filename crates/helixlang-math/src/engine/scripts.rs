@@ -350,7 +350,7 @@ pub(super) fn layout_radical(
     let tex_height = select_surd_height(min_delim_height);
     let rule_width = theta;
     let surd_font = crate::surd::surd_font_for_inner_height(tex_height);
-    let advance_width = crate::font::get_char_metrics(surd_font, 0x221A)
+    let advance_width = crate::metrics::get_char_metrics(surd_font, 0x221A)
         .map(|m| m.width)
         .unwrap_or(0.833);
 

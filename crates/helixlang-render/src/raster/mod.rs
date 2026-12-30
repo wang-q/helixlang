@@ -377,7 +377,7 @@ impl Canvas<'_> {
                 if *size <= 0. {
                     return Ok(());
                 }
-                let font = helixlang_ir::math_font::font_face(face)
+                let font = helixlang_ir::font::math::font_face(face)
                     .ok_or_else(|| format!("PNG writer: missing math font {face}"))?;
                 self.glyph(font, *ch, *size, *color, t.pre_translate(at.x, at.y))?;
             }

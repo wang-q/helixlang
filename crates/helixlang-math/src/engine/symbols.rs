@@ -32,7 +32,7 @@ fn missing_glyph_width_em(ch: char) -> f64 {
     }
 }
 
-fn missing_glyph_height_em(ch: char, m: &crate::font::MathConstants) -> f64 {
+fn missing_glyph_height_em(ch: char, m: &crate::metrics::MathConstants) -> f64 {
     let ru = ch as u32;
     if (0x1F000..=0x1FAFF).contains(&ru) {
         // Supplementary-plane emoji: `missing_glyph_width_em` uses ~1em width for raster
@@ -58,7 +58,7 @@ fn missing_glyph_metrics_fallback(ch: char, options: &LayoutOptions) -> (f64, f6
 
 /// KaTeX `SymbolNode.toNode`: math symbols use `margin-right: italic` (advance = width + italic).
 #[inline]
-pub(super) fn math_glyph_advance_em(m: &crate::font::CharMetrics, mode: Mode) -> f64 {
+pub(super) fn math_glyph_advance_em(m: &crate::metrics::CharMetrics, mode: Mode) -> f64 {
     if mode == Mode::Math {
         m.width + m.italic
     } else {
@@ -92,7 +92,7 @@ pub(super) fn layout_symbol(
     let char_code = ch as u32;
 
     if let Some((font_id, metric_cp)) =
-        crate::font::font_and_metric_for_mathematical_alphanumeric(char_code)
+        font_and_metric_for_mathematical_alphanumeric(char_code)
     {
         let m = get_char_metrics(font_id, metric_cp);
         let (width, height, depth) = match m {

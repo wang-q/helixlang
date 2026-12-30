@@ -1,8 +1,9 @@
 //! Stacked stretchy delimiters for `\left`/`\right` when a single Size4 glyph is too short.
 //! Mirrors KaTeX `delimiter.ts`: `stackLargeDelimiters` use `makeStackedDelim` past the large-font stage.
 
-use crate::font::{CharMetrics, FontId, get_char_metrics};
+use crate::metrics::{CharMetrics, get_char_metrics};
 use crate::types::PathCommand;
+use helixlang_ir::font::math::FontId;
 
 use crate::layout_box::{BoxContent, LayoutBox, VBoxChild, VBoxChildKind};
 use crate::layout_options::LayoutOptions;

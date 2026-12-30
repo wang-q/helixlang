@@ -1,16 +1,3 @@
-use crate::font::FontId;
-use crate::font::data::metrics_data::{self, MetricsEntry};
-
-/// Per-character font metrics, all values in em units.
-#[derive(Debug, Clone, Copy)]
-pub struct CharMetrics {
-    pub depth: f64,
-    pub height: f64,
-    pub italic: f64,
-    pub skew: f64,
-    pub width: f64,
-}
-
 /// TeX math constants used by the layout engine, all in em units.
 ///
 /// Values from Computer Modern / Latin Modern via KaTeX's `fontMetrics.ts`.
@@ -146,49 +133,4 @@ pub static MATH_CONSTANTS_BY_SIZE: [MathConstants; 3] = [
 /// Get math constants for a given size index (0=text, 1=script, 2=scriptscript).
 pub fn get_global_metrics(size_index: usize) -> &'static MathConstants {
     &MATH_CONSTANTS_BY_SIZE[size_index.min(2)]
-}
-
-fn get_metrics_table(font_id: FontId) -> &'static [MetricsEntry] {
-    match font_id {
-        FontId::AmsRegular => metrics_data::AMS_REGULAR,
-        FontId::CaligraphicRegular => metrics_data::CALIGRAPHIC_REGULAR,
-        FontId::FrakturRegular => metrics_data::FRAKTUR_REGULAR,
-        FontId::FrakturBold => metrics_data::FRAKTUR_BOLD,
-        FontId::MainBold => metrics_data::MAIN_BOLD,
-        FontId::MainBoldItalic => metrics_data::MAIN_BOLDITALIC,
-        FontId::MainItalic => metrics_data::MAIN_ITALIC,
-        FontId::MainRegular => metrics_data::MAIN_REGULAR,
-        FontId::MathBoldItalic => metrics_data::MATH_BOLDITALIC,
-        FontId::MathItalic => metrics_data::MATH_ITALIC,
-        FontId::SansSerifBold => metrics_data::SANSSERIF_BOLD,
-        FontId::SansSerifItalic => metrics_data::SANSSERIF_ITALIC,
-        FontId::SansSerifRegular => metrics_data::SANSSERIF_REGULAR,
-        FontId::ScriptRegular => metrics_data::SCRIPT_REGULAR,
-        FontId::Size1Regular => metrics_data::SIZE1_REGULAR,
-        FontId::Size2Regular => metrics_data::SIZE2_REGULAR,
-        FontId::Size3Regular => metrics_data::SIZE3_REGULAR,
-        FontId::Size4Regular => metrics_data::SIZE4_REGULAR,
-        FontId::TypewriterRegular => metrics_data::TYPEWRITER_REGULAR,
-        FontId::CjkRegular => &[],
-    }
-}
-
-/// Look up character metrics for a given font and character code.
-///
-/// Uses binary search on the sorted metrics table for O(log n) lookup.
-pub fn get_char_metrics(font_id: FontId, char_code: u32) -> Option<CharMetrics> {
-    let table = get_metrics_table(font_id);
-    table
-        .binary_search_by_key(&char_code, |entry| entry.0)
-        .ok()
-        .map(|idx| {
-            let (_, depth, height, italic, skew, width) = table[idx];
-            CharMetrics {
-                depth,
-                height,
-                italic,
-                skew,
-                width,
-            }
-        })
 }

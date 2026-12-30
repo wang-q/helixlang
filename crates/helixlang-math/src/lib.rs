@@ -1,10 +1,10 @@
 //! Mathematical layout in em units, converted to figure coordinates at the baseline.
 mod contours;
 mod engine;
-mod font;
 mod hbox;
 mod layout_box;
 mod layout_options;
+mod metrics;
 pub mod node;
 mod resource_limits;
 mod scoped_options;
@@ -15,7 +15,7 @@ mod to_display;
 mod types;
 mod vbox;
 
-pub use helixlang_ir::math_font::{
+pub use helixlang_ir::font::math::{
     font_bytes, font_data, font_face, ttf_file, vertical,
 };
 pub use helixlang_ir::{MathLayout as Prepared, Typeset};

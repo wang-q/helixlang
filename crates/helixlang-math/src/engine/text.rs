@@ -194,10 +194,9 @@ pub(super) fn layout_with_font(
             }
             let ch = glyph.ch;
             let char_code = ch as u32;
-            let metric_cp =
-                crate::font::font_and_metric_for_mathematical_alphanumeric(char_code)
-                    .map(|(_, m)| m)
-                    .unwrap_or(char_code);
+            let metric_cp = font_and_metric_for_mathematical_alphanumeric(char_code)
+                .map(|(_, m)| m)
+                .unwrap_or(char_code);
             if let Some(m) = get_char_metrics(font_id, metric_cp) {
                 LayoutBox {
                     // Text mode: no italic correction (it's a typographic hint for math sub/sup).

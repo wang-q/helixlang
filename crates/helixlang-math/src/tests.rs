@@ -40,43 +40,6 @@ fn a_fraction_can_be_laid_out_without_source_text() {
 }
 
 #[test]
-fn every_face_has_an_embedded_file() {
-    // The renderer asks for a face by the name the engine prints; if the name
-    // and the file ever drift apart the glyphs would silently fall back.
-    for face in [
-        "Main-Regular",
-        "Math-Italic",
-        "Size4-Regular",
-        "AMS-Regular",
-    ] {
-        let file = math::ttf_file(face).unwrap_or_else(|| panic!("{face} 没有文件"));
-        assert!(file.starts_with("KaTeX_"), "{file}");
-        let bytes = math::font_bytes(face).expect("bytes");
-        assert!(bytes.len() > 1024, "{face} 只有 {} 字节", bytes.len());
-    }
-    assert!(
-        math::ttf_file("Cjk-Regular").is_none(),
-        "没有内嵌的中文字面"
-    );
-}
-
-#[test]
-fn each_face_states_its_own_baseline() {
-    // `hhea`, in em. Two faces, two different numbers — which is the whole
-    // reason one `BASELINE_EM` for the family was wrong: an italic variable and
-    // a roman digit do not sit on the same line when they share it.
-    let (ascent, descent) = math::vertical("Main-Regular").expect("Main-Regular");
-    assert!((ascent - 0.903).abs() < 1e-4, "{ascent}");
-    assert!((descent - 0.272).abs() < 1e-4, "{descent}");
-    let (ascent, descent) = math::vertical("Math-Italic").expect("Math-Italic");
-    assert!((ascent - 0.717).abs() < 1e-4, "{ascent}");
-    assert!((descent - 0.218).abs() < 1e-4, "{descent}");
-    // A name with no embedded file has no metrics, and says so rather than
-    // borrowing another face's.
-    assert!(math::vertical("Cjk-Regular").is_none());
-}
-
-#[test]
 fn fallback_glyphs_keep_their_slot() {
     for ch in ['汉', '🙂'] {
         let nodes = [Node::Ord {
@@ -193,25 +156,6 @@ fn one_layout_serves_multiple_sizes_without_source() {
             );
         }
     }
-}
-
-#[test]
-fn embedded_faces_are_borrowed_and_reused() {
-    for name in [
-        "Main-Regular",
-        "Math-Italic",
-        "Size1-Regular",
-        "AMS-Regular",
-    ] {
-        let bytes = math::font_data(name).unwrap();
-        assert_eq!(bytes, math::font_bytes(name).unwrap());
-        assert!(std::ptr::eq(
-            math::font_face(name).unwrap(),
-            math::font_face(name).unwrap()
-        ));
-    }
-    assert!(math::font_face("CJK-Regular").is_none());
-    assert!(math::font_data("unknown").is_none());
 }
 
 #[test]

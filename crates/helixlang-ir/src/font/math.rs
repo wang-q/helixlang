@@ -1,3 +1,5 @@
+//! Embedded math faces, glyph mappings and access to parsed TTF data.
+
 use std::sync::OnceLock;
 
 type Face = ttf_parser::Face<'static>;
@@ -15,6 +17,16 @@ macro_rules! embedded_fonts {
         pub enum FontId {
             $($id,)+
             CjkRegular,
+        }
+
+        #[test]
+        fn every_registered_face_has_a_readable_file() {
+            for id in [$(FontId::$id,)+] {
+                let name = id.as_str();
+                assert_eq!(ttf_file(name).unwrap(), format!("KaTeX_{name}.ttf"));
+                assert_eq!(font_data(name).unwrap(), font_bytes(name).unwrap());
+                assert!(std::ptr::eq(font_face(name).unwrap(), id.face().unwrap()));
+            }
         }
 
         impl FontId {
@@ -36,7 +48,7 @@ macro_rules! embedded_fonts {
                 match self {
                     $(Self::$id => {
                         static FONT: Embedded = Embedded {
-                            data: include_bytes!(concat!("../fonts/KaTeX_", $name, ".ttf")),
+                            data: include_bytes!(concat!("../../assets/fonts/math/KaTeX_", $name, ".ttf")),
                             face: OnceLock::new(),
                         };
                         Some(&FONT)
@@ -126,6 +138,6 @@ pub fn vertical(face: &str) -> Option<(f32, f32)> {
     ))
 }
 
-pub use crate::math_alpha::{
+pub use super::math_alpha::{
     font_and_metric_for_mathematical_alphanumeric, katex_ttf_glyph_char,
 };

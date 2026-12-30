@@ -1,8 +1,7 @@
 use super::Refs;
 use crate::font::{Cut, Face, Font};
 use crate::ir::{Item, MathDraw};
-use helixlang_ir::font as fonts;
-use helixlang_ir::math_font as math;
+use helixlang_ir::font::{self as fonts, math};
 use pdf_writer::Finish;
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
 use pdf_writer::{Name, Pdf, Rect, Ref, Str};

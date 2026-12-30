@@ -28,11 +28,12 @@ use scripts::{layout_fraction, layout_radical, layout_supsub};
 use symbols::{layout_symbol, layout_symbol_from_render_spec, math_glyph_advance_em};
 use text::{layout_font, layout_pmb, layout_with_font};
 
-use crate::font::{FontId, get_char_metrics, get_global_metrics};
+use crate::metrics::{get_char_metrics, get_global_metrics};
 use crate::node::{AtomFamily, Glyph, Mode, Node, StyleStr, Variant};
 use crate::types::Color;
 use crate::types::PathCommand;
 use crate::types::math_style::MathStyle;
+use helixlang_ir::font::math::{FontId, font_and_metric_for_mathematical_alphanumeric};
 
 use crate::hbox::make_hbox;
 use crate::layout_box::{
