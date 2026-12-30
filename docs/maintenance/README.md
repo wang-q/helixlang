@@ -48,18 +48,22 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 
 ## 更新 HelixTeX
 
-HelixTeX 在同级的独立 Git 仓库 `../helixtex` 中维护。发布到注册表前，工作区保留
-[源码快照](../../vendor/helixtex/)和[提交号](../../vendor/helixtex.rev)，单独检出 HelixLang 即可构建。
-快照参加 `cargo package --workspace` 和解包检查，不参与 HelixLang 的版本更新。
-`cargo test --locked --workspace` 也运行快照的测试。
+[HelixTeX](https://github.com/wang-q/helixtex) 由 `helixlang-engine` 从 crates.io 引入。
+版本要求写在[根清单](../../Cargo.toml)的 `[workspace.dependencies]` 中。
+更新前先核对新版的命令、语法树和错误位置，再按目标版本更新两份锁文件。以 0.1.0 为例：
 
-更新时从独立仓库的目标提交用 `git archive` 导出 `src`、`tests`、`examples`、`docs`、
-`Cargo.toml`、`README.md`、`CHANGELOG.md`、`LICENSE*` 和 `NOTICE`，替换快照并记录完整提交号。
-保留快照目录中仅用于本工作区的 `release.toml`。核对根清单中的版本约束和两份锁文件，
-运行 `python3 tools/check_features.py` 和解包检查。
+```console
+$ cargo update -p helixtex --precise 0.1.0
+$ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixtex --precise 0.1.0
+$ cargo test --locked -p helixlang-engine --lib math::
+$ python3 tools/check_features.py
+$ python3 tools/package_wasm.py
+```
 
-独立包发布后，将根清单的 `helixtex` 改为注册表依赖，移除快照和工作区成员项。
-同时调整依赖图检查、解包清单和随 WASM 分发的许可证来源。
+[特性检查](../../tools/check_features.py)核对原生与 WASM 使用同一个注册表包。
+[分发脚本](../../tools/math_notices.py)通过 Cargo 元数据定位锁定版本的 `NOTICE` 和 `LICENSE-Unicode`。
+更新时对照两份锁文件的版本、来源和校验和，检查技能包与桌面包中的 `MATH-LICENSES.txt`，
+再做[解包检查](#发布前核对)。
 
 ## 测试范围
 
@@ -69,7 +73,7 @@ HelixTeX 在同级的独立 Git 仓库 `../helixtex` 中维护。发布到注册
 | --- | --- |
 | 路径几何、字体、图元与量算 | `cargo test --locked -p helixlang-figure` |
 | HXS 解析、求值、TSV 和内置库文件 | `cargo test --locked -p helixlang-syntax` |
-| 公式语法、命令和展开限制 | `cargo test --locked -p helixtex` |
+| 公式语法、命令和展开限制 | 在 [HelixTeX 仓库](https://github.com/wang-q/helixtex)运行 `cargo test --locked` |
 | TeX 语法树到排版节点 | `cargo test --locked -p helixlang-engine --lib math::` |
 | 公式布局、字体和绘制部件 | `cargo test --locked -p helixlang-math` |
 | 布局和编译结果 | `cargo test --locked -p helixlang-engine` |
@@ -223,9 +227,9 @@ $ cargo package --workspace --locked
 $ python3 tools/check_packages.py
 ```
 
-[解包检查](../../tools/check_packages.py)把六个 `.crate` 解到临时目录。尚未发布的内部依赖用 Cargo 的
+[解包检查](../../tools/check_packages.py)把五个 `.crate` 解到临时目录。尚未发布的内部依赖用 Cargo 的
 `patch.crates-io` 指向同一轮解出的目录。只在临时锁文件中删掉这些依赖的注册表来源和校验和，逐包运行
-`cargo test --locked --offline`。HelixTeX 独立发布并切换到注册表依赖后，先发 `helixlang-figure`，等注册表能解析后再发
+`cargo test --locked --offline`。发布时先发 `helixlang-figure`，等注册表能解析后再发
 `helixlang-syntax` 和 `helixlang-math`，接着发 `helixlang-engine`，最后发 `helixlang`。发布后用只依赖注册表的调用项目再核对一次。
 
 ## 推送与发布后核对

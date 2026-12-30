@@ -24,14 +24,22 @@ def dependencies(options):
     return names
 
 
+tex_ids = set()
 for manifest in [[], wasm[:2]]:
     graph = json.loads(subprocess.check_output([
         "cargo", "metadata", "--locked", "--format-version", "1", "--all-features", *manifest,
     ]))
+    tex, = (p for p in graph["packages"] if p["name"] == "helixtex")
+    if not (tex["source"] or "").startswith("registry+"):
+        raise SystemExit(f"Expected a registry HelixTeX dependency for {manifest}")
+    tex_ids.add(tex["id"])
     old = [p["name"] for p in graph["packages"] if p["name"].startswith("ratex-")]
     if old:
         raise SystemExit(f"Unexpected RaTeX packages for {manifest}: {old}")
 
+
+if len(tex_ids) != 1:
+    raise SystemExit(f"Native and WASM builds must share one HelixTeX package: {sorted(tex_ids)}")
 
 for options, cli, raster in [
     (root, True, True),

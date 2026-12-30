@@ -10,7 +10,7 @@
 HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、整图写出端和宿主接口。
 公式只需给出一块内容的尺寸、绘制部件和 SVG 片段。词法与语法一起测试，度量与排版一起测试。
 
-下表只列拆分后工作区各包之间的直接依赖。
+下表只列工作区五个包与外部解析包 HelixTeX 之间的直接依赖。
 
 | 包 | 直接依赖 | 负责的输入和输出 |
 | --- | --- | --- |
@@ -22,14 +22,14 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 | `helixlang` | `helixlang-engine`、`helixlang-figure` | 保留现有 Rust 入口、图表、写出端和 `hxs`。经编译包转出 `math` |
 
 例如改 `\frac` 的间距，只需先运行 `cargo test --locked -p helixlang-math`。
-改 `\frac` 缺参数的诊断，先运行 `cargo test --locked -p helixtex`，无需编译字体或 HelixExpr。
+改 `\frac` 缺参数的诊断，在 HelixTeX 仓库运行 `cargo test --locked`，无需编译字体或 HelixExpr。
 改 `chem` 如何生成箭头，先查 `helixlang-syntax` 的字符串和错误位置，再查编译包排出的图元。
 全量检查仍覆盖上层调用方。
 
 ### 公式接口
 
 HelixTeX 已独立建库，只用标准库，`parse` 返回 `Vec<ParseNode>` 或错误。
-独立包发布前，HelixLang 编译[固定提交的源码快照](../../vendor/helixtex/)，更新方式见[维护说明](../maintenance/README.md#更新-helixtex)。
+原生和 WASM 构建都使用 [crates.io 上的 HelixTeX](https://crates.io/crates/helixtex)，更新方式见[维护说明](../maintenance/README.md#更新-helixtex)。
 [排版包](../../crates/helixlang-math/src/lib.rs)的 `typeset` 和 `fragment` 接受[排版节点](../../crates/helixlang-math/src/node.rs)切片，
 可直接构造分式、上下标和字形。解析包和排版包互不依赖。
 排版前另查节点树的实际深度和工作量，最多 96 层、65,536 单位。这里计入分组节点，和 TeX 源码的嵌套层数分开计算。
@@ -169,12 +169,12 @@ HelixTeX 已独立建库，只用标准库，`parse` 返回 `Vec<ParseNode>` 或
 2. 内置 20 份原版 TTF，沿用工作区的 `ttf-parser`。公式按 em 排版，绘制列表保留双精度，
    在生成 `MathPart` 和 SVG 时分别换算。原生 SVG 在缺字时尝试常见安装位置的中日韩字体与表情字体，
    找不到时保留 SVG 文字。WASM 使用内置字体，缺字也保留文字，不调用宿主。
-3. [公式语法包](../../vendor/helixtex/)只使用标准库。符号、宏和环境按数学子集登记。
-   [命令白名单](../../vendor/helixtex/src/commands.txt)列出公开的字母命令名，不含反斜杠。
-   [入口检查](../../vendor/helixtex/src/check.rs)按词法记号核对命令名、单字符转义、换行和环境。
-   注册内部模板不会自动增加公开命令。原先列出的 65 个禁用命令只保留在[回归测试](../../vendor/helixtex/src/public_tests.rs)中。
+3. [公式语法包](https://github.com/wang-q/helixtex/tree/v0.1.0)只使用标准库。符号、宏和环境按数学子集登记。
+   [命令白名单](https://github.com/wang-q/helixtex/blob/v0.1.0/src/commands.txt)列出公开的字母命令名，不含反斜杠。
+   [入口检查](https://github.com/wang-q/helixtex/blob/v0.1.0/src/registry.rs)按词法记号核对命令名、单字符转义、换行和环境。
+   注册内部模板不会自动增加公开命令。白名单以外的命令按[拒绝输入](https://github.com/wang-q/helixtex/blob/v0.1.0/tests/grammar/shared.tsv)核对。
    内置模板可生成特定间距和重叠，输入词法不能生成这些内部记号。
-   [深度与工作量](../../vendor/helixtex/src/stack_safety.rs)分别限制在 32 层和 65,536 单位，
+   [深度与工作量](https://github.com/wang-q/helixtex/blob/v0.1.0/src/stack_safety.rs)分别限制在 32 层和 65,536 单位，
    包含补齐矩阵所需的单元格。[排版输出检查](../../crates/helixlang-math/src/resource_limits.rs)在展平之前运行。
 4. 将 HXS 语法、TSV 和内置库移入同一包。编译包只通过语法包读入这些内容，测试用内存加载器核对内置库。
    [依赖核对](../../tools/check_features.py)同时检查原生和 WASM 的完整依赖图。
@@ -249,7 +249,7 @@ SVG 要用 PNG 画散点，PNG 又用 SVG 的文字与填色计算，先把这�
 
 引入白名单前另取 497 个输入，主要是给内置命令追加 `{x}{y}{z}`，同时检查成功输出和错误提示。
 在两种字号和两种样式下，495 个输入与旧版一致。另两个是上文新增的核素和物态间距模板。
-[单列下标测试](../../vendor/helixtex/src/check.rs)保留 `\substack`，输入中仍不能直接写 `subarray` 环境。
+[单列下标测试](https://github.com/wang-q/helixtex/blob/v0.1.0/tests/grammar/environments.rs)保留 `\substack`，输入中仍不能直接写 `subarray` 环境。
 
 ## 最终核对
 

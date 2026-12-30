@@ -2,11 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
-- Extract `helixtex` into its own repository and vendor a pinned snapshot
-  pending its first release. Pass resolved
-  nodes to `helixlang-math` through the compiler. Keep the string-based
-  `helixlang::math` API. Render symbols in operator names using their resolved
-  characters, including `α` in `\operatorname{\alpha}`.
+- Use `helixtex` 0.1.0 from crates.io for native and WASM builds.
+  Remove the vendored parser. The compiler passes resolved nodes to
+  `helixlang-math` and keeps the string-based `helixlang::math` API.
+  Render symbols in operator names using their resolved characters,
+  including `α` in `\operatorname{\alpha}`.
 - Restrict `math` to an explicit list of mathematical commands. Remove
   document macros, verbatim text, TeX logos, character-code and expansion
   controls. Use `\leftscripts{i}{j}T` for left scripts. Chemical notation

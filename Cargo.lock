@@ -436,7 +436,9 @@ dependencies = [
 
 [[package]]
 name = "helixtex"
-version = "0.4.1"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b111ebd9a71be1113baf74b7271d442dc46f10ea9138321d2abec7be907c72ce"
 
 [[package]]
 name = "indexmap"
