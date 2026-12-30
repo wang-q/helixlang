@@ -46,9 +46,24 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 同步[图稿用例](../../tests/expr_host/cases.tsv)的源码和阶段、[原生端](../../tests/expr_host/corpus.rs)和[网页端](../../tools/test_gallery.mjs)的用例数。
 按[分布与抽样](helixexpr.md#分布与抽样)复测，再做[发布前核对](#发布前核对)。
 
+## 更新 HelixTeX
+
+HelixTeX 在同级的独立 Git 仓库 `../helixtex` 中维护。发布到注册表前，工作区保留
+[源码快照](../../vendor/helixtex/)和[提交号](../../vendor/helixtex.rev)，单独检出 HelixLang 即可构建。
+快照参加 `cargo package --workspace` 和解包检查，不参与 HelixLang 的版本更新。
+`cargo test --locked --workspace` 也运行快照的测试。
+
+更新时从独立仓库的目标提交用 `git archive` 导出 `src`、`tests`、`examples`、`docs`、
+`Cargo.toml`、`README.md`、`CHANGELOG.md`、`LICENSE*` 和 `NOTICE`，替换快照并记录完整提交号。
+保留快照目录中仅用于本工作区的 `release.toml`。核对根清单中的版本约束和两份锁文件，
+运行 `python3 tools/check_features.py` 和解包检查。
+
+独立包发布后，将根清单的 `helixtex` 改为注册表依赖，移除快照和工作区成员项。
+同时调整依赖图检查、解包清单和随 WASM 分发的许可证来源。
+
 ## 测试范围
 
-从仓库根目录运行 `cargo test --locked`，默认检查[六个包](../design/22-native-math.md)。日常按改动选择包和目标。
+从仓库根目录运行 `cargo test --locked`，默认检查[五个包](../design/22-native-math.md)。日常按改动选择包和目标。
 
 | 核对范围 | 命令 |
 | --- | --- |
@@ -196,9 +211,8 @@ $ node skills/helixlang/tools/shot.mjs out/scratch/shared-background.svg -o out/
 最小库不含 `tiny-skia` 和 `png`。WASM 使用这两项绘制散点位图，只有命令行构建引入 `clap`。
 比较版本时固定数据、字体与输出尺寸，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 
-六个包一起发版。维护者手工核对根清单的 `[package].version`、四个子包继承的 `[workspace.package].version`、
-[helixtex 的独立清单](../../crates/helixtex/Cargo.toml)中的 `[package].version`、
-五条 `[workspace.dependencies]` 内部依赖的 `=` 精确版本以及原生和 WASM 锁文件中六个包的版本。
+HelixLang 的五个包一起发版。维护者手工核对根清单的 `[package].version`、四个子包继承的 `[workspace.package].version`、
+四条 `[workspace.dependencies]` 内部依赖的 `=` 精确版本以及原生和 WASM 锁文件中五个包的版本。
 [发行配置](../../release.toml)由根包维护变更记录、首页、技能模板索引和 WASM 锁文件，只有根包打标签。
 
 [构建工作流](../../.github/workflows/build.yml)与本地使用同一组命令。一次打包整个工作区，
@@ -211,7 +225,7 @@ $ python3 tools/check_packages.py
 
 [解包检查](../../tools/check_packages.py)把六个 `.crate` 解到临时目录。尚未发布的内部依赖用 Cargo 的
 `patch.crates-io` 指向同一轮解出的目录。只在临时锁文件中删掉这些依赖的注册表来源和校验和，逐包运行
-`cargo test --locked --offline`。发布时先发 `helixlang-figure` 和 `helixtex`，等注册表能解析后再发
+`cargo test --locked --offline`。HelixTeX 独立发布并切换到注册表依赖后，先发 `helixlang-figure`，等注册表能解析后再发
 `helixlang-syntax` 和 `helixlang-math`，接着发 `helixlang-engine`，最后发 `helixlang`。发布后用只依赖注册表的调用项目再核对一次。
 
 ## 推送与发布后核对

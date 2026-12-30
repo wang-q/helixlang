@@ -1,4 +1,4 @@
-//! Parse a mathematical subset of TeX into a syntax tree.
+#![doc = include_str!("../README.md")]
 mod accents;
 mod lexer;
 pub mod symbols;

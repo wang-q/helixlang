@@ -1,0 +1,13 @@
+[package]
+name = "helixtex"
+description = "A standalone parser for a mathematical subset of TeX"
+version = "0.4.1"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT"
+authors = ["wang-q <wang-q@outlook.com>"]
+repository = "https://github.com/wang-q/helixtex"
+documentation = "https://docs.rs/helixtex"
+categories = ["parser-implementations", "text-processing"]
+keywords = ["tex", "latex", "math", "parser", "ast"]
+exclude = [".github/", "tools/", "AGENTS.md", "release.toml"]

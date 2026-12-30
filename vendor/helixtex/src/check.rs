@@ -25,14 +25,10 @@ pub(crate) fn check(latex: &str) -> Result<(), String> {
                     .strip_prefix('{')
                     .and_then(|s| s.split_once('}'))
                 else {
-                    return Err(format!(
-                        "Expected an environment name after `\\{command}`"
-                    ));
+                    return Err(format!("Expected an environment name after `\\{command}`"));
                 };
                 if !crate::environments::ENVIRONMENTS.contains_key(name) {
-                    return Err(format!(
-                        "`{name}` environment is not supported in formulas"
-                    ));
+                    return Err(format!("`{name}` environment is not supported in formulas"));
                 }
                 if command == "begin" {
                     envs.push(name);
@@ -44,8 +40,7 @@ pub(crate) fn check(latex: &str) -> Result<(), String> {
             "cr" | "\\" => {
                 return Err("Formulas cannot contain line breaks here; use `\\\\` inside a matrix, `cases` or `aligned`".into());
             }
-            " " | "!" | "," | ":" | ";" | ">" | "#" | "$" | "%" | "&" | "_" | "{"
-            | "}" | "|" => {}
+            " " | "!" | "," | ":" | ";" | ">" | "#" | "$" | "%" | "&" | "_" | "{" | "}" | "|" => {}
             name if COMMANDS.contains(name) => {}
             _ => {
                 return Err(format!(

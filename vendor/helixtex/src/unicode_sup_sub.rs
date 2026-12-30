@@ -3,8 +3,7 @@
 /// Returns `Some((mapped_char, is_subscript))` if the character is a Unicode
 /// superscript or subscript; `None` otherwise.
 pub fn unicode_sub_sup(c: char) -> Option<(&'static str, bool)> {
-    let is_sub =
-        matches!(c, '\u{2080}'..='\u{209C}' | '\u{1D62}'..='\u{1D6A}' | '\u{2C7C}');
+    let is_sub = matches!(c, '\u{2080}'..='\u{209C}' | '\u{1D62}'..='\u{1D6A}' | '\u{2C7C}');
     let mapped = match c {
         // ── Subscript digits ──
         '\u{2080}' => "0",

@@ -159,10 +159,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Rewrite infix operators (e.g. \over → \frac).
-    fn handle_infix_nodes(
-        &mut self,
-        body: Vec<ParseNode>,
-    ) -> ParseResult<Vec<ParseNode>> {
+    fn handle_infix_nodes(&mut self, body: Vec<ParseNode>) -> ParseResult<Vec<ParseNode>> {
         let mut over_index: Option<usize> = None;
         let mut func_name: Option<String> = None;
 
@@ -506,8 +503,7 @@ impl<'a> Parser<'a> {
             self.consume();
             let group_end = if text == "{" { "}" } else { "\\endgroup" };
 
-            if !depth_already_counted && self.depth_budget.ensure_additional(1).is_err()
-            {
+            if !depth_already_counted && self.depth_budget.ensure_additional(1).is_err() {
                 return Err(ParseError::recursion_limit_exceeded());
             }
 
@@ -605,9 +601,9 @@ impl<'a> Parser<'a> {
         opt_args: Vec<Option<ParseNode>>,
         break_on_token_text: Option<&str>,
     ) -> ParseResult<ParseNode> {
-        let func = FUNCTIONS.get(name).ok_or_else(|| {
-            ParseError::msg(format!("No function handler for {}", name))
-        })?;
+        let func = FUNCTIONS
+            .get(name)
+            .ok_or_else(|| ParseError::msg(format!("No function handler for {}", name)))?;
 
         let mut ctx = FunctionContext {
             func_name: name.to_string(),
@@ -685,9 +681,7 @@ impl<'a> Parser<'a> {
             Some(ArgType::Size) => self.parse_size_group(optional),
             Some(ArgType::Primitive) => {
                 if optional {
-                    return Err(ParseError::msg(
-                        "A primitive argument cannot be optional",
-                    ));
+                    return Err(ParseError::msg("A primitive argument cannot be optional"));
                 }
                 let group = if structural {
                     self.parse_structural_group(name, None)?
@@ -696,9 +690,7 @@ impl<'a> Parser<'a> {
                 };
                 match group {
                     Some(g) => Ok(Some(g)),
-                    None => {
-                        Err(ParseError::new(format!("Expected group as {}", name), None))
-                    }
+                    None => Err(ParseError::new(format!("Expected group as {}", name), None)),
                 }
             }
             Some(ArgType::Math) | Some(ArgType::Text) => {
@@ -726,10 +718,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Parse a size group (e.g., "3pt", "1em").
-    pub fn parse_size_group(
-        &mut self,
-        optional: bool,
-    ) -> ParseResult<Option<ParseNode>> {
+    pub fn parse_size_group(&mut self, optional: bool) -> ParseResult<Option<ParseNode>> {
         let mut is_blank = false;
 
         self.gullet.consume_spaces();
@@ -751,8 +740,7 @@ impl<'a> Parser<'a> {
         }
 
         let text = text.trim();
-        let invalid =
-            || ParseError::new(format!("Invalid size: '{}'", text), Some(&res));
+        let invalid = || ParseError::new(format!("Invalid size: '{}'", text), Some(&res));
         let (num, unit) = text
             .split_at_checked(text.len().checked_sub(2).ok_or_else(invalid)?)
             .ok_or_else(invalid)?;
@@ -1191,8 +1179,7 @@ fn argument_consumes_depth(
             !matches!(func_name, "\\left" | "\\right" | "\\middle")
                 && func_data.node_type != "delimsizing"
         }
-        Some(ArgType::Math | ArgType::Text | ArgType::HBox | ArgType::Original)
-        | None => true,
+        Some(ArgType::Math | ArgType::Text | ArgType::HBox | ArgType::Original) | None => true,
     }
 }
 

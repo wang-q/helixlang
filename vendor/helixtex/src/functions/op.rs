@@ -52,11 +52,10 @@ pub fn register(map: &mut HashMap<&'static str, FunctionSpec>) {
     define_function_full(
         map,
         &[
-            "\\arcsin", "\\arccos", "\\arctan", "\\arctg", "\\arcctg", "\\arg", "\\ch",
-            "\\cos", "\\cosec", "\\cosh", "\\cot", "\\cotg", "\\coth", "\\csc", "\\ctg",
-            "\\cth", "\\deg", "\\dim", "\\exp", "\\hom", "\\ker", "\\lg", "\\ln",
-            "\\log", "\\sec", "\\sin", "\\sinh", "\\sh", "\\tan", "\\tanh", "\\tg",
-            "\\th",
+            "\\arcsin", "\\arccos", "\\arctan", "\\arctg", "\\arcctg", "\\arg", "\\ch", "\\cos",
+            "\\cosec", "\\cosh", "\\cot", "\\cotg", "\\coth", "\\csc", "\\ctg", "\\cth", "\\deg",
+            "\\dim", "\\exp", "\\hom", "\\ker", "\\lg", "\\ln", "\\log", "\\sec", "\\sin",
+            "\\sinh", "\\sh", "\\tan", "\\tanh", "\\tg", "\\th",
         ],
         "op",
         0,
@@ -92,8 +91,8 @@ pub fn register(map: &mut HashMap<&'static str, FunctionSpec>) {
     define_function_full(
         map,
         &[
-            "\\int", "\\iint", "\\iiint", "\\oint", "\\oiint", "\\oiiint", "\u{222B}",
-            "\u{222C}", "\u{222D}", "\u{222E}", "\u{222F}", "\u{2230}",
+            "\\int", "\\iint", "\\iiint", "\\oint", "\\oiint", "\\oiiint", "\u{222B}", "\u{222C}",
+            "\u{222D}", "\u{222E}", "\u{222F}", "\u{2230}",
         ],
         "op",
         0,

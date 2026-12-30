@@ -43,8 +43,7 @@ fn extract_env_name(name_group: &ParseNode) -> ParseResult<String> {
             let mut env_name = String::new();
             for node in body {
                 match node {
-                    ParseNode::TextOrd { text, .. }
-                    | ParseNode::MathOrd { text, .. } => {
+                    ParseNode::TextOrd { text, .. } | ParseNode::MathOrd { text, .. } => {
                         env_name.push_str(text);
                     }
                     ParseNode::Atom { text, .. } => {
@@ -76,9 +75,9 @@ fn handle_begin_end(
         let handler = if env_name == "subarray" {
             crate::environments::handle_substack
         } else {
-            *ENVIRONMENTS.get(env_name.as_str()).ok_or_else(|| {
-                ParseError::msg(format!("No such environment: {}", env_name))
-            })?
+            *ENVIRONMENTS
+                .get(env_name.as_str())
+                .ok_or_else(|| ParseError::msg(format!("No such environment: {}", env_name)))?
         };
 
         let mut env_ctx = EnvContext {

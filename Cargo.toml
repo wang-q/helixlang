@@ -59,8 +59,8 @@ name = "scatter_tsv"
 required-features = ["png"]
 
 [workspace]
-members = ["crates/helixlang-figure", "crates/helixtex", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
-default-members = [".", "crates/helixlang-figure", "crates/helixtex", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
+members = ["crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine", "vendor/helixtex"]
+default-members = [".", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
 exclude = ["tools/svg-pdf", "skills/helixlang/maintain/wasm"]
 resolver = "3"
 
@@ -75,7 +75,7 @@ repository = "https://github.com/wang-q/helixlang"
 [workspace.dependencies]
 helixlang-syntax = { path = "crates/helixlang-syntax", version = "=0.4.1" }
 helixlang-math = { path = "crates/helixlang-math", version = "=0.4.1" }
-helixtex = { path = "crates/helixtex", version = "=0.4.1" }
+helixtex = { path = "vendor/helixtex", version = "=0.4.1" }
 helixlang-engine = { path = "crates/helixlang-engine", version = "=0.4.1" }
 helixlang-figure = { path = "crates/helixlang-figure", version = "=0.4.1" }
 # HXS parses drawing statements and delegates expressions to HelixExpr.

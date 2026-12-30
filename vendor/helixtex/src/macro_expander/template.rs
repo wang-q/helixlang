@@ -72,9 +72,7 @@ impl<'a> Template<'a> {
         let mut cost = Some(Cost::default());
         for item in self.items(args.len()) {
             match item {
-                Item::Literal(t) => {
-                    cost = cost.and_then(|c| c.checked_add(Cost::token(t.text)))
-                }
+                Item::Literal(t) => cost = cost.and_then(|c| c.checked_add(Cost::token(t.text))),
                 Item::Arg(n) => {
                     remaining[n] = match remaining[n].checked_add(1) {
                         Some(n) => n,
@@ -100,9 +98,7 @@ impl<'a> Template<'a> {
                     // Only fixed templates (e.g. \notin and \vdots) need these primitives.
                     let mut token = t.into_token();
                     let primitive = match token.text.as_str() {
-                        r"\kern" | r"\mkern" | r"\hskip" | r"\mskip" => {
-                            Some("fixed gap")
-                        }
+                        r"\kern" | r"\mkern" | r"\hskip" | r"\mskip" => Some("fixed gap"),
                         r"\mathllap" => Some("left overlap"),
                         r"\mathrlap" => Some("right overlap"),
                         r"\smash" => Some("suppress dimensions"),

@@ -18,8 +18,8 @@ pub static ENVIRONMENTS: std::sync::LazyLock<HashMap<&'static str, EnvHandler>> 
     std::sync::LazyLock::new(|| {
         let mut map: HashMap<_, EnvHandler> = HashMap::new();
         for name in [
-            "matrix", "pmatrix", "bmatrix", "Bmatrix", "vmatrix", "Vmatrix", "matrix*",
-            "pmatrix*", "bmatrix*", "Bmatrix*", "vmatrix*", "Vmatrix*",
+            "matrix", "pmatrix", "bmatrix", "Bmatrix", "vmatrix", "Vmatrix", "matrix*", "pmatrix*",
+            "bmatrix*", "Bmatrix*", "vmatrix*", "Vmatrix*",
         ] {
             map.insert(name, handle_matrix);
         }
@@ -96,10 +96,7 @@ fn parse_array(
             parser.consume();
         } else if next == "\\end" {
             // Keep the historical trailing-row behavior for each style.
-            if !empty
-                || style == StyleStr::Script
-                || (body.is_empty() && config.empty_single_row)
-            {
+            if !empty || style == StyleStr::Script || (body.is_empty() && config.empty_single_row) {
                 body.push(row);
             }
 

@@ -2,7 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
-- Make `helixtex` a standalone, dependency-free TeX math parser. Pass resolved
+- Extract `helixtex` into its own repository and vendor a pinned snapshot
+  pending its first release. Pass resolved
   nodes to `helixlang-math` through the compiler. Keep the string-based
   `helixlang::math` API. Render symbols in operator names using their resolved
   characters, including `α` in `\operatorname{\alpha}`.

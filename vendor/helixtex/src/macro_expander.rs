@@ -58,10 +58,7 @@ mod builtins;
 pub(crate) use builtins::BUILTINS;
 
 /// Tokenize a macro expansion string into stack order (same as [`MacroDefinition::Text`] bodies).
-fn lex_string_to_stack_tokens(
-    text: &str,
-    budget: &ExpansionBudget,
-) -> ParseResult<Vec<Token>> {
+fn lex_string_to_stack_tokens(text: &str, budget: &ExpansionBudget) -> ParseResult<Vec<Token>> {
     let mut lexer = Lexer::new(text);
     let mut tokens = Vec::new();
     loop {
@@ -147,25 +144,17 @@ fn contextual_dots_for(next: &str) -> &'static str {
             | "\\xrightarrow"
             | "\\xleftarrow"
     ) || next.starts_with("\\not")
-        || crate::symbols::get_symbol(next, crate::symbols::Mode::Math).is_some_and(
-            |symbol| {
-                matches!(
-                    symbol.group,
-                    crate::symbols::Group::Bin | crate::symbols::Group::Rel
-                )
-            },
-        )
+        || crate::symbols::get_symbol(next, crate::symbols::Mode::Math).is_some_and(|symbol| {
+            matches!(
+                symbol.group,
+                crate::symbols::Group::Bin | crate::symbols::Group::Rel
+            )
+        })
     {
         "\\dotsb"
     } else if matches!(
         next,
-        "\\DOTSI"
-            | "\\int"
-            | "\\oint"
-            | "\\iint"
-            | "\\iiint"
-            | "\\iiiint"
-            | "\\idotsint"
+        "\\DOTSI" | "\\int" | "\\oint" | "\\iint" | "\\iiint" | "\\iiiint" | "\\idotsint"
     ) {
         "\\dotsi"
     } else if next == "\\DOTSX" {
@@ -318,14 +307,13 @@ impl<'a> MacroExpander<'a> {
             } else if t.text == "}" {
                 depth -= 1;
             } else if depth == 0 && t.text == "|" && !(first_only && replaced) {
-                let replacement = if !double.is_empty()
-                    && iter.peek().is_some_and(|t| t.text == "|")
-                {
-                    iter.next();
-                    &double
-                } else {
-                    &middle
-                };
+                let replacement =
+                    if !double.is_empty() && iter.peek().is_some_and(|t| t.text == "|") {
+                        iter.next();
+                        &double
+                    } else {
+                        &middle
+                    };
                 self.allocation_budget
                     .charge(token_cost(replacement), "braket replacement")?;
                 out.extend(replacement.iter().rev().cloned());

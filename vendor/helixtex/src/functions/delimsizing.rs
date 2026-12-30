@@ -83,9 +83,8 @@ pub fn register(map: &mut HashMap<&'static str, FunctionSpec>) {
     define_function_full(
         map,
         &[
-            "\\bigl", "\\Bigl", "\\biggl", "\\Biggl", "\\bigr", "\\Bigr", "\\biggr",
-            "\\Biggr", "\\bigm", "\\Bigm", "\\biggm", "\\Biggm", "\\big", "\\Big",
-            "\\bigg", "\\Bigg",
+            "\\bigl", "\\Bigl", "\\biggl", "\\Biggl", "\\bigr", "\\Bigr", "\\biggr", "\\Biggr",
+            "\\bigm", "\\Bigm", "\\biggm", "\\Biggm", "\\big", "\\Big", "\\bigg", "\\Bigg",
         ],
         "delimsizing",
         1,

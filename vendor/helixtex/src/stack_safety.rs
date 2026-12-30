@@ -39,10 +39,7 @@ impl DepthBudget {
         })
     }
 
-    pub(crate) fn ensure_additional(
-        &self,
-        additional: usize,
-    ) -> Result<(), DepthExceeded> {
+    pub(crate) fn ensure_additional(&self, additional: usize) -> Result<(), DepthExceeded> {
         if self.current().saturating_add(additional) > self.inner.limit {
             Err(DepthExceeded)
         } else {
@@ -155,13 +152,14 @@ fn analyze_nodes(nodes: &[ParseNode]) -> crate::ParseResult<(usize, usize)> {
             _ => 1,
         };
         work = work.saturating_add(visit.weight.saturating_mul(own_work));
-        let child_weight = visit.weight.saturating_mul(
-            if matches!(visit.node, ParseNode::Pmb { .. }) {
-                2
-            } else {
-                1
-            },
-        );
+        let child_weight =
+            visit
+                .weight
+                .saturating_mul(if matches!(visit.node, ParseNode::Pmb { .. }) {
+                    2
+                } else {
+                    1
+                });
         max_depth = max_depth.max(visit.depth);
         match visit.node {
             ParseNode::Atom { .. }

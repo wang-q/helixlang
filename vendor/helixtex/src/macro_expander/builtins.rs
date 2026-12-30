@@ -3,8 +3,8 @@ use super::*;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
-    LazyLock::new(|| {
+pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> = LazyLock::new(
+    || {
         let mut map = HashMap::new();
         let builtins: &[(&str, &str)] = &[
             // ── Active characters ──
@@ -371,67 +371,56 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
         // once before classifying it, matching KaTeX's expandAfterFuture().
         map.insert(
             "\\dots",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let _guard = me
-                        .depth_budget
-                        .enter()
-                        .map_err(|_| ParseError::recursion_limit_exceeded())?;
-                    me.expand_once(false)?;
-                    let next = me.future().text.clone();
-                    lex_string_to_stack_tokens(
-                        contextual_dots_for(&next),
-                        &me.allocation_budget,
-                    )
-                },
-            ),
+            MacroDefinition::Function(|me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
+                let _guard = me
+                    .depth_budget
+                    .enter()
+                    .map_err(|_| ParseError::recursion_limit_exceeded())?;
+                me.expand_once(false)?;
+                let next = me.future().text.clone();
+                lex_string_to_stack_tokens(contextual_dots_for(&next), &me.allocation_budget)
+            }),
         );
 
         // \dotso and \cdots add a thin space before punctuation/right
         // delimiters. \dotsc intentionally excludes a following comma.
         map.insert(
             "\\dotso",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let next = me.future().text.clone();
-                    let text = if dotso_space_after(&next) {
-                        "\\ldots\\,"
-                    } else {
-                        "\\ldots"
-                    };
-                    lex_string_to_stack_tokens(text, &me.allocation_budget)
-                },
-            ),
+            MacroDefinition::Function(|me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
+                let next = me.future().text.clone();
+                let text = if dotso_space_after(&next) {
+                    "\\ldots\\,"
+                } else {
+                    "\\ldots"
+                };
+                lex_string_to_stack_tokens(text, &me.allocation_budget)
+            }),
         );
 
         map.insert(
             "\\dotsc",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let next = me.future().text.clone();
-                    let text = if dotsc_space_after(&next) {
-                        "\\ldots\\,"
-                    } else {
-                        "\\ldots"
-                    };
-                    lex_string_to_stack_tokens(text, &me.allocation_budget)
-                },
-            ),
+            MacroDefinition::Function(|me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
+                let next = me.future().text.clone();
+                let text = if dotsc_space_after(&next) {
+                    "\\ldots\\,"
+                } else {
+                    "\\ldots"
+                };
+                lex_string_to_stack_tokens(text, &me.allocation_budget)
+            }),
         );
 
         map.insert(
             "\\cdots",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let next = me.future().text.clone();
-                    let text = if dotso_space_after(&next) {
-                        "\\@cdots\\,"
-                    } else {
-                        "\\@cdots"
-                    };
-                    lex_string_to_stack_tokens(text, &me.allocation_budget)
-                },
-            ),
+            MacroDefinition::Function(|me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
+                let next = me.future().text.clone();
+                let text = if dotso_space_after(&next) {
+                    "\\@cdots\\,"
+                } else {
+                    "\\@cdots"
+                };
+                lex_string_to_stack_tokens(text, &me.allocation_budget)
+            }),
         );
 
         map.insert(
@@ -456,4 +445,5 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             MacroDefinition::Function(|me| me.expand_braket(true)),
         );
         map
-    });
+    },
+);

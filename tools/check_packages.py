@@ -15,9 +15,10 @@ def check_contents(packages):
     for name, path in packages.items():
         if (path / "LICENSE").read_bytes() != license_text:
             raise SystemExit(f"Incorrect license in {name}")
-    for name in ["helixlang-math", "helixtex"]:
+    sources = {"helixlang-math": ROOT / "crates/helixlang-math", "helixtex": ROOT / "vendor/helixtex"}
+    for name in sources:
         for license in ["LICENSE-KaTeX", "LICENSE-RaTeX", "NOTICE"]:
-            if (packages[name] / license).read_bytes() != (ROOT / "crates" / name / license).read_bytes():
+            if (packages[name] / license).read_bytes() != (sources[name] / license).read_bytes():
                 raise SystemExit(f"Incorrect {license} in {name}")
     fonts = packages["helixlang-math"] / "fonts"
     for name, file in [
@@ -25,7 +26,7 @@ def check_contents(packages):
         ("helixlang-math", "fonts/OFL.txt"),
         ("helixlang-math", "fonts/FONT_NOTICE.txt"),
     ]:
-        if (packages[name] / file).read_bytes() != (ROOT / "crates" / name / file).read_bytes():
+        if (packages[name] / file).read_bytes() != (sources[name] / file).read_bytes():
             raise SystemExit(f"Incorrect {file} in {name}")
     if len(list(fonts.glob("*.ttf"))) != 20:
         raise SystemExit("Expected 20 embedded math fonts")
