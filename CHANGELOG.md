@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Build the [HXS front end](docs/design/29-frontend-boundary.md) independently
+  of `helixlang-figure`. Share linear axis calculations through
+  `helixlang-geometry` and preserve existing axis and binding APIs.
+
 - Share [text placement](docs/design/28-text-placement.md) across bounds,
   SVG, PDF and PNG. Keep long monospace runs aligned at the last glyph.
   Skip zero-size text in hand-built PNG and terminal drawings.

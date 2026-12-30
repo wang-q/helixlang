@@ -232,7 +232,7 @@ $ python3 tools/check_packages.py
 [解包检查](../../tools/check_packages.py)把八个 `.crate` 解到临时目录。尚未发布的内部依赖用 Cargo 的
 `patch.crates-io` 指向同一轮解出的目录。只在临时锁文件中删掉这些依赖的注册表来源和校验和，逐包运行
 `cargo test --locked --offline`。发布时先发 `helixlang-ir`，等注册表能解析后再发
-`helixlang-geometry` 和 `helixlang-math`。几何包可用后发 `helixlang-figure` 和 `helixlang-render`，接着依次发 `helixlang-syntax`、`helixlang-engine`，最后发 `helixlang`。发布后用只依赖注册表的调用项目再核对一次。
+`helixlang-geometry` 和 `helixlang-math`。几何包可用后，`helixlang-figure`、`helixlang-syntax` 和 `helixlang-render` 可分别发布。整图、语法和公式排版包可用后发 `helixlang-engine`，最后发 `helixlang`。发布后用只依赖注册表的调用项目再核对一次。
 
 ## 推送与发布后核对
 

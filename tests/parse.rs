@@ -1753,3 +1753,11 @@ fn coverage_vars() -> Vars {
 
 #[path = "parse/manual.rs"]
 mod manual;
+
+#[test]
+fn execution_borrows_the_compiled_figure_bindings() {
+    let run = helixlang::execute("42 as @answer; @answer").unwrap();
+    assert!(std::ptr::eq(run.bindings(), &run.figure.bindings));
+    assert_eq!(run.figure.number("answer"), Some(42.));
+    assert_eq!(run.result.as_ref(), run.bindings().get("answer"));
+}

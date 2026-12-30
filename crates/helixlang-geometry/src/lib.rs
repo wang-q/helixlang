@@ -1,4 +1,5 @@
 //! Geometry and measurement of resolved drawing instructions.
+pub mod axis;
 pub mod bounds;
 pub mod geom;
 pub mod palette;

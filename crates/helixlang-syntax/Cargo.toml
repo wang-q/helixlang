@@ -13,7 +13,8 @@ repository.workspace = true
 test-support = []
 
 [dependencies]
-helixlang-figure.workspace = true
+helixlang-geometry.workspace = true
+helixlang-ir.workspace = true
 helixexpr.workspace = true
 [package.metadata.release]
 # Only the root package owns the release tag, changelog and host lock file.

@@ -457,7 +457,8 @@ name = "helixlang-syntax"
 version = "0.4.1"
 dependencies = [
  "helixexpr",
- "helixlang-figure",
+ "helixlang-geometry",
+ "helixlang-ir",
 ]
 
 [[package]]

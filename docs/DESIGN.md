@@ -300,6 +300,8 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 
 [绘制包](../crates/helixlang-ir/)定义 `Item`、样式、字体和公式指令，只依赖 `ttf-parser`。
 [正文定位](design/28-text-placement.md)按当前图元和字体计算字盒与字距，量墨迹和画轮廓时再逐字取点。
+[语法包](design/29-frontend-boundary.md)直接从绘制包取得字体和图元类型，从几何包取得路径算法和[线性轴的刻度步长](../crates/helixlang-geometry/src/axis.rs)。
+编译器将语法包给出的顶层绑定移入整图，`Execution::bindings()` 借用整图中的绑定。
 [整图包](../crates/helixlang-figure/)用 `Figure` 保存图元、名称、表达式绑定和画布范围。
 整图包的 `src/geometry/` 放形状和锚点，`src/text/` 负责富文本并转出字体接口。
 [几何包](../crates/helixlang-geometry/)的 `src/geom/` 放路径算法，`src/path/` 计算箭头与路径记号的尺寸和位置。

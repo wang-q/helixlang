@@ -72,7 +72,7 @@ figure = geometry | {"helixlang-figure"}
 math_syntax = {"helixtex"}
 for package, siblings in [
     ("helixlang-engine", figure | math_syntax | {"helixlang-math", "helixlang-syntax"}),
-    ("helixlang-syntax", figure),
+    ("helixlang-syntax", geometry),
     ("helixlang-math", ir),
     ("helixlang-figure", geometry),
     ("helixlang-geometry", ir),
