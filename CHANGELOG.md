@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Keep [line tables](docs/maintenance/README.md#测试构建的磁盘占用) in local test
+  builds for backtraces. Share a temporary build directory across package
+  tests and remove it when the check exits.
+
 - Document the [workspace architecture](docs/ARCHITECTURE.md) and add it to the handbook.
 
 - Reuse [validated drawing bounds](docs/ARCHITECTURE.md#正文与画框)

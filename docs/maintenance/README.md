@@ -117,6 +117,28 @@ Cargo 会为每个集成测试目标单独链接可执行文件。按[现有分�
 用 `cargo test --locked --no-run` 量首次构建，再分别修改一个测试模块和一处库实现，量增量构建。
 最后单独记录已有可执行文件时的全量测试时间。
 
+### 测试构建的磁盘占用
+
+[工作区](../../Cargo.toml)的 `[profile.test]` 用 `debug = "line-tables-only"` 保留调用栈的文件名与行号。
+需要在调试器中查看局部变量时，用 `CARGO_PROFILE_TEST_DEBUG=2 cargo test --locked --test topics` 单独构建目标。
+普通 `cargo build` 仍使用开发配置。[构建工作流](../../.github/workflows/build.yml)通过环境变量关闭调试信息和增量编译。
+
+以下读数来自 Linux x86_64、Cargo 1.100.1 和 `fb412d9e` 的独立副本。分别设置 `CARGO_PROFILE_TEST_DEBUG`，
+各用空的 `CARGO_TARGET_DIR` 运行 `cargo test --locked --workspace --no-run --message-format=json`。
+按 Cargo 报告的 `executable` 路径统计 91 个集成测试程序，跨包同名的程序分开计数。目录占用由 `du` 量得，
+包括依赖和增量缓存。再给 `library/plot.hxs` 末尾加一个空行，重复同一命令。各时间为单次读数。
+
+| 调试信息 | 测试程序合计 | 首次构建目录 | 首次构建 | 改内置库后重建 |
+| --- | ---: | ---: | ---: | ---: |
+| `2` | 12.56 GiB | 15.92 GiB | 25.57 秒 | 10.55 秒 |
+| `line-tables-only` | 5.04 GiB | 6.75 GiB | 15.54 秒 | 5.20 秒 |
+| `0` | 2.34 GiB | 3.49 GiB | 14.08 秒 | 4.25 秒 |
+
+在副本的 `tests/topics.rs` 里加入失败断言，设 `RUST_BACKTRACE=1`。三组都报告断言位置，
+前两组还在调用栈中给出测试函数的行号。三组原样重跑时都没有重新编译目标。
+切换特性、调试配置或更改包之间的依赖后，同一测试可以留下多份可执行文件。
+独立对照实验用临时构建目录，记录结果后一起清理。不要把整个 `target/` 的累计用量当作一次构建的占用。
+
 ### 按能力查测试
 
 | 要核对的内容 | 测试入口 |
@@ -188,7 +210,7 @@ $ cargo test --locked --workspace --no-default-features --features png
 在三种特性配置下，用 `-- --list` 和 `-- --ignored --list` 对齐原目标名、函数名与忽略状态。
 每种配置的 88 项用例均相同，无忽略项，默认线程数和单线程下均通过。
 
-在 Linux x86_64、Ryzen 9 7945HX、Rust 1.100.1 下，各用独立的 `CARGO_TARGET_DIR` 和默认调试配置。
+在 Linux x86_64、Ryzen 9 7945HX、Rust 1.100.1 下，各用独立的 `CARGO_TARGET_DIR` 和当时的完整调试信息（`debug = 2`）。
 首次 `cargo test --locked --no-run` 分别用时 41.67 和 54.79 秒。按 Cargo 报告的集成测试程序累计文件长度，
 合并后从 192 个程序的 33.27 GiB 降至 187 个的 32.38 GiB。以下五轮交替先测原布局和合并布局。
 时间单位为秒，括号内列最小值和最大值。每轮先算合并用时减去原用时，再取五个差值的中位数。
@@ -241,7 +263,9 @@ $ cargo package --workspace --locked
 $ python3 tools/check_packages.py
 ```
 
-[解包检查](../../tools/check_packages.py)把八个 `.crate` 解到临时目录。尚未发布的内部依赖用 Cargo 的
+[解包检查](../../tools/check_packages.py)把八个 `.crate` 解到临时目录。
+每次解包的源码路径不同。同一轮的八个包在 Cargo 目标目录下共用一个临时构建目录，
+检查结束或测试报错时都由脚本清理。尚未发布的内部依赖用 Cargo 的
 `patch.crates-io` 指向同一轮解出的目录。只在临时锁文件中删掉这些依赖的注册表来源和校验和，逐包运行
 `cargo test --locked --offline`。发布时先发 `helixlang-ir`，等注册表能解析后再发
 `helixlang-geometry` 和 `helixlang-math`。几何包可用后，`helixlang-figure`、`helixlang-syntax` 和 `helixlang-render` 可分别发布。整图、语法和公式排版包可用后发 `helixlang-engine`，最后发 `helixlang`。发布后用只依赖注册表的调用项目再核对一次。

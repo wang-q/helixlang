@@ -74,8 +74,10 @@ def main():
                 archive.extractall(tmp, filter="data")
             packages[package["name"]] = Path(tmp) / stem
         check_contents(packages)
-        for path in packages.values():
-            test_archive(path, packages, target / "package-tests")
+        # Each extraction has new source paths. Share artifacts only within this run.
+        with tempfile.TemporaryDirectory(dir=target, prefix="package-tests-") as build:
+            for path in packages.values():
+                test_archive(path, packages, Path(build))
 
 
 if __name__ == "__main__":

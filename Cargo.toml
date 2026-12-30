@@ -55,6 +55,10 @@ required-features = ["png"]
 name = "scatter_tsv"
 required-features = ["png"]
 
+# Keep source locations in test backtraces without full per-binary debug data.
+[profile.test]
+debug = "line-tables-only"
+
 [workspace]
 members = ["crates/helixlang-ir", "crates/helixlang-geometry", "crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
 default-members = [".", "crates/helixlang-ir", "crates/helixlang-geometry", "crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
