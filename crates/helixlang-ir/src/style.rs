@@ -603,7 +603,7 @@ impl Style {
 
     /// Width of the outer pass. Arrow dimensions still use this width when
     /// the path has no stroke ink.
-    pub(crate) fn outer_width(&self) -> f32 {
+    pub fn outer_width(&self) -> f32 {
         match self.double {
             None => self.width,
             Some(_) => 2.0 * self.width + self.core.unwrap_or(self.width),

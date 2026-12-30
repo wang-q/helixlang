@@ -4,7 +4,7 @@ use crate::{
     node::{Glyph, Mode, Node},
     typeset,
 };
-use helixlang_figure::ir::{MathPart, MathStyle, Rgba};
+use helixlang_ir::{MathPart, MathStyle, Rgba};
 
 #[test]
 fn a_fraction_can_be_laid_out_without_source_text() {

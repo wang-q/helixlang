@@ -7,6 +7,7 @@ use crate::ir::{
     Arrow, Heads, MAX_TIPS, P, Rgba, Style, Tip, TipFill, TipKind, TipMode,
 };
 use crate::units::PT;
+pub use helixlang_ir::OutlineCommand as Cmd;
 
 /// The path a spec is read against: how wide its stroke is, and how wide a
 /// doubled stroke covers.
@@ -637,22 +638,6 @@ fn apply(mut tip: Tip, o: TipSpec, f: Frame) -> Result<Tip, String> {
         return Err("Arrow length, width and line width cannot be negative".into());
     }
     Ok(tip)
-}
-
-/// One command of a tip's outline, in the tip's own frame.
-///
-/// The frame has its origin at the tip, the line running along `−x` behind it
-/// and `+y` across to its left. The writer only places it; the shape is here.
-#[derive(Clone, Copy, Debug)]
-pub enum Cmd {
-    /// Start a new piece.
-    Move(crate::ir::P),
-    /// Straight on.
-    Line(crate::ir::P),
-    /// Cubic Bézier.
-    Curve(crate::ir::P, crate::ir::P, crate::ir::P),
-    /// Back to where the piece started.
-    Close,
 }
 
 /// The strip a cap reaches behind its own body, to cover the stroke's own cap.

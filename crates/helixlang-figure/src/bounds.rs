@@ -398,7 +398,7 @@ pub fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             // outside that advance also need room on the output page.
             let (Ok(file), Ok(metrics)) = (
                 font::outline_font(*face, font, *cut),
-                font::svg_font(*face, font, *cut),
+                font::metrics_font(*face, font, *cut),
             ) else {
                 return Some(ink);
             };

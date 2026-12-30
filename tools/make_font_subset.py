@@ -42,7 +42,7 @@ from fontTools import subset
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[1]
-FONT_DIR = ROOT / "crates/helixlang-figure/assets/fonts"
+FONT_DIR = ROOT / "crates/helixlang-ir/assets/fonts"
 CACHE_DIR = ROOT / "out" / "fonts"
 WINDOWS_FONTS = Path(r"C:\Windows\Fonts")
 

@@ -10,6 +10,7 @@
 //! nothing here knows about the flip.
 
 pub mod meet;
+pub use helixlang_ir::{ARROW_HEAD_HALF, head_len};
 
 use crate::ir::{Item, P, Seg as IrSeg};
 
@@ -24,22 +25,6 @@ const EASE_STEPS: usize = 48;
 /// to read the heading of the term that carries it. Only a direction is wanted;
 /// the step never enters length or position.
 const CUBIC_PROBE: f32 = 0.01;
-
-/// Half the width of the default head, as a fraction of its length.
-///
-/// A head shape has two numbers, this one and [`head_len`], and since every
-/// named tip is sized by its library declaration they now belong to the one
-/// head that has no name: `arrow="end"`, made by [`crate::ir::Tip::head`]. The
-/// `0.42` was chosen when the first renderer was written — the one looked at
-/// most often — not a number a spec dictates.
-pub const ARROW_HEAD_HALF: f32 = 0.42;
-
-/// How long the default head is on a stroke of this width: `6 + 2·width`, a
-/// little longer than the stroke is wide so the head still reads on a thick
-/// line.
-pub fn head_len(width: f32) -> f32 {
-    6.0 + 2.0 * width
-}
 
 /// One segment of a path, in source coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]

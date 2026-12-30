@@ -9,7 +9,7 @@
 ## 包之间传什么
 
 按 [RaTeX 的源码目录][upstream]区分词法、语法、字形度量、排版和绘制。
-HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、整图写出端和宿主接口。
+HelixLang 已有[图元类型](../../crates/helixlang-ir/src/math.rs)、整图写出端和宿主接口。
 公式只需给出一块内容的尺寸、绘制部件和 SVG 片段。词法与语法一起测试，度量与排版一起测试。
 
 下表只列工作区五个包与外部解析包 HelixTeX 之间的直接依赖。

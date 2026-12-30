@@ -1,7 +1,7 @@
 # Test fonts
 
 `cff-subset.otf` is Source Han Sans SC Regular (Adobe, SIL Open Font
-License 1.1; the licence text is `crates/helixlang-figure/assets/fonts/OFL-Noto.txt`), cut to the
+License 1.1; the licence text is `crates/helixlang-ir/assets/fonts/OFL-Noto.txt`), cut to the
 letters `H`, `e`, `l` and `o` with:
 
 ```console

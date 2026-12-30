@@ -9,16 +9,16 @@ NAME = "MATH-LICENSES.txt"
 
 def notices():
     math = ROOT / "crates/helixlang-math"
-    figure = ROOT / "crates/helixlang-figure"
+    ir = ROOT / "crates/helixlang-ir"
     metadata = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--locked", "--format-version", "1"], cwd=ROOT,
     ))
     syntax, = (Path(p["manifest_path"]).parent for p in metadata["packages"] if p["name"] == "helixtex")
     paths = [
-        ROOT / "NOTICE", figure / "NOTICE", math / "NOTICE",
+        ROOT / "NOTICE", ir / "NOTICE", math / "NOTICE",
         syntax / "NOTICE", math / "LICENSE-RaTeX",
         math / "LICENSE-KaTeX", syntax / "LICENSE-Unicode",
-        figure / "fonts/FONT_NOTICE.txt", figure / "fonts/OFL.txt",
+        ir / "fonts/FONT_NOTICE.txt", ir / "fonts/OFL.txt",
     ]
     return b"\n".join(path.read_bytes() for path in paths)
 

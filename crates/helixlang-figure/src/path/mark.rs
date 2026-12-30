@@ -4,9 +4,10 @@
 //! and emitted as ordinary IR items, so neither SVG nor PDF needs a new branch.
 
 use crate::geom::{self, Path};
-use crate::ir::{Item, P, Paint, Rgba, Seg, Style, Subpath};
+use crate::ir::{Item, P, Paint, Rgba, Style};
 use crate::palette;
 use crate::tips::Cmd;
+use helixlang_ir::MarkerOutline as Prepared;
 
 /// Which point of the mark sits on the path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -282,18 +283,6 @@ pub fn at_point(
     (prepared.at(hit.p), prepared.lx, prepared.ax)
 }
 
-/// One local outline and frame shared by all centers in a scatter run.
-#[derive(Clone, Debug)]
-pub(crate) struct Prepared {
-    cmds: Vec<Cmd>,
-    style: Style,
-    lx: f32,
-    ax: f32,
-    slant: f32,
-    ex: (f32, f32),
-    ey: (f32, f32),
-}
-
 pub(crate) fn prepare(
     spec: &Spec,
     style: &Style,
@@ -355,59 +344,6 @@ pub(crate) fn prepare(
         slant: spec.slant,
         ex,
         ey,
-    }
-}
-
-impl Prepared {
-    pub(crate) fn at(&self, center: P) -> Item {
-        let (ax, ex, ey) = (self.ax, self.ex, self.ey);
-        let map = |p: P| {
-            let (mut x, y) = (p.x, p.y);
-            x += self.slant * y;
-            P::new(
-                center.x + (x - ax) * ex.0 + y * ey.0,
-                center.y + (x - ax) * ex.1 + y * ey.1,
-            )
-        };
-        let mut subpaths: Vec<Subpath> = Vec::new();
-        let mut cur: Option<Subpath> = None;
-        for &cmd in &self.cmds {
-            match cmd {
-                Cmd::Move(p) => {
-                    if let Some(done) = cur.take() {
-                        subpaths.push(done);
-                    }
-                    cur = Some(Subpath::new(map(p), Vec::new(), false));
-                }
-                Cmd::Line(p) => {
-                    if let Some(path) = cur.as_mut() {
-                        path.segs.push(Seg::Line(map(p)));
-                    }
-                }
-                Cmd::Curve(a, b, p) => {
-                    if let Some(path) = cur.as_mut() {
-                        path.segs.push(Seg::Curve {
-                            c1: map(a),
-                            c2: map(b),
-                            to: map(p),
-                        });
-                    }
-                }
-                Cmd::Close => {
-                    if let Some(path) = cur.as_mut() {
-                        path.closed = true;
-                    }
-                }
-            }
-        }
-        if let Some(done) = cur {
-            subpaths.push(done);
-        }
-
-        Item::Path {
-            subpaths,
-            style: self.style,
-        }
     }
 }
 

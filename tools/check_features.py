@@ -17,8 +17,9 @@ def dependencies(options):
     packages = [line.split() for line in tree.splitlines() if line.strip()]
     names = {p[0] for p in packages}
     expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
-    if ("helixexpr" not in names and "helixtex" not in options) or "helixtsv" in names:
-        raise SystemExit(f"Expected HelixExpr without helixtsv for {options}")
+    standalone = any(p in options for p in ("helixtex", "helixlang-ir", "helixlang-math"))
+    if ("helixexpr" in names) == standalone or "helixtsv" in names:
+        raise SystemExit(f"Unexpected expression or TSV dependencies for {options}")
     if "test-support" in tree:
         raise SystemExit(f"Compiler test fixtures enabled for {options}")
     return names
@@ -52,6 +53,7 @@ for options, cli, raster in [
         subprocess.run(["cargo", "check", "--locked", "--tests", *options], check=True)
     names = dependencies(options)
     for package, expected in [("helixlang-engine", True), ("helixlang-figure", True),
+                              ("helixlang-ir", True),
                               ("helixlang-syntax", True), ("helixlang-math", True),
                               ("helixtex", True),
                               ("clap", cli), ("terminal_size", cli), ("tiny-skia", raster),
@@ -61,13 +63,15 @@ for options, cli, raster in [
             raise SystemExit(f"{problem} dependency {package} for {options}")
 
 writers = {"helixlang", "clap", "terminal_size", "tiny-skia", "pdf-writer", "subsetter"}
-figure = {"helixlang-figure"}
+ir = {"helixlang-ir"}
+figure = ir | {"helixlang-figure"}
 math_syntax = {"helixtex"}
 for package, siblings in [
     ("helixlang-engine", figure | math_syntax | {"helixlang-math", "helixlang-syntax"}),
     ("helixlang-syntax", figure),
-    ("helixlang-math", figure),
-    ("helixlang-figure", set()),
+    ("helixlang-math", ir),
+    ("helixlang-figure", ir),
+    ("helixlang-ir", set()),
     ("helixtex", set()),
 ]:
     names = dependencies(["-p", package])
@@ -77,6 +81,8 @@ for package, siblings in [
     unexpected = names & writers
     if package != "helixlang-engine":
         unexpected.update(names & {"kurbo", "linesweeper"})
+    if package == "helixlang-ir":
+        unexpected.update(names - {package, "ttf-parser"})
     if package == "helixtex":
         unexpected.update(names - {package})
     if unexpected:

@@ -182,10 +182,10 @@ impl Canvas<'_> {
                     rotate,
                     text_length,
                 } => {
-                    let metrics = fonts::svg_font(*face, font, *cut)
-                        .map_err(|e| e.replace("SVG writer", "PNG writer"))?;
+                    let metrics = fonts::metrics_font(*face, font, *cut)
+                        .map_err(|e| format!("PNG writer: {e}"))?;
                     let file = fonts::outline_font(*face, font, *cut)
-                        .map_err(|e| e.replace("SVG writer", "PNG writer"))?;
+                        .map_err(|e| format!("PNG writer: {e}"))?;
                     let natural = face.width(font, *cut, text, *size);
                     let n = text.chars().count();
                     let target = text_length.filter(|_| n > 1);

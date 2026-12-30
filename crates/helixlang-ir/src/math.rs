@@ -68,7 +68,7 @@ pub enum PathCmd {
 ///
 /// This is deliberately **not** a general path type: it is the closed set of
 /// things a formula is made of. Anything else the typesetter produces is a
-/// reason to extend this enum, not to widen [`Item`](crate::ir::Item).
+/// reason to extend this enum, not to widen [`Item`](crate::Item).
 #[derive(Clone, Debug)]
 pub enum MathPart {
     /// One glyph, placed by its own baseline origin.

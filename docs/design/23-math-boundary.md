@@ -39,15 +39,15 @@ engine 负责把 TeX 解析树转换为排版节点，math 只接收节点。直
 
 ### 这些重叠应怎样处理
 
-- 排版和图元共用 [Rgba](../../crates/helixlang-figure/src/ir/style.rs)，四个通道都用单精度。
+- 排版和图元共用 [Rgba](../../crates/helixlang-ir/src/style.rs)，四个通道都用单精度。
   各格式保留自己的透明度写法和舍入规则。
-- [DisplayItem](../../crates/helixlang-figure/src/ir/formula.rs) 和 [MathPart](../../crates/helixlang-figure/src/ir/math.rs)
+- [DisplayItem](../../crates/helixlang-ir/src/formula.rs) 和 [MathPart](../../crates/helixlang-ir/src/math.rs)
   都有字形、横线、矩形和路径，但坐标方向、原点和数值精度不同。应先确定哪份数据足以生成全部输出，
   再决定哪种表示只作为兼容接口。下文的[双精度对照](#从同一次排版生成两种结果)检验了其中一条转换方向。
 - [排版节点](../../crates/helixlang-math/src/node.rs)已解析字形变体，可以直接构造。
   [转换入口](../../crates/helixlang-engine/src/math.rs)还要消除解析控制节点并处理别名。
   合并两棵树以前，至少要证明不需要源码的调用方仍能构造分式和上下标，也不会把解析专用节点交给布局算法。
-- [通用路径](../../crates/helixlang-figure/src/ir/geometry.rs)的 `Seg` 只有直线段和三次曲线段。
+- [通用路径](../../crates/helixlang-ir/src/geometry.rs)的 `Seg` 只有直线段和三次曲线段。
   公式轮廓还有二次曲线、移笔和闭合指令。统一路径前要说明轮廓分段和闭合信息在哪里保存，
   并核对转换后的坐标精度。类型名称相似不足以决定合并。
 
@@ -92,7 +92,7 @@ C 和 D 的共享包也要重划范围。比如 SVG 位图回退移走后，math
 | [helixlang](../../src/lib.rs) | engine、figure、helixexpr | 转出公开接口，按图元写出各种格式 |
 
 单看一条 `draw math`，[编译入口](../../crates/helixlang-engine/src/compile/emit/math.rs)先取得公式的尺寸和部件，
-再把它们和源码放进 [`Item::Math`](../../crates/helixlang-figure/src/ir/item.rs)。
+再把它们和源码放进 [`Item::Math`](../../crates/helixlang-ir/src/item.rs)。
 调用时由 engine 进入 math。构建时先有 math，engine 才能使用它。syntax 与 math 互不依赖，
 这只说明两者可以分别构建。HXS 语法处理和公式排版在编译过程中承担不同工作。
 
@@ -113,8 +113,8 @@ B 和 D 将 [math.rs](../../crates/helixlang-engine/src/math.rs) 的非测试部
 转换仍要解析符号别名、选择字形变体并拒绝残留的解析控制节点。换了文件以后，构造第二棵树的工作量没有减少。
 [直接构造分式](../../crates/helixlang-math/src/tests.rs)仍可绕开字符串解析，但编译 B 和 D 的 math 都会构建 HelixTeX。
 
-C 和 D 将 [P](../../crates/helixlang-figure/src/ir/geometry.rs)、[Rgba、mix 和 Anchor](../../crates/helixlang-figure/src/ir/style.rs)、
-[公式图元及其方法](../../crates/helixlang-figure/src/ir/math.rs)和 [Base64](../../crates/helixlang-figure/src/base64.rs)
+C 和 D 将 [P](../../crates/helixlang-ir/src/geometry.rs)、[Rgba、mix 和 Anchor](../../crates/helixlang-ir/src/style.rs)、
+[公式图元及其方法](../../crates/helixlang-ir/src/math.rs)和 [Base64](../../crates/helixlang-figure/src/base64.rs)
 移到 core。figure 和 math 都依赖 core，figure 保留原路径的转出。字体、普通路径、形状、`Item` 和 `Figure` 留在 figure。
 为让原来的调用跨包通过，副本将 `P::is_finite` 和 `MathPart::geometry_is_finite` 改为公开方法。
 Base64 是 [SVG 位图回退](../../src/render/svg/formula.rs)用到的最后一处辅助函数。若将来移走 SVG 写出逻辑，
@@ -246,12 +246,12 @@ let parts = formula.typeset(18.);
 let svg = formula.fragment(18.);
 ```
 
-[部件转换](../../crates/helixlang-figure/src/ir/formula.rs)以列表高度为基线，纵坐标向上。
+[部件转换](../../crates/helixlang-ir/src/formula.rs)以列表高度为基线，纵坐标向上。
 [SVG 片段](../../src/render/svg/formula.rs)保留根盒上升量，纵坐标向下。
 例如把 `x` 的高度和深度都压成零，根盒的上升量为零，可见字形仍有高度。
 [零高度回归测试](../../tests/svg.rs)分别检查这两个量。
 
-[字体表](../../crates/helixlang-figure/src/math_font.rs)将字面、文件名和内嵌字节放在一起维护。
+[字体表](../../crates/helixlang-ir/src/math_font.rs)将字面、文件名和内嵌字节放在一起维护。
 列表保存 `FontId`，输出公开的字形部件时才生成字面字符串。
 SVG 和 PNG 按字面共用首次解析的内嵌字体。PDF 借用文件字节交给 `Font::from_bytes`，
 后者仍为自己持有的字体复制一次。外部调用方仍可通过 `font_bytes` 取得独立副本。

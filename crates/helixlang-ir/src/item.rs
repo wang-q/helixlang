@@ -6,9 +6,9 @@ use crate::font::{Cut, Face};
 /// A scatter series with ordered world-space centers.
 #[derive(Clone, Debug)]
 pub struct Markers {
-    pub(crate) centers: Vec<P>,
-    pub(crate) mark: MarkerKind,
-    pub(crate) raster: Option<MarkerRaster>,
+    centers: Vec<P>,
+    mark: MarkerKind,
+    raster: Option<MarkerRaster>,
 }
 
 /// Sampling request and its source location for the figure's pixel budget.
@@ -20,8 +20,8 @@ pub struct MarkerRaster {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum MarkerKind {
-    Outline(Box<crate::mark::Prepared>),
+pub enum MarkerKind {
+    Outline(Box<crate::MarkerOutline>),
     Circles(Box<Disks>),
 }
 
@@ -52,6 +52,40 @@ impl Disks {
 }
 
 impl Markers {
+    /// Build a batch using a single outline or matching per-center channels.
+    ///
+    /// # Panics
+    /// If a per-center channel has a different length than the center list.
+    pub fn new(centers: Vec<P>, mark: MarkerKind, raster: Option<MarkerRaster>) -> Self {
+        if let MarkerKind::Circles(disks) = &mark {
+            if let Some(radii) = &disks.radii {
+                assert_eq!(radii.len(), centers.len(), "expected one radius per center");
+            }
+            if let Some(colors) = &disks.colors {
+                assert_eq!(colors.len(), centers.len(), "expected one color per center");
+            }
+        }
+        Self {
+            centers,
+            mark,
+            raster,
+        }
+    }
+
+    pub fn kind(&self) -> &MarkerKind {
+        &self.mark
+    }
+
+    pub fn request(&self) -> Option<MarkerRaster> {
+        self.raster
+    }
+
+    pub fn translate(&mut self, delta: P) {
+        for center in &mut self.centers {
+            *center = center.shifted(delta.x, delta.y);
+        }
+    }
+
     /// Requested pixels per logical unit for vector export, if selected.
     pub fn raster_scale(&self) -> Option<u32> {
         self.raster.as_ref().map(|r| r.scale)
@@ -67,7 +101,7 @@ impl Markers {
         (0..self.centers.len()).map(|i| self.at(i))
     }
 
-    pub(crate) fn at(&self, i: usize) -> Item {
+    pub fn at(&self, i: usize) -> Item {
         let p = self.centers[i];
         match &self.mark {
             MarkerKind::Outline(mark) => mark.at(p),
@@ -77,7 +111,7 @@ impl Markers {
 
     // Shared outlines reach their extrema at the extreme centers.
     // Variable radii instead require the edges of every circle.
-    pub(crate) fn extremes(&self) -> Option<[Item; 2]> {
+    pub fn extremes(&self) -> Option<[Item; 2]> {
         let mut bounds = super::Bounds::point(*self.centers.first()?);
         match &self.mark {
             MarkerKind::Outline(mark) => {
@@ -312,7 +346,7 @@ pub enum Item {
 
 impl Item {
     /// Whether every geometric number in this item is finite.
-    pub(crate) fn geometry_is_finite(&self) -> bool {
+    pub fn geometry_is_finite(&self) -> bool {
         let finite = match self {
             Item::Markers(batch) => {
                 batch.centers.iter().all(|p| p.is_finite())

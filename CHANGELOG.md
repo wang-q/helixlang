@@ -2,6 +2,9 @@
 
 ## Unreleased - ReleaseDate
 
+- Extract [drawing instructions and font resources](docs/design/25-drawing-ir.md)
+  into `helixlang-ir`. Math layout now builds without HelixExpr or the
+  figure geometry package. Existing figure and item paths remain available.
 - Render SVG, PDF and PNG from the same [formula IR](docs/design/24-formula-ir.md).
   Writers no longer parse TeX. `Item::Math.parts` now holds `MathLayout`.
   Use `parts.pixels(size)` to iterate pixel geometry. `MathPart::Rule` now

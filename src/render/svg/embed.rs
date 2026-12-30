@@ -17,16 +17,17 @@ impl Fonts {
         cut: Cut,
         text: &str,
     ) -> Result<String, String> {
-        let file = fonts::svg_font(face, font, cut)?;
+        let file = fonts::metrics_font(face, font, cut)
+            .map_err(|e| format!("SVG writer: {e}"))?;
 
-        let bytes = fonts::svg_bytes(face, font, cut);
+        let bytes = fonts::outline_bytes(face, font, cut);
         if !bytes.starts_with(&[0, 1, 0, 0]) && !bytes.starts_with(b"OTTO") {
             return Err(
                 "SVG writer: embedding requires a standalone TTF or OTF file".into(),
             );
         }
         let id = if let Some(i) = self.files.iter().position(|&(f, c)| {
-            (f, c) == (face, cut) || fonts::svg_bytes(f, font, c) == bytes
+            (f, c) == (face, cut) || fonts::outline_bytes(f, font, c) == bytes
         }) {
             i
         } else {
@@ -51,7 +52,7 @@ impl Fonts {
         }
         defs.push_str("<style>\n");
         for (id, (face, cut)) in self.files.into_iter().enumerate() {
-            let bytes = fonts::svg_bytes(face, font, cut);
+            let bytes = fonts::outline_bytes(face, font, cut);
             let mime = if bytes.starts_with(b"OTTO") {
                 "otf"
             } else {

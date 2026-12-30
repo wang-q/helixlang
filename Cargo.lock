@@ -415,6 +415,13 @@ name = "helixlang-figure"
 version = "0.4.1"
 dependencies = [
  "helixexpr",
+ "helixlang-ir",
+]
+
+[[package]]
+name = "helixlang-ir"
+version = "0.4.1"
+dependencies = [
  "ttf-parser",
 ]
 
@@ -422,7 +429,7 @@ dependencies = [
 name = "helixlang-math"
 version = "0.4.1"
 dependencies = [
- "helixlang-figure",
+ "helixlang-ir",
 ]
 
 [[package]]

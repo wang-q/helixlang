@@ -1,42 +1,7 @@
-//! Figure IR: a flat list of items in absolute, y-up logical pixels.
-//!
-//! Everything the renderer and the SVG writer see goes through this module.
-//! Nothing here knows about a renderer, about the DSL, or about LaTeX — a formula carries
-//! all drawing instructions needed by the writers.
-
-/// Drawing text must be representable in XML 1.0, including host-supplied labels.
-pub fn check_text(text: &str) -> Result<(), String> {
-    if let Some(ch) = text.chars().find(|&ch| {
-        !matches!(ch, '\t' | '\n' | '\r' | ' '..='\u{fffd}' | '\u{10000}'..='\u{10ffff}')
-    }) {
-        return Err(format!(
-            "Drawing text cannot contain U+{:04X} (invalid XML character)",
-            ch as u32
-        ));
-    }
-    Ok(())
-}
-
-mod formula;
-pub use formula::{MathDraw, MathLayout, MathPath, Typeset};
-mod geometry;
-mod item;
-mod math;
-mod source;
-pub use source::{PicCall, SourceOrigin};
-mod style;
-mod tips;
-
-pub use geometry::{Bounds, P, Place, Seg, Subpath};
-pub(crate) use item::MarkerKind;
-pub use item::{Disks, Item, MarkerRaster, Markers};
-pub use math::{MathBox, MathPart, MathStyle, PathCmd, math_center};
-pub use style::{
-    Anchor, Cap, Dash, Fading, FillRule, Join, Paint, Rgba, Side, Style, Tile, mix,
-};
-pub use tips::{Arrow, Heads, MAX_TIPS, Tip, TipFill, TipKind, TipMode, Tips};
-
+//! Drawing instructions plus named places and final expression bindings.
 use crate::font::Font;
+use crate::shape::Shape;
+pub use helixlang_ir::*;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -112,16 +77,39 @@ impl Figure {
     }
 }
 
-/// Check coordinates before passing a point to a layout or output transform.
-pub fn point_is_finite(point: P) -> bool {
-    point.is_finite()
+/// What one name in a figure stands for.
+///
+/// A point and a closed shape share a namespace. The reference `"frame"`
+/// selects one object (`docs/HELIXLANG.md` §2.4).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Place {
+    /// A `point`, or the center of a shape asked for by its bare name.
+    Point(P),
+    /// A named shape or group box, reduced to what its anchors need.
+    Shape(Shape),
 }
 
-/// Check the geometry of an item, including nested items.
-pub fn geometry_is_finite(item: &Item) -> bool {
-    item.geometry_is_finite()
+impl Place {
+    /// The point position or shape center. For a shape, `"frame"` and
+    /// `anchor("frame","center")` coincide here. Path endpoints using
+    /// a shape name can still be trimmed to the border.
+    pub fn at(&self) -> P {
+        match self {
+            Place::Point(p) => *p,
+            Place::Shape(s) => s.center,
+        }
+    }
 }
 
-pub fn outer_width(style: &Style) -> f32 {
-    style.outer_width()
+/// Drawing text must be representable in XML 1.0, including host-supplied labels.
+pub fn check_text(text: &str) -> Result<(), String> {
+    if let Some(ch) = text.chars().find(|&ch| {
+        !matches!(ch, '\t' | '\n' | '\r' | ' '..='\u{fffd}' | '\u{10000}'..='\u{10ffff}')
+    }) {
+        return Err(format!(
+            "Drawing text cannot contain U+{:04X} (invalid XML character)",
+            ch as u32
+        ));
+    }
+    Ok(())
 }

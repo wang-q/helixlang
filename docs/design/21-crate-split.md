@@ -61,7 +61,7 @@ helixlang ─────→ helixlang-engine
 | --- | ---: | --- |
 | [语法与输入](../../crates/helixlang-syntax/src/syntax/) | 10,127 | AST、宿主值、HelixExpr 求值、图形构造、导入与源码行 |
 | [编译](../../crates/helixlang-engine/src/compile/) | 19,079 | 声明、收集、生成共用同一个 `Compiler`，其中部分量算只读 IR |
-| [IR](../../crates/helixlang-figure/src/ir/)、[几何](../../crates/helixlang-figure/src/geometry/)、[路径](../../crates/helixlang-figure/src/path/) | 7,269 | 图形、形状锚点、箭头、记号与路径算法彼此引用 |
+| [IR](../../crates/helixlang-ir/src/)、[几何](../../crates/helixlang-figure/src/geometry/)、[路径](../../crates/helixlang-figure/src/path/) | 7,269 | 图形、形状锚点、箭头、记号与路径算法彼此引用 |
 | [文字](../../crates/helixlang-figure/src/text/)与[公式](../../crates/helixlang-math/src/lib.rs) | 1,697 | 字体度量和混排只需字体，公式桥接另用 RaTeX |
 | [写出端](../../src/render/) | 7,283 | SVG、HTML、PDF、PNG、终端共用裁切、字形或位图处理 |
 | [数据](../../crates/helixlang-engine/src/data/)、[树](../../crates/helixlang-engine/src/tree/)、[图表](../../src/chart.rs) | 1,650 | TSV 与宿主值互用，树布局读取 Newick，图表还提供终端方法 |
@@ -89,7 +89,7 @@ helixlang ─────→ helixlang-engine
 ### 图元与量算
 
 [Figure](../../crates/helixlang-figure/src/ir/mod.rs) 保存 `Arc<Font>` 和类型为 `BTreeMap<String, expr::Value>` 的绑定。
-`Place::Shape` 需要形状，散点的 [MarkerKind::Outline](../../crates/helixlang-figure/src/ir/item.rs) 保存 `mark::Prepared`，
+`Place::Shape` 需要形状，散点的 [MarkerKind::Outline](../../crates/helixlang-ir/src/item.rs) 保存 `mark::Prepared`，
 路径算法又要读写 `Item` 和 `Seg`。把 `ir/` 单独搬出去会产生反向依赖。图元包把这些类型和算法放在一起，
 只直接依赖已有的 `helixexpr` 和 `ttf-parser`。先保留 HelixExpr 的现有特性和绑定类型。
 
@@ -102,7 +102,7 @@ helixlang ─────→ helixlang-engine
 3. [散点组装](../../crates/helixlang-engine/src/compile/emit/chart.rs)需要构造 `Markers`，
    [面板平移](../../crates/helixlang-engine/src/compile/emit/groups/panels.rs)需要移动所有中心，写出端按原顺序取图元。
    [图元包的散点操作](../../crates/helixlang-figure/src/scatter.rs)封装构造、平移和裁切，`Markers` 的字段留在图元包内。
-   写出端用[字体函数](../../crates/helixlang-figure/src/text/font.rs)读取字体字节与字形轮廓。
+   写出端用[字体函数](../../crates/helixlang-ir/src/font.rs)读取字体字节与字形轮廓。
    跨包共用的函数放在子包中，[根包](../../src/lib.rs)逐项转出原有接口，避免给公开类型增加固有方法。
 
 ### 编译与写出
@@ -310,7 +310,7 @@ resolver = "3"
 
 | 文件 | 归属和验证方法 |
 | --- | --- |
-| [字体](../../crates/helixlang-figure/assets/fonts/) | 十二份子集和四份许可随 [font.rs](../../crates/helixlang-figure/src/text/font.rs) 放进图元包。同步[重切工具](../../tools/make_font_subset.py)与[子集测试](../../tools/test_subset_svg.py)的路径。`faces`、`embed`、`outline`、`pdf` 从同一份内置字节取字体，需要文件名的 CLI 用例把字节写入测试临时目录 |
+| [字体](../../crates/helixlang-ir/assets/fonts/) | 十二份子集和四份许可随 [font.rs](../../crates/helixlang-ir/src/font.rs) 放进图元包。同步[重切工具](../../tools/make_font_subset.py)与[子集测试](../../tools/test_subset_svg.py)的路径。`faces`、`embed`、`outline`、`pdf` 从同一份内置字节取字体，需要文件名的 CLI 用例把字节写入测试临时目录 |
 | [内置图稿](../../crates/helixlang-syntax/library/) | 25 份源码和 `include_str!` 一起放进编译包。[磁盘对照](../../crates/helixlang-syntax/src/syntax/parse/bundled.rs)逐份检查嵌入内容、相对导入和初始化次数。[standard_library](../../tests/standard_library.rs)、[marks_library](../../tests/marks_library.rs) 和 [cli](../../tests/cli.rs) 从编译包取内置源码 |
 | [解析与手册对照](../../tests/parse/manual.rs) | 13 处嵌入手册或图稿的引用都留在根包。[导入单元测试](../../crates/helixlang-syntax/src/syntax/parse/libraries.rs)检查图元，[根包测试](../../tests/imports.rs)比较 SVG |
 | [化学式实验](../../crates/helixlang-engine/src/chemistry.rs) | 私有解析树和 RaTeX 对照留在编译包单元测试。[根包](../../tests/chemistry.rs)用同一组图稿的 HXS 文本核对 SVG、PDF、PNG |

@@ -9,11 +9,11 @@ pub fn circles(
     disks: Box<Disks>,
     raster: Option<MarkerRaster>,
 ) -> Item {
-    Item::Markers(Box::new(Markers {
+    Item::Markers(Box::new(Markers::new(
         centers,
+        MarkerKind::Circles(disks),
         raster,
-        mark: MarkerKind::Circles(disks),
-    }))
+    )))
 }
 
 pub fn outline(
@@ -24,21 +24,19 @@ pub fn outline(
     raster: Option<MarkerRaster>,
 ) -> Item {
     let mark = mark::prepare(spec, style, direction, 1.);
-    Item::Markers(Box::new(Markers {
+    Item::Markers(Box::new(Markers::new(
         centers,
+        MarkerKind::Outline(Box::new(mark)),
         raster,
-        mark: MarkerKind::Outline(Box::new(mark)),
-    }))
+    )))
 }
 
 pub fn translate(batch: &mut Markers, delta: P) {
-    for center in &mut batch.centers {
-        *center = center.shifted(delta.x, delta.y);
-    }
+    batch.translate(delta)
 }
 
 pub fn request(batch: &Markers) -> Option<MarkerRaster> {
-    batch.raster
+    batch.request()
 }
 
 /// A conservative envelope only. The renderer still applies the actual clip.
@@ -85,7 +83,7 @@ impl ClipBounds {
         font: &Font,
     ) -> impl Iterator<Item = (usize, Option<Bounds>)> {
         // One measurement for all copies of the same transformed outline.
-        let outline = match (&batch.mark, self.0) {
+        let outline = match (batch.kind(), self.0) {
             (MarkerKind::Outline(mark), Some(_)) => {
                 crate::bounds::item_bounds(&mark.at(P::new(0., 0.)), font)
             }
@@ -99,7 +97,7 @@ impl ClipBounds {
                 let Some(view) = self.0 else {
                     return Some((i, None));
                 };
-                let bounds = match &batch.mark {
+                let bounds = match batch.kind() {
                     MarkerKind::Outline(_) => outline.map(|b| Bounds {
                         min: P::new(p.x + b.min.x, p.y + b.min.y),
                         max: P::new(p.x + b.max.x, p.y + b.max.y),

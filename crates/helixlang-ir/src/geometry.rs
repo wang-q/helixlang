@@ -1,6 +1,4 @@
-//! Positions, bounds, named places and subpaths.
-
-use crate::shape::Shape;
+//! Positions, bounds and subpaths.
 
 /// A point in logical pixels, y up.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -22,7 +20,7 @@ impl P {
         Self::new(self.x + dx, self.y + dy)
     }
 
-    pub(crate) fn is_finite(self) -> bool {
+    pub fn is_finite(self) -> bool {
         self.x.is_finite() && self.y.is_finite()
     }
 }
@@ -87,31 +85,7 @@ impl Bounds {
     }
 }
 
-/// What one name in a figure stands for.
-///
-/// A point and a closed shape share a namespace. The reference `"frame"`
-/// selects one object (`docs/HELIXLANG.md` §2.4).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Place {
-    /// A `point`, or the center of a shape asked for by its bare name.
-    Point(P),
-    /// A named shape or group box, reduced to what its anchors need.
-    Shape(Shape),
-}
-
-impl Place {
-    /// The point position or shape center. For a shape, `"frame"` and
-    /// `anchor("frame","center")` coincide here. Path endpoints using
-    /// a shape name can still be trimmed to the border.
-    pub fn at(&self) -> P {
-        match self {
-            Place::Point(p) => *p,
-            Place::Shape(s) => s.center,
-        }
-    }
-}
-
-/// One piece of an [`Item::Path`](crate::ir::Item::Path), after its start point.
+/// One piece of an [`Item::Path`](crate::Item::Path), after its start point.
 ///
 /// Deliberately two kinds and no arc: a rounded corner is a cubic with the
 /// classic handle (`κ = 4/3·tan π/8`), which is what TikZ draws too, and an arc
@@ -132,7 +106,7 @@ pub enum Seg {
     },
 }
 
-/// One continuous run of an [`Item::Path`](crate::ir::Item::Path).
+/// One continuous run of an [`Item::Path`](crate::Item::Path).
 ///
 /// A path of one subpath is a stroke from its start to its last point. Two or
 /// more are the pieces of one stroke that do not touch: the pen lifts between

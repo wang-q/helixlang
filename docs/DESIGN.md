@@ -195,7 +195,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 箭头的前沿、轮廓顶点和描边末端可能互不重合。PGF 分别登记各端的位置（`pgfcorearrows.code.tex:62–85`），
 CeTZ 也分开计算记号的放置与路径裁短（`src/mark.typ:321–322`）。
-[`Tip::lead`](../crates/helixlang-figure/src/ir/tips.rs) 量从轮廓的定位点到笔画最前端的距离。`Tip::shorten` 在前伸量上加下表的回退量，负的附加量按零计。
+[`Tip::lead`](../crates/helixlang-ir/src/tips.rs) 量从轮廓的定位点到笔画最前端的距离。`Tip::shorten` 在前伸量上加下表的回退量，负的附加量按零计。
 
 记路径线宽为 w、箭头的轮廓长为 L、宽为 B、内缩量为 i、自身笔宽为 p。
 斜接量为 `m(x) = p·√(1 + 4(x/B)²) / 2`，宽度为零时取零。内凹处用 `y = m(i)`。
@@ -260,7 +260,7 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 
 ## 源码的分工
 
-[Cargo 工作区](design/21-crate-split.md)中，根包和编译包共用图元包定义的 `Figure`。
+[Cargo 工作区](design/25-drawing-ir.md)中，根包和编译包共用整图包定义的 `Figure`。
 [根包](../src/lib.rs)保留 `helixlang::parse`、`helixlang::geom`、`helixlang::svg` 等公开路径。
 [编译入口](../src/compile/mod.rs)把宿主输入、求值额度和根包是否支持 PNG 传给编译包。
 命令行入口在 [`src/bin/hxs.rs`](../src/bin/hxs.rs)，图表接口和终端图表在 [`src/chart.rs`](../src/chart.rs)。
@@ -298,8 +298,10 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 编译器将列表放进 `Item::Math`。SVG、PDF 和 PNG 从图元读取列表和字体，写出期间不再解析公式。
 [内置库](../crates/helixlang-syntax/library/)的源码和解析器一起打包。
 
-[图元包](../crates/helixlang-figure/)的 `src/geometry/` 放路径几何与形状锚点。`src/path/` 计算箭头与路径记号的尺寸和位置。
-`Tip` 与 `Place` 等供调用方读取的数据留在 `src/ir/`。`src/text/` 负责字体和富文本。
+[绘制包](../crates/helixlang-ir/)定义 `Item`、样式、字体和公式指令，只依赖 `ttf-parser`。
+[整图包](../crates/helixlang-figure/)用 `Figure` 保存图元、名称、表达式绑定和画布范围。
+整图包的 `src/geometry/` 放路径几何与形状锚点。`src/path/` 计算箭头与路径记号的尺寸和位置。
+`src/ir/` 定义 `Place` 并转出绘制包的 `Tip` 等类型。`src/text/` 负责富文本并转出字体接口。
 `src/bounds.rs` 只读图元和字体，供编译器和直接构图的程序量画框。`src/scatter.rs` 量裁切后的位图尺寸，
 由编译包检查累计像素数和错误位置，根包绘制时再核对实际图元。
 
@@ -509,7 +511,7 @@ PGF 读取 TeX 字盒的宽、高、深（`pgfmoduleshapes.code.tex:851–854`�
 CeTZ 调用 Typst 的 `std.measure`（`src/canvas.typ:147–204`、`src/draw/shapes.typ:1082`）。
 HelixLang 在编译时量字，写出端共用同一份断行、基线和形状尺寸。
 
-[字体度量](../crates/helixlang-figure/src/text/font.rs)用 `cmap` 从字符查出字形，累加 `hmtx` 中的步进，
+[字体度量](../crates/helixlang-ir/src/font.rs)用 `cmap` 从字符查出字形，累加 `hmtx` 中的步进，
 除以 `head` 中每 em 的单位数，再乘字号。上伸与下伸取自 `hhea`。
 `Font::measured` 区分实际字形与[估宽](spec/text.md#正文行内标记与字宽)。
 `width("ABC",12)` 与普通正文共用这套量法，内置正体量得 21.90。
@@ -527,7 +529,7 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 按文字定宽的框从 103.25 变为 86.32。[语法图](tutorials/04-diagrams-as-simple-graphs.md#用两个样式区分节点)
 用 26 号衬线斜体，框的尺寸固定为 231 × 51。
 等宽字的内置轮廓取自 Liberation Mono。三个字族各有正体、粗体、斜体和粗斜体四份子集，
-由[字体脚本](../tools/make_font_subset.py)生成，许可随[字体文件](../crates/helixlang-figure/assets/fonts/)保存。
+由[字体脚本](../tools/make_font_subset.py)生成，许可随[字体文件](../crates/helixlang-ir/assets/fonts/)保存。
 
 [公式引擎](../crates/helixlang-math/src/lib.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
 外部字号、颜色和诊断仍由宿主处理。嵌入 SVG 时优先读 `viewBox` 的四个数，
@@ -978,7 +980,7 @@ PDF 的平铺图案在默认用户空间中定位，要把页面变换写入图�
 ### PNG 与混合输出
 
 [光栅化模块](../src/render/raster/mod.rs)把 `Figure` 的图元直接画到 tiny-skia 的透明画布。
-图案按逻辑坐标平铺，球面着色和阴影沿用 SVG 的色标。渐隐蒙版作用于整个图元，
+图案按逻辑坐标平铺，球面着色和阴影与 SVG、PDF 共用色标。渐隐蒙版作用于整个图元，
 填充、描边和箭头一起淡出。渐隐和独立透明组需要额外的像素缓冲区。
 已有 SVG 可以交给 resvg，教程预览用 `tools/svg2png.py` 调用浏览器。
 两条路径的时间和像素差异见[直接绘制与 SVG 中转](maintenance/rendering.md#直接绘制与-svg-中转)。

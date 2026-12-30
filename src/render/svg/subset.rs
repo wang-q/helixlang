@@ -101,7 +101,7 @@ pub(super) fn subset(
 fn unicode_and_advances_round_trip() {
     use helixlang_figure::font as fonts;
     let font = crate::Font::builtin();
-    let bytes = fonts::svg_bytes(crate::Face::Ui, font, crate::Cut::Plain);
+    let bytes = fonts::outline_bytes(crate::Face::Ui, font, crate::Cut::Plain);
     let source = Face::parse(bytes, 0).unwrap();
     let used = "Aaz09"
         .chars()

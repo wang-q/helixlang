@@ -7,6 +7,9 @@
 
 ## 图形和图元
 
+单独构造图元可用 [`helixlang-ir`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/lib.rs)。
+`helixlang::ir::Item` 和 `helixlang_figure::ir::Item` 都转出同一个类型。整图另存名称、绑定和字体。
+
 下列简写列出 [`ir` 模块](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/src/ir/mod.rs)中的主要类型和字段，省略部分字段的类型。
 数据结构的版本约定见[接口与版本](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#接口与版本)。
 
@@ -78,7 +81,7 @@ Style {
 
 ### 绘制次序和画框
 
-- `items` 按叠放次序保存[图元](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/src/ir/item.rs)。编译器已按每层的 `depth` 排序，
+- `items` 按叠放次序保存[图元](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/item.rs)。编译器已按每层的 `depth` 排序，
   同深度保留源码次序。普通组展开为一列图元，树展开成树枝、标签等图元。
 - [数值散点](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#数值散点的图元)的一批标记只占一项 `Markers`。
   `centers()` 按输入顺序保留实际绘制的中心，包括重复位置。`paths()` 按同一次序逐个生成 `Path` 或 `Circle`。
@@ -106,7 +109,7 @@ Style {
 
 ### 样式的处理阶段
 
-[`Style::default()`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/src/ir/style.rs) 的 `stroke` 和 `fill` 均为 `None`，线宽为 1。
+[`Style::default()`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/style.rs) 的 `stroke` 和 `fill` 均为 `None`，线宽为 1。
 图稿省略颜色时的[默认描边](painting.md#默认描边和填充)由编译器补入。
 手工构造图元时要显式指定描边或填充。
 
@@ -133,7 +136,7 @@ Style {
 编译器将图稿指定的纵向锚点换算到基线，图元中的 `anchor` 只控制横向对齐。
 `rotate` 以字盒中心为原点，逆时针为正，单位为度。接口按行盒定位时见[基线换算](rendering.md#基线换算)。
 
-一个 `Math` 保存编译时排好的[绘制列表](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/src/ir/formula.rs) `parts`。
+一个 `Math` 保存编译时排好的[绘制列表](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/formula.rs) `parts`。
 `metrics = parts.metrics(size)` 给出逻辑像素下的宽度、基线到顶边和底边的距离，用于定位和量画框。
 `latex`、`style` 和 `color` 记录排版输入，原文可以为空。各写出端按 `parts.items` 的次序绘制，颜色取自各条指令。
 
@@ -146,7 +149,7 @@ Style {
 - `Rect` 从矩形左上角起算。`Path` 的指令相对于给定的起点，支持
   `MoveTo`、`LineTo`、`QuadTo`、`CubicTo` 和 `Close`。填充使用非零规则，描边宽度为 0.04 em。
 
-`parts.pixels(size)` 按次序返回 [`MathPart`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/src/ir/math.rs)，
+`parts.pixels(size)` 按次序返回 [`MathPart`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/math.rs)，
 原点在公式基线左端，纵坐标向上，单位为逻辑像素。`Glyph.ch` 已按对应字体完成私有码映射，
 `Line` 对应 `Rule`，矩形改从左下角起算。有限的越界颜色通道取 0 到 1 中最近的端点。
 

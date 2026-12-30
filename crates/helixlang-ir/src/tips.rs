@@ -1,6 +1,21 @@
 //! Arrowhead shapes, dimensions and endpoint decorations.
 
 use super::Rgba;
+/// Half the width of the default head, as a fraction of its length.
+///
+/// A head shape has two numbers, this one and [`head_len`], and since every
+/// named tip is sized by its library declaration they now belong to the one
+/// head that has no name: `arrow="end"`, made by [`crate::Tip::head`]. The
+/// `0.42` was chosen when the first renderer was written — the one looked at
+/// most often — not a number a spec dictates.
+pub const ARROW_HEAD_HALF: f32 = 0.42;
+
+/// How long the default head is on a stroke of this width: `6 + 2·width`, a
+/// little longer than the stroke is wide so the head still reads on a thick
+/// line.
+pub fn head_len(width: f32) -> f32 {
+    6.0 + 2.0 * width
+}
 
 /// Where an arrow head goes on a polyline.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -238,13 +253,13 @@ impl Tip {
     /// set by its `angle` walk. The two are not spellings of one tip; the
     /// reason is in `docs/DESIGN.md`, under「默认那一支」.
     pub fn head(width: f32) -> Self {
-        let length = crate::geom::head_len(width);
+        let length = head_len(width);
         Self {
             kind: TipKind::Triangle,
             length,
             tipend: 0.0,
-            width: 2.0 * length * crate::geom::ARROW_HEAD_HALF,
-            width_of: 2.0 * crate::geom::ARROW_HEAD_HALF,
+            width: 2.0 * length * ARROW_HEAD_HALF,
+            width_of: 2.0 * ARROW_HEAD_HALF,
             inset: 0.0,
             // Filled and not stroked: stroking the triangle as well would make
             // the head a little fatter than the one drawn before tips existed.
@@ -263,7 +278,7 @@ impl Tip {
         }
     }
 
-    pub(crate) fn geometry_is_finite(&self) -> bool {
+    pub fn geometry_is_finite(&self) -> bool {
         [
             self.length,
             self.tipend,
@@ -355,7 +370,7 @@ impl Tip {
     /// none is drawn with the path's — that is what the writer hands it
     /// (`svg::tip_at`). A closed tip with no pen of its own is filled and not
     /// stroked, so it has none.
-    pub(crate) fn pen(&self, width: f32) -> f32 {
+    pub fn pen(&self, width: f32) -> f32 {
         if self.line > 0.0 {
             self.line
         } else if self.is_open() {
@@ -419,7 +434,7 @@ impl Tip {
     /// one does not reach the ellipse's widest point, and the library pulls its
     /// tip end back to `sin(arc)` of the length there
     /// (`libraries/pgflibraryarrows.meta.code.tex:262-267`).
-    pub(crate) fn hook_reach(&self) -> f32 {
+    pub fn hook_reach(&self) -> f32 {
         if self.arc < 90.0 {
             (self.length * self.arc.to_radians().sin()).max(0.0)
         } else {

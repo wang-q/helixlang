@@ -52,8 +52,10 @@ impl Outlines {
         else {
             unreachable!()
         };
-        let file = fonts::outline_font(*face, font, *cut)?;
-        let metrics = fonts::svg_font(*face, font, *cut)?;
+        let file = fonts::outline_font(*face, font, *cut)
+            .map_err(|e| format!("SVG writer: {e}"))?;
+        let metrics = fonts::metrics_font(*face, font, *cut)
+            .map_err(|e| format!("SVG writer: {e}"))?;
         let upm = f32::from(file.units_per_em());
         let scale = size / upm;
         let count = text.chars().count();

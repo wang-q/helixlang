@@ -1,0 +1,43 @@
+//! Drawing instructions in logical pixels, with the y axis pointing up.
+//! Each formula carries its own local geometry in em. A consumer can traverse
+//! items without a compiler, expression evaluator or typesetting engine.
+
+pub mod font;
+mod marker;
+mod math_alpha;
+pub mod math_font;
+pub use marker::{MarkerOutline, OutlineCommand};
+mod formula;
+pub use formula::{MathDraw, MathLayout, MathPath, Typeset};
+mod geometry;
+mod item;
+mod math;
+mod source;
+pub use source::{PicCall, SourceOrigin};
+mod style;
+mod tips;
+
+pub use geometry::{Bounds, P, Seg, Subpath};
+pub use item::{Disks, Item, MarkerKind, MarkerRaster, Markers};
+pub use math::{MathBox, MathPart, MathStyle, PathCmd, math_center};
+pub use style::{
+    Anchor, Cap, Dash, Fading, FillRule, Join, Paint, Rgba, Side, Style, Tile, mix,
+};
+pub use tips::{
+    ARROW_HEAD_HALF, Arrow, Heads, MAX_TIPS, Tip, TipFill, TipKind, TipMode, Tips,
+    head_len,
+};
+
+/// Check coordinates before passing a point to a layout or output transform.
+pub fn point_is_finite(point: P) -> bool {
+    point.is_finite()
+}
+
+/// Check the geometry of an item, including nested items.
+pub fn geometry_is_finite(item: &Item) -> bool {
+    item.geometry_is_finite()
+}
+
+pub fn outer_width(style: &Style) -> f32 {
+    style.outer_width()
+}
