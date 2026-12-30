@@ -247,12 +247,6 @@ fn prepared_tex_retains_aliases_and_errors() {
     let glyphs_from_alias = glyphs(&prepared.typeset(18.).parts);
     let literal = math::typeset("α + \\sqrt{x}", 18., INK, style).unwrap();
     assert_eq!(glyphs_from_alias, glyphs(&literal.parts));
-    assert_eq!(
-        prepared.fragment(18.).body,
-        math::fragment("α + \\sqrt{x}", 18., INK, style)
-            .unwrap()
-            .body
-    );
     assert!(
         math::prepare(r"α+\unknown", INK, style)
             .err()

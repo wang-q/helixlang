@@ -6,7 +6,7 @@
 //! document is a single one. The second is that flattening did not quietly
 //! rescale the formula: the group's corner is the corner the caller asked for.
 
-use helixlang::ir::{Item, MathPart, Rgba};
+use helixlang::ir::{Item, MathDraw, Rgba};
 use helixlang::{compile, pdf, svg};
 
 fn drawn(src: &str) -> String {
@@ -78,21 +78,24 @@ fn a_nonpositive_size_ir_formula_is_not_written() {
 }
 
 #[test]
-fn a_formula_that_fails_svg_retypesetting_is_skipped_without_a_diagnostic() {
-    use helixlang::ir::Item;
-
-    let mut figure =
-        compile(r#"draw math([40, 60],"x", size=16);"#).expect("公式应当编译");
-    let Item::Math { latex, .. } = &mut figure.items[0] else {
-        panic!("没有公式");
-    };
-    *latex = r"\text{x}".to_string();
-    let out = svg::to_svg(&figure);
-    assert_eq!(out.matches("<svg").count(), 1);
-    assert!(
-        !out.contains("<g transform=\"translate("),
-        "失败的公式被跳过：{out}"
-    );
+fn writers_ignore_formula_source_after_compilation() {
+    let mut fig =
+        compile(r#"draw math([40,60],"\frac{x}{y}",size=16,rotate=23);"#).unwrap();
+    let expected = svg::to_svg(&fig);
+    let pdf = pdf::to_pdf(&fig).unwrap();
+    #[cfg(feature = "png")]
+    let png = helixlang::png::to_png(&fig, 2).unwrap();
+    for source in ["", r"\unknown", "y"] {
+        let Item::Math { latex, style, .. } = &mut fig.items[0] else {
+            panic!("Expected a formula")
+        };
+        *latex = source.into();
+        *style = helixlang::MathStyle::Inline;
+        assert_eq!(svg::to_svg(&fig), expected);
+        assert_eq!(pdf::to_pdf(&fig).unwrap(), pdf);
+        #[cfg(feature = "png")]
+        assert_eq!(helixlang::png::to_png(&fig, 2).unwrap(), png);
+    }
 }
 
 #[test]
@@ -107,38 +110,32 @@ fn nothing_carries_an_id() {
 }
 
 #[test]
-fn svg_retypesets_math_from_item_color_while_pdf_and_png_use_part_colors() {
+fn all_writers_use_formula_part_colors() {
     let mut figure = compile(r#"draw math([0, 0],"x", size=16, color='warm');"#)
         .expect("公式应当编译");
     let Item::Math { color, parts, .. } = &mut figure.items[0] else {
         panic!("没有公式");
     };
     *color = Rgba::with_alpha(1.0, 0.0, 0.0, 0.25);
-    for part in parts {
+    for part in &mut parts.items {
         match part {
-            MathPart::Glyph { color, .. }
-            | MathPart::Rule { color, .. }
-            | MathPart::Rect { color, .. }
-            | MathPart::Path { color, .. } => {
+            MathDraw::Glyph { color, .. }
+            | MathDraw::Line { color, .. }
+            | MathDraw::Rect { color, .. }
+            | MathDraw::Path { color, .. } => {
                 *color = Rgba::with_alpha(0.0, 1.0, 0.0, 0.5)
             }
         }
     }
 
     let svg = svg::to_svg(&figure);
-    assert!(
-        svg.contains("rgba(255,0,0,0.25)"),
-        "SVG uses Item::Math.color including alpha: {svg}"
-    );
-    assert!(
-        !svg.contains("#00ff00"),
-        "SVG does not read parts colors: {svg}"
-    );
+    assert!(svg.contains("rgba(0,255,0,0.5)"), "{svg}");
+    assert!(!svg.contains("rgba(255,0,0,0.25)"), "{svg}");
     let pdf = String::from_utf8_lossy(&pdf::to_pdf(&figure).expect("PDF 应当写出"))
         .into_owned();
     assert!(
         pdf.contains("0 1 0 rg") && pdf.contains("/ca 0.5"),
-        "PDF uses MathPart color including alpha: {pdf}"
+        "PDF uses MathDraw color including alpha: {pdf}"
     );
     #[cfg(feature = "png")]
     {
@@ -419,28 +416,103 @@ fn an_accessible_name_is_escaped_once_and_leaves_source_links_untouched() {
 }
 
 #[test]
-fn changing_math_inputs_after_compilation_updates_the_fragment() {
-    use helixlang::{MathStyle, math};
-    let mut fig = compile(r#"draw math([12,36],"x",size=14);"#).unwrap();
-    for (source, em, mode) in [
-        (r"\frac{a}{b}", 14., MathStyle::Display),
-        (r"\frac{a}{b}", 18., MathStyle::Display),
-        (r"\frac{a}{b}", 18., MathStyle::Inline),
-    ] {
-        let Item::Math {
-            latex,
-            size,
-            style,
-            color,
-            ..
-        } = &mut fig.items[0]
-        else {
+fn source_free_formulas_keep_their_ink_when_reordered() {
+    let mut fig = compile(r#"draw math([12,36],"a"); draw math([24,36],"b");"#).unwrap();
+    let mut expected = fig.clone();
+    for item in &mut fig.items {
+        let Item::Math { latex, .. } = item else {
             panic!("Expected a formula")
         };
-        *latex = source.into();
-        *size = em;
-        *style = mode;
-        let expected = math::fragment(source, em, *color, mode).unwrap();
-        assert!(svg::to_svg(&fig).contains(&expected.body));
+        latex.clear();
+    }
+    for _ in 0..2 {
+        assert_eq!(svg::to_svg(&fig), svg::to_svg(&expected));
+        assert_eq!(pdf::to_pdf(&fig).unwrap(), pdf::to_pdf(&expected).unwrap());
+        #[cfg(feature = "png")]
+        assert_eq!(
+            helixlang::png::to_png(&fig, 2).unwrap(),
+            helixlang::png::to_png(&expected, 2).unwrap()
+        );
+        fig.items.swap(0, 1);
+        expected.items.swap(0, 1);
+    }
+}
+
+#[test]
+fn formula_fallbacks_and_zero_height_baselines_use_ir() {
+    use helixlang::{MathStyle, math};
+    let ink = Rgba::rgb(1., 1., 1.);
+    for ch in ['汉', '🙂'] {
+        let frag = math::fragment(&ch.to_string(), 18., ink, MathStyle::Inline).unwrap();
+        assert_eq!(frag.view_box[2], 18.);
+        assert!(
+            frag.body.contains("<path")
+                || frag.body.contains("<image")
+                || frag.body.contains(ch)
+        );
+    }
+    let mut layout = math::prepare("x", ink, MathStyle::Inline).unwrap();
+    layout.layout.baseline = 0.;
+    let frag = layout.fragment(16.);
+    assert_eq!(frag.ascent, 0.);
+    assert!(frag.view_box[3] > 0.);
+    assert!(layout.typeset(16.).metrics.ascent > 0.);
+}
+
+#[test]
+fn manual_ir_preserves_rule_dashes_across_writers() {
+    use helixlang::{Anchor, Bounds, Figure, MathStyle, P, ir::MathLayout};
+    let ink = Rgba::rgb(0., 0., 0.);
+    let make = |dashed| {
+        let parts = MathLayout {
+            width: 3.,
+            height: 1.,
+            depth: 0.,
+            baseline: 1.,
+            axis: 0.25,
+            items: vec![MathDraw::Line {
+                x: 0.,
+                y: 0.5,
+                width: 3.,
+                thickness: 0.1,
+                color: ink,
+                dashed,
+            }],
+        };
+        Figure {
+            items: vec![Item::Math {
+                pos: P::new(0., 0.),
+                anchor: Anchor::West,
+                rotate: 0.,
+                latex: String::new(),
+                size: 20.,
+                style: MathStyle::Display,
+                color: ink,
+                metrics: parts.metrics(20.),
+                parts,
+            }],
+            bounds: Bounds {
+                min: P::new(0., 0.),
+                max: P::new(60., 20.),
+            },
+            ..Default::default()
+        }
+    };
+    let dashed = make(true);
+    let mut expanded = dashed.clone();
+    let Item::Math { parts, .. } = &mut expanded.items[0] else {
+        unreachable!()
+    };
+    parts.baseline = 0.;
+    assert_eq!(svg::to_svg(&expanded), svg::to_svg(&dashed));
+    assert!(svg::to_svg(&dashed).contains("stroke-dasharray=\"6 6\""));
+    let bytes = pdf::to_pdf(&dashed).unwrap();
+    assert!(String::from_utf8_lossy(&bytes).contains("[6 6] 0 d"));
+    #[cfg(feature = "png")]
+    {
+        let bytes = helixlang::png::to_png(&dashed, 1).unwrap();
+        let image = tiny_skia::Pixmap::decode_png(&bytes).unwrap();
+        assert_eq!(image.pixel(3, 10).unwrap().alpha(), 255);
+        assert_eq!(image.pixel(9, 10).unwrap().alpha(), 0);
     }
 }

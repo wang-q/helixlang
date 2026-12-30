@@ -5,6 +5,7 @@
 //! system font stack, which the future SVG reader will not accept — that reader
 //! only needs the path geometry of things we generate.
 
+use super::{FADE_SOLID, ball_stops, span};
 use helixlang_figure::font as fonts;
 mod embed;
 mod outline;
@@ -28,10 +29,11 @@ use crate::ir::{
     Anchor, Arrow, Bounds, Cap, Fading, Figure, FillRule, Item, Join, P, Paint, Rgba,
     Seg, Style, Tile, Tip, TipFill, TipKind,
 };
-use crate::math;
+mod formula;
 use crate::palette;
 use crate::tips;
 use crate::units::{MM, PT};
+pub use formula::{Fragment, formula_fragment};
 
 const FONT_STACK: &str =
     "Noto Sans SC, Source Han Sans SC, PingFang SC, Segoe UI, sans-serif";
@@ -87,7 +89,7 @@ enum TextMode {
 
 #[derive(Default, Clone, Copy)]
 struct Scope<'a> {
-    children: Option<&'a [crate::SourceOrigin]>,
+    children: Option<&'a [helixlang_figure::ir::SourceOrigin]>,
     clip: super::ClipBounds,
 }
 
@@ -151,7 +153,7 @@ pub fn with_alt(mut document: String, alt: &str) -> Result<String, String> {
 /// [`to_svg`] output remains unchanged and carries no source attributes.
 pub fn to_svg_with_source_map(
     fig: &Figure,
-    origins: &[crate::SourceOrigin],
+    origins: &[helixlang_figure::ir::SourceOrigin],
 ) -> Result<String, &'static str> {
     if origins.len() != fig.items.len() {
         return Err("source map length must match the figure item count");
@@ -163,7 +165,10 @@ pub fn to_svg_with_source_map(
         .map_err(|_| "invalid XML character in SVG text")
 }
 
-fn source_map_matches(items: &[Item], origins: &[crate::SourceOrigin]) -> bool {
+fn source_map_matches(
+    items: &[Item],
+    origins: &[helixlang_figure::ir::SourceOrigin],
+) -> bool {
     items.len() == origins.len()
         && items.iter().zip(origins).all(|(item, origin)| match item {
             Item::Opacity { items, .. } | Item::Clip { items, .. } => {
@@ -173,7 +178,7 @@ fn source_map_matches(items: &[Item], origins: &[crate::SourceOrigin]) -> bool {
         })
 }
 
-fn write_origin_group(out: &mut String, origin: &crate::SourceOrigin) {
+fn write_origin_group(out: &mut String, origin: &helixlang_figure::ir::SourceOrigin) {
     out.push_str(&format!("<g data-hxs-line=\"{}\"", origin.line));
     if let Some(copy) = origin.each_copy {
         out.push_str(&format!(" data-hxs-each-copy=\"{copy}\""));
@@ -191,7 +196,7 @@ fn write_origin_group(out: &mut String, origin: &crate::SourceOrigin) {
 #[cfg(feature = "png")]
 pub fn to_print_svg(
     fig: &Figure,
-    images: &[(usize, &crate::png::Raster)],
+    images: &[(usize, &super::raster::Raster)],
 ) -> Result<String, String> {
     print_svg(fig, images, TextMode::System)
 }
@@ -200,7 +205,7 @@ pub fn to_print_svg(
 #[cfg(feature = "png")]
 pub fn to_print_svg_with_subsets(
     fig: &Figure,
-    images: &[(usize, &crate::png::Raster)],
+    images: &[(usize, &super::raster::Raster)],
 ) -> Result<String, String> {
     let mut fonts = embed::Fonts::default();
     fonts.subsets = Some(Vec::new());
@@ -209,7 +214,7 @@ pub fn to_print_svg_with_subsets(
 #[cfg(feature = "png")]
 fn print_svg(
     fig: &Figure,
-    images: &[(usize, &crate::png::Raster)],
+    images: &[(usize, &super::raster::Raster)],
     mode: TextMode,
 ) -> Result<String, String> {
     if !fig.bounds.is_finite() || fig.size().0 <= 0. || fig.size().1 <= 0. {
@@ -233,7 +238,7 @@ fn print_svg(
     })
 }
 #[cfg(feature = "png")]
-fn write_image(out: &mut String, r: &crate::png::Raster) -> Result<(), String> {
+fn write_image(out: &mut String, r: &super::raster::Raster) -> Result<(), String> {
     let [a, b, c, d, e, f] = r.matrix;
     let (b, c, f) = (-b, -c, -f);
     let sampling = if r.smooth { "auto" } else { "pixelated" };
@@ -247,14 +252,14 @@ fn write_image(out: &mut String, r: &crate::png::Raster) -> Result<(), String> {
 
 fn write_svg(
     fig: &Figure,
-    origins: Option<&[crate::SourceOrigin]>,
+    origins: Option<&[helixlang_figure::ir::SourceOrigin]>,
     mode: TextMode,
 ) -> Result<String, String> {
     write_document(fig, origins, mode, false, |_, _| Ok(()))
 }
 fn write_document(
     fig: &Figure,
-    origins: Option<&[crate::SourceOrigin]>,
+    origins: Option<&[helixlang_figure::ir::SourceOrigin]>,
     mut mode: TextMode,
     print: bool,
     mut insert: impl FnMut(usize, &mut String) -> Result<(), String>,
@@ -433,7 +438,7 @@ fn write_ink(
             #[cfg(feature = "png")]
             if let Some(scale) = batch.raster_scale() {
                 if let Some(image) =
-                    crate::png::paint_scatter(batch, font, scope.clip, scale)?
+                    super::raster::paint_scatter(batch, font, scope.clip, scale)?
                 {
                     write_image(out, &image)?;
                 }
@@ -863,27 +868,16 @@ fn write_ink(
             pos,
             rotate,
             anchor,
-            latex,
             size,
-            color,
-            style,
+            parts,
             metrics,
             ..
         } => {
             if *size <= 0.0 {
                 return Ok(());
             }
-            // Compilation already checked this source. It can fail here only
-            // after caller mutation or a later typesetting/serialization error;
-            // this String-returning writer has no diagnostic channel.
-            let Ok(frag) = math::fragment(latex, *size, *color, *style) else {
-                return Ok(());
-            };
-            let x = match anchor {
-                Anchor::West => pos.x,
-                Anchor::Center => pos.x - metrics.width * 0.5,
-                Anchor::East => pos.x - metrics.width,
-            };
+            let frag = formula_fragment(parts, *size);
+            let (x, _) = span(pos.x, metrics.width, *anchor);
             // Flattened, not nested: a formula used to go out as an `<svg>`
             // inside the `<svg>` — a document a browser knows how to enter and
             // a rasteriser or Illustrator may not. The fragment's units are
@@ -899,7 +893,7 @@ fn write_ink(
             out.push_str(&format!(
                 "<g transform=\"{turn}translate({} {})\">{}</g>\n",
                 fmt(x - left),
-                fmt(-pos.y - frag.ascent - top),
+                fmt(-pos.y - parts.metrics(*size).ascent - top),
                 frag.body
             ));
         }
@@ -1397,15 +1391,6 @@ fn anchor_name(anchor: Anchor) -> &'static str {
     }
 }
 
-/// The run's left and right edge, given the point `x` its anchor edge sits on.
-pub(crate) fn span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
-    match anchor {
-        Anchor::West => (x, x + w),
-        Anchor::Center => (x - w * 0.5, x + w * 0.5),
-        Anchor::East => (x - w, x),
-    }
-}
-
 pub(crate) fn fmt(v: f32) -> String {
     let s = format!("{v:.2}");
     s.trim_end_matches('0').trim_end_matches('.').to_string()
@@ -1640,42 +1625,6 @@ fn pattern_def(id: &str, tile: Tile, color: Rgba) -> String {
         fmt(h)
     )
 }
-
-/// The five stops of a ball: one colour mixed towards white where the light
-/// lands and towards black at the rim.
-///
-/// PGF declares them at 0, 9, 18, 25 and 50 bp of a 50bp radius, the colour
-/// mixed 15 parts to white, 75 to white, 70 to black and 50 to black, the last
-/// stop plain black (`tikz.code.tex:639-645`). The gradient is written with the
-/// full half-box as its radius (`r="1"`), so each fraction is the stop's radius
-/// over 50bp: the third one lands on the box's edge and the last is twice as far
-/// out, which is where the corners of a non-square box take their darkening.
-pub(crate) fn ball_stops(color: Rgba) -> [(f32, Rgba); 5] {
-    let towards = |other: [f32; 3], share: f32| {
-        Rgba::with_alpha(
-            color.r + (other[0] - color.r) * share,
-            color.g + (other[1] - color.g) * share,
-            color.b + (other[2] - color.b) * share,
-            color.a,
-        )
-    };
-    [
-        (0.0, towards([1.0, 1.0, 1.0], 0.85)),
-        (0.18, towards([1.0, 1.0, 1.0], 0.25)),
-        (0.36, towards([0.0, 0.0, 0.0], 0.30)),
-        (0.5, towards([0.0, 0.0, 0.0], 0.50)),
-        (1.0, towards([0.0, 0.0, 0.0], 1.00)),
-    ]
-}
-
-/// How much of a [`Paint::Fade`]'s box is solid before it starts to thin out.
-///
-/// `circle with fuzzy edge 15 percent` puts its two stops at 21.25bp and 25bp of
-/// a 25bp radius, so the ramp is the last 15% of the way to the edge
-/// (`libraries/pgflibraryfadings.code.tex:44-47`). The printed page agrees to
-/// within a point: the manual's one shadow, on page 189, is solid to about
-/// 0.86 of the box's half-width and gone by 0.96 (`DESIGN.md`, 「影子」).
-pub(crate) const FADE_SOLID: f32 = 0.85;
 
 fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());

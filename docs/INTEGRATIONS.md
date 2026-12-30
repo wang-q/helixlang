@@ -828,6 +828,12 @@ $ cargo test --no-default-features --example grouped
 `bounds_of`，即可在组合整张图前确定留白。只量其中一行时，传入该行各段对应的切片。
 `Item::Text` 与 `Item::Math` 的 `pos` 保存各段的基线锚点。旋转时还需结合 `rotate` 和字盒中心定位。
 
+手工构造 `Item::Math` 时，`parts` 从 `Vec<MathPart>` 改为 [`ir::MathLayout`](spec/ir.md#文字和公式)。
+用 `let parts = math::prepare(latex, color, style)?.layout;` 取得列表，再用 `parts.metrics(size)` 计算字盒。
+改字号时一同更新字盒和图稿边界。原来遍历部件的代码改用 `parts.pixels(size)`，
+匹配 `MathPart::Rule` 时处理新增的 `dashed` 字段。只取像素部件仍可调用 `math::typeset`。
+单独写 SVG 片段用 `math::prepare` 返回值的 `fragment(size)`，已有列表可直接交给 `svg::formula_fragment`。
+
 没有图元贡献范围时返回 `None`。行间的空行影响后续基线位置。缺字时预量沿用字体的估宽规则，
 需要嵌入字体的写出端仍会检查字符覆盖。包围盒计入描边和箭头，忽略整幅图的 `bbox` 与 `trim`。
 
@@ -971,7 +977,7 @@ fn plot(fig: &Figure) -> Result<Vec<u8>, String> {
 输入像素总数上限与输出相同。缩放使用最近邻采样。点坐标沿用纵坐标向上的逻辑像素，
 每批共享半径和颜色，按输入顺序叠加。`clip` 只裁切这一批点。
 
-[图层接口](../src/render/png/layers.rs)还可用 `png::Layer::Image` 放置已有位图，
+[图层接口](../src/render/raster/layers.rs)还可用 `png::Layer::Image` 放置已有位图，
 用 `png::Layer::Group` 先合成一组图层再统一设置不透明度。
 每嵌套一层透明组，多分配一幅同尺寸画布。图像的插值、翻转和裁切见[位图与分页](#位图与分页)。
 

@@ -4,6 +4,4 @@ The adapted code and tables include material from KaTeX (MIT).
 https://github.com/KaTeX/KaTeX
 See LICENSE-RaTeX and LICENSE-KaTeX.
 
-Layout, glyph metrics, stretchy paths and SVG serialization are maintained
-here. The unmodified KaTeX font binaries are distributed under SIL OFL 1.1.
-See fonts/FONT_NOTICE.txt and fonts/OFL.txt.
+Layout, glyph metrics and stretchy paths are maintained here.

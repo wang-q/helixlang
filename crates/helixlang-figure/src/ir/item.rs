@@ -1,6 +1,6 @@
 //! Drawing instructions and their geometry checks.
 
-use super::{Anchor, MathBox, MathPart, MathStyle, P, Rgba, Seg, Style, Subpath};
+use super::{Anchor, MathBox, MathLayout, MathStyle, P, Rgba, Seg, Style, Subpath};
 use crate::font::{Cut, Face};
 
 /// A scatter series with ordered world-space centers.
@@ -267,10 +267,8 @@ pub enum Item {
     },
     /// Formula set by the math engine.
     ///
-    /// `latex` lets writers produce their native formula output; `metrics` and
-    /// `parts` are from the first layout pass, so consumers that use the parts
-    /// do not have to typeset the formula to place the box. The SVG writer asks
-    /// the engine for a fresh fragment instead.
+    /// Writers use the resolved drawing commands in `parts`. Source, input
+    /// colour and style are metadata and never trigger layout during export.
     Math {
         /// Baseline point, on the anchor edge.
         pos: P,
@@ -289,7 +287,7 @@ pub enum Item {
         /// Measured box.
         metrics: MathBox,
         /// Drawable pieces, in the formula's own frame.
-        parts: Vec<MathPart>,
+        parts: MathLayout,
     },
     /// Named position. Draws nothing unless `dot` is set.
     Point {
@@ -391,7 +389,12 @@ impl Item {
                     && metrics.width.is_finite()
                     && metrics.ascent.is_finite()
                     && metrics.descent.is_finite()
-                    && parts.iter().all(MathPart::geometry_is_finite)
+                    && parts.width.is_finite()
+                    && parts.height.is_finite()
+                    && parts.depth.is_finite()
+                    && parts.baseline.is_finite()
+                    && parts.axis.is_finite()
+                    && parts.pixels(*size).all(|p| p.geometry_is_finite())
             }
             Item::Point { pos, .. } => pos.is_finite(),
             Item::Opacity { opacity, items, .. } => {

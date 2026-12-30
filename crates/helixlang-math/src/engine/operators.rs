@@ -124,7 +124,7 @@ fn build_op_base(
                 width: w,
                 height: base.height,
                 depth: base.depth,
-                content: BoxContent::SvgPath {
+                content: BoxContent::Outline {
                     commands: ellipse_commands,
                     fill: false,
                 },

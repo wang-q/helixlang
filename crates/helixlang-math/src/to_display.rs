@@ -1,5 +1,5 @@
-use crate::types::display_item::{DisplayItem, DisplayList};
-use crate::types::path_command::PathCommand;
+use crate::types::PathCommand;
+use helixlang_figure::ir::{MathDraw as DisplayItem, MathLayout as DisplayList};
 
 use crate::layout_box::{BoxContent, LayoutBox, VBoxChildKind};
 use crate::resource_limits::vertical_dash_count;
@@ -22,6 +22,8 @@ pub fn to_display_list(root: &LayoutBox) -> DisplayList {
 
     if items.is_empty() {
         return DisplayList {
+            baseline: root.height,
+            axis: crate::font::get_global_metrics(0).axis_height,
             items,
             width: root.width,
             height: root.height,
@@ -76,7 +78,7 @@ pub fn to_display_list(root: &LayoutBox) -> DisplayList {
         }
     }
 
-    // Filled SVG paths (e.g. KaTeX `tallDelim` for `\vert`) can extend slightly above y=0 from
+    // Filled paths (e.g. KaTeX `tallDelim` for `\vert`) can extend slightly above y=0 from
     // curve overshoot; the pixmap uses nominal height/depth only and would clip. Shift down and
     // grow depth when needed so all path ink fits. (Skip when `total_h < 0.01`: that case already
     // adjusted vertical bounds using the same `min_y`.)
@@ -101,6 +103,8 @@ pub fn to_display_list(root: &LayoutBox) -> DisplayList {
     }
 
     DisplayList {
+        baseline: root.height,
+        axis: crate::font::get_global_metrics(0).axis_height,
         items,
         width,
         height,
@@ -184,7 +188,7 @@ fn emit_box(
             }
 
             BoxContent::Glyph { font_id, char_code } => {
-                items.push(DisplayItem::GlyphPath {
+                items.push(DisplayItem::Glyph {
                     x,
                     y,
                     scale,
@@ -196,7 +200,7 @@ fn emit_box(
 
             BoxContent::GlyphRun { glyphs } => {
                 for glyph in glyphs {
-                    items.push(DisplayItem::GlyphPath {
+                    items.push(DisplayItem::Glyph {
                         x: x + glyph.x * scale,
                         y,
                         scale,
@@ -358,7 +362,7 @@ fn emit_box(
                     .unwrap_or(lbox.height - rule_thickness);
                 let surd_shift = lbox.height - rule_thickness - gh;
                 let surd_y = y - surd_shift * scale;
-                let surd_action = EmitAction::Item(DisplayItem::GlyphPath {
+                let surd_action = EmitAction::Item(DisplayItem::Glyph {
                     x: surd_x,
                     y: surd_y,
                     scale,
@@ -468,11 +472,11 @@ fn emit_box(
                     let accent_x =
                         x + (base.width - accent.width) * scale / 2.0 + skew * scale;
                     // Position accent so its TOP is at (clearance + effective_accent_height) above baseline.
-                    // For SVG accents (height=0, depth=h), position at clearance above baseline.
+                    // For outline accents (height=0, depth=h), position at clearance above baseline.
                     // For glyph accents (height>0, depth=0), the visual mark is at the top of the glyph.
                     // Place the glyph so its top aligns with clearance + small_mark_height above baseline.
-                    let is_svg_accent = accent.height <= 0.001;
-                    let accent_y = if is_svg_accent {
+                    let is_outline_accent = accent.height <= 0.001;
+                    let accent_y = if is_outline_accent {
                         y - clearance * scale - accent.depth * scale
                     } else {
                         // Glyph accent: position baseline so top of glyph = clearance above text baseline
@@ -659,7 +663,7 @@ fn emit_box(
                 pending.extend(child_actions.into_iter().rev());
             }
 
-            BoxContent::SvgPath { commands, fill } => {
+            BoxContent::Outline { commands, fill } => {
                 let scaled: Vec<PathCommand> = commands
                     .iter()
                     .map(|c| scale_path_command(c, scale))
@@ -835,7 +839,7 @@ fn compute_visual_bounds(items: &[DisplayItem]) -> (f64, f64, f64, f64) {
             // (zero nominal height) and \mathllap (zero nominal width) are
             // correctly sized: the pixmap is dimensioned from nominal bounds,
             // but smashed/llap boxes have near-zero nominal dimensions.
-            DisplayItem::GlyphPath {
+            DisplayItem::Glyph {
                 x,
                 y,
                 scale,
@@ -928,7 +932,7 @@ fn compute_visual_bounds(items: &[DisplayItem]) -> (f64, f64, f64, f64) {
 
 fn shift_item_y(item: &mut DisplayItem, dy: f64) {
     match item {
-        DisplayItem::GlyphPath { y, .. } => *y += dy,
+        DisplayItem::Glyph { y, .. } => *y += dy,
         DisplayItem::Line { y, .. } => *y += dy,
         DisplayItem::Rect { y, .. } => *y += dy,
         DisplayItem::Path { y, .. } => *y += dy,
@@ -937,7 +941,7 @@ fn shift_item_y(item: &mut DisplayItem, dy: f64) {
 
 fn shift_item_x(item: &mut DisplayItem, dx: f64) {
     match item {
-        DisplayItem::GlyphPath { x, .. } => *x += dx,
+        DisplayItem::Glyph { x, .. } => *x += dx,
         DisplayItem::Line { x, .. } => *x += dx,
         DisplayItem::Rect { x, .. } => *x += dx,
         DisplayItem::Path { x, .. } => *x += dx,

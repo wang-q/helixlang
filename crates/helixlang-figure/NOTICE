@@ -1,0 +1,9 @@
+Portions adapted from RaTeX 0.1.16 (MIT)
+https://github.com/erweixin/RaTeX/tree/9085bdd60c67d5fa1efeb1f46e9b3dcebebf7e54
+The adapted code and tables include material from KaTeX (MIT).
+https://github.com/KaTeX/KaTeX
+See LICENSE-RaTeX and LICENSE-KaTeX.
+
+Formula drawing instructions, glyph mappings and font access are maintained here.
+The KaTeX fonts are distributed under SIL OFL 1.1. See fonts/FONT_NOTICE.txt
+and fonts/OFL.txt.

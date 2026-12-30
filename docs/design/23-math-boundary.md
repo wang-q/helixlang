@@ -1,5 +1,7 @@
 # 23 公式排版包的依赖边界
 
+本文记录当时的实现。公式写出和字体的现行分工见[第 24 篇](24-formula-ir.md)。
+
 [第 22 篇](22-native-math.md)记录了从 RaTeX 迁出时的选择。HelixTeX 独立发布后，
 需要重新确定三件事。谁解释 TeX 节点，谁保存排好的公式，各写出端依据哪一份数据绘制。
 
@@ -30,7 +32,7 @@ engine 负责把 TeX 解析树转换为排版节点，math 只接收节点。直
 | 调整 SVG 数字格式或缺字回退 | SVG 写出端 | 排版不需要知道 XML 转义、系统字体搜索和位图编码 |
 | 让化学式直接产生上下标 | 化学式编译代码构造排版输入 | math 能接受无 TeX 源码的节点，写出端不要求再提供 TeX |
 
-最后两行是目标。当前 [math 的 SVG 实现](../../crates/helixlang-math/src/svg.rs)仍负责缺字回退，
+最后两行是目标。当时的 [SVG 实现](../../src/render/svg/formula.rs)仍负责缺字回退，
 [`chem` 的现有实现](22-native-math.md)仍生成公式字符串。将来即使能直接构造排版节点，
 只要整图 SVG 还依赖 TeX 原文，化学式就无法在所有输出格式上绕过 TeX。
 因此应当先验证无原文的公式能否写出，再决定要不要移动解析入口。
@@ -39,7 +41,7 @@ engine 负责把 TeX 解析树转换为排版节点，math 只接收节点。直
 
 - 排版和图元共用 [Rgba](../../crates/helixlang-figure/src/ir/style.rs)，四个通道都用单精度。
   各格式保留自己的透明度写法和舍入规则。
-- [DisplayItem](../../crates/helixlang-math/src/types/display_item.rs) 和 [MathPart](../../crates/helixlang-figure/src/ir/math.rs)
+- [DisplayItem](../../crates/helixlang-figure/src/ir/formula.rs) 和 [MathPart](../../crates/helixlang-figure/src/ir/math.rs)
   都有字形、横线、矩形和路径，但坐标方向、原点和数值精度不同。应先确定哪份数据足以生成全部输出，
   再决定哪种表示只作为兼容接口。下文的[双精度对照](#从同一次排版生成两种结果)检验了其中一条转换方向。
 - [排版节点](../../crates/helixlang-math/src/node.rs)已解析字形变体，可以直接构造。
@@ -115,7 +117,7 @@ C 和 D 将 [P](../../crates/helixlang-figure/src/ir/geometry.rs)、[Rgba、mix 
 [公式图元及其方法](../../crates/helixlang-figure/src/ir/math.rs)和 [Base64](../../crates/helixlang-figure/src/base64.rs)
 移到 core。figure 和 math 都依赖 core，figure 保留原路径的转出。字体、普通路径、形状、`Item` 和 `Figure` 留在 figure。
 为让原来的调用跨包通过，副本将 `P::is_finite` 和 `MathPart::geometry_is_finite` 改为公开方法。
-Base64 是 [SVG 位图回退](../../crates/helixlang-math/src/svg.rs)用到的最后一处辅助函数。若将来移走 SVG 写出逻辑，
+Base64 是 [SVG 位图回退](../../src/render/svg/formula.rs)用到的最后一处辅助函数。若将来移走 SVG 写出逻辑，
 需重新检查它的归属。这里只试构建边界，未给第六个包配置发布流程。
 
 ### 依赖图和重新编译的范围
@@ -197,7 +199,7 @@ B、C、D 的原生工作区测试各通过 2,761 项，忽略 11 项。C、D �
 
 另取一份 A，保持两条原入口作为对照。将 `typeset` 中遍历绘制列表的部分提成接受
 `&DisplayList` 和字号的函数。试验入口只调用一次 `formula`、`box_of` 和 `to_display_list`，
-然后把同一份列表分别传给部件转换和 [`svg::fragment`](../../crates/helixlang-math/src/svg.rs)。
+然后把同一份列表分别传给部件转换和 [`svg::fragment`](../../src/render/svg/formula.rs)。
 保留两个原入口各自的上升量算法。部件使用列表高度，SVG 使用根盒高度。
 [展平过程](../../crates/helixlang-math/src/to_display.rs)会为某些接近零高度的盒子扩展可见范围。
 
@@ -223,7 +225,7 @@ B、C、D 的原生工作区测试各通过 2,761 项，忽略 11 项。C、D �
 
 同时要两种结果时，可以只排一次。把这个做法用于整张图还缺一步。
 [SVG 写出端](../../src/render/svg/mod.rs)读取当前的公式原文、颜色、样式和字号，
-[PDF](../../src/render/pdf/text.rs) 与 [PNG](../../src/render/png.rs) 读取部件。
+[PDF](../../src/render/pdf/text.rs) 与 [PNG 的光栅化模块](../../src/render/raster/mod.rs) 读取部件。
 [现有测试](../../tests/svg.rs)会在编译后修改原文，或者给公式和部件设置不同颜色。
 若直接保存首次生成的 SVG，修改后的原文和颜色会被忽略，单独生成 PDF 时也会多做一次 SVG 序列化。
 本实验没有在图元上加缓存，也没有测量保留两份绘制数据的内存开销。
@@ -244,12 +246,12 @@ let parts = formula.typeset(18.);
 let svg = formula.fragment(18.);
 ```
 
-[部件转换](../../crates/helixlang-math/src/parts.rs)以列表高度为基线，纵坐标向上。
-[SVG 片段](../../crates/helixlang-math/src/svg.rs)保留根盒上升量，纵坐标向下。
+[部件转换](../../crates/helixlang-figure/src/ir/formula.rs)以列表高度为基线，纵坐标向上。
+[SVG 片段](../../src/render/svg/formula.rs)保留根盒上升量，纵坐标向下。
 例如把 `x` 的高度和深度都压成零，根盒的上升量为零，可见字形仍有高度。
-[零高度回归测试](../../crates/helixlang-math/src/tests.rs)分别检查这两个量。
+[零高度回归测试](../../tests/svg.rs)分别检查这两个量。
 
-[字体表](../../crates/helixlang-math/src/font/font_id.rs)将字面、文件名和内嵌字节放在一起维护。
+[字体表](../../crates/helixlang-figure/src/math_font.rs)将字面、文件名和内嵌字节放在一起维护。
 列表保存 `FontId`，输出公开的字形部件时才生成字面字符串。
 SVG 和 PNG 按字面共用首次解析的内嵌字体。PDF 借用文件字节交给 `Font::from_bytes`，
 后者仍为自己持有的字体复制一次。外部调用方仍可通过 `font_bytes` 取得独立副本。
@@ -302,4 +304,4 @@ PDF 和 PNG 照常使用部件。取行内和展示两种样式、12.5 和 18 �
 
 化学式改用直接节点时，应让无源码的公式在构造时就持有自己的排版结果，移动和复制时一同带走。
 若采用新图元变体，还要单独检查外部调用方穷举匹配的兼容性，以及分组、裁剪和源映射。
-当前 `chem` 仍生成 TeX。SVG 的缺字回退也仍留在 math，单独使用公式片段的调用方不必引入整图写出端。
+当时 `chem` 仍生成 TeX。SVG 的缺字回退也留在 math，单独使用公式片段的调用方不必引入整图写出端。

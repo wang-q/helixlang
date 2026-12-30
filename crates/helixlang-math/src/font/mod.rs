@@ -1,10 +1,6 @@
 mod data;
-pub mod font_id;
-pub mod math_alpha;
 pub mod metrics;
-
-pub use font_id::FontId;
-pub use math_alpha::{
-    font_and_metric_for_mathematical_alphanumeric, katex_ttf_glyph_char,
+pub use helixlang_figure::math_font::{
+    FontId, font_and_metric_for_mathematical_alphanumeric,
 };
 pub use metrics::{CharMetrics, MathConstants, get_char_metrics, get_global_metrics};

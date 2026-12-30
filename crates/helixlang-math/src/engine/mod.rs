@@ -34,8 +34,8 @@ use text::{layout_font, layout_pmb, layout_with_font};
 use crate::font::{FontId, get_char_metrics, get_global_metrics};
 use crate::node::{AtomFamily, Glyph, Mode, Node, StyleStr, Variant};
 use crate::types::Color;
+use crate::types::PathCommand;
 use crate::types::math_style::MathStyle;
-use crate::types::path_command::PathCommand;
 
 use crate::hbox::make_hbox;
 use crate::layout_box::{
@@ -44,7 +44,6 @@ use crate::layout_box::{
 use crate::layout_options::LayoutOptions as PublicLayoutOptions;
 use crate::scoped_options::ScopedOptions as LayoutOptions;
 
-use crate::katex_svg::parse_svg_path_data;
 use crate::spacing::{MathClass, atom_spacing, mu_to_em};
 use crate::stacked_delim::make_stacked_delim_if_needed;
 

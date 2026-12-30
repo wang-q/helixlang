@@ -48,7 +48,7 @@ impl Compiler<'_> {
         };
         let paint = self.resolve_words(&mut keys, subject);
         self.no_ends(&paint, line, subject);
-        match math::typeset(latex, size, color, style) {
+        match math::measure(latex, size, color, style) {
             Ok(set) => {
                 // The anchor names a point of the measured box: the
                 // baseline is where the formula is set, so `north` has

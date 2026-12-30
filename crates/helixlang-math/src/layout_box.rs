@@ -1,5 +1,5 @@
 use crate::types::Color;
-use crate::types::path_command::PathCommand;
+use crate::types::PathCommand;
 
 /// A TeX box: the fundamental unit of layout.
 ///
@@ -150,8 +150,8 @@ pub enum BoxContent {
         array_inner_width: f64,
     },
 
-    /// An SVG-style path (arrows, braces, etc.).
-    SvgPath {
+    /// A local outline (arrows, braces, etc.).
+    Outline {
         commands: Vec<PathCommand>,
         fill: bool,
     },

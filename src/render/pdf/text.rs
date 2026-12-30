@@ -1,6 +1,7 @@
 use super::font::{font_width, glyph_bytes, needs_actual_text};
 use super::{Ctx, TextRun};
 use crate::ir::{Anchor, MathPart, P, PathCmd};
+use crate::render::span;
 use pdf_writer::Finish;
 use pdf_writer::{Name, Str, TextStr};
 
@@ -107,18 +108,14 @@ impl Ctx<'_> {
         anchor: Anchor,
         size: f32,
         metrics: crate::ir::MathBox,
-        parts: &[MathPart],
+        parts: &crate::ir::MathLayout,
     ) -> Result<(), String> {
         if size <= 0.0 {
             return Ok(());
         }
-        let left = match anchor {
-            Anchor::West => pos.x,
-            Anchor::Center => pos.x - metrics.width * 0.5,
-            Anchor::East => pos.x - metrics.width,
-        };
-        for part in parts {
-            match part {
+        let (left, _) = span(pos.x, metrics.width, anchor);
+        for part in parts.pixels(size) {
+            match &part {
                 MathPart::Glyph {
                     at,
                     size: glyph_size,
@@ -163,7 +160,28 @@ impl Ctx<'_> {
                     width,
                     thickness,
                     color,
+                    dashed,
                 } => {
+                    if *dashed {
+                        let dash = 3.0 * thickness;
+                        if dash <= 0. || !dash.is_finite() {
+                            return Err("PDF writer: invalid formula dash length".into());
+                        }
+                        let (x, y) = self.xy(P::new(left + at.x, pos.y + at.y))?;
+                        let (end, _) =
+                            self.xy(P::new(left + at.x + width, pos.y + at.y))?;
+                        self.content.save_state();
+                        self.alpha(1., color.a)?;
+                        self.stroke_colour(*color)?;
+                        self.content.set_line_width(*thickness);
+                        self.content.set_dash_pattern([dash, dash], 0.);
+                        self.content.move_to(x, y);
+                        self.content.line_to(end, y);
+                        self.content.stroke();
+                        self.content.restore_state();
+                        self.current = None;
+                        continue;
+                    }
                     let min = P::new(left + at.x, pos.y + at.y - thickness * 0.5);
                     let max = P::new(min.x + width, min.y + thickness);
                     self.rectangle(min, max, *color)?;
@@ -247,12 +265,5 @@ impl Ctx<'_> {
             }
         }
         Ok(())
-    }
-}
-fn span(x: f32, width: f32, anchor: Anchor) -> (f32, f32) {
-    match anchor {
-        Anchor::West => (x, x + width),
-        Anchor::Center => (x - width * 0.5, x + width * 0.5),
-        Anchor::East => (x - width, x),
     }
 }

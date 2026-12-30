@@ -1,9 +1,10 @@
 //! SVG paths use unrounded em coordinates until the final conversion to pixels.
-use crate::font::FontId;
-use crate::types::{
-    Color,
-    display_item::{DisplayItem, DisplayList},
-    path_command::PathCommand,
+use helixlang_figure::{
+    ir::{
+        MathDraw as DisplayItem, MathLayout as DisplayList, MathPath as PathCommand,
+        Rgba as Color,
+    },
+    math_font::{FontId, katex_ttf_glyph_char},
 };
 use std::fmt::Write;
 
@@ -29,7 +30,17 @@ struct Scale {
     stroke_width: f64,
 }
 
-pub(super) fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
+/// Render already laid out formula commands at a given pixel size.
+pub fn formula_fragment(list: &DisplayList, size: f32) -> Fragment {
+    let (body, view_box) = fragment(list, size);
+    Fragment {
+        body,
+        view_box,
+        ascent: list.baseline as f32 * size,
+    }
+}
+
+fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
     let em = f64::from(size);
     let context = Scale {
         em,
@@ -38,7 +49,7 @@ pub(super) fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
     let mut body = String::new();
     for item in &list.items {
         match item {
-            DisplayItem::GlyphPath {
+            DisplayItem::Glyph {
                 x,
                 y,
                 scale,
@@ -46,7 +57,10 @@ pub(super) fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
                 char_code,
                 color,
             } => {
-                let ch = crate::font::katex_ttf_glyph_char(*font, *char_code);
+                if *scale <= 0. {
+                    continue;
+                }
+                let ch = katex_ttf_glyph_char(*font, *char_code);
                 let face = font.face();
                 let px = (*x * em) as f32;
                 let py = (*y * em) as f32;
@@ -54,7 +68,15 @@ pub(super) fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
                 let path = face.and_then(|f| outline(f, ch, px, py, size));
                 if let Some(path) = path {
                     emit_path(&mut body, &path, color);
-                } else if !system_glyph(&mut body, ch, px, py, size, color) {
+                } else if !system_glyph(
+                    &mut body,
+                    ch,
+                    px,
+                    py,
+                    size,
+                    color,
+                    list.axis as f32,
+                ) {
                     emit_glyph_text(
                         &mut body,
                         GlyphEmit {
@@ -499,7 +521,15 @@ fn emit_path(out: &mut String, path: &str, color: &Color) {
 }
 
 #[cfg(target_family = "wasm")]
-fn system_glyph(_: &mut String, _: char, _: f32, _: f32, _: f32, _: &Color) -> bool {
+fn system_glyph(
+    _: &mut String,
+    _: char,
+    _: f32,
+    _: f32,
+    _: f32,
+    _: &Color,
+    _: f32,
+) -> bool {
     false
 }
 
@@ -513,6 +543,7 @@ fn system_glyph(
     y: f32,
     em: f32,
     color: &Color,
+    axis: f32,
 ) -> bool {
     use std::sync::LazyLock;
     type SystemFace = Option<(Vec<u8>, u32)>;
@@ -574,7 +605,7 @@ fn system_glyph(
             let left = x + f32::from(bitmap.x) * scale;
             let mut top = y - (f32::from(bitmap.y) + height) * scale;
             let center = (f32::from(bitmap.y) + height / 2.) / ppm;
-            top += (center - crate::font::get_global_metrics(0).axis_height as f32) * em;
+            top += (center - axis) * em;
             out.push_str(r#"<image href="data:image/png;base64,"#);
             helixlang_figure::base64(bitmap.data, out);
             for (name, value) in [

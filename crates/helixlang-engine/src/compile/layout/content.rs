@@ -249,7 +249,7 @@ impl Compiler<'_> {
                     }
                     RowPiece::Math(latex, _) => {
                         self.report_leftovers(&local);
-                        match math::typeset(latex, size, color, MathStyle::Inline) {
+                        match math::measure(latex, size, color, MathStyle::Inline) {
                             Ok(set) => {
                                 if size > 0.0 {
                                     row.push(

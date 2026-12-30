@@ -43,11 +43,12 @@ Seg =
     Line(P)
   | Curve { c1, c2, to }
 
-MathPart =
-    Glyph  { at, size, face: String, ch: char, color }
-  | Rule   { at, width, thickness, color }
-  | Rect   { at, size, color }
-  | Path   { cmds, fill, width, color }
+MathLayout = { baseline, axis, width, height, depth, items: Vec<MathDraw> }
+MathDraw =
+    Glyph { x, y, scale, font, char_code, color }
+  | Line  { x, y, width, thickness, dashed, color }
+  | Rect  { x, y, width, height, color }
+  | Path  { x, y, commands: Vec<MathPath>, fill, color }
 
 Place =
     Point(P)
@@ -132,20 +133,22 @@ Style {
 编译器将图稿指定的纵向锚点换算到基线，图元中的 `anchor` 只控制横向对齐。
 `rotate` 以字盒中心为原点，逆时针为正，单位为度。接口按行盒定位时见[基线换算](rendering.md#基线换算)。
 
-一个 `Math` 保存一次排版的两份结果。`metrics` 包含宽度、基线到顶边和底边的距离，用于定位和量画框。
-[`parts`](../../crates/helixlang-figure/src/ir/math.rs) 按稳定次序记录各个部件，原点在公式基线左端，纵坐标向上，单位为逻辑像素。
+一个 `Math` 保存编译时排好的[绘制列表](../../crates/helixlang-figure/src/ir/formula.rs) `parts`。
+`metrics = parts.metrics(size)` 给出逻辑像素下的宽度、基线到顶边和底边的距离，用于定位和量画框。
+`latex`、`style` 和 `color` 记录排版输入，原文可以为空。各写出端按 `parts.items` 的次序绘制，颜色取自各条指令。
 
-- `Glyph` 给出基线起点、字号、字面、字符和 RGBA 颜色。`face` 使用引擎的名字，
-  例如 `Main-Regular`、`Math-Italic`、`Size3-Regular`。`ch` 已按对应字体完成数学字母数字的私有码映射。
-- `Rule` 的 `at` 位于横线的中心线上，用于分式线和 `\bar`。`Rect` 的 `at` 是矩形左下角。
-- 根号和伸缩括号可由字形组成。`\overbrace` 等使用 `Path`。`cmds` 接受
-  `Move`、`Line`、`Quad`、`Cubic` 和 `Close`，闭合后的当前点回到该轮廓起点。
-  填充使用非零规则，未填充路径的描边宽度为公式字号的 0.04 倍。
-  渲染端须保留部件的颜色、透明度和路径命令，无法绘制 `MathPart::Path` 时报错。
+列表以 em 为单位，原点在字盒左上角，横坐标向右，纵坐标向下，几何量用双精度。
+`height` 是计入墨迹后从顶边到基线的距离，`depth` 是下深。`baseline` 保留扩展前的上高，
+供独立 SVG 片段接口使用。`axis` 给出数学轴高出基线的距离，供缺字时对齐字形。
 
-PDF 和 PNG 使用首次排版的 `parts`。SVG 按 `latex`、`size`、`color` 和 `style`
-[重新生成公式轮廓](rendering.md#公式和图案)，仍用首次排版的 `metrics` 定位。
-手工修改 `parts` 会影响 PDF 和 PNG，SVG 保留原来的轮廓和颜色。有限的越界颜色通道取 0 到 1 中最近的端点。
+- `Glyph` 给出字形的基线起点、相对字号、字面、字符编码和颜色。
+- `Line` 从横线中心线的左端起算。虚线的每段与间隔均为线宽的三倍。
+- `Rect` 从矩形左上角起算。`Path` 的指令相对于给定的起点，支持
+  `MoveTo`、`LineTo`、`QuadTo`、`CubicTo` 和 `Close`。填充使用非零规则，描边宽度为 0.04 em。
+
+`parts.pixels(size)` 按次序返回 [`MathPart`](../../crates/helixlang-figure/src/ir/math.rs)，
+原点在公式基线左端，纵坐标向上，单位为逻辑像素。`Glyph.ch` 已按对应字体完成私有码映射，
+`Line` 对应 `Rule`，矩形改从左下角起算。有限的越界颜色通道取 0 到 1 中最近的端点。
 
 ## 路径几何
 
@@ -168,7 +171,7 @@ draw on_path("p",0.5) | circle(2, fill="accent");
 `Item::Path` 保存一列 `Subpath`。每支从 `start` 起笔，`ir::Seg` 只给出直段或三次段的后续点。
 在 `paths` 中，圆用四段三次曲线表示，非零圆弧按跨度绝对值等分，每段至多 90°。
 [`geom::Seg`](../../crates/helixlang-figure/src/geometry/geom/mod.rs) 还保留每段起点或圆弧参数，供测长和取点。
-公式轮廓单独使用 `ir::PathCmd`。
+公式轮廓使用 `ir::MathPath`，换算到逻辑像素时使用 `ir::PathCmd`。
 
 ```text
 Seg =

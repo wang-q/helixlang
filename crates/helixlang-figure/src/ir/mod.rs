@@ -1,9 +1,8 @@
 //! Figure IR: a flat list of items in absolute, y-up logical pixels.
 //!
 //! Everything the renderer and the SVG writer see goes through this module.
-//! Nothing here knows about a renderer, about the DSL, or about LaTeX — a `Math`
-//! item carries both the source string and its first-pass drawing parts. Writers
-//! may use those parts directly or ask the typesetter for an SVG fragment.
+//! Nothing here knows about a renderer, about the DSL, or about LaTeX — a formula carries
+//! all drawing instructions needed by the writers.
 
 /// Drawing text must be representable in XML 1.0, including host-supplied labels.
 pub fn check_text(text: &str) -> Result<(), String> {
@@ -18,9 +17,13 @@ pub fn check_text(text: &str) -> Result<(), String> {
     Ok(())
 }
 
+mod formula;
+pub use formula::{MathDraw, MathLayout, MathPath, Typeset};
 mod geometry;
 mod item;
 mod math;
+mod source;
+pub use source::{PicCall, SourceOrigin};
 mod style;
 mod tips;
 

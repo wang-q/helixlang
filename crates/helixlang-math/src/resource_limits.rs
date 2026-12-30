@@ -16,7 +16,7 @@ fn own_cost(box_: &LayoutBox) -> Result<usize, String> {
     Ok(match &box_.content {
         BoxContent::Glyph { .. }
         | BoxContent::Rule { .. }
-        | BoxContent::SvgPath { .. } => 1,
+        | BoxContent::Outline { .. } => 1,
         BoxContent::GlyphRun { glyphs } => glyphs.len(),
         BoxContent::Fraction { bar_thickness, .. } => usize::from(*bar_thickness > 0.0),
         BoxContent::Radical { .. } => 2, // Surd glyph and overbar.
@@ -132,7 +132,7 @@ fn children<'a>(box_: &'a LayoutBox, mut visit: impl FnMut(&'a LayoutBox)) {
         BoxContent::Glyph { .. }
         | BoxContent::GlyphRun { .. }
         | BoxContent::Rule { .. }
-        | BoxContent::SvgPath { .. }
+        | BoxContent::Outline { .. }
         | BoxContent::Kern
         | BoxContent::Empty => {}
     }

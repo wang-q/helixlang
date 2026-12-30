@@ -1,12 +1,4 @@
 use super::*;
-/// Draw layers in order using the figure bounds and font.
-pub fn render(fig: &Figure, scale: u32, layers: &[Layer]) -> Result<Vec<u8>, String> {
-    paint(fig, fig.bounds, scale, layers, false)?
-        .pixels
-        .encode_png()
-        .map_err(|e| e.to_string())
-}
-
 /// A transparent image positioned in logical figure coordinates.
 pub struct Raster {
     pub(crate) bounds: Bounds,
@@ -25,7 +17,7 @@ pub fn rasterize(
 ) -> Result<Raster, String> {
     paint(fig, bounds, scale, layers, true)
 }
-fn paint(
+pub(in crate::render) fn paint(
     fig: &Figure,
     bounds: Bounds,
     scale: u32,

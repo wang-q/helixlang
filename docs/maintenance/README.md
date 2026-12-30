@@ -75,7 +75,7 @@ $ python3 tools/package_wasm.py
 | HXS 解析、求值、TSV 和内置库文件 | `cargo test --locked -p helixlang-syntax` |
 | 公式语法、命令和展开限制 | 在 [HelixTeX 仓库](https://github.com/wang-q/helixtex)运行 `cargo test --locked` |
 | TeX 语法树到排版节点 | `cargo test --locked -p helixlang-engine --lib math::` |
-| 公式布局、字体和绘制部件 | `cargo test --locked -p helixlang-math` |
+| 公式布局、字体和绘制部件 | `cargo test --locked -p helixlang-math -p helixlang-figure` |
 | 布局和编译结果 | `cargo test --locked -p helixlang-engine` |
 | 公开入口、写出端、命令行和手册 | `cargo test --locked -p helixlang` |
 

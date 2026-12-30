@@ -195,7 +195,7 @@ fn layout_multidot_accent(
         width: mark_width,
         height: mark_height,
         depth: 0.0,
-        content: BoxContent::SvgPath {
+        content: BoxContent::Outline {
             commands,
             fill: true,
         },
@@ -282,8 +282,8 @@ pub(super) fn layout_accent(
     // The path width must stay inside the accent box; renderers size their canvas from
     // DisplayList.width, so drawing wider than the box clips in an enclosing HBox.
     let accent_target_w =
-        base_w.max(crate::katex_svg::katex_stretchy_min_width_em(label).unwrap_or(0.0));
-    if let Some((commands, w, h, fill)) = crate::katex_svg::katex_accent_path(
+        base_w.max(crate::contours::katex_stretchy_min_width_em(label).unwrap_or(0.0));
+    if let Some((commands, w, h, fill)) = crate::contours::katex_accent_path(
         label,
         accent_target_w,
         accent_ordgroup_len(base),
@@ -293,7 +293,7 @@ pub(super) fn layout_accent(
             width: w,
             height: 0.0,
             depth: h,
-            content: BoxContent::SvgPath { commands, fill },
+            content: BoxContent::Outline { commands, fill },
             color: options.color,
         };
         if label != "\\vec" {
@@ -338,7 +338,7 @@ pub(super) fn layout_accent(
 
     let accent_box = if use_arrow_path {
         let (commands, arrow_h, fill_arrow) =
-            match crate::katex_svg::katex_stretchy_path(label, accent_target_w) {
+            match crate::contours::katex_stretchy_path(label, accent_target_w) {
                 Some((c, h)) => (c, h, true),
                 None => {
                     let h = 0.3_f64;
@@ -352,7 +352,7 @@ pub(super) fn layout_accent(
             width: accent_target_w,
             height: 0.0,
             depth: arrow_h,
-            content: BoxContent::SvgPath {
+            content: BoxContent::Outline {
                 commands: shift_path_y(commands, arrow_h / 2.0),
                 fill: fill_arrow,
             },
@@ -557,10 +557,10 @@ pub(super) fn layout_horiz_brace(
     };
     let w = body_box
         .width
-        .max(crate::katex_svg::katex_stretchy_min_width_em(stretch_key).unwrap_or(0.5));
+        .max(crate::contours::katex_stretchy_min_width_em(stretch_key).unwrap_or(0.5));
 
     let (raw_commands, brace_h, brace_fill) =
-        match crate::katex_svg::katex_stretchy_path(stretch_key, w) {
+        match crate::contours::katex_stretchy_path(stretch_key, w) {
             Some((c, h)) => (c, h, true),
             None => {
                 let h = 0.35_f64;
@@ -580,7 +580,7 @@ pub(super) fn layout_horiz_brace(
         width: w,
         height: 0.0,
         depth: brace_h,
-        content: BoxContent::SvgPath {
+        content: BoxContent::Outline {
             commands,
             fill: brace_fill,
         },
@@ -626,7 +626,7 @@ pub(super) fn layout_xarrow(
 
     // KaTeX `katexImagesData` minWidth on the stretchy SVG, plus `.x-arrow-pad { padding: 0 0.5em }`
     // on each label row (em = that row's font). In parent em: +0.5·sup_ratio + 0.5·sup_ratio, etc.
-    let min_w = crate::katex_svg::katex_stretchy_min_width_em(label).unwrap_or(1.0);
+    let min_w = crate::contours::katex_stretchy_min_width_em(label).unwrap_or(1.0);
     let upper_w = body_w + sup_ratio;
     let lower_w = if below_box.is_some() {
         below_w + sub_ratio
@@ -637,7 +637,7 @@ pub(super) fn layout_xarrow(
     let arrow_h = 0.3;
 
     let (commands, actual_arrow_h, fill_arrow) =
-        match crate::katex_svg::katex_stretchy_path(label, arrow_w) {
+        match crate::contours::katex_stretchy_path(label, arrow_w) {
             Some((c, h)) => (c, h, true),
             None => (
                 stretchy_accent_path(label, arrow_w, arrow_h),
@@ -649,7 +649,7 @@ pub(super) fn layout_xarrow(
         width: arrow_w,
         height: actual_arrow_h / 2.0,
         depth: actual_arrow_h / 2.0,
-        content: BoxContent::SvgPath {
+        content: BoxContent::Outline {
             commands,
             fill: fill_arrow,
         },
@@ -796,7 +796,7 @@ pub(super) fn layout_imageof_origof(
         width: 2.0 * r,
         height: h,
         depth: d,
-        content: BoxContent::SvgPath {
+        content: BoxContent::Outline {
             commands: circle_commands(cx, r),
             fill: true,
         },
@@ -807,7 +807,7 @@ pub(super) fn layout_imageof_origof(
         width: 2.0 * r,
         height: h,
         depth: d,
-        content: BoxContent::SvgPath {
+        content: BoxContent::Outline {
             commands: circle_commands(cx, r_ring),
             fill: false,
         },
@@ -925,7 +925,7 @@ fn shift_path_y(cmds: Vec<PathCommand>, dy: f64) -> Vec<PathCommand> {
 
 fn stretchy_accent_path(label: &str, width: f64, height: f64) -> Vec<PathCommand> {
     if let Some(commands) =
-        crate::katex_svg::katex_stretchy_arrow_path(label, width, height)
+        crate::contours::katex_stretchy_arrow_path(label, width, height)
     {
         return commands;
     }

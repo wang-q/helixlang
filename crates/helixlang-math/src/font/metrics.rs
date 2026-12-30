@@ -1,5 +1,5 @@
+use crate::font::FontId;
 use crate::font::data::metrics_data::{self, MetricsEntry};
-use crate::font::font_id::FontId;
 
 /// Per-character font metrics, all values in em units.
 #[derive(Debug, Clone, Copy)]

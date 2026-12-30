@@ -114,7 +114,7 @@ helixlang ─────→ helixlang-engine
 
 | 原有调用 | 拆分后的实现 | 核对 |
 | --- | --- | --- |
-| 编译器调用 `png::check_scatter` | [图元包](../../crates/helixlang-figure/src/scatter.rs)计算裁切和像素尺寸。[编译包](../../crates/helixlang-engine/src/compile/scatter.rs)遍历图元、累计像素并把错误映回源码。[根包](../../src/render/png/scatter.rs)绘制前再按当前图元量算 | 单张和合计上限都为 `64 * 1024 * 1024` 像素。裁切外的点、嵌套裁切、错误行列和缺少 `png` 的诊断与原来一致 |
+| 编译器调用 `png::check_scatter` | [图元包](../../crates/helixlang-figure/src/scatter.rs)计算裁切和像素尺寸。[编译包](../../crates/helixlang-engine/src/compile/scatter.rs)遍历图元、累计像素并把错误映回源码。[根包](../../src/render/raster/scatter.rs)绘制前再按当前图元量算 | 单张和合计上限都为 `64 * 1024 * 1024` 像素。裁切外的点、嵌套裁切、错误行列和缺少 `png` 的诊断与原来一致 |
 | [图表接口](../../src/chart.rs)的 `Chart::terminal` 使用终端写出端 | `Chart`、`Series` 和固有方法一起留在根包。共享的 `fraction` 和 `nice` 在[图元包](../../crates/helixlang-figure/src/axis.rs)。保留整数精度的 `difference` 在[编译包](../../crates/helixlang-syntax/src/chart.rs) | 同一批大整数的刻度、点位和终端结果一致 |
 | SVG 读[源码映射](../../crates/helixlang-engine/src/compile/source.rs) | `PicCall`、`SourceOrigin`、`SourceMappedFigure` 由编译包定义，根包转出。映射表的构造只在编译包内 | 文件名、导入位置、图块调用和图元次序一致 |
 
@@ -142,9 +142,9 @@ rustdoc JSON 对照。这个对照只检查根包的公开接口，子包的跨�
 另一个对照是 [Typst 的编译入口](https://github.com/typst/typst/blob/v0.13.1/crates/typst/Cargo.toml)
 和 [PDF 导出包](https://github.com/typst/typst/blob/v0.13.1/crates/typst-pdf/Cargo.toml)。
 二者都依赖文档模型 `typst-library`。HelixLang 也可以让编译与写出共用一份已排好的图形。
-目前 [PNG](../../src/render/png.rs) 会用 [SVG](../../src/render/svg/mod.rs) 的 `span` 算文字位置，
+拆包时 [PNG](../../src/render/raster/mod.rs) 会用 [SVG](../../src/render/svg/mod.rs) 的 `span` 算文字位置，
 也会用 `ball_stops` 和 `FADE_SOLID` 取渐变参数。SVG 和 PDF 又会调用 PNG 画散点位图。
-先把这些写出端留在一起，按格式逐个拆包会先遇到循环依赖。
+这一轮先把这些写出端留在一起。[第 24 篇](24-formula-ir.md)记录了后来各端的独立构建实验。
 
 也可以把所有写出端另放一包。若希望它只依赖图元包，还要分开公式排版和公式写出、处理源码映射与终端图表的归属。
 从 HXS 核对输出的测试仍然需要编译包。命令行已有独立的二进制目标和 `cli` 特性，

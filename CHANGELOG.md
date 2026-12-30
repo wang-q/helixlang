@@ -2,6 +2,12 @@
 
 ## Unreleased - ReleaseDate
 
+- Render SVG, PDF and PNG from the same [formula IR](docs/design/24-formula-ir.md).
+  Writers no longer parse TeX. `Item::Math.parts` now holds `MathLayout`.
+  Use `parts.pixels(size)` to iterate pixel geometry. `MathPart::Rule` now
+  carries `dashed`. Align expanded formula boxes consistently across writers.
+- Share raster drawing across vector exports, PNG and terminal previews.
+  Keep the existing public PNG layer and chart APIs.
 - Reuse one formula layout across sizes, drawing parts and SVG fragments
   with `helixlang::math::prepare`. Share parsed embedded math fonts between
   SVG and PNG, and avoid an intermediate font copy in PDF.

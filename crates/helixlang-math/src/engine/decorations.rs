@@ -207,7 +207,7 @@ fn layout_cancel(label: &str, body: &Node, options: &LayoutOptions) -> LayoutBox
         width: line_w,
         height: line_h,
         depth: line_d,
-        content: BoxContent::SvgPath {
+        content: BoxContent::Outline {
             commands,
             fill: false,
         },
@@ -297,7 +297,7 @@ fn layout_phase(body: &Node, options: &LayoutOptions) -> LayoutBox {
                 width,
                 height: path_height,
                 depth: path_depth,
-                content: BoxContent::SvgPath {
+                content: BoxContent::Outline {
                     commands,
                     fill: true,
                 },

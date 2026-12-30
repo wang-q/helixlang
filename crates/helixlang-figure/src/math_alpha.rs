@@ -1,6 +1,6 @@
 //! Mathematical Alphanumeric Symbols (U+1D400–U+1D7FF) — KaTeX `symbols.ts` wide tables.
 
-use crate::font::FontId;
+use crate::math_font::FontId;
 
 /// Maps a Unicode mathematical alphanumeric codepoint to the [`FontId`] and ASCII metric codepoint
 /// used by bundled KaTeX font metrics (`fontMetricsData`) and **`.ttf` cmaps** (glyphs live at ASCII

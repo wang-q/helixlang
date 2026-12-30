@@ -89,11 +89,6 @@ impl Chart<'_> {
         }
         Ok(())
     }
-    /// Render directly into character cells without allocating figure items.
-    #[cfg(feature = "png")]
-    pub fn terminal(&self, opt: &crate::terminal::Options) -> Result<String, String> {
-        crate::terminal::series_chart(self.series, self.x, self.y, self.titles, opt)
-    }
     /// Build a figure with a plot area in logical pixels. Labels extend outside it.
     pub fn figure(&self, width: f32, height: f32) -> Result<Figure, String> {
         self.validate()?;

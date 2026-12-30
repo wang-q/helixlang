@@ -745,7 +745,7 @@ each @items as @row {
 
 公式接受 LaTeX 子集，包括上下标、希腊字母、`\frac`、`\sqrt`、`\sum`、`\prod`、`\left( \right)`、
 `\mathrm`、`\mathit`、`\mathbb`、`\mathcal`、`\max`、`\log`、`\bar` 和 `\hat`。
-写上下标用 `math("V_{max}")`，正文没有 `sub` 或 `sup` 选项。
+写上下标用 `math("V_{max}")`，左上下标用 `math(q(\leftscripts{i}{j}T))`，正文没有 `sub` 或 `sup` 选项。
 
 - 允许 `matrix`、`pmatrix`、`bmatrix`、`Bmatrix`、`vmatrix`、`Vmatrix`、`smallmatrix`，
   前六个名称的带星号变体，以及 `cases` 和 `aligned`。其他环境报错。
@@ -756,9 +756,9 @@ each @items as @row {
 公式排版失败时编译器返回带原文行列的诊断。引擎解析错误还会给出公式内的位置。
 未列入白名单的命令指出反斜杠在公式中的 UTF-8 字节偏移，从 0 起算。环境和换行错误不保证带公式内偏移。调用方应显示诊断，不能将失败的公式替换为原文。
 
-SVG 写出端从 `Item::Math.latex` 重新生成公式片段。正常编译产物已经通过校验。
-如果调用方随后改写 `latex` 或片段生成失败，`to_svg` 跳过该公式。它只返回 `String`，没有诊断通道。
-PDF 和 PNG 写出端使用保存的 `parts`，通过 `Result` 返回字体等写出错误。
+SVG、PDF 和 PNG 从 [`Item::Math.parts`](ir.md#文字和公式) 读取已排好的公式。
+改变原文、输入颜色或样式不会触发重新排版。替换公式时须一同更新绘制指令和字盒。
+PDF 和 PNG 通过 `Result` 返回字体等写出错误。
 
 ### 2.6 树
 

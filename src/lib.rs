@@ -11,8 +11,10 @@ mod compile;
 mod render;
 
 pub use helixexpr as expr;
-pub use helixlang_engine::{ast, math, newick, parse, table, tree, vars};
+pub mod math;
+pub use helixlang_engine::{ast, newick, parse, table, tree, vars};
 use helixlang_figure::bounds;
+pub use helixlang_figure::math_font::FontId as MathFont;
 pub use helixlang_figure::{palette, shape};
 pub use render::{pdf, svg};
 
@@ -41,8 +43,9 @@ pub mod geom {
 pub mod ir {
     pub use helixlang_figure::ir::{
         Anchor, Arrow, Bounds, Cap, Dash, Fading, Figure, FillRule, Heads, Item, Join,
-        MAX_TIPS, Markers, MathBox, MathPart, MathStyle, P, Paint, PathCmd, Place, Rgba,
-        Seg, Side, Style, Subpath, Tile, Tip, TipFill, TipKind, TipMode, Tips,
+        MAX_TIPS, Markers, MathBox, MathDraw, MathLayout, MathPart, MathPath, MathStyle,
+        P, Paint, PathCmd, Place, Rgba, Seg, Side, Style, Subpath, Tile, Tip, TipFill,
+        TipKind, TipMode, Tips,
     };
     pub(crate) use helixlang_figure::ir::{
         check_text, geometry_is_finite, math_center, outer_width, point_is_finite,

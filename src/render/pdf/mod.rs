@@ -88,7 +88,7 @@ pub struct PdfPage<'a> {
     pub figure: &'a Figure,
     pub alt: Option<&'a str>,
     #[cfg(feature = "png")]
-    pub images: &'a [(usize, &'a crate::png::Raster)],
+    pub images: &'a [(usize, &'a super::raster::Raster)],
 }
 impl<'a> PdfPage<'a> {
     /// Start with an untagged vector page.
@@ -381,7 +381,7 @@ impl Ctx<'_> {
             Item::Markers(batch) => {
                 #[cfg(feature = "png")]
                 if let Some(scale) = batch.raster_scale() {
-                    if let Some(image) = crate::png::paint_scatter(
+                    if let Some(image) = super::raster::paint_scatter(
                         batch,
                         &self.fonts.figure_font,
                         clip,
@@ -611,7 +611,7 @@ fn compressed_image(data: &[u8]) -> Result<Option<Vec<u8>>, String> {
 #[cfg(feature = "png")]
 pub fn to_pdf_with_rasters(
     fig: &Figure,
-    images: &[(usize, &crate::png::Raster)],
+    images: &[(usize, &super::raster::Raster)],
 ) -> Result<Vec<u8>, String> {
     to_pdf_with_rasters_and_metadata(fig, images, Default::default(), None)
 }
@@ -620,7 +620,7 @@ pub fn to_pdf_with_rasters(
 #[cfg(feature = "png")]
 pub fn to_pdf_with_rasters_and_metadata(
     fig: &Figure,
-    images: &[(usize, &crate::png::Raster)],
+    images: &[(usize, &super::raster::Raster)],
     metadata: PdfMetadata<'_>,
     alt: Option<&str>,
 ) -> Result<Vec<u8>, String> {
@@ -635,7 +635,7 @@ pub fn to_pdf_with_rasters_and_metadata(
 }
 #[cfg(feature = "png")]
 fn insert_images(
-    images: &[(usize, &crate::png::Raster)],
+    images: &[(usize, &super::raster::Raster)],
     index: usize,
     ctx: &mut Ctx,
 ) -> Result<(), String> {
@@ -645,7 +645,7 @@ fn insert_images(
     Ok(())
 }
 #[cfg(feature = "png")]
-fn insert_image(r: &crate::png::Raster, ctx: &mut Ctx) -> Result<(), String> {
+fn insert_image(r: &super::raster::Raster, ctx: &mut Ctx) -> Result<(), String> {
     let mut rgb = Vec::with_capacity(r.pixels.pixels().len() * 3);
     let mut alpha = Vec::with_capacity(r.pixels.pixels().len());
     for p in r.pixels.pixels() {

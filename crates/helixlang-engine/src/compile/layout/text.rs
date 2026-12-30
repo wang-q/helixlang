@@ -380,7 +380,7 @@ pub(in crate::compile) enum NodeBody {
     Math {
         latex: String,
         style: MathStyle,
-        set: math::Typeset,
+        set: math::Measured,
     },
 }
 
@@ -794,7 +794,7 @@ fn part_in(
         });
         return None;
     }
-    match math::typeset(&latex, size, color, MathStyle::Inline) {
+    match math::measure(&latex, size, color, MathStyle::Inline) {
         Ok(set) => {
             let measured = Measure::formula(set.metrics);
             let w = measured.width;

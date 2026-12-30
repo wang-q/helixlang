@@ -2,23 +2,14 @@
 use helixlang_figure::ir::{MathStyle, Rgba};
 use helixlang_math::node::{self, Glyph, Mode, Node, Variant};
 pub use helixlang_math::{
-    Fragment, Prepared, Typeset, font_bytes, font_data, font_face, ttf_file, vertical,
+    Prepared, Typeset, font_bytes, font_data, font_face, ttf_file, vertical,
 };
 use helixtex::{ParseNode as Tex, parse_node as ast, symbols};
 
 /// Parse and lay out one formula for reuse across output formats and sizes.
 ///
 /// The ink and style belong to the layout. Choose a size in logical pixels
-/// when requesting parts or an SVG fragment.
-///
-/// ```
-/// use helixlang_engine::{math, MathStyle, ir::Rgba};
-/// let formula = math::prepare(r"\frac{1}{2}", Rgba::rgb(0., 0., 0.), MathStyle::Display)?;
-/// let parts = formula.typeset(18.);
-/// let svg = formula.fragment(18.);
-/// assert_eq!(parts.metrics.ascent, svg.ascent);
-/// # Ok::<(), String>(())
-/// ```
+/// when requesting pixel geometry.
 pub fn prepare(latex: &str, ink: Rgba, style: MathStyle) -> Result<Prepared, String> {
     helixlang_math::prepare(&formula(latex)?, ink, style)
 }
@@ -33,14 +24,22 @@ pub fn typeset(
     Ok(prepare(latex, ink, style)?.typeset(size))
 }
 
-/// Parse a formula and render it into an SVG fragment.
-pub fn fragment(
+pub(crate) struct Measured {
+    pub metrics: crate::MathBox,
+    pub parts: Prepared,
+}
+
+pub(crate) fn measure(
     latex: &str,
     size: f32,
     ink: Rgba,
     style: MathStyle,
-) -> Result<Fragment, String> {
-    Ok(prepare(latex, ink, style)?.fragment(size))
+) -> Result<Measured, String> {
+    let parts = prepare(latex, ink, style)?;
+    Ok(Measured {
+        metrics: parts.metrics(size),
+        parts,
+    })
 }
 
 fn formula(input: &str) -> Result<Vec<Node>, String> {

@@ -294,7 +294,8 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 编译包的 `src/data/` 读 Newick，`src/tree/` 做树布局，[语法包的表格模块](../crates/helixlang-syntax/src/table.rs)读 TSV。
 [helixtex](https://docs.rs/helixtex/0.1.0/helixtex/) 解析公式并检查命令和环境。
 [编译包的公式接口](../crates/helixlang-engine/src/math.rs)把语法树转换为排版节点，
-[公式排版包](../crates/helixlang-math/)按字体度量排出绘制部件与 SVG 片段。
+[公式排版包](../crates/helixlang-math/)按字体度量排出[公式绘制列表](design/24-formula-ir.md)。
+编译器将列表放进 `Item::Math`。SVG、PDF 和 PNG 从图元读取列表和字体，写出期间不再解析公式。
 [内置库](../crates/helixlang-syntax/library/)的源码和解析器一起打包。
 
 [图元包](../crates/helixlang-figure/)的 `src/geometry/` 放路径几何与形状锚点。`src/path/` 计算箭头与路径记号的尺寸和位置。
@@ -303,7 +304,7 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 由编译包检查累计像素数和错误位置，根包绘制时再核对实际图元。
 
 外部渲染器和仓库中的写出端共用[中间表示](spec/ir.md)与[渲染约定](spec/rendering.md)。
-根包的 `src/render/png.rs` 直接绘制 PNG，`src/render/terminal.rs` 将图形映射到字符格。
+根包的 `src/render/raster/` 绘制像素层，`src/render/png.rs` 将像素编码为 PNG，`src/render/terminal.rs` 将图形映射到字符格。
 `src/render/svg/` 处理 SVG、HTML、字形轮廓与嵌入字体。
 `src/render/pdf/` 的入口管理页面资源和图元分派，`font` 收集并嵌入字体，`text` 写文字
 和公式，`path` 写路径与箭头，`paint` 写图案、渐变和蒙版，`validate` 检查数值。
@@ -976,7 +977,7 @@ PDF 的平铺图案在默认用户空间中定位，要把页面变换写入图�
 
 ### PNG 与混合输出
 
-[PNG 写出端](../src/render/png.rs)把 `Figure` 的图元直接画到 tiny-skia 的透明画布。
+[光栅化模块](../src/render/raster/mod.rs)把 `Figure` 的图元直接画到 tiny-skia 的透明画布。
 图案按逻辑坐标平铺，球面着色和阴影沿用 SVG 的色标。渐隐蒙版作用于整个图元，
 填充、描边和箭头一起淡出。渐隐和独立透明组需要额外的像素缓冲区。
 已有 SVG 可以交给 resvg，教程预览用 `tools/svg2png.py` 调用浏览器。
@@ -991,7 +992,7 @@ SVG 内嵌 Base64 PNG，PDF 写 RGB 图像，按需附上[灰度软蒙版](spec/
 有裁切时，先把每个标记的外接矩形与裁切范围求交，再合并剩余的矩形。
 若先合并，远在视窗左下方和右上方的两个点就会让位图占满整个视窗。
 
-Rust 调用方可以把同一批标记放进另一个裁切组。[写出端](../src/render/png/scatter.rs)按当前裁切范围重新量取画布，
+Rust 调用方可以把同一批标记放进另一个裁切组。[写出端](../src/render/raster/scatter.rs)按当前裁切范围重新量取画布，
 一次绘制一批，无需重新求值图稿。外接矩形只限制分配范围，实际裁切路径与组透明度仍由外层应用一次。
 PNG 与终端继续读取原始标记。
 

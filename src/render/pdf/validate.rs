@@ -1,4 +1,4 @@
-use crate::ir::{Fading, Item, MathPart, Paint, Rgba, Style, TipFill};
+use crate::ir::{Fading, Item, MathDraw, Paint, Rgba, Style, TipFill};
 
 pub(super) fn pdf_values_are_finite(item: &Item) -> bool {
     if !crate::ir::geometry_is_finite(item)
@@ -9,16 +9,12 @@ pub(super) fn pdf_values_are_finite(item: &Item) -> bool {
         return false;
     }
     match item {
-        Item::Text { color, .. } | Item::Math { color, .. }
-            if !rgba_is_finite(*color) =>
-        {
-            false
-        }
-        Item::Math { parts, .. } => parts.iter().all(|part| match part {
-            MathPart::Glyph { color, .. }
-            | MathPart::Rule { color, .. }
-            | MathPart::Rect { color, .. }
-            | MathPart::Path { color, .. } => rgba_is_finite(*color),
+        Item::Text { color, .. } if !rgba_is_finite(*color) => false,
+        Item::Math { parts, .. } => parts.items.iter().all(|part| match part {
+            MathDraw::Glyph { color, .. }
+            | MathDraw::Line { color, .. }
+            | MathDraw::Rect { color, .. }
+            | MathDraw::Path { color, .. } => rgba_is_finite(*color),
         }),
         Item::Opacity { items, opacity, .. } => {
             (0.0..=1.0).contains(opacity) && items.iter().all(pdf_values_are_finite)

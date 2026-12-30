@@ -3,6 +3,7 @@ use super::{Ctx, GState, components, rect_of};
 use crate::geom;
 use crate::ir::Bounds as ItemBounds;
 use crate::ir::{Fading, P, Paint, Rgba, Style, Tile};
+use crate::render::{FADE_SOLID, ball_stops};
 use crate::units::MM;
 use crate::units::PT as TEX_PT;
 use pdf_writer::Finish;
@@ -462,29 +463,6 @@ impl Ctx<'_> {
         // this is what leaves them some mask to be drawn in.
         self.mask_form(fading_box(bounds), shading, matrix)
     }
-}
-
-/// How much of a [`Paint::Fade`]'s box is solid before it starts to thin out.
-/// The same 85 percent `src/render/svg/mod.rs` uses: `circle with fuzzy edge 15 percent`
-/// puts its two stops at 21.25bp and 25bp of a 25bp radius.
-const FADE_SOLID: f32 = 0.85;
-
-fn ball_stops(colour: Rgba) -> [(f32, Rgba); 5] {
-    let towards = |other: [f32; 3], share: f32| {
-        Rgba::with_alpha(
-            colour.r + (other[0] - colour.r) * share,
-            colour.g + (other[1] - colour.g) * share,
-            colour.b + (other[2] - colour.b) * share,
-            colour.a,
-        )
-    };
-    [
-        (0.0, towards([1.0, 1.0, 1.0], 0.85)),
-        (0.18, towards([1.0, 1.0, 1.0], 0.25)),
-        (0.36, towards([0.0, 0.0, 0.0], 0.30)),
-        (0.5, towards([0.0, 0.0, 0.0], 0.50)),
-        (1.0, towards([0.0, 0.0, 0.0], 1.00)),
-    ]
 }
 
 /// The two endpoint alphas of a gradient fill, in the order its stops run.

@@ -271,52 +271,6 @@ fn stacked_vert_geometry(
     }
 }
 
-/// KaTeX `svgGeometry.tallDelim` paths for `"vert"` / `"doublevert"` (viewBox units per em width).
-fn tall_vert_svg_path_data(mid_th: i64, is_double: bool) -> String {
-    let neg = -mid_th;
-    if !is_double {
-        format!(
-            "M145 15 v585 v{mid_th} v585 c2.667,10,9.667,15,21,15 c10,0,16.667,-5,20,-15 v-585 v{neg} v-585 c-2.667,-10,-9.667,-15,-21,-15 c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v{mid_th} v585 h43z"
-        )
-    } else {
-        format!(
-            "M145 15 v585 v{mid_th} v585 c2.667,10,9.667,15,21,15 c10,0,16.667,-5,20,-15 v-585 v{neg} v-585 c-2.667,-10,-9.667,-15,-21,-15 c-10,0,-16.667,5,-20,15z M188 15 H145 v585 v{mid_th} v585 h43z M367 15 v585 v{mid_th} v585 c2.667,10,9.667,15,21,15 c10,0,16.667,-5,20,-15 v-585 v{neg} v-585 c-2.667,-10,-9.667,-15,-21,-15 c-10,0,-16.667,5,-20,15z M410 15 H367 v585 v{mid_th} v585 h43z"
-        )
-    }
-}
-
-fn scale_svg_path_to_em(cmds: &[PathCommand]) -> Vec<PathCommand> {
-    let s = 0.001_f64;
-    cmds.iter()
-        .map(|c| match *c {
-            PathCommand::MoveTo { x, y } => PathCommand::MoveTo { x: x * s, y: y * s },
-            PathCommand::LineTo { x, y } => PathCommand::LineTo { x: x * s, y: y * s },
-            PathCommand::CubicTo {
-                x1,
-                y1,
-                x2,
-                y2,
-                x,
-                y,
-            } => PathCommand::CubicTo {
-                x1: x1 * s,
-                y1: y1 * s,
-                x2: x2 * s,
-                y2: y2 * s,
-                x: x * s,
-                y: y * s,
-            },
-            PathCommand::QuadTo { x1, y1, x, y } => PathCommand::QuadTo {
-                x1: x1 * s,
-                y1: y1 * s,
-                x: x * s,
-                y: y * s,
-            },
-            PathCommand::Close => PathCommand::Close,
-        })
-        .collect()
-}
-
 /// Map KaTeX top-origin SVG y (after ×0.001) to layout baseline coords (top −height, bottom +depth).
 fn map_vert_path_y_to_baseline(
     cmds: Vec<PathCommand>,
@@ -368,14 +322,14 @@ pub(super) fn make_shortmid_box(options: &LayoutOptions) -> LayoutBox {
     let axis = options.metrics().axis_height;
     let depth = (total / 2.0 - axis).max(0.0);
     let height = total - depth;
-    let raw = parse_svg_path_data(&tall_vert_svg_path_data(0, false));
-    let scaled = scale_svg_path_to_em(&raw);
+    let raw = crate::contours::delimiter("vert", 0);
+    let scaled = crate::contours::scale_to_em(&raw);
     let commands = map_vert_path_y_to_baseline(scaled, height, depth, 1170);
     LayoutBox {
         width: 0.22222,
         height,
         depth,
-        content: BoxContent::SvgPath {
+        content: BoxContent::Outline {
             commands,
             fill: true,
         },
@@ -414,7 +368,7 @@ pub(super) fn make_corresponds_symbol(options: &LayoutOptions) -> LayoutBox {
         width,
         height: 0.36,
         depth: 0.0,
-        content: BoxContent::SvgPath {
+        content: BoxContent::Outline {
             commands: vec![
                 PathCommand::MoveTo { x: 0.02, y: 0.0 },
                 PathCommand::CubicTo {
@@ -533,9 +487,11 @@ fn make_vert_delim_box(
     options: &LayoutOptions,
 ) -> LayoutBox {
     let geometry = stacked_vert_geometry(total_height, is_double, kind, options);
-    let d = tall_vert_svg_path_data(geometry.middle_height, is_double);
-    let raw = parse_svg_path_data(&d);
-    let scaled = scale_svg_path_to_em(&raw);
+    let raw = crate::contours::delimiter(
+        if is_double { "doublevert" } else { "vert" },
+        geometry.middle_height,
+    );
+    let scaled = crate::contours::scale_to_em(&raw);
     let commands = map_vert_path_y_to_baseline(
         scaled,
         geometry.height,
@@ -547,7 +503,7 @@ fn make_vert_delim_box(
         width: geometry.width,
         height: geometry.height,
         depth: geometry.depth,
-        content: BoxContent::SvgPath {
+        content: BoxContent::Outline {
             commands,
             fill: true,
         },

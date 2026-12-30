@@ -5,6 +5,8 @@ pub mod axis;
 pub mod bounds;
 mod geometry;
 pub mod ir;
+mod math_alpha;
+pub mod math_font;
 pub mod palette;
 mod path;
 pub mod scatter;

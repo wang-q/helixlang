@@ -92,6 +92,8 @@ pub enum MathPart {
         width: f32,
         /// Thickness.
         thickness: f32,
+        /// Use equal dashes and gaps, each three times the rule thickness.
+        dashed: bool,
         /// Colour.
         color: Rgba,
     },

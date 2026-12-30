@@ -36,7 +36,7 @@ macro_rules! embedded_fonts {
                 match self {
                     $(Self::$id => {
                         static FONT: Embedded = Embedded {
-                            data: include_bytes!(concat!("../../fonts/KaTeX_", $name, ".ttf")),
+                            data: include_bytes!(concat!("../fonts/KaTeX_", $name, ".ttf")),
                             face: OnceLock::new(),
                         };
                         Some(&FONT)
@@ -125,3 +125,7 @@ pub fn vertical(face: &str) -> Option<(f32, f32)> {
         -f32::from(hhea.descender) / upm,
     ))
 }
+
+pub use crate::math_alpha::{
+    font_and_metric_for_mathematical_alphanumeric, katex_ttf_glyph_char,
+};

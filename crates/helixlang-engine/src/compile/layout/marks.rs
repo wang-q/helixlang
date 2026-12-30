@@ -681,7 +681,7 @@ impl Compiler<'_> {
                 },
             };
             let mut item = if is_math {
-                match math::typeset(&words, look.size, look.color, MathStyle::Inline) {
+                match math::measure(&words, look.size, look.color, MathStyle::Inline) {
                     Ok(set) => Item::Math {
                         rotate: 0.0,
                         pos: P::new(

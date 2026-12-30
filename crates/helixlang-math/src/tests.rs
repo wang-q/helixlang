@@ -1,7 +1,6 @@
 //! Exercise the layout API without a parser.
 use crate as math;
 use crate::{
-    fragment,
     node::{Glyph, Mode, Node},
     typeset,
 };
@@ -26,9 +25,6 @@ fn a_fraction_can_be_laid_out_without_source_text() {
     }];
     let ink = Rgba::rgb(0., 0., 0.);
     let set = typeset(&nodes, 20., ink, MathStyle::Display).unwrap();
-    let svg = fragment(&nodes, 20., ink, MathStyle::Display).unwrap();
-    assert_eq!(set.metrics.ascent, svg.ascent);
-    assert!(svg.body.contains("<path"));
     assert!(set.parts.iter().any(|p| matches!(p, MathPart::Rule { .. })));
     let positions: Vec<_> = set
         .parts
@@ -87,14 +83,10 @@ fn fallback_glyphs_keep_their_slot() {
             glyph: Glyph::new(ch),
             mode: Mode::Math,
         }];
-        let frag = math::fragment(&nodes, 18., Rgba::rgb(1., 1., 1.), MathStyle::Inline)
+        let set = math::typeset(&nodes, 18., Rgba::rgb(1., 1., 1.), MathStyle::Inline)
             .unwrap();
-        assert_eq!(frag.view_box[2], 18.);
-        assert!(
-            frag.body.contains("<path")
-                || frag.body.contains("<image")
-                || frag.body.contains(ch)
-        );
+        assert_eq!(set.metrics.width, 18.);
+        assert!(matches!(set.parts[0],MathPart::Glyph{ch:c,..} if c==ch));
         assert!(math::font_bytes("CJK-Regular").is_none());
     }
 }
@@ -133,14 +125,14 @@ fn direct_layout_checks_depth_and_expanded_work() {
         let error = typeset(&nodes, 16., ink, MathStyle::Inline).unwrap_err();
         assert!(error.contains("resource limit"), "{error}");
         assert_eq!(
-            fragment(&nodes, 16., ink, MathStyle::Inline).err(),
+            math::prepare(&nodes, ink, MathStyle::Inline).err(),
             Some(error)
         );
     }
 }
 
 #[test]
-fn one_layout_serves_parts_and_svg_without_source() {
+fn one_layout_serves_multiple_sizes_without_source() {
     let ord = |ch| Node::Ord {
         glyph: Glyph::new(ch),
         mode: Mode::Math,
@@ -180,21 +172,20 @@ fn one_layout_serves_parts_and_svg_without_source() {
         let large = prepared.typeset(25.);
         assert_eq!(large.metrics.width, 2. * small.metrics.width);
         assert_eq!(large.metrics.descent, 2. * small.metrics.descent);
-        assert_ne!(prepared.fragment(12.5).body, prepared.fragment(25.).body);
+
         for size in [12.5, 18.] {
             let set = prepared.typeset(size);
-            let svg = prepared.fragment(size);
+
             assert!(
                 set.parts
                     .iter()
                     .any(|p| matches!(p, MathPart::Glyph {ch:'2', at, ..} if at.y < 0.))
             );
             assert!(set.parts.iter().any(|p| matches!(p, MathPart::Rule { .. })));
-            assert!(svg.body.contains("rgba(26,59,196,0.41)"));
-            let expected = fragment(&nodes, size, ink, style).unwrap();
-            assert_eq!(
-                (svg.view_box, svg.ascent, svg.body),
-                (expected.view_box, expected.ascent, expected.body)
+            assert!(
+                set.parts
+                    .iter()
+                    .any(|p| matches!(p, MathPart::Glyph{color,..} if *color==ink))
             );
             assert_eq!(
                 format!("{set:?}"),
@@ -235,8 +226,7 @@ fn ink_can_extend_above_a_zero_height_box() {
     }];
     let layout =
         math::prepare(&nodes, Rgba::rgb(0., 0., 0.), MathStyle::Inline).unwrap();
-    let svg = layout.fragment(16.);
-    assert_eq!(svg.ascent, 0.);
-    assert!(svg.view_box[3] > 0.);
+    assert_eq!(layout.baseline, 0.);
+    assert!(layout.height + layout.depth > 0.);
     assert!(layout.typeset(16.).metrics.ascent > 0.);
 }

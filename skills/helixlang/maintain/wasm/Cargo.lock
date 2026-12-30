@@ -316,7 +316,6 @@ name = "helixlang-math"
 version = "0.4.1"
 dependencies = [
  "helixlang-figure",
- "ttf-parser",
 ]
 
 [[package]]

@@ -1,8 +1,8 @@
 use super::Refs;
 use crate::font::{Cut, Face, Font};
-use crate::ir::{Item, MathPart};
-use crate::math;
+use crate::ir::{Item, MathDraw};
 use helixlang_figure::font as fonts;
+use helixlang_figure::math_font as math;
 use pdf_writer::Finish;
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
 use pdf_writer::{Name, Pdf, Rect, Ref, Str};
@@ -64,12 +64,20 @@ impl Fonts {
                 }
                 self.use_text(*face, *cut, text)?;
             }
-            Item::Math { parts, .. } => {
-                for part in parts {
-                    if let MathPart::Glyph { face, ch, size, .. } = part
-                        && *size > 0.0
+            Item::Math { parts, size, .. } => {
+                for part in &parts.items {
+                    if let MathDraw::Glyph {
+                        font,
+                        char_code,
+                        scale,
+                        ..
+                    } = part
+                        && *scale as f32 * *size > 0.0
                     {
-                        self.use_math(face, *ch)?;
+                        self.use_math(
+                            font.as_str(),
+                            math::katex_ttf_glyph_char(*font, *char_code),
+                        )?;
                     }
                 }
             }

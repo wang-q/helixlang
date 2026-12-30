@@ -3,10 +3,17 @@ use crate::{
     Figure,
     ir::{Anchor, Item, Paint, Rgba},
     palette,
-    png::Layer,
+    render::raster::Layer,
 };
 use std::fmt::Write;
 use tiny_skia::{Pixmap, Transform};
+
+impl crate::chart::Chart<'_> {
+    /// Render directly into character cells without allocating figure items.
+    pub fn terminal(&self, opt: &Options) -> Result<String, String> {
+        series_chart(self.series, self.x, self.y, self.titles, opt)
+    }
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Options {

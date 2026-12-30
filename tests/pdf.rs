@@ -8,7 +8,7 @@
 use helixlang_figure::font as fonts;
 use std::fs;
 
-use helixlang::ir::{Item, MathPart};
+use helixlang::ir::{Item, MathDraw};
 use helixlang::{
     Anchor, Bounds, Cut, Face, Figure, Font, P, Paint, Rgba, Style, Vars, compile,
     compile_with_font, pdf,
@@ -373,9 +373,10 @@ fn non_finite_ir_coordinates_and_math_colours_are_rejected() {
     let Item::Math { parts, .. } = &mut figure.items[0] else {
         panic!("没有公式");
     };
-    let MathPart::Glyph { color, .. } = parts
+    let MathDraw::Glyph { color, .. } = parts
+        .items
         .iter_mut()
-        .find(|part| matches!(part, MathPart::Glyph { .. }))
+        .find(|part| matches!(part, MathDraw::Glyph { .. }))
         .expect("公式有字形")
     else {
         unreachable!();
@@ -690,14 +691,15 @@ fn nonpositive_math_glyphs_are_not_collected() {
             panic!("没有公式");
         };
         let glyph = parts
+            .items
             .iter_mut()
-            .find(|part| matches!(part, MathPart::Glyph { .. }))
+            .find(|part| matches!(part, MathDraw::Glyph { .. }))
             .expect("公式要有字形");
-        let MathPart::Glyph { face, size, .. } = glyph else {
+        let MathDraw::Glyph { font, scale, .. } = glyph else {
             unreachable!();
         };
-        *face = "missing-face".to_string();
-        *size = value;
+        *font = helixlang::MathFont::CjkRegular;
+        *scale = value.into();
     }
 
     set_glyph_size(&mut fig, 0.0);
@@ -727,19 +729,30 @@ fn math_outline_closes_contours_and_resets_the_current_point() {
                 ascent: 20.0,
                 descent: 0.0,
             },
-            parts: vec![MathPart::Path {
-                cmds: vec![
-                    helixlang::ir::PathCmd::Move(P::new(0.0, 0.0)),
-                    helixlang::ir::PathCmd::Line(P::new(10.0, 0.0)),
-                    helixlang::ir::PathCmd::Line(P::new(10.0, 10.0)),
-                    helixlang::ir::PathCmd::Close,
-                    helixlang::ir::PathCmd::Line(P::new(1.0, 0.0)),
-                    helixlang::ir::PathCmd::Line(P::new(0.0, 0.0)),
-                ],
-                fill: false,
-                width: 1.0,
-                color: Rgba::rgb(1.0, 1.0, 1.0),
-            }],
+            parts: helixlang::ir::MathLayout {
+                width: 1.25,
+                height: 1.25,
+                depth: 0.,
+                baseline: 1.25,
+                axis: 0.25,
+                items: vec![MathDraw::Path {
+                    x: 0.,
+                    y: 1.25,
+                    commands: vec![
+                        helixlang::ir::MathPath::MoveTo { x: 0., y: 0. },
+                        helixlang::ir::MathPath::LineTo { x: 0.625, y: 0. },
+                        helixlang::ir::MathPath::LineTo {
+                            x: 0.625,
+                            y: -0.625,
+                        },
+                        helixlang::ir::MathPath::Close,
+                        helixlang::ir::MathPath::LineTo { x: 0.0625, y: 0. },
+                        helixlang::ir::MathPath::LineTo { x: 0., y: 0. },
+                    ],
+                    fill: false,
+                    color: Rgba::rgb(1.0, 1.0, 1.0),
+                }],
+            },
         }],
         ..helixlang::Figure::default()
     };
