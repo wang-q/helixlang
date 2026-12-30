@@ -41,7 +41,7 @@ fn lines(fig: &helixlang_engine::Figure) -> Vec<(Vec<P>, Style)> {
     fig.items
         .iter()
         .filter_map(|item| match item {
-            Item::Line { pts, style, .. } => Some((pts.clone(), *style)),
+            Item::Line { pts, style, .. } => Some((pts.clone(), style.clone())),
             _ => None,
         })
         .collect()

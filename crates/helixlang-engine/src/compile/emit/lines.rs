@@ -159,9 +159,9 @@ impl Compiler<'_> {
             }
         }
         let item = if stepped {
-            self.curved(pts, steps, *closed, style)
+            self.curved(pts, steps, *closed, style.clone())
         } else {
-            self.stroked(pts, *closed, corner, style, line)
+            self.stroked(pts, *closed, corner, style.clone(), line)
         };
         if *closed {
             self.no_ends(&style, line, "A closed `line`");
@@ -220,8 +220,14 @@ impl Compiler<'_> {
         let method = keys.take("via");
         let circle = matches!(method.as_ref().and_then(|k|k.value.as_ref()),Some(crate::ast::Value::Ident(m)) if m=="circle");
         self.report_leftovers(&keys);
-        let item = match self.spline_item(pts, &points, *closed, style, borders, method)
-        {
+        let item = match self.spline_item(
+            pts,
+            &points,
+            *closed,
+            style.clone(),
+            borders,
+            method,
+        ) {
             Ok(item) => item,
             Err(diag) => {
                 self.diags.push(diag);

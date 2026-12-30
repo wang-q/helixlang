@@ -15,7 +15,7 @@ fn circles(fig: &helixlang::Figure) -> Vec<(P, f32, Style)> {
     fig.items
         .iter()
         .filter_map(|item| match item {
-            Item::Circle { center, r, style } => Some((*center, *r, *style)),
+            Item::Circle { center, r, style } => Some((*center, *r, style.clone())),
             _ => None,
         })
         .collect()
@@ -25,7 +25,7 @@ fn line_items(fig: &helixlang::Figure) -> Vec<(Vec<P>, Style)> {
     fig.items
         .iter()
         .filter_map(|item| match item {
-            Item::Line { pts, style, .. } => Some((pts.clone(), *style)),
+            Item::Line { pts, style, .. } => Some((pts.clone(), style.clone())),
             _ => None,
         })
         .collect()
@@ -387,8 +387,8 @@ fn changing_radius_or_axis_range_keeps_the_other_parts() {
         "axis, ticks, labels and line axes must not read the marker radius"
     );
     let wide = compile(&template(2., 8.)).unwrap();
-    let narrow_circle = circles(&small)[0];
-    let wide_circle = circles(&wide)[0];
+    let narrow_circle = circles(&small)[0].clone();
+    let wide_circle = circles(&wide)[0].clone();
     assert!(close(narrow_circle.1, wide_circle.1));
     for fig in [&small, &wide] {
         let Item::Line { pts, style, .. } = fig.items.last().unwrap() else {

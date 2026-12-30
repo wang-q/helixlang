@@ -81,7 +81,7 @@ impl MarkerOutline {
 
         Item::Path {
             subpaths,
-            style: self.style,
+            style: self.style.clone(),
         }
     }
 }

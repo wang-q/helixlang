@@ -429,13 +429,19 @@ fn style_effects(style: &mut Style, keys: &mut Keys, diags: &mut Vec<Diag>) {
                 heads.nend = 1;
             }
         }
-        for tip in heads.start[..heads.nstart]
-            .iter_mut()
-            .chain(&mut heads.end[..heads.nend])
-        {
-            tip.ink = tip.ink.or(fallback).map(fade);
-            if let TipFill::Colour(c) = &mut tip.fill {
-                *c = fade(*c);
+        for (stack, count) in [
+            (&mut heads.start, heads.nstart),
+            (&mut heads.end, heads.nend),
+        ] {
+            // Even a mutable empty slice would allocate the backing array.
+            if count == 0 {
+                continue;
+            }
+            for tip in &mut stack[..count] {
+                tip.ink = tip.ink.or(fallback).map(fade);
+                if let TipFill::Colour(c) = &mut tip.fill {
+                    *c = fade(*c);
+                }
             }
         }
     }

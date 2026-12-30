@@ -207,7 +207,7 @@ pub(in crate::compile) fn shadow_copy(item: &Item) -> Option<Item> {
 /// a second item. A path of no length keeps its own geometry: there is no
 /// direction along it for a tooth to stand on.
 pub(in crate::compile) fn zigzagged(item: Item) -> Item {
-    let Some(style) = item.style().copied() else {
+    let Some(style) = item.style() else {
         return item;
     };
     if !style.zigzag {
@@ -222,7 +222,7 @@ pub(in crate::compile) fn zigzagged(item: Item) -> Item {
     Item::Line {
         pts,
         closed: path.closed,
-        style,
+        style: style.clone(),
     }
 }
 
@@ -239,10 +239,10 @@ pub(in crate::compile) fn shortened(mut item: Item, wavelength: Option<f32>) -> 
     let len = geom::resolve(&item).map_or(0.0, |p| geom::length(&p));
     stretched(&mut item, len);
     let (style, closed) = match &item {
-        Item::Line { style, closed, .. } => (*style, *closed),
-        Item::Curve { style, .. } => (*style, false),
-        Item::Arc { style, .. } => (*style, false),
-        Item::Path { style, subpaths } => (*style, subpaths.iter().any(|s| s.closed)),
+        Item::Line { style, closed, .. } => (style, *closed),
+        Item::Curve { style, .. } => (style, false),
+        Item::Arc { style, .. } => (style, false),
+        Item::Path { style, subpaths } => (style, subpaths.iter().any(|s| s.closed)),
         _ => return item,
     };
     if closed || matches!(style.arrow, Arrow::No) {
@@ -268,7 +268,7 @@ pub(in crate::compile) fn shortened(mut item: Item, wavelength: Option<f32>) -> 
     let quick_start = style.heads.cuts_quickly(Arrow::Start);
     let quick_end = style.heads.cuts_quickly(Arrow::End);
     match &mut item {
-        Item::Line { pts, .. } => {
+        Item::Line { pts, style, .. } => {
             if let Some(period) = wavelength
                 && !style.zigzag
                 && pts.len() > 2
@@ -655,6 +655,6 @@ fn pattern(value: Option<&Value>) -> Result<geom::Pattern, String> {
 pub(in crate::compile) fn decorated(item: &Item, key: &Key) -> Result<Item, String> {
     let pattern = pattern(key.value.as_ref())?;
     let path = geom::resolve(item).ok_or("expected a nonempty path")?;
-    let style = *item.style().expect("stroke has a style");
+    let style = item.style().expect("stroke has a style").clone();
     Ok(pattern.sample(&path, style)?)
 }

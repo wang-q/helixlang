@@ -1,6 +1,7 @@
 //! Arrowhead shapes, dimensions and endpoint decorations.
 
 use super::Rgba;
+use std::sync::Arc;
 /// Half the width of the default head, as a fraction of its length.
 ///
 /// A head shape has two numbers, this one and [`head_len`], and since every
@@ -49,8 +50,7 @@ pub enum Tips {
 /// How many tips one end of a path may carry.
 ///
 /// TikZ allows any number; the manual's own pictures stack three at most
-/// (`<<<->>>`), and a fixed size is what lets [`Tip`] stay `Copy` and travel
-/// inside the IR without an allocation.
+/// (`<<<->>>`). Each populated end stores one fixed-size array.
 pub const MAX_TIPS: usize = 4;
 
 /// The shape of one arrow tip, before any of its keys are applied.
@@ -570,18 +570,51 @@ fn flank_miter(cot: f32, length: f32, inner: f32, pen: f32) -> f32 {
     0.5 * pen * (1.0 + (cot * length / inner).powi(2)).sqrt()
 }
 
+/// Storage for one end. Empty stacks borrow the default array until written.
+#[derive(Clone, Debug, Default)]
+pub struct TipStack(Option<Arc<[Tip; MAX_TIPS]>>);
+
+impl std::ops::Deref for TipStack {
+    type Target = [Tip; MAX_TIPS];
+
+    fn deref(&self) -> &Self::Target {
+        self.0.as_deref().unwrap_or(&[Tip::SPACE; MAX_TIPS])
+    }
+}
+
+impl std::ops::DerefMut for TipStack {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        Arc::make_mut(
+            self.0
+                .get_or_insert_with(|| Arc::new([Tip::SPACE; MAX_TIPS])),
+        )
+    }
+}
+
+impl PartialEq for TipStack {
+    fn eq(&self, other: &Self) -> bool {
+        **self == **other
+    }
+}
+
+impl From<[Tip; MAX_TIPS]> for TipStack {
+    fn from(tips: [Tip; MAX_TIPS]) -> Self {
+        Self(Some(Arc::new(tips)))
+    }
+}
+
 /// The tips at the two ends of a path, in the order they are stacked.
 ///
 /// Empty means "the default head" — [`Tip::head`] — so a style that never
 /// mentions a tip keeps drawing what it drew before.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Heads {
     /// Tips at the start, the first one nearest the path's own start.
-    pub start: [Tip; MAX_TIPS],
+    pub start: TipStack,
     /// How many of `start` are used.
     pub nstart: usize,
     /// Tips at the end, the first one nearest the path's own end.
-    pub end: [Tip; MAX_TIPS],
+    pub end: TipStack,
     /// How many of `end` are used.
     pub nend: usize,
     /// Zero-based index from the outside in. The default is the outermost
@@ -604,9 +637,9 @@ pub struct Heads {
 impl Heads {
     /// No tips named: the default head at whichever ends `arrow` asks for.
     pub const NONE: Self = Self {
-        start: [Tip::SPACE; MAX_TIPS],
+        start: TipStack(None),
         nstart: 0,
-        end: [Tip::SPACE; MAX_TIPS],
+        end: TipStack(None),
         nend: 0,
         stop_start: 0,
         stop_end: 0,
@@ -639,8 +672,8 @@ impl Heads {
     /// The tips at one end, with the default head standing in for "none named".
     pub fn list(&self, end: Arrow, width: f32) -> ([Tip; MAX_TIPS], usize) {
         match end {
-            Arrow::Start if self.nstart > 0 => (self.start, self.nstart),
-            Arrow::End if self.nend > 0 => (self.end, self.nend),
+            Arrow::Start if self.nstart > 0 => (*self.start, self.nstart),
+            Arrow::End if self.nend > 0 => (*self.end, self.nend),
             Arrow::Start | Arrow::End => ([Tip::head(width); MAX_TIPS], 1),
             _ => ([Tip::SPACE; MAX_TIPS], 0),
         }

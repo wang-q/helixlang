@@ -84,7 +84,7 @@ fn keyed_style_table_matches_explicit_series() {
                     && style.stroke == Some(warm)
                     && (pts[0].y - pts[1].y).abs() > 1. =>
             {
-                Some(*style)
+                Some(style.clone())
             }
             _ => None,
         })

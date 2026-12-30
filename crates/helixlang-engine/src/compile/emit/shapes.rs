@@ -531,7 +531,7 @@ impl Compiler<'_> {
         self.push(Item::Circle {
             center: c,
             r,
-            style,
+            style: style.clone(),
         });
         if split && let Some(stroke) = style.stroke {
             // The cut is part of the border, not a second line: it takes

@@ -173,7 +173,7 @@ impl Plot<'_, '_> {
                 s.interpolation
                     .append(&mut lower, P::new(at, y.map(low)), row)?;
             }
-            let style = s.style;
+            let style = s.style.clone();
             if let Interpolation::Monotone { line, col } = s.interpolation
                 && run.len() > 2
             {

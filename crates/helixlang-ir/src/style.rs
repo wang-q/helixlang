@@ -420,9 +420,8 @@ pub enum Fading {
 /// information the commas do not, so here it is the numbers alone; what the
 /// words do say is which of them are "on", and that is the parity of the index.
 ///
-/// The parts live in a fixed array so that `Style` stays `Copy`: a pattern
-/// travels by value through half a dozen signatures, and a `Vec` would turn
-/// each of them into a clone. Four pairs are more than any pattern in PGF's
+/// The parts live in a fixed array so cloning a dash needs no allocation.
+/// Four pairs are more than any pattern in PGF's
 /// own table needs (`tikz.code.tex:1584-1601`); a fifth is refused rather than
 /// silently dropped.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -512,7 +511,7 @@ pub struct PaintPass {
 /// The default has neither stroke nor fill. The source compiler supplies its
 /// own default ink and resolves `zigzag`, `shadow` and `dashexpand`; writers do
 /// not expand those flags on caller-built IR.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Style {
     /// Stroke colour, `None` for no outline.
     pub stroke: Option<Rgba>,

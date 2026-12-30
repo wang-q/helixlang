@@ -159,8 +159,12 @@ pub fn resolve(spec: &ArrowSpec, style: &Style) -> Result<(Arrow, Heads), String
         stop_end: spec.end.stop.unwrap_or(0),
         ..Heads::NONE
     };
-    heads.quick_start = spec.start.resolve(frame, &mut heads.start)?;
-    heads.quick_end = spec.end.resolve(frame, &mut heads.end)?;
+    if heads.nstart != 0 {
+        heads.quick_start = spec.start.resolve(frame, &mut heads.start)?;
+    }
+    if heads.nend != 0 {
+        heads.quick_end = spec.end.resolve(frame, &mut heads.end)?;
+    }
     Ok((arrow, heads))
 }
 

@@ -198,7 +198,7 @@ pub(super) fn render(nodes: &[Placed], opt: &Options) -> Vec<Item> {
         items.push(Item::Line {
             pts,
             closed,
-            style: opt.branch,
+            style: opt.branch.clone(),
         })
     };
     for node in nodes {

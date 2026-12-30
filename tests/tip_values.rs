@@ -81,7 +81,7 @@ fn arrays_are_outermost_first_at_each_end() {
         draw line([0,24],[100,24], arrow=map(["Latex","Bar"], s => tip(@s)));
     "#,
     );
-    let h = lines[0].heads;
+    let h = &lines[0].heads;
     assert_eq!(h.nstart, 2);
     assert_eq!(h.nend, 2);
     assert_eq!(h.start[0].kind, TipKind::Circle);

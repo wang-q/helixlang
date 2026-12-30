@@ -129,6 +129,9 @@ Style {
   `outer_stroke()` 给出量画框用的外层描边。写出端对整个图元应用淡出蒙版。
   `dashphase` 指定虚线的起始相位，`core` 省略时双线的芯宽取 `width`。
 - `arrow` 指定启用箭头的端点，`heads` 给出各端的箭头列表，`tips` 决定是否绘制。
+  Rust 中 `Style` 和 `Heads` 用引用传递，需要独立修改时调用 `clone()`。
+  `Heads::start` 和 `Heads::end` 的类型是 `helixlang::ir::TipStack`，可按下标读写。
+  整个数组赋值用 `heads.end = tips.into()`，并按实际数量设置 `nend`。
   轮廓和定位见[箭头的轮廓与定位](arrows.md#箭头的轮廓与定位)。
 
 ### 手工构造

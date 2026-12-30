@@ -301,6 +301,7 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 [内置库](../crates/helixlang-syntax/library/)的源码和解析器一起打包。
 
 [绘制包](../crates/helixlang-ir/)定义 `Item`、样式、字体和公式指令，只依赖 `ttf-parser`。
+[箭头栈](design/32-ir-storage.md)在首次写入端点时分配，复制样式时共享同一端的尖端数组。
 [正文定位](design/28-text-placement.md)按当前图元和字体计算字盒与字距，量墨迹和画轮廓时再逐字取点。
 [语法包](design/29-frontend-boundary.md)直接从绘制包取得字体和图元类型，从几何包取得路径算法和[线性轴的刻度步长](../crates/helixlang-geometry/src/axis.rs)。
 编译器将语法包给出的顶层绑定移入整图，`Execution::bindings()` 借用整图中的绑定。

@@ -103,7 +103,7 @@ fn outlines(fig: &Figure) -> Vec<((P, P), Vec<P>, Style)> {
                 _ => unreachable!(),
             }
             let b = bounds_of(&[bare], &fig.font).unwrap();
-            Some(((b.min, b.max), curves, *style))
+            Some(((b.min, b.max), curves, style.clone()))
         })
         .collect()
 }

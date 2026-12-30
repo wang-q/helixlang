@@ -34,7 +34,7 @@ fn style(keys: &str) -> Style {
     let doc = format!("draw line([0, 0],[100, 0]) {keys};");
     match compile(&doc) {
         Ok(f) => match &f.items[0] {
-            helixlang::Item::Line { style, .. } => *style,
+            helixlang::Item::Line { style, .. } => style.clone(),
             other => panic!("expected a line, got {other:?}"),
         },
         Err(d) => panic!(

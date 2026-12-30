@@ -264,7 +264,7 @@ impl Plot<'_, '_> {
                             shared_alpha = Some((self.compiler.items.len(), color.a));
                             color.a = 1.;
                         }
-                        self.zoom_path(&parts, false, style);
+                        self.zoom_path(&parts, false, style.clone());
                     } else {
                         subpaths.push(self.zoom_subpath(&parts, false));
                     }
@@ -428,7 +428,7 @@ impl Plot<'_, '_> {
                     ..Style::default()
                 }
             } else {
-                s.style
+                s.style.clone()
             };
             // Reverse only after expanding steps and validating both edges.
             low.reverse();
@@ -460,9 +460,13 @@ impl Plot<'_, '_> {
             high
         };
         if smooth {
-            self.zoom_stroke(controls(&pts, |p| p).map(cubic), sides, s.style);
+            self.zoom_stroke(controls(&pts, |p| p).map(cubic), sides, s.style.clone());
         } else {
-            self.zoom_stroke(pts.windows(2).map(|p| line(p[0], p[1])), sides, s.style);
+            self.zoom_stroke(
+                pts.windows(2).map(|p| line(p[0], p[1])),
+                sides,
+                s.style.clone(),
+            );
         }
         Ok(())
     }

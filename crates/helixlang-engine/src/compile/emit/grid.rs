@@ -129,7 +129,7 @@ impl Compiler<'_> {
                 self.push(Item::Line {
                     pts: vec![place(x, lo.y), place(x, hi.y)],
                     closed: false,
-                    style,
+                    style: style.clone(),
                 });
             }
         }
@@ -139,7 +139,7 @@ impl Compiler<'_> {
                 self.push(Item::Line {
                     pts: vec![place(lo.x, y), place(hi.x, y)],
                     closed: false,
-                    style,
+                    style: style.clone(),
                 });
             }
         }

@@ -29,8 +29,8 @@ pub use style::{
     Style, Tile, anchor_span, mix,
 };
 pub use tips::{
-    ARROW_HEAD_HALF, Arrow, Heads, MAX_TIPS, Tip, TipFill, TipKind, TipMode, Tips,
-    head_len,
+    ARROW_HEAD_HALF, Arrow, Heads, MAX_TIPS, Tip, TipFill, TipKind, TipMode, TipStack,
+    Tips, head_len,
 };
 
 /// Check coordinates before passing a point to a layout or output transform.

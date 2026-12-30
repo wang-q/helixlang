@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+- Allocate [arrow tip stacks](docs/design/32-ir-storage.md) only on written
+  ends. Rust callers must borrow or clone `Style` and `Heads` where they
+  previously relied on `Copy`. Use `.into()` to assign a fixed tip array
+  to `Heads::start` or `Heads::end`. Indexing and the four-tip limit remain.
+
 - Move [camera projection and clipping](docs/design/31-projection-symbols.md)
   to geometry. Lower selected scatter groups in the front end and retain
   series diagnostic order. Exhaustive Rust matches on `ast::Value` need a

@@ -102,7 +102,7 @@ impl Compiler<'_> {
                 ));
                 continue;
             }
-            let mut style = base;
+            let mut style = base.clone();
             apply_style_keys(&mut style, &mut local, &mut self.diags);
             self.report_leftovers(&local);
             if result.insert(name.into(), style).is_some() {
@@ -166,7 +166,7 @@ impl Compiler<'_> {
                 msg: "Write `collapse` directly on the tree".into(),
             });
         }
-        let branches = self.branch_styles(&mut keys, style);
+        let branches = self.branch_styles(&mut keys, style.clone());
         if mode == crate::tree::Mode::Tidy
             && (support_pos.is_some() || !branches.is_empty())
         {

@@ -45,7 +45,8 @@ fn paint_is_resolved_in_drawing_order_with_spaces_left_in_the_stack() {
         ..tip
     };
     style.heads.nend = 3;
-    let path = geom::resolve(&line(P::new(0., 0.), P::new(100., 0.), style)).unwrap();
+    let path =
+        geom::resolve(&line(P::new(0., 0.), P::new(100., 0.), style.clone())).unwrap();
     for paint in [
         Paint::Solid(blue),
         Paint::Fade(blue),
@@ -91,7 +92,7 @@ fn a_spot_points_up_without_replacing_any_cut_and_respects_visibility() {
         ..Style::default()
     };
     let p = P::new(3., 4.);
-    let item = line(p, p, style);
+    let item = line(p, p, style.clone());
     let mut path = geom::resolve(&item).unwrap();
     let tip = tips::arrowheads(&path, &style).next().unwrap();
     assert!(tip.commands.iter().any(

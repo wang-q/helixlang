@@ -93,7 +93,7 @@ impl Compiler<'_> {
             return self.push_final(item, source);
         };
         let Marks { line, col, .. } = marks;
-        let Some(style) = item.style().copied() else {
+        let Some(style) = item.style().cloned() else {
             self.push_final(item, source);
             return;
         };
@@ -127,7 +127,7 @@ impl Compiler<'_> {
             for sub in subpaths {
                 let single = Item::Path {
                     subpaths: vec![sub.clone()],
-                    style,
+                    style: style.clone(),
                 };
                 let Some(path) = geom::resolve(&single) else {
                     continue;

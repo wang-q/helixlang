@@ -97,7 +97,7 @@ pub(crate) fn annotated(
             items.push(Item::Line {
                 pts: vec![P::new(node.x, bottom), P::new(node.x, top)],
                 closed: false,
-                style: opt.branch,
+                style: opt.branch.clone(),
             });
         }
         for &child in &node.children {
@@ -109,8 +109,8 @@ pub(crate) fn annotated(
                 closed: false,
                 style: branches
                     .get(&nodes[child].name)
-                    .copied()
-                    .unwrap_or(opt.branch),
+                    .cloned()
+                    .unwrap_or_else(|| opt.branch.clone()),
             });
         }
     }

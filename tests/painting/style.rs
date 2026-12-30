@@ -39,7 +39,7 @@ fn style_of(src: &str) -> Style {
     let Item::Line { style, .. } = &fig.items[0] else {
         panic!("第一个图元应该是线");
     };
-    *style
+    style.clone()
 }
 
 fn parts(src: &str) -> Vec<f32> {

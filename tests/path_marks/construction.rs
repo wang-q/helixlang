@@ -55,11 +55,12 @@ fn projected_symbols() {
     assert_eq!(plane.start, P::new(18., 14.));
     let item = |p: Subpath| Item::Path {
         subpaths: vec![p],
-        style: *helixlang::compile("draw circle([0,0],2, fill='accent');")
+        style: helixlang::compile("draw circle([0,0],2, fill='accent');")
             .unwrap()
             .items[0]
             .style()
-            .unwrap(),
+            .unwrap()
+            .clone(),
     };
     let fig = layered_figure(vec![
         (2, vec![item(mapped)]),

@@ -18,7 +18,7 @@ fn disks(fig: &Figure) -> Vec<(P, f32, Style)> {
     fig.items
         .iter()
         .filter_map(|it| match it {
-            Item::Circle { center, r, style } => Some((*center, *r, *style)),
+            Item::Circle { center, r, style } => Some((*center, *r, style.clone())),
             _ => None,
         })
         .collect()

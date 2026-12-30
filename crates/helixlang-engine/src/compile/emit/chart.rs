@@ -288,7 +288,7 @@ impl Series {
     fn legend_style(&self) -> Style {
         Style {
             fading: None,
-            ..self.style
+            ..self.style.clone()
         }
     }
 
@@ -1760,7 +1760,7 @@ impl Plot<'_, '_> {
         self.compiler.push(Item::Line {
             pts: pts.into_iter().map(|p| self.frame.apply(p)).collect(),
             closed: false,
-            style: *style,
+            style: style.clone(),
         });
     }
 
@@ -1853,7 +1853,7 @@ impl Plot<'_, '_> {
             width: self.width,
             ..Style::default()
         };
-        let grid = self.grid;
+        let grid = self.grid.clone();
         let mut end = f32::NEG_INFINITY;
         let mut extent = 0f32;
         for (index, (at, text)) in axis.ticks.iter().enumerate() {
@@ -1993,12 +1993,12 @@ impl Plot<'_, '_> {
                 } => Item::Circle {
                     center: self.place(center, *c),
                     r: *r,
-                    style: *style,
+                    style: style.clone(),
                 },
                 Item::Line { pts, closed, style } => Item::Line {
                     pts: pts.iter().map(|q| self.place(center, *q)).collect(),
                     closed: *closed,
-                    style: *style,
+                    style: style.clone(),
                 },
                 _ => {
                     return Err(Diag {
@@ -2047,7 +2047,7 @@ impl Plot<'_, '_> {
                         P::new(-10., 4.),
                     ],
                     closed: true,
-                    style: s.style,
+                    style: s.style.clone(),
                 }
             }
             None => Item::Line {
@@ -2213,7 +2213,7 @@ impl Plot<'_, '_> {
                     radius: disks.radius,
                     radii: disks.radii.take(),
                     colors: disks.colors.take(),
-                    style: disks.style,
+                    style: disks.style.clone(),
                 }))
             } else {
                 None
@@ -2245,7 +2245,7 @@ impl Plot<'_, '_> {
                             ),
                         });
                     }
-                    let mut style = s.style;
+                    let mut style = s.style.clone();
                     if let Some(colors) = &tile.colors {
                         style.fill = Some(Paint::Solid(colors[i]));
                     }
@@ -2281,9 +2281,15 @@ impl Plot<'_, '_> {
                         (left, right)
                     };
                     if horizontal_bars {
-                        self.block(start, end, y.length - r, y.length - l, s.style);
+                        self.block(
+                            start,
+                            end,
+                            y.length - r,
+                            y.length - l,
+                            s.style.clone(),
+                        );
                     } else {
-                        self.block(l, r, start, end, s.style);
+                        self.block(l, r, start, end, s.style.clone());
                     }
                 }
             } else if let Some(area) = s.area {
@@ -2379,7 +2385,7 @@ impl Plot<'_, '_> {
                     } else if matches!(s.interpolation, Interpolation::Monotone { .. })
                         && pts.len() > 2
                     {
-                        self.monotone(&pts, s.style);
+                        self.monotone(&pts, s.style.clone());
                     } else if !pts.is_empty() {
                         self.line(pts, &s.style)
                     }
@@ -2406,7 +2412,13 @@ impl Plot<'_, '_> {
                         || sample.tiles.is_some()
                         || sample.area.is_some()
                     {
-                        self.block(x0, x1, center - 4., center + 4., sample.style);
+                        self.block(
+                            x0,
+                            x1,
+                            center - 4.,
+                            center + 4.,
+                            sample.style.clone(),
+                        );
                     } else if let Some(mark) = sample.legend_mark() {
                         self.marker(P::new(sample_x, center), mark, &sample.solid(), 0)?;
                     } else {

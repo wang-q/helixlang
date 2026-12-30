@@ -67,7 +67,7 @@ fn lines(fig: &helixlang_engine::Figure) -> Vec<(Vec<P>, Style)> {
     fig.items
         .iter()
         .filter_map(|item| match item {
-            Item::Line { pts, style, .. } => Some((pts.clone(), *style)),
+            Item::Line { pts, style, .. } => Some((pts.clone(), style.clone())),
             _ => None,
         })
         .collect()
@@ -399,7 +399,7 @@ fn rects(fig: &helixlang_engine::Figure) -> Vec<(P, P, Style)> {
         .filter_map(|item| match item {
             Item::Rect {
                 min, max, style, ..
-            } => Some((*min, *max, *style)),
+            } => Some((*min, *max, style.clone())),
             _ => None,
         })
         .collect()
@@ -412,7 +412,7 @@ fn a_draw_on_a_label_frames_its_words() {
     let fig = ok(
         "draw circle([0, 0],20) | label(['east',text(\"X\", outline=true)]) | with(stroke='none');",
     );
-    let (min, max, style) = rects(&fig)[0];
+    let (min, max, ref style) = rects(&fig)[0];
     let (pos, _, _, _) = &texts(&fig)[0];
     let pad = 12.0 / 3.0;
     assert_eq!(style.stroke, Some(colour("text")), "框与字同一个墨");
@@ -444,8 +444,8 @@ fn inset_and_width_are_the_frames_own() {
     let wide = ok(
         "draw circle([0, 0],20) | label(['east',text(\"X\", outline=true, inset=1, width='thick')]) | with(stroke='none');",
     );
-    let a = rects(&tight)[0];
-    let b = rects(&wide)[0];
+    let a = rects(&tight)[0].clone();
+    let b = rects(&wide)[0].clone();
     assert!(
         (a.0.x - 20.0).abs() < 1e-3 && (b.0.x - 20.0).abs() < 1e-3,
         "近边不动"

@@ -24,7 +24,7 @@ fn style_at(width: f32, src: &str) -> Style {
         ),
     };
     match &figure.items[0] {
-        helixlang::Item::Line { style, .. } => *style,
+        helixlang::Item::Line { style, .. } => style.clone(),
         other => panic!("expected a line, got {other:?}"),
     }
 }

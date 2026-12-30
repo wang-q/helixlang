@@ -44,13 +44,18 @@ fn style_values_are_finite(style: &Style) -> bool {
             Fading::Side { angle, .. } => angle.is_finite(),
             Fading::Circle { solid } | Fading::Ring { solid } => solid.is_finite(),
         })
-        && style.heads.start.iter().chain(&style.heads.end).all(|tip| {
-            tip.ink.is_none_or(rgba_is_finite)
-                && match tip.fill {
-                    TipFill::Colour(color) => rgba_is_finite(color),
-                    TipFill::Open | TipFill::Ink | TipFill::Path => true,
-                }
-        })
+        && style
+            .heads
+            .start
+            .iter()
+            .chain(style.heads.end.iter())
+            .all(|tip| {
+                tip.ink.is_none_or(rgba_is_finite)
+                    && match tip.fill {
+                        TipFill::Colour(color) => rgba_is_finite(color),
+                        TipFill::Open | TipFill::Ink | TipFill::Path => true,
+                    }
+            })
 }
 
 fn paint_values_are_finite(paint: &Paint) -> bool {

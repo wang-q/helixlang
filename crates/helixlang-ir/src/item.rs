@@ -39,7 +39,7 @@ impl Disks {
         self.radii.as_ref().map_or(self.radius, |rs| rs[i])
     }
     pub fn at(&self, center: P, i: usize) -> Item {
-        let mut style = self.style;
+        let mut style = self.style.clone();
         if let Some(colors) = &self.colors {
             style.fill = Some(super::Paint::Solid(colors[i]));
         }
@@ -126,14 +126,14 @@ impl Markers {
                     bounds.include(P::new(p.x - r, p.y - r));
                     bounds.include(P::new(p.x + r, p.y + r));
                 }
-                let mut style = disks.style;
+                let mut style = disks.style.clone();
                 if let Some(colors) = &disks.colors {
                     style.fill = Some(super::Paint::Solid(colors[0]));
                 }
                 Some([bounds.min, bounds.max].map(|center| Item::Circle {
                     center,
                     r: 0.,
-                    style,
+                    style: style.clone(),
                 }))
             }
         }
