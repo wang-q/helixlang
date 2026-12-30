@@ -21,9 +21,10 @@ mod tips;
 
 pub use geometry::{Bounds, P, Seg, Subpath};
 pub use item::{Disks, Item, MarkerKind, MarkerRaster, Markers};
-pub use math::{MathBox, MathPart, MathStyle, PathCmd, math_center};
+pub use math::{MathBox, MathPart, MathPlacement, MathStyle, PathCmd, math_center};
 pub use style::{
-    Anchor, Cap, Dash, Fading, FillRule, Join, Paint, Rgba, Side, Style, Tile, mix,
+    Anchor, Cap, Dash, Fading, FillRule, Join, Paint, PaintPass, Rgba, Side, Stroke,
+    Style, Tile, anchor_span, mix,
 };
 pub use tips::{
     ARROW_HEAD_HALF, Arrow, Heads, MAX_TIPS, Tip, TipFill, TipKind, TipMode, Tips,

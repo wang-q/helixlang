@@ -29,7 +29,8 @@ pub fn to_svg_with_fonts(fig: &Figure) -> Result<String, String> {
 /// supply valid IR; this writer does not return validation diagnostics.
 ///
 /// # Panics
-/// Panics on invalid XML text. Use [`to_svg_with_options`] for unchecked IR.
+/// Panics on invalid XML text or a failed scatter export. Use
+/// [`to_svg_with_options`] for unchecked IR.
 pub fn to_svg(fig: &Figure) -> String {
     svg::to_svg(fig.drawing())
 }
@@ -68,8 +69,8 @@ pub fn to_print_svg_with_subsets(
 /// browser preview uses the figure's background colour.
 ///
 /// # Panics
-/// Panics on invalid XML text in the figure or title. Use [`to_html_with_options`]
-/// to receive a diagnostic.
+/// Panics on invalid XML text in the figure or title, or a failed scatter
+/// export. Use [`to_html_with_options`] to receive a diagnostic.
 pub fn to_html(fig: &Figure, title: &str) -> String {
     svg::to_html(fig.drawing(), title)
 }

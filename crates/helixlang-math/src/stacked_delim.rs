@@ -126,37 +126,6 @@ fn width_em_for_label(label: &str) -> f64 {
     }
 }
 
-fn shift_path_y(cmds: Vec<PathCommand>, dy: f64) -> Vec<PathCommand> {
-    cmds.into_iter()
-        .map(|c| match c {
-            PathCommand::MoveTo { x, y } => PathCommand::MoveTo { x, y: y + dy },
-            PathCommand::LineTo { x, y } => PathCommand::LineTo { x, y: y + dy },
-            PathCommand::CubicTo {
-                x1,
-                y1,
-                x2,
-                y2,
-                x,
-                y,
-            } => PathCommand::CubicTo {
-                x1,
-                y1: y1 + dy,
-                x2,
-                y2: y2 + dy,
-                x,
-                y: y + dy,
-            },
-            PathCommand::QuadTo { x1, y1, x, y } => PathCommand::QuadTo {
-                x1,
-                y1: y1 + dy,
-                x,
-                y: y + dy,
-            },
-            PathCommand::Close => PathCommand::Close,
-        })
-        .collect()
-}
-
 fn make_tall_delim(
     kind: StackDelimKind,
     height_total: f64,
@@ -192,7 +161,7 @@ fn make_tall_delim(
     let raw = crate::contours::delimiter(label, mid_th);
     // Translate the top-origin outline to the box baseline.
     let cmds_raw = crate::contours::scale_to_em(&raw);
-    let cmds = shift_path_y(cmds_raw, -height_total);
+    let cmds = crate::contours::shift_y(cmds_raw, -height_total);
     let w = width_em_for_label(label);
     let inner = LayoutBox {
         width: w,
@@ -278,7 +247,7 @@ fn make_glyph_stack_delim(
     }
 }
 
-/// If fixed-size glyphs cannot reach `total_height`, build a stacked / SVG delimiter.
+/// If fixed-size glyphs cannot reach `total_height`, build a stacked delimiter.
 pub(crate) fn make_stacked_delim_if_needed(
     delim: &str,
     total_height: f64,

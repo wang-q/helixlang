@@ -1,6 +1,6 @@
 //! Typeset formula geometry.
 
-use super::{Anchor, P, Rgba};
+use super::{Anchor, Bounds, P, Rgba, anchor_span};
 
 /// Which of TeX's two formula styles a formula is set in.
 ///
@@ -33,6 +33,32 @@ pub struct MathBox {
     pub ascent: f32,
     /// Depth below the baseline.
     pub descent: f32,
+}
+
+/// A formula in drawing coordinates, before rotation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MathPlacement {
+    /// Left end of the baseline, the origin of [`MathLayout::pixels`](crate::MathLayout::pixels).
+    pub origin: P,
+    /// Pivot for rotation, measured from the baseline before rounding the edges.
+    pub center: P,
+    /// Axis-aligned box with the full ascent and descent.
+    pub bounds: Bounds,
+}
+
+impl MathBox {
+    /// Position this box at a baseline anchor in logical pixels.
+    pub fn place(self, pos: P, anchor: Anchor) -> MathPlacement {
+        let (left, right) = anchor_span(pos.x, self.width, anchor);
+        MathPlacement {
+            origin: P::new(left, pos.y),
+            center: math_center(self, pos, anchor),
+            bounds: Bounds {
+                min: P::new(left, pos.y - self.descent),
+                max: P::new(right, pos.y + self.ascent),
+            },
+        }
+    }
 }
 
 /// Center of a formula given its baseline position and horizontal anchor.

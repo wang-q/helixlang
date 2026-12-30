@@ -144,3 +144,46 @@ fn special_alphabets_resolve_to_embedded_glyphs() {
         assert!(helixlang::svg::to_svg(&fig).contains("<path"), "{latex}");
     }
 }
+
+#[test]
+fn labelled_arrows_fit_both_rows_with_a_filled_outline() {
+    for name in [
+        "xleftarrow",
+        "xrightarrow",
+        "xLeftarrow",
+        "xRightarrow",
+        "xleftrightarrow",
+        "xLeftrightarrow",
+        "xhookleftarrow",
+        "xhookrightarrow",
+        "xmapsto",
+        "xrightharpoondown",
+        "xrightharpoonup",
+        "xleftharpoondown",
+        "xleftharpoonup",
+        "xrightleftharpoons",
+        "xleftrightharpoons",
+        "xlongequal",
+        "xtwoheadrightarrow",
+        "xtwoheadleftarrow",
+        "xtofrom",
+        "xrightleftarrows",
+        "xrightequilibrium",
+        "xleftequilibrium",
+    ] {
+        let set = |labels: &str| {
+            let src = format!(r"\{name}{labels}");
+            math::typeset(&src, 20., INK, MathStyle::Display).expect(&src)
+        };
+        let short = set("{a}");
+        for long in [set("[a+b+c+d+e+f]{x}"), set("[x]{a+b+c+d+e+f}")] {
+            assert!(long.metrics.width > short.metrics.width, "{name}");
+            assert!(
+                long.parts.iter().any(|part| matches!(
+                    part, MathPart::Path { fill: true, cmds, .. } if !cmds.is_empty()
+                )),
+                "{name}"
+            );
+        }
+    }
+}

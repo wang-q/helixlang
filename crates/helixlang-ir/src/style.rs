@@ -72,6 +72,15 @@ pub enum Anchor {
     East,
 }
 
+/// Horizontal extent of a run of width `w` anchored at `x`.
+pub fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
+    match anchor {
+        Anchor::West => (x, x + w),
+        Anchor::Center => (x - w * 0.5, x + w * 0.5),
+        Anchor::East => (x - w, x),
+    }
+}
+
 /// How the open ends of a stroke are closed off.
 ///
 /// TikZ's `line cap`, three answers: stop at the point, stop half a width past
@@ -478,6 +487,26 @@ impl Dash {
     }
 }
 
+/// One resolved pen in logical pixels. It has no decorations or inner stroke.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stroke {
+    pub color: Rgba,
+    pub width: f32,
+    pub cap: Cap,
+    pub join: Join,
+    pub miterlimit: f32,
+    pub dash: Option<Dash>,
+    pub dashphase: f32,
+}
+
+/// Paint the same path once, filling before stroking.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PaintPass {
+    pub fill: Option<Paint>,
+    pub fillrule: FillRule,
+    pub stroke: Option<Stroke>,
+}
+
 /// Style of a stroked or filled shape.
 ///
 /// The default has neither stroke nor fill. The source compiler supplies its
@@ -573,6 +602,47 @@ impl Default for Style {
 }
 
 impl Style {
+    /// The outer pen, if the path has stroke ink and a nonzero width.
+    pub fn outer_stroke(&self) -> Option<Stroke> {
+        let width = self.outer_width();
+        self.stroke.filter(|_| width != 0.).map(|color| Stroke {
+            color,
+            width,
+            cap: self.cap,
+            join: self.join,
+            miterlimit: self.miterlimit,
+            dash: self.dash,
+            dashphase: self.dashphase,
+        })
+    }
+
+    /// Paint the body of a path in order. Only the outer pass has a fill.
+    /// The first pass also represents an unpainted shape, e.g. a clip region.
+    /// Zero widths carry no ink, including the core of a double stroke.
+    pub fn paint_passes(&self) -> impl Iterator<Item = PaintPass> + use<> {
+        let stroke = self.outer_stroke();
+        let outer = PaintPass {
+            fill: self.fill,
+            fillrule: self.fillrule,
+            stroke,
+        };
+        let width = self.core.unwrap_or(self.width);
+        let core =
+            stroke
+                .zip(self.double)
+                .filter(|_| width != 0.)
+                .map(|(pen, color)| PaintPass {
+                    fill: None,
+                    fillrule: self.fillrule,
+                    stroke: Some(Stroke {
+                        color,
+                        width,
+                        ..pen
+                    }),
+                });
+        std::iter::once(outer).chain(core)
+    }
+
     /// Whether a path of this length may wear heads.
     ///
     /// `length` is only read by `proper`; a path whose points all sit on one
@@ -595,10 +665,7 @@ impl Style {
     /// already taken `2 * width + core` as its width (`tikz.code.tex:214-219`),
     /// so the outer pass is what the number comes from either way.
     pub fn edge(&self) -> f32 {
-        if self.stroke.is_none() {
-            return 0.0;
-        }
-        self.outer_width() * 0.5
+        self.outer_stroke().map_or(0., |stroke| stroke.width * 0.5)
     }
 
     /// Width of the outer pass. Arrow dimensions still use this width when

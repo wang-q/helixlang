@@ -143,37 +143,63 @@ fn crop(batch: &Markers, font: &Font, clip: ClipBounds) -> Option<Bounds> {
         })
 }
 
+/// Measure one image independently of any other batches.
 pub fn measure(
     batch: &Markers,
     font: &Font,
     clip: ClipBounds,
     scale: u32,
 ) -> Result<Option<Region>, &'static str> {
-    let Some(b) = crop(batch, font, clip) else {
-        return Ok(None);
-    };
-    // Round outwards and leave one transparent pixel for the filter.
-    let s = f64::from(scale);
-    let extent = |lo: f32, hi: f32| {
-        let a = (f64::from(lo) * s).floor() - 1.;
-        let b = (f64::from(hi) * s).ceil() + 1.;
-        ((a / s) as f32, (b / s) as f32, (b - a) as u32)
-    };
-    let (l, r, width) = extent(b.min.x, b.max.x);
-    let (bottom, top, height) = extent(b.min.y, b.max.y);
-    let bounds = Bounds {
-        min: P::new(l, bottom),
-        max: P::new(r, top),
-    };
-    if width == 0 || height == 0 || l >= r || bottom >= top || !bounds.is_finite() {
-        return Err("Invalid scatter raster dimensions");
+    RasterBudget::default().measure(batch, font, clip, scale)
+}
+
+/// All rasterized scatter series on a page share the same pixel limit,
+/// including series inside clips and transparency groups.
+#[derive(Default)]
+pub struct RasterBudget {
+    used: u64,
+}
+
+impl RasterBudget {
+    /// Measure the visible image and count its pixels before allocation.
+    pub fn measure(
+        &mut self,
+        batch: &Markers,
+        font: &Font,
+        clip: ClipBounds,
+        scale: u32,
+    ) -> Result<Option<Region>, &'static str> {
+        if scale == 0 {
+            return Err("Invalid scatter raster dimensions");
+        }
+        let Some(b) = crop(batch, font, clip) else {
+            return Ok(None);
+        };
+        // Round outwards and leave one transparent pixel for the filter.
+        let s = f64::from(scale);
+        let extent = |lo: f32, hi: f32| {
+            let a = (f64::from(lo) * s).floor() - 1.;
+            let b = (f64::from(hi) * s).ceil() + 1.;
+            ((a / s) as f32, (b / s) as f32, (b - a) as u32)
+        };
+        let (l, r, width) = extent(b.min.x, b.max.x);
+        let (bottom, top, height) = extent(b.min.y, b.max.y);
+        let bounds = Bounds {
+            min: P::new(l, bottom),
+            max: P::new(r, top),
+        };
+        if width == 0 || height == 0 || l >= r || bottom >= top || !bounds.is_finite() {
+            return Err("Invalid scatter raster dimensions");
+        }
+        let pixels = u64::from(width) * u64::from(height);
+        if pixels > MAX_PIXELS - self.used {
+            return Err(TOO_LARGE);
+        }
+        self.used += pixels;
+        Ok(Some(Region {
+            bounds,
+            width,
+            height,
+        }))
     }
-    if u64::from(width) * u64::from(height) > MAX_PIXELS {
-        return Err(TOO_LARGE);
-    }
-    Ok(Some(Region {
-        bounds,
-        width,
-        height,
-    }))
 }

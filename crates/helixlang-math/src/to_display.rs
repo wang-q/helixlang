@@ -666,7 +666,7 @@ fn emit_box(
             BoxContent::Outline { commands, fill } => {
                 let scaled: Vec<PathCommand> = commands
                     .iter()
-                    .map(|c| scale_path_command(c, scale))
+                    .map(|c| c.map_points(|x, y| (x * scale, y * scale)))
                     .collect();
                 items.push(DisplayItem::Path {
                     x,
@@ -701,7 +701,7 @@ fn emit_box(
             } => {
                 let scaled: Vec<PathCommand> = path_commands
                     .iter()
-                    .map(|c| scale_path_command(c, scale))
+                    .map(|c| c.map_points(|x, y| (x * scale, y * scale)))
                     .collect();
                 items.push(DisplayItem::Path {
                     x,
@@ -786,41 +786,6 @@ fn emit_box(
 
             BoxContent::Kern | BoxContent::Empty => {}
         }
-    }
-}
-
-fn scale_path_command(cmd: &PathCommand, scale: f64) -> PathCommand {
-    match *cmd {
-        PathCommand::MoveTo { x, y } => PathCommand::MoveTo {
-            x: x * scale,
-            y: y * scale,
-        },
-        PathCommand::LineTo { x, y } => PathCommand::LineTo {
-            x: x * scale,
-            y: y * scale,
-        },
-        PathCommand::CubicTo {
-            x1,
-            y1,
-            x2,
-            y2,
-            x,
-            y,
-        } => PathCommand::CubicTo {
-            x1: x1 * scale,
-            y1: y1 * scale,
-            x2: x2 * scale,
-            y2: y2 * scale,
-            x: x * scale,
-            y: y * scale,
-        },
-        PathCommand::QuadTo { x1, y1, x, y } => PathCommand::QuadTo {
-            x1: x1 * scale,
-            y1: y1 * scale,
-            x: x * scale,
-            y: y * scale,
-        },
-        PathCommand::Close => PathCommand::Close,
     }
 }
 

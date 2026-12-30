@@ -972,32 +972,47 @@ pub fn snake(a: P, b: P, pre: f32, seg: f32, amp: f32) -> Vec<P> {
 /// path with a ceiling, so a long curve is measured where the tip is going to
 /// sit and a short one is not measured in noise.
 pub fn curvature(path: &Path, end: bool) -> f32 {
-    // Three rounded samples of a very short straight shaft can look curved.
-    if matches!(path.segs.as_slice(), [Seg::Line { .. }]) {
-        return 0.0;
+    PathSampler::new(path).curvature(end)
+}
+
+impl PathSampler<'_> {
+    pub(crate) fn curvature(&self, end: bool) -> f32 {
+        // Three rounded samples of a very short straight shaft can look curved.
+        if matches!(self.path.segs.as_slice(), [Seg::Line { .. }]) {
+            return 0.0;
+        }
+        let total = self.total;
+        if total <= 1e-3 {
+            return 0.0;
+        }
+        let step = (0.02 * total).clamp(0.25, 1.0).min(total / 3.0);
+        let f = step / total;
+        let (a, b, c) = if end {
+            (
+                self.at_fraction(1.0 - 2.0 * f),
+                self.at_fraction(1.0 - f),
+                self.at_fraction(1.0),
+            )
+        } else {
+            (
+                self.at_fraction(0.0),
+                self.at_fraction(f),
+                self.at_fraction(2.0 * f),
+            )
+        };
+        let (Some(a), Some(b), Some(c)) = (a, b, c) else {
+            return 0.0;
+        };
+        // The circumcircle of three points in travel order: twice the area over
+        // the product of the three sides.
+        let (ab, bc, ac) = (dist(a.p, b.p), dist(b.p, c.p), dist(a.p, c.p));
+        if ab < 1e-6 || bc < 1e-6 || ac < 1e-6 {
+            return 0.0;
+        }
+        let cross =
+            (b.p.x - a.p.x) * (c.p.y - b.p.y) - (b.p.y - a.p.y) * (c.p.x - b.p.x);
+        2.0 * cross / (ab * bc * ac)
     }
-    let total = length(path);
-    if total <= 1e-3 {
-        return 0.0;
-    }
-    let step = (0.02 * total).clamp(0.25, 1.0).min(total / 3.0);
-    let f = step / total;
-    let (a, b, c) = if end {
-        (at(path, 1.0 - 2.0 * f), at(path, 1.0 - f), at(path, 1.0))
-    } else {
-        (at(path, 0.0), at(path, f), at(path, 2.0 * f))
-    };
-    let (Some(a), Some(b), Some(c)) = (a, b, c) else {
-        return 0.0;
-    };
-    // The circumcircle of three points in travel order: twice the area over
-    // the product of the three sides.
-    let (ab, bc, ac) = (dist(a.p, b.p), dist(b.p, c.p), dist(a.p, c.p));
-    if ab < 1e-6 || bc < 1e-6 || ac < 1e-6 {
-        return 0.0;
-    }
-    let cross = (b.p.x - a.p.x) * (c.p.y - b.p.y) - (b.p.y - a.p.y) * (c.p.x - b.p.x);
-    2.0 * cross / (ab * bc * ac)
 }
 
 /// The part of a cubic that is left when `d` of its arc length is given up at
@@ -1037,34 +1052,41 @@ pub fn sub_cubic(p0: P, c1: P, c2: P, p3: P, d: f32, far: bool) -> (P, P, P, P) 
 
 /// Both ends of an open path, pointing out of it.
 ///
-/// `None` for a closed path, which has no ends, and for an open one with no
-/// length: a head would have no direction to point in.
+/// Closed paths and paths without segments have no ends. Both ends of a
+/// zero-length segment point up.
 pub fn arrow_ends(path: &Path) -> Option<Ends> {
     if path.closed {
         return None;
     }
-    if let (Some(end), Some(start)) = (at(path, 1.0), at(path, 0.0)) {
-        return Some(Ends {
-            start: End {
-                tip: start.p,
-                dir: (-start.tangent.0, -start.tangent.1),
-            },
-            end: End {
-                tip: end.p,
-                dir: end.tangent,
-            },
-        });
+    PathSampler::new(path).arrow_ends()
+}
+
+impl PathSampler<'_> {
+    pub(crate) fn arrow_ends(&self) -> Option<Ends> {
+        if let (Some(end), Some(start)) = (self.at_fraction(1.0), self.at_fraction(0.0))
+        {
+            return Some(Ends {
+                start: End {
+                    tip: start.p,
+                    dir: (-start.tangent.0, -start.tangent.1),
+                },
+                end: End {
+                    tip: end.p,
+                    dir: end.tangent,
+                },
+            });
+        }
+        // A subpath whose points all sit on one spot has no length, so `at` cannot
+        // answer a tangent there. TikZ still puts tips at that spot, pointing
+        // upward (`pgfmanual-en-tikz-arrows.tex:188-193`), and both ends of such a
+        // path are that one point.
+        let p = eval(self.path.segs.first()?, 0.0).0;
+        let up = (0.0, 1.0);
+        Some(Ends {
+            start: End { tip: p, dir: up },
+            end: End { tip: p, dir: up },
+        })
     }
-    // A subpath whose points all sit on one spot has no length, so `at` cannot
-    // answer a tangent there. TikZ still puts tips at that spot, pointing
-    // upward (`pgfmanual-en-tikz-arrows.tex:188-193`), and both ends of such a
-    // path are that one point.
-    let p = eval(path.segs.first()?, 0.0).0;
-    let up = (0.0, 1.0);
-    Some(Ends {
-        start: End { tip: p, dir: up },
-        end: End { tip: p, dir: up },
-    })
 }
 
 /// The sweep of an arc item, kept as written: a negative span turns the other

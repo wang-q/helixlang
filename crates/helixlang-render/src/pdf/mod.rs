@@ -30,7 +30,8 @@ mod validate;
 use crate::font::{Cut, Face};
 use crate::geom;
 use crate::geom::Seg;
-use crate::ir::{Anchor, Drawing, FillRule, Item, P, Rgba, Style};
+use crate::ir::{Anchor, Drawing, FillRule, Item, P, Rgba};
+use crate::scatter::{Batch, Scatter};
 use font::Fonts;
 use pdf_writer::Finish;
 use pdf_writer::{Content, Name, Pdf, Rect, Ref, TextStr};
@@ -214,12 +215,13 @@ pub fn to_pdf_document(
                 mask: None,
             }),
         };
+        let mut scatter = Scatter::default();
         // The last position accepts images after all vector items.
         for index in 0..=figure.items.len() {
             #[cfg(feature = "png")]
             insert_images(spec.images, index, &mut ctx)?;
             if let Some(item) = figure.items.get(index) {
-                ctx.item(item, Default::default())?;
+                ctx.item(item, Default::default(), &mut scatter)?;
             }
         }
         content.restore_state();
@@ -376,23 +378,26 @@ struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
-    fn item(&mut self, item: &Item, clip: super::ClipBounds) -> Result<(), String> {
+    fn item(
+        &mut self,
+        item: &Item,
+        clip: super::ClipBounds,
+        scatter: &mut Scatter,
+    ) -> Result<(), String> {
         match item {
             Item::Markers(batch) => {
-                #[cfg(feature = "png")]
-                if let Some(scale) = batch.raster_scale() {
-                    if let Some(image) = super::raster::paint_scatter(
-                        batch,
-                        &self.fonts.figure_font,
-                        clip,
-                        scale,
-                    )? {
-                        insert_image(&image, self)?;
+                match scatter.export(batch, &self.fonts.figure_font, clip)? {
+                    Batch::Paths(paths) => {
+                        for path in paths {
+                            self.item(&path, clip, scatter)?;
+                        }
                     }
-                    return Ok(());
-                }
-                for path in clip.paths(batch, &self.fonts.figure_font) {
-                    self.item(&path, clip)?;
+                    #[cfg(feature = "png")]
+                    Batch::Image(image) => {
+                        if let Some(image) = image {
+                            insert_image(&image, self)?;
+                        }
+                    }
                 }
                 Ok(())
             }
@@ -426,19 +431,22 @@ impl Ctx<'_> {
                 rotate,
                 ..
             } => {
+                let placed = metrics.place(*pos, *anchor);
                 if *rotate == 0.0 {
-                    return self.math(*pos, *anchor, *size, *metrics, parts);
+                    return self.math(placed.origin, *size, parts);
                 }
-                let c = crate::ir::math_center(*metrics, *pos, *anchor);
+                let c = placed.center;
                 let (sin, cos) = rotate.to_radians().sin_cos();
                 let (tx, ty) = self.xy(P::new(
                     c.x - cos * c.x + sin * c.y,
                     c.y - sin * c.x - cos * c.y,
                 ))?;
+                let saved = self.current;
                 self.content.save_state();
                 self.content.transform([cos, sin, -sin, cos, tx, ty]);
-                self.math(*pos, *anchor, *size, *metrics, parts)?;
+                self.math(placed.origin, *size, parts)?;
                 self.content.restore_state();
+                self.current = saved;
                 Ok(())
             }
             Item::Opacity { opacity, items, .. } => {
@@ -459,7 +467,7 @@ impl Ctx<'_> {
                     current: None,
                 };
                 for i in items {
-                    child.item(i, clip)?;
+                    child.item(i, clip, scatter)?;
                 }
                 let id = self.refs.alloc();
                 let data = content.finish();
@@ -496,35 +504,25 @@ impl Ctx<'_> {
                     },
                 };
                 self.emit_paint_path(&path)?;
-                match style_of(region).map(|style| style.fillrule) {
+                match region.style().map(|style| style.fillrule) {
                     Some(FillRule::EvenOdd) => self.content.clip_even_odd(),
                     _ => self.content.clip_nonzero(),
                 };
                 self.content.end_path();
                 let clip = clip.within(item, &self.fonts.figure_font, 0.);
                 for item in items {
-                    self.item(item, clip)?;
+                    self.item(item, clip, scatter)?;
                 }
                 self.content.restore_state();
                 self.current = None;
                 Ok(())
             }
-            Item::Point {
-                pos,
-                dot: true,
-                style,
-                ..
-            } => {
-                let Some(ink) = style
-                    .fill
-                    .as_ref()
-                    .map(|paint| paint.at(1.0))
-                    .or(style.stroke)
-                else {
+            Item::Point { .. } => {
+                let Some((pos, ink)) = item.dot() else {
                     return Ok(());
                 };
                 let path = geom::Path {
-                    segs: geom::arc_cubics(*pos, 2.0, 0.0, 360.0)
+                    segs: geom::arc_cubics(pos, Item::DOT_RADIUS, 0.0, 360.0)
                         .into_iter()
                         .map(|(p0, c1, c2, p3)| Seg::Cubic { p0, c1, c2, p3 })
                         .collect(),
@@ -536,12 +534,11 @@ impl Ctx<'_> {
                 self.content.fill_nonzero();
                 Ok(())
             }
-            Item::Point { .. } => Ok(()),
             _ => {
                 let Some(path) = geom::resolve(item) else {
                     return Ok(());
                 };
-                let Some(style) = style_of(item) else {
+                let Some(style) = item.style() else {
                     return Ok(());
                 };
                 self.shape(item, &path, style)
@@ -573,21 +570,6 @@ fn components(colour: Rgba) -> Result<(f32, f32, f32), String> {
         colour.g.clamp(0.0, 1.0),
         colour.b.clamp(0.0, 1.0),
     ))
-}
-
-fn style_of(item: &Item) -> Option<&Style> {
-    match item {
-        Item::Line { style, .. }
-        | Item::Curve { style, .. }
-        | Item::Arc { style, .. }
-        | Item::Wedge { style, .. }
-        | Item::Rect { style, .. }
-        | Item::Path { style, .. }
-        | Item::Circle { style, .. }
-        | Item::Ellipse { style, .. } => Some(style),
-        Item::Point { style, .. } => Some(style),
-        _ => None,
-    }
 }
 
 /// Keep the original stream unless compression also pays for its filter entry.

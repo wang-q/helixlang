@@ -1,9 +1,9 @@
 use super::paint::{fading_box, gradient_alpha, has_own_alpha};
 use super::{Ctx, PaintPath, Resources};
 use crate::geom::Seg;
-use crate::ir::{Arrow, FillRule, Item, P, Paint, Rgba, Style, Tip, TipFill};
+use crate::ir::{FillRule, Item, P, Paint, PaintPass, Rgba, Stroke, Style};
 use crate::tips::Placed;
-use crate::{geom, palette, tips};
+use crate::{geom, tips};
 use pdf_writer::Finish;
 use pdf_writer::types::{ColorSpaceOperand, LineCapStyle, LineJoinStyle};
 use pdf_writer::{Content, Name, Rect, Ref};
@@ -141,40 +141,17 @@ impl Ctx<'_> {
         path: &PaintPath<'_>,
         style: &Style,
     ) -> Result<(), String> {
-        if let Some(core) = style.double {
-            let core_width = style.core.unwrap_or(style.width);
-            let border = Style {
-                width: crate::ir::outer_width(style),
-                ..*style
-            };
-            self.paint(
-                path,
-                &border,
-                border.fill.as_ref(),
-                border.stroke,
-                border.width,
-            )?;
-            let hollow = Style {
-                width: core_width,
-                stroke: Some(core),
-                fill: None,
-                ..*style
-            };
-            self.paint(path, &hollow, None, Some(core), core_width)?;
-        } else {
-            self.paint(path, style, style.fill.as_ref(), style.stroke, style.width)?;
+        for pass in style.paint_passes() {
+            self.paint(path, &pass)?;
         }
-        self.arrows(path.geometry, style)
+        for head in tips::arrowheads(path.geometry, style) {
+            self.arrowhead(head)?;
+        }
+        Ok(())
     }
 
-    pub(super) fn paint(
-        &mut self,
-        path: &PaintPath<'_>,
-        style: &Style,
-        fill: Option<&Paint>,
-        stroke: Option<Rgba>,
-        width: f32,
-    ) -> Result<(), String> {
+    fn paint(&mut self, path: &PaintPath<'_>, pass: &PaintPass) -> Result<(), String> {
+        let width = pass.stroke.map_or(0., |pen| pen.width);
         if !width.is_finite() || width < 0.0 {
             return Err(
                 "PDF writer: line width must be a finite positive number".to_string()
@@ -186,7 +163,7 @@ impl Ctx<'_> {
         let mut pattern = None;
         let mut fill_alpha = 1.0;
         let mut fill_mask = None;
-        match fill {
+        match pass.fill.as_ref() {
             Some(Paint::Solid(colour)) => {
                 fill_colour = Some(*colour);
                 fill_alpha = colour.a;
@@ -218,7 +195,7 @@ impl Ctx<'_> {
             }
             None => {}
         }
-        let stroke_alpha = stroke.map(|colour| colour.a).unwrap_or(1.0);
+        let stroke_alpha = pass.stroke.map_or(1., |pen| pen.color.a);
 
         // A mask belongs to the fill. Stroking the same path under the same
         // mask would fade the outline by the fill's ramp, so the two are
@@ -228,13 +205,13 @@ impl Ctx<'_> {
             self.mask = Some(mask);
             self.current = None;
             self.alpha(fill_alpha, 1.0)?;
-            self.paint_fill(path, style, fill_colour, shading.as_ref())?;
+            self.paint_fill(path, pass.fillrule, fill_colour, shading.as_ref())?;
             self.mask = outer;
             self.current = None;
-            if let Some(colour) = stroke {
+            if let Some(pen) = pass.stroke {
                 self.alpha(1.0, stroke_alpha)?;
-                self.stroke_state(style, width)?;
-                self.stroke_colour(colour)?;
+                self.stroke_state(&pen);
+                self.stroke_colour(pen.color)?;
                 self.emit_paint_path(path)?;
                 self.content.stroke();
             }
@@ -242,42 +219,42 @@ impl Ctx<'_> {
         }
 
         self.alpha(fill_alpha, stroke_alpha)?;
-        if stroke.is_some() {
-            self.stroke_state(style, width)?;
+        if let Some(pen) = pass.stroke {
+            self.stroke_state(&pen);
         }
 
         if let Some((name, matrix)) = &shading {
-            self.paint_shading(path, style, name, *matrix)?;
-            if let Some(colour) = stroke {
-                self.stroke_colour(colour)?;
+            self.paint_shading(path, pass.fillrule, name, *matrix)?;
+            if let Some(pen) = pass.stroke {
+                self.stroke_colour(pen.color)?;
                 self.emit_paint_path(path)?;
                 self.content.stroke();
             }
         } else if let Some(name) = &pattern {
-            self.pattern_fill(path, style, name)?;
-            if let Some(colour) = stroke {
-                self.stroke_colour(colour)?;
+            self.pattern_fill(path, pass.fillrule, name)?;
+            if let Some(pen) = pass.stroke {
+                self.stroke_colour(pen.color)?;
                 self.emit_paint_path(path)?;
                 self.content.stroke();
             }
         } else if let Some(colour) = fill_colour {
             self.fill_colour(colour)?;
-            if let Some(stroke) = stroke {
-                self.stroke_colour(stroke)?;
+            if let Some(pen) = pass.stroke {
+                self.stroke_colour(pen.color)?;
                 self.emit_paint_path(path)?;
-                match style.fillrule {
+                match pass.fillrule {
                     FillRule::EvenOdd => self.content.fill_even_odd_and_stroke(),
                     FillRule::NonZero => self.content.fill_nonzero_and_stroke(),
                 };
             } else {
                 self.emit_paint_path(path)?;
-                match style.fillrule {
+                match pass.fillrule {
                     FillRule::EvenOdd => self.content.fill_even_odd(),
                     FillRule::NonZero => self.content.fill_nonzero(),
                 };
             }
-        } else if let Some(colour) = stroke {
-            self.stroke_colour(colour)?;
+        } else if let Some(pen) = pass.stroke {
+            self.stroke_colour(pen.color)?;
             self.emit_paint_path(path)?;
             self.content.stroke();
         }
@@ -287,14 +264,14 @@ impl Ctx<'_> {
     fn pattern_fill(
         &mut self,
         path: &PaintPath<'_>,
-        style: &Style,
+        rule: FillRule,
         name: &str,
     ) -> Result<(), String> {
         self.content
             .set_fill_color_space(ColorSpaceOperand::Pattern);
         self.content.set_fill_pattern([], Name(name.as_bytes()));
         self.emit_paint_path(path)?;
-        match style.fillrule {
+        match rule {
             FillRule::EvenOdd => self.content.fill_even_odd(),
             FillRule::NonZero => self.content.fill_nonzero(),
         };
@@ -304,17 +281,17 @@ impl Ctx<'_> {
     fn paint_fill(
         &mut self,
         path: &PaintPath<'_>,
-        style: &Style,
+        rule: FillRule,
         colour: Option<Rgba>,
         shading: Option<&(String, Option<[f32; 6]>)>,
     ) -> Result<(), String> {
         if let Some((name, matrix)) = shading {
-            return self.paint_shading(path, style, name, *matrix);
+            return self.paint_shading(path, rule, name, *matrix);
         }
         if let Some(colour) = colour {
             self.fill_colour(colour)?;
             self.emit_paint_path(path)?;
-            match style.fillrule {
+            match rule {
                 FillRule::EvenOdd => self.content.fill_even_odd(),
                 FillRule::NonZero => self.content.fill_nonzero(),
             };
@@ -325,13 +302,13 @@ impl Ctx<'_> {
     fn paint_shading(
         &mut self,
         path: &PaintPath<'_>,
-        style: &Style,
+        rule: FillRule,
         name: &str,
         matrix: Option<[f32; 6]>,
     ) -> Result<(), String> {
         self.content.save_state();
         self.emit_paint_path(path)?;
-        match style.fillrule {
+        match rule {
             FillRule::EvenOdd => self.content.clip_even_odd(),
             FillRule::NonZero => self.content.clip_nonzero(),
         };
@@ -344,8 +321,19 @@ impl Ctx<'_> {
         Ok(())
     }
 
-    fn stroke_state(&mut self, style: &Style, width: f32) -> Result<(), String> {
-        self.content.set_line_width(width);
+    pub(super) fn stroke_state(&mut self, pen: &Stroke) {
+        self.content.set_line_width(pen.width);
+        self.line_ends(pen);
+        self.content.set_miter_limit(pen.miterlimit);
+        if let Some(dash) = &pen.dash {
+            self.content
+                .set_dash_pattern(dash.parts().iter().copied(), pen.dashphase);
+        } else {
+            self.content.set_dash_pattern([], 0.0);
+        }
+    }
+
+    fn line_ends(&mut self, style: &Stroke) {
         match style.cap {
             crate::ir::Cap::Butt => self.content.set_line_cap(LineCapStyle::ButtCap),
             crate::ir::Cap::Round => self.content.set_line_cap(LineCapStyle::RoundCap),
@@ -364,14 +352,6 @@ impl Ctx<'_> {
                 self.content.set_line_join(LineJoinStyle::BevelJoin)
             }
         };
-        self.content.set_miter_limit(style.miterlimit);
-        if let Some(dash) = &style.dash {
-            let parts: Vec<f32> = dash.parts().to_vec();
-            self.content.set_dash_pattern(parts, style.dashphase);
-        } else {
-            self.content.set_dash_pattern([], 0.0);
-        }
-        Ok(())
     }
 
     pub(super) fn emit_paint_path(
@@ -480,77 +460,19 @@ impl Ctx<'_> {
         Ok(())
     }
 
-    fn arrows(&mut self, path: &geom::Path, style: &Style) -> Result<(), String> {
-        if matches!(style.arrow, Arrow::No) {
-            return Ok(());
-        }
-        let total = geom::length(path);
-        if !style.heads_drawn(total) {
-            return Ok(());
-        }
-        let Some(ends) = geom::arrow_ends(path) else {
-            return Ok(());
-        };
-        let (start, end) = if total > 0.0 {
-            tips::shortening(&style.heads, style.arrow, style.width)
-        } else {
-            (0.0, 0.0)
-        };
-        if matches!(style.arrow, Arrow::End | Arrow::Both) {
-            for (tip, seat) in tips::seats(path, ends.end, Arrow::End, end, style) {
-                self.tip(&tip, seat, style)?;
-            }
-        }
-        if matches!(style.arrow, Arrow::Start | Arrow::Both) {
-            for (tip, seat) in tips::seats(path, ends.start, Arrow::Start, start, style)
-            {
-                self.tip(&tip, seat, style)?;
-            }
-        }
-        Ok(())
-    }
-
-    fn tip(&mut self, tip: &Tip, seat: tips::Seat, style: &Style) -> Result<(), String> {
-        if tip.kind == crate::ir::TipKind::Space {
-            return Ok(());
-        }
-        let cmds = tips::placed(tip, seat, style);
-        if cmds.is_empty() {
-            return Ok(());
-        }
-        let ink = Some(tip.ink.or(style.stroke).unwrap_or_else(palette::text));
-        let solid = tips::solid(tip);
-        let coat = if solid {
-            match tip.fill {
-                TipFill::Colour(colour) => Some(colour),
-                TipFill::Path => match &style.fill {
-                    Some(Paint::Solid(colour)) => Some(*colour),
-                    Some(Paint::Fade(colour)) => Some(*colour),
-                    Some(Paint::Pattern { color, .. }) => Some(*color),
-                    _ => ink,
-                },
-                TipFill::Ink | TipFill::Open => ink,
-            }
-        } else {
-            None
-        };
-        let pen = tips::pen(tip, style);
-        let fill_alpha = coat.map(|colour| colour.a).unwrap_or(1.0);
-        let stroke_alpha = match (pen, ink) {
-            (Some(_), Some(colour)) => colour.a,
-            _ => 1.0,
-        };
-        self.alpha(fill_alpha, stroke_alpha)?;
-        if let Some(colour) = coat {
+    fn arrowhead(&mut self, tip: tips::Arrowhead) -> Result<(), String> {
+        self.alpha(
+            tip.fill.map_or(1., |c| c.a),
+            tip.stroke.map_or(1., |s| s.color.a),
+        )?;
+        if let Some(colour) = tip.fill {
             self.fill_colour(colour)?;
         }
-        if let Some(colour) = ink
-            && pen.is_some()
-        {
-            self.stroke_colour(colour)?;
+        if let Some(pen) = tip.stroke {
+            self.stroke_colour(pen.color)?;
         }
-        for cmd in &cmds {
-            match *cmd {
+        for cmd in tip.commands {
+            match cmd {
                 Placed::Move(p) => {
                     let (x, y) = self.xy(p)?;
                     self.content.move_to(x, y);
@@ -570,7 +492,8 @@ impl Ctx<'_> {
                 }
             }
         }
-        if let (Some(line), Some(_)) = (pen, ink) {
+        if let Some(pen) = tip.stroke {
+            let line = pen.width;
             if !line.is_finite() || line < 0.0 {
                 return Err(
                     "PDF writer: arrow line width must be a finite positive number"
@@ -578,26 +501,17 @@ impl Ctx<'_> {
                 );
             }
             self.content.set_line_width(line);
-            // A tip is not part of the path's stroke: it carries no dash
-            // pattern, just as the SVG writer gives it no dasharray.
             self.content.set_dash_pattern([], 0.0);
-            if tip.cap_round {
-                self.content.set_line_cap(LineCapStyle::RoundCap);
-            } else {
-                self.content.set_line_cap(LineCapStyle::ButtCap);
+            self.line_ends(&pen);
+            if pen.join == crate::ir::Join::Miter {
+                self.content.set_miter_limit(pen.miterlimit);
             }
-            if tip.join_round {
-                self.content.set_line_join(LineJoinStyle::RoundJoin);
-            } else {
-                self.content.set_line_join(LineJoinStyle::MiterJoin);
-                self.content.set_miter_limit(style.miterlimit);
-            }
-            if coat.is_some() {
+            if tip.fill.is_some() {
                 self.content.fill_nonzero_and_stroke();
             } else {
                 self.content.stroke();
             }
-        } else if coat.is_some() {
+        } else if tip.fill.is_some() {
             self.content.fill_nonzero();
         }
         Ok(())

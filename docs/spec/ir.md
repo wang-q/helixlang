@@ -125,7 +125,8 @@ Style {
 
 - 编译器把普通 `opacity` 乘入颜色的透明度。它还按 `zigzag` 改写路径，按 `shadow` 插入阴影图元，
   按 `dashexpand` 调整虚线图案和相位。手工构造图元时，单独设置这三个字段不会触发这些变换。
-- 写出端解释[填充与描边](rendering.md#填充与描边)、[双线](painting.md#线型与双线)和淡出蒙版。
+- `Style::paint_passes()` 按次序给出[填充与描边](rendering.md#填充与描边)，包括[双线](painting.md#线型与双线)的两层。
+  `outer_stroke()` 给出量画框用的外层描边。写出端对整个图元应用淡出蒙版。
   `dashphase` 指定虚线的起始相位，`core` 省略时双线的芯宽取 `width`。
 - `arrow` 指定启用箭头的端点，`heads` 给出各端的箭头列表，`tips` 决定是否绘制。
   轮廓和定位见[箭头的轮廓与定位](arrows.md#箭头的轮廓与定位)。
@@ -136,7 +137,10 @@ Style {
 这两个函数不执行图稿编译中的合法性检查和图元变换。修改 `items` 后，调用方还要核对画框和层分界。
 `splits` 须按非递减顺序排列，下标不能超过 `items.len()`，否则 `layers()` 切片可能引发 panic。
 
-`svg::to_svg` 直接返回文本，调用方须保证几何、颜色与字号有效。各格式另有
+`Item::dot()` 给出可见命名点的位置和颜色。优先取填色，再取描边色。没有颜色或关闭圆点时，点名仍可用，圆点不计入画框。
+
+`svg::to_svg` 直接返回文本，调用方须保证几何、颜色与字号有效。非法 XML 字符或散点位图导出失败会引发 panic。
+要接收诊断时用 `svg::to_svg_with_options`。各格式另有
 [画框要求](output.md#画框与单位)和[缺字处理](output.md#字体与缺字)。
 用 Rust 直接构造图元的步骤见[集成配方](../INTEGRATIONS.md#rust-调用方直接生成图元)。
 
@@ -148,6 +152,7 @@ Style {
 
 一个 `Math` 保存编译时排好的[绘制列表](../../crates/helixlang-ir/src/formula.rs) `parts`。
 `metrics = parts.metrics(size)` 给出逻辑像素下的宽度、基线到顶边和底边的距离，用于定位和量画框。
+`metrics.place(pos, anchor)` 给出旋转前的基线左端、旋转中心和字盒范围。
 `latex`、`style` 和 `color` 记录排版输入，原文可以为空。各写出端按 `parts.items` 的次序绘制，颜色取自各条指令。
 
 列表以 em 为单位，原点在字盒左上角，横坐标向右，纵坐标向下，几何量用双精度。
@@ -157,7 +162,7 @@ Style {
 - `Glyph` 给出字形的基线起点、相对字号、字面、字符编码和颜色。
 - `Line` 从横线中心线的左端起算。虚线的每段与间隔均为线宽的三倍。
 - `Rect` 从矩形左上角起算。`Path` 的指令相对于给定的起点，支持
-  `MoveTo`、`LineTo`、`QuadTo`、`CubicTo` 和 `Close`。填充使用非零规则，描边宽度为 0.04 em。
+  `MoveTo`、`LineTo`、`QuadTo`、`CubicTo` 和 `Close`。同一条指令内的子路径一起按非零规则填充。描边宽度为 0.04 em，使用圆头和圆角。
 
 `parts.pixels(size)` 按次序返回 [`MathPart`](../../crates/helixlang-ir/src/math.rs)，
 原点在公式基线左端，纵坐标向上，单位为逻辑像素。`Glyph.ch` 已按对应字体完成私有码映射，

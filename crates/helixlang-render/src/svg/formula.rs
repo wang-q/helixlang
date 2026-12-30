@@ -25,26 +25,36 @@ pub struct Fragment {
 #[derive(Clone, Copy)]
 struct Scale {
     em: f64,
-    stroke_width: f64,
+    stroke_width: f32,
 }
 
 /// Render already laid out formula commands at a given pixel size.
 pub fn formula_fragment(list: &DisplayList, size: f32) -> Fragment {
-    let (body, view_box) = fragment(list, size);
+    let mut body = String::new();
+    write_body(&mut body, list, size);
+    let rounded = |n: f64| {
+        format!("{:.6}", n * f64::from(size))
+            .parse::<f32>()
+            .unwrap()
+    };
     Fragment {
         body,
-        view_box,
+        view_box: [
+            0.,
+            0.,
+            rounded(list.width),
+            rounded(list.height + list.depth),
+        ],
         ascent: list.baseline as f32 * size,
     }
 }
 
-fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
+pub(super) fn write_body(body: &mut String, list: &DisplayList, size: f32) {
     let em = f64::from(size);
     let context = Scale {
         em,
-        stroke_width: f64::from(size * 0.04),
+        stroke_width: size * DisplayItem::OUTLINE_WIDTH,
     };
-    let mut body = String::new();
     for item in &list.items {
         match item {
             DisplayItem::Glyph {
@@ -65,18 +75,11 @@ fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
                 let size = (*scale * em) as f32;
                 let path = face.and_then(|f| outline(f, ch, px, py, size));
                 if let Some(path) = path {
-                    emit_path(&mut body, &path, color);
-                } else if !system_glyph(
-                    &mut body,
-                    ch,
-                    px,
-                    py,
-                    size,
-                    color,
-                    list.axis as f32,
-                ) {
+                    emit_path(body, &path, color);
+                } else if !system_glyph(body, ch, px, py, size, color, list.axis as f32)
+                {
                     emit_glyph_text(
-                        &mut body,
+                        body,
                         GlyphEmit {
                             x: *x,
                             y: *y,
@@ -96,36 +99,23 @@ fn fragment(list: &DisplayList, size: f32) -> (String, [f32; 4]) {
                 thickness,
                 color,
                 dashed,
-            } => emit_line(
-                &mut body, *x, *y, *width, *thickness, color, *dashed, context,
-            ),
+            } => emit_line(body, *x, *y, *width, *thickness, color, *dashed, context),
             DisplayItem::Rect {
                 x,
                 y,
                 width,
                 height,
                 color,
-            } => emit_rect(&mut body, *x, *y, *width, *height, color, context),
+            } => emit_rect(body, *x, *y, *width, *height, color, context),
             DisplayItem::Path {
                 x,
                 y,
                 commands,
                 fill,
                 color,
-            } => emit_path_item(&mut body, *x, *y, commands, *fill, color, context),
+            } => emit_path_item(body, *x, *y, commands, *fill, color, context),
         }
     }
-
-    let rounded = |n: f64| format!("{:.6}", n * em).parse::<f32>().unwrap();
-    (
-        body,
-        [
-            0.,
-            0.,
-            rounded(list.width),
-            rounded(list.height + list.depth),
-        ],
-    )
 }
 
 struct Outline {
@@ -332,9 +322,9 @@ fn emit_line(
         let _ = write!(out, r#" stroke-width=""#);
         fmt_num_to(out, t);
         let _ = write!(out, r#"" stroke-dasharray=""#);
-        fmt_num_to(out, t * 3.0);
+        fmt_num_to(out, t * f64::from(DisplayItem::DASH_FACTOR));
         let _ = write!(out, r#" "#);
-        fmt_num_to(out, t * 3.0);
+        fmt_num_to(out, t * f64::from(DisplayItem::DASH_FACTOR));
         let _ = write!(out, r#""/>"#);
     } else {
         let y0 = yc - t / 2.0;
@@ -384,30 +374,23 @@ fn emit_rect(
     let _ = write!(out, "/>");
 }
 
-/// Append the SVG path data for `commands` to `out`, trimming the trailing
-/// separator exactly like the legacy `path_commands_to_d` did.
-fn path_commands_to_d_into(
-    out: &mut String,
-    origin_x: f64,
-    origin_y: f64,
-    em: f64,
-    commands: &[PathCommand],
-) {
-    let start_len = out.len();
-    for cmd in commands {
-        match cmd {
-            PathCommand::MoveTo { x, y } => {
-                out.push('M');
-                fmt_num_to(out, origin_x + x * em);
+fn path_data(out: &mut String, x: f64, y: f64, em: f64, commands: &[PathCommand]) {
+    let emit = |out: &mut String, verb, args: &[f64]| {
+        out.push(verb);
+        for (i, &value) in args.iter().enumerate() {
+            if i > 0 {
                 out.push(' ');
-                fmt_num_to(out, origin_y + y * em);
             }
-            PathCommand::LineTo { x, y } => {
-                out.push('L');
-                fmt_num_to(out, origin_x + x * em);
-                out.push(' ');
-                fmt_num_to(out, origin_y + y * em);
-            }
+            fmt_num_to(out, value);
+        }
+    };
+    for (i, cmd) in commands.iter().enumerate() {
+        if i > 0 {
+            out.push(' ');
+        }
+        match cmd.map_points(|dx, dy| (x + dx * em, y + dy * em)) {
+            PathCommand::MoveTo { x, y } => emit(out, 'M', &[x, y]),
+            PathCommand::LineTo { x, y } => emit(out, 'L', &[x, y]),
             PathCommand::CubicTo {
                 x1,
                 y1,
@@ -415,42 +398,11 @@ fn path_commands_to_d_into(
                 y2,
                 x,
                 y,
-            } => {
-                out.push('C');
-                fmt_num_to(out, origin_x + x1 * em);
-                out.push(' ');
-                fmt_num_to(out, origin_y + y1 * em);
-                out.push(' ');
-                fmt_num_to(out, origin_x + x2 * em);
-                out.push(' ');
-                fmt_num_to(out, origin_y + y2 * em);
-                out.push(' ');
-                fmt_num_to(out, origin_x + x * em);
-                out.push(' ');
-                fmt_num_to(out, origin_y + y * em);
-            }
-            PathCommand::QuadTo { x1, y1, x, y } => {
-                out.push('Q');
-                fmt_num_to(out, origin_x + x1 * em);
-                out.push(' ');
-                fmt_num_to(out, origin_y + y1 * em);
-                out.push(' ');
-                fmt_num_to(out, origin_x + x * em);
-                out.push(' ');
-                fmt_num_to(out, origin_y + y * em);
-            }
+            } => emit(out, 'C', &[x1, y1, x2, y2, x, y]),
+            PathCommand::QuadTo { x1, y1, x, y } => emit(out, 'Q', &[x1, y1, x, y]),
             PathCommand::Close => out.push('Z'),
         }
-        out.push(' ');
     }
-    // `d.trim_end()` on the segment just written; never touch content that
-    // was already in `out` before this call.
-    let bytes = out.as_bytes();
-    let mut end = out.len();
-    while end > start_len && bytes[end - 1].is_ascii_whitespace() {
-        end -= 1;
-    }
-    out.truncate(end);
 }
 
 fn emit_path_item(
@@ -462,53 +414,25 @@ fn emit_path_item(
     color: &Color,
     context: Scale,
 ) {
-    let opts = context;
-
-    let em = opts.em;
-    let ox = (x) * opts.em;
-    let oy = (y) * opts.em;
-
+    if commands.is_empty() {
+        return;
+    }
+    // Subpaths share a winding number and a single application of opacity.
+    out.push_str(r#"<path d=""#);
+    path_data(out, x * context.em, y * context.em, context.em, commands);
     if fill {
-        let mut start = 0usize;
-        for i in 1..commands.len() {
-            if matches!(commands[i], PathCommand::MoveTo { .. }) {
-                let seg = &commands[start..i];
-                start = i;
-                if seg.is_empty() {
-                    continue;
-                }
-                use std::fmt::Write;
-                let _ = write!(out, r#"<path d=""#);
-                path_commands_to_d_into(out, ox, oy, em, seg);
-                let _ = write!(out, r#"" fill=""#);
-                color_to_svg_into(out, color);
-                out.push('"');
-                let _ = write!(out, r#" fill-rule="nonzero" stroke="none"/>"#);
-            }
-        }
-        let seg = &commands[start..];
-        if !seg.is_empty() {
-            use std::fmt::Write;
-            let _ = write!(out, r#"<path d=""#);
-            path_commands_to_d_into(out, ox, oy, em, seg);
-            let _ = write!(out, r#"" fill=""#);
-            color_to_svg_into(out, color);
-            out.push('"');
-            let _ = write!(out, r#" fill-rule="nonzero" stroke="none"/>"#);
-        }
-    } else {
-        if commands.is_empty() {
-            return;
-        }
-        use std::fmt::Write;
-        let _ = write!(out, r#"<path d=""#);
-        path_commands_to_d_into(out, ox, oy, em, commands);
-        let _ = write!(out, r#"" fill="none" stroke=""#);
+        out.push_str(r#"" fill=""#);
         color_to_svg_into(out, color);
+        out.push_str(r#"" fill-rule="nonzero" stroke="none"/>"#);
+    } else {
+        let pen = DisplayItem::outline_stroke(*color, context.stroke_width);
+        out.push_str(r#"" fill="none" stroke=""#);
+        color_to_svg_into(out, &pen.color);
+        out.push_str(r#"" stroke-width=""#);
+        fmt_num_to(out, f64::from(pen.width));
         out.push('"');
-        let _ = write!(out, r#" stroke-width=""#);
-        fmt_num_to(out, opts.stroke_width);
-        let _ = write!(out, r#"" stroke-linecap="round" stroke-linejoin="round"/>"#);
+        super::line_ends(out, &pen, super::fmt);
+        out.push_str("/>");
     }
 }
 

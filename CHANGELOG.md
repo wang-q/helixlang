@@ -2,6 +2,14 @@
 
 ## Unreleased - ReleaseDate
 
+- Share [path paints, arrowheads and formula placement](docs/design/27-resolved-geometry.md)
+  across bounds, SVG, PDF and PNG. Keep zero-width strokes out of automatic
+  bounds and suppress the core of a disabled double stroke. Preserve holes
+  in compound formula paths and isolate their pen and opacity settings.
+- Expose marker batch types in `helixlang::ir`. Report raster scatter
+  errors consistently in vector exports, including source maps. For
+  hand-built drawings use `svg::to_svg_with_options` to handle export errors.
+
 - Write [borrowed drawings](docs/design/26-drawing-view.md) with
   `helixlang-render` without linking the compiler, HelixExpr or formula layout.
   Share path and bounds calculations through `helixlang-geometry`.

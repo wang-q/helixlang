@@ -349,10 +349,16 @@ impl Item {
     pub fn geometry_is_finite(&self) -> bool {
         let finite = match self {
             Item::Markers(batch) => {
-                batch.centers.iter().all(|p| p.is_finite())
-                    && batch
-                        .extremes()
-                        .is_some_and(|items| items.iter().all(Item::geometry_is_finite))
+                // Min/max can discard a NaN radius between two finite circles.
+                batch.centers.iter().enumerate().all(|(i, p)| {
+                    p.is_finite()
+                        && match &batch.mark {
+                            MarkerKind::Circles(disks) => disks.radius_at(i).is_finite(),
+                            MarkerKind::Outline(_) => true,
+                        }
+                }) && batch
+                    .extremes()
+                    .is_none_or(|items| items.iter().all(Item::geometry_is_finite))
             }
             Item::Line { pts, .. } => pts.iter().all(|p| p.is_finite()),
             Item::Curve { p0, c1, c2, p3, .. } => {
@@ -450,6 +456,25 @@ impl Item {
             subpaths: vec![Subpath::new(start, segs, closed)],
             style,
         }
+    }
+
+    /// Radius of a named point's dot in logical pixels.
+    pub const DOT_RADIUS: f32 = 2.;
+
+    /// Center and ink of a visible named point. A dot has one colour, with
+    /// the fill taking precedence over the stroke.
+    pub fn dot(&self) -> Option<(P, Rgba)> {
+        let Item::Point {
+            pos,
+            dot: true,
+            style,
+            ..
+        } = self
+        else {
+            return None;
+        };
+        let ink = style.fill.map(|paint| paint.at(1.)).or(style.stroke)?;
+        Some((*pos, ink))
     }
 
     /// The style this item is drawn with, for the items that have one.

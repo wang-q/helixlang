@@ -40,10 +40,11 @@ pub mod geom {
 /// A flat list of drawing instructions in absolute, y-up logical pixels.
 pub mod ir {
     pub use helixlang_figure::ir::{
-        Anchor, Arrow, Bounds, Cap, Dash, Drawing, Fading, Figure, FillRule, Heads,
-        Item, Join, MAX_TIPS, Markers, MathBox, MathDraw, MathLayout, MathPart,
-        MathPath, MathStyle, P, Paint, PathCmd, Place, Rgba, Seg, Side, Style, Subpath,
-        Tile, Tip, TipFill, TipKind, TipMode, Tips,
+        Anchor, Arrow, Bounds, Cap, Dash, Disks, Drawing, Fading, Figure, FillRule,
+        Heads, Item, Join, MAX_TIPS, MarkerKind, MarkerOutline, MarkerRaster, Markers,
+        MathBox, MathDraw, MathLayout, MathPart, MathPath, MathPlacement, MathStyle,
+        OutlineCommand, P, Paint, PaintPass, PathCmd, Place, Rgba, Seg, Side, Stroke,
+        Style, Subpath, Tile, Tip, TipFill, TipKind, TipMode, Tips,
     };
 }
 
@@ -60,7 +61,8 @@ pub mod runs {
 /// Arrowhead outlines and placement.
 pub mod tips {
     pub use helixlang_figure::tips::{
-        ArrowSpec, Cmd, Placed, Seat, outline, pen, placed, seats, shortening, solid,
+        ArrowSpec, Arrowhead, Cmd, Placed, Seat, arrowheads, outline, pen, placed,
+        seats, shortening, solid,
     };
 }
 

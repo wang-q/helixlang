@@ -300,7 +300,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 | `mark` | 路径接收 `mark("circle", at=0.5)` 等记号规格或规格数组。图表的散点和孤立样本用 `mark="Diamond"` 等形状名；`scatter` 还接收不含变换的匿名 `group([...])` 自定义标记 | 路径无记号，图表用 `"Circle"` |
 | `cap` | `butt` / `rect` / `round`：一条描边的两个端点怎么收，`rect` 多出半个线宽（TikZ 也叫 `rect`，SVG 叫 `square`） | `butt` |
 | `join` | `"miter"` 斜接、`"round"` 圆接或 `"bevel"` 斜切。`join=["miter",上限]` 限制斜接的尖长倍数，上限至少为 1 | `"miter"`，上限 10 |
-| `double` | 双线的芯色和可选芯宽。芯宽为非负数，默认等于 `width`。`double="none"` 关闭双线，不能指定芯宽 | 单线 |
+| `double` | 双线的芯色和可选芯宽。芯宽为非负数，默认等于 `width`。芯宽为 0 时只画外层，`stroke="none"` 时两层都不画。`double="none"` 关闭双线，不能指定芯宽 | 单线 |
 | `centers` | 双线的两条描边的中心间距，须大于 `width`。芯宽等于中心间距减线宽，不能同时给 `double` 指定芯宽 | 见 `double` |
 | `corner` | 非负数（逻辑像素，仅 `line` 与 `rect`）：每个顶角沿两边各让出的内缩量，`0` 即尖角。`line` 也可以写数值数组，每个角一个数，按路径经过的次序；`rect` 只收一个数 | `0` |
 | `opacity` | 不透明度。取 0 到 1，含两端，越界报错。`text`、`math`、`chem`、`row` 不收这个键，可写 `color=alpha("text_dim",0.4)` | `1` |

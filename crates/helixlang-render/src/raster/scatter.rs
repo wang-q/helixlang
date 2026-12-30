@@ -1,23 +1,18 @@
 //! Paint one scatter image at a time on vector export.
 use super::{Canvas, Raster, Transform, sk};
 use crate::{Font, ir::Markers};
-use helixlang_geometry::scatter::{ClipBounds, Region, measure};
+use helixlang_geometry::scatter::{ClipBounds, Region};
 
 pub(crate) fn paint(
     batch: &Markers,
     font: &Font,
-    clip: ClipBounds,
-    scale: u32,
-) -> Result<Option<Raster>, String> {
-    // Hosts may reuse the same markers in a different clip after compilation.
-    let Some(Region {
+    region: Region,
+) -> Result<Raster, String> {
+    let Region {
         bounds,
         width,
         height,
-    }) = measure(batch, font, clip, scale)?
-    else {
-        return Ok(None);
-    };
+    } = region;
     let mut pixels =
         sk::Pixmap::new(width, height).ok_or("Invalid scatter raster canvas")?;
     let (w, h) = bounds.size();
@@ -30,5 +25,5 @@ pub(crate) fn paint(
         mask: None,
     }
     .markers(batch, font, ClipBounds::new(bounds))?;
-    Ok(Some(Raster::new(bounds, pixels).interpolate(true)))
+    Ok(Raster::new(bounds, pixels).interpolate(true))
 }

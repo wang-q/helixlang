@@ -650,3 +650,32 @@ fn slice_of_a_closed_path_keeps_its_closing_edge_when_needed() {
     let whole = geom::slice(&p, 0.0, geom::length(&p)).expect("the whole path");
     assert!(whole.closed);
 }
+
+#[test]
+fn a_rotated_formula_uses_its_baseline_pivot_even_at_large_offsets() {
+    use helixlang_ir::{Anchor, MathLayout, MathStyle, Rgba, font::Font};
+    let parts = MathLayout {
+        width: 10.,
+        height: 2.75,
+        depth: 2.,
+        baseline: 2.75,
+        axis: 0.25,
+        items: vec![],
+    };
+    let pos = P::new(1., 10_000_003.);
+    let item = Item::Math {
+        pos,
+        anchor: Anchor::Center,
+        rotate: 90.,
+        size: 1.,
+        metrics: parts.metrics(1.),
+        parts,
+        color: Rgba::rgb(0., 0., 0.),
+        style: MathStyle::Display,
+        latex: String::new(),
+    };
+    let b = helixlang_geometry::bounds_of(&[item], Font::builtin()).unwrap();
+    // Rotating the rounded top and bottom (+3 and -2) around the baseline
+    // gives a left edge three units from the pivot, not two.
+    assert!(close(b.min.x, -2., TOL) && close(b.max.x, 3., TOL), "{b:?}");
+}

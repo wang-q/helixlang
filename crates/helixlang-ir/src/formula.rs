@@ -1,5 +1,5 @@
 //! Local formula geometry in em, measured right and down from the top left.
-use super::{MathBox, MathPart, P, PathCmd, Rgba};
+use super::{Cap, Join, MathBox, MathPart, P, PathCmd, Rgba, Stroke};
 use crate::math_font::{FontId, katex_ttf_glyph_char};
 
 /// The final output of the layout engine: a flat list of drawing commands
@@ -50,7 +50,7 @@ pub enum MathDraw {
         height: f64,
         color: Rgba,
     },
-    /// Draw an arbitrary contour (radical signs, large delimiters).
+    /// All contours of a path share a single nonzero fill or round stroke.
     Path {
         x: f64,
         y: f64,
@@ -58,6 +58,26 @@ pub enum MathDraw {
         fill: bool,
         color: Rgba,
     },
+}
+
+impl MathDraw {
+    /// Stroke width of an unfilled outline, in em.
+    pub const OUTLINE_WIDTH: f32 = 0.04;
+    /// Both the ink and the gap of a dashed rule, in units of its thickness.
+    pub const DASH_FACTOR: f32 = 3.0;
+
+    /// An unfilled formula contour uses a solid round pen at the projected width.
+    pub fn outline_stroke(color: Rgba, width: f32) -> Stroke {
+        Stroke {
+            color,
+            width,
+            cap: Cap::Round,
+            join: Join::Round,
+            miterlimit: 10.,
+            dash: None,
+            dashphase: 0.,
+        }
+    }
 }
 
 /// Local contour commands relative to the origin of a formula path.
@@ -86,6 +106,34 @@ pub enum MathPath {
         y: f64,
     },
     Close,
+}
+
+impl MathPath {
+    /// Apply the same coordinate transform to the endpoint and all controls.
+    pub fn map_points(mut self, map: impl Fn(f64, f64) -> (f64, f64)) -> Self {
+        let apply = |x: &mut f64, y: &mut f64| (*x, *y) = map(*x, *y);
+        match &mut self {
+            Self::MoveTo { x, y } | Self::LineTo { x, y } => apply(x, y),
+            Self::QuadTo { x1, y1, x, y } => {
+                apply(x1, y1);
+                apply(x, y);
+            }
+            Self::CubicTo {
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => {
+                apply(x1, y1);
+                apply(x2, y2);
+                apply(x, y);
+            }
+            Self::Close => {}
+        }
+        self
+    }
 }
 
 /// A formula laid out once: what it measures, and what it is made of.
@@ -179,7 +227,7 @@ impl MathLayout {
                 MathPart::Path {
                     cmds,
                     fill: *fill,
-                    width: size * 0.04,
+                    width: size * MathDraw::OUTLINE_WIDTH,
                     color: *color,
                 }
             }

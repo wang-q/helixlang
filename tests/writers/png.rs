@@ -224,3 +224,25 @@ fn isolated_opacity() {
     assert!(matches!(img.pixel(15, 5).unwrap().alpha(), 127 | 128));
     assert!(export(f32::NAN).is_err());
 }
+
+#[test]
+fn mapsto_has_a_continuous_shaft_through_the_vertical_bar() {
+    for label in ["a", "a+b+c+d+e+f"] {
+        let f = compile(&format!(
+            r#"page options(bbox=[[0,0],[900,100]]);
+               draw math([10,20],"\xmapsto{{{label}}}",size=100);"#
+        ))
+        .unwrap();
+        let pixels = tiny_skia::Pixmap::decode_png(&to_png(&f, 1).unwrap()).unwrap();
+        // The shaft is on the math axis, 0.25 em above the baseline.
+        let ink = |x, y| pixels.pixel(x, y).unwrap().alpha();
+        for y in 40..70 {
+            assert_eq!(ink(12, y), 255, "{label} at the bar, row {y}");
+        }
+        let right = (10..900).rfind(|&x| ink(x, 55) > 0).unwrap();
+        assert!(right >= 150);
+        for x in 10..right - 2 {
+            assert_eq!(ink(x, 55), 255, "{label} on the shaft, column {x}");
+        }
+    }
+}

@@ -214,7 +214,7 @@ struct VertDelimGeometry {
     width: f64,
     height: f64,
     depth: f64,
-    view_box_height: i64,
+    design_height: i64,
     middle_height: i64,
 }
 
@@ -241,9 +241,7 @@ fn vert_repeat_piece_height(is_double: bool) -> f64 {
 
 /// Match KaTeX `makeStackedDelim` for stack-always `|` / `\Vert` delimiters.
 ///
-/// This object is the single source of truth for the SVG viewBox, TeX box
-/// bounds, and axis split. Keeping those values together avoids scaling the
-/// path independently from the box that contains it.
+/// Keep the source contour height, box bounds and axis split together.
 fn stacked_vert_geometry(
     requested_total: f64,
     is_double: bool,
@@ -266,54 +264,23 @@ fn stacked_vert_geometry(
         width: if is_double { 0.556 } else { 0.333 },
         height: logical_height * scale,
         depth: logical_depth * scale,
-        view_box_height: (logical_total * 1000.0).round() as i64,
+        design_height: (logical_total * 1000.0).round() as i64,
         middle_height: ((logical_total - minimum_total) * 1000.0).round() as i64,
     }
 }
 
-/// Map KaTeX top-origin SVG y (after ×0.001) to layout baseline coords (top −height, bottom +depth).
+/// Map top-origin contours to a baseline with the requested ascent and depth.
 fn map_vert_path_y_to_baseline(
     cmds: Vec<PathCommand>,
     height: f64,
     depth: f64,
-    view_box_height: i64,
+    design_height: i64,
 ) -> Vec<PathCommand> {
-    let span_em = view_box_height as f64 / 1000.0;
+    let span_em = design_height as f64 / 1000.0;
     let total = height + depth;
     let scale_y = if span_em > 0.0 { total / span_em } else { 1.0 };
     cmds.into_iter()
-        .map(|c| match c {
-            PathCommand::MoveTo { x, y } => PathCommand::MoveTo {
-                x,
-                y: -height + y * scale_y,
-            },
-            PathCommand::LineTo { x, y } => PathCommand::LineTo {
-                x,
-                y: -height + y * scale_y,
-            },
-            PathCommand::CubicTo {
-                x1,
-                y1,
-                x2,
-                y2,
-                x,
-                y,
-            } => PathCommand::CubicTo {
-                x1,
-                y1: -height + y1 * scale_y,
-                x2,
-                y2: -height + y2 * scale_y,
-                x,
-                y: -height + y * scale_y,
-            },
-            PathCommand::QuadTo { x1, y1, x, y } => PathCommand::QuadTo {
-                x1,
-                y1: -height + y1 * scale_y,
-                x,
-                y: -height + y * scale_y,
-            },
-            PathCommand::Close => PathCommand::Close,
-        })
+        .map(|c| c.map_points(|x, y| (x, -height + y * scale_y)))
         .collect()
 }
 
@@ -339,7 +306,7 @@ pub(super) fn make_shortmid_box(options: &LayoutOptions) -> LayoutBox {
 
 /// Natural Main-Regular U+2223/U+2225 delimiter.
 ///
-/// KaTeX traverses the small-glyph sequence before choosing a stacked SVG.
+/// KaTeX traverses the small-glyph sequence before choosing a stacked outline.
 /// Keeping the natural form as a glyph preserves its font hinting; only the
 /// stacked form needs path geometry.
 fn make_natural_vert_delim_box(is_double: bool, options: &LayoutOptions) -> LayoutBox {
@@ -478,7 +445,7 @@ pub(super) fn make_measured_by_symbol(options: &LayoutOptions) -> LayoutBox {
     }
 }
 
-/// Build a vertical-bar delimiter LayoutBox using the same SVG as KaTeX `tallDelim` (`vert` / `doublevert`).
+/// Build a vertical-bar delimiter LayoutBox using the same geometry as KaTeX `tallDelim` (`vert` / `doublevert`).
 /// `total_height` is the requested full span in em (`sizeToMaxHeight` for `\big`/`\Big`/…).
 fn make_vert_delim_box(
     total_height: f64,
@@ -496,7 +463,7 @@ fn make_vert_delim_box(
         scaled,
         geometry.height,
         geometry.depth,
-        geometry.view_box_height,
+        geometry.design_height,
     );
 
     LayoutBox {
@@ -521,7 +488,7 @@ pub(super) fn make_stretchy_delim(
         return LayoutBox::new_kern(0.0);
     }
 
-    // stackAlwaysDelimiters: use SVG path only when the required height exceeds
+    // stackAlwaysDelimiters: use a path only when the required height exceeds
     // the natural font-glyph height (1.0em for single vert, same for double).
     // Natural bars keep font hinting; stacked bars use the unified path/box
     // geometry above.
@@ -593,7 +560,7 @@ pub(super) fn layout_delim_sizing(
         return LayoutBox::new_kern(0.0);
     }
 
-    // stackAlwaysDelimiters: render as SVG path at the fixed size height
+    // stackAlwaysDelimiters: use a path at the fixed size height
     if is_vert_delim(delim) {
         let total = SIZE_TO_MAX_HEIGHT[size.min(4) as usize];
         return make_vert_delim_box(total, false, VertDelimKind::Sized, options);

@@ -1,6 +1,6 @@
 //! Shared pixel drawing for bitmap layers, vector exports and terminal previews.
 use super::{FADE_SOLID, ball_stops, span};
-use crate::{Font, geom, ir::*, palette, tips, tips::Placed};
+use crate::{Font, geom, ir::*, tips, tips::Placed};
 use helixlang_ir::font as fonts;
 use tiny_skia::{self as sk, PathBuilder, Transform};
 
@@ -19,8 +19,8 @@ fn ink(c: Rgba) -> sk::Paint<'static> {
     paint.set_color_rgba8(byte(c.r), byte(c.g), byte(c.b), byte(c.a));
     paint
 }
-fn rule(style: &Style) -> sk::FillRule {
-    match style.fillrule {
+fn rule(rule: FillRule) -> sk::FillRule {
+    match rule {
         FillRule::EvenOdd => sk::FillRule::EvenOdd,
         FillRule::NonZero => sk::FillRule::Winding,
     }
@@ -44,42 +44,47 @@ fn path(item: &Item) -> Result<sk::Path, String> {
             }
         }
     } else {
-        let g = geom::resolve(item).ok_or("PNG writer: missing geometry")?;
-        for (i, seg) in g.segs.iter().enumerate() {
-            match *seg {
-                geom::Seg::Line { a, b: p } => {
-                    if i == 0 {
+        return trace(&geom::resolve(item).ok_or("PNG writer: missing geometry")?);
+    }
+    b.finish().ok_or_else(|| "PNG writer: empty path".into())
+}
+
+fn trace(g: &geom::Path) -> Result<sk::Path, String> {
+    let mut b = PathBuilder::new();
+    for (i, seg) in g.segs.iter().enumerate() {
+        match *seg {
+            geom::Seg::Line { a, b: p } => {
+                if i == 0 {
+                    b.move_to(a.x, a.y)
+                }
+                b.line_to(p.x, p.y)
+            }
+            geom::Seg::Cubic { p0, c1, c2, p3 } => {
+                if i == 0 {
+                    b.move_to(p0.x, p0.y)
+                }
+                b.cubic_to(c1.x, c1.y, c2.x, c2.y, p3.x, p3.y)
+            }
+            geom::Seg::Arc {
+                center,
+                r,
+                from,
+                sweep,
+            } => {
+                for (j, (a, c, d, p)) in geom::arc_cubics(center, r, from, sweep)
+                    .into_iter()
+                    .enumerate()
+                {
+                    if i == 0 && j == 0 {
                         b.move_to(a.x, a.y)
                     }
-                    b.line_to(p.x, p.y)
-                }
-                geom::Seg::Cubic { p0, c1, c2, p3 } => {
-                    if i == 0 {
-                        b.move_to(p0.x, p0.y)
-                    }
-                    b.cubic_to(c1.x, c1.y, c2.x, c2.y, p3.x, p3.y)
-                }
-                geom::Seg::Arc {
-                    center,
-                    r,
-                    from,
-                    sweep,
-                } => {
-                    for (j, (a, c, d, p)) in geom::arc_cubics(center, r, from, sweep)
-                        .into_iter()
-                        .enumerate()
-                    {
-                        if i == 0 && j == 0 {
-                            b.move_to(a.x, a.y)
-                        }
-                        b.cubic_to(c.x, c.y, d.x, d.y, p.x, p.y)
-                    }
+                    b.cubic_to(c.x, c.y, d.x, d.y, p.x, p.y)
                 }
             }
         }
-        if g.closed {
-            b.close()
-        }
+    }
+    if g.closed {
+        b.close()
     }
     b.finish().ok_or_else(|| "PNG writer: empty path".into())
 }
@@ -136,7 +141,8 @@ impl Canvas<'_> {
                 }
                 Item::Clip { region, items } => {
                     let p = path(region)?;
-                    let r = rule(region.style().ok_or("PNG writer: invalid clip")?);
+                    let r =
+                        rule(region.style().ok_or("PNG writer: invalid clip")?.fillrule);
                     let mask = if let Some(parent) = self.mask {
                         let mut mask = parent.clone();
                         mask.intersect_path(&p, r, true, t);
@@ -159,13 +165,9 @@ impl Canvas<'_> {
                         clip.within(item, font, 1. / t.sx.abs().min(t.sy.abs())),
                     )?;
                 }
-                Item::Point {
-                    pos, dot, style, ..
-                } => {
-                    if *dot
-                        && let Some(c) = style.fill.map(|f| f.at(1.)).or(style.stroke)
-                    {
-                        let p = PathBuilder::from_circle(pos.x, pos.y, 2.)
+                Item::Point { .. } => {
+                    if let Some((pos, c)) = item.dot() {
+                        let p = PathBuilder::from_circle(pos.x, pos.y, Item::DOT_RADIUS)
                             .ok_or("PNG writer: invalid dot")?;
                         self.fill(&p, c, t)
                     }
@@ -226,13 +228,13 @@ impl Canvas<'_> {
                     size,
                     ..
                 } => {
-                    let pivot = crate::ir::math_center(*metrics, *pos, *anchor);
-                    let turn = t
-                        .pre_rotate_at(*rotate, pivot.x, pivot.y)
-                        .pre_translate(span(pos.x, metrics.width, *anchor).0, pos.y);
                     if *size <= 0. {
                         continue;
                     }
+                    let placed = metrics.place(*pos, *anchor);
+                    let turn = t
+                        .pre_rotate_at(*rotate, placed.center.x, placed.center.y)
+                        .pre_translate(placed.origin.x, placed.origin.y);
                     for part in parts.pixels(*size) {
                         self.math_part(&part, turn)?
                     }
@@ -252,73 +254,25 @@ impl Canvas<'_> {
         Ok(())
     }
     fn paint_item(&mut self, item: &Item, style: &Style) -> Result<(), String> {
-        self.shape(&path(item)?, style)?;
-        if style.arrow != Arrow::No {
-            self.arrows(
-                &geom::resolve(item).ok_or("PNG writer: invalid arrow path")?,
-                style,
-            )?;
+        if style.arrow == Arrow::No {
+            return self.shape(&path(item)?, style);
         }
-        Ok(())
-    }
-    fn arrows(&mut self, path: &geom::Path, style: &Style) -> Result<(), String> {
-        if matches!(style.arrow, Arrow::No) {
-            return Ok(());
-        }
-        let total = geom::length(path);
-        if !style.heads_drawn(total) {
-            return Ok(());
-        }
-        let Some(ends) = geom::arrow_ends(path) else {
-            return Ok(());
-        };
-        let (start, end) = if total > 0.0 {
-            tips::shortening(&style.heads, style.arrow, style.width)
+        let geometry = geom::resolve(item).ok_or("PNG writer: invalid arrow path")?;
+        let shaft = if matches!(item, Item::Path { .. }) {
+            path(item)?
         } else {
-            (0.0, 0.0)
+            trace(&geometry)?
         };
-        if matches!(style.arrow, Arrow::End | Arrow::Both) {
-            for (tip, seat) in tips::seats(path, ends.end, Arrow::End, end, style) {
-                self.tip(&tip, seat, style)?;
-            }
-        }
-        if matches!(style.arrow, Arrow::Start | Arrow::Both) {
-            for (tip, seat) in tips::seats(path, ends.start, Arrow::Start, start, style)
-            {
-                self.tip(&tip, seat, style)?;
-            }
+        self.shape(&shaft, style)?;
+        for head in tips::arrowheads(&geometry, style) {
+            self.arrowhead(head)?;
         }
         Ok(())
     }
 
-    fn tip(&mut self, tip: &Tip, seat: tips::Seat, style: &Style) -> Result<(), String> {
-        if tip.kind == crate::ir::TipKind::Space {
-            return Ok(());
-        }
-        let cmds = tips::placed(tip, seat, style);
-        if cmds.is_empty() {
-            return Ok(());
-        }
-        let ink = Some(tip.ink.or(style.stroke).unwrap_or_else(palette::text));
-        let solid = tips::solid(tip);
-        let coat = if solid {
-            match tip.fill {
-                TipFill::Colour(colour) => Some(colour),
-                TipFill::Path => match &style.fill {
-                    Some(Paint::Solid(colour)) => Some(*colour),
-                    Some(Paint::Fade(colour)) => Some(*colour),
-                    Some(Paint::Pattern { color, .. }) => Some(*color),
-                    _ => ink,
-                },
-                TipFill::Ink | TipFill::Open => ink,
-            }
-        } else {
-            None
-        };
-        let pen = tips::pen(tip, style);
-
+    fn arrowhead(&mut self, tip: tips::Arrowhead) -> Result<(), String> {
         let mut b = PathBuilder::new();
-        for cmd in cmds {
+        for cmd in tip.commands {
             match cmd {
                 Placed::Move(p) => b.move_to(p.x, p.y),
                 Placed::Line(p) => b.line_to(p.x, p.y),
@@ -327,77 +281,64 @@ impl Canvas<'_> {
             }
         }
         let path = b.finish().ok_or("PNG writer: invalid arrow")?;
-        self.shape(
-            &path,
-            &Style {
-                stroke: pen.and(ink),
-                width: pen.unwrap_or_default(),
-                fill: coat.map(Paint::Solid),
-                cap: if tip.cap_round { Cap::Round } else { Cap::Butt },
-                join: if tip.join_round {
-                    Join::Round
-                } else {
-                    Join::Miter
-                },
-                miterlimit: style.miterlimit,
-                ..Default::default()
-            },
-        )
-    }
-    fn shape(&mut self, p: &sk::Path, s: &Style) -> Result<(), String> {
-        // Shadows, zigzags and expanded dashes are already resolved by compilation.
-        if let Some(Paint::Pattern { tile, color }) = s.fill {
-            self.pattern(p, rule(s), tile, color)?;
-        } else if let Some(fill) = s.fill {
-            self.pixels.fill_path(
-                p,
-                &fill_paint(fill, p)?,
-                rule(s),
-                self.transform,
-                self.mask,
-            );
+        if let Some(fill) = tip.fill {
+            self.fill(&path, fill, self.transform);
         }
-        if let Some(c) = s.stroke {
-            let mut pen = sk::Stroke {
-                width: crate::ir::outer_width(s),
-                line_cap: match s.cap {
-                    Cap::Butt => sk::LineCap::Butt,
-                    Cap::Round => sk::LineCap::Round,
-                    Cap::Rect => sk::LineCap::Square,
-                },
-                line_join: match s.join {
-                    Join::Miter => sk::LineJoin::Miter,
-                    Join::Round => sk::LineJoin::Round,
-                    Join::Bevel => sk::LineJoin::Bevel,
-                },
-                miter_limit: s.miterlimit,
-                dash: s
-                    .dash
-                    .map(|d| {
-                        sk::StrokeDash::new(d.parts().to_vec(), s.dashphase)
-                            .ok_or("PNG writer: invalid dash")
-                    })
-                    .transpose()?,
-            };
-            if pen.width > 0. {
-                self.pixels
-                    .stroke_path(p, &ink(c), &pen, self.transform, self.mask)
+        if let Some(pen) = tip.stroke {
+            self.stroke(&path, &pen, self.transform)?;
+        }
+        Ok(())
+    }
+
+    fn shape(&mut self, p: &sk::Path, style: &Style) -> Result<(), String> {
+        for pass in style.paint_passes() {
+            if let Some(Paint::Pattern { tile, color }) = pass.fill {
+                self.pattern(p, rule(pass.fillrule), tile, color)?;
+            } else if let Some(fill) = pass.fill {
+                self.pixels.fill_path(
+                    p,
+                    &fill_paint(fill, p)?,
+                    rule(pass.fillrule),
+                    self.transform,
+                    self.mask,
+                );
             }
-            if let Some(core) = s.double {
-                pen.width = s.core.unwrap_or(s.width);
-                if pen.width > 0. {
-                    self.pixels.stroke_path(
-                        p,
-                        &ink(core),
-                        &pen,
-                        self.transform,
-                        self.mask,
-                    )
-                }
+            if let Some(pen) = pass.stroke {
+                self.stroke(p, &pen, self.transform)?;
             }
         }
         Ok(())
     }
+
+    fn stroke(&mut self, p: &sk::Path, s: &Stroke, t: Transform) -> Result<(), String> {
+        let pen = sk::Stroke {
+            width: s.width,
+            line_cap: match s.cap {
+                Cap::Butt => sk::LineCap::Butt,
+                Cap::Round => sk::LineCap::Round,
+                Cap::Rect => sk::LineCap::Square,
+            },
+            line_join: match s.join {
+                Join::Miter => sk::LineJoin::Miter,
+                Join::Round => sk::LineJoin::Round,
+                Join::Bevel => sk::LineJoin::Bevel,
+            },
+            miter_limit: s.miterlimit,
+            dash: s
+                .dash
+                .map(|d| {
+                    sk::StrokeDash::new(d.parts().to_vec(), s.dashphase)
+                        .ok_or("PNG writer: invalid dash")
+                })
+                .transpose()?,
+        };
+        if pen.width > 0. {
+            self.pixels
+                .stroke_path(p, &ink(s.color), &pen, t, self.mask);
+        }
+        Ok(())
+    }
+
     fn fill(&mut self, p: &sk::Path, c: Rgba, t: Transform) {
         self.pixels
             .fill_path(p, &ink(c), sk::FillRule::Winding, t, self.mask)
@@ -451,7 +392,7 @@ impl Canvas<'_> {
                 dashed,
             } => {
                 if *dashed {
-                    let dash = 3.0 * thickness;
+                    let dash = MathDraw::DASH_FACTOR * thickness;
                     let pattern = sk::StrokeDash::new(vec![dash, dash], 0.)
                         .ok_or("PNG writer: invalid formula dash length")?;
                     let mut path = PathBuilder::new();
@@ -506,16 +447,7 @@ impl Canvas<'_> {
                 if *fill {
                     self.fill(&p, *color, t)
                 } else {
-                    self.pixels.stroke_path(
-                        &p,
-                        &ink(*color),
-                        &sk::Stroke {
-                            width: *width,
-                            ..Default::default()
-                        },
-                        t,
-                        self.mask,
-                    )
+                    self.stroke(&p, &MathDraw::outline_stroke(*color, *width), t)?;
                 }
             }
         }

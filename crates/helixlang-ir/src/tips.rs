@@ -367,9 +367,8 @@ impl Tip {
     /// The pen this tip is drawn with.
     ///
     /// A tip may bring its own (`line_width` or `line_ratio`), and an open one that brings
-    /// none is drawn with the path's — that is what the writer hands it
-    /// (`svg::tip_at`). A closed tip with no pen of its own is filled and not
-    /// stroked, so it has none.
+    /// none is drawn with the path's width. A closed tip with no pen of its
+    /// own is filled without a stroke.
     pub fn pen(&self, width: f32) -> f32 {
         if self.line > 0.0 {
             self.line

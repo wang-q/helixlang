@@ -36,6 +36,8 @@ Rust 调用方可直接读写 [`Figure` 和 `Item`](spec/ir.md#图形和图元)�
 它从 `helixlang_render::ir` 转出绘制类型。默认提供 SVG、HTML 和 PDF，启用 `png` 后还可写出 PNG 和预览终端字符。
 已有整图时，`helixlang_render::svg::to_svg(fig.drawing())` 与 `helixlang::svg::to_svg(&fig)` 产生相同的字符串。
 直接构图时，用 `Drawing { items: &items, bounds, font }` 指定图元、画框和字体。
+[批量圆点](../tests/writers/drawing.rs)可用 `helixlang::ir` 下的 `Markers::new`、`MarkerKind::Circles` 和 `Disks` 构造。
+指定 `MarkerRaster` 时，向量写出端需要启用 `png`。修改图元后，导出时会重新检查[散点位图的累计像素数](spec/output.md#散点层的导出倍率)。
 多页文档的 `helixlang_render::pdf::PdfPage::new` 接受每页的视图，根包的同名构造函数仍接受 `&Figure`。
 
 固定图例可缓存 `Figure`，重绘时复用。树或表格变化时重新编译，随输入重新计算位置。

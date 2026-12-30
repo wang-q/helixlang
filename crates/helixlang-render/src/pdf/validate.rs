@@ -1,4 +1,4 @@
-use crate::ir::{Fading, Item, MathDraw, Paint, Rgba, Style, TipFill};
+use crate::ir::{Fading, Item, MarkerKind, MathDraw, Paint, Rgba, Style, TipFill};
 
 pub(super) fn pdf_values_are_finite(item: &Item) -> bool {
     if !crate::ir::geometry_is_finite(item)
@@ -9,6 +9,16 @@ pub(super) fn pdf_values_are_finite(item: &Item) -> bool {
         return false;
     }
     match item {
+        Item::Markers(batch) => match batch.kind() {
+            MarkerKind::Outline(mark) => style_values_are_finite(&mark.style),
+            MarkerKind::Circles(disks) => {
+                style_values_are_finite(&disks.style)
+                    && disks
+                        .colors
+                        .as_ref()
+                        .is_none_or(|colors| colors.iter().copied().all(rgba_is_finite))
+            }
+        },
         Item::Text { color, .. } if !rgba_is_finite(*color) => false,
         Item::Math { parts, .. } => parts.items.iter().all(|part| match part {
             MathDraw::Glyph { color, .. }

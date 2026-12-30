@@ -6,7 +6,9 @@
 //! only needs the path geometry of things we generate.
 
 use super::{FADE_SOLID, ball_stops, span};
+use crate::scatter::{Batch, Scatter};
 use helixlang_ir::font as fonts;
+use std::borrow::Cow;
 mod base64;
 mod embed;
 mod outline;
@@ -16,7 +18,7 @@ mod subset;
 pub fn to_svg_with_subsets(fig: Drawing<'_>) -> Result<String, String> {
     let mut fonts = embed::Fonts::default();
     fonts.subsets = Some(Vec::new());
-    write_svg(fig, None, TextMode::Embed(fonts))
+    write_svg(fig, TextMode::Embed(fonts))
 }
 
 /// Wrap an SVG with embedded TrueType subsets in an HTML page.
@@ -27,11 +29,10 @@ pub fn to_html_with_subsets(fig: Drawing<'_>, title: &str) -> Result<String, Str
 use crate::font::{Cut, Face, Font};
 use crate::geom;
 use crate::ir::{
-    Anchor, Arrow, Bounds, Cap, Drawing, Fading, FillRule, Item, Join, P, Paint, Rgba,
-    Seg, Style, Tile, Tip, TipFill, TipKind,
+    Anchor, Arrow, Bounds, Cap, Drawing, Fading, FillRule, Item, Join, P, Paint,
+    PaintPass, Rgba, Seg, Stroke, Style, Tile,
 };
 mod formula;
-use crate::palette;
 use crate::tips;
 use crate::units::{MM, PT};
 pub use formula::{Fragment, formula_fragment};
@@ -77,18 +78,53 @@ pub fn to_svg_with_options(
     } else {
         TextMode::System
     };
-    write_svg(fig, None, mode)
+    write_svg(fig, mode)
 }
 
 /// Writes selectable SVG text with each used TTF or OTF file embedded in full.
 pub fn to_svg_with_fonts(fig: Drawing<'_>) -> Result<String, String> {
-    write_svg(fig, None, TextMode::Embed(Default::default()))
+    write_svg(fig, TextMode::Embed(Default::default()))
 }
 
 enum TextMode {
     System,
     Outline(outline::Outlines),
     Embed(embed::Fonts),
+}
+
+struct Writer {
+    mode: TextMode,
+    scatter: Scatter,
+}
+
+// The source-map API returns static diagnostics. Keep the original detail
+// for the other entry points without treating every failure as invalid text.
+enum WriteError {
+    Xml(String),
+    Output(Cow<'static, str>),
+}
+
+impl From<String> for WriteError {
+    fn from(message: String) -> Self {
+        Self::Output(message.into())
+    }
+}
+
+impl WriteError {
+    fn detail(self) -> String {
+        match self {
+            Self::Xml(message) => message,
+            Self::Output(message) => message.into_owned(),
+        }
+    }
+
+    fn summary(self) -> &'static str {
+        match self {
+            Self::Xml(_) => "invalid XML character in SVG text",
+            Self::Output(Cow::Borrowed(message)) => message,
+            Self::Output(Cow::Owned(_)) => "SVG export failed",
+        }
+    }
 }
 
 #[derive(Default, Clone, Copy)]
@@ -117,9 +153,11 @@ pub(crate) fn glyph(
 /// supply valid IR; this writer does not return validation diagnostics.
 ///
 /// # Panics
-/// Panics on invalid XML text. Use [`to_svg_with_options`] for unchecked IR.
+/// Panics on invalid XML text or a failed scatter export. Use
+/// [`to_svg_with_options`] for unchecked IR.
 pub fn to_svg(fig: Drawing<'_>) -> String {
-    write_svg(fig, None, TextMode::System).expect("expected XML-compatible drawing text")
+    write_svg(fig, TextMode::System)
+        .expect("expected a valid drawing and supported output options")
 }
 
 /// Give the whole figure a single accessible name, including outlined text.
@@ -165,8 +203,8 @@ pub fn to_svg_with_source_map(
     if !source_map_matches(fig.items, origins) {
         return Err("source map must match the items inside each clip");
     }
-    write_svg(fig, Some(origins), TextMode::System)
-        .map_err(|_| "invalid XML character in SVG text")
+    write_document(fig, Some(origins), TextMode::System, false, |_, _| Ok(()))
+        .map_err(WriteError::summary)
 }
 
 fn source_map_matches(items: &[Item], origins: &[helixlang_ir::SourceOrigin]) -> bool {
@@ -236,7 +274,7 @@ fn print_svg(
             }
         }
         Ok(())
-    })
+    }).map_err(WriteError::detail)
 }
 #[cfg(feature = "png")]
 fn write_image(out: &mut String, r: &super::raster::Raster) -> Result<(), String> {
@@ -251,24 +289,24 @@ fn write_image(out: &mut String, r: &super::raster::Raster) -> Result<(), String
     Ok(())
 }
 
-fn write_svg(
-    fig: Drawing<'_>,
-    origins: Option<&[helixlang_ir::SourceOrigin]>,
-    mode: TextMode,
-) -> Result<String, String> {
-    write_document(fig, origins, mode, false, |_, _| Ok(()))
+fn write_svg(fig: Drawing<'_>, mode: TextMode) -> Result<String, String> {
+    write_document(fig, None, mode, false, |_, _| Ok(())).map_err(WriteError::detail)
 }
 fn write_document(
     fig: Drawing<'_>,
     origins: Option<&[helixlang_ir::SourceOrigin]>,
-    mut mode: TextMode,
+    mode: TextMode,
     print: bool,
     mut insert: impl FnMut(usize, &mut String) -> Result<(), String>,
-) -> Result<String, String> {
+) -> Result<String, WriteError> {
     let xlink = if matches!(mode, TextMode::Outline(_)) {
         r#" xmlns:xlink="http://www.w3.org/1999/xlink""#
     } else {
         ""
+    };
+    let mut writer = Writer {
+        mode,
+        scatter: Scatter::default(),
     };
     let b = fig.bounds;
     let (w, h) = ((b.max.x - b.min.x).max(1.0), (b.max.y - b.min.y).max(1.0));
@@ -303,7 +341,7 @@ fn write_document(
                 },
                 fig.font,
                 &mut defs,
-                &mut mode,
+                &mut writer,
             )?;
             out.push_str("</g>\n");
         } else {
@@ -313,7 +351,7 @@ fn write_document(
                 Scope::default(),
                 fig.font,
                 &mut defs,
-                &mut mode,
+                &mut writer,
             )?;
         }
     }
@@ -322,7 +360,7 @@ fn write_document(
     // drawing: a `<linearGradient>` is written as it is met, and a document
     // that defined none gets no `<defs>` at all, so every figure drawn before
     // shades existed keeps its bytes.
-    match mode {
+    match writer.mode {
         TextMode::Outline(cache) => defs.push_str(&cache.defs),
         TextMode::Embed(fonts) => fonts.write(fig.font, &mut defs)?,
         TextMode::System => {}
@@ -339,11 +377,11 @@ fn write_document(
 /// browser preview uses the figure's background colour.
 ///
 /// # Panics
-/// Panics on invalid XML text in the figure or title. Use [`to_html_with_options`]
-/// to receive a diagnostic.
+/// Panics on invalid XML text in the figure or title, or a failed scatter
+/// export. Use [`to_html_with_options`] to receive a diagnostic.
 pub fn to_html(fig: Drawing<'_>, title: &str) -> String {
     to_html_with_options(fig, title, SvgOptions::default())
-        .expect("expected XML-compatible drawing text")
+        .expect("expected a valid drawing and supported output options")
 }
 
 /// Writes an HTML page using the given SVG options.
@@ -388,18 +426,18 @@ fn write_item(
     scope: Scope<'_>,
     font: &Font,
     defs: &mut String,
-    mode: &mut TextMode,
-) -> Result<(), String> {
+    writer: &mut Writer,
+) -> Result<(), WriteError> {
     let Some(fade) = item.style().and_then(|style| style.fading) else {
-        return write_ink(out, item, scope, font, defs, false, mode);
+        return write_ink(out, item, scope, font, defs, false, writer);
     };
     // A shot at the truth: an item with no ink of its own has no box to fit a
     // ramp over, and a mask over nothing is nothing.
     let Some(b) = crate::bounds::item_bounds(item, font) else {
-        return write_ink(out, item, scope, font, defs, false, mode);
+        return write_ink(out, item, scope, font, defs, false, writer);
     };
     let mut body = String::new();
-    write_ink(&mut body, item, scope, font, defs, false, mode)?;
+    write_ink(&mut body, item, scope, font, defs, false, writer)?;
     let n = defs.matches("<mask ").count();
     let (mask, gradient) = masked(fade, b, &format!("mask{n}"), &format!("mask{n}g"));
     defs.push_str(&gradient);
@@ -415,8 +453,8 @@ fn write_ink(
     font: &Font,
     defs: &mut String,
     clipping: bool,
-    mode: &mut TextMode,
-) -> Result<(), String> {
+    writer: &mut Writer,
+) -> Result<(), WriteError> {
     let put_shape = |out: &mut String,
                      tag: &str,
                      geometry: &str,
@@ -433,20 +471,33 @@ fn write_ink(
         } else {
             put(out, tag, geometry, style, defs);
         }
+        if !clipping
+            && style.arrow != Arrow::No
+            && let Some(path) = geom::resolve(item)
+        {
+            for head in tips::arrowheads(&path, style) {
+                arrowhead(out, head);
+            }
+        }
     };
     match item {
         Item::Markers(batch) => {
-            #[cfg(feature = "png")]
-            if let Some(scale) = batch.raster_scale() {
-                if let Some(image) =
-                    super::raster::paint_scatter(batch, font, scope.clip, scale)?
-                {
-                    write_image(out, &image)?;
+            match writer
+                .scatter
+                .export(batch, font, scope.clip)
+                .map_err(WriteError::Output)?
+            {
+                Batch::Paths(paths) => {
+                    for path in paths {
+                        write_item(out, &path, Scope::default(), font, defs, writer)?;
+                    }
                 }
-                return Ok(());
-            }
-            for path in scope.clip.paths(batch, font) {
-                write_item(out, &path, Scope::default(), font, defs, mode)?;
+                #[cfg(feature = "png")]
+                Batch::Image(image) => {
+                    if let Some(image) = image {
+                        write_image(out, &image)?;
+                    }
+                }
             }
         }
         // A clip is a region and what shows through it. The region is written
@@ -471,7 +522,7 @@ fn write_ink(
                     font,
                     &mut String::new(),
                     true,
-                    mode,
+                    writer,
                 )?;
                 defs.push_str(&format!(
                     "<clipPath id=\"clip{n}\">\n{held}</clipPath>\n"
@@ -491,7 +542,7 @@ fn write_ink(
                             },
                             font,
                             defs,
-                            mode,
+                            writer,
                         )?;
                         out.push_str("</g>\n");
                     }
@@ -504,7 +555,7 @@ fn write_ink(
                         },
                         font,
                         defs,
-                        mode,
+                        writer,
                     )?,
                 }
             }
@@ -523,9 +574,6 @@ fn write_ink(
                 d.push_str(" Z");
             }
             put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
-            if !clipping {
-                arrows(out, item, style);
-            }
         }
         Item::Path { subpaths, style } => {
             if subpaths.iter().all(|sub| sub.segs.is_empty()) {
@@ -575,9 +623,6 @@ fn write_ink(
                 }
             }
             put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
-            if !clipping {
-                arrows(out, item, style);
-            }
         }
         Item::Curve {
             p0,
@@ -599,9 +644,6 @@ fn write_ink(
                 fmt(-p3.y)
             );
             put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
-            if !clipping {
-                arrows(out, item, style);
-            }
         }
         Item::Arc {
             center,
@@ -630,10 +672,6 @@ fn write_ink(
                 fmt(-p1.y)
             );
             put_shape(out, "path", &format!("d=\"{d}\""), style, defs);
-            // An arc used to get no head at all, while the screen drew one.
-            if !clipping {
-                arrows(out, item, style);
-            }
         }
         Item::Wedge {
             center,
@@ -753,7 +791,7 @@ fn write_ink(
             rotate,
             text_length,
         } => {
-            crate::ir::check_text(text)?;
+            crate::ir::check_text(text).map_err(WriteError::Xml)?;
             // A label that fails a width check can use `size=0` to hide
             // itself. Omit the invisible element entirely.
             if *size <= 0.0 {
@@ -785,8 +823,12 @@ fn write_ink(
                     fmt(-(pos.y + face.half(font) * size))
                 )
             };
-            let family = match mode {
-                TextMode::Outline(cache) => return cache.write(out, item, font, &turn),
+            let family = match &mut writer.mode {
+                TextMode::Outline(cache) => {
+                    return cache
+                        .write(out, item, font, &turn)
+                        .map_err(WriteError::from);
+                }
                 TextMode::Embed(fonts) => fonts.register(font, *face, *cut, text)?,
                 TextMode::System => {
                     let stack = match (face, cut.italic()) {
@@ -802,7 +844,7 @@ fn write_ink(
                     }
                 }
             };
-            crate::ir::check_text(&family)?;
+            crate::ir::check_text(&family).map_err(WriteError::Xml)?;
             // CSS fallback and variable font instances can have different
             // advances. Anchor even standalone ticks to the measured width:
             // otherwise a leading minus may fall outside the viewport.
@@ -877,125 +919,39 @@ fn write_ink(
             if *size <= 0.0 {
                 return Ok(());
             }
-            let frag = formula_fragment(parts, *size);
-            let (x, _) = span(pos.x, metrics.width, *anchor);
-            // Flattened, not nested: a formula used to go out as an `<svg>`
-            // inside the `<svg>` — a document a browser knows how to enter and
-            // a rasteriser or Illustrator may not. The fragment's units are
-            // already pixels, so a group at the right corner draws the same
-            // thing, and nothing that reads the file needs a second document.
-            let [left, top, ..] = frag.view_box;
+            let placed = metrics.place(*pos, *anchor);
             let turn = if *rotate == 0.0 {
                 String::new()
             } else {
-                let c = crate::ir::math_center(*metrics, *pos, *anchor);
+                let c = placed.center;
                 format!("rotate({} {} {}) ", fmt(-*rotate), fmt(c.x), fmt(-c.y))
             };
             out.push_str(&format!(
-                "<g transform=\"{turn}translate({} {})\">{}</g>\n",
-                fmt(x - left),
-                fmt(-pos.y - parts.metrics(*size).ascent - top),
-                frag.body
+                "<g transform=\"{turn}translate({} {})\">",
+                fmt(placed.origin.x),
+                fmt(-placed.origin.y - parts.metrics(*size).ascent),
             ));
+            formula::write_body(out, parts, *size);
+            out.push_str("</g>\n");
         }
-        Item::Point {
-            pos,
-            dot: true,
-            style,
-            ..
-        } => {
-            // `dot` without ink is rejected at compile time, so there is always
-            // a colour here; a figure built by hand still may not have one, and
-            // then the dot is not drawn rather than drawn in a colour nobody
-            // asked for.
-            let Some(ink) = style.fill.map(|p| p.at(1.0)).or(style.stroke) else {
-                return Ok(());
-            };
-            out.push_str(&format!(
-                "<circle cx=\"{}\" cy=\"{}\" r=\"2\" fill=\"{}\"/>\n",
-                fmt(pos.x),
-                fmt(-pos.y),
-                ink.hex()
-            ));
+        Item::Point { .. } => {
+            if let Some((pos, ink)) = item.dot() {
+                out.push_str(&format!(
+                    "<circle cx=\"{}\" cy=\"{}\" r=\"{}\" fill=\"{}\"/>\n",
+                    fmt(pos.x),
+                    fmt(-pos.y),
+                    Item::DOT_RADIUS,
+                    ink.hex()
+                ));
+            }
         }
-        Item::Point { .. } => {}
     }
     Ok(())
 }
 
-/// Arrow heads.
-///
-/// Directions come from [`geom`], so a curve's head follows the end tangent
-/// instead of the chord, and the curvature there is what a tip asking for
-/// `flex` or `bend` turns or bends by.
-///
-/// A head is a stack: `>>` is two barbs, the second one behind the first, and
-/// `sep` is the room between them. Each tip is placed behind the end's own
-/// point, so the start and the end need no special case — the direction
-/// already points out of the path at both.
-fn arrows(out: &mut String, item: &Item, style: &Style) {
-    if matches!(style.arrow, Arrow::No) {
-        return;
-    }
-    let Some(path) = geom::resolve(item) else {
-        return;
-    };
-    let total = geom::length(&path);
-    if !style.heads_drawn(total) {
-        return;
-    }
-    let Some(ends) = geom::arrow_ends(&path) else {
-        return;
-    };
-    // The path handed in has already given up its ends to the tips (see the
-    // compiler's `shortened`), so the tips themselves have to be put back where
-    // the path *used to* end: an open tip's point belongs at the tip end, and
-    // the line stops at its back. A path with no length gave up nothing, so its
-    // tips sit on the spot itself.
-    let (start, end) = if total > 0.0 {
-        tips::shortening(&style.heads, style.arrow, style.width)
-    } else {
-        (0.0, 0.0)
-    };
-    if matches!(style.arrow, Arrow::End | Arrow::Both) {
-        stack(out, &path, ends.end, Arrow::End, end, style);
-    }
-    if matches!(style.arrow, Arrow::Start | Arrow::Both) {
-        stack(out, &path, ends.start, Arrow::Start, start, style);
-    }
-}
-
-/// One end's tips, from the outermost inwards.
-///
-/// Where each one sits is [`tips::seats`]'s answer; this writes what it hands
-/// over.
-fn stack(
-    out: &mut String,
-    path: &geom::Path,
-    end: geom::End,
-    which: Arrow,
-    cut: f32,
-    style: &Style,
-) {
-    for (tip, seat) in tips::seats(path, end, which, cut, style) {
-        tip_at(out, &tip, seat, style);
-    }
-}
-
-/// Draws one tip at its seat.
-///
-/// The shape is [`tips::outline`]'s, built in the tip's frame — tip at the
-/// origin, line running back along `-x` — and [`tips::placed`] has already put
-/// it where the seat says. What is left here is the paint: which colour fills
-/// the outline, and which pen draws it.
-fn tip_at(out: &mut String, tip: &Tip, seat: tips::Seat, style: &Style) {
-    if tip.kind == TipKind::Space {
-        return;
-    }
-    let cmds = tips::placed(tip, seat, style);
-    if cmds.is_empty() {
-        return;
-    }
+/// Write one arrowhead in page coordinates.
+fn arrowhead(out: &mut String, tip: tips::Arrowhead) {
+    let cmds = tip.commands;
     let fmt = path_format(
         cmds.iter()
             .flat_map(|cmd| match *cmd {
@@ -1022,99 +978,21 @@ fn tip_at(out: &mut String, tip: &Tip, seat: tips::Seat, style: &Style) {
         }
     }
     let d = d.trim_start();
-    // A tip's own ink is the stroke's colour. With the stroke taken away it is
-    // still ink, so it falls back to the colour a stroke gets by default
-    // (`docs/HELIXLANG.md` §2.3): `stroke="none"` takes the line away, not the
-    // pen the picture is drawn with. TikZ reads it the same way — `\path` sets
-    // a stroke colour whether or not it draws with it.
-    let ink = Some(tip.ink.or(style.stroke).unwrap_or_else(palette::text));
-    let solid = tips::solid(tip);
     let mut attrs = String::new();
-    // What the outline is filled with. Three of the four answers come from the
-    // tip; the fourth looks at the shape the tip sits on.
-    let coat = if solid {
-        match tip.fill {
-            TipFill::Colour(c) => Some(c),
-            TipFill::Path => match style.fill {
-                Some(Paint::Solid(c)) => Some(c),
-                // A fade is one colour thinning out, so its colour is the
-                // whole answer — the same one `Paint::at` gives.
-                Some(Paint::Fade(c)) => Some(c),
-                // A pattern has no one colour either; the ink its lines are
-                // drawn in is what `Paint::at` answers, and what a tip taking
-                // the path's fill gets.
-                Some(Paint::Pattern { color, .. }) => Some(color),
-                // A gradient is not one colour, so the compiler refuses this
-                // pairing before the writer is handed the figure.
-                Some(Paint::Shade { .. } | Paint::Radial { .. } | Paint::Ball(_))
-                | None => ink,
-            },
-            TipFill::Ink | TipFill::Open => ink,
-        }
-    } else {
-        None
-    };
-    match coat {
+    match tip.fill {
         Some(c) => attrs.push_str(&format!(" fill=\"{}\"", c.hex())),
         None => attrs.push_str(" fill=\"none\""),
     }
-    // A stroke-only shape is drawn by its outline; a filled one is filled, and
-    // stroked as well only when `line width=` asked for a pen. An *open* filled
-    // tip is the outline and nothing else, so it needs a pen either way — TikZ
-    // gives it the path's own width.
-    let pen = tips::pen(tip, style);
-    if let Some(line) = pen
-        && let Some(c) = ink
-    {
-        attrs.push_str(&format!(
-            " stroke=\"{}\" stroke-width=\"{}\"",
-            c.hex(),
-            length(line)
-        ));
-        if tip.cap_round {
-            attrs.push_str(" stroke-linecap=\"round\"");
-        }
-        if tip.join_round {
-            attrs.push_str(" stroke-linejoin=\"round\"");
-        } else {
-            // SVG bevels a miter longer than four widths; TikZ keeps it up to
-            // ten, and a tip's flanks can make such a spike (the two drawn
-            // heads written `sharp`, say). Without this the ink the writer
-            // leaves room for at the end of the path would not be the ink
-            // drawn there.
-            attrs.push_str(&format!(" stroke-miterlimit=\"{}\"", fmt(style.miterlimit)));
-        }
+    if let Some(pen) = tip.stroke {
+        stroke_attrs(&mut attrs, &pen, fmt);
     }
     out.push_str(&format!("<path d=\"{d}\"{attrs}/>\n"));
 }
 
-/// Writes one element, or two when the stroke is doubled.
-///
-/// TikZ's `double` is not a second path: the same path is drawn twice, first at
-/// full width in the line's own colour, then at the core width in the second
-/// colour. The fill goes with the first pass; the second is a stroke and
-/// nothing more. The first pass is `2 * width + core` across, which leaves one
-/// line width of border on each side of a core of any width — TikZ writes the
-/// same sum (`pgfmanual-en-tikz-actions.tex:552`). A core as wide as the line
-/// (the default) makes the pile three widths across.
 fn put(out: &mut String, tag: &str, geom: &str, style: &Style, defs: &mut String) {
-    let Some(core) = style.double else {
-        out.push_str(&format!("<{tag} {geom} {}/>\n", paint(style, defs)));
-        return;
-    };
-    let core_w = style.core.unwrap_or(style.width);
-    let border = Style {
-        width: crate::ir::outer_width(style),
-        ..*style
-    };
-    out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&border, defs)));
-    let hollow = Style {
-        width: core_w,
-        stroke: Some(core),
-        fill: None,
-        ..*style
-    };
-    out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&hollow, defs)));
+    for pass in style.paint_passes() {
+        out.push_str(&format!("<{tag} {geom} {}/>\n", paint(&pass, defs)));
+    }
 }
 
 /// The `<mask>` and the gradient that fills it, for a fading fitted over the box
@@ -1243,7 +1121,7 @@ fn radial_ramp(
     out
 }
 
-fn paint(style: &Style, defs: &mut String) -> String {
+fn paint(style: &PaintPass, defs: &mut String) -> String {
     let mut attrs = String::new();
     match style.fill {
         Some(Paint::Solid(c)) => attrs.push_str(&format!("fill=\"{}\"", c.hex())),
@@ -1330,58 +1208,60 @@ fn paint(style: &Style, defs: &mut String) -> String {
     if style.fill.is_some() && style.fillrule == FillRule::EvenOdd {
         attrs.push_str(" fill-rule=\"evenodd\"");
     }
-    if let Some(c) = style.stroke {
-        attrs.push_str(&format!(
-            " stroke=\"{}\" stroke-width=\"{}\"",
-            c.hex(),
-            length(style.width)
-        ));
-        if let Some(dash) = style.dash {
-            // `stroke-dasharray` takes the same alternating list, in the same
-            // units, so the numbers go across as they are. An odd count means
-            // something different to SVG — it repeats the list twice to make it
-            // even — which is why `Dash` refuses one.
-            let parts: Vec<String> = dash.parts().iter().map(|p| length(*p)).collect();
-            attrs.push_str(&format!(" stroke-dasharray=\"{}\"", parts.join(" ")));
-            // `dash phase` says how far into the pattern the path starts, which
-            // is what SVG's offset counts from too, so the number is not
-            // negated: TikZ's 10pt and SVG's 10 put the same 10-length first
-            // dash on the path.
-            if style.dashphase != 0.0 {
-                attrs.push_str(&format!(
-                    " stroke-dashoffset=\"{}\"",
-                    fmt(style.dashphase)
-                ));
-            }
-        }
-        match style.cap {
-            // The cap only closes the two ends. A corner is a join, which is a
-            // different question (`line join` in TikZ) and has its own answer
-            // below. `butt` is SVG's default, written nowhere for the same
-            // reason as the join type; TikZ calls the third one `rect`, SVG
-            // `square`, and both mean half a width past the point.
-            Cap::Butt => {}
-            Cap::Round => attrs.push_str(" stroke-linecap=\"round\""),
-            Cap::Rect => attrs.push_str(" stroke-linecap=\"square\""),
-        }
-        match style.join {
-            // The join is SVG's default `miter` too, so the type is written
-            // nowhere; the ceiling on the spike is not the same one. SVG stops
-            // at four times the width, TikZ at ten (`miter limit`, initially
-            // 10), and PGF's own SVG backend writes the ten out for exactly
-            // this reason. Without it a five-point stroke on a sharp angle
-            // would cut its tip off here and keep it there.
-            Join::Miter => {
-                attrs.push_str(&format!(
-                    " stroke-miterlimit=\"{}\"",
-                    fmt(style.miterlimit)
-                ));
-            }
-            Join::Round => attrs.push_str(" stroke-linejoin=\"round\""),
-            Join::Bevel => attrs.push_str(" stroke-linejoin=\"bevel\""),
-        }
+    if let Some(pen) = style.stroke {
+        stroke_attrs(&mut attrs, &pen, fmt);
     }
     attrs
+}
+
+fn stroke_attrs(attrs: &mut String, style: &Stroke, fmt: fn(f32) -> String) {
+    attrs.push_str(&format!(
+        " stroke=\"{}\" stroke-width=\"{}\"",
+        style.color.hex(),
+        length(style.width)
+    ));
+    if let Some(dash) = style.dash {
+        // `stroke-dasharray` takes the same alternating list, in the same
+        // units, so the numbers go across as they are. An odd count means
+        // something different to SVG — it repeats the list twice to make it
+        // even — which is why `Dash` refuses one.
+        let parts: Vec<String> = dash.parts().iter().map(|p| length(*p)).collect();
+        attrs.push_str(&format!(" stroke-dasharray=\"{}\"", parts.join(" ")));
+        // `dash phase` says how far into the pattern the path starts, which
+        // is what SVG's offset counts from too, so the number is not
+        // negated: TikZ's 10pt and SVG's 10 put the same 10-length first
+        // dash on the path.
+        if style.dashphase != 0.0 {
+            attrs.push_str(&format!(" stroke-dashoffset=\"{}\"", fmt(style.dashphase)));
+        }
+    }
+    line_ends(attrs, style, fmt);
+}
+
+fn line_ends(attrs: &mut String, style: &Stroke, fmt: fn(f32) -> String) {
+    match style.cap {
+        // The cap only closes the two ends. A corner is a join, which is a
+        // different question (`line join` in TikZ) and has its own answer
+        // below. `butt` is SVG's default, written nowhere for the same
+        // reason as the join type; TikZ calls the third one `rect`, SVG
+        // `square`, and both mean half a width past the point.
+        Cap::Butt => {}
+        Cap::Round => attrs.push_str(" stroke-linecap=\"round\""),
+        Cap::Rect => attrs.push_str(" stroke-linecap=\"square\""),
+    }
+    match style.join {
+        // The join is SVG's default `miter` too, so the type is written
+        // nowhere; the ceiling on the spike is not the same one. SVG stops
+        // at four times the width, TikZ at ten (`miter limit`, initially
+        // 10), and PGF's own SVG backend writes the ten out for exactly
+        // this reason. Without it a five-point stroke on a sharp angle
+        // would cut its tip off here and keep it there.
+        Join::Miter => {
+            attrs.push_str(&format!(" stroke-miterlimit=\"{}\"", fmt(style.miterlimit)));
+        }
+        Join::Round => attrs.push_str(" stroke-linejoin=\"round\""),
+        Join::Bevel => attrs.push_str(" stroke-linejoin=\"bevel\""),
+    }
 }
 
 fn anchor_name(anchor: Anchor) -> &'static str {

@@ -303,7 +303,7 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 整图包的 `src/geometry/` 放形状和锚点，`src/text/` 负责富文本并转出字体接口。
 [几何包](../crates/helixlang-geometry/)的 `src/geom/` 放路径算法，`src/path/` 计算箭头与路径记号的尺寸和位置。
 `src/bounds.rs` 只读图元和字体，供编译器和直接构图的程序量画框。`src/scatter.rs` 量裁切后的位图尺寸，
-由编译包检查累计像素数和错误位置，写出时再核对实际图元。
+编译包与写出包各用一份 `RasterBudget` 累计像素数。编译包标出错误位置，写出包按当前图元和裁切范围重新量算。
 
 [写出包](../crates/helixlang-render/)和外部渲染器共用[中间表示](spec/ir.md)与[渲染约定](spec/rendering.md)。
 根包的 [输出接口](../src/render/)借用整图中的图元和字体，连同画框组成 `Drawing`。
@@ -458,7 +458,7 @@ HXS 先根据图稿是否给过颜色、样式或文字选项决定是否补[默
 有颜色但完全透明的图元仍参与测量。这样可以分别控制可见性和占位。
 
 箭头能伸出裁短后的描边，关闭描边时还可以[只画箭头](spec/arrows.md#只画箭头)。
-[`arrow_bounds`](../crates/helixlang-geometry/src/bounds.rs) 和写出端共用 `tips::seats` 与 `tips::placed`。
+[`arrow_bounds`](../crates/helixlang-geometry/src/bounds.rs) 和写出端共用 [`tips::arrowheads`](design/27-resolved-geometry.md)，按绘制顺序取得轮廓、填色和描边。
 自动画框与 [PDF 渐变](../crates/helixlang-render/src/pdf/path.rs)共用[路径极值](../crates/helixlang-geometry/src/geom/mod.rs)。
 三次段按横纵坐标分别求极值，做法与 CeTZ 的 `cubic-extrema` 相同。取一维的四个控制点坐标，
 令相邻差为 `u,v,w`。导数除以 3 得 `(u−2v+w)t² + 2(v−u)t + u`。除两个端点外，还要取

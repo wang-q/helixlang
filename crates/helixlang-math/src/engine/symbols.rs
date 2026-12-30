@@ -80,7 +80,7 @@ pub(super) fn layout_symbol(
         return fitted;
     }
 
-    // Synthetic symbols not present in any KaTeX font; built from SVG paths.
+    // Synthetic symbols not present in any KaTeX font; built from contours.
     match ch as u32 {
         0x2258 | 0xE258 => return make_corresponds_symbol(options),
         0x225E | 0xE25E => return make_measured_by_symbol(options),
@@ -123,7 +123,7 @@ pub(super) fn layout_symbol(
     // KaTeX `Main-Regular` has no metrics/cmap for some codepoints (e.g. U+2211) that only exist
     // in `Size1`/`Size2`. `\@char` yields `textord`, so we still rasterize via the normal lookup
     // chain (unicode fallback when Main has no glyph). Using `missing_glyph_metrics_fallback`
-    // (0.5em wide) then clips the real fallback outline in PNG/SVG — borrow Size-font TeX metrics
+    // (0.5em wide) then clips the real fallback outline — borrow Size-font TeX metrics
     // for the box only, without switching `font_id`.
     let (width, height, depth) = if let Some(m) = metrics {
         (math_glyph_advance_em(&m, mode), m.height, m.depth)
@@ -280,22 +280,5 @@ fn is_math_italic_greek(ch: char) -> bool {
                 | '\u{03D6}'
                 | '\u{03F1}'
                 | '\u{03F5}'
-    )
-}
-
-pub(super) fn is_arrow_accent(label: &str) -> bool {
-    matches!(
-        label,
-        "\\overrightarrow"
-            | "\\overleftarrow"
-            | "\\Overrightarrow"
-            | "\\overleftrightarrow"
-            | "\\underrightarrow"
-            | "\\underleftarrow"
-            | "\\underleftrightarrow"
-            | "\\overleftharpoon"
-            | "\\overrightharpoon"
-            | "\\overlinesegment"
-            | "\\underlinesegment"
     )
 }

@@ -47,54 +47,12 @@ pub fn katex_accent_path(
     }
 }
 
-/// Returns path commands for KaTeX stretchy arrows. Delegates to `katex_stretchy_path`.
-/// Kept for backward compatibility with existing callers.
-pub fn katex_stretchy_arrow_path(
-    label: &str,
-    width_em: f64,
-    _height_em: f64,
-) -> Option<Vec<PathCommand>> {
-    katex_stretchy_path(label, width_em).map(|(cmds, _)| cmds)
-}
-
-fn scale_cmd_twohead_uniform(
-    cmd: &PathCommand,
-    s: f64,
-    vb_cy: f64,
-    x_shift: f64,
-) -> PathCommand {
-    match *cmd {
-        PathCommand::MoveTo { x, y } => PathCommand::MoveTo {
-            x: x * s + x_shift,
-            y: (y - vb_cy) * s,
-        },
-        PathCommand::LineTo { x, y } => PathCommand::LineTo {
-            x: x * s + x_shift,
-            y: (y - vb_cy) * s,
-        },
-        PathCommand::CubicTo {
-            x1,
-            y1,
-            x2,
-            y2,
-            x,
-            y,
-        } => PathCommand::CubicTo {
-            x1: x1 * s + x_shift,
-            y1: (y1 - vb_cy) * s,
-            x2: x2 * s + x_shift,
-            y2: (y2 - vb_cy) * s,
-            x: x * s + x_shift,
-            y: (y - vb_cy) * s,
-        },
-        PathCommand::QuadTo { x1, y1, x, y } => PathCommand::QuadTo {
-            x1: x1 * s + x_shift,
-            y1: (y1 - vb_cy) * s,
-            x: x * s + x_shift,
-            y: (y - vb_cy) * s,
-        },
-        PathCommand::Close => PathCommand::Close,
-    }
+/// Move a contour from its local vertical origin to the box baseline.
+pub(crate) fn shift_y(commands: Vec<PathCommand>, dy: f64) -> Vec<PathCommand> {
+    commands
+        .into_iter()
+        .map(|cmd| cmd.map_points(|x, y| (x, y + dy)))
+        .collect()
 }
 
 /// Clip path to rectangle [x_min, x_max] x [y_min, y_max]. Curves are flattened then clipped.
@@ -271,7 +229,7 @@ fn clip_segment_to_rect(
 
 pub(crate) fn scale_to_em(cmds: &[PathCommand]) -> Vec<PathCommand> {
     cmds.iter()
-        .map(|cmd| scale_cmd_xy(cmd, 0.001, 0.001))
+        .map(|cmd| cmd.map_points(|x, y| (x * 0.001, y * 0.001)))
         .collect()
 }
 
@@ -324,7 +282,9 @@ fn fit_nonuniform(
 ) -> Vec<PathCommand> {
     let sx = target_width_em / vb_width;
     let sy = target_height_em / vb_height;
-    raw.iter().map(|c| scale_cmd_xy(c, sx, sy)).collect()
+    raw.iter()
+        .map(|c| c.map_points(|x, y| (x * sx, y * sy)))
+        .collect()
 }
 
 /// Build the overgroup/undergroup filled path from KaTeX leftgroup/rightgroup data.
@@ -532,477 +492,132 @@ fn build_overgroup(width_em: f64, h_em: f64, is_over: bool) -> Vec<PathCommand> 
     }
 }
 
-fn scale_cmd_xy(cmd: &PathCommand, sx: f64, sy: f64) -> PathCommand {
-    match *cmd {
-        PathCommand::MoveTo { x, y } => PathCommand::MoveTo {
-            x: x * sx,
-            y: y * sy,
-        },
-        PathCommand::LineTo { x, y } => PathCommand::LineTo {
-            x: x * sx,
-            y: y * sy,
-        },
-        PathCommand::CubicTo {
-            x1,
-            y1,
-            x2,
-            y2,
-            x,
-            y,
-        } => PathCommand::CubicTo {
-            x1: x1 * sx,
-            y1: y1 * sy,
-            x2: x2 * sx,
-            y2: y2 * sy,
-            x: x * sx,
-            y: y * sy,
-        },
-        PathCommand::QuadTo { x1, y1, x, y } => PathCommand::QuadTo {
-            x1: x1 * sx,
-            y1: y1 * sy,
-            x: x * sx,
-            y: y * sy,
-        },
-        PathCommand::Close => PathCommand::Close,
-    }
+type Contour = &'static [PathCommand];
+
+/// Which parts of the source contours survive horizontal stretching.
+enum Parts {
+    Left(Contour),
+    Right(Contour),
+    Pair(Contour, Contour),
+    Brace(Contour, Contour, Contour),
 }
 
-struct KatexImageData {
-    paths: &'static [&'static str],
-    /// KaTeX `katexImagesData` minimum arrow shaft width (em).
-    min_width: f64,
-    vb_height: f64,
-    align: Option<&'static str>,
+pub(crate) struct Stretch {
+    pub min_width: f64,
+    height: f64,
+    parts: Parts,
 }
 
-fn katex_image_data(label: &str) -> Option<KatexImageData> {
-    let key = label.trim_start_matches('\\');
-    match key {
-        "overrightarrow" => Some(KatexImageData {
-            paths: &["rightarrow"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: Some("xMaxYMin"),
-        }),
-        "overleftarrow" => Some(KatexImageData {
-            paths: &["leftarrow"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: Some("xMinYMin"),
-        }),
-        "underrightarrow" => Some(KatexImageData {
-            paths: &["rightarrow"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: Some("xMaxYMin"),
-        }),
-        "underleftarrow" => Some(KatexImageData {
-            paths: &["leftarrow"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: Some("xMinYMin"),
-        }),
-        "xrightarrow" => Some(KatexImageData {
-            paths: &["rightarrow"],
-            min_width: 1.469,
-            vb_height: 522.0,
-            align: Some("xMaxYMin"),
-        }),
-        // KaTeX `stretchy.js` `katexImagesData`: `\\cdrightarrow` / `\\cdlongequal` use minWidth 3.0em
-        // (comment “CD minwwidth2.5pc” — amscd `\minCDarrowwidth`, ~2.5pc ≈ 3em at 10pt).
-        "cdrightarrow" => Some(KatexImageData {
-            paths: &["rightarrow"],
-            min_width: 3.0,
-            vb_height: 522.0,
-            align: Some("xMaxYMin"),
-        }),
-        "cdleftarrow" => Some(KatexImageData {
-            paths: &["leftarrow"],
-            min_width: 3.0,
-            vb_height: 522.0,
-            align: Some("xMinYMin"),
-        }),
-        "xleftarrow" => Some(KatexImageData {
-            paths: &["leftarrow"],
-            min_width: 1.469,
-            vb_height: 522.0,
-            align: Some("xMinYMin"),
-        }),
-        "Overrightarrow" => Some(KatexImageData {
-            paths: &["doublerightarrow"],
-            min_width: 0.888,
-            vb_height: 560.0,
-            align: Some("xMaxYMin"),
-        }),
-        "xRightarrow" => Some(KatexImageData {
-            paths: &["doublerightarrow"],
-            min_width: 1.526,
-            vb_height: 560.0,
-            align: Some("xMaxYMin"),
-        }),
-        "xLeftarrow" => Some(KatexImageData {
-            paths: &["doubleleftarrow"],
-            min_width: 1.526,
-            vb_height: 560.0,
-            align: Some("xMinYMin"),
-        }),
-        "overleftharpoon" | "xleftharpoonup" => Some(KatexImageData {
-            paths: &["leftharpoon"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: Some("xMinYMin"),
-        }),
-        "xleftharpoondown" => Some(KatexImageData {
-            paths: &["leftharpoondown"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: Some("xMinYMin"),
-        }),
-        "overrightharpoon" | "xrightharpoonup" => Some(KatexImageData {
-            paths: &["rightharpoon"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: Some("xMaxYMin"),
-        }),
-        "xrightharpoondown" => Some(KatexImageData {
-            paths: &["rightharpoondown"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: Some("xMaxYMin"),
-        }),
-        "xlongequal" => Some(KatexImageData {
-            paths: &["longequal"],
-            min_width: 0.888,
-            vb_height: 334.0,
-            align: Some("xMinYMin"),
-        }),
-        "cdlongequal" => Some(KatexImageData {
-            paths: &["longequal"],
-            min_width: 3.0,
-            vb_height: 334.0,
-            align: Some("xMinYMin"),
-        }),
-        "xtwoheadleftarrow" => Some(KatexImageData {
-            paths: &["twoheadleftarrow"],
-            min_width: 0.888,
-            vb_height: 334.0,
-            align: Some("xMinYMin"),
-        }),
-        "xtwoheadrightarrow" => Some(KatexImageData {
-            paths: &["twoheadrightarrow"],
-            min_width: 0.888,
-            vb_height: 334.0,
-            align: Some("xMaxYMin"),
-        }),
-        "overleftrightarrow" => Some(KatexImageData {
-            paths: &["leftarrow", "rightarrow"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: None,
-        }),
-        "underleftrightarrow" => Some(KatexImageData {
-            paths: &["leftarrow", "rightarrow"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: None,
-        }),
-        "xleftrightarrow" => Some(KatexImageData {
-            paths: &["leftarrow", "rightarrow"],
-            min_width: 1.75,
-            vb_height: 522.0,
-            align: None,
-        }),
-        "xLeftrightarrow" => Some(KatexImageData {
-            paths: &["doubleleftarrow", "doublerightarrow"],
-            min_width: 1.75,
-            vb_height: 560.0,
-            align: None,
-        }),
-        "xrightleftharpoons" => Some(KatexImageData {
-            paths: &["leftharpoondownplus", "rightharpoonplus"],
-            min_width: 1.75,
-            vb_height: 716.0,
-            align: None,
-        }),
-        "xleftrightharpoons" => Some(KatexImageData {
-            paths: &["leftharpoonplus", "rightharpoondownplus"],
-            min_width: 1.75,
-            vb_height: 716.0,
-            align: None,
-        }),
-        "xrightequilibrium" => Some(KatexImageData {
-            paths: &["baraboveshortleftharpoon", "rightharpoonaboveshortbar"],
-            min_width: 1.75,
-            vb_height: 716.0,
-            align: None,
-        }),
-        "xleftequilibrium" => Some(KatexImageData {
-            paths: &["shortbaraboveleftharpoon", "shortrightharpoonabovebar"],
-            min_width: 1.75,
-            vb_height: 716.0,
-            align: None,
-        }),
-        "xhookleftarrow" => Some(KatexImageData {
-            paths: &["leftarrow", "righthook"],
-            min_width: 1.08,
-            vb_height: 522.0,
-            align: None,
-        }),
-        "xhookrightarrow" => Some(KatexImageData {
-            paths: &["lefthook", "rightarrow"],
-            min_width: 1.08,
-            vb_height: 522.0,
-            align: None,
-        }),
-        "overlinesegment" => Some(KatexImageData {
-            paths: &["leftlinesegment", "rightlinesegment"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: None,
-        }),
-        "underlinesegment" => Some(KatexImageData {
-            paths: &["leftlinesegment", "rightlinesegment"],
-            min_width: 0.888,
-            vb_height: 522.0,
-            align: None,
-        }),
-        "overgroup" => Some(KatexImageData {
-            paths: &["leftgroup", "rightgroup"],
-            min_width: 0.888,
-            vb_height: 342.0,
-            align: None,
-        }),
-        "undergroup" => Some(KatexImageData {
-            paths: &["leftgroupunder", "rightgroupunder"],
-            min_width: 0.888,
-            vb_height: 342.0,
-            align: None,
-        }),
-        "xmapsto" => Some(KatexImageData {
-            paths: &["leftmapsto", "rightarrow"],
-            min_width: 1.5,
-            vb_height: 522.0,
-            align: None,
-        }),
-        "xtofrom" => Some(KatexImageData {
-            paths: &["leftToFrom", "rightToFrom"],
-            min_width: 1.75,
-            vb_height: 528.0,
-            align: None,
-        }),
-        "xrightleftarrows" => Some(KatexImageData {
-            paths: &["baraboveleftarrow", "rightarrowabovebar"],
-            min_width: 1.75,
-            vb_height: 901.0,
-            align: None,
-        }),
-        // Overbrace/underbrace: KaTeX Size4 glyphs (viewBox 400000×548), same 3-piece horizontal joining as stretchy arrows.
-        "overbrace" => Some(KatexImageData {
-            paths: &["leftbrace", "midbrace", "rightbrace"],
-            min_width: 1.6,
-            vb_height: 548.0,
-            align: None,
-        }),
-        "underbrace" => Some(KatexImageData {
-            paths: &["leftbraceunder", "midbraceunder", "rightbraceunder"],
-            min_width: 1.6,
-            vb_height: 548.0,
-            align: None,
-        }),
-        // mathtools `\overbracket` / `\underbracket`: 2-piece KaTeX SVG (same minWidth/height as KaTeX `stretchy.ts`).
-        "overbracket" => Some(KatexImageData {
-            paths: &["leftbracketover", "rightbracketover"],
-            min_width: 1.6,
-            vb_height: 440.0,
-            align: None,
-        }),
-        "underbracket" => Some(KatexImageData {
-            paths: &["leftbracketunder", "rightbracketunder"],
-            min_width: 1.6,
-            vb_height: 410.0,
-            align: None,
-        }),
-        _ => None,
-    }
-}
-
-/// KaTeX [`katexImagesData`](https://github.com/KaTeX/KaTeX/blob/main/src/katexImagesData.js) `minWidth`
-/// for `\\xrightarrow`, `\\xleftrightarrow`, mhchem `\\xrightequilibrium`, etc.
-pub(crate) fn katex_stretchy_min_width_em(label: &str) -> Option<f64> {
-    katex_image_data(label).map(|d| d.min_width)
-}
-
-/// Look up the contour data for a named path key.
-fn path_for_name(name: &str) -> Option<&'static [PathCommand]> {
-    match name {
-        "rightarrow" => Some(RIGHTARROW),
-        "leftarrow" => Some(LEFTARROW),
-        "doubleleftarrow" => Some(DOUBLELEFTARROW),
-        "doublerightarrow" => Some(DOUBLERIGHTARROW),
-        "leftharpoon" => Some(LEFTHARPOON),
-        "leftharpoonplus" => Some(LEFTHARPOONPLUS),
-        "leftharpoondown" => Some(LEFTHARPOONDOWN),
-        "leftharpoondownplus" => Some(LEFTHARPOONDOWNPLUS),
-        "rightharpoon" => Some(RIGHTHARPOON),
-        "rightharpoonplus" => Some(RIGHTHARPOONPLUS),
-        "rightharpoondown" => Some(RIGHTHARPOONDOWN),
-        "rightharpoondownplus" => Some(RIGHTHARPOONDOWNPLUS),
-        "baraboveshortleftharpoon" => Some(BARABOVESHORTLEFTHARPOON),
-        "rightharpoonaboveshortbar" => Some(RIGHTHARPOONABOVESHORTBAR),
-        "shortbaraboveleftharpoon" => Some(SHORTBARABOVELEFTHARPOON),
-        "shortrightharpoonabovebar" => Some(SHORTRIGHTHARPOONABOVEBAR),
-        "lefthook" => Some(LEFTHOOK),
-        "righthook" => Some(RIGHTHOOK),
-        "leftbrace" => Some(LEFTBRACE),
-        "midbrace" => Some(MIDBRACE),
-        "rightbrace" => Some(RIGHTBRACE),
-        "leftbraceunder" => Some(LEFTBRACEUNDER),
-        "midbraceunder" => Some(MIDBRACEUNDER),
-        "rightbraceunder" => Some(RIGHTBRACEUNDER),
-        "leftToFrom" => Some(LEFTTOFROM),
-        "rightToFrom" => Some(RIGHTTOFROM),
-        "baraboveleftarrow" => Some(BARABOVELEFTARROW),
-        "rightarrowabovebar" => Some(RIGHTARROWABOVEBAR),
-        "longequal" => Some(LONGEQUAL),
-        "leftlinesegment" => Some(LEFTLINESEGMENT),
-        "rightlinesegment" => Some(RIGHTLINESEGMENT),
-        "leftmapsto" => Some(LEFTMAPSTO),
-        "twoheadleftarrow" => Some(TWOHEADLEFTARROW),
-        "twoheadrightarrow" => Some(TWOHEADRIGHTARROW),
-        "leftgroup" => Some(LEFTGROUP),
-        "leftgroupunder" => Some(LEFTGROUPUNDER),
-        "rightgroup" => Some(RIGHTGROUP),
-        "rightgroupunder" => Some(RIGHTGROUPUNDER),
-        "leftbracketover" => Some(LEFTBRACKETOVER),
-        "rightbracketover" => Some(RIGHTBRACKETOVER),
-        "leftbracketunder" => Some(LEFTBRACKETUNDER),
-        "rightbracketunder" => Some(RIGHTBRACKETUNDER),
-        _ => None,
-    }
-}
-
-/// Generalized KaTeX stretchy element renderer.
-///
-/// Returns `(commands, height_em)` where commands are centered at y=0
-/// (shaft/midline at y≈0, extending ±height_em/2 above/below), or `None` if
-/// the label is not in the lookup table.
-pub fn katex_stretchy_path(
-    label: &str,
-    width_em: f64,
-) -> Option<(Vec<PathCommand>, f64)> {
-    let data = katex_image_data(label)?;
-    let s = 1.0 / 1000.0;
-    let height_em = data.vb_height * s;
-    let vb_cy = data.vb_height / 2.0;
-    let y_min = -height_em / 2.0;
-    let y_max = height_em / 2.0;
-
-    let make_cmds = |path_name: &str, x_shift: f64| -> Option<Vec<PathCommand>> {
-        let raw = path_for_name(path_name)?;
-        Some(
-            raw.iter()
-                .map(|c| scale_cmd_twohead_uniform(c, s, vb_cy, x_shift))
-                .collect(),
-        )
+/// Minimum width in em, height in design units and contours from KaTeX.
+pub(crate) fn stretch(label: &str) -> Option<Stretch> {
+    use Parts::*;
+    let (min_width, height, parts) = match label.trim_start_matches('\\') {
+        "overrightarrow" | "underrightarrow" => (0.888, 522.0, Right(RIGHTARROW)),
+        "overleftarrow" | "underleftarrow" => (0.888, 522.0, Left(LEFTARROW)),
+        "xrightarrow" => (1.469, 522.0, Right(RIGHTARROW)),
+        "cdrightarrow" => (3.0, 522.0, Right(RIGHTARROW)),
+        "cdleftarrow" => (3.0, 522.0, Left(LEFTARROW)),
+        "xleftarrow" => (1.469, 522.0, Left(LEFTARROW)),
+        "Overrightarrow" => (0.888, 560.0, Right(DOUBLERIGHTARROW)),
+        "xRightarrow" => (1.526, 560.0, Right(DOUBLERIGHTARROW)),
+        "xLeftarrow" => (1.526, 560.0, Left(DOUBLELEFTARROW)),
+        "overleftharpoon" | "xleftharpoonup" => (0.888, 522.0, Left(LEFTHARPOON)),
+        "xleftharpoondown" => (0.888, 522.0, Left(LEFTHARPOONDOWN)),
+        "overrightharpoon" | "xrightharpoonup" => (0.888, 522.0, Right(RIGHTHARPOON)),
+        "xrightharpoondown" => (0.888, 522.0, Right(RIGHTHARPOONDOWN)),
+        "xlongequal" => (0.888, 334.0, Left(LONGEQUAL)),
+        "cdlongequal" => (3.0, 334.0, Left(LONGEQUAL)),
+        "xtwoheadleftarrow" => (0.888, 334.0, Left(TWOHEADLEFTARROW)),
+        "xtwoheadrightarrow" => (0.888, 334.0, Right(TWOHEADRIGHTARROW)),
+        "overleftrightarrow" | "underleftrightarrow" => {
+            (0.888, 522.0, Pair(LEFTARROW, RIGHTARROW))
+        }
+        "xleftrightarrow" => (1.75, 522.0, Pair(LEFTARROW, RIGHTARROW)),
+        "xLeftrightarrow" => (1.75, 560.0, Pair(DOUBLELEFTARROW, DOUBLERIGHTARROW)),
+        "xrightleftharpoons" => {
+            (1.75, 716.0, Pair(LEFTHARPOONDOWNPLUS, RIGHTHARPOONPLUS))
+        }
+        "xleftrightharpoons" => {
+            (1.75, 716.0, Pair(LEFTHARPOONPLUS, RIGHTHARPOONDOWNPLUS))
+        }
+        "xrightequilibrium" => (
+            1.75,
+            716.0,
+            Pair(BARABOVESHORTLEFTHARPOON, RIGHTHARPOONABOVESHORTBAR),
+        ),
+        "xleftequilibrium" => (
+            1.75,
+            716.0,
+            Pair(SHORTBARABOVELEFTHARPOON, SHORTRIGHTHARPOONABOVEBAR),
+        ),
+        "xhookleftarrow" => (1.08, 522.0, Pair(LEFTARROW, RIGHTHOOK)),
+        "xhookrightarrow" => (1.08, 522.0, Pair(LEFTHOOK, RIGHTARROW)),
+        "overlinesegment" | "underlinesegment" => {
+            (0.888, 522.0, Pair(LEFTLINESEGMENT, RIGHTLINESEGMENT))
+        }
+        "overgroup" => (0.888, 342.0, Pair(LEFTGROUP, RIGHTGROUP)),
+        "undergroup" => (0.888, 342.0, Pair(LEFTGROUPUNDER, RIGHTGROUPUNDER)),
+        "xmapsto" => (1.5, 522.0, Pair(LEFTMAPSTO, RIGHTARROW)),
+        "xtofrom" => (1.75, 528.0, Pair(LEFTTOFROM, RIGHTTOFROM)),
+        "xrightleftarrows" => (1.75, 901.0, Pair(BARABOVELEFTARROW, RIGHTARROWABOVEBAR)),
+        "overbrace" => (1.6, 548.0, Brace(LEFTBRACE, MIDBRACE, RIGHTBRACE)),
+        "underbrace" => (
+            1.6,
+            548.0,
+            Brace(LEFTBRACEUNDER, MIDBRACEUNDER, RIGHTBRACEUNDER),
+        ),
+        "overbracket" => (1.6, 440.0, Pair(LEFTBRACKETOVER, RIGHTBRACKETOVER)),
+        "underbracket" => (1.6, 410.0, Pair(LEFTBRACKETUNDER, RIGHTBRACKETUNDER)),
+        _ => return None,
     };
+    Some(Stretch {
+        min_width,
+        height,
+        parts,
+    })
+}
 
-    match data.paths.len() {
-        1 => {
-            let x_shift = if data.align == Some("xMaxYMin") {
-                width_em - 400_000.0 * s
-            } else {
-                0.0
-            };
-            let cmds = make_cmds(data.paths[0], x_shift)?;
-            Some((
-                clip_path_to_rect(&cmds, 0.0, width_em, y_min, y_max),
-                height_em,
-            ))
-        }
-        2 => {
-            let x_r = width_em - 400_000.0 * s;
-            let lc = make_cmds(data.paths[0], 0.0)?;
-            let rc = make_cmds(data.paths[1], x_r)?;
-            let is_xmapsto =
-                data.paths[0] == "leftmapsto" && data.paths[1] == "rightarrow";
-            let out = if is_xmapsto {
-                // xmapsto: draw as one path so the horizontal shaft is guaranteed. KaTeX LEFTMAPSTO
-                // has vertical bar at x=0..40 and shaft 40..400000; we draw left bar only, then
-                // explicit shaft rect (from KaTeX viewBox 400000×522: y 241–281), then right arrow.
-                // Shaft must not extend left of the vertical bar: use shaft_x_end >= left_bar_x_max.
-                // Start the shaft slightly left of left_bar_x_max (~1px) so the intersection pixel
-                // with the vertical bar is not clipped away by the boundary.
-                let left_bar_x_max = 40.0 * s; // 0.04 em, right edge of left vertical bar
-                let shaft_overlap = 0.1_f64; // ~1px in em to keep the corner pixel
-                let shaft_x_start = (left_bar_x_max - shaft_overlap).max(0.0);
-                let shaft_y_top = (241.0 - vb_cy) * s;
-                let shaft_y_bot = (281.0 - vb_cy) * s;
-                let shaft_x_end = x_r.max(left_bar_x_max);
-                let mut cmds = clip_path_to_rect(&lc, 0.0, left_bar_x_max, y_min, y_max);
-                if shaft_x_end > shaft_x_start {
-                    cmds.push(PathCommand::MoveTo {
-                        x: shaft_x_start,
-                        y: shaft_y_top,
-                    });
-                    cmds.push(PathCommand::LineTo {
-                        x: shaft_x_end,
-                        y: shaft_y_top,
-                    });
-                    cmds.push(PathCommand::LineTo {
-                        x: shaft_x_end,
-                        y: shaft_y_bot,
-                    });
-                    cmds.push(PathCommand::LineTo {
-                        x: shaft_x_start,
-                        y: shaft_y_bot,
-                    });
-                    cmds.push(PathCommand::Close);
-                }
-                cmds.extend(clip_path_to_rect(&rc, 0.0, width_em, y_min, y_max));
-                cmds
-            } else {
-                // Split at the midpoint so each half-arrow's shaft bars don't extend
-                // into the opposite arrowhead region.  The left path owns [0, mid]
-                // and the right path owns [mid, width_em].  This prevents shaft bar
-                // rectangles from covering the opposite arrowhead (e.g. doubleleftarrow
-                // shaft bars covering the doublerightarrow arrowhead area).
-                let mid = width_em / 2.0;
-                let mut cmds = clip_path_to_rect(&lc, 0.0, mid, y_min, y_max);
-                cmds.extend(clip_path_to_rect(&rc, mid, width_em, y_min, y_max));
-                cmds
-            };
-            Some((out, height_em))
-        }
-        3 => {
-            let x_m = width_em / 2.0 - 200_000.0 * s;
-            let x_r = width_em - 400_000.0 * s;
-            let lc = make_cmds(data.paths[0], 0.0)?;
-            let mc = make_cmds(data.paths[1], x_m)?;
-            let rc = make_cmds(data.paths[2], x_r)?;
-            // KaTeX `stretchy.ts` + `katex.scss`: three stacked spans with overflow hidden —
-            // `.brace-left` 25.1%, `.brace-center` 50% at left 25%, `.brace-right` 25.1% from the
-            // right. Each child SVG is 400em wide with `preserveAspectRatio` slice so only the
-            // correct horizontal band shows. Clipping all three to `[0, width]` exposes the
-            // middle glyph’s full 400-unit shaft on the entire width → thick bar past the curls.
-            let key = label.trim_start_matches('\\');
-            let w = width_em;
-            let out = if key == "overbrace" || key == "underbrace" {
-                let left_max = w * 0.251;
-                let center_min = w * 0.25;
-                let center_max = w * 0.75;
-                let right_min = w * (1.0 - 0.251);
-                let mut o = clip_path_to_rect(&lc, 0.0, left_max, y_min, y_max);
-                o.extend(clip_path_to_rect(&mc, center_min, center_max, y_min, y_max));
-                o.extend(clip_path_to_rect(&rc, right_min, w, y_min, y_max));
-                o
-            } else {
-                let mut o = clip_path_to_rect(&lc, 0.0, w, y_min, y_max);
-                o.extend(clip_path_to_rect(&mc, 0.0, w, y_min, y_max));
-                o.extend(clip_path_to_rect(&rc, 0.0, w, y_min, y_max));
-                o
-            };
-            Some((out, height_em))
-        }
-        _ => None,
+impl Stretch {
+    /// Center the contour on the math axis and clip each part to its span.
+    pub fn fit(&self, width: f64) -> (Vec<PathCommand>, f64) {
+        const UNIT: f64 = 1. / 1000.;
+        let height = self.height * UNIT;
+        let right_shift = width - 400_000. * UNIT;
+        let mid = width / 2.;
+        let piece = |path: Contour, shift, from, to| {
+            let commands: Vec<_> = path
+                .iter()
+                .map(|cmd| {
+                    cmd.map_points(|x, y| {
+                        (x * UNIT + shift, (y - self.height / 2.) * UNIT)
+                    })
+                })
+                .collect();
+            clip_path_to_rect(&commands, from, to, -height / 2., height / 2.)
+        };
+        let commands = match self.parts {
+            Parts::Left(path) => piece(path, 0., 0., width),
+            Parts::Right(path) => piece(path, right_shift, 0., width),
+            Parts::Pair(left, right) => {
+                // Clip both shafts at the midpoint so opposite
+                // windings cannot cancel at the bar or the arrowhead.
+                let mut out = piece(left, 0., 0., mid);
+                out.extend(piece(right, right_shift, mid, width));
+                out
+            }
+            Parts::Brace(left, center, right) => {
+                // KaTeX overlaps each outer quarter with the middle by 0.1%.
+                let mut out = piece(left, 0., 0., width * 0.251);
+                out.extend(piece(
+                    center,
+                    mid - 200_000. * UNIT,
+                    width * 0.25,
+                    width * 0.75,
+                ));
+                out.extend(piece(right, right_shift, width * (1. - 0.251), width));
+                out
+            }
+        };
+        (commands, height)
     }
 }

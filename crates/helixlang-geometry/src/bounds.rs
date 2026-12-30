@@ -3,18 +3,11 @@
 mod pen;
 
 use crate::font::{self, Face, Font};
-use crate::ir::{Anchor, Arrow, Bounds, Item, MathBox, P, Seg, Style, Tip};
+use crate::ir::{Arrow, Bounds, Item, Join, MathBox, P, Seg, Style};
 use crate::{geom, tips};
 use pen::Outline;
 
-/// Horizontal extent of a run of width `w` anchored at `x`.
-pub fn anchor_span(x: f32, w: f32, anchor: Anchor) -> (f32, f32) {
-    match anchor {
-        Anchor::West => (x, x + w),
-        Anchor::Center => (x - w * 0.5, x + w * 0.5),
-        Anchor::East => (x - w, x),
-    }
-}
+pub use crate::ir::anchor_span;
 
 /// A measured box relative to its baseline. Keep the font's own order of
 /// operations for the center so pixel rounding agrees with the writers.
@@ -113,10 +106,7 @@ pub fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     let shape = shape_bounds(item, font);
     let heads = item.style().and_then(|s| arrow_bounds(item, s));
     match (shape, heads) {
-        (Some(a), Some(b)) => Some(Bounds {
-            min: P::new(a.min.x.min(b.min.x), a.min.y.min(b.min.y)),
-            max: P::new(a.max.x.max(b.max.x), a.max.y.max(b.max.y)),
-        }),
+        (Some(a), Some(b)) => Some(union(a, b)),
         (a, b) => a.or(b),
     }
 }
@@ -145,59 +135,26 @@ pub fn item_drawing_is_finite(item: &Item, font: &Font) -> bool {
     }
 }
 
-/// The ink the tips on this item's ends add, or `None` when it wears none.
-///
-/// A tip sits beyond the end of the path it hangs on, and an open one is drawn
-/// as an outline half a pen wide; both of those reach outside the path. The
-/// tips are placed by [`tips::seats`] and shaped by [`tips::placed`], the same
-/// two calls the writer makes, so what is drawn and what is measured cannot
-/// drift apart.
+/// Use the same placed, painted outlines as the writers, even for an invisible shaft.
 fn arrow_bounds(item: &Item, style: &Style) -> Option<Bounds> {
-    if matches!(style.arrow, Arrow::No) {
+    if style.arrow == Arrow::No {
         return None;
     }
     let path = geom::resolve(item)?;
-    let total = geom::length(&path);
-    if !style.heads_drawn(total) {
-        return None;
-    }
-    let ends = geom::arrow_ends(&path)?;
-    let (start, end) = if total > 0.0 {
-        tips::shortening(&style.heads, style.arrow, style.width)
-    } else {
-        (0.0, 0.0)
-    };
-    let mut b: Option<Bounds> = None;
-    for (which, end, cut) in [
-        (Arrow::End, ends.end, end),
-        (Arrow::Start, ends.start, start),
-    ] {
-        if !matches!(style.arrow, Arrow::Both) && style.arrow != which {
-            continue;
-        }
-        for (tip, seat) in tips::seats(&path, end, which, cut, style) {
-            if let Some(ink) = tip_bounds(&tip, seat, style) {
-                b = Some(match b {
-                    Some(v) => Bounds {
-                        min: P::new(v.min.x.min(ink.min.x), v.min.y.min(ink.min.y)),
-                        max: P::new(v.max.x.max(ink.max.x), v.max.y.max(ink.max.y)),
-                    },
-                    None => ink,
-                });
-            }
-        }
-    }
-    b
+    tips::arrowheads(&path, style)
+        .filter_map(tip_bounds)
+        .reduce(union)
 }
 
 /// One tip's own box: its outline, and half the pen that draws it.
-fn tip_bounds(tip: &Tip, seat: tips::Seat, style: &Style) -> Option<Bounds> {
+fn tip_bounds(tip: tips::Arrowhead) -> Option<Bounds> {
     let mut pen = Outline::new(
-        tips::pen(tip, style).unwrap_or(0.) * 0.5,
-        (!tip.join_round).then_some(style.miterlimit),
+        tip.stroke.map_or(0., |s| s.width * 0.5),
+        tip.stroke
+            .and_then(|s| (s.join == Join::Miter).then_some(s.miterlimit)),
     );
     let mut at = P::new(0., 0.);
-    for cmd in tips::placed(tip, seat, style) {
+    for cmd in tip.commands {
         match cmd {
             tips::Placed::Move(p) => {
                 pen.end(false);
@@ -230,10 +187,14 @@ fn shape_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     {
         return None;
     }
-    let blank = item
-        .style()
-        .is_some_and(|s| s.stroke.is_none() && s.fill.is_none() && s.shadow.is_none());
-    if blank {
+    if matches!(item, Item::Point { .. }) {
+        item.dot()?;
+    }
+    if let Some(style) = item.style()
+        && style.fill.is_none()
+        && style.shadow.is_none()
+        && style.outer_stroke().is_none()
+    {
         return None;
     }
     geometry_bounds(item, font)
@@ -411,11 +372,19 @@ pub fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             }
             Some(ink)
         }
-        Item::Math { rotate, .. } => words_box(item, font).map(|b| turned(b, *rotate)),
-        Item::Point { pos, dot: true, .. } => Some(Bounds {
-            min: P::new(pos.x - 2.0, pos.y - 2.0),
-            max: P::new(pos.x + 2.0, pos.y + 2.0),
-        }),
+        Item::Math {
+            pos,
+            anchor,
+            metrics,
+            rotate,
+            ..
+        } => {
+            let placed = metrics.place(*pos, *anchor);
+            Some(turned_about(placed.bounds, *rotate, placed.center))
+        }
+        Item::Point { pos, dot: true, .. } => {
+            Some(Bounds::point(*pos).grow(Item::DOT_RADIUS))
+        }
         Item::Point { .. } => None,
     }
 }
@@ -446,7 +415,7 @@ pub fn words_box(item: &Item, font: &Font) -> Option<Bounds> {
             anchor,
             metrics,
             ..
-        } => (pos, anchor, Measure::formula(*metrics)),
+        } => return Some(metrics.place(*pos, *anchor).bounds),
         _ => return None,
     };
     let (x0, x1) = anchor_span(pos.x, m.width, *anchor);

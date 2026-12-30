@@ -25,10 +25,7 @@ use operators::{
     layout_op, layout_op_with_limits, layout_operatorname, should_use_op_limits,
 };
 use scripts::{layout_fraction, layout_radical, layout_supsub};
-use symbols::{
-    is_arrow_accent, layout_symbol, layout_symbol_from_render_spec,
-    math_glyph_advance_em,
-};
+use symbols::{layout_symbol, layout_symbol_from_render_spec, math_glyph_advance_em};
 use text::{layout_font, layout_pmb, layout_with_font};
 
 use crate::font::{FontId, get_char_metrics, get_global_metrics};

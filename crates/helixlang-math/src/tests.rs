@@ -230,3 +230,15 @@ fn ink_can_extend_above_a_zero_height_box() {
     assert!(layout.height + layout.depth > 0.);
     assert!(layout.typeset(16.).metrics.ascent > 0.);
 }
+
+#[test]
+fn an_unknown_stretchy_arrow_is_not_drawn_as_a_right_arrow() {
+    let arrow = Node::XArrow {
+        label: r"\xunknowndirection".into(),
+        body: Box::new(Node::OrdGroup { body: Vec::new() }),
+        below: None,
+    };
+    let error = math::prepare(&[arrow], Rgba::rgb(0., 0., 0.), MathStyle::Display)
+        .expect_err("unknown arrow label");
+    assert!(error.contains(r"\xunknowndirection"), "{error}");
+}

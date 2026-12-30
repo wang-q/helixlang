@@ -226,8 +226,7 @@ fn layout_cancel(label: &str, body: &Node, options: &LayoutOptions) -> LayoutBox
     }
 }
 
-/// Layout \phase{body} — angle notation: body with a diagonal angle mark + underline.
-/// Matches KaTeX `enclose.ts` + `phasePath(y)` (steinmetz): dynamic viewBox height, `x = y/2` at the peak.
+/// Build the diagonal phase mark and its underline from the body height.
 fn layout_phase(body: &Node, options: &LayoutOptions) -> LayoutBox {
     use crate::layout_box::BoxContent;
     let metrics = options.metrics();
@@ -239,46 +238,38 @@ fn layout_phase(body: &Node, options: &LayoutOptions) -> LayoutBox {
     let left_pad = angle_height / 2.0 + line_weight;
     let width = inner.width + left_pad;
 
-    // KaTeX: viewBoxHeight = floor(1000 * angleHeight * scale); base sizing uses scale → 1 here.
-    let y_svg = (1000.0 * angle_height).floor().max(80.0);
-
-    // Vertical: viewBox height y_svg → angle_height em (baseline mapping below).
-    let sy = angle_height / y_svg;
-    // Horizontal: KaTeX SVG uses preserveAspectRatio xMinYMin slice — scale follows viewBox height,
-    // so x grows ~sy per SVG unit (not width/400000). That keeps the left angle visible; clip to `width`.
-    let sx = sy;
-    let right_x = (400_000.0_f64 * sx).min(width);
-
-    // Baseline: peak at svg y=0 → -inner.height; bottom at y=y_svg → inner.depth + line_weight + clearance
+    // KaTeX phasePath measures both axes in thousandths of an em,
+    // adjusted to fit the body. Only the underline stretches horizontally.
+    let design_height = (1000. * angle_height).floor().max(80.);
+    let scale = angle_height / design_height;
+    let right_x = (400_000. * scale).min(width);
     let bottom_y = inner.depth + line_weight + clearance;
-    let vy = |y_sv: f64| -> f64 { bottom_y - (y_svg - y_sv) * sy };
-
-    // phasePath(y): M400000 y H0 L y/2 0 l65 45 L145 y-80 H400000z
-    let x_peak = y_svg / 2.0;
+    let y = |v| bottom_y - (design_height - v) * scale;
+    let x_peak = design_height / 2.;
     let commands = vec![
         PathCommand::MoveTo {
             x: right_x,
-            y: vy(y_svg),
+            y: bottom_y,
         },
         PathCommand::LineTo {
             x: 0.0,
-            y: vy(y_svg),
+            y: bottom_y,
         },
         PathCommand::LineTo {
-            x: x_peak * sx,
-            y: vy(0.0),
+            x: x_peak * scale,
+            y: y(0.0),
         },
         PathCommand::LineTo {
-            x: (x_peak + 65.0) * sx,
-            y: vy(45.0),
+            x: (x_peak + 65.0) * scale,
+            y: y(45.0),
         },
         PathCommand::LineTo {
-            x: 145.0 * sx,
-            y: vy(y_svg - 80.0),
+            x: 145.0 * scale,
+            y: y(design_height - 80.0),
         },
         PathCommand::LineTo {
             x: right_x,
-            y: vy(y_svg - 80.0),
+            y: y(design_height - 80.0),
         },
         PathCommand::Close,
     ];

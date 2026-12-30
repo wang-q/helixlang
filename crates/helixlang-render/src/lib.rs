@@ -31,6 +31,7 @@ pub mod pdf;
 pub mod png;
 #[cfg(feature = "png")]
 mod raster;
+mod scatter;
 pub mod svg;
 
 #[cfg(feature = "png")]

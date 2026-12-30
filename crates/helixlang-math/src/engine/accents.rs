@@ -4,7 +4,7 @@ use super::*;
 // Accent layout
 // ============================================================================
 
-/// `\vec` KaTeX SVG: nudge slightly right to match KaTeX reference.
+/// Rightward adjustment of the KaTeX vector accent.
 const VEC_SKEW_EXTRA_RIGHT_EM: f64 = 0.018;
 
 /// Extract the italic correction only when this box itself is a glyph.
@@ -35,7 +35,7 @@ pub(super) fn first_glyph_italic(lb: &LayoutBox) -> Option<f64> {
 /// Extract the skew (italic correction) of the innermost/last glyph in a box.
 /// Used by shifty accents (\hat, \tilde…) to horizontally centre the mark
 /// over italic math letters (e.g. M in MathItalic has skew ≈ 0.083em).
-/// KaTeX `groupLength` for wide SVG accents: `ordgroup.body.length`, else 1.
+/// KaTeX `groupLength` for wide accents: `ordgroup.body.length`, else 1.
 fn accent_ordgroup_len(base: &Node) -> usize {
     match base {
         Node::OrdGroup { body, .. } => body.len().max(1),
@@ -278,17 +278,14 @@ pub(super) fn layout_accent(
         );
     }
 
-    // Try KaTeX exact SVG paths first (widehat, widetilde, overgroup, etc.).
-    // The path width must stay inside the accent box; renderers size their canvas from
-    // DisplayList.width, so drawing wider than the box clips in an enclosing HBox.
-    let accent_target_w =
-        base_w.max(crate::contours::katex_stretchy_min_width_em(label).unwrap_or(0.0));
+    let stretch = crate::contours::stretch(label);
+    let accent_target_w = base_w.max(stretch.as_ref().map_or(0., |s| s.min_width));
     if let Some((commands, w, h, fill)) = crate::contours::katex_accent_path(
         label,
         accent_target_w,
         accent_ordgroup_len(base),
     ) {
-        // KaTeX paths use SVG coords (y down): height=0, depth=h
+        // These contours start at the top of the box and extend downwards.
         let accent_box = LayoutBox {
             width: w,
             height: 0.0,
@@ -333,60 +330,43 @@ pub(super) fn layout_accent(
         };
     }
 
-    // Arrow-type stretchy accents (overrightarrow, etc.)
-    let use_arrow_path = is_stretchy && is_arrow_accent(label);
-
-    let accent_box = if use_arrow_path {
-        let (commands, arrow_h, fill_arrow) =
-            match crate::contours::katex_stretchy_path(label, accent_target_w) {
-                Some((c, h)) => (c, h, true),
-                None => {
-                    let h = 0.3_f64;
-                    let c = stretchy_accent_path(label, accent_target_w, h);
-                    let fill = label == "\\xtwoheadrightarrow"
-                        || label == "\\xtwoheadleftarrow";
-                    (c, h, fill)
-                }
-            };
-        LayoutBox {
+    if is_stretchy && let Some(contour) = stretch {
+        let (commands, height) = contour.fit(accent_target_w);
+        let accent = LayoutBox {
             width: accent_target_w,
-            height: 0.0,
-            depth: arrow_h,
+            height: 0.,
+            depth: height,
             content: BoxContent::Outline {
-                commands: shift_path_y(commands, arrow_h / 2.0),
-                fill: fill_arrow,
+                commands: crate::contours::shift_y(commands, height / 2.),
+                fill: true,
             },
             color: options.color,
-        }
-    } else {
-        let accent_code = accent_char as u32;
-        let accent_metrics = get_char_metrics(FontId::MainRegular, accent_code);
-        let (accent_w, accent_h, accent_d) = match accent_metrics {
-            Some(m) => (m.width, m.height, m.depth),
-            None => (body_box.width, 0.25, 0.0),
         };
-        LayoutBox {
-            width: accent_w,
-            height: accent_h,
-            depth: accent_d,
-            content: BoxContent::Glyph {
-                font_id: FontId::MainRegular,
-                char_code: accent_code,
-            },
-            color: options.color,
-        }
-    };
-
-    if use_arrow_path {
-        let body_box = padded_to_width(body_box, accent_box.width);
         return compose_stretchy(
-            body_box,
-            accent_box,
+            padded_to_width(body_box, accent_target_w),
+            accent,
             StretchySpec::accent(label, is_below, options),
-            0.0,
+            0.,
             options.color,
         );
     }
+
+    let accent_code = accent_char as u32;
+    let (accent_w, accent_h, accent_d) =
+        match get_char_metrics(FontId::MainRegular, accent_code) {
+            Some(m) => (m.width, m.height, m.depth),
+            None => (body_box.width, 0.25, 0.0),
+        };
+    let accent_box = LayoutBox {
+        width: accent_w,
+        height: accent_h,
+        depth: accent_d,
+        content: BoxContent::Glyph {
+            font_id: FontId::MainRegular,
+            char_code: accent_code,
+        },
+        color: options.color,
+    };
 
     let skew = if is_shifty {
         // For shifty accents (\hat, \tilde, etc.) shift by the BASE character's skew,
@@ -412,11 +392,11 @@ pub(super) fn layout_accent(
                 accent: inner_accent,
                 ..
             } if !is_below => {
-                // For SVG accents (height≈0, e.g. \vec): body_box.height = clearance + H_EM,
+                // For path accents (height≈0, e.g. \vec): body_box.height = clearance + H_EM,
                 // which matches KaTeX's body.height. Use min(body.height, xHeight) exactly as
                 // KaTeX does: clearance = min(body.height, xHeight).
                 if inner_accent.height <= 0.001 {
-                    // For SVG accents like \vec: KaTeX places the outer glyph accent with
+                    // For path accents like \vec: KaTeX places the outer glyph accent with
                     // its baseline at body.height - min(body.height, xHeight) above formula
                     // baseline, i.e. max(0, body.height - xHeight).
                     // to_display.rs shifts the glyph DOWN by (accent_h - 0.35.min(accent_h))
@@ -543,7 +523,6 @@ pub(super) fn layout_horiz_brace(
 
     let is_bracket = func_label.trim_start_matches('\\').ends_with("bracket");
 
-    // `\overbrace`/`\underbrace` and mathtools `\overbracket`/`\underbracket`: KaTeX stretchy SVG (filled paths).
     let stretch_key = if is_bracket {
         if is_over {
             "overbracket"
@@ -555,34 +534,17 @@ pub(super) fn layout_horiz_brace(
     } else {
         "underbrace"
     };
-    let w = body_box
-        .width
-        .max(crate::contours::katex_stretchy_min_width_em(stretch_key).unwrap_or(0.5));
-
-    let (raw_commands, brace_h, brace_fill) =
-        match crate::contours::katex_stretchy_path(stretch_key, w) {
-            Some((c, h)) => (c, h, true),
-            None => {
-                let h = 0.35_f64;
-                (horiz_brace_path(w, h, is_over), h, false)
-            }
-        };
-
-    // Shift y-coordinates: centered commands → SVG-downward convention (height=0, depth=brace_h).
-    // The raw path is centered at y=0 (range ±brace_h/2). Shift by +brace_h/2 so that:
-    //   overbrace: peak at y=0 (top), feet at y=+brace_h (bottom)
-    //   underbrace: feet at y=0 (top), peak at y=+brace_h (bottom)
-    // Both use height=0, depth=brace_h so the rendering code's SVG accent path handles them.
-    let y_shift = brace_h / 2.0;
-    let commands = shift_path_y(raw_commands, y_shift);
-
+    let contour = crate::contours::stretch(stretch_key).expect("built-in brace contour");
+    let w = body_box.width.max(contour.min_width);
+    let (raw_commands, brace_h) = contour.fit(w);
+    let commands = crate::contours::shift_y(raw_commands, brace_h / 2.);
     let brace_box = LayoutBox {
         width: w,
         height: 0.0,
         depth: brace_h,
         content: BoxContent::Outline {
             commands,
-            fill: brace_fill,
+            fill: true,
         },
         color: options.color,
     };
@@ -624,34 +586,23 @@ pub(super) fn layout_xarrow(
         .map(|b| b.width * sub_ratio)
         .unwrap_or(0.0);
 
-    // KaTeX `katexImagesData` minWidth on the stretchy SVG, plus `.x-arrow-pad { padding: 0 0.5em }`
-    // on each label row (em = that row's font). In parent em: +0.5·sup_ratio + 0.5·sup_ratio, etc.
-    let min_w = crate::contours::katex_stretchy_min_width_em(label).unwrap_or(1.0);
+    // Allow half an em of padding on each side in the label's own style.
+    let contour = crate::contours::stretch(label).expect("validated arrow contour");
     let upper_w = body_w + sup_ratio;
     let lower_w = if below_box.is_some() {
         below_w + sub_ratio
     } else {
         0.0
     };
-    let arrow_w = upper_w.max(lower_w).max(min_w);
-    let arrow_h = 0.3;
-
-    let (commands, actual_arrow_h, fill_arrow) =
-        match crate::contours::katex_stretchy_path(label, arrow_w) {
-            Some((c, h)) => (c, h, true),
-            None => (
-                stretchy_accent_path(label, arrow_w, arrow_h),
-                arrow_h,
-                label == "\\xtwoheadrightarrow" || label == "\\xtwoheadleftarrow",
-            ),
-        };
+    let arrow_w = upper_w.max(lower_w).max(contour.min_width);
+    let (commands, arrow_h) = contour.fit(arrow_w);
     let arrow_box = LayoutBox {
         width: arrow_w,
-        height: actual_arrow_h / 2.0,
-        depth: actual_arrow_h / 2.0,
+        height: arrow_h / 2.0,
+        depth: arrow_h / 2.0,
         content: BoxContent::Outline {
             commands,
-            fill: fill_arrow,
+            fill: true,
         },
         color: options.color,
     };
@@ -660,7 +611,7 @@ pub(super) fn layout_xarrow(
     // between the arrow and the text above/below (see amsmath.dtx reference).
     let metrics = options.metrics();
     let axis = metrics.axis_height; // 0.25em
-    let arrow_half = actual_arrow_h / 2.0;
+    let arrow_half = arrow_h / 2.0;
     let gap = 0.111; // 2mu gap (KaTeX constant)
 
     // Center the arrow on the math axis by shifting it up.
@@ -715,9 +666,9 @@ pub(super) fn layout_xarrow(
 ///
 /// Neither glyph exists in any KaTeX font.  We build each symbol as an HBox
 /// of three pieces:
-///   disk  : filled circle SVG path
+///   disk  : filled circle path
 ///   bar   : Rule (horizontal segment at circle-centre height)
-///   ring  : stroked circle SVG path
+///   ring  : stroked circle path
 ///
 /// The ordering is reversed for \origof.
 ///
@@ -890,369 +841,4 @@ pub(super) fn ellipse_overlay_path(
         },
         PathCommand::Close,
     ]
-}
-
-fn shift_path_y(cmds: Vec<PathCommand>, dy: f64) -> Vec<PathCommand> {
-    cmds.into_iter()
-        .map(|c| match c {
-            PathCommand::MoveTo { x, y } => PathCommand::MoveTo { x, y: y + dy },
-            PathCommand::LineTo { x, y } => PathCommand::LineTo { x, y: y + dy },
-            PathCommand::CubicTo {
-                x1,
-                y1,
-                x2,
-                y2,
-                x,
-                y,
-            } => PathCommand::CubicTo {
-                x1,
-                y1: y1 + dy,
-                x2,
-                y2: y2 + dy,
-                x,
-                y: y + dy,
-            },
-            PathCommand::QuadTo { x1, y1, x, y } => PathCommand::QuadTo {
-                x1,
-                y1: y1 + dy,
-                x,
-                y: y + dy,
-            },
-            PathCommand::Close => PathCommand::Close,
-        })
-        .collect()
-}
-
-fn stretchy_accent_path(label: &str, width: f64, height: f64) -> Vec<PathCommand> {
-    if let Some(commands) =
-        crate::contours::katex_stretchy_arrow_path(label, width, height)
-    {
-        return commands;
-    }
-    let ah = height * 0.35; // arrowhead size
-    let mid_y = -height / 2.0;
-
-    match label {
-        "\\overleftarrow" | "\\underleftarrow" | "\\xleftarrow" | "\\xLeftarrow" => {
-            vec![
-                PathCommand::MoveTo {
-                    x: ah,
-                    y: mid_y - ah,
-                },
-                PathCommand::LineTo { x: 0.0, y: mid_y },
-                PathCommand::LineTo {
-                    x: ah,
-                    y: mid_y + ah,
-                },
-                PathCommand::MoveTo { x: 0.0, y: mid_y },
-                PathCommand::LineTo { x: width, y: mid_y },
-            ]
-        }
-        "\\overleftrightarrow"
-        | "\\underleftrightarrow"
-        | "\\xleftrightarrow"
-        | "\\xLeftrightarrow" => {
-            vec![
-                PathCommand::MoveTo {
-                    x: ah,
-                    y: mid_y - ah,
-                },
-                PathCommand::LineTo { x: 0.0, y: mid_y },
-                PathCommand::LineTo {
-                    x: ah,
-                    y: mid_y + ah,
-                },
-                PathCommand::MoveTo { x: 0.0, y: mid_y },
-                PathCommand::LineTo { x: width, y: mid_y },
-                PathCommand::MoveTo {
-                    x: width - ah,
-                    y: mid_y - ah,
-                },
-                PathCommand::LineTo { x: width, y: mid_y },
-                PathCommand::LineTo {
-                    x: width - ah,
-                    y: mid_y + ah,
-                },
-            ]
-        }
-        "\\xlongequal" => {
-            let gap = 0.04;
-            vec![
-                PathCommand::MoveTo {
-                    x: 0.0,
-                    y: mid_y - gap,
-                },
-                PathCommand::LineTo {
-                    x: width,
-                    y: mid_y - gap,
-                },
-                PathCommand::MoveTo {
-                    x: 0.0,
-                    y: mid_y + gap,
-                },
-                PathCommand::LineTo {
-                    x: width,
-                    y: mid_y + gap,
-                },
-            ]
-        }
-        "\\xhookleftarrow" => {
-            vec![
-                PathCommand::MoveTo {
-                    x: ah,
-                    y: mid_y - ah,
-                },
-                PathCommand::LineTo { x: 0.0, y: mid_y },
-                PathCommand::LineTo {
-                    x: ah,
-                    y: mid_y + ah,
-                },
-                PathCommand::MoveTo { x: 0.0, y: mid_y },
-                PathCommand::LineTo { x: width, y: mid_y },
-                PathCommand::QuadTo {
-                    x1: width + ah,
-                    y1: mid_y,
-                    x: width + ah,
-                    y: mid_y + ah,
-                },
-            ]
-        }
-        "\\xhookrightarrow" => {
-            vec![
-                PathCommand::MoveTo {
-                    x: 0.0 - ah,
-                    y: mid_y - ah,
-                },
-                PathCommand::QuadTo {
-                    x1: 0.0 - ah,
-                    y1: mid_y,
-                    x: 0.0,
-                    y: mid_y,
-                },
-                PathCommand::LineTo { x: width, y: mid_y },
-                PathCommand::MoveTo {
-                    x: width - ah,
-                    y: mid_y - ah,
-                },
-                PathCommand::LineTo { x: width, y: mid_y },
-                PathCommand::LineTo {
-                    x: width - ah,
-                    y: mid_y + ah,
-                },
-            ]
-        }
-        "\\xrightharpoonup" | "\\xleftharpoonup" => {
-            let right = label.contains("right");
-            if right {
-                vec![
-                    PathCommand::MoveTo { x: 0.0, y: mid_y },
-                    PathCommand::LineTo { x: width, y: mid_y },
-                    PathCommand::MoveTo {
-                        x: width - ah,
-                        y: mid_y - ah,
-                    },
-                    PathCommand::LineTo { x: width, y: mid_y },
-                ]
-            } else {
-                vec![
-                    PathCommand::MoveTo {
-                        x: ah,
-                        y: mid_y - ah,
-                    },
-                    PathCommand::LineTo { x: 0.0, y: mid_y },
-                    PathCommand::LineTo { x: width, y: mid_y },
-                ]
-            }
-        }
-        "\\xrightharpoondown" | "\\xleftharpoondown" => {
-            let right = label.contains("right");
-            if right {
-                vec![
-                    PathCommand::MoveTo { x: 0.0, y: mid_y },
-                    PathCommand::LineTo { x: width, y: mid_y },
-                    PathCommand::MoveTo {
-                        x: width - ah,
-                        y: mid_y + ah,
-                    },
-                    PathCommand::LineTo { x: width, y: mid_y },
-                ]
-            } else {
-                vec![
-                    PathCommand::MoveTo {
-                        x: ah,
-                        y: mid_y + ah,
-                    },
-                    PathCommand::LineTo { x: 0.0, y: mid_y },
-                    PathCommand::LineTo { x: width, y: mid_y },
-                ]
-            }
-        }
-        "\\xrightleftharpoons" | "\\xleftrightharpoons" => {
-            let gap = 0.06;
-            vec![
-                PathCommand::MoveTo {
-                    x: 0.0,
-                    y: mid_y - gap,
-                },
-                PathCommand::LineTo {
-                    x: width,
-                    y: mid_y - gap,
-                },
-                PathCommand::MoveTo {
-                    x: width - ah,
-                    y: mid_y - gap - ah,
-                },
-                PathCommand::LineTo {
-                    x: width,
-                    y: mid_y - gap,
-                },
-                PathCommand::MoveTo {
-                    x: width,
-                    y: mid_y + gap,
-                },
-                PathCommand::LineTo {
-                    x: 0.0,
-                    y: mid_y + gap,
-                },
-                PathCommand::MoveTo {
-                    x: ah,
-                    y: mid_y + gap + ah,
-                },
-                PathCommand::LineTo {
-                    x: 0.0,
-                    y: mid_y + gap,
-                },
-            ]
-        }
-        "\\xtofrom" | "\\xrightleftarrows" => {
-            let gap = 0.06;
-            vec![
-                PathCommand::MoveTo {
-                    x: 0.0,
-                    y: mid_y - gap,
-                },
-                PathCommand::LineTo {
-                    x: width,
-                    y: mid_y - gap,
-                },
-                PathCommand::MoveTo {
-                    x: width - ah,
-                    y: mid_y - gap - ah,
-                },
-                PathCommand::LineTo {
-                    x: width,
-                    y: mid_y - gap,
-                },
-                PathCommand::LineTo {
-                    x: width - ah,
-                    y: mid_y - gap + ah,
-                },
-                PathCommand::MoveTo {
-                    x: width,
-                    y: mid_y + gap,
-                },
-                PathCommand::LineTo {
-                    x: 0.0,
-                    y: mid_y + gap,
-                },
-                PathCommand::MoveTo {
-                    x: ah,
-                    y: mid_y + gap - ah,
-                },
-                PathCommand::LineTo {
-                    x: 0.0,
-                    y: mid_y + gap,
-                },
-                PathCommand::LineTo {
-                    x: ah,
-                    y: mid_y + gap + ah,
-                },
-            ]
-        }
-        "\\overlinesegment" | "\\underlinesegment" => {
-            vec![
-                PathCommand::MoveTo { x: 0.0, y: mid_y },
-                PathCommand::LineTo { x: width, y: mid_y },
-            ]
-        }
-        _ => {
-            vec![
-                PathCommand::MoveTo { x: 0.0, y: mid_y },
-                PathCommand::LineTo { x: width, y: mid_y },
-                PathCommand::MoveTo {
-                    x: width - ah,
-                    y: mid_y - ah,
-                },
-                PathCommand::LineTo { x: width, y: mid_y },
-                PathCommand::LineTo {
-                    x: width - ah,
-                    y: mid_y + ah,
-                },
-            ]
-        }
-    }
-}
-
-fn horiz_brace_path(width: f64, height: f64, is_over: bool) -> Vec<PathCommand> {
-    let mid = width / 2.0;
-    let q = height * 0.6;
-    if is_over {
-        vec![
-            PathCommand::MoveTo { x: 0.0, y: 0.0 },
-            PathCommand::QuadTo {
-                x1: 0.0,
-                y1: -q,
-                x: mid * 0.4,
-                y: -q,
-            },
-            PathCommand::LineTo {
-                x: mid - 0.05,
-                y: -q,
-            },
-            PathCommand::LineTo { x: mid, y: -height },
-            PathCommand::LineTo {
-                x: mid + 0.05,
-                y: -q,
-            },
-            PathCommand::LineTo {
-                x: width - mid * 0.4,
-                y: -q,
-            },
-            PathCommand::QuadTo {
-                x1: width,
-                y1: -q,
-                x: width,
-                y: 0.0,
-            },
-        ]
-    } else {
-        vec![
-            PathCommand::MoveTo { x: 0.0, y: 0.0 },
-            PathCommand::QuadTo {
-                x1: 0.0,
-                y1: q,
-                x: mid * 0.4,
-                y: q,
-            },
-            PathCommand::LineTo {
-                x: mid - 0.05,
-                y: q,
-            },
-            PathCommand::LineTo { x: mid, y: height },
-            PathCommand::LineTo {
-                x: mid + 0.05,
-                y: q,
-            },
-            PathCommand::LineTo {
-                x: width - mid * 0.4,
-                y: q,
-            },
-            PathCommand::QuadTo {
-                x1: width,
-                y1: q,
-                x: width,
-                y: 0.0,
-            },
-        ]
-    }
 }

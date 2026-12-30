@@ -1,6 +1,6 @@
 use super::font::{font_width, glyph_bytes, needs_actual_text};
 use super::{Ctx, TextRun};
-use crate::ir::{Anchor, MathPart, P, PathCmd};
+use crate::ir::{MathDraw, MathPart, P, PathCmd};
 use crate::span;
 use pdf_writer::Finish;
 use pdf_writer::{Name, Str, TextStr};
@@ -105,15 +105,13 @@ impl Ctx<'_> {
     pub(super) fn math(
         &mut self,
         pos: P,
-        anchor: Anchor,
         size: f32,
-        metrics: crate::ir::MathBox,
         parts: &crate::ir::MathLayout,
     ) -> Result<(), String> {
         if size <= 0.0 {
             return Ok(());
         }
-        let (left, _) = span(pos.x, metrics.width, anchor);
+        let left = pos.x;
         for part in parts.pixels(size) {
             match &part {
                 MathPart::Glyph {
@@ -163,7 +161,7 @@ impl Ctx<'_> {
                     dashed,
                 } => {
                     if *dashed {
-                        let dash = 3.0 * thickness;
+                        let dash = MathDraw::DASH_FACTOR * thickness;
                         if dash <= 0. || !dash.is_finite() {
                             return Err("PDF writer: invalid formula dash length".into());
                         }
@@ -174,6 +172,8 @@ impl Ctx<'_> {
                         self.alpha(1., color.a)?;
                         self.stroke_colour(*color)?;
                         self.content.set_line_width(*thickness);
+                        self.content
+                            .set_line_cap(pdf_writer::types::LineCapStyle::ButtCap);
                         self.content.set_dash_pattern([dash, dash], 0.);
                         self.content.move_to(x, y);
                         self.content.line_to(end, y);
@@ -258,7 +258,7 @@ impl Ctx<'_> {
                         }
                         self.alpha(1.0, color.a)?;
                         self.stroke_colour(*color)?;
-                        self.content.set_line_width(*width);
+                        self.stroke_state(&MathDraw::outline_stroke(*color, *width));
                         self.content.stroke();
                     }
                 }

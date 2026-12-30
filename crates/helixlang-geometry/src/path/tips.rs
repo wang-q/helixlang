@@ -4,7 +4,8 @@
 
 use crate::geom;
 use crate::ir::{
-    Arrow, Heads, MAX_TIPS, P, Rgba, Style, Tip, TipFill, TipKind, TipMode,
+    Arrow, Cap, Heads, Join, MAX_TIPS, P, Paint, Rgba, Stroke, Style, Tip, TipFill,
+    TipKind, TipMode, Tips,
 };
 use crate::units::PT;
 pub use helixlang_ir::OutlineCommand as Cmd;
@@ -1069,7 +1070,7 @@ pub struct Seat {
 /// on the page. Two readers need it: the writer draws these, and the picture's
 /// box takes their ink — a tip is a shape of its own, not a thickening of the
 /// stroke it hangs on.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Placed {
     /// Start a new piece.
     Move(P),
@@ -1087,16 +1088,12 @@ pub enum Placed {
 /// `Implies`, and the two Computer Modern `\rightarrow`s), and `fill="none"` asks for
 /// the same of any other kind.
 pub fn solid(t: &Tip) -> bool {
-    !matches!(
-        t.kind,
-        TipKind::To
-            | TipKind::Bar
-            | TipKind::Bracket
-            | TipKind::Hook
-            | TipKind::Implies
-            | TipKind::ClassicalRight
-            | TipKind::CmRight
-    ) && t.fill != TipFill::Open
+    // A spacer has no outline, but the low-level query still reports its fill.
+    if t.kind == TipKind::Space {
+        t.fill != TipFill::Open
+    } else {
+        !t.is_open()
+    }
 }
 
 /// The pen a tip's outline is drawn with, or `None` when it is filled and no
@@ -1115,6 +1112,90 @@ pub fn pen(t: &Tip, style: &Style) -> Option<f32> {
     }
 }
 
+/// One visible arrowhead in drawing coordinates, with its final paints.
+#[derive(Debug)]
+pub struct Arrowhead {
+    pub commands: Vec<Placed>,
+    pub fill: Option<Rgba>,
+    pub stroke: Option<Stroke>,
+}
+
+/// Arrowheads in paint order on an already shortened path. The end precedes
+/// the start, outermost tip first. Spacers affect placement but leave no ink.
+pub fn arrowheads(path: &geom::Path, style: &Style) -> impl Iterator<Item = Arrowhead> {
+    positions(path, style)
+        .into_iter()
+        .filter_map(move |(tip, seat)| {
+            let commands = placed(&tip, seat, style);
+            if commands.is_empty() {
+                return None;
+            }
+            // Removing the shaft does not remove its default pen colour.
+            let ink = tip
+                .ink
+                .or(style.stroke)
+                .unwrap_or_else(crate::palette::text);
+            let fill = solid(&tip).then_some(match tip.fill {
+                TipFill::Colour(c) => c,
+                TipFill::Path => match style.fill {
+                    Some(
+                        Paint::Solid(c)
+                        | Paint::Fade(c)
+                        | Paint::Pattern { color: c, .. },
+                    ) => c,
+                    // The compiler rejects gradients as a single tip colour.
+                    _ => ink,
+                },
+                TipFill::Ink | TipFill::Open => ink,
+            });
+            let stroke = pen(&tip, style).filter(|&w| w != 0.).map(|width| Stroke {
+                color: ink,
+                width,
+                cap: if tip.cap_round { Cap::Round } else { Cap::Butt },
+                join: if tip.join_round {
+                    Join::Round
+                } else {
+                    Join::Miter
+                },
+                miterlimit: style.miterlimit,
+                dash: None,
+                dashphase: 0.,
+            });
+            (fill.is_some() || stroke.is_some()).then_some(Arrowhead {
+                commands,
+                fill,
+                stroke,
+            })
+        })
+}
+
+fn positions(path: &geom::Path, style: &Style) -> Vec<(Tip, Seat)> {
+    let mut out = Vec::new();
+    if style.arrow == Arrow::No || path.closed || style.tips == Tips::Never {
+        return out;
+    }
+    let sampler = geom::PathSampler::new(path);
+    if !style.heads_drawn(sampler.total) {
+        return out;
+    }
+    let Some(ends) = sampler.arrow_ends() else {
+        return out;
+    };
+    // A path with no length gave up nothing. Its tips sit on the spot itself.
+    let (start, end) = if sampler.total > 0.0 {
+        shortening(&style.heads, style.arrow, style.width)
+    } else {
+        (0.0, 0.0)
+    };
+    if matches!(style.arrow, Arrow::End | Arrow::Both) {
+        append_seats(&mut out, &sampler, ends.end, Arrow::End, end, style);
+    }
+    if matches!(style.arrow, Arrow::Start | Arrow::Both) {
+        append_seats(&mut out, &sampler, ends.start, Arrow::Start, start, style);
+    }
+    out
+}
+
 /// Where each tip of one end of a path sits, outermost first.
 ///
 /// `end` is the path's own end, `which` says which end it is, and `cut` is how
@@ -1129,6 +1210,26 @@ pub fn seats(
     cut: f32,
     style: &Style,
 ) -> Vec<(Tip, Seat)> {
+    let mut out = Vec::new();
+    append_seats(
+        &mut out,
+        &geom::PathSampler::new(path),
+        end,
+        which,
+        cut,
+        style,
+    );
+    out
+}
+
+fn append_seats(
+    out: &mut Vec<(Tip, Seat)>,
+    sampler: &geom::PathSampler<'_>,
+    end: geom::End,
+    which: Arrow,
+    cut: f32,
+    style: &Style,
+) {
     let (tips, n) = style.heads.list(which, style.width);
     // Travel runs out of the path at the end of it and into the path at the
     // start, so the curvature read along the travel has to be turned round at
@@ -1141,16 +1242,16 @@ pub fn seats(
     let bend = if style.heads.cuts_quickly(which) {
         0.0
     } else {
-        let k = geom::curvature(path, which == Arrow::End);
+        let k = sampler.curvature(which == Arrow::End);
         if which == Arrow::End { -k } else { k }
     };
     // The path gave up its end to the tips; the tip end is that far back out
     // along the circle the path was following, not along its tangent.
     let tip_end = arc_point(end.tip, end.dir, -bend, cut);
     let tip_dir = turned(end.dir, -bend * cut);
-    let total = geom::length(path);
+    let total = sampler.total;
     let mut back = 0.0;
-    let mut out = Vec::with_capacity(n);
+    out.reserve(n);
     for tip in &tips[..n] {
         // `back` counts from the end of the path to this tip's own ink front;
         // its point sits that far back plus the ink it reaches forward. That
@@ -1169,7 +1270,7 @@ pub fn seats(
             } else {
                 left / total
             };
-            if let Some(hit) = geom::at(path, t) {
+            if let Some(hit) = sampler.at_fraction(t) {
                 let sign = if which == Arrow::End { 1.0 } else { -1.0 };
                 seat.at = hit.p;
                 seat.dir = (sign * hit.tangent.0, sign * hit.tangent.1);
@@ -1178,7 +1279,6 @@ pub fn seats(
         out.push((*tip, seat));
         back += footprint(tip, style.width) + tip.sep;
     }
-    out
 }
 
 /// One tip's outline as it is drawn, in page coordinates.
