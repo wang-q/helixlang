@@ -10,10 +10,20 @@
 单独构造图元可用 [`helixlang-ir`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/lib.rs)。
 `helixlang::ir::Item` 和 `helixlang_figure::ir::Item` 都转出同一个类型。整图另存名称、绑定和字体。
 
+`Figure::drawing()` 返回 [`Drawing`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/drawing.rs)。
+它借用整图的图元切片和字体，保留已经裁定的画框。名称、表达式绑定和分层位置留在整图中。
+手工构造视图时，图元须按绘制次序排列。画框可以大于或小于图元的绘制范围。
+
 下列简写列出 [`ir` 模块](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/src/ir/mod.rs)中的主要类型和字段，省略部分字段的类型。
 数据结构的版本约定见[接口与版本](https://github.com/wang-q/helixlang/blob/main/docs/INTEGRATIONS.md#接口与版本)。
 
 ```text
+Drawing<'a> {
+    items: &'a [Item],
+    bounds: Bounds,
+    font: &'a Font,
+}
+
 Figure {
     items: Vec<Item>,
     names: BTreeMap<String, Place>,
@@ -173,7 +183,7 @@ draw on_path("p",0.5) | circle(2, fill="accent");
 
 `Item::Path` 保存一列 `Subpath`。每支从 `start` 起笔，`ir::Seg` 只给出直段或三次段的后续点。
 在 `paths` 中，圆用四段三次曲线表示，非零圆弧按跨度绝对值等分，每段至多 90°。
-[`geom::Seg`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/src/geometry/geom/mod.rs) 还保留每段起点或圆弧参数，供测长和取点。
+[`geom::Seg`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-geometry/src/geom/mod.rs) 还保留每段起点或圆弧参数，供测长和取点。
 公式轮廓使用 `ir::MathPath`，换算到逻辑像素时使用 `ir::PathCmd`。
 
 ```text
@@ -224,7 +234,7 @@ arrow_ends(path: &Path) -> Option<Ends>
 - 直段按两点距离计算。圆弧长度为 `r × |sweep| × π / 180`，切向为
   `(−sin θ, cos θ) × sign(sweep)`，其中 θ 为当前位置的弧度。
 - 三次曲线按参数等分为 64 段，累加各段弦长，再按累计长度反求参数，代回三次式求点和导数。
-  [几何测试](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/tests/geom.rs)用 256 段的结果作对照，样例的相对误差小于 `1e-3`。
+  [几何测试](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-geometry/tests/geom.rs)用 256 段的结果作对照，样例的相对误差小于 `1e-3`。
   细长曲线的误差可能更大。
 - 一阶导数为零时，向参数增大的方向另取相距 0.01 的点。若会超过终点则向参数减小的方向取点。
   用两点间沿行进方向的直线确定切向，两点仍重合时取整段的弦方向。
@@ -242,5 +252,5 @@ arrow_ends(path: &Path) -> Option<Ends>
 
 ## 核对方法
 
-[图稿示例](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)核对中点和切向。[几何测试](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/tests/geom.rs)核对弧长、收口和零长段。
+[图稿示例](https://github.com/wang-q/helixlang/blob/main/tests/parse.rs)核对中点和切向。[几何测试](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-geometry/tests/geom.rs)核对弧长、收口和零长段。
 [公式测试](https://github.com/wang-q/helixlang/blob/main/tests/writers/math.rs)核对字盒、字形和轮廓。[直接生成图元](https://github.com/wang-q/helixlang/blob/main/examples/grouped.rs)对照两种输入的输出。

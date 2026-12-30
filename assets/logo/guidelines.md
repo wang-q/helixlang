@@ -36,7 +36,7 @@
 
 ## 4. 颜色
 
-颜色直接取自 `crates/helixlang-figure/src/palette.rs`，标志和项目图里的颜色是同一套。
+颜色直接取自 `crates/helixlang-geometry/src/palette.rs`，标志和项目图里的颜色是同一套。
 
 | 名称 | palette.rs | HEX | RGB | CMYK（近似） |
 |---|---|---|---|---|

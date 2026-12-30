@@ -8,17 +8,17 @@ pub struct Raster {
     pub(crate) clip: Option<Bounds>,
 }
 
-/// Render a region for reuse in vector documents. The figure supplies the font.
+/// Render a region for reuse in vector documents. Use the same font as the containing page.
 pub fn rasterize(
-    fig: &Figure,
+    font: &Font,
     bounds: Bounds,
     scale: u32,
     layers: &[Layer],
 ) -> Result<Raster, String> {
-    paint(fig, bounds, scale, layers, true)
+    paint(font, bounds, scale, layers, true)
 }
-pub(in crate::render) fn paint(
-    fig: &Figure,
+pub(crate) fn paint(
+    font: &Font,
     bounds: Bounds,
     scale: u32,
     layers: &[Layer],
@@ -46,7 +46,7 @@ pub(in crate::render) fn paint(
     let transform =
         Transform::from_row(sx, 0., 0., -sy, -sx * bounds.min.x, sy * bounds.max.y);
     for layer in layers {
-        layer.draw(&mut pixels, transform, fig)?;
+        layer.draw(&mut pixels, transform, font)?;
     }
     Ok(Raster::new(bounds, pixels))
 }
@@ -86,7 +86,7 @@ impl Layer<'_> {
         &self,
         pixels: &mut sk::Pixmap,
         t: Transform,
-        fig: &Figure,
+        font: &Font,
     ) -> Result<(), String> {
         match *self {
             Self::Group { opacity, layers } => {
@@ -96,7 +96,7 @@ impl Layer<'_> {
                 let mut isolated = sk::Pixmap::new(pixels.width(), pixels.height())
                     .ok_or("Invalid group dimensions")?;
                 for layer in layers {
-                    layer.draw(&mut isolated, t, fig)?;
+                    layer.draw(&mut isolated, t, font)?;
                 }
                 pixels.draw_pixmap(
                     0,
@@ -119,7 +119,7 @@ impl Layer<'_> {
                     transform: t,
                     mask: None,
                 }
-                .draw(items, &fig.font, Default::default())?;
+                .draw(items, font, Default::default())?;
             }
             Self::Raster {
                 bounds,
@@ -128,7 +128,7 @@ impl Layer<'_> {
                 rgba,
             } => {
                 Layer::Image(&Raster::from_rgba(bounds, width, height, rgba)?)
-                    .draw(pixels, t, fig)?;
+                    .draw(pixels, t, font)?;
             }
             Self::Image(r) => {
                 let [a, b, c, d, e, f] = r.matrix;

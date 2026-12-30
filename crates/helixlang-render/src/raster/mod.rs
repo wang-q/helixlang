@@ -1,7 +1,7 @@
 //! Shared pixel drawing for bitmap layers, vector exports and terminal previews.
 use super::{FADE_SOLID, ball_stops, span};
 use crate::{Font, geom, ir::*, palette, tips, tips::Placed};
-use helixlang_figure::font as fonts;
+use helixlang_ir::font as fonts;
 use tiny_skia::{self as sk, PathBuilder, Transform};
 
 mod effects;
@@ -11,7 +11,7 @@ mod scatter;
 pub use layers::{Layer, Raster, rasterize};
 pub(super) use scatter::paint as paint_scatter;
 
-use helixlang_figure::scatter::MAX_PIXELS;
+use helixlang_geometry::scatter::MAX_PIXELS;
 
 fn ink(c: Rgba) -> sk::Paint<'static> {
     let mut paint = sk::Paint::default();
@@ -439,7 +439,7 @@ impl Canvas<'_> {
                 if *size <= 0. {
                     return Ok(());
                 }
-                let font = helixlang_figure::math_font::font_face(face)
+                let font = helixlang_ir::math_font::font_face(face)
                     .ok_or_else(|| format!("PNG writer: missing math font {face}"))?;
                 self.glyph(font, *ch, *size, *color, t.pre_translate(at.x, at.y))?;
             }

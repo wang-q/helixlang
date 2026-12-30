@@ -1219,7 +1219,7 @@ draw line([0,40],[80,40], stroke="warm");
 编译时检查 `Item::Text` 中的文字。遇到 XML 1.0 不允许的字符时，报告绘制语句和字符码位。
 纯计算的字符串不受这项限制。详见[文字与数值](rendering.md#文字与数值)。
 
-读取 `Figure` 的渲染器按[绘制次序](rendering.md#绘制一幅图)处理每一层，按[基线](rendering.md#基线换算)放置文字。
+渲染器从 `Figure::drawing()` 读取[图元、画框和字体](ir.md#图形和图元)，按[绘制次序](rendering.md#绘制一幅图)处理每一层，按[基线](rendering.md#基线换算)放置文字。
 SVG 的纵坐标和元素见[写出规则](rendering.md#svg-坐标)。要从图形定位到原文，
 使用[源码位置](rendering.md#源码位置)中的行号、迭代序号和图块调用位置。
 

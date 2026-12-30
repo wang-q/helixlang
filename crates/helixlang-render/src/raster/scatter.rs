@@ -1,9 +1,9 @@
 //! Paint one scatter image at a time on vector export.
 use super::{Canvas, Raster, Transform, sk};
 use crate::{Font, ir::Markers};
-use helixlang_figure::scatter::{ClipBounds, Region, measure};
+use helixlang_geometry::scatter::{ClipBounds, Region, measure};
 
-pub(in crate::render) fn paint(
+pub(crate) fn paint(
     batch: &Markers,
     font: &Font,
     clip: ClipBounds,

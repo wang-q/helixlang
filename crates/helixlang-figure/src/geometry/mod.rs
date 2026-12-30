@@ -1,4 +1,3 @@
-//! Path geometry and shape borders.
+//! Named shape borders.
 
-pub mod geom;
 pub mod shape;

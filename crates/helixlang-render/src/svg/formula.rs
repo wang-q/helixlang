@@ -1,9 +1,7 @@
 //! SVG paths use unrounded em coordinates until the final conversion to pixels.
-use helixlang_figure::{
-    ir::{
-        MathDraw as DisplayItem, MathLayout as DisplayList, MathPath as PathCommand,
-        Rgba as Color,
-    },
+use crate::ir::{
+    MathDraw as DisplayItem, MathLayout as DisplayList, MathPath as PathCommand,
+    Rgba as Color,
     math_font::{FontId, katex_ttf_glyph_char},
 };
 use std::fmt::Write;
@@ -607,7 +605,7 @@ fn system_glyph(
             let center = (f32::from(bitmap.y) + height / 2.) / ppm;
             top += (center - axis) * em;
             out.push_str(r#"<image href="data:image/png;base64,"#);
-            helixlang_figure::base64(bitmap.data, out);
+            super::base64::base64(bitmap.data, out);
             for (name, value) in [
                 ("x", left),
                 ("y", top),

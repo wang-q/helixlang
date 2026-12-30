@@ -17,7 +17,9 @@ def dependencies(options):
     packages = [line.split() for line in tree.splitlines() if line.strip()]
     names = {p[0] for p in packages}
     expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
-    standalone = any(p in options for p in ("helixtex", "helixlang-ir", "helixlang-math"))
+    standalone = any(p in options for p in (
+        "helixtex", "helixlang-ir", "helixlang-geometry", "helixlang-math", "helixlang-render",
+    ))
     if ("helixexpr" in names) == standalone or "helixtsv" in names:
         raise SystemExit(f"Unexpected expression or TSV dependencies for {options}")
     if "test-support" in tree:
@@ -53,7 +55,8 @@ for options, cli, raster in [
         subprocess.run(["cargo", "check", "--locked", "--tests", *options], check=True)
     names = dependencies(options)
     for package, expected in [("helixlang-engine", True), ("helixlang-figure", True),
-                              ("helixlang-ir", True),
+                              ("helixlang-ir", True), ("helixlang-geometry", True),
+                              ("helixlang-render", True),
                               ("helixlang-syntax", True), ("helixlang-math", True),
                               ("helixtex", True),
                               ("clap", cli), ("terminal_size", cli), ("tiny-skia", raster),
@@ -64,13 +67,15 @@ for options, cli, raster in [
 
 writers = {"helixlang", "clap", "terminal_size", "tiny-skia", "pdf-writer", "subsetter"}
 ir = {"helixlang-ir"}
-figure = ir | {"helixlang-figure"}
+geometry = ir | {"helixlang-geometry"}
+figure = geometry | {"helixlang-figure"}
 math_syntax = {"helixtex"}
 for package, siblings in [
     ("helixlang-engine", figure | math_syntax | {"helixlang-math", "helixlang-syntax"}),
     ("helixlang-syntax", figure),
     ("helixlang-math", ir),
-    ("helixlang-figure", ir),
+    ("helixlang-figure", geometry),
+    ("helixlang-geometry", ir),
     ("helixlang-ir", set()),
     ("helixtex", set()),
 ]:
@@ -81,12 +86,25 @@ for package, siblings in [
     unexpected = names & writers
     if package != "helixlang-engine":
         unexpected.update(names & {"kurbo", "linesweeper"})
-    if package == "helixlang-ir":
-        unexpected.update(names - {package, "ttf-parser"})
+    if package in ("helixlang-ir", "helixlang-geometry"):
+        unexpected.update(names - {package, "ttf-parser"} - siblings)
     if package == "helixtex":
         unexpected.update(names - {package})
     if unexpected:
         raise SystemExit(f"Unexpected dependencies of {package}: {sorted(unexpected)}")
+
+for raster in (False, True):
+    options = ["-p", "helixlang-render"]
+    if raster:
+        options.extend(["--features", "png"])
+    subprocess.run(["cargo", "test", "--locked", *options], check=True)
+    names = dependencies(options)
+    actual = {name for name in names if name.startswith("helix")} - {"helixlang-render"}
+    if actual != geometry or names & {"clap", "terminal_size", "linesweeper"}:
+        raise SystemExit(f"Unexpected writer dependencies for {options}: {sorted(names)}")
+    for package in ["tiny-skia", "png", "unicode-width", "flate2"]:
+        if (package in names) != raster:
+            raise SystemExit(f"Unexpected raster configuration for {package} in {options}")
 
 if len(expr_versions) != 1:
     raise SystemExit(f"Native and WASM builds must share one helixexpr version: {sorted(expr_versions)}")

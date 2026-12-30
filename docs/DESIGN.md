@@ -162,17 +162,17 @@ HXS 每个系列共用一个标记。若以后需要逐行映射半径，先确�
 ## 长度单位与箭头尺寸
 
 每厘米对应 60 个逻辑像素，每英寸对应 152.4 个逻辑像素。因此 1 毫米为 6 像素，
-1 TeX 点为 `60 × 2.54 ÷ 72.27` 像素，约为 2.1088 像素。换算常量见 `crates/helixlang-figure/src/units.rs`，
+1 TeX 点为 `60 × 2.54 ÷ 72.27` 像素，约为 2.1088 像素。换算常量见 `crates/helixlang-geometry/src/units.rs`，
 图稿中的单位写法见[规范 §2.1](HELIXLANG.md#21-总体形状)。
 
-[箭头尺寸表](../crates/helixlang-figure/src/path/tips.rs)的部分常量按 96 dpi 记录，每点取 4/3 像素。
+[箭头尺寸表](../crates/helixlang-geometry/src/path/tips.rs)的部分常量按 96 dpi 记录，每点取 4/3 像素。
 构造 `Tip` 时用 `FROM_96 = PT / (4/3)` 换成逻辑像素。线宽的倍数、图稿中直接给出的长度都不乘这个系数。
 箭头尺寸与字号分别指定，改变字号不会缩放箭头。
 
 [箭头规格](spec/arrows.md)用 `tip` 构造。形状、角度和颜色等参数随表达式求值，
 `length=[0,3]` 一类相对尺寸还要等路径的线宽与双线芯宽确定后才能计算。
 [表达式宿主](../crates/helixlang-syntax/src/syntax/parse/graphic/tip.rs)检查规格和数组，
-[路径模块](../crates/helixlang-figure/src/path/tips.rs)按每条路径的样式计算 `Tip`，各写出端共用这份结果。
+[路径模块](../crates/helixlang-geometry/src/path/tips.rs)按每条路径的样式计算 `Tip`，各写出端共用这份结果。
 同一个规格可以交给多条路径，箭头专用的参数只在 `tip` 和修改它的 `with` 中有效。
 
 [路径记号](spec/arrows.md#路径上的记号)也由[表达式宿主](../crates/helixlang-syntax/src/syntax/parse/graphic/mark.rs)检查。
@@ -236,7 +236,7 @@ CeTZ 也分开计算记号的放置与路径裁短（`src/mark.typ:321–322`）
 [链尾](spec/arrows.md#链尾)遮住线帽还要向后伸，普通链尾的 `footprint` 另计自身宽度的 0.75 倍。
 手册第 220 页的三支链尾依次占 1.25、1、1 个线宽。占位的 `Space` 只提供间距，没有轮廓。
 
-[曲线箭头](../crates/helixlang-figure/src/path/tips.rs)从端点附近三个点的外接圆估计带符号曲率。
+[曲线箭头](../crates/helixlang-geometry/src/path/tips.rs)从端点附近三个点的外接圆估计带符号曲率。
 `flex` 用视觉前后沿所成弦的方向，`flex_full` 计入整个轮廓。两种 `Rightarrow` 的视觉前后沿重合，
 `flex` 不额外转动它们（`pgflibraryarrows.meta.code.tex:561,698`）。
 `bend` 把轮廓的局部横坐标换成曲率圆上的弧长，再沿法向移过局部纵坐标。
@@ -260,10 +260,10 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 
 ## 源码的分工
 
-[Cargo 工作区](design/25-drawing-ir.md)中，根包和编译包共用整图包定义的 `Figure`。
+[Cargo 工作区](design/26-drawing-view.md)中，根包和编译包共用整图包定义的 `Figure`。
 [根包](../src/lib.rs)保留 `helixlang::parse`、`helixlang::geom`、`helixlang::svg` 等公开路径。
 [编译入口](../src/compile/mod.rs)把宿主输入、求值额度和根包是否支持 PNG 传给编译包。
-命令行入口在 [`src/bin/hxs.rs`](../src/bin/hxs.rs)，图表接口和终端图表在 [`src/chart.rs`](../src/chart.rs)。
+命令行入口在 [`src/bin/hxs.rs`](../src/bin/hxs.rs)，图表接口在 [`src/chart.rs`](../src/chart.rs)，直接按数据分箱的终端图表在 [`src/render/terminal.rs`](../src/render/terminal.rs)。
 
 下面的语法目录在 [HXS 语法包](../crates/helixlang-syntax/)中，编译目录在[编译包](../crates/helixlang-engine/)中。
 `src/syntax/vars/` 将宿主输入转换为表达式值。HelixExpr 对整份图稿分词，识别字符串和注释。
@@ -300,15 +300,16 @@ TikZ 的 `double equal sign distance` 取中心距 `0.45ex`（`tikz.code.tex:233
 
 [绘制包](../crates/helixlang-ir/)定义 `Item`、样式、字体和公式指令，只依赖 `ttf-parser`。
 [整图包](../crates/helixlang-figure/)用 `Figure` 保存图元、名称、表达式绑定和画布范围。
-整图包的 `src/geometry/` 放路径几何与形状锚点。`src/path/` 计算箭头与路径记号的尺寸和位置。
-`src/ir/` 定义 `Place` 并转出绘制包的 `Tip` 等类型。`src/text/` 负责富文本并转出字体接口。
+整图包的 `src/geometry/` 放形状和锚点，`src/text/` 负责富文本并转出字体接口。
+[几何包](../crates/helixlang-geometry/)的 `src/geom/` 放路径算法，`src/path/` 计算箭头与路径记号的尺寸和位置。
 `src/bounds.rs` 只读图元和字体，供编译器和直接构图的程序量画框。`src/scatter.rs` 量裁切后的位图尺寸，
-由编译包检查累计像素数和错误位置，根包绘制时再核对实际图元。
+由编译包检查累计像素数和错误位置，写出时再核对实际图元。
 
-外部渲染器和仓库中的写出端共用[中间表示](spec/ir.md)与[渲染约定](spec/rendering.md)。
-根包的 `src/render/raster/` 绘制像素层，`src/render/png.rs` 将像素编码为 PNG，`src/render/terminal.rs` 将图形映射到字符格。
-`src/render/svg/` 处理 SVG、HTML、字形轮廓与嵌入字体。
-`src/render/pdf/` 的入口管理页面资源和图元分派，`font` 收集并嵌入字体，`text` 写文字
+[写出包](../crates/helixlang-render/)和外部渲染器共用[中间表示](spec/ir.md)与[渲染约定](spec/rendering.md)。
+根包的 [输出接口](../src/render/)借用整图中的图元和字体，连同画框组成 `Drawing`。
+写出包的 `src/raster/` 绘制像素层，`src/png.rs` 将像素编码为 PNG，`src/terminal.rs` 将图形映射到字符格。
+`src/svg/` 处理 SVG、HTML、字形轮廓与嵌入字体。
+`src/pdf/` 的入口管理页面资源和图元分派，`font` 收集并嵌入字体，`text` 写文字
 和公式，`path` 写路径与箭头，`paint` 写图案、渐变和蒙版，`validate` 检查数值。
 
 ## 路径、描边与画框
@@ -358,7 +359,7 @@ HXS 按第一条路径的段序和段内参数排列交点，同一位置只保�
 - [圆与三次段](spec/paths.md#圆与曲线)相交时，到圆心的距离平方减去半径平方是最高六次多项式。
   先用 Bernstein 形式求距离平方的导数，递归求驻点，在相邻驻点间二分。回到原曲线上量距离，
   端点和切点也要检查。每段最多有六个孤立交点。
-- [两条直段](../crates/helixlang-figure/src/geometry/geom/meet.rs)的方向向量为 r 和 s。
+- [两条直段](../crates/helixlang-geometry/src/geom/meet.rs)的方向向量为 r 和 s。
   当 `|r × s| ≤ 10⁻⁹ × max(|r|·|s|, 10⁻⁹)` 时按平行处理。
   其余情况检查两个参数是否在 `[0,1]` 内。端点容许越界 10⁻⁵，越界部分取回端点。
 - 直段与三次段求交时，把曲线代入直线方程，保留 Bernstein 形式。按导数的根切成单调区间，
@@ -457,14 +458,14 @@ HXS 先根据图稿是否给过颜色、样式或文字选项决定是否补[默
 有颜色但完全透明的图元仍参与测量。这样可以分别控制可见性和占位。
 
 箭头能伸出裁短后的描边，关闭描边时还可以[只画箭头](spec/arrows.md#只画箭头)。
-[`arrow_bounds`](../crates/helixlang-figure/src/bounds.rs) 和写出端共用 `tips::seats` 与 `tips::placed`。
-自动画框与 [PDF 渐变](../src/render/pdf/path.rs)共用[路径极值](../crates/helixlang-figure/src/geometry/geom/mod.rs)。
+[`arrow_bounds`](../crates/helixlang-geometry/src/bounds.rs) 和写出端共用 `tips::seats` 与 `tips::placed`。
+自动画框与 [PDF 渐变](../crates/helixlang-render/src/pdf/path.rs)共用[路径极值](../crates/helixlang-geometry/src/geom/mod.rs)。
 三次段按横纵坐标分别求极值，做法与 CeTZ 的 `cubic-extrema` 相同。取一维的四个控制点坐标，
 令相邻差为 `u,v,w`。导数除以 3 得 `(u−2v+w)t² + 2(v−u)t + u`。除两个端点外，还要取
 两个坐标的导数在 `(0,1)` 内的每个实根，代回曲线。固定间隔采样可能错过最高点，误差随图形放大。
 圆弧查两个端点和实际扫过的轴向极值，环形扇区分别量内外两弧。例见[画框复算](maintenance/rendering.md#几何范围与排版)。
 
-路径和箭头共用[描边范围](../crates/helixlang-figure/src/bounds/pen.rs)。先将中心路径的范围向四周各扩半个外笔宽度 `h`。
+路径和箭头共用[描边范围](../crates/helixlang-geometry/src/bounds/pen.rs)。先将中心路径的范围向四周各扩半个外笔宽度 `h`。
 斜接取相邻两段外侧平行线的交点，超过斜接上限则削平。闭合路径还要检查首尾两段的接缝。
 方形线帽沿端点切向向外延伸 `h`，再沿法向向两侧各量 `h`。虚线的端头可能落在曲线内部，
 切向随位置改变。带方形线帽的虚线按最远的角定框，四周的扩展量取 `h√2`。
@@ -489,7 +490,7 @@ HXS 的[图层和深度](spec/painting.md#图层内的次序)只影响绘制次�
 避免换一支箭头就改变整条路径的虚线节距。
 
 TikZ 的[斜接上限](spec/painting.md#端头与折角)默认为 10，SVG 默认为 4。
-[SVG 写出端](../src/render/svg/mod.rs)明确写入 `stroke-miterlimit`，避免把较尖的折角削平。
+[SVG 写出端](../crates/helixlang-render/src/svg/mod.rs)明确写入 `stroke-miterlimit`，避免把较尖的折角削平。
 
 [图案单元](spec/painting.md#图案单元)以画布原点对齐。两个形状分开填充时，交界处仍可接上同一排砖。
 [渐变](spec/painting.md#渐变)和[淡出](spec/painting.md#淡出)用各自的边界框，
@@ -518,7 +519,7 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 等宽字的步进、上伸和下伸固定为 0.600、0.935、0.265 em。
 
 换行和锚点使用前进宽度。斜体的起笔、收笔和某些字母的下伸会越过字盒。
-[量绘制范围](../crates/helixlang-figure/src/bounds.rs)时还要合并这些字形的轮廓范围，文字仍绕排版时的中心旋转。
+[量绘制范围](../crates/helixlang-geometry/src/bounds.rs)时还要合并这些字形的轮廓范围，文字仍绕排版时的中心旋转。
 内置可变字体的默认字重与浏览器常规字重不同，累积到十几位数字时，最左端的负号会越过纸边。
 [可选择的 SVG 文字](spec/rendering.md#文字与字体)用 `textLength` 指定排版宽度，浏览器只分配间隙。
 这样 `width()`、断行与各写出端的布局仍共用文件度量。单字和替代字体的轮廓仍取决于查看器。
@@ -703,7 +704,7 @@ PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一
 三次曲线按[相邻割线](#折线插值与区间厚度)限制切线斜率。
 `ref/cetz-0.5.3/CHANGES.md` 第 149–150、184–185 行记载绘图库已移到包外，
 第 253 行记载标记尺寸与画布缩放分开。组缩放改变数据框的宽高，散点与图例共用
-`crates/helixlang-figure/src/path/mark.rs` 的轮廓，按输出像素画。
+`crates/helixlang-geometry/src/path/mark.rs` 的轮廓，按输出像素画。
 
 ### 折线插值与区间厚度
 
@@ -768,7 +769,7 @@ D(t) = d₀(1−t)³ + 3d₁(1−t)²t + 3d₂(1−t)t² + d₃t³
 虚线按截去的弧长分别计算相位，分段绘制。半透明虚线的各段共用一个[透明度组](../crates/helixlang-engine/src/compile/emit/groups.rs)，
 避免重合处颜色变深。交点和虚线的核对见[局部放大](maintenance/data-graphics.md#局部放大的交点)。
 
-独立散点保留整批中心和原行序。[写出时](../src/render/mod.rs)把各层裁切范围的外接矩形取交集，按标记的外沿排除不可能着色的点。
+独立散点保留整批中心和原行序。[写出时](../crates/helixlang-render/src/lib.rs)把各层裁切范围的外接矩形取交集，按标记的外沿排除不可能着色的点。
 旋转后的外接矩形可能多保留一些点，最后仍按原轮廓裁切。若只看圆心，[画框边缘](maintenance/large-data-graphics.md#百万行局部放大)会少一部分笔画。
 
 ### 组图中的范围和排版
@@ -954,7 +955,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 [`svg` 构造函数](spec/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `crates/helixlang-syntax/src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
 
-[原生 PDF 写出端](../src/render/pdf/mod.rs)直接读 `Figure`。`pdf-writer` 负责对象、内容流和交叉引用表。
+[原生 PDF 写出端](../crates/helixlang-render/src/pdf/mod.rs)直接读 `Drawing`。`pdf-writer` 负责对象、内容流和交叉引用表。
 各格式共用布局、取点和裁短的结果。写出复合路径时保留各子路径的起点。
 若直接使用测量弧长的折线，两个独立子路径之间就会多出一条直线。页面、文字和路径的对应关系见[PDF 写出](spec/rendering.md#pdf-写出)。
 
@@ -968,7 +969,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 PDF 的平铺图案在默认用户空间中定位，要把页面变换写入图案矩阵，否则间隔 6.326 个逻辑像素的圆点
 会按 6.326 点排列。设置[软蒙版](spec/rendering.md#pdf-透明度与位图)时页面变换已经生效，
 再乘一次会使蒙版偏移。对应的坐标系见 [ISO 32000-2 §11.6.5.1](https://ia601607.us.archive.org/2/items/iso-32000-2-2020-sponsored/ISO_32000-2-2020_sponsored.pdf#71#163#71)
-与[图案和蒙版的写出](../src/render/pdf/paint.rs)。
+与[图案和蒙版的写出](../crates/helixlang-render/src/pdf/paint.rs)。
 
 同一图形状态只能有一张软蒙版。填充和整个图元都需要渐隐时，先在隔离的 RGB 透明组内绘制带蒙版的填充，
 调用该组时再应用整项的蒙版。两层不透明度相乘。退出组后恢复图形状态，同时清除不透明度和蒙版缓存，
@@ -979,7 +980,7 @@ PDF 的平铺图案在默认用户空间中定位，要把页面变换写入图�
 
 ### PNG 与混合输出
 
-[光栅化模块](../src/render/raster/mod.rs)把 `Figure` 的图元直接画到 tiny-skia 的透明画布。
+[光栅化模块](../crates/helixlang-render/src/raster/mod.rs)把 `Drawing` 的图元直接画到 tiny-skia 的透明画布。
 图案按逻辑坐标平铺，球面着色和阴影与 SVG、PDF 共用色标。渐隐蒙版作用于整个图元，
 填充、描边和箭头一起淡出。渐隐和独立透明组需要额外的像素缓冲区。
 已有 SVG 可以交给 resvg，教程预览用 `tools/svg2png.py` 调用浏览器。
@@ -994,13 +995,13 @@ SVG 内嵌 Base64 PNG，PDF 写 RGB 图像，按需附上[灰度软蒙版](spec/
 有裁切时，先把每个标记的外接矩形与裁切范围求交，再合并剩余的矩形。
 若先合并，远在视窗左下方和右上方的两个点就会让位图占满整个视窗。
 
-Rust 调用方可以把同一批标记放进另一个裁切组。[写出端](../src/render/raster/scatter.rs)按当前裁切范围重新量取画布，
+Rust 调用方可以把同一批标记放进另一个裁切组。[写出端](../crates/helixlang-render/src/raster/scatter.rs)按当前裁切范围重新量取画布，
 一次绘制一批，无需重新求值图稿。外接矩形只限制分配范围，实际裁切路径与组透明度仍由外层应用一次。
 PNG 与终端继续读取原始标记。
 
 ### 终端字符绘图
 
-[预览器](../src/render/terminal.rs)沿用已有图稿的布局。水平、垂直线段在每格记录四个方向的连接，
+[预览器](../crates/helixlang-render/src/terminal.rs)沿用已有图稿的布局。水平、垂直线段在每格记录四个方向的连接，
 遇到分叉时再选线框字符。点阵模式复用 PNG 的绘制过程，先合成几何图元，再按每格八个点的透明度选字符。
 与画框重合的首个纯白或默认底色矩形满足[整页背景条件](spec/output.md#终端预览)时不填点阵。文字单独按显示宽度占格，纵轴题名沿阅读方向每行排一个正立字符。
 [终端测试](../tests/terminal.rs)用 `((A,B),(C,D));` 核对叶名和分叉，

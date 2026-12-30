@@ -2,13 +2,13 @@
 
 [规范目录](README.md) · [中间表示](ir.md) · [输出与字体](output.md) · [SVG 路径数据](paths.md#svg-路径数据)
 
-写出端和外部渲染器都读取 `Figure`。编译器已经完成坐标变换、布局和锚点换算。
+根包将 `Figure` 借给写出端，写出端读取[绘制视图](ir.md#图形和图元) `Drawing`。编译器已经完成坐标变换、布局和锚点换算。
 本章规定图元怎样写成 [SVG](#svg-坐标) 和 [PDF](#pdf-写出)，以及如何从图元定位到图稿原文。
 
 ## 绘制一幅图
 
-1. 用 `Figure::size()` 取得画框宽高，用 `bounds` 定位画框。各格式的原点与物理尺寸见[画框与单位](output.md#画框与单位)。
-2. 按 `items` 的顺序绘制。分层读取时用 `Figure::layers()`，各层在渲染器中的深度由调用方指定，
+1. 用 `Drawing::size()` 取得画框宽高，用 `bounds` 定位画框。各格式的原点与物理尺寸见[画框与单位](output.md#画框与单位)。
+2. 按 `items` 的顺序绘制。宿主分层读取时用 `Figure::layers()`，各层在渲染器中的深度由调用方指定，
    同层保留[编译后的次序](painting.md#图层内的次序)。
    遇到 `Item::Markers` 时按批内次序逐个绘制。重合的半透明标记每次都参与混合。裁切组内的批次可跳过确定落在框外的标记，中心在框外而描边进入框内的标记仍绘制。原始中心和顺序见[数值散点的图元](../INTEGRATIONS.md#数值散点的图元)。
 3. `Item::Clip` 在指定窗口内绘制子图元。`Item::Opacity` 将子图元画在同一层，
@@ -150,7 +150,7 @@ SVG 会裁去伸出[单元](painting.md#图案单元)的部分。`dots` 和 `bri
 
 ### PDF 字体与文字
 
-字体配置相同的页面共用[字体子集](../../src/render/pdf/font.rs)，按字族和切面分别收集字形。
+字体配置相同的页面共用[字体子集](../../crates/helixlang-render/src/pdf/font.rs)，按字族和切面分别收集字形。
 写出端跳过空文字和字号不大于零的文字或公式，公式内部也跳过字号不大于零的单个字形。
 其余字形缺失时按[缺字规则](output.md#pdf-与-png)报错。等宽正文用 Courier 系列，步进为字号的 0.6 倍。
 
@@ -164,13 +164,13 @@ TTC 取第 0 个字面。嵌入的 Type 0 字体使用 `Identity-H`，字符编�
 | TrueType | `CIDFontType2` | `FontFile2` 内的字体子集 | `Identity` |
 | CFF | `CIDFontType0` | `FontFile3` 内的 `CIDFontType0C`，只取 OpenType 容器中的 `CFF ` 表 | 省略 |
 
-[文字位置](../../src/render/pdf/text.rs)按原字体度量求出，`Tm` 绕字盒中心旋转，转角与 IR 同向。
+[文字位置](../../crates/helixlang-render/src/pdf/text.rs)按原字体度量求出，`Tm` 绕字盒中心旋转，转角与 IR 同向。
 指定 `text_length` 时，多字片段的 `Tc` 取 `(目标宽 − 自然宽) / (字数 − 1)`，按目标宽度定位。
 单字保留自然宽度。写完这段文字后将字距归零。
 
 ### PDF 路径与填充
 
-[路径写出](../../src/render/pdf/path.rs)为每条子路径分别写 `m`，直段写 `l`，三次段写 `c`，
+[路径写出](../../crates/helixlang-render/src/pdf/path.rs)为每条子路径分别写 `m`，直段写 `l`，三次段写 `c`，
 圆弧用 `geom::arc_cubics` 转为三次段。只有闭合子路径写 `h`。整条路径按同一规则填充，
 裁切按非零或偶奇规则选 `W` 或 `W*`。双线先画外层再画内层，箭头与 SVG 共用放置后的轮廓。
 

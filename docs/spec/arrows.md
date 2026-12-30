@@ -531,7 +531,7 @@ draw on_path("s",1) | circle(2, fill="accent");
 `geom::head_len` 和 `geom::ARROW_HEAD_HALF` 只给[默认三角形](#默认箭头与具名箭头)的比例。
 `TipFill::Path` 保留取用路径填充色的要求，写出时按[笔色与填充](#笔色与填充)求色。
 
-[`tips::outline`](../../crates/helixlang-figure/src/path/tips.rs) 在局部坐标系内给出轮廓，原点在箭头前端，横轴指向路径外，纵轴朝左。
+[`tips::outline`](../../crates/helixlang-geometry/src/path/tips.rs) 在局部坐标系内给出轮廓，原点在箭头前端，横轴指向路径外，纵轴朝左。
 [`Tip::lead`](../../crates/helixlang-ir/src/tips.rs) 量出笔画在轮廓顶点前伸出的距离，`Tip::shorten` 给出描边从原端点退回的总距离。
 每端只裁一次，再按[叠放与停靠](#叠放与停靠)和[曲线上的方向](#曲线上的方向)放置各支箭头。
 SVG、PDF 与 PNG 复用 `tips::seats` 和 `tips::placed` 得到的几何数据。

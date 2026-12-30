@@ -15,7 +15,7 @@ def notices():
     ))
     syntax, = (Path(p["manifest_path"]).parent for p in metadata["packages"] if p["name"] == "helixtex")
     paths = [
-        ROOT / "NOTICE", ir / "NOTICE", math / "NOTICE",
+        ROOT / "crates/helixlang-render/NOTICE", ir / "NOTICE", math / "NOTICE",
         syntax / "NOTICE", math / "LICENSE-RaTeX",
         math / "LICENSE-KaTeX", syntax / "LICENSE-Unicode",
         ir / "fonts/FONT_NOTICE.txt", ir / "fonts/OFL.txt",

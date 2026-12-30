@@ -32,7 +32,7 @@ engine 负责把 TeX 解析树转换为排版节点，math 只接收节点。直
 | 调整 SVG 数字格式或缺字回退 | SVG 写出端 | 排版不需要知道 XML 转义、系统字体搜索和位图编码 |
 | 让化学式直接产生上下标 | 化学式编译代码构造排版输入 | math 能接受无 TeX 源码的节点，写出端不要求再提供 TeX |
 
-最后两行是目标。当时的 [SVG 实现](../../src/render/svg/formula.rs)仍负责缺字回退，
+最后两行是目标。当时的 [SVG 实现](../../crates/helixlang-render/src/svg/formula.rs)仍负责缺字回退，
 [`chem` 的现有实现](22-native-math.md)仍生成公式字符串。将来即使能直接构造排版节点，
 只要整图 SVG 还依赖 TeX 原文，化学式就无法在所有输出格式上绕过 TeX。
 因此应当先验证无原文的公式能否写出，再决定要不要移动解析入口。
@@ -114,10 +114,10 @@ B 和 D 将 [math.rs](../../crates/helixlang-engine/src/math.rs) 的非测试部
 [直接构造分式](../../crates/helixlang-math/src/tests.rs)仍可绕开字符串解析，但编译 B 和 D 的 math 都会构建 HelixTeX。
 
 C 和 D 将 [P](../../crates/helixlang-ir/src/geometry.rs)、[Rgba、mix 和 Anchor](../../crates/helixlang-ir/src/style.rs)、
-[公式图元及其方法](../../crates/helixlang-ir/src/math.rs)和 [Base64](../../crates/helixlang-figure/src/base64.rs)
+[公式图元及其方法](../../crates/helixlang-ir/src/math.rs)和 [Base64](../../crates/helixlang-render/src/svg/base64.rs)
 移到 core。figure 和 math 都依赖 core，figure 保留原路径的转出。字体、普通路径、形状、`Item` 和 `Figure` 留在 figure。
 为让原来的调用跨包通过，副本将 `P::is_finite` 和 `MathPart::geometry_is_finite` 改为公开方法。
-Base64 是 [SVG 位图回退](../../src/render/svg/formula.rs)用到的最后一处辅助函数。若将来移走 SVG 写出逻辑，
+Base64 是 [SVG 位图回退](../../crates/helixlang-render/src/svg/formula.rs)用到的最后一处辅助函数。若将来移走 SVG 写出逻辑，
 需重新检查它的归属。这里只试构建边界，未给第六个包配置发布流程。
 
 ### 依赖图和重新编译的范围
@@ -199,7 +199,7 @@ B、C、D 的原生工作区测试各通过 2,761 项，忽略 11 项。C、D �
 
 另取一份 A，保持两条原入口作为对照。将 `typeset` 中遍历绘制列表的部分提成接受
 `&DisplayList` 和字号的函数。试验入口只调用一次 `formula`、`box_of` 和 `to_display_list`，
-然后把同一份列表分别传给部件转换和 [`svg::fragment`](../../src/render/svg/formula.rs)。
+然后把同一份列表分别传给部件转换和 [`svg::fragment`](../../crates/helixlang-render/src/svg/formula.rs)。
 保留两个原入口各自的上升量算法。部件使用列表高度，SVG 使用根盒高度。
 [展平过程](../../crates/helixlang-math/src/to_display.rs)会为某些接近零高度的盒子扩展可见范围。
 
@@ -224,8 +224,8 @@ B、C、D 的原生工作区测试各通过 2,761 项，忽略 11 项。C、D �
 两次实验所用语料不同。这里比较文本，没有把这些变化解释为同等数量的可见像素差异。
 
 同时要两种结果时，可以只排一次。把这个做法用于整张图还缺一步。
-[SVG 写出端](../../src/render/svg/mod.rs)读取当前的公式原文、颜色、样式和字号，
-[PDF](../../src/render/pdf/text.rs) 与 [PNG 的光栅化模块](../../src/render/raster/mod.rs) 读取部件。
+[SVG 写出端](../../crates/helixlang-render/src/svg/mod.rs)读取当前的公式原文、颜色、样式和字号，
+[PDF](../../crates/helixlang-render/src/pdf/text.rs) 与 [PNG 的光栅化模块](../../crates/helixlang-render/src/raster/mod.rs) 读取部件。
 [现有测试](../../tests/svg.rs)会在编译后修改原文，或者给公式和部件设置不同颜色。
 若直接保存首次生成的 SVG，修改后的原文和颜色会被忽略，单独生成 PDF 时也会多做一次 SVG 序列化。
 本实验没有在图元上加缓存，也没有测量保留两份绘制数据的内存开销。
@@ -247,7 +247,7 @@ let svg = formula.fragment(18.);
 ```
 
 [部件转换](../../crates/helixlang-ir/src/formula.rs)以列表高度为基线，纵坐标向上。
-[SVG 片段](../../src/render/svg/formula.rs)保留根盒上升量，纵坐标向下。
+[SVG 片段](../../crates/helixlang-render/src/svg/formula.rs)保留根盒上升量，纵坐标向下。
 例如把 `x` 的高度和深度都压成零，根盒的上升量为零，可见字形仍有高度。
 [零高度回归测试](../../tests/svg.rs)分别检查这两个量。
 

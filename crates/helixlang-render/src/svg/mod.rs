@@ -6,27 +6,28 @@
 //! only needs the path geometry of things we generate.
 
 use super::{FADE_SOLID, ball_stops, span};
-use helixlang_figure::font as fonts;
+use helixlang_ir::font as fonts;
+mod base64;
 mod embed;
 mod outline;
 mod subset;
 
 /// Embed only the TrueType glyphs used by selectable text.
-pub fn to_svg_with_subsets(fig: &Figure) -> Result<String, String> {
+pub fn to_svg_with_subsets(fig: Drawing<'_>) -> Result<String, String> {
     let mut fonts = embed::Fonts::default();
     fonts.subsets = Some(Vec::new());
     write_svg(fig, None, TextMode::Embed(fonts))
 }
 
 /// Wrap an SVG with embedded TrueType subsets in an HTML page.
-pub fn to_html_with_subsets(fig: &Figure, title: &str) -> Result<String, String> {
+pub fn to_html_with_subsets(fig: Drawing<'_>, title: &str) -> Result<String, String> {
     html(title, to_svg_with_subsets(fig)?)
 }
 
 use crate::font::{Cut, Face, Font};
 use crate::geom;
 use crate::ir::{
-    Anchor, Arrow, Bounds, Cap, Fading, Figure, FillRule, Item, Join, P, Paint, Rgba,
+    Anchor, Arrow, Bounds, Cap, Drawing, Fading, FillRule, Item, Join, P, Paint, Rgba,
     Seg, Style, Tile, Tip, TipFill, TipKind,
 };
 mod formula;
@@ -67,7 +68,10 @@ pub struct SvgOptions {
 }
 
 /// Writes an SVG, returning an error if a requested outline is unavailable.
-pub fn to_svg_with_options(fig: &Figure, options: SvgOptions) -> Result<String, String> {
+pub fn to_svg_with_options(
+    fig: Drawing<'_>,
+    options: SvgOptions,
+) -> Result<String, String> {
     let mode = if options.outline_text {
         TextMode::Outline(Default::default())
     } else {
@@ -77,7 +81,7 @@ pub fn to_svg_with_options(fig: &Figure, options: SvgOptions) -> Result<String, 
 }
 
 /// Writes selectable SVG text with each used TTF or OTF file embedded in full.
-pub fn to_svg_with_fonts(fig: &Figure) -> Result<String, String> {
+pub fn to_svg_with_fonts(fig: Drawing<'_>) -> Result<String, String> {
     write_svg(fig, None, TextMode::Embed(Default::default()))
 }
 
@@ -89,7 +93,7 @@ enum TextMode {
 
 #[derive(Default, Clone, Copy)]
 struct Scope<'a> {
-    children: Option<&'a [helixlang_figure::ir::SourceOrigin]>,
+    children: Option<&'a [helixlang_ir::SourceOrigin]>,
     clip: super::ClipBounds,
 }
 
@@ -114,7 +118,7 @@ pub(crate) fn glyph(
 ///
 /// # Panics
 /// Panics on invalid XML text. Use [`to_svg_with_options`] for unchecked IR.
-pub fn to_svg(fig: &Figure) -> String {
+pub fn to_svg(fig: Drawing<'_>) -> String {
     write_svg(fig, None, TextMode::System).expect("expected XML-compatible drawing text")
 }
 
@@ -152,23 +156,20 @@ pub fn with_alt(mut document: String, alt: &str) -> Result<String, String> {
 /// origin must have one child per item inside that clip. The ordinary
 /// [`to_svg`] output remains unchanged and carries no source attributes.
 pub fn to_svg_with_source_map(
-    fig: &Figure,
-    origins: &[helixlang_figure::ir::SourceOrigin],
+    fig: Drawing<'_>,
+    origins: &[helixlang_ir::SourceOrigin],
 ) -> Result<String, &'static str> {
     if origins.len() != fig.items.len() {
         return Err("source map length must match the figure item count");
     }
-    if !source_map_matches(&fig.items, origins) {
+    if !source_map_matches(fig.items, origins) {
         return Err("source map must match the items inside each clip");
     }
     write_svg(fig, Some(origins), TextMode::System)
         .map_err(|_| "invalid XML character in SVG text")
 }
 
-fn source_map_matches(
-    items: &[Item],
-    origins: &[helixlang_figure::ir::SourceOrigin],
-) -> bool {
+fn source_map_matches(items: &[Item], origins: &[helixlang_ir::SourceOrigin]) -> bool {
     items.len() == origins.len()
         && items.iter().zip(origins).all(|(item, origin)| match item {
             Item::Opacity { items, .. } | Item::Clip { items, .. } => {
@@ -178,7 +179,7 @@ fn source_map_matches(
         })
 }
 
-fn write_origin_group(out: &mut String, origin: &helixlang_figure::ir::SourceOrigin) {
+fn write_origin_group(out: &mut String, origin: &helixlang_ir::SourceOrigin) {
     out.push_str(&format!("<g data-hxs-line=\"{}\"", origin.line));
     if let Some(copy) = origin.each_copy {
         out.push_str(&format!(" data-hxs-each-copy=\"{copy}\""));
@@ -195,7 +196,7 @@ fn write_origin_group(out: &mut String, origin: &helixlang_figure::ir::SourceOri
 /// Keep the viewBox in logical units and express the viewport in millimetres.
 #[cfg(feature = "png")]
 pub fn to_print_svg(
-    fig: &Figure,
+    fig: Drawing<'_>,
     images: &[(usize, &super::raster::Raster)],
 ) -> Result<String, String> {
     print_svg(fig, images, TextMode::System)
@@ -204,7 +205,7 @@ pub fn to_print_svg(
 /// Print physical dimensions and embed the glyphs used by selectable labels.
 #[cfg(feature = "png")]
 pub fn to_print_svg_with_subsets(
-    fig: &Figure,
+    fig: Drawing<'_>,
     images: &[(usize, &super::raster::Raster)],
 ) -> Result<String, String> {
     let mut fonts = embed::Fonts::default();
@@ -213,7 +214,7 @@ pub fn to_print_svg_with_subsets(
 }
 #[cfg(feature = "png")]
 fn print_svg(
-    fig: &Figure,
+    fig: Drawing<'_>,
     images: &[(usize, &super::raster::Raster)],
     mode: TextMode,
 ) -> Result<String, String> {
@@ -245,21 +246,21 @@ fn write_image(out: &mut String, r: &super::raster::Raster) -> Result<(), String
     let bounds = r.bounds;
     let (w, h) = bounds.size();
     out.push_str(&format!(r#"<image transform="matrix({a} {b} {c} {d} {e} {f})" image-rendering="{sampling}" preserveAspectRatio="none" x="{}" y="{}" width="{w}" height="{h}" href="data:image/png;base64,"#,bounds.min.x,-bounds.max.y));
-    embed::base64(&r.pixels.encode_png().map_err(|e| e.to_string())?, out);
+    base64::base64(&r.pixels.encode_png().map_err(|e| e.to_string())?, out);
     out.push_str("\"/>\n");
     Ok(())
 }
 
 fn write_svg(
-    fig: &Figure,
-    origins: Option<&[helixlang_figure::ir::SourceOrigin]>,
+    fig: Drawing<'_>,
+    origins: Option<&[helixlang_ir::SourceOrigin]>,
     mode: TextMode,
 ) -> Result<String, String> {
     write_document(fig, origins, mode, false, |_, _| Ok(()))
 }
 fn write_document(
-    fig: &Figure,
-    origins: Option<&[helixlang_figure::ir::SourceOrigin]>,
+    fig: Drawing<'_>,
+    origins: Option<&[helixlang_ir::SourceOrigin]>,
     mut mode: TextMode,
     print: bool,
     mut insert: impl FnMut(usize, &mut String) -> Result<(), String>,
@@ -300,7 +301,7 @@ fn write_document(
                     children: Some(&origin.children),
                     ..Default::default()
                 },
-                &fig.font,
+                fig.font,
                 &mut defs,
                 &mut mode,
             )?;
@@ -310,7 +311,7 @@ fn write_document(
                 &mut out,
                 item,
                 Scope::default(),
-                &fig.font,
+                fig.font,
                 &mut defs,
                 &mut mode,
             )?;
@@ -323,7 +324,7 @@ fn write_document(
     // shades existed keeps its bytes.
     match mode {
         TextMode::Outline(cache) => defs.push_str(&cache.defs),
-        TextMode::Embed(fonts) => fonts.write(&fig.font, &mut defs)?,
+        TextMode::Embed(fonts) => fonts.write(fig.font, &mut defs)?,
         TextMode::System => {}
     }
     if !defs.is_empty() {
@@ -340,14 +341,14 @@ fn write_document(
 /// # Panics
 /// Panics on invalid XML text in the figure or title. Use [`to_html_with_options`]
 /// to receive a diagnostic.
-pub fn to_html(fig: &Figure, title: &str) -> String {
+pub fn to_html(fig: Drawing<'_>, title: &str) -> String {
     to_html_with_options(fig, title, SvgOptions::default())
         .expect("expected XML-compatible drawing text")
 }
 
 /// Writes an HTML page using the given SVG options.
 pub fn to_html_with_options(
-    fig: &Figure,
+    fig: Drawing<'_>,
     title: &str,
     options: SvgOptions,
 ) -> Result<String, String> {
@@ -355,7 +356,7 @@ pub fn to_html_with_options(
 }
 
 /// Writes an HTML page with the same full font files as [`to_svg_with_fonts`].
-pub fn to_html_with_fonts(fig: &Figure, title: &str) -> Result<String, String> {
+pub fn to_html_with_fonts(fig: Drawing<'_>, title: &str) -> Result<String, String> {
     html(title, to_svg_with_fonts(fig)?)
 }
 

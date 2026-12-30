@@ -3,9 +3,9 @@ use super::{Ctx, GState, components, rect_of};
 use crate::geom;
 use crate::ir::Bounds as ItemBounds;
 use crate::ir::{Fading, P, Paint, Rgba, Style, Tile};
-use crate::render::{FADE_SOLID, ball_stops};
 use crate::units::MM;
 use crate::units::PT as TEX_PT;
+use crate::{FADE_SOLID, ball_stops};
 use pdf_writer::Finish;
 use pdf_writer::types::{
     FunctionShadingType, LineCapStyle, MaskType, PaintType, TilingType,
@@ -121,7 +121,7 @@ impl Ctx<'_> {
                 );
                 let (width, height) =
                     (bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y);
-                // The same axis `src/render/svg/mod.rs`'s `shade_line` builds: zero runs
+                // The same axis `src/svg/mod.rs`'s `shade_line` builds: zero runs
                 // from the top edge `top` is at to the bottom edge `bottom`
                 // is at, and a slope reaches out to two opposite corners.
                 let start = P::new(cx - reach * sin * width, cy + reach * cos * height);

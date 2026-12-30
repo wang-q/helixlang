@@ -2,6 +2,8 @@
 //! Each formula carries its own local geometry in em. A consumer can traverse
 //! items without a compiler, expression evaluator or typesetting engine.
 
+mod drawing;
+pub use drawing::{Drawing, check_text};
 pub mod font;
 mod marker;
 mod math_alpha;

@@ -1,6 +1,6 @@
 //! Shared glyph paths in font units, with SVG's downward y axis.
-use crate::{Cut, Face, Font, ir::Item, render::span, svg::fmt};
-use helixlang_figure::font as fonts;
+use crate::{Cut, Face, Font, ir::Item, span, svg::fmt};
+use helixlang_ir::font as fonts;
 use std::{collections::HashMap, fmt::Write};
 use ttf_parser::OutlineBuilder;
 

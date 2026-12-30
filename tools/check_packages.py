@@ -15,8 +15,8 @@ def check_contents(packages):
     for name, path in packages.items():
         if (path / "LICENSE").read_bytes() != license_text:
             raise SystemExit(f"Incorrect license in {name}")
-    for name in ["helixlang", "helixlang-math", "helixlang-ir"]:
-        source = ROOT if name == "helixlang" else ROOT / "crates" / name
+    for name in ["helixlang-render", "helixlang-math", "helixlang-ir"]:
+        source = ROOT / "crates" / name
         files = ["LICENSE-KaTeX", "LICENSE-RaTeX", "NOTICE"]
         if name == "helixlang-ir":
             files.extend(["fonts/OFL.txt", "fonts/FONT_NOTICE.txt"])

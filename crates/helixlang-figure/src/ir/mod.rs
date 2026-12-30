@@ -50,6 +50,15 @@ impl Default for Figure {
 }
 
 impl Figure {
+    /// Borrow the resolved page without names, layer breaks or bindings.
+    pub fn drawing(&self) -> Drawing<'_> {
+        Drawing {
+            items: &self.items,
+            bounds: self.bounds,
+            font: &self.font,
+        }
+    }
+
     /// Wide and tall the figure is, in logical pixels.
     pub fn size(&self) -> (f32, f32) {
         self.bounds.size()
@@ -99,17 +108,4 @@ impl Place {
             Place::Shape(s) => s.center,
         }
     }
-}
-
-/// Drawing text must be representable in XML 1.0, including host-supplied labels.
-pub fn check_text(text: &str) -> Result<(), String> {
-    if let Some(ch) = text.chars().find(|&ch| {
-        !matches!(ch, '\t' | '\n' | '\r' | ' '..='\u{fffd}' | '\u{10000}'..='\u{10ffff}')
-    }) {
-        return Err(format!(
-            "Drawing text cannot contain U+{:04X} (invalid XML character)",
-            ch as u32
-        ));
-    }
-    Ok(())
 }

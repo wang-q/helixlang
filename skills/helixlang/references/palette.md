@@ -1,6 +1,6 @@
 # 调色板（28 个名字）
 
-颜色名取自 `crates/helixlang-figure/src/palette.rs`，传入选项时要加引号，如 `fill="neutral"`。
+颜色名取自 `crates/helixlang-geometry/src/palette.rs`，传入选项时要加引号，如 `fill="neutral"`。
 
 | 名字 | hex | alpha | 说明 |
 | --- | --- | --- | --- |

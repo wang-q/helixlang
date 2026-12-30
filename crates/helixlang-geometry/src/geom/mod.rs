@@ -5,9 +5,7 @@
 //! writers, and any other IR consumer, can use these points and directions
 //! instead of interpreting arcs and curves themselves.
 //!
-//! Everything is in source coordinates — y up, like the IR. A consumer that
-//! flips the axis does so at its own output boundary (`render/svg/mod.rs` for SVG);
-//! nothing here knows about the flip.
+//! All coordinates use the y-up IR convention. Writers handle any axis flip.
 
 pub mod meet;
 pub use helixlang_ir::{ARROW_HEAD_HALF, head_len};

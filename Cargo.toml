@@ -25,23 +25,20 @@ exclude = [
 default = ["cli"]
 # The `hxs` binary and its argument parser. Library builds can enable PNG alone.
 cli = ["dep:terminal_size", "dep:clap", "png"]
-png = ["dep:unicode-width", "dep:tiny-skia", "dep:flate2"]
+png = ["dep:unicode-width", "helixlang-render/png"]
 
 [dependencies]
-flate2 = { version = "1", optional = true }
-tiny-skia = { version = "0.12", optional = true }
-unicode-width = { version = "0.2", optional = true }
+helixlang-render.workspace = true
+unicode-width = { workspace = true, optional = true }
 terminal_size = { version = "0.4", optional = true }
 clap = { version = "4.6", features = ["derive"], optional = true }
 helixlang-engine.workspace = true
 helixlang-figure.workspace = true
 helixexpr.workspace = true
-ttf-parser.workspace = true
-pdf-writer = "0.15"
-# Web fonts need a static instance at the requested weight.
-subsetter = { version = "0.2", features = ["variable-fonts"] }
 
 [dev-dependencies]
+tiny-skia.workspace = true
+ttf-parser.workspace = true
 # The cross-format tests use the compiler's actual registry and sample programs.
 helixlang-engine = { workspace = true, features = ["test-support"] }
 
@@ -59,8 +56,8 @@ name = "scatter_tsv"
 required-features = ["png"]
 
 [workspace]
-members = ["crates/helixlang-ir", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
-default-members = [".", "crates/helixlang-ir", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
+members = ["crates/helixlang-ir", "crates/helixlang-geometry", "crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
+default-members = [".", "crates/helixlang-ir", "crates/helixlang-geometry", "crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
 exclude = ["tools/svg-pdf", "skills/helixlang/maintain/wasm"]
 resolver = "3"
 
@@ -79,6 +76,10 @@ helixtex = "0.1.0"
 helixlang-engine = { path = "crates/helixlang-engine", version = "=0.4.1" }
 helixlang-ir = { path = "crates/helixlang-ir", version = "=0.4.1" }
 helixlang-figure = { path = "crates/helixlang-figure", version = "=0.4.1" }
+helixlang-geometry = { path = "crates/helixlang-geometry", version = "=0.4.1" }
+helixlang-render = { path = "crates/helixlang-render", version = "=0.4.1" }
+tiny-skia = "0.12"
+unicode-width = "0.2"
 # HXS parses drawing statements and delegates expressions to HelixExpr.
 helixexpr = { version = "0.2.3", default-features = false, features = ["probability"] }
 # A face's own tables (`head`, `hhea`, `cmap`, `hmtx`) so text can be measured

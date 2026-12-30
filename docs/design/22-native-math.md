@@ -48,10 +48,10 @@ HelixTeX 已独立建库，只用标准库，`parse` 返回 `Vec<ParseNode>` 或
 - [编译入口](../../crates/helixlang-engine/src/compile/emit/math.rs)和[混排](../../crates/helixlang-engine/src/compile/layout/)用 `typeset`。
   `metrics` 给出宽度、基线上方和下方的距离。`parts` 以左端基线为原点，纵坐标向上，单位为逻辑像素。
   核对单独公式、`row`、图形标签和记号的锚点、旋转、透明度、占位和边界。
-- [SVG](../../src/render/svg/mod.rs)按 `Item::Math.latex` 重新调用 `fragment`，HTML 沿用 SVG。
+- [SVG](../../crates/helixlang-render/src/svg/mod.rs)按 `Item::Math.latex` 重新调用 `fragment`，HTML 沿用 SVG。
   保留四个 `view_box` 数值、基线和片段正文。调用方改写原文后，仍按[现行约定](../HELIXLANG.md#公式内容与错误)处理。
   对内置字体的缺字情况，先按[缺字对照](#依赖和-wasm)查清旧版行为。新实现无法绘制的公式应在编译时报告错误。
-- [PDF](../../src/render/pdf/) 和 [PNG 的光栅化模块](../../src/render/raster/mod.rs)使用已经保存的 `parts` 和同一份字体字节。
+- [PDF](../../crates/helixlang-render/src/pdf/) 和 [PNG 的光栅化模块](../../crates/helixlang-render/src/raster/mod.rs)使用已经保存的 `parts` 和同一份字体字节。
   分别检查字形、横线、矩形和填充或描边的路径，保留绘制顺序和字体错误。终端仍报告无法排公式。
 
 ## 先记录哪些公式
@@ -148,7 +148,7 @@ HelixTeX 已独立建库，只用标准库，`parse` 返回 `Vec<ParseNode>` 或
 
 旧版在本机把 `汉` 和 `🙂` 都排成 `CJK-Regular`，公式 SVG 借助系统字体分别生成路径和图像。
 `font_bytes` 取不到这个字面。271 条输入没有覆盖这两例，试换版只会读取内置字体。
-正式实现的[缺字处理](../../src/render/svg/formula.rs)与对照结果见[实施顺序与验收](#实施顺序与验收)。
+正式实现的[缺字处理](../../crates/helixlang-render/src/svg/formula.rs)与对照结果见[实施顺序与验收](#实施顺序与验收)。
 
 ## 选取上游材料
 
@@ -224,7 +224,7 @@ SVG 要用 PNG 画散点，PNG 又用 SVG 的文字与填色计算，先把这�
 
 还有一个下游编译反例。调用方禁用根包默认特性，能构造 `helixlang::pdf::PdfPage { figure: f, alt: None }`。
 同一调用方再依赖试拆的写出包并启用 `png`，Cargo [合并特性][features]后，
-[PdfPage](../../src/render/pdf/mod.rs) 增加 `images` 字段，原调用报 `E0063`。
+[PdfPage](../../crates/helixlang-render/src/pdf/mod.rs) 增加 `images` 字段，原调用报 `E0063`。
 单靠转出类型无法保持根包的特性边界。等到有足够的纯图元写出测试可迁移，再试由根包保留页面类型和文档入口，
 核对 `Chart` 的固有方法、散点和终端接口在混合依赖下的可见性，并重测链接次数。此轮不增加写出包。
 

@@ -1,4 +1,4 @@
-//! Writing a [`Figure`] as a PDF file.
+//! Writing a [`Drawing`] as a PDF file.
 //!
 //! The IR is in logical pixels with y up; PDF is in points with y up. One
 //! point is a seventy-second of an inch and an inch is 2.54 cm, so a pixel —
@@ -21,7 +21,7 @@
 //! The SVG writer can let a viewer substitute a face; a PDF carries the face
 //! with it, so a missing glyph would be drawn as nothing.
 
-use helixlang_figure::font as fonts;
+use helixlang_ir::font as fonts;
 mod font;
 mod paint;
 mod path;
@@ -30,7 +30,7 @@ mod validate;
 use crate::font::{Cut, Face};
 use crate::geom;
 use crate::geom::Seg;
-use crate::ir::{Anchor, Figure, FillRule, Item, P, Rgba, Style};
+use crate::ir::{Anchor, Drawing, FillRule, Item, P, Rgba, Style};
 use font::Fonts;
 use pdf_writer::Finish;
 use pdf_writer::{Content, Name, Pdf, Rect, Ref, TextStr};
@@ -53,13 +53,13 @@ pub struct PdfMetadata<'a> {
 /// order it appears in the IR.
 /// Returns an error for non-finite values, nonpositive page dimensions, missing
 /// glyphs or unsupported font outlines, among other PDF writing failures.
-pub fn to_pdf(figure: &Figure) -> Result<Vec<u8>, String> {
+pub fn to_pdf(figure: Drawing<'_>) -> Result<Vec<u8>, String> {
     to_pdf_with_metadata(figure, PdfMetadata::default())
 }
 
 /// Like [`to_pdf`], with only the supplied document information fields.
 pub fn to_pdf_with_metadata(
-    figure: &Figure,
+    figure: Drawing<'_>,
     metadata: PdfMetadata<'_>,
 ) -> Result<Vec<u8>, String> {
     to_pdf_document(&[PdfPage::new(figure)], metadata)
@@ -67,7 +67,7 @@ pub fn to_pdf_with_metadata(
 
 /// Tag the entire page as one figure with its alternative description.
 pub fn to_pdf_with_alt(
-    figure: &Figure,
+    figure: Drawing<'_>,
     metadata: PdfMetadata<'_>,
     alt: &str,
 ) -> Result<Vec<u8>, String> {
@@ -85,14 +85,14 @@ fn check_alt(alt: Option<&str>) -> Result<(), String> {
 
 /// A borrowed page with an optional whole-figure description.
 pub struct PdfPage<'a> {
-    pub figure: &'a Figure,
+    pub figure: Drawing<'a>,
     pub alt: Option<&'a str>,
     #[cfg(feature = "png")]
     pub images: &'a [(usize, &'a super::raster::Raster)],
 }
 impl<'a> PdfPage<'a> {
     /// Start with an untagged vector page.
-    pub fn new(figure: &'a Figure) -> Self {
+    pub fn new(figure: Drawing<'a>) -> Self {
         Self {
             figure,
             alt: None,
@@ -103,7 +103,7 @@ impl<'a> PdfPage<'a> {
 }
 
 /// Write figures in order with shared font subsets.
-pub fn to_pdf_pages(figures: &[&Figure]) -> Result<Vec<u8>, String> {
+pub fn to_pdf_pages(figures: &[Drawing<'_>]) -> Result<Vec<u8>, String> {
     let pages: Vec<_> = figures.iter().copied().map(PdfPage::new).collect();
     to_pdf_document(&pages, Default::default())
 }
@@ -148,13 +148,13 @@ pub fn to_pdf_document(
         let contents = refs.alloc();
         let index = tables
             .iter()
-            .position(|t| fonts::same_faces(&t.figure_font, &figure.font))
+            .position(|t| fonts::same_faces(&t.figure_font, figure.font))
             .unwrap_or_else(|| {
-                tables.push(Fonts::new(&figure.font));
+                tables.push(Fonts::new(figure.font));
                 tables.len() - 1
             });
         indices.push((index, page, contents, width * PT, height * PT));
-        for item in &figure.items {
+        for item in figure.items {
             tables[index].collect(item)?;
         }
     }
@@ -610,7 +610,7 @@ fn compressed_image(data: &[u8]) -> Result<Option<Vec<u8>>, String> {
 /// Insert images before the given item indices, or at the end of the page.
 #[cfg(feature = "png")]
 pub fn to_pdf_with_rasters(
-    fig: &Figure,
+    fig: Drawing<'_>,
     images: &[(usize, &super::raster::Raster)],
 ) -> Result<Vec<u8>, String> {
     to_pdf_with_rasters_and_metadata(fig, images, Default::default(), None)
@@ -619,7 +619,7 @@ pub fn to_pdf_with_rasters(
 /// Insert raster layers and optionally tag the whole figure with alternative text.
 #[cfg(feature = "png")]
 pub fn to_pdf_with_rasters_and_metadata(
-    fig: &Figure,
+    fig: Drawing<'_>,
     images: &[(usize, &super::raster::Raster)],
     metadata: PdfMetadata<'_>,
     alt: Option<&str>,

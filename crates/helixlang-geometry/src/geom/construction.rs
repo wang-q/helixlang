@@ -1,5 +1,5 @@
 //! Coordinate constructions corresponding to CeTZ draw/shapes.typ.
-use crate::{Bounds, Figure, Item, P, Seg, Subpath};
+use crate::{Bounds, P, Seg, Subpath};
 
 fn checked(p: Subpath) -> Result<Subpath, String> {
     if !p.start.is_finite()
@@ -213,27 +213,6 @@ pub fn transform_path(
 /// Orthographic plane specified by its projected origin and two basis vectors.
 pub fn project_plane(path: &Subpath, [o, x, y]: [P; 3]) -> Result<Subpath, String> {
     transform_path(path, [x.x, x.y, y.x, y.y, o.x, o.y])
-}
-
-/// Draw lower depths first, preserving order at equal depth.
-pub fn layered_figure(mut layers: Vec<(i32, Vec<Item>)>) -> Figure {
-    layers.sort_by_key(|l| l.0);
-    let mut items = vec![];
-    let mut splits = vec![];
-    let mut previous = None;
-    for (depth, mut batch) in layers {
-        if batch.is_empty() {
-            continue;
-        }
-        if previous.is_some_and(|p| p != depth) {
-            splits.push(items.len());
-        }
-        items.append(&mut batch);
-        previous = Some(depth);
-    }
-    let mut fig = crate::figure_of(items);
-    fig.splits = splits;
-    fig
 }
 
 // Unit-tension equations from CeTZ src/hobby.typ. Each row stores the

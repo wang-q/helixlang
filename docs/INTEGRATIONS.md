@@ -32,6 +32,12 @@ Rust 调用方可直接读写 [`Figure` 和 `Item`](spec/ir.md#图形和图元)�
   用 `Font::from_bytes` 读入含这些字的字体后，须用同一份字体重新排版。
   PNG、终端预览和局部位图需要 `png` 特性，默认构建已启用。
 
+只写出已有图元时，可以单独依赖 [`helixlang-render`](../crates/helixlang-render/)。
+它从 `helixlang_render::ir` 转出绘制类型。默认提供 SVG、HTML 和 PDF，启用 `png` 后还可写出 PNG 和预览终端字符。
+已有整图时，`helixlang_render::svg::to_svg(fig.drawing())` 与 `helixlang::svg::to_svg(&fig)` 产生相同的字符串。
+直接构图时，用 `Drawing { items: &items, bounds, font }` 指定图元、画框和字体。
+多页文档的 `helixlang_render::pdf::PdfPage::new` 接受每页的视图，根包的同名构造函数仍接受 `&Figure`。
+
 固定图例可缓存 `Figure`，重绘时复用。树或表格变化时重新编译，随输入重新计算位置。
 指针、进度标记等频繁变化的内容可以在 Rust 中[直接生成图元](#rust-调用方直接生成图元)，复用其余布局。
 
@@ -977,7 +983,7 @@ fn plot(fig: &Figure) -> Result<Vec<u8>, String> {
 输入像素总数上限与输出相同。缩放使用最近邻采样。点坐标沿用纵坐标向上的逻辑像素，
 每批共享半径和颜色，按输入顺序叠加。`clip` 只裁切这一批点。
 
-[图层接口](../src/render/raster/layers.rs)还可用 `png::Layer::Image` 放置已有位图，
+[图层接口](../crates/helixlang-render/src/raster/layers.rs)还可用 `png::Layer::Image` 放置已有位图，
 用 `png::Layer::Group` 先合成一组图层再统一设置不透明度。
 每嵌套一层透明组，多分配一幅同尺寸画布。图像的插值、翻转和裁切见[位图与分页](#位图与分页)。
 

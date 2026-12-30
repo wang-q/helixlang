@@ -1446,7 +1446,7 @@ draw circle("second_b",8, stroke="text", width=1.5);
 
 ## 核对方法
 
-[圆弧](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/paths.rs)和[几何](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-figure/tests/geom.rs)核对有符号跨度、弧长及切向。
+[圆弧](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/paths.rs)和[几何](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-geometry/tests/geom.rs)核对有符号跨度、弧长及切向。
 [网格测试](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-engine/tests/path_construction/grid.rs)核对两个方向的格点位置、数量和步长限制。
 [SVG 路径测试](https://github.com/wang-q/helixlang/blob/main/tests/svg_path.rs)核对命令、坐标和错误位置。
 

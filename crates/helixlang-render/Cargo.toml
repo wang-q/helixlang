@@ -1,0 +1,28 @@
+[package]
+name = "helixlang-render"
+description = "SVG, HTML, PDF, PNG and terminal writers for HelixLang drawings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[features]
+png = ["dep:unicode-width", "dep:tiny-skia", "dep:flate2"]
+
+[dependencies]
+helixlang-geometry.workspace = true
+helixlang-ir.workspace = true
+ttf-parser.workspace = true
+pdf-writer = "0.15"
+# Web fonts need a static instance at the requested weight.
+subsetter = { version = "0.2", features = ["variable-fonts"] }
+flate2 = { version = "1", optional = true }
+tiny-skia = { workspace = true, optional = true }
+unicode-width = { workspace = true, optional = true }
+
+[package.metadata.release]
+# Only the root package owns the release tag, changelog and host lock file.
+tag = false
+pre-release-replacements = []

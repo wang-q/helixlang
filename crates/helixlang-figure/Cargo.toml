@@ -9,6 +9,7 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
+helixlang-geometry.workspace = true
 helixexpr.workspace = true
 helixlang-ir.workspace = true
 

@@ -5,8 +5,8 @@
 //! rounded rectangle loses `8r` and gains `2πr`, and a zero-length segment in
 //! the middle of a path does not kill the path.
 
-use helixlang_figure::geom::{self, Path, Seg};
-use helixlang_figure::ir::{Item, P, Style};
+use helixlang_geometry::geom::{self, Path, Seg};
+use helixlang_ir::{Item, P, Style};
 use std::f32::consts::FRAC_1_SQRT_2;
 
 const TOL: f32 = 1e-3;
@@ -545,12 +545,12 @@ fn points_and_text_have_no_path() {
     assert!(
         geom::resolve(&Item::Text {
             pos: P::new(0.0, 0.0),
-            anchor: helixlang_figure::Anchor::West,
+            anchor: helixlang_ir::Anchor::West,
             text: "x".into(),
             size: 12.0,
-            color: helixlang_figure::Rgba::rgb(1.0, 1.0, 1.0),
-            face: helixlang_figure::Face::Ui,
-            cut: helixlang_figure::Cut::Plain,
+            color: helixlang_ir::Rgba::rgb(1.0, 1.0, 1.0),
+            face: helixlang_ir::font::Face::Ui,
+            cut: helixlang_ir::font::Cut::Plain,
             rotate: 0.0,
             text_length: None,
         })

@@ -10,7 +10,7 @@ what makes it self-contained — everything the skill reads is copied in here:
 - `templates/full-*.hxs`: the whole `docs/tutorials/*.hxs` figures;
 - `templates/ex-*.hxs`: the local example figures (`--examples`), by category;
 - `references/keys.md`, `references/palette.md`: generated from
-  `docs/HELIXLANG.md` §2.3 and `crates/helixlang-figure/src/palette.rs`, so they cannot invent a key;
+  `docs/HELIXLANG.md` §2.3 and `crates/helixlang-geometry/src/palette.rs`, so they cannot invent a key;
 - `references/spec/README.md`, the chapters and their TSV inputs from
   `docs/spec/`, plus the drawing functions in `FUNCTIONS.md`.
 - `references/spec/HELIXLANG.md`: the spec with local links, so every "§x.y:line"
@@ -234,7 +234,7 @@ def palette_md(palette_src):
     out = [
         "# 调色板（%d 个名字）" % len(rows),
         "",
-        '颜色名取自 `crates/helixlang-figure/src/palette.rs`，传入选项时要加引号，如 `fill="neutral"`。',
+        '颜色名取自 `crates/helixlang-geometry/src/palette.rs`，传入选项时要加引号，如 `fill="neutral"`。',
         "",
         "| 名字 | hex | alpha | 说明 |",
         "| --- | --- | --- | --- |",
@@ -375,7 +375,7 @@ def main():
     spec = (src / "docs/HELIXLANG.md").read_text(encoding="utf-8")
     nkeys = count_key_names((src / "crates/helixlang-syntax/src/names.rs").read_text(encoding="utf-8"))
     keys_text, nrows = keys_md(spec, nkeys)
-    palette_text, ncols = palette_md((src / "crates/helixlang-figure/src/palette.rs").read_text(encoding="utf-8"))
+    palette_text, ncols = palette_md((src / "crates/helixlang-geometry/src/palette.rs").read_text(encoding="utf-8"))
     print("键表 %d 行（KEY_NAMES %d 个），调色板 %d 个名字" % (nrows, nkeys, ncols))
 
     picked, seealso = build_templates(blocks, spec)

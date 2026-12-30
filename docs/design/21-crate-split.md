@@ -61,9 +61,9 @@ helixlang ─────→ helixlang-engine
 | --- | ---: | --- |
 | [语法与输入](../../crates/helixlang-syntax/src/syntax/) | 10,127 | AST、宿主值、HelixExpr 求值、图形构造、导入与源码行 |
 | [编译](../../crates/helixlang-engine/src/compile/) | 19,079 | 声明、收集、生成共用同一个 `Compiler`，其中部分量算只读 IR |
-| [IR](../../crates/helixlang-ir/src/)、[几何](../../crates/helixlang-figure/src/geometry/)、[路径](../../crates/helixlang-figure/src/path/) | 7,269 | 图形、形状锚点、箭头、记号与路径算法彼此引用 |
+| [IR](../../crates/helixlang-ir/src/)、[几何](../../crates/helixlang-figure/src/geometry/)、[路径](../../crates/helixlang-geometry/src/path/) | 7,269 | 图形、形状锚点、箭头、记号与路径算法彼此引用 |
 | [文字](../../crates/helixlang-figure/src/text/)与[公式](../../crates/helixlang-math/src/lib.rs) | 1,697 | 字体度量和混排只需字体，公式桥接另用 RaTeX |
-| [写出端](../../src/render/) | 7,283 | SVG、HTML、PDF、PNG、终端共用裁切、字形或位图处理 |
+| [写出端](../../crates/helixlang-render/src/) | 7,283 | SVG、HTML、PDF、PNG、终端共用裁切、字形或位图处理 |
 | [数据](../../crates/helixlang-engine/src/data/)、[树](../../crates/helixlang-engine/src/tree/)、[图表](../../src/chart.rs) | 1,650 | TSV 与宿主值互用，树布局读取 Newick，图表还提供终端方法 |
 | [库入口](../../src/lib.rs)、[命令行](../../src/bin/)、颜色与单位 | 1,179 | 库入口负责导出，命令行已经是单独的二进制目标 |
 
@@ -95,13 +95,13 @@ helixlang ─────→ helixlang-engine
 
 1. [坐标计算](../../crates/helixlang-syntax/src/coordinates.rs)里的 `along` 读取 `ast::Step`。
    这一小组函数只供语法求值和编译定位使用，留给编译包。其余几何代码不需要认识 AST。
-2. [分层构图](../../crates/helixlang-figure/src/geometry/geom/construction.rs)调用 `figure_of`。
-   将 `figure_of`、`figure_of_with` 和[边界量算](../../crates/helixlang-figure/src/bounds.rs)中只读图元和字体的部分一起移入图元包。
+2. [分层构图](../../crates/helixlang-figure/src/geom.rs)调用 `figure_of`。
+   将 `figure_of`、`figure_of_with` 和[边界量算](../../crates/helixlang-geometry/src/bounds.rs)中只读图元和字体的部分一起移入图元包。
    包括 `bounds_of`、`item_bounds`、描边轮廓、`Measure`、`anchor_span` 和旋转矩形的计算。
    编译与写出共用这份实现。`measured_from` 和 `ink_bounds` 读取浮动图元或缓存，`draws_one_path` 读取语句，仍留在编译器。
 3. [散点组装](../../crates/helixlang-engine/src/compile/emit/chart.rs)需要构造 `Markers`，
    [面板平移](../../crates/helixlang-engine/src/compile/emit/groups/panels.rs)需要移动所有中心，写出端按原顺序取图元。
-   [图元包的散点操作](../../crates/helixlang-figure/src/scatter.rs)封装构造、平移和裁切，`Markers` 的字段留在图元包内。
+   [图元包的散点操作](../../crates/helixlang-geometry/src/scatter.rs)封装构造、平移和裁切，`Markers` 的字段留在图元包内。
    写出端用[字体函数](../../crates/helixlang-ir/src/font.rs)读取字体字节与字形轮廓。
    跨包共用的函数放在子包中，[根包](../../src/lib.rs)逐项转出原有接口，避免给公开类型增加固有方法。
 
@@ -114,7 +114,7 @@ helixlang ─────→ helixlang-engine
 
 | 原有调用 | 拆分后的实现 | 核对 |
 | --- | --- | --- |
-| 编译器调用 `png::check_scatter` | [图元包](../../crates/helixlang-figure/src/scatter.rs)计算裁切和像素尺寸。[编译包](../../crates/helixlang-engine/src/compile/scatter.rs)遍历图元、累计像素并把错误映回源码。[根包](../../src/render/raster/scatter.rs)绘制前再按当前图元量算 | 单张和合计上限都为 `64 * 1024 * 1024` 像素。裁切外的点、嵌套裁切、错误行列和缺少 `png` 的诊断与原来一致 |
+| 编译器调用 `png::check_scatter` | [图元包](../../crates/helixlang-geometry/src/scatter.rs)计算裁切和像素尺寸。[编译包](../../crates/helixlang-engine/src/compile/scatter.rs)遍历图元、累计像素并把错误映回源码。[根包](../../crates/helixlang-render/src/raster/scatter.rs)绘制前再按当前图元量算 | 单张和合计上限都为 `64 * 1024 * 1024` 像素。裁切外的点、嵌套裁切、错误行列和缺少 `png` 的诊断与原来一致 |
 | [图表接口](../../src/chart.rs)的 `Chart::terminal` 使用终端写出端 | `Chart`、`Series` 和固有方法一起留在根包。共享的 `fraction` 和 `nice` 在[图元包](../../crates/helixlang-figure/src/axis.rs)。保留整数精度的 `difference` 在[编译包](../../crates/helixlang-syntax/src/chart.rs) | 同一批大整数的刻度、点位和终端结果一致 |
 | SVG 读[源码映射](../../crates/helixlang-engine/src/compile/source.rs) | `PicCall`、`SourceOrigin`、`SourceMappedFigure` 由编译包定义，根包转出。映射表的构造只在编译包内 | 文件名、导入位置、图块调用和图元次序一致 |
 
@@ -142,7 +142,7 @@ rustdoc JSON 对照。这个对照只检查根包的公开接口，子包的跨�
 另一个对照是 [Typst 的编译入口](https://github.com/typst/typst/blob/v0.13.1/crates/typst/Cargo.toml)
 和 [PDF 导出包](https://github.com/typst/typst/blob/v0.13.1/crates/typst-pdf/Cargo.toml)。
 二者都依赖文档模型 `typst-library`。HelixLang 也可以让编译与写出共用一份已排好的图形。
-拆包时 [PNG](../../src/render/raster/mod.rs) 会用 [SVG](../../src/render/svg/mod.rs) 的 `span` 算文字位置，
+拆包时 [PNG](../../crates/helixlang-render/src/raster/mod.rs) 会用 [SVG](../../crates/helixlang-render/src/svg/mod.rs) 的 `span` 算文字位置，
 也会用 `ball_stops` 和 `FADE_SOLID` 取渐变参数。SVG 和 PDF 又会调用 PNG 画散点位图。
 这一轮先把这些写出端留在一起。[第 24 篇](24-formula-ir.md)记录了后来各端的独立构建实验。
 
@@ -214,7 +214,7 @@ Cargo 为[每个集成测试目标](https://doc.rust-lang.org/cargo/reference/ca
 
 ### 只移出图元包
 
-从原布局另取副本，把约 9,200 行代码移到图元包，集成测试只移 [geom](../../crates/helixlang-figure/tests/geom.rs)。
+从原布局另取副本，把约 9,200 行代码移到图元包，集成测试只移 [geom](../../crates/helixlang-geometry/tests/geom.rs)。
 原布局用 `cargo test --locked --test geom --no-run`，拆包后加 `-p helixlang-figure`。
 两边都加 `--timings --message-format=json-render-diagnostics`，用默认调试信息。每次构建后另跑生成的程序，
 28 项都通过。下表只计构建时间，首次用空目录量一次，两种改动各交替量三轮，取中位数。

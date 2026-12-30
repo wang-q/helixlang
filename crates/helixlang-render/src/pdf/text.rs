@@ -1,7 +1,7 @@
 use super::font::{font_width, glyph_bytes, needs_actual_text};
 use super::{Ctx, TextRun};
 use crate::ir::{Anchor, MathPart, P, PathCmd};
-use crate::render::span;
+use crate::span;
 use pdf_writer::Finish;
 use pdf_writer::{Name, Str, TextStr};
 
@@ -41,7 +41,7 @@ impl Ctx<'_> {
         let baseline = P::new(x0, pos.y);
         let (bx, by) = self.xy(baseline)?;
         // The run turns about the middle of its own line box, the same pivot
-        // `src/render/svg/mod.rs` rotates about; a face's box is not always the figure
+        // `src/svg/mod.rs` rotates about; a face's box is not always the figure
         // font's (mono is Courier's, serif its own file).
         let pivot = P::new(
             (x0 + x1) * 0.5,

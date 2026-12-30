@@ -13,7 +13,6 @@ mod render;
 pub use helixexpr as expr;
 pub mod math;
 pub use helixlang_engine::{ast, newick, parse, table, tree, vars};
-use helixlang_figure::bounds;
 pub use helixlang_figure::math_font::FontId as MathFont;
 pub use helixlang_figure::{palette, shape};
 pub use render::{pdf, svg};
@@ -29,7 +28,6 @@ pub mod font {
 
 /// Paths, intersections, curve construction and transformations.
 pub mod geom {
-    pub(crate) use helixlang_figure::geom::visit_extrema;
     pub use helixlang_figure::geom::{
         ARROW_HEAD_HALF, End, Ends, Hit, KAPPA, NoWave, Path, Seg, TooShort, arc_cubics,
         arc_through, arrow_ends, at, at_distance, bezier_through, brace, circle_through,
@@ -42,13 +40,10 @@ pub mod geom {
 /// A flat list of drawing instructions in absolute, y-up logical pixels.
 pub mod ir {
     pub use helixlang_figure::ir::{
-        Anchor, Arrow, Bounds, Cap, Dash, Fading, Figure, FillRule, Heads, Item, Join,
-        MAX_TIPS, Markers, MathBox, MathDraw, MathLayout, MathPart, MathPath, MathStyle,
-        P, Paint, PathCmd, Place, Rgba, Seg, Side, Style, Subpath, Tile, Tip, TipFill,
-        TipKind, TipMode, Tips,
-    };
-    pub(crate) use helixlang_figure::ir::{
-        check_text, geometry_is_finite, math_center, outer_width, point_is_finite,
+        Anchor, Arrow, Bounds, Cap, Dash, Drawing, Fading, Figure, FillRule, Heads,
+        Item, Join, MAX_TIPS, Markers, MathBox, MathDraw, MathLayout, MathPart,
+        MathPath, MathStyle, P, Paint, PathCmd, Place, Rgba, Seg, Side, Style, Subpath,
+        Tile, Tip, TipFill, TipKind, TipMode, Tips,
     };
 }
 
@@ -71,7 +66,7 @@ pub mod tips {
 
 /// One logical centimetre is sixty pixels.
 pub mod units {
-    pub(crate) use helixlang_figure::units::{MM, PT};
+    pub use helixlang_figure::units::{MM, PT};
 }
 
 #[doc(no_inline)]
@@ -87,9 +82,9 @@ pub use compile::{
 pub use font::{Cut, Face, Font, text_width};
 pub use helixlang_figure::{figure_of, figure_of_with};
 pub use ir::{
-    Anchor, Arrow, Bounds, Cap, Fading, Figure, Heads, Item, MathBox, MathStyle, P,
-    Paint, Place, Rgba, Seg, Side, Style, Subpath, Tile, Tip, TipFill, TipKind, TipMode,
-    Tips,
+    Anchor, Arrow, Bounds, Cap, Drawing, Fading, Figure, Heads, Item, MathBox,
+    MathStyle, P, Paint, Place, Rgba, Seg, Side, Style, Subpath, Tile, Tip, TipFill,
+    TipKind, TipMode, Tips,
 };
 pub use parse::{SiteWork, WorkProfile};
 #[cfg(feature = "png")]

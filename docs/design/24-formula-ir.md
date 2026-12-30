@@ -58,7 +58,7 @@ IR 保存编译完成的图稿。写出端只读取图稿、字体资源和本�
 | 伸缩定界符 | 10 类各取 4,100 种高度，逐条比较轮廓指令，全部一致 |
 | 手写虚线 | 20 像素字号、0.1 em 线宽时，SVG 和 PDF 的实段和间隔均为 6 像素，PNG 第 3 和第 9 列分别有墨和透明 |
 | 移除编译和排版依赖 | 在独立副本中只保留图稿包、写出端和所需的根包导出。依赖树中没有 engine、syntax、math 和 HelixTeX。手写旋转字形和横线能写出 SVG、PDF、PNG，终端返回公式诊断 |
-| 在上述副本中继续移除 SVG 模块 | PNG 原先引用 SVG 模块的文字定位、球形渐变色标和淡出参数，无法编译。将三端共用的计算移入 [render](../../src/render/mod.rs) 后，PDF、PNG 和终端检查通过 |
+| 在上述副本中继续移除 SVG 模块 | PNG 原先引用 SVG 模块的文字定位、球形渐变色标和淡出参数，无法编译。将三端共用的计算移入 [render](../../crates/helixlang-render/src/lib.rs) 后，PDF、PNG 和终端检查通过 |
 
 原先整图 SVG 使用独立片段的名义上高。手写字盒上高 1 em、名义上高为零、字号 20 像素，
 SVG 中的横线会比 PDF 和 PNG 低 20 像素。整图改用计入墨迹的上高，独立片段保留原来的名义上高。
@@ -72,7 +72,7 @@ SVG 中的横线会比 PDF 和 PNG 低 20 像素。整图改用计入墨迹的�
 第一次构建时，SVG 和 PDF 引用了 `png::Raster` 和散点绘制函数，终端引用了 `png::Layer`，
 单留 PNG 时图表接口还引用了终端类型。
 
-将画布、图层和散点绘制移入[光栅化模块](../../src/render/raster/mod.rs)，PNG 模块只负责编码，
+将画布、图层和散点绘制移入[光栅化模块](../../crates/helixlang-render/src/raster/mod.rs)，PNG 模块只负责编码，
 并保留 `png::Layer`、`png::Raster`、`png::rasterize` 的公开路径。
 `Chart::terminal` 的实现随终端模块一起构建。再逐个编译和运行，SVG 有字形轮廓和横线，
 PDF 与 PNG 文件头正确，终端仍报告不支持公式。HTML 使用 SVG 页面外壳。

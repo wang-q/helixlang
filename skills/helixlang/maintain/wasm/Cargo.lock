@@ -279,14 +279,10 @@ dependencies = [
 name = "helixlang"
 version = "0.4.1"
 dependencies = [
- "flate2",
  "helixexpr",
  "helixlang-engine",
  "helixlang-figure",
- "pdf-writer",
- "subsetter",
- "tiny-skia",
- "ttf-parser",
+ "helixlang-render",
  "unicode-width",
 ]
 
@@ -308,6 +304,14 @@ name = "helixlang-figure"
 version = "0.4.1"
 dependencies = [
  "helixexpr",
+ "helixlang-geometry",
+ "helixlang-ir",
+]
+
+[[package]]
+name = "helixlang-geometry"
+version = "0.4.1"
+dependencies = [
  "helixlang-ir",
 ]
 
@@ -323,6 +327,20 @@ name = "helixlang-math"
 version = "0.4.1"
 dependencies = [
  "helixlang-ir",
+]
+
+[[package]]
+name = "helixlang-render"
+version = "0.4.1"
+dependencies = [
+ "flate2",
+ "helixlang-geometry",
+ "helixlang-ir",
+ "pdf-writer",
+ "subsetter",
+ "tiny-skia",
+ "ttf-parser",
+ "unicode-width",
 ]
 
 [[package]]

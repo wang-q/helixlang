@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+- Write [borrowed drawings](docs/design/26-drawing-view.md) with
+  `helixlang-render` without linking the compiler, HelixExpr or formula layout.
+  Share path and bounds calculations through `helixlang-geometry`.
+  Existing figure writers keep their signatures.
+
 - Extract [drawing instructions and font resources](docs/design/25-drawing-ir.md)
   into `helixlang-ir`. Math layout now builds without HelixExpr or the
   figure geometry package. Existing figure and item paths remain available.
