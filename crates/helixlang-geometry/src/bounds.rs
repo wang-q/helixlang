@@ -105,33 +105,87 @@ pub fn union(mut a: Bounds, b: Bounds) -> Bounds {
 pub fn item_bounds(item: &Item, font: &Font) -> Option<Bounds> {
     let shape = shape_bounds(item, font);
     let heads = item.style().and_then(|s| arrow_bounds(item, s));
-    match (shape, heads) {
-        (Some(a), Some(b)) => Some(union(a, b)),
-        (a, b) => a.or(b),
+    shape.into_iter().chain(heads).reduce(union)
+}
+
+/// Measure a shape with the same arrowheads that will be painted under its mask.
+pub fn bounds_with_arrowheads(
+    item: &Item,
+    font: &Font,
+    heads: &[tips::Arrowhead],
+) -> Option<Bounds> {
+    shape_bounds(item, font)
+        .into_iter()
+        .chain(heads.iter().filter_map(tip_bounds))
+        .reduce(union)
+}
+
+/// Non-finite coordinates, drawn extents or arrow path length.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NonFinite;
+
+/// Validate the entire subtree and return its contribution to the page.
+/// Hidden or excluded children must still be safe to draw.
+pub fn checked_item_bounds(
+    item: &Item,
+    font: &Font,
+) -> Result<Option<Bounds>, NonFinite> {
+    if !item.geometry_is_finite() {
+        return Err(NonFinite);
     }
+    checked_extent(item, font)
 }
 
 /// Whether geometry and every drawable extent, including arrow tips inside a
 /// clip, remain finite after placement.
 pub fn item_drawing_is_finite(item: &Item, font: &Font) -> bool {
-    if !item.geometry_is_finite()
-        || item_bounds(item, font).is_some_and(|bounds| !bounds.is_finite())
-    {
-        return false;
-    }
-    if let Some(style) = item.style()
-        && style.arrow != Arrow::No
-        && geom::resolve(item).is_some_and(|path| !geom::length(&path).is_finite())
-    {
-        return false;
-    }
-    if let Item::Opacity { items, .. } = item {
-        items.iter().all(|i| item_drawing_is_finite(i, font))
-    } else if let Item::Clip { region, items } = item {
-        item_drawing_is_finite(region, font)
-            && items.iter().all(|item| item_drawing_is_finite(item, font))
+    checked_item_bounds(item, font).is_ok()
+}
+
+// Raw geometry was checked recursively at the root of this subtree.
+fn checked_extent(item: &Item, font: &Font) -> Result<Option<Bounds>, NonFinite> {
+    let bounds = match item {
+        Item::Opacity {
+            items, excluded, ..
+        } => {
+            let mut extent = None;
+            for (i, child) in items.iter().enumerate() {
+                if let Some(b) = checked_extent(child, font)?
+                    && !excluded.contains(&i)
+                {
+                    extent = Some(extent.map_or(b, |prev| union(prev, b)));
+                }
+            }
+            extent
+        }
+        Item::Clip { region, items } => {
+            checked_extent(region, font)?;
+            for child in items {
+                checked_extent(child, font)?;
+            }
+            geometry_bounds(region, font)
+        }
+        _ => {
+            let shape = shape_bounds(item, font);
+            let heads = if let Some(style) = item.style()
+                && style.arrow != Arrow::No
+                && let Some(path) = geom::resolve(item)
+            {
+                let (length, heads) = tips::measured_arrowheads(&path, style);
+                if !length.unwrap_or_else(|| geom::length(&path)).is_finite() {
+                    return Err(NonFinite);
+                }
+                heads.filter_map(|head| tip_bounds(&head)).reduce(union)
+            } else {
+                None
+            };
+            shape.into_iter().chain(heads).reduce(union)
+        }
+    };
+    if bounds.is_some_and(|b| !b.is_finite()) {
+        Err(NonFinite)
     } else {
-        true
+        Ok(bounds)
     }
 }
 
@@ -142,19 +196,19 @@ fn arrow_bounds(item: &Item, style: &Style) -> Option<Bounds> {
     }
     let path = geom::resolve(item)?;
     tips::arrowheads(&path, style)
-        .filter_map(tip_bounds)
+        .filter_map(|head| tip_bounds(&head))
         .reduce(union)
 }
 
 /// One tip's own box: its outline, and half the pen that draws it.
-fn tip_bounds(tip: tips::Arrowhead) -> Option<Bounds> {
+fn tip_bounds(tip: &tips::Arrowhead) -> Option<Bounds> {
     let mut pen = Outline::new(
         tip.stroke.map_or(0., |s| s.width * 0.5),
         tip.stroke
             .and_then(|s| (s.join == Join::Miter).then_some(s.miterlimit)),
     );
     let mut at = P::new(0., 0.);
-    for cmd in tip.commands {
+    for &cmd in &tip.commands {
         match cmd {
             tips::Placed::Move(p) => {
                 pen.end(false);

@@ -1,10 +1,11 @@
 //! Explicit bounding boxes and trimming.
 
 use crate::ast::{Coord, Diag};
+use crate::bounds::{NonFinite, checked_item_bounds, union};
 use crate::compile::Compiler;
 use crate::compile::resolve::coords::Xf;
 use crate::font::Font;
-use crate::ir::{Bounds, P};
+use crate::ir::Bounds;
 
 impl Compiler<'_> {
     /// Apply a page value at its position in the drawing. Only `bbox`
@@ -67,18 +68,44 @@ impl Compiler<'_> {
         self.frame = Some(frame);
     }
 
+    /// Validate every item, even after a fixed page or outside the measured set.
+    fn checked_ink(&self, font: &Font) -> Result<Option<Bounds>, NonFinite> {
+        if self.dash_length_overflow {
+            return Err(NonFinite);
+        }
+        let mut ink = None;
+        for (i, item) in self.items.iter().enumerate() {
+            if let Some(b) = checked_item_bounds(item, font)?
+                && self.frame.is_none()
+                && !self.floating.contains(&i)
+            {
+                ink = Some(ink.map_or(b, |prev| union(prev, b)));
+            }
+        }
+        Ok(ink)
+    }
+
     /// Use the fixed frame or the measured ink, then apply page limits.
-    ///
-    /// Written once, here, rather than in each consumer: the SVG `viewBox`, the
-    /// PNG's page and `Figure::size()` all read the same rectangle, which is
-    /// the whole reason the frame lives on the figure and not on the drawing.
-    pub(in crate::compile) fn frame_bounds(&mut self, font: &Font) -> Bounds {
-        let mut b = match self.frame {
-            Some(frame) => frame,
-            None => self
-                .measured_from(0, font)
-                .unwrap_or(Bounds::point(P::new(0.0, 0.0))),
-        };
+    pub(in crate::compile) fn frame_bounds(&mut self, font: &Font, line: u32) -> Bounds {
+        let mut frame = self.frame;
+        if self.diags.is_empty() {
+            match self.checked_ink(font) {
+                Ok(ink) => frame = frame.or(ink),
+                Err(_) => self.diags.push(Diag {
+                    line,
+                    col: 1,
+                    msg: "Item geometry, drawing bounds, or arc length exceeds the finite numeric range".into(),
+                }),
+            }
+        }
+        // On invalid input, preserve any additional trim diagnostic.
+        if !self.diags.is_empty()
+            && frame.is_none()
+            && (self.trim.left.is_some() || self.trim.right.is_some())
+        {
+            frame = self.measured_from(0, font);
+        }
+        let mut b = frame.unwrap_or(Bounds::ORIGIN);
         if let Some(l) = self.trim.left {
             b.min.x = b.min.x.max(l);
         }

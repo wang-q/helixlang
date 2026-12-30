@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Reuse [validated drawing bounds](docs/design/34-checked-bounds.md)
+  for automatic page sizing and share arrow contours with fading masks.
+  Assign SVG mask IDs in drawing order without rescanning definitions.
+
 - Resolve [path effects](docs/design/33-compile-style.md) in the compiler.
   Rust callers building IR must replace `Style::zigzag`, `shadow` and
   `dashexpand` with final geometry, shadow items and dash spacing.

@@ -465,3 +465,48 @@ fn the_manual_page_188_buttons() {
     // 四层各有自己的一层罩子。
     assert_eq!(out.matches("<mask ").count(), 8, "{out}");
 }
+
+#[test]
+fn fading_covers_the_arrow_even_without_a_visible_shaft() {
+    let fig = ok(
+        "draw line([0,0],[100,0],stroke='none',arrow=tip('Stealth'),fading='south');",
+    );
+    assert!(fig.bounds.min.x > 80.);
+    let svg = helixlang::svg::to_svg(&fig);
+    let (_, masked) = svg.split_once(r#"<g mask="url(#mask0)">"#).unwrap();
+    let (body, rest) = masked.split_once("</g>").unwrap();
+    assert_eq!(body.matches("<path ").count(), 2);
+    assert!(!rest.contains("<path "));
+    let pdf = helixlang::pdf::to_pdf(&fig).unwrap();
+    assert!(pdf.windows(6).any(|s| s == b"/SMask"));
+    #[cfg(feature = "png")]
+    {
+        let bytes = helixlang::png::to_png(&fig, 4).unwrap();
+        let pixels = tiny_skia::Pixmap::decode_png(&bytes).unwrap();
+        let mut halves = [0u64; 2];
+        for y in 0..pixels.height() {
+            for x in 0..pixels.width() {
+                halves[usize::from(y >= pixels.height() / 2)] +=
+                    u64::from(pixels.pixel(x, y).unwrap().alpha());
+            }
+        }
+        assert!(halves[0] > halves[1] && halves[1] > 0);
+    }
+}
+
+#[test]
+fn nested_masks_skip_empty_ink_and_restart_for_each_document() {
+    let source = "draw line([0,0],[100,0],fading='south',arrow='end');
+        draw group(opacity=0.5) {
+            draw rect([0,0],[10,10],stroke='none',fading='north');
+            draw circle([40,40],10,fill='warm',fading='east');
+        }
+        draw line([0,0],[10,20],fading='west');";
+    let out = svg(source);
+    assert_eq!(out, svg(source));
+    assert_eq!(out.matches("<mask ").count(), 3);
+    for n in 0..3 {
+        assert_eq!(out.matches(&format!("id=\"mask{n}\"")).count(), 1);
+        assert_eq!(out.matches(&format!("url(#mask{n})")).count(), 1);
+    }
+}

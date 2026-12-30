@@ -5,10 +5,11 @@ use crate::units::{MM, PT};
 impl Canvas<'_> {
     pub(super) fn faded(
         &mut self,
-        item: &Item,
+        shaft: &sk::Path,
         style: &Style,
         fade: Fading,
         b: Bounds,
+        heads: Vec<tips::Arrowhead>,
     ) -> Result<(), String> {
         // Composite once so overlapping strokes, fills and tips share one opacity.
         let t = self.transform;
@@ -19,7 +20,7 @@ impl Canvas<'_> {
             transform: t,
             mask: None,
         }
-        .paint_item(item, style)?;
+        .paint_item(shaft, style, heads)?;
         let (w, h) = b.size();
         let (w, h) = (w.max(0.2), h.max(0.2));
         let (cx, cy) = ((b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5);

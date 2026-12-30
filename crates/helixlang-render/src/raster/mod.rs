@@ -220,30 +220,45 @@ impl Canvas<'_> {
                 }
                 _ => {
                     let style = item.style().ok_or("PNG writer: unknown item")?;
-                    if let Some(fade) = style.fading
-                        && let Some(bounds) = crate::bounds::item_bounds(item, font)
-                    {
-                        self.faded(item, style, fade, bounds)?;
+                    let geometry = if style.arrow == Arrow::No {
+                        None
                     } else {
-                        self.paint_item(item, style)?;
+                        Some(
+                            geom::resolve(item)
+                                .ok_or("PNG writer: invalid arrow path")?,
+                        )
+                    };
+                    let shaft = match &geometry {
+                        Some(g) if !matches!(item, Item::Path { .. }) => trace(g)?,
+                        _ => path(item)?,
+                    };
+                    if let Some(fade) = style.fading {
+                        let (bounds, heads) =
+                            crate::faded_ink(item, font, geometry.as_ref());
+                        if let Some(bounds) = bounds {
+                            self.faded(&shaft, style, fade, bounds, heads)?;
+                        } else {
+                            self.paint_item(&shaft, style, heads)?;
+                        }
+                    } else {
+                        let heads =
+                            geometry.iter().flat_map(|g| tips::arrowheads(g, style));
+                        self.paint_item(&shaft, style, heads)?;
                     }
                 }
             }
         }
         Ok(())
     }
-    fn paint_item(&mut self, item: &Item, style: &Style) -> Result<(), String> {
-        if style.arrow == Arrow::No {
-            return self.shape(&path(item)?, style);
-        }
-        let geometry = geom::resolve(item).ok_or("PNG writer: invalid arrow path")?;
-        let shaft = if matches!(item, Item::Path { .. }) {
-            path(item)?
-        } else {
-            trace(&geometry)?
-        };
-        self.shape(&shaft, style)?;
-        for head in tips::arrowheads(&geometry, style) {
+
+    fn paint_item(
+        &mut self,
+        shaft: &sk::Path,
+        style: &Style,
+        heads: impl IntoIterator<Item = tips::Arrowhead>,
+    ) -> Result<(), String> {
+        self.shape(shaft, style)?;
+        for head in heads {
             self.arrowhead(head)?;
         }
         Ok(())

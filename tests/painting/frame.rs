@@ -361,3 +361,16 @@ fn a_frame_smaller_than_its_ink_leaves_the_ink_alone() {
     assert_eq!(pts.len(), 2);
     assert!(close(pts[1].x, 240.0), "线仍画到 240");
 }
+
+#[test]
+fn invalid_ink_keeps_the_following_trim_diagnostic() {
+    let errors = compile(
+        "page options(left=100);
+draw circle([0,0],4);
+draw circle([0,0],4,width='bogus');",
+    )
+    .unwrap_err();
+    assert_eq!(errors.len(), 2);
+    assert!(errors[0].msg.contains("width='bogus'"));
+    assert!(errors[1].msg.contains("right edge (4.5)"));
+}

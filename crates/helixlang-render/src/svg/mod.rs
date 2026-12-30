@@ -93,6 +93,7 @@ enum TextMode {
 }
 
 struct Writer {
+    next_mask: usize,
     mode: TextMode,
     scatter: Scatter,
 }
@@ -305,6 +306,7 @@ fn write_document(
         ""
     };
     let mut writer = Writer {
+        next_mask: 0,
         mode,
         scatter: Scatter::default(),
     };
@@ -428,17 +430,34 @@ fn write_item(
     defs: &mut String,
     writer: &mut Writer,
 ) -> Result<(), WriteError> {
-    let Some(fade) = item.style().and_then(|style| style.fading) else {
+    let Some(style) = item.style() else {
         return write_ink(out, item, scope, font, defs, false, writer);
     };
-    // A shot at the truth: an item with no ink of its own has no box to fit a
-    // ramp over, and a mask over nothing is nothing.
-    let Some(b) = crate::bounds::item_bounds(item, font) else {
+    let path = if style.arrow == Arrow::No {
+        None
+    } else {
+        geom::resolve(item)
+    };
+    let Some(fade) = style.fading else {
+        write_ink(out, item, scope, font, defs, false, writer)?;
+        if let Some(path) = path {
+            for head in tips::arrowheads(&path, style) {
+                arrowhead(out, head);
+            }
+        }
+        return Ok(());
+    };
+    let (bounds, heads) = crate::faded_ink(item, font, path.as_ref());
+    let Some(b) = bounds else {
         return write_ink(out, item, scope, font, defs, false, writer);
     };
     let mut body = String::new();
     write_ink(&mut body, item, scope, font, defs, false, writer)?;
-    let n = defs.matches("<mask ").count();
+    for head in heads {
+        arrowhead(&mut body, head);
+    }
+    let n = writer.next_mask;
+    writer.next_mask += 1;
     let (mask, gradient) = masked(fade, b, &format!("mask{n}"), &format!("mask{n}g"));
     defs.push_str(&gradient);
     defs.push_str(&mask);
@@ -470,14 +489,6 @@ fn write_ink(
             );
         } else {
             put(out, tag, geometry, style, defs);
-        }
-        if !clipping
-            && style.arrow != Arrow::No
-            && let Some(path) = geom::resolve(item)
-        {
-            for head in tips::arrowheads(&path, style) {
-                arrowhead(out, head);
-            }
         }
     };
     match item {

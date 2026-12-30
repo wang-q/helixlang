@@ -1127,7 +1127,22 @@ pub struct Arrowhead {
 /// Arrowheads in paint order on an already shortened path. The end precedes
 /// the start, outermost tip first. Spacers affect placement but leave no ink.
 pub fn arrowheads(path: &geom::Path, style: &Style) -> impl Iterator<Item = Arrowhead> {
-    positions(path, style)
+    measured_arrowheads(path, style).1
+}
+
+/// Return the sampled length when placement needed it. A caller validating
+/// hidden tips can still measure the length without allocating a table.
+pub(crate) fn measured_arrowheads(
+    path: &geom::Path,
+    style: &Style,
+) -> (Option<f32>, impl Iterator<Item = Arrowhead>) {
+    let sampler =
+        (style.arrow != Arrow::No && !path.closed && style.tips != Tips::Never)
+            .then(|| geom::PathSampler::new(path));
+    let total = sampler.as_ref().map(|s| s.total);
+    let heads = sampler
+        .as_ref()
+        .map_or_else(Vec::new, |s| positions(s, style))
         .into_iter()
         .filter_map(move |(tip, seat)| {
             let commands = placed(&tip, seat, style);
@@ -1170,15 +1185,12 @@ pub fn arrowheads(path: &geom::Path, style: &Style) -> impl Iterator<Item = Arro
                 fill,
                 stroke,
             })
-        })
+        });
+    (total, heads)
 }
 
-fn positions(path: &geom::Path, style: &Style) -> Vec<(Tip, Seat)> {
+fn positions(sampler: &geom::PathSampler<'_>, style: &Style) -> Vec<(Tip, Seat)> {
     let mut out = Vec::new();
-    if style.arrow == Arrow::No || path.closed || style.tips == Tips::Never {
-        return out;
-    }
-    let sampler = geom::PathSampler::new(path);
     if !style.heads_drawn(sampler.total) {
         return out;
     }
@@ -1192,10 +1204,10 @@ fn positions(path: &geom::Path, style: &Style) -> Vec<(Tip, Seat)> {
         (0.0, 0.0)
     };
     if matches!(style.arrow, Arrow::End | Arrow::Both) {
-        append_seats(&mut out, &sampler, ends.end, Arrow::End, end, style);
+        append_seats(&mut out, sampler, ends.end, Arrow::End, end, style);
     }
     if matches!(style.arrow, Arrow::Start | Arrow::Both) {
-        append_seats(&mut out, &sampler, ends.start, Arrow::Start, start, style);
+        append_seats(&mut out, sampler, ends.start, Arrow::Start, start, style);
     }
     out
 }

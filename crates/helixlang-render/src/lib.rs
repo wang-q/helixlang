@@ -36,6 +36,19 @@ pub mod svg;
 #[cfg(feature = "png")]
 pub mod terminal;
 
+/// Keep only this item's tips while fitting the mask and painting the layer.
+fn faded_ink(
+    item: &ir::Item,
+    font: &Font,
+    path: Option<&geom::Path>,
+) -> (Option<ir::Bounds>, Vec<tips::Arrowhead>) {
+    let heads: Vec<_> = match (path, item.style()) {
+        (Some(path), Some(style)) => tips::arrowheads(path, style).collect(),
+        _ => Vec::new(),
+    };
+    (bounds::bounds_with_arrowheads(item, font, &heads), heads)
+}
+
 /// The five stops of a ball: one colour mixed towards white where the light
 /// lands and towards black at the rim.
 ///

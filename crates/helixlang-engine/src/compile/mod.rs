@@ -18,7 +18,6 @@ pub use source::{PicCall, SourceMappedFigure, SourceOrigin};
 pub use style::KEY_NAMES;
 
 use crate::ast::{Diag, Key, Stmt, Value};
-use crate::bounds::item_drawing_is_finite;
 use crate::compile::resolve::coords::Xf;
 use crate::font::Font;
 use crate::ir::{Bounds, Figure, FillRule, Item, P, Place};
@@ -185,20 +184,7 @@ fn compile_stmts(
             msg: format!("Layer {} has no items", compiler.layer),
         });
     }
-    if compiler.diags.is_empty()
-        && (compiler.dash_length_overflow
-            || compiler
-                .items
-                .iter()
-                .any(|item| !item_drawing_is_finite(item, font)))
-    {
-        compiler.diags.push(Diag {
-            line: stmts.last().map(Stmt::line).unwrap_or(1),
-            col: 1,
-            msg: "Item geometry, drawing bounds, or arc length exceeds the finite numeric range".into(),
-        });
-    }
-    let bounds = compiler.frame_bounds(font);
+    let bounds = compiler.frame_bounds(font, stmts.last().map(Stmt::line).unwrap_or(1));
     if compiler.diags.is_empty() && !bounds.is_finite() {
         compiler.diags.push(Diag {
             line: stmts.last().map(Stmt::line).unwrap_or(1),

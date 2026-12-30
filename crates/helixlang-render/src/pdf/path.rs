@@ -13,7 +13,7 @@ impl Ctx<'_> {
     ///
     /// The mask is a second form XObject: the item is drawn as usual with the
     /// mask named in the graphics state, and the form's grey ramp decides how
-    /// much of that ink survives. `item_bounds` is the same ink box `svg` uses,
+    /// much of that ink survives. The mask uses the same ink box as SVG,
     /// tips and half-pens included, so the two writers fit the same ramp.
     ///
     /// A fill that brings a ramp of its own (`Fade`, or a gradient whose endpoint
@@ -34,11 +34,16 @@ impl Ctx<'_> {
             },
         };
         let Some(fade) = style.fading else {
-            return self.shape_paint(path, style);
+            return self.shape_paint(
+                path,
+                style,
+                tips::arrowheads(path.geometry, style),
+            );
         };
-        let Some(bounds) = crate::bounds::item_bounds(item, &self.fonts.figure_font)
-        else {
-            return self.shape_paint(path, style);
+        let (bounds, heads) =
+            crate::faded_ink(item, &self.fonts.figure_font, Some(path.geometry));
+        let Some(bounds) = bounds else {
+            return self.shape_paint(path, style, heads);
         };
         let mask = self.fading_mask(fade, bounds)?;
         let outer = self.mask;
@@ -48,7 +53,7 @@ impl Ctx<'_> {
             // group wearing the fill's ramp, and the group is drawn wearing
             // `fading`: the two alphas multiply, the same way an SVG `mask` on
             // a `<g>` multiplies with the alpha of the shape inside it.
-            let group = self.shape_layer(path, style, fading_box(bounds))?;
+            let group = self.shape_layer(path, style, fading_box(bounds), heads)?;
             self.content.save_state();
             self.mask = Some(mask);
             self.current = None;
@@ -64,7 +69,7 @@ impl Ctx<'_> {
         self.content.save_state();
         self.mask = Some(mask);
         self.current = None;
-        let result = self.shape_paint(path, style);
+        let result = self.shape_paint(path, style, heads);
         self.content.restore_state();
         self.mask = outer;
         self.current = None;
@@ -84,6 +89,7 @@ impl Ctx<'_> {
         path: &PaintPath<'_>,
         style: &Style,
         box_: Rect,
+        heads: Vec<tips::Arrowhead>,
     ) -> Result<Ref, String> {
         let mut content = Content::new();
         let mut resources = Resources::default();
@@ -99,7 +105,7 @@ impl Ctx<'_> {
                 matrix: self.matrix,
                 current: None,
             };
-            inner.shape_paint(path, style)?;
+            inner.shape_paint(path, style, heads)?;
         }
         let data = content.finish();
         let form = self.refs.alloc();
@@ -140,11 +146,12 @@ impl Ctx<'_> {
         &mut self,
         path: &PaintPath<'_>,
         style: &Style,
+        heads: impl IntoIterator<Item = tips::Arrowhead>,
     ) -> Result<(), String> {
         for pass in style.paint_passes() {
             self.paint(path, &pass)?;
         }
-        for head in tips::arrowheads(path.geometry, style) {
+        for head in heads {
             self.arrowhead(head)?;
         }
         Ok(())
