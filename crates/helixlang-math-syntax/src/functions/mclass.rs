@@ -42,22 +42,6 @@ pub fn register(map: &mut HashMap<&'static str, FunctionSpec>) {
         false,
         handle_stackrel,
     );
-
-    // \@binrel{x}{body} — infer mbin/mrel/mord from x, wrap body
-    define_function_full(
-        map,
-        &["\\@binrel"],
-        "mclass",
-        2,
-        0,
-        None,
-        false,
-        false,
-        true,
-        false,
-        false,
-        handle_binrel,
-    );
 }
 
 fn handle_mclass(
@@ -93,25 +77,6 @@ fn binrel_class(arg: &ParseNode) -> String {
         }
     }
     "mord".to_string()
-}
-
-fn handle_binrel(
-    ctx: &mut FunctionContext,
-    args: Vec<ParseNode>,
-    _opt_args: Vec<Option<ParseNode>>,
-) -> ParseResult<ParseNode> {
-    let mut args = args.into_iter();
-    let atom = args.next().unwrap();
-    let body = args.next().unwrap();
-    let mclass = binrel_class(&atom);
-
-    Ok(ParseNode::MClass {
-        mode: ctx.parser.mode,
-        mclass,
-        body: ParseNode::ord_argument(body),
-        is_character_box: false,
-        loc: None,
-    })
 }
 
 fn handle_stackrel(

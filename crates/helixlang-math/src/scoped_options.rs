@@ -14,7 +14,6 @@ pub(crate) struct DelimiterKey {
     color: [u32; 4],
     align_relation_spacing: Option<u64>,
     inter_glyph_kern_em: u64,
-    explicit_size_multiplier: u64,
 }
 
 #[derive(Clone, Default)]
@@ -45,13 +44,6 @@ impl ScopedOptions {
         }
     }
 
-    pub(crate) fn with_explicit_size_multiplier(&self, multiplier: f64) -> Self {
-        Self {
-            options: self.options.with_explicit_size_multiplier(multiplier),
-            ..self.clone()
-        }
-    }
-
     pub(crate) fn with_middle_height(&self, height: Option<f64>) -> Self {
         let mut result = self.clone();
         result.options.leftright_delim_height = height;
@@ -71,7 +63,6 @@ impl ScopedOptions {
             align_relation_spacing,
             leftright_delim_height: _,
             inter_glyph_kern_em,
-            explicit_size_multiplier,
         } = &self.options;
         DelimiterKey {
             content: format!("{body:?} {left:?} {right:?}"),
@@ -79,7 +70,6 @@ impl ScopedOptions {
             color: [color.r, color.g, color.b, color.a].map(f32::to_bits),
             align_relation_spacing: align_relation_spacing.map(f64::to_bits),
             inter_glyph_kern_em: inter_glyph_kern_em.to_bits(),
-            explicit_size_multiplier: explicit_size_multiplier.to_bits(),
         }
     }
 

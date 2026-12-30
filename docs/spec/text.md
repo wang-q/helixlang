@@ -91,18 +91,22 @@ draw math([40,0],q(\frac{a}{b}), size=16, inline=true);
 
 公式内容取自表达式的字符串结果。`q(\tan\theta)` 与 `"\\tan\\theta"` 交给公式引擎的内容相同。
 普通引号里的 `\t` 会先读成制表符，见[字符串插值](../HELIXLANG.md#292-字符串插值与数字格式)。
-支持的公式环境、禁用命令和失败处理见[公式内容与错误](../HELIXLANG.md#公式内容与错误)。
 
-### 公式禁用命令
+### 公式命令
 
-公式内容在排版前检查以下命令。命令名后还有字母时按更长的名称处理。通过这项检查后，公式仍须满足排版引擎的语法。
+`math` 只接受列入白名单的数学命令。命令名区分大小写，反斜杠后的连续英文字母和 `@` 组成一个完整名称。
+例如 `\textstyle` 选择行内数学样式，`\text` 和 `\textstyleExtra` 都会报错。
+未转义的 `%` 到行尾是注释，`\%` 表示百分号。
 
-- 颜色相关命令包括 `\color`、`\textcolor`、`\colorbox`、`\fcolorbox`、`\blue`、`\orange`、`\pink`、`\red`、`\green`、`\gray`、`\purple`。
-- 正文命令包括 `\text`、`\textbf`、`\textrm`、`\textit`、`\textsf`、`\texttt`、`\textnormal`。
-- 字号命令包括 `\huge`、`\Huge`、`\LARGE`、`\Large`、`\large`、`\normalsize`、`\small`、`\footnotesize`、`\scriptsize`、`\tiny`。
-- 间距和外框命令包括 `\hspace`、`\hfill`、`\hskip`、`\kern`、`\mkern`、`\mskip`、`\raisebox`、`\rule`、`\fbox`、`\hbox`、`\boxed`、`\smash`、`\mathllap`、`\mathrlap`、`\mathclap`、`\llap`、`\rlap`、`\clap`。
-- 分行、编号、链接和页面属性命令包括 `\newline`、`\tag`、`\htmlStyle`、`\htmlClass`、`\htmlData`、`\htmlId`、`\href`、`\url`。
-- 定义和修改命令的写法包括 `\def`、`\gdef`、`\edef`、`\xdef`、`\let`、`\global`、`\long`、`\futurelet`、`\newcommand`、`\renewcommand`、`\providecommand`。
+| 用途 | 写法举例 |
+| --- | --- |
+| 分式、根式和上下标 | `\frac{a}{b}`、`\sqrt{x}`、`x_i^2` |
+| 运算符、关系与符号 | `\sum`、`\int`、`\leq`、`\alpha`、`\infty` |
+| 数学字母和重音 | `\mathrm{kg}`、`\mathbb{R}`、`\hat{x}` |
+| 定界符与数学间距 | `\left( x \right)`、`\,`、`\quad` |
+
+正文与公式混排用 `row`，颜色和字号用图元的 `color` 和 `size`。公式不接受正文排版、宏定义、网页标记、
+文档控制或任意长度的间距命令。公式环境、换行和报错位置见[公式内容与错误](../HELIXLANG.md#公式内容与错误)。
 
 ## 化学式与反应方程式
 

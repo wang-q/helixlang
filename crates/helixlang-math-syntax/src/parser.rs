@@ -31,11 +31,7 @@ impl<'a> Parser<'a> {
         let depth_budget = DepthBudget::new(MAX_INPUT_DEPTH);
         Self {
             mode: Mode::Math,
-            gullet: MacroExpander::new_with_budget(
-                input,
-                Mode::Math,
-                depth_budget.clone(),
-            ),
+            gullet: MacroExpander::new_with_budget(input, depth_budget.clone()),
             leftright_depth: 0,
             depth_budget,
             next_token: None,
@@ -88,7 +84,6 @@ impl<'a> Parser<'a> {
     /// Switch between "math" and "text" modes.
     pub fn switch_mode(&mut self, new_mode: Mode) {
         self.mode = new_mode;
-        self.gullet.switch_mode(new_mode);
     }
 
     // ── Main parse entry ────────────────────────────────────────────────
@@ -887,26 +882,6 @@ impl<'a> Parser<'a> {
         let nucleus = self.fetch()?;
         let text = nucleus.text.clone();
 
-        if let Some(stripped) = text.strip_prefix("\\verb") {
-            self.consume();
-            let (star, rest) = if let Some(r) = stripped.strip_prefix('*') {
-                (true, r)
-            } else {
-                (false, stripped)
-            };
-            let chars: Vec<char> = rest.chars().collect();
-            if chars.len() < 2 {
-                return Err(ParseError::new("\\verb assertion failed", Some(&nucleus)));
-            }
-            let body: String = chars[1..chars.len() - 1].iter().collect();
-            return Ok(Some(ParseNode::Verb {
-                mode: Mode::Text,
-                body,
-                star,
-                loc: Some(nucleus.loc.clone()),
-            }));
-        }
-
         let font_mode = match self.mode {
             Mode::Math => crate::symbols::Mode::Math,
             Mode::Text => crate::symbols::Mode::Text,
@@ -1242,8 +1217,6 @@ fn is_valid_unit(unit: &str) -> bool {
 }
 
 /// If the whole expression is wrapped in TeX inline/display math delimiters, parse the inside only.
-/// The parser already runs in math mode; a leading `$` would otherwise hit the `$` / `\\(` "switch to math"
-/// handler, which is disallowed in math mode (see `functions::math`).
 fn strip_outer_math_delimiters(input: &str) -> &str {
     let s = input.trim();
     if s.len() >= 4 && s.starts_with("$$") && s.ends_with("$$") {

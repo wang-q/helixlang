@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use crate::error::ParseResult;
-use crate::functions::{ArgType, FunctionContext, FunctionSpec, define_function_full};
-use crate::parse_node::{Mode, ParseNode};
+use crate::functions::{FunctionContext, FunctionSpec, define_function_full};
+use crate::parse_node::ParseNode;
 
 static NON_STRETCHY: &[&str] = &[
     "\\acute",
@@ -62,36 +62,6 @@ pub fn register(map: &mut HashMap<&'static str, FunctionSpec>) {
         handle_accent,
     );
 
-    // Text-mode accents
-    define_function_full(
-        map,
-        &[
-            "\\'",
-            "\\`",
-            "\\^",
-            "\\~",
-            "\\=",
-            "\\u",
-            "\\.",
-            "\\\"",
-            "\\c",
-            "\\r",
-            "\\H",
-            "\\v",
-            "\\textcircled",
-        ],
-        "accent",
-        1,
-        0,
-        Some(vec![ArgType::Primitive]),
-        false,
-        true, // allowed_in_text
-        true, // allowed_in_math
-        false,
-        false,
-        handle_text_accent,
-    );
-
     // Under-accents
     define_function_full(
         map,
@@ -134,25 +104,6 @@ fn handle_accent(
         label: func_name.clone(),
         is_stretchy: Some(is_stretchy),
         is_shifty: Some(is_shifty),
-        base: Box::new(base),
-        loc: None,
-    })
-}
-
-fn handle_text_accent(
-    ctx: &mut FunctionContext,
-    args: Vec<ParseNode>,
-    _opt_args: Vec<Option<ParseNode>>,
-) -> ParseResult<ParseNode> {
-    let base = args.into_iter().next().unwrap();
-    // Text accents always produce text-mode nodes, even in math mode
-    let mode = Mode::Text;
-
-    Ok(ParseNode::Accent {
-        mode,
-        label: ctx.func_name.clone(),
-        is_stretchy: Some(false),
-        is_shifty: Some(true),
         base: Box::new(base),
         loc: None,
     })

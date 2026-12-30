@@ -128,7 +128,6 @@ fn analyze_nodes(nodes: &[ParseNode]) -> crate::ParseResult<(usize, usize)> {
             | ParseNode::AccentToken { .. } => {
                 return Err(crate::ParseError::msg("Unexpected token in formula"));
             }
-            ParseNode::Verb { body, .. } => body.chars().count().max(1),
             ParseNode::MathOrd { text, .. }
             | ParseNode::TextOrd { text, .. }
             | ParseNode::Atom { text, .. }
@@ -180,8 +179,7 @@ fn analyze_nodes(nodes: &[ParseNode]) -> crate::ParseResult<(usize, usize)> {
             | ParseNode::Environment { .. }
             | ParseNode::Cr { .. }
             | ParseNode::Infix { .. }
-            | ParseNode::Internal { .. }
-            | ParseNode::Verb { .. } => {}
+            | ParseNode::Internal { .. } => {}
 
             ParseNode::OrdGroup { body, .. } => {
                 let child_depth = if visit.suppress_group_cost {
@@ -222,13 +220,10 @@ fn analyze_nodes(nodes: &[ParseNode]) -> crate::ParseResult<(usize, usize)> {
                 }
             }
             ParseNode::OperatorName { body, .. }
-            | ParseNode::Text { body, .. }
             | ParseNode::Styling { body, .. }
-            | ParseNode::Sizing { body, .. }
             | ParseNode::LeftRight { body, .. }
             | ParseNode::Phantom { body, .. }
             | ParseNode::MClass { body, .. }
-            | ParseNode::HBox { body, .. }
             | ParseNode::Pmb { body, .. } => {
                 push_nodes(&mut stack, body, visit.depth + 1, child_weight);
             }
@@ -240,7 +235,6 @@ fn analyze_nodes(nodes: &[ParseNode]) -> crate::ParseResult<(usize, usize)> {
             | ParseNode::HorizBrace { base: body, .. }
             | ParseNode::Enclose { body, .. }
             | ParseNode::Lap { body, .. }
-            | ParseNode::RaiseBox { body, .. }
             | ParseNode::VCenter { body, .. } => {
                 push_node(&mut stack, body, visit.depth + 1, true, child_weight);
             }
@@ -266,10 +260,6 @@ fn analyze_nodes(nodes: &[ParseNode]) -> crate::ParseResult<(usize, usize)> {
                 if let Some(below) = below.as_deref() {
                     push_node(&mut stack, below, visit.depth + 1, true, child_weight);
                 }
-            }
-            ParseNode::HtmlMathMl { html, mathml, .. } => {
-                push_nodes(&mut stack, mathml, visit.depth + 1, child_weight);
-                push_nodes(&mut stack, html, visit.depth + 1, child_weight);
             }
         }
     }

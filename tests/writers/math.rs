@@ -27,24 +27,16 @@ fn deeply_nested_formulas_return_a_diagnostic_at_the_math_statement() {
 }
 
 #[test]
-fn documented_formula_commands_are_rejected_before_layout() {
-    let list = include_str!("../../docs/spec/text.md")
-        .split_once("### 公式禁用命令")
-        .unwrap()
-        .1
-        .split("\n## ")
-        .next()
-        .unwrap();
-    let commands: std::collections::BTreeSet<_> =
-        list.split('`').skip(1).step_by(2).collect();
-    assert_eq!(commands.len(), 65);
-    for command in commands {
-        let err =
-            math::typeset(command, 12.0, INK, MathStyle::Display).expect_err(command);
+fn formula_commands_are_checked_before_expansion_in_both_outputs() {
+    let source = r"α+\frac{1}{\message{x}}";
+    for style in [MathStyle::Inline, MathStyle::Display] {
+        let err = math::typeset(source, 12.0, INK, style).unwrap_err();
+        assert!(err.contains("position 12"), "{err}");
         assert!(
-            err.contains(&format!("`{command}` is not allowed in a formula")),
+            err.contains("`\\message` is not allowed in a formula"),
             "{err}"
         );
+        assert_eq!(math::fragment(source, 12.0, INK, style).err(), Some(err));
     }
 }
 

@@ -4,7 +4,7 @@ use super::*;
 // Symbol layout
 // ============================================================================
 
-/// Advance width for glyphs missing from bundled KaTeX fonts (e.g. CJK in `\text{…}`).
+/// Advance width for glyphs missing from bundled KaTeX fonts (e.g. CJK characters).
 ///
 /// The placeholder width must match what system font fallback draws at ~1em: using 0.5em
 /// collapses.advance and Core Text / platform rasterizers still paint a full-width ideograph,
@@ -75,9 +75,6 @@ pub(super) fn layout_symbol(
 
     if text == "\\shortmid" {
         return make_shortmid_box(options);
-    }
-    if text == "\\textunderscore" {
-        return make_textunderscore_box(options);
     }
     if let Some(fitted) = layout_symbol_from_render_spec(text, mode, options, None) {
         return fitted;

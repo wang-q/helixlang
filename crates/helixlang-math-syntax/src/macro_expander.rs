@@ -8,14 +8,13 @@ use crate::token::{SourceLocation, Token};
 
 use crate::error::{ParseError, ParseResult};
 use crate::functions::FUNCTIONS;
-use crate::parse_node::Mode;
 use crate::stack_safety::DepthBudget;
 
 /// Commands that act like macros but aren't defined as a macro, function, or symbol.
 /// Used in `is_defined`.
 pub static IMPLICIT_COMMANDS: &[&str] = &["^", "_", "\\limits", "\\nolimits"];
 
-/// Handler type for function-based macros (e.g. \TextOrMath, \@ifstar).
+/// Handler type for function-based macros.
 /// Takes the MacroExpander mutably and returns tokens to push onto the stack.
 pub type FnMacroHandler = fn(&mut MacroExpander) -> ParseResult<Vec<Token>>;
 
@@ -46,7 +45,6 @@ impl std::fmt::Debug for MacroDefinition {
 /// Modeled after KaTeX's MacroExpander.ts.
 pub struct MacroExpander<'a> {
     pub lexer: Lexer<'a>,
-    pub mode: Mode,
     stack: Vec<Token>,
 
     expansion_count: usize,
@@ -178,14 +176,9 @@ fn contextual_dots_for(next: &str) -> &'static str {
 }
 
 impl<'a> MacroExpander<'a> {
-    pub(crate) fn new_with_budget(
-        input: &'a str,
-        mode: Mode,
-        depth_budget: DepthBudget,
-    ) -> Self {
+    pub(crate) fn new_with_budget(input: &'a str, depth_budget: DepthBudget) -> Self {
         Self {
             lexer: Lexer::new(input),
-            mode,
             stack: Vec::new(),
 
             expansion_count: 0,
@@ -236,10 +229,6 @@ impl<'a> MacroExpander<'a> {
         result
     }
 
-    pub fn switch_mode(&mut self, new_mode: Mode) {
-        self.mode = new_mode;
-    }
-
     /// Returns the topmost token on the stack, without expanding it.
     pub fn future(&mut self) -> &Token {
         if self.stack.is_empty() {
@@ -280,10 +269,6 @@ impl<'a> MacroExpander<'a> {
     fn expand_once(&mut self, expandable_only: bool) -> ParseResult<bool> {
         let top_token = self.pop_token();
         let name = &top_token.text;
-        if top_token.noexpand {
-            self.push_token(top_token);
-            return Ok(false);
-        }
         let def = BUILTINS.get(name.as_str());
         let Some(def) = def else {
             if expandable_only && name.starts_with('\\') && !self.is_defined(name) {
@@ -379,11 +364,7 @@ impl<'a> MacroExpander<'a> {
         loop {
             let expanded = self.expand_once(false)?;
             if !expanded {
-                let mut token = self.stack.pop().unwrap();
-                if token.treat_as_relax {
-                    token.text = self.allocation_budget.text("\\relax")?;
-                }
-                return Ok(token);
+                return Ok(self.stack.pop().unwrap());
             }
         }
     }
@@ -478,8 +459,6 @@ impl<'a> MacroExpander<'a> {
             let result = Token {
                 text: String::new(),
                 loc: SourceLocation::range(&start.loc, &end_loc),
-                noexpand: false,
-                treat_as_relax: false,
             };
             Ok(Some(result))
         } else {
@@ -492,8 +471,6 @@ impl<'a> MacroExpander<'a> {
             let result = Token {
                 text: String::new(),
                 loc: SourceLocation::range(&arg.start.loc, &end_loc),
-                noexpand: false,
-                treat_as_relax: false,
             };
             Ok(Some(result))
         }
@@ -505,17 +482,6 @@ impl<'a> MacroExpander<'a> {
             || FUNCTIONS.contains_key(name)
             || is_known_symbol(name)
             || IMPLICIT_COMMANDS.contains(&name)
-    }
-
-    /// Check if a command is expandable.
-    pub fn is_expandable(&self, name: &str) -> bool {
-        if BUILTINS.contains_key(name) {
-            return true;
-        }
-        if let Some(func) = FUNCTIONS.get(name) {
-            return !func.primitive;
-        }
-        false
     }
 }
 

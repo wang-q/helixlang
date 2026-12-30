@@ -83,19 +83,6 @@ impl MathStyle {
         }
     }
 
-    /// Convert to the text-size equivalent (Script/ScriptScript → Text).
-    /// Used inside `\text{}` blocks.
-    pub fn text(self) -> Self {
-        match self {
-            Self::Display => Self::Display,
-            Self::DisplayCramped => Self::DisplayCramped,
-            Self::Text => Self::Text,
-            Self::TextCramped => Self::TextCramped,
-            Self::Script | Self::ScriptScript => Self::Text,
-            Self::ScriptCramped | Self::ScriptScriptCramped => Self::TextCramped,
-        }
-    }
-
     pub fn is_display(self) -> bool {
         matches!(self, Self::Display | Self::DisplayCramped)
     }

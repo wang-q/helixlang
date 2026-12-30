@@ -56,13 +56,9 @@ fn node_contains_middle(node: &ParseNode, style: MathStyle) -> bool {
             | ParseNode::Smash { body, .. }
             | ParseNode::Enclose { body, .. }
             | ParseNode::Lap { body, .. }
-            | ParseNode::RaiseBox { body, .. }
             | ParseNode::VCenter { body, .. }
             | ParseNode::HorizBrace { base: body, .. } => {
                 pending.push((body, current_style));
-            }
-            ParseNode::Text { body, .. } | ParseNode::Sizing { body, .. } => {
-                pending.extend(body.iter().map(|node| (node, current_style.text())));
             }
             ParseNode::Styling {
                 style: node_style,
@@ -101,9 +97,6 @@ fn node_contains_middle(node: &ParseNode, style: MathStyle) -> bool {
                     }
                 };
                 pending.extend(branch.iter().map(|node| (node, current_style)));
-            }
-            ParseNode::HtmlMathMl { html, .. } => {
-                pending.extend(html.iter().map(|node| (node, current_style)));
             }
             _ => {}
         }
@@ -419,19 +412,6 @@ fn make_natural_vert_delim_box(is_double: bool, options: &LayoutOptions) -> Layo
         content: BoxContent::Glyph {
             font_id: FontId::MainRegular,
             char_code,
-        },
-        color: options.color,
-    }
-}
-
-pub(super) fn make_textunderscore_box(options: &LayoutOptions) -> LayoutBox {
-    LayoutBox {
-        width: 0.65,
-        height: 0.0,
-        depth: 0.31,
-        content: BoxContent::Rule {
-            thickness: 0.08,
-            raise: -0.31,
         },
         color: options.color,
     }

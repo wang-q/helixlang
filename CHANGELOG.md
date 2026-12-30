@@ -2,6 +2,9 @@
 
 ## Unreleased - ReleaseDate
 
+- Restrict `math` to an explicit list of mathematical commands. Remove
+  document macros, verbatim text, TeX logos, character-code and expansion
+  controls. Use `row` for mixed text and `\mathrm` for upright math letters.
 - Move [formula parsing and layout](docs/design/22-native-math.md) into
   `helixlang-math-syntax` and `helixlang-math`. Remove all RaTeX dependencies
   from native and WASM builds. Use `chem` for chemical notation. The mhchem

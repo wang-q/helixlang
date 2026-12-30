@@ -128,30 +128,6 @@ pub(super) fn layout_slashed(
     }
 }
 
-/// Layout \raisebox{dy}{body} — shift content vertically.
-pub(super) fn layout_raisebox(
-    shift: f64,
-    body: &ParseNode,
-    options: &LayoutOptions,
-) -> LayoutBox {
-    use crate::layout_box::BoxContent;
-    let inner = layout_node(body, options);
-    // Positive shift moves content up → height increases, depth decreases
-    let height = inner.height + shift;
-    let depth = (inner.depth - shift).max(0.0);
-    let width = inner.width;
-    LayoutBox {
-        width,
-        height,
-        depth,
-        content: BoxContent::RaiseBox {
-            body: Box::new(inner),
-            shift,
-        },
-        color: options.color,
-    }
-}
-
 /// Returns true if the parse node is a single character box (atom / mathord / textord),
 /// mirroring KaTeX's `isCharacterBox` + `getBaseElem` logic.
 fn is_single_char_body(node: &ParseNode) -> bool {
@@ -166,7 +142,7 @@ fn is_single_char_body(node: &ParseNode) -> bool {
     }
 }
 
-/// Layout \cancel, \bcancel, \xcancel, \sout — body with strike-through line(s) overlay.
+/// Layout \cancel, \bcancel, \xcancel — body with strike-through line(s) overlay.
 ///
 /// Matches KaTeX `enclose.ts` + `stretchy.ts` geometry:
 ///   • single char  → v_pad = 0.2em, h_pad = 0   (line corner-to-corner of w × (h+d+0.4) box)
@@ -178,16 +154,9 @@ fn layout_cancel(label: &str, body: &ParseNode, options: &LayoutOptions) -> Layo
     let h = inner.height;
     let d = inner.depth;
 
-    // \sout uses no padding — the line spans exactly the content width/height.
     // KaTeX cancel padding: single character gets vertical extension, multi-char gets horizontal.
     let single = is_single_char_body(body);
-    let (v_pad, h_pad) = if label == "\\sout" {
-        (0.0, 0.0)
-    } else if single {
-        (0.2, 0.0)
-    } else {
-        (0.0, 0.2)
-    };
+    let (v_pad, h_pad) = if single { (0.2, 0.0) } else { (0.0, 0.2) };
 
     // Path coordinates: y=0 at baseline, y<0 above (height), y>0 below (depth).
     // \cancel  = "/" diagonal: bottom-left → top-right
@@ -231,14 +200,6 @@ fn layout_cancel(label: &str, body: &ParseNode, options: &LayoutOptions) -> Layo
                 y: d + v_pad,
             },
         ],
-        "\\sout" => {
-            // Horizontal line at –0.5× x-height, extended to content edges.
-            let mid_y = -0.5 * options.metrics().x_height;
-            vec![
-                PathCommand::MoveTo { x: 0.0, y: mid_y },
-                PathCommand::LineTo { x: w, y: mid_y },
-            ]
-        }
         _ => vec![],
     };
 

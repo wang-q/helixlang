@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::error::ParseResult;
-use crate::functions::{ArgType, FunctionContext, FunctionSpec, define_function_full};
+use crate::functions::{FunctionContext, FunctionSpec, define_function_full};
 use crate::parse_node::ParseNode;
 
 pub fn register(map: &mut HashMap<&'static str, FunctionSpec>) {
@@ -50,38 +50,6 @@ pub fn register(map: &mut HashMap<&'static str, FunctionSpec>) {
         false,
         handle_boldsymbol,
     );
-
-    // \emph — emphasis (italic in text mode)
-    define_function_full(
-        map,
-        &["\\emph"],
-        "text",
-        1,
-        0,
-        Some(vec![ArgType::Text]),
-        false,
-        true,
-        true,
-        false,
-        false,
-        handle_emph,
-    );
-
-    // Old-style font switching commands: \rm, \sf, \tt, \bf, \it, \cal
-    define_function_full(
-        map,
-        &["\\rm", "\\sf", "\\tt", "\\bf", "\\it", "\\cal"],
-        "font",
-        0,
-        0,
-        None,
-        false,
-        true,
-        true,
-        false,
-        false,
-        handle_old_font,
-    );
 }
 
 fn handle_font(
@@ -116,28 +84,6 @@ fn handle_font(
     })
 }
 
-fn handle_old_font(
-    ctx: &mut FunctionContext,
-    _args: Vec<ParseNode>,
-    _opt_args: Vec<Option<ParseNode>>,
-) -> ParseResult<ParseNode> {
-    let font_name = format!("math{}", &ctx.func_name[1..]);
-    let break_on = ctx.break_on_token_text.clone();
-    let body = ctx.parser.parse_expression(true, break_on.as_deref())?;
-
-    Ok(ParseNode::Font {
-        mode: ctx.parser.mode,
-        font: font_name,
-        body: Box::new(ParseNode::OrdGroup {
-            mode: ctx.parser.mode,
-            body,
-            semisimple: None,
-            loc: None,
-        }),
-        loc: None,
-    })
-}
-
 fn handle_boldsymbol(
     ctx: &mut FunctionContext,
     args: Vec<ParseNode>,
@@ -155,21 +101,6 @@ fn handle_boldsymbol(
             loc: None,
         }],
         is_character_box: false,
-        loc: None,
-    })
-}
-
-fn handle_emph(
-    ctx: &mut FunctionContext,
-    args: Vec<ParseNode>,
-    _opt_args: Vec<Option<ParseNode>>,
-) -> ParseResult<ParseNode> {
-    let body = args.into_iter().next().unwrap();
-    let body_vec = ParseNode::ord_argument(body);
-    Ok(ParseNode::Text {
-        mode: ctx.parser.mode,
-        body: body_vec,
-        font: Some("\\emph".to_string()),
         loc: None,
     })
 }

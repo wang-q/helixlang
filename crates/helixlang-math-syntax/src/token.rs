@@ -28,12 +28,6 @@ pub struct Token {
     /// - For EOF: `"EOF"`
     pub text: String,
     pub loc: SourceLocation,
-    /// When true, the macro expander should not expand this token.
-    /// Set by `\noexpand`.
-    pub noexpand: bool,
-    /// When true, the token should be treated as `\relax` by the parser.
-    /// Used in conjunction with `noexpand` for `\noexpand` semantics.
-    pub treat_as_relax: bool,
 }
 
 impl Token {
@@ -41,8 +35,6 @@ impl Token {
         Self {
             text: text.into(),
             loc: SourceLocation { start, end },
-            noexpand: false,
-            treat_as_relax: false,
         }
     }
 
@@ -78,8 +70,6 @@ impl Token {
         Token {
             text: text.into(),
             loc: SourceLocation::range(&self.loc, &end_token.loc),
-            noexpand: false,
-            treat_as_relax: false,
         }
     }
 }

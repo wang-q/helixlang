@@ -126,7 +126,7 @@ fn padded_to_width(body: LayoutBox, width: f64) -> LayoutBox {
 ///
 /// KaTeX exposes these commands through an `\overset` macro whose payload is a
 /// run of text periods. Keeping that expansion in the AST makes the result
-/// depend on text shaping, sizing resets, and operator-limit layout. Build the
+/// depend on text shaping and operator-limit layout. Build the
 /// actual dot disks here instead: their advance and clearance are stable math
 /// geometry and no longer inherit text-run behavior.
 fn layout_multidot_accent(
@@ -134,11 +134,8 @@ fn layout_multidot_accent(
     dot_count: usize,
     options: &LayoutOptions,
 ) -> LayoutBox {
-    // The KaTeX macro wraps its dot payload in \normalsize. Math style and
-    // explicit \tiny...\Huge sizing both scale this entire box later, so
-    // compensate for both to keep only the mark at normal text size.
-    let normal_size_scale =
-        1.0 / (options.size_multiplier() * options.explicit_size_multiplier);
+    // Keep the dots at normal size even in a subscript.
+    let normal_size_scale = 1.0 / options.size_multiplier();
     let advance = get_char_metrics(FontId::MainRegular, '.' as u32)
         .map(|metrics| metrics.width)
         .unwrap_or(0.27778)
@@ -271,11 +268,6 @@ pub(super) fn layout_accent(
 ) -> LayoutBox {
     let body_box = layout_node(base, options);
     let base_w = body_box.width.max(0.5);
-
-    // Special handling for \textcircled: draw a circle around the content
-    if label == "\\textcircled" {
-        return layout_textcircled(body_box, options);
-    }
 
     if matches!(label, "\\dddot" | "\\ddddot") {
         return layout_multidot_accent(
@@ -729,99 +721,6 @@ pub(super) fn layout_xarrow(
 }
 
 // ============================================================================
-// \textcircled layout
-// ============================================================================
-
-fn layout_textcircled(body_box: LayoutBox, options: &LayoutOptions) -> LayoutBox {
-    // Draw a circle around the content, similar to KaTeX's CSS-based approach
-    let pad = 0.1_f64; // padding around the content
-    let total_h = body_box.height + body_box.depth;
-    let radius = (body_box.width.max(total_h) / 2.0 + pad).max(0.35);
-    let diameter = radius * 2.0;
-
-    // Build a circle path using cubic Bezier approximation
-    let cx = radius;
-    let cy = -(body_box.height - total_h / 2.0); // center at vertical center of content
-    let k = 0.5523; // cubic Bezier approximation of circle: 4*(sqrt(2)-1)/3
-    let r = radius;
-
-    let circle_commands = vec![
-        PathCommand::MoveTo { x: cx + r, y: cy },
-        PathCommand::CubicTo {
-            x1: cx + r,
-            y1: cy - k * r,
-            x2: cx + k * r,
-            y2: cy - r,
-            x: cx,
-            y: cy - r,
-        },
-        PathCommand::CubicTo {
-            x1: cx - k * r,
-            y1: cy - r,
-            x2: cx - r,
-            y2: cy - k * r,
-            x: cx - r,
-            y: cy,
-        },
-        PathCommand::CubicTo {
-            x1: cx - r,
-            y1: cy + k * r,
-            x2: cx - k * r,
-            y2: cy + r,
-            x: cx,
-            y: cy + r,
-        },
-        PathCommand::CubicTo {
-            x1: cx + k * r,
-            y1: cy + r,
-            x2: cx + r,
-            y2: cy + k * r,
-            x: cx + r,
-            y: cy,
-        },
-        PathCommand::Close,
-    ];
-
-    let circle_box = LayoutBox {
-        width: diameter,
-        height: r - cy.min(0.0),
-        depth: (r + cy).max(0.0),
-        content: BoxContent::SvgPath {
-            commands: circle_commands,
-            fill: false,
-        },
-        color: options.color,
-    };
-
-    // Center the content inside the circle
-    let content_shift = (diameter - body_box.width) / 2.0;
-    // Shift content to the right to center it
-    let children = vec![
-        circle_box,
-        LayoutBox::new_kern(-(diameter) + content_shift),
-        body_box.clone(),
-    ];
-
-    let height = r - cy.min(0.0);
-    let depth = (r + cy).max(0.0);
-
-    LayoutBox {
-        width: diameter,
-        height,
-        depth,
-        content: BoxContent::HBox(children),
-        color: options.color,
-    }
-}
-
-// ============================================================================
-// Path generation helpers
-// ============================================================================
-
-// ============================================================================
-// \imageof / \origof  (U+22B7 / U+22B6)
-// ============================================================================
-
 /// Synthesise \imageof (•—○) or \origof (○—•).
 ///
 /// Neither glyph exists in any KaTeX font.  We build each symbol as an HBox

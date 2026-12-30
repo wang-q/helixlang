@@ -1,6 +1,5 @@
 mod accent;
 mod arrow;
-mod char_cmd;
 mod cr;
 mod delimsizing;
 mod enclose;
@@ -8,11 +7,9 @@ mod environment;
 mod font;
 mod genfrac;
 mod horiz_brace;
-mod htmlmathml;
 mod kern;
 mod lap;
 mod left_right;
-mod math;
 mod mathchoice;
 mod mclass;
 mod op;
@@ -20,16 +17,12 @@ mod operatorname;
 mod overline;
 mod phantom;
 mod pmb;
-mod raisebox;
 mod relax;
 mod rule;
-mod sizing;
 mod spacing;
 mod sqrt;
 mod styling;
-mod text;
 mod vcenter;
-mod verb;
 
 use crate::error::ParseResult;
 use crate::parse_node::{Mode, ParseNode};
@@ -85,7 +78,6 @@ pub static FUNCTIONS: std::sync::LazyLock<HashMap<&'static str, FunctionSpec>> =
         op::register(&mut map);
         accent::register(&mut map);
         font::register(&mut map);
-        sizing::register(&mut map);
         delimsizing::register(&mut map);
         left_right::register(&mut map);
         spacing::register(&mut map);
@@ -93,10 +85,8 @@ pub static FUNCTIONS: std::sync::LazyLock<HashMap<&'static str, FunctionSpec>> =
         overline::register(&mut map);
         kern::register(&mut map);
         phantom::register(&mut map);
-        text::register(&mut map);
         cr::register(&mut map);
         relax::register(&mut map);
-        verb::register(&mut map);
         environment::register(&mut map);
         mclass::register(&mut map);
         operatorname::register(&mut map);
@@ -105,13 +95,9 @@ pub static FUNCTIONS: std::sync::LazyLock<HashMap<&'static str, FunctionSpec>> =
         enclose::register(&mut map);
         rule::register(&mut map);
         lap::register(&mut map);
-        raisebox::register(&mut map);
         vcenter::register(&mut map);
         pmb::register(&mut map);
         mathchoice::register(&mut map);
-        htmlmathml::register(&mut map);
-        char_cmd::register(&mut map);
-        math::register(&mut map);
         map
     });
 

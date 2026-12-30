@@ -168,7 +168,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/spec/text.md",
-   "line": 279,
+   "line": 283,
    "lock": "spec",
    "statements": [
     "draw",
@@ -194,7 +194,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/spec/text.md",
-   "line": 219,
+   "line": 223,
    "lock": "spec",
    "statements": [
     "as",
@@ -489,7 +489,7 @@
    "file": "templates/37-chem.hxs",
    "covers": "chem",
    "source": "docs/spec/text.md",
-   "line": 113,
+   "line": 117,
    "lock": "golden",
    "statements": [
     "draw",

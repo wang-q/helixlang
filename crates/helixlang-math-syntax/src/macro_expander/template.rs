@@ -54,32 +54,12 @@ impl<'a> Template<'a> {
         }
     }
 
-    // Preserve the Text API's historical raw-text inference (including hashes
-    // in comments/control words), without allocating text.replace("##", "").
+    // Fixed templates use only #1 and #2. The nuclide template needs both.
     pub(super) fn num_args(self) -> usize {
-        let text = self.0;
-        if !text.contains('#') {
-            return 0;
-        }
-        let mut num_args = 0usize;
-        loop {
-            let Some(next) = num_args.checked_add(1) else {
-                return num_args;
-            };
-            let needle = format!("#{next}"); // bounded arity metadata, not body text
-            let mut matched = 0;
-            let found = text.split("##").flat_map(str::bytes).any(|byte| {
-                if byte == needle.as_bytes()[matched] {
-                    matched += 1;
-                } else {
-                    matched = usize::from(byte == b'#');
-                }
-                matched == needle.len()
-            });
-            if !found {
-                return num_args;
-            }
-            num_args = next;
+        if self.0.contains("#2") {
+            2
+        } else {
+            usize::from(self.0.contains("#1"))
         }
     }
 
@@ -125,10 +105,7 @@ impl<'a> Template<'a> {
                         }
                         r"\mathllap" => Some("left overlap"),
                         r"\mathrlap" => Some("right overlap"),
-                        r"\text" | r"\textrm" => Some("roman text"),
-                        r"\scriptsize" => Some("script size"),
                         r"\smash" => Some("suppress dimensions"),
-                        r"\raisebox" => Some("baseline shift"),
                         r"\rule" => Some("vertical strut"),
                         _ => None,
                     };

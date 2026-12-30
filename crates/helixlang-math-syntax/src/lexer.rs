@@ -38,7 +38,6 @@ impl<'a> TokenSpan<'a> {
 /// - Control words: `\` followed by one or more ASCII letters or `@`
 /// - Control symbols: `\` followed by a single non-letter character
 /// - Control space: `\` followed by whitespace
-/// - Verb: `\verb*<delim>...<delim>` or `\verb<delim>...<delim>`
 /// - Comments: `%` through end of line (skipped)
 /// - Whitespace: collapsed to a single space token
 /// - Regular characters: character + any trailing combining diacritical marks
@@ -107,34 +106,6 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    /// Lex `\verb*<d>...<d>` or `\verb<d>...<d>` after `\verb` has been consumed.
-    fn lex_verb(&mut self, start: usize, _: bool) -> TokenSpan<'a> {
-        if self.at_end() {
-            return TokenSpan::new("\\verb", start, self.pos);
-        }
-        // Check for \verb* variant
-        let starred = self.peek_byte() == Some(b'*');
-        if starred {
-            self.pos += 1;
-        }
-        if self.at_end() {
-            let text = &self.input[start..self.pos];
-            return TokenSpan::new(text, start, self.pos);
-        }
-        // The next character is the delimiter
-        let delim = self.advance_char().unwrap();
-        // Scan until matching delimiter or end of input
-        while let Some(ch) = self.advance_char() {
-            if ch == delim {
-                let text = &self.input[start..self.pos];
-                return TokenSpan::new(text, start, self.pos);
-            }
-        }
-        // Unterminated \verb — return what we have
-        let text = &self.input[start..self.pos];
-        TokenSpan::new(text, start, self.pos)
-    }
-
     /// Lex a single token from the current position.
     pub fn next_span(&mut self) -> TokenSpan<'a> {
         loop {
@@ -195,11 +166,6 @@ impl<'a> Lexer<'a> {
                         self.pos += 1;
                     }
                     let text = &self.input[start..self.pos];
-
-                    // Handle \verb and \verb* — verbatim content delimited by next char
-                    if text == "\\verb" {
-                        return self.lex_verb(start, false);
-                    }
 
                     let end = self.pos;
                     // Skip trailing whitespace after control word (KaTeX behavior)

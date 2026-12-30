@@ -239,7 +239,7 @@ pub(super) fn layout_supsub(
 
     // KaTeX `supsub.js`: only a direct `SymbolNode` base (plus the synthetic `\oiint` /
     // `\oiiint` operators) gets `margin-left: -base.italic`.  In particular, spans such as
-    // `\text{\textit{CPI}}` and `{x}` must not inherit the italic correction of their last glyph.
+    // Groups such as `{x}` must not inherit the italic correction of their last glyph.
     let sub_h_kern = if sub_box.is_some() && !center_scripts {
         let direct_italic = direct_glyph_italic(&base_box);
         let is_oiint = matches!(

@@ -14,13 +14,12 @@ use accents::{
 };
 use array::layout_array;
 use decorations::{
-    layout_centernot, layout_enclose, layout_overline, layout_raisebox, layout_slashed,
-    layout_underline,
+    layout_centernot, layout_enclose, layout_overline, layout_slashed, layout_underline,
 };
 use delimiters::{
     genfrac_delim_target_height, layout_delim_sizing, layout_left_right,
     make_corresponds_symbol, make_measured_by_symbol, make_shortmid_box,
-    make_stretchy_delim, make_textunderscore_box,
+    make_stretchy_delim,
 };
 use operators::{
     layout_op, layout_op_with_limits, layout_operatorname, should_use_op_limits,
@@ -30,9 +29,7 @@ use symbols::{
     is_arrow_accent, layout_symbol, layout_symbol_from_render_spec,
     math_glyph_advance_em, resolve_symbol_char,
 };
-use text::{
-    layout_font, layout_pmb, layout_sizing, layout_text, layout_verb, layout_with_font,
-};
+use text::{layout_font, layout_pmb, layout_with_font};
 
 use crate::font::{FontId, get_char_metrics, get_global_metrics};
 use crate::types::color::Color;
@@ -127,7 +124,7 @@ fn layout_expression(
         return LayoutBox::new_empty();
     }
 
-    // Check for line breaks (\\, \newline) — split into rows stacked in a VBox
+    // Check for line breaks (\\) — split into rows stacked in a VBox
     let has_cr = nodes.iter().any(|n| matches!(n, ParseNode::Cr { .. }));
     if has_cr {
         return layout_multiline(nodes, options, is_real_group);
@@ -181,7 +178,7 @@ fn layout_expression(
     make_hbox(children)
 }
 
-/// Layout an expression containing line-break nodes (\\, \newline) as a VBox.
+/// Layout an expression containing line-break nodes (\\) as a VBox.
 fn layout_multiline(
     nodes: &[ParseNode],
     options: &LayoutOptions,
@@ -446,23 +443,6 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             options,
         ),
 
-        ParseNode::Sizing { size, body, .. } => layout_sizing(*size, body, options),
-
-        ParseNode::Text {
-            body, font, mode, ..
-        } => match font.as_deref() {
-            Some(f) => {
-                let group = ParseNode::OrdGroup {
-                    mode: *mode,
-                    body: body.clone(),
-                    semisimple: None,
-                    loc: None,
-                };
-                layout_font(f, &group, options)
-            }
-            None => layout_text(body, options),
-        },
-
         ParseNode::Font { font, body, .. } => layout_font(font, body, options),
 
         ParseNode::Overline { body, .. } => layout_overline(body, options),
@@ -541,8 +521,6 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
             }
         }
 
-        ParseNode::HtmlMathMl { html, .. } => layout_expression(html, options, true),
-
         ParseNode::MClass { body, .. } => layout_expression(body, options, true),
 
         ParseNode::MathChoice {
@@ -599,14 +577,7 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
 
         ParseNode::Pmb { body, .. } => layout_pmb(body, options),
 
-        ParseNode::HBox { body, .. } => layout_text(body, options),
-
         ParseNode::Enclose { label, body, .. } => layout_enclose(label, body, options),
-
-        ParseNode::RaiseBox { dy, body, .. } => {
-            let shift = measurement_to_em(dy, options);
-            layout_raisebox(shift, body, options)
-        }
 
         ParseNode::VCenter { body, .. } => {
             // Vertically center on the math axis
@@ -623,8 +594,6 @@ fn layout_node(node: &ParseNode, options: &LayoutOptions) -> LayoutBox {
                 color: inner.color,
             }
         }
-
-        ParseNode::Verb { body, star, .. } => layout_verb(body, *star, options),
 
         // These markers carry no ink. Groups consume them before layout.
         ParseNode::Internal { .. } | ParseNode::Cr { .. } => LayoutBox::new_empty(),
@@ -654,7 +623,7 @@ fn layout_spacing_command(text: &str, options: &LayoutOptions) -> LayoutBox {
         " " | "~" | "\\nobreakspace" | "\\ " | "\\space" => {
             // KaTeX renders these by placing the U+00A0 glyph (char 160) via mathsym.
             // Look up its width from MainRegular; fall back to 0.25em (the font-defined value).
-            // Literal space in `\text{ … }` becomes SpacingNode with text " ".
+            // A literal space uses the same width as a control space.
             get_char_metrics(FontId::MainRegular, 160)
                 .map(|m| m.width)
                 .unwrap_or(0.25)
@@ -750,9 +719,6 @@ fn node_math_class(node: &ParseNode) -> Option<MathClass> {
             ParseNode::SpacingNode { .. }
             | ParseNode::Kern { .. }
             | ParseNode::Lap { .. } => {}
-            ParseNode::HtmlMathMl { html, .. } => {
-                pending.extend(html.iter().rev());
-            }
             ParseNode::LeftRight { .. } => return Some(MathClass::Inner),
             ParseNode::AccentToken { .. } => return Some(MathClass::Ord),
             // \xrightarrow arrows are relations for TeX spacing.

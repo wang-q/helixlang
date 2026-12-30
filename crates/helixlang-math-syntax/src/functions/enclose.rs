@@ -27,22 +27,6 @@ pub fn register(map: &mut HashMap<&'static str, FunctionSpec>) {
         handle_cancel,
     );
 
-    // Strikeout inherits the surrounding math or text mode.
-    define_function_full(
-        map,
-        &["\\sout"],
-        "enclose",
-        1,
-        0,
-        None,
-        false,
-        true,
-        true,
-        false,
-        false,
-        handle_cancel,
-    );
-
     define_function_full(
         map,
         &["\\angl"],

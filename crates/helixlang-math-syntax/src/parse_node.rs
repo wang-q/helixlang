@@ -178,13 +178,6 @@ pub enum ParseNode {
         loc: Option<SourceLocation>,
     },
 
-    Text {
-        mode: Mode,
-        body: Vec<ParseNode>,
-        font: Option<String>,
-        loc: Option<SourceLocation>,
-    },
-
     Size {
         mode: Mode,
         value: Measurement,
@@ -195,13 +188,6 @@ pub enum ParseNode {
     Styling {
         mode: Mode,
         style: StyleStr,
-        body: Vec<ParseNode>,
-        loc: Option<SourceLocation>,
-    },
-
-    Sizing {
-        mode: Mode,
-        size: u8,
         body: Vec<ParseNode>,
         loc: Option<SourceLocation>,
     },
@@ -327,19 +313,6 @@ pub enum ParseNode {
         loc: Option<SourceLocation>,
     },
 
-    Verb {
-        mode: Mode,
-        body: String,
-        star: bool,
-        loc: Option<SourceLocation>,
-    },
-
-    HBox {
-        mode: Mode,
-        body: Vec<ParseNode>,
-        loc: Option<SourceLocation>,
-    },
-
     HorizBrace {
         mode: Mode,
         label: String,
@@ -371,13 +344,6 @@ pub enum ParseNode {
         loc: Option<SourceLocation>,
     },
 
-    RaiseBox {
-        mode: Mode,
-        dy: Measurement,
-        body: Box<ParseNode>,
-        loc: Option<SourceLocation>,
-    },
-
     VCenter {
         mode: Mode,
         body: Box<ParseNode>,
@@ -396,13 +362,6 @@ pub enum ParseNode {
         mode: Mode,
         mclass: String,
         body: Vec<ParseNode>,
-        loc: Option<SourceLocation>,
-    },
-
-    HtmlMathMl {
-        mode: Mode,
-        html: Vec<ParseNode>,
-        mathml: Vec<ParseNode>,
         loc: Option<SourceLocation>,
     },
 }
@@ -427,10 +386,8 @@ impl ParseNode {
             | Self::Op { mode, .. }
             | Self::OperatorName { mode, .. }
             | Self::Font { mode, .. }
-            | Self::Text { mode, .. }
             | Self::Size { mode, .. }
             | Self::Styling { mode, .. }
-            | Self::Sizing { mode, .. }
             | Self::DelimSizing { mode, .. }
             | Self::LeftRight { mode, .. }
             | Self::LeftRightRight { mode, .. }
@@ -448,17 +405,13 @@ impl ParseNode {
             | Self::Cr { mode, .. }
             | Self::Infix { mode, .. }
             | Self::Internal { mode, .. }
-            | Self::Verb { mode, .. }
-            | Self::HBox { mode, .. }
             | Self::HorizBrace { mode, .. }
             | Self::Enclose { mode, .. }
             | Self::Lap { mode, .. }
             | Self::MathChoice { mode, .. }
-            | Self::RaiseBox { mode, .. }
             | Self::VCenter { mode, .. }
             | Self::XArrow { mode, .. }
-            | Self::Pmb { mode, .. }
-            | Self::HtmlMathMl { mode, .. } => *mode,
+            | Self::Pmb { mode, .. } => *mode,
         }
     }
 
@@ -479,10 +432,8 @@ impl ParseNode {
             Self::Op { .. } => "op",
             Self::OperatorName { .. } => "operatorname",
             Self::Font { .. } => "font",
-            Self::Text { .. } => "text",
             Self::Size { .. } => "size",
             Self::Styling { .. } => "styling",
-            Self::Sizing { .. } => "sizing",
             Self::DelimSizing { .. } => "delimsizing",
             Self::LeftRight { .. } => "leftright",
             Self::LeftRightRight { .. } => "leftright-right",
@@ -500,17 +451,13 @@ impl ParseNode {
             Self::Cr { .. } => "cr",
             Self::Infix { .. } => "infix",
             Self::Internal { .. } => "internal",
-            Self::Verb { .. } => "verb",
-            Self::HBox { .. } => "hbox",
             Self::HorizBrace { .. } => "horizBrace",
             Self::Enclose { .. } => "enclose",
             Self::Lap { .. } => "lap",
             Self::MathChoice { .. } => "mathchoice",
-            Self::RaiseBox { .. } => "raisebox",
             Self::VCenter { .. } => "vcenter",
             Self::XArrow { .. } => "xArrow",
             Self::Pmb { .. } => "pmb",
-            Self::HtmlMathMl { .. } => "htmlmathml",
         }
     }
 

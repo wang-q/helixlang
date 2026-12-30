@@ -13,11 +13,6 @@ pub struct LayoutOptions {
     pub leftright_delim_height: Option<f64>,
     /// Extra horizontal kern between glyphs (em), e.g. for custom text tracking.
     pub inter_glyph_kern_em: f64,
-    /// Explicit TeX sizing multiplier currently in force (`1.0` for `\normalsize`).
-    ///
-    /// This is layout state propagated through `\tiny` ... `\Huge`; callers
-    /// should normally leave it at its default.
-    pub explicit_size_multiplier: f64,
 }
 
 impl Default for LayoutOptions {
@@ -28,7 +23,6 @@ impl Default for LayoutOptions {
             align_relation_spacing: None,
             leftright_delim_height: None,
             inter_glyph_kern_em: 0.0,
-            explicit_size_multiplier: 1.0,
         }
     }
 }
@@ -49,7 +43,6 @@ impl LayoutOptions {
             align_relation_spacing: self.align_relation_spacing,
             leftright_delim_height: self.leftright_delim_height,
             inter_glyph_kern_em: self.inter_glyph_kern_em,
-            explicit_size_multiplier: self.explicit_size_multiplier,
         }
     }
 
@@ -60,14 +53,6 @@ impl LayoutOptions {
             align_relation_spacing: self.align_relation_spacing,
             leftright_delim_height: self.leftright_delim_height,
             inter_glyph_kern_em: self.inter_glyph_kern_em,
-            explicit_size_multiplier: self.explicit_size_multiplier,
-        }
-    }
-
-    pub(crate) fn with_explicit_size_multiplier(&self, multiplier: f64) -> Self {
-        Self {
-            explicit_size_multiplier: multiplier,
-            ..self.clone()
         }
     }
 }

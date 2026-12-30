@@ -1,103 +1,26 @@
-/// Commands that would reach outside the box: colour, size, box construction
-/// and page-break control belong to the figure, not to the formula.
-const FORBIDDEN: &[&str] = &[
-    "\\color",
-    "\\textcolor",
-    "\\colorbox",
-    "\\fcolorbox",
-    "\\blue",
-    "\\orange",
-    "\\pink",
-    "\\red",
-    "\\green",
-    "\\gray",
-    "\\purple",
-    "\\text",
-    "\\textbf",
-    "\\textrm",
-    "\\textit",
-    "\\textsf",
-    "\\texttt",
-    "\\textnormal",
-    "\\huge",
-    "\\Huge",
-    "\\LARGE",
-    "\\Large",
-    "\\large",
-    "\\normalsize",
-    "\\small",
-    "\\footnotesize",
-    "\\scriptsize",
-    "\\tiny",
-    "\\hspace",
-    "\\hfill",
-    "\\hskip",
-    "\\kern",
-    "\\mkern",
-    "\\mskip",
-    "\\raisebox",
-    "\\rule",
-    "\\fbox",
-    "\\hbox",
-    "\\boxed",
-    "\\newline",
-    "\\tag",
-    "\\htmlStyle",
-    "\\htmlClass",
-    "\\htmlData",
-    "\\htmlId",
-    "\\href",
-    "\\url",
-    "\\def",
-    "\\gdef",
-    "\\edef",
-    "\\xdef",
-    "\\let",
-    "\\global",
-    "\\long",
-    "\\futurelet",
-    "\\newcommand",
-    "\\renewcommand",
-    "\\providecommand",
-    "\\smash",
-    "\\mathllap",
-    "\\mathrlap",
-    "\\mathclap",
-    "\\llap",
-    "\\rlap",
-    "\\clap",
-];
+//! Validate source tokens before expansion. Template-only operations stay private.
+use std::{collections::HashSet, sync::LazyLock};
+
+static COMMANDS: LazyLock<HashSet<&str>> = LazyLock::new(|| {
+    include_str!("commands.txt")
+        .split_ascii_whitespace()
+        .collect()
+});
 
 pub(crate) fn check(latex: &str) -> Result<(), String> {
-    for &word in FORBIDDEN {
-        for (at, _) in latex.match_indices(word) {
-            let after = latex[at + word.len()..].chars().next();
-            if after.is_some_and(|c| c.is_alphabetic()) {
-                continue;
-            }
-            return Err(format!(
-                "`{word}` is not allowed in a formula; it changes the surrounding box (use `color` for color and `size` for size)"
-            ));
-        }
-    }
-    // The engine checks environment syntax. Track scope here so a row
-    // separator cannot introduce an extra line outside the formula box.
-    let mut rest = latex;
+    let mut lexer = crate::Lexer::new(latex);
     let mut envs = Vec::new();
-    while let Some(at) = rest.find(['\\', '%']) {
-        if rest.as_bytes()[at] == b'%' {
-            rest = rest[at..].split_once('\n').map_or("", |(_, tail)| tail);
-            continue;
+    loop {
+        let token = lexer.next_span();
+        if token.is_eof {
+            break;
         }
-        rest = &rest[at + 1..];
-        let end = rest
-            .find(|c: char| !c.is_alphabetic())
-            .unwrap_or(rest.len());
-        let command = &rest[..end];
-        rest = &rest[end..];
+        let Some(command) = token.text.strip_prefix('\\') else {
+            continue;
+        };
         match command {
-            "begin" | "end" => {
-                let Some((name, tail)) = rest
+            "begin" | "end" if COMMANDS.contains(command) => {
+                let Some((name, _)) = latex[token.loc.end..]
                     .trim_start()
                     .strip_prefix('{')
                     .and_then(|s| s.split_once('}'))
@@ -116,19 +39,20 @@ pub(crate) fn check(latex: &str) -> Result<(), String> {
                 } else if envs.pop() != Some(name) {
                     return Err(format!("Mismatched formula environment `{name}`"));
                 }
-                rest = tail;
             }
-            "cr" | ""
-                if command == "cr" || (rest.starts_with('\\') && envs.is_empty()) =>
-            {
+            "\\" if !envs.is_empty() => {}
+            "cr" | "\\" => {
                 return Err("Formulas cannot contain line breaks here; use `\\\\` inside a matrix, `cases` or `aligned`".into());
             }
-            "" => {
-                if let Some(c) = rest.chars().next() {
-                    rest = &rest[c.len_utf8()..];
-                }
+            " " | "!" | "," | ":" | ";" | ">" | "#" | "$" | "%" | "&" | "_" | "{"
+            | "}" | "|" => {}
+            name if COMMANDS.contains(name) => {}
+            _ => {
+                return Err(format!(
+                    "Undefined control sequence at position {}: `{}` is not allowed in a formula",
+                    token.loc.start, token.text
+                ));
             }
-            _ => {}
         }
     }
     if let Some(name) = envs.last() {
@@ -138,15 +62,16 @@ pub(crate) fn check(latex: &str) -> Result<(), String> {
 }
 
 #[test]
-fn forbidden_commands_are_not_registered() {
-    for word in FORBIDDEN {
-        assert!(!crate::functions::FUNCTIONS.contains_key(word), "{word}");
+fn public_names_resolve_to_math_operations() {
+    for name in COMMANDS.iter() {
+        let word = format!("\\{name}");
         assert!(
-            !crate::macro_expander::BUILTINS.contains_key(word),
+            crate::functions::FUNCTIONS.contains_key(word.as_str())
+                || crate::macro_expander::BUILTINS.contains_key(word.as_str())
+                || crate::symbols::get_math_symbol(&word).is_some()
+                || matches!(*name, "limits" | "nolimits"),
             "{word}"
         );
-        assert!(crate::parser::parse(word).is_err(), "{word}");
-        assert!(check(word).is_err());
     }
 }
 
@@ -156,11 +81,4 @@ fn substack_uses_a_single_internal_column() {
     crate::parse(r"\begin{matrix}\substack{x\\y}\end{matrix}").unwrap();
     assert!(crate::parse(r"\substack{x&y}").is_err());
     assert!(crate::parse(r"\begin{subarray}{c}x\end{subarray}").is_err());
-}
-
-#[test]
-fn spacing_requires_a_number_before_the_unit() {
-    crate::parse(r"a\tmspace{+}{3mu}{.1667em}b").unwrap();
-    let err = crate::parse(r"\tmspace{x}{y}{z}").unwrap_err();
-    assert!(err.contains("Invalid size: 'x'"), "{err}");
 }

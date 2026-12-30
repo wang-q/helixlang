@@ -1,7 +1,7 @@
 //! Cumulative allocation accounting for controlled macro builders.
 //! Moving owned data does not consume this budget; it is not an RSS/CPU limit.
 use std::cell::RefCell;
-use std::fmt::{self, Write};
+use std::fmt;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Cost {
@@ -110,43 +110,5 @@ impl ExpansionBudget {
     }
     pub(crate) fn calls(&self, calls: usize) {
         self.0.borrow_mut().calls = calls;
-    }
-
-    pub(crate) fn text(&self, text: &str) -> Result<String, ResourceExceeded> {
-        self.charge(
-            Some(Cost {
-                bytes: text.len(),
-                ..Cost::default()
-            }),
-            "text copy",
-        )?;
-        Ok(text.to_owned())
-    }
-    // Count formatting without allocating, then reserve before writing any output.
-    // Only internal, deterministic Display implementations (str/numbers) are used.
-    pub(crate) fn format(
-        &self,
-        args: fmt::Arguments<'_>,
-    ) -> Result<String, ResourceExceeded> {
-        struct Counter(Option<usize>);
-        impl Write for Counter {
-            fn write_str(&mut self, s: &str) -> fmt::Result {
-                self.0 = self.0.and_then(|n| n.checked_add(s.len()));
-                self.0.map(|_| ()).ok_or(fmt::Error)
-            }
-        }
-        let mut count = Counter(Some(0));
-        let _ = count.write_fmt(args);
-        self.charge(
-            count.0.map(|bytes| Cost {
-                bytes,
-                ..Cost::default()
-            }),
-            "formatted text",
-        )?;
-        let mut out = String::with_capacity(count.0.unwrap());
-        out.write_fmt(args)
-            .expect("internal formatting is infallible");
-        Ok(out)
     }
 }

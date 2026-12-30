@@ -64,7 +64,7 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 1. [规范](../HELIXLANG.md#公式内容与错误)还列出 `\prod`、`\max`、`\log`、`\mathit`、`\hat`。
    补齐上下标组合、嵌套分式、可伸缩括号、行内与独立样式、上下限、全部 15 种环境的分列、分行和嵌套。
    除命令外还要覆盖原文中的 `°·Δνπ`、预组字符和组合重音。
-2. 逐条查 65 个[禁用命令](../spec/text.md#公式禁用命令)、环境配对、环境外的 `\\`、任意位置的 `\cr`、
+2. 逐条查原先列出的 65 个禁用命令、环境配对、环境外的 `\\`、任意位置的 `\cr`、
    注释和转义。保留现有检查顺序，区分 `\text` 和 `\textstyle`。测未知命令、`\frac{1}`、32 层与 64 层根号，
    分开核对 HXS 行列、公式解析位置和校验错误。校验错误不强加公式偏移。
 3. 对照锁定版的命令注册表、别名、符号表和测试，为每类可达分支保留例子，记录已支持、明确禁用和仍有差异的输入。
@@ -75,7 +75,7 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
 [原生化学记号](../../crates/helixlang-syntax/src/syntax/chem.rs)负责元素、计数、电荷、物态和反应条件。
 核素按质量数和原子序数中较宽的一项留出左标位置，物态前留 2 mu。
 语法包生成 `\nuclide{质量数}{原子序数}` 和 `\phasegap`，由[内置模板](../../crates/helixlang-math-syntax/src/macro_expander/builtins.rs)展开。
-这两个名字也能在 `math` 中直接调用。用户输入仍按[禁用命令](../spec/text.md#公式禁用命令)检查。
+这两个名字也能在 `math` 中直接调用。用户输入仍按[公式命令](../spec/text.md#公式命令)检查。
 没有引入 mhchem 的状态机、正则或数据。直接写 `\ce`、`\pu` 或 `\tripledash` 会报未定义命令。
 
 [化学式测试](../../tests/chem.rs)逐一检查[旧版 33 组输入](../../tests/golden/chem.tsv)的行间、行内 SVG 摘要。
@@ -150,13 +150,16 @@ HelixLang 已有[图元类型](../../crates/helixlang-figure/src/ir/math.rs)、�
    在生成 `MathPart` 和 SVG 时分别换算。原生 SVG 在缺字时尝试常见安装位置的中日韩字体与表情字体，
    找不到时保留 SVG 文字。WASM 使用内置字体，缺字也保留文字，不调用宿主。
 3. [公式语法包](../../crates/helixlang-math-syntax/)只使用标准库。符号、宏和环境按数学子集登记。
-   65 个禁用命令在排版前拒绝。内置模板可生成特定间距、重叠和基线移动，输入词法不能生成这些内部记号。
+   [命令白名单](../../crates/helixlang-math-syntax/src/commands.txt)列出公开的字母命令名，不含反斜杠。
+   [入口检查](../../crates/helixlang-math-syntax/src/check.rs)按词法记号核对命令名、单字符转义、换行和环境。
+   注册内部模板不会自动增加公开命令。原先列出的 65 个禁用命令只保留在[回归测试](../../crates/helixlang-math-syntax/src/public_tests.rs)中。
+   内置模板可生成特定间距和重叠，输入词法不能生成这些内部记号。
    [深度与工作量](../../crates/helixlang-math-syntax/src/stack_safety.rs)分别限制在 32 层和 65,536 单位，
    包含补齐矩阵所需的单元格。[排版输出检查](../../crates/helixlang-math/src/resource_limits.rs)在展平之前运行。
 4. 将 HXS 语法、TSV 和内置库移入同一包。编译包只通过语法包读入这些内容，测试用内存加载器核对内置库。
    [依赖核对](../../tools/check_features.py)同时检查原生和 WASM 的完整依赖图。
 
-以两种字号和两种样式核对拆分前后的 237 个输入，共 948 组。尺寸、绘制部件、SVG 片段或诊断一致。
+引入白名单前，以两种字号和两种样式核对拆分前后的 237 个输入，共 948 组。尺寸、绘制部件、SVG 片段或诊断一致。
 其中“汉”和“🙂”依赖本机安装的 Noto Sans CJK SC 和 Noto Color Emoji，其他系统的字体选择可能不同。
 
 ## HXS 语法包的试拆
@@ -224,7 +227,7 @@ SVG 要用 PNG 画散点，PNG 又用 SVG 的文字与填色计算，先把这�
 按[依赖和 WASM](#依赖和-wasm)的口径，原生默认配置从 132 个包减到 97 个，WASM 从 126 个减到 81 个。
 两个依赖图都没有 `ratex-*`。
 
-另取 497 个输入，主要是给内置命令追加 `{x}{y}{z}`，同时检查成功输出和错误提示。
+引入白名单前另取 497 个输入，主要是给内置命令追加 `{x}{y}{z}`，同时检查成功输出和错误提示。
 在两种字号和两种样式下，495 个输入与旧版一致。另两个是上文新增的核素和物态间距模板。
 [单列下标测试](../../crates/helixlang-math-syntax/src/check.rs)保留 `\substack`，输入中仍不能直接写 `subarray` 环境。
 

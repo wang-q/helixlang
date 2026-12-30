@@ -7,39 +7,18 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
     LazyLock::new(|| {
         let mut map = HashMap::new();
         let builtins: &[(&str, &str)] = &[
-            // ── Grouping ──
-            ("\\bgroup", "{"),
-            ("\\egroup", "}"),
-            // ── Symbols from latex.ltx ──
-            ("\\lq", "`"),
-            ("\\rq", "'"),
-            // \lbrack and \rbrack are in the symbol table directly
-            ("\\aa", "\\r a"),
-            ("\\AA", "\\r A"),
             // ── Active characters ──
             ("~", "\\nobreakspace"),
             // ── Phantoms ──
             ("\\hphantom", "\\smash{\\phantom{#1}}"),
             // ── Negated symbols ──
-            (
-                "\\not",
-                "\\html@mathml{\\mathrel{\\mathrlap\\@not}\\nobreak}{\\char\"338}",
-            ),
-            (
-                "\\neq",
-                "\\html@mathml{\\mathrel{\\not=}}{\\mathrel{\\char`≠}}",
-            ),
+            ("\\not", "\\mathrel{\\mathrlap\\@not}\\nobreak"),
+            ("\\neq", "\\mathrel{\\not=}"),
             ("\\ne", "\\neq"),
             ("\u{2260}", "\\neq"),
-            (
-                "\\notin",
-                "\\html@mathml{\\mathrel{{\\in}\\mathllap{/\\mskip1mu}}}{\\mathrel{\\char`∉}}",
-            ),
+            ("\\notin", "\\mathrel{{\\in}\\mathllap{/\\mskip1mu}}"),
             ("\u{2209}", "\\notin"),
-            (
-                "\\notni",
-                "\\html@mathml{\\not\\ni}{\\mathrel{\\char`\u{220C}}}",
-            ),
+            ("\\notni", "\\not\\ni"),
             ("\u{220C}", "\\notni"),
             // \le and \ge are in the symbol table directly, not macros
 
@@ -59,52 +38,32 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             ("\\varPhi", "\\mathit{\\Phi}"),
             ("\\varPsi", "\\mathit{\\Psi}"),
             ("\\varOmega", "\\mathit{\\Omega}"),
-            // ── Spacing (mode-aware via \TextOrMath) ──
-            ("\\,", "\\TextOrMath{\\kern{.1667em}}{\\mskip{3mu}}"),
+            // ── Math spacing ──
+            ("\\,", "\\mskip{3mu}"),
             ("\\thinspace", "\\,"),
             ("\\>", "\\mskip{4mu}"),
-            ("\\:", "\\TextOrMath{\\kern{.2222em}}{\\mskip{4mu}}"),
+            ("\\:", "\\mskip{4mu}"),
             ("\\medspace", "\\:"),
-            ("\\;", "\\TextOrMath{\\kern{.2777em}}{\\mskip{5mu}}"),
+            ("\\;", "\\mskip{5mu}"),
             ("\\thickspace", "\\;"),
-            ("\\!", "\\TextOrMath{\\kern{-.1667em}}{\\mskip{-3mu}}"),
+            ("\\!", "\\mskip{-3mu}"),
             ("\\negthinspace", "\\!"),
-            (
-                "\\negmedspace",
-                "\\TextOrMath{\\kern{-.2222em}}{\\mskip{-4mu}}",
-            ),
-            (
-                "\\negthickspace",
-                "\\TextOrMath{\\kern{-.2777em}}{\\mskip{-5mu}}",
-            ),
+            ("\\negmedspace", "\\mskip{-4mu}"),
+            ("\\negthickspace", "\\mskip{-5mu}"),
             ("\\enspace", "\\kern.5em "),
             ("\\enskip", "\\hskip.5em\\relax"),
             ("\\quad", "\\hskip1em\\relax"),
             ("\\qquad", "\\hskip2em\\relax"),
-            // ── Logos ──
-            (
-                "\\TeX",
-                "\\textrm{\\html@mathml{T\\kern-.1667em\\raisebox{-.5ex}{E}\\kern-.125emX}{TeX}}",
-            ),
-            (
-                "\\LaTeX",
-                "\\textrm{\\html@mathml{L\\kern-.36em\\raisebox{0.21em}{\\scriptstyle A}\\kern-.15em\\TeX}{LaTeX}}",
-            ),
-            (
-                "\\KaTeX",
-                "\\textrm{\\html@mathml{K\\kern-.17em\\raisebox{0.21em}{\\scriptstyle A}\\kern-.15em\\TeX}{KaTeX}}",
-            ),
             // ── imath / jmath ──
-            ("\\imath", "\\html@mathml{\\@imath}{\u{0131}}"),
-            ("\\jmath", "\\html@mathml{\\@jmath}{\u{0237}}"),
+            ("\\imath", "\\@imath"),
+            ("\\jmath", "\\@jmath"),
             // ── minuso ──
             (
                 "\\minuso",
-                "\\mathbin{\\html@mathml{{\\mathrlap{\\mathchoice{\\kern{0.145em}}{\\kern{0.145em}}{\\kern{0.1015em}}{\\kern{0.0725em}}\\circ}{-}}}{\\char`\u{29B5}}}",
+                "\\mathbin{{\\mathrlap{\\mathchoice{\\kern{0.145em}}{\\kern{0.145em}}{\\kern{0.1015em}}{\\kern{0.0725em}}\\circ}{-}}}",
             ),
-            // ── mathstrut / underbar ──
+            // ── mathstrut ──
             ("\\mathstrut", "\\vphantom{(}"),
-            ("\\underbar", "\\underline{\\text{#1}}"),
             // ── Bbbk ──
             ("\\Bbbk", "\\Bbb{k}"),
             // ── substack ──
@@ -148,33 +107,26 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             ("\\varsubsetneqq", "\\@varsubsetneqq"),
             ("\\varsupsetneq", "\\@varsupsetneq"),
             ("\\varsupsetneqq", "\\@varsupsetneqq"),
-            // ── delimiters / text (compose from existing) ──
-            // Match KaTeX `macros.ts` html@mathml first branch (STIX-style white tortoise brackets).
+            // ── delimiters (compose from existing) ──
             ("\\lBrace", "\\mathopen{\\{\\mkern-3.2mu[}"),
             ("\\rBrace", "\\mathclose{]\\mkern-3.2mu\\}}"),
             ("\\llbracket", "\\mathopen{[\\mkern-3.2mu[}"),
             ("\\rrbracket", "\\mathclose{]\\mkern-3.2mu]}"),
-            ("\\copyright", "\\textcircled{c}"),
-            ("\\textregistered", "\\textcircled{\\scriptsize R}"),
-            (
-                "\\textcopyright",
-                "\\html@mathml{\\textcircled{c}}{\\char`©}",
-            ),
-            // ── tmspace (TeX primitive used by \, \: \; \!) ──
-            // KaTeX `\tmspace` takes 3 args: sign (+/-), mu-glue, em-kern.
-            ("\\tmspace", "\\TextOrMath{\\kern#1#3}{\\mskip#1#2}\\relax"),
             // ── Unicode shorthand aliases ──
             // Mirrors the `defineMacro("\u{...}", "...")` block in
             // KaTeX `src/macros.ts`, so users can paste raw glyphs and
             // get the same expansion as the named macro.
             // Stacked relations (\u2258..\u225F).
             ("\u{2258}", "\\mathrel{\u{E258}}"),
-            ("\u{2259}", "\\stackrel{\\tiny\\wedge}{=}"),
-            ("\u{225A}", "\\stackrel{\\tiny\\vee}{=}"),
-            ("\u{225B}", "\\stackrel{\\scriptsize\\star}{=}"),
-            ("\u{225D}", "\\stackrel{\\tiny\\mathrm{def}}{=}"),
+            ("\u{2259}", "\\stackrel{\\scriptscriptstyle\\wedge}{=}"),
+            ("\u{225A}", "\\stackrel{\\scriptscriptstyle\\vee}{=}"),
+            ("\u{225B}", "\\stackrel{\\scriptstyle\\star}{=}"),
+            (
+                "\u{225D}",
+                "\\stackrel{\\scriptscriptstyle\\mathrm{def}}{=}",
+            ),
             ("\u{225E}", "\\mathrel{\u{E25E}}"),
-            ("\u{225F}", "\\stackrel{\\tiny?}{=}"),
+            ("\u{225F}", "\\stackrel{\\scriptscriptstyle?}{=}"),
             // Misc relations / corners / punctuation.
             ("\u{27C2}", "\\perp"),
             ("\u{203C}", "\\mathclose{!\\mkern-0.8mu!}"),
@@ -182,8 +134,6 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             ("\u{231D}", "\\urcorner"),
             ("\u{231E}", "\\llcorner"),
             ("\u{231F}", "\\lrcorner"),
-            ("\u{00A9}", "\\copyright"),
-            ("\u{00AE}", "\\textregistered"),
             // Mathtools colon variants (∷ ∹ ≔ ≕ ⩴).
             ("\u{2237}", "\\dblcolon"),
             ("\u{2239}", "\\eqcolon"),
@@ -203,16 +153,16 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             // ── bmod / pod / pmod / mod ──
             (
                 "\\bmod",
-                "\\mathchoice{\\mskip1mu}{\\mskip1mu}{\\mskip5mu}{\\mskip5mu}\\mathbin{\\rm mod}\\mathchoice{\\mskip1mu}{\\mskip1mu}{\\mskip5mu}{\\mskip5mu}",
+                "\\mathchoice{\\mskip1mu}{\\mskip1mu}{\\mskip5mu}{\\mskip5mu}\\mathbin{\\mathrm{mod}}\\mathchoice{\\mskip1mu}{\\mskip1mu}{\\mskip5mu}{\\mskip5mu}",
             ),
             (
                 "\\pod",
                 "\\allowbreak\\mathchoice{\\mkern18mu}{\\mkern8mu}{\\mkern8mu}{\\mkern8mu}(#1)",
             ),
-            ("\\pmod", "\\pod{{\\rm mod}\\mkern6mu#1}"),
+            ("\\pmod", "\\pod{{\\mathrm{mod}}\\mkern6mu#1}"),
             (
                 "\\mod",
-                "\\allowbreak\\mathchoice{\\mkern18mu}{\\mkern12mu}{\\mkern12mu}{\\mkern12mu}{\\rm mod}\\,\\,#1",
+                "\\allowbreak\\mathchoice{\\mkern18mu}{\\mkern12mu}{\\mkern12mu}{\\mkern12mu}{\\mathrm{mod}}\\,\\,#1",
             ),
             // ── limsup / liminf / etc ──
             ("\\limsup", "\\DOTSB\\operatorname*{lim\\,sup}"),
@@ -244,55 +194,55 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             ("\\vcentcolon", "\\mathrel{\\mathop\\ordinarycolon}"),
             (
                 "\\dblcolon",
-                "\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-.9mu}\\vcentcolon}}{\\mathop{\\char\"2237}}",
+                "\\mathrel{\\vcentcolon\\mathrel{\\mkern-.9mu}\\vcentcolon}",
             ),
             (
                 "\\coloneqq",
-                "\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}=}}{\\mathop{\\char\"2254}}",
+                "\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}=}",
             ),
             (
                 "\\Coloneqq",
-                "\\html@mathml{\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}=}}{\\mathop{\\char\"2237\\char\"3d}}",
+                "\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}=}",
             ),
             (
                 "\\coloneq",
-                "\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}\\mathrel{-}}}{\\mathop{\\char\"3a\\char\"2212}}",
+                "\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}\\mathrel{-}}",
             ),
             (
                 "\\Coloneq",
-                "\\html@mathml{\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\mathrel{-}}}{\\mathop{\\char\"2237\\char\"2212}}",
+                "\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\mathrel{-}}",
             ),
             (
                 "\\eqqcolon",
-                "\\html@mathml{\\mathrel{=\\mathrel{\\mkern-1.2mu}\\vcentcolon}}{\\mathop{\\char\"2255}}",
+                "\\mathrel{=\\mathrel{\\mkern-1.2mu}\\vcentcolon}",
             ),
             (
                 "\\Eqqcolon",
-                "\\html@mathml{\\mathrel{=\\mathrel{\\mkern-1.2mu}\\dblcolon}}{\\mathop{\\char\"3d\\char\"2237}}",
+                "\\mathrel{=\\mathrel{\\mkern-1.2mu}\\dblcolon}",
             ),
             (
                 "\\eqcolon",
-                "\\html@mathml{\\mathrel{\\mathrel{-}\\mathrel{\\mkern-1.2mu}\\vcentcolon}}{\\mathop{\\char\"2239}}",
+                "\\mathrel{\\mathrel{-}\\mathrel{\\mkern-1.2mu}\\vcentcolon}",
             ),
             (
                 "\\Eqcolon",
-                "\\html@mathml{\\mathrel{\\mathrel{-}\\mathrel{\\mkern-1.2mu}\\dblcolon}}{\\mathop{\\char\"2212\\char\"2237}}",
+                "\\mathrel{\\mathrel{-}\\mathrel{\\mkern-1.2mu}\\dblcolon}",
             ),
             (
                 "\\colonapprox",
-                "\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}\\approx}}{\\mathop{\\char\"3a\\char\"2248}}",
+                "\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}\\approx}",
             ),
             (
                 "\\Colonapprox",
-                "\\html@mathml{\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\approx}}{\\mathop{\\char\"2237\\char\"2248}}",
+                "\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\approx}",
             ),
             (
                 "\\colonsim",
-                "\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}\\sim}}{\\mathop{\\char\"3a\\char\"223c}}",
+                "\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}\\sim}",
             ),
             (
                 "\\Colonsim",
-                "\\html@mathml{\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\sim}}{\\mathop{\\char\"2237\\char\"223c}}",
+                "\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\sim}",
             ),
             // ── colonequals alternate names ──
             ("\\ratio", "\\vcentcolon"),
@@ -351,11 +301,9 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             ("\\Beta", "\\mathrm{B}"),
             ("\\bull", "\\bullet"),
             ("\\Chi", "\\mathrm{X}"),
-            ("\\clubs", "\\clubsuit"),
             ("\\cnums", "\\mathbb{C}"),
             ("\\Complex", "\\mathbb{C}"),
             ("\\Dagger", "\\ddagger"),
-            ("\\diamonds", "\\diamondsuit"),
             ("\\empty", "\\emptyset"),
             ("\\Epsilon", "\\mathrm{E}"),
             ("\\Eta", "\\mathrm{H}"),
@@ -363,7 +311,6 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             ("\\harr", "\\leftrightarrow"),
             ("\\hArr", "\\Leftrightarrow"),
             ("\\Harr", "\\Leftrightarrow"),
-            ("\\hearts", "\\heartsuit"),
             ("\\image", "\\Im"),
             ("\\infin", "\\infty"),
             ("\\Iota", "\\mathrm{I}"),
@@ -388,8 +335,6 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             ("\\Reals", "\\mathbb{R}"),
             ("\\Rho", "\\mathrm{P}"),
             ("\\sdot", "\\cdot"),
-            ("\\sect", "\\S"),
-            ("\\spades", "\\spadesuit"),
             ("\\sub", "\\subset"),
             ("\\sube", "\\subseteq"),
             ("\\supe", "\\supseteq"),
@@ -422,97 +367,6 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
         for &(name, expansion) in builtins {
             map.insert(name, MacroDefinition::Text(expansion));
         }
-
-        // \noexpand: mark the next token as non-expandable (only if expandable)
-        map.insert(
-            "\\noexpand",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let mut tok = me.pop_token();
-                    if me.is_expandable(&tok.text) {
-                        tok.noexpand = true;
-                        tok.treat_as_relax = true;
-                    }
-                    Ok(vec![tok])
-                },
-            ),
-        );
-
-        // \@firstoftwo{A}{B} → A
-        // NOTE: consume_args returns tokens in stack order (reversed).
-        // We return them as-is since expand_once does stack.extend(tokens).
-        map.insert(
-            "\\@firstoftwo",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let args = me.consume_args(2)?;
-                    Ok(args.into_iter().next().unwrap())
-                },
-            ),
-        );
-
-        // \@secondoftwo{A}{B} → B
-        map.insert(
-            "\\@secondoftwo",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let args = me.consume_args(2)?;
-                    Ok(args.into_iter().nth(1).unwrap())
-                },
-            ),
-        );
-
-        // \@ifnextchar{C}{T}{F}: peek; if next non-space == C then T else F
-        map.insert(
-            "\\@ifnextchar",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let args = me.consume_args(3)?;
-                    me.consume_spaces();
-                    let next = me.future().text.clone();
-                    let char_arg = &args[0];
-                    // char_arg is reversed; the "first" char in original order is the last element
-                    let char_text = char_arg.first().map_or("", |t| t.text.as_str());
-                    if next == char_text {
-                        Ok(args.into_iter().nth(1).unwrap())
-                    } else {
-                        Ok(args.into_iter().nth(2).unwrap())
-                    }
-                },
-            ),
-        );
-
-        // \@ifstar{with-star}{without-star}: if next is * → consume * and use first arg
-        map.insert(
-            "\\@ifstar",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let args = me.consume_args(2)?;
-                    let next = me.future().text.clone();
-                    if next == "*" {
-                        me.pop_token();
-                        Ok(args.into_iter().next().unwrap())
-                    } else {
-                        Ok(args.into_iter().nth(1).unwrap())
-                    }
-                },
-            ),
-        );
-
-        // \TextOrMath{text-branch}{math-branch}: choose based on mode
-        map.insert(
-            "\\TextOrMath",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let args = me.consume_args(2)?;
-                    if me.mode == Mode::Text {
-                        Ok(args.into_iter().next().unwrap())
-                    } else {
-                        Ok(args.into_iter().nth(1).unwrap())
-                    }
-                },
-            ),
-        );
 
         // AMSMath's contextual \dots selection. It expands the following token
         // once before classifying it, matching KaTeX's expandAfterFuture().
@@ -581,102 +435,17 @@ pub(crate) static BUILTINS: LazyLock<HashMap<&'static str, MacroDefinition>> =
             ),
         );
 
-        // \html@mathml is registered as a function in htmlmathml.rs
-
-        // \char: parse decimal/octal/hex/backtick number → \@char{N}
-        map.insert(
-            "\\char",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let mut tok = me.pop_token();
-                    let mut number: i64;
-                    let base: Option<u32>;
-
-                    if tok.text == "'" {
-                        base = Some(8);
-                        tok = me.pop_token();
-                    } else if tok.text == "\"" {
-                        base = Some(16);
-                        tok = me.pop_token();
-                    } else if tok.text == "`" {
-                        tok = me.pop_token();
-                        if tok.text.starts_with('\\') {
-                            number = tok.text.chars().nth(1).map_or(0, |c| c as i64);
-                        } else {
-                            number = tok.text.chars().next().map_or(0, |c| c as i64);
-                        }
-                        let text = me
-                            .allocation_budget
-                            .format(format_args!("\\@char{{{number}}}"))?;
-                        let mut tokens =
-                            lex_string_to_stack_tokens(&text, &me.allocation_budget)?;
-                        for t in &mut tokens {
-                            t.loc = tok.loc.clone();
-                        }
-                        return Ok(tokens);
-                    } else {
-                        base = Some(10);
-                    }
-
-                    if let Some(b) = base {
-                        number = i64::from_str_radix(&tok.text, b).unwrap_or(0);
-                        loop {
-                            let next = me.future().text.clone();
-                            if let Ok(d) = i64::from_str_radix(&next, b) {
-                                me.pop_token();
-                                number = number
-                                    .checked_mul(i64::from(b))
-                                    .and_then(|n| n.checked_add(d))
-                                    .ok_or_else(|| {
-                                        ParseError::msg("\\char number out of range")
-                                    })?;
-                            } else {
-                                break;
-                            }
-                        }
-                    } else {
-                        number = 0;
-                    }
-
-                    let text = me
-                        .allocation_budget
-                        .format(format_args!("\\@char{{{number}}}"))?;
-                    let mut tokens =
-                        lex_string_to_stack_tokens(&text, &me.allocation_budget)?;
-                    for t in &mut tokens {
-                        t.loc = tok.loc.clone();
-                    }
-                    Ok(tokens)
-                },
-            ),
-        );
-
-        // \operatorname: \@ifstar\operatornamewithlimits\operatorname@
         map.insert(
             "\\operatorname",
-            MacroDefinition::Text("\\@ifstar\\operatornamewithlimits\\operatorname@"),
-        );
-
-        // \message{...}: consume argument and discard (no-op)
-        map.insert(
-            "\\message",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let _args = me.consume_args(1)?;
-                    Ok(vec![])
-                },
-            ),
-        );
-
-        // \errmessage{...}: consume argument and discard (no-op)
-        map.insert(
-            "\\errmessage",
-            MacroDefinition::Function(
-                |me: &mut MacroExpander| -> ParseResult<Vec<Token>> {
-                    let _args = me.consume_args(1)?;
-                    Ok(vec![])
-                },
-            ),
+            MacroDefinition::Function(|me| {
+                let name = if me.future().text == "*" {
+                    me.pop_token();
+                    "\\operatornamewithlimits"
+                } else {
+                    "\\operatorname@"
+                };
+                lex_string_to_stack_tokens(name, &me.allocation_budget)
+            }),
         );
 
         map.insert(
