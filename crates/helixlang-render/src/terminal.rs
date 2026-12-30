@@ -28,7 +28,7 @@ impl Default for Options {
 fn check(items: &[Item], nested: bool) -> Result<(), String> {
     for item in items {
         match item {
-            Item::Text { color, .. } if nested && color.a != 0. => {
+            Item::Text { color, size, .. } if nested && color.a != 0. && *size > 0. => {
                 return Err("Terminal cannot place grouped or clipped labels".into());
             }
             Item::Math { .. } => return Err("Terminal cannot typeset formulas".into()),
@@ -234,7 +234,7 @@ pub fn render(fig: Drawing<'_>, opt: &Options) -> Result<String, String> {
             Layer::Items(&fig.items[start..index]).draw(&mut canvas, t, fig.font)?;
         }
         start = index + 1;
-        if color.a == 0. {
+        if color.a == 0. || *size <= 0. {
             continue;
         }
         let turn = rotate.rem_euclid(360.);

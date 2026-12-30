@@ -48,7 +48,7 @@ draw text([400,284],"[To construct an [equilateral triangle]{color=warm} on a gi
 
 - 单段文字的首尾空格和连续空格都计宽。多段排版把各段两端的空格计入位移，段内的空格保留。
 - 多行或多段时，按未取整的步进累计下一段的位置。每段可见文字起点的横坐标取整。
-  SVG 用 `textLength` 固定这类段的宽度，用 `lengthAdjust="spacing"` 调整间距。
+  SVG 为多字片段写入 `textLength`，用 `lengthAdjust="spacing"` 调整间距。单字沿用自然宽度。
 - `width(@label,12)` 以默认无衬线正体量所给字符串。下面只在左右各能留出 4 个逻辑像素时绘制文字。
 
 ```hxs
@@ -71,8 +71,8 @@ draw text([0,0],"[Proposition I]{cut=bold} at [A]{color=warm}", size=16);
 ```
 
 按内置字体量，16 号的 `Proposition I` 用正体宽 89.79，粗体宽 101.57。
-三个可见文字段的横坐标依次为 0、105 和 123。SVG 给每段写入 `textLength`，
-宽度依次为 101.57、13.92 和 9.18。最后一段只有一个字母，也保留所量的宽度。
+三个可见文字段的横坐标依次为 0、105 和 123。SVG 给前两段写入 `textLength`，
+宽度分别为 101.57 和 13.92。末段只有一个字母 A，按内置字体量得的自然宽度为 9.18。
 
 ## 公式样式
 
@@ -162,7 +162,7 @@ draw row([0,0],["A",math("x"),text("B", color="warm")], size=16, gap=4);
 ```
 
 公式两侧各留 4 个逻辑像素。A 和 B 的基线都在纵坐标 0，横坐标分别为 0 和 26。
-`row` 排到 A 时还要定位后面的公式，SVG 为 A 写入 `textLength`。末段 B 使用自然字宽。
+`row` 按 A 的字宽和间距定位公式。A 和 B 各占一个文字段，SVG 都省略 `textLength`。
 
 ## 旋转、路径与底色
 

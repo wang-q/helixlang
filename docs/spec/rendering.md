@@ -165,7 +165,7 @@ TTC 取第 0 个字面。嵌入的 Type 0 字体使用 `Identity-H`，字符编�
 | TrueType | `CIDFontType2` | `FontFile2` 内的字体子集 | `Identity` |
 | CFF | `CIDFontType0` | `FontFile3` 内的 `CIDFontType0C`，只取 OpenType 容器中的 `CFF ` 表 | 省略 |
 
-[文字位置](../../crates/helixlang-render/src/pdf/text.rs)按原字体度量求出，`Tm` 绕字盒中心旋转，转角与 IR 同向。
+[文字写出](../../crates/helixlang-render/src/pdf/text.rs)使用 [IR 的定位结果](ir.md#文字和公式)，`Tm` 绕字盒中心旋转，转角与 IR 同向。
 指定 `text_length` 时，多字片段的 `Tc` 取 `(目标宽 − 自然宽) / (字数 − 1)`，按目标宽度定位。
 单字保留自然宽度。写完这段文字后将字距归零。
 

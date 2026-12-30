@@ -19,7 +19,6 @@
 //! # Ok::<(), String>(())
 //! ```
 
-use bounds::anchor_span as span;
 use font::{Cut, Face, Font};
 use helixlang_geometry::scatter::ClipBounds;
 use helixlang_geometry::{bounds, geom, palette, tips, units};

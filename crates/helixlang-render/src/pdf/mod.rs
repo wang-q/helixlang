@@ -15,7 +15,7 @@
 //! `/ToUnicode` map turns those IDs back into characters, which is what lets a
 //! reader select and search text. The monospaced face carries no file: Courier
 //! is one of the fourteen fonts every reader has, and its advance is 600/1000,
-//! the same as [`Face::Mono`].
+//! the same as [`Face::Mono`](crate::font::Face::Mono).
 //!
 //! A font that has no glyph for a character is an error here, not a guess.
 //! The SVG writer can let a viewer substitute a face; a PDF carries the face
@@ -27,10 +27,9 @@ mod paint;
 mod path;
 mod text;
 mod validate;
-use crate::font::{Cut, Face};
 use crate::geom;
 use crate::geom::Seg;
-use crate::ir::{Anchor, Drawing, FillRule, Item, P, Rgba};
+use crate::ir::{Drawing, FillRule, Item, P, Rgba};
 use crate::scatter::{Batch, Scatter};
 use font::Fonts;
 use pdf_writer::Finish;
@@ -332,19 +331,6 @@ struct Resources {
     xobjects: Vec<(String, Ref)>,
 }
 
-/// One run of text, with the fields the operator writer needs.
-struct TextRun<'a> {
-    pos: P,
-    anchor: Anchor,
-    text: &'a str,
-    size: f32,
-    colour: Rgba,
-    face: Face,
-    cut: Cut,
-    rotate: f32,
-    text_length: Option<f32>,
-}
-
 /// One alpha state already written into the content stream.
 #[derive(Clone, Copy, PartialEq)]
 struct GState {
@@ -401,27 +387,7 @@ impl Ctx<'_> {
                 }
                 Ok(())
             }
-            Item::Text {
-                pos,
-                anchor,
-                text,
-                size,
-                color,
-                face,
-                cut,
-                rotate,
-                text_length,
-            } => self.text(TextRun {
-                pos: *pos,
-                anchor: *anchor,
-                text,
-                size: *size,
-                colour: *color,
-                face: *face,
-                cut: *cut,
-                rotate: *rotate,
-                text_length: *text_length,
-            }),
+            Item::Text { .. } => self.text(item),
             Item::Math {
                 pos,
                 anchor,

@@ -313,42 +313,28 @@ pub fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
             .grow(Outline::stroke(style).pad()),
         ),
         Item::Text {
-            pos,
-            text,
             size,
             face,
             cut,
             rotate,
-            text_length,
             ..
         } => {
-            let layout = words_box(item, font)?;
-            let mut ink = turned(layout, *rotate);
+            let placed = item.text_placement(font)?;
+            let layout = placed.bounds;
+            let mut ink = turned_about(layout, *rotate, placed.center);
             // The advance controls line breaking. Bearings and descenders
             // outside that advance also need room on the output page.
-            let (Ok(file), Ok(metrics)) = (
-                font::outline_font(*face, font, *cut),
-                font::metrics_font(*face, font, *cut),
-            ) else {
+            let Ok(file) = font::outline_font(*face, font, *cut) else {
                 return Some(ink);
             };
-            let em = f32::from(file.units_per_em());
-            let unit = size / em;
-            let pivot = P::new(
-                (layout.min.x + layout.max.x) * 0.5,
-                pos.y + face.half(font) * size,
-            );
-            let count = text.chars().count();
-            let gap = text_length.filter(|_| count > 1).map_or(0., |width| {
-                (width - face.width(font, *cut, text, *size)) / (count - 1) as f32
-            });
-            let mut offset = 0.;
-            for (i, ch) in text.chars().enumerate() {
-                let id = file.glyph_index(ch);
-                if let Some(rect) = id.and_then(|id| file.glyph_bounding_box(id)) {
-                    let x = layout.min.x + offset * size + i as f32 * gap;
+            let unit = size / f32::from(file.units_per_em());
+            for (ch, pos) in placed.positions() {
+                if let Some(rect) = file
+                    .glyph_index(ch)
+                    .and_then(|id| file.glyph_bounding_box(id))
+                {
                     let at = |u: i16, v: i16| {
-                        P::new(x + f32::from(u) * unit, pos.y + f32::from(v) * unit)
+                        P::new(pos.x + f32::from(u) * unit, pos.y + f32::from(v) * unit)
                     };
                     let glyph = Bounds {
                         min: at(rect.x_min, rect.y_min),
@@ -359,16 +345,9 @@ pub fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
                         || glyph.max.x > layout.max.x
                         || glyph.max.y > layout.max.y
                     {
-                        ink = union(ink, turned_about(glyph, *rotate, pivot));
+                        ink = union(ink, turned_about(glyph, *rotate, placed.center));
                     }
                 }
-                offset += if *face == Face::Mono {
-                    face.advance(font, ch)
-                } else if let Some(w) = id.and_then(|id| metrics.glyph_hor_advance(id)) {
-                    f32::from(w) / em
-                } else {
-                    face.width(font, *cut, ch.encode_utf8(&mut [0; 4]), 1.)
-                };
             }
             Some(ink)
         }
@@ -394,33 +373,13 @@ pub fn geometry_bounds(item: &Item, font: &Font) -> Option<Bounds> {
 /// A mark's `outline=true` strokes this box grown by `inset`, and `name` hands the same
 /// box out, so the two readers measure the words in one place.
 pub fn words_box(item: &Item, font: &Font) -> Option<Bounds> {
-    let (pos, anchor, m) = match item {
-        Item::Text {
-            pos,
-            anchor,
-            text,
-            size,
-            face,
-            cut,
-            text_length,
-            ..
-        } => {
-            let width = text_length
-                .filter(|_| text.chars().nth(1).is_some())
-                .unwrap_or_else(|| face.width(font, *cut, text, *size));
-            (pos, anchor, Measure::text(width, *face, font, *size))
-        }
+    match item {
         Item::Math {
             pos,
             anchor,
             metrics,
             ..
-        } => return Some(metrics.place(*pos, *anchor).bounds),
-        _ => return None,
-    };
-    let (x0, x1) = anchor_span(pos.x, m.width, *anchor);
-    Some(Bounds {
-        min: P::new(x0, pos.y - m.down),
-        max: P::new(x1, pos.y + m.up),
-    })
+        } => Some(metrics.place(*pos, *anchor).bounds),
+        _ => item.text_placement(font).map(|p| p.bounds),
+    }
 }

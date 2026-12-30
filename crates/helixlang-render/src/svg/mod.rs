@@ -5,7 +5,7 @@
 //! system font stack, which the future SVG reader will not accept — that reader
 //! only needs the path geometry of things we generate.
 
-use super::{FADE_SOLID, ball_stops, span};
+use super::{FADE_SOLID, ball_stops};
 use crate::scatter::{Batch, Scatter};
 use helixlang_ir::font as fonts;
 use std::borrow::Cow;
@@ -789,7 +789,7 @@ fn write_ink(
             face,
             cut,
             rotate,
-            text_length,
+            ..
         } => {
             crate::ir::check_text(text).map_err(WriteError::Xml)?;
             // A label that fails a width check can use `size=0` to hide
@@ -806,27 +806,21 @@ fn write_ink(
                     .filter(|drawn| !fonts::is_builtin(drawn)),
                 Face::Mono | Face::Serif => None,
             };
-            // A turned run is turned here, where the y axis flips: a
-            // counter-clockwise angle in the figure is a clockwise one in SVG,
-            // around the middle of the run's own box as specified by the IR.
+            let placed = item.text_placement(font).unwrap();
             let turn = if *rotate == 0.0 {
                 String::new()
             } else {
-                let w = text_length
-                    .filter(|_| text.chars().count() > 1)
-                    .unwrap_or_else(|| face.width(font, *cut, text, *size));
-                let (x0, x1) = span(pos.x, w, *anchor);
                 format!(
                     " transform=\"rotate({} {} {})\"",
                     fmt(-*rotate),
-                    fmt((x0 + x1) * 0.5),
-                    fmt(-(pos.y + face.half(font) * size))
+                    fmt(placed.center.x),
+                    fmt(-placed.center.y)
                 )
             };
             let family = match &mut writer.mode {
                 TextMode::Outline(cache) => {
                     return cache
-                        .write(out, item, font, &turn)
+                        .write(out, item, font, &turn, &placed)
                         .map_err(WriteError::from);
                 }
                 TextMode::Embed(fonts) => fonts.register(font, *face, *cut, text)?,
@@ -849,9 +843,10 @@ fn write_ink(
             // advances. Anchor even standalone ticks to the measured width:
             // otherwise a leading minus may fall outside the viewport.
             let fit = if text.chars().nth(1).is_some() {
-                let width =
-                    text_length.unwrap_or_else(|| face.width(font, *cut, text, *size));
-                format!(" textLength=\"{}\" lengthAdjust=\"spacing\"", length(width))
+                format!(
+                    " textLength=\"{}\" lengthAdjust=\"spacing\"",
+                    length(placed.width)
+                )
             } else {
                 String::new()
             };

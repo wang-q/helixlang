@@ -44,7 +44,7 @@ pub mod ir {
         Heads, Item, Join, MAX_TIPS, MarkerKind, MarkerOutline, MarkerRaster, Markers,
         MathBox, MathDraw, MathLayout, MathPart, MathPath, MathPlacement, MathStyle,
         OutlineCommand, P, Paint, PaintPass, PathCmd, Place, Rgba, Seg, Side, Stroke,
-        Style, Subpath, Tile, Tip, TipFill, TipKind, TipMode, Tips,
+        Style, Subpath, TextPlacement, Tile, Tip, TipFill, TipKind, TipMode, Tips,
     };
 }
 

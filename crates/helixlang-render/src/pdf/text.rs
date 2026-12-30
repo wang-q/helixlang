@@ -1,23 +1,24 @@
-use super::font::{font_width, glyph_bytes, needs_actual_text};
-use super::{Ctx, TextRun};
-use crate::ir::{MathDraw, MathPart, P, PathCmd};
-use crate::span;
+use super::Ctx;
+use super::font::{glyph_bytes, needs_actual_text};
+use crate::ir::{Item, MathDraw, MathPart, P, PathCmd};
 use pdf_writer::Finish;
 use pdf_writer::{Name, Str, TextStr};
 
 impl Ctx<'_> {
-    pub(super) fn text(&mut self, run: TextRun<'_>) -> Result<(), String> {
-        let TextRun {
-            pos,
-            anchor,
-            text,
+    pub(super) fn text(&mut self, item: &Item) -> Result<(), String> {
+        let Item::Text {
+            ref text,
             size,
-            colour,
+            color: colour,
             face,
             cut,
             rotate,
             text_length,
-        } = run;
+            ..
+        } = *item
+        else {
+            unreachable!()
+        };
         if size <= 0.0 || text.is_empty() {
             return Ok(());
         }
@@ -31,23 +32,12 @@ impl Ctx<'_> {
             .index_of(face, cut)
             .ok_or_else(|| "PDF writer: no font for this text".to_string())?;
         let entry = &self.fonts.entries[index];
-        if entry.chars.is_empty() && !text.is_empty() {
+        if entry.chars.is_empty() {
             return Err("PDF writer: no font for this text".to_string());
         }
-        let width = font_width(entry, text, size);
-        let count = text.chars().count();
-        let target = text_length.filter(|target| count > 1 && target.is_finite());
-        let (x0, x1) = span(pos.x, target.unwrap_or(width), anchor);
-        let baseline = P::new(x0, pos.y);
-        let (bx, by) = self.xy(baseline)?;
-        // The run turns about the middle of its own line box, the same pivot
-        // `src/svg/mod.rs` rotates about; a face's box is not always the figure
-        // font's (mono is Courier's, serif its own file).
-        let pivot = P::new(
-            (x0 + x1) * 0.5,
-            pos.y + face.half(&self.fonts.figure_font) * size,
-        );
-        let (px, py) = self.xy(pivot)?;
+        let placed = item.text_placement(&self.fonts.figure_font).unwrap();
+        let (bx, by) = self.xy(placed.origin)?;
+        let (px, py) = self.xy(placed.center)?;
         let matrix = if rotate == 0.0 {
             [1.0, 0.0, 0.0, 1.0, bx, by]
         } else {
@@ -82,13 +72,7 @@ impl Ctx<'_> {
         self.content.begin_text();
         self.content.set_font(Name(entry.name.as_bytes()), size);
         self.content.set_text_matrix(matrix);
-        if let Some(target) = target {
-            // `Tc` adds to every glyph's advance. Spreading the difference over
-            // all characters would move the last glyph one gap short of the
-            // target; the SVG writer's `lengthAdjust="spacing"` adjusts the
-            // gaps between characters, so the divisor is one less than the
-            // count. A single character has no gap to stretch.
-            let spacing = (target - width) / (count - 1) as f32;
+        if let Some(spacing) = placed.gap {
             self.content.set_char_spacing(spacing);
         }
         self.content.show(Str(&glyphs));

@@ -239,3 +239,60 @@ fn a_contour_transform_includes_controls_and_preserves_subpaths() {
         ]
     );
 }
+
+#[test]
+fn text_placement_uses_the_same_frame_for_the_line_and_its_glyphs() {
+    use helixlang_ir::font::{Cut, Face, Font};
+    let font = Font::builtin();
+    for face in [Face::Ui, Face::Serif, Face::Mono] {
+        for cut in [Cut::Plain, Cut::Bold, Cut::Italic, Cut::BoldItalic] {
+            for (anchor, factor) in [
+                (Anchor::West, 0.),
+                (Anchor::Center, 0.5),
+                (Anchor::East, 1.),
+            ] {
+                for (text, target) in [
+                    ("A", Some(90.)),
+                    ("A B", Some(18.)),
+                    ("A B", Some(90.)),
+                    ("A B", None),
+                    ("字A", Some(42.)),
+                ] {
+                    let item = Item::Text {
+                        pos: P::new(60., 9.),
+                        anchor,
+                        text: text.into(),
+                        face,
+                        cut,
+                        rotate: 37.,
+                        size: 16.,
+                        color: Rgba::rgb(0., 0., 0.),
+                        text_length: target,
+                    };
+                    let placed = item.text_placement(font).unwrap();
+                    let natural = face.width(font, cut, text, 16.);
+                    let width = if text == "A" {
+                        natural
+                    } else {
+                        target.unwrap_or(natural)
+                    };
+                    let left = 60. - factor * width;
+                    assert_eq!(placed.width, width);
+                    assert_eq!(placed.origin, P::new(left, 9.));
+                    assert_eq!(
+                        placed.bounds.min,
+                        P::new(left, 9. - face.descent(font) * 16.)
+                    );
+                    assert!((placed.center.x - left - width * 0.5).abs() < 1e-5);
+                    assert_eq!(placed.center.y, 9. + face.half(font) * 16.);
+                    let positions: Vec<_> = placed.positions().collect();
+                    assert_eq!(positions.len(), text.chars().count());
+                    assert_eq!(positions[0].1, placed.origin);
+                    let &(ch, at) = positions.last().unwrap();
+                    let end = at.x + face.width(font, cut, &ch.to_string(), 16.);
+                    assert!((end - left - width).abs() < 1e-4);
+                }
+            }
+        }
+    }
+}

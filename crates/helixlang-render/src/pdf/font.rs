@@ -134,6 +134,11 @@ impl Fonts {
             index
         };
         let entry = &mut self.entries[index];
+        let metrics = entry
+            .courier
+            .is_none()
+            .then(|| fonts::face(&entry.font))
+            .flatten();
         for ch in text.chars() {
             if entry.courier.is_some() {
                 if !ch.is_ascii() {
@@ -144,7 +149,8 @@ impl Fonts {
                 }
                 entry.chars.insert(ch as u16, ch);
             } else {
-                let gid = fonts::face(&entry.font)
+                let gid = metrics
+                    .as_ref()
                     .and_then(|face| face.glyph_index(ch))
                     .map(|gid| gid.0)
                     .ok_or_else(|| {
@@ -403,14 +409,6 @@ fn cff_table(sfnt: &[u8]) -> Option<&[u8]> {
         return sfnt.get(offset..offset + length);
     }
     None
-}
-
-pub(super) fn font_width(entry: &Entry, text: &str, size: f32) -> f32 {
-    if entry.courier.is_some() {
-        text.chars().count() as f32 * 0.6 * size
-    } else {
-        text.chars().map(|ch| entry.font.advance(ch)).sum::<f32>() * size
-    }
 }
 
 pub(super) fn needs_actual_text(entry: &Entry, ch: char) -> bool {

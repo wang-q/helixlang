@@ -247,11 +247,7 @@ impl Font {
     /// The face's own number when it has a glyph; otherwise the ASCII guess or
     /// one em.
     pub fn advance(&self, ch: char) -> f32 {
-        match self.glyph_advance(ch) {
-            Some(advance) => advance,
-            None if ch.is_ascii() => ASCII_ADVANCE,
-            None => 1.0,
-        }
+        self.advance_in(face(self).as_ref(), ch)
     }
 
     /// Whether the face has a glyph for `ch`, so its advance is the font's own.
@@ -270,20 +266,18 @@ impl Font {
     /// The sum of advances: no kerning.
     pub fn width(&self, text: &str, size: f32) -> f32 {
         let face = face(self);
-        let em: f32 = text
-            .chars()
-            .map(|ch| {
-                match face
-                    .as_ref()
-                    .and_then(|face| glyph_advance(face, self.upm, ch))
-                {
-                    Some(advance) => advance,
-                    None if ch.is_ascii() => ASCII_ADVANCE,
-                    None => 1.0,
-                }
-            })
-            .sum();
-        em * size
+        text.chars()
+            .map(|ch| self.advance_in(face.as_ref(), ch))
+            .sum::<f32>()
+            * size
+    }
+
+    pub(crate) fn advance_in(&self, face: Option<&TtfFace<'_>>, ch: char) -> f32 {
+        match face.and_then(|face| glyph_advance(face, self.upm, ch)) {
+            Some(advance) => advance,
+            None if ch.is_ascii() => ASCII_ADVANCE,
+            None => 1.0,
+        }
     }
 
     /// Distance from the baseline up to the top of the line, in em.
@@ -542,7 +536,7 @@ impl Face {
     /// Fira Mono's advance is 600/1000 em for every glyph it has, so one number
     /// answers for the whole face — no table, and nothing to regenerate when the
     /// subset changes.
-    const MONO_ADVANCE: f32 = 0.600;
+    pub(crate) const MONO_ADVANCE: f32 = 0.600;
     /// Ascent of that face, from its `hhea`: 935/1000.
     const MONO_ASCENT: f32 = 0.935;
     /// Descent of that face, from its `hhea`: 265/1000.

@@ -150,6 +150,11 @@ Style {
 编译器将图稿指定的纵向锚点换算到基线，图元中的 `anchor` 只控制横向对齐。
 `rotate` 以字盒中心为原点，逆时针为正，单位为度。接口按行盒定位时见[基线换算](rendering.md#基线换算)。
 
+普通文字调用 [`item.text_placement(font)`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/text.rs) 取得旋转前的基线左端、旋转中心、字盒和宽度。
+只有多字片段指定 `text_length` 时，`gap` 才给出相邻字符之间增减的距离。
+`positions()` 按原文次序给出每个字符与基线起点，空格也占位置。字形伸出字盒的部分另计入自动画框。
+改动文字、字体或字号后重新取位置。非文字图元返回 `None`。
+
 一个 `Math` 保存编译时排好的[绘制列表](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/formula.rs) `parts`。
 `metrics = parts.metrics(size)` 给出逻辑像素下的宽度、基线到顶边和底边的距离，用于定位和量画框。
 `metrics.place(pos, anchor)` 给出旋转前的基线左端、旋转中心和字盒范围。

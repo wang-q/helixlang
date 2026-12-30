@@ -2,6 +2,10 @@
 
 ## Unreleased - ReleaseDate
 
+- Share [text placement](docs/design/28-text-placement.md) across bounds,
+  SVG, PDF and PNG. Keep long monospace runs aligned at the last glyph.
+  Skip zero-size text in hand-built PNG and terminal drawings.
+
 - Share [path paints, arrowheads and formula placement](docs/design/27-resolved-geometry.md)
   across bounds, SVG, PDF and PNG. Keep zero-width strokes out of automatic
   bounds and suppress the core of a disabled double stroke. Preserve holes

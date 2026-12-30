@@ -1,5 +1,9 @@
 //! Shared glyph paths in font units, with SVG's downward y axis.
-use crate::{Cut, Face, Font, ir::Item, span, svg::fmt};
+use crate::{
+    Cut, Face, Font,
+    ir::{Item, TextPlacement},
+    svg::fmt,
+};
 use helixlang_ir::font as fonts;
 use std::{collections::HashMap, fmt::Write};
 use ttf_parser::OutlineBuilder;
@@ -37,16 +41,13 @@ impl Outlines {
         item: &Item,
         font: &Font,
         turn: &str,
+        placed: &TextPlacement<'_>,
     ) -> Result<(), String> {
         let Item::Text {
-            pos,
-            anchor,
-            text,
             size,
             color,
             face,
             cut,
-            text_length,
             ..
         } = item
         else {
@@ -54,19 +55,13 @@ impl Outlines {
         };
         let file = fonts::outline_font(*face, font, *cut)
             .map_err(|e| format!("SVG writer: {e}"))?;
-        let metrics = fonts::metrics_font(*face, font, *cut)
-            .map_err(|e| format!("SVG writer: {e}"))?;
-        let upm = f32::from(file.units_per_em());
-        let scale = size / upm;
-        let count = text.chars().count();
-        let natural = face.width(font, *cut, text, *size);
-        let target = text_length.filter(|_| count > 1);
-        let gap = target.map_or(0., |w| (w - natural) / (count - 1) as f32);
-        let (start, _) = span(pos.x, target.unwrap_or(natural), *anchor);
-        let mut em = 0.;
+        let scale = size / f32::from(file.units_per_em());
         writeln!(out, r#"<g fill="{}"{turn}>"#, color.hex()).unwrap();
-        for (i, ch) in text.chars().enumerate() {
+        for (ch, pos) in placed.positions() {
             let glyph = crate::svg::glyph(&file, *face, *cut, ch)?;
+            if file.glyph_hor_advance(glyph).is_none() {
+                return Err(format!("SVG writer: missing advance for `{ch}`"));
+            }
             if !ch.is_whitespace() {
                 let key = (*face, *cut, glyph.0);
                 let id = if let Some(&id) = self.ids.get(&key) {
@@ -85,21 +80,12 @@ impl Outlines {
                         .unwrap();
                     id
                 };
-                let x = start + em * size + i as f32 * gap;
                 writeln!(
                     out,
                     r##"<use xlink:href="#glyph{id}" transform="translate({} {}) scale({scale})"/>"##,
-                    fmt(x), fmt(-pos.y)
+                    fmt(pos.x), fmt(-pos.y)
                 ).unwrap();
             }
-            em +=
-                if *face == Face::Mono {
-                    face.advance(font, ch)
-                } else {
-                    f32::from(metrics.glyph_hor_advance(glyph).ok_or_else(|| {
-                        format!("SVG writer: missing advance for `{ch}`")
-                    })?) / upm
-                };
         }
         out.push_str("</g>\n");
         Ok(())

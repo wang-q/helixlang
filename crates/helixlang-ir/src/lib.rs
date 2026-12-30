@@ -17,6 +17,8 @@ mod math;
 mod source;
 pub use source::{PicCall, SourceOrigin};
 mod style;
+mod text;
+pub use text::TextPlacement;
 mod tips;
 
 pub use geometry::{Bounds, P, Seg, Subpath};

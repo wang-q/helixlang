@@ -1,5 +1,5 @@
 //! Shared pixel drawing for bitmap layers, vector exports and terminal previews.
-use super::{FADE_SOLID, ball_stops, span};
+use super::{FADE_SOLID, ball_stops};
 use crate::{Font, geom, ir::*, tips, tips::Placed};
 use helixlang_ir::font as fonts;
 use tiny_skia::{self as sk, PathBuilder, Transform};
@@ -172,51 +172,30 @@ impl Canvas<'_> {
                         self.fill(&p, c, t)
                     }
                 }
-                Item::Text { color, .. } if color.a == 0. => {}
                 Item::Text {
-                    pos,
-                    anchor,
-                    text,
                     size,
                     color,
                     face,
                     cut,
                     rotate,
-                    text_length,
+                    ..
                 } => {
-                    let metrics = fonts::metrics_font(*face, font, *cut)
-                        .map_err(|e| format!("PNG writer: {e}"))?;
+                    if *size <= 0. || color.a == 0. {
+                        continue;
+                    }
                     let file = fonts::outline_font(*face, font, *cut)
                         .map_err(|e| format!("PNG writer: {e}"))?;
-                    let natural = face.width(font, *cut, text, *size);
-                    let n = text.chars().count();
-                    let target = text_length.filter(|_| n > 1);
-                    let gap = target.map_or(0., |w| (w - natural) / (n - 1) as f32);
-                    let (left, right) = span(pos.x, target.unwrap_or(natural), *anchor);
-                    let turn = t.pre_rotate_at(
-                        *rotate,
-                        (left + right) * 0.5,
-                        pos.y + face.half(font) * size,
-                    );
-                    let mut x = left;
-                    for ch in text.chars() {
-                        let id = self.glyph(
+                    let placed = item.text_placement(font).unwrap();
+                    let turn =
+                        t.pre_rotate_at(*rotate, placed.center.x, placed.center.y);
+                    for (ch, pos) in placed.positions() {
+                        self.glyph(
                             &file,
                             ch,
                             *size,
                             *color,
-                            turn.pre_translate(x, pos.y),
+                            turn.pre_translate(pos.x, pos.y),
                         )?;
-                        let advance = if *face == crate::Face::Mono {
-                            face.advance(font, ch)
-                        } else {
-                            f32::from(
-                                metrics
-                                    .glyph_hor_advance(id)
-                                    .ok_or("PNG writer: missing advance")?,
-                            ) / f32::from(file.units_per_em())
-                        };
-                        x += advance * size + gap;
                     }
                 }
                 Item::Math {
@@ -350,11 +329,14 @@ impl Canvas<'_> {
         size: f32,
         c: Rgba,
         t: Transform,
-    ) -> Result<ttf_parser::GlyphId, String> {
+    ) -> Result<(), String> {
         let id = file
             .glyph_index(ch)
             .filter(|id| id.0 != 0)
             .ok_or_else(|| format!("PNG writer: missing glyph for {ch}"))?;
+        if file.glyph_hor_advance(id).is_none() {
+            return Err("PNG writer: missing advance".into());
+        }
         if !ch.is_whitespace() {
             let mut outline = Outline(PathBuilder::new());
             file.outline_glyph(id, &mut outline)
@@ -366,7 +348,7 @@ impl Canvas<'_> {
                 t.pre_scale(scale, scale),
             );
         }
-        Ok(id)
+        Ok(())
     }
     fn math_part(&mut self, part: &MathPart, t: Transform) -> Result<(), String> {
         match part {
