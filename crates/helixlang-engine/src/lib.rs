@@ -19,7 +19,7 @@ pub use helixlang_syntax::{ast, vars};
 pub mod parse {
     pub(crate) use helixlang_syntax::compiler::{
         Frontend, InputRow, MAX_COPIES, Pictures, Program, SourceLine, ink,
-        picture_body, prepare, project, symbol,
+        picture_body, prepare, project,
     };
     pub use helixlang_syntax::parse::{SiteWork, WorkProfile, parse_subset, parse_with};
 }

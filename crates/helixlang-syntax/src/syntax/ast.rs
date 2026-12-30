@@ -237,6 +237,8 @@ pub enum Value {
     List(Vec<f32>),
     /// A chart table or column kept at expression precision until axis mapping.
     Array(crate::expr::SharedList),
+    /// Selected custom scatter mark, checked after series data during layout.
+    Symbol(Result<std::sync::Arc<[Stmt]>, String>),
     /// Named arrowheads with dimensions relative to the receiving path.
     Tips(Box<crate::tips::ArrowSpec>),
     /// Ordered, reusable path marks. An empty array cancels inherited marks.

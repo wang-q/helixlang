@@ -359,7 +359,8 @@ fn plane_matrix(
     view: Option<crate::ast::Key>,
     offset: f32,
 ) -> Result<[f32; 6], String> {
-    use crate::parse::project::{rotation, triple};
+    use crate::geom::projection::rotation;
+    use crate::parse::project::triple;
     let rotate = rotation(view.as_ref().map(triple).transpose()?.unwrap_or([0.; 3]));
     let axis = match key.value {
         Some(Value::Ident(s)) => s,

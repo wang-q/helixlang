@@ -919,8 +919,8 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 ### 三维投影与遮挡
 
-`project` 接收三维点列。[投影器](../crates/helixlang-syntax/src/syntax/parse/project.rs)先旋转、裁剪和投影，
-再把点、折线、凸面和文字展开为二维图元，沿用已有的样式、分组和文字排版。
+`project` 接收三维点列。[几何包](../crates/helixlang-geometry/src/geom/projection.rs)旋转、裁剪和投影，按绘制顺序返回二维点列与原对象序号。
+[语法包](../crates/helixlang-syntax/src/syntax/parse/project.rs)按序号取回样式、半径、文字和源行，生成二维语句。
 输入点和二维结果用单精度，旋转与裁剪用双精度。裁剪产生的各段保留原对象的行号。
 
 视图矩阵沿用 CeTZ `src/draw/projection.typ` 第 11–19 行的 `Rx Ry Rz`。

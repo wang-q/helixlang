@@ -1124,3 +1124,14 @@ draw chart([0,0],[200,100])
         assert_eq!(svg::to_svg(&with_extra), svg::to_svg(fig));
     }
 }
+
+#[test]
+fn invalid_custom_symbols_respect_series_validation_and_local_overrides() {
+    let src = "options(mark=group([line([0,0],[0,0])])) as @s;
+        draw chart([0,0],[100,100]) | scatter(x=[1],y=[1],style=@s);";
+    assert!(error_text(src).contains("different endpoints"));
+    compile(&src.replace("style=@s", "style=@s,mark='Circle'")).unwrap();
+    let mismatched = src.replace("y=[1]", "y=[1,2]");
+    let builtin = mismatched.replace("style=@s", "style=@s,mark='Circle'");
+    assert_eq!(error_text(&mismatched), error_text(&builtin));
+}

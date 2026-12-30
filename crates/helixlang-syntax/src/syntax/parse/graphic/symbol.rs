@@ -11,24 +11,40 @@ use crate::{
     vars,
 };
 
-// Count the selected array once per series, independent of rows and legend.
-pub(super) fn count(keys: &[Key], index: &mut SourceIndex) -> Result<(), String> {
+// Lower only the effective mark. A local option overrides its style defaults.
+pub(super) fn prepare(keys: &mut [Key], index: &mut SourceIndex) -> Result<(), String> {
     for key in keys {
-        let Some(ast::Value::Keys(nested)) = &key.value else {
+        let Some(ast::Value::Keys(nested)) = &mut key.value else {
             continue;
         };
         if key.name == "style" {
-            count(nested, index)?;
+            prepare(nested, index)?;
         } else if key.name == "scatter"
-            && let Some(ast::Value::Array(group)) =
-                Key::find(nested, "mark").and_then(|k| k.value.as_ref())
-            && let Some(Value::List(children)) =
-                vars::field(&Value::List(group.clone()), "children")
+            && let Some(mark) = selected_mark(nested)
+            && let Some(ast::Value::Array(items)) = &mark.value
         {
-            index.count_children(children.len())?;
+            let group = Value::List(items.clone());
+            if let Some(Value::List(children)) = vars::field(&group, "children") {
+                index.count_children(children.len())?;
+            }
+            // Report the error at the original series validation step.
+            mark.value = Some(ast::Value::Symbol(
+                lower(&group, mark.line, mark.col).map(Into::into),
+            ));
         }
     }
     Ok(())
+}
+
+fn selected_mark(keys: &mut [Key]) -> Option<&mut Key> {
+    if let Some(i) = keys.iter().position(|k| k.name == "mark") {
+        return Some(&mut keys[i]);
+    }
+    let style = keys.iter_mut().find(|k| k.name == "style")?;
+    let Some(ast::Value::Keys(defaults)) = &mut style.value else {
+        return None;
+    };
+    selected_mark(defaults)
 }
 
 fn point_number(value: &Value) -> Option<f64> {

@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+- Move [camera projection and clipping](docs/design/31-projection-symbols.md)
+  to geometry. Lower selected scatter groups in the front end and retain
+  series diagnostic order. Exhaustive Rust matches on `ast::Value` need a
+  new `Symbol` arm for the statements or their validation error.
+
 - Prepare project inputs in the [HXS front end](docs/design/30-program-inputs.md)
   and share coordinate calculations through geometry. Clear the previous
   work report even when a project entry or input row fails validation.

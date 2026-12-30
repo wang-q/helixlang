@@ -1075,12 +1075,16 @@ impl Compiler<'_> {
         let custom_mark = keys
             .items
             .iter()
-            .any(|key| key.name == "mark" && matches!(key.value, Some(Value::Array(_))));
+            .find(|key| {
+                key.name == "mark"
+                    && matches!(key.value, Some(Value::Array(_) | Value::Symbol(_)))
+            })
+            .cloned();
         let raster = self.scatter_raster(
             k,
             &mut keys,
             categorical || has_error || absolute,
-            custom_mark,
+            custom_mark.is_some(),
         )?;
         let source = Key::find(&keys.items, "data").cloned();
         let mut batch = raster.is_some();
@@ -1088,7 +1092,7 @@ impl Compiler<'_> {
             && let Some(data) = keys.items.iter().find(|key| {
                 key.name == "data" && matches!(key.value, Some(Value::Str(_)))
             }) {
-            if categorical || custom_mark {
+            if categorical || custom_mark.is_some() {
                 return Err(err(
                     data,
                     "Numeric tables require numeric axes and either area or scatter with a built-in mark",
@@ -1112,9 +1116,7 @@ impl Compiler<'_> {
             None
         };
         if k.name != "scatter"
-            && let Some(key) = keys.items.iter().find(|key| {
-                key.name == "mark" && matches!(key.value, Some(Value::Array(_)))
-            })
+            && let Some(key) = &custom_mark
         {
             return Err(err(
                 key,
@@ -1286,17 +1288,9 @@ impl Compiler<'_> {
                 })
                 .transpose()?,
             Some(key) => {
-                if let Some(Value::Array(items)) = &key.value {
-                    if k.name != "scatter" {
-                        return Err(err(
-                            &key,
-                            "A custom `group` mark is supported only on `scatter` series",
-                        ));
-                    }
-                    let group = crate::expr::Value::List(items.clone());
-                    let stmts = crate::parse::symbol(&group, key.line, key.col)
-                        .map_err(|msg| err(&key, msg))?;
-                    Some(SeriesMark::Symbol(prepare_symbol(&stmts, &key, font)?))
+                if let Some(Value::Symbol(body)) = &key.value {
+                    let stmts = body.as_ref().map_err(|msg| err(&key, msg.clone()))?;
+                    Some(SeriesMark::Symbol(prepare_symbol(stmts, &key, font)?))
                 } else if builtin_mark {
                     let shape = word(&key)?;
                     Some(SeriesMark::Builtin(

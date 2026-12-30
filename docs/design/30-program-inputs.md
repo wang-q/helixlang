@@ -37,7 +37,7 @@
 - [统计函数](../../crates/helixlang-syntax/src/syntax/parse/statistics.rs)用表达式值比较混合数值，
   读取宿主列，并累计一次求值中的工作量。若等到生成图元时计算，只有末表达式的程序就无法取得统计结果。
 - [图形构造](../../crates/helixlang-syntax/src/syntax/parse/graphic/mod.rs)返回可传给函数的值。
-  `draw` 将值展开为语句。图例符号需要等编译器选择系列后再展开。
+  `draw` 将值展开为语句。当时的散点符号在布局期间展开，后来[移到语法包](31-projection-symbols.md)。
 - [投影](../../crates/helixlang-syntax/src/syntax/parse/project.rs)按选项读取三维点，
   旋转、裁切和排序后返回二维语句。拆分相交面要检查描边，裁切还要保留源行。
-  本轮保留展开时机，几何包无需读取选项或产生语句。
+  下一轮将[三维计算](31-projection-symbols.md)移到几何包，选项和语句仍由语法包处理。
