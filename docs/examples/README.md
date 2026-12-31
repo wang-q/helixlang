@@ -40,6 +40,14 @@ $ cargo run --locked --bin hxs -- docs/examples/dna-double-helix/dna-double-heli
 
 黄色区域标出相邻读段重叠的部分。两支红箭头分别落在绿色和紫色的连续序列上，可以据此判断两段的相对位置和方向。下方的花括号标出整个支架的跨度，其中包括两段之间的缺口。
 
+## 分层鸟枪法测序
+
+![五个相互重叠的 BAC 克隆覆盖染色体上金框标出的区域。中间的紫色克隆放大后，金橙色读段拼成五段连续序列。珊瑚红色的补充读段跨过四个缺口](hierarchical-shotgun/hierarchical-shotgun.png)
+
+[查看与下载](https://wang-q.github.io/helixlang/#gallery/examples/hierarchical-shotgun) · [完整图稿](hierarchical-shotgun/hierarchical-shotgun.hxs) · [在线编辑](https://wang-q.github.io/helixlang/#play/hierarchical-shotgun) · [图解与数据来源](hierarchical-shotgun/hierarchical-shotgun.md)
+
+分层鸟枪法先根据物理图谱选出尽可能少的克隆来覆盖整个基因组，再逐个测序和组装。第二步的黄色区域标出相邻克隆的重叠部分。后两步只画中间的紫色克隆，最下方的紫色长条表示这个克隆精修后的完整序列。
+
 ## 添加图稿
 
 在 `docs/examples/` 下每幅图建一个目录。目录名用小写英文字母、数字和连字符，作为画廊和编辑器链接中的图名。

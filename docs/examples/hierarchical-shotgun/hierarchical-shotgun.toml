@@ -1,0 +1,5 @@
+title = "分层鸟枪法测序"
+description = "先在物理图谱上选出覆盖目标区域的 BAC 克隆，再逐个测序和组装。金橙色读段拼成草图中的连续序列，珊瑚红色的补充读段用于填补缺口和纠错。"
+tags = ["biology", "bioinformatics", "genomics", "dna-sequencing", "genome-assembly", "arrows"]
+author = "Qiang Wang"
+license = "MIT"

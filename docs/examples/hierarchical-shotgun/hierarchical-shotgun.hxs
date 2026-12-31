@@ -1,0 +1,126 @@
+// Hierarchical shotgun sequencing. Chromosome and clone sizes are schematic.
+page options(bbox=[[0,0],[1550,990]]);
+"#457b9d" as @blue;
+"#456f77" as @ink;
+"#227e76" as @teal;
+"#c38920" as @amber;
+"#ca5846" as @coral;
+"#6d597a" as @plum;
+"#66737a" as @grey;
+"#9aa7ad" as @rule;
+"#a6bcc5" as @other;
+"#ffe9b0" as @shared;
+options(face="serif",size=35,color=@grey,anchor="center") as @label;
+options(style=@label,size=39,color=@blue,anchor="west") as @title;
+options(width=2.2,stroke=@rule) as @guide;
+
+// The first two counts cover all libraries in the 2001 human draft.
+each [[1,927,"Build a physical map","Compare DNA fingerprints\nto order overlapping BACs.",
+       "354,510 clones fingerprinted"],
+      [2,666,"Select a tiling set","Cover the genome with\nas few clones as possible.",
+       "29,298 clones in the draft"],
+      [3,419,"Sequence each BAC","Assemble shotgun reads\nat 4–5× coverage.",
+       "≈ 15 contigs per BAC"],
+      [4,192,"Finish the sequence","Add 4–5× coverage to\nfill gaps and correct errors.",
+       "≥ 99.99% accuracy"]]
+        as [@n,@y,@heading,@note,@value] {
+    draw circle([996,@y],26,fill=@blue,stroke="none");
+    draw math([996,@y],fmt("\\mathbf{%()}",@n),size=35,anchor="center",color="#ffffff");
+    draw text([1042,@y+2],fmt("[%()]{cut=bold}",@heading),style=@title);
+    draw text([1042,@y-31],@note,style=@label,anchor="north_west");
+    draw text([1042,@y-143],@value,style=@label,anchor="west",size=32,color=@ink);
+}
+
+// A schematic banded chromosome, with a constriction at the centromere.
+draw group(at=[-2,930],scale=0.661) {
+    draw curve([85,34],[192,34],[396,34],[475,34],
+        [510,34],[511,14],[533,14],
+        [555,14],[556,34],[591,34],
+        [786,34],[1122,34],[1355,34],
+        [1399,34],[1399,-34],[1355,-34],
+        [1122,-34],[786,-34],[591,-34],
+        [556,-34],[555,-14],[533,-14],
+        [511,-14],[510,-34],[475,-34],
+        [396,-34],[192,-34],[85,-34],
+        [41,-34],[41,34],[85,34],fill="#e2e9eb",stroke="none",name="chromosome");
+    draw group(clip="chromosome") {
+        each [[49,92,0],[115,136,1],[155,210,2],[225,245,0],
+              [281,300,1],[307,354,2],[367,383,1],[418,464,0],[475,488,1],
+              [511,554,1],[583,610,0],[629,653,2],[673,685,1],[700,751,0],
+              [778,814,2],[833,851,1],[866,879,0],[919,951,2],[979,995,0],
+              [1001,1014,2],[1036,1067,1],[1098,1120,2],[1153,1194,0],
+              [1221,1237,2],[1247,1297,1],[1330,1352,0],[1360,1390,2]]
+                as [@l,@r,@shade] {
+            draw rect([@l,-35],[@r,35],fill=item(["#c3d1d6","#97acb6","#607e8b"],@shade));
+        }
+    }
+}
+
+// Expand one chromosome interval into a physical map.
+draw rect([451,903],[512,957],stroke="#c89539",width=3,corner=4);
+each [[451,32],[512,916]] as [@x,@dest] {
+    draw line([@x,898],[@dest,852],style=@guide);
+}
+
+// Coordinates are shared between the map and the selected tiling path.
+[[32,236,838,@teal],[202,406,759,@teal],[372,576,812,@plum],
+ [542,746,733,@teal],[712,916,838,@teal]] as @path;
+each [[277,474,838],[509,666,838],
+      [96,253,812],[625,810,812],
+      [34,173,786],[207,355,786],[412,610,786],[659,865,786],
+      [51,162,759],[449,628,759],[681,914,759],
+      [106,282,733],[321,499,733],[782,896,733]] as [@l,@r,@y] {
+    draw rect([@l,@y-7],[@r,@y+7],corner=4,fill=@other);
+}
+each @path as [@l,@r,@y,@color] {
+    draw rect([@l,@y-7],[@r,@y+7],corner=4,fill=@color);
+}
+
+draw line([474,702],[474,654],stroke=@rule,width=4.5,
+    arrow=tip("Stealth",length=22,width=24,line_width=1.2));
+// Alternate levels expose the overlaps between adjacent BACs.
+each range(1,count(@path)) as @i {
+    item(item(@path,@i),0) as @start;
+    item(item(@path,@i-1),1) as @end;
+    draw rect([@start,574],[@end,622],corner=3,fill=@shared);
+}
+each range(0,count(@path)) as @i {
+    item(@path,@i) as [@l,@r,@y,@color];
+    574+48*(@i%2) as @level;
+    draw rect([@l,@level-12],[@r,@level+12],corner=5,fill=@color);
+}
+
+// Follow a single clone from the path to its assembled sequence.
+each [[372,32],[576,916]] as [@x,@dest] {
+    draw line([@x,556],[@dest,490],style=@guide);
+}
+draw text([474,517],"one BAC (100–200 kb)",style=@label,color=@plum);
+draw rect([32,457],[916,480],corner=5,fill=@plum);
+
+// Each group of overlapping reads yields one contig in the draft.
+[[32,151],[185,305],[343,605],[643,773],[805,916]] as @contigs;
+each @contigs as [@l,@r] {
+    draw rect([@l,274],[@r,303],fill=@plum,corner=5);
+}
+each [[32,109,426],[205,274,426],[367,450,426],[493,562,426],[655,727,426],[805,883,426],
+      [80,150,398],[185,251,398],[343,412,398],[448,525,398],[545,605,398],[701,773,398],[843,916,398],
+      [47,125,370],[226,305,370],[391,468,370],[512,585,370],[643,716,370],[821,897,370],
+      [79,151,342],[188,268,342],[350,421,342],[457,538,342],[692,758,342],[808,875,342]]
+        as [@l,@r,@y] {
+    draw rect([@l,@y-6],[@r,@y+6],fill=@amber,corner=3);
+}
+draw text([474,244],"draft contigs",style=@label);
+
+// Extra reads span the gaps between consecutive draft contigs.
+each range(1,count(@contigs)) as @i {
+    item(item(@contigs,@i-1),1) as @l;
+    item(item(@contigs,@i),0) as @r;
+    each [@l,@r] as @x {
+        draw line([@x,264],[@x,132],style=@guide,dash=[6,6]);
+    }
+    (@l+@r)/2 as @mid;
+    draw rect([@mid-42,181],[@mid+29,193],fill=@coral,corner=3);
+    draw rect([@mid-28,154],[@mid+39,166],fill=@coral,corner=3);
+}
+draw rect([32,97],[916,126],corner=5,fill=@plum);
+draw text([474,67],"finished BAC sequence",style=@label);
