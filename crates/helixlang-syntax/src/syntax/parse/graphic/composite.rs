@@ -90,7 +90,6 @@ impl Graphic<'_> {
                 Some(crate::ast::Value::Formula(formula)) => {
                     RowPiece::Math(formula, opts)
                 }
-                Some(crate::ast::Value::Latex(input)) => RowPiece::Latex(input, opts),
                 _ => unreachable!("validated row content"),
             });
         }

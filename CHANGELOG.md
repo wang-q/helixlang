@@ -4,8 +4,18 @@
 
 - Add [LaTeX fragments](docs/spec/text.md#latex-片段) for captions, rows,
   labels, pins and split circles. `latex` combines styled text and inline
-  formulas with paragraphs, boxes, tables and lists. The new statement,
-  row piece and annotation value share one checked fragment syntax.
+  formulas with paragraphs, boxes, tables and lists. Use `\[…\]` for a
+  standalone display formula and `$…$` or `\(…\)` for inline math.
+- Parse `math` and `latex` as [one fragment type](docs/ARCHITECTURE.md#latex-片段)
+  with different initial modes in `helixlang-syntax`. Report invalid math
+  at its position in the original HXS argument. Both forms share layout,
+  anchors and rotation, including inside rows and annotations.
+- Move text and formula layout for fragments to `helixlang-math`. The
+  compiler receives checked trees. The root `math::prepare` and `math::typeset`
+  APIs still take strings. Direct users of `helixlang-engine` pass parsed
+  nodes to `math::prepare` and call `typeset` on the result.
+- Handle internal line break hints in `\neq`, `\not`, `\colon` and modular
+  arithmetic without adding space. Direct use of those hints remains disallowed.
 - Measure shape text and captions incrementally in font units. Long lines
   keep their measured width without rescanning the whole prefix at each break.
 - Keep diagnostic columns aligned with decoded strings, including literal

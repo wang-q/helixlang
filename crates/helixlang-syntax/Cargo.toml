@@ -16,6 +16,11 @@ test-support = []
 helixlang-geometry.workspace = true
 helixlang-ir.workspace = true
 helixexpr.workspace = true
+helixtex.workspace = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(helixtex_next)"] }
+
 [package.metadata.release]
 # Only the root package owns the release tag, changelog and host lock file.
 tag = false

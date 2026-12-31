@@ -1,22 +1,25 @@
 //! Size table cells and list labels before positioning their contents.
-use super::{Align, Block, Measure, Typeface, Typesetter, half_ex};
-use crate::ir::{
+use super::{
+    Align, Baseline, Block, Measure, Part, TableRow, Typeface, Typesetter, half_ex,
+    line_gap,
+};
+use helixlang_ir::{
     Item, P, Paint, Style,
     layout::{
         LineExtents,
         table::{Column, Table},
     },
 };
-use helixlang_syntax::latex::{Baseline, Part, TableRow};
 
 impl Typesetter<'_> {
     pub(super) fn list(
         &mut self,
-        items: &[Vec<Part>],
+        items: &[Vec<Part<'_>>],
         numbered: bool,
         face: Typeface,
         column: Option<f32>,
     ) -> Result<Block, String> {
+        self.visit(items.len())?;
         let mut labels = Vec::new();
         let mut indent = 2.5 * self.size;
         let gap = 0.5 * self.size;
@@ -39,7 +42,7 @@ impl Typesetter<'_> {
                         );
                     }
                 };
-                let label = self.block(&[Part::Text(text)], face, None, Align::Left)?;
+                let label = self.block(&[Part::Text(&text)], face, None, Align::Left)?;
                 indent = indent.max(label.width + gap);
                 labels.push(label);
             }
@@ -87,27 +90,49 @@ impl Typesetter<'_> {
     pub(super) fn table(
         &mut self,
         columns: &[Column],
-        rows: &[TableRow],
+        rows: &[TableRow<'_>],
         rules: &[usize],
         baseline: Baseline,
         face: Typeface,
     ) -> Result<Block, String> {
+        self.visit(columns.len())?;
+        self.visit(rows.len())?;
+        for row in rows {
+            self.visit(row.cells.len())?;
+            if row.cells.is_empty() || !(row.gap * self.size).is_finite() {
+                return Err("Expected table cells and a finite row gap".into());
+            }
+        }
+        if columns
+            .iter()
+            .any(|s| matches!(s, Column::Rule { dashed: true }))
+        {
+            return Err("Dashed rules are not supported in text tables".into());
+        }
         let count = rows.iter().map(|r| r.cells.len()).max().unwrap_or(0);
+        let vertical = columns
+            .iter()
+            .filter(|s| matches!(s, Column::Rule { .. }))
+            .count();
+        if count == 0
+            || count > columns.len() - vertical
+            || rules.len() != rows.len() + 1
+        {
+            return Err("Invalid table dimensions or rule boundaries".into());
+        }
+        self.charge(vertical.saturating_mul(rows.len()))?;
+        for &n in rules {
+            self.charge(n)?;
+        }
         let mut widths = vec![0_f64; count];
         let mut measured = Vec::with_capacity(rows.len());
         let size = f64::from(self.size);
         // The text font already reserves space above and below the baseline.
         let metrics = Measure::text(0., face.face, self.font, self.size);
-        let leading =
-            (crate::compile::line_gap(self.size) - metrics.up - metrics.down).max(0.);
+        let leading = (line_gap(self.size) - metrics.up - metrics.down).max(0.);
         let min_up = f64::from(metrics.up + 0.7 * leading);
         let minimum = f64::from(metrics.down + 0.3 * leading);
         let thickness = 0.04 * size;
-        let vertical = columns
-            .iter()
-            .filter(|s| matches!(s, Column::Rule { .. }))
-            .count();
-        self.charge(vertical * rows.len() + rules.iter().sum::<usize>())?;
         for row in rows {
             let mut line = LineExtents {
                 up: min_up,

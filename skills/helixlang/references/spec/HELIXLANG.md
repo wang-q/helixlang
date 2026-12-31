@@ -155,7 +155,7 @@ draw line("a","b", arrow="end");
 | `text` | `text([0,0],"读入", bg=true, inset=4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
 | `math` | `math([0,0],q(\alpha))` | 用 LaTeX 子集排公式。默认行间样式，行内样式加 `inline=true`。字号、颜色、方位与旋转同 `text`。 |
 | `chem` | `chem([0,0],"H2O")` | 排化学式或反应方程式，内容为字符串。字号、颜色、方位和行内样式同 `math`。 |
-| `latex` | `latex([0,0],q(Area $A$))` | 在同一块里排正文和行内公式。可用 `textwidth` 限宽。 |
+| `latex` | `latex([0,0],q(Area $A$))` | 排正文和公式。可用 `textwidth` 限宽。 |
 | `usepic` | `usepic("dot", at=[20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at=on_path("p",0.1), sloped=true, step=24`。 |
 | `project` | `project(view=[20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
 | `boolean` | `boolean("difference","a","b", fill="accent")` | 两个闭合区域做差。还可取 `"union"`、`"intersection"`、`"xor"`。 |
@@ -746,9 +746,17 @@ each @items as @row {
 #### LaTeX 片段
 
 `latex([0,0],q(\textbf{Area.} A circle of radius $r$ has area $\pi r^2$.))` 把正文和公式放在同一条基线上。
-`$…$` 与 `\(…\)` 内的内容按[行内公式](#公式内容与错误)检查和排版。正文只接受[片段命令](text.md#latex-片段)，
-包括分组、字族与切面、换行、`\mbox`、`\parbox` 以及 `tabular`、`itemize`、`enumerate` 环境。
-不接受行间公式、文档类、宏定义、载入文件或宏包。普通 `text` 中的 `$` 仍按字面显示。
+`latex` 从正文模式开始，`math` 从数学模式开始，省去公式两端的标记。两者使用同一套[公式命令](#公式内容与错误)和排版规则。
+行内公式用 `$…$` 或 `\(…\)`，行间公式用 `\[…\]`。行间公式须独占整个片段，前后可有空白和注释。
+
+| 样式 | 直接写公式 | 带定界符的片段 |
+| --- | --- | --- |
+| 行间 | `math([0,0],q(\sum_i a_i))` | `latex([0,0],q(\[\sum_i a_i\]))` |
+| 行内 | `math([0,0],"x^2",inline=true)` | `latex([0,0],"$x^2$")` 或 `latex([0,0],"\\(x^2\\)")` |
+| 行内，交给 `row` 或标注 | `math("x^2")` | `latex("$x^2$")` |
+
+正文只接受[片段命令](text.md#片段命令)，包括分组、字族与切面、换行、`\mbox`、`\parbox` 以及 `tabular`、`itemize`、`enumerate` 环境。
+`latex` 不接受 `$$…$$`、文档类、宏定义、载入文件或宏包。普通 `text` 中的 `$` 仍按字面显示。
 
 独立片段可设 `size`、`color`、`face`、`cut`、`textwidth`、`align`、`anchor`、`rotate`、`bg` 和 `inset`。
 默认锚点 `base_west` 取首行基线左端。`rotate` 绕整块中心旋转，带底色的片段不能旋转。
@@ -769,9 +777,9 @@ each @items as @row {
   [行距和横线](text.md#公式命令)计入公式的上高和下深。
 - 公式内部长度按 TeX 单位换算，例如矩阵的 `\\[1px]` 和 `\\[1bp]` 留出相同的行距。这里的 `1px` 等于 `1.00375pt`，与图稿坐标的逻辑像素分开计算。
 - 只允许[数学命令](text.md#公式命令)。宏展开前逐个检查命令，未列入白名单的名称报错。
-  正文与公式混排用 `row`，颜色和字号由图元的 `color` 和 `size` 指定。
+  正文与公式混排用 `row` 或 [`latex`](#latex-片段)，颜色和字号由图元的 `color` 和 `size` 指定。
 
-公式排版失败时编译器返回带原文行列的诊断。引擎解析错误还会给出公式内的位置。
+语法和排版错误都带图稿行列。解析器给出[字符串内的位置](diagnostics.md#字符串内的位置)时，直接写出的参数可定位到出错字符。
 未列入白名单的命令指出反斜杠在公式中的 UTF-8 字节偏移，从 0 起算。环境和换行错误不保证带公式内偏移。调用方应显示诊断，不能将失败的公式替换为原文。
 
 SVG、PDF 和 PNG 从 [`Item::Math.parts`](ir.md#文字和公式) 读取已排好的公式。

@@ -2,7 +2,7 @@
 pub use crate::svg::Fragment;
 use crate::{MathStyle, Rgba, ir::MathLayout, svg};
 pub use helixlang_engine::math::{
-    Typeset, font_bytes, font_data, font_face, ttf_file, typeset, vertical,
+    Typeset, font_bytes, font_data, font_face, ttf_file, vertical,
 };
 
 /// One layout shared by pixel geometry and SVG fragments.
@@ -34,7 +34,19 @@ impl Prepared {
 /// # Ok::<(), String>(())
 /// ```
 pub fn prepare(latex: &str, ink: Rgba, style: MathStyle) -> Result<Prepared, String> {
-    helixlang_engine::math::prepare(latex, ink, style).map(|layout| Prepared { layout })
+    let nodes = helixlang_engine::math::parse(latex)?;
+    let layout = helixlang_engine::math::prepare(&nodes, ink, style)?;
+    Ok(Prepared { layout })
+}
+
+/// Parse and measure a TeX formula, returning its drawable parts.
+pub fn typeset(
+    latex: &str,
+    size: f32,
+    ink: Rgba,
+    style: MathStyle,
+) -> Result<Typeset, String> {
+    Ok(prepare(latex, ink, style)?.typeset(size))
 }
 
 /// Parse and render a standalone formula fragment.

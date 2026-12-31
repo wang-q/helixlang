@@ -785,3 +785,178 @@ fn text_in_an_inline_box_keeps_its_width_before_a_formula() {
         );
     }
 }
+
+pub(super) fn same_output(math: &str, latex: &str) {
+    let a = compile(math).unwrap_or_else(|e| panic!("{math}: {e:?}"));
+    let b = compile(latex).unwrap_or_else(|e| panic!("{latex}: {e:?}"));
+    assert_eq!(a.items.len(), b.items.len());
+    assert_eq!(a.bounds, b.bounds, "{latex}");
+    assert_eq!(
+        format!("{:?}", a.items),
+        format!("{:?}", b.items),
+        "{latex}"
+    );
+    assert_eq!(svg::to_svg(&a), svg::to_svg(&b), "{latex}");
+    assert_eq!(
+        svg::to_html(&a, "Figure"),
+        svg::to_html(&b, "Figure"),
+        "{latex}"
+    );
+    assert!(
+        pdf::to_pdf(&a).unwrap() == pdf::to_pdf(&b).unwrap(),
+        "{latex}"
+    );
+    #[cfg(feature = "png")]
+    assert!(
+        helixlang::png::to_png(&a, 2).unwrap() == helixlang::png::to_png(&b, 2).unwrap(),
+        "{latex}"
+    );
+}
+
+#[test]
+fn math_is_a_fragment_with_implied_delimiters() {
+    for expr in [
+        r"\sum_{i=1}^{n} a_i",
+        r"\frac{1}{\sqrt{x}}",
+        r"\left(\alpha+x^2\right)",
+        r"\begin{matrix}a&b\\c&d\end{matrix}",
+    ] {
+        for options in [
+            r#"anchor="base_east",rotate=31"#,
+            r#"anchor="center",bg="warm",inset=3"#,
+            r#"anchor="west""#,
+        ] {
+            for (left, right, style) in [
+                (r"\[", r"\]", ""),
+                ("$", "$", ",inline=true"),
+                (r"\(", r"\)", ",inline=true"),
+            ] {
+                let math = format!(
+                    r#"draw math([2.75,-7.5],{expr:?},size=16,color="text",{options}{style});"#
+                );
+                let body = format!("{left}{expr}{right}");
+                let latex = format!(
+                    r#"draw latex([2.75,-7.5],{body:?},size=16,color="text",{options});"#
+                );
+                same_output(&math, &latex);
+            }
+        }
+    }
+}
+
+#[test]
+fn math_and_latex_use_the_same_boxes_in_every_inline_context() {
+    let drawing = r#"
+    draw row([1.7,9.2],["A",@term,"B"],rotate=15,gap=3);
+    draw circle([21.25,55],8) | label(["north",@term | with(outline=true,name="cap")]) | pin(["east",@term]);
+    draw line(anchor("cap","west"),[0,90]);
+    draw circle([100.75,40],text="x",split=@term);
+    "#;
+    same_output(
+        &format!(r#"math(q(\sum_i x_i),size=15) as @term; {drawing}"#),
+        &format!(r#"latex(q($\sum_i x_i$),size=15) as @term; {drawing}"#),
+    );
+}
+
+#[test]
+fn both_initial_modes_report_math_errors_at_the_original_control_word() {
+    for (s, needle) in [
+        (r"draw math([0,0],q(α+\bad));", r"\bad"),
+        (r"draw latex([0,0],q(标注 $α+\bad$));", r"\bad"),
+        (r#"draw latex([0,0],"\\textbf{值 $α+\\bad$}");"#, r"\\bad"),
+        (r"draw [0,0] | math(q(x+\bad));", r"\bad"),
+        (r"draw circle([0,0],math=q(α+\bad));", r"\bad"),
+        (r#"draw rect([0,0]) | with(math="x+\\bad");"#, r"\\bad"),
+        (r#"draw math([0,0],"x") | with(text=q(y+\bad));"#, r"\bad"),
+        (r"draw row([0,0],[latex(q(值 $x+\bad$))]);", r"\bad"),
+        (r"draw circle([0,0],8) | label(math(q(x+\bad)));", r"\bad"),
+    ] {
+        let e = &compile(s).expect_err(s)[0];
+        assert_eq!(
+            e.col as usize,
+            s[..s.find(needle).unwrap()].chars().count() + 1,
+            "{s}: {e}"
+        );
+        assert!(e.msg.contains(r"\bad"), "{s}: {e}");
+    }
+}
+
+#[test]
+fn a_single_formula_stays_upright_in_a_rotated_shape_or_annotation() {
+    let drawing = r#"draw group(rotate=37) {
+        draw circle([10.5,20.7],text="A",split=@term)
+            | label(["east",@term | with(name="term")]) | pin(["south",@term]);
+        draw line(anchor("term","west"),[50,15]);
+        draw rect([45,40],math="x^2");
+        draw circle([55,60],text="B",split=latex("rate $r$"));
+    }"#;
+    let math = format!(r#"math("x^2") as @term; {drawing}"#);
+    let latex = format!(r#"latex("$x^2$") as @term; {drawing}"#);
+    same_output(&math, &latex);
+    let fig = compile(&math).unwrap();
+    let angles: Vec<_> = fig
+        .items
+        .iter()
+        .filter_map(|item| {
+            if let Item::Math { rotate, .. } = item {
+                Some(*rotate)
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert_eq!(angles, [0., 0., 0., 0., 37.]);
+}
+
+#[test]
+fn formula_line_endings_are_handled_by_tex_in_rows_and_labels() {
+    let drawing = r#"
+    draw row([0.25,0],["A",@term]);
+    draw circle([50,40],8) | label(@term) | pin(["east",@term]);
+    "#;
+    let math = format!(r#"math("x% note\n + y") as @term; {drawing}"#);
+    let latex = format!(r#"latex(" $x% note\n + y$ ") as @term; {drawing}"#);
+    same_output(&math, &latex);
+    let err = compile(r#"draw circle([50,40],8) | label("A\nB");"#).unwrap_err();
+    assert!(err[0].msg.contains("single line"));
+}
+
+#[test]
+fn internal_break_hints_have_no_width_and_are_not_public_commands() {
+    for expr in [
+        r"a\ne b",
+        r"a\neq b",
+        "a≠b",
+        r"a\not=b",
+        r"f\colon A\to B",
+        r"a\equiv b\pmod n",
+        r"x\mod y",
+        r"z\pod 2",
+    ] {
+        let wrapped = format!("${expr}$");
+        same_output(
+            &format!("draw math([0,0],{expr:?},inline=true);"),
+            &format!("draw latex([0,0],{wrapped:?});"),
+        );
+    }
+    let layout = |s| {
+        helixlang::math::prepare(s, helixlang::Rgba::rgb(0., 0., 0.), MathStyle::Inline)
+            .unwrap()
+            .layout
+    };
+    let neq = layout(r"a\neq b");
+    let eq = layout("a=b");
+    assert_eq!(neq.width, eq.width);
+    assert!(neq.items.len() > eq.items.len());
+    assert_eq!(neq.items, layout("a≠b").items);
+    assert_eq!(neq.items, layout(r"a\ne b").items);
+    for name in [r"\nobreak", r"\allowbreak"] {
+        for input in [
+            format!("draw math([0,0],{name:?});"),
+            format!("draw latex([0,0],q(${name}$));"),
+        ] {
+            let err = &compile(&input).expect_err(&input)[0];
+            assert!(err.msg.contains("not allowed in a formula"), "{err}");
+        }
+    }
+}

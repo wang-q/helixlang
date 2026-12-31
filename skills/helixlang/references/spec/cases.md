@@ -119,7 +119,7 @@
 | `draw text([0,0],"A",stroke="warm");` | 21 | `has no stroke` |
 | `draw math([0,0],"x",inline);` | 21 | `Syntax` |
 | `draw math([0,0],"x",inline=1);` | 21 | `requires a boolean` |
-| `draw math([0,0],q(\Huge{x}));` | 1 | `is not allowed in a formula` |
+| `draw math([0,0],q(\Huge{x}));` | 19 | `is not allowed in a formula` |
 | `draw row([0,0],["X",math(@bad)]);` | 26 | `UnknownName` |
 | `draw tree([0,0],"(A,B);",depth=60,mode="chronogram");` | 1 | `needs a duration` |
 | `draw tree([0,0],"(A,A);",name="t",depth=60);` | 1 | `is already taken` |

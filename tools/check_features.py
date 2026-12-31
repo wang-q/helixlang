@@ -36,6 +36,10 @@ for manifest in [[], wasm[:2]]:
     if not (tex["source"] or "").startswith("registry+"):
         raise SystemExit(f"Expected a registry HelixTeX dependency for {manifest}")
     tex_ids.add(tex["id"])
+    consumers = {p["name"] for p in graph["packages"]
+                 if any(d["name"] == "helixtex" for d in p["dependencies"])}
+    if consumers != {"helixlang-syntax"}:
+        raise SystemExit(f"Unexpected direct HelixTeX consumers for {manifest}: {sorted(consumers)}")
     old = [p["name"] for p in graph["packages"] if p["name"].startswith("ratex-")]
     if old:
         raise SystemExit(f"Unexpected RaTeX packages for {manifest}: {old}")
@@ -72,7 +76,7 @@ figure = geometry | {"helixlang-figure"}
 math_syntax = {"helixtex"}
 for package, siblings in [
     ("helixlang-engine", figure | math_syntax | {"helixlang-math", "helixlang-syntax"}),
-    ("helixlang-syntax", geometry),
+    ("helixlang-syntax", geometry | math_syntax),
     ("helixlang-math", ir),
     ("helixlang-figure", geometry),
     ("helixlang-geometry", ir),

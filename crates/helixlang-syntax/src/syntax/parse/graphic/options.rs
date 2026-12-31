@@ -87,26 +87,40 @@ impl<'a> Graphic<'a> {
     ) -> Result<(), super::CallError> {
         for item in named {
             let (key, value) = super::pair(item)?;
-            self.set(key, value, replace)
-                .map_err(|msg| super::CallError::named(key, msg))?;
+            self.set(key, value, replace)?;
         }
         Ok(())
     }
 
-    fn set(&mut self, key: &'a str, v: &Value, replace: bool) -> Result<(), String> {
+    fn set(
+        &mut self,
+        key: &'a str,
+        v: &Value,
+        replace: bool,
+    ) -> Result<(), super::CallError> {
+        let problem = |msg| super::CallError::named(key, msg);
         if !replace && self.fields.contains_key(key) {
-            return Err(format!(
+            return Err(problem(format!(
                 "Duplicate argument `{key}`. It was already supplied by position."
-            ));
+            )));
         }
         let value = normalize(key, v);
         if super::required(self.kind)?.contains(&key) {
             self.fields.insert(key, value);
-            self.check_position()?;
+            self.check_position().map_err(problem)?;
         } else if ordered_only(self.kind, key) {
-            return Err(format!("Append `{key}` with a call in the pipeline."));
+            return Err(problem(format!(
+                "Append `{key}` with a call in the pipeline."
+            )));
         } else {
-            option(self.kind, key, &value, 0, 0, 0)?;
+            if let ("math", Text(s)) = (key, &value) {
+                super::formula(key, s).map_err(|(at, msg)| super::CallError {
+                    argument: Some(super::Argument::Named(key.into(), Some(at))),
+                    msg,
+                })?;
+            } else {
+                option(self.kind, key, &value, 0, 0, 0).map_err(problem)?;
+            }
             match key {
                 "fill" => {
                     self.fields.remove("pattern");
@@ -218,26 +232,14 @@ pub(super) fn content(
         super::take_key(&mut keys, "latex"),
     ) {
         (Some(body), None, None, None) | (None, Some(body), None, None) => body,
-        (None, None, Some(k), None) => {
+        (None, None, Some(k), None) | (None, None, None, Some(k)) => {
             let Some(ast::Value::Str(text)) = k.value else {
-                return Err("`chem` requires a string.".into());
+                return Err(format!("`{}` requires a string.", k.name));
             };
-            let chemical = crate::chem::equation(&text).map_err(|(_, msg)| msg)?;
+            let formula = super::formula(&k.name, &text).map_err(|(_, msg)| msg)?;
             Key {
                 name: "math".into(),
-                value: Some(ast::Value::Formula(ast::Formula::Chem(chemical.into()))),
-                line,
-                col,
-            }
-        }
-        (None, None, None, Some(k)) => {
-            let Some(ast::Value::Str(text)) = k.value else {
-                return Err("`latex` requires a string.".into());
-            };
-            let fragment = crate::latex::parse(&text).map_err(|(_, msg)| msg)?;
-            Key {
-                name: "text".into(),
-                value: Some(ast::Value::Latex(fragment.into())),
+                value: Some(ast::Value::Formula(formula)),
                 line,
                 col,
             }
@@ -250,7 +252,7 @@ pub(super) fn content(
     };
     if !matches!(
         body.value,
-        Some(ast::Value::Str(_) | ast::Value::Formula(_) | ast::Value::Latex(_))
+        Some(ast::Value::Str(_) | ast::Value::Formula(_))
     ) {
         return Err(format!("`{}` requires a string.", body.name));
     }

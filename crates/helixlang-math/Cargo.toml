@@ -1,6 +1,6 @@
 [package]
 name = "helixlang-math"
-description = "Formula layout and glyph placement for HelixLang"
+description = "Text fragment and formula layout for HelixLang"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

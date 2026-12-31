@@ -853,11 +853,17 @@ $ cargo test --no-default-features --example grouped
 
 ### 读取 LaTeX 片段
 
-`helixlang_syntax::latex::parse` 读取求值后的字符串，返回 `Fragment`。
-`source()` 给出原文，`parts()` 给出有序的正文、公式、字面分组、盒子、表格与列表。
-`Part::Math(range)` 用 UTF-8 字节范围标出公式正文，可用 `&fragment.source()[range.clone()]` 取出。
-解析片段只检查公式边界。要检查公式里的命令并计算字盒，用编译入口或单独调用 `math::prepare`。
-完整示例见[语法测试](../crates/helixlang-syntax/tests/latex.rs)。
+`helixlang_syntax::tex::fragment::parse(input, mode)` 接收求值后的字符串。
+`tex::Mode::Math` 从公式正文开始，`tex::Mode::Text` 从正文开始。返回的 `Fragment` 用 `source()` 保留原文，
+用 `mode()` 记录初始模式，`parts()` 给出有序的正文、公式、字面分组、盒子、表格与列表。
+`Part::Math { range, style, body }` 中的 `body` 已经是公式节点。用 `&fragment.source()[range.clone()]` 取回公式原文。
+节点位置相对该公式计数，解析错误的位置相对整段输入计数，单位都是 UTF-8 字节。
+
+读取 HXS 时，两个入口都产生 `ast::Formula::Tex`，其中的 `Arc` 持有整棵片段树。
+见[语法测试](../crates/helixlang-syntax/tests/latex.rs)。根包的 `math::prepare` 和 `math::typeset` 仍接收公式字符串。
+直接使用子包时，`helixlang_engine::math::prepare` 接收已解析的 `&[ParseNode]`。
+已有排版节点的调用方可直接向 `helixlang_math::fragment::typeset` 传入内容和字体选项，
+用 `Block::measure()` 读取字盒，`Block::into_row()` 取出相对首行基线的图元。见[排版测试](../crates/helixlang-math/tests/fragment.rs)。
 
 ### 读取化学式与构造排版节点
 

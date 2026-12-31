@@ -1,5 +1,11 @@
 //! Line extents and baseline-relative measurements shared by text and formulas.
+mod line;
 pub mod table;
+
+pub use line::{
+    Align, COLUMN_EPSILON, MeasuredRow, MeasuredRun, break_at, half_ex, line_gap,
+    map_row_points,
+};
 
 use crate::{
     Anchor, Bounds, MathBox, P, anchor_span,

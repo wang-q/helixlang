@@ -22,8 +22,8 @@ impl Drawing<'_> {
             .skip_while(|(at, _)| *at < call)
             .skip(2)
             .peekable();
-        let key = match argument {
-            Argument::Named(key) => key,
+        let (key, offset) = match argument {
+            Argument::Named(key, offset) => (key, offset),
             Argument::FirstString(offset) => {
                 let (at, word) = tokens.next()?;
                 if word == ")" || matches!(tokens.peek(), Some((_, "="))) {
@@ -48,6 +48,14 @@ impl Drawing<'_> {
                     && word == key
                     && matches!(tokens.peek(), Some((_, "="))) =>
                 {
+                    if let Some(offset) = offset {
+                        tokens.next(); // "="
+                        let (start, value) = tokens.next()?;
+                        if matches!(tokens.peek(), Some((_, "," | ")"))) {
+                            let skip = tokens::string_offset(value, offset);
+                            return Some(start + skip..start + value.len());
+                        }
+                    }
                     return Some(at..at + word.len());
                 }
                 _ => {}
@@ -245,7 +253,7 @@ impl<'a> Site<'a> {
                 "svg" if kind == "svg" && !piped => {
                     input = Some(args.start..self.comma(args));
                 }
-                "chem" | "latex" if kind == t[i].word => {
+                "chem" | "math" | "latex" if kind == t[i].word => {
                     // The pipe normally supplies the position. An explicit
                     // placeholder can put its value in the input string instead.
                     let first = args.start..self.comma(args.clone());
@@ -258,7 +266,7 @@ impl<'a> Site<'a> {
                         first
                     });
                 }
-                "with" if piped && matches!(kind, "chem" | "latex") => {
+                "with" if piped && matches!(kind, "chem" | "math" | "latex") => {
                     let mut options = Vec::new();
                     self.arguments(args, &mut options);
                     for (key, body) in options {

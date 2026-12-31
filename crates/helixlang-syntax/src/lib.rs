@@ -5,6 +5,7 @@ mod frontend;
 mod names;
 mod syntax;
 pub mod table;
+pub mod tex;
 use ast::{Diag, STATEMENTS};
 use helixexpr as expr;
 use helixlang_geometry::{geom, mark, palette, tips};
@@ -14,7 +15,7 @@ use ir::{
     font::{Cut, Face, Font},
 };
 pub use names::KEY_NAMES;
-pub use syntax::{ast, chem, latex, parse, vars};
+pub use syntax::{ast, chem, parse, vars};
 use vars::{Var, Vars};
 
 /// Inputs and source maps used when compiling a parsed drawing.

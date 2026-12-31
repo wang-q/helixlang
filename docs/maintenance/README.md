@@ -48,19 +48,23 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 
 ## 更新 HelixTeX
 
-[HelixTeX](https://github.com/wang-q/helixtex) 由 `helixlang-engine` 从 crates.io 引入。
+[HelixTeX](https://github.com/wang-q/helixtex) 由 `helixlang-syntax` 从 crates.io 引入。
 版本要求写在[根清单](../../Cargo.toml)的 `[workspace.dependencies]` 中。
 更新前先核对新版的命令、语法树和错误位置，再按目标版本更新两份锁文件。以 0.1.0 为例：
 
 ```console
 $ cargo update -p helixtex --precise 0.1.0
 $ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixtex --precise 0.1.0
+$ cargo test --locked -p helixlang-syntax --test latex
+$ cargo test --locked -p helixlang-math --test fragment
 $ cargo test --locked -p helixlang-engine --lib math::
+$ cargo test --locked --test writers fragments::
 $ python3 tools/check_features.py
 $ python3 tools/package_wasm.py
 ```
 
-[特性检查](../../tools/check_features.py)核对原生与 WASM 使用同一个注册表包。
+开发版的片段接口用[临时路径覆盖](../design/21-latex-fragments.md#跨仓库核对)联测。切到提供该接口的正式版时，按同页的清单删除兼容代码。
+[特性检查](../../tools/check_features.py)核对原生与 WASM 使用同一个注册表包，且都只有语法包直接引用 HelixTeX。
 [分发脚本](../../tools/math_notices.py)通过 Cargo 元数据定位锁定版本的 `NOTICE` 和 `LICENSE-Unicode`。
 更新时对照两份锁文件的版本、来源和校验和，检查技能包与桌面包中的 `MATH-LICENSES.txt`，
 再做[解包检查](#发布前核对)。
@@ -76,7 +80,7 @@ $ python3 tools/package_wasm.py
 | 独立写出端与绘制视图 | `cargo test --locked -p helixlang-render --features png` |
 | HXS 解析、求值、TSV 和内置库文件 | `cargo test --locked -p helixlang-syntax` |
 | 公式语法、命令和展开限制 | 在 [HelixTeX 仓库](https://github.com/wang-q/helixtex)运行 `cargo test --locked` |
-| LaTeX 片段的语法与排版 | `cargo test --locked -p helixlang-syntax --test latex`、`cargo test --locked --test writers fragments::`。公式内的 `array` 与 `\mbox` 见[跨仓库核对](../design/21-latex-fragments.md#跨仓库核对) |
+| LaTeX 片段的语法与排版 | `cargo test --locked -p helixlang-syntax --test latex`、`cargo test --locked -p helixlang-math --test fragment`、`cargo test --locked --test writers fragments::`。公式内的 `array` 与 `\mbox` 见[跨仓库核对](../design/21-latex-fragments.md#跨仓库核对) |
 | TeX 语法树到排版节点 | `cargo test --locked -p helixlang-engine --lib math::` |
 | 化学记号、公式与接键实验 | `cargo test --locked -p helixlang-syntax --test chem`、`cargo test --locked -p helixlang --test chem --test chemistry` 和 `cargo test --locked -p helixlang-engine --lib chemistry::` |
 | 公式布局、字体和绘制部件 | `cargo test --locked -p helixlang-math -p helixlang-ir` |

@@ -294,7 +294,6 @@ dependencies = [
  "helixlang-figure",
  "helixlang-math",
  "helixlang-syntax",
- "helixtex",
  "kurbo",
  "linesweeper",
 ]
@@ -350,6 +349,7 @@ dependencies = [
  "helixexpr",
  "helixlang-geometry",
  "helixlang-ir",
+ "helixtex",
 ]
 
 [[package]]

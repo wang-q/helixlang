@@ -1,14 +1,10 @@
 //! Convert the HelixTeX parse tree to resolved layout nodes.
 use helixlang_figure::ir::font::math::font_and_metric_for_mathematical_alphanumeric;
 use helixlang_math::node::{self, Glyph, Measurement, Mode, Node, Variant};
-use helixtex::{ParseNode as Tex, parse_node as ast, symbols};
+use helixlang_syntax::tex::{ParseNode as Tex, parse_node as ast, symbols};
 
-pub(super) fn nodes(input: &str) -> Result<Vec<Node>, String> {
-    lower_list(helixtex::parse(input)?)
-}
-
-fn lower_list(nodes: Vec<Tex>) -> Result<Vec<Node>, String> {
-    nodes.into_iter().map(lower).collect()
+pub(super) fn nodes(input: &[Tex]) -> Result<Vec<Node>, String> {
+    input.iter().map(lower).collect()
 }
 
 fn glyph(text: &str, mode: ast::Mode) -> Glyph {
@@ -32,14 +28,14 @@ fn glyph(text: &str, mode: ast::Mode) -> Glyph {
     Glyph { ch, variant }
 }
 
-fn delimiter(name: String) -> String {
-    match name.as_str() {
-        "" | "." => name,
+fn delimiter(name: &str) -> String {
+    match name {
+        "" | "." => name.into(),
         "<" | "\\lt" => "⟨".into(),
         ">" | "\\gt" => "⟩".into(),
         "|" | "\\vert" | "\\lvert" | "\\rvert" => "|".into(),
         "\\|" | "\\Vert" | "\\lVert" | "\\rVert" => "‖".into(),
-        _ => glyph(&name, ast::Mode::Math).ch.to_string(),
+        _ => glyph(name, ast::Mode::Math).ch.to_string(),
     }
 }
 
@@ -52,7 +48,7 @@ fn accent(label: &str) -> char {
     }
 }
 
-fn measurement(m: ast::Measurement) -> Result<Measurement, String> {
+pub(super) fn measurement(m: &ast::Measurement) -> Result<Measurement, String> {
     let n = m.number;
     Ok(match m.unit.as_str() {
         "em" => Measurement::Em(n),
@@ -74,13 +70,13 @@ fn measurement(m: ast::Measurement) -> Result<Measurement, String> {
     })
 }
 
-fn column(c: ast::AlignSpec) -> node::AlignSpec {
+fn column(c: &ast::AlignSpec) -> node::AlignSpec {
     node::AlignSpec {
         align_type: match c.align_type {
             ast::AlignType::Align => node::AlignType::Align,
             ast::AlignType::Separator => node::AlignType::Separator,
         },
-        align: c.align,
+        align: c.align.clone(),
         pregap: c.pregap,
         postgap: c.postgap,
     }
@@ -141,13 +137,13 @@ fn font_id(font: &str) -> Result<Option<node::FontId>, String> {
     }))
 }
 
-fn lower(input: Tex) -> Result<Node, String> {
-    let boxed = |node: Box<Tex>| lower(*node).map(Box::new);
+fn lower(input: &Tex) -> Result<Node, String> {
+    let boxed = |node: &Tex| lower(node).map(Box::new);
     Ok(match input {
         Tex::Atom {
             mode, family, text, ..
         } => Node::Atom {
-            mode: mode_of(mode),
+            mode: mode_of(*mode),
             family: match family {
                 ast::AtomFamily::Bin => node::AtomFamily::Bin,
                 ast::AtomFamily::Close => node::AtomFamily::Close,
@@ -156,18 +152,27 @@ fn lower(input: Tex) -> Result<Node, String> {
                 ast::AtomFamily::Punct => node::AtomFamily::Punct,
                 ast::AtomFamily::Rel => node::AtomFamily::Rel,
             },
-            glyph: glyph(&text, mode),
+            glyph: glyph(text, *mode),
         },
         Tex::MathOrd { mode, text, .. } | Tex::TextOrd { mode, text, .. } => Node::Ord {
-            mode: mode_of(mode),
-            glyph: glyph(&text, mode),
+            mode: mode_of(*mode),
+            glyph: glyph(text, *mode),
         },
         Tex::OpToken { mode, text, .. } => Node::OpToken {
-            mode: mode_of(mode),
-            glyph: glyph(&text, mode),
+            mode: mode_of(*mode),
+            glyph: glyph(text, *mode),
+        },
+        // Built-ins such as \not and \pmod insert break hints. Formulas are
+        // atomic during paragraph breaking, so neither hint adds any advance.
+        Tex::SpacingNode {
+            mode: ast::Mode::Math,
+            text,
+            ..
+        } if matches!(text.as_str(), r"\nobreak" | r"\allowbreak") => Node::Kern {
+            dimension: Measurement::Em(0.),
         },
         Tex::SpacingNode { text, mode, .. } => {
-            if glyph(&text, mode).ch != '\u{a0}' {
+            if glyph(text, *mode).ch != '\u{a0}' {
                 return Err(format!("Unknown formula space `{text}`"));
             }
             match mode {
@@ -178,13 +183,11 @@ fn lower(input: Tex) -> Result<Node, String> {
                 ast::Mode::Math => Node::Space,
             }
         }
-        Tex::OrdGroup { body, .. } => Node::OrdGroup {
-            body: lower_list(body)?,
-        },
+        Tex::OrdGroup { body, .. } => Node::OrdGroup { body: nodes(body)? },
         Tex::SupSub { base, sup, sub, .. } => Node::SupSub {
-            base: base.map(boxed).transpose()?,
-            sup: sup.map(boxed).transpose()?,
-            sub: sub.map(boxed).transpose()?,
+            base: base.as_deref().map(boxed).transpose()?,
+            sup: sup.as_deref().map(boxed).transpose()?,
+            sub: sub.as_deref().map(boxed).transpose()?,
         },
         Tex::GenFrac {
             continued,
@@ -196,17 +199,17 @@ fn lower(input: Tex) -> Result<Node, String> {
             bar_size,
             ..
         } => Node::GenFrac {
-            continued,
+            continued: *continued,
             numer: boxed(numer)?,
             denom: boxed(denom)?,
-            has_bar_line,
-            left_delim: left_delim.map(delimiter),
-            right_delim: right_delim.map(delimiter),
-            bar_size: bar_size.map(measurement).transpose()?,
+            has_bar_line: *has_bar_line,
+            left_delim: left_delim.as_deref().map(delimiter),
+            right_delim: right_delim.as_deref().map(delimiter),
+            bar_size: bar_size.as_ref().map(measurement).transpose()?,
         },
         Tex::Sqrt { body, index, .. } => Node::Sqrt {
             body: boxed(body)?,
-            index: index.map(boxed).transpose()?,
+            index: index.as_deref().map(boxed).transpose()?,
         },
         Tex::Accent {
             label,
@@ -215,10 +218,10 @@ fn lower(input: Tex) -> Result<Node, String> {
             base,
             ..
         } => Node::Accent {
-            mark: accent(&label),
-            label,
-            is_stretchy,
-            is_shifty,
+            mark: accent(label),
+            label: label.clone(),
+            is_stretchy: *is_stretchy,
+            is_shifty: *is_shifty,
             base: boxed(base)?,
         },
         Tex::AccentUnder {
@@ -228,10 +231,10 @@ fn lower(input: Tex) -> Result<Node, String> {
             base,
             ..
         } => Node::AccentUnder {
-            mark: accent(&label),
-            label,
-            is_stretchy,
-            is_shifty,
+            mark: accent(label),
+            label: label.clone(),
+            is_stretchy: *is_stretchy,
+            is_shifty: *is_shifty,
             base: boxed(base)?,
         },
         Tex::Op {
@@ -243,16 +246,16 @@ fn lower(input: Tex) -> Result<Node, String> {
             body,
             ..
         } => Node::Op {
-            limits,
-            always_handle_sup_sub,
-            suppress_base_shift,
-            symbol,
-            name: name.map(|n| match n.as_str() {
-                "\\oiint" | "\\oiiint" | "\\smallint" => n,
-                _ if symbol => glyph(&n, ast::Mode::Math).ch.to_string(),
+            limits: *limits,
+            always_handle_sup_sub: *always_handle_sup_sub,
+            suppress_base_shift: *suppress_base_shift,
+            symbol: *symbol,
+            name: name.as_deref().map(|n| match n {
+                "\\oiint" | "\\oiiint" | "\\smallint" => n.to_owned(),
+                _ if *symbol => glyph(n, ast::Mode::Math).ch.to_string(),
                 _ => n.trim_start_matches('\\').to_owned(),
             }),
-            body: body.map(lower_list).transpose()?,
+            body: body.as_deref().map(nodes).transpose()?,
         },
         Tex::OperatorName {
             body,
@@ -260,12 +263,12 @@ fn lower(input: Tex) -> Result<Node, String> {
             limits,
             ..
         } => Node::OperatorName {
-            body: lower_list(body)?,
-            always_handle_sup_sub,
-            limits,
+            body: nodes(body)?,
+            always_handle_sup_sub: *always_handle_sup_sub,
+            limits: *limits,
         },
         Tex::Font { font, body, .. } => Node::Font {
-            font: font_id(&font)?,
+            font: font_id(font)?,
             body: boxed(body)?,
         },
         Tex::Styling { style, body, .. } => Node::Styling {
@@ -275,7 +278,7 @@ fn lower(input: Tex) -> Result<Node, String> {
                 ast::StyleStr::Script => node::StyleStr::Script,
                 ast::StyleStr::Scriptscript => node::StyleStr::Scriptscript,
             },
-            body: lower_list(body)?,
+            body: nodes(body)?,
         },
         Tex::DelimSizing {
             size,
@@ -283,14 +286,14 @@ fn lower(input: Tex) -> Result<Node, String> {
             delim,
             ..
         } => Node::DelimSizing {
-            size,
-            mclass,
+            size: *size,
+            mclass: mclass.clone(),
             delim: delimiter(delim),
         },
         Tex::LeftRight {
             body, left, right, ..
         } => Node::LeftRight {
-            body: lower_list(body)?,
+            body: nodes(body)?,
             left: delimiter(left),
             right: delimiter(right),
         },
@@ -305,16 +308,14 @@ fn lower(input: Tex) -> Result<Node, String> {
             height,
             ..
         } => Node::Rule {
-            shift: shift.map(measurement).transpose()?,
+            shift: shift.as_ref().map(measurement).transpose()?,
             width: measurement(width)?,
             height: measurement(height)?,
         },
         Tex::Kern { dimension, .. } => Node::Kern {
             dimension: measurement(dimension)?,
         },
-        Tex::Phantom { body, .. } => Node::Phantom {
-            body: lower_list(body)?,
-        },
+        Tex::Phantom { body, .. } => Node::Phantom { body: nodes(body)? },
         Tex::VPhantom { body, .. } => Node::VPhantom { body: boxed(body)? },
         Tex::Smash {
             body,
@@ -323,12 +324,12 @@ fn lower(input: Tex) -> Result<Node, String> {
             ..
         } => Node::Smash {
             body: boxed(body)?,
-            smash_height,
-            smash_depth,
+            smash_height: *smash_height,
+            smash_depth: *smash_depth,
         },
         Tex::MClass { mclass, body, .. } => Node::MClass {
-            mclass,
-            body: lower_list(body)?,
+            mclass: mclass.clone(),
+            body: nodes(body)?,
         },
         Tex::Array {
             body,
@@ -341,20 +342,23 @@ fn lower(input: Tex) -> Result<Node, String> {
             arraystretch,
             ..
         } => Node::Array {
-            body: body.into_iter().map(lower_list).collect::<Result<_, _>>()?,
-            row_gaps: row_gaps
-                .into_iter()
-                .map(|m| m.map(measurement).transpose())
+            body: body
+                .iter()
+                .map(|row| nodes(row))
                 .collect::<Result<_, _>>()?,
-            hlines_before_row,
-            cols: cols.map(|cs| cs.into_iter().map(column).collect()),
-            col_separation_type,
-            hskip_before_and_after,
-            add_jot,
-            arraystretch,
+            row_gaps: row_gaps
+                .iter()
+                .map(|m| m.as_ref().map(measurement).transpose())
+                .collect::<Result<_, _>>()?,
+            hlines_before_row: hlines_before_row.clone(),
+            cols: cols.as_ref().map(|cs| cs.iter().map(column).collect()),
+            col_separation_type: col_separation_type.clone(),
+            hskip_before_and_after: *hskip_before_and_after,
+            add_jot: *add_jot,
+            arraystretch: *arraystretch,
         },
         Tex::Cr { size, .. } => Node::Cr {
-            size: size.map(measurement).transpose()?,
+            size: size.as_ref().map(measurement).transpose()?,
         },
         Tex::Internal { .. } => Node::Internal {},
         Tex::HorizBrace {
@@ -363,12 +367,12 @@ fn lower(input: Tex) -> Result<Node, String> {
             base,
             ..
         } => Node::HorizBrace {
-            label,
-            is_over,
+            label: label.clone(),
+            is_over: *is_over,
             base: boxed(base)?,
         },
         Tex::Enclose { label, body, .. } => Node::Enclose {
-            label,
+            label: label.clone(),
             body: boxed(body)?,
         },
         Tex::Lap {
@@ -389,22 +393,22 @@ fn lower(input: Tex) -> Result<Node, String> {
             scriptscript,
             ..
         } => Node::MathChoice {
-            display: lower_list(display)?,
-            text: lower_list(text)?,
-            script: lower_list(script)?,
-            scriptscript: lower_list(scriptscript)?,
+            display: nodes(display)?,
+            text: nodes(text)?,
+            script: nodes(script)?,
+            scriptscript: nodes(scriptscript)?,
         },
         Tex::VCenter { body, .. } => Node::VCenter { body: boxed(body)? },
         Tex::XArrow {
             label, body, below, ..
         } => Node::XArrow {
-            kind: arrow(&label)?,
+            kind: arrow(label)?,
             body: boxed(body)?,
-            below: below.map(boxed).transpose()?,
+            below: below.as_deref().map(boxed).transpose()?,
         },
         Tex::Pmb { mclass, body, .. } => Node::Pmb {
-            mclass,
-            body: lower_list(body)?,
+            mclass: mclass.clone(),
+            body: nodes(body)?,
         },
         Tex::Size { .. }
         | Tex::Infix { .. }
@@ -425,7 +429,7 @@ fn an_unknown_stretchy_arrow_is_not_drawn_as_a_right_arrow() {
 #[test]
 fn text_box_words_and_explicit_math_spaces_have_distinct_advances() {
     let space = |mode, text: &str| {
-        lower(Tex::SpacingNode {
+        lower(&Tex::SpacingNode {
             mode,
             text: text.into(),
             loc: None,
@@ -442,7 +446,7 @@ fn text_box_words_and_explicit_math_spaces_have_distinct_advances() {
 #[test]
 fn tex_units_are_resolved_before_layout() {
     let length = |number, unit: &str| {
-        measurement(ast::Measurement {
+        measurement(&ast::Measurement {
             number,
             unit: unit.into(),
         })

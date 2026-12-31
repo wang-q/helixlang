@@ -252,7 +252,7 @@ draw chem([0,0],"CuSO4·5Ca(OH2");
 1:27  Chemical notation at byte 10: unclosed group
 ```
 
-[LaTeX 片段](text.md#latex-片段)的正文命令也按求值后的字节定位。`q(…)` 中的 `\textbf` 保留开头的反斜杠。
+[LaTeX 片段](text.md#latex-片段)的正文命令和公式错误都按求值后整段输入的 UTF-8 字节定位。`q(…)` 中的 `\textbf` 保留开头的反斜杠。
 下例中 `\bad` 从图稿第 32 列开始，在片段中的字节偏移为 16。
 
 ```hxs-error
@@ -263,5 +263,6 @@ draw latex([0,0],q(\textbf{半径} \bad));
 1:32  LaTeX fragment at byte 16: unsupported text command \bad
 ```
 
-[公式错误](../HELIXLANG.md#公式内容与错误)也可能带内容内部的位置。该位置供检查公式时使用，不能代替图稿行列。
-片段内的公式出错时，`byte` 给出公式正文在片段中的起点，`position` 从该公式正文开头计数。
+直接写在 `math` 或 `latex` 参数中的[公式错误](../HELIXLANG.md#公式内容与错误)可以定位到出错字符。
+例如 `draw math([0,0],q(α+\bad));` 中的 `\bad` 在公式内从字节 3 开始，在图稿里从第 21 列开始。
+把公式放进 `latex` 的正文时，公式前的文字和定界符也占字节。绑定和计算所得的字符串按参数或调用位置报告。

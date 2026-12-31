@@ -152,7 +152,10 @@ fn output_cost(root: &LayoutBox) -> Result<usize, String> {
 
 /// Check input before recursion, rule placement and shadow cloning.
 /// Group wrappers count as real levels here, unlike source nesting in TeX.
-pub(crate) fn validate_input(nodes: &[crate::Node]) -> Result<(), String> {
+pub(crate) fn validate_input(
+    nodes: &[crate::Node],
+    remaining: &mut usize,
+) -> Result<(), String> {
     use crate::{Node, node::AlignType};
     const LIMIT: &str = "Layout resource limit exceeded";
     fn visit(
@@ -270,8 +273,5 @@ pub(crate) fn validate_input(nodes: &[crate::Node]) -> Result<(), String> {
         }
         Ok(())
     }
-    let mut remaining = MAX_LAYOUT_OUTPUT_ITEMS;
-    nodes
-        .iter()
-        .try_for_each(|n| visit(n, 1, 1, &mut remaining))
+    nodes.iter().try_for_each(|n| visit(n, 1, 1, remaining))
 }

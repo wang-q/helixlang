@@ -118,8 +118,8 @@ fn identical_input_strings_keep_distinct_languages_before_layout() {
     else {
         panic!("{pieces:?}")
     };
-    assert_eq!(tex, "H2O");
-    assert_eq!(water.source(), tex);
+    assert_eq!(tex.source(), "H2O");
+    assert_eq!(water.source(), tex.source());
     assert_eq!(water, inline);
     assert!(matches!(
         water.parts(),

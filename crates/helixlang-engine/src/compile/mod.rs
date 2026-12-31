@@ -20,7 +20,7 @@ pub use style::KEY_NAMES;
 use crate::ast::{Diag, Key, Stmt, Value};
 use crate::compile::resolve::coords::Xf;
 use crate::font::Font;
-use crate::ir::{Bounds, Figure, FillRule, Item, P, Place};
+use crate::ir::{Bounds, Figure, FillRule, Item, P, Place, layout::line_gap};
 use crate::shape::ShapeKind;
 use crate::{geom, parse, vars};
 use std::cell::Cell;
@@ -464,10 +464,4 @@ fn keyed_name(keys: &[Key]) -> Option<&str> {
         ("name", Some(Value::Ident(s))) => Some(s.as_str()),
         _ => None,
     })
-}
-
-/// Distance between the baselines of two lines of one block, in pixels —
-/// TeX's `\baselineskip`, 1.2 em.
-fn line_gap(size: f32) -> f32 {
-    size * 1.2
 }

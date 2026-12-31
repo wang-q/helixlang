@@ -81,6 +81,7 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
 | `meet` | `meet("a","b", take="above", name="c")` | 按方向或沿第一个对象从 1 起的序号取交点。只有一个交点时可省去 `take`。 |
 | `text` | `text([0,0],"读入", bg=true, inset=4)` | 正文。可直接传数值。默认锚点 `base_west` 是基线左端，颜色用 `color`。 |
 | `math` | `math([0,0],q(\alpha))` | 用 LaTeX 子集排公式。默认行间样式，行内样式加 `inline=true`。字号、颜色、方位与旋转同 `text`。 |
+| `latex` | `latex([0,0],q(Area $\pi r^2$))` | 排[正文和公式](spec/text.md#latex-片段)。可用 `textwidth` 限宽，也可以放盒子、表格和列表。 |
 | `chem` | `chem([0,0],"H2O")` | 排化学式或反应方程式，内容为字符串。字号、颜色、方位和行内样式同 `math`。 |
 | `usepic` | `usepic("dot", at=[20,30])` | 放置 Rust 库注册的图块，变换同 `group`。按路径放置可用 `at=on_path("p",0.1), sloped=true, step=24`。 |
 | `project` | `project(view=[20,30,0]) \| line(options() \| p([0,0,0]) \| p([10,20,30]))` | 三维投影。`point`、`line`、`face`、`text` 各接收一组选项。每次 `p` 添加一个三维点。 |
@@ -143,8 +144,10 @@ draw on_path("s",0.5) | @raise(8) | text("50%", anchor="base");
   分隔加号两边留空格。混排和标注中写 `chem("Fe^3+")`，数字和正号一起排成上标。
 - 公式可用 `draw math([0,0],q(\tan\theta));`。单双引号里的 `\t`、`\n`、`\r` 会转义，写 `"\\tan\\theta"` 才保留命令。
   矩阵两行之间的 `\\` 在图稿里写成 `\\\\`。`q(…)` 里遇圆括号时用 `\(` 和 `\)`。
-- `math` 收的是 **LaTeX 子集**，`\text{}`、`\color{}`、`\Huge` 会被**拒绝**（§2.5）。
-  在一行里混排正文与公式用 `draw row([0,0],["正文",math(q(\alpha))]);`。两段都可写返回文本的表达式（§2.5）。
+- `math` 直接接收公式正文。`math([0,0],"x^2")` 与 `latex([0,0],q(\[x^2\]))` 都排行间公式。
+  排行内公式用 `math([0,0],"x^2",inline=true)` 或 `latex([0,0],"$x^2$")`。两种入口的公式都拒绝 `\text{}`、`\color{}` 和 `\Huge`。
+- 一行内混排可以写 `draw latex([0,0],q(正文 $\alpha$));`。
+  各段分别取值或设置间距时用 `draw row([0,0],["正文",math(q(\alpha))]);`。
 - `anchor` 说这个点落在字盒的哪个方位：15 个词，`base_west` 是 `text` 的默认、`center` 是形状的默认。
 - 正文字符串里的行内样式仍写 `[字]{color=warm}`、`[字]{cut=bold}`。字面的 `[` 写成 `\[`。
   公式里的 `\left[ … \right]` 不受影响。

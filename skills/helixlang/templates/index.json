@@ -422,7 +422,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1123,
+   "line": 1131,
    "lock": "spec",
    "statements": [
     "layer",
@@ -502,7 +502,7 @@
    "file": "templates/38-latex.hxs",
    "covers": "latex",
    "source": "docs/spec/text.md",
-   "line": 352,
+   "line": 354,
    "lock": "golden",
    "statements": [
     "draw",

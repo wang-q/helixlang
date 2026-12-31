@@ -1,13 +1,13 @@
 //! Words: boxes, line breaking, anchors, and the runs they are set in.
 
-use super::latex::{Block, Typeface, typeset};
 use crate::ast::{ANCHORS_TEXT, Diag, Key, Value, nearest};
-use crate::compile::layout::content::{Measure, MeasuredFormula, half_ex};
+use crate::compile::layout::content::{Block, Measure, Options, half_ex, measure};
 use crate::compile::resolve::coords::{Lines, Xf};
 use crate::compile::style::Keys;
 use crate::compile::{Compiler, line_gap};
 use crate::font::{Cut, Face, Font};
-use crate::ir::layout::LineWidth;
+pub(in crate::compile) use crate::ir::layout::Align;
+use crate::ir::layout::{COLUMN_EPSILON, LineWidth, break_at};
 use crate::ir::{Anchor, Bounds, MathStyle, P, Rgba};
 use crate::shape::{ANCHORS, Shape, ShapeKind};
 
@@ -374,8 +374,7 @@ pub(in crate::compile) struct Part {
 /// A measured piece of node content.
 pub(in crate::compile) enum NodeBody {
     Text { lines: Vec<LabelLine> },
-    Math(MeasuredFormula),
-    Latex(Block),
+    Math(Block),
 }
 
 /// One line of a label, with the width it was measured at.
@@ -407,20 +406,6 @@ pub(in crate::compile) struct Justified {
     pub(in crate::compile) face: Face,
     pub(in crate::compile) cut: Cut,
     pub(in crate::compile) color: Rgba,
-}
-
-/// Which edge of a box's ink the lines are set against — TikZ's `align`, without
-/// the values that only change how a *broken* right border looks (`flush left`
-/// and its two siblings say the same thing here: the breaks are the same, and
-/// the border left over is ragged either way).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(in crate::compile) enum Align {
-    Left,
-    Center,
-    Right,
-    /// Both edges flush: the gaps between words grow until the line reaches the
-    /// column. TikZ's `justify` — `pgfmanual-en-tikz-shapes.tex:1057-1067`.
-    Justify,
 }
 
 /// `textheight` / `textdepth`: how tall the words' box is, in pixels.
@@ -605,39 +590,6 @@ fn part_in(
         return None;
     }
     if let Some(k) = text {
-        if let Some(Value::Latex(input)) = &k.value {
-            let block = match typeset(
-                input,
-                font,
-                Typeface { face, cut },
-                size,
-                color,
-                textwidth,
-                align,
-            ) {
-                Ok(block) => block,
-                Err(msg) => {
-                    note.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg,
-                    });
-                    return None;
-                }
-            };
-            let m = block.measure();
-            return Some(Part {
-                body: NodeBody::Latex(block),
-                cut,
-                align,
-                w: m.width,
-                up: textheight.unwrap_or(m.up),
-                down: textdepth.unwrap_or(m.down),
-                size,
-                face,
-                color,
-            });
-        }
         let Some(Value::Str(body)) = k.value else {
             note.push(Diag {
                 line: k.line,
@@ -734,14 +686,6 @@ fn part_in(
     let Some(k) = math else {
         unreachable!("both forms absent should have returned above")
     };
-    if textwidth.is_some() {
-        note.push(Diag {
-            line: k.line,
-            col: k.col,
-            msg: "`textwidth` applies only to `text`: a formula's width is computed by the typesetter and does not wrap".into(),
-        });
-        return None;
-    }
     let Some(Value::Formula(formula)) = k.value else {
         note.push(Diag {
             line: k.line,
@@ -750,9 +694,15 @@ fn part_in(
         });
         return None;
     };
-    // A node's formula is set the way TikZ sets node text: text style, never
-    // display — a display formula is taller than the line it sits in.
-    if cut != Cut::Plain {
+    if !formula.text_mode() && textwidth.is_some() {
+        note.push(Diag {
+            line: k.line,
+            col: k.col,
+            msg: "`textwidth` applies only to `text`: a formula's width is computed by the typesetter and does not wrap".into(),
+        });
+        return None;
+    }
+    if !formula.text_mode() && cut != Cut::Plain {
         note.push(Diag {
             line: k.line,
             col: k.col,
@@ -760,7 +710,7 @@ fn part_in(
         });
         return None;
     }
-    if align != Align::Center {
+    if !formula.text_mode() && align != Align::Center {
         note.push(Diag {
             line: k.line,
             col: k.col,
@@ -768,9 +718,18 @@ fn part_in(
         });
         return None;
     }
-    match MeasuredFormula::new(&formula, size, color, MathStyle::Inline) {
+    let options = Options {
+        font,
+        face,
+        cut,
+        size,
+        color,
+        width: textwidth,
+        align,
+    };
+    match measure(&formula, MathStyle::Inline, options) {
         Ok(set) => {
-            let measured = Measure::formula(set.metrics);
+            let measured = set.measure();
             let w = measured.width;
             let up = textheight.unwrap_or(measured.up);
             let down = textdepth.unwrap_or(measured.down);
@@ -798,7 +757,7 @@ fn part_in(
 }
 
 /// Read the common column options of a node or a LaTeX fragment.
-pub(super) fn column(
+pub(in crate::compile) fn column(
     keys: &mut Keys,
     default: Align,
     note: &mut Vec<Diag>,
@@ -859,9 +818,6 @@ pub(super) fn column(
     };
     Some((align, textwidth))
 }
-
-/// Tolerance in logical pixels for both shape text and mixed captions.
-pub(super) const COLUMN_EPSILON: f32 = 1e-3;
 
 /// Breaks one line of type into the pieces that fit `width`.
 ///
@@ -969,38 +925,6 @@ fn may_break(before: &str, after: &str) -> bool {
         a.is_whitespace() || b.is_whitespace(),
     )
 }
-
-/// A non-text neighbor such as a formula has no edge character. Dropping
-/// a gap must not strand punctuation at either edge of the line.
-pub(super) fn break_at(left: Option<char>, right: Option<char>, space: bool) -> bool {
-    if left.is_some_and(|c| NO_BREAK_AFTER.contains(&c))
-        || right.is_some_and(|c| NO_BREAK_BEFORE.contains(&c))
-    {
-        return false;
-    }
-    space
-        || (left == Some('-') && right != Some('-'))
-        || left.is_some_and(is_cjk)
-        || right.is_some_and(is_cjk)
-}
-
-/// A character Chinese type sets without spaces between its neighbours.
-pub(in crate::compile) fn is_cjk(ch: char) -> bool {
-    matches!(
-        ch as u32,
-        0x2E80..=0x9FFF | 0xF900..=0xFAFF | 0xFE30..=0xFE4F | 0xFF00..=0xFFEF
-    )
-}
-
-/// Punctuation that may not start a line.
-pub(in crate::compile) const NO_BREAK_BEFORE: &[char] = &[
-    '，', '。', '、', '；', '：', '？', '！', '）', '」', '』', '》', '〉', '】', '”',
-    '’', ',', '.', ';', ':', '?', '!', ')', ']', '}', '%',
-];
-
-/// Punctuation that may not end a line.
-pub(in crate::compile) const NO_BREAK_AFTER: &[char] =
-    &['（', '「', '『', '《', '〈', '【', '“', '‘', '(', '[', '{'];
 
 /// A line of type's own ground (`bg`), in the words the box needs.
 ///

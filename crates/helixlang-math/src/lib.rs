@@ -1,6 +1,7 @@
-//! Mathematical layout in em units, converted to figure coordinates at the baseline.
+//! Typeset resolved formulas and text fragments in baseline-relative coordinates.
 mod contours;
 mod engine;
+pub mod fragment;
 mod hbox;
 mod layout_box;
 mod layout_options;
@@ -30,7 +31,17 @@ use types::MathStyle as Engine;
 
 /// Validate and lay out resolved nodes once, without generating SVG or pixel geometry.
 pub fn prepare(nodes: &[Node], ink: Rgba, style: MathStyle) -> Result<Prepared, String> {
-    resource_limits::validate_input(nodes)?;
+    let mut remaining = resource_limits::MAX_LAYOUT_OUTPUT_ITEMS;
+    prepare_with_budget(nodes, ink, style, &mut remaining)
+}
+
+fn prepare_with_budget(
+    nodes: &[Node],
+    ink: Rgba,
+    style: MathStyle,
+    remaining: &mut usize,
+) -> Result<Prepared, String> {
+    resource_limits::validate_input(nodes, remaining)?;
     // The engine's `Text` is TeX's text style, which is the one an inline
     // formula gets. Spelling the mapping here rather than re-exporting the
     // engine's enum keeps the rest of the crate from learning eight style names

@@ -160,6 +160,23 @@ fn unsupported_syntax_has_a_source_position_before_layout() {
             "{err}"
         );
     }
+    for (input, bad) in [
+        (r"draw math([0,0],q(α+x\\\\y));", r"\\\\"),
+        (r"draw latex([0,0],q(值 $α+x\\\\y$));", r"\\\\"),
+        (r"draw latex([0,0],q(值 $\mbox{if $x\\\\y$}$));", r"\\\\"),
+        (
+            r"draw latex([0,0],q(值 $\begin{matrix}x\end{cases}$));",
+            r"\end",
+        ),
+    ] {
+        let err = &compile(input).expect_err(input)[0];
+        let at = input.find(bad).unwrap();
+        assert_eq!(
+            err.col as usize,
+            input[..at].chars().count() + 1,
+            "{input}: {err}"
+        );
+    }
 }
 
 #[test]
@@ -213,4 +230,32 @@ fn math_cells_and_inner_text_boxes_own_their_delimiters_in_a_fragment() {
     pdf::to_pdf(&figure).unwrap();
     #[cfg(feature = "png")]
     helixlang::png::to_png(&figure, 2).unwrap();
+}
+
+#[test]
+#[ignore = "requires HelixTeX with array and mbox"]
+fn a_display_array_with_nested_math_has_the_same_ink_and_source_diagnostics() {
+    let body = r"\begin{array}{r|l}x&=\frac12\\[2pt]y&=\mbox{if $x>0$}\end{array}";
+    for (left, right, option) in [(r"\[", r"\]", ""), ("$", "$", ",inline=true")] {
+        let wrapped = format!("{left}{body}{right}");
+        super::fragments::same_output(
+            &format!(
+                r#"draw math([2.5,-5.5],{body:?},anchor="center",rotate=15{option});"#
+            ),
+            &format!(r#"draw latex([2.5,-5.5],{wrapped:?},anchor="center",rotate=15);"#),
+        );
+    }
+    for input in [
+        r"draw math([0,0],q(\begin{array}{c}a&b\end{array}));",
+        r"draw latex([0,0],q(值 $\begin{array}{c}a&b\end{array}$));",
+        r"draw latex([0,0],q(\textbf{值 $\mbox{if $a+\bad$}$}));",
+    ] {
+        let at = input.find('&').or_else(|| input.find(r"\bad")).unwrap();
+        let err = &compile(input).expect_err(input)[0];
+        assert_eq!(
+            err.col as usize,
+            input[..at].chars().count() + 1,
+            "{input}: {err}"
+        );
+    }
 }

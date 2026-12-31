@@ -1,9 +1,9 @@
 //! Assemble text runs and atomic boxes into paragraphs at the measured width.
-use super::super::content::MeasuredRun;
-use super::super::text::{COLUMN_EPSILON, break_at};
-use super::{Align, Block, Typeface, Typesetter};
-use crate::ir::{P, layout::LineWidth};
-use helixlang_syntax::latex::Part;
+use super::{Align, Block, Part, Typeface, Typesetter};
+use helixlang_ir::{
+    P,
+    layout::{COLUMN_EPSILON, LineWidth, MeasuredRun, break_at},
+};
 
 /// A break between two characters need not contain a stretchable space.
 struct Piece {
@@ -121,10 +121,15 @@ impl Typesetter<'_> {
 
     fn inline(
         &mut self,
-        parts: &[Part],
+        parts: &[Part<'_>],
         face: Typeface,
         flow: &mut Flow,
     ) -> Result<(), String> {
+        if self.depth > 32 {
+            return Err("LaTeX fragment nesting limit exceeded".into());
+        }
+        self.visit(parts.len())?;
+        self.depth += 1;
         for part in parts {
             match part {
                 Part::Break(_) | Part::Paragraph | Part::List { .. }
@@ -147,8 +152,12 @@ impl Typesetter<'_> {
                 Part::Styled(change, body) => {
                     self.inline(body, face.changed(*change, self.face), flow)?
                 }
-                Part::Math(range) => {
-                    flow.push(Body::Box(self.formula(range)?));
+                Part::Math {
+                    source,
+                    style,
+                    body,
+                } => {
+                    flow.push(Body::Box(self.formula(source, body, *style)?));
                 }
                 Part::Mbox(body) => {
                     let mut inner = Flow {
@@ -179,10 +188,12 @@ impl Typesetter<'_> {
                     baseline,
                     body,
                 } => {
-                    let width = *width * self.size;
-                    if !width.is_finite() {
-                        return Err("LaTeX paragraph width is too large".into());
+                    if *width <= 0. || !(*width * self.size).is_finite() {
+                        return Err(
+                            "LaTeX paragraph width must be positive and finite".into()
+                        );
                     }
+                    let width = *width * self.size;
                     let mut block = self.block(body, face, Some(width), Align::Left)?;
                     block.rebase(*baseline, self.size);
                     flow.push(Body::Box(block));
@@ -190,10 +201,17 @@ impl Typesetter<'_> {
                 Part::Break(_) if flow.line.is_empty() => {
                     return Err("LaTeX: no line to end".into());
                 }
-                Part::Break(gap) => flow.end_line(gap * self.size),
+                Part::Break(gap) => {
+                    let extra = gap * self.size;
+                    if !extra.is_finite() {
+                        return Err("LaTeX line gap must be finite".into());
+                    }
+                    flow.end_line(extra);
+                }
                 Part::Paragraph => flow.end_line(0.),
             }
         }
+        self.depth -= 1;
         Ok(())
     }
 
@@ -318,7 +336,7 @@ impl Typesetter<'_> {
 
     pub(super) fn block(
         &mut self,
-        parts: &[Part],
+        parts: &[Part<'_>],
         face: Typeface,
         width: Option<f32>,
         align: Align,

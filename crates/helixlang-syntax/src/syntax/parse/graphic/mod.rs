@@ -299,7 +299,7 @@ pub(super) fn offset(base: &Value, by: &Value) -> Result<Value, String> {
 }
 
 pub(super) enum Argument {
-    Named(String),
+    Named(String, Option<usize>),
     FirstString(usize),
 }
 
@@ -311,7 +311,7 @@ pub(super) struct CallError {
 impl CallError {
     fn named(key: &str, msg: String) -> Self {
         Self {
-            argument: Some(Argument::Named(key.into())),
+            argument: Some(Argument::Named(key.into(), None)),
             msg,
         }
     }
@@ -323,6 +323,15 @@ impl From<String> for CallError {
             argument: None,
             msg,
         }
+    }
+}
+
+fn formula(kind: &str, text: &str) -> Result<ast::Formula, (usize, String)> {
+    match kind {
+        "chem" => crate::chem::equation(text).map(|f| ast::Formula::Chem(f.into())),
+        "math" => ast::Formula::tex(text, crate::tex::Mode::Math),
+        "latex" => ast::Formula::tex(text, crate::tex::Mode::Text),
+        _ => unreachable!(),
     }
 }
 
@@ -389,21 +398,15 @@ pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
         ("usepic", [pic]) => Graphic::new(name, &[("pic", pic)]),
         ("row", [at, pieces]) => Graphic::new(name, &[("at", at), ("pieces", pieces)]),
         ("edges", [at, arms]) => Graphic::new(name, &[("at", at), ("arms", arms)]),
-        ("chem" | "latex", [body]) => {
+        ("chem" | "math" | "latex", [body]) => {
             // Validate at the call site while the argument span is available.
-            let text = string(body)?;
-            if name == "chem" {
-                crate::chem::equation(text).map(drop)
-            } else {
-                crate::latex::parse(text).map(drop)
-            }
-            .map_err(|(at, msg)| CallError {
+            formula(name, string(body)?).map_err(|(at, msg)| CallError {
                 argument: Some(Argument::FirstString(at)),
                 msg,
             })?;
             Graphic::new("options", &[(name, body)])
         }
-        ("text" | "math", [body]) => {
+        ("text", [body]) => {
             string(body)?;
             Graphic::new("options", &[(name, body)])
         }
@@ -442,7 +445,10 @@ pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
     };
     graphic.check_position()?;
     // Positional shorthand can supply options such as radius or grid step.
-    graphic.keys(0, 0)?;
+    // The contents of an unpositioned label were checked with their source span.
+    if graphic.kind != "options" {
+        graphic.keys(0, 0)?;
+    }
     graphic.apply(named, false)?;
     Ok(graphic.value())
 }
@@ -479,7 +485,7 @@ pub(super) fn page(value: &Value, line: u32, col: u32) -> Result<Stmt, String> {
 
 pub(super) enum DrawError {
     Invalid(String),
-    Input(&'static str, usize, String),
+    Input(String, usize, String),
 }
 
 impl From<String> for DrawError {
@@ -498,7 +504,7 @@ impl DrawError {
     pub(super) fn location(self, site: &Site, byte: usize) -> (usize, String) {
         match self {
             Self::Invalid(msg) => (byte, msg),
-            Self::Input(kind, offset, msg) => (site.input_byte(kind, offset), msg),
+            Self::Input(kind, offset, msg) => (site.input_byte(&kind, offset), msg),
         }
     }
 }
@@ -530,24 +536,22 @@ pub(super) fn draw(
     let statement = match graphic.kind {
         "options" => return Err("An options record cannot be drawn by itself".into()),
         "arm" => return Err("An arm belongs in `edges`.".into()),
-        "latex" => {
-            let text = string(&graphic.fields["text"])?;
-            let fragment = crate::latex::parse(text)
-                .map_err(|(offset, msg)| DrawError::Input("latex", offset, msg))?;
-            Stmt::Latex {
-                at: coordinates::position(&graphic.fields["at"])?,
-                fragment: fragment.into(),
-                keys,
-                line,
-            }
-        }
-        "chem" => {
-            let text = string(&graphic.fields["text"])?;
-            let chemical = crate::chem::equation(text)
-                .map_err(|(offset, msg)| DrawError::Input("chem", offset, msg))?;
+        kind @ ("math" | "latex" | "chem") => {
+            let at = coordinates::position(&graphic.fields["at"])?;
+            let body = &graphic.fields["text"];
+            let printed;
+            let text = if kind == "math" {
+                check_body(body)?;
+                printed = ast::printed_label(body.clone(), &mut keys)?;
+                &printed
+            } else {
+                string(body)?
+            };
+            let formula = formula(kind, text)
+                .map_err(|(offset, msg)| DrawError::Input(kind.into(), offset, msg))?;
             Stmt::Math {
-                at: coordinates::position(&graphic.fields["at"])?,
-                formula: ast::Formula::Chem(chemical.into()),
+                at,
+                formula,
                 keys,
                 line,
             }
@@ -556,7 +560,7 @@ pub(super) fn draw(
             let d = string(&graphic.fields["d"])?;
             let subpaths = super::svg_path::parse(d).map_err(|(offset, msg)| {
                 DrawError::Input(
-                    "svg",
+                    "svg".into(),
                     offset,
                     format!("SVG path: {msg} (byte {offset})"),
                 )
@@ -590,9 +594,7 @@ pub(super) fn draw(
         "hv" | "vh" | "sine" | "cosine" => {
             return Err(format!("`{}` is a segment of a `line`", graphic.kind).into());
         }
-        "circle" | "point" | "rect" | "ellipse" | "math" | "text" => {
-            graphic.shape(keys, line)?
-        }
+        "circle" | "point" | "rect" | "ellipse" | "text" => graphic.shape(keys, line)?,
         _ => graphic.path(keys, line)?,
     };
     Ok(vec![statement])

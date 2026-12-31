@@ -191,7 +191,6 @@ impl<'a> Compiler<'a> {
             Stmt::Circle { .. } => self.emit_circle(stmt, xf, font),
             Stmt::Text { .. } => self.emit_text(stmt, xf, font),
             Stmt::Math { .. } => self.emit_math(stmt, xf, font),
-            Stmt::Latex { .. } => self.emit_latex(stmt, xf, font),
             Stmt::Row { .. } => self.emit_row(stmt, xf, font),
             Stmt::Tree { .. } => self.emit_tree(stmt, xf, font),
             Stmt::Meet { .. } => self.emit_meet(stmt, xf, font),

@@ -40,6 +40,9 @@ The `hxs` command and the Rust library share a compiler. They produce SVG, HTML,
 PDF, PNG and terminal previews. Formulas are typeset as paths by the built-in [formula engine](crates/helixlang-math/).
 Use `latex([0,0],q(Area $\pi r^2$))` to mix text and inline math in a
 [caption](docs/spec/text.md#latex-片段). Captions can also contain tables and lists.
+`math` starts in math mode and takes the formula body directly. For example,
+`math([0,0],"x^2")` and `latex([0,0],q(\[x^2\]))` give the same display
+formula. For inline math, use `math([0,0],"x^2",inline=true)` or `latex([0,0],"$x^2$")`.
 
 ## Draw a circle and return its diameter
 

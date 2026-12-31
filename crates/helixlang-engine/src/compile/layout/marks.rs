@@ -1,13 +1,12 @@
 //! Labels, pins, and the words they hang on a shape.
 
-use super::latex::{Block, Typeface, typeset};
 use super::text::column;
 use crate::ast::{Diag, Formula, Key, Value};
 use crate::compile::layout::bounds::{
     framed, item_bounds, region_of_path, region_of_shape, words_box,
 };
 use crate::compile::layout::content::{
-    Measure, MeasuredFormula, anchor_span, half_ex, turned_text,
+    Block, Options, anchor_span, half_ex, measure, place, turned_text,
 };
 use crate::compile::layout::text::{
     Align, Justified, LabelLine, Node, NodeBody, Part, Patch, VAlign, anchor_pair,
@@ -78,7 +77,6 @@ struct Mark {
 enum MarkBody {
     Text(String),
     Formula(Formula),
-    Latex(std::sync::Arc<helixlang_syntax::latex::Fragment>),
 }
 
 // The frame and the name refer to the entire fragment. Keep the baseline
@@ -120,7 +118,6 @@ fn mark_value(k: &Key) -> Result<Mark, String> {
     let body = match body.value {
         Some(Value::Str(words)) => MarkBody::Text(words),
         Some(Value::Formula(formula)) => MarkBody::Formula(formula),
-        Some(Value::Latex(input)) => MarkBody::Latex(input),
         _ => return Err("Expected an annotation string.".into()),
     };
     Ok(Mark { seat, body, opts })
@@ -485,9 +482,9 @@ impl Compiler<'_> {
                     });
                 }
             }
-            NodeBody::Math(set) => self.push(set.place(pos, Anchor::Center, 0.)),
-            NodeBody::Latex(block) => {
-                for item in block.place(pos, Anchor::Center, turn) {
+            NodeBody::Math(block) => {
+                let angle = if block.is_formula() { 0. } else { turn };
+                for item in place(block, pos, Anchor::Center, angle) {
                     self.push(item);
                 }
             }
@@ -606,7 +603,7 @@ impl Compiler<'_> {
                     continue;
                 }
             };
-            if let MarkBody::Text(words) | MarkBody::Formula(Formula::Tex(words)) = &body
+            if let MarkBody::Text(words) = &body
                 && words.contains(['\n', '\r'])
             {
                 self.diags.push(Diag {
@@ -620,7 +617,8 @@ impl Compiler<'_> {
                 continue;
             }
             let mut look = look;
-            let (align, width) = if matches!(body, MarkBody::Latex(_)) {
+            let (align, width) = if matches!(&body, MarkBody::Formula(f) if f.text_mode())
+            {
                 let Some(column) = column(&mut mark_keys, Align::Left, &mut self.diags)
                 else {
                     continue;
@@ -632,7 +630,7 @@ impl Compiler<'_> {
             let mut opts = self.mark_opts(
                 mark_keys,
                 pin,
-                matches!(body, MarkBody::Formula(_)),
+                matches!(&body, MarkBody::Formula(f) if !f.text_mode()),
                 &mut look,
             );
             let (on, dir) = match seat {
@@ -707,54 +705,40 @@ impl Compiler<'_> {
                 },
             };
             let mut item = match body {
-                MarkBody::Latex(input) => {
-                    let face = Typeface {
+                MarkBody::Formula(formula) => {
+                    let options = Options {
+                        font,
                         face: look.face,
                         cut: look.cut,
+                        size: look.size,
+                        color: look.color,
+                        width,
+                        align,
                     };
-                    let block = match typeset(
-                        &input, font, face, look.size, look.color, width, align,
-                    ) {
+                    let block = match measure(&formula, MathStyle::Inline, options) {
                         Ok(block) => block,
-                        Err(msg) => {
+                        Err(why) => {
                             self.diags.push(Diag {
                                 line: k.line,
                                 col: k.col,
-                                msg,
+                                msg: format!(
+                                    "Cannot typeset the formula in `{}`: {why}",
+                                    k.name
+                                ),
                             });
                             continue;
                         }
                     };
                     let dy = valign
                         .shift_box(block.measure(), half_ex(look.face, font, look.size));
-                    MarkInk::Fragment(block, at.shifted(0., dy))
+                    let pos = at.shifted(0., dy);
+                    if block.is_formula() {
+                        let single = place(block, pos, anchor, 0.).next().unwrap();
+                        MarkInk::Single(single)
+                    } else {
+                        MarkInk::Fragment(block, pos)
+                    }
                 }
-                MarkBody::Formula(formula) => match MeasuredFormula::new(
-                    &formula,
-                    look.size,
-                    look.color,
-                    MathStyle::Inline,
-                ) {
-                    Ok(set) => {
-                        let y = at.y
-                            + valign.shift_box(
-                                Measure::formula(set.metrics),
-                                half_ex(look.face, font, look.size),
-                            );
-                        MarkInk::Single(set.place(P::new(at.x, y), anchor, 0.))
-                    }
-                    Err(why) => {
-                        self.diags.push(Diag {
-                            line: k.line,
-                            col: k.col,
-                            msg: format!(
-                                "Cannot typeset the formula in `{}`: {why}",
-                                k.name
-                            ),
-                        });
-                        continue;
-                    }
-                },
                 MarkBody::Text(words) => MarkInk::Single(Item::Text {
                     pos: P::new(
                         at.x,
@@ -882,7 +866,7 @@ impl Compiler<'_> {
             match item {
                 MarkInk::Single(item) => self.push(item),
                 MarkInk::Fragment(block, pos) => {
-                    for item in block.place(pos, anchor, turn) {
+                    for item in place(block, pos, anchor, turn) {
                         self.push(item);
                     }
                 }

@@ -50,7 +50,6 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
         }
         Stmt::Row { at, .. }
         | Stmt::Text { at, .. }
-        | Stmt::Latex { at, .. }
         | Stmt::Math { at, .. }
         | Stmt::Point { at, .. }
         | Stmt::Tree { at, .. } => resolve_coord(at, spacing),
@@ -81,10 +80,7 @@ fn resolve_stmt_coords(statement: &mut Stmt, spacing: Walk) {
     }
     if let Stmt::Row { pieces, .. } = statement {
         for piece in pieces {
-            if let RowPiece::Text(_, keys)
-            | RowPiece::Math(_, keys)
-            | RowPiece::Latex(_, keys) = piece
-            {
+            if let RowPiece::Text(_, keys) | RowPiece::Math(_, keys) = piece {
                 resolve_keys(keys, spacing);
             }
         }
@@ -112,7 +108,6 @@ fn stmt_keys_mut(statement: &mut Stmt) -> Option<&mut Vec<Key>> {
         | Stmt::Grid { keys, .. }
         | Stmt::Circle { keys, .. }
         | Stmt::Text { keys, .. }
-        | Stmt::Latex { keys, .. }
         | Stmt::Math { keys, .. }
         | Stmt::Point { keys, .. }
         | Stmt::Tree { keys, .. }
@@ -150,7 +145,6 @@ fn resolve_value(value: &mut Value, spacing: Walk) {
         | Value::Ident(_)
         | Value::Str(_)
         | Value::Formula(_)
-        | Value::Latex(_)
         | Value::List(_)
         | Value::Array(_)
         | Value::Symbol(_)

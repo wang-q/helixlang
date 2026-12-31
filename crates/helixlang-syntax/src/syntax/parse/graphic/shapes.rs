@@ -65,25 +65,16 @@ impl Graphic<'_> {
                     line,
                 }
             }
-            "text" | "math" => {
+            "text" => {
                 let at = coordinates::position(at)?;
                 let body = &self.fields["text"];
                 super::check_body(body)?;
                 let text = ast::printed_label(body.clone(), &mut keys)?;
-                if self.kind == "text" {
-                    Stmt::Text {
-                        at,
-                        text,
-                        keys,
-                        line,
-                    }
-                } else {
-                    Stmt::Math {
-                        at,
-                        formula: ast::Formula::Tex(text),
-                        keys,
-                        line,
-                    }
+                Stmt::Text {
+                    at,
+                    text,
+                    keys,
+                    line,
                 }
             }
             _ => unreachable!("expected a primitive shape"),

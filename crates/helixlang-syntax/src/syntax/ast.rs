@@ -219,8 +219,8 @@ pub use crate::coordinates::Step;
 /// A formula before typesetting. Chemical spans refer to the original input.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Formula {
-    /// Source for the TeX parser in the compiler.
-    Tex(String),
+    /// A parsed TeX fragment, starting in math or text mode.
+    Tex(std::sync::Arc<crate::tex::fragment::Fragment>),
     /// Checked notation shared by layout passes.
     Chem(std::sync::Arc<crate::chem::Formula>),
 }
@@ -228,7 +228,7 @@ pub enum Formula {
 impl Formula {
     pub fn source(&self) -> &str {
         match self {
-            Self::Tex(text) => text,
+            Self::Tex(tree) => tree.source(),
             Self::Chem(chemical) => chemical.source(),
         }
     }
@@ -253,8 +253,6 @@ pub enum Value {
     Str(String),
     /// A formula in a shape, annotation or split.
     Formula(Formula),
-    /// A parsed mixed text fragment in an annotation or split.
-    Latex(std::sync::Arc<crate::latex::Fragment>),
     /// The numeric components of an array-valued parameter.
     List(Vec<f32>),
     /// A chart table or column kept at expression precision until axis mapping.
@@ -328,10 +326,8 @@ pub enum RowPiece {
     Break,
     /// Prose, as written between the quotes.
     Text(String, Vec<Key>),
-    /// An inline formula.
+    /// A TeX fragment or chemical formula occupying one cell.
     Math(Formula, Vec<Key>),
-    /// A fragment occupying one cell, even when it spans multiple lines.
-    Latex(std::sync::Arc<crate::latex::Fragment>, Vec<Key>),
 }
 
 /// How one step of a `line` reaches the next point.
@@ -593,14 +589,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// A LaTeX label with mixed text and inline mathematics.
-    Latex {
-        at: Coord,
-        fragment: std::sync::Arc<crate::latex::Fragment>,
-        keys: Vec<Key>,
-        line: u32,
-    },
-    /// `draw math(@p,"x");` or a chemical formula lowered by `chem`.
+    /// A positioned TeX fragment or chemical formula.
     Math {
         /// Baseline point.
         at: Coord,
@@ -744,7 +733,6 @@ impl Stmt {
             | Stmt::Grid { line, .. }
             | Stmt::Circle { line, .. }
             | Stmt::Text { line, .. }
-            | Stmt::Latex { line, .. }
             | Stmt::Math { line, .. }
             | Stmt::Point { line, .. }
             | Stmt::Meet { line, .. }

@@ -151,13 +151,14 @@ HelixExpr 检查位置参数的个数、顺序、命名参数的拼写与重复�
 转换成一组嵌套的 `ast::Key`。记录结构和对外函数名见[图元记录](HELIXLANG.md#图元记录与外部输入)。
 
 `graphic::draw` 在使用处重新校验记录，包括从 `Vars` 传入的值。
-`shapes.rs` 处理形状、点、文字和公式，`paths.rs` 处理路径、网格和区域。
+`shapes.rs` 处理形状、点和普通文字，`paths.rs` 处理路径、网格和区域。
 `composite.rs` 展开子图元数组、文字行与各臂。每个 `edges` 的臂生成 `Stmt::Line`
 或 `Stmt::Bend`，臂的选项优先于共用选项。`row` 把字符串、`text`、`math`、`chem`、`latex` 选项组
 和单独的 `"\n"` 转成 `RowPiece`。`project.rs` 读取三维对象，按[几何包返回的片段](ARCHITECTURE.md#前端与求值)生成二维语句。
 带坐标的 `text` 和 `math` 接受字符串或数值，`ast::printed_label` 处理数值格式。
-`chem` 和 `latex` 只接受字符串。`Stmt::Math` 和 `RowPiece::Math` 都用 [`ast::Formula`](ARCHITECTURE.md#公式与化学式)区分数学公式与化学式。
-`Stmt::Latex` 和 `RowPiece::Latex` 持有[片段](ARCHITECTURE.md#latex-片段)，其中的行内公式在布局时解析。
+`chem` 和 `latex` 只接受字符串。`Stmt::Math`、`RowPiece::Math` 和标注选项共用 [`ast::Formula`](ARCHITECTURE.md#公式与化学式)。
+`math` 和 `latex` 按初始模式生成 [`Formula::Tex`](ARCHITECTURE.md#latex-片段)，其中已经包含各条公式的语法树。
+`chem` 生成 `Formula::Chem`。
 
 ## 表达式与外部文本
 

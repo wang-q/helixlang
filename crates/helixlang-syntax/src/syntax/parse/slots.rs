@@ -118,7 +118,9 @@ pub(super) fn option_value(key: &str, value: Value) -> Result<ast::Value, String
     }
     match value {
         Value::Text(text) if key == "math" => {
-            Ok(ast::Value::Formula(ast::Formula::Tex(text.to_string())))
+            ast::Formula::tex(&text, crate::tex::Mode::Math)
+                .map(ast::Value::Formula)
+                .map_err(|(_, msg)| msg)
         }
         Value::Text(text) => {
             let words = matches!(

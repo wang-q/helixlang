@@ -1,6 +1,5 @@
 //! Baseline layout shared by prose, formulas, labels and rows.
 
-use super::latex::{Typeface, typeset};
 use super::text::{Align, column};
 use crate::ast::{Diag, Formula, RowPiece, Stmt};
 use crate::compile::style::KeyExt;
@@ -9,50 +8,55 @@ use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Item, MathStyle, P, Rgba};
 use crate::{math, runs};
 
-use crate::ir::layout::LineExtents;
+use crate::ir::layout::{MeasuredRow as Row, map_row_points as map_points};
+pub(in crate::compile) use crate::ir::layout::{MeasuredRun, half_ex};
 pub(in crate::compile) use crate::ir::{anchor_span, layout::Measure};
+pub(in crate::compile) use helixlang_math::fragment::{Block, Options};
 
-/// A measured formula ready for placement in a statement, row or label.
-pub(in crate::compile) struct MeasuredFormula {
-    pub(in crate::compile) metrics: crate::MathBox,
-    parts: math::Prepared,
-    source: String,
-    size: f32,
-    color: Rgba,
+/// Resolve one parsed input before the drawing chooses its anchor and rotation.
+pub(in crate::compile) fn measure(
+    input: &Formula,
     style: MathStyle,
+    options: Options<'_>,
+) -> Result<Block, String> {
+    helixlang_math::fragment::typeset(&math::parts(input, style)?, options)
 }
 
-impl MeasuredFormula {
-    pub(in crate::compile) fn new(
-        formula: &Formula,
-        size: f32,
-        color: Rgba,
-        style: MathStyle,
-    ) -> Result<Self, String> {
-        let parts = math::prepare_formula(formula, color, style)?;
-        Ok(Self {
-            metrics: parts.metrics(size),
-            parts,
-            source: formula.source().to_owned(),
-            size,
-            color,
-            style,
-        })
-    }
-
-    pub(in crate::compile) fn place(self, pos: P, anchor: Anchor, rotate: f32) -> Item {
-        Item::Math {
-            pos,
-            anchor,
-            rotate,
-            latex: self.source,
-            size: self.size,
-            color: self.color,
-            style: self.style,
-            metrics: self.metrics,
-            parts: self.parts,
+/// Pure formulas keep the exact baseline and native anchor. The runs of a
+/// paragraph turn together around the center of the measured block.
+pub(in crate::compile) fn place(
+    block: Block,
+    pos: P,
+    anchor: Anchor,
+    rotate: f32,
+) -> impl Iterator<Item = Item> {
+    let width = block.measure().width;
+    let formula = block.is_formula();
+    let mut row = block.into_row();
+    if formula {
+        let [
+            (
+                Item::Math {
+                    pos: at,
+                    anchor: a,
+                    rotate: r,
+                    ..
+                },
+                _,
+            ),
+        ] = row.items.as_mut_slice()
+        else {
+            unreachable!("a formula has one math item")
+        };
+        (*at, *a, *r) = (pos, anchor, rotate);
+    } else {
+        let x = anchor_span(pos.x, width, anchor).0;
+        for (item, _) in &mut row.items {
+            map_points(item, |p| p.shifted(x, pos.y));
         }
+        place_row(&mut row, P::new(x, pos.y), x + width, rotate);
     }
+    row.items.into_iter().map(|(item, _)| item)
 }
 
 /// Move a run's box center around a shared pivot; writers rotate each run
@@ -79,139 +83,21 @@ pub(in crate::compile) fn turned_text(
     )
 }
 
-/// Half a lower-case `x` at this size, in pixels: how far `mid` sits above the
-/// baseline.
-///
-/// One expression for both readers — a line of type and a shape's box — so the
-/// two cannot disagree about what `mid` means.
-pub(in crate::compile) fn half_ex(face: Face, font: &Font, size: f32) -> f32 {
-    0.5 * face.x_height(font) * size
-}
-
-/// Keep the unrounded advance independent of the visible, pixel-aligned run.
-pub(in crate::compile) struct MeasuredRun<'a> {
-    pub words: &'a str,
-    pub lead: f32,
-    pub width: f32,
-    pub advance: f32,
-    face: Face,
-    cut: Cut,
-    size: f32,
-}
-
-impl<'a> MeasuredRun<'a> {
-    pub(in crate::compile) fn new(
-        text: &'a str,
-        face: Face,
-        cut: Cut,
-        size: f32,
-        font: &Font,
-    ) -> Self {
-        let words = text.trim();
-        let advance = face.width(font, cut, text, size);
-        let lead = &text[..text.len() - text.trim_start().len()];
-        Self {
-            words,
-            advance,
-            lead: if lead.is_empty() {
-                0.
-            } else {
-                face.width(font, cut, lead, size)
-            },
-            width: if words.len() == text.len() {
-                advance
-            } else {
-                face.width(font, cut, words, size)
-            },
-            face,
-            cut,
-            size,
+fn place_row(row: &mut Row, start: P, end: f32, angle: f32) {
+    let pivot = P::new(
+        (start.x + end) * 0.5,
+        start.y + (row.extents.up - row.extents.down) * 0.5,
+    );
+    let xf = Xf::IDENTITY.about(pivot, angle);
+    for (item, measure) in &mut row.items {
+        if let Item::Text { pos, rotate, .. } | Item::Math { pos, rotate, .. } = item {
+            let m = measure.unwrap();
+            pos.x = pos.x.round();
+            *rotate = angle;
+            *pos = turned_text(*pos, pivot, Anchor::West, m.width, m.half, angle);
+        } else if angle != 0. {
+            map_points(item, |p| xf.apply(p));
         }
-    }
-
-    pub(in crate::compile) fn place(
-        &self,
-        pos: P,
-        color: Rgba,
-        rotate: f32,
-        keep_width: bool,
-    ) -> Item {
-        Item::Text {
-            pos,
-            anchor: Anchor::West,
-            text: self.words.to_owned(),
-            size: self.size,
-            color,
-            face: self.face,
-            cut: self.cut,
-            rotate,
-            text_length: keep_width.then_some(self.width),
-        }
-    }
-}
-
-/// A baseline and its measured pieces before a shared rotation.
-#[derive(Default)]
-pub(super) struct Row {
-    // Text and formulas rotate around their own boxes. Table rules and list
-    // markers follow the same transform directly in drawing coordinates.
-    pub(super) items: Vec<(Item, Option<Measure>)>,
-    pub(super) extents: LineExtents<f32>,
-}
-
-impl Row {
-    pub(super) fn push_run(
-        &mut self,
-        run: &MeasuredRun<'_>,
-        start: P,
-        color: Rgba,
-        font: &Font,
-        more: bool,
-    ) {
-        if !run.words.is_empty() {
-            self.push(
-                run.place(start.shifted(run.lead, 0.), color, 0., more),
-                Measure::text(run.width, run.face, font, run.size),
-            );
-        }
-    }
-
-    pub(super) fn push(&mut self, item: Item, measure: Measure) {
-        self.extents.include(measure.up, measure.down);
-        self.items.push((item, Some(measure)));
-    }
-
-    pub(super) fn place(&mut self, start: P, end: f32, angle: f32) {
-        let pivot = P::new(
-            (start.x + end) * 0.5,
-            start.y + (self.extents.up - self.extents.down) * 0.5,
-        );
-        let xf = Xf::IDENTITY.about(pivot, angle);
-        for (item, measure) in &mut self.items {
-            if let Item::Text { pos, rotate, .. } | Item::Math { pos, rotate, .. } = item
-            {
-                let m = measure.unwrap();
-                pos.x = pos.x.round();
-                *rotate = angle;
-                *pos = turned_text(*pos, pivot, Anchor::West, m.width, m.half, angle);
-            } else if angle != 0. {
-                map_points(item, |p| xf.apply(p));
-            }
-        }
-    }
-}
-
-pub(super) fn map_points(item: &mut Item, f: impl Fn(P) -> P) {
-    match item {
-        Item::Text { pos, .. }
-        | Item::Math { pos, .. }
-        | Item::Circle { center: pos, .. } => *pos = f(*pos),
-        Item::Line { pts, .. } => {
-            for p in pts {
-                *p = f(*p);
-            }
-        }
-        _ => unreachable!("unexpected item in a measured row"),
     }
 }
 
@@ -284,10 +170,7 @@ impl Compiler<'_> {
             let mut x = start.x;
             for (k, piece) in pieces.iter().enumerate() {
                 let last_piece = k + 1 == pieces.len();
-                let (RowPiece::Text(_, local)
-                | RowPiece::Math(_, local)
-                | RowPiece::Latex(_, local)) = piece
-                else {
+                let (RowPiece::Text(_, local) | RowPiece::Math(_, local)) = piece else {
                     unreachable!()
                 };
                 let origin = x;
@@ -345,65 +228,43 @@ impl Compiler<'_> {
                             x += measured.advance;
                         }
                     }
-                    RowPiece::Latex(input, _) => {
-                        let face = Typeface {
-                            face: local
+                    RowPiece::Math(input, _) => {
+                        let (face, cut, align, width) = if input.text_mode() {
+                            let face = local
                                 .face_named("face", &mut self.diags)
-                                .unwrap_or(face),
-                            cut: local.cut(&mut self.diags),
-                        };
-                        let Some((align, width)) =
-                            column(&mut local, Align::Left, &mut self.diags)
-                        else {
-                            return;
+                                .unwrap_or(face);
+                            let cut = local.cut(&mut self.diags);
+                            let Some((align, width)) =
+                                column(&mut local, Align::Left, &mut self.diags)
+                            else {
+                                return;
+                            };
+                            (face, cut, align, width)
+                        } else {
+                            (face, Cut::Plain, Align::Left, None)
                         };
                         self.report_leftovers(&local);
-                        let block = match typeset(
-                            input, font, face, size, color, width, align,
-                        ) {
-                            Ok(block) => block,
+                        let options = Options {
+                            font,
+                            face,
+                            cut,
+                            size,
+                            color,
+                            width,
+                            align,
+                        };
+                        let set = match measure(input, MathStyle::Inline, options) {
+                            Ok(set) => set,
                             Err(msg) => {
                                 self.diags.push(Diag { line, col: 1, msg });
                                 return;
                             }
                         };
-                        let m = block.measure();
+                        let m = set.measure();
                         if size > 0. {
-                            block.append_to(&mut row, x, start.y, !last_piece);
+                            set.append_to(&mut row, x, start.y, !last_piece);
                         }
                         x += m.width;
-                    }
-                    RowPiece::Math(formula, _) => {
-                        self.report_leftovers(&local);
-                        match MeasuredFormula::new(
-                            formula,
-                            size,
-                            color,
-                            MathStyle::Inline,
-                        ) {
-                            Ok(set) => {
-                                let measure = Measure::formula(set.metrics);
-                                if size > 0.0 {
-                                    row.push(
-                                        set.place(
-                                            P::new(x, start.y),
-                                            Anchor::West,
-                                            rotate,
-                                        ),
-                                        measure,
-                                    );
-                                }
-                                x += measure.width;
-                            }
-                            Err(err) => {
-                                self.diags.push(Diag {
-                                    line,
-                                    col: 1,
-                                    msg: format!("Formula typesetting failed: {err}"),
-                                });
-                                return;
-                            }
-                        }
                     }
                 }
                 if matrix {
@@ -456,7 +317,7 @@ impl Compiler<'_> {
             }
             block.items.append(&mut row.items);
         }
-        block.place(start, right, rotate);
+        place_row(&mut block, start, right, rotate);
         for (item, _) in block.items {
             self.push(item);
         }

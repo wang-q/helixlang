@@ -3,10 +3,37 @@
 图中一条标注可以含正文、表格和公式。给定内容、字体、字号和可用宽度后，编译器应能独立量出它的宽度、上高和下深，
 再按基线或其他锚点放到图中。本文用这个条件划分 LaTeX 的支持范围。现有用法见[公式内容与错误](../HELIXLANG.md#公式内容与错误)。
 
-第一阶段的 `array` 和 `\mbox` 已在 HelixTeX 本地提交 `78cb0e3` 和 HelixLang 中联测。
-原生与 WASM 构建仍锁定 crates.io 的 HelixTeX 0.1.0。公式内这两种写法只在[临时覆盖依赖](#跨仓库核对)时生效。
-第二阶段的[片段](../spec/text.md#latex-片段)可直接使用注册表版本。正文命令、盒子和环境由 HelixLang 读取。
-只有行内公式进入 HelixTeX，两个入口的分工见[架构](../ARCHITECTURE.md#latex-片段)。
+## 统一入口
+
+`math` 和 `latex` 都给 HelixTeX 一段完整的输入。`math` 以数学模式开始，省去一对公式定界符。
+`latex` 以正文模式开始，定界符内使用同一个数学解析器。编译器保留求值后的原文，直接传入初始模式，
+避免拼接定界符改变注释、反斜杠和报错位置。
+
+| 输入位置 | 数学模式 | 正文模式中的等价写法 | 验收 |
+| --- | --- | --- | --- |
+| 独立公式，默认行间样式 | `math([x,y],q(\sum_i a_i))` | `latex([x,y],q(\[\sum_i a_i\]))` | 上下限、字号、基线和锚点相同 |
+| 独立公式，行内样式 | `math([x,y],"x^2",inline=true)` | `latex([x,y],"$x^2$")` | 小数坐标、旋转和背景相同 |
+| 混排行、标注、引线、分隔框 | `math("x^2")` | `latex("$x^2$")` | 外层按同一字盒放置，输出逐字节相同 |
+
+初始模式决定可用命令。行间定界符 `\[…\]` 用于独立公式，行内仍用 `$…$` 和 `\(…\)`。
+数学部分只检查数学命令，正文的 `\textbf` 不会随之进入数学命令表。
+`chem` 有自己的记号和检查规则，从排版节点起与这两个入口共用排版。
+
+### 迁移与核对
+
+1. 将片段语法连同命令、环境、错误位置和资源限制移入 HelixTeX。分别从两种模式读同一个公式，
+   检查语法树、原文范围和错误字节。混合输入中的数学节点也在此时生成。
+2. 将工作区已有的 HelixTeX 依赖从 `engine` 移到 `syntax`。独立绘制、行片段和标注共用一类已解析的输入。
+   检查带中文、转义、管道和绑定的错误位置，检查依赖树与原生、WASM 两份锁文件。
+3. 将正文、列表、表格和公式的排版放到 `helixlang-math`。编译包把解析结果转成排版节点，
+   放置量好的字盒。纯公式不经过正文行的像素取整。核对独立排版测试、图元坐标和多种写出结果。
+4. 注册表版本尚无片段接口时，在语法包内保留 HelixTeX 片段模块的临时副本，用源码比对和本地路径覆盖核对。
+   发布后切换到注册表的新接口，移除副本。原生与 WASM 使用同一版本。
+
+[入口对照](../../tests/writers/fragments.rs)选取求和、根式和分式、成对定界符、矩阵四个公式，
+各配三组锚点、旋转与底色选项和三种定界符。36 组结果逐项比较 IR、画框、SVG、HTML、PDF 和 PNG。
+把公式移入旋转组里的标注和分隔框时，单个公式仍然直立，图注中的公式随整段正文旋转。
+错误用例检查中文、反斜杠、注释、管道、`with` 和形状内的 `math` 字段。
 
 ## 两个边界
 
@@ -50,8 +77,8 @@ HelixTeX 0.1.0 能读 `aligned`，遇到 `array` 和 `\mbox` 会报错。选择�
 4. [IR 与写出](../ARCHITECTURE.md#公式与化学式)沿用字形和线条。清掉输入原文后再写 SVG、HTML、PDF 和 PNG，
    输出应逐字节相同。终端沿用已有的公式诊断。
 
-片段先复用现有的[基线与字盒](../ARCHITECTURE.md#基线与字盒)。等正文和表格有相同的布局计算时，
-再按实际共用的数据划分模块。排版包不依赖 HelixTeX，IR 和写出端不读取 LaTeX 命令。
+正文、混排行与公式共用 IR 的[基线与字盒](../ARCHITECTURE.md#基线与字盒)，文字表格与数学阵列共用表格几何。
+排版包不依赖 HelixTeX，IR 和写出端不读取 LaTeX 命令。
 
 ## 第一阶段的测量
 
@@ -102,15 +129,14 @@ draw math([0,80],q(\begin{array}{|r||l|}\hline x^2&=4\\\\[2pt]y&=3\mbox{ min}\\\
 
 ## 第二阶段的分工
 
-一个片段可以包含几段不同字面的正文和行内公式。`latex` 接收求值后的字符串，按下面的次序处理。
+`latex` 接收求值后的字符串，按[统一入口](#统一入口)处理。正文和公式可以在同一组中交替出现。
 
-1. 语法包读分组、文字命令、公式边界、盒子、表格和列表，记录片段内的字节位置。
-   正文和公式各自检查允许的命令。片段中 `\mbox{…}` 里的文字用正文的字体。
-   `$…$` 中的 `\mbox` 属于公式，取决于所用的 HelixTeX 版本。
-2. 编译包用正文实际的字体和切面量字宽，用行内样式排公式。一个公式、一个不可拆的词或一个盒子作为整体换行。
+1. HelixTeX 读分组、文字命令、公式、盒子、表格和列表。正文中的 `\mbox{…}` 取正文的字体。
+   数学模式中的 `\mbox` 仍受数学命令表约束，和 `array` 一样需要新版 HelixTeX。
+2. 排版包用正文实际的字体和切面量字宽。一个公式、一个不可拆的词或一个盒子作为整体换行。
    指定 `textwidth` 时沿用形状正文的折点和标点规则，单个整体放不下就报告所需宽度。表格按列量宽，列表的续行与条目正文对齐。
-3. 用第一行基线和整块的上高、下深解释锚点。旋转时共用盒心，再把各段放入 `Text` 和 `Math`，
-   表格的横竖线用普通线段，项目符号用实心圆。写出端沿用原有图元，不读取片段源码。
+3. 编译包用第一行基线和整块的上高、下深解释锚点。旋转时共用盒心。排好的正文、公式、表格线和项目符号
+   分别使用 `Text`、`Math`、`Line` 和 `Circle`。写出端不读取片段源码。
 
 先把上面的图注和 `row` 对照，段间距设为 0，按相同的字族、切面、字号和颜色比较逐段位置。
 再加限宽、多行、旋转和嵌套，检查同一段内容换行后是否保留了原来的字面和基线。
@@ -145,17 +171,28 @@ LaTeX 量出的 `\mbox{A B}` 宽 17.91 pt，去掉空格后宽 14.58 pt。
 
 ## 跨仓库核对
 
+原生和 WASM 的锁文件仍指向 crates.io 的 HelixTeX 0.1.0。这个版本只公开公式解析接口。
+[兼容模块](../../crates/helixlang-syntax/src/tex/compat.rs)用它读公式，片段部分逐字复制 HelixTeX 的 `src/fragment.rs`。
+0.1.0 只能从错误消息取得字节位置，解析后也只能统计顶层公式节点。排版包会检查整棵节点树并累计工作量。
+新版直接给出结构化诊断和公式展开后的工作量，超限的片段可以在语法阶段拒绝。
+例如 `α+x\\y` 中的换行命令从字节 4 开始。0.1.0 没有给这个错误标位置，兼容模块只能指到公式开头。
+新版保留换行命令的区间，放进中文图注和嵌套文字盒后仍能定位到第一个反斜杠。
+
 两个仓库放在同一级。从 HelixLang 根目录运行下列命令，`--config` 只对本次调用生效。
+`helixtex_next` 让语法包直接使用本地 HelixTeX 的片段接口。省略该标记时仍会编译兼容模块。
 用 `cargo tree` 检查解析包的路径，`--locked` 保证不会改写锁文件。
 
 ```console
 $ (cd ../helixtex && cargo test --locked)
+$ cmp ../helixtex/src/fragment.rs crates/helixlang-syntax/src/tex/compat/fragment.rs
 $ local_tex="paths=['$(realpath ../helixtex)']"
-$ cargo --config "$local_tex" tree --locked -p helixlang-engine | grep helixtex
-$ cargo --config "$local_tex" test --locked --workspace
-$ cargo --config "$local_tex" test --locked --test writers latex:: -- --ignored
-$ cargo --config "$local_tex" build --locked --release --target wasm32-unknown-unknown --target-dir target --manifest-path skills/helixlang/maintain/wasm/Cargo.toml
-$ node skills/helixlang/maintain/verify_golden.mjs --wasm target/wasm32-unknown-unknown/release/hxswasm.wasm
+$ cargo --config "$local_tex" tree --locked -p helixlang-syntax | grep helixtex
+$ (export RUSTFLAGS="--cfg helixtex_next" RUSTDOCFLAGS="--cfg helixtex_next"
+   cargo clippy --config "$local_tex" --locked --workspace --all-targets -- -D warnings &&
+   cargo --config "$local_tex" test --locked --workspace &&
+   cargo --config "$local_tex" test --locked --test writers latex:: -- --ignored &&
+   cargo --config "$local_tex" build --locked --release --target wasm32-unknown-unknown --target-dir target --manifest-path skills/helixlang/maintain/wasm/Cargo.toml &&
+   node skills/helixlang/maintain/verify_golden.mjs --wasm target/wasm32-unknown-unknown/release/hxswasm.wasm)
 $ cargo test --locked --workspace
 ```
 
@@ -163,4 +200,5 @@ $ cargo test --locked --workspace
 [跨仓库测试](../../tests/writers/latex.rs)用公开入口检查尺寸、字面、诊断和输出，联测时显式执行。
 原生与 WASM 还可用上面的图稿对照完整 SVG。把列格式中的 `r` 换成 `p` 后，两端应在同一个字节位置报告列格式错误。
 发布后按[更新 HelixTeX](../maintenance/README.md#更新-helixtex)同步原生与 WASM 的依赖，
-去掉这组测试的 `#[ignore]`，再将生效的规则和图例写入规范。
+删除 `src/tex/compat.rs` 和 `src/tex/compat/`，在语法包的 `src/tex.rs` 直接导出 `helixtex::fragment`，
+删除 `helixtex_next` 条件和清单中的对应配置。去掉跨仓库测试的 `#[ignore]`，再将生效的规则和图例写入规范。

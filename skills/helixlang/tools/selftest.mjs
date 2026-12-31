@@ -75,6 +75,14 @@ say(pure.ok && !pure.has_drawing && pure.result?.type === 'int' && pure.result.t
 const cloud = compiler.compile("draw chart([0,0],[150,90]) | scatter(x=[1,2,3],y=[2,3,1],raster=2); draw text([0,110],'Sites');");
 say(cloud.ok && cloud.svg.includes('data:image/png;base64,') && cloud.svg.includes('Sites'),
   'Embedded scatter images retain vector labels');
+const display = compiler.compile(String.raw`draw math([1.5,2],q(\sum_i a_i),rotate=22);`);
+const delimited = compiler.compile(String.raw`draw latex([1.5,2],q(\[\sum_i a_i\]),rotate=22);`);
+say(display.ok && delimited.ok && display.svg === delimited.svg,
+  'The same display formula with implicit and explicit delimiters');
+const invalid = String.raw`draw latex([0,0],q(面积 $x+\bad$));`;
+const error = compiler.compile(invalid);
+say(!error.ok && error.diagnostics[0]?.col === invalid.indexOf('\\bad') + 1,
+  'Locate an unknown math command inside a caption');
 const heads = compiler.compile('tip("Stealth", angle=60, side=@n) as @head; draw line([0,0],[80,0], arrow=@head | with(at="both"));',
   { vars: { n: 10 } });
 const both = compiler.compile('draw line([0,0],[80,0], arrow=tip("Stealth", at="both", angle=60, side=10));');
@@ -115,7 +123,7 @@ for (const [, name, expr] of guide.matchAll(/^\| `(\w+)` \| `([a-z]+\([^`]*)` \|
   }
   constructors.add(name);
 }
-say(constructors.size === 27, 'All drawing constructors in references/syntax.md');
+say(constructors.size === 28 && constructors.has('latex'), 'All drawing constructors in references/syntax.md');
 
 const files = readdirSync(TPL).filter((f) => f.endsWith('.hxs')).sort();
 const index = JSON.parse(readFileSync(join(TPL, 'index.json'), 'utf8')).templates;
