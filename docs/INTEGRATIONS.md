@@ -1213,6 +1213,10 @@ $ python3 tools/svg2pdf.py out/outlined.svg --engine krilla -o out/preview-krill
 点图下的「画廊」打开对应的卡片，点「在线编译」把图稿和所用的表格一起带进[编辑器](https://wang-q.github.io/helixlang/#play)。
 在画廊中，点卡片上的小节标题可阅读手册说明，点筛选栏左侧带上箭头的篇名可回到主题列表。
 
+切换到[图稿集](https://wang-q.github.io/helixlang/#gallery/examples)可以按标签找完整图稿。
+例如同时选中 `biology` 和 `depth`，再输入 `DNA`，就能找到双螺旋。点预览打开图稿，查看源码或下载 HXS、SVG、PDF、PNG。
+有配表时，下载「图稿包 ZIP」可以一并取得图稿用到的 TSV。
+
 手册和画廊在图例接近可见区域时，用浏览器里的 WebAssembly 编译器绘图。
 首次查看插图或打开编辑器时需要加载编译器，浏览目录和搜索无需加载。切换到编辑器后可以继续修改图稿。
 
@@ -1224,7 +1228,7 @@ $ python3 tools/svg2pdf.py out/outlined.svg --engine krilla -o out/preview-krill
 
 编译失败时，点诊断可以跳到出错的行和列。若已有预览，页面提示「这一版没通过，图停在上一版」。
 「复制」和「下载」都取上一次成功生成的 SVG，不含返回值或源码追踪属性。下载的文件名为 `figure.svg`。
-右上角的按钮切换深浅主题。浅色主题会调整预览的配色，复制或下载的 SVG 保留图稿的原色。
+右上角的按钮切换深浅主题。浅色主题会调整手册图例的预览配色。图稿集的预览以及复制或下载的 SVG 保留图稿的原色。
 
 ### 带表格的图稿
 
@@ -1268,6 +1272,8 @@ $ hxs rain.hxs --data rain.tsv -o rain.svg
 | [在线编译](https://wang-q.github.io/helixlang/#play) | `#play` | 编辑 `.hxs`，查看图形、返回值和诊断 |
 | [带表格的图稿](https://wang-q.github.io/helixlang/#play/bar-04) | `#play/bar-04` | 在编辑器中载入双城降雨图和数据 |
 | [画廊](https://wang-q.github.io/helixlang/#gallery) | `#gallery` | 从坐标页开始，对照图形和源码 |
+| [图稿集](https://wang-q.github.io/helixlang/#gallery/examples) | `#gallery/examples` | 搜索标题、说明或标签，按多个标签筛选 |
+| [DNA 双螺旋](https://wang-q.github.io/helixlang/#gallery/examples/dna-double-helix) | `#gallery/examples/dna-double-helix` | 查看成图和源码，下载图稿或[在线修改](https://wang-q.github.io/helixlang/#play/dna-double-helix) |
 | [柱状图](https://wang-q.github.io/helixlang/#gallery/bar) | `#gallery/bar` | 柱状图与条形图这一篇的图例 |
 | [全部图例](https://wang-q.github.io/helixlang/#gallery/all) | `#gallery/all` | 按手册中的篇目次序排列所有卡片 |
 | [双城降雨图](https://wang-q.github.io/helixlang/#gallery/bar/bar-04) | `#gallery/bar/bar-04` | 在柱状图中框出对应的卡片 |
@@ -1276,7 +1282,7 @@ $ hxs rain.hxs --data rain.tsv -o rain.svg
 
 旧的 `gallery/` 地址会自动跳到站点首页，保留原来的片段。没有片段时打开在线编译。
 `#<文章名>` 和 `#<文章名>/<图号>` 也能打开对应的画廊页和卡片。
-图例来自[规范分册](spec/README.md)、[图形指南](charts/README.md)和[数据分析案例](topics/README.md)。
+手册图例来自[规范分册](spec/README.md)、[图形指南](charts/README.md)和[数据分析案例](topics/README.md)。
 图号的编排见[更新页面和画廊](maintenance/figures.md#更新页面和画廊)，本机预览站点见[构建与核对](maintenance/gallery.md#构建与核对)。
 
 ## 离线作图工具

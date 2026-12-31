@@ -14,7 +14,7 @@ const file = (name) => readFileSync(join(root, name));
 const elements = {};
 const location = new URL('https://example.org/helixlang/#play');
 const window = {
-  HelixFigures: { loadModule: () => new Promise(() => {}) },
+  HelixFigures: { loadModule: () => new Promise(() => {}), clear() {} },
   addEventListener(name, fn) { this['on' + name] = fn; },
   clearTimeout, scrollY: 0, scrollTo(x, y) { this.scrollY = y; },
 };
@@ -28,13 +28,15 @@ const document = {
   addEventListener() {},
   querySelectorAll(selector) {
     if (selector === '.seg-btn') return tabs;
+    if (selector === '[id]') return [];
     assert.equal(selector, '.view');
     return tabs.map(tab => this.getElementById('view-' + tab.dataset.view));
   },
   getElementById(id) {
     return elements[id] ??= {
       addEventListener: window.addEventListener, style: {}, classList: { remove() {}, toggle() {} },
-      getAttribute() { return id; }, querySelectorAll() { return []; },
+      getAttribute() { return id; }, querySelectorAll() { return []; }, querySelector() { return null; },
+      setAttribute(name, value) { this[name] = value; }, value: '',
       getBoundingClientRect() { return { height: 0 }; }, selectionStart: 0,
     };
   },
@@ -57,7 +59,9 @@ const version = createHash('sha256').update(compiler).digest('hex').slice(0, 16)
 const home = file('../index.html');
 assert.ok(home.includes('shell.mjs?v=' + version));
 assert.ok(home.includes('gallery/illustrations.js?v=' + version));
-assert.ok(home.includes('id="gallery-n">' + window.HELIX_DATA.total + '</span>'));
+const standalone = window.HELIX_DATA.examples.length;
+const total = window.HELIX_DATA.total + standalone;
+assert.ok(home.includes('id="gallery-n">' + total + '</span>'));
 assert.ok(file('illustrations.js').includes('hxswasm.wasm?v=' + version));
 const module = await WebAssembly.compile(compiler);
 const self = {};
@@ -692,6 +696,17 @@ for (const page of window.HELIX_DATA.pages) {
 assert.equal(count, window.HELIX_DATA.total);
 assert.equal(digests.size, 0);
 
+for (const fig of window.HELIX_DATA.examples) {
+  const svg = file('../examples/' + fig.id + '/' + fig.id + '.svg').toString();
+  assert.equal(draw(fig.code, fig.data).svg, svg, fig.id);
+  assert.equal(draw(fig.code, fig.data, true).plain_svg, svg, fig.id);
+}
+const dna = window.HELIX_DATA.examples.find(fig => fig.id === 'dna-double-helix');
+await visit('#play/' + dna.id);
+assert.equal(elements.src.value, dna.code);
+assert.equal(elements.from.href, '#gallery/examples/' + dna.id);
+assert.equal(elements.explain.href, '#manual/' + dna.section);
+
 const pipeLabel = window.HELIX_DATA.pages.flatMap((page) => page.figs).find((fig) => fig.label === 'pipe-label');
 const symbols = window.HELIX_DATA.pages.flatMap(page => page.figs).find(fig => fig.label === 'standard-marks');
 assert.ok(symbols.stmts.includes('import'));
@@ -781,4 +796,43 @@ for (const list of ['cmp-list', 'sz-list']) {
   }
 }
 assert.deepEqual(links.sort(), downloads);
-console.log('Verified the editor, ' + count + ' traced figures and all comparison samples.');
+
+// A second example shares one tag, but has no accompanying lesson.
+window.HELIX_DATA.examples.push({
+  id: 'test-curve', title: 'Test <curve>', tags: ['depth'], description: 'Test diagram', code: 'draw circle([0,0],1);',
+});
+await visit('#gallery/examples');
+assert.ok(elements.notice.hidden, elements.notice.textContent);
+assert.match(elements.list.innerHTML, /#gallery\/examples\/dna-double-helix/);
+assert.match(elements.list.innerHTML, /Test &lt;curve&gt;/);
+const filter = tag => elements['example-tags'].onclick({ target: { dataset: { tag } } });
+filter('depth');
+assert.match(elements.list.innerHTML, /test-curve/);
+filter('biology');
+assert.doesNotMatch(elements.list.innerHTML, /test-curve/);
+assert.match(elements.list.innerHTML, /dna-double-helix/);
+filter('');
+elements['example-query'].value = '  TEST DIAGRAM ';
+elements['example-query'].oninput();
+assert.doesNotMatch(elements.list.innerHTML, /dna-double-helix/);
+assert.match(elements.list.innerHTML, /test-curve/);
+await visit('#gallery/examples/missing-drawing');
+assert.equal(elements['example-search'].hidden, true);
+assert.match(elements.counter.textContent, /missing-drawing/);
+assert.match(elements.list.innerHTML, /href="#gallery\/examples"/);
+await visit('#gallery/examples/test-curve');
+assert.doesNotMatch(elements.list.innerHTML, /#manual\//);
+await visit('#gallery/examples');
+assert.equal(elements['example-search'].hidden, false);
+assert.match(elements.list.innerHTML, /test-curve/);
+assert.doesNotMatch(elements.list.innerHTML, /dna-double-helix/);
+await visit('#gallery/examples/' + dna.id);
+assert.ok(elements.notice.hidden, elements.notice.textContent);
+assert.match(elements.list.innerHTML, /#play\/dna-double-helix/);
+assert.match(elements.list.innerHTML, /dna-double-helix\.pdf/);
+await visit('#play/test-curve');
+assert.equal(elements.explain.hidden, true);
+await visit('#play/bar-04');
+assert.equal(elements.explain.hidden, false);
+console.log('Verified the editor and all comparison samples. Traced handbook figures: ' + count +
+  '. Standalone drawings: ' + standalone + '.');

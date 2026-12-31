@@ -56,6 +56,15 @@ def chapters(directory):
     return ordered
 
 
+def tutorial_source(chapter):
+    """A tutorial can link to the single published copy in the examples collection."""
+    sibling = chapter.with_suffix(".hxs")
+    shared = chapter.parent.parent / "examples" / chapter.stem / sibling.name
+    if sibling.is_file() == shared.is_file():
+        raise ValueError(f"Expected exactly one drawing for {chapter}")
+    return shared if shared.is_file() else sibling
+
+
 def validate_links(docs, manual):
     """Require unique headings in the reader and check links in all Markdown."""
     fragments = {}

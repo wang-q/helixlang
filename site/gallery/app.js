@@ -7,11 +7,17 @@
   var topicsEl = document.getElementById("topics");
   var filtersEl = document.getElementById("filters");
   var counterEl = document.getElementById("counter");
+  var queryEl = document.getElementById("example-query");
+  var tagsEl = document.getElementById("example-tags");
+  var selected = new Set();
 
   if (!DATA || !DATA.pages) {
     listEl.innerHTML = '<p class="empty">Missing data.js. Build the site with <code>python tools/pages.py</code>.</p>';
     return;
   }
+
+  document.getElementById("examples-link").textContent = "图稿集 " + DATA.examples.length;
+  document.getElementById("handbook-link").textContent = "手册图例 " + DATA.total;
 
   // Keep the published landing page independent of the handbook's reading order.
   var firstTopic = "coordinates";
@@ -27,6 +33,7 @@
     return String(s)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
+      .replace(/"/g, "&quot;")
       .replace(/>/g, "&gt;");
   }
 
@@ -48,8 +55,8 @@
       var a = attrs.replace(/\s(?:width|height)="[^"]*"/g, "");
       return '<svg' + a + ' preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">';
     });
-    // 浅色主题下把颜色换一套（形状不动），见 theme.js
-    return window.HelixTheme ? window.HelixTheme.colorize(s) : s;
+    // Standalone drawings keep their original palette in both themes.
+    return window.HelixTheme && state.slug !== "examples" ? window.HelixTheme.colorize(s) : s;
   }
 
   function allFigs() {
@@ -253,20 +260,48 @@
 
   /* ---------- render ---------- */
 
+  function examplePath(fig) {
+    return "examples/" + fig.id + "/" + fig.id;
+  }
+
+  function exampleSummary(fig) {
+    return "<h2>" + esc(fig.title) + "</h2><p>" + esc(fig.description) + "</p>" +
+      '<span class="example-keywords">' + fig.tags.map(esc).join(" · ") + "</span>";
+  }
+
+  function exampleInfo(fig) {
+    var credits = [];
+    if (fig.author) credits.push("原作者 " + esc(fig.author));
+    if (fig.reference) credits.push('<a href="' + esc(fig.reference) + '">参考图稿</a>');
+    if (fig.license) credits.push(esc(fig.license));
+    if (fig.section) credits.push('<a href="#manual/' + esc(fig.section) + '">分步讲解</a>');
+    return '<div class="example-info">' + exampleSummary(fig) +
+      '<span class="example-credits">' + credits.join(" · ") + "</span></div>";
+  }
+
+  function exampleDownloads(fig) {
+    return ["hxs", "svg", "pdf", "png", "zip"].map(function (ext) {
+      var title = ext === "zip" ? "图稿包 ZIP" : ext.toUpperCase();
+      return '<a class="section" download href="' + examplePath(fig) + "." + ext + '">' + title + "</a>";
+    }).join("");
+  }
+
   function cardHTML(fig) {
     var prefix = "s" + ++seq;
     var code = window.HelixHL ? window.HelixHL.highlight(fig.code) : esc(fig.code);
     var lines = code.split("\n").map(function (body, i) {
       return '<span class="ln" data-l="' + (i + 1) + '">' + body + "</span>";
     });
-    var stmts = fig.stmts.filter(function (name) { return name !== "draw"; }).slice(0, 6).join(" · ");
+    var standalone = state.slug === "examples";
+    var heading = standalone ? exampleDownloads(fig) :
+      '<a class="section" href="#manual/' + encodeURI(fig.section) + '">' + esc(fig.name) + "</a>" +
+      '<span class="name">' + esc(fig.label) + "</span>" +
+      '<span class="stmts">' + esc(fig.stmts.filter(function (name) { return name !== "draw"; }).slice(0, 6).join(" · ")) + "</span>";
     return (
-      '<article class="card' + (fig.id === state.fig ? ' target' : '') +
-        '" id="' + esc(fig.id) + '" data-prefix="' + prefix + '">' +
-        '<div class="card-h">' +
-          '<a class="section" href="#manual/' + encodeURI(fig.section) + '">' + esc(fig.name) + "</a>" +
-          '<span class="name">' + esc(fig.label) + "</span>" +
-          '<span class="stmts">' + esc(stmts) + "</span>" +
+      '<article class="card' + (standalone ? " example-detail" : fig.id === state.fig ? " target" : "") +
+        '" id="' + (standalone ? "drawing-" : "") + esc(fig.id) + '" data-prefix="' + prefix + '">' +
+        (standalone ? exampleInfo(fig) : "") +
+        '<div class="card-h">' + heading +
           '<button type="button" class="trace-toggle" disabled aria-pressed="false">源码联动</button>' +
           '<a class="open" href="#play/' + esc(fig.id) + '">编辑器</a>' +
         "</div>" +
@@ -277,6 +312,56 @@
       "</article>"
     );
   }
+
+  function renderExamples() {
+    var drawings = DATA.examples;
+    var detail = drawings.find(function (f) { return f.id === state.fig; });
+    document.getElementById("example-search").hidden = !!state.fig;
+    counterEl.hidden = !!detail;
+    if (state.fig && !detail) {
+      counterEl.textContent = "找不到图稿 " + state.fig;
+      listEl.innerHTML = '<a href="#gallery/examples">返回图稿集</a>';
+      return;
+    }
+    if (detail) {
+      document.title = detail.title + " · HelixLang";
+      listEl.innerHTML = cardHTML(detail);
+      bindCards([detail]);
+      return;
+    }
+    document.title = "图稿集 · HelixLang";
+    var counts = new Map();
+    drawings.forEach(function (f) {
+      f.tags.forEach(function (tag) { counts.set(tag, (counts.get(tag) || 0) + 1); });
+    });
+    tagsEl.innerHTML = '<button type="button" class="chip" data-tag="" aria-pressed="' + !selected.size + '">全部标签</button>' +
+      Array.from(counts.keys()).sort().map(function (tag) {
+        return '<button type="button" class="chip" data-tag="' + esc(tag) + '" aria-pressed="' +
+          selected.has(tag) + '">' + esc(tag) + " " + counts.get(tag) + "</button>";
+      }).join("");
+    var query = queryEl.value.trim().toLowerCase();
+    var tags = Array.from(selected);
+    var matches = drawings.filter(function (f) {
+      return tags.every(function (tag) { return f.tags.includes(tag); }) &&
+        [f.id, f.title, f.description].concat(f.tags).join(" ").toLowerCase().includes(query);
+    });
+    counterEl.textContent = "显示 " + matches.length + " / " + drawings.length + " 幅图稿";
+    listEl.innerHTML = matches.length ? '<div class="example-grid">' + matches.map(function (f) {
+      return '<a class="example-tile" href="#gallery/examples/' + f.id + '">' +
+        '<img loading="lazy" alt="" src="' + examplePath(f) + '.png">' +
+        '<div class="example-info">' + exampleSummary(f) + '</div></a>';
+    }).join("") + "</div>" : '<p class="empty">没有匹配的图稿。请更换关键词或减少标签。</p>';
+  }
+
+  queryEl.addEventListener("input", renderExamples);
+  tagsEl.addEventListener("click", function (event) {
+    var tag = event.target.dataset.tag;
+    if (tag === undefined) return;
+    if (!tag) selected.clear();
+    else if (!selected.delete(tag)) selected.add(tag);
+    renderExamples();
+    tagsEl.querySelector('[data-tag="' + tag + '"]')?.focus({ preventScroll: true });
+  });
 
   function renderTabs() {
     var items = [{ slug: "all", title: "全部", n: allFigs().length }].concat(
@@ -351,24 +436,29 @@
     });
   }
 
+  function bindCards(figs) {
+    Array.prototype.forEach.call(listEl.querySelectorAll(".card"), function (card, i) {
+      card._figure = figs[i];
+      bindHover(card);
+    });
+    audit();
+  }
+
   function renderCards() {
     window.HelixFigures.clear(listEl);
+    if (state.slug === "examples") return renderExamples();
     var figs = visibleFigs();
     if (!figs.length) {
       listEl.innerHTML = '<p class="empty">这一组没有匹配的图。</p>';
     } else {
       listEl.innerHTML = figs.map(cardHTML).join("");
-      Array.prototype.forEach.call(listEl.querySelectorAll(".card"), function (card, i) {
-        card._figure = figs[i];
-        bindHover(card);
-      });
+      bindCards(figs);
     }
     var page = state.slug === "all" ? "全部主题" : titleOf(state.slug);
     topicsEl.textContent = "↑ " + page;
     counterEl.textContent =
       "显示 " + figs.length + " / " + allFigs().length + " 组 · " + page +
       (state.stmt ? " · 语句 " + state.stmt : "");
-    audit();
   }
 
   // Acceptance check for the id-prefix step: no duplicate ids may survive.
@@ -390,6 +480,22 @@
 
   function sync(s, resume) {
     if (resume && rendered) return;
+    var examples = s.slug === "examples";
+    counterEl.hidden = false;
+    tabsEl.hidden = examples;
+    document.getElementById("guide-intro").hidden = examples;
+    document.getElementById("guide-filters").hidden = examples;
+    document.getElementById("example-search").hidden = !examples;
+    document.getElementById("examples-link").setAttribute("aria-current", examples ? "page" : "false");
+    document.getElementById("handbook-link").setAttribute("aria-current", examples ? "false" : "page");
+    if (examples) {
+      state.slug = s.slug;
+      state.fig = s.fig;
+      rendered = true;
+      renderCards();
+      window.scrollTo(0, 0);
+      return;
+    }
     // Old chapter-only links open at the first example of the merged section.
     var figId = s.fig;
     if (!figId && !figsOf(s.slug).length) {

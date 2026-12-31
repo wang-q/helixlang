@@ -47,6 +47,23 @@ for (const hash of ["#gallery/paths/paths-47", "#paths/paths-47"]) {
   assert.equal(route(hash).fig, "paths-47");
 }
 const galleryLinks = new Set(["#gallery/all", ...views.map(view => "#" + view)]);
+galleryLinks.add("#gallery/examples");
+for (const {id, code, section} of window.HELIX_DATA.examples) {
+  assert.ok(!figures.has(id));
+  const base = "examples/" + id + "/" + id;
+  assert.equal(read(base + ".hxs"), code);
+  for (const ext of [".png", ".toml", ".svg", ".pdf", ".zip"]) {
+    assert.ok(existsSync(join(root, base + ext)), base + ext);
+  }
+  if (section) {
+    assert.ok(chapters.has(section), section);
+    for (const ext of [".png", ".hxs"]) {
+      assert.deepEqual(readFileSync(join(root, base + ext)), readFileSync(join(root, "tutorials", id + ext)));
+    }
+  }
+  galleryLinks.add("#play/" + id);
+  galleryLinks.add("#gallery/examples/" + id);
+}
 for (const {id, slug} of catalog) {
   galleryLinks.add("#play/" + id);
   galleryLinks.add("#gallery/" + slug);
@@ -64,6 +81,9 @@ const file = "charts/bar.md";
 const preview = readFileSync(join(root, "tutorials/nwr-common.png"));
 assert.deepEqual(reference["tutorials/nwr-common.md"].preview,
                  [preview.readUInt32BE(16), preview.readUInt32BE(20)]);
+const dna = readFileSync(join(root, "examples/dna-double-helix/dna-double-helix.png"));
+assert.deepEqual(reference["tutorials/dna-double-helix.md"].preview,
+                 [dna.readUInt32BE(16), dna.readUInt32BE(20)]);
 const target = "#manual/charts/bar.md#比较同一个月的两项读数";
 assert.equal(manualLink(chapters, file, "#比较同一个月的两项读数"), target);
 assert.equal(manualLink(chapters, file, "../spec/data.md"), "#manual/spec/data.md");

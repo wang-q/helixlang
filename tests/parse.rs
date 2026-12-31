@@ -57,18 +57,24 @@ fn parses_every_figure_and_tutorial_source() {
 
 #[test]
 fn tutorial_examples_compile_and_excerpts_match_the_drawings() {
-    let mut paths = Vec::new();
-    collect_hxs(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/tutorials"),
-        &mut paths,
-    );
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs");
     let mut lessons = 0;
-    for path in paths {
-        let doc = path.with_extension("md");
+    for entry in std::fs::read_dir(docs.join("tutorials")).unwrap() {
+        let doc = entry.unwrap().path();
+        if doc.extension().is_none_or(|ext| ext != "md") || doc.ends_with("README.md") {
+            continue;
+        }
         let text = std::fs::read_to_string(&doc).unwrap();
         // The data import tutorial only shows shell commands.
         if !text.contains("```hxs") {
             continue;
+        }
+        let mut path = doc.with_extension("hxs");
+        if !path.is_file() {
+            path = docs
+                .join("examples")
+                .join(doc.file_stem().unwrap())
+                .join(path.file_name().unwrap());
         }
         let source = std::fs::read_to_string(&path).unwrap();
         let mut standalone = 0;

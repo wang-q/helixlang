@@ -63,6 +63,7 @@
   var hoverLine = 0;
   var currentData = null;
   var currentId = "";
+  var standalone = false;
 
   /* ---------- small helpers ---------- */
 
@@ -181,8 +182,8 @@
     s = s.replace(/\b(xlink:)?href="#([^"]+)"/g, function (m, xl, id) {
       return (xl || "") + 'href="#' + prefix + "-" + id + '"';
     });
-    // 浅色主题下把颜色换一套（形状不动），见 theme.js
-    return window.HelixTheme ? window.HelixTheme.colorize(s) : s;
+    // Match the original colors of the standalone drawing in the gallery.
+    return window.HelixTheme && !standalone ? window.HelixTheme.colorize(s) : s;
   }
 
   /* ---------- the wasm boundary ---------- */
@@ -458,6 +459,8 @@
   /* ---------- 从画廊带过来的代码 ---------- */
 
   function figureById(id) {
+    var example = window.HELIX_DATA.examples.find(function (item) { return item.id === id; });
+    if (example) return { fig: example, slug: "examples", title: example.title };
     var pages = (window.HELIX_DATA && window.HELIX_DATA.pages) || [];
     for (var i = 0; i < pages.length; i++) {
       var figs = pages[i].figs || [];
@@ -472,12 +475,14 @@
 
   function showFrom(found) {
     currentId = found ? found.fig.id : "";
+    standalone = !!found && found.slug === "examples";
     $("origin").hidden = !found;
     if (!found) return;
-    fromEl.textContent = "画廊 · " + found.fig.label;
+    fromEl.textContent = standalone ? "图稿集 · " + found.title : "画廊 · " + found.fig.label;
     fromEl.href = "#gallery/" + found.slug + "/" + currentId;
-    fromEl.title = found.title + " · " + found.fig.name;
-    $("explain").href = "#manual/" + found.fig.section;
+    fromEl.title = standalone ? found.title : found.title + " · " + found.fig.name;
+    $("explain").hidden = !found.fig.section;
+    if (found.fig.section) $("explain").href = "#manual/" + found.fig.section;
   }
 
   function loadFigure(id) {

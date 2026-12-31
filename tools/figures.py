@@ -122,14 +122,21 @@ def hxs_binary() -> Path | None:
     return None
 
 
+def example_tables(source: Path) -> list[Path]:
+    """A gallery bundle keeps all its input tables beside its metadata and source."""
+    if source.absolute().parent.name == source.stem and source.with_suffix(".toml").is_file():
+        return sorted(source.parent.glob("*.tsv"))
+    return []
+
+
 def compile_hxs(path: Path, table: Path | None = None) -> str:
-    """Run the local compiler with the same optional table as the browser."""
+    """Run the local compiler with the same tables as the browser."""
     binary = hxs_binary()
     if binary is None:
         raise SystemExit("Missing hxs executable. Run cargo build first.")
     command = [binary, path, "--stdout"]
-    if table is not None:
-        command.extend(["--data", table])
+    for data in [table] if table is not None else example_tables(path):
+        command.extend(["--data", data])
     done = subprocess.run(command, capture_output=True, encoding="utf-8")
     if done.returncode != 0:
         raise SystemExit(f"{path}: {done.stdout}{done.stderr}")

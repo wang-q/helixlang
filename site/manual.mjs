@@ -15,7 +15,7 @@ export function manualLink(chapters, file, href) {
   if (url.href.startsWith(docs)) {
     const path = decodeURIComponent(url.href.split("#")[0].slice(docs.length));
     if (chapters.has(path)) return "#manual/" + path + decodeURIComponent(url.hash);
-    if (/\.(png|tsv|hxs)$/.test(path)) return "./" + path;
+    if (/\.(png|tsv|hxs|toml)$/.test(path)) return "./" + path;
   }
   if (url.pathname.endsWith("/")) return url.href.replace("/helixlang/blob/main/", "/helixlang/tree/main/");
   return url.href;

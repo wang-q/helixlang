@@ -7,12 +7,13 @@ import shutil
 import struct
 import subprocess
 import tempfile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import gallery
 import math_notices
 import package_wasm
-from figures import ILLUSTRATED, example_blocks, goldens
-from handbook import ROOT, chapters, validate_links
+from figures import ILLUSTRATED, example_blocks, example_tables, goldens
+from handbook import ROOT, chapters, tutorial_source, validate_links
 
 
 PAGES = ROOT / "target/pages"
@@ -23,6 +24,7 @@ def indexes(docs, pages, golden=ROOT / "tests/golden/topics.tsv"):
     files = {}
     for topic, paths in [
         ("教程", chapters(docs / "tutorials")),
+        ("图稿集", [docs / "examples/README.md"]),
         ("语言与函数", [docs / "HELIXLANG.md", docs / "FUNCTIONS.md"]),
         ("规范分册", chapters(docs / "spec")),
         ("图形与画法", chapters(docs / "charts")),
@@ -74,12 +76,39 @@ def indexes(docs, pages, golden=ROOT / "tests/golden/topics.tsv"):
         chapter = dict(topic=topic, text=text)
         if path.parent.name == "tutorials" and path.name != "README.md":
             # The same-stem PNG precedes every section. Reserve its space on deep links.
-            with path.with_suffix(".png").open("rb") as preview:
+            with tutorial_source(path).with_suffix(".png").open("rb") as preview:
                 chapter["preview"] = struct.unpack_from(">II", preview.read(24), 16)
         reference[file] = chapter
     if figures:
         raise ValueError(f"Missing handbook figures: {list(figures)}")
     return catalog, reference
+
+
+def export_drawings(dest, drawings):
+    """Build downloads from the exact sources published with the site."""
+    build = subprocess.check_output(
+        ["cargo", "build", "--locked", "--bin", "hxs", "--message-format=json"], cwd=ROOT,
+    )
+    binary, = (msg["executable"] for msg in map(json.loads, build.splitlines())
+               if msg.get("executable") and msg["target"]["name"] == "hxs")
+    for item in drawings:
+        folder = dest / "examples" / item["id"]
+        base = folder / item["id"]
+        source = base.with_suffix(".hxs")
+        command = [binary, source]
+        for table in example_tables(source):
+            command.extend(["--data", table])
+        with ZipFile(base.with_suffix(".zip"), "w", compression=ZIP_DEFLATED) as bundle:
+            for path in sorted(folder.iterdir()):
+                if path.is_file() and path.suffix != ".zip":
+                    bundle.write(path, path.relative_to(folder.parent))
+            bundle.write(ROOT / "LICENSE", item["id"] + "/LICENSE")
+        for ext in (".svg", ".pdf"):
+            subprocess.run([*command, "-o", base.with_suffix(ext)], cwd=ROOT, check=True)
+        # Preserve published tutorial download URLs without duplicating tracked files.
+        if "section" in item:
+            for ext in (".hxs", ".png"):
+                shutil.copyfile(base.with_suffix(ext), (dest / item["section"]).with_suffix(ext))
 
 
 def build_site(dest):
@@ -97,13 +126,15 @@ def build_site(dest):
     if problems or not total:
         raise ValueError("\n".join(problems) or "No gallery examples found")
     catalog, reference = indexes(dest, pages)
-    gallery.write_js(pages, total, dest / "gallery/data.js")
+    drawings = gallery.examples(dest, pages)
+    export_drawings(dest, drawings)
+    gallery.write_js(pages, total, drawings, dest / "gallery/data.js")
     home = dest / "index.html"
-    home.write_bytes(home.read_bytes().replace(b"__FIGURE_COUNT__", str(total).encode()))
+    home.write_bytes(home.read_bytes().replace(b"__FIGURE_COUNT__", str(total + len(drawings)).encode()))
     for filename, data in [("catalog.json", catalog), ("reference.json", reference)]:
         body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         (dest / filename).write_bytes(body.encode("utf-8"))
-    print(f"Indexed {len(reference)} chapters and {total} examples in {len(pages)} gallery topics.")
+    print(f"Indexed {len(reference)} chapters and {total} handbook figures. Standalone drawings: {len(drawings)}.")
 
 
 def main():

@@ -1,11 +1,11 @@
 # DNA 双螺旋的前后遮挡
 
-[教程目录](README.md) · [完整图稿](dna-double-helix.hxs)
+[教程目录](README.md) · [完整图稿](../examples/dna-double-helix/dna-double-helix.hxs) · [图稿集](https://wang-q.github.io/helixlang/#gallery/examples/dna-double-helix) · [在线编辑](https://wang-q.github.io/helixlang/#play/dna-double-helix)
 
 从左端的 3′ 沿蓝绿色骨架向右看。第一次相交时，它盖住紫色骨架。第二次相交时，
 紫色骨架从它前面经过。两条骨架共交叉六次，连接它们的彩色短线表示 31 对碱基。
 
-![蓝绿色与紫色骨架交替从前方经过。上方相邻的两个花括号左窄右宽，分别标出小沟和大沟。下方括号对准蓝绿色骨架的相邻波谷，括住 10 对碱基](dna-double-helix.png)
+![蓝绿色与紫色骨架交替从前方经过。上方相邻的两个花括号左窄右宽，分别标出小沟和大沟。下方括号对准蓝绿色骨架的相邻波谷，括住 10 对碱基](../examples/dna-double-helix/dna-double-helix.png)
 
 同一条骨架上，深色段在前，浅色段在后。最左边的一对碱基与图例左列对应，
 上半段是橙红色的 A，下半段是黄色的 T。第二对仍是 A 和 T，上下位置互换。

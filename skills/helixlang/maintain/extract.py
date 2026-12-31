@@ -7,7 +7,7 @@ what makes it self-contained — everything the skill reads is copied in here:
 - `templates/NN-*.hxs` + `.svg`: selected short drawings from
   `docs/spec/`, `docs/charts/` and `docs/topics/`, with the golden SVG locked by
   `tests/topics.rs` (`tools/selftest.mjs` compares against it);
-- `templates/full-*.hxs`: the whole `docs/tutorials/*.hxs` figures;
+- `templates/full-*.hxs`: the complete drawings linked by the tutorials;
 - `templates/ex-*.hxs`: the local example figures (`--examples`), by category;
 - `references/keys.md`, `references/palette.md`: generated from
   `docs/HELIXLANG.md` §2.3 and `crates/helixlang-geometry/src/palette.rs`, so they cannot invent a key;
@@ -360,6 +360,7 @@ def main():
     sys.path.insert(0, str(src / "tools"))
     from figures import compile_example, example_blocks, figure_table, goldens
     from gallery import statements_of
+    from handbook import tutorial_source
 
     baselines = goldens(src / "tests/golden/topics.tsv")
 
@@ -418,11 +419,13 @@ def main():
             }
         )
 
-    tut = sorted((src / "docs/tutorials").glob("*.hxs"))
-    for path in tut:
+    tut = sorted(p for p in (src / "docs/tutorials").glob("*.md") if p.name != "README.md")
+    for chapter in tut:
+        path = tutorial_source(chapter)
+        source = path.relative_to(src).as_posix()
         body = (
-            "// 出处：docs/tutorials/%s（整份文件，逐字复制）\n"
-            "%s" % (path.name, path.read_text(encoding="utf-8"))
+            "// 出处：%s（整份文件，逐字复制）\n"
+            "%s" % (source, path.read_text(encoding="utf-8"))
         )
         if not body.endswith("\n"):
             body += "\n"
@@ -431,7 +434,7 @@ def main():
             {
                 "file": "templates/full-" + path.name,
                 "covers": "整份版面",
-                "source": "docs/tutorials/" + path.name,
+                "source": source,
                 "line": 1,
                 "lock": "tutorial",
                 "fig": path.stem,

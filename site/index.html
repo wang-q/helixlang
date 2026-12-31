@@ -68,12 +68,20 @@
   <section class="view" id="view-gallery" data-view="gallery" aria-label="画廊" hidden>
     <div class="view-head">
       <h1>画廊</h1>
-      <p>在<a href="#manual">手册</a>中搜索图名或源码。点卡片标题阅读说明，点「编辑器」载入图稿和配表。
+      <nav class="collections" aria-label="画廊内容">
+        <a href="#gallery/examples" id="examples-link">图稿集</a>
+        <a href="#gallery" id="handbook-link">手册图例</a>
+      </nav>
+      <p id="guide-intro">在<a href="#manual">手册</a>中搜索图名或源码。点卡片标题阅读说明，点「编辑器」载入图稿和配表。
          开启「源码联动」后，点图形可定位到绘制它的那一行。</p>
     </div>
 
+    <div id="example-search" hidden>
+      <input type="search" id="example-query" aria-label="搜索图稿" placeholder="搜索图名、说明或标签">
+      <div class="filters" id="example-tags" aria-label="按标签筛选，可多选"></div>
+    </div>
     <nav class="tabs" id="tabs" aria-label="按主题页浏览"></nav>
-    <div class="gbar">
+    <div class="gbar" id="guide-filters">
       <button id="topics" type="button" title="回到主题列表" aria-controls="tabs"></button>
       <div class="filters" id="filters" aria-label="按图形或指令筛选"></div>
     </div>

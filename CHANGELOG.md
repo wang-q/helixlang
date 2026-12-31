@@ -169,6 +169,9 @@
   Switching views keeps the current edit. Existing gallery links still work.
 - Draw a [DNA double helix](docs/tutorials/dna-double-helix.md) with cubic
   curves and use group depth to alternate which strand passes in front.
+- Browse the [example collection](docs/examples/README.md) by tag, edit a
+  drawing online or download its source bundle, SVG, PDF or PNG. The first
+  example shares its source and preview with the DNA double helix tutorial.
 - Use `dist:` and `stat:` in HXS for probability distributions, seeded
   samples, statistics and hypothesis tests. The [QQ and histogram example](docs/charts/quantiles.md#直方图和-qq-图共用一份样本)
   draws both panels from the same sample. Regression examples now compute

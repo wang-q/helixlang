@@ -18,6 +18,7 @@
 <p align="center">
   <a href="README.md">English</a> ·
   <a href="docs/tutorials">教程</a> ·
+  <a href="docs/examples">图稿集</a> ·
   <a href="docs/charts">图形与画法</a> ·
   <a href="docs/topics">数据分析案例</a> ·
   <a href="docs/FUNCTIONS.md">函数索引</a> ·

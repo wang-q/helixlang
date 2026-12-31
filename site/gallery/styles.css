@@ -813,6 +813,79 @@ kbd {
 
 /* ---------- gallery ---------- */
 
+#view-gallery .view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 26px;
+  padding-block: 22px 18px;
+}
+#view-gallery h1 { margin: 0; }
+.collections { display: flex; gap: 20px; }
+.collections a {
+  padding: 4px 0;
+  font-size: 15px;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.collections a:hover, .collections a[aria-current="page"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+#example-query {
+  width: min(100%, 30rem);
+  padding: 10px 14px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  font: 14px var(--sans);
+}
+#example-tags { flex-wrap: wrap; }
+.example-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+}
+.example-tile {
+  display: grid;
+  align-content: start;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-decoration: none;
+}
+.example-tile:hover, .example-tile:focus-visible { border-color: var(--accent); }
+.example-tile img {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: contain;
+  background: white;
+}
+@media (min-width: 860px) {
+  .example-tile:only-child {
+    grid-template-columns: minmax(0, 2fr) minmax(290px, 1fr);
+    align-items: center;
+  }
+  .example-tile:only-child img { aspect-ratio: 2.5 / 1; height: 100%; }
+}
+.example-info { padding: 16px 20px; overflow-wrap: anywhere; }
+.example-info h2 { margin: 0; font-size: 20px; font-weight: 550; }
+.example-info p { margin: 8px 0 12px; font-size: 14px; color: var(--muted); }
+.example-keywords { color: var(--accent); font: 12px/1.7 var(--mono); }
+.example-detail .example-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; }
+.example-detail .example-info p { width: 100%; margin: 0; }
+.example-credits { font-size: 13px; color: var(--muted); }
+.example-credits a { color: var(--accent); text-underline-offset: 3px; white-space: nowrap; }
+.example-detail .card-h { border-top: 1px solid var(--line); padding-inline: 20px; }
+.example-detail .card-h .open { background: var(--accent); color: var(--accent-ink); }
+.example-detail .split { display: flex; flex-direction: column-reverse; }
+.example-detail .fig { background: white; height: clamp(150px, min(38vw, 55vh), 460px); }
+.example-detail .code { border: none; border-top: 1px solid var(--line); }
+
 .gbar {
   position: sticky;
   top: var(--topbar-h);

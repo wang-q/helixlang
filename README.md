@@ -25,6 +25,7 @@
 
 <p align="center">
   <a href="docs/tutorials">Tutorials</a> ·
+  <a href="docs/examples">Examples</a> ·
   <a href="docs/charts">Chart guides</a> ·
   <a href="docs/topics">Case studies</a> ·
   <a href="docs/FUNCTIONS.md">Functions</a> ·

@@ -1,0 +1,6 @@
+title = "DNA 双螺旋"
+description = "两条骨架交替从前方经过，彩色短线表示 31 对碱基。上方两个花括号标出小沟和大沟，下方括号标出一圈的 10 对碱基。"
+tags = ["biology", "bioinformatics", "genetics", "depth", "bezier"]
+author = "Petar Veličković"
+reference = "https://diagrams.janosh.dev/dna-double-helix"
+license = "MIT"

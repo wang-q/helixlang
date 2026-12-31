@@ -1,9 +1,11 @@
-//! Check tutorial sources, previews and the geometry described in the prose.
+//! Check tutorial and gallery sources, previews and geometry.
 //! The runnable excerpts are checked separately in tests/parse.rs.
 
 use std::path::{Path, PathBuf};
 
-use helixlang::{Arrow, Cut, Face, Item, P, Paint, Place, Seg, compile, geom, svg};
+use helixlang::{
+    Arrow, Cut, Face, Item, P, Paint, Place, Seg, Vars, compile, compile_with, geom, svg,
+};
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -26,33 +28,68 @@ fn stems(extension: &str) -> Vec<PathBuf> {
     names
 }
 
-/// A tutorial without prose is a figure; a tutorial with neither is a name in a
-/// list. Every `.hxs` and every `.png` must sit next to a `.md` of the same stem.
+fn drawings() -> Vec<PathBuf> {
+    let mut sources: Vec<_> = stems("hxs")
+        .into_iter()
+        .map(|stem| dir().join(stem).with_extension("hxs"))
+        .collect();
+    let examples = dir().parent().unwrap().join("examples");
+    for entry in std::fs::read_dir(examples).unwrap() {
+        let folder = entry.unwrap().path();
+        if folder.is_dir() {
+            let source = folder
+                .join(folder.file_name().unwrap())
+                .with_extension("hxs");
+            assert!(source.is_file(), "Missing {}", source.display());
+            assert!(
+                source.with_extension("toml").is_file(),
+                "Missing metadata for {}",
+                source.display()
+            );
+            sources.push(source);
+        }
+    }
+    sources
+}
+
+// A standalone example may also supply a tutorial's source and preview.
 #[test]
-fn every_figure_has_its_prose() {
+fn every_tutorial_has_one_drawing() {
     let prose = stems("md");
     let figures = stems("hxs");
     let previews = stems("png");
-    assert!(!figures.is_empty(), "docs/tutorials/ 里一篇都没有");
+    let sources = drawings();
+    assert!(
+        prose.iter().any(|stem| stem != "README"),
+        "No tutorials found"
+    );
     for stem in &prose {
         if stem == "README" {
             continue;
         }
-        assert!(
-            figures.contains(stem),
-            "{} 有教程说明，却没有同名的 .hxs",
-            stem.display()
-        );
-        assert!(
-            previews.contains(stem),
-            "{} 有教程说明，却没有同名的 .png",
-            stem.display()
-        );
+        let matches = sources
+            .iter()
+            .filter(|path| path.file_stem() == Some(stem.as_os_str()))
+            .count();
+        assert_eq!(matches, 1, "Expected one source for {}", stem.display());
+        let text =
+            std::fs::read_to_string(dir().join(stem).with_extension("md")).unwrap();
+        let link = if figures.contains(stem) {
+            stem.display().to_string()
+        } else {
+            format!("../examples/{0}/{0}", stem.display())
+        };
+        for ext in ["hxs", "png"] {
+            assert!(
+                text.contains(&format!("]({link}.{ext})")),
+                "Missing link to {link}.{ext}"
+            );
+        }
     }
     for stem in previews {
         assert!(
-            prose.contains(&stem),
-            "{} 有预览图，却没有同名的 .md",
+            prose.contains(&stem) && figures.contains(&stem),
+            "Orphaned tutorial preview for {}",
             stem.display()
         );
     }
@@ -65,21 +102,33 @@ fn every_figure_has_its_prose() {
     }
 }
 
-/// The `.hxs` files are the only place these tutorials can rot silently: nobody
-/// compiles them in a figure batch, and the prose quotes their contents.
-#[test]
-fn every_tutorial_compiles() {
-    for stem in stems("hxs") {
-        let path = dir().join(&stem).with_extension("hxs");
-        let source = std::fs::read_to_string(&path).expect("读不了源文件");
-        if let Err(diags) = compile(&source) {
-            let message = diags
-                .iter()
-                .map(|d| d.to_string())
-                .collect::<Vec<_>>()
-                .join("\n");
-            panic!("{} 编不过：\n{message}", path.display());
+fn drawing_vars(source: &Path) -> Vars {
+    let mut vars = Vars::new();
+    if source.with_extension("toml").is_file() {
+        for entry in std::fs::read_dir(source.parent().unwrap()).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|ext| ext == "tsv") {
+                let name = path.file_stem().unwrap().to_str().unwrap();
+                let text = std::fs::read_to_string(&path).unwrap();
+                let table = helixlang::table::read_value(&text)
+                    .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+                vars.insert(name.to_owned(), table.into());
+            }
         }
+    }
+    vars
+}
+
+#[test]
+fn every_drawing_parses_with_its_own_tables() {
+    for path in drawings() {
+        let source = std::fs::read_to_string(&path).unwrap();
+        helixlang::parse::parse_with(
+            &source,
+            &drawing_vars(&path),
+            helixlang::Font::builtin(),
+        )
+        .unwrap_or_else(|errors| panic!("{}: {errors:?}", path.display()));
     }
 }
 
@@ -87,18 +136,18 @@ fn every_tutorial_compiles() {
 /// across renderers, but its canvas must still match the current source.
 #[test]
 fn every_preview_matches_its_compiled_canvas() {
-    for stem in stems("hxs") {
-        let source_path = dir().join(&stem).with_extension("hxs");
+    for source_path in drawings() {
         let source = std::fs::read_to_string(&source_path).expect("读不了源文件");
-        let figure = compile(&source).unwrap_or_else(|diags| {
-            let message = diags
-                .iter()
-                .map(|d| d.to_string())
-                .collect::<Vec<_>>()
-                .join("\n");
-            panic!("{} 编不过：\n{message}", source_path.display());
-        });
-        let preview_path = dir().join(&stem).with_extension("png");
+        let figure =
+            compile_with(&source, &drawing_vars(&source_path)).unwrap_or_else(|diags| {
+                let message = diags
+                    .iter()
+                    .map(|d| d.to_string())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                panic!("{} 编不过：\n{message}", source_path.display());
+            });
+        let preview_path = source_path.with_extension("png");
         let preview = std::fs::read(&preview_path).expect("读不了教程预览图");
         assert!(
             preview.starts_with(b"\x89PNG\r\n\x1a\n") && preview.len() >= 24,
@@ -907,9 +956,11 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
     );
 }
 
+const DNA: &str = include_str!("../docs/examples/dna-double-helix/dna-double-helix.hxs");
+
 #[test]
 fn dna_backbones_alternate_in_front_of_the_base_pairs() {
-    let fig = compile(include_str!("../docs/tutorials/dna-double-helix.hxs")).unwrap();
+    let fig = compile(DNA).unwrap();
     let mut strands = Vec::new();
     let mut rungs = Vec::new();
     for (index, item) in fig.items.iter().enumerate() {
@@ -966,10 +1017,9 @@ fn dna_backbones_alternate_in_front_of_the_base_pairs() {
 fn dna_groove_braces_share_the_purple_peak_as_the_phase_changes() {
     use geom::Seg::Cubic;
 
-    let source = include_str!("../docs/tutorials/dna-double-helix.hxs");
     for (lag, peak) in [("3/8", 467.5), ("1/4", 425.0)] {
         let fig =
-            compile(&source.replace("3/8 as @lag", &format!("{lag} as @lag"))).unwrap();
+            compile(&DNA.replace("3/8 as @lag", &format!("{lag} as @lag"))).unwrap();
         let mut spans = Vec::new();
         for item in &fig.items {
             let Some(path) = geom::resolve(item) else {
@@ -997,7 +1047,7 @@ fn dna_groove_braces_share_the_purple_peak_as_the_phase_changes() {
 fn dna_turn_bracket_aligns_with_two_troughs_and_encloses_ten_pairs() {
     use geom::Seg::{Cubic, Line};
 
-    let fig = compile(include_str!("../docs/tutorials/dna-double-helix.hxs")).unwrap();
+    let fig = compile(DNA).unwrap();
     let mut troughs = Vec::new();
     let mut centers = Vec::new();
     let mut bracket = None;

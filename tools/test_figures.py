@@ -1,8 +1,31 @@
 """Regression checks for SVG canvas metadata used by export tools."""
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import figures
+
+
+class PreviewTests(unittest.TestCase):
+    def test_only_example_bundles_load_sibling_tables(self):
+        with TemporaryDirectory() as tmp, patch.object(figures, "hxs_binary", return_value="hxs"), \
+                patch("figures.subprocess.run") as run:
+            run.return_value.returncode = 0
+            folder = Path(tmp) / "curve"
+            folder.mkdir()
+            source = folder / "curve.hxs"
+            for name in ("curve.hxs", "y.tsv", "x.tsv"):
+                (folder / name).touch()
+            figures.as_figure(source)
+            command = ["hxs", source, "--stdout"]
+            self.assertEqual(run.call_args.args[0], command)
+            source.with_suffix(".toml").touch()
+            figures.as_figure(source)
+            self.assertEqual(run.call_args.args[0], command + [
+                "--data", folder / "x.tsv", "--data", folder / "y.tsv",
+            ])
 
 
 class CanvasTests(unittest.TestCase):

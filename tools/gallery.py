@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Extract the illustrated specifications, chart guides and case studies into data.js.
+"""Extract the illustrated handbook and standalone drawings into data.js.
 
 Each guide and case study example has a figure. Specification chapters may also have
-standalone examples. Only code followed by a named figure enters the gallery.
+standalone snippets. Only code followed by a named figure enters the handbook gallery.
 tests/topics.rs checks the SVG digests and compiles the example in maintenance/figures.md
 separately. This script needs no Rust toolchain.
 
@@ -16,8 +16,9 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from figures import ILLUSTRATED, example_blocks, figure_table
+from figures import ILLUSTRATED, example_blocks, example_tables, figure_table
 from handbook import ROOT, anchor, chapters, headings, title
 
 DIRECTIVES = set("import draw each layer page".split())
@@ -116,7 +117,7 @@ def build(src):
         # topics/groups.md already owns the published groups-* links.
         if md.parent.name == "spec" and slug == "groups":
             slug = "scopes"
-        if slug == "all" or any(p["slug"] == slug for p in pages):
+        if slug in ("all", "examples") or any(p["slug"] == slug for p in pages):
             problems.append(f"Duplicate or reserved gallery slug: {md}")
             continue
         sections = list(headings(text))
@@ -162,19 +163,68 @@ def build(src):
     return pages, total, problems
 
 
-def data_js(pages, total):
+def examples(docs, pages):
+    """Use the directory name as the permanent editor ID, independent of tags."""
+    import tomllib
+
+    ids = {fig["id"] for page in pages for fig in page["figs"]}
+    slug = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+    drawings = []
+    for folder in sorted((docs / "examples").glob("*/")):
+        name = folder.name
+        if not slug.fullmatch(name) or name in ids:
+            raise ValueError(f"Invalid or duplicate example ID: {folder}")
+        base = folder / name
+        for ext in (".hxs", ".toml", ".png"):
+            if not base.with_suffix(ext).is_file():
+                raise ValueError(f"Missing example file: {base.with_suffix(ext)}")
+        meta = base.with_suffix(".toml")
+        try:
+            info = tomllib.loads(meta.read_text(encoding="utf-8"))
+        except tomllib.TOMLDecodeError as error:
+            raise ValueError(f"{meta}: {error}") from error
+        fields = {"title", "description", "author", "reference", "license"}
+        unknown = info.keys() - fields - {"tags"}
+        if unknown:
+            raise ValueError(f"{meta}: unknown fields {sorted(unknown)}")
+        for key in {"title", "description"} | (info.keys() & fields):
+            if not isinstance(info.get(key), str) or not info[key].strip():
+                raise ValueError(f"{meta}: expected text for {key}")
+        if "reference" in info:
+            url = urlsplit(info["reference"])
+            if url.scheme != "https" or not url.hostname:
+                raise ValueError(f"{meta}: expected an HTTPS reference")
+        tags = info.get("tags")
+        if (not isinstance(tags, list) or not tags
+                or not all(isinstance(t, str) and slug.fullmatch(t) for t in tags)
+                or len(set(tags)) != len(tags)):
+            raise ValueError(f"{meta}: expected distinct lowercase tags")
+        source = base.with_suffix(".hxs")
+        item = dict(info, id=name, code=source.read_text(encoding="utf-8"))
+        tutorial = docs / "tutorials" / (name + ".md")
+        if tutorial.is_file():
+            item["section"] = tutorial.relative_to(docs).as_posix()
+        tables = {p.stem: p.read_text(encoding="utf-8") for p in example_tables(source)}
+        if tables:
+            item["data"] = {"tables": tables}
+        drawings.append(item)
+    return drawings
+
+
+def data_js(pages, total, drawings):
     data = {
-        "generated": "from docs/spec, docs/charts and docs/topics",
+        "generated": "from docs/spec, docs/charts, docs/topics and docs/examples",
         "total": total,
         "pages": pages,
+        "examples": drawings,
     }
     body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return "window.HELIX_DATA = " + body + ";\n"
 
 
-def write_js(pages, total, out):
+def write_js(pages, total, drawings, out):
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    Path(out).write_bytes(data_js(pages, total).encode("utf-8"))
+    Path(out).write_bytes(data_js(pages, total, drawings).encode("utf-8"))
 
 
 def main():
@@ -205,12 +255,15 @@ def main():
         print("No gallery examples found", file=sys.stderr)
         return 1
 
+    docs = Path(args.src).resolve()
+    drawings = examples(docs.parent if docs.name == "topics" else docs, pages)
+    print(f"Standalone drawings: {len(drawings)}")
     if args.check:
         target = Path(args.out)
         if not target.is_file():
             print(f"Missing {target}", file=sys.stderr)
             return 1
-        if target.read_bytes() != data_js(pages, total).encode("utf-8"):
+        if target.read_bytes() != data_js(pages, total, drawings).encode("utf-8"):
             print(
                 f"{target} is out of date. Regenerate it with tools/gallery.py.",
                 file=sys.stderr,
@@ -219,7 +272,7 @@ def main():
         print("Gallery data is up to date.")
         return 0
 
-    write_js(pages, total, args.out)
+    write_js(pages, total, drawings, args.out)
     size = os.path.getsize(args.out)
     print(f"Wrote {args.out} ({size / 1024:.0f} KB)")
     return 0

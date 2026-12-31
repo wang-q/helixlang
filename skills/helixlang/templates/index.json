@@ -617,7 +617,7 @@
   {
    "file": "templates/full-dna-double-helix.hxs",
    "covers": "整份版面",
-   "source": "docs/tutorials/dna-double-helix.hxs",
+   "source": "docs/examples/dna-double-helix/dna-double-helix.hxs",
    "line": 1,
    "lock": "tutorial",
    "fig": "dna-double-helix",

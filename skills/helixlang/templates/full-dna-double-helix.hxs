@@ -1,4 +1,4 @@
-// 出处：docs/tutorials/dna-double-helix.hxs（整份文件，逐字复制）
+// 出处：docs/examples/dna-double-helix/dna-double-helix.hxs（整份文件，逐字复制）
 // DNA double helix. Original design by Petar Veličković.
 // CeTZ reference: https://diagrams.janosh.dev/dna-double-helix
 // Copyright (c) 2021 Janosh Riebesell (MIT, see LICENSE).

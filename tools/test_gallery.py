@@ -3,10 +3,45 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from figures import example_blocks
-from gallery import build, statements_of
+from gallery import build, examples, statements_of
 
 
 class GalleryPages(unittest.TestCase):
+    def test_standalone_examples_do_not_require_a_tutorial(self):
+        with TemporaryDirectory() as tmp:
+            docs = Path(tmp)
+            folder = docs / "examples/spiral"
+            folder.mkdir(parents=True)
+            source = folder / "spiral.hxs"
+            source.write_text("draw circle([0,0],1);\n", encoding="utf-8")
+            meta = source.with_suffix(".toml")
+            text = 'title = "Spiral"\ndescription = "A curve"\ntags = ["math", "curve"]\n'
+            meta.write_text(text, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "spiral.png"):
+                examples(docs, [])
+            source.with_suffix(".png").write_bytes(b"preview")
+            (folder / "points.tsv").write_bytes(b"x\ty\n1\t2\n")
+            item, = examples(docs, [])
+            self.assertEqual(item["id"], "spiral")
+            self.assertEqual(item["code"], source.read_text(encoding="utf-8"))
+            self.assertEqual(item["data"]["tables"], {"points": "x\ty\n1\t2\n"})
+            self.assertNotIn("section", item)
+            with self.assertRaisesRegex(ValueError, "spiral"):
+                examples(docs, [{"figs": [{"id": "spiral"}]}])
+            for bad in ('[]', '"curve"', '["math", "math"]', '["two words"]'):
+                meta.write_text(text.replace('["math", "curve"]', bad), encoding="utf-8")
+                with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "tags"):
+                    examples(docs, [])
+
+    def test_dna_uses_the_same_source_for_gallery_and_tutorial(self):
+        docs = Path(__file__).resolve().parents[1] / "docs"
+        item = next(x for x in examples(docs, []) if x["id"] == "dna-double-helix")
+        self.assertIn("biology", item["tags"])
+        self.assertIn("depth", item["tags"])
+        self.assertEqual(item["section"], "tutorials/dna-double-helix.md")
+        self.assertIn("as @bases", item["code"])
+        self.assertFalse((docs / "tutorials/dna-double-helix.hxs").exists())
+
     def test_quoted_example_does_not_become_a_gallery_card(self):
         quoted = "````text\n```hxs\nx\n```\n<!-- fig fake -->\n````\n"
         real = "```hxs\n1 + 2\n```\n<!-- fig real -->\n"
