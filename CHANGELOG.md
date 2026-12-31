@@ -25,8 +25,8 @@
   Include glyph and border overhangs in automatic bounds and SVG fragment
   viewports without shifting formula anchors.
 - Prepare layout for [explicit columns and text boxes](docs/design/21-latex-fragments.md).
-  The `array` and `\mbox` syntax requires the development HelixTeX checkout.
-  Native and WebAssembly builds still use the published parser by default.
+  The [migration plan](docs/PLAN.md#公式与图注) covers enabling `array` and
+  `\mbox` in formulas with HelixTeX 0.1.2 and checking layout across formats.
 
 - Expand [chemical notation](docs/ARCHITECTURE.md#公式与化学式) with
   the bundled mhchem 4.10 definitions. `chem("H2O")` is shorthand for
