@@ -1,7 +1,4 @@
 // One continuous leading strand and two Okazaki fragments at a right-moving fork.
-// Helix colours and geometry follow dna-double-helix.hxs (Petar Veličković's design).
-// CeTZ reference: https://diagrams.janosh.dev/dna-double-helix
-// Copyright (c) 2021 Janosh Riebesell (MIT, see LICENSE).
 page options(bbox=[[-81,-420],[1359,390]]);
 str:split("ATGCGATTACAGGCTTACGATCGGATCCTAG","") as @bases;
 [["A","T"],["T","A"],["C","G"],["G","C"]] as @partner;
