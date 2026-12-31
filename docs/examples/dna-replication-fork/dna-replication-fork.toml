@@ -1,0 +1,5 @@
+title = "DNA 复制叉"
+description = "金色的解旋酶在复制叉处分开两条亲代链。浅蓝色的 DNA 聚合酶在上方连续合成前导链，在下方分段合成滞后链。下方两个花括号各标出一个冈崎片段。"
+tags = ["biology", "genetics", "dna-replication", "depth", "bezier", "arrows"]
+author = "Qiang Wang"
+license = "MIT"

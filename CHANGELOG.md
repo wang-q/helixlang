@@ -173,6 +173,8 @@
   drawing online or download its source bundle, SVG, PDF or PNG. The first
   example shares its source and transparent preview with the DNA double helix
   tutorial. Browser PNG exports preserve the SVG background transparency.
+- Add a [DNA replication fork](docs/examples/README.md#dna-复制叉) showing
+  continuous leading-strand synthesis and two Okazaki fragments.
 - Use `dist:` and `stat:` in HXS for probability distributions, seeded
   samples, statistics and hypothesis tests. The [QQ and histogram example](docs/charts/quantiles.md#直方图和-qq-图共用一份样本)
   draws both panels from the same sample. Regression examples now compute

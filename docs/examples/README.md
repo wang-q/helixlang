@@ -16,6 +16,14 @@
 $ cargo run --locked --bin hxs -- docs/examples/dna-double-helix/dna-double-helix.hxs -o dna-double-helix.svg
 ```
 
+## DNA 复制叉
+
+![右侧的亲代双螺旋在金色的解旋酶处分开。上方的前导链连续延伸，下方的两个花括号各标出一个冈崎片段](dna-replication-fork/dna-replication-fork.png)
+
+[查看与下载](https://wang-q.github.io/helixlang/#gallery/examples/dna-replication-fork) · [完整图稿](dna-replication-fork/dna-replication-fork.hxs) · [在线编辑](https://wang-q.github.io/helixlang/#play/dna-replication-fork)
+
+灰色箭头表示复制叉向右推进。红色箭头从 5′ 端指向 3′ 端，表示新链的合成方向。上方的前导链向右连续合成，下方的滞后链分段合成，每个冈崎片段都向左延伸。
+
 ## 添加图稿
 
 在 `docs/examples/` 下每幅图建一个目录。目录名用小写英文字母、数字和连字符，作为画廊和编辑器链接中的图名。

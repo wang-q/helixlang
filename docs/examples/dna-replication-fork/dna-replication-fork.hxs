@@ -1,0 +1,180 @@
+// One continuous leading strand and two Okazaki fragments at a right-moving fork.
+// Helix colours and geometry follow dna-double-helix.hxs (Petar Veličković's design).
+// CeTZ reference: https://diagrams.janosh.dev/dna-double-helix
+// Copyright (c) 2021 Janosh Riebesell (MIT, see LICENSE).
+page options(bbox=[[-81,-420],[1359,390]]);
+str:split("ATGCGATTACAGGCTTACGATCGGATCCTAG","") as @bases;
+[["A","T"],["T","A"],["C","G"],["G","C"]] as @partner;
+[["A","#e76f51"],["T","#e9c46a"],["G","#2a9d8f"],["C","#457b9d"]] as @ink;
+"#264653" as @teal;
+"#6d597a" as @purple;
+"#ca5846" as @coral;
+q(\mathbf{3}^{\prime}) as @three;
+q(\mathbf{5}^{\prime}) as @five;
+options(face="serif",size=30,color="#62686b",anchor="center") as @label;
+options(width=1.7,stroke="#929292") as @leader;
+options(width=12,cap="round") as @backbone;
+options(style=@backbone,stroke=@coral,
+    arrow=tip("Stealth",length=34,width=32,line_width=1.5)) as @daughter;
+
+// The upper template (s = 1) runs 3' to 5' from left to right.
+// The lower template (s = -1) carries its complement at each position.
+// Repeat the colour pattern over the full length of each template.
+count(@bases) as @period;
+((s,i)=>{
+    item(@bases,@i%@period) as @base;
+    lookup(@ink,if(@s==1,@base,lookup(@partner,@base)))
+}) as @baseColor;
+
+// Use the same distance per base on the arms and along the helix axis.
+48 as @sites;
+10 as @exposed;
+17 as @dx;
+4 as @dy;
+sqrt(@dx*@dx+@dy*@dy) as @rise;
+// The two backbones are three base steps apart. Each base spans 45% of that gap.
+3 as @span;
+0.45 as @part;
+((s,i,d=0)=>[@dx*@i-@span*@dy*@d,@s*(342-@dy*@i-@span*@dx*@d)]) as @arm;
+atan2_deg(@dy,@dx) as @slope;
+
+// Match the widest projected pair in the helix to the pairs on both arms.
+932 as @duplex;
+@duplex-45 as @fork;
+10 as @perTurn;
+2 as @turns;
+@turns*@perTurn as @pairs;
+@perTurn*@rise as @pitch;
+@duplex+@pairs*@rise as @right;
+3/8 as @lag;
+0.25/@perTurn as @phase;
+@span*@rise/(2*sin(rad(180*@lag))) as @radius;
+((u,s)=>rad(360*(@u-@s))) as @angle;
+((u,s,h=0)=>[@duplex+@pitch*(@u+@h),
+    @radius*(cos(@angle(@u,@s))-rad(360*@h)*sin(@angle(@u,@s)))]) as @point;
+
+options(width=5.4) as @rung;
+// Both bends span ten base steps and meet the helix along its tangents.
+each [[1,@teal,@three,"upper",@phase,2.5,43.8],
+      [-1,@purple,@five,"lower",@phase+@lag,2,69.35]]
+        as [@s,@color,@end,@id,@p,@d,@handle] {
+    each range(0,@sites) as @i {
+        draw line(@arm(@s,@i+0.5),@arm(@s,@i+0.5,d=@part),
+            style=@rung,stroke=@baseColor(@s,@i));
+    }
+    draw line(@arm(@s,0),@arm(@s,@sites),style=@backbone,stroke=@color);
+    draw math(@arm(@s,0) | offset([-21,0]),@end,anchor="east",size=28,
+        color=mix(@color,"#ffffff",0.19));
+
+    // Keep the bases equally spaced along each bend, including beneath helicase.
+    draw curve(@arm(@s,@sites),@arm(@s,@sites+@d),@point(0,@p,h=-@handle/@pitch),@point(0,@p),
+        style=@backbone,stroke=@color,name=@id);
+    each range(0,@exposed) as @i {
+        draw group(at=on_path(@id,(@i+0.5)/@exposed),sloped=true,depth=-3) {
+            draw line([0,0],[0,-@s*@part*@span*@rise],
+                style=@rung,stroke=@baseColor(@s,@sites+@i));
+        }
+    }
+}
+
+// The intervals run from 5' to 3'. Only the newer fragment is still growing.
+[[22,0],[@sites,26]] as @fragments;
+each [[1,[[0,@sites]]],[-1,@fragments]] as [@s,@intervals] {
+    each @intervals as [@start,@end] {
+        each range(min(@start,@end),max(@start,@end)) as @i {
+            draw line(@arm(@s,@i+0.5,d=1),@arm(@s,@i+0.5,d=1-@part),
+                style=@rung,stroke=@baseColor(-@s,@i));
+        }
+        draw group(depth=1) {
+            draw line(@arm(@s,@start,d=1),@arm(@s,@end,d=1),style=@daughter);
+        }
+    }
+}
+
+// Two polymerases face opposite ways. Both surround a growing 3' end.
+last(@fragments) as [@near,@growing];
+each [[@arm(1,@sites,d=1),-@slope],[@arm(-1,@growing,d=1),180+@slope]] as [@p,@tilt] {
+    draw group(at=@p,rotate=@tilt,scale=0.82) {
+        draw curve([-34,17],[-47,40],[-24,54],[-6,46],
+            [11,62],[40,45],[37,21],
+            [54,0],[37,-31],[14,-31],
+            [0,-53],[-47,-41],[-35,-15],
+            [-25,-5],[-28,6],[-34,17],
+            stroke="#467585",width=2.6,fill="#add6d6");
+        draw curve([37,21],[25,34],[7,30],[1,23],stroke="#669ba2",width=2.4,cap="round");
+    }
+}
+first(@fragments) as [@far,@left];
+each [[1,0,@five,[-21,0],"east"],[1,@sites,@three,[14,-48],"west"],
+      [-1,@left,@three,[-21,0],"east"],[-1,@far,@five,[0,34],"center"],
+      [-1,@growing,@three,[30,58],"center"],[-1,@near,@five,[10,30],"west"]]
+        as [@s,@i,@end,@delta,@anchor] {
+    draw math(@arm(@s,@i,d=1) | offset(@delta),@end,anchor=@anchor,size=28,color=@coral);
+}
+
+// One outline marks helicase at the fork, just before the first intact pair.
+draw group(at=[@fork,0],scale=0.82,depth=2) {
+    draw curve([-41,16],[-58,50],[-25,84],[6,60],
+        [24,53],[23,37],[39,28],
+        [64,16],[63,-16],[40,-29],
+        [23,-37],[25,-55],[5,-60],
+        [-26,-79],[-62,-42],[-42,-12],
+        [-35,-2],[-37,8],[-41,16],
+        fill="#f5ca70",stroke="#b7822f",width=2.6);
+    draw curve([-42,-12],[-34,0],[-21,-2],[-14,-9],
+        stroke="#cd9739",width=2.4,cap="round");
+}
+
+// Split each backbone at the peaks and troughs of its projection.
+each [[@phase,@teal,@five],[@phase+@lag,@purple,@three]] as [@s,@color,@end] {
+    each range(-1,2*@turns) as @k {
+        max(0,@s+@k/2) as @a;
+        min(@s+(@k+1)/2,@turns)-@a as @arc;
+        int(ceil(@arc*@perTurn)) as @pieces;
+        @arc/@pieces as @step;
+        flat_map(range(0,@pieces),i=>{
+            @a+@i*@step as @u;
+            [@point(@u,@s,h=@step/3),@point(@u+@step,@s,h=-@step/3),@point(@u+@step,@s)]
+        }) as @controls;
+        @k%2==0 as @front;
+        draw group(depth=if(@front,1,-1)) {
+            draw curve(concat([@point(@a,@s)],@controls),style=@backbone,
+                stroke=if(@front,@color,mix(@color,"#ffffff",0.48)));
+        }
+    }
+    draw math(@point(@turns,@s) | offset([20,0]),@end,anchor="west",size=28,
+        color=mix(@color,"#ffffff",0.19));
+}
+// Use the actual projected separation of the backbones at each base pair.
+each range(0,@pairs) as @i {
+    (@i+0.5)/@perTurn as @u;
+    @duplex+(@i+0.5)*@rise as @x;
+    @radius*cos(@angle(@u,@phase)) as @a;
+    @radius*cos(@angle(@u,@phase+@lag)) as @b;
+    0.18*(1-sin(@angle(@u,@phase+@lag/2))) as @fade;
+    each [[@a,@b,1],[@b,@a,-1]] as [@y,@other,@s] {
+        draw line([@x,@y],[@x,@y+@part*(@other-@y)],style=@rung,
+            stroke=mix(@baseColor(@s,@sites+@exposed+@i),"#ffffff",@fade));
+    }
+}
+
+// Strand labels match the new DNA. The grey arrow tracks the entire fork.
+each [[1,"leading strand"],[-1,"lagging strand"]] as [@s,@name] {
+    draw text([78,@s*171],@name,style=@label,color=@coral);
+    draw line([78,@s*199],[78,@s*255],style=@leader);
+}
+draw text([445,0],"DNA polymerase",style=@label);
+draw line([564,19],[764,77],style=@leader);
+draw line([434,-25],[428,-144],style=@leader);
+draw text([730,0],"helicase",style=@label);
+draw line([803,0],[@fork-39,0],style=@leader);
+draw brace([@right,-63],[@duplex,-63],amplitude=21,stroke="#747474",width=1.8);
+draw text([(@duplex+@right)/2,-119],"parental strands",style=@label);
+each @fragments as [@start,@end] {
+    draw brace(@arm(-1,@start,d=-0.38),@arm(-1,@end,d=-0.38),
+        amplitude=21,stroke="#868689",width=1.8);
+}
+draw text([428,-332],"Okazaki fragments",style=@label,rotate=@slope,color=@coral);
+draw line([@fork,181],[@right,181],stroke="#737678",width=4.5,
+    arrow=tip("Stealth",length=30,width=24));
+draw text([(@fork+@right)/2,220],"direction of replication",style=@label);
