@@ -32,6 +32,14 @@ $ cargo run --locked --bin hxs -- docs/examples/dna-double-helix/dna-double-heli
 
 第一步画出完整的复制叉，后三步只画同一段滞后链和它的模板。第三步中，切口两侧的碱基都已配对，红色骨架在 5′-P 和 3′-OH 之间仍然断开。第四步中，DNA 连接酶封闭了这个切口。
 
+## 全基因组鸟枪法测序
+
+![六条读段按重叠部分拼成两段连续序列。一对红箭头标出同一条 DNA 片段两端的读段。下方五条竖虚线把支架上的标记连到染色体图谱上](whole-genome-shotgun/whole-genome-shotgun.png)
+
+[查看与下载](https://wang-q.github.io/helixlang/#gallery/examples/whole-genome-shotgun) · [完整图稿](whole-genome-shotgun/whole-genome-shotgun.hxs) · [在线编辑](https://wang-q.github.io/helixlang/#play/whole-genome-shotgun) · [图解与数据来源](whole-genome-shotgun/whole-genome-shotgun.md)
+
+黄色区域标出相邻读段重叠的部分。两支红箭头分别落在绿色和紫色的连续序列上，可以据此判断两段的相对位置和方向。下方的花括号标出整个支架的跨度，其中包括两段之间的缺口。
+
 ## 添加图稿
 
 在 `docs/examples/` 下每幅图建一个目录。目录名用小写英文字母、数字和连字符，作为画廊和编辑器链接中的图名。
@@ -42,6 +50,7 @@ $ cargo run --locked --bin hxs -- docs/examples/dna-double-helix/dna-double-heli
 | `图名.hxs` | 完整图稿。图中用到的 TSV 放在同一目录，表名取文件主名 |
 | `图名.toml` | 填写 `title`、`description` 和非空的 `tags` 数组。可用 `author`、`reference` 和 `license` 注明原作者、参考链接和许可，见[双螺旋的元数据](dna-double-helix/dna-double-helix.toml) |
 | `图名.png` | 两倍尺寸的预览。用 `python3 tools/svg2png.py docs/examples/图名/图名.hxs` 从图稿生成 |
+| `图名.md` | 可选的读图说明和数据来源，见[全基因组鸟枪法测序](whole-genome-shotgun/whole-genome-shotgun.md) |
 
 标签用小写英文字母、数字和连字符，同一幅图内不重复。[站点构建](../maintenance/gallery.md#构建与核对)自动收录各目录，生成 SVG、PDF 和下载包。
 新增图稿无需另写文章。已有同名教程时，在教程中链接这里的源码和预览。

@@ -1,0 +1,5 @@
+title = "全基因组鸟枪法测序"
+description = "黄色标出读段之间的重叠部分。来自同一条 DNA 片段两端的读段把两段连续序列连成支架。金色圆点标出支架和染色体图谱上对应的标记。"
+tags = ["biology", "bioinformatics", "genomics", "dna-sequencing", "genome-assembly", "arrows"]
+author = "Qiang Wang"
+license = "MIT"
