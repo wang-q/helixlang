@@ -24,6 +24,14 @@ $ cargo run --locked --bin hxs -- docs/examples/dna-double-helix/dna-double-heli
 
 灰色箭头表示复制叉向右推进。红色箭头从 5′ 端指向 3′ 端，表示新链的合成方向。上方的前导链向右连续合成，下方的滞后链分段合成，每个冈崎片段都向左延伸。
 
+## 冈崎片段的连接
+
+![四步展示滞后链上两个冈崎片段的连接过程。绿色波线表示 RNA 引物，红色箭头表示新片段向左延伸。左侧的旧引物被 DNA 替换后，红色骨架上的切口在最后一步闭合](dna-okazaki-fragment-joining/dna-okazaki-fragment-joining.png)
+
+[查看与下载](https://wang-q.github.io/helixlang/#gallery/examples/dna-okazaki-fragment-joining) · [完整图稿](dna-okazaki-fragment-joining/dna-okazaki-fragment-joining.hxs) · [在线编辑](https://wang-q.github.io/helixlang/#play/dna-okazaki-fragment-joining)
+
+第一步画出完整的复制叉，后三步只画同一段滞后链和它的模板。第三步中，切口两侧的碱基都已配对，红色骨架在 5′-P 和 3′-OH 之间仍然断开。第四步中，DNA 连接酶封闭了这个切口。
+
 ## 添加图稿
 
 在 `docs/examples/` 下每幅图建一个目录。目录名用小写英文字母、数字和连字符，作为画廊和编辑器链接中的图名。

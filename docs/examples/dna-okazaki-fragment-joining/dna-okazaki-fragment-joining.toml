@@ -1,0 +1,5 @@
+title = "冈崎片段的连接"
+description = "引物酶合成新的 RNA 引物，DNA 聚合酶 III 从新引物的 3′ 端向左延伸。DNA 聚合酶 I 用 DNA 替换左侧的旧引物，DNA 连接酶封闭两个冈崎片段之间的切口。"
+tags = ["biology", "genetics", "dna-replication", "depth", "bezier", "arrows"]
+author = "Qiang Wang"
+license = "MIT"
