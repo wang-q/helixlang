@@ -15,7 +15,7 @@ use ir::{
     font::{Cut, Face, Font},
 };
 pub use names::KEY_NAMES;
-pub use syntax::{ast, chem, parse, vars};
+pub use syntax::{ast, parse, vars};
 use vars::{Var, Vars};
 
 /// Inputs and source maps used when compiling a parsed drawing.

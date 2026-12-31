@@ -157,8 +157,8 @@ HelixExpr 检查位置参数的个数、顺序、命名参数的拼写与重复�
 和单独的 `"\n"` 转成 `RowPiece`。`project.rs` 读取三维对象，按[几何包返回的片段](ARCHITECTURE.md#前端与求值)生成二维语句。
 带坐标的 `text` 和 `math` 接受字符串或数值，`ast::printed_label` 处理数值格式。
 `chem` 和 `latex` 只接受字符串。`Stmt::Math`、`RowPiece::Math` 和标注选项共用 [`ast::Formula`](ARCHITECTURE.md#公式与化学式)。
-`math` 和 `latex` 按初始模式生成 [`Formula::Tex`](ARCHITECTURE.md#latex-片段)，其中已经包含各条公式的语法树。
-`chem` 生成 `Formula::Chem`。
+`math` 和 `latex` 分别从数学模式和正文模式读取 [TeX 片段](ARCHITECTURE.md#latex-片段)。
+`chem` 直接给出 `\ce` 的参数。三种写法都在片段中保存解析后的公式节点。
 
 ## 表达式与外部文本
 

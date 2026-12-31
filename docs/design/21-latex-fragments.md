@@ -17,7 +17,7 @@
 
 初始模式决定可用命令。行间定界符 `\[…\]` 用于独立公式，行内仍用 `$…$` 和 `\(…\)`。
 数学部分只检查数学命令，正文的 `\textbf` 不会随之进入数学命令表。
-`chem` 有自己的记号和检查规则，从排版节点起与这两个入口共用排版。
+`chem` 把参数交给 [`\ce` 宏](20-chemistry.md#宏包与宿主的分工)，从 HelixTeX 片段树起共用同一条路径。
 
 ### 迁移与核对
 
@@ -61,7 +61,7 @@ HelixTeX 0.1.0 能读 `aligned`，遇到 `array` 和 `\mbox` 会报错。选择�
 \textbf{Area.} A circle of radius $r$ has area $\pi r^2$.
 ```
 
-普通 `text` 中的 `$` 仍是字面字符。`math` 仍只接受单个公式，`chem` 沿用[化学记号](20-chemistry.md)。
+普通 `text` 中的 `$` 仍是字面字符。`math` 仍只接受单个公式，`chem` 省去外层的 `\ce{…}`。
 片段中的数学部分共用公式命令白名单。各入口都拒绝未知命令和环境，禁止借片段执行文件操作或定义用户宏。
 
 ## 第一阶段的分工
@@ -172,7 +172,8 @@ LaTeX 量出的 `\mbox{A B}` 宽 17.91 pt，去掉空格后宽 14.58 pt。
 ## 跨仓库核对
 
 原生和 WASM 的锁文件仍指向 crates.io 的 HelixTeX 0.1.0。这个版本只公开公式解析接口。
-[兼容模块](../../crates/helixlang-syntax/src/tex/compat.rs)用它读公式，片段部分逐字复制 HelixTeX 的 `src/fragment.rs`。
+[兼容模块](../../crates/helixlang-syntax/src/tex/compat.rs)用它读公式。片段、命令表和内置宏包来自 HelixTeX 提交 `f1cadbd`。
+联测时按下列命令与对应源码逐字核对。
 0.1.0 只能从错误消息取得字节位置，解析后也只能统计顶层公式节点。排版包会检查整棵节点树并累计工作量。
 新版直接给出结构化诊断和公式展开后的工作量，超限的片段可以在语法阶段拒绝。
 例如 `α+x\\y` 中的换行命令从字节 4 开始。0.1.0 没有给这个错误标位置，兼容模块只能指到公式开头。
@@ -184,7 +185,10 @@ LaTeX 量出的 `\mbox{A B}` 宽 17.91 pt，去掉空格后宽 14.58 pt。
 
 ```console
 $ (cd ../helixtex && cargo test --locked)
-$ cmp ../helixtex/src/fragment.rs crates/helixlang-syntax/src/tex/compat/fragment.rs
+$ compat=crates/helixlang-syntax/src/tex/compat
+$ cmp ../helixtex/src/fragment.rs "$compat/fragment.rs"
+$ cmp ../helixtex/src/commands.txt "$compat/commands.txt"
+$ diff -r ../helixtex/src/package "$compat/package"
 $ local_tex="paths=['$(realpath ../helixtex)']"
 $ cargo --config "$local_tex" tree --locked -p helixlang-syntax | grep helixtex
 $ (export RUSTFLAGS="--cfg helixtex_next" RUSTDOCFLAGS="--cfg helixtex_next"
@@ -200,5 +204,5 @@ $ cargo test --locked --workspace
 [跨仓库测试](../../tests/writers/latex.rs)用公开入口检查尺寸、字面、诊断和输出，联测时显式执行。
 原生与 WASM 还可用上面的图稿对照完整 SVG。把列格式中的 `r` 换成 `p` 后，两端应在同一个字节位置报告列格式错误。
 发布后按[更新 HelixTeX](../maintenance/README.md#更新-helixtex)同步原生与 WASM 的依赖，
-删除 `src/tex/compat.rs` 和 `src/tex/compat/`，在语法包的 `src/tex.rs` 直接导出 `helixtex::fragment`，
+删除 `src/tex/compat.rs` 和 `src/tex/compat/`，在语法包的 `src/tex.rs` 直接导出 `helixtex::{fragment, parse}`，
 删除 `helixtex_next` 条件和清单中的对应配置。去掉跨仓库测试的 `#[ignore]`，再将生效的规则和图例写入规范。

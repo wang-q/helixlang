@@ -328,7 +328,7 @@ impl From<String> for CallError {
 
 fn formula(kind: &str, text: &str) -> Result<ast::Formula, (usize, String)> {
     match kind {
-        "chem" => crate::chem::equation(text).map(|f| ast::Formula::Chem(f.into())),
+        "chem" => ast::Formula::command("ce", text),
         "math" => ast::Formula::tex(text, crate::tex::Mode::Math),
         "latex" => ast::Formula::tex(text, crate::tex::Mode::Text),
         _ => unreachable!(),

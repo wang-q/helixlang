@@ -122,7 +122,8 @@ draw math([40,0],q(\frac{a}{b}), size=16, inline=true);
 
 ## 化学式与反应方程式
 
-`chem` 接收[化学记号](HELIXLANG.md#化学式与反应方程式)。带坐标时沿用[公式样式](#公式样式)的字号和基线规则。
+`chem("H2O")` 是 `latex(q(\ce{H2O}))` 的简写。两者把[化学记号](HELIXLANG.md#化学式与反应方程式)交给同一个宏，
+带坐标时沿用[公式样式](#公式样式)的字号和基线规则。
 `chem("H2O")` 把 2 排成下标，`math("H2O")` 把 2 排在基线上。省略坐标时，
 两种内容由[图元记录](HELIXLANG.md#图元记录与外部输入)的 `chem` 或 `math` 字段区分。
 箭头上、下的条件各占一行，排版时按较宽的一行确定箭头需要的宽度。
@@ -130,7 +131,7 @@ draw math([40,0],q(\frac{a}{b}), size=16, inline=true);
 ```hxs
 draw rect([0,0],[340,164], fill="bg");
 draw chem([18,128],"Ag+(aq) + Cl-(aq) -> AgCl(s) v", size=20);
-draw chem([18,76],"N2(g) + 3H2(g) <=>[Fe][heat] 2NH3(g)", size=20);
+draw latex([18,76],"\ce{N2(g) + 3H2(g) <=>[Fe][heat] 2NH3(g)}", size=20);
 draw row([18,24],["Fe(III)",chem("Fe^3+", color="warm"),"Fe(II)",chem("Fe^2+", color="accent")],
     size=18, gap=14);
 ```
@@ -138,7 +139,7 @@ draw row([18,24],["Fe(III)",chem("Fe^3+", color="warm"),"Fe(II)",chem("Fe^2+", c
 <!-- fig chemical-equations -->
 
 第一行 Ag 右上方的加号表示电荷，两个离子之间的加号留在基线上。AgCl 后的向下箭头表示沉淀。
-第二行的 Fe 在平衡箭头上方，heat 在下方。生成物的系数 2 与 N 共用基线，H 后的 3 是下标。
+第二行用 `\ce` 排整条反应式。Fe 在平衡箭头上方，heat 在下方。生成物的系数 2 与 N 共用基线，H 后的 3 是下标。
 末行的两个 `chem` 省略坐标，和各自左边的正文共用一条基线。两种离子的数字都与正号一起升高。
 
 ## 正文与公式混排
@@ -375,6 +376,7 @@ draw math([49,44],"r", color="warm", size=15, anchor="base");
 | --- | --- |
 | 行内公式 | `$x$` 或 `\(x\)`。定界符要配对，公式不能为空，命令范围见[公式命令](#公式命令) |
 | 行间公式 | `\[x\]`。须独占整个片段，不能和正文并列。`$$x$$` 会报错 |
+| 化学式 | `\ce{H2O}` 排一项，`\cesplit{{\,\ }{\0}}{N2, O2, CO2}` 按逗号和空格分项。单独写时可设 `inline`，与正文并排时用行内样式，见[化学式与反应方程式](#化学式与反应方程式) |
 | 字重和斜体 | `\textbf{…}` 加粗，`\textmd{…}` 恢复正常字重，`\textit{…}` 用斜体，`\textup{…}` 用正体，`\emph{…}` 切换正斜体 |
 | 字族 | `\textrm{…}` 用衬线体，`\textsf{…}` 用无衬线体，`\texttt{…}` 用等宽字。`\textnormal{…}` 用片段原字族的正常切面 |
 | 特殊字符 | `\$`、`\%`、`\#`、`\&`、`\_`、`\{`、`\}`、`\textbackslash`、`\textasciicircum`、`\textasciitilde` |

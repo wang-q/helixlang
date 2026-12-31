@@ -216,21 +216,13 @@ pub enum Op {
 
 pub use crate::coordinates::Step;
 
-/// A formula before typesetting. Chemical spans refer to the original input.
+/// A parsed TeX fragment, starting in math or text mode.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Formula {
-    /// A parsed TeX fragment, starting in math or text mode.
-    Tex(std::sync::Arc<crate::tex::fragment::Fragment>),
-    /// Checked notation shared by layout passes.
-    Chem(std::sync::Arc<crate::chem::Formula>),
-}
+pub struct Formula(pub std::sync::Arc<crate::tex::fragment::Fragment>);
 
 impl Formula {
     pub fn source(&self) -> &str {
-        match self {
-            Self::Tex(tree) => tree.source(),
-            Self::Chem(chemical) => chemical.source(),
-        }
+        self.0.source()
     }
 }
 
@@ -326,7 +318,7 @@ pub enum RowPiece {
     Break,
     /// Prose, as written between the quotes.
     Text(String, Vec<Key>),
-    /// A TeX fragment or chemical formula occupying one cell.
+    /// A TeX fragment occupying one cell.
     Math(Formula, Vec<Key>),
 }
 
@@ -589,7 +581,7 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
-    /// A positioned TeX fragment or chemical formula.
+    /// A positioned TeX fragment.
     Math {
         /// Baseline point.
         at: Coord,

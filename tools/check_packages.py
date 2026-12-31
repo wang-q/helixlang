@@ -24,6 +24,12 @@ def check_contents(packages):
         for file in files:
             if (packages[name] / file).read_bytes() != (source / file).read_bytes():
                 raise SystemExit(f"Incorrect {file} in {name}")
+    assets = Path("src/tex/compat/package/assets")
+    bundled = packages["helixlang-syntax"] / assets
+    original = ROOT / "crates/helixlang-syntax" / assets
+    for file in ("README.md", "lppl-1-3c.txt", "mhchem.sty", "helixtex.tex"):
+        if (bundled / file).read_bytes() != (original / file).read_bytes():
+            raise SystemExit(f"Incorrect {file} in helixlang-syntax")
     fonts = packages["helixlang-ir"] / "assets/fonts"
     if len(list(fonts.glob("*.ttf"))) != 12 or len(list((fonts / "math").glob("*.ttf"))) != 20:
         raise SystemExit("Expected 12 text and 20 math font files")

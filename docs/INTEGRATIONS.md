@@ -859,7 +859,7 @@ $ cargo test --no-default-features --example grouped
 `Part::Math { range, style, body }` 中的 `body` 已经是公式节点。用 `&fragment.source()[range.clone()]` 取回公式原文。
 节点位置相对该公式计数，解析错误的位置相对整段输入计数，单位都是 UTF-8 字节。
 
-读取 HXS 时，两个入口都产生 `ast::Formula::Tex`，其中的 `Arc` 持有整棵片段树。
+读取 HXS 时，`math`、`latex` 和 `chem` 都产生 `ast::Formula`，其中的 `Arc` 持有整棵片段树。
 见[语法测试](../crates/helixlang-syntax/tests/latex.rs)。根包的 `math::prepare` 和 `math::typeset` 仍接收公式字符串。
 直接使用子包时，`helixlang_engine::math::prepare` 接收已解析的 `&[ParseNode]`。
 已有排版节点的调用方可直接向 `helixlang_math::fragment::typeset` 传入内容和字体选项，
@@ -867,14 +867,15 @@ $ cargo test --no-default-features --example grouped
 
 ### 读取化学式与构造排版节点
 
-从 HXS 编译 `chem` 时，`Item::Math` 的 `latex` 字段保存化学式原文。
-需要区分化学式和数学公式时，在[语法树](ARCHITECTURE.md#公式与化学式)上匹配 `ast::Formula::Chem` 和 `ast::Formula::Tex`。
-`Stmt::Math` 的 `latex` 字段改为 `formula`，`RowPiece::Math` 的第一项也改用 `Formula`，
-形状和标注的公式选项使用 `ast::Value::Formula`。两种输入都能用 `formula.source()` 取原文。
+`Stmt::Math` 的 `formula` 字段、`RowPiece::Math` 的第一项和 `ast::Value::Formula` 都使用
+[`ast::Formula`](ARCHITECTURE.md#公式与化学式)。用 `formula.source()` 取回求值后的原文，
+用 `formula.0.parts()` 遍历片段。旧的 `chem::parse` 和 `chem::equation` 接口已移除。
 
-单独读取化学记号时，`helixlang_syntax::chem::parse` 接受一个化学式，`chem::equation` 还接受系数、物态和反应方程式。
-结果拥有原文，`source()` 和 `parts()` 分别借用原文和记号。`Part::Element` 给出字节范围，
-例如 `CH3COOH` 的两个碳分别在 `0..1` 和 `3..4`。箭头条件中的范围也从整条输入开头计算。
+直接读取 `\ce` 的参数时，调用 `helixlang_syntax::tex::fragment::parse_argument("ce", "H2O")`，
+或用 `ast::Formula::command("ce", "H2O")` 取得 HXS 使用的类型。输入也可以是一整条反应式。
+`chem("H2O")` 和 `latex(q(\ce{H2O}))` 的 `source()` 分别是 `"H2O"` 和 `r"\ce{H2O}"`。
+公式范围分别是 `0..3` 和 `4..7`，因此两者产生的 `Item::Math` 都在 `latex` 字段中保存 `"H2O"`。
+需要保留调用方的写法时，从 HXS 绑定中取原字符串。宏展开后得到的是公式节点，没有单独的元素列表。
 
 直接使用 `helixlang_math::node` 的程序在构造节点时选定字面和形状。
 `Node::Font` 接受 `Option<FontId>`，`None` 恢复默认数学字面。

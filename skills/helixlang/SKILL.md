@@ -123,7 +123,8 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 7. `line` 连接一串点。`close=true` 把末点接回起点。多条子路径共用一个填充面时可用 `paths`。
 8. `text`、`math`、`chem`、`latex`、`row` 用 `color` 和 `size` 设置字色与字号，不能用 `stroke` 或 `fill`。
    前三种可用 `anchor` 对齐、`bg=true` 垫底色，形状内的字号用 `font`。
-   化学式写 `chem([0,0],"H2O")`，混排时写 `chem("H2O")`，见[反应方程式](templates/37-chem.hxs)。
+   化学式写 `chem([0,0],"H2O")` 或 `latex([0,0],q(\ce{H2O}))`。两者都调用 mhchem 的 `\ce`。
+   混排时写 `chem("H2O")`，箭头上的条件可写 `chem(q(A ->[\delta] B))`，见[反应方程式](templates/37-chem.hxs)。
    图注里同时有正文和行内公式时写 `latex([0,0],q(Area $A$))`，见 [LaTeX 片段](templates/38-latex.hxs)。
 9. `color=alpha("text_dim",0.4)` 把文字不透明度设为 0.4。`math` 只收 LaTeX 子集，拒绝 `\text{}`、`\color{}` 和字号命令。
    矩阵、`cases` 与 `aligned` 里用 `&` 分列、`\\` 分行，不收 `\cr`。

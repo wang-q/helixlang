@@ -1,5 +1,4 @@
-//! Resolve checked TeX fragments and chemical notation for the layout engine.
-pub(crate) mod chemical;
+//! Resolve checked TeX fragments for the layout engine.
 mod fragment;
 mod tex;
 
@@ -25,14 +24,7 @@ pub(crate) fn parts(
     formula: &Formula,
     style: MathStyle,
 ) -> Result<Vec<Part<'_>>, String> {
-    match formula {
-        Formula::Tex(tree) => fragment::lower(tree, style),
-        Formula::Chem(f) => Ok(vec![Part::Math {
-            source: f.source(),
-            style,
-            body: chemical::nodes(f.source(), f.parts()),
-        }]),
-    }
+    fragment::lower(&formula.0, style)
 }
 
 #[cfg(test)]

@@ -5,9 +5,9 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ```text
 图稿编译    HXS 与宿主输入 → Frontend → Program → Compiler → Figure
-数学输入    math  → 数学模式 ─┐
-正文输入    latex → 正文模式 ─┴→ 语法包调用 HelixTeX → Formula::Tex  ─┐
-化学输入    chem  → 语法包读取化学记号               → Formula::Chem ─┴→ 编译包 → 排版包
+数学输入    math  → 数学模式 ─────┐
+正文输入    latex → 正文模式 ─────┼→ 语法包调用 HelixTeX → Formula → 编译包 → 排版包
+化学输入    chem  → \ce 的参数 ───┘
 图文定位    排版包 → 相对首行基线的字盒 → 编译包 → Text / Math / Line / Circle
 整图写出    Figure.drawing() → Drawing → SVG / HTML / PDF / PNG / 终端预览
 直接构图    图元切片 + 画框 + 字体 → Drawing
@@ -29,9 +29,9 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 | [geometry](../crates/helixlang-geometry/src/lib.rs) | ir | 路径和坐标运算、投影、箭头、记号、绘制范围、散点尺寸、调色板和单位 |
 | [math](../crates/helixlang-math/src/lib.rs) | ir | 排正文、公式、表格和列表，计算字盒、间距和公式绘制列表 |
 | [figure](../crates/helixlang-figure/src/lib.rs) | ir、geometry | 整图、命名位置、形状与锚点、表达式绑定、富文本 |
-| [syntax](../crates/helixlang-syntax/src/lib.rs) | ir、geometry | HXS 语法、TeX 片段、化学记号、求值、导入、宿主值、TSV、内置库和绘图语句 |
+| [syntax](../crates/helixlang-syntax/src/lib.rs) | ir、geometry | HXS 语法、TeX 片段、求值、导入、宿主值、TSV、内置库和绘图语句 |
 | [render](../crates/helixlang-render/src/lib.rs) | ir、geometry | 各格式的写出、字体嵌入、位图绘制和终端预览 |
-| [engine](../crates/helixlang-engine/src/lib.rs) | syntax、figure、math | 协调前端、解析名称、将已解析的片段与化学记号转成排版节点、布局、生成图元 |
+| [engine](../crates/helixlang-engine/src/lib.rs) | syntax、figure、math | 协调前端、解析名称、将已解析的片段转成排版节点、布局、生成图元 |
 | [helixlang](../src/lib.rs) | engine、figure、render | 公开 Rust 接口、特性组合、图表和命令行 |
 
 这几条依赖决定了哪些包可以单独使用。
@@ -152,17 +152,17 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ### 公式与化学式
 
-同一段 `"H2O"` 在 `math` 中有三个基线字形，在 `chem` 中的 2 是下标。
-[语法树](../crates/helixlang-syntax/src/syntax/ast.rs)用 `Formula` 保留输入种类。
-独立语句、混排行、标注、引线和分隔框都把它交给[编译包](../crates/helixlang-engine/src/math.rs)。
+[语法包](../crates/helixlang-syntax/src/tex.rs)把 `math`、`latex` 和 `chem` 都读成 `Formula`。
+它用 `Arc` 持有一棵 [HelixTeX 片段树](#latex-片段)。每个 `Part::Math` 都带有完整的公式节点和原文范围。
+独立语句、混排行、标注、引线和分隔框共用这棵树的表示。
 
-- `Formula::Tex` 保存 [HelixTeX 片段](#latex-片段)，其中的每个公式都有完整的语法树。
-  [编译包](../crates/helixlang-engine/src/math/tex.rs)把字符别名、字面、定界符和绝对长度等换成排版所需的数据。
-- `Formula::Chem` 保存[化学式解析器](../crates/helixlang-syntax/src/syntax/chem.rs)读出的记号和原文。
-  [化学入口](../crates/helixlang-engine/src/math/chemical.rs)按记号构造元素、核素、上下标和带条件的箭头。
-  这条路径不生成 TeX，也不调用 HelixTeX。字节范围和间距的核对见[化学记号到排版节点](design/20-chemistry.md#化学记号到排版节点)。
+`chem("H2O")` 直接把 `"H2O"` 传给 `fragment::parse_argument("ce", …)`。
+`latex(q(\ce{H2O}))` 在正文中读到同一个命令。HelixTeX 执行[随包提供的宏](design/20-chemistry.md#宏包与宿主的分工)，
+两个入口都得到正体 H、下标 2 和正体 O。`math("H2O")` 没有调用宏，三个字形都在基线上。
+独占片段的 `\ce` 和 `\cesplit` 沿用调用方选择的公式样式，混入正文后使用行内样式。
 
-两条路径从[排版节点](../crates/helixlang-math/src/node.rs)开始共用代码。
+[编译包](../crates/helixlang-engine/src/math.rs)遍历片段，将每棵[公式语法树](../crates/helixlang-engine/src/math/tex.rs)
+转为[排版节点](../crates/helixlang-math/src/node.rs)。它只处理公式结构和字形，无需识别元素或反应式。
 字面、箭头形状、重叠方向和长度分别由 `FontId`、`Arrow`、`Overlap` 和 `Measurement` 表示。
 排版包检查节点深度和工作量，按数学字体度量排出 `MathLayout`。
 [阵列排版](../crates/helixlang-math/src/engine/array.rs)先量列宽和各行的上高、下深，再把单元格和横竖线放到确定的位置。
@@ -177,7 +177,7 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标，供几何检查、PDF 和 PNG 共用。
 字面以 `FontId` 传递，路径在遍历时逐条换算。只有取出独立的 `MathPart` 时才分配字面名称和路径数组。
 改字号可以按同一列表重新量字盒。更换内容、用色或数学样式时要重新排版。
-`latex` 字段保留两种输入各自的原文，写出时无需判断输入种类。SVG、PDF、PNG 都读取同一份指令，
+`latex` 字段保留[公式范围内的原文](spec/ir.md#文字和公式)，写出时无需判断输入种类。SVG、PDF、PNG 都读取同一份指令，
 独立 [SVG 片段](../crates/helixlang-render/src/svg/formula.rs)也由写出包生成。终端遇到公式时报错。
 
 ## 整图和绘制视图
@@ -192,7 +192,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 把绑定移到 `Execution` 的试验使十个测试目标出现 68 处编译错误。
 因此整图保留这张表，`Execution::bindings()` 借用同一份数据。
 例如[行内化学式](../tests/chem.rs)的绑定是含原文的 HelixExpr 记录，宿主可把它传给下一次求值。
-解析得到的化学记号留在语法树中。清空绑定后，`Drawing` 仍能写出同一幅图。
+宏展开得到的公式节点留在语法树中。清空绑定后，`Drawing` 仍能写出同一幅图。
 [源码映射](../crates/helixlang-engine/src/compile/source.rs)按请求另建，记录循环序号、图块调用位置和组内来源。
 深度排序时来源跟随图元。SVG 写出端单独接收来源表，普通图元和绘制视图无需保存源位置。
 
@@ -256,7 +256,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 [语法包](../crates/helixlang-syntax/src/tex.rs)把整个字符串和初始模式交给片段解析器。`math` 从数学模式开始，
 `latex` 从正文模式开始。例如 `math("x^2")` 和 `latex("$x^2$")` 的公式节点相同。
 片段保存原文、公式范围、定界符指定的样式和公式树。诊断中的字节位置从片段开头算，语法包把它映回 HXS 参数。
-两个入口共用 `Stmt::Math`、`RowPiece::Math` 和 `Value::Formula`，克隆图稿语句时共享同一份片段。
+[化学式](#公式与化学式)和这两个入口共用 `Stmt::Math`、`RowPiece::Math` 和 `Value::Formula`，克隆图稿语句时共享同一份片段。
 
 [编译包](../crates/helixlang-engine/src/math/fragment.rs)选择数学样式、把文字命令映射到字族和切面、换算长度。
 [排版包](../crates/helixlang-math/src/fragment/)按第一行基线计算相对位置。

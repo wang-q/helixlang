@@ -375,3 +375,21 @@ fn a_zero_height_box_recovers_the_ink_of_a_mathematical_letter() {
         (ordinary.height, ordinary.depth)
     );
 }
+
+#[test]
+fn vcenter_moves_the_ink_to_the_axis_with_the_box() {
+    use crate::node::Measurement;
+    let strip = || Node::Rule {
+        width: Measurement::Em(0.2),
+        height: Measurement::Em(0.04),
+        shift: None,
+    };
+    let nodes = [Node::VCenter {
+        body: Box::new(strip()),
+    }];
+    let set = typeset(&nodes, 20., Rgba::rgb(0., 0., 0.), MathStyle::Display).unwrap();
+    let [MathPart::Rule { at, .. }] = set.parts.as_slice() else {
+        panic!("{set:?}")
+    };
+    assert!((at.y - 5.).abs() < 0.001, "{set:?}");
+}

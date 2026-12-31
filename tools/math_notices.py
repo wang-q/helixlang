@@ -1,4 +1,4 @@
-"""Assemble the notices distributed with a compiler containing math fonts."""
+"""Assemble notices and embedded TeX sources for the CLI and WASM archives."""
 import json
 from pathlib import Path
 import subprocess
@@ -20,7 +20,12 @@ def notices():
         math / "LICENSE-KaTeX", syntax / "LICENSE-Unicode",
         ir / "assets/fonts/math/FONT_NOTICE.txt", ir / "assets/fonts/math/OFL.txt",
     ]
-    return b"\n".join(path.read_bytes() for path in paths)
+    # The registry's formula-only release predates the embedded package.
+    assets = ROOT / "crates/helixlang-syntax/src/tex/compat/package/assets"
+    sections = [path.read_bytes() for path in paths]
+    for name in ("README.md", "lppl-1-3c.txt", "mhchem.sty", "helixtex.tex"):
+        sections.append(f"--- {name} ---\n".encode() + (assets / name).read_bytes())
+    return b"\n".join(sections)
 
 
 if __name__ == "__main__":

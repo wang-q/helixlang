@@ -2,7 +2,7 @@
 //! The parser reads groups and environments without choosing fonts or page geometry.
 
 use super::{
-    Mode, ParseError, ParseNode, ParseResult as Result, SourceLocation, parse_math,
+    Mode, ParseError, ParseNode, ParseResult as Result, SourceLocation, package,
     parse_node::Measurement,
 };
 use std::ops::Range;
@@ -12,13 +12,14 @@ use std::ops::Range;
 pub struct Fragment {
     source: String,
     mode: Mode,
+    command: Option<String>,
     parts: Vec<Part>,
 }
 
-// Only the parser constructs fragments. Their identity includes the initial mode.
+// The same source in the same mode can be a formula or a command argument.
 impl PartialEq for Fragment {
     fn eq(&self, other: &Self) -> bool {
-        self.mode == other.mode && self.source == other.source
+        self.mode == other.mode && self.source == other.source && self.command == other.command
     }
 }
 
@@ -42,9 +43,9 @@ impl Fragment {
 /// Formula delimiters select a style independently of the surrounding text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MathStyle {
-    /// The caller selects the style of an unwrapped formula.
+    /// The caller selects the style of an unwrapped formula or a lone package command.
     Inherit,
-    /// An expression delimited by dollars or parentheses.
+    /// An inline expression or a package command embedded in prose.
     Inline,
     /// A standalone expression delimited by brackets.
     Display,
@@ -141,14 +142,30 @@ enum Context {
 /// Unknown commands, malformed input and resource limits are reported at
 /// UTF-8 byte positions in the entire fragment, including nested formulas.
 pub fn parse(source: &str, mode: Mode) -> Result<Fragment> {
+    parse_input(source, mode, None)
+}
+
+/// Parse the unwrapped argument of a public one-argument package command.
+/// For example, `parse_argument("ce", "H2O")` preserves the range `0..3`.
+/// The command name excludes its leading backslash.
+///
+/// # Errors
+///
+/// Reports invalid commands, argument syntax and resource limits in input bytes.
+pub fn parse_argument(command: &str, source: &str) -> Result<Fragment> {
+    parse_input(source, Mode::Math, Some(command))
+}
+
+fn parse_input(source: &str, mode: Mode, command: Option<&str>) -> Result<Fragment> {
     let mut parser = Parser {
         source,
         pos: 0,
         remaining: 4096,
         work: 65_536,
+        fuel: package::Fuel::default(),
     };
     let parts = match mode {
-        Mode::Math => vec![parser.math(0..source.len(), MathStyle::Inherit)?],
+        Mode::Math => vec![parser.math(0..source.len(), MathStyle::Inherit, command)?],
         Mode::Text => {
             if source.len() > 65_536 {
                 return parser.error(0, "input limit of 65536 bytes exceeded");
@@ -181,6 +198,7 @@ pub fn parse(source: &str, mode: Mode) -> Result<Fragment> {
     Ok(Fragment {
         source: source.into(),
         mode,
+        command: command.map(str::to_owned),
         parts,
     })
 }
@@ -190,6 +208,7 @@ struct Parser<'a> {
     pos: usize,
     remaining: usize,
     work: usize,
+    fuel: package::Fuel,
 }
 
 impl<'a> Parser<'a> {
@@ -201,13 +220,20 @@ impl<'a> Parser<'a> {
         ))
     }
 
-    fn math(&mut self, range: Range<usize>, style: MathStyle) -> Result<Part> {
-        let (body, work) = parse_math(&self.source[range.clone()]).map_err(|mut error| {
-            let loc = error.loc.get_or_insert(SourceLocation { start: 0, end: 0 });
-            loc.start += range.start;
-            loc.end += range.start;
-            error
-        })?;
+    fn math(
+        &mut self,
+        range: Range<usize>,
+        style: MathStyle,
+        command: Option<&str>,
+    ) -> Result<Part> {
+        let (body, work) =
+            package::input::parse_math(&self.source[range.clone()], command, &mut self.fuel)
+                .map_err(|mut error| {
+                    let loc = error.loc.get_or_insert(SourceLocation { start: 0, end: 0 });
+                    loc.start += range.start;
+                    loc.end += range.start;
+                    error
+                })?;
         if style != MathStyle::Inherit && body.is_empty() {
             return self.error(range.start, "expected a nonempty formula");
         }
@@ -298,7 +324,7 @@ impl<'a> Parser<'a> {
                 } else {
                     MathStyle::Inline
                 };
-                return self.math(body..at, style);
+                return self.math(body..at, style, None);
             }
             let ch = self.next().unwrap();
             match ch {
@@ -523,6 +549,16 @@ impl<'a> Parser<'a> {
 
     fn command(&mut self, at: usize, depth: usize, words: &mut String) -> Result<Option<Part>> {
         let cmd = self.control()?;
+        if let Some(arity) = package::input::command_arity(cmd) {
+            let args = package::input::argument_range(self.source, self.pos, arity)?;
+            self.pos = args.end;
+            let (range, command) = if arity == 1 {
+                (args.start + 1..args.end - 1, Some(cmd))
+            } else {
+                (at..args.end, None)
+            };
+            return self.math(range, MathStyle::Inherit, command).map(Some);
+        }
         let change = match cmd {
             "textbf" => FontChange::Bold,
             "textmd" => FontChange::Medium,
@@ -661,6 +697,18 @@ impl<'a> Parser<'a> {
         }
         if !words.is_empty() {
             parts.push(Part::Text(words));
+        }
+        if depth > 0
+            || !matches!(parts.as_slice(), [Part::Math { .. }])
+                && !matches!(parts.as_slice(), [Part::Math{..}, Part::Text(s)] if s==" ")
+        {
+            for part in &mut parts {
+                if let Part::Math { style, .. } = part
+                    && *style == MathStyle::Inherit
+                {
+                    *style = MathStyle::Inline;
+                }
+            }
         }
         Ok(parts)
     }

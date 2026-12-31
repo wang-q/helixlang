@@ -4,3 +4,7 @@
 # so normalizing it as text would break the bytes a golden test compares.
 * text=auto eol=lf
 *.pdf binary
+
+# Keep the upstream sources and license text byte-for-byte.
+crates/helixlang-syntax/src/tex/compat/package/assets/lppl-1-3c.txt whitespace=-blank-at-eol,-blank-at-eof
+crates/helixlang-syntax/src/tex/compat/package/assets/mhchem.sty whitespace=-blank-at-eof

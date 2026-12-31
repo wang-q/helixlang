@@ -28,14 +28,20 @@
   The `array` and `\mbox` syntax requires the development HelixTeX checkout.
   Native and WebAssembly builds still use the published parser by default.
 
-- Lay out [chemical notation](docs/ARCHITECTURE.md#公式与化学式) directly
-  from checked tokens. For `chem("H2O") as @v;` read the original input
-  from `@v:chem`. Positioned values keep `@v:text`. The `latex` field on
-  `Item::Math` now holds the original chemical notation for these items.
+- Expand [chemical notation](docs/ARCHITECTURE.md#公式与化学式) with
+  the bundled mhchem 4.10 definitions. `chem("H2O")` is shorthand for
+  `latex(q(\ce{H2O}))`. Both use the same formula tree and layout as
+  `math(q(\ce{H2O}))`. Use `\cesplit` to separate multiple formulas.
+  For `chem("H2O") as @v;` read `@v:chem`. Positioned values keep `@v:text`.
+- Follow mhchem's notation rules. Use `CuSO4.5H2O` for a hydrate and
+  `A ->[\Delta] B` for an arrow label. TeX syntax, command and resource
+  checks still apply. Include the package source, driver and LPPL 1.3c
+  text with the native and WebAssembly distributions.
 - Update the [Rust formula inputs](docs/INTEGRATIONS.md#读取化学式与构造排版节点).
   `Stmt::Math`, `RowPiece::Math` and formula options carry `ast::Formula`.
-  Use `chem::equation` to read reactions. Layout nodes take typed font,
-  arrow, overlap and length values and a dedicated word space.
+  Replace `chem::parse` and `chem::equation` with `Formula::command("ce", input)`.
+  Layout nodes take typed font, arrow, overlap and length values and
+  a dedicated word space. Center the contents of `\vcenter` on the math axis.
 - Use the sans-serif italic face for `\mathsfit`. In TeX formulas,
   treat `1px` as `1bp` in fraction bars and matrix row gaps.
 
@@ -142,8 +148,8 @@
   Use `row` for mixed text and `\mathrm` for upright math letters.
 - Move [formula parsing and layout](docs/ARCHITECTURE.md#公式与化学式) into
   `helixtex` and `helixlang-math`. Remove all RaTeX dependencies
-  from native and WASM builds. Use `chem` for chemical notation. The mhchem
-  commands `\ce`, `\pu` and `\tripledash` are no longer accepted by `math`.
+  from native and WASM builds. The web extensions `\pu` and `\tripledash`
+  are outside the supported command set.
 - Move HXS parsing, evaluation, TSV input and bundled libraries to
   `helixlang-syntax`. Run `cargo test --locked -p helixlang-syntax` to
   check them independently of formula layout and the compiler.
@@ -151,8 +157,8 @@
   Group 194 integration test targets into 78 so changes require fewer links.
   Run `cargo test --locked -p helixlang-engine` to check the compiler on its own.
 - Draw [chemical formulas and reactions](docs/spec/text.md#化学式与反应方程式) with
-  `chem` on their own or within a row or label. Report invalid chemical
-  notation at its byte offset.
+  `chem` on their own or within a row or label. Report formula errors at
+  their original byte offsets.
 - Test shared formula parsing, branches, multiple bonds and fused rings in the
   [chemistry design experiment](docs/design/20-chemistry.md#共享解析实验).
 - Share one navigation bar across the handbook, gallery, editor and comparisons.

@@ -78,4 +78,4 @@ C ABI，导出 `hxs_alloc` / `hxs_compile` / `hxs_compile_traced` / `hxs_compile
 
 当前模块没有导入项。画廊和 `tools/render.mjs` 直接实例化 WASM。
 升级依赖后用 `WebAssembly.Module.imports(module)` 检查导入表，重新打包后核对金样和独立安装。
-发行包中的 `MATH-LICENSES.txt` 收录公式源码、符号表和字体的许可与版权声明。
+发行包中的 `MATH-LICENSES.txt` 收录公式源码、符号表和字体的许可与版权声明，以及 mhchem 原文件与配套的 TeX 文件。

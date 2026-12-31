@@ -1,6 +1,6 @@
 //! Connect labels by the source position of an element, in logical pixels.
 
-use super::{measure, parse, typeset};
+use super::parse;
 use crate::{MathBox, P, ShapeKind};
 use std::collections::BTreeSet;
 use std::fmt::Write;
@@ -70,36 +70,25 @@ fn bare(center: P) -> Site {
 fn label(source: &str, offset: usize, center: P) -> Result<Site, &'static str> {
     let f = parse(source).map_err(|_| "Invalid formula")?;
     let index = f
-        .parts()
+        .sites
         .iter()
-        .filter_map(|p| match p {
-            super::Part::Element(span) => Some(span.start),
-            _ => None,
-        })
-        .position(|start| start == offset)
+        .position(|(span, _)| span.start == offset)
         .ok_or("Expected the start of an element")?;
     place(&f, index, center).ok_or("Expected the start of an element")
 }
 
-fn place(f: &super::Formula, index: usize, center: P) -> Option<Site> {
-    let mut centers: Vec<_> = measure(f)
-        .into_iter()
-        .map(|(span, left)| {
-            let m = typeset(f.source(), &[super::Part::Element(span)]).metrics;
-            P::new(left + m.width / 2., (m.ascent - m.descent) / 2.)
-        })
-        .collect();
+fn place(f: &super::Label, index: usize, center: P) -> Option<Site> {
+    let mut centers: Vec<_> = f.sites.iter().map(|(_, p)| *p).collect();
     let at = centers.get(index)?;
     let origin = center.shifted(-at.x, -at.y);
     for c in &mut centers {
         *c = c.shifted(origin.x, origin.y);
     }
-    let bounds = typeset(f.source(), f.parts()).metrics;
     Some(Site {
         centers,
         center,
         origin,
-        label: Some((f.source().to_owned(), bounds)),
+        label: Some((f.source.clone(), f.bounds)),
     })
 }
 

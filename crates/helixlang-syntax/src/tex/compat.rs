@@ -1,15 +1,22 @@
 //! Bridge for the published formula-only API. Remove this module when the
-//! registry provides helixtex::fragment. The child is an unmodified copy of
-//! HelixTeX's src/fragment.rs, formatted and tested in its own repository.
-use helixtex::{
-    Mode, ParseError, ParseNode, ParseResult, SourceLocation, parse, parse_node,
-};
+//! registry provides the fragment and package APIs. The child modules and
+//! command list are copied verbatim from HelixTeX and checked there.
+use helixtex::{Mode, ParseError, ParseNode, ParseResult, SourceLocation, parse_node};
 
 #[rustfmt::skip]
 pub mod fragment;
 
-fn parse_math(input: &str) -> ParseResult<(Vec<ParseNode>, usize)> {
-    let nodes = parse(input).map_err(|message| {
+#[rustfmt::skip]
+mod package;
+
+pub fn parse(input: &str) -> Result<Vec<ParseNode>, String> {
+    package::input::parse_math(input, None, &mut package::Fuel::default())
+        .map(|(nodes, _)| nodes)
+        .map_err(|e| format!("Cannot typeset this formula: {e}"))
+}
+
+fn parse_raw(input: &str) -> ParseResult<(Vec<ParseNode>, usize)> {
+    let nodes = helixtex::parse(input).map_err(|message| {
         // Version 0.1.0 exposes the original byte only through Display.
         let message = message
             .strip_prefix("Cannot typeset this formula: ")

@@ -1,0 +1,63 @@
+% Math presentation for the HelixTeX parser. The package has already
+% chosen each atom, script position, arrow, label mode and bond type.
+\ExplSyntaxOn
+\cs_set_protected:Npn \__mhchem_output_coreFive:nnnnnnn #1#2#3#4#5#6#7
+  {
+    \tl_if_empty:nF {#1#2} { \leftscripts{#1}{#2} }
+    \tl_if_empty:nF {#3} { \__mhchem_output_withFont:n {#3} }
+    \tl_if_empty:nF {#4} { {\vphantom{X}}^{\mathrm{#4}} }
+    \tl_if_empty:nTF {#5}
+      { \tl_if_empty:nF {#6} { {\vphantom{X}}_{ \mathrm{#6} } } }
+      { {\vphantom{X}}^{\mathrm{#5}}_{\mathrm{#6}} }
+    \tl_if_empty:nF {#7} { {\vphantom{X}}^{\mathrm{#7}} }
+  }
+\cs_set_protected:Npn \__mhchem_output_skipBeforeStateOfAggregation: { \; \! }
+\cs_set_protected:Npn \__mhchem_output_operatorMinus: { {}-{} }
+\cs_set_protected:Npn \__mhchem_output_operatorEquals: { {}={} }
+\cs_set_protected:Npn \__mhchem_cg_frac:nn #1#2 { \tfrac{#1}{#2} }
+\cs_set_protected:Npn \__mhchem_output_escapeFromMathToItalicMath:n #1 { \mathnormal{#1} }
+\cs_set_protected:Npn \__mhchem_output_escapeFromMathToText:n #1
+  { \__mhchem_cg_escapeFromMathToFakeText:n {#1} }
+\cs_set_protected:Npn \__mhchem_cg_withinMathTokens:n #1 { \mathnormal{#1} }
+\cs_new_protected:Npn \chemgreek_get_from_mapping:nn #1#2 { \csname #2 \endcsname }
+\def\mkern#1mu
+  {
+    \str_case:nnF {#1}
+      { {1}{\: \!} {3}{\,} {6}{\, \,} }
+      { \msg_error:nnn {helixtex} {unsupported-kern} {#1} }
+  }
+\cs_set_protected:Npn \__mhchem_arrow_output:nnn #1#2#3
+  {
+    \str_case:nnF {#1}
+      {
+        {yields}           {\xrightarrow}
+        {yieldsLeft}       {\xleftarrow}
+        {yieldsLeftRight}  {\xrightleftarrows}
+        {mesomerism}       {\xleftrightarrow}
+        {equilibrium}      {\xrightleftharpoons}
+        {equilibriumLeft}  {\xleftequilibrium}
+        {equilibriumRight} {\xrightequilibrium}
+      }
+      { \msg_error:nnn {helixtex} {unsupported-arrow} {#1} }
+    \tl_if_empty:nF {#3} { [{#3}] }
+    {#2}
+  }
+\cs_set_protected:Npn \__mhchem_output_bond_double: { {=} }
+\cs_set_protected:Npn \__mhchem_output_bond_triple: { {\equiv} }
+% Three short rules separated by one mu. Center the stack on the math axis.
+\cs_new_protected:Npn \helixtex_dashes:N #1 { #1{\,} \:\! #1{\,} \:\! #1{\,} }
+\cs_new_protected:Npn \helixtex_lines:n #1 { { \:\! \vcenter{#1} \;\! } }
+\cs_set_protected:Npn \__mhchem_output_bond_half:
+  { \helixtex_lines:n { \helixtex_dashes:N \overline } }
+\cs_set_protected:Npn \__mhchem_output_bond_oneAndHalf:
+  { \helixtex_lines:n { \underline{\helixtex_dashes:N \underline} } }
+\cs_set_protected:Npn \__mhchem_output_bond_twoAndHalf:
+  { \helixtex_lines:n { \underline{\underline{\helixtex_dashes:N \underline}} } }
+\cs_set_protected:Npn \__mhchem_output_bond_twoAndHalff:
+  { \helixtex_lines:n { \overline{\underline{\helixtex_dashes:N \overline}} } }
+
+% Keep each run together when it is used as a script or a fraction argument.
+\cs_set_eq:NN \helixtex_run:n \__mhchem_ce:n
+\cs_set_protected:Npn \__mhchem_ce:n #1 { { \helixtex_run:n {#1} } }
+\cs_set_protected:Npn \text #1 { \__mhchem_cg_escapeFromMathToFakeText:n {#1} }
+\ExplSyntaxOff

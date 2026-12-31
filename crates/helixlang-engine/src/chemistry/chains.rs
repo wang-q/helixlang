@@ -60,7 +60,7 @@ fn parentheses_belong_to_a_formula_unless_a_bond_follows() {
         ("C-[,,,2]Cl", 6),
         ("C-[:0,2]C", 6),
         ("C-C?", 3),
-        ("C()", 2),
+        ("C(?)", 2),
         ("C(-O)(H)", 5),
         ("C-[:0,,,,]C", 9),
     ] {
@@ -193,7 +193,7 @@ fn options(s: &str, i: &mut usize, previous: i32) -> Result<Options, usize> {
     Ok(opts)
 }
 
-fn fragment(s: &str, i: &mut usize) -> Result<super::super::Formula, usize> {
+fn fragment(s: &str, i: &mut usize) -> Result<super::super::Label, usize> {
     let start = *i;
     let mut depth = 0;
     while let Some(&c) = s.as_bytes().get(*i) {
@@ -247,20 +247,9 @@ fn chain(s: &str, origin: P) -> Result<Chain, usize> {
         let start = *source.get(from).ok_or(at)?;
         let (dy, dx) = (angle as f32).to_radians().sin_cos();
         let f = fragment(s, &mut i)?;
-        let (to, at) = opts.to.unwrap_or_else(|| {
-            (
-                if right {
-                    0
-                } else {
-                    f.parts()
-                        .iter()
-                        .filter(|part| matches!(part, super::super::Part::Element(..)))
-                        .count()
-                        - 1
-                },
-                i,
-            )
-        });
+        let (to, at) = opts
+            .to
+            .unwrap_or_else(|| (if right { 0 } else { f.sites.len() - 1 }, i));
         let target = place(&f, to, start.shifted(72. * dx, 72. * dy)).ok_or(at)?;
         let next = m.sites.len();
         m.edges.push(Edge {

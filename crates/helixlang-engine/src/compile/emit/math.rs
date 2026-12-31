@@ -1,4 +1,4 @@
-//! Place one TeX fragment or chemical formula using its measured baseline.
+//! Place one TeX fragment using its measured baseline.
 
 use crate::ast::{Diag, Stmt};
 use crate::compile::Compiler;

@@ -599,8 +599,11 @@ fn layout_node(node: &Node, options: &LayoutOptions) -> LayoutBox {
                 width: inner.width,
                 height,
                 depth,
-                content: inner.content,
                 color: inner.color,
+                content: BoxContent::RaiseBox {
+                    shift: height - inner.height,
+                    body: Box::new(inner),
+                },
             }
         }
 

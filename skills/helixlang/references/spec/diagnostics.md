@@ -242,14 +242,14 @@ draw svg(@data);
 这次第 2 行第 10 列是 `@data` 的开头。[路径数据测试](https://github.com/wang-q/helixlang/blob/main/tests/svg_path.rs)还核对引号、换行和在循环中读取变量的情况。
 
 直接写在 [`chem`](HELIXLANG.md#化学式与反应方程式) 里的化学式也能定位到出错字符。
-下面的左圆括号在图稿第 27 列。`·` 占一列，在 UTF-8 中占两个字节，左圆括号在化学式里的字节偏移为 10。
+下面的 `\bad` 从图稿第 32 列开始。`水` 占一列，在 UTF-8 中占三个字节。反斜杠在参数里的字节偏移为 15。
 
 ```hxs-error
-draw chem([0,0],"CuSO4·5Ca(OH2");
+draw chem([0,0],q(A ->[{水}][$x+\bad$] B));
 ```
 
 ```text
-1:27  Chemical notation at byte 10: unclosed group
+1:32  LaTeX fragment at byte 15: Undefined control sequence: `\bad` is not allowed in a formula
 ```
 
 [LaTeX 片段](text.md#latex-片段)的正文命令和公式错误都按求值后整段输入的 UTF-8 字节定位。`q(…)` 中的 `\textbf` 保留开头的反斜杠。

@@ -482,10 +482,10 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 外部字号、颜色和诊断仍由宿主处理。公式用[排版结果](spec/ir.md#文字和公式)直接量出字盒，
 各格式共用同一份字形位置。斜体伸出字盒的处理见[公式的 SVG 写出](spec/rendering.md#公式和图案)。
 
-[`chem`](HELIXLANG.md#化学式与反应方程式) 在[读取化学式](../crates/helixlang-syntax/src/syntax/chem.rs)时记录元素的源范围，
-编译器把记号直接转成[排版节点](ARCHITECTURE.md#公式与化学式)。
-例如 `CH3COOH` 中两个 C 的起点分别为字节 0 和 3。[接键实验](design/20-chemistry.md#共享解析实验)按源范围选取元素，
-避免从排版后的字形猜测元素归属。核素的左侧上下标与物态前的间距由固定排版模板生成。
+[`chem`](HELIXLANG.md#化学式与反应方程式) 省去 `\ce` 的命令名和外层花括号。
+直接交给 HelixTeX 的参数仍从原文的字节 0 开始，箭头条件中可以写 `\delta` 和带定界符的公式。
+元素、电荷和箭头的解释由 [mhchem 宏](design/20-chemistry.md#宏包与宿主的分工)给出。
+三个入口共用[公式语法树和排版](ARCHITECTURE.md#公式与化学式)。
 
 ### 形状的测量与锚点
 

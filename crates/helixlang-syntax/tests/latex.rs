@@ -20,11 +20,11 @@ fn math_and_text_modes_share_one_statement_and_one_row_piece() {
     .unwrap();
     let [
         Stmt::Math {
-            formula: Formula::Tex(a),
+            formula: Formula(a),
             ..
         },
         Stmt::Math {
-            formula: Formula::Tex(b),
+            formula: Formula(b),
             ..
         },
         Stmt::Row { pieces, .. },
@@ -32,10 +32,8 @@ fn math_and_text_modes_share_one_statement_and_one_row_piece() {
     else {
         panic!("{statements:?}")
     };
-    let [
-        RowPiece::Math(Formula::Tex(x), _),
-        RowPiece::Math(Formula::Tex(y), _),
-    ] = pieces.as_slice()
+    let [RowPiece::Math(Formula(x), _), RowPiece::Math(Formula(y), _)] =
+        pieces.as_slice()
     else {
         panic!("{pieces:?}")
     };

@@ -168,7 +168,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/spec/text.md",
-   "line": 299,
+   "line": 300,
    "lock": "spec",
    "statements": [
     "draw",
@@ -194,7 +194,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/spec/text.md",
-   "line": 239,
+   "line": 240,
    "lock": "spec",
    "statements": [
     "as",
@@ -422,7 +422,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1131,
+   "line": 1146,
    "lock": "spec",
    "statements": [
     "layer",
@@ -489,12 +489,13 @@
    "file": "templates/37-chem.hxs",
    "covers": "chem",
    "source": "docs/spec/text.md",
-   "line": 131,
+   "line": 132,
    "lock": "golden",
    "statements": [
     "draw",
     "rect",
     "chem",
+    "latex",
     "row"
    ]
   },
@@ -502,7 +503,7 @@
    "file": "templates/38-latex.hxs",
    "covers": "latex",
    "source": "docs/spec/text.md",
-   "line": 354,
+   "line": 355,
    "lock": "golden",
    "statements": [
     "draw",

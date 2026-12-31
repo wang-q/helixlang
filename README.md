@@ -43,6 +43,8 @@ Use `latex([0,0],q(Area $\pi r^2$))` to mix text and inline math in a
 `math` starts in math mode and takes the formula body directly. For example,
 `math([0,0],"x^2")` and `latex([0,0],q(\[x^2\]))` give the same display
 formula. For inline math, use `math([0,0],"x^2",inline=true)` or `latex([0,0],"$x^2$")`.
+For a chemical formula, use `chem([0,0],"H2O")` or `latex([0,0],q(\ce{H2O}))`.
+Both expand the bundled mhchem macros. No external TeX installation is required.
 
 ## Draw a circle and return its diameter
 
@@ -290,3 +292,5 @@ to use the development syntax.
 ## License
 
 [MIT](LICENSE). The [bundled fonts](crates/helixlang-ir/assets/fonts) are distributed under the SIL Open Font License 1.1.
+The bundled [mhchem source](crates/helixlang-syntax/src/tex/compat/package/assets/README.md)
+is distributed under the LaTeX Project Public License 1.3c.

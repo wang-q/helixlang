@@ -166,8 +166,9 @@ Style {
 `metrics.place(pos, anchor)` 给出旋转前的基线左端、旋转中心和字盒范围。
 `parts.horizontal_overhang()` 给出内置字形和矩形超出字盒左、右两端的距离，单位为 em。
 自动画框计入这两段距离。相邻内容仍按字盒宽度定位，旋转中心也不变。
-`latex` 保留字段名，记录 `math` 的 TeX 原文或 `chem` 的化学记号，手工构图时可以为空。
-例如 `chem("H2O")` 和 `math("H2O")` 的 `latex` 都是 `"H2O"`，字形位置不同。
+`latex` 字段记录公式范围内的原文，手工构图时可以为空。
+`chem("H2O")` 和 `latex(q(\ce{H2O}))` 都保存 `"H2O"`，字形和位置相同。
+`math("H2O")` 也保存 `"H2O"`，但 2 在基线上。`math(q(\ce{H2O}))` 保存整条公式 `"\ce{H2O}"`。
 [`latex("Area $A$")`](text.md#latex-片段) 的正文和公式分别产生 `Text` 和 `Math`。
 这个 `Math` 的 `latex` 字段只保存 `"A"`，不包含定界符和周围的正文。
 `style` 和 `color` 记录排版时的样式和用色。各写出端按 `parts.items` 的次序绘制，颜色取自各条指令。

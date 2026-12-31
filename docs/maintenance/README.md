@@ -55,7 +55,8 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 ```console
 $ cargo update -p helixtex --precise 0.1.0
 $ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixtex --precise 0.1.0
-$ cargo test --locked -p helixlang-syntax --test latex
+$ cargo test --locked -p helixlang-syntax --test latex --test chem
+$ cargo test --locked --test chem
 $ cargo test --locked -p helixlang-math --test fragment
 $ cargo test --locked -p helixlang-engine --lib math::
 $ cargo test --locked --test writers fragments::
@@ -63,9 +64,11 @@ $ python3 tools/check_features.py
 $ python3 tools/package_wasm.py
 ```
 
-开发版的片段接口用[临时路径覆盖](../design/21-latex-fragments.md#跨仓库核对)联测。切到提供该接口的正式版时，按同页的清单删除兼容代码。
+开发版的片段和宏包接口用[临时路径覆盖](../design/21-latex-fragments.md#跨仓库核对)联测。切到提供该接口的正式版时，按同页的清单删除兼容代码。
 [特性检查](../../tools/check_features.py)核对原生与 WASM 使用同一个注册表包，且都只有语法包直接引用 HelixTeX。
 [分发脚本](../../tools/math_notices.py)通过 Cargo 元数据定位锁定版本的 `NOTICE` 和 `LICENSE-Unicode`。
+mhchem 的来源说明、LPPL 1.3c 许可、原文件和排版适配文件从[兼容目录](../../crates/helixlang-syntax/src/tex/compat/package/assets/README.md)读取。
+移除兼容目录时，改从同一个注册表包读取这些文件，相应调整[归档检查](../../tools/check_packages.py)和语法包的许可字段。
 更新时对照两份锁文件的版本、来源和校验和，检查技能包与桌面包中的 `MATH-LICENSES.txt`，
 再做[解包检查](#发布前核对)。
 
