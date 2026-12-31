@@ -32,6 +32,14 @@ $ cargo run --locked --bin hxs -- docs/examples/dna-double-helix/dna-double-heli
 
 第一步画出完整的复制叉，后三步只画同一段滞后链和它的模板。第三步中，切口两侧的碱基都已配对，红色骨架在 5′-P 和 3′-OH 之间仍然断开。第四步中，DNA 连接酶封闭了这个切口。
 
+## Sanger 测序（链终止法）
+
+![四个反应管分别对应 A、C、G、T 四条泳道。左侧 12 条 DNA 片段从长到短排列，彩色方块标出末端碱基。右侧向上的箭头标出读胶方向](sanger-sequencing/sanger-sequencing.png)
+
+[查看与下载](https://wang-q.github.io/helixlang/#gallery/examples/sanger-sequencing) · [完整图稿](sanger-sequencing/sanger-sequencing.hxs) · [在线编辑](https://wang-q.github.io/helixlang/#play/sanger-sequencing) · [图解与参考资料](sanger-sequencing/sanger-sequencing.md)
+
+短片段在凝胶中迁移得更远。从下往上数，第 4 条带和第 5 条带都在 C 泳道。左侧对应的两个片段只相差一个核苷酸，引物后的序列分别为 `ATGC` 和 `ATGCC`。
+
 ## 全基因组鸟枪法测序
 
 ![六条读段按重叠部分拼成两段连续序列。一对红箭头标出同一条 DNA 片段两端的读段。下方五条竖虚线把支架上的标记连到染色体图谱上](whole-genome-shotgun/whole-genome-shotgun.png)

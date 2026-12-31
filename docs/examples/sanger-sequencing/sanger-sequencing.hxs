@@ -1,0 +1,129 @@
+// Classical four-lane Sanger sequencing. The primer is not part of the read.
+page options(bbox=[[0,0],[1600,1050]]);
+"#4084ac" as @blue;
+"#51808b" as @ink;
+"#73818a" as @grey;
+"#9370ab" as @plum;
+"#e7aa38" as @tag;
+"#208e83" as @teal;
+"#98aab1" as @rule;
+options(face="serif",size=32,color=@grey,anchor="center") as @label;
+options(style=@label,size=40,color=@blue,anchor="west") as @title;
+options(face="mono",size=32,color=@ink,anchor="center") as @base;
+options(width=2.6,stroke=@rule,cap="round") as @leader;
+options(width=5.3,cap="round",arrow=tip("Stealth",length=23,width=22,line_width=1.2)) as @direction;
+(s=>fmt("[%()]{cut=bold}",@s)) as @bold;
+q(\mathbf{5}^{\prime}) as @five;
+q(\mathbf{3}^{\prime}) as @three;
+
+// Derive the template, nested fragments, bands and readout from the same sequence.
+str:split("ATGCCGATTCGA","") as @read;
+[["A","T"],["C","G"],["G","C"],["T","A"]] as @partner;
+[["A","#d96249"],["C","#4084ac"],["G","#208e83"],["T","#b57b17"]] as @paint;
+[["A",975],["C",1117],["G",1259],["T",1401]] as @lanes;
+range(0,count(@read)) as @positions;
+(i=>248+45*@i) as @site;
+(i=>133+40*@i) as @row;
+each [[1,65,993,"Four sequencing reactions"],
+      [2,65,694,"Chain termination"],
+      [3,943,694,"Gel electrophoresis"]] as [@n,@x,@y,@heading] {
+    draw circle([@x,@y],26,fill=@blue,stroke="none");
+    draw math([@x,@y],fmt("\\mathbf{%()}",@n),size=35,anchor="center",color="#ffffff");
+    draw text([@x+46,@y+2],@bold(@heading),style=@title);
+}
+
+// A common labeled primer anneals to the left of the illustrated region.
+draw text([495,931],"Template DNA",style=@label,color=@ink);
+draw line([87,891],[766,891],width=9,stroke=@ink,cap="round");
+each @positions as @i {
+    lookup(@partner,item(@read,@i)) as @letter;
+    draw line([@site(@i),890],[@site(@i),876],width=7,stroke=lookup(@paint,@letter));
+    draw text([@site(@i),854],@bold(@letter),style=@base,size=35);
+}
+["G","T","C"] as @primer;
+each range(0,count(@primer)) as @k {
+    item(@primer,@k) as @p;
+    @site(@k-count(@primer)) as @x;
+    draw line([@x,887],[@x,854],width=7,stroke=lookup(@paint,lookup(@partner,@p)));
+    draw line([@x,848],[@x,817],width=7,stroke=lookup(@paint,@p));
+}
+draw line([87,813],[225,813],width=12,stroke=@plum,cap="round");
+draw circle([87,813],11,fill=@tag,stroke="none");
+each [[48,891,@three,@ink],[805,891,@five,@ink],
+      [48,813,@five,@plum],[259,813,@three,@plum]] as [@x,@y,@end,@color] {
+    draw math([@x,@y],@end,anchor="center",size=30,color=@color);
+}
+draw text([156,766],"Labeled primer",style=@label,color=@plum);
+draw line([300,813],[762,813],stroke=@teal,style=@direction);
+draw text([532,766],"DNA synthesis",style=@label,color=@teal);
+
+// One additional terminator per reaction. Each tube sits over its own lane.
+draw text([1188,981],@bold("DNA polymerase + all four dNTPs"),style=@label,color=@ink,size=34);
+draw line([1188,952],[1188,933],style=@leader);
+draw line([975,933],[1401,933],style=@leader);
+each @lanes as [@letter,@x] {
+    lookup(@paint,@letter) as @color;
+    draw line([@x,933],[@x,913],style=@leader);
+    draw text([@x,886],@bold(fmt("dd%()TP",@letter)),style=@label,color=@color,size=32);
+    draw group(at=[@x,848]) {
+        draw curve([-21,-32],[-10,-35],[10,-29],[21,-32],
+            [21,-74],[21,-74],[0,-74],
+            [-21,-74],[-21,-74],[-21,-32],fill=@color,stroke="none",opacity=0.83);
+        draw curve([-24,-5],[-24,-58],[-28,-77],[0,-77],
+            [28,-77],[24,-58],[24,-5],stroke=@grey,width=3.5);
+        draw rect([-30,-5],[30,4],stroke=@grey,width=3.5,corner=3);
+    }
+}
+
+// Each row represents a separate chain, sorted by length to match the gel.
+draw text([110,642],"A ddNTP can be added instead of a dNTP.",style=@label,anchor="west",size=31);
+each @positions as @i {
+    @row(@i) as @y;
+    @site(@i) as @end;
+    item(@read,@i) as @letter;
+    draw line([87,@y-12],[225,@y-12],stroke=@plum,width=11,cap="round");
+    draw circle([87,@y-12],10,fill=@tag,stroke="none");
+    draw line([225,@y-12],[@end,@y-12],stroke=@ink,width=5);
+    each range(0,@i) as @j {
+        draw text([@site(@j),@y+3],@bold(item(@read,@j)),style=@base);
+    }
+    draw rect([@end-19,@y-17],[@end+19,@y+17],corner=6,fill=lookup(@paint,@letter),stroke="none");
+    draw text([@end,@y+1],@bold(@letter),style=@base,color="#ffffff");
+}
+draw line([@site(2)+28,@row(2)],[@site(2)+70,@row(2)],style=@leader);
+draw text([424,@row(2)+2],"A ddNTP lacks a 3′-OH,\nso synthesis stops.",
+    style=@label,anchor="west",size=30);
+
+// In the classic gel, the lane identifies the terminal base. All bands are alike.
+draw rect([909,99],[1467,617],fill=@rule,opacity=0.09,corner=9,stroke="none");
+each @lanes as [@letter,@x] {
+    draw text([@x,642],@bold(@letter),style=@base,color=lookup(@paint,@letter),size=39);
+    draw rect([@x-54,103],[@x+54,613],fill=@rule,opacity=0.09,corner=5,stroke="none");
+    draw line([@x-43,616],[@x-43,602],[@x+43,602],[@x+43,616],
+        width=3,corner=3,stroke=@rule);
+}
+each @positions as @i {
+    @row(@i) as @y;
+    item(@read,@i) as @letter;
+    lookup(@lanes,@letter) as @x;
+    draw rect([@x-44,@y-7],[@x+44,@y+7],corner=2,fill="#5f7e8e",stroke="none");
+    draw text([1513,@y+1],@bold(@letter),style=@base,size=35,color=lookup(@paint,@letter));
+}
+draw text([840,579],"Longer",style=@label,size=29);
+draw line([840,546],[840,163],style=@direction,stroke=@grey);
+draw text([840,131],"Shorter",style=@label,size=29);
+draw text([1535,651],@bold("Read"),style=@label,color=@teal,size=31);
+draw line([1561,120],[1561,586],style=@direction,stroke=@teal);
+each [[610,@three],[92,@five]] as [@y,@end] {
+    draw math([1513,@y],@end,anchor="center",size=29,color=@teal);
+}
+
+// Show the same base calls in the usual horizontal orientation.
+draw text([714,46],@bold("Newly synthesized DNA"),style=@label,anchor="east",color=@ink,size=36);
+each [[772,@five],[1305,@three]] as [@x,@end] {
+    draw math([@x,45],@end,anchor="center",size=33,color=@teal);
+}
+each @positions as @i {
+    item(@read,@i) as @letter;
+    draw text([824+39*@i,46],@bold(@letter),style=@base,size=41,color=lookup(@paint,@letter));
+}

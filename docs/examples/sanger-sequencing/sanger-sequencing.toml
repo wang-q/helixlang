@@ -1,0 +1,5 @@
+title = "Sanger 测序（链终止法）"
+description = "左侧每条 DNA 片段的末端与右侧凝胶中的一条带对齐。从下往上依次读出条带所在泳道的字母，就得到引物之后新合成的 DNA 序列。"
+tags = ["biology", "genetics", "genomics", "dna-sequencing", "gel-electrophoresis", "arrows"]
+author = "Qiang Wang"
+license = "MIT"
