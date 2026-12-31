@@ -33,6 +33,8 @@
   `latex(q(\ce{H2O}))`. Both use the same formula tree and layout as
   `math(q(\ce{H2O}))`. Use `\cesplit` to separate multiple formulas.
   For `chem("H2O") as @v;` read `@v:chem`. Positioned values keep `@v:text`.
+- Explain [how HelixTeX runs mhchem](docs/design/20-chemistry.md#宏包与宿主的分工)
+  without loading `expl3.sty`.
 - Preserve the source byte of each negative charge across `chem`, `latex`
   and `math`, including charges in reaction conditions.
 - Follow mhchem's notation rules. Use `CuSO4.5H2O` for a hydrate and
