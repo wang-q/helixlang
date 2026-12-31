@@ -161,3 +161,56 @@ fn unsupported_syntax_has_a_source_position_before_layout() {
         );
     }
 }
+
+#[test]
+#[ignore = "requires HelixTeX with array and mbox"]
+fn math_cells_and_inner_text_boxes_own_their_delimiters_in_a_fragment() {
+    let figure = compile(
+        r#"
+        draw latex([0,0],q(\begin{tabular}{l|r}
+             \mbox{A \& B} & $\begin{array}{r|l}x&=1\\\\y&=2\end{array}$ \\\\
+             \textbf{Condition} & $\mbox{if $x>0$}$
+        \end{tabular}),size=16);
+    "#,
+    )
+    .unwrap();
+    let mut formulas = Vec::new();
+    let mut text = Vec::new();
+    for item in &figure.items {
+        match item {
+            Item::Math {
+                latex,
+                parts,
+                color,
+                style: MathStyle::Inline,
+                ..
+            } => {
+                let standalone =
+                    math::prepare(latex, *color, MathStyle::Inline).unwrap();
+                assert_eq!(parts.items, standalone.layout.items);
+                formulas.push(latex.as_str());
+            }
+            Item::Text { text: words, .. } => text.push(words.as_str()),
+            _ => {}
+        }
+    }
+    assert_eq!(
+        formulas,
+        [
+            r"\begin{array}{r|l}x&=1\\y&=2\end{array}",
+            r"\mbox{if $x>0$}"
+        ]
+    );
+    assert_eq!(text, ["A & B", "Condition"]);
+    assert_eq!(
+        figure
+            .items
+            .iter()
+            .filter(|i| matches!(i, Item::Line { .. }))
+            .count(),
+        2
+    );
+    pdf::to_pdf(&figure).unwrap();
+    #[cfg(feature = "png")]
+    helixlang::png::to_png(&figure, 2).unwrap();
+}

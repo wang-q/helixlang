@@ -851,6 +851,14 @@ $ cargo test --no-default-features --example grouped
 并排绘制两个面板时，每个 `Item::Clip` 只放本面板的数据图元，轴标题和共用图例放在两个容器之外。
 裁切容器按裁切区域的几何范围计算，即使数据只覆盖其中一部分也保留整个面板。
 
+### 读取 LaTeX 片段
+
+`helixlang_syntax::latex::parse` 读取求值后的字符串，返回 `Fragment`。
+`source()` 给出原文，`parts()` 给出有序的正文、公式、字面分组、盒子、表格与列表。
+`Part::Math(range)` 用 UTF-8 字节范围标出公式正文，可用 `&fragment.source()[range.clone()]` 取出。
+解析片段只检查公式边界。要检查公式里的命令并计算字盒，用编译入口或单独调用 `math::prepare`。
+完整示例见[语法测试](../crates/helixlang-syntax/tests/latex.rs)。
+
 ### 读取化学式与构造排版节点
 
 从 HXS 编译 `chem` 时，`Item::Math` 的 `latex` 字段保存化学式原文。

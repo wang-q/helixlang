@@ -244,11 +244,17 @@ impl Font {
     ///
     /// The sum of advances: no kerning.
     pub fn width(&self, text: &str, size: f32) -> f32 {
-        let face = face(self);
+        self.extend_em(face(self).as_ref(), 0., text) * size
+    }
+
+    pub(crate) fn extend_em(
+        &self,
+        face: Option<&TtfFace<'_>>,
+        start: f32,
+        text: &str,
+    ) -> f32 {
         text.chars()
-            .map(|ch| self.advance_in(face.as_ref(), ch))
-            .sum::<f32>()
-            * size
+            .fold(start, |em, ch| em + self.advance_in(face, ch))
     }
 
     pub(crate) fn advance_in(&self, face: Option<&TtfFace<'_>>, ch: char) -> f32 {

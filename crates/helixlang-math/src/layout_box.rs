@@ -1,6 +1,7 @@
 use crate::types::Color;
 use crate::types::PathCommand;
 use helixlang_ir::font::math::FontId;
+use helixlang_ir::layout::table::VerticalRule;
 
 /// A TeX box: the fundamental unit of layout.
 ///
@@ -179,14 +180,6 @@ pub struct PlacedBox {
     pub box_: LayoutBox,
     pub x: f64,
     pub baseline_y: f64,
-}
-
-#[derive(Debug, Clone)]
-pub struct VerticalRule {
-    pub x: f64,
-    pub y: f64,
-    pub height: f64,
-    pub dashed: bool,
 }
 
 #[derive(Debug, Clone)]

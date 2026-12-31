@@ -81,7 +81,7 @@ const EXPECTED: &str = "Expected a drawing value such as `text(position,body)` o
 fn required(kind: &str) -> Result<&'static [&'static str], String> {
     Ok(match kind {
         "circle" | "rect" | "ellipse" | "point" => &["at"],
-        "text" | "math" | "chem" => &["at", "text"],
+        "text" | "math" | "chem" | "latex" => &["at", "text"],
         "line" | "curve" | "spline" => &["points"],
         "hv" | "vh" | "sine" | "cosine" => &["at"],
         "bend" | "parabola" | "brace" | "grid" | "meet" | "chart" => &["a", "b"],
@@ -147,7 +147,7 @@ impl<'a> Graphic<'a> {
             "circle" | "ellipse" | "rect" => {
                 coordinates::points(self.fields["at"].clone())?;
             }
-            "chem" => {
+            "chem" | "latex" => {
                 coordinates::position(&self.fields["at"])?;
                 string(&self.fields["text"])?;
             }
@@ -229,7 +229,7 @@ signatures! {
     arity,
     "circle" | "rect" | "point" => 1..=2,
     "ellipse" => 1..=1,
-    "text" | "math" | "chem" => 1..=2,
+    "text" | "math" | "chem" | "latex" => 1..=2,
     "options" | "project" => 0..=0,
     "line" | "curve" | "spline" => 1..=usize::MAX,
     "hv" | "vh" | "sine" | "cosine" | "svg" => 1..=1,
@@ -389,13 +389,19 @@ pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
         ("usepic", [pic]) => Graphic::new(name, &[("pic", pic)]),
         ("row", [at, pieces]) => Graphic::new(name, &[("at", at), ("pieces", pieces)]),
         ("edges", [at, arms]) => Graphic::new(name, &[("at", at), ("arms", arms)]),
-        ("chem", [body]) => {
+        ("chem" | "latex", [body]) => {
             // Validate at the call site while the argument span is available.
-            crate::chem::equation(string(body)?).map_err(|(at, msg)| CallError {
+            let text = string(body)?;
+            if name == "chem" {
+                crate::chem::equation(text).map(drop)
+            } else {
+                crate::latex::parse(text).map(drop)
+            }
+            .map_err(|(at, msg)| CallError {
                 argument: Some(Argument::FirstString(at)),
                 msg,
             })?;
-            Graphic::new("options", &[("chem", body)])
+            Graphic::new("options", &[(name, body)])
         }
         ("text" | "math", [body]) => {
             string(body)?;
@@ -425,7 +431,7 @@ pub(super) fn call(name: &str, args: &[Value]) -> Result<Value, CallError> {
         ("point", [at, label]) if kind(at).is_none() => {
             Graphic::new(name, &[("at", at), ("name", label)])
         }
-        ("text" | "math" | "chem", [at, body]) if kind(at).is_none() => {
+        ("text" | "math" | "chem" | "latex", [at, body]) if kind(at).is_none() => {
             Graphic::new(name, &[("at", at), ("text", body)])
         }
         _ => {
@@ -524,6 +530,17 @@ pub(super) fn draw(
     let statement = match graphic.kind {
         "options" => return Err("An options record cannot be drawn by itself".into()),
         "arm" => return Err("An arm belongs in `edges`.".into()),
+        "latex" => {
+            let text = string(&graphic.fields["text"])?;
+            let fragment = crate::latex::parse(text)
+                .map_err(|(offset, msg)| DrawError::Input("latex", offset, msg))?;
+            Stmt::Latex {
+                at: coordinates::position(&graphic.fields["at"])?,
+                fragment: fragment.into(),
+                keys,
+                line,
+            }
+        }
         "chem" => {
             let text = string(&graphic.fields["text"])?;
             let chemical = crate::chem::equation(text)

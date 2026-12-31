@@ -1,8 +1,64 @@
 //! Line extents and baseline-relative measurements shared by text and formulas.
+pub mod table;
+
 use crate::{
     Anchor, Bounds, MathBox, P, anchor_span,
-    font::{Face, Font},
+    font::{self, Cut, Face, Font},
 };
+
+/// Width at a possible line break. Keep each run in font units until its
+/// last character, matching `Face::width` even when a run spans many words.
+pub struct LineWidth<'a> {
+    font: &'a Font,
+    size: f32,
+    start: f32,
+    style: Option<(Face, Cut)>,
+    metrics: Option<ttf_parser::Face<'a>>,
+    em: f32,
+    mono_chars: usize,
+}
+
+impl<'a> LineWidth<'a> {
+    pub fn new(font: &'a Font, size: f32) -> Self {
+        Self {
+            font,
+            size,
+            start: 0.,
+            style: None,
+            metrics: None,
+            em: 0.,
+            mono_chars: 0,
+        }
+    }
+
+    /// Continue the current run or begin one in a different face or cut.
+    pub fn text(&mut self, face: Face, cut: Cut, text: &str) {
+        let file = font::file(face, self.font, cut);
+        if self.style != Some((face, cut)) {
+            self.advance(0.);
+            self.style = Some((face, cut));
+            self.metrics = file.and_then(font::face);
+        }
+        if let Some(file) = file {
+            self.em = file.extend_em(self.metrics.as_ref(), self.em, text);
+        } else {
+            self.mono_chars += text.chars().count();
+            self.em = self.mono_chars as f32 * Face::MONO_ADVANCE;
+        }
+    }
+
+    /// Finish a run and advance by the width of an inline box.
+    pub fn advance(&mut self, width: f32) {
+        self.start = self.width() + width;
+        self.style = None;
+        self.em = 0.;
+        self.mono_chars = 0;
+    }
+
+    pub fn width(&self) -> f32 {
+        self.start + self.em * self.size
+    }
+}
 
 /// Distances from one baseline. Formula boxes use f64 em, drawings use f32 pixels.
 #[derive(Clone, Copy, Default)]

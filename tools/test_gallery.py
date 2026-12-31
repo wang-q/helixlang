@@ -194,6 +194,12 @@ class GalleryPages(unittest.TestCase):
 
 
 class DrawingTags(unittest.TestCase):
+    def test_latex_tags_the_fragment_but_ignores_its_contents(self):
+        self.assertEqual(statements_of(r'draw latex([0,0],q(\textbf{Area} $x$));'),
+                         ["draw", "latex"])
+        self.assertEqual(statements_of('draw row([0,0],[latex("math(x)")]);'),
+                         ["draw", "row", "latex"])
+
     def test_chemistry_is_a_drawing_in_both_forms(self):
         self.assertEqual(statements_of('draw chem([0,0],"H2O");'), ["draw", "chem"])
         self.assertEqual(statements_of('draw row([0,0],[chem("Ag+")]);'),

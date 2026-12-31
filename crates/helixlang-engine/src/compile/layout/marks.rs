@@ -1,5 +1,7 @@
 //! Labels, pins, and the words they hang on a shape.
 
+use super::latex::{Block, Typeface, typeset};
+use super::text::column;
 use crate::ast::{Diag, Formula, Key, Value};
 use crate::compile::layout::bounds::{
     framed, item_bounds, region_of_path, region_of_shape, words_box,
@@ -70,12 +72,20 @@ pub(in crate::compile) fn seat_word(word: &str) -> Option<Seat> {
 struct Mark {
     seat: Seat,
     body: MarkBody,
-    opts: Vec<Key>,
+    opts: Keys,
 }
 
 enum MarkBody {
     Text(String),
     Formula(Formula),
+    Latex(std::sync::Arc<helixlang_syntax::latex::Fragment>),
+}
+
+// The frame and the name refer to the entire fragment. Keep the baseline
+// unrounded until the frame has moved the mark to its final position.
+enum MarkInk {
+    Single(Item),
+    Fragment(Block, P),
 }
 
 /// A text value uses the default north position. A pair supplies its own
@@ -110,13 +120,10 @@ fn mark_value(k: &Key) -> Result<Mark, String> {
     let body = match body.value {
         Some(Value::Str(words)) => MarkBody::Text(words),
         Some(Value::Formula(formula)) => MarkBody::Formula(formula),
+        Some(Value::Latex(input)) => MarkBody::Latex(input),
         _ => return Err("Expected an annotation string.".into()),
     };
-    Ok(Mark {
-        seat,
-        body,
-        opts: opts.items,
-    })
+    Ok(Mark { seat, body, opts })
 }
 
 /// Which side of its own box a label turns to the shape, for a mark pushed out
@@ -479,6 +486,11 @@ impl Compiler<'_> {
                 }
             }
             NodeBody::Math(set) => self.push(set.place(pos, Anchor::Center, 0.)),
+            NodeBody::Latex(block) => {
+                for item in block.place(pos, Anchor::Center, turn) {
+                    self.push(item);
+                }
+            }
         }
     }
 
@@ -582,7 +594,7 @@ impl Compiler<'_> {
             let Mark {
                 seat,
                 body,
-                opts: mark_keys,
+                opts: mut mark_keys,
             } = match mark_value(&k) {
                 Ok(mark) => mark,
                 Err(msg) => {
@@ -608,6 +620,15 @@ impl Compiler<'_> {
                 continue;
             }
             let mut look = look;
+            let (align, width) = if matches!(body, MarkBody::Latex(_)) {
+                let Some(column) = column(&mut mark_keys, Align::Left, &mut self.diags)
+                else {
+                    continue;
+                };
+                column
+            } else {
+                (Align::Left, None)
+            };
             let mut opts = self.mark_opts(
                 mark_keys,
                 pin,
@@ -686,6 +707,28 @@ impl Compiler<'_> {
                 },
             };
             let mut item = match body {
+                MarkBody::Latex(input) => {
+                    let face = Typeface {
+                        face: look.face,
+                        cut: look.cut,
+                    };
+                    let block = match typeset(
+                        &input, font, face, look.size, look.color, width, align,
+                    ) {
+                        Ok(block) => block,
+                        Err(msg) => {
+                            self.diags.push(Diag {
+                                line: k.line,
+                                col: k.col,
+                                msg,
+                            });
+                            continue;
+                        }
+                    };
+                    let dy = valign
+                        .shift_box(block.measure(), half_ex(look.face, font, look.size));
+                    MarkInk::Fragment(block, at.shifted(0., dy))
+                }
                 MarkBody::Formula(formula) => match MeasuredFormula::new(
                     &formula,
                     look.size,
@@ -698,7 +741,7 @@ impl Compiler<'_> {
                                 Measure::formula(set.metrics),
                                 half_ex(look.face, font, look.size),
                             );
-                        set.place(P::new(at.x, y), anchor, 0.)
+                        MarkInk::Single(set.place(P::new(at.x, y), anchor, 0.))
                     }
                     Err(why) => {
                         self.diags.push(Diag {
@@ -712,7 +755,7 @@ impl Compiler<'_> {
                         continue;
                     }
                 },
-                MarkBody::Text(words) => Item::Text {
+                MarkBody::Text(words) => MarkInk::Single(Item::Text {
                     pos: P::new(
                         at.x,
                         at.y + valign.shift(look.face, look.size, font, 1),
@@ -731,7 +774,7 @@ impl Compiler<'_> {
                     // `scope` (`tikz.code.tex:890-905`).
                     rotate: turn,
                     text_length: None,
-                },
+                }),
             };
             // `outline=true`: the words stand in a frame of their own. TikZ's node
             // border is the words plus `inner sep` on every side, a third of the
@@ -745,7 +788,12 @@ impl Compiler<'_> {
             // in.
             let mut frame = None;
             if let Some(width) = opts.frame
-                && let Some(b) = words_box(&item, font)
+                && let Some(b) = (match &item {
+                    MarkInk::Single(item) => words_box(item, font),
+                    MarkInk::Fragment(block, pos) => {
+                        Some(block.measure().bounds(*pos, anchor))
+                    }
+                })
             {
                 let pad = opts.inset.unwrap_or(look.size / 3.0);
                 let middle =
@@ -760,7 +808,8 @@ impl Compiler<'_> {
                 let (rx, ry) = (ox * cos - oy * sin, ox * sin + oy * cos);
                 let (dx, dy) = (at.x - rx - middle.x, at.y - ry - middle.y);
                 match &mut item {
-                    Item::Text { pos, .. } | Item::Math { pos, .. } => {
+                    MarkInk::Single(Item::Text { pos, .. } | Item::Math { pos, .. })
+                    | MarkInk::Fragment(_, pos) => {
                         pos.x += dx;
                         pos.y += dy;
                     }
@@ -788,7 +837,12 @@ impl Compiler<'_> {
             // the ink does — the em box, not the drawn glyphs — and the frame's
             // box when there is one, since a named node is the whole node.
             if let Some(name) = opts.name.take()
-                && let Some(ink) = frame.or_else(|| item_bounds(&item, font))
+                && let Some(ink) = frame.or_else(|| match &item {
+                    MarkInk::Single(item) => item_bounds(item, font),
+                    MarkInk::Fragment(block, pos) => {
+                        Some(turned(block.measure().bounds(*pos, anchor), turn))
+                    }
+                })
             {
                 if name == INK {
                     self.diags.push(Diag {
@@ -825,25 +879,31 @@ impl Compiler<'_> {
                     }
                 }
             }
-            self.push(item);
+            match item {
+                MarkInk::Single(item) => self.push(item),
+                MarkInk::Fragment(block, pos) => {
+                    for item in block.place(pos, anchor, turn) {
+                        self.push(item);
+                    }
+                }
+            }
         }
     }
 
     /// Read a mark's own options, as in `label(text("A", color="warm"))`.
     /// TikZ labels and pins are nodes. Each can have its own ink, anchor,
     /// name and frame. Only a pin has an edge to style.
-    pub(in crate::compile) fn mark_opts(
+    fn mark_opts(
         &mut self,
-        opts: Vec<Key>,
+        mut keys: Keys,
         pin: bool,
         is_math: bool,
         look: &mut MarkLook,
     ) -> MarkOpts {
         let mut out = MarkOpts::default();
-        if opts.is_empty() {
+        if keys.items.is_empty() {
             return out;
         }
-        let mut keys = Keys::new(opts);
         look.color = keys.ink_color("color", look.color, &mut self.diags);
         look.size = keys.size("size", &mut self.diags).unwrap_or(look.size);
         if !is_math {

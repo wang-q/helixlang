@@ -78,7 +78,7 @@
   // Leave validation and expression binding to the compiler.
   var HL_KEYWORD = new Set((
     "line hv vh sine cosine curve spline bend parabola brace row arc wedge rect circle ellipse grid " +
-    "text draw math chem point meet tree chart group layer page edges paths svg " +
+    "text draw math chem latex point meet tree chart group layer page edges paths svg " +
     "boolean project usepic import each options with arm tip mark as and or not true false null if"
   ).split(" "));
 

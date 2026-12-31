@@ -76,6 +76,7 @@ $ python3 tools/package_wasm.py
 | 独立写出端与绘制视图 | `cargo test --locked -p helixlang-render --features png` |
 | HXS 解析、求值、TSV 和内置库文件 | `cargo test --locked -p helixlang-syntax` |
 | 公式语法、命令和展开限制 | 在 [HelixTeX 仓库](https://github.com/wang-q/helixtex)运行 `cargo test --locked` |
+| LaTeX 片段的语法与排版 | `cargo test --locked -p helixlang-syntax --test latex`、`cargo test --locked --test writers fragments::`。公式内的 `array` 与 `\mbox` 见[跨仓库核对](../design/21-latex-fragments.md#跨仓库核对) |
 | TeX 语法树到排版节点 | `cargo test --locked -p helixlang-engine --lib math::` |
 | 化学记号、公式与接键实验 | `cargo test --locked -p helixlang-syntax --test chem`、`cargo test --locked -p helixlang --test chem --test chemistry` 和 `cargo test --locked -p helixlang-engine --lib chemistry::` |
 | 公式布局、字体和绘制部件 | `cargo test --locked -p helixlang-math -p helixlang-ir` |

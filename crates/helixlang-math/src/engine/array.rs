@@ -1,15 +1,10 @@
 use super::*;
-use crate::layout_box::VerticalRule;
 use crate::node::{AlignSpec, AlignType};
 use helixlang_ir::layout::LineExtents;
-
-/// A shared column starts after its left padding. Rules sit in the gaps.
-struct Column {
-    left: f64,
-    width: f64,
-    /// Fraction of the spare width before a cell.
-    align: f64,
-}
+use helixlang_ir::{
+    Anchor,
+    layout::table::{Column, Table},
+};
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn layout_array(
@@ -68,104 +63,59 @@ pub(super) fn layout_array(
         rows.push((boxes, line));
     }
 
-    let mut columns = Vec::with_capacity(num_cols);
-    let mut separators = Vec::new();
-    let mut specs = cols
-        .filter(|_| num_cols > 0)
+    let specs = cols
         .unwrap_or_default()
         .iter()
-        .peekable();
-    let mut x = 0.;
-    for boundary in 0..=num_cols {
-        let mut first = true;
-        while let Some(spec) =
-            specs.next_if(|s| matches!(s.align_type, AlignType::Separator))
-        {
-            if !first {
-                x += rule_step;
-            }
-            separators.push((boundary, x, spec.align.as_deref() == Some(":")));
-            first = false;
-        }
-        let Some(&width) = widths.get(boundary) else {
-            break;
-        };
-        let spec = specs.next();
-        if hskip || boundary > 0 {
-            x += spec.and_then(|s| s.pregap).unwrap_or(default_gap);
-        }
-        let align = match spec.and_then(|s| s.align.as_deref()) {
-            Some("l") => 0.,
-            Some("r") => 1.,
-            _ => 0.5,
-        };
-        columns.push(Column {
-            left: x,
-            width,
-            align,
+        .map(|spec| match spec.align_type {
+            AlignType::Separator => Column::Rule {
+                dashed: spec.align.as_deref() == Some(":"),
+            },
+            AlignType::Align => Column::Cell {
+                anchor: match spec.align.as_deref() {
+                    Some("l") => Anchor::West,
+                    Some("r") => Anchor::East,
+                    _ => Anchor::Center,
+                },
+                before: spec.pregap,
+                after: spec.postgap,
+            },
         });
-        x += width;
-        if hskip || boundary + 1 < num_cols {
-            x += spec.and_then(|s| s.postgap).unwrap_or(default_gap);
-        }
-    }
-
+    let mut table = Table::new(&widths, specs, default_gap, hskip, rule_step);
     let mut cells = Vec::new();
-    let mut horizontal = Vec::new();
-    let mut vertical = Vec::new();
-    let mut y = 0.;
-    // Each horizontal rule group takes one stroke plus the center distances.
-    let add_rules = |r: usize, y: &mut f64, rules: &mut Vec<(f64, bool)>| {
-        if let Some(lines) = hlines.get(r).filter(|lines| !lines.is_empty()) {
-            for (i, &dashed) in lines.iter().enumerate() {
-                rules.push((*y + rule_thickness / 2.0 + i as f64 * rule_step, dashed));
-            }
-            *y += rule_thickness + (lines.len() - 1) as f64 * rule_step;
-        }
-    };
-    add_rules(0, &mut y, &mut horizontal);
+    if let Some(lines) = hlines.first() {
+        table.rules(lines.iter().copied(), rule_thickness);
+    }
     for (r, (row, line)) in rows.into_iter().enumerate() {
         let gap = row_gaps
             .get(r)
             .and_then(Option::as_ref)
             .map_or(0., |m| measurement_to_em(m, options) * scale);
-        let mut depth = line.down.max(0.3 * strut + gap);
-        if add_jot && r + 1 < body.len() {
-            depth += 3.0 * pt;
-        }
-        // A short row ends at its last explicit cell, including an empty one.
-        for &(boundary, x, dashed) in &separators {
-            if boundary > row.len() {
-                break;
-            }
-            vertical.push(VerticalRule {
-                x,
-                y,
-                height: line.up + depth,
-                dashed,
-            });
-        }
-        let baseline_y = y + line.up;
-        for (cell, column) in row.into_iter().zip(&columns) {
-            let slack = column.width - cell.width;
+        let extra = if add_jot && r + 1 < body.len() {
+            3.0 * pt
+        } else {
+            0.
+        };
+        let baseline_y = table.row(row.len(), line, 0.3 * strut, gap, extra);
+        for (i, cell) in row.into_iter().enumerate() {
             cells.push(PlacedBox {
+                x: table.cell_x(i, cell.width),
                 box_: cell,
-                x: column.left + slack * column.align,
                 baseline_y,
             });
         }
-        y += line.up + depth + gap.min(0.);
-        add_rules(r + 1, &mut y, &mut horizontal);
+        if let Some(lines) = hlines.get(r + 1) {
+            table.rules(lines.iter().copied(), rule_thickness);
+        }
     }
-    let height = y / 2.0 + metrics.axis_height;
+    let height = table.height / 2.0 + metrics.axis_height;
     LayoutBox {
-        width: x,
+        width: table.width,
         height,
-        depth: y - height,
+        depth: table.height - height,
         content: BoxContent::Array {
             cells,
-            horizontal,
-            vertical,
+            horizontal: table.horizontal,
+            vertical: table.vertical,
             rule_thickness,
         },
         color: options.color,

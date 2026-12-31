@@ -86,16 +86,25 @@ pub(super) fn string_offset(src: &str, offset: usize) -> usize {
     if !(src.starts_with("q(") || src.starts_with(['\'', '"'])) {
         return 0;
     }
-    // An escape in a valid input prefix decodes to a single byte
-    // (whitespace in quotes or a parenthesis in q(...)).
-    let mut at = if src.starts_with("q(") { 2 } else { 1 };
+    // A TeX control word normally retains the backslash in q(...).
+    // Only escapes decoded by HelixExpr consume two source bytes.
+    let raw = src.starts_with("q(");
+    let mut at = if raw { 2 } else { 1 };
+    let bytes = src.as_bytes();
     for _ in 0..offset {
-        if at >= src.len() - 1 {
+        if at >= bytes.len() - 1 {
             return 0;
         }
-        at += if src.as_bytes()[at] == b'\\' { 2 } else { 1 };
+        let escaped = bytes[at] == b'\\'
+            && match bytes[at + 1] {
+                b'\\' => true,
+                b'(' | b')' => raw,
+                b'n' | b'r' | b't' | b'\'' | b'"' => !raw,
+                _ => false,
+            };
+        at += 1 + usize::from(escaped);
     }
-    at
+    if src.is_char_boundary(at) { at } else { 0 }
 }
 
 pub(super) fn name(word: &str) -> bool {

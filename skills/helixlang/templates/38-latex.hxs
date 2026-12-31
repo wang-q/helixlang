@@ -1,0 +1,8 @@
+// From docs/spec/text.md:352 (figure latex-fragments)
+// The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.
+draw circle([34,40],30, stroke="accent", width=1.4, fill=alpha("accent",0.12))
+    | label(["east",latex(q(\textbf{Area of a circle}\\\\[3pt]A circle of radius $r$ has area $\pi r^2$.),
+                           gap=18, size=15, textwidth=170)]);
+draw line([34,40],[64,40], stroke="warm", width=1.5);
+draw circle([34,40],2, fill="warm", stroke="none");
+draw math([49,44],"r", color="warm", size=15, anchor="base");

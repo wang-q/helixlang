@@ -1,9 +1,11 @@
 //! Baseline layout shared by prose, formulas, labels and rows.
 
+use super::latex::{Typeface, typeset};
+use super::text::{Align, column};
 use crate::ast::{Diag, Formula, RowPiece, Stmt};
 use crate::compile::style::KeyExt;
 use crate::compile::{Compiler, resolve::coords::Xf, style::Keys};
-use crate::font::{Face, Font};
+use crate::font::{Cut, Face, Font};
 use crate::ir::{Anchor, Item, MathStyle, P, Rgba};
 use crate::{math, runs};
 
@@ -92,58 +94,124 @@ pub(in crate::compile) struct MeasuredRun<'a> {
     pub lead: f32,
     pub width: f32,
     pub advance: f32,
+    face: Face,
+    cut: Cut,
+    size: f32,
 }
 
-pub(in crate::compile) fn measure_run<'a>(
-    run: &'a runs::Run,
-    face: Face,
-    size: f32,
-    font: &Font,
-) -> MeasuredRun<'a> {
-    let words = run.text.trim();
-    let advance = face.width(font, run.cut, &run.text, size);
-    let lead = &run.text[..run.text.len() - run.text.trim_start().len()];
-    MeasuredRun {
-        words,
-        advance,
-        lead: face.width(font, run.cut, lead, size),
-        width: if words.len() == run.text.len() {
-            advance
-        } else {
-            face.width(font, run.cut, words, size)
-        },
+impl<'a> MeasuredRun<'a> {
+    pub(in crate::compile) fn new(
+        text: &'a str,
+        face: Face,
+        cut: Cut,
+        size: f32,
+        font: &Font,
+    ) -> Self {
+        let words = text.trim();
+        let advance = face.width(font, cut, text, size);
+        let lead = &text[..text.len() - text.trim_start().len()];
+        Self {
+            words,
+            advance,
+            lead: if lead.is_empty() {
+                0.
+            } else {
+                face.width(font, cut, lead, size)
+            },
+            width: if words.len() == text.len() {
+                advance
+            } else {
+                face.width(font, cut, words, size)
+            },
+            face,
+            cut,
+            size,
+        }
+    }
+
+    pub(in crate::compile) fn place(
+        &self,
+        pos: P,
+        color: Rgba,
+        rotate: f32,
+        keep_width: bool,
+    ) -> Item {
+        Item::Text {
+            pos,
+            anchor: Anchor::West,
+            text: self.words.to_owned(),
+            size: self.size,
+            color,
+            face: self.face,
+            cut: self.cut,
+            rotate,
+            text_length: keep_width.then_some(self.width),
+        }
     }
 }
 
 /// A baseline and its measured pieces before a shared rotation.
 #[derive(Default)]
-struct Row {
-    items: Vec<(Item, Measure)>,
-    // First item and original horizontal origin of each matrix cell.
-    cells: Vec<(usize, f32)>,
-    extents: LineExtents<f32>,
+pub(super) struct Row {
+    // Text and formulas rotate around their own boxes. Table rules and list
+    // markers follow the same transform directly in drawing coordinates.
+    pub(super) items: Vec<(Item, Option<Measure>)>,
+    pub(super) extents: LineExtents<f32>,
 }
 
 impl Row {
-    fn push(&mut self, item: Item, measure: Measure) {
-        self.extents.include(measure.up, measure.down);
-        self.items.push((item, measure));
+    pub(super) fn push_run(
+        &mut self,
+        run: &MeasuredRun<'_>,
+        start: P,
+        color: Rgba,
+        font: &Font,
+        more: bool,
+    ) {
+        if !run.words.is_empty() {
+            self.push(
+                run.place(start.shifted(run.lead, 0.), color, 0., more),
+                Measure::text(run.width, run.face, font, run.size),
+            );
+        }
     }
 
-    fn turn(&mut self, start: P, end: f32, angle: f32) {
-        if angle == 0.0 {
-            return;
-        }
+    pub(super) fn push(&mut self, item: Item, measure: Measure) {
+        self.extents.include(measure.up, measure.down);
+        self.items.push((item, Some(measure)));
+    }
+
+    pub(super) fn place(&mut self, start: P, end: f32, angle: f32) {
         let pivot = P::new(
             (start.x + end) * 0.5,
             start.y + (self.extents.up - self.extents.down) * 0.5,
         );
-        for (item, m) in &mut self.items {
-            let (Item::Text { pos, .. } | Item::Math { pos, .. }) = item else {
-                unreachable!()
-            };
-            *pos = turned_text(*pos, pivot, Anchor::West, m.width, m.half, angle);
+        let xf = Xf::IDENTITY.about(pivot, angle);
+        for (item, measure) in &mut self.items {
+            if let Item::Text { pos, rotate, .. } | Item::Math { pos, rotate, .. } = item
+            {
+                let m = measure.unwrap();
+                pos.x = pos.x.round();
+                *rotate = angle;
+                *pos = turned_text(*pos, pivot, Anchor::West, m.width, m.half, angle);
+            } else if angle != 0. {
+                map_points(item, |p| xf.apply(p));
+            }
         }
+    }
+}
+
+pub(super) fn map_points(item: &mut Item, f: impl Fn(P) -> P) {
+    match item {
+        Item::Text { pos, .. }
+        | Item::Math { pos, .. }
+        | Item::Circle { center: pos, .. } => *pos = f(*pos),
+        Item::Line { pts, .. } => {
+            for p in pts {
+                *p = f(*p);
+            }
+        }
+        _ => unreachable!("unexpected item in a measured row"),
     }
 }
 
@@ -211,15 +279,20 @@ impl Compiler<'_> {
                 return;
             }
             let mut row = Row::default();
+            // First item and original horizontal origin of each matrix cell.
+            let mut cells = Vec::new();
             let mut x = start.x;
             for (k, piece) in pieces.iter().enumerate() {
                 let last_piece = k + 1 == pieces.len();
-                let (RowPiece::Text(_, local) | RowPiece::Math(_, local)) = piece else {
+                let (RowPiece::Text(_, local)
+                | RowPiece::Math(_, local)
+                | RowPiece::Latex(_, local)) = piece
+                else {
                     unreachable!()
                 };
                 let origin = x;
                 if matrix {
-                    row.cells.push((row.items.len(), origin));
+                    cells.push((row.items.len(), origin));
                 }
                 let mut local = Keys::new(local.clone());
                 let size = local.nonnegative("size", &mut self.diags).unwrap_or(size);
@@ -257,39 +330,48 @@ impl Compiler<'_> {
                                 Some(ink) => ink,
                                 None => continue,
                             };
-                            // The same two rules as a `text`: the run is its
-                            // ink without its edge spaces, and it starts on a
-                            // whole pixel so the width it was measured at is
-                            // the width the next piece starts from.
-                            let MeasuredRun {
-                                words,
-                                lead,
-                                width,
-                                advance,
-                            } = measure_run(run, face, size, font);
-                            if !words.is_empty() && size > 0.0 {
+                            let measured =
+                                MeasuredRun::new(&run.text, face, run.cut, size, font);
+                            if size > 0. {
                                 let more = !last_piece || i + 1 < runs.len();
-                                row.push(
-                                    Item::Text {
-                                        pos: P::new(x + lead, start.y),
-                                        anchor: Anchor::West,
-                                        text: words.to_string(),
-                                        size,
-                                        color: ink,
-                                        face,
-                                        cut: run.cut,
-                                        rotate,
-                                        text_length: if more {
-                                            Some(width)
-                                        } else {
-                                            None
-                                        },
-                                    },
-                                    Measure::text(width, face, font, size),
+                                row.push_run(
+                                    &measured,
+                                    P::new(x, start.y),
+                                    ink,
+                                    font,
+                                    more,
                                 );
                             }
-                            x += advance;
+                            x += measured.advance;
                         }
+                    }
+                    RowPiece::Latex(input, _) => {
+                        let face = Typeface {
+                            face: local
+                                .face_named("face", &mut self.diags)
+                                .unwrap_or(face),
+                            cut: local.cut(&mut self.diags),
+                        };
+                        let Some((align, width)) =
+                            column(&mut local, Align::Left, &mut self.diags)
+                        else {
+                            return;
+                        };
+                        self.report_leftovers(&local);
+                        let block = match typeset(
+                            input, font, face, size, color, width, align,
+                        ) {
+                            Ok(block) => block,
+                            Err(msg) => {
+                                self.diags.push(Diag { line, col: 1, msg });
+                                return;
+                            }
+                        };
+                        let m = block.measure();
+                        if size > 0. {
+                            block.append_to(&mut row, x, start.y, !last_piece);
+                        }
+                        x += m.width;
                     }
                     RowPiece::Math(formula, _) => {
                         self.report_leftovers(&local);
@@ -335,7 +417,7 @@ impl Compiler<'_> {
                 }
             }
             right = right.max(x);
-            rows.push(row);
+            rows.push((row, cells));
         }
         // PGF matrices measure all cells before assigning shared column origins.
         if matrix {
@@ -350,7 +432,7 @@ impl Compiler<'_> {
         let mut block = Row::default();
         let mut depth = 0.0;
         let mut previous_down = 0.0;
-        for (i, mut row) in rows.into_iter().enumerate() {
+        for (i, (mut row, cells)) in rows.into_iter().enumerate() {
             if i == 0 {
                 block.extents.up = row.extents.up;
             } else {
@@ -363,22 +445,18 @@ impl Compiler<'_> {
             previous_down = row.extents.down;
             block.extents.down = depth + row.extents.down;
             let mut shift = 0.0;
-            let mut cells = row.cells.into_iter().enumerate().peekable();
+            let mut cells = cells.into_iter().enumerate().peekable();
             for (j, (item, _)) in row.items.iter_mut().enumerate() {
                 while let Some((k, (_, origin))) =
                     cells.next_if(|(_, (idx, _))| *idx == j)
                 {
                     shift = columns[k] - origin;
                 }
-                let (Item::Text { pos, .. } | Item::Math { pos, .. }) = item else {
-                    unreachable!()
-                };
-                pos.x = (pos.x + shift).round();
-                pos.y -= depth;
+                map_points(item, |p| p.shifted(shift, -depth));
             }
             block.items.append(&mut row.items);
         }
-        block.turn(start, right, rotate);
+        block.place(start, right, rotate);
         for (item, _) in block.items {
             self.push(item);
         }

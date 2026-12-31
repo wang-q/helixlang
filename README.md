@@ -38,6 +38,8 @@ HelixLang extends [HelixExpr](https://github.com/wang-q/helixexpr) with drawing
 functions. A `.hxs` program can compute a value, draw a figure, or do both.
 The `hxs` command and the Rust library share a compiler. They produce SVG, HTML,
 PDF, PNG and terminal previews. Formulas are typeset as paths by the built-in [formula engine](crates/helixlang-math/).
+Use `latex([0,0],q(Area $\pi r^2$))` to mix text and inline math in a
+[caption](docs/spec/text.md#latex-片段). Captions can also contain tables and lists.
 
 ## Draw a circle and return its diameter
 

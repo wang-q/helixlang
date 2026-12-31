@@ -1,9 +1,7 @@
 //! Text statements and their node frames.
 
 use crate::ast::{Coord, Diag, Stmt};
-use crate::compile::layout::content::{
-    Measure, MeasuredRun, anchor_span, measure_run, turned_text,
-};
+use crate::compile::layout::content::{Measure, MeasuredRun, anchor_span, turned_text};
 use crate::compile::layout::text::Patch;
 use crate::compile::resolve::coords::Xf;
 use crate::compile::{Compiler, line_gap};
@@ -270,13 +268,8 @@ impl Compiler<'_> {
                 // the next colour inside the last letter. So the run is
                 // its ink, the space is a gap, and the width the layout
                 // added up is the one the two of them occupy.
-                let MeasuredRun {
-                    words,
-                    lead,
-                    width,
-                    advance,
-                } = measure_run(run, face, size, font);
-                if !words.is_empty() && size > 0.0 {
+                let measured = MeasuredRun::new(&run.text, face, run.cut, size, font);
+                if !measured.words.is_empty() && size > 0.0 {
                     // A run starts on a whole pixel. Glyph origins are
                     // rounded to the pixel grid by whoever draws the
                     // text, and a run that starts at 513.76 rounds every
@@ -285,26 +278,17 @@ impl Compiler<'_> {
                     // colour starts inside it. On the grid, the error
                     // stays under half a pixel, which is what makes a
                     // run's measured width mean anything.
-                    self.push(Item::Text {
-                        pos: turned_text(
-                            P::new((x + lead).round(), baseline.y),
-                            center,
-                            Anchor::West,
-                            width,
-                            block.half,
-                            rotate + turn,
-                        ),
-                        anchor: Anchor::West,
-                        text: words.to_string(),
-                        size,
-                        color: ink,
-                        face,
-                        cut: run.cut,
-                        rotate: rotate + turn,
-                        text_length: Some(width),
-                    });
+                    let pos = turned_text(
+                        P::new((x + measured.lead).round(), baseline.y),
+                        center,
+                        Anchor::West,
+                        measured.width,
+                        block.half,
+                        rotate + turn,
+                    );
+                    self.push(measured.place(pos, ink, rotate + turn, true));
                 }
-                x += advance;
+                x += measured.advance;
             }
         }
     }

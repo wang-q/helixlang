@@ -245,9 +245,9 @@ impl<'a> Site<'a> {
                 "svg" if kind == "svg" && !piped => {
                     input = Some(args.start..self.comma(args));
                 }
-                "chem" if kind == "chem" => {
+                "chem" | "latex" if kind == t[i].word => {
                     // The pipe normally supplies the position. An explicit
-                    // placeholder can put its value in the formula instead.
+                    // placeholder can put its value in the input string instead.
                     let first = args.start..self.comma(args.clone());
                     let second = first.end + 1;
                     input = Some(if !piped || t[first.start].word == "_" {
@@ -258,7 +258,7 @@ impl<'a> Site<'a> {
                         first
                     });
                 }
-                "with" if piped && kind == "chem" => {
+                "with" if piped && matches!(kind, "chem" | "latex") => {
                     let mut options = Vec::new();
                     self.arguments(args, &mut options);
                     for (key, body) in options {

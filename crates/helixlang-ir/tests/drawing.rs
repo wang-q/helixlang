@@ -465,3 +465,112 @@ fn measured_frames_preserve_the_original_pivots() {
         assert_eq!(measure.half, Face::Ui.half(font) * size);
     }
 }
+
+/// Check table geometry before any font, formula or drawing-specific scale.
+#[test]
+fn table_columns_use_individual_gaps_and_preserve_written_boundaries() {
+    use helixlang_ir::layout::{
+        LineExtents,
+        table::{
+            Column::{Cell, Rule},
+            Table,
+        },
+    };
+    let specs = [
+        Rule { dashed: false },
+        Cell {
+            anchor: Anchor::West,
+            before: Some(2.),
+            after: Some(3.),
+        },
+        Rule { dashed: false },
+        Rule { dashed: true },
+        Cell {
+            anchor: Anchor::Center,
+            before: None,
+            after: None,
+        },
+        Cell {
+            anchor: Anchor::East,
+            before: Some(1.),
+            after: Some(0.),
+        },
+        Rule { dashed: false },
+    ];
+    let mut table = Table::new(&[10., 8., 6.], specs.into_iter(), 4., true, 2.);
+    assert_eq!(table.width, 40.);
+    assert_eq!(
+        [
+            table.cell_x(0, 4.),
+            table.cell_x(1, 4.),
+            table.cell_x(2, 4.)
+        ],
+        [2., 23., 36.]
+    );
+    table.row(1, LineExtents { up: 7., down: 3. }, 3., 0., 0.);
+    assert_eq!(
+        table
+            .vertical
+            .iter()
+            .map(|r| (r.x, r.dashed))
+            .collect::<Vec<_>>(),
+        [(0., false), (15., false), (17., true)]
+    );
+    let inner = Table::new(&[10., 8., 6.], specs.into_iter(), 4., false, 2.);
+    assert_eq!(inner.width, 38.);
+    let empty = Table::new(&[], specs.into_iter(), 4., true, 2.);
+    assert_eq!(empty.width, 0.);
+}
+
+#[test]
+fn table_baselines_include_rules_and_signed_row_spacing() {
+    use helixlang_ir::layout::{
+        LineExtents,
+        table::{Column, Table},
+    };
+    let mut table = Table::new(
+        &[8.],
+        [Column::Rule { dashed: true }].into_iter(),
+        0.,
+        false,
+        2.,
+    );
+    table.rules([false, true].into_iter(), 1.);
+    assert_eq!(table.horizontal, [(0.5, false), (2.5, true)]);
+    let line = LineExtents { up: 7., down: 5. };
+    assert_eq!(table.row(1, line, 3., 3., 1.), 10.);
+    assert_eq!(table.row(1, line, 3., -2., 0.), 24.);
+    assert_eq!(table.height, 27.);
+    assert_eq!(
+        table
+            .vertical
+            .iter()
+            .map(|r| (r.y, r.height))
+            .collect::<Vec<_>>(),
+        [(3., 14.), (17., 12.)]
+    );
+}
+
+#[test]
+fn measuring_a_line_in_pieces_keeps_each_fonts_original_advance() {
+    use helixlang_ir::{
+        font::{Cut, Face, Font},
+        layout::LineWidth,
+    };
+    let font = Font::builtin();
+    let mut line = LineWidth::new(font, 12.);
+    let mut total = 0.;
+    for face in [Face::Ui, Face::Mono, Face::Serif] {
+        for cut in [Cut::Plain, Cut::Bold] {
+            let text = "i界 a-b ".repeat(100);
+            for word in text.split_inclusive(' ') {
+                line.text(face, cut, word);
+            }
+            total += face.width(font, cut, &text, 12.);
+            assert_eq!(line.width(), total);
+        }
+        line.advance(12.75);
+        total += 12.75;
+        assert_eq!(line.width(), total);
+    }
+}

@@ -30,6 +30,8 @@ HelixLang 在 [HelixExpr](https://github.com/wang-q/helixexpr) 上增加绘图�
 一份 `.hxs` 程序可以只计算、只作图，也可以同时返回值和图形。
 命令行 `hxs` 和 Rust 库共用编译器，支持 SVG、HTML、PDF、PNG 和终端预览。
 公式由 [内置公式引擎](crates/helixlang-math/) 排版后写成路径。
+`latex([0,0],q(Area $\pi r^2$))` 在同一条[图注](docs/spec/text.md#latex-片段)中混排正文和行内公式。
+图注还可以包含表格和列表。
 
 ## 画一个圆并返回直径
 

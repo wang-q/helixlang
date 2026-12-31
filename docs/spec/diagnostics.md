@@ -252,4 +252,16 @@ draw chem([0,0],"CuSO4·5Ca(OH2");
 1:27  Chemical notation at byte 10: unclosed group
 ```
 
+[LaTeX 片段](text.md#latex-片段)的正文命令也按求值后的字节定位。`q(…)` 中的 `\textbf` 保留开头的反斜杠。
+下例中 `\bad` 从图稿第 32 列开始，在片段中的字节偏移为 16。
+
+```hxs-error
+draw latex([0,0],q(\textbf{半径} \bad));
+```
+
+```text
+1:32  LaTeX fragment at byte 16: unsupported text command \bad
+```
+
 [公式错误](../HELIXLANG.md#公式内容与错误)也可能带内容内部的位置。该位置供检查公式时使用，不能代替图稿行列。
+片段内的公式出错时，`byte` 给出公式正文在片段中的起点，`position` 从该公式正文开头计数。

@@ -46,8 +46,9 @@ fn statements(body: &mut [Stmt], visit: &mut impl FnMut(&mut u32)) {
             Group { body, .. } | Paths { body, .. } => statements(body, visit),
             Row { pieces, .. } => {
                 for piece in pieces {
-                    if let RowPiece::Text(_, options) | RowPiece::Math(_, options) =
-                        piece
+                    if let RowPiece::Text(_, options)
+                    | RowPiece::Math(_, options)
+                    | RowPiece::Latex(_, options) = piece
                     {
                         visit_keys(options, visit);
                     }
@@ -71,6 +72,7 @@ fn statements(body: &mut [Stmt], visit: &mut impl FnMut(&mut u32)) {
             | Grid { line, keys, .. }
             | Circle { line, keys, .. }
             | Text { line, keys, .. }
+            | Latex { line, keys, .. }
             | Math { line, keys, .. }
             | Point { line, keys, .. }
             | Tree { line, keys, .. }

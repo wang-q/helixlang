@@ -2,6 +2,14 @@
 
 ## Unreleased - ReleaseDate
 
+- Add [LaTeX fragments](docs/spec/text.md#latex-片段) for captions, rows,
+  labels, pins and split circles. `latex` combines styled text and inline
+  formulas with paragraphs, boxes, tables and lists. The new statement,
+  row piece and annotation value share one checked fragment syntax.
+- Measure shape text and captions incrementally in font units. Long lines
+  keep their measured width without rescanning the whole prefix at each break.
+- Keep diagnostic columns aligned with decoded strings, including literal
+  backslashes in `q(…)` followed by non-ASCII text.
 - Measure signed row gaps and single or repeated rules in mathematical
   arrays. Preserve short rows and charge repeated rules before placement.
   Include glyph and border overhangs in automatic bounds and SVG fragment

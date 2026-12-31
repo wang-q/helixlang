@@ -52,8 +52,8 @@
 
 | 消息 | 出处 | 为什么 | 怎么改 |
 | --- | --- | --- | --- |
-| `has no stroke` | `src/compile/style/mod.rs` | 在 `text` / `math` / `chem` / `row` 上写了 `stroke`、`width`、`dash`、`cap`、`join`… | 字没有描边；要框就写 `draw rect([0,0], size=[50,24], text="A");` |
-| `has no face` | `src/compile/style/mod.rs` | 同一批语句上写了 `fill`、`pattern`、`shading` | 单条 `text`、`math` 或 `chem` 可用 `bg=true` 垫色。`row` 需要另画矩形 |
+| `has no stroke` | `src/compile/style/mod.rs` | 在 `text` / `math` / `chem` / `latex` / `row` 上写了 `stroke`、`width`、`dash`、`cap`、`join`… | 字没有描边；要框就写 `draw rect([0,0], size=[50,24], text="A");` |
+| `has no face` | `src/compile/style/mod.rs` | 同一批语句上写了 `fill`、`pattern`、`shading` | 单条 `text`、`math`、`chem` 或 `latex` 可用 `bg=true` 垫色。`row` 需要另画矩形 |
 | `` `tree` branches are open segments and have no face to fill `` | `src/compile/resolve/tree.rs` | 树枝是开路径，不接受面填充、图案或绕数规则 | 删除 `fill`、`pattern`、`shading`、`fillrule` |
 | `` `page` removes the whole figure `` | `src/compile/scene/frame.rs` | 左沿在右沿右边，或与右沿重合 | 让 `left < right`，保留正宽的纸张 |
 | `` Text and formulas do not accept `opacity` `` | `src/syntax/parse/` | 字没有 `opacity` 这个键 | 写成 `color=alpha("text",0.5)` |

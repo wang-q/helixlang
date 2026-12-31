@@ -179,7 +179,7 @@ impl<'a> Graphic<'a> {
     }
 }
 
-// An unpositioned text, math or chem call is an options record. Validate records
+// Unpositioned content is an options record. Validate records
 // from the host just like records returned by those calls.
 pub(super) fn content(
     value: &Value,
@@ -198,19 +198,27 @@ pub(super) fn content(
             vec![],
         ));
     }
-    if kind(value) != Some("options") {
-        return Err(
-            "Expected a `text`, `math` or `chem` value without a position.".into(),
-        );
+    match kind(value) {
+        Some("options") => {}
+        Some(name @ ("text" | "math" | "chem" | "latex")) => {
+            return Err(format!("Expected a `{name}` value without a position."));
+        }
+        _ => {
+            return Err(
+                "Expected a `text`, `math`, `chem` or `latex` value without a position."
+                    .into(),
+            );
+        }
     }
     let mut keys = Graphic::read(value)?.options(line, col, depth)?;
     let body = match (
         super::take_key(&mut keys, "text"),
         super::take_key(&mut keys, "math"),
         super::take_key(&mut keys, "chem"),
+        super::take_key(&mut keys, "latex"),
     ) {
-        (Some(body), None, None) | (None, Some(body), None) => body,
-        (None, None, Some(k)) => {
+        (Some(body), None, None, None) | (None, Some(body), None, None) => body,
+        (None, None, Some(k), None) => {
             let Some(ast::Value::Str(text)) = k.value else {
                 return Err("`chem` requires a string.".into());
             };
@@ -222,11 +230,27 @@ pub(super) fn content(
                 col,
             }
         }
-        _ => return Err("Expected exactly one of `text`, `math` and `chem`.".into()),
+        (None, None, None, Some(k)) => {
+            let Some(ast::Value::Str(text)) = k.value else {
+                return Err("`latex` requires a string.".into());
+            };
+            let fragment = crate::latex::parse(&text).map_err(|(_, msg)| msg)?;
+            Key {
+                name: "text".into(),
+                value: Some(ast::Value::Latex(fragment.into())),
+                line,
+                col,
+            }
+        }
+        _ => {
+            return Err(
+                "Expected exactly one of `text`, `math`, `chem` and `latex`.".into(),
+            );
+        }
     };
     if !matches!(
         body.value,
-        Some(ast::Value::Str(_) | ast::Value::Formula(_))
+        Some(ast::Value::Str(_) | ast::Value::Formula(_) | ast::Value::Latex(_))
     ) {
         return Err(format!("`{}` requires a string.", body.name));
     }
@@ -245,7 +269,7 @@ fn placed_content(
         Value::List(items) if key != "split" && kind(value).is_none() => {
             let [at, body] = items.as_slice() else {
                 return Err(format!(
-                    "`{key}` requires [position,text], [position,math(...)] or [position,chem(...)]."
+                    "`{key}` requires [position,text], [position,math(...)], [position,chem(...)] or [position,latex(...)]."
                 ));
             };
             let at = match at {
@@ -356,10 +380,10 @@ pub(super) fn option(
     col: u32,
     depth: usize,
 ) -> Result<Key, String> {
-    // An inline chemical formula is a record field, not a shape option.
-    if owner == "options" && key == "chem" {
+    // Inline formulas and fragments are record fields, not shape options.
+    if owner == "options" && matches!(key, "chem" | "latex") {
         let Text(text) = value else {
-            return Err("`chem` requires a string.".into());
+            return Err(format!("`{key}` requires a string."));
         };
         return Ok(Key {
             name: key.into(),
@@ -371,7 +395,7 @@ pub(super) fn option(
     if !super::NAMED_OPTIONS.contains(&key) && !repeated(owner, key) {
         return Err(format!("Unknown drawing field `{key}`"));
     }
-    let label = matches!(owner, "text" | "math" | "chem");
+    let label = matches!(owner, "text" | "math" | "chem" | "latex");
     let val = match key {
         "categorical" if matches!(value, Value::List(_)) => {
             Some(slots::option_value(key, value.clone())?)

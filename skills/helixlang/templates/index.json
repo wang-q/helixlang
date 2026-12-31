@@ -168,7 +168,7 @@
    "file": "templates/13-split.hxs",
    "covers": "split",
    "source": "docs/spec/text.md",
-   "line": 296,
+   "line": 299,
    "lock": "spec",
    "statements": [
     "draw",
@@ -194,7 +194,7 @@
    "file": "templates/15-style.hxs",
    "covers": "style",
    "source": "docs/spec/text.md",
-   "line": 236,
+   "line": 239,
    "lock": "spec",
    "statements": [
     "as",
@@ -422,7 +422,7 @@
    "file": "templates/32-layer.hxs",
    "covers": "layer",
    "source": "docs/HELIXLANG.md",
-   "line": 1109,
+   "line": 1123,
    "lock": "spec",
    "statements": [
     "layer",
@@ -489,13 +489,27 @@
    "file": "templates/37-chem.hxs",
    "covers": "chem",
    "source": "docs/spec/text.md",
-   "line": 130,
+   "line": 131,
    "lock": "golden",
    "statements": [
     "draw",
     "rect",
     "chem",
     "row"
+   ]
+  },
+  {
+   "file": "templates/38-latex.hxs",
+   "covers": "latex",
+   "source": "docs/spec/text.md",
+   "line": 352,
+   "lock": "golden",
+   "statements": [
+    "draw",
+    "circle",
+    "latex",
+    "line",
+    "math"
    ]
   },
   {
@@ -949,7 +963,7 @@
    "covers": "page",
    "kind": "see-also",
    "file": "templates/23-bbox.hxs",
-   "spec": "references/spec/HELIXLANG.md §2.2，行 178「page」"
+   "spec": "references/spec/HELIXLANG.md §2.2，行 179「page」"
   }
  ]
 }

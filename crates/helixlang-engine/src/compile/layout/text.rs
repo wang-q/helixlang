@@ -1,11 +1,13 @@
 //! Words: boxes, line breaking, anchors, and the runs they are set in.
 
+use super::latex::{Block, Typeface, typeset};
 use crate::ast::{ANCHORS_TEXT, Diag, Key, Value, nearest};
 use crate::compile::layout::content::{Measure, MeasuredFormula, half_ex};
 use crate::compile::resolve::coords::{Lines, Xf};
 use crate::compile::style::Keys;
 use crate::compile::{Compiler, line_gap};
 use crate::font::{Cut, Face, Font};
+use crate::ir::layout::LineWidth;
 use crate::ir::{Anchor, Bounds, MathStyle, P, Rgba};
 use crate::shape::{ANCHORS, Shape, ShapeKind};
 
@@ -369,10 +371,11 @@ pub(in crate::compile) struct Part {
     pub(in crate::compile) color: Rgba,
 }
 
-/// A measured text block or a single inline formula.
+/// A measured piece of node content.
 pub(in crate::compile) enum NodeBody {
     Text { lines: Vec<LabelLine> },
     Math(MeasuredFormula),
+    Latex(Block),
 }
 
 /// One line of a label, with the width it was measured at.
@@ -534,60 +537,7 @@ pub(in crate::compile) fn node_in(
     let textdepth = box_side(&mut keys, "textdepth", note);
     let cut = keys.cut(note);
     let face = keys.face(note);
-    // Which edge the lines are set against. A one-line label cannot show the
-    // difference, so this is read for every label and used only by a block.
-    let align = match keys.take("align") {
-        None => Align::Center,
-        Some(k) => {
-            let word = match &k.value {
-                Some(Value::Ident(word)) => match word.as_str() {
-                    "left" => Some(Align::Left),
-                    "center" => Some(Align::Center),
-                    "right" => Some(Align::Right),
-                    "justify" => Some(Align::Justify),
-                    _ => None,
-                },
-                _ => None,
-            };
-            match word {
-                Some(align) => align,
-                None => {
-                    note.push(Diag {
-                        line: k.line,
-                        col: k.col,
-                        msg: "`align` accepts `left`, `center`, `right`, `justify`: which side the lines of text align to"
-                            .into(),
-                    });
-                    return None;
-                }
-            }
-        }
-    };
-    // `textwidth` is TikZ's `text width`: the column the words are broken to.
-    // A key rather than something measured from the frame, because "this wide"
-    // is what the author decides and the frame is what follows it.
-    let textwidth = match keys.take("textwidth") {
-        None => None,
-        Some(k) => match k.value {
-            Some(Value::Num(n)) if (n as f32) > 0.0 => Some(n as f32),
-            Some(Value::Num(_)) => {
-                note.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`textwidth` requires a positive number: the column width for wrapping".into(),
-                });
-                return None;
-            }
-            _ => {
-                note.push(Diag {
-                    line: k.line,
-                    col: k.col,
-                    msg: "`textwidth` requires a number".into(),
-                });
-                return None;
-            }
-        },
-    };
+    let (align, textwidth) = column(&mut keys, Align::Center, note)?;
     let look = TextLook {
         size,
         cut,
@@ -655,6 +605,39 @@ fn part_in(
         return None;
     }
     if let Some(k) = text {
+        if let Some(Value::Latex(input)) = &k.value {
+            let block = match typeset(
+                input,
+                font,
+                Typeface { face, cut },
+                size,
+                color,
+                textwidth,
+                align,
+            ) {
+                Ok(block) => block,
+                Err(msg) => {
+                    note.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg,
+                    });
+                    return None;
+                }
+            };
+            let m = block.measure();
+            return Some(Part {
+                body: NodeBody::Latex(block),
+                cut,
+                align,
+                w: m.width,
+                up: textheight.unwrap_or(m.up),
+                down: textdepth.unwrap_or(m.down),
+                size,
+                face,
+                color,
+            });
+        }
         let Some(Value::Str(body)) = k.value else {
             note.push(Diag {
                 line: k.line,
@@ -814,6 +797,72 @@ fn part_in(
     }
 }
 
+/// Read the common column options of a node or a LaTeX fragment.
+pub(super) fn column(
+    keys: &mut Keys,
+    default: Align,
+    note: &mut Vec<Diag>,
+) -> Option<(Align, Option<f32>)> {
+    // Which edge the lines are set against. A one-line label cannot show the
+    // difference, so this is read for every label and used only by a block.
+    let align = match keys.take("align") {
+        None => default,
+        Some(k) => {
+            let word = match &k.value {
+                Some(Value::Ident(word)) => match word.as_str() {
+                    "left" => Some(Align::Left),
+                    "center" => Some(Align::Center),
+                    "right" => Some(Align::Right),
+                    "justify" => Some(Align::Justify),
+                    _ => None,
+                },
+                _ => None,
+            };
+            match word {
+                Some(align) => align,
+                None => {
+                    note.push(Diag {
+                        line: k.line,
+                        col: k.col,
+                        msg: "`align` accepts `left`, `center`, `right`, `justify`: which side the lines of text align to"
+                            .into(),
+                    });
+                    return None;
+                }
+            }
+        }
+    };
+    // `textwidth` is TikZ's `text width`: the column the words are broken to.
+    // A key rather than something measured from the frame, because "this wide"
+    // is what the author decides and the frame is what follows it.
+    let textwidth = match keys.take("textwidth") {
+        None => None,
+        Some(k) => match k.value {
+            Some(Value::Num(n)) if (n as f32) > 0.0 => Some(n as f32),
+            Some(Value::Num(_)) => {
+                note.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`textwidth` requires a positive number: the column width for wrapping".into(),
+                });
+                return None;
+            }
+            _ => {
+                note.push(Diag {
+                    line: k.line,
+                    col: k.col,
+                    msg: "`textwidth` requires a number".into(),
+                });
+                return None;
+            }
+        },
+    };
+    Some((align, textwidth))
+}
+
+/// Tolerance in logical pixels for both shape text and mixed captions.
+pub(super) const COLUMN_EPSILON: f32 = 1e-3;
+
 /// Breaks one line of type into the pieces that fit `width`.
 ///
 /// A break falls after a space or between two characters of a run written
@@ -847,9 +896,12 @@ pub(in crate::compile) fn wrap_line(
         }
         let mut best: Option<usize> = None;
         let mut end = start;
+        let mut measured = LineWidth::new(font, size);
         for ch in line[start..].chars() {
+            let previous = end;
             end += ch.len_utf8();
-            if face.width(font, cut, &line[start..end], size) > width + 1e-3 {
+            measured.text(face, cut, &line[previous..end]);
+            if measured.width() > width + COLUMN_EPSILON {
                 break;
             }
             if end == line.len() {
@@ -905,23 +957,31 @@ pub(in crate::compile) fn stretches(line: &str) -> bool {
 
 /// Whether a line may end between these slices, dropping adjacent spaces.
 fn may_break(before: &str, after: &str) -> bool {
-    // Dropping a gap must not strand punctuation at either edge of a line.
-    if before.trim_end().ends_with(NO_BREAK_AFTER)
-        || after.trim_start().starts_with(NO_BREAK_BEFORE)
-    {
-        return false;
-    }
     let (Some(a), Some(b)) = (before.chars().next_back(), after.chars().next()) else {
         return false;
     };
-    if a.is_whitespace() || b.is_whitespace() {
-        // One gap between words, never a line break inside it.
-        return !(a.is_whitespace() && b.is_whitespace());
+    if a.is_whitespace() && b.is_whitespace() {
+        return false;
     }
-    if a == '-' {
-        return b != '-';
+    break_at(
+        before.trim_end().chars().next_back(),
+        after.trim_start().chars().next(),
+        a.is_whitespace() || b.is_whitespace(),
+    )
+}
+
+/// A non-text neighbor such as a formula has no edge character. Dropping
+/// a gap must not strand punctuation at either edge of the line.
+pub(super) fn break_at(left: Option<char>, right: Option<char>, space: bool) -> bool {
+    if left.is_some_and(|c| NO_BREAK_AFTER.contains(&c))
+        || right.is_some_and(|c| NO_BREAK_BEFORE.contains(&c))
+    {
+        return false;
     }
-    is_cjk(a) || is_cjk(b)
+    space
+        || (left == Some('-') && right != Some('-'))
+        || left.is_some_and(is_cjk)
+        || right.is_some_and(is_cjk)
 }
 
 /// A character Chinese type sets without spaces between its neighbours.

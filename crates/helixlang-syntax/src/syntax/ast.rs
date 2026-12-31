@@ -253,6 +253,8 @@ pub enum Value {
     Str(String),
     /// A formula in a shape, annotation or split.
     Formula(Formula),
+    /// A parsed mixed text fragment in an annotation or split.
+    Latex(std::sync::Arc<crate::latex::Fragment>),
     /// The numeric components of an array-valued parameter.
     List(Vec<f32>),
     /// A chart table or column kept at expression precision until axis mapping.
@@ -328,6 +330,8 @@ pub enum RowPiece {
     Text(String, Vec<Key>),
     /// An inline formula.
     Math(Formula, Vec<Key>),
+    /// A fragment occupying one cell, even when it spans multiple lines.
+    Latex(std::sync::Arc<crate::latex::Fragment>, Vec<Key>),
 }
 
 /// How one step of a `line` reaches the next point.
@@ -589,6 +593,13 @@ pub enum Stmt {
         /// Line the statement starts on, for diagnostics.
         line: u32,
     },
+    /// A LaTeX label with mixed text and inline mathematics.
+    Latex {
+        at: Coord,
+        fragment: std::sync::Arc<crate::latex::Fragment>,
+        keys: Vec<Key>,
+        line: u32,
+    },
     /// `draw math(@p,"x");` or a chemical formula lowered by `chem`.
     Math {
         /// Baseline point.
@@ -733,6 +744,7 @@ impl Stmt {
             | Stmt::Grid { line, .. }
             | Stmt::Circle { line, .. }
             | Stmt::Text { line, .. }
+            | Stmt::Latex { line, .. }
             | Stmt::Math { line, .. }
             | Stmt::Point { line, .. }
             | Stmt::Meet { line, .. }
@@ -912,10 +924,11 @@ pub const ANCHORS_TEXT: [&str; 15] = [
 pub const STATEMENTS: [&str; 4] = ["draw", "each", "layer", "page"];
 
 /// Constructors that can produce a complete drawing.
-pub(crate) const CONSTRUCTORS: [&str; 27] = [
+pub(crate) const CONSTRUCTORS: [&str; 28] = [
     "line", "curve", "spline", "bend", "parabola", "brace", "row", "arc", "wedge",
-    "rect", "circle", "ellipse", "chart", "grid", "text", "math", "chem", "point",
-    "meet", "tree", "group", "edges", "paths", "svg", "usepic", "project", "boolean",
+    "rect", "circle", "ellipse", "chart", "grid", "text", "math", "chem", "latex",
+    "point", "meet", "tree", "group", "edges", "paths", "svg", "usepic", "project",
+    "boolean",
 ];
 
 /// Closest candidate within edit distance 2.

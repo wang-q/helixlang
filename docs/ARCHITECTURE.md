@@ -7,6 +7,7 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 图稿编译    HXS 与宿主输入 → Frontend → Program → Compiler → Figure
 数学公式    math → HelixTeX → 数学语法树 ─┐
 化学式      chem → 语法包   → 化学记号   ─┴→ 编译包 → 排版节点 → MathLayout → Item::Math
+图文片段    latex → 语法包 → 正文、公式范围和环境 → 编译包 → 文字、公式、线段和圆
 整图写出    Figure.drawing() → Drawing → SVG / HTML / PDF / PNG / 终端预览
 直接构图    图元切片 + 画框 + 字体 → Drawing
 ```
@@ -222,10 +223,21 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 
 ### 基线与字盒
 
-[排版度量](../crates/helixlang-ir/src/layout.rs)只处理已量出的尺寸。数学横盒、公式矩阵和 HXS 混排行用
+[排版度量](../crates/helixlang-ir/src/layout.rs)负责量字、对齐基线和计算字盒边界。数学横盒、公式矩阵和 HXS 混排行用
 `LineExtents` 分别取基线两侧的最大值。矩阵可以先给定行的最小上高和下深。
 公式内部保留双精度 em，混排行按单精度逻辑像素合并。前进宽度由各自的排版规则决定，
 例如负间距能缩短数学横盒，正文首尾的空白会推进横坐标而不生成图元。
+
+形状正文与混排片段用 `LineWidth` 逐段试排。
+同一字族和切面的文字按字体单位累计，等宽字按字符数计宽。换字面或遇到公式等字盒时，
+将前一段的宽度换成逻辑像素。这样在折点处得到的宽度与整段量字相同，试放下一个词时无需从行首重算。
+正文、`row` 和片段用 [`MeasuredRun`](../crates/helixlang-engine/src/compile/layout/content.rs)
+把包含首尾空格的前进宽度和图元中可见文字的宽度分开。
+
+[表格布局](../crates/helixlang-ir/src/layout/table.rs)按实有单元格定位各列、行基线和横竖线。
+数学阵列由 `math` 传入各列的数学字盒宽度和间距，文字表格由 `engine` 传入正文与行内公式的尺寸。
+两者都先量一遍各行，再按列宽放置。短行只存写出的格子，显式空格子仍占一列。
+两侧留白、行的最小上高与下深，以及线宽都由各自的调用方指定。
 
 `Measure` 把正文字体或公式字盒的度量放到图稿坐标中。编译器和图元定位共用这份计算，
 几何包保留 `bounds::Measure` 入口。公式和多段正文块从左端或右端平移半个盒宽求中心，居中锚点直接给出中心的横坐标。
@@ -236,6 +248,19 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 混排行按上一行下深、下一行上高和行距放置基线，正文段落还可覆盖字盒尺寸。
 这些规则分别由 `math` 和 `engine` 处理。共用的度量直接使用 IR 的字体、锚点和坐标，
 放在 IR 内部可供图元和编译器同时调用，不引入对公式排版包的依赖。
+
+### LaTeX 片段
+
+[片段语法](../crates/helixlang-syntax/src/syntax/latex.rs)读取分组、文字命令和环境，行内公式只保留原文范围。
+`Stmt::Latex`、`RowPiece::Latex` 和标注内容共用 `Fragment`。编译时只有公式范围内的文字经过 HelixTeX。
+这条边界让正文里的 `\textbf` 和公式里的 `\mathbf` 各用自己的命令表和字体。
+
+[片段排版](../crates/helixlang-engine/src/compile/layout/latex/)先把各段放到相对首行基线的坐标中。
+`flow.rs` 在相邻字面之间检查折点，给每段文字量宽，给每个公式保留一次排好的绘制列表。
+`environments.rs` 先量表格的列宽和列表的编号宽度，再安放正文。`mod.rs` 给整块定位。
+放入 `row` 时保留未取整的坐标，等列宽、行距和锚点都确定后再移动和旋转。
+写出端只接收已有的 `Text`、`Math`、`Line` 和 `Circle`。
+[图注对照](../tests/writers/fragments.rs)用两种写法核对相同的图元位置和输出。
 
 ### 正文与画框
 

@@ -1,4 +1,4 @@
-// From docs/spec/text.md:130 (figure chemical-equations)
+// From docs/spec/text.md:131 (figure chemical-equations)
 // The sibling SVG matches the reviewed digest in tests/golden/topics.tsv.
 draw rect([0,0],[340,164], fill="bg");
 draw chem([18,128],"Ag+(aq) + Cl-(aq) -> AgCl(s) v", size=20);
