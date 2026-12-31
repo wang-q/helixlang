@@ -1,7 +1,7 @@
 //! Preserve byte positions across a package expansion, including in callers
 //! that parse the result through the formula-only API.
 use super::super::{Mode, ParseNode as Node};
-use super::{Kind, List, Result, SourceLocation, limit};
+use super::{Kind, List, Origin, Result, SourceLocation, limit};
 
 struct Segment {
     start: usize,
@@ -10,33 +10,38 @@ struct Segment {
 }
 
 #[derive(Default)]
-pub(super) struct Expansion {
-    pub text: String,
+pub(super) struct Expansion<'a> {
+    source: &'a str,
+    text: String,
     segments: Vec<Segment>,
     text_glyphs: Vec<usize>,
 }
 
-impl Expansion {
-    pub fn copy(&mut self, input: &str, start: usize, end: usize) {
+impl<'a> Expansion<'a> {
+    pub fn new(source: &'a str) -> Self {
+        Self {
+            source,
+            ..Self::default()
+        }
+    }
+
+    pub fn copy(&mut self, start: usize, end: usize) {
         self.segments.push(Segment {
             start: self.text.len(),
             origin: SourceLocation { start, end },
             literal: true,
         });
-        self.text.push_str(&input[start..end]);
+        self.text.push_str(&self.source[start..end]);
     }
 
     pub fn append(&mut self, tokens: List, call: SourceLocation) -> Result<()> {
         for t in tokens {
-            self.segments.push(Segment {
-                start: self.text.len(),
-                origin: t.loc.unwrap_or_else(|| call.clone()),
-                literal: false,
-            });
+            let start = self.text.len();
+            let declared = matches!(t.kind, Kind::TextGlyph(_));
             match t.kind {
                 Kind::Char(c) => self.text.push(c),
                 Kind::TextGlyph(c) => {
-                    self.text_glyphs.push(self.text.len());
+                    self.text_glyphs.push(start);
                     self.text.push(c);
                 }
                 Kind::Control(s) => {
@@ -48,6 +53,24 @@ impl Expansion {
                 }
                 Kind::Group(..) => unreachable!("Groups are expanded before serialization"),
             }
+            // A branch also emits formatting commands and phantom letters.
+            // Only narrow a generated token to its trigger if the spellings
+            // agree, or a symbol declaration explicitly maps it to a glyph.
+            let spelling = self.text[start..].trim_end_matches(' ');
+            let origin = match t.origin {
+                Origin::Input(loc) => loc,
+                Origin::Generated(loc)
+                    if declared || spelling == &self.source[loc.start..loc.end] =>
+                {
+                    loc
+                }
+                _ => call.clone(),
+            };
+            self.segments.push(Segment {
+                start,
+                origin,
+                literal: false,
+            });
             if self.text.len() > 262_144 {
                 return Err(limit());
             }

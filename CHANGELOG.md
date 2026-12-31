@@ -33,6 +33,8 @@
   `latex(q(\ce{H2O}))`. Both use the same formula tree and layout as
   `math(q(\ce{H2O}))`. Use `\cesplit` to separate multiple formulas.
   For `chem("H2O") as @v;` read `@v:chem`. Positioned values keep `@v:text`.
+- Preserve the source byte of each negative charge across `chem`, `latex`
+  and `math`, including charges in reaction conditions.
 - Follow mhchem's notation rules. Use `CuSO4.5H2O` for a hydrate and
   `A ->[\Delta] B` for an arrow label. TeX syntax, command and resource
   checks still apply. Include the package source, driver and LPPL 1.3c

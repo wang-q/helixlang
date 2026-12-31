@@ -119,6 +119,42 @@ fn a_charge_and_a_separate_plus_have_different_roles() {
 }
 
 #[test]
+fn the_negative_charge_points_to_the_minus_in_all_three_inputs() {
+    fn charge(node: &N) -> Option<std::ops::Range<usize>> {
+        match node {
+            N::OrdGroup { body, .. } => body.iter().find_map(charge),
+            N::Font { body, .. } => charge(body),
+            N::SupSub { sup: Some(sup), .. } => charge(sup),
+            N::Atom {
+                text,
+                loc: Some(loc),
+                ..
+            } if text == "-" => Some(loc.start..loc.end),
+            _ => None,
+        }
+    }
+
+    let statements = parse_subset(
+        r#"draw row([0,0],[chem("Cl-"),latex(q(\ce{Cl-})),math(q(\ce{Cl-}))]);"#,
+    )
+    .unwrap();
+    let [Stmt::Row { pieces, .. }] = statements.as_slice() else {
+        panic!()
+    };
+    assert_eq!(pieces.len(), 3);
+    for (piece, expected) in pieces.iter().zip([2..3, 6..7, 6..7]) {
+        let RowPiece::Math(Formula(tree), _) = piece else {
+            panic!()
+        };
+        let [Part::Math { body, range, .. }] = tree.parts() else {
+            panic!()
+        };
+        let loc = body.iter().find_map(charge).unwrap();
+        assert_eq!(range.start + loc.start..range.start + loc.end, expected);
+    }
+}
+
+#[test]
 fn unsupported_commands_keep_their_positions_after_multibyte_symbols() {
     let input = r"A ->[{水}][$x+\bad$] B";
     let (offset, msg) = Formula::command("ce", input).unwrap_err();

@@ -208,7 +208,7 @@ impl Pattern {
         // l3regex ignores literal spaces. An escaped space is a control token.
         tokens.retain(|t| !t.is(' '));
         Self::from_tokens(&tokens).map_err(|mut err| {
-            err.loc = tokens.first().and_then(|t| t.loc.clone());
+            err.loc = tokens.first().and_then(|t| t.origin.input()).cloned();
             err
         })
     }
@@ -356,7 +356,7 @@ impl Pattern {
             }
             matched = true;
             append(&mut out, &input[pos..start], fuel)?;
-            let loc = input[start].loc.clone();
+            let origin = input[start].origin.clone();
             let mut parts = replacement.iter();
             while let Some(t) = parts.next() {
                 let mut token = match &t.kind {
@@ -383,7 +383,7 @@ impl Pattern {
                     }
                     _ => t.clone(),
                 };
-                token.loc = loc.clone();
+                token.origin = origin.clone();
                 append(&mut out, std::slice::from_ref(&token), fuel)?;
             }
             pos = end;
@@ -413,7 +413,7 @@ fn flat(data: &[Tok], fuel: &mut Fuel) -> Result<List> {
         for t in data {
             if let Kind::Group(body, _) = &t.kind {
                 let mut brace = Tok::ch('{');
-                brace.loc = t.loc.clone();
+                brace.origin = t.origin.clone();
                 append(out, std::slice::from_ref(&brace), fuel)?;
                 flatten(body, out, fuel)?;
                 brace.kind = Kind::Char('}');
@@ -437,13 +437,13 @@ fn regroup(input: List) -> Result<List> {
             if stack.len() >= 48 {
                 return Err(super::limit());
             }
-            stack.push((std::mem::take(&mut current), t.loc));
+            stack.push((std::mem::take(&mut current), t.origin));
         } else if t.is('}') {
-            let Some((mut outer, loc)) = stack.pop() else {
+            let Some((mut outer, origin)) = stack.pop() else {
                 return Err(invalid());
             };
             let mut g = Tok::group(current);
-            g.loc = loc;
+            g.origin = origin;
             outer.push(g);
             current = outer;
         } else {

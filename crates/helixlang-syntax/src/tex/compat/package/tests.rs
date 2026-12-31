@@ -46,6 +46,35 @@ fn token_lookahead_and_delimited_parameters_run_inside_a_group() {
 }
 
 #[test]
+fn a_selected_branch_keeps_the_trigger_and_the_arguments_separate() {
+    let program = Program::load(
+        r"
+        \ExplSyntaxOn
+        \def\emit#1{!#1}
+        \def\select#1{
+          \str_case:VnF \l_key {{Y}{\emit{#1}}}{#1}
+        }
+        \def\demo#1{
+          \peek_charcode_remove:NTF ?
+            {\tl_set:Nn \l_key {Y}\select{#1}}
+            {\tl_set:Nn \l_key {N}\select{#1}}
+        }
+        \ExplSyntaxOff",
+    )
+    .unwrap();
+    let input = r"\demo{α}?\demo{β}.";
+    let mut machine = Machine::new(&program, Fuel::default());
+    machine
+        .execute(Reader::input(input, 0).list(0).unwrap())
+        .unwrap();
+    assert_eq!(string(&machine.output), "!αβ.");
+    for (token, expected) in machine.output.iter().zip(["?", "α", "β", "."]) {
+        let loc = token.origin.span().unwrap();
+        assert_eq!(&input[loc.start..loc.end], expected);
+    }
+}
+
+#[test]
 fn changing_a_bundled_rule_changes_the_result() {
     let source = SOURCE;
     let changed = source.replacen("{ yields }", "{ yieldsLeft }", 1);

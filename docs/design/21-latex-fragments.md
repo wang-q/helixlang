@@ -172,7 +172,7 @@ LaTeX 量出的 `\mbox{A B}` 宽 17.91 pt，去掉空格后宽 14.58 pt。
 ## 跨仓库核对
 
 原生和 WASM 的锁文件仍指向 crates.io 的 HelixTeX 0.1.0。这个版本只公开公式解析接口。
-[兼容模块](../../crates/helixlang-syntax/src/tex/compat.rs)用它读公式。片段、命令表和内置宏包来自 HelixTeX 提交 `f1cadbd`。
+[兼容模块](../../crates/helixlang-syntax/src/tex/compat.rs)用它读公式。片段、命令表和内置宏包来自 HelixTeX 提交 `b4256c4`。
 联测时按下列命令与对应源码逐字核对。
 0.1.0 只能从错误消息取得字节位置，解析后也只能统计顶层公式节点。排版包会检查整棵节点树并累计工作量。
 新版直接给出结构化诊断和公式展开后的工作量，超限的片段可以在语法阶段拒绝。

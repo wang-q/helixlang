@@ -1,5 +1,8 @@
 //! Trusted declarations, scopes, argument scanning and package options.
-use super::{Definition, Kind, List, Machine, ParseError, Result, Tok, Value, bind, string};
+use super::{
+    Definition, Kind, List, Machine, Origin, ParseError, Result, SourceLocation, Tok, Value, bind,
+    string, tokens::inherit,
+};
 use std::sync::Arc;
 
 impl Machine<'_> {
@@ -26,7 +29,12 @@ impl Machine<'_> {
         }
     }
 
-    pub(super) fn invoke(&mut self, definition: &Definition, spec: &str) -> Result<()> {
+    pub(super) fn invoke(
+        &mut self,
+        definition: &Definition,
+        spec: &str,
+        call: Option<&SourceLocation>,
+    ) -> Result<()> {
         let mut args = Vec::with_capacity(definition.delimiters.len());
         for (i, separator) in definition.delimiters.iter().enumerate() {
             let value = if i == 0
@@ -45,7 +53,7 @@ impl Machine<'_> {
             self.fuel.spend(value.len())?;
             args.push(value);
         }
-        self.push(bind(&definition.body, &args)?)
+        self.push(inherit(bind(&definition.body, &args)?, call))
     }
 
     fn define(&mut self, name: String, delimiters: Vec<List>, default: Option<List>, body: List) {
@@ -131,7 +139,11 @@ impl Machine<'_> {
     fn constructed_name(&mut self) -> Result<()> {
         let mut list = self.until(&[Tok::cs("endcsname")])?;
         list.retain(|t| t.name().ok() != Some("expandafter"));
-        self.pending.push(Tok::cs(&string(&list)));
+        let mut command = Tok::cs(&string(&list));
+        if let Some(loc) = list.first().and_then(|t| t.origin.span()) {
+            command.origin = Origin::Generated(loc.clone());
+        }
+        self.pending.push(command);
         Ok(())
     }
 
@@ -267,7 +279,7 @@ impl Machine<'_> {
                     .ok_or_else(|| t.error("Invalid symbol code"))?;
                 let glyph = Tok {
                     kind: Kind::TextGlyph(c),
-                    loc: None,
+                    origin: Origin::Definition,
                 };
                 self.set(t.name()?.into(), Value::Symbol(glyph));
             }

@@ -12,7 +12,7 @@ mod tokens;
 use super::{ParseError, ParseResult as Result, SourceLocation};
 use pattern::Pattern;
 use std::{collections::HashMap, sync::Arc};
-use tokens::{Kind, List, Reader, Tok, bind, characters, string};
+use tokens::{Kind, List, Origin, Reader, Tok, bind, characters, string};
 
 fn limit() -> ParseError {
     ParseError::msg("Macro expansion resource limit exceeded")
@@ -138,7 +138,7 @@ impl<'a> Machine<'a> {
             .pending
             .pop()
             .ok_or_else(|| ParseError::msg("Missing macro argument"))?;
-        if let Some(loc) = &t.loc {
+        if let Some(loc) = t.origin.input() {
             self.current = Some(loc.clone());
         }
         Ok(t)
@@ -293,7 +293,7 @@ impl<'a> Machine<'a> {
             if self.output.len() >= 65536 {
                 return Err(limit());
             }
-            if let Some(loc) = &t.loc {
+            if let Some(loc) = t.origin.input() {
                 self.current = Some(loc.clone());
             }
             match &t.kind {
@@ -301,10 +301,10 @@ impl<'a> Machine<'a> {
                     self.group_begin()?;
                     groups.push((self.output.len(), body.is_empty()));
                     let mut brace = Tok::ch('{');
-                    brace.loc = t.loc.clone();
+                    brace.origin = t.origin.clone();
                     self.output.push(brace);
                     self.pending.push(Tok::ch('}'));
-                    self.push(body.to_vec())?;
+                    self.push(t.contents())?;
                 }
                 Kind::Char('}') => {
                     self.group_end()?;
@@ -319,16 +319,16 @@ impl<'a> Machine<'a> {
                 }
                 Kind::Char(_) | Kind::TextGlyph(_) => self.output.push(t),
                 Kind::Control(name) => match self.get(name).cloned() {
-                    Some(Value::Definition(d)) => self.invoke(&d, "")?,
+                    Some(Value::Definition(d)) => self.invoke(&d, "", t.origin.span())?,
                     Some(Value::Variant(base, spec)) => {
                         let Some(Value::Definition(d)) = self.get(&base).cloned() else {
                             return Err(t.error("Missing base command"));
                         };
-                        self.invoke(&d, &spec)?;
+                        self.invoke(&d, &spec, t.origin.span())?;
                     }
                     Some(Value::Tokens(v)) => self.push(v)?,
                     Some(Value::Symbol(mut s)) => {
-                        s.loc = t.loc.or_else(|| self.current.clone());
+                        s.origin = t.origin;
                         self.output.push(s);
                     }
                     Some(_) => return Err(t.error("Unexpected register in macro output")),
@@ -399,13 +399,13 @@ impl<'a> Machine<'a> {
                 let package = string(&self.arg()?);
                 let reason = string(&self.arg()?);
                 let detail = if spec.len() > 2 { self.arg()? } else { vec![] };
-                let supplied = detail.first().and_then(|t| t.loc.clone());
+                let supplied = detail.first().and_then(|t| t.origin.input()).cloned();
                 let mut message = format!("{package} error ({reason})");
                 if supplied.is_some() {
                     message.push_str(&format!(": {}", string(&detail)));
                 }
                 let loc = supplied
-                    .or_else(|| self.peeked.as_ref()?.loc.clone())
+                    .or_else(|| self.peeked.as_ref()?.origin.input().cloned())
                     .or_else(|| self.current.clone());
                 return Err(ParseError { message, loc });
             }

@@ -13,10 +13,35 @@ pub(super) enum Kind {
     Group(Arc<[Tok]>, bool),
 }
 
+// Generated output can point to a trigger in the input. Only input
+// tokens can supply the offending text in a package diagnostic.
+#[derive(Debug, Clone)]
+pub(super) enum Origin {
+    Definition,
+    Input(SourceLocation),
+    Generated(SourceLocation),
+}
+
+impl Origin {
+    pub fn input(&self) -> Option<&SourceLocation> {
+        match self {
+            Self::Input(loc) => Some(loc),
+            _ => None,
+        }
+    }
+
+    pub fn span(&self) -> Option<&SourceLocation> {
+        match self {
+            Self::Input(loc) | Self::Generated(loc) => Some(loc),
+            Self::Definition => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(super) struct Tok {
     pub kind: Kind,
-    pub loc: Option<SourceLocation>,
+    pub origin: Origin,
 }
 
 // A character's position does not affect TeX token equality.
@@ -31,14 +56,14 @@ impl Tok {
     pub fn ch(c: char) -> Self {
         Self {
             kind: Kind::Char(c),
-            loc: None,
+            origin: Origin::Definition,
         }
     }
 
     pub fn cs(name: &str) -> Self {
         Self {
             kind: Kind::Control(name.into()),
-            loc: None,
+            origin: Origin::Definition,
         }
     }
 
@@ -48,7 +73,7 @@ impl Tok {
             .any(|t| matches!(t.kind, Kind::Char('#') | Kind::Group(_, true)));
         Self {
             kind: Kind::Group(body.into(), parameters),
-            loc: None,
+            origin: Origin::Definition,
         }
     }
 
@@ -65,8 +90,12 @@ impl Tok {
     }
 
     pub fn contents(self) -> List {
+        self.contents_at(None)
+    }
+
+    pub fn contents_at(self, trigger: Option<&SourceLocation>) -> List {
         if let Kind::Group(body, _) = self.kind {
-            body.to_vec()
+            inherit(body.to_vec(), trigger.or(self.origin.span()))
         } else {
             vec![self]
         }
@@ -75,9 +104,22 @@ impl Tok {
     pub fn error(&self, msg: impl Into<String>) -> ParseError {
         ParseError {
             message: msg.into(),
-            loc: self.loc.clone(),
+            loc: self.origin.input().cloned(),
         }
     }
+}
+
+// Stamp only the current level. Opening a group propagates its origin one
+// level further, leaving explicit argument locations intact.
+pub(super) fn inherit(mut list: List, origin: Option<&SourceLocation>) -> List {
+    if let Some(loc) = origin {
+        for t in &mut list {
+            if matches!(t.origin, Origin::Definition) {
+                t.origin = Origin::Generated(loc.clone());
+            }
+        }
+    }
+    list
 }
 
 pub(super) fn string(list: &[Tok]) -> String {
@@ -195,7 +237,7 @@ impl<'a> Reader<'a> {
             ));
         }
         let mut group = Tok::group(self.list(1)?);
-        group.loc = Some(SourceLocation {
+        group.origin = Origin::Input(SourceLocation {
             start,
             end: self.pos,
         });
@@ -272,7 +314,7 @@ impl<'a> Reader<'a> {
                     }
                     let mut t = Tok::cs(name);
                     if !self.trusted {
-                        t.loc = Some(SourceLocation { start, end });
+                        t.origin = Origin::Input(SourceLocation { start, end });
                     }
                     out.push(t);
                     continue;
@@ -290,7 +332,7 @@ impl<'a> Reader<'a> {
                 _ => Tok::ch(c),
             };
             if !self.trusted {
-                token.loc = Some(SourceLocation {
+                token.origin = Origin::Input(SourceLocation {
                     start,
                     end: self.pos,
                 });

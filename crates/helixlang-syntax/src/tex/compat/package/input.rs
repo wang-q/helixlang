@@ -138,7 +138,7 @@ pub(crate) fn argument_range(
     arity: usize,
 ) -> Result<std::ops::Range<usize>> {
     let (args, end) = arguments(input, pos, arity)?;
-    Ok(args[0].loc.as_ref().unwrap().start..end)
+    Ok(args[0].origin.input().unwrap().start..end)
 }
 
 fn arguments(input: &str, pos: usize, arity: usize) -> Result<(List, usize)> {
@@ -155,7 +155,7 @@ fn invoke(
     args: List,
     call: SourceLocation,
     fuel: &mut Fuel,
-    out: &mut Expansion,
+    out: &mut Expansion<'_>,
 ) -> Result<()> {
     for (i, arg) in args.iter().rev().enumerate() {
         let Kind::Group(body, _) = &arg.kind else {
@@ -169,10 +169,8 @@ fn invoke(
     }
     let program = BUNDLED.as_ref().map_err(Clone::clone)?;
     let mut machine = Machine::new(program, std::mem::take(fuel));
-    let mut t = Tok::cs(command);
-    t.loc = Some(call.clone());
     machine.push(args)?;
-    machine.execute(vec![t]).map_err(|mut err| {
+    machine.execute(vec![Tok::cs(command)]).map_err(|mut err| {
         if err.loc.is_none() {
             err.loc = machine.current.or_else(|| Some(call.clone()));
         }
@@ -190,7 +188,7 @@ pub(crate) fn parse_math(
     if command.is_none() && !input.contains(r"\ce") {
         return super::super::parse_raw(input);
     }
-    let mut out = Expansion::default();
+    let mut out = Expansion::new(input);
     let mut start = 0;
     if let Some(command) = command {
         if input.len() > 65_536 {
@@ -226,7 +224,7 @@ pub(crate) fn parse_math(
                             return Err(limit());
                         }
                         let (args, end) = arguments(input, reader.pos, arity)?;
-                        out.copy(input, start, at);
+                        out.copy(start, at);
                         invoke(
                             name,
                             args,
@@ -245,6 +243,6 @@ pub(crate) fn parse_math(
             return super::super::parse_raw(input);
         }
     }
-    out.copy(input, start, input.len());
+    out.copy(start, input.len());
     out.parse()
 }

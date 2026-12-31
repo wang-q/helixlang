@@ -38,7 +38,11 @@ impl Machine<'_> {
                 return Err(pair[0].error("Missing case value"));
             };
             if key == test.as_ref() {
-                return self.push(pair[1].clone().contents());
+                let trigger = match key.as_slice() {
+                    [t] => t.origin.span(),
+                    _ => None,
+                };
+                return self.push(pair[1].clone().contents_at(trigger));
             }
         }
         self.push(default.contents())
@@ -60,13 +64,18 @@ impl Machine<'_> {
             _ => pattern == *t,
         };
         self.peeked = Some(t.clone());
-        if let Some(loc) = &t.loc {
+        if let Some(loc) = t.origin.input() {
             self.current = Some(loc.clone());
         }
+        let branch = if value {
+            yes.contents_at(t.origin.span())
+        } else {
+            no.contents()
+        };
         if value && name.ends_with("_remove") {
             self.pop()?;
         }
-        self.push(if value { yes } else { no }.contents())
+        self.push(branch)
     }
 
     pub(super) fn integer(&self, value: &[Tok]) -> Result<i32> {
