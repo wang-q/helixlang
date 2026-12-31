@@ -1,0 +1,5 @@
+title = "不同生物的基因组大小"
+description = "细菌、真菌、陆生植物和动物共用一条对数横轴。18 个圆点标出各物种的基因组大小，横轴上每隔一格相差 10 倍。"
+tags = ["biology", "bioinformatics", "genomics", "genome-size", "log-scale"]
+author = "Qiang Wang"
+license = "MIT"

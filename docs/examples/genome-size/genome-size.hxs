@@ -1,0 +1,82 @@
+// Genome sizes in selected organisms. The source notes identify both endpoints.
+page options(bbox=[[0,0],[1620,1004]]);
+
+"#4088b8" as @blue;
+"#199184" as @teal;
+"#9a73b6" as @plum;
+"#cf614a" as @coral;
+"#5a8994" as @ink;
+"#77848c" as @grey;
+0.48 as @bandOpacity;
+options(face="serif",size=32,color=@ink,anchor="center") as @label;
+(s => fmt("[%()]{cut=bold}",@s)) as @bold;
+
+// Work in megabases. A tenfold increase always spans one grid interval.
+[["kb",0.001],["Mb",1],["Gb",1000]] as @inMb;
+(mb => 205+214*(1+log10(@mb))) as @x;
+128 as @axis;
+
+// Break grid lines around the labels to keep the page transparent.
+each [[0.1,   "100 kb", [[@axis,825],[906,966]]],
+      [1,     "1 Mb",   [[@axis,655],[736,892]]],
+      [10,    "10 Mb",  [[@axis,240],[309,487],[563,722],[813,892]]],
+      [100,   "100 Mb", [[@axis,158],[246,305],[394,554],[643,722],[813,966]]],
+      [1000,  "1 Gb",   [[@axis,158],[246,554],[643,722],[813,966]]],
+      [10000, "10 Gb",  [[@axis,158],[246,554],[643,814]]],
+      [100000,"100 Gb", [[@axis,158],[246,814]]]] as [@mb,@tick,@segments] {
+    @x(@mb) as @tx;
+    each @segments as [@a,@b] {
+        draw line([@tx,@a],[@tx,@b],stroke=@grey,opacity=0.40,width=1.8,dash=[6,7]);
+    }
+    draw line([@tx,@axis],[@tx,@axis-11],stroke=@grey,width=3);
+    draw text([@tx,@axis-38],@bold(@tick),style=@label,color=@grey,size=30);
+}
+draw line([@x(0.09),@axis],[@x(200000),@axis],stroke=@grey,width=3);
+draw text([877,38],@bold("Haploid genome size (log scale)"),style=@label,size=37);
+
+// Keep the key outside the data spans.
+draw rect([1196,899],[1266,921],corner=5,fill=@grey,stroke="none",opacity=@bandOpacity);
+draw text([1287,911],@bold("Size range"),style=@label,anchor="west",color=@grey,size=29);
+draw circle([1231,857],10,fill=@grey,stroke="none");
+draw text([1287,858],@bold("Example species"),style=@label,anchor="west",color=@grey,size=29);
+
+// Keep the dots on the log scale. Offset adjacent labels only where they would overlap.
+each [
+    ["Bacteria",865,@blue,0.112,16.04,[
+        [580,"kb","[Mycoplasma]{cut=bold-italic}",1,0],
+        [4.64,"Mb","[E. coli]{cut=bold-italic}",1,-44],
+        [8.67,"Mb","[Streptomyces]{cut=bold-italic}",1,54]]],
+    ["Fungi",695,@plum,2.3,3625,[
+        [13,"Mb","Yeast",1,0],
+        [125,"Mb","Black truffle",1,-22],
+        [1.02,"Gb","Rust fungus",1,20]]],
+    ["Land plants",525,@teal,61,160450,[
+        [140,"Mb","[A. thaliana]{cut=bold-italic}",1,-42],
+        [386,"Mb","Rice",-1,0],
+        [520,"Mb","Snapdragon",1,42],
+        [2.18,"Gb","Maize",-1,0],
+        [14.5,"Gb","Wheat",1,0],
+        [35.6,"Gb","Lily",-1,0]]],
+    ["Animals",276,@coral,22.5,129900,[
+        [106,"Mb","[C. elegans]{cut=bold-italic}",-1,0],
+        [175,"Mb","Fruit fly",1,0],
+        [2.95,"Gb","Mouse",1,0],
+        [3.05,"Gb","Human",-1,-50],
+        [6.32,"Gb","Bullfrog",-1,50],
+        [91,"Gb","Lungfish",-1,0]]]
+] as [@group,@y,@color,@low,@high,@points] {
+    @x(@low) as @left;
+    draw text([@left-21,@y+1],@bold(@group),
+        style=@label,anchor="east",size=38,color=@color);
+    draw rect([@left,@y-17],[@x(@high),@y+17],corner=7,fill=@color,opacity=@bandOpacity,stroke="none");
+    each @points as [@value,@unit,@species,@side,@shift] {
+        @x(@value*lookup(@inMb,@unit)) as @px;
+        @px+@shift as @tx;
+        @y+14*@side as @py;
+        @y+73.5*@side as @ty;
+        draw line([@px,@py],[@px+@shift*0.4,@y+34*@side],width=3,stroke=@color);
+        draw circle([@px,@py],10,stroke="none",fill=@color);
+        draw text([@tx,@ty+17],@bold(@species),style=@label);
+        draw text([@tx,@ty-19],@bold(fmt("%() %()",@value,@unit)),style=@label,color=@color,size=29);
+    }
+}

@@ -48,6 +48,14 @@ $ cargo run --locked --bin hxs -- docs/examples/dna-double-helix/dna-double-heli
 
 分层鸟枪法先根据物理图谱选出尽可能少的克隆来覆盖整个基因组，再逐个测序和组装。第二步的黄色区域标出相邻克隆的重叠部分。后两步只画中间的紫色克隆，最下方的紫色长条表示这个克隆精修后的完整序列。
 
+## 不同生物的基因组大小
+
+![四条横带从上到下依次表示细菌、真菌、陆生植物和动物。18 个圆点标出各物种的基因组大小，小鼠和人类的圆点几乎上下对齐](genome-size/genome-size.png)
+
+[查看与下载](https://wang-q.github.io/helixlang/#gallery/examples/genome-size) · [完整图稿](genome-size/genome-size.hxs) · [在线编辑](https://wang-q.github.io/helixlang/#play/genome-size) · [图解与数据来源](genome-size/genome-size.md)
+
+沿横轴向右移动一格，基因组大小就增加到原来的 10 倍。动物一行中，小鼠和人类的基因组都约为 3 Gb，美洲牛蛙约为人类的两倍，南美肺鱼约为人类的 30 倍。
+
 ## 添加图稿
 
 在 `docs/examples/` 下每幅图建一个目录。目录名用小写英文字母、数字和连字符，作为画廊和编辑器链接中的图名。
