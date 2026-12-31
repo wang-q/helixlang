@@ -863,7 +863,6 @@ kbd {
   width: 100%;
   aspect-ratio: 2 / 1;
   object-fit: contain;
-  background: white;
 }
 @media (min-width: 860px) {
   .example-tile:only-child {
@@ -883,7 +882,7 @@ kbd {
 .example-detail .card-h { border-top: 1px solid var(--line); padding-inline: 20px; }
 .example-detail .card-h .open { background: var(--accent); color: var(--accent-ink); }
 .example-detail .split { display: flex; flex-direction: column-reverse; }
-.example-detail .fig { background: white; height: clamp(150px, min(38vw, 55vh), 460px); }
+.example-detail .fig { background: transparent; height: clamp(150px, min(38vw, 55vh), 460px); }
 .example-detail .code { border: none; border-top: 1px solid var(--line); }
 
 .gbar {

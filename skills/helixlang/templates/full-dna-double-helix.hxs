@@ -24,9 +24,6 @@ q(\mathbf{5}^{\prime}) as @five;
 [[0,"#264653",@three,@five],[@lag,"#6d597a",@five,@three]] as @strands;
 
 page options(bbox=[[-65,-292],[@length+205,200]]);
-draw group(depth=-2) {
-    draw rect([-65,-292],[@length+205,200],stroke="none",fill="#ffffff");
-}
 
 // u is measured in turns. The same angle determines the height and the depth.
 ((u,s)=>rad(360*(@u-@s))) as @angle;

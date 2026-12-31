@@ -958,6 +958,18 @@ fn the_graph_tutorial_draws_the_pascal_syntax() {
 
 const DNA: &str = include_str!("../docs/examples/dna-double-helix/dna-double-helix.hxs");
 
+#[cfg(feature = "png")]
+#[test]
+fn dna_canvas_and_browser_preview_are_transparent() {
+    let drawing = helixlang::png::to_png(&compile(DNA).unwrap(), 1).unwrap();
+    let preview =
+        include_bytes!("../docs/examples/dna-double-helix/dna-double-helix.png");
+    for bytes in [drawing.as_slice(), preview.as_slice()] {
+        let image = tiny_skia::Pixmap::decode_png(bytes).unwrap();
+        assert_eq!(image.pixel(0, 0).unwrap().alpha(), 0);
+    }
+}
+
 #[test]
 fn dna_backbones_alternate_in_front_of_the_base_pairs() {
     let fig = compile(DNA).unwrap();

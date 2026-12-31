@@ -85,6 +85,8 @@ def capture(
                     "--headless=new",
                     "--disable-gpu",
                     "--hide-scrollbars",
+                    # Preserve the SVG's alpha instead of compositing it on browser white.
+                    *(["--default-background-color=00000000"] if target.suffix == ".svg" else []),
                     f"--force-device-scale-factor={scale:g}",
                     "--virtual-time-budget=2000",
                     f"--window-size={width},{height}",

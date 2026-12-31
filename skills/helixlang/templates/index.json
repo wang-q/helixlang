@@ -624,10 +624,9 @@
    "statements": [
     "as",
     "page",
+    "each",
     "draw",
     "group",
-    "rect",
-    "each",
     "curve",
     "math",
     "line",

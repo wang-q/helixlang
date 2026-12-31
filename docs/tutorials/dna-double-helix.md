@@ -15,9 +15,7 @@
 先画一圈，让两条骨架相差半圈。每条骨架分成左右两段，中间加四条黄色竖线。
 
 ```hxs
-draw group(depth=-2) {
-    draw rect([-10,-50],[210,50],fill="#ffffff",stroke="none");
-}
+page options(bbox=[[-10,-50],[210,50]]);
 each [[0,1],[100,-1]] as [@x,@side] {
     each [[@side,"#264653"],[-@side,"#6d597a"]] as [@d,@ink] {
         40*@d as @y;
@@ -37,7 +35,7 @@ each [25,75,125,175] as @x {
 两段接在横坐标 100 处，接缝两侧的切线都水平。
 
 `depth` 决定[图层内的次序](../spec/painting.md#图层内的次序)，值小的先画。
-白底取 −2，浅色骨架取 −1，黄色竖线用默认值 0，深色骨架取 1。
+浅色骨架取 −1，黄色竖线用默认值 0，深色骨架取 1。
 在横坐标 50 处，蓝绿色这段的 `@d` 为 1。在横坐标 150 处，换成紫色这段的 `@d` 为 1。
 竖线写在最后，绘制时排在两段骨架之间。最左边的竖线上端被蓝绿色骨架盖住，下端盖住浅紫色骨架。
 
@@ -220,7 +218,7 @@ draw line([@x0,@top],[@x0,@bottom],[@x1,@bottom],[@x1,@top],style=@dimension);
 ## 与 CeTZ 图稿的对应关系
 
 构图源自 Petar Veličković 的 [TikZ 图稿](https://github.com/PetarV-/TikZ/tree/86aee049f5355d77c598b936399e42caf8941e60/DNA)。
-本图沿用 [DNA Double Helix](https://diagrams.janosh.dev/dna-double-helix) 的序列、比例和配色，
-用白底衬出浅色骨架。原图的螺距标尺对准上方的两个波峰，这里用朝上开口的括号对准相邻的两个波谷。
+本图沿用 [DNA Double Helix](https://diagrams.janosh.dev/dna-double-helix) 的序列、比例和配色，背景透明。
+原图的螺距标尺对准上方的两个波峰，这里用朝上开口的括号对准相邻的两个波谷。
 [CeTZ 源码](https://github.com/janosh/diagrams/blob/main/assets/dna-double-helix/dna-double-helix.typ)
 在每条骨架上取 401 个点，遇到纵深变号就另起一段。这里先算出纵深为零的位置，再逐段绘制三次曲线。
