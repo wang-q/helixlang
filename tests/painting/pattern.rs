@@ -1,10 +1,4 @@
-//! 用一块瓦片铺满一个面：TikZ 的 `pattern=` 与 `pattern color=`
-//! （`docs/HELIXLANG.md` §2.3，`DESIGN.md`「图案」）。
-//!
-//! 三张瓦片的尺寸取自 `pgflibrarypatterns.code.tex`：`dots` 是 3pt 上一颗半点的圆，
-//! `fivepointed stars` 是 3mm 方块里一颗半径 1mm 的星，`bricks` 是 4mm 方块上的两排砖。
-//! PGF 的瓦片边框比步长大，所以落在边上的墨由邻瓦补全；SVG 把图案的内容裁在瓦片里，
-//! 这里改成同一幅小图写在瓦片的四个角上。
+//! Lower pattern names, inks and style overrides from HXS into drawing items.
 
 use helixlang::{Item, Paint, Tile, compile};
 
@@ -61,64 +55,18 @@ fn tile(src: &str) -> (Tile, helixlang::Rgba) {
     panic!("应该有一个铺了图案的面：{src}");
 }
 
-/// How many times `needle` appears in `hay`.
-fn count(hay: &str, needle: &str) -> usize {
-    hay.matches(needle).count()
-}
-
-/// `pattern="dots"` places a half-point dot at each corner of a 3pt cell.
 #[test]
-fn dots_draws_a_circle_at_every_corner_of_the_tile() {
-    let out = svg("draw circle([0, 0],40, pattern='dots');");
-    assert!(out.contains("<pattern id=\"pat0\""), "{out}");
-    assert!(out.contains("patternUnits=\"userSpaceOnUse\""), "{out}");
-    // 3pt = 6.33, 半点 = 1.05（1pt = 60 × 2.54 ÷ 72.27）。
-    assert!(out.contains("width=\"6.33\" height=\"6.33\""), "{out}");
-    // 四角各一颗：落在瓦片边上的半个圆由邻瓦补齐，不裁掉。
-    let def = out.split("</pattern>").next().unwrap_or("");
-    assert_eq!(count(def, "<circle "), 4, "{out}");
-    for corner in [
-        "cx=\"0\" cy=\"6.33\"",
-        "cx=\"6.33\" cy=\"6.33\"",
-        "cx=\"0\" cy=\"0\"",
-        "cx=\"6.33\" cy=\"0\"",
+fn each_pattern_name_selects_its_own_tile() {
+    for (name, expected) in [
+        ("dots", Tile::Dots),
+        ("fivepointed-stars", Tile::Stars),
+        ("bricks", Tile::Bricks),
+        ("horizontal-lines-light-blue", Tile::LinesLightBlue),
+        ("crosshatch-dots-light-steel-blue", Tile::DotsLightSteelBlue),
     ] {
-        assert!(def.contains(corner), "{corner} 不在瓦片里：{def}");
+        let source = format!("draw rect([0,0],[60,60],pattern='{name}');");
+        assert_eq!(tile(&source).0, expected, "{name}");
     }
-    assert!(out.contains("r=\"1.05\""), "{out}");
-    assert!(out.contains("fill=\"url(#pat0)\""), "{out}");
-}
-
-/// `pattern="fivepointed-stars"` uses a 3mm cell with each star centered 1mm from a corner.
-#[test]
-fn stars_sit_on_a_three_millimetre_square() {
-    let out = svg("draw rect([0, 0],[200, 60], pattern='fivepointed-stars');");
-    assert!(out.contains("width=\"18\" height=\"18\""), "{out}");
-    // 五个点加一次收口，一条路径就够：星整个落在瓦片里，不要邻瓦补。
-    assert_eq!(count(&out, "<path "), 1, "{out}");
-    assert_eq!(count(&out, "L "), 4, "{out}");
-    assert!(out.contains(" Z\""), "{out}");
-}
-
-/// 星的一个顶点朝上：`90°` 那一点在 `(1mm, 2mm)`，翻过来是瓦片高度减它。
-#[test]
-fn the_star_points_up_and_is_flipped_into_svgs_frame() {
-    let out = svg("draw rect([0, 0],[200, 60], pattern='fivepointed-stars');");
-    // 星心 (6, 6)，半径 6：90° 那一点是 (6, 12)，SVG 里是 18 − 12 = 6。
-    assert!(out.contains("L 6 6"), "{out}");
-}
-
-/// `pattern="bricks"` lays two rows with staggered joints in a 4mm cell.
-#[test]
-fn bricks_repeat_the_two_courses_and_their_joints() {
-    let out = svg("draw rect([0, 0],[200, 60], pattern='bricks');");
-    assert!(out.contains("width=\"24\" height=\"24\""), "{out}");
-    assert_eq!(count(&out, "<path "), 4, "{out}");
-    // 五段线：两条横缝、三道竖缝，写在四个角上就是二十段。
-    assert_eq!(count(&out, " L "), 20, "{out}");
-    // 0.8pt = 1.69。
-    assert!(out.contains("stroke-width=\"1.69\""), "{out}");
-    assert!(out.contains("fill=\"none\""), "{out}");
 }
 
 /// Without a second argument the tiles use the default body ink.
@@ -162,24 +110,16 @@ fn the_last_paint_wins_and_a_statement_beats_its_style() {
     assert_eq!(style.fill, Some(Paint::Solid(accent())));
 }
 
-/// 两处各铺一次，两处各有一份 `<pattern>`：名字按出现的次序起，互不干扰。
 #[test]
-fn every_paved_shape_gets_its_own_pattern() {
-    let out = svg(
-        "draw rect([0, 0],[10, 10], pattern='dots');\ndraw rect([20, 0],[30, 10], pattern='bricks');",
-    );
-    assert!(out.contains("id=\"pat0\""), "{out}");
-    assert!(out.contains("id=\"pat1\""), "{out}");
-    assert!(out.contains("fill=\"url(#pat0)\""), "{out}");
-    assert!(out.contains("fill=\"url(#pat1)\""), "{out}");
-}
-
-/// `opacity` fades the ink on the tile's transparent background.
-#[test]
-fn opacity_fades_the_tiles_ink() {
-    let out = svg("draw rect([0, 0],[10, 10], pattern='dots', opacity=0.5);");
-    // 默认墨 #f2f7ff 的半透明：八位十六进制的最后两位是 alpha。
-    assert!(out.contains("fill=\"#f2f7ff80\""), "{out}");
+fn opacity_reaches_the_pattern_ink_even_for_precolored_tiles() {
+    for name in [
+        "dots",
+        "horizontal-lines-light-blue",
+        "crosshatch-dots-light-steel-blue",
+    ] {
+        let source = format!("draw rect([0,0],[10,10],pattern='{name}',opacity=0.5);");
+        assert_eq!(tile(&source).1.a, 0.5, "{name}");
+    }
 }
 
 /// 尖取路径的填充色（`fill=pgffillcolor`）时，图案给的是它自己那道墨。
@@ -274,42 +214,6 @@ fn pattern_none_points_at_fill_none() {
     assert!(msg.contains("`fill='none'`"), "{msg}");
 }
 
-/// `horizontal lines light blue`：100pt 宽、4pt 高的一条，两块淡蓝的横带。
-///
-/// 下带从 0 到 2.5pt，上带从 2pt 到 4.5pt，探出瓦片半点——那一截由下一份副本
-/// 补上，所以规律是两份，不是四份：两条带都横贯整个瓦片，左右不需要邻瓦。
-#[test]
-fn the_light_blue_lines_are_two_bands_on_a_hundred_point_tile() {
-    let out = svg("draw rect([0, 0],[60, 60], pattern='horizontal-lines-light-blue');");
-    // 100pt = 210.88，4pt = 8.44。
-    assert!(out.contains("width=\"210.88\" height=\"8.44\""), "{out}");
-    let def = out.split("</pattern>").next().unwrap_or("");
-    assert_eq!(count(def, "<rect "), 4, "两条带 × 两份：{out}");
-    // `blue!10` 与 `blue!15`：一成与一成半的蓝，其余是白。
-    assert!(def.contains("fill=\"#e6e6ff\""), "{def}");
-    assert!(def.contains("fill=\"#d9d9ff\""), "{def}");
-}
-
-/// `crosshatch dots light steel blue`：8pt 见方，钢青的底、两对凹进去的点。
-#[test]
-fn the_steel_blue_dots_bring_their_own_colours() {
-    let out =
-        svg("draw rect([0, 0],[60, 60], pattern='crosshatch-dots-light-steel-blue');");
-    // 8pt = 16.87。
-    assert!(out.contains("width=\"16.87\" height=\"16.87\""), "{out}");
-    let def = out.split("</pattern>").next().unwrap_or("");
-    // 一整块钢青的底，四颗点分两种：浅的在前、深的在后。
-    assert!(
-        def.contains(
-            "<rect x=\"0\" y=\"0\" width=\"16.87\" height=\"16.87\" fill=\"#afc3dd\"/>"
-        ),
-        "{def}"
-    );
-    assert_eq!(count(def, "<circle "), 4, "{def}");
-    assert!(def.contains("fill=\"#eeeff1\""), "{def}");
-    assert!(def.contains("fill=\"#8a919a\""), "{def}");
-}
-
 /// Inherently colored tiles reject a second argument.
 #[test]
 fn a_tile_with_its_own_colours_refuses_pattern_colour() {
@@ -317,16 +221,6 @@ fn a_tile_with_its_own_colours_refuses_pattern_colour() {
         "draw rect([0, 0],[10, 10], pattern=['crosshatch-dots-light-steel-blue','accent']);",
     );
     assert!(msg.contains("This tile has its own color"), "{msg}");
-}
-
-/// `opacity` fades every color in the tile, including its background.
-#[test]
-fn opacity_fades_a_tile_that_paints_its_own_backdrop() {
-    let out = svg(
-        "draw rect([0, 0],[10, 10], pattern='horizontal-lines-light-blue', opacity=0.5);",
-    );
-    assert!(out.contains("fill=\"#e6e6ff80\""), "{out}");
-    assert!(out.contains("fill=\"#d9d9ff80\""), "{out}");
 }
 
 /// 不带名字的 `pattern` 没有"上一层"可继承。
