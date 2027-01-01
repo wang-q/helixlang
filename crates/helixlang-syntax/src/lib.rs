@@ -1,15 +1,15 @@
 //! Parse drawing statements and evaluate HXS expressions and library imports.
 pub mod chart;
-pub use helixlang_geometry::geom::coordinates;
+pub use helixdraw_geometry::geom::coordinates;
 mod frontend;
 mod names;
 mod syntax;
 pub mod table;
 pub mod tex;
 use ast::{Diag, STATEMENTS};
+use helixdraw_geometry::{geom, mark, palette, tips};
 use helixdraw_ir as ir;
 use helixexpr as expr;
-use helixlang_geometry::{geom, mark, palette, tips};
 use ir::{
     P, Rgba, Seg, Subpath, font,
     font::{Cut, Face, Font},

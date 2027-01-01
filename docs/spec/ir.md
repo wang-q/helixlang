@@ -211,7 +211,7 @@ draw on_path("p",0.5) | circle(2, fill="accent");
 
 `Item::Path` 保存一列 `Subpath`。每支从 `start` 起笔，`ir::Seg` 只给出直段或三次段的后续点。
 在 `paths` 中，圆用四段三次曲线表示，非零圆弧按跨度绝对值等分，每段至多 90°。
-[`geom::Seg`](../../crates/helixlang-geometry/src/geom/mod.rs) 还保留每段起点或圆弧参数，供测长和取点。
+[`geom::Seg`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/geom/mod.rs) 还保留每段起点或圆弧参数，供测长和取点。
 公式轮廓使用 `ir::MathPath`，换算到逻辑像素时使用 `ir::PathCmd`。
 
 ```text
@@ -262,10 +262,14 @@ arrow_ends(path: &Path) -> Option<Ends>
 - 直段按两点距离计算。圆弧长度为 `r × |sweep| × π / 180`，切向为
   `(−sin θ, cos θ) × sign(sweep)`，其中 θ 为当前位置的弧度。
 - 三次曲线按参数等分为 64 段，累加各段弦长，再按累计长度反求参数，代回三次式求点和导数。
-  [几何测试](../../crates/helixlang-geometry/tests/geom.rs)用 256 段的结果作对照，样例的相对误差小于 `1e-3`。
+  [几何测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/tests/geom.rs)用 256 段的结果作对照，样例的相对误差小于 `1e-3`。
   细长曲线的误差可能更大。
-- 一阶导数为零时，向参数增大的方向另取相距 0.01 的点。若会超过终点则向参数减小的方向取点。
-  用两点间沿行进方向的直线确定切向，两点仍重合时取整段的弦方向。
+- 三次曲线的起点与第一个控制点重合，或终点与第二个控制点重合时，
+  该端的切向从第一个控制点指向第二个控制点。例如[路径测试](../../crates/helixlang-engine/tests/path_construction/paths.rs)中，
+  起点和第一个控制点都是 `[0,0]`，第二个控制点是 `[0,1]`。即使终点在 `[1000,0]`，起点的切向仍竖直向上。
+- 其余位置的一阶导数为零时，向参数增大的方向另取相距 0.01 的点。若会超过终点则向参数减小的方向取点。
+  按行进方向连接两点确定切向。以上计算中，长度小于 `1e-6` 的向量视为零。
+  两个控制点或取样得到的两点无法确定方向时，取从起点到终点的弦方向。
   [沿路径放置文字](text.md#沿路径放置文字)和箭头共用这个切向。
 
 ### 箭头端点
@@ -280,5 +284,5 @@ arrow_ends(path: &Path) -> Option<Ends>
 
 ## 核对方法
 
-[图稿示例](../../tests/parse.rs)核对中点和切向。[几何测试](../../crates/helixlang-geometry/tests/geom.rs)核对弧长、收口和零长段。
+[图稿示例](../../tests/parse.rs)核对中点和切向。[几何测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/tests/geom.rs)核对弧长、收口和零长段。
 [公式测试](../../tests/writers/math.rs)核对字盒、字形和轮廓。[直接生成图元](../../examples/grouped.rs)对照两种输入的输出。

@@ -87,7 +87,7 @@ fn source_maps_keep_raster_errors() {
     vector_error(
         &[series(Some(u32::MAX), 1.)],
         &origins,
-        helixlang_geometry::scatter::TOO_LARGE,
+        helixdraw_geometry::scatter::TOO_LARGE,
     );
     vector_error(
         &[series(Some(0), 1.)],
@@ -137,7 +137,7 @@ fn nested_batches_share_one_pixel_limit() {
     vector_error(
         &items,
         &[SourceOrigin::leaf(1, None), group],
-        helixlang_geometry::scatter::TOO_LARGE,
+        helixdraw_geometry::scatter::TOO_LARGE,
     );
 }
 

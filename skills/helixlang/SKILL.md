@@ -180,7 +180,7 @@ $ node <skill>/tools/selftest.mjs     # Node 版本、wasm、全部模板编译�
 - 上游是 helixlang 仓库（版本见 `templates/index.json` 的 `source_repo`）。
 - 模板取自 `docs/spec/`、`docs/charts/`、`docs/topics/` 的示例以及 `docs/tutorials/` 各篇引用的完整图稿，逐字复制，只加出处注释。
   `ex-*` 是本地画的示例图。`references/keys.md`、`palette.md`、`spec/` 由 `maintain/extract.py`
-  从仓库文档和源码生成。用 `--check` 核对来源与副本。
+  从仓库文档、源码和锁定的调色板生成。用 `--check` 核对来源与副本。
 - `references/syntax.md`、`diagnostics.md`、`pitfalls.md`：人工蒸馏 + 实测，每条结论后跟规范行号、
   源码出处或「实测」。
 - `maintain/wasm/` 构建的编译器逐字节核对上游规范分册、图形指南和数据分析案例的 SVG 金样。

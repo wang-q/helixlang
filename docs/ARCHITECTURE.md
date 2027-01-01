@@ -20,14 +20,14 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ## 工作区依赖
 
-[根清单](../Cargo.toml)登记七个工作区成员。图元、字体和绘制视图由 crates.io 上的 [`helixdraw-ir`](maintenance/README.md#更新-helixdraw) 提供。
-下表将这个包简写为 `ir`，工作区子包省略 `helixlang-` 前缀。依赖栏只列这些包之间的普通直接依赖。
-例如 `engine` 通过 `figure` 取得图元类型，`render` 直接依赖 `ir`。
+[根清单](../Cargo.toml)登记六个工作区成员，另从 crates.io 引入 [HelixDraw](maintenance/README.md#更新-helixdraw) 的
+`helixdraw-ir` 和 `helixdraw-geometry`。下表省略这两个包的 `helixdraw-` 和工作区子包的 `helixlang-` 前缀。
+依赖栏只列这些包之间的普通直接依赖。例如 `engine` 通过 `figure` 取得图元类型，`render` 直接依赖 `ir`。
 
 | 包 | 直接依赖 | 负责的数据与操作 |
 | --- | --- | --- |
 | [ir](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/lib.rs) | 无 | 图元、样式、字体、字盒与基线、表格几何、公式指令、绘制视图和来源类型 |
-| [geometry](../crates/helixlang-geometry/src/lib.rs) | ir | 路径和坐标运算、投影、箭头、记号、绘制范围、散点尺寸、调色板和单位 |
+| [geometry](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/lib.rs) | ir | 路径和坐标运算、投影、箭头、记号、绘制范围、散点尺寸、调色板和单位 |
 | [math](../crates/helixlang-math/src/lib.rs) | ir | 排正文、公式、表格和列表，计算字盒、间距和公式绘制列表 |
 | [figure](../crates/helixlang-figure/src/lib.rs) | ir、geometry | 整图、命名位置、形状与锚点、表达式绑定、富文本 |
 | [syntax](../crates/helixlang-syntax/src/lib.rs) | ir、geometry | HXS 语法、TeX 片段、求值、导入、宿主值、TSV、内置库和绘图语句 |
@@ -75,8 +75,8 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 | 输入 | 前端能确定的内容 | 后续处理 |
 | --- | --- | --- |
-| 坐标 | 端点已知时直接调用[坐标运算](../crates/helixlang-geometry/src/geom/coordinates.rs)，含名称时保留取点方式 | 编译器收集位置后解析锚点，按所在组的坐标系调用同一套运算 |
-| 三维对象 | [投影语句](../crates/helixlang-syntax/src/syntax/parse/project.rs)决定哪些面可拆分 | [几何算法](../crates/helixlang-geometry/src/geom/projection.rs)旋转、裁切、拆面并按深度返回二维片段。前端按输入序号恢复样式和源行，再交出二维语句 |
+| 坐标 | 端点已知时直接调用[坐标运算](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/geom/coordinates.rs)，含名称时保留取点方式 | 编译器收集位置后解析锚点，按所在组的坐标系调用同一套运算 |
+| 三维对象 | [投影语句](../crates/helixlang-syntax/src/syntax/parse/project.rs)决定哪些面可拆分 | [几何算法](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/geom/projection.rs)旋转、裁切、拆面并按深度返回二维片段。前端按输入序号恢复样式和源行，再交出二维语句 |
 | 自定义散点 | [符号展开](../crates/helixlang-syntax/src/syntax/parse/graphic/symbol.rs)只处理系列选中的组，`Value::Symbol` 保存局部语句或错误 | [图表编译器](../crates/helixlang-engine/src/compile/emit/chart.rs)先检查数据列，再读取符号。数据点和图例复用同一组局部图元 |
 
 ### 编译与布局
@@ -217,7 +217,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 `Style` 只保留绘制与量算需要的属性。
 
 [箭头栈](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/tips.rs)按端分配，克隆时共享，修改时分离。
-[箭头定位](../crates/helixlang-geometry/src/path/tips.rs)根据缩短后的路径和当前样式给出轮廓与用色。
+[箭头定位](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/path/tips.rs)根据缩短后的路径和当前样式给出轮廓与用色。
 两端共用一次弧长采样。写出带淡出的图元时，蒙版和绘制共用当前图元的箭头轮廓。
 
 [沿路径排字](../crates/helixlang-engine/src/compile/emit/text.rs)在检查坐标后，
@@ -275,7 +275,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 量字形墨迹或画轮廓时才按字符取位置。等宽字按序号定位，其他字族先在 em 中累加步进，
 避免在较长的文字段中反复累加像素舍入误差。
 
-[数值检查](../crates/helixlang-geometry/src/bounds.rs)返回单个图元的绘制范围，
+[数值检查](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/bounds.rs)返回单个图元的绘制范围，
 [整图计算](../crates/helixlang-engine/src/compile/scene/frame.rs)直接用它合并自动画框。
 裁切窗口以自身几何范围参加合并，透明组按未排除的子项合并。
 即使图元被遮住、设为浮动或位于固定画框之外，也要检查坐标和绘制范围是否有限。
@@ -291,7 +291,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 编译器能在生成文字时报告源位置。各格式的转义和编码仍由写出端处理。
 
 根包把是否支持 PNG 传给编译包。请求散点局部栅格化时，编译器按源码位置检查像素预算，
-写出端按当前图元和裁切范围重新检查。两处共用 [RasterBudget](../crates/helixlang-geometry/src/scatter.rs)。
+写出端按当前图元和裁切范围重新检查。两处共用 [RasterBudget](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/scatter.rs)。
 调用方可能在写出前移动散点或更换窗口。关闭 `png` 时，显式请求局部栅格化会报错。各格式的转换规则见[渲染约定](spec/rendering.md)。
 
 ## 修改时怎样选择包

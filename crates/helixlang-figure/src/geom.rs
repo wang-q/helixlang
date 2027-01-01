@@ -1,6 +1,6 @@
 //! Path geometry and layered figure construction.
 use crate::{Figure, Item};
-pub use helixlang_geometry::geom::*;
+pub use helixdraw_geometry::geom::*;
 
 /// Draw lower depths first, preserving order at equal depth.
 pub fn layered_figure(mut layers: Vec<(i32, Vec<Item>)>) -> Figure {

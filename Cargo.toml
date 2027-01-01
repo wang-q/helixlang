@@ -60,8 +60,8 @@ required-features = ["png"]
 debug = "line-tables-only"
 
 [workspace]
-members = ["crates/helixlang-geometry", "crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
-default-members = [".", "crates/helixlang-geometry", "crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
+members = ["crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
+default-members = [".", "crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-math", "crates/helixlang-syntax", "crates/helixlang-engine"]
 exclude = ["tools/svg-pdf", "skills/helixlang/maintain/wasm"]
 resolver = "3"
 
@@ -79,8 +79,8 @@ helixlang-math = { path = "crates/helixlang-math", version = "=0.4.1" }
 helixtex = "0.1.0"
 helixlang-engine = { path = "crates/helixlang-engine", version = "=0.4.1" }
 helixdraw-ir = "0.1.0"
+helixdraw-geometry = "0.1.0"
 helixlang-figure = { path = "crates/helixlang-figure", version = "=0.4.1" }
-helixlang-geometry = { path = "crates/helixlang-geometry", version = "=0.4.1" }
 helixlang-render = { path = "crates/helixlang-render", version = "=0.4.1" }
 tiny-skia = "0.12"
 unicode-width = "0.2"

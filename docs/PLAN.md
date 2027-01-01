@@ -6,8 +6,8 @@
 ## 接入 HelixDraw
 
 HelixDraw 从 HelixLang `ba2885de` 提取了四个包。HelixLang 按[依赖关系](ARCHITECTURE.md#工作区依赖)
-逐个接入 crates.io 上的子包，每次替换一个工作区成员。图元、字体、量度和画框已经由
-[`helixdraw-ir` 0.1.0](maintenance/README.md#更新-helixdraw) 提供。`helixlang::ir` 仍可直接使用。
+逐个接入 crates.io 上的子包，每次替换一个工作区成员。已接入 [`helixdraw-ir` 和 `helixdraw-geometry`](maintenance/README.md#更新-helixdraw)
+0.1.0。`helixlang::ir`、`helixlang::geom` 和 `helixlang::tips` 仍可直接使用。
 
 HXS 语法、表达式求值、图稿编译和来源位置留在 HelixLang。
 从 HelixTeX 的解析结果到排版节点的转换仍在 `helixlang-engine/src/math/` 的
@@ -17,8 +17,8 @@ HXS 语法、表达式求值、图稿编译和来源位置留在 HelixLang。
 需要 HXS、HelixTeX 原文、`Figure` 或命令行的检查留在[宿主测试](maintenance/README.md#按能力查测试)。
 
 - [x] 图元。原生和 WASM 锁定同一份 `helixdraw-ir`。从锁定的包读取字体和许可，正文子集的生成脚本随字体在 HelixDraw 维护。
-- [ ] 几何。用 `helixdraw-geometry` 替换 `helixlang-geometry`，让技能包的 `maintain/extract.py` 从锁定的包读取配色表。
-  核对路径、箭头和图元边界。
+- [x] 几何。原生和 WASM 共用 `helixdraw-geometry` 的路径、箭头和图元边界算法。
+  技能包的[配色表](../skills/helixlang/references/palette.md)从锁定的包生成，逐色核对 SVG 填色。
 - [ ] 排版。用 `helixdraw-typeset` 替换 `helixlang-math`，核对文字、公式、列表和表格的字盒及基线。
 - [ ] 写出。用 `helixdraw-render` 替换 `helixlang-render`，核对 `png` 特性、各格式的写出接口和分发许可。
 

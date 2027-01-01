@@ -11,7 +11,7 @@ mod scatter;
 pub use layers::{Layer, Raster, rasterize};
 pub(super) use scatter::paint as paint_scatter;
 
-use helixlang_geometry::scatter::MAX_PIXELS;
+use helixdraw_geometry::scatter::MAX_PIXELS;
 
 fn ink(c: Rgba) -> sk::Paint<'static> {
     let mut paint = sk::Paint::default();

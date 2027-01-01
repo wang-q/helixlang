@@ -20,9 +20,9 @@
 //! ```
 
 use font::{Cut, Face, Font};
+use helixdraw_geometry::scatter::ClipBounds;
+use helixdraw_geometry::{bounds, geom, palette, tips, units};
 pub use helixdraw_ir as ir;
-use helixlang_geometry::scatter::ClipBounds;
-use helixlang_geometry::{bounds, geom, palette, tips, units};
 use ir::{Rgba, font};
 
 pub mod pdf;

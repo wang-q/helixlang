@@ -2,7 +2,7 @@
   <title id="title">HelixLang</title>
   <desc id="desc">Five lines of HXS draw a circle and three colored segments. The full illustration from tutorial 1 shows the cosine in blue, sine in red and tangent in orange.</desc>
 
-  <!-- Palette from src/palette.rs: bg, text, text_secondary, text_dim, accent, miss, warm, match, border. -->
+  <!-- Palette from helixdraw_geometry::palette: bg, text, text_secondary, text_dim, accent, miss, warm, match, border. -->
   <rect width="1200" height="500" rx="20" fill="#04060A"/>
 
   <!-- ============ Title block ============ -->

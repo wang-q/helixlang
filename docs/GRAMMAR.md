@@ -128,7 +128,7 @@
 `coordinates::point` 检查记录形状和实参，包括从宿主传入的记录。`coordinates::points` 先识别
 单个操作记录，再识别点列。文本只作为名字使用。名为 `a` 的图形可以在语句中写成 `"a"`，
 或在前面写 `"a" as @p;`，在点的位置引用 `@p`。数值点与延后解析的点共用
-`crates/helixlang-geometry/src/geom/coordinates.rs` 中的几何计算。各函数含义见[规范 §2.1](HELIXLANG.md#21-总体形状)。
+[`coordinates.rs`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/geom/coordinates.rs) 中的几何计算。各函数含义见[规范 §2.1](HELIXLANG.md#21-总体形状)。
 
 `graphic/paths.rs` 将 `line`、`spline` 和 `curve` 的点数组展开，保留单个点与走法。
 `line(@a,hv(@b),sine(@c))` 的两个走法各带一个终点，生成 `ast::Leg` 与坐标。

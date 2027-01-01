@@ -12,7 +12,7 @@ repository.workspace = true
 png = ["dep:unicode-width", "dep:tiny-skia", "dep:flate2"]
 
 [dependencies]
-helixlang-geometry.workspace = true
+helixdraw-geometry.workspace = true
 helixdraw-ir.workspace = true
 ttf-parser.workspace = true
 pdf-writer = "0.15"

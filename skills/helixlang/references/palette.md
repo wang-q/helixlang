@@ -1,6 +1,6 @@
 # 调色板（28 个名字）
 
-颜色名取自 `crates/helixlang-geometry/src/palette.rs`，传入选项时要加引号，如 `fill="neutral"`。
+颜色名和色值取自 `helixdraw-geometry` 的 `palette` 模块，传入选项时要加引号，如 `fill="neutral"`。
 
 | 名字 | hex | alpha | 说明 |
 | --- | --- | --- | --- |
@@ -13,18 +13,18 @@
 | `paper` | `#edf2f7f2` | 0.95 | sRGB |
 | `match` | `#6bf2ad` | 1.00 | sRGB |
 | `miss` | `#ff8c73` | 1.00 | sRGB |
-| `gap` | `#8594b2` | 1.00 | sRGB |
+| `gap` | `#8594b3` | 1.00 | sRGB |
 | `neutral` | `#131821` | 1.00 | sRGB |
 | `unfilled` | `#0b0e12` | 1.00 | sRGB |
 | `positive` | `#1a8094` | 1.00 | sRGB |
 | `negative` | `#853340` | 1.00 | sRGB |
 | `cold` | `#172133` | 1.00 | sRGB |
-| `hot` | `#f2944c` | 1.00 | sRGB |
+| `hot` | `#f2944d` | 1.00 | sRGB |
 | `track` | `#73d9ff29` | 0.16 | sRGB |
-| `border` | `#b2d9ff29` | 0.16 | sRGB |
+| `border` | `#b3d9ff29` | 0.16 | sRGB |
 | `base_u` | `#9e73eb` | 1.00 | sRGB |
 | `base_c` | `#599ef2` | 1.00 | sRGB |
-| `base_a` | `#f2994c` | 1.00 | sRGB |
+| `base_a` | `#f2994d` | 1.00 | sRGB |
 | `base_g` | `#59cc85` | 1.00 | sRGB |
 | `group_nonpolar` | `#e6bd5c` | 1.00 | sRGB |
 | `group_polar` | `#61c2cc` | 1.00 | sRGB |

@@ -6,7 +6,6 @@ pre-release-replacements = [
   {file="skills/helixlang/maintain/wasm/Cargo.lock", search='name = "helixlang"\nversion = "[^"]+"', replace="name = \"helixlang\"\nversion = \"{{version}}\"", exactly=1},
   {file="skills/helixlang/maintain/wasm/Cargo.lock", search='name = "helixlang-engine"\nversion = "[^"]+"', replace="name = \"helixlang-engine\"\nversion = \"{{version}}\"", exactly=1},
   {file="skills/helixlang/maintain/wasm/Cargo.lock", search='name = "helixlang-figure"\nversion = "[^"]+"', replace="name = \"helixlang-figure\"\nversion = \"{{version}}\"", exactly=1},
-  {file="skills/helixlang/maintain/wasm/Cargo.lock", search='name = "helixlang-geometry"\nversion = "[^"]+"', replace="name = \"helixlang-geometry\"\nversion = \"{{version}}\"", exactly=1},
   {file="skills/helixlang/maintain/wasm/Cargo.lock", search='name = "helixlang-render"\nversion = "[^"]+"', replace="name = \"helixlang-render\"\nversion = \"{{version}}\"", exactly=1},
   {file="skills/helixlang/maintain/wasm/Cargo.lock", search='name = "helixlang-syntax"\nversion = "[^"]+"', replace="name = \"helixlang-syntax\"\nversion = \"{{version}}\"", exactly=1},
   {file="skills/helixlang/maintain/wasm/Cargo.lock", search='name = "helixlang-math"\nversion = "[^"]+"', replace="name = \"helixlang-math\"\nversion = \"{{version}}\"", exactly=1},

@@ -507,7 +507,7 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 `neutral` `unfilled` `positive` `negative` `cold` `hot` `track` `border`，四个碱基色相
 `base_u` `base_c` `base_a` `base_g`，四组侧链色相 `group_nonpolar` `group_polar`
 `group_acidic` `group_basic`，以及一个近白 `lift`（一族三档明度混向的那支色，不是纯白）。
-名字与取值都在 `palette.rs` 里，一处定义。
+名字和取值见 HelixDraw 的 [`palette` 模块](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/palette.rs)。
 
 `unfilled` 是唯一一个**常数**而不是判据的底：一格还空着就是空着，与这一拍说到哪儿无关。
 图里写名字，调用方不再各自留一份 `UNFILLED`。
@@ -520,9 +520,9 @@ draw @base | offset([36,0]) | with(shadow=false, fill="warm");
 混合两种颜色用 §2.9.3 的 `mix`。
 
 **没有** `red!70!black` 这种混合语法——要混色就用 `mix`，或加一个颜色名。`red!20` 是二分色
-与白，写成 `mix("#ffffff", "#ff0000", 0.2)` 就是同一个数（`"#ffcccc"`）；两刀是两重 `mix`。**加一个
-颜色名要动三处**：`palette.rs` 的 `get`、`palette.rs` 的 `NAMES`、这里这张名单。`palette.rs`
-有一条测试查"名单与查表是否一致"：改一边不改另一边就红。
+与白，写成 `mix("#ffffff", "#ff0000", 0.2)` 就是同一个数（`"#ffcccc"`）；连续两次混色用两重 `mix`。
+新增颜色名时，在 HelixDraw 的 `palette` 模块中同步更新 `get` 和 `NAMES`。
+HelixLang [更新几何包](https://github.com/wang-q/helixlang/blob/main/docs/maintenance/README.md#更新-helixdraw)后，同步本节的名单和技能包的配色表。
 
 #### 按弧长重复图案
 

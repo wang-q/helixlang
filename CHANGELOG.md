@@ -2,6 +2,12 @@
 
 ## Unreleased - ReleaseDate
 
+- Use `helixdraw-geometry` 0.1.0 for native and WASM builds. Preserve
+  `helixlang::geom`, `helixlang::tips` and `helixlang::palette`. Generate
+  the skill's palette with the same colors as SVG output.
+- Fix sloped labels at collapsed curve handles, duplicate intersections
+  at tangencies, incomplete circular harpoons and depth ordering for
+  projected faces with a repeated first vertex.
 - Move standalone drawing tests to HelixDraw. Keep HXS compilation,
   source locations, command-line behavior and compiled figure checks here.
 - Add [LaTeX fragments](docs/spec/text.md#latex-片段) for captions, rows,
@@ -77,7 +83,7 @@
 
 - Share [baseline measurements](docs/ARCHITECTURE.md#基线与字盒) across
   formula boxes, matrices and mixed text rows. Keep the existing
-  `helixlang_geometry::bounds::Measure` path available.
+  `helixlang_figure::bounds::Measure` path available.
 
 - Keep [line tables](docs/maintenance/README.md#测试构建的磁盘占用) in local test
   builds for backtraces. Share a temporary build directory across package
@@ -110,7 +116,7 @@
 
 - Build the [HXS front end](docs/ARCHITECTURE.md#工作区依赖) independently
   of `helixlang-figure`. Share linear axis calculations through
-  `helixlang-geometry` and preserve existing axis and binding APIs.
+  `helixdraw-geometry` and preserve existing axis and binding APIs.
 
 - Share [text placement](docs/ARCHITECTURE.md#正文与画框) across bounds,
   SVG, PDF and PNG. Keep long monospace runs aligned at the last glyph.
@@ -126,7 +132,7 @@
 
 - Write [borrowed drawings](docs/ARCHITECTURE.md#整图和绘制视图) with
   `helixlang-render` without linking the compiler, HelixExpr or formula layout.
-  Share path and bounds calculations through `helixlang-geometry`.
+  Share path and bounds calculations through `helixdraw-geometry`.
   Existing figure writers keep their signatures.
 
 - Use [drawing instructions and font resources](docs/ARCHITECTURE.md#工作区依赖)

@@ -107,6 +107,19 @@ fn crossing_unstroked_faces_split_only_where_their_intervals_overlap() {
                 matches!(item,Item::Line{pts,..} if pts.len()==4 && pts.iter().all(|p| p.x*sign>=0.) && pts.iter().filter(|p|p.x==0.).count()==2)
             );
         }
+        // A repeated first vertex must not hide the front half of the tilted face.
+        let repeated =
+            src.replace("p([-10,-5,-10])", "p([-10,-5,-10]) | p([-10,-5,-10])");
+        let split = helixlang::compile_with_source_map(
+            &repeated,
+            &Default::default(),
+            helixlang::Font::builtin(),
+        )
+        .unwrap();
+        assert_eq!(
+            split.origins().iter().map(|s| s.line).collect::<Vec<_>>(),
+            [2, 3, 2]
+        );
         assert_eq!(
             compile(&src.replace(",-8,0", ",6,0")).unwrap().items.len(),
             2

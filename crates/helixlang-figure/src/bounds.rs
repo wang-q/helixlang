@@ -1,6 +1,6 @@
 //! Construct figures from resolved items.
 use crate::{Bounds, Figure, Font, Item, P};
-pub use helixlang_geometry::bounds::*;
+pub use helixdraw_geometry::bounds::*;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

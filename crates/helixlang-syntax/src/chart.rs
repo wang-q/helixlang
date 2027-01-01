@@ -1,6 +1,6 @@
 //! Numeric chart axes.
 
-pub use helixlang_geometry::axis::{fraction, nice};
+pub use helixdraw_geometry::axis::{fraction, nice};
 
 /// Subtract validated numbers without merging adjacent integers above 2^53.
 pub fn difference(v: &crate::expr::Value, origin: &crate::expr::Value) -> f64 {

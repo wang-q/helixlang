@@ -100,7 +100,7 @@
 
 ### 重复测量与淡出蒙版
 
-[画框测试](../../crates/helixlang-geometry/tests/bounds.rs)核对嵌套组、无色裁切窗口、长度和范围溢出。
+[画框测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/tests/bounds.rs)核对嵌套组、无色裁切窗口、长度和范围溢出。
 [淡出测试](../../tests/painting/fading.rs)核对 HXS 方向词、复合路径的覆盖次序和只有箭头可见时的画框。
 HelixDraw 的 `helixdraw-render` 在 `tests/svg.rs` 中核对嵌套组的蒙版编号，
 在 `tests/vector.rs` 中检查箭头的填充、描边和位图透明度。

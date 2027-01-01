@@ -13,7 +13,7 @@ repository.workspace = true
 test-support = []
 
 [dependencies]
-helixlang-geometry.workspace = true
+helixdraw-geometry.workspace = true
 helixdraw-ir.workspace = true
 helixexpr.workspace = true
 helixtex.workspace = true

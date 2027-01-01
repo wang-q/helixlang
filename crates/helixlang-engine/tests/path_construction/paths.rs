@@ -114,6 +114,26 @@ fn sloped_takes_its_angle_from_the_tangent() {
     assert!(close(rotate, 45.0, 0.01), "{rotate}");
 }
 
+#[test]
+fn collapsed_handles_preserve_sloped_text_and_its_offset() {
+    // Reversing the curve reverses both the vertical tangent and its left normal.
+    for (curve, t, angle, x) in [
+        ("[0,0],[0,0],[0,1],[1000,0]", 0, 90., -10.),
+        ("[1000,0],[0,1],[0,0],[0,0]", 1, -90., 10.),
+    ] {
+        let fig = compile_ok(&format!(
+            "draw curve({curve}, name='arc');
+             draw text(on_path('arc',{t}),'x', sloped=true, offset=10);"
+        ));
+        let (pos, rotate) = text(&fig);
+        assert!(close(rotate, angle, 0.01), "t={t}: {rotate}");
+        assert!(
+            close(pos.x, x, 0.01) && close(pos.y, 0., 0.01),
+            "t={t}: {pos:?}"
+        );
+    }
+}
+
 /// Positive distances follow the left normal, upwards on a rightward path.
 #[test]
 fn signed_offsets_move_along_the_normal() {

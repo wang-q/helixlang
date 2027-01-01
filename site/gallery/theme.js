@@ -1,4 +1,4 @@
-// SVG colors are resolved sRGB values (see src/palette.rs).
+// SVG colors are resolved sRGB values (see helixdraw_geometry::palette).
 // Recolor the preview only. Exports keep the compiler's original SVG.
 (function () {
   "use strict";

@@ -2,7 +2,7 @@
   <title id="title">HelixLang</title>
   <desc id="desc">左侧的五行 HXS 用角度和半径画圆与三条彩色线段。右侧为第一篇教程的单位圆，余弦、正弦和正切分别用蓝色、红色和橙色表示。</desc>
 
-  <!-- Palette from src/palette.rs: bg, text, text_secondary, text_dim, accent, miss, warm, match, border. -->
+  <!-- Palette from helixdraw_geometry::palette: bg, text, text_secondary, text_dim, accent, miss, warm, match, border. -->
   <rect width="1200" height="500" rx="20" fill="#04060A"/>
 
   <!-- ============ Title block ============ -->

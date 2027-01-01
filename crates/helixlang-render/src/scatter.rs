@@ -8,7 +8,7 @@ use std::borrow::Cow;
 #[derive(Default)]
 pub(crate) struct Scatter {
     #[cfg(feature = "png")]
-    budget: helixlang_geometry::scatter::RasterBudget,
+    budget: helixdraw_geometry::scatter::RasterBudget,
 }
 
 pub(crate) enum Batch<I> {

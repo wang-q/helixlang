@@ -67,6 +67,15 @@ say(rows.some(([, row]) => row.includes('`support`'))
     && rows.every(([, row, n]) => row.replaceAll('](spec/', '](') === spec[n - 1]),
   'Named options match the packaged specification');
 
+const palette = readFileSync(join(SKILL, 'references/palette.md'), 'utf8');
+const swatches = [...palette.matchAll(/^\| `([^`]+)` \| `([^`]+)` \|/gm)];
+const mismatches = swatches.filter(([, name, hex]) => {
+  const sample = compiler.compile(`draw circle([0,0],3,fill="${name}",stroke="none");`);
+  return !sample.ok || !sample.svg.includes(`fill="${hex}"`);
+});
+say(swatches.length > 0 && !mismatches.length,
+  `Palette colors match SVG fills${mismatches.map(([, name]) => ' ' + name).join('')}`);
+
 const pure = compiler.compile('10 as @x; @x + 1');
 const mixed = compiler.compile('draw circle([0,0],2); null');
 say(pure.ok && !pure.has_drawing && pure.result?.type === 'int' && pure.result.text === '11'

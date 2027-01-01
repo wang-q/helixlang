@@ -11,20 +11,22 @@ import tomllib
 from locked_packages import ROOT, ir_source, metadata
 
 
-def locked_ir(path):
+def locked_drawing_packages(path):
     with (path / "Cargo.lock").open("rb") as file:
         entries = tomllib.load(file)["package"]
-    return [p for p in entries if p["name"] == "helixdraw-ir"]
+    return [p for p in entries if p["name"].startswith("helixdraw-")]
 
 
 def check_contents(packages, ir):
     license_text = (ROOT / "LICENSE").read_bytes()
-    expected = locked_ir(ROOT)
+    drawing = locked_drawing_packages(ROOT)
+    ir_only = [p for p in drawing if p["name"] == "helixdraw-ir"]
     for name, path in packages.items():
         if (path / "LICENSE").read_bytes() != license_text:
             raise SystemExit(f"Incorrect license in {name}")
-        if locked_ir(path) != expected:
-            raise SystemExit(f"Unexpected helixdraw-ir lock entry in {name}")
+        expected = ir_only if name == "helixlang-math" else drawing
+        if locked_drawing_packages(path) != expected:
+            raise SystemExit(f"Unexpected HelixDraw lock entries in {name}")
         if (path / "assets/fonts").is_dir() or any(path.rglob("*.ttf")):
             raise SystemExit(f"Unexpected copy of fonts in {name}")
     for name in ["helixlang-render", "helixlang-math"]:

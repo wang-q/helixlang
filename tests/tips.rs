@@ -794,6 +794,17 @@ fn harpoon_keeps_half_and_swap_changes_which_half() {
     );
 }
 
+#[test]
+fn a_circular_harpoon_draws_both_quadrants_before_closing() {
+    let svg = svg_of("| with(arrow=tip('Circle', length=8, harpoon=true))");
+    let outline = &heads(&svg)[0];
+    assert_eq!(outline.matches('C').count(), 2, "{outline}");
+    assert!(outline.contains(" Z\""), "{outline}");
+    let points = points(outline);
+    assert_eq!(points[3], (96., -4.));
+    assert_eq!(points[6], (92., 0.));
+}
+
 /// A cap is a tip whose thickness is the line's own width, and whose body is
 /// half of it. TikZ declares five of them in `pgflibraryarrows.meta.code.tex`
 /// (`1286`、`1335`、`1377`、`1423`、`1453`), all off the same `length = +0pt .5`.

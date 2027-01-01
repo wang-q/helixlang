@@ -17,6 +17,10 @@ $ python skills/helixlang/maintain/extract.py             # 重写 templates/、
 $ python tools/package_wasm.py                          # 核对模板和金样，验证独立安装
 ```
 
+生成和检查 `references/palette.md` 都需要 Cargo。脚本在源码仓库运行
+`cargo run --quiet --locked -p helixlang-figure --example palette`，用锁定的 HelixDraw 取得颜色名和 SVG 色值。
+打包时用 WASM 逐色绘图核对。使用已安装的技能包无需 Cargo。
+
 `references/syntax.md`、`diagnostics.md` 和 `pitfalls.md` 由人工维护。规范的章节、示例或报错有变化时，
 逐项核对这三份速查。选项表和模板索引里的行号由脚本更新。
 

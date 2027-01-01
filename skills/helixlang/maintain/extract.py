@@ -10,7 +10,7 @@ what makes it self-contained — everything the skill reads is copied in here:
 - `templates/full-*.hxs`: the complete drawings linked by the tutorials;
 - `templates/ex-*.hxs`: the local example figures (`--examples`), by category;
 - `references/keys.md`, `references/palette.md`: generated from
-  `docs/HELIXLANG.md` §2.3 and `crates/helixlang-geometry/src/palette.rs`, so they cannot invent a key;
+  `docs/HELIXLANG.md` §2.3 and the locked `helixdraw-geometry` palette API;
 - `references/spec/README.md`, the chapters and their TSV inputs from
   `docs/spec/`, plus the drawing functions in `FUNCTIONS.md`.
 - `references/spec/HELIXLANG.md`: the spec with local links, so every "§x.y:line"
@@ -25,7 +25,7 @@ what makes it self-contained — everything the skill reads is copied in here:
 defaults to `$HELIXLANG_EXAMPLES`, then `<repo>/examples`, then
 `../../examples`; with none of them (a directory without `.hxs` counts as
 none), the `ex-*` templates already in the skill are kept unchanged.
-Checking needs only Python. Rebuilding a changed golden SVG requires a local hxs.
+Checking runs the palette example with Cargo. Rebuilding a changed golden SVG requires a local hxs.
 """
 
 import argparse
@@ -33,6 +33,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -44,6 +45,7 @@ SPEC_REDIRECTS = {
     "tutorials/01-a-unit-circle.md": "../syntax.md",
     "tutorials/README.md": "../syntax.md",
     "INTEGRATIONS.md": REPO_BLOB + "docs/INTEGRATIONS.md",
+    "maintenance/": REPO_BLOB + "docs/maintenance/",
     "charts/": REPO_BLOB + "docs/charts/",
     "topics/": REPO_BLOB + "docs/topics/",
 }
@@ -210,32 +212,22 @@ def keys_md(spec_text, nkeys):
     return "\n".join(out), len(rows)
 
 
-def palette_md(palette_src):
+def palette_md(src):
+    table = subprocess.check_output(
+        ["cargo", "run", "--quiet", "--locked", "-p", "helixlang-figure", "--example", "palette"],
+        cwd=src, encoding="utf-8",
+    )
     rows = []
-    for m in re.finditer(
-        r'"([a-z_]+)" => (Rgba::rgb\(([\d., ]+)\)|Rgba::with_alpha\(([\d., ]+)\)|text\(\)|return None)',
-        palette_src,
-    ):
-        name, kind, rgb, rgba = m.group(1), m.group(2), m.group(3), m.group(4)
-        if kind == "return None":
-            rows.append('| `%s` | — | — | 不上色，如 `fill="none"` |' % name)
-            continue
-        if kind == "text()":
-            vals = [0.95, 0.97, 1.0]
-            alpha = 1.0
+    for line in table.splitlines():
+        if line == "none":
+            rows.append('| `none` | — | — | 不上色，如 `fill="none"` |')
         else:
-            nums = [float(x) for x in (rgb or rgba).split(",")]
-            vals, alpha = nums[:3], (nums[3] if len(nums) > 3 else 1.0)
-        hexa = "#" + "".join("%02x" % round(v * 255) for v in vals)
-        if alpha < 1.0:
-            hexa += "%02x" % round(alpha * 255)
-        rows.append(
-            "| `%s` | `%s` | %.2f | sRGB |" % (name, hexa, alpha)
-        )
+            name, hexa, alpha = line.split("\t")
+            rows.append(f"| `{name}` | `{hexa}` | {alpha} | sRGB |")
     out = [
         "# 调色板（%d 个名字）" % len(rows),
         "",
-        '颜色名取自 `crates/helixlang-geometry/src/palette.rs`，传入选项时要加引号，如 `fill="neutral"`。',
+        '颜色名和色值取自 `helixdraw-geometry` 的 `palette` 模块，传入选项时要加引号，如 `fill="neutral"`。',
         "",
         "| 名字 | hex | alpha | 说明 |",
         "| --- | --- | --- | --- |",
@@ -377,7 +369,7 @@ def main():
     spec = (src / "docs/HELIXLANG.md").read_text(encoding="utf-8")
     nkeys = count_key_names((src / "crates/helixlang-syntax/src/names.rs").read_text(encoding="utf-8"))
     keys_text, nrows = keys_md(spec, nkeys)
-    palette_text, ncols = palette_md((src / "crates/helixlang-geometry/src/palette.rs").read_text(encoding="utf-8"))
+    palette_text, ncols = palette_md(src)
     print("键表 %d 行（KEY_NAMES %d 个），调色板 %d 个名字" % (nrows, nkeys, ncols))
 
     picked, seealso = build_templates(blocks, spec)

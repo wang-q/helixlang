@@ -162,17 +162,17 @@ HXS 每个系列共用一个标记。若以后需要逐行映射半径，先确�
 ## 长度单位与箭头尺寸
 
 每厘米对应 60 个逻辑像素，每英寸对应 152.4 个逻辑像素。因此 1 毫米为 6 像素，
-1 TeX 点为 `60 × 2.54 ÷ 72.27` 像素，约为 2.1088 像素。换算常量见 `crates/helixlang-geometry/src/units.rs`，
+1 TeX 点为 `60 × 2.54 ÷ 72.27` 像素，约为 2.1088 像素。换算常量见 [`units.rs`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/units.rs)，
 图稿中的单位写法见[规范 §2.1](HELIXLANG.md#21-总体形状)。
 
-[箭头尺寸表](../crates/helixlang-geometry/src/path/tips.rs)的部分常量按 96 dpi 记录，每点取 4/3 像素。
+[箭头尺寸表](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/path/tips.rs)的部分常量按 96 dpi 记录，每点取 4/3 像素。
 构造 `Tip` 时用 `FROM_96 = PT / (4/3)` 换成逻辑像素。线宽的倍数、图稿中直接给出的长度都不乘这个系数。
 箭头尺寸与字号分别指定，改变字号不会缩放箭头。
 
 [箭头规格](spec/arrows.md)用 `tip` 构造。形状、角度和颜色等参数随表达式求值，
 `length=[0,3]` 一类相对尺寸还要等路径的线宽与双线芯宽确定后才能计算。
 [表达式宿主](../crates/helixlang-syntax/src/syntax/parse/graphic/tip.rs)检查规格和数组，
-[路径模块](../crates/helixlang-geometry/src/path/tips.rs)按每条路径的样式计算 `Tip`，各写出端共用这份结果。
+[路径模块](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/path/tips.rs)按每条路径的样式计算 `Tip`，各写出端共用这份结果。
 同一个规格可以交给多条路径，箭头专用的参数只在 `tip` 和修改它的 `with` 中有效。
 
 [路径记号](spec/arrows.md#路径上的记号)也由[表达式宿主](../crates/helixlang-syntax/src/syntax/parse/graphic/mark.rs)检查。
@@ -236,7 +236,7 @@ CeTZ 也分开计算记号的放置与路径裁短（`src/mark.typ:321–322`）
 [链尾](spec/arrows.md#链尾)遮住线帽还要向后伸，普通链尾的 `footprint` 另计自身宽度的 0.75 倍。
 手册第 220 页的三支链尾依次占 1.25、1、1 个线宽。占位的 `Space` 只提供间距，没有轮廓。
 
-[曲线箭头](../crates/helixlang-geometry/src/path/tips.rs)从端点附近三个点的外接圆估计带符号曲率。
+[曲线箭头](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/path/tips.rs)从端点附近三个点的外接圆估计带符号曲率。
 `flex` 用视觉前后沿所成弦的方向，`flex_full` 计入整个轮廓。两种 `Rightarrow` 的视觉前后沿重合，
 `flex` 不额外转动它们（`pgflibraryarrows.meta.code.tex:561,698`）。
 `bend` 把轮廓的局部横坐标换成曲率圆上的弧长，再沿法向移过局部纵坐标。
@@ -305,11 +305,12 @@ HXS 按第一条路径的段序和段内参数排列交点，同一位置只保�
 - [圆与三次段](spec/paths.md#圆与曲线)相交时，到圆心的距离平方减去半径平方是最高六次多项式。
   先用 Bernstein 形式求距离平方的导数，递归求驻点，在相邻驻点间二分。回到原曲线上量距离，
   端点和切点也要检查。每段最多有六个孤立交点。
-- [两条直段](../crates/helixlang-geometry/src/geom/meet.rs)的方向向量为 r 和 s。
+- [两条直段](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/geom/meet.rs)的方向向量为 r 和 s。
   当 `|r × s| ≤ 10⁻⁹ × max(|r|·|s|, 10⁻⁹)` 时按平行处理。
   其余情况检查两个参数是否在 `[0,1]` 内。端点容许越界 10⁻⁵，越界部分取回端点。
 - 直段与三次段求交时，把曲线代入直线方程，保留 Bernstein 形式。按导数的根切成单调区间，
-  对异号区间二分 56 次。切点两侧可以同号，因此另查端点和驻点。
+  先查端点和驻点。若驻点已落在直线上，[切点](../crates/helixlang-engine/tests/meet.rs)只记一次。
+  仅当区间两端都在容差外且符号相反时才二分，最多 60 次。
   再用直段变化较大的坐标求其参数，参见 CeTZ 的 `src/bezier.typ:547`。
 - 两条三次段相切时，切点可能落在固定取样点之间。实现沿用 PGF 的包围盒排除和对半细分
   （`pgflibraryintersections.code.tex:953–1130`）。先按两轴极值分段，再沿两条弦的法向投影控制点。
@@ -404,14 +405,14 @@ HXS 先根据图稿是否给过颜色、样式或文字选项决定是否补[默
 有颜色但完全透明的图元仍参与测量。这样可以分别控制可见性和占位。
 
 箭头能伸出裁短后的描边，关闭描边时还可以[只画箭头](spec/arrows.md#只画箭头)。
-[`arrow_bounds`](../crates/helixlang-geometry/src/bounds.rs) 和写出端共用 [`tips::arrowheads`](ARCHITECTURE.md#路径和箭头)，按绘制顺序取得轮廓、填色和描边。
-自动画框与 [PDF 渐变](../crates/helixlang-render/src/pdf/path.rs)共用[路径极值](../crates/helixlang-geometry/src/geom/mod.rs)。
+[`arrow_bounds`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/bounds.rs) 和写出端共用 [`tips::arrowheads`](ARCHITECTURE.md#路径和箭头)，按绘制顺序取得轮廓、填色和描边。
+自动画框与 [PDF 渐变](../crates/helixlang-render/src/pdf/path.rs)共用[路径极值](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/geom/mod.rs)。
 三次段按横纵坐标分别求极值，做法与 CeTZ 的 `cubic-extrema` 相同。取一维的四个控制点坐标，
 令相邻差为 `u,v,w`。导数除以 3 得 `(u−2v+w)t² + 2(v−u)t + u`。除两个端点外，还要取
 两个坐标的导数在 `(0,1)` 内的每个实根，代回曲线。固定间隔采样可能错过最高点，误差随图形放大。
 圆弧查两个端点和实际扫过的轴向极值，环形扇区分别量内外两弧。例见[画框复算](maintenance/rendering.md#几何范围与排版)。
 
-路径和箭头共用[描边范围](../crates/helixlang-geometry/src/bounds/pen.rs)。先将中心路径的范围向四周各扩半个外笔宽度 `h`。
+路径和箭头共用[描边范围](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/bounds/pen.rs)。先将中心路径的范围向四周各扩半个外笔宽度 `h`。
 斜接取相邻两段外侧平行线的交点，超过斜接上限则削平。闭合路径还要检查首尾两段的接缝。
 方形线帽沿端点切向向外延伸 `h`，再沿法向向两侧各量 `h`。虚线的端头可能落在曲线内部，
 切向随位置改变。带方形线帽的虚线按最远的角定框，四周的扩展量取 `h√2`。
@@ -465,7 +466,7 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 等宽字的步进、上伸和下伸固定为 0.600、0.935、0.265 em。
 
 换行和锚点使用前进宽度。斜体的起笔、收笔和某些字母的下伸会越过字盒。
-[量绘制范围](../crates/helixlang-geometry/src/bounds.rs)时还要合并这些字形的轮廓范围，文字仍绕排版时的中心旋转。
+[量绘制范围](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/bounds.rs)时还要合并这些字形的轮廓范围，文字仍绕排版时的中心旋转。
 内置可变字体的默认字重与浏览器常规字重不同，累积到十几位数字时，最左端的负号会越过纸边。
 [可选择的 SVG 文字](spec/rendering.md#文字与字体)用 `textLength` 指定排版宽度，浏览器只分配间隙。
 这样 `width()`、断行与各写出端的布局仍共用文件度量。单字和替代字体的轮廓仍取决于查看器。
@@ -651,7 +652,7 @@ PGF 的 `modules/pgfmoduleplot.code.tex` 用 `pgfplotstreamnewdataset` 结束一
 三次曲线按[相邻割线](#折线插值与区间厚度)限制切线斜率。
 `ref/cetz-0.5.3/CHANGES.md` 第 149–150、184–185 行记载绘图库已移到包外，
 第 253 行记载标记尺寸与画布缩放分开。组缩放改变数据框的宽高，散点与图例共用
-`crates/helixlang-geometry/src/path/mark.rs` 的轮廓，按输出像素画。
+[`mark.rs`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/path/mark.rs) 的轮廓，按输出像素画。
 
 ### 折线插值与区间厚度
 
@@ -861,7 +862,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 ### 三维投影与遮挡
 
-`project` 接收三维点列。[几何包](../crates/helixlang-geometry/src/geom/projection.rs)旋转、裁剪和投影，按绘制顺序返回二维点列与原对象序号。
+`project` 接收三维点列。[几何包](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/geom/projection.rs)旋转、裁剪和投影，按绘制顺序返回二维点列与原对象序号。
 [语法包](../crates/helixlang-syntax/src/syntax/parse/project.rs)按序号取回样式、半径、文字和源行，生成二维语句。
 输入点和二维结果用单精度，旋转与裁剪用双精度。裁剪产生的各段保留原对象的行号。
 

@@ -622,6 +622,18 @@ fn equal_paths_are_not_a_finite_set_of_crossings() {
 }
 
 #[test]
+fn a_shallow_cubic_tangent_needs_no_intersection_selector() {
+    // x = 300000 (6t - 1), y = 3 (6t - 1)^2. The only contact is at t = 1/6.
+    let fig = ok(
+        "draw curve([-300000,3],[300000,-9],[900000,15],[1500000,75], name='c');
+         draw line([-10,0],[10,0], name='axis');
+         draw meet('c','axis', name='m');",
+    );
+    let p = at(&fig, "m");
+    assert!(p.x.abs() < 1e-5 && p.y.abs() < 1e-5, "{p:?}");
+}
+
+#[test]
 fn oblique_tangent_and_rotated_direction() {
     let fig = ok("draw group(rotate=90) {
     draw curve([0,10],[30,20],[60,60],[90,130], name='a');
