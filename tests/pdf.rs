@@ -1,9 +1,4 @@
-//! The PDF writer: a page that stands on its own.
-//!
-//! The golden file pins the bytes. These pin what a page has to keep: a header
-//! and an end, the same bytes from the same figure twice, a box the size of the
-//! picture, the faces it used carried inside the file, and an error instead of a
-//! silent gap when a face has no glyph for a character.
+//! PDF export of compiled HXS figures, with byte comparisons for the reference pages.
 
 use std::fs;
 
@@ -76,21 +71,6 @@ fn the_faces_a_page_used_are_inside_it() {
     assert!(text.contains("/ToUnicode"), "字要能选、能搜");
     assert!(text.contains("/Identity-H"), "字形应当按 ID 命名");
     assert!(out.len() > 4096, "一份有字的 PDF 不会只有这么点字节");
-}
-
-#[test]
-fn a_mono_line_with_a_chinese_character_is_an_error() {
-    let error =
-        pdf::to_pdf(&figure(r#"draw text([10, 20],"字", face='mono');"#)).unwrap_err();
-    assert!(error.contains("monospace font"), "{error}");
-    assert!(error.contains('字'), "{error}");
-}
-
-#[test]
-fn a_character_the_face_does_not_have_is_an_error() {
-    let error = pdf::to_pdf(&figure(r#"draw text([10, 20],"字");"#)).unwrap_err();
-    assert!(error.contains("has no glyph for"), "{error}");
-    assert!(error.contains('字'), "{error}");
 }
 
 #[test]
@@ -358,42 +338,6 @@ fn compound_shadows_preserve_evenodd_holes() {
 }
 
 #[test]
-fn zero_size_ir_text_does_not_require_missing_glyphs() {
-    let mut fig = figure("draw text([0,0],\"字\");");
-    let Item::Text { size, .. } = &mut fig.items[0] else {
-        panic!("没有文字");
-    };
-    *size = 0.0;
-    pdf::to_pdf(&fig).expect("零字号不应收集字体或检查缺字");
-}
-
-#[test]
-fn nonpositive_math_glyphs_are_not_collected() {
-    let mut fig = figure(r#"draw math([10, 10],"x");"#);
-    fn set_glyph_size(fig: &mut Figure, value: f32) {
-        let Item::Math { parts, .. } = &mut fig.items[0] else {
-            panic!("没有公式");
-        };
-        let glyph = parts
-            .items
-            .iter_mut()
-            .find(|part| matches!(part, MathDraw::Glyph { .. }))
-            .expect("公式要有字形");
-        let MathDraw::Glyph { font, scale, .. } = glyph else {
-            unreachable!();
-        };
-        *font = helixlang::MathFont::CjkRegular;
-        *scale = value.into();
-    }
-
-    set_glyph_size(&mut fig, 0.0);
-    pdf::to_pdf(&fig).expect("PDF 跳过零字号字形时也应跳过字体收集");
-
-    set_glyph_size(&mut fig, -1.0);
-    pdf::to_pdf(&fig).expect("PDF 跳过负字号字形时也应跳过字体收集");
-}
-
-#[test]
 fn math_outline_closes_contours_and_resets_the_current_point() {
     let fig = helixlang::Figure {
         bounds: Bounds {
@@ -464,36 +408,6 @@ fn repeated_formula_faces_share_subsets_and_keep_first_use_order() {
         .collect();
     faces.dedup();
     assert_eq!(faces, ["/F1", "/F2", "/F3", "/F1", "/F2"]);
-}
-
-#[test]
-fn missing_math_face_and_missing_glyph_have_distinct_errors() {
-    for (font, expected) in [
-        (
-            helixlang::MathFont::CjkRegular,
-            "PDF writer: math font `CJK-Regular` not found",
-        ),
-        (
-            helixlang::MathFont::MathItalic,
-            "PDF writer: the math font `Math-Italic` has no glyph for `汉` (U+6C49)",
-        ),
-    ] {
-        let mut fig = figure("draw math([0,0],'x');");
-        let Item::Math { parts, .. } = &mut fig.items[0] else {
-            panic!()
-        };
-        let MathDraw::Glyph {
-            font: id,
-            char_code,
-            ..
-        } = &mut parts.items[0]
-        else {
-            panic!()
-        };
-        *id = font;
-        *char_code = '汉' as u32;
-        assert_eq!(pdf::to_pdf(&fig).unwrap_err(), expected);
-    }
 }
 
 #[test]

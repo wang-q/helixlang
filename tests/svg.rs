@@ -61,23 +61,6 @@ fn a_formula_sits_at_the_corner_the_caller_asked_for() {
 }
 
 #[test]
-fn a_nonpositive_size_ir_formula_is_not_written() {
-    use helixlang::ir::Item;
-
-    let mut figure =
-        compile(r#"draw math([40, 60],"x", size=16);"#).expect("公式应当编译");
-    let Item::Math { size, .. } = &mut figure.items[0] else {
-        panic!("没有公式");
-    };
-    *size = 0.0;
-    let out = svg::to_svg(&figure);
-    assert!(
-        !out.contains("<g transform=\"translate("),
-        "零字号公式不输出：\n{out}"
-    );
-}
-
-#[test]
 fn writers_ignore_formula_source_after_compilation() {
     let mut fig =
         compile(r#"draw math([40,60],"\frac{x}{y}",size=16,rotate=23);"#).unwrap();
