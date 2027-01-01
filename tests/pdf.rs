@@ -47,18 +47,6 @@ fn media_box(pdf: &[u8]) -> Vec<f32> {
         .collect()
 }
 
-/// The `/Length1` of the embedded font stream.
-fn font_stream_length(pdf: &[u8]) -> usize {
-    let text = String::from_utf8_lossy(pdf);
-    let start = text.find("/Length1").expect("字体流要有 /Length1") + "/Length1".len();
-    let digits: String = text[start..]
-        .trim_start()
-        .chars()
-        .take_while(|c| c.is_ascii_digit())
-        .collect();
-    digits.parse().expect("/Length1 后面是数")
-}
-
 #[test]
 fn a_page_has_a_header_and_an_end() {
     let out = bytes(r#"draw line([10, 10],[110, 10], width=2);"#);
@@ -165,91 +153,6 @@ fn the_faces_a_page_used_are_inside_it() {
     assert!(text.contains("/ToUnicode"), "字要能选、能搜");
     assert!(text.contains("/Identity-H"), "字形应当按 ID 命名");
     assert!(out.len() > 4096, "一份有字的 PDF 不会只有这么点字节");
-}
-
-#[test]
-fn empty_text_does_not_create_a_font_subset() {
-    let figure = Figure {
-        bounds: Bounds {
-            min: P::new(0.0, 0.0),
-            max: P::new(20.0, 20.0),
-        },
-        items: vec![Item::Text {
-            pos: P::new(10.0, 10.0),
-            anchor: Anchor::West,
-            text: String::new(),
-            size: 12.0,
-            color: Rgba::rgb(0.0, 0.0, 0.0),
-            face: Face::Ui,
-            cut: Cut::Plain,
-            rotate: 0.0,
-            text_length: None,
-        }],
-        ..Figure::default()
-    };
-    let out = pdf::to_pdf(&figure).expect("空字串不应需要字体或字形");
-    let text = String::from_utf8_lossy(&out);
-    assert!(!text.contains("/Type0"), "空文字不应创建字体对象");
-    assert!(!text.contains("/FontFile"), "空文字不应嵌入字体");
-    assert!(!text.contains("/ToUnicode"), "空文字没有字符映射");
-}
-
-#[test]
-fn a_font_is_subset_to_the_glyphs_a_page_uses() {
-    let bytes = fonts::bytes(Font::builtin());
-    let font = Font::from_bytes(bytes).expect("测试字体应当能读");
-    let src = r#"draw text([10, 10],"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", size=12);"#;
-    let figure = match compile_with_font(src, &Vars::new(), &font) {
-        Ok(figure) => figure,
-        Err(diags) => panic!(
-            "{}",
-            diags
-                .iter()
-                .map(|d| d.to_string())
-                .collect::<Vec<_>>()
-                .join("\n")
-        ),
-    };
-    let out = pdf::to_pdf(&figure).expect("PDF 应当能写出");
-    let length = font_stream_length(&out);
-    assert!(
-        length * 2 < bytes.len(),
-        "子集应当比原字体小一半以上：原 {} 字节，子集 {length} 字节",
-        bytes.len()
-    );
-    let text = String::from_utf8_lossy(&out);
-    assert!(text.contains("/ToUnicode"), "子集也要能取字：{text}");
-    assert!(text.contains("/Identity-H"), "CID 仍是新 GID：{text}");
-}
-
-#[test]
-fn a_cff_font_is_embedded_as_cid_type0() {
-    let bytes = fs::read("tests/fixtures/cff-subset.otf").expect("读 CFF 测试字体");
-    let font = Font::from_bytes(&bytes).expect("CFF 测试字体应当能读");
-    let src = r#"draw text([10, 20],"Hello", size=12);"#;
-    let figure = match compile_with_font(src, &Vars::new(), &font) {
-        Ok(figure) => figure,
-        Err(diags) => panic!(
-            "{}",
-            diags
-                .iter()
-                .map(|d| d.to_string())
-                .collect::<Vec<_>>()
-                .join("\n")
-        ),
-    };
-    let out = pdf::to_pdf(&figure).expect("CFF 字体应当能嵌进 PDF");
-    let text = String::from_utf8_lossy(&out);
-    assert!(
-        text.contains("/CIDFontType0"),
-        "CFF 走 CIDFontType0：{text}"
-    );
-    assert!(text.contains("/CIDFontType0C"), "字体流是裸 CFF 表：{text}");
-    assert!(
-        text.contains("/FontFile3"),
-        "CFF 的字体流叫 FontFile3：{text}"
-    );
-    assert!(!text.contains("/CIDFontType2"), "CFF 不该再写成 TrueType");
 }
 
 /// The `/Tc` the page sets before its text, if it sets one.

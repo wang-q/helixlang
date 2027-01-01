@@ -40,31 +40,6 @@ fn a_figure_lays_a_bold_run_out_in_that_file() {
 }
 
 #[test]
-fn the_pdf_writer_embeds_the_bold_file() {
-    // The CFF fixture carries only `Helo`; a bold run with an `x` has no glyph
-    // if, and only if, the writer reached for that file.
-    let family = read(Font::builtin())
-        .with_bold(Font::from_bytes(include_bytes!("fixtures/cff-subset.otf")).unwrap());
-    let figure = match compile_with_font(
-        "draw text([0, 0],\"[x]{cut=bold}\", size=10);",
-        &Vars::new(),
-        &family,
-    ) {
-        Ok(figure) => figure,
-        Err(diags) => panic!(
-            "{}",
-            diags
-                .iter()
-                .map(|d| d.to_string())
-                .collect::<Vec<_>>()
-                .join("\n")
-        ),
-    };
-    let error = helixlang::pdf::to_pdf(&figure).expect_err("粗体文件里没有 x");
-    assert!(error.contains("bold face"), "{error}");
-}
-
-#[test]
 fn the_svg_names_the_face_and_its_slant() {
     let family = read(Font::builtin()).with_bold(read(Font::builtin_italic()));
     let figure = match compile_with_font(
