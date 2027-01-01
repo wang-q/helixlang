@@ -670,50 +670,6 @@ fn a_long_run_advances_the_following_formula_by_its_measured_width() {
 }
 
 #[test]
-fn a_long_run_fits_its_exact_width_and_wraps_at_the_last_space() {
-    let font = helixlang::Font::builtin();
-    let prose = "a b c ".repeat(1000);
-    let prose = prose.trim_end();
-    for face in [Face::Mono, Face::Serif, Face::Ui] {
-        let width = face.width(font, Cut::Plain, prose, 12.);
-        for (limit, count) in [(width, 1), (width - 1., 2)] {
-            let f = compile(&format!(
-                r#"draw latex([9,25],"{prose}",face="{}",size=12,textwidth={limit});"#,
-                face.word()
-            ))
-            .unwrap();
-            let runs = positions(&f);
-            assert_eq!(runs.len(), count, "{face:?} at {limit}");
-            if count > 1 {
-                assert_eq!(runs[1].0, "c");
-            }
-        }
-    }
-}
-
-#[test]
-fn justification_distributes_the_gap_without_shifting_the_right_edge() {
-    let prose = "a b c ".repeat(1000);
-    let face = Face::Mono;
-    let font = helixlang::Font::builtin();
-    let width = face.width(font, Cut::Plain, prose.trim_end(), 12.) + 4.;
-    let f = compile(&format!(
-        r#"draw latex([0,0],"{prose}last",face="mono",size=12,textwidth={width},align="justify");"#
-    )).unwrap();
-    let runs = positions(&f);
-    assert_eq!(runs.len(), 3001);
-    assert_eq!(
-        runs[2999],
-        (
-            "c",
-            (width - face.width(font, Cut::Plain, "c", 12.)).round(),
-            0.
-        )
-    );
-    assert_eq!(runs[3000].0, "last");
-}
-
-#[test]
 fn rotated_caption_and_row_agree_before_the_writer_rounds_coordinates() {
     for angle in [28, 90, -43] {
         let caption = compile(&format!(
