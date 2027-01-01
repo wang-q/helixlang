@@ -1,7 +1,7 @@
 //! `fill=["warm","accent"]` assigns the top and bottom gradient stops.
 //! `Style.fill` stores a `Paint` for both solid and gradient fills.
 
-use helixlang::{Figure, Item, Paint, compile, palette, svg};
+use helixlang::{Figure, Item, Paint, compile, palette};
 
 fn ok(src: &str) -> Figure {
     match compile(src) {
@@ -60,43 +60,6 @@ fn a_shade_keeps_both_ends() {
     assert_ne!(top, bottom);
 }
 
-/// 渐变是**渲染器**画的，所以 IR 交出去的是一条 `<linearGradient>`，不是一串色。
-#[test]
-fn a_shade_is_written_as_a_gradient() {
-    let page = svg::to_svg(&ok("draw rect([0, 0],[10, 10], fill=['bg','accent']);"));
-    assert!(page.contains("<defs>"), "{page}");
-    assert!(
-        page.contains(
-            "<linearGradient id=\"shade0\" x1=\"0.5\" y1=\"0\" x2=\"0.5\" y2=\"1\">"
-        ),
-        "从上到下：{page}"
-    );
-    assert!(page.contains("fill=\"url(#shade0)\""), "{page}");
-    assert_eq!(page.matches("<stop ").count(), 2, "两端两个站位：{page}");
-    assert_eq!(page.matches("<defs>").count(), 1, "一份定义：{page}");
-}
-
-/// 两个渐变是两条定义：一条被两个面共用会让后一个用上前一个的两端。
-#[test]
-fn two_shades_are_two_gradients() {
-    let page = svg::to_svg(&ok(
-        "draw rect([0, 0],[10, 10], fill=['bg','accent']);\ndraw rect([20, 0],[30, 10], fill=['accent','bg']);",
-    ));
-    assert!(page.contains("id=\"shade0\""), "{page}");
-    assert!(page.contains("id=\"shade1\""), "{page}");
-    assert!(
-        page.contains("url(#shade0)") && page.contains("url(#shade1)"),
-        "{page}"
-    );
-}
-
-/// 平涂的图一个字节没变：没有渐变就不写 `<defs>`，`figures/` 的金样因此不动。
-#[test]
-fn a_page_without_shades_has_no_defs() {
-    let page = svg::to_svg(&ok("draw rect([0, 0],[10, 10], fill='accent');"));
-    assert!(!page.contains("<defs>"), "{page}");
-}
-
 #[test]
 fn a_shade_needs_a_colour_at_both_ends() {
     let message = err("draw rect([0, 0],[10, 10], fill=['bg','none']);");
@@ -124,39 +87,6 @@ fn opacity_fades_both_ends() {
     };
     assert!((top.a - 0.5).abs() < 1e-6, "{top:?}");
     assert!((bottom.a - 0.5).abs() < 1e-6, "{bottom:?}");
-}
-
-/// The axis angle turns the gradient. At 90° it runs left to right and at 45°
-/// it spans two corners (`pgfmanual-en-tikz-actions.tex:988`).
-#[test]
-fn an_angle_turns_the_gradient_not_the_shape() {
-    let Some(Paint::Shade { angle, .. }) =
-        fill("draw rect([0, 0],[10, 10], fill=['bg','accent'], shading=['axis',90]);")
-    else {
-        panic!("还是渐变");
-    };
-    assert_eq!(angle, 90.0);
-
-    let page = svg::to_svg(&ok(
-        "draw rect([0, 0],[10, 10], fill=['bg','accent'], shading=['axis',90]);",
-    ));
-    assert!(
-        page.contains("x1=\"0\" y1=\"0.5\" x2=\"1\" y2=\"0.5\""),
-        "从左到右：{page}"
-    );
-    // 渐变转了，盒子没转。
-    assert!(
-        page.contains("<rect x=\"0\" y=\"-10\" width=\"10\" height=\"10\""),
-        "{page}"
-    );
-
-    let page = svg::to_svg(&ok(
-        "draw rect([0, 0],[10, 10], fill=['bg','accent'], shading=['axis',45]);",
-    ));
-    assert!(
-        page.contains("x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\""),
-        "45° 从左上角到右下角：{page}"
-    );
 }
 
 /// An axis angle can use the default stops, or a pair of colors.

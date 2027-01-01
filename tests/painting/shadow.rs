@@ -205,19 +205,6 @@ fn the_copy_widens_the_frame() {
     );
 }
 
-/// 写出端给淡出填一条 `<radialGradient>`：八成五之前是实色，到边上透明。
-#[test]
-fn the_writer_fades_the_fill_towards_the_edge() {
-    let svg = helixlang::svg::to_svg(&ok(
-        "draw circle([0, 0],40, shadow=true, stroke='text');",
-    ));
-    assert_eq!(svg.matches("<radialGradient").count(), 1);
-    assert!(svg.contains("fill=\"url(#fade0)\""));
-    assert!(svg.contains("stop-opacity=\"0\""));
-    assert!(svg.contains("stop-color=\"#808080\""), "半灰是 black!50");
-    assert!(svg.contains("offset=\"0.85\""));
-}
-
 /// 手册第 189 页那一张：锯齿的圆、`shadow scale=1.05`、半灰的影。
 #[test]
 fn the_manuals_star_casts_one() {

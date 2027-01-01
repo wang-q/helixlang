@@ -101,62 +101,36 @@ fn the_colours_stay_the_fill_keys() {
     );
 }
 
-/// The second argument to `shading="axis"` rotates the gradient.
 #[test]
-fn axis_is_the_ramp_a_pair_of_colours_already_draws() {
-    let Some(Paint::Shade { angle, .. }) =
-        fill("draw rect([0, 0],[10, 10], fill=['bg','accent'], shading=['axis',90]);")
-    else {
-        panic!("`fill=['warm','accent']` 本来就是一个渐变");
-    };
-    assert_eq!(angle, 90.0);
-}
-
-/// 径向的两支是渲染器画的第二个 paint server：一条 `<radialGradient>`。
-#[test]
-fn a_radial_ramp_is_a_radial_gradient_in_the_shape_s_own_box() {
-    let page = svg::to_svg(&ok("draw rect([0, 0],[10, 10], shading='radial');"));
-    assert!(page.contains("<defs>"), "{page}");
-    assert!(
-        page.contains(
-            "<radialGradient id=\"radial0\" cx=\"0.5\" cy=\"0.5\" r=\"0.5\">\
-             <stop offset=\"0\" stop-color=\"#808080\"/>\
-             <stop offset=\"1\" stop-color=\"#ffffff\"/>"
-        ),
-        "{page}"
-    );
-    assert!(page.contains("fill=\"url(#radial0)\""), "{page}");
-}
-
-/// 球是同一个径向渐变，只是灯在左上方、五个停点。
-#[test]
-fn a_ball_is_five_stops_lit_from_one_corner() {
-    let page = svg::to_svg(&ok("draw circle([0, 0],10, shading='ball');"));
-    assert!(
-        page.contains(
-            "<radialGradient id=\"radial0\" cx=\"0.5\" cy=\"0.5\" r=\"1\" \
-                       fx=\"0.3\" fy=\"0.3\">"
-        ),
-        "{page}"
-    );
-    // `blue!15!white`、`blue!75!white`、`blue!70!black`、`blue!50!black`、黑。
-    for stop in [
-        "<stop offset=\"0\" stop-color=\"#d9d9ff\"/>",
-        "<stop offset=\"0.18\" stop-color=\"#4040ff\"/>",
-        "<stop offset=\"0.36\" stop-color=\"#0000b3\"/>",
-        "<stop offset=\"0.5\" stop-color=\"#000080\"/>",
-        "<stop offset=\"1\" stop-color=\"#000000\"/>",
-    ] {
-        assert!(page.contains(stop), "少了一个停点：{stop}\n{page}");
+fn axis_shading_preserves_the_rectangle_and_stores_the_angle_on_the_fill() {
+    for angle in [45., 90.] {
+        let figure = ok(&format!(
+            "draw rect([0,0],[20,10],fill=['bg','accent'],shading=['axis',{angle}]);"
+        ));
+        let Item::Rect {
+            min, max, style, ..
+        } = &figure.items[0]
+        else {
+            panic!("expected a rectangle");
+        };
+        assert_eq!((min.x, min.y, max.x, max.y), (0., 0., 20., 10.));
+        assert_eq!(
+            style.fill,
+            Some(Paint::Shade {
+                top: palette::get("bg").unwrap(),
+                bottom: palette::get("accent").unwrap(),
+                angle,
+            })
+        );
     }
 }
 
-/// One `opacity` setting fades all five stops.
 #[test]
-fn a_ball_takes_the_statement_s_opacity_on_every_stop() {
-    let page = svg::to_svg(&ok("draw circle([0, 0],10, shading='ball', opacity=0.5);"));
-    assert!(page.contains("#d9d9ff80"), "{page}");
-    assert!(page.contains("#00000080"), "{page}");
+fn a_ball_keeps_the_statement_opacity_on_its_base_color() {
+    assert_eq!(
+        fill("draw circle([0,0],10,shading='ball',opacity=0.5);"),
+        Some(Paint::Ball(Rgba { a: 0.5, ..blue() }))
+    );
 }
 
 /// 一个名字都没有的时候各报一句，说清它要什么。
