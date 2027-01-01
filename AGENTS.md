@@ -80,7 +80,7 @@ HelixLang 将声明式图稿 `.hxs` 编译成扁平 IR，支持 SVG、HTML、PDF
 
 ```console
 $ cargo build
-$ cargo test --locked                           # 在仓库根目录跑八个包
+$ cargo test --locked                           # 在仓库根目录跑七个包
 $ cargo test --locked -p helixlang-engine       # 只测编译包
 $ cargo fmt --all && cargo clippy --locked --workspace --all-targets -- -D warnings
 $ cargo run --bin hxs -- figures/tree.hxs -o out/tree.svg
@@ -116,16 +116,16 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 数据流：`.hxs` → `vars`（带类型的输入）→ `parse`（含 HelixExpr 求值） → `compile` → `ir` → `svg` / `pdf` / `png` / `terminal`（HTML 是 SVG 的页面外壳）。
 
-[工作区](docs/ARCHITECTURE.md#工作区依赖)有八个包。以下 `src/` 和 `tests/` 相对于所在包。
+[工作区](docs/ARCHITECTURE.md#工作区依赖)有七个包。以下 `src/` 和 `tests/` 相对于所在包。
 
 - 根包 `helixlang` 的 `src/lib.rs` 保留公开路径，`src/compile/` 把调用参数与 PNG 支持情况传给编译包。`src/chart.rs` 提供图表接口，`src/render/` 将整图转成绘制视图并保留终端图表接口，`src/bin/hxs.rs` 是命令行。
 - `crates/helixlang-engine/` 的 `src/compile/` 将 AST 编成 IR，入口与共享状态在 `mod.rs`，分工见[源码的分工](docs/ARCHITECTURE.md#编译与布局)。`src/data/` 读 Newick，`src/tree/` 排树。
-- [HelixTeX](docs/maintenance/README.md#更新-helixtex) 从 crates.io 引入，负责解析公式，`crates/helixlang-math/` 负责排版，`helixlang-ir` 保存数学字体与绘制列表，SVG 片段由 `helixlang-render` 的 `src/svg/` 写出。
+- [HelixTeX](docs/maintenance/README.md#更新-helixtex) 从 crates.io 引入，负责解析公式，`crates/helixlang-math/` 负责排版，`helixdraw-ir` 保存数学字体与绘制列表，SVG 片段由 `helixlang-render` 的 `src/svg/` 写出。
 - `crates/helixlang-syntax/` 的 `src/syntax/` 处理 AST、宿主输入、指令解析、化学式与图元值，`src/table.rs` 读 TSV，`library/` 保存内置 HXS 库。公共表达式由 `helixexpr` 解析和求值，按 `docs/maintenance/README.md` 核对版本，宿主联测见 `docs/maintenance/helixexpr.md`。
-- `crates/helixlang-ir/` 定义绘制图元、样式、字体与几何数据，纵坐标向上，单位为逻辑像素。
+- [HelixDraw](docs/maintenance/README.md#更新-helixdraw) 的 `helixdraw-ir` 定义绘制图元、样式、字体与几何数据，纵坐标向上，单位为逻辑像素。
 - `crates/helixlang-figure/` 的 `src/ir/` 定义整图、名称与绑定。`src/geometry/` 放形状与锚点，`src/text/` 负责富文本并转出字体接口。
 - `crates/helixlang-geometry/` 的 `src/geom/` 放路径几何，`src/path/` 放箭头尖与路径记号，`src/bounds.rs` 和 `src/scatter.rs` 量绘制范围。`src/palette.rs` 与 `src/units.rs` 负责颜色名与长度换算。
-- `crates/helixlang-render/` 读取 `helixlang-ir` 的 `Drawing`，写出 SVG、HTML、PDF、PNG 和终端字符。
+- `crates/helixlang-render/` 读取 `helixdraw-ir` 的 `Drawing`，写出 SVG、HTML、PDF、PNG 和终端字符。
 - 各包的 `tests/` 每条能力一个文件，分组见[测试文件的分组](docs/maintenance/README.md#测试文件的分组)。根包 `tests/topics.rs` 与 `tests/tutorials.rs` 管文档里的图。
 - `site/` 保存在线手册和画廊的页面源码。`tools/pages.py` 从 `docs/` 提取章节与带图示例，见[站点构建与核对](docs/maintenance/gallery.md#构建与核对)。
 - `tools/`：出图与核对脚本（`preview.py`、`svg2png.py`、`svg2pdf.py`、`manual.py`，共用模块 `figures.py`、`shot.py`、`resvg.py`、`svgpdf.py`、`paper.py`）。
@@ -143,7 +143,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ### 字体
 
-- `crates/helixlang-ir/assets/fonts/` 的十二份子集由 `tools/make_font_subset.py` 重切，不要手改。
+- 正文的十二份字体子集由 HelixDraw 仓库的 `tools/make_font_subset.py` 重切，随 `helixdraw-ir` 发布，不要手改。
 - 斜体那一对（Arimo / Tinos）是真斜体，且与 Arial / Times New Roman 逐字同宽：换掉它们等于换掉所有斜体字的宽度。
 - 中文在斜体段里留在正体，这是有意的。
 
@@ -164,7 +164,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ### 加一种能力
 
-1. 编译包的绘图指令进 `src/syntax/parse/grammar.rs`，图形构造函数和选项进 `src/syntax/parse/graphic/`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`。新的图元进 `helixlang-ir`，几何进 `helixlang-geometry` 的 `src/geom/mod.rs`，写出进 `helixlang-render`。
+1. 编译包的绘图指令进 `src/syntax/parse/grammar.rs`，图形构造函数和选项进 `src/syntax/parse/graphic/`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`。新的图元进 `helixdraw-ir`，几何进 `helixlang-geometry` 的 `src/geom/mod.rs`，写出进 `helixlang-render`。
 2. 按[测试范围](docs/maintenance/README.md#测试范围)在对应包里增加测试文件，覆盖正例、错例、一条真实图。
 3. 相关用例通过后同步 `docs/HELIXLANG.md` 的语法与键表、`docs/spec/` 的规则和图例，以及受影响的 `docs/charts/` 图形指南和 `docs/topics/` 数据案例。
 4. 改动动了画面才重出 PNG / PDF 核对。

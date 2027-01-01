@@ -7,9 +7,9 @@ mod syntax;
 pub mod table;
 pub mod tex;
 use ast::{Diag, STATEMENTS};
+use helixdraw_ir as ir;
 use helixexpr as expr;
 use helixlang_geometry::{geom, mark, palette, tips};
-use helixlang_ir as ir;
 use ir::{
     P, Rgba, Seg, Subpath, font,
     font::{Cut, Face, Font},

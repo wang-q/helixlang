@@ -4,7 +4,7 @@ use crate::{
     node::{Glyph, Mode, Node},
     typeset,
 };
-use helixlang_ir::{MathPart, MathStyle, Rgba};
+use helixdraw_ir::{MathPart, MathStyle, Rgba};
 
 #[test]
 fn text_boxes_cover_the_ink_above_and_below_the_baseline() {
@@ -201,7 +201,7 @@ fn ink_can_extend_above_a_zero_height_box() {
 #[test]
 fn typed_arrows_keep_their_direction_and_both_labels() {
     use crate::node::Arrow;
-    use helixlang_ir::MathDraw;
+    use helixdraw_ir::MathDraw;
     let label = |ch| {
         Box::new(Node::Ord {
             glyph: Glyph::new(ch),
@@ -257,7 +257,7 @@ fn horizontal_boxes_keep_signed_advances_and_independent_extents() {
 
 #[test]
 fn mapped_alphabets_have_matching_metrics_and_outlines() {
-    use helixlang_ir::font::math::{
+    use helixdraw_ir::font::math::{
         font_and_metric_for_mathematical_alphanumeric, glyph_slot,
     };
 
@@ -286,7 +286,7 @@ fn mapped_alphabets_have_matching_metrics_and_outlines() {
 
 #[test]
 fn roman_operator_names_advance_without_math_italic_correction() {
-    use helixlang_ir::font::math::FontId;
+    use helixdraw_ir::font::math::FontId;
 
     for name in ["Var", "diff"] {
         let nodes = [Node::OperatorName {
@@ -316,7 +316,7 @@ fn roman_operator_names_advance_without_math_italic_correction() {
 
 #[test]
 fn explicit_math_alphabets_keep_their_faces_inside_a_font_run() {
-    use helixlang_ir::{MathDraw, font::math::FontId};
+    use helixdraw_ir::{MathDraw, font::math::FontId};
     let nodes = [Node::Font {
         font: Some(FontId::MainBold),
         body: Box::new(Node::OrdGroup {

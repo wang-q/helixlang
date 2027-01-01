@@ -46,6 +46,25 @@ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixe
 同步[图稿用例](../../tests/expr_host/cases.tsv)的源码和阶段、[原生端](../../tests/expr_host/corpus.rs)和[网页端](../../tools/test_gallery.mjs)的用例数。
 按[分布与抽样](helixexpr.md#分布与抽样)复测，再做[发布前核对](#发布前核对)。
 
+## 更新 HelixDraw
+
+[`helixdraw-ir`](https://github.com/wang-q/helixdraw/tree/v0.1.0/crates/helixdraw-ir) 提供图元、画框、字体和排版度量。
+版本要求见[根清单](../../Cargo.toml)的 `[workspace.dependencies]`。更新时将 `VERSION` 设为目标版本号，
+核对原生和 WASM 锁文件中的版本、来源和校验和。
+
+```bash
+cargo update -p helixdraw-ir --precise "$VERSION"
+cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixdraw-ir --precise "$VERSION"
+python3 tools/check_features.py
+cargo test --locked -p helixlang-figure --test drawing
+```
+
+[特性检查](../../tools/check_features.py)核对[直接依赖](../ARCHITECTURE.md#工作区依赖)以及两端使用的注册表包。
+[分发脚本](../../tools/math_notices.py)分别用两个清单的 `cargo metadata --locked` 结果定位字体和许可，
+将图元代码、正文字体和数学字体的许可写入桌面包与技能包的 `MATH-LICENSES.txt`。
+在 HelixDraw 仓库维护[字体子集](https://github.com/wang-q/helixdraw/blob/v0.1.0/tools/make_font_subset.py)。
+更新字体或度量时，核对[跨格式输出](rendering.md#跨格式像素检查)和[手册插图](figures.md#更新页面和画廊)。
+
 ## 更新 HelixTeX
 
 [HelixTeX](https://github.com/wang-q/helixtex) 由 `helixlang-syntax` 从 crates.io 引入。
@@ -74,11 +93,12 @@ mhchem 的来源说明、LPPL 1.3c 许可、原文件和排版适配文件从[�
 
 ## 测试范围
 
-从仓库根目录运行 `cargo test --locked`，默认检查[八个包](../ARCHITECTURE.md#工作区依赖)。日常按改动选择包和目标。
+从仓库根目录运行 `cargo test --locked`，默认检查[七个包](../ARCHITECTURE.md#工作区依赖)。日常按改动选择包和目标。
 
 | 核对范围 | 命令 |
 | --- | --- |
-| 绘制图元、样式和字体 | `cargo test --locked -p helixlang-ir` |
+| 整图与绘制视图共用的图元和字体 | `cargo test --locked -p helixlang-figure --test drawing` |
+| 图元、样式和字体的实现 | 在 [HelixDraw 仓库](https://github.com/wang-q/helixdraw)运行 `cargo test --locked -p helixdraw-ir` |
 | 路径几何、整图与量算 | `cargo test --locked -p helixlang-geometry -p helixlang-figure` |
 | 独立写出端与绘制视图 | `cargo test --locked -p helixlang-render --features png` |
 | HXS 解析、求值、TSV 和内置库文件 | `cargo test --locked -p helixlang-syntax` |
@@ -86,7 +106,7 @@ mhchem 的来源说明、LPPL 1.3c 许可、原文件和排版适配文件从[�
 | LaTeX 片段的语法与排版 | `cargo test --locked -p helixlang-syntax --test latex`、`cargo test --locked -p helixlang-math --test fragment`、`cargo test --locked --test writers fragments::`。公式内的 `array` 与 `\mbox` 见[跨仓库核对](../design/21-latex-fragments.md#跨仓库核对) |
 | TeX 语法树到排版节点 | `cargo test --locked -p helixlang-engine --lib math::` |
 | 化学记号、公式与接键实验 | `cargo test --locked -p helixlang-syntax --test chem`、`cargo test --locked -p helixlang --test chem --test chemistry` 和 `cargo test --locked -p helixlang-engine --lib chemistry::` |
-| 公式布局、字体和绘制部件 | `cargo test --locked -p helixlang-math -p helixlang-ir` |
+| 公式布局、字体和绘制部件 | `cargo test --locked -p helixlang-math` |
 | 布局和编译结果 | `cargo test --locked -p helixlang-engine` |
 | 公开入口、写出端、命令行和手册 | `cargo test --locked -p helixlang` |
 
@@ -318,24 +338,25 @@ $ node skills/helixlang/tools/shot.mjs out/scratch/shared-background.svg -o out/
 最小库不含 `tiny-skia` 和 `png`。WASM 使用这两项绘制散点位图，只有命令行构建引入 `clap`。
 比较版本时固定数据、字体与输出尺寸，核对[跨格式像素](rendering.md#跨格式像素检查)、诊断和退出状态。
 
-HelixLang 的八个包一起发版。维护者手工核对根清单的 `[package].version`、七个子包继承的 `[workspace.package].version`、
-七条 `[workspace.dependencies]` 内部依赖的 `=` 精确版本以及原生和 WASM 锁文件中八个包的版本。
+HelixLang 的七个包一起发版。维护者手工核对根清单的 `[package].version`、六个子包继承的 `[workspace.package].version`、
+六条 `[workspace.dependencies]` 内部依赖的 `=` 精确版本以及原生和 WASM 锁文件中七个包的版本。
 [发行配置](../../release.toml)由根包维护变更记录、首页、技能模板索引和 WASM 锁文件，只有根包打标签。
 
 [构建工作流](../../.github/workflows/build.yml)与本地使用同一组命令。一次打包整个工作区，
-检查绘制包中的正文与数学字体、HXS 语法包中的内置库，以及根包中的测试图稿、模板和金样。
+检查各包锁定的 `helixdraw-ir` 与根清单一致，正文与数学字体只随 `helixdraw-ir` 分发。
+另查 HXS 语法包中的内置库，以及根包中的测试图稿、模板和金样。
 
 ```console
 $ cargo package --workspace --locked
 $ python3 tools/check_packages.py
 ```
 
-[解包检查](../../tools/check_packages.py)把八个 `.crate` 解到临时目录。
-每次解包的源码路径不同。同一轮的八个包在 Cargo 目标目录下共用一个临时构建目录，
+[解包检查](../../tools/check_packages.py)把七个 `.crate` 解到临时目录。
+每次解包的源码路径不同。同一轮的七个包在 Cargo 目标目录下共用一个临时构建目录，
 检查结束或测试报错时都由脚本清理。尚未发布的内部依赖用 Cargo 的
 `patch.crates-io` 指向同一轮解出的目录。只在临时锁文件中删掉这些依赖的注册表来源和校验和，逐包运行
-`cargo test --locked --offline`。发布时先发 `helixlang-ir`，等注册表能解析后再发
-`helixlang-geometry` 和 `helixlang-math`。几何包可用后，`helixlang-figure`、`helixlang-syntax` 和 `helixlang-render` 可分别发布。整图、语法和公式排版包可用后发 `helixlang-engine`，最后发 `helixlang`。发布后用只依赖注册表的调用项目再核对一次。
+`cargo test --locked --offline`。发布时先发 `helixlang-geometry` 和 `helixlang-math`。
+几何包可用后，`helixlang-figure`、`helixlang-syntax` 和 `helixlang-render` 可分别发布。整图、语法和公式排版包可用后发 `helixlang-engine`，最后发 `helixlang`。发布后用只依赖注册表的调用项目再核对一次。
 
 ## 推送与发布后核对
 

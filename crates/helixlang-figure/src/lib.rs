@@ -9,9 +9,9 @@ mod text;
 
 pub use bounds::{bounds_of, figure_of, figure_of_with};
 pub use geometry::shape;
+pub use helixdraw_ir::math_font;
 pub use helixexpr as expr;
 pub use helixlang_geometry::{axis, mark, palette, scatter, tips, units};
-pub use helixlang_ir::math_font;
 pub use text::{font, runs};
 
 pub use font::{Cut, Face, Font, text_width};

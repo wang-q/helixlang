@@ -5,42 +5,29 @@
 
 ## 接入 HelixDraw
 
-HelixDraw 已从 HelixLang `ba2885de` 提取图元、几何、排版和写出四个包。它的根包供直接用 Rust
-画图的程序调用。切换时，HelixLang 将按各包的职责分别依赖下表中的子包，保留[现有分层](ARCHITECTURE.md)。
-
-| 当前工作区成员 | HelixDraw 中的包 | 分工 |
-| --- | --- | --- |
-| `helixlang-ir` | `helixdraw-ir` | 图元、字体、量度和画框 |
-| `helixlang-geometry` | `helixdraw-geometry` | 路径、箭头、配色和图元边界 |
-| `helixlang-math` | `helixdraw-typeset` | 文字、公式、列表和表格的排版 |
-| `helixlang-render` | `helixdraw-render` | SVG、HTML、PDF、PNG 和终端输出 |
+HelixDraw 从 HelixLang `ba2885de` 提取了四个包。HelixLang 按[依赖关系](ARCHITECTURE.md#工作区依赖)
+逐个接入 crates.io 上的子包，每次替换一个工作区成员。图元、字体、量度和画框已经由
+[`helixdraw-ir` 0.1.0](maintenance/README.md#更新-helixdraw) 提供。`helixlang::ir` 仍可直接使用。
 
 HXS 语法、表达式求值、图稿编译和来源位置留在 HelixLang。
 从 HelixTeX 的解析结果到排版节点的转换仍在 `helixlang-engine/src/math/` 的
 [`tex.rs`](../crates/helixlang-engine/src/math/tex.rs) 和 [`fragment.rs`](../crates/helixlang-engine/src/math/fragment.rs)。
 
-联测只改临时副本。移出四个工作区成员，在 `[workspace.dependencies]` 中用 `package` 指定新包名、
-用 `path` 指向本地 HelixDraw，保留原依赖名。更新副本的两份锁文件后核对原生和 WASM 构建。
+单独检查图元、几何、排版和写出端的测试已迁入 HelixDraw。
+需要 HXS、HelixTeX 原文、`Figure` 或命令行的检查留在[宿主测试](maintenance/README.md#按能力查测试)。
 
-- [x] 把宿主测试里单独检查图元、几何、排版和写出端的部分迁入 HelixDraw。
-  需要 HXS、HelixTeX 原文、`Figure` 或命令行的检查留在[宿主测试](maintenance/README.md#按能力查测试)。
-- [x] 用 HelixLang `79ee7614` 与 HelixDraw `048301d` 的临时副本运行 `cargo test --locked --workspace`，
-  2,704 项通过，18 项按原设置忽略。四个本地绘图库已从副本移出。
-- [x] 用 HelixLang `4fa25abc` 与 HelixDraw `ca6120b` 的临时副本复核输出。
-  WASM 重绘的 432 幅手册插图与[金样](../tests/golden/topics.tsv)一致。
-  [七张示例图](examples/README.md)的 SVG、HTML、PDF 和 PNG 共 28 份文件逐字节相同。
-  终端的纯文本和彩色模式下，基因组大小图输出一致，其余六张图的公式诊断一致。
+- [x] 图元。原生和 WASM 锁定同一份 `helixdraw-ir`。从锁定的包读取字体和许可，正文子集的生成脚本随字体在 HelixDraw 维护。
+- [ ] 几何。用 `helixdraw-geometry` 替换 `helixlang-geometry`，让技能包的 `maintain/extract.py` 从锁定的包读取配色表。
+  核对路径、箭头和图元边界。
+- [ ] 排版。用 `helixdraw-typeset` 替换 `helixlang-math`，核对文字、公式、列表和表格的字盒及基线。
+- [ ] 写出。用 `helixdraw-render` 替换 `helixlang-render`，核对 `png` 特性、各格式的写出接口和分发许可。
 
-HelixDraw 发布前保留本仓库的四个包及其包内测试。这些用例在提取源码时已一同迁入 HelixDraw。
-切换时按下列顺序核对。
+每步先比较提取以来两边的修复和测试。切换后更新原生和 WASM 的 `Cargo.lock`，
+移除对应的本地实现与 `release.toml` 中的版本替换规则。用[特性检查](../tools/check_features.py)核对依赖来源和分层。
 
-- [ ] 比较提取以来两边的改动，补齐尚未迁移的修复和测试。用同批注册表包替换四个成员，更新根目录和
-  `skills/helixlang/maintain/wasm/` 下的 `Cargo.lock`。从 `release.toml` 移除这四个包的版本替换规则。
-- [ ] 让 `tools/check_features.py` 核对依赖来源、分层和 `png` 特性。让 `tools/math_notices.py`、
-  `tools/check_packages.py`、`tools/test_subset_svg.py` 和技能包的 `maintain/extract.py` 从锁定的包中读取许可、
-  字体和配色表。正文子集的生成脚本随字体在 HelixDraw 维护。
-- [ ] 在没有相邻仓库的环境中复测原生、WASM、示例图和归档，核对 CLI 与技能包随附的许可。
-  删除已替换的本地实现和重复的字体工具，更新架构及维护说明。
+在没有相邻仓库的目录做[完整核对](maintenance/README.md#完整核对)和[解包检查](maintenance/README.md#发布前核对)。
+用 WASM 重绘手册插图并核对[金样](../tests/golden/topics.tsv)。对[示例图](examples/README.md)逐字节比较切换前后的
+SVG、HTML、PDF 和 PNG。终端的纯文本和彩色模式下，比较基因组大小图的输出和其余六张图的公式诊断。
 
 ## 公式与图注
 

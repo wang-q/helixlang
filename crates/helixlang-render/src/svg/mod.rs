@@ -7,7 +7,7 @@
 
 use super::{FADE_SOLID, ball_stops};
 use crate::scatter::{Batch, Scatter};
-use helixlang_ir::font as fonts;
+use helixdraw_ir::font as fonts;
 use std::borrow::Cow;
 mod base64;
 mod embed;
@@ -130,7 +130,7 @@ impl WriteError {
 
 #[derive(Default, Clone, Copy)]
 struct Scope<'a> {
-    children: Option<&'a [helixlang_ir::SourceOrigin]>,
+    children: Option<&'a [helixdraw_ir::SourceOrigin]>,
     clip: super::ClipBounds,
 }
 
@@ -196,7 +196,7 @@ pub fn with_alt(mut document: String, alt: &str) -> Result<String, String> {
 /// [`to_svg`] output remains unchanged and carries no source attributes.
 pub fn to_svg_with_source_map(
     fig: Drawing<'_>,
-    origins: &[helixlang_ir::SourceOrigin],
+    origins: &[helixdraw_ir::SourceOrigin],
 ) -> Result<String, &'static str> {
     if origins.len() != fig.items.len() {
         return Err("source map length must match the figure item count");
@@ -208,7 +208,7 @@ pub fn to_svg_with_source_map(
         .map_err(WriteError::summary)
 }
 
-fn source_map_matches(items: &[Item], origins: &[helixlang_ir::SourceOrigin]) -> bool {
+fn source_map_matches(items: &[Item], origins: &[helixdraw_ir::SourceOrigin]) -> bool {
     items.len() == origins.len()
         && items.iter().zip(origins).all(|(item, origin)| match item {
             Item::Opacity { items, .. } | Item::Clip { items, .. } => {
@@ -218,7 +218,7 @@ fn source_map_matches(items: &[Item], origins: &[helixlang_ir::SourceOrigin]) ->
         })
 }
 
-fn write_origin_group(out: &mut String, origin: &helixlang_ir::SourceOrigin) {
+fn write_origin_group(out: &mut String, origin: &helixdraw_ir::SourceOrigin) {
     out.push_str(&format!("<g data-hxs-line=\"{}\"", origin.line));
     if let Some(copy) = origin.each_copy {
         out.push_str(&format!(" data-hxs-each-copy=\"{copy}\""));
@@ -295,7 +295,7 @@ fn write_svg(fig: Drawing<'_>, mode: TextMode) -> Result<String, String> {
 }
 fn write_document(
     fig: Drawing<'_>,
-    origins: Option<&[helixlang_ir::SourceOrigin]>,
+    origins: Option<&[helixdraw_ir::SourceOrigin]>,
     mode: TextMode,
     print: bool,
     mut insert: impl FnMut(usize, &mut String) -> Result<(), String>,

@@ -14,7 +14,7 @@ test-support = []
 
 [dependencies]
 helixlang-geometry.workspace = true
-helixlang-ir.workspace = true
+helixdraw-ir.workspace = true
 helixexpr.workspace = true
 helixtex.workspace = true
 

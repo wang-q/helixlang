@@ -1,5 +1,5 @@
 //! Geometry measured against the base LaTeX article class at 10 pt.
-use helixlang_ir::{MathDraw, MathLayout, MathStyle, Rgba};
+use helixdraw_ir::{MathDraw, MathLayout, MathStyle, Rgba};
 use helixlang_math::{
     node::{AlignSpec, AlignType, Glyph, Measurement, Mode, Node, StyleStr},
     prepare,

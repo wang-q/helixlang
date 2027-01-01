@@ -35,7 +35,7 @@ use crate::node::{
 use crate::types::Color;
 use crate::types::PathCommand;
 use crate::types::math_style::MathStyle;
-use helixlang_ir::font::math::{FontId, font_and_metric_for_mathematical_alphanumeric};
+use helixdraw_ir::font::math::{FontId, font_and_metric_for_mathematical_alphanumeric};
 
 use crate::hbox::make_hbox;
 use crate::layout_box::{

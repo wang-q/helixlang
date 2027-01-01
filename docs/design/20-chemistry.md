@@ -180,7 +180,7 @@ CTAN 的 mhchem 4.10 和 Typsium 是对照样本，判断具体输入时以锁�
 
 1. 旧版编译器选定字号和样式。排版接口的 `box_of` 先检查公式命令，再调用 `ratex_parser::parse` 和 `ratex_layout::layout`。
 2. `ratex-parser/src/macro_expander.rs` 的 `load_mhchem_macros` 注册 `\ce` 和 `\pu`。`\ce` 的参数经过记号处理、状态机和 `texify`，转回 TeX 片段交给数学解析器。`\pu` 是另一个入口，用于物理量和单位。
-3. `math::typeset` 返回[公式框和绘制项](../../crates/helixlang-ir/src/math.rs)。`MathBox` 给出宽度、上高和下深。`MathPart::Glyph` 给出字形原点、字号、字体、字符和颜色。PDF 和 PNG 使用这些绘制项，SVG 由 `math::fragment` 生成公式片段。
+3. `math::typeset` 返回[公式框和绘制项](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/math.rs)。`MathBox` 给出宽度、上高和下深。`MathPart::Glyph` 给出字形原点、字号、字体、字符和颜色。PDF 和 PNG 使用这些绘制项，SVG 由 `math::fragment` 生成公式片段。
 
 作为对照，`ref/typsium-main/src/ce.typ` 按字符串和 Typst 内容分别调用 `string-to-reaction` 和 `content-to-reaction`。
 箭头上可放其他 Typst 内容。HXS 的 `math` 接收字符串，不能据此推断条件里也能插入任意 HXS 图块。

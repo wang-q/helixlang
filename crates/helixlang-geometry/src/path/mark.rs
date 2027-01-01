@@ -7,7 +7,7 @@ use crate::geom::{self, Path};
 use crate::ir::{Item, P, Paint, Rgba, Style};
 use crate::palette;
 use crate::tips::Cmd;
-use helixlang_ir::MarkerOutline as Prepared;
+use helixdraw_ir::MarkerOutline as Prepared;
 
 /// Which point of the mark sits on the path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

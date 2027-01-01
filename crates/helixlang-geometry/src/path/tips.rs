@@ -8,7 +8,7 @@ use crate::ir::{
     TipKind, TipMode, Tips,
 };
 use crate::units::PT;
-pub use helixlang_ir::OutlineCommand as Cmd;
+pub use helixdraw_ir::OutlineCommand as Cmd;
 
 /// The path a spec is read against: how wide its stroke is, and how wide a
 /// doubled stroke covers.

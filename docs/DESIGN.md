@@ -195,7 +195,7 @@ CeTZ 的 mark 默认 `.2cm`（`src/styles.typ:21-24`），它的画布是 `lengt
 
 箭头的前沿、轮廓顶点和描边末端可能互不重合。PGF 分别登记各端的位置（`pgfcorearrows.code.tex:62–85`），
 CeTZ 也分开计算记号的放置与路径裁短（`src/mark.typ:321–322`）。
-[`Tip::lead`](../crates/helixlang-ir/src/tips.rs) 量从轮廓的定位点到笔画最前端的距离。`Tip::shorten` 在前伸量上加下表的回退量，负的附加量按零计。
+[`Tip::lead`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/tips.rs) 量从轮廓的定位点到笔画最前端的距离。`Tip::shorten` 在前伸量上加下表的回退量，负的附加量按零计。
 
 记路径线宽为 w、箭头的轮廓长为 L、宽为 B、内缩量为 i、自身笔宽为 p。
 斜接量为 `m(x) = p·√(1 + 4(x/B)²) / 2`，宽度为零时取零。内凹处用 `y = m(i)`。
@@ -458,7 +458,7 @@ PGF 读取 TeX 字盒的宽、高、深（`pgfmoduleshapes.code.tex:851–854`�
 CeTZ 调用 Typst 的 `std.measure`（`src/canvas.typ:147–204`、`src/draw/shapes.typ:1082`）。
 HelixLang 在编译时量字，写出端共用同一份断行、基线和形状尺寸。
 
-[字体度量](../crates/helixlang-ir/src/font/text.rs)用 `cmap` 从字符查出字形，累加 `hmtx` 中的步进，
+[字体度量](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/font/text.rs)用 `cmap` 从字符查出字形，累加 `hmtx` 中的步进，
 除以 `head` 中每 em 的单位数，再乘字号。上伸与下伸取自 `hhea`。
 `Font::measured` 区分实际字形与[估宽](spec/text.md#正文行内标记与字宽)。
 `width("ABC",12)` 与普通正文共用这套量法，内置正体量得 21.90。
@@ -476,7 +476,7 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 按文字定宽的框从 103.25 变为 86.32。[语法图](tutorials/04-diagrams-as-simple-graphs.md#用两个样式区分节点)
 用 26 号衬线斜体，框的尺寸固定为 231 × 51。
 等宽字的内置轮廓取自 Liberation Mono。三个字族各有正体、粗体、斜体和粗斜体四份子集，
-由[字体脚本](../tools/make_font_subset.py)生成，许可随[字体文件](../crates/helixlang-ir/assets/fonts/)保存。
+由[字体脚本](https://github.com/wang-q/helixdraw/blob/v0.1.0/tools/make_font_subset.py)生成，许可随[字体文件](https://github.com/wang-q/helixdraw/tree/v0.1.0/crates/helixdraw-ir/assets/fonts)保存。
 
 [公式引擎](../crates/helixlang-math/src/lib.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
 外部字号、颜色和诊断仍由宿主处理。公式用[排版结果](spec/ir.md#文字和公式)直接量出字盒，

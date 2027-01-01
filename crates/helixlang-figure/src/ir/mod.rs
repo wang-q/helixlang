@@ -1,7 +1,7 @@
 //! Drawing instructions plus named places and final expression bindings.
 use crate::font::Font;
 use crate::shape::Shape;
-pub use helixlang_ir::*;
+pub use helixdraw_ir::*;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

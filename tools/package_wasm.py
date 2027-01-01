@@ -27,10 +27,11 @@ def tracked(*directories):
 
 def package(tmp):
     """Return the release WASM and an isolated installation for host tests."""
+    manifest = SKILL / "maintain/wasm/Cargo.toml"
     subprocess.run(["node", SKILL / "tools/lint.mjs", "--self-test"], cwd=ROOT, check=True)
     subprocess.run([
         "cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown",
-        "--target-dir", "target", "--manifest-path", SKILL / "maintain/wasm/Cargo.toml",
+        "--target-dir", "target", "--manifest-path", manifest,
     ], cwd=ROOT, check=True)
     wasm = ROOT / "target/wasm32-unknown-unknown/release/hxswasm.wasm"
     subprocess.run(["node", SKILL / "maintain/verify_golden.mjs", "--wasm", wasm], cwd=ROOT, check=True)
@@ -41,7 +42,7 @@ def package(tmp):
         shutil.rmtree(DIST)
     DIST.mkdir(parents=True)
     shutil.copyfile(wasm, DIST / wasm.name)
-    (DIST / math_notices.NAME).write_bytes(math_notices.notices())
+    (DIST / math_notices.NAME).write_bytes(math_notices.notices(manifest))
     archive = DIST / "helixlang-skill.zip"
     with ZipFile(archive, "w", compression=ZIP_DEFLATED) as bundle:
         for path in tracked("skills/helixlang"):

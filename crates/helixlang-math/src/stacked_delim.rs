@@ -3,7 +3,7 @@
 
 use crate::metrics::{CharMetrics, get_char_metrics};
 use crate::types::PathCommand;
-use helixlang_ir::font::math::FontId;
+use helixdraw_ir::font::math::FontId;
 
 use crate::layout_box::{BoxContent, LayoutBox, VBoxChild, VBoxChildKind};
 use crate::layout_options::LayoutOptions;

@@ -21,7 +21,7 @@
 //! The SVG writer can let a viewer substitute a face; a PDF carries the face
 //! with it, so a missing glyph would be drawn as nothing.
 
-use helixlang_ir::font as fonts;
+use helixdraw_ir::font as fonts;
 mod font;
 mod paint;
 mod path;

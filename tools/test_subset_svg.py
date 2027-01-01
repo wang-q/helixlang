@@ -7,16 +7,20 @@ import re
 import unittest
 
 import subset_svg
+from locked_packages import ir_source, metadata
 
 
 @unittest.skipUnless(importlib.util.find_spec("fontTools"), "requires fontTools")
 class SubsetTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.font = ir_source(metadata()) / "assets/fonts/NotoSansSC-ascii.ttf"
+
     def setUp(self):
         from fontTools.ttLib import TTFont
 
-        path = Path(__file__).resolve().parents[1] / "crates/helixlang-ir/assets/fonts/NotoSansSC-ascii.ttf"
-        self.original = TTFont(path)
-        self.data = base64.b64encode(path.read_bytes()).decode()
+        self.original = TTFont(self.font)
+        self.data = base64.b64encode(self.font.read_bytes()).decode()
         self.source = (
             '<svg xmlns="http://www.w3.org/2000/svg"><defs><style>'
             '@font-face{font-family:HxsFont0;font-weight:400;font-style:normal;'

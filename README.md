@@ -292,6 +292,6 @@ to use the development syntax.
 
 ## License
 
-[MIT](LICENSE). The [bundled fonts](crates/helixlang-ir/assets/fonts) are distributed under the SIL Open Font License 1.1.
+[MIT](LICENSE). The [bundled fonts](https://github.com/wang-q/helixdraw/tree/v0.1.0/crates/helixdraw-ir/assets/fonts) are distributed under the SIL Open Font License 1.1.
 The bundled [mhchem source](crates/helixlang-syntax/src/tex/compat/package/assets/README.md)
 is distributed under the LaTeX Project Public License 1.3c.

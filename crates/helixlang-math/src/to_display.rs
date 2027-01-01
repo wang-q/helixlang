@@ -1,5 +1,5 @@
 use crate::types::PathCommand;
-use helixlang_ir::{MathDraw as DisplayItem, MathLayout as DisplayList};
+use helixdraw_ir::{MathDraw as DisplayItem, MathLayout as DisplayList};
 
 use crate::layout_box::{BoxContent, LayoutBox, VBoxChildKind};
 use crate::resource_limits::vertical_dash_count;

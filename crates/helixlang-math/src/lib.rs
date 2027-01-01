@@ -16,13 +16,13 @@ mod to_display;
 mod types;
 mod vbox;
 
-pub use helixlang_ir::font::math::{
+pub use helixdraw_ir::font::math::{
     font_bytes, font_data, font_face, ttf_file, vertical,
 };
-pub use helixlang_ir::{MathLayout as Prepared, Typeset};
+pub use helixdraw_ir::{MathLayout as Prepared, Typeset};
 
 use engine::layout;
-use helixlang_ir::{MathStyle, Rgba};
+use helixdraw_ir::{MathStyle, Rgba};
 use layout_options::LayoutOptions;
 use node::Node;
 use resource_limits::validate_layout;

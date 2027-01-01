@@ -4,7 +4,7 @@ use crate::{
     ir::{Item, TextPlacement},
     svg::fmt,
 };
-use helixlang_ir::font as fonts;
+use helixdraw_ir::font as fonts;
 use std::{collections::HashMap, fmt::Write};
 use ttf_parser::OutlineBuilder;
 

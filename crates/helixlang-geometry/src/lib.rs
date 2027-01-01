@@ -9,6 +9,6 @@ pub mod units;
 
 pub use bounds::bounds_of;
 pub use font::Font;
-pub use helixlang_ir as ir;
+pub use helixdraw_ir as ir;
 pub use ir::{Bounds, P, Seg, Subpath, font};
 pub use path::{mark, tips};

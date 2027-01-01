@@ -33,7 +33,8 @@ Rust 调用方可直接读写 [`Figure` 和 `Item`](spec/ir.md#图形和图元)�
   PNG、终端预览和局部位图需要 `png` 特性，默认构建已启用。
 
 只写出已有图元时，可以单独依赖 [`helixlang-render`](../crates/helixlang-render/)。
-它从 `helixlang_render::ir` 转出绘制类型。默认提供 SVG、HTML 和 PDF，启用 `png` 后还可写出 PNG 和预览终端字符。
+`helixlang_render::ir` 与 `helixlang::ir` 转出同一组 [`helixdraw-ir` 图元](spec/ir.md#图形和图元)。
+默认提供 SVG、HTML 和 PDF，启用 `png` 后还可写出 PNG 和预览终端字符。
 已有整图时，`helixlang_render::svg::to_svg(fig.drawing())` 与 `helixlang::svg::to_svg(&fig)` 产生相同的字符串。
 直接构图时，用 `Drawing { items: &items, bounds, font }` 指定图元、画框和字体。
 [批量圆点](../tests/writers/drawing.rs)可用 `helixlang::ir` 下的 `Markers::new`、`MarkerKind::Circles` 和 `Disks` 构造。

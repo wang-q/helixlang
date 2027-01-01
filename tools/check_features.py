@@ -1,6 +1,7 @@
 """Build supported configurations and check dependencies of each workspace member."""
-import json
 import subprocess
+
+from locked_packages import metadata, registry_package
 
 wasm = ["--manifest-path", "skills/helixlang/maintain/wasm/Cargo.toml",
         "--target", "wasm32-unknown-unknown"]
@@ -18,7 +19,7 @@ def dependencies(options):
     names = {p[0] for p in packages}
     expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
     standalone = any(p in options for p in (
-        "helixtex", "helixlang-ir", "helixlang-geometry", "helixlang-math", "helixlang-render",
+        "helixtex", "helixdraw-ir", "helixlang-geometry", "helixlang-math", "helixlang-render",
     ))
     if ("helixexpr" in names) == standalone or "helixtsv" in names:
         raise SystemExit(f"Unexpected expression or TSV dependencies for {options}")
@@ -27,26 +28,28 @@ def dependencies(options):
     return names
 
 
-tex_ids = set()
+direct = {
+    "helixtex": {"helixlang-syntax"},
+    "helixdraw-ir": {"helixlang-figure", "helixlang-geometry", "helixlang-math",
+                     "helixlang-render", "helixlang-syntax"},
+}
+ids = {name: set() for name in direct}
 for manifest in [[], wasm[:2]]:
-    graph = json.loads(subprocess.check_output([
-        "cargo", "metadata", "--locked", "--format-version", "1", "--all-features", *manifest,
-    ]))
-    tex, = (p for p in graph["packages"] if p["name"] == "helixtex")
-    if not (tex["source"] or "").startswith("registry+"):
-        raise SystemExit(f"Expected a registry HelixTeX dependency for {manifest}")
-    tex_ids.add(tex["id"])
-    consumers = {p["name"] for p in graph["packages"]
-                 if any(d["name"] == "helixtex" for d in p["dependencies"])}
-    if consumers != {"helixlang-syntax"}:
-        raise SystemExit(f"Unexpected direct HelixTeX consumers for {manifest}: {sorted(consumers)}")
+    graph = metadata("--all-features", *manifest)
+    for name, expected in direct.items():
+        ids[name].add(registry_package(graph, name)["id"])
+        consumers = {p["name"] for p in graph["packages"]
+                     if any(d["name"] == name for d in p["dependencies"])}
+        if consumers != expected:
+            raise SystemExit(f"Unexpected direct {name} consumers for {manifest}: {sorted(consumers)}")
     old = [p["name"] for p in graph["packages"] if p["name"].startswith("ratex-")]
     if old:
         raise SystemExit(f"Unexpected RaTeX packages for {manifest}: {old}")
 
 
-if len(tex_ids) != 1:
-    raise SystemExit(f"Native and WASM builds must share one HelixTeX package: {sorted(tex_ids)}")
+for name, packages in ids.items():
+    if len(packages) != 1:
+        raise SystemExit(f"Native and WASM builds must share one {name} package: {sorted(packages)}")
 
 for options, cli, raster in [
     (root, True, True),
@@ -59,7 +62,7 @@ for options, cli, raster in [
         subprocess.run(["cargo", "check", "--locked", "--tests", *options], check=True)
     names = dependencies(options)
     for package, expected in [("helixlang-engine", True), ("helixlang-figure", True),
-                              ("helixlang-ir", True), ("helixlang-geometry", True),
+                              ("helixdraw-ir", True), ("helixlang-geometry", True),
                               ("helixlang-render", True),
                               ("helixlang-syntax", True), ("helixlang-math", True),
                               ("helixtex", True),
@@ -70,7 +73,7 @@ for options, cli, raster in [
             raise SystemExit(f"{problem} dependency {package} for {options}")
 
 writers = {"helixlang", "clap", "terminal_size", "tiny-skia", "pdf-writer", "subsetter"}
-ir = {"helixlang-ir"}
+ir = {"helixdraw-ir"}
 geometry = ir | {"helixlang-geometry"}
 figure = geometry | {"helixlang-figure"}
 math_syntax = {"helixtex"}
@@ -80,17 +83,18 @@ for package, siblings in [
     ("helixlang-math", ir),
     ("helixlang-figure", geometry),
     ("helixlang-geometry", ir),
-    ("helixlang-ir", set()),
+    ("helixdraw-ir", set()),
     ("helixtex", set()),
 ]:
     names = dependencies(["-p", package])
-    actual = {name for name in names if name.startswith("helixlang-") or name == "helixtex"} - {package}
+    actual = {name for name in names if name.startswith(("helixlang-", "helixdraw"))
+              or name == "helixtex"} - {package}
     if actual != siblings:
         raise SystemExit(f"Unexpected workspace graph for {package}: {sorted(actual)}")
     unexpected = names & writers
     if package != "helixlang-engine":
         unexpected.update(names & {"kurbo", "linesweeper"})
-    if package in ("helixlang-ir", "helixlang-geometry"):
+    if package in ("helixdraw-ir", "helixlang-geometry"):
         unexpected.update(names - {package, "ttf-parser"} - siblings)
     if package == "helixtex":
         unexpected.update(names - {package})

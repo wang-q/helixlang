@@ -75,7 +75,7 @@
 ### 公式位置的精度
 
 从单精度像素部件恢复字形位置时，2,980 组对照中有 674 份 SVG 内容改变。
-[公式列表](../../crates/helixlang-ir/src/formula.rs)保留双精度 em 坐标，最后按字号换算。
+[公式列表](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/formula.rs)保留双精度 em 坐标，最后按字号换算。
 核对时比较完整输出，单看字盒宽高查不出内部字形的偏移。
 
 [复合路径测试](../../crates/helixlang-render/tests/formula.rs)还检查孔洞、旋转和相邻图元的绘制状态。
@@ -96,7 +96,7 @@
 
 在 `d5c4f62e` 上，复制同一份单端样式的峰值仍为 24.88 MB。
 每个图元独立写入一个末端箭头时为 63.28 MB，两端各写四个时为 101.68 MB，超过固定数组。
-每端首次写入都分配四个位置。[存储测试](../../crates/helixlang-ir/tests/storage.rs)核对大小、共享和修改后的独立性。
+每端首次写入都分配四个位置。[存储测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/tests/storage.rs)核对大小、共享和修改后的独立性。
 
 ### 重复测量与淡出蒙版
 

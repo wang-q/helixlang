@@ -1,5 +1,5 @@
 //! Resolve and position text and math without HXS or a TeX parser.
-use helixlang_ir::{
+use helixdraw_ir::{
     Item, MathStyle, Rgba,
     font::{Cut, Face, Font},
     layout::{Align, table::Column},
@@ -88,7 +88,7 @@ fn table_alignment_and_rules_do_not_need_an_environment_name() {
         columns: vec![
             Column::Rule { dashed: false },
             Column::Cell {
-                anchor: helixlang_ir::Anchor::Center,
+                anchor: helixdraw_ir::Anchor::Center,
                 before: None,
                 after: None,
             },
@@ -124,7 +124,7 @@ fn invalid_public_table_shapes_return_errors() {
     for rules in [&[][..], &[0, 0], &[0, 0, 0]] {
         let table = Part::Tabular {
             columns: vec![Column::Cell {
-                anchor: helixlang_ir::Anchor::Center,
+                anchor: helixdraw_ir::Anchor::Center,
                 before: None,
                 after: None,
             }],
@@ -154,7 +154,7 @@ fn callers_cannot_bypass_depth_and_work_limits_with_hand_built_parts() {
     let table = Part::Tabular {
         columns: vec![
             Column::Cell {
-                anchor: helixlang_ir::Anchor::Center,
+                anchor: helixdraw_ir::Anchor::Center,
                 before: None,
                 after: None,
             };
@@ -212,7 +212,7 @@ fn invalid_dimensions_and_unsupported_rules_are_rejected_before_placement() {
             columns: vec![
                 Column::Rule { dashed },
                 Column::Cell {
-                    anchor: helixlang_ir::Anchor::Center,
+                    anchor: helixdraw_ir::Anchor::Center,
                     before: None,
                     after: None,
                 },

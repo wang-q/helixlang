@@ -5,7 +5,7 @@ mod data;
 
 pub(crate) use constants::{MathConstants, get_global_metrics};
 use data::MetricsEntry;
-use helixlang_ir::font::math::{FontId, glyph_slot};
+use helixdraw_ir::font::math::{FontId, glyph_slot};
 
 /// Per-character font metrics, all values in em units.
 #[derive(Debug, Clone, Copy)]

@@ -367,6 +367,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
+name = "helixdraw-ir"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b626373ccec3e94d3d8c9d81808265208502b738a826669b89ad8f96c2f7d68"
+dependencies = [
+ "ttf-parser",
+]
+
+[[package]]
 name = "helixexpr"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -411,30 +420,23 @@ dependencies = [
 name = "helixlang-figure"
 version = "0.4.1"
 dependencies = [
+ "helixdraw-ir",
  "helixexpr",
  "helixlang-geometry",
- "helixlang-ir",
 ]
 
 [[package]]
 name = "helixlang-geometry"
 version = "0.4.1"
 dependencies = [
- "helixlang-ir",
-]
-
-[[package]]
-name = "helixlang-ir"
-version = "0.4.1"
-dependencies = [
- "ttf-parser",
+ "helixdraw-ir",
 ]
 
 [[package]]
 name = "helixlang-math"
 version = "0.4.1"
 dependencies = [
- "helixlang-ir",
+ "helixdraw-ir",
 ]
 
 [[package]]
@@ -442,8 +444,8 @@ name = "helixlang-render"
 version = "0.4.1"
 dependencies = [
  "flate2",
+ "helixdraw-ir",
  "helixlang-geometry",
- "helixlang-ir",
  "pdf-writer",
  "subsetter",
  "tiny-skia",
@@ -455,9 +457,9 @@ dependencies = [
 name = "helixlang-syntax"
 version = "0.4.1"
 dependencies = [
+ "helixdraw-ir",
  "helixexpr",
  "helixlang-geometry",
- "helixlang-ir",
  "helixtex",
 ]
 

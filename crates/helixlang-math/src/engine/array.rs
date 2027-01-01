@@ -1,7 +1,7 @@
 use super::*;
 use crate::node::{AlignSpec, AlignType};
-use helixlang_ir::layout::LineExtents;
-use helixlang_ir::{
+use helixdraw_ir::layout::LineExtents;
+use helixdraw_ir::{
     Anchor,
     layout::table::{Column, Table},
 };

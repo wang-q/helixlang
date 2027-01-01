@@ -7,10 +7,10 @@
 
 ## 图形和图元
 
-单独构造图元可用 [`helixlang-ir`](../../crates/helixlang-ir/src/lib.rs)。
+单独构造图元可用 [`helixdraw-ir`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/lib.rs)。
 `helixlang::ir::Item` 和 `helixlang_figure::ir::Item` 都转出同一个类型。整图另存名称、绑定和字体。
 
-`Figure::drawing()` 返回 [`Drawing`](../../crates/helixlang-ir/src/drawing.rs)。
+`Figure::drawing()` 返回 [`Drawing`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/drawing.rs)。
 它借用整图的图元切片和字体，保留已经裁定的画框。名称、表达式绑定和分层位置留在整图中。
 手工构造视图时，图元须按绘制次序排列。画框可以大于或小于图元的绘制范围。
 
@@ -91,7 +91,7 @@ Style {
 
 ### 绘制次序和画框
 
-- `items` 按叠放次序保存[图元](../../crates/helixlang-ir/src/item.rs)。编译器已按每层的 `depth` 排序，
+- `items` 按叠放次序保存[图元](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/item.rs)。编译器已按每层的 `depth` 排序，
   同深度保留源码次序。普通组展开为一列图元，树展开成树枝、标签等图元。
 - [数值散点](../INTEGRATIONS.md#数值散点的图元)的一批标记只占一项 `Markers`。
   `centers()` 按输入顺序保留实际绘制的中心，包括重复位置。`paths()` 按同一次序逐个生成 `Path` 或 `Circle`。
@@ -119,7 +119,7 @@ Style {
 
 ### 样式的处理阶段
 
-[`Style::default()`](../../crates/helixlang-ir/src/style.rs) 的 `stroke` 和 `fill` 均为 `None`，线宽为 1。
+[`Style::default()`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/style.rs) 的 `stroke` 和 `fill` 均为 `None`，线宽为 1。
 图稿省略颜色时的[默认描边](painting.md#默认描边和填充)由编译器补入。
 手工构造图元时要显式指定描边或填充。
 
@@ -156,12 +156,12 @@ Style {
 编译器将图稿指定的纵向锚点换算到基线，图元中的 `anchor` 只控制横向对齐。
 `rotate` 以字盒中心为原点，逆时针为正，单位为度。接口按行盒定位时见[基线换算](rendering.md#基线换算)。
 
-普通文字调用 [`item.text_placement(font)`](../../crates/helixlang-ir/src/text.rs) 取得旋转前的基线左端、旋转中心、字盒和宽度。
+普通文字调用 [`item.text_placement(font)`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/text.rs) 取得旋转前的基线左端、旋转中心、字盒和宽度。
 只有多字片段指定 `text_length` 时，`gap` 才给出相邻字符之间增减的距离。
 `positions()` 按原文次序给出每个字符与基线起点，空格也占位置。字形伸出字盒的部分另计入自动画框。
 改动文字、字体或字号后重新取位置。非文字图元返回 `None`。
 
-一个 `Math` 保存编译时排好的[绘制列表](../../crates/helixlang-ir/src/formula.rs) `parts`。
+一个 `Math` 保存编译时排好的[绘制列表](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/formula.rs) `parts`。
 `metrics = parts.metrics(size)` 给出逻辑像素下的宽度、基线到顶边和底边的距离，用于定位和量画框。
 `metrics.place(pos, anchor)` 给出旋转前的基线左端、旋转中心和字盒范围。
 `parts.horizontal_overhang()` 给出内置字形和矩形超出字盒左、右两端的距离，单位为 em。
@@ -182,13 +182,13 @@ Style {
 - `Rect` 从矩形左上角起算。`Path` 的指令相对于给定的起点，支持
   `MoveTo`、`LineTo`、`QuadTo`、`CubicTo` 和 `Close`。同一条指令内的子路径一起按非零规则填充。描边宽度为 0.04 em，使用圆头和圆角。
 
-`parts.projected(size)` 按次序返回 [`ProjectedMathPart`](../../crates/helixlang-ir/src/formula.rs)。
+`parts.projected(size)` 按次序返回 [`ProjectedMathPart`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/formula.rs)。
 原点在公式基线左端，纵坐标向上，单位为逻辑像素。`Line` 对应 `Rule`，矩形改从左下角起算。
 `Path.cmds.iter()` 逐条换算路径端点与控制点。有限的越界颜色通道取 0 到 1 中最近的端点。
 
 `Glyph.font` 标识字面，`ch` 保存排版后的字符，`slot` 是查找字形用的字符。
 例如 `𝑥` 在 `Math-Italic` 中查 `x`，因此 `ch` 是 `𝑥`，`slot` 是 `x`。
-要单独保存绘制部件，用 `parts.pixels(size)` 取得 [`MathPart`](../../crates/helixlang-ir/src/math.rs)。
+要单独保存绘制部件，用 `parts.pixels(size)` 取得 [`MathPart`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/math.rs)。
 它的 `Glyph.face` 是字面名称，`Glyph.ch` 对应上面的 `slot`，`Path.cmds` 是换算后的数组。
 
 ## 路径几何

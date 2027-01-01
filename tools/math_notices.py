@@ -1,24 +1,24 @@
-"""Assemble notices and embedded TeX sources for the CLI and WASM archives."""
-import json
+"""Assemble drawing and font notices and TeX sources for CLI and WASM archives."""
 from pathlib import Path
-import subprocess
 
-ROOT = Path(__file__).resolve().parents[1]
+from locked_packages import ROOT, ir_source, metadata
+
 NAME = "MATH-LICENSES.txt"
 
 
-def notices():
+def notices(manifest=ROOT / "Cargo.toml"):
+    graph = metadata("--manifest-path", manifest)
+    ir = ir_source(graph)
+    fonts = ir / "assets/fonts"
     math = ROOT / "crates/helixlang-math"
-    ir = ROOT / "crates/helixlang-ir"
-    metadata = json.loads(subprocess.check_output(
-        ["cargo", "metadata", "--locked", "--format-version", "1"], cwd=ROOT,
-    ))
-    syntax, = (Path(p["manifest_path"]).parent for p in metadata["packages"] if p["name"] == "helixtex")
+    syntax, = (Path(p["manifest_path"]).parent for p in graph["packages"] if p["name"] == "helixtex")
     paths = [
+        ir / "LICENSE",
+        *(fonts / f"OFL-{name}.txt" for name in ("Arimo", "Liberation", "Noto", "Tinos")),
         ROOT / "crates/helixlang-render/NOTICE", ir / "NOTICE", math / "NOTICE",
-        syntax / "NOTICE", math / "LICENSE-RaTeX",
-        math / "LICENSE-KaTeX", syntax / "LICENSE-Unicode",
-        ir / "assets/fonts/math/FONT_NOTICE.txt", ir / "assets/fonts/math/OFL.txt",
+        syntax / "NOTICE", ir / "LICENSE-RaTeX",
+        ir / "LICENSE-KaTeX", syntax / "LICENSE-Unicode",
+        fonts / "math/FONT_NOTICE.txt", fonts / "math/OFL.txt",
     ]
     # The registry's formula-only release predates the embedded package.
     assets = ROOT / "crates/helixlang-syntax/src/tex/compat/package/assets"

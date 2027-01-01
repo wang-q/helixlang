@@ -1,5 +1,5 @@
 use crate::layout_box::{BoxContent, LayoutBox};
-use helixlang_ir::layout::LineExtents;
+use helixdraw_ir::layout::LineExtents;
 
 /// Lay out boxes horizontally: x accumulates, take max height/depth.
 ///

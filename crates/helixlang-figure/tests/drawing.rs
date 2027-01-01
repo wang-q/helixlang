@@ -1,6 +1,6 @@
 //! Moving an instruction into a figure preserves its type and owned geometry.
+use helixdraw_ir::{Item, P, Style};
 use helixlang_figure::{Figure, ir};
-use helixlang_ir::{Item, P, Style};
 
 #[test]
 fn figure_accepts_the_original_instruction_buffer() {
@@ -33,7 +33,7 @@ fn drawing_borrows_the_items_and_font_and_keeps_the_explicit_frame() {
         }],
         ..Default::default()
     };
-    let drawing: helixlang_ir::Drawing<'_> = figure.drawing();
+    let drawing: helixdraw_ir::Drawing<'_> = figure.drawing();
     assert!(std::ptr::eq(drawing.items, figure.items.as_slice()));
     assert!(std::ptr::eq(drawing.font, figure.font.as_ref()));
     assert_eq!(drawing.bounds, figure.bounds);

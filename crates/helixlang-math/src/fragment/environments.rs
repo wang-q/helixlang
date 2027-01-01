@@ -3,7 +3,7 @@ use super::{
     Align, Baseline, Block, Measure, Part, TableRow, Typeface, Typesetter, half_ex,
     line_gap,
 };
-use helixlang_ir::{
+use helixdraw_ir::{
     Item, P, Paint, Style,
     layout::{
         LineExtents,

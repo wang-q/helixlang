@@ -532,7 +532,7 @@ draw on_path("s",1) | circle(2, fill="accent");
 `TipFill::Path` 保留取用路径填充色的要求，写出时按[笔色与填充](#笔色与填充)求色。
 
 [`tips::outline`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-geometry/src/path/tips.rs) 在局部坐标系内给出轮廓，原点在箭头前端，横轴指向路径外，纵轴朝左。
-[`Tip::lead`](https://github.com/wang-q/helixlang/blob/main/crates/helixlang-ir/src/tips.rs) 量出笔画在轮廓顶点前伸出的距离，`Tip::shorten` 给出描边从原端点退回的总距离。
+[`Tip::lead`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/tips.rs) 量出笔画在轮廓顶点前伸出的距离，`Tip::shorten` 给出描边从原端点退回的总距离。
 每端只裁一次，再按[叠放与停靠](#叠放与停靠)和[曲线上的方向](#曲线上的方向)放置各支箭头。
 量画框和写出时，将已裁短的路径与样式传给 `tips::arrowheads`。先取终点，再取起点，每端从外向内。
 空位只影响间距。每个 `Arrowhead` 含图稿坐标下的指令 `Placed`、填色和描边。

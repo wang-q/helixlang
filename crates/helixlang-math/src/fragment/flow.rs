@@ -1,6 +1,6 @@
 //! Assemble text runs and atomic boxes into paragraphs at the measured width.
 use super::{Align, Block, Part, Typeface, Typesetter};
-use helixlang_ir::{
+use helixdraw_ir::{
     P,
     layout::{COLUMN_EPSILON, LineWidth, MeasuredRun, break_at},
 };

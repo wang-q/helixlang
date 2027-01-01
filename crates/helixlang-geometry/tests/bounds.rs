@@ -1,9 +1,9 @@
 //! Validation must visit hidden ink without expanding the visible box.
+use helixdraw_ir::{Arrow, Item, P, Paint, Rgba, Style, Tips};
 use helixlang_geometry::{
     Font,
     bounds::{checked_item_bounds, item_bounds, item_drawing_is_finite},
 };
-use helixlang_ir::{Arrow, Item, P, Paint, Rgba, Style, Tips};
 
 fn disk(x: f32) -> Item {
     Item::Circle {

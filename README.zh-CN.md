@@ -197,4 +197,4 @@ $ node ~/.claude/skills/helixlang/tools/selftest.mjs
 
 ## 许可证
 
-代码采用 [MIT](LICENSE) 许可证。[内置字体](crates/helixlang-ir/assets/fonts)采用 SIL Open Font License 1.1。
+代码采用 [MIT](LICENSE) 许可证。[内置字体](https://github.com/wang-q/helixdraw/tree/v0.1.0/crates/helixdraw-ir/assets/fonts)采用 SIL Open Font License 1.1。

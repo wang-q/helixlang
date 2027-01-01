@@ -1,5 +1,5 @@
+use helixdraw_ir::font::Font;
 use helixexpr::Value;
-use helixlang_ir::font::Font;
 use helixlang_syntax::{compiler::Frontend, parse::WorkProfile, vars::Vars};
 use std::collections::BTreeMap;
 

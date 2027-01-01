@@ -6,22 +6,30 @@ from pathlib import Path
 import subprocess
 import tarfile
 import tempfile
+import tomllib
 
-ROOT = Path(__file__).resolve().parent.parent
+from locked_packages import ROOT, ir_source, metadata
 
 
-def check_contents(packages):
+def locked_ir(path):
+    with (path / "Cargo.lock").open("rb") as file:
+        entries = tomllib.load(file)["package"]
+    return [p for p in entries if p["name"] == "helixdraw-ir"]
+
+
+def check_contents(packages, ir):
     license_text = (ROOT / "LICENSE").read_bytes()
+    expected = locked_ir(ROOT)
     for name, path in packages.items():
         if (path / "LICENSE").read_bytes() != license_text:
             raise SystemExit(f"Incorrect license in {name}")
-    for name in ["helixlang-render", "helixlang-math", "helixlang-ir"]:
+        if locked_ir(path) != expected:
+            raise SystemExit(f"Unexpected helixdraw-ir lock entry in {name}")
+        if (path / "assets/fonts").is_dir() or any(path.rglob("*.ttf")):
+            raise SystemExit(f"Unexpected copy of fonts in {name}")
+    for name in ["helixlang-render", "helixlang-math"]:
         source = ROOT / "crates" / name
-        files = ["LICENSE-KaTeX", "LICENSE-RaTeX", "NOTICE"]
-        if name == "helixlang-ir":
-            files.extend(["assets/fonts/math/OFL.txt", "assets/fonts/math/FONT_NOTICE.txt"])
-            files.extend(path.relative_to(source) for path in (source / "assets/fonts").glob("OFL-*.txt"))
-        for file in files:
+        for file in ["LICENSE-KaTeX", "LICENSE-RaTeX", "NOTICE"]:
             if (packages[name] / file).read_bytes() != (source / file).read_bytes():
                 raise SystemExit(f"Incorrect {file} in {name}")
     assets = Path("src/tex/compat/package/assets")
@@ -30,11 +38,10 @@ def check_contents(packages):
     for file in ("README.md", "lppl-1-3c.txt", "mhchem.sty", "helixtex.tex"):
         if (bundled / file).read_bytes() != (original / file).read_bytes():
             raise SystemExit(f"Incorrect {file} in helixlang-syntax")
-    fonts = packages["helixlang-ir"] / "assets/fonts"
+    fonts = ir / "assets/fonts"
     if len(list(fonts.glob("*.ttf"))) != 12 or len(list((fonts / "math").glob("*.ttf"))) != 20:
         raise SystemExit("Expected 12 text and 20 math font files")
     for folder, owner in [
-        ("assets/fonts", "helixlang-ir"),
         ("library", "helixlang-syntax"),
         ("tests/golden", "helixlang"),
     ]:
@@ -68,18 +75,18 @@ def test_archive(path, packages, target):
 
 
 def main():
-    metadata = json.loads(subprocess.check_output(
-        ["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"], cwd=ROOT,
-    ))
-    target = Path(metadata["target_directory"])
+    graph = metadata()
+    target = Path(graph["target_directory"])
     with tempfile.TemporaryDirectory(prefix="helixlang-packages-") as tmp:
         packages = {}
-        for package in metadata["packages"]:
+        for package in graph["packages"]:
+            if package["id"] not in graph["workspace_members"]:
+                continue
             stem = f"{package['name']}-{package['version']}"
             with tarfile.open(target / "package" / f"{stem}.crate") as archive:
                 archive.extractall(tmp, filter="data")
             packages[package["name"]] = Path(tmp) / stem
-        check_contents(packages)
+        check_contents(packages, ir_source(graph))
         # Each extraction has new source paths. Share artifacts only within this run.
         with tempfile.TemporaryDirectory(dir=target, prefix="package-tests-") as build:
             for path in packages.values():

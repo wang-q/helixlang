@@ -1,7 +1,7 @@
 //! Web fonts are stored in first-use order, including runs inside clips.
 use super::base64::base64;
 use crate::{Cut, Face, Font};
-use helixlang_ir::font as fonts;
+use helixdraw_ir::font as fonts;
 use std::fmt::Write;
 
 #[derive(Default)]

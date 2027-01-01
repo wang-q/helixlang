@@ -1,7 +1,7 @@
 //! Inputs to mathematical layout. Nodes contain resolved glyphs and geometry,
 //! without token locations, macro definitions or parser control nodes.
 
-pub use helixlang_ir::font::math::FontId;
+pub use helixdraw_ir::font::math::FontId;
 
 /// Shape of an extensible relation with labels above and below.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

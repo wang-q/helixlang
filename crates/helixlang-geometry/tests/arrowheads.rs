@@ -1,8 +1,8 @@
 //! Resolved arrowheads are shared by measurement and each writer.
-use helixlang_geometry::{Font, bounds_of, geom, palette, tips};
-use helixlang_ir::{
+use helixdraw_ir::{
     Arrow, Cap, Item, Join, P, Paint, Rgba, Style, Tile, Tip, TipFill, TipMode, Tips,
 };
+use helixlang_geometry::{Font, bounds_of, geom, palette, tips};
 
 fn line(a: P, b: P, style: Style) -> Item {
     Item::Line {

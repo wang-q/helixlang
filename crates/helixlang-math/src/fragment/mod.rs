@@ -4,7 +4,7 @@ mod flow;
 
 use crate::node::Node;
 use crate::resource_limits::MAX_LAYOUT_OUTPUT_ITEMS;
-use helixlang_ir::{
+use helixdraw_ir::{
     Anchor, Item, MathStyle, P, Rgba,
     font::{Cut, Face, Font},
     layout::{

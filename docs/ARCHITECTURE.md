@@ -20,12 +20,13 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ## 工作区依赖
 
-[根清单](../Cargo.toml)登记八个包。表中省略子包名的 `helixlang-` 前缀，只列工作区内的普通直接依赖。
-例如 `engine` 通过 `figure` 取得图元类型，`render` 直接依赖 `ir`。包在表中的先后顺序不表示执行顺序。
+[根清单](../Cargo.toml)登记七个工作区成员。图元、字体和绘制视图由 crates.io 上的 [`helixdraw-ir`](maintenance/README.md#更新-helixdraw) 提供。
+下表将这个包简写为 `ir`，工作区子包省略 `helixlang-` 前缀。依赖栏只列这些包之间的普通直接依赖。
+例如 `engine` 通过 `figure` 取得图元类型，`render` 直接依赖 `ir`。
 
 | 包 | 直接依赖 | 负责的数据与操作 |
 | --- | --- | --- |
-| [ir](../crates/helixlang-ir/src/lib.rs) | 无 | 图元、样式、字体、字盒与基线、表格几何、公式指令、绘制视图和来源类型 |
+| [ir](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/lib.rs) | 无 | 图元、样式、字体、字盒与基线、表格几何、公式指令、绘制视图和来源类型 |
 | [geometry](../crates/helixlang-geometry/src/lib.rs) | ir | 路径和坐标运算、投影、箭头、记号、绘制范围、散点尺寸、调色板和单位 |
 | [math](../crates/helixlang-math/src/lib.rs) | ir | 排正文、公式、表格和列表，计算字盒、间距和公式绘制列表 |
 | [figure](../crates/helixlang-figure/src/lib.rs) | ir、geometry | 整图、命名位置、形状与锚点、表达式绑定、富文本 |
@@ -46,7 +47,7 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 [命令行](../src/bin/hxs.rs)和 Rust 调用方都可以从根包进入。
 [编译接口](../src/compile/)把调用参数和 PNG 支持情况传给编译包。
-根包保留 `helixlang::parse`、`helixlang::geom`、`helixlang::svg` 等公开路径，
+根包保留 `helixlang::parse`、`helixlang::geom`、`helixlang::ir`、`helixlang::svg` 等公开路径，
 另提供[图表接口](../src/chart.rs)。
 
 ## 从输入到图元
@@ -134,16 +135,16 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ### 字体资源与数学度量
 
-[IR 的字体模块](../crates/helixlang-ir/src/font/mod.rs)提供正文和公式绘制所需的字体。
-[正文](../crates/helixlang-ir/src/font/text.rs)按字族和字形选择文件，从字体表读取步进和基线度量。
-[数学字体](../crates/helixlang-ir/src/font/math.rs)用 `FontId` 标识字面，按需解析内置文件。
-`helixlang_ir::math_font` 和 `helixlang_ir::font::math` 指向同一模块，共用解析结果。
-[字体资源](../crates/helixlang-ir/assets/fonts/)目录下的正文子集由脚本生成，`math/` 保存数学字体和对应的许可。
+[IR 的字体模块](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/font/mod.rs)提供正文和公式绘制所需的字体。
+[正文](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/font/text.rs)按字族和字形选择文件，从字体表读取步进和基线度量。
+[数学字体](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/font/math.rs)用 `FontId` 标识字面，按需解析内置文件。
+`helixdraw_ir::math_font` 和 `helixdraw_ir::font::math` 指向同一模块，共用解析结果。
+[字体资源](https://github.com/wang-q/helixdraw/tree/v0.1.0/crates/helixdraw-ir/assets/fonts)目录下的正文子集由脚本生成，`math/` 保存数学字体和对应的许可。
 
 [数学排版包](../crates/helixlang-math/src/metrics/mod.rs)按字面和字符查字宽、上高、下深、斜体修正和偏斜量，
 再按[数学样式](../crates/helixlang-math/src/metrics/constants.rs)确定上下标位置和分数线厚度。
 例如数学粗体字母 `𝐀` 在 `Main-Bold` 的 `A` 处查度量和轮廓。
-排版与绘制共用 IR 的[字符映射](../crates/helixlang-ir/src/font/math_alpha.rs)，公式指令仍保存原字符。
+排版与绘制共用 IR 的[字符映射](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/font/math_alpha.rs)，公式指令仍保存原字符。
 
 [PDF 字体表](../crates/helixlang-render/src/pdf/font.rs)在使用同一组正文字体的页面之间共享。
 建表时按正文字族和切面各解析一次字体，等宽正文使用 PDF 的 Courier，公式借用 IR 已解析的字面。
@@ -169,11 +170,11 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 展开后的绘制列表只含各格的内容和线条。画框和独立 SVG 片段从同一份 IR 取得[左右两端的越界量](spec/ir.md#文字和公式)。
 [片段排版](../crates/helixlang-math/src/fragment/mod.rs)用它和字号计算字盒，生成一个基线左端在原点的 `Item::Math`。
 
-[公式指令](../crates/helixlang-ir/src/formula.rs)用双精度 em 保存从左上角向右、向下量的局部坐标。
+[公式指令](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/formula.rs)用双精度 em 保存从左上角向右、向下量的局部坐标。
 `Item::Math` 直接持有列表、字盒和基线锚点。列表随图元移动，两个原文相同但用色不同的公式也各有自己的绘制指令。
 保留字形、横线、矩形和复合路径，PDF 可以使用字体和字符信息，源码映射也只需记录公式整体。
 若提前把每个字形转成普通路径，这两处都要另存信息。
-[公式定位](../crates/helixlang-ir/src/math.rs)把局部字盒放到整图坐标中。
+[公式定位](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/math.rs)把局部字盒放到整图坐标中。
 IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标，供几何检查、PDF 和 PNG 共用。
 字面以 `FontId` 传递，路径在遍历时逐条换算。只有取出独立的 `MathPart` 时才分配字面名称和路径数组。
 改字号可以按同一列表重新量字盒。更换内容、用色或数学样式时要重新排版。
@@ -186,7 +187,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 | --- | --- | --- |
 | [Execution](../crates/helixlang-engine/src/compile/mod.rs) | 整图、末表达式结果、绘制状态与标注重叠信息 | 需要程序结果的宿主 |
 | [Figure](../crates/helixlang-figure/src/ir/mod.rs) | 图元、画框、字体、图层分界、命名位置和顶层绑定 | 需要查询锚点、图层或数值的宿主 |
-| [Drawing](../crates/helixlang-ir/src/drawing.rs) | 借用的图元切片与字体，按值取得的画框 | 写出端 |
+| [Drawing](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/drawing.rs) | 借用的图元切片与字体，按值取得的画框 | 写出端 |
 
 `compile` 只返回 `Figure`，调用方仍可用 `Figure::number` 查询绑定。
 把绑定移到 `Execution` 的试验使十个测试目标出现 68 处编译错误。
@@ -215,7 +216,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 锯齿、阴影和虚线延展的参数由[编译器](../crates/helixlang-engine/src/compile/style/ink.rs)用 `Effects` 保存。
 `Style` 只保留绘制与量算需要的属性。
 
-[箭头栈](../crates/helixlang-ir/src/tips.rs)按端分配，克隆时共享，修改时分离。
+[箭头栈](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/tips.rs)按端分配，克隆时共享，修改时分离。
 [箭头定位](../crates/helixlang-geometry/src/path/tips.rs)根据缩短后的路径和当前样式给出轮廓与用色。
 两端共用一次弧长采样。写出带淡出的图元时，蒙版和绘制共用当前图元的箭头轮廓。
 
@@ -225,7 +226,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 
 ### 基线与字盒
 
-[排版度量](../crates/helixlang-ir/src/layout.rs)负责量字、对齐基线和计算字盒边界。数学横盒、公式矩阵和 HXS 混排行用
+[排版度量](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/layout.rs)负责量字、对齐基线和计算字盒边界。数学横盒、公式矩阵和 HXS 混排行用
 `LineExtents` 分别取基线两侧的最大值。矩阵可以先给定行的最小上高和下深。
 公式内部保留双精度 em，混排行按单精度逻辑像素合并。前进宽度由各自的排版规则决定，
 例如负间距能缩短数学横盒，正文首尾的空白会推进横坐标而不生成图元。
@@ -233,17 +234,17 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 形状正文与混排片段用 `LineWidth` 逐段试排。
 同一字族和切面的文字按字体单位累计，等宽字按字符数计宽。换字面或遇到公式等字盒时，
 将前一段的宽度换成逻辑像素。这样在折点处得到的宽度与整段量字相同，试放下一个词时无需从行首重算。
-正文、`row` 和片段用 [`MeasuredRun`](../crates/helixlang-ir/src/layout/line.rs)
+正文、`row` 和片段用 [`MeasuredRun`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/layout/line.rs)
 把包含首尾空格的前进宽度和图元中可见文字的宽度分开。
 
-[表格布局](../crates/helixlang-ir/src/layout/table.rs)按实有单元格定位各列、行基线和横竖线。
+[表格布局](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/layout/table.rs)按实有单元格定位各列、行基线和横竖线。
 排版包分别量出数学阵列的字盒、文字表格中正文与行内公式的字盒，交给同一个 `Table`。
 两者都先量一遍各行，再按列宽放置。短行只存写出的格子，显式空格子仍占一列。
 两侧留白、行的最小上高与下深，以及线宽都由各自的调用方指定。
 
 `Measure` 把正文字体或公式字盒的度量放到图稿坐标中。编译器和图元定位共用这份计算，
 几何包保留 `bounds::Measure` 入口。公式和多段正文块从左端或右端平移半个盒宽求中心，居中锚点直接给出中心的横坐标。
-单个正文图元的横向中心取左右边界的平均值。[大坐标测试](../crates/helixlang-ir/tests/drawing.rs)核对两者的舍入差异。
+单个正文图元的横向中心取左右边界的平均值。[大坐标测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/tests/drawing.rs)核对两者的舍入差异。
 正文的中线先按字体单位求出再缩放，公式用已经换算到像素的上高和下深求中线。
 
 数学竖盒把字形和间隔逐段叠加，伸缩定界符再按数学轴居中。
@@ -270,7 +271,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 
 ### 正文与画框
 
-[正文定位](../crates/helixlang-ir/src/text.rs)从当前文字、字号和字体计算基线左端、旋转中心和字距。
+[正文定位](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/text.rs)从当前文字、字号和字体计算基线左端、旋转中心和字距。
 量字形墨迹或画轮廓时才按字符取位置。等宽字按序号定位，其他字族先在 em 中累加步进，
 避免在较长的文字段中反复累加像素舍入误差。
 
@@ -286,7 +287,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 `pdf/` 管页面资源、字体子集、路径和蒙版。启用 `png` 后，`raster/` 绘制像素层，
 `png.rs` 编码图像，`terminal.rs` 生成字符预览。根包另有[按数据分箱的终端图表](../src/render/terminal.rs)。
 
-[文字检查](../crates/helixlang-ir/src/drawing.rs)按[语言规范](HELIXLANG.md)限制绘图文字可用的字符。
+[文字检查](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/drawing.rs)按[语言规范](HELIXLANG.md)限制绘图文字可用的字符。
 编译器能在生成文字时报告源位置。各格式的转义和编码仍由写出端处理。
 
 根包把是否支持 PNG 传给编译包。请求散点局部栅格化时，编译器按源码位置检查像素预算，

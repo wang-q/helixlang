@@ -1,7 +1,7 @@
 use crate::types::Color;
 use crate::types::PathCommand;
-use helixlang_ir::font::math::FontId;
-use helixlang_ir::layout::table::VerticalRule;
+use helixdraw_ir::font::math::FontId;
+use helixdraw_ir::layout::table::VerticalRule;
 
 /// A TeX box: the fundamental unit of layout.
 ///

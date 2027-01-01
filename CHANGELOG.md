@@ -59,7 +59,7 @@
   and borrows formula paths. The owned `pixels(size)` API remains available.
 
 - Group [text and formula fonts](docs/ARCHITECTURE.md#字体资源与数学度量)
-  under `helixlang_ir::font`. Keep `math_font` as an alias and separate
+  under `helixdraw_ir::font`. Keep `math_font` as an alias and separate
   TeX layout constants and character metrics in `helixlang-math`.
 
 - Scan each scope once to plan [forward reference collection](docs/maintenance/README.md#前向引用快照).
@@ -129,9 +129,11 @@
   Share path and bounds calculations through `helixlang-geometry`.
   Existing figure writers keep their signatures.
 
-- Extract [drawing instructions and font resources](docs/ARCHITECTURE.md#工作区依赖)
-  into `helixlang-ir`. Math layout now builds without HelixExpr or the
-  figure geometry package. Existing figure and item paths remain available.
+- Use [drawing instructions and font resources](docs/ARCHITECTURE.md#工作区依赖)
+  from `helixdraw-ir` 0.1.0 in native and WASM builds. Keep `helixlang::ir`
+  and the existing figure APIs. Math layout builds without HelixExpr or
+  the figure geometry package. Include the drawing and text font licenses
+  in the CLI and skill archives.
 - Render SVG, PDF and PNG from the same [formula IR](docs/ARCHITECTURE.md#公式与化学式).
   Writers no longer parse TeX. `Item::Math.parts` now holds `MathLayout`.
   Use `parts.pixels(size)` to iterate pixel geometry. `MathPart::Rule` now

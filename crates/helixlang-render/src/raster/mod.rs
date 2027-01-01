@@ -1,7 +1,7 @@
 //! Shared pixel drawing for bitmap layers, vector exports and terminal previews.
 use super::{FADE_SOLID, ball_stops};
 use crate::{Font, geom, ir::*, tips, tips::Placed};
-use helixlang_ir::font as fonts;
+use helixdraw_ir::font as fonts;
 use tiny_skia::{self as sk, PathBuilder, Transform};
 
 mod effects;

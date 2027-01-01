@@ -10,7 +10,7 @@
 pub mod coordinates;
 pub mod meet;
 pub mod projection;
-pub use helixlang_ir::{ARROW_HEAD_HALF, head_len};
+pub use helixdraw_ir::{ARROW_HEAD_HALF, head_len};
 
 use crate::ir::{Item, P, Seg as IrSeg};
 

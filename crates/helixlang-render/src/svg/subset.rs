@@ -99,7 +99,7 @@ pub(super) fn subset(
 
 #[test]
 fn unicode_and_advances_round_trip() {
-    use helixlang_ir::font as fonts;
+    use helixdraw_ir::font as fonts;
     let font = crate::Font::builtin();
     let bytes = fonts::outline_bytes(crate::Face::Ui, font, crate::Cut::Plain);
     let source = Face::parse(bytes, 0).unwrap();
