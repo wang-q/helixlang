@@ -15,7 +15,7 @@
 图元位置和次序见[几何回归测试](../../crates/helixlang-engine/tests/program_values/audit_regressions.rs)，
 渐变、透明度、裁切和文字范围另做[跨格式像素检查](#跨格式像素检查)。
 
-[位图测试](../../tests/writers/raster_output.rs)另查翻转、插值和裁切。
+[位图测试](../../tests/writers/raster_output.rs)核对图稿里的标签位于位图上方，并比较 `Figure` 与 `Drawing` 两种入口的输出。翻转、插值和裁剪见 HelixDraw 的 `helixdraw-render/tests/png.rs`。
 `svg::to_print_svg_with_subsets` 同时嵌入 PNG 和文字所需字形。Firefox 实测两种采样下的 Heatmap 标签均可选中，宽度与完整嵌入字体相差不到 0.00001 像素。Poppler 检查两份 PDF，原图均保留 2 列 1 行，插值标志分别为 yes 和 no。
 
 ### SVG 整图替代文字
