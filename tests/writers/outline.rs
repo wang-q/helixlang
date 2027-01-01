@@ -6,7 +6,7 @@ use helixlang::{
 const OUTLINE: SvgOptions = SvgOptions { outline_text: true };
 
 #[test]
-fn default_and_math_output_stay_unchanged() {
+fn a_tree_can_be_outlined_without_changing_its_default_export() {
     let fig = compile(include_str!("../../figures/tree.hxs")).unwrap();
     assert_eq!(
         svg::to_svg(&fig),

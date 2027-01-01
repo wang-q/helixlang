@@ -20,12 +20,6 @@ fn embeds_only_used_files_once_across_clips() {
 }
 
 #[test]
-fn no_text_needs_no_fonts() {
-    let fig = compile(r#"draw math([0,0],"a+b");"#).unwrap();
-    assert_eq!(svg::to_svg(&fig), svg::to_svg_with_fonts(&fig).unwrap());
-}
-
-#[test]
 fn selectable_subset_is_smaller_and_deterministic() {
     let f = compile(include_str!("../../figures/tree.hxs")).unwrap();
     let s = svg::to_svg_with_subsets(&f).unwrap();

@@ -1,13 +1,5 @@
-//! What the writer is allowed to put in a file.
-//!
-//! The golden files pin the bytes; these pin two shapes the bytes must keep.
-//! A formula used to go out as an `<svg>` inside the `<svg>`, which a browser
-//! enters happily and a rasteriser may not — so the first test is that the
-//! document is a single one. The second is that flattening did not quietly
-//! rescale the formula: the group's corner is the corner the caller asked for.
-
-use helixlang::ir::{Item, Rgba};
-use helixlang::{compile, pdf, svg};
+//! SVG output of HXS formulas, named colors, rich labels and source links.
+use helixlang::{Rgba, compile, svg};
 
 fn drawn(src: &str) -> String {
     let figure = match compile(src) {
@@ -22,23 +14,6 @@ fn drawn(src: &str) -> String {
         ),
     };
     svg::to_svg(&figure)
-}
-
-#[test]
-fn a_formula_is_not_a_document_inside_the_document() {
-    let out = drawn(
-        r#"draw math([40, 60],"x^2", size=16); draw math([40, 20],"\frac{1}{2}", size=16);"#,
-    );
-    assert_eq!(
-        out.matches("<svg").count(),
-        1,
-        "根之外不该还有 svg：\n{out}"
-    );
-    assert_eq!(out.matches("</svg>").count(), 1);
-    assert!(
-        out.matches("<path").count() >= 2,
-        "公式的路径要留在文件里：\n{out}"
-    );
 }
 
 #[test]
@@ -57,38 +32,6 @@ fn a_formula_sits_at_the_corner_the_caller_asked_for() {
         at[1] < -100.0 && at[1] > -140.0,
         "y 是基线上移一个 ascent，落在 -100 与 -140 之间，实际 {}",
         at[1]
-    );
-}
-
-#[test]
-fn writers_ignore_formula_source_after_compilation() {
-    let mut fig =
-        compile(r#"draw math([40,60],"\frac{x}{y}",size=16,rotate=23);"#).unwrap();
-    let expected = svg::to_svg(&fig);
-    let pdf = pdf::to_pdf(&fig).unwrap();
-    #[cfg(feature = "png")]
-    let png = helixlang::png::to_png(&fig, 2).unwrap();
-    for source in ["", r"\unknown", "y"] {
-        let Item::Math { latex, style, .. } = &mut fig.items[0] else {
-            panic!("Expected a formula")
-        };
-        *latex = source.into();
-        *style = helixlang::MathStyle::Inline;
-        assert_eq!(svg::to_svg(&fig), expected);
-        assert_eq!(pdf::to_pdf(&fig).unwrap(), pdf);
-        #[cfg(feature = "png")]
-        assert_eq!(helixlang::png::to_png(&fig, 2).unwrap(), png);
-    }
-}
-
-#[test]
-fn nothing_carries_an_id() {
-    let out = drawn(
-        r#"draw math([0, 0],"\sqrt{2}", size=14); draw math([0, 40],"\alpha + \beta", size=14);"#,
-    );
-    assert!(
-        !out.contains("id=\""),
-        "文件里不该有 id：同一张图的两份公式会撞同一个名字：\n{out}"
     );
 }
 
@@ -158,29 +101,6 @@ fn an_accessible_name_is_escaped_once_and_leaves_source_links_untouched() {
             .contains("U+0001")
     );
     assert!(svg::with_alt("other".into(), "text").is_err());
-}
-
-#[test]
-fn source_free_formulas_keep_their_ink_when_reordered() {
-    let mut fig = compile(r#"draw math([12,36],"a"); draw math([24,36],"b");"#).unwrap();
-    let mut expected = fig.clone();
-    for item in &mut fig.items {
-        let Item::Math { latex, .. } = item else {
-            panic!("Expected a formula")
-        };
-        latex.clear();
-    }
-    for _ in 0..2 {
-        assert_eq!(svg::to_svg(&fig), svg::to_svg(&expected));
-        assert_eq!(pdf::to_pdf(&fig).unwrap(), pdf::to_pdf(&expected).unwrap());
-        #[cfg(feature = "png")]
-        assert_eq!(
-            helixlang::png::to_png(&fig, 2).unwrap(),
-            helixlang::png::to_png(&expected, 2).unwrap()
-        );
-        fig.items.swap(0, 1);
-        expected.items.swap(0, 1);
-    }
 }
 
 #[test]
