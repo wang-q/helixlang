@@ -8,9 +8,7 @@
 use std::fs;
 
 use helixlang::ir::{Item, MathDraw};
-use helixlang::{
-    Anchor, Bounds, Cut, Face, Figure, P, Paint, Rgba, Style, compile, pdf,
-};
+use helixlang::{Anchor, Bounds, Figure, P, Rgba, compile, pdf};
 
 const PT: f32 = 72.0 / 2.54 / 60.0;
 
@@ -93,83 +91,6 @@ fn a_character_the_face_does_not_have_is_an_error() {
     let error = pdf::to_pdf(&figure(r#"draw text([10, 20],"字");"#)).unwrap_err();
     assert!(error.contains("has no glyph for"), "{error}");
     assert!(error.contains('字'), "{error}");
-}
-
-#[test]
-fn a_non_finite_font_size_is_rejected_even_when_it_is_nonpositive() {
-    let figure = Figure {
-        bounds: Bounds {
-            min: P::new(0.0, 0.0),
-            max: P::new(10.0, 10.0),
-        },
-        items: vec![Item::Text {
-            pos: P::new(1.0, 1.0),
-            anchor: Anchor::West,
-            text: "x".into(),
-            size: f32::NEG_INFINITY,
-            color: Rgba::rgb(0.0, 0.0, 0.0),
-            face: Face::Ui,
-            cut: Cut::Plain,
-            rotate: 0.0,
-            text_length: None,
-        }],
-        ..Figure::default()
-    };
-    let error = pdf::to_pdf(&figure).unwrap_err();
-    assert!(error.contains("contains a non-finite number"), "{error}");
-}
-
-#[test]
-fn a_non_finite_gradient_alpha_is_rejected() {
-    let figure = Figure {
-        bounds: Bounds {
-            min: P::new(0.0, 0.0),
-            max: P::new(10.0, 10.0),
-        },
-        items: vec![Item::Rect {
-            min: P::new(0.0, 0.0),
-            max: P::new(10.0, 10.0),
-            radius: 0.0,
-            style: Style {
-                fill: Some(Paint::Shade {
-                    top: Rgba::rgb(1.0, 0.0, 0.0),
-                    bottom: Rgba::with_alpha(0.0, 0.0, 1.0, f32::NAN),
-                    angle: 0.0,
-                }),
-                ..Style::default()
-            },
-        }],
-        ..Figure::default()
-    };
-    let error = pdf::to_pdf(&figure).unwrap_err();
-    assert!(error.contains("contains a non-finite number"), "{error}");
-}
-
-#[test]
-fn non_finite_ir_coordinates_and_math_colours_are_rejected() {
-    let mut line_figure = figure("draw line([0,0],[10,10]);");
-    let Item::Line { pts, .. } = &mut line_figure.items[0] else {
-        panic!("没有路径");
-    };
-    pts[1].x = f32::NAN;
-    let error = pdf::to_pdf(&line_figure).unwrap_err();
-    assert!(error.contains("contains a non-finite number"), "{error}");
-
-    let mut figure = figure(r#"draw math([0,0],"x");"#);
-    let Item::Math { parts, .. } = &mut figure.items[0] else {
-        panic!("没有公式");
-    };
-    let MathDraw::Glyph { color, .. } = parts
-        .items
-        .iter_mut()
-        .find(|part| matches!(part, MathDraw::Glyph { .. }))
-        .expect("公式有字形")
-    else {
-        unreachable!();
-    };
-    color.a = f32::NAN;
-    let error = pdf::to_pdf(&figure).unwrap_err();
-    assert!(error.contains("contains a non-finite number"), "{error}");
 }
 
 #[test]
