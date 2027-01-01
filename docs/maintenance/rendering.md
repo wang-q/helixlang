@@ -25,7 +25,7 @@
 
 1. 从 SVG 根元素读 `aria-label`，解码后的文字和换行应与输入相同。HTML 的标题仍是图稿路径。转成轮廓后没有 `<text>` 元素，说明仍在。
 2. 在 Chromium 的无障碍树中查看整图。用 `Accessibility.getFullAXTree` 时，只统计未被忽略且角色为 `image` 的节点。八种组合各有一个。分别把名称与输入中的连续空白合为一个空格后，两者相同。
-3. 运行 `cargo test --locked --test svg --test cli`。[SVG 测试](../../tests/svg.rs)核对转义、重复添加和图元来源。[命令行测试](../../tests/cli.rs)检查省略说明时的输出字节，传入非法字符或选错格式时保留原文件。
+3. 运行 `cargo test --locked --test svg --test cli`。[SVG 测试](../../tests/svg.rs)核对图表加说明前后的图元来源。HelixDraw 的 `helixdraw-render/tests/svg.rs` 核对替代文字转义、非法码位和重复添加。[命令行测试](../../tests/cli.rs)检查省略说明时的输出字节，传入非法字符或选错格式时保留原文件。
 
 ### PDF 写出核对
 
