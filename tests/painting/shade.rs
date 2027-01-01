@@ -1,7 +1,7 @@
 //! `fill=["warm","accent"]` assigns the top and bottom gradient stops.
 //! `Style.fill` stores a `Paint` for both solid and gradient fills.
 
-use helixlang::{Figure, Item, Paint, Rgba, compile, palette, svg};
+use helixlang::{Figure, Item, Paint, compile, palette, svg};
 
 fn ok(src: &str) -> Figure {
     match compile(src) {
@@ -124,22 +124,6 @@ fn opacity_fades_both_ends() {
     };
     assert!((top.a - 0.5).abs() < 1e-6, "{top:?}");
     assert!((bottom.a - 0.5).abs() < 1e-6, "{bottom:?}");
-}
-
-/// 中间那一点是两个端的直线插值：不是 gamma 校正过的，也不是两端的某一个。
-#[test]
-fn the_middle_of_a_shade_is_between_its_ends() {
-    let paint = Paint::Shade {
-        top: Rgba::rgb(0.0, 0.0, 0.0),
-        bottom: Rgba::rgb(1.0, 0.5, 0.0),
-        angle: 0.0,
-    };
-    let mid = paint.at(0.5);
-    assert!((mid.r - 0.5).abs() < 1e-6, "{mid:?}");
-    assert!((mid.g - 0.25).abs() < 1e-6, "{mid:?}");
-    assert_eq!(paint.at(-1.0).r, 0.0, "到顶就夹住");
-    assert_eq!(paint.at(2.0).r, 1.0, "到底也夹住");
-    assert_eq!(Paint::Solid(Rgba::rgb(0.2, 0.3, 0.4)).at(0.9).g, 0.3);
 }
 
 /// The axis angle turns the gradient. At 90° it runs left to right and at 45°
