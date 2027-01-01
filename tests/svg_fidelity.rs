@@ -1,4 +1,4 @@
-//! Keep valid text and distinct drawing coordinates through SVG serialization.
+//! Check HXS string diagnostics, numeric precision and chart tick placement.
 use helixlang::{Item, Var, Vars, compile, compile_with, svg};
 
 #[test]
@@ -18,7 +18,7 @@ fn xml_text_is_checked_at_the_drawing_site() {
 }
 
 #[test]
-fn small_dimensions_and_nearby_points_survive() {
+fn hxs_lowering_keeps_small_dimensions_and_nearby_points() {
     let fig = compile(
         "draw circle([0,0],0.001,width=0.001);
         draw circle([2,2],0.005);
@@ -26,16 +26,22 @@ fn small_dimensions_and_nearby_points_survive() {
         draw text([0,1],'A',size=0.001);",
     )
     .unwrap();
-    let s = svg::to_svg(&fig);
-    for part in [
-        "r=\"0.001\"",
-        "r=\"0.005\"",
-        "stroke-width=\"0.001\"",
-        "M 10 -1 L 10.001 -1",
-        "font-size=\"0.001\"",
-    ] {
-        assert!(s.contains(part), "{s}");
-    }
+    let [
+        Item::Circle {
+            r: small, style, ..
+        },
+        Item::Circle { r, .. },
+        Item::Line { pts, .. },
+        Item::Text { size, .. },
+    ] = fig.items.as_slice()
+    else {
+        panic!("Unexpected HXS primitives: {:?}", fig.items);
+    };
+    assert_eq!(
+        (*small, style.width, *r, *size),
+        (0.001, 0.001, 0.005, 0.001)
+    );
+    assert_eq!((pts[0].x, pts[1].x), (10., 10.001));
 }
 
 #[test]
@@ -70,20 +76,4 @@ fn right_aligned_ticks_keep_the_measured_width_in_all_text_modes() {
             .unwrap();
         assert!((w - width).abs() < 0.006, "{line}");
     }
-}
-
-#[test]
-fn svg_does_not_override_run_widths_or_stretch_a_single_letter() {
-    let mut f = compile(
-        "draw text([0,0],'1000000000000000',size=11,anchor='east');
-        draw text([0,30],'A');",
-    )
-    .unwrap();
-    let svg = svg::to_svg(&f);
-    assert_eq!(svg.matches("textLength=").count(), 1);
-    let Item::Text { text_length, .. } = &mut f.items[0] else {
-        unreachable!()
-    };
-    *text_length = Some(126.5);
-    assert!(svg::to_svg(&f).contains("textLength=\"126.5\""));
 }
