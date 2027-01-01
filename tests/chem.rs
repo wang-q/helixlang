@@ -408,7 +408,7 @@ fn an_inline_binding_can_be_reused_by_the_host_without_parser_state() {
     .unwrap();
     run.figure.bindings.clear();
     assert_eq!(
-        helixlang_render::svg::to_svg(run.figure.drawing()),
+        helixdraw_render::svg::to_svg(run.figure.drawing()),
         svg::to_svg(&expected)
     );
 }

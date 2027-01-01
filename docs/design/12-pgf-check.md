@@ -124,7 +124,7 @@
 | `remember picture` 与 `current page` | `pgfmanual-en-tikz-shapes.tex:2846-2993`；`pgfmanual.pdf` 第 259–261 页 | 前两例标着 `code only`；连箭头那张自己说"尺寸为零，箭头画在范围之外"，两个端点就是正文里的 `n1` / `n2`；第四例的一端也在正文里；`current page` 三例钉在页角与页心。八张都依赖页与正文的排版，判过不做 |
 | 排版与量盒的次序 | `tikz.code.tex:1132`、`:3888`；`ref/cetz-0.5.3/src/canvas.typ:198`、`src/draw/shapes.typ:1082` | TikZ 的 `text width` 只记下宽度，断行交给 `minipage`，盒子由 TeX 排出来；CeTZ 用 `std.measure` 量 Typst 排完的内容。两边都是先排版、再量盒，这里先量字、再撑盒 |
 | 回头路上的字 | `basiclayer/pgfcoretransformations.code.tex:481-487`、`frontendlayer/tikz/tikz.code.tex:1097`、`pgfmanual-en-tikz-shapes.tex:2008-2040` | `\pgftransformlineattime` 在 `sloped` 之后判 `\ifdim\pgf@xc<0pt`：为负就把切向两个分量都取反，`allow upside down` 关掉这一下；手册说默认 "text is never upside down"，两条线的例子（`:2016-2021`）靠它 |
-| 公式扁平化 | `crates/helixlang-render/src/svg/formula.rs` 的 `fragment()` | 由双精度绘制列表换算视口宽高，保留六位小数后转成 `f32` |
+| 公式扁平化 | [`formula_fragment()`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/svg/formula.rs) | 由双精度绘制列表换算视口宽高，保留六位小数后转成 `f32` |
 | 公式片段 | `tests/golden/*.svg` | 标签只有 `path`、`rect`，无 `id` / `<defs>` / `<style>` |
 | 字盒的高与深 | `pgfmanual-en-tikz-shapes.tex:1143-1165` | `text height` / `text depth` 换掉的是**字盒**（TeX 排出来的那个盒子）的高与深，形状再按新盒子加 `inner sep`；手册自己说"除特殊情况外推荐 `minimum size`"，两者的差别就是字坐在哪——`text height` 让字坐在盒子的下沿，`minimum height` 让字在框里居中 |
 | `label` 的选项表 | `pgfmanual-en-tikz-shapes.tex:2170`、`:2309` | 值是 `[选项]角:字`，花括号只在括号里有逗号时才要；标注是又一个 node，选项是 node 的选项，`below` 在它身上就是 `anchor=north`（`:2238`），`every label` 的默认是 `draw=none,fill=none`（`:2297`） |

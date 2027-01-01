@@ -311,6 +311,18 @@ fn category_ticks_follow_bars() {
 }
 
 #[test]
+fn publication_paper_preserves_terminal_line_junctions() {
+    let src = r#"import("plot.hxs") as @plot;
+        @plot:theme:paper(200,100,14) as @t;
+        page @t:page;
+        draw @t:background;
+        draw line([20,50],[180,50]);
+        draw line([100,10],[100,90]);"#;
+    let output = render(&compile(src).unwrap(), &Options::default()).unwrap();
+    assert!(output.contains('┼'));
+}
+
+#[test]
 fn publication_paper_leaves_space_between_terminal_marks() {
     let src = r##"import("plot.hxs") as @plot;
         @plot:theme:paper(420,260,14) as @t;
@@ -325,7 +337,7 @@ fn publication_paper_leaves_space_between_terminal_marks() {
     assert!(s.contains("Days"));
     assert_eq!(
         s,
-        helixlang_render::terminal::render(fig.drawing(), &opt).unwrap()
+        helixdraw_render::terminal::render(fig.drawing(), &opt).unwrap()
     );
     assert_eq!(
         s,

@@ -78,7 +78,7 @@
 [公式列表](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/formula.rs)保留双精度 em 坐标，最后按字号换算。
 核对时比较完整输出，单看字盒宽高查不出内部字形的偏移。
 
-[复合路径测试](../../crates/helixlang-render/tests/formula.rs)还检查孔洞、旋转和相邻图元的绘制状态。
+[复合路径测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/tests/formula.rs)还检查孔洞、旋转和相邻图元的绘制状态。
 比较 SVG、PDF 与原生 PNG 时，分别取孔内、叠色处和线端的像素。
 合并同一轮廓的子路径曾改变 33 组化学式中 20 组反应箭头的 SVG 摘要。
 按移笔指令拆开后，子路径次序、坐标和绘制属性相同，原生 PNG 也逐字节相同。

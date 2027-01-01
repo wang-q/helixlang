@@ -1,6 +1,6 @@
 //! Check figure adapters against the independent drawing writers.
+use helixdraw_render as render;
 use helixlang::{Drawing, Font, P, Place, compile, compile_with_source_map, pdf, svg};
-use helixlang_render as render;
 
 #[test]
 fn compiled_metadata_does_not_change_the_page() {
@@ -73,6 +73,25 @@ fn raster_layers_and_terminal_use_the_supplied_frame() {
     let preview = terminal::render(&fig, &opt).unwrap();
     assert!(!preview.trim().is_empty());
     assert_eq!(preview, render::terminal::render(view, &opt).unwrap());
+}
+
+#[test]
+fn an_invalid_label_edit_is_reported_with_and_without_source_links() {
+    let mapped = compile_with_source_map(
+        r#"draw text([10,10],"A");"#,
+        &Default::default(),
+        Font::builtin(),
+    )
+    .unwrap();
+    let mut fig = mapped.figure().clone();
+    let helixlang::ir::Item::Text { text_length, .. } = &mut fig.items[0] else {
+        panic!("expected a text label")
+    };
+    *text_length = Some(f32::NAN);
+    assert!(svg::to_svg_with_options(&fig, Default::default()).is_err());
+    assert!(svg::to_svg_with_source_map(&fig, mapped.origins()).is_err());
+    #[cfg(feature = "png")]
+    assert!(helixlang::terminal::render(&fig, &Default::default()).is_err());
 }
 
 #[test]

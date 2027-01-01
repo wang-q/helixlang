@@ -11,9 +11,10 @@ class NoticeTests(unittest.TestCase):
         ir = registry_source(graph, "helixdraw-ir")
         geometry = registry_source(graph, "helixdraw-geometry")
         typeset = registry_source(graph, "helixdraw-typeset")
+        render = registry_source(graph, "helixdraw-render")
         fonts = ir / "assets/fonts"
         licenses = [geometry / "LICENSE"]
-        for package in (ir, typeset):
+        for package in (ir, typeset, render):
             for name in ("LICENSE", "NOTICE", "LICENSE-KaTeX", "LICENSE-RaTeX"):
                 licenses.append(package / name)
         licenses.extend(fonts.glob("OFL-*.txt"))

@@ -1,6 +1,6 @@
 //! PDF output for compiled figures.
 use crate::Figure;
-use helixlang_render::pdf;
+use helixdraw_render::pdf;
 pub use pdf::PdfMetadata;
 
 /// A borrowed page with an optional whole-figure description.

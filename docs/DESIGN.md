@@ -406,7 +406,7 @@ HXS 先根据图稿是否给过颜色、样式或文字选项决定是否补[默
 
 箭头能伸出裁短后的描边，关闭描边时还可以[只画箭头](spec/arrows.md#只画箭头)。
 [`arrow_bounds`](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/bounds.rs) 和写出端共用 [`tips::arrowheads`](ARCHITECTURE.md#路径和箭头)，按绘制顺序取得轮廓、填色和描边。
-自动画框与 [PDF 渐变](../crates/helixlang-render/src/pdf/path.rs)共用[路径极值](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/geom/mod.rs)。
+自动画框与 [PDF 渐变](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/pdf/path.rs)共用[路径极值](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/geom/mod.rs)。
 三次段按横纵坐标分别求极值，做法与 CeTZ 的 `cubic-extrema` 相同。取一维的四个控制点坐标，
 令相邻差为 `u,v,w`。导数除以 3 得 `(u−2v+w)t² + 2(v−u)t + u`。除两个端点外，还要取
 两个坐标的导数在 `(0,1)` 内的每个实根，代回曲线。固定间隔采样可能错过最高点，误差随图形放大。
@@ -437,7 +437,7 @@ HXS 的[图层和深度](spec/painting.md#图层内的次序)只影响绘制次�
 避免换一支箭头就改变整条路径的虚线节距。
 
 TikZ 的[斜接上限](spec/painting.md#端头与折角)默认为 10，SVG 默认为 4。
-[SVG 写出端](../crates/helixlang-render/src/svg/mod.rs)明确写入 `stroke-miterlimit`，避免把较尖的折角削平。
+[SVG 写出端](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/svg/mod.rs)明确写入 `stroke-miterlimit`，避免把较尖的折角削平。
 
 [图案单元](spec/painting.md#图案单元)以画布原点对齐。两个形状分开填充时，交界处仍可接上同一排砖。
 [渐变](spec/painting.md#渐变)和[淡出](spec/painting.md#淡出)用各自的边界框，
@@ -717,7 +717,7 @@ D(t) = d₀(1−t)³ + 3d₁(1−t)²t + 3d₂(1−t)t² + d₃t³
 虚线按截去的弧长分别计算相位，分段绘制。半透明虚线的各段共用一个[透明度组](../crates/helixlang-engine/src/compile/emit/groups.rs)，
 避免重合处颜色变深。交点和虚线的核对见[局部放大](maintenance/data-graphics.md#局部放大的交点)。
 
-独立散点保留整批中心和原行序。[写出时](../crates/helixlang-render/src/lib.rs)把各层裁切范围的外接矩形取交集，按标记的外沿排除不可能着色的点。
+独立散点保留整批中心和原行序。[写出时](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/lib.rs)把各层裁切范围的外接矩形取交集，按标记的外沿排除不可能着色的点。
 旋转后的外接矩形可能多保留一些点，最后仍按原轮廓裁切。若只看圆心，[画框边缘](maintenance/large-data-graphics.md#百万行局部放大)会少一部分笔画。
 
 ### 组图中的范围和排版
@@ -903,7 +903,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 
 [`svg` 构造函数](spec/paths.md#从-svg-取一条路径)沿用 TikZ 的引号写法。解析器在 `crates/helixlang-syntax/src/syntax/parse/svg_path.rs` 中把相对位置和反射控制点换成绝对坐标。二次段按 CeTZ `src/bezier.typ:180` 升为三次。椭圆弧按 PGF `pgfcorepathconstruct.code.tex:460` 的端点算法求圆心，在单位圆上调用 `geom::arc_cubics`，再缩放、旋转到椭圆。编译器翻转纵坐标后交给 `paths` 的样式与区域处理。三个写出端共用原来的 `Item::Path`。
 
-[原生 PDF 写出端](../crates/helixlang-render/src/pdf/mod.rs)直接读 `Drawing`。`pdf-writer` 负责对象、内容流和交叉引用表。
+[原生 PDF 写出端](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/pdf/mod.rs)直接读 `Drawing`。`pdf-writer` 负责对象、内容流和交叉引用表。
 各格式共用布局、取点和裁短的结果。写出复合路径时保留各子路径的起点。
 若直接使用测量弧长的折线，两个独立子路径之间就会多出一条直线。页面、文字和路径的对应关系见[PDF 写出](spec/rendering.md#pdf-写出)。
 
@@ -917,7 +917,7 @@ Rust 的 `Library::register_pic` 接收图块正文，`register_coordinate` 接�
 PDF 的平铺图案在默认用户空间中定位，要把页面变换写入图案矩阵，否则间隔 6.326 个逻辑像素的圆点
 会按 6.326 点排列。设置[软蒙版](spec/rendering.md#pdf-透明度与位图)时页面变换已经生效，
 再乘一次会使蒙版偏移。对应的坐标系见 [ISO 32000-2 §11.6.5.1](https://ia601607.us.archive.org/2/items/iso-32000-2-2020-sponsored/ISO_32000-2-2020_sponsored.pdf#71#163#71)
-与[图案和蒙版的写出](../crates/helixlang-render/src/pdf/paint.rs)。
+与[图案和蒙版的写出](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/pdf/paint.rs)。
 
 同一图形状态只能有一张软蒙版。填充和整个图元都需要渐隐时，先在隔离的 RGB 透明组内绘制带蒙版的填充，
 调用该组时再应用整项的蒙版。两层不透明度相乘。退出组后恢复图形状态，同时清除不透明度和蒙版缓存，
@@ -928,7 +928,7 @@ PDF 的平铺图案在默认用户空间中定位，要把页面变换写入图�
 
 ### PNG 与混合输出
 
-[光栅化模块](../crates/helixlang-render/src/raster/mod.rs)把 `Drawing` 的图元直接画到 tiny-skia 的透明画布。
+[光栅化模块](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/raster/mod.rs)把 `Drawing` 的图元直接画到 tiny-skia 的透明画布。
 图案按逻辑坐标平铺，球面着色和阴影与 SVG、PDF 共用色标。渐隐蒙版作用于整个图元，
 填充、描边和箭头一起淡出。渐隐和独立透明组需要额外的像素缓冲区。
 已有 SVG 可以交给 resvg，教程预览用 `tools/svg2png.py` 调用浏览器。
@@ -943,13 +943,13 @@ SVG 内嵌 Base64 PNG，PDF 写 RGB 图像，按需附上[灰度软蒙版](spec/
 有裁切时，先把每个标记的外接矩形与裁切范围求交，再合并剩余的矩形。
 若先合并，远在视窗左下方和右上方的两个点就会让位图占满整个视窗。
 
-Rust 调用方可以把同一批标记放进另一个裁切组。[写出端](../crates/helixlang-render/src/raster/scatter.rs)按当前裁切范围重新量取画布，
+Rust 调用方可以把同一批标记放进另一个裁切组。[写出端](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/raster/scatter.rs)按当前裁切范围重新量取画布，
 一次绘制一批，无需重新求值图稿。外接矩形只限制分配范围，实际裁切路径与组透明度仍由外层应用一次。
 PNG 与终端继续读取原始标记。
 
 ### 终端字符绘图
 
-[预览器](../crates/helixlang-render/src/terminal.rs)沿用已有图稿的布局。水平、垂直线段在每格记录四个方向的连接，
+[预览器](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/terminal.rs)沿用已有图稿的布局。水平、垂直线段在每格记录四个方向的连接，
 遇到分叉时再选线框字符。点阵模式复用 PNG 的绘制过程，先合成几何图元，再按每格八个点的透明度选字符。
 与画框重合的首个纯白或默认底色矩形满足[整页背景条件](spec/output.md#终端预览)时不填点阵。文字单独按显示宽度占格，纵轴题名沿阅读方向每行排一个正立字符。
 [终端测试](../tests/terminal.rs)用 `((A,B),(C,D));` 核对叶名和分叉，也检查主题底色和坐标轴题名。

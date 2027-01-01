@@ -1,6 +1,6 @@
 //! Compare the PDF adapters with borrowed pages in the same order.
+use helixdraw_render::pdf as writer;
 use helixlang::{Font, Vars, compile, compile_with_font, pdf::*};
-use helixlang_render::pdf as writer;
 
 #[test]
 fn page_order_frames_fonts_and_descriptions_survive_the_adapter() {

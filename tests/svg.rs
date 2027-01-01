@@ -48,6 +48,17 @@ fn a_dot_is_written_in_the_colour_it_was_given() {
 }
 
 #[test]
+fn small_dash_phases_keep_their_sign() {
+    for phase in ["0.003", "-0.003"] {
+        let out = drawn(&format!("draw line([0,0],[10,0],dash=[[1,2],{phase}]);"));
+        assert!(
+            out.contains(&format!(r#"stroke-dashoffset="{phase}""#)),
+            "{out}"
+        );
+    }
+}
+
+#[test]
 fn text_preserves_measured_edge_and_repeated_spaces() {
     for source in [
         r#"draw text([0,0],"  a b  ", anchor='base_east');"#,

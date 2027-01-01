@@ -1,6 +1,6 @@
 //! PNG output for compiled figures.
 use crate::Figure;
-use helixlang_render::png;
+use helixdraw_render::png;
 pub use png::{Layer, Raster};
 
 /// Render a region for reuse in vector documents.

@@ -21,18 +21,19 @@ def check_contents(packages, ir):
     license_text = (ROOT / "LICENSE").read_bytes()
     drawing = locked_drawing_packages(ROOT)
     ir_and_geometry = [p for p in drawing if p["name"] in ("helixdraw-ir", "helixdraw-geometry")]
+    expected = {
+        "helixlang": drawing,
+        "helixlang-engine": [p for p in drawing if p["name"] != "helixdraw-render"],
+        "helixlang-figure": ir_and_geometry,
+        "helixlang-syntax": ir_and_geometry,
+    }
     for name, path in packages.items():
         if (path / "LICENSE").read_bytes() != license_text:
             raise SystemExit(f"Incorrect license in {name}")
-        expected = drawing if name in ("helixlang", "helixlang-engine") else ir_and_geometry
-        if locked_drawing_packages(path) != expected:
+        if locked_drawing_packages(path) != expected[name]:
             raise SystemExit(f"Unexpected HelixDraw lock entries in {name}")
         if (path / "assets/fonts").is_dir() or any(path.rglob("*.ttf")):
             raise SystemExit(f"Unexpected copy of fonts in {name}")
-    render = ROOT / "crates/helixlang-render"
-    for file in ["LICENSE-KaTeX", "LICENSE-RaTeX", "NOTICE"]:
-        if (packages["helixlang-render"] / file).read_bytes() != (render / file).read_bytes():
-            raise SystemExit(f"Incorrect {file} in helixlang-render")
     assets = Path("src/tex/compat/package/assets")
     bundled = packages["helixlang-syntax"] / assets
     original = ROOT / "crates/helixlang-syntax" / assets

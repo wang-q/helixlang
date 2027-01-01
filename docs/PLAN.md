@@ -5,30 +5,12 @@
 
 ## 接入 HelixDraw
 
-HelixDraw 从 HelixLang `ba2885de` 提取了四个包。HelixLang 按[依赖关系](ARCHITECTURE.md#工作区依赖)
-逐个接入 crates.io 上的子包，每次替换一个工作区成员。已接入 [HelixDraw 0.1.0](maintenance/README.md#更新-helixdraw)
-的图元、几何和排版包。`helixlang::ir`、`helixlang::geom`、`helixlang::tips` 和 `helixlang::math` 的公开路径不变。
+从 HelixLang `ba2885de` 提取的四个包已全部接入。原生和 WASM 共用 crates.io 上的
+[HelixDraw 0.1.0](maintenance/README.md#更新-helixdraw)，覆盖图元、几何、排版和写出。
+[工作区](ARCHITECTURE.md#工作区依赖)保留根包、图稿、语法和编译四个包，根包的 Rust 调用路径不变。
 
-HXS 语法、表达式求值、图稿编译和来源位置留在 HelixLang。
-从 HelixTeX 的解析结果到排版节点的转换仍在 `helixlang-engine/src/math/` 的
-[`tex.rs`](../crates/helixlang-engine/src/math/tex.rs) 和 [`fragment.rs`](../crates/helixlang-engine/src/math/fragment.rs)。
-
-单独检查图元、几何、排版和写出端的测试已迁入 HelixDraw。
-需要 HXS、HelixTeX 原文、`Figure` 或命令行的检查留在[宿主测试](maintenance/README.md#按能力查测试)。
-
-- [x] 图元。原生和 WASM 锁定同一份 `helixdraw-ir`。从锁定的包读取字体和许可，正文子集的生成脚本随字体在 HelixDraw 维护。
-- [x] 几何。原生和 WASM 共用 `helixdraw-geometry` 的路径、箭头和图元边界算法。
-  技能包的[配色表](../skills/helixlang/references/palette.md)从锁定的包生成，逐色核对 SVG 填色。
-- [x] 排版。`helixlang-engine` 将解析结果交给 `helixdraw-typeset`。原生和 WASM 共用正文、公式、列表和表格的排版。
-  [编译包测试](../crates/helixlang-engine/src/math/tests.rs)核对运算符两侧的显式间距，[片段测试](../tests/writers/fragments.rs)核对字盒和基线。
-- [ ] 写出。用 `helixdraw-render` 替换 `helixlang-render`，核对 `png` 特性、各格式的写出接口和分发许可。
-
-每步先比较提取以来两边的修复和测试。切换后更新原生和 WASM 的 `Cargo.lock`，
-移除对应的本地实现与 `release.toml` 中的版本替换规则。用[特性检查](../tools/check_features.py)核对依赖来源和分层。
-
-在没有相邻仓库的目录做[完整核对](maintenance/README.md#完整核对)和[解包检查](maintenance/README.md#发布前核对)。
-用 WASM 重绘手册插图并核对[金样](../tests/golden/topics.tsv)。对[示例图](examples/README.md)逐字节比较切换前后的
-SVG、HTML、PDF 和 PNG。终端的纯文本和彩色模式下，比较基因组大小图的输出和其余六张图的公式诊断。
+后续更新按[测试范围](maintenance/README.md#测试范围)复测编译结果和写出接口。
+目前有一处排版差异待修复。
 
 ### 积分号右下标
 

@@ -18,9 +18,7 @@ def dependencies(options):
     packages = [line.split() for line in tree.splitlines() if line.strip()]
     names = {p[0] for p in packages}
     expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
-    standalone = any(p in options for p in (
-        "helixtex", "helixdraw-ir", "helixdraw-geometry", "helixdraw-typeset", "helixlang-render",
-    ))
+    standalone = any(name in options for name in direct)
     if ("helixexpr" in names) == standalone or "helixtsv" in names:
         raise SystemExit(f"Unexpected expression or TSV dependencies for {options}")
     if "test-support" in tree:
@@ -30,10 +28,11 @@ def dependencies(options):
 
 direct = {
     "helixtex": {"helixlang-syntax"},
-    "helixdraw-ir": {"helixdraw-geometry", "helixdraw-typeset", "helixlang-figure",
-                     "helixlang-render", "helixlang-syntax"},
-    "helixdraw-geometry": {"helixlang-figure", "helixlang-render", "helixlang-syntax"},
+    "helixdraw-ir": {"helixdraw-geometry", "helixdraw-render", "helixdraw-typeset",
+                     "helixlang-figure", "helixlang-syntax"},
+    "helixdraw-geometry": {"helixdraw-render", "helixlang-figure", "helixlang-syntax"},
     "helixdraw-typeset": {"helixlang-engine"},
+    "helixdraw-render": {"helixlang"},
 }
 ids = {name: set() for name in direct}
 for manifest in [[], wasm[:2]]:
@@ -65,7 +64,7 @@ for options, cli, raster in [
     names = dependencies(options)
     for package, expected in [("helixlang-engine", True), ("helixlang-figure", True),
                               ("helixdraw-ir", True), ("helixdraw-geometry", True),
-                              ("helixdraw-typeset", True), ("helixlang-render", True),
+                              ("helixdraw-typeset", True), ("helixdraw-render", True),
                               ("helixlang-syntax", True),
                               ("helixtex", True),
                               ("clap", cli), ("terminal_size", cli), ("tiny-skia", raster),
@@ -103,18 +102,11 @@ for package, siblings in [
     if unexpected:
         raise SystemExit(f"Unexpected dependencies of {package}: {sorted(unexpected)}")
 
-for raster in (False, True):
-    options = ["-p", "helixlang-render"]
-    if raster:
-        options.extend(["--features", "png"])
-    subprocess.run(["cargo", "test", "--locked", *options], check=True)
-    names = dependencies(options)
-    actual = {name for name in names if name.startswith("helix")} - {"helixlang-render"}
-    if actual != geometry or names & {"clap", "terminal_size", "linesweeper"}:
-        raise SystemExit(f"Unexpected writer dependencies for {options}: {sorted(names)}")
-    for package in ["tiny-skia", "png", "unicode-width", "flate2"]:
-        if (package in names) != raster:
-            raise SystemExit(f"Unexpected raster configuration for {package} in {options}")
+# The root configurations above select the registry writer's PNG feature.
+names = dependencies(["-p", "helixdraw-render"])
+actual = {name for name in names if name.startswith("helix")} - {"helixdraw-render"}
+if actual != geometry or names & {"clap", "terminal_size", "linesweeper"}:
+    raise SystemExit(f"Unexpected writer dependencies: {sorted(names)}")
 
 if len(expr_versions) != 1:
     raise SystemExit(f"Native and WASM builds must share one helixexpr version: {sorted(expr_versions)}")

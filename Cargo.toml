@@ -25,11 +25,11 @@ exclude = [
 default = ["cli"]
 # The `hxs` binary and its argument parser. Library builds can enable PNG alone.
 cli = ["dep:terminal_size", "dep:clap", "png"]
-png = ["dep:unicode-width", "helixlang-render/png"]
+png = ["dep:unicode-width", "helixdraw-render/png"]
 
 [dependencies]
-helixlang-render.workspace = true
-unicode-width = { workspace = true, optional = true }
+helixdraw-render.workspace = true
+unicode-width = { version = "0.2", optional = true }
 terminal_size = { version = "0.4", optional = true }
 clap = { version = "4.6", features = ["derive"], optional = true }
 helixlang-engine.workspace = true
@@ -37,8 +37,8 @@ helixlang-figure.workspace = true
 helixexpr.workspace = true
 
 [dev-dependencies]
-tiny-skia.workspace = true
-ttf-parser.workspace = true
+tiny-skia = "0.12"
+ttf-parser = "0.25"
 # The cross-format tests use the compiler's actual registry and sample programs.
 helixlang-engine = { workspace = true, features = ["test-support"] }
 
@@ -60,8 +60,8 @@ required-features = ["png"]
 debug = "line-tables-only"
 
 [workspace]
-members = ["crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-syntax", "crates/helixlang-engine"]
-default-members = [".", "crates/helixlang-render", "crates/helixlang-figure", "crates/helixlang-syntax", "crates/helixlang-engine"]
+members = ["crates/helixlang-figure", "crates/helixlang-syntax", "crates/helixlang-engine"]
+default-members = [".", "crates/helixlang-figure", "crates/helixlang-syntax", "crates/helixlang-engine"]
 exclude = ["tools/svg-pdf", "skills/helixlang/maintain/wasm"]
 resolver = "3"
 
@@ -80,12 +80,7 @@ helixlang-engine = { path = "crates/helixlang-engine", version = "=0.4.1" }
 helixdraw-ir = "0.1.0"
 helixdraw-geometry = "0.1.0"
 helixdraw-typeset = "0.1.0"
+helixdraw-render = "0.1.0"
 helixlang-figure = { path = "crates/helixlang-figure", version = "=0.4.1" }
-helixlang-render = { path = "crates/helixlang-render", version = "=0.4.1" }
-tiny-skia = "0.12"
-unicode-width = "0.2"
 # HXS parses drawing statements and delegates expressions to HelixExpr.
 helixexpr = { version = "0.2.3", default-features = false, features = ["probability"] }
-# A face's own tables (`head`, `hhea`, `cmap`, `hmtx`) so text can be measured
-# from the font bytes a caller hands in, instead of a generated table per face.
-ttf-parser = "0.25"

@@ -1,13 +1,13 @@
 //! Terminal previews and streaming charts.
-pub use helixlang_render::terminal::Options;
-use helixlang_render::terminal::{DOTS, dimensions};
+pub use helixdraw_render::terminal::Options;
+use helixdraw_render::terminal::{DOTS, dimensions};
 use std::fmt::Write;
 mod charts;
 pub use charts::*;
 
 /// Fit the figure into a fixed grid of 2 by 4 dot cells.
 pub fn render(fig: &crate::Figure, opt: &Options) -> Result<String, String> {
-    helixlang_render::terminal::render(fig.drawing(), opt)
+    helixdraw_render::terminal::render(fig.drawing(), opt)
 }
 
 impl crate::chart::Chart<'_> {

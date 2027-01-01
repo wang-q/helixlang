@@ -20,8 +20,9 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ## 工作区依赖
 
-[根清单](../Cargo.toml)登记五个工作区成员，另从 crates.io 引入 [HelixDraw](maintenance/README.md#更新-helixdraw) 的
-`helixdraw-ir`、`helixdraw-geometry` 和 `helixdraw-typeset`。下表省略 HelixDraw 子包的 `helixdraw-` 和工作区子包的 `helixlang-` 前缀。
+[根清单](../Cargo.toml)登记四个工作区成员，另从 crates.io 引入 [HelixDraw](maintenance/README.md#更新-helixdraw) 的
+`helixdraw-ir`、`helixdraw-geometry`、`helixdraw-typeset` 和 `helixdraw-render`。
+下表省略 HelixDraw 子包的 `helixdraw-` 和工作区子包的 `helixlang-` 前缀。
 依赖栏只列这些包之间的普通直接依赖。例如 `engine` 通过 `figure` 取得图元类型，`render` 直接依赖 `ir`。
 
 | 包 | 直接依赖 | 负责的数据与操作 |
@@ -29,9 +30,9 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 | [ir](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/lib.rs) | 无 | 图元、样式、字体、字盒与基线、表格几何、公式指令、绘制视图和来源类型 |
 | [geometry](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/lib.rs) | ir | 路径和坐标运算、投影、箭头、记号、绘制范围、散点尺寸、调色板和单位 |
 | [typeset](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/lib.rs) | ir | 排正文、公式、表格和列表，计算字盒、间距和公式绘制列表 |
+| [render](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/lib.rs) | ir、geometry | 各格式的写出、字体嵌入、位图绘制和终端预览 |
 | [figure](../crates/helixlang-figure/src/lib.rs) | ir、geometry | 整图、命名位置、形状与锚点、表达式绑定、富文本 |
 | [syntax](../crates/helixlang-syntax/src/lib.rs) | ir、geometry | HXS 语法、TeX 片段、求值、导入、宿主值、TSV、内置库和绘图语句 |
-| [render](../crates/helixlang-render/src/lib.rs) | ir、geometry | 各格式的写出、字体嵌入、位图绘制和终端预览 |
 | [engine](../crates/helixlang-engine/src/lib.rs) | syntax、figure、typeset | 协调前端、解析名称、将已解析的片段转成排版节点、布局、生成图元 |
 | [helixlang](../src/lib.rs) | engine、figure、render | 公开 Rust 接口、特性组合、图表和命令行 |
 
@@ -47,8 +48,8 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 [命令行](../src/bin/hxs.rs)和 Rust 调用方都可以从根包进入。
 [编译接口](../src/compile/)把调用参数和 PNG 支持情况传给编译包。
-根包保留 `helixlang::parse`、`helixlang::geom`、`helixlang::ir`、`helixlang::math`、`helixlang::svg` 等公开路径，
-另提供[图表接口](../src/chart.rs)。
+根包保留 `helixlang::parse`、`helixlang::geom`、`helixlang::ir`、`helixlang::math`、`helixlang::svg` 等公开路径，另提供[图表接口](../src/chart.rs)。
+[写出接口](../src/render/)从 `Figure` 借用 `Drawing`，交给 `render`。根包的 `png` 特性同时启用 `helixdraw-render/png` 和[终端图表](../src/render/terminal/charts.rs)。
 
 ## 从输入到图元
 
@@ -146,7 +147,7 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 例如数学粗体字母 `𝐀` 在 `Main-Bold` 的 `A` 处查度量和轮廓。
 排版与绘制共用 IR 的[字符映射](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/font/math_alpha.rs)，公式指令仍保存原字符。
 
-[PDF 字体表](../crates/helixlang-render/src/pdf/font.rs)在使用同一组正文字体的页面之间共享。
+[PDF 字体表](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/pdf/font.rs)在使用同一组正文字体的页面之间共享。
 建表时按正文字族和切面各解析一次字体，等宽正文使用 PDF 的 Courier，公式借用 IR 已解析的字面。
 写出端按首次使用顺序分配字体编号，在每个字面内按字符缓存字形编号。
 生成子集时按字形编号同时写出字宽和[字符映射](spec/rendering.md#pdf-字体与文字)。
@@ -179,7 +180,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 字面以 `FontId` 传递，路径在遍历时逐条换算。只有取出独立的 `MathPart` 时才分配字面名称和路径数组。
 改字号可以按同一列表重新量字盒。更换内容、用色或数学样式时要重新排版。
 `latex` 字段保留[公式范围内的原文](spec/ir.md#文字和公式)，写出时无需判断输入种类。SVG、PDF、PNG 都读取同一份指令，
-独立 [SVG 片段](../crates/helixlang-render/src/svg/formula.rs)也由写出包生成。终端遇到公式时报错。
+独立 [SVG 片段](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/svg/formula.rs)也由写出包生成。终端遇到公式时报错。
 
 ## 整图和绘制视图
 

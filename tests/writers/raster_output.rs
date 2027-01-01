@@ -1,6 +1,6 @@
 #![cfg(feature = "png")]
+use helixdraw_render as render;
 use helixlang::{Bounds, P, compile, pdf, png::Raster, svg};
-use helixlang_render as render;
 
 #[test]
 fn compiled_labels_stay_above_the_heatmap_in_print_exports() {

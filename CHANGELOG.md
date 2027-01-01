@@ -2,6 +2,14 @@
 
 ## Unreleased - ReleaseDate
 
+- Use `helixdraw-render` 0.1.0 in native and WASM builds. The SVG, HTML,
+  PDF, PNG and terminal writers keep their existing figure APIs.
+  Write [borrowed drawings](docs/ARCHITECTURE.md#整图和绘制视图) directly
+  without linking the compiler, HelixExpr or formula layout.
+- Preserve small dash offsets in SVG and line junctions on a plain paper
+  background in terminal previews. Reject non-finite SVG geometry and
+  non-finite terminal label geometry.
+
 - Use `helixdraw-typeset` 0.1.0 for text, formulas, lists and tables
   in native and WASM builds. Preserve the `helixlang::math` API.
   Keep binary operator spacing next to explicit spaces and position
@@ -133,11 +141,6 @@
 - Expose marker batch types in `helixlang::ir`. Report raster scatter
   errors consistently in vector exports, including source maps. For
   hand-built drawings use `svg::to_svg_with_options` to handle export errors.
-
-- Write [borrowed drawings](docs/ARCHITECTURE.md#整图和绘制视图) with
-  `helixlang-render` without linking the compiler, HelixExpr or formula layout.
-  Share path and bounds calculations through `helixdraw-geometry`.
-  Existing figure writers keep their signatures.
 
 - Use [drawing instructions and font resources](docs/ARCHITECTURE.md#工作区依赖)
   from `helixdraw-ir` 0.1.0 in native and WASM builds. Keep `helixlang::ir`

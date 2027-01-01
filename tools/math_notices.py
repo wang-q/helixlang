@@ -11,11 +11,12 @@ def notices(manifest=ROOT / "Cargo.toml"):
     ir = registry_source(graph, "helixdraw-ir")
     fonts = ir / "assets/fonts"
     typeset = registry_source(graph, "helixdraw-typeset")
+    render = registry_source(graph, "helixdraw-render")
     syntax, = (Path(p["manifest_path"]).parent for p in graph["packages"] if p["name"] == "helixtex")
     paths = [
         ir / "LICENSE",
         *(fonts / f"OFL-{name}.txt" for name in ("Arimo", "Liberation", "Noto", "Tinos")),
-        ROOT / "crates/helixlang-render/NOTICE", ir / "NOTICE", typeset / "NOTICE",
+        render / "NOTICE", ir / "NOTICE", typeset / "NOTICE",
         syntax / "NOTICE", ir / "LICENSE-RaTeX",
         ir / "LICENSE-KaTeX", syntax / "LICENSE-Unicode",
         fonts / "math/FONT_NOTICE.txt", fonts / "math/OFL.txt",

@@ -1,6 +1,6 @@
 //! SVG output for compiled figures.
 use crate::Figure;
-use helixlang_render::svg;
+use helixdraw_render::svg;
 pub use svg::{Fragment, SvgOptions, formula_fragment, with_alt};
 
 /// Embed only the TrueType glyphs used by selectable text.
@@ -13,7 +13,8 @@ pub fn to_html_with_subsets(fig: &Figure, title: &str) -> Result<String, String>
     svg::to_html_with_subsets(fig.drawing(), title)
 }
 
-/// Writes an SVG, returning an error if a requested outline is unavailable.
+/// Reports non-finite geometry, invalid XML text, failed scatter exports and
+/// missing glyphs when outlining text.
 pub fn to_svg_with_options(fig: &Figure, options: SvgOptions) -> Result<String, String> {
     svg::to_svg_with_options(fig.drawing(), options)
 }
@@ -29,7 +30,7 @@ pub fn to_svg_with_fonts(fig: &Figure) -> Result<String, String> {
 /// supply valid IR; this writer does not return validation diagnostics.
 ///
 /// # Panics
-/// Panics on invalid XML text or a failed scatter export. Use
+/// Panics on non-finite geometry, invalid XML text or a failed scatter export. Use
 /// [`to_svg_with_options`] for unchecked IR.
 pub fn to_svg(fig: &Figure) -> String {
     svg::to_svg(fig.drawing())
@@ -69,8 +70,8 @@ pub fn to_print_svg_with_subsets(
 /// browser preview uses the figure's background colour.
 ///
 /// # Panics
-/// Panics on invalid XML text in the figure or title, or a failed scatter
-/// export. Use [`to_html_with_options`] to receive a diagnostic.
+/// Panics on non-finite geometry, invalid XML text in the figure or title, or
+/// a failed scatter export. Use [`to_html_with_options`] to receive a diagnostic.
 pub fn to_html(fig: &Figure, title: &str) -> String {
     svg::to_html(fig.drawing(), title)
 }

@@ -54,9 +54,9 @@ baseline = ascent + (line_height − ascent − descent) / 2
 `Item::Text` 允许制表符、换行符、回车符以及 U+0020 到 U+D7FF、U+E000 到 U+FFFD、U+10000 到 U+10FFFF。
 SVG 用 `&#13;` 保留回车。HTML 标题也检查字符范围。Rust 调用方自行构造图元或接收外部标题时，
 可用 `to_svg_with_options` 和 `to_html_with_options` 取得错误。直接返回字符串的 `to_svg` 和 `to_html`
-要求输入合法，遇到非法字符会 panic。
+要求输入合法。遇到非法字符，或画框、图元的几何数据中含有非有限数值时，这两个函数会 panic。
 
-SVG 的普通几何数值舍入到小数点后两位。半径、线宽、字号等尺寸的绝对值不超过 0.005 时，
+SVG 的普通几何数值舍入到小数点后两位。半径、线宽、字号和虚线起始相位等数值的绝对值不超过 0.005 时，
 保留足以还原原始 `f32` 的数字。路径中相邻的两个不同点若横、纵坐标各相差不超过 0.01，
 整条子路径用同样的高精度写出，控制点也参与比较。已经在 IR 中重合的点无法在写出时分开。
 
@@ -151,7 +151,7 @@ SVG 会裁去伸出[单元](painting.md#图案单元)的部分。`dots` 和 `bri
 
 ### PDF 字体与文字
 
-字体配置相同的页面共用[字体子集](../../crates/helixlang-render/src/pdf/font.rs)，按字族和切面分别收集字形。
+字体配置相同的页面共用[字体子集](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/pdf/font.rs)，按字族和切面分别收集字形。
 写出端跳过空文字和字号不大于零的文字或公式，公式内部也跳过字号不大于零的单个字形。
 其余字形缺失时按[缺字规则](output.md#pdf-与-png)报错。等宽正文用 Courier 系列，步进为字号的 0.6 倍。
 
@@ -168,13 +168,13 @@ PDF 记录绘制指令中的字符，命令 `\mathbb{R}` 和直接输入的 `ℝ
 | TrueType | `CIDFontType2` | `FontFile2` 内的字体子集 | `Identity` |
 | CFF | `CIDFontType0` | `FontFile3` 内的 `CIDFontType0C`，只取 OpenType 容器中的 `CFF ` 表 | 省略 |
 
-[文字写出](../../crates/helixlang-render/src/pdf/text.rs)使用 [IR 的定位结果](ir.md#文字和公式)，`Tm` 绕字盒中心旋转，转角与 IR 同向。
+[文字写出](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/pdf/text.rs)使用 [IR 的定位结果](ir.md#文字和公式)，`Tm` 绕字盒中心旋转，转角与 IR 同向。
 指定 `text_length` 时，多字片段的 `Tc` 取 `(目标宽 − 自然宽) / (字数 − 1)`，按目标宽度定位。
 单字保留自然宽度。写完这段文字后将字距归零。
 
 ### PDF 路径与填充
 
-[路径写出](../../crates/helixlang-render/src/pdf/path.rs)为每条子路径分别写 `m`，直段写 `l`，三次段写 `c`，
+[路径写出](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-render/src/pdf/path.rs)为每条子路径分别写 `m`，直段写 `l`，三次段写 `c`，
 圆弧用 `geom::arc_cubics` 转为三次段。只有闭合子路径写 `h`。整条路径按同一规则填充，
 裁切按非零或偶奇规则选 `W` 或 `W*`。双线先画外层再画内层，箭头与 SVG 共用放置后的轮廓。
 

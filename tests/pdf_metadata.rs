@@ -1,6 +1,6 @@
 //! Metadata and alternative text on a compiled HXS figure.
+use helixdraw_render::pdf as writer;
 use helixlang::{compile, pdf};
-use helixlang_render::pdf as writer;
 
 #[test]
 fn the_tree_keeps_its_title_and_description_through_the_host_api() {
