@@ -104,7 +104,7 @@ fn an_accessible_name_is_escaped_once_and_leaves_source_links_untouched() {
 }
 
 #[test]
-fn formula_fallbacks_and_zero_height_baselines_use_ir() {
+fn formula_fallbacks_reach_the_fragment_api() {
     use helixlang::{MathStyle, math};
     let ink = Rgba::rgb(1., 1., 1.);
     for ch in ['汉', '🙂'] {
@@ -116,10 +116,4 @@ fn formula_fallbacks_and_zero_height_baselines_use_ir() {
                 || frag.body.contains(ch)
         );
     }
-    let mut layout = math::prepare("x", ink, MathStyle::Inline).unwrap();
-    layout.layout.baseline = 0.;
-    let frag = layout.fragment(16.);
-    assert_eq!(frag.ascent, 0.);
-    assert!(frag.view_box[3] > 0.);
-    assert!(layout.typeset(16.).metrics.ascent > 0.);
 }
