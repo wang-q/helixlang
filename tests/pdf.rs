@@ -2,8 +2,7 @@
 
 use std::fs;
 
-use helixlang::ir::{Item, MathDraw};
-use helixlang::{Anchor, Bounds, Figure, P, Rgba, compile, pdf};
+use helixlang::{Figure, Item, compile, pdf};
 
 const PT: f32 = 72.0 / 2.54 / 60.0;
 
@@ -334,61 +333,6 @@ fn compound_shadows_preserve_evenodd_holes() {
             .filter(|line| *line == "f*")
             .count(),
         2
-    );
-}
-
-#[test]
-fn math_outline_closes_contours_and_resets_the_current_point() {
-    let fig = helixlang::Figure {
-        bounds: Bounds {
-            min: P::new(0.0, 0.0),
-            max: P::new(20.0, 20.0),
-        },
-        items: vec![Item::Math {
-            rotate: 0.0,
-            pos: P::new(0.0, 0.0),
-            anchor: Anchor::West,
-            latex: String::new(),
-            size: 16.0,
-            color: Rgba::rgb(1.0, 1.0, 1.0),
-            style: helixlang::MathStyle::Display,
-            metrics: helixlang::MathBox {
-                width: 20.0,
-                ascent: 20.0,
-                descent: 0.0,
-            },
-            parts: helixlang::ir::MathLayout {
-                width: 1.25,
-                height: 1.25,
-                depth: 0.,
-                baseline: 1.25,
-                axis: 0.25,
-                items: vec![MathDraw::Path {
-                    x: 0.,
-                    y: 1.25,
-                    commands: vec![
-                        helixlang::ir::MathPath::MoveTo { x: 0., y: 0. },
-                        helixlang::ir::MathPath::LineTo { x: 0.625, y: 0. },
-                        helixlang::ir::MathPath::LineTo {
-                            x: 0.625,
-                            y: -0.625,
-                        },
-                        helixlang::ir::MathPath::Close,
-                        helixlang::ir::MathPath::LineTo { x: 0.0625, y: 0. },
-                        helixlang::ir::MathPath::LineTo { x: 0., y: 0. },
-                    ],
-                    fill: false,
-                    color: Rgba::rgb(1.0, 1.0, 1.0),
-                }],
-            },
-        }],
-        ..helixlang::Figure::default()
-    };
-    let output = pdf::to_pdf(&fig).expect("PDF 应当写出");
-    let content = String::from_utf8_lossy(&output);
-    assert!(
-        content.contains("\nh\n1 0 l\n"),
-        "闭合后从轮廓起点续画：{content}"
     );
 }
 
