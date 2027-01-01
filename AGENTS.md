@@ -136,7 +136,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 - 规范、图形指南和数据案例的图名紧跟在对应的 `hxs` 块后。配对和编号规则见[添加示例](docs/maintenance/figures.md#添加示例)。
 - 新增图例只写一行 `<!-- fig 名字 -->`，下一段直接写正文。手册与画廊由浏览器按需生成插图。
-- `docs/tutorials/`、`figures/` 的 `.png` 由 `tools/svg2png.py` 从同一 stem 的 `.hxs` 生成，不单独保存别的版本。
+- `docs/tutorials/`、`docs/examples/` 和 `figures/` 的 `.png` 由 `tools/svg2png.py` 从同一 stem 的 `.hxs` 生成，不单独保存别的版本。
 - 一个 PNG 只能有一个来源：默认走浏览器（读者所见）；`--engine resvg` 给没有桌面环境的机器，几何一致、字不一致，不要混着出。
 - 预览用 `tools/svg2pdf.py`，页面尺寸随引擎变，脚本生成的 PDF 不作金样。默认走浏览器；`--engine krilla` 顺带页面尺寸精确、中文是 CID。
 - 出图不是每轮必修课：改动真动了画面（几何、字宽、写出端、图里的字）才重出 PNG / PDF 核对，一两张说得清就够。
@@ -164,7 +164,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 ### 加一种能力
 
-1. 编译包的绘图指令进 `src/syntax/parse/grammar.rs`，图形构造函数和选项进 `src/syntax/parse/graphic/`（AST 形状在 `src/syntax/ast.rs`），语义进 `src/compile/`。新的图元进 `helixdraw-ir`，几何进 `helixdraw-geometry` 的 `src/geom/mod.rs`，写出进 `helixdraw-render`。
+1. 语法包的绘图指令进 `src/syntax/parse/grammar.rs`，图形构造函数和选项进 `src/syntax/parse/graphic/`（AST 形状在 `src/syntax/ast.rs`），语义进编译包的 `src/compile/`。新的图元进 `helixdraw-ir`，几何进 `helixdraw-geometry` 的 `src/geom/mod.rs`，写出进 `helixdraw-render`。
 2. 按[测试范围](docs/maintenance/README.md#测试范围)在对应包里增加测试文件，覆盖正例、错例、一条真实图。
 3. 相关用例通过后同步 `docs/HELIXLANG.md` 的语法与键表、`docs/spec/` 的规则和图例，以及受影响的 `docs/charts/` 图形指南和 `docs/topics/` 数据案例。
 4. 改动动了画面才重出 PNG / PDF 核对。
@@ -189,7 +189,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 
 - 每条能力一个测试文件（`tests/<name>.rs` 或 `tests/<组名>/<name>.rs`），含正例、错例和一条真实图。分组文件在本组 `main.rs` 中登记，精确过滤时带上模块名。
 - `tests/topics.rs` 编译 `docs/spec/*.md`、`docs/charts/*.md` 和 `docs/topics/*.md` 中带图的 `hxs` 块，按文章与图名核对画布尺寸和完整 SVG 的 SHA-256。
-- `tests/tutorials.rs` 管 `docs/tutorials/` 三件套（`.md` / `.hxs` / `.png`）的配对。
+- `tests/tutorials.rs` 核对教程文章与同名源码、预览图的配对。图稿可以在 `docs/tutorials/` 或 `docs/examples/<图名>/`，两处只存一份。独立图稿另有同名 `.toml`。
 - 原生写出端的金样在 `tests/golden/*.svg` 和 `tests/golden/pdf/*.pdf`：逐字节比，改基线时说明原因。
 - 行尾一律 LF：`.gitattributes` 写死了 `eol=lf`。改 `docs/` 的 python 脚本用 `newline="\n"`，保持 Markdown 和清单的换行一致。
 - `cargo test` 全绿才算完成。
@@ -215,6 +215,7 @@ fmt / clippy / rustdoc 不进 CI：runner 装的是当周的 `stable`，比开�
 | 读 TikZ 与 CeTZ 时记的几处对照 | `docs/design/`（笔记，不改规范） |
 | 手册第 13–17 章逐例的账 | `docs/design/09-chapter-account.md` |
 | 一篇文章配一张图 | `docs/tutorials/` |
+| 独立图稿、预览图和标签 | `docs/examples/` |
 | 分册规则与配套图例 | `docs/spec/README.md` |
 | 按图形查画法与读数 | `docs/charts/README.md` |
 | 数据分析案例与制表命令 | `docs/topics/README.md` |

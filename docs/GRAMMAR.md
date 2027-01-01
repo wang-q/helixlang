@@ -22,10 +22,11 @@
   → compile             解析图形名、坐标和样式，写出 IR
 ```
 
-这些模块在 [crates/helixlang-syntax/src/syntax/parse/](../crates/helixlang-syntax/src/syntax/parse/) 下。`parse::parse_with`
-接收原文、`&Vars` 和 `&Font`，返回原图稿行号下的 `Vec<Stmt>`。
-`parse::parse_subset` 使用内置字体和空的外部输入。编译器通过 `parse::prepare` 等入口
-同时取得程序返回值、顶层绑定、原始输入和行号映射。没有绘图原文时跳过绘图文法。
+绘图语法由[语法包的解析模块](../crates/helixlang-syntax/src/syntax/parse/)读取。
+根包的 `helixlang::parse::parse_with` 接收原文、`&Vars` 和 `&Font`，返回带原图稿行号的 `Vec<Stmt>`。
+`helixlang::parse::parse_subset` 使用内置字体和空的外部输入。
+[编译入口](ARCHITECTURE.md#前端与求值)取得语法包的 `Program`，其中还保存程序返回值、顶层绑定和行号映射。
+求值后没有留下绘图原文时，跳过绘图文法。
 `crates/helixlang-syntax/src/syntax/vars/` 提供输入转换和标签格式。
 
 ### 静态导入与入口正文
@@ -75,7 +76,7 @@
 `Drawing::split` 为每个作用域建立一个 `Block`。相邻的表达式语句由 `expression_run`
 记为一段。同层各段的原文范围一起交给 `Source::sequence_in`，按一个程序检查调用、绑定输入和计算工作量。
 `Expression::declarations` 给出各段新增和替换的名字以及已知的函数参数个数。
-`Program::eval_segments_in` 依次给出这些名字的值，最后一段还可给出程序返回值。
+HelixExpr 的 `Program::eval_segments_in` 依次给出这些名字的值，最后一段还可给出程序返回值。
 纯计算文件用 `Program::eval_bindings_in` 一次取得结果和绑定。两者都由 [`Drawing::with_work`](../crates/helixlang-syntax/src/syntax/parse/eval.rs) 传入额度。
 没有导入时，每次独立求值各用一份额度。
 
@@ -155,7 +156,7 @@ HelixExpr 检查位置参数的个数、顺序、命名参数的拼写与重复�
 `composite.rs` 展开子图元数组、文字行与各臂。每个 `edges` 的臂生成 `Stmt::Line`
 或 `Stmt::Bend`，臂的选项优先于共用选项。`row` 把字符串、`text`、`math`、`chem`、`latex` 选项组
 和单独的 `"\n"` 转成 `RowPiece`。`project.rs` 读取三维对象，按[几何包返回的片段](ARCHITECTURE.md#前端与求值)生成二维语句。
-带坐标的 `text` 和 `math` 接受字符串或数值，`ast::printed_label` 处理数值格式。
+带坐标的 `text` 和 `math` 接受字符串或数值，语法包的[内部函数 `printed_label`](../crates/helixlang-syntax/src/syntax/ast.rs)处理数值格式。
 `chem` 和 `latex` 只接受字符串。`Stmt::Math`、`RowPiece::Math` 和标注选项共用 [`ast::Formula`](ARCHITECTURE.md#公式与化学式)。
 `math` 和 `latex` 分别从数学模式和正文模式读取 [TeX 片段](ARCHITECTURE.md#latex-片段)。
 `chem` 直接给出 `\ce` 的参数。三种写法都在片段中保存解析后的公式节点。

@@ -63,7 +63,7 @@ cargo test --locked -p helixlang-figure
 cargo test --locked -p helixlang-engine --test meet --test path_construction
 cargo test --locked --test arrows --test tips
 cargo test --locked -p helixlang-engine --lib math::
-cargo test --locked --test writers --test chem --test golden --test topics --test terminal
+cargo test --locked -p helixlang --test writers --test chem --test golden --test topics --test terminal
 python3 skills/helixlang/maintain/extract.py --check
 ```
 
@@ -84,14 +84,14 @@ python3 skills/helixlang/maintain/extract.py --check
 $ cargo update -p helixtex --precise 0.1.0
 $ cargo update --manifest-path skills/helixlang/maintain/wasm/Cargo.toml -p helixtex --precise 0.1.0
 $ cargo test --locked -p helixlang-syntax --test latex --test chem
-$ cargo test --locked --test chem
+$ cargo test --locked -p helixlang --test chem
 $ cargo test --locked -p helixlang-engine --lib math::
 $ cargo test --locked --test writers fragments::
 $ python3 tools/check_features.py
 $ python3 tools/package_wasm.py
 ```
 
-开发版的片段和宏包接口用[临时路径覆盖](../design/21-latex-fragments.md#跨仓库核对)联测。切到提供该接口的正式版时，按同页的清单删除兼容代码。
+用[临时路径覆盖](../design/21-latex-fragments.md#跨仓库核对)联测 HelixTeX 0.1.2 的片段和宏包接口。正式接入时按[迁移清单](../PLAN.md#先接入已发布的片段接口)删除兼容代码。
 [特性检查](../../tools/check_features.py)核对原生与 WASM 使用同一个注册表包，且都只有语法包直接引用 HelixTeX。
 [分发脚本](../../tools/math_notices.py)通过 Cargo 元数据定位锁定版本的 `NOTICE` 和 `LICENSE-Unicode`。
 mhchem 的来源说明、LPPL 1.3c 许可、原文件和排版适配文件从[兼容目录](../../crates/helixlang-syntax/src/tex/compat/package/assets/README.md)读取。
@@ -224,7 +224,8 @@ $ cargo test --locked --workspace --no-default-features
 $ cargo test --locked --workspace --no-default-features --features png
 ```
 
-记录每种配置实际运行、忽略和跳过的项目。默认忽略的规模用例需要单独运行，确认执行数量后再记结果。
+记录每种配置的通过、失败和忽略数。默认配置忽略的用例分两组核对。
+[数据图规模回归](hxs-libraries.md#分组分箱和数值表)使用发行构建，[LaTeX 片段联测](../design/21-latex-fragments.md#跨仓库核对)需要新版 HelixTeX。分别确认执行数量后再记结果。
 遇到失败时先单独复现，修复后在最终内容上重新验收。输入、特性、目标或工具链变过的结果要分开记。
 
 ### 完整核对

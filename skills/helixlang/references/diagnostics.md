@@ -1,11 +1,13 @@
 # 诊断速查：报什么、为什么、怎么改
 
-诊断的形状是 `file:行:列  message`（`src/syntax/ast.rs` 的 `Diag::fmt()`；文件名由 `render.mjs` 加）。
+`tools/render.mjs` 把文件名和编译器返回的行号、列号、消息排成 `file:行:列  message`。
 解析器会在语句边界尽量恢复并继续解析（规范 §6）。结构错误可能让后续内容无法可靠解析，
 所以先读完当前列出的诊断，再修复后重新运行；新错误可能要到下一轮才会出现。
 
 章节号对应随包的[总规范](spec/HELIXLANG.md)。[错误与诊断](spec/diagnostics.md)说明行列和检查次序，
-[核验用例](spec/cases.md)给出程序和首错位置。`src/…` 指 HelixLang 仓库中的源码，包内没有这些文件。
+[核验用例](spec/cases.md)给出程序和首错位置。
+下表的 `src/syntax/` 相对于 `crates/helixlang-syntax/`，
+`src/compile/` 和 `src/data/` 相对于 `crates/helixlang-engine/`。这些 Rust 源文件在 HelixLang 仓库中，未随技能包分发。
 
 ## 1 语法和位置
 
@@ -43,7 +45,7 @@
 | `Row piece 1 requires text` | §2.5 | 给 `row` 的段直接传了整数 | `3 as @n; draw row([0,0],[str(@n)]);` |
 | `SVG path: expected a number` | [SVG 路径](spec/paths.md#svg-路径数据)、§6 | 路径命令缺少数值参数 | 对照 `draw svg("M0 0 L2 3");` 检查坐标对。若位置指向 `@d`，检查该变量保存的路径文本 |
 | `` `each` requires an array, got int `` | §2.10.2 | 把次数直接交给循环 | `each range(3) as @i { … }` 得到 0、1、2 |
-| `Layer numbers must increase by one: currently on layer 0, cannot jump to layer 2` | `src/compile`（`layer` 连续性） | `layer 2;` 之前没有 `layer 1;` | 层号从 0 逐个加上去；把内容按"墨 / 字"重排成 0、1 两摞最省事 |
+| `Layer numbers must increase by one: currently on layer 0, cannot jump to layer 2` | `src/compile/scene/mod.rs` | `layer 2;` 之前没有 `layer 1;` | 层号从 0 逐个加上去；把内容按"墨 / 字"重排成 0、1 两摞最省事 |
 | `Layer 1 has no items` | `src/compile/mod.rs` | 新层开出后没有画图元就结束文件，或后面只有命名点等不画东西的语句 | 给这一层加图元，或删掉多余的 `layer` |
 | `` Could not read this tree: Character N: Subtrees must be separated by `,`; found `x` `` | `src/data/newick.rs` | 叶名带空格却没加引号（空格在 Newick 里是分隔符） | 带空格的叶名用单引号括起来：`('Homo sapiens':0.05,…)` |
 | `` `each` item 1 requires an array of exactly 2 elements `` | §2.10.2 | 循环项的结构与目标不一致 | `each [[10,"A"],[20,"B"]] as [@x,@label] { draw text([@x,0],@label); }` |
@@ -56,7 +58,7 @@
 | `has no face` | `src/compile/style/mod.rs` | 同一批语句上写了 `fill`、`pattern`、`shading` | 单条 `text`、`math`、`chem` 或 `latex` 可用 `bg=true` 垫色。`row` 需要另画矩形 |
 | `` `tree` branches are open segments and have no face to fill `` | `src/compile/resolve/tree.rs` | 树枝是开路径，不接受面填充、图案或绕数规则 | 删除 `fill`、`pattern`、`shading`、`fillrule` |
 | `` `page` removes the whole figure `` | `src/compile/scene/frame.rs` | 左沿在右沿右边，或与右沿重合 | 让 `left < right`，保留正宽的纸张 |
-| `` Text and formulas do not accept `opacity` `` | `src/syntax/parse/` | 字没有 `opacity` 这个键 | 写成 `color=alpha("text",0.5)` |
+| `` Text and formulas do not accept `opacity` `` | `src/syntax/parse/graphic/options.rs` | 字没有 `opacity` 这个键 | 写成 `color=alpha("text",0.5)` |
 | `` No color named `lime` `` | `src/compile/style/mod.rs` | 颜色名拼错，接近已知名字时会提示 | 对着 `references/palette.md` 的 28 个名字用 |
 | `has no path`（`tips` 一类） | §2.5 的表 | 在字上写了只属于路径的键 | 删掉，或换一条真的路径语句 |
 

@@ -5,7 +5,7 @@
 
 ## 统一入口
 
-`math` 和 `latex` 都给 HelixTeX 一段完整的输入。`math` 以数学模式开始，省去一对公式定界符。
+`math` 和 `latex` 都把完整输入交给[片段解析器](../ARCHITECTURE.md#公式与化学式)。`math` 以数学模式开始，省去一对公式定界符。
 `latex` 以正文模式开始，定界符内使用同一个数学解析器。编译器保留求值后的原文，直接传入初始模式，
 避免拼接定界符改变注释、反斜杠和报错位置。
 
@@ -27,8 +27,8 @@
    检查带中文、转义、管道和绑定的错误位置，检查依赖树与原生、WASM 两份锁文件。
 3. 正文、列表、表格和公式由 `helixdraw-typeset` 排版。编译包把解析结果转成排版节点，
    放置量好的字盒。纯公式不经过正文行的像素取整。核对独立排版测试、图元坐标和多种写出结果。
-4. 注册表版本尚无片段接口时，在语法包内保留 HelixTeX 片段模块的临时副本，用源码比对和本地路径覆盖核对。
-   发布后切换到注册表的新接口，移除副本。原生与 WASM 使用同一版本。
+4. 当前锁定的版本只提供公式解析接口，语法包保留片段模块的临时副本。
+   按[跨仓库核对](#跨仓库核对)比对源码，用本地路径覆盖验证新版，原生与 WASM 使用同一版本。
 
 [入口对照](../../tests/writers/fragments.rs)选取求和、根式和分式、成对定界符、矩阵四个公式，
 各配三组锚点、旋转与底色选项和三种定界符。36 组结果逐项比较 IR、画框、SVG、HTML、PDF 和 PNG。
@@ -173,24 +173,33 @@ LaTeX 量出的 `\mbox{A B}` 宽 17.91 pt，去掉空格后宽 14.58 pt。
 
 原生和 WASM 的锁文件仍指向 crates.io 的 HelixTeX 0.1.0。这个版本只公开公式解析接口。
 [兼容模块](../../crates/helixlang-syntax/src/tex/compat.rs)用它读公式。片段、命令表和内置宏包来自 HelixTeX 提交 `b4256c4`。
-联测时按下列命令与对应源码逐字核对。
+这次提交的 `src/` 与发布标签 `v0.1.2` 中的内容相同。
 0.1.0 只能从错误消息取得字节位置，解析后也只能统计顶层公式节点。排版包会检查整棵节点树并累计工作量。
 新版直接给出结构化诊断和公式展开后的工作量，超限的片段可以在语法阶段拒绝。
 例如 `α+x\\y` 中的换行命令从字节 4 开始。0.1.0 没有给这个错误标位置，兼容模块只能指到公式开头。
 新版保留换行命令的区间，放进中文图注和嵌套文字盒后仍能定位到第一个反斜杠。
 
-两个仓库放在同一级。从 HelixLang 根目录运行下列命令，`--config` 只对本次调用生效。
-`helixtex_next` 让语法包直接使用本地 HelixTeX 的片段接口。省略该标记时仍会编译兼容模块。
-用 `cargo tree` 检查解析包的路径，`--locked` 保证不会改写锁文件。
+两个仓库放在同一级。在 HelixLang 根目录从 HelixTeX 的 `v0.1.2` 标签提取源码，
+逐字核对片段模块、命令表和宏包目录。提取时无需切换 HelixTeX 的工作分支。
 
 ```console
-$ (cd ../helixtex && cargo test --locked)
+$ tex=$(mktemp -d)
+$ git -C ../helixtex archive v0.1.2 | tar -x -C "$tex"
 $ compat=crates/helixlang-syntax/src/tex/compat
-$ cmp ../helixtex/src/fragment.rs "$compat/fragment.rs"
-$ cmp ../helixtex/src/commands.txt "$compat/commands.txt"
-$ diff -r ../helixtex/src/package "$compat/package"
-$ local_tex="paths=['$(realpath ../helixtex)']"
+$ cmp "$tex/src/fragment.rs" "$compat/fragment.rs"
+$ cmp "$tex/src/commands.txt" "$compat/commands.txt"
+$ diff -r "$tex/src/package" "$compat/package"
+```
+
+继续用提取的版本联测。要另测开发版，在下面这组命令前改用 `tex=$(realpath ../helixtex)`。
+`--config` 只覆盖当次命令的依赖路径，`--locked` 保持锁文件不变。先检查两棵依赖树中的 HelixTeX 路径。
+`helixtex_next` 让语法包直接使用该版本的片段接口。最后一条命令回到锁定的注册表版本和兼容模块。
+
+```console
+$ cargo test --locked --manifest-path "$tex/Cargo.toml"
+$ local_tex="paths=['$tex']"
 $ cargo --config "$local_tex" tree --locked -p helixlang-syntax | grep helixtex
+$ cargo --config "$local_tex" tree --locked --manifest-path skills/helixlang/maintain/wasm/Cargo.toml | grep helixtex
 $ (export RUSTFLAGS="--cfg helixtex_next" RUSTDOCFLAGS="--cfg helixtex_next"
    cargo clippy --config "$local_tex" --locked --workspace --all-targets -- -D warnings &&
    cargo --config "$local_tex" test --locked --workspace &&
@@ -203,6 +212,7 @@ $ cargo test --locked --workspace
 [排版测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/tests/array.rs)直接构造节点，在 HelixDraw 仓库运行 `cargo test --locked -p helixdraw-typeset --test array`。
 [跨仓库测试](../../tests/writers/latex.rs)用公开入口检查尺寸、字面、诊断和输出，联测时显式执行。
 原生与 WASM 还可用上面的图稿对照完整 SVG。把列格式中的 `r` 换成 `p` 后，两端应在同一个字节位置报告列格式错误。
-发布后按[更新 HelixTeX](../maintenance/README.md#更新-helixtex)同步原生与 WASM 的依赖，
-删除 `src/tex/compat.rs` 和 `src/tex/compat/`，在语法包的 `src/tex.rs` 直接导出 `helixtex::{fragment, parse}`，
-删除 `helixtex_next` 条件和清单中的对应配置。去掉跨仓库测试的 `#[ignore]`，再将生效的规则和图例写入规范。
+核对后可删除 `mktemp` 创建的临时目录。
+
+正式接入时，在语法包的 `src/tex.rs` 直接导出 `helixtex::{fragment, parse}`。
+更新依赖、删除兼容代码和启用测试的步骤见[迁移清单](../PLAN.md#先接入已发布的片段接口)。

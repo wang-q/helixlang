@@ -4,9 +4,9 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 写出端读取图元、画框和字体，按目标格式编码。已有图元的程序可以从中间接入。
 
 ```text
-图稿编译    HXS 与宿主输入 → Frontend → Program → Compiler → Figure
+图稿编译    HXS 与宿主输入 → Library 或 Frontend → Program → Compiler → Figure
 数学输入    math  → 数学模式 ─────┐
-正文输入    latex → 正文模式 ─────┼→ 语法包调用 HelixTeX → Formula → 编译包 → 排版包
+正文输入    latex → 正文模式 ─────┼→ 语法包解析片段 → Formula → 编译包 → 排版包
 化学输入    chem  → \ce 的参数 ───┘
 图文定位    排版包 → 相对首行基线的字盒 → 编译包 → Text / Math / Line / Circle
 整图写出    Figure.drawing() → Drawing → SVG / HTML / PDF / PNG / 终端预览
@@ -55,7 +55,12 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ### 前端与求值
 
-[前端](../crates/helixlang-syntax/src/frontend.rs)按一次调用借用变量、字体和可选的工作量报告。
+[根包](../src/compile/mod.rs)的 `compile`、`execute` 和 `compile_with_source_map` 使用默认的 `Library`。
+[图块库](../crates/helixlang-engine/src/compile/library.rs)调用语法包的 `prepare`，传入已注册的图块，再把宿主定义的坐标加入语句表。
+
+[命令行](../src/bin/hxs.rs)用 `CompileOptions` 传入求值额度、工作量报告和散点栅格化倍率。
+编译包将求值参数交给 [`Frontend`](../crates/helixlang-syntax/src/frontend.rs)，保留倍率供布局时使用。
+`Frontend` 按一次调用借用变量、字体和可选的工作量报告。
 创建前端时先清空报告，所以输入行或入口文件校验失败时不会读到上次的计数。
 单份源码、文件表和回调加载分别经 `source`、`files`、`with_loader` 进入。
 文件表先检查重名和入口，有导入的项目共用求值额度。布局时用规范化的入口名报告文件位置。
@@ -71,7 +76,7 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 解析器据此检查调用，手册测试从同一份声明枚举函数。HelixExpr 的内置函数优先。
 能单独构成一幅图的构造函数只占其中一部分。具名选项还取决于调用对象，例如 `with` 可以修改图元和箭头尖。
 
-`Program` 交给编译器的内容包括语句、顶层绑定、末表达式结果、绘制状态和源码行表。
+`Library` 和 `Frontend` 都把语法包的 [`Program`](../crates/helixlang-syntax/src/syntax/parse/mod.rs) 交给编译器。它保存语句、顶层绑定、末表达式结果、绘制状态和源码行表。
 [语法结构图](GRAMMAR.md)展开各步。以下三处说明前端怎样与几何和布局配合。
 
 | 输入 | 前端能确定的内容 | 后续处理 |
@@ -155,11 +160,14 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 ### 公式与化学式
 
 [语法包](../crates/helixlang-syntax/src/tex.rs)把 `math`、`latex` 和 `chem` 都读成 `Formula`。
-它用 `Arc` 持有一棵 [HelixTeX 片段树](#latex-片段)。每个 `Part::Math` 都带有完整的公式节点和原文范围。
+原生和 WASM 都用 HelixTeX 0.1.0 解析公式。片段解析和宏包展开由语法包内的[兼容模块](../crates/helixlang-syntax/src/tex/compat.rs)提供，
+源码来自 HelixTeX，版本与比对方法见[跨仓库核对](design/21-latex-fragments.md#跨仓库核对)。
+
+`Formula` 用 `Arc` 持有一棵[片段树](#latex-片段)。每个 `Part::Math` 都带有完整的公式节点和原文范围。
 独立语句、混排行、标注、引线和分隔框共用这棵树的表示。
 
 `chem("H2O")` 直接把 `"H2O"` 传给 `fragment::parse_argument("ce", …)`。
-`latex(q(\ce{H2O}))` 在正文中读到同一个命令。HelixTeX 执行[随包提供的宏](design/20-chemistry.md#宏包与宿主的分工)，
+`latex(q(\ce{H2O}))` 在正文中读到同一个命令。片段解析器展开[随包提供的宏](design/20-chemistry.md#宏包与宿主的分工)，
 两个入口都得到正体 H、下标 2 和正体 O。`math("H2O")` 没有调用宏，三个字形都在基线上。
 独占片段的 `\ce` 和 `\cesplit` 沿用调用方选择的公式样式，混入正文后使用行内样式。
 

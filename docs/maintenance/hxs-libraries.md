@@ -51,14 +51,16 @@ draw chart([0,0],[200,100])
 在仓库根目录核对[静态导入](../spec/programs.md#静态导入)和磁盘文件。文件表和加载器的调用见[多文件图稿](../INTEGRATIONS.md#多文件图稿)。
 
 ```console
-$ cargo test --locked -p helixlang-engine --lib parse::libraries
-$ cargo test --locked -p helixlang-engine --lib parse::bundled
+$ cargo test --locked -p helixlang-syntax --lib parse::libraries
+$ cargo test --locked -p helixlang-syntax --lib parse::bundled
+$ cargo test --locked -p helixlang-engine --lib libraries::
 $ cargo test --locked --test imports --test expr_work
 $ cargo test --locked --test cli project_
 ```
 
-[作用域测试](../../crates/helixlang-syntax/src/syntax/parse/libraries.rs)分别检查无返回值、显式 `null`、私有绑定和错误位置。
-库中第一行是 `int('bad')`、第二行是绘图指令时，先报告第二行的语法错误。只写 `1 as @宽;` 时缺少返回值，诊断位于文件末尾的第 1 行第 9 列。
+语法包检查[跨文件调用的错误位置](../../crates/helixlang-syntax/src/syntax/parse/libraries.rs)，并核对[内置库](../../crates/helixlang-syntax/src/syntax/parse/bundled.rs)与磁盘文件是否一致。
+编译包的[作用域测试](../../crates/helixlang-engine/src/libraries.rs)区分无返回值和显式 `null`，检查私有绑定和报错次序。
+库中第一行是 `int('bad') as @x;`、第二行是绘图指令时，先报告第二行的语法错误。只写 `1 as @宽;` 时缺少返回值，诊断位于文件末尾的第 1 行第 9 列。
 
 | 输入 | 预期 |
 | --- | --- |
@@ -106,9 +108,11 @@ $ hxs main.hxs --profile --work-limit 1000000
 桌面程序和 WASM 从[嵌入表](../../crates/helixlang-syntax/src/syntax/parse/imports.rs)读取标准库。Linux 和 macOS 可在仓库根目录模拟[发行流程](../../.github/workflows/publish.yml)。
 
 ```console
+$ cargo test --locked -p helixlang-engine --lib bundled::
 $ cargo test --locked --test standard_library --test imports
 $ cargo build --locked --release --bin hxs
-$ tar -czf target/hxs-local.tar.gz -C target/release hxs
+$ python3 tools/math_notices.py
+$ tar -czf target/hxs-local.tar.gz -C target MATH-LICENSES.txt -C release hxs
 $ python3 tools/check_release.py target/hxs-local.tar.gz
 ```
 
@@ -338,17 +342,19 @@ $ python3 tools/test_grouped_grid.py
 
 Python 测试构建当前仓库的 `hxs`，从 UTF-8 管道读取小样，比较分组图和显式系列的 PNG。另用超过百万行的输入检查首条超限记录的原表行号。拆表失败和编译失败都要清理临时表。
 
-默认跳过的十项规模测试可用发行构建一并运行。只复测一类图时，保留对应的 `--test` 参数。
+默认配置下跳过的 11 项规模测试可用发行构建一并运行。只复测一类图时，保留对应的 `--test` 参数。
 
 ```bash
 cargo test --locked --release --test columns --test groups_library --test areas \
-    --test bin_sums --test bubbles --test manhattan --test measured_panels --test terminal \
+    --test bin_sums --test bubbles --test manhattan --test measured_panels \
+    --test scatter_export --test terminal \
     -- --ignored --test-threads=1 --show-output
 ```
 
 - `columns` 逐点核对单表网格和 PNG 尺寸，再查[四个关联系列](large-data-graphics.md#四个散点系列共用图例)的批量标记、图例样本和来源。`groups_library` 另查[三张表](large-data-graphics.md#三张数值表共用两种样式)的组间与组内次序，再增加一行检查累计上限。
 - `bin_sums` 逐格对照原始行数和按四分之一为单位累加的权重。`measured_panels` 检查面板内外的各组共用一份数值行限额。
 - `areas` 核对[百万行区间表](data-graphics.md#百万行区间表)的上下界和放大后的阶梯，`bubbles` 核对[各点的面积与颜色](large-data-graphics.md#逐点面积与颜色)，`manhattan` 核对[百万位点](large-data-graphics.md#百万位点)的位置和批次数。
+- `scatter_export` 检查[散点层的混合导出](large-data-graphics.md#散点层的混合导出)。图元保留一百万个点的中心，SVG 只嵌入一张散点位图。
 - [终端测试](../../tests/terminal.rs)的 `density_throughput` 分别打印 10 万点和 100 万点的用时，检查输出有 24 行且含实心色块。
 
 [分组测试](../../tests/grouped_series.rs)提取 H01–H08 的全部程序和 H06 的输入，逐对比较返回值和 SVG。H08 另将轨迹按横坐标重排，检查比较能发现最后一段的方向变化。分组对照直接读取[逐条追加](large-data-graphics.md#分组系列试稿)和[一次组装](large-data-graphics.md#一次组装分组系列)的试稿，以及[按样式分组](../INTEGRATIONS.md#按样式分组)的示例。修改标题或移动代码块时同步检查测试的提取位置。
