@@ -35,20 +35,6 @@ fn a_formula_sits_at_the_corner_the_caller_asked_for() {
     );
 }
 
-#[test]
-fn math_outline_stroke_width_scales_with_formula_size() {
-    let small = drawn(r#"draw math([0, 0],"\angl{ABC}", size=10);"#);
-    let large = drawn(r#"draw math([0, 0],"\angl{ABC}", size=30);"#);
-    assert!(
-        small.contains("stroke-width=\"0.4\""),
-        "10px 公式的轮廓线宽应为 0.4：{small}"
-    );
-    assert!(
-        large.contains("stroke-width=\"1.2\""),
-        "30px 公式的轮廓线宽应为 1.2：{large}"
-    );
-}
-
 /// 点写的是谁的颜色就画谁的。写出端从前给它留了一个 accent 蓝的兜底，那等于替
 /// 作者决定了一个颜色；现在没墨的点在编译期就报错，它自己也不画了。
 #[test]

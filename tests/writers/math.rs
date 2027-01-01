@@ -189,6 +189,33 @@ fn labelled_arrows_fit_both_rows_with_a_filled_outline() {
 }
 
 #[test]
+fn hxs_passes_the_angle_enclosure_and_its_size_to_the_drawing() {
+    use helixlang::{Item, ir::MathDraw};
+
+    let angle = r"\angl{ABC}";
+    for requested in [10., 30.] {
+        let source = format!(r#"draw math([0,0],"{angle}", size={requested});"#);
+        let figure = helixlang::compile(&source).unwrap();
+        let [
+            Item::Math {
+                size, latex, parts, ..
+            },
+        ] = figure.items.as_slice()
+        else {
+            panic!("Expected one resolved formula")
+        };
+        assert_eq!(*size, requested);
+        assert_eq!(latex, angle);
+        assert!(
+            parts
+                .items
+                .iter()
+                .any(|part| matches!(part, MathDraw::Path { fill: false, .. }))
+        );
+    }
+}
+
+#[test]
 fn hxs_keeps_mathematical_letters_and_digits_in_resolved_glyphs() {
     use helixlang::{Item, ir::MathDraw};
     let fig = helixlang::compile("draw math([0,0],'𝐀+𝑥+𝟶+ℝ');").unwrap();
