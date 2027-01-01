@@ -1,6 +1,5 @@
 //! Embedded SVG fonts keep text selectable.
 use helixlang::{compile, svg};
-use helixlang_figure::font as fonts;
 
 #[test]
 fn embeds_only_used_files_once_across_clips() {
@@ -21,44 +20,9 @@ fn embeds_only_used_files_once_across_clips() {
 }
 
 #[test]
-fn every_cut_has_a_matching_family() {
-    for face in ["sans", "serif", "mono"] {
-        let run = "A[B]{cut=bold}[C]{cut=italic}[D]{cut=bold-italic}";
-        let fig =
-            compile(&format!(r#"draw text([0,0],"{run}", face='{face}');"#)).unwrap();
-        let out = svg::to_svg_with_fonts(&fig).unwrap();
-        assert_eq!(out.matches("@font-face").count(), 4);
-        assert_eq!(out.matches("font-style:italic").count(), 2);
-        for attr in out.split("font-family=\"").skip(1) {
-            let family = attr.split('"').next().unwrap();
-            assert!(out.contains(&format!("font-family:{family};")));
-        }
-    }
-}
-
-#[test]
-fn missing_glyph_in_later_run_is_an_error() {
-    let fig = compile(r#"draw text([0,0],"ASCII"); draw text([1,1],"树");"#).unwrap();
-    assert!(svg::to_svg_with_fonts(&fig).unwrap_err().contains("U+6811"));
-}
-
-#[test]
 fn no_text_needs_no_fonts() {
     let fig = compile(r#"draw math([0,0],"a+b");"#).unwrap();
     assert_eq!(svg::to_svg(&fig), svg::to_svg_with_fonts(&fig).unwrap());
-}
-
-#[test]
-fn identical_custom_font_files_share_a_rule() {
-    use helixlang::{Font, Vars, compile_with_font};
-    let load = || Font::from_bytes(fonts::bytes(helixlang::Font::builtin())).unwrap();
-    let font = load().with_bold(load());
-    let fig =
-        compile_with_font(r#"draw text([0,0],"A[B]{cut=bold}");"#, &Vars::new(), &font)
-            .unwrap();
-    let out = svg::to_svg_with_fonts(&fig).unwrap();
-    assert_eq!(out.matches("@font-face").count(), 1);
-    assert_eq!(out.matches("font-family=\"HxsFont0\"").count(), 2);
 }
 
 #[test]
