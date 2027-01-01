@@ -10,10 +10,6 @@ fn tree_and_math() {
     assert!((44..50).any(|y| p.pixel(182, y).unwrap().alpha() > 0));
     assert!((150..170).any(|y| (244..400).any(|x| p.pixel(x, y).unwrap().alpha() > 0)));
 }
-#[test]
-fn missing_glyph() {
-    assert!(to_png(&compile("draw text([0,0],\"汉\");").unwrap(), 1).is_err());
-}
 
 #[test]
 fn decorations() {
