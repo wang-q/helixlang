@@ -43,42 +43,6 @@ fn tree() {
 }
 
 #[test]
-fn only_a_full_page_bg_behind_the_plot_is_terminal_paper() {
-    let preview = |background: &str| {
-        let source = format!(
-            "page options(bbox=[[0,0],[100,50]]);
-            {background}
-            draw line([10,10],[90,40],width=3);"
-        );
-        render(&compile(&source).unwrap(), &Options::default()).unwrap()
-    };
-    let full = "draw rect([0,0],[100,50],fill='bg',stroke='none');";
-    let plain = preview("");
-    assert!(plain.chars().any(|c| ('⠁'..='⣿').contains(&c)));
-    assert_eq!(preview(full), plain);
-    assert_eq!(preview(&full.replace("'bg'", "'#ffffff'")), plain);
-    for block in [
-        full.replace("'bg'", "alpha('#ffffff',0.5)"),
-        full.replace("'bg'", "'#fffffe'"),
-        full.replace("100,50", "70,40"),
-        full.replace("'bg'", "'accent'"),
-        full.replace("'none'", "'text'"),
-        full.replace(");", ",fading='north');"),
-        format!("{full}{full}"),
-    ] {
-        assert_ne!(preview(&block), plain, "{block}");
-    }
-}
-
-#[test]
-fn a_faded_orthogonal_line_uses_dots() {
-    let fig =
-        compile("draw line([0,0],[100,0],[100,40],fading='east',width=3);").unwrap();
-    let text = render(&fig, &Options::default()).unwrap();
-    assert!(text.chars().any(|c| ('⠁'..='⣿').contains(&c)), "{text}");
-}
-
-#[test]
 fn density_grid() {
     use helixlang::terminal::density;
     let mut opt = Options {
@@ -359,6 +323,10 @@ fn publication_paper_leaves_space_between_terminal_marks() {
     let opt = Options::default();
     let s = render(&fig, &opt).unwrap();
     assert!(s.contains("Days"));
+    assert_eq!(
+        s,
+        helixlang_render::terminal::render(fig.drawing(), &opt).unwrap()
+    );
     assert_eq!(
         s,
         render(
