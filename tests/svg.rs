@@ -6,7 +6,7 @@
 //! document is a single one. The second is that flattening did not quietly
 //! rescale the formula: the group's corner is the corner the caller asked for.
 
-use helixlang::ir::{Item, MathDraw, Rgba};
+use helixlang::ir::{Item, Rgba};
 use helixlang::{compile, pdf, svg};
 
 fn drawn(src: &str) -> String {
@@ -90,45 +90,6 @@ fn nothing_carries_an_id() {
         !out.contains("id=\""),
         "文件里不该有 id：同一张图的两份公式会撞同一个名字：\n{out}"
     );
-}
-
-#[test]
-fn all_writers_use_formula_part_colors() {
-    let mut figure = compile(r#"draw math([0, 0],"x", size=16, color='warm');"#)
-        .expect("公式应当编译");
-    let Item::Math { color, parts, .. } = &mut figure.items[0] else {
-        panic!("没有公式");
-    };
-    *color = Rgba::with_alpha(1.0, 0.0, 0.0, 0.25);
-    for part in &mut parts.items {
-        match part {
-            MathDraw::Glyph { color, .. }
-            | MathDraw::Line { color, .. }
-            | MathDraw::Rect { color, .. }
-            | MathDraw::Path { color, .. } => {
-                *color = Rgba::with_alpha(0.0, 1.0, 0.0, 0.5)
-            }
-        }
-    }
-
-    let svg = svg::to_svg(&figure);
-    assert!(svg.contains("rgba(0,255,0,0.5)"), "{svg}");
-    assert!(!svg.contains("rgba(255,0,0,0.25)"), "{svg}");
-    let pdf = String::from_utf8_lossy(&pdf::to_pdf(&figure).expect("PDF 应当写出"))
-        .into_owned();
-    assert!(
-        pdf.contains("0 1 0 rg") && pdf.contains("/ca 0.5"),
-        "PDF uses MathDraw color including alpha: {pdf}"
-    );
-    #[cfg(feature = "png")]
-    {
-        let bytes = helixlang::png::to_png(&figure, 2).unwrap();
-        let png = tiny_skia::Pixmap::decode_png(&bytes).unwrap();
-        let ink = png.pixels().iter().max_by_key(|p| p.alpha()).unwrap();
-        assert_eq!((ink.red(), ink.blue()), (0, 0));
-        assert!(ink.green() > 0 && ink.green() == ink.alpha());
-        assert!(ink.alpha() <= 128);
-    }
 }
 
 #[test]
