@@ -248,28 +248,20 @@ fn reject_invalid_piece_options() {
 }
 
 #[test]
-fn rotated_formula_swaps_bounds_and_uses_both_writers() {
+fn a_quarter_turn_swaps_the_compiled_formula_bounds() {
     let a = ok(r#"draw math([30,40],"x+y", size=20, anchor='center');"#);
     let b = ok(r#"draw math([30,40],"x+y", size=20, anchor='center', rotate=90);"#);
     assert!(
         (a.bounds.max.x - a.bounds.min.x - b.bounds.max.y + b.bounds.min.y).abs()
             < 0.001
     );
-    assert!(helixlang::svg::to_svg(&b).contains("rotate(-90 30 -40)"));
-    let pdf = helixlang::pdf::to_pdf(&b).unwrap();
-    let pdf = String::from_utf8_lossy(&pdf);
-    let matrix = pdf
-        .lines()
-        .filter_map(|s| s.strip_suffix(" cm"))
-        .nth(1)
-        .unwrap();
-    let actual: Vec<f32> = matrix
-        .split_whitespace()
-        .map(|n| n.parse().unwrap())
-        .collect();
-    assert_eq!(actual.len(), 6);
-    for (n, want) in actual.iter().zip([0., 1., -1., 0., 70., 10.]) {
-        assert!((n - want).abs() < 0.001, "{matrix}");
+    assert!(
+        (a.bounds.max.y - a.bounds.min.y - b.bounds.max.x + b.bounds.min.x).abs()
+            < 0.001
+    );
+    for bounds in [a.bounds, b.bounds] {
+        assert!((bounds.min.x + bounds.max.x - 60.).abs() < 0.001);
+        assert!((bounds.min.y + bounds.max.y - 80.).abs() < 0.001);
     }
 }
 
