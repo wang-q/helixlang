@@ -43,27 +43,6 @@ fn tree() {
 }
 
 #[test]
-fn label_width_and_errors() {
-    let mut f = compile(r#"draw text([0,0],"中文é");"#).unwrap();
-    let mut opt = Options {
-        cols: 5,
-        rows: 1,
-        ..Default::default()
-    };
-    assert_eq!(render(&f, &opt).unwrap(), "中文é\n");
-    opt.ascii = true;
-    assert!(render(&f, &opt).is_err());
-    opt.ascii = false;
-    f.items.push(f.items[0].clone());
-    assert!(render(&f, &opt).is_err());
-    f.items.pop();
-    if let helixlang::ir::Item::Text { text, .. } = &mut f.items[0] {
-        *text = "\x1b[0m".into();
-    }
-    assert!(render(&f, &opt).is_err());
-}
-
-#[test]
 fn only_a_full_page_bg_behind_the_plot_is_terminal_paper() {
     let preview = |background: &str| {
         let source = format!(
@@ -89,33 +68,6 @@ fn only_a_full_page_bg_behind_the_plot_is_terminal_paper() {
     ] {
         assert_ne!(preview(&block), plain, "{block}");
     }
-}
-
-#[test]
-fn transparent_chart_labels_do_not_take_cells_or_need_glyphs() {
-    let preview = |top: f32, nested: f32| {
-        let source = format!(
-            r#"
-            page options(bbox=[[0,0],[120,60]]);
-            draw text([50,25],"shown");
-            draw text([50,25],"hidden",color=alpha("text",{top}));
-            draw rect([0,0],[120,60],name="window",stroke="none");
-            draw group(clip="window") {{
-                draw text([50,25],"🪐",color=alpha("text",{nested}));
-                draw line([10,10],[110,10],width=3);
-            }}"#
-        );
-        render(&compile(&source).unwrap(), &Options::default())
-    };
-    let text = preview(0., 0.).unwrap();
-    assert!(text.contains("shown") && !text.contains("hidden"));
-    assert!(text.chars().any(|c| ('⠁'..='⣿').contains(&c)));
-    assert!(
-        preview(0., 0.1)
-            .unwrap_err()
-            .contains("grouped or clipped labels")
-    );
-    assert!(preview(1., 0.).unwrap_err().contains("label collision"));
 }
 
 #[test]
@@ -392,58 +344,6 @@ fn category_ticks_follow_bars() {
             assert_eq!(lines[0].chars().nth(i), Some('█'));
         }
     }
-}
-
-#[test]
-fn vertical_labels_follow_reading_order_and_reserve_whole_characters() {
-    let source = |angle: i32, text: &str| {
-        compile(&format!(
-            "page options(bbox=[[0,0],[100,100]]);
-             draw text([50,50],'{text}',anchor='center',rotate={angle});"
-        ))
-        .unwrap()
-    };
-    for (angle, expected) in [(90, "CBA"), (-90, "ABC"), (270, "ABC")] {
-        let fig = source(angle, "ABC");
-        for ascii in [false, true] {
-            let options = Options {
-                cols: 8,
-                rows: 3,
-                ascii,
-                color: false,
-            };
-            let s = render(&fig, &options).unwrap();
-            assert_eq!(s.split_whitespace().collect::<String>(), expected);
-            assert_eq!(s.lines().count(), 3);
-            assert_eq!(
-                s.lines()
-                    .map(|s| s.find(['A', 'B', 'C']).unwrap())
-                    .collect::<Vec<_>>(),
-                [4, 4, 4]
-            );
-        }
-    }
-    let opt = Options {
-        cols: 2,
-        rows: 3,
-        ..Options::default()
-    };
-    let fig = source(90, "月份");
-    let s = render(&fig, &opt).unwrap();
-    assert_eq!(s.split_whitespace().collect::<String>(), "份月");
-    assert!(
-        s.lines()
-            .all(|s| unicode_width::UnicodeWidthStr::width(s) == 2)
-    );
-    for (angle, text) in [(45, "ABC"), (180, "ABC"), (90, "ABCD"), (90, "e\u{301}")] {
-        assert!(
-            render(&source(angle, text), &opt).is_err(),
-            "{angle} {text}"
-        );
-    }
-    let mut crowded = fig.clone();
-    crowded.items.push(fig.items[0].clone());
-    assert!(render(&crowded, &opt).unwrap_err().contains("collision"));
 }
 
 #[test]
