@@ -223,6 +223,24 @@ fn labelled_arrows_fit_both_rows_with_a_filled_outline() {
 }
 
 #[test]
+fn hxs_keeps_mathematical_letters_and_digits_in_resolved_glyphs() {
+    use helixlang::{Item, ir::MathDraw};
+    let fig = helixlang::compile("draw math([0,0],'𝐀+𝑥+𝟶+ℝ');").unwrap();
+    let [Item::Math { parts, .. }] = fig.items.as_slice() else {
+        panic!("Expected one resolved formula")
+    };
+    let characters: String = parts
+        .items
+        .iter()
+        .map(|part| match part {
+            MathDraw::Glyph { char_code, .. } => char::from_u32(*char_code).unwrap(),
+            _ => panic!("Expected a glyph"),
+        })
+        .collect();
+    assert_eq!(characters, "𝐀+𝑥+𝟶+ℝ");
+}
+
+#[test]
 fn explicit_alphabets_inside_a_font_command_reach_all_writers() {
     let compile = |formula| {
         helixlang::compile(&format!(r"draw math([0,0],q({formula}));")).unwrap()

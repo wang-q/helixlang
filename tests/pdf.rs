@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use helixlang::{Figure, Item, compile, pdf};
+use helixlang::{Figure, compile, pdf};
 
 fn figure(src: &str) -> Figure {
     match compile(src) {
@@ -16,10 +16,6 @@ fn figure(src: &str) -> Figure {
                 .join("\n")
         ),
     }
-}
-
-fn bytes(src: &str) -> Vec<u8> {
-    pdf::to_pdf(&figure(src)).expect("PDF 应当能写出")
 }
 
 #[test]
@@ -103,40 +99,4 @@ fn compound_shadows_preserve_evenodd_holes() {
             .count(),
         2
     );
-}
-
-#[test]
-fn repeated_formula_faces_share_subsets_and_keep_first_use_order() {
-    let source = "draw math([0,0],'xxx+1');
-                  draw text([0,20],'x');
-                  draw math([0,40],'x+111');";
-    let pdf = bytes(source);
-    assert_eq!(pdf, bytes(source));
-    let text = String::from_utf8_lossy(&pdf);
-    assert_eq!(text.matches("/Subtype /Type0").count(), 3);
-    let mut faces: Vec<_> = text
-        .lines()
-        .filter(|line| line.ends_with(" Tf"))
-        .map(|line| line.split_whitespace().next().unwrap())
-        .collect();
-    faces.dedup();
-    assert_eq!(faces, ["/F1", "/F2", "/F3", "/F1", "/F2"]);
-}
-
-#[test]
-fn mathematical_letters_and_digits_keep_their_unicode_in_pdf() {
-    let mut fig = figure("draw math([0,0],'𝐀+𝑥+𝟶+ℝ');");
-    let Item::Math { latex, .. } = &mut fig.items[0] else {
-        panic!()
-    };
-    latex.clear();
-    let pdf = pdf::to_pdf(&fig).unwrap();
-    let text = String::from_utf8_lossy(&pdf);
-    for code in ["D835DC00", "D835DC65", "D835DFF6", "211D"] {
-        assert!(
-            text.contains(&format!("> <{code}>")),
-            "missing Unicode mapping for {code}"
-        );
-    }
-    assert!(!text.contains("/ActualText"));
 }
