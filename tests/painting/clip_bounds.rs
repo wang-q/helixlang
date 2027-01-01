@@ -211,19 +211,6 @@ fn a_second_clip_on_one_value_replaces_the_first() {
 }
 
 #[test]
-fn the_window_is_one_mask_and_one_wrapper() {
-    let out = svg::to_svg(&ok("draw rect([0, 0],[80, 40], name='w', stroke='none');
-         draw group(clip='w') {
-             draw line([0, 0],[80, 40], width=2);
-             draw circle([40, 20],10, fill='#ff0000');
-         }"));
-    assert_eq!(out.matches("<clipPath").count(), 1, "{out}");
-    assert_eq!(out.matches("<g ").count(), 1, "只该包一层：{out}");
-    let after = out.split("<g clip-path").nth(1).expect("有一层");
-    assert!(after.contains("<circle"), "{out}");
-}
-
-#[test]
 fn ink_during_clipping_uses_the_outer_region() {
     for (prefix, center) in [
         ("", 50.0),

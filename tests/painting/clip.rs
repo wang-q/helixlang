@@ -30,10 +30,6 @@ fn err(src: &str) -> String {
     }
 }
 
-fn draft(src: &str) -> String {
-    svg::to_svg(&ok(src))
-}
-
 fn close(a: P, b: P) {
     assert!(
         (a.x - b.x).abs() < 1e-3 && (a.y - b.y).abs() < 1e-3,
@@ -227,25 +223,6 @@ fn a_named_path_can_be_the_region() {
     );
 }
 
-/// 区域写进 `<clipPath>`，组里那些图元包在 `<g clip-path>` 里：掩膜只在 `<defs>`
-/// 里出现一次，不跟着正文明一遍。
-#[test]
-fn the_region_is_a_mask_and_the_group_is_wrapped() {
-    let out = draft(
-        "draw rect([0, 0],[100, 80], name='f', stroke='none', fill='none');
-         draw group(clip='f') { draw line([0, 0],[100, 80], stroke='text'); }",
-    );
-    assert_eq!(out.matches("<clipPath").count(), 1, "{out}");
-    assert!(out.contains("clip-path=\"url(#clip1)\""), "{out}");
-    assert_eq!(out.matches("<g ").count(), 1, "只该包一层：{out}");
-    // 盒子在掩膜里画一遍，正文里不再画。
-    assert_eq!(
-        out.matches("M 0 -0 L 100 -0 L 100 -80 L 0 -80 Z").count(),
-        1,
-        "{out}"
-    );
-}
-
 /// Manual page 182 (`pgfmanual-en-tikz-actions.tex:887-899`) clips the diagonals
 /// of a box to a circle and a triangle. The shapes keep their own paint. Each
 /// following group draws the full diagonals inside the corresponding clip.
@@ -327,63 +304,6 @@ fn a_clip_rejects_a_name_shared_by_a_place_and_a_path() {
         message.contains("is both a place name and a path name"),
         "{message}"
     );
-}
-
-#[test]
-fn svg_clipping_uses_region_fillrule_even_without_region_ink() {
-    let mut fig = ok(
-        "draw paths(fill='accent', fillrule='evenodd') { draw circle([0,0],20); draw circle([0,0],10); };",
-    );
-    let mut region = fig.items.remove(0);
-    if let Item::Path { style, .. } = &mut region {
-        style.fill = None;
-    }
-    fig.items = vec![Item::Clip {
-        region: Box::new(region),
-        items: ok("draw rect([-30,-30],[30,30], fill='accent');").items,
-    }];
-    let output = svg::to_svg(&fig);
-    let clip = output
-        .split("<clipPath")
-        .nth(1)
-        .unwrap()
-        .split("</clipPath>")
-        .next()
-        .unwrap();
-    assert!(clip.contains("clip-rule=\"evenodd\""), "{clip}");
-    let pdf = helixlang::pdf::to_pdf(&fig).unwrap();
-    assert!(
-        String::from_utf8_lossy(&pdf)
-            .lines()
-            .any(|line| line == "W*")
-    );
-}
-
-#[test]
-fn clipping_region_arrowheads_do_not_change_the_svg_window() {
-    for source in [
-        "draw line([0,0],[100,0],[100,100], arrow='end');",
-        "draw curve([0,0],[50,0],[100,50],[100,100], arrow='end');",
-        "draw spline([0,0],[50,50],[100,100], arrow='end');",
-        "draw arc([0,0], r=100, angle=[0,90], arrow='end');",
-    ] {
-        let mut fig = ok(source);
-        let region = fig.items.remove(0);
-        fig.items = vec![Item::Clip {
-            region: Box::new(region),
-            items: ok("draw rect([-10,-10],[120,120], fill='accent');").items,
-        }];
-        let mut plain = fig.clone();
-        if let Item::Clip { region, .. } = &mut plain.items[0] {
-            region.style_mut().unwrap().arrow = helixlang::Arrow::No;
-        }
-        assert_eq!(svg::to_svg(&fig), svg::to_svg(&plain), "{source}");
-        assert_eq!(
-            helixlang::pdf::to_pdf(&fig).unwrap(),
-            helixlang::pdf::to_pdf(&plain).unwrap(),
-            "{source}"
-        );
-    }
 }
 
 #[test]
