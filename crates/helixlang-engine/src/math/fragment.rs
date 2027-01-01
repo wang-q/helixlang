@@ -2,7 +2,7 @@
 use super::tex;
 use crate::font::Face;
 use crate::ir::{Anchor, MathStyle, layout::table::Column};
-use helixlang_math::{
+use helixdraw_typeset::{
     fragment::{Baseline, FontChange, Part, TableRow},
     node::Measurement,
 };

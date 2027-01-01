@@ -38,7 +38,9 @@
 HelixLang extends [HelixExpr](https://github.com/wang-q/helixexpr) with drawing
 functions. A `.hxs` program can compute a value, draw a figure, or do both.
 The `hxs` command and the Rust library share a compiler. They produce SVG, HTML,
-PDF, PNG and terminal previews. Formulas are typeset as paths by the built-in [formula engine](crates/helixlang-math/).
+PDF, PNG and terminal previews. [HelixTeX](https://github.com/wang-q/helixtex)
+parses formulas and [HelixDraw](https://github.com/wang-q/helixdraw/tree/v0.1.0/crates/helixdraw-typeset)
+lays them out alongside text, lists and tables.
 Use `latex([0,0],q(Area $\pi r^2$))` to mix text and inline math in a
 [caption](docs/spec/text.md#latex-片段). Captions can also contain tables and lists.
 `math` starts in math mode and takes the formula body directly. For example,

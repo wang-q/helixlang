@@ -31,7 +31,7 @@ fn glyphs(parts: &[MathPart]) -> Vec<(char, f32, f32, f32)> {
 
 #[test]
 fn scientific_label_keeps_its_script_fraction_and_accents_when_lowered() {
-    use helixlang_math::node::{AtomFamily, Node};
+    use helixdraw_typeset::node::{AtomFamily, Node};
     let input = super::parse(r"F_{ST} = \frac{Var(p)}{\bar p\,\bar q}").unwrap();
     let nodes = super::tex::nodes(&input).unwrap();
     let [
@@ -78,7 +78,7 @@ fn scientific_label_keeps_its_script_fraction_and_accents_when_lowered() {
 
 #[test]
 fn radical_brace_and_fence_commands_lower_to_distinct_nodes() {
-    use helixlang_math::node::Node;
+    use helixdraw_typeset::node::Node;
     let input =
         super::parse(r"\sqrt{2}\overbrace{1+2}\left(\frac{1}{2}\right)").unwrap();
     let nodes = super::tex::nodes(&input).unwrap();
@@ -258,8 +258,14 @@ fn explicit_spaces_keep_their_distinct_advances() {
         (r"\quad", 1.),
         (r"\qquad", 2.),
     ] {
-        let spaced = format!("a{tex} b");
-        assert!((width(&spaced) - width("ab") - em).abs() < 1e-12, "{tex}");
+        for (plain, spaced) in [
+            ("ab", format!("a{tex} b")),
+            ("a+b", format!("a{tex}+b")),
+            ("a+b", format!("a+{tex} b")),
+        ] {
+            let advance = width(&spaced) - width(plain);
+            assert!((advance - em).abs() < 1e-12, "{spaced}: {advance}");
+        }
     }
 }
 

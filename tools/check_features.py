@@ -19,7 +19,7 @@ def dependencies(options):
     names = {p[0] for p in packages}
     expr_versions.update(p[1] for p in packages if p[0] == "helixexpr")
     standalone = any(p in options for p in (
-        "helixtex", "helixdraw-ir", "helixdraw-geometry", "helixlang-math", "helixlang-render",
+        "helixtex", "helixdraw-ir", "helixdraw-geometry", "helixdraw-typeset", "helixlang-render",
     ))
     if ("helixexpr" in names) == standalone or "helixtsv" in names:
         raise SystemExit(f"Unexpected expression or TSV dependencies for {options}")
@@ -30,9 +30,10 @@ def dependencies(options):
 
 direct = {
     "helixtex": {"helixlang-syntax"},
-    "helixdraw-ir": {"helixdraw-geometry", "helixlang-figure", "helixlang-math",
+    "helixdraw-ir": {"helixdraw-geometry", "helixdraw-typeset", "helixlang-figure",
                      "helixlang-render", "helixlang-syntax"},
     "helixdraw-geometry": {"helixlang-figure", "helixlang-render", "helixlang-syntax"},
+    "helixdraw-typeset": {"helixlang-engine"},
 }
 ids = {name: set() for name in direct}
 for manifest in [[], wasm[:2]]:
@@ -64,8 +65,8 @@ for options, cli, raster in [
     names = dependencies(options)
     for package, expected in [("helixlang-engine", True), ("helixlang-figure", True),
                               ("helixdraw-ir", True), ("helixdraw-geometry", True),
-                              ("helixlang-render", True),
-                              ("helixlang-syntax", True), ("helixlang-math", True),
+                              ("helixdraw-typeset", True), ("helixlang-render", True),
+                              ("helixlang-syntax", True),
                               ("helixtex", True),
                               ("clap", cli), ("terminal_size", cli), ("tiny-skia", raster),
                               ("png", raster), ("unicode-width", raster), ("flate2", raster)]:
@@ -79,9 +80,9 @@ geometry = ir | {"helixdraw-geometry"}
 figure = geometry | {"helixlang-figure"}
 math_syntax = {"helixtex"}
 for package, siblings in [
-    ("helixlang-engine", figure | math_syntax | {"helixlang-math", "helixlang-syntax"}),
+    ("helixlang-engine", figure | math_syntax | {"helixdraw-typeset", "helixlang-syntax"}),
     ("helixlang-syntax", geometry | math_syntax),
-    ("helixlang-math", ir),
+    ("helixdraw-typeset", ir),
     ("helixlang-figure", geometry),
     ("helixdraw-geometry", ir),
     ("helixdraw-ir", set()),
@@ -95,7 +96,7 @@ for package, siblings in [
     unexpected = names & writers
     if package != "helixlang-engine":
         unexpected.update(names & {"kurbo", "linesweeper"})
-    if package in ("helixdraw-ir", "helixdraw-geometry"):
+    if package in ("helixdraw-ir", "helixdraw-geometry", "helixdraw-typeset"):
         unexpected.update(names - {package, "ttf-parser"} - siblings)
     if package == "helixtex":
         unexpected.update(names - {package})

@@ -15,7 +15,7 @@ test-support = ["helixlang-syntax/test-support"]
 [dependencies]
 helixlang-figure.workspace = true
 helixexpr.workspace = true
-helixlang-math.workspace = true
+helixdraw-typeset.workspace = true
 helixlang-syntax.workspace = true
 
 # Boolean operations on closed cubic paths.

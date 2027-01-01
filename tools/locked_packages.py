@@ -19,5 +19,5 @@ def registry_package(graph, name):
     return matches[0]
 
 
-def ir_source(graph):
-    return Path(registry_package(graph, "helixdraw-ir")["manifest_path"]).parent
+def registry_source(graph, name):
+    return Path(registry_package(graph, name)["manifest_path"]).parent

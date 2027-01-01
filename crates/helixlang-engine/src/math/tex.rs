@@ -1,6 +1,6 @@
 //! Convert the HelixTeX parse tree to resolved layout nodes.
+use helixdraw_typeset::node::{self, Glyph, Measurement, Mode, Node, Variant};
 use helixlang_figure::ir::font::math::font_and_metric_for_mathematical_alphanumeric;
-use helixlang_math::node::{self, Glyph, Measurement, Mode, Node, Variant};
 use helixlang_syntax::tex::{ParseNode as Tex, parse_node as ast, symbols};
 
 pub(super) fn nodes(input: &[Tex]) -> Result<Vec<Node>, String> {

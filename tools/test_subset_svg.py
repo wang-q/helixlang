@@ -7,14 +7,14 @@ import re
 import unittest
 
 import subset_svg
-from locked_packages import ir_source, metadata
+from locked_packages import metadata, registry_source
 
 
 @unittest.skipUnless(importlib.util.find_spec("fontTools"), "requires fontTools")
 class SubsetTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.font = ir_source(metadata()) / "assets/fonts/NotoSansSC-ascii.ttf"
+        cls.font = registry_source(metadata(), "helixdraw-ir") / "assets/fonts/NotoSansSC-ascii.ttf"
 
     def setUp(self):
         from fontTools.ttLib import TTFont

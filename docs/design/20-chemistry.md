@@ -65,9 +65,9 @@ draw row([0,0],["产物 ",chem("NH3", color="accent")]);
    两棵公式树中的 H 都从公式开头的第 0 字节开始。`math(q(\ce{H2O}))` 的公式范围包括整条命令。
 2. [编译包](../../crates/helixlang-engine/src/math.rs)沿用普通公式的片段转换。它接收已解析的正体字母、
    上下标、分式和箭头等节点，不再从化学记号构造第二套节点。各层传递的数据见[公式与化学式](../ARCHITECTURE.md#公式与化学式)。
-3. [排版包](../../crates/helixlang-math/src/engine/mod.rs)按样式、字体和内容确定字盒。
+3. [排版包](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/engine/mod.rs)按样式、字体和内容确定字盒。
    例如 `\bond{~}` 产生三条短横线，`\vcenter` 要把盒内的横线和盒子一起移到数学轴上。
-   [排版测试](../../crates/helixlang-math/src/tests.rs)直接检查线条的实际位置。
+   [排版测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/tests.rs)直接检查线条的实际位置。
    另按 `\DeclareMathSymbol` 中的字面与类别区分连字符和单键。相对 `AB`，`A\hyphen B` 和 `A{-}B`
    都增加约 1/3 em，`A-B` 增加约 7/9 em。
 4. [集成测试](../../tests/chem.rs)比较两种写法的图元、基线和字形，另用 `math` 调用同一命令，
@@ -378,7 +378,7 @@ done
 `ref/typsium-main/docs/manual.pdf`、`ref/chemfig/chemfig-doc.pdf` 和 `ref/alchemist-master/doc/manual.pdf`。
 
 ```sh
-cargo tree --locked -p helixlang-math
+cargo tree --locked -p helixdraw-typeset
 cargo build --locked --bin hxs
 mkdir -p out
 cat > out/chemistry.hxs <<'HXS'

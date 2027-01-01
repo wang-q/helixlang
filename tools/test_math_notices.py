@@ -1,19 +1,21 @@
 """Check the font and drawing notices bundled with the two compilers."""
-from pathlib import Path
 import unittest
 
 import math_notices
-from locked_packages import ROOT, ir_source, metadata, registry_package
+from locked_packages import ROOT, metadata, registry_source
 
 
 class NoticeTests(unittest.TestCase):
     def test_drawing_licenses(self):
         graph = metadata()
-        ir = ir_source(graph)
-        geometry = Path(registry_package(graph, "helixdraw-geometry")["manifest_path"]).parent
+        ir = registry_source(graph, "helixdraw-ir")
+        geometry = registry_source(graph, "helixdraw-geometry")
+        typeset = registry_source(graph, "helixdraw-typeset")
         fonts = ir / "assets/fonts"
-        licenses = [ir / name for name in ("LICENSE", "NOTICE", "LICENSE-KaTeX", "LICENSE-RaTeX")]
-        licenses.append(geometry / "LICENSE")
+        licenses = [geometry / "LICENSE"]
+        for package in (ir, typeset):
+            for name in ("LICENSE", "NOTICE", "LICENSE-KaTeX", "LICENSE-RaTeX"):
+                licenses.append(package / name)
         licenses.extend(fonts.glob("OFL-*.txt"))
         licenses.extend([fonts / "math/OFL.txt", fonts / "math/FONT_NOTICE.txt"])
         for manifest in [ROOT / "Cargo.toml", ROOT / "skills/helixlang/maintain/wasm/Cargo.toml"]:

@@ -11,7 +11,7 @@ use crate::{math, runs};
 use crate::ir::layout::{MeasuredRow as Row, map_row_points as map_points};
 pub(in crate::compile) use crate::ir::layout::{MeasuredRun, half_ex};
 pub(in crate::compile) use crate::ir::{anchor_span, layout::Measure};
-pub(in crate::compile) use helixlang_math::fragment::{Block, Options};
+pub(in crate::compile) use helixdraw_typeset::fragment::{Block, Options};
 
 /// Resolve one parsed input before the drawing chooses its anchor and rotation.
 pub(in crate::compile) fn measure(
@@ -19,7 +19,7 @@ pub(in crate::compile) fn measure(
     style: MathStyle,
     options: Options<'_>,
 ) -> Result<Block, String> {
-    helixlang_math::fragment::typeset(&math::parts(input, style)?, options)
+    helixdraw_typeset::fragment::typeset(&math::parts(input, style)?, options)
 }
 
 /// Pure formulas keep the exact baseline and native anchor. The runs of a

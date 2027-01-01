@@ -2,6 +2,11 @@
 
 ## Unreleased - ReleaseDate
 
+- Use `helixdraw-typeset` 0.1.0 for text, formulas, lists and tables
+  in native and WASM builds. Preserve the `helixlang::math` API.
+  Keep binary operator spacing next to explicit spaces and position
+  root indices relative to the start of the radical box. See the
+  [known shift of integral subscripts](docs/PLAN.md#积分号右下标) in display math.
 - Use `helixdraw-geometry` 0.1.0 for native and WASM builds. Preserve
   `helixlang::geom`, `helixlang::tips` and `helixlang::palette`. Generate
   the skill's palette with the same colors as SVG output.
@@ -18,10 +23,9 @@
   with different initial modes in `helixlang-syntax`. Report invalid math
   at its position in the original HXS argument. Both forms share layout,
   anchors and rotation, including inside rows and annotations.
-- Move text and formula layout for fragments to `helixlang-math`. The
-  compiler receives checked trees. The root `math::prepare` and `math::typeset`
-  APIs still take strings. Direct users of `helixlang-engine` pass parsed
-  nodes to `math::prepare` and call `typeset` on the result.
+- Pass parsed nodes to `helixlang_engine::math::prepare` and call
+  `typeset` on the result. The root `math::prepare` and `math::typeset`
+  APIs still take strings.
 - Handle internal line break hints in `\neq`, `\not`, `\colon` and modular
   arithmetic without adding space. Direct use of those hints remains disallowed.
 - Measure shape text and captions incrementally in font units. Long lines
@@ -66,7 +70,7 @@
 
 - Group [text and formula fonts](docs/ARCHITECTURE.md#字体资源与数学度量)
   under `helixdraw_ir::font`. Keep `math_font` as an alias and separate
-  TeX layout constants and character metrics in `helixlang-math`.
+  TeX layout constants and character metrics in `helixdraw-typeset`.
 
 - Scan each scope once to plan [forward reference collection](docs/maintenance/README.md#前向引用快照).
   Skip passes without matching declarations and reuse ordered value
@@ -152,7 +156,7 @@
 
 - Use `helixtex` 0.1.0 from crates.io for native and WASM builds.
   Remove the vendored parser. The compiler passes resolved nodes to
-  `helixlang-math` and keeps the string-based `helixlang::math` API.
+  `helixdraw-typeset`.
   Render symbols in operator names using their resolved characters,
   including `α` in `\operatorname{\alpha}`.
 - Restrict `math` to an explicit list of mathematical commands. Remove
@@ -161,7 +165,7 @@
   uses the same math commands without `\nuclide` or `\phasegap`.
   Use `row` for mixed text and `\mathrm` for upright math letters.
 - Move [formula parsing and layout](docs/ARCHITECTURE.md#公式与化学式) into
-  `helixtex` and `helixlang-math`. Remove all RaTeX dependencies
+  `helixtex` and `helixdraw-typeset`. Remove all RaTeX dependencies
   from native and WASM builds. The web extensions `\pu` and `\tripledash`
   are outside the supported command set.
 - Move HXS parsing, evaluation, TSV input and bundled libraries to

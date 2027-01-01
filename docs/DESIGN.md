@@ -479,7 +479,7 @@ HelixLang 在编译时量字，写出端共用同一份断行、基线和形状�
 等宽字的内置轮廓取自 Liberation Mono。三个字族各有正体、粗体、斜体和粗斜体四份子集，
 由[字体脚本](https://github.com/wang-q/helixdraw/blob/v0.1.0/tools/make_font_subset.py)生成，许可随[字体文件](https://github.com/wang-q/helixdraw/tree/v0.1.0/crates/helixdraw-ir/assets/fonts)保存。
 
-[公式引擎](../crates/helixlang-math/src/lib.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
+[公式引擎](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/lib.rs)计算分式和上下标的相对位置。[公式样式](spec/text.md#公式样式)由所在位置决定，
 外部字号、颜色和诊断仍由宿主处理。公式用[排版结果](spec/ir.md#文字和公式)直接量出字盒，
 各格式共用同一份字形位置。斜体伸出字盒的处理见[公式的 SVG 写出](spec/rendering.md#公式和图案)。
 

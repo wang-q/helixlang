@@ -17,7 +17,7 @@ struct Label {
     bounds: MathBox,
 }
 
-fn typeset(body: &[Node]) -> helixlang_math::Typeset {
+fn typeset(body: &[Node]) -> math::Typeset {
     math::prepare(body, Rgba::rgb(0., 0., 0.), MathStyle::Display)
         .unwrap()
         .typeset(24.)

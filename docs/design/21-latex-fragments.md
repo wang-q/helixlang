@@ -25,7 +25,7 @@
    检查语法树、原文范围和错误字节。混合输入中的数学节点也在此时生成。
 2. 将工作区已有的 HelixTeX 依赖从 `engine` 移到 `syntax`。独立绘制、行片段和标注共用一类已解析的输入。
    检查带中文、转义、管道和绑定的错误位置，检查依赖树与原生、WASM 两份锁文件。
-3. 将正文、列表、表格和公式的排版放到 `helixlang-math`。编译包把解析结果转成排版节点，
+3. 正文、列表、表格和公式由 `helixdraw-typeset` 排版。编译包把解析结果转成排版节点，
    放置量好的字盒。纯公式不经过正文行的像素取整。核对独立排版测试、图元坐标和多种写出结果。
 4. 注册表版本尚无片段接口时，在语法包内保留 HelixTeX 片段模块的临时副本，用源码比对和本地路径覆盖核对。
    发布后切换到注册表的新接口，移除副本。原生与 WASM 使用同一版本。
@@ -72,7 +72,7 @@ HelixTeX 0.1.0 能读 `aligned`，遇到 `array` 和 `\mbox` 会报错。选择�
    例如外面有 `\left(…\right)` 时，盒内仍须另写一对定界符才能使用 `\middle`。
 2. [编译包](../../crates/helixlang-engine/src/math/tex.rs)从语法树构造排版节点，保留原文供诊断和源码映射。
    列格式和文字模式由解析器给出。编译器不替换源码，也不把拒绝的输入再交给另一种语法。
-3. [公式排版包](../../crates/helixlang-math/src/engine/array.rs)按列量宽、按行共用基线，排出横线和竖线。
+3. [公式排版包](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/engine/array.rs)按列量宽、按行共用基线，排出横线和竖线。
    同一段 `\mbox{min}` 放在基线和下标里，文字均用正文大小。盒外的数学字面不改变盒内说明文字。
 4. [IR 与写出](../ARCHITECTURE.md#公式与化学式)沿用字形和线条。清掉输入原文后再写 SVG、HTML、PDF 和 PNG，
    输出应逐字节相同。终端沿用已有的公式诊断。
@@ -200,7 +200,7 @@ $ (export RUSTFLAGS="--cfg helixtex_next" RUSTDOCFLAGS="--cfg helixtex_next"
 $ cargo test --locked --workspace
 ```
 
-[排版测试](../../crates/helixlang-math/tests/array.rs)直接构造节点，两种依赖配置都执行。
+[排版测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/tests/array.rs)直接构造节点，在 HelixDraw 仓库运行 `cargo test --locked -p helixdraw-typeset --test array`。
 [跨仓库测试](../../tests/writers/latex.rs)用公开入口检查尺寸、字面、诊断和输出，联测时显式执行。
 原生与 WASM 还可用上面的图稿对照完整 SVG。把列格式中的 `r` 换成 `p` 后，两端应在同一个字节位置报告列格式错误。
 发布后按[更新 HelixTeX](../maintenance/README.md#更新-helixtex)同步原生与 WASM 的依赖，

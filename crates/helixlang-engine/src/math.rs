@@ -3,12 +3,11 @@ mod fragment;
 mod tex;
 
 use crate::ast::Formula;
-use helixlang_figure::ir::{MathStyle, Rgba};
-use helixlang_math::fragment::Part;
-pub use helixlang_math::{
+use helixdraw_typeset::fragment::Part;
+pub use helixdraw_typeset::{
     Prepared, Typeset, font_bytes, font_data, font_face, ttf_file, vertical,
 };
-
+use helixlang_figure::ir::{MathStyle, Rgba};
 pub use helixlang_syntax::tex::{ParseNode, parse};
 
 /// Resolve and lay out a parsed formula for reuse across formats and sizes.
@@ -17,7 +16,7 @@ pub fn prepare(
     ink: Rgba,
     style: MathStyle,
 ) -> Result<Prepared, String> {
-    helixlang_math::prepare(&tex::nodes(nodes)?, ink, style)
+    helixdraw_typeset::prepare(&tex::nodes(nodes)?, ink, style)
 }
 
 pub(crate) fn parts(

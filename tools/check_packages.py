@@ -8,7 +8,7 @@ import tarfile
 import tempfile
 import tomllib
 
-from locked_packages import ROOT, ir_source, metadata
+from locked_packages import ROOT, metadata, registry_source
 
 
 def locked_drawing_packages(path):
@@ -20,20 +20,19 @@ def locked_drawing_packages(path):
 def check_contents(packages, ir):
     license_text = (ROOT / "LICENSE").read_bytes()
     drawing = locked_drawing_packages(ROOT)
-    ir_only = [p for p in drawing if p["name"] == "helixdraw-ir"]
+    ir_and_geometry = [p for p in drawing if p["name"] in ("helixdraw-ir", "helixdraw-geometry")]
     for name, path in packages.items():
         if (path / "LICENSE").read_bytes() != license_text:
             raise SystemExit(f"Incorrect license in {name}")
-        expected = ir_only if name == "helixlang-math" else drawing
+        expected = drawing if name in ("helixlang", "helixlang-engine") else ir_and_geometry
         if locked_drawing_packages(path) != expected:
             raise SystemExit(f"Unexpected HelixDraw lock entries in {name}")
         if (path / "assets/fonts").is_dir() or any(path.rglob("*.ttf")):
             raise SystemExit(f"Unexpected copy of fonts in {name}")
-    for name in ["helixlang-render", "helixlang-math"]:
-        source = ROOT / "crates" / name
-        for file in ["LICENSE-KaTeX", "LICENSE-RaTeX", "NOTICE"]:
-            if (packages[name] / file).read_bytes() != (source / file).read_bytes():
-                raise SystemExit(f"Incorrect {file} in {name}")
+    render = ROOT / "crates/helixlang-render"
+    for file in ["LICENSE-KaTeX", "LICENSE-RaTeX", "NOTICE"]:
+        if (packages["helixlang-render"] / file).read_bytes() != (render / file).read_bytes():
+            raise SystemExit(f"Incorrect {file} in helixlang-render")
     assets = Path("src/tex/compat/package/assets")
     bundled = packages["helixlang-syntax"] / assets
     original = ROOT / "crates/helixlang-syntax" / assets
@@ -88,7 +87,7 @@ def main():
             with tarfile.open(target / "package" / f"{stem}.crate") as archive:
                 archive.extractall(tmp, filter="data")
             packages[package["name"]] = Path(tmp) / stem
-        check_contents(packages, ir_source(graph))
+        check_contents(packages, registry_source(graph, "helixdraw-ir"))
         # Each extraction has new source paths. Share artifacts only within this run.
         with tempfile.TemporaryDirectory(dir=target, prefix="package-tests-") as build:
             for path in packages.values():

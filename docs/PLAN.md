@@ -6,8 +6,8 @@
 ## 接入 HelixDraw
 
 HelixDraw 从 HelixLang `ba2885de` 提取了四个包。HelixLang 按[依赖关系](ARCHITECTURE.md#工作区依赖)
-逐个接入 crates.io 上的子包，每次替换一个工作区成员。已接入 [`helixdraw-ir` 和 `helixdraw-geometry`](maintenance/README.md#更新-helixdraw)
-0.1.0。`helixlang::ir`、`helixlang::geom` 和 `helixlang::tips` 仍可直接使用。
+逐个接入 crates.io 上的子包，每次替换一个工作区成员。已接入 [HelixDraw 0.1.0](maintenance/README.md#更新-helixdraw)
+的图元、几何和排版包。`helixlang::ir`、`helixlang::geom`、`helixlang::tips` 和 `helixlang::math` 的公开路径不变。
 
 HXS 语法、表达式求值、图稿编译和来源位置留在 HelixLang。
 从 HelixTeX 的解析结果到排版节点的转换仍在 `helixlang-engine/src/math/` 的
@@ -19,7 +19,8 @@ HXS 语法、表达式求值、图稿编译和来源位置留在 HelixLang。
 - [x] 图元。原生和 WASM 锁定同一份 `helixdraw-ir`。从锁定的包读取字体和许可，正文子集的生成脚本随字体在 HelixDraw 维护。
 - [x] 几何。原生和 WASM 共用 `helixdraw-geometry` 的路径、箭头和图元边界算法。
   技能包的[配色表](../skills/helixlang/references/palette.md)从锁定的包生成，逐色核对 SVG 填色。
-- [ ] 排版。用 `helixdraw-typeset` 替换 `helixlang-math`，核对文字、公式、列表和表格的字盒及基线。
+- [x] 排版。`helixlang-engine` 将解析结果交给 `helixdraw-typeset`。原生和 WASM 共用正文、公式、列表和表格的排版。
+  [编译包测试](../crates/helixlang-engine/src/math/tests.rs)核对运算符两侧的显式间距，[片段测试](../tests/writers/fragments.rs)核对字盒和基线。
 - [ ] 写出。用 `helixdraw-render` 替换 `helixlang-render`，核对 `png` 特性、各格式的写出接口和分发许可。
 
 每步先比较提取以来两边的修复和测试。切换后更新原生和 WASM 的 `Cargo.lock`，
@@ -28,6 +29,22 @@ HXS 语法、表达式求值、图稿编译和来源位置留在 HelixLang。
 在没有相邻仓库的目录做[完整核对](maintenance/README.md#完整核对)和[解包检查](maintenance/README.md#发布前核对)。
 用 WASM 重绘手册插图并核对[金样](../tests/golden/topics.tsv)。对[示例图](examples/README.md)逐字节比较切换前后的
 SVG、HTML、PDF 和 PNG。终端的纯文本和彩色模式下，比较基因组大小图的输出和其余六张图的公式诊断。
+
+### 积分号右下标
+
+- [ ] 在 HelixDraw 修复积分号右下标的斜体修正，发布后再[更新依赖](maintenance/README.md#更新-helixdraw)。
+
+用 `draw math([0,0],q(\int_0^1),size=20);` 复现。相对公式基线左端，`9fc797a6` 中下标 `0` 的横坐标为 11.1112，
+`helixdraw-typeset` 0.1.0 中为 20.0002，与上标 `1` 对齐，向右偏移约 8.89 个逻辑像素。两次画框尺寸相同。
+独立公式写成 `\int\nolimits_0^1` 也会偏移。改为 `\int\limits_0^1` 或设 `inline=true` 时，两个数字的横坐标都与原来相同。
+
+[运算符排版](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/engine/operators.rs)用 `RaiseBox` 将积分号沿纵向居中后，
+[上下标排版](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/engine/scripts.rs)没有取得字形的斜体修正量。
+
+复测时从 `Item::Math` 的 `parts.pixels(size)` 读取两个 `MathPart::Glyph` 的横坐标。
+检查独立公式的右下标向左收回一个斜体修正量，上标位置不变。再核对上下限和行内公式的位置。
+用 [ex-compass.hxs](../skills/helixlang/templates/ex-compass.hxs) 中字号 13 的定积分和
+[ex-stress-07-formulas.hxs](../skills/helixlang/templates/ex-stress-07-formulas.hxs) 中字号 20 的反常积分复测整图。
 
 ## 公式与图注
 
@@ -63,7 +80,7 @@ HelixLang `b97e2600` 的原生和 WASM 锁文件都选用 0.1.0。在临时副�
 分别用 0.1.2 和[临时路径覆盖](design/21-latex-fragments.md#跨仓库核对)接入的 HelixTeX `8bf38d6` 构建 WASM，
 两次都通过了现有 432 幅图的比对。开发版有两项原生测试失败，原因是测试仍预期 `\text` 报错。
 
-- [ ] 先在 `helixlang-math` 测 `\boxed{x}`。当前 SVG 与 `x` 相同，PNG 报空路径。
+- [ ] 先在 `helixdraw-typeset` 核对围框节点。用 HelixTeX 开发版联测 `\boxed{x}` 时，SVG 与 `x` 相同，PNG 报空路径。
   Tectonic 用 10 pt 的 `article` 和 `amsmath` 测得加框后宽度增加 6.8 pt，上高和下深各增加 3.4 pt。
   用已有 IR 矩形画四边，再用 `\boxed{\frac{1}{2}}^2` 检查上标和自动画框。编译包遇到未实现的围框类型应报错。
 - [ ] 在 `helixlang-engine` 转换节点时保留文字组的作用域。`\mathbf{a\text{b}c}` 目前三个字母都加粗，只有 `a` 和 `c` 应加粗。

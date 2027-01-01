@@ -20,34 +20,34 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 
 ## 工作区依赖
 
-[根清单](../Cargo.toml)登记六个工作区成员，另从 crates.io 引入 [HelixDraw](maintenance/README.md#更新-helixdraw) 的
-`helixdraw-ir` 和 `helixdraw-geometry`。下表省略这两个包的 `helixdraw-` 和工作区子包的 `helixlang-` 前缀。
+[根清单](../Cargo.toml)登记五个工作区成员，另从 crates.io 引入 [HelixDraw](maintenance/README.md#更新-helixdraw) 的
+`helixdraw-ir`、`helixdraw-geometry` 和 `helixdraw-typeset`。下表省略 HelixDraw 子包的 `helixdraw-` 和工作区子包的 `helixlang-` 前缀。
 依赖栏只列这些包之间的普通直接依赖。例如 `engine` 通过 `figure` 取得图元类型，`render` 直接依赖 `ir`。
 
 | 包 | 直接依赖 | 负责的数据与操作 |
 | --- | --- | --- |
 | [ir](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/lib.rs) | 无 | 图元、样式、字体、字盒与基线、表格几何、公式指令、绘制视图和来源类型 |
 | [geometry](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-geometry/src/lib.rs) | ir | 路径和坐标运算、投影、箭头、记号、绘制范围、散点尺寸、调色板和单位 |
-| [math](../crates/helixlang-math/src/lib.rs) | ir | 排正文、公式、表格和列表，计算字盒、间距和公式绘制列表 |
+| [typeset](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/lib.rs) | ir | 排正文、公式、表格和列表，计算字盒、间距和公式绘制列表 |
 | [figure](../crates/helixlang-figure/src/lib.rs) | ir、geometry | 整图、命名位置、形状与锚点、表达式绑定、富文本 |
 | [syntax](../crates/helixlang-syntax/src/lib.rs) | ir、geometry | HXS 语法、TeX 片段、求值、导入、宿主值、TSV、内置库和绘图语句 |
 | [render](../crates/helixlang-render/src/lib.rs) | ir、geometry | 各格式的写出、字体嵌入、位图绘制和终端预览 |
-| [engine](../crates/helixlang-engine/src/lib.rs) | syntax、figure、math | 协调前端、解析名称、将已解析的片段转成排版节点、布局、生成图元 |
+| [engine](../crates/helixlang-engine/src/lib.rs) | syntax、figure、typeset | 协调前端、解析名称、将已解析的片段转成排版节点、布局、生成图元 |
 | [helixlang](../src/lib.rs) | engine、figure、render | 公开 Rust 接口、特性组合、图表和命令行 |
 
 这几条依赖决定了哪些包可以单独使用。
 
-- `ir` 的唯一普通依赖是 `ttf-parser`。`math` 和 `geometry` 各自只依赖 `ir`。
-  只给出排版节点的程序可以直接用 `math`，无需 HXS、TeX 解析器或输出库。
+- `ir` 的唯一普通依赖是 `ttf-parser`。`typeset` 和 `geometry` 各自只依赖 `ir`。
+  已有排版节点的程序可以直接用 `typeset`，无需 HXS、TeX 解析器或输出库。
 - `syntax` 在求值时就可能量字宽、取路径上的点或计算刻度。它直接使用 `ir` 和 `geometry`，
   求值不必构造整图。`syntax` 和 `figure` 都使用 HelixExpr，前者求值，后者保存值。
-  只有 `syntax` 直接依赖 HelixTeX。`engine` 接收已经检查过的树，`math` 只读排版节点。
+  只有 `syntax` 直接依赖 HelixTeX。`engine` 接收已经检查过的树，`typeset` 只读排版节点。
 - `engine` 可以独立编译图稿。`render` 可以单独写出已有图元，不依赖编译器、HelixExpr、HelixTeX 或公式排版包。
   两者都用到的箭头轮廓和画框算法在 `geometry`。
 
 [命令行](../src/bin/hxs.rs)和 Rust 调用方都可以从根包进入。
 [编译接口](../src/compile/)把调用参数和 PNG 支持情况传给编译包。
-根包保留 `helixlang::parse`、`helixlang::geom`、`helixlang::ir`、`helixlang::svg` 等公开路径，
+根包保留 `helixlang::parse`、`helixlang::geom`、`helixlang::ir`、`helixlang::math`、`helixlang::svg` 等公开路径，
 另提供[图表接口](../src/chart.rs)。
 
 ## 从输入到图元
@@ -141,8 +141,8 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 `helixdraw_ir::math_font` 和 `helixdraw_ir::font::math` 指向同一模块，共用解析结果。
 [字体资源](https://github.com/wang-q/helixdraw/tree/v0.1.0/crates/helixdraw-ir/assets/fonts)目录下的正文子集由脚本生成，`math/` 保存数学字体和对应的许可。
 
-[数学排版包](../crates/helixlang-math/src/metrics/mod.rs)按字面和字符查字宽、上高、下深、斜体修正和偏斜量，
-再按[数学样式](../crates/helixlang-math/src/metrics/constants.rs)确定上下标位置和分数线厚度。
+[数学排版包](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/metrics/mod.rs)按字面和字符查字宽、上高、下深、斜体修正和偏斜量，
+再按[数学样式](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/metrics/constants.rs)确定上下标位置和分数线厚度。
 例如数学粗体字母 `𝐀` 在 `Main-Bold` 的 `A` 处查度量和轮廓。
 排版与绘制共用 IR 的[字符映射](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/font/math_alpha.rs)，公式指令仍保存原字符。
 
@@ -163,12 +163,12 @@ HelixLang 把图稿编译为一组已定位的绘制指令（IR）。编译器�
 独占片段的 `\ce` 和 `\cesplit` 沿用调用方选择的公式样式，混入正文后使用行内样式。
 
 [编译包](../crates/helixlang-engine/src/math.rs)遍历片段，将每棵[公式语法树](../crates/helixlang-engine/src/math/tex.rs)
-转为[排版节点](../crates/helixlang-math/src/node.rs)。它只处理公式结构和字形，无需识别元素或反应式。
+转为[排版节点](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/node.rs)。它只处理公式结构和字形，无需识别元素或反应式。
 字面、箭头形状、重叠方向和长度分别由 `FontId`、`Arrow`、`Overlap` 和 `Measurement` 表示。
 排版包检查节点深度和工作量，按数学字体度量排出 `MathLayout`。
-[阵列排版](../crates/helixlang-math/src/engine/array.rs)先量列宽和各行的上高、下深，再把单元格和横竖线放到确定的位置。
+[阵列排版](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/engine/array.rs)先量列宽和各行的上高、下深，再把单元格和横竖线放到确定的位置。
 展开后的绘制列表只含各格的内容和线条。画框和独立 SVG 片段从同一份 IR 取得[左右两端的越界量](spec/ir.md#文字和公式)。
-[片段排版](../crates/helixlang-math/src/fragment/mod.rs)用它和字号计算字盒，生成一个基线左端在原点的 `Item::Math`。
+[片段排版](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/src/fragment/mod.rs)用它和字号计算字盒，生成一个基线左端在原点的 `Item::Math`。
 
 [公式指令](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-ir/src/formula.rs)用双精度 em 保存从左上角向右、向下量的局部坐标。
 `Item::Math` 直接持有列表、字盒和基线锚点。列表随图元移动，两个原文相同但用色不同的公式也各有自己的绘制指令。
@@ -249,7 +249,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 
 数学竖盒把字形和间隔逐段叠加，伸缩定界符再按数学轴居中。
 混排行按上一行下深、下一行上高和行距放置基线，正文段落还可覆盖字盒尺寸。
-这些规则分别由 `math` 和 `engine` 处理。共用的度量直接使用 IR 的字体、锚点和坐标，
+这些规则分别由 `typeset` 和 `engine` 处理。共用的度量直接使用 IR 的字体、锚点和坐标，
 放在 IR 内部可供图元和编译器同时调用，不引入对公式排版包的依赖。
 
 ### LaTeX 片段
@@ -260,7 +260,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 [化学式](#公式与化学式)和这两个入口共用 `Stmt::Math`、`RowPiece::Math` 和 `Value::Formula`，克隆图稿语句时共享同一份片段。
 
 [编译包](../crates/helixlang-engine/src/math/fragment.rs)选择数学样式、把文字命令映射到字族和切面、换算长度。
-[排版包](../crates/helixlang-math/src/fragment/)按第一行基线计算相对位置。
+[排版包](https://github.com/wang-q/helixdraw/tree/v0.1.0/crates/helixdraw-typeset/src/fragment)按第一行基线计算相对位置。
 `flow.rs` 在相邻字面之间检查折点，给每段文字量宽，给每个公式保留一次排好的绘制列表。
 `environments.rs` 先量表格的列宽和列表的编号宽度，再安放正文。每个片段的公式和表格线共用工作量上限。
 
@@ -301,7 +301,7 @@ IR 的 [`projected(size)`](spec/ir.md#文字和公式) 按需换算基线坐标�
 | 一个函数只返回数据，或在 `draw` 前就能求值 | `syntax` 或[内置库](../crates/helixlang-syntax/library/) | 只有末表达式时也能取得结果，检查求值额度和错误位置 |
 | 按形状名称取点 | `figure` 定义形状与锚点，`engine` 解析当前名字和变换 | 比较前向引用和直接查询同一锚点 |
 | 新的路径算法或可复用的绘制指令 | 纯数值算法放 `geometry`，跨格式必需的数据放 `ir` | 用手工图元核对范围，再从 HXS 编译同一幅图 |
-| 公式间距或缺字 | 节点布局查 `math`，字体资源查 `ir`，格式专用的回退查 `render` | 直接排节点，清空公式原文后比较各格式输出 |
+| 公式间距或缺字 | 节点布局查 `typeset`，字体资源查 `ir`，格式专用的回退查 `render` | 直接排节点，清空公式原文后比较各格式输出 |
 | 某一种格式的编码、压缩或资源编号 | `render` 对应模块 | 直接传 `Drawing`，核对其他格式和图元次序不变 |
 
 拆包时先确认数据由谁创建、哪些调用方能独立使用、修改后是否需要同步两份状态。

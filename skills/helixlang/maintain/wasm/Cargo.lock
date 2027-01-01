@@ -280,6 +280,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "helixdraw-typeset"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bea025cb436c1a356ef55c80444e4d7fd94a928b2a3a284a5fd96f9b1ec02ca1"
+dependencies = [
+ "helixdraw-ir",
+]
+
+[[package]]
 name = "helixexpr"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -308,9 +317,9 @@ dependencies = [
 name = "helixlang-engine"
 version = "0.4.1"
 dependencies = [
+ "helixdraw-typeset",
  "helixexpr",
  "helixlang-figure",
- "helixlang-math",
  "helixlang-syntax",
  "kurbo",
  "linesweeper",
@@ -323,13 +332,6 @@ dependencies = [
  "helixdraw-geometry",
  "helixdraw-ir",
  "helixexpr",
-]
-
-[[package]]
-name = "helixlang-math"
-version = "0.4.1"
-dependencies = [
- "helixdraw-ir",
 ]
 
 [[package]]

@@ -863,8 +863,9 @@ $ cargo test --no-default-features --example grouped
 读取 HXS 时，`math`、`latex` 和 `chem` 都产生 `ast::Formula`，其中的 `Arc` 持有整棵片段树。
 见[语法测试](../crates/helixlang-syntax/tests/latex.rs)。根包的 `math::prepare` 和 `math::typeset` 仍接收公式字符串。
 直接使用子包时，`helixlang_engine::math::prepare` 接收已解析的 `&[ParseNode]`。
-已有排版节点的调用方可直接向 `helixlang_math::fragment::typeset` 传入内容和字体选项，
-用 `Block::measure()` 读取字盒，`Block::into_row()` 取出相对首行基线的图元。见[排版测试](../crates/helixlang-math/tests/fragment.rs)。
+已有排版节点的调用方可直接依赖 [`helixdraw-typeset` 0.1.0](maintenance/README.md#更新-helixdraw)。
+向 `helixdraw_typeset::fragment::typeset` 传入内容和字体选项，
+用 `Block::measure()` 读取字盒，`Block::into_row()` 取出相对首行基线的图元。见[排版测试](https://github.com/wang-q/helixdraw/blob/v0.1.0/crates/helixdraw-typeset/tests/fragment.rs)。
 
 ### 读取化学式与构造排版节点
 
@@ -878,11 +879,11 @@ $ cargo test --no-default-features --example grouped
 公式范围分别是 `0..3` 和 `4..7`，因此两者产生的 `Item::Math` 都在 `latex` 字段中保存 `"H2O"`。
 需要保留调用方的写法时，从 HXS 绑定中取原字符串。宏展开后得到的是公式节点，没有单独的元素列表。
 
-直接使用 `helixlang_math::node` 的程序在构造节点时选定字面和形状。
+直接使用 `helixdraw_typeset::node` 的程序在构造节点时选定字面和形状。
 `Node::Font` 接受 `Option<FontId>`，`None` 恢复默认数学字面。
 `Node::XArrow` 的 `kind` 使用 `Arrow`，`Node::Lap` 的 `alignment` 使用 `Overlap`。
 普通空格用 `Node::Space`，指定间距用 `Node::Kern`。`Measurement` 有 `Em`、`Ex`、`Mu` 和 `Pt` 四种取值，
-例如 `Measurement::Mu(3.)` 表示 3 mu。将节点切片交给 `helixlang_math::prepare` 可直接得到 `MathLayout`。
+例如 `Measurement::Mu(3.)` 表示 3 mu。将节点切片交给 `helixdraw_typeset::prepare` 可直接得到 `MathLayout`。
 
 ### 构造路径和安排图层
 
