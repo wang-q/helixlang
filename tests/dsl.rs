@@ -360,6 +360,21 @@ fn centres_counts_between_the_two_lines() {
 }
 
 #[test]
+fn explicit_zero_core_and_hidden_shafts_survive_style_resolution() {
+    let fig = ok(r##"
+        draw line([0,0],[100,0],double=['warm',0],width=3);
+        draw line([0,10],[100,10],stroke="none",double="#ff1100",width=2,arrow="end");
+    "##);
+    assert_eq!(fig.items[0].style().unwrap().core, Some(0.));
+    let Item::Line { pts, style, .. } = &fig.items[1] else {
+        panic!("expected a line")
+    };
+    assert!(style.stroke.is_none());
+    assert_eq!(style.arrow, helixlang::ir::Arrow::End);
+    assert!(pts.last().unwrap().x < 100.);
+}
+
+#[test]
 fn a_miter_join_sets_the_ceiling_on_a_spike() {
     let fig = ok("draw line([0,0],[10,0],[0,2], stroke='text', join=['miter',25]);");
     let Item::Line { style, .. } = &fig.items[0] else {

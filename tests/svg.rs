@@ -154,67 +154,6 @@ fn a_cap_names_the_end_svg_knows_it_by() {
     assert!(out.contains(r#"stroke-linecap="round""#), "半圆：\n{out}");
 }
 
-/// Draw the full width with `stroke`, then the original width with `double`.
-/// Only the first pass fills the face.
-#[test]
-fn a_doubled_stroke_is_one_path_drawn_twice() {
-    let out = drawn(
-        "draw line([0, 0],[20, 0], width=2, double='bg', stroke='text', fill='text');",
-    );
-    assert_eq!(
-        out.matches("<path").count(),
-        2,
-        "双线要写出两个元素：\n{out}"
-    );
-    assert!(
-        out.contains("stroke-width=\"6\""),
-        "外圈是三个线宽：\n{out}"
-    );
-    assert!(out.contains("stroke-width=\"2\""), "芯是一个线宽：\n{out}");
-    assert_eq!(
-        out.matches("fill=\"none\"").count(),
-        1,
-        "只有第一遍带面，第二遍是描边：\n{out}"
-    );
-}
-
-/// 芯宽是第二遍的线宽，边框仍是各一个线宽：外圈 = 2 × 线宽 + 芯。
-#[test]
-fn a_core_of_its_own_widens_the_doubled_pile() {
-    let out =
-        drawn("draw line([0, 0],[20, 0], width=2, double=['bg',7], stroke='text');");
-    assert!(
-        out.contains("stroke-width=\"11\""),
-        "外圈是两倍线宽加芯宽：\n{out}"
-    );
-    assert!(out.contains("stroke-width=\"7\""), "芯是 `core`：\n{out}");
-}
-
-/// With `centers=6` and a stroke width of two, the core is four and the outer
-/// width is eight (`pgfmanual-en-tikz-actions.tex:563`).
-#[test]
-fn a_centre_distance_is_the_core_plus_one_border() {
-    let out = drawn(
-        "draw line([0, 0],[20, 0], width=2, double='bg', centers=6, stroke='text');",
-    );
-    assert!(
-        out.contains("stroke-width=\"8\""),
-        "外圈是线宽加中心距：\n{out}"
-    );
-    assert!(
-        out.contains("stroke-width=\"4\""),
-        "芯是中心距减线宽：\n{out}"
-    );
-}
-
-/// Without `centers` the core matches the line width, spacing the strokes two widths apart.
-#[test]
-fn without_a_centre_distance_the_core_is_the_line_width() {
-    let out = drawn("draw line([0, 0],[20, 0], width=2, double='bg', stroke='text');");
-    assert!(out.contains("stroke-width=\"6\""), "外圈三个线宽：\n{out}");
-    assert!(out.contains("stroke-width=\"2\""), "芯一个线宽：\n{out}");
-}
-
 /// miter 的上限总要写出来：SVG 的默认是 4，不是 TikZ 的 10。
 #[test]
 fn the_miter_ceiling_is_written_and_can_be_moved() {

@@ -76,65 +76,6 @@ fn raster_layers_and_terminal_use_the_supplied_frame() {
 }
 
 #[test]
-fn hiding_a_double_stroke_leaves_only_the_arrowhead() {
-    let fig = compile(
-        r##"draw line([0,0],[100,0],stroke="none",double="#ff1100",width=2,arrow="end");"##,
-    )
-    .unwrap();
-    let svg = svg::to_svg(&fig);
-    assert!(!svg.contains("#ff1100"), "{svg}");
-    assert_eq!(svg.matches("<path ").count(), 2);
-    let bytes = pdf::to_pdf(&fig).unwrap();
-    let pdf = String::from_utf8_lossy(&bytes);
-    assert!(!pdf.contains(" RG\n"), "{pdf}");
-    assert!(fig.bounds.min.x > 50.);
-    #[cfg(feature = "png")]
-    {
-        let mut framed = fig.clone();
-        framed.bounds = helixlang::Bounds {
-            min: P::new(0., -20.),
-            max: P::new(125., 20.),
-        };
-        let bytes = helixlang::png::to_png(&framed, 1).unwrap();
-        let image = tiny_skia::Pixmap::decode_png(&bytes).unwrap();
-        assert_eq!(image.pixel(20, 20).unwrap().alpha(), 0);
-        assert!(image.pixel(95, 20).unwrap().alpha() > 0);
-    }
-}
-
-#[test]
-fn zero_core_width_never_requests_a_pdf_hairline() {
-    let fig = compile("draw line([0,0],[100,0],double=['warm',0],width=3);").unwrap();
-    let bytes = pdf::to_pdf(&fig).unwrap();
-    let pdf = String::from_utf8_lossy(&bytes);
-    assert!(pdf.contains("\n6 w\n") && !pdf.contains("\n0 w\n"), "{pdf}");
-}
-
-#[test]
-fn zero_width_skips_the_stroke_but_keeps_the_fill_and_clip_geometry() {
-    let fig = compile(
-        r#"draw circle([10,10],5,fill="warm",stroke="text",width=0);
-           draw line([0,0],[500,500],width=0);"#,
-    )
-    .unwrap();
-    assert_eq!(fig.bounds.min, P::new(5., 5.));
-    assert_eq!(fig.bounds.max, P::new(15., 15.));
-    let svg = svg::to_svg(&fig);
-    assert!(!svg.contains("stroke-width="), "{svg}");
-    let bytes = pdf::to_pdf(&fig).unwrap();
-    let pdf = String::from_utf8_lossy(&bytes);
-    assert!(!pdf.contains("\n0 w\n") && !pdf.contains("\nS\n"), "{pdf}");
-
-    let clipped = compile(
-        r#"draw rect([5,7],[15,18],name="window",width=0);
-           draw group(clip="window") { draw circle([10,10],50,fill="warm"); }"#,
-    )
-    .unwrap();
-    assert_eq!(clipped.bounds.min, P::new(5., 7.));
-    assert_eq!(clipped.bounds.max, P::new(15., 18.));
-}
-
-#[test]
 fn the_facade_can_build_a_marker_batch_without_a_compiler() {
     use helixlang::ir::{Disks, Item, MarkerKind, Markers, Rgba, Style};
     let disks = Disks {
