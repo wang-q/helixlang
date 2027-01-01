@@ -63,21 +63,6 @@ fn every_statement_in_a_block_needs_a_semicolon() {
 }
 
 #[test]
-fn the_writer_lifts_the_pen_between_subpaths() {
-    let out = svg::to_svg(&ok(TWO));
-    let d = out
-        .split("d=\"")
-        .nth(1)
-        .and_then(|s| s.split('"').next())
-        .expect("一条 path");
-    assert_eq!(d.matches('M').count(), 2, "每段子路径一个 M：{d}");
-    assert_eq!(d.matches('Z').count(), 2, "每段子路径自己收口：{d}");
-    // 一个面：一个 `d`，一条 `fill`。
-    assert_eq!(out.matches("<path").count(), 1, "{out}");
-    assert_eq!(out.matches("fill=\"#ff0000\"").count(), 1, "{out}");
-}
-
-#[test]
 fn a_line_and_a_circle_do_not_touch() {
     // 手册第 174 页那句 `(0,0) -- (1,1) -- (2,1) circle [radius=10pt]`：圆是另起一段，
     // 圆周不从线端长出来，线停在圆心。

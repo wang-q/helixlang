@@ -82,56 +82,6 @@ draw rect([70, 20],[110, 60], shading='radial', fill=['accent','bg']);
 }
 
 #[test]
-fn compound_paths_preserve_pen_lifts_and_individual_closure() {
-    let out = bytes(
-        "draw paths(fill='accent', stroke='text') { draw line([0,0],[10,0],[0,10]); draw line([100,100],[110,100],[100,110], close=true); };",
-    );
-    let text = String::from_utf8_lossy(&out);
-    assert_eq!(text.lines().filter(|line| line.ends_with(" m")).count(), 2);
-    assert_eq!(text.lines().filter(|line| *line == "h").count(), 1);
-    assert_eq!(text.lines().filter(|line| *line == "B").count(), 1);
-}
-
-#[test]
-fn compound_path_pen_lifts_survive_fill_effects_and_clipping() {
-    let body = "draw line([0,0],[10,0],[0,10]); draw line([100,100],[110,100],[100,110], close=true);";
-    for style in [
-        "| with(fill=['accent','bg'], stroke='none')",
-        "| with(pattern='dots', stroke='none')",
-        "| with(fill='accent', fading='east', stroke='none')",
-        "| with(fill=[alpha('accent',0.5),alpha('bg',0.8)], fading='east', stroke='none')",
-    ] {
-        let out = bytes(&format!("draw paths() {style} {{ {body} }};"));
-        let text = String::from_utf8_lossy(&out);
-        assert!(text.lines().any(|line| line == "100 100 m"), "{style}");
-    }
-    let mut clipped = figure(&format!(
-        "draw paths(fill='accent', fillrule='evenodd') {{ {body} }};"
-    ));
-    let region = clipped.items.remove(0);
-    clipped.items = vec![Item::Clip {
-        region: Box::new(region),
-        items: figure("draw rect([0,0],[120,120], fill='accent');").items,
-    }];
-    let out = pdf::to_pdf(&clipped).unwrap();
-    let text = String::from_utf8_lossy(&out);
-    assert!(text.lines().any(|line| line == "100 100 m"));
-    assert!(text.lines().any(|line| line == "W*"));
-}
-
-#[test]
-fn compound_double_dashes_keep_boundaries_in_both_strokes() {
-    let out = bytes(
-        "draw paths(stroke='accent', double=['bg',2], dash=[[8,4],3]) { draw line([0,0],[10,0],[0,10]); draw line([100,100],[110,100],[100,110], close=true); };",
-    );
-    let text = String::from_utf8_lossy(&out);
-    assert_eq!(text.lines().filter(|line| line.ends_with(" m")).count(), 4);
-    assert_eq!(text.lines().filter(|line| *line == "h").count(), 2);
-    assert_eq!(text.lines().filter(|line| *line == "S").count(), 2);
-    assert_eq!(text.lines().filter(|line| *line == "[8 4] 3 d").count(), 2);
-}
-
-#[test]
 fn compound_shadows_preserve_evenodd_holes() {
     let fig = figure(
         "draw paths(fill='accent', fillrule='evenodd', shadow=true) { draw circle([0,0],20); draw circle([0,0],10); };",

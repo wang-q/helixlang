@@ -33,7 +33,8 @@
 按 [PDF 写出规则](../spec/rendering.md#pdf-写出)核对以下结果。
 
 - [单页测试](../../tests/pdf.rs)对照[三份金样](../../tests/golden/pdf/)逐字节检查基本图元、图案和渐变，
-  另查子路径和字符映射。`helixdraw-render` 的 `tests/vector.rs` 核对图案间距和蒙版的作用范围，其他写出测试核对非有限数值、指定字距和缺字。
+  另查复合路径生成的阴影和公式字符映射。
+  `helixdraw-render` 的 `tests/vector.rs` 核对子路径、图案间距和蒙版的作用范围，其他写出测试核对非有限数值、指定字距和缺字。
   [字体测试](../../tests/faces.rs)检查宿主和命令行传入的字体是否参与量宽。各字形的 SVG 字族、嵌入和轮廓见 `helixdraw-render` 的 `tests/svg.rs`。
 - [文档信息](../../tests/pdf_metadata.rs)和[分页测试](../../tests/pdf_pages.rs)把 `Figure` 和 `Drawing` 写出的 PDF 逐字节对照，检查标题、页序、画框、字体、替代文字和位图的传递。
   `helixdraw-render` 的 `tests/pdf.rs` 检查每页的实际尺寸、资源和标签。
