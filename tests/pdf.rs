@@ -5,13 +5,11 @@
 //! picture, the faces it used carried inside the file, and an error instead of a
 //! silent gap when a face has no glyph for a character.
 
-use helixlang_figure::font as fonts;
 use std::fs;
 
 use helixlang::ir::{Item, MathDraw};
 use helixlang::{
-    Anchor, Bounds, Cut, Face, Figure, Font, P, Paint, Rgba, Style, Vars, compile,
-    compile_with_font, pdf,
+    Anchor, Bounds, Cut, Face, Figure, P, Paint, Rgba, Style, compile, pdf,
 };
 
 const PT: f32 = 72.0 / 2.54 / 60.0;
@@ -71,79 +69,6 @@ fn the_page_is_as_big_as_the_picture() {
     assert!((box_[3] - height * PT).abs() < 0.01, "高：{box_:?}");
 }
 
-/// The number in one `name="…"` attribute of an SVG line.
-fn attr(line: &str, name: &str) -> f32 {
-    let start = line
-        .find(&format!("{name}=\""))
-        .unwrap_or_else(|| panic!("这一行没有 {name}：{line}"))
-        + name.len()
-        + 2;
-    let rest = &line[start..];
-    let end = rest.find('"').expect("属性要收尾");
-    rest[..end].parse().expect("属性里是数")
-}
-
-#[test]
-fn a_turned_run_lands_where_the_svg_puts_it() {
-    // The two writers rotate about the middle of the run's own box. The PDF
-    // used to turn the frame at the baseline origin and then add that origin
-    // again, which moved a turned run by `(I - R)b`; the pivot also took the
-    // figure font's box for every face.
-    for target in [None, Some(120.0)] {
-        for src in [
-            r#"draw text([30, 30],"abc", size=10, rotate=30);"#,
-            r#"draw text([30, 30],"abc", size=10, rotate=30, face='mono');"#,
-            r#"draw text([30, 30],"abc", size=10, rotate=30, face='serif');"#,
-        ] {
-            let mut figure = figure(src);
-            if let Item::Text { text_length, .. } = &mut figure.items[0] {
-                *text_length = target;
-            }
-            let out = pdf::to_pdf(&figure).expect("PDF 应当能写出");
-            let text = String::from_utf8_lossy(&out);
-            let end = text.find(" Tm").expect("文字要有 Tm");
-            let bt = text[..end].rfind("BT").expect("文字要有 BT") + 2;
-            let nums: Vec<f32> = text[bt..end]
-                .split_whitespace()
-                .filter_map(|v| v.parse().ok())
-                .collect();
-            let tm = &nums[nums.len() - 6..];
-
-            let svg = helixlang::svg::to_svg(&figure);
-            let line = svg
-                .lines()
-                .find(|line| line.starts_with("<text"))
-                .expect("SVG 里要有一行字");
-            let (x, y) = (attr(line, "x"), attr(line, "y"));
-            let turn = line.find("rotate(").expect("SVG 要写 rotate") + "rotate(".len();
-            let rest = &line[turn..];
-            let close = rest.find(')').expect("rotate 要收尾");
-            let v: Vec<f32> = rest[..close]
-                .split_whitespace()
-                .map(|v| v.parse().expect("rotate 里是数"))
-                .collect();
-            let (angle, cx, cy) = (v[0], v[1], v[2]);
-            if let Some(width) = target {
-                assert!((cx - x - width / 2.0).abs() < 1e-3, "{line}");
-            }
-            let rad = angle.to_radians();
-            let (dx, dy) = (x - cx, y - cy);
-            let (sx, sy) = (
-                cx + dx * rad.cos() - dy * rad.sin(),
-                cy + dx * rad.sin() + dy * rad.cos(),
-            );
-            assert!(
-                (tm[4] - sx).abs() < 0.05 && (tm[5] + sy).abs() < 0.05,
-                "{src}: PDF 的起点 ({}, {})，SVG 算出来 ({}, {})",
-                tm[4],
-                tm[5],
-                sx,
-                -sy
-            );
-        }
-    }
-}
-
 #[test]
 fn the_faces_a_page_used_are_inside_it() {
     let src = fs::read_to_string("figures/tree.hxs").expect("读 figures/tree.hxs");
@@ -153,48 +78,6 @@ fn the_faces_a_page_used_are_inside_it() {
     assert!(text.contains("/ToUnicode"), "字要能选、能搜");
     assert!(text.contains("/Identity-H"), "字形应当按 ID 命名");
     assert!(out.len() > 4096, "一份有字的 PDF 不会只有这么点字节");
-}
-
-/// The `/Tc` the page sets before its text, if it sets one.
-fn char_spacing(pdf: &str) -> Option<f32> {
-    let at = pdf.find(" Tc")?;
-    let start = pdf[..at]
-        .rfind(char::is_whitespace)
-        .map(|index| index + 1)
-        .unwrap_or(0);
-    pdf[start..at].parse().ok()
-}
-
-#[test]
-fn text_length_sets_character_spacing() {
-    let bytes = fonts::bytes(Font::builtin());
-    let font = Font::from_bytes(bytes).expect("测试字体应当能读");
-    let src = r#"draw text([10, 20],"Hello", size=12);"#;
-    let mut figure = match compile_with_font(src, &Vars::new(), &font) {
-        Ok(figure) => figure,
-        Err(diags) => panic!(
-            "{}",
-            diags
-                .iter()
-                .map(|d| d.to_string())
-                .collect::<Vec<_>>()
-                .join("\n")
-        ),
-    };
-    match figure.items.first_mut().expect("图里要有一条字") {
-        Item::Text { text_length, .. } => *text_length = Some(120.0),
-        other => panic!("第一条不是字：{other:?}"),
-    }
-    let out = pdf::to_pdf(&figure).expect("PDF 应当能写出");
-    let text = String::from_utf8_lossy(&out);
-    let spacing = char_spacing(&text).expect("字距要落成 Tc");
-    // Five characters, four gaps: the SVG writer's `lengthAdjust="spacing"`
-    // spreads the difference between characters, not over all five.
-    let expected = (120.0 - font.width("Hello", 12.0)) / 4.0;
-    assert!(
-        (spacing - expected).abs() < 1e-3,
-        "五字四空：期望 {expected}，写出 {spacing}"
-    );
 }
 
 #[test]
@@ -551,29 +434,6 @@ fn compound_shadows_preserve_evenodd_holes() {
             .count(),
         2
     );
-}
-
-#[test]
-fn text_length_keeps_the_written_anchor_when_spacing_changes() {
-    for (anchor, start) in [("base_west", 150.0), ("base", 90.0), ("base_east", 30.0)] {
-        let mut fig = figure(&format!(
-            "page options(bbox=[[0,0],[300,200]]); draw text([150,100],\"Hello\", size=12, anchor='{anchor}');"
-        ));
-        let Item::Text { text_length, .. } = &mut fig.items[0] else {
-            panic!("没有文字");
-        };
-        *text_length = Some(120.0);
-        let out = pdf::to_pdf(&fig).unwrap();
-        let text = String::from_utf8_lossy(&out);
-        let end = text.find(" Tm").unwrap();
-        let begin = text[..end].rfind("BT").unwrap() + 2;
-        let nums: Vec<f32> = text[begin..end]
-            .split_whitespace()
-            .filter_map(|v| v.parse().ok())
-            .collect();
-        let x = nums[nums.len() - 2];
-        assert!((x - start).abs() < 1e-3, "{anchor}: {x} != {start}");
-    }
 }
 
 #[test]

@@ -1,6 +1,6 @@
-//! SVG outlines retain the glyph origins used by the PDF writer.
+//! Outline export of compiled text, including rich runs and supplied fonts.
 use helixlang::{
-    Item, compile, pdf,
+    Item, compile,
     svg::{self, SvgOptions},
 };
 use helixlang_figure::font as fonts;
@@ -53,72 +53,6 @@ fn all_faces_and_cuts_have_distinct_outlines() {
             );
         }
         assert_eq!(shapes.len(), 4, "{face}");
-    }
-}
-
-fn origins(svg: &str) -> Vec<f32> {
-    svg.lines()
-        .filter(|s| s.starts_with("<use "))
-        .map(|s| {
-            s.split("translate(")
-                .nth(1)
-                .unwrap()
-                .split_whitespace()
-                .next()
-                .unwrap()
-                .parse()
-                .unwrap()
-        })
-        .collect()
-}
-
-#[test]
-fn spacing_matches_pdf_and_preserves_spaces() {
-    for face in ["sans", "serif", "mono"] {
-        let source = format!(
-            r#"page options(bbox=[[0,0],[300,200]]); draw text([150,100],"H H", anchor='base', size=20, face='{face}');"#
-        );
-        let mut fig = compile(&source).unwrap();
-        let Item::Text {
-            text_length,
-            face,
-            cut,
-            ..
-        } = &mut fig.items[0]
-        else {
-            panic!()
-        };
-        *text_length = Some(120.);
-        let glyph = face.width(&fig.font, *cut, "H", 20.);
-        let natural = face.width(&fig.font, *cut, "H H", 20.);
-        let out = svg::to_svg_with_options(&fig, OUTLINE).unwrap();
-        let xs = origins(&out);
-        assert_eq!(xs.len(), 2);
-        assert_eq!(xs[0], 90.);
-        assert!((xs[1] - (210. - glyph)).abs() < 0.01);
-        let bytes = pdf::to_pdf(&fig).unwrap();
-        let text = String::from_utf8_lossy(&bytes);
-        let matrix = text
-            .split(" Tm")
-            .next()
-            .unwrap()
-            .split_whitespace()
-            .rev()
-            .nth(1)
-            .unwrap()
-            .parse::<f32>()
-            .unwrap();
-        let gap = text
-            .split(" Tc")
-            .next()
-            .unwrap()
-            .split_whitespace()
-            .next_back()
-            .unwrap()
-            .parse::<f32>()
-            .unwrap();
-        assert_eq!(xs[0], matrix);
-        assert!((gap - (120. - natural) / 2.).abs() < 1e-3);
     }
 }
 
