@@ -325,6 +325,14 @@ fn a_named_dash_accepts_a_phase() {
     assert_eq!(style.dashphase, -1.5);
 }
 
+#[test]
+fn switching_to_a_solid_line_clears_an_inherited_dash_phase() {
+    let fig = ok("draw line([0,0],[100,0], dash=[[20,10],5]) | with(dash='solid');");
+    let style = fig.items[0].style().unwrap();
+    assert!(style.dash.is_none());
+    assert_eq!(style.dashphase, 0.);
+}
+
 /// `centers` gives the distance between strokes. Subtract the width for the core.
 #[test]
 fn centres_counts_between_the_two_lines() {
