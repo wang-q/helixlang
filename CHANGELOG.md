@@ -185,6 +185,8 @@
   of bacteria, fungi, land plants and animals on a logarithmic scale.
 - Illustrate [Sanger sequencing](docs/examples/README.md#sanger-测序链终止法)
   by matching each terminated DNA fragment to its band on a four-lane gel.
+- Use inline math for symbols in all three sequencing examples so PDF
+  downloads render with the bundled fonts.
 - Use `dist:` and `stat:` in HXS for probability distributions, seeded
   samples, statistics and hypothesis tests. The [QQ and histogram example](docs/charts/quantiles.md#直方图和-qq-图共用一份样本)
   draws both panels from the same sample. Regression examples now compute

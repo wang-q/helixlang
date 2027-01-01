@@ -15,20 +15,21 @@ options(style=@label,size=39,color=@blue,anchor="west") as @title;
 options(width=2.2,stroke=@rule) as @guide;
 
 // The first two counts cover all libraries in the 2001 human draft.
-each [[1,927,"Build a physical map","Compare DNA fingerprints\nto order overlapping BACs.",
+each [[1,927,"Build a physical map","Compare DNA fingerprints","to order overlapping BACs.",
        "354,510 clones fingerprinted"],
-      [2,666,"Select a tiling set","Cover the genome with\nas few clones as possible.",
+      [2,666,"Select a tiling set","Cover the genome with","as few clones as possible.",
        "29,298 clones in the draft"],
-      [3,419,"Sequence each BAC","Assemble shotgun reads\nat 4–5× coverage.",
-       "≈ 15 contigs per BAC"],
-      [4,192,"Finish the sequence","Add 4–5× coverage to\nfill gaps and correct errors.",
-       "≥ 99.99% accuracy"]]
-        as [@n,@y,@heading,@note,@value] {
+      [3,419,"Sequence each BAC","Assemble shotgun reads","at $4–5×$ coverage.",
+       q($\approx$ 15 contigs per BAC)],
+      [4,192,"Finish the sequence","Add $4–5×$ coverage to","fill gaps and correct errors.",
+       q($\geq$ 99.99\% accuracy)]]
+        as [@n,@y,@heading,@line1,@line2,@value] {
     draw circle([996,@y],26,fill=@blue,stroke="none");
     draw math([996,@y],fmt("\\mathbf{%()}",@n),size=35,anchor="center",color="#ffffff");
     draw text([1042,@y+2],fmt("[%()]{cut=bold}",@heading),style=@title);
-    draw text([1042,@y-31],@note,style=@label,anchor="north_west");
-    draw text([1042,@y-143],@value,style=@label,anchor="west",size=32,color=@ink);
+    draw latex([1042,@y-31],@line1,style=@label,anchor="north_west");
+    draw latex([1042,@y-73],@line2,style=@label,anchor="north_west");
+    draw latex([1042,@y-143],@value,style=@label,anchor="west",size=32,color=@ink);
 }
 
 // A schematic banded chromosome, with a constriction at the centromere.
@@ -94,7 +95,7 @@ each range(0,count(@path)) as @i {
 each [[372,32],[576,916]] as [@x,@dest] {
     draw line([@x,556],[@dest,490],style=@guide);
 }
-draw text([474,517],"one BAC (100–200 kb)",style=@label,color=@plum);
+draw latex([474,517],"one BAC ($100–200$ kb)",style=@label,color=@plum);
 draw rect([32,457],[916,480],corner=5,fill=@plum);
 
 // Each group of overlapping reads yields one contig in the draft.

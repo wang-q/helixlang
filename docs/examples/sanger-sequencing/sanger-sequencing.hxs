@@ -91,8 +91,8 @@ each @positions as @i {
     draw text([@end,@y+1],@bold(@letter),style=@base,color="#ffffff");
 }
 draw line([@site(2)+28,@row(2)],[@site(2)+70,@row(2)],style=@leader);
-draw text([424,@row(2)+2],"A ddNTP lacks a 3′-OH,\nso synthesis stops.",
-    style=@label,anchor="west",size=30);
+draw latex([424,@row(2)+20],q(A ddNTP lacks a $3^\prime$-OH,),style=@label,anchor="west",size=30);
+draw text([424,@row(2)-16],"so synthesis stops.",style=@label,anchor="west",size=30);
 
 // In the classic gel, the lane identifies the terminal base. All bands are alike.
 draw rect([909,99],[1467,617],fill=@rule,opacity=0.09,corner=9,stroke="none");

@@ -26,9 +26,11 @@ each [[1,927,"Whole-genome shotgun","Sequence both ends\nof random DNA fragments
     draw text([1042,@y-31],@note,style=@label,anchor="north_west");
 }
 
-each [[741,"Mean read length ≈ 540 bp"],[523,"Mean contig length ≈ 24 kb"],[276,"Mean scaffold span ≈ 1.5 Mb"]]
+each [[741,q(Mean read length $\approx$ 540 bp)],
+      [523,q(Mean contig length $\approx$ 24 kb)],
+      [276,q(Mean scaffold span $\approx$ 1.5 Mb)]]
         as [@y,@length] {
-    draw text([1042,@y],@length,style=@label,anchor="west",size=32,color=@ink);
+    draw latex([1042,@y],@length,style=@label,anchor="west",size=32,color=@ink);
 }
 
 // The two illustrative contigs determine the letters in every row.

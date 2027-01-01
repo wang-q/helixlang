@@ -297,8 +297,13 @@ draw chart([0,0],[240,120],x_axis=options(categorical=true))
 只有固定画框裁掉了字时，调整 `page` 的范围，换标签或字号后再检查。
 
 普通 SVG 和 `--svg-subset` 所见不同时，先核对[字体选择和缺字](spec/output.md#字体与缺字)。
-例如把年龄组名改成含 `≥` 的文字，内置正文子集缺少该字形，需要用 `--font` 指定含它的字体。
+例如把年龄组名改成含 `≥` 的文字，内置正文子集缺少该字形，可以用 `--font` 指定含它的字体。
 `--svg-outline` 固定字形位置，文字转成路径后无法逐字选取。
+
+图稿集的 PDF 由 `hxs` 直接生成。浏览器能借用系统字体显示 `≈`，导出 PDF 时仍可能报缺字。
+[全基因组鸟枪法测序](examples/whole-genome-shotgun/whole-genome-shotgun.hxs)用
+`latex` 排 `q(Mean read length $\approx$ 540 bp)`，约等号取自内置公式字体。
+用 `hxs 图名.hxs -o 图名.pdf` 核对下载版的符号和行距。
 
 ## 波形箭头方向不对
 
