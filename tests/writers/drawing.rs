@@ -49,35 +49,6 @@ fn compiled_metadata_does_not_change_the_page() {
     }
 }
 
-#[test]
-fn page_order_frames_and_descriptions_survive_the_adapter() {
-    let first = compile(r#"draw text([4,5],"A");"#).unwrap();
-    let mut second = compile("draw circle([10,12],5);").unwrap();
-    second.bounds = second.bounds.grow(17.);
-    let views = [first.drawing(), second.drawing()];
-    assert_eq!(
-        pdf::to_pdf_pages(&[&first, &second]).unwrap(),
-        render::pdf::to_pdf_pages(&views).unwrap()
-    );
-    let mut pages = [pdf::PdfPage::new(&first), pdf::PdfPage::new(&second)];
-    assert!(std::ptr::eq(pages[1].figure, &second));
-    pages[1].alt = Some("Circle");
-    let mut direct = views.map(render::pdf::PdfPage::new);
-    direct[1].alt = pages[1].alt;
-    let metadata = pdf::PdfMetadata {
-        title: Some("Pages"),
-        ..Default::default()
-    };
-    assert_eq!(
-        pdf::to_pdf_document(&pages, metadata).unwrap(),
-        render::pdf::to_pdf_document(&direct, metadata).unwrap()
-    );
-    assert_eq!(
-        pdf::to_pdf_pages(&[]).unwrap_err(),
-        render::pdf::to_pdf_pages(&[]).unwrap_err()
-    );
-}
-
 #[cfg(feature = "png")]
 #[test]
 fn raster_layers_and_terminal_use_the_supplied_frame() {

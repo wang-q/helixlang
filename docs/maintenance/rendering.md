@@ -35,7 +35,8 @@
 - [单页测试](../../tests/pdf.rs)对照[三份金样](../../tests/golden/pdf/)逐字节检查基本图元、图案和渐变，
   另查子路径、蒙版和字符映射。图元里的非有限数值、指定字距和缺字由 HelixDraw 的写出测试核对。
   [字体测试](../../tests/faces.rs)检查宿主和命令行传入的字体是否参与量宽。各字形的 SVG 字族、嵌入和轮廓见 `helixdraw-render` 的 `tests/svg.rs`。
-- [文档信息](../../tests/pdf_metadata.rs)和[分页测试](../../tests/pdf_pages.rs)核对标题、各页尺寸、整图替代文字与页面的对应关系。
+- [文档信息](../../tests/pdf_metadata.rs)和[分页测试](../../tests/pdf_pages.rs)把 `Figure` 和 `Drawing` 写出的 PDF 逐字节对照，检查标题、页序、画框、字体、替代文字和位图的传递。
+  `helixdraw-render` 的 `tests/pdf.rs` 检查每页的实际尺寸、资源和标签。
 - [混合输出测试](../../tests/hybrid.rs)核对半透明色块在图稿中的位置和图层顺序。
   位图与灰度蒙版的压缩、未压缩的 RGB 数据由 HelixDraw 的 PDF 测试核对。
   热图还要同时保留位图、文档标题、整图替代文字与字符映射。调用入口见[位图与分页](../INTEGRATIONS.md#位图与分页)。

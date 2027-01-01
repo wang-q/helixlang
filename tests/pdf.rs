@@ -4,8 +4,6 @@ use std::fs;
 
 use helixlang::{Figure, Item, compile, pdf};
 
-const PT: f32 = 72.0 / 2.54 / 60.0;
-
 fn figure(src: &str) -> Figure {
     match compile(src) {
         Ok(figure) => figure,
@@ -22,43 +20,6 @@ fn figure(src: &str) -> Figure {
 
 fn bytes(src: &str) -> Vec<u8> {
     pdf::to_pdf(&figure(src)).expect("PDF 应当能写出")
-}
-
-/// The four numbers of the page's `/MediaBox`, in points.
-fn media_box(pdf: &[u8]) -> Vec<f32> {
-    let text = String::from_utf8_lossy(pdf);
-    let start = text.find("/MediaBox").expect("页面要有 /MediaBox");
-    let rest = &text[start..];
-    let open = rest.find('[').expect("/MediaBox 后面是数组") + 1;
-    let close = rest[open..].find(']').expect("/MediaBox 要收尾") + open;
-    rest[open..close]
-        .split_whitespace()
-        .map(|v| v.parse().expect("MediaBox 里只有数"))
-        .collect()
-}
-
-#[test]
-fn a_page_has_a_header_and_an_end() {
-    let out = bytes(r#"draw line([10, 10],[110, 10], width=2);"#);
-    assert!(out.starts_with(b"%PDF-"), "{:?}", &out[..8]);
-    assert!(out.windows(5).any(|w| w == b"%%EOF"), "PDF 要以 %%EOF 收尾");
-}
-
-#[test]
-fn the_same_figure_comes_out_twice_the_same() {
-    let src = r#"draw rect([10, 10],[60, 40], fill='accent'); draw text([10, 60],"Hi", size=12);"#;
-    assert_eq!(bytes(src), bytes(src), "同一份 IR 两次写出的字节要一样");
-}
-
-#[test]
-fn the_page_is_as_big_as_the_picture() {
-    let src = r#"draw line([10, 10],[110, 10], width=2);"#;
-    let figure = figure(src);
-    let (width, height) = figure.size();
-    let box_ = media_box(&pdf::to_pdf(&figure).expect("PDF 应当能写出"));
-    assert_eq!(box_.len(), 4, "{box_:?}");
-    assert!((box_[2] - width * PT).abs() < 0.01, "宽：{box_:?}");
-    assert!((box_[3] - height * PT).abs() < 0.01, "高：{box_:?}");
 }
 
 #[test]
