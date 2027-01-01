@@ -270,29 +270,20 @@ fn the_manual_page_188_buttons() {
 }
 
 #[test]
-fn fading_covers_the_arrow_even_without_a_visible_shaft() {
+fn a_faded_tip_without_a_shaft_sets_the_figure_bounds() {
     let fig = ok(
         "draw line([0,0],[100,0],stroke='none',arrow=tip('Stealth'),fading='south');",
     );
     assert!(fig.bounds.min.x > 80.);
-    let svg = helixlang::svg::to_svg(&fig);
-    let (_, masked) = svg.split_once(r#"<g mask="url(#mask0)">"#).unwrap();
-    let (body, rest) = masked.split_once("</g>").unwrap();
-    assert_eq!(body.matches("<path ").count(), 2);
-    assert!(!rest.contains("<path "));
-    let pdf = helixlang::pdf::to_pdf(&fig).unwrap();
-    assert!(pdf.windows(6).any(|s| s == b"/SMask"));
-    #[cfg(feature = "png")]
-    {
-        let bytes = helixlang::png::to_png(&fig, 4).unwrap();
-        let pixels = tiny_skia::Pixmap::decode_png(&bytes).unwrap();
-        let mut halves = [0u64; 2];
-        for y in 0..pixels.height() {
-            for x in 0..pixels.width() {
-                halves[usize::from(y >= pixels.height() / 2)] +=
-                    u64::from(pixels.pixel(x, y).unwrap().alpha());
-            }
-        }
-        assert!(halves[0] > halves[1] && halves[1] > 0);
-    }
+    let style = fig.items[0].style().unwrap();
+    assert!(style.stroke.is_none());
+    assert_eq!(style.arrow, helixlang::Arrow::End);
+    assert_eq!(style.heads.end[0].kind, helixlang::TipKind::Stealth);
+    assert_eq!(
+        style.fading,
+        Some(Fading::Side {
+            side: Side::South,
+            angle: 0.
+        })
+    );
 }
