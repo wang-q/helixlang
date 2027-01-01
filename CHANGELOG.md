@@ -2,6 +2,8 @@
 
 ## Unreleased - ReleaseDate
 
+- Move standalone drawing tests to HelixDraw. Keep HXS compilation,
+  source locations, command-line behavior and compiled figure checks here.
 - Add [LaTeX fragments](docs/spec/text.md#latex-片段) for captions, rows,
   labels, pins and split circles. `latex` combines styled text and inline
   formulas with paragraphs, boxes, tables and lists. Use `\[…\]` for a

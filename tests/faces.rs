@@ -1,10 +1,4 @@
-//! The faces a caller brings for one cut.
-//!
-//! A CJK family publishes each weight as its own file, so which file plays
-//! "bold" or "italic" is the caller's choice. These pin that a run's cut picks
-//! the file it was given, that layout measures in it, that `bold-italic` falls
-//! back the way the help says, and that the PDF writer embeds the file a bold
-//! run was measured in.
+//! Host and CLI font selection through HXS compilation and figure export.
 
 use helixlang_figure::font as fonts;
 #[cfg(feature = "cli")]
@@ -18,49 +12,6 @@ fn read(font: &Font) -> Font {
 
 fn width(font: &Font, cut: Cut, text: &str) -> f32 {
     Face::Ui.width(font, cut, text, 10.0)
-}
-
-#[test]
-fn a_bold_run_is_measured_in_the_file_the_caller_gave() {
-    let plain = read(Font::builtin());
-    let bold = read(Font::builtin_italic());
-    let family = plain.clone().with_bold(bold.clone());
-
-    assert_eq!(
-        width(&family, Cut::Bold, "abc"),
-        width(&bold, Cut::Plain, "abc")
-    );
-    assert_ne!(
-        width(&family, Cut::Bold, "abc"),
-        width(&plain, Cut::Bold, "abc"),
-        "给了粗体文件，就不该再量内置的粗体"
-    );
-}
-
-#[test]
-fn a_leaning_run_uses_the_italic_file_and_bold_italic_prefers_it() {
-    let plain = read(Font::builtin());
-    let bold = read(Font::builtin_italic());
-    let italic = read(Font::builtin_serif_italic());
-    let family = plain.with_bold(bold.clone()).with_italic(italic.clone());
-
-    assert_eq!(
-        width(&family, Cut::Italic, "abc"),
-        width(&italic, Cut::Plain, "abc")
-    );
-    assert_eq!(
-        width(&family, Cut::BoldItalic, "abc"),
-        width(&italic, Cut::Plain, "abc"),
-        "粗斜体没有第四份文件，先落到斜体"
-    );
-
-    let upright_bold = bold.clone();
-    let only_bold = read(Font::builtin()).with_bold(upright_bold.clone());
-    assert_eq!(
-        width(&only_bold, Cut::BoldItalic, "abc"),
-        width(&upright_bold, Cut::Plain, "abc"),
-        "没有斜体文件时，粗斜体落到粗体"
-    );
 }
 
 #[test]

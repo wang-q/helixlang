@@ -1,10 +1,4 @@
-//! How wide a run is, and where its box ends.
-//!
-//! These numbers come from the font's own tables (`head`/`hhea`/`hmtx` of the
-//! subset), read at run time by `font::Font`; there is no separate width table
-//! to drift from the bytes the renderer draws.
-//! so they are the only place in the crate that can notice the table going
-//! stale or the font being replaced.
+//! Text bounds after HXS layout and glyph coverage for the example figures.
 
 use std::path::Path;
 
@@ -12,34 +6,6 @@ use helixlang::font;
 
 fn ok(src: &str) -> helixlang::Figure {
     helixlang::compile(src).unwrap_or_else(|d| panic!("{src}: {d:?}"))
-}
-
-#[test]
-fn an_ideograph_is_one_em_and_a_capital_is_narrower() {
-    // 法 is full width in this face; `A` is 574/1000. The first comes from the
-    // table's `default`, the second from a row of its own -- both numbers are
-    // read off the font, not off a rendering, so a replacement font fails here
-    // first.
-    assert!((font::text_width("法", 10.0) - 10.0).abs() < 1e-3);
-    assert!((font::text_width("A", 10.0) - 5.74).abs() < 1e-3);
-    assert!((font::text_width(" ", 10.0) - 2.2).abs() < 1e-3);
-}
-
-#[test]
-fn an_unlisted_ideograph_takes_the_default_not_a_guess() {
-    // Nothing in the sources uses 龘, so it has no row. It is an ideograph, so
-    // it has to come out one em wide -- the ASCII half-width guess would put a
-    // label made of such characters half a box too narrow.
-    assert!(!font::measured('龘'));
-    assert!((font::text_width("龘", 12.0) - 12.0).abs() < 1e-3);
-}
-
-#[test]
-fn a_run_scales_with_its_size_and_adds_up() {
-    let small = font::text_width("Homo sapiens", 10.0);
-    assert!((font::text_width("Homo sapiens", 20.0) - small * 2.0).abs() < 1e-3);
-    let halves = font::text_width("Homo", 10.0) + font::text_width(" sapiens", 10.0);
-    assert!((small - halves).abs() < 1e-3, "{small} vs {halves}");
 }
 
 #[test]
