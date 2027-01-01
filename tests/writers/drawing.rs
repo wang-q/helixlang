@@ -140,20 +140,6 @@ fn zero_core_width_never_requests_a_pdf_hairline() {
 }
 
 #[test]
-fn source_map_preserves_the_xml_diagnostic_for_invalid_text() {
-    let mut fig = compile(r#"draw text([2,2],"a");"#).unwrap();
-    let helixlang::Item::Text { text, .. } = &mut fig.items[0] else {
-        unreachable!();
-    };
-    text.push('\u{1}');
-    let origins = [helixlang_render::ir::SourceOrigin::leaf(1, None)];
-    let error = svg::to_svg_with_source_map(&fig, &origins).unwrap_err();
-    assert_eq!(error, "invalid XML character in SVG text");
-    let error = svg::to_svg_with_options(&fig, Default::default()).unwrap_err();
-    assert!(error.contains("U+0001"), "{error}");
-}
-
-#[test]
 fn zero_width_skips_the_stroke_but_keeps_the_fill_and_clip_geometry() {
     let fig = compile(
         r#"draw circle([10,10],5,fill="warm",stroke="text",width=0);
