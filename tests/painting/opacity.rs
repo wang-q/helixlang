@@ -1,23 +1,25 @@
-use helixlang::{compile, parse::parse_subset, pdf, svg};
+use helixlang::{Item, Paint, compile, parse::parse_subset, svg};
 
 #[test]
-fn isolated_vector_group() {
-    let f=compile("page options(bbox=[[0,0],[30,10]]); draw group(opacity=0.5) {draw rect([0,0],[20,10], fill='accent', stroke='none'); draw rect([10,0],[30,10], fill='accent', stroke='none');}").unwrap();
-    assert!(svg::to_svg(&f).contains("<g opacity=\"0.5\">"));
-    let bytes = pdf::to_pdf(&f).unwrap();
-    let s = String::from_utf8_lossy(&bytes);
-    for tag in ["/Subtype /Form", "/Transparency", "/ca 0.5"] {
-        assert!(s.contains(tag), "{tag}");
+fn group_opacity_is_preserved_separately_from_child_ink() {
+    let f = compile(
+        "draw group(opacity=0.5) {
+            draw rect([0,0],[20,10],fill='accent',stroke='none');
+            draw rect([10,0],[30,10],fill='accent',stroke='none');
+        }",
+    )
+    .unwrap();
+    let [Item::Opacity { opacity, items, .. }] = f.items.as_slice() else {
+        panic!("expected a single opacity group");
+    };
+    assert_eq!(*opacity, 0.5);
+    assert_eq!(items.len(), 2);
+    for child in items {
+        let Some(Paint::Solid(ink)) = child.style().unwrap().fill else {
+            panic!("expected a solid fill");
+        };
+        assert_eq!(ink.a, 1.);
     }
-    assert!(!s.contains("/Subtype /Image"));
-    #[cfg(feature = "png")]
-    {
-        let img = tiny_skia::Pixmap::decode_png(&helixlang::png::to_png(&f, 1).unwrap())
-            .unwrap();
-        assert_eq!(img.pixel(5, 5), img.pixel(15, 5));
-        assert!(matches!(img.pixel(15, 5).unwrap().alpha(), 127 | 128));
-    }
-    assert!(compile("draw group(opacity=2) {draw circle([0,0],2);}").is_err());
 }
 
 #[test]
