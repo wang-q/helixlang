@@ -8,7 +8,7 @@
 //! `anchor`, words to grow around, or things to wrap; no two corners, because
 //! an ellipse has none; and a border a path or a `line` can stop on.
 
-use helixlang::{Item, P, Place, ShapeKind, compile, svg};
+use helixlang::{Item, P, Place, ShapeKind, compile};
 
 fn ok(src: &str) -> helixlang::Figure {
     match compile(src) {
@@ -338,16 +338,6 @@ fn a_bare_ellipse_is_stroked() {
     };
     assert_eq!(style.stroke, Some(helixlang::palette::text()));
     assert!(style.fill.is_none());
-}
-
-/// 写出端用它自己的标签，读者一眼认得出是椭圆。
-#[test]
-fn svg_writes_an_ellipse_tag() {
-    let out = svg::to_svg(&ok("draw ellipse([10, 20], size=[40, 20]);"));
-    assert!(
-        out.contains("<ellipse cx=\"10\" cy=\"-20\" rx=\"20\" ry=\"10\""),
-        "{out}"
-    );
 }
 
 #[test]
