@@ -96,10 +96,10 @@ mhchem 的来源说明、LPPL 1.3c 许可、原文件和排版适配文件从[�
 `cargo test --locked --test writers outline::` 只跑 `writers` 中的 `outline` 模块，
 `cargo test --locked --test writers -- --exact outline::outline_golden` 只跑其中一项。
 跨能力的图稿见 [DSL 测试](../../tests/dsl.rs)。修复错误时先用一个用例复现，修复后重跑该用例，再核对相邻的用例。
-例如只查箭头的默认形状时，下面的命令应当运行一项。若结果是 `0 passed`，用 `-- --list` 查完整名称。
+例如只查默认箭头与具名三角箭头的选择时，下面的命令应当运行一项。若结果是 `0 passed`，用 `-- --list` 查完整名称。
 
 ```console
-$ cargo test --locked --test tips -- --exact the_default_head_is_the_triangle_this_language_always_drew
+$ cargo test --locked --test tips -- --exact arrow_end_keeps_the_implicit_head_distinct_from_a_named_triangle
 ```
 
 | 改动 | 开发中先运行 | 再核对 |
@@ -149,6 +149,12 @@ Cargo 会为每个集成测试目标单独链接可执行文件。按[现有分�
 独立对照实验用临时构建目录，记录结果后一起清理。不要把整个 `target/` 的累计用量当作一次构建的占用。
 
 ### 按能力查测试
+
+输入是 HXS、HelixTeX 原文或图表数据时，在这里检查解析、编译、诊断和来源位置。
+[图稿适配测试](../../tests/writers/drawing.rs)把同一份图稿经 `Figure` 和 `Drawing` 写出的结果相互对照。
+直接从路径、图元或排版节点复现的问题，在 HelixDraw 的对应子包核对。
+跨包的图稿放在 HelixDraw 根目录的 `tests/`，入口见该仓库的 `docs/MAINTENANCE.md`。
+两个仓库的接入进度见[下一步计划](../PLAN.md#接入-helixdraw)。
 
 | 要核对的内容 | 测试入口 |
 | --- | --- |

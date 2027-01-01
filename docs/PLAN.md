@@ -19,13 +19,20 @@ HXS 语法、表达式求值、图稿编译和来源位置留在 HelixLang。
 从 HelixTeX 的解析结果到排版节点的转换仍在 `helixlang-engine/src/math/` 的
 [`tex.rs`](../crates/helixlang-engine/src/math/tex.rs) 和 [`fragment.rs`](../crates/helixlang-engine/src/math/fragment.rs)。
 
-首次联测只改临时副本。移出四个工作区成员，在 `[workspace.dependencies]` 中用 `package` 指定新包名、
-用 `path` 指向本地 HelixDraw，保留原依赖名。更新副本的两份锁文件后，原生测试通过，
-WASM 重绘的 432 幅手册插图与[金样](../tests/golden/topics.tsv)一致。
-[七张示例图](examples/README.md)的 SVG、HTML、PDF 和 PNG 均与原版逐字节相同。
-终端预览的文字、颜色和含公式时的报错也保持不变。
+联测只改临时副本。移出四个工作区成员，在 `[workspace.dependencies]` 中用 `package` 指定新包名、
+用 `path` 指向本地 HelixDraw，保留原依赖名。更新副本的两份锁文件后核对原生和 WASM 构建。
 
-HelixDraw 发布前保留本仓库的四个包。切换时按下列顺序核对。
+- [x] 把宿主测试里单独检查图元、几何、排版和写出端的部分迁入 HelixDraw。
+  需要 HXS、HelixTeX 原文、`Figure` 或命令行的检查留在[宿主测试](maintenance/README.md#按能力查测试)。
+- [x] 用 HelixLang `79ee7614` 与 HelixDraw `048301d` 的临时副本运行 `cargo test --locked --workspace`，
+  2,704 项通过，18 项按原设置忽略。四个本地绘图库已从副本移出。
+- [x] 用 HelixLang `4fa25abc` 与 HelixDraw `ca6120b` 的临时副本复核输出。
+  WASM 重绘的 432 幅手册插图与[金样](../tests/golden/topics.tsv)一致。
+  [七张示例图](examples/README.md)的 SVG、HTML、PDF 和 PNG 共 28 份文件逐字节相同。
+  终端的纯文本和彩色模式下，基因组大小图输出一致，其余六张图的公式诊断一致。
+
+HelixDraw 发布前保留本仓库的四个包及其包内测试。这些用例在提取源码时已一同迁入 HelixDraw。
+切换时按下列顺序核对。
 
 - [ ] 比较提取以来两边的改动，补齐尚未迁移的修复和测试。用同批注册表包替换四个成员，更新根目录和
   `skills/helixlang/maintain/wasm/` 下的 `Cargo.lock`。从 `release.toml` 移除这四个包的版本替换规则。
