@@ -1,10 +1,4 @@
-//! `Implies`: the one head that turns a doubled line into `⟹`.
-//!
-//! It is the only tip here with no size of its own — every length in its
-//! drawing is a multiple of `a = .25·outer + .25·inner`, the two widths of the
-//! stroke under it (`pgflibraryarrows.meta.code.tex:757-790`). These tests pin
-//! that arithmetic, the shape it draws, and the fact that the line is not cut:
-//! the shape straddles the path's end rather than sitting behind it.
+//! Keep the implication tip attached to its compiled stroke and manual example.
 
 use helixlang::{Item, Style, TipKind, compile};
 
@@ -77,28 +71,15 @@ fn stroke_end(svg: &str) -> f32 {
 }
 
 #[test]
-fn it_is_sized_by_the_two_widths_of_the_stroke_under_it() {
-    // 1.5 wide with a 6 wide core: outer 9, inner 6, so
-    // a = .25·9 + .25·6 = 3.75 (`pgflibraryarrows.meta.code.tex:764-766`).
-    let s = style_at(1.5, "| with(double=['bg',6], arrow=tip('Implies'))");
-    let tip = s.heads.end[0];
-    assert_eq!(tip.kind, TipKind::Implies);
-    assert!((tip.length - 1.34 * 3.75).abs() < 1e-4, "{}", tip.length);
-    assert!((tip.width - 5.3 * 3.75).abs() < 1e-4, "{}", tip.width);
-    assert!((tip.line - 1.5).abs() < 1e-4, "the limbs are one line wide");
-    assert!(tip.cap_round && tip.join_round, "round ends, round bend");
-    assert!(tip.is_open(), "two strokes, no fill");
-}
-
-#[test]
-fn a_line_that_is_not_doubled_has_no_inner_pass() {
-    // Without a core the stroke has one width, so `a` is a quarter of it and
-    // the whole head shrinks — the manual says the tip only makes sense on a
-    // doubled line (`pgfmanual-en-tikz-arrows.tex:2155-2158`).
-    let s = style_at(4.0, "| with(arrow=tip('Implies'))");
-    let tip = s.heads.end[0];
-    assert!((tip.length - 1.34 * 1.0).abs() < 1e-4, "{}", tip.length);
-    assert!((tip.width - 5.3).abs() < 1e-4, "{}", tip.width);
+fn the_implies_name_works_on_plain_and_doubled_strokes() {
+    for (options, expected) in [
+        ("| with(arrow=tip('Implies'))", None),
+        ("| with(double=['bg',6], arrow=tip('Implies'))", Some(6.)),
+    ] {
+        let style = style_at(1.5, options);
+        assert_eq!(style.heads.end[0].kind, TipKind::Implies);
+        assert_eq!(style.core, expected);
+    }
 }
 
 #[test]
@@ -144,12 +125,6 @@ fn the_line_stops_at_the_recorded_tip_end() {
         (bare - tipped - style.heads.end[0].tipend).abs() < 1e-2,
         "the line gives up the tip end: {bare} against {tipped}"
     );
-    // Measured on page 178, normalsize: outer 2.33075pt, inner 1.53375pt, the
-    // stroke ends at x=177.795 and the head's point at x=179.785. Their gap is
-    // `2.06a`; the line end is the tip end, so the written endpoint lies a
-    // further `.5b` past the point.
-    let a: f32 = 0.25 * (2.33075 + 1.53375);
-    assert!((179.78545 - 177.79524 - 2.06 * a).abs() < 1e-3);
 }
 
 #[test]

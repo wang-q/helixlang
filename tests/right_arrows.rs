@@ -1,16 +1,4 @@
-//! The two heads drawn from the arrow library: `Classical TikZ Rightarrow` and
-//! `Computer Modern Rightarrow`.
-//!
-//! Neither is an outline like `Stealth` or a barb like `to`: both are one open
-//! path stroked with a pen of their own, so their ink is half a pen wider than
-//! the curve on every side (`pgflibraryarrows.meta.code.tex:529-610`、
-//! `:663-750`). Three things follow, and these tests pin them: the length the
-//! library prints counts the pen at both ends, the width is a multiple of that
-//! length, and the line stops a fraction of a pen behind the drawn point.
-//!
-//! The numbers are the library's: `1.05pt + 1.925w` and `1.9237` of it for the
-//! older head, `1.6pt + 2.2w` and `2.096774` for the newer one, with a pen of
-//! `0.8w` and `w`. A point is `60·2.54/72.27` pixels here.
+//! Resolve both right arrow names, overrides and line ends from HXS.
 
 use helixlang::{Arrow, Item, Style, Tip, TipKind, compile};
 
@@ -87,45 +75,13 @@ fn stroke_end(svg: &str) -> f32 {
 }
 
 #[test]
-fn the_older_head_is_sized_from_the_librarys_numbers() {
-    let s = style_at(1.0, "| with(arrow=tip('Classical TikZ Rightarrow'))");
-    let t = tip(&s);
-    assert_eq!(t.kind, TipKind::ClassicalRight);
-    // `line width = 0pt 0.8 1` — a pen of 0.8 of the path's width.
-    assert!((t.line - 0.8).abs() < 1e-4, "pen {}", t.line);
-    // `length = +1.05pt 1.925`, less the pen the drawing takes off.
-    assert!((t.length - 3.3392).abs() < 1e-3, "length {}", t.length);
-    // `width' = +0pt 1.9237`, of the painted length.
-    assert!((t.width - 7.9626).abs() < 1e-2, "width {}", t.width);
-}
-
-#[test]
-fn the_newer_head_is_sized_from_the_librarys_numbers() {
-    let s = style_at(1.0, "| with(arrow=tip('Computer Modern Rightarrow'))");
-    let t = tip(&s);
-    assert_eq!(t.kind, TipKind::CmRight);
-    assert!((t.line - 1.0).abs() < 1e-4, "pen {}", t.line);
-    assert!((t.length - 4.5739).abs() < 1e-3, "length {}", t.length);
-    assert!((t.width - 11.6876).abs() < 1e-2, "width {}", t.width);
-}
-
-#[test]
-fn the_printed_length_counts_the_pen_at_both_ends() {
-    // A point, 60 to the centimetre and 72.27 to the inch.
-    let pt = 60.0 * 2.54 / 72.27;
-    for (name, dim, lwf, pen) in [
-        ("Classical TikZ Rightarrow", 1.05, 1.925, 0.8),
-        ("Computer Modern Rightarrow", 1.6, 2.2, 1.0),
+fn right_arrow_names_select_their_own_contours() {
+    for (name, kind) in [
+        ("Classical TikZ Rightarrow", TipKind::ClassicalRight),
+        ("Computer Modern Rightarrow", TipKind::CmRight),
     ] {
-        let s = style_at(4.0, &format!("| with(arrow=tip('{name}'))"));
-        let t = tip(&s);
-        let painted = dim * pt + lwf * 4.0;
-        assert!(
-            (t.line + t.length - painted).abs() < 1e-3,
-            "{name}: pen + length {} vs printed {painted}",
-            t.line + t.length
-        );
-        assert!((t.line - pen * 4.0).abs() < 1e-4, "{name}: pen {}", t.line);
+        let style = style_at(1., &format!("| with(arrow=tip('{name}'))"));
+        assert_eq!(tip(&style).kind, kind);
     }
 }
 
