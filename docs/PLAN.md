@@ -3,6 +3,38 @@
 日常构建见[维护说明](maintenance/README.md)，工作流的结果见[推送与发布后核对](maintenance/README.md#推送与发布后核对)。
 跨项目实验与范围见[长期规划](ROADMAP.md)。
 
+## 接入 HelixDraw
+
+HelixDraw 已从 HelixLang `ba2885de` 提取图元、几何、排版和写出四个包。它的根包供直接用 Rust
+画图的程序调用。切换时，HelixLang 将按各包的职责分别依赖下表中的子包，保留[现有分层](ARCHITECTURE.md)。
+
+| 当前工作区成员 | HelixDraw 中的包 | 分工 |
+| --- | --- | --- |
+| `helixlang-ir` | `helixdraw-ir` | 图元、字体、量度和画框 |
+| `helixlang-geometry` | `helixdraw-geometry` | 路径、箭头、配色和图元边界 |
+| `helixlang-math` | `helixdraw-typeset` | 文字、公式、列表和表格的排版 |
+| `helixlang-render` | `helixdraw-render` | SVG、HTML、PDF、PNG 和终端输出 |
+
+HXS 语法、表达式求值、图稿编译和来源位置留在 HelixLang。
+从 HelixTeX 的解析结果到排版节点的转换仍在 `helixlang-engine/src/math/` 的
+[`tex.rs`](../crates/helixlang-engine/src/math/tex.rs) 和 [`fragment.rs`](../crates/helixlang-engine/src/math/fragment.rs)。
+
+首次联测只改临时副本。移出四个工作区成员，在 `[workspace.dependencies]` 中用 `package` 指定新包名、
+用 `path` 指向本地 HelixDraw，保留原依赖名。更新副本的两份锁文件后，原生测试通过，
+WASM 重绘的 432 幅手册插图与[金样](../tests/golden/topics.tsv)一致。
+[七张示例图](examples/README.md)的 SVG、HTML、PDF 和 PNG 均与原版逐字节相同。
+终端预览的文字、颜色和含公式时的报错也保持不变。
+
+HelixDraw 发布前保留本仓库的四个包。切换时按下列顺序核对。
+
+- [ ] 比较提取以来两边的改动，补齐尚未迁移的修复和测试。用同批注册表包替换四个成员，更新根目录和
+  `skills/helixlang/maintain/wasm/` 下的 `Cargo.lock`。从 `release.toml` 移除这四个包的版本替换规则。
+- [ ] 让 `tools/check_features.py` 核对依赖来源、分层和 `png` 特性。让 `tools/math_notices.py`、
+  `tools/check_packages.py`、`tools/test_subset_svg.py` 和技能包的 `maintain/extract.py` 从锁定的包中读取许可、
+  字体和配色表。正文子集的生成脚本随字体在 HelixDraw 维护。
+- [ ] 在没有相邻仓库的环境中复测原生、WASM、示例图和归档，核对 CLI 与技能包随附的许可。
+  删除已替换的本地实现和重复的字体工具，更新架构及维护说明。
+
 ## 公式与图注
 
 先用已发布的 HelixTeX 0.1.2 移除兼容代码，核对公式中的中文。新增命令先用开发版联测。
