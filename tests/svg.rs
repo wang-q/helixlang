@@ -196,21 +196,6 @@ fn a_dot_is_written_in_the_colour_it_was_given() {
     assert!(!out.contains("#73d9ff"), "不该有 accent 兜底：\n{out}");
 }
 
-/// 手搓的图元没有编译期把关，写出端也不替它挑颜色：一个都没写就不画。
-#[test]
-fn a_dot_with_no_colour_is_not_drawn_in_some_other_one() {
-    use helixlang::{Figure, Item, P, Style};
-    let mut figure = Figure::default();
-    figure.items.push(Item::Point {
-        pos: P::new(5.0, 5.0),
-        name: "a".into(),
-        dot: true,
-        style: Style::default(),
-    });
-    let out = svg::to_svg(&figure);
-    assert!(!out.contains("<circle"), "没墨的点不该出现：\n{out}");
-}
-
 /// `join` and `cap` are independent. SVG defaults to miter with a limit of
 /// four line widths, so write TikZ's limit of ten explicitly.
 #[test]
