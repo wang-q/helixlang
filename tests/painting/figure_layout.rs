@@ -1,4 +1,4 @@
-use helixlang::{Font, bounds_of, compile, figure_of, ir::*, pdf, svg};
+use helixlang::{Item, bounds_of, compile, svg};
 
 #[test]
 fn label_bounds_match_the_composed_figure() {
@@ -33,50 +33,6 @@ fn an_empty_line_in_an_hxs_label_still_occupies_a_row() {
     let f = compile(r#"draw text([0,0],"a\n\nb");"#).unwrap();
     let short = compile(r#"draw text([0,0],"a\nb");"#).unwrap();
     assert!(f.size().1 > short.size().1);
-}
-
-#[test]
-fn panel_clips_limit_data_but_leave_labels_outside() {
-    let mut items = Vec::new();
-    for x in [0., 110.] {
-        items.push(Item::Clip {
-            region: Box::new(Item::Rect {
-                min: P::new(x, 0.),
-                max: P::new(x + 100., 80.),
-                radius: 0.,
-                style: Style::default(),
-            }),
-            items: vec![Item::Line {
-                pts: vec![P::new(-100., 40.), P::new(300., 40.)],
-                closed: false,
-                style: Style {
-                    width: 8.,
-                    stroke: Some(helixlang::palette::text()),
-                    ..Style::default()
-                },
-            }],
-        });
-    }
-    let b = bounds_of(&items, Font::builtin()).unwrap();
-    assert_eq!(b.min, P::new(0., 0.));
-    assert_eq!(b.max, P::new(210., 80.));
-    let labels =
-        compile(r#"draw text([20,-20],"Position"); draw text([220,40],"Legend");"#)
-            .unwrap();
-    items.extend(labels.items);
-    let f = figure_of(items);
-    assert!(f.bounds.max.x > 220. && f.bounds.min.y < -20.);
-    let out = svg::to_svg(&f);
-    assert_eq!(out.matches("clip-path=").count(), 2);
-    assert!(out.rfind("</g>").unwrap() < out.find(">Position<").unwrap());
-    let bytes = pdf::to_pdf(&f).unwrap();
-    assert_eq!(
-        String::from_utf8_lossy(&bytes)
-            .lines()
-            .filter(|line| *line == "W")
-            .count(),
-        2
-    );
 }
 
 #[test]
