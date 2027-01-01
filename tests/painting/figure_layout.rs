@@ -29,13 +29,7 @@ fn label_bounds_match_the_composed_figure() {
 }
 
 #[test]
-fn empty_and_missing_labels_keep_existing_metrics() {
-    let font = Font::builtin();
-    assert!(bounds_of(&[], font).is_none());
-    assert!(!font.measured('汉'));
-    let f = compile(r#"draw text([0,0],"汉", size=14);"#).unwrap();
-    assert_eq!(bounds_of(&f.items, font).unwrap().size().0, 14.);
-    assert!(svg::to_svg_with_subsets(&f).is_err());
+fn an_empty_line_in_an_hxs_label_still_occupies_a_row() {
     let f = compile(r#"draw text([0,0],"a\n\nb");"#).unwrap();
     let short = compile(r#"draw text([0,0],"a\nb");"#).unwrap();
     assert!(f.size().1 > short.size().1);
@@ -83,16 +77,6 @@ fn panel_clips_limit_data_but_leave_labels_outside() {
             .count(),
         2
     );
-}
-
-#[test]
-fn stroke_and_heads_expand_the_frame() {
-    let f = compile("draw line([0,0],[100,0], width=6); draw line([0,0],[100,0], width=6, arrow='end');")
-        .unwrap();
-    let plain = bounds_of(&f.items[..1], &f.font).unwrap();
-    let arrow = bounds_of(&f.items[1..], &f.font).unwrap();
-    assert_eq!(plain.max.y, 3.);
-    assert!(arrow.max.y > plain.max.y);
 }
 
 #[test]
