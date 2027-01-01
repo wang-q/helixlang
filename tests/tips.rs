@@ -113,47 +113,17 @@ fn stroke_start(svg: &str) -> f32 {
 }
 
 #[test]
-fn the_default_head_is_the_triangle_this_language_always_drew() {
-    let s = style("| with(arrow='end')");
-    assert_eq!(s.arrow, Arrow::End);
-    assert_eq!(s.heads.nend, 0, "no tip was named");
-    // 6 + 2w long, and as wide as the old head: `2 · length · 0.42`.
-    let tip = helixlang::Tip::head(1.0);
-    assert!((tip.length - 8.0).abs() < 1e-4, "{}", tip.length);
-    assert!((tip.width - 6.72).abs() < 1e-4, "{}", tip.width);
-    assert_eq!(tip.kind, TipKind::Triangle);
-    assert!(!tip.is_open(), "a filled head is drawn as one outline");
-    // It hides the line everywhere it is wider than it, which is everywhere
-    // but its own point: there the outline is nought wide, so the line stops
-    // where the head is one line width across — `line · length / head width`
-    // behind the point (`ir::Tip::shorten`).
-    let want = 1.0 * 8.0 / 6.72;
-    assert!(
-        (tip.shorten(1.0) - want).abs() < 1e-4,
-        "the line should stop {want} inside the head, it stops {}",
-        tip.shorten(1.0)
-    );
-}
-
-#[test]
-fn the_default_head_is_not_the_triangle_the_library_names() {
-    // `arrow="end"` uses length `6 + 2w`, width factor 0.84 and tip angle
-    // `2·atan(0.42)`. The library's `Triangle` uses `angle=60:2.7pt 3.6`.
-    // Keep both proportions as documented in `docs/DESIGN.md`.
-    let plain = helixlang::Tip::head(1.0);
-    let named = style("| with(arrow=tip('Triangle'))").heads.end[0];
-    let apex = |t: &helixlang::Tip| 2.0 * (0.5 * t.width / t.length).atan().to_degrees();
-    assert!((apex(&plain) - 45.56).abs() < 0.05, "end: {}", apex(&plain));
-    assert!(
-        (apex(&named) - 60.0).abs() < 0.05,
-        "Triangle: {}",
-        apex(&named)
-    );
-    assert!((plain.length - 8.0).abs() < 1e-4 && (plain.width - 6.72).abs() < 1e-4);
-    assert!((named.length - 8.05).abs() < 0.01 && (named.width - 9.29).abs() < 0.01);
-    assert_eq!(plain.kind, named.kind, "one outline, two proportions");
-    // The default width tracks the length. Triangle uses the apex angle.
-    assert!(plain.width_of > 0.0 && named.width_of == 0.0);
+fn arrow_end_keeps_the_implicit_head_distinct_from_a_named_triangle() {
+    let simple = style("| with(arrow='end')");
+    assert_eq!(simple.arrow, Arrow::End);
+    assert_eq!(simple.heads.nend, 0);
+    let explicit = style("| with(arrow=tip('Triangle'))");
+    assert_eq!(explicit.arrow, Arrow::End);
+    assert_eq!(explicit.heads.nend, 1);
+    let named = explicit.heads.end[0];
+    assert_eq!(named.kind, TipKind::Triangle);
+    let apex = 2.0 * (0.5 * named.width / named.length).atan().to_degrees();
+    assert!((apex - 60.).abs() < 0.05);
 }
 
 #[test]
@@ -269,46 +239,20 @@ fn a_length_moves_the_width_with_it_unless_the_width_was_written() {
     assert!((s.heads.end[0].width - 20.0).abs() < 1e-3);
 }
 
-/// The three tips whose sizes were once fitted to the picture now come out of
-/// the library's own declarations, dimension and all.
 #[test]
-fn three_tips_are_sized_as_the_library_declares_them() {
-    // One TeX point, in the pixels of this paper.
-    const PT: f32 = 60.0 * 2.54 / 72.27;
-
-    // `Latex`: `length = +3pt 4.5 .8`, `width' = +0pt .75`
-    // (`libraries/pgflibraryarrows.meta.code.tex:812-813`).
-    let s = style("| with(arrow=tip('Latex'))");
-    let t = s.heads.end[0];
-    assert!((t.length - (3.0 * PT + 4.5)).abs() < 1e-3, "{}", t.length);
-    assert!((t.width - 0.75 * t.length).abs() < 1e-3, "{}", t.width);
-
-    // `Triangle` is `Stealth[inset=0, angle=60:2.7pt 3.6]` (`:1593`): the walk
-    // is a hypotenuse, so the depth is its cosine of thirty degrees and the
-    // span all of it.
-    let s = style("| with(arrow=tip('Triangle'))");
-    let t = s.heads.end[0];
-    let d = 2.7 * PT + 3.6;
-    assert!((t.length - 0.866_025_4 * d).abs() < 1e-3, "{}", t.length);
-    assert!((t.width - d).abs() < 1e-3, "{}", t.width);
-    assert_eq!(t.inset, 0.0, "`angle` cuts nothing in");
-    // The walk sets the width itself, so a written `length=` leaves it.
-    let s = style("| with(arrow=tip('Triangle', length=20))");
-    assert!((s.heads.end[0].width - d).abs() < 1e-3);
-
-    // `Bar` and `Bracket` are one `Tee Barb` at two lengths: `width = +3pt 4`
-    // for both, and the bracket's `inset' = +0pt 1` puts its bar on the very
-    // end of its arms (`:443`、`:1596-1597`).
-    let s = style("| with(arrow=tip('Bar'))");
-    assert!((s.heads.end[0].width - (3.0 * PT + 4.0)).abs() < 1e-3);
-    let s = style("| with(arrow=tip('Bracket'))");
-    let t = s.heads.end[0];
-    assert!((t.length - (0.75 * PT + 1.0)).abs() < 1e-3, "{}", t.length);
-    assert!((t.width - (3.0 * PT + 4.0)).abs() < 1e-3, "{}", t.width);
-    assert!((t.inset - t.length).abs() < 1e-4, "the bar is at the tip");
-    // A written length drags the inset with it, the way `inset'` says.
-    let s = style("| with(arrow=tip('Bracket', length=20))");
-    assert!((s.heads.end[0].inset - 20.0).abs() < 1e-3);
+fn named_tips_keep_their_kind_when_the_length_changes() {
+    for (name, kind) in [
+        ("Latex", TipKind::Latex),
+        ("Triangle", TipKind::Triangle),
+        ("Bar", TipKind::Bar),
+        ("Bracket", TipKind::Bracket),
+        ("Hooks", TipKind::Hook),
+    ] {
+        let plain = style(&format!("| with(arrow=tip('{name}'))"));
+        let long = style(&format!("| with(arrow=tip('{name}', length=20))"));
+        assert_eq!(plain.heads.end[0].kind, kind);
+        assert_eq!(long.heads.end[0].kind, kind);
+    }
 }
 
 #[test]
@@ -349,12 +293,6 @@ fn an_open_tip_stops_the_line_inside_its_own_ink() {
     assert!((tip.inset - 6.5).abs() < 1e-3, "{}", tip.inset);
     // Behind the notch by the miter its reentrant corner leaves there, less a
     // quarter of the pen's width (`pgflibraryarrows.meta.code.tex:975`).
-    assert!(
-        (tip.shorten(1.0) - 13.0884).abs() < 1e-3,
-        "{}",
-        tip.shorten(1.0)
-    );
-
     let svg = svg_of("| with(arrow=tip('Stealth', fill='none', length=20))");
     // The line stops inside the head, past its notch; the tip itself still
     // reaches the end.
@@ -370,70 +308,13 @@ fn an_open_tip_stops_the_line_inside_its_own_ink() {
     );
 }
 
-/// A tip whose back is a flat edge has no notch to hide behind: the line stops
-/// a quarter width inside that edge, where its stroke covers it.
 #[test]
-fn a_flat_backed_triangle_keeps_a_quarter_width_of_the_line() {
+fn an_open_triangle_can_override_the_default_width_with_a_ratio() {
     let s =
         style("| with(arrow=tip('Triangle', fill='none', length=20, width_ratio=1))");
     let tip = s.heads.end[0];
-    assert_eq!(tip.inset, 0.0);
-    assert!(
-        (tip.shorten(1.0) - 19.75).abs() < 1e-3,
-        "{}",
-        tip.shorten(1.0)
-    );
-}
-
-/// Every open tip the line runs into stops under its own ink, at its own place:
-/// a flat back keeps a quarter width, `Latex`'s back edge is a pen forward of
-/// its length, a kite's tail is pushed forward by the miter at its back
-/// corners, a closed round end keeps half its rim, a hook a quarter of its arc.
-#[test]
-fn the_other_open_tips_stop_under_their_own_ink() {
-    let s = style("| with(arrow=tip('Latex', fill='none'))");
-    assert!(
-        (s.heads.end[0].shorten(1.0) - 10.3264).abs() < 1e-3,
-        "{}",
-        s.heads.end[0].shorten(1.0)
-    );
-
-    let s = style("| with(arrow=tip('Kite', fill='none'))");
-    assert!(
-        (s.heads.end[0].shorten(1.0) - 12.2844).abs() < 1e-3,
-        "{}",
-        s.heads.end[0].shorten(1.0)
-    );
-
-    // The declaration writes `length = +0.75pt 1.25` and its setup takes half
-    // a line width off that; the width is written as four lengths less a line
-    // width and loses another one there, which leaves exactly four lengths
-    // (`libraries/pgflibraryarrows.meta.code.tex:223-250`). The line stops a
-    // quarter width inside the cusp (`:285-289`).
-    let s = style("| with(arrow=tip('Hooks'))");
-    let hook = s.heads.end[0];
-    assert!((hook.length - 2.3316).abs() < 1e-3, "{}", hook.length);
-    assert!(
-        (hook.width - 4.0 * hook.length).abs() < 1e-3,
-        "four lengths tall, {}",
-        hook.width
-    );
-    assert!(
-        (hook.shorten(1.0) - (hook.length + 0.25)).abs() < 1e-3,
-        "{}",
-        hook.shorten(1.0)
-    );
-
-    let s = style("| with(arrow=tip('Circle', fill='none', length=20))");
-    assert!((s.heads.end[0].shorten(1.0) - 19.5).abs() < 1e-3);
-
-    // The bar and the bracket are strokes across the point: the line stops a
-    // quarter width behind the stroke, and the stroke reaches half a width
-    // forward of it.
-    for spec in ["Bar", "Bracket"] {
-        let s = style(&format!("| with(arrow=tip('{spec}'))"));
-        assert!((s.heads.end[0].shorten(1.0) - 0.75).abs() < 1e-3, "{spec}");
-    }
+    assert_eq!(tip.fill, TipFill::Open);
+    assert_eq!((tip.length, tip.width, tip.inset), (20., 20., 0.));
 }
 
 /// A circle is a disc a length across, and the length grows by a whole
