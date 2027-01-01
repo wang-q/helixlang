@@ -158,8 +158,8 @@ Cargo 会为每个集成测试目标单独链接可执行文件。按[现有分�
 | 刻度、取点、分面、共用图例、纸张与屏幕主题、论文图的独立读数 | [数值轴](../../tests/chart_axes.rs)、[面板](../../tests/panels.rs)、[主题](../../tests/themes.rs)、[整图](../../tests/plot_examples.rs) |
 | 统计精度、首个错误行与工作额度 | [换序和工作额度](large-data-graphics.md#换序和工作额度)、[网格间距与插值](large-data-graphics.md#区间裁剪)、[与 tva 核对统计量](hosts.md#与-tva-核对统计量) |
 | [路径几何](../spec/ir.md#路径几何)、零长段、切线与箭头落点 | [geom](../../crates/helixlang-geometry/tests/geom.rs)、[arrows](../../tests/arrows.rs)、[tips](../../tests/tips.rs) |
-| 字盒、字面、混排和折行 | [metrics](../../tests/writers/metrics.rs)、[cut](../../tests/writers/cut.rs)、[row](../../tests/writers/row.rs) |
-| SVG 的图元、公式、线型、填充、弧方向、空格与路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs) |
+| 示例字形覆盖、字面、混排和折行 | [metrics](../../tests/writers/metrics.rs)、[cut](../../tests/writers/cut.rs)、[row](../../tests/writers/row.rs)、[fragments](../../tests/writers/fragments.rs) |
+| HXS 公式、图注空格、原文位置与 SVG 路径数据 | [写出](../../tests/svg.rs)、[路径读入](../../tests/svg_path.rs)、[写出端分工](rendering.md) |
 | SVG 和 PDF 金样逐字节对照，图稿与 SVG 集合一致 | [golden](../../tests/golden.rs)、[pdf](../../tests/pdf.rs)、[金样目录](../../tests/golden/) |
 | 散点层的范围、倍率、裁切与像素数 | [混合导出测试](../../tests/scatter_export.rs)、[百万点读数](large-data-graphics.md#散点层的混合导出)、[浏览器像素](helixexpr.md#浏览器内存) |
 | 规范、图形指南和数据分析案例的插图标记、名称、尺寸和 SVG 摘要 | [topics](../../tests/topics.rs) |
